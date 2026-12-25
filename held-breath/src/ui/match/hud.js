@@ -1,6 +1,7 @@
 // Health, meters and status. One block per side, one clock. Reads the state every frame but touches the page only on change.
 import * as S from '../../sim/index.js';
 import { h, say, cls, clamp, icon } from './dom.js';
+import { plain, isExact } from './words.js';
 
 const STATUS = {
   wet: ['Wet', 'Soaked: cold can freeze you to the floor, and lightning runs through you.'], burn: ['Burning', 'Loses a little health until it goes out. Water puts it out.'],
@@ -20,13 +21,13 @@ function side(i, name, tag) {
   q.hp = h('div', { class: 'mv-hp', 'data-tip': TIPS.hp, role: 'meter', 'aria-label': name + ' health' }, q.lag, q.fill, q.pred);
   q.poiseFill = h('i'); q.poise = h('div', { class: 'mv-poise', 'data-tip': TIPS.poise, hidden: true }, h('span', { text: 'Poise' }), h('b', {}, q.poiseFill));
   q.segs = [seg(), seg(), seg()]; q.pips = [0, 1, 2].map(() => h('i', { class: 'mv-pip' }));
-  q.rfill = h('i'); q.rtext = h('span', { text: 'Rupture' }); q.rup = h('div', { class: 'mv-rup', 'data-tip': TIPS.rupture }, q.rfill, icon('spark', 2), q.rtext);
+  q.rfill = h('i'); q.rtext = h('span', { text: 'Rupture' }); q.rup = h('div', { class: 'mv-rup', 'data-tip': TIPS.rupture, 'data-k': 'rupture', hidden: true }, q.rfill, icon('spark', 2), q.rtext);
   q.gauges = h('div', { class: 'mv-gauges' }); q.chips = h('div', { class: 'mv-chips' });
   q.combo = h('div', { class: 'mv-combo', hidden: true }, h('b'), h('span'));
   q.lock = h('span', { class: 'mv-lock', hidden: true }, icon('lock', 2), h('span'));
   q.el = h('section', { class: `mv-side s${i}`, 'aria-label': name },
     h('div', { class: 'mv-top' }, q.name, q.hp, q.hpnum),
-    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit }, h('span', { class: 'mv-ml', text: 'Spirit' }), q.segs), h('div', { class: 'mv-meter', 'data-tip': TIPS.breath }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips), q.rup, q.gauges, h('span', { class: 'mv-who' }, q.lock, q.tag)),
+    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit, 'data-k': 'spirit' }, h('span', { class: 'mv-ml', text: 'Spirit' }), q.segs), h('div', { class: 'mv-meter', 'data-tip': TIPS.breath, 'data-k': 'breath' }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips), q.rup, q.gauges, h('span', { class: 'mv-who' }, q.lock, q.tag)),
     h('div', { class: 'mv-row3' }, q.chips, q.poise), q.combo);
   return q;
 }
@@ -44,8 +45,10 @@ export function createHud(names, tags) {
     else if (g.kind === 'text') body = h('b', { class: 'mv-gtext', text: String(g.v) });
     else if (g.kind === 'split') { let used = 0; body = h('span', { class: 'mv-gbar' }, (g.parts || []).map((p) => { used += p.v; return h('i', { style: { width: (p.v / (g.max || 1)) * 100 + '%', background: p.color || 'currentColor' }, title: p.label }); })); }
     else body = [h('span', { class: 'mv-gbar' }, h('i', { class: 'one', style: { width: clamp((g.v / (g.max || 1)) * 100, 0, 100) + '%' } }))];
-    return h('div', { class: 'mv-meter mv-g', style: col, 'data-tip': g.hint || g.label }, label, body, g.kind === 'bar' || g.kind === 'split' ? h('b', { class: 'mv-gtext', text: String(Math.round(g.v * 10) / 10) }) : null);
+    return h('div', { class: 'mv-meter mv-g', style: col, 'data-k': g.id, 'data-tip': `${g.label}. ${plain(g.hint || '')}` }, label, body, (g.kind === 'bar' && isExact()) || g.kind === 'split' ? h('b', { class: 'mv-gtext', text: String(Math.round(g.v * 10) / 10) }) : null);
   }
+  const need = ['', ''], eye = ['', '']; // the text of the move being chosen, and the gauge that is being explained
+  const mark = (i) => { for (const e of A[i].el.querySelectorAll('[data-k]')) cls(e, 'look', eye[i] && e.dataset.k === eye[i]); };
   function update(s, dt, planning) {
     for (const i of [0, 1]) {
       const f = s.f[i], q = A[i], r = m[i], hp = f.hp / f.maxhp;
@@ -55,10 +58,12 @@ export function createHud(names, tags) {
       set(i, 'lag', Math.round(r.lag * 1000), (v) => { q.lag.style.width = v / 10 + '%'; });
       for (let k = 0; k < 3; k++) set(i, 's' + k, Math.round(clamp(f.spirit - k * 100, 0, 100)), (v) => { q.segs[k].firstChild.style.width = v + '%'; cls(q.segs[k], 'full', v >= 100); });
       for (let k = 0; k < 3; k++) set(i, 'b' + k, f.breath > k ? 1 : 0, (v) => cls(q.pips[k], 'on', v));
-      set(i, 'r', Math.floor(f.rupture), (v) => { q.rfill.style.width = v + '%'; cls(q.rup, 'full', v >= 100); });
+      set(i, 'r', Math.floor(f.rupture), (v) => { q.rfill.style.width = v + '%'; q.rup.hidden = v < 100; cls(q.rup, 'full', v >= 100); });
       set(i, 'p', Math.round(f.poise), (v) => { q.poise.hidden = v >= 100; q.poiseFill.style.width = v + '%'; cls(q.poise, 'low', v < 35); });
-      const D = S.FIGHTERS[f.kind], gs = D.gauges ? D.gauges(s, f) || [] : [];
-      set(i, 'g', JSON.stringify(gs), () => q.gauges.replaceChildren(...gs.slice(0, 2).map(gauge)));
+      // one gauge is always there; the second only while there is something in it or the chosen move speaks of it
+      const D = S.FIGHTERS[f.kind], gs = (D.gauges ? D.gauges(s, f) || [] : []).filter((g, k) => !k || g.kind === 'text' || g.v > 0 || (need[i] && new RegExp(g.label.replace(/s$/, ''), 'i').test(need[i]))).slice(0, 2);
+      set(i, 'g', JSON.stringify(gs) + isExact(), () => { q.gauges.replaceChildren(...gs.map(gauge)); mark(i); });
+      set(i, 'crowd', gs.length > 1 && f.rupture >= 100 ? 1 : 0, (v) => cls(q.el, 'crowd', v));
       const chips = Object.keys(STATUS).filter((k) => f.fx[k] > 0).map((k) => [STATUS[k][0], STATUS[k][1], k]);
       if (f.stale) chips.push(['Stagnant', 'Kept running away: earns no meter, takes 20% more and deals 15% less. Go and touch somebody.', 'stale']);
       else if (f.retreat > 150) chips.push(['Backing off', 'Keep retreating and you will turn Stagnant.', 'warn']);
@@ -74,6 +79,9 @@ export function createHud(names, tags) {
     /** hatched damage preview; lost = [hp, hp] or null */
     preview(s, lost) { for (const i of [0, 1]) { const f = s.f[i], d = lost ? clamp(lost[i], 0, f.hp) : 0; A[i].pred.style.width = (d / f.maxhp) * 100 + '%'; A[i].pred.style.setProperty('--at', ((f.hp - d) / f.maxhp) * 100 + '%'); } },
     lock(i, text) { A[i].lock.hidden = !text; if (text) say(A[i].lock.lastChild, text); },
+    need(i, text) { need[i] = text || ''; },
+    /** ring the gauge that the line below is talking about; '' stops */
+    look(i, id) { eye[i] = id || ''; mark(i); },
     tag(i, text) { say(A[i].tag, text); },
     /** jump the bars to a state without the slow drain */
     reset(s) { m.forEach((r, i) => { r.lag = r.hp = s.f[i].hp / s.f[i].maxhp; r.wait = 0; }); },

@@ -4,64 +4,81 @@ import * as S from '../../sim/index.js';
 import { lead } from './forecast.js';
 
 const SOLID = { stone: 'The rock', ice: 'The ice', glass: 'The glass' };
-export const ticks = (n) => n + (Math.abs(n) === 1 ? ' tick' : ' ticks');
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const moveName = (s, i, id) => { const m = S.moveDef(s.f[i], id); return m ? m.name : id; };
 
-/** who can act and why. me = the player reading this; n = names of both */
+// ───────────────────────── time in words ─────────────────────────
+let exact = false;
+/** the setting "Show exact numbers". Off, nothing on the screen is counted in ticks */
+export const setExact = (on) => { exact = !!on; };
+export const isExact = () => exact;
+export const ticks = (n) => n + (Math.abs(n) === 1 ? ' tick' : ' ticks');
+const SPEED = ['very slow', 'slow', 'medium', 'fast', 'very fast'];
+/** how soon a move does its work: 1 very slow to 5 very fast. For a movement it is how soon you may choose again */
+export function speedOf(m) {
+  const own = m.cat === 'move' && m.total > 2, n = own ? m.total : m.startup;
+  return 5 - (own ? [10, 16, 24, 32] : [6, 9, 13, 17]).filter((x) => n > x).length;
+}
+export const speedWord = (m) => SPEED[speedOf(m) - 1];
+const count = (n) => (exact ? ` (${ticks(n)})` : '');
+/** "a moment before you", "well before you", "far ahead of you" */
+export const ahead = (n, who) => (n <= 4 ? `a moment before ${who}` : n <= 12 ? `well before ${who}` : `far ahead of ${who}`) + count(n);
+const lead3 = (n) => (n <= 4 ? 'a moment ahead' : n <= 12 ? 'well ahead' : 'far ahead') + count(n);
+
+/** who chooses, who starts first and why: [what is going on, who starts first]. me = the player reading this; n = names of both */
 export function headline(s, me, n) {
-  const f = s.f[me], o = s.f[1 - me], a = S.modeOf(s, f), b = S.modeOf(s, o), them = n[1 - me], left = Math.max(1, Math.round(S.freeIn(o))), mine = Math.max(1, Math.round(S.freeIn(f)));
-  const doing = o.m ? moveName(s, 1 - me, o.m) : '';
+  const f = s.f[me], o = s.f[1 - me], a = S.modeOf(s, f), b = S.modeOf(s, o), them = n[1 - me], doing = o.m ? moveName(s, 1 - me, o.m) : '', left = Math.max(1, Math.round(S.freeIn(o)));
+  if (a === 'free' && b === 'free') {
+    if (!s.turn) return ['You both choose', 'In secret. Time only moves once you both have.'];
+    const d = S.waitOf(f) - S.waitOf(o), who = d > 0 ? `${them} starts ${ahead(d, 'you')}.` : d < 0 ? `You start ${ahead(-d, them)}.` : 'You start at the same moment.';
+    const is = (q, x) => ({ hit: q === f ? 'You are being hit' : `${them} is being hit`, block: q === f ? 'You are still blocking' : `${them} is still blocking`, down: q === f ? 'You are getting up' : `${them} is getting up` }[x]);
+    return [is(f, f.st) || is(o, o.st) || 'You both choose', who, 1];
+  }
   if (a === 'free') {
-    if (b === 'free') {
-      if (!S.ready(f)) return ['You both can act', `You may cut ${moveName(s, me, f.m)} short, because ${them} is ready.`];
-      if (!S.ready(o)) return ['You both can act', `${them} may cut ${doing} short, because you are ready.`];
-      return ['You both can act', s.turn ? 'Neither of you is committed to anything.' : 'Choose in secret. Time only moves once you both have.'];
-    }
-    if (o.st === 'hit') return [`${them} is reeling`, `You act first, ${ticks(left)} ahead. Keep hitting.`];
-    if (o.st === 'block') return ['You act first, ' + ticks(left) + ' ahead', `${them} is still holding your last blow.`];
-    if (o.st === 'down') return [`${them} is on the floor`, `Up again in ${ticks(left)}.`];
-    if (b === 'feint') return ['You act first, ' + ticks(left) + ' ahead', `${them} declared a feint, so ${doing} may never come.`];
-    return ['You act first, ' + ticks(left) + ' ahead', doing ? `${them} is still busy with ${doing}.` : ''];
+    if (o.st === 'hit') return [`${them} is being hit`, 'You act first. They cannot answer yet, so keep hitting.'];
+    if (o.st === 'block') return [`${them} is still blocking`, `You start ${ahead(left, 'them')}.`];
+    if (o.st === 'down') return [`${them} is on the floor`, `You start ${ahead(left, 'them')}.`];
+    if (b === 'feint') return ['You act first', `${them} feinted, so ${doing} may never come.`];
+    return ['You act first', doing ? `${them} is still busy with ${doing}.` : ''];
   }
-  if (a === 'stun') {
-    if (f.st === 'hit') return ['You are being hit', 'Choose how to take it.'];
-    if (f.st === 'block') return [`${them} acts first, ${ticks(mine)} ahead`, 'You blocked, and the blow is still pushing you.'];
-    return [`${them} acts first, ${ticks(mine)} ahead`, 'You are getting up.'];
-  }
+  if (a === 'stun') return f.st === 'hit' ? ['You are being hit', 'Choose how to take it.'] : f.st === 'block' ? ['You are blocking', `${them} acts first, and may strike again.`] : [`${them} acts first`, 'You are getting up.'];
   if (a === 'feint') return [`${them} can act`, `You feinted, so you may drop ${moveName(s, me, f.m)} for something else.`];
-  if (a === 'late') return [`${them} acts first, ${ticks(mine)} ahead`, `You are recovering from ${moveName(s, me, f.m)}. A Breath would end it now.`];
-  return [`${them} acts first, ${ticks(mine)} ahead`, f.m ? `You are still busy with ${moveName(s, me, f.m)}.` : ''];
+  if (a === 'late') return [`${them} acts first`, `You are still recovering from ${moveName(s, me, f.m)}. A Breath would end it now.`];
+  return [`${them} acts first`, f.m ? `You are still busy with ${moveName(s, me, f.m)}.` : ''];
 }
 
-/** what the forecast says, for the reader */
+const attacks = (m) => m && (m.cat === 'strike' || m.cat === 'super' || m.cat === 'element' || !!m.hits);
+/** what the forecast says, for the reader: the outcome first, then who starts first afterwards */
 export function verdict(fc, s, me, n) {
-  const o = 1 - me, theirs = fc.used[o].m, them = n[o];
+  const o = 1 - me, them = n[o];
   if (fc.veiled[o]) return { text: 'Steam hides the forecast.', tone: 'fog' };
-  const early = fc.marks.filter((k) => !k.late), f0 = early.find((k) => k.e !== 'slam' && k.e !== 'ko');
-  const guess = theirs === 'keep' ? '' : `If ${them} ${theirs === 'wait' ? 'waits' : 'uses ' + moveName(s, o, theirs)}: `;
-  const L = lead(fc, me), then = fc.over ? '' : L > 0 ? `You act first by ${L}.` : L < 0 ? `${them} acts first by ${-L}.` : 'You both act next.';
-  let what, tone = 'even', after = '';
-  if (fc.over && fc.openState.win === me) { what = 'this wins the fight.'; tone = 'good'; }
-  else if (fc.over && fc.openState.win === o) { what = 'this loses you the fight.'; tone = 'bad'; }
+  const early = fc.marks.filter((k) => !k.late), f0 = early.find((k) => k.e !== 'slam' && k.e !== 'ko'), theirs = fc.used[o].m;
+  const L = lead(fc, me), then = fc.over ? '' : L > 0 ? ` Then you start ${lead3(L)}.` : L < 0 ? ` Then they start ${lead3(-L)}.` : ' Then you start together.';
+  const def = (i) => S.moveDef(s.f[i], fc.used[i].m), unready = (i) => attacks(def(i)) && (fc.starts[i] === null || f0.t <= fc.starts[i] + def(i).startup);
+  let what, tone = 'even';
+  if (fc.over && fc.openState.win === me) { what = 'This wins the fight'; tone = 'good'; }
+  else if (fc.over && fc.openState.win === o) { what = 'This loses you the fight'; tone = 'bad'; }
   else if (!f0) {
-    const late = fc.marks.find((k) => k.late && k.e !== 'slam');
-    what = late && late.e === 'tech' ? 'nothing connects yet.' : late ? '' : 'nothing connects.';
-    if (late && late.e !== 'tech') after = late.i === me ? ` Theirs lands ${ticks(late.t - fc.open)} later.` : ` Yours lands ${ticks(late.t - fc.open)} later.`;
+    const late = fc.marks.find((k) => k.late && k.e !== 'slam' && k.e !== 'tech');
+    what = late ? `${late.i === me ? 'Theirs' : 'Yours'} is still on its way` : 'Nobody gets hit';
   } else {
-    const at = ` at tick ${f0.t}`;
-    const both = early.some((k) => k.e === 'hit' && k.i === me) && early.some((k) => k.e === 'hit' && k.i === o);
-    if (f0.e === 'tech') what = 'your grabs cancel out.';
-    else if (both) { what = `you trade blows: ${fc.lost[o]} to them, ${fc.lost[me]} to you.`; }
-    else if (f0.e === 'hit' && f0.i === o) { what = `you hit first${at} for ${fc.lost[o]}.`; tone = 'good'; }
-    else if (f0.e === 'hit') { what = `you are hit${at} for ${fc.lost[me]}.`; tone = 'bad'; }
-    else if (f0.e === 'perfect') { what = f0.i === me ? `a perfect guard${at}.` : `they guard it perfectly${at}.`; tone = f0.i === me ? 'good' : 'bad'; }
-    else if (f0.e === 'block') { what = f0.i === me ? `you block it${at}.` : `they block it${at}.`; }
-    else if (f0.e === 'armor') { what = f0.i === me ? `you walk through their hit${at}.` : `they walk through your hit${at}.`; tone = f0.i === me ? 'good' : 'bad'; }
-    else what = 'you clash.';
+    const mine = f0.i === me, dmg = fc.lost[f0.i], both = early.some((k) => k.e === 'hit' && k.i === me) && early.some((k) => k.e === 'hit' && k.i === o);
+    if (f0.e === 'tech') what = 'Your grabs cancel out';
+    else if (f0.e === 'rupture') { what = mine ? 'You throw them off you' : 'They throw you off'; tone = mine ? 'good' : 'bad'; }
+    else if (both) what = `You trade blows: you deal ${fc.lost[o]} and take ${fc.lost[me]}`;
+    else if (f0.e === 'hit' || f0.e === 'crush') {
+      const g = def(f0.i), was = s.f[f0.i].st === 'hit'; tone = mine ? 'bad' : 'good';
+      if (mine) what = f0.by === me ? `You hurt yourself for ${dmg}` : was ? `They hit you again for ${dmg}` : g && g.guard ? `They get past your guard for ${dmg}` : unready(me) ? `They reach you before you are ready, for ${dmg}` : attacks(g) && f0.t > (fc.starts[me] || 0) + g.startup + g.active ? `You miss, and they hit you for ${dmg}` : `They hit you for ${dmg}`;
+      else what = f0.by === o ? `They hurt themselves for ${dmg}` : was ? `You keep the combo going for ${dmg}` : g && g.guard ? `You get past their guard for ${dmg}` : unready(o) ? `You hit first for ${dmg}` : `You hit them for ${dmg}`;
+    }
+    else if (f0.e === 'perfect') { what = mine ? 'You guard it perfectly' : 'They guard it perfectly'; tone = mine ? 'good' : 'bad'; }
+    else if (f0.e === 'block') what = mine ? 'You guard it' : 'They guard it';
+    else if (f0.e === 'armor') { what = mine ? 'You walk through their hit' : 'They walk through your hit'; tone = mine ? 'good' : 'bad'; }
+    else what = 'You clash';
+    if (exact) what += ` (tick ${f0.t})`;
   }
   if (tone === 'even' && L > 2) tone = 'good'; if (tone === 'even' && L < -2) tone = 'bad';
-  return { pre: guess, text: ((guess ? what : cap(what)) + (then ? ' ' + then : '') + after).trim(), tone, lead: L };
+  return { pre: theirs === 'keep' ? '' : `If ${them} ${theirs === 'wait' ? 'waits' : 'uses ' + moveName(s, o, theirs)}: `, text: what + '.' + then, tone, lead: L };
 }
 
 // ───────────────────────── after the fact ─────────────────────────
@@ -70,9 +87,10 @@ const THING = { stone: 'rock', water: 'water', ice: 'ice', fire: 'fire', bolt: '
 export function createTrace(s, used) {
   const list = [], pre = (st) => st.f.map((f) => ({ st: f.st, m: f.m, t: f.t, x: f.x, y: f.y, g: f.ground }));
   const start = pre(s);
+  const began = [null, null];
   return {
-    used, start,
-    add(e, before, now) { if (/^(hit|block|perfect|armor|slam|tech|crush|rupture|clack|ko|down|stale)$/.test(e.e)) list.push({ ...e, was: pre(before), gap: Math.abs(before.f[0].x - before.f[1].x) }); this.end = now; },
+    used, start, began,
+    add(e, before, now) { if (e.e === 'move') began[e.i] = e.m; if (/^(hit|block|perfect|armor|slam|tech|crush|rupture|clack|ko|down|stale)$/.test(e.e)) list.push({ ...e, was: pre(before), gap: Math.abs(before.f[0].x - before.f[1].x) }); this.end = now; },
     list,
   };
 }
@@ -87,11 +105,11 @@ export function tell(tr, s, me, n) {
   if (!main) {
     const clack = tr.list.find((q) => q.e === 'clack' && q.by !== undefined) || tr.list.find((q) => q.e === 'clack');
     if (clack) { // a solid between the two takes a melee blow; say whose blow it was when only one side swung
-      const sw = [me, o].filter((i) => { const m = tr.used[i] && S.moveDef(s.f[i], tr.used[i].m); return m && (m.hits || m.cat === 'strike'); });
-      const what = SOLID[clack.mat] || 'Something solid'; return sw.length === 1 ? `${what} took ${sw[0] === me ? 'your' : n[sw[0]] + "'s"} ${nm(sw[0], tr.used[sw[0]].m)}.` : `${what} was in the way.`;
+      const sw = [me, o].filter((i) => { const m = tr.began[i] && S.moveDef(s.f[i], tr.began[i]); return m && (m.hits || m.cat === 'strike'); });
+      const what = SOLID[clack.mat] || 'Something solid'; return sw.length === 1 ? `${what} took ${sw[0] === me ? 'your' : n[sw[0]] + "'s"} ${nm(sw[0], tr.began[sw[0]])}.` : `${what} was in the way.`;
     }
-    const swung = [me, o].find((i) => { const m = tr.used[i] && S.moveDef(s.f[i], tr.used[i].m); return m && (m.cat === 'strike' || m.cat === 'super'); });
-    if (swung !== undefined) { const g = Math.abs(s.f[0].x - s.f[1].x); return `${my(swung)} ${nm(swung, tr.used[swung].m)} hit nothing${g > 90 ? ': too far away' : ''}.`; }
+    const swung = [me, o].find((i) => { const m = tr.began[i] && S.moveDef(s.f[i], tr.began[i]); return m && (m.cat === 'strike' || m.cat === 'super'); });
+    if (swung !== undefined) { const g = Math.abs(s.f[0].x - s.f[1].x); return `${my(swung)} ${nm(swung, tr.began[swung])} hit nothing${g > 90 ? ': too far away' : ''}.`; }
     return '';
   }
   const v = main.i, a = main.by === 0 || main.by === 1 ? main.by : 1 - v, /* leftover fire or steam may belong to nobody */ was = main.was && main.was[v], vm = was && was.m && S.moveDef(s.f[v], was.m), am = acted(a, main), ad = am && S.moveDef(s.f[a], am);
@@ -121,12 +139,16 @@ export function tell(tr, s, me, n) {
   else line = `${my(a)} ${atk} landed clean`;
   return `${line}${slam}: ${total} damage${hits.length > 1 ? ` over ${hits.length} hits` : ''}.`;
 }
-/** a move's facts as short labels for its card */
+/** the second line of a card: {speed 1..5 or 0, text} */
 export function facts(m) {
-  const out = [];
-  if (m.cat === 'move') out.push(m.id === 'wait' ? 'you choose how long' : m.total ? `${m.total} ticks` : '');
-  else if (m.cat === 'guard') out.push(m.startup <= 1 ? 'instant' : `from tick ${m.startup}`);
-  else if (m.cat === 'sys') out.push('');
-  else out.push(m.ai && m.ai.role === 'setup' && !m.hits ? `ready at ${m.startup}` : `hits at ${m.startup}`);
-  return out.filter(Boolean);
+  if (m.id === 'wait') return { speed: 0, text: 'you choose' };
+  if (m.cat === 'sys') return { speed: 0, text: { brace: 'take less', rupture: 'break free' }[m.id] || '' };
+  const speed = speedOf(m); if (!exact) return { speed, text: SPEED[speed - 1] };
+  return { speed, text: m.cat === 'move' ? ticks(m.total) : m.cat === 'guard' ? `from tick ${m.startup}` : m.ai && m.ai.role === 'setup' && !m.hits ? `ready at ${m.startup}` : `hits at ${m.startup}` };
 }
+/** strike beats throw, throw beats guard, guard beats strike: which of the three a move is, or '' */
+export const kindOf = (m) => (!m ? '' : m.ai && m.ai.role === 'grab' ? 'throw' : m.guard ? 'guard' : m.cat === 'strike' || m.cat === 'super' || (m.cat === 'element' && (m.hits || (m.ai && /poke|heavy|zone|launch/.test(m.ai.role)))) ? 'strike' : '');
+/** rule texts written with numbers of ticks, in plain words */
+export const plain = (t) => (exact ? t : t.replace(/\bthe tick\b/g, 'the moment').replace(/\bevery \d+ ticks?\b/g, 'every moment').replace(/\b(\d+) ticks? (late|sooner|earlier|later|longer|faster)\b/g, (_, n, x) => (n < 3 ? 'a little ' : '') + x).replace(/\b(for|within|after|in|lasts) (\d+) ticks?\b/g, (_, a, n) => `${a} ${n < 20 ? 'a moment' : n < 80 ? 'about a second' : 'a few seconds'}`).replace(/\b(\d+) ticks?\b/g, (_, n) => (n < 20 ? 'a moment' : n < 80 ? 'about a second' : 'a few seconds')));
+/** the first sentence or two of a gauge's own hint, short enough for one line */
+export const gist = (t, max = 92) => { let out = ''; for (const q of t.split(/(?<=[.;])\s+/)) { if (out && (out + q).length > max) break; out += (out ? ' ' : '') + q; } return out.replace(/;$/, '.'); };

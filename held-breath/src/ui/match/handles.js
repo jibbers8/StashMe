@@ -2,7 +2,7 @@
 // Drawn into its own low-resolution layer, so the instruments sit in the picture like everything else.
 import { h, clamp, say } from './dom.js';
 import { fit, line, sprite, arcDots } from './pix.js';
-import { angleFrom, valueText } from './params.js';
+import { angleFrom, valueText, powerText } from './params.js';
 
 const RAD = Math.PI / 180, INK = '#14110e', PAPER = '#f4efe2';
 export function createHandles(stage, renderer, inks) {
@@ -29,7 +29,7 @@ export function createHandles(stage, renderer, inks) {
         line(g, sx, sy, x, y, INK, 4); line(g, sx, sy, x, y, PAPER, 2);
         const t = foe(); if (t >= min && t <= max) sprite(g, 'gem', cx + (Math.cos(t * RAD) * R1 * face) / k, cy - (Math.sin(t * RAD) * R1) / k, col, INK);
         sprite(g, 'knob', x, y, PAPER, INK);
-        const [tx, ty] = knob(), left = tx < centre()[0] - 6; return { txt, text: cur.get(q.id) + '\u00b0' + (q.pow ? `  ${cur.get(pid)}%` : ''), x: tx + (left ? -20 : 20), y: ty - 26, al: left ? -1 : 0 };
+        const [tx, ty] = knob(), left = tx < centre()[0] - 6; return { txt, text: valueText(q, cur.get(q.id)) + (q.pow ? `, ${powerText(q, cur.get(pid))}` : ''), x: tx + (left ? -20 : 20), y: ty - 26, al: left ? -1 : 0 };
       } };
   }
   function spotTool(q) {

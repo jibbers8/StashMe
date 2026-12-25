@@ -1,6 +1,7 @@
 // The small instruments beside the dock. Each one also has a twin on the stage (handles.js); both edit the same numbers.
 import { h, clamp, say } from './dom.js';
 import { fit, line, sprite, arcDots, dither } from './pix.js';
+import { isExact } from './words.js';
 
 const RAD = Math.PI / 180;
 /** press and hold to repeat, for + and - buttons */
@@ -24,12 +25,23 @@ const stepper = (label, less, more) => {
   return { val, el: h('div', { class: 'mv-step' }, holdable(h('button', { type: 'button', class: 'mv-pm', 'aria-label': 'Less ' + label, text: '\u2212', tabindex: -1 }), less), val, holdable(h('button', { type: 'button', class: 'mv-pm', 'aria-label': 'More ' + label, text: '+', tabindex: -1 }), more)) };
 };
 
-/** text for a slider's value, in words where a sign would need explaining */
+const three = (q, v, ...w) => w[Math.min(2, Math.floor(((v - (q.min ?? 0)) / ((q.max ?? 100) - (q.min ?? 0) || 1)) * 3))];
+const HEAD = [[8, 'straight'], [30, 'slightly'], [62, 'forward and'], [118, ''], [165, 'back and'], [181, 'back']];
+/** a direction in words, seen from the fighter: "slightly up", "back and down" */
+function heading(a) {
+  const k = HEAD.findIndex((q) => Math.abs(a) <= q[0]); if (k === 0 || k === 5) return HEAD[k][1]; return (HEAD[k][1] + (a > 0 ? ' up' : ' down')).trim();
+}
+export const powerText = (q, v) => (isExact() ? v + '%' : three({ min: q.powMin ?? 0, max: 100 }, v, 'weak', 'medium', 'strong'));
+/** a setting's value in words; the numbers only when the player asked for them */
 export function valueText(q, v) {
-  if (q.type === 'aim') return v + '\u00b0';
-  if (q.timing) return 'tick ' + v;
-  if (q.unit === 't') return v + ' ticks';
-  if (q.unit === 'px') return q.min < 0 ? (v === 0 ? 'on the spot' : `${Math.abs(v)} ${v < 0 ? 'back' : 'forward'}`) : String(v);
+  const n = q.name || '';
+  if (isExact()) return q.type === 'aim' ? v + '\u00b0' : q.timing ? 'tick ' + v : q.unit === 't' ? v + ' ticks' : q.unit === 'px' && q.min < 0 ? (v === 0 ? 'on the spot' : `${Math.abs(v)} ${v < 0 ? 'back' : 'forward'}`) : String(v) + (q.unit && q.unit !== 'px' ? ' ' + q.unit : '');
+  if (q.type === 'aim') return heading(v);
+  if (q.timing || q.unit === 't') return /read|tick|moment/i.test(n) ? three(q, v, 'early', 'midway', 'late') : three(q, v, 'short', 'medium', 'long');
+  if (q.unit === 'px') {
+    if (/height/i.test(n)) return three(q, v, 'low', 'medium', 'high'); if (/width|gap|circle|out/i.test(n) && !(q.min < 0)) return three(q, v, 'small', 'medium', 'wide');
+    const a = Math.abs(v); return a < 20 ? 'on the spot' : (a < 100 ? 'close' : a < 220 ? 'further' : 'far') + (q.min < 0 && v < 0 ? ', behind' : '');
+  }
   return String(v) + (q.unit ? ' ' + q.unit : '');
 }
 export const stepOf = (q) => (q.unit === 'px' ? 5 : 1);
@@ -70,7 +82,7 @@ function aimWidget(q, ctx) {
     const a = ctx.get(q.id), r = q.pow ? 5 + (ctx.get(pid) / 100) * (R - 6) : R - 4, t = a * RAD, [on, off] = inksOf(dial), g = fit(dial, DIAL, DIAL);
     arcDots(g, MID, MID, R, min, max, ctx.face, on, 9); line(g, MID, MID, MID + Math.cos(t) * r * ctx.face, MID - Math.sin(t) * r, on, 2);
     g.fillStyle = on; g.fillRect(MID - 2, MID - 2, 4, 4); sprite(g, 'gem', MID + Math.cos(t) * r * ctx.face, MID - Math.sin(t) * r, on, off);
-    dial.setAttribute('aria-valuenow', a); say(A.val, a + '\u00b0'); if (W) say(W.val, ctx.get(pid) + '%');
+    dial.setAttribute('aria-valuenow', a); say(A.val, valueText(q, a)); if (W) say(W.val, powerText(q, ctx.get(pid)));
   } };
 }
 
