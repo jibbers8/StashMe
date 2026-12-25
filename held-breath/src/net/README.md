@@ -40,8 +40,8 @@ Show every string with `textContent`. Names and codes come from another person's
 | `host({ mode, fighter, stage, name, clock })` | A session, at once. `clock` is seconds per turn, 0 (default) for no timer. Not available in `code` mode. Optional `code` reuses a code (rematch: close both sessions, then host and join the same code). Optional `listed: true` shows a `db` match in `openMatches()`. |
 | `join({ mode, code, fighter, name })` | A session, at once. In `code` mode, `code` is the whole pasted invite. |
 | `peek(text)` | For a pasted invite: `{ name, fighter, stage }`, or null. Lets the select screen say who is waiting. Picks are open: the host picks first and the guest can see it. |
-| `saved()` | `Promise` of unfinished matches, newest first: `[{ mode, code, me, name, fighter, peerName, peerFighter, turn, at }]`. Offer them as "Continue". |
-| `resume(entry)` | `Promise` of a session for one of those. |
+| `saved()` | `Promise` of unfinished matches, newest first: `[{ mode, code, me, name, fighter, peerName, peerFighter, turn, at }]`. Offer them as "Continue". Matches from another device appear once `db` is ready, so ask again when `onChange` says so. |
+| `resume(entry)` | A session for one of those, at once. |
 | `forget(entry)` | Removes it from this device. |
 | `openMatches()` | `Promise` of listed `db` matches waiting for a guest: `[{ code, name, fighter, stage, at }]`. |
 
@@ -52,7 +52,7 @@ Problems never throw from `host`/`join`/`resume`: they arrive as `status: 'error
 |---|---|
 | `status` | `connecting` → `waiting` (for the other player to join) → `playing` → `over`. Or `error` (final), or `closed`. |
 | `text` | One sentence for the player about right now. |
-| `error` | null or `{ code, text }`. Codes: `unavailable nohost full version cheat desync moved lost-seal readonly lost quota bad-invite bad-setup`. |
+| `error` | null or `{ code, text }`. Codes: `unavailable nohost taken full version cheat desync moved lost-seal readonly lost quota bad-invite bad-setup internal`. |
 | `onStatus(cb)` | `cb(session)` now and on every change (also when the opponent locks in, drops or returns). Returns unsubscribe. |
 | `ready` | Promise of `match`. Rejects if the session dies first. |
 | `match` | `{ a, b, seed, stage }` for `createMatch` / `createMatchView`, null until agreed. |
@@ -79,7 +79,7 @@ async function takeTurn(state, myAction) {                 // myAction may be nu
 ```
 | Call | Meaning |
 |---|---|
-| `exchange(turn, action)` | Seals and sends `action`, resolves with the opponent's (sanitized) action. The first action given for a turn is final: calling again with another one returns the same result. For a turn already played it answers from the log. Rejects with an `Error` that has `.code` when the session ends first: catch it and let `onStatus` do the talking. |
+| `exchange(turn, action)` | Seals and sends `action`, resolves with the opponent's (sanitized) action. The first action given for a turn is final: calling again with another one returns the same result. For a turn already played it answers from the log. Rejects with an `Error` that has `.code` (`over closed bad-turn` or a session error code) when the session ends first: catch it and let `onStatus` do the talking. |
 | `acts(turn)` | `[action0, action1]`, the sanitized pair both machines use. Always commit this. It differs from what you passed in when the clock ran out, or when you were `busy` (then it is a plain `keep` without Drift). |
 | `verify(turn, hash)` | Promise of `{ ok, state }`. Compares the view with the referee copy that net keeps. If `ok` is false, replace the view's state with `state`. The comparison with the opponent happens by itself and ends in `status: 'error'`, code `desync`. |
 | `resume()` | The log so far, `[[a0, a1], ...]`. After `net.resume` play it through quickly (or start from `link.state()`), then go on. |
@@ -100,7 +100,7 @@ Each player sends **one text per turn**, about 60 to 130 letters and digits, sta
 
 1. Host: `net.host({ mode:'code', ... })`. `session.outbox` is the invite. Show it with a Copy button.
 2. Guest pastes it: `net.join({ mode:'code', code: text, fighter, name })`. Their `outbox` is the reply.
-3. Host: `await session.receive(text)`. Both are now `playing` as soon as they have each other's first text.
+3. Host: `await session.receive(text)`. The host is now `playing` and picks a first move; the guest turns `playing` on receiving the text that carries it.
 4. From here on the match view calls `link.exchange` as always. When a new text has to be sent, `outbox` changes and `onOutbox` fires.
    When `outbox` is not empty: "Copy this and send it", with a paste box under it.
 
@@ -124,6 +124,8 @@ the current plan by itself when `deadline()` passes. That needs no rule, it is t
 - A client publishes its opening only after it holds the other's `H`. From then on it ignores any other seal for that turn.
   An opening that does not match its seal ends the match (`cheat`).
 - The nonce, the action and the opponent's seal are saved before the seal or the opening that depends on them leaves the machine.
+- A player who comes back without their nonce (another device, storage wiped) may seal again, but opens only once the other side confirms it answered the new
+  seal. If the other side had already opened, the player forfeits: `lost-seal`.
 - Actions then go through the engine's `sanitize`, so an illegal one becomes `wait`/`keep` on both machines.
 - Each client keeps a referee copy of the sim. Every message carries `turn:hash`. On a mismatch each side replays the whole log and compares
   again; only if both have done so and still differ is it a `desync`.
@@ -133,8 +135,8 @@ the current plan by itself when `deadline()` passes. That needs no rule, it is t
   growing number `n`. Only the newest `n` counts, so drops, duplicates and reordering need no special handling. In `room` the packet also says
   which `n` it has seen, and both repeat theirs until it is acknowledged.
 - `room`: the packet travels as presence in the named room `hb-<code>` (anybody who can open the page may set presence, and newcomers get it), and also on the topic `hb`
-  for those who may send. A seat belongs to the `peer` label the platform stamps. After a reload the player proves it is them with a one-time key
-  whose hash they had published, or with the same `by` id.
+  for those who may send. A seat belongs to the `peer` label the platform stamps. After a reload the player proves it is them with
+  the next key of a hash chain (each key hashes to the one before it, so it works however many reloads the other side missed), or with the same `by` id.
 - `db`: `matches/<code>` is only a signpost (who hosts, who joined). Each player writes one document, `seats/<own id>/m/<code>-<0|1>`, that nobody
   else can write under the rules below. A private copy of the player's own record goes to `data/users/<id>/hb-<code>-<0|1>`, so a match can be continued on another device.
 - `code`: a text holds `[opening I owe] [my moves on turns where only I could act] [my answer to your seal, or a new seal]`, a message number, a turn number,
@@ -160,4 +162,4 @@ Viewers and Commenters cannot write to `db`: they get `off` with a sentence that
 ## Files
 `index.js` interface and capability probing, `table.js` session, link and status shared by all modes, `duel.js` referee copy and rules fingerprint, `live.js` protocol for
 `room` and `db`, `wires.js` the two transports, `paste.js` `code` mode, `codec.js` canonical actions, validation, base 62, `sha256.js`, `vault.js` storage, `text.js` every sentence shown.
-Tests: `node --test test/net.test.mjs`.
+Tests: `node --test test/net.test.mjs`. They run on a simulated clock with seeded randomness, so load does not matter and failures repeat; `NET_SEED=7` gives another set of drops and delays.

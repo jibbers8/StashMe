@@ -290,7 +290,7 @@ function lightningPath(s, f) {
   return { pts: [x0, y0, x1, y1, x2, y2], hit };
 }
 /** kicks and beams share poses drawn every 15 degrees, -30..75 -> 0..7 */
-const kickPose = (a) => clamp(Math.round(a / 15), -2, 5) + 2;
+const kickPose = (a) => clamp(Math.round((a || 0) / 15), -2, 5) + 2;
 /** Kickoff poses, every 30 degrees, 0..11 */
 const flyPose = (a, ground) => { if (ground && a < 0 && a > -180) a = a > -90 ? 0 : 180; return ((Math.round(a / 30) % 12) + 12) % 12; };
 const burnFor = (f) => 5 + Math.round((f.p.ar / 100) * 9);
@@ -538,7 +538,7 @@ const moves = [
     start(s, f) { f.res.z = 0; f.res.volt = 0; },
     tick(s, f, o, t) {
       if (t !== 5) return; const { pts, hit } = lightningPath(s, f), [x0, y0, x1, y1, x2, y2] = pts; f.res.z = pts;
-      emit(s, 'f_bolt', { i: f.i, pts: pts.slice() }); spawn(s, 'f_fork', { own: f.i, x: x1, y: y1, d: { p: pts.slice(), g: hit ? 1 : 0 } });
+      emit(s, 'f_bolt', { i: f.i, pts: pts.slice() }); { const X = [pts[0], pts[2], pts[4]], Y = [pts[1], pts[3], pts[5]], l = Math.min(...X), r = Math.max(...X), u = Math.min(...Y), b = Math.max(...Y); spawn(s, 'f_fork', { own: f.i, x: (l + r) / 2, y: (u + b) / 2, w: r - l + 40, h: b - u + 40, d: { p: pts.slice(), g: hit ? 1 : 0 } }); }
       for (const [ax, ay, bx, by] of [[x0, y0, x1, y1], [x1, y1, x2, y2]]) {
         const d = len(bx - ax, by - ay), n = Math.max(1, Math.ceil(d / 36));
         for (let k = 0; k < n && d > 1; k++) verb(s, 'charge', ax + ((bx - ax) * (k + 0.5)) / n, ay + ((by - ay) * (k + 0.5)) / n, Math.abs(bx - ax) / n + 8, Math.abs(by - ay) / n + 8, 2, { i: f.i, floor: false, skip: hit ? hit.id : undefined });
@@ -569,7 +569,7 @@ const moves = [
     start(s, f) { const r = f.res; r.n = clamp(r.flame + price(s, this), 1, MAXFLAME); spend(s, f, r.flame); gutter(s, f); r.R = 36 + 20 * r.n; },
     tick(s, f, o, t) {
       if (t < 3 || t > 7) return; const R = f.res.R, y = f.y - 46;
-      if (t === 3) { emit(s, 'f_sphere', { i: f.i, x: f.x, y, r: R }); spawn(s, 'f_sphere', { own: f.i, x: f.x, y, d: { r: R } }); f.vx = 0; f.vy = Math.min(f.vy, 0); }
+      if (t === 3) { emit(s, 'f_sphere', { i: f.i, x: f.x, y, r: R }); spawn(s, 'f_sphere', { own: f.i, x: f.x, y, w: R * 2, h: R * 2, d: { r: R } }); f.vx = 0; f.vy = Math.min(f.vy, 0); }
       verb(s, 'heat', f.x, y, R * 2, R * 2, 2, { i: f.i, floor: t === 3 ? undefined : false });
       for (const d of [-1, 1]) verb(s, 'force', f.x + (d * R) / 2, y, R - 4, R * 2, 2, { i: f.i, dx: d, dy: -0.4, floor: false });
     },

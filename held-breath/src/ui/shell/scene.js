@@ -52,10 +52,10 @@ export function createScene(ctx, { onPhase, onPair, hold = 1.7, turns = 4 } = {}
       if (dead) return; t += dt;
       if (phase === 'in') { if (t > hold && plan.length && plan.done) { phase = 'out'; t = 0; acc = 0; onPhase?.('out'); } }
       else {
-        acc += dt * 60 * 0.9;
+        acc += dt * 60 * 0.9 * (R.timeScale ?? 1);
         while (acc >= 1) { acc--; if (!tick()) { phase = 'in'; t = 0; plan = []; planning++; onPhase?.('in'); think(); break; } if (tail > 130) { fresh(); break; } }
       }
-      R.draw?.(s, prev, phase === 'out' ? Math.min(1, acc) : 1, { t: clock });
+      R.draw?.(s, prev, phase === 'out' ? Math.min(1, acc) : 1, { t: clock, held: phase === 'in' });
     },
     stop() { dead = true; planning++; },
   };

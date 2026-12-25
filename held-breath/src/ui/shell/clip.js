@@ -5,7 +5,7 @@ export const canRecord = (canvas) => typeof MediaRecorder === 'function' && !!ca
 
 /** The picture to film. A small pixel canvas is first enlarged by a whole number, so every art pixel in the video is the same square. */
 function film(canvas) {
-  const k = Math.max(1, Math.floor(1600 / canvas.width)), w = canvas.width * k, H = canvas.height * k;
+  const k = Math.max(1, Math.floor(1920 / Math.max(canvas.width, canvas.height))), w = canvas.width * k, H = canvas.height * k;
   if (k === 1 && !(w & 1) && !(H & 1)) return { stream: canvas.captureStream(60), end() {} };
   const c = document.createElement('canvas'); c.width = w + (w & 1); c.height = H + (H & 1); // video encoders want even sizes
   const g = c.getContext('2d'); let id = 0;

@@ -4,11 +4,11 @@ import { h, clamp, say } from './dom.js';
 import { fit, line, sprite, arcDots } from './pix.js';
 import { angleFrom, valueText } from './params.js';
 
-const RAD = Math.PI / 180, R0 = 42, R1 = 114, INK = '#14110e', PAPER = '#f4efe2';
+const RAD = Math.PI / 180, INK = '#14110e', PAPER = '#f4efe2';
 export function createHandles(stage, renderer, inks) {
   const art = h('canvas', { class: 'mv-hart', 'aria-hidden': 'true' }), labels = h('div', { class: 'mv-hlabels', 'aria-hidden': 'true' }), layer = h('div', { class: 'mv-handles' }, art, labels);
-  let cur = null, list = [], drag = null, dots = [], W = 0, H = 0;
-  const ro = new ResizeObserver(() => { W = layer.clientWidth; H = layer.clientHeight; });
+  let cur = null, list = [], drag = null, dots = [], W = 0, H = 0, R0 = 42, R1 = 114;
+  const ro = new ResizeObserver(() => { W = layer.clientWidth; H = layer.clientHeight; const z = clamp(H / 330, 0.6, 1); R0 = 42 * z; R1 = 114 * z; }); // a smaller stage gets a smaller dial
   const local = (e) => { const r = layer.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const pt = (p) => (Array.isArray(p) ? p : [p.x, p.y]), scr = (x, y) => pt(renderer.worldToScreen(x, y)), wld = (x, y) => pt(renderer.screenToWorld(x, y));
   const centre = () => scr(cur.f.x, cur.f.y - 50);
@@ -29,8 +29,7 @@ export function createHandles(stage, renderer, inks) {
         line(g, sx, sy, x, y, INK, 4); line(g, sx, sy, x, y, PAPER, 2);
         const t = foe(); if (t >= min && t <= max) sprite(g, 'gem', cx + (Math.cos(t * RAD) * R1 * face) / k, cy - (Math.sin(t * RAD) * R1) / k, col, INK);
         sprite(g, 'knob', x, y, PAPER, INK);
-        const [tx, ty] = knob(), left = tx < centre()[0] - 6; txt.style.transform = `translate(${Math.round(tx + (left ? -20 : 20))}px, ${Math.round(clamp(ty - 26, 4, H - 28))}px)${left ? ' translateX(-100%)' : ''}`;
-        say(txt, cur.get(q.id) + '\u00b0' + (q.pow ? `  ${cur.get(pid)}%` : ''));
+        const [tx, ty] = knob(), left = tx < centre()[0] - 6; return { txt, text: cur.get(q.id) + '\u00b0' + (q.pow ? `  ${cur.get(pid)}%` : ''), x: tx + (left ? -20 : 20), y: ty - 26, al: left ? -1 : 0 };
       } };
   }
   function spotTool(q) {
@@ -43,7 +42,7 @@ export function createHandles(stage, renderer, inks) {
         g.fillStyle = INK; g.fillRect(Math.round(a), Y, Math.round(b - a), 3); g.fillStyle = col; for (let n = Math.round(a) + 1; n < b - 1; n += 4) g.fillRect(n, Y + 1, 2, 1);
         for (const e of [a, b]) { g.fillStyle = INK; g.fillRect(Math.round(e) - 1, Y - 3, 3, 7); g.fillStyle = col; g.fillRect(Math.round(e), Y - 2, 1, 5); }
         line(g, x, y - 12, x, y + 1, INK, 3); line(g, x, y - 11, x, y + 1, PAPER, 1); sprite(g, 'pinhead', x, y - 14, PAPER, INK); sprite(g, 'grip', kx, ky, PAPER, INK);
-        const [tx, ty] = at(cur.get(q.id)); txt.style.transform = `translate(${Math.round(tx)}px, ${Math.round(Math.max(4, ty - 17 * k - 24))}px) translateX(-50%)`; say(txt, valueText(q, cur.get(q.id)));
+        const [tx, ty] = at(cur.get(q.id)); return { txt, text: valueText(q, cur.get(q.id)), x: tx, y: ty - 17 * k - 24, al: -0.5 };
       } };
   }
   const primary = () => list.find((t) => t.kind === 'aim') || list[0];
@@ -80,7 +79,12 @@ export function createHandles(stage, renderer, inks) {
     sync(k) {
       if (!W || !H) { W = layer.clientWidth; H = layer.clientHeight; } const g = fit(art, Math.ceil(W / k), Math.ceil(H / k)); art.style.width = art.width * k + 'px'; art.style.height = art.height * k + 'px';
       for (const [x, y, i] of dots) { const p = scr(x, y), X = Math.round(p[0] / k), Y = Math.round(p[1] / k); g.fillStyle = INK; g.fillRect(X - 1, Y - 1, 3, 3); g.fillStyle = inks[i].accent; g.fillRect(X - 1, Y - 1, 2, 2); }
-      if (cur) for (const t of list) t.draw(g, k, inks[cur.f.i].accent);
+      const put = []; if (cur) for (const t of list) put.push(t.draw(g, k, inks[cur.f.i].accent));
+      put.forEach((q, n) => { // labels never sit on each other: the later one steps down
+        const w = q.text.length * 8 + 14; q.x = Math.round(clamp(q.x + q.al * w, 4, W - w - 4)); q.y = Math.round(clamp(q.y, 4, H - 28)); q.w = w;
+        for (const o of put.slice(0, n)) if (Math.abs(q.y - o.y) < 25 && q.x < o.x + o.w + 3 && o.x < q.x + w + 3) q.y = o.y + 26;
+        q.txt.style.transform = `translate(${q.x}px, ${q.y}px)`; say(q.txt, q.text);
+      });
     },
     clear() { this.show(null); dots = []; fit(art, art.width || 1, art.height || 1); },
     destroy() { ro.disconnect(); },

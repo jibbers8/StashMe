@@ -62,9 +62,12 @@ export function createNet(options = {}) {
       const code = cleanCode(o.code); return code ? start(o.mode, 1, code, o) : failed(o.mode, 1, 'nohost');
     },
     peek(text) { const m = invite(text); return m.bad ? null : { name: m.name, fighter: m.fighter, stage: m.stage }; },
-    async saved() { return (await vault.list()).filter((r) => !r.result || r.outbox).map(summary); },
-    async resume(e) {
-      const rec = e && (await vault.load(e)); if (!rec || !hasFighter(sim, rec.f)) return failed(e?.mode, e?.me | 0, 'bad-setup');
+    async saved() {
+      const open = async () => (await vault.list()).filter((r) => !r.result || r.outbox).map(summary), list = await open(); if (list.length) return list;
+      await Promise.race([caps.get('db'), new Promise((ok) => setTimeout(ok, timing.probe))]); return open(); // nothing here: maybe on another device
+    },
+    resume(e) {
+      const rec = e && vault.load(e); if (!rec || !hasFighter(sim, rec.f)) return failed(e?.mode, e?.me | 0, 'bad-setup');
       rec.tab = randomHex(8); return rec.mode === 'code' ? openPaste(env, rec) : openLive(env, rec);
     },
     forget: (e) => vault.forget(e),

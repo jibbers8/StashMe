@@ -19,8 +19,11 @@ export function titleScreen(ctx) {
   let scene = null;
   const layout = () => {
     const w = ctx.root.clientWidth, H = ctx.root.clientHeight, tall = w < 860 || w / H < 1.15;
-    ctx.stage.frame(tall ? { left: '0', top: '0', width: '100%', height: '48%' } : { left: '46%', top: '0', width: '54%', height: '100%' });
     name.fit(tall ? w - (w < 520 ? 34 : 90) : w * 0.45, tall ? H * (w < 520 ? 0.25 : 0.29) : H * 0.46); disc.draw();
+    // on a tall screen the fighters stand above the name, wherever it ended up. Beside the lung the canvas hangs off the right
+    // edge, so that its middle, where the camera looks, is the middle of what shows
+    if (tall) ctx.stage.cover({ bottom: H - (name.getBoundingClientRect().top - ctx.root.getBoundingClientRect().top) });
+    else ctx.stage.cover({ left: w * 0.24, right: w * 0.22 }, { left: '34%', top: '0', width: '88%', height: '100%' });
   };
   // the lung fills while time is held and empties when it runs, a step at a time; it also turns its own page now and then
   const breathe = (dt, t) => {

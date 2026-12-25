@@ -71,10 +71,13 @@ export function createMatchView(root, cfg) {
 
   let cell = 2; // screen pixels per cell of the instruments drawn on the stage
   const layout = () => {
-    const w = el.clientWidth, hh = el.clientHeight; cls(el, 'wide', w >= 980); cls(el, 'mid', w >= 600 && w < 980); cls(el, 'slim', w < 600); cls(el, 'low', hh < 640 && w >= 600); cell = w >= 980 && hh >= 640 ? 3 : 2;
-    const hudH = hud.el.offsetHeight; el.style.setProperty('--hud', hudH + 'px'); cls(el, 'tight', stage.clientHeight - (w < 600 ? 0 : hudH) < 330);
+    const u = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, w = el.clientWidth / u, hh = el.clientHeight / u; // the text size setting counts as a smaller window
+    const side = hh < 500 && w >= 600, slim = side || w < 600; // a phone on its side: the fight on the left, the choices on the right
+    cls(el, 'side', side); cls(el, 'slim', slim); cls(el, 'wide', !slim && w >= 980); cls(el, 'mid', !slim && w < 980); cls(el, 'low', side || hh < (slim ? 760 : 640)); cls(el, 'tall', hh >= 900 && w >= 980); cell = w >= 980 && hh >= 640 ? 3 : 2;
+    const hudH = hud.el.offsetHeight; el.style.setProperty('--hud', hudH + 'px'); el.style.setProperty('--stage', stage.clientHeight + 'px'); el.style.setProperty('--room', (side ? el.clientHeight : el.clientHeight - hudH - tl.el.offsetHeight - 124 * u) + 'px'); // what a phone can spare for the dock
+    const free = stage.clientHeight - (slim ? 0 : hudH); cls(el, 'tight', free < 330); cls(el, 'snug', !slim && free < 210);
   };
-  const ro = new ResizeObserver(() => { layout(); R.resize(); }); layout(); ro.observe(el); ro.observe(slot); ro.observe(hud.el);
+  const ro = new ResizeObserver(() => { layout(); R.resize(); }); layout(); ro.observe(el); ro.observe(slot); ro.observe(hud.el); ro.observe(tl.el);
 
   // The six keys the shell lets people rebind; everything else is fixed. A rebound key wins over a fixed one.
   const KEYS = { commit: 'Enter', clear: 'Escape', swap: 'Tab', feint: 'f', restart: 'v', help: 'h' }, bound = () => options.keys || shell.keys || {};
@@ -154,7 +157,7 @@ export function createMatchView(root, cfg) {
       plan = { me: i, edit: i, acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, resolve, matchP: null, repeat: !!repeat[i], fc: null };
       plan.group[i] = cat(i, acts[i]); plan.group[o] = cat(o, acts[o]);
       const [big, sub] = headline(live, i, names.map((n, k) => (k === i ? n : Cap(n)))); say(turnBig, big); say(turnSub, sub);
-      const told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; say(turnLast, told || (live.turn < 1 ? 'Pick a move below, drag on the stage to aim it, then commit.' : '')); turnLast.hidden = !turnLast.textContent;
+      let told = ''; try { told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; } catch (err) { console.error('caption', err); } // a caption must never stop a match say(turnLast, told || (live.turn < 1 ? 'Pick a move, aim it on the stage, then commit.' : '')); turnLast.hidden = !turnLast.textContent;
       el.dataset.dock = 'plan'; cls(stage, 'held', true); cls(turn, 'gone', false); sfx('hush', true); R.resize?.();
       renderDock(); tl.playing(true); undoBtn.disabled = !canUndo();
     });
@@ -246,7 +249,8 @@ export function createMatchView(root, cfg) {
     if (!plan) return; if (plan.edit !== plan.me) { sfx('ui', 'back'); plan.edit = plan.me; renderDock(); return; }
     if (S.why(live, plan.me, plan.acts[plan.me].m)) return;
     const p = plan, i = p.me; dock.toggleSway(false); sfx('ui', 'commit'); if (p.repeat && live.f[i].st === 'hit') repeat[i] = clone(p.acts[i]); else repeat[i] = null;
-    plan = null; handles.clear(); p.resolve(S.sanitize(live, i, p.acts[i]));
+    plan = null; handles.clear(); if (hotseat) { dock.message('Locked in', ''); tl.render(null); tl.say({ text: '' }); hud.preview(live, null); } // nothing of a secret choice stays on the page
+    p.resolve(S.sanitize(live, i, p.acts[i]));
   }
 
   // ───────────────────────── who decides ─────────────────────────
@@ -335,7 +339,7 @@ export function createMatchView(root, cfg) {
   function undo() {
     if (!canUndo()) return; const p = plan; plan = null; epoch++; snaps.pop(); const q = snaps.pop(); // the present turn, then the one before it
     live = q.state; prev = live; log.length = q.n; hist.splice(0, 2, ...q.hist); lastTrace = q.trace; repeat[0] = repeat[1] = null; outro = null;
-    R.reset?.(live); hud.reset(); handles.clear(); sfx('ui', 'back'); p.resolve(UNDO);
+    R.reset?.(live); hud.reset(live); handles.clear(); sfx('ui', 'back'); p.resolve(UNDO);
   }
   function forfeit() { const i = plan ? plan.me : me0; finish(1 - i, 'forfeit'); }
   let final = null, announce = null;
@@ -347,7 +351,7 @@ export function createMatchView(root, cfg) {
     const how = { ko: 'by knockout', time: 'time ran out with more health left', forfeit: 'by forfeit' }[reason] || '';
     const title = win === 2 ? (reason === 'time' ? 'A draw' : 'Both fall') : humans.length === 1 ? (win === me0 ? 'You win' : `${Cap(names[win])} wins`) : `${Cap(names[win])} wins`;
     banner.dataset.side = win === 2 ? 'both' : side(win); banner.replaceChildren(h('strong', { text: title }), h('span', { text: win === 2 ? 'Nobody is left standing.' : how }), h('button', { type: 'button', class: 'mv-go', onclick: () => leave() }, h('span', { text: 'Continue' }), h('kbd', { text: keyName('commit') })));
-    dock.message(title, how); cls(turn, 'gone', true); tl.say({ text: '', tone: 'even' }); announce = setTimeout(() => { banner.hidden = false; banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
+    { const n = log.length, s = Math.round(live.tick / 60); dock.message(`${n} ${n === 1 ? 'turn' : 'turns'}`, `${s} ${s === 1 ? 'second' : 'seconds'} of fighting`); } cls(turn, 'gone', true); tl.say({ text: '', tone: 'even' }); announce = setTimeout(() => { banner.hidden = false; banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
   }
   let left = false;
   const leave = () => { if (left) return; left = true; sfx('ui', 'commit'); onEnd(final); };
@@ -410,7 +414,7 @@ export function createMatchView(root, cfg) {
   async function main() {
     if (cfg.setup) cfg.setup(live); // a lesson arranges the stage; such a fight cannot be rebuilt from its log
     for (const acts of (!replay && cfg.log) || []) { if (live.over) break; log.push(S.playTurn(live, acts)); } // carry on from an unfinished fight
-    prev = live; R.reset?.(live); sfx('ambience', setup.stage); sfx('speed', prefs.speed); raf = requestAnimationFrame(frame);
+    prev = live; hud.reset(live); R.reset?.(live); sfx('ambience', setup.stage); sfx('speed', prefs.speed); raf = requestAnimationFrame(frame);
     if (options.think || cfg.think) { /* the caller brings its own opponent */ } else if (!replay) loadBrain().catch((err) => console.warn('no AI module', err));
     if (replay) {
       for (const acts of replay.log) { if (dead || ended || live.over) break; await playTurn(acts); }

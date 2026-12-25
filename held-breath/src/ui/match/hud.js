@@ -75,6 +75,7 @@ export function createHud(names, tags) {
     preview(s, lost) { for (const i of [0, 1]) { const f = s.f[i], d = lost ? clamp(lost[i], 0, f.hp) : 0; A[i].pred.style.width = (d / f.maxhp) * 100 + '%'; A[i].pred.style.setProperty('--at', ((f.hp - d) / f.maxhp) * 100 + '%'); } },
     lock(i, text) { A[i].lock.hidden = !text; if (text) say(A[i].lock.lastChild, text); },
     tag(i, text) { say(A[i].tag, text); },
-    reset() { for (const r of m) { r.lag = 1; r.hp = 1; r.wait = 0; } },
+    /** jump the bars to a state without the slow drain */
+    reset(s) { m.forEach((r, i) => { r.lag = r.hp = s.f[i].hp / s.f[i].maxhp; r.wait = 0; }); },
   };
 }

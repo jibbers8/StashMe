@@ -334,7 +334,7 @@ const objects = {
 const SM = ['#665b68', '#38323f'];
 function onEvent(e, s, fx) {
   switch (e.e) {
-    case 'f_gutter': fx.burst('smoke', e.x, e.y - 22, { n: 7, dir: 90, spread: 90, speed: 1.6, size: 9, color: SM }); fx.burst('ember', e.x, e.y, { n: 6, dir: 270, spread: 140, speed: 2, size: 3, color: [FIRE[0], RUST] }); break;
+    case 'f_gutter': fx.burst('smoke', e.x, e.y - 44, { n: 6, dir: 90, spread: 70, speed: 2, size: 8, color: SM, back: 1 }); fx.burst('ember', e.x, e.y, { n: 6, dir: 270, spread: 140, speed: 2, size: 3, color: [FIRE[0], RUST] }); break;
     case 'f_refuel': fx.burst('ember', e.x, e.y, { n: 3 + e.n * 2, spread: 360, speed: 1.6, size: 3, grav: -0.05, color: [FIRE[2], FIRE[3]] }); break;
     case 'f_ignite': fx.burst('flame', e.x, -4, { n: Math.round(e.w / 12), dir: 90, spread: 60, speed: 2.2, size: 7, vx: 0 }); break;
     case 'f_lick': fx.burst('spark', e.x, e.y, { n: 5, dir: e.dir > 0 ? 180 : 0, spread: 130, speed: 6 }); break;
@@ -371,7 +371,7 @@ function during(f, s, fx, t, J) {
   if (f.res && f.res.gut && f.t % 9 === 0) fx.burst('smoke', J.head.x + J.face * 8, J.head.y - 6, { n: 1, dir: 90, spread: 40, speed: 1.4, size: 6, color: SM });
   if (!l || t < l[1] || t > l[2]) { T.p.length = 0; return; }
   const q = J[l[0]], cold = f.m === 'f_cold'; T.p.push([q.x, q.y]); if (T.p.length > 5) T.p.shift();
-  const n = T.p.length; if (n > 2) { const a = T.p[0], d = Math.abs(a[0] - q.x) + Math.abs(a[1] - q.y); if (d > 16) { fx.streak(T.p, { color: cold ? '#e4d9c0' : FIRE[0], w: 15, life: 7, back: 1 }); if (!cold) fx.streak(T.p.slice(1), { color: FIRE[2], w: 7, life: 5, back: l[0] === 'haB' ? 1 : 0 }); } }
+  const n = T.p.length; if (n > 2 && f.m !== 'f_heels') { const a = T.p[n - 3], d = Math.abs(a[0] - q.x) + Math.abs(a[1] - q.y); if (d > 14 && d < 80) fx.streak(T.p.slice(-3), { color: cold ? '#e4d9c0' : FIRE[1], w: 11, life: 5, back: 1 }); }
   if (!cold && hold(t, 2) * 2 === t) fx.burst('ember', q.x, q.y, { n: 2, spread: 360, speed: 1.8, size: 3.2, life: 22, grav: -0.04, vx: -J.face, color: FIRE.slice(1) });
 }
 

@@ -106,10 +106,10 @@ export function createFx() {
       for (const p of P) if (p.on && p.b === back) one(r, p, X(p.px + (p.x - p.px) * a), Y(p.py + (p.y - p.py) * a), Q);
       for (const q of rings) if (q.b === back) {
         const u = Math.min(1, (q.t + a * rate) / q.L), e = 1 - (1 - u) * (1 - u) * (1 - u), rr = (q.r0 + (q.r1 - q.r0) * e) * Q, w = Math.max(1, Math.round(q.w * Q * (1 - u) * 0.8)); // breaks into dashes as it dies
-        r.ring(X(q.x), Y(q.y), rr, rr * (1 - q.f), w, u < 0.35 ? tone(q.c, 1) : q.c, 16, u > 0.5 ? Math.max(6, Math.round(rr / 5)) : 0, hash(q.s));
+        r.ring(X(q.x), Y(q.y), rr, rr * (1 - q.f), w, u < 0.35 ? tone(q.c, 1) : q.c, 16, u > 0.3 ? Math.max(5, Math.round(rr / 6)) : 0, hash(q.s));
       }
       if (back) return;
-      for (const f of flashes) { const u = f.t / f.L, n = 4 + (f.s % 3), rr = Math.min(f.r * 0.62, 58) * Q * (u < 0.35 ? 1 : 1.12 - u * 0.75); star(r, X(f.x), Y(f.y), rr, n, hash(f.s) * 3 + (f.t >> 2), f.c); if (u < 0.62) star(r, X(f.x), Y(f.y), rr * 0.58, n, hash(f.s) * 3 + (f.t >> 2), bone[5]); }
+      for (const f of flashes) { const u = f.t / f.L, n = 6 + (f.s % 3), rr = Math.min(f.r * 0.62, 58) * Q * (u < 0.35 ? 1 : 1.12 - u * 0.75); star(r, X(f.x), Y(f.y), rr, n, hash(f.s) * 3 + (f.t >> 2), f.c); if (u < 0.62) star(r, X(f.x), Y(f.y), rr * 0.58, n, hash(f.s) * 3 + (f.t >> 2), bone[5]); }
       for (const b of bolts) {
         const u = b.t / b.L, sd = b.s + Math.floor(b.t / 3) * 7; let m = b.bend; if (u > 0.7 && (b.t >> 1) & 1) continue;
         if (typeof m === 'number') { const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.sqrt(dx * dx + dy * dy) || 1; m = [(b.x0 + b.x1) / 2 + (dy / l) * m, (b.y0 + b.y1) / 2 - (dx / l) * m]; }
@@ -120,7 +120,7 @@ export function createFx() {
   return fx;
 }
 /** hard star: n long points, short valleys */
-export function star(r, x, y, R, n, turn, c) { const P = []; for (let i = 0; i < n * 2; i++) { const a = turn + (i / (n * 2)) * TAU, q = i % 2 ? R * 0.3 : R * (0.72 + hash(i * 3 + n) * 0.36); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.86]); } r.poly(P, c); }
+export function star(r, x, y, R, n, turn, c) { const P = []; for (let i = 0; i < n * 2; i++) { const a = turn + ((i + (i % 2 ? 0 : (hash(i * 5 + n) - 0.5) * 0.7)) / (n * 2)) * TAU, q = i % 2 ? R * (0.2 + hash(i * 11 + n) * 0.1) : R * (i % 4 ? 0.4 + hash(i * 3 + n) * 0.22 : 0.86 + hash(i * 7 + n) * 0.34); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.82]); } r.poly(P, c); }
 function slash(r, s, X, Y, Q, u) {
   if (u >= 1) return; const n = s.p.length, A = [], B = []; for (let i = 0; i < n; i++) { const p = s.p[i], a = s.p[Math.max(0, i - 1)], b = s.p[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy) || 1, v = i / (n - 1), w = Math.sin(Math.min(1, v * 1.05) * Math.PI * 0.62) * s.w * 0.5 * (1 - u) * Q + 0.5; if (v < u * 0.7) continue; A.push([X(p[0]) - (dy / l) * w, Y(p[1]) + (dx / l) * w]); B.unshift([X(p[0]) + (dy / l) * w, Y(p[1]) - (dx / l) * w]); }
   if (A.length > 1) { const P = A.concat(B); r.poly(P, s.c); if (s.w * Q * (1 - u) > 5) { const m = P.map(([x, y], i) => { const o = P[P.length - 1 - i]; return [x + (o[0] - x) * 0.32, y + (o[1] - y) * 0.32]; }); r.poly(m, tone(s.c, 1) === s.c ? bone[5] : tone(s.c, 1)); } }
@@ -145,7 +145,9 @@ function one(r, p, x, y, Q) {
       const c = p.own ? (u < 0.4 ? tone(p.c, 1) : u < 0.75 ? p.c : tone(p.c, -1)) : FLAME[Math.min(6, (u * 7) | 0)], R = s * (1 - u * 0.75) * 0.8, l = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1, dx = p.vx / l, dy = p.vy / l; if (R < 1.2) { r.rect(xi, yi, 1, 1, c); break; }
       r.poly([[x + dx * R * 1.9, y + dy * R * 1.9], [x - dy * R, y + dx * R], [x - dx * R * 0.9, y - dy * R * 0.9], [x + dy * R, y - dx * R]], c); if (R > 2.6 && u < 0.6) r.oval(x - dx * R * 0.2, y - dy * R * 0.2, R * 0.45, R * 0.45, tone(c, 1)); break;
     }
-    case 'chips': { const n = Math.max(1, Math.round(s * (u > 0.85 ? 0.7 : 1))); if (n < 3) { r.rect(xi, yi - n + 1, n, n, p.c); break; } r.rect(xi - 1, yi - n, n + 2, n + 2, INKI); r.rect(xi, yi - n + 1, n, n, p.c); r.rect(xi, yi - n + 1, n, 1, tone(p.c, 1)); r.rect(xi, yi - n + 1, 1, n - 1, tone(p.c, 1)); r.rect(xi + n - 1, yi - n + 2, 1, n - 1, tone(p.c, -1)); break; }
+case 'chips': { // a broken stone: chipped corners, lit from above, dark below. Three outlines so that no two neighbours match
+      const n = Math.max(1, Math.round(s * (u > 0.85 ? 0.7 : 1))), v = Math.floor(p.s * 97) % 3; if (n < 3) { r.rect(xi, yi - n + 1, n, n, p.c); break; } const w = n + (v === 1 ? 2 : 0), h = n - (v === 1 ? 1 : 0), y = yi - h + 1;
+      r.rect(xi + 1, y - 1, w - 2 + (v === 2 ? 1 : 0), 1, INKI); r.rect(xi, y, w, h, INKI); r.rect(xi - 1, y + 1, 1, h - 1, INKI); r.rect(xi + w, y + (v ? 1 : 0), 1, h - 1, INKI); r.rect(xi, y + h, w, 1, INKI); r.rect(xi + 1, y, w - 2, 1, tone(p.c, 1)); r.rect(xi, y + 1, w, h - 1, p.c); r.px(xi, y + 1, tone(p.c, 1)); r.rect(xi + 1, y + h - 1, w - 1, 1, tone(p.c, -1)); r.px(xi + w - 1, y + 1, tone(p.c, -1)); break; }
     case 'shard': { const n = s * 0.8, a = p.a; if (n < 1.6) { r.px(xi, yi, p.c); break; } const P = [[x + Math.cos(a) * n * 1.3, y + Math.sin(a) * n * 1.3], [x + Math.cos(a + 2.2) * n * 0.6, y + Math.sin(a + 2.2) * n * 0.6], [x + Math.cos(a + 4.1) * n * 0.6, y + Math.sin(a + 4.1) * n * 0.6]]; r.poly(P, p.c); r.line(P[0][0], P[0][1], P[1][0], P[1][1], bone[5]); break; }
     case 'drop': case 'splash': { const n = Math.max(1, Math.round(s * (p.k === 'splash' ? 1 - u * 0.4 : 0.9))), l = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1; r.rect(xi, yi, n, n, p.c); if (n > 1) r.px(xi, yi, tone(p.c, 1)); if (l > 2.4) r.rect(Math.round(x - (p.vx / l) * n), Math.round(y - (p.vy / l) * n), Math.max(1, n - 1), Math.max(1, n - 1), tone(p.c, -1)); break; }
     case 'frost': { const R = Math.max(0, Math.round(s * Math.sin(Math.min(1, u * 1.1 + 0.1) * Math.PI) * 0.8)); r.px(xi, yi, bone[5]); if (R > 0) { r.rect(xi - R, yi, R * 2 + 1, 1, p.c); r.rect(xi, yi - R, 1, R * 2 + 1, p.c); if (R > 1) r.px(xi, yi, bone[5]); } break; }

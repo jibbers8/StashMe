@@ -25,7 +25,7 @@ export function createCamera() {
       if (focus && focus.z) i = 0; const K = c.arts[i]; if (K !== c.K) { c.K = K; c.snap = 1; }
       let x = focus && focus.x !== undefined ? focus.x : (l + r) / 2; const rise = Math.max(0, up - fl / K);
       if (mode === 'plan' && c.snapped && !c.snap && !focus) { const v = c.view(); if (l - 34 > v.l && r + 34 < v.r && Math.abs(rise - c.ty) < 40) return; } // steady while people think
-      c.tx = x; c.ty = rise; 
+      c.tx = x; c.ty = rise;
     },
     update(dt) {
       const k = c.snapped && !c.snap ? 1 - Math.exp(-dt * 6.5) : 1; c.snapped = true; c.snap = 0; c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.kx *= Math.exp(-dt * 16); c.ky *= Math.exp(-dt * 16);
@@ -38,7 +38,7 @@ export function createCamera() {
     toScreen(x, y) { return pt((x * c.K + c.ox) * c.css, (y * c.K + c.oy) * c.css); },
     toWorld(px, py) { return pt((px / c.css - c.ox) / c.K, (py / c.css - c.oy) / c.K); },
     /** W, H: buffer size in art px; css: CSS px per art px */
-    resize(W, H, css) { c.W = W; c.H = H; c.css = css; const min = W / (HALF * 2 + PAD * 2); c.arts = ARTS.filter((K) => K > min * 1.02 || K === ARTS[0]); if (c.arts[c.arts.length - 1] > min) c.arts = [...c.arts, Math.round(min * 100) / 100]; if (!c.arts.includes(c.K)) c.K = c.arts[0]; c.snapped = false; },
+    resize(W, H, css) { const same = c.W === W && c.css === css; c.W = W; c.H = H; c.css = css; const last = ARTS[ARTS.length - 1]; c.arts = W / last < 1240 ? [...ARTS, Math.round((W / 1340) * 100) / 100] : ARTS; /* a narrow window needs one step more to show the whole stage */ if (!c.arts.includes(c.K)) c.K = c.arts[0]; c.snapped = c.snapped && same; },
     reset() { c.snapped = false; c.kx = c.ky = c.sx = c.sy = 0; c.wait = 0; },
   };
   return c;

@@ -1,5 +1,5 @@
 // The codex: every move read straight from the registry, so it can never disagree with the game.
-import { h, put } from './dom.js';
+import { h, put, sharp } from './dom.js';
 import { back, backdrop } from './parts.js';
 import { FIGHTERS, COMMON, intrOf } from '../../sim/index.js';
 import { KINDS, WHO, GROUPS, WHERE, VERBS, FLOORS, RULES, nameOf, paramWords, costWords, ink } from './words.js';
@@ -16,7 +16,7 @@ export function codexScreen(ctx, arg) {
   const el = h('div.sh-codex', null, backdrop(), h('aside.sh-codex-side', null, back(ctx), h('h1.sh-h1', null, 'Codex'), tabs), scroll);
   // thumbs are painted when they come near the screen, a few per frame
   const queue = []; let raf = 0;
-  const paint = () => { raf = 0; for (let n = 0; n < 3 && queue.length; n++) { const [c, k, id] = queue.shift(); try { ctx.renderer?.thumb?.(c, k, id); } catch (err) { console.warn('thumb', id, err); } } if (queue.length) raf = requestAnimationFrame(paint); };
+  const paint = () => { raf = 0; for (let n = 0; n < 3 && queue.length; n++) { const [c, k, id] = queue.shift(); sharp(c); try { ctx.renderer?.thumb?.(c, k, id); } catch (err) { console.warn('thumb', id, err); } } if (queue.length) raf = requestAnimationFrame(paint); };
   const eye = typeof IntersectionObserver === 'function' ? new IntersectionObserver((list) => { for (const q of list) if (q.isIntersecting) { eye.unobserve(q.target); queue.push([q.target, q.target.dataset.kind, q.target.dataset.move]); } if (!raf) raf = requestAnimationFrame(paint); }, { root: scroll, rootMargin: '300px' }) : null;
 
   function draw() {

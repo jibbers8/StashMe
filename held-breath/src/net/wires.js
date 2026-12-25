@@ -31,14 +31,14 @@ export async function roomWire({ room, code, timing, on }) {
 /** Play by turn: a signpost at matches/<code>, and one document per player that only that player writes. */
 export async function dbWire({ db, uid, rec, listed, timing, now, on }) {
   const sid = rec.sid, key = rec.hs.slice(0, 16), sign = db.doc('matches/' + rec.code), seat = (who, w) => db.doc('seats/' + who + '/m/' + rec.code + '-' + w), mine = seat(sid, rec.me);
-  let stopped = false, next = null, busy = false, foe = null; const subs = [];
+  let stopped = false, next = null, busy = false, stored = false, foe = null; const subs = [];
   const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const refused = (e) => { const c = e && e.code; return c === 'invalid_argument' || c === 'transform_error' ? 'readonly' : c === 'quota_exceeded' ? 'quota' : FATAL.includes(c) ? 'lost' : ''; };
   const keep = async (fn) => { for (let k = 0; !k || !stopped; k++) { try { return await fn(); } catch (e) { if (!e || !e.code) throw e; const c = refused(e); if (c) { on.fail(c); break; } await nap(Math.min(timing.retry * (k + 1), 15000)); } } throw null; }; // null: already reported
   const watch = (ref, fn) => { let off = null; const go = () => { if (!stopped) off = ref.onSnapshot((s) => { if (!stopped && s.exists) fn(s.data()); }, (e) => { const c = refused(e); if (c) on.fail(c === 'readonly' ? 'lost' : c); else setTimeout(go, timing.retry * 2); }); }; go(); subs.push(() => off && off()); };
   const meet = (who) => { if (foe || typeof who !== 'string' || !SEG.test(who)) return; foe = who; watch(seat(who, 1 - rec.me), (d) => on.packet(d.p, { lab: who, by: null })); };
   // a move handed over just before leaving is still written, so this does not look at `stopped`
-  const flush = async () => { if (busy) return; busy = true; try { while (next) { const p = next; next = null; await keep(() => mine.set({ v: 1, at: now(), tab: rec.tab, p })); } } catch (e) { if (e) throw e; } finally { busy = false; } on.sent(); };
+  const flush = async () => { if (busy) return; busy = true; try { while (next) { const p = next; next = null; await keep(() => mine.set({ v: 1, at: now(), tab: rec.tab, p })); stored = true; } } catch (e) { if (e) throw e; } finally { busy = false; } on.sent(); };
 
   const had = await keep(() => mine.get()), own = had.exists && had.data().p; // what this player last published, perhaps from another device
   const newer = own && own.n > rec.n ? own : null; if (newer) rec.n = own.n;
@@ -57,7 +57,7 @@ export async function dbWire({ db, uid, rec, listed, timing, now, on }) {
   } else meet(rec.peer.lab);
   watch(mine, (d) => { if (d.tab !== rec.tab && d.p && d.p.n > rec.n) on.fail('moved'); });
   const later = setTimeout(() => tidy(db, sid, uid, now).catch(() => {}), timing.tidy); subs.push(() => clearTimeout(later));
-  return { reliable: true, max: 120000, own: newer, get idle() { return !busy && !next; }, send(p) { next = p; flush(); }, stop() { stopped = true; for (const f of subs) f(); } };
+  return { reliable: true, max: 120000, own: newer, get idle() { return stored && !busy && !next; }, send(p) { next = p; flush(); }, stop() { stopped = true; for (const f of subs) f(); } };
 }
 /** old matches of this player are removed after a month, a few at a time */
 async function tidy(db, sid, uid, now) {

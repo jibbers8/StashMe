@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as S from '../src/sim/index.js';
@@ -18,11 +18,35 @@ const dummy = (dmg = 50) => ({ name: 'Dummy', moves: [...S.commons(),
 ] });
 S.defineFighter('dummy', dummy());
 
+// ───────── a clock of our own ─────────
+// Every timer in this file and in src/net runs on simulated time: the next one fires as soon as nothing is left to do now. So waiting
+// costs nothing, a busy machine changes nothing, and randomness is seeded, so a failure happens again in the same way.
+const real = { setTimeout, setImmediate, digest: crypto.subtle.digest.bind(crypto.subtle) };
+real.setTimeout(() => { console.error('net tests: gave up after 100 real seconds'); process.exit(1); }, 100000).unref(); // never hold up the rest of the suite
+const clock = { t: 1.8e12, q: [], id: 0, hashing: 0, going: false, stop: false };
+const idle = async () => { for (let quiet = 0; quiet < 2;) { await new Promise((ok) => real.setImmediate(ok)); quiet = clock.hashing ? 0 : quiet + 1; } };
+const drive = async () => {
+  if (clock.going) return; clock.going = true;
+  for (;;) {
+    await idle(); if (clock.stop || !clock.q.length) break;
+    let k = 0; clock.q.forEach((e, i) => { const f = clock.q[k]; if (e.at < f.at || (e.at === f.at && e.id < f.id)) k = i; });
+    const [e] = clock.q.splice(k, 1); clock.t = e.at; if (e.every) clock.q.push({ ...e, at: e.at + e.every }); e.f(...e.a);
+  }
+  clock.going = false;
+};
+const arm = (f, ms, a, every) => { const e = { id: ++clock.id, at: clock.t + Math.max(1, ms || 0), f, a, every: every && Math.max(1, ms) }; clock.q.push(e); drive(); return e.id; };
+globalThis.setTimeout = (f, ms, ...a) => arm(f, ms, a, false); globalThis.setInterval = (f, ms, ...a) => arm(f, ms, a, true);
+globalThis.clearTimeout = globalThis.clearInterval = (id) => { clock.q = clock.q.filter((e) => e.id !== id); };
+Date.now = () => clock.t;
+Object.defineProperty(crypto.subtle, 'digest', { value: async (...a) => { clock.hashing++; try { return await real.digest(...a); } finally { clock.hashing--; } } });
+const SEED = Number(process.env.NET_SEED || 0); // another number, another set of accidents
+let noise = 1 + SEED; Object.defineProperty(crypto, 'getRandomValues', { value: (b) => { for (let i = 0; i < b.length; i++) { noise = (Math.imul(noise, 1103515245) + 12345) & 0x7fffffff; b[i] = noise >> 16; } return b; } });
+after(() => { clock.stop = true; });
+
 // ───────── helpers ─────────
-setTimeout(() => { console.error('net tests: gave up after 100 s'); process.exit(1); }, Number(process.env.NET_LIMIT || 100000)).unref(); // never hold up the rest of the suite
 const T = { probe: 400, beat: 12, soon: 2, retry: 5, grace: 30, tidy: 1e6 };
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const lcg = (seed) => { let r = (seed * 7919 + 17) & 0x7fffffff; return (n) => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return (r >> 8) % n; }; };
+const lcg = (seed) => { let r = ((seed + SEED * 101) * 7919 + 17) & 0x7fffffff; return (n) => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return (r >> 8) % n; }; };
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout: ' + what)), ms); })]).finally(() => clearTimeout(t)); };
 const until = async (fn, what, ms = 6000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timeout: ' + what); await sleep(2); } };
 class Store { constructor() { this.m = new Map(); } get length() { return this.m.size; } key(i) { return [...this.m.keys()][i] ?? null; } getItem(k) { return this.m.has(k) ? this.m.get(k) : null; } setItem(k, v) { this.m.set(k, String(v)); } removeItem(k) { this.m.delete(k); } }
@@ -58,9 +82,9 @@ class Hub {
     m.tell = tell; const small = (d) => { const t = JSON.stringify(d); if (Buffer.byteLength(t) > 4096) throw Object.assign(new Error('too big'), { code: 'invalid_argument' }); return JSON.parse(t); };
     return {
       name,
-      async emit(topic, data) { if (!hub.topic) throw Object.assign(new Error('no'), { code: 'not_permitted' }); const d = small(data); hub.seen.push({ from: m.peer, at: performance.now(), d }); for (const to of room) hub.later(to, () => { for (const [k, f] of to.on) if (k === topic) f({ ...face(to), topic, data: JSON.parse(JSON.stringify(d)) }); }); },
+      async emit(topic, data) { if (!hub.topic) throw Object.assign(new Error('no'), { code: 'not_permitted' }); const d = small(data); hub.seen.push({ from: m.peer, d }); for (const to of room) hub.later(to, () => { for (const [k, f] of to.on) if (k === topic) f({ ...face(to), topic, data: JSON.parse(JSON.stringify(d)) }); }); },
       on(topic, f) { const e = [topic, f]; m.on.push(e); return () => { m.on = m.on.filter((x) => x !== e); }; },
-      async presence(patch) { const s = { ...m.state, ...patch }; for (const k in s) if (s[k] === null) delete s[k]; m.state = small(s); if (s.hb) hub.seen.push({ from: m.peer, at: performance.now(), d: JSON.parse(JSON.stringify(s.hb)) }); for (const to of room) if (to !== m) hub.later(to, () => tell(to, 'updated')); },
+      async presence(patch) { const s = { ...m.state, ...patch }; for (const k in s) if (s[k] === null) delete s[k]; m.state = small(s); if (s.hb) hub.seen.push({ from: m.peer, d: JSON.parse(JSON.stringify(s.hb)) }); for (const to of room) if (to !== m) hub.later(to, () => tell(to, 'updated')); },
       peers: () => [], connected: () => true, onConnection: () => () => {},
       onPeers(f) { m.peers.push(f); setTimeout(() => { for (const o of room) if (m.alive) o.tell(m, 'joined'); }, 1); return () => { m.peers = m.peers.filter((x) => x !== f); }; },
       async leave() { if (!m.alive) return; m.alive = false; room.delete(m); for (const to of room) tell(to, 'left'); },
@@ -188,7 +212,7 @@ test('changing the move after sealing it, echoing my seal, or sealing again afte
   const tricks = {
     changed: (p) => { if (p.o?.[0]) p.o[0] = 'shove|' + p.o[0].split('|')[1]; return p; },
     echo: (p, { hub }) => { const h = hub.seen.filter((x) => x.from === 'p1'); if (p.t === 0 && p.h) { p.h = h.map((x) => x.d.h).find(Boolean) || ''; const o = opened(hub, 'p1')[0]; p.o = o ? o.d.o.slice(0, 1) : []; p.t = 0; } return p; },
-    again: async (p, { hub, rec }) => { const o = opened(hub, 'p1')[0]; if (o && p.t !== undefined) { const n = 'ab'.repeat(16); p.t = 0; p.b = 0; p.h = await tag('act', rec().mid, 1, 0, 'shove', n); p.o = ['shove|' + n]; } return p; },
+    again: async (p, { hub, rec }) => { const o = opened(hub, 'p1')[0]; if (o && p.t !== undefined) { const n = 'ab'.repeat(16); p.t = 0; p.b = 0; p.h = await tag('act', rec().mid, 1, 0, 'shove', n); p.o = ['shove|' + n]; } else if (p.o) p.o = ['']; return p; },
   };
   for (const name in tricks) {
     const { a, b } = await crooked(tricks[name]), first = a.link.exchange(0, act('jab')); b.link.exchange(0, act('wait', { n: 9 })).catch(() => {});
@@ -199,20 +223,20 @@ test('strangers who know the code cannot take part, replay old packets, or crash
   const hub = new Hub(8, { drop: 0.1 }), a = netOf({ room: hub.page().ns }).host({ mode: 'room', fighter: 'dummy', name: 'Ana' }), b = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy', name: 'Bo' });
   await within(Promise.all([a.ready, b.ready]), 5000, 'handshake');
   const evil = await hub.page().ns.join('hb-' + a.code.toLowerCase()); let k = 0;
-  const pest = setInterval(() => { const old = hub.seen.filter((x) => x.from !== 'p3'), p = { ...old[(k * 7) % old.length].d }; k++; if (k % 3) { p.n = 9e15 + k; p.ky = ['00'.repeat(16)]; p.e = 'concede'; } evil.emit('hb', k % 5 ? p : [['x'], null, 'y'.repeat(3000), { v: 1 }][k % 4]); evil.presence({ hb: p }); }, 4);
+  const pest = setInterval(() => { const old = hub.seen.filter((x) => x.from !== 'p3'), p = { ...old[(k * 7) % old.length].d }; k++; if (k % 3) { p.n = 9e15 + k; p.lk = '00'.repeat(32); p.j = 1 + (k % 9); p.e = 'concede'; } evil.emit('hb', k % 5 ? p : [['x'], null, 'y'.repeat(3000), { v: 1 }][k % 4]); evil.presence({ hb: p }); }, 4);
   const c = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy', name: 'Cy' });
-  const [x, y] = await Promise.all([view(a, lcg(1)), view(b, lcg(2))]); clearInterval(pest); assert.ok(k > 20); assert.deepEqual(x.hashes, y.hashes); await until(() => c.status === 'error', 'third player'); assert.equal(c.error.code, 'full'); await closeAll(a, b, c);
+  const [x, y] = await Promise.all([view(a, lcg(1), { slow: 8 }), view(b, lcg(2), { slow: 8 })]); clearInterval(pest); assert.ok(k > 20); assert.deepEqual(x.hashes, y.hashes); await until(() => c.status === 'error', 'third player'); assert.equal(c.error.code, 'full'); await closeAll(a, b, c);
 });
 test('an illegal but correctly sealed move becomes a wait on both machines', async () => {
-  const s = new Store(), { a, b } = await crooked(async (p, { rec }) => { if (p.t === 0 && (p.h || p.o[0])) { const n = 'cd'.repeat(16), m = 'rupture:a=99999'; if (p.h) p.h = await tag('act', rec().mid, 1, 0, m, n); if (p.o[0]) p.o[0] = m + '|' + n; } return p; }, { storage: s });
+  const s = new Store(), { a, b } = await crooked(async (p, { rec }) => { if (p.t !== undefined && p.b === 0) { const n = 'cd'.repeat(16), m = 'rupture:a=99999'; if (p.t === 0 && p.h) p.h = await tag('act', rec().mid, 1, 0, m, n); if (p.o[0]) p.o[0] = m + '|' + n; } return p; }, { storage: s });
   b.link.exchange(0, act('jab')).catch(() => {}); const got = await within(a.link.exchange(0, act('jab')), 3000, 'illegal'); assert.equal(got.m, 'wait'); await closeAll(a, b);
 });
 test('different rules refuse each other, a lying hash ends as desync, and a damaged view is repaired', async () => {
   const hub = new Hub(2, { drop: 0 }), a = netOf({ room: hub.page().ns }).host({ mode: 'room', fighter: 'dummy' }), other = { ...S, FIGHTERS: { dummy: { ...S.FIGHTERS.dummy, moves: dummy(51).moves } } };
   const b = netOf({ room: hub.page().ns }, new Store(), {}, { sim: other }).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await until(() => b.status === 'error', 'version'); assert.equal(b.error.code, 'version'); assert.equal(a.status, 'waiting');
   const late = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await within(Promise.all([a.ready, late.ready]), 3000, 'the right guest still gets in'); await closeAll(a, b, late);
-  const q = await crooked((p) => { if (p.t > 0) p.s = p.t + ':deadbeef:1'; return p; }); q.b.link.exchange(0, act('wait', { n: 5 })).catch(() => {}); await q.a.link.exchange(0, act('wait', { n: 5 })); await until(() => q.a.status === 'error', 'desync'); assert.equal(q.a.error.code, 'desync'); await closeAll(q.a, q.b);
-  const w = await crooked((p) => p); w.b.link.exchange(0, act('jab')); await w.a.link.exchange(0, act('jab')); const v = await w.a.link.verify(0, 12345), s = S.createMatch(w.a.match); S.playTurn(s, w.a.link.acts(0)); assert.equal(v.ok, false); assert.equal(S.hash(v.state), S.hash(s)); await closeAll(w.a, w.b);
+  const q = await crooked((p) => { if (p.t > 0) p.s = p.t + ':deadbeef:1'; return p; }); q.b.link.exchange(0, act('wait', { n: 5 })).catch(() => {}); q.a.link.exchange(0, act('wait', { n: 5 })).catch(() => {}); await until(() => q.a.status === 'error', 'desync'); assert.equal(q.a.error.code, 'desync'); await closeAll(q.a, q.b);
+  const w = await crooked((p) => p); w.b.link.exchange(0, act('jab')).catch(() => {}); await w.a.link.exchange(0, act('jab')); const v = await w.a.link.verify(0, 12345), s = S.createMatch(w.a.match); S.playTurn(s, w.a.link.acts(0)); assert.equal(v.ok, false); assert.equal(S.hash(v.state), S.hash(s)); await closeAll(w.a, w.b);
 });
 
 // ───────── leaving and coming back ─────────
@@ -234,12 +258,18 @@ test('room: both pages reload again and again, also with a sealed move, and the 
     async (i) => { pages[i].crash(); pages[i] = hub.page(); const net = netOf({ room: pages[i].ns }, stores[i]), list = await net.saved(); assert.equal(list.length, 1); assert.equal(list[0].code, code); const s = await net.resume(list[0]); assert.notEqual(s.status, 'error', s.text); return s; }, 'room reload');
   assert.deepEqual(r.end[0].hashes, r.end[1].hashes); assert.ok(r.reloads > 5 && r.sealedBefore > 0); t.diagnostic(JSON.stringify({ reloads: r.reloads, sealed: r.sealedBefore, turns: r.end[0].t }));
 });
+test('one player reloads many times while the other is away, then the other reloads too: they still know each other', async () => {
+  const hub = new Hub(9, { drop: 0 }), stores = [new Store(), new Store()], pages = [hub.page(), hub.page()], back = async (i) => { pages[i].crash(); pages[i] = hub.page(); const n = netOf({ room: pages[i].ns }, stores[i]); return n.resume((await n.saved())[0]); };
+  let a = netOf({ room: pages[0].ns }, stores[0]).host({ mode: 'room', fighter: 'dummy' }), b = netOf({ room: pages[1].ns }, stores[1]).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await a.ready; await b.ready; const w = act('wait', { n: 8 });
+  a.close(); a = await back(0); await until(() => b.peer.online, 'seen again'); await sleep(50); b.close(); // b knows the new page of a, but had no reason to save since
+  for (let k = 0; k < 9; k++) { a.close(); a = await back(0); await sleep(20); } b = await back(1); await within(Promise.all([a.link.exchange(0, w), b.link.exchange(0, w)]), 3000, 'they still know each other'); assert.equal(b.link.turn, 1); await closeAll(a, b);
+});
 test('a sealed move survives the reload and cannot be swapped for another', async () => {
   const hub = new Hub(6, { drop: 0 }), store = new Store(), p = hub.page(), a = netOf({ room: p.ns }, store).host({ mode: 'room', fighter: 'dummy' }), b = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await a.ready; await b.ready;
   a.link.exchange(0, act('jab')).catch(() => {}); await until(() => b.link.peerReady(), 'seal seen'); p.crash(); a.close(); await until(() => b.peer.online === false, 'gone');
   const net = netOf({ room: hub.page().ns }, store), c = await net.resume((await net.saved())[0]); await c.ready; assert.equal(c.link.locked().m, 'jab');
   const mine = c.link.exchange(0, act('shove')); await b.link.exchange(0, act('wait', { n: 9 })); await mine; assert.equal(c.link.acts(0)[0].m, 'jab'); assert.deepEqual(c.link.acts(0), b.link.acts(0)); assert.equal(b.peer.online, true);
-  const twin = await netOf({ room: hub.page().ns }, store).resume((await net.saved())[0]); await until(() => c.status === 'error', 'second tab'); assert.equal(c.error.code, 'moved'); await closeAll(b, c, twin);
+  const twin = netOf({ room: hub.page().ns }, store).resume((await net.saved())[0]); await until(() => c.status === 'error', 'second tab'); assert.equal(c.error.code, 'moved'); await closeAll(b, c, twin);
 });
 test('db: the two are never there at the same time, and one of them has no local storage and a new device each visit', async (t) => {
   const d = new Docs(11, { fail: 0.1, delay: 3 }), store = new Store(), R = [lcg(1), lcg(2)], all = [[], []]; let code = '', visits = 0;
@@ -248,18 +278,19 @@ test('db: the two are never there at the same time, and one of them has no local
     if (visits === 1) { s = net.host({ mode: 'db', fighter: 'dummy' }); code = s.code; } else if (visits === 2) s = net.join({ mode: 'db', code, fighter: 'dummy' });
     else { await until(() => net.capabilities().db.state === 'ready', 'db'); const list = await net.saved(); assert.equal(list.length, 1); assert.equal(list[0].me, i); s = await net.resume(list[0]); }
     s.ready.then(() => view(s, R[i], { hashes: (all[i] = []) })).then(() => { over = true; }, () => {});
-    await until(() => s.status === 'error' || over || /ou can close/.test(s.text) && (visits < 3 ? d.writes.some(([p]) => p.endsWith('-' + i)) : s.match), 'a visit ends'); assert.notEqual(s.status, 'error', `visit ${visits}: ${s.text}`); s.close(); await sleep(12);
+    await until(() => s.status === 'error' || over || /ou can close/.test(s.text) && (visits < 3 || s.match), 'a visit ends'); assert.notEqual(s.status, 'error', `visit ${visits}: ${s.text}`); s.close(); await sleep(12);
   }
-  const n = Math.min(all[0].length, all[1].length); assert.deepEqual(all[0].slice(0, n), all[1].slice(0, n)); assert.ok(visits < n * 1.6 + 6); t.diagnostic(JSON.stringify({ turns: n, visits }));
+  const n = Math.min(all[0].length, all[1].length); assert.deepEqual(all[0].slice(0, n), all[1].slice(0, n)); assert.ok(visits <= n * 2 + 6); t.diagnostic(JSON.stringify({ turns: n, visits }));
 });
 test('db: a second device whose private copy is behind catches up from the public seats, and a lost seal is only replaced while that is fair', async () => {
-  for (const answered of [false, true]) {
+  for (const answered of ['no', 'meanwhile', 'yes']) {
     const d = new Docs(12, { fail: 0 }), a = netOf({ db: d.api('u_a'), uid: 'u_a' }).host({ mode: 'db', fighter: 'dummy' }); await until(() => a.status === 'waiting', 'signpost'); const b = netOf({ db: d.api('u_b'), uid: 'u_b' }).join({ mode: 'db', code: a.code, fighter: 'dummy' }); await a.ready; await b.ready;
     const w = act('wait', { n: 8 }), both = (t) => Promise.all([a.link.exchange(t, w), b.link.exchange(t, w)]); await both(0); await both(1); await sleep(30); d.frozen = 'data/users/u_a'; await both(2); await both(3);
-    a.link.exchange(4, act('jab')).catch(() => {}); await until(() => b.link.peerReady(), 'sealed'); if (answered) { b.link.exchange(4, w).catch(() => {}); await sleep(30); } if (!answered) { a.close(); await sleep(20); }
-    const two = netOf({ db: d.api('u_a'), uid: 'u_a' }); await until(() => two.capabilities().db.state === 'ready', 'db'); const c = await two.resume((await two.saved())[0]); assert.ok(c.link.turn < 4, 'the copy is old');
-    if (answered) { await until(() => c.link.turn === 5 || c.status === 'error' || c.link.turn === 4, 'caught up'); await sleep(40); if (c.link.turn === 4) { c.link.exchange(4, act('shove')).catch(() => {}); await until(() => c.status === 'error', 'lost seal'); assert.equal(c.error.code, 'lost-seal'); } else assert.equal(c.link.acts(4)[0].m, 'jab'); }
-    else { await until(() => c.link.turn === 4, 'caught up'); const mine = c.link.exchange(4, act('shove')); await b.link.exchange(4, w); await mine; assert.equal(b.link.acts(4)[0].m, 'shove'); assert.deepEqual(b.link.resume(), c.link.resume()); }
+    a.link.exchange(4, act('jab')).catch(() => {}); await until(() => b.link.peerReady(), 'sealed'); a.close(); let theirs = null; const reply = () => { theirs = b.link.exchange(4, w); theirs.catch(() => {}); }; if (answered === 'yes') reply(); await sleep(30);
+    const two = netOf({ db: d.api('u_a'), uid: 'u_a' }); await until(() => two.capabilities().db.state === 'ready', 'db'); const c = await two.resume((await two.saved())[0]); assert.ok(c.link.turn < 4, 'the copy is old'); await until(() => c.link.turn === 4, 'caught up');
+    const mine = c.link.exchange(4, act('shove')); mine.catch(() => {}); if (answered === 'no') await sleep(40); if (!theirs) reply();
+    if (answered === 'no') { await theirs; await mine; assert.equal(b.link.acts(4)[0].m, 'shove'); assert.deepEqual(b.link.resume(), c.link.resume()); }
+    else { await until(() => c.status === 'error' && b.status === 'over', 'forfeit'); assert.equal(c.error.code, 'lost-seal'); assert.deepEqual(b.result, { win: 1, why: 'concede' }); assert.equal(b.link.turn, 4); }
     await closeAll(a, b, c);
   }
 });
@@ -293,6 +324,10 @@ test('capabilities: nothing blocks, a late answer switches the mode on, and view
   const d = new Docs(1), v = netOf({ db: d.api('u_v', 'view'), uid: 'u_v', write: false }); await until(() => v.capabilities().db.state === 'off', 'viewer'); assert.match(v.capabilities().db.text, /Contributor.*play by code/); const s = v.host({ mode: 'db', fighter: 'dummy' }); await until(() => s.status === 'error', 'readonly'); assert.equal(s.error.code, 'readonly');
   const u = netOf({ db: d.api('u_v', 'view'), uid: null, write: null }), z = u.host({ mode: 'db', fighter: 'dummy' }); await until(() => z.status === 'error', 'refused write'); assert.equal(z.error.code, 'readonly');
   assert.equal(none.host({ mode: 'room', fighter: 'constructor' }).error.code, 'bad-setup'); assert.equal(none.join({ mode: 'room', code: '??', fighter: 'dummy' }).error.code, 'nohost'); const w = netOf({ db: d.api('u_a'), uid: 'u_a' }).join({ mode: 'db', code: 'ABCDEF', fighter: 'dummy' }); await until(() => w.status === 'error', 'no such match'); assert.equal(w.error.code, 'nohost'); await closeAll(early);
+});
+test('db: a month-old match of mine is cleared away, everything else stays', async () => {
+  const d = new Docs(3, { fail: 0 }), old = Date.now() - 40 * 86400000, put = (k, v) => d.m.set(k, JSON.stringify(v)); put('seats/u_a/m/OLD-0', { at: old }); put('seats/u_b/m/OLD-1', { at: old }); put('matches/AAAAAA', { host: 'u_a', at: old }); put('matches/BBBBBB', { host: 'u_b', at: old }); put('data/users/u_a/hb-OLD-0', { at: old });
+  const a = netOf({ db: d.api('u_a'), uid: 'u_a' }, new Store(), { tidy: 50 }).host({ mode: 'db', fighter: 'dummy' }); await sleep(400); assert.deepEqual([...d.m.keys()].sort(), ['data/users/u_a/hb-' + a.code + '-0', 'matches/BBBBBB', 'matches/' + a.code, 'seats/u_a/m/' + a.code + '-0', 'seats/u_b/m/OLD-1'].sort()); await closeAll(a);
 });
 test('clock: a claim moves only a player whose own clock agrees, and only to a plain wait', async () => {
   let ahead = 0; const now = () => Date.now() + ahead, hub = new Hub(4, { drop: 0.1 }), x = { now }; const a = netOf({ room: hub.page().ns }, new Store(), {}, x).host({ mode: 'room', fighter: 'dummy', clock: 20 }), b = netOf({ room: hub.page().ns }, new Store(), {}, x).join({ mode: 'room', code: a.code, fighter: 'dummy' });

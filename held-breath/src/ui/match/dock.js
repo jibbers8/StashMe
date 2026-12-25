@@ -26,7 +26,7 @@ export function createDock(renderer, cb, keyName) {
 
   const cache = new Map(), jobs = []; let widgets = [], swayW = null, P = null, hover = null, bigPad = null, raf = 0;
   const paintThumbs = () => { raf = 0; const t0 = performance.now(); while (jobs.length && performance.now() - t0 < 7) { const [c, k, id] = jobs.shift(); try { renderer.thumb(c, k, id); } catch (err) { console.warn('thumb', id, err); } } if (jobs.length) raf = requestAnimationFrame(paintThumbs); };
-  const thumb = (k, id, w = 132, hh = 64) => { const c = h('canvas', { class: 'mv-thumb', width: w, height: hh, 'aria-hidden': 'true', style: { '--w': w + 'px', '--h': hh + 'px' } }); // in art pixels; CSS multiplies by --z
+  const thumb = (k, id, w = 92, hh = 64) => { const c = h('canvas', { class: 'mv-thumb', width: w, height: hh, 'aria-hidden': 'true', style: { '--w': w + 'px', '--h': hh + 'px' } }); // in art pixels; CSS multiplies by --z
     jobs.push([c, k, id]); if (!raf) raf = requestAnimationFrame(paintThumbs); return c; };
   const costIcons = (m) => [m.cost && m.cost.spirit ? h('span', { class: 'mv-c', title: `Costs ${m.cost.spirit} Spirit` }, Array.from({ length: Math.max(1, Math.round(m.cost.spirit / 100)) }, () => h('i', { class: 'mv-spr' }))) : null, m.cost && m.cost.breath ? h('span', { class: 'mv-c', title: `Costs ${m.cost.breath} Breath` }, Array.from({ length: m.cost.breath }, () => h('i', { class: 'mv-pip on small' }))) : null];
 
@@ -104,14 +104,14 @@ export function createDock(renderer, cb, keyName) {
         return h('div', { class: 'mv-bcard' + (on ? ' on' : '') + (c.off ? ' off' : ''), 'data-id': c.id },
           h('button', { type: 'button', class: 'mv-bpick', 'aria-pressed': on, 'aria-disabled': c.off ? 'true' : 'false', onclick: () => cb.pick(c.id), ondblclick: () => cb.commit(c.id) }, h('strong', { text: c.title }), kbd(String(k + 1)), h('span', { text: c.off || c.desc })), extra);
       });
-      const again = p.repeat ? h('label', { class: 'mv-again' }, h('input', { type: 'checkbox', onchange: (e) => cb.repeat(e.target.checked), ...(p.repeating ? { checked: true } : {}) }), h('span', { text: 'Repeat this until I can act again' })) : null;
+      const again = p.repeat ? h('label', { class: 'mv-again' }, h('input', { type: 'checkbox', onchange: (e) => cb.repeat(e.target.checked), ...(p.repeating ? { checked: true } : {}) }), h('span', { text: 'Repeat until I can act' })) : null;
       big.replaceChildren(h('div', { class: 'mv-bcards', 'data-n': kids.length }, kids), h('div', { class: 'mv-bfoot' }, again, h('button', { type: 'button', class: 'mv-go', onclick: () => cb.commit() }, h('span', { text: p.goText || 'Commit' }), kbd(keyName('commit')))));
       if (bigPad) bigPad.sync();
     },
     /** both choices, face up, while time runs */
     faceUp(list) {
       planView.hidden = true; big.hidden = true; show.hidden = false; el.dataset.mode = 'play'; cls(el, 'guessing', false); api.toggleSway(false); P = null;
-      show.replaceChildren(...list.map((c) => h('div', { class: 'mv-face ' + c.side, 'data-side': c.side }, c.quiet ? null : thumb(c.kind, c.id, 120, 80), h('div', {}, h('span', { text: c.who }), h('strong', { text: c.name }), c.sub ? h('em', { text: c.sub }) : null))));
+      show.replaceChildren(...list.map((c) => h('div', { class: 'mv-face ' + c.side, 'data-side': c.side }, c.quiet ? null : thumb(c.kind, c.id, 92, 78), h('div', {}, h('span', { text: c.who }), h('strong', { text: c.name }), c.sub ? h('em', { text: c.sub }) : null))));
     },
     message(t, sub) { planView.hidden = true; big.hidden = true; show.hidden = false; el.dataset.mode = 'wait'; P = null; show.replaceChildren(h('div', { class: 'mv-msg' }, h('strong', { text: t }), sub ? h('span', { text: sub }) : null)); },
     /** read about a move that cannot be picked right now (touch has no hover) */

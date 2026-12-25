@@ -1,3 +1,8 @@
-// Registers the element looks. Loaded one by one while they are being written, so that a missing file only means a stand-in.
+// Registers the four element looks.
 import { registerLook } from './rig.js';
-export const looksReady = Promise.all(['earth', 'water', 'fire', 'air'].map((k) => import(`./el/${k}.js`).then((m) => registerLook(m.default), (e) => console.warn('look', k, e.message))));
+import earth from './el/earth.js';
+import water from './el/water.js';
+import fire from './el/fire.js';
+import air from './el/air.js';
+for (const look of [earth, water, fire, air]) registerLook(look);
+export const looksReady = Promise.resolve();

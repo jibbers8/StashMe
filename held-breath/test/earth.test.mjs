@@ -3,6 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/sim/index.js';
 import '../src/fighters/earth.js';
+import '../src/fighters/air.js';
+import look from '../src/render/el/earth.js';
+import { POSES } from '../src/render/poses.js';
 
 if (!S.OBJECTS.t_shot) S.defineObject('t_shot', {
   mat: 'shot', w: 14, h: 14, life: 90, hit: () => ({ dmg: 40, stun: 16, kb: [4, 0], el: 'fire' }), landed: (s, o) => S.kill(s, o, 'hit'),
@@ -180,4 +183,48 @@ test('fuzz against a mirror: turns reopen, nothing is NaN, and a JSON round trip
 });
 test('no advantage to being player one', () => {
   for (const [a, b] of [['e_gravel', 'e_gravel'], ['e_palm', 'e_gravel'], ['e_rampart', 'e_riser'], ['e_anvil', 'guard'], ['e_still', 'e_palm']]) { const s = mk(70), q = mk(70); act(s, A(a), A(b)); act(q, A(b), A(a)); assert.equal(s.f[0].hp, q.f[1].hp, a + b); assert.equal(s.f[1].hp, q.f[0].hp, a + b); }
+});
+
+// ───────── against Ilo: wind on rock ─────────
+const vsAir = (gap = 260) => { const s = S.createMatch({ a: 'earth', b: 'air', seed: 5 }); s.f[0].x = -gap / 2; s.f[1].x = gap / 2; return s; };
+/** a rock of player one's, already standing there */
+const put = (s, k, x, w, h, d = {}, v = {}) => S.spawn(s, k, { own: 0, x, y: -h / 2, w, h, hp: 100, ...v, d: { s: 'rest', firm: 1, H: h, hp0: 100, m: 0, hot: 0, heat: 0, wet: 0, frost: 0, zap: 0, dir: 1, lean: 0, r: 0, sunk: 0, b: 0, jolt: 0, src: 0, sd: 9, z: 1, g: 0.34, over: 0, ...d } });
+const shoveBy = (s, o, pow, dx, dy = 0) => S.verb(s, 'force', o.x, o.y, o.w + 40, o.h + 40, pow, { i: 1, dx, dy, wind: 1, fighters: false });
+test('wind: a breeze rolls a boulder, only a gale moves a wall, and flying rock curves', () => {
+  const s = vsAir(800), b = put(s, 'e_boulder', 0, 44, 44), w = put(s, 'e_slab', 200, 26, 100); shoveBy(s, b, 1, -1); shoveBy(s, w, 1, -1); idle(s, 40); assert.ok(b.x < -20, 'boulder ' + b.x); assert.equal(b.own, 1); assert.equal(w.x, 200, 'a wall stands in a breeze');
+  shoveBy(s, w, 3, -1); idle(s, 40); assert.ok(w.x < 150, 'wall ' + w.x); assert.equal(w.d.s, 'rest'); assert.ok(S.isSolid(w));
+  const q = vsAir(800), c = put(q, 'e_boulder', -100, 44, 44, { s: 'fly', firm: 0 }, { vx: 9, vy: -6, y: -120 }); shoveBy(q, c, 1.5, -1); assert.ok(c.vx < 9 && c.vx > 0); assert.equal(c.own, 1);
+});
+test('a caught rock goes where it is sent, and a hillside does not', () => {
+  const turn = (o, s, vx, vy) => { o.vx = vx; o.vy = vy; o.own = 1; o.mask = 0; S.OBJECTS[o.k].turned(s, o); };
+  const s = vsAir(300), b = put(s, 'e_boulder', 40, 44, 44, { s: 'fly', firm: 0 }, { vx: 9, vy: 0, y: -60 }); turn(b, s, -12, 0); const hp = s.f[0].hp; idle(s, 50); assert.ok(s.f[0].hp < hp, 'it hits the one who threw it');
+  const q = vsAir(900), w = put(q, 'e_slab', 0, 26, 100, { s: 'slide', go: 200 }, { vx: 9 }); turn(w, q, -12, 0); assert.equal(w.d.s, 'slide'); idle(q, 60); assert.ok(w.x < -60 && w.d.s === 'rest' && S.isSolid(w), 'a wall slides back ' + w.x);
+  const h = vsAir(200); h.f[0].spirit = 200; S.playTurn(h, [A('e_hills', { x: 0 }), W(30)], null, 24); const k = h.o.find((o) => o.k === 'e_hill'); assert.ok(k); turn(k, h, 15, 0); assert.equal(k.own, 0);
+});
+test('Ilo stands on every solid, and can pass over a wall', () => {
+  for (const [k, w, h] of [['e_slab', 26, 100], ['e_pillar', 40, 110], ['e_boulder', 44, 44], ['e_plate', 100, 26]]) {
+    const s = vsAir(500), o = put(s, k, 60, w, h), f = s.f[1]; f.x = 60; f.y = -h - 60; f.ground = 0; f.vx = f.vy = 0; idle(s, 90); assert.ok(f.ground, k); assert.ok(Math.abs(f.y + h) < 1.5, k + ' ' + f.y); assert.equal(f.on, o.id);
+  }
+  const s = vsAir(300); put(s, 'e_slab', 0, 26, 100); const f = s.f[1]; f.x = 120; f.y = -130; f.ground = 0; f.vx = f.vy = 0; const id = S.FIGHTERS.air.moves.find((m) => m.id === 'a_glide'); assert.ok(id); evs(s, [W(40), A('a_glide', { a: 0 })]); idle(s, 40); assert.ok(f.x < 0, 'over the wall: ' + f.x);
+});
+test('fuzz against Ilo: turns reopen, stay short, and replay to the same hash', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const kinds = seed % 2 ? { a: 'air', b: 'earth' } : { a: 'earth', b: 'air' }, s = S.createMatch({ ...kinds, seed, stage: seed % 4 }), log = []; let r = seed * 7919; const R = (n) => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return (r >> 8) % n; };
+    for (let k = 0; k < 30 && !s.over; k++) {
+      if (k % 12 === 0) for (const f of s.f) f.spirit = 300;
+      const acts = [0, 1].map((i) => { const L = S.legal(s, i).filter((q) => !q.why), m = L[R(L.length)].id, p = {}; for (const q of S.moveDef(s.f[i], m).params) { p[q.id] = R(700) - 320; p[q.id + 'r'] = R(101); p[q.id + 'x'] = R(201) - 100; p[q.id + 'y'] = R(201) - 100; } return { m, p, dx: R(3) - 1, dy: R(3) - 1 }; });
+      let n = 0; log.push([k % 12 === 0, S.playTurn(s, acts, () => n++)]); assert.ok(S.isOpen(s) || s.over, `seed ${seed} turn ${k}`); assert.ok(n <= 220, `seed ${seed} turn ${k}: ${n} ticks`); for (const f of s.f) for (const v of [f.x, f.y, f.vx, f.vy, f.hp]) assert.ok(Number.isFinite(v)); for (const o of s.o) assert.ok(Number.isFinite(o.x + o.y + o.vx + o.vy));
+    }
+    let t = S.createMatch({ ...kinds, seed, stage: seed % 4 }); for (const [fill, l] of log) { t = JSON.parse(JSON.stringify(t)); if (fill) for (const f of t.f) f.spirit = 300; S.playTurn(t, l); } assert.equal(S.hash(t), S.hash(s), 'seed ' + seed);
+  }
+});
+
+// ───────── the look ─────────
+test('look: every pose the moves name exists, every object has a drawer and every event a handler', async () => {
+  const names = new Set(), src = await (await import('node:fs/promises')).readFile(new URL('../src/fighters/earth.js', import.meta.url), 'utf8');
+  for (const m of DEF.moves) { const list = typeof m.anim === 'function' ? [] : m.anim; for (const k of list || []) names.add(k[1]); } for (const q of src.matchAll(/\[\d+, '([A-Za-z_]+)'/g)) names.add(q[1]);
+  for (const n of names) assert.ok(look.poses[n] || POSES[n], 'pose ' + n);
+  for (const k of Object.keys(S.OBJECTS)) if (k.startsWith('e_')) assert.equal(typeof look.objects[k], 'function', k);
+  const used = new Set([...src.matchAll(/emit\(s, '(e_[a-z]+)'/g)].map((q) => q[1])); assert.ok(used.size > 20); const calls = []; const fx = new Proxy({}, { get: (o, k) => (...a) => calls.push([k, ...a]) });
+  for (const e of used) { const n = calls.length; look.onEvent({ e, x: 10, y: -40, w: 60, h: 100, dir: 1, n: 1, v: 1, r: 60, vx: 3, vy: 1, rock: 1, m: 0, hot: 0, up: 1, z: 1, front: 0, i: 0 }, {}, fx); assert.ok(calls.length > n, 'event ' + e); }
 });

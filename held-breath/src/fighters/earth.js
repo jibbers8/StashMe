@@ -24,8 +24,8 @@ function setS(o, st, extra) { o.d.s = st; o.mask = 0; if (extra) Object.assign(o
 /** every new rock goes through here: four per player, the oldest crumbles */
 function place(s, k, own, p, d) {
   const old = s.o.filter((q) => isRock(q) && q.own === own && q.d.s !== 'held'); if (old.length >= ROCKS) kill(s, old[0], 'limit');
-  const o = spawn(s, k, { own, y: -p.h / 2, ...p, d: { s: 'rest', firm: 1, H: p.h, hp0: p.hp, m: 0, hot: 0, heat: 0, wet: 0, frost: 0, zap: 0, dir: 1, lean: 0, r: 0, sunk: 0, b: 0, jolt: 0, src: 0, ...d } });
-  if (o.d.s === 'rise') { const F = floorAt(s, o.x); if (F === FL.WET || F === FL.MUD) o.d.wet = 300; if (F === FL.FIRE && !o.d.m) o.d.hot = 300; } // rock remembers the ground it came from
+  const o = spawn(s, k, { own, y: -p.h / 2, ...p, d: { s: 'rest', firm: 1, H: p.h, hp0: p.hp, m: 0, hot: 0, heat: 0, wet: 0, frost: 0, zap: 0, dir: 1, lean: 0, r: 0, sunk: 0, b: 0, jolt: 0, src: 0, sd: 0, ...d } });
+  o.d.sd ||= o.id; if (o.d.s === 'rise') { const F = floorAt(s, o.x); if (F === FL.WET || F === FL.MUD) o.d.wet = 300; if (F === FL.FIRE && !o.d.m) o.d.hot = 300; } // rock remembers the ground it came from
   return o;
 }
 /** rock comes out of the ground hard: boulders are tossed up, anything else standing there is broken */
@@ -133,6 +133,8 @@ function bump(s, o, dmg) {
   }
   return 0;
 }
+/** a moving rock drops chips behind it (drawing only) */
+const shed = (s, o, n) => { if ((s.tick + o.id) % n === 0) emit(s, 'e_shed', { x: o.x, y: o.y, vx: o.vx, vy: o.vy, w: o.w, hot: o.d.hot > 0 ? 1 : 0, m: o.d.m }); };
 /** nothing left to push someone into: the slab stops against them */
 function pinned(s, f, dir, o) {
   if (f.x * dir >= C.HALF - HW - 0.5) return true;
@@ -173,7 +175,7 @@ const STATE = {
     d.firm = 0; d.av += 1.5; d.a = Math.min(90, Math.round(d.a + d.av)); const si = sind(d.a), co = cosd(d.a);
     o.w = d.H * si + d.T * co; o.h = d.H * co + d.T * si; o.x = d.bx + (d.dir * (d.H * si - d.T * co)) / 2; o.y = -o.h / 2; o.vx = 0;
     if (d.a < 90) return;
-    const w = d.H, h = d.T, x = clamp(d.bx + (d.dir * w) / 2, -C.HALF + w / 2, C.HALF - w / 2), { own, hp } = o, keep = { m: d.m, hot: d.hot, wet: d.wet, frost: d.frost, hp0: d.hp0, dir: d.dir }; kill(s, o, 'felled');
+    const w = d.H, h = d.T, x = clamp(d.bx + (d.dir * w) / 2, -C.HALF + w / 2, C.HALF - w / 2), { own, hp } = o, keep = { m: d.m, hot: d.hot, wet: d.wet, frost: d.frost, hp0: d.hp0, dir: d.dir, sd: d.sd }; kill(s, o, 'felled');
     for (const q of s.o) if (!q.dead && isSolid(q) && overlap(x, -h / 2, w - 8, h, q.x, q.y, q.w, q.h)) strikeObj(s, q, null, blow(o, 80));
     const p = place(s, 'e_plate', own, { x, w, h, hp }, keep); liftOn(s, p); thud(s, p, 1.3);
     if (d.hot > 0) paint(s, x, w + 40, FL.FIRE); else for (let k = -w / 2; k <= w / 2; k += 20) if (floorAt(s, x + k) === FL.FIRE) paint(s, x + k, 20, FL.DRY); // a slab smothers a fire
@@ -183,22 +185,22 @@ const STATE = {
     if (f.st === 'hit' || f.st === 'down' || f.st === 'held' || f.hp <= 0) { setS(o, 'hop', { firm: 0 }); o.vx = -f.face * 2.4; return; }
     d.n = Math.min(1, d.n + 0.12); o.x = f.x + f.vx + f.face * 3; o.y = Math.min(-o.h / 2, f.y + f.vy - 30 - (68 + o.h / 2) * d.n);
   },
-  fly(s, o, d) { o.vy = Math.min(16, o.vy + d.g); d.r += o.vx * 1.5; bump(s, o, d.z === 2 ? 90 : 65); },
+  fly(s, o, d) { o.vy = Math.min(16, o.vy + d.g); d.r += o.vx * 1.5; shed(s, o, 3); bump(s, o, d.z === 2 ? 90 : 65); },
   roll(s, o, d) {
     const F = floorAt(s, o.x); o.vx *= F === FL.ICE || F === FL.GLASS ? 0.998 : F === FL.MUD ? 0.9 : F === FL.SAND ? 0.95 : 0.984; d.r += (o.vx * 115) / o.w;
-    if (Math.abs(o.vx) < 0.9) settle(s, o); else bump(s, o, d.z === 2 ? 80 : 55);
+    if (Math.abs(o.vx) < 0.9) settle(s, o); else { shed(s, o, 6); bump(s, o, d.z === 2 ? 80 : 55); }
   },
   home(s, o, d) {
     const f = s.f[d.by], tx = f.x + f.face * (HW + o.w / 2 + 8), dx = tx - o.x, ty = d.hi ? -Math.max(74, o.h / 2 + 12) : -o.h / 2; d.v = Math.min(14, d.v + 1.1);
     if (Math.abs(dx) <= d.v + 3 || ++d.n > 120) { setS(o, 'hop', { firm: 0 }); o.vx = 0; o.vy = -1; return; }
-    o.vx = sign(dx) * d.v; o.vy = clamp((ty - o.y) * 0.22, -8, 8); if (o.k === 'e_boulder') d.r += o.vx * 1.6;
+    o.vx = sign(dx) * d.v; o.vy = clamp((ty - o.y) * 0.22, -8, 8); shed(s, o, 3); if (o.k === 'e_boulder') d.r += o.vx * 1.6;
     if (bump(s, o, 65) && !o.dead) { setS(o, 'hop', { firm: 0 }); o.vy = -3; }
   },
   call(s, o, d) {
     if (d.wait > 0) { d.wait--; if (d.wait === 0) emit(s, 'e_uproot', { x: o.x, y: o.y, w: o.w, h: o.h }); return; }
     const dx = d.tx - o.x, dy = d.ty - o.y, l = len(dx, dy); d.v = Math.min(19, d.v + 1.6); d.r += 9;
     if (l <= d.v + 4 || ++d.n > 90) { o.x = d.tx; o.vx = o.vy = 0; o.w = o.h = 96; o.y = Math.min(-48, d.ty); d.s = 'boom'; d.n = 0; emit(s, 'e_burst', { x: o.x, y: d.ty, dir: 0, hot: d.hot > 0 ? 1 : 0, m: d.m, n: 8 }); return; }
-    o.vx = (dx / l) * d.v; o.vy = (dy / l) * d.v;
+    o.vx = (dx / l) * d.v; o.vy = (dy / l) * d.v; shed(s, o, 3);
   },
   boom(s, o, d) { if (++d.n > 2) { o.w = o.h = 44; kill(s, o, 'called'); } },
   hop(s, o) {
@@ -248,6 +250,12 @@ const rockDef = {
     if ((d.s === 'call' && d.wait === 0) || d.s === 'boom') return Object.assign(out, { dmg: 78, stun: 36, kb: [2, -8], launch: 1, block: 16, guard: 16 }); // on the way or on arrival, once per rock
     if (d.s === 'hop') return Math.abs(o.vy) < 1.2 ? null : Object.assign(out, { dmg: 50, stun: 26, kb: [4, -5.5], launch: 1, block: 12 });
     return null;
+  },
+  /** somebody caught it and sent it on, whatever it was doing: a boulder flies or rolls, a wall is heavy and slides. Rock still coming up is rooted. */
+  turned(s, o) {
+    const d = o.d; if (d.s === 'held' || d.s === 'boom') return; if (d.s === 'rise') { o.vx = 0; return; }
+    const round = o.k === 'e_boulder', low = o.y + o.h / 2 > -2 && o.vy > -1; if (!round) { o.vx *= 0.6; o.vy *= 0.6; }
+    if (!low) setS(o, 'fly', { b: 0, g: 0.34, firm: 0, src: 0, over: 0 }); else if (Math.abs(o.vx) < 1) settle(s, o); else if (round) setS(o, 'roll', { b: 0, g: 0.34, firm: 0, src: 0, over: 0 }); else shove(s, o, o.own, sign(o.vx), clamp(Math.abs(o.vx), 5, 9), 110, 0);
   },
   landed(s, o, v, r) {
     const d = o.d; if (r === 'hit') confirm(s, o.own);
@@ -338,6 +346,7 @@ defineObject('e_wave', {
     }
     for (const f of s.f) if (f.i !== o.own && f.kind === 'earth' && f.res.under && Math.abs(f.x - o.x) < 30) surface(s, f, 1);
   },
+  turned(s, o) { o.vx = sign(o.vx) * clamp(Math.abs(o.vx), 6, 10); o.vy = 0; o.y = -o.h / 2; }, // it cannot leave the floor
   hit: () => ({ dmg: 56, stun: 25, kb: [3.5, 0], h: 'low', el: 'stone', block: 13, push: 5 }),
   landed(s, o, v, r) { if (r === 'hit') confirm(s, o.own); },
 });
@@ -360,6 +369,7 @@ defineObject('e_tread', {
   floor(s, o) { o.y = -o.h / 2; },
   hit(s, o, v) { const dx = v.x - o.x; return o.d.s === 'rise' && dx >= -20 && dx < 20 ? { dmg: 168, stun: 42, kb: [7, -10], launch: 1, wall: 1, el: 'stone', from: v.x, dir: o.d.dir, block: 20, push: 8, guard: 34, stop: 14 } : null; },
   landed(s, o, v) { for (const q of s.o) if (q.k === 'e_tread' && q.own === o.own) q.mask |= 1 << v.i; }, // the slope is one blow
+  turned(s, o) { const q = s.o.find((p) => p.k === 'e_tread' && p !== o && p.own === o.d.by); o.own = o.d.by; o.mask = q ? q.mask : 3; o.vx = 0; }, // part of the floor: it cannot be sent anywhere
   struck(s, o, f, h) { o.d.jolt = 8; o.hp -= f && f.i === o.own ? 0 : h.dmg || 0; if (o.hp <= 0) kill(s, o, 'broken'); return true; },
   gone(s, o, why) { if (why === 'broken' || why === 'shattered') emit(s, 'e_break', { x: o.x, y: o.y, w: o.w, h: o.h, k: o.k, hot: 0, m: 0, why }); },
   on: { charge(s, o, pow) { o.d.zap = 24; o.hp -= 30 * pow; if (o.hp <= 0) kill(s, o, 'broken'); } },
@@ -381,6 +391,7 @@ defineObject('e_hill', {
   },
   floor(s, o) { o.y = -o.h / 2; if (o.d.s !== 'rise') o.vy = 0; }, wall() {},
   hit(s, o) { const d = o.d, up = d.s === 'rise'; return d.s === 'shut' ? null : { dmg: 122, stun: 46, kb: [up ? 13 : 16, up ? -5 : 0], launch: up ? 1 : 0, wall: 1, el: 'stone', from: o.x - d.dir * 40, dir: d.dir, block: 24, push: 15, guard: 40, stop: 12 }; },
+  landed(s, o, v) { o.d.was |= 1 << v.i; }, turned(s, o) { o.own = o.d.by; o.mask = o.d.was; o.vx = 0; }, // a hillside takes orders from nobody else
   struck(s, o, f, h) { o.d.jolt = 8; o.hp -= h.dmg || 0; if (o.hp <= 0) kill(s, o, 'broken'); return true; },
   gone(s, o, why) { emit(s, 'e_break', { x: o.x, y: o.y, w: o.w, h: o.h, k: o.k, hot: 0, m: 0, why }); rubble(s, o.own, o.x, 0); },
 });
@@ -515,7 +526,7 @@ const moves = [
       stepIn(s, f, t, 18, {}); if (t !== 18) return; let q = rockFor(s, f, {}); if (!q) { emit(s, 'e_thud', { x: f.x + f.face * 52, y: f.y, w: 40, v: 0.8, k: 'body', m: 0 }); return; }
       f.pend = 'rock'; q = adopt(s, q, f.i); emit(s, 'e_palm', { x: f.x + f.face * 44, y: f.y - 70, dir: f.face, rock: 1 });
       if (q.k === 'e_boulder') { const held = q.d.s === 'held'; if (held) { q.x = f.x + f.face * 34; q.y = f.y - 96; } setS(q, 'fly', { b: 1, g: 0.62, over: 1, firm: 0, src: 0 }); q.vx = f.face * 5.4; q.vy = held ? 4 : -7.5; } else if (q.k === 'e_plate') {
-        const { x, w, hp } = q, k = { m: q.d.m, hot: q.d.hot, wet: q.d.wet }; kill(s, q, 'taken'); emit(s, 'e_rise', { x, w: 26, h: w, k: 'e_slab' });
+        const { x, w, hp } = q, k = { m: q.d.m, hot: q.d.hot, wet: q.d.wet, hp0: q.d.hp0, sd: q.d.sd }; kill(s, q, 'taken'); emit(s, 'e_rise', { x, w: 26, h: w, k: 'e_slab' });
         place(s, 'e_slab', f.i, { x: clamp(x + f.face * (w / 2 - 13), -C.HALF + 13, C.HALF - 13), w: 26, h: 26, hp }, { s: 'rise', H: w, up: Math.ceil(w / 4), dir: f.face, kx: 3, ky: -8, hit: 74, lift: 1, ...k });
       } else topple(s, q, f.i, f.face, f.p.n);
     },
@@ -700,7 +711,7 @@ const moves = [
         if (q.dead || q.d.s === 'held' || Math.abs(q.x - cx) > 160 + q.w / 2) continue;
         if (q.k === 'e_boulder') { setS(q, 'fly', { b: 0, g: 0.34, firm: 0, src: 0, over: 0 }); q.own = f.i; q.vx = down * 9; q.vy = -8; } else if (isRock(q)) shatter(s, f.i, down, -50, q, 20, 40); else if (q.k === 'e_rubble') kill(s, q, 'used'); else if (foreign(q)) strikeObj(s, q, null, { dmg: 150, el: 'stone' });
       }
-      for (let i = 0; i < 8; i++) { const n = down > 0 ? 8 - i : i + 1; spawn(s, 'e_tread', { own: f.i, x: cx - 140 + i * 40, y: -4, h: 8, d: { s: 'rise', H: 8 * n, n, dir: down, jolt: 0, zap: 0 } }); }
+      for (let i = 0; i < 8; i++) { const n = down > 0 ? 8 - i : i + 1; spawn(s, 'e_tread', { own: f.i, x: cx - 140 + i * 40, y: -4, h: 8, d: { s: 'rise', H: 8 * n, n, dir: down, jolt: 0, zap: 0, by: f.i } }); }
       emit(s, 'e_heave', { x: cx, w: 320, dir: down });
     },
     anim: [[0, 'stand'], [9, 'digDeep', 'out'], [14, 'tiltHeave', 'snap'], [24, 'tiltHeave'], [44, 'stand']], ai: { role: 'super', range: [60, 400] },
@@ -722,7 +733,7 @@ const moves = [
     params: [{ id: 'x', type: 'slider', name: 'Gap', min: -320, max: 420, def: 0, unit: 'px', spot: 1 }],
     tick(s, f, o, t) {
       const e = C.HALF - 34; if (t === 6) { emit(s, 'e_crack', { x: -e, w: 70 }); emit(s, 'e_crack', { x: e, w: 70 }); } if (t !== 14) return; const g = clamp(f.x + f.face * f.p.x, -C.HALF + 130, C.HALF - 130);
-      for (const dir of [1, -1]) spawn(s, 'e_hill', { own: f.i, x: -dir * e, y: -8, h: 16, d: { s: 'rise', dir, tx: g - dir * 78, v: 2, n: 0, met: 0, jolt: 0 } });
+      for (const dir of [1, -1]) spawn(s, 'e_hill', { own: f.i, x: -dir * e, y: -8, h: 16, d: { s: 'rise', dir, tx: g - dir * 78, v: 2, n: 0, met: 0, jolt: 0, by: f.i, was: 0 } });
       emit(s, 'e_hills', { x: g });
     },
     anim: [[0, 'stand'], [9, 'spread', 'out'], [14, 'spreadLow', 'snap'], [30, 'spreadLow'], [36, 'clapShut', 'snap'], [46, 'clapShut'], [55, 'stand']], ai: { role: 'super', range: [0, 700] },
@@ -732,13 +743,13 @@ const moves = [
 defineFighter('earth', {
   name: 'Dolmen', epithet: 'The ground remembers', hp: 1050, airOpts: 1,
   blurb: 'Heavy, slow and patient. Raises rock that stays on the stage, then punches, shoves, topples or climbs it. Every plan starts one move earlier than you think.',
-  init: () => ({ foot: 1, plates: 0, plateT: 0, shrug: 0, under: 0, out: 0, ej: 0, rv: 0, rx: 0, still: 0, in: 0, tx: 0, x0: 0, y0: 0 }),
+  init: () => ({ foot: 1, hold: 0, plates: 0, plateT: 0, shrug: 0, under: 0, out: 0, ej: 0, rv: 0, rx: 0, still: 0, in: 0, tx: 0, x0: 0, y0: 0 }),
   upkeep(s, f) {
     const r = f.res, m = moveOf(f);
     if (f.st === 'hit' && !f.ground && r.foot) { r.foot = 0; emit(s, 'e_footing', { i: f.i, x: f.x, y: f.y, n: 0 }); }
     if (m && f.t === 1 && f.ground && r.foot < 3 && !m.hidden && m.cat !== 'move' && m.cat !== 'sys' && m.id !== 'roll' && !SPEND[m.id]) { r.foot++; emit(s, 'e_footing', { i: f.i, x: f.x, y: f.y, n: r.foot }); }
     if (r.plates > 0 && --r.plateT <= 0) { r.plates = 0; emit(s, 'e_plate', { i: f.i, x: f.x, y: f.y - 60, n: 0 }); }
-    if (r.under && f.m !== 'e_road') r.under = 0;
+    if (r.under && f.m !== 'e_road') r.under = 0; r.hold = holding(s, f) ? 1 : 0;
   },
   moves,
   gauges: (s, f) => [

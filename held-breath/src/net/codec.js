@@ -1,7 +1,7 @@
 // Everything that crosses the wire is described here. Whatever comes from the other player is hostile until it has been
 // through one of these functions: they look only at own fields, copy into fresh objects, and cap every length.
 export const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0 O 1 I L
-export const MAXTURNS = 2000, MAXACT = 220;
+export const MAXTURNS = 2000, MAXACT = 220, RELOADS = 400;
 const MOVE = /^[A-Za-z][A-Za-z0-9_]{0,31}$/, KEY = /^[A-Za-z][A-Za-z0-9_]{0,15}$/, INT = /^(0|-?[1-9]\d{0,4})$/;
 export const HEX = (n) => new RegExp('^[0-9a-f]{' + n + '}$');
 const H64 = HEX(64), H32 = HEX(32), H16 = HEX(16);
@@ -49,14 +49,13 @@ export function checkPacket(raw, max) {
     if (p.v !== 1) return { v: p.v, c: p.c, w: p.w };
     if (!hi || typeof hi !== 'object' || !str(hi.f, MOVE) || !plain(hi.f) || typeof hi.nm !== 'string' || !opt(hi.hs, H64) || !opt(hi.gs, H32)) return null;
     if (p.w === 0 ? !(H64.test(hi.hs) && opt(hi.ss, H32) && opt(hi.no, H32) && isInt(hi.st, 0, 3) && isInt(hi.ck, 0, 604800)) : !opt(hi.rv, H16)) return null;
-    const q = { v: 1, c: p.c, w: p.w, n: p.n, y: isInt(p.y, 0, Number.MAX_SAFE_INTEGER) ? p.y : 0, q: p.q ? 1 : 0, lk: str(p.lk, H64) ? p.lk : '',
-      ky: Array.isArray(p.ky) ? p.ky.filter((k) => str(k, H32)).slice(0, 5) : [],
+    const q = { v: 1, c: p.c, w: p.w, n: p.n, y: isInt(p.y, 0, Number.MAX_SAFE_INTEGER) ? p.y : 0, q: p.q ? 1 : 0, lk: str(p.lk, H64) ? p.lk : '', j: isInt(p.j, 0, RELOADS) ? p.j : 0,
       hi: { f: hi.f, nm: cleanName(hi.nm), hs: hi.hs, gs: hi.gs, ss: hi.ss || '', no: hi.no || '', st: hi.st | 0, ck: hi.ck | 0, rv: hi.rv || '' },
-      t: -1, h: '', b: 0, o: [], s: null, cl: isInt(p.cl, 0, MAXTURNS) ? p.cl : -1, e: p.e === 'concede' ? p.e : '' };
+      t: -1, h: '', g: '', b: 0, o: [], s: null, cl: isInt(p.cl, 0, MAXTURNS) ? p.cl : -1, e: p.e === 'concede' ? p.e : '' };
     if (p.t === undefined) return q;
     if (!isInt(p.t, 0, MAXTURNS) || !opt(p.h, H64) || !isInt(p.b, 0, MAXTURNS) || !Array.isArray(p.o) || p.o.length > MAXTURNS || !p.o.every((x) => typeof x === 'string' && x.length <= MAXACT + 33)) return null;
     const s = typeof p.s === 'string' && /^(\d{1,4}):([0-9a-f]{8}):([01])$/.exec(p.s); if (!s) return null;
-    return Object.assign(q, { t: p.t, h: p.h, b: p.b, o: p.o, s: { k: Number(s[1]), h: s[2], r: s[3] === '1' } });
+    return Object.assign(q, { t: p.t, h: p.h, g: str(p.g, H64) ? p.g : '', b: p.b, o: p.o, s: { k: Number(s[1]), h: s[2], r: s[3] === '1' } });
   } catch { return null; }
 }
 

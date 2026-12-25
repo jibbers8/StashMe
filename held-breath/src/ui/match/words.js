@@ -66,6 +66,7 @@ export function verdict(fc, s, me, n) {
 
 // ───────────────────────── after the fact ─────────────────────────
 /** gathers what matters while a turn plays; tell() turns it into one line */
+const THING = { stone: 'rock', water: 'water', ice: 'ice', fire: 'fire', bolt: 'lightning', wind: 'wind', air: 'wind', steam: 'steam' };
 export function createTrace(s, used) {
   const list = [], pre = (st) => st.f.map((f) => ({ st: f.st, m: f.m, t: f.t, x: f.x, y: f.y, g: f.ground }));
   const start = pre(s);
@@ -79,9 +80,10 @@ export function tell(tr, s, me, n) {
   if (!tr) return '';
   const o = 1 - me, my = (i) => (i === me ? 'Your' : `${n[i]}'s`), nm = (i, id) => moveName(s, i, id), who = (i) => (i === me ? 'You' : n[i]), obj = (i) => (i === me ? 'you' : n[i]);
   const acted = (i, q) => q.was[i].m || (tr.used[i] && tr.used[i].m) || null;
+  const seen = (q) => q.i === 0 || q.i === 1;
   const big = /^(hit|perfect|crush|tech|rupture|armor|block)$/, reel = [me, o].find((i) => s.f[i].st === 'hit');
   // whoever is reeling now is the story; otherwise the first contact of the turn is
-  const main = (reel !== undefined && tr.list.find((q) => q.i === reel && (q.e === 'hit' || q.e === 'crush'))) || tr.list.find((q) => big.test(q.e));
+  const main = (reel !== undefined && tr.list.find((q) => q.i === reel && (q.e === 'hit' || q.e === 'crush'))) || tr.list.find((q) => big.test(q.e) && seen(q));
   if (!main) {
     const clack = tr.list.find((q) => q.e === 'clack' && q.by !== undefined) || tr.list.find((q) => q.e === 'clack');
     if (clack) { // a solid between the two takes a melee blow; say whose blow it was when only one side swung
@@ -92,7 +94,10 @@ export function tell(tr, s, me, n) {
     if (swung !== undefined) { const g = Math.abs(s.f[0].x - s.f[1].x); return `${my(swung)} ${nm(swung, tr.used[swung].m)} hit nothing${g > 90 ? ': too far away' : ''}.`; }
     return '';
   }
-  const v = main.i, a = main.by >= 0 && main.by !== undefined ? main.by : 1 - v, was = main.was && main.was[v], vm = was && was.m && S.moveDef(s.f[v], was.m), am = acted(a, main), atk = am && am !== 'keep' ? nm(a, am) : 'attack';
+  const v = main.i, a = main.by === 0 || main.by === 1 ? main.by : 1 - v, /* leftover fire or steam may belong to nobody */ was = main.was && main.was[v], vm = was && was.m && S.moveDef(s.f[v], was.m), am = acted(a, main), ad = am && S.moveDef(s.f[a], am);
+  // a hit that the attacker's present move cannot have made came from something set going earlier
+  const old = !ad || ad.cat === 'sys' || ad.cat === 'move' && !ad.hits || ad.cat === 'guard' && !ad.hits || (main.was && main.was[a].m === am && main.was[a].t < ad.startup - 1) || (ad.cat === 'strike' && main.gap > 190);
+  const atk = old ? `${THING[main.el] || 'attack'} from before` : nm(a, am);
   const hits = tr.list.filter((q) => q.e === 'hit' && q.i === v), total = hits.reduce((d, q) => d + q.dmg, 0) + tr.list.filter((q) => q.e === 'slam' && q.i === v).reduce((d, q) => d + q.dmg, 0);
   const slam = tr.list.some((q) => q.e === 'slam' && q.i === v) ? ` and slammed ${obj(v)} into ${tr.list.find((q) => q.e === 'slam').k === 'wall' ? 'the wall' : 'something solid'}` : '';
   if (main.e === 'tech') return 'You grabbed each other and broke apart.';
@@ -122,6 +127,6 @@ export function facts(m) {
   if (m.cat === 'move') out.push(m.id === 'wait' ? 'you choose how long' : m.total ? `${m.total} ticks` : '');
   else if (m.cat === 'guard') out.push(m.startup <= 1 ? 'instant' : `from tick ${m.startup}`);
   else if (m.cat === 'sys') out.push('');
-  else out.push(`hits at ${m.startup}`);
+  else out.push(m.ai && m.ai.role === 'setup' && !m.hits ? `ready at ${m.startup}` : `hits at ${m.startup}`);
   return out.filter(Boolean);
 }

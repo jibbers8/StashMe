@@ -5,7 +5,7 @@ const idOf = (r) => r.mode + '.' + r.code + '.' + r.me;
 const usable = (r) => r && typeof r === 'object' && r.v === 1 && typeof r.code === 'string' && Array.isArray(r.log);
 
 export function createVault(storage, now, retry = 1000) {
-  let local = false, remote = null; const mem = new Map(), busy = new Map();
+  let local = false, remote = null; const mem = new Map(), busy = new Map(), far = new Map();
   try { storage.setItem(PRE + '?', '1'); storage.removeItem(PRE + '?'); local = true; } catch { /* private mode, sandbox, node */ }
   const read = (id) => { try { const t = local ? storage.getItem(PRE + id) : mem.get(id); const r = t ? JSON.parse(t) : null; return usable(r) ? r : null; } catch { return null; } };
   const ids = () => { if (!local) return [...mem.keys()]; const out = []; try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k && k.startsWith(PRE)) out.push(k.slice(PRE.length)); } } catch { /* nothing to list */ } return out; };
@@ -29,16 +29,13 @@ export function createVault(storage, now, retry = 1000) {
       return true;
     },
     holds(r) { const old = read(idOf(r)); return !old || old.tab === r.tab; },
-    async load(e) {
-      const r = read(idOf(e)); let far = null;
-      if (remote && e.mode !== 'code') try { const s = await ask(() => docOf(e).get()); if (s.exists) far = JSON.parse(s.data().j); } catch { far = null; }
-      return usable(far) && far.mode === e.mode && (!r || far.n > r.n) ? far : r;
-    },
+    /** at once: from this device, or what the last list() found in the database if that is newer */
+    load(e) { const id = idOf(e), r = read(id), f = far.get(id); return f && (!r || f.n > r.n) ? JSON.parse(JSON.stringify(f)) : r; },
     async list() {
       const all = new Map(); for (const id of ids()) { const r = read(id); if (r) { if (now() - r.at > 45 * DAY) this.forget(r); else all.set(id, r); } }
-      if (remote) try { const q = await ask(() => remote.db.collection('data/users/' + remote.uid).limit(100).get()); for (const d of q.docs) if (d.id.startsWith('hb-')) { const r = JSON.parse(d.data().j); if (usable(r) && !(all.get(idOf(r))?.n >= r.n)) all.set(idOf(r), r); } } catch { /* the local ones will do */ }
+      if (remote) try { const q = await ask(() => remote.db.collection('data/users/' + remote.uid).limit(100).get()); for (const d of q.docs) if (d.id.startsWith('hb-')) { const r = JSON.parse(d.data().j); if (usable(r)) { far.set(idOf(r), r); if (!(all.get(idOf(r))?.n >= r.n)) all.set(idOf(r), r); } } } catch { /* the local ones will do */ }
       return [...all.values()].sort((a, b) => b.at - a.at);
     },
-    forget(e) { mem.delete(idOf(e)); try { storage.removeItem(PRE + idOf(e)); } catch { /* was not there */ } if (remote && e.mode !== 'code') try { docOf(e).delete().catch(() => {}); } catch { /* ditto */ } },
+    forget(e) { mem.delete(idOf(e)); far.delete(idOf(e)); try { storage.removeItem(PRE + idOf(e)); } catch { /* was not there */ } if (remote && e.mode !== 'code') try { docOf(e).delete().catch(() => {}); } catch { /* ditto */ } },
   };
 }

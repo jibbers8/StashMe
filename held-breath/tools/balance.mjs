@@ -1,5 +1,5 @@
 // Balance harness: the computer plays every matchup against itself and we count what happened.
-//   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--replay file.json]
+//   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1 (-1 = random)] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--replay file.json]
 // Prints a report and writes tools/out/balance.json. Every engine error comes with a seed and an input log that replays it.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -32,7 +32,7 @@ export function playGame({ a, b, seed, levels, sims }) {
   try {
     while (!s.over && g.turns < 1200) {
       const acts = [null, null]; where = 'ai';
-      for (const i of [0, 1]) { const out = {}, t = performance.now(); acts[i] = AI.decide(s, i, { level: levels[i], maxSims: sims, rng: rng[i], memory: mem[i], out, onError: (e, _, A) => { if (g.errors.length < 3) g.errors.push({ where: 'rollout', msg: String(e.message), at: String(e.stack).split('\n')[1]?.trim(), seed, a, b, log: log.concat([A]) }); } }); g.ms += performance.now() - t; g.sims += out.sims || 0; g.dec[i]++; }
+      for (const i of [0, 1]) { if (levels[i] < 0) { acts[i] = anything(s, i, rng[i]); continue; } const out = {}, t = performance.now(); acts[i] = AI.decide(s, i, { level: levels[i], maxSims: sims, rng: rng[i], memory: mem[i], out, onError: (e, _, A) => { if (g.errors.length < 3) g.errors.push({ where: 'rollout', msg: String(e.message), at: String(e.stack).split('\n')[1]?.trim(), seed, a, b, log: log.concat([A]) }); } }); g.ms += performance.now() - t; g.sims += out.sims || 0; g.dec[i]++; }
       const before = S.clone(s); where = 'commit'; const used = [0, 1].map((i) => S.sanitize(s, i, acts[i])); log.push(used); S.commit(s, used.map((u) => ({ ...u, p: { ...u.p } })));
       for (const i of [0, 1]) { const m = used[i].m; if (m !== 'keep') { cur[i] = { m, i, hit: 0, blk: 0 }; rec(i, m).n++; } else if (!cur[i]) cur[i] = { m: 'keep', i, hit: 0, blk: 0 }; if (acts[i] && acts[i].m !== m) g.errors.push({ where: 'illegal', msg: acts[i].m + ' became ' + m, seed, a, b, log: log.slice() }); }
       read(s); where = 'step'; const n = S.run(s, 600, read);
@@ -46,6 +46,9 @@ export function playGame({ a, b, seed, levels, sims }) {
   for (const i of [0, 1]) if (chain[i]) g.combos.push([chain[i], sum[i]]);
   g.win = s.win; g.over = s.over; g.tick = s.tick; g.hp = s.f.map((f) => f.hp / f.maxhp); g.log = undefined; return g;
 }
+
+/** level -1: any legal move, any parameters. The floor every real level must beat. */
+function anything(s, i, r) { const L = S.legal(s, i).filter((q) => !q.why), m = L[Math.floor(r() * L.length)].id, p = {}; for (const q of S.moveDef(s.f[i], m).params) for (const k of ['', 'r', 'x', 'y']) p[q.id + k] = Math.floor(r() * 361) - 180; return S.sanitize(s, i, { m, p, dx: Math.floor(r() * 201) - 100, dy: Math.floor(r() * 201) - 100 }); }
 
 // ───────────── worker ─────────────
 if (!isMainThread) {

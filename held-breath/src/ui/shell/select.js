@@ -1,5 +1,5 @@
 // The fight card: two corners meeting in the middle. The corner you are choosing for opens up; the other waits, folded.
-import { h, put, button } from './dom.js';
+import { h, put, button, sharp } from './dom.js';
 import { read, write } from './store.js';
 import { KINDS, WHO, LEVELS, STAGES, ink, nameOf, byName } from './words.js';
 import { back, stepper, backdrop } from './parts.js';
@@ -16,12 +16,14 @@ export function selectScreen(ctx, arg, data, route) {
     const tabs = h('div.sh-four', { role: 'radiogroup', 'aria-label': who[i] + ': element' }, KINDS.map((k) => h('button.sh-elem', { type: 'button', role: 'radio', 'data-k': k, 'data-first': !i && k === pick.a ? true : undefined, onclick: () => { pick[key] = k; open(i); show(); } }, WHO[k].element)));
     const el = h('section.sh-corner', { 'data-side': i, 'aria-label': who[i], onpointerdown: () => open(i), onfocusin: () => open(i) }, backdrop(), art,
       h('div.sh-corner-in', null, h('p.sh-who', null, who[i]), name, tabs, body));
-    return { el, art, show() {
+    // small screens stand the figure on top of the panel, so the panel's height has to be known
+    const fit = () => { const t = body.offsetHeight; if (t !== el.tall) { el.tall = t; el.style.setProperty('--tale', t + 'px'); } sharp(art); };
+    return { el, art, fit, show() {
       const k = pick[key], w = WHO[k]; ink(el, k); name.textContent = nameOf(k);
       for (const t of tabs.children) { const on = t.dataset.k === k; t.setAttribute('aria-checked', on ? 'true' : 'false'); }
       put(body, h('p.sh-line', null, w.line), h('div.sh-extra', null, h('p.sh-about', null, w.about),
         h('dl.sh-facts', null, h('div', null, h('dt', null, 'Owns'), h('dd', null, w.owns)), h('div', null, h('dt', null, 'Plays'), h('dd', null, w.play.toLowerCase())), h('div', null, h('dt', null, 'Learning'), h('dd', null, w.hard.toLowerCase()))),
-        h('ul.sh-sigs', null, w.sig.map((n) => { const m = byName(k, n), c = h('canvas.sh-sig-art', { width: 96, height: 72, 'aria-hidden': 'true' }); if (m) requestAnimationFrame(() => { try { ctx.renderer?.thumb?.(c, k, m.id); } catch (err) { console.warn(err); } }); return h('li', { title: m?.desc || '' }, c, h('span', null, n)); }))));
+        h('ul.sh-sigs', null, w.sig.map((n) => { const m = byName(k, n), c = h('canvas.sh-sig-art', { width: 96, height: 72, 'aria-hidden': 'true' }); if (m) requestAnimationFrame(() => { sharp(c); try { ctx.renderer?.thumb?.(c, k, m.id); } catch (err) { console.warn(err); } }); return h('li', { title: m?.desc || '' }, c, h('span', null, n)); }))));
     } };
   }
   const level = stepper('Opponent', LEVELS.map((l, i) => ({ value: i, label: l.name, note: l.about })), pick.level, (v) => { pick.level = v; keep(); });
@@ -43,6 +45,6 @@ export function selectScreen(ctx, arg, data, route) {
   show();
   return {
     el, back: '', theme: pick.a, title: two ? 'Two players. Choose fighters.' : 'Choose fighters.',
-    enter() { ctx.stage.run((dt, t) => { corners.forEach((c, i) => { try { ctx.renderer?.portrait?.(c.art, i ? pick.b : pick.a, { t: t + i * 1.7, flip: !!i }); } catch (err) { console.warn(err); ctx.stage.idle(); } }); }); },
+    enter() { ctx.stage.run((dt, t) => { corners.forEach((c, i) => { c.fit(); try { ctx.renderer?.portrait?.(c.art, i ? pick.b : pick.a, { t: t + i * 1.7, flip: !!i }); } catch (err) { console.warn(err); ctx.stage.idle(); } }); }); },
   };
 }

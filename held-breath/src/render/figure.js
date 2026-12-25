@@ -35,11 +35,11 @@ function face(s, J, look, f, hx, hy, K) {
 const ramp = (r, a = 0.2, b = 0.95) => (l) => r[Math.max(0, Math.min(r.length - 1, Math.floor(((l - a) / (b - a)) * r.length)))];
 const cool = ramp([I.night[1], ...I.frost, I.bone[5]], 0.15, 0.9), wetR = (k) => step(k, -1);
 export const MAP = {
-  frozen: remap((k, l) => (k === INKI ? I.night[1] : cool(l))), wet: remap((k) => (k === INKI ? k : wetR(k))), white: remap((k) => (k === INKI ? I.fire[4] : I.bone[5])), dim: remap((k) => step(k, -1)), lift: remap((k) => step(k, 1)),
+  frozen: remap((k, l) => (k === INKI ? I.night[1] : cool(l))), wet: remap((k) => (k === INKI ? k : wetR(k))), white: remap((k) => (k === INKI ? I.fire[4] : I.bone[5])), dim: remap((k) => step(k, -1)), lift: remap((k) => step(k, 1)), past: remap((k, l) => (k === INKI ? k : l > 0.62 ? I.night[2] : l > 0.36 ? I.night[1] : I.night[0])),
   sea: remap((k, l) => ramp(I.sea.slice(1, 5), 0.2, 0.9)(l)), ice: remap((k, l) => ramp([I.frost[0], I.frost[1], I.frost[2], I.bone[5]], 0.2, 0.95)(l)),
 };
 const GH = new Map();
 /** forecast ghosts: the figure in three tones of one colour, its contour in the brightest */
-export function ghostMap(color) { let m = GH.get(color); if (m) return m; const c = idx(color), lo = step(c, -1), hi = step(c, 1); m = remap((k, l) => (k === INKI || POS[k] === 0 ? hi : l > 0.72 ? c : l > 0.45 ? lo : step(c, -2))); if (GH.size > 40) GH.clear(); GH.set(color, m); return m; }
+export function ghostMap(color) { let m = GH.get(color); if (m) return m; const c = idx(color), lo = step(c, -1), hi = step(c, 1); m = remap((k, l) => (k === INKI ? hi : l > 0.72 ? c : l > 0.4 ? lo : step(c, -2))); if (GH.size > 40) GH.clear(); GH.set(color, m); return m; }
 export const rampOf = (i) => I[RAMP_OF[i]] || I.bone;
 export { newSprite };

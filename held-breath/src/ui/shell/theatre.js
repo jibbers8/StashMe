@@ -56,7 +56,7 @@ export function theatreScreen(ctx, arg, data) {
   const el = h('div.sh-theatre', { 'data-mode': 'cinema', 'data-bill': '1' }, h('div.sh-lb.sh-lb-t', { 'aria-hidden': 'true' }), h('div.sh-lb.sh-lb-b', { 'aria-hidden': 'true' }), h('div.sh-tap', { onclick: () => (cinema ? reveal() : toggle()), 'aria-hidden': 'true' }), card, verdict, skip, deck);
 
   // with the tools out, the picture moves up to sit on top of them instead of playing behind them
-  const seat = () => ctx.stage.frame(el.dataset.mode === 'deck' && !stopped ? { left: '0', top: '0', width: '100%', height: Math.max(160, ctx.root.clientHeight - deck.offsetHeight) + 'px' } : null);
+  const seat = () => { if (stopped) return; const m = el.dataset.mode, bar = m === 'cinema' ? el.firstChild.offsetHeight : 0; ctx.stage.cover(m === 'deck' ? { bottom: Math.min(deck.offsetHeight, ctx.root.clientHeight - 160) } : { top: bar, bottom: bar }); };
   const sizer = typeof ResizeObserver === 'function' ? new ResizeObserver(seat) : null;
 
   // ───────── time ─────────
@@ -86,7 +86,7 @@ export function theatreScreen(ctx, arg, data) {
     if (stopped) return;
     if (bill < BILL) { bill += dt; if (bill >= BILL) raise(); }
     else if (playing) {
-      acc += dt * 60 * speed; let n = 0;
+      acc += dt * 60 * speed * (R?.timeScale ?? 1); let n = 0; // the renderer stretches time after the last blow
       while (acc >= 1 && n++ < 12) {
         acc--;
         if (!tick()) {
@@ -138,7 +138,7 @@ export function theatreScreen(ctx, arg, data) {
 
   return {
     el, open: true, theme: tone, back: setup ? [setup.from || 'play'] : ['replays'], title: `Replay. ${named(0)} against ${named(1)}.`,
-    enter() { R?.reset?.(reel.s); try { ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
+    enter() { R?.reset?.(reel.s); try { ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); seat(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
     leave() { stopped = true; sizer?.disconnect(); ctx.audio?.speed?.(1); if (rec) { rec.cancel(); rec = null; } },
     key(e) {
       if (/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return false;

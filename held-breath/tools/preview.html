@@ -25,5 +25,16 @@ H.sheet = (names, kind = 'fire', { cols = 8, N = 2, K = 0.8, face = 1, bg = 'sto
   });
   px.present(R, g, N); g.fillStyle = '#120d1a'; g.font = '11px system-ui'; names.forEach((n, i) => g.fillText(n, ((i % cols) * cw + 5) * N, (Math.floor(i / cols) * ch + ch - 3) * N));
 };
+/** play one exchange with the real simulation and renderer, stop after `ticks`. m0, m1: move id or [id, params]. pre(s) as source text */
+H.fight = (a, b, stage, x0, x1, m0, m1, ticks, pre, post) => {
+  const s = (H.s = S.createMatch({ a, b, seed: 5, stage })), act = (i, m) => { const [id, p] = Array.isArray(m) ? m : [m]; return { m: id, p: { ...S.defaults(s, i, id), ...p }, dx: 0, dy: 0 }; }; s.f[0].x = x0; s.f[1].x = x1; for (const f of s.f) { f.spirit = 300; f.breath = 3; } if (pre) new Function('s', 'S', pre)(s, S);
+  H.r.resize(); H.r.reset(s); H.r.prepare(stage); if (m0) { S.commit(s, [act(0, m0), act(1, m1)]); H.r.step(s); } let prev = S.clone(s), T = 0; H.now = 1000; H.r.draw(s, s, 1, { now: H.now }); const cost = [];
+  for (let i = 0; i < ticks; i++) { prev = S.clone(s); S.step(s); H.now += 16.67; H.r.step(s); const t0 = performance.now(); H.r.draw(s, prev, 1, { now: H.now }); cost.push(performance.now() - t0); T++; } H.cost = cost.slice(); cost.sort((x, y) => x - y);
+  if (post) { const o = new Function('s', 'S', 'H', post)(s, S, H) || {}; H.now += 16.67; H.r.draw(s, s, 1, { now: H.now, ...o }); }
+  return `K ${H.r.camera.K} ticks ${T} st ${s.f.map((f) => f.st + ':' + f.m + '@' + f.t)} objs ${s.o.map((o) => o.k)} ms median ${cost[cost.length >> 1]?.toFixed(2)} p95 ${cost[Math.floor(cost.length * 0.95)]?.toFixed(2)}`;
+};
+/** what planning shows: both ghosts `k` ticks into their moves, with paths */
+H.plan = (s, m0, m1, k) => { const a = S.clone(s), P = [[], []]; S.commit(a, [m0, m1].map((m, i) => ({ m, p: S.defaults(a, i, m), dx: 0, dy: 0 }))); for (let i = 0; i < k; i++) { S.step(a); for (const j of [0, 1]) P[j].push({ x: a.f[j].x, y: a.f[j].y }); } return { held: 1, ghosts: [{ state: a, i: 0, alpha: 0.62, path: P[0] }, { state: a, i: 1, alpha: 0.5, path: P[1] }] }; };
+H.moves = (k) => S.FIGHTERS[k].moves.map((m) => `${m.id}:${m.cat}:${m.startup}/${m.active}`).join(' ');
 H.ready = true;
 </script>

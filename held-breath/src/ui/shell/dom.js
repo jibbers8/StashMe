@@ -40,6 +40,11 @@ export function arrowNav(root, e) {
   if (!best) return false;
   best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); e.preventDefault(); return true;
 }
+/** Gives a picture canvas one buffer pixel per screen pixel, so whatever is drawn into it is never stretched. True when it changed. */
+export function sharp(c) {
+  const d = Math.min(2, Math.max(1, Math.round(devicePixelRatio || 1))), w = c.clientWidth * d, h = c.clientHeight * d; if (!w || !h || (c.width === w && c.height === h)) return false;
+  c.width = w; c.height = h; return true;
+}
 export const fmt = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString();
 /** ticks as reading-friendly seconds */
 export const secs = (ticks) => { const s = ticks / 60; return s < 10 ? s.toFixed(1) + ' s' : Math.round(s) + ' s'; };
