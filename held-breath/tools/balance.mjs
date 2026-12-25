@@ -1,0 +1,102 @@
+// Balance harness: the computer plays every matchup against itself and we count what happened.
+//   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--replay file.json]
+// Prints a report and writes tools/out/balance.json. Every engine error comes with a seed and an input log that replays it.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { cpus } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import * as S from '../src/sim/index.js';
+import * as AI from '../src/ai/index.js';
+import { makeRng } from '../src/ai/util.js';
+
+const ALL = ['earth', 'water', 'fire', 'air'], here = (p) => fileURLToPath(new URL(p, import.meta.url));
+async function load() { const ok = [], bad = {}; for (const k of ALL) { if (!existsSync(here('../src/fighters/' + k + '.js'))) { bad[k] = 'missing'; continue; } try { await import('../src/fighters/' + k + '.js'); if (S.FIGHTERS[k]) ok.push(k); } catch (e) { bad[k] = String(e.message); } } return { ok, bad }; }
+
+// ───────────── one game ─────────────
+/** marks each object hit with the object behind it, so damage can be credited to the move that made it. Cosmetic data only. */
+function tagHits() {
+  for (const k in S.OBJECTS) { const D = S.OBJECTS[k]; if (!D.hit || D.tagged) continue; D.tagged = 1; const was = D.landed;
+    D.landed = function (s, o, v, r) { for (let n = s.ev.length - 1; n >= 0; n--) if (s.ev[n].e === r && s.ev[n].i === v.i) { s.ev[n].oid = o.id; break; } if (was) was.call(D, s, o, v, r); }; }
+}
+export function playGame({ a, b, seed, levels, sims }) {
+  const s = S.createMatch({ a, b, seed }), log = [], mem = [AI.newMemory(), AI.newMemory()], rng = [makeRng(seed * 7919 + 1), makeRng(seed * 7919 + 2)];
+  const g = { a, b, seed, win: -1, over: 0, turns: 0, tick: 0, dec: [0, 0], ms: 0, sims: 0, use: [{}, {}], combos: [], dmg: [0, 0], errors: [], hp: [0, 0] };
+  const cur = [null, null], made = {}, chain = [0, 0], sum = [0, 0]; let where = 'commit';
+  const rec = (i, m) => (g.use[i][m] ??= { n: 0, hit: 0, block: 0, dmg: 0, land: 0 });
+  const read = (q) => { for (const e of q.ev) {
+    if (e.e === 'spawn' && e.own >= 0) made[e.id] = cur[e.own];
+    if (e.e === 'hit' || e.e === 'block' || e.e === 'perfect') { const i = e.e !== 'hit' || e.by !== e.i ? 1 - e.i : -1, u = (e.oid && made[e.oid]) || (e.by === i || e.e !== 'hit' ? cur[i] : null); if (u && i >= 0 && u.i === i) { if (e.e === 'hit') { if (!u.hit) rec(i, u.m).hit++; u.hit = 1; rec(i, u.m).dmg += e.dmg; rec(i, u.m).land++; } else if (!u.blk) { u.blk = 1; rec(i, u.m).block++; } } }
+    if (e.e === 'hit') { if (e.n <= 1) { if (chain[e.i]) g.combos.push([chain[e.i], sum[e.i]]); chain[e.i] = 0; sum[e.i] = 0; } chain[e.i] = e.n; sum[e.i] += e.dmg; }
+    if (e.e === 'slam' && cur[1 - e.i]) { rec(1 - e.i, cur[1 - e.i].m).dmg += e.dmg; sum[e.i] += e.dmg; }
+  } };
+  try {
+    while (!s.over && g.turns < 1200) {
+      const acts = [null, null]; where = 'ai';
+      for (const i of [0, 1]) { const out = {}, t = performance.now(); acts[i] = AI.decide(s, i, { level: levels[i], maxSims: sims, rng: rng[i], memory: mem[i], out, onError: (e, _, A) => { if (g.errors.length < 3) g.errors.push({ where: 'rollout', msg: String(e.message), at: String(e.stack).split('\n')[1]?.trim(), seed, a, b, log: log.concat([A]) }); } }); g.ms += performance.now() - t; g.sims += out.sims || 0; g.dec[i]++; }
+      const before = S.clone(s); where = 'commit'; const used = [0, 1].map((i) => S.sanitize(s, i, acts[i])); log.push(used); S.commit(s, used.map((u) => ({ ...u, p: { ...u.p } })));
+      for (const i of [0, 1]) { const m = used[i].m; if (m !== 'keep') { cur[i] = { m, i, hit: 0, blk: 0 }; rec(i, m).n++; } else if (!cur[i]) cur[i] = { m: 'keep', i, hit: 0, blk: 0 }; if (acts[i] && acts[i].m !== m) g.errors.push({ where: 'illegal', msg: acts[i].m + ' became ' + m, seed, a, b, log: log.slice() }); }
+      read(s); where = 'step'; const n = S.run(s, 600, read);
+      if (n >= 600 && !s.over && !S.isOpen(s)) throw new Error('turn never reopened: ' + s.f.map((f) => f.st + ' ' + f.m + ' t' + f.t).join(' / '));
+      for (const f of s.f) for (const k of ['x', 'y', 'vx', 'vy', 'hp', 'spirit', 'breath', 'poise', 'rupture', 'stun']) if (!Number.isFinite(f[k])) throw new Error('not a number: ' + f.kind + '.' + k);
+      AI.observe(mem[0], before, used, 1); AI.observe(mem[1], before, used, 0); g.turns++;
+    }
+    if (!s.over) g.errors.push({ where: 'length', msg: 'no end after 1200 turns', seed, a, b, log });
+    if (seed % 8 === 1) { let q = S.createMatch({ a, b, seed }); for (const l of log) { q = JSON.parse(JSON.stringify(q)); S.playTurn(q, l); } if (S.hash(q) !== S.hash(s)) g.errors.push({ where: 'determinism', msg: 'replaying the log through JSON gives another result', seed, a, b, log }); }
+  } catch (e) { g.errors.push({ where, msg: String(e.message), at: String(e.stack).split('\n')[1]?.trim(), seed, a, b, log }); }
+  for (const i of [0, 1]) if (chain[i]) g.combos.push([chain[i], sum[i]]);
+  g.win = s.win; g.over = s.over; g.tick = s.tick; g.hp = s.f.map((f) => f.hp / f.maxhp); g.log = undefined; return g;
+}
+
+// ───────────── worker ─────────────
+if (!isMainThread) {
+  await load(); tagHits(); for (const k of new Set(workerData.kinds)) await AI.warm([k]);
+  parentPort.on('message', (job) => { if (!job) return process.exit(0); parentPort.postMessage(playGame(job)); });
+  parentPort.postMessage('ready');
+} else await main();
+
+async function main() {
+  const arg = (n, d) => { const k = process.argv.indexOf('--' + n); return k < 0 ? d : process.argv[k + 1]; };
+  const { ok, bad } = await load();
+  if (arg('replay')) return replay(JSON.parse(readFileSync(arg('replay'), 'utf8')));
+  for (const k in bad) console.log('! ' + k + ' did not load: ' + bad[k]);
+  const A = (arg('a') ? arg('a').split(',') : ok).filter((k) => ok.includes(k)), B = (arg('b') ? arg('b').split(',') : ok).filter((k) => ok.includes(k));
+  const games = +arg('games', 24), level = +arg('level', 1), levelb = +arg('levelb', level), sims = arg('sims') ? +arg('sims') : undefined, seed0 = +arg('seed', 1);
+  const jobs = []; for (let n = 0; n < games; n++) for (const a of A) for (const b of B) jobs.push({ a, b, seed: seed0 + n, levels: [level, levelb], sims });
+  const total = jobs.length, res = [], t0 = Date.now(), W = Math.min(+arg('workers', cpus().length), total) || 1; if (!total) return console.log('Nothing to play.');
+  await new Promise((done) => { let live = W; for (let w = 0; w < W; w++) { const k = new Worker(fileURLToPath(import.meta.url), { workerData: { kinds: [...A, ...B] } });
+    const next = () => { const j = jobs.shift(); if (j) k.postMessage(j); else { k.terminate(); if (!--live) done(); } };
+    k.on('message', (m) => { if (m !== 'ready') { res.push(m); if (process.stderr.isTTY) process.stderr.write('\r' + res.length + '/' + total + ' '); } next(); });
+    k.on('error', (e) => { console.log('worker failed: ' + e.message); if (!--live) done(); }); } });
+  report(res, { A, B, games, level, levelb, sims, secs: (Date.now() - t0) / 1000 }, +arg('moves', 1));
+}
+function replay(r) { // {a,b,seed,log}: runs a repro and lets the error surface
+  const s = S.createMatch(r); for (const l of r.log) { S.playTurn(s, l); if (!S.isOpen(s) && !s.over) throw new Error('turn never reopened at tick ' + s.tick); } console.log('replayed', r.log.length, 'turns, tick', s.tick, 'hp', s.f.map((f) => f.hp));
+}
+
+// ───────────── report ─────────────
+function report(res, o, showMoves) {
+  const pct = (v) => (v * 100).toFixed(0).padStart(4) + '%', avg = (L, f) => (L.length ? L.reduce((p, q) => p + f(q), 0) / L.length : 0), pad = (v, n) => String(v).padEnd(n), num = (v, n, d = 0) => v.toFixed(d).padStart(n);
+  const score = (g) => (g.win === 2 || g.win < 0 ? 0.5 : g.win === 0 ? 1 : 0), cell = (a, b) => res.filter((g) => g.a === a && g.b === b), json = { options: o, matrix: {}, fighters: {}, moves: {}, errors: [] };
+  console.log(`\n${res.length} games, level ${o.level}${o.levelb !== o.level ? ' (first) against ' + o.levelb : ''}${o.sims ? ', ' + o.sims + ' sims' : ''}, ${o.secs.toFixed(0)} s, ${(res.reduce((p, g) => p + g.ms, 0) / res.reduce((p, g) => p + g.dec[0] + g.dec[1], 0)).toFixed(1)} ms per decision`);
+  console.log('\nWin rate of the row (first seat) against the column\n' + pad('', 8) + o.B.map((b) => pad(b, 8)).join('') + 'all');
+  for (const a of o.A) { json.matrix[a] = {}; console.log(pad(a, 8) + o.B.map((b) => { const v = avg(cell(a, b), score); json.matrix[a][b] = v; return pad(pct(v), 8); }).join('') + pct(avg(res.filter((g) => g.a === a), score))); }
+  json.first = avg(res, score); console.log(`First seat overall ${pct(json.first).trim()} (+-${(100 / Math.sqrt(res.length || 1)).toFixed(0)})`);
+  const kinds = [...new Set([...o.A, ...o.B])];
+  if (kinds.length > 1) { console.log('\nBoth seats together, mirrors left out'); for (const k of kinds) { const L = res.filter((g) => (g.a === k) !== (g.b === k)), v = avg(L, (g) => (g.a === k ? score(g) : 1 - score(g))); json.fighters[k] = { win: v, games: L.length }; console.log('  ' + pad(k, 8) + pct(v) + '  of ' + L.length + (L.length ? '  (+-' + (100 / Math.sqrt(L.length)).toFixed(0) + ')' : '')); } }
+  const C = res.flatMap((g) => g.combos), over = avg(res, (g) => (g.over === 2 ? 1 : 0));
+  Object.assign(json, { turns: avg(res, (g) => g.turns), ticks: avg(res, (g) => g.tick), timeouts: over, draws: avg(res, (g) => (g.win === 2 ? 1 : 0)), openings: avg(res, (g) => g.combos.length), comboHits: avg(C, (c) => c[0]), comboDmg: avg(C, (c) => c[1]), longest: Math.max(0, ...C.map((c) => c[0])), biggest: Math.max(0, ...C.map((c) => c[1])) });
+  console.log(`\nTurns ${json.turns.toFixed(0)}, ticks ${json.ticks.toFixed(0)} (${(json.ticks / 60).toFixed(0)} s), time limit ${pct(over).trim()}, draws ${pct(json.draws).trim()}\nOpenings per game ${json.openings.toFixed(1)}, combo ${json.comboHits.toFixed(2)} hits and ${json.comboDmg.toFixed(0)} damage on average, longest ${json.longest} hits, biggest ${json.biggest}`);
+  if (o.A.length * o.B.length > 1) { console.log('\nPer matchup: turns / seconds / share ending on time'); for (const a of o.A) console.log('  ' + pad(a, 8) + o.B.map((b) => { const L = cell(a, b); return pad(`${avg(L, (g) => g.turns).toFixed(0)} / ${(avg(L, (g) => g.tick) / 60).toFixed(0)} / ${pct(avg(L, (g) => (g.over === 2 ? 1 : 0))).trim()}`, 18); }).join('')); }
+  for (const k of kinds) {
+    const T = {}; for (const g of res) for (const i of [0, 1]) if ((i ? g.b : g.a) === k) for (const m in g.use[i]) { const t = (T[m] ??= { n: 0, hit: 0, block: 0, dmg: 0, land: 0 }), u = g.use[i][m]; for (const q in t) t[q] += u[q]; }
+    const all = Object.values(T).reduce((p, t) => p + t.n, 0) || 1, dmg = Object.values(T).reduce((p, t) => p + t.dmg, 0) || 1, byId = S.FIGHTERS[k].byId, rows = Object.keys(T).sort((a, b) => T[b].n - T[a].n);
+    const never = S.FIGHTERS[k].moves.filter((m) => !m.hidden && !T[m.id]).map((m) => m.id), rare = rows.filter((m) => byId[m] && T[m].n / all < 0.004), heavy = rows.filter((m) => byId[m] && byId[m].cat !== 'move' && (T[m].n / all > 0.2 || T[m].dmg / dmg > 0.3));
+    json.moves[k] = Object.fromEntries(rows.map((m) => [m, { ...T[m], use: T[m].n / all, hitRate: T[m].hit / (T[m].n || 1), dmgPerUse: T[m].dmg / (T[m].n || 1), dmgShare: T[m].dmg / dmg }])); json.fighters[k] = { ...json.fighters[k], never, rare, heavy };
+    if (showMoves) { console.log(`\n${k}: move            use   hit block dmg/use dmg/hit  of all damage`); for (const m of rows) console.log('  ' + pad(m, 18) + num((T[m].n / all) * 100, 5, 1) + '%' + (T[m].hit || T[m].block ? pct(T[m].hit / T[m].n) + ' ' + pct(T[m].block / T[m].n) + num(T[m].dmg / T[m].n, 8, 0) + num(T[m].land ? T[m].dmg / T[m].land : 0, 8, 0) + num((T[m].dmg / dmg) * 100, 8, 0) + '%' : '')); }
+    console.log(`${k}: never used: ${never.join(', ') || 'none'} | under 0.4%: ${rare.join(', ') || 'none'} | over 20% of uses or 30% of damage: ${heavy.join(', ') || 'none'}`);
+  }
+  const errs = {}; for (const g of res) for (const e of g.errors) (errs[e.where + ': ' + e.msg + ' ' + (e.at || '')] ??= []).push(e);
+  const keys = Object.keys(errs); console.log(keys.length ? '\nERRORS' : '\nNo engine errors.'); mkdirSync(here('out'), { recursive: true });
+  keys.forEach((k, n) => { const e = errs[k].sort((a, b) => a.log.length - b.log.length)[0], file = here('out/repro' + n + '.json'); writeFileSync(file, JSON.stringify({ a: e.a, b: e.b, seed: e.seed, stage: 0, log: e.log })); console.log(`  x${errs[k].length} ${k}\n    ${e.a} v ${e.b}, seed ${e.seed}, ${e.log.length} turns: node tools/balance.mjs --replay ${file}`); json.errors.push({ key: k, count: errs[k].length, a: e.a, b: e.b, seed: e.seed, log: e.log }); });
+  writeFileSync(here('out/balance.json'), JSON.stringify(json)); console.log('\nWrote ' + here('out/balance.json'));
+}

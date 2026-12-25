@@ -1,0 +1,443 @@
+// The match: time stops, both sides choose in secret, time runs until somebody can act again. This file is the loop and
+// the wiring; the instruments live next door (dock, params, handles, timeline, hud) and the sentences in words.js.
+import * as S from '../../sim/index.js';
+import { h, say, cls, clamp, icon, tooltips } from './dom.js';
+import { theme, applyTheme } from './theme.js';
+import { forecast, guesses, matchGuard, isGuard } from './forecast.js';
+import { headline, verdict, createTrace, tell, moveName } from './words.js';
+import { createHud } from './hud.js';
+import { createDock, GROUPS } from './dock.js';
+import { createTimeline } from './timeline.js';
+import { createHandles } from './handles.js';
+import { createMenu } from './menu.js';
+
+export const SPEEDS = [0.25, 0.4, 0.6, 1, 1.5, 2];
+const STORE = 'held-breath/1/match';
+const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+const side = (i) => (i ? 'b' : 'a');
+const GONE = Symbol('gone'), UNDO = Symbol('undo'), FORCED = Symbol('forced');
+
+export function createMatchView(root, cfg) {
+  const { match, audio, onEnd = () => {}, onQuit = null, replay = null, options = {} } = cfg;
+  const shell = cfg.settings || {}; // the shell's live settings object: {speed, flashes, motion, forecast, keys}
+  const players = [0, 1].map((i) => ({ type: 'human', ...(cfg.players || [])[i] }));
+  const prefs = { speed: 0.6, askLate: true, ...loadPrefs() };
+  if (shell.speed && shell.speed !== (prefs.shell ?? 1)) { prefs.speed = SPEEDS.reduce((a, b) => (Math.abs(b - shell.speed) < Math.abs(a - shell.speed) ? b : a)); prefs.shell = shell.speed; } // newest choice wins
+  const savePrefs = () => { try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* private mode: lasts for this match */ } };
+  const calm = () => shell.motion === false || options.motion === false || document.documentElement.dataset.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const UI = { pick: 'select', tab: 'toggle', no: 'deny', back: 'back', commit: 'commit', open: 'open', tick: 'tick' };
+  const sfx = (fn, ...a) => { if (fn === 'ui') a[0] = UI[a[0]] || a[0]; try { audio?.[fn]?.(...a); } catch (err) { console.warn(err); } };
+  const source = replay || match, setup = { a: source.a, b: source.b, seed: source.seed ?? 1, stage: source.stage ?? 0 }, kinds = [setup.a, setup.b], mirror = setup.a === setup.b;
+
+  let live = S.createMatch(setup), prev = live, dead = false, ended = false;
+  const log = [], snaps = [], hist = [{ count: {}, last: null }, { count: {}, last: null }], repeat = [null, null];
+  const humans = replay ? [] : [0, 1].filter((i) => players[i].type === 'human'), hotseat = humans.length === 2;
+  const me0 = humans.length === 1 ? humans[0] : 0, vsAI = humans.length === 1 && players[1 - me0].type === 'ai';
+  const base = kinds.map((k) => S.FIGHTERS[k].name);
+  const names = base.map((n, i) => (mirror ? (humans.length === 1 && i !== me0 ? `the other ${n}` : players[i].name && players[i].name !== n ? players[i].name : `${n} ${i ? 'two' : 'one'}`) : n));
+  const Cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const LEVEL = ['Gentle', 'Steady', 'Sharp', 'Ruthless'];
+  const tags = [0, 1].map((i) => { const p = players[i]; if (replay) return p.name && p.name !== base[i] ? p.name : ''; if (p.type === 'ai') return p.name && p.name !== base[i] ? p.name : `Computer${p.level !== undefined ? ', ' + (LEVEL[p.level] || '').toLowerCase() : ''}`; if (p.name && p.name !== base[i]) return p.name; return humans.length === 1 && i === me0 ? 'You' : p.type === 'remote' ? 'Online' : `Player ${i + 1}`; });
+
+  // ───────────────────────── page ─────────────────────────
+  const el = h('div', { class: 'mv', 'data-dock': 'plan' }), slot = h('div', { class: 'mv-slot' }), stage = h('div', { class: 'mv-stage' }, slot, h('div', { class: 'mv-breath', 'aria-hidden': 'true' }));
+  let canvas = (cfg.renderer && cfg.renderer.canvas) || options.canvas || null, home = null;
+  if (typeof cfg.renderer === 'function') canvas = h('canvas');
+  else if (!canvas) canvas = document.getElementById('stage');
+  // the canvas belongs to the whole app: borrow it, and put it back exactly as it was
+  if (canvas && canvas.parentNode) home = { parent: canvas.parentNode, next: canvas.nextSibling, css: canvas.style.cssText, cls: canvas.className };
+  if (canvas) { canvas.style.cssText = ''; canvas.className = 'mv-canvas'; slot.append(canvas); }
+  const R = typeof cfg.renderer === 'function' ? cfg.renderer(canvas) : cfg.renderer;
+
+  const hud = createHud(base, tags), turnBig = h('strong'), turnSub = h('span'), turnLast = h('p', { class: 'mv-last' });
+  const turn = h('div', { class: 'mv-turn', 'aria-live': 'polite' }, h('div', { class: 'mv-turnbox' }, turnBig, turnSub), turnLast);
+  const inks = [0, 1].map((i) => theme(kinds[i], mirror && i === 1)); inks.forEach((t, i) => applyTheme(el, t, side(i)));
+  const handles = createHandles(stage, R, inks);
+  const tl = createTimeline({
+    onScrub: (t) => { if (plan) { plan.run = false; plan.frame = clamp(t, 0, plan.fc.frames.length - 1); tl.playing(false); } },
+    onRow: (k) => { if (plan) editSide(k === 0 ? plan.me : 1 - plan.me); }, onPlay: () => toggleRun(),
+    onNotch: (t) => { if (!plan) return; const q = timingParam(); if (q) setParam(q.id, clamp(t, q.min, q.max), q); },
+  });
+  const cb = { group: (g) => setGroup(g), pick: (id) => pick(id), quick: (q) => { sfx('ui', 'pick'); setAct(plan.edit, clone(q.act)); renderDock(); }, param: (id, v, q) => setParam(id, v, q), commit: () => commit(), feint: () => toggleFeint(), swayOpen: () => dock.toggleSway(), sway: (x, y) => setSway(x, y), repeat: (on) => { plan.repeat = on; } };
+  const dock = createDock(R, cb, (id) => keyName(id));
+  const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. The comma key is slower, the full stop is faster.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
+  const undoBtn = h('button', { type: 'button', class: 'mv-tool', 'data-tip': 'Take back the last turn (Z)', 'aria-label': 'Take back the last turn', onclick: () => undo() }, icon('back', 2));
+  const menuBtn = h('button', { type: 'button', class: 'mv-tool', 'aria-label': 'Menu', onclick: () => openMenu() }, icon('menu', 2), h('span', { text: 'Menu' }));
+  const tools = h('div', { class: 'mv-tools' }, vsAI ? undoBtn : null, speedBtn, menuBtn);
+  const curtain = h('div', { class: 'mv-curtain', hidden: true, role: 'dialog', 'aria-modal': 'true' }), banner = h('div', { class: 'mv-banner', hidden: true });
+  stage.append(turn, tools);
+  el.append(hud.el, stage, tl.el, dock.el, curtain, banner); root.append(el);
+  const tips = tooltips(el);
+
+  let cell = 2; // screen pixels per cell of the instruments drawn on the stage
+  const layout = () => {
+    const w = el.clientWidth, hh = el.clientHeight; cls(el, 'wide', w >= 980); cls(el, 'mid', w >= 600 && w < 980); cls(el, 'slim', w < 600); cls(el, 'low', hh < 640 && w >= 600); cell = w >= 980 && hh >= 640 ? 3 : 2;
+    const hudH = hud.el.offsetHeight; el.style.setProperty('--hud', hudH + 'px'); cls(el, 'tight', stage.clientHeight - (w < 600 ? 0 : hudH) < 330);
+  };
+  const ro = new ResizeObserver(() => { layout(); R.resize(); }); layout(); ro.observe(el); ro.observe(slot); ro.observe(hud.el);
+
+  // The six keys the shell lets people rebind; everything else is fixed. A rebound key wins over a fixed one.
+  const KEYS = { commit: 'Enter', clear: 'Escape', swap: 'Tab', feint: 'f', restart: 'v', help: 'h' }, bound = () => options.keys || shell.keys || {};
+  const keyOf = (id) => bound()[id] || KEYS[id], is = (id, k) => keyOf(id).toLowerCase() === k.toLowerCase();
+  /** the letters of the five groups; one that the player has bound to something else moves to a spare letter */
+  const groupKeys = () => { const taken = new Set(Object.keys(KEYS).map((id) => keyOf(id).toUpperCase())); return GROUPS.map(([, , k]) => { const u = taken.has(k) ? [...'DGBXCNY'].find((c) => !taken.has(c)) || k : k; taken.add(u); return u; }); };
+  const keyName = (id) => { const k = keyOf(id); return { ' ': 'Space', Escape: 'Esc', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' }[k] || (k.length === 1 ? k.toUpperCase() : k); };
+  const setSpeed = (v) => { prefs.speed = SPEEDS.includes(v) ? v : 0.6; savePrefs(); say(speedBtn, prefs.speed + 'x'); speedBtn.setAttribute('aria-label', `Playback speed ${prefs.speed}`); sfx('speed', prefs.speed); };
+  setSpeed(replay && !options.speed ? 1 : SPEEDS.includes(options.speed) ? options.speed : prefs.speed);
+  const menu = createMenu(el, { prefs, savePrefs, speeds: SPEEDS, setSpeed: (v) => setSpeed(v), canUndo: () => vsAI && canUndo(), undo: () => undo(), forfeit: () => forfeit(), online: players.some((p) => p.type === 'remote'), replay: !!replay, leave: () => finish(-1, 'left'), onClose: () => { paused = false; }, sfx, keyName, groupKeys });
+  let paused = false; const openMenu = (page) => { tips.hide(); paused = true; menu.open(page); };
+
+  // ───────────────────────── one frame ─────────────────────────
+  let plan = null, play = null, raf = 0, last = performance.now(), clockT = 0, outro = null;
+  function frame(now) {
+    if (dead) return; raf = requestAnimationFrame(frame);
+    const dt = Math.min(60, now - last); last = now; if (document.hidden) return;
+    try {
+      if (outro) stepOutro(dt); else if (play) stepPlay(dt); else if (plan) stepPlan(dt); else draw(live, live, 1, {});
+      hud.update(live, dt, !play && !outro);
+    } catch (err) { console.error(err); }
+  }
+  const draw = (s, p, a, o) => { R.draw(s, p, a, { t: clockT, shake: calm() ? 0 : 1, ...o }); };
+  const runEvents = (s) => { for (const e of s.ev) sfx('event', e, s); };
+
+  function stepPlay(dt) {
+    if (!paused) {
+      play.acc += (dt / 1000) * 60 * prefs.speed * (play.fast ? 4 : 1);
+      while (play.acc >= 1 && !play.done) { play.acc -= 1; tick(); }
+      clockT += dt / 1000 * prefs.speed;
+    }
+    draw(live, prev, play.done ? 1 : clamp(play.acc, 0, 1), { playing: 1 });
+    if (play.done) { const p = play; play = null; tellTurn('end', p.used, p.events); p.resolve(); }
+  }
+  function tick() {
+    const frozen = live.stop > 0; prev = S.clone(live); S.step(live);
+    R.step?.(live); runEvents(live);
+    for (const e of live.ev) { play.trace.add(e, prev, live); play.events.push(e); }
+    if (!frozen) { play.n++; tl.render(play.fc, play.order, { upto: play.n }); tl.playhead(play.n); }
+    if (S.isOpen(live) || live.over) play.done = true;
+  }
+  /** time runs: commit both choices and play until the next open turn */
+  function playTurn(acts) {
+    const before = S.clone(live), fc = forecast(live, acts, { tail: 0, max: 400 }), used = S.commit(live, acts); prev = S.clone(live);
+    remember(before, used); log.push(used); const trace = createTrace(before, used); trace.before = before; for (const e of live.ev) trace.add(e, before, live);
+    for (const i of [0, 1]) if (used[i].m !== 'keep' && S.moveDef(live.f[i], used[i].m).cat !== 'sys') { hist[i].last = used[i].m; hist[i].count[used[i].m] = (hist[i].count[used[i].m] || 0) + 1; }
+    const order = [me0, 1 - me0]; el.dataset.dock = 'play'; cls(stage, 'held', false); cls(turn, 'gone', true); handles.clear(); hud.preview(live, null); hud.lock(0, ''); hud.lock(1, '');
+    order.forEach((i, k) => tl.head(k, { who: Cap(whoLabel(i)), what: usedName(used[i], i), act: '', on: false, theme: side(i), disabled: true }));
+    tl.notch(null); tl.say({ text: 'Time runs until somebody can act again.', tone: 'even' }); tl.playing(false, false); tl.render(fc, order, { upto: 0 }); tl.playhead(0);
+    dock.faceUp([0, 1].map((i) => ({ side: side(i), kind: kinds[i], id: used[i].m, who: Cap(whoLabel(i)), name: usedName(used[i], i), sub: used[i].fe ? 'as a feint' : '', quiet: used[i].m === 'keep' })));
+    sfx('hush', false); tellTurn('start', used, []); const events = live.ev.slice();
+    if (events.length) { R.step?.(live); runEvents(live); } // commit() announces moves and supers itself, and the first step wipes that list
+    return new Promise((resolve) => { play = { acc: 0, n: 0, fc, order, trace, used, events, done: false, resolve }; lastTrace = trace; });
+  }
+  let lastTrace = null;
+  const tellTurn = (phase, used, events) => { if (cfg.onTurn) { try { cfg.onTurn({ state: live, used, events, phase }); } catch (err) { console.error('onTurn', err); } } };
+  const whoLabel = (i) => (humans.length === 1 ? (i === me0 ? 'you' : names[i]) : names[i]);
+  const usedName = (a, i) => { const f = live.f[i]; if (a.m !== 'keep') return moveName(live, i, a.m); return f.st === 'hit' ? (a.dx || a.dy ? 'Sways' : 'Takes it') : f.st === 'block' ? 'Holds the guard' : f.st === 'down' ? 'Getting up' : f.m ? 'Still in ' + moveName(live, i, f.m) : 'Carries on'; };
+
+  // ───────────────────────── planning ─────────────────────────
+  const clone = S.clone, modeOf = (i) => S.modeOf(live, live.f[i]);
+  const faceOf = (i, m) => { const f = live.f[i], o = live.f[1 - i]; return m && !m.keepFace && Math.abs(o.x - f.x) > 2 ? S.sign(o.x - f.x) : f.face; };
+  /** only ask when the answer can matter */
+  function wantsChoice(i) {
+    const f = live.f[i], m = modeOf(i);
+    if (m === 'free' || m === 'feint') { repeat[i] = null; return true; }
+    if (m === 'late') return prefs.askLate !== false;
+    if (m === 'stun') return f.st === 'hit' || (f.st === 'block' && !S.why(live, i, 'rupture'));
+    return false;
+  }
+  const mkAct = (i, id, p) => ({ m: id, p: p || S.defaults(live, i, id), dx: 0, dy: 0, fe: 0 });
+  function ask(i) {
+    return new Promise((resolve) => {
+      const o = 1 - i, mode = modeOf(i), first = mode === 'feint' || mode === 'stun' || mode === 'late' ? 'keep' : (() => { const l = hist[i].last; const g = guesses(live, i, {}); return l && !S.why(live, i, l) && live.f[o].st === 'hit' ? l : g[0] ? g[0].act.m : 'wait'; })();
+      const G = guessList(o), acts = []; acts[i] = mkAct(i, first); acts[o] = clone(G[0].act);
+      const cat = (k, a) => { const c = S.moveDef(live.f[k], a.m).cat; return GROUPS.some((g) => g[0] === c) ? c : 'strike'; };
+      plan = { me: i, edit: i, acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, resolve, matchP: null, repeat: !!repeat[i], fc: null };
+      plan.group[i] = cat(i, acts[i]); plan.group[o] = cat(o, acts[o]);
+      const [big, sub] = headline(live, i, names.map((n, k) => (k === i ? n : Cap(n)))); say(turnBig, big); say(turnSub, sub);
+      const told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; say(turnLast, told || (live.turn < 1 ? 'Pick a move below, drag on the stage to aim it, then commit.' : '')); turnLast.hidden = !turnLast.textContent;
+      el.dataset.dock = 'plan'; cls(stage, 'held', true); cls(turn, 'gone', false); sfx('hush', true); R.resize?.();
+      renderDock(); tl.playing(true); undoBtn.disabled = !canUndo();
+    });
+  }
+  const themSide = () => 1 - plan.me;
+  function renderDock() {
+    const e = plan.edit, mine = e === plan.me, f = live.f[e], mode = modeOf(e), act = plan.acts[e], nm = Cap(names[e]);
+    el.dataset.edit = side(e); dock.el.dataset.side = side(e);
+    const why = (id) => S.why(live, e, id), m = S.moveDef(f, act.m);
+    const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? 'Your move' : `What will ${names[e]} do?`, group: plan.group[e], keep: mode === 'feint', quick: plan.G, keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
+    if (mode === 'free' || mode === 'feint') dock.plan(p);
+    else {
+      const list = [], cur = f.m ? moveName(live, e, f.m) : '';
+      if (mode === 'late') list.push({ id: 'keep', title: 'Keep going', desc: `Finish recovering from ${cur}: ${Math.round(S.freeIn(f))} ticks left.` }, { id: 'exhale', title: 'Exhale', desc: 'Spend one Breath to be free in 4 ticks.' });
+      else if (mode === 'stun' && f.st === 'hit') list.push({ id: 'keep', title: 'Sway', desc: 'Choose where the next hit sends you. Grows stronger as the combo goes on.', pad: 1 }, { id: 'brace', title: 'Brace', desc: 'Take 35% less from the next hit, but stay stunned a little longer.', off: why('brace') }, { id: 'rupture', title: 'Rupture', desc: 'Burst free now. Empties the Rupture bar.', off: why('rupture') });
+      else if (mode === 'stun' && f.st === 'block') list.push({ id: 'keep', title: 'Hold the guard', desc: 'Ride out the push and act when it ends.' }, { id: 'rupture', title: 'Rupture', desc: 'Burst free now. Empties the Rupture bar.', off: why('rupture') });
+      else list.push({ id: 'keep', title: f.st === 'down' ? 'Getting up' : 'Carries on', desc: cur ? `Still busy with ${cur}.` : 'Nothing to choose this turn.' });
+      dock.big({ ...p, list, repeat: mine && f.st === 'hit', repeating: plan.repeat, goText: mine ? 'Commit' : 'Use this guess' });
+    }
+    showHandles(); changed(); rowHeads();
+  }
+  function rowHeads() {
+    const o = themSide(), can = modeOf(o) === 'free' || modeOf(o) === 'feint' || plan.G.length > 1;
+    const what = (i) => { const a = plan.acts[i]; return a.m === 'keep' ? usedName(a, i) : moveName(live, i, a.m) + (a.fe ? ' (feint)' : ''); };
+    tl.head(0, { who: hotseat ? names[plan.me] : 'You', what: what(plan.me), act: plan.edit === plan.me ? '' : 'back', on: plan.edit === plan.me, theme: side(plan.me) });
+    tl.head(1, { who: `Guess for ${names[o]}`, what: what(o), act: can && plan.edit !== o ? 'swap' : '', on: plan.edit === o, theme: side(o), disabled: !can });
+  }
+  function showHandles() {
+    const e = plan.edit, f = live.f[e], m = S.moveDef(f, plan.acts[e].m), mode = modeOf(e);
+    if (mode !== 'free' && mode !== 'feint') { handles.show(null); return; }
+    handles.show({ f, o: live.f[1 - e], face: faceOf(e, m), move: m, side: side(e), get: (id) => plan.acts[e].p[id] ?? 0, set: (id, v) => setParam(id, v, m.params.find((q) => q.id === id || q.id + 'r' === id)) });
+  }
+  const changed = () => { plan.dirty = true; if (!plan.run) { plan.run = true; plan.frame = 0; tl.playing(true); } };
+  function setAct(i, act) {
+    const old = plan.acts[i]; plan.mem[i][old.m] = old.p; act.dx = act.dx || old.dx; act.dy = act.dy || old.dy; plan.acts[i] = act;
+    const c = S.moveDef(live.f[i], act.m).cat; if (GROUPS.some((g) => g[0] === c)) plan.group[i] = c;
+  }
+  function pick(id) {
+    if (!plan) return; const e = plan.edit; if (S.why(live, e, id)) { dock.peek?.(id); sfx('ui', 'no'); return; }
+    if (plan.acts[e].m === id) return; sfx('ui', 'pick');
+    setAct(e, mkAct(e, id, plan.mem[e][id])); plan.frame = 0; renderDock(); dock.reveal(1);
+  }
+  function setGroup(g) { if (!plan || plan.group[plan.edit] === g) return; plan.group[plan.edit] = g; sfx('ui', 'tab'); renderDock(); }
+  function setParam(id, v, q) {
+    if (!plan) return; const a = plan.acts[plan.edit]; if (a.p[id] === v) return; a.p[id] = v;
+    if (plan.edit === plan.me && q && isGuard(S.moveDef(live.f[plan.me], a.m))) plan.touched[a.m] = true; // the player has taken over from the automatic match
+    changed(); dock.sync();
+  }
+  function setSway(x, y) { const a = plan.acts[plan.edit]; a.dx = x; a.dy = y; changed(); dock.sync(); }
+  function toggleFeint() {
+    if (!plan || plan.edit !== plan.me) return; const a = plan.acts[plan.me], f = live.f[plan.me], m = S.moveDef(f, a.m);
+    if (modeOf(plan.me) !== 'free' || !S.canFeint(m) || f.breath <= (m.cost?.breath || 0)) return;
+    a.fe = a.fe ? 0 : 1; sfx('ui', 'pick'); changed(); dock.sync(); rowHeads();
+  }
+  function editSide(i) {
+    if (!plan || plan.edit === i) return; const o = themSide(); if (i === o && plan.G.length < 2 && modeOf(o) !== 'free') return;
+    dock.toggleSway(false); plan.edit = i; sfx('ui', 'tab'); renderDock();
+  }
+  const toggleRun = () => { if (!plan) return; plan.run = !plan.run; if (plan.run && plan.fc && plan.frame >= plan.fc.open) plan.frame = 0; tl.playing(plan.run); };
+  const timingParam = () => { const m = S.moveDef(live.f[plan.edit], plan.acts[plan.edit].m); return m.params.find((q) => q.type === 'slider' && q.timing); };
+  function noteFor(q) {
+    if (!plan || plan.edit !== plan.me || !q.timing || !isGuard(S.moveDef(live.f[plan.me], plan.acts[plan.me].m))) return null;
+    const a = plan.acts[plan.me], g = plan.matchP, m = plan.fc && plan.fc.marks.find((k) => k.i === plan.me && /hit|block|crush/.test(k.e));
+    if (!g) return { text: m ? `Your guess lands at tick ${m.t}, after the guard ends.` : 'Your guess never reaches you.' };
+    if (a.p[q.id] === g[q.id]) return { icon: 'eye', text: 'Matched to your guess' };
+    return { text: `Your guess lands at tick ${g[q.id]}.`, fixText: 'Match it', fix: () => { delete plan.touched[a.m]; Object.assign(a.p, g); changed(); dock.sync(); } };
+  }
+  function recompute() {
+    plan.dirty = false; const i = plan.me, a = plan.acts[i], m = S.moveDef(live.f[i], a.m);
+    plan.matchP = null; if (isGuard(m) && S.modeOf(live, live.f[i]) === 'free') { const g = matchGuard(live, i, a, plan.acts[1 - i]); plan.matchP = g; if (g && !plan.touched[a.m]) Object.assign(a.p, g); }
+    const fc = plan.fc = forecast(live, plan.acts), o = 1 - i, off = shell.forecast === false, fog = off || fc.veiled[o];
+    tl.render(fc, [i, o], { hidden: fog }); tl.say(off ? { text: 'The forecast is switched off in the settings.', tone: 'fog' } : verdict(fc, live, i, names)); hud.preview(live, fog ? null : fc.lost); handles.paths(off ? null : fc, fog ? o : -1);
+    const q = timingParam(); tl.notch(q || null, q ? plan.acts[plan.edit].p[q.id] : 0, plan.edit === i ? 0 : 1, q ? q.name : ''); dock.sync();
+  }
+  function stepPlan(dt) {
+    if (plan.dirty) recompute();
+    const L = players.find((p) => p.type === 'remote')?.link, end0 = L && L.deadline ? L.deadline() : 0;
+    if (end0) { const left = Math.ceil((end0 - Date.now()) / 1000); if (plan.left !== left) { plan.left = left; hud.lock(plan.me, left > 0 ? `${left} s to choose` : 'Time is up'); } if (left <= 0) { plan.edit = plan.me; commit(); return; } }
+    if (!plan) return; const fc = plan.fc, end = fc.open; let k = plan.frame;
+    if (plan.run && !paused) {
+      if (plan.hold > 0) plan.hold -= dt;
+      else { k += (dt / 1000) * 60 * Math.min(1, Math.max(0.4, prefs.speed)); if (k >= end) { if (plan.frame >= end) { k = 0; plan.hold = 260; } else { k = end; plan.hold = 700; } } plan.frame = k; }
+    }
+    const g = fc.frames[clamp(Math.floor(k), 0, fc.frames.length - 1)], fog = fc.veiled[themSide()], ghosts = [];
+    if (shell.forecast !== false) for (const i of [0, 1]) if (!(fog && i === themSide())) ghosts.push({ state: g, i, alpha: i === plan.me ? 0.62 : 0.5, tint: inks[i].accent });
+    draw(live, live, 1, { ghosts, held: 1 }); tl.playhead(Math.min(k, 90)); handles.sync(cell);
+  }
+  function commit() {
+    if (!plan) return; if (plan.edit !== plan.me) { sfx('ui', 'back'); plan.edit = plan.me; renderDock(); return; }
+    if (S.why(live, plan.me, plan.acts[plan.me].m)) return;
+    const p = plan, i = p.me; dock.toggleSway(false); sfx('ui', 'commit'); if (p.repeat && live.f[i].st === 'hit') repeat[i] = clone(p.acts[i]); else repeat[i] = null;
+    plan = null; handles.clear(); p.resolve(S.sanitize(live, i, p.acts[i]));
+  }
+
+  // ───────────────────────── who decides ─────────────────────────
+  // `brain` is the AI module. Its memory of each side only ever sees choices that are already face up, so the guess we
+  // offer the player is a guess, never a leak.
+  let brain = null, warm = false; const seen = [null, null];
+  const loadBrain = async () => {
+    if (brain) return brain; brain = await import('../../ai/index.js'); for (const i of [0, 1]) seen[i] = brain.newMemory ? brain.newMemory() : null;
+    if (brain.warm) brain.warm([...new Set(kinds)]).then(() => { warm = true; }, (err) => console.warn('AI warm-up', err)); else warm = true;
+    return brain;
+  };
+  async function aiAct(i) {
+    if (modeOf(i) === 'busy' || live.f[i].st === 'down') return null;
+    try {
+      const think = options.think || cfg.think || (await loadBrain()).think;
+      return await think(clone(live), i, { level: players[i].level ?? 1, budgetMs: players[i].budgetMs ?? options.aiBudget, memory: seen[1 - i] || undefined });
+    } catch (err) { console.error('AI fell back to a simple guess', err); return guesses(live, i, {})[0].act; }
+  }
+  const remember = (before, used) => { if (brain && brain.observe) for (const i of [0, 1]) if (seen[i]) { try { brain.observe(seen[i], before, used, i); } catch (err) { console.warn(err); } } };
+  /** the opening guess: the AI module's quick read of the player's habits when it is ready, a rule of thumb until then */
+  function guessList(o) {
+    const L = guesses(live, o, hist[o]); if (!warm || !brain || !brain.likelyMove || L.length < 2 || modeOf(o) !== 'free') return L;
+    try { const a = brain.likelyMove(live, o, seen[o]); if (a && a.m && !S.why(live, o, a.m)) { const w = L.find((q) => q.act.m === a.m); return [{ act: a, why: w ? w.why : 'most likely from here' }, ...L.filter((q) => q !== w)].slice(0, 5); } } catch (err) { console.warn(err); }
+    return L;
+  }
+  function link(i) {
+    const L = players[i].link; if (L.exchange) return async (t, a) => { const r = await L.exchange(t, a); return L.acts ? L.acts(t) : r; }; // the sealed pair is the truth
+    if (!L.box) { L.box = []; L.wait = []; L.onAction((a) => { const w = L.wait.shift(); if (w) w(a); else L.box.push(a); }); }
+    return (t, a) => { L.send(a); return L.box.length ? Promise.resolve(L.box.shift()) : new Promise((r) => L.wait.push(r)); };
+  }
+  /** the connection ended: say so, keep the fight, let the player leave when ready */
+  function lost(err) {
+    plan = null; handles.clear(); cls(turn, 'gone', true); dock.message('The match cannot go on', err && err.message ? err.message : 'The connection was lost.');
+    banner.dataset.side = 'both'; banner.replaceChildren(h('strong', { text: 'Connection ended' }), h('span', { text: 'The fight so far is kept.' }), h('button', { type: 'button', class: 'mv-go', onclick: () => finish(-1, 'disconnect') }, h('span', { text: 'Leave' }), h('kbd', { text: keyName('commit') }))); banner.hidden = false; bannerGo = () => finish(-1, 'disconnect');
+  }
+  let epoch = 0, seat = -1, bannerGo = null, forced = false;
+  for (const p of players) p.link?.onForced?.(() => { if (!plan) return; const q = plan; plan = null; forced = true; dock.toggleSway(false); handles.clear(); q.resolve(FORCED); });
+  async function decide() {
+    const mine = ++epoch, acts = [null, null], jobs = [];
+    const far = [0, 1].find((i) => players[i].type === 'remote'), wire = far === undefined ? null : players[far].link;
+    const sealed = wire && wire.locked ? wire.locked(live.turn) : null; // decided before a reload, or by the clock
+    const asked = sealed ? [] : humans.filter((i) => wantsChoice(i));
+    for (const i of [0, 1]) if (players[i].type === 'ai') { const show = asked.length > 0; if (show) hud.lock(i, 'Thinking'); jobs.push(aiAct(i).then((a) => { acts[i] = a; if (mine === epoch && show && !play) hud.lock(i, 'Has chosen'); })); }
+    for (const i of humans) if (!asked.includes(i)) acts[i] = live.f[i].st === 'hit' && repeat[i] ? repeat[i] : null; else if (live.f[i].st === 'hit' && repeat[i]) { acts[i] = repeat[i]; if (S.why(live, i, repeat[i].m)) acts[i] = { ...repeat[i], m: 'keep' }; asked.splice(asked.indexOf(i), 1); }
+    if (asked.length) snaps.push({ state: clone(live), n: log.length, hist: clone(hist), trace: lastTrace });
+    for (const i of asked) {
+      if (hotseat && seat !== i) { await pass(i, asked.length === 2 && i === asked[1]); seat = i; }
+      const r = await ask(i); if (dead || ended) return GONE; if (r === UNDO) return UNDO; acts[i] = r === FORCED ? null : r;
+      if (hotseat) hud.lock(i, 'Has chosen');
+    }
+    if (far !== undefined) {
+      if (!acts[1 - far] && !sealed && !forced && modeOf(1 - far) !== 'busy') acts[1 - far] = { m: 'keep', p: {}, dx: 0, dy: 0, fe: 0 }; forced = false;
+      if (asked.length) { dock.message('Locked in', `Waiting for ${players[far].name || Cap(names[far])}.`); cls(turn, 'gone', true); hud.lock(1 - far, 'Has chosen'); }
+      try {
+        const got = await link(far)(live.turn, acts[1 - far]); if (Array.isArray(got)) return dead || ended ? GONE : got;
+        acts[far] = got;
+      } catch (err) { console.warn('link lost', err); if (!dead && !ended) lost(err); return GONE; }
+    } else if (jobs.length) {
+      if (asked.length) dock.enable(false);
+      await Promise.all(jobs); dock.enable(true);
+    }
+    if (hotseat && asked.length === 2) await everyone();
+    return dead || ended ? GONE : acts;
+  }
+
+  // ───────────────────────── hot seat ─────────────────────────
+  function drop(content, sideKey) { curtain.dataset.side = sideKey; curtain.replaceChildren(content); curtain.hidden = false; requestAnimationFrame(() => curtain.classList.add('down')); }
+  const lift = () => { curtain.classList.remove('down'); curtain.hidden = true; curtain.replaceChildren(); };
+  function pass(i, second) {
+    return new Promise((ok) => {
+      const go = h('button', { type: 'button', class: 'mv-go', onclick: () => { lift(); ok(); } }, h('span', { text: `I am ${Cap(names[i])}` }), h('kbd', { text: keyName('commit') }));
+      cls(turn, 'gone', true); drop(h('div', { class: 'mv-pass' }, h('strong', { text: `Pass to ${names[i]}` }), h('p', { text: second ? 'The first choice is locked in. No peeking back.' : 'This choice is secret. Everyone else, look away.' }), go), side(i)); go.focus({ preventScroll: true }); curtainGo = go;
+    });
+  }
+  function everyone() {
+    seat = -1;
+    return new Promise((ok) => {
+      const go = h('button', { type: 'button', class: 'mv-go', onclick: () => { lift(); ok(); } }, h('span', { text: 'Let time run' }), h('kbd', { text: keyName('commit') }));
+      drop(h('div', { class: 'mv-pass' }, h('strong', { text: 'Both choices are in' }), h('p', { text: 'Now both of you watch.' }), go), 'both'); go.focus({ preventScroll: true }); curtainGo = go;
+    });
+  }
+  let curtainGo = null;
+
+  // ───────────────────────── undo, end ─────────────────────────
+  const canUndo = () => vsAI && !!plan && snaps.length > 1;
+  function undo() {
+    if (!canUndo()) return; const p = plan; plan = null; epoch++; snaps.pop(); const q = snaps.pop(); // the present turn, then the one before it
+    live = q.state; prev = live; log.length = q.n; hist.splice(0, 2, ...q.hist); lastTrace = q.trace; repeat[0] = repeat[1] = null; outro = null;
+    R.reset?.(live); hud.reset(); handles.clear(); sfx('ui', 'back'); p.resolve(UNDO);
+  }
+  function forfeit() { const i = plan ? plan.me : me0; finish(1 - i, 'forfeit'); }
+  let final = null, announce = null;
+  function finish(win, reason) {
+    if (ended || dead) return; ended = true; final = { win, log, state: clone(live), reason, replay: { v: 1, ...setup, log }, ...(cfg.setup ? { custom: true } : {}) };
+    const p = plan; plan = null; play = null; handles.clear(); tl.playhead(null); cls(stage, 'held', false); sfx('hush', false); menu.close(); if (!curtain.hidden) lift(); if (p) p.resolve(GONE);
+    if (win < 0) { if (onQuit) onQuit(final); else onEnd(final); return; }
+    outro = { t: 0, left: calm() ? 900 : 2600, acc: 0, body: clone(live) };
+    const how = { ko: 'by knockout', time: 'time ran out with more health left', forfeit: 'by forfeit' }[reason] || '';
+    const title = win === 2 ? (reason === 'time' ? 'A draw' : 'Both fall') : humans.length === 1 ? (win === me0 ? 'You win' : `${Cap(names[win])} wins`) : `${Cap(names[win])} wins`;
+    banner.dataset.side = win === 2 ? 'both' : side(win); banner.replaceChildren(h('strong', { text: title }), h('span', { text: win === 2 ? 'Nobody is left standing.' : how }), h('button', { type: 'button', class: 'mv-go', onclick: () => leave() }, h('span', { text: 'Continue' }), h('kbd', { text: keyName('commit') })));
+    dock.message(title, how); cls(turn, 'gone', true); tl.say({ text: '', tone: 'even' }); announce = setTimeout(() => { banner.hidden = false; banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
+  }
+  let left = false;
+  const leave = () => { if (left) return; left = true; sfx('ui', 'commit'); onEnd(final); };
+  /** the knockout keeps falling, slowly, on a copy: the recorded final state is not touched */
+  function stepOutro(dt) {
+    const o = outro; if (o.left > 0) { o.left -= dt; o.acc += (dt / 1000) * 60 * 0.3; while (o.acc >= 1) { o.acc--; prev = clone(o.body); S.step(o.body); if (o.body.stop > 0 && o.t++ > 6) o.body.stop = 0; R.step?.(o.body); runEvents(o.body); } clockT += dt / 3000; }
+    draw(o.body, prev, clamp(o.acc, 0, 1), { playing: 1 });
+  }
+
+  // ───────────────────────── keys ─────────────────────────
+  function onKey(e) {
+    if (dead || e.ctrlKey || e.metaKey || e.altKey || !el.isConnected) return; const k = e.key;
+    if (e.target.closest && e.target.closest('input,textarea,select') && e.target.type !== 'checkbox') return;
+    const eat = () => { e.preventDefault(); e.stopPropagation(); };
+    if (menu.isOpen) { if (k === 'Escape' || is('clear', k)) { menu.back(); eat(); } return; }
+    const yes = k === 'Enter' || is('commit', k);
+    if (!banner.hidden) { if (yes) { (bannerGo || leave)(); eat(); } return; }
+    if (!curtain.hidden) { if (yes && curtainGo) { curtainGo.click(); eat(); } return; }
+    if (is('clear', k) || k === 'p' || k === 'P') { if (plan && dock.swayOpen) dock.toggleSway(false); else if (plan && plan.edit !== plan.me) editSide(plan.me); else openMenu(); return eat(); }
+    if (is('help', k) || k === '?') { openMenu('help'); return eat(); }
+    if (k === ',' || k === '<' || k === '.' || k === '>') { const n = SPEEDS.indexOf(prefs.speed) + (k === ',' || k === '<' ? -1 : 1); setSpeed(SPEEDS[clamp(n, 0, SPEEDS.length - 1)]); return eat(); }
+    if (play) { if (k === ' ') { play.fast = true; eat(); } return; }
+    if (!plan) return;
+    if (is('commit', k)) { if (k === 'Enter' && e.target.closest && e.target.closest('.mv-quick,.mv-tools,.mv-rhead,.mv-link')) return; if (!e.repeat) commit(); return eat(); }
+    if (is('swap', k)) { editSide(plan.edit === plan.me ? themSide() : plan.me); return eat(); }
+    if (k === ' ') { if (e.target.closest && e.target.closest('button') && !e.target.closest('.mv-card')) return; toggleRun(); return eat(); }
+    if (is('restart', k)) { plan.frame = 0; plan.run = true; plan.hold = 200; tl.playing(true); return eat(); }
+    const u = k.length === 1 ? k.toUpperCase() : k, big = dock.el.dataset.mode === 'big';
+    if (!big && is('feint', k)) { toggleFeint(); return eat(); }
+    if (u === 'Z') { undo(); return eat(); }
+    if (big) {
+      const n = '123'.indexOf(k), ids = [...dock.el.querySelectorAll('.mv-bcard')].map((c) => c.dataset.id); if (n >= 0 && ids[n]) { pick(ids[n]); return eat(); }
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; // arrows lean straight into Sway
+      if (d && live.f[plan.edit].st === 'hit') { if (plan.acts[plan.edit].m !== 'keep') pick('keep'); const a = plan.acts[plan.edit], q = e.shiftKey ? 5 : 25; setSway(clamp(a.dx + d[0] * q, -100, 100), clamp(a.dy + d[1] * q, -100, 100)); return eat(); }
+      return;
+    }
+    const g = GROUPS[groupKeys().indexOf(u)]; if (g) { if (![...dock.el.querySelectorAll('.mv-tab')].find((t) => t.dataset.g === g[0]).hidden) setGroup(g[0]); return eat(); }
+    if (u === 'S') { if (plan.edit === plan.me) dock.toggleSway(); return eat(); }
+    const ids = dock.ids();
+    if (/^[0-9]$/.test(k)) { const id = ids[k === '0' ? 9 : +k - 1]; if (id) pick(id); return eat(); }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { const d = k === 'ArrowLeft' ? -1 : 1, at = ids.indexOf(plan.acts[plan.edit].m); for (let n = 1; n <= ids.length; n++) { const id = ids[(at + d * n + ids.length * 2) % ids.length]; if (!S.why(live, plan.edit, id)) { pick(id); break; } } return eat(); }
+    if (k === 'ArrowUp' || k === 'ArrowDown') { const list = GROUPS.map((q) => q[0]).filter((q) => S.allMoves(live.f[plan.edit]).some((m) => m.cat === q && !m.hidden)), at = list.indexOf(plan.group[plan.edit]); setGroup(list[(at + (k === 'ArrowUp' ? -1 : 1) + list.length) % list.length]); return eat(); }
+    const nudge = { J: [0, -1], L: [0, 1], K: [1, -1], I: [1, 1], U: [2, -1], O: [2, 1] }[u];
+    if (nudge) { nudgeParam(nudge[0], nudge[1], e.shiftKey ? 5 : 1); return eat(); }
+  }
+  /** the numbers of a move in order: direction, its power, then the rest */
+  function nudgeParam(n, d, k) {
+    const e = plan.edit, m = S.moveDef(live.f[e], plan.acts[e].m), a = plan.acts[e], slots = [];
+    for (const q of m.params) {
+      if (q.type === 'aim') { slots.push([q, q.id, q.min ?? -180, q.max ?? 180, 1]); if (q.pow) slots.push([q, q.id + 'r', q.powMin ?? 0, 100, 5]); }
+      else if (q.type === 'pad') slots.push([q, q.id + 'x', -100, 100, 5], [q, q.id + 'y', -100, 100, 5]);
+      else slots.push([q, q.id, q.type === 'slider' ? q.min : 0, q.type === 'slider' ? q.max : q.type === 'toggle' ? 1 : q.opts.length - 1, q.unit === 'px' ? 5 : 1]);
+    }
+    const s = slots[n]; if (s) setParam(s[1], clamp((a.p[s[1]] ?? 0) + d * s[4] * k, s[2], s[3]), s[0]);
+  }
+  const onKeyUp = (e) => { if (e.key === ' ' && play) play.fast = false; };
+  addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
+
+  // ───────────────────────── the loop ─────────────────────────
+  async function main() {
+    if (cfg.setup) cfg.setup(live); // a lesson arranges the stage; such a fight cannot be rebuilt from its log
+    for (const acts of (!replay && cfg.log) || []) { if (live.over) break; log.push(S.playTurn(live, acts)); } // carry on from an unfinished fight
+    prev = live; R.reset?.(live); sfx('ambience', setup.stage); sfx('speed', prefs.speed); raf = requestAnimationFrame(frame);
+    if (options.think || cfg.think) { /* the caller brings its own opponent */ } else if (!replay) loadBrain().catch((err) => console.warn('no AI module', err));
+    if (replay) {
+      for (const acts of replay.log) { if (dead || ended || live.over) break; await playTurn(acts); }
+    } else while (!dead && !ended && !live.over) {
+      const acts = await decide(); if (dead || ended) return; if (acts === UNDO) continue; if (acts === GONE) return;
+      const t = live.turn; await playTurn(acts); await agree(t);
+    }
+    if (!dead && !ended) finish(live.over ? live.win : -1, live.over === 2 ? 'time' : live.over ? 'ko' : 'end');
+  }
+  /** online only: compare with the referee copy that the net module keeps, and adopt it if we ever differ */
+  async function agree(t) {
+    const p = players.find((q) => q.type === 'remote'); if (dead || !p || !p.link || !p.link.verify) return;
+    try { const r = await p.link.verify(t, S.hash(live)); if (r && !r.ok && r.state && !dead) { console.warn('state replaced by referee copy at turn', t); live = r.state; prev = live; R.reset?.(live); } } catch (err) { console.warn(err); }
+  }
+  main().catch((err) => console.error('match loop', err));
+
+  return {
+    el, log, state: () => live,
+    /** for tests and for tutorials: what is on the table right now */
+    peek: () => (plan ? { me: plan.me, editing: plan.edit, acts: plan.acts, forecast: plan.fc } : null),
+    choose(act) { if (plan) { setAct(plan.me, { ...mkAct(plan.me, act.m), ...clone(act), p: { ...S.defaults(live, plan.me, act.m), ...(act.p || {}) } }); plan.edit = plan.me; renderDock(); } },
+    commit,
+    destroy() {
+      if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true);
+      dock.destroy(); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
+      if (canvas && home) { canvas.style.cssText = home.css; canvas.className = home.cls; home.parent.insertBefore(canvas, home.next && home.next.parentNode === home.parent ? home.next : null); R.resize?.(); }
+      el.remove();
+    },
+  };
+}

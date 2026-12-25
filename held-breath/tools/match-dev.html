@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Runs the match view on its own. ?a=earth&b=air&p=human,ai&level=1&stage=0&seed=5&stub=render,fighters,ai,audio&once=1
+     Anything that is missing (or named in stub=) is replaced by a simple stand-in, so the interface can be worked on alone. -->
+<html lang="en"><head><meta charset="utf-8"><title>Match view, development</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../css/match.css"><style>html,body{margin:0;height:100%;background:#14211f;overflow:hidden}#root{position:fixed;inset:0}#stage{position:absolute;inset:0;width:100%;height:100%}</style></head>
+<body><canvas id="stage"></canvas><div id="root"></div>
+<script type="module">
+import * as S from '../src/sim/index.js';
+const Q = new URLSearchParams(location.search), stub = new Set((Q.get('stub') || '').split(',')), notes = [];
+const get = async (name, path) => { if (stub.has(name)) return null; try { return await import(path); } catch (err) { notes.push(name + ' missing: ' + err.message); return null; } };
+
+// ── stand-in fighters: one of each parameter type ──
+function stubFighter(el, name) {
+  const p = 'z' + el[0] + '_', slab = p + 'wall', ball = p + 'ball';
+  S.defineObject(slab, { mat: 'stone', w: 26, h: 100, hp: 120, solid: true, strikable: true, max: 3, life: 900 });
+  S.defineObject(ball, { mat: 'stone', w: 18, h: 18, life: 120, grav: 0.1, hit: () => ({ dmg: 55, stun: 20, kb: [6, 0], el: 'stone' }), landed: (s, o) => S.kill(s, o, 'hit'), floor: (s, o) => S.kill(s, o, 'floor') });
+  S.defineFighter(el, { name, init: () => ({ n: 0 }), gauges: (s, f) => [{ id: 'n', label: { earth: 'Footing', water: 'Pool', fire: 'Flame', air: 'Tailwind' }[el], kind: el === 'air' ? 'bar' : 'pips', v: el === 'air' ? Math.min(16, Math.abs(f.vx)) : 2, max: el === 'air' ? 16 : 6, hint: 'A stand-in for the real resource.' }], moves: [...S.commons(),
+    { id: p + 'jab', name: 'Quick jab', cat: 'strike', desc: 'A fast straight punch. Loses to guard.', startup: 5, active: 3, recovery: 10, onHit: 9, onBlock: 14, hits: [{ at: [5, 7], box: [34, -62, 60, 24], dmg: 50, stun: 20, kb: [3, 0] }], ai: { role: 'poke', range: [0, 80] } },
+    { id: p + 'low', name: 'Low sweep', cat: 'strike', desc: 'Hits the feet: guard it low.', startup: 8, active: 3, recovery: 16, onHit: 14, hits: [{ at: [8, 10], box: [38, -12, 74, 20], dmg: 60, stun: 22, h: 'low', kb: [3, 0], kd: 1 }], ai: { role: 'poke', range: [0, 90] } },
+    { id: p + 'lift', name: 'Rising knee', cat: 'strike', desc: 'Throws them into the air, so you can follow up.', startup: 9, active: 4, recovery: 20, onHit: 16, hits: [{ at: [9, 12], box: [28, -80, 50, 90], dmg: 70, stun: 34, kb: [2, -11], launch: 1 }], ai: { role: 'launch', range: [0, 60] } },
+    { id: p + 'shot', name: 'Stone throw', cat: 'element', desc: 'Throws a stone in any forward direction.', startup: 12, active: 1, recovery: 16, params: [{ id: 'a', type: 'aim', name: 'Direction', min: -20, max: 80, def: 8, pow: 1, powMin: 30, powDef: 70 }], tick(s, f, o, t) { if (t === 12) { const [x, y] = S.aim(f, f.p.a), v = 5 + f.p.ar / 12; S.spawn(s, ball, { own: f.i, x: f.x + f.face * 30, y: f.y - 60, vx: x * v, vy: y * v }); } }, ai: { role: 'zone', range: [120, 500] } },
+    { id: p + 'wall', name: 'Raise wall', cat: 'element', desc: 'A wall rises where you choose.', startup: 14, active: 1, recovery: 12, params: [{ id: 'd', type: 'slider', name: 'Distance', min: 50, max: 220, def: 90, unit: 'px', spot: 1 }, { id: 'k', type: 'choice', name: 'Lean', opts: ['Back', 'Straight', 'Forward'], def: 1 }], tick(s, f, o, t) { if (t === 14) S.spawn(s, slab, { own: f.i, x: f.x + f.face * f.p.d, y: -50 }); }, ai: { role: 'setup' } },
+    { id: p + 'mist', name: 'Steam', cat: 'element', desc: 'Hides the forecast.', startup: 10, active: 1, recovery: 10, params: [{ id: 'd', type: 'slider', name: 'Distance', min: 0, max: 300, def: 160, unit: 'px', spot: 1 }], tick(s, f, o, t) { if (t === 10) S.spawn(s, 'steam', { x: f.x + f.face * f.p.d, y: -50 }); } },
+    { id: p + 'late', name: 'Delayed blow', cat: 'element', desc: 'Lands on the tick you choose.', startup: 8, active: 20, recovery: 12, params: [{ id: 'r', type: 'slider', name: 'Tick', min: 8, max: 26, def: 14, unit: 't', timing: 1 }], hits: (s, f) => [{ at: [f.p.r, f.p.r + 1], box: [44, -50, 90, 60], dmg: 80, stun: 26, kb: [8, -3] }] },
+    { id: p + 'big', name: 'Mountain falls', cat: 'super', desc: 'A huge slow blow.', cost: { spirit: 100 }, startup: 18, active: 6, recovery: 26, onHit: 34, hits: [{ at: [18, 23], box: [70, -60, 150, 120], dmg: 170, stun: 40, kb: [12, -7], launch: 1, wall: 1 }] },
+  ] });
+}
+for (const [k, n] of [['earth', 'Dolmen'], ['water', 'Ondra'], ['fire', 'Vesk'], ['air', 'Ilo']]) { if (!(await get('fighters', `../src/fighters/${k}.js`)) || !S.FIGHTERS[k]) stubFighter(k, n); }
+
+// ── stand-in renderer: boxes, the same interface as the real one ──
+function stubRenderer(canvas) {
+  const g = canvas.getContext('2d'), cam = { x: 0, k: 1 }, col = { earth: '#cf8d34', water: '#3aa7b3', fire: '#e8562f', air: '#c4c1d8' }; let W = 1, H = 1;
+  const w2s = (x, y) => ({ x: (x - cam.x) * cam.k + W / 2, y: y * cam.k + H * 0.84 });
+  const body = (s, i, a, tint) => {
+    const f = s.f[i], p = w2s(f.x, f.y), k = cam.k, m = S.moveOf(f), low = f.st === 'down'; g.globalAlpha = a; g.fillStyle = tint || col[f.kind]; g.fillRect(p.x - 17 * k, p.y - (low ? 26 : 74) * k, 34 * k, (low ? 26 : 74) * k); g.fillRect(p.x - 9 * k, p.y - (low ? 30 : 92) * k, 18 * k, 18 * k);
+    if (m && f.st === 'move') for (const h of S.moveHits(s, f, m)) if (S.hitActive(h, f.t)) { const [x, y, w, hh] = S.hitRect(f, h), q = w2s(x - w / 2, y - hh / 2); g.fillStyle = '#fff'; g.globalAlpha = a * 0.6; g.fillRect(q.x, q.y, w * k, hh * k); } g.globalAlpha = 1;
+  };
+  const objs = (s, a) => { g.globalAlpha = a; for (const o of s.o) { const q = w2s(o.x - o.w / 2, o.y - o.h / 2); g.fillStyle = o.k === 'steam' ? '#dfe6e2' : '#8b7355'; g.fillRect(q.x, q.y, o.w * cam.k, o.h * cam.k); } g.globalAlpha = 1; };
+  const api = {
+    canvas, camera: cam, resize() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W; canvas.height = H; }, reset() {}, step() {}, setQuality() {}, portrait() {}, worldToScreen: w2s, screenToWorld: (x, y) => ({ x: (x - W / 2) / cam.k + cam.x, y: (y - H * 0.84) / cam.k }),
+    draw(s, p, a, o = {}) {
+      if (canvas.width !== canvas.clientWidth) api.resize(); const d = Math.abs(s.f[0].x - s.f[1].x), k = Math.min(1.5, W / Math.max(560, d + 320), H / 330); cam.k += (k - cam.k) * 0.1; cam.x += ((s.f[0].x + s.f[1].x) / 2 - cam.x) * 0.1;
+      g.fillStyle = '#23403c'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a5a50'; const y = w2s(0, 0).y; g.fillRect(0, y, W, H - y); objs(s, 1); body(s, 0, 1); body(s, 1, 1); for (const q of o.ghosts || []) { body(q.state, q.i, q.alpha, q.tint); if (q === o.ghosts[0]) objs(q.state, 0.35); }
+    },
+    thumb(c, kind, id) { const q = c.getContext('2d'), n = id.length * 37 + id.charCodeAt(id.length - 1), w = c.width, h = c.height; q.fillStyle = col[kind]; q.fillRect(0, 0, w, h); q.fillStyle = '#14110e'; q.fillRect(w / 2 - w * 0.05, h * 0.2, w * 0.1, h * 0.17); q.fillRect(w / 2 - w * 0.08, h * 0.38, w * 0.16, h); q.fillRect(w / 2, h * (0.4 + (n % 5) / 18), w * 0.3, h * 0.09); },
+  };
+  api.resize(); return api;
+}
+const R = await get('render', '../src/render/renderer.js'), A = await get('audio', '../src/audio/index.js'), face = await get('face', '../src/ui/shell/face.js'), ai = await get('ai', '../src/ai/index.js');
+if (face) { try { for (const k in face) if (/load|face/i.test(k) && typeof face[k] === 'function') await face[k](); document.documentElement.style.setProperty('--sh-face', "Held,'Arial Narrow',system-ui,sans-serif"); } catch (err) { notes.push('face: ' + err.message); } }
+const { createMatchView } = await import('../src/ui/match/index.js');
+const canvas = document.getElementById('stage'), renderer = R ? R.createRenderer(canvas) : stubRenderer(canvas), audio = A ? A.createAudio() : null;
+addEventListener('pointerdown', () => audio?.unlock?.(), { once: true });
+const types = (Q.get('p') || 'human,ai').split(',');
+const stubThink = async (s, i) => { const L = S.legal(s, i).filter((q) => !q.why && q.id !== 'keep'), m = L.length ? L[Math.floor(Math.random() * L.length)].id : 'keep'; return { m, p: S.defaults(s, i, m), dx: 0, dy: 0, fe: 0 }; };
+const fakeLink = (me) => ({ exchange: async () => { await new Promise((r) => setTimeout(r, 700)); return stubThink(window.view.state(), 1 - me); } });
+const start = () => { window.done = null; window.view = createMatchView(document.getElementById('root'), {
+  match: { a: Q.get('a') || 'earth', b: Q.get('b') || 'air', seed: +(Q.get('seed') || 5), stage: +(Q.get('stage') || 0) },
+  players: types.map((type, i) => ({ type, level: +(Q.get('level') || 1), name: Q.get('n' + i) || undefined, link: type === 'remote' ? fakeLink(1 - i) : undefined })),
+  renderer, audio, onEnd(r) { window.done = r; console.log('match over', r.win, r.reason, r.log.length); window.view.destroy(); if (!Q.get('once')) start(); }, options: { think: ai ? undefined : stubThink }, ...(window.extra || {}),
+}); };
+window.S = S; window.notes = notes; window.R = renderer; start(); window.ready = true;
+</script></body></html>

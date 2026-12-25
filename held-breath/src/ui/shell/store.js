@@ -1,0 +1,52 @@
+// Settings and saved fights. Everything survives a browser that refuses localStorage: then it simply lasts until the tab closes.
+const KEY = 'held-breath/1/';
+const mem = {};
+export function read(name, dflt) {
+  try { const v = localStorage.getItem(KEY + name); if (v !== null) return JSON.parse(v); } catch { /* fall through */ }
+  return name in mem ? mem[name] : dflt;
+}
+export function write(name, v) {
+  mem[name] = v;
+  try { localStorage.setItem(KEY + name, JSON.stringify(v)); return true; } catch { return false; }
+}
+
+export const DEFAULTS = {
+  master: 80, sfx: 90, music: 60, speed: 1, flashes: true, motion: true, text: 100, forecast: true, keys: {},
+};
+const prefersCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
+export function createSettings({ audio, renderer }) {
+  const saved = read('settings', null);
+  const v = { ...DEFAULTS, ...(prefersCalm() ? { motion: false, flashes: false } : {}), ...(saved && typeof saved === 'object' ? saved : {}) };
+  v.keys = { ...(v.keys || {}) };
+  const subs = new Set();
+  // `values` is one live object: the match view may keep a reference and always read the current choice
+  const api = {
+    values: v,
+    get: (k) => v[k],
+    set(k, x) { v[k] = x; write('settings', v); apply(); for (const f of subs) f(v, k); },
+    reset() { const keep = Object.keys(v); for (const k of keep) delete v[k]; Object.assign(v, DEFAULTS, { keys: {} }); write('settings', v); apply(); for (const f of subs) f(v, ''); },
+    watch(f) { subs.add(f); return () => subs.delete(f); },
+    apply,
+  };
+  function apply() {
+    const e = document.documentElement;
+    e.style.fontSize = (16 * v.text) / 100 + 'px';
+    e.dataset.text = String(v.text); e.dataset.motion = v.motion ? 'full' : 'calm'; e.dataset.flashes = v.flashes ? 'full' : 'calm';
+    try { audio?.setVolume?.({ master: v.master / 100, sfx: v.sfx / 100, music: v.music / 100 }); } catch (err) { console.warn(err); }
+    try { renderer?.setComfort?.({ flashes: v.flashes, motion: v.motion }); } catch (err) { console.warn(err); }
+    e.dispatchEvent(new CustomEvent('held-breath:settings', { detail: v }));
+  }
+  apply();
+  return api;
+}
+
+// ───────────── saved fights: {code, a, b, stage, win, turns, ticks, at, names} ─────────────
+const MAX = 20;
+export const listReplays = () => { const l = read('replays', []); return Array.isArray(l) ? l.filter((r) => r && typeof r.code === 'string') : []; };
+export function saveReplay(entry) {
+  const l = listReplays().filter((r) => r.code !== entry.code); l.unshift(entry);
+  // a long fight can meet the storage quota: drop the oldest until it fits
+  let n = Math.min(l.length, MAX); while (n > 0 && !write('replays', l.slice(0, n))) { if (mem.replays) break; n--; }
+}
+export const dropReplay = (code) => write('replays', listReplays().filter((r) => r.code !== code));

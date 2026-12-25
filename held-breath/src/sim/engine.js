@@ -205,7 +205,7 @@ export function commit(s, acts) {
     if (a.m === 'rupture') { rupture(s, f); continue; }
     if (a.m === 'exhale') { f.breath--; toIdle(f); f.vx *= 0.4; startMove(s, f, 'exhale', {}, 0); continue; }
     if (a.fe) f.breath--;
-    startMove(s, f, a.m, a.p, a.fe); f.paid = a.fe;
+    startMove(s, f, a.m, { ...a.p }, a.fe); f.paid = a.fe; // a copy: moves may edit f.p, and the returned action is the log
   }
   return use;
 }
@@ -285,7 +285,7 @@ export function strike(s, v, h, src) {
   v.hp = Math.max(0, v.hp - dmg); v.combo++; v.comboDmg += dmg; v.used[key] = rep + 1;
   const airborne = !v.ground || h.launch;
   v.stun = Math.max(6, Math.round((h.stun ?? 18) * Math.max(0.4, 1 - 0.045 * n - 0.12 * rep)) + (ctr ? 2 : 0) + (v.brace ? 4 : 0));
-  v.st = 'hit'; v.m = null; v.t = 0; v.fe = 0; v.kd = h.kd ? 1 : 0; v.tumble = h.tumble || h.launch ? 1 : 0; v.hitSrc = src.x;
+  v.st = 'hit'; v.m = null; v.t = 0; v.fe = 0; v.air = 0; v.kd = h.kd ? 1 : 0; v.tumble = h.tumble || h.launch ? 1 : 0; v.hitSrc = src.x;
   const kb = h.kb || [4, 0], di = 1.2 + Math.min(4, n * 0.4); // Sway grows with the combo: that is what ends it
   v.brace = 0;
   v.vx = kb[0] * dir + (v.dix / 100) * di; v.vy = airborne ? kb[1] + (v.diy / 100) * di : 0;
@@ -414,7 +414,8 @@ function advance(s, f) {
   } else if (f.st === 'hit' || f.st === 'block') {
     f.t++; if (f.stun > 0) f.stun--;
     if (f.stun <= 0 && f.hp > 0) {
-      if (f.st === 'hit' && !f.ground && (f.tumble || f.kd)) return; // tumbles until the floor
+      // a tumble normally lasts until the floor, but wind can hold someone up: after 40 spent ticks they recover in the air
+      if (f.st === 'hit' && !f.ground && (f.tumble || f.kd) && ++f.air < 40) return;
       toIdle(f); f.combo = 0;
     }
   } else if (f.st === 'down') { f.t++; if (f.t >= 16 && f.hp > 0) { toIdle(f); f.inv = Math.max(f.inv, 2); f.combo = 0; } }
@@ -544,8 +545,8 @@ export function run(s, max = 600, each) {
   do { step(s); n++; if (each) each(s); } while (!isOpen(s) && !s.over && n < max);
   return n;
 }
-/** commit + run in one call */
-export function playTurn(s, acts, each, max) { const used = commit(s, acts); run(s, max, each); return used; }
+/** commit + run in one call. `each` also sees the state right after the commit, which carries the 'move'/'super'/'rupture' events. */
+export function playTurn(s, acts, each, max) { const used = commit(s, acts); if (each && s.ev.length) each(s); run(s, max, each); return used; }
 /** ticks until this fighter could act if left alone (display only) */
 export function freeIn(f) {
   if (f.st === 'idle') return 0; if (f.st === 'move') return Math.max(0, f.iasa - f.t);

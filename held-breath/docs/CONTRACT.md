@@ -17,6 +17,8 @@ ES modules, no dependencies, no build step for development, runs in browsers and
 
 Element ids are `earth`, `water`, `fire`, `air`. Fighter display names: Dolmen, Ondra, Vesk, Ilo.
 
+**Visuals are pixel art: read docs/PIXEL.md. Signatures below are unchanged; what you draw with them is not.**
+
 ## Coordinates
 Sim and world drawing share one space: x right, **y down, floor y = 0**, so up is negative. Fighter (x,y) is the point between the feet. Body 34 x 92. Stage x in [-640, 640].
 Aim angles are **facing-relative degrees, 0 = forward, 90 = up, negative = down**. `aim(f, deg)` returns a world unit vector.
@@ -55,7 +57,7 @@ Tests: every move fires from a legal state, turns reopen, no NaN, params at extr
 
 ## Renderer API (render core)
 `createRenderer(canvas)` → `{ draw(state, prev, alpha, opts), step(state) /* once per sim tick: events, particles, cloth */, reset(state), resize(), thumb(canvas, kind, moveId), portrait(canvas, kind, {t}), worldToScreen(x,y), screenToWorld(px,py), camera, setQuality(0..2) }`.
-`opts: { ghosts: [{state, i, alpha, tint}], path: [...], shake, focus, t, hideFighters }`. Ghosts are translucent fighters (and their objects) from forecast states. Fixed look: bodies are readable light shapes with dark outline on deep coloured stages. Four stages, one per element, indexes 0..3 in order earth, water, fire, air.
+`opts: { ghosts: [{state, i, alpha, tint}], path: [...], shake, focus, t, hideFighters }`. Ghosts are translucent fighters (and their objects) from forecast states. Fixed look: pixel art per docs/PIXEL.md. Four stages, one per element, indexes 0..3 in order earth, water, fire, air.
 
 ## Match UI API
 `createMatchView(root, { match:{a,b,seed,stage}, players:[{type:'human'|'ai'|'remote', level?, link?, name}], renderer, audio, onEnd(result), replay? })` → `{ destroy(), state(), log }`. Log entry = the two sanitized actions; `{v:1,a,b,seed,stage,log}` is a replay.

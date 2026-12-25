@@ -1,0 +1,53 @@
+// Every sentence the online part can show, in one place. They are written for players, so no protocol words.
+export const CAPS = {
+  checking: 'Checking whether this page can connect...',
+  slow: 'No answer from the page yet. Play by code works right now, and this switches on by itself if the answer comes.',
+  nohost: 'Only available when the game is opened on claude.ai. Play by code works here.',
+  unavailable: 'Not available here. You may need to sign in to claude.ai. Play by code works for everyone.',
+  viewer: 'You can look at this page but not save to it, so you cannot play by turn here. Ask the owner for Contributor access, or play by code.',
+  room: 'Both of you have this page open. You meet with a short code.',
+  db: 'Take a turn whenever you like. The match waits for both of you.',
+  code: 'Send each other short codes in any chat. Works everywhere.',
+};
+export const ERR = {
+  unavailable: 'This way of playing is not available here. Play by code works for everyone.',
+  nohost: 'There is no match with this code. Check the six letters.',
+  taken: 'This code is already in use. Host again to get a new one.',
+  full: 'Somebody else has already joined this match.',
+  version: 'You and your opponent have different versions of the game. Reload the page on both sides, then start again.',
+  cheat: 'The move your opponent opened is not the one they sealed. The match was stopped.',
+  desync: 'The two games no longer agree, even after replaying the whole match. The match was stopped. Your replay is safe.',
+  moved: 'This match is open in another tab or on another device. Continue it there.',
+  'lost-seal': 'You sealed a move, but this device no longer has it, and your opponent has already opened theirs. The match cannot go on.',
+  readonly: 'Your move could not be saved: you can look at this page but not write to it. Ask the owner for Contributor access, or play by code.',
+  quota: 'Your move could not be saved: this page has run out of storage. Ask its owner to make room, or play by code.',
+  lost: 'The connection to the page was closed. Reload to continue the match.',
+  'bad-invite': 'This is not an invite.',
+  'bad-setup': 'This match could not be set up. Pick a fighter and try again.',
+  'bad-turn': 'That turn is not open.',
+  over: 'The match is over.', closed: 'You left the match.', internal: 'Something went wrong in online play. Reload to continue the match.',
+};
+export const RECEIVE = {
+  empty: 'No code found. Paste the text that starts with HB1.',
+  damaged: 'This code is incomplete or was changed on the way. Copy all of it and try again.',
+  big: 'This is too long to be a code.',
+  version: 'This code comes from a different version of the game. Reload the page on both sides.',
+  'other-match': 'This code belongs to a different match.',
+  own: 'This is your own code. Send it to your opponent and paste the one they send back.',
+  duplicate: 'You have already used this code. Paste the next one from your opponent.',
+  old: 'This is an older code. Paste the latest one from your opponent.',
+  ahead: 'This code comes later in the match. Paste the one before it first.',
+  broken: 'This code does not fit the current turn. Ask your opponent to copy it again.',
+  cheat: 'The move your opponent opened is not the one they sealed. Ask them to copy their code again.',
+  desync: ERR.desync, closed: ERR.closed,
+};
+export const SAY = {
+  connecting: 'Connecting...', still: 'Still connecting. You can also play by code.', reconnecting: 'Reconnecting...',
+  host: (c) => `Give this code to your opponent: ${c}`, hostSlow: (c) => `Give this code to your opponent: ${c}. You can close the page and continue the match later.`,
+  joined: (n) => `You have joined ${n}. The match starts once they are back, so you can close the page.`, guest: (c) => `Joining ${c}...`, nobody: 'Nobody has answered under this code yet. Check it, and ask your friend to keep the page open.',
+  stranger: 'Somebody with a different version of the game tried to join. Ask them to reload the page.',
+  move: 'Your move.', ready: (n) => `Your move. ${n} is ready.`, sealed: (n) => `Sealed. Waiting for ${n}.`, saving: 'Saving your move...', saved: (n) => `Your move is saved. You can close the page and come back when ${n} has moved.`, theirs: (n) => `${n} has the initiative.`, late: (n) => `Time is up for ${n}.`,
+  away: (n) => `${n} has left the page. The match waits for them.`, over: 'The match is over.', conceded: (n) => `${n} conceded.`, concede: 'You conceded.',
+  invite: 'Copy the invite, send it to your opponent, and paste the code they send back.',
+  reply: (n) => `Copy this code and send it to ${n}. Then paste their answer.`, last: (n) => `Send this last code to ${n}, so they can see how it ended.`,
+};

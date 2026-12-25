@@ -1,0 +1,40 @@
+// Title. The disc of colour is a lung: it swells while the fighters behind it hold still, and sinks when time moves.
+import { h } from './dom.js';
+import { createScene } from './scene.js';
+import { lung, logo } from './pix.js';
+
+const MENU = [['two', 'Two players'], ['online', 'Online'], ['learn', 'Learn'], ['codex', 'Codex'], ['replays', 'Replays'], ['settings', 'Settings']];
+
+export function titleScreen(ctx) {
+  const link = ([to, label]) => h('li', null, h('button.sh-word', { type: 'button', onclick: () => ctx.go(to) }, label));
+  const disc = lung(), name = logo(); let phase = 'in', air = 0, seen = 0;
+  const el = h('div.sh-title', { 'data-breath': 'in' },
+    disc.el,
+    h('div.sh-poster', null,
+      h('h1', null, h('span.sh-sr', null, 'Held Breath'), name),
+      h('p.sh-tag', null, 'Two fighters choose in secret. Then time moves.'),
+      h('nav.sh-menu', { 'aria-label': 'Main menu' },
+        h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('play') }, 'Play'),
+        h('ul', null, MENU.map(link)))));
+  let scene = null;
+  const layout = () => {
+    const w = ctx.root.clientWidth, H = ctx.root.clientHeight, tall = w < 860 || w / H < 1.15;
+    ctx.stage.frame(tall ? { left: '0', top: '0', width: '100%', height: '48%' } : { left: '46%', top: '0', width: '54%', height: '100%' });
+    name.fit(tall ? w - (w < 520 ? 34 : 90) : w * 0.45, tall ? H * (w < 520 ? 0.25 : 0.29) : H * 0.46); disc.draw();
+  };
+  // the lung fills while time is held and empties when it runs, a step at a time; it also turns its own page now and then
+  const breathe = (dt, t) => {
+    air = phase === 'in' ? Math.min(1, air + dt / 1.5) : Math.max(0, air - dt / 0.6); const n = Math.floor(t * 7); if (n !== seen) { seen = n; disc.frame(); } disc.breathe(air * air * (3 - 2 * air));
+  };
+  return {
+    el, open: true, title: 'Held Breath',
+    enter() {
+      disc.set(ctx.fav()); name.set(ctx.fav()); layout(); addEventListener('resize', layout);
+      if (!ctx.renderer) return;
+      scene = createScene(ctx, { onPhase: (p) => { phase = el.dataset.breath = p; ctx.audio?.hush?.(p === 'in'); }, onPair: (a) => { ctx.theme(a); disc.set(a); name.set(a); } });
+      ctx.stage.run((dt, t) => { breathe(dt, t); scene.frame(dt, t); });
+      try { ctx.audio?.ambience?.('title'); } catch { /* optional */ }
+    },
+    leave() { removeEventListener('resize', layout); scene?.stop(); ctx.audio?.hush?.(false); },
+  };
+}

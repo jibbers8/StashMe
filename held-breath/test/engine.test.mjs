@@ -11,6 +11,7 @@ S.defineFighter('dummy', { name: 'Dummy', moves: [...S.commons(),
   { id: 'shot', name: 'Shot', cat: 'element', startup: 12, active: 1, recovery: 16, params: [{ id: 'a', type: 'aim', min: -20, max: 60, def: 0 }], tick(s, f, o, t) { if (t === 12) { const [x, y] = S.aim(f, f.p.a); S.spawn(s, 't_shot', { own: f.i, x: f.x + f.face * 30, y: f.y - 60, vx: x * 9, vy: y * 9 }); } } },
   { id: 'flurry', name: 'Flurry', cat: 'strike', startup: 5, active: 10, recovery: 12, hits: [5, 9, 13].map((t, g) => ({ at: [t, t + 1], box: [34, -62, 80, 24], dmg: 30, stun: 16, kb: [2, 0], g })) },
   { id: 'twin', name: 'Twin', cat: 'strike', startup: 5, active: 3, recovery: 12, hits: [0, 1].map(() => ({ at: [5, 7], box: [34, -62, 80, 24], dmg: 30, stun: 16, kb: [2, 0], g: 0 })) },
+  { id: 'edits', name: 'Edits', cat: 'element', startup: 4, active: 1, recovery: 8, params: [{ id: 'd', type: 'slider', min: 0, max: 100, def: 50 }], start(s, f) { f.p.d *= 2; f.p.note = 1; } },
 ] });
 const A = (m, p = {}, x = {}) => ({ m, p, ...x });
 const mk = (gap = 60) => { const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 7 }); s.f[0].x = -gap / 2; s.f[1].x = gap / 2; return s; };
@@ -93,4 +94,17 @@ test('a wall stops punches and grabs, is damaged by the punch, and does not shie
   assert.equal(s.f[1].hp, 1000); assert.equal(s.o[0].hp, 50);
   s = mk(66); S.spawn(s, 't_wall', { x: 0, y: -55, own: 1 }); S.playTurn(s, [A('grab', { a: 40 }), A('wait', { n: 30 })]); S.run(s, 40); assert.equal(s.f[1].hp, 1000);
   s = mk(66); S.spawn(s, 't_wall', { x: 0, y: -55, own: 1, hp: 40 }); S.playTurn(s, [A('jab'), A('wait', { n: 20 })]); assert.ok(s.f[1].hp < 1000, 'breaking it lets the rest of the punch through');
+});
+
+test('someone held up by wind while tumbling recovers in the air instead of locking the match', () => {
+  const s = mk(); S.playTurn(s, [A('lift'), A('wait', { n: 30 })]); S.commit(s, [A('wait', { n: 30 }), null]); let n = 0;
+  while (s.f[1].st === 'hit' && n < 400) { s.f[1].vy = -2; S.step(s); if (S.isOpen(s) && s.f[1].st === 'hit') S.commit(s, [A('wait', { n: 30 }), null]); n++; }
+  assert.ok(n < 160, 'recovered after ' + n);
+});
+
+test('a move that edits its own parameters does not corrupt the logged action', () => {
+  const s = mk(300), used = S.playTurn(s, [A('edits', { d: 40 }), A('wait', { n: 10 })]); assert.deepEqual(used[0].p, { d: 40 });
+});
+test('events raised while committing reach the per-tick callback', () => {
+  const s = mk(), ev = []; S.playTurn(s, [A('jab'), A('wait', { n: 10 })], (q) => ev.push(...q.ev)); assert.equal(ev.filter((e) => e.e === 'move').length, 2);
 });

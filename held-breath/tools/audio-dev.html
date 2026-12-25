@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Held Breath: sound bench</title>
+<style>
+  :root { color-scheme: dark; } body { font: 14px/1.45 system-ui, sans-serif; background: #17161a; color: #e9e4da; margin: 0; padding: 16px 20px 40px; max-width: 1200px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 13px; color: #b9ad97; margin: 18px 0 6px; font-weight: 600; } p { margin: 0 0 10px; color: #a8a29a; }
+  button { font: inherit; color: inherit; background: #2a282f; border: 1px solid #45414d; border-radius: 6px; padding: 5px 10px; margin: 0 4px 5px 0; cursor: pointer; } button:hover { background: #38343f; } button[aria-pressed=true] { background: #8a5a2c; }
+  label { display: inline-flex; gap: 8px; align-items: center; margin-right: 18px; } canvas { width: 100%; height: 150px; background: #0e0d10; border-radius: 6px; display: block; } pre { background: #0e0d10; padding: 10px; border-radius: 6px; overflow: auto; max-height: 420px; }
+</style>
+<h1>Sound bench</h1><p>Every sound is synthesised when needed. Click anything to start. Serve the project folder, then open /tools/audio-dev.html.</p>
+<canvas id="scope" width="1160" height="150"></canvas><p id="meter">&nbsp;</p>
+<div id="ctl"></div><h2>Events</h2><div id="ev"></div><h2>Interface</h2><div id="ui"></div><h2>Raw sounds</h2><div id="raw"></div>
+<h2>Checks</h2><button id="run">Run level and load checks</button><pre id="out">Not run yet.</pre>
+<script type="module">
+import { createAudio } from '../src/audio/index.js';
+import * as bank from '../src/audio/bank.js';
+import '../src/sim/index.js';
+const $ = (id) => document.getElementById(id), audio = createAudio(); addEventListener('pointerdown', () => audio.unlock());
+const btn = (to, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { audio.unlock(); fn(b); }; $(to).append(b); return b; };
+
+// ── a stand-in for the simulation state, enough for panning, floors and hums ──
+const state = (o = [], fl = 0, kinds = ['earth', 'fire']) => ({ tick: Math.floor(performance.now() / 16), over: 0, f: kinds.map((kind, i) => ({ i, kind, x: i ? 130 : -130, y: 0, ground: 1, on: 0 })), o, fl: new Array(64).fill(fl) });
+const ELS = ['body', 'stone', 'water', 'ice', 'fire', 'bolt', 'air'], KINDS = ['earth', 'water', 'fire', 'air'], P = { earth: 'e', water: 'w', fire: 'f', air: 'a' };
+const EVENTS = [
+  ...ELS.flatMap((el) => [[`hit ${el} 45`, { e: 'hit', i: 1, by: 0, x: 130, el, dmg: 45, n: 1 }], [`hit ${el} 75`, { e: 'hit', i: 1, by: 0, x: 130, el, dmg: 75, n: 1 }], [`hit ${el} 120`, { e: 'hit', i: 1, by: 0, x: 130, el, dmg: 120, n: 1 }]]),
+  ['counter', { e: 'hit', i: 1, x: 130, el: 'body', dmg: 90, ctr: 1, n: 1 }], ['block', { e: 'block', i: 1, x: 130, el: 'body' }], ['block shaky', { e: 'block', i: 1, x: 130, el: 'stone', shaky: 1 }], ['perfect', { e: 'perfect', i: 1, x: 130, el: 'body' }], ['armor', { e: 'armor', i: 0, x: -130, el: 'fire' }], ['crush', { e: 'crush', i: 1, x: 130 }],
+  ['slam wall', { e: 'slam', i: 1, x: 620, dir: 1, k: 'wall' }], ['slam slab', { e: 'slam', i: 1, x: 200, dir: 1, k: 'e_slab' }], ['ko', { e: 'ko', i: 1, x: 130 }], ['rupture', { e: 'rupture', i: 0, x: -130 }], ['tech', { e: 'tech', x: 0 }], ['jump', { e: 'jump', i: 0, x: -130 }], ['land', { e: 'land', i: 0, x: -130, v: 9 }], ['land hard', { e: 'land', i: 0, x: -130, v: 15 }], ['down', { e: 'down', i: 1, x: 130 }],
+  ...KINDS.flatMap((k, j) => [[`${k} strike`, { e: 'move', i: 0, m: P[k] + '_x', cat: 'strike', x: -130 }, k], [`${k} element`, { e: 'move', i: 0, m: P[k] + '_x', cat: 'element', x: -130 }, k], [`${k} super`, { e: 'super', i: 0, m: P[k] + '_s', x: -130 }, k]]),
+  ['step', { e: 'move', i: 0, m: 'step', cat: 'move', x: -130 }], ['roll', { e: 'move', i: 0, m: 'roll', cat: 'guard', x: -130 }], ['guard', { e: 'move', i: 0, m: 'guard', cat: 'guard', x: -130 }],
+  ...['stone', 'ice', 'water', 'fire', 'air', 'steam', 'sand'].flatMap((m) => [[`spawn ${m}`, { e: 'spawn', k: m, x: 40, w: 60, h: 90 }], [`gone ${m}`, { e: 'gone', k: m, x: 40, w: 60, h: 90, why: 'broken' }]]), ['expire stone', { e: 'gone', k: 'stone', x: 40, w: 60, h: 90, why: 'time' }],
+  ...['wet', 'burn', 'chill', 'frozen', 'root', 'slow'].map((n) => [`status ${n}`, { e: 'status', i: 1, n, x: 130 }]), ...['stone', 'ice', 'water', 'fire', 'air'].map((mat) => [`clack ${mat}`, { e: 'clack', k: mat, mat, x: 60 }]),
+  ['steam', { e: 'steam', x: 0 }], ['freeze', { e: 'freeze', x: 0, w: 200 }], ['conduct', { e: 'conduct', x0: -200, x1: 200 }], ['breath', { e: 'breath', i: 0 }], ['stale', { e: 'stale', i: 0 }], ['over (time)', { e: 'over', win: 0 }],
+];
+const UIS = ['hover', 'tick', 'select', 'back', 'commit', 'turn', 'error', 'win', 'lose'];
+for (const [n, e, k] of EVENTS) btn('ev', n, () => { const s = state([], 0, [k || 'earth', 'fire']); if (e.e === 'over') s.over = 2; audio.event(e, s); });
+for (const n of UIS) btn('ui', n, () => audio.ui(n)); for (const n of bank.NAMES) btn('raw', n, () => audio.debug.play(n));
+['quarry', 'tidal shelf', 'kiln yard', 'high terrace', 'title', 'silence'].forEach((n, i) => btn('ctl', n, () => audio.ambience(i < 4 ? i : i === 4 ? 'title' : null)));
+let held = false; btn('ctl', 'Hold breath', (b) => { held = !held; audio.hush(held); b.textContent = held ? 'Let go' : 'Hold breath'; });
+const slider = (name, v, fn) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = 0.01; i.value = v; i.oninput = () => fn(+i.value); l.append(name, i); $('ctl').append(l); };
+slider('Intensity', 0.15, (v) => audio.intensity(v)); slider('Master', 0.8, (v) => audio.setVolume({ master: v })); slider('Effects', 0.9, (v) => audio.setVolume({ sfx: v })); slider('Music', 0.6, (v) => audio.setVolume({ music: v }));
+btn('ctl', 'Stage full of things', () => audio.event({ e: 'breath', i: 0 }, state([{ id: 1, k: 'fire', x: 0, y: 0, w: 60, h: 60 }, { id: 2, k: 'water', x: 0, y: 0, w: 60, h: 60 }], 3)));
+
+let an = null, data; (function draw() {
+  requestAnimationFrame(draw); const out = audio.debug.output; if (!out) return; if (!an) { an = out.context.createAnalyser(); an.fftSize = 2048; out.connect(an); data = new Float32Array(2048); }
+  an.getFloatTimeDomainData(data); const c = $('scope'), g = c.getContext('2d'); g.fillStyle = '#0e0d1040'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = '#e0a35a'; g.beginPath(); let p = 0, e = 0;
+  data.forEach((v, i) => { p = Math.max(p, Math.abs(v)); e += v * v; g.lineTo((i / 2048) * c.width, 75 - v * 72); }); g.stroke();
+  const st = audio.debug.stats; $('meter').textContent = `peak ${(20 * Math.log10(p + 1e-6)).toFixed(1)} dBFS, rms ${(10 * Math.log10(e / 2048 + 1e-9)).toFixed(1)} dB, voices ${st.voices}, nodes ${st.nodes}, baked ${st.baked} in ${st.bakeMs.toFixed(0)} ms`;
+})();
+
+// ── checks: the real desk rendered offline, faster than real time, with the clock driven by hand ──
+const SR = 44100, dB = (v) => 20 * Math.log10(v + 1e-9);
+function measure(b, from = 0, to = 1e9) {
+  let peak = 0, bad = 0, sum = 0, best = 0, n = 0; const W = 2205;
+  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); let e = 0; for (let i = Math.floor(from * SR), k = 0, end = Math.min(d.length, to * SR); i < end; i++) { const v = d[i]; if (!Number.isFinite(v)) bad++; const a = Math.abs(v); if (a > peak) peak = a; e += v * v; sum += v * v; n++; if (++k === W) { best = Math.max(best, e / W); e = 0; k = 0; } } }
+  return { peak: +dB(peak).toFixed(1), rms: +(10 * Math.log10(sum / n + 1e-12)).toFixed(1), loud: +(10 * Math.log10(best + 1e-12)).toFixed(1), bad };
+}
+/** script(audio, t, tick) runs once per 1/60 s of rendered time. The render pauses for it, so nodes are born and die as they do in a live game. */
+async function render(sec, script, vol = { master: 1, sfx: 1, music: 1 }) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(sec * SR), SR), a = createAudio({ context: ctx, manual: true, seed: 7 }); a.setVolume(vol); a.unlock();
+  let js = 0, k = 0; const tick = (t) => { const t0 = performance.now(); a.debug.at(t); script(a, t, k++); js += performance.now() - t0; }; tick(0);
+  for (let i = 1; i < sec * 60; i++) ctx.suspend(i / 60).then(() => { tick(ctx.currentTime); ctx.resume(); });
+  const t0 = performance.now(), buffer = await ctx.startRendering(); return { buffer, a, js, ms: performance.now() - t0 - js };
+}
+const DENSE = (rnd) => (a, t, k) => { // far beyond a real fight: several events on every tick
+  const s = state([{ id: 1, k: 'fire', x: 100, y: 0, w: 50, h: 50 }, { id: 2, k: 'water', x: -100, y: 0, w: 50, h: 50 }], 3, [KINDS[k % 4], KINDS[(k >> 2) % 4]]); s.tick = k;
+  if (k === 0) { a.ambience(2); a.intensity(1); } if (k % 420 === 300) a.hush(true); if (k % 420 === 390) { a.ui('commit'); a.hush(false); } if (k % 420 > 300 && k % 420 < 390) return;
+  for (let n = 0; n < 4; n++) if (rnd() < 0.55) { const e = EVENTS[Math.floor(rnd() * EVENTS.length)][1]; if (e.e !== 'ko' && e.e !== 'over') a.event({ ...e, x: rnd() * 1200 - 600, dmg: e.dmg }, s); } if (k === 3400) a.event({ e: 'ko', i: 1, x: 100 }, s);
+};
+export async function runChecks(log = () => {}) {
+  const rows = [], fails = [], check = (name, m, lo, hi) => { rows.push([name, m]); if (m.bad) fails.push(name + ': not a number'); if (m.peak > -0.5) fails.push(`${name}: peak ${m.peak}`); if (m.loud < lo) fails.push(`${name}: too quiet ${m.loud}`); if (m.loud > hi) fails.push(`${name}: too loud ${m.loud}`); log(name, m); };
+  for (const [n, e, k] of EVENTS) { const r = await render(1.6, (a, t, i) => { if (i === 3) { const s = state([], 0, [k || 'earth', 'fire']); if (e.e === 'over') s.over = 2; a.event(e, s); } }); check('event ' + n, measure(r.buffer), -46, -5); if (r.a.debug.faults) fails.push(n + ' threw'); }
+  for (const n of UIS) check('ui ' + n, measure((await render(2, (a, t, i) => { if (i === 3) a.ui(n); })).buffer), -52, -8);
+  for (let st = 0; st < 4; st++) { check('ambience ' + st, measure((await render(20, (a, t, i) => { if (!i) a.ambience(st); }, { master: 1, sfx: 1, music: 0 })).buffer, 3), -50, -22); for (const h of [0, 0.5, 1]) check(`music ${st} heat ${h}`, measure((await render(24, (a, t, i) => { if (!i) { a.intensity(h); a.ambience(st); } }, { master: 1, sfx: 0, music: 1 })).buffer, 3), -40, -9); }
+  const br = await render(16, (a, t, i) => { if (!i) { a.ambience(0); a.intensity(0.6); } if (i === 480) a.hush(true); if (i === 780) a.hush(false); }); check('playing', measure(br.buffer, 3, 8), -40, -9); check('held', measure(br.buffer, 9.5, 12.9), -60, -20); check('released', measure(br.buffer, 13, 15), -40, -9);
+  let q = 1; const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647), d = await render(60, DENSE(rnd)), m = measure(d.buffer), st = d.a.debug.stats; check('60 s dense', m, -30, 0);
+  const load = { peakVoices: st.peakVoices, peakNodes: st.peakNodes, played: st.played, dropped: st.dropped, stolen: st.stolen, renderSecondsPerMinute: +(d.ms / 1000).toFixed(2), scriptMsPerMinute: Math.round(d.js), audioLoad: ((d.ms / 60000) * 100).toFixed(1) + '% of one core', baked: st.baked, bakeMs: Math.round(st.bakeMs) };
+  if (st.peakVoices > 24) fails.push('voice limit'); if (st.peakNodes > 420) fails.push('nodes ' + st.peakNodes); if (d.ms > 15000) fails.push('render slower than a quarter of real time'); if (d.a.debug.faults) fails.push('threw');
+  return { fails, load, rows };
+}
+Object.assign(window, { audio, runChecks, render, measure, state, EVENTS, benchReady: true });
+$('run').onclick = async () => { $('out').textContent = 'Rendering...'; const r = await runChecks(); $('out').textContent = (r.fails.length ? 'FAILED\n' + r.fails.join('\n') : 'All checks passed') + '\n\n' + JSON.stringify(r.load, null, 1) + '\n\n' + r.rows.map(([n, m]) => `${n.padEnd(24)} peak ${m.peak}  loudest 50 ms ${m.loud}  mean ${m.rms}`).join('\n'); };
+</script>
+</html>

@@ -9,6 +9,8 @@ replay) comes from *Your Only Move Is HUSTLE*. Everything else is our own: name,
 existing show or game. Do not write "bend/bending/bender". Do not use forehead markings, a ridden ball of air, or a
 two-finger lightning gesture. Do not copy text or code from wikis or other games. Elements and real kung fu are the shared well.
 
+**Art direction: pixel art. See docs/PIXEL.md, which overrides any earlier visual note.**
+
 ## Pillars
 1. **Tempo is information.** A fast move ends sooner, so you see what the other player committed to and answer it.
 2. **The stage remembers.** Moves leave solids, floor and wind behind. Later moves, by either player, use them.

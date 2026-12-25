@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Shell workbench</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14211f">
+<link rel="stylesheet" href="../css/shell.css"><link rel="stylesheet" href="../css/match.css">
+<style>html,body{margin:0;height:100%;background:#14211f;overflow:hidden}#app{position:fixed;inset:0}#stage{position:absolute;inset:0;width:100%;height:100%;display:block}#ui{position:absolute;inset:0}</style>
+</head>
+<body>
+<div id="app"><canvas id="stage"></canvas><div id="ui"></div></div>
+<script type="module">
+// Workbench for the shell. Uses each real module when it loads and a small stand-in when it does not, so the shell can be
+// worked on alone. Add ?stub=render,match,net to force stand-ins.
+import * as S from '../src/sim/index.js';
+import { startShell } from '../src/ui/shell/index.js';
+import { quickPick } from '../src/ui/shell/scene.js';
+const forced = (new URLSearchParams(location.search).get('stub') || '').split(','), used = {};
+const load = async (tag, path, make) => { if (!forced.includes(tag)) { try { const v = await make(await import(path)); used[tag] = 'real'; return v; } catch (e) { console.info('stand-in for ' + tag + ': ' + e.message); } } used[tag] = 'stand-in'; return null; };
+
+for (const k of ['earth', 'water', 'fire', 'air']) await load(k, '../src/fighters/' + k + '.js', () => 1);
+const NAMES = { earth: 'Dolmen', water: 'Ondra', fire: 'Vesk', air: 'Ilo' }, SIG = { earth: ['Rampart', 'Shatterpalm', 'Still Ground'], water: ['Snap Freeze', 'Ebb', 'Waterwheel'], fire: ['Lance Heel', 'Kindle', 'Flashpoint'], air: ['Slingshot', 'Second Opinion', 'Borrow'] };
+for (const k in NAMES) if (!S.FIGHTERS[k]) S.defineFighter(k, { name: NAMES[k], hp: 1000, moves: [...S.commons(),
+  { id: k[0] + '_poke', name: SIG[k][0], cat: 'strike', startup: 6, active: 3, recovery: 14, onHit: 14, onBlock: 20, hits: [{ at: [6, 8], box: [34, -56, 52, 40], dmg: 55, stun: 18, kb: [3, 0], el: 'body' }], desc: 'A stand-in strike.', params: [{ id: 'a', type: 'aim', name: 'Aim', min: -20, max: 50, def: 0 }], ai: { role: 'poke', range: [0, 80] } },
+  { id: k[0] + '_big', name: SIG[k][1], cat: 'element', startup: 14, active: 4, recovery: 20, onHit: 24, hits: [{ at: [14, 17], box: [60, -56, 110, 60], dmg: 85, stun: 26, kb: [7, -6], launch: 1, el: 'body' }], desc: 'A stand-in for something heavier. Slow to start.', params: [], ai: { role: 'launch', range: [20, 130] } },
+  { id: k[0] + '_sup', name: SIG[k][2], cat: 'super', startup: 9, active: 5, recovery: 30, cost: { spirit: 100 }, onHit: 30, hits: [{ at: [9, 13], box: [80, -50, 180, 90], dmg: 170, stun: 30, kb: [12, -5], launch: 1, wall: 1, el: 'body' }], desc: 'A stand-in super.', params: [], ai: { role: 'super', range: [0, 170] } }] });
+
+function stubRenderer(canvas) {
+  const COL = { earth: '#d99a3d', water: '#7fd0d8', fire: '#ff7a4d', air: '#e6e2f5' }, BG = ['#3a2a17', '#0d3a40', '#4a1408', '#4a4668'];
+  const size = (c, n = 4) => { const w = Math.round(c.clientWidth / n) || c.width, h = Math.round(c.clientHeight / n) || c.height; c.style.imageRendering = 'pixelated'; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
+  const hard = (g) => { const im = g.getImageData(0, 0, g.canvas.width, g.canvas.height), d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 127 ? 255 : 0; g.putImageData(im, 0, 0); };
+  const man = (g, x, y, face, col, t, st) => { g.save(); g.translate(x, y); g.scale(face, 1); g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = 11; const b = Math.sin(t * 2) * 2; g.beginPath(); g.moveTo(-14, -2); g.lineTo(-6, -40); g.lineTo(0, -44 + b); g.lineTo(18, -2); g.moveTo(0, -44 + b); g.lineTo(2, -74 + b); g.lineTo(st ? 48 : 20, -60 + b); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(4, -90 + b, 10, 0, 7); g.fill(); g.restore(); };
+  let view = { z: 1, x: 0 }; // in buffer pixels
+  return {
+    canvas, camera: {},
+    worldToScreen: (x, y) => { const k = canvas.clientWidth / canvas.width || 1; return { x: (canvas.width / 2 + (x - view.x) * view.z) * k, y: (canvas.height * 0.8 + y * view.z) * k }; },
+    screenToWorld: (px, py) => { const k = canvas.clientWidth / canvas.width || 1; return { x: (px / k - canvas.width / 2) / view.z + view.x, y: (py / k - canvas.height * 0.8) / view.z }; },
+    step() {}, reset() {}, resize() { size(canvas); }, setQuality() {},
+    draw(s, prev, a, o = {}) { size(canvas); const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height, mid = (s.f[0].x + s.f[1].x) / 2, z = Math.min(W / 700, H / 420); view = { z, x: Math.max(-300, Math.min(300, mid)) }; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = BG[s.stage] || BG[0]; g.fillRect(0, 0, W, H); g.translate(W / 2, H * 0.8); g.scale(z, z); g.translate(-Math.max(-300, Math.min(300, mid)), 0); g.fillStyle = '#0006'; g.fillRect(-900, 0, 1800, 400); for (const f of s.f) man(g, f.x, f.y, f.face, COL[f.kind], (o.t || 0) + f.i, f.st === 'move' && f.m !== 'wait'); },
+    thumb(c, k) { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height * 0.94); const z = c.height / 118; g.scale(z, z); man(g, 0, 0, 1, COL[k], 0, 1); hard(g); },
+    portrait(c, k, { t = 0 } = {}) { size(c); const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height); const z = c.height / 112; g.scale(z, z); man(g, 0, 0, 1, '#0004', t, 0); man(g, -2, -2, 1, COL[k], t, 0); hard(g); },
+  };
+}
+function stubMatch(root, o) { // plays itself at speed, then ends: enough to reach the theatre
+  const s = S.createMatch(o.match), log = [], r = { rng: 7 }; for (const e of o.log || []) { log.push(e); S.playTurn(s, e); } let dead = false;
+  const box = document.createElement('p'); box.style.cssText = 'position:absolute;inset:auto 0 40% 0;text-align:center;font:600 24px system-ui'; root.append(box);
+  (async () => { while (!s.over && log.length < 400 && !dead) { const a = [quickPick(s, 0, r), quickPick(s, 1, r)]; log.push(S.playTurn(s, a)); if (log.length % 8 === 0) { box.textContent = 'Stand-in fight, turn ' + log.length; await new Promise((k) => setTimeout(k, 10)); } } if (!dead) o.onEnd?.({ win: s.win }); })();
+  return { log, state: () => s, destroy() { dead = true; box.remove(); } };
+}
+const canvas = document.getElementById('stage');
+const renderer = (await load('render', '../src/render/renderer.js', (m) => m.createRenderer(canvas))) || stubRenderer(canvas);
+const matchView = (await load('match', '../src/ui/match/index.js', (m) => m.createMatchView)) || stubMatch;
+const audio = await load('audio', '../src/audio/index.js', (m) => m.createAudio());
+const net = await load('net', '../src/net/index.js', (m) => m.createNet());
+addEventListener('resize', () => renderer.resize());
+window.shell = startShell(document.getElementById('ui'), { renderer, audio, matchView, net }); window.used = used; window.S = S; window.renderer = renderer;
+</script>
+</body>
+</html>

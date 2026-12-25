@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8"><title>Held Breath: render preview</title>
+<style>html,body{margin:0;background:#111;color:#ddd;font:13px system-ui}canvas{display:block;image-rendering:pixelated}#c{width:1280px;height:720px}</style>
+<canvas id="c"></canvas>
+<script type="module">
+// Developer harness, not shipped. window.H puts any two fighters in any state. Serve the repo root with any static server.
+import * as S from '../src/sim/index.js';
+import '../src/fighters/index.js';
+import * as rig from '../src/render/rig.js';
+import * as fig from '../src/render/figure.js';
+import * as px from '../src/render/pixel.js';
+import { I } from '../src/render/palette.js';
+import { POSES } from '../src/render/poses.js';
+import { looksReady } from '../src/render/looks.js'; await looksReady;
+const H = (window.H = { S, rig, fig, px, I, POSES, err: [] }), cv = document.getElementById('c');
+addEventListener('error', (e) => H.err.push(String(e.message)));
+try { const { createRenderer } = await import('../src/render/renderer.js'); H.r = createRenderer(cv); } catch (e) { H.err.push(e.stack); }
+/** contact sheet of poses */
+H.sheet = (names, kind = 'fire', { cols = 8, N = 2, K = 0.8, face = 1, bg = 'stone', tone = 4, bare = false, st = 'move' } = {}) => {
+  const W = 1280 / N, HH = 720 / N, R = new px.Raster(W, HH), look = rig.lookOf(kind), J = rig.newJoints(), v = rig.newPose(), s = px.newSprite(); names = names || Object.keys(look.poses || POSES); R.fill(I[bg][tone]);
+  const cw = W / cols, rows = Math.ceil(names.length / cols), ch = HH / rows; cv.width = 1280; cv.height = 720; const g = cv.getContext('2d');
+  names.forEach((n, i) => {
+    const x = Math.round((i % cols) * cw + cw / 2), y = Math.round(Math.floor(i / cols) * ch + ch - 14); R.rect(x - (cw >> 1) + 3, y, cw - 6, 1, I[bg][tone - 2]); const p = { ...look, _compiled: undefined, poses: { ...look.poses, stand: (look.poses || {})[n] || POSES[n] } }; rig.poseFor({ st: 'pose', fx: {}, hp: 1, ground: 1, i: 0, y: 0 }, p, 0, 0, null, v);
+    rig.solve(v, look, 0, 0, face, J); fig.paintFigure(s, J, look, { x: 0, y: 0, K, f: { fx: {}, hp: 1, st, kind, i: 0, res: { flame: 4, pool: 8, tail: 6 }, vx: 0, vy: 0, ground: 1, p: {}, x: 0, y: 0, face, t: 5, m: null, mem: {} }, t: 0, L: rig.stillCloth(0, face * 2.4, 0, face, 0), bare }); R.blit(s, x - s.ox, y - s.oy);
+  });
+  px.present(R, g, N); g.fillStyle = '#120d1a'; g.font = '11px system-ui'; names.forEach((n, i) => g.fillText(n, ((i % cols) * cw + 5) * N, (Math.floor(i / cols) * ch + ch - 3) * N));
+};
+H.ready = true;
+</script>
