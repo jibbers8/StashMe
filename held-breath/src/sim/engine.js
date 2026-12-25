@@ -8,7 +8,7 @@ import { setMods, modTick, modMove, modDmg, modHit, modParry } from './mods.js';
 
 export const C = {
   TPS: 60, HALF: 640, CEIL: -620, GRAV: 0.62, MAXFALL: 17, FW: 34, FH: 92, HP: 1000,
-  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, SOON: 18, LIFE: 0.76, START: 130, MAXOBJ: 40,
+  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, SOON: 18, LIFE: 0.64, START: 130, MAXOBJ: 40,
 };
 
 // ───────────────────────── state ─────────────────────────
