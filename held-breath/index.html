@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Held Breath</title>
+<meta name="claude:search" content="Held Breath is a two-player elemental martial arts fighting game played in simultaneous turns. Both sides secretly choose a move, time runs until someone can act again, and the whole fight replays at full speed at the end. Four fighters command earth, water, fire and air. Play against the computer, on one device, or online.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14211f">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/match.css">
+<style>
+html,body{margin:0;height:100%;background:#14211f;color:#f4efe2;overflow:hidden}
+#app{position:fixed;inset:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:absolute;inset:0}
+#boot{position:absolute;inset:0;display:grid;place-items:center;font:600 20px/1.4 system-ui,sans-serif;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div id="app"><canvas id="stage"></canvas><div id="ui"></div><div id="boot">Drawing breath</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
