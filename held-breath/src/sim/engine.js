@@ -8,7 +8,7 @@ import { setMods, modTick, modMove, modDmg, modHit, modParry } from './mods.js';
 
 export const C = {
   TPS: 60, HALF: 640, CEIL: -620, GRAV: 0.62, MAXFALL: 17, FW: 34, FH: 92, HP: 1000,
-  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, SOON: 18, LIFE: 0.64, START: 130, MAXOBJ: 40,
+  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, SOON: 18, LIFE: 0.64, DEEP: 0.36, START: 130, MAXOBJ: 40,
 };
 
 // ───────────────────────── state ─────────────────────────
@@ -274,6 +274,8 @@ export function guarding(f, h, srcX) {
   return g.read !== undefined && Math.abs(f.t - g.read) <= 2 ? 2 : 1;
 }
 /** Land hit h on fighter v. src: {i: attacker index or -1, x: source x, dir: push direction, o: object} */
+/** one opening should never decide a match: past C.DEEP of a full bar, a combo keeps only a quarter of its damage */
+const taper = (v, dmg) => { const over = v.comboDmg + dmg - C.DEEP * v.maxhp; return over > 0 ? Math.round(dmg - Math.min(dmg, over) * 0.75) : dmg; };
 export function strike(s, v, h, src) {
   const a = src.i >= 0 && src.i !== v.i ? s.f[src.i] : null, m = moveOf(v), dir = src.dir || (a ? a.face : 1);
   if (v.hp <= 0 || v.inv > 0 || (m && inWin(m.inv, v.t)) || v.st === 'down') return 'miss';
@@ -313,6 +315,7 @@ export function strike(s, v, h, src) {
   const n = v.combo, key = src.key || (a && a.m) || 'x', rep = v.used[key] || 0;
   const q = Math.max(0, 1 - n / 10), scale = (0.16 + 0.84 * q * q) * Math.max(0.4, 1 - 0.2 * rep) * (v.brace ? 0.65 : 1);
   let dmg = Math.round((h.dmg || 0) * scale * (ctr ? 1.1 : 1) * (v.stale ? 1.2 : 1) * (a && a.stale ? 0.85 : 1));
+  dmg = taper(v, dmg);
   if (h.dmg) dmg = Math.max(1, dmg);
   if (s.mods) dmg = modDmg(s, a, v, h, src, dmg, ctr, fresh); // mods
   v.hp = Math.max(0, v.hp - dmg); v.combo++; v.comboDmg += dmg; v.used[key] = rep + 1;
@@ -489,7 +492,7 @@ function physics(s, f) {
 /** thrown into a wall or a solid object: once per combo it hurts and holds */
 function slam(s, f, sp, o) {
   if (f.st !== 'hit' || Math.abs(sp) < 6.5 || f.splat || f.hp <= 0) return;
-  f.splat = 1; const d = Math.round(18 + Math.abs(sp) * 2.4);
+  f.splat = 1; const d = taper(f, Math.round(18 + Math.abs(sp) * 2.4));
   f.hp = Math.max(1, f.hp - d); f.comboDmg += d; f.stun = Math.max(f.stun, 22); f.vy = Math.min(f.vy, -2); s.stop = Math.max(s.stop, 8);
   emit(s, 'slam', { i: f.i, x: f.x + sign(sp) * 16, y: f.y - 46, dmg: d, dir: sign(sp), k: o ? o.k : 'wall' });
   if (o) strikeObj(s, o, null, { dmg: 30, el: 'body' });

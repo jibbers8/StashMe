@@ -1,5 +1,5 @@
 // Remembering a person: which moves they reach for in which kind of moment. Only past, already revealed turns go in.
-import { modeOf } from '../sim/index.js';
+import { modeOf, ready } from '../sim/index.js';
 
 export const newMemory = () => ({ n: 0, seen: {}, last: [], mine: [], quiet: 0, hp: 0, turn: -1, fed: 0 });
 const fill = (m) => { const d = newMemory(); for (const k in d) if (m[k] === undefined) m[k] = d[k]; return m; };
@@ -8,7 +8,7 @@ const fill = (m) => { const d = newMemory(); for (const k in d) if (m[k] === und
 export function momentOf(s, who) {
   const f = s.f[who], o = s.f[1 - who], d = Math.abs(f.x - o.x), mode = modeOf(s, f);
   if (mode !== 'free' && mode !== 'feint') return mode;
-  return (d < 95 ? 'near' : d < 230 ? 'mid' : 'far') + (o.st === 'hit' || o.st === 'block' ? '+' : '') + (f.ground ? '' : '^');
+  return (d < 95 ? 'near' : d < 230 ? 'mid' : 'far') + (o.st === 'hit' || o.st === 'block' ? '+' : '') + (ready(f) ? '' : '-') + (f.ground ? '' : '^');
 }
 /** record what `who` just did. Call after both choices are revealed, with the state they were made in. */
 export function observe(memory, before, acts, who) {

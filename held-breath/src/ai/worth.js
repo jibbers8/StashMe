@@ -3,7 +3,7 @@ import { C, FIGHTERS, OBJECTS, allMoves, why, ready, isSolid } from '../sim/inde
 import { lockOf, roleOf, isAttack } from './options.js';
 
 /** exchange rates, in health points. Tuned by self-play; see tools/balance.mjs */
-export const W = { spirit: 0.16, bar: 6, breath: 14, rupture: 1, poise: 0.25, wall: 0.16, gauge: 34, solid: 11, zone: 8, floor: 0.7, first: 1.1, follow: 0.75, range: 0.22, retreat: 22, stale: 45 };
+export const W = { spirit: 0.16, bar: 6, breath: 14, rupture: 1, poise: 0.25, wall: 0.16, gauge: 34, solid: 11, zone: 8, floor: 0.7, first: 1.1, follow: 0.75, range: 0.22, retreat: 22, stale: 45, eager: 0.18 };
 const quick = (s, i) => { const out = []; for (const m of allMoves(s.f[i])) if (isAttack(roleOf(m)) && !m.hidden && !why(s, i, m.id)) out.push(m.id); return out; };
 
 /** the parts of the score that belong to one fighter alone */
@@ -27,6 +27,7 @@ export function worth(s, i, labs, flat) {
   if (s.over) { if (s.win === 2) return -40; const k = s.win === i ? 1 : -1; return k * (s.over === 1 ? 3200 : 2200) + (s.f[i].hp - s.f[1 - i].hp); }
   let v = side(s, i, labs[i]) - side(s, 1 - i, labs[1 - i]);
   const a = s.f[i], b = s.f[1 - i], d = Math.abs(a.x - b.x), la = ready(a) ? 0 : lockOf(s, i), lb = ready(b) ? 0 : lockOf(s, 1 - i);
+  v += (1 - b.hp / b.maxhp) * 1000 * W.eager; // hurting them counts a little more than staying whole: trades happen and fights end
   v += tempo(s, i, d, lb - la, labs[i], flat) - tempo(s, 1 - i, d, la - lb, labs[1 - i], flat);
   v += (labs[i].strength(d) - labs[1 - i].strength(d)) * W.range;
   if (s.tick > C.LIMIT - 900) { const lead = a.hp / a.maxhp - b.hp / b.maxhp; v += lead * 600 * ((s.tick - C.LIMIT + 900) / 900); }
@@ -38,7 +39,7 @@ function tempo(s, i, d, lead, lab, flat) {
   const o = s.f[1 - i]; let v = Math.min(24, lead) * W.first * (d < 260 ? 1 : 0.5);
   if (!flat && lead >= 4 && o.st !== 'down' && !(o.inv > 0)) {
     const best = lab.punish(quick(s, i), d, o.y - s.f[i].y, lead), n = Math.min(9, o.st === 'hit' ? o.combo : 0), q = 1 - n / 10;
-    v += best * (0.16 + 0.84 * q * q) * W.follow;
+    v += ((best * 1000) / o.maxhp) * (0.16 + 0.84 * q * q) * W.follow;
   }
   return v;
 }

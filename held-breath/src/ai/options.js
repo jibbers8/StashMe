@@ -1,6 +1,6 @@
 // What could a fighter do right now? Turns every legal move into a handful of concrete, sensible actions.
 // Works from move metadata only, so a new fighter needs no changes here.
-import { why, modeOf, allMoves, moveDef, moveOf, defaults, canFeint, atan2d, C, floorAt, FL } from '../sim/index.js';
+import { why, modeOf, waitOf, allMoves, moveDef, moveOf, defaults, canFeint, atan2d, C, floorAt, FL } from '../sim/index.js';
 import { lim } from './util.js';
 
 const HALF = C.HALF;
@@ -19,9 +19,9 @@ export function fallTime(f) { let y = f.y, vy = f.vy, n = 0; while (y < 0 && n <
 
 /** facts about the moment, shared by all candidate builders */
 export function context(s, i, hitTimes) {
-  const f = s.f[i], o = s.f[1 - i], dir = o.x >= f.x ? 1 : -1;
+  const f = s.f[i], o = s.f[1 - i], dir = o.x >= f.x ? 1 : -1, w = waitOf(f);
   return {
-    f, o, dir, dx: Math.abs(o.x - f.x), dy: o.y - f.y, times: hitTimes && hitTimes.length ? hitTimes : null,
+    f, o, dir, wait: w < 99 ? w : 0, /* ticks before our next move can begin */ dx: Math.abs(o.x - f.x), dy: o.y - f.y, times: hitTimes && hitTimes.length ? hitTimes : null,
     room: HALF - f.x * -dir, // floor behind us
     ahead: HALF - o.x * dir, // floor behind them
   };
@@ -30,7 +30,7 @@ const elev = (dx, dy) => { let a = atan2d(-dy, dx); if (a > 180) a -= 360; retur
 
 /** candidate values for one parameter, best guess first */
 function values(q, m, c, s, i, dflt) {
-  const role = roleOf(m), t = m.startup || 0, d = dflt[q.id], out = [];
+  const role = roleOf(m), t = (m.startup || 0) + c.wait, d = dflt[q.id], out = [];
   if (q.type === 'aim') {
     const lo = q.min ?? -180, hi = q.max ?? 180, add = (a, r) => { a = Math.round(a); if (a < lo && a + 360 <= hi) a += 360; out.push([lim(a, lo, hi), q.pow ? lim(Math.round(r ?? q.powDef ?? 70), q.powMin ?? 0, 100) : undefined]); };
     if (role === 'grab') { const near = c.ahead < c.room; add(near ? 18 : 162); add(d); add(88); add(near ? 162 : 18); add(45); } else if (m.cat === 'move') {
@@ -96,7 +96,12 @@ export function options(s, i, { lab, rich = 3, rng, times, feints = 0 } = {}) {
   }
   if (mode === 'late' || mode === 'feint') out.push({ a: act('keep', {}), prior: 1.1, role: 'wait' });
   if (mode === 'late') { if (!why(s, i, 'exhale')) out.push({ a: act('exhale', {}), prior: 0.7, role: 'wait' }); return out; }
-  const open = lockOf(s, 1 - i, i), hot = threatened(s, i, c);
+  // someone who chooses while still held (`wait` > 0) begins late: they act blind, and can also break out, clench up or drift
+  const open = lockOf(s, 1 - i) - c.wait, hot = threatened(s, i, c), held = c.wait > 0 && (f.st === 'hit' || f.st === 'block');
+  if (held) {
+    if (!why(s, i, 'brace')) out.push({ a: act('brace', {}, { dx: 0, dy: 0 }), prior: 0.45, role: 'brace' });
+    if (!why(s, i, 'rupture')) out.push({ a: act('rupture', {}), prior: (f.st === 'hit' ? 0.5 : 0.2) + Math.min(0.8, f.comboDmg / 200), role: 'rupture' });
+  }
   for (const m of allMoves(f)) {
     if (m.hidden || why(s, i, m.id)) continue;
     const role = roleOf(m), prior = priorOf(s, i, m, role, c, lab, open, hot);
@@ -104,12 +109,16 @@ export function options(s, i, { lab, rich = 3, rng, times, feints = 0 } = {}) {
     sets.forEach((p, k) => out.push({ a: act(m.id, p), prior: prior - k * 0.07, role, move: m }));
     if (feints && isAttack(role) && role !== 'super' && f.breath > (m.cost?.breath || 0) && canFeint(m) && rng() < feints) out.push({ a: act(m.id, sets[0], { fe: 1 }), prior: prior - 0.1, role, move: m });
   }
+  if (held && f.st === 'hit') { // the same best plans with another Sway: into them, or down to the floor
+    const g = c.dir, other = [[100 * g, 0], [0, 100], [-100 * g, 0]].filter((d) => d[0] !== sw.dx).slice(0, rich > 3 ? 3 : 1);
+    const top = out.filter((q) => q.move).sort((a, b) => b.prior - a.prior).slice(0, rich > 3 ? 3 : 2); for (const q of top) other.forEach((d, k) => out.push({ ...q, a: { ...q.a, dx: d[0], dy: d[1] }, prior: q.prior - 0.12 - k * 0.05 }));
+  }
   return out;
 }
 /** ticks fighter i stays unable to answer, seen from a turn its opponent opened */
 export function lockOf(s, i) {
-  const f = s.f[i];
-  if (f.st === 'idle') return 0;
+  const f = s.f[i], w = waitOf(f);
+  if (w < 99) return w;
   if (f.st === 'move') { const m = moveOf(f), it = typeof m.intr === 'function' ? m.intr(f) : m.intr ?? (m.cat === 'super' ? f.iasa : Math.min(f.iasa, m.startup + m.active + Math.ceil(m.recovery * 0.5))); return Math.max(0, Math.min(it, f.iasa) - f.t); }
   if (f.st === 'hit') return f.ground || !(f.tumble || f.kd) ? f.stun : fallTime(f);
   if (f.st === 'block') return f.stun; if (f.st === 'down') return Math.max(0, 16 - f.t); return 20;
@@ -119,6 +128,7 @@ function threatened(s, i, c) {
   const o = c.o, m = moveOf(o); let v = c.dx < 110 ? 0.45 : c.dx < 200 ? 0.2 : 0;
   if (m && o.st === 'move' && isAttack(roleOf(m)) && o.t < m.startup + m.active) v += 0.5;
   for (const q of s.o) if (!q.dead && q.own !== i && (q.vx || q.vy) && Math.abs(q.x - c.f.x) < 320 && (c.f.x - q.x) * q.vx > 0) v += 0.35;
+  if (c.wait > 2 && c.dx < 260) v += Math.min(0.35, c.wait * 0.03); // they move first
   return Math.min(1, v);
 }
 /** rough worth of a move before any simulation: is it in range, is it quick enough, does the moment call for it */
@@ -126,7 +136,7 @@ export function priorOf(s, i, m, role, c, lab, open, hot) {
   const f = c.f, R = m.ai?.range, d = c.dx; let v = 0.4;
   if (isAttack(role)) {
     const row = lab && lab.reach(m.id, d, c.dy);
-    if (row) { v = 0.55 + Math.min(0.6, row.dmg / 150) - Math.max(0, row.t - 10) * 0.012; if (open > 3) v += row.t <= open ? 0.7 : -0.25; } else v = lab && lab.seen(m.id) ? 0.12 : 0.5; // unseen in the lab: it needs a set-up we now have
+    if (row) { v = 0.55 + Math.min(0.6, row.dmg / 150) - Math.max(0, row.t + c.wait - 10) * 0.012; if (open > 3) v += row.t <= open ? 0.7 : -0.25; } else v = lab && lab.seen(m.id) ? 0.12 : 0.5; // unseen in the lab: it needs a set-up we now have
     if (R) v += d >= R[0] - 15 && d <= R[1] + 15 ? 0.25 : -Math.min(0.5, (d < R[0] ? R[0] - d : d - R[1]) / 160);
     if (role === 'grab') { if (!c.o.ground || c.o.st === 'hit' || c.o.st === 'block' || d > 110) v -= 0.6; if (moveOf(c.o)?.guard) v += 0.6; }
     if (role === 'super') v += open > 3 ? 0.3 : 0;

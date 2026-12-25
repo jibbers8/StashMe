@@ -2,8 +2,9 @@
 import { h } from './dom.js';
 import { createScene } from './scene.js';
 import { lung, logo } from './pix.js';
+import { waiting } from './climb.js';
 
-const MENU = [['two', 'Two players'], ['online', 'Online'], ['learn', 'Learn'], ['codex', 'Codex'], ['replays', 'Replays'], ['settings', 'Settings']];
+const MENU = [['play', 'Play'], ['two', 'Two players'], ['online', 'Online'], ['learn', 'Learn'], ['codex', 'Codex'], ['replays', 'Replays'], ['settings', 'Settings']];
 
 export function titleScreen(ctx) {
   const link = ([to, label]) => h('li', null, h('button.sh-word', { type: 'button', onclick: () => ctx.go(to) }, label));
@@ -12,9 +13,9 @@ export function titleScreen(ctx) {
     disc.el,
     h('div.sh-poster', null,
       h('h1', null, h('span.sh-sr', null, 'Held Breath'), name),
-      h('p.sh-tag', null, 'Two fighters choose in secret. Then time moves.'),
+      h('p.sh-tag', null, waiting() || 'Two fighters choose in secret. Then time moves.'),
       h('nav.sh-menu', { 'aria-label': 'Main menu' },
-        h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('play') }, 'Play'),
+        h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('climb') }, 'Climb'),
         h('ul', null, MENU.map(link)))),
     // drawn by claude.ai when the game is hosted there, nothing anywhere else. The match keeps the whole window to itself
     h('div.sh-platform', null, h('claude-share'), h('claude-comment')));

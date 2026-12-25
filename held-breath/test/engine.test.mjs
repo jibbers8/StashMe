@@ -141,3 +141,8 @@ test('a hit wipes out what was planned, and Rupture stays possible while hurt', 
   S.playTurn(s, [act(s, 0, 'jab'), act(s, 1, 'wait', { t: 30 })]); assert.equal(s.f[1].st, 'hit'); assert.equal(S.why(s, 1, 'rupture'), ''); assert.equal(S.why(s, 1, 'brace'), '');
   S.commit(s, [act(s, 0, 'jab'), act(s, 1, 'lift')]); let n = 0; while (!s.ev.some((e) => e.e === 'hit') && n++ < 30) S.step(s); assert.equal(s.f[1].st, 'hit'); assert.equal(s.f[1].q, null);
 }));
+test('one opening cannot decide a match: a very long combo tapers off', real(() => {
+  const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }), v = s.f[1], full = v.hp; let n = 0;
+  for (; n < 12; n++) S.strike(s, v, { dmg: 120, stun: 60, h: 'mid' }, { i: 0, x: -30, dir: 1, key: 'k' + n });
+  assert.equal(v.combo, 12); const share = (full - v.hp) / full; assert.ok(share > S.C.DEEP && share < 0.55, 'even twelve heavy blows: ' + share.toFixed(2)); assert.equal(v.comboDmg, full - v.hp);
+}));

@@ -23,12 +23,12 @@ function tagHits() {
 export function playGame({ a, b, seed, levels, sims }) {
   const s = S.createMatch({ a, b, seed }), log = [], mem = [AI.newMemory(), AI.newMemory()], rng = [makeRng(seed * 7919 + 1), makeRng(seed * 7919 + 2)];
   const g = { a, b, seed, win: -1, over: 0, turns: 0, tick: 0, dec: [0, 0], ms: 0, sims: 0, use: [{}, {}], combos: [], dmg: [0, 0], errors: [], hp: [0, 0] };
-  const cur = [null, null], made = {}, chain = [0, 0], sum = [0, 0]; let where = 'commit';
+  const cur = [null, null], made = {}, chain = [0, 0], sum = [0, 0], with_ = [[], []], close = (v) => { if (chain[v]) g.combos.push([chain[v], sum[v], 1 - v, sum[v] / s.f[v].maxhp, with_[v].join(' > ')]); chain[v] = 0; sum[v] = 0; with_[v] = []; }; let where = 'commit';
   const rec = (i, m) => (g.use[i][m] ??= { n: 0, hit: 0, block: 0, dmg: 0, land: 0 });
   const read = (q) => { for (const e of q.ev) {
     if (e.e === 'spawn' && e.own >= 0) made[e.id] = cur[e.own];
     if (e.e === 'hit' || e.e === 'block' || e.e === 'perfect') { const i = e.e !== 'hit' || e.by !== e.i ? 1 - e.i : -1, u = (e.oid && made[e.oid]) || (e.by === i || e.e !== 'hit' ? cur[i] : null); if (u && i >= 0 && u.i === i) { if (e.e === 'hit') { if (!u.hit) rec(i, u.m).hit++; u.hit = 1; rec(i, u.m).dmg += e.dmg; rec(i, u.m).land++; } else if (!u.blk) { u.blk = 1; rec(i, u.m).block++; } } }
-    if (e.e === 'hit') { if (e.n <= 1) { if (chain[e.i]) g.combos.push([chain[e.i], sum[e.i]]); chain[e.i] = 0; sum[e.i] = 0; } chain[e.i] = e.n; sum[e.i] += e.dmg; }
+    if (e.e === 'hit') { if (e.n <= 1) close(e.i); chain[e.i] = e.n; sum[e.i] += e.dmg; const m = ((e.oid && made[e.oid]) || cur[1 - e.i])?.m; if (m && with_[e.i].at(-1) !== m) with_[e.i].push(m); }
     if (e.e === 'slam' && cur[1 - e.i]) { rec(1 - e.i, cur[1 - e.i].m).dmg += e.dmg; sum[e.i] += e.dmg; }
   } };
   try {
@@ -45,7 +45,7 @@ export function playGame({ a, b, seed, levels, sims }) {
     if (!s.over) g.errors.push({ where: 'length', msg: 'no end after 1200 turns', seed, a, b, log });
     if (seed % 8 === 1) { let q = S.createMatch({ a, b, seed }); for (const l of log) { q = JSON.parse(JSON.stringify(q)); S.playTurn(q, l); } if (S.hash(q) !== S.hash(s)) g.errors.push({ where: 'determinism', msg: 'replaying the log through JSON gives another result', seed, a, b, log }); }
   } catch (e) { g.errors.push({ where, msg: String(e.message), at: String(e.stack).split('\n')[1]?.trim(), seed, a, b, log }); }
-  for (const i of [0, 1]) if (chain[i]) g.combos.push([chain[i], sum[i]]);
+  for (const i of [0, 1]) close(i);
   g.win = s.win; g.over = s.over; g.tick = s.tick; g.hp = s.f.map((f) => f.hp / f.maxhp); g.log = undefined; return g;
 }
 
@@ -113,6 +113,8 @@ function report(res, o, showMoves) {
   const C = res.flatMap((g) => g.combos), over = avg(res, (g) => (g.over === 2 ? 1 : 0));
   Object.assign(json, { turns: avg(res, (g) => g.turns), ticks: avg(res, (g) => g.tick), timeouts: over, draws: avg(res, (g) => (g.win === 2 ? 1 : 0)), openings: avg(res, (g) => g.combos.length), comboHits: avg(C, (c) => c[0]), comboDmg: avg(C, (c) => c[1]), longest: Math.max(0, ...C.map((c) => c[0])), biggest: Math.max(0, ...C.map((c) => c[1])) });
   console.log(`\nTurns ${json.turns.toFixed(0)}, ticks ${json.ticks.toFixed(0)} (${(json.ticks / 60).toFixed(0)} s), time limit ${pct(over).trim()}, draws ${pct(json.draws).trim()}\nOpenings per game ${json.openings.toFixed(1)}, combo ${json.comboHits.toFixed(2)} hits and ${json.comboDmg.toFixed(0)} damage on average, longest ${json.longest} hits, biggest ${json.biggest}`);
+  const turns = res.map((g) => g.turns).sort((a, b) => a - b); console.log(`Median ${turns[turns.length >> 1]} turns; under 12 turns: ${turns.filter((t) => t < 12).length} of ${turns.length}`);
+  console.log('Largest openings, share of a full bar'); for (const k of new Set([...o.A, ...o.B])) { const L = res.flatMap((g) => g.combos.filter((c) => (c[2] ? g.b : g.a) === k)).sort((a, b) => b[3] - a[3]); console.log(`  ${k}: ${L.filter((c) => c[3] > 0.45).length} of ${L.length} above 45%; ` + L.slice(0, 3).map((c) => `${(c[3] * 100).toFixed(0)}% ${c[4]}`).join(' | ')); }
   if (o.A.length * o.B.length > 1) { console.log('\nPer matchup: turns / seconds / share ending on time'); for (const a of o.A) console.log('  ' + pad(a, 8) + o.B.map((b) => { const L = cell(a, b); return pad(`${avg(L, (g) => g.turns).toFixed(0)} / ${(avg(L, (g) => g.tick) / 60).toFixed(0)} / ${pct(avg(L, (g) => (g.over === 2 ? 1 : 0))).trim()}`, 18); }).join('')); }
   for (const k of kinds) {
     const T = {}; for (const g of res) for (const i of [0, 1]) if ((i ? g.b : g.a) === k) for (const m in g.use[i]) { const t = (T[m] ??= { n: 0, hit: 0, block: 0, dmg: 0, land: 0 }), u = g.use[i][m]; for (const q in t) t[q] += u[q]; }

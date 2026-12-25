@@ -39,8 +39,10 @@ function createCaps(claude, timing, vault) {
 export function createNet(options = {}) {
   let storage = options.storage; if (storage === undefined) try { storage = globalThis.localStorage; } catch { storage = null; }
   const timing = { ...TIMING, ...options.timing }, now = options.now || (() => Date.now()), sim = options.sim || SIM, vault = createVault(storage, now, timing.retry);
-  const caps = createCaps(() => (options.claude === undefined ? globalThis.claude : options.claude), timing, vault), env = { sim, vault, now, timing, caps, hex: randomHex };
+  const caps = createCaps(() => (options.claude === undefined ? globalThis.claude : options.claude), timing, vault), env = { sim, rules: sim.RULES ?? 1, vault, now, timing, caps, hex: randomHex };
 
+  /** begun under other rules: the same moves would now lead somewhere else, so it cannot go on */
+  const stale = (r) => !!r.match && (r.rr ?? 1) !== env.rules;
   /** a session that could not even start, in the shape of a real one */
   const failed = (mode, me, code, text) => {
     const error = { code, text: text || ERR[code] }, err = Object.assign(new Error(error.text), { code }), ready = Promise.reject(err); ready.catch(() => {});
@@ -63,11 +65,12 @@ export function createNet(options = {}) {
     },
     peek(text) { const m = invite(text); return m.bad ? null : { name: m.name, fighter: m.fighter, stage: m.stage }; },
     async saved() {
-      const open = async () => (await vault.list()).filter((r) => !r.result || r.outbox).map(summary), list = await open(); if (list.length) return list;
+      const open = async () => (await vault.list()).filter((r) => !r.result || r.outbox).map((r) => ({ ...summary(r), old: stale(r) })), list = await open(); if (list.length) return list;
       await Promise.race([caps.get('db'), new Promise((ok) => setTimeout(ok, timing.probe))]); return open(); // nothing here: maybe on another device
     },
     resume(e) {
       const rec = e && vault.load(e); if (!rec || !hasFighter(sim, rec.f)) return failed(e?.mode, e?.me | 0, 'bad-setup');
+      if (stale(rec)) return failed(rec.mode, rec.me, 'version', ERR.outgrown); rec.rr = env.rules;
       rec.tab = randomHex(8); return rec.mode === 'code' ? openPaste(env, rec) : openLive(env, rec);
     },
     forget: (e) => vault.forget(e),

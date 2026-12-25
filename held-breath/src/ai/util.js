@@ -28,4 +28,4 @@ export function copy(s) {
 export const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /** key of an action, so equal choices share one simulation */
-export function keyOf(a) { let k = a.m; for (const n in a.p) k += ',' + a.p[n]; return k + '|' + (a.fe ? 1 : 0) + (a.m === 'keep' ? ',' + a.dx + ',' + a.dy : ''); }
+export function keyOf(a) { let k = a.m; for (const n in a.p) k += ',' + a.p[n]; return k + '|' + (a.fe ? 1 : 0) + ',' + a.dx + ',' + a.dy; }

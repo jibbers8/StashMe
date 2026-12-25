@@ -1,4 +1,5 @@
 // Settings and saved fights. Everything survives a browser that refuses localStorage: then it simply lasts until the tab closes.
+import { RULES } from '../../sim/index.js';
 const KEY = 'held-breath/1/';
 const mem = {};
 export function read(name, dflt) {
@@ -41,10 +42,13 @@ export function createSettings({ audio, renderer }) {
   return api;
 }
 
-// ───────────── saved fights: {code, a, b, stage, win, turns, ticks, at, names} ─────────────
+// ───────────── saved fights: {code, rules, a, b, stage, win, turns, ticks, at, names} ─────────────
 const MAX = 20;
 export const listReplays = () => { const l = read('replays', []); return Array.isArray(l) ? l.filter((r) => r && typeof r.code === 'string') : []; };
+/** recorded under other rules: kept in the list, but it can no longer be shown as it happened */
+export const outgrown = (r) => (r.rules ?? 1) !== RULES;
 export function saveReplay(entry) {
+  entry = { ...entry, rules: RULES };
   const l = listReplays().filter((r) => r.code !== entry.code); l.unshift(entry);
   // a long fight can meet the storage quota: drop the oldest until it fits
   let n = Math.min(l.length, MAX); while (n > 0 && !write('replays', l.slice(0, n))) { if (mem.replays) break; n--; }

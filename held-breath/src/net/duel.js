@@ -37,7 +37,7 @@ export function probe(sim, a, b) {
   let h = 0x811c9dc5;
   const numbers = (id) => { try { return JSON.stringify(sim.FIGHTERS[id], (k, v) => (typeof v === 'string' && k !== 'id' ? undefined : v)); } catch { return id; } };
   try {
-    h = fnv(numbers(a) + numbers(b), h);
+    h = fnv(`rules ${sim.RULES ?? 1} ` + numbers(a) + numbers(b), h);
     const s = sim.createMatch({ a, b, seed: 4242, stage: 0 }); let r = 77;
     for (let t = 0; t < 14 && !s.over; t++) {
       sim.playTurn(s, [0, 1].map((i) => { const L = sim.legal(s, i).filter((q) => !q.why); r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return { m: L.length ? L[(r >> 8) % L.length].id : '' }; }));

@@ -6,14 +6,14 @@
 //   observe(memory, stateBefore, acts, 1 - i);           // after both choices are revealed
 import { modeOf, ready, moveDef, why } from '../sim/index.js';
 import { asRng, now, copy, lim } from './util.js';
-import { search, LEVELS } from './search.js';
+import { search, LEVELS, STYLES } from './search.js';
 import { buildLab, labFor, labIfReady } from './lab.js';
 import { options, roleOf, isAttack, lockOf } from './options.js';
 import { newMemory, observe, glance, favourites, habit } from './model.js';
 
-export { newMemory, observe, LEVELS };
+export { newMemory, observe, LEVELS, STYLES };
 
-const config = (level, maxSims) => { const c = { ...LEVELS[lim(Math.round(level ?? 1), 0, 3)] }; if (maxSims) { c.sims = maxSims; } return c; };
+const config = (level, maxSims, style) => { const c = { ...LEVELS[lim(Math.round(level ?? 1), 0, 3)] }; if (maxSims) { c.sims = maxSims; } if (typeof style === 'string' && Object.hasOwn(STYLES, style)) { c.mood = STYLES[style]; c.feints += c.mood.feints || 0; } return c; };
 const pick = (out, rng) => { let r = rng(); for (let k = 0; k < out.rows.length; k++) if ((r -= out.x[k]) < 0) return out.rows[k].a; return out.rows[out.x.indexOf(Math.max(...out.x))].a; };
 const plain = (a) => ({ m: a.m, p: { ...a.p }, dx: a.dx, dy: a.dy, fe: a.fe ? 1 : 0 });
 function finish(out, rng, memory, state) {
@@ -21,10 +21,10 @@ function finish(out, rng, memory, state) {
   return plain(a);
 }
 
-/** choose now, blocking. opts: {level 0..3, rng: function or seed, memory, maxSims, onError(err, state, acts), out} */
+/** choose now, blocking. opts: {level 0..3, style: a name from STYLES, rng: function or seed, memory, maxSims, onError(err, state, acts), out} */
 export function decide(state, i, opts = {}) {
   const rng = asRng(opts.rng), mem = opts.memory ? glance(opts.memory, state, i) : null, out = opts.out || {};
-  const g = search(state, i, config(opts.level, opts.maxSims), rng, mem, out, opts.onError); while (!g.next().done);
+  const g = search(state, i, config(opts.level, opts.maxSims, opts.style), rng, mem, out, opts.onError); while (!g.next().done);
   return finish(out, rng, mem, state);
 }
 
@@ -33,7 +33,7 @@ const rest = typeof setImmediate === 'function' ? () => new Promise((r) => setIm
 
 /** choose within budgetMs of real time, working in slices of about 7 ms so animation keeps running. opts.cancelled() may stop it early. */
 export async function think(state, i, opts = {}) {
-  const cfg = config(opts.level, opts.maxSims), t0 = now(), budget = opts.budgetMs ?? cfg.ms, rng = asRng(opts.rng), mem = opts.memory ? glance(opts.memory, state, i) : null, out = {};
+  const cfg = config(opts.level, opts.maxSims, opts.style), t0 = now(), budget = opts.budgetMs ?? cfg.ms, rng = asRng(opts.rng), mem = opts.memory ? glance(opts.memory, state, i) : null, out = {};
   const g = search(copy(state), i, cfg, rng, mem, out, opts.onError);
   let t = now(), n = 0;
   while (!g.next().done) {

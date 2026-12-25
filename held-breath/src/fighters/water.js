@@ -149,7 +149,7 @@ defineObject('w_wave', {
     if (o.d.c && (v.st === 'hit' || v.st === 'block') && o.d.k++ < 60 && Math.abs(v.x - o.x) < o.w * 0.8 && v.y > -o.h) { v.vx = o.vx * (v.st === 'hit' ? 1 : 0.8); if (v.st === 'hit') v.stun = Math.max(v.stun, 5); }
     if (o.d.dist <= 0) crest(s, o, v, dir);
   },
-  hit: (s, o) => ({ dmg: o.d.big ? 58 : 42, stun: o.d.big ? 30 : 26, block: 17, kb: o.d.big ? [7, 0] : [8, -4], launch: o.d.big ? 0 : 1, kd: o.d.big ? 0 : 1, push: 7, guard: o.d.big ? 30 : 22, wall: 1, el: o.d.z ? 'bolt' : 'water', from: o.x - sign(o.vx) * 30, dir: sign(o.vx), status: { wet: 280 } }),
+  hit: (s, o) => ({ dmg: o.d.big ? 58 : 34, stun: o.d.big ? 30 : 26, block: 17, kb: o.d.big ? [7, 0] : [8, -4], launch: o.d.big ? 0 : 1, kd: o.d.big ? 0 : 1, push: 7, guard: o.d.big ? 30 : 22, wall: 1, el: o.d.z ? 'bolt' : 'water', from: o.x - sign(o.vx) * 30, dir: sign(o.vx), status: { wet: 280 } }),
   landed(s, o, v, r) { if (o.d.big && (r === 'hit' || r === 'block')) o.d.c = 1; emit(s, 'w_splash', { x: v.x, y: v.y - 40, vx: o.vx, n: 3 }); },
   floor() {}, wall(s, o) { crest(s, o, rival(s, o), sign(o.vx || o.x)); },
   gone(s, o, w) { if (w !== 'change') emit(s, 'w_splash', { x: o.x, y: o.y, vx: o.vx, n: 4 }); settle(s, o); },
@@ -180,7 +180,7 @@ defineObject('w_ebb', {
   },
   hit(s, o, v) {
     const soaked = v.fx.wet > 0, dir = sign(o.vx);
-    return { dmg: 30 + Math.min(4, o.d.u) * 3, stun: 25, block: 14, h: o.d.hi ? 'mid' : 'low', kb: o.d.hi ? [soaked ? 7 : 4, -5] : [soaked ? 9.5 : 5.5, 0], launch: o.d.hi ? 1 : 0, el: o.d.z ? 'bolt' : 'water', from: o.x - dir * 40, dir, status: { wet: 200 } };
+    return { dmg: 28 + Math.min(4, o.d.u) * 3, stun: 25, block: 14, h: o.d.hi ? 'mid' : 'low', kb: o.d.hi ? [soaked ? 7 : 4, -5] : [soaked ? 9.5 : 5.5, 0], launch: o.d.hi ? 1 : 0, el: o.d.z ? 'bolt' : 'water', from: o.x - dir * 40, dir, status: { wet: 200 } };
   },
   landed(s, o, v) { emit(s, 'w_splash', { x: v.x, y: o.y, vx: o.vx, n: 2 }); },
   floor() {}, wall() {},
@@ -195,7 +195,7 @@ defineObject('w_ebb', {
 defineObject('w_col', {
   mat: 'water', w: 48, h: 196, life: 20, max: 4,
   init(s, o) { o.y = -o.h / 2; verb(s, 'wet', o.x, o.y, o.w, o.h, 2, quietly(o)); verb(s, 'force', o.x, o.y, o.w, o.h, 2, quietly(o, { dx: 0, dy: -1 })); },
-  hit(s, o, v) { if (o.t > 12) return null; const a = s.f[o.own], dir = a ? sign(v.x - a.x) : 1; return { dmg: o.d.e ? 64 : 50, stun: 38, block: 18, kb: [1.4, -12], launch: 1, el: o.d.z ? 'bolt' : 'water', from: a ? a.x : o.x, dir, status: { wet: 260 } }; },
+  hit(s, o, v) { if (o.t > 12) return null; const a = s.f[o.own], dir = a ? sign(v.x - a.x) : 1; return { dmg: o.d.e ? 60 : 46, stun: 38, block: 18, kb: [1.4, -12], launch: 1, el: o.d.z ? 'bolt' : 'water', from: a ? a.x : o.x, dir, status: { wet: 260 } }; },
   touch(s, o, f) { if (f.i !== o.own || o.t > 12 || o.mask & (1 << f.i) || (f.st !== 'idle' && f.st !== 'move')) return; o.mask |= 1 << f.i; f.vy = -11.5; f.ground = 0; f.on = 0; emit(s, 'jump', { i: f.i, x: f.x, y: f.y }); },
   floor() {}, wall() {},
   gone(s, o, w) { if (w !== 'change') emit(s, 'w_splash', { x: o.x, y: -20, vx: 0, n: 3 }); settle(s, o); },
@@ -329,13 +329,13 @@ const MOVES = [
       name: 'Flowing Step', desc: 'A gliding step along the ground. It carries farther if you start on wet floor or ice.', params: [{ id: 'd', type: 'slider', name: 'Distance', min: -150, max: 200, def: 115, unit: 'px', spot: 1 }],
       start(s, f) { if (f.p.d > 0 && slick(s, f)) note(f, 'd', Math.round(f.p.d * 1.25)); },
     },
-    grab: { name: 'Turned Shoulder', throwDmg: 84, throwHit: { status: { wet: 200 } }, desc: 'Take hold of a grounded opponent, guard or no guard, and throw them where you aim. Loses to strikes and jumps.' },
+    grab: { name: 'Turned Shoulder', throwDmg: 70, throwHit: { status: { wet: 200 } }, desc: 'Take hold of a grounded opponent, guard or no guard, and throw them where you aim. Loses to strikes and jumps.' },
   }),
   {
     id: 'w_palm', name: 'Soft Palm', cat: 'strike', air: 'g', startup: 6, active: 3, recovery: 11, onHit: 15, onBlock: 20,
     desc: 'A quick, free push with both hands. Press shoves them off, Draw pulls them in close. Used on a block of ice it sends the whole block sliding. Beaten by Guard.',
     params: [{ id: 'z', type: 'toggle', name: 'Way', opts: ['Press', 'Draw'], def: 0 }],
-    hits: (s, f) => [f.p.z ? { at: [6, 8], box: [36, -58, 68, 36], dmg: 44, stun: 20, block: 13, kb: [-6.5, 0], push: -2, el: 'water', slide: -8 } : { at: [6, 8], box: [36, -60, 66, 36], dmg: 52, stun: 18, block: 12, kb: [6, 0], push: 5, el: 'water', slide: 10 }],
+    hits: (s, f) => [f.p.z ? { at: [6, 8], box: [36, -58, 68, 36], dmg: 40, stun: 19, block: 13, kb: [-6.5, 0], push: -2, el: 'water', slide: -8 } : { at: [6, 8], box: [36, -60, 66, 36], dmg: 48, stun: 17, block: 12, kb: [6, 0], push: 5, el: 'water', slide: 10 }],
     vel: [[3, 4.5, null], [7, 2, null]],
     anim: (f) => (f.p.z ? [[0, 'w_gather'], [3, 'w_open'], [6, 'w_push'], [9, 'w_draw'], [15, 'w_draw'], [20, 'stand']] : [[0, 'w_gather'], [3, 'w_coil'], [6, 'w_push'], [10, 'w_push2'], [16, 'w_open'], [20, 'stand']]),
     ai: { role: 'poke', range: [0, 82] },
@@ -352,7 +352,7 @@ const MOVES = [
     hits(s, f, o) {
       const t = f.t; if (t < 8 || t > 10) return []; const [x, y, end] = lashTip(f, t), [tx, ty] = lashTip(f, 10), [hx, hy, hw, hh] = hurtbox(o), z = f.p.z;
       const tip = overlap(tx, ty, 26, 56, hx, hy, hw, hh); // the sweet spot is where they stand, not which tick touches them first
-      return [{ at: [8, 10], g: 0, box: [(x - f.x) * f.face, y - f.y, end ? 58 : 62, end ? 44 : 40], dmg: (tip ? 48 : 30) + (z ? 8 : 0), stun: tip ? 20 : 16, block: 13, kb: z ? [2.5, 0] : [tip ? 4.5 : 3, 0], h: f.ground ? (f.p.a <= -15 ? 'low' : 'mid') : 'high', el: z ? 'ice' : 'water', status: z ? { chill: 90 } : { wet: 260 }, burst: 1, verb: z ? 'cold' : 'wet' }];
+      return [{ at: [8, 10], g: 0, box: [(x - f.x) * f.face, y - f.y, end ? 58 : 62, end ? 44 : 40], dmg: (tip ? 40 : 24) + (z ? 8 : 0), stun: tip ? 18 : 15, block: 13, kb: z ? [2.5, 0] : [tip ? 4.5 : 3, 0], h: f.ground ? (f.p.a <= -15 ? 'low' : 'mid') : 'high', el: z ? 'ice' : 'water', status: z ? { chill: 90 } : { wet: 260 }, burst: 1, verb: z ? 'cold' : 'wet' }];
     },
     tick(s, f, o, t) {
       if (t < 8 || t > 10) return; const [x, y] = lashTip(f, t);
@@ -402,7 +402,7 @@ const MOVES = [
       { id: 'x', type: 'slider', name: 'Where', min: -280, max: 360, def: def((s, f, o) => gap(f, o), -280, 360), unit: 'px', spot: 1 },
       { id: 'y', type: 'slider', name: 'Height', min: 0, max: 260, def: def((s, f, o) => (o.y < -20 ? -o.y : 0), 0, 260), unit: 'px' },
     ],
-    hits(s, f, o) { if (o.fx.wet <= 0 || f.t < 9 || f.t > 10) return []; const [x, y] = coldAt(f); return [{ at: [9, 10], box: [(x - f.x) * f.face, y - f.y, COLD, COLD], dmg: 28, stun: 22, block: 13, kb: o.ground ? [0.5, 0] : [1, 7], kd: o.ground ? 0 : 1, el: 'ice', status: { chill: 120 }, pierce: 1, calm: 1 }]; },
+    hits(s, f, o) { if (o.fx.wet <= 0 || f.t < 9 || f.t > 10) return []; const [x, y] = coldAt(f); return [{ at: [9, 10], box: [(x - f.x) * f.face, y - f.y, COLD, COLD], dmg: 22, stun: 20, block: 13, kb: o.ground ? [0.5, 0] : [1, 7], kd: o.ground ? 0 : 1, el: 'ice', status: { chill: 120 }, pierce: 1, calm: 1 }]; },
     tick(s, f, o, t) {
       if (t !== 9) return; const [x, y] = coldAt(f), [hx, hy, hw, hh] = hurtbox(o);
       verb(s, 'cold', x, y, COLD, COLD, 2, { i: f.i, fighters: false }); emit(s, 'w_snap', { x, y, w: COLD }); if (overlap(x, y, COLD, COLD, hx, hy, hw, hh)) bite(s, o);
@@ -415,7 +415,7 @@ const MOVES = [
     desc: 'Raise ice out of the floor: a tall wall to hide behind, or a low block to stand on. Uses the puddle there first, then carried water (4 or 2). It hits as it rises. Strikes break it into shards, heat melts it, and it can be jumped.',
     params: [{ id: 'x', type: 'slider', name: 'Where', min: -160, max: 280, def: 90, unit: 'px', spot: 1 }, { id: 'b', type: 'toggle', name: 'Shape', opts: ['Wall', 'Block'], def: 0 }],
     can(s, f) { const p = pool(s, f); return p.carried + p.floor >= 2 || 'Needs 2 water'; },
-    hits: (s, f) => [{ at: [12, 14], box: [f.p.x, -34, f.p.b ? 76 : 48, 74], dmg: 48, stun: 24, block: 14, kb: [5, -7], launch: 1, el: 'ice', status: { chill: 90 }, pierce: 1, calm: 1 }],
+    hits: (s, f) => [{ at: [12, 14], box: [f.p.x, -34, f.p.b ? 76 : 48, 74], dmg: 44, stun: 23, block: 14, kb: [5, -7], launch: 1, el: 'ice', status: { chill: 90 }, pierce: 1, calm: 1 }],
     tick(s, f, o, t) {
       if (t === 1 && Math.abs(f.p.x) < 48) note(f, 'x', f.p.x < 0 ? -48 : 48);
       if (t === 6) emit(s, 'w_bubble', { x: f.x + f.face * f.p.x });
@@ -527,7 +527,7 @@ const MOVES = [
         const u = (t - 20) / 14, a = f.p.a > 90 ? 14 + 150 * u : 10 + 70 * sind(u * 180), r = f.p.sx + (92 - f.p.sx) * u;
         v.t = 0; v.x = clamp(f.x + f.face * cosd(a) * r, -C.HALF + 17, C.HALF - 17); v.y = Math.min(0, f.y - sind(a) * r * 1.05 + 10); v.vx = v.vy = 0; if (v.y < 0) { v.ground = 0; v.on = 0; }
       }
-      if (t === 34) { f.pend = null; const [x, y] = aim(f, f.p.a); v.st = 'idle'; strike(s, v, { dmg: 88, stun: 28, kb: [Math.abs(x) * 12, Math.min(-3.5, y * 11)], launch: 1, kd: 1, wall: 1, el: 'water', status: { wet: 280 } }, { i: f.i, x: f.x, dir: sign(x), key: 'w_reach', o: 1 }); }
+      if (t === 34) { f.pend = null; const [x, y] = aim(f, f.p.a); v.st = 'idle'; strike(s, v, { dmg: 86, stun: 28, kb: [Math.abs(x) * 12, Math.min(-3.5, y * 11)], launch: 1, kd: 1, wall: 1, el: 'water', status: { wet: 280 } }, { i: f.i, x: f.x, dir: sign(x), key: 'w_reach', o: 1 }); }
     },
     anim: (f) => [[0, 'w_gather'], [8, 'w_coilback'], [15, 'w_reachout'], ...(f.p.sx === undefined ? [[26, 'w_draw']] : [[20, 'w_grasp'], [27, 'w_overhead'], [34, f.p.a > 90 ? 'w_flingback' : 'w_crash']]), [42, 'stand']], ai: { role: 'grab', range: [62, 255] },
   },
@@ -586,7 +586,7 @@ const MOVES = [
       r.c += r.fl + r.sky; r.fl = 0; r.sky = 0; r.o0 = 0; r.o1 = 0;
       verb(s, 'wet', 0, -4, 1290, 30, 2, { i: f.i, fighters: false }); paint(s, 0, 1280, FL.WET, 520); // borrowed water: nobody owns it, so it never enters the count
     },
-    hits: (s, f, o) => (f.t === 14 && o.ground && !o.on ? [{ at: [14, 14], box: [(o.x - f.x) * f.face, o.y - f.y - 20, 30, 30], dir: sign(o.x - f.x) * f.face, dmg: 80, stun: 30, block: 18, h: 'low', kb: [3, -7.5], launch: 1, kd: 1, el: 'water', status: { wet: 300 }, pierce: 1, calm: 1 }] : []),
+    hits: (s, f, o) => (f.t === 14 && o.ground && !o.on ? [{ at: [14, 14], box: [(o.x - f.x) * f.face, o.y - f.y - 20, 30, 30], dir: sign(o.x - f.x) * f.face, dmg: 72, stun: 30, block: 18, h: 'low', kb: [3, -7.5], launch: 1, kd: 1, el: 'water', status: { wet: 300 }, pierce: 1, calm: 1 }] : []),
     anim: [[0, 'w_reachlow'], [8, 'w_scoop'], [14, 'w_raise'], [25, 'w_open'], [35, 'stand']], ai: { role: 'super', range: [0, 1280] },
   },
   {

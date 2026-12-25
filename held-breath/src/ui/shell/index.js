@@ -14,10 +14,11 @@ import { theatreScreen } from './theatre.js';
 import { replaysScreen } from './replays.js';
 import { onlineScreen } from './online.js';
 import { settingsScreen } from './settings.js';
+import { climbScreen } from './climb.js';
 
 const SCREENS = {
   '': titleScreen, play: selectScreen, two: selectScreen, fight: fightScreen, learn: learnScreen, codex: codexScreen,
-  watch: theatreScreen, replays: replaysScreen, online: onlineScreen, settings: settingsScreen,
+  watch: theatreScreen, replays: replaysScreen, online: onlineScreen, settings: settingsScreen, climb: climbScreen,
 };
 
 export function startShell(root, { renderer, audio, matchView, net } = {}) {

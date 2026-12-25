@@ -38,7 +38,7 @@ export function onlineScreen(ctx) {
     Promise.resolve(net.saved?.()).then((list) => {
       if (!list?.length || session) return;
       const line = (q) => `${KINDS.includes(q.fighter) ? nameOf(q.fighter) : 'You'} against ${q.peerName || 'somebody'}${KINDS.includes(q.peerFighter) ? `, ${nameOf(q.peerFighter)}` : ''}. Turn ${(q.turn | 0) + 1}.`;
-      put(resume, h('h2.sh-h2', null, 'Unfinished'), h('ul', null, list.slice(0, 5).map((q) => h('li.sh-row', null, h('span', null, line(q)), button('Continue', () => begin(() => net.resume(q)), 'sh-small'), h('button.sh-mini', { type: 'button', onclick: async (e) => { const li = e.target.closest('li'); await net.forget(q); li.remove(); } }, 'Forget')))));
+      put(resume, h('h2.sh-h2', null, 'Unfinished'), h('ul', null, list.slice(0, 5).map((q) => h('li.sh-row', null, h('span', null, line(q), q.old && ' The rules have changed since, so it cannot be finished.'), !q.old && button('Continue', () => begin(() => net.resume(q)), 'sh-small'), h('button.sh-mini', { type: 'button', onclick: async (e) => { const li = e.target.closest('li'); await net.forget(q); li.remove(); } }, 'Forget')))));
     }, () => {});
   }
   function begin(make) {

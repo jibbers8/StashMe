@@ -3,6 +3,7 @@ import { h, put, sharp } from './dom.js';
 import { back, backdrop } from './parts.js';
 import { FIGHTERS, COMMON, intrOf } from '../../sim/index.js';
 import { KINDS, WHO, GROUPS, WHERE, VERBS, FLOORS, RULES, nameOf, paramWords, costWords, ink } from './words.js';
+import { plain, setExact, isExact, speedWord } from '../match/words.js';
 import { chemistryOf } from './objects.js';
 
 const SECTIONS = [...KINDS.map((k) => [k, WHO[k].element]), ['chemistry', 'Chemistry'], ['rules', 'Rules']];
@@ -10,6 +11,7 @@ const SHARED = new Set(['step', 'leap', 'plunge', 'wait', 'guard', 'roll', 'grab
 const intrTick = (m) => { try { return typeof m.intr === 'function' ? null : intrOf.length && m.intr !== undefined ? m.intr : m.cat === 'super' ? m.iasa : Math.min(m.iasa, m.startup + m.active + Math.ceil(m.recovery * 0.5)); } catch { return null; } };
 
 export function codexScreen(ctx, arg) {
+  setExact(ctx.settings.get('numbers'));
   let cur = SECTIONS.some(([k]) => k === arg) ? arg : ctx.fav();
   const main = h('div.sh-codex-main', { tabIndex: -1 }), scroll = h('div.sh-codex-scroll', null, main);
   const tabs = h('nav.sh-codex-nav', { 'aria-label': 'Codex' }, SECTIONS.map(([k, label]) => h('button.sh-word', { type: 'button', 'data-k': k, onclick: () => { cur = k; draw(); } }, label)));
@@ -46,11 +48,15 @@ export function codexScreen(ctx, arg) {
     seg('sh-t-s', 0, m.startup); seg('sh-t-a', m.startup, m.startup + m.active); seg('sh-t-r', m.startup + m.active, Math.max(m.total, m.startup + m.active));
     const cut = intrTick(m); if (cut && cut < free && typeof m.len !== 'function') strip.append(h('i.sh-t-n', { style: { left: px(cut) + '%' } }));
     return h('article.sh-move', null, h('canvas.sh-thumb', { width: 144, height: 108, 'data-kind': k, 'data-move': m.id, 'aria-hidden': 'true' }),
-      h('div', null, h('h4', null, m.name, cost && h('span.sh-cost', null, cost)), h('p', null, m.desc || ''), (m.total > 1 || attack) && strip, h('p.sh-when', null, timing(m)),
+      h('div', null, h('h4', null, m.name, cost && h('span.sh-cost', null, cost)), h('p', null, plain(m.desc || '')), (m.total > 1 || attack) && strip, h('p.sh-when', null, timing(m)),
         h('ul.sh-params', null, m.params.map((q) => h('li', null, paramWords(q))), m.air !== 'b' && h('li', null, WHERE[m.air]))));
   }
   function timing(m) {
     if (typeof m.len === 'function') return m.id === 'wait' ? 'Lasts as long as you ask.' : 'Longer or shorter depending on how you set it.';
+    if (!isExact()) { // the same words as in a fight
+      const say = speedWord(m), rest = m.iasa - m.startup - (m.active || 0), tail = rest <= 12 ? 'short' : rest <= 22 ? 'medium' : 'long', head = m.cat === 'guard' ? `Up ${say === 'very fast' ? 'at once' : say}` : say[0].toUpperCase() + say.slice(1);
+      return m.active && m.cat !== 'move' ? `${head}, with a ${tail} recovery${typeof m.onHit === 'number' && m.onHit < m.iasa ? ' that gets shorter if it hits' : ''}.` : head + '.';
+    }
     const p = []; if (m.cat === 'guard') p.push(`Up from tick ${Math.max(1, m.startup)}`); else if (m.active && m.cat !== 'move') p.push(`Lands at tick ${m.startup}`);
     p.push(`${p.length ? 'f' : 'F'}ree again at ${m.iasa}`); if (typeof m.onHit === 'number' && m.onHit < m.iasa) p.push(`or ${m.onHit} if it hits`); return p.join(', ') + '.';
   }

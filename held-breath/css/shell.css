@@ -320,3 +320,57 @@
 }
 
 [data-motion=calm] .sh *, [data-motion=calm] .sh *::before, [data-motion=calm] .sh *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+
+/* ── the climb ── */
+.sh-climb { background: var(--field); overflow: clip; }
+.sh-climb > .sh-portrait { right: auto; left: 0; height: 92%; width: 54%; }
+.sh-climb-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: clamp(10px, 1.8vw, 26px) clamp(16px, 3vw, 48px); gap: .6rem; }
+.sh-climb-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; min-height: 2.75rem; flex: none; }
+.sh-climb-panel { margin: auto 4px auto auto; width: min(35rem, 54%); padding: 1rem 1.25rem 1.1rem; display: grid; gap: .6rem; align-content: start; justify-items: start; overflow: auto; min-height: 0; background: var(--shade); --f: var(--shade); scrollbar-width: thin; scrollbar-color: var(--on) transparent; }
+.sh-climb .sh-big { --n: 5; margin: .2rem 0 0; text-wrap: balance; } .sh-climb .sh-h1 { --n: 4; text-wrap: balance; }
+.sh-climb .sh-line { max-width: none; font-size: 1.1rem; }
+.sh-climb-act { gap: .5rem 1.6rem; position: sticky; bottom: -1.1rem; margin: .2rem -1.25rem -1.1rem; padding: .5rem 1.25rem .9rem; width: calc(100% + 2.5rem); background: var(--shade); z-index: 1; }
+.sh-stairs { display: flex; align-items: flex-end; gap: 4px; padding: 0 4px; }
+.sh-stairs li { width: 24px; height: calc(8px + var(--i) * 4px); background: var(--low); position: relative; }
+.sh-stairs li.on { background: var(--on); } .sh-stairs li.now, .sh-stairs li.fell { background: var(--hi); box-shadow: 0 -4px var(--on); }
+.sh-stairs li.now { animation: sh-blink 1.2s steps(1) infinite; } .sh-stairs li.fell { background: repeating-linear-gradient(90deg, var(--hi) 0 4px, var(--low) 4px 8px); }
+.sh-stairs li.boss::before { content: ''; position: absolute; left: 8px; bottom: 100%; width: 4px; height: 16px; background: var(--on); box-shadow: 4px -4px 0 0 var(--on), 8px -4px 0 0 var(--on); }
+@keyframes sh-blink { 50% { background: var(--low); } } [data-motion=calm] .sh-stairs li { animation: none; }
+.sh-where, .sh-like { font-weight: 600; } .sh-where { color: var(--soft); }
+.sh-says { font-size: 1.12rem; line-height: 1.35; font-style: italic; padding-left: 16px; position: relative; } .sh-says::before { content: ''; position: absolute; left: 0; top: .35em; width: 8px; height: 4px; background: var(--on); box-shadow: 0 4px var(--on), 4px 8px 0 -2px var(--on); }
+.sh-rules { display: grid; gap: .5rem; width: 100%; background: var(--deep); color: var(--paper); padding: .7rem .9rem .75rem; } .sh-rule p { font-size: .97rem; line-height: 1.35; } .sh-rule h3 { line-height: 1.1; padding-top: .15rem; }
+.sh-mine, .sh-body, .sh-took { width: 100%; } .sh-mine { display: grid; gap: .3rem; }
+.sh-body p { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; } .sh-bar { display: flex; height: 16px; background: var(--deep); padding: 4px; box-sizing: content-box; height: 8px; } .sh-bar i { background: var(--paper); } .sh-bar i.up { background: repeating-linear-gradient(90deg, var(--paper) 0 4px, var(--field) 4px 8px); }
+.sh-took summary { cursor: pointer; font-weight: 600; min-height: 2rem; line-height: 2rem; } .sh-took ul { display: grid; gap: .35rem; font-size: .95rem; line-height: 1.35; padding-bottom: .3rem; }
+.sh-tier { width: 100%; } .sh-tier .sh-step { margin-left: -.4rem; } .sh-tier-n { font-size: .95rem; line-height: 1.35; }
+.sh-goal { font-size: .97rem; line-height: 1.4; }
+.sh-teach { display: grid; gap: calc(var(--p) * 3); width: calc(100% - 8px); margin: 4px; }
+.sh-teach .sh-lesson-go { width: 100%; height: auto; grid-template-columns: minmax(0, 1fr); padding: .6rem .9rem .55rem; } .sh-teach .sh-lesson-t { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; } .sh-teach .sh-lesson-t small { font: 600 .92rem/1.2 var(--sh-text); letter-spacing: 0; text-align: right; }
+.sh-climb[data-end=choose] .sh-climb-panel { width: min(41rem, 60%); }
+.sh-news { display: grid; gap: .35rem; font-weight: 600; } .sh-news li { display: flex; gap: .6rem; align-items: flex-start; } .sh-news .sh-icon { margin-top: .25rem; }
+.sh-forget { background: var(--deep); color: var(--paper); padding: .6rem .9rem .3rem; font-size: .95rem; line-height: 1.4; width: 100%; }
+.sh-quit { width: 100%; } .sh-quit p { font-size: .95rem; }
+.sh-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.2rem; margin: 4px 4px 2rem; }
+.sh-record { background: var(--field); color: var(--on); padding: 1rem 1.2rem; display: grid; gap: .6rem; align-content: start; box-shadow: 0 -4px var(--lit), 0 4px var(--low), -4px 0 var(--field), 4px 0 var(--field); }
+.sh-colours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; } .sh-colours li { font-size: .9rem; line-height: 1.25; } .sh-colours canvas { display: block; width: 100%; height: 84px; background: var(--shade); margin-bottom: .3rem; } .sh-colours b { display: block; } .sh-colours .sh-dark { filter: brightness(0) opacity(.45); background: none; }
+.sh-people { margin-bottom: 2rem; } .sh-people ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem; margin-top: .7rem; } .sh-people li { background: var(--shade); color: var(--on); padding: .45rem .7rem; line-height: 1.3; } .sh-people li b { display: block; } .sh-people li span { font-size: .92rem; }
+.sh-carry { display: grid; gap: .7rem; margin: 4px; } .sh-code-out { display: block; overflow-wrap: anywhere; user-select: all; }
+@media (max-height: 800px) and (min-width: 860px) { .sh-climb[data-end=choose] .sh-climb-panel { gap: .45rem; } .sh-teach { gap: 11px; } .sh-teach .sh-lesson-go { padding: .45rem .9rem .4rem; } }
+@media (max-height: 640px) and (min-width: 860px) { .sh-climb-panel { gap: .42rem; padding: .7rem 1rem .8rem; } .sh-climb .sh-big { --n: 4; } .sh-climb .sh-go { padding: .7rem 1.6rem .35rem; --n: 3; } .sh-climb-act { margin: 0 -1rem -.8rem; padding: .35rem 1rem .6rem; bottom: -.8rem; width: calc(100% + 2rem); } .sh-climb[data-end=choose] :is(.sh-h1, .sh-h2) { --n: 3; } .sh-climb[data-end=choose] .sh-h2 { --n: 2; } .sh-teach { gap: 11px; } .sh-teach .sh-lesson-go { padding: .4rem .8rem .35rem; } .sh-teach .sh-lesson-d { font-size: .95rem; line-height: 1.3; } }
+@media (max-width: 859px) {
+  .sh-climb > .sh-portrait { width: 100%; height: 40%; bottom: auto; top: 3rem; }
+  .sh-climb-in { justify-content: flex-end; padding: 8px 10px 14px; } .sh-climb-top { margin-bottom: auto; padding: 0 6px; }
+  .sh-climb .sh-climb-panel { min-width: calc(100% - 8px); margin: 0 4px; max-height: 66%; } .sh-climb.sh-after .sh-climb-panel { max-height: 80%; } .sh-after > .sh-portrait { height: 26%; } .sh-climb.sh-after .sh-h1 { --n: 3; } .sh-climb .sh-go { --n: 3; padding: .85rem 1rem .45rem; min-width: 11rem; }
+  .sh-climb .sh-big { --n: 4; } .sh-stairs li { width: 16px; } .sh-stairs li.boss::before { left: 4px; }
+}
+
+/* the rules added to a match: a few words in the corner, under the match's own buttons */
+.sh-ruleset { position: absolute; z-index: 4; right: 8px; top: 108px; max-width: min(15rem, 46%); pointer-events: none; font-size: .9rem; line-height: 1.3; }
+.sh-ruleset ul { display: grid; gap: 6px; justify-items: end; } .sh-ruleset button { pointer-events: auto; background: #15222aee; color: #fdf6e3; padding: .3rem .55rem .32rem; font-weight: 600; display: block; min-height: 1.85rem; } .sh-ruleset button:hover { background: #15222a; }
+.sh-ruleset-n { display: block; font-weight: 400; margin-top: .15rem; } .sh-word-now { background: #fdf6e3; color: #15222a; font-weight: 600; padding: .3rem .55rem; margin: 6px 0 0 auto; width: fit-content; }
+
+/* colours earned on the climb, in the fighter select */
+.sh-corner .sh-looks:not(:empty) { margin-top: 8px; } .sh-corner .sh-big.sh-long { --n: 4; padding: .4rem 0 .3rem; }
+.sh-card[data-side='0'] .sh-corner[data-side='1'] .sh-looks, .sh-card[data-side='1'] .sh-corner[data-side='0'] .sh-looks { display: none; }
+@media (max-width: 1100px) { .sh-foot-mid { gap: .2rem .6rem; } .sh-step-mid { min-width: 8.2rem; } }
+@media (min-width: 860px) and (max-width: 1100px) { .sh-foot { gap: .4rem .6rem; } .sh-foot .sh-go { --n: 3; padding: .7rem 1rem .35rem; } .sh-foot .sh-step-b { width: 2rem; } }

@@ -18,7 +18,9 @@ two-finger lightning gesture. Do not copy text or code from wikis or other games
 4. **You always have a choice,** even while being hit: Sway (steer), Brace (soften) or Rupture (escape).
 
 ## Shared systems (engine)
-- 60 ticks/s, 1000 HP, one round, 90 s of fight time at most. Stage 1280 wide.
+- 60 ticks/s, Around 640 HP (each fighter's own value times `C.LIFE`), one round, 90 s of fight time at most. A match should take 28 to 38
+turns against a good opponent. Shared turns: whoever is within `C.SOON` ticks of being free chooses on the same turn, and the move
+begins on the tick they recover. Past `C.DEEP` of a full bar, one combo keeps only a quarter of its damage. Stage 1280 wide.
 - **Two clocks per move:** `iasa` ends it and opens a turn; `intr` lets it be interrupted on a turn the opponent opened.
 - **Guard** beats strikes, **grab** beats guard, **strike/jump** beats grab. Guard has a Read timer: right tick +-2 = perfect.
 - **Breath (0-3)**: spend 1 to declare a **Feint** (you may drop the move if a turn opens during its startup; refunded on contact)

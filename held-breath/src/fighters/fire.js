@@ -306,7 +306,7 @@ const moves = [
     desc: 'A snap punch that throws a spark. Your quickest attack. Aim at the head to beat a Low guard; a crouching foe slips under that. Loses to anything longer.',
     params: [{ id: 'h', type: 'toggle', name: 'Height', opts: ['Body', 'Head'], def: 0 }],
     tick(s, f, o, t) { if (t >= 5 && t <= 7) jet(s, f, 0, { reach: 76, from: 38, oy: f.p.h ? 78 : 58, pad: 8, w0: 5, w1: 10, dmg: 24, look: 1 }); },
-    hits(s, f, o) { const y = f.p.h ? 78 : 58, h = lineHit(f, o, 0, f.res.L, 9, y, F(f, 42, { at: [5, 7], stun: 17, block: 9, kb: [3, 0], h: f.p.h ? 'high' : 'mid' })); return h ? [h] : []; },
+    hits(s, f, o) { const y = f.p.h ? 78 : 58, h = lineHit(f, o, 0, f.res.L, 9, y, F(f, 52, { at: [5, 7], stun: 17, block: 9, kb: [3, 0], h: f.p.h ? 'high' : 'mid' })); return h ? [h] : []; },
     anim: (f) => { const p = f.p.h ? 'f_punchHi' : 'f_punch'; return [[0, 'f_coil'], [3, 'f_coil2'], [5, p], [9, p], [13, 'f_guard'], [17, 'f_guard']]; },
     ai: { role: 'poke', range: [0, 90] },
   }),
@@ -327,7 +327,7 @@ const moves = [
       if (t === 11) { const [x, y] = aim(f, f.p.a), L = f.res.L; if (f.y - HIP + y * L > -100) ignite(s, f.x + x * Math.max(20, L - 14), 40, f.i); }
     },
     hits(s, f, o) {
-      const near = Math.abs(o.x - f.x) < 78, h = lineHit(f, o, f.p.a, f.res.L, 11, HIP, F(f, near ? 66 : 54, { at: [9, 13], stun: 23, block: 13, kb: near ? [8, 0] : [6, 0], wall: near ? 1 : 0 }));
+      const near = Math.abs(o.x - f.x) < 78, h = lineHit(f, o, f.p.a, f.res.L, 11, HIP, F(f, near ? 68 : 58, { at: [9, 13], stun: 23, block: 13, kb: near ? [8, 0] : [6, 0], wall: near ? 1 : 0 }));
       return h ? [h] : [];
     },
     anim: (f) => { const k = 'f_lance' + kickPose(f.p.a); return [[0, 'f_coil'], [4, 'f_coil2'], [7, 'f_chamber'], [9, k], [14, k], [20, 'f_chamber'], [28, 'f_guard']]; },
@@ -472,7 +472,7 @@ const moves = [
       if (t > 13) f.vx *= 0.8;
     },
     hits(s, f, o) {
-      return [f.p.k ? F(f, 50, { at: [13, 16], g: 0, box: [38, -14, 50, 26], stun: 24, block: 10, kb: [1.5, -5], launch: 1, kd: 1, h: 'low' }) : F(f, 64, { at: [13, 16], g: 0, box: [32, -62, 46, 40], stun: 24, block: 13, kb: [8, 0], wall: 1 })];
+      return [f.p.k ? F(f, 54, { at: [13, 16], g: 0, box: [38, -14, 50, 26], stun: 24, block: 10, kb: [1.5, -5], launch: 1, kd: 1, h: 'low' }) : F(f, 68, { at: [13, 16], g: 0, box: [32, -62, 46, 40], stun: 24, block: 13, kb: [8, 0], wall: 1 })];
     },
     anim: (f) => { const e = f.p.k ? 'f_hook' : 'f_elbow'; return [[0, 'f_coil'], [3, 'f_walkA'], [6, 'f_walkB'], [9, 'f_walkA'], [11, 'f_coil2'], [13, e], [18, e], [30, 'f_guard']]; },
     ai: { role: 'grab', range: [60, 200] },
@@ -575,7 +575,7 @@ const moves = [
     },
     hits(s, f, o) {
       const r = f.res, R = r.R || 60; if (!inRing({ x: f.x, y: f.y - 46 }, o, R)) return [];
-      return [F(f, 22 + 7 * r.n, { at: [3, 7], g: 0, box: [0, -46, R * 2, R * 2], stun: 30, block: 16, kb: [6 + r.n, -7], dir: sign(o.x - f.x) * f.face, launch: 1, kd: 1, wall: 1, vpow: 2 })];
+      return [F(f, 18 + 6 * r.n, { at: [3, 7], g: 0, box: [0, -46, R * 2, R * 2], stun: 30, block: 16, kb: [6 + r.n, -7], dir: sign(o.x - f.x) * f.face, launch: 1, kd: 1, wall: 1, vpow: 2 })];
     },
     anim: [[0, 'f_curl'], [3, 'f_star'], [9, 'f_star'], [16, 'f_slump'], [44, 'f_slump'], [56, 'f_guard']],
     ai: { role: 'reversal', range: [0, 130] },
@@ -586,7 +586,7 @@ const moves = [
     params: [{ id: 'd', type: 'slider', name: 'Where', min: -160, max: 320, def: 120, unit: 'px', spot: 1 }],
     start(s, f) { f.res.pw = 0; },
     tick(s, f, o, t) { if (!f.ground && t < 16) f.vy = Math.min(f.vy, 0.4); if (t === 14) { refuel(s, f, 2); spawn(s, 'f_sun', { own: f.i, x: clamp(f.x + f.p.d * f.face, -C.HALF + 40, C.HALF - 40), y: -250 }); } },
-    hits(s, f, o) { return [F(f, 70, { at: [14, 15], box: [18, -70, 80, 110], stun: 26, block: 14, kb: [7, -5], launch: 1, kd: 1, wall: 1 })]; },
+    hits(s, f, o) { return [F(f, 74, { at: [14, 15], box: [18, -70, 80, 110], stun: 26, block: 14, kb: [7, -5], launch: 1, kd: 1, wall: 1 })]; },
     anim: [[0, 'f_curl'], [8, 'f_inhale2'], [14, 'f_noon'], [24, 'f_noon'], [34, 'f_guard']],
     ai: { role: 'super', range: [0, 420] },
   },
@@ -615,7 +615,7 @@ const moves = [
     tick(s, f, o, t) {
       const n = heelKicks(f), k = Math.floor((t - 9) / 6); if (t < 9 || k >= n) { if (t >= 9 + n * 6) f.vx *= 0.7; return; }
       const H = HEIGHTS[heelHeight(f, k)];
-      if ((t - 9) % 6 < 3) { jet(s, f, H.h === 'high' ? 14 : H.h === 'low' ? -4 : 0, { reach: 100, oy: H.h === 'low' ? 16 : H.h === 'mid' ? 48 : 60, pad: 9, w0: 8, w1: 14, dmg: 22, look: 7 }); f.vx = Math.abs(o.x - f.x) > 46 ? 7.5 * f.face : 1.5 * f.face; } else f.vx *= 0.6;
+      if ((t - 9) % 6 < 3) { jet(s, f, H.h === 'high' ? 14 : H.h === 'low' ? -4 : 0, { reach: 100, oy: H.h === 'low' ? 16 : H.h === 'mid' ? 48 : 60, pad: 9, w0: 8, w1: 14, dmg: 19, look: 7 }); f.vx = Math.abs(o.x - f.x) > 46 ? 7.5 * f.face : 1.5 * f.face; } else f.vx *= 0.6;
     },
     hits(s, f, o) {
       const n = heelKicks(f), k = Math.floor((f.t - 9) / 6); if (f.t < 9 || k >= n) return [];

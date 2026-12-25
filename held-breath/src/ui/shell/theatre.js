@@ -46,13 +46,13 @@ export function theatreScreen(ctx, arg, data) {
   const note = h('p.sh-deck-note', { role: 'status' });
   const extra = h('div.sh-deck-extra');
   const bTake = button('Take over from here', takeOver, 'sh-ghost'), bCopy = button('Copy replay code', copy, 'sh-ghost'), bRec = canRecord(ctx.stage.canvas) ? button('Record clip', record, 'sh-ghost') : null;
-  const again = setup ? button('Rematch', () => ctx.fight({ ...setup, match: { ...setup.match, seed: (Math.random() * 2 ** 31) | 0 } }), '', { 'data-sound': 'start' }) : null;
+  const up = setup?.from === 'climb', again = setup && !up ? button('Rematch', () => ctx.fight({ ...setup, match: { ...setup.match, seed: (Math.random() * 2 ** 31) | 0 } }), '', { 'data-sound': 'start' }) : null;
   const deck = h('div.sh-deck', null,
     h('div.sh-track', null, marks, fill, range),
     h('div.sh-tools', null, h('div.sh-tools-l', null, tool('turnB', 'Previous turn', () => jump(-1)), tool('stepB', 'Back one frame', () => frame(-1)), bPlay, tool('stepF', 'Forward one frame', () => frame(1)), tool('turnF', 'Next turn', () => jump(1)), bLoop),
       h('div.sh-tools-m', null, turnLabel, time), h('div.sh-speeds', { role: 'group', 'aria-label': 'Speed' }, bSpeed)),
     extra, note,
-    h('div.sh-deck-act', null, again, button(setup ? 'Change fighters' : 'Back to replays', () => (setup ? ctx.go(setup.from || 'play') : ctx.go('replays')), again ? 'sh-ghost' : ''), !rep.custom && [bTake, bCopy], bRec, button('Title', () => ctx.go(''), 'sh-ghost')));
+    h('div.sh-deck-act', null, again, button(up ? 'Back to the climb' : setup ? 'Change fighters' : 'Back to replays', () => (setup ? ctx.go(setup.from || 'play') : ctx.go('replays')), again ? 'sh-ghost' : ''), !rep.custom && [bTake, bCopy], bRec, button('Title', () => ctx.go(''), 'sh-ghost')));
   const el = h('div.sh-theatre', { 'data-mode': 'cinema', 'data-bill': '1' }, h('div.sh-lb.sh-lb-t', { 'aria-hidden': 'true' }), h('div.sh-lb.sh-lb-b', { 'aria-hidden': 'true' }), h('div.sh-tap', { onclick: () => (cinema ? reveal() : toggle()), 'aria-hidden': 'true' }), card, verdict, skip, deck);
 
   // with the tools out, the picture moves up to sit on top of them instead of playing behind them
@@ -106,7 +106,7 @@ export function theatreScreen(ctx, arg, data) {
   function takeOver() {
     playing = false; hud(); const n = reel.turn, prefix = rep.log.slice(0, n);
     const as = (i) => button(named(i), () => ctx.fight({
-      match: { a: rep.a, b: rep.b, seed: rep.seed, stage: rep.stage }, log: prefix, from: 'play', level: setup?.level ?? 1,
+      match: { a: rep.a, b: rep.b, seed: rep.seed, stage: rep.stage, ...(rep.mods ? { mods: rep.mods } : {}) }, log: prefix, from: 'play', level: setup?.level ?? 1,
       players: [0, 1].map((k) => (k === i ? { type: 'human', name: 'You' } : { type: 'ai', level: setup?.level ?? 1, name: LEVELS[setup?.level ?? 1].name })),
     }), 'sh-ghost');
     put(extra, h('p', null, `Fight on from the start of turn ${n + 1}. Who are you?`), h('div.sh-row', null, as(0), as(1), h('button.sh-mini', { type: 'button', onclick: () => { put(extra); bTake.focus(); } }, 'Never mind')));

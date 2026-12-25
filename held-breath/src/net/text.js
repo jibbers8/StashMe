@@ -15,6 +15,7 @@ export const ERR = {
   taken: 'This code is already in use. Host again to get a new one.',
   full: 'Somebody else has already joined this match.',
   version: 'You and your opponent have different versions of the game. Reload the page on both sides, then start again.',
+  outgrown: 'This match was started under an earlier version of the rules, so it cannot be finished. Start a new one.',
   cheat: 'The move your opponent opened is not the one they sealed. The match was stopped.',
   desync: 'The two games no longer agree, even after replaying the whole match. The match was stopped. Your replay is safe.',
   moved: 'This match is open in another tab or on another device. Continue it there.',

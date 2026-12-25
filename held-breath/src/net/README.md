@@ -129,8 +129,9 @@ the current plan by itself when `deadline()` passes. That needs no rule, it is t
 - Actions then go through the engine's `sanitize`, so an illegal one becomes `wait`/`keep` on both machines.
 - Each client keeps a referee copy of the sim. Every message carries `turn:hash`. On a mismatch each side replays the whole log and compares
   again; only if both have done so and still differ is it a `desync`.
-- Before the match both sides compare a fingerprint of the rules (numbers of every move of the two fighters plus a short scripted fight), so two
-  different versions of the page refuse each other with `version` instead of drifting apart.
+- Before the match both sides compare a fingerprint of the rules (`sim.RULES`, numbers of every move of the two fighters plus a short scripted fight), so two
+  different versions of the page refuse each other with `version` instead of drifting apart. A saved match remembers the `RULES` it was begun
+  under; after a change `saved()` marks it `old` and `resume()` ends in `version`.
 - `room` and `db` send **absolute state**, never deltas: my hello, my current seal, my recent openings (in `db`, all of them), my hash, and a
   growing number `n`. Only the newest `n` counts, so drops, duplicates and reordering need no special handling. In `room` the packet also says
   which `n` it has seen, and both repeat theirs until it is acknowledged.

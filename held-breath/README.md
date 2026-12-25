@@ -6,6 +6,11 @@ act again. When it is over, the whole fight plays back once at full speed.
 Four fighters, four things to own: **Dolmen** (earth) owns solids, **Ondra** (water) owns quantity and phase, **Vesk** (fire)
 owns time, **Ilo** (air) owns vectors.
 
+## Ways to play
+- **Climb**: seven bouts alone, a boss at the fourth and seventh, one new teaching after every win, colours and harder tiers to unlock
+- **Play** against the computer, **Two players** on one device, or **Online**
+- **Learn** has eight short lessons; every finished fight can be watched, saved and shared as a code
+
 ## Run it
 Any static server works; there is no build step and there are no dependencies.
 ```bash

@@ -227,6 +227,13 @@ test('strangers who know the code cannot take part, replay old packets, or crash
   const c = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy', name: 'Cy' });
   const [x, y] = await Promise.all([view(a, lcg(1), { slow: 8 }), view(b, lcg(2), { slow: 8 })]); clearInterval(pest); assert.ok(k > 20); assert.deepEqual(x.hashes, y.hashes); await until(() => c.status === 'error', 'third player'); assert.equal(c.error.code, 'full'); await closeAll(a, b, c);
 });
+test('the version of the rules is part of the handshake, and a saved match from other rules cannot go on', async () => {
+  const next = { ...S, RULES: S.RULES + 1 }, hub = new Hub(4, { drop: 0 }), store = new Store(), p = hub.page(), a = netOf({ room: p.ns }, store).host({ mode: 'room', fighter: 'dummy' });
+  const odd = netOf({ room: hub.page().ns }, new Store(), {}, { sim: next }).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await until(() => odd.status === 'error', 'refused'); assert.equal(odd.error.code, 'version');
+  const b = netOf({ room: hub.page().ns }).join({ mode: 'room', code: a.code, fighter: 'dummy' }); await a.ready; await b.ready; await Promise.all([a.link.exchange(0, act('wait', { n: 8 })), b.link.exchange(0, act('wait', { n: 8 }))]); p.crash(); a.close();
+  const same = await netOf({}, store).saved(); assert.equal(same.length, 1); assert.equal(same[0].old, false);
+  const later = netOf({ room: hub.page().ns }, store, {}, { sim: next }), list = await later.saved(); assert.equal(list[0].old, true); const c = later.resume(list[0]); assert.equal(c.status, 'error'); assert.equal(c.error.code, 'version'); assert.match(c.error.text, /earlier version of the rules/); await closeAll(b, c, odd);
+});
 test('an illegal but correctly sealed move becomes a wait on both machines', async () => {
   const s = new Store(), { a, b } = await crooked(async (p, { rec }) => { if (p.t !== undefined && p.b === 0) { const n = 'cd'.repeat(16), m = 'rupture:a=99999'; if (p.t === 0 && p.h) p.h = await tag('act', rec().mid, 1, 0, m, n); if (p.o[0]) p.o[0] = m + '|' + n; } return p; }, { storage: s });
   b.link.exchange(0, act('jab')).catch(() => {}); const got = await within(a.link.exchange(0, act('jab')), 3000, 'illegal'); assert.equal(got.m, 'wait'); await closeAll(a, b);

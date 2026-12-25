@@ -60,11 +60,16 @@ Tests: every move fires from a legal state, turns reopen, no NaN, params at extr
 `opts: { ghosts: [{state, i, alpha, tint}], path: [...], shake, focus, t, hideFighters }`. Ghosts are translucent fighters (and their objects) from forecast states. Fixed look: pixel art per docs/PIXEL.md. Four stages, one per element, indexes 0..3 in order earth, water, fire, air.
 
 ## Match UI API
-`createMatchView(root, { match:{a,b,seed,stage}, players:[{type:'human'|'ai'|'remote', level?, link?, name}], renderer, audio, onEnd(result), replay? })` → `{ destroy(), state(), log }`. Log entry = the two sanitized actions; `{v:1,a,b,seed,stage,log}` is a replay.
+`createMatchView(root, { match:{a,b,seed,stage,mods?}, players:[{type:'human'|'ai'|'remote', level?, style?, link?, name, title?}], renderer, audio, onEnd(result), replay? })` → `{ destroy(), state(), log }`. Log entry = the two sanitized actions; `{v:1,a,b,seed,stage,log}` is a replay.
 Forecast: clone the state, commit your action + the guessed opponent action, step until the next open turn or 90 ticks, keep every state, loop it as ghosts.
 
+
+`createMatch({ a, b, seed, stage, mods? })`: `mods` adds rules to one match, as plain data: `{ w: [conditions], p: [[seat 0], [seat 1]], hp: [n, n], max: [n, n], look: [n, n] }`,
+ids from `MODS` in `src/sim/mods.js`. Without it a match is exactly what it always was (`test/mods.test.mjs`). `RULES` is the version of the rules: replay codes, saved
+fights and online matches carry it and refuse other versions. Raise it whenever the same choices would lead to a different fight.
+
 ## AI API
-`think(state, i, { level:0..3, budgetMs, rng })` → `Promise<action>`; synchronous core `decide(state,i,opts)`. Runs in the page (yielding every ~8 ms) and in node.
+`think(state, i, { level:0..3, style?, budgetMs, rng })` → `Promise<action>`; synchronous core `decide(state,i,opts)`. Runs in the page (yielding every ~8 ms) and in node.
 ## Audio API
 `createAudio()` → `{ unlock(), event(e, s), ui(name), ambience(stage), setVolume({master,sfx,music}), hush(on) /* the held breath while planning */ }`.
 ## Net API

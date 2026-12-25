@@ -1,5 +1,7 @@
 // Everything the shell says and the colours it says it in. Copy lives here so it can be read in one sitting.
 import { FIGHTERS, OBJECTS } from '../../sim/index.js';
+import { isExact } from '../match/words.js';
+import { valueText } from '../match/params.js';
 export const KINDS = ['earth', 'water', 'fire', 'air'];
 
 /** One flat ink per element, as if each poster were pulled with a single plate. on: text on the field, deep: the darkest tone. */
@@ -31,11 +33,11 @@ export const GROUPS = [
   ['strike', 'Strikes'], ['element', 'Element'], ['guard', 'Defence'], ['move', 'Movement'], ['super', 'Supers'],
 ];
 export const PARAM = { aim: 'aim it', slider: 'set', toggle: 'choose', choice: 'choose', pad: 'steer it' };
-const unit = { px: ' px', t: ' ticks' };
+/** what a setting of a move offers. Times and distances are words, and numbers only for people who asked for them in the settings */
 export function paramWords(q) {
-  const n = q.name || q.id;
-  if (q.type === 'aim') return `${n}: aim from ${q.min}\u00b0 to ${q.max}\u00b0${q.pow ? ', and how hard' : ''}`;
-  if (q.type === 'slider') return `${n}: ${q.min} to ${q.max}${unit[q.unit] || ''}`;
+  const n = q.name || q.id, span = (a, b) => (a === b ? a : `${a} to ${b}`);
+  if (q.type === 'aim') return isExact() ? `${n}: aim from ${q.min}\u00b0 to ${q.max}\u00b0${q.pow ? ', and how hard' : ''}` : `${n}: aim it${q.pow ? ', and choose how hard' : ''}`;
+  if (q.type === 'slider') return isExact() ? `${n}: ${q.min} to ${q.max}${{ px: ' px', t: ' ticks' }[q.unit] || ''}` : q.unit === 'px' && q.min < 0 ? `${n}: ${q.max > 0 ? 'back or forward' : 'how far back'}` : `${n}: ${span(valueText(q, q.min), valueText(q, q.max))}`;
   if (q.type === 'toggle' || q.type === 'choice') return `${n}: ${q.opts.join(' or ')}`;
   return `${n}: any direction`;
 }
@@ -63,7 +65,8 @@ export const FLOORS = [
 
 export const RULES = [
   ['Both choose, then time moves', 'You and your opponent pick one move each, in secret. When both are locked in, the fight runs in real time until somebody is able to act again. Then it stops and you choose once more.'],
-  ['Quick moves let you see', 'A turn opens as soon as either of you is free. If your move is shorter, you get to look at what they are in the middle of and answer it. Big moves hit harder and tell the other side more.'],
+  ['Nearly free counts as free', 'Whoever recovers within the next few moments chooses in the same turn as the other player. Their move is locked in now and begins by itself the instant they recover, so the quicker one still gets their head start.'],
+  ['Quick moves let you see', 'If you recover well before they do, the turn is yours alone: you look at what they are in the middle of and answer it. Big moves hit harder, but they leave you watching while the other side picks.'],
   ['Strike, guard, throw', 'Guard stops strikes. Throws go straight through guard. A strike or a jump beats a throw. Everything else is timing and distance.'],
   ['The ghost is a guess', 'Before you lock in, a pale preview shows what happens if your opponent does what you think they will. Change your guess about them as often as you like. They can always do something else.'],
   ['Being hit is still a choice', 'Sway pushes you in a direction and grows stronger as the combo goes on. Brace softens the next hit but holds you there longer. Rupture throws them off completely, once its meter is full.'],

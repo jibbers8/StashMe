@@ -67,7 +67,7 @@ function playLesson(ctx, L) {
     for (const c of el2) { const on = want.includes(c.dataset.id) && !moving; found ||= on; c.classList.toggle('sh-hint', on); }
     const cat = want[0] && FIGHTERS[L.a] && !found && P ? moveDef({ kind: q.hintGuess ? L.b : L.a }, want[0])?.cat : null;
     for (const t of area.querySelectorAll('[data-g]')) t.classList.toggle('sh-hint', !!cat && t.dataset.g === cat && !moving);
-    for (const [sel, flag] of [['.mv-extras > .mv-x:first-child', q.hintFeint], ['.mv-rhead', q.hintGuess && !there]]) for (const t of area.querySelectorAll(sel)) t.classList.toggle('sh-hint', !!flag && !moving && (sel !== '.mv-rhead' || t === [...area.querySelectorAll(sel)][1]));
+    for (const [sel, flag] of [['.mv-extras > .mv-x:first-child', q.hintFeint], ['.mv-rhead', q.hintGuess && !there]]) for (const t of area.querySelectorAll(sel)) t.classList.toggle('sh-hint', !!flag && !moving);
   }, 220);
   return {
     el, open: true, owns: true, theme: L.a, title: L.title,

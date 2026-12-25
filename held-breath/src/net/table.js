@@ -86,6 +86,6 @@ export function createTable(env, rec, hooks) {
 
 /** the part of a saved record every mode starts from */
 export function newRecord(env, mode, code, me, o) {
-  return { v: 1, mode, code, me, n: 0, at: env.now(), tab: env.hex(8), nm: cleanName(o.name), f: o.fighter, st: o.stage | 0, ck: o.clock | 0, peer: null, share: '', hs: '', gs: '', mid: '', match: null, log: [], openedAt: 0, result: null };
+  return { v: 1, rr: env.rules, mode, code, me, n: 0, at: env.now(), tab: env.hex(8), nm: cleanName(o.name), f: o.fighter, st: o.stage | 0, ck: o.clock | 0, peer: null, share: '', hs: '', gs: '', mid: '', match: null, log: [], openedAt: 0, result: null };
 }
 export const summary = (r) => ({ mode: r.mode, code: r.code, me: r.me, name: r.nm, fighter: r.f, peerName: r.peer ? r.peer.nm : '', peerFighter: r.peer ? r.peer.f : '', turn: r.log.length, at: r.at });

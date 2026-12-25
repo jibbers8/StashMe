@@ -1,9 +1,11 @@
 // Replay codes: a whole fight as one line of text. A replay is only the two choices of every turn, so it packs small.
 //   HB1d.<base64url of raw deflate>   or   HB1p.<base64url of plain JSON>
-// JSON body: [a, b, seed, stage, [move table], [turn, ...], [nameA, nameB]] where a table row is "id,param,param" and a choice is
+// JSON body: [a, b, seed, stage, [move table], [turn, ...], [nameA, nameB], rules, mods] where a table row is "id,param,param" and a choice is
 // [row, value, value, ..., dx, dy, feint] with trailing zeros cut. Parameter names travel in the table, so a code can be read
-// even by a version whose moves have changed.
-import { FIGHTERS } from '../../sim/index.js';
+// even by a version whose moves have changed. `rules` is RULES of the sim it was played under (codes from before it existed count as
+// 1): under other rules the same choices make a different fight, so such a code is refused rather than shown wrongly. `mods` are the
+// rules added to this one match, [[conditions], [[seat 0], [seat 1]], [health], [most health], [colours]], left out when there are none.
+import { FIGHTERS, MODS, RULES, cleanMods } from '../../sim/index.js';
 const KINDS = ['earth', 'water', 'fire', 'air'];
 
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -15,19 +17,22 @@ async function pump(u8, stream) {
   const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
 }
 
+export const OLD_CODE = 'This fight comes from an earlier version of the game. The rules have changed since, so it can no longer be shown the way it happened.';
 export function pack(rep) {
-  const table = [], index = {};
+  const table = [], index = {}, m = cleanMods(rep.mods, rep.a, rep.b);
   const act = (x) => {
     if (!x || !x.m) return 0;
     const keys = Object.keys(x.p || {}), row = [x.m, ...keys].join(','); if (index[row] === undefined) index[row] = table.push(row) - 1;
     const v = [index[row], ...keys.map((k) => x.p[k]), x.dx || 0, x.dy || 0, x.fe ? 1 : 0]; while (v.length > 1 && v[v.length - 1] === 0) v.pop();
     return v.length === 1 ? v[0] + 1 : v; // a bare number is a move with nothing else to say
   };
-  return [KINDS.indexOf(rep.a), KINDS.indexOf(rep.b), rep.seed | 0, rep.stage | 0, table, rep.log.map((t) => [act(t[0]), act(t[1])]), rep.names || []];
+  return [KINDS.indexOf(rep.a), KINDS.indexOf(rep.b), rep.seed | 0, rep.stage | 0, table, rep.log.map((t) => [act(t[0]), act(t[1])]), rep.names || [], rep.rules ?? RULES, ...(m ? [[m.w, m.p, m.hp, m.max, m.look]] : [])];
 }
 export function unpack(j) {
   const bad = () => { throw new Error('This code does not describe a fight.'); };
   if (!Array.isArray(j) || !KINDS[j[0]] || !KINDS[j[1]] || !Array.isArray(j[4]) || !Array.isArray(j[5]) || j[5].length > 6000) bad();
+  const rules = j[7] === undefined ? 1 : j[7] | 0; if (rules !== RULES) throw Object.assign(new Error(rules < RULES ? OLD_CODE : 'This fight was recorded with a newer version of the game. Reload the page and try again.'), { old: rules < RULES });
+  const x = j[8]; let mods = null; if (x !== undefined && x !== null) { if (!Array.isArray(x)) bad(); for (const id of [x[0], x[1]].flat(3)) if (typeof id !== 'string' || !MODS[id]) throw new Error('This fight was played with a rule this version does not know. Reload the page and try again.'); mods = cleanMods({ w: x[0], p: x[1], hp: x[2], max: x[3], look: x[4] }, KINDS[j[0]], KINDS[j[1]]); }
   const table = j[4].map((r) => { if (typeof r !== 'string' || r.length > 80) bad(); const [m, ...keys] = r.split(','); if (![m, ...keys].every((k) => /^[a-zA-Z]\w*$/.test(k))) bad(); return { m, keys }; });
   const int = (v) => (Number.isFinite(v) ? Math.round(v) : 0);
   const act = (v) => {
@@ -36,7 +41,7 @@ export function unpack(j) {
     const n = row.keys.length + 1; return { m: row.m, p, dx: int(v[n]), dy: int(v[n + 1]), fe: v[n + 2] ? 1 : 0 };
   };
   const names = Array.isArray(j[6]) ? j[6].slice(0, 2).map((x) => String(x).slice(0, 24)) : [];
-  return { v: 1, a: KINDS[j[0]], b: KINDS[j[1]], seed: j[2] | 0, stage: Math.min(3, Math.max(0, j[3] | 0)), log: j[5].map((t) => [act(t[0]), act(t[1])]), names };
+  return { v: 1, a: KINDS[j[0]], b: KINDS[j[1]], seed: j[2] | 0, stage: Math.min(3, Math.max(0, j[3] | 0)), rules, ...(mods ? { mods } : {}), log: j[5].map((t) => [act(t[0]), act(t[1])]), names };
 }
 export async function encodeReplay(rep) {
   const raw = new TextEncoder().encode(JSON.stringify(pack(rep)));

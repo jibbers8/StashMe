@@ -11,14 +11,14 @@ const use = (i, m, p = {}) => (s) => ({ ...act(m), p: { ...defaults(s, i, m), ..
 const stand = (x0, x1) => (s) => { s.f[0].x = x0; s.f[1].x = x1; };
 const rock = (n) => byName('earth', n)?.id;
 const still = () => act('wait', { n: 30 });
-/** just hit by a palm, with more on the way */
-function mid(s) { stand(-28, 28)(s); playTurn(s, [act('wait', { n: 30 }), use(1, 'w_palm')(s)]); }
-const chase = (s) => use(1, 'w_lash')(s);
+/** thrown off your feet by a long, slow move, with more on the way */
+function mid(s) { stand(-50, 50)(s); playTurn(s, [act('wait', { n: 30 }), use(1, 'w_reach')(s)]); }
+const chase = (s) => use(1, 'w_lash', { d: 170 })(s);
 const slab = (T) => T.state.o.some((o) => o.own === 0 && !o.dead);
 
 export const LESSONS = [
   {
-    id: 'time', title: 'Time waits for you', blurb: 'Lock in a move and watch time run.', gist: 'Time only runs while somebody is busy. As soon as either of you can act, it stops and you choose again.', a: 'fire', b: 'water', stage: 2,
+    id: 'time', title: 'Time waits for you', blurb: 'Lock in a move and watch time run.', gist: 'Time runs until one of you can act, then it stops and you choose. If the other one is nearly free, they choose in the same turn, and their move begins the instant they recover.', a: 'fire', b: 'water', stage: 2,
     steps: [
       { say: 'Time is stopped. Pick Step, set how far, then commit.', more: 'Step is under Movement.', hint: ['step'], scene: stand(-170, 120), done: (T) => T.used[0].m === 'step' || 'That works, but find Step under Movement first.', well: 'Time ran, and stopped when you could act again.' },
       { say: 'Get close enough and land a Flint.', more: 'It is your quickest strike. Step closer again if you need to: nobody is counting.', hint: ['f_flint'], done: (T) => T.hit(1) || (T.used[0].m === 'f_flint' ? 'Too far away. Step closer, then try again.' : false), well: 'Clean hit.' },
@@ -27,7 +27,7 @@ export const LESSONS = [
   {
     id: 'ghost', title: 'The ghost is a guess', blurb: 'See the next moment before it happens, if you are right.', gist: 'The forecast is exactly right about your move and only as good as your guess about theirs. Try a few guesses before you commit.', a: 'fire', b: 'water', stage: 1,
     steps: [
-      { say: 'The pale figures act out what you think comes next. Open their side and guess that they will Guard.', more: 'Press Tab, or the lower row beside the timeline, then choose Guard.', hintGuess: true, hint: ['guard'], scene: stand(-30, 30), foe: use(1, 'guard'), peek: (P) => P.acts[1 - P.me].m === 'guard', done: () => 'Not yet: before you commit, set your guess about them.', well: 'Now the ghosts show your strike being stopped.' },
+      { say: 'The pale figures act out what you think comes next. Open their side and guess that they will Guard.', more: 'Press Tab, or the button that shows your guess about them, then choose Guard.', hintGuess: true, hint: ['guard'], scene: stand(-30, 30), foe: use(1, 'guard'), peek: (P) => P.acts[1 - P.me].m === 'guard', done: () => 'Not yet: before you commit, set your guess about them.', well: 'Now the ghosts show your strike being stopped.' },
       { say: 'If they guard, a strike will not do. Go back to your side and pick Brand, your throw.', hint: ['grab'], foe: use(1, 'guard'), done: (T) => (T.used[0].m === 'grab' && T.hit(1)) || 'They guarded, just as you guessed. A throw goes straight through a guard.', well: 'Good read.' },
       { say: 'Guess again, commit, and see what they really do.', more: 'This time they have something else in mind. That is why it is only a guess.', scene: stand(-60, 60), foe: use(1, 'step', { d: -110 }), done: () => true, well: 'You saw your guess first, and then the truth.' },
     ],
@@ -41,16 +41,16 @@ export const LESSONS = [
     ],
   },
   {
-    id: 'tempo', title: 'Quick moves see more', blurb: 'Let them miss, then make them pay.', gist: 'If your move ends first, you see what they are stuck in. Big moves hit hard, but they tell the other side everything.', a: 'fire', b: 'water', stage: 1,
+    id: 'tempo', title: 'Quick moves see more', blurb: 'Let them miss, then make them pay.', gist: 'If your move ends well before theirs, the turn is yours alone and you see what they are stuck in. If you both end close together, you both choose blind.', a: 'fire', b: 'water', stage: 1,
     steps: [
-      { say: 'They are about to swing something big from too far away. Wait a moment, about ten ticks.', more: 'Wait is under Movement. A short wait is the cheapest way to look.', hint: ['wait'], scene: stand(-125, 125), foe: use(1, 'w_reach', { d: 80 }), done: (T) => (modeOf(T.state, T.state.f[0]) === 'free' && modeOf(T.state, T.state.f[1]) === 'busy' && T.state.f[1].t <= 15) || 'By now they are nearly finished. Try a shorter wait.', well: 'You can act and they cannot.' },
-      { say: 'They are stuck in the middle of Long Reach. Step in close, then hit them before it ends.', more: 'Step nearly all the way, then use Flint.', hint: ['step', 'f_flint'], foe: use(1, 'guard'), done: (T) => T.hit(1) || (T.hit(0) ? 'You walked into it. Let it miss first.' : modeOf(T.state, T.state.f[1]) === 'free' ? 'They recovered in time. Try again and spend fewer ticks on the way.' : false), well: 'Punished.' },
+      { say: 'They are about to swing something big from too far away. Wait a moment.', more: 'Wait is under Movement. Set it to short: a short wait is the cheapest way to look.', hint: ['wait'], scene: stand(-85, 85), foe: use(1, 'w_reach', { d: 80 }), done: (T) => (modeOf(T.state, T.state.f[0]) === 'free' && modeOf(T.state, T.state.f[1]) === 'busy' && T.state.f[1].t <= 15) || 'By now they are nearly finished. Try a shorter wait.', well: 'You can act and they cannot.' },
+      { say: 'They are stuck in the middle of Long Reach, and this turn is yours alone. Hit them before it ends.', more: 'You need something that covers the distance. Lance Heel carries you there.', hint: ['f_lance'], foe: use(1, 'guard'), done: (T) => T.hit(1) || (T.hit(0) ? 'You walked into it. Let it miss first.' : modeOf(T.state, T.state.f[1]) === 'free' ? 'They recovered in time. Try again with something that gets there sooner.' : false), well: 'Punished.' },
     ],
   },
   {
-    id: 'hurt', title: 'When you are being hit', blurb: 'Three things to do while somebody is hitting you.', gist: 'Sway to end up somewhere better, Brace to hurt less, Rupture to get out. The meter for Rupture fills slowly, so choose the moment.', a: 'fire', b: 'water', stage: 2,
+    id: 'hurt', title: 'When you are being hit', blurb: 'Three things to do while somebody is hitting you.', gist: 'After a light hit you choose your next move as usual. When a hit lifts you, sway to end up somewhere better, brace to hurt less, or rupture to get out. The Rupture meter fills slowly, so choose the moment.', a: 'fire', b: 'water', stage: 2,
     steps: [
-      { say: 'You have been hit, and you still get to choose. Sway: lean away from them.', more: 'Drag the pad, or use the arrow keys, then commit.', hint: ['keep'], scene: mid, foe: chase, done: (T) => (T.used[0].m === 'keep' && T.used[0].dx < -20) || 'Pick Sway and pull it to the left, away from them.', well: 'The next hit carries you that way. It gets stronger as a combo goes on.' },
+      { say: 'You are in the air and cannot act, but you still get a choice. Sway: lean away from them.', more: 'Drag the pad, or use the arrow keys, then commit. After a light hit you simply choose a new move.', hint: ['keep'], scene: mid, foe: chase, done: (T) => (T.used[0].m === 'keep' && T.used[0].dx < -20) || 'Pick Sway and pull it to the left, away from them.', well: 'The next hit carries you that way. It gets stronger as a combo goes on.' },
       { say: 'Here it comes again. This time Brace.', more: 'The next hit does about a third less.', hint: ['brace'], scene: mid, foe: chase, done: (T) => T.used[0].m === 'brace' || 'Pick Brace this time.', well: 'You are held a little longer, but you keep more of your health.' },
       { say: 'Your Rupture meter is full. Burst out.', more: 'It throws them off and empties the meter.', hint: ['rupture'], scene: mid, foe: chase, done: (T) => T.used[0].m === 'rupture' || 'Pick Rupture. The meter is full.', well: 'Free again, and they are the one in the air.' },
     ],
@@ -76,7 +76,7 @@ export const LESSONS = [
     steps: [
       { say: 'Pick Lance Heel, switch on Feint, and commit.', more: 'The feint costs one Breath. You may drop the kick if a turn opens before it lands.', hint: ['f_lance'], hintFeint: true, scene: stand(-34, 34), foe: use(1, 'wait', { n: 5 }), done: (T) => T.used[0].fe === 1 || 'Switch on Feint before you commit.', well: 'They moved first, so time stopped in the middle of your kick.' },
       { say: 'They saw the kick and now they will guard. Drop it and throw them instead.', more: 'Choosing something new cancels the kick. Your throw is Brand.', hint: ['grab'], foe: use(1, 'guard'), done: (T) => T.used[0].m === 'grab' || 'Do not finish the kick. Pick Brand.', well: 'They guarded a kick that never came.' },
-      { say: 'Here you kicked too early and missed. Spend a Breath: Exhale.', more: 'It cuts the recovery short, so you are ready before they reach you.', hint: ['exhale'], scene: (s) => { stand(-130, 130)(s); playTurn(s, [use(0, 'f_lance')(s), act('wait', { n: 16 })]); }, foe: use(1, 'step', { d: 120 }), done: (T) => T.used[0].m === 'exhale' || 'Pick Exhale.', well: 'Four ticks later you can act again.' },
+      { say: 'Here you set off Flashpoint and nobody was there. Spend a Breath: Exhale.', more: 'A big miss leaves you open for a long time. Exhaling cuts it short, so you are ready before they reach you.', hint: ['exhale'], scene: (s) => { stand(-130, 130)(s); playTurn(s, [use(0, 'f_flash')(s), act('wait', { n: 9 })]); }, foe: use(1, 'step', { d: 120 }), done: (T) => T.used[0].m === 'exhale' || 'Pick Exhale.', well: 'Four ticks later you can act again.' },
     ],
   },
 ];

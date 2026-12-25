@@ -14,6 +14,7 @@ import { createCamera, HALF } from './camera.js';
 import { createStage } from './stage.js';
 import { drawFloor, drawFlames, shadow } from './floor.js';
 import { looksReady } from './looks.js';
+import { wear } from './coats.js';
 import { createMatch, moveDef, defaults, OBJECTS, FIGHTERS, commit, step as simStep } from '../sim/index.js';
 
 const { bone, stone, fire, frost, sea, volt, char, clay } = I, HARD = { stone: 1, rock: 1, ice: 1, wood: 1, mud: 1, glass: 1, metal: 1, sand: 1 };
@@ -41,9 +42,9 @@ export function createRenderer(canvas) {
   function figure(q, f, foe, x, y, K, clock, ghost) {
     const look = lookOf(f.kind), m = f.st === 'move' ? moveDef(f, f.m) : null, act = f.st + (f.m || '') + (f.kd || ''), restart = act !== q.act || f.t < q.t; if (restart) { if (q.act && !ghost) { copyPose(q.from, q.v); q.age = 0; } else q.age = 9; q.act = act; } q.t = f.t;
     const t = heldTick(f, m), young = !ghost && q.age < 2 && f.st !== 'hit' && t < 3 && (!m || m.startup > 4), calm = f.st === 'idle' && f.ground, beat = Math.floor(clock / (calm ? 9 : 3)), air = f.ground ? 0 : 1 + Math.round(f.vy / 3);
-    const key = `${f.kind}${K}|${f.face}|${act}|${t}|${young}|${air}|${ghost ? 0 : beat}|${f.hp > 0}|${f.fx.frozen > 0}`; q.look = look; if (key === q.key) return q; q.key = key;
+    const key = `${f.kind}${f.look || ''}:${K}|${f.face}|${act}|${t}|${young}|${air}|${ghost ? 0 : beat}|${f.hp > 0}|${f.fx.frozen > 0}`; q.look = look; if (key === q.key) return q; q.key = key;
     poseFor(f, look, t, calm || f.st === 'held' ? beat * 9 : clock, ghost ? null : q.mem, q.v, foe); if (young) crossfade(q.v, q.from, 0.5); solve(q.v, look, x, y, f.face, q.J, q.mem.squash > 0 ? 0.55 : 0);
-    const L = ghost ? stillCloth(clock, f.vx, f.vy, f.face, y > -40 ? 0 : 1e9) : q.cloth.L; try { paintFigure(q.s, q.J, look, { x, y, K, f, t: clock, L }); } catch (err) { oops('figure ' + f.kind, err); }
+    const L = ghost ? stillCloth(clock, f.vx, f.vy, f.face, y > -40 ? 0 : 1e9) : q.cloth.L; try { paintFigure(q.s, q.J, look, { x, y, K, f, t: clock, L }); if (f.look) wear(q.s, f.kind, f.look); } catch (err) { oops('figure ' + f.kind, err); }
     q.px = x; q.py = y; q.smear = null; if (m && !ghost && t >= m.startup - 1 && t <= m.startup + 1 && (m.cat === 'strike' || m.cat === 'super')) q.smear = smearOf(q, f, look, x, y, t); return q;
   }
   /** the path of the fastest limb over the last three ticks, if it is fast enough to blur */
@@ -125,6 +126,7 @@ export function createRenderer(canvas) {
       case 'armor': fx.burst('chips', e.x, e.y, { n: 5, speed: 4 }); fx.flash(e.x, e.y, 34, '#efbd5b', 6); break;
       case 'crush': fx.flash(e.x, e.y, 90, '#ff3f7f', 10); fx.ring(e.x, e.y, { r0: 10, r1: 100, life: 18, color: '#ff3f7f', w: 5 }); fx.shake(0.45); break;
       case 'slam': fx.burst('dust', e.x, e.y, { n: 10, dir: e.dir > 0 ? 180 : 0, spread: 120, color: D, speed: 4, size: 9 }); fx.burst('chips', e.x, e.y, { n: 9, dir: e.dir > 0 ? 160 : 20, spread: 100 }); fx.shake(0.45); break;
+      case 'mod': fx.ring(e.x, e.y, { r0: 6, r1: 46, life: 14, color: '#fdf6e3', w: 3 }); fx.burst('spark', e.x, e.y, { n: 6, speed: 5, color: ['#fdf6e3', '#ffea8c'] }); break; // a teaching did its work
       case 'rupture': fx.ring(e.x, e.y, { r0: 14, r1: 150, life: 20, color: '#ff3f7f', w: 7 }); fx.ring(e.x, e.y, { r0: 6, r1: 96, life: 16, color: '#fdf6e3', w: 4 }); fx.burst('spark', e.x, e.y, { n: 16, speed: 10, color: ['#ff3f7f', '#fdf6e3'] }); fx.shake(0.4); break;
       case 'ko': koT = 0; fx.flash(e.x, e.y, 110, '#fdf6e3', 14); fx.ring(e.x, e.y, { r0: 20, r1: 260, life: 34, color: '#fdf6e3', w: 9 }); fx.shake(0.7); fx.kick(e.dir * 10, 0); if (flashes) impact = { t: T, el: 'fire', x: e.x, y: e.y, i: e.i }; break;
       case 'clack': fx.burst('spark', e.x, e.y, { n: 6, speed: 6 }); break;
@@ -223,9 +225,9 @@ export function createRenderer(canvas) {
     if (!at) { at = JSON.parse(JSON.stringify(f)); if (m && (at.st !== 'move' || at.m !== id)) { at.st = 'move'; at.m = id; at.t = m.startup + 1; at.p = at.p || {}; } } at.fx = {}; at.hp = Math.max(1, at.hp); v = [s, at, seen || []]; if (poses.size > 200) poses.clear(); poses.set(key, v); return v;
   }
   /** waist-up picture that breathes. t in seconds */
-  function portrait(cv, kind, { t = 0, flip = false } = {}) {
-    let v = pshown.get(cv); if (!v) pshown.set(cv, (v = { q: mk(), c: {}, key: '' })); const n = Math.max(1, Math.round(cv.height / 150)), w = Math.ceil(cv.width / n), h = Math.ceil(cv.height / n), look = lookOf(kind), beat = Math.floor(t * 7), key = `${kind}${beat}${flip}${w}${h}`; if (key === v.key) return; v.key = key;
-    const q = v.q, K = h / 74, face = flip ? -1 : 1, f = { i: 0, kind, x: 0, y: 0, vx: 0, vy: 0, face, st: 'idle', m: null, t: 0, hp: 1, p: {}, ground: 1, fx: {}, res: FIGHTERS[kind] && FIGHTERS[kind].init ? FIGHTERS[kind].init() : {}, combo: 0 }; poseFor(f, look, 0, beat * 8.6, null, q.v, null); solve(q.v, look, 0, 0, face, q.J); paintFigure(q.s, q.J, look, { x: 0, y: 0, K, f, t: beat * 8.6, L: stillCloth(beat * 8.6, face * 1.5, 0, face), big: true });
+  function portrait(cv, kind, { t = 0, flip = false, look: set = 0 } = {}) {
+    let v = pshown.get(cv); if (!v) pshown.set(cv, (v = { q: mk(), c: {}, key: '' })); const n = Math.max(1, Math.round(cv.height / 150)), w = Math.ceil(cv.width / n), h = Math.ceil(cv.height / n), look = lookOf(kind), beat = Math.floor(t * 7), key = `${kind}${set}:${beat}${flip}${w}${h}`; if (key === v.key) return; v.key = key;
+    const q = v.q, K = h / 74, face = flip ? -1 : 1, f = { i: 0, kind, x: 0, y: 0, vx: 0, vy: 0, face, st: 'idle', m: null, t: 0, hp: 1, p: {}, ground: 1, fx: {}, res: FIGHTERS[kind] && FIGHTERS[kind].init ? FIGHTERS[kind].init() : {}, combo: 0 }; poseFor(f, look, 0, beat * 8.6, null, q.v, null); solve(q.v, look, 0, 0, face, q.J); paintFigure(q.s, q.J, look, { x: 0, y: 0, K, f, t: beat * 8.6, L: stillCloth(beat * 8.6, face * 1.5, 0, face), big: true }); if (set) wear(q.s, kind, set);
     if (tr.w !== w || tr.h !== h) tr.resize(w, h); else tr.fill(0); const hx = q.J.head.x, top = q.J.crown.y - 11; tr.blit(q.s, Math.round(w / 2 - (hx * 0.7 + q.J.hip.x * 0.3) * K) - q.s.ox, Math.round(-top * K) - q.s.oy); const g2 = cv.getContext('2d'); g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, cv.width, cv.height); present(tr, g2, n, 0, 0, v.c);
   }
 
