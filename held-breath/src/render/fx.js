@@ -10,7 +10,8 @@
 //  ring(x, y, { r0, r1, life, color, w, flat })   flat 0..1 squashes it onto the floor
 //  bolt(x0, y0, x1, y1, { color, w, life, bend: [x, y] | px })   lightning; bend is a way-point or a sideways offset
 //  flash(x, y, r, color, life)      a hard star of light, white core
-//  streak(pts, { color, w, life })  tapered slash that thins out; pts are copied
+//  streak(pts, { color, w, life, edge })  tapered slash that thins out; pts are copied. edge: colour of a dark contour (rings take it too)
+//  scoop(x, y, { dir, len, w, life, go, side, cols, back })  a thick rolled gust that travels `go` px along dir. cols = [light, mid, shade, edge]
 //  shake(0..1)                      adds camera trauma;  kick(dx, dy) shoves the camera once
 //  decal(x, kind, { w, color, life })   floor marks: crack scorch wet frost dent
 import { hash, TAU } from './draw.js';
@@ -37,7 +38,7 @@ export function createFx() {
   const C = Array.from({ length: CRUMBS }, () => ({ L: 0, x: 0, d: 0, s: 1, c: 1 }));
   let head = 0, live = 0, seed = 1, rate = 1, dens = 1, crumb = 0;
   const R = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
-  const rings = [], bolts = [], flashes = [], streaks = [], decals = [];
+  const scoops = [], rings = [], bolts = [], flashes = [], streaks = [], decals = [];
   const put = (list, o, max) => { if (list.length >= max) list.shift(); o.t = 0; o.s = (R() * 999) | 0; list.push(o); };
   const settle = (x, s, c, L = 1500) => { const q = C[crumb]; crumb = (crumb + 1) % CRUMBS; q.x = x; q.d = 1 + R() * 9; q.s = s; q.c = c; q.L = L * (0.6 + R() * 0.8); };
 
@@ -56,10 +57,11 @@ export function createFx() {
         p.a = R() * TAU; p.w = (R() - 0.5) * 0.5; p.b = o.back ?? (BACKISH[k] ? (R() < 0.6 ? 1 : 0) : 0); p.h = (R() * 100) | 0;
       }
     },
-    ring(x, y, o = {}) { put(rings, { x, y, r0: o.r0 ?? 8, r1: o.r1 ?? 70, L: o.life ?? 16, c: idx(o.color ?? '#fdf6e3'), w: o.w ?? 5, f: o.flat ?? 0, b: o.back ?? 0 }, 28); },
+    ring(x, y, o = {}) { put(rings, { x, y, r0: o.r0 ?? 8, r1: o.r1 ?? 70, L: o.life ?? 16, c: idx(o.color ?? '#fdf6e3'), w: o.w ?? 5, f: o.flat ?? 0, b: o.back ?? 0, e: o.edge ? idx(o.edge) : 0 }, 28); },
     bolt(x0, y0, x1, y1, o = {}) { put(bolts, { x0, y0, x1, y1, c: idx(o.color ?? '#5b7cff'), w: o.w ?? 2.4, L: o.life ?? 10, bend: o.bend }, 14); },
     flash(x, y, r = 60, color = '#ffea8c', life = 8) { put(flashes, { x, y, r, c: idx(color), L: Math.max(3, life) }, 20); },
-    streak(pts, o = {}) { if (pts && pts.length > 1) put(streaks, { p: pts.map((q) => [q.x ?? q[0], q.y ?? q[1]]), c: idx(o.color ?? '#fdf6e3'), w: o.w ?? 9, L: o.life ?? 9, b: o.back ?? 0 }, 30); },
+    streak(pts, o = {}) { if (pts && pts.length > 1) put(streaks, { p: pts.map((q) => [q.x ?? q[0], q.y ?? q[1]]), c: idx(o.color ?? '#fdf6e3'), w: o.w ?? 9, L: o.life ?? 9, b: o.back ?? 0, e: o.edge ? idx(o.edge) : 0 }, 30); },
+    scoop(x, y, o = {}) { const a = (-(o.dir ?? 0) * Math.PI) / 180; put(scoops, { x, y, a, l: o.len ?? 50, w: o.w ?? 10, go: o.go ?? 40, d: o.side ?? 1, L: o.life ?? 14, c: (o.cols || ['#fdf6e3', '#b6a7e4', '#8475c0', '#2e2850']).map(idx), b: o.back ?? 0 }, 18); },
     shake(a = 0.3) { fx.trauma = Math.min(1, fx.trauma + a); },
     kick(dx = 0, dy = 0) { fx.kx += dx; fx.ky += dy; },
     decal(x, kind = 'crack', o = {}) { put(decals, { x, k: kind, L: o.life ?? 900, w: o.w ?? 60, c: o.color ? idx(o.color) : 0 }, 26); },
@@ -79,13 +81,13 @@ export function createFx() {
           else if (p.g > 0) { p.y = 0; p.vy = 0; } else p.y = 0;
         }
       }
-      for (const L of [rings, bolts, flashes, streaks, decals]) { let j = 0; for (const q of L) { q.t += L === decals ? 1 : r; if (q.t < q.L) L[j++] = q; } L.length = j; }
+      for (const L of [scoops, rings, bolts, flashes, streaks, decals]) { let j = 0; for (const q of L) { q.t += L === decals ? 1 : r; if (q.t < q.L) L[j++] = q; } L.length = j; }
       for (const q of C) if (q.L > 0) q.L--;
       fx.trauma = Math.max(0, fx.trauma - 0.026 * r);
     },
     setDensity(d) { dens = d; },
     get live() { return live; },
-    reset() { for (const p of P) p.on = 0; for (const q of C) q.L = 0; rings.length = bolts.length = flashes.length = streaks.length = decals.length = 0; fx.trauma = 0; fx.kx = fx.ky = 0; live = 0; seed = 1; },
+    reset() { for (const p of P) p.on = 0; for (const q of C) q.L = 0; scoops.length = rings.length = bolts.length = flashes.length = streaks.length = decals.length = 0; fx.trauma = 0; fx.kx = fx.ky = 0; live = 0; seed = 1; },
 
     /** floor marks. r: raster, c: view { K, ox, oy } mapping world to art px */
     drawDecals(r, c) {
@@ -102,10 +104,12 @@ export function createFx() {
     /** layer 'back' goes under the fighters, 'front' over them. a = interpolation 0..1 */
     draw(r, c, layer, a = 1) {
       const back = layer === 'back' ? 1 : 0, Q = c.K, X = (x) => x * Q + c.ox, Y = (y) => y * Q + c.oy;
+      for (const s of scoops) if (s.b === back) roll(r, s, c, Math.floor((s.t + a * rate) / 2) * 2 / s.L);
       for (const s of streaks) if (s.b === back) slash(r, s, X, Y, Q, (s.t + a * rate) / s.L);
       for (const p of P) if (p.on && p.b === back) one(r, p, X(p.px + (p.x - p.px) * a), Y(p.py + (p.y - p.py) * a), Q);
       for (const q of rings) if (q.b === back) {
         const u = Math.min(1, (q.t + a * rate) / q.L), e = 1 - (1 - u) * (1 - u) * (1 - u), rr = (q.r0 + (q.r1 - q.r0) * e) * Q, w = Math.max(1, Math.round(q.w * Q * (1 - u) * 0.8)); // breaks into dashes as it dies
+        if (q.e && u < 0.7) r.ring(X(q.x), Y(q.y), rr + 1, (rr + 1) * (1 - q.f), w + 2, q.e, 16, u > 0.3 ? Math.max(5, Math.round(rr / 6)) : 0, hash(q.s));
         r.ring(X(q.x), Y(q.y), rr, rr * (1 - q.f), w, u < 0.35 ? tone(q.c, 1) : q.c, 16, u > 0.3 ? Math.max(5, Math.round(rr / 6)) : 0, hash(q.s));
       }
       if (back) return;
@@ -123,7 +127,23 @@ export function createFx() {
 export function star(r, x, y, R, n, turn, c) { const P = []; for (let i = 0; i < n * 2; i++) { const a = turn + ((i + (i % 2 ? 0 : (hash(i * 5 + n) - 0.5) * 0.7)) / (n * 2)) * TAU, q = i % 2 ? R * (0.2 + hash(i * 11 + n) * 0.1) : R * (i % 4 ? 0.4 + hash(i * 3 + n) * 0.22 : 0.86 + hash(i * 7 + n) * 0.34); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.82]); } r.poly(P, c); }
 function slash(r, s, X, Y, Q, u) {
   if (u >= 1) return; const n = s.p.length, A = [], B = []; for (let i = 0; i < n; i++) { const p = s.p[i], a = s.p[Math.max(0, i - 1)], b = s.p[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy) || 1, v = i / (n - 1), w = Math.sin(Math.min(1, v * 1.05) * Math.PI * 0.62) * s.w * 0.5 * (1 - u) * Q + 0.5; if (v < u * 0.7) continue; A.push([X(p[0]) - (dy / l) * w, Y(p[1]) + (dx / l) * w]); B.unshift([X(p[0]) + (dy / l) * w, Y(p[1]) - (dx / l) * w]); }
-  if (A.length > 1) { const P = A.concat(B); r.poly(P, s.c); if (s.w * Q * (1 - u) > 5) { const m = P.map(([x, y], i) => { const o = P[P.length - 1 - i]; return [x + (o[0] - x) * 0.32, y + (o[1] - y) * 0.32]; }); r.poly(m, tone(s.c, 1) === s.c ? bone[5] : tone(s.c, 1)); } }
+  if (A.length > 1) { const P = A.concat(B); if (s.e && u < 0.75) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) r.poly(P.map(([x, y]) => [x + a, y + b]), s.e); r.poly(P, s.c); if (s.w * Q * (1 - u) > 5) { const m = P.map(([x, y], i) => { const o = P[P.length - 1 - i]; return [x + (o[0] - x) * 0.32, y + (o[1] - y) * 0.32]; }); r.poly(m, tone(s.c, 1) === s.c ? bone[5] : tone(s.c, 1)); } }
+}
+/**
+ * Centre line of a rolled gust, [[x, y, width], ...] from its torn tail to its front, which rolls over like a wave. (x, y) is where the
+ * roll begins, a the direction in radians (y down), side 1 or -1 says which way it rolls, turn how far, ph shifts the bend of the tail.
+ */
+export function curl(x, y, a, len, w, side = 1, turn = 4.6, ph = 0) {
+  const P = [], c = Math.cos(a), n = Math.sin(a), R = w * 1.05, put = (u, v, k) => P.push([x + c * u - n * v, y + n * u + c * v, w * k]);
+  for (let i = 0; i <= 8; i++) { const u = i / 8; put(-len * (1 - u), side * Math.sin((1 - u) * 3.4 + ph) * w * 0.55 * (1 - u), 0.1 + 0.9 * u * (2 - u)); }
+  for (let j = 1; j <= 10; j++) { const v = j / 10, r = R * (1 - 0.52 * v), q = v * turn; put(Math.sin(q) * r, -side * (R - Math.cos(q) * r), 1 - 0.6 * v); }
+  return P;
+}
+/** the same gust thrown by an event: it runs out along its line, rolls up further and gets thinner. Round stamps keep it solid */
+function roll(r, s, c, u) {
+  if (u >= 1) return; const Q = c.K, e = 1 - (1 - u) * (1 - u), g = s.w * (u < 0.15 ? 0.7 : u < 0.5 ? 1 : 1 - (u - 0.5) * 1.5), go = s.go * e, P = curl((s.x + Math.cos(s.a) * go) * Q + c.ox, (s.y + Math.sin(s.a) * go) * Q + c.oy, s.a, s.l * Q * (0.45 + 0.55 * Math.sin(Math.min(1, u * 1.6 + 0.2) * Math.PI * 0.75)), g * Q, s.d, 2.6 + u * 3, u * 2);
+  const lay = (k, off, add, col) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy) || 1, n = Math.max(1, Math.ceil(l / Math.max(1.5, a[2] * 0.22))); for (let j = 0; j < n; j++) { const v = j / n, w = a[2] + (b[2] - a[2]) * v, R = (w * k) / 2 + add, o = off * s.d * w; if (R > 0.4) r.oval(a[0] + dx * v - (dy / l) * o, a[1] + dy * v + (dx / l) * o, R, R, col); } } };
+  lay(1, 0, 1.2, s.c[3]); lay(1, 0, 0, s.c[1]); lay(0.34, -0.3, 0, s.c[2]); lay(0.42, 0.22, 0, s.c[0]);
 }
 /** jagged lightning: white core, one coloured pixel each side */
 export function zap(r, x0, y0, x1, y1, seed, w, c, forks = true) {
@@ -167,4 +187,4 @@ export function tongue(r, x, y, w, h, frame, seed, cols = fire, lean = 0) {
 }
 export { BAYER };
 /** a sink with the same surface, for ghosts and thumbnails that must not spawn anything */
-export const NOFX = { trauma: 0, burst() {}, ring() {}, bolt() {}, flash() {}, streak() {}, shake() {}, kick() {}, decal() {}, crumbs() {}, step() {}, reset() {}, draw() {}, drawDecals() {} };
+export const NOFX = { trauma: 0, scoop() {}, burst() {}, ring() {}, bolt() {}, flash() {}, streak() {}, shake() {}, kick() {}, decal() {}, crumbs() {}, step() {}, reset() {}, draw() {}, drawDecals() {} };
