@@ -88,7 +88,7 @@
 .mv-gbar { display: inline-flex; width: 56px; height: 10px; background: color-mix(in srgb, var(--pap) 20%, transparent); }
 .mv-gbar i { display: block; height: 100%; } .mv-gbar i.one { background: var(--gc, var(--accent)); }
 .mv-gtext { font-size: .875rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mv-row3 { position: absolute; top: calc(100% + 5px); left: .5rem; right: .5rem; display: flex; gap: .3rem; align-items: center; } .s1 .mv-row3 { right: 14.6rem; } .mv[data-dock=play] .s1 .mv-row3 { right: 3.2rem; }
+.mv-row3 { position: absolute; top: calc(100% + 5px); left: .5rem; right: .5rem; display: flex; gap: .3rem; align-items: center; }
 .s1 .mv-row3 { flex-direction: row-reverse; }
 .mv-chips { display: contents; }
 .mv-chip, .mv-poise { background: var(--deep); color: var(--pap); font-size: .875rem; font-weight: 700; padding: .15rem .5rem; }
@@ -97,7 +97,7 @@
 .mv-poise b { display: block; width: 3.4rem; height: .45rem; background: color-mix(in srgb, currentColor 25%, transparent); }
 .mv-poise i { display: block; height: 100%; background: currentColor; }
 .mv-poise.low { background: var(--paper); color: var(--ink); }
-.mv-combo { position: absolute; top: calc(100% + 2.6rem); left: .9rem; display: grid; color: var(--accent); text-shadow: 0 2px 0 var(--ink); }
+.mv-combo { position: absolute; top: calc(100% + 4.5rem); left: .9rem; display: grid; color: var(--accent); text-shadow: 0 2px 0 var(--ink); }
 .s1 .mv-combo { left: auto; right: .9rem; text-align: right; }
 .mv-combo b { font: 800 2rem/1 var(--face); } .mv-combo span { font: 800 1.2rem/1 var(--face); color: var(--paper); }
 .mv-combo.bump { animation: mv-bump .16s steps(4); }
@@ -265,10 +265,14 @@
 .mv.narrow .mv-big { grid-template-columns: minmax(0, 1fr) 10rem; } .mv.narrow .mv-swaybig .mv-pad { width: 82px; height: 82px; } .mv.narrow .mv-bcard:has(.mv-swaybig) { flex-direction: column; } .mv.narrow .mv-bcard:has(.mv-swaybig) .mv-bpick { flex: none; } .mv.narrow .mv-bcard:has(.mv-swaybig) .mv-bpick span { display: none; } .mv.narrow .mv-swaybig { padding: 0 .5rem .4rem .7rem; }
 .mv.low .mv-art { display: none; } .mv.low .mv-dock { min-height: 8.2rem; } .mv.low .mv-swaybig .mv-pad { width: 82px; height: 82px; }
 
+/* first row: what the turn asks, then the tools. second row: status on both edges, what just happened between them */
+.mv:not(.slim) .mv-turn { padding: 0 14.8rem 0 .5rem; } .mv:not(.slim) .mv-row3 { top: calc(100% + 2.3rem); } .mv:not(.slim) .mv-last { max-width: calc(100% - 9rem); }
+.mv:not(.big) .mv-gbar { width: 40px; }
+
 /* ── a phone, upright: the same deck, stacked ── */
 .mv.slim { font-size: .875rem; } .mv.slim kbd { display: none; } .mv.slim .mv-key kbd { display: inline-grid; } @media (pointer: coarse) { .mv.slim .mv-keys { display: none; } }
 .mv.slim .mv-side { padding: .25rem .45rem .3rem; height: 4.4rem; } .mv.slim .mv-top { flex-wrap: wrap; height: auto; gap: .15rem .4rem; justify-content: space-between; } .mv.slim .mv-name { font-size: 1.05rem; } .mv.slim .mv-hp { order: 3; flex: 1 0 100%; height: 12px; } .mv.slim .mv-hpnum { font-size: 1rem; min-width: 0; }
-.mv.slim .mv-meters { gap: .4rem; } .mv.slim .mv-seg { width: 10px; } .mv.slim .mv-seg + .mv-seg { margin-left: -2px; } .mv.slim .mv-pip:not(.small) { width: 9px; height: 9px; margin-right: -2px; } .mv.slim .mv-g .mv-ml { display: none; } .mv.slim .mv-gbar { width: 34px; } .mv.slim .mv-gpip { width: 6px; height: 10px; } .mv.slim .mv-gtext { font-size: .8125rem; } .mv.slim .mv-who { display: none; }
+.mv.slim .mv-meters { gap: .4rem; } .mv.slim .mv-g .mv-gpip { width: 4px; height: 9px; border-width: 1px; } .mv.slim .mv-gauges .mv-g { gap: 0; } .mv.slim .mv-seg { width: 10px; } .mv.slim .mv-seg + .mv-seg { margin-left: -2px; } .mv.slim .mv-pip:not(.small) { width: 9px; height: 9px; margin-right: -2px; } .mv.slim .mv-g .mv-ml { display: none; } .mv.slim .mv-gbar { width: 34px; } .mv.slim .mv-gpip { width: 6px; height: 10px; } .mv.slim .mv-gtext { font-size: .8125rem; } .mv.slim .mv-who { display: none; }
 .mv.slim .mv-clock { min-width: 2.9rem; height: 4.4rem; } .mv.slim .mv-sec { font-size: 1.4rem; }
 .mv.slim .mv-turn { justify-items: start; padding: 0 3.2rem 0 .4rem; } .mv.slim .mv-turnbox span { display: none; } .mv.slim .mv-last { white-space: normal; line-height: 1.3; padding: .15rem .6rem; }
 .mv.slim .mv-tool { height: 2.5rem; min-width: 2.75rem; } .mv.slim .mv-tool span, .mv.slim .mv-tool:not(:last-child) { display: none; } /* undo and speed are in the menu */ .mv.slim .mv-row3 { top: calc(100% + 2.3rem); } .mv.slim .s1 .mv-row3 { right: 3.6rem !important; }

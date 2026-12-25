@@ -46,8 +46,8 @@ export function verdict(fc, s, me, n) {
   else if (fc.over && fc.openState.win === o) { what = 'this loses you the fight.'; tone = 'bad'; }
   else if (!f0) {
     const late = fc.marks.find((k) => k.late && k.e !== 'slam');
-    what = late ? 'nothing connects yet.' : 'nothing connects.';
-    if (late && late.e !== 'tech') after = late.i === me ? ` It reaches you ${ticks(late.t - fc.open)} later.` : ` Yours reaches them ${ticks(late.t - fc.open)} later.`;
+    what = late && late.e === 'tech' ? 'nothing connects yet.' : late ? '' : 'nothing connects.';
+    if (late && late.e !== 'tech') after = late.i === me ? ` Theirs lands ${ticks(late.t - fc.open)} later.` : ` Yours lands ${ticks(late.t - fc.open)} later.`;
   } else {
     const at = ` at tick ${f0.t}`;
     const both = early.some((k) => k.e === 'hit' && k.i === me) && early.some((k) => k.e === 'hit' && k.i === o);
@@ -61,7 +61,7 @@ export function verdict(fc, s, me, n) {
     else what = 'you clash.';
   }
   if (tone === 'even' && L > 2) tone = 'good'; if (tone === 'even' && L < -2) tone = 'bad';
-  return { pre: guess, text: (guess ? what : cap(what)) + (then ? ' ' + then : '') + after, tone, lead: L };
+  return { pre: guess, text: ((guess ? what : cap(what)) + (then ? ' ' + then : '') + after).trim(), tone, lead: L };
 }
 
 // ───────────────────────── after the fact ─────────────────────────

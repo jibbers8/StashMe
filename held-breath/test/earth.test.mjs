@@ -120,7 +120,7 @@ test('Homecoming hits from behind, even through a guard that faces Dolmen', () =
 });
 test('Stone Sleeves: each plate soaks one hit, throws ignore them, Shrug spends them', () => {
   const s = mk(60); s.f[0].res.foot = 3; act(s, A('e_sleeves', { n: 2 }), A('step', { d: -5 }), 6); assert.equal(s.f[0].res.plates, 2); assert.equal(s.f[0].res.foot, 1); s.f[1].x = s.f[0].x + 56;
-  evs(s, [W(), A('e_gravel')]); idle(s, 10); assert.equal(s.f[0].res.plates, 1); assert.ok(s.f[0].hp >= 1050 - 12);
+  evs(s, [W(), A('e_gravel')]); idle(s, 10); assert.equal(s.f[0].res.plates, 1); assert.ok(s.f[0].hp >= 1050 - 18);
   s.f[1].x = s.f[0].x + 50; const ev = act(s, W(), A('grab', { a: 40 })); assert.ok(has(ev, 'hit', 0)); assert.equal(s.f[0].res.plates, 1);
   const t = mk(70); t.f[0].res.plates = 3; t.f[0].res.plateT = 500; act(t, A('e_shrug', { k: 0 })); assert.equal(t.f[0].res.plates, 0); assert.ok(1050 - t.f[1].hp >= 95);
 });

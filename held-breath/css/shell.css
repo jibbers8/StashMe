@@ -51,7 +51,7 @@
 .sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
 
 /* ── the title ── */
-.sh-title { overflow: hidden; }
+.sh-title { overflow: hidden; } .sh-title > .sh-platform { position: absolute; z-index: 3; inset: .6rem .6rem auto auto; width: auto; height: auto; display: flex; pointer-events: none; gap: .4rem; --claude-background: #15110f; --claude-color: #fdf6e3; --claude-radius: 0; } .sh-platform > * { pointer-events: auto; }
 .sh-lung, .sh-field, .sh-wipe { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
 .sh-wipe { z-index: 9; }
 .sh-poster { position: absolute; left: clamp(16px, 4.4vw, 84px); top: 0; bottom: 0; width: 46vw; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }

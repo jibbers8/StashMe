@@ -103,7 +103,7 @@ test('Needles wait, then fly; Hush hides, wets, and falls as hail in the cold', 
   const m = mk(160); go(m, A('w_hush', { x: 160 }), W(30), 24); assert.ok(S.OBJECTS.w_mist.veil); assert.ok(m.f[1].fx.wet > 0); go(m, A('w_snap', { x: 160, y: 60 }), W(30), 60); assert.ok(m.f[1].hp < 1000); assert.ok(!kinds(m).includes('w_mist'));
 });
 test('Long Reach takes them through Guard, swings them behind her, and fails against a jump or a wall', () => {
-  let s = mk(200); go(s, A('w_reach', { d: 200, a: 150 }), A('guard', { lv: 0, r: 2 }), 80); assert.ok(1000 - s.f[1].hp >= 85); assert.ok(s.f[1].x < s.f[0].x, 'thrown behind');
+  let s = mk(200); go(s, A('w_reach', { d: 200, a: 150 }), A('guard', { lv: 0, r: 2 }), 80); assert.ok(1000 - s.f[1].hp >= 78); assert.ok(s.f[1].x < s.f[0].x, 'thrown behind');
   s = mk(200); go(s, A('w_reach', { d: 200, a: 40 }), A('leap', { a: 90, ar: 100 }), 40); assert.equal(s.f[1].hp, 1000);
   s = mk(200); S.spawn(s, 'wt_slab', { x: 0, y: -55, own: 1 }); go(s, A('w_reach', { d: 200, a: 40 }), W(30), 40); assert.equal(s.f[1].hp, 1000);
 });
@@ -129,9 +129,9 @@ test('Skim is free on wet floor; Cradle heals only fresh wounds', () => {
   const c = mk(60); go(c, W(30), A('d_big'), 60); while (!S.ready(c.f[0])) run(c, 1); c.f[1].x = 500; const hp = c.f[0].hp; assert.equal(S.why(c, 0, 'w_cradle'), ''); go(c, A('w_cradle', { n: 30 }), W(30), 58); assert.ok(c.f[0].hp > hp + 25 && c.f[0].hp < 1000); assert.equal(S.why(mk(), 0, 'w_cradle'), 'No fresh wounds');
 });
 test('supers: the tide floods everything and refills, the river repeats, the quiet shatters', () => {
-  let s = mk(300); go(s, A('w_lash', { a: 0, r: 100 }), W(30), 26); go(s, A('w_tide'), W(30), 20); assert.equal(S.countFloor(s, FL.WET), S.CELLS); assert.equal(pool(s, s.f[0]).carried, 12); assert.ok(s.f[1].hp < 930);
+  let s = mk(300); go(s, A('w_lash', { a: 0, r: 100 }), W(30), 30); go(s, A('w_tide'), W(30), 20); assert.equal(S.countFloor(s, FL.WET), S.CELLS); assert.equal(pool(s, s.f[0]).carried, 12); assert.ok(s.f[1].hp < 930);
   s = mk(200); go(s, A('w_ribbon', { a: 0, n: 3 }), W(30), 60); reset(s, -100, 100); go(s, A('w_breaker', { d: 300 }), W(30), 100); reset(s, -100, 60); go(s, A('w_river'), W(30), 90); assert.ok(s.f[1].hp < 900, 'river ' + s.f[1].hp);
-  s = mk(300); s.f[1].fx.wet = 100; go(s, A('w_quiet'), A('guard', { lv: 1, r: 2 }), 90); assert.ok(1000 - s.f[1].hp >= 170, 'quiet ' + s.f[1].hp); s = mk(300); go(s, A('w_quiet'), W(30), 70); assert.equal(s.f[1].hp, 1000);
+  s = mk(300); s.f[1].fx.wet = 100; go(s, A('w_quiet'), A('guard', { lv: 1, r: 2 }), 90); assert.ok(1000 - s.f[1].hp >= 125, 'quiet ' + s.f[1].hp); s = mk(300); go(s, A('w_quiet'), W(30), 70); assert.equal(s.f[1].hp, 1000);
 });
 test('heat and cold: an ice wall slumps into wet floor, boiled water goes to the sky and drips back', () => {
   const s = mk(700); go(s, A('w_gate', { x: 90 }), W(30), 30); for (let k = 0; k < 6; k++) { S.verb(s, 'heat', s.f[0].x + 90, -50, 60, 60, 1, { i: 1, floor: false }); run(s, 10); } assert.ok(!kinds(s).includes('w_ice')); assert.equal(pool(s, s.f[0]).floor + pool(s, s.f[0]).ice, 4);

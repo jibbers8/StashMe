@@ -119,3 +119,7 @@ test('Rupture works the same from both seats, also against a move committed on t
   });
   assert.deepEqual(end[0], { st: 'hit', m: null, away: true }); assert.deepEqual(end[1], end[0]);
 });
+
+test('names that every object inherits are not moves', () => {
+  for (const m of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '']) { const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }); assert.equal(S.sanitize(s, 0, { m, p: {} }).m, 'wait'); S.playTurn(s, [{ m, p: { __proto__: null } }, null]); }
+});

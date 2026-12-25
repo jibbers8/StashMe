@@ -15,7 +15,9 @@ export function titleScreen(ctx) {
       h('p.sh-tag', null, 'Two fighters choose in secret. Then time moves.'),
       h('nav.sh-menu', { 'aria-label': 'Main menu' },
         h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('play') }, 'Play'),
-        h('ul', null, MENU.map(link)))));
+        h('ul', null, MENU.map(link)))),
+    // drawn by claude.ai when the game is hosted there, nothing anywhere else. The match keeps the whole window to itself
+    h('div.sh-platform', null, h('claude-share'), h('claude-comment')));
   let scene = null;
   const layout = () => {
     const w = ctx.root.clientWidth, H = ctx.root.clientHeight, tall = w < 860 || w / H < 1.15;

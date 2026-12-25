@@ -62,7 +62,7 @@ export function createMatchView(root, cfg) {
   });
   const cb = { group: (g) => setGroup(g), pick: (id) => pick(id), quick: (q) => { sfx('ui', 'pick'); setAct(plan.edit, clone(q.act)); renderDock(); }, param: (id, v, q) => setParam(id, v, q), commit: () => commit(), feint: () => toggleFeint(), swayOpen: () => dock.toggleSway(), sway: (x, y) => setSway(x, y), repeat: (on) => { plan.repeat = on; } };
   const dock = createDock(R, cb, (id) => keyName(id));
-  const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. Cinematic slows down for every blow. Keys: comma and full stop. Hold Space to hurry a turn along.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
+  const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. Cinematic slows down for every blow. Keys: comma and full stop. Hold Space, or press and hold the fight, to hurry a turn along.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
   const undoBtn = h('button', { type: 'button', class: 'mv-tool', 'data-tip': 'Take back the last turn (Z)', 'aria-label': 'Take back the last turn', onclick: () => undo() }, icon('back', 2));
   const menuBtn = h('button', { type: 'button', class: 'mv-tool', 'aria-label': 'Menu', onclick: () => openMenu() }, icon('menu', 2), h('span', { text: 'Menu' }));
   const tools = h('div', { class: 'mv-tools' }, vsAI ? undoBtn : null, speedBtn, menuBtn);
@@ -421,6 +421,9 @@ export function createMatchView(root, cfg) {
     const s = slots[n]; if (s) setParam(s[1], clamp((a.p[s[1]] ?? 0) + d * s[4] * k, s[2], s[3]), s[0]);
   }
   const onKeyUp = (e) => { if (e.key === ' ' && play) play.fast = false; };
+  // the same by hand: press and hold the stage while time runs
+  const hurry = (e) => { if (play && !e.button && !(e.target.closest && e.target.closest('button,a,input'))) play.fast = true; }, calmDown = () => { if (play) play.fast = false; };
+  stage.addEventListener('pointerdown', hurry); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, calmDown);
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
 
   // ───────────────────────── the loop ─────────────────────────
@@ -451,7 +454,7 @@ export function createMatchView(root, cfg) {
     choose(act) { if (plan) { setAct(plan.me, { ...mkAct(plan.me, act.m), ...clone(act), p: { ...S.defaults(live, plan.me, act.m), ...(act.p || {}) } }); plan.edit = plan.me; renderDock(); } },
     commit,
     destroy() {
-      if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); rw.disconnect(); R.setInsets?.({}); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true);
+      if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); rw.disconnect(); R.setInsets?.({}); removeEventListener('keydown', onKey, true); for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, calmDown); removeEventListener('keyup', onKeyUp, true);
       dock.destroy(); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
       if (canvas && home) { canvas.style.cssText = home.css; canvas.className = home.cls; home.parent.insertBefore(canvas, home.next && home.next.parentNode === home.parent ? home.next : null); R.resize?.(); }
       el.remove();

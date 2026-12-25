@@ -6,7 +6,7 @@ const REACT = {};
 
 export function defineFighter(id, def) {
   def.id = id;
-  def.byId = {};
+  def.byId = Object.create(null); // no inherited names: a peer may send 'constructor' as a move
   for (const m of def.moves) {
     m.total = m.total ?? m.startup + m.active + m.recovery;
     m.iasa = m.iasa ?? m.total;

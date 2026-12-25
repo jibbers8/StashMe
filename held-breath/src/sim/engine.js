@@ -48,6 +48,7 @@ export function hash(s) {
 export const foe = (s, f) => s.f[1 - f.i];
 export const emit = (s, type, d) => { s.ev.push(Object.assign({ e: type }, d)); };
 export const moveOf = (f) => (f.m ? moveDef(f, f.m) : null);
+Object.setPrototypeOf(COMMON, null);
 export const moveDef = (f, id) => FIGHTERS[f.kind].byId[id] || COMMON[id];
 export const allMoves = (f) => FIGHTERS[f.kind].moves;
 /** direction vector for a facing-relative angle: 0 = forward, 90 = straight up */
