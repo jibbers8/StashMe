@@ -10,12 +10,12 @@ const BIG = 58, ease = (u) => u * u * (3 - 2 * u);
 
 /**
  * @param after the state right after commit(); it is not touched
- * @returns { rates: ticks per tick-length for every tick, hits: [{ n, w, x, y, gap }], seconds }
+ * @returns { rates: ticks per tick-length for every tick, still: 1 where the engine holds time on contact, hits: [{ n, w, x, y, gap }], seconds }
  */
 export function planPace(after, o = CINE) {
-  const s = S.clone(after), at = [], hits = []; let n = 0;
+  const s = S.clone(after), at = [], still = [], hits = []; let n = 0;
   do {
-    S.step(s); at.push(s.stop > 0 ? 1 : 0);
+    still.push(s.stop > 0 ? 1 : 0); S.step(s); at.push(s.stop > 0 ? 1 : 0);
     for (const e of s.ev) if (/^(hit|perfect|crush|rupture|block|tech|slam|armor)$/.test(e.e)) {
       const w = e.e === 'hit' ? (s.over || (e.dmg || 0) >= BIG || e.ctr || e.big ? 1 : 0.62) : e.e === 'perfect' || e.e === 'rupture' || e.e === 'crush' ? 1 : e.e === 'slam' ? 0.5 : 0.32;
       const last = hits[hits.length - 1]; if (last && n - last.n < 3) { last.w = Math.max(last.w, w); continue; }
@@ -35,9 +35,12 @@ export function planPace(after, o = CINE) {
     rates[t] = r;
   }
   let sec = 0; for (const r of rates) sec += 1 / 60 / r; const k = sec > o.cap ? sec / o.cap : 1; if (k > 1) for (let t = 0; t < n; t++) rates[t] = Math.min(1.2, rates[t] * k);
-  return { rates, hits, seconds: Math.min(sec, o.cap) };
+  return { rates, still, hits, seconds: Math.min(sec, o.cap) };
 }
 /** where to look at tick n: close on the two of them around a blow, when they are near enough to share a tight frame */
 export function lookAt(plan, n) { for (const q of plan.hits) if (q.w > 0.55 && q.gap < 190 && n >= q.n - (q.big ? 13 : 8) && n <= q.n + (q.big ? 16 : 9)) return { z: 1 }; return null; }
 /** the pace of the next few ticks, for sounds that must finish exactly on a blow */
 export function soon(plan, k, n = 14) { let sec = 0, c = 0; for (let t = k; t < Math.min(k + n, plan.rates.length); t++) { sec += 1 / plan.rates[t]; c++; } return c ? c / sec : 0.6; }
+
+/** seconds from tick k until a move has aged n more ticks. rates and still come from planPace; pace(r) bends a rate, e.g. while hurrying */
+export function until(rates, still, k, n, pace = (r) => r) { let sec = 0; for (let t = k; n > 0 && t < k + 900; t++) { sec += 1 / 60 / pace(rates[t] || 0.6); if (!still || !still[t]) n--; } return sec; }

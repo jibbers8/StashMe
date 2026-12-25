@@ -39,6 +39,8 @@ export function createAudio(opts = {}) {
   const vol = { master: 0.8, sfx: 0.9, music: 0.6 }, cache = new Map(), raw = new Map(), last = {}, seen = {}, pending = [null, null], paused = [null, null], beds = {}; let voices = [];
   const stats = { voices: 0, nodes: 0, peakVoices: 0, peakNodes: 0, played: 0, dropped: 0, stolen: 0, baked: 0, bakeMs: 0 };
   const now = () => clock ?? ctx.currentTime;
+  /** seconds until `ticks` from now, at whatever pace the playback has planned */
+  let ahead = null; const real = (ticks) => { const v = ahead ? ahead(ticks) : 0; return v > 0 && Number.isFinite(v) ? v : ticks / 60 / speed; };
   const live = () => !!G && (clock !== null || (ctx.state === 'running' && !asleep));
 
   // ───────────── sounds, baked on idle time or on first use ─────────────
@@ -67,14 +69,14 @@ export function createAudio(opts = {}) {
     roof.curve = curve; roof.connect(master);
     // browsers add make-up gain to compressors: ((full-range gain)^-0.6). Undo it, so quiet sounds pass at their own level.
     const undo = (thr, ratio) => 10 ** ((0.6 * (thr - thr / ratio)) / 20);
-    const limIn = gain(1.4), lim = comp(-7, 20, 2, 0.001, 0.09, gain(undo(-7, 20), roof)); limIn.connect(lim);
-    const glue = comp(-20, 2.2, 12, 0.012, 0.2, gain(undo(-20, 2.2), limIn));
+    const limIn = gain(3.3), lim = comp(-4, 14, 3, 0.002, 0.09, gain(undo(-4, 14) * 1.25, roof)); limIn.connect(lim);
+    const glue = comp(-13, 1.7, 10, 0.02, 0.2, gain(undo(-13, 1.7), limIn));
     const sfxOut = gain(1, glue), big = gain(1, limIn), world = gain(1, sfxOut), musVol = gain(1), musWorld = gain(1, glue); musVol.connect(musWorld);
     const sfxGate = gain(1, world), sfxLow = low(OPEN, sfxGate), dry = gain(1, sfxLow);
     const room = ctx.createConvolver(); room.normalize = false; room.buffer = toBuffer(bakeRoom()); room.connect(gain(0.5, sfxOut)); // the room keeps ringing while time is held
     const send = (v) => gain(v, room), near = gain(1, dry), wet = gain(1, dry), far = gain(0.45); near.connect(send(0.09)); wet.connect(send(0.3));
-    const ambGate = gain(1, world), ambLow = low(OPEN, ambGate), amb = gain(1, ambLow); far.connect(ambLow); far.connect(send(0.75));
-    const duck = gain(1, musVol), musGate = gain(1, duck), musLow = low(OPEN, musGate), mus = gain(1, musLow); mus.connect(send(0.05));
+    const ambGate = gain(1, world), ambLow = low(OPEN, ambGate), amb = gain(1.8, ambLow); far.connect(ambLow); far.connect(send(0.75));
+    const duck = gain(1, musVol), musGate = gain(1, duck), musLow = low(OPEN, musGate), mus = gain(1.7, musLow); mus.connect(send(0.05));
     const lung = gain(1, sfxOut); lung.connect(send(0.12)); const ui = gain(1, sfxOut); ui.connect(send(0.04)); const boom = gain(1, big); boom.connect(send(0.22));
     G = { master, sfxOut, big, world, musVol, musWorld, sfxGate, sfxLow, dry, near, wet, far, ambGate, ambLow, amb, duck, musGate, musLow, mus, lung, ui, boom, fixed: 46 };
     applyVolume(0);
@@ -102,7 +104,7 @@ export function createAudio(opts = {}) {
     }
     const out = ctx.createGain(), p = panner(pan, out), srcs = []; out.gain.value = gain; out.connect(G[bus]); let end = t;
     for (const [name, g = 1, rate = 1, delay = 0, offset = 0] of layers) {
-      const s = sound(name, pickVar(name)), src = ctx.createBufferSource(), lg = ctx.createGain(); src.buffer = s.buf; src.playbackRate.value = rate; lg.gain.value = g; src.connect(lg); lg.connect(p);
+      const s = sound(name, pickVar(name)), src = ctx.createBufferSource(), lg = ctx.createGain(); src.buffer = s.buf; src.playbackRate.value = rate; if (offset > 0) { lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(g, Math.max(t, t0) + delay + 0.012); } else lg.gain.value = g; src.connect(lg); lg.connect(p);
       src.start(t + delay, offset); src.onended = () => { src.disconnect(); lg.disconnect(); if (--v.left === 0) { p.disconnect(); out.disconnect(); } }; srcs.push(src); end = Math.max(end, t + delay + (s.buf.duration - offset) / rate);
     }
     const v = { prio, start: t, end, out, srcs, left: srcs.length, nodes: 2 + srcs.length * 2, free }; voices.push(v); stats.played++;
@@ -145,14 +147,16 @@ export function createAudio(opts = {}) {
   // A wind-up is scheduled ahead so that it crests on the tick the move becomes dangerous. If a turn opens first, time
   // stops and so must the wind-up: it is put away with the time it still had, and taken up again on release.
   const drop = (i, tc = 0.02) => { if (pending[i]) stop(pending[i].v, tc); pending[i] = paused[i] = null; };
-  const arm = (i, T, layers, o) => { drop(i); pending[i] = { v: play(layers(T), o), due: now() + T, layers, o }; };
+  const arm = (i, T, layers, o, n = 0) => { drop(i); pending[i] = { v: play(layers(T), o), due: now() + T, layers, o, n }; };
   function pauseWindups(t) { for (const i of [0, 1]) { const q = pending[i]; if (q && q.due > t + 0.02) { stop(q.v, 0.05); paused[i] = { ...q, left: q.due - t }; pending[i] = null; } } }
-  function resumeWindups() { for (const i of [0, 1]) { const q = paused[i]; if (q) arm(i, q.left, q.layers, q.o); } }
+  function resumeWindups() { for (const i of [0, 1]) { const q = paused[i]; if (!q) continue; const f = lastState?.f?.[i];
+    if (f && q.n && ahead) { if (f.st === 'move' && f.t < q.n) arm(i, real(q.n - f.t), q.layers, q.o, q.n); else paused[i] = null; } // the new turn has its own pace
+    else arm(i, q.left, q.layers, q.o, q.n); } }
 
   function onMove(e, s, pan) {
     if (ended) { ended = false; music?.want(heat); }
     const kind = kindOf(e.i, s), el = LETTER[kind] || 'A', def = FIGHTERS[kind]?.byId?.[e.m], own = /^[ewfa]_/.test(e.m || '');
-    const T = clamp(def?.startup ?? 8, 0, 60) / 60 / speed, z = T * speed <= 0.125 ? 0 : T * speed <= 0.25 ? 1 : 2, base = { pan, prio: 3 };
+    const n0 = clamp(def?.startup ?? 8, 0, 60), T = real(n0), z = n0 <= 7.5 ? 0 : n0 <= 15 ? 1 : 2, base = { pan, prio: 3 };
     drop(e.i); const foot = 'foot_' + floorOf(e.x, s, e.i), air = s?.f?.[e.i]?.ground === 0, cast = 'cast' + el;
     if (e.cat === 'super') return; // its own event follows
     if (e.m === 'wait' || e.m === 'keep' || e.m === 'brace' || e.m === 'rupture' || e.m === 'leap') return;
@@ -166,11 +170,11 @@ export function createAudio(opts = {}) {
     play(parts, { ...base, prio: 2 });
     const size = e.cat === 'move' ? Math.max(0, z - 1) : z, rate = wob(0.05), rate2 = wob(0.05);
     const crest = (left, name, g, rt) => { const pk = sound(name, 0).peak / rt; return [name, g, rt, Math.max(0, left - pk), Math.max(0, (pk - left) * rt)]; };
-    arm(e.i, T, (left) => [crest(left, 'swing' + size, own ? 0.75 : 1, rate), ...(own ? [crest(left, cast + size, e.cat === 'element' ? 1.15 : 0.85, rate2)] : [])], { ...base, prio: 4, bus: own ? 'wet' : 'near' });
+    arm(e.i, T, (left) => [crest(left, 'swing' + size, own ? 0.75 : 1, rate), ...(own ? [crest(left, cast + size, e.cat === 'element' ? 1.15 : 0.85, rate2)] : [])], { ...base, prio: 4, bus: own ? 'wet' : 'near' }, n0);
   }
   function onSuper(e, s, pan) {
-    const kind = kindOf(e.i, s), T = clamp(FIGHTERS[kind]?.byId?.[e.m]?.startup ?? 40, 4, 110) / 60 / speed, rate = clamp(CHARGE / T, 0.72, 1.3);
-    arm(e.i, T, (left) => [['charge' + (LETTER[kind] || 'A'), 1, rate, Math.max(0, left - CHARGE / rate), Math.max(0, CHARGE - left * rate)], ['release', 0.9, 1, left + 0.01]], { pan: pan * 0.6, prio: 8, bus: 'wet' });
+    const kind = kindOf(e.i, s), T = real(clamp(FIGHTERS[kind]?.byId?.[e.m]?.startup ?? 40, 4, 110)), rate = clamp(CHARGE / T, 0.72, 1.3);
+    arm(e.i, T, (left) => [['charge' + (LETTER[kind] || 'A'), 1, rate, Math.max(0, left - CHARGE / rate), Math.max(0, CHARGE - left * rate)], ['release', 0.9, 1, left + 0.01]], { pan: pan * 0.6, prio: 8, bus: 'wet' }, clamp(FIGHTERS[kind]?.byId?.[e.m]?.startup ?? 40, 4, 110));
     dip(0.35, T + 0.1, 0.35); music?.answer(1);
   }
   function onHit(e, s, pan) {
@@ -253,7 +257,8 @@ export function createAudio(opts = {}) {
     const strength = clamp((t - lastIn) / 2.4, 0.3, 1); // quick exchanges breathe shallowly
     if (on) {
       hushAt = t; lastIn = t; pulseAt = t + 1.5; pulses = 0; music?.hold(); pauseWindups(t);
-      glide(G.musLow.frequency, 340, t, 0.13); glide(G.musGate.gain, 0.3, t, 0.2); glide(G.ambLow.frequency, 480, t, 0.16); glide(G.ambGate.gain, 0.5, t, 0.25); glide(G.sfxLow.frequency, 1500, t, 0.14); glide(G.sfxGate.gain, 0.6, t, 0.3);
+      // muffled, but still well inside what a laptop's small speakers can play: most of a match is spent here
+      glide(G.musLow.frequency, 1100, t, 0.13); glide(G.musGate.gain, 0.62, t, 0.2); glide(G.ambLow.frequency, 2200, t, 0.16); glide(G.ambGate.gain, 0.85, t, 0.25); glide(G.sfxLow.frequency, 1800, t, 0.14); glide(G.sfxGate.gain, 0.7, t, 0.3);
       play([['inhale', 0.85 * strength, wob(0.05) * (1.32 - 0.32 * strength)]], { prio: 9, bus: 'lung', at: 0.04, free: true, pan: (rnd() - 0.5) * 0.16 });
     } else {
       const held = t - hushAt, depth = clamp(held / 3, 0.28, 1); drop2(); music?.release(t, held > 0.9);
@@ -314,6 +319,10 @@ export function createAudio(opts = {}) {
     setVolume: safe((v = {}) => { for (const k of ['master', 'sfx', 'music']) if (Number.isFinite(v[k])) vol[k] = clamp(v[k], 0, 1); applyVolume(); }),
     /** playback speed (1 = normal), so wind-ups still crest on the right tick in slow or fast replays */
     speed: safe((v) => { speed = clamp(Number(v) || 1, 0.1, 4); }),
+    /** f(ticks) -> seconds from now until that tick is shown. Cinematic playback keeps changing pace, so one number cannot say it. null: use speed */
+    ahead: safe((f) => { ahead = typeof f === 'function' ? f : null; }),
+    /** the pace changed in the middle of a wind-up: what is left of it now takes k times as long */
+    bend: safe((k) => { if (!live() || !(k > 0)) return; const t = now(); for (const i of [0, 1]) { const q = pending[i], left = q ? q.due - t : 0; if (left > 0.04) arm(i, left * k, q.layers, q.o, q.n); } }),
     suspend: safe(() => { asleep = true; if (ctx && clock === null && ctx.state === 'running') ctx.suspend()?.catch?.(() => {}); }),
     resume: safe(() => { asleep = false; if (ctx && clock === null && ctx.state !== 'closed') ctx.resume()?.catch?.(() => {}); }),
     /** for tools/audio-dev.html and tests */

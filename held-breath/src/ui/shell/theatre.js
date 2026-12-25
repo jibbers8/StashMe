@@ -138,8 +138,8 @@ export function theatreScreen(ctx, arg, data) {
 
   return {
     el, open: true, theme: tone, back: setup ? [setup.from || 'play'] : ['replays'], title: `Replay. ${named(0)} against ${named(1)}.`,
-    enter() { R?.reset?.(reel.s); try { ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); seat(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
-    leave() { stopped = true; sizer?.disconnect(); ctx.audio?.speed?.(1); if (rec) { rec.cancel(); rec = null; } },
+    enter() { R?.reset?.(reel.s); try { ctx.audio?.ahead?.((n) => reel.due(n, speed)); ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); seat(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
+    leave() { stopped = true; sizer?.disconnect(); ctx.audio?.speed?.(1); ctx.audio?.ahead?.(null); if (rec) { rec.cancel(); rec = null; } },
     key(e) {
       if (/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return false;
       if (rec) { if (e.key === 'Escape') { finishClip(); return true; } return false; }

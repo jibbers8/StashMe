@@ -11,7 +11,8 @@ try {
   const renderer = createRenderer(document.getElementById('stage'));
   const audio = createAudio();
   const unlock = () => audio.unlock();
-  for (const t of ['pointerdown', 'keydown']) addEventListener(t, unlock, { passive: true });
+  // a finger only counts as permission for sound once it lifts; a mouse button and a key count at once
+  for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, unlock, { passive: true, capture: true });
   addEventListener('resize', () => renderer.resize());
   document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend?.() : audio.resume?.()));
   startShell(document.getElementById('ui'), { renderer, audio, matchView: createMatchView, net: createNet() });

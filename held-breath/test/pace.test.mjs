@@ -18,3 +18,16 @@ test('a turn in which nothing happens stays short, and replays run quicker than 
   const s = near(400); S.commit(s, [act(s, 0, 'wait', { t: 20 }), act(s, 1, 'wait', { t: 20 })]);
   assert.ok(planPace(s).seconds < 1.2); assert.ok(planPace(s, FLOW).seconds < planPace(s).seconds);
 });
+
+test('sounds that build up are told the exact moment their move strikes, even through held contact', async () => {
+  const { until } = await import('../src/ui/match/pace.js'); const K = ['earth', 'water', 'fire', 'air']; let r = 5, seen = 0, stops = 0; const Q = (n) => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return (r >> 8) % n; };
+  for (let g = 0; g < 24; g++) {
+    const s = S.createMatch({ a: K[g % 4], b: K[(g >> 2) % 4], seed: g });
+    for (let t = 0; t < 25 && !s.over; t++) {
+      S.commit(s, [0, 1].map((i) => { const L = S.legal(s, i).filter((z) => !z.why), m = L[Q(L.length)].id; return { m, p: S.defaults(s, i, m), dx: 0, dy: 0, fe: 0 }; }));
+      const plan = planPace(s), want = s.f.map((f) => { const n = f.st === 'move' && f.t === 0 ? S.moveDef(f, f.m).startup : 0; return n > 0 && n < plan.rates.length ? { m: f.m, n, at: until(plan.rates, plan.still, 0, n) } : null; });
+      let sec = 0, k = 0; do { const f0 = s.stop > 0; S.step(s); sec += 1 / 60 / plan.rates[k]; if (f0) stops++; k++; for (const w of want) { const f = s.f[want.indexOf(w)]; if (w && !f0 && f.st === 'move' && f.m === w.m && f.t === w.n && !f.fx.frozen) { assert.ok(Math.abs(sec - w.at) < 1e-6, `${w.m}: ${sec.toFixed(3)} against ${w.at.toFixed(3)}`); w.n = -1; seen++; } } } while (!S.isOpen(s) && !s.over && k < 900);
+    }
+  }
+  assert.ok(seen > 200 && stops > 100, `${seen} wind-ups, ${stops} held ticks`);
+});

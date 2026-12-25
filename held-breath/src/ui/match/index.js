@@ -1,6 +1,6 @@
 // The match: time stops, both sides choose in secret, time runs until somebody can act again. This file is the loop and
 // the wiring; the instruments live next door (dock, params, handles, timeline, hud) and the sentences in words.js.
-import { planPace, lookAt, soon } from './pace.js';
+import { planPace, lookAt, soon, until } from './pace.js';
 import * as S from '../../sim/index.js';
 import { h, say, cls, clamp, icon, tooltips } from './dom.js';
 import { theme, applyTheme } from './theme.js';
@@ -115,10 +115,13 @@ export function createMatchView(root, cfg) {
   const runEvents = (s) => { for (const e of s.ev) sfx('event', e, s); };
 
   const rateAt = (p) => p.film.rates[Math.min(p.k, p.film.rates.length - 1)] || 0.6;
+  const paceOf = (p, r) => (film() ? (p.fast ? Math.max(2.4, r * 4) : r) : prefs.speed * (p.fast ? 4 : 1));
+  const due = (p, n) => Math.max(0, p.lead) / 1000 + until(p.film.rates, p.film.still, p.k, n, (r) => paceOf(p, r));
+  const rush = (on) => { if (!play || !!play.fast === on) return; const was = due(play, 12); play.fast = on; sfx('bend', due(play, 12) / was); };
   function stepPlay(dt) {
     if (play.lead > 0) play.lead -= dt;
     else if (!paused) {
-      const rate = film() ? (play.fast ? Math.max(2.4, rateAt(play) * 4) : rateAt(play)) : prefs.speed * (play.fast ? 4 : 1);
+      const rate = paceOf(play, rateAt(play));
       play.acc += (dt / 1000) * 60 * rate;
       while (play.acc >= 1 && !play.done) { play.acc -= 1; tick(); }
       clockT += dt / 1000 * rate;
@@ -141,9 +144,10 @@ export function createMatchView(root, cfg) {
     for (const i of [0, 1]) if (used[i].m !== 'keep' && S.moveDef(live.f[i], used[i].m).cat !== 'sys') { hist[i].last = used[i].m; hist[i].count[used[i].m] = (hist[i].count[used[i].m] || 0) + 1; }
     cls(turn, 'gone', true); handles.clear(); hud.preview(live, null); hud.lock(0, ''); hud.lock(1, '');
     plates.forEach((p, i) => { say(p.firstChild, Cap(whoLabel(i))); say(p.lastChild, usedName(used[i], i) + (used[i].fe ? ' (feint)' : '')); }); el.dataset.dock = 'play';
-    sfx('hush', false); tellTurn('start', used, []); const events = live.ev.slice();
+    const next = { acc: 0, n: 0, k: 0, lead: away < 1 && !calm() ? (film() ? 350 : 150) : 0, film: plot, trace, used, events: null, done: false, resolve: null };
+    sfx('ahead', (n) => due(play || next, n)); sfx('hush', false); tellTurn('start', used, []); const events = (next.events = live.ev.slice());
     if (events.length) { R.step?.(live); runEvents(live); } // commit() announces moves and supers itself, and the first step wipes that list
-    return new Promise((resolve) => { play = { acc: 0, n: 0, k: 0, lead: away < 1 && !calm() ? (film() ? 350 : 150) : 0, /* the deck leaves first */ film: plot, trace, used, events, done: false, resolve }; lastTrace = trace; });
+    return new Promise((resolve) => { next.resolve = resolve; play = next; lastTrace = trace; });
   }
   let lastTrace = null;
   const tellTurn = (phase, used, events) => { if (cfg.onTurn) { try { cfg.onTurn({ state: live, used, events, phase }); } catch (err) { console.error('onTurn', err); } } };
@@ -386,7 +390,7 @@ export function createMatchView(root, cfg) {
     if (is('clear', k) || k === 'p' || k === 'P') { if (plan && dock.swayOpen) dock.toggleSway(false); else if (plan && plan.edit !== plan.me) editSide(plan.me); else openMenu(); return eat(); }
     if (is('help', k) || k === '?') { openMenu('help'); return eat(); }
     if (k === ',' || k === '<' || k === '.' || k === '>') { const n = SPEEDS.indexOf(prefs.speed) + (k === ',' || k === '<' ? -1 : 1); setSpeed(SPEEDS[clamp(n, 0, SPEEDS.length - 1)]); return eat(); }
-    if (play) { if (k === ' ') { play.fast = true; eat(); } return; }
+    if (play) { if (k === ' ') { rush(true); eat(); } return; }
     if (!plan) return;
     if (is('commit', k)) { if (k === 'Enter' && e.target.closest && e.target.closest('.mv-quick,.mv-tools,.mv-rhead,.mv-link')) return; if (!e.repeat) commit(); return eat(); }
     if (is('swap', k)) { editSide(plan.edit === plan.me ? themSide() : plan.me); return eat(); }
@@ -420,9 +424,9 @@ export function createMatchView(root, cfg) {
     }
     const s = slots[n]; if (s) setParam(s[1], clamp((a.p[s[1]] ?? 0) + d * s[4] * k, s[2], s[3]), s[0]);
   }
-  const onKeyUp = (e) => { if (e.key === ' ' && play) play.fast = false; };
+  const onKeyUp = (e) => { if (e.key === ' ') rush(false); };
   // the same by hand: press and hold the stage while time runs
-  const hurry = (e) => { if (play && !e.button && !(e.target.closest && e.target.closest('button,a,input'))) play.fast = true; }, calmDown = () => { if (play) play.fast = false; };
+  const hurry = (e) => { if (play && !e.button && !(e.target.closest && e.target.closest('button,a,input'))) rush(true); }, calmDown = () => rush(false);
   stage.addEventListener('pointerdown', hurry); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, calmDown);
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
 
@@ -455,7 +459,7 @@ export function createMatchView(root, cfg) {
     commit,
     destroy() {
       if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); rw.disconnect(); R.setInsets?.({}); removeEventListener('keydown', onKey, true); for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, calmDown); removeEventListener('keyup', onKeyUp, true);
-      dock.destroy(); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
+      dock.destroy(); sfx('ahead', null); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
       if (canvas && home) { canvas.style.cssText = home.css; canvas.className = home.cls; home.parent.insertBefore(canvas, home.next && home.next.parentNode === home.parent ? home.next : null); R.resize?.(); }
       el.remove();
     },
