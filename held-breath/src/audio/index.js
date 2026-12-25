@@ -50,6 +50,11 @@ export function createAudio(opts = {}) {
     raw.delete(key); s = { buf: toBuffer([b.data]), peak: b.peak }; cache.set(key, s); return s;
   }
   const toBuffer = (chans) => { const b = ctx.createBuffer(chans.length, chans[0].length, 44100); chans.forEach((c, i) => (b.copyToChannel ? b.copyToChannel(c, i) : b.getChannelData(i).set(c))); return b; };
+  /** the room, at the rate this machine really plays at: browsers refuse a reverb recorded at any other, and most computers run at 48000, not 44100 */
+  const roomBuffer = () => {
+    const step = 44100 / ctx.sampleRate, chans = bakeRoom().map((c) => { if (step === 1) return c; const o = new Float32Array(Math.floor(c.length / step)); for (let i = 0; i < o.length; i++) { const x = i * step, k = Math.floor(x), f = x - k; o[i] = (c[k] * (1 - f) + (c[k + 1] ?? 0) * f) * step; } return o; });
+    const b = ctx.createBuffer(chans.length, chans[0].length, ctx.sampleRate); chans.forEach((c, i) => b.getChannelData(i).set(c)); return b;
+  };
   const pickVar = (name) => { const n = variants(name); if (n < 2) return 0; let v = Math.floor(rnd() * n); if (v === last[name]) v = (v + 1) % n; last[name] = v; return v; };
   function warm() { // a few milliseconds at a time, so the title screen never stutters
     const todo = [...FIRST, ...NAMES.filter((n) => !FIRST.includes(n))].flatMap((n) => Array.from({ length: variants(n) }, (_, v) => [n, v]));
@@ -73,7 +78,8 @@ export function createAudio(opts = {}) {
     const glue = comp(-13, 1.7, 10, 0.02, 0.2, gain(undo(-13, 1.7), limIn));
     const sfxOut = gain(1, glue), big = gain(1, limIn), world = gain(1, sfxOut), musVol = gain(1), musWorld = gain(1, glue); musVol.connect(musWorld);
     const sfxGate = gain(1, world), sfxLow = low(OPEN, sfxGate), dry = gain(1, sfxLow);
-    const room = ctx.createConvolver(); room.normalize = false; room.buffer = toBuffer(bakeRoom()); room.connect(gain(0.5, sfxOut)); // the room keeps ringing while time is held
+    const room = ctx.createConvolver(); room.normalize = false; room.connect(gain(0.5, sfxOut)); // the room keeps ringing while time is held
+    try { room.buffer = roomBuffer(); } catch (err) { console.warn('audio: no reverb,', err); } // without it the game is dry, not silent
     const send = (v) => gain(v, room), near = gain(1, dry), wet = gain(1, dry), far = gain(0.45); near.connect(send(0.09)); wet.connect(send(0.3));
     const ambGate = gain(1, world), ambLow = low(OPEN, ambGate), amb = gain(1.8, ambLow); far.connect(ambLow); far.connect(send(0.75));
     const duck = gain(1, musVol), musGate = gain(1, duck), musLow = low(OPEN, musGate), mus = gain(1.7, musLow); mus.connect(send(0.05));
@@ -300,7 +306,7 @@ export function createAudio(opts = {}) {
   const api = {
     /** call from a click or key press; harmless to repeat */
     unlock: safe(() => {
-      if (!have) return; if (!ctx) { ctx = opts.context || new Ctx({ latencyHint: 'interactive' }); if (opts.context && opts.manual) clock = 0; boot(); }
+      if (!have) return; asleep = false; /* whoever clicks is looking at the game, whatever the page said last */ if (!ctx) { ctx = opts.context || new Ctx({ latencyHint: 'interactive' }); if (opts.context && opts.manual) clock = 0; boot(); }
       if (clock === null && !asleep && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume()?.catch?.(() => {});
     }),
     event: safe((e, s) => {
