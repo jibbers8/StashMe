@@ -69,6 +69,7 @@ export function resultScreen(ctx) {
     h('div.sh-score', { role: 'img', 'aria-label': `${nameOf(q.a)} ${q.won[0]}, ${nameOf(q.b)} ${q.won[1]}` }, side(0), h('strong', null, `${q.won[0]} \u2013 ${q.won[1]}`), side(1)),
     h('ul.sh-said', null, Q.lines(q).map((t) => h('li', null, t))),
     h('div.sh-end-act', null, button('Rematch', more(Q.again), 'sh-go', { 'data-first': true, 'data-sound': 'start' }),
+      q.few && button('Now with every move', more(Q.opened), 'sh-ghost', { 'data-sound': 'start' }),
       q.a !== q.b && button('Swap fighters', more(Q.swapped), 'sh-ghost', { 'data-sound': 'start' }),
       film && button('Watch the best moment', () => ctx.watch(film.replay, { setup: film.set, turn: Q.leadIn(q.best), up: { to: ['result'], label: 'Back to the result' } }), 'sh-ghost')),
     h('div.sh-row.sh-end-more', null, h('button.sh-mini', { type: 'button', onclick: () => ctx.go(Q.setupOf(q).from) }, 'Change fighter'), h('button.sh-mini', { type: 'button', onclick: () => ctx.home() }, 'Menu')))));

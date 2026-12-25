@@ -18,13 +18,16 @@ Every turn is a small story in four beats. Each one has a look and a sound, and 
 - The simulation never changes for the sake of a picture. All of this is presentation.
 
 ## Quick duel (`mods.w` contains `quick`)
-The same engine with a smaller vocabulary. Eight moves each (`S.QUICK[kind]`): Step, Guard, Throw, a fast strike, three signature moves, one super.
-No heights to guard, no feints, no Breath, no Sway or Rupture. The third blow in a row sets the victim free. Best of three; a round is about half a minute for somebody who chooses quickly.
-- One opening takes at most a third of a life (two fifths from Vesk and Ilo, who land fewer), and every point past that counts for less than a third of itself (`QUICK_CAP`). A round is several good ideas, never a single one.
+Short rounds, best of three, about half a minute each for somebody who chooses quickly. This is what *Play* opens, and it has two sizes:
+- **Every move** (`w: ['quick', 'all']`), the normal one. Nothing is missing from a fighter: all five tabs, all movement, all guards, high and low. What is left out is what surrounds the moves: nobody is asked anything while being hit or recovering, so there is no Brace, Rupture or Exhale (`LONG`), for the computer either, and no gauges for them. Damage per fighter is `EVERY_HIT`, the share of a life one opening can take `EVERY_CAP`.
+- **Just eight** (`w: ['quick']`), for the first fight and for teaching a friend: Step, Guard, Throw, a fast strike, three signature moves, one super (`S.QUICK[kind]`). Any guard stops any strike.
+
+The first version had only the eight. The person playing it missed guarding, moving and aiming at once: cutting moves is not the same as cutting clutter, and only the second was asked for.
+- The third blow in a row sets the victim free.
+- With eight moves one opening takes at most a third of a life (almost half from Vesk and Ilo, who land fewer), and every point past that counts for less than a third of itself (`QUICK_CAP`). A round is several good ideas, never a single one.
 - After turn eight both are short of breath: every blow does half as much again (`QUICK_LATE`, event `late`). Nobody waits a round out.
 - They start 160 apart, inside the reach of a long kick, so the first choice already matters.
-- Everybody has 200 health (`QUICK_LIFE`), so nobody reads a difference as unfair. How hard each of them hits (`QUICK_HIT`) is the one dial for balance: `node tools/balance.mjs --quick 1`.
-Moves aim themselves at what you think they will do. *Adjust* opens the full controls for one move.
+- Everybody has 200 health (`QUICK_LIFE`), so nobody reads a difference as unfair. How hard each of them hits is the one dial for balance: `node tools/balance.mjs --quick 1`, or `--quick 8` for eight moves.
 
 What a person must be told, all of it:
 1. We both choose in secret, then it plays out.
@@ -43,8 +46,10 @@ Anything that needs a fifth sentence is hidden or automatic.
 
 ## Simpler everywhere: about a fifth less to look at, no move removed
 What the person playing asked for: having many moves is fun, the settings and gauges around them are what overwhelms.
-- **Moves aim themselves.** Picking a move is a complete choice. Its settings are worked out from where both stand and from your guess about them, and stay hidden.
-- **Adjust** opens the settings of the chosen move. It remembers whether you like it open. Only settings that change what the move is *for* (left or right, press or draw) stay in view without it.
+- **Aiming is done by hand, on the stage.** Every direction and every place can be dragged where it should go, and so can the height of a wall, a pillar or a trap (`highOf`). Beside the cards stand at most two settings, the ones that cannot be dragged first (`handParams`).
+- **Aim for me** (A) works out the settings of one move from where both stand and from your guess about them. Somebody who always wants that chooses it in the menu; the first fight does it by itself (`options.aim: 'auto'`).
+- **More** (D) opens every setting, the timeline, Feint and Sway. It remembers whether you like it open.
+- **A long list of moves stands in two rows**, so that nearly all of it is in view.
 - **Three gauges are always there**: health, Spirit (the super) and the fighter's own element. Breath, Poise and Rupture come into view only when they matter: Breath when a feint or an exhale is possible or it is empty, Poise when a guard is close to breaking, Rupture when it is ready.
 - A quick duel shows health, super and the element. Nothing else.
 

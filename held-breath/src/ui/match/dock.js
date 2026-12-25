@@ -3,7 +3,7 @@ import * as S from '../../sim/index.js';
 import { h, say, cls, icon } from './dom.js';
 import { widget, padWidget } from './params.js';
 import { facts, kindOf, isExact, speedWord, plain, about, KIND } from './words.js';
-import { keyParam, presets } from './auto.js';
+import { keyParam, presets, handParams } from './auto.js';
 import { fit, line, sprite } from './pix.js';
 
 export const GROUPS = [['strike', 'Strikes', 'Q'], ['element', 'Element', 'W'], ['move', 'Movement', 'E'], ['guard', 'Defence', 'R'], ['super', 'Supers', 'T']];
@@ -35,11 +35,12 @@ export function createDock(renderer, cb, keyName) {
   const feint = h('button', { type: 'button', class: 'mv-x', 'aria-pressed': 'false', onclick: () => cb.feint(), 'data-tip': 'Spend one Breath now. If the other side can act while you are still winding up, you may drop this move for something else. You get the Breath back if it connects.' }, h('i', { class: 'mv-box' }), h('span', { text: 'Feint' }), h('i', { class: 'mv-pip on small' }), kbd(''));
   const swayBtn = h('button', { type: 'button', class: 'mv-x', 'aria-expanded': 'false', onclick: () => cb.swayOpen(), 'data-tip': 'If you get hit this turn, Sway pushes you this way. It matters more the longer a combo goes on.' }, h('i', { class: 'mv-dotpad' }, h('b')), h('span', { text: 'Sway' }), kbd('S'));
   const swayPop = h('div', { class: 'mv-swaypop', hidden: true });
-  const adjust = h('button', { type: 'button', class: 'mv-x mv-adjust', 'aria-pressed': 'false', onclick: () => cb.adjust(), 'data-tip': 'Moves aim themselves at what you think they will do. Adjust shows every setting, for when you know better.' }, h('span', { text: 'Adjust' }), kbd('A'));
+  const aim = h('button', { type: 'button', class: 'mv-x mv-aimit', hidden: true, onclick: () => cb.aim(), 'data-tip': 'Works out the aim of this move against what you think they will do.' }, h('span', { text: 'Aim for me' }), kbd('A')); let aimT = 0;
+  const adjust = h('button', { type: 'button', class: 'mv-x mv-adjust', 'aria-pressed': 'false', onclick: () => cb.adjust(), 'data-tip': 'Every setting of the move, the timeline, Feint and Sway.' }, h('span', { text: 'More' }), kbd('D'));
   const go = h('button', { type: 'button', class: 'mv-go', onclick: () => cb.commit() }, h('span'), kbd(''));
   const info = h('button', { type: 'button', class: 'mv-info', 'aria-pressed': 'false', 'aria-label': 'What this move does', onclick: () => { told = !told; info.setAttribute('aria-pressed', told); cls(panel, 'info', told); } }, h('span', { text: '?' }));
   const panel = h('div', { class: 'mv-panel' }, h('div', { class: 'mv-phead' }, pname, pcost, strip, info), params, note, pdesc); let told = false; // the text takes the place of the numbers: on hover, on focus or on demand
-  const foot = h('div', { class: 'mv-foot' }, h('div', { class: 'mv-extras' }, adjust, feint, swayBtn, swayPop), go);
+  const foot = h('div', { class: 'mv-foot' }, h('div', { class: 'mv-extras' }, aim, adjust, feint, swayBtn, swayPop), go);
   const pick = h('div', { class: 'mv-pick' }, h('div', { class: 'mv-bar' }, title, h('div', { class: 'mv-tabs', role: 'tablist' }, tabs)), h('div', { class: 'mv-list' }, quick, cards));
   const tri = ring(), right = h('div', { class: 'mv-right' }, foot, panel), planView = h('div', { class: 'mv-plan' }, pick, right);
   const big = h('div', { class: 'mv-big', hidden: true }), show = h('div', { class: 'mv-reveal', hidden: true });
@@ -79,9 +80,9 @@ export function createDock(renderer, cb, keyName) {
     return { el: h('div', { class: 'mv-opts mv-say', role: 'group', 'aria-label': q.name }, bs), sync() { const n = near(); bs.forEach((b, k) => { cls(b, 'on', k === n); b.setAttribute('aria-pressed', k === n); }); } };
   }
   function buildParams() {
-    const f = P.state.f[P.side], m = S.moveDef(f, P.act.m), key = keyParam(m), say_ = !P.detail && key && presets(P.state, P.side, m, key);
-    widgets = P.detail ? m.params.slice(0, 3).map((q) => ({ q, w: widget(q, ctx(q)) })) : key ? [{ q: key, w: say_ ? answers(key, say_) : widget(key, ctx(key)) }] : [];
-    params.replaceChildren(...widgets.map((x) => x.w.el)); params.dataset.n = widgets.length; cls(panel, 'bare', !widgets.length); told = false; cls(panel, 'info', false); info.setAttribute('aria-pressed', 'false');
+    const f = P.state.f[P.side], m = S.moveDef(f, P.act.m), key = P.hand ? null : keyParam(m), say_ = !P.detail && key && presets(P.state, P.side, m, key);
+    widgets = P.detail || P.hand ? (P.detail ? m.params.slice(0, 3) : P.few && m.cat === 'guard' ? [] : handParams(m)).map((q) => ({ q, w: widget(q, ctx(q)) })) : key ? [{ q: key, w: say_ ? answers(key, say_) : widget(key, ctx(key)) }] : [];
+    params.replaceChildren(...widgets.map((x) => x.w.el)); params.dataset.n = widgets.length; params.dataset.rows = widgets.reduce((n, x) => n + (x.q.pow ? 2 : 1), 0); cls(panel, 'bare', !widgets.length); told = false; cls(panel, 'info', false); info.setAttribute('aria-pressed', 'false');
     params.classList.toggle('dial', widgets.some((x) => x.q.type === 'aim'));
   }
 
@@ -102,6 +103,7 @@ export function createDock(renderer, cb, keyName) {
         const id = c.el.dataset.id, off = p.why(id); n++; cls(c.el, 'off', off); c.el.setAttribute('aria-disabled', off ? 'true' : 'false'); const why = tip.get(id) || ''; c.why.hidden = !why || (p.flat && !p.lead); say(c.why, why); cls(c.el, 'look', p.lead && p.lead.includes(id)); c.sub.replaceChildren(...(p.flat && id !== 'keep' ? [h('span', { class: 'mv-kind ' + (kindOf(c.m) || c.m.cat), text: off || KIND(c.m) })] : off || id === 'keep' ? [off || (f.m ? S.moveDef(f, f.m).name : '')] : speed(facts(c.m)).filter(Boolean))); say(c.num, n < 10 ? String(n) : n === 10 ? '0' : '');
       }
       cards.replaceChildren(...list.flatMap((c, k) => (!p.flat && first.length && k === first.length ? [h('i', { class: 'mv-sep' }), c.el] : [c.el]))); cards.dataset.n = list.length; cls(cards, 'many', list.length > 8);
+      const two = !p.flat && list.length > (el.closest('.mv')?.classList.contains('slim') ? 3 : 5); cls(cards, 'two', two); cards.style.setProperty('--cols', Math.ceil(list.length / 2)); // a long list stands in two rows, so that nearly all of it is in view
       quick.hidden = p.mine; if (!p.mine) quick.replaceChildren(h('span', { class: 'mv-ql', text: 'Quick guess' }), ...p.quick.map((q) => h('button', { type: 'button', class: 'mv-q', 'data-id': q.act.m, onclick: () => cb.quick(q) }, h('b', { text: S.moveDef(f, q.act.m).name }), h('span', { text: q.why }))));
       buildParams(); api.sync();
     },
@@ -111,7 +113,7 @@ export function createDock(renderer, cb, keyName) {
       for (const c of cards.children) { const on = c.dataset.id === P.act.m; cls(c, 'on', on); c.setAttribute('aria-selected', on); }
       for (const c of quick.querySelectorAll('.mv-q')) cls(c, 'on', c.dataset.id === P.act.m);
       for (const x of widgets) { x.w.sync(); if (x.w.note) { const t = P.noteFor(x.q); x.w.note.hidden = !t; if (t && x.w.note.dataset.t !== t.text) { x.w.note.dataset.t = t.text; x.w.note.replaceChildren(t.icon ? icon(t.icon, 2) : '', h('span', { text: t.text }), t.fix ? h('button', { type: 'button', class: 'mv-link', onclick: t.fix, text: t.fixText }) : ''); } } }
-      feint.hidden = !P.mine || !P.canFeint || !P.detail; adjust.hidden = !P.mine || !!P.flat && !P.canAdjust; feint.setAttribute('aria-pressed', P.act.fe ? 'true' : 'false'); note.hidden = !(P.mine && P.act.fe); if (!note.hidden) say(note, 'Feint: costs 1 Breath. You may drop this move while it is still winding up.');
+      feint.hidden = !P.mine || !P.canFeint || !P.detail; aim.hidden = !P.canAim; adjust.hidden = !P.mine || !!P.flat && !P.canAdjust; feint.setAttribute('aria-pressed', P.act.fe ? 'true' : 'false'); note.hidden = !(P.mine && P.act.fe); if (!note.hidden) say(note, 'Feint: costs 1 Breath. You may drop this move while it is still winding up.');
       swayBtn.hidden = !P.mine || !P.detail; const s = P.act.dx || P.act.dy; cls(swayBtn, 'set', s); swayBtn.querySelector('b').style.transform = `translate(${P.act.dx * 0.06}px, ${P.act.dy * 0.06}px)`; if (swayW) swayW.sync();
       say(go.firstChild, P.mine ? (P.act.fe ? 'Commit as a feint' : 'Commit') : 'Use this guess'); say(go.lastChild, keyName('commit')); say(feint.lastChild, keyName('feint')); cls(go, 'back', !P.mine); go.disabled = !!P.why(P.act.m); describe();
     },
@@ -121,6 +123,8 @@ export function createDock(renderer, cb, keyName) {
       swayW = padWidget({ label: '', get: () => [P.act.dx, P.act.dy], set: cb.sway, hint: 'If you are hit, drift this way.' }); swayPop.replaceChildren(swayW.el); swayW.sync();
     },
     get swayOpen() { return !swayPop.hidden; },
+    /** the answer to "Aim for me": it moved, or it was as good as it gets */
+    aimed(moved) { clearTimeout(aimT); if (moved) return; const t = aim.firstChild; say(t, 'Nothing better'); aimT = setTimeout(() => say(t, 'Aim for me'), 1100); },
     /**
      * two or three big answers, used whenever the normal list would be noise: being hit, or committed recovery.
      * list: [{id, title, desc, off, pad, key}]

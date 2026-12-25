@@ -1,6 +1,6 @@
-// Moves that aim themselves. Picking a move is a complete choice: its settings are worked out from where both stand and
-// from what the player thinks is coming. At most one setting per move is a decision (left or right, press or draw) and
-// stays in view; the rest waits behind Adjust.
+// Which settings of a move are in view, and how a move can aim itself. By hand, the player aims on the stage and the two
+// settings that matter most stand beside the cards. With automatic aim (the first fight, or when somebody asks for it) the
+// settings are worked out from where both stand and from what the player thinks is coming, and one decision stays in view.
 import * as S from '../../sim/index.js';
 import { forecast, isGuard } from './forecast.js';
 
@@ -12,6 +12,17 @@ export function keyParam(m) {
   if (m.cat === 'super') return m.params.find((q) => q.type === 'choice') || null; // a super is loud enough as it comes
   return m.params.find((q) => (q.type === 'choice' || q.type === 'toggle') && !/height/i.test(q.name || '')) || null;
 }
+/** the height that belongs to a place, so that both are one pull on the stage */
+export const highOf = (m) => (m && m.params.some((q) => q.spot) && m.params.find((q) => q.type === 'slider' && !q.spot && /height/i.test(q.name || ''))) || null;
+const onStage = (m, q) => q.type === 'aim' || !!q.spot || q === highOf(m);
+/** aiming by hand: the settings that stand beside the cards, two at most, in the order of the move. What cannot be pulled on the stage comes first */
+export function handParams(m) {
+  const rank = (q) => (q.type === 'choice' || q.type === 'toggle' ? 0 : q.type === 'aim' ? 1 : q.spot ? 2 : onStage(m, q) ? 3 : 4);
+  if (m.params.every((q) => rank(q) === 0)) return m.params; // three answers to give are the move itself
+  const best = m.params.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 2); return m.params.filter((q) => best.includes(q));
+}
+/** can the computer work out this move's aim when it is asked to? */
+export const canAim = (m) => !!m && m.params.length > 0 && !isGuard(m) && m.cat !== 'sys' && m.cat !== 'move' && (!grabs(m) || m.params.some((q) => q.spot)) && m.params.some((q) => q !== keyParam(m) && (onStage(m, q) || /height/i.test(q.name || '')));
 const clampTo = (q, v) => Math.round(S.clamp(v, q.min ?? -180, q.max ?? 180));
 /** a movement setting as two or three plain answers: [[label, value]] */
 export function presets(s, i, m, q) {

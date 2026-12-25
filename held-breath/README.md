@@ -8,9 +8,9 @@ owns time, **Ilo** (air) owns vectors.
 
 ## Ways to play
 - **Your first fight** starts by itself the first time: one minute, and it teaches you the game while you win it
-- **Quick duel**: eight moves each, best of three, about half a minute a round. Against the computer, or two on one device; **Teach a friend** begins with a round in which both choices lie open
+- **Quick duel**: every move, best of three, about half a minute a round. Against the computer, or two on one device; **Teach a friend** begins with eight moves and a round in which both choices lie open
 - **Climb**: seven bouts alone, a boss at the fourth and seventh, one new teaching after every win, colours and harder tiers to unlock
-- **Full fight**: every move, against the computer, on one device or **Online**. Moves aim themselves; *Adjust* shows every setting
+- **Full fight**: every move, against the computer, on one device or **Online**. One long fight, with ways out of a combo
 - **Learn** has eight short lessons; every finished fight can be watched, saved and shared as a code
 
 ## Run it

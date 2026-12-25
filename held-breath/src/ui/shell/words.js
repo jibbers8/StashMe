@@ -30,7 +30,7 @@ export const LEVELS = [
 // ───────────── quick duels: the least that has to be said ─────────────
 /** a fighter in three words */
 export const SHORT = { earth: 'Slow and strong', water: 'Calm and cold', fire: 'Fast and hot', air: 'Light and restless' };
-export const EASE = ['Easy', 'Normal', 'Hard'], HEAD = ['None', 'A little', 'A lot'];
+export const EASE = ['Easy', 'Normal', 'Hard'], KIT = ['All', 'Just eight'], HEAD = ['None', 'A little', 'A lot'];
 /** everything a new person is told, in this order */
 export const TEACH = ['We both choose in secret, then it plays out.', 'Strike beats throw, throw beats guard, guard beats strike.', 'The ghost shows what happens if you guessed them right.'];
 

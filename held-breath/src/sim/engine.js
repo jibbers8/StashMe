@@ -286,8 +286,8 @@ export function strike(s, v, h, src) {
   if (m && m.counter && v.st === 'move') { const r = m.counter(s, v, a, h, src); if (r) return r; }
   const hx = v.x - dir * 10, hy = v.y - 52;
   let g = guarding(v, h, src.x);
-  // a quick duel has no high and low
-  if (g < 0 && s.mods && s.mods.q) g = 1; // mods
+  // eight moves leave no room for high and low
+  if (g < 0 && s.mods && s.mods.q && !s.mods.all) g = 1; // mods
   if (g) {
     const perfect = g === 2, shaky = g === -1;
     if (v.st !== 'block') { const G = typeof m.guard === 'function' ? m.guard(v) : m.guard; v.gd = { level: G.level || '', around: G.around ? 1 : 0 }; }

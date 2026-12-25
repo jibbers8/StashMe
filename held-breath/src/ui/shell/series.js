@@ -1,7 +1,7 @@
 // A quick series: the same two fighters, short rounds, first to win two. Pure rules without any screen, so tests can play it.
 // A series is a small plain object that survives a reload; rounds.js shows it and hands its rounds to the match screen.
 //   { v, way: 'solo' | 'two' | 'friend', a, b, level: as chosen, ease: how much the computer gives, lead: [0..2, 0..2],
-//     stage: 0..3 or -1 for a new place every round, seed: of the round ahead, n: rounds fought, won: [n, n],
+//     few: eight moves each instead of all of them, stage: 0..3 or -1 for a new place every round, seed: of the round ahead, n: rounds fought, won: [n, n],
 //     sum: [seat 0, seat 1] added up over the rounds, best: the biggest opening so far, state: 'practice' | 'round' | 'done', last }
 import { FIGHTERS, createMatch, commit, step, isOpen, moveDef } from '../../sim/index.js';
 import { fullHp } from './run.js';
@@ -16,8 +16,8 @@ const none = () => ({ reads: 0, perfect: 0, best: 0, supers: 0 });
 
 /** every round has a roll of its own, and it follows from the one before */
 export const nextSeed = (seed) => ((((seed | 0) >>> 0) % (M - 1)) + 1) * 48271 % M || 1;
-export function newSeries({ way = 'solo', a, b, level = 0, ease = 0, lead = [0, 0], stage = -1, seed = 1, practice = way === 'friend' }) {
-  return { v: 1, way, a, b, level, ease, lead: lead.slice(), stage, seed: nextSeed(seed), n: 0, won: [0, 0], sum: [none(), none()], best: null, state: practice ? 'practice' : 'round', last: null };
+export function newSeries({ way = 'solo', a, b, level = 0, ease = 0, lead = [0, 0], few = way === 'friend', stage = -1, seed = 1, practice = way === 'friend' }) {
+  return { v: 1, way, a, b, level, ease, lead: lead.slice(), few: !!few, stage, seed: nextSeed(seed), n: 0, won: [0, 0], sum: [none(), none()], best: null, state: practice ? 'practice' : 'round', last: null };
 }
 /** where the next round is fought. Without a stage of its own a series starts at the other fighter's home and moves on every round */
 export const placeOf = (q) => (q.stage >= 0 ? q.stage : (KINDS.indexOf(q.b) + q.n) % 4);
@@ -31,7 +31,7 @@ export function setupOf(q) {
   const solo = q.way === 'solo', open = q.state === 'practice', give = solo ? opponent(q.level, q.ease) : null, who = people(q);
   const lead = [Math.max(q.lead[0], give ? give.lead : 0), q.lead[1]], max = lead.map((n, i) => (n ? Math.round(fullHp(i ? q.b : q.a) * LEAD[n]) : 0));
   return {
-    match: { a: q.a, b: q.b, seed: q.seed, stage: placeOf(q), mods: { w: ['quick'], ...(max[0] || max[1] ? { max } : {}) } },
+    match: { a: q.a, b: q.b, seed: q.seed, stage: placeOf(q), mods: { w: q.few ? ['quick'] : ['quick', 'all'], ...(max[0] || max[1] ? { max } : {}) } },
     players: [{ type: 'human', name: who[0] }, solo ? { type: 'ai', level: give.level, name: who[1] } : { type: 'human', name: who[1] }],
     options: open ? { open: true, introText: 'Practice round. You can see each other\u2019s choices.' } : { rounds: { need: NEED, won: q.won.slice(), n: q.n + 1 } },
     from: PLACE[q.way], ...(solo ? { level: give.level } : {}),
@@ -49,7 +49,9 @@ export function after(q, { win, facts = null, stats = null }) {
 }
 export const winner = (q) => (q.won[0] >= NEED ? 0 : q.won[1] >= NEED ? 1 : -1);
 /** the same two again, or each in the other's place. Nobody has to be taught twice */
-export const again = (q, seed, ease = q.ease) => newSeries({ way: q.way === 'friend' ? 'two' : q.way, a: q.a, b: q.b, level: q.level, ease, lead: q.lead, stage: q.stage, seed });
+export const again = (q, seed, ease = q.ease) => newSeries({ way: q.way === 'friend' ? 'two' : q.way, a: q.a, b: q.b, level: q.level, ease, lead: q.lead, few: q.few, stage: q.stage, seed });
+/** the same two again, now with everything they have */
+export const opened = (q, seed, ease = q.ease) => ({ ...again(q, seed, ease), few: false });
 export const swapped = (q, seed, ease = q.ease) => ({ ...again(q, seed, ease), a: q.b, b: q.a });
 
 // ───────────── the computer gives a little ─────────────
@@ -120,7 +122,7 @@ export function cleanSeries(q) {
   if (done !== (q.state === 'done') || (won[0] >= NEED && won[1] >= NEED)) return null;
   const b = q.best, l = q.last;
   return {
-    v: 1, way: q.way, a: q.a, b: q.b, level: int(q.level, 0, 3), ease: int(q.ease, 0, 5), lead: pair(q.lead, (x) => int(x, 0, 2)), stage: int(q.stage, -1, 3), seed: int(q.seed, 1, M, 1), n: int(q.n, won[0] + won[1], 999), won,
+    v: 1, way: q.way, a: q.a, b: q.b, level: int(q.level, 0, 3), ease: int(q.ease, 0, 5), lead: pair(q.lead, (x) => int(x, 0, 2)), few: q.few !== false /* one saved before there was a choice had eight moves */, stage: int(q.stage, -1, 3), seed: int(q.seed, 1, M, 1), n: int(q.n, won[0] + won[1], 999), won,
     sum: pair(q.sum, (x) => ({ reads: int(x?.reads, 0, 1e4), perfect: int(x?.perfect, 0, 1e4), best: int(x?.best, 0, 1e5), supers: int(x?.supers, 0, 1e4) })),
     best: b && Number.isFinite(b.dmg) ? { by: int(b.by, 0, 1), turn: int(b.turn, 0, 6000), dmg: int(b.dmg, 0, 1e5), round: int(b.round, 0, 999) } : null, state: q.state,
     last: l ? { win: int(l.win, -1, 1), say: String(l.say || '').slice(0, 160) } : null,

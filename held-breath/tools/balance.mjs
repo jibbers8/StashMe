@@ -1,7 +1,7 @@
 // Balance harness: the computer plays every matchup against itself and we count what happened.
 //   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1 (-1 = random)] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--mirrors 0] [--replay file.json]
 //   --append 1 adds to tools/out/games.json with fresh seeds, so a long measurement can be split into short runs
-//   --quick 1 plays quick duels: eight moves each, short rounds
+//   --quick 1 plays quick duels: every move, short rounds. --quick 8: the same with eight moves each
 //   node tools/balance.mjs --fair 60    checks that neither seat has an edge
 // Prints a report and writes tools/out/balance.json. Every engine error comes with a seed and an input log that replays it.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -22,7 +22,7 @@ function tagHits() {
     D.landed = function (s, o, v, r) { for (let n = s.ev.length - 1; n >= 0; n--) if (s.ev[n].e === r && s.ev[n].i === v.i) { s.ev[n].oid = o.id; break; } if (was) was.call(D, s, o, v, r); }; }
 }
 export function playGame({ a, b, seed, levels, sims, quick }) {
-  const cfg = { a, b, seed, ...(quick ? { mods: { w: ['quick'] } } : {}) }, s = S.createMatch(cfg), log = [], mem = [AI.newMemory(), AI.newMemory()], rng = [makeRng(seed * 7919 + 1), makeRng(seed * 7919 + 2)];
+  const cfg = { a, b, seed, ...(quick ? { mods: { w: quick === 8 ? ['quick'] : ['quick', 'all'] } } : {}) }, s = S.createMatch(cfg), log = [], mem = [AI.newMemory(), AI.newMemory()], rng = [makeRng(seed * 7919 + 1), makeRng(seed * 7919 + 2)];
   const g = { a, b, seed, win: -1, over: 0, turns: 0, tick: 0, dec: [0, 0], ms: 0, sims: 0, use: [{}, {}], combos: [], dmg: [0, 0], errors: [], hp: [0, 0] };
   const cur = [null, null], made = {}, chain = [0, 0], sum = [0, 0], with_ = [[], []], close = (v) => { if (chain[v]) g.combos.push([chain[v], sum[v], 1 - v, sum[v] / s.f[v].maxhp, with_[v].join(' > ')]); chain[v] = 0; sum[v] = 0; with_[v] = []; }; let where = 'commit';
   const rec = (i, m) => (g.use[i][m] ??= { n: 0, hit: 0, block: 0, dmg: 0, land: 0 });
@@ -69,7 +69,7 @@ async function main() {
   const A = (arg('a') ? arg('a').split(',') : ok).filter((k) => ok.includes(k)), B = (arg('b') ? arg('b').split(',') : ok).filter((k) => ok.includes(k));
   const games = +arg('games', 24), level = +arg('level', 1), levelb = +arg('levelb', level), sims = arg('sims') ? +arg('sims') : undefined, seed0 = +arg('seed', 1);
   const keep = arg('append') && existsSync(here('out/games.json')) ? JSON.parse(readFileSync(here('out/games.json'), 'utf8')) : [], from = keep.reduce((p, g) => Math.max(p, g.seed + 1), seed0);
-  const jobs = []; for (let n = 0; n < games; n++) for (const a of A) for (const b of B) if (a !== b || arg('mirrors') !== '0') jobs.push({ a, b, seed: from + n, levels: [level, levelb], sims, quick: arg('quick') === '1' });
+  const jobs = []; for (let n = 0; n < games; n++) for (const a of A) for (const b of B) if (a !== b || arg('mirrors') !== '0') jobs.push({ a, b, seed: from + n, levels: [level, levelb], sims, quick: +(arg('quick') || 0) });
   const total = jobs.length, res = [], t0 = Date.now(), W = Math.min(+arg('workers', cpus().length), total) || 1; if (!total) return console.log('Nothing to play.');
   await new Promise((done) => { let live = W; for (let w = 0; w < W; w++) { const k = new Worker(fileURLToPath(import.meta.url), { workerData: { kinds: [...A, ...B] } });
     const next = () => { const j = jobs.shift(); if (j) k.postMessage(j); else { k.terminate(); if (!--live) done(); } };

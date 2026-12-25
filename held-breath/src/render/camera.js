@@ -16,8 +16,8 @@ export function createCamera() {
     /** set by the renderer: is the backdrop for this zoom step painted? If not, stay a few frames longer */
     ready() { return true; },
     insets: { top: 0, right: 0, bottom: 0, left: 0 },
-    /** free area in art px: { l, r, t, b } */
-    free() { const i = c.insets, k = 1 / c.css; return { l: i.left * k, r: Math.max(i.left * k + 80, c.W - i.right * k), t: i.top * k, b: Math.max(i.top * k + 80, c.H - i.bottom * k) }; },
+    /** free area in art px: { l, r, t, b }. Where there is hardly any height left, the floor stays in view and the messages at the top lie over the sky */
+    free() { const i = c.insets, k = 1 / c.css, b = Math.max(80, c.H - i.bottom * k); return { l: i.left * k, r: Math.max(i.left * k + 80, c.W - i.right * k), t: Math.max(0, Math.min(i.top * k, b - 80)), b }; },
     /** row of the floor line when the camera is at rest: just above whatever covers the bottom. Moves smoothly with the inset */
     floor() { const a = c.free(); return Math.round(Math.min(c.H * 0.79, a.b - 13)); },
     /** pts: [{ x, y, w, h, k }] world boxes to keep in view (k 0..1: how much it matters). mode 'live' | 'plan' */

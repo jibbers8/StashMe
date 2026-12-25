@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/sim/index.js';
 import '../src/fighters/index.js';
-import { keyParam, presets, tune } from '../src/ui/match/auto.js';
+import { keyParam, presets, tune, handParams, highOf, canAim } from '../src/ui/match/auto.js';
 import { relation, createLedger } from '../src/ui/match/drama.js';
 const KINDS = ['earth', 'water', 'fire', 'air'], act = (s, i, m, p = {}) => ({ m, p: { ...S.defaults(s, i, m), ...p }, dx: 0, dy: 0, fe: 0 });
 const mk = (a, b, gap, seed = 5) => { const s = S.createMatch({ a, b, seed, stage: 0 }); s.f[0].x = -gap / 2; s.f[1].x = gap / 2; return s; };
@@ -12,6 +12,14 @@ const worth = (s, a, b) => { const q = S.clone(s), hp = q.f.map((f) => f.hp); S.
 
 test('one setting at most stays in view, and every answer to it is legal', () => {
   for (const k of KINDS) for (const gap of [60, 200]) { const s = mk(k, 'earth', gap); for (const m of S.allMoves(s.f[0])) { const q = keyParam(m); if (!q) continue; assert.ok(m.params.includes(q), m.id); if (q.type === 'choice' || q.type === 'toggle') continue; const L = presets(s, 0, m, q) || []; for (const [label, v] of L) { assert.ok(label.length < 14, label); assert.ok(v >= (q.min ?? -180) && v <= (q.max ?? 180), `${m.id} ${label} ${v}`); } } }
+});
+test('by hand, every direction and every place can be reached: beside the cards or on the stage', () => {
+  for (const k of KINDS) { const s = mk(k, 'earth', 160); for (const m of S.allMoves(s.f[0])) {
+    const L = handParams(m), up = highOf(m), pulled = (q) => q.type === 'aim' || q.spot || q === up; assert.deepEqual(L, m.params.filter((q) => L.includes(q)), 'in the order of the move'); assert.ok(L.length === Math.min(2, m.params.length) || L.length === m.params.length, m.id);
+    for (const q of m.params) if ((q.type === 'choice' || q.type === 'toggle') && !L.includes(q)) assert.fail(`${m.id}: ${q.name} is nowhere to be seen`);
+    if (up) assert.ok(m.params.some((q) => q.spot) && up.min < up.max && !pulled({}), m.id);
+    if (canAim(m) && !S.why(s, 0, m.id)) run(tune(s, 0, act(s, 0, m.id), act(s, 1, 'wait', { n: 20 })));
+  } }
 });
 test('a move that aims itself is not worse than the settings it started with', () => {
   let better = 0, worse = 0, total = 0;

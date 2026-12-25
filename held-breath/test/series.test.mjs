@@ -24,12 +24,17 @@ test('every round has its own seed, follows from the one before, and moves on to
   let q = fresh(); const a = Q.setupOf(q).match, b = Q.setupOf(win(q, 0)).match; assert.notEqual(a.seed, b.seed); assert.deepEqual(Q.setupOf(win(fresh(), 1)).match.seed, b.seed); assert.equal(a.stage, 0); assert.equal(b.stage, 1); q = fresh({ stage: 3 }); assert.equal(Q.setupOf(win(q, 0)).match.stage, 3); assert.equal(Q.placeOf({ ...fresh({ b: 'air' }), n: 2 }), 1);
 });
 test('the match gets the quick rule, the score so far, and the right people', () => {
-  const q = win(fresh(), 1), set = Q.setupOf(q); assert.deepEqual(set.match.mods, { w: ['quick'] }); assert.deepEqual(set.options.rounds, { need: 2, won: [0, 1], n: 2 }); assert.deepEqual(set.players.map((p) => p.type), ['human', 'ai']); assert.equal(set.players[1].level, 1); assert.ok(S.isQuick(S.createMatch(set.match)));
+  const q = win(fresh(), 1), set = Q.setupOf(q); assert.deepEqual(set.match.mods, { w: ['quick', 'all'] }); assert.deepEqual(Q.setupOf(fresh({ few: true })).match.mods, { w: ['quick'] }); assert.deepEqual(set.options.rounds, { need: 2, won: [0, 1], n: 2 }); assert.deepEqual(set.players.map((p) => p.type), ['human', 'ai']); assert.equal(set.players[1].level, 1); assert.ok(S.isQuick(S.createMatch(set.match)));
   const two = Q.setupOf(fresh({ way: 'two' })); assert.deepEqual(two.players.map((p) => p.type), ['human', 'human']); assert.equal(two.options.open, undefined);
 });
 test('teaching starts in the open, does not count, and then goes on in secret', () => {
   let q = fresh({ way: 'friend' }); const set = Q.setupOf(q); assert.equal(q.state, 'practice'); assert.equal(set.options.open, true); assert.equal(set.options.rounds, undefined); assert.match(set.options.introText, /see each other/);
   const next = Q.after(q, { win: 1 }); assert.deepEqual([next.state, next.won, next.n], ['round', [0, 0], 0]); assert.notEqual(next.seed, q.seed); assert.deepEqual(Q.setupOf(next).options.rounds.won, [0, 0]); const re = Q.again(win(next, 0, 0), 9); assert.deepEqual([re.way, re.state], ['two', 'round']);
+});
+test('everybody has every move, except somebody being taught, who can have the rest whenever they like', () => {
+  const t = fresh({ way: 'friend' }), done = win(Q.after(t, {}), 0, 0); assert.deepEqual([fresh().few, fresh({ way: 'two' }).few, t.few, done.few], [false, false, true, true]);
+  assert.equal(Q.again(done, 3).few, true); assert.equal(Q.opened(done, 3).few, false); assert.equal(Q.opened(done, 3).way, 'two'); assert.equal(Q.again(fresh(), 3).few, false);
+  const old = JSON.parse(JSON.stringify(fresh())); delete old.few; assert.equal(Q.cleanSeries(old).few, true, 'one that was saved when there were only eight goes on with eight'); assert.equal(Q.cleanSeries(JSON.parse(JSON.stringify(fresh()))).few, false);
 });
 test('a rematch keeps the pair, a swap turns it round, and both begin at nothing', () => {
   const q = win(fresh({ lead: [1, 0], stage: 2 }), 0, 1, 0), r = Q.again(q, 5, 1), s = Q.swapped(q, 5); assert.deepEqual([r.a, r.b, r.won, r.n, r.state, r.lead, r.stage, r.ease], ['fire', 'earth', [0, 0], 0, 'round', [1, 0], 2, 1]); assert.deepEqual([s.a, s.b, s.won], ['earth', 'fire', [0, 0]]); assert.equal(r.best, null);

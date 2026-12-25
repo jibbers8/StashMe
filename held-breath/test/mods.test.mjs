@@ -77,6 +77,19 @@ test('a boss changes at half health, once, and cannot be skipped past it', () =>
 });
 
 // ───────────── quick duels ─────────────
+test('short rounds with every move: nothing is missing, and guards are high or low again', () => {
+  const every = (a, b, seed = 4) => S.createMatch({ a, b, seed, stage: 0, mods: { w: ['quick', 'all'] } });
+  for (const k of KINDS) {
+    const s = every(k, 'earth'), full = S.createMatch({ a: k, b: 'earth', seed: 4, stage: 0 }); s.f.forEach((f, i) => { full.f[i].x = f.x; }); assert.ok(S.isQuick(s)); assert.deepEqual(s.f.map((f) => f.hp), [200, 200]);
+    const cards = S.allMoves(s.f[0]).filter((m) => !m.hidden && m.cat !== 'sys'); assert.ok(cards.length >= 25, k + ' has ' + cards.length); for (const m of cards) assert.ok(S.inPlay(s, s.f[0], m.id), m.id);
+    for (const g of ['move', 'guard']) assert.ok(cards.filter((m) => m.cat === g).length >= 3, k + ' ' + g);
+    for (const m of cards) if (!m.cost?.spirit) assert.equal(!!S.why(s, 0, m.id), !!S.why(full, 0, m.id), m.id + ' is open when it would be in a long fight');
+    for (const id of ['brace', 'rupture', 'exhale']) assert.ok(!S.inPlay(s, s.f[0], id), id + ' is for long fights');
+  }
+  const soak = (make, lv, h) => { const s = make('fire', 'air'); S.commit(s, [{ m: 'wait', p: { n: 20 } }, { m: 'guard', p: { ...S.defaults(s, 1, 'guard'), lv } }]); spin(s, 6); const hp = s.f[1].hp; hit(s, 0, { h, dmg: 60 }); return hp - s.f[1].hp; };
+  assert.ok(soak(every, 1, 'high') > soak(every, 0, 'high') && soak(every, 0, 'low') > soak(every, 1, 'low'), 'the wrong height costs more'); for (const h of ['high', 'low']) assert.equal(soak(quick, 1, h), soak(quick, 0, h), 'with eight moves it makes no difference');
+  assert.equal(S.createMatch({ a: 'fire', b: 'air', seed: 1, mods: { w: ['all'] } }).mods.q, undefined, 'on its own it changes nothing');
+});
 const Q = { w: ['quick'] }, quick = (a, b, seed = 4) => S.createMatch({ a, b, seed, stage: 0, mods: Q });
 test('a quick duel: eight moves each, and only those', () => {
   for (const k of KINDS) {
@@ -93,5 +106,5 @@ test('a quick duel lets nobody be hit more than three times in a row, and any gu
     brawl(S, { a, b, seed, stage: 0, mods: Q }, 60, (s) => { turn = s.turn; for (const e of s.ev) { if (e.e === 'free') { freed++; n[e.i] = 0; } if (e.e !== 'hit') continue; if (e.n === 1) { n[e.i] = 1; at[e.i] = turn; } else if (at[e.i] !== turn) { n[e.i]++; at[e.i] = turn; } most = Math.max(most, n[e.i]); } });
   }
   assert.ok(most <= 3, 'turns in a row: ' + most);
-  for (const h of ['H', 'L', 'M']) { const q = quick('fire', 'air'); q.f[1].st = 'block'; const r = quick('fire', 'air'); S.commit(r, [{ m: 'wait', p: { n: 20 } }, { m: 'guard', p: S.defaults(r, 1, 'guard') }]); spin(r, 6); const hp = r.f[1].hp; hit(r, 0, { h, dmg: 20 }); assert.ok(hp - r.f[1].hp < 10, 'height ' + h); }
+  for (const h of ['high', 'low', 'mid']) { const q = quick('fire', 'air'); q.f[1].st = 'block'; const r = quick('fire', 'air'); S.commit(r, [{ m: 'wait', p: { n: 20 } }, { m: 'guard', p: S.defaults(r, 1, 'guard') }]); spin(r, 6); const hp = r.f[1].hp; hit(r, 0, { h, dmg: 20 }); assert.ok(hp - r.f[1].hp < 10, 'height ' + h); }
 });

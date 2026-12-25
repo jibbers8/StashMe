@@ -1,7 +1,7 @@
 // Pause menu and the one-page explanation of how a turn works.
 import { h, icon } from './dom.js';
 
-const KEYS = (n, g) => [[n('commit'), 'Commit'], [n('swap'), 'Switch between your move and your guess'], [g.join(' '), 'Strikes, Element, Movement, Defence, Supers'], ['1 to 9, arrows', 'Pick a move'], ['J L', 'First setting down, up'], ['K I', 'Second setting down, up'], ['Shift', 'Bigger steps, or no snapping on the stage'], ['A', 'Adjust: every setting of a move, Feint and Sway'], [n('feint'), 'Feint'], ['S', 'Sway'], [n('restart'), 'Restart the forecast'], ['Space', 'Pause the forecast, or hurry playback'], [', .', 'Slower, faster'], ['Z', 'Take back a turn (against the computer)'], [n('clear'), 'Go back, or open the menu'], [n('help'), 'This page']];
+const KEYS = (n, g) => [[n('commit'), 'Commit'], [n('swap'), 'Switch between your move and your guess'], [g.join(' '), 'Strikes, Element, Movement, Defence, Supers'], ['1 to 9, arrows', 'Pick a move'], ['J L', 'First setting down, up'], ['K I', 'Second setting down, up'], ['Shift', 'Bigger steps, or no snapping on the stage'], ['A', 'Aim for me, this once'], ['D', 'More: every setting, the timeline, Feint and Sway'], [n('feint'), 'Feint'], ['S', 'Sway'], [n('restart'), 'Restart the forecast'], ['Space', 'Pause the forecast, or hurry playback'], [', .', 'Slower, faster'], ['Z', 'Take back a turn (against the computer)'], [n('clear'), 'Go back, or open the menu'], [n('help'), 'This page']];
 export function createMenu(root, a) {
   const box = h('div', { class: 'mv-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true }); root.append(box);
   let page = 'main', from = null;
@@ -13,7 +13,7 @@ export function createMenu(root, a) {
       seg('Playback speed', a.speeds.map((s) => [a.speedName(s), s]), a.prefs.speed, a.setSpeed),
       a.replay ? null : seg('While I am recovering', [['Offer Exhale', true], ['Just wait', false]], a.prefs.askLate !== false, (v) => { a.prefs.askLate = v; a.savePrefs(); }),
       a.replay ? null : seg('Suggested moves', [['Show', true], ['Hide', false]], a.prefs.hints !== false, (v) => a.setOpt('hints', v)),
-      a.replay ? null : seg('Settings of a move', [['Aim for me', false], ['Show them all', true]], !!a.prefs.detail, (v) => a.setOpt('detail', v)),
+      a.replay ? null : seg('Aiming', [['By hand', 'hand'], ['Aim for me', 'auto']], a.prefs.aim || 'hand', (v) => a.setOpt('aim', v)),
       seg('Exact numbers and every gauge', [['Off', false], ['On', true]], !!a.prefs.numbers, (v) => a.setOpt('numbers', v)),
       a.replay ? btn('Leave the replay', () => { close(); a.leave(); }, { quiet: 1 }) : a.series ? btn('Leave', () => { close(); a.forfeit(); }, { quiet: 1 }) : btn('Forfeit', () => go('quit'), { quiet: 1 })],
     quit: () => [h('h2', { text: 'Forfeit this fight?' }), h('p', { text: 'It counts as a loss, and you still get the replay up to here.' }), btn('Forfeit', () => { close(); a.forfeit(); }), btn('Keep fighting', () => go('main'), { quiet: 1 })],

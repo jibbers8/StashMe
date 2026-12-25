@@ -5,7 +5,8 @@ import { fit, line, sprite, arcDots } from './pix.js';
 import { angleFrom, valueText, powerText } from './params.js';
 
 const RAD = Math.PI / 180, INK = '#14110e', PAPER = '#f4efe2';
-export function createHandles(stage, renderer, inks) {
+/** hint(): the hand has never been used on the stage, so its label says what it is for. used(): now it has */
+export function createHandles(stage, renderer, inks, { hint = () => false, used = () => {} } = {}) {
   const art = h('canvas', { class: 'mv-hart', 'aria-hidden': 'true' }), labels = h('div', { class: 'mv-hlabels', 'aria-hidden': 'true' }), layer = h('div', { class: 'mv-handles' }, art, labels);
   let cur = null, list = [], drag = null, dots = [], W = 0, H = 0, R0 = 42, R1 = 114;
   const ro = new ResizeObserver(() => { W = layer.clientWidth; H = layer.clientHeight; const z = clamp(H / 330, 0.6, 1); R0 = 42 * z; R1 = 114 * z; }); // a smaller stage gets a smaller dial
@@ -29,41 +30,51 @@ export function createHandles(stage, renderer, inks) {
         line(g, sx, sy, x, y, INK, 4); line(g, sx, sy, x, y, PAPER, 2);
         const t = foe(); if (t >= min && t <= max) sprite(g, 'gem', cx + (Math.cos(t * RAD) * R1 * face) / k, cy - (Math.sin(t * RAD) * R1) / k, col, INK);
         sprite(g, 'knob', x, y, PAPER, INK);
-        const [tx, ty] = knob(), left = tx < centre()[0] - 6; return { txt, text: valueText(q, cur.get(q.id)) + (q.pow ? `, ${powerText(q, cur.get(pid))}` : ''), x: tx + (left ? -20 : 20), y: ty - 26, al: left ? -1 : 0 };
+        const [tx, ty] = knob(), left = tx < centre()[0] - 6; return { txt, text: hint() && lead(q) ? 'Drag to aim' : valueText(q, cur.get(q.id)) + (q.pow ? `, ${powerText(q, cur.get(pid))}` : ''), x: tx + (left ? -20 : 20), y: ty - 26, al: left ? -1 : 0 };
       } };
   }
-  function spotTool(q) {
-    const face = cur.face, txt = h('span', { class: 'mv-hlabel' }); labels.append(txt); const y0 = () => (cur.f.ground ? cur.f.y : 0), at = (v) => scr(cur.f.x + v * face, y0());
-    const knob = () => { const [x, y] = at(cur.get(q.id)); return [x, Math.min(y + 20, H - 18)]; };
+  /** a place on the floor. up: the setting for its height, if it has one; then the grip hangs at that height and both follow the hand */
+  function spotTool(q, up) {
+    const face = cur.face, txt = h('span', { class: 'mv-hlabel' }); labels.append(txt); const y0 = () => (cur.f.ground ? cur.f.y : 0), at = (v, high = 0) => scr(cur.f.x + v * face, y0() - high);
+    const knob = () => { const v = cur.get(q.id); if (up) return at(v, cur.get(up.id)); const [x, y] = at(v); return [x, Math.min(y + 20, H - 18)]; };
     return { kind: 'spot', q, knob,
-      move(px) { const v = (wld(px, 0)[0] - cur.f.x) * face; cur.set(q.id, clamp(q.max - q.min > 60 ? Math.round(v / 5) * 5 : Math.round(v), q.min, q.max)); },
+      move(px, py) {
+        const w = wld(px, py), v = (w[0] - cur.f.x) * face; cur.set(q.id, clamp(q.max - q.min > 60 ? Math.round(v / 5) * 5 : Math.round(v), q.min, q.max));
+        if (up) cur.set(up.id, clamp(Math.round((y0() - w[1]) / 2) * 2, up.min, up.max));
+      },
       draw(g, k, col) {
         const [ax, ay] = at(q.min).map((v) => v / k), bx = at(q.max)[0] / k, [x, y] = at(cur.get(q.id)).map((v) => v / k), [kx, ky] = knob().map((v) => v / k), a = Math.min(ax, bx), b = Math.max(ax, bx), Y = Math.round(ay) + 1;
         g.fillStyle = INK; g.fillRect(Math.round(a), Y, Math.round(b - a), 3); g.fillStyle = col; for (let n = Math.round(a) + 1; n < b - 1; n += 4) g.fillRect(n, Y + 1, 2, 1);
         for (const e of [a, b]) { g.fillStyle = INK; g.fillRect(Math.round(e) - 1, Y - 3, 3, 7); g.fillStyle = col; g.fillRect(Math.round(e), Y - 2, 1, 5); }
+        if (up) {
+          const [lo, hi] = [at(cur.get(q.id), up.min), at(cur.get(q.id), up.max)].map((v) => v[1] / k); for (let n = Math.round(hi); n < lo; n += 5) { g.fillStyle = INK; g.fillRect(Math.round(x) - 1, n - 1, 3, 4); g.fillStyle = col; g.fillRect(Math.round(x), n, 1, 2); }
+          line(g, x, ky, x, y + 1, INK, 4); line(g, x, ky, x, y + 1, PAPER, 2); sprite(g, 'knob', kx, ky, PAPER, INK);
+          const [tx, ty] = knob(); return { txt, text: hint() && lead(q) ? 'Drag to place' : `${valueText(q, cur.get(q.id))}, ${valueText(up, cur.get(up.id))}`, x: tx + 18, y: ty - 30, al: 0 };
+        }
         line(g, x, y - 12, x, y + 1, INK, 3); line(g, x, y - 11, x, y + 1, PAPER, 1); sprite(g, 'pinhead', x, y - 14, PAPER, INK); sprite(g, 'grip', kx, ky, PAPER, INK);
-        const [tx, ty] = at(cur.get(q.id)); return { txt, text: valueText(q, cur.get(q.id)), x: tx, y: ty - 17 * k - 24, al: -0.5 };
+        const [tx, ty] = at(cur.get(q.id)); return { txt, text: hint() && lead(q) ? 'Drag to place' : valueText(q, cur.get(q.id)), x: tx, y: ty - 17 * k - 24, al: -0.5 };
       } };
   }
+  const lead = (q) => primary()?.q === q;
   const primary = () => list.find((t) => t.kind === 'aim') || list[0];
   // Pressing anywhere on the stage grabs the main instrument; a second one is grabbed near its own knob.
   layer.addEventListener('pointerdown', (e) => {
     if (e.button || !list.length) return; e.preventDefault(); const [px, py] = local(e);
     drag = list.map((t) => { const [x, y] = t.knob(); return [Math.hypot(px - x, py - y), t]; }).filter((q) => q[0] < 30).sort((a, b) => a[0] - b[0]).map((q) => q[1])[0] || primary();
-    layer.setPointerCapture(e.pointerId); layer.classList.add('dragging'); drag.move(px, py, e.shiftKey);
+    layer.setPointerCapture(e.pointerId); layer.classList.add('dragging'); drag.move(px, py, e.shiftKey); drag.went = 0;
   });
-  layer.addEventListener('pointermove', (e) => { if (drag) { const [px, py] = local(e); drag.move(px, py, e.shiftKey); } });
+  layer.addEventListener('pointermove', (e) => { if (drag) { const [px, py] = local(e); drag.move(px, py, e.shiftKey); if (++drag.went > 6 && hint()) used(); } });
   for (const n of ['pointerup', 'pointercancel']) layer.addEventListener(n, () => { drag = null; layer.classList.remove('dragging'); });
   layer.addEventListener('wheel', (e) => { const t = primary(); if (!t) return; e.preventDefault(); const q = t.q, d = ((e.deltaY || e.deltaX) < 0 ? 1 : -1) * (e.shiftKey ? 5 : 1) * (t.kind === 'spot' ? 5 : 1); cur.set(q.id, clamp(cur.get(q.id) + d, q.min ?? -180, q.max ?? 180)); }, { passive: false });
   stage.append(layer); ro.observe(layer);
 
   return {
     el: layer,
-    /** c: {f, o, face, move, get, set, side} or null to put everything away */
+    /** c: {f, o, face, move, up (the setting for the height of its place, or null), get, set, side} or null to put everything away */
     show(c) {
       const same = drag && cur && c && cur.f.i === c.f.i && cur.move === c.move; cur = c; if (same) return; // a redraw of the dock must not drop the hand
       labels.replaceChildren(); list = []; drag = null; layer.classList.remove('live', 'dragging'); if (!c) return;
-      for (const q of c.move.params) { const t = q.type === 'aim' ? aimTool(q) : q.type === 'slider' && q.spot ? spotTool(q) : null; if (t) list.push(t); }
+      for (const q of c.move.params) { const t = q.type === 'aim' ? aimTool(q) : q.type === 'slider' && q.spot ? spotTool(q, c.up) : null; if (t) list.push(t); }
       layer.classList.toggle('live', list.length > 0);
     },
     /** dots where each body will travel, one every few steps */

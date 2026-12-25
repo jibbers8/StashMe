@@ -28,10 +28,15 @@ export const QUICK_TRICK = {
   air: { say: 'Step to gather speed, then let it all out at once.', moves: ['step', 'a_still'] },
 };
 /** one opening takes a third of a life and then less and less: a round is three good ideas, never a single one */
-const QUICK_CAP = { earth: 0.32, water: 0.3, fire: 0.47, air: 0.46 }, quickDmg = (s, a, v, base) => { const late = s.mods.x.late, cap = (a ? QUICK_CAP[a.kind] : 0.32) * (late ? 1.25 : 1), dmg = Math.round(base * (a ? QUICK_HIT[a.kind] : 1) * (late ? 1.5 : 1)), left = Math.max(0, v.maxhp * cap - v.comboDmg); return dmg <= left ? dmg : Math.round(left + (dmg - left) * 0.3); };
+const QUICK_CAP = { earth: 0.32, water: 0.3, fire: 0.47, air: 0.46 };
+/** the same two dials when every move is allowed */
+export const EVERY_HIT = { earth: 0.92, water: 0.74, fire: 0.43, air: 0.94 }; const EVERY_CAP = { earth: 0.44, water: 0.42, fire: 0.33, air: 0.44 };
+const quickDmg = (s, a, v, base) => { const late = s.mods.x.late, all = s.mods.all, cap = (a ? (all ? EVERY_CAP : QUICK_CAP)[a.kind] : 0.32) * (late ? 1.25 : 1), dmg = Math.round(base * (a ? (all ? EVERY_HIT : QUICK_HIT)[a.kind] : 1) * (late ? 1.5 : 1)), left = Math.max(0, v.maxhp * cap - v.comboDmg); return dmg <= left ? dmg : Math.round(left + (dmg - left) * 0.3); };
 export const isQuick = (s) => !!(s.mods && s.mods.q);
+/** short rounds ask nothing of somebody who is being hit or recovering, so nobody has an answer there, the computer included */
+const LONG = ['brace', 'rupture', 'exhale'];
 /** may this move be used in this match at all? In the air there is also a way down */
-export const inPlay = (s, f, id) => !isQuick(s) || QUICK[f.kind].includes(id) || id === 'keep' || (!f.ground && (id === 'plunge' || id === 'wait'));
+export const inPlay = (s, f, id) => !isQuick(s) || (s.mods.all && !LONG.includes(id)) || QUICK[f.kind].includes(id) || id === 'keep' || (!f.ground && (id === 'plunge' || id === 'wait'));
 
 const every = (s, n) => s.tick % n === 0;
 const dist = (a, b) => Math.abs(a.x - b.x);
@@ -108,6 +113,8 @@ export const MODS = {
       }
     },
   },
+  // together with `quick`: the short round with nothing left out, and a guard that has to be high or low
+  all: { k: 'rule', name: 'Every move', text: 'Short rounds with every move a fighter has.' },
   steam: { k: 'world', el: 'water', name: 'Low steam', text: 'Clouds rise from the floor. Inside them your forecast is hidden.', tick(s) { if (s.tick % 170 === 20 && OBJECTS.steam) spawn(s, 'steam', { x: Math.round((rnd(s) - 0.5) * 760), y: -62, w: 150, h: 120, d: { vx: 0, vy: 0 } }); } },
 
   // ───────────── teachings anybody can learn ─────────────
@@ -176,7 +183,7 @@ export function cleanMods(m, a, b) {
 export function setMods(s, mods) {
   const m = cleanMods(mods, s.f[0].kind, s.f[1].kind); if (!m) return;
   s.mods = { w: m.w, p: m.p, v: [{}, {}], x: {}, flip: s.rng & 1 };
-  if (m.w.includes('quick')) s.mods.q = 1;
+  if (m.w.includes('quick')) { s.mods.q = 1; if (m.w.includes('all')) s.mods.all = 1; }
   for (const f of s.f) {
     if (m.max[f.i]) f.maxhp = f.hp = m.max[f.i];
     if (m.hp[f.i]) f.hp = Math.min(f.maxhp, m.hp[f.i]);

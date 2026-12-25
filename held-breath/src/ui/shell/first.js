@@ -15,7 +15,7 @@ export function firstScreen(ctx) {
   const leave = (to, arg) => { write('met', 1); ctx.go(to, arg); };
   function begin() {
     end.hidden = true; skip.hidden = false; view?.destroy?.(); area.textContent = ''; intro = createIntro();
-    view = mountMatch(ctx, area, { match: { ...MATCH, mods: { w: ['quick'] } }, players: [{ type: 'human', name: 'You' }, { type: 'ai', level: 0, name: 'Dolmen' }], options: { teach: (s) => intro.plan(s), stamps: true, undo: false, detail: false, introTitle: 'Your first fight', introText: 'You are Vesk. That is Dolmen. Hit them.' } }, {
+    view = mountMatch(ctx, area, { match: { ...MATCH, mods: { w: ['quick'] } }, players: [{ type: 'human', name: 'You' }, { type: 'ai', level: 0, name: 'Dolmen' }], options: { teach: (s) => intro.plan(s), stamps: true, undo: false, detail: false, aim: 'auto', introTitle: 'Your first fight', introText: 'You are Vesk. That is Dolmen. Hit them.' } }, {
       setup: scene, think: async (s) => intro.foe(s), // null: Dolmen thinks for themselves
       onTurn: (T) => { if (T.phase === 'end') intro.heard(T); },
       onEnd: (r) => { if (!dead) over(r?.win === 0); }, onQuit: () => { if (!dead) leave(''); },

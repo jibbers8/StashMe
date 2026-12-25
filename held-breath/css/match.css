@@ -406,6 +406,24 @@ html[data-motion=calm] .mv-rule, html[data-motion=calm] .mv-spark { opacity: 1 !
 @media (max-height: 460px) { .sh-first-rules { grid-auto-flow: row; gap: .3rem; } .sh-first-rules li { grid-template-columns: 2rem 4.6rem 3rem 2rem 4.6rem; padding: .25rem .8rem; } .sh-first-in .sh-go { --n: 3; } .sh-first-in .sh-row { flex-wrap: nowrap; } }
 .mv.quick.low[data-teach]:not(.slim) .mv-panel { padding-right: .6rem; }
 /* with settings folded away, the aim is a shape on the stage; its words come while somebody drags it */
-.mv.plain .mv-handles:not(.dragging) .mv-hlabel { visibility: hidden; }
+.mv.plain:not(.hand) .mv-handles:not(.dragging) .mv-hlabel { visibility: hidden; }
 /* a step neither beats nor loses to anything: the triangle leaves, and its room goes to the words */
 .mv.quick .mv-dock:has(.mv-tri[data-on='']) .mv-tri { display: none; } .mv.quick:not(.slim) .mv-dock:has(.mv-tri[data-on='']) .mv-panel { padding-right: .6rem; }
+
+/* ── a long list of moves stands in two rows: the picture on the left, the words beside it ── */
+.mv-cards.two { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(var(--cols), minmax(8.3rem, 1fr)); gap: .3rem; flex: 1 1 auto; max-height: 9rem; } .mv-cards.two .mv-sep { display: none; }
+.mv-cards.two .mv-card { min-width: 0; max-width: none; grid-template: 1fr auto auto 1fr / 40px minmax(0, 1fr); } .guessing .mv-cards.two .mv-art { display: block; } .mv-cards.two .mv-art { grid-area: 1 / 1 / -1 / 2; height: auto; } .mv-cards.two .mv-art canvas { top: auto; bottom: 0; }
+.mv-cards.two .mv-cname { grid-area: 2 / 2; padding: 0 .1rem 0 .3rem; white-space: normal; line-height: 1.05; font-size: .8125rem; } .mv-cards.two .mv-csub { grid-area: 3 / 2; padding: 0 .1rem 0 .3rem; font-size: .8125rem; } .mv-cards.two .mv-sp { display: none; }
+.mv-cards.two .mv-why { position: static; grid-area: 3 / 2; margin: 0 .3rem; padding: 0 .3rem; font-size: .8125rem; line-height: 1.1rem; overflow: hidden; text-overflow: ellipsis; } .mv-cards.two .mv-card:has(.mv-why:not([hidden])) .mv-csub { display: none; }
+.mv.slim .mv-cards.two { grid-template: auto auto / repeat(var(--cols), minmax(7.9rem, 1fr)); max-height: none; flex: none; } .mv.slim .mv-cards.two .mv-card { min-height: 2.8rem; grid-template-columns: 40px minmax(0, 1fr); }
+.mv.low:not(.slim) .guessing .mv-cards.two .mv-art { display: none; } .mv.low:not(.slim) .mv-cards.two .mv-card { grid-template-columns: 0 minmax(0, 1fr); } .mv.low:not(.slim) .mv-cards.two .mv-cname { white-space: nowrap; line-height: 1.2; }
+
+/* ── aiming by hand: the stage is the dial, so the panel keeps to words and buttons ── */
+.mv.hand.plain .mv-dial { display: none; } .mv.hand.plain .mv-params.dial { grid-template-columns: minmax(0, 1fr); } .mv.hand.plain .mv-aim { grid-column: 1; }
+.mv.hand.plain:is(.low, .slim) .mv-panel:not(.peek):not(.bare) .mv-phead { display: none; } /* the chosen card says it already */
+.mv.hand.plain.low:not(.slim) .mv-note { display: none; }
+.mv.hand.plain.low:not(.slim) .mv-panel:not(.peek):has(.mv-params[data-n='2']) .mv-pdesc { display: none; } /* a landscape phone has room for two settings or for the words */
+.mv-foot .mv-x { white-space: nowrap; } .mv.hand:not(.plain):not(.big) .mv-x kbd, .mv.quick.hand:not(.big) .mv-x kbd { display: none; } .mv.hand:not(.plain) .mv-go { min-width: 0; }
+.mv.quick.hand:not(.slim) .mv-slide .mv-pm { display: none; } .mv.quick.hand .mv-panel:not(.peek):has(.mv-params[data-n='2']) .mv-phead { display: none; }
+.mv.hand:not(.plain):not(.big) .mv-go { padding: 0 .4rem; font-size: 1.05rem; } .mv.hand:not(.plain):not(.big) .mv-go kbd { display: none; }
+.mv.hand.plain:not(.big):not(.slim) .mv-panel:not(.peek):has(.mv-params[data-rows='3']) .mv-pdesc { display: none; } /* three rows of settings leave no room for a sentence */

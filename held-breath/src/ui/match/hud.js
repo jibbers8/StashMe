@@ -32,8 +32,8 @@ function side(i, name, tag, quick) {
     h('div', { class: 'mv-row3' }, q.chips, q.poise), q.combo);
   return q;
 }
-/** quick: a quick duel, which has neither Breath nor Rupture nor Poise. all(): the player wants every gauge, all the time */
-export function createHud(names, tags, { quick = false, all = () => false } = {}) {
+/** quick: a quick duel, which has neither Rupture nor Poise. few: with eight moves, and no Breath either. all(): the player wants every gauge, all the time */
+export function createHud(names, tags, { quick = false, few = quick, all = () => false } = {}) {
   const A = [side(0, names[0], tags[0], quick), side(1, names[1], tags[1], quick)];
   const num = h('b', { class: 'mv-sec' }), held = h('span', { class: 'mv-heldtxt' });
   const clock = h('div', { class: 'mv-clock', 'data-tip': TIPS.clock }, num, held);
@@ -61,13 +61,13 @@ export function createHud(names, tags, { quick = false, all = () => false } = {}
       set(i, 'lag', Math.round(r.lag * 1000), (v) => { q.lag.style.width = v / 10 + '%'; });
       for (let k = 0; k < 3; k++) set(i, 's' + k, Math.round(clamp(f.spirit - k * 100, 0, 100)), (v) => { q.segs[k].firstChild.style.width = v + '%'; cls(q.segs[k], 'full', v >= 100); });
       // Breath is on the page while it can be spent or has run low, not before
-      const wants = !quick && (all() || f.breath < 1 || /\bBreath\b|Feint/.test(need[i] || '') || eye[i] === 'breath' || S.modeOf(s, f) === 'late' || S.modeOf(s, f) === 'feint');
+      const wants = quick ? !few && (f.breath < 1 || /Feint/.test(need[i] || '') || S.modeOf(s, f) === 'feint') : (all() || f.breath < 1 || /\bBreath\b|Feint/.test(need[i] || '') || eye[i] === 'breath' || S.modeOf(s, f) === 'late' || S.modeOf(s, f) === 'feint');
       set(i, 'bv', wants ? 1 : 0, (v) => { q.breath.hidden = !v; });
       for (let k = 0; k < 3; k++) set(i, 'b' + k, f.breath > k ? 1 : 0, (v) => cls(q.pips[k], 'on', v));
       set(i, 'r', Math.floor(f.rupture) + (f.rupture >= 100 && /hit|block/.test(f.st) ? 100 : 0), (v) => { q.rfill.style.width = v + '%'; q.rup.hidden = !v || quick || (!all() && v < 200); v = v % 200; q.rfill.style.width = Math.min(100, v || 100) + '%'; cls(q.rup, 'full', v === 0 || v >= 100); });
       set(i, 'p', Math.round(f.poise), (v) => { q.poise.hidden = quick || v >= (all() ? 100 : 62); q.poiseFill.style.width = v + '%'; cls(q.poise, 'low', v < 35); });
       // one gauge is always there; the second only while there is something in it or the chosen move speaks of it
-      const D = S.FIGHTERS[f.kind], gs = (D.gauges ? D.gauges(s, f) || [] : []).filter((g, k) => !k || g.kind === 'text' || g.v > 0 || (all() && need[i] && new RegExp(g.label.replace(/s$/, ''), 'i').test(need[i]))).slice(0, quick ? 1 : 2);
+      const D = S.FIGHTERS[f.kind], gs = (D.gauges ? D.gauges(s, f) || [] : []).filter((g, k) => !k || g.kind === 'text' || g.v > 0 || (all() && need[i] && new RegExp(g.label.replace(/s$/, ''), 'i').test(need[i]))).slice(0, few ? 1 : 2);
       set(i, 'g', JSON.stringify(gs) + isExact(), () => { q.gauges.replaceChildren(...gs.map(gauge)); mark(i); });
       set(i, 'crowd', gs.length > 1 && f.rupture >= 100 ? 1 : 0, (v) => cls(q.el, 'crowd', v));
       const chips = Object.keys(STATUS).filter((k) => f.fx[k] > 0).map((k) => [STATUS[k][0], STATUS[k][1], k]);

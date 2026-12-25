@@ -1,7 +1,7 @@
 // Who fights: four people side by side. For one person, for two on one device, and for somebody who has never played.
 // Nothing here has to be chosen: the last choice is still on and Fight has the focus.
 import { h, put, button, sharp } from './dom.js';
-import { KINDS, SHORT, EASE, HEAD, TEACH, STAGES, ink, nameOf } from './words.js';
+import { KINDS, SHORT, EASE, KIT, HEAD, TEACH, STAGES, ink, nameOf } from './words.js';
 import { back, stepper, choice, backdrop, figure } from './parts.js';
 import { read, write } from './store.js';
 import { QUICK_TRICK } from '../../sim/index.js';
@@ -20,7 +20,7 @@ export function quickScreen(ctx, arg, data, route) {
   if (route === 'friend' && arg === 'card') return teachCard(ctx);
   const two = route !== 'quick', teach = route === 'friend', was = two ? read('duo', null) || {} : mind(), old = read('card', null);
   const pick = teach ? { a: 'earth', b: 'fire' } : two ? { a: is(was.a, 'earth'), b: is(was.b, 'fire') } : { a: is(was.a, ctx.fav()), level: within(was.level, 0, 2, old ? within(old.level, 0, 2, 1) : 0) };
-  Object.assign(pick, { stage: within(was.stage, -1, 3, -1), lead: within(was.lead, 0, 2, 0), who: within(was.who, 0, 1, 0) });
+  Object.assign(pick, { stage: within(was.stage, -1, 3, -1), lead: within(was.lead, 0, 2, 0), who: within(was.who, 0, 1, 0), few: teach ? was.easy !== false : was.few === true }); // somebody being taught begins with eight moves, everybody else has them all
   let here = false, side = 0; // whose turn it is to choose, when there are two
   const figs = {}, cells = KINDS.map((k) => {
     figs[k] = figure(ctx, k); const tags = h('span.sh-tags');
@@ -33,7 +33,8 @@ export function quickScreen(ctx, arg, data, route) {
   const strength = !two && h('div.sh-strength', null, h('span', null, 'Opponent'), choice('Opponent', EASE.map((label, value) => ({ value, label })), pick.level, (v) => { pick.level = v; write('quick', { ...mind(), level: v, ease: 0, lost: 0 }); show(); }));
   const turns = two && h('div.sh-strength', null, h('span', null, 'Choosing'), choice('Who is choosing', [{ value: 0, label: 'Player one' }, { value: 1, label: 'Player two' }], 0, (i) => { side = i; show(); }));
   const forWho = two && choice('Head start for', [{ value: 0, label: 'Player one' }, { value: 1, label: 'Player two' }], pick.who, (v) => { pick.who = v; });
-  const more = h('div.sh-more', { hidden: true, id: 'sh-more' }, stepper('Stage', [{ value: -1, label: 'A new one each round' }, ...STAGES.map((s, i) => ({ value: i, label: s.name }))], pick.stage, (v) => { pick.stage = v; }),
+  const kit = h('div.sh-strength', null, h('span', null, 'Moves'), choice('Moves', KIT.map((label, value) => ({ value, label })), pick.few ? 1 : 0, (v) => { pick.few = !!v; }));
+  const more = h('div.sh-more', { hidden: true, id: 'sh-more' }, kit, stepper('Stage', [{ value: -1, label: 'A new one each round' }, ...STAGES.map((s, i) => ({ value: i, label: s.name }))], pick.stage, (v) => { pick.stage = v; }),
     h('div.sh-strength', null, h('span', null, two ? 'Head start' : 'Your head start'), choice('Head start', HEAD.map((label, value) => ({ value, label })), pick.lead, (v) => { pick.lead = v; show(); }), forWho));
   const open = h('button.sh-mini', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sh-more', onclick: () => unfold(more.hidden) }, 'More');
   const go = button(teach ? 'Next' : 'Fight', start, 'sh-go', { 'data-first': true, 'data-sound': teach ? 'press' : 'start' });
@@ -55,13 +56,13 @@ export function quickScreen(ctx, arg, data, route) {
     line.hidden = !line.textContent; if (forWho) forWho.hidden = !pick.lead;
   }
   function keep() {
-    if (two) write('duo', { a: pick.a, b: pick.b, stage: pick.stage, lead: pick.lead, who: pick.who });
-    else { ctx.setFav(pick.a); write('quick', { ...mind(), a: pick.a, level: pick.level, stage: pick.stage, lead: pick.lead }); }
+    if (two) write('duo', { ...was, a: pick.a, b: pick.b, stage: pick.stage, lead: pick.lead, who: pick.who, [teach ? 'easy' : 'few']: pick.few });
+    else { ctx.setFav(pick.a); write('quick', { ...mind(), a: pick.a, level: pick.level, stage: pick.stage, lead: pick.lead, few: pick.few }); }
   }
   function start() {
     keep(); if (teach) return ctx.go('friend', 'card'); if (two) return play(ctx, pair('two', pick));
     const foe = foeFor(pick.a, was.foe); write('quick', { ...mind(), foe });
-    play(ctx, newSeries({ way: 'solo', a: pick.a, b: foe, level: pick.level, ease: easeNow(pick.level), lead: [pick.lead, 0], stage: pick.stage, seed: roll() }));
+    play(ctx, newSeries({ way: 'solo', a: pick.a, b: foe, level: pick.level, ease: easeNow(pick.level), lead: [pick.lead, 0], few: pick.few, stage: pick.stage, seed: roll() }));
   }
   show(); here = true; let odd = 0;
   return {
@@ -75,11 +76,11 @@ export function quickScreen(ctx, arg, data, route) {
     },
   };
 }
-const pair = (way, p) => newSeries({ way, a: p.a, b: p.b, lead: p.who ? [0, p.lead] : [p.lead, 0], stage: p.stage, seed: roll() });
+const pair = (way, p) => newSeries({ way, a: p.a, b: p.b, lead: p.who ? [0, p.lead] : [p.lead, 0], few: p.few, stage: p.stage, seed: roll() });
 
 // ───────────── all there is to read ─────────────
 function teachCard(ctx) {
-  const was = read('duo', null) || {}, p = { a: is(was.a, 'earth'), b: is(was.b, 'fire'), stage: within(was.stage, -1, 3, -1), lead: within(was.lead, 0, 2, 0), who: within(was.who, 0, 1, 0) }, both = p.a === p.b;
+  const was = read('duo', null) || {}, p = { a: is(was.a, 'earth'), b: is(was.b, 'fire'), stage: within(was.stage, -1, 3, -1), lead: within(was.lead, 0, 2, 0), who: within(was.who, 0, 1, 0), few: was.easy !== false }, both = p.a === p.b;
   const own = (k, i) => ink(h('section.sh-own', null, backdrop(), h('h2.sh-h2', null, nameOf(k)), !both && h('span.sh-who', null, i ? 'Player two' : 'Player one'), trick(ctx, k)), k);
   const el = h('div.sh-teachcard', null, backdrop(), h('div.sh-teachcard-in', null, h('header', null, back(ctx, ['friend']), h('h1.sh-sr', null, 'How it works')),
     h('ol.sh-three', null, TEACH.map((t) => h('li', null, h('span', null, t)))), h('div.sh-owns', null, own(p.a, 0), !both && own(p.b, 1)),
