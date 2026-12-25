@@ -12,7 +12,7 @@ import { clamp, sign, rnd } from './math.js';
 
 // ───────────── quick duels ─────────────
 // Everybody has the same health, so that nobody reads a difference as unfair; how hard each of them hits is what balances them.
-export const QUICK_LIFE = 200, QUICK_HIT = { earth: 0.48, water: 0.64, fire: 1.4, air: 1.25 }, QUICK_GAP = 80, QUICK_LATE = 8;
+export const QUICK_LIFE = 200, QUICK_HIT = { earth: 0.47, water: 0.56, fire: 1.55, air: 1.42 }, QUICK_GAP = 80, QUICK_LATE = 8;
 /** the eight moves of a quick duel, in the order they are shown: four that everybody has, three of one's own, one super */
 export const QUICK = {
   earth: ['e_gravel', 'guard', 'grab', 'step', 'e_rampart', 'e_palm', 'e_riser', 'e_landmark'],
@@ -28,7 +28,7 @@ export const QUICK_TRICK = {
   air: { say: 'Step to gather speed, then let it all out at once.', moves: ['step', 'a_still'] },
 };
 /** one opening takes a third of a life and then less and less: a round is three good ideas, never a single one */
-const QUICK_CAP = { earth: 0.32, water: 0.32, fire: 0.42, air: 0.4 }, quickDmg = (s, a, v, base) => { const late = s.mods.x.late, cap = (a ? QUICK_CAP[a.kind] : 0.32) * (late ? 1.25 : 1), dmg = Math.round(base * (a ? QUICK_HIT[a.kind] : 1) * (late ? 1.5 : 1)), left = Math.max(0, v.maxhp * cap - v.comboDmg); return dmg <= left ? dmg : Math.round(left + (dmg - left) * 0.3); };
+const QUICK_CAP = { earth: 0.32, water: 0.3, fire: 0.47, air: 0.46 }, quickDmg = (s, a, v, base) => { const late = s.mods.x.late, cap = (a ? QUICK_CAP[a.kind] : 0.32) * (late ? 1.25 : 1), dmg = Math.round(base * (a ? QUICK_HIT[a.kind] : 1) * (late ? 1.5 : 1)), left = Math.max(0, v.maxhp * cap - v.comboDmg); return dmg <= left ? dmg : Math.round(left + (dmg - left) * 0.3); };
 export const isQuick = (s) => !!(s.mods && s.mods.q);
 /** may this move be used in this match at all? In the air there is also a way down */
 export const inPlay = (s, f, id) => !isQuick(s) || QUICK[f.kind].includes(id) || id === 'keep' || (!f.ground && (id === 'plunge' || id === 'wait'));

@@ -21,7 +21,7 @@ export function presets(s, i, m, q) {
     return [[m.id === 'roll' ? 'Past them' : 'Closer', near], ['Back off', clampTo(q, m.id === 'roll' ? q.min : -Math.min(120, q.max))]];
   }
   if (m.id === 'leap' && q.type === 'aim') return [['Over them', clampTo(q, gap < 120 ? 72 : 58)], ['Straight up', 90], ['Away', clampTo(q, 122)]].filter(([, v]) => v >= (q.min ?? -180) && v <= (q.max ?? 180));
-  if (m.cat === 'move' && q.type === 'aim') return [['Forward', clampTo(q, 12)], ['Up and over', clampTo(q, 55)], ['Back', clampTo(q, 160)]].filter(([, v], k, l) => l.findIndex((e) => e[1] === v) === k);
+  if (m.cat === 'move' && q.type === 'aim') return [['Forward', clampTo(q, 12)], ['Over', clampTo(q, 55)], ['Back', clampTo(q, 160)]].filter(([, v], k, l) => l.findIndex((e) => e[1] === v) === k);
   if (m.id === 'wait') return [['A moment', clampTo(q, 8)], ['Longer', clampTo(q, 20)]];
   return null;
 }

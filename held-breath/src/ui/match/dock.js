@@ -17,7 +17,7 @@ function ring() {
   const c = h('canvas', { width: 39, height: 33 }), el = h('div', { class: 'mv-tri', role: 'img', 'data-tip': 'Strikes beat throws. Throws beat guard. Guard beats strikes.' }, c); let was = null;
   return { el, set(kind, on, off) {
     const key = kind + on + off; if (key === was) return; was = key; const g = fit(c, 39, 33), at = RING.findIndex((r) => r[0] === kind); g.fillStyle = on;
-    el.setAttribute('aria-label', ['A strike beats a throw', 'A throw beats a guard', 'A guard beats a strike'][at] || 'Strikes beat throws, throws beat guard, guard beats strikes');
+    el.dataset.on = at < 0 ? '' : '1'; el.setAttribute('aria-label', ['A strike beats a throw', 'A throw beats a guard', 'A guard beats a strike'][at] || 'Strikes beat throws, throws beat guard, guard beats strikes');
     RING.forEach(([, bit, x, y], k) => { // the chosen one is filled, the one it beats is framed, the third is only a shape
       if (k === at) { g.fillStyle = on; g.fillRect(x - 5, y - 6, 11, 13); g.fillRect(x - 6, y - 5, 13, 11); } else if (at >= 0 && k === (at + 1) % 3) { g.fillStyle = on; for (const [i, j, w, hh] of [[-5, -6, 11, 1], [-5, 6, 11, 1], [-6, -5, 1, 11], [6, -5, 1, 11]]) g.fillRect(x + i, y + j, w, hh); }
       sprite(g, bit, x, y, k === at ? off : on, off);

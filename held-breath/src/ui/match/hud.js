@@ -28,7 +28,7 @@ function side(i, name, tag, quick) {
   q.breath = h('div', { class: 'mv-meter', 'data-tip': TIPS.breath, 'data-k': 'breath' }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips); q.won = h('span', { class: 'mv-won', hidden: true });
   q.el = h('section', { class: `mv-side s${i}`, 'aria-label': name },
     h('div', { class: 'mv-top' }, q.name, q.won, q.hp, q.hpnum),
-    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit, 'data-k': 'spirit' }, h('span', { class: 'mv-ml', text: quick ? 'Super' : 'Spirit' }), q.segs), q.gauges, q.breath, q.rup, h('span', { class: 'mv-who' }, q.lock, q.tag)),
+    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': quick ? 'Your super. It fills when you hit, and a little when you are hit.' : TIPS.spirit, 'data-k': 'spirit' }, h('span', { class: 'mv-ml', text: quick ? 'Super' : 'Spirit' }), q.segs), q.gauges, q.breath, q.rup, h('span', { class: 'mv-who' }, q.lock, q.tag)),
     h('div', { class: 'mv-row3' }, q.chips, q.poise), q.combo);
   return q;
 }

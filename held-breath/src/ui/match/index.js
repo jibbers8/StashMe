@@ -219,7 +219,7 @@ export function createMatchView(root, cfg) {
   function renderDock() {
     const e = plan.edit, mine = e === plan.me, f = live.f[e], mode = modeOf(e), act = plan.acts[e], nm = Cap(names[e]);
     el.dataset.edit = side(e); dock.el.dataset.side = side(e);
-    const why = (id) => S.why(live, e, id), m = S.moveDef(f, act.m);
+    const why = (id) => { const w = S.why(live, e, id); return quick && /Spirit$/.test(w || '') ? 'Fills as you fight' : w; }, m = S.moveDef(f, act.m); // a quick duel calls it the super and nothing else
     const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? '' : `${nm}'s move?`, group: plan.group[e], keep: mode === 'feint', detail: detail(), flat: (mine && plan.T?.only) || (quick ? S.QUICK[f.kind] : null), lead: mine ? plan.T?.lead || options.lead?.(live, e) : null, canAdjust: m.params.length > (keyParam(m) ? 1 : 0), quick: plan.G, hints: mine && plan.group[e] === plan.home ? plan.hints : [], extra: mode === 'free' ? ['rupture', 'brace'].filter((id) => !why(id)) : [], free: mode === 'free', keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
     if (mode === 'free' || mode === 'feint') dock.plan(p);
     else {
