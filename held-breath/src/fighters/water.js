@@ -40,8 +40,8 @@ function take(f, n) { const u = Math.min(f.res.c, Math.max(0, n)); f.res.c -= u;
 function boil(s, i, x, y, u) { if (u <= 0) return; s.f[i].res.sky += u; s.want.push(['steam', Math.round(x), Math.min(6, 1 + u)]); emit(s, 'w_boil', { x, y, n: u }); }
 /** pour u units on the floor around x: the puddle grows outwards over cells she does not already own */
 function lay(s, i, x, u, type = FL.WET) {
-  if (u <= 0) return; const r = s.f[i].res, c0 = cellOf(x); let n = u * K, steam = 0; r.fl += u;
-  for (let d = 0; d < CELLS && n > 0; d++) for (const c of d ? [c0 + d, c0 - d] : [c0]) {
+  if (u <= 0) return; const r = s.f[i].res, c0 = cellOf(x), side = s.f[i].face; let n = u * K, steam = 0; r.fl += u; // forward side first, so both seats pour mirrored puddles
+  for (let d = 0; d < CELLS && n > 0; d++) for (const c of d ? [c0 + d * side, c0 - d * side] : [c0]) {
     if (n <= 0 || c < 0 || c >= CELLS || has(r, c)) continue;
     const t = s.fl[c]; n--;
     if (t === FL.FIRE) { s.fl[c] = FL.DRY; s.ft[c] = 0; steam++; continue; } // that share boils; upkeep() moves it to the sky
@@ -61,8 +61,8 @@ function lift(s, i, a, b, pred, max = 0) {
   const r = s.f[i].res, other = s.f[1 - i].res; let n = 0, m = 0;
   for (let c = 0; c < CELLS; c++) if (has(r, c)) { n++; if (c >= a && c <= b && pred(s.fl[c])) m++; }
   if (!m) return 0;
-  let u = max ? Math.min(r.fl, max, Math.ceil(m / K)) : 0, left = max ? u * K : CELLS; const mid = (a + b) >> 1;
-  for (let d = 0; d <= b - a + 1 && left > 0; d++) for (const c of d ? [mid + d, mid - d] : [mid]) {
+  let u = max ? Math.min(r.fl, max, Math.ceil(m / K)) : 0, left = max ? u * K : CELLS; const side = s.f[i].face, mid = (a + b + (side > 0 ? 0 : 1)) >> 1;
+  for (let d = 0; d <= b - a + 1 && left > 0; d++) for (const c of d ? [mid + d * side, mid - d * side] : [mid]) {
     if (left <= 0 || c < a || c > b || c < 0 || c >= CELLS || !has(r, c) || !pred(s.fl[c])) continue;
     drop(r, c); n--; left--;
     if (!(other.o0 !== undefined && has(other, c))) { s.fl[c] = FL.DRY; s.ft[c] = 0; } // a rival's water stays where it is
@@ -71,10 +71,10 @@ function lift(s, i, a, b, pred, max = 0) {
 }
 const need = (u) => (s, f) => f.res.c >= u || 'Needs ' + u + ' water';
 const anyFloor = (s, type) => s.fl.includes(type);
-/** nearest wet cell to x, or -1 */
-function wetNear(s, x) { let best = -1, bd = 1e9; for (let c = 0; c < CELLS; c++) if (s.fl[c] === FL.WET) { const d = Math.abs(cellX(c) - x); if (d < bd) { bd = d; best = c; } } return best; }
+/** nearest wet cell to x, or -1. Of two equally near, the one on `side` */
+function wetNear(s, x, side) { let best = -1, bd = 1e9; for (let c = 0; c < CELLS; c++) if (s.fl[c] === FL.WET) { const d = Math.abs(cellX(c) - x); if (d < bd || (d === bd && side > 0)) { bd = d; best = c; } } return best; }
 /** farthest own liquid cell on one side of x, or -1 */
-function farthest(s, r, x, side) { let best = -1; for (let c = 0; c < CELLS; c++) if (has(r, c) && liquid(s.fl[c])) { const d = cellX(c) - x; if (side < 0 ? d < 0 : d >= 0) if (best < 0 || side > 0) best = c; } return best; }
+function farthest(s, r, x, side) { let best = -1; for (let c = 0; c < CELLS; c++) if (has(r, c) && liquid(s.fl[c])) { const d = cellX(c) - x; if (side < 0 ? d <= 0 : d >= 0) if (best < 0 || side > 0) best = c; } return best; }
 /** everything Thaw can use: standing ice, and runs of her frozen floor */
 function thawable(s, f) {
   const L = []; for (const o of s.o) if (!o.dead && o.k === 'w_ice' && o.d.wo === f.i) L.push({ id: o.id, x: o.x });
@@ -170,7 +170,7 @@ defineObject('w_ebb', {
   mat: 'water', w: 46, h: 30, life: 130, max: 6,
   init(s, o) { o.y = o.d.hi ? -76 : -o.h / 2; },
   tick(s, o) {
-    const f = s.f[o.d.wo], d = f.x - o.x, dir = sign(d), drink = (a, b) => { o.d.u += lift(s, o.d.wo, cellOf(Math.min(a, b) - 14), cellOf(Math.max(a, b) + 14), liquid); };
+    const f = s.f[o.d.wo], d = f.x - o.x, dir = sign(d), drink = (a, b) => { o.d.u += lift(s, o.d.wo, cellOf(Math.min(a, b) - 13.99), cellOf(Math.max(a, b) + 13.99), liquid); };
     if (Math.abs(d) < 22) { drink(f.x - 30, f.x + 30); f.res.c += o.d.u; emit(s, 'w_home', { i: f.i, x: f.x, y: o.y, u: o.d.u }); o.d.u = 0; return kill(s, o, 'home'); }
     o.y = o.d.hi ? -76 - 26 * sind(clamp(Math.abs(d) * 0.5, 0, 180)) : -o.h / 2;
     o.vx = dir * Math.min(Math.abs(d), 5 + o.t * 0.8, 13.5); drink(o.x, o.x + o.vx);
@@ -253,7 +253,7 @@ defineObject('w_ice', {
 function shatter(s, o, by, dir) {
   if (o.dead) return; const n = clamp(o.d.u + 1, 3, 5), top = o.y - o.h * 0.4; let u = o.d.u; o.d.u = 0; kill(s, o, 'shatter');
   for (let k = 0; k < n; k++) {
-    const d = dir || (k % 2 ? 1 : -1), a = [2, 16, -8, 32, 48][k], g = k === n - 1 ? u : Math.min(u, 1); u -= g;
+    const d = dir || (k % 2 ? 1 : -1) * (o.d.dir || 1), a = [2, 16, -8, 32, 48][k], g = k === n - 1 ? u : Math.min(u, 1); u -= g;
     spawn(s, 'w_shard', { own: by, x: o.x + d * 8, y: Math.min(-14, top + (o.h * 0.75 * k) / n), vx: cosd(a) * d * 10.5, vy: -sind(a) * 10.5, d: { u: g, wo: o.d.wo, sd: k } });
   }
 }
@@ -296,8 +296,8 @@ defineObject('w_mist', {
     force(s, o, pow, q) { o.d.vx = clamp((o.d.vx || 0) + (q.dx || 0) * 5 * pow, -12, 12); },
     heat(s, o) { const u = o.d.u; o.d.u = 0; boil(s, o.d.wo, o.x, o.y, u); kill(s, o, 'boil'); },
     cold(s, o) { // hail
-      let u = o.d.u; o.d.u = 0; const n = 5; emit(s, 'w_frost', { x: o.x, y: o.y, w: o.w }); kill(s, o, 'change');
-      for (let k = 0; k < n; k++) { const g = k === n - 1 ? u : Math.min(u, 1); u -= g; spawn(s, 'w_shard', { own: o.own, x: o.x + (k - 2) * 40, y: o.y - 50 - (k % 2) * 26, vx: 0, vy: 2, w: 14, h: 22, d: { u: g, wo: o.d.wo, sd: k, hail: 1 } }); }
+      let u = o.d.u; o.d.u = 0; const n = 5, side = s.f[o.d.wo].face; emit(s, 'w_frost', { x: o.x, y: o.y, w: o.w }); kill(s, o, 'change');
+      for (let k = 0; k < n; k++) { const g = k === n - 1 ? u : Math.min(u, 1); u -= g; spawn(s, 'w_shard', { own: o.own, x: o.x + (k - 2) * 40 * side, y: o.y - 50 - (k % 2) * 26, vx: 0, vy: 2, w: 14, h: 22, d: { u: g, wo: o.d.wo, sd: k, hail: 1 } }); }
     },
     charge(s, o) { for (const f of s.f) if (Math.abs(f.x - o.x) < o.w / 2 + 14 && f.y > o.y - o.h / 2) status(s, f, 'slow', 60); emit(s, 'w_flicker', { x: o.x, y: o.y }); },
   },
@@ -384,7 +384,7 @@ const MOVES = [
     can(s, f) { if (f.res.c >= POOL) return 'All your water is with you'; const p = pool(s, f); return p.floor > 0 || p.sky > 0 || s.o.some((o) => !o.dead && o.k === 'w_mist' && o.d.wo === f.i) || 'Nothing to call back'; },
     tick(s, f, o, t) {
       if (t !== 10) return; const r = f.res; let sent = 0;
-      for (const side of [-1, 1]) {
+      for (const side of [f.face, -f.face]) {
         const c = farthest(s, r, f.x, side); if (c < 0) continue; const x = cellX(c);
         pour(s, f, 'w_ebb', 0, { x, d: { hi: f.p.h, k: side } }); sent = 1; if (Math.abs(x - f.x) > 60) remember(f, { k: 2, x, dir: -side, d: Math.round(Math.abs(x - f.x)) });
       }
@@ -432,7 +432,7 @@ const MOVES = [
     can: (s, f) => thawable(s, f).length > 0 || 'No ice of yours',
     tick(s, f, o, t) {
       if (t !== 6) return; const L = thawable(s, f); if (!L.length) return;
-      L.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x) || a.x - b.x); const q = f.p.w ? L[L.length - 1] : L[0]; let u = 0;
+      L.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x) || (b.x - a.x) * f.face); const q = f.p.w ? L[L.length - 1] : L[0]; let u = 0;
       if (q.id) { const b = s.o.find((k) => k.id === q.id); u = b.d.u; b.d.u = 0; emit(s, 'w_melt', { x: b.x, y: b.y, w: b.w, h: b.h, v: b.d.v }); kill(s, b, 'change'); } else u = lift(s, f.i, q.a, q.b, (c) => c === FL.ICE);
       const dir = sign(o.x - q.x);
       if (f.p.d === 0) { pour(s, f, 'w_wave', u, { x: q.x, w: 56, h: 46, vx: dir * 9.5, d: { dist: 120 + 70 * u } }); remember(f, { k: 2, x: Math.round(q.x), dir, d: 260 }); }
@@ -500,17 +500,18 @@ const MOVES = [
   {
     id: 'w_upwell', name: 'Upwell', cat: 'element', air: 'g', startup: 13, active: 1, recovery: 24,
     desc: 'A column of water bursts out of any wet spot on the stage and throws them into the air. Under your own feet it lifts you unharmed. Freeze makes it a tall pillar of ice that stays. Free. They can see every puddle: stay off them, or move when one bubbles.',
-    params: [{ id: 'x', type: 'slider', name: 'Which spot', min: -420, max: 520, def: def((s, f, o) => { const c = wetNear(s, o.x); return c < 0 ? 100 : (cellX(c) - f.x) * sign(o.x - f.x); }, -420, 520), unit: 'px', spot: 1 }, { id: 'z', type: 'toggle', name: 'Phase', opts: ['Flow', 'Freeze'], def: 0 }],
+    params: [{ id: 'x', type: 'slider', name: 'Which spot', min: -420, max: 520, def: def((s, f, o) => { const c = wetNear(s, o.x, sign(o.x - f.x)); return c < 0 ? 100 : (cellX(c) - f.x) * sign(o.x - f.x); }, -420, 520), unit: 'px', spot: 1 }, { id: 'z', type: 'toggle', name: 'Phase', opts: ['Flow', 'Freeze'], def: 0 }],
     can: (s) => anyFloor(s, FL.WET) || 'No wet floor',
-    start(s, f) { note(f, 'c', wetNear(s, f.x + f.face * f.p.x)); },
+    start(s, f) { note(f, 'c', wetNear(s, f.x + f.face * f.p.x, f.face)); },
     tick(s, f, o, t) {
       const c = f.p.c; if (c < 0) return; if (t % 4 === 1 && t < 12) emit(s, 'w_bubble', { x: cellX(c) });
       if (t !== 13 || s.fl[c] !== FL.WET) return; const x = clamp(cellX(c), -C.HALF + 24, C.HALF - 24), u = lift(s, f.i, c - 3, c + 3, (q) => q === FL.WET, 2);
       remember(f, { k: 3, x: Math.round(x) });
       if (!f.p.z) { pour(s, f, 'w_col', u, { x }); return; }
       raise(s, f.i, 'pillar', x, u); emit(s, 'w_rise', { x, h: 132 });
-      if (Math.abs(o.x - x) < 40 && o.y > -40) strike(s, o, { dmg: 54, stun: 30, block: 16, kb: [2.5, -10], launch: 1, el: 'ice', status: { chill: 90 } }, { i: f.i, x: f.x, dir: f.face, o: 1, key: 'w_upwell' });
+      if (Math.abs(o.x - x) < 40 && o.y > -40) note(f, 'b', 1);
     },
+    hits: (s, f, o) => (f.p.b ? [{ at: [13, 13], box: [(o.x - f.x) * f.face, o.y - f.y - 46, 20, 40], dmg: 54, stun: 30, block: 16, kb: [2.5, -10], launch: 1, el: 'ice', status: { chill: 90 }, pierce: 1, calm: 1 }] : []),
     anim: [[0, 'w_open'], [6, 'w_scoop'], [13, 'w_raise'], [22, 'w_raise'], [30, 'w_open'], [38, 'stand']], ai: { role: 'launch', range: [0, 500] },
   },
   {
@@ -584,8 +585,8 @@ const MOVES = [
       if (t === 6) emit(s, 'w_tide', { i: f.i, x: f.x }); if (t !== 14) return; const r = f.res;
       r.c += r.fl + r.sky; r.fl = 0; r.sky = 0; r.o0 = 0; r.o1 = 0;
       verb(s, 'wet', 0, -4, 1290, 30, 2, { i: f.i, fighters: false }); paint(s, 0, 1280, FL.WET, 520); // borrowed water: nobody owns it, so it never enters the count
-      if (o.ground && !o.on) strike(s, o, { dmg: 80, stun: 30, block: 18, h: 'low', kb: [3, -7.5], launch: 1, kd: 1, el: 'water', status: { wet: 300 } }, { i: f.i, x: f.x, dir: sign(o.x - f.x), key: 'w_tide' });
     },
+    hits: (s, f, o) => (f.t === 14 && o.ground && !o.on ? [{ at: [14, 14], box: [(o.x - f.x) * f.face, o.y - f.y - 20, 30, 30], dir: sign(o.x - f.x) * f.face, dmg: 80, stun: 30, block: 18, h: 'low', kb: [3, -7.5], launch: 1, kd: 1, el: 'water', status: { wet: 300 }, pierce: 1, calm: 1 }] : []),
     anim: [[0, 'w_reachlow'], [8, 'w_scoop'], [14, 'w_raise'], [25, 'w_open'], [35, 'stand']], ai: { role: 'super', range: [0, 1280] },
   },
   {
@@ -607,15 +608,21 @@ const MOVES = [
     tick(s, f, o, t) {
       const under = o.ground && !o.on ? floorAt(s, o.x) : 0;
       if (t === 12) {
-        const caught = o.fx.wet > 0 || under === FL.WET || under === FL.ICE; note(f, 'hit', 0);
+        const caught = o.fx.wet > 0 || under === FL.WET || under === FL.ICE; note(f, 'c', caught ? 1 : 0);
         verb(s, 'cold', 0, -300, 1300, 660, 3, { i: f.i, fighters: false }); emit(s, 'w_quiet', { i: f.i, x: f.x });
-        if (caught) { bite(s, o, 30); f.p.hit = strike(s, o, { dmg: 60, stun: 38, kb: [0, 0], launch: o.ground ? 0 : 1, el: 'ice', unblock: 1, stop: 14, status: { frozen: 28, chill: 160 } }, { i: f.i, x: f.x, dir: f.face, key: 'w_quiet' }) === 'hit' ? 1 : 0; }
+        if (caught) bite(s, o, 30);
       }
       if (t === 36) {
         emit(s, 'w_quiet2', { x: f.x }); const L = s.o.filter((q) => !q.dead && q.k === 'w_ice' && q.d.wo === f.i); for (const q of L) shatter(s, q, f.i, sign(o.x - q.x));
-        if (under === FL.ICE || (f.p.hit && o.st === 'hit')) strike(s, o, { dmg: 170, stun: 34, block: 20, h: 'low', kb: [4, -10], launch: 1, kd: 1, el: 'ice' }, { i: f.i, x: f.x, dir: sign(o.x - f.x), key: 'w_quiet2' });
+        if (under === FL.ICE || (f.p.hit && o.st === 'hit')) note(f, 'c', 2);
         for (let c = 0; c < CELLS; c++) if (s.fl[c] === FL.ICE) { s.fl[c] = FL.WET; s.ft[c] = WETLIFE; if (c % 2) emit(s, 'w_chip', { x: cellX(c), y: -6, vx: 0 }); }
       }
+    },
+    hits(s, f, o) {
+      const at = [(o.x - f.x) * f.face, o.y - f.y - 20, 30, 30];
+      if (f.t === 12 && f.p.c) return [{ at: [12, 12], g: 0, box: at, dmg: 60, stun: 38, kb: [0, 0], launch: o.ground ? 0 : 1, el: 'ice', unblock: 1, stop: 14, status: { frozen: 28, chill: 160 }, pierce: 1, calm: 1, onHit(q, a) { note(a, 'hit', 1); } }];
+      if (f.t === 36 && f.p.c === 2) return [{ at: [36, 36], g: 1, box: at, dir: sign(o.x - f.x) * f.face, dmg: 170, stun: 34, block: 20, h: 'low', kb: [4, -10], launch: 1, kd: 1, el: 'ice', pierce: 1, calm: 1 }];
+      return [];
     },
     anim: [[0, 'w_halo'], [8, 'w_lift'], [12, 'w_clench'], [33, 'w_clench'], [36, 'w_burst'], [46, 'w_open'], [58, 'stand']], ai: { role: 'super', range: [0, 1280] },
   },

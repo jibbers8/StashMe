@@ -167,6 +167,7 @@ export function createStage() {
     set(i) { const n = ((i | 0) % 4 + 4) % 4; if (n !== id) jobs.clear(); id = n; S = STAGES[id]; },
     /** plates are painted tall enough for any window of this width, so a panel sliding in costs nothing */
     resize(w, h) { h = Math.max(360, Math.ceil(h / 90) * 90); if (w !== W || h !== H) { W = w; H = h; cache.clear(); jobs.clear(); } },
+    has(K) { return cache.has(id + '|' + K); },
     /** paint one more piece of the zoom steps that are still missing; true when there was something to do */
     warm(arts) { for (const K of arts) { const key = id + '|' + K; if (cache.has(key)) continue; let j = jobs.get(key); if (!j) jobs.set(key, (j = make(K))); const q = j.next(); if (q.done) keep(key, q.value); return true; } return false; },
     /** everything behind the fighters. cam: the camera; t: ticks */

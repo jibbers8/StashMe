@@ -25,8 +25,8 @@ function side(i, name, tag) {
   q.combo = h('div', { class: 'mv-combo', hidden: true }, h('b'), h('span'));
   q.lock = h('span', { class: 'mv-lock', hidden: true }, icon('lock', 2), h('span'));
   q.el = h('section', { class: `mv-side s${i}`, 'aria-label': name },
-    h('div', { class: 'mv-top' }, q.name, q.tag, q.lock, q.hpnum), q.hp,
-    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit }, h('span', { class: 'mv-ml', text: 'Spirit' }), q.segs), h('div', { class: 'mv-meter', 'data-tip': TIPS.breath }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips), q.rup, q.gauges),
+    h('div', { class: 'mv-top' }, q.name, q.hp, q.hpnum),
+    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit }, h('span', { class: 'mv-ml', text: 'Spirit' }), q.segs), h('div', { class: 'mv-meter', 'data-tip': TIPS.breath }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips), q.rup, q.gauges, h('span', { class: 'mv-who' }, q.lock, q.tag)),
     h('div', { class: 'mv-row3' }, q.chips, q.poise), q.combo);
   return q;
 }

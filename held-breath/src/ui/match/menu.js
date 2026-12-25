@@ -10,7 +10,7 @@ export function createMenu(root, a) {
   const pages = {
     main: () => [h('h2', { text: a.online ? 'Menu' : 'Paused' }), a.online ? h('p', { text: 'The other player is still there: this does not stop the match.' }) : null,
       btn(a.online ? 'Back to the match' : 'Resume', close, { icon: 'play' }), a.canUndo() ? btn('Take back the last turn', () => { close(); a.undo(); }, { icon: 'back' }) : null, btn('How a turn works', () => go('help'), { icon: 'help' }),
-      seg('Playback speed', a.speeds.map((s) => [s + 'x', s]), a.prefs.speed, a.setSpeed),
+      seg('Playback speed', a.speeds.map((s) => [a.speedName(s), s]), a.prefs.speed, a.setSpeed),
       a.replay ? null : seg('While I am recovering', [['Offer Exhale', true], ['Just wait', false]], a.prefs.askLate !== false, (v) => { a.prefs.askLate = v; a.savePrefs(); }),
       a.replay ? btn('Leave the replay', () => { close(); a.leave(); }, { quiet: 1 }) : btn('Forfeit', () => go('quit'), { quiet: 1 })],
     quit: () => [h('h2', { text: 'Forfeit this fight?' }), h('p', { text: 'It counts as a loss, and you still get the replay up to here.' }), btn('Forfeit', () => { close(); a.forfeit(); }), btn('Keep fighting', () => go('main'), { quiet: 1 })],

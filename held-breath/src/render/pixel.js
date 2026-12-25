@@ -7,7 +7,8 @@ import { LUT, WORD, INKI, POS, step, idx, N_COL } from './palette.js';
 import { makeCanvas } from './draw.js';
 
 /** art pixels per world unit. Zooming out redraws the world at a smaller size; pixels on the screen never change size */
-export const ART = 0.8, ARTS = [0.8, 0.65, 0.5];
+export const ART = 0.8, ARTS = [1.2, 1, 0.8, 0.65, 0.5]; // art px per world unit: the zoom steps. The camera picks from them by window size
+
 export const BAYER = new Uint8Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
 /** contour colour where light falls on the edge (upper left): the darkest tone of the same material. Elsewhere ink. */
 const LIT_LINE = new Uint8Array(256); for (let k = 1; k < N_COL; k++) LIT_LINE[k] = POS[k] >= 2 ? step(k, -5) : INKI;

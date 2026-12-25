@@ -19,7 +19,7 @@ export function settingsScreen(ctx) {
     put(box,
       h('section', null, h('h2.sh-h2', null, 'Sound'), slider('master', 'Everything'), slider('sfx', 'Fight'), slider('music', 'Ambience')),
       h('section', null, h('h2.sh-h2', null, 'Fight'),
-        row('Playback speed', choice('Playback speed', [0.5, 0.75, 1, 1.5, 2].map((v) => ({ value: v, label: v + '\u00d7' })), S.get('speed'), (v) => S.set('speed', v))),
+        row('Playback speed', choice('Playback speed', ['film', 0.4, 0.6, 1, 1.5, 2].map((v) => ({ value: v, label: v === 'film' ? 'Cinematic' : v + '\u00d7' })), S.get('speed'), (v) => S.set('speed', v))),
         toggle('Show the forecast', S.get('forecast'), (v) => S.set('forecast', v), 'The pale preview of what may happen. Off is harder.')),
       h('section', null, h('h2.sh-h2', null, 'Comfort'),
         row('Text size', choice('Text size', [[100, 'Normal'], [115, 'Large'], [130, 'Largest']].map(([v, l]) => ({ value: v, label: l })), S.get('text'), (v) => S.set('text', v))),

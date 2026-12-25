@@ -367,7 +367,7 @@ defineObject('e_tread', {
     }
   },
   floor(s, o) { o.y = -o.h / 2; },
-  hit(s, o, v) { const dx = v.x - o.x; return o.d.s === 'rise' && dx >= -20 && dx < 20 ? { dmg: 168, stun: 42, kb: [7, -10], launch: 1, wall: 1, el: 'stone', from: v.x, dir: o.d.dir, block: 20, push: 8, guard: 34, stop: 14 } : null; },
+  hit(s, o, v) { const dx = v.x - o.x; return o.d.s === 'rise' && Math.abs(dx) <= 20 ? { dmg: 168, stun: 42, kb: [7, -10], launch: 1, wall: 1, el: 'stone', from: v.x, dir: o.d.dir, block: 20, push: 8, guard: 34, stop: 14 } : null; },
   landed(s, o, v) { for (const q of s.o) if (q.k === 'e_tread' && q.own === o.own) q.mask |= 1 << v.i; }, // the slope is one blow
   turned(s, o) { const q = s.o.find((p) => p.k === 'e_tread' && p !== o && p.own === o.d.by); o.own = o.d.by; o.mask = q ? q.mask : 3; o.vx = 0; }, // part of the floor: it cannot be sent anywhere
   struck(s, o, f, h) { o.d.jolt = 8; o.hp -= f && f.i === o.own ? 0 : h.dmg || 0; if (o.hp <= 0) kill(s, o, 'broken'); return true; },
@@ -452,7 +452,7 @@ const moves = [
       hits: (s, f) => (f.ground ? [] : [{ at: [5, 45], box: [0, -10, 46, 44], dmg: 72, stun: 28, kb: [4, -5], launch: 1, h: 'high', el: 'stone', block: 14 }]),
       onLand(s, f) {
         f.iasa = f.t + 14; emit(s, 'e_thud', { x: f.x, y: f.y, w: 60, v: 1, k: 'body', m: 0 }); const q = f.on ? s.o.find((r) => r.id === f.on) : null; if (!q || !isRock(q)) return;
-        const d = { hot: q.d.hot > 0 ? 1 : 0, m: q.d.m, src: q.id }, { x } = q, y = q.y - q.h / 4; kill(s, q, 'shattered'); for (const k of [-1, 1]) sprayShards(s, f.i, x, y, k, 8, 50, 3, d); emit(s, 'e_burst', { x, y, dir: 0, hot: d.hot, m: d.m, n: 6 });
+        const d = { hot: q.d.hot > 0 ? 1 : 0, m: q.d.m, src: q.id }, { x } = q, y = q.y - q.h / 4; kill(s, q, 'shattered'); for (const k of [f.face, -f.face]) sprayShards(s, f.i, x, y, k, 8, 50, 3, d); emit(s, 'e_burst', { x, y, dir: 0, hot: d.hot, m: d.m, n: 6 });
       },
       anim: [[0, 'tuck'], [4, 'dropCoil', 'out'], [7, 'dropStomp', 'snap'], [60, 'dropStomp']], ai: { role: 'heavy', range: [0, 60] },
     },
@@ -669,7 +669,7 @@ const moves = [
     can: (s, f) => (s.turn < f.res.still ? 'Needs a turn to settle' : true),
     start(s, f) { f.res.still = s.turn + 1; f.res.in = 1; emit(s, 'e_still', { i: f.i, x: f.x, y: f.y }); },
     tick(s, f, o, t) {
-      if (t < 4 || t > 44) return; f.vx = 0; const inside = o.ground && o.st !== 'down' && o.st !== 'held' && Math.abs(o.x - f.x) <= f.p.r && Math.abs(o.y - f.y) < 80 && !(o.kind === 'earth' && o.res.under);
+      if (t < 4 || t > 44) return; f.vx = 0; const inside = f.res.near; // seen at the end of the last tick, so both seats react equally fast
       if (t === 4) f.res.in = inside ? 1 : 0; else if (!inside) f.res.in = 0; else if (!f.res.in && !(o.inv > 0)) { f.res.in = 1; answer(s, f); }
     },
     counter(s, f, a, h) {
@@ -711,7 +711,8 @@ const moves = [
         if (q.dead || q.d.s === 'held' || Math.abs(q.x - cx) > 160 + q.w / 2) continue;
         if (q.k === 'e_boulder') { setS(q, 'fly', { b: 0, g: 0.34, firm: 0, src: 0, over: 0 }); q.own = f.i; q.vx = down * 9; q.vy = -8; } else if (isRock(q)) shatter(s, f.i, down, -50, q, 20, 40); else if (q.k === 'e_rubble') kill(s, q, 'used'); else if (foreign(q)) strikeObj(s, q, null, { dmg: 150, el: 'stone' });
       }
-      for (let i = 0; i < 8; i++) { const n = down > 0 ? 8 - i : i + 1; spawn(s, 'e_tread', { own: f.i, x: cx - 140 + i * 40, y: -4, h: 8, d: { s: 'rise', H: 8 * n, n, dir: down, jolt: 0, zap: 0, by: f.i } }); }
+      for (let n = 1; n <= 8; n++) { spawn(s, 'e_tread', { own: f.i, x: cx + down * (180 - n * 40), y: -4, // downhill end first: a sliding body then only ever moves on to a step that has already had its tick
+        h: 8, d: { s: 'rise', H: 8 * n, n, dir: down, jolt: 0, zap: 0, by: f.i } }); }
       emit(s, 'e_heave', { x: cx, w: 320, dir: down });
     },
     anim: [[0, 'stand'], [9, 'digDeep', 'out'], [14, 'tiltHeave', 'snap'], [24, 'tiltHeave'], [44, 'stand']], ai: { role: 'super', range: [60, 400] },
@@ -733,7 +734,7 @@ const moves = [
     params: [{ id: 'x', type: 'slider', name: 'Gap', min: -320, max: 420, def: 0, unit: 'px', spot: 1 }],
     tick(s, f, o, t) {
       const e = C.HALF - 34; if (t === 6) { emit(s, 'e_crack', { x: -e, w: 70 }); emit(s, 'e_crack', { x: e, w: 70 }); } if (t !== 14) return; const g = clamp(f.x + f.face * f.p.x, -C.HALF + 130, C.HALF - 130);
-      for (const dir of [1, -1]) spawn(s, 'e_hill', { own: f.i, x: -dir * e, y: -8, h: 16, d: { s: 'rise', dir, tx: g - dir * 78, v: 2, n: 0, met: 0, jolt: 0, by: f.i, was: 0 } });
+      for (const dir of [f.face, -f.face]) spawn(s, 'e_hill', { own: f.i, x: -dir * e, y: -8, h: 16, d: { s: 'rise', dir, tx: g - dir * 78, v: 2, n: 0, met: 0, jolt: 0, by: f.i, was: 0 } });
       emit(s, 'e_hills', { x: g });
     },
     anim: [[0, 'stand'], [9, 'spread', 'out'], [14, 'spreadLow', 'snap'], [30, 'spreadLow'], [36, 'clapShut', 'snap'], [46, 'clapShut'], [55, 'stand']], ai: { role: 'super', range: [0, 700] },
@@ -743,9 +744,9 @@ const moves = [
 defineFighter('earth', {
   name: 'Dolmen', epithet: 'The ground remembers', hp: 1050, airOpts: 1,
   blurb: 'Heavy, slow and patient. Raises rock that stays on the stage, then punches, shoves, topples or climbs it. Every plan starts one move earlier than you think.',
-  init: () => ({ foot: 1, hold: 0, plates: 0, plateT: 0, shrug: 0, under: 0, out: 0, ej: 0, rv: 0, rx: 0, still: 0, in: 0, tx: 0, x0: 0, y0: 0 }),
-  upkeep(s, f) {
-    const r = f.res, m = moveOf(f);
+  init: () => ({ foot: 1, hold: 0, plates: 0, plateT: 0, shrug: 0, under: 0, out: 0, ej: 0, rv: 0, rx: 0, still: 0, near: 0, in: 0, tx: 0, x0: 0, y0: 0 }),
+  upkeep(s, f, o) {
+    const r = f.res, m = moveOf(f); r.near = f.m === 'e_still' && o.ground && o.st !== 'down' && o.st !== 'held' && Math.abs(o.x - f.x) <= f.p.r && Math.abs(o.y - f.y) < 80 && !(o.kind === 'earth' && o.res.under) ? 1 : 0;
     if (f.st === 'hit' && !f.ground && r.foot) { r.foot = 0; emit(s, 'e_footing', { i: f.i, x: f.x, y: f.y, n: 0 }); }
     if (m && f.t === 1 && f.ground && r.foot < 3 && !m.hidden && m.cat !== 'move' && m.cat !== 'sys' && m.id !== 'roll' && !SPEND[m.id]) { r.foot++; emit(s, 'e_footing', { i: f.i, x: f.x, y: f.y, n: r.foot }); }
     if (r.plates > 0 && --r.plateT <= 0) { r.plates = 0; emit(s, 'e_plate', { i: f.i, x: f.x, y: f.y - 60, n: 0 }); }

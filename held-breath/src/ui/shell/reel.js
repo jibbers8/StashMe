@@ -1,11 +1,12 @@
 // A Reel is a finished fight that can be played, paused and searched. It runs the whole log once when it is made, keeping a
 // full state every KEY ticks, so jumping anywhere costs at most KEY quick steps.
 import { createMatch, clone, commit, step, isOpen } from '../../sim/index.js';
+import { planPace, FLOW, soon } from '../match/pace.js';
 const KEY = 120, TAIL = 110, CAP = 600; // CAP mirrors run(): a turn is never longer than this
 
 export class Reel {
   constructor(rep) {
-    this.rep = rep; this.turns = []; this.hits = []; this.keys = []; this.ko = -1;
+    this.rep = rep; this.turns = []; this.hits = []; this.keys = []; this.film = []; this.ko = -1;
     this.load({ s: createMatch(rep), i: 0, wait: 0, need: true, tail: 0 });
     const stats = { best: 0, dealt: [0, 0], perfect: [0, 0] };
     for (;;) {
@@ -34,12 +35,15 @@ export class Reel {
     if (s.over) { if (this.tail >= TAIL) return false; this.tail++; }
     else if (this.need) {
       if (this.i >= this.rep.log.length) return false;
-      commit(s, this.rep.log[this.i++]); this.need = false; this.wait = 0; if (each && s.ev.length) each(s, true);
+      commit(s, this.rep.log[this.i++]); this.need = false; this.wait = 0; if (this.film[s.tick] === undefined) planPace(s, FLOW).rates.forEach((r, k) => { this.film[s.tick + k] = r; }); if (each && s.ev.length) each(s, true);
     }
     step(s); this.wait++; if (each) each(s, false);
     this.need = !s.over && (isOpen(s) || this.wait >= CAP);
     return true;
   }
+  /** the cinematic pace at the playhead, and its average over the next few ticks for the sound */
+  get pace() { return this.film[this.s.tick] ?? 1; }
+  get paceSoon() { return this.film.length ? soon({ rates: this.film }, this.s.tick) : 1; }
   /** Go to an absolute tick. onStep sees the last `warm` ticks so particles and cloth can settle in. */
   seek(t, onStep, warm = 36) {
     t = Math.max(0, Math.min(this.length ?? 0, Math.round(t)));

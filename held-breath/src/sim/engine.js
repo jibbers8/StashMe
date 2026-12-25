@@ -202,11 +202,12 @@ export function commit(s, acts) {
     f.dix = a.dx; f.diy = a.dy; f.brace = 0;
     if (a.m === 'keep') { f.fe = 0; continue; }
     if (a.m === 'brace') { f.brace = 1; f.dix = f.diy = 0; continue; }
-    if (a.m === 'rupture') { rupture(s, f); continue; }
+    if (a.m === 'rupture') continue; // below: the blast must meet moves that have already begun, whoever sits in which seat
     if (a.m === 'exhale') { f.breath--; toIdle(f); f.vx *= 0.4; startMove(s, f, 'exhale', {}, 0); continue; }
     if (a.fe) f.breath--;
     startMove(s, f, a.m, { ...a.p }, a.fe); f.paid = a.fe; // a copy: moves may edit f.p, and the returned action is the log
   }
+  const burst = [0, 1].filter((i) => use[i].m === 'rupture'); for (const i of burst) s.f[i].inv = 26; for (const i of burst) rupture(s, s.f[i]);
   return use;
 }
 function rupture(s, f) {

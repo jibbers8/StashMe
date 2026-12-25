@@ -1,5 +1,7 @@
 // Balance harness: the computer plays every matchup against itself and we count what happened.
-//   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1 (-1 = random)] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--replay file.json]
+//   node tools/balance.mjs [--games 24] [--level 1] [--levelb 1 (-1 = random)] [--a earth,fire] [--b air] [--sims 90] [--seed 1] [--workers 4] [--moves 1] [--mirrors 0] [--replay file.json]
+//   --append 1 adds to tools/out/games.json with fresh seeds, so a long measurement can be split into short runs
+//   node tools/balance.mjs --fair 60    checks that neither seat has an edge
 // Prints a report and writes tools/out/balance.json. Every engine error comes with a seed and an input log that replays it.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -61,19 +63,40 @@ async function main() {
   const arg = (n, d) => { const k = process.argv.indexOf('--' + n); return k < 0 ? d : process.argv[k + 1]; };
   const { ok, bad } = await load();
   if (arg('replay')) return replay(JSON.parse(readFileSync(arg('replay'), 'utf8')));
+  if (arg('fair')) return fair(arg('a') ? arg('a').split(',') : ok, +arg('fair'));
   for (const k in bad) console.log('! ' + k + ' did not load: ' + bad[k]);
   const A = (arg('a') ? arg('a').split(',') : ok).filter((k) => ok.includes(k)), B = (arg('b') ? arg('b').split(',') : ok).filter((k) => ok.includes(k));
   const games = +arg('games', 24), level = +arg('level', 1), levelb = +arg('levelb', level), sims = arg('sims') ? +arg('sims') : undefined, seed0 = +arg('seed', 1);
-  const jobs = []; for (let n = 0; n < games; n++) for (const a of A) for (const b of B) jobs.push({ a, b, seed: seed0 + n, levels: [level, levelb], sims });
+  const keep = arg('append') && existsSync(here('out/games.json')) ? JSON.parse(readFileSync(here('out/games.json'), 'utf8')) : [], from = keep.reduce((p, g) => Math.max(p, g.seed + 1), seed0);
+  const jobs = []; for (let n = 0; n < games; n++) for (const a of A) for (const b of B) if (a !== b || arg('mirrors') !== '0') jobs.push({ a, b, seed: from + n, levels: [level, levelb], sims });
   const total = jobs.length, res = [], t0 = Date.now(), W = Math.min(+arg('workers', cpus().length), total) || 1; if (!total) return console.log('Nothing to play.');
   await new Promise((done) => { let live = W; for (let w = 0; w < W; w++) { const k = new Worker(fileURLToPath(import.meta.url), { workerData: { kinds: [...A, ...B] } });
     const next = () => { const j = jobs.shift(); if (j) k.postMessage(j); else { k.terminate(); if (!--live) done(); } };
     k.on('message', (m) => { if (m !== 'ready') { res.push(m); if (process.stderr.isTTY) process.stderr.write('\r' + res.length + '/' + total + ' '); } next(); });
     k.on('error', (e) => { console.log('worker failed: ' + e.message); if (!--live) done(); }); } });
+  if (arg('append')) { mkdirSync(here('out'), { recursive: true }); res.push(...keep); writeFileSync(here('out/games.json'), JSON.stringify(res)); }
   report(res, { A, B, games, level, levelb, sims, secs: (Date.now() - t0) / 1000 }, +arg('moves', 1));
 }
 function replay(r) { // {a,b,seed,log}: runs a repro and lets the error surface
   const s = S.createMatch(r); for (const l of r.log) { S.playTurn(s, l); if (!S.isOpen(s) && !s.over) throw new Error('turn never reopened at tick ' + s.tick); } console.log('replayed', r.log.length, 'turns, tick', s.tick, 'hp', s.f.map((f) => f.hp));
+}
+
+/** plays mirrors twice with the seats swapped: the results must be mirror images. Lists moves involved when they are not. */
+function fair(kinds, N) {
+  for (const k of kinds) {
+    const pairs = {}, one = {}; let broke = 0, turns = 0;
+    for (let g = 1; g <= N; g++) {
+      const s = S.createMatch({ a: k, b: k, seed: g }), q = S.createMatch({ a: k, b: k, seed: g }), r = makeRng(g * 13);
+      for (let n = 0; n < 120 && !s.over; n++) {
+        const u = [0, 1].map((i) => anything(s, i, r)), was = s.f.map((f) => f.m), flip = (a) => { const p = { ...a.p }; for (const d of S.moveDef(s.f[0], a.m).params) if (d.type === 'pad') p[d.id + 'x'] *= -1; return { ...a, p, dx: -a.dx }; };
+        const w = [flip(u[1]), flip(u[0])]; S.playTurn(s, u.map((a) => ({ ...a, p: { ...a.p } }))); S.playTurn(q, w); turns++;
+        const d = new Set(); for (const i of [0, 1]) { const f = s.f[i], h = q.f[1 - i]; if (Math.abs(f.hp - h.hp) > 0.01) d.add('hp'); if (Math.abs(f.x + h.x) > 0.01) d.add('x'); if (Math.abs(f.y - h.y) > 0.01) d.add('y'); if (f.st !== h.st) d.add('state'); }
+        if (d.size) { broke++; const ms = u.map((a, i) => (a.m === 'keep' ? (was[i] || 'stunned') + ' (going on)' : a.m)); (pairs[ms.slice().sort().join(' + ')] ??= []).push(`seed ${g} turn ${n}: ${[...d].join(', ')}`); for (const m of new Set(u.map((a, i) => (a.m === 'keep' ? was[i] : a.m)))) if (m) one[m] = (one[m] || 0) + 1; break; }
+      }
+    }
+    console.log(`${k}: ${broke} of ${N} games stop being mirror images (${turns} turns)`); const top = (o, f) => Object.entries(o).sort((a, b) => f(b[1]) - f(a[1]));
+    if (broke) { console.log('  moves involved: ' + top(one, (v) => v).slice(0, 8).map((q) => q.join(' ')).join(', ')); for (const [m, v] of top(pairs, (v) => v.length).slice(0, 5)) console.log('  ' + m + '  [' + v[0] + ']'); }
+  }
 }
 
 // ───────────── report ─────────────
@@ -86,6 +109,7 @@ function report(res, o, showMoves) {
   json.first = avg(res, score); console.log(`First seat overall ${pct(json.first).trim()} (+-${(100 / Math.sqrt(res.length || 1)).toFixed(0)})`);
   const kinds = [...new Set([...o.A, ...o.B])];
   if (kinds.length > 1) { console.log('\nBoth seats together, mirrors left out'); for (const k of kinds) { const L = res.filter((g) => (g.a === k) !== (g.b === k)), v = avg(L, (g) => (g.a === k ? score(g) : 1 - score(g))); json.fighters[k] = { win: v, games: L.length }; console.log('  ' + pad(k, 8) + pct(v) + '  of ' + L.length + (L.length ? '  (+-' + (100 / Math.sqrt(L.length)).toFixed(0) + ')' : '')); } }
+  if (kinds.length > 1) { console.log('\nPairs, both seats: wins of the first name, and its average health lead'); json.pairs = {}; kinds.forEach((a, n) => kinds.slice(n + 1).forEach((b) => { const L = res.filter((g) => (g.a === a && g.b === b) || (g.a === b && g.b === a)); if (!L.length) return; const w = avg(L, (g) => (g.a === a ? score(g) : 1 - score(g))), h = avg(L, (g) => (g.a === a ? 1 : -1) * (g.hp[0] - g.hp[1])); json.pairs[a + '-' + b] = { win: w, lead: h, games: L.length }; console.log('  ' + pad(a + ' v ' + b, 16) + pct(w) + '  ' + (h >= 0 ? '+' : '') + (h * 100).toFixed(0).padStart(2) + '%  of ' + L.length + (w < 0.42 || w > 0.58 ? '  <- outside 42 to 58' : '')); })); }
   const C = res.flatMap((g) => g.combos), over = avg(res, (g) => (g.over === 2 ? 1 : 0));
   Object.assign(json, { turns: avg(res, (g) => g.turns), ticks: avg(res, (g) => g.tick), timeouts: over, draws: avg(res, (g) => (g.win === 2 ? 1 : 0)), openings: avg(res, (g) => g.combos.length), comboHits: avg(C, (c) => c[0]), comboDmg: avg(C, (c) => c[1]), longest: Math.max(0, ...C.map((c) => c[0])), biggest: Math.max(0, ...C.map((c) => c[1])) });
   console.log(`\nTurns ${json.turns.toFixed(0)}, ticks ${json.ticks.toFixed(0)} (${(json.ticks / 60).toFixed(0)} s), time limit ${pct(over).trim()}, draws ${pct(json.draws).trim()}\nOpenings per game ${json.openings.toFixed(1)}, combo ${json.comboHits.toFixed(2)} hits and ${json.comboDmg.toFixed(0)} damage on average, longest ${json.longest} hits, biggest ${json.biggest}`);

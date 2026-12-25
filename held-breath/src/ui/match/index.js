@@ -1,5 +1,6 @@
 // The match: time stops, both sides choose in secret, time runs until somebody can act again. This file is the loop and
 // the wiring; the instruments live next door (dock, params, handles, timeline, hud) and the sentences in words.js.
+import { planPace, lookAt, soon } from './pace.js';
 import * as S from '../../sim/index.js';
 import { h, say, cls, clamp, icon, tooltips } from './dom.js';
 import { theme, applyTheme } from './theme.js';
@@ -11,7 +12,8 @@ import { createTimeline } from './timeline.js';
 import { createHandles } from './handles.js';
 import { createMenu } from './menu.js';
 
-export const SPEEDS = [0.25, 0.4, 0.6, 1, 1.5, 2];
+/** 'film' is the cinematic pace from pace.js; the others are plain factors */
+export const SPEEDS = ['film', 0.25, 0.4, 0.6, 1, 1.5, 2];
 const STORE = 'held-breath/1/match';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
 const side = (i) => (i ? 'b' : 'a');
@@ -21,8 +23,8 @@ export function createMatchView(root, cfg) {
   const { match, audio, onEnd = () => {}, onQuit = null, replay = null, options = {} } = cfg;
   const shell = cfg.settings || {}; // the shell's live settings object: {speed, flashes, motion, forecast, keys}
   const players = [0, 1].map((i) => ({ type: 'human', ...(cfg.players || [])[i] }));
-  const prefs = { speed: 0.6, askLate: true, ...loadPrefs() };
-  if (shell.speed && shell.speed !== (prefs.shell ?? 1)) { prefs.speed = SPEEDS.reduce((a, b) => (Math.abs(b - shell.speed) < Math.abs(a - shell.speed) ? b : a)); prefs.shell = shell.speed; } // newest choice wins
+  const prefs = { speed: 'film', askLate: true, ...loadPrefs() };
+  if (shell.speed && shell.speed !== (prefs.shell ?? 1)) { prefs.speed = shell.speed === 'film' ? 'film' : SPEEDS.slice(1).reduce((a, b) => (Math.abs(b - shell.speed) < Math.abs(a - shell.speed) ? b : a)); prefs.shell = shell.speed; } // newest choice wins
   const savePrefs = () => { try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* private mode: lasts for this match */ } };
   const calm = () => shell.motion === false || options.motion === false || document.documentElement.dataset.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UI = { pick: 'select', tab: 'toggle', no: 'deny', back: 'back', commit: 'commit', open: 'open', tick: 'tick' };
@@ -40,7 +42,7 @@ export function createMatchView(root, cfg) {
   const tags = [0, 1].map((i) => { const p = players[i]; if (replay) return p.name && p.name !== base[i] ? p.name : ''; if (p.type === 'ai') return p.name && p.name !== base[i] ? p.name : `Computer${p.level !== undefined ? ', ' + (LEVEL[p.level] || '').toLowerCase() : ''}`; if (p.name && p.name !== base[i]) return p.name; return humans.length === 1 && i === me0 ? 'You' : p.type === 'remote' ? 'Online' : `Player ${i + 1}`; });
 
   // ───────────────────────── page ─────────────────────────
-  const el = h('div', { class: 'mv', 'data-dock': 'plan' }), slot = h('div', { class: 'mv-slot' }), stage = h('div', { class: 'mv-stage' }, slot, h('div', { class: 'mv-breath', 'aria-hidden': 'true' }));
+  const el = h('div', { class: 'mv', 'data-dock': 'play' }), slot = h('div', { class: 'mv-slot' }), stage = h('div', { class: 'mv-stage' }, slot); // the fight fills the window; everything else lies on top of it
   let canvas = (cfg.renderer && cfg.renderer.canvas) || options.canvas || null, home = null;
   if (typeof cfg.renderer === 'function') canvas = h('canvas');
   else if (!canvas) canvas = document.getElementById('stage');
@@ -55,29 +57,36 @@ export function createMatchView(root, cfg) {
   const handles = createHandles(stage, R, inks);
   const tl = createTimeline({
     onScrub: (t) => { if (plan) { plan.run = false; plan.frame = clamp(t, 0, plan.fc.frames.length - 1); tl.playing(false); } },
-    onRow: (k) => { if (plan) editSide(k === 0 ? plan.me : 1 - plan.me); }, onPlay: () => toggleRun(),
+    onGuess: () => { if (plan) editSide(1 - plan.edit); }, onPlay: () => toggleRun(),
     onNotch: (t) => { if (!plan) return; const q = timingParam(); if (q) setParam(q.id, clamp(t, q.min, q.max), q); },
   });
   const cb = { group: (g) => setGroup(g), pick: (id) => pick(id), quick: (q) => { sfx('ui', 'pick'); setAct(plan.edit, clone(q.act)); renderDock(); }, param: (id, v, q) => setParam(id, v, q), commit: () => commit(), feint: () => toggleFeint(), swayOpen: () => dock.toggleSway(), sway: (x, y) => setSway(x, y), repeat: (on) => { plan.repeat = on; } };
   const dock = createDock(R, cb, (id) => keyName(id));
-  const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. The comma key is slower, the full stop is faster.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
+  const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. Cinematic slows down for every blow. Keys: comma and full stop. Hold Space to hurry a turn along.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
   const undoBtn = h('button', { type: 'button', class: 'mv-tool', 'data-tip': 'Take back the last turn (Z)', 'aria-label': 'Take back the last turn', onclick: () => undo() }, icon('back', 2));
   const menuBtn = h('button', { type: 'button', class: 'mv-tool', 'aria-label': 'Menu', onclick: () => openMenu() }, icon('menu', 2), h('span', { text: 'Menu' }));
   const tools = h('div', { class: 'mv-tools' }, vsAI ? undoBtn : null, speedBtn, menuBtn);
   const curtain = h('div', { class: 'mv-curtain', hidden: true, role: 'dialog', 'aria-modal': 'true' }), banner = h('div', { class: 'mv-banner', hidden: true });
+  const plates = [0, 1].map((i) => h('div', { class: 'mv-plate', 'data-side': side(i) }, h('span'), h('strong')));
+  const deck = h('div', { class: 'mv-deck' }, tl.el, dock.el); // one panel over the bottom of the picture; it leaves while time runs
   stage.append(turn, tools);
-  el.append(hud.el, stage, tl.el, dock.el, curtain, banner); root.append(el);
+  el.append(stage, hud.el, h('div', { class: 'mv-plates', 'aria-hidden': 'true' }, plates), deck, curtain, banner); root.append(el);
   const tips = tooltips(el);
 
-  let cell = 2; // screen pixels per cell of the instruments drawn on the stage
+  let cell = 2, hudH = 0, deckH = 0, away = 1, framed = ''; // cell: screen pixels per cell of the instruments drawn on the stage; away: 0 deck in place, 1 gone
   const layout = () => {
     const u = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, w = el.clientWidth / u, hh = el.clientHeight / u; // the text size setting counts as a smaller window
-    const side = hh < 500 && w >= 600, slim = side || w < 600; // a phone on its side: the fight on the left, the choices on the right
-    cls(el, 'side', side); cls(el, 'slim', slim); cls(el, 'wide', !slim && w >= 980); cls(el, 'mid', !slim && w < 980); cls(el, 'low', side || hh < (slim ? 760 : 640)); cls(el, 'tall', hh >= 900 && w >= 980); cell = w >= 980 && hh >= 640 ? 3 : 2;
-    const hudH = hud.el.offsetHeight; el.style.setProperty('--hud', hudH + 'px'); el.style.setProperty('--stage', stage.clientHeight + 'px'); el.style.setProperty('--room', (side ? el.clientHeight : el.clientHeight - hudH - tl.el.offsetHeight - 124 * u) + 'px'); // what a phone can spare for the dock
-    const free = stage.clientHeight - (slim ? 0 : hudH); cls(el, 'tight', free < 330); cls(el, 'snug', !slim && free < 210);
+    cls(el, 'slim', w < 600); cls(el, 'narrow', w >= 600 && w < 960); cls(el, 'low', hh < 480 && w >= 600); cls(el, 'big', w >= 1180 && hh >= 680); cell = w >= 980 && hh >= 700 ? 3 : 2;
+    hudH = hud.el.offsetHeight; deckH = deck.offsetHeight; el.style.setProperty('--hud', hudH + 'px'); el.style.setProperty('--deck', deckH + 'px'); el.style.setProperty('--full', el.clientHeight + 'px');
   };
-  const ro = new ResizeObserver(() => { layout(); R.resize(); }); layout(); ro.observe(el); ro.observe(slot); ro.observe(hud.el); ro.observe(tl.el);
+  const ro = new ResizeObserver(layout), rw = new ResizeObserver(() => R.resize?.()); layout(); ro.observe(el); ro.observe(hud.el); ro.observe(deck); rw.observe(slot);
+  /** slide the deck out while time runs and back when there is something to choose, and tell the camera what is left to see */
+  function slide(dt) {
+    const want = el.dataset.dock === 'play' ? 1 : 0; if (away !== want) away = calm() ? want : clamp(away + Math.sign(want - away) * (dt / 170), 0, 1);
+    const off = away === 1 ? deckH : Math.round((deckH * away) / 6) * 6, bottom = Math.max(deckH - off, banner.hidden ? 0 : banner.offsetHeight), top = hudH + (want ? 0 : 34), key = [off, bottom, top, deckH].join();
+    if (key === framed) return; framed = key; deck.style.transform = off ? `translateY(${off}px)` : ''; deck.inert = !!want; const q = { top, bottom, left: 0, right: 0 };
+    if (R.setInsets) R.setInsets(q); else if (R.camera && R.camera.insets) Object.assign(R.camera.insets, q);
+  }
 
   // The six keys the shell lets people rebind; everything else is fixed. A rebound key wins over a fixed one.
   const KEYS = { commit: 'Enter', clear: 'Escape', swap: 'Tab', feint: 'f', restart: 'v', help: 'h' }, bound = () => options.keys || shell.keys || {};
@@ -85,9 +94,10 @@ export function createMatchView(root, cfg) {
   /** the letters of the five groups; one that the player has bound to something else moves to a spare letter */
   const groupKeys = () => { const taken = new Set(Object.keys(KEYS).map((id) => keyOf(id).toUpperCase())); return GROUPS.map(([, , k]) => { const u = taken.has(k) ? [...'DGBXCNY'].find((c) => !taken.has(c)) || k : k; taken.add(u); return u; }); };
   const keyName = (id) => { const k = keyOf(id); return { ' ': 'Space', Escape: 'Esc', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' }[k] || (k.length === 1 ? k.toUpperCase() : k); };
-  const setSpeed = (v) => { prefs.speed = SPEEDS.includes(v) ? v : 0.6; savePrefs(); say(speedBtn, prefs.speed + 'x'); speedBtn.setAttribute('aria-label', `Playback speed ${prefs.speed}`); sfx('speed', prefs.speed); };
+  const film = () => prefs.speed === 'film', pace = () => (film() ? 0.6 : prefs.speed), speedName = (v) => (v === 'film' ? 'Cinematic' : v + 'x');
+  const setSpeed = (v) => { prefs.speed = SPEEDS.includes(v) ? v : 'film'; savePrefs(); say(speedBtn, speedName(prefs.speed)); speedBtn.setAttribute('aria-label', `Playback speed: ${speedName(prefs.speed)}`); sfx('speed', pace()); };
   setSpeed(replay && !options.speed ? 1 : SPEEDS.includes(options.speed) ? options.speed : prefs.speed);
-  const menu = createMenu(el, { prefs, savePrefs, speeds: SPEEDS, setSpeed: (v) => setSpeed(v), canUndo: () => vsAI && canUndo(), undo: () => undo(), forfeit: () => forfeit(), online: players.some((p) => p.type === 'remote'), replay: !!replay, leave: () => finish(-1, 'left'), onClose: () => { paused = false; }, sfx, keyName, groupKeys });
+  const menu = createMenu(el, { prefs, savePrefs, speeds: SPEEDS, speedName, setSpeed: (v) => setSpeed(v), canUndo: () => vsAI && canUndo(), undo: () => undo(), forfeit: () => forfeit(), online: players.some((p) => p.type === 'remote'), replay: !!replay, leave: () => finish(-1, 'left'), onClose: () => { paused = false; }, sfx, keyName, groupKeys });
   let paused = false; const openMenu = (page) => { tips.hide(); paused = true; menu.open(page); };
 
   // ───────────────────────── one frame ─────────────────────────
@@ -96,6 +106,7 @@ export function createMatchView(root, cfg) {
     if (dead) return; raf = requestAnimationFrame(frame);
     const dt = Math.min(60, now - last); last = now; if (document.hidden) return;
     try {
+      slide(dt);
       if (outro) stepOutro(dt); else if (play) stepPlay(dt); else if (plan) stepPlan(dt); else draw(live, live, 1, {});
       hud.update(live, dt, !play && !outro);
     } catch (err) { console.error(err); }
@@ -103,34 +114,36 @@ export function createMatchView(root, cfg) {
   const draw = (s, p, a, o) => { R.draw(s, p, a, { t: clockT, shake: calm() ? 0 : 1, ...o }); };
   const runEvents = (s) => { for (const e of s.ev) sfx('event', e, s); };
 
+  const rateAt = (p) => p.film.rates[Math.min(p.k, p.film.rates.length - 1)] || 0.6;
   function stepPlay(dt) {
-    if (!paused) {
-      play.acc += (dt / 1000) * 60 * prefs.speed * (play.fast ? 4 : 1);
+    if (play.lead > 0) play.lead -= dt;
+    else if (!paused) {
+      const rate = film() ? (play.fast ? Math.max(2.4, rateAt(play) * 4) : rateAt(play)) : prefs.speed * (play.fast ? 4 : 1);
+      play.acc += (dt / 1000) * 60 * rate;
       while (play.acc >= 1 && !play.done) { play.acc -= 1; tick(); }
-      clockT += dt / 1000 * prefs.speed;
+      clockT += dt / 1000 * rate;
     }
-    draw(live, prev, play.done ? 1 : clamp(play.acc, 0, 1), { playing: 1 });
+    const look = film() && !calm() && !play.fast ? lookAt(play.film, play.k) : null;
+    draw(live, prev, play.done || play.lead > 0 ? 1 : clamp(play.acc, 0, 1), { playing: 1, ...(look ? { focus: look } : {}) });
     if (play.done) { const p = play; play = null; tellTurn('end', p.used, p.events); p.resolve(); }
   }
   function tick() {
-    const frozen = live.stop > 0; prev = S.clone(live); S.step(live);
+    const frozen = live.stop > 0; if (film() && play.k % 4 === 0) sfx('speed', play.fast ? 2.4 : soon(play.film, play.k)); play.k++; prev = S.clone(live); S.step(live);
     R.step?.(live); runEvents(live);
     for (const e of live.ev) { play.trace.add(e, prev, live); play.events.push(e); }
-    if (!frozen) { play.n++; tl.render(play.fc, play.order, { upto: play.n }); tl.playhead(play.n); }
+    if (!frozen) play.n++;
     if (S.isOpen(live) || live.over) play.done = true;
   }
   /** time runs: commit both choices and play until the next open turn */
   function playTurn(acts) {
-    const before = S.clone(live), fc = forecast(live, acts, { tail: 0, max: 400 }), used = S.commit(live, acts); prev = S.clone(live);
+    const before = S.clone(live), used = S.commit(live, acts), plot = planPace(live); prev = S.clone(live); sfx('speed', film() ? soon(plot, 0) : prefs.speed);
     remember(before, used); log.push(used); const trace = createTrace(before, used); trace.before = before; for (const e of live.ev) trace.add(e, before, live);
     for (const i of [0, 1]) if (used[i].m !== 'keep' && S.moveDef(live.f[i], used[i].m).cat !== 'sys') { hist[i].last = used[i].m; hist[i].count[used[i].m] = (hist[i].count[used[i].m] || 0) + 1; }
-    const order = [me0, 1 - me0]; el.dataset.dock = 'play'; cls(stage, 'held', false); cls(turn, 'gone', true); handles.clear(); hud.preview(live, null); hud.lock(0, ''); hud.lock(1, '');
-    order.forEach((i, k) => tl.head(k, { who: Cap(whoLabel(i)), what: usedName(used[i], i), act: '', on: false, theme: side(i), disabled: true }));
-    tl.notch(null); tl.say({ text: 'Time runs until somebody can act again.', tone: 'even' }); tl.playing(false, false); tl.render(fc, order, { upto: 0 }); tl.playhead(0);
-    dock.faceUp([0, 1].map((i) => ({ side: side(i), kind: kinds[i], id: used[i].m, who: Cap(whoLabel(i)), name: usedName(used[i], i), sub: used[i].fe ? 'as a feint' : '', quiet: used[i].m === 'keep' })));
+    cls(turn, 'gone', true); handles.clear(); hud.preview(live, null); hud.lock(0, ''); hud.lock(1, '');
+    plates.forEach((p, i) => { say(p.firstChild, Cap(whoLabel(i))); say(p.lastChild, usedName(used[i], i) + (used[i].fe ? ' (feint)' : '')); }); el.dataset.dock = 'play';
     sfx('hush', false); tellTurn('start', used, []); const events = live.ev.slice();
     if (events.length) { R.step?.(live); runEvents(live); } // commit() announces moves and supers itself, and the first step wipes that list
-    return new Promise((resolve) => { play = { acc: 0, n: 0, fc, order, trace, used, events, done: false, resolve }; lastTrace = trace; });
+    return new Promise((resolve) => { play = { acc: 0, n: 0, k: 0, lead: away < 1 && !calm() ? (film() ? 350 : 150) : 0, /* the deck leaves first */ film: plot, trace, used, events, done: false, resolve }; lastTrace = trace; });
   }
   let lastTrace = null;
   const tellTurn = (phase, used, events) => { if (cfg.onTurn) { try { cfg.onTurn({ state: live, used, events, phase }); } catch (err) { console.error('onTurn', err); } } };
@@ -154,12 +167,13 @@ export function createMatchView(root, cfg) {
       const o = 1 - i, mode = modeOf(i), first = mode === 'feint' || mode === 'stun' || mode === 'late' ? 'keep' : (() => { const l = hist[i].last; const g = guesses(live, i, {}); return l && !S.why(live, i, l) && live.f[o].st === 'hit' ? l : g[0] ? g[0].act.m : 'wait'; })();
       const G = guessList(o), acts = []; acts[i] = mkAct(i, first); acts[o] = clone(G[0].act);
       const cat = (k, a) => { const c = S.moveDef(live.f[k], a.m).cat; return GROUPS.some((g) => g[0] === c) ? c : 'strike'; };
-      plan = { me: i, edit: i, acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, resolve, matchP: null, repeat: !!repeat[i], fc: null };
+      plan = { me: i, edit: i, acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, told: live.turn < 1 ? 7000 : 3000, resolve, matchP: null, repeat: !!repeat[i], fc: null };
       plan.group[i] = cat(i, acts[i]); plan.group[o] = cat(o, acts[o]);
       const [big, sub] = headline(live, i, names.map((n, k) => (k === i ? n : Cap(n)))); say(turnBig, big); say(turnSub, sub);
-      let told = ''; try { told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; } catch (err) { console.error('caption', err); } // a caption must never stop a match say(turnLast, told || (live.turn < 1 ? 'Pick a move, aim it on the stage, then commit.' : '')); turnLast.hidden = !turnLast.textContent;
-      el.dataset.dock = 'plan'; cls(stage, 'held', true); cls(turn, 'gone', false); sfx('hush', true); R.resize?.();
-      renderDock(); tl.playing(true); undoBtn.disabled = !canUndo();
+      let told = ''; try { told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; } catch (err) { console.error('caption', err); } /* a caption must never stop a match */
+      say(turnLast, told || (live.turn < 1 ? 'Pick a move, aim it on the stage, then commit.' : '')); turnLast.hidden = !turnLast.textContent;
+      cls(turn, 'gone', false); sfx('hush', true); tl.tint(side(i), side(o));
+      renderDock(); el.dataset.dock = 'plan'; tl.playing(true); undoBtn.disabled = !canUndo();
     });
   }
   const themSide = () => 1 - plan.me;
@@ -167,7 +181,7 @@ export function createMatchView(root, cfg) {
     const e = plan.edit, mine = e === plan.me, f = live.f[e], mode = modeOf(e), act = plan.acts[e], nm = Cap(names[e]);
     el.dataset.edit = side(e); dock.el.dataset.side = side(e);
     const why = (id) => S.why(live, e, id), m = S.moveDef(f, act.m);
-    const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? 'Your move' : `What will ${names[e]} do?`, group: plan.group[e], keep: mode === 'feint', quick: plan.G, keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
+    const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? '' : `${nm}'s move?`, group: plan.group[e], keep: mode === 'feint', quick: plan.G, keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
     if (mode === 'free' || mode === 'feint') dock.plan(p);
     else {
       const list = [], cur = f.m ? moveName(live, e, f.m) : '';
@@ -182,8 +196,7 @@ export function createMatchView(root, cfg) {
   function rowHeads() {
     const o = themSide(), can = modeOf(o) === 'free' || modeOf(o) === 'feint' || plan.G.length > 1;
     const what = (i) => { const a = plan.acts[i]; return a.m === 'keep' ? usedName(a, i) : moveName(live, i, a.m) + (a.fe ? ' (feint)' : ''); };
-    tl.head(0, { who: hotseat ? names[plan.me] : 'You', what: what(plan.me), act: plan.edit === plan.me ? '' : 'back', on: plan.edit === plan.me, theme: side(plan.me) });
-    tl.head(1, { who: `Guess for ${names[o]}`, what: what(o), act: can && plan.edit !== o ? 'swap' : '', on: plan.edit === o, theme: side(o), disabled: !can });
+    tl.guess({ who: plan.acts[o].m === 'keep' ? `${Cap(names[o])}:` : `If ${names[o]} uses`, what: what(o), act: plan.edit === o ? 'back' : can ? 'swap' : '', on: plan.edit === o, theme: side(o), disabled: !can && plan.edit !== o });
   }
   function showHandles() {
     const e = plan.edit, f = live.f[e], m = S.moveDef(f, plan.acts[e].m), mode = modeOf(e);
@@ -233,13 +246,13 @@ export function createMatchView(root, cfg) {
     const q = timingParam(); tl.notch(q || null, q ? plan.acts[plan.edit].p[q.id] : 0, plan.edit === i ? 0 : 1, q ? q.name : ''); dock.sync();
   }
   function stepPlan(dt) {
-    if (plan.dirty) recompute();
+    if (plan.dirty) recompute(); if (plan.told > 0 && !paused && (plan.told -= dt) <= 0) turnLast.hidden = true; // said long enough
     const L = players.find((p) => p.type === 'remote')?.link, end0 = L && L.deadline ? L.deadline() : 0;
     if (end0) { const left = Math.ceil((end0 - Date.now()) / 1000); if (plan.left !== left) { plan.left = left; hud.lock(plan.me, left > 0 ? `${left} s to choose` : 'Time is up'); } if (left <= 0) { plan.edit = plan.me; commit(); return; } }
     if (!plan) return; const fc = plan.fc, end = fc.open; let k = plan.frame;
     if (plan.run && !paused) {
       if (plan.hold > 0) plan.hold -= dt;
-      else { k += (dt / 1000) * 60 * Math.min(1, Math.max(0.4, prefs.speed)); if (k >= end) { if (plan.frame >= end) { k = 0; plan.hold = 260; } else { k = end; plan.hold = 700; } } plan.frame = k; }
+      else { k += (dt / 1000) * 60 * Math.min(1, Math.max(0.4, pace())); if (k >= end) { if (plan.frame >= end) { k = 0; plan.hold = 260; } else { k = end; plan.hold = 700; } } plan.frame = k; }
     }
     const g = fc.frames[clamp(Math.floor(k), 0, fc.frames.length - 1)], fog = fc.veiled[themSide()], ghosts = [];
     if (shell.forecast !== false) for (const i of [0, 1]) if (!(fog && i === themSide())) ghosts.push({ state: g, i, alpha: i === plan.me ? 0.62 : 0.5, tint: inks[i].accent });
@@ -249,7 +262,7 @@ export function createMatchView(root, cfg) {
     if (!plan) return; if (plan.edit !== plan.me) { sfx('ui', 'back'); plan.edit = plan.me; renderDock(); return; }
     if (S.why(live, plan.me, plan.acts[plan.me].m)) return;
     const p = plan, i = p.me; dock.toggleSway(false); sfx('ui', 'commit'); if (p.repeat && live.f[i].st === 'hit') repeat[i] = clone(p.acts[i]); else repeat[i] = null;
-    plan = null; handles.clear(); if (hotseat) { dock.message('Locked in', ''); tl.render(null); tl.say({ text: '' }); hud.preview(live, null); } // nothing of a secret choice stays on the page
+    plan = null; handles.clear(); if (hotseat) { dock.message('Locked in', ''); tl.render(null); tl.guess({ who: '', what: '', act: '', theme: side(i), disabled: true }); tl.say({ text: '' }); hud.preview(live, null); } // nothing of a secret choice stays on the page
     p.resolve(S.sanitize(live, i, p.acts[i]));
   }
 
@@ -283,8 +296,8 @@ export function createMatchView(root, cfg) {
   }
   /** the connection ended: say so, keep the fight, let the player leave when ready */
   function lost(err) {
-    plan = null; handles.clear(); cls(turn, 'gone', true); dock.message('The match cannot go on', err && err.message ? err.message : 'The connection was lost.');
-    banner.dataset.side = 'both'; banner.replaceChildren(h('strong', { text: 'Connection ended' }), h('span', { text: 'The fight so far is kept.' }), h('button', { type: 'button', class: 'mv-go', onclick: () => finish(-1, 'disconnect') }, h('span', { text: 'Leave' }), h('kbd', { text: keyName('commit') }))); banner.hidden = false; bannerGo = () => finish(-1, 'disconnect');
+    plan = null; handles.clear(); cls(turn, 'gone', true); el.dataset.dock = 'play';
+    banner.dataset.side = 'both'; banner.replaceChildren(h('strong', { text: 'Connection ended' }), h('span', { text: `${err && err.message ? err.message : 'The connection was lost.'} The fight so far is kept.` }), h('button', { type: 'button', class: 'mv-go', onclick: () => finish(-1, 'disconnect') }, h('span', { text: 'Leave' }), h('kbd', { text: keyName('commit') }))); banner.hidden = false; bannerGo = () => finish(-1, 'disconnect');
   }
   let epoch = 0, seat = -1, bannerGo = null, forced = false;
   for (const p of players) p.link?.onForced?.(() => { if (!plan) return; const q = plan; plan = null; forced = true; dock.toggleSway(false); handles.clear(); q.resolve(FORCED); });
@@ -345,13 +358,13 @@ export function createMatchView(root, cfg) {
   let final = null, announce = null;
   function finish(win, reason) {
     if (ended || dead) return; ended = true; final = { win, log, state: clone(live), reason, replay: { v: 1, ...setup, log }, ...(cfg.setup ? { custom: true } : {}) };
-    const p = plan; plan = null; play = null; handles.clear(); tl.playhead(null); cls(stage, 'held', false); sfx('hush', false); menu.close(); if (!curtain.hidden) lift(); if (p) p.resolve(GONE);
+    const p = plan; plan = null; play = null; handles.clear(); tl.playhead(null); el.dataset.dock = 'play'; sfx('hush', false); menu.close(); if (!curtain.hidden) lift(); if (p) p.resolve(GONE);
     if (win < 0) { if (onQuit) onQuit(final); else onEnd(final); return; }
     outro = { t: 0, left: calm() ? 900 : 2600, acc: 0, body: clone(live) };
-    const how = { ko: 'by knockout', time: 'time ran out with more health left', forfeit: 'by forfeit' }[reason] || '';
+    const secs = Math.round(live.tick / 60), how = { ko: 'by knockout', time: 'time ran out with more health left', forfeit: 'by forfeit' }[reason] || '';
     const title = win === 2 ? (reason === 'time' ? 'A draw' : 'Both fall') : humans.length === 1 ? (win === me0 ? 'You win' : `${Cap(names[win])} wins`) : `${Cap(names[win])} wins`;
-    banner.dataset.side = win === 2 ? 'both' : side(win); banner.replaceChildren(h('strong', { text: title }), h('span', { text: win === 2 ? 'Nobody is left standing.' : how }), h('button', { type: 'button', class: 'mv-go', onclick: () => leave() }, h('span', { text: 'Continue' }), h('kbd', { text: keyName('commit') })));
-    { const n = log.length, s = Math.round(live.tick / 60); dock.message(`${n} ${n === 1 ? 'turn' : 'turns'}`, `${s} ${s === 1 ? 'second' : 'seconds'} of fighting`); } cls(turn, 'gone', true); tl.say({ text: '', tone: 'even' }); announce = setTimeout(() => { banner.hidden = false; banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
+    banner.dataset.side = win === 2 ? 'both' : side(win); banner.replaceChildren(h('strong', { text: title }), h('span', { text: `${win === 2 ? 'Nobody is left standing' : Cap(how)}. ${log.length} ${log.length === 1 ? 'turn' : 'turns'}, ${secs} ${secs === 1 ? 'second' : 'seconds'} of fighting.` }), h('button', { type: 'button', class: 'mv-go', onclick: () => leave() }, h('span', { text: 'Continue' }), h('kbd', { text: keyName('commit') })));
+    cls(turn, 'gone', true); announce = setTimeout(() => { banner.hidden = false; sfx('ui', humans.length === 1 && win !== me0 ? 'lose' : 'win'); banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
   }
   let left = false;
   const leave = () => { if (left) return; left = true; sfx('ui', 'commit'); onEnd(final); };
@@ -414,7 +427,7 @@ export function createMatchView(root, cfg) {
   async function main() {
     if (cfg.setup) cfg.setup(live); // a lesson arranges the stage; such a fight cannot be rebuilt from its log
     for (const acts of (!replay && cfg.log) || []) { if (live.over) break; log.push(S.playTurn(live, acts)); } // carry on from an unfinished fight
-    prev = live; hud.reset(live); R.reset?.(live); sfx('ambience', setup.stage); sfx('speed', prefs.speed); raf = requestAnimationFrame(frame);
+    prev = live; hud.reset(live); R.reset?.(live); sfx('ambience', setup.stage); sfx('speed', pace()); raf = requestAnimationFrame(frame);
     if (options.think || cfg.think) { /* the caller brings its own opponent */ } else if (!replay) loadBrain().catch((err) => console.warn('no AI module', err));
     if (replay) {
       for (const acts of replay.log) { if (dead || ended || live.over) break; await playTurn(acts); }
@@ -438,7 +451,7 @@ export function createMatchView(root, cfg) {
     choose(act) { if (plan) { setAct(plan.me, { ...mkAct(plan.me, act.m), ...clone(act), p: { ...S.defaults(live, plan.me, act.m), ...(act.p || {}) } }); plan.edit = plan.me; renderDock(); } },
     commit,
     destroy() {
-      if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true);
+      if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); rw.disconnect(); R.setInsets?.({}); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKeyUp, true);
       dock.destroy(); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
       if (canvas && home) { canvas.style.cssText = home.css; canvas.className = home.cls; home.parent.insertBefore(canvas, home.next && home.next.parentNode === home.parent ? home.next : null); R.resize?.(); }
       el.remove();

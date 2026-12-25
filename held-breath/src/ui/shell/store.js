@@ -11,12 +11,12 @@ export function write(name, v) {
 }
 
 export const DEFAULTS = {
-  master: 80, sfx: 90, music: 60, speed: 1, flashes: true, motion: true, text: 100, forecast: true, keys: {},
+  master: 80, sfx: 90, music: 60, speed: 'film', flashes: true, motion: true, text: 100, forecast: true, keys: {}, rev: 2,
 };
 const prefersCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 export function createSettings({ audio, renderer }) {
-  const saved = read('settings', null);
+  const saved = read('settings', null); if (saved && !saved.rev) { if (saved.speed === 1) delete saved.speed; saved.rev = 2; } // before revision 2 there was no cinematic pace, and 1 was the default
   const v = { ...DEFAULTS, ...(prefersCalm() ? { motion: false, flashes: false } : {}), ...(saved && typeof saved === 'object' ? saved : {}) };
   v.keys = { ...(v.keys || {}) };
   const subs = new Set();

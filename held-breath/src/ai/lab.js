@@ -63,4 +63,5 @@ function trial(base, id, p) {
   return { t, dmg: hp - o.hp, end: n, kinds: Object.keys(kinds), floor: Object.keys(floor) };
 }
 export function labFor(kind) { if (LABS[kind]) return LABS[kind]; const g = buildLab(kind); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+export const labIfReady = (kind) => LABS[kind] || null;
 export const dropLabs = () => { for (const k in LABS) delete LABS[k]; };

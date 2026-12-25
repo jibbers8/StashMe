@@ -9,7 +9,7 @@ import { canRecord, recordClip, saver, saveFile } from './clip.js';
 import { INKS, ink, nameOf, LEVELS } from './words.js';
 import { clone } from '../../sim/index.js';
 
-const SPEEDS = [0.25, 0.5, 1, 2];
+const SPEEDS = ['film', 0.5, 1, 2], speedName = (v) => (v === 'film' ? 'Cinematic' : v + '\u00d7');
 
 export function theatreScreen(ctx, arg, data) {
   if (!data?.replay) {
@@ -23,7 +23,7 @@ export function theatreScreen(ctx, arg, data) {
   const named = (i) => nameOf(kinds[i]) + (rep.a === rep.b ? (i ? ', right' : ', left') : '');
   // a fight that ended early has its result from the match, not from the film
   const win = reel.over ? reel.end.win : rep.win ?? reel.end.win, winner = win === 0 || win === 1 ? win : -1, tone = winner < 0 ? rep.a : kinds[winner];
-  let playing = true, speed = 1, acc = 0, loop = false, cinema = true, code = data.code || '', rec = null, ended = false, holdEnd = 0, bill = 0, stopped = false;
+  let playing = true, speed = ctx.settings?.get?.('speed') === 'film' ? 'film' : 1, acc = 0, loop = false, cinema = true, code = data.code || '', rec = null, ended = false, holdEnd = 0, bill = 0, stopped = false;
 
   // ───────── the picture's furniture ─────────
   const half = (i) => ink(h('div.sh-bill-half', null, backdrop(), h('span.sh-bill-name', null, nameOf(kinds[i])), h('span.sh-bill-who', null, setup?.players?.[i]?.name || rep.names?.[i] || '')), kinds[i]);
@@ -42,7 +42,7 @@ export function theatreScreen(ctx, arg, data) {
   const bPlay = h('button.sh-tool.sh-tool-play', { type: 'button', onclick: () => toggle() });
   const tool = (ic, label, fn) => h('button.sh-tool', { type: 'button', 'aria-label': label, title: label, onclick: fn }, icon(ic, 3));
   const bLoop = h('button.sh-tool', { type: 'button', 'aria-label': 'Loop', title: 'Loop', 'aria-pressed': 'false', onclick: () => { loop = !loop; bLoop.setAttribute('aria-pressed', loop ? 'true' : 'false'); } }, icon('loop', 3));
-  const bSpeed = SPEEDS.map((v) => h('button.sh-speed', { type: 'button', 'aria-pressed': v === speed ? 'true' : 'false', 'aria-label': `Speed ${v} times`, onclick: () => setSpeed(v) }, v + '\u00d7'));
+  const bSpeed = SPEEDS.map((v) => h('button.sh-speed', { type: 'button', 'aria-pressed': v === speed ? 'true' : 'false', 'aria-label': v === 'film' ? 'Cinematic speed' : `Speed ${v} times`, onclick: () => setSpeed(v) }, speedName(v)));
   const note = h('p.sh-deck-note', { role: 'status' });
   const extra = h('div.sh-deck-extra');
   const bTake = button('Take over from here', takeOver, 'sh-ghost'), bCopy = button('Copy replay code', copy, 'sh-ghost'), bRec = canRecord(ctx.stage.canvas) ? button('Record clip', record, 'sh-ghost') : null;
@@ -64,13 +64,13 @@ export function theatreScreen(ctx, arg, data) {
     for (const e of s.ev) { try { ctx.audio?.event?.(e, s); } catch (err) { console.warn(err); } }
     try { R?.step?.(s, committed); } catch (err) { console.warn(err); }
   };
-  function tick(sound = true) { reel.prev = clone(reel.s); return reel.tick(sound ? pulse : (s) => R?.step?.(s)); }
+  function tick(sound = true) { if (speed === 'film' && reel.s.tick % 4 === 0) ctx.audio?.speed?.(reel.paceSoon); reel.prev = clone(reel.s); return reel.tick(sound ? pulse : (s) => R?.step?.(s)); }
   function go(t) { ended = false; acc = 0; reel.seek(t, (s, how) => { if (how === 'reset') R?.reset?.(s); else R?.step?.(s); }); el.dataset.end = ''; hud(); }
   function frame(d) { playing = false; if (d > 0) { ended = false; tick(); acc = 0; hud(); } else go(reel.s.tick - 1); }
   function jump(d) { const T = reel.turns, n = reel.turn; go(d > 0 ? T[Math.min(T.length - 1, n + 1)] ?? 0 : T[Math.max(0, reel.s.tick - T[n] > 12 ? n : n - 1)] ?? 0); }
   function nudge(e) { const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : -1; e.shiftKey ? jump(d) : frame(d); }
   function toggle(v = !playing) { if (v && reel.s.tick >= reel.length) go(0); playing = v; hud(); }
-  function setSpeed(v) { speed = v; ctx.audio?.speed?.(v); bSpeed.forEach((b, i) => b.setAttribute('aria-pressed', SPEEDS[i] === v ? 'true' : 'false')); }
+  function setSpeed(v) { speed = v; ctx.audio?.speed?.(v === 'film' ? reel.paceSoon : v); bSpeed.forEach((b, i) => b.setAttribute('aria-pressed', SPEEDS[i] === v ? 'true' : 'false')); }
   function hud() {
     const t = reel.s.tick; range.value = String(t); fill.style.width = pct(t) + '%';
     range.setAttribute('aria-valuetext', `${clock(t)}, turn ${reel.turn + 1} of ${reel.turns.length}`);
@@ -86,7 +86,7 @@ export function theatreScreen(ctx, arg, data) {
     if (stopped) return;
     if (bill < BILL) { bill += dt; if (bill >= BILL) raise(); }
     else if (playing) {
-      acc += dt * 60 * speed * (R?.timeScale ?? 1); let n = 0; // the renderer stretches time after the last blow
+      acc += dt * 60 * (speed === 'film' ? reel.pace : speed) * (R?.timeScale ?? 1); let n = 0; // the renderer stretches time after the last blow
       while (acc >= 1 && n++ < 12) {
         acc--;
         if (!tick()) {

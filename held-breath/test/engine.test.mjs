@@ -108,3 +108,14 @@ test('a move that edits its own parameters does not corrupt the logged action', 
 test('events raised while committing reach the per-tick callback', () => {
   const s = mk(), ev = []; S.playTurn(s, [A('jab'), A('wait', { n: 10 })], (q) => ev.push(...q.ev)); assert.equal(ev.filter((e) => e.e === 'move').length, 2);
 });
+
+test('Rupture works the same from both seats, also against a move committed on the same turn', () => {
+  const end = [0, 1].map((vic) => {
+    const atk = 1 - vic, s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }); s.f[0].x = -30; s.f[1].x = 30;
+    const mk = (i, m, p) => ({ m, p: p || S.defaults(s, i, m), dx: 0, dy: 0, fe: 0 }), both = (A, V) => { const r = []; r[atk] = A; r[vic] = V; return r; };
+    S.playTurn(s, both(mk(atk, 'jab'), mk(vic, 'wait', { t: 30 }))); assert.equal(s.f[vic].st, 'hit');
+    S.commit(s, both(mk(atk, 'lift'), mk(vic, 'rupture', {})));
+    return { st: s.f[atk].st, m: s.f[atk].m, away: Math.sign(s.f[atk].vx) === Math.sign(s.f[atk].x - s.f[vic].x) };
+  });
+  assert.deepEqual(end[0], { st: 'hit', m: null, away: true }); assert.deepEqual(end[1], end[0]);
+});

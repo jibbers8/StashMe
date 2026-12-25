@@ -13,7 +13,7 @@ export const cellX = (c) => X0 + c * CELL + CELL / 2;
 export const floorAt = (s, x) => s.fl[cellOf(x)];
 /** paint cells whose centres lie in [x-w/2, x+w/2]; returns how many changed */
 export function paint(s, x, w, type, life) {
-  let n = 0; const a = cellOf(x - w / 2 + 1), b = cellOf(x + w / 2 - 1);
+  let n = 0; const a = cellOf(x - w / 2 + 1.01), b = cellOf(x + w / 2 - 1.01);
   for (let c = a; c <= b; c++) { if (s.fl[c] !== type) n++; s.fl[c] = type; s.ft[c] = type ? life ?? LIFE[type] : 0; }
   return n;
 }
@@ -45,7 +45,7 @@ export function verb(s, name, x, y, w, h, pow = 1, opt = {}) {
   }
 }
 function floorVerb(s, name, x, w, pow, opt) {
-  const a = cellOf(x - w / 2 + 1), b = cellOf(x + w / 2 - 1); let steam = 0, ice = 0;
+  const a = cellOf(x - w / 2 + 1.01), b = cellOf(x + w / 2 - 1.01); let steam = 0, ice = 0;
   for (let c = a; c <= b; c++) {
     const t = s.fl[c]; let n = t;
     if (name === 'heat') n = t === FL.WET ? (steam++, FL.DRY) : t === FL.ICE ? FL.WET : t === FL.MUD ? FL.DRY : t === FL.SAND && pow >= 2 ? FL.GLASS : t;

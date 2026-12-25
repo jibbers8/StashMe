@@ -7,7 +7,7 @@
 import { modeOf, ready, moveDef, why } from '../sim/index.js';
 import { asRng, now, copy, lim } from './util.js';
 import { search, LEVELS } from './search.js';
-import { buildLab, labFor } from './lab.js';
+import { buildLab, labFor, labIfReady } from './lab.js';
 import { options, roleOf, isAttack, lockOf } from './options.js';
 import { newMemory, observe, glance, favourites, habit } from './model.js';
 
@@ -47,9 +47,9 @@ export async function think(state, i, opts = {}) {
 /** measure fighters ahead of time (for example on the select screen) so the first decision is not slowed down */
 export async function warm(kinds) { for (const k of kinds) { const g = buildLab(k); let t = now(); while (!g.next().done) if (now() - t > 7) { await rest(); t = now(); } } }
 
-/** cheap guess at what player i will do next, for the forecast's default. memory holds player i's habits, if known. No simulation. */
+/** cheap guess at what player i will do next, for the forecast's default. memory holds player i's habits, if known. Runs no simulation; sharper once warm() or a first decision has measured the fighter. */
 export function likelyMove(state, i, memory) {
-  const L = options(state, i, { lab: labFor(state.f[i].kind), rich: 1 }), acts = L.map((q) => q.a);
+  const L = options(state, i, { lab: labIfReady(state.f[i].kind), rich: 1 }), acts = L.map((q) => q.a);
   const h = memory && memory.n ? habit(memory, state, i, acts) : { trust: 0 };
   let best = L[0], bv = -1e9; L.forEach((q, k) => { const v = q.prior + (h.trust ? h.p[k] * 2.2 * h.trust : 0); if (v > bv) { bv = v; best = q; } });
   return plain(best.a);

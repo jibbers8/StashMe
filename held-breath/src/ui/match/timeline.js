@@ -5,16 +5,13 @@ import { h, svg, clamp, icon, say, cls } from './dom.js';
 const NAME = { startup: 'Winding up', active: 'Dangerous', recovery: 'Recovering', guard: 'Guarding', moving: 'Moving', wait: 'Waiting', hit: 'Being hit', block: 'Pushed back', down: 'On the floor', free: 'Free' };
 const MARK = { hit: 'star', slam: 'star', ko: 'star', crush: 'star', rupture: 'star', block: 'shield', perfect: 'shield', armor: 'shield', tech: 'cross' };
 
-export function createTimeline({ onScrub, onRow, onPlay, onNotch }) {
-  const rows = [0, 1].map((k) => {
-    const who = h('span', { class: 'mv-rwho' }), what = h('span', { class: 'mv-rwhat' }), act = h('span', { class: 'mv-ract' });
-    const head = h('button', { type: 'button', class: 'mv-rhead', onclick: () => onRow(k) }, h('span', { class: 'mv-rtext' }, who, what), act), lane = h('div', { class: 'mv-lane' });
-    return { who, what, act, head, lane, el: h('div', { class: 'mv-row r' + k }, head, lane) };
-  });
+export function createTimeline({ onScrub, onGuess, onPlay, onNotch }) {
+  const rows = [0, 1].map((k) => { const lane = h('div', { class: 'mv-lane' }); return { lane, el: h('div', { class: 'mv-row r' + k }, lane) }; });
+  const who = h('span', { class: 'mv-rwho' }), what = h('span', { class: 'mv-rwhat' }), act = h('span', { class: 'mv-ract' }), guess = h('button', { type: 'button', class: 'mv-rhead', onclick: () => onGuess() }, h('span', { class: 'mv-rtext' }, who, what), act);
   const pre = h('span', { class: 'mv-pre' }), vt = h('span', { class: 'mv-vt' }), verdict = h('p', { class: 'mv-verdict', 'aria-live': 'polite' }, pre, vt), play = h('button', { type: 'button', class: 'mv-play', 'aria-label': 'Pause or play the forecast', 'data-tip': 'Pause or play the ghosts (Space)', onclick: () => onPlay() });
   const head = h('i', { class: 'mv-headline' }), notch = h('button', { type: 'button', class: 'mv-notch', hidden: true }, h('i'), h('span'));
-  const over = h('div', { class: 'mv-over' }, head, notch), body = h('div', { class: 'mv-rows' }, rows[0].el, rows[1].el, over);
-  const el = h('section', { class: 'mv-time', 'aria-label': 'Forecast timeline' }, h('div', { class: 'mv-vrow' }, play, verdict), body);
+  const over = h('div', { class: 'mv-over' }, head, notch), body = h('div', { class: 'mv-rows', title: 'Time runs from left to right. You are the upper line, they are the lower one.' }, rows[0].el, rows[1].el, over);
+  const el = h('section', { class: 'mv-time', 'aria-label': 'Forecast' }, play, guess, verdict, body);
   let span = 40, noteRange = null;
   const tickAt = (e) => { const r = over.getBoundingClientRect(); return clamp(((e.clientX - r.left) / r.width) * span, 0, span); };
   let drag = 0;
@@ -41,8 +38,11 @@ export function createTimeline({ onScrub, onRow, onPlay, onNotch }) {
   }
   return {
     el, rows, verdict,
-    head(k, { who, what, act, on, theme, disabled }) { const r = rows[k]; say(r.who, who); say(r.what, what); if (r.act.dataset.k !== act) { r.act.dataset.k = act || ''; r.act.replaceChildren(...(act ? [act === 'swap' ? icon('swap', 2) : act === 'back' ? icon('back', 2) : '', h('span', { text: act === 'swap' ? 'Change' : act === 'back' ? 'Back' : act })] : [])); } cls(r.head, 'on', on); r.head.disabled = !!disabled; if (theme) r.el.dataset.side = theme; },
-    say(v) { say(pre, v.pre || ''); say(vt, v.text); verdict.dataset.tone = v.tone || 'even'; },
+    /** the button that names the move we expect from the other side */
+    guess(g) { say(who, g.who); say(what, g.what); if (act.dataset.k !== g.act) { act.dataset.k = g.act || ''; act.replaceChildren(...(g.act ? [icon(g.act === 'back' ? 'back' : 'swap', 2), h('span', { text: g.act === 'back' ? 'Back' : 'Change' })] : [])); } cls(guess, 'on', g.on); guess.disabled = !!g.disabled; guess.dataset.side = g.theme; },
+    /** which colours the two lines wear */
+    tint(a, b) { rows[0].el.dataset.side = a; rows[1].el.dataset.side = b; },
+    say(v) { say(pre, v.pre || ''); say(vt, v.text); verdict.title = (v.pre || '') + v.text; verdict.dataset.tone = v.tone || 'even'; },
     playing(on, show = true) { play.hidden = !show; if (play.dataset.on !== String(on)) { play.dataset.on = on; play.replaceChildren(icon(on ? 'pause' : 'play', 2)); } },
     /** order = [row 0 fighter, row 1 fighter]; upto hides everything after that tick (used while the real turn plays) */
     render(fc, order, { upto = null, hidden = false } = {}) {
@@ -58,7 +58,7 @@ export function createTimeline({ onScrub, onRow, onPlay, onNotch }) {
         const seen = new Set();
         for (const m of fc.marks) { // a contact sits on the row of whoever receives it
           if ((m.i !== i && m.e !== 'tech') || m.t > lim + (upto === null ? 24 : 0) || m.t > span || seen.has(m.t)) continue; seen.add(m.t);
-          rows[k].lane.append(h('span', { class: `mv-mark ${m.e}${m.late ? ' late' : ''}`, style: { left: m.late && fc.mode[i] === 'free' ? `max(${pct(m.t)}, calc(${pct(fc.open)} + 78px))` : pct(m.t) }, title: m.e === 'hit' ? `Hit for ${m.dmg} at tick ${m.t}` : `${m.e} at tick ${m.t}` }, icon(MARK[m.e] || 'star', 2), m.dmg ? h('b', { text: String(m.dmg) }) : null));
+          rows[k].lane.append(h('span', { class: `mv-mark ${m.e}${m.late ? ' late' : ''}`, style: { left: m.late && fc.mode[i] === 'free' ? `max(${pct(m.t)}, calc(${pct(fc.open)} + 14px))` : pct(m.t) }, title: m.e === 'hit' ? `Hit for ${m.dmg} at tick ${m.t}` : `${m.e} at tick ${m.t}` }, icon(MARK[m.e] || 'star', 2), m.dmg ? h('b', { text: String(m.dmg) }) : null));
         }
         if (upto === null && !fc.over && fc.mode[i] === 'free') rows[k].lane.append(h('span', { class: 'mv-flag', style: { left: pct(fc.open) } }, 'acts'));
       });
