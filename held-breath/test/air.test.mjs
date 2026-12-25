@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import loose from 'node:assert';
 import * as S from '../src/sim/index.js';
 import { speedOf, tail, seasonAngle, TOP } from '../src/fighters/air.js';
+S.C.SOON = 0; S.C.LIFE = 1; // these tests look at single moves, on a plain clock and with full health; test/rules.test.mjs plays by the real rules
 
 // stand-ins for what other elements bring: a rock wall, a boulder that answers wind, and a shot that does not
 S.defineObject('ta_wall', { mat: 'stone', w: 34, h: 120, hp: 200, solid: true, strikable: true, max: 3 });
@@ -191,7 +192,7 @@ function fuzz(seed, turns, a, b) {
 test('fuzz: 30 mirrors and 10 against the stand-in; a JSON round trip each turn replays to the same hash', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const { s, log } = fuzz(seed, 170, 'air', seed > 30 ? 'ta_foe' : 'air'); let q = S.createMatch({ a: 'air', b: seed > 30 ? 'ta_foe' : 'air', seed });
-    for (const l of log) { if (l.v === 1) { q = l; continue; } q = JSON.parse(JSON.stringify(q)); S.playTurn(q, l); }
+    for (const l of log) { if (l.v === S.RULES) { q = l; continue; } q = JSON.parse(JSON.stringify(q)); S.playTurn(q, l); }
     assert.equal(S.hash(q), S.hash(s), 'seed ' + seed);
   }
 });
@@ -209,7 +210,7 @@ const { POSES } = await import('../src/render/poses.js');
 const AIR = S.FIGHTERS.air, COMMON = ['stand', 'crouch', 'dash', 'backdash', 'jump', 'rise', 'fall', 'tuck', 'roll', 'guardHigh', 'guardLow', 'grabReach', 'grabHold', 'throwOut', 'burst', 'hurtHigh', 'hurtLow', 'hurtAir', 'down', 'getup', 'block', 'win', 'lose'];
 /** a canvas context that accepts anything and complains about numbers that are not numbers */
 const pen = () => { const bad = []; const g = new Proxy({ globalAlpha: 1 }, { get: (t, k) => (k in t ? t[k] : (...a) => { for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) bad.push(String(k)); return { addColorStop() {} }; }), set: (t, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad.push(String(k)); t[k] = v; return true; } }); return { g, bad }; };
-const stubFx = () => { const calls = []; const chk = (v) => (typeof v === 'number' ? Number.isFinite(v) : Array.isArray(v) ? v.every(chk) : v && typeof v === 'object' ? Object.values(v).every(chk) : true); const fx = { calls }; for (const k of ['burst', 'ring', 'bolt', 'flash', 'streak', 'shake', 'kick', 'decal']) fx[k] = (...a) => { assert.ok(a.every(chk), k + ' got a broken number'); calls.push(k); }; return fx; };
+const stubFx = () => { const calls = []; const chk = (v) => (typeof v === 'number' ? Number.isFinite(v) : Array.isArray(v) ? v.every(chk) : v && typeof v === 'object' ? Object.values(v).every(chk) : true); const fx = { calls }; for (const k of ['scoop', 'burst', 'ring', 'bolt', 'flash', 'streak', 'shake', 'kick', 'decal']) fx[k] = (...a) => { assert.ok(a.every(chk), k + ' got a broken number'); calls.push(k); }; return fx; };
 const joints = (f) => new Proxy({}, { get: (_, k) => (k === 'face' ? f.face : { x: f.x + 4, y: f.y - 50, a: 0 }) });
 
 test('look: every pose a move asks for exists', () => {

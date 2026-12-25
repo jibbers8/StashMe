@@ -383,7 +383,7 @@ const moves = [
     id: 'a_brush', name: 'Brush', cat: 'strike', air: 'b', startup: 6, active: 4, recovery: 10, slide, onHit: 15, onBlock: 18,
     desc: 'A quick palm that shoves more than it hurts. More power pushes them farther and pushes you back too. Shove them into a wall or a rock and the wall does the damage. Weak against anyone rooted or armoured.',
     params: [{ id: 'a', type: 'aim', name: 'Push', min: -40, max: 80, def: 0, pow: 1, powMin: 20, powDef: 55 }],
-    hits(s, f) { const a = f.p.a, r = f.p.ar / 100; return [{ at: [6, 9], box: [36 + cosd(a) * 12, -58 - sind(a) * 36, 76, 46], dmg: Math.round(29 * tail(f)), stun: 17, block: 9, kb: [3.6 + r * 8.6 * cosd(a), a > 25 ? -4 - r * 6 * sind(a) : -4], el: 'air', push: 4.5 + r * 4, verb: 'force', vpow: 0.6 + r }]; },
+    hits(s, f) { const a = f.p.a, r = f.p.ar / 100; return [{ at: [6, 9], box: [36 + cosd(a) * 12, -58 - sind(a) * 36, 76, 46], dmg: Math.round(34 * tail(f)), stun: 17, block: 9, kb: [3.6 + r * 8.6 * cosd(a), a > 25 ? -4 - r * 6 * sind(a) : -4], el: 'air', push: 4.5 + r * 4, verb: 'force', vpow: 0.6 + r }]; },
     tick(s, f, o, t) {
       if (t !== 6) return; const [x, y] = aim(f, f.p.a), r = f.p.ar / 100;
       verb(s, 'force', f.x + x * 90, f.y - 56 + y * 70, 180, 80, 0.6 + r, { i: f.i, dx: x, dy: y }); push(f, -x * r * 3, -y * r * 4);
@@ -397,7 +397,7 @@ const moves = [
     params: [{ id: 'a', type: 'aim', name: 'Direction', min: -60, max: 60, def: 0 }],
     hits(s, f) {
       const a = f.p.a, low = f.ground && a <= -25, k = speedOf(f), fast = k >= 11;
-      return [{ at: [7, 12], box: low ? [34, -14, 86, 30] : a > 25 ? [24, -80, 74, 74] : [28, f.ground ? -56 : -44, 82, 58], dmg: Math.round(47 * tail(f)), stun: 22, block: 13, h: low ? 'low' : f.ground ? 'mid' : 'high', kb: [5 + Math.min(6, k * 0.35), a > 25 ? -8 : -5], launch: fast || a > 25, kd: fast, el: 'air', verb: 'force', vpow: 0.8 + k / 12 }];
+      return [{ at: [7, 12], box: low ? [34, -14, 86, 30] : a > 25 ? [24, -80, 74, 74] : [28, f.ground ? -56 : -44, 82, 58], dmg: Math.round(42 * tail(f)), stun: 22, block: 13, h: low ? 'low' : f.ground ? 'mid' : 'high', kb: [5 + Math.min(6, k * 0.35), a > 25 ? -8 : -5], launch: fast || a > 25, kd: fast, el: 'air', verb: 'force', vpow: 0.8 + k / 12 }];
     },
     tick(s, f, o, t) { if (t === 4) { const [x, y] = aim(f, f.p.a), low = f.ground && f.p.a <= 25; push(f, x * 3, y * 5, !low); emit(s, 'a_spin', { i: f.i, x: f.x, y: f.y - 46, r: tail(f) - 1 }); } },
     anim: (f) => (f.ground && f.p.a <= -25 ? [[0, 'a_coil'], [4, 'a_sweepIn'], [7, 'a_sweep'], [11, 'a_sweepOut'], [18, 'crouch'], [26, 'a_ready']]
@@ -410,7 +410,7 @@ const moves = [
     params: [{ id: 'd', type: 'slider', name: 'Place', min: 30, max: 230, def: near(30, 230), unit: 'px', spot: 1 }, { id: 'h', type: 'slider', name: 'Height', min: 0, max: 100, def: 60, unit: '' }],
     tick(s, f, o, t) {
       if (t === 2) { f.res.sv = clamp(f.x + f.p.d * f.face, -610, 610); emit(s, 'a_warn', { x: f.res.sv, y: 0 }); }
-      if (t === 12) { spawn(s, 'a_draft', { own: f.i, x: f.res.sv, y: -115, d: { r: 8 + f.p.h * 0.05, dmg: Math.round(40 * tail(f)), el: '', elt: 0 } }); emit(s, 'a_lift', { x: f.res.sv, r: f.p.h / 100 }); }
+      if (t === 12) { spawn(s, 'a_draft', { own: f.i, x: f.res.sv, y: -115, d: { r: 8 + f.p.h * 0.05, dmg: Math.round(44 * tail(f)), el: '', elt: 0 } }); emit(s, 'a_lift', { x: f.res.sv, r: f.p.h / 100 }); }
     },
     anim: [[0, 'a_walkA'], [5, 'a_scoop'], [11, 'a_scoop'], [14, 'a_raise'], [24, 'a_raise'], [36, 'a_ready']], ai: { role: 'launch', range: [30, 230] },
   },
@@ -593,7 +593,7 @@ const moves = [
     params: [{ id: 'a', type: 'aim', name: 'Out', min: -180, max: 180, def: 10 }],
     tick(s, f, o, t) {
       if (t !== 15) return; const [x, y] = aim(f, f.p.a), W = worldAngle(f, f.p.a);
-      const r = strike(s, o, { dmg: 135 + Math.round(10 * tail(f)), stun: 44, block: 22, chip: 18, kb: [Math.abs(x) * 17, Math.min(-5, y * 15)], launch: 1, kd: 1, push: 12, el: 'air', stop: 14 }, { i: f.i, x: o.x - x * 60, dir: x < 0 ? -1 : 1, key: this.id });
+      const r = strike(s, o, { dmg: 130 + Math.round(10 * tail(f)), stun: 44, block: 22, chip: 18, kb: [Math.abs(x) * 17, Math.min(-5, y * 15)], launch: 1, kd: 1, push: 12, el: 'air', stop: 14 }, { i: f.i, x: o.x - x * 60, dir: x < 0 ? -1 : 1, key: this.id });
       if (r === 'hit') f.iasa = Math.min(f.iasa, this.onHit);
       for (const q of s.o) {
         if (q.dead) continue; if (q.k === 'a_lane') { aimLane(q, W); continue; } // the streams all swing round to join it

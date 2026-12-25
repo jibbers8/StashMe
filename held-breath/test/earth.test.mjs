@@ -6,6 +6,7 @@ import '../src/fighters/earth.js';
 import '../src/fighters/air.js';
 import look from '../src/render/el/earth.js';
 import { POSES } from '../src/render/poses.js';
+S.C.SOON = 0; S.C.LIFE = 1; // these tests look at single moves, on a plain clock and with full health; test/rules.test.mjs plays by the real rules
 
 if (!S.OBJECTS.t_shot) S.defineObject('t_shot', {
   mat: 'shot', w: 14, h: 14, life: 90, hit: () => ({ dmg: 40, stun: 16, kb: [4, 0], el: 'fire' }), landed: (s, o) => S.kill(s, o, 'hit'),

@@ -38,11 +38,11 @@ function clearSpot(s, x, w, own, dir) {
 }
 function raiseSlab(s, own, x, h, lean, dir) {
   clearSpot(s, x, 26, own, dir); emit(s, 'e_rise', { x, w: 26, h, k: 'e_slab' });
-  return place(s, 'e_slab', own, { x, w: 26, h: 14, hp: 60 + Math.round(h * 0.5) }, { s: 'rise', H: h, up: Math.ceil(h / 4), lean: lean * dir, dir, kx: 1 + lean * 0.24, ky: -8, hit: 62 });
+  return place(s, 'e_slab', own, { x, w: 26, h: 14, hp: 60 + Math.round(h * 0.5) }, { s: 'rise', H: h, up: Math.ceil(h / 4), lean: lean * dir, dir, kx: 1 + lean * 0.24, ky: -8, hit: 86 });
 }
 function raisePillar(s, own, x, h, dir) {
   clearSpot(s, x, 40, own, dir); emit(s, 'e_rise', { x, w: 40, h, k: 'e_pillar' });
-  return place(s, 'e_pillar', own, { x, w: 40, h: 8, hp: 100 }, { s: 'rise', H: h, up: Math.ceil(h / 5), dir, kx: 1.5, ky: -9.4, hit: 70, lift: 1 });
+  return place(s, 'e_pillar', own, { x, w: 40, h: 8, hp: 100 }, { s: 'rise', H: h, up: Math.ceil(h / 5), dir, kx: 1.5, ky: -9.4, hit: 92, lift: 1 });
 }
 const bulk = (z) => (z === 2 ? 62 : 44);
 const mkBoulder = (s, own, x, y, z, d) => place(s, 'e_boulder', own, { x, y, w: bulk(z), h: bulk(z), hp: z === 2 ? 125 : 75 }, { z, firm: 0, ...d });
@@ -237,18 +237,18 @@ const rockDef = {
     if (d.s === 'rise') return Object.assign(out, { dmg: d.hit, stun: o.k === 'e_pillar' ? 37 : 32, kb: [d.kx, d.ky], launch: 1, from: v.x, dir: d.dir, block: 13, push: 2, onHit: d.lift ? (q, a, u) => carryUp(u, o) : undefined });
     if (d.s === 'slide') {
       if (sp < 4 || (v.x - o.x) * o.vx < 0) return null;
-      return Object.assign(out, d.smash ? { dmg: 88, stun: 34, kb: [13, -5], launch: 1, wall: 1, block: 18, push: 8, stop: 11 } : { dmg: 60, stun: 38, kb: [sp, 0], wall: 1, block: 16, push: sp });
+      return Object.assign(out, d.smash ? { dmg: 88, stun: 34, kb: [13, -5], launch: 1, wall: 1, block: 18, push: 8, stop: 11 } : { dmg: 70, stun: 38, kb: [sp, 0], wall: 1, block: 16, push: sp });
     }
     if (d.s === 'fall') { // contact when the falling face reaches the head; tight against the base is safe
       const hb = hurtbox(v), dist = (v.x - d.bx) * d.dir, si = sind(d.a); if (d.wait > 0 || d.a < 25 || dist < 30 || dist > d.H * si + 14) return null;
       const y = (dist * cosd(d.a)) / si; if (y > hb[3] - v.y || y < -v.y - 14) return null;
       return Object.assign(out, { dmg: 98, stun: 38, kb: [1.5, -5.5], launch: 1, kd: 1, h: 'high', block: 18, push: 5, stop: 13, from: d.bx, dir: d.dir });
     }
-    if (d.s === 'fly') return len(o.vx, o.vy) < 3.5 ? null : Object.assign(out, { dmg: heavy ? 106 : 80, stun: heavy ? 34 : 30, kb: [heavy ? 9 : 7, -5], launch: 1, wall: 1, block: heavy ? 20 : 16, h: d.over ? 'high' : 'mid' });
-    if (d.s === 'roll') return sp < 2.2 ? null : Object.assign(out, { dmg: heavy ? 86 : 64, stun: 30, kb: [3, -6.5], launch: 1, h: 'low', block: 15 });
-    if (d.s === 'home') return Object.assign(out, { dmg: heavy ? 76 : 66, stun: 32, kb: [7, -3], h: d.hi ? 'mid' : 'low', from: o.x - o.vx * 5, block: 15 });
-    if ((d.s === 'call' && d.wait === 0) || d.s === 'boom') return Object.assign(out, { dmg: 78, stun: 36, kb: [2, -8], launch: 1, block: 16, guard: 16 }); // on the way or on arrival, once per rock
-    if (d.s === 'hop') return Math.abs(o.vy) < 1.2 ? null : Object.assign(out, { dmg: 50, stun: 26, kb: [4, -5.5], launch: 1, block: 12 });
+    if (d.s === 'fly') return len(o.vx, o.vy) < 3.5 ? null : Object.assign(out, { dmg: heavy ? 116 : 94, stun: heavy ? 34 : 30, kb: [heavy ? 9 : 7, -5], launch: 1, wall: 1, block: heavy ? 20 : 16, h: d.over ? 'high' : 'mid' });
+    if (d.s === 'roll') return sp < 2.2 ? null : Object.assign(out, { dmg: heavy ? 96 : 78, stun: 30, kb: [3, -6.5], launch: 1, h: 'low', block: 15 });
+    if (d.s === 'home') return Object.assign(out, { dmg: heavy ? 90 : 80, stun: 32, kb: [7, -3], h: d.hi ? 'mid' : 'low', from: o.x - o.vx * 5, block: 15 });
+    if ((d.s === 'call' && d.wait === 0) || d.s === 'boom') return Object.assign(out, { dmg: 90, stun: 36, kb: [2, -8], launch: 1, block: 16, guard: 16 }); // on the way or on arrival, once per rock
+    if (d.s === 'hop') return Math.abs(o.vy) < 1.2 ? null : Object.assign(out, { dmg: 62, stun: 26, kb: [4, -5.5], launch: 1, block: 12 });
     return null;
   },
   /** somebody caught it and sent it on, whatever it was doing: a boulder flies or rolls, a wall is heavy and slides. Rock still coming up is rooted. */
@@ -301,7 +301,7 @@ const rockDef = {
   },
 };
 /** landing a rock shortens the recovery of the move that sent it: that is what makes combos */
-const CONFIRM = { e_palm: 10, e_riser: 14, e_timber: 14, e_freight: 14, e_rampart: 12, e_bowl: 16, e_home: 14, e_quake: 12, e_answer_rise: 12, e_answer_toss: 14 };
+const CONFIRM = { e_palm: 10, e_riser: 12, e_timber: 14, e_freight: 14, e_rampart: 12, e_bowl: 13, e_home: 12, e_quake: 10, e_answer_rise: 12, e_answer_toss: 14 };
 function confirm(s, own) { const a = s.f[own]; if (a && a.st === 'move' && CONFIRM[a.m]) a.iasa = Math.min(a.iasa, a.t + CONFIRM[a.m]); }
 
 defineObject('e_slab', { ...rockDef, w: 26, h: 100 });
@@ -327,7 +327,7 @@ defineObject('e_shard', {
   },
   floor(s, o) { if (o.d.hot) paint(s, o.x, 40, FL.FIRE); else if (o.d.m && floorAt(s, o.x) === FL.DRY) paint(s, o.x, 20, FL.WET); kill(s, o, 'floor'); },
   hit(s, o, v) {
-    const d = o.d, was = v.st === 'hit' ? v.stun : 0, out = d.big ? { dmg: 46, stun: 19, kb: [4, -2], block: 12, stop: 6 } : { dmg: d.weak ? 16 : 28, stun: 23, kb: [5, -2], block: 13, guard: 9, chip: 2, stop: 5 };
+    const d = o.d, was = v.st === 'hit' ? v.stun : 0, out = d.big ? { dmg: 54, stun: 21, kb: [4, -2], block: 12, stop: 6 } : { dmg: d.weak ? 18 : 33, stun: 23, kb: [5, -2], block: 13, guard: 9, chip: 2, stop: 5 };
     out.el = d.m ? 'ice' : 'stone'; if (d.hot) out.status = { burn: 90 }; else if (d.m) out.status = { chill: 80 };
     out.onHit = (q, a, u) => { u.stun = Math.max(u.stun, was); if (was && u.used.e_shard > 1) u.combo--; }; return out;
   },
@@ -347,7 +347,7 @@ defineObject('e_wave', {
     for (const f of s.f) if (f.i !== o.own && f.kind === 'earth' && f.res.under && Math.abs(f.x - o.x) < 30) surface(s, f, 1);
   },
   turned(s, o) { o.vx = sign(o.vx) * clamp(Math.abs(o.vx), 6, 10); o.vy = 0; o.y = -o.h / 2; }, // it cannot leave the floor
-  hit: () => ({ dmg: 56, stun: 25, kb: [3.5, 0], h: 'low', el: 'stone', block: 13, push: 5 }),
+  hit: () => ({ dmg: 76, stun: 28, kb: [3.5, 0], h: 'low', el: 'stone', block: 13, push: 5 }),
   landed(s, o, v, r) { if (r === 'hit') confirm(s, o.own); },
 });
 /** the hump of earth that follows a digger: the honest tell */
@@ -414,7 +414,7 @@ function shell(s, f, a, h, src) {
 }
 const shielded = (m) => { const own = m.counter; m.counter = (s, f, a, h, src) => (own ? own.call(m, s, f, a, h, src) : '') || shell(s, f, a, h, src); return m; };
 /** full Footing: heavy strikes shrug off a light blow on the way in */
-const braced = (from, to) => (f) => (f.res.foot >= 3 ? [from, to, 60] : null);
+const braced = (from, to) => (f) => (f.res.foot >= 3 ? [from, to, 120] : null);
 const noRock = (list) => (s, f) => (f.pend === 'rock' ? [] : list);
 
 // ───────────────────────── Under Road ─────────────────────────
@@ -449,7 +449,7 @@ const moves = [
     plunge: {
       name: 'Deadfall', cat: 'strike', nofeint: 1, startup: 5, active: 40, recovery: 10, desc: 'Drop feet first like a stone. Landing on a rock bursts it to both sides. Must be blocked high, and leaves Dolmen open if it misses.',
       tick(s, f, o, t) { if (t < 5) { f.vx *= 0.6; f.vy = Math.min(f.vy * 0.5, 0.5); } if (t === 5) f.vy = 16; },
-      hits: (s, f) => (f.ground ? [] : [{ at: [5, 45], box: [0, -10, 46, 44], dmg: 72, stun: 28, kb: [4, -5], launch: 1, h: 'high', el: 'stone', block: 14 }]),
+      hits: (s, f) => (f.ground ? [] : [{ at: [5, 45], box: [0, -10, 46, 44], dmg: 86, stun: 28, kb: [4, -5], launch: 1, h: 'high', el: 'stone', block: 14 }]),
       onLand(s, f) {
         f.iasa = f.t + 14; emit(s, 'e_thud', { x: f.x, y: f.y, w: 60, v: 1, k: 'body', m: 0 }); const q = f.on ? s.o.find((r) => r.id === f.on) : null; if (!q || !isRock(q)) return;
         const d = { hot: q.d.hot > 0 ? 1 : 0, m: q.d.m, src: q.id }, { x } = q, y = q.y - q.h / 4; kill(s, q, 'shattered'); for (const k of [f.face, -f.face]) sprayShards(s, f.i, x, y, k, 8, 50, 3, d); emit(s, 'e_burst', { x, y, dir: 0, hot: d.hot, m: d.m, n: 6 });
@@ -457,30 +457,30 @@ const moves = [
       anim: [[0, 'tuck'], [4, 'dropCoil', 'out'], [7, 'dropStomp', 'snap'], [60, 'dropStomp']], ai: { role: 'heavy', range: [0, 60] },
     },
     roll: { name: 'Shoulder Slip', params: [{ id: 'd', type: 'slider', name: 'Distance', min: -100, max: 130, def: 105, unit: 'px', spot: 1 }] },
-    grab: { desc: 'Seize a grounded opponent, guard or no guard, and throw them where you aim. Throwing them into a slab is best. Loses to strikes and jumps.', throwDmg: 88, throwPow: 12, ai: { role: 'grab', range: [0, 58] } },
+    grab: { desc: 'Seize a grounded opponent, guard or no guard, and throw them where you aim. Throwing them into a slab is best. Loses to strikes and jumps.', throwDmg: 100, throwPow: 12, ai: { role: 'grab', range: [0, 58] } },
   }),
 
   // ── raising rock
   {
-    id: 'e_rampart', name: 'Rampart', cat: 'element', startup: 12, active: 5, recovery: 13, armor: braced(3, 12),
+    id: 'e_rampart', name: 'Rampart', cat: 'element', startup: 12, active: 5, recovery: 11, armor: braced(3, 12),
     desc: 'Raise a slab of rock that stays. It stops projectiles, strikes and bodies, and hits whoever stands on that spot. Later you can shatter, shove, topple or climb it, and so can they. Jump it or break it.',
     params: [{ id: 'd', type: 'slider', name: 'Distance', min: 44, max: 210, def: 62, unit: 'px', spot: 1 }, { id: 'h', type: 'slider', name: 'Height', min: 60, max: 130, def: 104, unit: 'px' }, { id: 'l', type: 'slider', name: 'Lean', min: -25, max: 25, def: 0 }],
     tick(s, f, o, t) { if (t === 5) emit(s, 'e_crack', { x: front(s, f, f.p.d), w: 40 }); if (t === 12) raiseSlab(s, f.i, front(s, f, f.p.d), f.p.h, f.p.l, f.face); },
     anim: [[0, 'stand'], [8, 'digIn', 'out'], [12, 'raiseUp', 'snap'], [18, 'raiseUp'], [30, 'stand']], ai: { role: 'setup', range: [70, 420] },
   },
   {
-    id: 'e_riser', name: 'Riser', cat: 'element', startup: 13, active: 5, recovery: 19, armor: braced(3, 13),
+    id: 'e_riser', name: 'Riser', cat: 'element', startup: 11, active: 5, recovery: 16, armor: braced(3, 11),
     desc: 'A pillar bursts up at the spot you choose and throws whoever is there into the air. Farther away takes longer. Distance 0 lifts you instead. Moving sideways avoids it.',
     params: [{ id: 'x', type: 'slider', name: 'Distance', min: 0, max: 330, def: toFoe(0, 330), unit: 'px', spot: 1 }, { id: 'h', type: 'slider', name: 'Height', min: 50, max: 130, def: 96, unit: 'px' }],
-    len: (s, f) => 37 + Math.floor(f.p.x / 42), intr: (f) => f.iasa - 8,
+    len: (s, f) => 32 + Math.floor(f.p.x / 42), intr: (f) => f.iasa - 8,
     tick(s, f, o, t) {
-      const n = 13 + Math.floor(f.p.x / 42); if (t === 10) f.res.rx = Math.round(f.p.x < 26 ? clamp(f.x, -C.HALF + 20, C.HALF - 20) : front(s, f, f.p.x));
+      const n = 11 + Math.floor(f.p.x / 42); if (t === 10) f.res.rx = Math.round(f.p.x < 26 ? clamp(f.x, -C.HALF + 20, C.HALF - 20) : front(s, f, f.p.x));
       if (t >= 10 && t < n) emit(s, 'e_run', { x: f.x + (f.res.rx - f.x) * ((t - 9) / Math.max(1, n - 9)) }); if (t === n) raisePillar(s, f.i, f.res.rx, f.p.h, f.face);
     },
-    anim: (f) => (f.p.x < 26 ? [[0, 'stand'], [9, 'digIn', 'out'], [13, 'stompLow', 'snap'], [18, 'perch'], [37, 'stand']] : [[0, 'stand'], [7, 'stompHigh', 'out'], [10, 'stompLow', 'snap'], [13 + Math.floor(f.p.x / 42), 'fistUp', 'snap'], [21 + Math.floor(f.p.x / 42), 'fistUp'], [37 + Math.floor(f.p.x / 42), 'stand']]), ai: { role: 'launch', range: [0, 330] },
+    anim: (f) => (f.p.x < 26 ? [[0, 'stand'], [9, 'digIn', 'out'], [11, 'stompLow', 'snap'], [16, 'perch'], [32, 'stand']] : [[0, 'stand'], [7, 'stompHigh', 'out'], [10, 'stompLow', 'snap'], [11 + Math.floor(f.p.x / 42), 'fistUp', 'snap'], [19 + Math.floor(f.p.x / 42), 'fistUp'], [32 + Math.floor(f.p.x / 42), 'stand']]), ai: { role: 'launch', range: [0, 330] },
   },
   {
-    id: 'e_quarry', name: 'Quarry', cat: 'element', startup: 16, active: 1, recovery: 10,
+    id: 'e_quarry', name: 'Quarry', cat: 'element', startup: 16, active: 1, recovery: 8,
     desc: 'Tear a boulder from the floor and carry it overhead. While you carry it, it takes hits from the front for you. Low hits, hits from behind and throws get past it. Big costs 1 Footing, unless there is rubble to use.',
     params: [{ id: 'z', type: 'toggle', name: 'Size', opts: ['Small', 'Big'], def: 0 }], can: (s, f) => (holding(s, f) ? 'Already carrying a boulder' : true),
     tick(s, f, o, t) {
@@ -494,7 +494,7 @@ const moves = [
 
   // ── strike verbs: each does something with rock, and something plainer without
   {
-    id: 'e_palm', name: 'Shatterpalm', cat: 'strike', startup: 9, active: 4, recovery: 18, onHit: 22, onBlock: 29, armor: braced(2, 9),
+    id: 'e_palm', name: 'Shatterpalm', cat: 'strike', startup: 9, active: 4, recovery: 15, onHit: 22, onBlock: 29, armor: braced(2, 9),
     desc: 'Drive a palm through the nearest rock: it bursts into a cone of shards. A narrow cone hurts most, a wide one catches jumps. With no rock in reach it is a short, solid push. Stay outside the cone.',
     params: [{ id: 'a', type: 'aim', name: 'Aim', min: -30, max: 60, def: aimFoe(-30, 60) }, { id: 'w', type: 'slider', name: 'Cone', min: 10, max: 70, def: 24 }],
     tick(s, f, o, t) {
@@ -502,7 +502,7 @@ const moves = [
       if (q) { f.pend = 'rock'; shatter(s, f.i, f.face, f.y - 62, q, f.p.a, f.p.w); } else verb(s, 'force', f.x + f.face * 50, f.y - 58, 70, 60, 1, { i: f.i, dx: f.face, dy: 0, floor: false });
       emit(s, 'e_palm', { x: f.x + f.face * 44, y: f.y - 62, dir: f.face, rock: q ? 1 : 0 });
     },
-    hits: noRock([{ at: [9, 12], box: [38, -60, 60, 34], dmg: 64, stun: 23, kb: [7, 0], el: 'stone', block: 14, push: 7 }]),
+    hits: noRock([{ at: [9, 12], box: [38, -60, 60, 34], dmg: 84, stun: 25, kb: [7, 0], el: 'stone', block: 14, push: 7 }]),
     anim: [[0, 'stand'], [6, 'palmCoil', 'out'], [9, 'palmHit', 'snap'], [15, 'palmHit'], [22, 'palmSettle'], [31, 'stand']], ai: { role: 'poke', range: [0, 100] },
   },
   {
@@ -515,7 +515,7 @@ const moves = [
       q = adopt(s, q, f.i); if (q.k === 'e_boulder') { hurl(s, f, q, 0, f.p.k ? 100 : 70, 1); return; }
       shove(s, q, f.i, f.face, f.p.k ? 14 : 10, f.p.d, f.p.k); emit(s, 'e_uproot', { x: q.x, y: 0, w: q.w + 10, h: 10 });
     },
-    hits: noRock([{ at: [14, 17], box: [42, -48, 70, 32], dmg: 78, stun: 28, kb: [13, -3.5], launch: 1, wall: 1, el: 'stone', block: 14, push: 9 }]),
+    hits: noRock([{ at: [14, 17], box: [42, -48, 70, 32], dmg: 96, stun: 28, kb: [13, -3.5], launch: 1, wall: 1, el: 'stone', block: 14, push: 9 }]),
     anim: [[0, 'stand'], [9, 'kickCoil', 'out'], [14, 'heelShove', 'snap'], [20, 'heelShove'], [27, 'kickPlant'], [38, 'stand']], ai: { role: 'heavy', range: [0, 300] },
   },
   {
@@ -534,7 +534,7 @@ const moves = [
     anim: [[0, 'stand'], [12, 'fellUp', 'out'], [18, 'fellDown', 'snap'], [26, 'fellDown'], [40, 'stand']], ai: { role: 'heavy', range: [0, 170] },
   },
   {
-    id: 'e_bowl', name: 'Bowl', cat: 'element', startup: 11, active: 1, recovery: 17,
+    id: 'e_bowl', name: 'Bowl', cat: 'element', startup: 11, active: 1, recovery: 11,
     desc: 'Throw or roll the boulder you carry, or the nearest rock. It hits hard and stays where it stops. With nothing near, throws a small stone. A boulder can be punched back, and a wall stops it.',
     params: [{ id: 'a', type: 'aim', name: 'Throw', min: -30, max: 100, def: 14, pow: 1, powMin: 20, powDef: 75, arc: 1 }, { id: 'k', type: 'toggle', name: 'Way', opts: ['Throw', 'Roll'], def: 0 }],
     tick(s, f, o, t) {
@@ -551,11 +551,11 @@ const moves = [
     id: 'e_gravel', name: 'Gravel Kick', cat: 'strike', startup: 5, active: 3, recovery: 9, onHit: 14, onBlock: 17,
     desc: 'Dolmen\'s fastest hit: a scuff of the foot that sprays grit at the shins. Must be blocked low. Kicks loose rubble across the floor, rolls a boulder, and smothers flames.',
     tick(s, f, o, t) { if (t !== 5) return; emit(s, 'e_spray', { x: f.x + f.face * 24, y: f.y - 6, dir: f.face }); if (!f.on) for (let k = 20; k <= 90; k += 20) if (floorAt(s, f.x + f.face * k) === FL.FIRE) paint(s, f.x + f.face * k, 20, FL.DRY); },
-    hits: [{ at: [5, 7], box: [46, -15, 78, 30], dmg: 45, stun: 18, kb: [3, 0], h: 'low', el: 'stone', block: 9, push: 4 }],
+    hits: [{ at: [5, 7], box: [46, -15, 78, 30], dmg: 45, stun: 22, kb: [3, 0], h: 'low', el: 'stone', block: 9, push: 4 }],
     anim: [[0, 'stand'], [3, 'scuffBack', 'out'], [5, 'scuff', 'snap'], [9, 'scuff'], [17, 'stand']], ai: { role: 'poke', range: [0, 88] },
   },
   {
-    id: 'e_quake', name: 'Aftershock', cat: 'element', startup: 13, active: 1, recovery: 19, armor: braced(3, 13),
+    id: 'e_quake', name: 'Aftershock', cat: 'element', startup: 13, active: 1, recovery: 13, armor: braced(3, 13),
     desc: 'Stomp a wave along the floor. It hits low, and every rock it passes hops forward and hits too. It turns puddles to mud and throws diggers out of the ground. Jump it, or block low.',
     params: [{ id: 'r', type: 'slider', name: 'Reach', min: 120, max: 420, def: toFoe(160, 420, 60), unit: 'px', spot: 1 }, { id: 'k', type: 'toggle', name: 'Way', opts: ['Forward', 'Both sides'], def: 0 }],
     tick(s, f, o, t) {
@@ -565,7 +565,7 @@ const moves = [
     anim: [[0, 'stand'], [8, 'stompHigh', 'out'], [13, 'stompLow', 'snap'], [21, 'stompLow'], [33, 'stand']], ai: { role: 'zone', range: [40, 400] },
   },
   {
-    id: 'e_home', name: 'Homecoming', cat: 'element', startup: 16, active: 1, recovery: 18,
+    id: 'e_home', name: 'Homecoming', cat: 'element', startup: 16, active: 1, recovery: 14,
     desc: 'A rock you left behind flies back to your hands and hits whoever stands in between, from behind. Low must be jumped, High can be ducked. Another solid in the way stops it.',
     params: [{ id: 'w', type: 'toggle', name: 'Which', opts: ['Farthest', 'Nearest'], def: 0 }, { id: 'h', type: 'toggle', name: 'Path', opts: ['Low', 'High'], def: 1 }],
     can: (s, f) => (callable(s, f).length ? true : 'No rock out there to call'),

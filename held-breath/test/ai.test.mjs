@@ -48,7 +48,7 @@ test('level 1 clearly beats a random player', () => { const w = wins(10, 1, -1, 
 test('level 3 clearly beats level 0', () => { const w = wins(8, 3, 0, { sims: 500 }); assert.ok(w >= 7, w + ' of 8'); });
 test('a stunned foe gets punished: free damage is taken', () => {
   for (const rng of [5, 6, 7]) {
-    const s = match(1, 44); S.playTurn(s, [{ m: 'jab', p: {} }, { m: 'wait', p: { n: 30 } }]); assert.equal(S.modeOf(s, s.f[1]), 'stun'); const hp = s.f[1].hp;
+    const s = match(1, 44); S.playTurn(s, [{ m: 'jab', p: {} }, { m: 'wait', p: { n: 30 } }]); assert.equal(s.f[1].st, 'hit'); const hp = s.f[1].hp;
     for (let k = 0; k < 4 && S.ready(s.f[0]) && s.f[1].st === 'hit'; k++) S.playTurn(s, [decide(s, 0, { level: 3, rng }), { m: 'keep' }]);
     assert.ok(hp - s.f[1].hp >= 45, 'took ' + (hp - s.f[1].hp));
   }

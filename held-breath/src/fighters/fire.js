@@ -575,7 +575,7 @@ const moves = [
     },
     hits(s, f, o) {
       const r = f.res, R = r.R || 60; if (!inRing({ x: f.x, y: f.y - 46 }, o, R)) return [];
-      return [F(f, 26 + 8 * r.n, { at: [3, 7], g: 0, box: [0, -46, R * 2, R * 2], stun: 30, block: 16, kb: [6 + r.n, -7], dir: sign(o.x - f.x) * f.face, launch: 1, kd: 1, wall: 1, vpow: 2 })];
+      return [F(f, 22 + 7 * r.n, { at: [3, 7], g: 0, box: [0, -46, R * 2, R * 2], stun: 30, block: 16, kb: [6 + r.n, -7], dir: sign(o.x - f.x) * f.face, launch: 1, kd: 1, wall: 1, vpow: 2 })];
     },
     anim: [[0, 'f_curl'], [3, 'f_star'], [9, 'f_star'], [16, 'f_slump'], [44, 'f_slump'], [56, 'f_guard']],
     ai: { role: 'reversal', range: [0, 130] },

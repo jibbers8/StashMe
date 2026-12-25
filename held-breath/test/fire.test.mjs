@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/sim/index.js';
 import { MAXFLAME, GUTTER } from '../src/fighters/fire.js';
+S.C.SOON = 0; S.C.LIFE = 1; // these tests look at single moves, on a plain clock and with full health; test/rules.test.mjs plays by the real rules
 
 S.defineFighter('f_dummy', { name: 'Dummy', moves: [...S.commons(),
   { id: 'fd_jab', name: 'Jab', cat: 'strike', startup: 5, active: 3, recovery: 10, onHit: 9, hits: [{ at: [5, 7], box: [34, -62, 60, 24], dmg: 50, stun: 20, kb: [3, 0], el: 'body' }] },

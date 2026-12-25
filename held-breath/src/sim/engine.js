@@ -4,32 +4,38 @@ import { sind, cosd, clamp, approach, sign, overlap, len } from './math.js';
 import { FIGHTERS, OBJECTS, findReaction } from './registry.js';
 import { COMMON } from './common.js';
 import { tickFloor, floorAt, friction, traction, verb, FL, CELLS } from './chem.js';
+import { setMods, modTick, modMove, modDmg, modHit, modParry } from './mods.js'; // mods
 
 export const C = {
   TPS: 60, HALF: 640, CEIL: -620, GRAV: 0.62, MAXFALL: 17, FW: 34, FH: 92, HP: 1000,
-  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, START: 130, MAXOBJ: 40,
+  SPIRIT: 300, BREATH: 3, RUPTURE: 100, POISE: 100, LIMIT: 5400, SOON: 18, LIFE: 0.76, START: 130, MAXOBJ: 40,
 };
 
 // ───────────────────────── state ─────────────────────────
 function mkFighter(i, kind) {
   const d = FIGHTERS[kind];
+  const hp = Math.round(((d.hp || C.HP) * C.LIFE) / 10) * 10; // C.LIFE sets how long every fight lasts
   const f = {
     i, kind, x: i ? C.START : -C.START, y: 0, vx: 0, vy: 0, face: i ? -1 : 1,
-    hp: d.hp || C.HP, maxhp: d.hp || C.HP, spirit: 100, breath: 2, breathT: 0, rupture: C.RUPTURE, poise: C.POISE,
+    hp, maxhp: hp, spirit: 100, breath: 2, breathT: 0, rupture: C.RUPTURE, poise: C.POISE,
     st: 'idle', m: null, t: 0, p: {}, fe: 0, iasa: 0, hitMask: 0, hitOk: 0, blkOk: 0, pend: null,
     stun: 0, tumble: 0, kd: 0, inv: 0, combo: 0, comboDmg: 0, used: {}, splat: 0,
     dix: 0, diy: 0, air: 0, airOpts: d.airOpts || 2, ground: 1, on: 0,
     fx: { wet: 0, burn: 0, chill: 0, frozen: 0, root: 0, slow: 0 },
-    retreat: 0, stale: 0, paid: 0, brace: 0, gd: null, res: d.init ? d.init() : {},
+    q: null, retreat: 0, stale: 0, paid: 0, brace: 0, gd: null, res: d.init ? d.init() : {},
   };
   return f;
 }
-export function createMatch({ a, b, seed = 1, stage = 0 }) {
-  return {
-    v: 1, tick: 0, turn: 0, rng: seed | 0, stage, stop: 0, over: 0, win: -1, nid: 1,
+/** goes up whenever the same choices could lead to a different fight: codes and online partners must agree on it */
+export const RULES = 2;
+export function createMatch({ a, b, seed = 1, stage = 0, mods }) {
+  const s = {
+    v: RULES, tick: 0, turn: 0, rng: seed | 0, stage, stop: 0, over: 0, win: -1, nid: 1,
     f: [mkFighter(0, a), mkFighter(1, b)], o: [], ev: [], want: [],
     fl: new Array(CELLS).fill(0), ft: new Array(CELLS).fill(0),
   };
+  if (mods) setMods(s, mods); // mods
+  return s;
 }
 export function clone(v) {
   if (v === null || typeof v !== 'object') return v;
@@ -104,8 +110,21 @@ export function intrOf(f) {
   if (m.cat === 'super') return f.iasa;
   return Math.min(f.iasa, m.startup + m.active + Math.ceil(m.recovery * 0.5));
 }
+/** Ticks until this fighter may begin something new on a turn that the other one opened: 0 is now, Infinity is not foreseeable.
+ *  A move counts from the end of its dangerous part, so nobody plans past an attack that has yet to land. */
+export function waitOf(f) {
+  if (ready(f)) return 0; const ice = f.fx.frozen > 0 ? f.fx.frozen : 0;
+  if (f.st === 'move') { const m = moveOf(f), i = intrOf(f); if (f.t >= i) return ice; return m.cat === 'super' || f.t < m.startup + m.active ? Infinity : i - f.t + ice; }
+  if (f.st === 'down') return Math.max(1, 16 - f.t);
+  if (f.st === 'block' || (f.st === 'hit' && (f.ground || !(f.tumble || f.kd)))) return Math.max(1, f.stun) + (f.st === 'hit' ? ice : 0);
+  return Infinity;
+}
+/** Close enough to being free to choose together with the other one: the choice waits in `f.q` and begins on the very tick the
+ *  body is ready, so tempo is worth exactly what it was, but the slower side can no longer look first and answer afterwards. */
+export const soon = (f) => waitOf(f) <= C.SOON;
 export function modeOf(s, f) {
   if (ready(f)) return 'free';
+  if (ready(foe(s, f)) && soon(f)) return 'free';
   if (f.st === 'move') {
     const m = moveOf(f);
     if (!ready(foe(s, f))) return 'busy';
@@ -122,11 +141,12 @@ export function isOpen(s) {
   return ready(s.f[0]) || ready(s.f[1]);
 }
 /** '' when legal, otherwise a short reason */
-export function why(s, i, id) {
-  const f = s.f[i], mode = modeOf(s, f), m = moveDef(f, id);
+/** `now`: judge a choice that was made early at the moment it begins */
+export function why(s, i, id, now = 0) {
+  const f = s.f[i], mode = now ? 'free' : modeOf(s, f), m = moveDef(f, id);
   if (!m) return 'Unknown move';
   if (id === 'keep') return mode === 'feint' || mode === 'late' || mode === 'busy' || mode === 'stun' ? '' : 'You are free to act';
-  if (id === 'rupture') return mode !== 'stun' || f.st === 'down' ? 'Only while being hit' : f.rupture < C.RUPTURE ? 'Rupture is not ready' : f.fx.frozen ? 'Frozen' : '';
+  if (id === 'rupture') return f.st !== 'hit' && f.st !== 'block' ? 'Only while being hit' : f.rupture < C.RUPTURE ? 'Rupture is not ready' : f.fx.frozen ? 'Frozen' : '';
   if (id === 'brace') return f.st === 'hit' ? '' : 'Only while being hit';
   if (id === 'exhale') return mode === 'late' ? '' : 'Only in recovery';
   if (mode !== 'free' && mode !== 'feint') return 'Busy';
@@ -193,6 +213,7 @@ function startMove(s, f, id, p, fe) {
   if (m.start) m.start(s, f, o);
   emit(s, 'move', { i: f.i, m: id, cat: m.cat, x: f.x, y: f.y });
   if (m.cat === 'super') emit(s, 'super', { i: f.i, m: id, x: f.x, y: f.y });
+  if (s.mods) modMove(s, f, m); // mods
 }
 /** Apply both players' choices. acts[i] may be null for a player with nothing to choose. */
 export function commit(s, acts) {
@@ -200,19 +221,27 @@ export function commit(s, acts) {
   s.turn++; s.ev = [];
   for (const i of [0, 1]) {
     const f = s.f[i], a = use[i];
-    f.dix = a.dx; f.diy = a.dy; f.brace = 0;
+    f.dix = a.dx; f.diy = a.dy; f.brace = 0; f.q = null;
     if (a.m === 'keep') { f.fe = 0; continue; }
     if (a.m === 'brace') { f.brace = 1; f.dix = f.diy = 0; continue; }
     if (a.m === 'rupture') continue; // below: the blast must meet moves that have already begun, whoever sits in which seat
     if (a.m === 'exhale') { f.breath--; toIdle(f); f.vx *= 0.4; startMove(s, f, 'exhale', {}, 0); continue; }
+    if (waitOf(f) > 0) { f.q = { m: a.m, p: { ...a.p }, fe: a.fe, a: s.turn }; continue; }
     if (a.fe) f.breath--;
     startMove(s, f, a.m, { ...a.p }, a.fe); f.paid = a.fe; // a copy: moves may edit f.p, and the returned action is the log
   }
   const burst = [0, 1].filter((i) => use[i].m === 'rupture'); for (const i of burst) s.f[i].inv = 26; for (const i of burst) rupture(s, s.f[i]);
   return use;
 }
+/** a choice made a little early begins as soon as the body allows; if it is no longer possible, a fresh turn opens instead */
+function begin(s, f) {
+  const q = f.q; if (!q || waitOf(f) > 0 || f.hp <= 0) return; f.q = null;
+  if (why(s, f.i, q.m, 1)) return;
+  const fe = q.fe && f.breath > (moveDef(f, q.m).cost?.breath || 0) ? 1 : 0; if (fe) f.breath--;
+  startMove(s, f, q.m, q.p, fe); f.paid = fe;
+}
 function rupture(s, f) {
-  const o = foe(s, f);
+  const o = foe(s, f); o.q = f.q = null;
   f.rupture = 0; f.combo = 0; f.comboDmg = 0; f.used = {}; f.stun = 0; f.splat = 0;
   startMove(s, f, 'rupture', {}, 0); f.inv = 26; f.vx = 0; f.vy = f.ground ? 0 : -4;
   if (len(o.x - f.x, o.y - f.y) < 170 && !(o.inv > 0)) {
@@ -257,7 +286,7 @@ export function strike(s, v, h, src) {
   if (g) {
     const perfect = g === 2, shaky = g === -1;
     if (v.st !== 'block') { const G = typeof m.guard === 'function' ? m.guard(v) : m.guard; v.gd = { level: G.level || '', around: G.around ? 1 : 0 }; }
-    v.hitSrc = src.x; v.st = 'block'; v.m = null; v.t = 0; v.fe = 0;
+    v.hitSrc = src.x; v.st = 'block'; v.m = null; v.t = 0; v.fe = 0; v.q = null;
     v.stun = perfect ? 3 : (h.block ?? Math.round((h.stun || 16) * 0.7)) + (shaky ? 5 : 0);
     v.vx = perfect ? 0 : dir * (h.push ?? 4.5); if (v.ground) v.vy = 0;
     if (perfect) { giveBreath(s, v); gain(v, 20); if (a && !src.o) { a.iasa += 8; a.vx = -dir * 3; } }
@@ -269,6 +298,7 @@ export function strike(s, v, h, src) {
     }
     if (a && !src.o) { a.blkOk = 1; refund(s, a); }
     s.stop = Math.max(s.stop, perfect ? 9 : 5); touchContact(s);
+    if (perfect && s.mods) modParry(s, a, v, h, src); // mods
     emit(s, perfect ? 'perfect' : 'block', { i: v.i, x: hx, y: hy, el: h.el, dir, shaky: shaky ? 1 : 0 });
     return perfect ? 'perfect' : 'block';
   }
@@ -284,10 +314,11 @@ export function strike(s, v, h, src) {
   const q = Math.max(0, 1 - n / 10), scale = (0.16 + 0.84 * q * q) * Math.max(0.4, 1 - 0.2 * rep) * (v.brace ? 0.65 : 1);
   let dmg = Math.round((h.dmg || 0) * scale * (ctr ? 1.1 : 1) * (v.stale ? 1.2 : 1) * (a && a.stale ? 0.85 : 1));
   if (h.dmg) dmg = Math.max(1, dmg);
+  if (s.mods) dmg = modDmg(s, a, v, h, src, dmg, ctr, fresh); // mods
   v.hp = Math.max(0, v.hp - dmg); v.combo++; v.comboDmg += dmg; v.used[key] = rep + 1;
   const airborne = !v.ground || h.launch;
   v.stun = Math.max(6, Math.round((h.stun ?? 18) * Math.max(0.4, 1 - 0.045 * n - 0.12 * rep)) + (ctr ? 2 : 0) + (v.brace ? 4 : 0));
-  v.st = 'hit'; v.m = null; v.t = 0; v.fe = 0; v.air = 0; v.kd = h.kd ? 1 : 0; v.tumble = h.tumble || h.launch ? 1 : 0; v.hitSrc = src.x;
+  v.st = 'hit'; v.m = null; v.t = 0; v.fe = 0; v.q = null; v.air = 0; v.kd = h.kd ? 1 : 0; v.tumble = h.tumble || h.launch ? 1 : 0; v.hitSrc = src.x;
   const kb = h.kb || [4, 0], di = 1.2 + Math.min(4, n * 0.4); // Sway grows with the combo: that is what ends it
   v.brace = 0;
   v.vx = kb[0] * dir + (v.dix / 100) * di; v.vy = airborne ? kb[1] + (v.diy / 100) * di : 0;
@@ -301,6 +332,7 @@ export function strike(s, v, h, src) {
   s.stop = Math.max(s.stop, h.stop ?? big); touchContact(s);
   emit(s, 'hit', { i: v.i, by: src.i, x: hx, y: hy, dmg, dir, el: h.el, ctr: ctr ? 1 : 0, n: v.combo, big });
   if (h.onHit) h.onHit(s, a, v, h);
+  if (s.mods) modHit(s, a, v, h, src, dmg, ctr, fresh); // mods
   if (v.hp <= 0) { v.ground = 0; v.vy = Math.min(v.vy, -7); v.stun = 999; v.tumble = 1; s.stop = 22; emit(s, 'ko', { i: v.i, x: v.x, y: v.y - 46, dir }); }
   return 'hit';
 }
@@ -356,7 +388,7 @@ export function step(s) {
   // strike beats grab; grab against grab is a break
   const gr = pend.filter((p) => p.h.h === 'grab');
   if (gr.length === 2) {
-    for (const f of s.f) { f.st = 'block'; f.gd = null; f.m = null; f.t = 0; f.stun = 14; f.vx = -f.face * 6; }
+    for (const f of s.f) { f.q = null; f.st = 'block'; f.gd = null; f.m = null; f.t = 0; f.stun = 14; f.vx = -f.face * 6; }
     s.stop = 8; emit(s, 'tech', { x: (A.x + B.x) / 2, y: A.y - 60 }); pend.length = 0;
   }
   const strikes = pend.some((p) => p.h.h !== 'grab');
@@ -393,6 +425,8 @@ export function step(s) {
   if (s.o.some((o) => o.dead)) s.o = s.o.filter((o) => !o.dead);
   if (s.o.length > C.MAXOBJ) kill(s, s.o[0], 'limit');
   for (const f of s.f) upkeep(s, f);
+  if (s.mods) modTick(s); // mods
+  for (const f of s.f) if (f.q) begin(s, f);
   s.tick++;
   if (!s.over) {
     const dead = s.f.filter((f) => f.hp <= 0);

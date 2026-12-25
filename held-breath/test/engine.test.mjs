@@ -16,6 +16,9 @@ S.defineFighter('dummy', { name: 'Dummy', moves: [...S.commons(),
 const A = (m, p = {}, x = {}) => ({ m, p, ...x });
 const mk = (gap = 60) => { const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 7 }); s.f[0].x = -gap / 2; s.f[1].x = gap / 2; return s; };
 
+// the plain clock for tests about single mechanics; the tests on shared turns further down switch the real rules on
+const REAL = { SOON: S.C.SOON, LIFE: S.C.LIFE }; S.C.SOON = 0; S.C.LIFE = 1;
+const real = (fn) => () => { Object.assign(S.C, REAL); try { fn(); } finally { S.C.SOON = 0; S.C.LIFE = 1; } };
 test('trig table agrees with Math.sin and is odd/periodic', () => {
   for (let d = -720; d <= 720; d++) assert.ok(Math.abs(S.sind(d) - Math.sin((d * Math.PI) / 180)) < 1e-12);
   for (let d = 0; d < 360; d++) assert.equal(S.atan2d(S.sind(d) * 50, S.cosd(d) * 50), d);
@@ -123,3 +126,18 @@ test('Rupture works the same from both seats, also against a move committed on t
 test('names that every object inherits are not moves', () => {
   for (const m of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '']) { const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }); assert.equal(S.sanitize(s, 0, { m, p: {} }).m, 'wait'); S.playTurn(s, [{ m, p: { __proto__: null } }, null]); }
 });
+
+test('shared turns: whoever is nearly free chooses at the same time, and begins on the tick they recover', real(() => {
+  const act = (s, i, m, p) => ({ m, p: { ...S.defaults(s, i, m), ...p }, dx: 0, dy: 0, fe: 0 });
+  const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }); s.f[0].x = -300; s.f[1].x = 300;
+  S.playTurn(s, [act(s, 0, 'wait', { t: 10 }), act(s, 1, 'wait', { t: 10 })]); S.playTurn(s, [act(s, 0, 'jab'), act(s, 1, 'lift')]);
+  assert.ok(S.ready(s.f[0]) && !S.ready(s.f[1])); const left = S.waitOf(s.f[1]); assert.ok(left > 0 && left <= S.C.SOON); assert.equal(S.modeOf(s, s.f[1]), 'free'); assert.equal(S.why(s, 1, 'keep') !== '', true, 'no free look at the other one');
+  S.commit(s, [act(s, 0, 'lift'), act(s, 1, 'jab')]); assert.equal(s.f[1].m, 'lift', 'still recovering'); assert.equal(s.f[1].q.m, 'jab');
+  let n = 0; while (s.f[1].m !== 'jab') { S.step(s); n++; assert.ok(n < 40); } assert.equal(n, left); assert.equal(s.f[1].t, 0); assert.equal(s.f[1].q, null);
+}));
+test('a hit wipes out what was planned, and Rupture stays possible while hurt', real(() => {
+  const act = (s, i, m, p) => ({ m, p: { ...S.defaults(s, i, m), ...p }, dx: 0, dy: 0, fe: 0 });
+  const s = S.createMatch({ a: 'dummy', b: 'dummy', seed: 1 }); s.f[0].x = -30; s.f[1].x = 30;
+  S.playTurn(s, [act(s, 0, 'jab'), act(s, 1, 'wait', { t: 30 })]); assert.equal(s.f[1].st, 'hit'); assert.equal(S.why(s, 1, 'rupture'), ''); assert.equal(S.why(s, 1, 'brace'), '');
+  S.commit(s, [act(s, 0, 'jab'), act(s, 1, 'lift')]); let n = 0; while (!s.ev.some((e) => e.e === 'hit') && n++ < 30) S.step(s); assert.equal(s.f[1].st, 'hit'); assert.equal(s.f[1].q, null);
+}));

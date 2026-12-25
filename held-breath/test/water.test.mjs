@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/sim/index.js';
 import { pool, cellsOf, K } from '../src/fighters/water.js';
+S.C.SOON = 0; S.C.LIFE = 1; // these tests look at single moves, on a plain clock and with full health; test/rules.test.mjs plays by the real rules
 
 const FL = S.FL, A = (m, p = {}, x = {}) => ({ m, p, ...x });
 S.defineObject('wt_slab', { mat: 'stone', w: 30, h: 110, hp: 200, solid: true, strikable: true, max: 3, on: { heat() {}, wet() {} } });
