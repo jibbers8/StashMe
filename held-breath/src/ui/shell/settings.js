@@ -28,7 +28,7 @@ export function settingsScreen(ctx) {
         toggle('Softer flashes', !S.get('flashes'), (v) => S.set('flashes', !v), 'Bright bursts are dimmed and the screen never blinks.'),
         toggle('Less motion', !S.get('motion'), (v) => S.set('motion', !v), 'No camera shake, and screens change without sweeping.')),
       h('section', null, h('h2.sh-h2', null, 'Keys'), KEYS.map(keyRow), h('p.sh-note', null, 'Arrow keys move between controls everywhere. Choose a key to change it, then press the new one.')),
-      h('p', null, button('Put everything back', () => { S.reset(); draw(); ctx.say('Settings are back to how they started.'); }, 'sh-ghost')));
+      h('div.sh-row', null, button('Play the introduction again', () => ctx.go('first'), 'sh-ghost'), button('Put everything back', () => { S.reset(); draw(); ctx.say('Settings are back to how they started.'); }, 'sh-ghost')));
   }
   let grab = null;
   function keyRow([id, label, dflt]) {

@@ -59,6 +59,8 @@ Tests: every move fires from a legal state, turns reopen, no NaN, params at extr
 `createRenderer(canvas)` → `{ draw(state, prev, alpha, opts), step(state) /* once per sim tick: events, particles, cloth */, reset(state), resize(), thumb(canvas, kind, moveId), portrait(canvas, kind, {t}), worldToScreen(x,y), screenToWorld(px,py), camera, setQuality(0..2) }`.
 `opts: { ghosts: [{state, i, alpha, tint}], path: [...], shake, focus, t, hideFighters }`. Ghosts are translucent fighters (and their objects) from forecast states. Fixed look: pixel art per docs/PIXEL.md. Four stages, one per element, indexes 0..3 in order earth, water, fire, air.
 
+`setComfort({ flashes, motion, numbers })` (all true at first; `numbers` hides the damage numbers of the picture and has nothing to do with the setting *Exact numbers* of the match screen) and `moment(name, data)` (see `docs/FEEL.md`).
+
 ## Match UI API
 `createMatchView(root, { match:{a,b,seed,stage,mods?}, players:[{type:'human'|'ai'|'remote', level?, style?, link?, name, title?}], renderer, audio, onEnd(result), replay? })` → `{ destroy(), state(), log }`. Log entry = the two sanitized actions; `{v:1,a,b,seed,stage,log}` is a replay.
 Forecast: clone the state, commit your action + the guessed opponent action, step until the next open turn or 90 ticks, keep every state, loop it as ghosts.
@@ -67,6 +69,8 @@ Forecast: clone the state, commit your action + the guessed opponent action, ste
 `createMatch({ a, b, seed, stage, mods? })`: `mods` adds rules to one match, as plain data: `{ w: [conditions], p: [[seat 0], [seat 1]], hp: [n, n], max: [n, n], look: [n, n] }`,
 ids from `MODS` in `src/sim/mods.js`. Without it a match is exactly what it always was (`test/mods.test.mjs`). `RULES` is the version of the rules: replay codes, saved
 fights and online matches carry it and refuse other versions. Raise it whenever the same choices would lead to a different fight.
+
+Options for short fights and teaching (`rounds`, `open`, `introText`, `introTitle`, `teach`) and `result.stats` are described in `docs/FEEL.md`.
 
 ## AI API
 `think(state, i, { level:0..3, style?, budgetMs, rng })` → `Promise<action>`; synchronous core `decide(state,i,opts)`. Runs in the page (yielding every ~8 ms) and in node.

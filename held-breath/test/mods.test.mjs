@@ -26,7 +26,7 @@ const sound = (s) => { assert.ok(!/null/.test(JSON.stringify(s.mods.v)), 'a note
 test('a match without mods is bit for bit what it is with every hook taken out of the engine', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hb-')); cpSync(join(SRC, 'sim'), join(dir, 'sim'), { recursive: true }); cpSync(join(SRC, 'fighters'), join(dir, 'fighters'), { recursive: true }); writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
   const file = join(dir, 'sim', 'engine.js'), lines = readFileSync(file, 'utf8').split('\n'), kept = lines.filter((l) => !/\/\/ mods\s*$/.test(l));
-  assert.equal(lines.length - kept.length, 7, 'one import and six hooks'); assert.ok(!/\bmod[A-Z]\w+\(|s\.mods/.test(kept.join('\n')), 'no hook is hidden in an unmarked line'); writeFileSync(file, kept.join('\n'));
+  assert.equal(lines.length - kept.length, 9, 'one import and eight hooks'); assert.ok(!/\bmod[A-Z]\w+\(|s\.mods/.test(kept.join('\n')), 'no hook is hidden in an unmarked line'); writeFileSync(file, kept.join('\n'));
   const idx = join(dir, 'sim', 'index.js'); writeFileSync(idx, readFileSync(idx, 'utf8').replace(/^export \{[^}]*\} from '\.\/mods\.js';$/m, ''));
   try {
     const bare = await import(pathToFileURL(idx)); await import(pathToFileURL(join(dir, 'fighters', 'index.js'))); let n = 0;
@@ -40,8 +40,8 @@ test('empty or senseless mods leave an ordinary match', () => {
 });
 test('every rule runs, keeps the numbers sane, replays exactly and survives JSON', () => {
   for (const id in S.MODS) {
-    const M = S.MODS[id], kinds = M.el && M.k !== 'world' ? [M.el] : KINDS; assert.ok(M.name && M.text.length > 20 && M.text.length < 150, id);
-    for (const a of kinds) { const b = KINDS[(KINDS.indexOf(a) + id.length) % 4], mods = M.k === 'world' ? { w: [id] } : { p: [[id], []] }, cfg = { a, b, seed: 77 + id.length, stage: 0, mods };
+    const M = S.MODS[id], kinds = M.el && M.k !== 'world' ? [M.el] : KINDS, both = M.k === 'world' || M.k === 'rule'; assert.ok(M.name && M.text.length > 20 && M.text.length < 150, id);
+    for (const a of kinds) { const b = KINDS[(KINDS.indexOf(a) + id.length) % 4], mods = both ? { w: [id] } : { p: [[id], []] }, cfg = { a, b, seed: 77 + id.length, stage: 0, mods };
       const r = brawl(S, cfg, kinds.length > 1 ? 40 : 90, () => {}); sound(r.s); assert.ok(r.s.mods, id);
       let q = S.createMatch(cfg); r.log.forEach((t, n) => { q = JSON.parse(JSON.stringify(q)); S.playTurn(q, t); assert.equal(S.hash(q), r.hashes[n + 1], id + ' turn ' + n); }); }
   }
@@ -74,4 +74,24 @@ test('teachings do what they promise', () => {
 });
 test('a boss changes at half health, once, and cannot be skipped past it', () => {
   for (const k of KINDS) { const s = mk('air', k, { p: [[], ['peak_' + k]], max: [0, 1200] }); hit(s, 0, { dmg: 5000 }); assert.equal(s.f[1].hp, 1); let n = 0; const seen = () => { n += s.ev.filter((e) => e.e === 'phase').length; }; for (let t = 0; t < 80; t++) { S.step(s); seen(); } assert.equal(n, 1, k); assert.equal(s.mods.v[1].ph, 1); s.f[1].inv = 0; if (s.f[1].st !== 'down') hit(s, 0, { dmg: 5000, key: 'q' }); assert.equal(s.f[1].hp, 0, k); }
+});
+
+// ───────────── quick duels ─────────────
+const Q = { w: ['quick'] }, quick = (a, b, seed = 4) => S.createMatch({ a, b, seed, stage: 0, mods: Q });
+test('a quick duel: eight moves each, and only those', () => {
+  for (const k of KINDS) {
+    assert.equal(S.QUICK[k].length, 8, k); assert.deepEqual(S.QUICK[k].slice(1, 4), ['guard', 'grab', 'step'], k); assert.equal(new Set(S.QUICK[k]).size, 8);
+    const s = quick(k, 'earth'), open = S.legal(s, 0).filter((q) => !q.why).map((q) => q.id); for (const id of open) assert.ok(S.inPlay(s, s.f[0], id), k + ' may not use ' + id); for (const id of S.QUICK[k]) assert.notEqual(S.why(s, 0, id), 'Not part of a quick duel', id);
+    assert.ok(S.QUICK[k].filter((id) => S.moveDef(s.f[0], id).cat === 'super').length === 1, k); for (const id of S.QUICK_TRICK[k].moves) assert.ok(S.QUICK[k].includes(id), id);
+    assert.ok(S.QUICK[k].filter((id) => !S.why(s, 0, id)).length >= 6, k + ' has something to do on the first turn');
+  }
+});
+test('a quick duel lets nobody be hit more than three times in a row, and any guard stops any strike', () => {
+  let freed = 0, most = 0;
+  for (const a of KINDS) for (const seed of [1, 2, 3]) {
+    const n = [0, 0], at = [-1, -1], b = KINDS[(KINDS.indexOf(a) + seed) % 4]; let turn = 0;
+    brawl(S, { a, b, seed, stage: 0, mods: Q }, 60, (s) => { turn = s.turn; for (const e of s.ev) { if (e.e === 'free') { freed++; n[e.i] = 0; } if (e.e !== 'hit') continue; if (e.n === 1) { n[e.i] = 1; at[e.i] = turn; } else if (at[e.i] !== turn) { n[e.i]++; at[e.i] = turn; } most = Math.max(most, n[e.i]); } });
+  }
+  assert.ok(most <= 3, 'turns in a row: ' + most);
+  for (const h of ['H', 'L', 'M']) { const q = quick('fire', 'air'); q.f[1].st = 'block'; const r = quick('fire', 'air'); S.commit(r, [{ m: 'wait', p: { n: 20 } }, { m: 'guard', p: S.defaults(r, 1, 'guard') }]); spin(r, 6); const hp = r.f[1].hp; hit(r, 0, { h, dmg: 20 }); assert.ok(hp - r.f[1].hp < 10, 'height ' + h); }
 });

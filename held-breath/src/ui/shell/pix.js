@@ -69,14 +69,16 @@ export function backdrop({ size = 4 } = {}) {
 }
 
 // ───────────── the lung ─────────────
+/** is the title stacked instead of side by side? A phone on its side has the shape for two halves, however small it is. shell.css asks the same */
+export const upright = (w, h) => w / h < 1.15 || (w < 860 && h > 480);
 /** the title's disc: an element's field cut to a stepped circle with a dithered rim. breathe(0..1) sets how full it is. */
 export function lung() {
   const c = h('canvas.sh-lung', { 'aria-hidden': 'true' }), SIZE = 4; let kind = 'water', full = 0, f = 0, seen = '';
   const draw = () => {
     if (!c.isConnected) return; const W = c.parentElement.clientWidth, HH = c.parentElement.clientHeight, w = Math.ceil(W / SIZE), H = Math.ceil(HH / SIZE); if (!w) return;
-    const tall = W < 860 || W / HH < 1.15, step = Math.round(full * 12), key = [w, H, kind, step, f].join(); if (key === seen) return; seen = key;
+    const tall = upright(W, HH), step = Math.round(full * 12), key = [w, H, kind, step, f].join(); if (key === seen) return; seen = key;
     if (c.width !== w || c.height !== H) { c.width = w; c.height = H; c.style.width = w * SIZE + 'px'; c.style.height = H * SIZE + 'px'; }
-    const R = tall ? Math.max(w * (W < 520 ? 1.02 : 0.66), H * 0.44) : w * 0.45, r = Math.round(R * (0.95 + step * 0.009)), top = H * (HH < 760 && tall ? 0.36 : 0.44), cx = Math.round(tall ? w * 0.46 : w * 0.15), cy = Math.round(tall ? top + R : H * 0.52), r2 = r * r, inner = (r - 9) * (r - 9);
+    const R = tall ? Math.max(w * (W < 520 ? 1.02 : 0.66), H * 0.44) : w * (HH < 480 ? 0.52 : 0.45), r = Math.round(R * (0.95 + step * 0.009)), top = H * (HH < 760 && tall ? 0.36 : 0.44), cx = Math.round(tall ? w * 0.46 : w * 0.15), cy = Math.round(tall ? top + R : H * 0.52), r2 = r * r, inner = (r - 9) * (r - 9);
     paintField(c, kind, f, (x, y) => { const dx = x - cx, dy = y - cy, d = dx * dx + dy * dy; return d < inner || (d < r2 && dith(x, y, (r - Math.sqrt(d)) / 9)); });
   };
   return { el: c, draw, set(k) { kind = k; draw(); }, breathe(v) { full = v; draw(); }, frame() { if (!calm()) f++; draw(); } };

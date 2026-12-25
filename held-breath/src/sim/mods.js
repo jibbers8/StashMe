@@ -5,10 +5,33 @@
 //   w: conditions of the place; p: rules per seat; hp, max: health to start with and at most (0 = as usual); look: colour set
 // The running state keeps them as s.mods = { w, p, v }, where v is one small notebook per seat. Without mods there is no
 // s.mods, and every hook in the engine is one line marked "// mods" that is then never entered.
-import { OBJECTS } from './registry.js';
-import { C, spawn, strike, status, emit, foe, giveBreath, gain, moveDef, toIdle, isSolid } from './engine.js';
+import { OBJECTS, FIGHTERS } from './registry.js';
+import { C, spawn, strike, status, emit, foe, giveBreath, gain, moveDef, modeOf, toIdle, isSolid } from './engine.js';
 import { FL, CELLS, floorAt, paint, cellX, countFloor } from './chem.js';
 import { clamp, sign, rnd } from './math.js';
+
+// ───────────── quick duels ─────────────
+// Everybody has the same health, so that nobody reads a difference as unfair; how hard each of them hits is what balances them.
+export const QUICK_LIFE = 200, QUICK_HIT = { earth: 0.48, water: 0.64, fire: 1.4, air: 1.25 }, QUICK_GAP = 80, QUICK_LATE = 8;
+/** the eight moves of a quick duel, in the order they are shown: four that everybody has, three of one's own, one super */
+export const QUICK = {
+  earth: ['e_gravel', 'guard', 'grab', 'step', 'e_rampart', 'e_palm', 'e_riser', 'e_landmark'],
+  water: ['w_palm', 'guard', 'grab', 'step', 'w_lash', 'w_snap', 'w_breaker', 'w_tide'],
+  fire: ['f_flint', 'guard', 'grab', 'step', 'f_lance', 'f_kickoff', 'f_wheel', 'f_crown'],
+  air: ['a_brush', 'guard', 'grab', 'step', 'a_pin', 'a_still', 'a_lift', 'a_everything'],
+};
+/** the one thing to know about each of them */
+export const QUICK_TRICK = {
+  earth: { say: 'Raise a wall, then punch it at them.', moves: ['e_rampart', 'e_palm'] },
+  water: { say: 'Soak them, then freeze them to the floor.', moves: ['w_lash', 'w_snap'] },
+  fire: { say: 'Set the floor alight, then make it all erupt.', moves: ['f_wheel', 'f_crown'] },
+  air: { say: 'Step to gather speed, then let it all out at once.', moves: ['step', 'a_still'] },
+};
+/** one opening takes a third of a life and then less and less: a round is three good ideas, never a single one */
+const QUICK_CAP = { earth: 0.32, water: 0.32, fire: 0.42, air: 0.4 }, quickDmg = (s, a, v, base) => { const late = s.mods.x.late, cap = (a ? QUICK_CAP[a.kind] : 0.32) * (late ? 1.25 : 1), dmg = Math.round(base * (a ? QUICK_HIT[a.kind] : 1) * (late ? 1.5 : 1)), left = Math.max(0, v.maxhp * cap - v.comboDmg); return dmg <= left ? dmg : Math.round(left + (dmg - left) * 0.3); };
+export const isQuick = (s) => !!(s.mods && s.mods.q);
+/** may this move be used in this match at all? In the air there is also a way down */
+export const inPlay = (s, f, id) => !isQuick(s) || QUICK[f.kind].includes(id) || id === 'keep' || (!f.ground && (id === 'plunge' || id === 'wait'));
 
 const every = (s, n) => s.tick % n === 0;
 const dist = (a, b) => Math.abs(a.x - b.x);
@@ -71,6 +94,20 @@ export const MODS = {
     tick(s) { const d = windOf(s); if (!d) return; for (const f of s.f) if (!f.ground && f.st !== 'held') f.vx += d * 0.17; for (const o of s.o) if (!o.dead && (o.vx || o.vy) && !OBJECTS[o.k].zone && !isSolid(o)) o.vx += d * 0.13; },
   },
   heavy: { k: 'world', el: 'air', name: 'Heavy air', text: 'Everybody falls faster. Jumps are short, and so are combos in the air.', tick(s) { for (const f of s.f) if (!f.ground && f.st !== 'held') f.vy = Math.min(C.MAXFALL, f.vy + 0.27); } },
+  // ───────────── a smaller game: eight moves each, short rounds, nothing to look up (docs/FEEL.md) ─────────────
+  quick: {
+    k: 'rule', name: 'Quick duel', text: 'Eight moves each, short rounds, and nobody is hit more than three times in a row.',
+    start(s, x) { for (const f of s.f) { const k = f.hp / f.maxhp; f.x = f.i ? QUICK_GAP : -QUICK_GAP; f.maxhp = Math.round((f.maxhp / (Math.round(((FIGHTERS[f.kind].hp || C.HP) * C.LIFE) / 10) * 10)) * QUICK_LIFE); f.hp = Math.max(1, Math.round(f.maxhp * k)); f.rupture = 0; if (f.res && f.res.lh !== undefined) f.res.lh = f.hp; f.spirit = Math.max(f.spirit, 40); } x.c = [0, 0]; x.t = [-1, -1]; x.s = [s.f[0].spirit, s.f[1].spirit]; },
+    tick(s, x) {
+      if (s.turn > QUICK_LATE && !x.late && !x.calm) { x.late = 1; emit(s, 'late', {}); } // nobody can hold their breath for ever: from here on everything hits harder
+      for (const e of s.ev) if (e.e === 'hit') { if (e.n === 1) { x.c[e.i] = 1; x.t[e.i] = s.turn; } else if (x.t[e.i] !== s.turn) { x.c[e.i]++; x.t[e.i] = s.turn; } }
+      for (const f of s.f) {
+        const i = f.i, o = s.f[1 - i]; f.poise = C.POISE; f.rupture = 0; f.stale = 0; // three gauges that a short round has no use for
+        if (f.spirit > x.s[i]) f.spirit = Math.min(C.SPIRIT, f.spirit + (f.spirit - x.s[i])); x.s[i] = f.spirit; // and one that has to fill in time
+        if (x.c[i] >= 3 && f.st === 'hit' && f.hp > 0 && modeOf(s, o) === 'free') { toIdle(f); f.combo = 0; f.comboDmg = 0; f.used = {}; f.stun = 0; f.splat = 0; f.inv = 16; f.vx = sign(f.x - o.x || -f.face) * 5; f.fx.root = f.fx.frozen = 0; x.c[i] = 0; emit(s, 'tech', { i, x: f.x, y: f.y - 50 }); emit(s, 'free', { i, x: f.x, y: f.y - 50 }); }
+      }
+    },
+  },
   steam: { k: 'world', el: 'water', name: 'Low steam', text: 'Clouds rise from the floor. Inside them your forecast is hidden.', tick(s) { if (s.tick % 170 === 20 && OBJECTS.steam) spawn(s, 'steam', { x: Math.round((rnd(s) - 0.5) * 760), y: -62, w: 150, h: 120, d: { vx: 0, vy: 0 } }); } },
 
   // ───────────── teachings anybody can learn ─────────────
@@ -131,7 +168,7 @@ export function cleanMods(m, a, b) {
   const ids = (l, ok) => [...new Set(arr(l))].filter((id) => typeof id === 'string' && MODS[id] && ok(MODS[id])).slice(0, 12);
   const num = (x, lo, hi) => { x = Math.round(Number(x)); return Number.isFinite(x) && x > 0 ? clamp(x, lo, hi) : 0; };
   const out = {
-    w: ids(m.w, (q) => q.k === 'world'), p: [0, 1].map((i) => ids(arr(m.p)[i], (q) => q.k !== 'world' && (!q.el || q.el === kinds[i]))),
+    w: ids(m.w, (q) => q.k === 'world' || q.k === 'rule'), p: [0, 1].map((i) => ids(arr(m.p)[i], (q) => q.k !== 'world' && q.k !== 'rule' && (!q.el || q.el === kinds[i]))),
     hp: [0, 1].map((i) => num(arr(m.hp)[i], 1, 4000)), max: [0, 1].map((i) => num(arr(m.max)[i], 100, 4000)), look: [0, 1].map((i) => num(arr(m.look)[i], 1, 9)),
   };
   return out.w.length || [out.p[0], out.p[1]].some((l) => l.length) || [...out.hp, ...out.max, ...out.look].some(Boolean) ? out : null;
@@ -139,6 +176,7 @@ export function cleanMods(m, a, b) {
 export function setMods(s, mods) {
   const m = cleanMods(mods, s.f[0].kind, s.f[1].kind); if (!m) return;
   s.mods = { w: m.w, p: m.p, v: [{}, {}], x: {}, flip: s.rng & 1 };
+  if (m.w.includes('quick')) s.mods.q = 1;
   for (const f of s.f) {
     if (m.max[f.i]) f.maxhp = f.hp = m.max[f.i];
     if (m.hp[f.i]) f.hp = Math.min(f.maxhp, m.hp[f.i]);
@@ -158,7 +196,7 @@ export function modTick(s) {
 }
 export function modMove(s, f, m) { for (const id of s.mods.p[f.i]) if (MODS[id].move) MODS[id].move(s, f, m, s.mods.v[f.i]); }
 export function modDmg(s, a, v, h, src, dmg, ctr, fresh) {
-  const M = s.mods; if (a && !ruled(src)) for (const id of M.p[a.i]) if (MODS[id].dmgOut) dmg = MODS[id].dmgOut(s, a, v, h, src, dmg, M.v[a.i], ctr, fresh);
+  const M = s.mods; if (M.q) dmg = quickDmg(s, a, v, dmg); if (a && !ruled(src)) for (const id of M.p[a.i]) if (MODS[id].dmgOut) dmg = MODS[id].dmgOut(s, a, v, h, src, dmg, M.v[a.i], ctr, fresh);
   for (const id of M.p[v.i]) if (MODS[id].dmgIn) dmg = MODS[id].dmgIn(s, v, a, h, src, dmg, M.v[v.i], ctr, fresh);
   return dmg;
 }

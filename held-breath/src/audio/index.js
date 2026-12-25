@@ -18,8 +18,8 @@ const MAX_VOICES = 24, CHARGE = 0.84, OPEN = 19000, CEILING = 0.93;
 const LETTER = { earth: 'E', water: 'W', fire: 'F', air: 'A' };
 const HITS = { stone: 'stone', water: 'water', ice: 'ice', fire: 'fire', bolt: 'bolt', air: 'air' };
 const UI = { hover: 'ui_hover', move: 'ui_hover', focus: 'ui_hover', tick: 'ui_tick', slide: 'ui_tick', drag: 'ui_tick', select: 'ui_select', press: 'ui_select', click: 'ui_select', open: 'ui_select', toggle: 'ui_select',
-  back: 'ui_back', close: 'ui_back', cancel: 'ui_back', commit: 'ui_commit', lock: 'ui_commit', confirm: 'ui_commit', turn: 'ui_turn', 'turn-open': 'ui_turn', open_turn: 'ui_turn', ready: 'ui_turn', error: 'ui_error', deny: 'ui_error', no: 'ui_error', pick: 'ui_select', tab: 'ui_hover', win: 'win', lose: 'lose' };
-const FIRST = ['ui_hover', 'ui_tick', 'ui_select', 'ui_back', 'ui_commit', 'ui_turn', 'inhale', 'exhale', 'pulse', 'm_drum', 'm_mute', 'cloth', 'set', 'thud0', 'thud1', 'thud2', 'swing0', 'swing1', 'swing2', 'block'];
+  back: 'ui_back', close: 'ui_back', cancel: 'ui_back', commit: 'ui_commit', lock: 'ui_commit', confirm: 'ui_commit', turn: 'ui_turn', 'turn-open': 'ui_turn', open_turn: 'ui_turn', ready: 'ui_turn', error: 'ui_error', deny: 'ui_error', no: 'ui_error', pick: 'ui_select', tab: 'ui_hover', win: 'win', lose: 'lose', whoosh: 'ui_whoosh', clash: 'ui_clash', crack: 'ui_crack', stamp: 'ui_stamp', called: 'ui_called', round: 'ui_round', none: '' };
+const FIRST = ['ui_hover', 'ui_tick', 'ui_select', 'ui_back', 'ui_commit', 'ui_turn', 'ui_whoosh', 'ui_clash', 'ui_crack', 'ui_stamp', 'ui_called', 'inhale', 'exhale', 'pulse', 'm_drum', 'm_mute', 'cloth', 'set', 'thud0', 'thud1', 'thud2', 'swing0', 'swing1', 'swing2', 'block'];
 
 /** what a thing is made of, from its material, its kind name, or failing both the element that owns its prefix */
 function stuff(k = '', mat = '') {
@@ -314,7 +314,7 @@ export function createAudio(opts = {}) {
       if (e.e === 'a_clap') { clapped = true; airless(false); } const pan = panOf(e.x, s), f = ON[e.e]; if (f) return void f(e, s, pan);
       onOwn(e, s, pan);
     }),
-    ui: safe((name) => { if (!live()) return; const q = UI[name] || 'ui_tick', end = q === 'win' || q === 'lose'; play([[q, 1, end ? 1 : wob(0.03)]], { bus: end ? 'boom' : 'ui', prio: 9, free: true, key: q, gap: q === 'ui_tick' ? 0.035 : 0.02 }); if (end) dip(0.2, 1.6, 0.8); }),
+    ui: safe((name) => { if (!live()) return; const q = UI[name] ?? 'ui_tick'; if (!q) return; const end = q === 'win' || q === 'lose'; play([[q, 1, end ? 1 : wob(0.03)]], { bus: end ? 'boom' : 'ui', prio: 9, free: true, key: q, gap: q === 'ui_tick' ? 0.035 : 0.02 }); if (end) dip(0.2, 1.6, 0.8); }),
     /** 0..3 for a stage, 'title' for the menus, null for silence. The drums start and stop with it. */
     ambience: safe((v) => { if (v === undefined) v = null; ended = false; told = false; action = 0; if (v === stage) { music?.want(heat); return; } stage = v; lastState = null; drop(0); drop(1); if (G) { for (const k in beds) bed(k, null, 0); setStage(v); } }),
     /** how hot the fight is; new percussion layers enter on the next half bar. Optional: without it the fight is judged from

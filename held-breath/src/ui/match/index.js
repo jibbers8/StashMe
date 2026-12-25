@@ -1,6 +1,6 @@
 // The match: time stops, both sides choose in secret, time runs until somebody can act again. This file is the loop and
 // the wiring; the instruments live next door (dock, params, handles, timeline, hud) and the sentences in words.js.
-import { planPace, lookAt, soon, until } from './pace.js';
+import { planPace, lookAt, soon, until, CINE, TOLD } from './pace.js';
 import * as S from '../../sim/index.js';
 import { h, say, cls, clamp, icon, tooltips } from './dom.js';
 import { theme, applyTheme } from './theme.js';
@@ -12,6 +12,8 @@ import { createDock, GROUPS } from './dock.js';
 import { createTimeline } from './timeline.js';
 import { createHandles } from './handles.js';
 import { createMenu } from './menu.js';
+import { tune, keyParam } from './auto.js';
+import { createDrama, createLedger, relation } from './drama.js';
 
 /** 'film' is the cinematic pace from pace.js; the others are plain factors */
 export const SPEEDS = ['film', 0.25, 0.4, 0.6, 1, 1.5, 2];
@@ -24,7 +26,7 @@ export function createMatchView(root, cfg) {
   const { match, audio, onEnd = () => {}, onQuit = null, replay = null, options = {} } = cfg;
   const shell = cfg.settings || {}; // the shell's live settings object: {speed, flashes, motion, forecast, keys}
   const players = [0, 1].map((i) => ({ type: 'human', ...(cfg.players || [])[i] }));
-  const prefs = { speed: 'film', askLate: true, numbers: false, hints: true, fights: 0, seen: {}, ...loadPrefs() };
+  const prefs = { speed: 'film', askLate: true, numbers: false, hints: true, detail: false, fights: 0, seen: {}, ...loadPrefs() };
   if (shell.speed && shell.speed !== (prefs.shell ?? 1)) { prefs.speed = shell.speed === 'film' ? 'film' : SPEEDS.slice(1).reduce((a, b) => (Math.abs(b - shell.speed) < Math.abs(a - shell.speed) ? b : a)); prefs.shell = shell.speed; } // newest choice wins
   for (const [k, d] of [['numbers', false], ['hints', true]]) if ((shell[k] ?? d) !== (prefs['shell_' + k] ?? d)) prefs[k] = prefs['shell_' + k] = shell[k] ?? d; // again: the newest choice wins
   setExact(prefs.numbers);
@@ -54,7 +56,8 @@ export function createMatchView(root, cfg) {
   if (canvas) { canvas.style.cssText = ''; canvas.className = 'mv-canvas'; slot.append(canvas); }
   const R = typeof cfg.renderer === 'function' ? cfg.renderer(canvas) : cfg.renderer;
 
-  const hud = createHud(base, tags), turnBig = h('strong'), turnSub = h('span'), turnLast = h('p', { class: 'mv-last' }), advice = h('p', { class: 'mv-coach', hidden: true });
+  const quick = !!live.mods?.q, detail = () => (options.detail ?? prefs.detail) && !(quick && !prefs.detail); // detail: every setting, the timeline, Feint and Sway
+  const hud = createHud(base, tags, { quick, all: () => !!prefs.numbers }), turnBig = h('strong'), turnSub = h('span'), turnLast = h('p', { class: 'mv-last' }), advice = h('p', { class: 'mv-coach', hidden: true });
   const turnBox = h('div', { class: 'mv-turnbox' }, turnBig, turnSub), turn = h('div', { class: 'mv-turn', 'aria-live': 'polite' }, turnBox, advice, turnLast);
   const inks = [0, 1].map((i) => theme(kinds[i], mirror && i === 1)); inks.forEach((t, i) => applyTheme(el, t, side(i)));
   const handles = createHandles(stage, R, inks);
@@ -63,18 +66,18 @@ export function createMatchView(root, cfg) {
     onGuess: () => { if (plan) editSide(1 - plan.edit); }, onPlay: () => toggleRun(),
     onNotch: (t) => { if (!plan) return; const q = timingParam(); if (q) setParam(q.id, clamp(t, q.min, q.max), q); },
   });
-  const cb = { group: (g) => setGroup(g), pick: (id) => pick(id), quick: (q) => { sfx('ui', 'pick'); setAct(plan.edit, clone(q.act)); renderDock(); }, param: (id, v, q) => setParam(id, v, q), commit: () => commit(), feint: () => toggleFeint(), swayOpen: () => dock.toggleSway(), sway: (x, y) => setSway(x, y), about: (k, text) => hud.need(k, text) };
+  const cb = { group: (g) => setGroup(g), pick: (id) => pick(id), quick: (q) => { sfx('ui', 'pick'); setAct(plan.edit, clone(q.act)); renderDock(); }, param: (id, v, q) => setParam(id, v, q), commit: () => commit(), feint: () => toggleFeint(), adjust: () => toggleDetail(), swayOpen: () => dock.toggleSway(), sway: (x, y) => setSway(x, y), about: (k, text) => hud.need(k, text) };
   const dock = createDock(R, cb, (id) => keyName(id));
   const speedBtn = h('button', { type: 'button', class: 'mv-tool mv-speed', 'data-tip': 'Playback speed. Cinematic slows down for every blow. Keys: comma and full stop. Hold Space, or press and hold the fight, to hurry a turn along.', onclick: () => { setSpeed(SPEEDS[(SPEEDS.indexOf(prefs.speed) + 1) % SPEEDS.length]); } });
   const undoBtn = h('button', { type: 'button', class: 'mv-tool', 'data-tip': 'Take back the last turn (Z)', 'aria-label': 'Take back the last turn', onclick: () => undo() }, icon('back', 2));
   const menuBtn = h('button', { type: 'button', class: 'mv-tool', 'aria-label': 'Menu', onclick: () => openMenu() }, icon('menu', 2), h('span', { text: 'Menu' }));
-  const tools = h('div', { class: 'mv-tools' }, vsAI && options.undo !== false ? undoBtn : null, speedBtn, menuBtn);
+  const tools = h('div', { class: 'mv-tools' }, (vsAI || options.open) && options.undo !== false ? undoBtn : null, speedBtn, menuBtn);
   const curtain = h('div', { class: 'mv-curtain', hidden: true, role: 'dialog', 'aria-modal': 'true' }), banner = h('div', { class: 'mv-banner', hidden: true });
-  const plates = [0, 1].map((i) => h('div', { class: 'mv-plate', 'data-side': side(i) }, h('span'), h('strong')));
+  const plates = [0, 1].map((i) => h('div', { class: 'mv-plate', hidden: true, 'data-side': side(i) }, h('span'), h('strong')));
   const deck = h('div', { class: 'mv-deck' }, tl.el, dock.el); // one panel over the bottom of the picture; it leaves while time runs
   stage.append(turn, tools);
   el.append(stage, hud.el, h('div', { class: 'mv-plates', 'aria-hidden': 'true' }, plates), deck, curtain, banner); root.append(el);
-  const tips = tooltips(el);
+  const tips = tooltips(el), drama = createDrama(el, R || {}, { side, sfx, calm }), ledger = createLedger(), rounds = options.rounds || null; cls(el, 'quick', quick); if (options.teach) el.dataset.teach = 'hit'; if (rounds) hud.rounds(rounds.won || [0, 0], rounds.need);
 
   let cell = 2, hudH = 0, deckH = 0, away = 1, framed = ''; // cell: screen pixels per cell of the instruments drawn on the stage; away: 0 deck in place, 1 gone
   const layout = () => {
@@ -102,7 +105,7 @@ export function createMatchView(root, cfg) {
   setSpeed(replay && !options.speed ? 1 : SPEEDS.includes(options.speed) ? options.speed : prefs.speed);
   /** a choice made here wins until the settings screen says something newer */
   const setOpt = (k, v) => { prefs[k] = v; if (k in shell) shell[k] = v; savePrefs(); setExact(prefs.numbers); if (plan) { if (k === 'hints') { plan.hints = []; plan.job = v && canHint(plan.me) ? suggest(live, plan.me, plan.G) : null; plan.moved = false; } renderDock(); } };
-  const menu = createMenu(el, { prefs, savePrefs, setOpt, speeds: SPEEDS, speedName, setSpeed: (v) => setSpeed(v), canUndo: () => vsAI && canUndo(), undo: () => undo(), forfeit: () => forfeit(), online: players.some((p) => p.type === 'remote'), replay: !!replay, leave: () => finish(-1, 'left'), onClose: () => { paused = false; }, sfx, keyName, groupKeys });
+  const menu = createMenu(el, { prefs, savePrefs, setOpt, speeds: SPEEDS, speedName, setSpeed: (v) => setSpeed(v), canUndo: () => canUndo(), undo: () => undo(), forfeit: () => forfeit(), series: !!(rounds || options.open || options.teach), online: players.some((p) => p.type === 'remote'), replay: !!replay, leave: () => finish(-1, 'left'), onClose: () => { paused = false; }, sfx, keyName, groupKeys });
   let paused = false; const openMenu = (page) => { tips.hide(); paused = true; menu.open(page); };
 
   // ───────────────────────── one frame ─────────────────────────
@@ -125,7 +128,7 @@ export function createMatchView(root, cfg) {
   const due = (p, n) => Math.max(0, p.lead) / 1000 + until(p.film.rates, p.film.still, p.k, n, (r) => paceOf(p, r));
   const rush = (on) => { if (!play || !!play.fast === on) return; const was = due(play, 12); play.fast = on; sfx('bend', due(play, 12) / was); };
   function stepPlay(dt) {
-    if (play.lead > 0) play.lead -= dt;
+    if (play.lead > 0) { play.lead -= dt * (play.fast ? 5 : 1); if (play.lead <= 0) { drama.clearReveal(); play.wake?.(); play.wake = null; } }
     else if (!paused) {
       const rate = paceOf(play, rateAt(play));
       play.acc += (dt / 1000) * 60 * rate;
@@ -139,23 +142,30 @@ export function createMatchView(root, cfg) {
   function tick() {
     const frozen = live.stop > 0; if (film() && play.k % 4 === 0) sfx('speed', play.fast ? 2.4 : soon(play.film, play.k)); play.k++; prev = S.clone(live); S.step(live);
     R.step?.(live); runEvents(live);
-    for (const e of live.ev) { play.trace.add(e, prev, live); play.events.push(e); }
+    for (const e of live.ev) { play.trace.add(e, prev, live); play.events.push(e); proud(e); }
     if (!frozen) play.n++;
     if (S.isOpen(live) || live.over) play.done = true;
   }
+  /** the word for the moment that decided it. In a replay nobody guessed anything, so there it stays quiet */
+  function proud(e) {
+    if (lesson && !options.stamps) return; const w = ledger.hear(e, live); if (!w || replay) return;
+    if (drama.stamp(w.text, w.i, { sub: w.sub, weight: w.weight, sound: w.sound }) && w.read) R.moment?.('called', { i: w.i });
+  }
   /** time runs: commit both choices and play until the next open turn */
   function playTurn(acts) {
-    const before = S.clone(live), used = S.commit(live, acts), plot = planPace(live); prev = S.clone(live); sfx('speed', film() ? soon(plot, 0) : prefs.speed);
+    const before = S.clone(live), used = S.commit(live, acts), both = !replay && options.reveal !== false && [0, 1].every((i) => used[i].m !== 'keep' && S.moveDef(before.f[i], used[i].m).cat !== 'sys' && /free|feint/.test(S.modeOf(before, before.f[i]))) && !(used[0].m === 'wait' && used[1].m === 'wait'), plot = planPace(live, both ? TOLD : CINE); prev = S.clone(live); sfx('speed', film() ? soon(plot, 0) : prefs.speed);
     remember(before, used); log.push(used); const trace = createTrace(before, used); trace.before = before; for (const e of live.ev) trace.add(e, before, live);
     for (const i of [0, 1]) if (used[i].m !== 'keep' && S.moveDef(live.f[i], used[i].m).cat !== 'sys') { hist[i].last = used[i].m; hist[i].count[used[i].m] = (hist[i].count[used[i].m] || 0) + 1; }
     cls(turn, 'gone', true); handles.clear(); hud.preview(live, null); for (const k of [0, 1]) { hud.lock(k, ''); hud.need(k, ''); hud.look(k, ''); }
-    plates.forEach((p, i) => { say(p.firstChild, Cap(whoLabel(i))); say(p.lastChild, usedName(used[i], i) + (used[i].fe ? ' (feint)' : '')); }); el.dataset.dock = 'play';
+    plates.forEach((p, i) => { say(p.firstChild, Cap(whoLabel(i))); say(p.lastChild, usedName(used[i], i) + (used[i].fe ? ' (feint)' : '')); p.hidden = false; }); el.dataset.dock = 'play';
     const next = { acc: 0, n: 0, k: 0, lead: away < 1 && !calm() ? (film() ? 350 : 150) : 0, /* the deck leaves first */ film: plot, trace, used, events: null, done: false, resolve: null };
     sfx('ahead', (n) => due(play || next, n)); sfx('hush', false); tellTurn('start', used, []); const events = (next.events = live.ev.slice());
-    if (events.length) { R.step?.(live); runEvents(live); } // commit() announces moves and supers itself, and the first step wipes that list
+    ledger.begin(used, replay ? [null, null] : expect.splice(0, 2, null, null), live); for (const e of events) ledger.hear(e, live);
+    if (both) { const rel = relation(before, live, used), ms = calm() ? 650 : film() ? (rel.text ? 1000 : 720) : rel.text ? 620 : 460; next.lead = ms; drama.reveal(live, used, rel, ms); }
+    if (events.length) { if (next.lead > 400) next.wake = () => { R.step?.(live); runEvents(live); }; else { R.step?.(live); runEvents(live); } } // commit() announces moves and supers itself, and the first step wipes that list
     return new Promise((resolve) => { next.resolve = resolve; play = next; lastTrace = trace; });
   }
-  let lastTrace = null;
+  let lastTrace = null; const expect = [null, null]; // expect[i]: what i thought the other one would do this turn
   const tellTurn = (phase, used, events) => { if (cfg.onTurn) { try { cfg.onTurn({ state: live, used, events, phase }); } catch (err) { console.error('onTurn', err); } } };
   const whoLabel = (i) => (humans.length === 1 ? (i === me0 ? 'you' : names[i]) : names[i]);
   const usedName = (a, i) => { const f = live.f[i]; if (a.m !== 'keep') return moveName(live, i, a.m); return f.st === 'hit' ? (a.dx || a.dy ? 'Sways' : 'Takes it') : f.st === 'block' ? 'Holds the guard' : f.st === 'down' ? 'Getting up' : f.m ? 'Still in ' + moveName(live, i, f.m) : 'Carries on'; };
@@ -166,7 +176,7 @@ export function createMatchView(root, cfg) {
   /** only ask when the answer can matter */
   function wantsChoice(i) {
     const f = live.f[i], m = modeOf(i), rup = !S.why(live, i, 'rupture');
-    if (m === 'free' || m === 'feint') return true;
+    if (m === 'free' || m === 'feint') return true; if (quick) return false; // a quick duel asks nothing while you are being hit
     if (m === 'late') return prefs.askLate !== false;
     if (m === 'stun') return (f.st === 'hit' || (f.st === 'block' && rup)) && (lesson || !kept[i] || (rup && !kept[i].rup)); // once a combo, and again when there is a way out
     return false;
@@ -175,17 +185,19 @@ export function createMatchView(root, cfg) {
   const again = (i) => { const k = kept[i]; return !k || modeOf(i) !== 'stun' ? null : S.why(live, i, k.act.m) ? { ...k.act, m: 'keep', p: {} } : k.act; };
   const lesson = !!(cfg.setup && cfg.think); // a lesson brings its own words and its own opponent: no ideas and no tips from us
   const canHint = (i) => !!prefs.hints && !lesson && options.hints !== false && /free|feint/.test(modeOf(i));
-  const mkAct = (i, id, p) => ({ m: id, p: p || S.defaults(live, i, id), dx: 0, dy: 0, fe: 0 });
-  function ask(i) {
+  const mkAct = (i, id, p) => ({ m: id, p: p || { ...S.defaults(live, i, id), ...(plan && plan.me === i && plan.T?.acts?.[id]) }, dx: 0, dy: 0, fe: 0 });
+  function ask(i, shown = null, T = null) { // shown: the other side's choice when it lies open on the table. T: a turn with words of its own
+    if (T) shown = T.foe || shown;
     return new Promise((resolve) => {
-      const o = 1 - i, mode = modeOf(i), first = mode === 'feint' || mode === 'stun' || mode === 'late' ? 'keep' : (() => { const l = hist[i].last; const g = guesses(live, i, {}); return l && !S.why(live, i, l) && live.f[o].st === 'hit' ? l : g[0] ? g[0].act.m : 'wait'; })();
-      const G = guessList(o), acts = []; acts[i] = mkAct(i, first); acts[o] = clone(G[0].act);
+      const o = 1 - i, mode = modeOf(i), first = T ? T.lead.find((q) => !S.why(live, i, q)) || (T.only ? T.only[0] : 'guard') : mode === 'feint' || mode === 'stun' || mode === 'late' ? 'keep' : (() => { const l = hist[i].last; const g = guesses(live, i, {}); return l && !S.why(live, i, l) && live.f[o].st === 'hit' ? l : g[0] ? g[0].act.m : 'wait'; })();
+      const G = shown ? [{ act: clone(shown), why: 'their choice' }] : T?.guess ? T.guess.map((act, k) => ({ act: clone(act), why: k ? 'also possible' : 'what most people would do' })) : guessList(o), acts = []; acts[i] = mkAct(i, first, T?.acts?.[first]); acts[o] = clone(G[0].act);
       const cat = (k, a) => { const c = S.moveDef(live.f[k], a.m).cat; return GROUPS.some((g) => g[0] === c) ? c : 'strike'; };
-      plan = { me: i, edit: i, acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, told: live.turn < 1 ? 7000 : 3000, resolve, matchP: null, fc: null, hints: [], job: canHint(i) ? suggest(live, i, G) : null, moved: false, habit: modeOf(i) !== 'free' || first === hist[i].last };
+      plan = { T, me: i, edit: i, shown: !!shown, tune: null, aimed: '', acts, mem: [{}, {}], G, group: [], touched: {}, own: {}, run: true, frame: 0, hold: 260, dirty: true, told: live.turn < 1 ? 7000 : 3000, resolve, matchP: null, fc: null, hints: [], job: canHint(i) ? suggest(live, i, G) : null, moved: false, habit: modeOf(i) !== 'free' || first === hist[i].last };
       plan.group[i] = cat(i, acts[i]); plan.group[o] = cat(o, acts[o]);
-      plan.home = plan.group[i]; const [big, sub, order] = headline(live, i, names.map((n, k) => (k === i ? n : Cap(n)))); say(turnBig, big); say(turnSub, sub); cls(turnBox, 'lead', order);
+      plan.home = plan.group[i]; const [big, sub, order] = headline(live, i, names.map((n, k) => (k === i ? n : Cap(n)))); say(turnBig, options.open ? `${Cap(names[i])} chooses` : big); say(turnSub, options.open ? (shown ? `In the open: ${names[o]} is about to use ${moveName(live, o, shown.m)}.` : 'In the open. The other one answers it.') : sub); cls(turnBox, 'lead', order || options.open);
+      if (T) { say(turnBig, T.title); say(turnSub, T.line); cls(turnBox, 'lead', false); hang(T.sign, 1 - i); el.dataset.teach = T.stage || 'on'; }
       let told = ''; try { told = lastTrace ? tell(lastTrace, live, i, names.map(Cap)) : ''; } catch (err) { console.error('caption', err); } /* a caption must never stop a match */
-      say(turnLast, told || ''); turnLast.hidden = !turnLast.textContent;
+      say(turnLast, told || ''); turnLast.hidden = !turnLast.textContent || !detail() && quick;
       cls(turn, 'gone', false); sfx('hush', true); tl.tint(side(i), side(o));
       advise(1); renderDock(); el.dataset.dock = 'plan'; tl.playing(true); undoBtn.disabled = !canUndo();
     });
@@ -201,14 +213,14 @@ export function createMatchView(root, cfg) {
       const c = lesson ? null : coach({ s: live, f, o, gap: Math.abs(f.x - o.x), lead: w[1] - w[0], them: Cap(names[1 - i]), last: l && l.m !== 'keep' ? S.moveDef(o, l.m) : null, move: S.moveDef(f, plan.acts[i].m) }, prefs.seen, novice());
       if (c) { ({ text, id, gauge = '' } = c); prefs.seen = { ...prefs.seen, [id]: 1 }; savePrefs(); }
     }
-    advice.hidden = !text; if (text) { say(advice, text); advice.dataset.side = side(i); advice.dataset.id = id; } hud.look(i, gauge);
+    advice.hidden = !text; if (text && !detail()) turnLast.hidden = true; if (text) { say(advice, text); advice.dataset.side = side(i); advice.dataset.id = id; } hud.look(i, gauge);
   }
   const themSide = () => 1 - plan.me;
   function renderDock() {
     const e = plan.edit, mine = e === plan.me, f = live.f[e], mode = modeOf(e), act = plan.acts[e], nm = Cap(names[e]);
     el.dataset.edit = side(e); dock.el.dataset.side = side(e);
     const why = (id) => S.why(live, e, id), m = S.moveDef(f, act.m);
-    const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? '' : `${nm}'s move?`, group: plan.group[e], keep: mode === 'feint', quick: plan.G, hints: mine && plan.group[e] === plan.home ? plan.hints : [], extra: mode === 'free' ? ['rupture', 'brace'].filter((id) => !why(id)) : [], free: mode === 'free', keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
+    const p = { state: live, side: e, mine, act, face: faceOf(e, m), why, title: mine ? '' : `${nm}'s move?`, group: plan.group[e], keep: mode === 'feint', detail: detail(), flat: (mine && plan.T?.only) || (quick ? S.QUICK[f.kind] : null), lead: mine ? plan.T?.lead || options.lead?.(live, e) : null, canAdjust: m.params.length > (keyParam(m) ? 1 : 0), quick: plan.G, hints: mine && plan.group[e] === plan.home ? plan.hints : [], extra: mode === 'free' ? ['rupture', 'brace'].filter((id) => !why(id)) : [], free: mode === 'free', keys: groupKeys(), canFeint: mode === 'free' && S.canFeint(m) && f.breath > (m.cost?.breath || 0), noteFor, away: S.sign(f.x - live.f[1 - e].x) };
     if (mode === 'free' || mode === 'feint') dock.plan(p);
     else {
       const list = [], cur = f.m ? moveName(live, e, f.m) : '';
@@ -218,32 +230,39 @@ export function createMatchView(root, cfg) {
       else list.push({ id: 'keep', title: f.st === 'down' ? 'Getting up' : 'Carries on', desc: cur ? `Still busy with ${cur}.` : 'Nothing to choose this turn.' });
       dock.big({ ...p, list, kept: mine && mode === 'stun' ? 'You are asked once per combo.' : '', goText: mine ? 'Commit' : 'Use this guess' });
     }
-    showHandles(); changed(); rowHeads();
+    cls(el, 'plain', !detail()); showHandles(); changed(); rowHeads();
   }
   function rowHeads() {
     const o = themSide(), can = modeOf(o) === 'free' || modeOf(o) === 'feint' || plan.G.length > 1;
     const what = (i) => { const a = plan.acts[i]; return a.m === 'keep' ? usedName(a, i) : moveName(live, i, a.m) + (a.fe ? ' (feint)' : ''); };
-    tl.guess({ who: plan.acts[o].m === 'keep' ? `${Cap(names[o])}:` : `If ${names[o]} uses`, what: what(o), act: plan.edit === o ? 'back' : can ? 'swap' : '', on: plan.edit === o, theme: side(o), disabled: !can && plan.edit !== o });
+    tl.guess({ who: plan.acts[o].m === 'keep' ? `${Cap(names[o])}:` : plan.shown ? `${Cap(names[o])} uses` : `If ${names[o]} uses`, what: what(o), act: plan.edit === o ? 'back' : can && !plan.shown ? 'swap' : '', on: plan.edit === o, theme: side(o), disabled: !can && plan.edit !== o });
   }
+  // ── a sign over the other one's head: what they are about to do, or that nobody knows ──
+  const sign = h('div', { class: 'mv-sign', hidden: true, 'aria-hidden': 'true' }); el.append(sign);
+  function hang(t, i) { sign.hidden = !t; if (!t) return; sign.dataset.side = side(i); sign.dataset.kind = t.kind || ''; sign.dataset.i = i; sign.replaceChildren(...[t.kind && { strike: 'fist', throw: 'hand', guard: 'ward' }[t.kind] ? icon({ strike: 'fist', throw: 'hand', guard: 'ward' }[t.kind], 3) : null, h('b', { text: t.text })].filter(Boolean)); sign.classList.remove('go'); void sign.offsetWidth; sign.classList.add('go'); placeSign(); }
+  function placeSign() { if (sign.hidden || !R.worldToScreen) return; const f = live.f[+sign.dataset.i], q = R.worldToScreen(f.x, f.y - 112), r = R.canvas?.getBoundingClientRect?.(), o = el.getBoundingClientRect(); if (!q) return; const tb = turnBox.getBoundingClientRect(), low = tb.bottom - o.top + sign.offsetHeight + 3, w = sign.offsetWidth / 2, k = r && R.canvas.width && q.px === undefined ? 1 : 1; sign.style.transform = `translate(-50%, -100%) translate(${Math.round(Math.max(w + 6, Math.min(o.width - w - 6, q.x * k + (r ? r.left - o.left : 0))))}px, ${Math.round(Math.max(low, q.y * k + (r ? r.top - o.top : 0)))}px)`; }
+  let cur0 = null;
   function showHandles() {
     const e = plan.edit, f = live.f[e], m = S.moveDef(f, plan.acts[e].m), mode = modeOf(e);
     if (mode !== 'free' && mode !== 'feint') { handles.show(null); return; }
-    handles.show({ f, o: live.f[1 - e], face: faceOf(e, m), move: m, side: side(e), get: (id) => plan.acts[e].p[id] ?? 0, set: (id, v) => setParam(id, v, m.params.find((q) => q.id === id || q.id + 'r' === id)) });
+    const one = detail() ? null : keyParam(m), shown = one || !detail() ? { ...m, params: one ? [one] : [] } : m; if (!detail() && cur0 && cur0.id === m.id) shown.params = cur0.params; cur0 = shown;
+    handles.show({ f, o: live.f[1 - e], face: faceOf(e, m), move: detail() ? m : shown, side: side(e), get: (id) => plan.acts[e].p[id] ?? 0, set: (id, v) => setParam(id, v, m.params.find((q) => q.id === id || q.id + 'r' === id)) });
   }
+  function toggleDetail() { if (!plan) return; prefs.detail = !prefs.detail; delete options.detail; savePrefs(); cls(el, 'plain', !detail()); sfx('ui', 'tab'); dock.toggleSway(false); renderDock(); layout(); }
   const changed = () => { plan.dirty = true; if (!plan.run) { plan.run = true; plan.frame = 0; tl.playing(true); } };
   function setAct(i, act) {
     const old = plan.acts[i]; plan.mem[i][old.m] = old.p; act.dx = act.dx || old.dx; act.dy = act.dy || old.dy; plan.acts[i] = act;
     const c = S.moveDef(live.f[i], act.m).cat; if (GROUPS.some((g) => g[0] === c)) plan.group[i] = c;
   }
   function pick(id) {
-    if (!plan) return; const e = plan.edit; if (S.why(live, e, id)) { dock.peek?.(id); sfx('ui', 'no'); return; }
+    if (!plan) return; const e = plan.edit; if (S.why(live, e, id)) { dock.peek?.(id); dock.refuse?.(id); sfx('ui', 'no'); return; }
     if (plan.acts[e].m === id) return; sfx('ui', 'pick'); plan.moved = true;
     setAct(e, mkAct(e, id, plan.mem[e][id])); plan.frame = 0; renderDock(); dock.reveal(1); if (e === plan.me && novice() && live.turn > 2) advise(0);
   }
   function setGroup(g) { if (!plan || plan.group[plan.edit] === g) return; plan.moved = true; plan.group[plan.edit] = g; sfx('ui', 'tab'); renderDock(); }
   function setParam(id, v, q) {
     if (!plan) return; const a = plan.acts[plan.edit]; if (a.p[id] === v) return; a.p[id] = v;
-    if (plan.edit === plan.me && q && isGuard(S.moveDef(live.f[plan.me], a.m))) plan.touched[a.m] = true; // the player has taken over from the automatic match
+    if (plan.edit === plan.me && q && (isGuard(S.moveDef(live.f[plan.me], a.m)) || keyParam(S.moveDef(live.f[plan.me], a.m))?.id !== q.id)) plan.touched[a.m] = true; // the player has taken over from the automatic aim
     changed(); dock.sync();
   }
   function setSway(x, y) { const a = plan.acts[plan.edit]; a.dx = x; a.dy = y; changed(); dock.sync(); }
@@ -267,6 +286,8 @@ export function createMatchView(root, cfg) {
   }
   function recompute() {
     plan.dirty = false; const i = plan.me, a = plan.acts[i], m = S.moveDef(live.f[i], a.m);
+    // aim at what we expect of them, again whenever either choice changes
+    const want = JSON.stringify([a.m, keyParam(m) ? a.p[keyParam(m).id] : 0, plan.acts[1 - i].m, plan.acts[1 - i].p]); if (plan.aimed !== want) { plan.aimed = want; plan.tune = plan.touched[a.m] || S.modeOf(live, live.f[i]) !== 'free' ? null : tune(live, i, clone(a), clone(plan.acts[1 - i])); }
     plan.matchP = null; if (isGuard(m) && S.modeOf(live, live.f[i]) === 'free') { const g = matchGuard(live, i, a, plan.acts[1 - i]); plan.matchP = g; if (g && !plan.touched[a.m]) Object.assign(a.p, g); }
     const fc = plan.fc = forecast(live, plan.acts), o = 1 - i, off = shell.forecast === false, fog = off || fc.veiled[o];
     tl.render(fc, [i, o], { hidden: fog }); tl.say(off ? { text: 'The forecast is switched off in the settings.', tone: 'fog' } : verdict(fc, live, i, names)); hud.preview(live, fog ? null : fc.lost); handles.paths(off ? null : fc, fog ? o : -1);
@@ -279,11 +300,16 @@ export function createMatchView(root, cfg) {
     if (!plan.habit) { setAct(plan.me, mkAct(plan.me, q.value.find((k) => !/^(rupture|brace)$/.test(k.id))?.id || plan.acts[plan.me].m)); plan.home = plan.group[plan.me]; plan.frame = 0; plan.dirty = true; } // start from the first idea, unless a combo is being repeated
     renderDock();
   }
+  /** a few milliseconds of working out the settings nobody wants to think about */
+  function aimIt() {
+    const t0 = performance.now(); let q; do q = plan.tune.next(); while (!q.done && performance.now() - t0 < 4); if (!q.done) return; plan.tune = null; const a = plan.acts[plan.me];
+    if (!q.value || plan.touched[a.m]) return; let moved = false; for (const k in q.value) if (a.p[k] !== q.value[k]) { a.p[k] = q.value[k]; moved = true; } if (moved) { plan.dirty = true; dock.sync(); }
+  }
   function stepPlan(dt) {
-    if (plan.dirty) recompute(); else if (plan.job) think(); if (plan.told > 0 && !paused && (plan.told -= dt) <= 0) turnLast.hidden = true; // said long enough
+    if (plan.dirty) recompute(); else if (plan.tune) aimIt(); else if (plan.job) think(); if (plan.told > 0 && !paused && (plan.told -= dt) <= 0) turnLast.hidden = true; // said long enough
     const L = players.find((p) => p.type === 'remote')?.link, end0 = L && L.deadline ? L.deadline() : 0;
     if (end0) { const left = Math.ceil((end0 - Date.now()) / 1000); if (plan.left !== left) { plan.left = left; hud.lock(plan.me, left > 0 ? `${left} s to choose` : 'Time is up'); } if (left <= 0) { plan.edit = plan.me; commit(); return; } }
-    if (!plan) return; const fc = plan.fc, end = fc.open; let k = plan.frame;
+    if (!plan) return; if (!sign.hidden) placeSign(); const fc = plan.fc, end = fc.open; let k = plan.frame;
     if (plan.run && !paused) {
       if (plan.hold > 0) plan.hold -= dt;
       else { k += (dt / 1000) * 60 * Math.min(1, Math.max(0.4, pace())); if (k >= end) { if (plan.frame >= end) { k = 0; plan.hold = 260; } else { k = end; plan.hold = 700; } } plan.frame = k; }
@@ -295,7 +321,8 @@ export function createMatchView(root, cfg) {
   function commit() {
     if (!plan) return; if (plan.edit !== plan.me) { sfx('ui', 'back'); plan.edit = plan.me; renderDock(); return; }
     if (S.why(live, plan.me, plan.acts[plan.me].m)) return;
-    const p = plan, i = p.me; dock.toggleSway(false); sfx('ui', 'commit'); kept[i] = modeOf(i) === 'stun' ? { act: clone(p.acts[i]), rup: !S.why(live, i, 'rupture') } : null;
+    const p = plan, i = p.me; if (p.tune) { let q, n = 0; do q = p.tune.next(); while (!q.done && n++ < 40); if (q.done && q.value && !p.touched[p.acts[i].m]) Object.assign(p.acts[i].p, q.value); } // whoever is quick gets the same help
+    expect[i] = /free|feint/.test(modeOf(1 - i)) && !p.shown ? p.acts[1 - i].m : null; dock.toggleSway(false); sfx('ui', 'commit'); kept[i] = modeOf(i) === 'stun' ? { act: clone(p.acts[i]), rup: !S.why(live, i, 'rupture') } : null;
     plan = null; handles.clear(); if (hotseat) { dock.message('Locked in', ''); tl.render(null); tl.guess({ who: '', what: '', act: '', theme: side(i), disabled: true }); tl.say({ text: '' }); hud.preview(live, null); } // nothing of a secret choice stays on the page
     p.resolve(S.sanitize(live, i, p.acts[i]));
   }
@@ -313,7 +340,8 @@ export function createMatchView(root, cfg) {
     if (modeOf(i) === 'busy' || (modeOf(i) === 'stun' && live.f[i].st === 'down')) return null;
     try {
       const think = options.think || cfg.think || (await loadBrain()).think;
-      return await think(clone(live), i, { level: players[i].level ?? 1, style: players[i].style, budgetMs: players[i].budgetMs ?? options.aiBudget, memory: seen[1 - i] || undefined });
+      const own = options.teach && cfg.think && await cfg.think(clone(live), i); if (own) return own;
+      return await (options.teach ? (await loadBrain()).think : think)(clone(live), i, { level: players[i].level ?? 1, style: players[i].style, budgetMs: players[i].budgetMs ?? options.aiBudget, memory: seen[1 - i] || undefined });
     } catch (err) { console.error('AI fell back to a simple guess', err); return guesses(live, i, {})[0].act; }
   }
   const remember = (before, used) => { if (brain && brain.observe) for (const i of [0, 1]) if (seen[i]) { try { brain.observe(seen[i], before, used, i); } catch (err) { console.warn(err); } } };
@@ -336,17 +364,18 @@ export function createMatchView(root, cfg) {
   let epoch = 0, seat = -1, bannerGo = null, forced = false;
   for (const p of players) p.link?.onForced?.(() => { if (!plan) return; const q = plan; plan = null; forced = true; dock.toggleSway(false); handles.clear(); q.resolve(FORCED); });
   async function decide() {
-    const mine = ++epoch, acts = [null, null], jobs = [];
+    const mine = ++epoch, acts = [null, null], jobs = [], T = options.teach && /free|feint/.test(modeOf(humans[0])) ? options.teach(live) : null; // may put the stage in order, so before anything is decided
     const far = [0, 1].find((i) => players[i].type === 'remote'), wire = far === undefined ? null : players[far].link;
     const sealed = wire && wire.locked ? wire.locked(live.turn) : null; // decided before a reload, or by the clock
     for (const i of [0, 1]) if (!/hit|block/.test(live.f[i].st)) kept[i] = null;
-    const asked = sealed ? [] : humans.filter((i) => wantsChoice(i));
+    const asked = sealed || T?.pass ? [] : humans.filter((i) => wantsChoice(i));
     for (const i of [0, 1]) if (players[i].type === 'ai') { const show = asked.length > 0; if (show) hud.lock(i, 'Thinking'); jobs.push(aiAct(i).then((a) => { acts[i] = a; if (mine === epoch && show && !play) hud.lock(i, 'Has chosen'); })); }
-    for (const i of humans) if (!asked.includes(i)) acts[i] = again(i);
-    if (asked.length) snaps.push({ state: clone(live), n: log.length, hist: clone(hist), kept: clone(kept), trace: lastTrace });
+    for (const i of humans) if (!asked.includes(i)) acts[i] = T?.pass || again(i);
+    if (asked.length) snaps.push({ state: clone(live), n: log.length, hist: clone(hist), kept: clone(kept), trace: lastTrace, stats: ledger.save() });
+    const table = hotseat && options.open; if (table && asked.length === 2 && live.turn % 2) asked.reverse(); // the open table: no curtain, and they take turns at going first
     for (const i of asked) {
-      if (hotseat && seat !== i) { await pass(i, asked.length === 2 && i === asked[1]); seat = i; }
-      const r = await ask(i); if (dead || ended) return GONE; if (r === UNDO) return UNDO; acts[i] = r === FORCED ? null : r;
+      if (hotseat && !table && seat !== i) { await pass(i, asked.length === 2 && i === asked[1]); seat = i; }
+      const r = await ask(i, table && acts[1 - i], T); if (dead || ended) return GONE; if (r === UNDO) return UNDO; acts[i] = r === FORCED ? null : r;
       if (hotseat) hud.lock(i, 'Has chosen');
     }
     if (far !== undefined) {
@@ -360,7 +389,7 @@ export function createMatchView(root, cfg) {
       if (asked.length) dock.enable(false);
       await Promise.all(jobs); dock.enable(true);
     }
-    if (hotseat && asked.length === 2) await everyone();
+    if (hotseat && !table && asked.length === 2) await everyone();
     return dead || ended ? GONE : acts;
   }
 
@@ -383,26 +412,28 @@ export function createMatchView(root, cfg) {
   let curtainGo = null;
 
   // ───────────────────────── undo, end ─────────────────────────
-  const canUndo = () => vsAI && options.undo !== false && !!plan && snaps.length > 1;
+  const canUndo = () => (vsAI || options.open) && options.undo !== false && !!plan && snaps.length > 1;
   function undo() {
     if (!canUndo()) return; const p = plan; plan = null; epoch++; snaps.pop(); const q = snaps.pop(); // the present turn, then the one before it
-    live = q.state; prev = live; log.length = q.n; hist.splice(0, 2, ...q.hist); lastTrace = q.trace; kept.splice(0, 2, ...q.kept); outro = null;
+    live = q.state; prev = live; log.length = q.n; hist.splice(0, 2, ...q.hist); lastTrace = q.trace; kept.splice(0, 2, ...q.kept); ledger.load(q.stats); drama.clear(); outro = null;
     R.reset?.(live); hud.reset(live); handles.clear(); sfx('ui', 'back'); p.resolve(UNDO);
   }
-  function forfeit() { const i = plan ? plan.me : me0; finish(1 - i, 'forfeit'); }
+  function forfeit() { if (rounds || options.open || options.teach) return finish(-1, 'left'); const i = plan ? plan.me : me0; finish(1 - i, 'forfeit'); }
   let final = null, announce = null;
   function finish(win, reason) {
-    if (ended || dead) return; ended = true; final = { win, log, state: clone(live), reason, replay: { v: 1, ...setup, log }, ...(cfg.setup ? { custom: true } : {}) };
+    if (ended || dead) return; ended = true; final = { win, log, state: clone(live), reason, replay: { v: 1, ...setup, log }, stats: ledger.save(), ...(cfg.setup ? { custom: true } : {}) };
     const p = plan; plan = null; play = null; handles.clear(); tl.playhead(null); el.dataset.dock = 'play'; sfx('hush', false); menu.close(); if (!curtain.hidden) lift(); if (p) p.resolve(GONE);
     if (win < 0) { if (onQuit) onQuit(final); else onEnd(final); return; }
     outro = { t: 0, left: calm() ? 900 : 2600, acc: 0, body: clone(live) };
     const secs = Math.round(live.tick / 60), how = { ko: 'by knockout', time: 'time ran out with more health left', forfeit: 'by forfeit' }[reason] || '';
     const title = win === 2 ? (reason === 'time' ? 'A draw' : 'Both fall') : humans.length === 1 ? (win === me0 ? 'You win' : `${Cap(names[win])} wins`) : `${Cap(names[win])} wins`;
     banner.dataset.side = win === 2 ? 'both' : side(win); banner.replaceChildren(h('strong', { text: title }), h('span', { text: `${win === 2 ? 'Nobody is left standing' : Cap(how)}. ${log.length} ${log.length === 1 ? 'turn' : 'turns'}, ${secs} ${secs === 1 ? 'second' : 'seconds'} of fighting.` }), h('button', { type: 'button', class: 'mv-go', onclick: () => leave() }, h('span', { text: 'Continue' }), h('kbd', { text: keyName('commit') })));
-    cls(turn, 'gone', true); announce = setTimeout(() => { banner.hidden = false; sfx('ui', humans.length === 1 && win !== me0 ? 'lose' : 'win'); banner.querySelector('button').focus({ preventScroll: true }); announce = null; }, reason === 'ko' && !calm() ? 1500 : 250);
+    if (rounds && win < 2) { const w = [...(rounds.won || [0, 0])]; w[win]++; setTimeout(() => { if (!dead) hud.rounds(w, rounds.need, win); }, 700); }
+    if (reason === 'ko') drama.stamp(win === 2 ? 'Both out of breath' : 'Out of breath', win === 2 ? 2 : 1 - win, { weight: 3, sound: 'none', ms: calm() ? 900 : 1500 });
+    cls(turn, 'gone', true); announce = setTimeout(() => { banner.hidden = false; sfx('ui', humans.length === 1 && win !== me0 ? 'lose' : 'win'); banner.querySelector('button').focus({ preventScroll: true }); announce = null; if (rounds || options.teach || options.open) announce = setTimeout(leave, 2100); }, reason === 'ko' && !calm() ? 1500 : 250);
   }
   let left = false;
-  const leave = () => { if (left) return; left = true; sfx('ui', 'commit'); onEnd(final); };
+  const leave = () => { if (left) return; left = true; clearTimeout(announce); sfx('ui', 'commit'); onEnd(final); };
   /** the knockout keeps falling, slowly, on a copy: the recorded final state is not touched */
   function stepOutro(dt) {
     const o = outro; if (o.left > 0) { o.left -= dt; o.acc += (dt / 1000) * 60 * 0.3; while (o.acc >= 1) { o.acc--; prev = clone(o.body); S.step(o.body); if (o.body.stop > 0 && o.t++ > 6) o.body.stop = 0; R.step?.(o.body); runEvents(o.body); } clockT += dt / 3000; }
@@ -417,6 +448,7 @@ export function createMatchView(root, cfg) {
     if (menu.isOpen) { if (k === 'Escape' || is('clear', k)) { menu.back(); eat(); } return; }
     const yes = k === 'Enter' || is('commit', k);
     if (!banner.hidden) { if (yes) { (bannerGo || leave)(); eat(); } return; }
+    if (drama.skip()) return eat();
     if (!curtain.hidden) { if (yes && curtainGo) { curtainGo.click(); eat(); } return; }
     if (is('clear', k) || k === 'p' || k === 'P') { if (plan && dock.swayOpen) dock.toggleSway(false); else if (plan && plan.edit !== plan.me) editSide(plan.me); else openMenu(); return eat(); }
     if (is('help', k) || k === '?') { openMenu('help'); return eat(); }
@@ -436,11 +468,13 @@ export function createMatchView(root, cfg) {
       if (d && live.f[plan.edit].st === 'hit') { if (plan.acts[plan.edit].m !== 'keep') pick('keep'); const a = plan.acts[plan.edit], q = e.shiftKey ? 5 : 25; setSway(clamp(a.dx + d[0] * q, -100, 100), clamp(a.dy + d[1] * q, -100, 100)); return eat(); }
       return;
     }
-    const g = GROUPS[groupKeys().indexOf(u)]; if (g) { if (![...dock.el.querySelectorAll('.mv-tab')].find((t) => t.dataset.g === g[0]).hidden) setGroup(g[0]); return eat(); }
-    if (u === 'S') { if (plan.edit === plan.me) dock.toggleSway(); return eat(); }
+    const g = quick ? null : GROUPS[groupKeys().indexOf(u)]; if (g) { if (![...dock.el.querySelectorAll('.mv-tab')].find((t) => t.dataset.g === g[0]).hidden) setGroup(g[0]); return eat(); }
+    if (u === 'S') { if (plan.edit === plan.me && detail()) dock.toggleSway(); return eat(); }
+    if (u === 'A') { toggleDetail(); return eat(); }
     const ids = dock.ids();
     if (/^[0-9]$/.test(k)) { const id = ids[k === '0' ? 9 : +k - 1]; if (id) pick(id); return eat(); }
     if (k === 'ArrowLeft' || k === 'ArrowRight') { const d = k === 'ArrowLeft' ? -1 : 1, at = ids.indexOf(plan.acts[plan.edit].m); for (let n = 1; n <= ids.length; n++) { const id = ids[(at + d * n + ids.length * 2) % ids.length]; if (!S.why(live, plan.edit, id)) { pick(id); break; } } return eat(); }
+    if (quick && (k === 'ArrowUp' || k === 'ArrowDown')) { editSide(plan.edit === plan.me ? themSide() : plan.me); return eat(); }
     if (k === 'ArrowUp' || k === 'ArrowDown') { const list = GROUPS.map((q) => q[0]).filter((q) => S.allMoves(live.f[plan.edit]).some((m) => m.cat === q && !m.hidden)), at = list.indexOf(plan.group[plan.edit]); setGroup(list[(at + (k === 'ArrowUp' ? -1 : 1) + list.length) % list.length]); return eat(); }
     const nudge = { J: [0, -1], L: [0, 1], K: [1, -1], I: [1, 1], U: [2, -1], O: [2, 1] }[u];
     if (nudge) { nudgeParam(nudge[0], nudge[1], e.shiftKey ? 5 : 1); return eat(); }
@@ -458,7 +492,7 @@ export function createMatchView(root, cfg) {
   const onKeyUp = (e) => { if (e.key === ' ') rush(false); };
   // the same by hand: press and hold the stage while time runs
   const hurry = (e) => { if (play && !e.button && !(e.target.closest && e.target.closest('button,a,input'))) rush(true); }, calmDown = () => rush(false);
-  stage.addEventListener('pointerdown', hurry); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, calmDown);
+  stage.addEventListener('pointerdown', hurry); const skipCard = () => drama.skip(); el.addEventListener('pointerdown', skipCard); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, calmDown);
   addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
 
   // ───────────────────────── the loop ─────────────────────────
@@ -469,9 +503,12 @@ export function createMatchView(root, cfg) {
     if (options.think || cfg.think) { /* the caller brings its own opponent */ } else if (!replay) loadBrain().catch((err) => console.warn('no AI module', err));
     if (replay) {
       for (const acts of replay.log) { if (dead || ended || live.over) break; await playTurn(acts); }
-    } else while (!dead && !ended && !live.over) {
+    } else {
+      if (!lesson && !cfg.log?.length && options.intro !== false) { const n = rounds?.n, last = rounds && rounds.won[0] === rounds.need - 1 && rounds.won[1] === rounds.need - 1; el.dataset.dock = 'play'; await drama.card(options.introText ? options.introTitle || 'Practice round' : n ? (last ? 'Last round' : `Round ${n}`) : names.map(Cap).join(' and '), options.introText ? 'Breathe' : last ? 'One breath left' : 'Hold your breath', options.introText || '', options.introText ? 2600 : 1250); }
+      while (!dead && !ended && !live.over) {
       const acts = await decide(); if (dead || ended) return; if (acts === UNDO) continue; if (acts === GONE) return;
       const t = live.turn; await playTurn(acts); await agree(t);
+      }
     }
     if (!dead && !ended) finish(live.over ? live.win : -1, live.over === 2 ? 'time' : live.over ? 'ko' : 'end');
   }
@@ -490,7 +527,7 @@ export function createMatchView(root, cfg) {
     commit,
     destroy() {
       if (dead) return; dead = true; handles.destroy(); cancelAnimationFrame(raf); clearTimeout(announce); ro.disconnect(); rw.disconnect(); R.setInsets?.({}); removeEventListener('keydown', onKey, true); for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, calmDown); removeEventListener('keyup', onKeyUp, true);
-      dock.destroy(); sfx('ahead', null); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
+      dock.destroy(); drama.destroy(); sign.remove(); sfx('ahead', null); sfx('hush', false); if (plan) { const p = plan; plan = null; p.resolve(GONE); } if (play) { const p = play; play = null; p.resolve(); }
       if (canvas && home) { canvas.style.cssText = home.css; canvas.className = home.cls; home.parent.insertBefore(canvas, home.next && home.next.parentNode === home.parent ? home.next : null); R.resize?.(); }
       el.remove();
     },

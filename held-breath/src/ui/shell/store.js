@@ -10,6 +10,12 @@ export function write(name, v) {
   mem[name] = v;
   try { localStorage.setItem(KEY + name, JSON.stringify(v)); return true; } catch { return false; }
 }
+/** true when nothing of this game has ever been kept here. The match screen writes its own page as soon as it opens, also in a first
+    fight that somebody walked out of, so that one does not count. Where nothing can be kept, every visit is the first */
+export function untouched() {
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('held-breath') && k !== KEY + 'match') return false; } } catch { /* a page that may not look */ }
+  return !Object.keys(mem).length;
+}
 
 export const DEFAULTS = {
   master: 80, sfx: 90, music: 60, speed: 'film', flashes: true, motion: true, text: 100, forecast: true, keys: {}, rev: 2,

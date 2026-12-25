@@ -4,7 +4,7 @@ import { sind, cosd, clamp, approach, sign, overlap, len } from './math.js';
 import { FIGHTERS, OBJECTS, findReaction } from './registry.js';
 import { COMMON } from './common.js';
 import { tickFloor, floorAt, friction, traction, verb, FL, CELLS } from './chem.js';
-import { setMods, modTick, modMove, modDmg, modHit, modParry } from './mods.js'; // mods
+import { setMods, modTick, modMove, modDmg, modHit, modParry, inPlay } from './mods.js'; // mods
 
 export const C = {
   TPS: 60, HALF: 640, CEIL: -620, GRAV: 0.62, MAXFALL: 17, FW: 34, FH: 92, HP: 1000,
@@ -145,6 +145,7 @@ export function isOpen(s) {
 export function why(s, i, id, now = 0) {
   const f = s.f[i], mode = now ? 'free' : modeOf(s, f), m = moveDef(f, id);
   if (!m) return 'Unknown move';
+  if (s.mods && !inPlay(s, f, id)) return 'Not part of a quick duel'; // mods
   if (id === 'keep') return mode === 'feint' || mode === 'late' || mode === 'busy' || mode === 'stun' ? '' : 'You are free to act';
   if (id === 'rupture') return f.st !== 'hit' && f.st !== 'block' ? 'Only while being hit' : f.rupture < C.RUPTURE ? 'Rupture is not ready' : f.fx.frozen ? 'Frozen' : '';
   if (id === 'brace') return f.st === 'hit' ? '' : 'Only while being hit';
@@ -284,7 +285,9 @@ export function strike(s, v, h, src) {
   }
   if (m && m.counter && v.st === 'move') { const r = m.counter(s, v, a, h, src); if (r) return r; }
   const hx = v.x - dir * 10, hy = v.y - 52;
-  const g = guarding(v, h, src.x);
+  let g = guarding(v, h, src.x);
+  // a quick duel has no high and low
+  if (g < 0 && s.mods && s.mods.q) g = 1; // mods
   if (g) {
     const perfect = g === 2, shaky = g === -1;
     if (v.st !== 'block') { const G = typeof m.guard === 'function' ? m.guard(v) : m.guard; v.gd = { level: G.level || '', around: G.around ? 1 : 0 }; }

@@ -26,7 +26,7 @@ export function fightScreen(ctx, arg, setup) {
       view = mountMatch(ctx, area, setup, {
         ...(strip ? { onTurn: (T) => strip.heard(T) } : {}),
         onEnd(replay, r) { if (done) return; done = true; if (setup.onDone) return setup.onDone(replay, r); ctx.watch(replay, { setup: S ? { ...setup, session: null, online: true } : setup }); },
-        onQuit() { if (done) return; done = true; ctx.go(setup.from || 'play'); },
+        onQuit() { if (done) return; done = true; if (setup.onQuit) return setup.onQuit(); ctx.go(setup.from || 'play'); },
       });
     },
     leave() { done = true; strip?.stop(); try { view?.destroy?.(); } catch (err) { console.warn(err); } try { S?.close?.(); } catch (err) { console.warn(err); } },

@@ -204,6 +204,15 @@ def('ui_commit', 2, -19.5, (r) => { // a carved seal pressed through paper onto 
   hiss(x, r, { t, len: 0.07, f: [1500, 800], q: 0.6, env: pluck(0, 0.04), g: 0.22 }); modal(x, { t: t + 0.004, g: 0.05, modes: [[1735, 0.6, 1], [1741, 0.55, 0.7], [4460, 0.3, 0.4]] }); hiss(x, r, { t: t + 0.05, len: 0.16, f: [2300, 3300], q: 0.7, env: pluck(0.03, 0.1), g: 0.025, am: flicker(r, 50, 0.8) }); return x;
 });
 def('ui_turn', 2, -28, (r) => { const x = buf(0.9); modal(x, { g: 0.5, tc: 0.0012, modes: [[655, 0.75, 1], [658.5, 0.7, 0.8], [1790, 0.35, 0.4], [3480, 0.16, 0.15]] }); tap(x, r, 0, 0.12); return x; });
+// the reveal: two boards rush in, meet, and the weaker one gives
+def('ui_whoosh', 2, -25, (r) => { const x = buf(0.3); hiss(x, r, { len: 0.17, f: [500, 2600], q: 0.8, env: (u) => (u < 0.13 ? (u / 0.13) ** 2 : Math.max(0, 1 - (u - 0.13) / 0.04)), g: 0.5 }); return x; });
+def('ui_clash', 3, -13, (r) => { const x = buf(0.85); tone(x, { f0: 150, f1: 48, sw: 0.09, d: 0.34, g: 0.9 }); wood(x, r, 0, 0.7, 0.72); wood(x, r, 0.012, 0.45, 0.95); modal(x, { g: 0.12, tc: 0.0004, modes: [[1210 * jit(r, 0.02), 0.42, 1], [1874, 0.3, 0.7], [3120, 0.18, 0.4]] }); hiss(x, r, { len: 0.09, f: [2400, 900], q: 0.6, env: pluck(0, 0.05), g: 0.3 }); return drive(x, 1.6); });
+def('ui_crack', 2, -15, (r) => { const x = buf(0.6); cracks(x, r, 7, 0, 0.11, 0.6, 1500, 4800); wood(x, r, 0, 0.6, 0.6); tone(x, { f0: 96, f1: 52, d: 0.2, g: 0.5 }); scatter(r, 12, 0.05, 0.36, 1.4, (t, u) => pebble(x, r, t, 0.2 * (1.05 - u), 500, 2200)); return drive(x, 1.4); });
+def('ui_stamp', 3, -16.5, (r) => { const x = buf(0.5); tone(x, { f0: 172, f1: 74, sw: 0.05, d: 0.2, g: 0.85 }); wood(x, r, 0, 0.5, 0.86); hiss(x, r, { len: 0.05, f: [1700, 900], q: 0.6, env: pluck(0, 0.03), g: 0.3 }); return drive(x, 1.4); });
+// you read them right: the stamp, and two clear notes above it
+def('ui_called', 2, -13.5, (r, v) => { const x = buf(1.3); tone(x, { f0: 172, f1: 74, sw: 0.05, d: 0.2, g: 0.6 }); wood(x, r, 0, 0.3, 0.9); for (const [t, f, g] of [[0.015, 784, 0.5], [0.085, 1174.7 * (v ? 1.1225 : 1), 0.62]]) modal(x, { t, g, tc: 0.0006, modes: [[f, 0.5, 1], [f * 2.01, 0.3, 0.35], [f * 3.02, 0.16, 0.2], [f * 5.4, 0.06, 0.12]] }); return x; });
+def('ui_round', 2, -17, (r) => { const x = buf(1.5); skinned(x, r); modal(x, { t: 0.004, g: 0.12, tc: 0.0007, modes: [[392, 0.9, 1], [588, 0.7, 0.7], [1180, 0.4, 0.4]] }); return drive(x, 1.3); });
+function skinned(x, r) { tone(x, { f0: 116, f1: 58, sw: 0.06, a: 0.0015, d: 0.8, g: 0.9 }); modal(x, { g: 0.5, tc: 0.0013, modes: [[95, 0.42, 1], [128, 0.3, 0.8], [211, 0.2, 0.4]] }); hiss(x, r, { len: 0.05, type: 'lp', f: [1100, 300], env: pluck(0.0008, 0.03), g: 0.3 }); }
 def('ui_error', 1, -25, (r) => { const x = buf(0.32); for (const t of [0, 0.095]) { modal(x, { t, g: 0.7, tc: 0.0014, modes: [[176, 0.1, 1], [251, 0.08, 0.8], [612, 0.03, 0.3]] }); hiss(x, r, { t, len: 0.03, type: 'lp', f: 700, env: pluck(0, 0.02), g: 0.2 }); } return x; });
 
 // ───────────────────────── percussion for the music ─────────────────────────

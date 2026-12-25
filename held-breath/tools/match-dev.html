@@ -55,7 +55,7 @@ const types = (Q.get('p') || 'human,ai').split(',');
 const stubThink = async (s, i) => { const L = S.legal(s, i).filter((q) => !q.why && q.id !== 'keep'), m = L.length ? L[Math.floor(Math.random() * L.length)].id : 'keep'; return { m, p: S.defaults(s, i, m), dx: 0, dy: 0, fe: 0 }; };
 const fakeLink = (me) => ({ exchange: async () => { await new Promise((r) => setTimeout(r, 700)); return stubThink(window.view.state(), 1 - me); } });
 const start = () => { window.done = null; window.view = createMatchView(document.getElementById('root'), {
-  match: { a: Q.get('a') || 'earth', b: Q.get('b') || 'air', seed: +(Q.get('seed') || 5), stage: +(Q.get('stage') || 0) },
+  match: { a: Q.get('a') || 'earth', b: Q.get('b') || 'air', seed: +(Q.get('seed') || 5), stage: +(Q.get('stage') || 0), ...(Q.get('quick') ? { mods: { w: ['quick'] } } : {}) },
   players: types.map((type, i) => ({ type, level: +(Q.get('level') || 1), name: Q.get('n' + i) || undefined, link: type === 'remote' ? fakeLink(1 - i) : undefined })),
   renderer, audio, onEnd(r) { window.done = r; console.log('match over', r.win, r.reason, r.log.length); window.view.destroy(); if (!Q.get('once')) start(); }, options: { think: ai ? undefined : stubThink }, ...(window.extra || {}),
 }); };

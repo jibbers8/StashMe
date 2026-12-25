@@ -20,7 +20,7 @@ export const LESSONS = [
   {
     id: 'time', title: 'Time waits for you', blurb: 'Lock in a move and watch time run.', gist: 'Time runs until one of you can act, then it stops and you choose. If the other one is nearly free, they choose in the same turn, and their move begins the instant they recover.', a: 'fire', b: 'water', stage: 2,
     steps: [
-      { say: 'Time is stopped. Pick Step, set how far, then commit.', more: 'Step is under Movement.', hint: ['step'], scene: stand(-170, 120), done: (T) => T.used[0].m === 'step' || 'That works, but find Step under Movement first.', well: 'Time ran, and stopped when you could act again.' },
+      { say: 'Time is stopped. Pick Step, choose Closer, then commit.', more: 'Step is under Movement.', hint: ['step'], scene: stand(-170, 120), done: (T) => T.used[0].m === 'step' || 'That works, but find Step under Movement first.', well: 'Time ran, and stopped when you could act again.' },
       { say: 'Get close enough and land a Flint.', more: 'It is your quickest strike. Step closer again if you need to: nobody is counting.', hint: ['f_flint'], done: (T) => T.hit(1) || (T.used[0].m === 'f_flint' ? 'Too far away. Step closer, then try again.' : false), well: 'Clean hit.' },
     ],
   },
@@ -58,7 +58,7 @@ export const LESSONS = [
   {
     id: 'earth', title: 'Earth: one wall, two uses', blurb: 'Raise it, shatter it, or send it whole.', gist: 'Rock stays until somebody breaks it. Shatterpalm turns a wall into shards, Freight sends it whole, and there are more ways than that.', a: 'earth', b: 'fire', stage: 0,
     steps: [
-      { say: 'You are Dolmen. Raise a wall between you with Rampart.', more: 'Set how far away it comes up.', get hint() { return [rock('Rampart')]; }, scene: stand(-110, 150), done: (T) => slab(T) || 'Pick Rampart and leave a little room in front of you.', well: 'It will stay there until something breaks it.' },
+      { say: 'You are Dolmen. Raise a wall between you with Rampart.', more: 'It comes up between the two of you by itself. Adjust shows every setting, if you want a different spot.', get hint() { return [rock('Rampart')]; }, scene: stand(-110, 150), done: (T) => slab(T) || 'Pick Rampart and leave a little room in front of you.', well: 'It will stay there until something breaks it.' },
       { say: 'Punch through it with Shatterpalm.', more: 'Without a rock it is only a short palm. With one, the whole wall flies at them in pieces.', get hint() { return [rock('Shatterpalm')]; }, done: (T) => (T.used[0].m === rock('Shatterpalm') && T.events.some((e) => e.e === 'gone')) || (T.used[0].m === rock('Shatterpalm') ? 'The wall is out of reach. Try again and raise it closer.' : false), well: 'One wall, and now it is a volley.' },
       { say: 'Here is another wall. This time shove it into them whole, with Freight.', more: 'The slab slides along the floor and takes people with it.', get hint() { return [rock('Freight')]; }, scene: (s) => { stand(-110, 150)(s); let n = 0; playTurn(s, [use(0, rock('Rampart'))(s), still()]); while (modeOf(s, s.f[0]) !== 'free' && n++ < 9) playTurn(s, [null, still()]); }, done: (T) => T.used[0].m === rock('Freight') || 'Pick Freight. It needs the wall in front of you.', well: 'Same wall, different answer.' },
     ],
@@ -66,15 +66,15 @@ export const LESSONS = [
   {
     id: 'water', title: 'Water: soak, then freeze', blurb: 'Two moves that are worth more together.', gist: 'Water does little until it changes. Soaked people freeze to the floor, puddles turn to ice, and all of it can be called back.', a: 'water', b: 'fire', stage: 1,
     steps: [
-      { say: 'You are Ondra. Soak them with Lash.', more: 'It hits hardest at the tip, so set its reach to where they stand.', hint: ['w_lash'], scene: stand(-75, 75), done: (T) => T.state.f[1].fx.wet > 0 || 'They are still dry. Aim Lash at them, with Flow switched on.', well: 'They are dripping, and so is the floor.' },
+      { say: 'You are Ondra. Soak them with Lash.', more: 'It hits hardest at the tip, and it reaches for them by itself.', hint: ['w_lash'], scene: stand(-75, 75), done: (T) => T.state.f[1].fx.wet > 0 || 'They are still dry. Aim Lash at them, with Flow switched on.', well: 'They are dripping, and so is the floor.' },
       { say: 'Quick, before they dry: Snap Freeze.', more: 'It freezes everything wet inside the square, people included.', hint: ['w_snap'], done: (T) => T.state.f[1].fx.root > 0 || T.state.f[1].fx.frozen > 0 || (T.used[0].m === 'w_snap' ? 'It missed them. Put the square right on top of them.' : false), well: 'Their feet are frozen to the floor.' },
       { say: 'They cannot step away. Hit them with anything that reaches.', hint: ['w_lash'], done: (T) => T.hit(1) || 'That fell short. Lash reaches them from here.', well: 'That is the rhythm: wet, cold, hit.' },
     ],
   },
   {
-    id: 'breath', title: 'Feint and Breath', blurb: 'Start a move and change your mind.', gist: 'A Breath buys the right to stop: early with a feint, late with an exhale. A feint that connects gives the Breath back.', a: 'fire', b: 'water', stage: 3,
+    id: 'breath', title: 'Feint and Breath', blurb: 'Start a move and change your mind.', gist: 'A Breath buys the right to stop: early with a feint, late with an exhale. A feint that connects gives the Breath back.', a: 'fire', b: 'water', stage: 3, detail: true,
     steps: [
-      { say: 'Pick Lance Heel, switch on Feint, and commit.', more: 'The feint costs one Breath. You may drop the kick if a turn opens before it lands.', hint: ['f_lance'], hintFeint: true, scene: stand(-34, 34), foe: use(1, 'wait', { n: 5 }), done: (T) => T.used[0].fe === 1 || 'Switch on Feint before you commit.', well: 'They moved first, so time stopped in the middle of your kick.' },
+      { say: 'Pick Lance Heel, switch on Feint, and commit.', more: 'Feint only shows while Adjust is on, as it is here. It costs one Breath. You may drop the kick if a turn opens before it lands.', hint: ['f_lance'], hintFeint: true, scene: stand(-34, 34), foe: use(1, 'wait', { n: 5 }), done: (T) => T.used[0].fe === 1 || 'Switch on Feint before you commit.', well: 'They moved first, so time stopped in the middle of your kick.' },
       { say: 'They saw the kick and now they will guard. Drop it and throw them instead.', more: 'Choosing something new cancels the kick. Your throw is Brand.', hint: ['grab'], foe: use(1, 'guard'), done: (T) => T.used[0].m === 'grab' || 'Do not finish the kick. Pick Brand.', well: 'They guarded a kick that never came.' },
       { say: 'Here you set off Flashpoint and nobody was there. Spend a Breath: Exhale.', more: 'A big miss leaves you open for a long time. Exhaling cuts it short, so you are ready before they reach you.', hint: ['exhale'], scene: (s) => { stand(-130, 130)(s); playTurn(s, [use(0, 'f_flash')(s), act('wait', { n: 9 })]); }, foe: use(1, 'step', { d: 120 }), done: (T) => T.used[0].m === 'exhale' || 'Pick Exhale.', well: 'Four ticks later you can act again.' },
     ],

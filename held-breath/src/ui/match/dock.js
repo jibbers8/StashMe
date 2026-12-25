@@ -2,7 +2,8 @@
 import * as S from '../../sim/index.js';
 import { h, say, cls, icon } from './dom.js';
 import { widget, padWidget } from './params.js';
-import { facts, kindOf, isExact, speedWord, plain } from './words.js';
+import { facts, kindOf, isExact, speedWord, plain, about, KIND } from './words.js';
+import { keyParam, presets } from './auto.js';
 import { fit, line, sprite } from './pix.js';
 
 export const GROUPS = [['strike', 'Strikes', 'Q'], ['element', 'Element', 'W'], ['move', 'Movement', 'E'], ['guard', 'Defence', 'R'], ['super', 'Supers', 'T']];
@@ -34,10 +35,11 @@ export function createDock(renderer, cb, keyName) {
   const feint = h('button', { type: 'button', class: 'mv-x', 'aria-pressed': 'false', onclick: () => cb.feint(), 'data-tip': 'Spend one Breath now. If the other side can act while you are still winding up, you may drop this move for something else. You get the Breath back if it connects.' }, h('i', { class: 'mv-box' }), h('span', { text: 'Feint' }), h('i', { class: 'mv-pip on small' }), kbd(''));
   const swayBtn = h('button', { type: 'button', class: 'mv-x', 'aria-expanded': 'false', onclick: () => cb.swayOpen(), 'data-tip': 'If you get hit this turn, Sway pushes you this way. It matters more the longer a combo goes on.' }, h('i', { class: 'mv-dotpad' }, h('b')), h('span', { text: 'Sway' }), kbd('S'));
   const swayPop = h('div', { class: 'mv-swaypop', hidden: true });
+  const adjust = h('button', { type: 'button', class: 'mv-x mv-adjust', 'aria-pressed': 'false', onclick: () => cb.adjust(), 'data-tip': 'Moves aim themselves at what you think they will do. Adjust shows every setting, for when you know better.' }, h('span', { text: 'Adjust' }), kbd('A'));
   const go = h('button', { type: 'button', class: 'mv-go', onclick: () => cb.commit() }, h('span'), kbd(''));
   const info = h('button', { type: 'button', class: 'mv-info', 'aria-pressed': 'false', 'aria-label': 'What this move does', onclick: () => { told = !told; info.setAttribute('aria-pressed', told); cls(panel, 'info', told); } }, h('span', { text: '?' }));
   const panel = h('div', { class: 'mv-panel' }, h('div', { class: 'mv-phead' }, pname, pcost, strip, info), params, note, pdesc); let told = false; // the text takes the place of the numbers: on hover, on focus or on demand
-  const foot = h('div', { class: 'mv-foot' }, h('div', { class: 'mv-extras' }, feint, swayBtn, swayPop), go);
+  const foot = h('div', { class: 'mv-foot' }, h('div', { class: 'mv-extras' }, adjust, feint, swayBtn, swayPop), go);
   const pick = h('div', { class: 'mv-pick' }, h('div', { class: 'mv-bar' }, title, h('div', { class: 'mv-tabs', role: 'tablist' }, tabs)), h('div', { class: 'mv-list' }, quick, cards));
   const tri = ring(), right = h('div', { class: 'mv-right' }, foot, panel), planView = h('div', { class: 'mv-plan' }, pick, right);
   const big = h('div', { class: 'mv-big', hidden: true }), show = h('div', { class: 'mv-reveal', hidden: true });
@@ -61,7 +63,7 @@ export function createDock(renderer, cb, keyName) {
     if (!P) return; const f = P.state.f[P.side], id = hover && hover !== P.act.m ? hover : P.act.m, m = S.moveDef(f, id); if (!m) return;
     tri.set(kindOf(m), ...inks());
     const off = P.why(id), peek = id !== P.act.m; cls(panel, 'peek', peek);
-    say(pname, m.name); cb.about?.(P.side, `${m.name} ${m.desc || ''}`); pcost.replaceChildren(...costIcons(m).filter(Boolean)); say(pdesc, (off && id !== 'keep' ? off + '. ' : '') + (id === 'keep' ? `Carry on with ${f.m ? S.moveDef(f, f.m).name : 'what you are doing'}.` : plain(m.desc || ''))); cls(pdesc, 'off', off && id !== 'keep');
+    say(pname, m.name); cb.about?.(P.side, `${m.name} ${m.desc || ''}`); pcost.replaceChildren(...costIcons(m).filter(Boolean)); say(pdesc, (off && id !== 'keep' ? off + '. ' : '') + (id === 'keep' ? `Carry on with ${f.m ? S.moveDef(f, f.m).name : 'what you are doing'}.` : about(m, !!P.flat, P.detail))); cls(pdesc, 'off', off && id !== 'keep');
     let tot = m.total || 0; if (!peek && typeof m.len === 'function') { try { const g = S.clone(f); g.p = P.act.p; tot = m.len(P.state, g); } catch { /* keep the nominal length */ } }
     const a = Math.min(m.startup, tot), b = Math.min(m.active, Math.max(0, tot - a)), c = Math.max(0, tot - a - b), moving = m.cat === 'move';
     if (!tot || m.cat === 'sys') { strip.replaceChildren(); return; }
@@ -71,8 +73,14 @@ export function createDock(renderer, cb, keyName) {
     strip.replaceChildren(m.id === 'wait' ? '' : h('b', { class: 'mv-spw', text: speedWord(m) }), ...kids);
   }
   const ctx = (q) => ({ get: (id) => P.act.p[id] ?? 0, set: (id, v) => cb.param(id, v, q), face: P.face });
+  /** one setting said as two or three answers instead of a scale */
+  function answers(q, list) {
+    const bs = list.map(([t, v]) => h('button', { type: 'button', class: 'mv-opt', onclick: () => cb.param(q.id, v, q), text: t })), near = () => { const v = P.act.p[q.id] ?? 0; return list.reduce((a, b, k) => (Math.abs(b[1] - v) < Math.abs(list[a][1] - v) ? k : a), 0); };
+    return { el: h('div', { class: 'mv-opts mv-say', role: 'group', 'aria-label': q.name }, bs), sync() { const n = near(); bs.forEach((b, k) => { cls(b, 'on', k === n); b.setAttribute('aria-pressed', k === n); }); } };
+  }
   function buildParams() {
-    const m = S.moveDef(P.state.f[P.side], P.act.m); widgets = m.params.slice(0, 3).map((q) => ({ q, w: widget(q, ctx(q)) }));
+    const f = P.state.f[P.side], m = S.moveDef(f, P.act.m), key = keyParam(m), say_ = !P.detail && key && presets(P.state, P.side, m, key);
+    widgets = P.detail ? m.params.slice(0, 3).map((q) => ({ q, w: widget(q, ctx(q)) })) : key ? [{ q: key, w: say_ ? answers(key, say_) : widget(key, ctx(key)) }] : [];
     params.replaceChildren(...widgets.map((x) => x.w.el)); params.dataset.n = widgets.length; cls(panel, 'bare', !widgets.length); told = false; cls(panel, 'info', false); info.setAttribute('aria-pressed', 'false');
     params.classList.toggle('dial', widgets.some((x) => x.q.type === 'aim'));
   }
@@ -83,16 +91,17 @@ export function createDock(renderer, cb, keyName) {
     /** full redraw for a new side, group or turn. p: {state, side, mine, name, act, face, group, keep, why(id), quick:[..], canFeint, sway, go, feintHint} */
     plan(p) {
       P = p; hover = null; planView.hidden = false; big.hidden = true; show.hidden = true; el.dataset.mode = 'plan'; bigPad = null;
-      const f = p.state.f[p.side]; say(title, p.title); cls(el, 'guessing', !p.mine);
+      const f = p.state.f[p.side]; say(title, p.title); cls(el, 'guessing', !p.mine); cls(el, 'plain', !p.detail); cls(el, 'flat', p.flat); adjust.setAttribute('aria-pressed', p.detail ? 'true' : 'false');
       const all = S.allMoves(f).filter((m) => !m.hidden);
       tabs.forEach((t, k) => { if (p.keys) say(t.lastChild, p.keys[k]); const id = GROUPS[k][0], ms = all.filter((m) => m.cat === id), ok = ms.filter((m) => !p.why(m.id)).length; t.hidden = !ms.length; t.setAttribute('aria-selected', p.group === id); cls(t, 'on', p.group === id); cls(t, 'none', !ok); cls(t, 'has', S.moveDef(f, p.act.m).cat === id); });
       const tip = new Map((p.hints || []).map((q) => [q.id, q.why])), first = [...(p.extra || []).filter((id) => !tip.has(id)), ...tip.keys()].map((id) => card(f.kind, S.moveDef(f, id)));
-      const list = [...first, ...all.filter((m) => m.cat === p.group && !tip.has(m.id)).map((m) => card(f.kind, m))]; let n = 0;
+      // a quick duel has eight moves and shows them all, always in the same place
+      const list = p.flat ? p.flat.filter((id) => all.some((m) => m.id === id) || S.COMMON[id]).map((id) => card(f.kind, S.moveDef(f, id))) : [...first, ...all.filter((m) => m.cat === p.group && !tip.has(m.id)).map((m) => card(f.kind, m))]; let n = 0;
       if (p.keep) { const c = card(f.kind, S.COMMON.keep); say(c.el.querySelector('.mv-cname'), 'Keep going'); list.unshift(c); }
       for (const c of list) {
-        const id = c.el.dataset.id, off = p.why(id); n++; cls(c.el, 'off', off); c.el.setAttribute('aria-disabled', off ? 'true' : 'false'); const why = tip.get(id) || ''; c.why.hidden = !why; say(c.why, why); c.sub.replaceChildren(...(off || id === 'keep' ? [off || (f.m ? S.moveDef(f, f.m).name : '')] : speed(facts(c.m)).filter(Boolean))); say(c.num, n < 10 ? String(n) : n === 10 ? '0' : '');
+        const id = c.el.dataset.id, off = p.why(id); n++; cls(c.el, 'off', off); c.el.setAttribute('aria-disabled', off ? 'true' : 'false'); const why = tip.get(id) || ''; c.why.hidden = !why || (p.flat && !p.lead); say(c.why, why); cls(c.el, 'look', p.lead && p.lead.includes(id)); c.sub.replaceChildren(...(p.flat && id !== 'keep' ? [h('span', { class: 'mv-kind ' + (kindOf(c.m) || c.m.cat), text: off || KIND(c.m) })] : off || id === 'keep' ? [off || (f.m ? S.moveDef(f, f.m).name : '')] : speed(facts(c.m)).filter(Boolean))); say(c.num, n < 10 ? String(n) : n === 10 ? '0' : '');
       }
-      cards.replaceChildren(...list.flatMap((c, k) => (first.length && k === first.length ? [h('i', { class: 'mv-sep' }), c.el] : [c.el]))); cards.dataset.n = list.length; cls(cards, 'many', list.length > 8);
+      cards.replaceChildren(...list.flatMap((c, k) => (!p.flat && first.length && k === first.length ? [h('i', { class: 'mv-sep' }), c.el] : [c.el]))); cards.dataset.n = list.length; cls(cards, 'many', list.length > 8);
       quick.hidden = p.mine; if (!p.mine) quick.replaceChildren(h('span', { class: 'mv-ql', text: 'Quick guess' }), ...p.quick.map((q) => h('button', { type: 'button', class: 'mv-q', 'data-id': q.act.m, onclick: () => cb.quick(q) }, h('b', { text: S.moveDef(f, q.act.m).name }), h('span', { text: q.why }))));
       buildParams(); api.sync();
     },
@@ -102,8 +111,8 @@ export function createDock(renderer, cb, keyName) {
       for (const c of cards.children) { const on = c.dataset.id === P.act.m; cls(c, 'on', on); c.setAttribute('aria-selected', on); }
       for (const c of quick.querySelectorAll('.mv-q')) cls(c, 'on', c.dataset.id === P.act.m);
       for (const x of widgets) { x.w.sync(); if (x.w.note) { const t = P.noteFor(x.q); x.w.note.hidden = !t; if (t && x.w.note.dataset.t !== t.text) { x.w.note.dataset.t = t.text; x.w.note.replaceChildren(t.icon ? icon(t.icon, 2) : '', h('span', { text: t.text }), t.fix ? h('button', { type: 'button', class: 'mv-link', onclick: t.fix, text: t.fixText }) : ''); } } }
-      feint.hidden = !P.mine || !P.canFeint; feint.setAttribute('aria-pressed', P.act.fe ? 'true' : 'false'); note.hidden = !(P.mine && P.act.fe); if (!note.hidden) say(note, 'Feint: costs 1 Breath. You may drop this move while it is still winding up.');
-      swayBtn.hidden = !P.mine; const s = P.act.dx || P.act.dy; cls(swayBtn, 'set', s); swayBtn.querySelector('b').style.transform = `translate(${P.act.dx * 0.06}px, ${P.act.dy * 0.06}px)`; if (swayW) swayW.sync();
+      feint.hidden = !P.mine || !P.canFeint || !P.detail; adjust.hidden = !P.mine || !!P.flat && !P.canAdjust; feint.setAttribute('aria-pressed', P.act.fe ? 'true' : 'false'); note.hidden = !(P.mine && P.act.fe); if (!note.hidden) say(note, 'Feint: costs 1 Breath. You may drop this move while it is still winding up.');
+      swayBtn.hidden = !P.mine || !P.detail; const s = P.act.dx || P.act.dy; cls(swayBtn, 'set', s); swayBtn.querySelector('b').style.transform = `translate(${P.act.dx * 0.06}px, ${P.act.dy * 0.06}px)`; if (swayW) swayW.sync();
       say(go.firstChild, P.mine ? (P.act.fe ? 'Commit as a feint' : 'Commit') : 'Use this guess'); say(go.lastChild, keyName('commit')); say(feint.lastChild, keyName('feint')); cls(go, 'back', !P.mine); go.disabled = !!P.why(P.act.m); describe();
     },
     reveal(card_) { const on = cards.querySelector('.on'); if (!on) return; const a = on.getBoundingClientRect(), b = cards.getBoundingClientRect(), d = a.left < b.left ? a.left - b.left - 8 : a.right > b.right ? a.right - b.right + 8 : 0; if (d) cards.scrollBy({ left: d, behavior: card_ ? 'smooth' : 'auto' }); /* never scrollIntoView: it also scrolls the whole game while the deck is off screen */ },
@@ -133,6 +142,8 @@ export function createDock(renderer, cb, keyName) {
       if (bigPad) bigPad.sync(); tri.set('', ...inks());
     },
     message(t, sub) { planView.hidden = true; big.hidden = true; show.hidden = false; el.dataset.mode = 'wait'; P = null; show.replaceChildren(h('div', { class: 'mv-msg' }, h('strong', { text: t }), sub ? h('span', { text: sub }) : null)); },
+    /** the row shakes its head: that one cannot be picked now */
+    refuse(id) { const c = cards.querySelector(`[data-id="${id}"]`); if (!c) return; c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); },
     /** read about a move that cannot be picked right now (touch has no hover) */
     peek(id) { hover = id; describe(); },
     ids: () => [...cards.children].map((c) => c.dataset.id).filter(Boolean),

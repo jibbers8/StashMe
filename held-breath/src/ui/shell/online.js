@@ -16,7 +16,7 @@ export function onlineScreen(ctx) {
   const body = h('div.sh-online'), note = h('p.sh-note', { role: 'status' }); let off = null, session = null, unwatch = [], handed = false;
   const el = page(ctx, 'Online', { lede: 'Play somebody on another machine. Neither of you sees the other\u2019s choice until both are locked in.' }, body);
   if (!net?.capabilities) {
-    put(body, h('p.sh-line', null, 'Online play is not part of this copy.'), h('p.sh-gone-note', null, 'You can still fight somebody next to you on one screen, or send each other finished fights as replay codes.'), h('div.sh-row', null, button('Two players', () => ctx.go('two')), button('Replays', () => ctx.go('replays'), 'sh-ghost')));
+    put(body, h('p.sh-line', null, 'Online play is not part of this copy.'), h('p.sh-gone-note', null, 'You can still fight somebody next to you on one screen, or send each other finished fights as replay codes.'), h('div.sh-row', null, button('Two players', () => ctx.go('duo')), button('Replays', () => ctx.go('replays'), 'sh-ghost')));
     return { el, back: '' };
   }
   const keep = () => write('online', me);

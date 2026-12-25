@@ -148,6 +148,21 @@ export function facts(m) {
 }
 /** strike beats throw, throw beats guard, guard beats strike: which of the three a move is, or '' */
 export const kindOf = (m) => (!m ? '' : m.ai && m.ai.role === 'grab' ? 'throw' : m.guard ? 'guard' : m.cat === 'strike' || m.cat === 'super' || (m.cat === 'element' && (m.hits || (m.ai && /poke|heavy|zone|launch/.test(m.ai.role)))) ? 'strike' : '');
+/** what a move is, in one word */
+export const KIND = (m) => ({ strike: 'Strike', throw: 'Throw', guard: 'Guard' }[m.cat === 'super' ? '' : kindOf(m)] || { super: 'Super', move: 'Move', element: 'Setup' }[m.cat] || '');
+/** the moves of a quick duel, one breath each: what it does and when to want it */
+const QUICK_SAY = {
+  guard: 'Stops any strike. Throws go straight through it.', grab: 'Grabs them, even through a guard. A strike beats it.', step: 'Move without attacking. Get close, or get away.',
+  plunge: 'Drop straight down.', wait: 'Hang in the air a moment longer.',
+  e_gravel: 'Your fastest hit. Only works up close.', e_rampart: 'Raise a wall of rock. It stays until something breaks it.', e_palm: 'Punch the nearest wall and it flies at them in pieces.', e_riser: 'A pillar shoots up under their feet, from any distance.', e_landmark: 'The ground itself heaves up and throws them.',
+  w_palm: 'Your fastest hit. A push from up close.', w_lash: 'A long whip of water. It leaves them soaked.', w_snap: 'Freezes whatever is wet. Soaked feet stick to the floor.', w_breaker: 'A slow, heavy wave that carries them away.', w_tide: 'All your water comes home and floods the floor.',
+  f_flint: 'Your fastest hit. A snap punch from up close.', f_lance: 'A long burning kick. Reaches far and lights the floor.', f_wheel: 'A ring of fire rolls at them and lights the floor.', f_kickoff: 'Ride a jet of fire in any direction. The exhaust burns.', f_crown: 'Every fire on the stage erupts at once.',
+  a_brush: 'Your fastest hit. Shoves them away.', a_pin: 'A whirling kick. The faster you are, the harder it lands.', a_still: 'Stops dead and lets all your speed out in one burst.', a_lift: 'The air under them rushes up and takes them along.', a_everything: 'One breath that blows everything off the stage.',
+};
+/** what to say about a move: the short version unless every setting is on the table */
+export const about = (m, quick, full) => (quick && QUICK_SAY[m.id]) || (full ? plain(m.desc || '') : gist(plain(m.desc || ''), 80));
+/** what beats what, in words: 'Strike beats throw' */
+export const BEATS = { strike: 'throw', throw: 'guard', guard: 'strike' };
 /** rule texts written with numbers of ticks, in plain words */
 export const plain = (t) => (exact ? t : t.replace(/\bthe tick\b/g, 'the moment').replace(/\bevery \d+ ticks?\b/g, 'every moment').replace(/\b(\d+) ticks? (late|sooner|earlier|later|longer|faster)\b/g, (_, n, x) => (n < 3 ? 'a little ' : '') + x).replace(/\b(for|within|after|in|lasts) (\d+) ticks?\b/g, (_, a, n) => `${a} ${n < 20 ? 'a moment' : n < 80 ? 'about a second' : 'a few seconds'}`).replace(/\b(\d+) ticks?\b/g, (_, n) => (n < 20 ? 'a moment' : n < 80 ? 'about a second' : 'a few seconds')));
 /** the first sentence or two of a gauge's own hint, short enough for one line */

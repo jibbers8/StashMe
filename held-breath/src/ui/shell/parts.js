@@ -1,9 +1,9 @@
 // Controls shared by several screens.
-import { h, button } from './dom.js';
+import { h, button, sharp } from './dom.js';
 
 import { icon, backdrop } from './pix.js';
 
-export const back = (ctx, to = '', label = 'Back') => h('button.sh-back', { type: 'button', 'data-sound': 'back', onclick: () => ctx.go(...[].concat(to)) }, icon('back', 2), label);
+export const back = (ctx, to = '', label = 'Back') => h('button.sh-back', { type: 'button', 'data-sound': 'back', onclick: () => ctx.out(to) }, icon('back', 2), label);
 
 /** page frame: a full colour field, a big heading, a way back */
 export function page(ctx, title, { to = '', lede, wide } = {}, ...kids) {
@@ -32,5 +32,10 @@ export function toggle(label, on, onpick, note) {
   const b = h('button.sh-toggle', { type: 'button', role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => { on = !on; b.setAttribute('aria-checked', on ? 'true' : 'false'); onpick(on); } },
     h('span.sh-toggle-t', null, h('span.sh-toggle-l', null, label), note && h('span.sh-toggle-n', null, note)), h('span.sh-knob', { 'aria-hidden': 'true' }));
   return b;
+}
+/** a standing figure on its own colour, drawn while the screen is open */
+export function figure(ctx, kind, opt) {
+  const art = h('canvas.sh-portrait', { 'aria-hidden': 'true' }), o = { kind, look: 0, flip: false, ...opt };
+  return { art, o, draw(t) { sharp(art); try { ctx.renderer?.portrait?.(art, o.kind, { t, flip: o.flip, look: o.look }); } catch (err) { console.warn(err); ctx.stage.idle(); } } };
 }
 export { button, icon, backdrop };

@@ -5,21 +5,21 @@
 //     dir     degrees in the WORLD: 0 = right, 90 = up, 180 = left (dir: 1 / -1 is read as right / left)
 //     spread  full cone in degrees (360 = all round); speed px per tick; vx, vy are added to every particle
 //     size    world px; life ticks; grav px per tick^2 (negative rises); back: 1 draws behind the fighters
-//     kinds   dust chips spark flame smoke drop splash shard frost gust steam ember ink
+//     kinds   dust chips spark flame smoke drop splash shard frost gust steam ember ink, and three that sink slowly: ash leaf fall
 //     Things do not fade: puffs shrink and break up, chips and shards settle and stay as crumbs for a few turns.
 //  ring(x, y, { r0, r1, life, color, w, flat })   flat 0..1 squashes it onto the floor
 //  bolt(x0, y0, x1, y1, { color, w, life, bend: [x, y] | px })   lightning; bend is a way-point or a sideways offset
 //  flash(x, y, r, color, life)      a hard star of light, white core
 //  streak(pts, { color, w, life, edge })  tapered slash that thins out; pts are copied. edge: colour of a dark contour (rings take it too)
 //  scoop(x, y, { dir, len, w, life, go, side, cols, back })  a thick rolled gust that travels `go` px along dir. cols = [light, mid, shade, edge]
-//  shake(0..1)                      adds camera trauma;  kick(dx, dy) shoves the camera once
+//  shake(0..1, dx, dy)              adds camera trauma, along a direction if one is given;  kick(dx, dy) shoves the camera once
 //  decal(x, kind, { w, color, life })   floor marks: crack scorch wet frost dent
 import { hash, TAU } from './draw.js';
 import { idx, step as tone, I, INKI } from './palette.js';
 import { BAYER } from './pixel.js';
 
 // n, speed, spread, dir, size, life, grav, drag, colours (one is picked per particle)
-const { bone, stone, clay, sea, frost: ice, fire, wind, char } = I;
+const { bone, stone, clay, sea, frost: ice, fire, wind, char, leaf } = I;
 const K = {
   dust: [8, 2.2, 120, 90, 8, 26, -0.02, 0.9, [stone[4], stone[5]]], chips: [8, 5, 130, 90, 4.4, 46, 0.42, 0.99, [stone[2], stone[3], stone[4]]],
   spark: [10, 8, 360, 0, 2.2, 14, 0.12, 0.9, [fire[5], fire[4], bone[5]]], flame: [8, 2.4, 60, 90, 9, 20, -0.09, 0.94, [fire[4]]],
@@ -27,7 +27,8 @@ const K = {
   splash: [16, 6, 120, 90, 3.6, 34, 0.36, 0.985, [sea[4], sea[5], sea[3]]], shard: [9, 5.5, 360, 0, 6, 40, 0.36, 0.99, [ice[2], ice[1], bone[5]]],
   frost: [10, 1.1, 360, 0, 3, 40, -0.004, 0.95, [ice[2], bone[5]]], gust: [7, 7, 24, 0, 26, 18, 0, 0.95, [wind[4], wind[3], bone[5]]],
   steam: [6, 1, 90, 90, 12, 60, -0.022, 0.965, [bone[5], bone[4]]], ember: [8, 1.8, 100, 90, 2, 60, -0.03, 0.97, [fire[5], fire[3], fire[4]]],
-  ink: [9, 6, 160, 0, 3, 24, 0.3, 0.96, [INKI]],
+  ink: [9, 6, 160, 0, 3, 24, 0.3, 0.96, [INKI]], ash: [6, 0.6, 360, 0, 2, 240, 0.02, 0.975, [fire[4], fire[3], fire[5], char[4]]],
+  leaf: [5, 0.8, 360, 0, 3.4, 260, 0.03, 0.97, [leaf[2], leaf[3], leaf[4], wind[3], leaf[3]]], fall: [6, 0.5, 360, 0, 2, 200, 0.026, 0.97, [stone[4], stone[5], bone[4]]],
 };
 const BACKISH = { dust: 1, smoke: 1, steam: 1 }, BOUNCE = { chips: 0.34, shard: 0.3 }, WET = { drop: 1, splash: 1 }, FLAME = [fire[5], fire[5], fire[4], fire[3], fire[3], fire[2], fire[1]];
 const N = 600, CRUMBS = 190;
@@ -43,7 +44,7 @@ export function createFx() {
   const settle = (x, s, c, L = 1500) => { const q = C[crumb]; crumb = (crumb + 1) % CRUMBS; q.x = x; q.d = 1 + R() * 9; q.s = s; q.c = c; q.L = L * (0.6 + R() * 0.8); };
 
   const fx = {
-    trauma: 0, kx: 0, ky: 0,
+    trauma: 0, kx: 0, ky: 0, ax: 1, ay: 0.75,
     burst(kind, x, y, o = {}) {
       const d = K[kind] || K.dust, k = K[kind] ? kind : 'dust';
       let n = Math.round((o.n ?? d[0]) * dens); if ((o.n ?? d[0]) > 0 && n < 1) n = R() < dens ? 1 : 0; n = Math.min(80, n);
@@ -62,7 +63,7 @@ export function createFx() {
     flash(x, y, r = 60, color = '#ffea8c', life = 8) { put(flashes, { x, y, r, c: idx(color), L: Math.max(3, life) }, 20); },
     streak(pts, o = {}) { if (pts && pts.length > 1) put(streaks, { p: pts.map((q) => [q.x ?? q[0], q.y ?? q[1]]), c: idx(o.color ?? '#fdf6e3'), w: o.w ?? 9, L: o.life ?? 9, b: o.back ?? 0, e: o.edge ? idx(o.edge) : 0 }, 30); },
     scoop(x, y, o = {}) { const a = (-(o.dir ?? 0) * Math.PI) / 180; put(scoops, { x, y, a, l: o.len ?? 50, w: o.w ?? 10, go: o.go ?? 40, d: o.side ?? 1, L: o.life ?? 14, c: (o.cols || ['#fdf6e3', '#b6a7e4', '#8475c0', '#2e2850']).map(idx), b: o.back ?? 0 }, 18); },
-    shake(a = 0.3) { fx.trauma = Math.min(1, fx.trauma + a); },
+    shake(a = 0.3, dx, dy) { fx.trauma = Math.min(1, fx.trauma + a); const l = dx || dy ? Math.sqrt(dx * dx + dy * dy) : 0; fx.ax = l ? 0.3 + (0.85 * Math.abs(dx)) / l : 1; fx.ay = l ? 0.3 + (0.85 * Math.abs(dy)) / l : 0.75; },
     kick(dx = 0, dy = 0) { fx.kx += dx; fx.ky += dy; },
     decal(x, kind = 'crack', o = {}) { put(decals, { x, k: kind, L: o.life ?? 900, w: o.w ?? 60, c: o.color ? idx(o.color) : 0 }, 26); },
     /** leave rubble lying on the floor */
@@ -78,7 +79,7 @@ export function createFx() {
         if (p.y > 0 && p.vy > 0) {
           if (BOUNCE[p.k]) { p.y = 0; p.vy *= -BOUNCE[p.k]; p.vx *= 0.6; p.w *= 0.5; if (Math.abs(p.vy) < 0.7) { p.vy = 0; p.g = 0; p.w = 0; p.vx = 0; } }
           else if (WET[p.k]) { p.on = 0; if (p.h < 34) put(rings, { x: p.x, y: 2 + (p.h % 6), r0: 1, r1: 5 + p.s * 2, L: 12, c: p.c, w: 1.4, f: 0.72, b: 1 }, 28); }
-          else if (p.g > 0) { p.y = 0; p.vy = 0; } else p.y = 0;
+          else if (p.g > 0) { p.y = 0; p.vy = 0; if (p.g < 0.04) p.vx = 0; } else p.y = 0;
         }
       }
       for (const L of [scoops, rings, bolts, flashes, streaks, decals]) { let j = 0; for (const q of L) { q.t += L === decals ? 1 : r; if (q.t < q.L) L[j++] = q; } L.length = j; }
@@ -176,6 +177,11 @@ case 'chips': { // a broken stone: chipped corners, lit from above, dark below. 
     }
     case 'spark': { const l = u < 0.5 ? 1.7 : 0.9, w = s > 2 && u < 0.4 ? 2 : 1; r.line(x, y, x - p.vx * l * Q, y - p.vy * l * Q, p.c, w); if (u < 0.5) r.px(xi, yi, bone[5]); break; }
     case 'ember': { const n = s * (1 - u * 0.6) > 1.7 ? 2 : 1, wob = Math.round(Math.sin(p.h + p.t * 0.12) * 1.6); if (((p.t >> 2) + p.h) % 5 === 0 && u > 0.4) break; r.rect(xi + wob, yi, n, n, u > 0.7 ? tone(p.c, -1) : p.c); break; }
+    case 'ash': case 'fall': { const n = s > 1.7 && u < 0.6 ? 2 : 1, w = Math.round(Math.sin(p.h + p.t * 0.05) * 4 * Q); if (u > 0.85 && (p.t >> 2) & 1) break; r.rect(xi + w, yi - n, n, n, p.k === 'ash' && u > 0.5 ? tone(p.c, -1) : p.c); break; }
+    case 'leaf': { // turns over as it falls: a sliver, a blade, on edge, a blade the other way
+      if (u > 0.9 && (p.t >> 2) & 1) break; const lies = p.y >= 0, f = lies ? 0 : ((p.t >> 3) + p.h) & 3, n = Math.max(3, Math.round(s)), x0 = xi + (lies ? 0 : Math.round(Math.sin(p.h + p.t * 0.055) * 9 * Q)), y0 = yi - 1, lo = tone(p.c, -1), hi = tone(p.c, 1);
+      if (f === 0) { r.rect(x0, y0, n, 1, p.c); r.rect(x0 + 1, y0 + 1, n - 2, 1, lo); } else if (f === 2) { r.rect(x0 + (n >> 1), y0 - 2, 1, n - 1, p.c); r.px(x0 + (n >> 1) + 1, y0 - 1, lo); }
+      else for (let i = 0; i < 3; i++) r.rect(x0 + (f === 1 ? 2 - i : i), y0 - 2 + i, n - 2, 1, [hi, p.c, lo][i]); break; }
     default: { const n = Math.max(1, Math.round(s * (1 - u))); r.rect(xi, yi, n, n, p.c); }
   }
 }

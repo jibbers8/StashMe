@@ -26,6 +26,14 @@ export const LEVELS = [
   { name: 'Sharp', about: 'Weighs your best answers before it commits.' },
   { name: 'Merciless', about: 'Looks further ahead than you will want it to.' },
 ];
+
+// ───────────── quick duels: the least that has to be said ─────────────
+/** a fighter in three words */
+export const SHORT = { earth: 'Slow and strong', water: 'Calm and cold', fire: 'Fast and hot', air: 'Light and restless' };
+export const EASE = ['Easy', 'Normal', 'Hard'], HEAD = ['None', 'A little', 'A lot'];
+/** everything a new person is told, in this order */
+export const TEACH = ['We both choose in secret, then it plays out.', 'Strike beats throw, throw beats guard, guard beats strike.', 'The ghost shows what happens if you guessed them right.'];
+
 export const STAGES = [
   { name: 'Quarry floor', kind: 'earth' }, { name: 'Tide steps', kind: 'water' }, { name: 'Kiln yard', kind: 'fire' }, { name: 'High pass', kind: 'air' },
 ];

@@ -34,7 +34,7 @@ function playLesson(ctx, L) {
   function begin(i) {
     clearTimeout(timer); moving = false; at = i; talk(); view?.destroy?.(); area.textContent = '';
     const q = step();
-    view = mountMatch(ctx, area, { match: { a: L.a, b: L.b, seed: 11, stage: L.stage }, players: [{ type: 'human', name: 'You' }, { type: 'ai', level: 0, name: nameOf(L.b) }] }, {
+    view = mountMatch(ctx, area, { match: { a: L.a, b: L.b, seed: 11, stage: L.stage }, players: [{ type: 'human', name: 'You' }, { type: 'ai', level: 0, name: nameOf(L.b) }], options: { detail: !!L.detail } }, {
       setup: (s) => { for (const f of s.f) f.spirit = 0; q.scene(s); }, think: async (s) => step().foe?.(s) || { m: 'wait', p: { n: 30 }, dx: 0, dy: 0, fe: 0 },
       onTurn: heard, onEnd: () => { if (!dead && !moving) begin(sceneOf(at)); }, onQuit: () => { if (!dead) ctx.go('learn'); },
     });

@@ -11,8 +11,8 @@ const TIPS = [
   ['guards', (c) => c.o.st === 'block' || (c.last && c.last.guard), (c) => `${c.them} likes to guard. A throw goes straight through it.`],
   ['behind', (c) => c.lead <= -5 && c.gap < 170 && c.f.st !== 'hit', (c) => `${c.them} starts first. A guard or a very fast move is safer than a slow one.`],
   ['ahead', (c) => c.lead >= 8, (c) => `You start long before ${c.them}. Now a slower, stronger move has time to land.`],
-  ['aim', (c) => c.move && c.move.params.some((q) => q.type === 'aim'), () => 'Drag on the picture to aim this move. The dotted line is its path.'],
-  ['far', (c) => c.gap > 260, () => 'Too far away for a strike. Step closer, or use a move from Element.'],
+  ['aim', (c) => c.move && c.move.params.some((q) => q.type === 'aim'), () => 'Moves aim themselves. Adjust shows every setting, if you would rather do it by hand.'],
+  ['far', (c) => c.gap > 260, () => 'Too far away for most strikes. Step closer first.'],
 ];
 // what each fighter's own gauges are for; one that is not listed here is explained by the start of its own hint
 const GAUGE = {
@@ -25,7 +25,7 @@ export function coach(c, seen, tips) {
   const f = c.f, G = (S.FIGHTERS[f.kind].gauges ? S.FIGHTERS[f.kind].gauges(c.s, f) : []) || [], t = tips && TIPS.find(([id, when]) => !seen[id] && when(c));
   if (t && c.s.turn < 3) return { id: t[0], text: t[2](c) }; // the first three turns belong to the controls
   const notes = [['g:rupture', f.rupture >= S.C.RUPTURE, 'Rupture is ready: once, while you are being hit, it throws them off you.', 'rupture'],
-    ['g:spirit', f.spirit >= 100, 'A block of Spirit is full. It pays for a move from Supers.', 'spirit'],
+    ['g:spirit', f.spirit >= 100, c.s.mods?.q ? 'Your super is ready. It is the last card.' : 'A block of Spirit is full. It pays for a move from Supers.', 'spirit'],
     ['g:breath', f.breath < 2, 'Breath pays for feints and for cutting a recovery short. It comes back slowly.', 'breath'],
     ...G.map((g, k) => ['g:' + f.kind + g.id, k ? g.kind === 'text' || g.v > 0 : c.s.turn > 3, GAUGE[g.id] || `${g.label}: ${gist(plain(g.hint || ''))}`, g.id])];
   const g = notes.find((q) => q[1] && !seen[q[0]]); if (g) return { id: g[0], text: g[2], gauge: g[3] };

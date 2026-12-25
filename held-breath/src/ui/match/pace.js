@@ -6,6 +6,8 @@ import * as S from '../../sim/index.js';
 export const CINE = { calm: 0.42, idle: 0.62, near: 0.13, big: 0.08, held: 0.34, soft: 1, cap: 7.5 };
 /** replays run turn into turn without a pause, so they move a little quicker between blows and do not start gently */
 export const FLOW = { ...CINE, calm: 0.6, idle: 0.9, near: 0.18, big: 0.09, held: 0.45, soft: 0 };
+/** after the reveal both moves have been read already, so time gets to the point; the blow itself is as slow as ever */
+export const TOLD = { ...CINE, calm: 0.54, idle: 0.85, soft: 0 };
 const BIG = 58, ease = (u) => u * u * (3 - 2 * u);
 
 /**

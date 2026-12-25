@@ -297,3 +297,111 @@
 
 @media (prefers-reduced-motion: reduce) { .mv *, .mv *::before { animation: none !important; transition: none !important; } }
 html[data-motion=calm] .mv *, html[data-motion=calm] .mv *::before { animation: none !important; transition: none !important; }
+
+/* ── the plain dock: moves aim themselves, so the settings, the timeline, Feint and Sway wait behind Adjust ── */
+.mv.plain :is(.mv-rows, .mv-play) { display: none; } .mv.plain .mv-verdict { flex: 1 1 auto; } .mv.plain:not(.slim) .mv-time { height: 30px; } .mv.plain:not(.slim) .mv-verdict { line-height: 30px; font-size: .95rem; }
+.mv.plain .mv-strip, .mv.plain .mv-info { display: none; } .mv.plain .mv-pdesc { display: block; } .mv.plain .mv-panel:not(.peek) .mv-params { display: grid; margin-top: .1rem; }
+.mv.plain .mv-panel { gap: .3rem; padding-top: .35rem; } .mv.plain .mv-prow { grid-template-columns: auto minmax(0, 1fr) auto; } .mv.plain .mv-prow .mv-plabel { min-width: 4.4rem; }
+.mv-say { margin: 0; gap: .3rem; } .mv-say .mv-opt { min-height: 2rem; padding: 0 .9rem; }
+.mv.plain .mv-pdesc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } .mv.plain:not(.big) .mv-panel:not(.bare) .mv-pdesc { -webkit-line-clamp: 2; line-clamp: 2; }
+.mv-adjust { flex: none; } .mv-card.no { animation: mv-no .24s steps(6); } @keyframes mv-no { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* ── a quick duel: eight cards, always in the same place ── */
+.mv.quick .mv-tabs { display: none; } .mv.quick .mv-hud .mv-tag { display: none; }
+.mv.quick .mv-plan { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 19rem; } .mv.quick .mv-bar { display: none; } .mv.quick .mv-list { grid-area: 1 / 1; padding: .5rem .5rem .5rem .6rem; }
+.mv.quick .mv-right { grid-area: 1 / 2; display: flex; flex-direction: column-reverse; background: var(--shade); min-height: 0; } .mv.quick .mv-foot { padding: .3rem .6rem .5rem; } .mv.quick .mv-panel { flex: 1; padding: .5rem 5.4rem .2rem .8rem; } .mv.quick .mv-go { min-height: 2.7rem; font-size: 1.35rem; } .mv.quick .mv-tri { top: .5rem; right: .4rem; }
+.mv.quick .mv-cards { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: .35rem; flex: 1; overflow: hidden; padding: 0; }
+.mv.quick .mv-card { min-width: 0; max-width: none; grid-template: 1fr auto auto 1fr / 88px minmax(0, 1fr); } .mv.quick .mv-art { grid-area: 1 / 1 / -1 / 2; height: auto; } .mv.quick .mv-art canvas { top: auto; bottom: 0; } .mv.quick .mv-cname { grid-area: 2 / 2; } .mv.quick .mv-csub { grid-area: 3 / 2; } .mv.quick .mv-why { top: 0; }
+.mv.quick .mv-cname { font-size: .95rem; padding-top: .25rem; } .mv-kind { font-weight: 700; } .mv-kind::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-right: .3rem; background: currentColor; }
+.mv-kind.guard::before { clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); } .mv-kind.throw::before { border-radius: 0; clip-path: polygon(0 0, 30% 0, 30% 70%, 100% 70%, 100% 100%, 0 100%); } .mv-kind.move::before { clip-path: polygon(0 35%, 55% 35%, 55% 0, 100% 50%, 55% 100%, 55% 65%, 0 65%); } .mv-kind.super::before { clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%); }
+.mv-card.look:not(.on) { animation: mv-beckon 1.1s steps(3) infinite; } @keyframes mv-beckon { 50% { transform: translateY(-6px); box-shadow: 0 6px 0 var(--on); } }
+.mv.quick .mv-quick { display: none; } .mv.quick .guessing .mv-art { display: block; } .mv.quick .mv-dtitle { display: none; }
+.mv.quick:not(.big):not(.slim) .mv-plan { grid-template-columns: minmax(0, 1fr) 16rem; } .mv.quick:not(.big):not(.slim) .mv-card { grid-template-columns: 72px minmax(0, 1fr); } .mv.quick:not(.big):not(.slim) .mv-cname { font-size: .875rem; } .mv.quick:not(.big) .mv-art kbd { display: none; }
+.mv.quick.slim .mv-cards { grid-template-rows: auto auto; padding-right: .4rem; } .mv.quick.slim .mv-card { grid-template: 44px auto auto / minmax(0, 1fr); } .mv.quick.slim .mv-art { grid-area: 1 / 1; height: 44px; } .mv.quick.slim .mv-cname { grid-area: 2 / 1; } .mv.quick.slim .mv-csub { grid-area: 3 / 1; } .mv.quick.slim .mv-plan { display: flex; } .mv.quick.slim .mv-panel { max-height: none; flex: none; padding: .35rem .6rem .1rem; min-height: 4.6rem; } .mv.quick.slim .mv-tri { display: none; } .mv.quick.slim .mv-foot { padding: .3rem 4.7rem calc(.5rem + env(safe-area-inset-bottom, 0px)) .5rem; } .mv.quick.slim .mv-cname { font-size: .8125rem; }
+
+/* rounds won, beside the name */
+.mv-won { display: inline-flex; gap: 4px; } .mv-won i { width: 12px; height: 12px; border: 2px solid var(--pap); clip-path: var(--cut); } .mv-won i.on { background: var(--accent); border-color: var(--accent); } .mv-won i.fresh { animation: mv-slam .3s steps(5); }
+@keyframes mv-slam { from { transform: scale(4); opacity: 0; } 60% { transform: scale(1); opacity: 1; } 80% { transform: scale(1.5); } }
+/* losing health is felt where it is shown */
+.mv-side.hurt .mv-top { animation: mv-hurt .22s steps(4); } .mv-side.hurt.hard .mv-top { animation: mv-hurt .34s steps(6); } @keyframes mv-hurt { 0% { transform: translate(-6px, 2px); } 30% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } }
+.mv-hp .lag { background: var(--paper); } .mv-hpnum { transition: none; } .mv-side.hurt.hard .mv-hpnum { animation: mv-bump .2s steps(4); }
+
+/* ── the reveal: two boards rush in from the sides and meet ── */
+.mv-clash { position: absolute; z-index: 12; left: 0; right: 0; top: calc(var(--hud, 3.5rem) + 5vh); height: clamp(9.5rem, 38vh, 15rem); pointer-events: none; display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
+.mv-slab { position: relative; display: flex; align-items: stretch; background: var(--field); color: var(--on); box-shadow: 0 6px 0 var(--ink), 0 -6px 0 var(--ink), inset 0 4px 0 var(--hi), inset 0 -4px 0 var(--lo); overflow: hidden; min-width: 0; }
+.mv-slab.s0 { justify-content: flex-end; clip-path: polygon(0 0, 100% 0, calc(100% - 28px) 100%, 0 100%); margin-right: -10px; } .mv-slab.s1 { clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%); margin-left: -10px; }
+.mv-sart { flex: none; width: 228px; align-self: end; background: var(--deep); height: 100%; display: grid; place-items: end center; overflow: hidden; } .mv-sart canvas { display: block; image-rendering: pixelated; }
+.mv.big .mv-sart { width: 304px; } .mv-slab.s1 .mv-sart canvas { transform: scaleX(-1); }
+.mv-stext { min-width: 0; display: grid; align-content: center; gap: .3rem; padding: 0 1.2rem; } .mv-slab.s0 .mv-stext { order: -1; text-align: right; justify-items: end; }
+.mv-stext strong { font: 800 clamp(1.4rem, 3.1vw, 2.7rem)/.95 var(--face); text-wrap: balance; } .mv-ck { display: inline-flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 800; } .mv-ck b { font-weight: 800; }
+.mv-spark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; } .mv-spark::before { content: ''; position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; background: var(--paper); clip-path: polygon(50% 0, 58% 34%, 82% 12%, 68% 40%, 100% 44%, 70% 56%, 90% 84%, 60% 68%, 52% 100%, 42% 68%, 14% 88%, 30% 58%, 0 52%, 32% 42%, 12% 14%, 42% 34%); opacity: 0; }
+.mv-rule { position: absolute; left: 50%; bottom: -1.5rem; translate: -50% 0; background: var(--paper); color: var(--ink); font: 800 clamp(1.1rem, 2.4vw, 1.7rem)/1 var(--face); padding: .5rem 1rem .6rem; white-space: nowrap; clip-path: var(--cut2); opacity: 0; }
+.mv-clash.go .s0 { animation: mv-in0 var(--ms) linear both; } .mv-clash.go .s1 { animation: mv-in1 var(--ms) linear both; } .mv-clash.go .mv-spark::before { animation: mv-flash .22s steps(3) calc(var(--ms) * .13) both; } .mv-clash.go .mv-rule { animation: mv-rule var(--ms) steps(24) both; }
+@keyframes mv-in0 { 0% { transform: translateX(-100%); } 13% { transform: translateX(10px); } 17% { transform: translateX(-14px); } 21%, 86% { transform: none; } 100% { transform: translateX(-104%); } }
+@keyframes mv-in1 { 0% { transform: translateX(100%); } 13% { transform: translateX(-10px); } 17% { transform: translateX(14px); } 21%, 86% { transform: none; } 100% { transform: translateX(104%); } }
+@keyframes mv-flash { 0% { opacity: 1; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes mv-rule { 0%, 41% { opacity: 0; transform: scale(1.8); } 46%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* the beaten board drops, loses its colour and splits */
+.mv-clash[data-win='0'] .s1 > *, .mv-clash[data-win='1'] .s0 > * { animation: mv-lose .3s steps(5) both; } .mv-clash[data-win='0'] .s1, .mv-clash[data-win='1'] .s0 { filter: grayscale(.85) brightness(.6); }
+.mv-clash[data-win='0'] .s1::after, .mv-clash[data-win='1'] .s0::after { content: ''; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(46% 0, 52% 0, 47% 26%, 58% 40%, 49% 62%, 55% 100%, 50% 100%, 43% 64%, 52% 42%, 42% 27%); }
+.mv-clash[data-win='0'] .s0 > *, .mv-clash[data-win='1'] .s1 > * { animation: mv-win .3s steps(5) both; }
+@keyframes mv-lose { 0% { transform: translate(0, -6px); } 40% { transform: translate(6px, 10px); } 100% { transform: translate(0, 7px); } } @keyframes mv-win { 0% { transform: scale(1.12); } 100% { transform: none; } }
+.mv.slim .mv-clash { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; height: 17rem; gap: 6px; top: calc(var(--hud, 4.4rem) + 1.5rem); } .mv.slim .mv-slab { margin: 0; clip-path: none; } .mv.slim .mv-sart { width: 152px; } .mv.slim .mv-stext strong { font-size: 1.5rem; } .mv.low:not(.slim) .mv-clash { top: calc(var(--hud) + 1rem); }
+
+/* ── the stamp: one word on the moment that decided it ── */
+.mv-stamp { position: absolute; z-index: 11; left: 0; right: 0; top: calc(var(--hud, 3.5rem) + 7vh); display: grid; justify-items: center; gap: .1rem; pointer-events: none; } .mv-stamp[data-at='0'] { justify-items: start; padding-left: 8%; } .mv-stamp[data-at='1'] { justify-items: end; padding-right: 8%; }
+.mv-stamp strong { font: 800 clamp(2.1rem, 6.4vw, 5rem)/.9 var(--face); color: var(--paper); text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 0 9px 0 var(--field); }
+.mv-stamp span { font: 800 1.3rem/1.2 var(--face); color: var(--ink); background: var(--accent); padding: .1rem .6rem .2rem; clip-path: var(--cut); } .mv-stamp span:empty { display: none; }
+.mv-stamp.go { animation: mv-stampin var(--ms) linear both; } @keyframes mv-stampin { 0% { opacity: 0; transform: scale(2.2); } 7% { opacity: 1; transform: scale(.94); } 10% { transform: translate(5px, -3px); } 13% { transform: translate(-4px, 2px); } 16%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+.mv-stamp[data-w='3'] { left: 0; right: 0; justify-items: center; padding: 0; } .mv-stamp[data-w='3'] strong { font-size: clamp(2.8rem, 10vw, 8rem); }
+
+/* ── the card that opens a round ── */
+.mv-card0 { position: absolute; z-index: 14; left: 0; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: .3rem; padding: 1.6rem 1rem 1.9rem; background: var(--page); color: var(--paper); box-shadow: 0 -6px 0 var(--paper), 0 6px 0 var(--paper); text-align: center; pointer-events: none; }
+.mv-card0 > span { font-weight: 700; font-size: 1.1rem; } .mv-card0 strong { font: 800 clamp(2.4rem, 8vw, 6rem)/.9 var(--face); } .mv-card0 p { font-size: 1.1rem; font-weight: 600; margin-top: .5rem; }
+.mv-card0.go { animation: mv-breathe var(--ms) linear both; } .mv-card0.go strong { animation: mv-swell var(--ms) steps(18) both; }
+@keyframes mv-breathe { 0% { clip-path: inset(50% -10px); } 14%, 88% { clip-path: inset(-10px -10px); } 100% { clip-path: inset(50% -10px); } } @keyframes mv-swell { from { transform: scale(.92); } to { transform: scale(1.06); } }
+.mv.plain .mv-turn .mv-turnbox { transition: none; }
+@media (prefers-reduced-motion: reduce) { .mv-clash, .mv-stamp, .mv-card0 { transition: none; } } 
+html[data-motion=calm] .mv-rule, html[data-motion=calm] .mv-spark { opacity: 1 !important; } html[data-motion=calm] .mv-spark::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .mv-rule { opacity: 1 !important; } }
+
+.mv-run { display: grid; place-items: center; height: 100%; } .mv-run .mv-ico:last-child, .mv-clock:not(.held) .mv-run .mv-ico:first-child { display: none; } .mv-clock:not(.held) .mv-run .mv-ico:last-child { display: block; }
+
+/* ── the first fight: one sentence, a few cards, and a sign over the other one's head ── */
+.mv-sign { position: absolute; z-index: 5; left: 0; top: 0; width: max-content; pointer-events: none; display: flex; align-items: center; gap: .5rem; background: var(--field); color: var(--on); padding: .4rem .8rem calc(.5rem + 9px); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(50% + 9px) calc(100% - 9px), 50% 100%, calc(50% - 9px) calc(100% - 9px), 0 calc(100% - 9px)); }
+.mv-sign b { font: 800 1.35rem/1 var(--face); } .mv-sign[hidden], .mv[data-dock=play] .mv-sign { display: none; }
+.mv-sign.go { animation: mv-hang .3s steps(5); } @keyframes mv-hang { from { opacity: 0; margin-top: -1.6rem; } 70% { opacity: 1; margin-top: .4rem; } }
+.mv[data-teach] .mv-turnbox { height: auto; display: grid; justify-items: center; gap: .35rem; padding: .7rem 1.5rem .8rem; white-space: normal; text-align: center; text-wrap: balance; }
+.mv[data-teach] .mv-turnbox strong { font-size: clamp(1.5rem, 3.4vw, 2.4rem); } .mv[data-teach] .mv-turnbox span { font-size: clamp(1rem, 1.7vw, 1.25rem); display: block !important; }
+.mv[data-teach]:not(.slim) .mv-turn { padding: 0 11rem; top: calc(var(--hud, 3.5rem) + 1rem); } .mv[data-teach] :is(.mv-coach, .mv-last) { display: none; }
+.mv[data-teach] .mv-tools > :not(:last-child) { display: none; }
+.mv[data-teach]:not([data-teach=end]) .mv-adjust { display: none; } .mv[data-teach=hit] .mv-tri { display: none; }
+.mv[data-teach]:not([data-teach=guess]):not([data-teach=end]) .mv-rhead { display: none; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) { grid-template: minmax(0, 1fr) / repeat(var(--cols, 3), minmax(0, 15rem)); justify-content: center; } .mv[data-teach] .mv-cards[data-n='1'] { --cols: 1; } .mv[data-teach] .mv-cards[data-n='2'] { --cols: 2; }
+.mv[data-teach].slim .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-art { height: 72px; } .mv.quick.low:not(.slim) .mv-card { grid-template: 1fr auto auto 1fr / minmax(0, 1fr); text-align: left; } .mv.quick.low:not(.slim) .mv-cname { grid-area: 2 / 1; } .mv.quick.low:not(.slim) .mv-csub { grid-area: 3 / 1; }
+.mv[data-teach].low .mv-turnbox { padding: .35rem .9rem .4rem; gap: .1rem; } .mv[data-teach].low .mv-turnbox strong { font-size: 1.05rem; } .mv[data-teach].low .mv-turnbox span { font-size: .8125rem; } .mv[data-teach].low:not(.slim) .mv-turn { top: calc(var(--hud, 2.7rem) + 4px); padding: 0 9rem; }
+.mv.low .mv-sign { padding: .25rem .6rem calc(.3rem + 7px); } .mv.low .mv-sign b { font-size: 1rem; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-card { grid-template: 1fr auto auto / minmax(0, 1fr); text-align: center; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-art { grid-area: 1 / 1; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-cname { grid-area: 2 / 1; font-size: 1.15rem; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-csub { grid-area: 3 / 1; justify-content: center; }
+.mv[data-teach=hit] .mv-go { animation: mv-press 1.2s steps(4) infinite; } @keyframes mv-press { 50% { transform: translateY(-5px); box-shadow: 0 9px 0 var(--lo); } }
+.sh-first, .sh-first-area { position: absolute; inset: 0; }
+.sh-first .sh-first-skip { position: absolute; z-index: 13; left: .6rem; top: 4.3rem; background: #14211f; color: #f7efdc; padding: .45rem .8rem .5rem; font-weight: 700; }
+.sh-first-end { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--field); color: var(--on); padding: 1.5rem; overflow: auto; } .sh-first-end[hidden] { display: none; }
+.sh-first-in { display: grid; gap: 1.6rem; justify-items: center; text-align: center; max-width: 100%; } .sh-first-in h1 { --n: 8; margin: 0; outline: 0; text-wrap: balance; }
+@media (max-width: 700px) { .sh-first .sh-first-skip { left: auto; right: .5rem; top: 7.6rem; } .sh-first-in h1 { --n: 5; } .sh-first-in .sh-go { --n: 3; } }
+.sh-first-in .sh-line { font-size: 1.3rem; max-width: 34ch; text-wrap: balance; margin: 0; } .sh-first-in .sh-row { justify-content: center; }
+.sh-first-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.sh-first-rules li { display: grid; grid-template-columns: 2rem 4.6rem 3rem 2rem 4.6rem; align-items: center; gap: .5rem; font-size: 1.05rem; background: var(--deep); color: #f7efdc; padding: .55rem .9rem; text-align: left; } .sh-first-rules b { --n: 2; }
+.mv[data-teach] .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-art canvas { width: 160px; height: 88px; image-rendering: pixelated; }
+@media (max-height: 460px) { .sh-first-in { gap: .7rem; } .sh-first-in h1 { --n: 4; } .sh-first-rules { grid-auto-flow: column; } .sh-first-rules li { grid-template-columns: repeat(5, auto); padding: .4rem .5rem; } .sh-first-in .sh-line { font-size: 1.05rem; max-width: none; } }
+.mv[data-teach].low:not(.slim) .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-art { display: block; min-height: 44px; } .mv[data-teach].low:not(.slim) .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-art canvas { width: 80px; height: 44px; } .mv[data-teach].low:not(.slim) .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-card { grid-template: 1fr auto auto / minmax(0, 1fr); text-align: center; } .mv[data-teach].low:not(.slim) .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-cname { grid-area: 2 / 1; } .mv[data-teach].low:not(.slim) .mv-cards:is([data-n='1'], [data-n='2'], [data-n='3']) .mv-csub { grid-area: 3 / 1; }
+.mv.quick .mv-go { min-width: 0; } .mv.quick:not(.big):not(.slim) .mv-go { padding-left: .5rem; padding-right: .5rem; font-size: 1.2rem; } .mv.quick:not(.big):not(.slim) .mv-go kbd { display: none; }
+.mv.quick:not(.big):not(.slim) .mv-say { flex-wrap: nowrap; } .mv.quick:not(.big):not(.slim) .mv-say .mv-opt { padding: 0 .5rem; min-width: 0; font-size: .8125rem; }
+/* on a phone the outcome and the guess are two lines, and the guess is one wide button */
+.mv.plain.slim .mv-verdict { font-size: .95rem; } .mv.plain.slim .mv-vt { white-space: normal; line-height: 1.2; padding: .3rem 0; } .mv.plain.slim .mv-rhead { flex: 1 1 100%; max-width: none; min-height: 2.25rem; }
+.mv.narrow.low .mv-foot { gap: .25rem; } .mv.narrow.low .mv-foot .mv-go { min-width: 0; padding: 0 .4rem; font-size: 1.05rem; } .mv.narrow.low .mv-foot .mv-x { padding-left: .4rem; padding-right: .4rem; gap: .3rem; }
+.mv.plain.slim .mv-rtext { display: flex; gap: .35rem; align-items: baseline; } .mv.plain.slim .mv-rhead .mv-ract { margin-left: auto; } .mv.plain.slim .mv-ract span { display: inline; }
+@media (max-height: 460px) { .sh-first-rules { grid-auto-flow: row; gap: .3rem; } .sh-first-rules li { grid-template-columns: 2rem 4.6rem 3rem 2rem 4.6rem; padding: .25rem .8rem; } .sh-first-in .sh-go { --n: 3; } .sh-first-in .sh-row { flex-wrap: nowrap; } }
+.mv.quick.low[data-teach]:not(.slim) .mv-panel { padding-right: .6rem; }

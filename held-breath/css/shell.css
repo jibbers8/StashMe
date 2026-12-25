@@ -58,17 +58,19 @@
 .sh-logo { display: block; }
 .sh-tag { text-wrap: balance; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.35; font-weight: 600; margin: 1.3rem 0 1.2rem; max-width: 25ch; }
 .sh-menu { display: flex; align-items: flex-start; gap: 2rem; }
+.sh-start { display: grid; gap: .3rem; } .sh-start .sh-btn { white-space: nowrap; }
 .sh-play { --n: 5; padding: 1.5rem 1.6rem 1rem; min-width: 11rem; }
 .sh-menu ul { display: grid; grid-template-columns: auto auto; gap: .2rem 1.6rem; }
 .sh-menu .sh-word { --n: 2; white-space: nowrap; }
 @media (min-width: 1500px) and (min-height: 860px) { .sh-menu .sh-word { --n: 3; } .sh-play { --n: 7; } }
-@media (max-width: 859px), (max-aspect-ratio: 23/20) {
+@media (max-height: 480px) { .sh-tag { margin: .7rem 0 .6rem; font-size: 1rem; } .sh-play { --n: 4; padding: .9rem 1.2rem .55rem; } .sh-menu { gap: 1.4rem; } .sh-menu ul { gap: 0 1.2rem; } }
+@media (max-width: 859px) and (min-height: 481px), (max-aspect-ratio: 23/20) { /* upright() in pix.js */
   .sh-poster { left: 0; width: 100%; top: auto; padding: 0 clamp(16px, 5.5vw, 56px) max(16px, 2.6vh); justify-content: flex-end; }
   .sh-tag { margin: .9rem 0 .8rem; max-width: 34ch; }
 }
 @media (max-width: 520px) {
   .sh-menu { flex-direction: column; gap: .5rem; width: 100%; }
-  .sh-play { width: calc(100% - 8px); --n: 4; padding: 1rem 1rem .6rem; }
+  .sh-start { width: 100%; } .sh-start .sh-btn { width: calc(100% - 8px); } .sh-play { --n: 4; padding: 1rem 1rem .6rem; }
   .sh-menu ul { width: 100%; grid-template-columns: 1fr 1fr; }
 }
 
@@ -374,3 +376,88 @@
 .sh-card[data-side='0'] .sh-corner[data-side='1'] .sh-looks, .sh-card[data-side='1'] .sh-corner[data-side='0'] .sh-looks { display: none; }
 @media (max-width: 1100px) { .sh-foot-mid { gap: .2rem .6rem; } .sh-step-mid { min-width: 8.2rem; } }
 @media (min-width: 860px) and (max-width: 1100px) { .sh-foot { gap: .4rem .6rem; } .sh-foot .sh-go { --n: 3; padding: .7rem 1rem .35rem; } .sh-foot .sh-step-b { width: 2rem; } }
+
+/* ── quick duels: who fights ── */
+.sh-quick { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--deep); }
+.sh-ones { display: flex; min-height: 0; gap: var(--p); }
+.sh-one { position: relative; flex: 1 1 0; min-width: 0; overflow: clip; background: var(--field); color: var(--on); display: block; transition: flex-grow .2s steps(4); }
+.sh-one[data-on='1'] { flex-grow: 1.7; }
+.sh-one .sh-portrait { left: 0; right: 0; width: 100%; height: 72%; }
+.sh-one:not([data-on='1'])::after { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(var(--low) 0 25%, transparent 0 50%) 0 0 / 8px 8px; opacity: .5; }
+.sh-one:not([data-on='1']):hover::after { opacity: .2; }
+.sh-one-in { position: absolute; z-index: 1; left: 0; right: 0; top: 0; padding: clamp(10px, 1.8vw, 26px) clamp(10px, 1.6vw, 24px); display: grid; justify-items: start; gap: .1rem; }
+.sh-one .sh-big { --n: 4; } .sh-one[data-on='1'] .sh-big { --n: 6; }
+@media (max-width: 1100px) { .sh-quick[data-two] .sh-one:not([data-on='1']) .sh-big { --n: 3; } }
+@media (max-width: 859px), (max-height: 640px) { .sh-quick:has(.sh-more:not([hidden])) .sh-one .sh-trick { display: none; } .sh-quick:has(.sh-more:not([hidden])) .sh-one .sh-portrait { bottom: 0 !important; height: 66% !important; } }
+.sh-one-l { font-weight: 600; font-size: 1.05rem; line-height: 1.25; }
+.sh-tags { display: flex; flex-wrap: wrap; gap: 8px; } .sh-tags b { background: var(--on); color: var(--field); padding: .15rem .5rem; font-weight: 600; font-size: .95rem; margin-top: .4rem; }
+.sh-trick { display: none; } .sh-one[data-on='1'] .sh-trick { display: grid; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; }
+.sh-trick { gap: .5rem; align-content: end; background: var(--deep); color: var(--paper); padding: .7rem .9rem .75rem; font-weight: 600; font-size: 1.02rem; line-height: 1.3; }
+.sh-trick-pics { display: flex; gap: 4px; } .sh-trick-art { width: 96px; height: 72px; background: var(--field); display: block; }
+.sh-quick .sh-one:focus-visible { outline-offset: -8px; z-index: 1; }
+.sh-foot .sh-strength { display: flex; align-items: center; gap: .3rem .8rem; flex-wrap: wrap; } .sh-quick .sh-pick { --field: var(--deep); background: #ffffff1f; } .sh-quick .sh-pick:is([aria-checked=true], [aria-pressed=true]) { background: var(--on); color: var(--deep); box-shadow: 0 -4px #fff, 0 4px var(--lo); }
+.sh-quick .sh-foot { flex-wrap: wrap; } .sh-ease { flex: 1 0 100%; text-align: center; font-weight: 600; }
+.sh-more { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 2.5rem; padding-bottom: .5rem; }
+@media (max-width: 520px) { .sh-quick .sh-foot-mid .sh-strength { flex: 1; justify-content: space-between; padding: .3rem 0; gap: .3rem; } .sh-quick .sh-foot-mid .sh-pick { padding-inline: .45rem; } .sh-quick[data-two] .sh-foot-mid span { display: none; } .sh-quick[data-two] .sh-foot-mid .sh-choice { flex: 1; } .sh-quick[data-two] .sh-foot-mid .sh-pick { flex: 1; } }
+@media (max-width: 859px) and (min-height: 481px) { /* two and two, all the same size */
+  .sh-ones { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .sh-one[data-on='1'] .sh-big { --n: 4; }
+  .sh-one .sh-portrait { height: 74%; } .sh-one[data-on='1'] .sh-portrait { bottom: 5.6rem; height: 46%; }
+  .sh-trick { padding: .5rem .7rem .55rem; font-size: .98rem; line-height: 1.25; gap: .4rem; } .sh-trick-art { width: 72px; height: 54px; }
+}
+@media (max-height: 480px) { /* a phone on its side */
+  .sh-quick .sh-foot { padding: .15rem 14px .25rem; gap: .1rem .9rem; } .sh-quick .sh-foot-mid { order: 0; flex: 1 1 auto; justify-content: center; } .sh-quick .sh-go { --n: 3; padding: .6rem 1.6rem .3rem; flex: none; min-height: 0; } .sh-ease { font-size: .95rem; }
+  .sh-one .sh-portrait { height: 74%; } .sh-quick .sh-one .sh-big { --n: 3; } .sh-quick .sh-one[data-on='1'] .sh-big { --n: 5; } .sh-one[data-on='1'] .sh-trick { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: .4rem .6rem .45rem; font-size: .95rem; line-height: 1.2; } .sh-trick-art { width: 64px; height: 48px; } .sh-trick-art + .sh-trick-art { display: none; }
+}
+.sh-tags b { opacity: .85; } .sh-tags .now { opacity: 1; box-shadow: 0 -4px var(--hi), 0 4px var(--lo); margin: calc(.4rem + 4px) 0 4px; }
+
+/* ── quick duels: between rounds ── */
+.sh-round { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--deep); }
+.sh-halves { display: flex; min-height: 0; gap: var(--p); }
+.sh-half { position: relative; flex: 1 1 0; min-width: 0; overflow: clip; background: var(--field); color: var(--on); }
+.sh-half[data-won] { flex-grow: 1.5; }
+.sh-half .sh-portrait { height: 88%; width: 88%; right: 0; left: auto; } .sh-half[data-side='1'] .sh-portrait { left: 0; right: auto; }
+.sh-half-in { position: absolute; inset: 0; padding: clamp(14px, 2.4vw, 36px) clamp(16px, 3vw, 48px); display: grid; align-content: start; justify-items: start; gap: .5rem; }
+.sh-half[data-side='1'] .sh-half-in { justify-items: end; text-align: right; }
+.sh-half:not([data-won]) .sh-portrait { height: 74%; } .sh-half .sh-big { --n: 6; } .sh-half[data-won] .sh-big { --n: 8; }
+.sh-marks-won { display: flex; gap: 12px; padding: 4px; } .sh-marks-won i { width: 28px; height: 28px; background: var(--low); box-shadow: 0 -4px var(--low), 0 4px var(--low), -4px 0 var(--low), 4px 0 var(--low); }
+.sh-marks-won i.on { background: var(--on); box-shadow: 0 -4px var(--hi), 0 4px var(--lo), -4px 0 var(--on), 4px 0 var(--on); }
+.sh-half[data-won] .sh-marks-won i.on:last-of-type, .sh-half[data-won] .sh-marks-won i.on:not(:has(+ .on)) { animation: sh-mark .5s steps(3) both; }
+@keyframes sh-mark { from { transform: translateY(-32px); } }
+.sh-round-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 2rem; padding: .9rem clamp(16px, 3vw, 48px) 1rem; background: var(--deep); color: var(--paper); --on: var(--paper); --field: var(--deep); }
+.sh-round-say { flex: 1 1 18rem; } .sh-round-say p { font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+.sh-round-foot .sh-go { position: relative; } .sh-count { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(100% * var(--left, 1)); background: var(--field); }
+@media (max-width: 859px) and (min-height: 481px) { /* one above the other */
+  .sh-halves { flex-direction: column; } .sh-half .sh-portrait, .sh-half:not([data-won]) .sh-portrait { height: 94%; width: 84%; right: 0; left: auto; } .sh-half[data-side='1'] .sh-portrait { left: 0; right: auto; }
+  .sh-half .sh-big { --n: 4; } .sh-half[data-won] .sh-big { --n: 5; } .sh-round-foot { padding-bottom: 1.2rem; } .sh-round-foot .sh-row { flex: 1 0 100%; flex-wrap: nowrap; } .sh-round-foot .sh-go { flex: 1; --n: 3; white-space: nowrap; }
+}
+@media (max-height: 480px) { .sh-half .sh-big, .sh-half[data-won] .sh-big { --n: 4; } .sh-round-foot { padding: .3rem 16px .4rem; gap: .2rem 1.2rem; } .sh-round-say p { font-size: 1.05rem; } .sh-round-foot .sh-go { --n: 3; padding: .7rem 1.4rem .4rem; } .sh-marks-won i { width: 20px; height: 20px; } .sh-half-in { gap: .3rem; } }
+
+/* ── quick duels: how it ended ── */
+.sh-result .sh-big { --n: 7; margin: 0; } @media (min-width: 860px) { .sh-result > .sh-portrait { width: 47%; } }
+.sh-score { display: flex; align-items: center; gap: 1.2rem; } .sh-score strong { font: 700 48px/1 var(--sh-face); padding-top: .3rem; white-space: nowrap; }
+.sh-score-side { display: grid; opacity: .8; } .sh-score-side b { font-size: 1.1rem; line-height: 1.2; } .sh-score-side small { font-size: .92rem; } .sh-score-side[data-win] { opacity: 1; }
+.sh-said { display: grid; gap: .2rem; font-size: 1.15rem; font-weight: 600; }
+.sh-end-act { display: grid; justify-items: stretch; gap: .35rem; width: 100%; } .sh-result .sh-panel .sh-ghost { background: var(--field); --f: var(--field); }
+.sh-end-more { gap: 0 1.8rem; }
+@media (max-height: 640px) and (min-width: 860px) { .sh-result .sh-big { --n: 6; } }
+@media (max-width: 859px) and (min-height: 481px) { .sh-climb.sh-result .sh-climb-panel { max-height: 78%; } .sh-result > .sh-portrait { top: 0; height: 36%; } .sh-result .sh-big { --n: 4; } .sh-result .sh-go { width: calc(100% - 8px); } .sh-end-act .sh-btn { padding-inline: .2rem; white-space: nowrap; } }
+@media (max-height: 480px) { /* a phone on its side: the buttons stand beside each other */
+  .sh-climb.sh-result .sh-climb-panel { min-width: 0; width: 62%; max-height: none; margin: auto 4px auto auto; gap: .3rem; padding: .5rem .9rem .4rem; } .sh-result .sh-climb-in { padding: 6px 10px; } .sh-climb.sh-result > .sh-portrait { width: 46%; height: 94%; top: auto; bottom: 0; } .sh-result .sh-big { --n: 4; } .sh-score strong { font-size: 36px; }
+  .sh-said { font-size: min(1rem, 4.3vh); gap: 0; } .sh-result .sh-score-side b, .sh-result .sh-score-side small { font-size: min(1rem, 4.1vh); } .sh-end-act { grid-template-columns: 1fr 1fr; } .sh-end-act .sh-go { grid-column: 1 / -1; padding: .5rem 1rem .25rem; } .sh-end-act .sh-btn { padding: 8px 4px 4px; min-height: 0; } .sh-end-act .sh-ghost { --n: 2; white-space: nowrap; } .sh-end-act .sh-ghost:nth-child(2):last-child { grid-column: 1 / -1; } .sh-end-more .sh-mini { min-height: 34px; font-size: min(1rem, 4.1vh); }
+}
+
+/* ── quick duels: all there is to read ── */
+.sh-teachcard { background: var(--field); }
+.sh-teachcard-in { position: absolute; inset: 0; overflow: auto; display: grid; align-content: safe center; justify-items: start; gap: clamp(12px, 2.6vh, 28px); padding: clamp(10px, 2vw, 32px) clamp(16px, 4.4vw, 84px); }
+.sh-three { display: grid; gap: clamp(8px, 1.8vh, 18px); counter-reset: n; } .sh-three li { counter-increment: n; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; font-size: clamp(1.15rem, 2vw, 1.55rem); font-weight: 600; line-height: 1.3; }
+.sh-three li::before { content: counter(n); font: 700 36px/1 var(--sh-face); width: 3.2rem; height: 3rem; display: grid; place-items: center; padding-top: .35rem; background: var(--on); color: var(--field); box-shadow: 0 -4px var(--hi), 0 4px var(--lo); }
+.sh-owns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 12px; width: min(100%, 62rem); }
+.sh-own { position: relative; overflow: clip; background: var(--field); color: var(--on); display: grid; gap: .3rem; padding: .8rem 1rem 0; align-content: start; }
+.sh-own > :not(canvas) { position: relative; } .sh-own .sh-trick { display: grid; margin: .4rem -1rem 0; }
+@media (min-width: 860px) and (max-height: 640px) { .sh-teachcard-in { gap: 10px; padding-block: 8px; } .sh-three li { font-size: min(1.25rem, 3.4vh); } .sh-three li::before { width: 48px; height: 42px; font-size: 30px; } .sh-own { padding: 8px 16px 0; gap: 2px; } .sh-own .sh-trick { font-size: min(1rem, 3vh); line-height: 1.3; margin: 4px -16px 0; } .sh-teachcard .sh-go { --n: 4; } }
+@media (max-width: 520px) { .sh-three li { gap: .8rem; } .sh-teachcard .sh-go { width: calc(100% - 8px); --n: 3; padding-inline: 4px; white-space: nowrap; } .sh-result .sh-score { gap: .7rem; } [data-text='130'] .sh-one .sh-trick > :not(:last-child) { display: none; } }
+@media (max-height: 480px) { /* the sentences on one side, the tricks on the other */
+  .sh-teachcard-in { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.25fr) minmax(0, 1fr); align-content: stretch; gap: .3rem 1.4rem; padding: 6px 16px 10px; } .sh-teachcard header { grid-column: 1 / -1; } .sh-three { align-content: center; gap: 14px; } .sh-three li { font-size: min(1.12rem, 4.8vh); }
+  .sh-owns { grid-auto-flow: row; grid-template-columns: 1fr; grid-row: 2 / 4; grid-column: 2; align-content: end; } .sh-own { padding: .4rem .8rem 0; } .sh-own .sh-who { display: none; } .sh-own .sh-trick { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: .4rem .8rem; font-size: min(1rem, 4.4vh); line-height: 1.25; margin: .1rem -.8rem 0; }
+  .sh-teachcard .sh-go { --n: 3; padding: .8rem 1.5rem .45rem; }
+}

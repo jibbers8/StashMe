@@ -46,13 +46,13 @@ export function theatreScreen(ctx, arg, data) {
   const note = h('p.sh-deck-note', { role: 'status' });
   const extra = h('div.sh-deck-extra');
   const bTake = button('Take over from here', takeOver, 'sh-ghost'), bCopy = button('Copy replay code', copy, 'sh-ghost'), bRec = canRecord(ctx.stage.canvas) ? button('Record clip', record, 'sh-ghost') : null;
-  const up = setup?.from === 'climb', again = setup && !up ? button('Rematch', () => ctx.fight({ ...setup, match: { ...setup.match, seed: (Math.random() * 2 ** 31) | 0 } }), '', { 'data-sound': 'start' }) : null;
+  const up = data.up || (setup?.from === 'climb' ? { to: ['climb'], label: 'Back to the climb' } : null), again = setup && !up ? button('Rematch', () => ctx.fight({ ...setup, match: { ...setup.match, seed: (Math.random() * 2 ** 31) | 0 } }), '', { 'data-sound': 'start' }) : null;
   const deck = h('div.sh-deck', null,
     h('div.sh-track', null, marks, fill, range),
     h('div.sh-tools', null, h('div.sh-tools-l', null, tool('turnB', 'Previous turn', () => jump(-1)), tool('stepB', 'Back one frame', () => frame(-1)), bPlay, tool('stepF', 'Forward one frame', () => frame(1)), tool('turnF', 'Next turn', () => jump(1)), bLoop),
       h('div.sh-tools-m', null, turnLabel, time), h('div.sh-speeds', { role: 'group', 'aria-label': 'Speed' }, bSpeed)),
     extra, note,
-    h('div.sh-deck-act', null, again, button(up ? 'Back to the climb' : setup ? 'Change fighters' : 'Back to replays', () => (setup ? ctx.go(setup.from || 'play') : ctx.go('replays')), again ? 'sh-ghost' : ''), !rep.custom && [bTake, bCopy], bRec, button('Title', () => ctx.go(''), 'sh-ghost')));
+    h('div.sh-deck-act', null, again, button(up ? up.label : setup ? 'Change fighters' : 'Back to replays', () => ctx.go(...(up ? up.to : [setup ? setup.from || 'play' : 'replays'])), again ? 'sh-ghost' : ''), !rep.custom && [bTake, bCopy], bRec, button('Title', () => ctx.go(''), 'sh-ghost')));
   const el = h('div.sh-theatre', { 'data-mode': 'cinema', 'data-bill': '1' }, h('div.sh-lb.sh-lb-t', { 'aria-hidden': 'true' }), h('div.sh-lb.sh-lb-b', { 'aria-hidden': 'true' }), h('div.sh-tap', { onclick: () => (cinema ? reveal() : toggle()), 'aria-hidden': 'true' }), card, verdict, skip, deck);
 
   // with the tools out, the picture moves up to sit on top of them instead of playing behind them
@@ -79,6 +79,7 @@ export function theatreScreen(ctx, arg, data) {
     bTake.disabled = !!reel.s.over || !!rec;
   }
   function reveal() { if (rec) return; if (bill < BILL) { raise(); } cinema = false; el.dataset.mode = 'deck'; seat(); hud(); bPlay.focus({ preventScroll: true }); }
+  function begin() { if (data.turn > 0) { go(reel.turns[Math.min(reel.turns.length - 1, data.turn)] ?? 0); data.turn = 0; } } // straight to the moment somebody asked for
   function raise() { bill = BILL; card.classList.add('sh-gone'); el.dataset.bill = ''; }
   const BILL = ctx.calm() ? 0.9 : 1.5;
 
@@ -137,8 +138,8 @@ export function theatreScreen(ctx, arg, data) {
   if (setup && !data.code && !rep.custom) getCode().then((c) => saveReplay({ code: c, a: rep.a, b: rep.b, stage: rep.stage, win: winner < 0 && !reel.over ? -1 : win, turns: reel.turns.length, ticks: reel.fightTicks, at: Date.now() })).catch((err) => console.warn(err));
 
   return {
-    el, open: true, theme: tone, back: setup ? [setup.from || 'play'] : ['replays'], title: `Replay. ${named(0)} against ${named(1)}.`,
-    enter() { R?.reset?.(reel.s); try { ctx.audio?.ahead?.((n) => reel.due(n, speed)); ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); seat(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
+    el, open: true, theme: tone, back: up ? up.to : [setup ? setup.from || 'play' : 'replays'], title: `Replay. ${named(0)} against ${named(1)}.`,
+    enter() { R?.reset?.(reel.s); begin(); try { ctx.audio?.ahead?.((n) => reel.due(n, speed)); ctx.audio?.hush?.(false); ctx.audio?.ambience?.(rep.stage); } catch { /* optional */ } hud(); seat(); sizer?.observe(deck); sizer?.observe(ctx.root); ctx.stage.run(loopFrame); },
     leave() { stopped = true; sizer?.disconnect(); ctx.audio?.speed?.(1); ctx.audio?.ahead?.(null); if (rec) { rec.cancel(); rec = null; } },
     key(e) {
       if (/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return false;

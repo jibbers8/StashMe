@@ -3,7 +3,7 @@
 import { h, put, button, sharp, copyText } from './dom.js';
 import { MODS } from '../../sim/index.js';
 import { KINDS, WHO, ink, nameOf } from './words.js';
-import { back, stepper, backdrop, icon, page } from './parts.js';
+import { back, stepper, backdrop, icon, page, figure } from './parts.js';
 import { RIVALS, TEMPER, rival, fightsLike, place } from './rivals.js';
 import * as R from './run.js';
 import * as P from './progress.js';
@@ -41,11 +41,6 @@ const newsList = (news) => news.length > 0 && h('ul.sh-news', { 'aria-label': 'N
 function forgetful(ctx) {
   if (P.keeps()) return null; warned = true;
   return h('div.sh-forget', { role: 'note' }, h('p', null, 'This browser does not let the page save anything. Your climb and everything you earn last until you close it. A progress code brings them back.'), h('button.sh-mini', { type: 'button', onclick: () => ctx.go('climb', 'record') }, 'Get a progress code'));
-}
-/** a standing figure on its own colour, drawn while the screen is open */
-function figure(ctx, kind, opt) {
-  const art = h('canvas.sh-portrait', { 'aria-hidden': 'true' }), o = { kind, look: 0, flip: false, ...opt };
-  return { art, o, draw(t) { sharp(art); try { ctx.renderer?.portrait?.(art, o.kind, { t, flip: o.flip, look: o.look }); } catch (err) { console.warn(err); ctx.stage.idle(); } } };
 }
 const frame = (el, kind, fig, title, more) => ({ el, back: '', theme: kind, title, enter() { this.ctx.stage.run((dt, t) => fig.draw(t)); }, ...more });
 
@@ -121,7 +116,7 @@ function recordScreen(ctx, p) {
     out.textContent = P.toCode(p);
     put(list, KINDS.map((k) => { const q = p.by[k], el = h('section.sh-record', { 'aria-label': nameOf(k) }, h('h2.sh-h2', null, nameOf(k)), h('dl.sh-facts', null, fact('Climbs', String(q.tries)), fact('Reached the top', String(q.wins)), fact('Best', q.best ? `${q.best} of ${R.BOUTS} bouts` : 'Not yet'), fact('Hardest finished', q.tier ? R.TIERS[q.tier - 1].name : 'None yet'), q.turns ? fact('Fewest turns', String(q.turns)) : null),
       h('ul.sh-colours', { 'aria-label': 'Colours' }, P.looksOf(p, k).slice(1).map((l) => { const c = h('canvas', { 'aria-hidden': 'true', class: l.open ? '' : 'sh-dark' }); requestAnimationFrame(() => { sharp(c); try { ctx.renderer?.portrait?.(c, k, { t: 0.4, look: l.n }); } catch (err) { console.warn(err); } }); return h('li', null, c, h('span', null, h('b', null, l.name), l.open ? '' : ` ${l.how}.`)); })), h('p.sh-goal', null, h('b', null, 'Next: '), P.nextGoal(p, k))); return ink(el, k); }));
-    const met = RIVALS.filter((r) => p.met.includes(r.id)); put(people, h('h2.sh-h2', null, 'People you have beaten'), h('p.sh-note', null, met.length ? `${met.length} of ${RIVALS.length}. You can call any of them to a single match from \u201cPlay\u201d.` : 'Nobody yet. Everybody you beat can be called to a single match from \u201cPlay\u201d.'), met.length > 0 && h('ul', null, met.map((r) => ink(h('li', { title: r.how }, h('b', null, r.name), h('span', null, `${nameOf(r.kit)}. ${TEMPER[r.style]}.`)), r.kit))));
+    const met = RIVALS.filter((r) => p.met.includes(r.id)); put(people, h('h2.sh-h2', null, 'People you have beaten'), h('p.sh-note', null, met.length ? `${met.length} of ${RIVALS.length}. You can call any of them to a single match from \u201cFull game\u201d.` : 'Nobody yet. Everybody you beat can be called to a single match from \u201cFull game\u201d.'), met.length > 0 && h('ul', null, met.map((r) => ink(h('li', { title: r.how }, h('b', null, r.name), h('span', null, `${nameOf(r.kit)}. ${TEMPER[r.style]}.`)), r.kit))));
   }
   const people = h('section.sh-people');
   const bring = () => { try { const q = P.merge(p, P.fromCode(area.value)); p = q; P.save(p); area.value = ''; draw(); note.textContent = live(p.run) ? `Welcome back. ${nameOf(p.run.kind)} is waiting at the ${NTH[p.run.at]} bout.` : 'Welcome back. Everything in that code is here now.'; ctx.sfx('confirm'); } catch (err) { note.textContent = err.message; ctx.sfx('deny'); } };

@@ -54,7 +54,7 @@ export function selectScreen(ctx, arg, data, route) {
   }
   show();
   return {
-    el, back: '', theme: pick.a, title: two ? 'Two players. Choose fighters.' : 'Choose fighters.',
+    el, back: ['full'], theme: pick.a, title: two ? 'Two players. Choose fighters.' : 'Choose fighters.',
     enter() { ctx.stage.run((dt, t) => { corners.forEach((c, i) => { c.fit(); try { ctx.renderer?.portrait?.(c.art, i ? pick.b : pick.a, { t: t + i * 1.7, flip: !!i, look: lookAt(i) }); } catch (err) { console.warn(err); ctx.stage.idle(); } }); }); },
   };
 }

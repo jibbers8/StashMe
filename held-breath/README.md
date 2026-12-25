@@ -7,8 +7,10 @@ Four fighters, four things to own: **Dolmen** (earth) owns solids, **Ondra** (wa
 owns time, **Ilo** (air) owns vectors.
 
 ## Ways to play
+- **Your first fight** starts by itself the first time: one minute, and it teaches you the game while you win it
+- **Quick duel**: eight moves each, best of three, about half a minute a round. Against the computer, or two on one device; **Teach a friend** begins with a round in which both choices lie open
 - **Climb**: seven bouts alone, a boss at the fourth and seventh, one new teaching after every win, colours and harder tiers to unlock
-- **Play** against the computer, **Two players** on one device, or **Online**
+- **Full fight**: every move, against the computer, on one device or **Online**. Moves aim themselves; *Adjust* shows every setting
 - **Learn** has eight short lessons; every finished fight can be watched, saved and shared as a code
 
 ## Run it
@@ -29,7 +31,7 @@ npm run balance -- --games 20
 - `src/fighters` one file per element: moves, objects, resource
 - `src/render` canvas renderer; `src/render/el` the look of each element
 - `src/ui` match screen and shell; `src/ai` opponent; `src/audio` synthesized sound; `src/net` online play
-- `docs/DESIGN.md` what the game is; `docs/CONTRACT.md` how modules talk to each other
+- `docs/DESIGN.md` what the game is; `docs/FEEL.md` what a turn should feel like, and the quick duel; `docs/CONTRACT.md` how modules talk to each other
 
 ## Credit
 The turn format is inspired by Ivy Sly's *Your Only Move Is HUSTLE*, which you should play. Fighters, moves, art, sound, UI and code

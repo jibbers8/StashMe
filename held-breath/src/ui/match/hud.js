@@ -14,7 +14,7 @@ const TIPS = {
   rupture: 'Rupture: when full, you can burst out of a combo once.', poise: 'Poise: how much more your guard can take before it is crushed.',
   clock: 'Seconds of fight left. It only runs while the fight moves.',
 };
-function side(i, name, tag) {
+function side(i, name, tag, quick) {
   const q = {}; const seg = () => { const f = h('i'); return h('span', { class: 'mv-seg' }, f); };
   q.name = h('strong', { class: 'mv-name', text: name }); q.tag = h('span', { class: 'mv-tag', text: tag }); q.hpnum = h('span', { class: 'mv-hpnum' });
   q.fill = h('i', { class: 'fill' }); q.lag = h('i', { class: 'lag' }); q.pred = h('i', { class: 'pred' });
@@ -25,16 +25,19 @@ function side(i, name, tag) {
   q.gauges = h('div', { class: 'mv-gauges' }); q.chips = h('div', { class: 'mv-chips' });
   q.combo = h('div', { class: 'mv-combo', hidden: true }, h('b'), h('span'));
   q.lock = h('span', { class: 'mv-lock', hidden: true }, icon('lock', 2), h('span'));
+  q.breath = h('div', { class: 'mv-meter', 'data-tip': TIPS.breath, 'data-k': 'breath' }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips); q.won = h('span', { class: 'mv-won', hidden: true });
   q.el = h('section', { class: `mv-side s${i}`, 'aria-label': name },
-    h('div', { class: 'mv-top' }, q.name, q.hp, q.hpnum),
-    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit, 'data-k': 'spirit' }, h('span', { class: 'mv-ml', text: 'Spirit' }), q.segs), h('div', { class: 'mv-meter', 'data-tip': TIPS.breath, 'data-k': 'breath' }, h('span', { class: 'mv-ml', text: 'Breath' }), q.pips), q.rup, q.gauges, h('span', { class: 'mv-who' }, q.lock, q.tag)),
+    h('div', { class: 'mv-top' }, q.name, q.won, q.hp, q.hpnum),
+    h('div', { class: 'mv-meters' }, h('div', { class: 'mv-meter', 'data-tip': TIPS.spirit, 'data-k': 'spirit' }, h('span', { class: 'mv-ml', text: quick ? 'Super' : 'Spirit' }), q.segs), q.gauges, q.breath, q.rup, h('span', { class: 'mv-who' }, q.lock, q.tag)),
     h('div', { class: 'mv-row3' }, q.chips, q.poise), q.combo);
   return q;
 }
-export function createHud(names, tags) {
-  const A = [side(0, names[0], tags[0]), side(1, names[1], tags[1])];
+/** quick: a quick duel, which has neither Breath nor Rupture nor Poise. all(): the player wants every gauge, all the time */
+export function createHud(names, tags, { quick = false, all = () => false } = {}) {
+  const A = [side(0, names[0], tags[0], quick), side(1, names[1], tags[1], quick)];
   const num = h('b', { class: 'mv-sec' }), held = h('span', { class: 'mv-heldtxt' });
   const clock = h('div', { class: 'mv-clock', 'data-tip': TIPS.clock }, num, held);
+  const mark0 = h('span', { class: 'mv-run', 'aria-hidden': 'true' }, icon('pause', 3), icon('play', 3)); if (quick) { num.hidden = true; clock.append(mark0); clock.removeAttribute('data-tip'); } // a round of a quick duel is over long before the clock is
   const el = h('header', { class: 'mv-hud' }, A[0].el, clock, A[1].el);
   const m = [{ lag: 1, wait: 0, hp: 1 }, { lag: 1, wait: 0, hp: 1 }]; const last = [{}, {}];
   const set = (i, key, v, fn) => { if (last[i][key] !== v) { last[i][key] = v; fn(v); } };
@@ -52,16 +55,19 @@ export function createHud(names, tags) {
   function update(s, dt, planning) {
     for (const i of [0, 1]) {
       const f = s.f[i], q = A[i], r = m[i], hp = f.hp / f.maxhp;
-      if (hp < r.hp - 1e-6) r.wait = 420; if (hp > r.lag) r.lag = hp; r.hp = hp;
+      r.fell = hp < r.hp - 1e-6 && !planning ? r.hp - hp : 0; if (hp < r.hp - 1e-6) r.wait = 420; if (hp > r.lag) r.lag = hp; r.hp = hp;
       if (r.wait > 0) r.wait -= dt; else if (r.lag > hp) r.lag = Math.max(hp, r.lag - dt * 0.0007);
-      set(i, 'hp', Math.ceil(f.hp), (v) => { q.fill.style.width = hp * 100 + '%'; say(q.hpnum, String(v)); q.hp.setAttribute('aria-valuenow', v); cls(q.el, 'low', hp < 0.25); });
+      set(i, 'hp', Math.ceil(f.hp), (v) => { q.fill.style.width = hp * 100 + '%'; if (last[i].seen && r.fell) { q.el.classList.remove('hurt', 'hard'); void q.el.offsetWidth; q.el.classList.add('hurt'); cls(q.el, 'hard', r.fell > 0.09); } last[i].seen = 1; say(q.hpnum, String(v)); q.hp.setAttribute('aria-valuenow', v); cls(q.el, 'low', hp < 0.25); });
       set(i, 'lag', Math.round(r.lag * 1000), (v) => { q.lag.style.width = v / 10 + '%'; });
       for (let k = 0; k < 3; k++) set(i, 's' + k, Math.round(clamp(f.spirit - k * 100, 0, 100)), (v) => { q.segs[k].firstChild.style.width = v + '%'; cls(q.segs[k], 'full', v >= 100); });
+      // Breath is on the page while it can be spent or has run low, not before
+      const wants = !quick && (all() || f.breath < 1 || /\bBreath\b|Feint/.test(need[i] || '') || eye[i] === 'breath' || S.modeOf(s, f) === 'late' || S.modeOf(s, f) === 'feint');
+      set(i, 'bv', wants ? 1 : 0, (v) => { q.breath.hidden = !v; });
       for (let k = 0; k < 3; k++) set(i, 'b' + k, f.breath > k ? 1 : 0, (v) => cls(q.pips[k], 'on', v));
-      set(i, 'r', Math.floor(f.rupture), (v) => { q.rfill.style.width = v + '%'; q.rup.hidden = v < 100; cls(q.rup, 'full', v >= 100); });
-      set(i, 'p', Math.round(f.poise), (v) => { q.poise.hidden = v >= 100; q.poiseFill.style.width = v + '%'; cls(q.poise, 'low', v < 35); });
+      set(i, 'r', Math.floor(f.rupture) + (f.rupture >= 100 && /hit|block/.test(f.st) ? 100 : 0), (v) => { q.rfill.style.width = v + '%'; q.rup.hidden = !v || quick || (!all() && v < 200); v = v % 200; q.rfill.style.width = Math.min(100, v || 100) + '%'; cls(q.rup, 'full', v === 0 || v >= 100); });
+      set(i, 'p', Math.round(f.poise), (v) => { q.poise.hidden = quick || v >= (all() ? 100 : 62); q.poiseFill.style.width = v + '%'; cls(q.poise, 'low', v < 35); });
       // one gauge is always there; the second only while there is something in it or the chosen move speaks of it
-      const D = S.FIGHTERS[f.kind], gs = (D.gauges ? D.gauges(s, f) || [] : []).filter((g, k) => !k || g.kind === 'text' || g.v > 0 || (need[i] && new RegExp(g.label.replace(/s$/, ''), 'i').test(need[i]))).slice(0, 2);
+      const D = S.FIGHTERS[f.kind], gs = (D.gauges ? D.gauges(s, f) || [] : []).filter((g, k) => !k || g.kind === 'text' || g.v > 0 || (all() && need[i] && new RegExp(g.label.replace(/s$/, ''), 'i').test(need[i]))).slice(0, quick ? 1 : 2);
       set(i, 'g', JSON.stringify(gs) + isExact(), () => { q.gauges.replaceChildren(...gs.map(gauge)); mark(i); });
       set(i, 'crowd', gs.length > 1 && f.rupture >= 100 ? 1 : 0, (v) => cls(q.el, 'crowd', v));
       const chips = Object.keys(STATUS).filter((k) => f.fx[k] > 0).map((k) => [STATUS[k][0], STATUS[k][1], k]);
@@ -83,6 +89,8 @@ export function createHud(names, tags) {
     /** ring the gauge that the line below is talking about; '' stops */
     look(i, id) { eye[i] = id || ''; mark(i); },
     tag(i, text) { say(A[i].tag, text); },
+    /** rounds won, as marks beside the name; the newest one is stamped in */
+    rounds(won, need, fresh = -1) { for (const i of [0, 1]) { A[i].won.hidden = !need; A[i].won.replaceChildren(...Array.from({ length: need || 0 }, (_, k) => h('i', { class: (k < won[i] ? 'on' : '') + (fresh === i && k === won[i] - 1 ? ' fresh' : '') }))); A[i].won.setAttribute('aria-label', `${won[i]} of ${need} rounds`); } },
     /** jump the bars to a state without the slow drain */
     reset(s) { m.forEach((r, i) => { r.lag = r.hp = s.f[i].hp / s.f[i].maxhp; r.wait = 0; }); },
   };

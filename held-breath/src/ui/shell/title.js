@@ -1,10 +1,10 @@
 // Title. The disc of colour is a lung: it swells while the fighters behind it hold still, and sinks when time moves.
 import { h } from './dom.js';
 import { createScene } from './scene.js';
-import { lung, logo } from './pix.js';
+import { lung, logo, upright } from './pix.js';
 import { waiting } from './climb.js';
 
-const MENU = [['play', 'Play'], ['two', 'Two players'], ['online', 'Online'], ['learn', 'Learn'], ['codex', 'Codex'], ['replays', 'Replays'], ['settings', 'Settings']];
+const MENU = [['duo', 'Two players'], ['online', 'Online'], ['climb', 'Climb'], ['full', 'Full game'], ['replays', 'Replays'], ['settings', 'Settings']];
 
 export function titleScreen(ctx) {
   const link = ([to, label]) => h('li', null, h('button.sh-word', { type: 'button', onclick: () => ctx.go(to) }, label));
@@ -15,18 +15,19 @@ export function titleScreen(ctx) {
       h('h1', null, h('span.sh-sr', null, 'Held Breath'), name),
       h('p.sh-tag', null, waiting() || 'Two fighters choose in secret. Then time moves.'),
       h('nav.sh-menu', { 'aria-label': 'Main menu' },
-        h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('climb') }, 'Climb'),
+        h('div.sh-start', null, h('button.sh-btn.sh-play', { type: 'button', 'data-first': true, onclick: () => ctx.go('quick') }, 'Play'),
+          h('button.sh-btn.sh-ghost', { type: 'button', onclick: () => ctx.go('friend') }, 'Teach a friend')),
         h('ul', null, MENU.map(link)))),
     // drawn by claude.ai when the game is hosted there, nothing anywhere else. The match keeps the whole window to itself
     h('div.sh-platform', null, h('claude-share'), h('claude-comment')));
   let scene = null;
   const layout = () => {
-    const w = ctx.root.clientWidth, H = ctx.root.clientHeight, tall = w < 860 || w / H < 1.15;
-    name.fit(tall ? w - (w < 520 ? 34 : 90) : w * 0.45, tall ? H * (w < 520 ? 0.25 : 0.29) : H * 0.46); disc.draw();
+    const w = ctx.root.clientWidth, H = ctx.root.clientHeight, tall = upright(w, H);
+    name.fit(tall ? w - (w < 520 ? 34 : 90) : w * 0.45, tall ? H * (w < 520 ? 0.25 : 0.29) : H * (H < 480 ? 0.38 : 0.46)); disc.draw();
     // on a tall screen the fighters stand above the name, wherever it ended up. Beside the lung the canvas hangs off the right
     // edge, so that its middle, where the camera looks, is the middle of what shows
     if (tall) ctx.stage.cover({ bottom: H - (name.getBoundingClientRect().top - ctx.root.getBoundingClientRect().top) });
-    else ctx.stage.cover({ left: w * 0.24, right: w * 0.22 }, { left: '34%', top: '0', width: '88%', height: '100%' });
+    else ctx.stage.cover({ left: w * 0.24, right: w * 0.22 }, { left: H < 480 ? '42%' : '34%', top: '0', width: H < 480 ? '80%' : '88%', height: '100%' });
   };
   // the lung fills while time is held and empties when it runs, a step at a time; it also turns its own page now and then
   const breathe = (dt, t) => {
