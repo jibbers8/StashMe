@@ -884,8 +884,10 @@ public final class WeaponFx {
     private static void wall(Show s, double r, double y, double h, float a) {
         for (int i = 0; i < 36; i++) {
             double a0 = i * Math.PI / 18, a1 = (i + 1) * Math.PI / 18;
+            // It passes through whoever sent it out, and should not be seen doing it.
+            float near = Draw.clamp((float) away(s.x + Math.cos(a0) * r, y + .8, s.z + Math.sin(a0) * r) / 2 - .8f, 0, 1);
             for (int k = 0; k < 3; k++) {
-                float f = a * (1 - k * .36f) * (i + k & 1) + a * .5f * (1 - k * .36f) * (1 - (i + k & 1));
+                float f = near * a * (1 - k * .36f) * ((i + k & 1) == 0 ? .5f : 1);
                 at(s.x + Math.cos(a0) * r, y + h * k / 3, s.z + Math.sin(a0) * r, f);
                 at(s.x + Math.cos(a1) * r, y + h * k / 3, s.z + Math.sin(a1) * r, f);
                 at(s.x + Math.cos(a1) * r, y + h * (k + 1) / 3, s.z + Math.sin(a1) * r, f);

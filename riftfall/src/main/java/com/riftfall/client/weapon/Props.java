@@ -83,7 +83,7 @@ final class Props {
     private static void spout(Hands h, float t, float heat, float faceY, float faceX) {
         at(11.4f, -13.4f, faceY, faceX);
         if (h.out <= 0) {
-            float tall = unit * (3 + 9 * heat) * (1 + .12f * Pose.sin(t * 1.3f)) + unit * 9 * h.jolt(), lean = unit * .5f * Pose.sin(t * .7f);
+            float tall = unit * (3 + 7 * heat) * (1 + .12f * Pose.sin(t * 1.3f)) + unit * 4 * h.jolt(), lean = unit * .5f * Pose.sin(t * .7f);
             WeaponFx.square(WeaponFx.GLOW, 0, tall * .3f, tall * 2.4f, tall * 2.4f, 0xEE9A26, .3f + .3f * heat);
             WeaponFx.square(WeaponFx.FLAME, lean, tall * .45f, tall * .8f, tall, Draw.mix(0xEC6A1E, 0xFFC95E, heat), 1);
         }
@@ -155,7 +155,7 @@ final class Props {
     static float pull(Hands h) {
         if (h == null || h.type != WeaponType.GALEBOW) return 0;
         if (h.move == Arms.LET_GO) return h.age() < 3 ? -1.2f * Pose.sin(h.age() * 4) : 0;
-        return Math.min(1, h.drawn()) * 12;
+        return Math.min(1, h.drawn()) * 9;
     }
 
     /** How far behind the grip the string lies. */

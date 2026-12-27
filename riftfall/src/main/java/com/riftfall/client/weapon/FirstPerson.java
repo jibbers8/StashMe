@@ -23,6 +23,7 @@ import org.lwjgl.util.glu.Project;
 /** The player's own hands and weapon on screen, in place of vanilla's. */
 public final class FirstPerson implements Trail.Placer {
     private static final float[] AT = new float[3];
+    private final Pose fingers = new Pose();
     private final Minecraft mc = Minecraft.getMinecraft();
 
     @SubscribeEvent
@@ -108,7 +109,7 @@ public final class FirstPerson implements Trail.Placer {
             float x = r.v[0] + AT[0], y = r.v[1] + AT[1], up = Math.max(0, Math.min(1, (y + .15f) / .3f));
             if (up < 1) Grip.draw(p, r, x + (-1.1f - x) * up, y + (-1 - y) * up, r.v[2] + AT[2], true, true);
         }
-        // The hand on a bowstring comes back to the cheek, too near the eye to be anything but in the way, so it is left out.
+        if (k == Look.GALEBOW) string(p, h, r, scale);
         GlStateManager.popMatrix();
         if (k == Look.TWIN_FANGS) {
             Pose l = h.left();
@@ -121,6 +122,17 @@ public final class FirstPerson implements Trail.Placer {
         if (!h.away) Trail.draw(h, k, scale, false, this);
         GlStateManager.disableRescaleNormal();
         RenderHelper.disableStandardItemLighting();
+    }
+
+    /** The hand on the bowstring: up from below to take hold of it, back with it, and away once it is let go. */
+    private void string(EntityPlayerSP p, Hands h, Pose r, float scale) {
+        float there = h.holding() ? Math.min(1, h.age() / 4) : h.move == Arms.LET_GO ? Math.max(0, 1 - h.age() / 5) : 0;
+        if (there <= 0) return;
+        there *= there * (3 - 2 * there);
+        r.point(0, (Props.STRING + (h.holding() ? Props.pull(h) : 9) + .6f) * scale / 16, AT);
+        fingers.set(r);
+        fingers.v[5] += 60;
+        Grip.draw(p, fingers, .3f + (r.v[0] + AT[0] - .3f) * there, -1.1f + (r.v[1] + AT[1] + 1.1f) * there, -.5f + (r.v[2] + AT[2] + .5f) * there, false, false);
     }
 
     private void one(EntityPlayerSP p, Hands h, Look k, Pose o, float scale, int tier, boolean left) {
