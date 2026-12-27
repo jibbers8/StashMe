@@ -332,10 +332,23 @@ public final class Run {
 
     private double[] entrance(Room r) {
         BlockPos c = centerOf(r);
-        for (int d = 0; d < 4; d++)
-            if (r.doors[d] && !r.hidden[d])
-                return new double[]{c.getX() + .5 + Room.DX[d] * (r.halfX - 1), c.getZ() + .5 + Room.DZ[d] * (r.halfZ - 1)};
-        return new double[]{c.getX() + .5, c.getZ() + 3.5};
+        return entrance(r, c.getX() + .5, c.getZ() + .5);
+    }
+
+    /** Just inside the door nearest to a spot. */
+    private double[] entrance(Room r, double x, double z) {
+        BlockPos c = centerOf(r);
+        double[] best = null;
+        double least = Double.MAX_VALUE;
+        for (int d = 0; d < 4; d++) {
+            if (!r.doors[d] || r.hidden[d]) continue;
+            double[] at = {c.getX() + .5 + Room.DX[d] * (r.halfX - 1), c.getZ() + .5 + Room.DZ[d] * (r.halfZ - 1)};
+            double far = (at[0] - x) * (at[0] - x) + (at[1] - z) * (at[1] - z);
+            if (far >= least) continue;
+            least = far;
+            best = at;
+        }
+        return best != null ? best : new double[]{c.getX() + .5, c.getZ() + 3.5};
     }
 
     /** A bell rope: everything near enough to hear it properly is stunned. Then the bell needs time to settle. */
@@ -499,10 +512,12 @@ public final class Run {
         fight.start();
     }
 
+    /** To the door nearest whoever is already in there, or nearest where they strayed from, and looking at the trouble. */
     private void pullIn(RunPlayer p) {
-        double[] at = entrance(fight.room);
-        EntityPlayerMP e = p.entity();
-        RiftTeleporter.move(e, at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
+        EntityPlayerMP e = p.entity(), by = e;
+        for (RunPlayer o : fighters()) if (o != p && fight.inside(o.entity().posX, o.entity().posZ, 1)) by = o.entity();
+        double[] at = entrance(fight.room, by.posX, by.posZ);
+        RiftTeleporter.move(e, at[0], floorY(), at[1], yawTo(at[0], at[1], centerOf(fight.room)), 0);
         p.invuln = Math.max(p.invuln, 30);
     }
 
