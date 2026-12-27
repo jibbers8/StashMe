@@ -133,6 +133,13 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         return new RiftNavigator(this, w);
     }
 
+    /** The game lets a walker cross water at a tenth of its pace. One that has fallen in should still be coming. */
+    @Override
+    public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && (isInWater() || isInLava())) moveFlying(strafe, forward, .1f);
+        super.moveEntityWithHeading(strafe, forward);
+    }
+
     /**
      * Shoulders that fill a whole block catch on every corner between two stairs, so for walking the widest of the narrow ones
      * draw them in. What can be hit stays the size it looks.
@@ -284,21 +291,15 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             return;
         }
         brain.tick();
-        if (aside > 0) {
-            aside--;
-            getMoveHelper().setMoveTo(MathHelper.floor_double(posX) + .5, posY, MathHelper.floor_double(posZ) + .5, 1);
-            return;
-        }
-        // On its way somewhere and going nowhere: hop over whatever has caught it, and failing that step back and come at it square.
+        // On its way somewhere and going nowhere: take the corners square for a while, and hop over whatever has caught it.
         if (!isCollidedHorizontally || getNavigator().noPath()) snagged = 0;
-        else if (++snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
-        if (snagged > 26) {
-            snagged = 0;
-            aside = 8;
+        else {
+            if (++snagged == 4) ((RiftNavigator) getNavigator()).careful();
+            if (snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
         }
     }
 
-    private int snagged, aside;
+    private int snagged;
 
     public boolean chilled() {
         return chillStacks > 0 || frozenTicks > 0;
