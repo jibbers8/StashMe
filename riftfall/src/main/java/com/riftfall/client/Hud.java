@@ -206,7 +206,7 @@ final class Hud {
             Draw.plate(x, y, size, size, ready);
             if (flash > 0) Draw.rect(x + 2, y + 2, size - 4, size - 4, Draw.argb(Draw.DANGER, flash * .6f));
             float k = (size - 6) / 16;
-            Draw.item(icon(a), x + 3, y + 3, k);
+            Icons.ability(a, x + 3, y + 3, k * 16);
             if (ult) {
                 if (!ready) Draw.rect(x + 2, y + 2, size - 4, (size - 4) * (1 - Draw.clamp(shownUlt, 0, 1)), Draw.argb(Draw.SOOT, .75f));
                 if (!ready) Draw.centered((int) (s.ult * 100) + "%", x + size / 2, y + size / 2 - 3, .7f, Draw.TALLOW, 1f);

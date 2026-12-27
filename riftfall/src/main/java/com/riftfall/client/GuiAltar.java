@@ -364,7 +364,7 @@ final class GuiAltar extends RiftScreen {
         y = Draw.paragraph(EnumChatFormatting.GOLD + "Always  " + EnumChatFormatting.RESET + c.passive, x, y, w, .75f, Draw.TALLOW) + 3;
         for (int i = 0; i < c.abilities.length; i++) {
             Ability a = c.abilities[i];
-            Draw.item(Hud.icon(a), x, y, .7f);
+            Icons.ability(a, x, y, 11.2f);
             Draw.text(a.label, x + 14, y, .8f, i == 2 ? Draw.BRASS : Draw.TALLOW, 1f);
             Draw.right(i == 2 ? "Ultimate" : Stat.trim(a.cooldown / 20f) + "s", x + w, y, .7f, Draw.ASH);
             y = Math.max(y + 13, Draw.paragraph(a.text, x + 14, y + 8, w - 14, .7f, Draw.ASH)) + 2;

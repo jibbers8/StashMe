@@ -52,7 +52,7 @@ final class GuiBuild extends RiftScreen {
                 float x = 8 + i * 55;
                 boolean over = mx >= x && mx < x + 52 && my >= 186 && my < 216;
                 Draw.plate(x, 186, 52, 30, over);
-                Draw.item(Hud.icon(s.cls.abilities[i]), x + 5, 190, .8f);
+                Icons.ability(s.cls.abilities[i], x + 5, 190, 12.8f);
                 String key = Keys.name(Keys.SKILLS[i]);
                 Draw.right(key, x + 47, 192, Draw.fit(key, 25, 1f), Draw.ASH);
                 Draw.fittedCentered(s.cls.abilities[i].label, x + 26, 205, 44, .8f, i == 2 ? Draw.BRASS : Draw.TALLOW);
