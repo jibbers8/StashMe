@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import blocks, bosses, common, gui, scene, weapons  # noqa: E402
+from riftart import blocks, bosses, common, gui, menus, scene, weapons  # noqa: E402
 
 FIRST = {"rotation": [0, -135, 25], "translation": [0, 3, 1.5], "scale": [1.35, 1.35, 1.35]}
 HELD = {"rotation": [0, 90, -35], "translation": [0, 1.25, -3.5], "scale": [.85, .85, .85]}
@@ -42,7 +42,7 @@ def sweep():
 
 
 if __name__ == "__main__":
-    for part in (gui, blocks, weapons, bosses, scene):
+    for part in (gui, blocks, weapons, bosses, scene, menus):
         part.write()
     item_models()
     sweep()
