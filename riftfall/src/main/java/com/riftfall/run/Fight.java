@@ -36,6 +36,10 @@ public final class Fight {
     private final Random rand = new Random();
     private final List<EntityRiftMob> mobs = new ArrayList<EntityRiftMob>();
     private int wave, waves, arriving, timer, quiet;
+    /** How long everyone may go without anybody being hurt. */
+    private static final int IDLE_TICKS = 240;
+    private int idle;
+    private float lastTotal;
     private EntityRiftMob key;
     private int anchorsLeft, anchorsTotal;
     /** How many enemies are winding up or in mid-rush. Counted every tick, and added to as they begin. */
@@ -105,6 +109,49 @@ public final class Fight {
         double[] s = buried && standable(m.posX, m.posZ) ? new double[]{m.posX, m.posZ} : spot(3);
         m.motionX = m.motionY = m.motionZ = 0;
         m.setPositionAndUpdate(s[0], floorY(s[0], s[1]), s[1]);
+    }
+
+    /**
+     * Nobody has drawn blood for a while, so somebody cannot get to somebody. The gates are shut, and a fight like that would
+     * never end: whoever is left makes a second entrance, close by.
+     */
+    private void seek() {
+        float total = 0;
+        for (EntityRiftMob m : mobs) total += m.getHealth();
+        boolean hurt = total < lastTotal - .01f;
+        for (RunPlayer p : run.fighters()) hurt |= p.entity().hurtTime > 0;
+        lastTotal = total;
+        idle = hurt ? 0 : idle + 1;
+        if (idle == 0 || idle % IDLE_TICKS != 0 || run.fighters().isEmpty()) return;
+        if (mobs.isEmpty()) arriving = 0;
+        for (EntityRiftMob m : mobs) {
+            // A bell stays where it hangs unless it really cannot be reached.
+            if (m.kind.boss() || m.arriving > 0 || m.kind == MobKind.ANCHOR && idle < IDLE_TICKS * 3) continue;
+            RunPlayer near = run.nearest(m.posX, m.posZ, 200);
+            if (near == null) return;
+            double[] at = beside(near.entity().posX, near.entity().posY, near.entity().posZ);
+            m.getNavigator().clearPathEntity();
+            m.motionX = m.motionY = m.motionZ = 0;
+            m.setPositionAndUpdate(at[0], floorY(at[0], at[1]), at[1]);
+            m.arriving = m.kind.arrive;
+        }
+    }
+
+    /** A few paces from somebody and on their level, if there is any such place. */
+    private double[] beside(double x, double y, double z) {
+        double[] best = null;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < 60; i++) {
+            double a = rand.nextDouble() * Math.PI * 2, d = 3.5 + rand.nextDouble() * 5, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d;
+            if (!roomy(bx, bz)) continue;
+            double off = Math.abs(floorY(bx, bz) - y);
+            if (off < least) {
+                least = off;
+                best = new double[]{bx, bz};
+            }
+            if (off <= .5) break;
+        }
+        return best != null ? best : spot(2);
     }
 
     // ---- roster
@@ -291,6 +338,7 @@ public final class Fight {
 
     void tick() {
         timer++;
+        seek();
         anchorsLeft = committed = 0;
         for (Iterator<EntityRiftMob> it = mobs.iterator(); it.hasNext(); ) {
             EntityRiftMob m = it.next();
