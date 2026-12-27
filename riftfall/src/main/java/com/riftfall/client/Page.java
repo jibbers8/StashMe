@@ -53,6 +53,7 @@ abstract class Page extends RiftScreen {
     static TradeHall hall() {
         Menu m = Menu.now;
         if (hall == null) hall = new TradeHall(m == null ? 0 : m.cls.ordinal(), m == null ? 7 : m.open());
+        hall.portrait = false;
         return hall;
     }
 
@@ -167,9 +168,9 @@ abstract class Page extends RiftScreen {
             }
             back(enabled);
             boolean two = under != null && !under.isEmpty();
-            float k = Math.min(1, (w - 16) / Math.max(1, Draw.titleWidth(label, 1)));
-            Draw.titleFit(label, x + w / 2, y + h / 2 - 8 * k - (two ? 4 : 0), w - 12, k, enabled ? hover ? 0xFFF4D8 : Draw.BRASS : FAINT, 1);
-            if (two) Draw.fittedCentered(under, x + w / 2, y + h - 12, w - 12, .8f, enabled ? Draw.TALLOW : FAINT);
+            float k = Math.min(two ? .8f : 1, (w - 16) / Math.max(1, Draw.titleWidth(label, 1)));
+            Draw.titleFit(label, x + w / 2, two ? y + 4 : y + h / 2 - 8 * k, w - 12, k, enabled ? hover ? 0xFFF4D8 : Draw.BRASS : FAINT, 1);
+            if (two) Draw.fittedCentered(under, x + w / 2, y + h - 10, w - 12, .8f, enabled ? Draw.TALLOW : FAINT);
         }
     }
 

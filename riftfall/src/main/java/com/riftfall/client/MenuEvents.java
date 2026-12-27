@@ -74,9 +74,21 @@ public final class MenuEvents {
         if (e.phase == TickEvent.Phase.END) Curtain.frame(mc);
     }
 
+    /** Whether a menu is up that the dials of the run would show through. */
+    static boolean covered() {
+        net.minecraft.client.gui.GuiScreen g = Minecraft.getMinecraft().currentScreen;
+        return g instanceof Page || g instanceof GuiSummary;
+    }
+
+    /** One at a time: cancelling the lot at once would also skip Minecraft tidying up after the world. */
+    @SubscribeEvent
+    public void behind(RenderGameOverlayEvent.Pre e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.ALL && covered()) e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public void overlay(RenderGameOverlayEvent.Post e) {
-        if (e.type == RenderGameOverlayEvent.ElementType.ALL) Hints.draw(mc, e.resolution);
+        if (e.type == RenderGameOverlayEvent.ElementType.ALL && !covered()) Hints.draw(mc, e.resolution);
     }
 
     // ---- Minecraft's title, for those who keep it

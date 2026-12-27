@@ -22,6 +22,9 @@ public final class TradeHall {
     private final Figure[] people = new Figure[N];
     private final float[] light = new float[N], out = new float[N], flare = new float[N], stand = new float[N];
     private int selected;
+    /** 0 for the whole row, 1 for a portrait of whoever is chosen. */
+    private float close;
+    public boolean portrait;
     private float camera, time;
 
     public TradeHall(int selected, int open) {
@@ -39,6 +42,13 @@ public final class TradeHall {
         return (i - (N - 1) / 2f) * BAY;
     }
 
+    /** Skips the walk over, for a screen that opens on a portrait. */
+    public void cut(int chosen) {
+        close = 1;
+        camera = x(chosen);
+        out[chosen] = light[chosen] = 1;
+    }
+
     /** Lets somebody in: their bay goes up like a struck match and settles. */
     public void hire(int i) {
         flare[i] = 1;
@@ -50,7 +60,7 @@ public final class TradeHall {
         selected = chosen;
         for (int i = 0; i < N; i++) {
             boolean in = (open & 1 << i) != 0, near = i == chosen || i == hovered;
-            float want = in ? i == chosen ? 1 : i == hovered ? .78f : .34f : near ? .2f : .07f;
+            float want = portrait && i != chosen ? .04f : in ? i == chosen ? 1 : i == hovered ? .78f : .34f : near ? .2f : .07f;
             light[i] += (want - light[i]) * Math.min(1, dt * .16f);
             float step = i == chosen ? 1 : i == hovered && in ? .42f : 0;
             out[i] += (step - out[i]) * Math.min(1, dt * .14f);
@@ -61,7 +71,8 @@ public final class TradeHall {
             boolean busy = in && (i == hovered || i == chosen && stand[i] % 220 > 14 && stand[i] % 220 < 96);
             people[i].tick(dt, busy);
         }
-        camera += (x(chosen) * .16f - camera) * Math.min(1, dt * .09f);
+        close += ((portrait ? 1 : 0) - close) * Math.min(1, dt * .12f);
+        camera += (x(chosen) * (.16f + .84f * close) - camera) * Math.min(1, dt * .09f);
     }
 
     /** How wide the picture is in blocks, at the figures. Tall windows keep the width and gain ceiling. */
@@ -72,7 +83,7 @@ public final class TradeHall {
     private static final float DISTANCE = 7.4f, EYE = 1.55f;
 
     private void view(float aspect, float lift) {
-        float w = width(aspect) / 2 / DISTANCE;
+        float w = width(aspect) / 2 / DISTANCE * (1 - .1f * close);
         Stage.open(w, w / aspect, 0, lift, 0x060908, .035f);
         Stage.look(camera, EYE, DISTANCE, 0, 3.5f);
     }

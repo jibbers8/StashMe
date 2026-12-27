@@ -207,7 +207,7 @@ final class GuiAltar extends Page {
         Draw.rect(302, DESK + 8, 1, 76, 0xFF000000 | Draw.BRONZE_DARK);
         if (!m.note.isEmpty()) Draw.centered(m.note, W / 2f, 38, 1, Draw.DANGER, 1);
         float h = age() - hired;
-        if (h < 60) Draw.titleFit(viewed.label + " hired", W / 2f, 60 - h * .1f, 300, 1.5f, Draw.BRASS, Draw.clamp(Math.min(h / 4, (60 - h) / 15), 0, 1));
+        if (h < 60) Draw.titleFit(viewed.label + " hired", W / 2f, 92 - h * .1f, 300, 1.5f, Draw.BRASS, Draw.clamp(Math.min(h / 4, (60 - h) / 15), 0, 1));
     }
 
     /** Trades under their feet; friends over their heads. */

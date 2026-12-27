@@ -63,10 +63,11 @@ final class GuiBell extends Page {
             Icons.upgrade(u, x + 6, y + 6, 16);
             Draw.fitted(u.label, x + 26, y + 5, 74, 1, full ? Draw.BRASS : enabled ? Draw.TALLOW : Draw.ASH);
             for (int i = 0; i < u.maxLevel; i++) {
-                float px = x + 26 + i * 8;
-                Draw.rect(px, y + 16, 7, 6, 0xFF000000 | Draw.SOOT);
-                Draw.rect(px + 1, y + 17, 5, 4, 0xFF000000 | (i < level ? Draw.BRASS : Draw.STONE));
+                float px = x + w - 7 - (u.maxLevel - i) * 6;
+                Draw.rect(px, y + 17, 5, 5, 0xFF000000 | Draw.SOOT);
+                Draw.rect(px + 1, y + 18, 3, 3, 0xFF000000 | (i < level ? Draw.BRASS : Draw.STONE));
             }
+            Draw.fitted(u.text, x + 26, y + 16, w - 36 - u.maxLevel * 6, .8f, Draw.ASH);
             if (!full) Draw.right(Integer.toString(cost), x + w - 7, y + 5, 1, enabled ? Draw.BRASS : FAINT);
         }
     }

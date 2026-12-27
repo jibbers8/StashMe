@@ -184,7 +184,7 @@ abstract class RiftScreen extends GuiScreen {
         int pad = framed ? CASTING : 2, f = factor();
         float fit = Math.min((float) width / (vw + 2 * pad), (float) height / (vh + 2 * pad));
         // Whole screen pixels keep the font crisp. In a small window the frame may run off the edge, the contents never do.
-        if (fit >= 1) s = Math.min(page ? 99 : 3, (int) (fit * f) / (float) f);
+        if (fit >= 1) s = Math.min(framed ? 3 : 99, (int) (fit * f) / (float) f);
         else s = Math.max(.2f, Math.min(1, Math.min((float) width / vw, (float) height / vh)));
         ox = Math.round((width - vw * s) / 2);
         oy = Math.round((height - vh * s) / 2);
