@@ -172,12 +172,18 @@ public final class Ambience {
         }
     }
 
+    /** Whether the nest a bird belongs to is still there. A floor can be replaced under it. */
+    private boolean roosts(BlockPos home) {
+        for (BlockPos n : nests) if (Math.abs(home.getX() - n.getX()) <= 2 && Math.abs(home.getZ() - n.getZ()) <= 2) return true;
+        return false;
+    }
+
     private void birds(World w, List<Entity> all, double x, double y, double z) {
         for (int i = birds.size() - 1; i >= 0; i--) {
             Bird b = birds.get(i);
             b.keep();
             double dx = b.x - x, dz = b.z - z;
-            if (dx * dx + dz * dz > 46 * 46) {
+            if (dx * dx + dz * dz > 46 * 46 || b.age % 40 == 39 && !roosts(b.home)) {
                 birds.remove(i);
                 continue;
             }

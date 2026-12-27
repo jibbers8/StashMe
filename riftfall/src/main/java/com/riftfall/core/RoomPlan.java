@@ -1627,10 +1627,16 @@ public final class RoomPlan {
                     deck[x + R][z + R] = open || over && !blank;
                     skin[x + R][z + R] = over && !blank ? act == 1 ? BARS : PLANK : PATH;
                     roof[x + R][z + R] = Math.max(roof[x + R][z + R], level + 6);
-                    for (int y = level; y < level + 4; y++) put(x, y, z, AIR);
+                    // A column whose foot was in the way goes altogether: half of one would hang from the roof.
+                    boolean pier = upright(at(x, level + 3, z));
+                    for (int y = level; y < level + 4 || pier && y <= HIGH && upright(at(x, y, z)); y++) put(x, y, z, AIR);
                 }
             }
         }
+    }
+
+    private static boolean upright(int m) {
+        return m == PILLAR || m == STANCHION || m == CORNICE || m == POST || m == WALL || m >= THINGS && (thing(m) == Furniture.SHAFT || thing(m) == Furniture.SHAFT_BASE || thing(m) == Furniture.SHAFT_CAP);
     }
 
     /** Nothing may be cut off: any stretch of floor that cannot be walked to from the doors gets a way in. */

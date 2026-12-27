@@ -217,6 +217,8 @@ public final class RoomBuilder {
                 case CASTING_FLOOR: flue(d, i, drop); break;
                 default: bridge(d, i, drop, free);
             }
+            // Down from the sill by steps rather than ledges.
+            if (i > from && i <= from + 2) for (int s = -1; s <= 1; s++) along(d, i, s, -drop, (pal == Palette.BELFRY ? RoomPlan.OAK_STEP : RoomPlan.STEP) + (d + 2 & 3));
         }
     }
 
