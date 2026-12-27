@@ -45,14 +45,14 @@ def leaf(c, x, y, deg, length):
             c.set(xx, yy, col)
 
 
-def petal(c, deg, r0, r1, width, tone, tip=1.0, edge=INK):
-    """One petal lying along an angle. `width(k)` is half its breadth at k along it, `tone(k, v, lit)` its colour."""
+def petal(c, deg, r0, r1, width, tone, tip=1.0, edge=INK, at=(0, 0)):
+    """One petal lying along an angle, from the middle or from somewhere else. `width(k)` is half its breadth at k along it, `tone(k, v, lit)` its colour."""
     a = math.radians(deg)
     ux, uy = math.cos(a), math.sin(a)
     lo, hi = min(r0, r1), max(r0, r1)
     for y in range(N):
         for x in range(N):
-            dx, dy = x - C, y - C
+            dx, dy = x - C - at[0], y - C - at[1]
             u, v = dx * ux + dy * uy, -dx * uy + dy * ux
             if not lo <= u <= hi:
                 continue
@@ -291,16 +291,23 @@ def blooms():
 
 
 def corolla():
-    """Petals for the outside of a square slot, in three stages. The slot goes over the middle, and covers more than half of it."""
+    """Petals for the outside of a square slot, in three stages. The slot covers the middle 40, so they are rooted along its sides."""
     red = ramp("#24090c", "#4c1518", "#7c2222", "#ad342c", "#d65540", "#f08a68")
     im = Image.new("RGBA", (N * 3, N), (0, 0, 0, 0))
-    for f, reach in enumerate((21, 26, 31)):
+    for f, reach in enumerate((5, 10, 14)):
         c = Canvas(N)
-        for i in range(8):
-            petal(c, i * 45 + 22.5, 8, reach, lambda k: 6.4 * (1 - max(0, k - .62) * 1.7), lambda k, v, l: pick(red[:4], l * .8 + k * .2), 1)
-        for i in range(8):
-            # The ones on the corners have further to go to be seen at all.
-            petal(c, i * 45, 8, reach - (4 if i % 2 == 0 else 1), lambda k: 7.2 * (1 - max(0, k - .6) * 1.8), lambda k, v, l: red[1] if abs(v) < .6 else pick(red[1:], l * .8 + k * .25), 1)
+        back = lambda k, v, l: pick(red[:4], l * .7 + k * .25)
+        front = lambda k, v, l: red[2] if abs(v) < .6 and k < .8 else pick(red[2:], l * .75 + k * .3)
+        for side in range(4):
+            a = math.radians(side * 90)
+            for along in (-13, 0, 13):
+                at = (math.cos(a) * 17 - math.sin(a) * along, math.sin(a) * 17 + math.cos(a) * along)
+                petal(c, side * 90 + along * 1.2, 0, reach, lambda k: 7.5 * (1 - max(0, k - .45) ** 2 * 2.6), back, 1, at=at)
+        for side in range(4):
+            a = math.radians(side * 90)
+            for along in (-7, 7):
+                at = (math.cos(a) * 16 - math.sin(a) * along, math.sin(a) * 16 + math.cos(a) * along)
+                petal(c, side * 90 + along * 1.6, 0, reach - 1, lambda k: 6.5 * (1 - max(0, k - .4) ** 2 * 2.4), front, 1, at=at)
         im.paste(c.image(), (f * N, 0))
     return im
 

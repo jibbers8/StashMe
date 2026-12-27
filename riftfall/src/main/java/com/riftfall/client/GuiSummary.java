@@ -143,14 +143,14 @@ final class GuiSummary extends RiftScreen {
         Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, won ? Draw.TALLOW : c, in, age() / 16);
         Draw.centered(line, vw / 2f, 33, 1f, Draw.ASH, in);
 
-        Draw.frame(2, 44, 154, 158);
+        Draw.frame(2, 44, 154, 158, false);
         Draw.frame(262, 44, 156, 158);
         for (int i = 0; i < LABELS.length; i++) {
-            float y = 55 + i * 16, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
-            Draw.rect(13, y + 11, 132, 1, Draw.argb(Draw.STONE, a));
-            Draw.text(LABELS[i], 14, y, 1f, Draw.ASH, a);
+            float y = 57 + i * 15.5f, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
+            Draw.rect(16, y + 11, 126, 1, Draw.argb(Draw.STONE, a));
+            Draw.text(LABELS[i], 17, y, 1f, Draw.ASH, a);
             String v = value(i);
-            Draw.text(v, 144 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
+            Draw.text(v, 141 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
         }
         float f = count(LABELS.length + 1);
         Draw.plate(11, 153, 136, 24, f >= 1);

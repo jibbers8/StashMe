@@ -11,7 +11,7 @@ Title ── Play ──────────> Who is on shift? ── Go dow
   │    ├ Host ─────────────>┤  └ Records (found, your file)
   │    └ Join ─────────────>┘                         the shift ends ──> Summary
   └─ Singleplayer, Multiplayer, Mods, Options,          Again ──> the shift
-     Minecraft's own title, Quit                        Change trade ──> Who is on shift?
+     Minecraft's own title, Quit                        Change class ──> Who is on shift?
                                                         Title
 ```
 

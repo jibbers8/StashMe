@@ -220,7 +220,9 @@ final class Hud {
         float size = s.fight ? 14 : 18, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16;
         Icons.named("choice/patron", x, y, size);
         if (s.fight) {
-            Draw.right(s.pending + "  " + key, x - 2, y + 4, .8f, Draw.ASH);
+            float left = x - Draw.keyWidth(key) - 2;
+            Draw.key(key, left, y + 1);
+            if (s.pending > 1) Draw.right(Integer.toString(s.pending), left - 4, y + 4, 1, Draw.TALLOW);
             return;
         }
         float kw = Draw.keyWidth(key), all = Draw.width(text, 1) + kw + 9;
@@ -261,7 +263,7 @@ final class Hud {
                 Draw.rect(tx + 3.5, y + 12, 1, len, thorn);
             }
             Draw.glass(x, y, width, 12);
-            Draw.rect(x + 4, y + 2, in * ghostBoss, 8, 0xFFE8D5B0);
+            Draw.rect(x + 4, y + 2, in * ghostBoss, 8, 0xFFB09478);
             liquid(x + 4, y + 2, in, 8, shownBoss, worse ? 0xE0362C : 0xA3302C, 0, worse ? 2 : 1);
             Draw.shine(x, y, width, 12);
             for (int i = 1; i < 4; i += 2) Draw.rect(x + 4 + in * i / 4, y + 2, 1, 3, Draw.argb(Draw.SOOT, .8f));
@@ -360,13 +362,21 @@ final class Hud {
         if (low) Draw.outline(x - 1, y - 1, width + 2, 16, 1, Draw.argb(Draw.DANGER, .35f + .65f * thump));
         Draw.glass(x, y, width, 14);
         float in = width - 8, at = x + 4;
-        Draw.rect(at, y + 2, in * shownHealth, 10, 0xFFD9C9A4);
+        Draw.rect(at, y + 2, in * shownHealth, 10, 0xFF8F6E58);
         int fill = low ? Draw.mix(HEALTH, 0xFF4A3A, thump) : HEALTH;
-        fill = Draw.mix(Draw.mix(fill, HEALED, mend * .6f), 0xFFFFFF, blow * .6f);
+        fill = Draw.mix(fill, 0xFFB09A, blow * .7f);
         liquid(at, y + 2, in, 10, f, fill, slosh, low ? 2 : 1);
+        // What has just been put back is still green.
+        float back = Math.min(f, healed / max);
+        if (mend > 0) Draw.rect(at + in * (f - back), y + 2, in * back, 10, Draw.argb(HEALED, .7f * mend));
         if (extra > 0) bark(at, y + 1, in * Math.min(1, extra / max));
         Draw.shine(x, y, width, 14);
-        if (f < .45f) Draw.cracks(x, y + 1, width, 12, Draw.clamp((.45f - f) / .2f, 0, 1));
+        if (f < .45f) {
+            // Never through the number.
+            float side = width * .36f, a = Draw.clamp((.45f - f) / .2f, 0, 1);
+            Draw.cracks(x, y + 1, side, 12, a);
+            Draw.cracks(x + width - side, y + 1, side, 12, a);
+        }
         if (low) for (int i = 0; i < 2; i++) {
             // It has started to come out of the cracks.
             float t = (now * .045f + i * .5f) % 1, dx = Math.round(x + width * (.2f + .33f * i));
@@ -457,7 +467,10 @@ final class Hud {
         if (shine > 0) Draw.rect(x + 3, y + 3, size - 6, size - 6, Draw.argb(0xFFF6DC, shine * .55f));
         if (left > 0) {
             lids(x + 2, y + 2, size - 4, Math.min(1, left / Math.max(1, s.cdMax[i])), flash);
-            Draw.centered(left >= 100 ? Integer.toString((int) Math.ceil(left / 20)) : tenths(left), x + size / 2 + .5f, y + size / 2 - 4, 1f, Draw.TALLOW, 1f);
+            String t = left >= 100 ? Integer.toString((int) Math.ceil(left / 20)) : tenths(left);
+            float half = Math.min(size / 2 - 2, Draw.width(t, 1) / 2 + 2);
+            Draw.rect(x + size / 2 - half, y + size / 2 - 6, half * 2, 11, Draw.argb(Draw.SOOT, .8f));
+            Draw.centered(t, x + size / 2 + .5f, y + size / 2 - 4, 1f, Draw.TALLOW, 1f);
         }
         if (flash > 0) Draw.rect(x + 2, y + 2, size - 4, size - 4, Draw.argb(Draw.DANGER, flash * .45f));
         keyName(Keys.name(Keys.SKILLS[i]), x, y, size, ready);

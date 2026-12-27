@@ -104,8 +104,8 @@ final class GuiBuild extends RunPage {
                 }
                 Draw.disc(X + 6, mid, 9, 0xFF000000 | Draw.SOOT);
                 Draw.crest(p, X, y + 2, 12, n > 0 ? p.color : Draw.STONE, 1);
-                Draw.rect(X + 17, y + 3, Draw.width(p.godName, .9f) + 3, 10, 0xF0000000 | Draw.SOOT);
-                Draw.text(p.godName, X + 18, y + 4, .9f, n > 0 ? Draw.mix(p.color, Draw.TALLOW, over ? .7f : .35f) : FAINT, 1);
+                Draw.rect(X + 17, y + 3, Math.min(42, Draw.width(p.godName, .9f)) + 3, 10, 0xF0000000 | Draw.SOOT);
+                Draw.fitted(p.godName, X + 18, y + 4, 42, .9f, n > 0 ? Draw.mix(p.color, Draw.TALLOW, over ? .7f : .35f) : FAINT);
                 float x = NODES, cell = cell(own);
                 boolean on = false;
                 if (grown >= 1) for (int j = 0; j < b.boons.size(); j++) {
@@ -115,7 +115,7 @@ final class GuiBuild extends RunPage {
                     x += cell;
                 }
                 if (own < n) Draw.text("and " + (n - own) + (n - own == 1 ? " hybrid" : " hybrids"), x + 3, y + 4, .8f, Draw.ASH, 1);
-                if (n == 0) Draw.text("nothing yet", NODES, y + 4, .8f, 0x4A5A54, 1);
+                if (n == 0 && all != null) Draw.text("nothing yet", NODES, y + 4, .8f, 0x4A5A54, 1);
                 if (!over || on) continue;
                 List<String> t = new ArrayList<String>(Arrays.asList(p.godName + ", " + p.epithet, p.trade));
                 t.add(n == 0 ? "Has not taken to you yet." : n == 1 ? "One graft." : n + " grafts.");
