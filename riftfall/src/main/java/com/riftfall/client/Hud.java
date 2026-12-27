@@ -10,7 +10,6 @@ import com.riftfall.core.Stat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 
 import java.util.Arrays;
@@ -79,7 +78,7 @@ final class Hud {
         Draw.gradient(2, 2, width + 6, any ? 39 : 26, soot, clear, clear, soot);
         Draw.rect(2, 2, 1.5, any ? 39 : 26, 0xFF000000 | Draw.BRONZE);
         Draw.fitted(s.title, 7, 5, width - 4, 1f, Draw.TALLOW);
-        Draw.item(Draw.stack("gold_nugget"), 6, 14, .7f);
+        Icons.named("hud/gold", 6, 15, 10);
         String gold = Integer.toString(s.gold);
         Draw.text(gold, 18, 16, Draw.BRASS);
         if (time) {
@@ -285,32 +284,6 @@ final class Hud {
         Draw.gradient(w - ex, 0, ex, h, z, c, c, z);
         Draw.gradient(0, 0, w, ey, c, c, z, z);
         Draw.gradient(0, h - ey, w, ey, z, z, c, c);
-    }
-
-    // ---- icons
-
-    static ItemStack icon(Ability a) {
-        switch (a) {
-            case SHIELD_RUSH: return Draw.stack("iron_chestplate");
-            case BULWARK: return Draw.stack("diamond_chestplate");
-            case JUDGEMENT: return Draw.stack("golden_sword");
-            case WHIRLWIND: return Draw.stack("iron_axe");
-            case BLOOD_RAGE: return Draw.stack("redstone");
-            case CATACLYSM: return Draw.stack("tnt");
-            case VOLLEY: return Draw.stack("arrow");
-            case VAULT: return Draw.stack("feather");
-            case ARROW_STORM: return Draw.stack("bow");
-            case SHADOWSTEP: return Draw.stack("ender_pearl");
-            case SMOKE_VEIL: return Draw.stack("coal");
-            case DEATH_BLOSSOM: return Draw.stack("red_flower");
-            case FIREBALL: return Draw.stack("fire_charge");
-            case FLASH_STEP: return Draw.stack("blaze_powder");
-            case METEOR: return Draw.stack("magma_cream");
-            case CHAIN_LIGHTNING: return Draw.stack("prismarine_shard");
-            case HEALING_TOTEM: return Draw.stack("ghast_tear");
-            case TEMPEST: return Draw.stack("nether_star");
-            default: return Draw.stack("paper");
-        }
     }
 
     /** Name, cooldown and text, for tooltips and class pages. */

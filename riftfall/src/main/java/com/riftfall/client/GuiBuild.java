@@ -143,7 +143,7 @@ final class GuiBuild extends RiftScreen {
             boolean over = mx >= cx && mx < cx + cell && my >= cy && my < cy + cell;
             Draw.rect(cx, cy, cell - 1, cell - 1, 0xFF000000 | (over ? Draw.BRONZE : Draw.SOOT));
             Draw.rect(cx, cy + cell - 2, cell - 1, 1, 0xFF000000 | r.rarity.color);
-            Draw.item(Draw.stack(r.icon), cx + cell * .08f, cy + cell * .08f, cell * .8f / 16);
+            Icons.relic(r, cx + (cell - 1) / 2 - Math.min(8, cell * .4f), cy + (cell - 1) / 2 - Math.min(8, cell * .4f), Math.min(16, cell * .8f));
             if (over) g.tip(Arrays.asList(r.name, r.rarity.label + " relic", r.text), r.rarity.color);
         }
     }

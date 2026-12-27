@@ -1,11 +1,15 @@
 package com.riftfall.core;
 
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * A run-long upgrade. Its magnitude is a single number, {@link #value(int)}, which feeds both the stats it
- * grants and any bespoke behaviour keyed on {@link #id} in the combat code, so text and effect cannot drift.
+ * A run-long upgrade. Its magnitude is one number, {@link #value(int)}, and sometimes a second, {@link #second(int)}.
+ * Those feed both the stats it grants and any behaviour keyed on {@link #id} in the combat code, so text and effect
+ * cannot drift.
  */
 public final class Boon {
     public final String id;
@@ -17,8 +21,10 @@ public final class Boon {
     public final int maxLevel;
     public final float base;
     public final float step;
+    private float base2, step2;
     private final String text;
     private final Map<Stat, Float> stats = new EnumMap<Stat, Float>(Stat.class);
+    private final Set<Tag> gives = EnumSet.noneOf(Tag.class), wants = EnumSet.noneOf(Tag.class);
 
     Boon(String id, String name, Patron patron, Patron patron2, Rarity rarity, int maxLevel, float base, float step, String text) {
         this.id = id;
@@ -37,8 +43,37 @@ public final class Boon {
         return this;
     }
 
+    Boon also(double base, double step) {
+        base2 = (float) base;
+        step2 = (float) step;
+        return this;
+    }
+
+    Boon gives(Tag... t) {
+        Collections.addAll(gives, t);
+        return this;
+    }
+
+    /** Does little or nothing without one of these. */
+    Boon wants(Tag... t) {
+        Collections.addAll(wants, t);
+        return this;
+    }
+
+    public Set<Tag> gives() {
+        return gives;
+    }
+
+    public Set<Tag> wants() {
+        return wants;
+    }
+
     public float value(int level) {
         return level <= 0 ? 0f : base + step * (level - 1);
+    }
+
+    public float second(int level) {
+        return level <= 0 ? 0f : base2 + step2 * (level - 1);
     }
 
     public float statBonus(Stat s, int level) {
@@ -50,17 +85,25 @@ public final class Boon {
         return patron2 != null;
     }
 
-    /** {p} is the value as a percentage, {v} the raw value. */
+    /** {p} is the value as a percentage and {v} the raw value; {q} and {u} are the same for the second one. */
     public String describe(int level) {
-        float v = value(level);
-        return text.replace("{p}", Stat.trim(v * 100f) + "%").replace("{v}", Stat.trim(v));
+        return text.replace("{p}", percent(value(level))).replace("{v}", Stat.trim(value(level)))
+                .replace("{q}", percent(second(level))).replace("{u}", Stat.trim(second(level)));
     }
 
     /** Text for an upgrade offer, showing old and new numbers side by side. */
     public String describeUpgrade(int from) {
         if (from <= 0) return describe(1);
-        float a = value(from), b = value(from + 1);
-        return text.replace("{p}", Stat.trim(a * 100f) + "% > " + Stat.trim(b * 100f) + "%")
-                .replace("{v}", Stat.trim(a) + " > " + Stat.trim(b));
+        return text.replace("{p}", change(percent(value(from)), percent(value(from + 1)))).replace("{v}", change(Stat.trim(value(from)), Stat.trim(value(from + 1))))
+                .replace("{q}", change(percent(second(from)), percent(second(from + 1)))).replace("{u}", change(Stat.trim(second(from)), Stat.trim(second(from + 1))));
+    }
+
+    private static String percent(float v) {
+        return Stat.trim(v * 100f) + "%";
+    }
+
+    /** No spaces, so a line never breaks between the old number and the new one. */
+    private static String change(String a, String b) {
+        return a.equals(b) ? a : a + ">" + b;
     }
 }
