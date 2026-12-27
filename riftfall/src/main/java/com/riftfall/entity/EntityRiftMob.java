@@ -66,6 +66,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         super(w);
         isImmuneToFire = true;
         experienceValue = 0;
+        // These rooms are all stairs, and the wide ones catch on the corner of the next step.
+        stepHeight = 1;
         enablePersistence();
     }
 
@@ -123,6 +125,22 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void resize(float mul) {
         sizeMul = mul;
         applySize();
+    }
+
+    /**
+     * Shoulders that fill a whole block catch on every corner between two stairs, so for walking the widest of the narrow ones
+     * draw them in. What can be hit stays the size it looks.
+     */
+    @Override
+    public void moveEntity(double x, double y, double z) {
+        double in = width < 1 ? Math.max(0, (width - .78) / 2) : 0;
+        if (in == 0) {
+            super.moveEntity(x, y, z);
+            return;
+        }
+        setEntityBoundingBox(getEntityBoundingBox().expand(-in, 0, -in));
+        super.moveEntity(x, y, z);
+        setEntityBoundingBox(getEntityBoundingBox().expand(in, 0, in));
     }
 
     // ---- damage
@@ -260,7 +278,12 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             return;
         }
         brain.tick();
+        // On its way somewhere and going nowhere: hop over whatever has caught it.
+        if (!isCollidedHorizontally || !onGround || getNavigator().noPath()) snagged = 0;
+        else if (++snagged % 8 == 0) getJumpHelper().setJumping();
     }
+
+    private int snagged;
 
     public boolean chilled() {
         return chillStacks > 0 || frozenTicks > 0;

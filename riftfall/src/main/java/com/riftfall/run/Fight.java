@@ -97,7 +97,8 @@ public final class Fight {
 
     /** Returns strays to the floor, so nothing can be knocked out of reach and stall the room. */
     public void contain(EntityRiftMob m) {
-        if (m.posY > floorY(m.posX, m.posZ) - 3 && inside(m.posX, m.posZ, -.8)) return;
+        if (inside(m.posX, m.posZ, -.8) && (m.posY > floorY(m.posX, m.posZ) - 3
+                || run.plan(room).ground((int) Math.floor(m.posX) - center.getX(), (int) Math.floor(m.posY) - RoomBuilder.Y, (int) Math.floor(m.posZ) - center.getZ()))) return;
         double[] s = spot(3);
         m.motionX = m.motionY = m.motionZ = 0;
         m.setPositionAndUpdate(s[0], floorY(s[0], s[1]), s[1]);
