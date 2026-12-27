@@ -38,8 +38,10 @@ public final class Fight {
     private int wave, waves, arriving, timer, quiet;
     /** How long everyone may go without anybody being hurt. */
     private static final int IDLE_TICKS = 240;
-    private int idle;
-    private float lastTotal;
+    /** How long the thing that has to be broken may go without a scratch. */
+    private static final int AIMLESS_TICKS = 900;
+    private int idle, aimless;
+    private float lastTotal, lastGoals;
     private EntityRiftMob key;
     private int anchorsLeft, anchorsTotal;
     /** How many enemies are winding up or in mid-rush. Counted every tick, and added to as they begin. */
@@ -116,17 +118,26 @@ public final class Fight {
      * never end: whoever is left makes a second entrance, close by.
      */
     private void seek() {
-        float total = 0;
-        for (EntityRiftMob m : mobs) total += m.getHealth();
+        float total = 0, goals = 0;
+        for (EntityRiftMob m : mobs) {
+            total += m.getHealth();
+            if (goal(m)) goals += m.getHealth();
+        }
         boolean hurt = total < lastTotal - .01f;
         for (RunPlayer p : run.fighters()) hurt |= p.entity().hurtTime > 0;
-        lastTotal = total;
         idle = hurt ? 0 : idle + 1;
-        if (idle == 0 || idle % IDLE_TICKS != 0 || run.fighters().isEmpty()) return;
-        if (mobs.isEmpty()) arriving = 0;
+        // Where more keep coming there is always blood, so what has to be broken is watched by itself.
+        aimless = goals <= 0 || goals < lastGoals - .01f ? 0 : aimless + 1;
+        lastTotal = total;
+        lastGoals = goals;
+        if (run.fighters().isEmpty()) return;
+        boolean all = idle > 0 && idle % IDLE_TICKS == 0, aim = aimless > 0 && aimless % AIMLESS_TICKS == 0;
+        if (all && mobs.isEmpty()) arriving = 0;
+        if (!all && !aim) return;
         for (EntityRiftMob m : mobs) {
+            if (m.kind.boss() || m.arriving > 0) continue;
             // A bell stays where it hangs unless it really cannot be reached.
-            if (m.kind.boss() || m.arriving > 0 || m.kind == MobKind.ANCHOR && idle < IDLE_TICKS * 3) continue;
+            if (!(aim && goal(m)) && !(all && m.kind != MobKind.ANCHOR)) continue;
             RunPlayer near = run.nearest(m.posX, m.posZ, 200);
             if (near == null) return;
             double[] at = beside(near.entity().posX, near.entity().posY, near.entity().posZ);
@@ -135,6 +146,11 @@ public final class Fight {
             m.setPositionAndUpdate(at[0], floorY(at[0], at[1]), at[1]);
             m.arriving = m.kind.arrive;
         }
+    }
+
+    /** What the room is won by breaking, while other things get in the way. */
+    private boolean goal(EntityRiftMob m) {
+        return m.kind == MobKind.ANCHOR || m == key && !m.kind.boss();
     }
 
     /** A few paces from somebody and on their level, if there is any such place. */
@@ -301,7 +317,7 @@ public final class Fight {
                     double a = Math.PI * 2 * i / 3 + rand.nextDouble() * .6;
                     double r = Math.min(room.halfX, room.halfZ) * .62;
                     double x = centerX() + Math.cos(a) * r, z = centerZ() + Math.sin(a) * r;
-                    if (!standable(x, z)) {
+                    if (!roomy(x, z)) {
                         double[] s = spot(5);
                         x = s[0];
                         z = s[1];
