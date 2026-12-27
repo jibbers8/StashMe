@@ -1,11 +1,13 @@
-"""Every small picture in the interface: skills, boons, relics, upgrades, weights, choices, statuses and HUD marks.
+"""Every small picture in the interface: skills, grafts, lost property, upgrades, complaints, choices, statuses and HUD marks.
 
 Pictures are described as shapes on a 32 unit square and cast at 16, 32 and 48 pixels, so each size has its own clean
 pixels instead of a stretched copy. Shapes are lit from the top left in hard steps; where one overlaps another it cuts
 a dark line, and the whole gets an ink edge, which keeps the silhouette on any plate.
 
-A family shares a palette, not a frame: skills are bone and bronze with their class's colour, boons are cast in their
-bell's colour, relics are things you could pick up, upgrades are bright bell metal and weights are lead.
+Each of the six systems has a sign of its own shape, and every graft stands on its system's sign, so that the outline alone
+says whose it is: Solar a petalled disc, Coolant a hexagon, Current a diamond, Sap a drop, Spore a mushroom, Bark a sawn block.
+A hybrid is half of each. Nothing else has a sign behind it: lost property is an object somebody dropped, upgrades grow on a
+green stem, and a complaint is written in a speech bubble.
 """
 import math
 import os
@@ -14,7 +16,7 @@ import re
 from PIL import Image, ImageDraw
 
 from . import common
-from .common import ASH, BONE, BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, OAK, ROCK, SLATE, SOOT, TALLOW, VERD, clamp, mix, ramp, rgb, save
+from .common import INK, clamp, mix, ramp, rgb, save
 
 SIZES = (16, 32, 48)
 UNIT = 24
@@ -26,25 +28,32 @@ def tones(base, dark="#120f0d", light="#fff8e6"):
     return [mix(base, dark, .78), mix(base, dark, .52), mix(base, dark, .24), rgb(base), mix(base, light, .34), mix(base, light, .7)]
 
 
-EMBER = ramp("#3a0f08", "#7a1f0c", "#b83e12", "#e8743b", "#f7a63c", "#fbd873", "#fff6cf")
-FROST = ramp("#14242b", "#2c4a56", "#54808f", "#86b3c2", "#b4dbe4", "#e8f8fa")
-STORM = ramp("#352708", "#6e5414", "#ab8a28", "#e0c044", "#f6e07a", "#fffbd6")
-BLOOD = ramp("#26080a", "#560f13", "#8e1f22", "#c23b3b", "#e06a58", "#f7b49a")
-VOID = ramp("#1a1526", "#352c4c", "#584a7a", "#8a7bb0", "#b5a8d2", "#e4dcf2")
-EARTH = ramp("#231c12", "#4a3c28", "#7d6845", "#b39b74", "#d3c09a", "#f0e4c6")
+EMBER = ramp("#3a1405", "#7c2f08", "#c45f10", "#f0a030", "#f9cb58", "#fff2b8")
+FROST = ramp("#122a33", "#275260", "#4c8a9c", "#8fd0e0", "#bfe8f0", "#f0fcfe")
+STORM = ramp("#282609", "#5c5610", "#aca428", "#e9e05b", "#f6f08e", "#fffdd8")
+BLOOD = ramp("#2a0709", "#5f0f13", "#97201f", "#d03a3a", "#e8705c", "#fbbca0")
+VOID = ramp("#1c1428", "#3a2a52", "#654b8a", "#9a7bc8", "#c0a6e4", "#eadcf8")
+EARTH = ramp("#21180f", "#463420", "#775b39", "#a98a5c", "#ceb284", "#f0dfba")
 OF = {"ember": EMBER, "frost": FROST, "storm": STORM, "blood": BLOOD, "void": VOID, "stone": EARTH}
-WAX = ramp("#4a4232", "#8c7f62", "#bfb18e", "#e0d4b4", "#f3ecd4", "#fffaea")
-LEAD = ramp("#0f1213", "#23292b", "#3c4547", "#5a6668", "#7e8b8c", "#aab5b3")
-LINEN = ramp("#38352f", "#6e685a", "#a09886", "#c9c1ac", "#e6dfcb", "#fbf7ea")
+LEAD = ramp("#101416", "#262d31", "#424c51", "#626f74", "#8a979a", "#b9c4c4")
+STEEL = ramp("#171b1e", "#343c40", "#5b666a", "#8c979a", "#bcc5c4", "#eef2ee")
+PAPER = ramp("#4a4436", "#8b826a", "#bdb293", "#e0d7ba", "#f3eed8", "#fffdf2")
+CARD = ramp("#33200f", "#66441f", "#94683a", "#c29459", "#e0bd84", "#f6e2b4")
 RED = ramp("#2a0b08", "#5c170f", "#93291b", "#d8432f", "#ee7a5c", "#fbc0a4")
-WOOL = ramp("#2a1210", "#5a211c", "#93382d", "#c25a45", "#de8a70", "#f3c4ac")
-GRASS = ramp("#121a0f", "#26371d", "#41592d", "#64823f", "#8fa95e", "#bccf8e")
+FLESH = ramp("#2e0c14", "#642030", "#a03c4a", "#d3646c", "#ec9a94", "#fcd2c2")
+COPPER = ramp("#2c150c", "#5e2f1a", "#93502c", "#c97a45", "#e9a970", "#fbdcae")
+LEAF = ramp("#12200c", "#26431a", "#43702a", "#6da63e", "#9bce5e", "#d8f09c")
+STEM = ramp("#141d10", "#2b3f1f", "#4a6430", "#718c45", "#9db466", "#cfdc9c")
+PINK = ramp("#3a1226", "#7a2a50", "#b84f7c", "#ee8bb0", "#f8b6cc", "#ffe4ec")
+BLUE = ramp("#0e1a30", "#1c3560", "#305894", "#4f86cc", "#86b4e6", "#cfe4fa")
+SKIN = ramp("#38241a", "#6c4a34", "#9c7252", "#c99a74", "#e6c29c", "#f9e2c6")
 SOIL = ramp("#14100c", "#2a2018", "#443426", "#614b36", "#7e6549", "#9c8264")
 GOLD = ramp("#3a2a10", "#75551f", "#b08434", "#dcae52", "#f3d382", "#fff3c4")
-DARK = ramp("#0b0c0b", "#14181a", "#1f2527", "#2d3537", "#3f4a4b", "#566161")
+DARK = ramp("#08090a", "#101416", "#1b2124", "#2a3236", "#3d474a", "#566161")
+BLACK = "#0d1011"
 
-VERGER, BREAKER, FOWLER = tones("#5b8fcf"), tones("#c8452f"), tones("#6fa552")
-MOURNER, CHANDLER, RINGER = tones("#8468b4"), tones("#ee8b2e"), tones("#45b5b0")
+CONDUCTOR, SURGEON, CLEANER = tones("#4f8fe0"), tones("#d0392e"), tones("#57b04a")
+MEDIC, KEEPER, SPARKS = tones("#8a5cc8"), tones("#f08a24"), tones("#38c6c6")
 
 
 # ---------------------------------------------------------------- the easel
@@ -144,22 +153,7 @@ class Icon:
         ry = rx if ry is None else ry
         return self.hole(*[(cx + rx * math.cos(i * math.pi / 24), cy + ry * math.sin(i * math.pi / 24)) for i in range(48)])
 
-    # Things that turn up a lot in a belfry.
-
-    def bell(self, r, cx, top, w, h, **o):
-        """Front view. w is the width of the lip, h the height including the crown."""
-        s = w / 20.0
-        t, b = top + h * .16, top + h
-        bh = b - t
-        if o.pop("crown", True):
-            self.ring(r, cx, t, h * .13, max(1.7, 2.4 * s), 180, 360, lit=-.05, cut=False)
-        half = [(0, .30), (.05, .40), (.14, .50), (.30, .55), (.52, .60), (.70, .68), (.84, .82), (.94, .97), (1, 1)]
-        pts = [(cx - w / 2 * x, t + bh * y) for y, x in half] + [(cx + w / 2 * x, t + bh * y) for y, x in reversed(half)]
-        self.poly(r, *pts, **o)
-        if o.get("wire", True) and w > 9:
-            self.line(r, max(1, 1.2 * s), (cx - w * .33, t + bh * .70), (cx + w * .33, t + bh * .70), lit=.3, cut=False, clip=True)
-            self.line(r, max(1, 1.1 * s), (cx - w * .5, t + bh * .92), (cx + w * .5, t + bh * .92), lit=-.3, cut=False, clip=True)
-        return self
+    # Things that turn up a lot in a city that is growing.
 
     def flame(self, cx, base, h, r=EMBER, core=True, lean=0, **o):
         w = h * .33
@@ -172,55 +166,67 @@ class Icon:
         w = h * .36
         return self.blob(r, (cx, top), (cx + w * .5, top + h * .42), (cx + w, top + h * .72), (cx, top + h), (cx - w, top + h * .72), (cx - w * .5, top + h * .42), **o)
 
-    def candle(self, cx, top, bottom, w, r=WAX, lit=True, **o):
-        self.rect(r, cx - w / 2.0, top, cx + w / 2.0, bottom, **o)
-        if lit:
-            self.flame(cx, top - .3, max(5, w * 2), o.get("fire", EMBER))
-        return self
-
     def bolt(self, r, *pts, **o):
         """Jagged stroke that thins to a point."""
         w = o.pop("w", 3.6)
         n = len(pts)
         return self.line(r, [w * (1 - .72 * i / (n - 1.0)) for i in range(n)], *pts, **o)
 
-    def nail(self, r, x, y, length, turn=0):
-        old = self.at
-        a, s = math.radians(turn), length
-        tip = (x + math.sin(a) * -s, y + math.cos(a) * s)
-        self.line(r, (2.4, .7), (x, y), tip)
-        nx, ny = math.cos(a), math.sin(a)
-        self.line(r, 2.2, (x - nx * 1.9, y - ny * 1.9), (x + nx * 1.9, y + ny * 1.9), lit=.15)
-        self.at = old
+    def zap(self, r, x, y, h, **o):
+        """The bolt from a warning sign, h tall, its top at (x, y)."""
+        k = h / 20.0
+        return self.poly(r, *[(x + a * k, y + b * k) for a, b in ((3, 0), (-6, 11), (-1, 11), (-4, 20), (6, 8), (1, 8), (5.4, 0))], **o)
+
+    def leaf(self, r, x, y, size, turn=0, wide=.5, rib=True, **o):
+        """From the stalk at (x, y), pointing where turn says: degrees clockwise from straight up."""
+        a = math.radians(turn)
+        ux, uy, w = math.sin(a), -math.cos(a), size * wide * .5
+        at = lambda t, s: (x + ux * size * t - uy * w * s, y + uy * size * t + ux * w * s)
+        self.poly(r, at(0, 0), at(.18, .7), at(.42, 1), at(.7, .72), at(1, 0), at(.7, -.72), at(.42, -1), at(.18, -.7), **o)
+        if rib and size > 7:
+            self.line(r, max(1, size * .07), at(.08, 0), at(.8, 0), lit=o.get("lit", 0) - .3, cut=False, clip=True)
         return self
 
-    def coffin(self, r, cx, cy, w, h, **o):
-        """The six-sided lid."""
-        return self.poly(r, (cx - w * .3, cy - h / 2.0), (cx + w * .3, cy - h / 2.0), (cx + w / 2.0, cy - h * .2), (cx + w * .26, cy + h / 2.0), (cx - w * .26, cy + h / 2.0), (cx - w / 2.0, cy - h * .2), **o)
-
-    def spade(self, handle=OAK, blade=IRON):
-        """Upright, blade down."""
-        self.line(handle, 2.4, (16, 5), (16, 19)).line(handle, 2.6, (12.4, 3.6), (19.6, 3.6), lit=.1)
-        self.poly(blade, (10.6, 17.5), (21.4, 17.5), (21.4, 25), (19, 28.4), (16, 30), (13, 28.4), (10.6, 25))
-        return self.line(blade, 1.2, (16, 19.5), (16, 25), lit=-.3, cut=False)
-
-    def rope(self, pts, w=2.8, r=None, smooth=True):
-        """Laid hemp with its strands showing."""
-        r = r or ramp("#33281a", "#5e4a30", "#8a7048", "#b3976a", "#d3bb8c", "#ece0ba")
-        self.line(r, w, *pts, smooth=smooth)
-        p = _smooth(pts, False) if smooth else _dense(pts)
-        run = 0
-        for i in range(1, len(p)):
-            run += math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])
-            if run > 2.7:
-                run = 0
-                dx, dy = p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]
-                ln = math.hypot(dx, dy) or 1
-                dx, dy = dx / ln, dy / ln
-                x, y = p[i]
-                h = w * .42
-                self.line(r[1], .8, (x - dy * h - dx * .7, y + dx * h - dy * .7), (x + dy * h + dx * .7, y - dx * h + dy * .7), flat=True, cut=False, clip=True)
+    def eye(self, cx, cy, r, iris, look=(0, 0), white=PAPER):
+        self.oval(white, cx, cy, r, r * .86, lit=.1)
+        self.oval(iris, cx + look[0], cy + look[1], r * .58, cut=False).oval(BLACK, cx + look[0], cy + look[1], r * .3, flat=True, cut=False)
+        if r > 4:
+            self.oval(PAPER, cx + look[0] - r * .24, cy + look[1] - r * .26, r * .14, lit=.4, cut=False)
         return self
+
+    def shroom(self, r, cx, top, w, h, stalk=PAPER, dots=0, **o):
+        """A cap w wide on a stalk, h tall altogether."""
+        cap = h * .56
+        self.rect(stalk, cx - w * .13, top + cap * .8, cx + w * .13, top + h, lit=.02)
+        self.poly(r, *([(cx - w / 2.0 * math.cos(math.radians(a)), top + cap - cap * math.sin(math.radians(a))) for a in range(0, 181, 15)] + [(cx + w * .42, top + cap * 1.16), (cx - w * .42, top + cap * 1.16)]), **o)
+        for x, y, k in ((-.2, .45, 1), (.14, .3, .8), (.28, .68, .9), (-.02, .78, .7))[:dots]:
+            self.oval(r, cx + w * x, top + cap * y, max(1, w * .07 * k), lit=.45, cut=False)
+        return self
+
+    def flake(self, r, cx, cy, size, w=2.4, barbs=True, **o):
+        lit = o.get("lit", .2)
+        for a in (90, 150, 210):
+            c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
+            self.line(r, w, (cx - c * size, cy - q * size), (cx + c * size, cy + q * size), lit=lit, cut=False)
+            for s in (1, -1) if barbs else ():
+                for t in (42, -42):
+                    b = math.radians(a + t)
+                    x, y = cx + s * c * size * .5, cy + s * q * size * .5
+                    self.line(r, w * .7, (x, y), (x + s * math.cos(b) * size * .36, y + s * math.sin(b) * size * .36), lit=lit - .05, cut=False)
+        return self
+
+    def heart(self, r, cx, cy, k=1.0, **o):
+        return self.blob(r, *[(cx + x * k, cy + y * k) for x, y in ((0, -6.6), (4.6, -11.6), (11, -11), (14, -5), (11, 3.6), (0, 14), (-11, 3.6), (-14, -5), (-11, -11), (-4.6, -11.6))], **o)
+
+    def arrowhead(self, r, x, y, size, turn=0, **o):
+        """A solid triangle whose point is at (x, y)."""
+        a = math.radians(turn)
+        ux, uy = math.sin(a), -math.cos(a)
+        return self.poly(r, (x, y), (x - ux * size - uy * size * .72, y - uy * size + ux * size * .72), (x - ux * size + uy * size * .72, y - uy * size - ux * size * .72), **o)
+
+    def cord(self, r, pts, w=2.4, **o):
+        """A line with no corners in it."""
+        return self.line(r, w, *pts, smooth=True, **o)
 
     # Casting.
 
@@ -268,13 +274,51 @@ class Icon:
         return c.outline(INK).image()
 
 
-def _dense(pts):
+# ---------------------------------------------------------------- the six signs
+
+def _arc(cx, cy, rx, ry, a0, a1, step=10):
+    n = max(2, int(abs(a1 - a0) / float(step)))
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cy + ry * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+def _petals():
     out = []
-    for i in range(len(pts) - 1):
-        for s in range(12):
-            t = s / 12.0
-            out.append((pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t))
-    return out + [pts[-1]]
+    for k in range(8):
+        a = k * 45 - 90
+        out += [(16 + d * math.cos(math.radians(a + t)), 16 + d * math.sin(math.radians(a + t))) for t, d in ((-22, 11.6), (-15, 15.4), (0, 16.4), (15, 15.4), (22, 11.6))]
+    return out
+
+
+SIGN = {
+    "ember": _petals(),
+    "frost": [(16, -.4), (30, 7.6), (30, 24.4), (16, 32.4), (2, 24.4), (2, 7.6)],
+    "storm": [(16, -1), (33, 16), (16, 33), (-1, 16)],
+    "blood": [(16, -1), (21, 6)] + _arc(16, 18.6, 13.4, 13, -44, 224) + [(11, 6)],
+    "void": _arc(16, 17, 16, 16.4, 180, 360) + [(30.4, 21.4), (22.4, 22.4), (23, 31.8), (9, 31.8), (9.6, 22.4), (1.6, 21.4)],
+    "stone": [(1.4, 3), (8, 1.2), (12, 3), (19, 1), (24, 2.8), (30.6, 1.6), (29.4, 9), (31, 15), (29.6, 21), (31, 30), (24, 30.8), (18, 29.4), (11, 31), (6, 29.6), (.8, 30.6), (2.4, 23), (.8, 16), (2.2, 10)],
+}
+
+
+def _half(pts, left):
+    """The part of a sign on one side of the middle."""
+    out, keep = [], (lambda x: x <= 16) if left else (lambda x: x >= 16)
+    for i in range(len(pts)):
+        (x0, y0), (x1, y1) = pts[i - 1], pts[i]
+        if keep(x0) != keep(x1):
+            out.append((16, y0 + (y1 - y0) * (16 - x0) / (x1 - x0)))
+        if keep(x1):
+            out.append((x1, y1))
+    return out
+
+
+def sign(i, a, b=None):
+    """A system's sign, or half each of two. Dark, with a lit rim, so that what stands on it is the brightest thing."""
+    for who, left in ((a, True), (b, False)) if b else ((a, None),):
+        whole = SIGN[who]
+        small = [(16 + (x - 16) * .83, 16 + (y - 16) * .83) for x, y in whole]
+        i.poly(OF[who], *(whole if left is None else _half(whole, left)), lit=-.1, cut=False)
+        i.poly(OF[who], *(small if left is None else _half(small, left)), lit=-.46, cut=False)
+    return i
 
 
 def _smooth(pts, closed):
@@ -301,6 +345,14 @@ def icon(key):
         assert key not in ALL, key
         ALL[key] = fn
         ORDER.append(key)
+        return fn
+    return deco
+
+
+def graft(key, *systems):
+    """The same, for something that stands on the sign of its system, or of two."""
+    def deco(fn):
+        icon("boon/" + key)(lambda i: fn(sign(i, *systems)))
         return fn
     return deco
 
