@@ -548,7 +548,7 @@ public final class RoomPlan {
                 if (crack < wide + 1.4) skin(u, v, rand.nextInt(3) == 0 ? ROCK : DIRT);
                 else if (Math.abs(d - 11.5) < .6) skin(u, v, TILE);
                 boolean bridge = Math.abs(Math.abs(u) - 10) <= 1;
-                if (crack < wide && !bridge) drown(u, v, -2);
+                if (crack < wide && !bridge) drown(u, v, -1);
                 double hole = dist(u - 1, v) + Math.sin(a * 5) * .8;
                 top(u, v, hole < 5.4 ? SKY : hole < 7 ? 14 : 10 + (int) (Math.sin(u * .7 + p) + Math.sin(v * .6 + q)));
             }
@@ -1040,8 +1040,8 @@ public final class RoomPlan {
             }
         int gone = rand.nextInt(4);
         for (int s = 0; s < 4; s++) {
-            int su = s % 2 * 2 - 1, sv = s / 2 * 2 - 1, y = new int[]{-4, 0, 3, 6}[(s + gone) % 4];
-            // The bells hang between the walkways at four different heights.
+            int su = s % 2 * 2 - 1, sv = s / 2 * 2 - 1, y = new int[]{-2, 0, 3, 6}[(s + gone) % 4];
+            // The bells hang between the walkways at four different heights. The lowest has its lip a jump below the boards, for anyone who lands on it.
             Casting k = bell(7.5 * su, y, 7.5 * sv, 3.1, 5, 0, s == gone ? .4 : 0, false, s == gone ? Casting.GREEN : Casting.BRONZE);
             k.swings = true;
         }
@@ -1052,7 +1052,7 @@ public final class RoomPlan {
     private void bellFrameStory() {
         // The frame: posts at the crossings, a ring beam, and headstocks across it carrying the bells.
         for (int s = 0; s < 4; s++) {
-            int su = s % 2 * 2 - 1, sv = s / 2 * 2 - 1, y = new int[]{-4, 0, 3, 6}[(s + mark) % 4];
+            int su = s % 2 * 2 - 1, sv = s / 2 * 2 - 1, y = new int[]{-2, 0, 3, 6}[(s + mark) % 4];
             for (int t = 3; t <= 14; t += 11) {
                 post(t * su, 14 * sv, -5, 13, POST);
                 post(14 * su, t * sv, -5, 13, POST);
@@ -1931,6 +1931,20 @@ public final class RoomPlan {
     }
 
     /** Puts something under every floor, and cuts stairs where it was asked for. */
+    /** How deep it is below a walkway: as deep as the floor on either side, so that nobody drops into a hole under it. */
+    private int bedUnder(int x, int z, int f) {
+        int bed = f;
+        for (int d = 0; d < 4; d++)
+            for (int r = 1; r <= 6; r++) {
+                int a = x + Room.DX[d] * r, b = z + Room.DZ[d] * r, n = floor(a, b);
+                if (!in(a, b) || n == OUT) break;
+                if (deck[a + R][b + R]) continue;
+                if (n > OPEN) bed = Math.min(bed, n);
+                break;
+            }
+        return bed;
+    }
+
     private void solidify() {
         for (int x = -hx; x <= hx; x++)
             for (int z = -hz; z <= hz; z++) {
@@ -1943,7 +1957,10 @@ public final class RoomPlan {
                     if (open && at(x, f - 2, z) == AIR) {
                         if (Math.floorMod(x, 4) == 0) put(x, f - 2, z, BEAM_Z);
                         else if (Math.floorMod(z, 6) == 0) put(x, f - 2, z, BEAM_X);
-                    } else if (!open) for (int y = f - 5; y >= f - 6; y--) put(x, y, z, BASE);
+                    } else if (!open) {
+                        int bed = bedUnder(x, z, f);
+                        for (int y = f - 2; y >= Math.min(bed - 1, f - 5) - 1; y--) if (y < bed) put(x, y, z, BASE);
+                    }
                 } else {
                     int low = f, edge = 9;
                     for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {

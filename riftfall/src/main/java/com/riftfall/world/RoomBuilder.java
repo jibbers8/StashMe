@@ -163,20 +163,23 @@ public final class RoomBuilder {
         boolean hidden = room.hidden[d];
         // Steps turned over, thick against the jambs.
         int left = Room.DX[d] != 0 ? 0 : 3, right = Room.DX[d] != 0 ? 2 : 1;
-        for (int i = off; i <= off + 1; i++)
+        for (int i = off; i <= off + 1; i++) {
+            // Bricked up one block deep, which is all that breaking it open takes away.
+            boolean blind = hidden && i == off;
             for (int side = -DOOR - 1; side <= DOOR + 1; side++) {
                 boolean jamb = Math.abs(side) == DOOR + 1;
                 for (int y = -2; y <= 6; y++) {
                     int m = y == -2 ? RoomPlan.BASE : y == -1 ? i == off ? RoomPlan.TILE : RoomPlan.PATH
-                            : hidden ? RoomPlan.WALL
+                            : blind ? RoomPlan.WALL
                             : jamb ? y == 0 ? RoomPlan.PLINTH : y == 4 ? RoomPlan.CORNICE : y > 4 ? RoomPlan.WALL : RoomPlan.PILLAR
                             : y < 4 ? RoomPlan.AIR
                             : y == 4 ? Math.abs(side) == DOOR ? RoomPlan.COVE + (side < 0 ? left : right) : RoomPlan.AIR
                             : y == 5 ? side == 0 ? RoomPlan.ACCENT : RoomPlan.PLINTH : RoomPlan.CORNICE;
-                    if (i > off && y == -1 && !hidden) continue;
+                    if (i > off && y == -1) continue;
                     along(d, i, side, y, m);
                 }
             }
+        }
         if (!hidden) along(d, off, 0, 4, RoomPlan.BELL);
     }
 
