@@ -4,6 +4,7 @@ import com.riftfall.client.render.MobMesh.Part;
 import com.riftfall.entity.BossBrain;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.MobKind;
+import com.riftfall.entity.Tannoy;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -525,8 +526,9 @@ final class Bosses {
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
             float t = a.time, worn = 1 - health(e), fit = worn * worn * sin(t * 2.7f);
-            // Sentences, with a breath between them.
-            float talk = (t % 74) < 58 ? .45f + .55f * Math.abs(sin(t * .43f) * sin(t * .19f + 1)) : 0;
+            // Loud when it has something to say to you. The rest of the time it mutters, in sentences with a breath between them.
+            boolean said = Tannoy.talking(e);
+            float talk = said || (t % 74) < 58 ? (said ? .5f : .2f) + (said ? .7f : .3f) * Math.abs(sin(t * .43f) * sin(t * .19f + 1)) : 0;
             pole.turn(.03f * sin(t * .06f) + .06f * fit, 0, .16f * worn + .04f * sin(t * .05f) + .05f * fit);
             top.turn(0, .10f * sin(t * .04f) + .25f * fit, 0);
             boolean blink = (t % (worn > .6f ? 8 : 20)) < (worn > .6f ? 4 : 10);

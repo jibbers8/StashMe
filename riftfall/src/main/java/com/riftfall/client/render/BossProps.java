@@ -2,11 +2,13 @@ package com.riftfall.client.render;
 
 import com.riftfall.client.ClientState;
 import com.riftfall.client.Draw;
+import com.riftfall.core.City;
 import com.riftfall.core.Shape;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.MobKind;
+import com.riftfall.entity.Tannoy;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -15,6 +17,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
@@ -437,5 +440,52 @@ public final class BossProps {
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
         GlStateManager.enableCull();
         GlStateManager.disableRescaleNormal();
+    }
+
+    // ---- announcements
+
+    /**
+     * What a loudspeaker is saying, written out over its head as it is said. It hangs above the fight rather than in front of it,
+     * gets no bigger the closer you stand, and is only for those near enough to hear.
+     */
+    static void caption(EntityRiftMob e, double x, double y, double z, float partial, RenderManager m) {
+        double far = Math.sqrt(x * x + y * y + z * z);
+        if (far > 26 || ClientState.state == null) return;
+        String line = Tannoy.line(e, ClientState.state.floor, Minecraft.getMinecraft().thePlayer.getName());
+        float age = Tannoy.age(e) + partial, left = Tannoy.lasts(line) - age;
+        if (left <= 0) return;
+        float alpha = Math.min(1, age / 4) * Math.min(1, left / 12) * (float) Math.min(1, (26 - far) / 6);
+        if (alpha < .04f) return;
+
+        float s = .021f * MathHelper.clamp_float((float) far / 7, .5f, 2.2f);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y + e.height + 1.4, z);
+        RenderRiftBolt.faceCamera(m);
+        GlStateManager.scale(-s, -s, s);
+        Draw.fullLight();
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        List<String> rows = Draw.wrap(line, 150, 1);
+        float wide = 0, top = -rows.size() * 10;
+        for (String r : rows) wide = Math.max(wide, Draw.width(r, 1));
+        Draw.rect(-wide / 2 - 5, top - 4, wide + 10, rows.size() * 10 + 6, Draw.argb(Draw.SOOT, .72f * alpha));
+        Draw.rect(-wide / 2 - 5, top - 4, 2, rows.size() * 10 + 6, Draw.argb(City.VOICE, alpha));
+        // Just in front of the band, or the two fight over the same place.
+        GlStateManager.translate(0, 0, -.4f);
+        int told = (int) (age * 1.6f);
+        for (String r : rows) {
+            if (told <= 0) break;
+            Draw.text(r.substring(0, Math.min(told, r.length())), -wide / 2, top, 1, City.VOICE, alpha);
+            told -= r.length();
+            top += 10;
+        }
+        GlStateManager.disableBlend();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        Draw.restoreLight();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.popMatrix();
     }
 }

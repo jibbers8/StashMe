@@ -463,7 +463,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     @Override
     protected String getLivingSound() {
-        return arriving > 0 ? null : MobFx.voice(kind, MobFx.SAY);
+        // An announcement is heard once, when the words begin.
+        return arriving > 0 || kind == MobKind.ANCHOR && Tannoy.talking(this) ? null : MobFx.voice(kind, MobFx.SAY);
     }
 
     @Override

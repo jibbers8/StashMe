@@ -86,6 +86,9 @@ public final class MobFx {
         boolean wind = e.flag(EntityRiftMob.F_WINDUP), rush = e.flag(EntityRiftMob.F_RUSH);
         double h = e.height, w = e.width;
         switch (e.kind) {
+            case ANCHOR:
+                if (Tannoy.age(e) == 0) e.worldObj.playSound(e.posX, e.posY + 1.5, e.posZ, OWN + "tannoy", 1.4f, 1, false);
+                break;
             case BLASTLING:
                 if (wind) mote(e, r, h * .6, 1.3, 0xFFE084);
                 break;

@@ -1,5 +1,6 @@
 package com.riftfall.entity;
 
+import com.riftfall.core.City;
 import com.riftfall.core.Shape;
 import com.riftfall.net.Net;
 import com.riftfall.run.RunPlayer;
@@ -115,14 +116,14 @@ public class BossBrain extends MobBrain {
                 if (t == 34) own("boss.chef.lid", 2.4f, 1);
                 if (t == 58) own("boss.chef.door", 1.6f, 1.4f);
                 if (t == 74) own("boss.chef.roar", 2.6f, 1.1f);
-                if (t == 72) run.announce("", "Table for " + (run.fighters().size() == 1 ? "one" : count(run.fighters().size())) + ". You are the special.", STEEL);
+                if (t == 72) run.announce("", "Table for " + (run.fighters().size() == 1 ? "one" : count(run.fighters().size())) + ". You are the special.", City.VOICE);
                 break;
             case FORGEMASTER:
                 if (t >= 8 && t <= 50 && t % 6 == 2) own("boss.queen.blip", 1.6f, .7f + t * .012f);
                 if (t == 56) own("boss.chef.door", 1.8f, .8f);
                 if (t == 62) own("boss.queen.boot", 2.4f, 1);
                 if (t == 84) own("boss.queen.scream", 2.4f, 1.2f);
-                if (t == 72) run.announce("", "You are visitor number one. You are always number one.", 0xF7C03A);
+                if (t == 72) run.announce("", "You are visitor number one. You are always number one.", City.VOICE);
                 break;
             default:
                 if (t == 8) own("boss.care.knock", 3, 1);
@@ -152,12 +153,12 @@ public class BossBrain extends MobBrain {
                 if (t == 2) own("boss.chef.hurt", 2.6f, .6f);
                 if (t == 40) own("boss.chef.door", 2, .8f);
                 if (t == 66) own("boss.chef.lid", 1.6f, .8f);
-                if (t == 74) run.announce("", "Kitchen is closed.", STEEL);
+                if (t == 74) run.announce("", "Kitchen is closed.", City.VOICE);
                 break;
             case FORGEMASTER:
                 if (t == 2) own("boss.queen.crash", 3, .8f);
                 if (t == 52) own("boss.care.slam", 2.4f, .8f);
-                if (t == 74) run.announce("", "It is now safe to turn off your Queen.", 0xF7C03A);
+                if (t == 74) run.announce("", "It is now safe to turn off your Queen.", City.VOICE);
                 break;
             default:
                 if (t < 60 && t % 7 == 3) own("boss.care.shut", 2, 1.1f - t * .006f);
@@ -174,7 +175,7 @@ public class BossBrain extends MobBrain {
             NBTTagCompound t = new NBTTagCompound();
             t.setString("a", a.replace("%n", p.name));
             t.setString("b", b.replace("%n", p.name));
-            t.setInteger("color", LAMP);
+            t.setInteger("color", a.isEmpty() ? City.VOICE : LAMP);
             Net.send(p.online(), Net.TITLE, t);
         }
     }
@@ -309,7 +310,7 @@ public class BossBrain extends MobBrain {
                 for (int i = 0; i < 3 + run.fighters().size(); i++) fight.spawnRandom(i % 2 == 0 ? MobKind.HUSK : MobKind.BONE_ARCHER);
                 cue(7, "boss.chef.pan", 2.2f, 1.2f);
                 cue(14, "boss.chef.pan", 2.2f, 1.1f);
-                run.announce("", "Service!", STEEL);
+                run.announce("", "Service!", City.VOICE);
                 cooldown = 70;
                 break;
             }
@@ -376,7 +377,7 @@ public class BossBrain extends MobBrain {
                 windup = 20;
                 for (int i = 0; i < 4 + run.fighters().size(); i++) fight.spawnRandom(MobKind.EMBERLING);
                 own("boss.queen.boot", 2, 1.3f);
-                run.announce("", "Loading more.", 0xF7C03A);
+                run.announce("", "Loading more.", City.VOICE);
                 cooldown = 60;
                 break;
             }
@@ -436,7 +437,7 @@ public class BossBrain extends MobBrain {
                 double angle = rand.nextDouble() * Math.PI * 2, r = fight.arenaRadius() * .5;
                 double x = fight.centerX() + Math.cos(angle) * r, z = fight.centerZ() + Math.sin(angle) * r;
                 strike(Shape.ring(x, z, 4, 40), 56, LAMP, 2.2f, 0);
-                run.announce("", "Lights out. Find the lamp!", LAMP);
+                run.announce("", "Lights out. Find the lamp!", City.VOICE);
                 own("boss.care.shut", 3, .6f);
                 cue(6, "boss.care.shut", 3, .5f);
                 cue(54, "boss.care.groan", 3, .7f);
