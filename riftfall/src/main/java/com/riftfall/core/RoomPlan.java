@@ -1746,7 +1746,11 @@ public final class RoomPlan {
                     int f = floor(x, z);
                     met &= f > OPEN && Math.abs(f - level) <= 1 && walkable(x, z);
                 }
-                if (met) break;
+                if (met) {
+                    // One more step down onto a floor that lies lower than the way in.
+                    for (int s = -1; s <= 1; s++) if (floor(dx * i + dz * s, dz * i + dx * s) == level - 1) steps[dx * i + dz * s + R][dz * i + dx * s + R] = true;
+                    break;
+                }
                 int next = floor(dx * i, dz * i);
                 boolean over = next <= OPEN || isWet(dx * i, dz * i);
                 boolean through = false;
@@ -1955,13 +1959,18 @@ public final class RoomPlan {
                     for (int y = f - 2; y >= low - 2; y--) if (at(x, y, z) == AIR) put(x, y, z, open ? y < f - 3 ? ROCK : y == f - 2 ? CORNICE : LOW_WALL : y == f - 2 && low < f ? TILE : BASE);
                 }
                 if (w || !steps[x + R][z + R] || at(x, f, z) != AIR) continue;
+                // Turned the way its flight climbs. The last step of a flight leans on the floor above, and without it there is a ledge to jump.
+                int way = -1, best = 0;
                 for (int d = 0; d < 4; d++) {
                     int nx = x + Room.DX[d], nz = z + Room.DZ[d];
-                    if (floor(nx, nz) == f + 1 && !isWet(nx, nz) && !solid(at(nx, f + 1, nz)) && steps[nx + R][nz + R]) {
-                        put(x, f, z, (act == 2 && m == GRAVE ? SLATE_STEP : m == PLANK || m == VAULT || act == 2 && m == DIRT ? OAK_STEP : STEP) + d);
-                        break;
-                    }
+                    if (floor(nx, nz) != f + 1 || isWet(nx, nz) || solid(at(nx, f + 1, nz))) continue;
+                    int bx = x - Room.DX[d], bz = z - Room.DZ[d];
+                    int score = steps[nx + R][nz + R] ? 4 : floor(bx, bz) == f - 1 ? 3 : floor(bx, bz) == f ? 2 : 1;
+                    if (score <= best) continue;
+                    best = score;
+                    way = d;
                 }
+                if (way >= 0) put(x, f, z, (act == 2 && m == GRAVE ? SLATE_STEP : m == PLANK || m == VAULT || act == 2 && m == DIRT ? OAK_STEP : STEP) + way);
             }
     }
 
