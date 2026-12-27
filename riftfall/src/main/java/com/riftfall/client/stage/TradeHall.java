@@ -83,7 +83,7 @@ public final class TradeHall {
         return Math.max(HALF * 2 + 1.5f, 5.1f * aspect);
     }
 
-    private static final float DISTANCE = 7.4f, EYE = 1.55f;
+    private static final float DISTANCE = 7.4f, EYE = 1.68f;
 
     private void view(float aspect, float lift) {
         float w = width(aspect) / 2 / DISTANCE * (1 - .1f * close);
@@ -215,6 +215,7 @@ public final class TradeHall {
         m.box(Tile.CORNICE, -SIDE, 2.98f, WALL, 2 * SIDE, .34f, .36f).box(Tile.VERDIGRIS, -SIDE, 3.3f, WALL, 2 * SIDE, .12f, .46f);
         for (int i = 0; i < 26; i++) {
             float x = -SIDE + i * .55f + r.nextFloat() * .3f, l = .2f + r.nextFloat() * .34f;
+            if (x > -1 && x < .55f) continue;
             m.dye(i % 2 == 0 ? 0x6FA048 : 0x4E8440).decal(Tile.IVY, x, 3.3f - l, WALL + .47f, .5f, l + .1f);
         }
         m.dye(0xFFFFFF);
@@ -224,6 +225,8 @@ public final class TradeHall {
             m.box(Tile.WALL_LEAFY, s * (HALF + .95f) - .3f, 0, WALL, .6f, TOP, .5f);
             m.box(Tile.WOOD, s * (HALF + 1.9f) - .55f, .42f, WALL + .2f, 1.1f, .08f, .4f).box(Tile.IRON, s * (HALF + 1.9f) - .45f, 0, WALL + .25f, .08f, .42f, .3f).box(Tile.IRON, s * (HALF + 1.9f) + .37f, 0, WALL + .25f, .08f, .42f, .3f);
         }
+        // Orders of the day. They have been the same orders for a while.
+        for (int s = -1; s <= 1; s += 2) m.box(Tile.COPPER, s * (HALF + 1.9f) - .34f, 1.36f, WALL, .68f, .68f, .05f).decal(Tile.NOTICE, s * (HALF + 1.9f) - .3f, 1.4f, WALL + .06f, .6f, .6f);
         // The clock they all clock on by. It has a good view from up there.
         m.box(Tile.VERDIGRIS, -.46f, 2.82f, WALL + .36f, .92f, .92f, .1f).box(Tile.COPPER, -.5f, 3.7f, WALL + .34f, 1, .08f, .18f).box(Tile.COPPER, -.5f, 2.78f, WALL + .34f, 1, .08f, .18f);
         m.glow(true).dye(0xD8D0C0).decal(Tile.DIAL, -.42f, 2.86f, WALL + .47f, .84f, .84f).glow(false).dye(0xFFFFFF);

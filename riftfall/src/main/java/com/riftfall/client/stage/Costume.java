@@ -122,7 +122,7 @@ final class Costume {
     }
 
     private void legs(Tile t, int dye, float to, float r) {
-        for (int l = LEG_R; l <= LEG_L; l++) worn[l].dye(dye).box(t, -2 - r, 0, -2 - r, 4 + 2 * r, to, 4 + 2 * r);
+        for (int l = LEG_R; l <= LEG_L; l++) worn[l].dye(dye).box(t, -2 - r, -r, -2 - r, 4 + 2 * r, to + r, 4 + 2 * r);
     }
 
     private void boots(Tile t, int dye, int sole, float height, float r) {
@@ -311,7 +311,7 @@ final class Costume {
             int in = g == LEG_R ? -1 : 1;
             worn[g].dye(web).box(Tile.WEBBING, -2.7f, 1.6f, -2.7f, 5.4f, 1.3f, 5.4f).dye(orange).box(Tile.RUBBER, -2.7f, 5.4f, -2.8f, 5.4f, 4, 5.6f).dye(0xE8D8B0).box(Tile.LINEN, -2.8f, 6.6f, -2.9f, 5.6f, .8f, 5.8f);
             // Spikes, for going up things that would rather you did not.
-            worn[g].dye(0xC8CCC4).box(Tile.PLATED, in * 2.7f - .35f, 5.8f, -.7f, .7f, 5.6f, 1.4f).push().at(in * 2.8f, 11, 0).turn(0, 0, in * -32).box(Tile.PLATED, -.4f, 0, -.5f, .8f, 2.6f, 1).pop();
+            worn[g].dye(0xC8CCC4).box(Tile.PLATED, in * 2.7f - .35f, 5.8f, -.7f, .7f, 5.6f, 1.4f).push().at(in * 2.8f, 11, 0).turn(0, 0, in * -32).box(Tile.PLATED, -.4f, 0, -.5f, .8f, 1.3f, 1).pop();
         }
         boots(Tile.HIDE, 0x5A3E28, 0x241E1A, 3, .5f);
         for (int s = -1; s <= 1; s += 2) loose(BODY, s < 0 ? Hang.FRONT_R : Hang.FRONT_L, s * 2.4f, 11.8f, -3, -3).dye(canvas).box(Tile.HIDE, -2.3f, 0, -.6f, 4.6f, 5.4f, 1);
@@ -347,7 +347,7 @@ final class Costume {
         b.pop();
         // A sponge the size of a cushion. It lets go of water when it wants to.
         Mesh sp = loose(BODY, Hang.BREATHE, 6.3f, -1, .2f, 0);
-        sp.size(1.12f, 1.12f, 1.12f);
+        sp.size(.94f, .94f, .94f);
         sp.dye(yellow).box(Tile.SPONGE, -3, -2.6f, -3.4f, 6.4f, 3.8f, 6.8f).box(Tile.SPONGE, -2, -4, -2.4f, 4.4f, 1.6f, 4.6f).box(Tile.SPONGE, 1, .6f, -2.2f, 2.8f, 2.6f, 4.4f);
         sp.dye(0xFFFFFF).box(Tile.MOSS, -1.4f, -4.3f, .4f, 2.8f, .8f, 2.2f).box(Tile.MOSS, 1.6f, -2.9f, -2.8f, 2.2f, .7f, 2);
         for (int i = 0; i < 3; i++) leaf(sp, Tile.BLADE, i == 1 ? YOUNG : LEAF, -.6f + i * .8f, -4.2f, 1.2f, -.5f + i * .5f, -1, .2f, 3.2f - i % 2, 1.2f, 30);

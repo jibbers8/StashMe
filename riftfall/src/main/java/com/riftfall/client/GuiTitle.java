@@ -21,7 +21,7 @@ final class GuiTitle extends RiftScreen {
         this.note = note;
         if (Page.city == null || !Page.city.titled()) Page.city = new CityScene(g.savedCls != null ? g.savedCls : g.cls, g.stage, .34f);
         Page.city.stage(g.stage);
-        Page.city.shifts(g.runs);
+        Page.city.shifts(g.runs + 1);
     }
 
     /** One of the smaller ways out: words, and a line under them when touched. */
@@ -124,7 +124,7 @@ final class GuiTitle extends RiftScreen {
         float in = Draw.clamp((age() - 3) / 12, 0, 1);
         Draw.title("Riftfall", X + 74, 22, Math.min(2, 148 / Draw.titleWidth("Riftfall", 1)), Draw.BRASS, in);
         Draw.rect(X, 57, 148 * in, 1, 0xFF000000 | Draw.BRONZE);
-        Draw.fitted("Nobody ever told it to stop.", X, 63, 148, 1, Draw.ASH);
+        Draw.fitted("Nobody ever told it to stop.", X, 63, 148, 1, Draw.TALLOW);
         if (note != null && !note.isEmpty()) {
             float w = Math.min(392, Draw.width(note, 1));
             Draw.slab(X - 5, 220, w + 10, 15, .85f);

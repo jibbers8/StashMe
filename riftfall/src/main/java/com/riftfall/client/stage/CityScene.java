@@ -14,7 +14,7 @@ public final class CityScene {
     private static final int BAYS = 8, STOREYS = 4;
     private static final float BAY = 3.25f, NEAR = 2.2f, WALL = 5.5f, STOREY = 2.7f, FAR = NEAR - BAYS * BAY, LAMP_X = 3.5f, LAMP_Y = 4.15f;
     private static final float EYE_Y = 7.6f, EYE_Z = FAR + .9f, FLOOR = 3;
-    private static final float WHO_X = 1.32f, WHO_Z = 2.35f, POT_X = .18f, POT_Z = 1.95f, SIGN_X = 1.55f, SIGN_Y = 5.72f, SIGN_Z = 1.5f;
+    private static final float WHO_X = 1.32f, WHO_Z = 2.35f, POT_X = .18f, POT_Z = 1.95f, SIGN_X = 1.3f, SIGN_Y = 5.72f, SIGN_Z = 1.5f;
 
     private static Mesh street, veins, windows, lampHead, stare, stem, lids, iris;
     private static final Mesh[] HEAD = new Mesh[5], DIGIT = new Mesh[10];
@@ -42,7 +42,7 @@ public final class CityScene {
         stage = Math.max(0, Math.min(4, n));
     }
 
-    /** How many shifts this player has already worked. It is on the sign. */
+    /** Which shift this will be. It is on the sign. */
     public void shifts(int n) {
         shifts = n;
     }
@@ -354,6 +354,8 @@ public final class CityScene {
         // Box hedge, with a ball on it, and a lamp.
         m.box(Tile.CANOPY, s * 4.05f - .4f, 0, z - BAY + .55f, .8f, .8f, BAY - 1.1f).push().at(s * 4.05f, 1.15f, mid).ball(Tile.FOLIAGE, .46f, .46f, .46f).pop();
         m.box(Tile.CERAMIC, s * 3.45f - .1f, 0, z - BAY, .2f, .16f, BAY);
+        for (int k = 0; k < 4; k++) m.dye(k % 2 == 0 ? 0x8FBF5A : 0x5E9446).push().at(s * (k == 3 ? 4.8f : .42f), .02f, z - .5f - k * .8f).tuft(k == 3 ? Tile.FERN : Tile.GRASS, k, k == 3 ? 1.1f : .55f).pop();
+        m.dye(0xFFFFFF);
         m.dye(0xFFFFFF);
         // The first pair would be in your face.
         if (z > NEAR - .1f) return;
