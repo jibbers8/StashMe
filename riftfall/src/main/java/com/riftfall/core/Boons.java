@@ -97,7 +97,7 @@ public final class Boons {
         duo("grave_pact", "Sin-Eater", VOID, BLOOD, .05, "Kill outright at {p} more health, and each one that goes that way heals {p} of yours.").stat(Stat.EXECUTE, 1).gives(Tag.EXECUTE, Tag.HEAL);
         duo("event_horizon", "Dumb Thunder", VOID, STORM, 1, "Every hit on a Hexed enemy sends out lightning.").gives(Tag.LIGHTNING).wants(Tag.HEX);
         duo("obsidian_skin", "Loam Coat", EMBER, STONE, .10, "Gain {p} armor. Whoever hits you up close Burns, and the Burning deal 20% less to you.").stat(Stat.ARMOR, 1).gives(Tag.BURN, Tag.ARMOR);
-        duo("glacier", "Winter Burial", FROST, STONE, 1, "Each hit on a Frozen enemy gives {v} shield, up to half your max health.").gives(Tag.SHIELD).wants(Tag.CHILL);
+        duo("glacier", "Winter Burial", FROST, STONE, 1, "Hitting a Frozen enemy gives {v} shield, less from quick weapons, up to half your max health.").gives(Tag.SHIELD).wants(Tag.CHILL);
         duo("blood_moon", "Bier-Right", BLOOD, FROST, .20, "A Bleed also Chills, and you crit the Bleeding {p} more often.").gives(Tag.CHILL, Tag.CRIT).wants(Tag.BLEED);
         duo("rolling_thunder", "Rolling Tenor", STORM, STONE, .5, "Tenor Behind and Sounds When Struck also send out lightning, for {p} of their damage.").gives(Tag.LIGHTNING);
         duo("tenebrae", "Tenebrae", EMBER, VOID, 1, "The Hexed Burn {p} harder, and their Burn does not run down until the Hex lifts.").wants(Tag.BURN, Tag.HEX);

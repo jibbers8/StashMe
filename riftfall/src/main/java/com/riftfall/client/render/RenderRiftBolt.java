@@ -1,6 +1,7 @@
 package com.riftfall.client.render;
 
 import com.riftfall.client.Draw;
+import com.riftfall.client.weapon.BoltShapes;
 import com.riftfall.entity.EntityRiftBolt;
 
 import net.minecraft.client.renderer.GlStateManager;
@@ -27,7 +28,12 @@ public class RenderRiftBolt extends Render<EntityRiftBolt> {
 
     @Override
     public void doRender(EntityRiftBolt e, double x, double y, double z, float yaw, float partial) {
-        float size = e.style.size, flicker = 1 + .1f * (float) Math.sin((e.ticksExisted + partial) * 1.7 + e.getEntityId());
+        if (e.style == EntityRiftBolt.Style.AXE) {
+            BoltShapes.axe(e, x, y, z, partial);
+            return;
+        }
+        if (e.style == EntityRiftBolt.Style.ARROW && BoltShapes.arrow(e, x, y, z, partial)) return;
+        float size = e.style.size * e.bulk, flicker = 1 + .1f * (float) Math.sin((e.ticksExisted + partial) * 1.7 + e.getEntityId());
         int c = e.style.color, core = Draw.mix(c, 0xFFFFFF, .7f);
         glowStart(this);
         streak(e, x, y + e.height / 2, z, size, c, core);
@@ -35,7 +41,7 @@ public class RenderRiftBolt extends Render<EntityRiftBolt> {
         GlStateManager.translate(x, y + e.height / 2, z);
         faceCamera(renderManager);
         billboard(size * 2.6f * flicker, c, .75f);
-        billboard(size * 1.15f, core, 1f);
+        if (!BoltShapes.heart(e, size, flicker, core, partial)) billboard(size * 1.15f, core, 1f);
         GlStateManager.popMatrix();
         glowEnd();
     }

@@ -8,6 +8,7 @@ import com.riftfall.block.BlockRift;
 import com.riftfall.client.render.RenderRiftBolt;
 import com.riftfall.client.render.RenderRiftMob;
 import com.riftfall.client.render.RenderRiftOrb;
+import com.riftfall.client.weapon.Weapons;
 import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftBoss;
@@ -54,7 +55,7 @@ public class ClientProxy extends CommonProxy {
             }
         });
 
-        for (Map.Entry<WeaponType, ItemRiftWeapon> e : Riftfall.WEAPONS.entrySet()) model(e.getValue(), 0, e.getKey().id());
+        for (Map.Entry<WeaponType, ItemRiftWeapon> e : Riftfall.WEAPONS.entrySet()) Weapons.models(e.getKey(), e.getValue());
         Item block = Item.getItemFromBlock(Riftfall.block);
         for (BlockRift.Type t : BlockRift.Type.values()) model(block, t.ordinal(), "rift_block_" + t.getName());
         Item bronze = Item.getItemFromBlock(Riftfall.bronze), prop = Item.getItemFromBlock(Riftfall.prop);
@@ -75,6 +76,7 @@ public class ClientProxy extends CommonProxy {
         Keys.register();
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
         MinecraftForge.EVENT_BUS.register(new RiftLight());
+        Weapons.init();
         MinecraftForge.EVENT_BUS.register(Scenery.INSTANCE);
         MinecraftForge.EVENT_BUS.register(Ambience.INSTANCE);
     }

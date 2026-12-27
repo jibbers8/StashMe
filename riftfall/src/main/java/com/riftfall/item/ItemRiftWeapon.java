@@ -8,20 +8,16 @@ import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Weapon;
 import com.riftfall.core.WeaponType;
-import com.riftfall.run.RunManager;
 
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -79,11 +75,12 @@ public class ItemRiftWeapon extends Item {
         return chat(w.rarity) + w.fullName();
     }
 
+    /** The nearest chat colours to verdigris, bronze and rubbed brass. */
     public static EnumChatFormatting chat(Rarity r) {
         switch (r) {
-            case RARE: return EnumChatFormatting.BLUE;
-            case EPIC: return EnumChatFormatting.LIGHT_PURPLE;
-            case LEGENDARY: return EnumChatFormatting.GOLD;
+            case RARE: return EnumChatFormatting.DARK_AQUA;
+            case EPIC: return EnumChatFormatting.GOLD;
+            case LEGENDARY: return EnumChatFormatting.YELLOW;
             case DUO: return EnumChatFormatting.GREEN;
             default: return EnumChatFormatting.WHITE;
         }
@@ -102,36 +99,23 @@ public class ItemRiftWeapon extends Item {
     public void addInformation(ItemStack s, EntityPlayer p, List<String> tip, boolean advanced) {
         Weapon w = weapon(s);
         tip.add(EnumChatFormatting.GRAY + w.rarity.label + " weapon");
-        tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage");
+        tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage, " + type.tempo().toLowerCase());
+        for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.stat.format(a.amount));
+        tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
+        tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
         tip.add(EnumChatFormatting.GRAY + type.trait);
-        for (Affix a : w.affixes) tip.add(EnumChatFormatting.AQUA + a.stat.format(a.amount));
     }
 
+    /** No vanilla shimmer: how well made a weapon is shows in its metal. See the finishes in tools/riftart/weapons.py. */
     @Override
     @SideOnly(Side.CLIENT)
     public boolean hasEffect(ItemStack s) {
-        return weapon(s).rarity.ordinal() >= Rarity.EPIC.ordinal();
+        return false;
     }
 
+    /** A new roll of the same weapon should not play the put-away animation, and nor should its data changing. */
     @Override
-    public ItemStack onItemRightClick(ItemStack s, World w, EntityPlayer p) {
-        if (type.kind == WeaponType.Kind.BOW) p.setItemInUse(s, getMaxItemUseDuration(s));
-        else if (type.kind == WeaponType.Kind.STAFF && !w.isRemote) RunManager.onStaff((EntityPlayerMP) p, this);
-        return s;
-    }
-
-    @Override
-    public void onPlayerStoppedUsing(ItemStack s, World w, EntityPlayer p, int left) {
-        if (type.kind == WeaponType.Kind.BOW && !w.isRemote) RunManager.onBow((EntityPlayerMP) p, getMaxItemUseDuration(s) - left);
-    }
-
-    @Override
-    public EnumAction getItemUseAction(ItemStack s) {
-        return type.kind == WeaponType.Kind.BOW ? EnumAction.BOW : EnumAction.NONE;
-    }
-
-    @Override
-    public int getMaxItemUseDuration(ItemStack s) {
-        return type.kind == WeaponType.Kind.BOW ? 72000 : 0;
+    public boolean shouldCauseReequipAnimation(ItemStack from, ItemStack to, boolean slotChanged) {
+        return from == null || to == null || from.getItem() != to.getItem();
     }
 }

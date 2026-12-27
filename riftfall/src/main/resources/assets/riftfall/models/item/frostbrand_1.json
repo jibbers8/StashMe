@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/frostbrand",
+  "textures": {
+    "t": "riftfall:items/frostbrand_1",
+    "particle": "riftfall:items/frostbrand_1"
+  }
+}

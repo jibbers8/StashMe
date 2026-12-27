@@ -73,8 +73,10 @@ final class Offers {
 
     private static Choice.Card weaponCard(Choice c, RunPlayer p, Weapon w, Runnable a) {
         Weapon now = p.build.weapon();
-        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w))
-                .line(Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage").line(w.type.trait);
+        // Side by side only for the same weapon: 3 a hit from the rod is worth as much as 20 from the maul.
+        String damage = w.type == now.type ? Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage"
+                : Stat.trim(w.damage()) + " damage, " + w.type.tempo().toLowerCase();
+        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage).line(w.type.trait);
         for (Affix f : w.affixes) x.line(f.stat.format(f.amount));
         return x;
     }

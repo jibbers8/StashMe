@@ -49,8 +49,13 @@ final class Rich {
         FontRenderer f = Draw.font();
         float x = 0, space = f.getCharWidth(' ');
         lines++;
+        // A weapon's own tooltip comes with vanilla's color codes, which last until the next one and not just for a word.
+        String code = "";
         for (String word : s.split(" ")) {
             if (word.isEmpty()) continue;
+            int mark = word.lastIndexOf('\u00a7');
+            if (mark < 0 && color(word) == PLAIN) word = code + word;
+            else if (mark >= 0 && mark + 1 < word.length()) code = word.substring(mark, mark + 2);
             boolean worse = word.indexOf('<') > 0;
             if (worse) word = word.replace('<', '>');
             int arrow = word.indexOf('>');
@@ -68,7 +73,7 @@ final class Rich {
                 x = put(shown.substring(arrow, arrow + 1), x, Draw.ASH);
                 x = put(shown.substring(arrow + 1, end), x, worse ? 0xE08A78 : Draw.VERDIGRIS_LIGHT);
             } else x = put(shown.substring(0, end), x, color(shown.substring(0, end)));
-            x = put(shown.substring(end), x, PLAIN);
+            if (end < shown.length()) x = put(code + shown.substring(end), x, PLAIN);
         }
     }
 

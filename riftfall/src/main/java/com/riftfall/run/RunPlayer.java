@@ -63,6 +63,7 @@ public final class RunPlayer {
     public final String name;
     public final Build build;
     Random rand = new Random();
+    public final Arms arms = new Arms(this);
 
     int gold, rerolls, revives;
     float goldFraction;
@@ -80,7 +81,7 @@ public final class RunPlayer {
     int dashes, dashTimer;
 
     // Timed states, in ticks
-    int invuln, undying, veil, rage, whirlwind, tempest, frenzyTicks, downTicks;
+    int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
 
@@ -129,7 +130,7 @@ public final class RunPlayer {
         return p != null && p.dimension == Riftfall.dimension && !p.isDead;
     }
 
-    boolean standing() {
+    public boolean standing() {
         return !downed && present();
     }
 
@@ -207,6 +208,7 @@ public final class RunPlayer {
         if (rage > 0) s += .25;
         if (veil > 0) s += .3;
         if (whirlwind > 0) s += .15;
+        s -= arms.slow();
         if (lowHealth() && build.has("adrenal_gland")) s += .25;
         return s;
     }
@@ -285,6 +287,7 @@ public final class RunPlayer {
         if (undying > 0) undying--;
         if (rage > 0) rage--;
         if (veil > 0 && --veil == 0) p.setInvisible(false);
+        if (ambush > 0) ambush--;
         if (frenzyTicks > 0 && --frenzyTicks == 0) frenzy = 0;
         if (dashes < maxDashes() && ++dashTimer >= fx.dashCooldown()) {
             dashTimer = 0;
@@ -297,7 +300,8 @@ public final class RunPlayer {
 
         fx.tick();
         if (!downed) Abilities.tick(this);
-        if (run.time % 10 == 0) refreshAttributes();
+        arms.tick();
+        if (run.time % 4 == 0) refreshAttributes();
         if (run.time % 20 == 0) {
             p.getFoodStats().addStats(20, .5f);
             if (!holdsWeapon(p)) setWeapon(build.weapon());
@@ -319,7 +323,7 @@ public final class RunPlayer {
         downed = true;
         downTicks = 600;
         revive = 0;
-        whirlwind = tempest = rage = veil = 0;
+        whirlwind = tempest = rage = veil = ambush = 0;
         p.setInvisible(false);
         p.setHealth(1);
         p.setAbsorptionAmount(0);

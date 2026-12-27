@@ -20,7 +20,9 @@ import java.util.Set;
 /** Every projectile, from either side. Exactly one of mobOwner and playerOwner is set on the server. */
 public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData {
     public enum Style {
-        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0x9CCBD9, .20f), FROST(0x80E0FF, .18f), STAR(0xFFF0A0, .16f), CINDER(0xFFB050, .16f), FIREBALL(0xFF5010, .45f);
+        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0xA9A3B4, .20f), FROST(0x9CCBD9, .18f), STAR(0xF0CF8A, .20f), CINDER(0xF7A63C, .18f), FIREBALL(0xE8743B, .45f),
+        /** The Rood Axe, thrown. It turns back by itself and passes through its owner's walls to get home. */
+        AXE(0xC4935A, .5f);
 
         public final int color;
         public final float size;
@@ -39,8 +41,16 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
     /** Damage from this counts as an ability rather than a weapon hit. */
     public boolean ability;
     public float damage;
+    /** How big it is drawn, and how wide it strikes. */
+    public float bulk = 1;
+    /** Who to home in on first, if they are still there. */
+    public EntityRiftMob seek;
+    /** Thrown weapons: on the way back, and safely back. */
+    public boolean returning, home;
     public EntityRiftMob mobOwner;
     public RunPlayer playerOwner;
+    /** Client side: the player who threw it, or -1. */
+    public int ownerId = -1;
     private Run run;
     private final Set<Integer> struck = new HashSet<Integer>();
 
@@ -62,6 +72,14 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
         motionX = x;
         motionY = y;
         motionZ = z;
+    }
+
+    /** Turns a thrown weapon round early. */
+    public void recall() {
+        if (returning) return;
+        returning = true;
+        // It may cut everyone again on the way home.
+        struck.clear();
     }
 
     public boolean hostile() {
@@ -95,12 +113,18 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
             return;
         }
         if (homing > 0) steer();
+        if (style == Style.AXE && !flyBack()) return;
         Vec3 from = new Vec3(posX, posY, posZ), to = new Vec3(posX + motionX, posY + motionY, posZ + motionZ);
-        MovingObjectPosition wall = worldObj.rayTraceBlocks(from, to, false, true, false);
+        MovingObjectPosition wall = returning ? null : worldObj.rayTraceBlocks(from, to, false, true, false);
         Vec3 end = wall == null ? to : wall.hitVec;
         if (hostile()) hitPlayers(from, end);
         else hitMobs(from, end);
         if (isDead) return;
+        if (wall != null && style == Style.AXE) {
+            worldObj.playSoundAtEntity(this, "riftfall:clank", .8f, .8f);
+            recall();
+            return;
+        }
         if (wall != null) {
             setPosition(end.xCoord, end.yCoord, end.zCoord);
             burst(null);
@@ -108,6 +132,28 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
             return;
         }
         setPosition(to.xCoord, to.yCoord, to.zCoord);
+    }
+
+    /** Slows, hangs, and comes back. False once it is home. */
+    private boolean flyBack() {
+        if (playerOwner == null || !playerOwner.arms.wielded()) {
+            setDead();
+            return false;
+        }
+        if (!returning) {
+            if (ticksExisted < 12) return true;
+            recall();
+        }
+        Entity o = playerOwner.entity();
+        double dx = o.posX - posX, dy = o.posY + 1.1 - posY, dz = o.posZ - posZ, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double speed = Math.min(1.6, .35 + (ticksExisted - 11) * .09);
+        if (d < Math.max(1.4, speed)) {
+            home = true;
+            setDead();
+            return false;
+        }
+        launch(dx / d * speed, dy / d * speed, dz / d * speed);
+        return true;
     }
 
     private void steer() {
@@ -119,7 +165,7 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
             ty = t.entity().posY + 1;
             tz = t.entity().posZ;
         } else {
-            EntityRiftMob t = Combat.nearestMob(run, posX, posY, posZ, 9, struck);
+            EntityRiftMob t = seek != null && !seek.isDead && seek.getHealth() > 0 && !struck.contains(seek.getEntityId()) ? seek : Combat.nearestMob(run, posX, posY, posZ, 9, struck);
             if (t == null) return;
             tx = t.posX;
             ty = t.posY + t.height / 2;
@@ -144,6 +190,10 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
     private void hitPlayers(Vec3 a, Vec3 b) {
         for (RunPlayer t : run.fighters()) {
             if (!crosses(t.entity(), a, b, .12)) continue;
+            if (t.arms.turns(this)) {
+                reflect(t);
+                return;
+            }
             if (t.build.has("mirror_shard") && rand.nextFloat() < .2f) {
                 reflect(t);
                 worldObj.playSoundAtEntity(t.entity(), "random.orb", 1f, 2f);
@@ -159,7 +209,7 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
 
     private void hitMobs(Vec3 a, Vec3 b) {
         for (EntityRiftMob m : Combat.mobs(run)) {
-            if (struck.contains(m.getEntityId()) || !crosses(m, a, b, .3)) continue;
+            if (struck.contains(m.getEntityId()) || !crosses(m, a, b, style == Style.AXE ? .8 * bulk : .2 + .1 * bulk)) continue;
             struck.add(m.getEntityId());
             Combat.boltHit(run, playerOwner, m, this);
             if (splash > 0) {
@@ -186,11 +236,15 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
     @Override
     public void writeSpawnData(ByteBuf b) {
         b.writeByte(style.ordinal());
+        b.writeFloat(bulk);
+        b.writeInt(playerOwner != null && playerOwner.standing() ? playerOwner.entity().getEntityId() : -1);
     }
 
     @Override
     public void readSpawnData(ByteBuf b) {
         style = Style.values()[b.readByte()];
+        bulk = b.readFloat();
+        ownerId = b.readInt();
     }
 
     @Override

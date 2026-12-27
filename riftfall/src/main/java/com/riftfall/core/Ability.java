@@ -15,7 +15,7 @@ public enum Ability {
     ARROW_STORM("Pigeon Weather", 2, 0, "Arrows come down on your target for 4 seconds: 42% weapon damage, five times a second."),
 
     SHADOWSTEP("Back Pew", 0, 120, "Appear behind your target. Your next hit is sure to crit."),
-    SMOKE_VEIL("Draw the Veil", 1, 340, "Nothing can see you for 4 seconds. Your first hit out of it deals triple damage."),
+    SMOKE_VEIL("Draw the Veil", 1, 340, "Nothing can see you for 4 seconds. Strike out of it and your hits deal triple damage for half a second."),
     DEATH_BLOSSOM("Lay the Wreath", 2, 0, "Strike everything within 6.5 blocks five times for 150% weapon damage, and Hex it."),
 
     FIREBALL("Hot Tallow", 0, 90, "Throw a pot of burning tallow: 260% weapon damage where it lands, and it Burns."),

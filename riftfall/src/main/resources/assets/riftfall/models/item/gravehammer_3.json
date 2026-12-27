@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/gravehammer",
+  "textures": {
+    "t": "riftfall:items/gravehammer_3",
+    "particle": "riftfall:items/gravehammer_3"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/void_repeater",
+  "textures": {
+    "t": "riftfall:items/void_repeater_1",
+    "particle": "riftfall:items/void_repeater_1"
+  }
+}

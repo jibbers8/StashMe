@@ -435,7 +435,9 @@ final class Hud {
         float age = ClientState.now() - ClientState.titleTick;
         if (age < 0 || age > 64) return;
         float alpha = age < 6 ? age / 6 : age > 46 ? 1 - (age - 46) / 18 : 1;
-        float cx = w / 2f, y = h * .24f, max = w * .8f;
+        float cx = w / 2f, y = h * .24f;
+        // Between the edges of the map and its mirror image, so that nothing is written over it.
+        float max = Math.max(w * .5f, w - 2 * (Draw.clamp(w * .17f, 58, 108) + 14));
         String a = ClientState.titleA, b = ClientState.titleB;
         if (!a.isEmpty()) {
             float wide = Math.min(max, Draw.titleWidth(a, 1.8f));

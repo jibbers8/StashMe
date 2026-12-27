@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/storm_mace",
+  "textures": {
+    "t": "riftfall:items/storm_mace_1",
+    "particle": "riftfall:items/storm_mace_1"
+  }
+}
