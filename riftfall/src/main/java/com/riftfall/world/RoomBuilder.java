@@ -213,7 +213,7 @@ public final class RoomBuilder {
             if (i == HALF && (Room.DX[d] > 0 || Room.DZ[d] > 0)) continue;
             int drop = Math.min(2, i - from), free = Math.min(i - from, HALF - i);
             switch (pal) {
-                case UNDERCROFT: crack(d, i, drop, free, sway); break;
+                case UNDERCROFT: crack(d, i, drop, free, sway, i > from + 3); break;
                 case CASTING_FLOOR: flue(d, i, drop); break;
                 default: bridge(d, i, drop, free);
             }
@@ -228,7 +228,7 @@ public final class RoomBuilder {
     }
 
     /** Where the ground split when the bell went through. The parish shored it up with what was left of the pews. */
-    private void crack(int d, int i, int drop, int free, double sway) {
+    private void crack(int d, int i, int drop, int free, double sway, boolean level) {
         int shift = (int) Math.round(Math.sin(i * .55 + sway) * Math.min(1, free / 2.0));
         int wide = 2, tall = free < 1 ? 4 : 5 + Math.min(3, free);
         for (int y = -drop - 2; y <= tall + 1; y++)
@@ -239,8 +239,8 @@ public final class RoomBuilder {
                 along(d, i, s + shift, y, inside ? RoomPlan.AIR : y == -drop - 1 && a <= wide ? a <= 1 ? RoomPlan.PATH : RoomPlan.DIRT : y < -drop + 1 && rand.nextInt(3) == 0 ? RoomPlan.DIRT : RoomPlan.ROCK);
             }
         int way = across(d), side = i % 8 < 4 ? 1 : -1;
-        if (i % 4 == 0 && free > 0) {
-            // A frame of roof timbers every few paces.
+        if (i % 4 == 0 && free > 0 && level) {
+            // A frame of roof timbers every few paces, but none over the steps, where it would be at head height.
             for (int s = -1; s <= 1; s += 2) for (int y = 0; y < 3; y++) along(d, i, s * wide + shift, y - drop, RoomPlan.POLE);
             for (int s = -wide; s <= wide; s++) along(d, i, s + shift, 3 - drop, Room.DX[d] != 0 ? RoomPlan.BEAM_Z : RoomPlan.BEAM_X);
         } else if (i % 4 == 2) along(d, i, side * wide + shift, 1 - drop, Furniture.SCONCE, side > 0 ? way + 2 : way);

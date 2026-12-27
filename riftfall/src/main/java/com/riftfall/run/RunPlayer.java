@@ -47,8 +47,8 @@ public final class RunPlayer {
 
     /** A reward that has been earned but not yet chosen. */
     static final class Pending {
-        final String type;
-        final Patron patron;
+        String type;
+        Patron patron;
         /** Fixed on first viewing so closing the screen is not a free reroll. */
         List<String> options;
 
@@ -347,7 +347,7 @@ public final class RunPlayer {
     }
 
     void openPending() {
-        if (choice == null && !pending.isEmpty() && !downed) open(Offers.pending(this, pending.peek()));
+        if (choice == null && !pending.isEmpty() && !downed) Offers.next(this);
     }
 
     void pick(int id, int index) {
