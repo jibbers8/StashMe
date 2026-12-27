@@ -1,6 +1,7 @@
 package com.riftfall.client;
 
 import com.riftfall.client.ClientState.RoomView;
+import com.riftfall.core.City;
 import com.riftfall.core.Patron;
 import com.riftfall.core.RewardType;
 import com.riftfall.core.RoomType;
@@ -37,7 +38,7 @@ final class GuiMap extends RunPage {
         Draw.frame(X, Y, SW, SH, false);
         if (m == null || st == null) return;
 
-        String title = Palette.on(st.floor).title;
+        String title = City.floor(st.floor);
         Draw.titleFit(title, X + SW / 2, Y + SH - 25, SW - 60, 1, Draw.ASH, .4f);
         RoomMap map = RoomMap.whole(m, st, X + 14, Y + 11, SW - 28, SH - 38, 74, scale());
         List<RoomView> open = new ArrayList<RoomView>();
@@ -137,7 +138,7 @@ final class GuiMap extends RunPage {
                 Draw.roundel(LINE, y, 8, 0xFF000000 | c, 0xFF000000 | Draw.SOOT);
                 Draw.roomMark(RoomType.BOSS, LINE - 6, y - 6, 12, over ? 0xFFF4D8 : done ? Draw.BRASS : 0xFF8A72);
             } else Draw.roundel(LINE, y, over ? 5.5 : 4.5, 0xFF000000 | (done ? Draw.BRASS : 0x7D8C84), 0xFF000000 | (done ? 0xEA8A1F : Draw.SOOT));
-            if (over) tip(Arrays.asList("Floor " + (f + 1), Palette.on(f).title, f == floor ? "You are here." : done ? "Behind you, and above." : boss ? "Something is waiting there for you." : "Not yet."), Draw.BRASS);
+            if (over) tip(Arrays.asList("Floor " + (f + 1), City.floor(f), f == floor ? "You are here." : done ? "Behind you, and above." : boss ? "Something is waiting there for you." : "Not yet."), Draw.BRASS);
         }
     }
 

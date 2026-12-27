@@ -26,4 +26,4 @@ Title ── Play ──────────> Who is on shift? ── Go dow
 ## Where a run lives
 Play keeps one world of its own, the folder `riftfall-parish`: a void with a platform in it, no weather, no mobs. The file
 `riftfall.parish` inside it is what makes it ours; a folder of that name without the file belongs to the player, and the next
-free name is used instead. No other world is opened, listed or written. `/rift` in any other world opens the same screens.
+free name is used instead. (The name is older than the city. Changing it would lose people their saves.) No other world is opened, listed or written. `/rift` in any other world opens the same screens.

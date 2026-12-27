@@ -137,7 +137,7 @@ public final class Ambience {
         sounds(w, x, y, z, act);
         MovingObjectPosition at = mc.objectMouseOver;
         if (ClientState.tick % 10 == 0 && at != null && at.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && BlockFurniture.type(w.getBlockState(at.getBlockPos())) == Furniture.SALLY)
-            mc.ingameGUI.setRecordPlaying("Right-click to ring. It stuns whatever is near.", false);
+            mc.ingameGUI.setRecordPlaying("Right-click to pull the cord. It stuns whatever is near.", false);
     }
 
     private void near(List<BlockPos> to, Mark m, double x, double y, double z, double range, int most) {

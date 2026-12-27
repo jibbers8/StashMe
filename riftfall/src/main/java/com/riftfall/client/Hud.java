@@ -94,7 +94,7 @@ final class Hud {
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
         else {
-            title(w, h);
+            title(s, w, h);
             rewards(mc, s, w, h);
         }
         Draw.end();
@@ -286,7 +286,9 @@ final class Hud {
         }
         float turn = Draw.clamp((now - turnedAt) / 8, 0, 1);
         String shows = turn < .5f ? told : s.objective;
-        if (shows.isEmpty()) return;
+        topEnds = s.bossName == null ? 0 : s.objective.isEmpty() ? y + 21 : y;
+        if (shows.isEmpty() || addressed(s)) return;
+        topEnds = y + (s.progress >= 0 ? 25 : 17);
         sign(s, shows, cx, y, width, (float) Math.abs(Math.cos(turn * Math.PI)), now);
     }
 
@@ -620,12 +622,12 @@ final class Hud {
 
     // ---- centre and edges
 
-    private static void title(int w, int h) {
+    private static void title(State s, int w, int h) {
         String a = ClientState.titleA, b = ClientState.titleB;
         float age = ClientState.now() - ClientState.titleTick;
         // Nobody is ever greeted, only announced to: with no heading and something to say, it is the city talking.
         if (a.isEmpty() && b.length() > 28) {
-            notice(b, w, h, age);
+            notice(s, b, w, age);
             return;
         }
         if (age < 0 || age > 64) return;
@@ -645,28 +647,50 @@ final class Hud {
         int lines = Draw.wrap(b, max + .5f, k).size();
         float wide = lines == 1 ? max : Math.min(max, Draw.width(b, k) / lines * 1.12f);
         if (Draw.wrap(b, wide + .5f, k).size() > lines) wide = max;
+        if (a.isEmpty()) {
+            float half = wide / 2 + 30, tall = lines * 11 * k + 6;
+            int soot = Draw.argb(Draw.SOOT, .7f * alpha), clear = Draw.argb(Draw.SOOT, 0);
+            Draw.gradient(cx - half, y - 4, half, tall, clear, soot, soot, clear);
+            Draw.gradient(cx, y - 4, half, tall, soot, clear, clear, soot);
+        }
         for (String line : Draw.wrap(b, wide + .5f, k)) {
             Draw.centered(line, cx, y, k, a.isEmpty() ? ClientState.titleColor : Draw.TALLOW, alpha);
             y += 11 * k;
         }
     }
 
+    /** Where the boss and the sign leave off. */
+    private static float topEnds;
     private static String saying = "";
     private static List<String> said;
 
-    /** The city has something to tell you: a strip of enamel with an eye on it, and the words said a few at a time. */
-    private static void notice(String text, int w, int h, float age) {
-        float life = 50 + 1.1f * text.length();
+    /** How long a sentence stays: as long as it takes to say, and then to read. */
+    private static float life(String text) {
+        return 50 + 1.3f * text.length();
+    }
+
+    /** Whether the city is talking and nothing is being fought, in which case it takes the place of the sign. */
+    private static boolean addressed(State s) {
+        float age = ClientState.now() - ClientState.titleTick;
+        return !s.fight && s.bossName == null && ClientState.titleA.isEmpty() && ClientState.titleB.length() > 28 && age >= 0 && age < life(ClientState.titleB);
+    }
+
+    /**
+     * The city has something to tell you: a strip of enamel with an eye on it, and the words said a few at a time. It hangs from the top of
+     * the screen, where nothing is ever held or fought, under whatever a fight has put there.
+     */
+    private static void notice(State s, String text, int w, float age) {
+        float life = life(text);
         if (age < 0 || age > life) return;
         if (!saying.equals(text)) {
             saying = text;
             said = null;
         }
-        float max = Math.min(230, w * .52f), open = Math.min(Draw.clamp(age / 5, 0, 1), Draw.clamp((life - age) / 5, 0, 1));
+        float max = Math.min(250, w - 2 * Math.max(Draw.clamp(w * .17f, 58, 108) + 10, Math.min(130, w * .3f)) - 24), open = Math.min(Draw.clamp(age / 5, 0, 1), Draw.clamp((life - age) / 5, 0, 1));
         if (said == null) said = Draw.wrap(text, max, 1);
         float wide = 0, tall = said.size() * 11 + 15;
         for (String l : said) wide = Math.max(wide, Draw.width(l, 1));
-        float cx = Math.round(w / 2f), y = Math.round(h * .2f), half = Math.round(wide / 2 + 14);
+        float cx = Math.round(w / 2f), y = Math.round(topEnds + 8), half = Math.round(wide / 2 + 14);
         GlStateManager.pushMatrix();
         GlStateManager.translate(cx, y + tall / 2, 0);
         GlStateManager.scale(1, Math.max(.05f, open), 1);

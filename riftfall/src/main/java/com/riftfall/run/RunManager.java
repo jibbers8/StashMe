@@ -143,7 +143,7 @@ public final class RunManager {
     static void start(EntityPlayerMP leader, String seedText, boolean daily) {
         if (runOf(leader.getUniqueID()) != null) return;
         if (!isLeader(leader.getUniqueID())) {
-            refuse(leader, "Only your party's leader can start a run.");
+            refuse(leader, "Only your party's leader can start a shift.");
             return;
         }
         List<EntityPlayerMP> team = new ArrayList<EntityPlayerMP>();
@@ -239,7 +239,7 @@ public final class RunManager {
             Profile f = Profile.load(p);
             f.shards += owed;
             f.save(p);
-            tell(p, "Your party finished without you. You earned " + owed + " bronze.");
+            tell(p, "Your party finished without you. You earned " + owed + " seeds.");
         }
         Run live = runOf(p.getUniqueID());
         if (Hub.on()) {
@@ -255,12 +255,12 @@ public final class RunManager {
             return;
         }
         if (resume(p)) {
-            tell(p, "Your run resumes at the start of the floor.");
+            tell(p, "Your shift resumes at the start of the floor.");
             return;
         }
         RunPlayer.clearAttributes(p);
         Backup.restore(p);
-        tell(p, "Your run could not be recovered, but your belongings are safe.");
+        tell(p, "Your shift could not be recovered, but your belongings are safe.");
     }
 
     private static boolean resume(EntityPlayerMP p) {
@@ -339,14 +339,14 @@ public final class RunManager {
         switch (type) {
             case SHRINE:
                 rp.choice = null;
-                if (rp.pending.isEmpty()) tell(p, "You have already chosen.");
+                if (rp.pending.isEmpty()) tell(p, "Your cutting has already taken.");
                 else rp.openPending();
                 break;
             case SHOP: rp.open(Offers.shop(rp, room)); break;
             case FORGE: rp.open(Offers.forge(rp, room)); break;
-            case FONT: offer(rp, room, done, "The water is still."); break;
-            case MYSTERY: offer(rp, room, done, "Nothing more happens here."); break;
-            case CACHE: offer(rp, room, done, "It is empty."); break;
+            case FONT: offer(rp, room, done, "The fountain is empty. You had it."); break;
+            case MYSTERY: offer(rp, room, done, "This Help Point has helped you."); break;
+            case CACHE: offer(rp, room, done, "This locker is empty."); break;
             case PORTAL:
                 if (room.type == RoomType.BOSS) {
                     if (isLeader(p.getUniqueID()) || leaderAway(p.getUniqueID(), rp.run)) rp.open(Offers.portal(rp));
@@ -479,10 +479,10 @@ public final class RunManager {
             return;
         } else if (a.equals("resume")) {
             if (runOf(p.getUniqueID()) != null) return;
-            if (!isLeader(p.getUniqueID())) refuse(p, "Only your party's leader can start a run.");
+            if (!isLeader(p.getUniqueID())) refuse(p, "Only your party's leader can start a shift.");
             else if (!resume(p)) {
                 settle(p);
-                refuse(p, "That run could not be picked up again.");
+                refuse(p, "That shift could not be picked up again.");
             }
             return;
         } else if (a.equals("ready")) {

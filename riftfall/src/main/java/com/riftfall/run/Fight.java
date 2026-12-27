@@ -420,10 +420,10 @@ public final class Fight {
 
     String objectiveText() {
         if (room.type == RoomType.BOSS) return "";
-        if (room.type == RoomType.ELITE) return "Slay the elite  -  " + count() + " left";
+        if (room.type == RoomType.ELITE) return "Kill the elite  -  " + count() + " left";
         switch (room.objective) {
-            case SURVIVE: return "Survive  -  " + Math.max(0, (SURVIVE_TICKS - timer + 19) / 20) + "s";
-            case ANCHORS: return "Silence the cracked bells  -  " + anchorsLeft + " left";
+            case SURVIVE: return "Hold on until closing time  -  " + Math.max(0, (SURVIVE_TICKS - timer + 19) / 20) + "s";
+            case ANCHORS: return "Silence the loudspeakers  -  " + anchorsLeft + " left";
             case BOUNTY: return "Kill the marked champion";
             default: return "Wave " + wave + " of " + waves + "  -  " + count() + " left";
         }

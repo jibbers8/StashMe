@@ -4,7 +4,7 @@
 Deterministic: all noise is seeded, so rerunning gives the same bytes. Needs Pillow and numpy. Names shown to the player, sounds
 and mod metadata are written by hand and are not touched here.
 
-The drawing lives in tools/riftart: gui, glyphs, icons (with pictures), blocks (with model), city, weapons, bosses, mobs (with sculpt and stuff) and scene.
+The drawing lives in tools/riftart: gui, glyphs, icons (with pictures), blocks (with fixtures and model), city, weapons, bosses, mobs (with sculpt and stuff) and scene.
 """
 import os
 import sys

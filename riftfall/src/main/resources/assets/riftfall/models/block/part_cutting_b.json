@@ -1,0 +1,229 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "bud": "riftfall:blocks/svc_bud",
+    "particle": "riftfall:blocks/svc_root",
+    "root": "riftfall:blocks/svc_root",
+    "sprig": "riftfall:blocks/svc_sprig"
+  },
+  "elements": [
+    {
+      "from": [
+        7.2,
+        0,
+        7.2
+      ],
+      "to": [
+        8.8,
+        7,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            7.2,
+            7.2,
+            8.8,
+            8.8
+          ],
+          "texture": "#root"
+        },
+        "up": {
+          "uv": [
+            7.2,
+            7.2,
+            8.8,
+            8.8
+          ],
+          "texture": "#root"
+        },
+        "north": {
+          "uv": [
+            7.2,
+            9,
+            8.8,
+            16
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            7.2,
+            9,
+            8.8,
+            16
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            7.2,
+            9,
+            8.8,
+            16
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            7.2,
+            9,
+            8.8,
+            16
+          ],
+          "texture": "#root"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        6,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": "#bud"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": "#bud"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#bud"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#bud"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#bud"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#bud"
+        }
+      }
+    },
+    {
+      "from": [
+        -4,
+        7,
+        4
+      ],
+      "to": [
+        4,
+        7,
+        12
+      ],
+      "rotation": {
+        "origin": [
+          4,
+          7,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#sprig"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#sprig"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        7,
+        4
+      ],
+      "to": [
+        20,
+        7,
+        12
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          7,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#sprig"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#sprig"
+        }
+      }
+    }
+  ]
+}

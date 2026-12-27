@@ -154,19 +154,26 @@ final class GuiChoice extends RiftScreen {
         compact = n > 4;
         int perRow = compact ? (n + 1) / 2 : Math.max(1, n), rows = compact ? 2 : 1;
         float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), bottom = compact && footer.isEmpty() ? vh - 2 : BOTTOM, h = (bottom - PIPE_Y - gap * (rows - 1)) / rows;
-        pipeWidth = Math.min(vw, perRow * w + (perRow - 1) * gap + 24);
-        pipeLeft = (vw - pipeWidth) / 2;
-        for (int i = 0; i < n; i++) {
-            int row = i / perRow, inRow = Math.min(perRow, n - row * perRow);
-            float left = (vw - inRow * w - (inRow - 1) * gap) / 2;
-            Card c = cards.get(i);
-            c.x = left + (i % perRow) * (w + gap);
-            c.y = PIPE_Y + row * (h + gap);
-            c.w = w;
-            c.h = h;
-            c.plateY = c.y + (compact ? 14 : c.patron == null ? 26 : 74);
-            flow(c);
+        pipeWidth = 0;
+        for (int row = 0; row * perRow < n; row++) {
+            List<Card> in = cards.subList(row * perRow, Math.min(n, (row + 1) * perRow));
+            float[] wide = widths(in, w, gap);
+            float all = (in.size() - 1) * gap;
+            for (float f : wide) all += f;
+            pipeWidth = Math.max(pipeWidth, Math.min(vw, all + 24));
+            float x = (vw - all) / 2;
+            for (int i = 0; i < in.size(); i++) {
+                Card c = in.get(i);
+                c.x = x;
+                c.y = PIPE_Y + row * (h + gap);
+                c.w = wide[i];
+                c.h = h;
+                c.plateY = c.y + (compact ? 11 : c.patron == null ? 26 : 74);
+                flow(c);
+                x += wide[i] + gap;
+            }
         }
+        pipeLeft = (vw - pipeWidth) / 2;
 
         int f = footer.size();
         float fw = f == 0 ? 0 : Math.min(130, (vw - 12 - 6f * (f - 1)) / f), x = (vw - f * fw - 6 * (f - 1)) / 2;
@@ -198,6 +205,21 @@ final class GuiChoice extends RiftScreen {
             }
             btns.add(b);
         }
+    }
+
+    /** On a full wall of small cards, the ones with more to say get more of the row, so that nothing has to be written small. */
+    private float[] widths(List<Card> row, float even, float gap) {
+        float[] out = new float[row.size()];
+        Arrays.fill(out, even);
+        if (!compact) return out;
+        float room = Math.min(vw - 4 - gap * (row.size() - 1), row.size() * 176), least = 108, sum = 0;
+        float[] need = new float[row.size()];
+        for (int i = 0; i < need.length; i++) {
+            for (String s : row.get(i).lines) need[i] += Draw.width(s, 1) + 20;
+            sum += need[i] = Math.max(1, need[i]);
+        }
+        for (int i = 0; i < out.length; i++) out[i] = least + (room - least * out.length) * need[i] / sum;
+        return out;
     }
 
     /** Height above the title inside the plate. On a small card the picture goes next to the name; a cutting has it in the flower. */

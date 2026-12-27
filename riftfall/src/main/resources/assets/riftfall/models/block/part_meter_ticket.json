@@ -1,0 +1,41 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "riftfall:blocks/svc_ticket",
+    "ticket": "riftfall:blocks/svc_ticket"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        -14,
+        7.9
+      ],
+      "to": [
+        10,
+        0,
+        8.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            1,
+            4,
+            15
+          ],
+          "texture": "#ticket"
+        },
+        "south": {
+          "uv": [
+            0,
+            1,
+            4,
+            15
+          ],
+          "texture": "#ticket"
+        }
+      }
+    }
+  ]
+}

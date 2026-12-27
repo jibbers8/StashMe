@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,6 +49,7 @@ public final class Draw {
 
     private static float savedLightX, savedLightY;
     private static List<String> tipFor, tipHead;
+    private static final List<String> tipTale = new ArrayList<String>();
     private static Rich tipBody;
     private static float tipWidth;
 
@@ -720,12 +722,18 @@ public final class Draw {
         if (!raw.equals(tipFor)) {
             tipFor = raw;
             tipHead = wrap(raw.get(0), 170, 1f);
-            tipBody = new Rich(raw.subList(1, raw.size()), 170, 1f);
+            // What starts in grey is a story and not a rule: it goes last, smaller and dimmer.
+            int rules = raw.size();
+            while (rules > 1 && raw.get(rules - 1).startsWith("\u00a77")) rules--;
+            tipBody = new Rich(raw.subList(1, rules), 170, 1f);
+            tipTale.clear();
+            for (String s : raw.subList(rules, raw.size())) tipTale.addAll(wrap(s.substring(2), 170, .8f));
             tipWidth = 0;
             for (String s : tipHead) tipWidth = Math.max(tipWidth, font().getStringWidth(s));
-            for (int i = 1; i < raw.size(); i++) tipWidth = Math.max(tipWidth, Math.min(170, font().getStringWidth(raw.get(i))));
+            for (int i = 1; i < rules; i++) tipWidth = Math.max(tipWidth, Math.min(170, font().getStringWidth(raw.get(i))));
+            for (String s : tipTale) tipWidth = Math.max(tipWidth, width(s, .8f));
         }
-        float w = tipWidth, h = tipHead.size() * 10 + tipBody.height(1f) + 9, x = mx + 10, y = my - 6;
+        float w = tipWidth, told = tipTale.isEmpty() ? 0 : tipTale.size() * 8 + 3, h = tipHead.size() * 10 + tipBody.height(1f) + 9 + told, x = mx + 10, y = my - 6;
         if (x + w + 10 > right) x = mx - w - 18;
         x = Math.max(left + 2, x);
         y = Math.max(top + 2, Math.min(y, bottom - h - 2));
@@ -735,7 +743,8 @@ public final class Draw {
         rect(x, y, w + 10, tipHead.size() * 10 + 4, 0xFF000000 | mix(SLATE, SOOT, .7f));
         rect(x, y, 2, tipHead.size() * 10 + 4, 0xFF000000 | titleColor);
         for (int i = 0; i < tipHead.size(); i++) text(tipHead.get(i), x + 5, y + 3 + i * 10, titleColor);
-        tipBody.draw(x + 5, y + tipHead.size() * 10 + 7, 1f, TALLOW, false, 99);
+        float below = tipBody.draw(x + 5, y + tipHead.size() * 10 + 7, 1f, TALLOW, false, 99) + 2;
+        for (int i = 0; i < tipTale.size(); i++) text(tipTale.get(i), x + 5, below + i * 8, .8f, ASH, 1);
     }
 
     /** How far up its levels something is, in leaves: those it has, one still full of sap if that is on offer, and scars where the rest will be. */

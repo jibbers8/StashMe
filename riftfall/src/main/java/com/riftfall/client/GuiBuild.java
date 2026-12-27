@@ -189,10 +189,13 @@ final class GuiBuild extends RunPage {
     private static Boon nearest(BuildView b, int[] heard, Boon not) {
         Boon best = null;
         int most = 0;
-        for (Boon c : Boons.all()) {
-            if (!c.isDuo() || c == not || holds(b, c)) continue;
-            int n = Math.min(2, heard[c.patron.ordinal()]) + Math.min(2, heard[c.patron2.ordinal()]);
-            if (n > most) {
+        Patron[] all = Patron.values();
+        for (int i = 0; i < all.length; i++) {
+            for (int j = i + 1; j < all.length; j++) {
+                int n = Math.min(2, heard[i]) + Math.min(2, heard[j]);
+                if (n <= most) continue;
+                Boon c = Boons.hybrid(all[i], all[j]);
+                if (c == null || c == not || holds(b, c)) continue;
                 most = n;
                 best = c;
             }
@@ -330,7 +333,7 @@ final class GuiBuild extends RunPage {
 
     /** Whose it was belongs at the end of this. */
     static List<String> tooltip(Relic r) {
-        return new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text));
+        return new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text, "\u00a77" + r.story));
     }
 
     static List<String> tooltip(Boon b, int level) {

@@ -4,351 +4,402 @@ import com.riftfall.client.render.MobMesh.Part;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.MobKind;
 
-/** How the Undercroft moves: things that were buried, and the building they were buried in. */
+/** How the first six move: what stood about in the squares, the flats and the food hall, and has since learnt to walk. */
 final class Act1Mobs {
     private Act1Mobs() {}
 
-    /** Wades rather than walks, arms trailing, and never lifts its head. */
-    static final class Parishioner extends MobModel {
-        private final Part body = part("body"), neck = part("neck"), head = part("head"), hair = part("hair"), hat = part("hat"), tail = part("tail"), pool = part("pool");
-        private final Part[] arm = pair("arm"), fore = pair("fore"), hand = pair("hand"), leg = pair("leg"), shin = pair("shin");
+    /** One leg, so it hops: down, off, over and down again, with its arms a moment behind. */
+    static final class Meter extends MobModel {
+        private final Part body = part("body"), neck = part("neck"), head = part("head"), iris = part("iris"), flag = part("flag");
+        private final Part[] arm = pair("arm"), fore = pair("fore"), jaw = pair("jaw");
+        private final Leg leg = new Leg(mesh, "", 1, false, false);
 
-        Parishioner() {
+        Meter() {
             super(MobKind.HUSK);
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
-            float s = a.dist * 3.9f, w = a.windup, b = a.blow(), slosh = sin(a.time * .05f);
-            pool.show = false;
-            body.move(0, -Math.abs(sin(s)) * 1.3f * a.go + slosh * .3f, 0);
-            body.turn(slosh * .03f + .10f * a.go - .55f * w + .38f * b, sin(s) * .14f * a.go, sin(s) * .11f * a.go);
-            neck.turn(-.1f * w, yaw * .5f, 0);
-            head.turn(.35f * w - .3f * b + pitch * .4f, yaw * .3f, sin(a.time * .043f) * .10f - sin(s) * .10f * a.go);
-            hair.turn(sin(a.time * .06f) * .06f + .18f * a.go - .3f * b, 0, sin(s - .8f) * .1f * a.go);
-            hat.turn(.05f * b, 0, sin(s - .5f) * .05f * a.go);
-            tail.turn(.25f * a.go + slosh * .06f, 0, sin(s - .9f) * .12f * a.go);
+            final float hop = 1.25f, land = .42f;
+            float f = frac(a.dist / hop), w = a.windup, b = a.blow(), g = a.go, half = hop * 8 * land;
+            boolean floor = f < land;
+            float t = floor ? f / land : (f - land) / (1 - land), sink = floor ? sin(t * PI) * 3.4f : 0, air = floor ? 0 : sin(t * PI) * 5;
+            float rest = 1 - g, breath = sin(a.time * .09f);
+            // Thrown forward off the floor, caught by the next landing.
+            float lean = floor ? -.12f + .34f * t : .22f - .34f * t;
+            body.move(0, (sink - air) * g + breath * .35f * rest + 2.6f * w - 1.5f * b, -2.5f * b + 1.2f * w);
+            body.turn(lean * g - .24f * w + .42f * b + a.jolt * .25f, sin(a.time * .031f) * .12f * rest, sin(a.time * .047f) * .05f * rest - a.turn * .14f);
+            leg.stand().by(0, floor ? 0 : -air * g * 1.15f - sin(t * PI) * 1.6f * g, (floor ? -half + 2 * half * t : half - 2 * half * ease(t)) * g);
+            leg.toe = floor ? 0 : .7f * (1 - 2 * t) * g;
+            leg.set(body);
+            neck.turn(-lean * .6f * g + .16f * w - .2f * b, yaw * .5f, sin(a.dist * 5 - .6f) * .05f * g);
+            head.turn(pitch * .5f, yaw * .4f, (floor ? -.05f : .05f) * g);
+            // The needle goes round a second at a time, except when it has found you.
+            float tick = (int) (a.time / 14) * 1.9f, still = 1 - Math.min(1, w * 3);
+            iris.move(clamp(yaw * 2.4f + sin(tick) * 1.3f * rest * still, -2, 2), clamp(sin(tick * 1.7f) * .8f * still, -.8f, .8f), 0);
+            iris.size(1 + .45f * w, (1 + .25f * w) * (1 - blink(a.time, 90, e.getEntityId() & 7)), 1);
+            flag.move(0, 6.4f * (1 - (w > 0 ? spring(a.winding ? a.windAge / 7 : w) : 0)), 0);
             for (int i = 0; i < 2; i++) {
-                float d = i == 0 ? -1 : 1, c = cos(s + i * PI);
-                leg[i].turn(c * .55f * a.go, 0, 0);
-                shin[i].turn(Math.max(0, -sin(s + i * PI)) * .7f * a.go, 0, 0);
-                // The arms come after the rest of it, like weed in a current.
-                arm[i].turn(cos(s + i * PI + PI - .7f) * .30f * a.go + sin(a.time * .05f + i) * .07f - 1.15f * w - .25f * b, 0, d * (-.34f * w + .42f * b));
-                fore[i].turn(-.35f * w - .5f * b + sin(a.time * .05f + i - .6f) * .08f, 0, d * .5f * b);
-                hand[i].turn(.7f * w - .9f * b, 0, 0);
+                float d = i == 0 ? -1 : 1, late = (floor ? .30f * t : .5f * (1 - 2 * t)) * g;
+                arm[i].turn(late + breath * .05f - .75f * w - .5f * b, 0, d * (-.62f * w + .62f * b - .16f * (floor ? 0 : 1) * g));
+                fore[i].turn(-late * .6f + .35f * w - .15f * b, 0, d * (-.55f * w + .75f * b));
+                jaw[i].turn(0, 0, d * (-.5f * w + .35f * b + .1f * breath * rest));
             }
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            float up = 1 - ease(seg(t, .15f, .85f)), wide = out(seg(t, 0, .25f)) * (1 - in(seg(t, .75f, 1)));
-            pool.show = true;
-            pool.size(wide, 1, wide);
-            lift(34 * up, pool);
-            // One hand over the edge first.
-            float reach = 1 - seg(t, .45f, .8f);
-            arm[0].turn(-1.5f * reach, 0, 0);
-            arm[1].turn(-1.1f * reach * seg(t, .15f, .4f), 0, 0);
-            body.turn(.3f * reach, 0, .12f * reach * sin(t * 14));
+            // Screws itself up out of the ground, pole first, and then puts its arms on.
+            float up = 1 - out(seg(t, 0, .72f)), spin = up * 9, out = ease(seg(t, .6f, 1));
+            lift(38 * up);
+            leg.up.ry += spin;
+            body.ry += spin;
+            for (int i = 0; i < 2; i++) arm[i].size(.3f + .7f * out).turn(1.1f * (1 - out), 0, 0);
+            flag.move(0, -6.4f * sin(seg(t, .72f, 1) * PI), 0);
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
-            // Goes back into the water it came with. The hat floats.
-            float k = in(seg(t, .02f, .60f)), down = 31 * k, give = seg(t, 0, .3f);
-            pool.show = true;
-            pool.size(.4f + 1.1f * out(t), 1, .4f + 1.1f * out(t));
-            body.move(0, down, 0).turn(-.30f * give, 0, .12f * sin(t * 20) * (1 - k)).size(1 + .12f * k, 1, 1 + .12f * k);
-            head.turn(-.45f * give, 0, 0);
-            float up = Math.max(0, down - 26);
-            hat.move(0, -up, 0).turn(.6f * k, sin(t * 7) * .5f * k, .08f * sin(t * 30) * k);
+            // Time. The flag goes up, the leg goes, and the post comes down like the pole it was.
+            float k = in(seg(t, .16f, .42f)), rock = t > .42f ? sin(seg(t, .42f, .56f) * PI) * .1f : 0, shake = (1 - seg(t, .1f, .2f)) * sin(t * 90) * .06f;
+            flag.move(0, -6.4f * spring(seg(t, 0, .12f)), 0);
+            body.move(0, 9.4f * k, 0).turn(-.2f * k, 0, 1.5f * k - rock + shake);
+            head.turn(0, .5f * k, .25f * seg(t, .42f, .5f));
+            leg.up.move(0, 8.6f * k, 0);
+            leg.up.rx += -.9f * k;
+            leg.low.rx += .9f * k;
+            leg.foot.rx -= .2f * k;
             for (int i = 0; i < 2; i++) {
-                leg[i].move(0, down, 0);
-                arm[i].turn(-1.2f * give, 0, (i == 0 ? 1 : -1) * 1.0f * give);
+                arm[i].turn(-.6f * k + .5f * seg(t, .42f, .55f), 0, (i == 0 ? 1 : -1) * .5f * k);
+                jaw[i].turn(0, 0, (i == 0 ? 1 : -1) * .7f * k);
             }
         }
     }
 
-    /** Walks like a wardrobe being moved: one corner, then the other. */
-    static final class Watch extends MobModel {
-        private final Part box = part("box"), roof = part("roof"), watch = part("watch"), gun = part("gun"), shutter = part("shutter");
-        private final Part[] leg = pair("leg");
+    /** Waddles, with its lid a beat behind, and when it is empty sits down and is a letterbox. */
+    static final class PillarBox extends MobModel {
+        private final Part box = part("box"), cap = part("cap"), jaw = part("jaw"), tongue = part("tongue"), eyes = part("eyes");
+        private final Part[] eye = pair("eye");
+        private final Leg[] leg = {new Leg(mesh, "R", 1, false, false), new Leg(mesh, "L", 1, false, false)};
 
-        Watch() {
+        PillarBox() {
             super(MobKind.BONE_ARCHER);
-            give = .8f;
+            give = .7f;
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
-            float s = a.dist * 5.2f, w = a.windup, b = a.blow(), shut = a.down;
-            box.move(0, -Math.abs(sin(s)) * 1.1f * a.go + 1.6f * shut, 0);
-            box.turn(.07f * w - .26f * b + .02f * sin(a.time * .04f), cos(s) * .12f * a.go, sin(s) * .15f * a.go + (a.hurt > 0 ? sin(a.hurt * 14) * .03f : 0));
-            roof.turn(0, 0, sin(s - .6f) * .03f * a.go).move(0, -1.4f * Math.max(0, sin(a.strikeAge * .7f)) * (a.strikeAge < 5 ? 1 : 0), 0);
+            final float stride = 1.15f;
+            float s = a.dist / stride * 2 * PI, w = a.windup, b = a.blow(), g = a.go, shut = Math.max(a.down, a.arrive < 1 ? 1 - ease(seg(a.arrive, .7f, 1)) : 0);
+            float gulp = a.winding ? Math.max(0, sin(a.windAge * .8f)) * w : 0, breath = sin(a.time * .07f);
+            box.move(0, -Math.abs(sin(s)) * 1.3f * g + 6 * shut + 1.6f * w * (1 - b) - .4f * breath * (1 - shut), 1.6f * w + 3.4f * b * (1 - shut));
+            box.turn((.10f * g - .14f * w - .30f * b) * (1 - shut) + a.jolt * .2f, cos(s) * .10f * g, sin(s) * .15f * g - a.turn * .12f);
             for (int i = 0; i < 2; i++) {
-                float step = sin(s + i * PI) * a.go;
-                leg[i].move(0, -Math.max(0, step) * 2.6f, cos(s + i * PI) * -2.2f * a.go).turn(Math.max(0, step) * .3f, 0, 0);
+                leg[i].stand().walk(a.dist, stride, i * .5f, 2.6f, g);
+                leg[i].set(box);
+                leg[i].up.show = shut < .55f;
             }
-            watch.move(sin(a.time * .035f) * .8f * (1 - w), .6f * sin(a.time * .06f) + 3.5f * shut - .6f * w, -.8f * w + 2 * shut);
-            watch.turn(pitch * .5f, yaw * .7f + sin(a.time * .035f) * .15f, .12f * w);
-            shutter.turn(1.42f * shut - .25f * w - .5f * b * (1 - shut) + .04f * sin(a.time * .11f) * (1 - shut), 0, 0);
-            gun.move(0, 0, 5.2f - 6.8f * w + 9 * b + 7 * shut).turn(pitch * .6f * (1 - shut) - .16f * b, yaw * .25f * (1 - w), 0);
+            // Lifts its lid to look at you.
+            float peek = Math.max(0, sin(a.time * .035f)) * (1 - g) * (1 - shut) * (1 - w);
+            cap.move(0, -1.6f * peek - 2.6f * gulp - Math.abs(sin(s - .7f)) * .8f * g - 5 * b * (1 - shut), 0).turn(-.12f * peek - .5f * b * (1 - shut), 0, sin(s - .8f) * .06f * g);
+            eyes.move(sin(a.time * .043f) * .8f * (1 - w) + yaw, -.5f * peek, -.6f * w);
+            for (int i = 0; i < 2; i++) eye[i].size(1 + .3f * w, Math.max(.12f, (1 - .85f * shut) * (1 - blink(a.time, 80, e.getEntityId() & 3)) * (1 + .3f * w)), 1);
+            jaw.turn((.05f + .10f * Math.abs(sin(s)) * g + .03f * breath) * (1 - shut) + (.95f * w + .1f * gulp + .85f * b) * (1 - shut), 0, 0);
+            tongue.turn(-.5f + .4f * w + 1.7f * b * (1 - shut) + .12f * sin(a.time * .13f), 0, .1f * sin(a.time * .09f)).size(1, .75f + .25f * w + .5f * b, 1);
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            // Heaved up out of the ground crooked, then set down square; the feet come out last.
-            float up = 1 - out(seg(t, 0, .6f)), set = seg(t, .6f, .78f);
-            box.move(0, 40 * up + (t < .6f ? 5 : 5 * (1 - ease(seg(t, .8f, 1)))) - sin(set * PI) * 4, 0);
-            box.turn(.1f * (1 - set), 0, (.22f + .05f * sin(t * 40)) * (1 - set));
-            float legs = ease(seg(t, .8f, 1));
-            for (Part l : leg) {
-                l.show = legs > 0;
-                l.move(0, 5 * (1 - legs), 0);
-            }
-            shutter.turn(1.42f * (1 - seg(t, .85f, 1)), 0, 0);
-            gun.move(0, 0, 8 * (1 - seg(t, .85f, 1)));
+            // There has always been a letterbox here. Then it stands up.
+            float up = 1 - out(seg(t, 0, .55f));
+            box.move(0, 36 * up - 2 * sin(seg(t, .55f, .66f) * PI), 0).turn(0, 0, .05f * sin(t * 50) * up);
+            cap.move(0, -5 * sin(seg(t, .72f, .95f) * PI), 0);
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
-            // Goes over backwards with a slam, and the roof comes off.
-            float k = in(seg(t, .04f, .36f)), rock = t > .36f ? sin(seg(t, .36f, .5f) * PI) * .08f : 0;
-            box.turn(-1.5f * k + rock, 0, .06f * k).move(0, 1.4f * k, 2 * k);
-            roof.move(0, -9 * k * (1 - .4f * seg(t, .36f, .7f)), 0).turn(.5f * k, .5f * k, .4f * k);
-            shutter.turn(-.6f * k + 1.2f * seg(t, .4f, .6f), 0, .25f * k);
-            gun.move(0, -3 * k, -3 * k).turn(-.5f * k, .3f * k, 0);
-            watch.move(0, 9 * seg(t, .1f, .5f), 0);
-            watch.show = t < .5f;
-            for (int i = 0; i < 2; i++) leg[i].turn(-1.2f * k, 0, 0).move(0, -1.4f * k + 1.4f * seg(t, .36f, .5f), 3 * k);
+            // Overfull. The lid goes up on a column of post, and the rest of it goes over backwards.
+            float swell = sin(seg(t, 0, .14f) * PI * .5f), k = in(seg(t, .16f, .44f)), rock = t > .44f ? sin(seg(t, .44f, .58f) * PI) * .09f : 0;
+            float fly = seg(t, .12f, .62f), land = seg(t, .62f, .74f);
+            box.size(1 + .14f * swell * (1 - k), 1, 1 + .14f * swell * (1 - k)).turn(-1.52f * k + rock, 0, .05f * sin(t * 80) * (1 - k)).move(0, -4.4f * k, 3 * k);
+            jaw.turn(.5f * swell + .7f * k, 0, 0);
+            cap.move(6 * fly, -34 * sin(Math.min(1, fly) * PI * .92f) * (1 - k * .4f), -8 * fly).turn(7 * fly, 0, 3 * fly - .3f * land);
+            tongue.turn(1.6f * k, 0, .6f * k);
+            for (int i = 0; i < 2; i++) {
+                leg[i].up.show = t < .8f;
+                leg[i].up.move(0, -.6f * k, 1.5f * k);
+                leg[i].up.rx += (-1.5f + .3f * sin(t * 30 + i * 2) * (1 - seg(t, .4f, .8f))) * k;
+            }
         }
     }
 
-    /** Hangs in the air like something in a bath, and leans the way it is going. */
-    static final class Bloat extends MobModel {
-        private final Part sack = part("sack"), knot = part("knot"), fist = part("fist"), tag = part("tag");
-        private final Part[] leg = pair("leg");
+    /** Hangs in the air, leans the way it is going, and smiles. */
+    static final class Balloon extends MobModel {
+        private final Part sack = part("sack"), knot = part("knot"), grin = part("grin"), tag = part("tag");
+        private final Part[] eye = pair("eye"), cord = new Part[4], sepal = new Part[6];
 
-        Bloat() {
+        Balloon() {
             super(MobKind.BLASTLING);
             give = 2.4f;
+            for (int i = 0; i < 4; i++) cord[i] = part("cord" + i);
+            for (int i = 0; i < 6; i++) sepal[i] = part("sepal" + i);
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
-            float w = a.windup, bob = sin(a.time * .09f), breathe = 1 + .025f * sin(a.time * .13f);
-            sack.move(0, bob * 1.6f - 2 * w, 0).turn(.22f * a.go - .12f * w, sin(a.time * .031f) * .3f * (1 - w), .07f * sin(a.time * .07f));
+            float w = a.windup, bob = sin(a.time * .075f), breathe = .03f * sin(a.time * .13f);
+            sack.move(sin(a.time * .031f) * .9f, bob * 2 - 1.5f * a.go - 2.5f * w, 0).turn(.24f * a.go - .10f * w - a.jolt * .7f, sin(a.time * .027f) * .18f * (1 - w), .09f * sin(a.time * .05f) - a.turn * .3f);
             // Fills in gulps, and the last one is one too many.
-            float gulp = w <= 0 ? 0 : w * .34f + .05f * sin(a.windAge * .95f) * w;
-            sack.size(breathe + gulp, breathe + gulp * .8f, breathe + gulp);
-            knot.turn(-.15f * a.go, 0, .10f * sin(a.time * .07f - 1)).size(1 - .25f * w, 1 + .5f * w, 1 - .25f * w);
-            float poke = Math.max(0, sin(a.time * .045f)) * Math.max(0, sin(a.time * .4f));
-            fist.move(-.9f * poke, 0, -1.4f * poke - 1.6f * w);
-            for (int i = 0; i < 2; i++)
-                leg[i].turn(.55f * a.go + .16f * sin(a.time * .1f + i * 1.7f) - .3f * w, 0, (i == 0 ? 1 : -1) * .8f * w + .08f * bob);
-            tag.turn(.6f * a.go + .2f * bob, a.time * .05f, 0);
+            float gulp = w <= 0 ? 0 : w * .34f + .06f * sin(a.windAge * .95f) * w;
+            sack.size(1 + breathe + gulp, 1 - breathe + gulp * .75f, 1 + breathe + gulp);
+            float wide = seg(w, .08f, .6f);
+            grin.show = wide > 0;
+            grin.size(.5f + .55f * wide, .15f + .95f * wide, 1);
+            for (int i = 0; i < 2; i++) eye[i].size(1 + .2f * w, (1 + .5f * w) * (1 - .9f * blink(a.time, 70, i == 0 || (e.getEntityId() & 1) == 0 ? 0 : 1) * (1 - w)), 1);
+            for (int i = 0; i < 6; i++) sepal[i].turn(.10f * sin(a.time * .09f + i) + .3f * a.go + .5f * w, 0, 0);
+            knot.turn(-.2f * a.go, 0, .1f * sin(a.time * .05f - 1)).size(1 - .2f * w, 1, 1 - .2f * w);
+            // The string finds out later than the rest of it.
+            for (int i = 0; i < 4; i++)
+                cord[i].turn(.20f * a.go + a.jolt * (.5f + .25f * i) + .10f * sin(a.time * .1f - i * .9f), 0, .12f * sin(a.time * .083f - i * .8f) + a.turn * .16f);
+            tag.turn(.1f * bob, a.time * .06f, 0).size(1 + .12f * Math.max(0, sin(a.time * .2f)) * (.4f + w));
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            float up = 1 - ease(seg(t, 0, .7f)), fill = .35f + .65f * ease(seg(t, .3f, 1));
-            sack.move(0, 30 * up, 0).size(fill, .5f + .5f * fill, fill).turn(0, 3 * (1 - t), 0);
+            // Somebody is blowing it up. It takes three breaths.
+            float up = 1 - ease(seg(t, 0, .8f)), fill = .18f + .82f * (seg(t, .05f, .3f) + seg(t, .38f, .6f) + seg(t, .68f, .92f)) / 3;
+            sack.move(0, 14 * up, 0).size(fill, .4f + .6f * fill, fill).turn(1.1f * (1 - fill), 0, .3f * sin(t * 30) * (1 - fill));
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
             if (a.burst) {
-                // Gone, but for the rag and the rope.
-                float k = seg(t, 0, .06f);
-                sack.size(1 + k * .5f).turn(0, t * 3, .6f * t);
+                // Gone.
+                sack.size(1 + seg(t, 0, .06f) * .5f);
                 sack.show = t < .06f;
                 return;
             }
             // Somebody else let the air out: round the room and down.
             float left = 1 - ease(seg(t, 0, .7f)), fly = seg(t, 0, .7f) * (1 - seg(t, .7f, .85f));
             sack.size(.35f + .65f * left, .12f + .88f * left, .35f + .65f * left);
-            sack.move(sin(t * 26) * 13 * fly, -(sin(fly * PI) * 14) + 16.4f * in(seg(t, .4f, .8f)), cos(t * 26) * 13 * fly - 13 * fly);
+            sack.move(sin(t * 26) * 13 * fly, -(sin(fly * PI) * 14) + 17.4f * in(seg(t, .4f, .8f)), cos(t * 26) * 13 * fly - 13 * fly);
             sack.turn(sin(t * 40) * .8f * fly, t * 22 * (1 - seg(t, .6f, .8f)), sin(t * 31) * .9f * fly);
-            for (Part l : leg) l.turn(sin(t * 60) * .5f * fly, 0, 0);
+            for (Part c : cord) c.turn(.35f * sin(t * 60) * fly, 0, .4f * seg(t, .5f, .8f));
         }
     }
 
-    /** Scuttles in bursts, knees higher than its back. */
-    static final class Spider extends MobModel {
-        private final Part body = part("body"), head = part("head"), vault = part("vault"), thread = part("thread");
-        private final Part[] fang = pair("fang"), leg = new Part[8], up = new Part[8], low = new Part[8];
+    /** Scuttles open and leaps shut. The awning is carried by the legs, so whatever they do it does. */
+    static final class Parasol extends MobModel {
+        private final Part body = part("body"), bulb = part("bulb"), head = part("head");
+        private final Part[] fang = pair("fang"), hem = new Part[8];
+        private final Leg[] leg = new Leg[8];
 
-        Spider() {
+        Parasol() {
             super(MobKind.WEAVER);
             for (int i = 0; i < 8; i++) {
-                leg[i] = part("leg" + i);
-                up[i] = part("up" + i);
-                low[i] = part("low" + i);
+                leg[i] = new Leg(mesh, "" + i, 1, true, true);
+                hem[i] = part("hem" + i);
             }
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
             boolean leap = a.move == 2;
-            float s = a.dist * 5.5f, w = a.windup, b = a.blow(), crouch = leap ? w : 0, rear = leap ? 0 : w, air = a.rush;
-            thread.show = false;
-            body.move(0, 4.6f * crouch - 1.4f * rear + .5f * sin(a.time * .08f) + Math.abs(sin(s)) * .8f * a.go, -3.5f * (leap ? 0 : b) + 2 * crouch);
-            body.turn(-.42f * rear + .22f * b - .12f * crouch - .35f * air, 0, sin(s) * .05f * a.go);
-            head.turn(pitch * .4f, yaw * .6f, 0);
-            vault.turn(.05f * sin(a.time * .08f) + .25f * rear - .2f * crouch + .15f * air, sin(s * .5f) * .08f * a.go, 0);
-            for (int i = 0; i < 2; i++) fang[i].turn(-.5f * w + .5f * b + .1f * sin(a.time * .4f + i * 2), 0, (i == 0 ? 1 : -1) * .35f * w);
+            float w = a.windup, b = leap ? 0 : a.blow(), g = a.go * (1 - a.rush), rear = leap ? 0 : w, s = a.dist * 7;
+            // Sinks, then goes up on its toes and shuts: that is the warning, and it can be seen from anywhere.
+            float dip = leap ? sin(seg(w, 0, .5f) * PI) : 0, shut = leap ? ease(seg(w, .35f, 1)) * (1 - a.rush) : 0;
+            // In the air it is a spear for the first half and a lid for the second.
+            float spear = a.rush * (1 - ease(seg(a.rushAge, 4, 8))), open = a.rush * ease(seg(a.rushAge, 4, 8));
+            float pump = sin(a.time * .08f) * (1 - g);
+            body.move(0, 4.5f * dip - 5.5f * shut - 1.6f * rear + .6f * pump - Math.abs(sin(s)) * .9f * g, 2 * rear - 5 * b);
+            body.turn(-.36f * rear + .30f * b + .10f * g, 0, sin(s * .5f) * .06f * g - a.turn * .12f);
+            bulb.turn(a.jolt * .8f + .1f * sin(a.time * .06f), 0, .1f * sin(a.time * .045f)).move(0, 1.4f * shut, 0);
+            head.turn(pitch * .4f - .2f * w, yaw * .7f, 0);
+            for (int i = 0; i < 2; i++) fang[i].turn(-.6f * w + .5f * b + .14f * Math.max(0, sin(a.time * .3f + i)), 0, (i == 0 ? 1 : -1) * .35f * w);
             for (int i = 0; i < 8; i++) {
-                int d = i < 4 ? -1 : 1, k = i % 4;
-                float p = s + ((k + (i < 4 ? 0 : 1)) % 2) * PI + k * .5f, lift = Math.max(0, cos(p)) * a.go;
-                // Now and then one foot feels about on its own.
-                float idle = sin(a.time * .021f + i * 1.9f) > .93f ? Math.max(0, sin(a.time * .5f)) * .3f * (1 - a.go) : 0;
-                float front = k == 0 ? rear : 0;
-                leg[i].turn(0, d * -(sin(p) * .30f * a.go) + d * .5f * air * (k - 1.5f) * -.3f, 0);
-                up[i].turn(0, 0, d * -(.42f * lift + idle + .9f * front + .5f * crouch - .55f * air) + d * .5f * (k == 0 && !leap ? b : 0));
-                low[i].turn(0, 0, d * (.2f * lift + .55f * crouch - .5f * front - .8f * air));
+                Leg l = leg[i].stand();
+                l.walk(a.dist, .8f, (i % 2) * .5f + (i / 2 % 2) * .06f, 3.2f, g);
+                boolean front = i == 0 || i == 7;
+                float tap = Math.max(0, sin(a.time * .05f + i * 2.4f) - .9f) * 10 * (1 - g) * (1 - w);
+                l.by(0, -1.4f * tap, 0);
+                float in = .72f * shut;
+                l.by(-l.up.atX() * 5.2f * in, 0, -l.up.atZ() * 5.2f * in);
+                if (a.rush > .02f) l.free(a.rush, -.16f * spear - 1.72f * open, .12f * spear + .75f * open, 0);
+                else if (front && (rear > 0 || b > 0)) l.free(Math.max(rear, b), -2.15f + 1.0f * b, -.5f + .7f * b, 0);
+                l.set(body);
+                hem[i].turn(.12f * sin(a.time * .11f + i * 1.9f) + .25f * g * sin(s + i) + .5f * open - .3f * a.jolt, 0, 0);
             }
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            // Down its own thread with its legs drawn in, turning.
-            float drop = 1 - out(seg(t, 0, .75f)), open = ease(seg(t, .62f, .85f)), land = sin(seg(t, .75f, 1) * PI);
-            thread.show = t < .85f;
-            thread.y -= 110 * drop;
-            body.move(0, -110 * drop + 3 * land, 0).turn(-.5f * (1 - open), 5 * drop, 0);
-            for (int i = 0; i < 8; i++) {
-                int d = i < 4 ? -1 : 1;
-                up[i].turn(0, 0, d * -.55f * (1 - open));
-                low[i].turn(0, 0, d * .95f * (1 - open));
+            // Comes down like a dropped spear, stands there quivering, and opens.
+            float down = in(seg(t, 0, .34f)), shut = 1 - spring(seg(t, .62f, 1));
+            body.move(0, -90 * (1 - down) - 5.5f * shut, 0).turn(0, 0, .12f * sin(t * 70) * seg(t, .34f, .36f) * (1 - seg(t, .36f, .62f)));
+            for (Leg l : leg) {
+                l.free(Math.max(0, shut) * .999f + (t < .62f ? .001f : 0), -.14f, .12f, 0);
+                l.set(body);
             }
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
-            float over = ease(seg(t, .05f, .4f)), curl = ease(seg(t, .3f, .62f)), hop = sin(over * PI);
-            body.move(0, 1 * over - 9 * hop, 0).turn(0, .4f * over, PI * over);
+            // Blown inside out.
+            float flip = spring(seg(t, .02f, .2f)), k = in(seg(t, .16f, .44f)), rock = sin(seg(t, .44f, .6f) * PI) * .15f;
+            body.move(0, 8.5f * k - 6 * sin(seg(t, 0, .3f) * PI), 0).turn(.2f * k, 1.4f * t, 1.15f * k - rock);
             for (int i = 0; i < 8; i++) {
-                int d = i < 4 ? -1 : 1;
-                float kick = sin(t * 70 + i * 2) * .2f * seg(t, .1f, .3f) * (1 - curl);
-                up[i].turn(0, 0, d * -(.5f * curl) + kick);
-                low[i].turn(0, 0, d * 1.0f * curl + kick);
+                leg[i].free(1, -1.35f - 1.05f * flip + .12f * sin(t * 40 + i * 2) * (1 - k), .3f - .9f * k * (i % 3 * .4f), 0);
+                leg[i].set(body);
             }
+            bulb.size(1 - .4f * seg(t, .3f, .8f));
         }
     }
 
-    /** One stiff piece. It walks its corners, and when it wants to reach you it falls. */
-    static final class Effigy extends MobModel {
-        private final Part slab = part("slab"), lower = part("lower"), upper = part("upper"), head = part("head"), dog = part("dog");
-        private final Part[] arm = pair("arm");
+    /** Walks on its fists: both arms out, then it drags the rest of itself through. */
+    static final class Vending extends MobModel {
+        private final Part box = part("box"), eyes = part("eyes"), shelf = part("shelf"), flap = part("flap");
+        private final Leg[] arm = {new Leg(mesh, "R", -1, false, false), new Leg(mesh, "L", -1, false, false)};
 
-        Effigy() {
+        Vending() {
             super(MobKind.GRAVEKNIGHT);
             give = .35f;
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
-            float s = a.dist * 5, w = a.windup, b = a.blow();
+            final float stride = 1.9f;
             boolean topple = a.move == 1;
-            slab.move(0, -Math.abs(sin(s)) * .9f * a.go, 0).turn(0, cos(s) * .26f * a.go, sin(s) * .10f * a.go);
-            head.turn(0, yaw * .45f * (1 - w), 0);
-            dog.turn(0, sin(a.time * .02f) > .9f ? .12f * sin(a.time * .6f) : 0, 0);
-            if (!topple) {
-                slab.turn(-.20f * w + .42f * b, .18f * w - .2f * b, 0).move(0, 0, 2 * w - 5 * b);
-                return;
+            float w = a.windup, b = a.blow(), g = a.go, f = frac(a.dist / stride), fell = Math.max(topple ? b : 0, a.down), punch = topple ? 0 : b;
+            boolean hauling = f < .55f;
+            float t = hauling ? f / .55f : (f - .55f) / .45f, lift = hauling ? sin(t * PI) * 3.6f : 0, breath = sin(a.time * .055f);
+            // Its weight is somewhere, always: on the arms while it swings through, on its base while they reach.
+            float along = hauling ? 5.5f - 11 * ease(t) : -5.5f + 11 * t, thump = hauling ? 0 : sin(seg(t, 0, .3f) * PI);
+            float teeter = topple && w > .3f ? sin(a.windAge * .55f) * .06f * w : 0;
+            box.move(0, (-lift + .5f * thump) * g - .4f * breath * (1 - g) - 5.2f * fell, along * g + (topple ? 3 * w : 0) - 2 * punch);
+            box.turn((hauling ? -.14f + .30f * t : .16f - .30f * t) * g * .8f - (topple ? .30f * w + teeter : -.06f * w) + 1.62f * fell + (a.down > .5f ? .05f * Math.max(0, sin(a.downAge * .5f)) * seg(a.downAge, 24, 34) : 0),
+                    topple ? 0 : .35f * w - .5f * punch, sin(a.dist / stride * PI) * .05f * g + sin(a.time * .04f) * .012f - a.turn * .05f);
+            for (int i = 0; i < 2; i++) {
+                float d = i == 0 ? -1 : 1;
+                Leg l = arm[i].stand();
+                // Planted while the body passes, then over and down in front.
+                l.by(0, hauling ? 0 : -sin(t * PI) * 4.5f * g, (hauling ? -8.4f + 16.8f * t : 8.4f - 16.8f * ease(t)) * g - 2 + d * 1.2f * g);
+                l.toe = hauling ? 0 : sin(t * PI) * .8f * g;
+                if (topple && w > 0) l.free(ease(w) * (1 - fell), -2.75f, -.35f, d * -.30f);
+                if (fell > .01f) l.free(fell, -1.75f + .28f * sin(a.downAge * .3f) * seg(a.downAge, 20, 30), -.2f, d * -.5f);
+                if (!topple && i == 0 && (w > 0 || b > 0)) l.free(Math.max(w, b), .75f * w * (1 - b) - 1.75f * b, -1.25f * (1 - b) - .1f, .5f * w * (1 - b) - .25f * b);
+                l.set(box);
             }
-            // Leans back until it could not possibly stay up, and then does not.
-            float shake = sin(a.windAge * 1.9f) * .012f * w;
-            slab.turn(-.30f * w, shake, shake).move(0, 0, 3 * w);
-            for (int i = 0; i < 2; i++) arm[i].turn(0, 0, (i == 0 ? 1 : -1) * -.12f * w);
-            float flat = 0;
-            if (a.winding || a.strikeAge > 80) flat = 0;
-            else if (a.strikeAge < 2.6f) flat = in(a.strikeAge / 2.6f);
-            else flat = 1 - ease(seg(a.strikeAge, 30, 46));
-            float bounce = a.strikeAge > 2.6f && a.strikeAge < 8 ? sin((a.strikeAge - 2.6f) / 5.4f * PI) * .05f : 0;
-            float heave = a.strikeAge > 24 && a.strikeAge < 32 ? Math.abs(sin((a.strikeAge - 24) * .8f)) * .06f : 0;
-            slab.turn((PI / 2 - .02f) * flat - bounce * flat - heave, 0, 0).move(0, -7.6f * flat, 0);
+            eyes.show = blink(a.time, 64, e.getEntityId() & 7) < .5f;
+            eyes.move(clamp(yaw * 1.4f, -1, 1), 0, 0);
+            // The light goes for a moment before it does. Regulars know to stand back.
+            shelf.show = !(w > .1f && (int) (a.windAge * .7f) % 4 == 0) && !((int) (a.time * .5f) % 71 == 0);
+            flap.turn(.12f * Math.max(0, sin(a.time * .21f)) * Math.max(0, sin(a.time * .05f)) + .5f * w + .6f * b + .3f * thump * g, 0, 0);
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            // Straight up out of the floor, in jerks.
-            float k = seg(t, 0, .9f), jerk = k - .035f * sin(k * 44);
-            slab.move(0, 44 * (1 - clamp(jerk, 0, 1)), 0).turn(0, sin(t * 60) * .02f * (1 - t), sin(t * 47) * .02f * (1 - t));
+            // Delivered from above. The floor is where it always ends up.
+            float down = in(seg(t, 0, .4f)), rock = sin(seg(t, .4f, .62f) * PI * 2) * .10f * (1 - seg(t, .4f, .62f)), arms = ease(seg(t, .55f, 1));
+            box.move(0, -110 * (1 - down), 0).turn(rock, 0, rock * .6f);
+            for (int i = 0; i < 2; i++) {
+                arm[i].free(1 - arms, -.05f - .5f * sin(seg(t, .5f, .7f) * PI), -.2f, 0);
+                arm[i].set(box);
+            }
+            eyes.show = t > .8f;
+            shelf.show = t > .62f && (t > .8f || (int) (t * 60) % 3 != 0);
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
-            // Cracks across the middle. The top goes first and the bottom thinks about it.
-            float k = in(seg(t, .02f, .34f)), low = in(seg(t, .26f, .52f));
-            upper.turn(-1.62f * k, .15f * k, .12f * k).move(3 * k, 17.6f * k, 9 * k);
-            lower.turn(1.50f * low, 0, 0).move(0, -4.6f * low, -4 * low);
-            head.turn(-.5f * k, .6f * k, 0).move(0, -2 * sin(k * PI), -3 * k);
-            fall(dog, t, .08f, 2.6f, 7, -7, 0, 2.4f, 0);
+            // The lights go, it thinks about it, and then it does the thing it is best at, the other way.
+            float k = in(seg(t, .2f, .46f)), rock = sin(seg(t, .46f, .58f) * PI) * .06f;
+            box.move(0, -4.6f * k, 0).turn(-1.57f * k + rock + .05f * sin(t * 40) * (1 - k), 0, .06f * k);
+            shelf.show = t < .5f && (int) (t * 70) % 4 != 0;
+            eyes.show = t < .2f;
+            flap.turn(.9f * k, 0, 0);
+            for (int i = 0; i < 2; i++) {
+                float d = i == 0 ? -1 : 1;
+                arm[i].free(seg(t, .1f, .3f), -1.5f * k - .8f * sin(seg(t, .2f, .5f) * PI), -.2f, d * -(.3f + .7f * k));
+                arm[i].set(box);
+            }
         }
     }
 
-    /** Glides, because nobody ever told it about legs. Five throats and one breath. */
-    static final class Chorister extends MobModel {
-        private final Part gown = part("gown"), skirt = part("skirt"), chest = part("chest"), ruff = part("ruff"), pipes = part("pipes"), book = part("book");
-        private final Part[] arm = pair("arm"), fore = pair("fore"), leaf = pair("leaf"), pipe = new Part[5];
+    /** Stands very straight and is carried along by its roots. */
+    static final class Crossing extends MobModel {
+        private final Part stem = part("stem"), mid = part("mid"), head = part("head"), knob = part("knob");
+        private final Part[] root = new Part[8], tip = new Part[8], lamp = new Part[3];
+        private final Part[][] fold = new Part[3][5];
 
-        Chorister() {
+        Crossing() {
             super(MobKind.CULTIST);
-            for (int i = 0; i < 5; i++) pipe[i] = part("pipe" + i);
+            give = 1.3f;
+            for (int i = 0; i < 8; i++) {
+                root[i] = part("root" + i);
+                tip[i] = part("tip" + i);
+            }
+            for (int i = 0; i < 3; i++) {
+                lamp[i] = part("lamp" + i);
+                for (int k = 0; k < 5; k++) fold[i][k] = part("fold" + i + k);
+            }
         }
 
         @Override
         void pose(EntityRiftMob e, Anim a, float yaw, float pitch) {
-            float w = a.windup, float_ = sin(a.time * .07f), sway = sin(a.dist * 2.1f) * a.go;
-            gown.move(0, -1.2f + float_ * .7f - 1.6f * w, 0).turn(.12f * a.go, 0, sway * .07f);
-            gown.size(1 + .02f * sin(a.time * .11f), 1, 1 + .02f * cos(a.time * .11f));
-            skirt.turn(.10f * a.go, 0, -sway * .10f).size(1 + .05f * w, 1, 1 + .05f * w);
-            chest.turn(-.10f * w, yaw * .3f, 0).size(1 + .06f * w, 1, 1 + .08f * w);
-            ruff.turn(0, yaw * .4f, float_ * .03f).size(1 + .10f * w);
-            pipes.turn(pitch * .2f - .08f * w, 0, 0);
-            for (int i = 0; i < 5; i++) {
-                float hum = .4f * sin(a.time * .09f + i * 1.3f);
-                // Each note is sung by its own pipes, outside in.
-                int note = a.winding ? (int) (a.windAge / 12) : -1, mine = Math.abs(i - 2) == 2 - Math.min(2, note) ? 1 : 0;
-                float sing = note >= 0 && note < 3 && mine == 1 ? Math.max(0, 1 - (a.windAge % 12) / 11) : 0;
-                pipe[i].move(0, hum - 4.4f * sing, 0).size(1 + .22f * sing, 1 + .10f * sing, 1 + .22f * sing).turn(0, 0, (i - 2) * .05f * w);
+            float w = a.windup, g = a.go, t = a.time, s = a.dist * 4.4f, knock = 0;
+            int at = -1;
+            float since = 99;
+            // Red, amber, green. Each one is a place on the floor.
+            if (a.winding) {
+                at = a.windAge < 1 ? -1 : Math.min(2, (int) ((a.windAge - 1) / 12));
+                since = a.windAge - 1 - at * 12;
+                knock = at < 0 ? 0 : sin(seg(since, 0, 7) * PI);
             }
-            book.move(0, -2.2f * w + .4f * float_, 0).turn(.1f * w, 0, 0);
-            for (int i = 0; i < 2; i++) {
-                int d = i == 0 ? -1 : 1;
-                arm[i].turn(-.20f * w + .03f * float_, 0, 0);
-                leaf[i].turn(0, 0, d * -(.10f * sin(a.time * .3f + i) * w));
+            for (int i = 0; i < 8; i++) {
+                float p = s - i * PI / 4, idle = .10f * sin(t * .06f + i * 2.1f);
+                root[i].turn(.34f * sin(p) * g + idle - .10f * w, .30f * cos(p) * g, 0);
+                tip[i].turn(-.45f * Math.max(0, cos(p)) * g - idle * .8f + .2f * w, 0, 0);
+            }
+            float sway = sin(t * .045f);
+            stem.move(0, -.8f * w, 0).turn(.10f * g - a.jolt * .8f - .05f * w, 0, .035f * sway - a.turn * .10f);
+            mid.turn(-a.jolt * .5f + .05f * sin(t * .045f - .7f) + .20f * knock, yaw * .4f, .05f * sin(t * .045f - .7f));
+            head.turn(pitch * .4f + .16f * knock - .08f * w, yaw * .5f, .06f * sin(t * .045f - 1.3f));
+            knob.move(0, 0, .8f * knock);
+            // At rest it minds the crossing by itself, one lamp at a time.
+            int turn = (int) (t / 46) % 3;
+            for (int i = 0; i < 3; i++) {
+                boolean on = a.winding ? i <= at : i == turn;
+                float open = a.winding ? i < at ? .8f : i == at ? spring(since / 6) : 0 : on ? ease(seg(t % 46, 0, 8)) * (1 - ease(seg(t % 46, 38, 46))) * .45f : 0;
+                float pop = i == at ? 1 + .5f * knock : 1;
+                lamp[i].size(pop * (.8f + .3f * open), pop * (.8f + .3f * open), 1 + .4f * knock * (i == at ? 1 : 0));
+                for (int k = 0; k < 5; k++) fold[i][k].turn(.75f - 1.45f * open + .05f * sin(t * .1f + k), 0, 0);
             }
         }
 
         @Override
         void arrive(EntityRiftMob e, Anim a, float t) {
-            // An empty gown on the floor, until somebody breathes in.
-            float up = ease(seg(t, .1f, .7f));
-            gown.size(1.35f - .35f * up, .06f + .94f * up, 1.35f - .35f * up).move(0, 13 * (1 - up), 0);
-            book.move(0, 14 * (1 - up), 4 * (1 - up)).turn(-.6f * (1 - up), 0, 0);
-            for (int i = 0; i < 5; i++) {
-                float k = seg(t, .6f + i * .06f, .72f + i * .06f);
-                pipe[i].show = k > 0;
-                pipe[i].size(1, Math.max(.05f, k + .25f * sin(k * PI)), 1);
-            }
+            // Grown, not built, and in a hurry.
+            float up = spring(seg(t, .1f, .7f)), out = ease(seg(t, .6f, .95f));
+            stem.move(0, 8 * (1 - seg(t, 0, .3f)), 0).size(.5f + .5f * up, up, .5f + .5f * up).turn(0, 5 * (1 - ease(seg(t, .1f, .8f))), 0);
+            head.size(.25f + .75f * out);
+            for (int i = 0; i < 8; i++) root[i].size(ease(seg(t, 0, .3f + .04f * i)));
         }
 
         @Override
         void die(EntityRiftMob e, Anim a, float t) {
-            // Out of breath. The pipes drop where they stood.
-            float k = ease(seg(t, .04f, .55f));
-            gown.size(1 + .45f * k, 1 - .92f * k, 1 + .45f * k).move(0, 13 * k, 0).turn(0, .3f * k, 0);
-            float undo = 1 / (1 - .92f * k);
-            ruff.move(0, 1 * k, 0);
-            pipes.size(1 / (1 + .45f * k), undo, 1 / (1 + .45f * k));
-            for (int i = 0; i < 5; i++) {
-                float f = in(seg(t, .16f + i * .04f, .46f + i * .04f)), d = i - 2;
-                pipe[i].turn((i % 2 == 0 ? 1.5f : -1.45f) * f, 0, d * .5f * f).move(d * 2.6f * f, -1.4f * f, (i % 2 == 0 ? -4 : 4) * f);
+            // Goes out from the top down, and then has nothing to stand up for.
+            for (int i = 0; i < 3; i++) {
+                lamp[i].size(Math.max(.01f, 1 - seg(t, .08f + .1f * i, .12f + .1f * i)));
+                for (Part f : fold[i]) f.turn(.7f * seg(t, .08f + .1f * i, .2f + .1f * i), 0, 0);
             }
-            fall(book, t, .06f, 9, 0, -3, .5f, .5f, .2f);
-            book.y = Math.max(book.y, 0);
+            float k = in(seg(t, .30f, .62f)), droop = ease(seg(t, .12f, .5f));
+            stem.turn(.95f * k, .3f * k, .2f * k).move(0, 3 * k, 0);
+            mid.turn(.35f * droop + .2f * k, 0, 0);
+            head.turn(.9f * droop - .5f * k, 0, .3f * k);
+            for (int i = 0; i < 8; i++) {
+                root[i].turn(-.5f * droop, 0, 0);
+                tip[i].turn(-1.1f * droop, 0, 0);
+            }
         }
     }
 }

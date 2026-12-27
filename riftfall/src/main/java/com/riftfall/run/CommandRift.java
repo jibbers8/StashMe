@@ -44,7 +44,7 @@ public class CommandRift extends CommandBase {
         EntityPlayerMP p = getCommandSenderAsPlayer(s);
         if (a.length == 0) {
             if (Riftfall.commandStart || RunManager.find(p) != null) RunManager.openMenu(p);
-            else RunManager.tell(p, "Craft a Bell Frame to find the way down.");
+            else RunManager.tell(p, "Craft a City Planter to find the way down.");
             return;
         }
         RunPlayer rp = RunManager.find(p);
