@@ -27,9 +27,14 @@ public final class Anim {
     float rush, rushAge, down, downAge, aloftAge = -1, stun;
     /** 0 to 1 while coming in, then 1. 0 while alive, then to 1. A flinch, 1 at the blow. */
     float arrive = 1, dead, hurt;
+    /** How fast it is turning, -1 to 1, and a spring that is knocked by every start, stop and blow, for whatever hangs loose. */
+    float turn, jolt;
+    /** 0 while it is in one piece, to 1 once it has lost half its health. */
+    float shed;
     boolean winding, burst;
     private float strike, last = -1, speed, windTicks = 1;
     private double px, pz;
+    private float lastYaw, joltSpeed, lastSpeed;
     private boolean was, rushed, downed;
 
     private Anim() {}
@@ -63,7 +68,7 @@ public final class Anim {
         pz = z;
         // Anything longer is a jump from one place to another, not a stride.
         if (step > 3 || held && !e.flag(EntityRiftMob.F_RUSH)) step = 0;
-        dist += step;
+        dist += step / Math.max(.2f, e.sizeMul);
         if (dt > 0) speed += (step / dt - speed) * Math.min(1, dt * .35f);
         go = Math.min(1, speed / .13f);
         if (go > .2f) roll += step * 2.5f;
@@ -72,6 +77,19 @@ public final class Anim {
             float whole = (float) (Math.PI * 2);
             roll += (Math.round(roll / whole) * whole - roll) * Math.min(1, dt * .3f);
         }
+
+        float yaw = e.prevRenderYawOffset + MathHelper.wrapAngleTo180_float(e.renderYawOffset - e.prevRenderYawOffset) * partial;
+        if (dt > 0 && !first) turn += (Math.max(-1, Math.min(1, MathHelper.wrapAngleTo180_float(yaw - lastYaw) / dt / 9)) - turn) * Math.min(1, dt * .3f);
+        lastYaw = yaw;
+        joltSpeed += (speed - lastSpeed) * 2.6f + (e.hurtTime > 8 ? .05f * dt : 0);
+        lastSpeed = speed;
+        for (float left = frozen ? 0 : dt; left > 0; left -= .5f) {
+            float k = Math.min(.5f, left);
+            joltSpeed -= (jolt * .16f + joltSpeed * .16f) * k;
+            jolt += joltSpeed * k;
+        }
+        boolean half = e.getHealth() < e.getMaxHealth() * .5f;
+        shed = first ? half ? 1 : 0 : half ? Math.min(1, shed + dt / 16) : Math.max(0, shed - dt / 16);
 
         winding = e.flag(EntityRiftMob.F_WINDUP);
         if (winding && !was) {

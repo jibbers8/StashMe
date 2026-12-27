@@ -7,26 +7,26 @@ import java.util.Random;
 /** Every enemy, as data. Behaviour lives in {@link MobBrain}, bodies in tools/riftart/mobs.py and movement in the client renderer. */
 public enum MobKind {
     // Act 1
-    HUSK("Drowned Parishioner", .7f, 1.7f, 18, 4, .25, 1f, 0, 34, Behavior.MELEE),
-    BONE_ARCHER("Churchyard Watch", .85f, 2.1f, 13, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
-    BLASTLING("Bloat", .95f, 1.7f, 12, 8, .27, 1.5f, 0, 30, Behavior.BOMBER),
-    WEAVER("Vault Spider", .98f, 1.1f, 13, 3, .31, 1f, 0, 28, Behavior.LEAPER),
-    GRAVEKNIGHT("Walking Effigy", .95f, 2.4f, 36, 6, .20, 2.6f, 0, 36, Behavior.CHARGER),
-    CULTIST("Chorister", .85f, 2.3f, 20, 5, .22, 2.4f, 0, 34, Behavior.CASTER),
+    HUSK("Expired Meter", .7f, 1.7f, 18, 4, .25, 1f, 0, 34, Behavior.MELEE),
+    BONE_ARCHER("Last Collection", .85f, 2.1f, 13, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
+    BLASTLING("Free Balloon", .95f, 1.7f, 12, 8, .27, 1.5f, 0, 30, Behavior.BOMBER),
+    WEAVER("Table for One", .98f, 1.1f, 13, 3, .31, 1f, 0, 28, Behavior.LEAPER),
+    GRAVEKNIGHT("Out of Order", .95f, 2.4f, 36, 6, .20, 2.6f, 0, 36, Behavior.CHARGER),
+    CULTIST("Please Wait", .85f, 2.3f, 20, 5, .22, 2.4f, 0, 34, Behavior.CASTER),
     // Act 2
-    EMBERLING("Clinker", .8f, .8f, 8, 3, .34, .6f, 1, 24, Behavior.MELEE),
-    ASHEN_GUARD("Stoker", .98f, 2f, 30, 5, .24, 2f, 1, 32, Behavior.CHARGER),
-    CINDERMAGE("Bellows-Wight", .9f, 1.5f, 18, 4, .24, 2f, 1, 30, Behavior.SHOOTER),
-    SLAGBOMB("Bad Pour", .98f, 1.2f, 16, 9, .24, 1.6f, 1, 32, Behavior.BOMBER),
-    FORGE_GOLEM("Mould-Man", 1.25f, 2.6f, 62, 6, .21, 4f, 1, 40, Behavior.SLAMMER),
-    FLAMECALLER("Tapster", .98f, 2f, 26, 5, .21, 3f, 1, 34, Behavior.SUMMONER),
+    EMBERLING("Same-Day Courier", .8f, .8f, 8, 3, .34, .6f, 1, 24, Behavior.MELEE),
+    ASHEN_GUARD("Overdue Bicycle", .98f, 2f, 30, 5, .24, 2f, 1, 32, Behavior.CHARGER),
+    CINDERMAGE("Please Feed Me", .9f, 1.5f, 18, 4, .24, 2f, 1, 30, Behavior.SHOOTER),
+    SLAGBOMB("Swollen Battery", .98f, 1.2f, 16, 9, .24, 1.6f, 1, 32, Behavior.BOMBER),
+    FORGE_GOLEM("Jungle Gym", 1.25f, 2.6f, 62, 6, .21, 4f, 1, 40, Behavior.SLAMMER),
+    FLAMECALLER("Help Desk", .98f, 2f, 26, 5, .21, 3f, 1, 34, Behavior.SUMMONER),
     // Act 3
-    VOIDLING("Deathwatch Beetle", .85f, .7f, 9, 3, .36, .6f, 2, 24, Behavior.MELEE),
-    STALKER("Steeplejack", .85f, 2f, 24, 5, .28, 2f, 2, 30, Behavior.BLINKER),
-    NULL_SEER("Dead Ringer", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
-    HERALD("Deacon", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
-    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
-    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
+    VOIDLING("Loose Cover", .85f, .7f, 9, 3, .36, .6f, 2, 24, Behavior.MELEE),
+    STALKER("Inspection Hose", .85f, 2f, 24, 5, .28, 2f, 2, 30, Behavior.BLINKER),
+    NULL_SEER("Your Replacement", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
+    HERALD("Night Light", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
+    SENTINEL("Hot and Cold", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
+    DREADNOUGHT("Hanging Basket", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
     ANCHOR("Loudspeaker", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
@@ -47,7 +47,7 @@ public enum MobKind {
     public final float cost;
     /** Act the enemy belongs to, or -1 when it is only placed by hand. */
     public final int act;
-    /** Ticks it takes to climb, drop or pour into the room. It can be hurt from the start and does nothing until the end. */
+    /** Ticks it takes to grow, drop or climb into the room. It can be hurt from the start and does nothing until the end. */
     public final int arrive;
     public final Behavior behavior;
 
@@ -69,7 +69,7 @@ public enum MobKind {
         return name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** Hangs from a rope or chain that goes up out of sight. */
+    /** Hangs from a tube or a chain that goes up out of sight. */
     public boolean hangs() {
         return this == NULL_SEER || this == DREADNOUGHT;
     }

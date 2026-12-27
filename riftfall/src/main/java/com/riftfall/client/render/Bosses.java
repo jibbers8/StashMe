@@ -46,7 +46,7 @@ final class Bosses {
             float t = a.time;
             boolean two = second(e);
             float swat = since(a, 0, 34), chop = since(a, 1, 54), bite = since(a, 2, 56), drawer = since(a, 3, 48), order = since(a, 4, 30), shelf = since(a, 5, 76), change = since(a, BossBrain.CHANGE, BossBrain.CHANGE_TICKS + 6);
-            float open = two ? change >= 0 ? pop(seg(change, 32, 39)) : 1 : 0, slump = env(change, 2, 13, 43, 49), rage = env(change, 45, 50, 64, 78), fire = 1 - .85f * slump + rage * .9f;
+            float open = two ? change >= 0 ? spring(seg(change, 32, 39)) : 1 : 0, slump = env(change, 2, 13, 43, 49), rage = env(change, 45, 50, 64, 78), fire = 1 - .85f * slump + rage * .9f;
             cloche.show = false;
 
             // The walk: roots go over one another in two sets, and the range tips from corner to corner on them.
@@ -112,7 +112,7 @@ final class Bosses {
             door.turn(jaw, 0, 0);
             for (int i = 0; i < 6; i++) teeth[i].turn(-1.15f * open, 0, 0);
             for (int i = 0; i < 5; i++) {
-                float seen = two ? change >= 0 ? pop(seg(change, 37 + i * 2, 43 + i * 2)) : 1 : 0;
+                float seen = two ? change >= 0 ? spring(seg(change, 37 + i * 2, 43 + i * 2)) : 1 : 0;
                 boolean shut = seen == 1 && (t + i * 17) % 90 < 4;
                 knobs[i].turn(0, PI * seen + (seen == 1 ? yaw * .4f : 0), seen == 1 ? 0 : sin(t * .02f + i * 2) * .8f * (1 - seen)).size(1 + .22f * seen, shut ? .2f : 1 + .22f * seen, 1 + .22f * seen);
             }
@@ -126,7 +126,7 @@ final class Bosses {
             cloche.show = t < .6f;
             cloche.move(6 * off, under - 118 * off - 2 * rattle, 20 * off).turn(-1.9f * off, 0, .10f * rattle + .9f * off);
             stove.move(0, under, 0);
-            float tall = pop(seg(t, .42f, .66f)), hands = pop(seg(t, .50f, .72f)), feet = ease(seg(t, .38f, .52f));
+            float tall = spring(seg(t, .42f, .66f)), hands = spring(seg(t, .50f, .72f)), feet = ease(seg(t, .38f, .52f));
             for (int i = 0; i < 4; i++) {
                 neck[i].turn((1 - tall) * (i % 2 == 0 ? .5f : -.5f), 0, 0);
                 if (i > 0) neck[i].move(0, 7 * (1 - tall), 0);
@@ -136,7 +136,7 @@ final class Bosses {
             for (int i = 0; i < 8; i++) roots[i].size(.55f + .45f * feet, 1, .45f + .55f * feet);
             for (int i = 0; i < 9; i++) leaves[i].turn(-1.1f * (1 - feet), 0, 0);
             // The hat goes up last.
-            float pop = pop(seg(t, .68f, .78f));
+            float pop = spring(seg(t, .68f, .78f));
             puff.size(1, .12f + .88f * pop, 1);
             float roar = env(t, .76f, .82f, .92f, 1);
             up.turn(-.55f * roar, 0, 0);
@@ -270,7 +270,7 @@ final class Bosses {
             }
             // She has pulled the wiring out of the ceiling with her.
             for (int i = 0; i < 5; i++) {
-                float torn = two ? change >= 0 ? pop(seg(change, 49 + i, 58 + i)) : 1 : 0;
+                float torn = two ? change >= 0 ? spring(seg(change, 49 + i, 58 + i)) : 1 : 0;
                 cables[i].size(1, 1 - .80f * torn, 1).turn(torn * (-.9f - .2f * (i % 3)) + .02f * sin(t * .06f + i) + .10f * torn * sin(t * .4f + i * 2) + .05f * crouch * sin(t * 1.9f + i), 0, torn * (i - 2) * .35f + .02f * sin(t * .05f + i * 2));
             }
         }
@@ -279,12 +279,12 @@ final class Bosses {
         void arrive(EntityRiftMob e, Anim a, float t) {
             // One more cabinet, until it finds something on every shelf.
             cab.show = t < .97f;
-            float up = 1 - ease(seg(t, 0, .10f)), open = pop(seg(t, .55f, .72f)), away = in(seg(t, .78f, .96f));
+            float up = 1 - ease(seg(t, 0, .10f)), open = spring(seg(t, .55f, .72f)), away = in(seg(t, .78f, .96f));
             cab.move(0, 56 * up + 58 * away, 0);
             boolean flicker = t > .50f && t < .56f && ((int) (t * 160) & 1) == 0;
             for (int i = 0; i < 8; i++) rows[i].show = t > .08f + i * .058f && t < .60f && !flicker;
             for (int i = 0; i < 2; i++) doors[i].turn(0, (i == 0 ? 1 : -1) * 2.0f * open, 0);
-            float grow = pop(seg(t, .58f, .82f));
+            float grow = spring(seg(t, .58f, .82f));
             body.show = t > .56f;
             body.size(.26f + .74f * grow);
             body.move(0, 10 * (1 - grow), 4 * (1 - grow));
@@ -362,7 +362,7 @@ final class Bosses {
             float out = two ? change >= 0 ? ease(seg(change, 38, 47)) : 1 : 0, still = env(change, 2, 10, 44, 49), rage = env(change, 47, 51, 64, 78);
 
             // A house call: straight down, and up through the floor somewhere else.
-            float rise = call >= 0 ? pop(seg(call, 1, 11)) : 1;
+            float rise = call >= 0 ? spring(seg(call, 1, 11)) : 1;
             base.move(0, 98 * (1 - rise), 0);
             float step = a.dist * 1.5f, wide = env(post, 3, 12, 60, 74), search = env(seek, 2, 14, two ? 72 : 46, two ? 88 : 62), hush = env(dark, 0, 9, 53, 56), burst = env(dark, 53, 57, 64, 78),
                     lift = env(call, 5, 14, 17, 20), slap = env(call, 17, 20, 26, 38), stamp = two ? env(call, 24, 32, 34, 37) : 0, down = two ? env(call, 34, 37, 41, 52) : 0;
@@ -374,7 +374,7 @@ final class Bosses {
                 // Its floors go round, one one way and the next the other, and come home again.
                 float twist = post >= 0 && i > 0 ? (i % 2 == 0 ? 1 : -1) * 2 * PI * ease(seg(post, 5, 68)) : 0;
                 floors[i].turn(bend, yaw * .05f + twist, .016f * sin(t * .039f - i * .7f) + .045f * sin(step - i * .45f) * a.go);
-                floors[i].move(0, -.5f * Math.max(0, sin(t * .063f - i * .9f)) - 1.6f * hit(change, 50 + i * 2, 4) + (call >= 0 ? 5 * (1 - pop(seg(call, 2 + i, 12 + i))) : 0), 0);
+                floors[i].move(0, -.5f * Math.max(0, sin(t * .063f - i * .9f)) - 1.6f * hit(change, 50 + i * 2, 4) + (call >= 0 ? 5 * (1 - spring(seg(call, 2 + i, 12 + i))) : 0), 0);
                 sum += bend;
             }
             float cap = .08f * stoop;

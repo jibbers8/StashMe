@@ -34,24 +34,24 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
 
     private static MobModel model(MobKind k) {
         switch (k) {
-            case HUSK: return new Act1Mobs.Parishioner();
-            case BONE_ARCHER: return new Act1Mobs.Watch();
-            case BLASTLING: return new Act1Mobs.Bloat();
-            case WEAVER: return new Act1Mobs.Spider();
-            case GRAVEKNIGHT: return new Act1Mobs.Effigy();
-            case CULTIST: return new Act1Mobs.Chorister();
-            case EMBERLING: return new Act2Mobs.Clinker();
-            case ASHEN_GUARD: return new Act2Mobs.Stoker();
-            case CINDERMAGE: return new Act2Mobs.Bellows();
-            case SLAGBOMB: return new Act2Mobs.Pour();
-            case FORGE_GOLEM: return new Act2Mobs.MouldMan();
-            case FLAMECALLER: return new Act2Mobs.Tapster();
-            case VOIDLING: return new Act3Mobs.Beetle();
-            case STALKER: return new Act3Mobs.Steeplejack();
-            case NULL_SEER: return new Act3Mobs.Ringer();
-            case HERALD: return new Act3Mobs.Deacon();
-            case SENTINEL: return new Act3Mobs.Gargoyle();
-            case DREADNOUGHT: return new Act3Mobs.Weight();
+            case HUSK: return new Act1Mobs.Meter();
+            case BONE_ARCHER: return new Act1Mobs.PillarBox();
+            case BLASTLING: return new Act1Mobs.Balloon();
+            case WEAVER: return new Act1Mobs.Parasol();
+            case GRAVEKNIGHT: return new Act1Mobs.Vending();
+            case CULTIST: return new Act1Mobs.Crossing();
+            case EMBERLING: return new Act2Mobs.Courier();
+            case ASHEN_GUARD: return new Act2Mobs.Bicycle();
+            case CINDERMAGE: return new Act2Mobs.Frog();
+            case SLAGBOMB: return new Act2Mobs.Battery();
+            case FORGE_GOLEM: return new Act2Mobs.Gorilla();
+            case FLAMECALLER: return new Act2Mobs.Helpdesk();
+            case VOIDLING: return new Act3Mobs.Cover();
+            case STALKER: return new Act3Mobs.Hose();
+            case NULL_SEER: return new Act3Mobs.Replacement();
+            case HERALD: return new Act3Mobs.NightLight();
+            case SENTINEL: return new Act3Mobs.Bath();
+            case DREADNOUGHT: return new Act3Mobs.Basket();
             case GRAVEWARDEN: return new Bosses.HeadChef();
             case FORGEMASTER: return new Bosses.Queen();
             case SOVEREIGN: return new Bosses.Caretaker();
@@ -64,7 +64,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         return bodies.get(e.kind).texture;
     }
 
-    /** What hangs has a rope above it that is still in view when the box is not, and so has anything falling from the roof. */
+    /** What hangs has a chain or a tube above it that is still in view when the box is not, and so has anything falling from the roof. */
     @Override
     public boolean shouldRender(EntityRiftMob e, ICamera camera, double x, double y, double z) {
         if (super.shouldRender(e, camera, x, y, z)) return true;
@@ -75,7 +75,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
     public void doRender(EntityRiftMob e, double x, double y, double z, float yaw, float partial) {
         Anim a = Anim.of(e);
         a.update(e, partial);
-        // Shadows come in and go out with the body, and stay on the floor while it is up the rope.
+        // Shadows come in and go out with the body, and go while it is under the floor.
         shadowSize = Math.min(e.kind.boss() ? 2.4f : 1.6f, (e.kind.boss() ? 2 : 1) * e.kind.width * e.sizeMul * .75f) * a.arrive * Math.max(0, 1 - a.dead * 1.2f);
         bodies.get(e.kind).doRender(e, x, y, z, yaw, partial);
         if (e.kind.boss()) BossProps.draw(e, a, x, y, z, partial);
@@ -206,7 +206,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         protected void renderModel(EntityRiftMob e, float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale) {
             // Bosses are the one thing in the room that always has to be readable, and the rest have to be findable.
             float block = OpenGlHelper.lastBrightnessX, sky = OpenGlHelper.lastBrightnessY;
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(block, e.kind.boss() ? 176f : 72f), sky);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(block, e.kind.boss() ? 176f : 112f), sky);
             super.renderModel(e, limbSwing, limbAmount, age, yaw, pitch, scale);
             GlStateManager.color(1f, 1f, 1f, 1f);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);

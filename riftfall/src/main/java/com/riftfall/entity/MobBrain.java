@@ -38,7 +38,7 @@ public class MobBrain {
     public int move;
     /** Ticks left of lying winded, or shut up tight, after an attack. */
     public int down;
-    /** Gone up the rope and not yet down again. */
+    /** Gone under the floor and not yet up again. */
     public boolean aloft;
     protected int cooldown;
     protected RunPlayer target;
@@ -100,24 +100,24 @@ public class MobBrain {
 
     protected void act(EntityPlayerMP p, double dist) {
         switch (mob.kind) {
-            case HUSK: parishioner(p, dist); break;
-            case BONE_ARCHER: watch(p, dist); break;
-            case BLASTLING: bloat(p, dist); break;
-            case WEAVER: spider(p, dist); break;
-            case GRAVEKNIGHT: effigy(p, dist); break;
-            case CULTIST: chorister(p, dist); break;
-            case EMBERLING: clinker(p, dist); break;
-            case ASHEN_GUARD: stoker(p, dist); break;
-            case CINDERMAGE: bellows(p, dist); break;
-            case SLAGBOMB: badPour(p, dist); break;
-            case FORGE_GOLEM: mouldMan(p, dist); break;
-            case FLAMECALLER: tapster(p, dist); break;
-            case VOIDLING: beetle(p, dist); break;
-            case STALKER: steeplejack(p, dist); break;
-            case NULL_SEER: ringer(p, dist); break;
-            case HERALD: deacon(p, dist); break;
-            case SENTINEL: gargoyle(p, dist); break;
-            case DREADNOUGHT: counterweight(p, dist); break;
+            case HUSK: meter(p, dist); break;
+            case BONE_ARCHER: pillarBox(p, dist); break;
+            case BLASTLING: balloon(p, dist); break;
+            case WEAVER: parasol(p, dist); break;
+            case GRAVEKNIGHT: vending(p, dist); break;
+            case CULTIST: crossing(p, dist); break;
+            case EMBERLING: courier(p, dist); break;
+            case ASHEN_GUARD: bicycle(p, dist); break;
+            case CINDERMAGE: frog(p, dist); break;
+            case SLAGBOMB: battery(p, dist); break;
+            case FORGE_GOLEM: gorilla(p, dist); break;
+            case FLAMECALLER: helpDesk(p, dist); break;
+            case VOIDLING: cover(p, dist); break;
+            case STALKER: hose(p, dist); break;
+            case NULL_SEER: replacement(p, dist); break;
+            case HERALD: nightLight(p, dist); break;
+            case SENTINEL: bath(p, dist); break;
+            case DREADNOUGHT: basket(p, dist); break;
             default:
         }
     }
@@ -140,7 +140,7 @@ public class MobBrain {
     /** How much of a blow gets through. */
     public float guard(EntityPlayerMP by) {
         if (down <= 0) return 1;
-        // Flat on its face, or shut in its box.
+        // Flat on its face, or shut up tight.
         if (mob.kind == MobKind.GRAVEKNIGHT) return 1.3f;
         if (mob.kind == MobKind.BONE_ARCHER && by != null) {
             double r = Math.toRadians(mob.renderYawOffset);
@@ -221,7 +221,7 @@ public class MobBrain {
     }
 
     protected void follow(EntityPlayerMP p, double speed) {
-        // Close enough to hit is close enough. Any nearer and all the player can see is its coat.
+        // Close enough to hit is close enough. Any nearer and all the player can see is its paint.
         if (!waiting && Math.hypot(p.posX - mob.posX, p.posZ - mob.posZ) < reach(p) - .35 && Math.abs(p.posY - mob.posY) < 1.5) {
             mob.getNavigator().clearPathEntity();
             repath = 0;
@@ -323,7 +323,11 @@ public class MobBrain {
     }
 
     private void dust(Block b, int count, double wide) {
-        world().spawnParticle(EnumParticleTypes.BLOCK_DUST, mob.posX, mob.posY + .2, mob.posZ, count, wide, .1, wide, .12, Block.getStateId(b.getDefaultState()));
+        dust(b, mob.posX, mob.posY, mob.posZ, count, wide);
+    }
+
+    private void dust(Block b, double x, double y, double z, int count, double wide) {
+        world().spawnParticle(EnumParticleTypes.BLOCK_DUST, x, y + .2, z, count, wide, .1, wide, .12, Block.getStateId(b.getDefaultState()));
     }
 
     /** Jumps to a point and comes down on it whatever happened on the way. */
@@ -383,64 +387,65 @@ public class MobBrain {
 
     // ---- Act 1
 
-    /** Takes hold. Being held by one is a nuisance; being held by one while the others arrive is not. */
-    private void parishioner(EntityPlayerMP p, double dist) {
+    /** Clamps on. Being held by one is a nuisance; being held by one while the others arrive is not. */
+    private void meter(EntityPlayerMP p, double dist) {
         chase(p, dist, 1, 10, 0, 1, 16);
-        if (windup == 10) sound("mob.zombie.infect", .5f, .6f);
+        if (windup == 10) own("mob.tick", .8f, .9f);
     }
 
-    /** Lays the grave-gun along a line, fires down it, and shuts the box while it reloads. */
-    private void watch(EntityPlayerMP p, double dist) {
+    /** Opens up along a line, spits the last post down it, and shuts while the next lot comes up. */
+    private void pillarBox(EntityPlayerMP p, double dist) {
         kite(p, dist, 6, 13);
         if (cooldown > 0 || dist > 17 || !mob.canEntityBeSeen(p)) return;
         cooldown = 95 + rand.nextInt(30);
         begin(1, 24);
         final float yaw = faceTarget(p);
         final double x = p.posX, y = p.posY + p.height * .5, z = p.posZ;
-        sound("random.door_open", .7f, 1.5f);
+        own("mob.slot", .9f, .8f);
         warn(Shape.line(mob.posX, mob.posZ, yaw, 16, .45), 24, new Blow() {
             @Override
             void land() {
                 bolt(x, y, z, 1, .9, EntityRiftBolt.Style.ARROW, 1.5, 0, mob.damage).life = 16;
-                sound("fireworks.blast", 1, .6f);
-                sound("random.explode", .3f, 1.9f);
-                world().spawnParticle(EnumParticleTypes.SMOKE_NORMAL, mob.posX - Math.sin(Math.toRadians(yaw)), mob.posY + 1.1, mob.posZ + Math.cos(Math.toRadians(yaw)), 14, .15, .15, .15, .04);
+                own("mob.spit", 1.2f, .8f);
+                own("mob.paper", 1, 1);
+                world().spawnParticle(EnumParticleTypes.CLOUD, mob.posX - Math.sin(Math.toRadians(yaw)), mob.posY + 1.1, mob.posZ + Math.cos(Math.toRadians(yaw)), 6, .15, .15, .15, .03);
                 double bx = Math.sin(Math.toRadians(yaw)), bz = -Math.cos(Math.toRadians(yaw));
                 if (fight.standable(mob.posX + bx * 1.5, mob.posZ + bz * 1.5)) {
                     mob.motionX = bx * .35;
                     mob.motionZ = bz * .35;
                 }
                 down = 34;
-                sound("random.door_close", .8f, 1.3f);
+                own("mob.slot", 1, .7f);
             }
         });
     }
 
     /** Drifts up and goes off. The burst does not choose sides, so a good shove sends it back among its friends. */
-    private void bloat(EntityPlayerMP p, double dist) {
+    private void balloon(EntityPlayerMP p, double dist) {
         if (dist > 2.6 || waiting || Math.abs(p.posY - mob.posY) > 3) {
             follow(p, 1);
             return;
         }
         begin(1, 26);
-        own("mob.wheeze", 1, 1.3f);
+        own("mob.inflate", 1, 1.1f);
         warn(Shape.circle(mob.posX, mob.posZ, 3.2), 25, new Blow() {
             @Override
             void land() {
                 run.hitPlayers(mob, Shape.circle(mob.posX, mob.posZ, 3.2), mob.damage, .7);
                 for (EntityRiftMob m : fight.mobs())
                     if (m != mob && m.kind != MobKind.ANCHOR && m.getDistanceToEntity(mob) < 3.2) m.hurtDirect(null, mob.damage * 1.6f);
-                sound("random.explode", .7f, 1.5f);
-                own("mob.gurgle", 1.2f, .8f);
-                world().spawnParticle(EnumParticleTypes.WATER_SPLASH, mob.posX, mob.posY + .8, mob.posZ, 40, 1d, .5, 1d, .2);
-                world().spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, mob.posX, mob.posY + .8, mob.posZ, 22, .9, .4, .9, .12);
+                own("mob.pop", 1.6f, .7f);
+                sound("random.explode", .4f, 1.7f);
+                // It was a fruit after all. Pulp, and the skin.
+                world().spawnParticle(EnumParticleTypes.BLOCK_CRACK, mob.posX, mob.posY + .9, mob.posZ, 70, .9, .5, .9, .2, Block.getStateId(Blocks.melon_block.getDefaultState()));
+                world().spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, mob.posX, mob.posY + .8, mob.posZ, 14, .9, .4, .9, .12);
                 mob.hurtDirect(null, 1e6f);
             }
         });
     }
 
-    /** Circles at arm's length, then drops on a marked spot and leaves whoever is there in the web. */
-    private void spider(EntityPlayerMP p, double dist) {
+    /** Circles at arm's length, then shuts, jumps, and opens over a marked spot. Getting out from under it takes a moment. */
+    private void parasol(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist < 3 || dist > 9 || !mob.onGround) {
             if (dist < 6 && dist > 2.4 && melee <= 0 && rand.nextInt(4) == 0) {
                 double a = Math.atan2(mob.posZ - p.posZ, mob.posX - p.posX) + (mob.getEntityId() % 2 == 0 ? .9 : -.9);
@@ -456,7 +461,7 @@ public class MobBrain {
         cooldown = 80 + rand.nextInt(30);
         begin(2, 14);
         faceTarget(p);
-        sound("mob.spider.say", .8f, .7f);
+        own("mob.canopy", 1, 1.3f);
         final int air = 11;
         run.later(14, new Blow() {
             @Override
@@ -471,14 +476,14 @@ public class MobBrain {
                 run.hitPlayers(mob, s, mob.damage * 1.3f, 0);
                 for (RunPlayer t : run.fighters())
                     if (s.contains(t.entity().posX, t.entity().posZ)) t.entity().addPotionEffect(new PotionEffect(SLOWNESS, 45, 2, true, false));
-                world().spawnParticle(EnumParticleTypes.SNOW_SHOVEL, x, fight.floorY(x, z) + .3, z, 30, .9, .15, .9, .02);
-                sound("dig.stone", 1, .7f);
+                world().spawnParticle(EnumParticleTypes.CLOUD, x, fight.floorY(x, z) + .3, z, 16, .9, .1, .9, .04);
+                own("mob.canopy", 1.4f, .7f);
             }
         });
     }
 
-    /** Falls on you, slab and all, and then has to get up. */
-    private void effigy(EntityPlayerMP p, double dist) {
+    /** Falls on you, as these do, and then has to get up. */
+    private void vending(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist > 4) {
             chase(p, dist, 2, 14, 0, .7f, 0);
             return;
@@ -486,7 +491,7 @@ public class MobBrain {
         cooldown = 95 + rand.nextInt(30);
         begin(1, 28);
         final Shape s = Shape.line(mob.posX, mob.posZ, faceTarget(p), 4.4, 1.15);
-        own("mob.grind", 1, .8f);
+        own("mob.hum", 1.4f, .8f);
         warn(s, 28, new Blow() {
             @Override
             void land() {
@@ -496,15 +501,16 @@ public class MobBrain {
                     double x = mob.posX - Math.sin(r) * i, z = mob.posZ + Math.cos(r) * i;
                     world().spawnParticle(EnumParticleTypes.BLOCK_DUST, x, fight.floorY(x, z) + .1, z, 14, .6, .05, .6, .1, Block.getStateId(Blocks.stone.getDefaultState()));
                 }
-                sound("random.explode", .6f, .6f);
-                sound("dig.stone", 1.5f, .5f);
+                sound("random.explode", .5f, .6f);
+                own("mob.crash", 1.4f, .6f);
+                own("mob.drop", 1, .9f);
                 down = 44;
             }
         });
     }
 
-    /** Three notes, falling, each where you were going to be. */
-    private void chorister(EntityPlayerMP p, double dist) {
+    /** Red, amber, green, each where you were going to be. */
+    private void crossing(EntityPlayerMP p, double dist) {
         kite(p, dist, 7, 14);
         if (cooldown > 0 || dist > 18) return;
         cooldown = 115 + rand.nextInt(35);
@@ -518,14 +524,14 @@ public class MobBrain {
                 @Override
                 void land() {
                     final Shape s = Shape.circle(t.posX + t.motionX * 5, t.posZ + t.motionZ * 5, 2.1);
-                    own("mob.pipe", 1.2f, note);
+                    own("mob.beep", 1.3f, note);
                     warn(s, 24, new Blow() {
                         @Override
                         void land() {
                             run.hitPlayers(mob, s, mob.damage, .3);
                             double y = fight.floorY(s.x, s.z);
-                            world().spawnParticle(EnumParticleTypes.CLOUD, s.x, y + .3, s.z, 24, .9, .2, .9, .05);
-                            world().playSoundEffect(s.x, y, s.z, Riftfall.ID + ":bell", .7f, note);
+                            dust(Blocks.dirt, s.x, y, s.z, 30, .9);
+                            world().playSoundEffect(s.x, y, s.z, Riftfall.ID + ":mob.roots", 1.2f, note * .8f);
                         }
                     });
                 }
@@ -535,8 +541,8 @@ public class MobBrain {
 
     // ---- Act 2
 
-    /** Rolls in, opens, and jumps. */
-    private void clinker(EntityPlayerMP p, double dist) {
+    /** Flies in, curls up, and delivers. */
+    private void courier(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist > 4 || dist < 1 || Math.abs(p.posY - mob.posY) > 1.6 || !mob.canEntityBeSeen(p)) {
             follow(p, dist < 2 && cooldown > 0 ? .6 : 1);
             return;
@@ -544,19 +550,19 @@ public class MobBrain {
         cooldown = 34 + rand.nextInt(14);
         begin(1, 11);
         final float yaw = faceTarget(p);
-        own("mob.clink", .8f, 1.4f);
+        own("mob.buzz", 1, 1.4f);
         run.later(11, new Blow() {
             @Override
             void land() {
                 mob.motionY = .30;
                 rush(yaw, .52, 8, mob.damage, null);
-                sound("random.fizz", .3f, 1.8f);
+                own("mob.dive", 1, 1);
             }
         });
     }
 
-    /** Nine blocks of barrow at a run. Wherever it stops, the coals go over the front. */
-    private void stoker(EntityPlayerMP p, double dist) {
+    /** Nine blocks, flat out. Wherever it stops, what was in the basket goes over the front. */
+    private void bicycle(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist < 3 || dist > 11 || !mob.canEntityBeSeen(p)) {
             chase(p, dist, 2, 13, .7, .8f, 0);
             return;
@@ -564,18 +570,19 @@ public class MobBrain {
         cooldown = 125 + rand.nextInt(40);
         begin(1, 24);
         final float yaw = faceTarget(p);
-        own("mob.clank", 1, .7f);
+        own("mob.freewheel", 1.3f, .9f);
         warn(Shape.line(mob.posX, mob.posZ, yaw, 9, 1.1), 24, new Blow() {
             @Override
             void land() {
-                own("mob.rumble", 1, 1.1f);
+                own("mob.freewheel", 1, 1.5f);
                 rush(yaw, .95, 9, mob.damage * 1.25f, new Runnable() {
                     @Override
                     public void run() {
                         double r = Math.toRadians(yaw), x = mob.posX - Math.sin(r) * 1.7, z = mob.posZ + Math.cos(r) * 1.7;
                         run.fireZone(null, x, z, 1.7, 70, mob.damage * .3f);
                         world().spawnParticle(EnumParticleTypes.LAVA, x, mob.posY + .8, z, 10, .5, .2, .5, 0);
-                        own("mob.clank", 1.2f, .55f);
+                        own("mob.brake", 1.2f, 1);
+                        own("mob.bars", .7f, 1.2f);
                         down = 28;
                     }
                 });
@@ -583,8 +590,8 @@ public class MobBrain {
         });
     }
 
-    /** Needs a breath before it can do anything. Near to, it blows you off your feet; further away, it blows the fire at you. */
-    private void bellows(final EntityPlayerMP p, double dist) {
+    /** Needs a breath before it can do anything. Near to, it blows you off your feet; further away, it returns what it was fed. */
+    private void frog(final EntityPlayerMP p, double dist) {
         kite(p, dist, 5.5, 12);
         if (cooldown > 0 || dist > 17 || !mob.canEntityBeSeen(p)) return;
         cooldown = 70 + rand.nextInt(30);
@@ -592,7 +599,7 @@ public class MobBrain {
         if (dist < 4.8) {
             begin(2, 20);
             final Shape s = Shape.cone(mob.posX, mob.posZ, faceTarget(p), 6, 34);
-            own("mob.wheeze", 1, .9f);
+            own("mob.croak", 1.2f, .7f);
             warn(s, 20, new Blow() {
                 @Override
                 void land() {
@@ -606,33 +613,32 @@ public class MobBrain {
         }
         begin(1, 22);
         faceTarget(p);
-        own("mob.wheeze", 1, 1.15f);
+        own("mob.croak", 1.1f, 1);
         run.later(22, new Blow() {
             @Override
             void land() {
                 if (!t.targetable()) return;
-                own("mob.gust", 1, 1.3f);
+                own("mob.spit", 1.3f, .9f);
                 for (int i = -1; i <= 1; i++) bolt(p.posX, p.posY + p.height * .5, p.posZ, .75, .9, EntityRiftBolt.Style.FIRE, .7, i * 15, mob.damage);
             }
         });
     }
 
     /** Leaves some of itself behind wherever it goes, and all of itself where it stops. */
-    private void badPour(EntityPlayerMP p, double dist) {
+    private void battery(EntityPlayerMP p, double dist) {
         if (dist > 2.7 || waiting || Math.abs(p.posY - mob.posY) > 3) {
             follow(p, 1);
             if (mob.ticksExisted % 16 == 0 && mob.onGround) run.fireZone(null, mob.posX, mob.posZ, .8, 34, mob.damage * .12f);
             return;
         }
         begin(1, 30);
-        sound("liquid.lavapop", 1.5f, .6f);
-        own("mob.wheeze", .6f, .6f);
+        own("mob.charge", 1.2f, 1);
         warn(Shape.circle(mob.posX, mob.posZ, 3.3), 29, new Blow() {
             @Override
             void land() {
                 run.hitPlayers(mob, Shape.circle(mob.posX, mob.posZ, 3.3), mob.damage, .6);
                 sound("random.explode", .9f, .9f);
-                own("mob.shatter", 1, .7f);
+                own("mob.zap", 1.4f, .8f);
                 world().spawnParticle(EnumParticleTypes.LAVA, mob.posX, mob.posY + .5, mob.posZ, 24, 1d, .3, 1d, 0d);
                 world().spawnParticle(EnumParticleTypes.FLAME, mob.posX, mob.posY + .5, mob.posZ, 40, .5, .3, .5, .16);
                 world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, mob.posX, mob.posY + .7, mob.posZ, 20, .8, .3, .8, .05);
@@ -642,14 +648,15 @@ public class MobBrain {
         });
     }
 
-    /** Slow and shut, until enough of the clay is off. What comes out is quicker, and has fists. */
-    private void mouldMan(EntityPlayerMP p, double dist) {
+    /** Slow, inside all that railing, until enough of it is off. What is left is quicker. */
+    private void gorilla(EntityPlayerMP p, double dist) {
         final boolean out = mob.getHealth() < mob.getMaxHealth() * .5f;
         if (out && !split) {
             split = true;
             mob.speedMul *= 1.3;
-            dust(Blocks.hardened_clay, 60, .8);
-            own("mob.shatter", 1.4f, .7f);
+            dust(Blocks.leaves2, 60, .8);
+            own("mob.bars", 1.5f, .8f);
+            own("mob.growl", 1.2f, 1.2f);
             cooldown = Math.min(cooldown, 20);
         }
         if (cooldown > 0 || dist > 5) {
@@ -659,7 +666,7 @@ public class MobBrain {
         cooldown = out ? 70 : 90;
         begin(1, out ? 24 : 30);
         faceTarget(p);
-        own("mob.grind", 1, .6f);
+        own("mob.growl", 1.3f, .9f);
         final double r = out ? 4 : 4.8;
         final Shape s = Shape.circle(mob.posX, mob.posZ, r);
         warn(s, windup, new Blow() {
@@ -667,20 +674,21 @@ public class MobBrain {
             void land() {
                 run.hitPlayers(mob, s, mob.damage * 1.2f, .9);
                 run.shockwave(s.x, s.z, r);
-                dust(Blocks.hardened_clay, 40, 1.6);
+                dust(Blocks.leaves2, 40, 1.6);
             }
         });
     }
 
-    /** Opens the tap. Usually Clinkers come out; when there are enough of those, it just opens the tap at you. */
-    private void tapster(EntityPlayerMP p, double dist) {
+    /** Puts you through. Usually couriers come out; when there are enough of those, it gives you the bottom drawer instead. */
+    private void helpDesk(EntityPlayerMP p, double dist) {
         kite(p, dist, 6.5, 13);
         if (cooldown > 0 || dist > 20) return;
         final boolean full = fight.count() >= 14 || dist < 5 || move == 1 && rand.nextBoolean();
         cooldown = full ? 80 : 130;
         final float yaw = faceTarget(p);
         final double r = Math.toRadians(yaw), dx = -Math.sin(r), dz = Math.cos(r);
-        sound("random.door_open", .6f, .6f);
+        own("mob.line", 1.1f, 1);
+        own("mob.drawer", 1, .9f);
         if (full) {
             begin(2, 26);
             final Shape s = Shape.line(mob.posX, mob.posZ, yaw, 8, 1);
@@ -688,7 +696,7 @@ public class MobBrain {
                 @Override
                 void land() {
                     run.hitPlayers(mob, s, mob.damage, .2);
-                    sound("random.fizz", 1, .6f);
+                    own("mob.ooze", 1.5f, .8f);
                     for (int d = 1; d < 8; d += 2) {
                         double x = mob.posX + dx * d, z = mob.posZ + dz * d;
                         if (!fight.standable(x, z)) break;
@@ -702,7 +710,8 @@ public class MobBrain {
         run.later(20, new Blow() {
             @Override
             void land() {
-                sound("random.fizz", .8f, .7f);
+                own("mob.drawer", 1.2f, .7f);
+                own("mob.buzz", 1, 1);
                 for (int i = -1; i <= 1; i += 2)
                     fight.spawnAt(MobKind.EMBERLING, mob.posX + dx * 1.7 - dz * i * .8, mob.posZ + dz * 1.7 + dx * i * .8);
             }
@@ -711,8 +720,8 @@ public class MobBrain {
 
     // ---- Act 3
 
-    /** Stops. Knocks three times. Then it is across the room. */
-    private void beetle(EntityPlayerMP p, double dist) {
+    /** Stops. Lifts its lid and drops it, three times. Then it is across the room. */
+    private void cover(EntityPlayerMP p, double dist) {
         if (cooldown <= 0 && dist > 1.2 && dist < 5.5 && mob.canEntityBeSeen(p)) {
             cooldown = 45 + rand.nextInt(20);
             begin(1, 14);
@@ -721,19 +730,19 @@ public class MobBrain {
                 run.later(2 + i * 4, new Blow() {
                     @Override
                     void land() {
-                        own("mob.knock", .9f, 1);
+                        own("mob.lid", .9f, 1.5f);
                     }
                 });
             run.later(14, new Blow() {
                 @Override
                 void land() {
                     rush(yaw, .75, 7, mob.damage, null);
-                    sound("mob.bat.takeoff", .3f, 1.6f);
+                    own("mob.claws", 1, .8f);
                 }
             });
             return;
         }
-        // Runs in bursts, all of them stopping and starting together like the real thing.
+        // Runs in bursts, all of them stopping together, and what has stopped is only a manhole cover.
         if (mob.worldObj.getTotalWorldTime() % 34 < 9 && dist > 2) {
             mob.getNavigator().clearPathEntity();
             repath = 0;
@@ -742,8 +751,8 @@ public class MobBrain {
         follow(p, cooldown > 0 && dist < 2 ? .5 : 1.1);
     }
 
-    /** Goes up a rope where he stands and comes down another where you do. */
-    private void steeplejack(EntityPlayerMP p, double dist) {
+    /** Goes down where it is and comes up where you are. */
+    private void hose(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist < 3.5 || dist > 22) {
             chase(p, dist, 1, 11, .8, 1, 0);
             return;
@@ -751,7 +760,7 @@ public class MobBrain {
         cooldown = 120 + rand.nextInt(50);
         begin(2, 40);
         faceTarget(p);
-        sound(Riftfall.ID + ":rope", 1.2f, 1.2f);
+        own("mob.flex", 1.3f, .9f);
         final RunPlayer t = target;
         run.later(12, new Blow() {
             @Override
@@ -771,9 +780,9 @@ public class MobBrain {
                 run.later(19, new Blow() {
                     @Override
                     void land() {
-                        // Moved while out of sight, so that the slide down happens where the mark is.
+                        // Moved while out of sight, so that it can be heard coming where the mark is.
                         mob.setPositionAndUpdate(fx, fight.floorY(fx, fz), fz);
-                        sound(Riftfall.ID + ":rope", 1.2f, .8f);
+                        own("mob.rush", 1.5f, 1.4f);
                     }
                 });
                 warn(s, 28, new Blow() {
@@ -784,15 +793,15 @@ public class MobBrain {
                         down = 16;
                         run.hitPlayers(mob, s, mob.damage * 1.2f, .5);
                         dust(Blocks.stone, 24, .8);
-                        own("mob.clank", 1, 1.2f);
+                        own("mob.shatter", 1.2f, .8f);
                     }
                 });
             }
         });
     }
 
-    /** Pulls the rope and lets the note go looking for you. Half dead, it turns out there were two of him. */
-    private void ringer(final EntityPlayerMP p, double dist) {
+    /** Breathes out, and what it breathes goes looking for you. Half dead, it turns out they had made two. */
+    private void replacement(final EntityPlayerMP p, double dist) {
         kite(p, dist, 6, 13);
         if (!split && !mob.hollow && mob.getHealth() < mob.getMaxHealth() * .55f) {
             split = true;
@@ -803,27 +812,27 @@ public class MobBrain {
                 twin.noSplit = true;
                 twin.damage *= .5f;
                 twin.setHealth(twin.getMaxHealth() * .2f);
-                own("bell", 1, .5f);
+                own("mob.heart", 1.6f, .7f);
             }
         }
         if (cooldown > 0 || dist > 18 || !mob.canEntityBeSeen(p)) return;
         cooldown = 85 + rand.nextInt(30);
         begin(1, 26);
         faceTarget(p);
-        sound(Riftfall.ID + ":rope", 1, 1);
+        own("mob.breath", 1.4f, 1);
         final RunPlayer t = target;
         run.later(24, new Blow() {
             @Override
             void land() {
                 if (!t.targetable()) return;
-                own("bell", 1, mob.hollow ? .56f : .6f);
+                own("mob.heart", 1.4f, mob.hollow ? 1.3f : 1);
                 bolt(p, EntityRiftBolt.Style.VOID, .42, 0, mob.damage).homing = .045;
             }
         });
     }
 
-    /** Keeps the others in smoke that blades do not like. Come close and the censer comes round at head height. */
-    private void deacon(EntityPlayerMP p, double dist) {
+    /** Keeps a light on over the others that blades do not like. Come close and the lamp comes round at head height. */
+    private void nightLight(EntityPlayerMP p, double dist) {
         kite(p, dist, 8, 15);
         if (mob.ticksExisted % 20 == 0)
             for (EntityRiftMob m : fight.mobs())
@@ -832,21 +841,20 @@ public class MobBrain {
         cooldown = 80;
         begin(1, 22);
         faceTarget(p);
-        own("mob.clank", .8f, 1.6f);
+        own("mob.lamp", 1.2f, .8f);
         final Shape s = Shape.circle(mob.posX, mob.posZ, 3.4);
         warn(s, 22, new Blow() {
             @Override
             void land() {
                 run.hitPlayers(mob, s, mob.damage, 1);
-                world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, mob.posX, mob.posY + 1, mob.posZ, 24, 1.6, .3, 1.6, .02);
-                sound("mob.enderdragon.wings", .5f, 1.6f);
-                own("bell", .5f, 1.9f);
+                world().spawnParticle(EnumParticleTypes.FIREWORKS_SPARK, mob.posX, mob.posY + 1, mob.posZ, 24, 1.6, .2, 1.6, .02);
+                own("mob.sweep", 1.4f, 1);
             }
         });
     }
 
-    /** Pounces when you are near, and when you are not, four hundred years of rainwater. */
-    private void gargoyle(EntityPlayerMP p, double dist) {
+    /** Pounces when you are near, and when you are not, everything in the hot tank. */
+    private void bath(EntityPlayerMP p, double dist) {
         if (cooldown > 0 || dist > 13 || !mob.canEntityBeSeen(p)) {
             chase(p, dist, 3, 16, .5, .8f, 0);
             return;
@@ -855,7 +863,8 @@ public class MobBrain {
             cooldown = 85;
             begin(2, 28);
             final Shape s = Shape.line(mob.posX, mob.posZ, faceTarget(p), 13, .95);
-            own("mob.gurgle", 1.2f, .7f);
+            own("mob.pipes", 1.4f, 1);
+            own("mob.rush", 1.3f, .8f);
             warn(s, 28, new Blow() {
                 @Override
                 void land() {
@@ -865,7 +874,7 @@ public class MobBrain {
                         double x = mob.posX - Math.sin(r) * d, z = mob.posZ + Math.cos(r) * d;
                         world().spawnParticle(EnumParticleTypes.WATER_SPLASH, x, fight.floorY(x, z) + .3, z, 10, .5, .2, .5, .1);
                     }
-                    sound("game.player.swim.splash", 1.4f, .7f);
+                    own("mob.splash", 1.8f, .8f);
                 }
             });
             return;
@@ -875,7 +884,7 @@ public class MobBrain {
         cooldown = 95;
         begin(1, 20);
         faceTarget(p);
-        own("mob.grind", 1.2f, .6f);
+        own("mob.pipes", 1.2f, .7f);
         final int air = 14;
         run.later(20, new Blow() {
             @Override
@@ -890,13 +899,15 @@ public class MobBrain {
                 run.hitPlayers(mob, s, mob.damage * 1.2f, .9);
                 run.shockwave(x, z, 4);
                 dust(Blocks.stone, 40, 1.4);
+                own("mob.tub", 1.6f, .8f);
+                own("mob.splash", 1.2f, .7f);
                 down = 14;
             }
         });
     }
 
     /** Swings out, and, being what it is, swings back. It sheds weight as it is hurt and gets quicker for it. */
-    private void counterweight(EntityPlayerMP p, double dist) {
+    private void basket(EntityPlayerMP p, double dist) {
         follow(p, .85 + .5 * (1 - mob.getHealth() / mob.getMaxHealth()));
         if (cooldown > 0 || !mob.canEntityBeSeen(p)) return;
         if (dist < 2.8) {
@@ -910,7 +921,8 @@ public class MobBrain {
                 void land() {
                     run.hitPlayers(mob, s, mob.damage * 1.2f, .8);
                     run.shockwave(s.x, s.z, 3);
-                    own("mob.clank", 1.6f, .4f);
+                    own("mob.clank", 1, .4f);
+                    dust(Blocks.dirt, 40, 1.3);
                     down = 12;
                 }
             });
@@ -924,7 +936,7 @@ public class MobBrain {
         warn(Shape.line(mob.posX, mob.posZ, yaw, 9, 1.3), 26, new Blow() {
             @Override
             void land() {
-                sound("mob.enderdragon.wings", .7f, .6f);
+                own("mob.sweep", 1.4f, .6f);
                 rush(yaw, 1, 9, mob.damage * 1.2f, new Runnable() {
                     @Override
                     public void run() {
@@ -933,7 +945,7 @@ public class MobBrain {
                         warn(Shape.line(mob.posX, mob.posZ, back, 8, 1.3), 16, new Blow() {
                             @Override
                             void land() {
-                                sound("mob.enderdragon.wings", .7f, .6f);
+                                own("mob.sweep", 1.4f, .6f);
                                 rush(back, 1, 8, mob.damage * 1.2f, null);
                             }
                         });

@@ -48,12 +48,6 @@ abstract class BossModel extends MobModel {
         return a + (b - a) * t;
     }
 
-    /** Up quickly, a little too far, and back. */
-    static float pop(float t) {
-        t = clamp(t, 0, 1) - 1;
-        return 1 + 2.7f * t * t * t + 1.7f * t * t;
-    }
-
     static boolean second(EntityRiftMob e) {
         return e instanceof EntityRiftBoss && ((EntityRiftBoss) e).phase() > 1;
     }

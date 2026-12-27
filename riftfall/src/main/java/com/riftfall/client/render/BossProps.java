@@ -259,7 +259,7 @@ public final class BossProps {
                 return;
             }
             case LAMP: {
-                float up = BossModel.pop(MobModel.seg(age, 0, 10)) * (after > 4 ? 1 - Anim.ease(Math.min(1, (after - 4) / 10)) : 1);
+                float up = MobModel.spring(MobModel.seg(age, 0, 10)) * (after > 4 ? 1 - Anim.ease(Math.min(1, (after - 4) / 10)) : 1);
                 piece(mesh(), "lamp", x, y + s[2] - 3.8 * (1 - up), z + .55, 0, 0, 1.1f, glowing);
                 return;
             }

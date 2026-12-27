@@ -1,8 +1,6 @@
 package com.riftfall.entity;
 
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** One of the three. Tracked from further off, bigger than anything that has to fit through a door, and slower to go. */
 public class EntityRiftBoss extends EntityRiftMob {
@@ -101,13 +99,5 @@ public class EntityRiftBoss extends EntityRiftMob {
     @Override
     protected float getSoundVolume() {
         return 2;
-    }
-
-    /** They bring enough light with them to be seen by, whatever the room is like. */
-    @Override
-    @SideOnly(Side.CLIENT)
-    public int getBrightnessForRender(float partial) {
-        int b = super.getBrightnessForRender(partial);
-        return b & 0xFF0000 | Math.max(b & 0xFFFF, 11 << 4);
     }
 }

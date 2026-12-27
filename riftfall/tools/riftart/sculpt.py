@@ -112,8 +112,9 @@ class Face:
         self.low = q.min(0)
         self.q = q - self.low
         self.size = self.q.max(0)
-        self.w = max(1, int(math.ceil(self.size[0] * DENSITY - .01)))
-        self.h = max(1, int(math.ceil(self.size[1] * DENSITY - .01)))
+        self.fine = part.model.density
+        self.w = max(1, int(math.ceil(self.size[0] * self.fine - .01)))
+        self.h = max(1, int(math.ceil(self.size[1] * self.fine - .01)))
 
 
 class Part:
@@ -215,8 +216,10 @@ class Part:
 
 
 class Model:
-    def __init__(self, name):
+    def __init__(self, name, density=DENSITY):
         self.name, self.parts, self.faces, self.anchors = name, [], [], []
+        # Texels to a unit. One is the size of the pixels in the rooms.
+        self.density = density
         self.fire = (240, 120, 50)
 
     def part(self, name, at, rot=(0, 0, 0)):
@@ -234,7 +237,7 @@ class Spot:
 
     def __init__(self, f, model):
         h, w = f.h, f.w
-        jj, ii = np.meshgrid((np.arange(w) + .5) / DENSITY, (np.arange(h) + .5) / DENSITY)
+        jj, ii = np.meshgrid((np.arange(w) + .5) / f.fine, (np.arange(h) + .5) / f.fine)
         self.x, self.y, self.w, self.h = jj, ii, f.size[0], f.size[1]
         self.p = f.p[0] + (jj + f.low[0])[..., None] * f.a + (ii + f.low[1])[..., None] * f.b
         self.world = self.p @ f.part.r.T + f.part.t
@@ -363,7 +366,7 @@ def trace_all(model, pts, nrm, quads):
 def paint(model):
     """Returns the colour sheet, the glow sheet and each face's place on them."""
     order = sorted(range(len(model.faces)), key=lambda i: (-model.faces[i].h, -model.faces[i].w, i))
-    for tw, th in ((128, 128), (256, 128), (256, 256), (256, 512), (512, 512), (512, 1024)):
+    for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (256, 512), (512, 512), (512, 1024)):
         x = y = row = 0
         place, fits = {}, True
         for i in order:
@@ -455,7 +458,7 @@ def export(model):
             x, y = place[i]
             row = [number(v) for v in f.n]
             for k in range(4):
-                u, v = x + f.q[k][0] * DENSITY, y + f.q[k][1] * DENSITY
+                u, v = x + f.q[k][0] * f.fine, y + f.q[k][1] * f.fine
                 # A hair inside the texel, so a neighbour never shows along an edge.
                 u += .02 if f.q[k][0] < f.size[0] / 2 else -.02
                 v += .02 if f.q[k][1] < f.size[1] / 2 else -.02
