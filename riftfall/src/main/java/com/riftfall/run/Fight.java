@@ -1,0 +1,362 @@
+package com.riftfall.run;
+
+import com.riftfall.Riftfall;
+import com.riftfall.core.Objective;
+import com.riftfall.core.Pact;
+import com.riftfall.core.Room;
+import com.riftfall.core.RoomType;
+import com.riftfall.core.Scaling;
+import com.riftfall.entity.EliteTrait;
+import com.riftfall.entity.EntityRiftBoss;
+import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.entity.MobKind;
+import com.riftfall.world.RoomBuilder;
+
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumParticleTypes;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/** The live encounter in one room. Exists from the moment the gates shut until the objective is met. */
+public final class Fight {
+    private static final int SURVIVE_TICKS = 20 * 35;
+
+    public final Room room;
+    private final Run run;
+    private final BlockPos center;
+    private final Random rand = new Random();
+    private final List<EntityRiftMob> mobs = new ArrayList<EntityRiftMob>();
+    private int wave, waves, arriving, timer, quiet;
+    private EntityRiftMob key;
+    private int anchorsLeft, anchorsTotal;
+    boolean over;
+
+    Fight(Run run, Room room) {
+        this.run = run;
+        this.room = room;
+        this.center = run.centerOf(room);
+    }
+
+    // ---- geometry
+
+    public double centerX() {
+        return center.getX() + .5;
+    }
+
+    public double centerZ() {
+        return center.getZ() + .5;
+    }
+
+    public double floorY() {
+        return RoomBuilder.Y;
+    }
+
+    /** Height of the ground under a point. */
+    public double floorY(double x, double z) {
+        return run.floorY(x, z);
+    }
+
+    public double arenaRadius() {
+        return Math.min(room.halfX, room.halfZ) - 1.5;
+    }
+
+    boolean inside(double x, double z, double margin) {
+        return Math.abs(x - centerX()) <= room.halfX + .5 - margin && Math.abs(z - centerZ()) <= room.halfZ + .5 - margin;
+    }
+
+    public boolean standable(double x, double z) {
+        if (!inside(x, z, 1)) return false;
+        return run.plan(room).walkable((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
+    }
+
+    private double[] spot(double keepAway) {
+        for (int i = 0; i < 60; i++) {
+            double x = centerX() + (rand.nextDouble() * 2 - 1) * (room.halfX - 1), z = centerZ() + (rand.nextDouble() * 2 - 1) * (room.halfZ - 1);
+            RunPlayer near = run.nearest(x, z, i < 40 ? keepAway : 2);
+            if (near == null && roomy(x, z)) return new double[]{x, z};
+        }
+        BlockPos f = run.focusOf(room);
+        return new double[]{f.getX() + .5, f.getZ() + .5};
+    }
+
+    /** Somewhere even a big enemy fits: open floor on every side, and level enough to walk off. */
+    private boolean roomy(double x, double z) {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (!standable(x + dx, z + dz) || Math.abs(floorY(x + dx, z + dz) - floorY(x, z)) > 1) return false;
+        return true;
+    }
+
+    /** Returns strays to the floor, so nothing can be knocked out of reach and stall the room. */
+    public void contain(EntityRiftMob m) {
+        if (m.posY > floorY(m.posX, m.posZ) - 3 && inside(m.posX, m.posZ, -.8)) return;
+        double[] s = spot(3);
+        m.motionX = m.motionY = m.motionZ = 0;
+        m.setPositionAndUpdate(s[0], floorY(s[0], s[1]), s[1]);
+    }
+
+    // ---- roster
+
+    public List<EntityRiftMob> mobs() {
+        return new ArrayList<EntityRiftMob>(mobs);
+    }
+
+    public int count() {
+        return mobs.size() + arriving;
+    }
+
+    EntityRiftMob bossMob() {
+        return key != null && key.kind.boss() ? key : null;
+    }
+
+    EntityRiftMob keyMob() {
+        return key;
+    }
+
+    public void spawnRandom(MobKind kind) {
+        double[] s = spot(5);
+        arrive(kind, s[0], s[1], null, false);
+    }
+
+    /** Appears immediately, beside whoever called it. */
+    public void spawnAt(MobKind kind, double x, double z) {
+        if (!standable(x, z)) {
+            double[] s = spot(4);
+            x = s[0];
+            z = s[1];
+        }
+        create(kind, x, z, null, false);
+    }
+
+    /** Opens a portal, then delivers the enemy a second later. */
+    private void arrive(final MobKind kind, final double x, final double z, final Set<EliteTrait> traits, final boolean champion) {
+        arriving++;
+        for (int i = 0; i < 4; i++)
+            run.later(i * 5, new Runnable() {
+                @Override
+                public void run() {
+                    run.world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, x, floorY(x, z) + .4, z, 10, .3, .3, .3, .02);
+                    run.world().spawnParticle(EnumParticleTypes.SPELL_WITCH, x, floorY(x, z) + .1, z, 4, .4, .05, .4, 0);
+                }
+            });
+        run.later(20, new Runnable() {
+            @Override
+            public void run() {
+                arriving--;
+                create(kind, x, z, traits, champion);
+            }
+        });
+    }
+
+    private EntityRiftMob create(MobKind kind, double x, double z, Set<EliteTrait> traits, boolean champion) {
+        if (over) return null;
+        EntityRiftMob m = kind.boss() ? new EntityRiftBoss(run.world()) : new EntityRiftMob(run.world());
+        int party = Math.max(1, run.fighters().size());
+        float hp = Scaling.mobHealth(run.floor(), party, run.pacts);
+        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts), Scaling.mobSpeed(run.pacts));
+        if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
+            traits = EnumSet.of(randomTrait());
+        if (traits != null) m.empower(traits);
+        m.champion = champion;
+        m.setLocationAndAngles(x, floorY(x, z), z, rand.nextFloat() * 360, 0);
+        run.world().spawnEntityInWorld(m);
+        mobs.add(m);
+        run.world().playSoundAtEntity(m, "mob.endermen.portal", .4f, .7f + rand.nextFloat() * .3f);
+        return m;
+    }
+
+    void split(EntityRiftMob dead) {
+        for (int i = -1; i <= 1; i += 2) {
+            EntityRiftMob m = create(dead.kind, dead.posX + i * .6, dead.posZ, EnumSet.noneOf(EliteTrait.class), false);
+            if (m == null) return;
+            m.noSplit = true;
+            m.sizeMul = .7f;
+            m.setHealth(m.getMaxHealth() * .4f);
+        }
+    }
+
+    private EliteTrait randomTrait() {
+        EliteTrait[] t = EliteTrait.values();
+        return t[rand.nextInt(t.length)];
+    }
+
+    private Set<EliteTrait> traits(int n) {
+        List<EliteTrait> l = new ArrayList<EliteTrait>(Arrays.asList(EliteTrait.values()));
+        Collections.shuffle(l, rand);
+        return EnumSet.copyOf(l.subList(0, n));
+    }
+
+    private void wave(float scale) {
+        float budget = Scaling.waveBudget(run.floor(), Math.max(1, run.fighters().size()), run.pacts) * scale;
+        boolean easy = run.floor() == 0 && wave < 2;
+        // The cap keeps a big party's rooms playable; leftover budget becomes elites instead of bodies.
+        for (int n = 0; budget > .5f && n < 16; n++) {
+            MobKind k = MobKind.pick(rand, run.act(), budget, easy);
+            budget -= Math.max(.6f, k.cost);
+            double[] s = spot(5);
+            arrive(k, s[0], s[1], n == 15 && budget > 3 ? traits(1) : null, false);
+        }
+    }
+
+    // ---- flow
+
+    void start() {
+        run.gates(room, true);
+        run.world().playSoundEffect(centerX(), floorY(), centerZ(), "random.door_close", 2f, .5f);
+        run.toll(1, .8f);
+        for (RunPlayer p : run.fighters()) {
+            p.undyingUsed = false;
+            if (p.build.owns("glacial_shell")) p.addShield(p.build.value("glacial_shell"), p.build.value("glacial_shell"));
+        }
+        if (room.type == RoomType.BOSS) {
+            MobKind k = MobKind.bossOf(run.act());
+            key = create(k, centerX(), centerZ() - 6, null, true);
+            if (run.pacts[Pact.EXTREMITY.ordinal()] > 0) ((com.riftfall.entity.BossBrain) key.brain).enrage();
+            run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xFF2E4D);
+            run.world().playSoundEffect(centerX(), floorY(), centerZ(), Riftfall.ID + ":toll", 3f, .5f);
+            return;
+        }
+        if (room.type == RoomType.ELITE) {
+            waves = 1;
+            MobKind k = heavy();
+            double[] s = spot(5);
+            arrive(k, s[0], s[1], traits(run.floor() >= 3 ? 2 : 1), true);
+            wave(.6f);
+            wave = 1;
+            run.announce("Elite", "", RoomType.ELITE.color);
+            return;
+        }
+        switch (room.objective) {
+            case ANCHORS:
+                anchorsTotal = anchorsLeft = 3;
+                for (int i = 0; i < 3; i++) {
+                    double a = Math.PI * 2 * i / 3 + rand.nextDouble() * .6;
+                    double r = Math.min(room.halfX, room.halfZ) * .62;
+                    double x = centerX() + Math.cos(a) * r, z = centerZ() + Math.sin(a) * r;
+                    if (!standable(x, z)) {
+                        double[] s = spot(5);
+                        x = s[0];
+                        z = s[1];
+                    }
+                    create(MobKind.ANCHOR, x, z, null, false);
+                }
+                wave(.7f);
+                break;
+            case BOUNTY: {
+                double[] s = spot(6);
+                arrive(heavy(), s[0], s[1], traits(run.floor() >= 2 ? 2 : 1), true);
+                wave(.8f);
+                break;
+            }
+            case SURVIVE:
+                wave(.8f);
+                break;
+            default:
+                waves = 2 + (run.floor() >= 2 ? 1 : 0) + (rand.nextInt(4) == 0 ? 1 : 0);
+                wave(1);
+        }
+        wave = 1;
+        run.announce(room.objective.label, "", RoomType.COMBAT.color);
+    }
+
+    private MobKind heavy() {
+        MobKind best = MobKind.pick(rand, run.act(), 99, false);
+        for (int i = 0; i < 4; i++) {
+            MobKind k = MobKind.pick(rand, run.act(), 99, false);
+            if (k.cost > best.cost) best = k;
+        }
+        return best;
+    }
+
+    void tick() {
+        timer++;
+        anchorsLeft = 0;
+        for (Iterator<EntityRiftMob> it = mobs.iterator(); it.hasNext(); ) {
+            EntityRiftMob m = it.next();
+            if (m.champion && key == null) key = m;
+            if (m.isDead || m.getHealth() <= 0) it.remove();
+            else if (m.kind == MobKind.ANCHOR) anchorsLeft++;
+        }
+        boolean empty = mobs.isEmpty() && arriving == 0;
+        boolean keyDead = key != null && (key.isDead || key.getHealth() <= 0);
+        if (room.type == RoomType.BOSS) {
+            if (keyDead) win();
+            return;
+        }
+        switch (room.type == RoomType.ELITE ? Objective.SLAY : room.objective) {
+            case SURVIVE:
+                if (timer >= SURVIVE_TICKS) win();
+                else if (count() < 4 && ++quiet > 20 || timer % 180 == 0) {
+                    quiet = 0;
+                    wave(.6f);
+                }
+                break;
+            case ANCHORS:
+                if (anchorsLeft == 0) win();
+                else if (timer % 130 == 0 && count() < 14) wave(.45f);
+                break;
+            case BOUNTY:
+                if (keyDead) win();
+                else if (timer % 200 == 0 && count() < 10) wave(.5f);
+                break;
+            default:
+                if (!empty) break;
+                if (wave >= waves) win();
+                else if (++quiet > 15) {
+                    quiet = 0;
+                    wave++;
+                    wave(1 + .1f * wave);
+                }
+        }
+    }
+
+    /** Ends every remaining enemy without rewards, then hands over to the run. */
+    private void win() {
+        over = true;
+        for (EntityRiftMob m : mobs()) {
+            if (m.isDead || m.getHealth() <= 0) continue;
+            run.world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, m.posX, m.posY + m.height / 2, m.posZ, 12, .3, .5, .3, .02);
+            m.setDead();
+        }
+        mobs.clear();
+        run.fightWon(this);
+    }
+
+    void forceWin() {
+        if (!over) win();
+    }
+
+    void abort() {
+        over = true;
+        for (EntityRiftMob m : mobs()) m.setDead();
+        mobs.clear();
+    }
+
+    String objectiveText() {
+        if (room.type == RoomType.BOSS) return "";
+        if (room.type == RoomType.ELITE) return "Slay the elite  -  " + count() + " left";
+        switch (room.objective) {
+            case SURVIVE: return "Survive  -  " + Math.max(0, (SURVIVE_TICKS - timer + 19) / 20) + "s";
+            case ANCHORS: return "Silence the cracked bells  -  " + anchorsLeft + " left";
+            case BOUNTY: return "Kill the marked champion";
+            default: return "Wave " + wave + " of " + waves + "  -  " + count() + " left";
+        }
+    }
+
+    float progress() {
+        if (room.type == RoomType.BOSS || room.type == RoomType.ELITE) return -1;
+        switch (room.objective) {
+            case SURVIVE: return Math.min(1f, timer / (float) SURVIVE_TICKS);
+            case ANCHORS: return anchorsTotal == 0 ? 0 : 1 - anchorsLeft / (float) anchorsTotal;
+            case BOUNTY: return key == null ? 0 : 1 - key.getHealth() / key.getMaxHealth();
+            default: return waves == 0 ? 0 : Math.min(1f, (wave - 1) / (float) waves);
+        }
+    }
+}
