@@ -1,6 +1,6 @@
 package com.riftfall.client;
 
-import com.riftfall.client.stage.BellScene;
+import com.riftfall.client.stage.CityScene;
 
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
@@ -9,18 +9,19 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraftforge.fml.client.GuiModList;
 
-/** The bell over its hole, and the way in. */
+/** The city, whoever is about to go down into it, and the way in. */
 final class GuiTitle extends RiftScreen {
     private static final float X = 14;
     private final Flow.Glance g = Flow.glance();
     private final String note;
-    private long rung;
+    private long touched;
 
     GuiTitle(String note) {
         super(Page.W, Page.H, false, true);
         this.note = note;
-        if (Page.bell == null || !(Page.bell.titled())) Page.bell = new BellScene(g.savedCls != null ? g.savedCls : g.cls, g.stage, .34f);
-        Page.bell.stage(g.stage);
+        if (Page.city == null || !Page.city.titled()) Page.city = new CityScene(g.savedCls != null ? g.savedCls : g.cls, g.stage, .34f);
+        Page.city.stage(g.stage);
+        Page.city.shifts(g.runs + 1);
     }
 
     /** One of the smaller ways out: words, and a line under them when touched. */
@@ -111,8 +112,8 @@ final class GuiTitle extends RiftScreen {
     void backdrop(int mouseX, int mouseY) {
         Draw.begin();
         Draw.rect(0, 0, width, height, 0xFF080C0B);
-        Page.bell.tick(step, 2f * mouseX / width - 1, 2f * mouseY / height - 1);
-        Page.bell.draw((float) mc.displayWidth / mc.displayHeight);
+        Page.city.tick(step, 2f * mouseX / width - 1, 2f * mouseY / height - 1);
+        Page.city.draw((float) mc.displayWidth / mc.displayHeight);
         // Enough dark under the words, and no edge to it.
         float w = Math.min(width, ox + 230 * s);
         Draw.gradient(0, 0, w, height, Draw.argb(Draw.SOOT, .82f), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, .82f));
@@ -123,7 +124,7 @@ final class GuiTitle extends RiftScreen {
         float in = Draw.clamp((age() - 3) / 12, 0, 1);
         Draw.titleFit("Riftfall", X + 74, 22, 156, 2, Draw.TALLOW, in, (age() - 6) / 18);
         Draw.rule(X + 74, 53, 148 * in, 1);
-        Draw.fitted("It grew. It would like you to stay.", X, 63, 148, 1, Draw.ASH);
+        Draw.fitted("Nobody ever told it to stop.", X, 63, 148, 1, Draw.ASH);
         if (note != null && !note.isEmpty()) {
             float w = Math.min(392, Draw.width(note, 1));
             Draw.slab(X - 5, 220, w + 10, 15, .85f);
@@ -131,14 +132,14 @@ final class GuiTitle extends RiftScreen {
         }
     }
 
-    /** The bell can be rung. Of course it can. */
+    /** It can be poked in the eye. It would rather not be. */
     @Override
     void clicked(float mx, float my, int button) {
         float x = (mx * s + ox) / width, y = (my * s + oy) / height;
-        if (button != 0 || mx < X + 150 || System.currentTimeMillis() - rung < 350 || !Page.bell.overBell(x, y, (float) mc.displayWidth / mc.displayHeight)) return;
-        rung = System.currentTimeMillis();
-        Page.bell.strike();
-        // A broken bell is a quieter one.
-        play("riftfall:heart", .25f + .12f * g.stage, 1.25f - .06f * g.stage);
+        if (button != 0 || mx < X + 150 || System.currentTimeMillis() - touched < 350 || !Page.city.overEye(x, y, (float) mc.displayWidth / mc.displayHeight)) return;
+        touched = System.currentTimeMillis();
+        Page.city.nudge();
+        play("riftfall:groan", .5f, .55f);
+        play("riftfall:creak", .4f, .7f);
     }
 }
