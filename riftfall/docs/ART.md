@@ -1,88 +1,92 @@
 # Riftfall: art direction
 
-**One sentence.** The great bell of a drowned parish fell through the world; you climb down the hole it left and bring it
-back up in pieces.
+**One sentence.** A perfect green city, designed to grow itself and look after everyone in it. Nobody ever told it to stop.
 
-Every surface answers to that sentence. If something could sit unchanged in another fantasy game, it is wrong.
+Plants and machines have fused: pipes run into roots, wood has grown over the window frames, there is red flesh under the copper.
+The city is one living body and you are inside it. It is still trying to be helpful. You are the last maintenance shift, going down
+nine floors to the Core to switch it off.
+
+The bells are gone. Nothing seen, heard or named may still be about a bell, a church, a parish, a funeral or a tower.
 
 ## Rules
-1. **Bronze, not purple.** The world is soot, wet stone and tallow. The only metal is bell bronze. No violet panels,
-   no swirling portals, no question marks, no neon gradients.
-2. **Touch polishes.** Bronze nobody handles goes green. Whatever the player hovers, owns or has finished is rubbed
-   bright. That is the only highlight language in the interface: no outer glows, no rainbow borders.
-3. **Colour belongs to the six bells.** Saturated colour means a patron or a danger. Everything else stays muted.
-4. **Light is scarce and has a source.** Candles, coals, a shaft from above. Rooms are dark at the edges, with one lit
-   thing worth walking towards.
-5. **Everything is audible.** Each patron is a note. Choosing, clearing, and dying are rung, not beeped.
-6. **Dry voice.** Inscriptions and parish notices. Short, plain, a little grim, sometimes funny. Never "ancient evil".
+1. **Fused, never decorated.** Ivy on a machine is not enough. One thing becomes the other: a hose turns into a vein, a hinge is a
+   knuckle, a gauge has an iris. For everything you make, know where the join is and make it the best part.
+2. **It is alive, so it moves.** It breathes, blinks, turns to look, flinches. A pulse of sap runs through the city about every five seconds.
+3. **It was built for people.** Every horror began as a public service: a bench, a kiosk, a tram, a lamp. You can still tell which.
+4. **Dark, with light that has a source.** Sap, lamps, eyes, daylight through a torn roof. Never evenly bright, never open air.
+5. **Hard pixels.** Blocky, sixteen pixels to a block, like the Sun Terraces. No smooth or glossy surfaces.
+6. **Colour means something.** Saturated colour is a system (below), a danger, or something alive looking at you.
+7. **The city's voice.** Public notices from something kind, tireless and wrong. Short, plain, polite, funny, and worse the deeper you go:
+   it welcomes you, then calls you a pest, then uses your name. Effects of boons and relics stay exact and easy to read; the joke is in the name.
 
-## Palette
-| Use | Hex |
-|---|---|
-| Soot (deepest ground) | `0E1110` |
-| Slate (panel ground) | `1A1F1D` |
-| Wet stone (secondary ground) | `2B322F` |
-| Verdigris, dark / mid / light | `2F5A50` / `4E8C7B` / `8FC2AE` |
-| Bronze, dark / mid / light | `4A3320` / `8A6236` / `C4935A` |
-| Rubbed brass (highlight only) | `F0CF8A` |
-| Tallow (body text) | `E9E1CC` |
-| Ash (muted text) | `9A9C8E` |
-| Danger (unblockable, death) | `D8432F` |
+## Floors do not match each other
+The player: "i dont want floors to have a super coherent aesthetic! they can each be pretty hugely different". Each floor has its own palette,
+materials, architecture and light. The Sun Terraces is **not** a template. What appears on every floor (weapons, interface, icons, the
+player's own model) therefore has to stand on its own against any of them.
 
-## The six bells
-Bells are named and carry an inscription. Old bells had jobs, and these are all real ones.
-| Patron | Bell | Colour | Note | Crest |
-|---|---|---|---|---|
-| EMBER | Kate, the Curfew Bell | `E8743B` | C | a domed fire-cover with a flame under it |
-| FROST | Old Wen, the Passing Bell | `9CCBD9` | D | nine short strokes in a row, the ninth longer |
-| STORM | Fulgar, the Storm Bell | `E9CF5B` | E | a bolt broken in half |
-| BLOOD | Tocsin, the Alarm Bell | `C23B3B` | G | a bell seen from below, mouth open, dripping |
-| VOID | Dumb Mary, the Muffled Bell | `8A7BB0` | A | a clapper wrapped in cloth |
-| STONE | Harrow, the Tenor | `B39B74` | C, an octave down | a squat, wide bell |
-
-The notes are pentatonic, so any build is in tune. A boon from two patrons is a **chord** and sounds both.
-
-## Places
-| Act | Name | Look |
+| | Floor | Lean |
 |---|---|---|
-| 1 | The Undercroft | flooded burial vault: mossy stone, standing water, coffin niches, tallow candles. Verdigris accent. |
-| 2 | The Casting Floor | the pit where the bell was poured: brick, soot, coals, moulds, half-made bells. Ember accent. |
-| 3 | The Belfry, Inverted | the tower hanging upside down over nothing: pale stone, great bells on beams, ropes going up into dark. Cold sky accent. |
+| 1 | The Sun Terraces | mixed: public square, solar trees with eyes, a red flower over a sap pool. Built |
+| 2 | The Residences | tech: flats, tenants grown into the furniture |
+| 3 | The Food Hall | plant: rooted flytraps at the counters. Boss: the Head Chef |
+| 4 | The Line | tech: living trams |
+| 5 | The Park | full plant: lamps bear fruit, the grass hunts |
+| 6 | The Hive | a data centre run by bees. Boss: the Queen |
+| 7 | The Nursery | full tech: labs growing replacement citizens |
+| 8 | The Works | pumps, roots, dark, rivers of sap |
+| 9 | The Core | fully fused, streets that rearrange. Boss: the Caretaker |
 
-Bosses, none of which has a face:
-- **The Sexton** dug the graves and rang the hours, and still does both. Tall, stooped, coat of cut turf, a handbell for a
-  head with its clapper hanging like a jaw.
-- **The Founder** poured the bell, and himself after it. A clay mould walking on three iron legs, with a ladle on a crane.
-- **The Tongue** is the bell's own clapper, a long time alone. It hangs from a rope and moves by swinging.
+## Six systems (`Patron`)
+What keeps the city alive, and what you graft into yourself. A boon is a **graft**. One from two systems is a **hybrid**.
+| Patron | System | Colour | Does |
+|---|---|---|---|
+| EMBER | Solar | `F0A030` | Burn |
+| FROST | Coolant | `8FD0E0` | Chill, Freeze |
+| STORM | Current | `E9E05B` | lightning |
+| BLOOD | Sap | `D03A3A` | Bleed, healing |
+| VOID | Spore | `9A7BC8` | crits, Hex |
+| STONE | Bark | `A98A5C` | armor, shields |
 
-Enemies are things the tower had lying about, up and doing what they were for: a sentry box, a tomb lid, a wheelbarrow, a
-barrel, a mould, a counterweight. Each has its own outline, its own way of getting about and its own way of ending, and has to
-be told apart by outline and movement alone at fifteen blocks. Light on a body marks where it is dangerous. Elite traits are
-worn: something growing on it, and something wrong with its surface.
+Each has a voice, like a city department that has been left alone too long.
 
-### Building a room
+## Six workers (`PlayerClass`) and what they carry
+| Class | Worker | Weapon | Now |
+|---|---|---|---|
+| VANGUARD | Tram Conductor | OATHBLADE | Signal Arm: the blade of a tram signal |
+| BERSERKER | Tree Surgeon | WORLDSPLITTER | Felling Axe |
+| RANGER | Window Cleaner | GALEBOW | a bow made of cradle, rope and squeegee |
+| SHADE | Medic | TWIN_FANGS | a pair of surgical shears |
+| PYROMANCER | Beekeeper | CINDER_STAFF | Bee Smoker, burning hot |
+| STORMCALLER | Electrician | STORM_MACE | an insulator on a pole, live |
+| any | | FROSTBRAND | a burst coolant main, as a lance |
+| any | | SOUL_SCYTHE | a verge cutter |
+| any | | GRAVEHAMMER | a fire hydrant with the pipe still on |
+| any | | VOID_REPEATER | a spore sprayer |
+| any | | STARWAND | a lamplighter's pole with fireflies |
 
-- A room is somewhere the parish worked, prayed or poured, on the day the bell came through. Say what it was with one big thing, then furniture that belongs together, then something small to find.
-- Each act has one block of sixteen surfaces (`stone.py`), drawn 64 pixels across so that nothing repeats inside four blocks. Furniture is in `furniture.py`, creatures and light in `ambient.py`.
-- Words in the wall are whole lines, five blocks long, once or twice in a room (`BlockMotto`). Never as a running border.
-- Sky light is the cold colour and flame the warm one. Every room has a lit thing to walk to and dark edges.
-- Bells, ropes, chains and candle hoops are drawn by `Scenery`, which swings them; their block models are empty on purpose.
+## Words
+| Was | Is |
+|---|---|
+| boon | graft |
+| relic | lost property |
+| gold | credit |
+| bronze, shards (kept between runs) | seeds |
+| the altar, the bell (permanent upgrades) | the Seedling: a plant you grow, one graft of it for each upgrade |
+| weights, pacts (opt-in difficulty) | Complaints: things you have formally asked the city to stop holding back |
+| a run | a shift |
+| descend | go down |
 
 ## Interface
-- **Frames** are cast bronze: a heavy moulded border, gone green in the recesses, over slate. Corners carry a cast rivet, not
-  a flourish.
-- **Titles** are in bell capitals: chunky Lombardic letters like those cast onto medieval bells, in raised relief.
-- **Choosing a boon**: the offers are bells hanging from an oak headstock. The one under the cursor swings and sounds its
-  note. Picking it strikes it. The inscription (name, effect) is on a cast plate underneath.
-- **The altar** is the bell frame. The great bell hangs there broken; every permanent upgrade casts a piece back on, so
-  progress is something you can look at.
-- **Health** is a bronze trough. **The map** is a brass rubbing: pale wax on black paper, taken from the real plan of each room once somebody has been in it. A room only glimpsed is a pencilled box. **What you carry** hangs from six bells on one beam.
+- **Signs, not scrolls.** Panels are the city's own signage: dark enamel plates with a thin copper edge, chipped, with something growing
+  out of one corner. Quiet in the middle, so that words are easy to read at any size.
+- **What you hover wakes up.** It opens, turns to you or lights with sap. That is the only highlight language.
+- **Health** is sap in a glass vessel. **The map** is a transit map of the real rooms. **Choosing a graft**: three living cuttings are held out, and the one
+  under the cursor leans in. **What you carry** has grown on a figure of you.
+- One idea per screen, the main path brightest. See `FLOW.md`; the flow of screens has not changed.
 
 ## Originality
-Delve and Ravengard set the bar for finish, nothing else. We do not take their content, and that includes the parts that
-look like common fantasy: no parchment, no ravens, winged frames, rose windows or diamond slots, no hooded lantern-bearers, plate-armoured
-knights or molten knights, no gold heaps, skulls or glowing growth. The test for anything new: would it still make sense if
-the story were not about a bell? If yes, find something that would not.
+"Remember dont copy!!!" is the player's own rule. Delve and Ravengard set the bar for finish and nothing else. Nor should this look like the usual: no neon cyberpunk, no
+glowing purple fungus caves, no vines as wallpaper, no elves, no steampunk goggles and cogs, no zombies with leaves on. If it could sit unchanged in another game, it is wrong.
 
 ## Asset contract
 All under `assets/riftfall/textures/`. PNG with alpha, hard pixels, light from top left.
