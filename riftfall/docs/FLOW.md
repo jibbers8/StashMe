@@ -1,24 +1,24 @@
 # Riftfall: screens
 
-Launch to fighting in two clicks: **Play**, then the one that takes you down. Three if you want to be somebody else today.
+Launch to fighting in two clicks: **Play**, **Go down**. Three if you want to be somebody else today.
 
 ```
-Title ── Play ──────────> Who goes down? ── Go down ──> the run ── Escape ──> Pause
-  │                         │  ├ The Seedling (permanent upgrades)  ├ Resume, Build, Options
-  ├─ Continue ──────────────┼──┼────────────────────> the run       ├ Give up (asks once)
-  │                         │  ├ Complaints (opt-in difficulty)     └ Save and quit ──> Title
-  ├─ Play with friends      │  ├ Other ways (today's shift, a seed)
-  │    ├ Host ─────────────>┤  └ Records (codex, ledger)
-  │    └ Join ─────────────>┘                         the run ends ──> Summary
-  └─ Singleplayer, Multiplayer, Mods, Options,          Again ──> the run
-     Minecraft's own title, Quit                        Change class ──> Who goes down?
+Title ── Play ──────────> Who is on shift? ── Go down ──> the shift ── Escape ──> On a break
+  │                         │  ├ Seedling (permanent upgrades)      ├ Back to it, What you carry, Options
+  ├─ Continue ──────────────┼──┼────────────────────> the shift     ├ Give up (asks once)
+  │                         │  ├ Complain (opt-in difficulty)       └ Save and quit ──> Title
+  ├─ Play with friends      │  ├ Other ways (today's shift, a named one)
+  │    ├ Host ─────────────>┤  └ Records (found, your file)
+  │    └ Join ─────────────>┘                         the shift ends ──> Summary
+  └─ Singleplayer, Multiplayer, Mods, Options,          Again ──> the shift
+     Minecraft's own title, Quit                        Change class ──> Who is on shift?
                                                         Title
 ```
 
 ## Rules
 - One idea per screen. The main path is always the brightest thing on it and always answers to Enter.
 - Back is always top left and always Escape. It goes up one level, never somewhere new.
-- Everything can be reached with arrows, Tab and Enter. The mark that follows the keyboard is the same one the mouse leaves.
+- Everything can be reached with arrows, Tab and Enter. The mark that follows the keyboard is the same sap and the same open eye as the mouse gets.
 - Screens are laid out once on a 420x236 canvas and scaled by whole pixels, so GUI scale changes nothing.
   Backgrounds run to the edge of the window.
 - No world is ever shown. From Play until the first room is lit, the curtain (`Curtain`) is down.

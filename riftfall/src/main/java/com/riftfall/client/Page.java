@@ -12,7 +12,7 @@ import java.util.List;
 abstract class Page extends RiftScreen {
     static final int W = 420, H = 236;
     /** How far the trades' picture is slid up to leave room for writing, in halves of the window. */
-    static final float LIFT = .4f;
+    static final float LIFT = .37f;
     private static TradeHall hall;
     static CityScene city;
 
@@ -80,15 +80,16 @@ abstract class Page extends RiftScreen {
     @Override
     final void paint(float mx, float my) {
         if (heading != null) {
-            Draw.titleFit(heading, W / 2f, 5, 190, .9f, Draw.TALLOW, 1);
+            // The city notices which page it is, a letter at a time.
+            Draw.titleFit(heading, W / 2f, 4, 200, 1, Draw.TALLOW, 1, (age() - 3) / 11);
         }
         content(ask == null ? mx : -999, my);
         if (ask == null) return;
         Draw.rect(-ox / s, -oy / s, width / s, height / s, Draw.argb(Draw.SOOT, .72f));
         Draw.frame(74, 66, 272, 112);
-        Draw.titleFit(ask.title, W / 2f, 78, 240, 1, Draw.BRASS, 1);
+        Draw.titleFit(ask.title, W / 2f, 80, 240, 1, Draw.TALLOW, 1, 1);
         List<String> l = Draw.wrap(ask.text, 236, 1);
-        for (int i = 0; i < l.size(); i++) Draw.centered(l.get(i), W / 2f, 104 + i * 11, 1, Draw.TALLOW, 1);
+        for (int i = 0; i < l.size(); i++) Draw.centered(l.get(i), W / 2f, 105 + i * 11, 1, Draw.TALLOW, 1);
     }
 
     final void ask(Ask a) {
@@ -146,12 +147,13 @@ abstract class Page extends RiftScreen {
         return (float) mc.displayWidth / mc.displayHeight;
     }
 
-    final void bronze(int n) {
+    /** What there is to plant. */
+    final void seeds(int n) {
         Icons.named("hud/bronze", W - 22, 4, 16);
         Draw.right(Integer.toString(n), W - 25, 8, 1, Draw.BRASS);
     }
 
-    /** The one thing a page is for. Cast lettering on bright bronze. */
+    /** The one thing a page is for. It is never quite asleep. */
     abstract static class Main extends Btn {
         private final String under;
 
@@ -163,14 +165,16 @@ abstract class Page extends RiftScreen {
         @Override
         void draw(boolean hover) {
             if (enabled) {
-                float breath = hover ? .3f : .1f + .05f * (float) Math.sin(Minecraft.getSystemTime() / 420.0);
+                float breath = .1f + .05f * (float) Math.sin(Minecraft.getSystemTime() / 420.0) + .16f * wake;
                 Draw.rect(x - 2, y - 2, w + 4, h + 4, Draw.argb(Draw.BRASS, breath));
-            }
-            back(enabled);
+                Draw.plate(x, y, w, h, true);
+                Draw.runner(x + 1, y + 1, w - 2, h - 2, Draw.beat(), 14 + 10 * wake, 0xFFFFF6D2);
+            } else Draw.plateOff(x, y, w, h);
             boolean two = under != null && !under.isEmpty();
             float k = Math.min(two ? .8f : 1, (w - 16) / Math.max(1, Draw.titleWidth(label, 1)));
-            Draw.titleFit(label, x + w / 2, two ? y + 4 : y + h / 2 - 8 * k, w - 12, k, enabled ? hover ? 0xFFF4D8 : Draw.BRASS : FAINT, 1);
+            Draw.titleFit(label, x + w / 2, two ? y + 4 : y + h / 2 - 8 * k, w - 12, k, enabled ? Draw.TALLOW : FAINT, 1, enabled ? 1 : 0);
             if (two) Draw.fittedCentered(under, x + w / 2, y + h - 10, w - 12, .8f, enabled ? Draw.TALLOW : FAINT);
+            eye(x + w - 9, y + 1);
         }
     }
 

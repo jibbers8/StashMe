@@ -14,13 +14,13 @@ final class GuiPause extends Page {
 
     private abstract static class Line extends Btn {
         Line(int i, String label, int color) {
-            super(X, 74 + i * 25, WIDE, 21, label, color);
+            super(X, 76 + i * 25, WIDE, 21, label, color);
         }
     }
 
     @Override
     void arrange() {
-        btns.add(new Line(0, "Back to it", Draw.BRASS) {
+        btns.add(new Main(X, 74, WIDE, 23, "Back to it", null) {
             @Override
             void press() {
                 GuiPause.this.back();
@@ -59,8 +59,8 @@ final class GuiPause extends Page {
     }
 
     private void giveUp() {
-        ask(new Ask("Give up?", ClientState.state != null && ClientState.state.party.size() > 1 ? "You climb out and keep a share of the bronze. The others carry on without you."
-                : "The run ends here. You keep a share of the bronze, and nothing else.", new Answer(0, 2, "Give up", Draw.DANGER) {
+        ask(new Ask("Give up?", ClientState.state != null && ClientState.state.party.size() > 1 ? "You clock off and keep a share of the seeds. The others carry on without you."
+                : "The shift ends here. You keep a share of the seeds, and nothing else.", new Answer(0, 2, "Give up", Draw.DANGER) {
             @Override
             void press() {
                 mc.displayGuiScreen(null);
@@ -74,7 +74,7 @@ final class GuiPause extends Page {
             Flow.title();
             return;
         }
-        ask(new Ask("They are your guests", "This is your game, so everyone else stops too. The run is saved from the start of this floor.", new Answer(0, 2, "Save and quit", Draw.DANGER) {
+        ask(new Ask("You are the host", "This is your game, so everyone else stops too. The shift is saved from the start of this floor.", new Answer(0, 2, "Save and quit", Draw.DANGER) {
             @Override
             void press() {
                 Flow.title();
@@ -103,25 +103,26 @@ final class GuiPause extends Page {
     void content(float mx, float my) {
         ClientState.State st = ClientState.state;
         PlayerClass c = st == null ? null : st.cls;
-        Draw.title("Resting", X + Draw.titleWidth("Resting", 1.5f) / 2, 14, 1.5f, Draw.BRASS, 1);
+        float k = Draw.titleScale("On a break", 200, 1.5f), px = scale();
+        Draw.titleFit("On a break", X + Draw.titleWidth("On a break", k) / 2, 14, 200, 1.5f, Draw.TALLOW, 1, age() / 12);
+        // It has shut its eyes too, more or less.
+        Draw.eye(X + Draw.titleWidth("On a break", k) + 16, 26, 16 * Math.max(1, Math.round(px)) / px, age() < 20 ? 1 - age() / 20 : age() % 140 > 128 ? .3f : 0, mx - X - 180, my - 26, false, 1);
         if (st != null) {
             Draw.text(c.label + ", " + Menu.floor(st.floor), X, 44, 1, Draw.TALLOW, 1);
-            Draw.text(Draw.time(st.time) + "   " + st.kills + " laid down" + (st.heat > 0 ? "   weight " + st.heat : ""), X, 56, .9f, Draw.ASH, 1);
+            Draw.text(Draw.time(st.time) + "   " + st.kills + " seen to" + (st.heat > 0 ? "   " + st.heat + (st.heat == 1 ? " complaint" : " complaints") : ""), X, 56, .9f, Draw.ASH, 1);
         }
-        if (mc.isIntegratedServerRunning()) Draw.text("You come back at the start of this floor.", X, 201, .8f, Draw.ASH, 1);
-        if (Flow.address != null) Draw.text("Friends join at " + Flow.address, X, 213, .9f, Draw.TALLOW, 1);
+        if (mc.isIntegratedServerRunning()) Draw.text("You come back at the start of this floor.", X, 203, .8f, Draw.ASH, 1);
+        if (Flow.address != null) Draw.text("Friends join at " + Flow.address, X, 214, .9f, Draw.TALLOW, 1);
         if (c == null) return;
-        float x = 248, y = 74;
-        Draw.slab(x - 10, y - 10, 172, 148, .75f);
-        String[] what = {c.abilities[0].label, c.abilities[1].label, c.abilities[2].label, "Dash", "The map", "Choose a reward"};
+        float x = 248, y = 76;
+        Draw.frame(x - 12, y - 12, 176, 152);
+        String[] what = {c.abilities[0].label, c.abilities[1].label, c.abilities[2].label, "Dash", "The map", "Choose a graft"};
         for (int i = 0; i < 6; i++) {
-            float ky = y + i * 22;
+            float ky = y + i * 21.5f;
             if (i < 3) Icons.ability(c.abilities[i], x, ky, 16);
             Draw.fitted(what[i], x + (i < 3 ? 21 : 0), ky + 4, i < 3 ? 95 : 116, 1, Draw.TALLOW);
-            String k = Hints.name(i < 3 ? Keys.SKILLS[i] : i == 3 ? Keys.DASH : i == 4 ? Keys.BUILD : Keys.REWARDS);
-            float w = Math.max(16, Draw.width(k, 1) + 9);
-            Draw.plate(x + 152 - w, ky, w, 16, false);
-            Draw.centered(k, x + 152 - w / 2, ky + 4, 1, Draw.BRASS, 1);
+            String cap = Hints.name(i < 3 ? Keys.SKILLS[i] : i == 3 ? Keys.DASH : i == 4 ? Keys.BUILD : Keys.REWARDS);
+            Draw.key(cap, x + 152 - Draw.keyWidth(cap), ky + 1);
             if (i < 3 && within(mx, my, x, ky, 152, 18)) tip(java.util.Arrays.asList(c.abilities[i].label, c.abilities[i].text), Draw.BRASS);
         }
     }

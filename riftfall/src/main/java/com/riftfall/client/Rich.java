@@ -13,7 +13,7 @@ import java.util.Locale;
 final class Rich {
     static final float LINE = 9.5f;
     private static final String[] WORDS = {"burn", "chill", "freez", "frozen", "lightning", "bolt", "bleed", "hex", "crit", "shield"};
-    private static final int[] COLORS = {0xF08A50, 0x9CCBD9, 0x9CCBD9, 0x9CCBD9, 0xE9CF5B, 0xE9CF5B, 0xE06A58, 0xB5A8D2, Draw.BRASS, 0x8FB9C4};
+    private static final int[] COLORS = {0xF0A030, 0x8FD0E0, 0x8FD0E0, 0x8FD0E0, 0xE9E05B, 0xE9E05B, 0xE8685C, 0xB79ADD, Draw.BRASS, 0xD6BE8A};
     private static final int PLAIN = -1;
 
     private static final class Piece {

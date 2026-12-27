@@ -122,9 +122,9 @@ final class GuiTitle extends RiftScreen {
     @Override
     void paint(float mx, float my) {
         float in = Draw.clamp((age() - 3) / 12, 0, 1);
-        Draw.title("Riftfall", X + 74, 22, Math.min(2, 148 / Draw.titleWidth("Riftfall", 1)), Draw.BRASS, in);
-        Draw.rect(X, 57, 148 * in, 1, 0xFF000000 | Draw.BRONZE);
-        Draw.fitted("Nobody ever told it to stop.", X, 63, 148, 1, Draw.TALLOW);
+        Draw.titleFit("Riftfall", X + 74, 22, 156, 2, Draw.TALLOW, in, (age() - 6) / 18);
+        Draw.rule(X + 74, 53, 148 * in, 1);
+        Draw.fitted("Nobody ever told it to stop.", X, 63, 148, 1, Draw.ASH);
         if (note != null && !note.isEmpty()) {
             float w = Math.min(392, Draw.width(note, 1));
             Draw.slab(X - 5, 220, w + 10, 15, .85f);

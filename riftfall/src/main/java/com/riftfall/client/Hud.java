@@ -24,10 +24,13 @@ import java.util.List;
  * In-run overlay. Everything needed mid-fight sits in one row at the bottom centre: two skills, health with the dash
  * under it and whatever is on you above it, then the ultimate. Run info and party go top left, the boss or the
  * objective top centre, the map top right. The hotbar is hidden, since a run has only the one weapon in it.
+ *
+ * Whatever is lit is ready and whatever is moving is alive: health is sap in a tube, the dash is pods on a stem, a skill that is recovering
+ * has its lids shut over it, and the ultimate is a bud.
  */
 final class Hud {
-    private static final int CHAT_TOP = 122, PARTY_TOP = 46;
-    private static final int HEALTH = 0xB04A38, HEALED = 0x6FA68F, SHIELD = 0x8FB9C4;
+    private static final int CHAT_TOP = 122, PARTY_TOP = 48;
+    private static final int HEALTH = 0xC23A34, HEALED = 0x8CC95E, SHIELD = 0xB9A06C;
     private static final int[] HEARD = new int[Patron.values().length];
     private static final float[] DENIED = {-100, -100, -100}, READY = {-100, -100, -100};
     private static final boolean[] WAS_READY = {true, true, true};
@@ -38,12 +41,21 @@ final class Hud {
     private static String shownBossName, note;
     private static int noteColor;
     private static float noteAt = -100;
+    /** How far the top of the sap has been thrown out of true, and how fast it is coming back. */
+    private static float slosh, sloshing, lastBeat;
+    private static double lastX, lastZ;
+    private static float swayed;
+    /** What the sign says, and when it last turned over. */
+    private static String objective = "", told = "";
+    private static float turnedAt = -100, bossAt = -100, bossEye, petals;
 
     private Hud() {}
 
     static void reset() {
         shownUlt = 0;
         shownBossName = null;
+        objective = "";
+        petals = bossEye = 0;
         lastHealth = lastGold = -1;
         Arrays.fill(WAS_READY, true);
     }
@@ -82,7 +94,7 @@ final class Hud {
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
         else {
-            title(w, h);
+            title(s, w, h);
             rewards(mc, s, w, h);
         }
         Draw.end();
@@ -104,43 +116,46 @@ final class Hud {
     // ---- corners
 
     private static void info(State s, float width) {
-        int[] boons = heard();
-        boolean any = boons != null;
-        int soot = Draw.argb(Draw.SOOT, .78f), clear = Draw.argb(Draw.SOOT, .1f);
-        Draw.gradient(2, 2, width + 6, any ? 40 : 27, soot, clear, clear, soot);
-        Draw.rect(2, 2, 1.5, any ? 40 : 27, 0xFF000000 | Draw.BRONZE);
-        Draw.fitted(s.title, 7, 5, width - 4, 1f, Draw.TALLOW);
+        int[] grafts = heard();
+        boolean any = grafts != null;
+        int soot = Draw.argb(Draw.SOOT, .8f), clear = Draw.argb(Draw.SOOT, .1f);
+        Draw.gradient(14, 3, width - 6, any ? 41 : 23, soot, clear, clear, soot);
+        // Which stop this is, on a sign of its own.
+        String stop = Integer.toString(s.floor + 1);
+        Draw.plate(2, 2, 24, 25, false);
+        Draw.titleFit(stop, 14, 6, 20, 1, Draw.TALLOW, 1, 1);
+        Draw.fitted(s.title, 30, 5, width - 26, 1f, Draw.TALLOW);
 
         float now = ClientState.now();
         if (lastGold >= 0 && s.gold > lastGold) goldAt = now;
         lastGold = s.gold;
         float jump = Draw.clamp(1 - (now - goldAt) / 7, 0, 1);
-        Icons.named("hud/gold", 6, 15 - 2 * jump, 10);
+        Icons.named("hud/gold", 29, 15 - 2 * jump, 10);
         String gold = Integer.toString(s.gold);
-        Draw.text(gold, 18, 16, Draw.mix(Draw.BRASS, 0xFFFFFF, jump * .7f));
-        float x = 18 + Draw.width(gold, 1) + 7;
-        if (width >= 84) {
-            String time = Draw.time(s.time + (int) ClientState.sinceState());
+        Draw.text(gold, 41, 16, Draw.mix(Draw.BRASS, 0xFFFFFF, jump * .7f));
+        float x = 41 + Draw.width(gold, 1) + 7;
+        String time = Draw.time(s.time + (int) ClientState.sinceState());
+        if (x + Draw.width(time, 1) < width + 6) {
             Draw.text(time, x, 16, Draw.ASH);
             x += Draw.width(time, 1) + 7;
         }
-        if (s.heat > 0 && x + 20 < width + 6) {
+        if (s.heat > 0 && x + 20 < width + 10) {
             Icons.named("hud/weight", x, 15, 10);
             Draw.text(Integer.toString(s.heat), x + 12, 16, 0xE08A78);
         }
         if (!any) return;
-        x = 6;
+        x = 4;
         float each = Math.min(21, width / Patron.values().length);
         for (Patron p : Patron.values()) {
-            int n = boons[p.ordinal()];
+            int n = grafts[p.ordinal()];
             if (n == 0) continue;
-            Draw.crest(p, x, 28, 12, p.color, 1);
-            Draw.text(Integer.toString(n), x + 12, 32, .7f, Draw.TALLOW, 1f);
+            Draw.crest(p, x, 30, 12, p.color, 1);
+            Draw.text(Integer.toString(n), x + 13, 33, .8f, Draw.TALLOW, 1f);
             x += each;
         }
     }
 
-    /** Boons held from each bell, or null before the first. A chord counts for both. */
+    /** Grafts held from each system, or null before the first. A hybrid counts for both. */
     static int[] heard() {
         ClientState.BuildView b = ClientState.build;
         if (b == null || b.boons.isEmpty()) return null;
@@ -163,8 +178,8 @@ final class Hud {
             if (m.name.equals(me)) continue;
             float y = PARTY_TOP + n++ * 22, f = m.hp / m.max;
             boolean low = !m.downed && f < .3f;
-            Draw.rect(2, y, bar + 27, 20, Draw.argb(m.downed ? 0x3A0C08 : Draw.SOOT, .7f));
-            Draw.rect(2, y, 1.5, 20, 0xFF000000 | (m.cls == null ? Draw.BRONZE : m.cls.color));
+            Draw.rect(2, y, bar + 27, 20, Draw.argb(m.downed ? 0x3A0C08 : Draw.SOOT, .75f));
+            Draw.rect(2, y, 2, 20, 0xFF000000 | (m.cls == null ? Draw.BRONZE : m.cls.color));
             if (m.cls != null) Icons.named(Icons.key(m.cls.abilities[2]), 5, y + 2, 16, m.downed ? 0x777777 : 0xFFFFFF, 1);
             Draw.fitted(m.name, 24, y + 2, m.downed ? bar - 22 : bar, 1f, m.downed ? Draw.ASH : Draw.TALLOW);
             if (m.downed) {
@@ -188,82 +203,119 @@ final class Hud {
         float ease = Math.abs(ax - mapX) + Math.abs(az - mapZ) > 1.5f ? 1 : Math.min(1, dt * .45f);
         mapX += (ax - mapX) * ease;
         mapZ += (az - mapZ) * ease;
-        Draw.sheet(x, y, size, size);
-        Draw.clip(x + 1, y + 1, size - 2, size - 2, factor);
+        Draw.plate(x, y, size, size, false);
+        Draw.clip(x + 2, y + 2, size - 4, size - 4, factor);
         new RoomMap(ClientState.map, s, x, y, size, size, size * .37f, mapX, mapZ, factor).draw(null, false);
         Draw.unclip();
-        Draw.sheetRim(x, y, size, size, 7);
+        Draw.rim(x, y, size, size);
         String key = Keys.name(Keys.BUILD);
-        Draw.right(key, w - 5, y + size + 4, .7f, Draw.ASH);
+        Draw.right(key, w - 6, y + size + 3, .8f, Draw.ASH);
     }
 
     /** Easy to miss in a corner, so between fights it is put where the player is looking. */
     private static void rewards(Minecraft mc, State s, int w, int h) {
         if (s.pending <= 0 || mc.currentScreen != null) return;
-        String key = Keys.name(Keys.REWARDS), text = s.pending == 1 ? "An offer is waiting" : s.pending + " offers are waiting";
+        String key = Keys.name(Keys.REWARDS), text = s.pending == 1 ? "A graft is waiting" : s.pending + " grafts are waiting";
         // Beneath the map, out of the way of the room, and larger once there is time to stop and answer.
         float size = s.fight ? 14 : 18, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16;
         Icons.named("choice/patron", x, y, size);
         if (s.fight) {
-            Draw.right(s.pending + "  " + key, x - 2, y + 4, .8f, Draw.ASH);
+            float left = x - Draw.keyWidth(key) - 2;
+            Draw.key(key, left, y + 1);
+            if (s.pending > 1) Draw.right(Integer.toString(s.pending), left - 4, y + 4, 1, Draw.TALLOW);
             return;
         }
-        float kw = Math.max(14, Draw.width(key, 1) + 9);
-        key(key, x - kw - 3, y + 3, kw, Draw.pulse(30) > .5f);
-        Draw.right(text, x - kw - 8, y + 5, .9f, Draw.TALLOW);
-    }
-
-    /** A key cap. */
-    private static void key(String name, float x, float y, float w, boolean lit) {
-        Draw.rect(x, y, w, 13, 0xFF000000 | Draw.SOOT);
-        Draw.rect(x + 1, y + 1, w - 2, 10, 0xFF000000 | (lit ? Draw.BRASS : Draw.BRONZE_LIGHT));
-        float k = Draw.fit(name, w - 4, 1f), at = x + w / 2 - Draw.width(name, k) / 2;
-        Draw.font().drawString(name, (int) at, (int) (y + 2.5f), 0xFF000000 | Draw.SOOT);
-        GlStateManager.color(1f, 1f, 1f, 1f);
+        float kw = Draw.keyWidth(key), all = Draw.width(text, 1) + kw + 9;
+        Draw.rect(x - all - 6, y + 1, all + size + 9, 17, Draw.argb(Draw.SOOT, .72f));
+        Draw.rect(x - all - 6, y + 17, all + size + 9, 1, 0xFF000000 | Draw.BRASS);
+        Draw.key(key, x - kw - 3, y + 2 - Math.round(Draw.pulse(20)));
+        Draw.right(text, x - kw - 8, y + 5, 1, Draw.TALLOW);
     }
 
     // ---- top centre
 
     private static void top(State s, float cx, float width, int factor, float dt) {
-        float y = 5;
+        float y = 5, now = ClientState.now();
         if (s.bossName != null) {
             float f = Draw.clamp(s.bossHp / s.bossMax, 0, 1);
             if (!s.bossName.equals(shownBossName)) {
                 shownBossName = s.bossName;
                 shownBoss = 0;
+                bossAt = now;
                 ghostBoss = f;
             }
             shownBoss += (f - shownBoss) * Math.min(1, dt * .35f);
             ghostBoss = Math.max(f, ghostBoss - dt * .008f);
             boolean worse = s.bossPhase >= 2;
-            // Only the name: "The Sexton, still keeping the hours" is unreadable at this size.
+            // Only the name, whatever else it calls itself: the rest is unreadable at this size.
             int comma = s.bossName.indexOf(',');
-            Draw.titleFit(comma < 0 ? s.bossName : s.bossName.substring(0, comma), cx, y - 2, width, .8f, worse ? Draw.mix(Draw.DANGER, Draw.TALLOW, .35f) : Draw.TALLOW, 1);
-            y += 13;
-            float x = cx - width / 2, in = width - 4;
-            Draw.bar(x, y, width, 12, ghostBoss, Draw.TALLOW);
-            Draw.fill(x + 2, y + 2, in * shownBoss, 8, worse ? Draw.DANGER : HEALTH);
-            for (int i = 1; i < 4; i++) Draw.rect(x + 2 + in * i / 4, y + 2, 1, i == 2 ? 8 : 3, Draw.argb(i == 2 ? worse ? Draw.SOOT : Draw.BRASS : Draw.SOOT, .8f));
+            String name = comma < 0 ? s.bossName : s.bossName.substring(0, comma);
+            Draw.titleFit(name, cx, y - 2, width, .8f, worse ? Draw.DANGER : Draw.TALLOW, 1, worse ? 1 : (now - bossAt) / 14);
             y += 15;
+            float x = cx - width / 2, in = width - 8;
+            int thorn = 0xFF000000 | (worse ? 0x7C2222 : Draw.BRONZE_DARK);
+            for (int i = 1; i < 12; i++) {
+                float tx = x + width * i / 12, len = i % 2 == 0 ? 4 : 3;
+                if (Math.abs(tx - cx) < 9) continue;
+                Draw.rect(tx - 1.5, y - 1, 3, 1, thorn);
+                Draw.rect(tx - .5, y - len, 1, len, thorn);
+                Draw.rect(tx + 2.5, y + 12, 3, 1, thorn);
+                Draw.rect(tx + 3.5, y + 12, 1, len, thorn);
+            }
+            Draw.glass(x, y, width, 12);
+            Draw.rect(x + 4, y + 2, in * ghostBoss, 8, 0xFFB09478);
+            liquid(x + 4, y + 2, in, 8, shownBoss, worse ? 0xE0362C : 0xA3302C, 0, worse ? 2 : 1);
+            Draw.shine(x, y, width, 12);
+            for (int i = 1; i < 4; i += 2) Draw.rect(x + 4 + in * i / 4, y + 2, 1, 3, Draw.argb(Draw.SOOT, .8f));
+            // The halfway mark is an eye. It opens when that is passed.
+            bossEye += ((worse ? 1 : 0) - bossEye) * Math.min(1, dt * .2f);
+            float px = factor, size = 16 * Math.max(1, Math.round(px * 1.1f)) / px;
+            Draw.eye(cx, y + 6, size, worse && Draw.blinks(1) ? .2f : bossEye, 0, 40, true, 1);
+            y += 17;
             float icon = Icons.snap(16, factor);
             WorldFx.bossStatuses(cx, y, icon);
             if (!s.objective.isEmpty()) y += icon + 5;
         } else shownBossName = null;
-        if (s.objective.isEmpty()) return;
-        // "Wave 2 of 3  -  5 left": what to do, then how much of it there is.
-        int cut = s.objective.indexOf("  -  ");
-        String what = cut < 0 ? s.objective : s.objective.substring(0, cut), left = cut < 0 ? "" : s.objective.substring(cut + 5);
-        float a = Draw.width(what, 1), b = left.isEmpty() ? 0 : Draw.width(left, 1) + 8, k = Math.min(1, (width + 20) / (a + b)), x = cx - (a + b) * k / 2;
-        int soot = Draw.argb(Draw.SOOT, .7f), clear = Draw.argb(Draw.SOOT, 0);
-        float half = (a + b) * k / 2 + 24, tall = s.progress >= 0 ? 20 : 13;
-        Draw.gradient(cx - half, y - 3, half, tall, clear, soot, soot, clear);
-        Draw.gradient(cx, y - 3, half, tall, soot, clear, clear, soot);
-        Draw.text(what, x, y, k, s.fight ? Draw.TALLOW : Draw.ASH, 1f);
-        if (!left.isEmpty()) Draw.text(left, x + (a + 8) * k, y, k, Draw.BRASS, 1f);
-        if (s.progress >= 0) {
-            float bw = Math.min(width * .6f, 120);
-            Draw.bar(cx - bw / 2, y + 11, bw, 5, s.progress, Draw.BRONZE_LIGHT);
+        if (!s.objective.equals(objective)) {
+            // Only a different job turns the sign over. A smaller number on the same one is just written in.
+            if (!kind(s.objective).equals(kind(objective))) {
+                told = objective;
+                turnedAt = now;
+            }
+            objective = s.objective;
         }
+        float turn = Draw.clamp((now - turnedAt) / 8, 0, 1);
+        String shows = turn < .5f ? told : s.objective;
+        topEnds = s.bossName == null ? 0 : s.objective.isEmpty() ? y + 21 : y;
+        if (shows.isEmpty() || addressed(s)) return;
+        topEnds = y + (s.progress >= 0 ? 25 : 17);
+        sign(s, shows, cx, y, width, (float) Math.abs(Math.cos(turn * Math.PI)), now);
+    }
+
+    private static String kind(String s) {
+        int cut = s.indexOf("  -  ");
+        return cut < 0 ? s : s.substring(0, cut);
+    }
+
+    /** "Wave 2 of 3  -  5 left": what to do, then how much of it there is. On a sign hung from two stems, which turns over for a new one. */
+    private static void sign(State s, String text, float cx, float y, float width, float squash, float now) {
+        int cut = text.indexOf("  -  ");
+        String what = kind(text), left = cut < 0 ? "" : text.substring(cut + 5);
+        boolean bar = s.progress >= 0;
+        float a = Draw.width(what, 1), b = left.isEmpty() ? 0 : Draw.width(left, 1) + 8, k = Math.min(1, (width + 10) / (a + b)), half = Math.round(Math.max((a + b) * k / 2 + 9, bar ? 50 : 0)), tall = bar ? 25 : 17;
+        if (s.bossName == null) for (int i = -1; i <= 1; i += 2) {
+            Draw.rect(cx + i * (half - 10) - 1, 0, 3, y + 1, 0xFF000000 | Draw.SOOT);
+            Draw.rect(cx + i * (half - 10), 0, 1, y + 1, 0xFF000000 | Draw.BRONZE);
+        }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0, y, 0);
+        GlStateManager.scale(1, Math.max(.06f, squash), 1);
+        Draw.plate(cx - half, 0, half * 2, tall, false);
+        float x = cx - (a + b) * k / 2;
+        Draw.text(what, x, 5 + 4 * (1 - k), k, s.fight ? Draw.TALLOW : Draw.ASH, 1f);
+        if (!left.isEmpty()) Draw.text(left, x + (a + 8) * k, 5 + 4 * (1 - k), k, Draw.BRASS, 1f);
+        if (bar) Draw.bar(cx - half + 6, 16, half * 2 - 12, 5, s.progress, 0xEA8A1F);
+        GlStateManager.popMatrix();
     }
 
     // ---- bottom centre
@@ -274,12 +326,13 @@ final class Hud {
         float bar = Math.min(176, w - 2 * slot - big - 24), total = 2 * slot + 3 + bar + big + 10, x = Math.round(w / 2f - total / 2), base = h - 5;
         for (int i = 0; i < 2; i++) skill(s, i, x + i * (slot + 3), base - slot, slot, skill);
         float hx = x + 2 * slot + 8;
+        corolla(hx + bar + 5 + big / 2, base - big / 2, big, factor);
         health(mc, hx, base - 25, bar, dt);
         dash(s, hx, base - 8, bar);
         ultimate(s, hx + bar + 5, base - big, big, great, dt);
         statuses(s, hx, base - 27, bar, factor);
         float age = ClientState.now() - noteAt;
-        if (note != null && age < 22) Draw.centered(note, hx + bar / 2, base - 58 - Math.min(6, age), 1f, noteColor, Draw.clamp((22 - age) / 8, 0, 1));
+        if (note != null && age < 22) Draw.centered(note, hx + bar / 2, base - 60 - Math.min(6, age), 1f, noteColor, Draw.clamp((22 - age) / 8, 0, 1));
     }
 
     private static void health(Minecraft mc, float x, float y, float width, float dt) {
@@ -302,24 +355,98 @@ final class Hud {
         float blow = Draw.clamp(1 - (now - hurtAt) / 6, 0, 1), mend = Draw.clamp(1 - (now - healAt) / 14, 0, 1);
         if (blow > 0) x += Math.sin(now * 2.6f) * 3 * blow * Math.min(1, .4f + hurt / max * 3);
         boolean low = f < .3f;
-        if (low) Draw.outline(x - 1, y - 1, width + 2, 16, 1, Draw.argb(Draw.DANGER, .35f + .65f * Draw.pulse(16)));
-        Draw.bar(x, y, width, 14, shownHealth, 0xA89C80);
-        int fill = low ? Draw.mix(HEALTH, Draw.DANGER, Draw.pulse(16)) : HEALTH;
-        fill = Draw.mix(fill, HEALED, mend * .7f);
-        Draw.fill(x + 2, y + 2, (width - 4) * f, 10, Draw.mix(fill, 0xFFFFFF, blow * .7f));
-        if (extra > 0) {
-            float sw = (width - 4) * Math.min(1, extra / max);
-            Draw.fill(x + 2, y + 2, sw, 4, SHIELD);
-            Draw.rect(x + 2 + sw - 1, y + 2, 1, 10, 0xFF000000 | SHIELD);
+        if (low && now - lastBeat > 26 && f > 0) {
+            lastBeat = now;
+            Draw.sound("heart", .3f, 1.1f - f);
+        }
+        slosh(mc, dt, blow, mend);
+        float thump = low ? thump(now) : 0;
+        if (low) Draw.outline(x - 1, y - 1, width + 2, 16, 1, Draw.argb(Draw.DANGER, .35f + .65f * thump));
+        Draw.glass(x, y, width, 14);
+        float in = width - 8, at = x + 4;
+        Draw.rect(at, y + 2, in * shownHealth, 10, 0xFF8F6E58);
+        int fill = low ? Draw.mix(HEALTH, 0xFF4A3A, thump) : HEALTH;
+        fill = Draw.mix(fill, 0xFFB09A, blow * .7f);
+        liquid(at, y + 2, in, 10, f, fill, slosh, low ? 2 : 1);
+        // What has just been put back is still green.
+        float back = Math.min(f, healed / max);
+        if (mend > 0) Draw.rect(at + in * (f - back), y + 2, in * back, 10, Draw.argb(HEALED, .7f * mend));
+        if (extra > 0) bark(at, y + 1, in * Math.min(1, extra / max));
+        Draw.shine(x, y, width, 14);
+        if (f < .45f) {
+            // Never through the number.
+            float side = width * .36f, a = Draw.clamp((.45f - f) / .2f, 0, 1);
+            Draw.cracks(x, y + 1, side, 12, a);
+            Draw.cracks(x + width - side, y + 1, side, 12, a);
+        }
+        if (low) for (int i = 0; i < 2; i++) {
+            // It has started to come out of the cracks.
+            float t = (now * .045f + i * .5f) % 1, dx = Math.round(x + width * (.2f + .33f * i));
+            Draw.rect(dx, y + 12 + t * t * 13, 2, t < .15f ? 1 : 3, Draw.argb(fill, 1 - t * t));
         }
         String t = (int) Math.ceil(hp) + " / " + (int) Math.ceil(max);
         float tw = Draw.width(t, 1), tx = x + width / 2 - (tw + (extra > 0 ? 16 : 0)) / 2;
-        Draw.text(t, tx, y + 3, Draw.TALLOW);
-        if (extra > 0) Draw.text("+" + (int) Math.ceil(extra), tx + tw + 3, y + 3, 0xC4E4EC);
-        if (now - hurtAt < 24) Draw.text("-" + Stat.trim(hurt), x + 5, y + 3, 1f, 0xFFB4A0, Draw.clamp((24 - now + hurtAt) / 8, 0, 1));
+        Draw.text(t, tx, y + 3, 0xFFF6E2);
+        if (extra > 0) Draw.text("+" + (int) Math.ceil(extra), tx + tw + 3, y + 3, 0xF0DDAA);
+        if (now - hurtAt < 24) Draw.text("-" + Stat.trim(hurt), x + 7, y + 3, 1f, 0xFFC4B0, Draw.clamp((24 - now + hurtAt) / 8, 0, 1));
         if (now - healAt < 24) {
             String g = "+" + Stat.trim(healed);
-            Draw.text(g, x + width - 5 - Draw.width(g, 1), y + 3, 1f, 0xB8E4CF, Draw.clamp((24 - now + healAt) / 8, 0, 1));
+            Draw.text(g, x + width - 7 - Draw.width(g, 1), y + 3, 1f, 0xD8F2B0, Draw.clamp((24 - now + healAt) / 8, 0, 1));
+        }
+    }
+
+    /** Two knocks close together and a rest, 0 to 1. */
+    private static float thump(float now) {
+        float t = (now - lastBeat) / 26, a = Math.max(0, 1 - Math.abs(t - .08f) / .1f), b = Math.max(0, 1 - Math.abs(t - .3f) / .12f);
+        return Math.max(a, b * .75f);
+    }
+
+    /** Thrown about by running, turning and being hit. */
+    private static void slosh(Minecraft mc, float dt, float blow, float mend) {
+        double dx = mc.thePlayer.posX - lastX, dz = mc.thePlayer.posZ - lastZ, yaw = Math.toRadians(mc.thePlayer.rotationYaw);
+        lastX = mc.thePlayer.posX;
+        lastZ = mc.thePlayer.posZ;
+        float side = dt <= 0 ? swayed : (float) Draw.clamp((float) ((dx * Math.cos(yaw) + dz * Math.sin(yaw)) / dt), -.6f, .6f);
+        sloshing += (side - swayed) * 5 + (blow > .9f ? .5f : 0) * dt - mend * .02f * dt;
+        swayed = side;
+        for (float left = Math.min(5, dt); left > 0; left -= .5f) {
+            float d = Math.min(.5f, left);
+            sloshing += (-.16f * slosh - .09f * sloshing) * d;
+            slosh = Draw.clamp(slosh + sloshing * d, -4, 4);
+        }
+    }
+
+    /** Something thick lying in a tube: dark underneath, a curved face at the end of it, bubbles, and a brighter band each time it is pumped. */
+    private static void liquid(float x, float y, float w, float h, float f, int rgb, float lean, int rush) {
+        if (f <= 0) return;
+        float end = w * Math.min(1, f), beat = (Draw.beat() * rush) % 1, band = beat * (w + 40) - 20;
+        int rows = Math.round(h);
+        for (int i = 0; i < rows; i++) {
+            float v = (i + .5f) / rows, bulge = (float) Math.sqrt(Math.max(0, 1 - (2 * v - 1) * (2 * v - 1))) * 2.5f - 1.5f;
+            float to = f >= .995f ? w : Draw.clamp(end + bulge + lean * (1 - 2 * v), Math.min(2, end), w);
+            int c = v < .16f ? Draw.mix(rgb, 0xFFFFFF, .38f) : v < .36f ? Draw.mix(rgb, 0xFFFFFF, .14f) : v > .84f ? Draw.mix(rgb, Draw.SOOT, .5f) : v > .62f ? Draw.mix(rgb, Draw.SOOT, .25f) : rgb;
+            Draw.rect(x, y + i * h / rows, to, h / rows, 0xFF000000 | c);
+            float from = Math.max(0, band - 9 + i * .8f), until = Math.min(to, band + 5 + i * .8f);
+            if (until > from) Draw.rect(x + from, y + i * h / rows, until - from, h / rows, Draw.argb(0xFFC9A0, .22f));
+            // Its face, where there is still some way for it to go.
+            if (f < .995f && to > 3) Draw.rect(x + to - 1, y + i * h / rows, 1, h / rows, Draw.argb(0xFFD9C4, .55f));
+        }
+        float now = ClientState.now();
+        for (int i = 0; i < 6; i++) {
+            float t = (now * (.004f + i % 3 * .0016f) + i * .29f) % 1, bx = w * t;
+            if (bx < end - 4) Draw.rect(x + Math.round(bx), y + 2 + (i * 5 + 1) % Math.max(1, rows - 4), 1, 1, Draw.argb(0xFFE2D0, .7f));
+        }
+    }
+
+    /** What is keeping some of it off you has grown over the glass, a plate at a time. */
+    private static void bark(float x, float y, float w) {
+        for (float i = 0; i < w; i += 9) {
+            float n = Math.min(8, w - i);
+            int k = (int) (i / 9) % 3;
+            Draw.rect(x + i, y, n, 5 + k % 2, 0xFF000000 | Draw.SOOT);
+            Draw.rect(x + i, y, n, 4 + k % 2, 0xFF000000 | (k == 1 ? 0x9A8152 : SHIELD));
+            Draw.rect(x + i, y, n, 1, 0xFFE6D3A0);
+            if (n > 4) Draw.rect(x + i + 2 + k, y + 2, 2, 1, 0xFF6B5636);
         }
     }
 
@@ -329,7 +456,7 @@ final class Hud {
         boolean ready = left <= 0;
         if (ready && !WAS_READY[i]) {
             READY[i] = now;
-            Draw.ring("bell", .12f, 2f);
+            Draw.sound("blink", .5f, 1.3f);
         }
         WAS_READY[i] = ready;
         float shine = Draw.clamp(1 - (now - READY[i]) / 9, 0, 1), flash = Draw.clamp(1 - (now - DENIED[i]) / 8, 0, 1);
@@ -338,27 +465,51 @@ final class Hud {
             Draw.outline(x - o, y - o, size + 2 * o, size + 2 * o, 1.5, Draw.argb(Draw.BRASS, shine));
         }
         Draw.plate(x, y, size, size, ready);
-        Icons.named(Icons.key(a), x + in, y + in, icon, ready ? 0xFFFFFF : 0x9A9A94, 1);
+        Icons.named(Icons.key(a), x + in, y + in, icon, ready ? 0xFFFFFF : 0xB4B8B0, 1);
         if (shine > 0) Draw.rect(x + 3, y + 3, size - 6, size - 6, Draw.argb(0xFFF6DC, shine * .55f));
         if (left > 0) {
-            Draw.sweep(x + 2, y + 2, size - 4, left / Math.max(1, s.cdMax[i]), Draw.argb(Draw.SOOT, .72f));
+            lids(x + 2, y + 2, size - 4, Math.min(1, left / Math.max(1, s.cdMax[i])), flash);
             String t = left >= 100 ? Integer.toString((int) Math.ceil(left / 20)) : tenths(left);
+            float half = Math.min(size / 2 - 2, Draw.width(t, 1) / 2 + 2);
+            Draw.rect(x + size / 2 - half, y + size / 2 - 6, half * 2, 11, Draw.argb(Draw.SOOT, .8f));
             Draw.centered(t, x + size / 2 + .5f, y + size / 2 - 4, 1f, Draw.TALLOW, 1f);
         }
-        if (flash > 0) Draw.rect(x + 2, y + 2, size - 4, size - 4, Draw.argb(Draw.DANGER, flash * .55f));
+        if (flash > 0) Draw.rect(x + 2, y + 2, size - 4, size - 4, Draw.argb(Draw.DANGER, flash * .45f));
         keyName(Keys.name(Keys.SKILLS[i]), x, y, size, ready);
     }
 
-    /** Fills with hot metal from the bottom, and rings when it is full. */
+    /** Two leaves shut over something that is resting. What can be seen between them is how far it has got. */
+    private static void lids(float x, float y, float side, float shut, float flash) {
+        float half = side / 2 * shut;
+        int dark = 0xFF14271C, mid = 0xFF22432C, rib = 0xFF2F5A38, edge = 0xFF000000 | Draw.mix(0x9C2E28, 0xFF7A60, flash);
+        if (half < .5f) return;
+        for (int k = 0; k < 2; k++) {
+            float top = k == 0 ? y : y + side - half;
+            Draw.rect(x, top, side, half, mid);
+            Draw.rect(x, k == 0 ? top : top + half - Math.min(3, half), side, Math.min(3, half), dark);
+            for (float i = side / 8; i < side; i += side / 4) Draw.rect(x + i - .5, top, 1, half, rib);
+            Draw.rect(x, k == 0 ? top + half - 1 : top, side, 1, edge);
+        }
+    }
+
+    /** The petals round the ultimate: only there once it is full, and never quite still. */
+    private static void corolla(float cx, float cy, float slot, int factor) {
+        if (petals < .1f) return;
+        float size = 64 * Math.max(1, Math.round(slot * 1.75f * factor / 64)) / factor;
+        Draw.corolla(petals < .5f ? 0 : petals < .9f ? 1 : 2, cx, cy, size, 1);
+    }
+
+    /** A bud that fills with sap from the bottom, and opens when it is full. */
     private static void ultimate(State s, float x, float y, float size, float icon, float dt) {
         float now = ClientState.now(), in = (size - icon) / 2, flash = Draw.clamp(1 - (now - DENIED[2]) / 8, 0, 1);
         shownUlt = s.ult < shownUlt - .3f ? s.ult : shownUlt + (s.ult - shownUlt) * Math.min(1, dt * .3f);
         boolean ready = s.ult >= 1;
         if (ready && !WAS_READY[2]) {
             READY[2] = now;
-            Draw.ring("bell", .7f, .75f);
+            Draw.sound("grow", .8f, 1.1f);
         }
         WAS_READY[2] = ready;
+        petals += ((ready ? 1 : 0) - petals) * Math.min(1, dt * .25f);
         float shine = Draw.clamp(1 - (now - READY[2]) / 16, 0, 1);
         if (shine > 0)
             for (int i = 0; i < 2; i++) {
@@ -366,43 +517,53 @@ final class Hud {
                 Draw.outline(x - o, y - o, size + 2 * o, size + 2 * o, 2, Draw.argb(i == 0 ? 0xFFF3C4 : s.cls.color, shine * .8f));
             }
         if (ready) {
-            // A slow swell of the class's colour behind the slot, so that it can be seen without being looked at.
-            float o = 1 + 2 * Draw.pulse(24);
-            Draw.rect(x - o, y - o, size + 2 * o, size + 2 * o, Draw.argb(s.cls.color, .75f));
+            // A slow swell of the class's colour round the slot, so that it can be seen without being looked at.
+            float o = 1 + 1.5f * Draw.pulse(24);
+            Draw.rect(x - o, y - o, size + 2 * o, size + 2 * o, Draw.argb(s.cls.color, .85f));
         }
         Draw.plate(x, y, size, size, ready);
-        float f = Draw.clamp(shownUlt, 0, 1), inner = size - 4, line = y + 2 + inner * (1 - f);
-        if (!ready) Draw.gradient(x + 2, line, inner, inner * f, Draw.argb(0xE8743B, .75f), Draw.argb(0xE8743B, .75f), Draw.argb(0x7A1F0C, .85f), Draw.argb(0x7A1F0C, .85f));
-        Icons.named(Icons.key(s.cls.abilities[2]), x + in, y + in, icon, ready ? 0xFFFFFF : 0x8C8C86, 1);
+        float f = Draw.clamp(shownUlt, 0, 1), inner = size - 4;
         if (!ready) {
-            Draw.rect(x + 2, y + 2, inner, inner * (1 - f), Draw.argb(Draw.SOOT, .5f));
-            if (f > .02f) Draw.rect(x + 2, line, inner, 1, Draw.argb(0xFBD873, .7f + .3f * Draw.pulse(12)));
+            sap(x + 2, y + 2, inner, f, now);
+            Icons.named(Icons.key(s.cls.abilities[2]), x + in, y + in, icon, 0x9C9C96, 1);
+            Draw.rect(x + 2, y + 2, inner, inner * (1 - f), Draw.argb(Draw.SOOT, .45f));
             Draw.centered((int) (s.ult * 100) + "%", x + size / 2, y + size / 2 - 4, 1f, Draw.TALLOW, 1f);
         } else {
+            Icons.named(Icons.key(s.cls.abilities[2]), x + in, y + in, icon);
             // Light running along the rim.
-            float run = now * 2.2f % (4 * inner);
-            for (int i = 0; i < 2; i++, run = (run + 2 * inner) % (4 * inner)) glint(x + 2, y + 2, inner, run);
+            Draw.runner(x + 2, y + 2, inner, inner, now * .0125f, inner * .3f, 0xFFFFF3C4);
+            Draw.runner(x + 2, y + 2, inner, inner, now * .0125f + .5f, inner * .3f, 0xFFFFF3C4);
             if (shine > 0) Draw.rect(x + 3, y + 3, size - 6, size - 6, Draw.argb(0xFFF6DC, shine * .7f));
         }
         if (flash > 0) Draw.rect(x + 2, y + 2, inner, inner, Draw.argb(Draw.DANGER, flash * .55f));
         keyName(Keys.name(Keys.SKILLS[2]), x, y, size, ready);
     }
 
-    private static void glint(float x, float y, float side, float at) {
-        float l = side * .3f, t = at % side, room = Math.min(l, side - t);
-        int c = 0xFFFFF3C4;
-        switch ((int) (at / side)) {
-            case 0: Draw.rect(x + t, y, room, 1, c); break;
-            case 1: Draw.rect(x + side - 1, y + t, 1, room, c); break;
-            case 2: Draw.rect(x + side - t - room, y + side - 1, room, 1, c); break;
-            default: Draw.rect(x, y + side - t - room, 1, room, c);
+    /** Amber, up to a line that rocks. */
+    private static void sap(float x, float y, float side, float f, float now) {
+        if (f <= .01f) return;
+        int cols = 6;
+        for (int i = 0; i < cols; i++) {
+            float top = f > .97f ? 0 : Draw.clamp(side * (1 - f) + (float) Math.sin(now * .16f + i * 1.1f) * 1.2f, 0, side), cx = x + side * i / cols;
+            Draw.gradient(cx, y + top, side / cols, side - top, 0xD0EA8A1F, 0xD0EA8A1F, 0xE06B2C0A, 0xE06B2C0A);
+            Draw.rect(cx, y + top, side / cols, 1, 0xFFFFE08A);
+        }
+        for (int i = 0; i < 3; i++) {
+            float t = (now * .012f + i * .37f) % 1, by = side - t * side * f;
+            if (t < .92f) Draw.rect(x + side * (.2f + .3f * i), y + by, 1, 1, Draw.argb(0xFFF0C0, .8f));
         }
     }
 
     private static void keyName(String key, float x, float y, float size, boolean ready) {
-        float k = Math.min(.9f, (size - 4) / Math.max(1, Draw.width(key, 1))), w = Draw.width(key, k);
-        Draw.rect(x + size - w - 3, y + size - 8 * k - 1, w + 3, 8 * k + 1, Draw.argb(Draw.SOOT, .7f));
-        Draw.text(key, x + size - 1 - w, y + size - 8 * k, k, ready ? Draw.BRASS : Draw.ASH, 1f);
+        float k = Math.min(.9f, (size - 6) / Math.max(1, Draw.width(key, 1))), w = Draw.width(key, k), h = 8 * k + 1;
+        Draw.rect(x + size - w - 4, y + size - h - 1, w + 4, h + 1, 0xFF000000 | Draw.SOOT);
+        if (ready) Draw.rect(x + size - w - 3, y + size - h, w + 2, h - 1, 0xFFE6DCC0);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x + size - 1.6f - w, y + size - h + .7f, 0);
+        GlStateManager.scale(k, k, 1);
+        Draw.font().drawString(key, 0, 0, ready ? 0xFF101A18 : 0xFF000000 | Draw.ASH);
+        GlStateManager.popMatrix();
+        GlStateManager.color(1, 1, 1, 1);
     }
 
     private static String tenths(float ticks) {
@@ -410,15 +571,32 @@ final class Hud {
         return t / 10 + "." + t % 10;
     }
 
-    /** One segment per charge, under the health. */
+    /** One pod per charge, on a stem under the health. */
     private static void dash(State s, float x, float y, float width) {
         if (s.dashMax <= 0) return;
         String key = Keys.name(Keys.DASH);
         float label = Math.min(28, Draw.width(key, .8f) + 5), total = width - label, seg = (total - 2 * (s.dashMax - 1)) / s.dashMax;
         float part = 1 - Draw.clamp((s.dashCd - ClientState.sinceState()) / s.dashCdMax, 0, 1);
-        Draw.text(key, x + 1, y, .8f, s.dash > 0 ? Draw.BRASS : Draw.ASH, 1f);
+        Draw.text(key, x + 1, y, .8f, s.dash > 0 ? Draw.VERDIGRIS_LIGHT : Draw.ASH, 1f);
         x += label;
-        for (int i = 0; i < s.dashMax; i++, x += seg + 2) Draw.bar(x, y, seg, 6, i < s.dash ? 1 : i == s.dash ? part : 0, i < s.dash ? Draw.BRONZE_LIGHT : 0x6B5638);
+        Draw.rect(x, y + 2.5, total, 1, 0xFF3A2C1E);
+        for (int i = 0; i < s.dashMax; i++, x += seg + 2) pod(x, y, seg, i < s.dash ? 1 : i == s.dash ? part : 0, i < s.dash);
+    }
+
+    private static void pod(float x, float y, float w, float f, boolean ripe) {
+        Draw.rect(x + 2, y, w - 4, 6, 0xFF000000 | Draw.SOOT);
+        Draw.rect(x, y + 1, w, 4, 0xFF000000 | Draw.SOOT);
+        Draw.rect(x + 2, y + 1, w - 4, 4, 0xFF16241C);
+        float in = (w - 2) * f;
+        if (in <= 0) return;
+        Draw.rect(x + 1, y + 2, in, 2, 0xFF000000 | (ripe ? 0x79B04E : 0x3F6B3A));
+        if (in > 2) {
+            float mid = Math.min(in - 1, w - 4);
+            Draw.rect(x + 2, y + 1, mid, 1, 0xFF000000 | (ripe ? 0xCFE88C : 0x5C8A4A));
+            Draw.rect(x + 2, y + 4, mid, 1, 0xFF000000 | (ripe ? 0x43793A : 0x2C5832));
+        }
+        // Seeds showing through, when it is ready to go.
+        if (ripe) for (float i = 5; i < w - 4; i += 7) Draw.rect(x + i, y + 2, 2, 2, 0xFFB6DC72);
     }
 
     /** What is on you, newest rules first. The clock is the part still lit. */
@@ -444,19 +622,22 @@ final class Hud {
 
     // ---- centre and edges
 
-    private static void title(int w, int h) {
+    private static void title(State s, int w, int h) {
+        String a = ClientState.titleA, b = ClientState.titleB;
         float age = ClientState.now() - ClientState.titleTick;
-        // On its own the second line is a sentence, and needs as long as it takes to read.
-        float end = ClientState.titleA.isEmpty() ? Math.max(64, 34 + 1.3f * ClientState.titleB.length()) : 64;
-        if (age < 0 || age > end) return;
-        float alpha = age < 6 ? age / 6 : age > end - 18 ? (end - age) / 18 : 1;
+        // Nobody is ever greeted, only announced to: with no heading and something to say, it is the city talking.
+        if (a.isEmpty() && b.length() > 28) {
+            notice(s, b, w, age);
+            return;
+        }
+        if (age < 0 || age > 64) return;
+        float alpha = age < 4 ? age / 4 : age > 46 ? 1 - (age - 46) / 18 : 1;
         float cx = w / 2f, y = h * .24f;
         // Between the edges of the map and its mirror image, so that nothing is written over it.
         float max = Math.max(w * .5f, w - 2 * (Draw.clamp(w * .17f, 58, 108) + 14));
-        String a = ClientState.titleA, b = ClientState.titleB;
         if (!a.isEmpty()) {
-            float wide = Math.min(max, Draw.titleWidth(a, 1.8f));
-            Draw.titleFit(a, cx, y, max, 1.8f, ClientState.titleColor, alpha);
+            // The paint comes up at once, so that it can be read, and the sap goes across it after.
+            float k = Draw.titleFit(a, cx, y, max, 1.8f, ClientState.titleColor, alpha, (age - 1) / 11), wide = Draw.titleWidth(a, k);
             Draw.rule(cx, y + 31, (wide * .8f + 60) * Math.min(1, .3f + age / 14), alpha);
             y += 43;
         }
@@ -478,14 +659,64 @@ final class Hud {
         }
     }
 
+    /** Where the boss and the sign leave off. */
+    private static float topEnds;
+    private static String saying = "";
+    private static List<String> said;
+    private static float saidIn;
+
+    /** How long a sentence stays: as long as it takes to say, and then to read. */
+    private static float life(String text) {
+        return 50 + 1.3f * text.length();
+    }
+
+    /** Whether the city is talking and nothing is being fought, in which case it takes the place of the sign. */
+    private static boolean addressed(State s) {
+        float age = ClientState.now() - ClientState.titleTick;
+        return !s.fight && s.bossName == null && ClientState.titleA.isEmpty() && ClientState.titleB.length() > 28 && age >= 0 && age < life(ClientState.titleB);
+    }
+
+    /**
+     * The city has something to tell you: a strip of enamel with an eye on it, and the words said a few at a time. It hangs from the top of
+     * the screen, where nothing is ever held or fought, under whatever a fight has put there.
+     */
+    private static void notice(State s, String text, int w, float age) {
+        float life = life(text);
+        if (age < 0 || age > life) return;
+        float max = Math.min(250, w - 2 * Math.max(Draw.clamp(w * .17f, 58, 108) + 10, Math.min(130, w * .3f)) - 24), open = Math.min(Draw.clamp(age / 5, 0, 1), Draw.clamp((life - age) / 5, 0, 1));
+        if (!saying.equals(text) || saidIn != max) {
+            saying = text;
+            saidIn = max;
+            said = Draw.wrap(text, max, 1);
+        }
+        float wide = 0, tall = said.size() * 11 + 15;
+        for (String l : said) wide = Math.max(wide, Draw.width(l, 1));
+        float cx = Math.round(w / 2f), y = Math.round(topEnds + 8), half = Math.round(wide / 2 + 14);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(cx, y + tall / 2, 0);
+        GlStateManager.scale(1, Math.max(.05f, open), 1);
+        GlStateManager.translate(-cx, -y - tall / 2, 0);
+        Draw.plate(cx - half, y, half * 2, tall, false);
+        int left = (int) (age * 2.2f);
+        for (int i = 0; i < said.size() && left > 0; i++) {
+            String l = said.get(i);
+            Draw.text(l.substring(0, Math.min(left, l.length())), cx - Draw.width(l, 1) / 2, y + 10 + i * 11, 1, Draw.TALLOW, 1);
+            left -= l.length();
+        }
+        GlStateManager.popMatrix();
+        float px = Draw.px();
+        Draw.eye(cx, y, 16 * Math.max(1, Math.round(px)) / px, Draw.blinks(5) ? .2f : open, 0, 0, false, 1);
+    }
+
     private static void downed(State s, int w, int h) {
         float cx = w / 2f, y = h * .24f;
         Draw.rect(0, 0, w, h, 0x50300804);
-        Draw.title("Down", cx, y, 1.8f, Draw.DANGER, .75f + .25f * Draw.pulse(20));
-        y += 34;
+        // It goes out of the letters as it goes out of you, and comes back the same way.
         boolean helped = s.revive > 0;
         float left = Math.max(0, s.downTicks - ClientState.sinceState());
-        Draw.centered(helped ? "Somebody is hauling you up" : "Gone in " + (int) Math.ceil(left / 20) + "s", cx, y, 1f, Draw.TALLOW, 1f);
+        Draw.titleFit("Down", cx, y, w, 1.8f, Draw.DANGER, .8f + .2f * Draw.pulse(20), helped ? s.revive : left / 600);
+        y += 34;
+        Draw.centered(helped ? "Somebody is getting you up" : "Gone in " + (int) Math.ceil(left / 20) + "s", cx, y, 1f, Draw.TALLOW, 1f);
         float bw = Math.min(150, w * .5f);
         Draw.bar(cx - bw / 2, y + 13, bw, 9, helped ? s.revive : left / 600, helped ? Draw.BRASS : Draw.DANGER);
     }
@@ -494,7 +725,7 @@ final class Hud {
         float f = mc.thePlayer.getHealth() / Math.max(1, mc.thePlayer.getMaxHealth()), now = ClientState.now();
         if (s.downed) f = 0;
         float blow = Draw.clamp(1 - (now - hurtAt) / 10, 0, 1) * Math.min(.35f, hurt / Math.max(1, lastMax) * 1.6f);
-        float a = f >= .35f ? blow : Math.max(blow, (1 - f / .35f) * (.22f + .16f * Draw.pulse(24)) + .06f);
+        float a = f >= .35f ? blow : Math.max(blow, (1 - f / .35f) * (.2f + .2f * thump(now)) + .06f);
         if (a < .02f) return;
         int c = Draw.argb(0x8A1408, a), z = 0x8A1408;
         double ex = w * .16, ey = h * .2;

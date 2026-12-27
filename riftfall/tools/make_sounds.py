@@ -1,4 +1,4 @@
-# Additive synthesis of real bell partials (hum, prime, minor tierce, quint, nominal ...).
+# Everything the game sounds like, made from nothing: struck wood, wet valves, fibre under load, air, and a little metal.
 # Usage: python3 make_sounds.py src/main/resources/assets/riftfall/sounds   (needs numpy and ffmpeg)
 import numpy as np,subprocess,sys,os,tempfile,wave
 out=sys.argv[1];os.makedirs(out,exist_ok=True);R=44100
@@ -7,24 +7,43 @@ def save(n,x,q=4):
     p=os.path.join(tempfile.gettempdir(),f'riftfall_{n}.wav')
     with wave.open(p,'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(R);w.writeframes((x*32767).astype('<i2').tobytes())
     subprocess.check_call(['ffmpeg','-y','-loglevel','error','-i',p,'-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact','-c:a','libvorbis','-q:a',str(q),f'{out}/{n}.ogg'])
-def bell(f,dur,dec,bright=1.,seed=1,warble=.6):
+def hollow(f,dur,dec,breath=.3,seed=1):
+    """Struck wood with air in it, which is what the city has for a voice: a marimba's overtones, and a note breathed under them."""
     r=np.random.RandomState(seed);t=np.arange(int(dur*R))/R;x=np.zeros_like(t)
-    #      ratio to strike note, level, decay share
-    for k,a,d in [(.5,.55,1.),(1,.8,.62),(1.2,.62,.55),(1.5,.28,.38),(2,1.,.34),(2.5,.3,.2),(2.67,.25,.19),(3,.42,.17),(4,.36,.12),(5.33,.24,.08),(6.67,.16,.055),(8.1,.1,.04)]:
-        a*=bright**np.log2(max(k,.5)*2)
-        for s in(-1,1):x+=.5*a*np.sin(2*np.pi*(f*k+s*warble*k*.5)*t+r.rand()*6.28)*np.exp(-t/(dec*d))
-    n=r.randn(len(t))*np.exp(-t/.006);x+=.25*np.convolve(n,np.ones(4)/4,'same')
-    return x*np.minimum(1,t/.0012)
-save('bell',bell(523.25,2.6,1.1,.85))
-save('toll',bell(98,7,3.6,.95,3,.35),5)
-# A cracked bell: detuned partials, dead decay, rattle.
-t=np.arange(int(1.6*R))/R;r=np.random.RandomState(9);x=np.zeros_like(t)
-for k in(1,1.13,1.41,1.9,2.31,2.97,3.6,4.7):x+=np.sin(2*np.pi*233*k*t+r.rand()*6)*np.exp(-t/(.28/k**.5))*(1+.6*np.sign(np.sin(2*np.pi*61*t)))/k**.5
-x+=r.randn(len(t))*np.exp(-t/.05)*1.4
-for d in(.18,.27,.41,.5):i=int(d*R);x[i:]+=.5*np.sin(2*np.pi*(900+d*2300)*t[:-i])*np.exp(-t[:-i]/.05)
-save('crack',x)
-t=np.arange(int(.5*R))/R;n=np.cumsum(r.randn(len(t)));n-=np.convolve(n,np.ones(400)/400,'same')
-save('rope',n*np.sin(np.pi*t/.5)**2*(1+.8*np.sin(2*np.pi*38*t)))
+    for k,a,d in[(1,1,1),(2.01,.12,.6),(3.93,.36,.22),(9.24,.14,.07),(16.3,.05,.03)]:x+=a*np.sin(2*np.pi*f*k*t+r.rand()*6.28)*np.exp(-t/(dec*d))
+    w=np.sin(2*np.pi*np.cumsum(f*(1+.004*np.sin(2*np.pi*5.2*t)*np.minimum(1,t/.2)))/R)
+    x+=breath*(w+.3*np.sin(2*np.pi*f*2.003*t))*np.minimum(1,t/.05)*np.exp(-t/(dec*1.5))
+    return x+.18*np.convolve(r.randn(len(t)),np.ones(9)/9,'same')*np.exp(-t/.004)
+def knock(f,sec,dec,seed):
+    """Something heavy and wet shutting: the pitch falls away under it."""
+    r=np.random.RandomState(seed);t=np.arange(int(sec*R))/R;n=np.convolve(r.randn(len(t)),np.ones(60)/60,'same')*8
+    return np.sin(2*np.pi*np.cumsum(f*(1+1.1*np.exp(-t/.03)))/R)*np.exp(-t/dec)*np.minimum(1,t/.004)+.3*n*np.exp(-t/.035)
+def put(x,y,at):i=int(at*R);n=min(len(y),len(x)-i);x[i:i+n]+=y[:n];return x
+def fibres(sec,rate,lo,hi,seed):
+    """A handful of fibres stretched until they give, one by one."""
+    q=np.random.RandomState(seed);x=np.zeros(int(sec*R));p=0.
+    while p<sec-.04:
+        k=p/sec;u=np.arange(int(.035*R))/R;f=lo*(hi/lo)**k*(.8+.4*q.rand())
+        put(x,(np.sin(2*np.pi*f*u)+.5*np.sin(2*np.pi*f*2.7*u)+.5*q.randn(len(u))*np.exp(-u/.002))*np.exp(-u/.007)*(.35+.65*q.rand()),p)
+        p+=(.6+.8*q.rand())/(rate*(.5+k))
+    return x
+save('chime',put(hollow(523.25,1.5,.42,.34,1),.35*hollow(784,1.2,.3,.3,2),.07))
+x=knock(54,1.5,.2,3);save('heart',put(x,.7*knock(47,1.2,.24,4),.27),4)
+save('stem',fibres(.5,95,260,900,5)*np.sin(np.pi*np.arange(int(.5*R))/(.5*R))**.6)
+# Wood first, then whatever was glass, then the bits.
+x=np.zeros(int(1.1*R));put(x,1.3*fibres(.22,260,900,300,6),0);put(x,1.4*knock(120,.3,.05,7),0)
+for i,f in enumerate((2790,3560,4410,2210,5230)):u=np.arange(int(.3*R))/R;put(x,.42*np.sin(2*np.pi*f*u)*np.exp(-u/(.05-.005*i)),.05+.055*i)
+save('split',x)
+r=np.random.RandomState(8);t=np.arange(int(.1*R))/R;n=np.convolve(r.randn(len(t)),np.ones(14)/14,'same')
+save('blink',n*2*np.exp(-t/.016)*np.minimum(1,t/.003)+.55*np.sin(2*np.pi*np.cumsum(620*np.exp(-t/.05)+240)/R)*np.exp(-t/.02),3)
+t=np.arange(int(.16*R))/R;x=np.sin(2*np.pi*np.cumsum(190*(1+.8*np.exp(-t/.01)))/R)*np.exp(-t/.03)
+for d,a in((0,.8),(.055,.4)):u=np.arange(int(.03*R))/R;put(x,a*(np.sin(2*np.pi*1450*u)+.5*np.sin(2*np.pi*3170*u))*np.exp(-u/.005),d)
+save('press',x,3)
+x=np.zeros(int(1.7*R));put(x,.8*fibres(.9,60,200,1100,9),0)
+for i,f in enumerate((392,523.25,659.25,784,1046.5)):put(x,(.5+.1*i)*hollow(f,1.1,.3,.4,10+i),.08+.13*i)
+save('grow',x)
+t=np.arange(int(.5*R))/R;n=np.convolve(np.random.RandomState(15).randn(len(t)),np.ones(40)/40,'same')*6
+save('lid',put(n*np.sin(np.pi*np.minimum(1,t/.26))**2*.5,knock(82,.3,.07,16),.2),3)
 # What the rooms sound like when nobody is fighting in them. These are played one at a time, some way off.
 def noise(sec,lo,hi,seed):
     n=int(sec*R);f=np.fft.rfft(np.random.RandomState(seed).randn(n));k=np.fft.rfftfreq(n,1/R)
@@ -37,7 +56,8 @@ def tail(x,sec,dec,amt,seed):
 for i,f in enumerate((980,1240,1510)):
     # A drop: the bubble under it rings upwards.
     t=np.arange(int(.12*R))/R;save(f'drip{i+1}',tail(np.sin(2*np.pi*(f*t+f*2.2*t*t))*np.exp(-t/.022)*np.minimum(1,t/.001),1.1,.25,.22,30+i),3)
-x=bell(98,6,3,.5,5,.35);X=np.fft.rfft(x);X*=1/(1+(np.fft.rfftfreq(len(x),1/R)/420)**4);save('fartoll',tail(np.fft.irfft(X,len(x)),1.5,.6,.35,6),3)
+# Something very large, a long way below, still pumping.
+x=np.zeros(int(3*R));put(x,knock(41,2.4,.5,5),0);put(x,.75*knock(36,2,.6,6),.55);save('fartoll',tail(x,1.8,.7,.5,6),3)
 t=np.arange(int(4*R))/R;save('wind',noise(4,180,620,11)*np.sin(np.pi*t/4)**2*(.6+.4*np.sin(2*np.pi*.7*t+1)),2)
 # Wood and stone under load: a grain of clicks that quickens and slows.
 def strain(sec,f0,f1,body,seed):

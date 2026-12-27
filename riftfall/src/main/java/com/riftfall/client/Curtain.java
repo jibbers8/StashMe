@@ -15,23 +15,23 @@ import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Drawn over everything while the game is between places, so that nobody ever watches a world being made. It comes down,
- * lets the slow thing happen behind it, and goes up by itself once there is something to look at.
+ * Drawn over everything while the game is between places, so that nobody ever watches a world being made. The city shuts its eye on you,
+ * lets the slow thing happen behind it, and opens it again by itself once there is something to look at.
  */
 final class Curtain {
     private static final String[] LINES = {
-            "Mind the third step. It is not there.",
-            "The bell fell for eleven days. You will be quicker.",
-            "Nobody has complained about the food. Nobody has come back up.",
-            "The rope is inspected every hundred years.",
-            "If something rings, it has seen you.",
-            "Keep your candle on the side you would rather see.",
-            "The sexton has asked for the stairs to be swept.",
-            "Bronze is heavy. Bring it anyway.",
-            "The damp is original.",
-            "Four hundred years late for evensong.",
-            "Please do not lean on the saints.",
-            "What is down there was here first. It says so often."};
+            "This lift is resting. Please admire the walls.",
+            "You are going down. The city approves of down.",
+            "Every resident is where they are supposed to be. Very few of them chose it.",
+            "Please keep your hands to yourself. The walls will do the same.",
+            "Your journey is important to us. So are you. Especially your feet.",
+            "Lost something? It is being looked after.",
+            "Nobody has complained about the food since they were planted.",
+            "Stand clear of the doors. They are shy.",
+            "If you see something growing, say something encouraging.",
+            "The next stop has been moved slightly closer, for your comfort.",
+            "Thank you for your patience. It has been collected.",
+            "There is no need to run. There has never been any need to run."};
     private static final long FADE = 220, LEAST = 700;
     /** Give up waiting after this long in a world, in case a message never comes. */
     private static final long MOST = 12000;
@@ -74,11 +74,12 @@ final class Curtain {
             int i;
             do i = new Random().nextInt(LINES.length); while (i == previous);
             line = LINES[previous = i];
-            RiftScreen.play("riftfall:rope", .5f, .8f);
+            RiftScreen.play("riftfall:lid", .7f, .9f);
         }
     }
 
     static void lift() {
+        if (down && shown > 0) RiftScreen.play("riftfall:lid", .5f, 1.25f);
         down = false;
         from = null;
         then = null;
@@ -137,7 +138,7 @@ final class Curtain {
             Shaft.draw((float) mc.displayWidth / mc.displayHeight, depth, depth * 32);
             // Out of the dark, and only once it is fully there: fading a whole scene over another costs a second pass.
             float in = Draw.clamp((Minecraft.getSystemTime() - dropped - FADE) / 350f, 0, 1);
-            if (in < 1) Draw.rect(0, 0, w, h, Draw.argb(Draw.SOOT, 1 - in));
+            if (in < 1) Draw.rect(0, 0, w, h, Draw.argb(0x0F2017, 1 - in));
             float f = r.getScaleFactor(), s = Math.max(1, Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f))) / f;
             GlStateManager.pushMatrix();
             GlStateManager.translate(w / 2, h, 0);
@@ -147,7 +148,13 @@ final class Curtain {
             for (int i = 0; i < l.size(); i++) Draw.centered(l.get(i), 0, -26 + i * 10 - (l.size() - 1) * 5, 1, Draw.TALLOW, in);
             GlStateManager.popMatrix();
         } else {
-            Draw.rect(0, 0, w, h, Draw.argb(Draw.SOOT, shown));
+            // Slow to start and quick to finish, the way a blink is. The two rows of teeth pass between each other.
+            float px = Math.max(1, Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f) * 1.5f)), s = px / r.getScaleFactor(), k = shown * shown * (3 - 2 * shown), reach = k * (h / 2 + 21 * s);
+            Draw.rect(0, 0, w, h, Draw.argb(Draw.SOOT, k * .5f));
+            Draw.rect(0, 0, w, Math.max(0, reach - 40 * s), 0xFF0F2017);
+            Draw.rect(0, h - Math.max(0, reach - 40 * s), w, Math.max(0, reach - 40 * s), 0xFF0F2017);
+            Draw.lid(w, reach, s, false);
+            Draw.lid(w, h - reach, s, true);
         }
         Draw.end();
     }

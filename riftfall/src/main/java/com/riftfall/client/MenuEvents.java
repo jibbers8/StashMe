@@ -59,7 +59,7 @@ public final class MenuEvents {
             // Only for our own world. Anybody else's server says goodbye in its own way. This may not be the
             // game's own thread, so the screen is swapped on the next tick.
             String said = why((GuiDisconnected) e.gui);
-            if (said == null) said = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : "Your friend has shut the door and gone home.";
+            if (said == null) said = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : "Your friend has clocked off and shut the gate.";
             cut = said;
         } else if (e.gui instanceof GuiInventory && ClientState.state != null) {
             e.gui = new GuiBuild(false);

@@ -32,7 +32,7 @@ public final class WorldFx {
     private static final int BEAM_LIFE = 6;
     private static final int MAX_NUMBERS = 90, MAX_TELEGRAPHS = 200, MAX_BEAMS = 60;
 
-    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xE8743B, 0xE9CF5B, 0xE06A58, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xA898D0, Draw.ASH, Draw.BRONZE_LIGHT, 0x9CCBD9};
+    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xF0A030, 0xE9E05B, 0xE8685C, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xB79ADD, Draw.ASH, Draw.BRONZE_LIGHT, 0x8FD0E0};
 
     private static final class Telegraph {
         boolean round, landed, own;
@@ -420,6 +420,12 @@ public final class WorldFx {
         GlStateManager.translate(x, y, z);
         face(mc);
         GlStateManager.scale(-s, -s, s);
+        if (n.style == 1 || n.style == 7) {
+            // The ones worth looking up for are in the city's own lettering, and light up as they land.
+            Draw.title(n.text, 0, -9, .62f, n.color, alpha, age / 2.5f);
+            GlStateManager.popMatrix();
+            return;
+        }
         float left = -font.getStringWidth(n.text) / 2f;
         int dark = Draw.argb(Draw.SOOT, alpha * .9f);
         for (int i = 0; i < 4; i++) font.drawString(n.text, left + (i == 0 ? 1 : i == 1 ? -1 : 0), -4 + (i == 2 ? 1 : i == 3 ? -1 : 0), dark, false);

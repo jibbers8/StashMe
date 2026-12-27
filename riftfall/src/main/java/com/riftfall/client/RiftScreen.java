@@ -18,13 +18,16 @@ import org.lwjgl.opengl.GL11;
 /**
  * A screen laid out once on a fixed canvas and scaled to the window, so nothing can overlap at any GUI scale.
  * Subclasses only ever see canvas coordinates.
+ *
+ * Whatever the hand is on wakes up: sap comes round its edge and an eye opens in the corner and looks at the hand. Nothing else ever does
+ * that, so it can be trusted to say what a click would press.
  */
 abstract class RiftScreen extends GuiScreen {
     /** Clicks this soon after opening were probably meant for an enemy. */
     private static final long GUARD_MS = 250;
     /** How long a page takes to come up out of the dark, in ticks. */
     private static final float ENTRANCE = 4;
-    static final int FAINT = 0x6C7068;
+    static final int FAINT = 0x74827A;
 
     abstract static class Btn {
         final float x, y, w, h;
@@ -33,6 +36,9 @@ abstract class RiftScreen extends GuiScreen {
         boolean enabled = true, selected;
         /** Heading first. */
         List<String> tip;
+        /** 0 asleep, 1 wide awake, and where the hand is from here. */
+        float wake;
+        private float lookX, lookY;
 
         Btn(float x, float y, float w, float h, String label, int color) {
             this.x = x;
@@ -50,16 +56,39 @@ abstract class RiftScreen extends GuiScreen {
         }
 
         void draw(boolean hover) {
-            boolean lit = enabled && (hover || selected);
-            back(lit);
+            back();
             float k = Draw.fit(label, w - 8, 1f);
-            Draw.centered(label, x + w / 2, y + h / 2 - 4 * k, k, enabled ? lit ? Draw.BRASS : Draw.TALLOW : FAINT, 1f);
+            Draw.centered(label, x + w / 2, y + h / 2 - 4 * k, k, enabled ? Draw.mix(Draw.TALLOW, Draw.BRASS, wake) : FAINT, 1f);
+            if (w >= 30) eye(x + w - 7, y + 1);
         }
 
-        /** Bronze goes bright under the hand, and iron stays iron. */
-        final void back(boolean lit) {
-            if (enabled) Draw.plate(x, y, w, h, lit);
-            else Draw.plateOff(x, y, w, h);
+        /** Copper fills with sap under the hand, and iron stays iron. */
+        final void back() {
+            if (!enabled) {
+                Draw.plateOff(x, y, w, h);
+                return;
+            }
+            Draw.plate(x, y, w, h, wake);
+            if (wake > .1f && !selected) Draw.runner(x + 1, y + 1, w - 2, h - 2, age(this) * .012, 9, Draw.argb(0xFFF6D2, wake));
+        }
+
+        /** Opens over a corner. Asleep there is nothing to see. */
+        final void eye(float cx, float cy) {
+            if (!enabled || selected || wake < .15f) return;
+            float px = Draw.px(), size = 16 * Math.max(1, (int) (px * 10 / 16 + .5f)) / px;
+            Draw.eye(cx, cy, size, Draw.blinks((int) (x + y)) ? .2f : wake, lookX - cx, lookY - cy, false, 1);
+        }
+
+        private static float age(Btn b) {
+            return Minecraft.getSystemTime() % 1000000 / 50f + b.x * .3f;
+        }
+
+        private void stir(boolean hover, float step, float mx, float my) {
+            float to = enabled && (hover || selected) ? 1 : 0;
+            wake += (to - wake) * Math.min(1, step * (to > wake ? .45f : .22f));
+            if (Math.abs(to - wake) < .02f) wake = to;
+            lookX = mx;
+            lookY = my;
         }
     }
 
@@ -98,13 +127,13 @@ abstract class RiftScreen extends GuiScreen {
             content = endY - (y - scroll);
             if (content <= h) return;
             float len = Math.max(12, h * h / content);
-            Draw.rect(x + w - 2, y, 2, h, 0xFF000000 | Draw.SOOT);
-            Draw.rect(x + w - 2, y + (h - len) * scroll / Math.max(1, content - h), 2, len, 0xFF000000 | Draw.BRONZE_LIGHT);
+            Draw.rect(x + w - 2, y, 2, h, 0xFF000000 | Draw.STONE);
+            Draw.rect(x + w - 2, y + (h - len) * scroll / Math.max(1, content - h), 2, len, 0xFF000000 | Draw.BRASS);
         }
     }
 
-    /** How far a framed screen's casting reaches past the canvas. */
-    private static final int CASTING = 12;
+    /** How far a framed screen's edge reaches past the canvas. */
+    private static final int EDGE = 12;
 
     final int vw, vh;
     private final boolean framed;
@@ -117,6 +146,7 @@ abstract class RiftScreen extends GuiScreen {
     private List<String> tip;
     private int tipColor;
     private float tipX, tipY;
+    private boolean tipPlaced;
     /** Button the keyboard is on, or -1. It is only shown once a key has been used, and until the mouse moves. */
     int focus = -1;
     private boolean keys;
@@ -161,13 +191,29 @@ abstract class RiftScreen extends GuiScreen {
     }
 
     final void rebuild() {
+        List<Btn> old = new ArrayList<Btn>(btns);
         btns.clear();
         layout();
+        // Whatever was awake still is, if there is still something there.
+        for (Btn b : btns) for (int i = 0; i < old.size(); i++) if (old.get(i).x == b.x && old.get(i).y == b.y) b.wake = old.get(i).wake;
     }
 
     final void tip(List<String> lines, int color) {
         tip = lines;
         tipColor = color;
+    }
+
+    /** The same, but beside a place rather than the mouse. */
+    final void tip(List<String> lines, int color, float x, float y) {
+        tip(lines, color);
+        tipX = x;
+        tipY = y;
+        tipPlaced = true;
+    }
+
+    /** Real pixels to one unit of the canvas. */
+    final float scale() {
+        return s * factor();
     }
 
     final float age() {
@@ -181,7 +227,7 @@ abstract class RiftScreen extends GuiScreen {
 
     @Override
     public void initGui() {
-        int pad = framed ? CASTING : 2, f = factor();
+        int pad = framed ? EDGE : 2, f = factor();
         float fit = Math.min((float) width / (vw + 2 * pad), (float) height / (vh + 2 * pad));
         // Whole screen pixels keep the font crisp. In a small window the frame may run off the edge, the contents never do.
         if (fit >= 1) s = Math.min(framed ? 3 : 99, (int) (fit * f) / (float) f);
@@ -198,6 +244,7 @@ abstract class RiftScreen extends GuiScreen {
         lastDraw = now;
         float mx = (mouseX - ox) / s, my = (mouseY - oy) / s;
         tip = null;
+        tipPlaced = false;
         if (mouseX != lastX || mouseY != lastY) keys = false;
         lastX = mouseX;
         lastY = mouseY;
@@ -206,26 +253,25 @@ abstract class RiftScreen extends GuiScreen {
         GlStateManager.pushMatrix();
         GlStateManager.translate(ox, oy, 0);
         GlStateManager.scale(s, s, 1f);
-        if (framed) Draw.frame(-CASTING, -CASTING, vw + 2 * CASTING, vh + 2 * CASTING);
+        if (framed) Draw.frame(-EDGE, -EDGE, vw + 2 * EDGE, vh + 2 * EDGE);
         paint(mx, my);
         int on = -1;
         for (int i = 0; i < btns.size(); i++) {
             Btn b = btns.get(i);
             boolean over = keys ? i == focus : b.over(mx, my);
+            // Under the keys there is no hand to look at, so it looks straight out.
+            b.stir(over, step, keys ? b.x + b.w - 7 : mx, keys ? b.y + 1 : my);
             b.draw(over);
             if (!over) continue;
             if (b.enabled) on = i;
             if (b.tip == null) continue;
-            tip(b.tip, b.color);
-            if (keys) {
-                tipX = b.x + b.w / 2;
-                tipY = b.y;
-            }
+            if (keys) tip(b.tip, b.color, b.x + b.w / 2, b.y);
+            else tip(b.tip, b.color);
         }
-        if (on != hovered && on >= 0) play("random.wood_click", .1f, 1.7f);
+        if (on != hovered && on >= 0) play("riftfall:blink", .3f, 1f);
         hovered = on;
         paintOver(mx, my);
-        if (tip != null) Draw.tooltip(tip, tipColor, keys ? tipX : mx, keys ? tipY : my, -ox / s, -oy / s, (width - ox) / s, (height - oy) / s);
+        if (tip != null) Draw.tooltip(tip, tipColor, tipPlaced ? tipX : mx, tipPlaced ? tipY : my, -ox / s, -oy / s, (width - ox) / s, (height - oy) / s);
         GlStateManager.popMatrix();
         if (page && age() < ENTRANCE) Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, 1 - age() / ENTRANCE));
         Draw.end();

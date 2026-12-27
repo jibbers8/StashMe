@@ -11,10 +11,11 @@ import java.io.IOException;
 
 import org.lwjgl.input.Keyboard;
 
-/** Minecraft's connecting screen with our coat on. */
+/** Minecraft's connecting screen with our coat on: a sign, and an eye on the other side of it that has not decided about you. */
 final class GuiJoining extends GuiConnecting {
     private final String where;
-    private long last = Minecraft.getSystemTime();
+    private final long since = Minecraft.getSystemTime();
+    private long last = since;
 
     GuiJoining(GuiScreen up, Minecraft mc, String where) {
         super(up, mc, new ServerData("Riftfall", where, false));
@@ -31,11 +32,15 @@ final class GuiJoining extends GuiConnecting {
         last = now;
         Page.city.draw((float) mc.displayWidth / mc.displayHeight);
         Draw.begin();
-        Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, .6f));
-        float s = Math.max(.5f, Math.min(width / 424f, height / 240f));
-        Draw.titleFit("Knocking", width / 2f, height / 2f - 26 * s, width - 20, s, Draw.BRASS, 1);
-        Draw.fittedCentered(where, width / 2f, height / 2f, width - 20, s, Draw.TALLOW);
-        Draw.fittedCentered("Escape or click to give up", width / 2f, height / 2f + 24 * s, width - 20, s, Draw.ASH);
+        Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, .55f));
+        float age = (now - since) / 50f, s = Math.max(.5f, Math.min(width / 424f, height / 240f)), cx = width / 2f, cy = height / 2f;
+        Draw.frame(cx - 120 * s, cy - 44 * s, 240 * s, 104 * s);
+        // It opens a crack every so often to see whether you are still there.
+        float px = Draw.px();
+        Draw.eye(cx, cy - 44 * s, 16 * Math.max(1, Math.round(px * 1.5f * s)) / px, age % 80 > 50 ? .35f : 0, mouseX - cx, mouseY - cy + 44 * s, false, 1);
+        Draw.titleFit("Asking to be let in", cx, cy - 26 * s, 210 * s, s, Draw.TALLOW, 1, age % 40 / 26);
+        Draw.fittedCentered(where, cx, cy + 6 * s, 210 * s, s, Draw.BRASS);
+        Draw.fittedCentered("Escape or click to give up", cx, cy + 30 * s, 210 * s, s, Draw.ASH);
         Draw.end();
     }
 

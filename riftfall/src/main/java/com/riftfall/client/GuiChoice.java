@@ -12,48 +12,23 @@ import net.minecraft.nbt.NBTTagList;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.lwjgl.input.Keyboard;
 
 /**
- * Any decision the server puts to the player. Offers hang from an oak headstock: a boon as its patron's bell with the
- * inscription underneath, anything else as a plate on two ropes.
+ * Any decision the server puts to the player, held out from a pipe that has begun to grow. A graft comes as a cutting: its system's own bloom
+ * on a stem, with the graft in the middle of it and a label underneath. Anything else is a sign on two roots. What the hand is on opens and
+ * leans in; what is taken is snipped off.
  */
 final class GuiChoice extends RiftScreen {
     private static final float[] TEXT_SCALES = {1f, .9f, .8f, .7f, .6f, .5f};
     /** Size of the notes along the bottom of a card, and how far apart they sit. */
-    private static final float NOTE = .75f, NOTE_LINE = 8.5f;
-    private static final int BEAM_Y = 34, BOTTOM = 208;
-    /** Ticks a struck bell keeps the screen open after the server has closed it. */
-    private static final float RING_OUT = 9;
-
-    /** A bell and the clapper inside it. Angles are in radians from straight down. */
-    private static final class Swing {
-        float angle, speed, clapper, clapperSpeed;
-
-        void tick(float dt, boolean held) {
-            while (dt > 0) {
-                float d = Math.min(.25f, dt);
-                dt -= d;
-                // While the hand is on it a bell is kept moving, or it would have stopped before the text is read.
-                if (held && Math.abs(angle) < .02f && Math.abs(speed) < .035f) speed = speed < 0 ? -.035f : .035f;
-                speed += (-.08f * (float) Math.sin(angle) - (held ? .012f : .06f) * speed) * d;
-                angle += speed * d;
-                clapperSpeed += (-.045f * (float) Math.sin(clapper) - .03f * clapperSpeed) * d;
-                clapper += clapperSpeed * d;
-                float gap = clapper - angle;
-                if (Math.abs(gap) > .35f) {
-                    clapper = angle + Math.signum(gap) * .35f;
-                    clapperSpeed = speed - (clapperSpeed - speed) * .3f;
-                }
-            }
-        }
-
-        void push(float by) {
-            speed += speed < 0 ? -by : by;
-        }
-    }
+    private static final float NOTE = .8f, NOTE_LINE = 9f;
+    private static final int PIPE_Y = 34, BOTTOM = 208;
+    /** Ticks the cutting has to fall once the server has closed the choice. */
+    private static final float SNIPPED = 9;
 
     private static final class Card {
         /** Only a weapon is shown as itself. Anything else names a picture. */
@@ -61,18 +36,19 @@ final class GuiChoice extends RiftScreen {
         String title, tag, cost, picture;
         int color, level, levels;
         boolean on;
-        List<String> lines, tooltip;
-        /** Null unless a patron makes this offer. A chord has both. */
+        List<String> lines, story, tooltip;
+        /** Null unless a system makes this offer. A hybrid has both. */
         Patron patron, patron2;
         /** What it would do for this build: at most two lines, each with its colour. */
         final List<String> notes = new ArrayList<String>();
         final List<Integer> noteColors = new ArrayList<Integer>();
-        final Swing swing = new Swing();
+        /** Swinging on its stem, and how far awake it is. */
+        float angle, speed, wake;
 
-        // Laid out. The plate is what the text sits on; the rest hangs above it.
+        // Laid out. The plate is what the text sits on; the rest is above it.
         float x, y, w, h, plateY, scale;
         List<String> titleLines;
-        Rich text;
+        Rich text, tale;
         int textLines, notesShown;
         float art, titleScale;
 
@@ -84,13 +60,15 @@ final class GuiChoice extends RiftScreen {
             color = t.getInteger("color") & 0xFFFFFF;
             on = t.getBoolean("on");
             lines = ClientState.strings(t, "lines");
+            String s = t.getString("story");
+            story = s.isEmpty() ? null : Arrays.asList(s);
             patron = patron(t.getString("patron"));
             patron2 = patron == null ? null : patron(t.getString("patron2"));
             picture = t.getString("ico");
             level = t.getInteger("lvl");
             levels = t.getInteger("max");
-            Boon chord = Boons.get(t.getString("opens"));
-            if (chord != null) note("Opens a chord: " + chord.name, chord.rarity.color);
+            Boon hybrid = Boons.get(t.getString("opens"));
+            if (hybrid != null) note("Opens a hybrid: " + hybrid.name, hybrid.rarity.color);
             List<String> with = ClientState.strings(t, "with");
             if (!with.isEmpty()) note("Goes with " + with.get(0) + (with.size() > 1 ? " and " + (with.size() - 1) + " more" : ""), Draw.VERDIGRIS_LIGHT);
             else if (t.hasKey("missing")) note("Waiting for " + t.getString("missing"), Draw.ASH);
@@ -110,13 +88,25 @@ final class GuiChoice extends RiftScreen {
             return mx >= x && my >= y && mx < x + w && my < y + h;
         }
 
-        void ring(float volume) {
+        void say(float volume) {
             if (patron == null) {
-                Draw.ring("rope", volume, 1f);
+                Draw.sound("stem", volume, 1f);
                 return;
             }
-            Draw.ring("bell", volume, patron.pitch);
-            if (patron2 != null) Draw.ring("bell", volume, patron2.pitch);
+            Draw.sound("chime", volume, patron.pitch);
+            if (patron2 != null) Draw.sound("chime", volume, patron2.pitch);
+        }
+
+        void tick(float dt, boolean held) {
+            wake += ((held ? 1 : 0) - wake) * Math.min(1, dt * .4f);
+            while (dt > 0) {
+                float d = Math.min(.25f, dt);
+                dt -= d;
+                // Never quite still: it is holding on to something that would rather be let go of.
+                if (Math.abs(angle) < .02f && Math.abs(speed) < .012f) speed = speed < 0 ? -.012f : .012f;
+                speed += (-.08f * (float) Math.sin(angle) - (held ? .03f : .05f) * speed) * d;
+                angle += speed * d;
+            }
         }
     }
 
@@ -125,12 +115,14 @@ final class GuiChoice extends RiftScreen {
     private final boolean closable;
     private final List<Card> cards, footer;
     private boolean compact;
-    private float beamLeft, beamWidth;
+    private float pipeLeft, pipeWidth;
     /** Set after picking, until the server answers or it is clear that it will not. */
     private float waitUntil = -1;
-    private float closeAt = -1, lastRing = -10;
-    private boolean struck;
-    private int hovered = -1;
+    private float closeAt = -1, lastSaid = -10, cutAt;
+    private int taken = -1, hovered = -1;
+    /** What the arrow keys are on, footer after cards, until the mouse moves. */
+    private int aim = -1;
+    private float lastX = -999, lastY;
 
     GuiChoice(NBTTagCompound t) {
         super(420, 236, false);
@@ -141,7 +133,7 @@ final class GuiChoice extends RiftScreen {
         closable = t.getBoolean("closable");
         cards = read(t.getTagList("cards", 10));
         footer = read(t.getTagList("footer", 10));
-        for (int i = 0; i < cards.size(); i++) cards.get(i).swing.speed = (i % 2 == 0 ? 1 : -1) * (.02f + .006f * i);
+        for (int i = 0; i < cards.size(); i++) cards.get(i).speed = (i % 2 == 0 ? 1 : -1) * (.02f + .006f * i);
     }
 
     private static List<Card> read(NBTTagList l) {
@@ -152,7 +144,7 @@ final class GuiChoice extends RiftScreen {
 
     /** The server is done with this choice. */
     void finish() {
-        if (struck) closeAt = age() + RING_OUT;
+        if (taken >= 0) closeAt = age() + SNIPPED;
         else mc.displayGuiScreen(null);
     }
 
@@ -161,31 +153,48 @@ final class GuiChoice extends RiftScreen {
         int n = cards.size();
         compact = n > 4;
         int perRow = compact ? (n + 1) / 2 : Math.max(1, n), rows = compact ? 2 : 1;
-        float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), bottom = compact && footer.isEmpty() ? vh - 2 : BOTTOM, h = (bottom - BEAM_Y - gap * (rows - 1)) / rows;
-        beamWidth = Math.min(vw, perRow * w + (perRow - 1) * gap + 24);
-        beamLeft = (vw - beamWidth) / 2;
-        for (int i = 0; i < n; i++) {
-            int row = i / perRow, inRow = Math.min(perRow, n - row * perRow);
-            float left = (vw - inRow * w - (inRow - 1) * gap) / 2;
-            Card c = cards.get(i);
-            c.x = left + (i % perRow) * (w + gap);
-            c.y = BEAM_Y + row * (h + gap);
-            c.w = w;
-            c.h = h;
-            c.plateY = c.y + (compact ? 14 : c.patron == null ? 26 : 74);
-            flow(c);
+        float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), bottom = compact && footer.isEmpty() ? vh - 2 : BOTTOM, h = (bottom - PIPE_Y - gap * (rows - 1)) / rows;
+        pipeWidth = 0;
+        for (int row = 0; row * perRow < n; row++) {
+            List<Card> in = cards.subList(row * perRow, Math.min(n, (row + 1) * perRow));
+            float[] wide = widths(in, w, gap);
+            float all = (in.size() - 1) * gap;
+            for (float f : wide) all += f;
+            pipeWidth = Math.max(pipeWidth, Math.min(vw, all + 24));
+            float x = (vw - all) / 2;
+            for (int i = 0; i < in.size(); i++) {
+                Card c = in.get(i);
+                c.x = x;
+                c.y = PIPE_Y + row * (h + gap);
+                c.w = wide[i];
+                c.h = h;
+                c.plateY = c.y + (compact ? 11 : c.patron == null ? 26 : 74);
+                flow(c);
+                x += wide[i] + gap;
+            }
         }
+        pipeLeft = (vw - pipeWidth) / 2;
 
         int f = footer.size();
         float fw = f == 0 ? 0 : Math.min(130, (vw - 12 - 6f * (f - 1)) / f), x = (vw - f * fw - 6 * (f - 1)) / 2;
         for (int i = 0; i < f; i++) {
             final int index = n + i;
-            Card c = footer.get(i);
-            String label = (index < 9 ? index + 1 + ". " : "") + c.title + (c.cost.isEmpty() ? "" : "  (" + c.cost + ")");
-            Btn b = new Btn(x + i * (fw + 6), 215, fw, 18, label, Draw.BRASS) {
+            final Card c = footer.get(i);
+            Btn b = new Btn(x + i * (fw + 6), 215, fw, 18, (index < 9 ? index + 1 + ". " : "") + c.title, Draw.BRASS) {
                 @Override
                 void press() {
                     pick(index);
+                }
+
+                @Override
+                void draw(boolean hover) {
+                    back();
+                    float price = c.cost.isEmpty() ? 0 : Draw.isPrice(c.cost) ? Draw.width(c.cost.substring(0, c.cost.indexOf(' ')), 1) + 18 : Draw.width(c.cost, 1) + 6;
+                    float k = Draw.fit(label, w - 10 - price, 1), all = Draw.width(label, k) + price, left = x + (w - all) / 2;
+                    int ink = enabled ? Draw.mix(Draw.TALLOW, Draw.BRASS, wake) : FAINT;
+                    Draw.text(label, left, y + 9 - 4 * k, k, ink, 1);
+                    if (price > 0) Draw.cost(c.cost, left + all - price / 2 + 3, y + 5, 1, enabled ? Draw.BRASS : FAINT);
+                    eye(x + w - 7, y + 1);
                 }
             };
             b.enabled = c.on;
@@ -198,31 +207,40 @@ final class GuiChoice extends RiftScreen {
         }
     }
 
-    /** Beside a bell or on a small card the picture goes next to the name. A tall plate has room for it on top. */
-    private boolean beside(Card c) {
-        return compact || c.patron != null;
+    /** On a full wall of small cards, the ones with more to say get more of the row, so that nothing has to be written small. */
+    private float[] widths(List<Card> row, float even, float gap) {
+        float[] out = new float[row.size()];
+        Arrays.fill(out, even);
+        if (!compact) return out;
+        float room = Math.min(vw - 4 - gap * (row.size() - 1), row.size() * 176), least = 108, sum = 0;
+        float[] need = new float[row.size()];
+        for (int i = 0; i < need.length; i++) {
+            for (String s : row.get(i).lines) need[i] += Draw.width(s, 1) + 20;
+            sum += need[i] = Math.max(1, need[i]);
+        }
+        for (int i = 0; i < out.length; i++) out[i] = least + (room - least * out.length) * need[i] / sum;
+        return out;
     }
 
-    /** Height above the title inside the plate. */
+    /** Height above the title inside the plate. On a small card the picture goes next to the name; a cutting has it in the flower. */
     private float head(Card c) {
-        return beside(c) ? 8 : c.art + 15;
+        return compact ? 8 : c.patron != null ? 11 : c.art + 15;
     }
 
     private float titleHeight(Card c) {
-        return c.titleLines.size() * 10 + (c.tag.isEmpty() ? 0 : 9) + (c.levels > 1 && !compact ? 7 : 0);
+        return c.titleLines.size() * 10 + (c.tag.isEmpty() ? 0 : 9) + (c.levels > 1 && !compact ? 9 : 0);
     }
 
     private float textTop(Card c) {
         float y = head(c) + titleHeight(c);
-        return beside(c) ? Math.max(8 + c.art, y) + 5 : y + 6;
+        return compact ? Math.max(8 + c.art, y) + 5 : y + 6;
     }
 
     /** Picks the largest text size at which the card's text fits. */
     private void flow(Card c) {
-        float scale = s * Math.max(1, Math.round((float) mc.displayWidth / width));
-        c.art = Icons.snap(compact ? 24 : c.patron != null ? 28 : 48, scale);
+        c.art = Icons.snap(!compact && c.patron == null ? 48 : 24, scale());
         float inner = c.w - 16, plate = c.y + c.h - c.plateY, price = compact && !c.cost.isEmpty() ? 29 : 0;
-        float line = beside(c) ? inner - c.art - 5 - price : inner;
+        float line = compact ? inner - c.art - 5 - price : inner;
         // One long word is made smaller rather than broken in two.
         c.titleScale = 1;
         for (String word : c.title.split(" ")) c.titleScale = Math.min(c.titleScale, Draw.fit(word, line, 1f));
@@ -240,108 +258,133 @@ final class GuiChoice extends RiftScreen {
             if (!cut) break;
         }
         c.textLines = Math.max(1, Math.min(c.text.lines(), (int) (room / (Rich.LINE * c.scale))));
+        // Who lost it comes last, and only if there is nothing better to do with the space.
+        c.tale = c.story == null ? null : new Rich(c.story, inner, .8f);
+        boolean told = c.tale == null || !cut && c.text.height(c.scale) + 5 + c.tale.height(.8f) <= room;
+        if (!told) c.tale = null;
         c.tooltip = null;
-        if (cut || c.scale < .7f || c.notesShown < c.notes.size()) {
+        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !told) {
             c.tooltip = new ArrayList<String>();
             c.tooltip.add(c.title);
             c.tooltip.addAll(c.lines);
             c.tooltip.addAll(c.notes);
+            if (c.story != null) for (String s : c.story) c.tooltip.add("\u00a77" + s);
         }
     }
 
     @Override
     void paint(float mx, float my) {
-        float in = Math.min(1, age() / 5);
-        Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color, in);
+        if (mx != lastX || my != lastY) aim = -1;
+        lastX = mx;
+        lastY = my;
+        float px = scale();
+        Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
         Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
 
-        if (struck && closeAt < 0 && age() > waitUntil) struck = false;
-        int over = -1;
-        for (int i = 0; i < cards.size(); i++) if (cards.get(i).over(mx, my)) over = i;
-        if (over != hovered && over >= 0 && !struck && cards.get(over).on) {
+        if (taken >= 0 && closeAt < 0 && age() > waitUntil) taken = -1;
+        int over = aim >= 0 && aim < cards.size() ? aim : -1;
+        if (aim < 0) for (int i = 0; i < cards.size(); i++) if (cards.get(i).over(mx, my)) over = i;
+        if (over != hovered && over >= 0 && taken < 0 && cards.get(over).on) {
             Card c = cards.get(over);
-            c.swing.push(.07f);
-            // Sweeping the mouse along the row should be a peal, not a racket.
-            if (age() - lastRing > 3) {
-                c.ring(.35f);
-                lastRing = age();
+            c.speed += c.speed < 0 ? -.05f : .05f;
+            // Sweeping the mouse along the row should be a tune, not a racket.
+            if (age() - lastSaid > 3) {
+                c.say(.35f);
+                lastSaid = age();
             }
         }
         hovered = over;
+        float k = Math.max(1, Math.round(px * (compact ? .5f : .75f))) / px;
         for (int i = 0; i < cards.size(); i++) {
             Card c = cards.get(i);
-            c.swing.tick(step, i == over && c.on);
-            paintCard(c, i, i == over && c.on);
+            c.tick(step, (i == over || i == taken) && c.on);
+            paintCard(c, i, k, over >= 0 && i != over && taken < 0);
         }
-        // Drawn last, so that crowns and ropes disappear behind the wood.
-        float k = compact ? .5f : .75f;
-        for (int row = 0; row < (compact ? 2 : 1); row++) if (!cards.isEmpty()) Draw.beam(beamLeft, BEAM_Y + row * (cards.get(0).h + 8), beamWidth, k);
-        if (over >= 0 && cards.get(over).tooltip != null) tip(cards.get(over).tooltip, cards.get(over).color);
+        // Drawn last, so that whatever hangs from it goes in behind.
+        for (int row = 0; row < (compact ? 2 : 1); row++) if (!cards.isEmpty()) Draw.conduit(pipeLeft, PIPE_Y + row * (cards.get(0).h + 8), pipeWidth, k);
+        if (over < 0 || cards.get(over).tooltip == null) return;
+        Card c = cards.get(over);
+        if (aim >= 0) tip(c.tooltip, c.color, c.x + c.w / 2, c.plateY + 10);
+        else tip(c.tooltip, c.color);
     }
 
-    private void paintCard(Card c, int index, boolean lit) {
-        float cx = c.x + c.w / 2, beam = c.y + (compact ? 8 : 12), y = c.plateY, sway = 0, h = c.y + c.h - c.plateY;
-        boolean onRopes = compact || c.patron == null;
-        if (onRopes) {
-            float drop = y + 5 - beam;
-            sway = Draw.clamp(c.swing.angle * drop * .6f, -4, 4);
-            rope(c.x + 14, beam, drop, sway);
-            rope(c.x + c.w - 14, beam, drop, sway);
-        } else Draw.bell(cx, beam, 1f, c.swing.angle, c.swing.clapper, c.patron, c.patron2, lit);
+    private void paintCard(Card c, int index, float pipe, boolean passed) {
+        boolean flower = !compact && c.patron != null, gone = index == taken;
+        float cx = c.x + c.w / 2, from = c.y + 16 * pipe - 3, h = c.y + c.h - c.plateY, since = age() - cutAt;
+        // Up out of the pipe one after another, down when it is wanted, and all the way down when it is taken.
+        float rise = Draw.clamp((age() - index * 1.5f) / 6, 0, 1), drop = c.wake * 3 - (1 - rise) * (1 - rise) * 14 + (gone ? Math.max(0, since - 3) * Math.max(0, since - 3) * 2.2f : 0);
+        float sway = Draw.clamp(c.angle * 26, -5, 5), y = c.plateY + drop;
+        int sap = c.on ? c.patron == null ? 0xFBB03A : c.patron.color : 0;
+        if (flower) {
+            float cy = c.y + 47 + drop;
+            if (gone && since > 1) Draw.stem(cx, from, cx + sway * 2, from + 8, sway, 4, 3, sap, 1);
+            else Draw.stem(cx, from, cx + sway, cy, -sway * 1.5 - 2, 4, 3, sap, 1);
+        } else {
+            for (int side = -1; side <= 1; side += 2) {
+                float at = cx + side * (c.w / 2 - 14);
+                if (gone && since > 1) Draw.stem(at, from, at + sway, from + 5, side, 3, 2, sap, 1);
+                else Draw.stem(at, from, at + sway * .5f, y + 4, side * 2 + sway * .4f, 3, 2, sap, 1);
+            }
+        }
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(sway, 0, 0);
-        if (c.on) Draw.plate(c.x, y, c.w, h, lit);
+        GlStateManager.translate(Math.round(sway * .5f * scale()) / scale(), Math.round(drop * scale()) / scale(), 0);
+        y = c.plateY;
+        if (c.on) Draw.plate(c.x, y, c.w, h, c.wake);
         else Draw.plateOff(c.x, y, c.w, h);
+        if (c.on && c.wake > .1f) Draw.runner(c.x + 1, y + 1, c.w - 2, h - 2, age() * .008f, 16, Draw.argb(0xFFF6D2, c.wake));
 
         int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : 0x8C8E82, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
-        boolean beside = beside(c);
         float ty = y + head(c), tx = c.x + 8 + c.art + 5, wide = c.w - 16 - c.art - 5;
-        picture(c, beside ? c.x + 8 : cx - c.art / 2, y + (beside ? 8 : 10));
+        if (flower) {
+            float px = scale(), size = 64 * Math.max(1, Math.round(px)) / px;
+            int open = !c.on || rise < 1 ? 0 : c.wake > .45f ? 2 : 1;
+            Draw.bloom(c.patron, c.patron2, open, cx + sway * .5f, c.y + 49, size, c.on ? 0xFFFFFF : 0x6A6E68, 1);
+            if (open > 0) picture(c, cx + sway * .5f - c.art / 2, c.y + 49 - c.art / 2);
+        } else picture(c, compact ? c.x + 8 : cx - c.art / 2, y + (compact ? 8 : 10));
         // A short name next to the picture sits level with its middle.
-        if (beside) ty += Math.max(0, (c.art - titleHeight(c)) / 2);
+        if (compact) ty += Math.max(0, (c.art - titleHeight(c)) / 2);
         for (int i = 0; i < c.titleLines.size(); i++, ty += 10) {
-            if (beside) Draw.text(c.titleLines.get(i), tx, ty, c.titleScale, titleColor, 1f);
+            if (compact) Draw.text(c.titleLines.get(i), tx, ty, c.titleScale, titleColor, 1f);
             else Draw.centered(c.titleLines.get(i), cx, ty, c.titleScale, titleColor, 1f);
         }
         if (!c.tag.isEmpty()) {
-            if (beside) Draw.fitted(c.tag, tx, ty, compact && c.levels > 1 ? wide - c.levels * 7 - 2 : wide, .75f, tagColor);
+            if (compact) Draw.fitted(c.tag, tx, ty, c.levels > 1 ? wide - c.levels * 7 - 2 : wide, .8f, tagColor);
             else Draw.fittedCentered(c.tag, cx, ty, c.w - 16, .8f, tagColor);
             ty += 9;
         }
-        if (c.levels > 1) Draw.levels(compact ? c.x + c.w - 9 - c.levels * 7 : beside ? tx : cx - c.levels * 3.5f, compact ? ty - 8 : ty, c.level - 1, c.on ? c.level : 0, c.levels);
+        if (c.levels > 1) Draw.levels(compact ? c.x + c.w - 9 - c.levels * 7 : cx - c.levels * 3.5f, compact ? ty - 8 : ty + 1, c.level - 1, c.on ? c.level : 0, c.levels);
         ty = y + textTop(c);
-        Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
-        c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0x8C8E82, !c.on, c.textLines);
+        Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(c.on ? Draw.mix(Draw.STONE, c.color, .35f) : Draw.STONE, .8f));
+        float below = c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0x8C8E82, !c.on, c.textLines);
+        if (c.tale != null) c.tale.draw(c.x + 8, below + 5, .8f, FAINT, true, 9);
 
-        boolean priced = !c.cost.isEmpty();
+        boolean priced = !c.cost.isEmpty(), money = Draw.isPrice(c.cost);
         float ny = y + h - (priced && !compact ? 19 : 6) - c.notesShown * NOTE_LINE;
         for (int i = 0; i < c.notesShown; i++, ny += NOTE_LINE) Draw.fitted(c.notes.get(i), c.x + 8, ny, c.w - 16, NOTE, c.on ? c.noteColors.get(i) : FAINT);
-        int costColor = c.on ? Draw.BRASS : c.cost.endsWith(" gold") ? 0xB06A5C : Draw.ASH;
+        int costColor = c.on ? Draw.BRASS : money ? 0xC87A68 : Draw.ASH;
         if (priced && compact) {
-            float cw = c.cost.endsWith(" gold") ? Draw.width(c.cost.substring(0, c.cost.length() - 5), .9f) + 11 : Draw.width(c.cost, .9f);
+            float cw = money ? Draw.width(c.cost.substring(0, c.cost.indexOf(' ')), .9f) + 11 : Draw.width(c.cost, .9f);
             Draw.cost(c.cost, c.x + c.w - 9 - cw / 2, y + 9, .9f, costColor);
-        }
-        else if (priced) {
-            Draw.rect(c.x + 8, y + h - 18, c.w - 16, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
+        } else if (priced) {
+            Draw.rect(c.x + 8, y + h - 18, c.w - 16, 1, Draw.argb(Draw.STONE, .8f));
             Draw.cost(c.cost, cx, y + h - 14, 1f, costColor);
         }
-        if (index < 9) Draw.text(Integer.toString(index + 1), compact ? c.x + 6 : c.x + c.w - 10, y + 5, .7f, lit ? Draw.BRASS : Draw.ASH, 1f);
+        if (index < 9 && compact) Draw.text(Integer.toString(index + 1), c.x + 5, y + 4, .8f, Draw.mix(Draw.ASH, Draw.BRASS, c.wake), 1f);
+        else if (index < 9) Draw.key(Integer.toString(index + 1), c.x + 5, y - 6);
+        if (!flower && c.on && c.wake > .15f) {
+            float px = scale(), size = 16 * Math.max(1, Math.round(px * .7f)) / px, ex = c.x + c.w - 10, ey = y + 1;
+            Draw.eye(ex, ey, size, Draw.blinks(index) ? .2f : c.wake, aim >= 0 ? 0 : lastX - ex, aim >= 0 ? 0 : lastY - ey, false, 1);
+        }
+        // The rest step back.
+        if (passed) Draw.rect(c.x + 1, y + 1, c.w - 2, h - 2, Draw.argb(Draw.SOOT, .3f));
         GlStateManager.popMatrix();
     }
 
     private static void picture(Card c, float x, float y) {
         if (!c.picture.isEmpty()) Icons.named(c.picture, x, y, c.art, c.on ? 0xFFFFFF : 0x6A6E68, 1f);
         else if (c.icon != null) Draw.item(c.icon, x, y, c.art / 16);
-        else if (c.patron != null) Draw.crest(c.patron, x, y, c.art, c.patron.color, 1f);
-    }
-
-    private static void rope(float x, float y, float h, float sway) {
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y, 0);
-        GlStateManager.rotate((float) -Math.toDegrees(Math.atan2(sway, h)), 0f, 0f, 1f);
-        Draw.rope(0, 0, h);
-        GlStateManager.popMatrix();
+        else if (c.patron != null) Draw.crest(c.patron, c.patron2, x, y, c.art, 1f);
     }
 
     @Override
@@ -359,9 +402,10 @@ final class GuiChoice extends RiftScreen {
         }
         waitUntil = age() + 20;
         if (card) {
-            struck = true;
-            cards.get(i).swing.push(.22f);
-            cards.get(i).ring(1f);
+            taken = i;
+            cutAt = age();
+            Draw.sound("split", .35f, 1.7f);
+            cards.get(i).say(1f);
         }
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("id", id);
@@ -372,6 +416,18 @@ final class GuiChoice extends RiftScreen {
     @Override
     public void updateScreen() {
         if (closeAt >= 0 && age() >= closeAt) mc.displayGuiScreen(null);
+    }
+
+    /** Along the cards, then what is under them. */
+    private void aim(int by) {
+        int n = cards.size() + footer.size();
+        for (int i = 1; i <= n; i++) {
+            int k = ((aim < 0 ? by > 0 ? -1 : cards.size() : aim) + by * i + 2 * n) % n;
+            if (!(k < cards.size() ? cards.get(k) : footer.get(k - cards.size())).on) continue;
+            aim = k;
+            focus(k < cards.size() ? -1 : k - cards.size());
+            return;
+        }
     }
 
     @Override
@@ -385,6 +441,12 @@ final class GuiChoice extends RiftScreen {
             mc.displayGuiScreen(null);
             return;
         }
+        int row = compact ? (cards.size() + 1) / 2 : cards.size();
+        if (code == Keyboard.KEY_LEFT) aim(-1);
+        else if (code == Keyboard.KEY_RIGHT || code == Keyboard.KEY_TAB) aim(1);
+        else if (code == Keyboard.KEY_DOWN) aim(aim < 0 ? 1 : aim < cards.size() ? Math.min(row, cards.size() + footer.size() - 1 - aim) : 0);
+        else if (code == Keyboard.KEY_UP) aim(aim < 0 ? 1 : -Math.min(row, aim));
+        else if ((code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER) && aim >= 0 && !guarded()) pick(aim);
         int i = typed - '1';
         if (i >= 0 && i < Math.min(9, cards.size() + footer.size()) && !guarded()) pick(i);
     }

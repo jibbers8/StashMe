@@ -80,13 +80,13 @@ public final class TradeHall {
 
     /** How wide the picture is in blocks, at the figures. Tall windows keep the width and gain ceiling. */
     private static float width(float aspect) {
-        return Math.max(HALF * 2 + 1.5f, 5.1f * aspect);
+        return Math.max(HALF * 2 + 2.8f, 5.75f * aspect);
     }
 
     private static final float DISTANCE = 7.4f, EYE = 1.68f;
 
     private void view(float aspect, float lift) {
-        float w = width(aspect) / 2 / DISTANCE * (1 - .1f * close);
+        float w = width(aspect) / 2 / DISTANCE * (1 - .2f * close);
         Stage.open(w, w / aspect, side, lift, 0x0C1613, .035f);
         Stage.look(camera, EYE, DISTANCE, 0, 3.5f);
     }
