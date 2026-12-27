@@ -57,7 +57,9 @@ public final class MenuEvents {
         } else if (e.gui instanceof GuiDisconnected && (Menu.inHub() || mc.currentScreen instanceof GuiJoining)) {
             // Only for our own world. Anybody else's server says goodbye in its own way. This may not be the
             // game's own thread, so the screen is swapped on the next tick.
-            cut = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : why((GuiDisconnected) e.gui);
+            String said = why((GuiDisconnected) e.gui);
+            if (said == null) said = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : "Your friend has shut the door and gone home.";
+            cut = said;
         } else if (e.gui instanceof GuiIngameMenu) {
             if (ClientState.state != null) e.gui = new GuiPause();
             else if (Menu.inHub()) e.gui = new GuiAltar();
@@ -68,7 +70,7 @@ public final class MenuEvents {
         }
     }
 
-    /** What the vanilla screen would have said, on one line. */
+    /** What the vanilla screen would have said, on one line. Null if it had nothing to say, or only that there was nobody there. */
     private static String why(GuiDisconnected g) {
         for (Field f : GuiDisconnected.class.getDeclaredFields()) {
             if (f.getType() != IChatComponent.class) continue;
@@ -77,12 +79,13 @@ public final class MenuEvents {
                 IChatComponent c = (IChatComponent) f.get(g);
                 String s = c == null ? "" : c.getUnformattedText().replace('\n', ' ').trim();
                 if (s.isEmpty() || s.equals("Disconnected") || s.equals("Server closed")) break;
+                if (s.contains("ConnectException") || s.contains("Connection refused") || s.contains("timed out") || s.contains("no further information") || s.contains("Unknown host") || s.contains("NoRouteToHost")) break;
                 return s;
             } catch (IllegalAccessException x) {
                 Riftfall.LOG.debug("No reason to give", x);
             }
         }
-        return "Your friend has shut the door and gone home.";
+        return null;
     }
 
     @SubscribeEvent
