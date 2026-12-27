@@ -69,7 +69,7 @@ final class Flora {
             case LITTER: litter(g, q); break;
             case SPRIG: sprig(g, q); break;
             case LIMB: g.skin(ROOT, 0).chest(p.tx + x - p.x, p.tz + z - p.z, .8).tube(p.path, 6).chest(0, 0, 0); break;
-            case VESSEL: g.skin(SAP, 0).chest(p.tx + x - p.x, p.tz + z - p.z, p.ty).tube(p.path, 4).chest(0, 0, 0); break;
+            case VESSEL: g.chest(p.tx + x - p.x, p.tz + z - p.z, p.ty); vessel(g, q, p.path); g.chest(0, 0, 0); break;
             case FROND: frond(g, q); break;
             case SHELF: shelf(g, q); break;
             case SLAB: slab(g, q); break;
@@ -145,24 +145,42 @@ final class Flora {
         g.bend(0, 0);
     }
 
+    /** Sap under the bark, seen where the bark has split: wide here and narrow there, in a dark crack, and healed over in places. */
+    static void vessel(Geo g, Random q, double[][] path) {
+        double a = q.nextDouble() * 6, near = 0;
+        double[][] w = new double[path.length][];
+        for (int i = 0; i < w.length; i++) {
+            double[] p = path[i];
+            w[i] = new double[]{p[0], p[1], p[2], p[3] * Math.max(.5, 1 + .75 * Math.sin(i * .8 + a) + .3 * Math.sin(i * 2.3))};
+        }
+        g.skin(SAP, 0).tube(w, 4);
+        for (int i = 1; i < w.length - 1; i++) {
+            double[] p = path[i], n = path[i + 1];
+            near -= Math.hypot(Math.hypot(n[0] - p[0], n[2] - p[2]), n[1] - p[1]);
+            if (near > 0) continue;
+            near = r(q, .5, 1.6);
+            // A bridge of bark across it.
+            double l = r(q, .08, .22), dx = n[0] - p[0], dy = n[1] - p[1], dz = n[2] - p[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+            g.skin(ROOT, 0).tube(new double[][]{{p[0], p[1], p[2], p[3] * 1.9}, {p[0] + dx / d * l, p[1] + dy / d * l, p[2] + dz / d * l, p[3] * 1.9}}, 4);
+        }
+    }
+
     static void root(Geo g, Random q, double[][] path) {
         g.skin(ROOT, 0).tube(path, 4);
-        int c = green(q), z = path.length - 1;
-        // The end of it splits, and each part finds a crack of its own.
-        double[] e = path[z];
-        double way = Math.atan2(e[2] - path[z - 2][2], e[0] - path[z - 2][0]);
-        for (int i = -1; i <= 1; i++) {
-            double a = way + i * .75 + r(q, -.2, .2), t = e[3] * .8, l = r(q, .5, .9);
-            g.skin(ROOT, 0).tube(new double[][]{{e[0], e[1], e[2], t}, {e[0] + Math.cos(a) * l * .5, e[1] + .03, e[2] + Math.sin(a) * l * .5, t * .75}, {e[0] + Math.cos(a + i * .4) * l, e[1] - .16, e[2] + Math.sin(a + i * .4) * l, .035}}, 4);
-        }
-        for (int i = 2; i < path.length - 2; i++) {
+        int c = green(q);
+        for (int i = 3; i < path.length - 6; i++) {
             double[] p = path[i], n = path[i + 1];
             double dx = n[0] - p[0], dz = n[2] - p[2], l = Math.hypot(dx, dz) + 1e-6, s = q.nextBoolean() ? 1 : -1;
-            int k = q.nextInt(9);
+            int k = q.nextInt(path.length / 4);
             if (k < 2) {
                 // A thinner one goes off on its own.
-                double a = Math.atan2(dz, dx) + s * r(q, .6, 1.1), t = p[3] * .5, y0 = p[1] - p[3] * .3;
-                g.skin(ROOT, 0).tube(new double[][]{{p[0], y0, p[2], t}, {p[0] + Math.cos(a) * .9, y0, p[2] + Math.sin(a) * .9, t * .8}, {p[0] + Math.cos(a + s * .5) * 1.7, y0 - .1, p[2] + Math.sin(a + s * .5) * 1.7, t * .5}}, 4);
+                double a = Math.atan2(dz, dx) + s * r(q, .5, .9), t = p[3] * .6, y0 = p[1] - p[3] * .3;
+                double[][] w = new double[6][];
+                for (int j = 0; j < 6; j++) {
+                    w[j] = new double[]{j == 0 ? p[0] : w[j - 1][0] + Math.cos(a) * .27, y0 - j * j * .016, j == 0 ? p[2] : w[j - 1][2] + Math.sin(a) * .27, t * (1 - j * .14)};
+                    a += s * r(q, -.1, .4);
+                }
+                g.skin(ROOT, 0).tube(w, 4);
             } else if (k == 2) {
                 g.push();
                 g.at().move(p[0] - dz / l * p[3] * s, p[1], p[2] + dx / l * p[3] * s).y(q.nextDouble() * 6.3);
@@ -442,12 +460,18 @@ final class Flora {
     /** Bracket fungus, off a wall or a trunk. */
     static void shelf(Geo g, Random q) {
         double y = 0;
-        for (int i = 0, n = 2 + q.nextInt(3); i < n; i++) {
-            double x = (q.nextInt(9) - 4), w = 5 + q.nextInt(5) - i, d = w * .85;
-            g.skin(SHELF, 0).px(x - w, y, -3, x + w, y + 2, d * .55).px(x - w + 2, y, d * .55, x + w - 2, y + 2, d);
-            g.px(x - w + 2, y + 2, -3, x + w - 2, y + 3, d * .5);
-            g.skin(FLESH, 0).px(x - w + 1, y - 1, -3, x + w - 1, y, d * .7);
-            y += 6 + q.nextInt(5);
+        int n = 2 + q.nextInt(3), big = q.nextInt(2);
+        for (int i = 0; i < n; i++) {
+            // One of them has done better than the rest.
+            int w = i == big ? 8 + q.nextInt(3) : 3 + q.nextInt(4), d = w - q.nextInt(2);
+            double x = q.nextInt(7) - 3 + (i == big ? 0 : q.nextBoolean() ? 4 : -4);
+            // Round at the rim, and thinner the further out: a row at a time, two pixels deep.
+            for (int z = 0; z < d; z += 2) {
+                double half = Math.max(1, Math.round(w * Math.sqrt(1 - Math.pow((z + .6) / d, 2)))), thick = z == 0 ? 3 : z < d * .5 ? 2 : 1;
+                g.skin(SHELF, 0).px(x - half, y, z == 0 ? -3 : z, x + half, y + thick, Math.min(d, z + 2));
+                if (z + 2 < d) g.skin(FLESH, 0).px(x - half + 1, y - 1, z == 0 ? -3 : z, x + half - 1, y, z + 2);
+            }
+            y += 4 + q.nextInt(4) + (i == big ? 2 : 0);
         }
     }
 

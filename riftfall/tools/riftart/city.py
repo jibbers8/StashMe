@@ -424,7 +424,7 @@ def sap():
     c = Canvas(S)
     for x in range(S):
         for y in range(S):
-            c.px[(x, y)] = rgb(pick(ramp("#b8741c", "#e0a030", "#f8cc58", "#ffeea0"), clamp(n(x, y) * 1.1 - .05, .02, .98)))[:3] + (190,)
+            c.px[(x, y)] = rgb(pick(ramp("#6e3a12", "#a8621a", "#dc9a2e", "#ffe08a"), clamp(n(x, y) * 1.4 - .25, .02, .98)))[:3] + (190,)
     return c
 
 

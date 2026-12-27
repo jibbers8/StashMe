@@ -191,6 +191,25 @@ final class Terraces {
         return out;
     }
 
+    /**
+     * Lays a root on the floor, whose height is what each point has for its own. It lies on every step and goes down the front of it, humps up
+     * here and there, and at the end of itself goes into the ground.
+     */
+    private static void drape(double[][] path, int k) {
+        int n = path.length;
+        double[] f = new double[n];
+        for (int i = 0; i < n; i++) f[i] = path[i][1];
+        for (int i = 0; i < n; i++) {
+            // Over the edge first, and down after: nothing that rests on a step ever sinks into it.
+            double lie = Math.max(f[i], Math.max(f[Math.max(0, i - 1)], f[Math.min(n - 1, i + 1)]) - .35), t = i / (n - 1.), left = n - 1 - i;
+            path[i][1] = lie + path[i][3] * (.25 + .45 * Math.max(0, Math.sin(i * .55 + k * 1.9))) + (i == 0 ? .4 : 0);
+            if (left < 5) {
+                path[i][1] = f[n - 1] + path[i][3] * .3 - (5 - left) * .09;
+                path[i][3] *= .5 + left * .1;
+            }
+        }
+    }
+
     /** From plan directions to the room's own, and into the list. */
     private Prop grown(Sort s, double[][] path) {
         double[][] o = new double[path.length][];
@@ -410,16 +429,16 @@ final class Terraces {
         for (int i = 0; i < 3; i++) p.set(3 + i / 2, p.h(3 + i / 2, -8 + i), -8 + i, RoomPlan.BARRIER);
         // Out of the broken wall, and down to where the food is.
         for (int k = -1; k <= 1; k++) {
-            int n = 14;
+            int n = 52;
             double[][] path = new double[n][];
             double thick = k == 0 ? .42 : .28;
             for (int i = 0; i < n; i++) {
                 double t = i / (n - 1.), d = 13.4 - t * 11.6, side = k * (2.6 - t * 1.9) + Math.sin(t * 7 + k * 2 + ph) * .55;
                 double u = d * .92 + side * .7, v = -d * .92 + side * .7;
                 int f = p.h((int) Math.round(u), (int) Math.round(v));
-                path[i] = new double[]{wx(u, v), (f <= RoomPlan.OPEN || f == RoomPlan.OUT || i == 0 ? 1.4 : f) + thick * .35, wz(u, v), thick * (1 - t * .5)};
+                path[i] = new double[]{wx(u, v), f <= RoomPlan.OPEN || f == RoomPlan.OUT || i == 0 ? 1.4 : f, wz(u, v), thick * (1 - t * .55) * (1 + .12 * Math.sin(t * 31 + k))};
             }
-            for (int r = 0; r < 2; r++) for (int i = 1; i < n - 1; i++) path[i][1] = Math.max(path[i][1], (path[i - 1][1] + path[i + 1][1]) / 2);
+            drape(path, k);
             p.propAt(Sort.ROOT, path[n / 2][0], path[n / 2][1], path[n / 2][2], 0, 1).path = path;
         }
         // And one from the foot of each trunk, going the same way, by its own road.
@@ -428,18 +447,18 @@ final class Terraces {
             int s = k < 4 ? 1 : -1, q = k / 2 % 2 == 0 ? 1 : -1;
             double u = far ? 9.0 * s : 4.2 * q, v = far ? 4.2 * q : 9.0 * s, l = Math.hypot(u, v);
             if (spoiled(u, v) < 5) continue;
-            int n = 26;
+            int n = 60;
             double[][] path = new double[n][];
             for (int i = 0; i < n; i++) {
                 double t = i / (n - 1.), r = l * (1 - t) + (3.1 + k % 3 * .4) * t, c = (Math.sin(t * 7 + k * 1.7 + ph) * .75 + Math.sin(t * 15 + k) * .22) * Math.sin(t * Math.PI), x = u / l * r - v / l * c, z = v / l * r + u / l * c;
-                path[i] = new double[]{x, p.h((int) Math.round(x), (int) Math.round(z)) + .10 + (i == 0 ? .5 : 0), z, .30 * (1 - t) + .09};
+                path[i] = new double[]{x, p.h((int) Math.round(x), (int) Math.round(z)), z, (.30 * (1 - t) + .09) * (1 + .13 * Math.sin(t * 37 + k * 2))};
             }
-            for (int r = 0; r < 3; r++) for (int i = 1; i < n - 1; i++) path[i][1] = Math.max(path[i][1], (path[i - 1][1] + path[i + 1][1]) / 2);
+            drape(path, k);
             grown(Sort.ROOT, path);
             double[][] o = new double[n][];
-            for (int i = 0; i < n; i++) o[i] = new double[]{path[i][0], path[i][1] + path[i][3] + .02, path[i][2], .055};
+            for (int i = 0; i < n; i++) o[i] = new double[]{path[i][0], path[i][1] + path[i][3] + .01, path[i][2], .055};
             grown(Sort.VESSEL, o);
-            double[] m = path[n / 3 + k % 3 * 3];
+            double[] m = path[n / 3 + k % 3 * 7];
             int x = (int) Math.round(m[0]), z = (int) Math.round(m[2]);
             if (ground(x, z) && !p.busy(x, z)) at(Sort.SLAB, x + .2, p.h(x, z), z + .2, m[0], m[2], 1);
         }
