@@ -1,5 +1,5 @@
 {
-  "parent": "riftfall:block/rift_prop_bell",
+  "parent": "riftfall:block/swing_bell",
   "display": {
     "thirdperson": {
       "rotation": [

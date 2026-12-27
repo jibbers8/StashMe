@@ -10,15 +10,16 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 /**
- * Colours the light itself. Flames burn warm and the dark between them is cold, in a different way for each act.
+ * Colours the light itself. Flames burn warm, daylight falls cold through the holes the bell made, and what neither reaches is
+ * never quite black. Each act has its own of all three. The two are told apart by the game's own two kinds of light.
  * Vanilla works its light map out just before the fog is coloured, so this replaces it there and nowhere else.
  */
 public final class RiftLight {
-    /** Unlit, half lit and fully lit, for the undercroft, the casting floor and the belfry. */
+    /** The dark, a flame a little way off, a flame close by, and daylight, for the undercroft, the casting floor and the belfry. */
     private static final float[][][] ACTS = {
-            {{.25f, .35f, .33f}, {.64f, .56f, .43f}, {1.06f, .90f, .66f}},
-            {{.33f, .20f, .165f}, {.70f, .45f, .30f}, {1.10f, .84f, .58f}},
-            {{.31f, .36f, .47f}, {.56f, .54f, .53f}, {1.06f, .95f, .78f}},
+            {{.21f, .26f, .26f}, {.62f, .47f, .29f}, {1.05f, .80f, .50f}, {.62f, .78f, .82f}},
+            {{.25f, .22f, .235f}, {.74f, .49f, .30f}, {1.10f, .82f, .52f}, {.62f, .70f, .80f}},
+            {{.18f, .21f, .29f}, {.50f, .41f, .30f}, {.95f, .75f, .50f}, {.54f, .60f, .75f}},
     };
     private DynamicTexture map;
     private float flicker = 1, aim = 1;
@@ -34,23 +35,25 @@ public final class RiftLight {
             if (tick % 3 == 0) aim = .93f + mc.theWorld.rand.nextFloat() * .1f;
             flicker += (aim - flicker) * .35f;
         }
-        int act = ClientState.state == null ? 0 : ClientState.state.act % ACTS.length;
-        float[][] c = ACTS[act];
+        float[][] c = ACTS[ClientState.state == null ? 0 : ClientState.state.act % ACTS.length];
         float gamma = mc.gameSettings.gammaSetting;
         int[] out = map.getTextureData();
-        for (int block = 0; block < 16; block++) {
-            float t = block / 15f;
-            t = (float) Math.pow(t, 1.45) * (block == 0 ? 1 : flicker);
-            int rgb = 0;
-            for (int k = 0; k < 3; k++) {
-                float v = t < .4f ? c[0][k] + (c[1][k] - c[0][k]) * t / .4f : c[1][k] + (c[2][k] - c[1][k]) * (t - .4f) / .6f;
-                v = Math.min(1, v);
-                // The brightness slider still works.
-                float lifted = 1 - (1 - v) * (1 - v) * (1 - v) * (1 - v);
-                v += (lifted - v) * gamma * .45f;
-                rgb = rgb << 8 | (int) (v * 255);
+        for (int sky = 0; sky < 16; sky++) {
+            // Daylight is thrown a long way down, so it fades more slowly than a flame does.
+            float day = (float) Math.pow(sky / 15f, 1.25);
+            for (int block = 0; block < 16; block++) {
+                float f = (float) Math.pow(block / 15f, 1.05) * (block == 0 ? 1 : flicker);
+                int rgb = 0;
+                for (int k = 0; k < 3; k++) {
+                    float warm = f < .5f ? c[1][k] * f * 2 : c[1][k] + (c[2][k] - c[1][k]) * (f - .5f) * 2;
+                    float v = Math.min(1, c[0][k] + warm * (1 - c[0][k] * .6f) + c[3][k] * day * (1 - Math.min(1, warm) * .55f));
+                    // The brightness slider still works.
+                    float lifted = 1 - (1 - v) * (1 - v) * (1 - v) * (1 - v);
+                    v += (lifted - v) * gamma * .45f;
+                    rgb = rgb << 8 | (int) (v * 255);
+                }
+                out[sky * 16 + block] = 0xFF000000 | rgb;
             }
-            for (int sky = 0; sky < 16; sky++) out[sky * 16 + block] = 0xFF000000 | rgb;
         }
         map.updateDynamicTexture();
     }

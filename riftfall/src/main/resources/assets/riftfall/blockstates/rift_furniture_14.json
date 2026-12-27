@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/lectern"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/lectern",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/lectern",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/lectern",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/trolley"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/trolley",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/trolley",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/trolley",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/core_shelf"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/core_shelf",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/core_shelf",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/core_shelf",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/tallow"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/tallow",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/tallow",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/tallow",
+      "y": 270
+    }
+  }
+}

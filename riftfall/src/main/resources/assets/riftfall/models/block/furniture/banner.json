@@ -1,0 +1,247 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "banner": "riftfall:blocks/banner",
+    "beam": "riftfall:blocks/oak_beam",
+    "bright": "riftfall:blocks/bell_bright",
+    "particle": "riftfall:blocks/banner"
+  },
+  "elements": [
+    {
+      "from": [
+        -1,
+        15,
+        14
+      ],
+      "to": [
+        17,
+        16,
+        15
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            1,
+            16,
+            2
+          ],
+          "texture": "#beam"
+        },
+        "up": {
+          "uv": [
+            0,
+            14,
+            16,
+            15
+          ],
+          "texture": "#beam"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#beam"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#beam"
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            15,
+            1
+          ],
+          "texture": "#beam"
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            2,
+            1
+          ],
+          "texture": "#beam"
+        }
+      }
+    },
+    {
+      "from": [
+        -1.6,
+        14.7,
+        13.7
+      ],
+      "to": [
+        -0.8,
+        16.3,
+        15.3
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0.7,
+            0.8,
+            2.3
+          ],
+          "texture": "#bright"
+        },
+        "up": {
+          "uv": [
+            0,
+            13.7,
+            0.8,
+            15.3
+          ],
+          "texture": "#bright"
+        },
+        "north": {
+          "uv": [
+            15.2,
+            0,
+            16,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            0.8,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "west": {
+          "uv": [
+            13.7,
+            0,
+            15.3,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "east": {
+          "uv": [
+            0.7,
+            0,
+            2.3,
+            1.6
+          ],
+          "texture": "#bright"
+        }
+      }
+    },
+    {
+      "from": [
+        16.8,
+        14.7,
+        13.7
+      ],
+      "to": [
+        17.6,
+        16.3,
+        15.3
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            15.2,
+            0.7,
+            16,
+            2.3
+          ],
+          "texture": "#bright"
+        },
+        "up": {
+          "uv": [
+            15.2,
+            13.7,
+            16,
+            15.3
+          ],
+          "texture": "#bright"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            0.8,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "south": {
+          "uv": [
+            15.2,
+            0,
+            16,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "west": {
+          "uv": [
+            13.7,
+            0,
+            15.3,
+            1.6
+          ],
+          "texture": "#bright"
+        },
+        "east": {
+          "uv": [
+            0.7,
+            0,
+            2.3,
+            1.6
+          ],
+          "texture": "#bright"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -15.6,
+        14.5
+      ],
+      "to": [
+        16,
+        15.4,
+        14.52
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#banner"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            0,
+            16
+          ],
+          "texture": "#banner"
+        }
+      }
+    }
+  ]
+}

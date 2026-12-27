@@ -207,6 +207,12 @@ public final class RunManager {
 
     // ---- world interaction
 
+    /** Someone pulled a bell rope. */
+    public static void onRing(EntityPlayerMP p, BlockPos pos) {
+        RunPlayer rp = find(p);
+        if (rp != null && !rp.downed) rp.run.ring(rp, pos);
+    }
+
     public static void onUse(EntityPlayerMP p, BlockPos pos, BlockRift.Type type) {
         if (type == BlockRift.Type.ALTAR) {
             openMenu(p);

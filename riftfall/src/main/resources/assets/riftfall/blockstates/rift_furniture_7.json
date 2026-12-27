@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/barrel"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/barrel",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/barrel",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/barrel",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/rope_coil"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/rope_coil",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/rope_coil",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/rope_coil",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/bell_wheel"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/bell_wheel",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/bell_wheel",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/bell_wheel",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/clapper"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/clapper",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/clapper",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/clapper",
+      "y": 270
+    }
+  }
+}

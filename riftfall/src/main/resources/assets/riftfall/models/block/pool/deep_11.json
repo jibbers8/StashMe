@@ -1,0 +1,42 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "riftfall:blocks/deep",
+    "s": "riftfall:blocks/deep"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        13.99,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            12,
+            8,
+            16,
+            12
+          ],
+          "texture": "#s"
+        },
+        "down": {
+          "uv": [
+            12,
+            8,
+            16,
+            12
+          ],
+          "texture": "#s"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/shaft_cap"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/shaft_cap",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/shaft_cap",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/shaft_cap",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/gear"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/gear",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/gear",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/gear",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/hour_plate"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/hour_plate",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/hour_plate",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/hour_plate",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/cot"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/cot",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/cot",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/cot",
+      "y": 270
+    }
+  }
+}

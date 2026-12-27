@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/tongs"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/tongs",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/tongs",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/tongs",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/pattern"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/pattern",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/pattern",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/pattern",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/ingots"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/ingots",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/ingots",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/ingots",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/coke"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/coke",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/coke",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/coke",
+      "y": 270
+    }
+  }
+}

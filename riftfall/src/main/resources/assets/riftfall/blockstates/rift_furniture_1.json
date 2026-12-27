@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/bell_shelf"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/bell_shelf",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/bell_shelf",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/bell_shelf",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/book_shelf"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/book_shelf",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/book_shelf",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/book_shelf",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/coats"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/coats",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/coats",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/coats",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/boots"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/boots",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/boots",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/boots",
+      "y": 270
+    }
+  }
+}

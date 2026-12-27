@@ -1,0 +1,300 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "riftfall:tile/t0"
+  },
+  "variants": {
+    "tile": {
+      "0": {
+        "model": "riftfall:tile/t0"
+      },
+      "1": {
+        "model": "riftfall:tile/t1"
+      },
+      "2": {
+        "model": "riftfall:tile/t2"
+      },
+      "3": {
+        "model": "riftfall:tile/t3"
+      },
+      "4": {
+        "model": "riftfall:tile/t4"
+      },
+      "5": {
+        "model": "riftfall:tile/t5"
+      },
+      "6": {
+        "model": "riftfall:tile/t6"
+      },
+      "7": {
+        "model": "riftfall:tile/t7"
+      },
+      "8": {
+        "model": "riftfall:tile/t8"
+      },
+      "9": {
+        "model": "riftfall:tile/t9"
+      },
+      "10": {
+        "model": "riftfall:tile/t10"
+      },
+      "11": {
+        "model": "riftfall:tile/t11"
+      },
+      "12": {
+        "model": "riftfall:tile/t12"
+      },
+      "13": {
+        "model": "riftfall:tile/t13"
+      },
+      "14": {
+        "model": "riftfall:tile/t14"
+      },
+      "15": {
+        "model": "riftfall:tile/t15"
+      },
+      "16": {
+        "model": "riftfall:tile/t16"
+      },
+      "17": {
+        "model": "riftfall:tile/t17"
+      },
+      "18": {
+        "model": "riftfall:tile/t18"
+      },
+      "19": {
+        "model": "riftfall:tile/t19"
+      },
+      "20": {
+        "model": "riftfall:tile/t20"
+      },
+      "21": {
+        "model": "riftfall:tile/t21"
+      },
+      "22": {
+        "model": "riftfall:tile/t22"
+      },
+      "23": {
+        "model": "riftfall:tile/t23"
+      },
+      "24": {
+        "model": "riftfall:tile/t24"
+      },
+      "25": {
+        "model": "riftfall:tile/t25"
+      },
+      "26": {
+        "model": "riftfall:tile/t26"
+      },
+      "27": {
+        "model": "riftfall:tile/t27"
+      },
+      "28": {
+        "model": "riftfall:tile/t28"
+      },
+      "29": {
+        "model": "riftfall:tile/t29"
+      },
+      "30": {
+        "model": "riftfall:tile/t30"
+      },
+      "31": {
+        "model": "riftfall:tile/t31"
+      },
+      "32": {
+        "model": "riftfall:tile/t32"
+      },
+      "33": {
+        "model": "riftfall:tile/t33"
+      },
+      "34": {
+        "model": "riftfall:tile/t34"
+      },
+      "35": {
+        "model": "riftfall:tile/t35"
+      },
+      "36": {
+        "model": "riftfall:tile/t36"
+      },
+      "37": {
+        "model": "riftfall:tile/t37"
+      },
+      "38": {
+        "model": "riftfall:tile/t38"
+      },
+      "39": {
+        "model": "riftfall:tile/t39"
+      },
+      "40": {
+        "model": "riftfall:tile/t40"
+      },
+      "41": {
+        "model": "riftfall:tile/t41"
+      },
+      "42": {
+        "model": "riftfall:tile/t42"
+      },
+      "43": {
+        "model": "riftfall:tile/t43"
+      },
+      "44": {
+        "model": "riftfall:tile/t44"
+      },
+      "45": {
+        "model": "riftfall:tile/t45"
+      },
+      "46": {
+        "model": "riftfall:tile/t46"
+      },
+      "47": {
+        "model": "riftfall:tile/t47"
+      },
+      "48": {
+        "model": "riftfall:tile/t48"
+      },
+      "49": {
+        "model": "riftfall:tile/t49"
+      },
+      "50": {
+        "model": "riftfall:tile/t50"
+      },
+      "51": {
+        "model": "riftfall:tile/t51"
+      },
+      "52": {
+        "model": "riftfall:tile/t52"
+      },
+      "53": {
+        "model": "riftfall:tile/t53"
+      },
+      "54": {
+        "model": "riftfall:tile/t54"
+      },
+      "55": {
+        "model": "riftfall:tile/t55"
+      },
+      "56": {
+        "model": "riftfall:tile/t56"
+      },
+      "57": {
+        "model": "riftfall:tile/t57"
+      },
+      "58": {
+        "model": "riftfall:tile/t58"
+      },
+      "59": {
+        "model": "riftfall:tile/t59"
+      },
+      "60": {
+        "model": "riftfall:tile/t60"
+      },
+      "61": {
+        "model": "riftfall:tile/t61"
+      },
+      "62": {
+        "model": "riftfall:tile/t62"
+      },
+      "63": {
+        "model": "riftfall:tile/t63"
+      }
+    },
+    "type": {
+      "wall": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_wall",
+          "cap": "riftfall:blocks/belfry_wall"
+        }
+      },
+      "low": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_low",
+          "cap": "riftfall:blocks/belfry_low"
+        }
+      },
+      "plinth": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_plinth",
+          "cap": "riftfall:blocks/belfry_floor"
+        }
+      },
+      "cornice": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_cornice",
+          "cap": "riftfall:blocks/belfry_wall"
+        }
+      },
+      "carved": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_carved",
+          "cap": "riftfall:blocks/belfry_wall"
+        }
+      },
+      "pillar": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_pillar",
+          "cap": "riftfall:blocks/belfry_wall"
+        }
+      },
+      "vault": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_vault",
+          "cap": "riftfall:blocks/belfry_vault"
+        }
+      },
+      "rib": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_rib",
+          "cap": "riftfall:blocks/belfry_rib"
+        }
+      },
+      "floor": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_floor",
+          "cap": "riftfall:blocks/belfry_floor"
+        }
+      },
+      "path": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_path",
+          "cap": "riftfall:blocks/belfry_path"
+        }
+      },
+      "tile": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_plinth",
+          "cap": "riftfall:blocks/belfry_tile"
+        }
+      },
+      "base": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_base",
+          "cap": "riftfall:blocks/belfry_base"
+        }
+      },
+      "rock": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_rock",
+          "cap": "riftfall:blocks/belfry_rock"
+        }
+      },
+      "grave": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_grave",
+          "cap": "riftfall:blocks/belfry_grave"
+        }
+      },
+      "dirt": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_dirt",
+          "cap": "riftfall:blocks/belfry_dirt"
+        }
+      },
+      "panel": {
+        "textures": {
+          "side": "riftfall:blocks/belfry_panel",
+          "cap": "riftfall:blocks/belfry_panel"
+        }
+      }
+    }
+  }
+}

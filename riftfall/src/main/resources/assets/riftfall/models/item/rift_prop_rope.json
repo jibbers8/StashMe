@@ -1,5 +1,5 @@
 {
-  "parent": "riftfall:block/rift_prop_rope",
+  "parent": "riftfall:block/swing_rope",
   "display": {
     "thirdperson": {
       "rotation": [

@@ -1,0 +1,32 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "bronze": "riftfall:blocks/bronze",
+    "particle": "riftfall:blocks/bronze"
+  },
+  "elements": [
+    {
+      "from": [
+        8,
+        8,
+        8
+      ],
+      "to": [
+        8.01,
+        8,
+        8.01
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            8,
+            8,
+            8.01,
+            8.01
+          ],
+          "texture": "#bronze"
+        }
+      }
+    }
+  ]
+}

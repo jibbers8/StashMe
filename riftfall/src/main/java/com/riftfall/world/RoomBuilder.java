@@ -1,9 +1,11 @@
 package com.riftfall.world;
 
 import com.riftfall.Riftfall;
-import com.riftfall.block.BlockProp;
 import com.riftfall.block.BlockRift;
+import com.riftfall.block.TileCasting;
+import com.riftfall.core.Casting;
 import com.riftfall.core.FloorLayout;
+import com.riftfall.core.Furniture;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomPlan;
 import com.riftfall.core.RoomType;
@@ -13,6 +15,8 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 
 /** Puts a {@link RoomPlan} into the world, and builds the ways between rooms. */
@@ -21,13 +25,14 @@ public final class RoomBuilder {
     public static final int Y = 64;
     private static final int DOOR = 2;
     private static final int HALF = FloorLayout.CELL / 2;
-    private static final int BOTTOM = Y + RoomPlan.LOW, TOP = Y + RoomPlan.HIGH;
 
     private final World world;
     private final BlockPos center;
     private final Room room;
     private final Palette pal;
     private final Random rand;
+    private final RoomCanvas out;
+    private final Map<BlockPos, Casting> cast = new HashMap<BlockPos, Casting>();
 
     private RoomBuilder(World world, BlockPos center, Room room, Palette pal) {
         this.world = world;
@@ -35,6 +40,7 @@ public final class RoomBuilder {
         this.room = room;
         this.pal = pal;
         this.rand = new Random(room.decorSeed);
+        this.out = new RoomCanvas(world, center);
     }
 
     public static BlockPos center(BlockPos origin, Room r) {
@@ -43,7 +49,7 @@ public final class RoomBuilder {
 
     /** A block that exists only under built rooms, used to find leftovers from a crashed session. */
     private static BlockPos marker(BlockPos center) {
-        return new BlockPos(center.getX(), 1, center.getZ());
+        return new BlockPos(center.getX(), RoomCanvas.LOW, center.getZ());
     }
 
     public static boolean isBuilt(World w, BlockPos center) {
@@ -51,21 +57,33 @@ public final class RoomBuilder {
     }
 
     public static void clear(World w, BlockPos center) {
-        IBlockState air = Blocks.air.getDefaultState();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = TOP; y >= BOTTOM; y--)
-            for (int x = -HALF; x < HALF; x++)
-                for (int z = -HALF; z < HALF; z++) {
-                    p.set(center.getX() + x, y, center.getZ() + z);
-                    if (!w.isAirBlock(p)) w.setBlockState(new BlockPos(p), air, 2);
-                }
-        w.setBlockState(marker(center), air, 2);
+        new RoomCanvas(w, center).write();
     }
 
     public static void build(World w, BlockPos center, Room r, RoomPlan plan, Palette pal) {
-        if (isBuilt(w, center)) clear(w, center);
-        w.setBlockState(marker(center), Blocks.bedrock.getDefaultState(), 2);
-        new RoomBuilder(w, center, r, pal).run(plan);
+        long start = System.nanoTime();
+        RoomBuilder b = new RoomBuilder(w, center, r, pal);
+        b.out.set(center.getX(), RoomCanvas.LOW, center.getZ(), Blocks.bedrock.getDefaultState());
+        b.run(plan);
+        b.out.write();
+        for (Map.Entry<BlockPos, Casting> e : b.cast.entrySet()) {
+            TileCasting t = new TileCasting();
+            t.casting = e.getValue();
+            w.setTileEntity(e.getKey(), t);
+            // The chunk has been sent already, and it does not carry this.
+            w.markBlockForUpdate(e.getKey());
+        }
+        for (int d = 0; d < 4; d++) if (r.doors[d]) b.meetNeighbour(d);
+        Riftfall.LOG.debug("Built " + r.shape + " in " + (System.nanoTime() - start) / 1000000 + " ms");
+    }
+
+    /** The two halves of a passage are lit separately, so the light has to be joined where they touch. */
+    private void meetNeighbour(int d) {
+        BlockPos next = center.add(Room.DX[d] * FloorLayout.CELL, 0, Room.DZ[d] * FloorLayout.CELL);
+        if (!isBuilt(world, next)) return;
+        int in = Room.DX[d] > 0 || Room.DZ[d] > 0 ? HALF - 1 : -HALF;
+        int x = center.getX() + Math.abs(Room.DX[d]) * in, z = center.getZ() + Math.abs(Room.DZ[d]) * in, sx = Math.abs(Room.DZ[d]) * DOOR, sz = Math.abs(Room.DX[d]) * DOOR;
+        RoomCanvas.blend(world, x - sx, Y - 2, z - sz, x + sx, Y + 2, z + sz);
     }
 
     public static void setGates(World w, BlockPos center, Room r, Palette pal, boolean closed) {
@@ -96,38 +114,78 @@ public final class RoomBuilder {
     }
 
     private void set(int x, int dy, int z, IBlockState s) {
-        world.setBlockState(new BlockPos(center.getX() + x, Y + dy, center.getZ() + z), s, 2);
+        out.set(center.getX() + x, Y + dy, center.getZ() + z, s);
     }
 
     private void run(RoomPlan plan) {
         for (int y = RoomPlan.LOW; y <= RoomPlan.HIGH; y++)
             for (int x = -RoomPlan.R; x <= RoomPlan.R; x++)
                 for (int z = -RoomPlan.R; z <= RoomPlan.R; z++) {
-                    byte m = plan.at(x, y, z);
-                    if (m != RoomPlan.AIR) set(x, y, z, pal.at(x, y, z).of(m, rand));
+                    int m = plan.at(x, y, z);
+                    if (m != RoomPlan.AIR) set(x, y, z, pal.of(m));
                 }
+        for (Casting c : plan.castings) cast(c);
         for (int d = 0; d < 4; d++) {
             if (!room.doors[d]) continue;
             doorway(d);
             passage(d);
-            fillDoor(world, center, room, d, room.hidden[d] ? Blocks.stonebrick.getStateFromMeta(2) : Blocks.air.getDefaultState());
+            int off = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 1;
+            for (int side = -DOOR; side <= DOOR; side++)
+                for (int y = 0; y < 4; y++) along(d, off, side, y, room.hidden[d] ? pal.of(RoomPlan.WALL) : Blocks.air.getDefaultState());
         }
         BlockRift.Type t = fixture(room.type);
         if (t != null) set(plan.focusX, plan.floorOr(plan.focusX, plan.focusZ, 0), plan.focusZ, Riftfall.block.of(t));
     }
 
-    /** A sill, bronze jambs and a double lintel with a small bell in it that every visitor passes under. */
+    /** The block that draws a big casting hides inside its crown, which is solid whatever the rest of it is. */
+    private void cast(Casting c) {
+        double up = c.ladle ? .1 : .96, away = Math.sin(c.tilt) * c.height * up;
+        BlockPos p = center.add(Math.round(c.x + Math.cos(c.lean) * away), Y + Math.floor(c.y + Math.cos(c.tilt) * c.height * up), Math.round(c.z + Math.sin(c.lean) * away));
+        out.set(p.getX(), p.getY(), p.getZ(), Riftfall.casting.getDefaultState());
+        Casting k = new Casting();
+        k.x = c.x + .5 + center.getX() - p.getX();
+        k.y = c.y + Y - p.getY();
+        k.z = c.z + .5 + center.getZ() - p.getZ();
+        k.radius = c.radius;
+        k.height = c.height;
+        k.tilt = c.tilt;
+        k.lean = c.lean;
+        k.chip = c.chip;
+        k.metal = c.metal;
+        k.ladle = c.ladle;
+        k.swings = c.swings;
+        cast.put(p, k);
+    }
+
+    /** Worn sill, moulded jambs, an arched head with a carved stone in it and a small bell every visitor passes under. */
     private void doorway(int d) {
         int off = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 1;
-        for (int side = -DOOR - 1; side <= DOOR + 1; side++) {
-            boolean jamb = Math.abs(side) == DOOR + 1;
-            for (int y = -2; y <= 6; y++) {
-                IBlockState s = y == -2 ? pal.base(rand) : y == -1 ? pal.trim : y == 6 ? side == 0 ? pal.accent : null
-                        : jamb ? pal.trim : y == 4 ? pal.accent : y == 5 ? pal.trim : null;
-                if (room.hidden[d] && s != null) s = pal.wall(rand);
-                if (s != null) along(d, off, side, y, s);
+        boolean hidden = room.hidden[d];
+        // Steps turned over, thick against the jambs.
+        int left = Room.DX[d] != 0 ? 0 : 3, right = Room.DX[d] != 0 ? 2 : 1;
+        for (int i = off; i <= off + 1; i++)
+            for (int side = -DOOR - 1; side <= DOOR + 1; side++) {
+                boolean jamb = Math.abs(side) == DOOR + 1;
+                for (int y = -2; y <= 6; y++) {
+                    int m = y == -2 ? RoomPlan.BASE : y == -1 ? i == off ? RoomPlan.TILE : RoomPlan.PATH
+                            : hidden ? RoomPlan.WALL
+                            : jamb ? y == 0 ? RoomPlan.PLINTH : y == 4 ? RoomPlan.CORNICE : y > 4 ? RoomPlan.WALL : RoomPlan.PILLAR
+                            : y < 4 ? RoomPlan.AIR
+                            : y == 4 ? Math.abs(side) == DOOR ? RoomPlan.COVE + (side < 0 ? left : right) : RoomPlan.AIR
+                            : y == 5 ? side == 0 ? RoomPlan.ACCENT : RoomPlan.CARVED : RoomPlan.CORNICE;
+                    if (i > off && y == -1 && !hidden) continue;
+                    along(d, i, side, y, m);
+                }
             }
-        }
+        if (!hidden) along(d, off, 0, 4, RoomPlan.BELL);
+    }
+
+    private void along(int d, int i, int side, int y, int m) {
+        along(d, i, side, y, pal.of(m));
+    }
+
+    private void along(int d, int i, int side, int y, Furniture f, int facing) {
+        along(d, i, side, y, RoomPlan.THINGS + f.ordinal() * 4 + (facing & 3));
     }
 
     private void along(int d, int i, int side, int y, IBlockState s) {
@@ -162,63 +220,76 @@ public final class RoomBuilder {
         }
     }
 
-    /** Where the ground split when the bell went through. Narrow at the top, and never quite straight. */
+    /** Which way to face to look towards higher side numbers. */
+    private static int across(int d) {
+        return Room.DX[d] != 0 ? 2 : 1;
+    }
+
+    /** Where the ground split when the bell went through. The parish shored it up with what was left of the pews. */
     private void crack(int d, int i, int drop, int free, double sway) {
-        int shift = (int) Math.round(Math.sin(i * .55 + sway) * Math.min(2, free / 2.0));
-        int wide = free < 2 ? 2 : 1 + rand.nextInt(2), tall = free < 1 ? 4 : 5 + Math.min(4, free) + rand.nextInt(2);
-        IBlockState air = Blocks.air.getDefaultState();
+        int shift = (int) Math.round(Math.sin(i * .55 + sway) * Math.min(1, free / 2.0));
+        int wide = 2, tall = free < 1 ? 4 : 5 + Math.min(3, free);
         for (int y = -drop - 2; y <= tall + 1; y++)
             for (int s = -wide - 3; s <= wide + 3; s++) {
-                int half = wide - Math.max(0, (y - 3) / 2), a = Math.abs(s);
+                int half = wide - Math.max(0, (y + drop - 3) / 2), a = Math.abs(s);
                 boolean inside = y >= -drop && y < tall && a <= Math.max(0, half);
                 if (!inside && (a > half + 2 || y > tall)) continue;
-                along(d, i, s + shift, y, inside ? air : y == -drop - 1 && a <= wide ? rand.nextInt(3) == 0 ? pal.path(rand) : pal.rock(rand) : pal.rock(rand));
+                along(d, i, s + shift, y, inside ? RoomPlan.AIR : y == -drop - 1 && a <= wide ? a <= 1 ? RoomPlan.PATH : RoomPlan.DIRT : y < -drop + 1 && rand.nextInt(3) == 0 ? RoomPlan.DIRT : RoomPlan.ROCK);
             }
-        if (i % 4 == 1) along(d, i, shift + (i % 8 == 1 ? wide : -wide), -drop, prop(BlockProp.Type.CANDLES));
-        else if (rand.nextInt(6) == 0) along(d, i, shift, -drop, prop(rand.nextInt(3) == 0 ? BlockProp.Type.SHARDS : BlockProp.Type.CRACK));
+        int way = across(d), side = i % 8 < 4 ? 1 : -1;
+        if (i % 4 == 0 && free > 0) {
+            // A frame of roof timbers every few paces.
+            for (int s = -1; s <= 1; s += 2) for (int y = 0; y < 3; y++) along(d, i, s * wide + shift, y - drop, RoomPlan.POLE);
+            for (int s = -wide; s <= wide; s++) along(d, i, s + shift, 3 - drop, Room.DX[d] != 0 ? RoomPlan.BEAM_Z : RoomPlan.BEAM_X);
+        } else if (i % 4 == 2) along(d, i, side * wide + shift, 1 - drop, Furniture.SCONCE, side > 0 ? way + 2 : way);
+        else if (rand.nextInt(3) > 0) {
+            Furniture[] left = {Furniture.SILT, Furniture.BUCKET, Furniture.BOOTS, Furniture.WREATH, Furniture.TALLOW, Furniture.ROPE_COIL, Furniture.UMBRELLAS, Furniture.REEDS};
+            along(d, i, side * wide + shift, -drop, left[rand.nextInt(left.length)], side > 0 ? way + 2 : way);
+        }
+        if (i % 4 != 0 && free > 1) along(d, i, shift, tall - 1, rand.nextInt(3) == 0 ? Furniture.COBWEB : Furniture.ROOTS, rand.nextInt(4));
     }
 
-    /** A round brick flue with ribs, and the fire still showing through gratings in its sides. */
+    /** A brick flue with iron ribs, and the fire still showing through the mouths in its sides. */
     private void flue(int d, int i, int drop) {
         boolean rib = i % 4 == 0;
+        int way = across(d), left = Room.DX[d] != 0 ? 0 : 3, right = Room.DX[d] != 0 ? 2 : 1;
         for (int y = -2; y <= 6; y++)
-            for (int s = -4; s <= 4; s++) {
-                int a = Math.abs(s);
-                int half = y < 0 ? -1 : y < 3 ? 3 : y == 3 ? 2 : y == 4 ? 1 : -1;
-                if (rib) half = Math.min(half, y == 0 ? 2 : half - (y > 2 ? 1 : 0));
-                if (a <= half) {
-                    along(d, i, s, y - drop, Blocks.air.getDefaultState());
-                    continue;
-                }
-                if (a > (y < 0 ? 4 : half + 2) && y < 5) continue;
-                along(d, i, s, y - drop, y == -1 && a <= 1 ? pal.accent : rib && y >= 0 ? pal.trim : y == -1 ? pal.path(rand) : pal.wall(rand));
+            for (int s = -5; s <= 5; s++) {
+                int a = Math.abs(s), half = y < 0 ? -1 : y < 3 ? 3 : y == 3 ? 2 : y == 4 ? 1 : -1;
+                int m = a <= half ? RoomPlan.AIR : y == -2 ? RoomPlan.BASE : y == -1 ? a <= 1 ? RoomPlan.PATH : a == 2 ? RoomPlan.HOOP : RoomPlan.FLOOR
+                        : y >= 5 ? RoomPlan.VAULT : y == 0 ? RoomPlan.PLINTH : y < 3 ? RoomPlan.LOW_WALL : RoomPlan.BASE;
+                if (y >= 3 && y <= 4 && a == half + 1) m = RoomPlan.COVE + (s < 0 ? left : right);
+                if (a > half + 2 && y > -1 && y < 5) continue;
+                along(d, i, s, y - drop, m);
             }
-        if (i % 4 == 2)
-            for (int s = -1; s <= 1; s += 2) {
-                along(d, i, 4 * s, 1 - drop, pal.of(RoomPlan.BARS, rand));
-                along(d, i, 5 * s, 1 - drop, pal.of(RoomPlan.FIRE, rand));
-            }
+        if (rib) for (int s = -1; s <= 1; s += 2) {
+            for (int y = 0; y < 3; y++) along(d, i, 3 * s, y - drop, RoomPlan.STANCHION);
+            along(d, i, s, 4 - drop, Room.DX[d] != 0 ? RoomPlan.GIRDER_Z : RoomPlan.GIRDER_X);
+            along(d, i, 0, 4 - drop, Room.DX[d] != 0 ? RoomPlan.GIRDER_Z : RoomPlan.GIRDER_X);
+        }
+        else if (i % 4 == 2) for (int s = -1; s <= 1; s += 2) along(d, i, 4 * s, 1 - drop, Furniture.FURNACE, s > 0 ? way + 2 : way);
+        else if (rand.nextInt(3) == 0) {
+            int s = rand.nextBoolean() ? 3 : -3;
+            Furniture[] left0 = {Furniture.COKE, Furniture.BUCKET, Furniture.INGOTS, Furniture.TROLLEY, Furniture.ROPE_COIL};
+            along(d, i, s, -drop, left0[rand.nextInt(left0.length)], s > 0 ? way + 2 : way);
+        }
         // The bend at each end leaves a gap over the step.
-        if (drop < 2) for (int s = -2; s <= 2; s++) along(d, i, s, 5 - drop + 1, pal.wall(rand));
+        if (drop < 2) for (int s = -2; s <= 2; s++) along(d, i, s, 6 - drop, RoomPlan.VAULT);
     }
 
-    /** Planks on ropes. */
+    /** Boards laid on ropes, with a rope to hold and small bells that say how hard the wind is blowing. */
     private void bridge(int d, int i, int drop, int free) {
         int wide = free < 2 ? 2 : 1;
-        for (int s = -wide; s <= wide; s++)
-            if (Math.abs(s) < wide || free < 2 || rand.nextInt(5) > 0) along(d, i, s, -drop - 1, pal.of(rand.nextInt(4) == 0 ? RoomPlan.BEAM : RoomPlan.PLANK, rand));
+        for (int s = -wide; s <= wide; s++) along(d, i, s, -drop - 1, RoomPlan.DECK);
         for (int s = -1; s <= 1; s += 2) {
-            along(d, i, s * (wide + 1), -drop - 1, pal.of(RoomPlan.BEAM, rand));
-            if (i % 3 == 0) {
-                along(d, i, s * (wide + 1), -drop, Blocks.dark_oak_fence.getDefaultState());
-                if (i % 2 == 0) along(d, i, s * (wide + 1), 1 - drop, prop(BlockProp.Type.CANDLES));
-                for (int y = -drop - 2; y > -drop - 4; y--) along(d, i, s * (wide + 1), y, prop(BlockProp.Type.ROPE));
-                along(d, i, s * (wide + 1), -drop - 4, prop(BlockProp.Type.BELL));
-            }
+            int edge = s * (wide + 1);
+            along(d, i, edge, -drop - 1, Room.DX[d] != 0 ? RoomPlan.BEAM_X : RoomPlan.BEAM_Z);
+            if (i % 3 != 0) continue;
+            along(d, i, edge, -drop, RoomPlan.POLE);
+            along(d, i, edge, 1 - drop, i % 2 == 0 ? RoomPlan.CANDLES : RoomPlan.THINGS + Furniture.NEST.ordinal() * 4);
+            for (int y = -drop - 2; y > -drop - 4; y--) along(d, i, edge, y, RoomPlan.ROPE);
+            along(d, i, edge, -drop - 4, RoomPlan.BELL);
         }
-    }
-
-    private static IBlockState prop(BlockProp.Type t) {
-        return Riftfall.prop.of(t);
+        if (i % 6 == 4) for (int y = -drop - 2; y > -drop - 9; y--) along(d, i, 0, y, y == -drop - 2 ? RoomPlan.HOOP : RoomPlan.THINGS + Furniture.CHAIN.ordinal() * 4);
     }
 }

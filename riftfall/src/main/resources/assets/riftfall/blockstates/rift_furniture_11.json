@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/window"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/window",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/window",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/window",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/window_head"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/window_head",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/window_head",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/window_head",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/notice"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/notice",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/notice",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/notice",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/weights"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/weights",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/weights",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/weights",
+      "y": 270
+    }
+  }
+}

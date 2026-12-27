@@ -2,5 +2,15 @@
   "bell": {"category": "master", "sounds": ["riftfall:bell"]},
   "toll": {"category": "master", "sounds": ["riftfall:toll"]},
   "crack": {"category": "master", "sounds": ["riftfall:crack"]},
-  "rope": {"category": "master", "sounds": ["riftfall:rope"]}
+  "rope": {"category": "master", "sounds": ["riftfall:rope"]},
+  "drip": {"category": "ambient", "sounds": ["riftfall:drip1", "riftfall:drip2", "riftfall:drip3"]},
+  "fartoll": {"category": "ambient", "sounds": ["riftfall:fartoll"]},
+  "wind": {"category": "ambient", "sounds": ["riftfall:wind"]},
+  "creak": {"category": "ambient", "sounds": ["riftfall:creak1", "riftfall:creak2"]},
+  "groan": {"category": "ambient", "sounds": ["riftfall:groan"]},
+  "roar": {"category": "ambient", "sounds": ["riftfall:roar"]},
+  "clink": {"category": "ambient", "sounds": ["riftfall:clink"]},
+  "flutter": {"category": "ambient", "sounds": ["riftfall:flutter"]},
+  "pigeon": {"category": "ambient", "sounds": ["riftfall:pigeon"]},
+  "rat": {"category": "ambient", "sounds": ["riftfall:rat"]}
 }

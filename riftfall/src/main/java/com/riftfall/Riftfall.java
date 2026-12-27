@@ -1,10 +1,18 @@
 package com.riftfall;
 
 import com.riftfall.block.BlockBronze;
+import com.riftfall.block.BlockCasting;
+import com.riftfall.block.BlockFurniture;
+import com.riftfall.block.BlockMasonry;
+import com.riftfall.block.BlockPool;
 import com.riftfall.block.BlockProp;
 import com.riftfall.block.BlockRift;
+import com.riftfall.block.BlockShallow;
+import com.riftfall.block.BlockSteps;
+import com.riftfall.block.BlockTrim;
 import com.riftfall.block.ItemBlockRift;
 import com.riftfall.block.ItemBlockTyped;
+import com.riftfall.block.TileCasting;
 import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftBoss;
@@ -17,6 +25,8 @@ import com.riftfall.run.RunEvents;
 import com.riftfall.run.RunManager;
 import com.riftfall.world.RiftWorldProvider;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -64,6 +74,14 @@ public class Riftfall {
     public static BlockRift block;
     public static BlockBronze bronze;
     public static BlockProp prop;
+    /** What each act is built of, and steps to match. The last steps are oak. */
+    public static final BlockMasonry[] stone = new BlockMasonry[BlockMasonry.ACTS.length];
+    public static final BlockSteps[] steps = new BlockSteps[BlockSteps.MATERIALS.length];
+    public static BlockTrim trim;
+    public static BlockFurniture[] furniture;
+    public static BlockPool deep, molten;
+    public static BlockShallow shallow;
+    public static BlockCasting casting;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent e) {
@@ -78,6 +96,7 @@ public class Riftfall {
         GameRegistry.registerBlock(bronze, ItemBlockTyped.Bronze.class, "rift_bronze");
         prop = new BlockProp();
         GameRegistry.registerBlock(prop, ItemBlockTyped.Prop.class, "rift_prop");
+        scenery();
         for (WeaponType t : WeaponType.values()) {
             ItemRiftWeapon item = new ItemRiftWeapon(t);
             WEAPONS.put(t, item);
@@ -89,6 +108,26 @@ public class Riftfall {
         EntityRegistry.registerModEntity(EntityRiftOrb.class, "rift_orb", 3, this, 48, 3, true);
         Net.init();
         proxy.preInit();
+    }
+
+    /** Blocks that only rooms use. They have no items: nobody carries them out. */
+    private static void scenery() {
+        for (int i = 0; i < stone.length; i++) stone[i] = add(new BlockMasonry(i), "rift_stone_" + BlockMasonry.ACTS[i]);
+        for (int i = 0; i < steps.length; i++) steps[i] = add(new BlockSteps(stone[Math.min(i, 2)].getDefaultState(), i), "rift_steps_" + BlockSteps.MATERIALS[i]);
+        trim = add(new BlockTrim(), "rift_trim");
+        furniture = new BlockFurniture[BlockFurniture.blocks()];
+        for (int i = 0; i < furniture.length; i++) furniture[i] = add(new BlockFurniture(i), "rift_furniture_" + i);
+        deep = add(new BlockPool(Material.water, "deep"), "rift_deep");
+        molten = add(new BlockPool(Material.lava, "molten"), "rift_molten");
+        shallow = add(new BlockShallow(), "rift_shallow");
+        casting = add(new BlockCasting(), "rift_casting");
+        GameRegistry.registerTileEntity(TileCasting.class, ID + ":casting");
+    }
+
+    private static <T extends Block> T add(T b, String name) {
+        b.setCreativeTab(null);
+        GameRegistry.registerBlock(b, null, name);
+        return b;
     }
 
     @Mod.EventHandler

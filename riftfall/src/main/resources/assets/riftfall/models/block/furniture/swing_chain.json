@@ -1,0 +1,91 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "chain": "riftfall:blocks/chain",
+    "particle": "riftfall:blocks/chain"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        8
+      ],
+      "to": [
+        11,
+        16,
+        8.02
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            6,
+            14,
+            16
+          ],
+          "texture": "#chain"
+        },
+        "south": {
+          "uv": [
+            8,
+            6,
+            14,
+            16
+          ],
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        5
+      ],
+      "to": [
+        8.02,
+        16,
+        11
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            6,
+            14,
+            16
+          ],
+          "texture": "#chain"
+        },
+        "east": {
+          "uv": [
+            8,
+            6,
+            14,
+            16
+          ],
+          "texture": "#chain"
+        }
+      }
+    }
+  ]
+}

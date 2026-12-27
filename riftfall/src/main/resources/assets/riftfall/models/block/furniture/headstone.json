@@ -1,0 +1,284 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "ash": "riftfall:blocks/ashlar",
+    "head": "riftfall:blocks/headstone",
+    "particle": "riftfall:blocks/headstone",
+    "silt": "riftfall:blocks/siltheap",
+    "top": "riftfall:blocks/ashlar_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        -1,
+        6.4
+      ],
+      "to": [
+        14.5,
+        11,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            1.5,
+            6.8,
+            14.5,
+            9.6
+          ],
+          "texture": "#top"
+        },
+        "up": {
+          "uv": [
+            1.5,
+            6.4,
+            14.5,
+            9.2
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            1.5,
+            4,
+            14.5,
+            16
+          ],
+          "texture": "#head"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            4,
+            14.5,
+            16
+          ],
+          "texture": "#ash"
+        },
+        "west": {
+          "uv": [
+            6.4,
+            4,
+            9.2,
+            16
+          ],
+          "texture": "#ash"
+        },
+        "east": {
+          "uv": [
+            6.8,
+            4,
+            9.6,
+            16
+          ],
+          "texture": "#ash"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        11,
+        6.4
+      ],
+      "to": [
+        13,
+        13.4,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            6.8,
+            13,
+            9.6
+          ],
+          "texture": "#top"
+        },
+        "up": {
+          "uv": [
+            3,
+            6.4,
+            13,
+            9.2
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            3,
+            1.6,
+            13,
+            4
+          ],
+          "texture": "#head"
+        },
+        "south": {
+          "uv": [
+            3,
+            2.6,
+            13,
+            5
+          ],
+          "texture": "#ash"
+        },
+        "west": {
+          "uv": [
+            6.4,
+            2.6,
+            9.2,
+            5
+          ],
+          "texture": "#ash"
+        },
+        "east": {
+          "uv": [
+            6.8,
+            2.6,
+            9.6,
+            5
+          ],
+          "texture": "#ash"
+        }
+      }
+    },
+    {
+      "from": [
+        5.4,
+        13.4,
+        6.4
+      ],
+      "to": [
+        10.6,
+        15,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            5.4,
+            6.8,
+            10.6,
+            9.6
+          ],
+          "texture": "#top"
+        },
+        "up": {
+          "uv": [
+            5.4,
+            6.4,
+            10.6,
+            9.2
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            5.4,
+            0,
+            10.6,
+            1.6
+          ],
+          "texture": "#head"
+        },
+        "south": {
+          "uv": [
+            5.4,
+            1,
+            10.6,
+            2.6
+          ],
+          "texture": "#ash"
+        },
+        "west": {
+          "uv": [
+            6.4,
+            1,
+            9.2,
+            2.6
+          ],
+          "texture": "#ash"
+        },
+        "east": {
+          "uv": [
+            6.8,
+            1,
+            9.6,
+            2.6
+          ],
+          "texture": "#ash"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        1,
+        10.6
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            5.4,
+            16,
+            11
+          ],
+          "texture": "#silt"
+        },
+        "up": {
+          "uv": [
+            0,
+            5,
+            16,
+            10.6
+          ],
+          "texture": "#silt"
+        },
+        "north": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#silt"
+        },
+        "south": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#silt"
+        },
+        "west": {
+          "uv": [
+            5,
+            15,
+            10.6,
+            16
+          ],
+          "texture": "#silt"
+        },
+        "east": {
+          "uv": [
+            5.4,
+            15,
+            11,
+            16
+          ],
+          "texture": "#silt"
+        }
+      }
+    }
+  ]
+}

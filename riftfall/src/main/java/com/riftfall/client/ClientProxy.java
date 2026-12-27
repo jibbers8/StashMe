@@ -22,6 +22,7 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.BlockPos;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.IRenderFactory;
@@ -57,8 +58,10 @@ public class ClientProxy extends CommonProxy {
         Item block = Item.getItemFromBlock(Riftfall.block);
         for (BlockRift.Type t : BlockRift.Type.values()) model(block, t.ordinal(), "rift_block_" + t.getName());
         Item bronze = Item.getItemFromBlock(Riftfall.bronze), prop = Item.getItemFromBlock(Riftfall.prop);
-        for (BlockBronze.Type t : BlockBronze.Type.values()) model(bronze, t.ordinal(), "rift_bronze_" + t.getName());
+        for (BlockBronze.Type t : BlockBronze.Type.values())
+            ModelLoader.setCustomModelResourceLocation(bronze, t.ordinal(), new ModelResourceLocation(Riftfall.ID + ":rift_bronze", "tile=0,type=" + t.getName()));
         for (BlockProp.Type t : BlockProp.Type.values()) model(prop, t.ordinal(), "rift_prop_" + t.getName());
+        Scenery.preInit();
     }
 
     private static void model(Item item, int meta, String name) {
@@ -72,6 +75,13 @@ public class ClientProxy extends CommonProxy {
         Keys.register();
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
         MinecraftForge.EVENT_BUS.register(new RiftLight());
+        MinecraftForge.EVENT_BUS.register(Scenery.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(Ambience.INSTANCE);
+    }
+
+    @Override
+    public void swing(BlockPos p, int force) {
+        Scenery.INSTANCE.swing(p, force);
     }
 
     @Override
