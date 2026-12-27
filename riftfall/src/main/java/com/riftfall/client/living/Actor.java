@@ -728,14 +728,14 @@ abstract class Actor {
         private static final Maker KNOT = new Maker() {
             @Override
             public void make(Geo g, Random q) {
-                g.skin(FLESH, 0).px(-17, -12, -5, 17, 12, 5).px(-12, -17, -5, 12, 17, 5).px(-15, -15, -5, 15, 15, 5);
-                g.skin(GULLET, 0).px(-9, -6, -7, 9, 6, 7).px(-6, -9, -7, 6, 9, 7);
-                g.skin(DARK, 0).px(-1, -5, -7.4, 1, 5, 7.4).px(-5, -1, -7.4, 5, 1, 7.4);
+                g.skin(FLESH, 0x7A4A44).px(-11, -7, -5, 11, 7, 5).px(-7, -11, -5, 7, 11, 5);
+                g.skin(GULLET, 0).px(-6, -3, -7, 6, 3, 7).px(-3, -6, -7, 3, 6, 7);
+                g.skin(DARK, 0).px(-1, -4, -7.4, 1, 4, 7.4);
                 g.skin(COPPER, 0);
                 for (int i = 0; i < 8; i++) {
                     g.push();
                     g.at().z(i * Math.PI / 4);
-                    g.px(-1.5, 10, -6.5, 1.5, 15, 6.5);
+                    g.px(-1.5, 7, -6, 1.5, 11, 6);
                     g.pop();
                 }
             }
@@ -747,11 +747,12 @@ abstract class Actor {
             public void make(Geo g, Random q) {
                 g.push();
                 g.at().x(-Math.PI / 2);
-                g.skin(FLESH, 0xE8907C).glow(.10).leaf(3.7, 1.9, LANCE, 10, .0, .10);
-                g.at().move(0, .16, -.1);
-                g.skin(CERAMIC, 0xFFF4E4).leaf(2.6, 1.25, LANCE, 9, .0, .22);
-                g.at().move(0, .10, 0);
-                g.skin(COPPER, 0xB4A494).tube(new double[][]{{0, 0, 0, .10}, {0, 0, 1.2, .08}, {0, -.05, 2.5, .03}}, 6);
+                // Bark outside, and a red edge of what is under it.
+                g.skin(FLESH, 0x8C4A42).leaf(4.3, 3.0, LANCE, 10, .0, .10);
+                g.at().move(-.22, .14, -.1);
+                g.skin(ROOT, 0xB8A890).leaf(4.0, 2.5, LANCE, 9, .0, .16);
+                g.at().move(.1, .12, 0);
+                g.skin(COPPER, 0x9A7A62).tube(new double[][]{{0, 0, 0, .12}, {.1, 0, 1.4, .09}, {.35, -.05, 3.0, .03}}, 6);
                 g.pop();
                 for (int i = 0; i < 7; i++) {
                     g.push();
@@ -766,10 +767,10 @@ abstract class Actor {
         void draw(Living.Pen pen, Place at, float t, float now) {
             float s = mix(lastShut, shut, t), e = s * s * (3 - 2 * s), breathe = (float) Math.sin(now * .07 + p.seed) * .03f + beat() * .10f;
             Buffer b = piece("valve", PETAL_);
-            for (int i = 0; i < 10; i++) {
-                double a = i * .62832;
-                // Rolled back into the wall when open, crossed over the middle when shut.
-                pen.draw(b, pen.copy(at).move(0, 1.9, (i % 2) * .10 - .05).z(a).move(0, 3.75 - .1 * (i % 2), 0).z(Math.PI + .46 * e * (1 - .72 * e) + breathe * e).x((1 - e) * 1.5).scale(1, .22 + .78 * e, 1));
+            // Seven blades of an iris, no two alike, each laid over the next and past the middle rather than at it.
+            for (int i = 0; i < 7; i++) {
+                double a = i * .8976 + ((p.seed >> i & 3) - 1.5) * .07, long_ = .94 + (p.seed >> i + 3 & 3) * .05;
+                pen.draw(b, pen.copy(at).move(0, 1.9, (i % 3) * .09 - .09).z(a).move(0, 3.75, 0).z(Math.PI + .40 * e + breathe * e).x((1 - e) * 1.5).scale(1, (.22 + .78 * e) * long_, 1));
             }
             // Shut means shut.
             if (e > .1f) pen.draw(piece("valve.knot", KNOT), pen.copy(at).move(0, 1.9, 0).z(now * .004).scale(e * (1 - breathe), e * (1 - breathe), 1));

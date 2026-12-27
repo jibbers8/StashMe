@@ -36,6 +36,11 @@ public enum Palette {
         gate = city() ? Blocks.barrier.getDefaultState() : name().startsWith("CASTING") ? Blocks.nether_brick_fence.getDefaultState() : Blocks.iron_bars.getDefaultState();
     }
 
+    /** What a floor is built from. The living city has the first one, and the old floors the rest until it reaches them. */
+    public static Palette on(int floor) {
+        return floor == 0 ? SUN_TERRACES : values()[com.riftfall.core.Scaling.act(floor)];
+    }
+
     /** The living city, rather than the old floors. */
     public boolean city() {
         return ordinal() >= 3;

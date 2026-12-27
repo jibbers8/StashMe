@@ -102,7 +102,7 @@ public final class FloorGenerator {
         measureDepth(grid, rooms);
         List<Patron> patrons = new ArrayList<Patron>(Arrays.asList(Patron.values()));
         Collections.shuffle(patrons, rand);
-        shape(rooms, Scaling.act(floor), rand);
+        shape(rooms, floor, rand);
         int patronIx = 0;
         int fights = 0;
         // One relic to an ordinary floor, with the champion or in the treasure and seldom both, so that owning one still says something.
@@ -158,13 +158,16 @@ public final class FloorGenerator {
     }
 
     /** Gives every room its place. A floor uses each of its act's five fight plans before repeating one. */
-    private static void shape(List<Room> rooms, int act, Random rand) {
+    private static void shape(List<Room> rooms, int floor, Random rand) {
+        int act = Scaling.act(floor);
         List<RoomShape> bag = new ArrayList<RoomShape>();
         for (Room r : rooms) {
             r.variant = rand.nextInt(8);
             r.turn = rand.nextInt(4);
             r.decorSeed = rand.nextLong();
-            if (r.type == RoomType.BOSS) r.shape = RoomShape.values()[RoomShape.GRAVE_BOWL.ordinal() + act];
+            // The first floor is the living city. Its one place so far has to do for everything.
+            if (floor == 0) r.shape = RoomShape.SUNNING_COURT;
+            else if (r.type == RoomType.BOSS) r.shape = RoomShape.values()[RoomShape.GRAVE_BOWL.ordinal() + act];
             else if (!r.type.fight) r.shape = RoomShape.quiet(r.type);
             else {
                 if (bag.isEmpty()) {

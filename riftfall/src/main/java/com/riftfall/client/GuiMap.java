@@ -37,7 +37,7 @@ final class GuiMap extends RunPage {
         Draw.sheet(X, Y, SW, SH);
         if (m == null || st == null) return;
 
-        String title = Palette.values()[Scaling.act(st.floor)].title;
+        String title = Palette.on(st.floor).title;
         Draw.titleFit(title, X + SW / 2, Y + SH - 23, SW - 60, .9f, Draw.TALLOW, .2f);
         RoomMap map = RoomMap.whole(m, st, X + 12, Y + 9, SW - 24, SH - 34, 74, px());
         List<RoomView> open = new ArrayList<RoomView>();
@@ -135,7 +135,7 @@ final class GuiMap extends RunPage {
                 Draw.rect(ROPE - 2, y - 1.5, 4, 3, 0xFF000000 | (done ? Draw.BRASS : Draw.BRONZE));
             }
             if (Math.abs(mx - ROPE) > 9 || Math.abs(my - y) > gap / 2) continue;
-            tip(Arrays.asList("Floor " + (f + 1), Palette.values()[Scaling.act(f)].title, f == floor ? "You are here." : done ? "Behind you, and above." : boss ? "Something has been waiting for you." : "Not yet."), Draw.BRASS);
+            tip(Arrays.asList("Floor " + (f + 1), Palette.on(f).title, f == floor ? "You are here." : done ? "Behind you, and above." : boss ? "Something has been waiting for you." : "Not yet."), Draw.BRASS);
         }
     }
 

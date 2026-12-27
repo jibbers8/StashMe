@@ -341,6 +341,8 @@ final class Terraces {
             if (!out) lit(lu, 3, lv, 14);
             for (int s = -1; s <= 1; s += 2) {
                 boolean dark = rand.nextInt(4) != 0;
+                // Plain wall behind the glass, so that the two of them move together.
+                for (int a = 1; a <= 3; a++) for (int y = 9; y < 13; y++) if (now(du * 11 + su * s * a, y, dv * 11 + sv * s * a) != RoomPlan.AIR) put(du * 11 + su * s * a, y, dv * 11 + sv * s * a, SHELL);
                 at(Sort.WINDOW, du * 10.5 + su * s * 2, 9.2, dv * 10.5 + sv * s * 2, -du, -dv, 1).dead = dark;
                 if (!dark) lit(du * 10 + su * s * 2, 10, dv * 10 + sv * s * 2, 8);
                 at(Sort.FAN, du * 9.35 + su * s * 4.5, 6.4 + rand.nextInt(3) * .5 + (s == 1 ? 1.6 : 0), dv * 9.35 + sv * s * 4.5, -du, -dv, 1);

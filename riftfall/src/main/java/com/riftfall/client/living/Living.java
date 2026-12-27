@@ -516,6 +516,9 @@ public final class Living {
     /** How far a beat gets in a second, and how far apart they are. */
     private static final float SPEED = 9.5f, APART = 46;
     private double hx, hz;
+    private final Sight sight = new Sight();
+    /** Triangles in the last frame, leaving out what moves about. */
+    private int drew;
 
     private float pulse() {
         return now / 20 * SPEED % APART;
@@ -576,6 +579,8 @@ public final class Living {
                 hz = b.z;
             }
         }
+        sight.look(ClientState.map, ex, ez);
+        drew = 0;
         mid = v instanceof EntityLivingBase ? v.height * .5 : 0;
 
         // Everything below sets its own light, so the game's must not be left half on.
@@ -618,10 +623,11 @@ public final class Living {
         skin.set("uYou", 0, mid, 0);
         for (int i = 0; i < hits.length; i++) skin.set("uHit[" + i + "]", hits[i][0] - ex, hits[i][1] - ey, hits[i][2] - ez, (now - hits[i][3]) / 20);
         for (Patch p : patches.values()) {
-            if (p.skin == null || !view.isBoxInFrustum(p.x * 16 - 1, Skin.LOW, p.z * 16 - 1, p.x * 16 + 17, Skin.LOW + Skin.HIGH, p.z * 16 + 17)) continue;
+            if (p.skin == null || !sight.sees(p.x * 16, p.z * 16, p.x * 16 + 16, p.z * 16 + 16, 1) || !view.isBoxInFrustum(p.x * 16 - 1, Skin.LOW, p.z * 16 - 1, p.x * 16 + 17, Skin.LOW + Skin.HIGH, p.z * 16 + 17)) continue;
             skin.set("uOrigin", p.x * 16 - ex, -ey, p.z * 16 - ez);
             skin.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
             p.skin.draw();
+            drew += p.skin.count / 3;
         }
     }
 
@@ -631,10 +637,11 @@ public final class Living {
         flora.set("uMoves", 0f);
         flora.set("uWall", 0, 0, 0);
         for (Patch p : patches.values()) {
-            if (p.flora == null || !view.isBoxInFrustum(p.x * 16 - 12, Skin.LOW, p.z * 16 - 12, p.x * 16 + 28, Skin.LOW + Skin.HIGH, p.z * 16 + 28)) continue;
+            if (p.flora == null || !sight.sees(p.x * 16, p.z * 16, p.x * 16 + 16, p.z * 16 + 16, 12) || !view.isBoxInFrustum(p.x * 16 - 12, Skin.LOW, p.z * 16 - 12, p.x * 16 + 28, Skin.LOW + Skin.HIGH, p.z * 16 + 28)) continue;
             root.clear().move(p.x * 16 - ex, -ey, p.z * 16 - ez);
             flora.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
             pen.draw(p.flora, root);
+            drew += p.flora.count / 3;
         }
         flora.set("uMoves", 1f);
         for (Body b : bodies.values()) {
@@ -642,7 +649,7 @@ public final class Living {
             for (int i = 0; i < b.actors.size(); i++) {
                 Actor a = b.actors.get(i);
                 double r = a.radius() * a.p.size;
-                if (!view.isBoxInFrustum(a.x - r, a.y - r, a.z - r, a.x + r, a.y + r + 3, a.z + r)) continue;
+                if (!sight.sees(a.x, a.z, a.x, a.z, r) || !view.isBoxInFrustum(a.x - r, a.y - r, a.z - r, a.x + r, a.y + r + 3, a.z + r)) continue;
                 root.clear().y(-Math.toRadians(a.p.yaw));
                 flora.set("uWall", root.nx(0, 0, 1), root.nz(0, 0, 1), a.p.sort.wall ? .9f : 0);
                 flora.set("uWorld", a.x - Math.floor(a.x / 256) * 256, a.y, a.z - Math.floor(a.z / 256) * 256);

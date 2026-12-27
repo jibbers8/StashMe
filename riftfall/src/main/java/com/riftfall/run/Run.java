@@ -239,7 +239,7 @@ public final class Run {
         floor = n;
         layout = FloorGenerator.generate(seed, n);
         listen();
-        palette = Palette.values()[act()];
+        palette = Palette.on(n);
         origin = new BlockPos(slot * 2048, 0, (n % 2) * 1024);
         seen = new int[layout.rooms.size()];
         plans = new RoomPlan[layout.rooms.size()];

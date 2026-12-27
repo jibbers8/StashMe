@@ -12,7 +12,8 @@ import org.lwjgl.opengl.GL20;
 final class Buffer {
     /** Skin: position, normal, two sets of skins, light. Flora: position, normal, place on the sheet, tint, light, wall. */
     static final int SKIN = 28, FLORA = 36;
-    private final int points, corners, count, stride;
+    private final int points, corners, stride;
+    final int count;
 
     /** Must be called by the thread that draws. */
     Buffer(ByteBuffer data, int[] index, int indices, int stride) {

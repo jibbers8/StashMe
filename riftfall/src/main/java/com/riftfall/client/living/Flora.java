@@ -301,8 +301,8 @@ final class Flora {
     /** A pair of upstairs lights, two blocks wide and three high. Faces +z, with its lower left corner a block to the left. */
     static void window(Geo g, Random q, boolean dark) {
         g.skin(dark ? PANE_DARK : PANE, 0xFFFFFF);
-        for (int i = 0; i < 2; i++) g.sheet(i - 1 + (i == 0 ? .125 : -.06), .12, .02, .94, 2.75, i * 16, 0, i * 16 + 15, 32);
-        g.skin(COPPER, 0).px(-1, 0, 0, 1, 46, 2).px(-14, 28, 0, 14, 30, 2);
+        for (int i = 0; i < 2; i++) g.sheet(i - 1 + (i == 0 ? .125 : -.06), .12, .10, .94, 2.75, i * 16, 0, i * 16 + 15, 32);
+        g.skin(COPPER, 0).px(-1, 0, 1, 1, 46, 3).px(-14, 28, 1, 14, 30, 3);
         g.skin(CERAMIC, 0).px(-20, -3, 0, 20, 0, 5).px(-18, 0, 0, -15, 46, 2);
         // The wood that grew the glass has never stopped, and has closed over the rest of the frame.
         double j = r(q, -.08, .08);

@@ -239,6 +239,8 @@ public final class ClientState {
             cleared = t.getBoolean("cleared");
             Room b = !t.hasKey("shape") ? null : Room.sketch(type, pick(RoomShape.values(), t.getInteger("shape")), t.getInteger("turn"), t.getInteger("variant"), t.getLong("seed"),
                     Math.max(2, Math.min(20, t.getInteger("hx"))), Math.max(2, Math.min(20, t.getInteger("hz"))), t.getInteger("ways"));
+            // A door nobody has found yet must not show.
+            if (b != null) for (int d = 0; d < 4; d++) b.hidden[d] = b.doors[d] && (doors & 1 << d) == 0;
             body = b != null && b.shape.city() ? b : null;
             plan = seen < 2 || !t.hasKey("shape") ? null : Room.sketch(type, pick(RoomShape.values(), t.getInteger("shape")), t.getInteger("turn"), t.getInteger("variant"), t.getLong("seed"),
                     Math.max(2, Math.min(20, t.getInteger("hx"))), Math.max(2, Math.min(20, t.getInteger("hz"))), doors);
