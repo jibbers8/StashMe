@@ -4,9 +4,13 @@ package com.riftfall.core;
 public final class Prop {
     public enum Sort {
         // Part of the scenery. These only bend.
-        FERN, GRASS, IVY, TENDRIL, CABLE, SHRUB, BLOOM, PLANTER, BENCH, AWNING, BALCONY, SHELF_FUNGUS, POD, ARCH, RAIL, VINE_CURTAIN, WINDOW, PIPE, SAIL,
+        FERN, GRASS, IVY, TENDRIL, CABLE, SHRUB, BLOOM, PLANTER, BENCH, AWNING, BALCONY, SHELF_FUNGUS, POD, ARCH, RAIL, VINE_CURTAIN, WINDOW, PIPE, SAIL, VITRINE, ROOT, KERB,
         // These notice you.
-        SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE;
+        SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA;
+
+        /** Red, green and blue of the light it gives, how far that reaches, and from how high and how far out it comes. Null for most. */
+        public final float[] light = name().equals("LAMP") ? new float[]{3.4f, 1.6f, .42f, 9, 3.0f, 0} : name().equals("WINDOW") ? new float[]{1.5f, .72f, .20f, 5, 0, .7f} : name().equals("VITRINE") ? new float[]{2.6f, 1.15f, .30f, 8.5f, 1.4f, 1.3f}
+                : name().equals("COROLLA") ? new float[]{5.0f, 2.1f, .40f, 14, -1.2f, 0} : null;
 
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
         public final boolean wall = name().matches("IVY|AWNING|BALCONY|SHELF_FUNGUS|VINE_CURTAIN|WINDOW|PIPE|SAIL|SHUTTER");
@@ -21,6 +25,8 @@ public final class Prop {
     public final int seed;
     /** The other end, for things that run from one place to another. */
     public double tx, ty, tz;
+    /** For what creeps along the ground: x, y, z and thickness at each point, relative to the room. */
+    public double[][] path;
 
     public Prop(Sort sort, double x, double y, double z, float yaw, float size, int seed) {
         this.sort = sort;

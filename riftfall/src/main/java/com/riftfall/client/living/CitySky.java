@@ -18,17 +18,26 @@ import static com.riftfall.client.living.Geo.*;
 
 /** Evening over the rest of the city: the sun, some high cloud, and towers going off into the haze in every direction. */
 public final class CitySky extends IRenderHandler {
-    private int dome = -1;
+    private int dome = -1, disc;
+    private Program clouds;
     private Buffer towers;
 
     private static final float[][] BANDS = {
             // height, red, green, blue: from straight down, through the horizon, to straight up
-            {-1, .62f, .45f, .36f}, {-.25f, .84f, .62f, .44f}, {-.02f, .98f, .78f, .54f}, {.05f, 1, .80f, .55f}, {.16f, .93f, .74f, .60f}, {.34f, .62f, .66f, .68f}, {.62f, .34f, .52f, .64f}, {1, .20f, .38f, .54f}};
+            {-1, .62f, .45f, .36f}, {-.25f, .84f, .62f, .44f}, {-.02f, .90f, .62f, .38f}, {.05f, .94f, .64f, .38f}, {.16f, .80f, .56f, .44f}, {.34f, .46f, .50f, .56f}, {.62f, .22f, .37f, .52f}, {1, .11f, .24f, .40f}};
 
     @Override
     public void render(float partial, WorldClient world, Minecraft mc) {
         Theme t = Living.INSTANCE.theme();
-        if (dome < 0) dome = dome(t.sunWay);
+        if (dome < 0) {
+            dome = dome(t.sunWay);
+            disc = disc(t.sunWay);
+            try {
+                clouds = new Program("sky", "sky", false);
+            } catch (java.io.IOException e) {
+                com.riftfall.Riftfall.LOG.error("The sky goes without its clouds", e);
+            }
+        }
         GlStateManager.disableFog();
         GlStateManager.disableAlpha();
         GlStateManager.disableCull();
@@ -38,7 +47,15 @@ public final class CitySky extends IRenderHandler {
         RenderHelper.disableStandardItemLighting();
         GlStateManager.depthMask(false);
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        int before = GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM);
+        if (clouds != null) {
+            clouds.use();
+            clouds.set("uSunDir", t.sunWay);
+            clouds.set("uTime", (world.getTotalWorldTime() % 720000L + partial) / 20);
+        }
         GlStateManager.callList(dome);
+        org.lwjgl.opengl.GL20.glUseProgram(before);
+        GlStateManager.callList(disc);
         GlStateManager.resetColor();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -81,17 +98,22 @@ public final class CitySky extends IRenderHandler {
                     double y = Math.sin(up), x = Math.cos(up) * Math.cos(a), z = Math.cos(up) * Math.sin(a);
                     float[] c = band(y);
                     double near = Math.max(0, x * sun[0] + y * sun[1] + z * sun[2]);
-                    double glow = Math.pow(near, 5) * .22 + Math.pow(near, 40) * .30;
-                    // Long streaks of cloud, lit from below.
-                    double cloud = y < .02 ? 0 : Skin.noise((float) (x / (y + .25) * 1.6), 3, (float) (z / (y + .25) * 4.2)) * .6 + Skin.noise((float) (x / (y + .25) * 4), 9, (float) (z / (y + .25) * 11)) * .4;
-                    cloud = Math.max(0, Math.min(1, (cloud - .50) * 3.4)) * Math.min(1, y * 7) * .62;
-                    double[] lit = {1.0, .84, .68};
+                    double glow = Math.pow(near, 5) * .10 + Math.pow(near, 40) * .30;
                     int[] rgb = new int[3];
                     double[] add = {1, .78, .46};
-                    for (int j = 0; j < 3; j++) rgb[j] = (int) (255 * Math.min(1, c[j] * (1 - cloud) + lit[j] * cloud + glow * add[j]));
+                    for (int j = 0; j < 3; j++) rgb[j] = (int) (255 * Math.min(1, c[j] + glow * add[j]));
                     w.pos(x * 100, y * 100, z * 100).color(rgb[0], rgb[1], rgb[2], 255).endVertex();
                 }
         t.draw();
+        GL11.glEndList();
+        return list;
+    }
+
+    private static int disc(float[] sun) {
+        int list = GLAllocation.generateDisplayLists(1);
+        GL11.glNewList(list, GL11.GL_COMPILE);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer w = t.getWorldRenderer();
         // The sun itself, and the light round it.
         double[] a = {sun[2], 0, -sun[0]};
         double l = Math.sqrt(a[0] * a[0] + a[2] * a[2]);

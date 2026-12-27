@@ -65,7 +65,7 @@ void main() {
 
     // The joints between the plates part as it breathes in, and there is somebody in there.
     float joint = (1.0 - smoothstep(0.36, 0.40 + 0.30 * vBreath, s[0].a)) * step(0.02, k[0]) * h[0] / all * smoothstep(0.05, 0.6, vBreath);
-    base = mix(base, uDeep, joint * 0.85);
+    base = mix(base, uDeep * 0.30, joint * 0.85);
     // Struck, a plate breaks open in a ragged hole, and the hole grows shut again from the edge.
     float torn = 0.0, lip = 0.0;
     for (int i = 0; i < 4; i++) {
@@ -80,23 +80,32 @@ void main() {
     base = mix(base, raw, torn);
 
     vec3 eye = normalize(-vRel);
-    vec3 light = daylight(n, vLit);
+    // The picture knows how far each part of it stands out, and that turns the light as if it really did.
+    float high = 0.0;
+    for (int i = 0; i < 6; i++) high += s[i].a * h[i];
+    high = high / all - torn * 0.55;
+    vec3 sx = dFdx(vRel), sy = dFdy(vRel), r1 = cross(sy, n), r2 = cross(n, sx);
+    float det = dot(sx, r1), size = 0.22 / (1.0 + d2 * 0.002);
+    vec3 slope = sign(det) * (dFdx(high) * r1 + dFdy(high) * r2) * size;
+    n = normalize(abs(det) * n - slope);
+    float sun = sunlit(vLit.w);
+    vec3 light = daylight(n, vec4(vLit.xy, vLit.z * smoothstep(0.05, 0.75, high), vLit.w), vRel, sun);
     // Sun behind something thin comes through it.
     float through = max(dot(-n, uSunDir), 0.0) * 0.6 + 0.25;
     vec3 lit = base * light;
-    lit += base * base * uSun * vLit.w * through * (grown * 0.30 + skin * 0.9);
+    lit += base * base * uSun * sun * through * (grown * 0.30 + skin * 0.9);
 
     float rim = pow(1.0 - max(dot(n, eye), 0.0), 4.0);
     lit += uSky * rim * vLit.z * vLit.y * (0.10 + 0.35 * vSkinB.w);
     vec3 mid = normalize(uSunDir + eye);
     float shine = pow(max(dot(n, mid), 0.0), 38.0) * vSkinB.w;
-    lit += uSun * shine * vLit.w * (0.10 + 0.25 * dot(base, vec3(0.33)));
+    lit += uSun * shine * sun * (0.10 + 0.25 * dot(base, vec3(0.33)));
 
     vec3 glow = uVeinGlow * v.r * body * awake * 2.6;
     glow += uVeinGlow * v.g * body * near * 0.6;
     glow += uTrace * v.b * vSkinB.z * (0.25 + plate) * (0.16 + 1.1 * pulse + 0.9 * near) * 1.7;
     glow += base * skin * (0.30 + 0.35 * awake) * 2.4;
-    glow += (uDeep * 3.0 + uVeinGlow * 0.12) * joint * (0.18 + 0.35 * near + 0.45 * pulse);
+    glow += (uDeep * 3.0 + uVeinGlow * 0.12) * joint * (0.02 + 0.30 * near + 0.22 * pulse);
     glow += uVeinGlow * (torn * (v.r * 1.6 + v.g * 0.5) + lip * 1.3);
     lit += glow;
 

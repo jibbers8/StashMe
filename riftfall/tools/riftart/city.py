@@ -1,15 +1,17 @@
 """The living city: the skins its rooms are wrapped in, its veins, and the sheet its plants and machines are cut from.
 
-Skins repeat every 8 blocks at 32 pixels to the block. Alpha is how far a pixel stands out, which decides which of two
+Skins repeat every 8 blocks at 64 pixels to the block. Everything is laid out in units of 32 to the block. Alpha is how far a pixel stands out, which decides which of two
 skins wins where they meet. Run: python3 -I tools/city_textures.py [name ...]
 """
 import os
 import numpy as np
 from PIL import Image
 
-N = 256
+N = 256      # units across a sheet
+Q = 2        # pixels to a unit
+P = N * Q
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'main', 'resources', 'assets', 'riftfall', 'textures', 'living')
-Y, X = np.mgrid[0:N, 0:N].astype(float)
+Y, X = np.mgrid[0:P, 0:P] / Q
 
 
 def hexc(s):
@@ -48,10 +50,10 @@ def cells(r, pts, x=None, y=None, sx=1, sy=1):
     """Distance to the nearest and second nearest of some points, which one it was, and the offset from it. Wraps."""
     x = X if x is None else x
     y = Y if y is None else y
-    d1 = np.full((N, N), 1e9)
+    d1 = np.full((P, P), 1e9)
     d2 = d1.copy()
-    who = np.zeros((N, N), int)
-    ox, oy = np.zeros((N, N)), np.zeros((N, N))
+    who = np.zeros((P, P), int)
+    ox, oy = np.zeros((P, P)), np.zeros((P, P))
     for i, (px, py) in enumerate(pts):
         dx = (x - px + N / 2) % N - N / 2
         dy = (y - py + N / 2) % N - N / 2
@@ -80,7 +82,7 @@ def spread(r, n, sx=1, sy=1, tries=30):
 
 def lit(h, k=1.0):
     """Light from the upper left on a height field that wraps."""
-    return ((h - np.roll(h, 1, 0)) * -1 + (h - np.roll(h, 1, 1)) * -.55) * -k
+    return ((h - np.roll(h, 1, 0)) * -1 + (h - np.roll(h, 1, 1)) * -.55) * -k * Q
 
 
 def ramp(v, colours, steps=11, noise=None):
@@ -109,48 +111,60 @@ def save(name, rgb, alpha=None):
 
 # ---- skins
 
-def shell(name, seed, tones, seam, metal, stain, tints=('ffffff', 'e8f4ea', 'fff0e2')):
-    """Moulded ceramic panels with copper drawn into the joints. Made by something that likes curves, and has been looked after."""
+def shell(name, seed, tones, seam, metal, stain, glaze):
+    """Glazed panels in long courses, fitted close by something that likes curves. They have had a hundred years of weather since."""
     r = np.random.default_rng(seed)
-    x = X + np.sin(Y / N * 2 * np.pi) * 5
-    y = Y + np.sin(X / N * 2 * np.pi * 2) * 4
-    edge = np.zeros((N, N))
-    who = np.zeros((N, N), int)
-    px, py = np.zeros((N, N)), np.zeros((N, N))
-    size = np.zeros((N, N, 2))
-    rows, k, y0 = [72, 40, 88, 56], 0, 0
+    x = X + np.sin(Y / N * 2 * np.pi) * 4
+    y = Y + np.sin(X / N * 2 * np.pi) * 5
+    edge = np.zeros((P, P))
+    who = np.zeros((P, P), int)
+    px, py = np.zeros((P, P)), np.zeros((P, P))
+    size = np.zeros((P, P, 2))
+    rows, k, y0 = [100, 28, 84, 44], 0, 0
     for j, high in enumerate(rows):
-        cuts = [[0, 104, 176], [40, 128, 216], [16, 144], [0, 64, 168]][j]
+        cuts = [[0, 72, 160], [24, 56, 120, 184, 224], [40, 136, 200], [0, 88, 128, 216]][j]
         for i, x0 in enumerate(cuts):
             wide = ((cuts[(i + 1) % len(cuts)] - x0) % N) or N
             dx, dy = (x - x0) % N, (y - y0) % N
             m = (dx < wide) & (dy < high)
-            # Rounded corners, as anything pressed into a mould has.
-            qx, qy = np.abs(dx - wide / 2) - (wide / 2 - 14), np.abs(dy - high / 2) - (high / 2 - 14)
-            d = 14 - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
+            qx, qy = np.abs(dx - wide / 2) - (wide / 2 - 9), np.abs(dy - high / 2) - (high / 2 - 9)
+            d = 9 - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
             edge[m], who[m], px[m], py[m] = d[m], k, dx[m], dy[m]
             size[m] = wide, high
             k += 1
         y0 += high
-    grain = fbm(r, 32, 32, octaves=3)
-    h = smooth(1, 9, edge)
-    tone = .66 + (r.random(k)[who] - .5) * .10 + lit(h, 1.5) + (fbm(r, 5, 5) - .5) * .16 + (grain - .5) * .05 - (py / np.maximum(size[..., 1], 1) - .5) * .10
-    # A second lip a little way in, and on some panels a grille or a row of ports.
-    tone += np.exp(-((edge - 14) / 1.1) ** 2) * -.13 + np.exp(-((edge - 15.6) / 1.0) ** 2) * .10
-    style = r.integers(0, 4, k)[who]
+    grain, cloud = fbm(r, 48, 48, octaves=3), fbm(r, 4, 5, octaves=5)
+    h = smooth(.6, 5, edge)
+    tone = .70 + (r.random(k)[who] - .5) * .16 + (cloud - .5) * .34 + (grain - .5) * .07 - (py / np.maximum(size[..., 1], 1) - .5) * .14
+    # A pressed line inside each panel, and fittings on some of them.
+    line = np.exp(-((edge - 8.5) / .7) ** 2)
+    tone -= line * .10
+    style = r.integers(0, 5, k)[who]
     cx, cy = px - size[..., 0] / 2, py - size[..., 1] / 2
-    slot = (style == 1) & (np.abs(cx) < 15) & (np.abs(cy) < 9)
-    tone = np.where(slot & (cy % 6 < 2.4), .12, np.where(slot & (cy % 6 < 3.6), .92, tone))
-    port = np.hypot((cx + 24) % 16 - 8, cy - size[..., 1] / 2 + 21)
-    row = (style == 2) & (np.abs(cx) < 24)
-    tone = np.where(row & (port < 3.2), .10, np.where(row & (port < 4.6), .95, tone))
-    rgb = ramp(tone, tones, 14, r.random((N, N)))
-    rgb = rgb * np.array([hexc(t) / 255 for t in tints])[r.integers(0, len(tints), k)[who]]
-    run = smooth(.50, .78, fbm(r, 22, 3)) * smooth(26, 0, py) * .7 + smooth(.60, .72, fbm(r, 7, 7)) * smooth(14, 2, edge) * .8
-    rgb = mix(rgb, ramp(tone * .85, stain, 9), np.clip(run, 0, 1))
-    rgb = mix(rgb, ramp(.35 + grain * .5, metal, 7), (edge < 2.6) * 1.)
-    rgb = mix(rgb, np.zeros((N, N, 3)) + hexc(seam), (edge < 1.1) * 1.)
-    save(name, rgb, .34 + h * .50 + (grain - .5) * .1)
+    slot = (style == 1) & (np.abs(cx) < 17) & (np.abs(cy) < 10)
+    cut = slot & (cy % 4 < 1.7)
+    ring = np.hypot(cx, cy)
+    dial = (style == 2) & (ring < 11)
+    tone = np.where(dial & (np.abs(ring - 9.5) < 1), .25, np.where(dial & (ring < 5) & (ring > 3.6), .3, tone))
+    port = np.hypot((cx + 24) % 12 - 6, cy - size[..., 1] / 2 + 17)
+    row = (style == 3) & (np.abs(cx) < 24)
+    cut |= row & (port < 1.9)
+    tone = np.where(cut, .10, tone)
+    # Crazing, and a few cracks that went all the way.
+    e1, e2, _, _, _ = cells(r, spread(r, 26), X + (fbm(r, 14, 14) - .5) * 26, Y + (fbm(r, 14, 14) - .5) * 26)
+    crack = smooth(1.1, .3, e2 - e1) * smooth(.50, .60, fbm(r, 5, 5)) * (edge > 3)
+    f1, f2, _, _, _ = cells(r, spread(r, 420, tries=4), X + (grain - .5) * 6, Y)
+    craze = smooth(.9, .3, f2 - f1) * smooth(.52, .70, cloud)
+    tone = tone - crack * .55 - craze * .12
+    rgb = ramp(tone, tones, 26, r.random((P, P)))
+    own = np.array([hexc(t) / 255 for t in glaze])[r.integers(0, len(glaze), k)[who]]
+    rgb = rgb * own
+    # Rain has run down from every joint and taken something with it.
+    run = smooth(.46, .80, fbm(r, 40, 3)) * smooth(60, 0, py) * .75 + smooth(.52, .70, fbm(r, 9, 9)) * smooth(16, 1, edge) * .9
+    rgb = mix(rgb, ramp(.25 + grain * .5 + (cloud - .5) * .4, stain, 12), np.clip(run, 0, .85))
+    rgb = mix(rgb, ramp(.35 + grain * .5, metal, 9), (edge < 1.5) * 1.)
+    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(seam), smooth(.9, .4, edge))
+    save(name, rgb, .34 + h * .50 + (grain - .5) * .05 - crack * .30 - cut * .34 - line * .06 - (dial & (np.abs(ring - 9.5) < 1)) * .1)
 
 
 def growth(name, seed, tones, deep):
@@ -164,29 +178,31 @@ def growth(name, seed, tones, deep):
     h = 1 - smooth(.35, 1, h) * .95
     fine = grid(r, 90, 14, x, y)
     tone = .10 + h * .62 + lit(h, .9) + (fine - .5) * .17 + (fbm(r, 5, 5) - .5) * .25
-    rgb = ramp(tone, tones, 12, r.random((N, N)))
-    rgb = mix(rgb, np.zeros((N, N, 3)) + hexc(deep), smooth(.30, .08, h) * .85)
+    rgb = ramp(tone, tones, 12, r.random((P, P)))
+    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(deep), smooth(.30, .08, h) * .85)
     save(name, rgb, .12 + h * .85)
 
 
-def paving(name, seed, tones, joint, chips):
-    """Six-sided setts, one block across, worn round, with things living in the joints."""
+def paving(name, seed, tones, joint, hues):
+    """Old setts, six-sided where nothing has moved them, sunk and split and patched where something has."""
     r = np.random.default_rng(seed)
-    pts = [((i + .5 * (j % 2)) * 32 + r.normal() * 1.0, j * 32 + r.normal() * 1.0) for j in range(8) for i in range(8)]
-    d1, d2, who, ox, oy = cells(r, pts, X + (fbm(r, 12, 12) - .5) * 4, Y + (fbm(r, 12, 12) - .5) * 4, 1, .94)
-    edge = d2 - d1
-    h = smooth(0, 9, edge)
-    grain = fbm(r, 40, 40, octaves=2)
-    tone = .56 + (r.random(64)[who] - .5) * .20 + lit(h, .8) + (grain - .5) * .10 + (fbm(r, 4, 4) - .5) * .16
-    rgb = ramp(tone, tones, 13, r.random((N, N)))
-    speck = grid(r, 85, 85, X, Y)
-    for k, c in enumerate(chips):
-        lay = grid(r, 70, 70, X, Y)
-        m = (lay > .90) & (h > .8)
-        rgb[m] = rgb[m] * .45 + hexc(c) * .55
-    grow = edge + (fbm(r, 12, 12) - .5) * 9
-    rgb = mix(rgb, ramp(.25 + speck * .6, joint, 8), (grow < 3.4) * 1.)
-    save(name, rgb, .25 + h * .4)
+    pts = [((i + .5 * (j % 2)) * (N / 12) + r.normal() * 1.1, j * (N / 14) + r.normal() * 1.1) for j in range(14) for i in range(12)]
+    wob = (fbm(r, 20, 20) - .5) * 3
+    d1, d2, who, ox, oy = cells(r, pts, X + wob, Y + (fbm(r, 20, 20) - .5) * 3, 1, .94)
+    edge, n = d2 - d1, len(pts)
+    split = np.abs(ox * np.cos(who * 2.4) + oy * np.sin(who * 2.4) + (fbm(r, 30, 30) - .5) * 5)
+    crack = smooth(.9, .3, split) * (r.random(n)[who] > .80)
+    sunk = r.random(n)[who]
+    h = smooth(0, 5, edge) * (1 - crack * .6)
+    grain, big = fbm(r, 56, 56, octaves=3), fbm(r, 3, 4, octaves=4)
+    tone = .50 + (sunk - .5) * .30 + (grain - .5) * .22 + (big - .5) * .42 - crack * .35
+    rgb = ramp(tone, tones, 24, r.random((P, P)))
+    rgb = rgb * np.array([hexc(t) / 255 for t in hues])[r.integers(0, len(hues), n)[who]]
+    dirt = smooth(.50, .68, fbm(r, 7, 7, octaves=5))
+    rgb = mix(rgb, rgb * .5 + hexc(joint[0]) * .35, dirt * .8)
+    grow = edge + (fbm(r, 16, 16) - .5) * 7
+    rgb = mix(rgb, ramp(.10 + grain * .8, joint, 14), smooth(2.6, 1.6, grow))
+    save(name, rgb, .16 + h * .42 + sunk * .12 + (grain - .5) * .16)
 
 
 def moss(name, seed, tones, bloom):
@@ -196,7 +212,7 @@ def moss(name, seed, tones, bloom):
     h = smooth(12, 0, d1)
     e1, _, who2, _, _ = cells(r, spread(r, 700, tries=3))
     tone = .16 + h * .34 + lit(h, .5) + smooth(6, 0, e1) * .22 + (big - .5) * .5
-    rgb = ramp(tone, tones, 11, r.random((N, N)))
+    rgb = ramp(tone, tones, 11, r.random((P, P)))
     f = (r.random(700)[who2] > .975) & (e1 < 1.7)
     rgb[f] = hexc(bloom)
     save(name, rgb, .35 + h * .45 + (big - .5) * .4)
@@ -211,7 +227,7 @@ def copper(name, seed, tones, green):
     h = smooth(0, 5, edge)
     brush = grid(r, 8, 128, X, Y) * .6 + grid(r, 16, 256, X, Y) * .4
     tone = .50 + lit(h, .9) + (brush - .5) * .22 + (fbm(r, 4, 4) - .5) * .3
-    rgb = ramp(tone, tones, 12, r.random((N, N)))
+    rgb = ramp(tone, tones, 12, r.random((P, P)))
     v = fbm(r, 7, 7, octaves=5) + smooth(9, 0, edge) * .16 + smooth(20, 0, row) * .06
     rgb = mix(rgb, ramp(tone * .9 + (fbm(r, 30, 30) - .5) * .3, green, 9), smooth(.55, .63, v))
     rx, ry = (col % 32) - 16, row - 8
@@ -229,9 +245,9 @@ def membrane(name, seed, tones, vein):
     e1, e2, _, _, _ = cells(r, spread(r, 420, tries=4), x, y)
     edge, fine = d2 - d1, e2 - e1
     tone = .30 + smooth(0, 22, edge) * .5 + (r.random(60)[who] - .5) * .25 + (fbm(r, 6, 6) - .5) * .3
-    rgb = ramp(tone, tones, 12, r.random((N, N)))
-    rgb = mix(rgb, np.zeros((N, N, 3)) + hexc(vein), smooth(1.6, .4, fine) * .35)
-    rgb = mix(rgb, np.zeros((N, N, 3)) + hexc(vein), smooth(4.5, 1.2, edge) * .85)
+    rgb = ramp(tone, tones, 12, r.random((P, P)))
+    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(vein), smooth(1.6, .4, fine) * .35)
+    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(vein), smooth(4.5, 1.2, edge) * .85)
     save(name, rgb, .25 + smooth(1, 10, edge) * .7)
 
 
@@ -240,14 +256,15 @@ def membrane(name, seed, tones, vein):
 def veins(seed=5):
     """Red: branching veins. Green: capillaries. Blue: printed traces, which only ever turn by eighths."""
     r = np.random.default_rng(seed)
-    red, blue = np.zeros((N, N)), np.zeros((N, N))
+    red, blue = np.zeros((P, P)), np.zeros((P, P))
 
     def dab(a, x, y, w, v):
+        x, y, w = x * Q, y * Q, w * Q * .72
         k = int(np.ceil(w)) + 2
         for j in range(int(y) - k, int(y) + k + 1):
             for i in range(int(x) - k, int(x) + k + 1):
                 d = np.hypot(i - x, j - y)
-                a[j % N, i % N] = max(a[j % N, i % N], v * np.clip(1.25 - d / max(w, .6), 0, 1))
+                a[j % P, i % P] = max(a[j % P, i % P], v * np.clip(1.25 - d / max(w, .6), 0, 1))
 
     def grow(x, y, a, w, life):
         while life > 0 and w > .55:
@@ -272,16 +289,16 @@ def veins(seed=5):
             for s in range(r.integers(3, 14) * 4):
                 x += [1, 1, 0, -1, -1, -1, 0, 1][d]
                 y += [0, 1, 1, 1, 0, -1, -1, -1][d]
-                for q in ((0, 0), (1, 0), (0, 1), (1, 1)):
-                    blue[(y + q[1]) % N, (x + q[0]) % N] = max(blue[(y + q[1]) % N, (x + q[0]) % N], .85)
+                dab(blue, x, y, .8, .85)
+                dab(blue, x + .5 * [1, 1, 0, -1, -1, -1, 0, 1][d], y + .5 * [0, 1, 1, 1, 0, -1, -1, -1][d], .8, .85)
             d = (d + r.choice([-1, 1])) % 8
         dab(blue, x, y, 3.2, 1)
     e1, e2, _, _, _ = cells(r, spread(r, 330, tries=5), X + (fbm(r, 6, 6) - .5) * 20, Y + (fbm(r, 6, 6) - .5) * 20)
-    green = smooth(2.4, .6, e2 - e1)
+    green = smooth(1.7, .4, e2 - e1)
     save('veins', np.dstack([red, green, blue]) * 255)
 
 
-# ---- the cutting sheet: 8 by 8 swatches of 64 pixels
+# ---- the cutting sheet: 8 by 8 swatches of 128 pixels
 
 SWATCHES = ['leaf', 'blade', 'solar', 'petal', 'bark', 'stem', 'flesh', 'ceramic',
             'copper', 'glass', 'glow', 'moss', 'tooth', 'cable', 'eye', 'circuit',
@@ -291,15 +308,15 @@ SWATCHES = ['leaf', 'blade', 'solar', 'petal', 'bark', 'stem', 'flesh', 'ceramic
 
 def flora(seed=11):
     r = np.random.default_rng(seed)
-    S = 64
+    S = 64 * Q
     v, u = (np.mgrid[0:S, 0:S] + .5) / S      # v runs from the tip at 0 to the root at 1
-    sheet = np.zeros((512, 512, 4))
+    sheet = np.zeros((S * 8, S * 8, 4))
 
     def n(a, b, o=3):
         gx, gy = X[:S, :S], Y[:S, :S]
         out, amp = 0, 1.
         for k in range(o):
-            out = out + grid(r, a << k, b << k, gx, gy, S, S) * amp
+            out = out + grid(r, a << k, b << k, gx, gy, 64, 64) * amp
             amp /= 2
         return out / (2 - 2 ** (1 - o))
 
@@ -326,7 +343,7 @@ def flora(seed=11):
     put('solar', rgb)
     t = .72 - smooth(.1, .0, np.abs((u * 11) % 1 - .5) * (1 - v * .3)) * .14 + (n(4, 3) - .5) * .25 - v * .18
     put('petal', ramp(t, ['4a4048', 'b8a8b0', 'fff4f4'], 12, dith()))
-    h = np.abs(grid(r, 9, 2, X[:S, :S] + n(3, 3) * 14, Y[:S, :S], S, S) - .5) * 2
+    h = np.abs(grid(r, 9, 2, X[:S, :S] + n(3, 3) * 14, Y[:S, :S], 64, 64) - .5) * 2
     put('bark', ramp(.15 + h * .7 + (n(9, 6) - .5) * .3, ['1c1714', '5c4c3e', 'a8957a', 'd8caa8'], 12, dith()))
     t = .55 + np.sin(u * np.pi * 2 * 6 + n(2, 2) * 3) * .16 + (n(8, 8) - .5) * .25
     put('stem', ramp(t, ['262c1e', '84946c', 'e4f0c4'], 11, dith()))
@@ -335,7 +352,7 @@ def flora(seed=11):
     put('flesh', mix(rgb, np.zeros((S, S, 3)) + hexc('5a1030'), smooth(.12, .02, np.abs(n(5, 5) - .5)) * .7))
     t = .78 + (n(3, 3) - .5) * .2 - smooth(.90, 1, np.maximum(side, np.abs(v - .5) * 2)) * .4
     put('ceramic', ramp(t, ['7c7468', 'd4ccba', 'fffaee'], 12, dith()))
-    t = .5 + (grid(r, 3, 60, X[:S, :S], Y[:S, :S], S, S) - .5) * .5 + np.sin(v * np.pi * 8) * .12
+    t = .5 + (grid(r, 3, 60, X[:S, :S], Y[:S, :S], 64, 64) - .5) * .5 + np.sin(v * np.pi * 8) * .12
     rgb = ramp(t, ['3c1c14', '8c4a2c', 'd08850', 'ffd8a0'], 12, dith())
     put('copper', mix(rgb, ramp(t, ['1c4a44', '4c9884', 'a8dcc0'], 8), smooth(.58, .66, n(5, 5))))
     t = .55 + ((u + v) * 2 % 1 > .75) * .25 + (n(3, 3) - .5) * .2
@@ -345,7 +362,7 @@ def flora(seed=11):
     t = .35 + v * .1 + (1 - side) * .5 + (n(4, 12) - .5) * .2
     put('tooth', ramp(t, ['5c4830', 'c8b080', 'fff8dc'], 12, dith()))
     band = (v * 8) % 1
-    put('cable', ramp(.25 + (1 - side) * .22 + (band < .16) * .45 + (n(6, 6) - .5) * .1, ['0e1014', '34383e', '7c848a', 'd0d8d8'], 11, dith()))
+    put('cable', ramp(.25 + (1 - side) * .22 + (band < .10) * .16 - ((band > .10) & (band < .2)) * .12 + (n(6, 6) - .5) * .16, ['0c0c0e', '2c2c2e', '6c6c68', 'b8b4a8'], 11, dith()))
     # An eye that is also a lens.
     q = np.hypot(u - .5, v - .5) * 2
     ang = np.arctan2(v - .5, u - .5)
@@ -416,12 +433,13 @@ def flora(seed=11):
 
 
 def terraces():
-    shell('terraces_shell', 21, ['4c443e', '9c9084', 'd8cdbc', 'f4ecdc'], '4a3a2e', ['6a3a22', 'c07a44', 'f0b878'], ['4c5a3c', '9aa878', 'd8dcb4'])
-    growth('terraces_growth', 22, ['14241e', '2a4a34', '55793f', '9cae5c', 'dcd894'], '3a1420')
-    paving('terraces_ground', 23, ['3c1c1a', '7c3c2c', 'b8623c', 'e09a62'], ['1c3020', '456a30', '8cb048'], ['e8c090', '3c5c5c', 'd87848'])
-    moss('terraces_soft', 24, ['16281a', '2f5426', '5f8a30', 'a4c04a', 'e4e88c'], 'fff0b0')
-    copper('terraces_metal', 25, ['3a1c14', '844428', 'c87c48', 'f4be84', 'fff0c8'], ['1c4640', '4a9080', 'a4dcc0'])
-    membrane('terraces_skin', 26, ['7a2c10', 'd87820', 'ffc048', 'fff4b8'], '6a2414')
+    shell('terraces_shell', 21, ['3a3632', '867c72', 'c4b8a8', 'efe6d6'], '1c1512', ['4a2a1a', 'a4683c', 'e8b078'], ['2a2e20', '5e6444', 'a09c70'],
+          ['ffffff', 'f6f0e4', 'ffffff', 'e4ece0', 'f8e8d4', 'a8c4bc', 'e0a488'])
+    growth('terraces_growth', 22, ['0e1a18', '1e3a2c', '3e6238', '86924c', 'd0c880'], '34101c')
+    paving('terraces_ground', 23, ['261c1a', '5c463a', '95765c', 'd8bc94'], ['12180e', '34481e', '6c8234', 'a8b458'], ['ffffff', 'e8b898', 'd8987c', 'b8b4a8', 'f0d8b0', 'a4a89c'])
+    moss('terraces_soft', 24, ['0c1810', '1e3c1c', '44702a', '86a040', 'd4d878'], 'fff0b0')
+    copper('terraces_metal', 25, ['2c1610', '6c3820', 'b46c3c', 'ecb078', 'fff0c8'], ['143430', '38786c', '94ccb0'])
+    membrane('terraces_skin', 26, ['5a1c08', 'c0600c', 'ffb038', 'fff0a0'], '4a1410')
 
 
 ALL = {'terraces': terraces, 'veins': veins, 'flora': flora}

@@ -11,3 +11,10 @@ float lung(vec3 w) {
 float swell(vec3 w) {
     return mix(-0.27, 0.13, lung(w));
 }
+
+uniform mat4 uShadow;   // from the eye to the shadow map
+varying vec3 vShade;
+
+void shade(vec3 rel) {
+    vShade = (uShadow * vec4(rel, 1.0)).xyz;
+}

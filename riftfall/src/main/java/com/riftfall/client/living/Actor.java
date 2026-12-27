@@ -45,6 +45,7 @@ abstract class Actor {
             case LAMP: return new Lamp(p, x, y, z);
             case FLYTRAP: return new Flytrap(p, x, y, z);
             case SHUTTER: return new Shutter(p, x, y, z);
+            case COROLLA: return new Corolla(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }
@@ -161,7 +162,7 @@ abstract class Actor {
                 for (int i = 0; i < 5; i++) {
                     double a = i * 1.257, c = Math.cos(a), s = Math.sin(a);
                     g.skin(i % 2 == 0 ? BARK : CABLE, i % 2 == 0 ? 0xE6D6B4 : 0xFFFFFF);
-                    g.tube(Geo.curve(18, new double[]{c * 1.6, -.95, s * 1.6, .12}, new double[]{c * .85, .02, s * .85, .22}, new double[]{c * .30, .9, s * .30, .24},
+                    g.tube(Geo.curve(18, new double[]{c * 1.15, -.35, s * 1.15, .10}, new double[]{c * .66, .04, s * .66, .20}, new double[]{c * .30, .9, s * .30, .24},
                             new double[]{Math.cos(a + 1.1) * .24, 2.4, Math.sin(a + 1.1) * .24, .19}, new double[]{Math.cos(a + 2.2) * .17, 3.8, Math.sin(a + 2.2) * .17, .14}, new double[]{Math.cos(a + 3) * .07, 5.0, Math.sin(a + 3) * .07, .11}), 8);
                 }
                 for (double h = 1.5; h < 4.6; h += 1.45) {
@@ -244,6 +245,90 @@ abstract class Actor {
         }
     }
 
+    /** Hangs over the pool like a chandelier, mouth down, and feeds it. */
+    static final class Corolla extends Actor {
+        Corolla(Prop p, double x, double y, double z) {
+            super(p, x, y, z);
+        }
+
+        @Override
+        double radius() {
+            return 6;
+        }
+
+        @Override
+        void tick(World w) {
+            super.tick(w);
+            Entity me = Minecraft.getMinecraft().thePlayer;
+            care += ((me != null && Math.hypot(me.posX - x, me.posZ - z) < 6 ? 1 : 0) - care) * .05f;
+        }
+
+        private static final Maker CROWN = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(CERAMIC, 0xEADCC8).lathe(new double[][]{{.10, 2.6}, {.34, 2.3}, {.42, 1.9}, {.86, 1.55}, {1.32, 1.0}, {1.42, .55}, {1.20, .2}}, 20);
+                g.skin(COPPER, 0xFFFFFF).lathe(new double[][]{{1.40, .62}, {1.56, .56}, {1.56, .40}, {1.36, .30}}, 20);
+                g.lathe(new double[][]{{.42, 2.02}, {.54, 1.95}, {.54, 1.84}, {.40, 1.78}}, 14);
+                for (int i = 0; i < 9; i++) {
+                    double a = i * .698, c = Math.cos(a), s = Math.sin(a);
+                    g.skin(i % 3 == 0 ? CABLE : BARK, i % 3 == 0 ? 0xFFFFFF : 0xC8B48C);
+                    g.tube(Geo.curve(12, new double[]{c * .2, 3.2, s * .2, .08}, new double[]{c * .55, 2.2, s * .55, .11}, new double[]{Math.cos(a + .4) * 1.2, 1.35, Math.sin(a + .4) * 1.2, .12}, new double[]{Math.cos(a + .7) * 1.52, .5, Math.sin(a + .7) * 1.52, .08}, new double[]{Math.cos(a + .8) * 1.3, -.4, Math.sin(a + .8) * 1.3, .02}), 6);
+                }
+                for (int i = 0; i < 14; i++) {
+                    double a = i * 2.4, h = .9 + (i % 5) * .32;
+                    g.push();
+                    g.at().move(Math.cos(a) * (1.5 - h * .4), h, Math.sin(a) * (1.5 - h * .4)).y(Math.PI / 2 - a).x(.2);
+                    g.skin(LEAF, green(q)).bend(0, .1).leaf(.7 + q.nextDouble() * .7, .4, OVAL, 5, 1.5, .2);
+                    g.pop();
+                }
+                // What it feeds with.
+                for (int i = 0; i < 11; i++) {
+                    double a = i * 2.399, r = .25 + (i % 4) * .22, l = 1.6 + (i * 7 % 5) * .55;
+                    g.skin(HONEY, 0xFFD080).glow(.55).bend(0, .06).tube(new double[][]{{Math.cos(a) * r, .4, Math.sin(a) * r, .035}, {Math.cos(a) * r * 1.3, -l * .5, Math.sin(a) * r * 1.3, .028}, {Math.cos(a) * r * 1.5, -l, Math.sin(a) * r * 1.5, .02}}, 5);
+                    g.push();
+                    g.at().move(Math.cos(a) * r * 1.5, -l - .1, Math.sin(a) * r * 1.5);
+                    g.skin(GLOW, 0xFFC060).glow(1).bend(.06, .06).ball(.10, .16, .10, 8);
+                    g.pop();
+                    g.bend(0, 0);
+                }
+            }
+        };
+        private static final Maker HEART = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(HONEY, 0xF0A040).glow(.62).ball(.88, 1.0, .88, 16);
+                for (int i = 0; i < 8; i++) {
+                    double a = i * .7854, c = Math.cos(a), s = Math.sin(a);
+                    g.skin(COPPER, 0xFFFFFF).tube(Geo.curve(10, new double[]{c * .5, .9, s * .5, .05}, new double[]{c * .95, .3, s * .95, .05}, new double[]{c * .92, -.4, s * .92, .04}, new double[]{c * .2, -1.05, s * .2, .02}), 5);
+                }
+            }
+        };
+        private static final Maker PETAL_ = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(FLESH, 0xD8A890).bend(0, .05).leaf(3.5, 1.55, OVAL, 12, -.9, .30);
+                g.skin(FLESH, 0xD88870).tube(new double[][]{{0, -.03, 0, .10}, {0, .10, 1.2, .07}, {0, .62, 2.3, .04}, {0, 1.35, 3.1, .015}}, 6);
+                g.at().move(0, .05, 0);
+                g.skin(SOLAR, 0xFFFFFF).leaf(3.4, 1.4, OVAL, 10, -.9, .22);
+            }
+        };
+
+        @Override
+        void draw(Living.Pen pen, Place at, float t, float now) {
+            float c = mix(lastCare, care, t), b = (float) Math.sin(now * .0475);
+            pen.draw(piece("corolla", CROWN), at);
+            pen.glow(.85f + .15f * b);
+            pen.draw(piece("corolla.heart", HEART), pen.copy(at).move(0, -.1, 0).scale(1 + b * .04, 1 - b * .03, 1 + b * .04));
+            pen.glow(1);
+            Buffer l = piece("corolla.petal", PETAL_);
+            for (int i = 0; i < 14; i++) {
+                boolean in = i >= 8;
+                double a = in ? (i - 8) * 1.0472 + .2 : i * .7854, open = (in ? 1.02 : .42) + b * .07 - c * .22 + Math.sin(now * .03 + i * 2.1) * .03;
+                pen.draw(l, pen.copy(at).y(a).move(0, .35, in ? .85 : 1.2).x(open).scale(in ? .72 : 1.05));
+            }
+        }
+    }
+
     /** A street lamp that has come into flower, and leans over to see who is there. */
     static final class Lamp extends Actor {
         Lamp(Prop p, double x, double y, double z) {
@@ -288,13 +373,13 @@ abstract class Actor {
                 for (int i = 0; i < 6; i++) {
                     g.push();
                     g.at().z(i * 1.0472).x(-.62);
-                    g.skin(PETAL, 0xFFB46A).glow(.18).leaf(.85, .52, OVAL, 6, -.75, .35);
+                    g.skin(PETAL, 0xD88C50).glow(.08).leaf(.85, .52, OVAL, 6, -.75, .35);
                     g.pop();
                 }
                 g.skin(STEM, 0x7CA048).ball(.17, .17, .2, 8);
                 g.push();
                 g.at().move(0, 0, .30);
-                g.skin(GLOW, 0xFFE4A8).glow(1).ball(.17, .17, .22, 10);
+                g.skin(HONEY, 0xFFC870).glow(.8).ball(.15, .15, .26, 14);
                 g.pop();
             }
         };

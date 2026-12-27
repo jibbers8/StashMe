@@ -95,12 +95,19 @@ public final class Living {
         final RoomPlan plan;
         final double x, z;
         final List<Actor> actors = new ArrayList<Actor>();
+        /** x, y, z, how far it reaches, red, green, blue. */
+        final List<double[]> lights = new ArrayList<double[]>();
 
         Body(RoomPlan plan, double x, double z) {
             this.plan = plan;
             this.x = x;
             this.z = z;
-            for (Prop p : plan.props) if (p.awake()) actors.add(Actor.of(p, x + p.x, 64 + p.y, z + p.z));
+            for (Prop p : plan.props) {
+                if (p.awake()) actors.add(Actor.of(p, x + p.x, 64 + p.y, z + p.z));
+                float[] l = p.sort.light;
+                double a = Math.toRadians(p.yaw);
+                if (l != null) lights.add(new double[]{x + p.x - Math.sin(a) * l[5], 64 + p.y + l[4] * p.size, z + p.z + Math.cos(a) * l[5], l[3], l[0], l[1], l[2]});
+            }
         }
     }
 
@@ -440,11 +447,11 @@ public final class Living {
         }
 
         void glow(float v) {
-            if (v != glow) flora.set("uGlow", glow = v);
+            if (v != glow) brush.set("uGlow", glow = v);
         }
 
         void draw(Buffer b, Place at) {
-            flora.matrix("uPlace", at.m);
+            brush.matrix("uPlace", at.m);
             b.draw();
         }
     }
@@ -465,7 +472,7 @@ public final class Living {
         java.nio.IntBuffer b = org.lwjgl.BufferUtils.createIntBuffer(rgb.length);
         b.put(rgb).flip();
         GlStateManager.bindTexture(id);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, mips ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
@@ -474,8 +481,8 @@ public final class Living {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_GENERATE_MIPMAP, GL11.GL_TRUE);
         } else {
             // Swatches lie side by side, so only a few steps down before they would run into each other.
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 2);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 3);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_GENERATE_MIPMAP, GL11.GL_TRUE);
         }
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -491,6 +498,9 @@ public final class Living {
             if (skin == null) {
                 skin = new Program("living", "aPos", "aNorm", "aSkinA", "aSkinB", "aLit");
                 flora = new Program("flora", "aPos", "aNorm", "aUv", "aTint", "aLit", "aWall");
+                skinDepth = new Program("living", "living_depth", true, "aPos", "aNorm", "aSkinA", "aSkinB", "aLit");
+                floraDepth = new Program("flora", "flora_depth", true, "aPos", "aNorm", "aUv", "aTint", "aLit", "aWall");
+                brush = flora;
                 veins = load("veins", true);
                 sheet = load("flora", false);
             }
@@ -511,6 +521,14 @@ public final class Living {
     }
 
     private static void bind(int unit, int texture) {
+        if (unit > 7) {
+            // The game only keeps track of eight, so this one is put back the way it was behind its back.
+            int was = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
+            org.lwjgl.opengl.GL13.glActiveTexture(GL13_0 + unit);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            org.lwjgl.opengl.GL13.glActiveTexture(was);
+            return;
+        }
         GlStateManager.setActiveTexture(GL13_0 + unit);
         GlStateManager.bindTexture(texture);
     }
@@ -523,7 +541,18 @@ public final class Living {
         return (float) (Math.exp(-t * t * 160) + Math.exp(-(t - 1) * (t - 1) * 160) + .6 * Math.exp(-(t - .24) * (t - .24) * 160));
     }
 
-    void light(Program p, Theme t, double eye) {
+    void light(Program p, Theme t, double eye, boolean cast) {
+        p.set("uShadowMap", 8);
+        p.set("uShadowOn", cast ? 1f : 0f);
+        if (cast) p.matrix("uShadow", shadow.to);
+        for (int i = 0; i < LAMPS; i++) {
+            double[] l = eye == 0 ? null : lamps[i];
+            if (l == null) p.set("uLampAt[" + i + "]", 0, -900, 0, 1);
+            else {
+                p.set("uLampAt[" + i + "]", l[0] - ex, l[1] - ey, l[2] - ez, l[3]);
+                p.set("uLampHue[" + i + "]", l[4], l[5], l[6]);
+            }
+        }
         p.set("uLight", 1);
         p.set("uSun", t.sun);
         p.set("uSunDir", t.sunWay);
@@ -558,80 +587,153 @@ public final class Living {
         Frustum view = new Frustum();
         view.setPosition(ex, ey, ez);
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        float now = ClientState.now(), sec = now / 20 % 100000, al = lastAlarm + (alarm - lastAlarm) * t, bt = beat(lastHeart + (heart - lastHeart) * t);
+        now = ClientState.now();
+        beat = beat(lastHeart + (heart - lastHeart) * t);
+        this.t = t;
+        this.ex = ex;
+        this.ey = ey;
+        this.ez = ez;
+        mid = v instanceof EntityLivingBase ? v.height * .5 : 0;
 
         // Everything below sets its own light, so the game's must not be left half on.
         mc.entityRenderer.enableLightmap();
         GlStateManager.disableBlend();
-        GlStateManager.enableCull();
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
+        Buffer.begin();
+        boolean cast = shadow.begin(th.sunWay, ex, ey, ez);
+        if (cast) {
+            GlStateManager.disableCull();
+            skins(skinDepth, null);
+            brush = floraDepth;
+            brush.use();
+            bind(0, sheet);
+            plants(null);
+            brush = flora;
+            shadow.end();
+        }
+
+        GlStateManager.enableCull();
         int[] id = skins.get(th);
         for (int i = 0; i < id.length; i++) bind(UNITS[i], id[i]);
         bind(7, veins);
-        Buffer.begin();
-
+        bind(8, cast ? shadow.map() : 0);
+        gather();
         skin.use();
         for (int i = 0; i < NAMES.length; i++) skin.set(NAMES[i], UNITS[i]);
         skin.set("uVein", 7);
-        light(skin, th, ey);
+        light(skin, th, ey, cast);
         skin.set("uVeinGlow", th.vein);
         skin.set("uTrace", th.trace);
         skin.set("uDeep", th.deep);
-        skin.set("uTime", sec);
-        skin.set("uBeat", bt);
-        skin.set("uAlarm", al);
-        double mid = v instanceof EntityLivingBase ? v.height * .5 : 0;
-        skin.set("uYou", 0, mid, 0);
-        for (int i = 0; i < hits.length; i++) skin.set("uHit[" + i + "]", hits[i][0] - ex, hits[i][1] - ey, hits[i][2] - ez, (now - hits[i][3]) / 20);
-        for (Patch p : patches.values()) {
-            if (p.skin == null || !view.isBoxInFrustum(p.x * 16 - 1, Skin.LOW, p.z * 16 - 1, p.x * 16 + 17, Skin.LOW + Skin.HIGH, p.z * 16 + 17)) continue;
-            skin.set("uOrigin", p.x * 16 - ex, -ey, p.z * 16 - ez);
-            skin.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
-            p.skin.draw();
-        }
+        skin.set("uAlarm", lastAlarm + (alarm - lastAlarm) * t);
+        skins(skin, view);
 
         flora.use();
         bind(0, sheet);
         GlStateManager.disableCull();
         flora.set("uSheet", 0);
-        light(flora, th, ey);
-        flora.set("uTime", sec);
-        flora.set("uYou", 0, mid, 0);
+        light(flora, th, ey, cast);
         flora.set("uHurt", 0, 0, 0, 0);
         flora.set("uGlow", pen.glow = 1);
-        flora.set("uMoves", 0f);
+        plants(view);
         flora.set("uWall", 0, 0, 0);
+        air(ex, ey, ez, now);
+
+        Buffer.end();
+        GL20.glUseProgram(before);
+        for (int i = 8; i >= 2; i--) bind(i, 0);
+        GlStateManager.setActiveTexture(GL13_0);
+        GlStateManager.bindTexture(0);
+        GlStateManager.enableCull();
+        GlStateManager.color(1, 1, 1, 1);
+    }
+
+    private final Shadow shadow = new Shadow();
+    private final Finish finish = new Finish();
+    private Program skinDepth, floraDepth, brush;
+    /** For the frame being drawn. */
+    private float t, now, beat;
+    private double ex, ey, ez, mid;
+
+    /** @param view what can be seen, or null for everything near enough to throw a shadow */
+    private boolean out(Frustum view, double x0, double y0, double z0, double x1, double y1, double z1) {
+        if (view != null) return !view.isBoxInFrustum(x0, y0, z0, x1, y1, z1);
+        return x1 < ex - 44 || x0 > ex + 44 || z1 < ez - 44 || z0 > ez + 44;
+    }
+
+    private void skins(Program k, Frustum view) {
+        k.use();
+        k.set("uTime", now / 20 % 100000);
+        k.set("uBeat", beat);
+        k.set("uYou", 0, mid, 0);
+        for (int i = 0; i < hits.length; i++) k.set("uHit[" + i + "]", hits[i][0] - ex, hits[i][1] - ey, hits[i][2] - ez, (now - hits[i][3]) / 20);
         for (Patch p : patches.values()) {
-            if (p.flora == null || !view.isBoxInFrustum(p.x * 16 - 5, Skin.LOW, p.z * 16 - 5, p.x * 16 + 21, Skin.LOW + Skin.HIGH, p.z * 16 + 21)) continue;
+            if (p.skin == null || out(view, p.x * 16 - 1, Skin.LOW, p.z * 16 - 1, p.x * 16 + 17, Skin.LOW + Skin.HIGH, p.z * 16 + 17)) continue;
+            k.set("uOrigin", p.x * 16 - ex, -ey, p.z * 16 - ez);
+            k.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
+            p.skin.draw();
+        }
+    }
+
+    private void plants(Frustum view) {
+        brush.set("uTime", now / 20 % 100000);
+        brush.set("uYou", 0, mid, 0);
+        brush.set("uMoves", 0f);
+        brush.set("uWall", 0, 0, 0);
+        for (Patch p : patches.values()) {
+            if (p.flora == null || out(view, p.x * 16 - 5, Skin.LOW, p.z * 16 - 5, p.x * 16 + 21, Skin.LOW + Skin.HIGH, p.z * 16 + 21)) continue;
             root.clear().move(p.x * 16 - ex, -ey, p.z * 16 - ez);
-            flora.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
+            brush.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
             pen.draw(p.flora, root);
         }
-        flora.set("uMoves", 1f);
-        air(ex, ey, ez, now);
-        flora.set("uWorld", 0, 0, 0);
+        brush.set("uMoves", 1f);
         for (Body b : bodies.values()) {
             if (Math.abs(b.x - ex) > 90 || Math.abs(b.z - ez) > 90) continue;
             for (int i = 0; i < b.actors.size(); i++) {
                 Actor a = b.actors.get(i);
                 double r = a.radius() * a.p.size;
-                if (!view.isBoxInFrustum(a.x - r, a.y - r, a.z - r, a.x + r, a.y + r + 3, a.z + r)) continue;
+                if (out(view, a.x - r, a.y - r, a.z - r, a.x + r, a.y + r + 3, a.z + r)) continue;
                 root.clear().y(-Math.toRadians(a.p.yaw));
-                flora.set("uWall", root.nx(0, 0, 1), root.nz(0, 0, 1), a.p.sort.wall ? .6f : 0);
-                flora.set("uWorld", a.x - Math.floor(a.x / 256) * 256, a.y, a.z - Math.floor(a.z / 256) * 256);
-                flora.set("uLitAll", a.block, a.sky, 1, a.sun);
+                brush.set("uWall", root.nx(0, 0, 1), root.nz(0, 0, 1), a.p.sort.wall ? .6f : 0);
+                brush.set("uWorld", a.x - Math.floor(a.x / 256) * 256, a.y, a.z - Math.floor(a.z / 256) * 256);
+                brush.set("uLitAll", a.block, a.sky, 1, a.sun);
                 a.draw(pen, root.clear().move(a.x - ex, a.y - ey, a.z - ez).y(-Math.toRadians(a.p.yaw)).scale(a.p.size), t, now);
             }
         }
+    }
 
-        Buffer.end();
-        GL20.glUseProgram(before);
-        for (int i = 7; i >= 2; i--) bind(i, 0);
-        GlStateManager.setActiveTexture(GL13_0);
-        GlStateManager.bindTexture(0);
-        GlStateManager.enableCull();
-        GlStateManager.color(1, 1, 1, 1);
+    // ---- light that comes from things in the room
+
+    private static final int LAMPS = 10;
+    private final double[][] lamps = new double[LAMPS][];
+
+    /** The lights that matter most from where the player is. */
+    private void gather() {
+        double[] worth = new double[LAMPS];
+        java.util.Arrays.fill(worth, 1e9);
+        java.util.Arrays.fill(lamps, null);
+        for (Body b : bodies.values()) {
+            if (Math.abs(b.x - ex) > 60 || Math.abs(b.z - ez) > 60) continue;
+            for (double[] l : b.lights) {
+                double w = Math.sqrt((l[0] - ex) * (l[0] - ex) + (l[1] - ey) * (l[1] - ey) + (l[2] - ez) * (l[2] - ez)) - l[3] * 1.5;
+                for (int i = 0; i < LAMPS; i++) if (w < worth[i]) {
+                    for (int k = LAMPS - 1; k > i; k--) {
+                        worth[k] = worth[k - 1];
+                        lamps[k] = lamps[k - 1];
+                    }
+                    worth[i] = w;
+                    lamps[i] = l;
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Runs last of everything in the world, so that it has the whole picture. */
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    public void onPicture(net.minecraftforge.client.event.RenderWorldLastEvent e) {
+        if (here() && skin != null) finish.draw(theme());
     }
 
     private static final int AIR = 14;
@@ -680,7 +782,7 @@ public final class Living {
         flora.set("uWall", 0, 0, 0);
         bind(0, sheet);
         flora.set("uSheet", 0);
-        light(flora, t, 0);
+        light(flora, t, 0, false);
         flora.set("uHaze", haze);
         flora.set("uTime", now / 20);
         flora.set("uYou", 0, -900, 0);

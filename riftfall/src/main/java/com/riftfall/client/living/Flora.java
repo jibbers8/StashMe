@@ -9,7 +9,7 @@ import static com.riftfall.client.living.Geo.*;
 /** Grows everything that only bends. Runs away from the main thread. */
 final class Flora {
     static final int[] GREENS = {0x7CB542, 0x5E9A3C, 0x9CC84C, 0x4C8A4A, 0xB8D058, 0x3E7C58};
-    static final int[] BLOOMS = {0xFF7A5C, 0xFFB03C, 0xFF5C8A, 0xFFE070, 0xC890FF, 0xFFF0E0};
+    static final int[] BLOOMS = {0xC8503C, 0xD08830, 0xA83C58, 0xD8B458, 0x8C68B0, 0xE0D0BC};
 
     private Flora() {}
 
@@ -70,6 +70,19 @@ final class Flora {
                 pipe(g, q, x + ox, y, z + oz, x + ox + p.tx - p.x, y + p.ty - p.y, z + oz + p.tz - p.z, p.size);
                 break;
             case SAIL: sail(g, q); break;
+            case VITRINE: vitrine(g, q); break;
+            case KERB:
+                g.pop();
+                g.push();
+                g.at().move(x - p.x, y - p.y, z - p.z);
+                kerb(g, q, p.path);
+                break;
+            case ROOT:
+                g.pop();
+                g.push();
+                g.at().move(x - p.x, y - p.y, z - p.z);
+                root(g, q, p.path);
+                break;
             default:
         }
         g.pop();
@@ -340,7 +353,7 @@ final class Flora {
         g.push();
         g.at().scale(s);
         g.skin(STEM, 0x8CA850).bend(.12, .12).tube(new double[][]{{0, .1, 0, .06}, {0, -.25, 0, .09}, {0, -.35, 0, .2}}, 6);
-        g.skin(POD, 0xFFC860).glow(.85).lathe(new double[][]{{.05, -1.35}, {.22, -1.28}, {.42, -1.0}, {.46, -.75}, {.36, -.48}, {.18, -.32}}, 10);
+        g.skin(POD, 0xF0A040).glow(.50).lathe(new double[][]{{.05, -1.35}, {.22, -1.28}, {.42, -1.0}, {.46, -.75}, {.36, -.48}, {.18, -.32}}, 10);
         for (int i = 0; i < 5; i++) {
             g.push();
             g.at().move(0, -.34, 0).y(i * 1.256).x(.75);
@@ -395,7 +408,7 @@ final class Flora {
         int n = 28;
         double[][] rim = new double[n + 1][], lip = new double[n + 1][];
         boolean dark = q.nextInt(5) == 0;
-        g.skin(dark ? GLASS : GLOW, dark ? 0x507078 : q.nextInt(4) == 0 ? 0x9CF0D0 : 0xFFC070).glow(dark ? 0 : .55 + q.nextDouble() * .3);
+        g.skin(dark ? GLASS : GLOW, dark ? 0x304448 : q.nextInt(4) == 0 ? 0x6CC8A8 : 0xF09C48).glow(dark ? 0 : .30 + q.nextDouble() * .3);
         int mid = g.point(0, 0, .05, 0, 0, 1, .5, .5, 0);
         for (int i = 0; i <= n; i++) {
             double a = Math.PI * 2 * i / n, c = Math.cos(a), s = Math.sin(a), y = s * w + Math.signum(s) * (h - w) * Math.min(1, Math.abs(s) * 3);
@@ -421,19 +434,127 @@ final class Flora {
         }
     }
 
+    /** Stones laid end to end. */
+    static void kerb(Geo g, Random q, double[][] path) {
+        for (int i = 0; i < path.length - 1; i++) {
+            double[] a = path[i], b = path[i + 1];
+            double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
+            g.push();
+            g.at().move((a[0] + b[0]) / 2, a[1] - .06 + r(q, -.04, .03), (a[2] + b[2]) / 2).y(Math.atan2(dx, dz) + r(q, -.03, .03)).z(r(q, -.05, .05));
+            boolean metal = i % 4 == 3;
+            g.skin(metal ? COPPER : CERAMIC, metal ? 0xE8C8A8 : shade(0xC8B8A0, r(q, .8, 1.05))).box(.46, .24, l * .965, .05);
+            g.pop();
+        }
+    }
+
+    /** Old enough to have been walked round for years, with somebody's wiring laid along it. */
+    static void root(Geo g, Random q, double[][] path) {
+        double[][] a = Geo.curve(path.length * 2, path);
+        g.skin(BARK, 0xD8C4A4).tube(a, 11);
+        for (int k = 0; k < 2; k++) {
+            double ph = q.nextDouble() * 6;
+            double[][] v = new double[a.length][];
+            for (int i = 0; i < a.length; i++) {
+                double[] c = a[i], d = a[Math.min(a.length - 1, i + 1)], b = a[Math.max(0, i - 1)];
+                double dx = d[0] - b[0], dz = d[2] - b[2], l = Math.hypot(dx, dz) + 1e-6, w = ph + i * .22, r = c[3] * 1.05;
+                v[i] = new double[]{c[0] - dz / l * Math.cos(w) * r, c[1] + Math.abs(Math.sin(w)) * r, c[2] + dx / l * Math.cos(w) * r, k == 0 ? c[3] * .30 : .030};
+            }
+            g.skin(k == 0 ? BARK : HONEY, k == 0 ? 0xB8B480 : 0xD88838).glow(k == 0 ? 0 : .22).tube(v, 6);
+        }
+        for (int i = 3; i < a.length - 2; i += 2) {
+            if (q.nextInt(3) == 0) continue;
+            double[] c = a[i];
+            double s = q.nextDouble() * 6.3;
+            g.push();
+            g.at().move(c[0] + Math.cos(s) * c[3] * .8, c[1] + c[3] * .5, c[2] + Math.sin(s) * c[3] * .8).y(Math.PI / 2 - s).x(-r(q, .2, 1.0));
+            g.skin(LEAF, green(q)).bend(.02, .15).leaf(r(q, .25, .55), .22, HEART, 3, 1.2, .2);
+            g.pop();
+        }
+        g.bend(0, 0);
+    }
+
+    /** A shop front with its lights still on. Faces +z, standing on its sill. */
+    static void vitrine(Geo g, Random q) {
+        double w = 2.05, h = 3.3;
+        int n = 26, warm = q.nextInt(4) == 0 ? 0x8CE8C8 : 0xFFB45C;
+        // The far wall of whatever is in there, brightest low down in the middle.
+        for (int row = 0; row < 7; row++) {
+            double y0 = h * row / 7, y1 = h * (row + 1) / 7;
+            double w0 = wide(y0, w, h), w1 = wide(y1, w, h);
+            g.skin(GLOW, shade(warm, 1.05 - row * .115)).glow(.60 - row * .055);
+            int f = g.point(-w0, y0, .02, 0, 0, 1, 0, 1 - y0 / h, 0);
+            g.point(w0, y0, .02, 0, 0, 1, 1, 1 - y0 / h, 0);
+            g.point(w1, y1, .02, 0, 0, 1, 1, 1 - y1 / h, 0);
+            g.point(-w1, y1, .02, 0, 0, 1, 0, 1 - y1 / h, 0);
+            g.quad(f, f + 1, f + 2, f + 3);
+        }
+        double[][] rim = new double[n + 1][], lip = new double[n + 1][];
+        for (int i = 0; i <= n; i++) {
+            double t = (double) i / n, a = Math.PI * (t * 1.0), x, y;
+            if (t < .25) {
+                x = w;
+                y = (h - w * .75) * t * 4;
+            } else if (t > .75) {
+                x = -w;
+                y = (h - w * .75) * (1 - t) * 4;
+            } else {
+                a = (t - .25) * 2 * Math.PI;
+                x = Math.cos(a) * w;
+                y = h - w * .75 + Math.sin(a) * w * .75;
+            }
+            rim[i] = new double[]{x * 1.05, y + (y > h - w ? .09 : 0), .16, .17};
+            lip[i] = new double[]{x * .96, y, .30, .06};
+        }
+        g.skin(CERAMIC, 0xF4E8D8).tube(rim, 8);
+        g.skin(COPPER, 0xFFFFFF).tube(lip, 6);
+        // Glazing bars that branch the way the veins in a leaf do.
+        g.tube(new double[][]{{0, 0, .28, .06}, {0, h * .5, .30, .045}, {0, h * .98, .28, .03}}, 6);
+        for (int k = 0; k < 4; k++) for (int s = -1; s <= 1; s += 2) {
+            double y = h * (.10 + k * .20), e = y + .75, x = wide(Math.min(h * .97, e), w, h);
+            g.tube(new double[][]{{0, y, .29, .038}, {s * x * .5, y + .30, .30, .03}, {s * x * .97, Math.min(h * .97, e), .28, .022}}, 5);
+        }
+        int who = q.nextInt(4);
+        if (who == 0) {
+            // A tenant. They have been standing there for some time.
+            double x = r(q, -.8, .8);
+            g.push();
+            g.at().move(x, 0, .13).scale(1, 1, .35);
+            g.skin(DARK, 0x201814);
+            g.lathe(new double[][]{{.46, 0}, {.30, .25}, {.22, .8}, {.30, 1.25}, {.36, 1.55}, {.20, 1.72}, {.09, 1.78}, {.09, 1.86}}, 10);
+            g.push();
+            g.at().move(0, 2.03, 0);
+            g.ball(.19, .24, .19, 10);
+            g.pop();
+            for (int i = 0; i < 7; i++) g.tube(new double[][]{{0, 2.15, 0, .035}, {(i - 3) * .16, 2.5, 0, .03}, {(i - 3) * .27, 2.62 + (i % 2) * .4, 0, .012}}, 4);
+            for (int s = -1; s <= 1; s += 2) g.tube(new double[][]{{s * .30, 1.5, 0, .08}, {s * .44, 1.05, 0, .06}, {s * .62, .75 + s * .5, .2, .045}, {s * .74, .55 + s * .9, .3, .02}}, 5);
+            g.pop();
+        } else for (int i = 0; i < 9; i++) {
+            // Stock, gone to seed.
+            g.push();
+            g.at().move(r(q, -1.6, 1.6), 0, .14).z(r(q, -.35, .35)).x(-Math.PI / 2 + .06);
+            g.skin(who == 1 ? LEAF : BLADE, 0x28381C).leaf(r(q, .8, 2.3), r(q, .3, .7), who == 1 ? OVAL : LANCE, 5, .25, .05);
+            g.pop();
+        }
+    }
+
+    private static double wide(double y, double w, double h) {
+        double k = (y - (h - w * .75)) / (w * .75);
+        return k <= 0 ? w : w * Math.sqrt(Math.max(0, 1 - k * k));
+    }
+
     /** Sap in glass, clamped to a wall. */
     static void pipe(Geo g, Random q, double x0, double y0, double z0, double x1, double y1, double z1, double size) {
         int n = (int) Math.max(2, Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) * 1.2);
         double[][] k = new double[n + 1][];
         for (int i = 0; i <= n; i++) {
             double t = (double) i / n;
-            k[i] = new double[]{x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, .15 * size};
+            k[i] = new double[]{x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, .10 * size};
         }
-        g.skin(HONEY, 0xFFD890).glow(.42).tube(k, 9);
+        g.skin(HONEY, 0xC87830).glow(.16).tube(k, 10);
         for (int i = 0; i <= n; i += 2) {
             g.push();
             g.at().move(k[i][0], k[i][1], k[i][2]);
-            double rr = .15 * size;
+            double rr = .10 * size;
             g.skin(COPPER, 0xFFFFFF).lathe(new double[][]{{rr, -.14}, {rr + .06, -.10}, {rr + .06, .10}, {rr, .14}}, 9);
             g.pop();
         }
@@ -467,7 +588,7 @@ final class Flora {
             if (i % 3 == 1) {
                 g.push();
                 g.at().move(x, -l, z).x(Math.PI);
-                petals(g, 5, .2, .14, -.6, BLOOMS[q.nextInt(BLOOMS.length)], .15, .4);
+                petals(g, 5, .14, .10, -.9, BLOOMS[q.nextInt(BLOOMS.length)], .15, .4);
                 g.pop();
             }
         }

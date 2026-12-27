@@ -33,6 +33,7 @@ void main() {
         move += sin(d * 3.2 - t * 13.0) * exp(-d * 0.35) * cold * 0.16;
     }
     r += n * move * flex;
+    shade(r + n * 0.05);
     vWorld = w;
     vRel = r;
     vNorm = n;

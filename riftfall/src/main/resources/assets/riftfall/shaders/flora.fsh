@@ -12,10 +12,11 @@ void main() {
     vec3 base = open(t.rgb * vTint.rgb * 1.08);
     vec3 eye = normalize(-vRel), n = normalize(vNorm);
     if (dot(n, eye) < 0.0) n = -n;
-    vec3 lit = base * daylight(n, vLit);
-    lit += base * (0.35 + base) * uSun * vLit.w * (max(dot(-n, uSunDir), 0.0) * 0.55 + 0.05);
+    float sun = sunlit(vLit.w);
+    vec3 lit = base * daylight(n, vLit, vRel, sun);
+    lit += base * (0.35 + base) * uSun * sun * (max(dot(-n, uSunDir), 0.0) * 0.55 + 0.05);
     float shine = pow(max(dot(n, normalize(uSunDir + eye)), 0.0), 26.0);
-    lit += uSun * shine * vLit.w * 0.10;
+    lit += uSun * shine * sun * 0.10;
     lit += uSky * pow(1.0 - max(dot(n, eye), 0.0), 3.0) * vLit.y * vLit.z * 0.12;
     lit = mix(lit, base * 3.2, vTint.a * uGlow);
     lit = mix(lit, uHurt.rgb, uHurt.a);

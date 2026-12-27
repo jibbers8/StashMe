@@ -23,8 +23,14 @@ final class Program {
     private final Map<String, Integer> places = new HashMap<String, Integer>();
 
     Program(String name, String... attributes) throws IOException {
+        this(name, name, true, attributes);
+    }
+
+    /** @param world whether it draws things that stand in the room, and not only over the finished picture */
+    Program(String points, String colours, boolean world, String... attributes) throws IOException {
+        String name = colours;
         id = GL20.glCreateProgram();
-        int v = part(GL20.GL_VERTEX_SHADER, "#version 120\n" + read("breath.glsl") + read(name + ".vsh"), name), f = part(GL20.GL_FRAGMENT_SHADER, "#version 120\n" + read("common.glsl") + read(name + ".fsh"), name);
+        int v = part(GL20.GL_VERTEX_SHADER, "#version 120\n" + (world ? read("breath.glsl") : "") + read(points + ".vsh"), name), f = part(GL20.GL_FRAGMENT_SHADER, "#version 120\n" + (world ? read("common.glsl") : "") + read(name + ".fsh"), name);
         GL20.glAttachShader(id, v);
         GL20.glAttachShader(id, f);
         for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
@@ -67,6 +73,10 @@ final class Program {
 
     void set(String n, float v) {
         GL20.glUniform1f(at(n), v);
+    }
+
+    void set2(String n, double x, double y) {
+        GL20.glUniform2f(at(n), (float) x, (float) y);
     }
 
     void set(String n, double x, double y, double z) {

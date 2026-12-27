@@ -376,6 +376,15 @@ public final class RoomPlan {
 
     // ---- for the living city
 
+    /** From plan directions to the world's. */
+    int wx(int u, int v) {
+        return tx(u, v);
+    }
+
+    int wz(int u, int v) {
+        return tz(u, v);
+    }
+
     /** Room to put something solid down: level floor all round it, and nobody's way in. */
     boolean clear(int u, int v, int r) {
         int f = h(u, v);

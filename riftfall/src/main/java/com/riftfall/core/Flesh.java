@@ -15,12 +15,12 @@ public enum Flesh {
     GROWTH(0, 1, 0, 0, 0, 0, 1.05f, .75f, .45f, 1),
     /** Where the big vessels run. */
     VESSEL(0, 1, 0, 0, 0, .12f, 1.5f, 1.4f, .8f, 1),
-    GROUND(0, 0, 1, 0, 0, 0, 0, .12f, .1f, 0),
+    GROUND(0, 0, 1, 0, 0, 0, 0, .04f, .1f, 0),
     /** Ground with traces laid in it: the way people used to go. */
-    PATH(.30f, 0, .85f, 0, .10f, 0, 0, 1, .15f, 0),
+    PATH(.30f, 0, .85f, 0, .10f, 0, 0, .35f, .15f, 0),
     /** Ground that moss is taking back. */
-    OVERGROWN(0, 0, .62f, .50f, 0, 0, 0, .2f, .1f, 0),
-    MOSS(0, 0, 0, 1, 0, 0, 0, .15f, .05f, .25f),
+    OVERGROWN(0, 0, .62f, .50f, 0, 0, 0, .06f, .1f, 0),
+    MOSS(0, 0, 0, 1, 0, 0, 0, .04f, .05f, .25f),
     METAL(0, 0, 0, 0, 1, 0, 0, .35f, .5f, 0),
     /** Thin enough to see the light behind it. */
     MEMBRANE(0, 0, 0, 0, 0, 1, 1.8f, .5f, 1, .3f),

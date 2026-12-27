@@ -34,6 +34,7 @@ void main() {
     }
     r.xz += (aWall.xy * 2.0 - 1.0) * aWall.z * swell(w) + uWall.xy * uWall.z * swell(uWorld);
     vRel = r.xyz;
+    shade(r.xyz);
     vNorm = mat3(uPlace) * (aNorm.xyz * 2.0 - 1.0);
     vUv = aUv;
     vTint = aTint;
