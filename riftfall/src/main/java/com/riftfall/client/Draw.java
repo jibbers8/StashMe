@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
@@ -23,10 +22,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -49,7 +46,6 @@ public final class Draw {
     /** Pixel widths of the cast letters, or null until they have been measured. */
     private static int[] castWidths;
 
-    private static final Map<String, ItemStack> STACKS = new HashMap<String, ItemStack>();
     private static float savedLightX, savedLightY;
 
     private Draw() {}
@@ -529,16 +525,6 @@ public final class Draw {
     }
 
     // ---- items and sound
-
-    public static ItemStack stack(String vanilla) {
-        ItemStack s = STACKS.get(vanilla);
-        if (s == null) {
-            Item i = Item.getByNameOrId("minecraft:" + vanilla);
-            if (i == null) i = Item.getByNameOrId("minecraft:paper");
-            STACKS.put(vanilla, s = new ItemStack(i));
-        }
-        return s;
-    }
 
     public static void item(ItemStack s, float x, float y, float scale) {
         if (s == null) return;

@@ -13,11 +13,14 @@ import com.riftfall.core.Room;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Stat;
+import com.riftfall.core.Synergy;
+import com.riftfall.core.Tag;
 import com.riftfall.core.Weapon;
 import com.riftfall.item.ItemRiftWeapon;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Builds every choice a player can be offered. */
 final class Offers {
@@ -45,27 +48,27 @@ final class Offers {
     private static Choice.Card boonCard(Choice c, RunPlayer p, Boon b, Runnable r) {
         int lvl = p.build.level(b.id);
         String who = b.isDuo() ? b.patron.godName + " & " + b.patron2.godName : b.patron.godName;
-        return c.card(b.name + (lvl > 0 ? "  " + (lvl + 1) : ""), b.rarity.color, r)
-                .tag(b.rarity.label + (lvl > 0 ? " upgrade" : ""))
-                .icon(patronIcon(b.patron))
+        Choice.Card x = c.card(b.name, b.rarity.color, r)
+                .tag((lvl > 0 ? "Level " + (lvl + 1) + ", " : b.isDuo() ? "" : b.rarity.label + ", ") + (b.isDuo() ? "Chord, " + who : who))
+                .icon("boon/" + b.id)
                 .patron(b.patron, b.patron2)
-                .line(b.describeUpgrade(lvl))
-                .line("- " + who);
+                .level(lvl + 1, b.maxLevel)
+                .line(b.describeUpgrade(lvl));
+        Boon chord = Synergy.opens(p.build, b);
+        if (chord != null) x.opens = chord.id;
+        return fits(x, p, b.id, b.gives(), b.wants());
     }
 
-    private static String patronIcon(Patron p) {
-        switch (p) {
-            case EMBER: return "blaze_powder";
-            case FROST: return "snowball";
-            case STORM: return "glowstone_dust";
-            case BLOOD: return "redstone";
-            case VOID: return "ender_pearl";
-            default: return "brick";
-        }
+    private static Choice.Card relicCard(Choice c, RunPlayer p, Relic r, Runnable a) {
+        return fits(c.card(r.name, r.rarity.color, a).tag(r.rarity.label + " relic").icon("relic/" + r.id).line(r.text), p, r.id, r.gives(), r.wants());
     }
 
-    private static Choice.Card relicCard(Choice c, Relic r, Runnable a) {
-        return c.card(r.name, r.rarity.color, a).tag(r.rarity.label + " relic").icon(r.icon).line(r.text);
+    /** Says what the player already has that this goes with, or what it would be waiting for. */
+    private static Choice.Card fits(Choice.Card x, RunPlayer p, String id, Set<Tag> gives, Set<Tag> wants) {
+        x.with.addAll(Synergy.partners(p.build, id, gives, wants));
+        Tag t = Synergy.missing(p.build, wants);
+        if (t != null) x.missing = t.label;
+        return x;
     }
 
     private static Choice.Card weaponCard(Choice c, RunPlayer p, Weapon w, Runnable a) {
@@ -109,7 +112,7 @@ final class Offers {
             } else {
                 Relic r = Relics.get(id);
                 if (r == null || p.build.has(id)) continue;
-                relicCard(c, r, new Runnable() {
+                relicCard(c, p, r, new Runnable() {
                     @Override
                     public void run() {
                         p.pending.remove(x);
@@ -177,13 +180,13 @@ final class Offers {
             Choice.Card card;
             boolean owned = false;
             if (s.kind.equals("relic")) {
-                card = relicCard(c, Relics.get(s.id), buy);
+                card = relicCard(c, p, Relics.get(s.id), buy);
                 owned = p.build.has(s.id);
             } else if (s.kind.equals("boon")) {
                 card = boonCard(c, p, Boons.get(s.id), buy);
                 owned = !Boons.eligible(Boons.get(s.id), p.build);
             } else if (s.kind.equals("weapon")) card = weaponCard(c, p, s.weapon, buy);
-            else card = c.card("Communion Wine", HEAL, buy).icon("potion").line("Restore 40% of your health. Technically stolen.");
+            else card = c.card("Communion Wine", HEAL, buy).icon("choice/wine").line("Restore 40% of your health. Technically stolen.");
             if (s.sold || owned) card.cost(s.sold ? "Sold" : "Owned", false);
             else card.cost(s.price + " gold", p.gold >= s.price);
         }
@@ -205,7 +208,7 @@ final class Offers {
                 p.claimed.add(room.index);
                 p.healPercent(.45f);
             }
-        }).icon("bed").line("Restore 45% of your health.");
+        }).icon("choice/wash").line("Restore 45% of your health.");
 
         final List<String> up = new ArrayList<String>();
         for (String id : p.build.boons().keySet()) if (p.build.level(id) < Boons.get(id).maxLevel) up.add(id);
@@ -217,7 +220,7 @@ final class Offers {
                 p.gainBoon(id);
                 p.run.title(p, Boons.get(id).name, "Level " + p.build.level(id), Boons.get(id).rarity.color);
             }
-        }).icon("book").line("Raise one of your boons, chosen at random, by a level.").enabled(!up.isEmpty());
+        }).icon("choice/listen").line("Raise one of your boons, chosen at random, by a level.").enabled(!up.isEmpty());
 
         c.card("Kneel", 0x7FC4B0, new Runnable() {
             @Override
@@ -227,7 +230,7 @@ final class Offers {
                 p.build.addExtra(Stat.DAMAGE, .06f);
                 p.changed();
             }
-        }).icon("iron_sword").line("+6% damage and +2 max health for the rest of the run.");
+        }).icon("choice/kneel").line("+6% damage and +2 max health for the rest of the run.");
         return c;
     }
 
@@ -246,7 +249,7 @@ final class Offers {
                 w.level++;
                 forged(p, room, w);
             }
-        }).icon("anvil").line("+1 weapon level: 18% more base damage.").cost(free ? "Free once" : temper + " gold", p.gold >= temper);
+        }).icon("choice/harden").line("+1 weapon level: 18% more base damage.").cost(free ? "Free once" : temper + " gold", p.gold >= temper);
         c.card("Melt Down", 0x7FC4B0, new Runnable() {
             @Override
             public void run() {
@@ -254,7 +257,7 @@ final class Offers {
                 w.affixes = Affix.roll(p.rand, Weapon.affixCount(w.rarity));
                 forged(p, room, w);
             }
-        }).icon("lapis_block").line("Reroll every property on your weapon.").cost(reforge + " gold", p.gold >= reforge).enabled(!w.affixes.isEmpty());
+        }).icon("choice/melt").line("Reroll every property on your weapon.").cost(reforge + " gold", p.gold >= reforge).enabled(!w.affixes.isEmpty());
         c.card("Recast", Rarity.LEGENDARY.color, new Runnable() {
             @Override
             public void run() {
@@ -264,7 +267,7 @@ final class Offers {
                     if (w.affixes.size() < Weapon.affixCount(w.rarity) && !w.affixes.contains(a)) w.affixes.add(a);
                 forged(p, room, w);
             }
-        }).icon("nether_star").line("Raise your weapon's rarity and add a property.").cost(ascend + " gold", p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
+        }).icon("choice/recast").line("Raise your weapon's rarity and add a property.").cost(ascend + " gold", p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
         return c;
     }
 
@@ -281,7 +284,7 @@ final class Offers {
         Choice c = new Choice(secret ? "Walled Up, With Reason" : "The Offertory", "Take one", secret ? RoomType.SECRET.color : RoomType.TREASURE.color);
         List<Relic> relics = Relics.offer(p.rand, p.build, 2, p.build.stat(Stat.LUCK), secret ? Rarity.EPIC : Rarity.RARE);
         for (final Relic r : relics)
-            relicCard(c, r, new Runnable() {
+            relicCard(c, p, r, new Runnable() {
                 @Override
                 public void run() {
                     p.claimed.add(room.index);
@@ -312,14 +315,14 @@ final class Offers {
             public void run() {
                 run.descend();
             }
-        }).icon("ender_eye").line(won ? "The hole goes on. You have already won, whatever happens down there."
+        }).icon("choice/descend").line(won ? "The hole goes on. You have already won, whatever happens down there."
                 : "Go deeper. Die there, and only 60% of your bronze comes back up (" + die + " so far).");
         c.card(run.victorious ? "Bring It Home" : "Climb Out", 0x5FD66B, new Runnable() {
             @Override
             public void run() {
                 run.end(run.victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.EXTRACTED, 20);
             }
-        }).icon("emerald").line("Leave now with " + keep + " bronze.");
+        }).icon("choice/climb").line("Leave now with " + keep + " bronze.");
         return c;
     }
 
@@ -337,14 +340,14 @@ final class Offers {
                         p.changed();
                         reward(p, "relic");
                     }
-                }).line("Lose 4 max health for good. Gain a relic.");
+                }).icon("choice/vigour").line("Lose 4 max health for good. Gain a relic.");
                 once(c, p, room, "Give your blood", HEAL, new Runnable() {
                     @Override
                     public void run() {
                         bleed(p, .3f);
                         reward(p, "boon");
                     }
-                }).line("Lose 30% of your health. Gain a boon.");
+                }).icon("choice/blood").line("Lose 30% of your health. Gain a boon.");
                 return c;
             }
             case 1: {
@@ -362,7 +365,7 @@ final class Offers {
                         p.changed();
                         reward(p, "bossrelic");
                     }
-                }).line("Gain an epic or better relic. Lose 8% armor for the rest of the run.");
+                }).icon("choice/coffin").line("Gain an epic or better relic. Lose 8% armor for the rest of the run.");
                 return c;
             }
             case 3: {
@@ -381,14 +384,14 @@ final class Offers {
                         d.foot("Leave it", PLAIN, NOTHING);
                         p.open(d);
                     }
-                }).line("See what they carried.");
+                }).icon("choice/take").line("See what they carried.");
                 once(c, p, room, "Lay them to rest", 0x9CCBD9, new Runnable() {
                     @Override
                     public void run() {
                         p.healPercent(.35f);
                         p.ult = 100;
                     }
-                }).line("Restore 35% of your health and fill your ultimate.");
+                }).icon("choice/bury").line("Restore 35% of your health and fill your ultimate.");
                 return c;
             }
             case 4: {
@@ -403,7 +406,7 @@ final class Offers {
                         run.title(p, Boons.get(lost).name + " is gone", "", 0xC4935A);
                         reward(p, "greatboon");
                     }
-                }).line("Lose one boon at random. Choose a new one with far better odds of rarity.").enabled(!have.isEmpty());
+                }).icon("choice/trade").line("Lose one boon at random. Choose a new one with far better odds of rarity.").enabled(!have.isEmpty());
                 return c;
             }
             case 5: {
@@ -417,7 +420,7 @@ final class Offers {
                             p.pending.addFirst(new RunPlayer.Pending("boon", x));
                             next(p);
                         }
-                    }).icon(patronIcon(x)).patron(x, null).line("A boon from " + x.epithet + ".");
+                    }).icon("choice/patron").patron(x, null).line("A boon from " + x.epithet + ".");
                 return c;
             }
             case 6: {
@@ -428,14 +431,14 @@ final class Offers {
                         bleed(p, .25f);
                         run.gold(p, 90 + run.floor() * 10);
                     }
-                }).line("Lose 25% of your health. Gain about " + (90 + run.floor() * 10) + " gold.");
+                }).icon("choice/dive").line("Lose 25% of your health. Gain about " + (90 + run.floor() * 10) + " gold.");
                 once(c, p, room, "Leave it be", 0x9CCBD9, new Runnable() {
                     @Override
                     public void run() {
                         p.build.addExtra(Stat.COOLDOWN, .1f);
                         p.changed();
                     }
-                }).line("Skills recover 10% faster for the rest of the run.");
+                }).icon("choice/leave").line("Skills recover 10% faster for the rest of the run.");
                 return c;
             }
             default: {
@@ -469,7 +472,7 @@ final class Offers {
                 p.build.addExtra(s, v);
                 p.changed();
             }
-        }).line(s.format(v) + " for the rest of the run.");
+        }).icon("choice/" + name.toLowerCase(java.util.Locale.ENGLISH)).line(s.format(v) + " for the rest of the run.");
     }
 
     private static void wager(Choice c, final RunPlayer p, Room room, final int stake) {
@@ -481,7 +484,7 @@ final class Offers {
                 if (win) p.gold += stake * 2 + stake / 2;
                 p.run.title(p, win ? "Won the toss" : "Lost the toss", win ? "+" + (stake + stake / 2) + " gold" : "\"Better luck next time.\"", win ? GOLD : 0xE0304A);
             }
-        }).icon("gold_nugget").line("Even odds, or a little better with luck. Win back two and a half times your stake.").cost(stake + " gold", p.gold >= stake);
+        }).icon("choice/bet").line("Even odds, or a little better with luck. Win back two and a half times your stake.").cost(stake + " gold", p.gold >= stake);
     }
 
     private static void reward(RunPlayer p, String type) {

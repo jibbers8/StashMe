@@ -2,7 +2,6 @@ package com.riftfall.run;
 
 import com.riftfall.core.Patron;
 
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -15,7 +14,14 @@ final class Choice {
     private static int nextId = 1;
 
     static final class Card {
+        /** Only a weapon is shown as itself. Everything else has a picture, by its key on the icon sheet. */
         ItemStack icon;
+        String picture = "";
+        /** Where taking this would leave a boon, and how far it goes. Zero when there are no levels in it. */
+        int level, levels;
+        /** What it does for the build it is offered to. */
+        final List<String> with = new ArrayList<String>();
+        String missing = "", opens = "";
         String title;
         String tag = "";
         int color = 0xFFFFFF;
@@ -46,9 +52,15 @@ final class Choice {
             return this;
         }
 
-        Card icon(String vanilla) {
-            Item i = Item.getByNameOrId("minecraft:" + vanilla);
-            return i == null ? this : icon(new ItemStack(i));
+        Card icon(String key) {
+            picture = key;
+            return this;
+        }
+
+        Card level(int now, int max) {
+            level = now;
+            levels = max;
+            return this;
         }
 
         /** Tells the client whose bell this is. The second is null unless the boon is a chord. */
@@ -72,6 +84,14 @@ final class Choice {
         private NBTTagCompound write() {
             NBTTagCompound t = new NBTTagCompound();
             if (icon != null) t.setTag("icon", icon.writeToNBT(new NBTTagCompound()));
+            if (!picture.isEmpty()) t.setString("ico", picture);
+            if (levels > 1) {
+                t.setInteger("lvl", level);
+                t.setInteger("max", levels);
+            }
+            if (!with.isEmpty()) t.setTag("with", Profile.strings(with));
+            if (!missing.isEmpty()) t.setString("missing", missing);
+            if (!opens.isEmpty()) t.setString("opens", opens);
             t.setString("title", title);
             t.setString("tag", tag);
             t.setInteger("color", color);
