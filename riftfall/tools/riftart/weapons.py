@@ -180,12 +180,14 @@ def galebow(m, t):
     for s, n in ((1, "U"), (-1, "D")):
         limb = m.part("limb" + n, (0, s * 4.4, 0), (s * -.40, 0, 0))
         P = lambda y, z: (y * s, z)
-        limb.box(metal(BRASS, .02, rust=.15), (0, s * 3, .3), (1.8, 6.6, 1.7), top=(1, 1), foot=(1, 1))
-        limb.box(rubber(), (0, s * 3.2, -1.1), (.7, 6.4, 1.6))
+        limb.box(metal(BRASS, .02, rust=.1), (0, s * 3, .3), (1.8, 6.6, 1.7), top=(1, 1), foot=(1, 1))
+        # The squeegee itself: clamp, screws, a hand's depth of black rubber and the wet edge it leaves.
+        limb.box(metal(BRASS, .22), (0, s * 3.2, -1.1), (2.5, 7.2, 1.3)).box(rubber(), (0, s * 3.2, -3.2), (1.1, 7.6, 3)).box(paint(COLD, 0, tone=.35), (0, s * 3.2, -4.9), (.8, 7.6, .5))
+        for k in (.9, 5.4):
+            limb.box(metal(STEEL, .2), (0, s * k, -1.1), (3.1, .9, .9))
         limb.box(metal(BRASS, .1), (0, s * .2, .2), (2.3, 1, 2.3))
         tip = limb.part("tip" + n, (0, s * 6.1, .3), (s * .55, 0, 0))
         tip.rope(bark(moss=.3 + .1 * t), bent([(0, -s * .6, 0), (0, s * 2.4, -.2), (0, s * 4.6, .4), (0, s * 5.6, 1.4)], 3), .82, .7)
-        tip.box(rubber(), (0, s * 1.6, -1.1), (.7, 3.8, 1.2), rot=(s * .05, 0, 0))
         w = tip.part("wheel" + n, (0, s * 5.2, 1.6))
         ring(w, metal(BRASS, .05), (0, 0, 0), 1, .7, 1.2)
         for k in range(4):
@@ -562,61 +564,71 @@ def gravehammer(m, t):
         frond(body, leaf(), (-2.6, 4, 3), 4, 2.6, (.7, -.5, .6), "leaf_c")
 
 
+def toadstool(part, name, at, r, stem, rot=(0, 0, 0), skin=SPORE, spots=5, lit=True):
+    """A cap on a stalk, standing on at. Big plain shapes: one colour on top, a few pale warts, light underneath."""
+    p = part.part(name, at, rot)
+    p.lathe(paint(CREAM, 0), (0, 0, 0), [(stem, r * .26), (0, r * .34)], n=6)
+    p.lathe(glow(SPORE, .5) if lit else paint(CREAM, 0), (0, stem, 0), [(r * .1, r * .9), (-r * .14, r * .3)], n=8, caps="d")
+    p.lathe(paint(skin, 0, tone=.04), (0, stem, 0), [(r * .74, r * .34), (r * .56, r * .74), (r * .16, r), (0, r * .97)], n=8, caps="u")
+    for i in range(spots):
+        a = i * 2.4 + .6
+        k, y = (.86, .34) if i % 2 else (.52, .66)
+        p.box(paint(CREAM, 0, tone=.25), (math.cos(a) * r * k, stem + r * y, math.sin(a) * r * k), (r * .34, r * .24, r * .34), rot=(0, -a, 0))
+    return p
+
+
 def void_repeater(m, t):
-    """Spore Sprayer. For use against weeds. It has been one for years."""
+    """Spore Sprayer: a pressure tank, a pump and a lance, as carried round the beds every spring. For use against weeds. It has been one for years."""
     m.fire = (170, 130, 220)
-    brass = metal(BRASS, .0, rust=.2)
+    brass = metal(BRASS, .0, rust=.12)
     haft = m.part("haft", (0, 0, 0))
-    haft.lathe(brass, (0, 0, 0), [(16, .85), (-4, .95)], n=6)
+    haft.lathe(brass, (0, 0, 0), [(16, .9), (-4, .95)], n=6)
     haft.box(rubber(ribs=1), (0, 0, 0), (2.3, 4.6, 2.4)).box(metal(IRON), (0, 3, 0), (2.4, 1.2, 2.4))
     pump = m.part("pump", (0, -4, 0))
     pump.box(brass, (0, -1.8, 0), (.8, 4, .8)).box(grain(WOOD), (0, -4, 0), (1.5, 1.5, 5.4))
     trigger = haft.part("trigger", (0, 2.6, -1.2), (.35, 0, 0))
     trigger.box(paint(RED, .2), (0, -1.6, -.4), (.9, 3.4, .7))
-    # The jar, and what is alive in it.
-    jars = ((0, 6.4, -4.4, 2.9, 6.4),) if t < 2 else ((0, 6, -4.8, 3, 6.8), (0, 10.6, 3, 1.9, 4.4))
-    for i, (x, y, z, r, h) in enumerate(jars):
-        j = haft.part("jar%d" % i, (x, y, z))
-        j.lathe(glass(SPORE, .3 + .1 * t), (0, 0, 0), [(h / 2 - .4, r * .8), (h / 4, r), (-h / 4, r), (-h / 2, r * .7)], n=8)
-        ring(j, brass, (0, h / 2, 0), r * .4, r * .5, 1.2, axis="y")
-        ring(j, brass, (0, -h / 2, 0), r * .3, r * .55, .9, axis="y")
-        j.box(brass, (0, h / 2 + .4, 0), (1.6, 1.4, 1.6))
-        haft.rope(metal(IRON), [(0, y, z * .4), (0, y, 0)], .5)
-    if t < 2:
-        # The label tells you what to do if swallowed.
-        haft.part("label", (0, 6.2, -4.4)).box(paint(HAZARD, .2), (0, 0, 0), (6.1, 2.6, 2.6), axis=1)
-    haft.rope(flesh(), bent([(.6, 9.6, -4.4), (1.5, 11.6, -3.4), (1.2, 12.8, -1.2), (.2, 14.4, -.4)], 3), .62, .8)
-    vein(haft, [(p[0], p[1], p[2]) for p in wound(4.4, 14.6, 1.05, 1.5, 2.6)], .42, glow(SPORE), 6)
-    eye(haft, (0, 13, 0), 1.2, SPORE, 2.6, flesh())
+    # The tank: enamel between two brass hoops, and a sight glass down each side to show how much of it is left. Or how much more.
+    r, y, z = 3.3 + .15 * t, 7, -5
+    j = haft.part("jar0", (0, y, z))
+    j.lathe(paint(CREAM, .1 + .05 * t, tone=.3), (0, 0, 0), [(3.4, r), (-3.6, r)], n=8)
+    j.lathe(brass, (0, 0, 0), [(5, r * .3), (4.4, r * .72), (3.3, r * .98)], n=8, caps="u").lathe(brass, (0, 0, 0), [(-3.4, r * .98), (-4.6, r * .7)], n=8, caps="d")
+    for h in (3.2, -3.2):
+        j.lathe(brass, (0, h, 0), [(.5, r + .3), (-.5, r + .3)], n=8, caps="ud")
+    for x in (-1, 1):
+        j.box(brass, (x * r, -.1, 0), (.5, 5.2, 2)).box(glow(SPORE, .5), (x * (r + .2), -.1, 0), (.4, 4.4, 1.2))
+    j.box(brass, (0, 5.4, 0), (1.5, 1.2, 1.5))
+    haft.box(metal(IRON), (0, y + 2.4, z * .4), (1, 1, 3.4)).box(metal(IRON), (0, y - 2.4, z * .4), (1, 1, 3.4))
+    # The hose is its own.
+    haft.rope(flesh(), bent([(0, y + 2, z + r), (.8, y + 4.4, z + r + .4), (.6, y + 6, -.4), (.2, y + 7, -.2)], 3), .8, .85)
+    vein(haft, [(.3, y, .95) for y in (4, 5.6, 7.2, 8.8, 10.4, 12)], .4, glow(SPORE), 5)
+    eye(haft, (0, 13.4, .1), 1.45, SPORE, 2.8, flesh())
+    # The rose at the end of the lance: a brass bell with an earthstar in it.
     head = m.part("head", (0, 15.6, 0))
-    head.lathe(bark(), (0, 0, 0), [(2.4, 2.2), (.8, 1.7), (-.6, 1)], n=8)
-    head.lathe(glow(SPORE, .4), (0, 0, 0), [(2.6, .8), (1.6, 1.9)], n=8, caps="u")
-    # An earthstar for a rose: closed, it is a knob; open, it is the last thing the weed sees.
-    skin = paint(FLESH, .1, CREAM, .1) if t else bark()
-    for k in range(6):
-        a = k * PI / 3
-        r = head.part("star%d" % k, (math.cos(a) * 1.7, 1.6, math.sin(a) * 1.7), (0, PI / 2 - a, 0))
-        q = r.part("petal%d" % k, (0, 0, 0))
-        l = 4.6 + .5 * t
-        q.box(skin, (0, l / 2, 0), (2.3, l, .8), top=(.3, .8)).box(paint(SPORE, 0), (0, l / 2 - .1, .45), (1.6, l * .8, .3), top=(.3, 1))
-    if t >= 1:
-        for x, y, z, r in ((1.2, 3.4, -4.4, 1.2), (-1.8, 3.2, -3.4, 1.5), (0, 2.6, -6, 1.1))[:t + 1]:
-            haft.rope(paint(CREAM, 0), [(x, y, z), (x * 1.3, y - 1.8, z * 1.05)], .4).lathe(paint(FLESH, .05, CREAM), (x * 1.4, y - 2.6, z * 1.06), [(.9, .4), (.3, r), (-.3, r * .9)], n=6, caps="ud")
+    head.lathe(brass, (0, 0, 0), [(2.6, 2.5), (1.6, 2.3), (-.6, 1)], n=8)
+    head.lathe(glow(SPORE, .4), (0, 0, 0), [(2.8, 1), (1.8, 2.1)], n=8, caps="u")
+    for k in range(5):
+        a = k * 2 * PI / 5
+        q = head.part("star%d" % k, (math.cos(a) * 1.9, 2, math.sin(a) * 1.9), (0, PI / 2 - a, 0)).part("petal%d" % k, (0, 0, 0))
+        l = 4 + .6 * t
+        q.box(paint(FLESH, 0) if t else bark(), (0, l / 2, 0), (2.8, l, .9), top=(.3, .8)).box(paint(SPORE, 0, tone=.2), (0, l / 2 - .1, .5), (1.9, l * .8, .3), top=(.3, 1))
+    # What it was mixed to get rid of has moved in, and taken the best rooms.
+    toadstool(j, "cap0", (r * .55, 3.4, r * .5), (1.6, 2.5, 2.9, 2.1)[t], (1, 1.6, 1.9, 1.2)[t], (-.35, 0, .8), spots=(3, 5, 5, 5)[t], lit=t > 0)
+    if t in (1, 2):
+        toadstool(j, "cap1", (r * .55, -2.8, r * .75), 1.5 + .25 * t, 1, (-.7, 0, .9), spots=4)
+    if t == 2:
+        toadstool(j, "cap2", (r * .5, 3.8, -r * .6), 2.1, 2, (.5, 0, .6), spots=4)
+        toadstool(j, "cap3", (r * .8, -2.8, -r * .5), 1.7, 1, (.4, 0, 1.1), spots=3)
     if t == 3:
-        # The veil: a stinkhorn wears one, to bring in whatever will carry it off.
-        v = head.part("veil", (0, .6, 0))
-        v.lathe(lace(), (0, 0, 0), [(1.4, 2.4), (-1.6, 4.4), (-5, 5.8), (-7.2, 6.2)], n=8)
-
-
-def lace():
-    from .sculpt import ramp_pick
-    from .stuff import draw
-
-    def f(s):
-        w = np.minimum(np.abs((s.x + s.y * .9) % 2.6 - 1.3), np.abs((s.x - s.y * .9) % 2.6 - 1.3))
-        a = (w < .5) | (s.y > s.h - .5)
-        return ramp_pick(SPORE, .62 + (s.speck(1, 3) - .5) * .4), a, a & (s.speck(1, 9) > .55)
-    return draw(f, solid=False)
+        toadstool(j, "cap3", (r * .8, -3, -r * .5), 1.8, 1, (.4, 0, 1.1), spots=3)
+        # One of them has come up through the lance and opened, with the rose for its crown.
+        v = head.part("veil", (0, -.4, 0))
+        v.lathe(glow(SPORE, .55), (0, 0, 0), [(-1.6, 5.7), (-.4, 1.2)], n=10)
+        v.lathe(paint(SPORE, 0, tone=.08), (0, 0, 0), [(1.5, 1.8), (.7, 4.2), (-1, 6), (-2.2, 6.2)], n=10)
+        for i in range(8):
+            a = i * 2.4
+            k, h = ((5.2, .2), (3.2, 1.2))[i % 2]
+            v.box(paint(CREAM, 0, tone=.25), (math.cos(a) * k, h, math.sin(a) * k), (1.7, .8, 1.7), rot=(0, -a, 0))
 
 
 def starwand(m, t):
@@ -800,7 +812,7 @@ def crack():
     save(Image.fromarray(a, "RGBA"), "entity", "roots.png")
 
 
-def grain():
+def speckle():
     """What everything built in code out of blocks is made of: tones and scratches for a colour to be laid over, sixteen to the block."""
     n, r = 64, random.Random("grain")
     a = np.array([[r.choice((226, 236, 236, 244, 244, 252)) for _ in range(n)] for _ in range(n)], int)
@@ -836,4 +848,4 @@ def write():
     mesh(build(arrow, name="arrow"), "arrow")
     fx()
     crack()
-    grain()
+    speckle()
