@@ -4,7 +4,7 @@ The great bell of a drowned parish fell through the world. You climb down the ho
 
 A co-op roguelike for Minecraft **1.8.9** (Forge 11.15.1.2318). One jar, works in singleplayer or on a server for parties of up to four.
 
-Open the menu with `/rift` or by crafting a **Bell Frame**, pick a class, and fight down through nine procedurally generated floors and three bosses. Your real inventory, position and XP are stored when you enter and given back when you leave.
+Start Minecraft and press **Play**. Pick a class, press **Descend**, and fight down through nine procedurally generated floors and three bosses. Your real inventory, position and XP are stored when you enter and given back when you leave.
 
 ## A run
 
@@ -35,6 +35,8 @@ Open the menu with `/rift` or by crafting a **Bell Frame**, pick a class, and fi
 
 ## Commands
 
+None of these are needed from the title screen. In an ordinary world or on a server, `/rift` or a crafted **Bell Frame** opens the same menu:
+
 `/rift`, `/rift invite <player>`, `/rift accept`, `/rift leave`, `/rift abandon`
 
 Operators can also use `/rift boon|relic <id>`, `/rift gold|shards <n>`, `/rift floor <n>` and `/rift win` for testing.
@@ -44,6 +46,7 @@ Operators can also use `/rift boon|relic <id>`, `/rift gold|shards <n>`, `/rift 
 - Progress is saved at the start of each floor. If everyone logs out, or the server stops, the run resumes there.
 - Runs are balanced the same on every world difficulty, Peaceful included.
 - `config/riftfall.cfg` sets the dimension id and whether `/rift` works without a Bell Frame.
+- `config/riftfall-client.cfg` can keep Minecraft's own title screen (`riftfallTitle=false`), which then only gains a Riftfall button, and turn the first-run key hints off.
 - Bronze and unlocks are stored per world.
 
 ## Building

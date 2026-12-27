@@ -30,6 +30,11 @@ public enum PlayerClass {
     public final String tagline;
     public final String passive;
     public final Ability[] abilities;
+    /** 1 to 3, how much there is to get wrong. */
+    public int difficulty = 1;
+    /** What playing one is like, and each skill in a few words. */
+    public String plays = "";
+    public String[] briefs = {"", "", ""};
     private final Map<Stat, Float> stats = new EnumMap<Stat, Float>(Stat.class);
 
     PlayerClass(String label, int color, int unlockCost, WeaponType weapon, String tagline, String passive, Ability... abilities) {
@@ -49,6 +54,21 @@ public enum PlayerClass {
         SHADE.stat(Stat.MOVE_SPEED, .1).stat(Stat.CRIT_CHANCE, .1).stat(Stat.DODGE, .06);
         PYROMANCER.stat(Stat.ABILITY_DAMAGE, .15);
         STORMCALLER.stat(Stat.MAX_HEALTH, 4).stat(Stat.CHAIN_CHANCE, .15);
+    }
+
+    static {
+        VANGUARD.plays(1, "Stand in the doorway and hit it until it stops.", "Charge down a line of them and stun it.", "A shield for you and anyone close.", "Leap, and land on all of them.");
+        BERSERKER.plays(2, "Hits hardest when nearly dead. Judge it well.", "Spin for three seconds.", "Trade blood for damage and speed.", "Break the ground in six directions.");
+        RANGER.plays(2, "Keep away from them and they stay easy.", "Seven arrows in a fan.", "Spring back, leaving a patch that slows.", "Arrows rain on one spot.");
+        SHADE.plays(3, "Get behind it, hit it, be somewhere else.", "Appear behind your target.", "Go unseen. The first hit out is triple.", "Five cuts to everything near you.");
+        PYROMANCER.plays(2, "Burn the room and stay out of the way.", "Throw a pot that bursts into flame.", "Blink away, leaving fire at both ends.", "Drop fire where you look, and leave it.");
+        STORMCALLER.plays(3, "Hit one, and the rest hear about it.", "Lightning jumps between six of them.", "Set down a bell that heals.", "A storm follows you about.");
+    }
+
+    private void plays(int hard, String how, String... skills) {
+        difficulty = hard;
+        plays = how;
+        briefs = skills;
     }
 
     private PlayerClass stat(Stat s, double v) {

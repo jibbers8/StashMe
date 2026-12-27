@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import ambient, blocks, bosses, common, furniture, gui, icons, mobs, scene, stone, weapons  # noqa: E402
+from riftart import ambient, blocks, bosses, common, furniture, gui, icons, menus, mobs, scene, stone, weapons  # noqa: E402
 
 
 def sweep():
@@ -28,7 +28,7 @@ def sweep():
 
 
 if __name__ == "__main__":
-    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, mobs, scene):
+    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, mobs, scene, menus):
         part.write()
     sweep()
     print("Wrote %d files under %s" % (len(common.WRITTEN), common.ASSETS))

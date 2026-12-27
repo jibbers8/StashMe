@@ -5,10 +5,6 @@ import com.riftfall.core.Scaling;
 
 import net.minecraft.nbt.NBTTagCompound;
 
-import java.io.IOException;
-
-import org.lwjgl.input.Keyboard;
-
 final class GuiSummary extends RiftScreen {
     private static final String[] LABELS = {"Floor reached", "Rooms cleared", "Laid down", "Damage dealt", "Time", "Weight"};
 
@@ -17,10 +13,11 @@ final class GuiSummary extends RiftScreen {
     private final float damage;
     private final String seed;
     private final BuildView build;
-    private final Pane boons = new Pane(214, 94, 150, 80);
+    private Menu seen = Menu.now;
+    private final Pane boons = new Pane(270, 100, 142, 58);
 
     GuiSummary(NBTTagCompound t) {
-        super(380, 232, true);
+        super(Page.W, Page.H, false);
         outcome = ClientState.pick(Scaling.Outcome.values(), t.getInteger("outcome"));
         floor = t.getInteger("floor");
         rooms = t.getInteger("rooms");
@@ -31,16 +28,81 @@ final class GuiSummary extends RiftScreen {
         damage = t.getFloat("damage");
         seed = t.getString("seed");
         build = new BuildView(t);
+        Page.hall().cut(build.cls.ordinal());
     }
 
     @Override
     void layout() {
-        btns.add(new Btn(140, 212, 100, 19, "Continue", color()) {
+        final boolean hub = Menu.inHub();
+        Btn again = new Page.Main(143, 204, 134, 27, "Again", null) {
             @Override
             void press() {
-                mc.displayGuiScreen(null);
+                again();
+            }
+        };
+        again.enabled = Menu.now != null;
+        again.selected = true;
+        btns.add(again);
+        Btn change = new Btn(20, 208, 112, 20, "Change class", Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                mc.displayGuiScreen(new GuiAltar());
+            }
+        };
+        change.enabled = Menu.now != null;
+        btns.add(change);
+        btns.add(new Btn(288, 208, 112, 20, hub ? "Title" : "Done", Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                if (hub) Flow.title();
+                else mc.displayGuiScreen(null);
             }
         });
+    }
+
+    private void again() {
+        Menu m = Menu.now;
+        if (m == null) return;
+        if (m.leader && m.party.size() < 2) {
+            Flow.descend("start", "");
+            return;
+        }
+        // With company, "again" is a vote: everybody meets where they can see each other.
+        if (!m.leader) Flow.act("ready", 1, 0, "");
+        mc.displayGuiScreen(new GuiAltar());
+    }
+
+    /** The menu that comes with the bronze already counted arrives just after this screen does. */
+    @Override
+    public void updateScreen() {
+        if (Menu.now != seen) {
+            seen = Menu.now;
+            rebuild();
+        }
+    }
+
+    @Override
+    void enter() {
+        again();
+    }
+
+    @Override
+    void back() {
+        if (Menu.inHub()) mc.displayGuiScreen(new GuiAltar());
+        else mc.displayGuiScreen(null);
+    }
+
+    @Override
+    void backdrop(int mouseX, int mouseY) {
+        Draw.begin();
+        Draw.rect(0, 0, width, height, 0xFF060908);
+        int c = build.cls.ordinal();
+        com.riftfall.client.stage.TradeHall h = Page.hall();
+        h.portrait = true;
+        h.tick(step, c, -1, 1 << c | (Menu.now == null ? 7 : Menu.now.open()));
+        h.draw((float) mc.displayWidth / mc.displayHeight, 0, 0);
+        Draw.begin();
+        Draw.gradient(0, 0, width, 56 * s, Draw.argb(Draw.SOOT, .9f), Draw.argb(Draw.SOOT, .9f), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, 0));
     }
 
     private int color() {
@@ -78,36 +140,35 @@ final class GuiSummary extends RiftScreen {
         String head = won ? "The bell rings" : out ? "Climbed out" : "Laid to rest";
         String line = won ? "First time in four hundred years. It needs tuning." : out ? "You kept everything you carried." : "The sexton keeps a share for his trouble.";
         float in = Math.min(1, age() / 10);
-        Draw.titleFit(head, vw / 2f, 0, 360, 1.5f, c, in);
-        Draw.rule(vw / 2f, 25, 200, in);
-        Draw.centered(line, vw / 2f, 35, 1f, Draw.ASH, in);
+        Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, c, in);
+        Draw.centered(line, vw / 2f, 33, 1f, Draw.ASH, in);
 
+        Draw.slab(6, 46, 146, 154, .8f);
+        Draw.slab(264, 46, 150, 154, .8f);
         for (int i = 0; i < LABELS.length; i++) {
-            float y = 53 + i * 17, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
-            Draw.rect(16, y + 11, 182, 1, Draw.argb(Draw.BRONZE_DARK, a));
-            Draw.text(LABELS[i], 21, y, 1f, Draw.ASH, a);
+            float y = 52 + i * 17, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
+            Draw.rect(12, y + 11, 134, 1, Draw.argb(Draw.BRONZE_DARK, a));
+            Draw.text(LABELS[i], 14, y, 1f, Draw.ASH, a);
             String v = value(i);
-            Draw.text(v, 193 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
+            Draw.text(v, 144 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
         }
         float f = count(LABELS.length + 1);
-        Draw.plate(16, 156, 182, 26, f >= 1);
-        Draw.text("Bronze", 25, 165, Draw.TALLOW);
+        Draw.plate(11, 156, 136, 24, f >= 1);
+        Draw.text("Bronze", 20, 164, Draw.TALLOW);
         String n = "+" + Math.round(shards * f);
-        Draw.text(n, 189 - Draw.width(n, 1.6f), 162, 1.6f, f >= 1 ? Draw.BRASS : Draw.TALLOW, 1f);
-        if (!seed.isEmpty()) Draw.fitted("Seed " + seed, 18, 189, 178, .85f, FAINT);
+        Draw.text(n, 139 - Draw.width(n, 1.6f), 161, 1.6f, f >= 1 ? Draw.BRASS : Draw.TALLOW, 1f);
+        if (Menu.now != null && f >= 1) Draw.fitted(Menu.now.bronze + " in hand now", 14, 185, 80, .9f, Draw.ASH);
+        if (!seed.isEmpty()) Draw.right("Seed " + seed, 145, 186, Draw.fit("Seed " + seed, 66, .8f), FAINT);
 
-        GuiBuild.paintWeapon(this, build, 214, 53, 150, mx, my);
+        Draw.text("Boons", 270, 90, .85f, Draw.ASH, 1);
+        Draw.text("Relics", 270, 161, .85f, Draw.ASH, 1);
+        GuiBuild.paintWeapon(this, build, 268, 50, 142, mx, my);
         GuiBuild.paintBoons(this, boons, build, mx, my);
-        GuiBuild.paintRelics(this, build, 214, 180, 150, 28, mx, my);
+        GuiBuild.paintRelics(this, build, 268, 172, 142, 26, mx, my);
     }
 
     @Override
     void wheel(int dir, float mx, float my) {
         boons.wheel(dir);
-    }
-
-    @Override
-    protected void keyTyped(char typed, int code) throws IOException {
-        if (code == Keyboard.KEY_ESCAPE || code == Keyboard.KEY_RETURN) mc.displayGuiScreen(null);
     }
 }
