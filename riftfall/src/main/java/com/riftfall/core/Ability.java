@@ -22,9 +22,9 @@ public enum Ability {
     FLASH_STEP("Both Ends", 1, 180, "Blink 8 blocks. Flame goes up at both ends for 130% weapon damage, and the floor burns."),
     METEOR("Cut the Chandelier", 2, 0, "Bring it down where you are looking: 650% weapon damage within 6.5 blocks, and the floor burns."),
 
-    CHAIN_LIGHTNING("Call the Changes", 0, 110, "Lightning passes through six enemies for 150% weapon damage each. The first takes another 60%."),
-    HEALING_TOTEM("Sacring Bell", 1, 420, "Set down a bell. For 8 seconds it heals everyone within 5 blocks by 1, plus 2.5% of their max health, each second."),
-    TEMPEST("Full Peal", 2, 0, "For 7 seconds a storm over you strikes two enemies within 9 blocks, five times every 2 seconds, for 110% weapon damage.");
+    CHAIN_LIGHTNING("Call the Changes", 0, 110, "Lightning hits six enemies: 210%, then 150% weapon damage."),
+    HEALING_TOTEM("Sacring Bell", 1, 420, "For 8 seconds, heals everyone within 5 blocks by 1 plus 2.5% of max health a second."),
+    TEMPEST("Full Peal", 2, 0, "For 7 seconds, strikes two enemies within 9 blocks every 0.4 seconds for 110% weapon damage.");
 
     public final String label;
     public final int slot;
