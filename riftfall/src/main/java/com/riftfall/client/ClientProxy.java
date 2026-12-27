@@ -63,6 +63,7 @@ public class ClientProxy extends CommonProxy {
             ModelLoader.setCustomModelResourceLocation(bronze, t.ordinal(), new ModelResourceLocation(Riftfall.ID + ":rift_bronze", "tile=0,type=" + t.getName()));
         for (BlockProp.Type t : BlockProp.Type.values()) model(prop, t.ordinal(), "rift_prop_" + t.getName());
         Scenery.preInit();
+        com.riftfall.client.living.Living.preInit();
     }
 
     private static void model(Item item, int meta, String name) {
@@ -80,6 +81,7 @@ public class ClientProxy extends CommonProxy {
         MenuEvents.register();
         MinecraftForge.EVENT_BUS.register(Scenery.INSTANCE);
         MinecraftForge.EVENT_BUS.register(Ambience.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(com.riftfall.client.living.Living.INSTANCE);
     }
 
     @Override

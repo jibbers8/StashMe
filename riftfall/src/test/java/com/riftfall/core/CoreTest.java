@@ -166,26 +166,47 @@ public class CoreTest {
             for (int floor = 0; floor < 9; floor++)
                 for (Room r : FloorGenerator.generate(seed, floor).rooms) {
                     RoomPlan p = new RoomPlan(r, Scaling.act(floor));
-                    String where = r.shape + " seed " + seed + " floor " + floor;
-                    boolean[][] reach = p.reach();
                     seen.add(r.shape);
-                    for (int d = 0; d < 4; d++)
-                        if (r.doors[d]) {
-                            int x = Room.DX[d] * r.halfX, z = Room.DZ[d] * r.halfZ;
-                            assertEquals(where + " doorstep", 0, p.floor(x, z));
-                            assertTrue(where + " door " + d + " is cut off", reach[x + RoomPlan.R][z + RoomPlan.R]);
-                        }
-                    assertTrue(where + " focus", reach[p.focusX + RoomPlan.R][p.focusZ + RoomPlan.R]);
-                    int all = 0, got = 0;
-                    for (int x = -RoomPlan.R; x <= RoomPlan.R; x++)
-                        for (int z = -RoomPlan.R; z <= RoomPlan.R; z++)
-                            if (p.walkable(x, z)) {
-                                all++;
-                                if (reach[x + RoomPlan.R][z + RoomPlan.R]) got++;
-                            }
-                    assertTrue(where + " reaches " + got + " of " + all, got >= all * .94);
+                    walks(r, p, r.shape + " seed " + seed + " floor " + floor);
                 }
-        assertEquals("every plan is used", RoomShape.values().length, seen.size());
+        for (RoomShape s : RoomShape.values()) {
+            if (!s.city()) {
+                assertTrue("every plan is used, but not " + s, seen.contains(s));
+                continue;
+            }
+            // Not part of a run yet, so every way of building it is tried here instead.
+            for (int k = 0; k < 256; k++) {
+                Room r = new Room(0, 0, 0);
+                r.shape = s;
+                r.type = RoomType.COMBAT;
+                r.turn = k % 4;
+                r.variant = k / 4 % 8;
+                r.decorSeed = k * 7919L;
+                r.halfX = r.turn % 2 == 0 ? s.length : s.width;
+                r.halfZ = r.turn % 2 == 0 ? s.width : s.length;
+                for (int d = 0; d < 4; d++) r.doors[d] = k / 32 >> d % 3 == 0 || d == k % 4 || d == (k + 1 + k / 8 % 3) % 4;
+                walks(r, new RoomPlan(r, 0), s + " try " + k);
+            }
+        }
+    }
+
+    private static void walks(Room r, RoomPlan p, String where) {
+        boolean[][] reach = p.reach();
+        for (int d = 0; d < 4; d++)
+            if (r.doors[d]) {
+                int x = Room.DX[d] * r.halfX, z = Room.DZ[d] * r.halfZ;
+                assertEquals(where + " doorstep", 0, p.floor(x, z));
+                assertTrue(where + " door " + d + " is cut off", reach[x + RoomPlan.R][z + RoomPlan.R]);
+            }
+        assertTrue(where + " focus", reach[p.focusX + RoomPlan.R][p.focusZ + RoomPlan.R]);
+        int all = 0, got = 0;
+        for (int x = -RoomPlan.R; x <= RoomPlan.R; x++)
+            for (int z = -RoomPlan.R; z <= RoomPlan.R; z++)
+                if (p.walkable(x, z)) {
+                    all++;
+                    if (reach[x + RoomPlan.R][z + RoomPlan.R]) got++;
+                }
+        assertTrue(where + " reaches " + got + " of " + all, got >= all * .94);
     }
 
     /** Nobody should walk in with a stair or a wall against their nose: level floor, a clear view ahead, and something to look at. */

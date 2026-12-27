@@ -11,13 +11,21 @@ public enum RoomShape {
     // One arena for each boss
     GRAVE_BOWL(17, 17), POURING_FLOOR(17, 17), INSIDE_THE_BELL(17, 17),
     // Quiet rooms
-    SHAFT(8, 8), APSE(8, 7), FONT(10, 10), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6);
+    SHAFT(8, 8), APSE(8, 7), FONT(10, 10), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6),
+    // ---- the living city
+    // The Sun Terraces
+    SUNNING_COURT(16, 16);
 
     public final int length, width;
 
     RoomShape(int length, int width) {
         this.length = length;
         this.width = width;
+    }
+
+    /** Whether it belongs to the living city, which is planned and drawn quite differently. */
+    public boolean city() {
+        return ordinal() >= SUNNING_COURT.ordinal();
     }
 
     static RoomShape[] fights(int act) {

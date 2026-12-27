@@ -411,7 +411,10 @@ public final class Run {
             x.setInteger("color", r.patron != null ? r.patron.color : r.reward.color);
             x.setBoolean("cleared", r.cleared);
             x.setInteger("seen", seen[r.index]);
-            if (seen[r.index] >= 2) {
+            if (plans[r.index] != null) {
+                int ways = 0;
+                for (int d = 0; d < 4; d++) if (r.doors[d]) ways |= 1 << d;
+                x.setInteger("ways", ways);
                 x.setInteger("shape", r.shape.ordinal());
                 x.setInteger("turn", r.turn);
                 x.setInteger("variant", r.variant);
@@ -441,6 +444,7 @@ public final class Run {
         if (!toBuild.isEmpty()) {
             Room r = toBuild.poll();
             RoomBuilder.build(world(), centerOf(r), r, plan(r), palette);
+            if (palette.city()) syncMap();
             if (toBuild.isEmpty()) {
                 gates(layout.start(), false);
                 world().playSoundEffect(centerOf(layout.start()).getX(), floorY(), centerOf(layout.start()).getZ(), "random.door_open", 1f, .6f);
@@ -943,6 +947,7 @@ public final class Run {
         EntityPlayerMP e = me.entity();
         t.setInteger("floor", floor);
         t.setInteger("act", act());
+        t.setInteger("theme", palette.ordinal() - 3);
         t.setString("title", palette.title + (floor < Scaling.STORY_FLOORS ? "  " + NUMERALS[floor % Scaling.FLOORS_PER_ACT] : "  +" + (floor - Scaling.STORY_FLOORS + 1)));
         t.setString("objective", fight != null ? fight.objectiveText() : toBuild.isEmpty() ? "" : "Your eyes are adjusting...");
         t.setFloat("progress", fight != null ? fight.progress() : -1);

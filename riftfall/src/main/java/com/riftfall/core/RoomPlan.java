@@ -35,6 +35,8 @@ public final class RoomPlan {
     public static final int COVE = 80, OAK_COVE = 84, OAK_STEP = 88, SLATE_STEP = 92;
     /** Six lines of lettering for each act, each five blocks long, read from left to right. */
     public static final int MOTTO = 200, MOTTO_LINES = 6, MOTTO_LONG = 5;
+    /** The living city: a {@link Flesh} for each number, first whole and then half a block high. Then light with nothing in it, by strength. */
+    public static final int LIVE = 100, LIVE_HALF = 120, GLIMMER = 140;
     /** From here on, a {@link Furniture} for every four numbers, and the way it faces. */
     public static final int THINGS = 256;
     /** A roof this high is no roof. The light comes straight down. */
@@ -47,6 +49,8 @@ public final class RoomPlan {
     /** Where the reward, the way down or the fixture appears. */
     public int focusX, focusZ;
     public final List<Casting> castings = new ArrayList<Casting>();
+    public final List<Prop> props = new ArrayList<Prop>();
+    private final boolean[][] busy = new boolean[SIZE][SIZE];
 
     private final short[] vox = new short[SIZE * SIZE * (HIGH - LOW + 1)];
     private final int[][] ground = new int[SIZE][SIZE];
@@ -66,7 +70,7 @@ public final class RoomPlan {
     public RoomPlan(Room room, int act) {
         this.room = room;
         this.act = act;
-        this.open = act == 2 && room.type.fight && room.type != RoomType.BOSS;
+        this.open = !room.shape.city() && act == 2 && room.type.fight && room.type != RoomType.BOSS;
         rand = new Random(room.decorSeed);
         turn = room.turn;
         flip = (room.variant & 1) == 1;
@@ -79,6 +83,11 @@ public final class RoomPlan {
         wear();
         solidify();
         settled = true;
+        if (room.shape.city()) {
+            new Terraces(this, rand).courtStory();
+            settleFocus();
+            return;
+        }
         tell();
         if (!open) enclose();
         else edge();
@@ -118,12 +127,12 @@ public final class RoomPlan {
 
     /** Half a step up from the floor it stands on. */
     public static boolean step(int m) {
-        return m >= STEP && m < STEP + 4 || m >= OAK_STEP && m < SLATE_STEP + 4;
+        return m >= LIVE_HALF && m < GLIMMER || m >= STEP && m < STEP + 4 || m >= OAK_STEP && m < SLATE_STEP + 4;
     }
 
     public static boolean solid(int m) {
         if (m >= THINGS) return thing(m).solid();
-        return m != AIR && m != LIQUID && m != SHALLOW && !(m >= CANDLES && m < BELL) && !step(m);
+        return m != AIR && !(m >= GLIMMER && m < GLIMMER + 16) && m != LIQUID && m != SHALLOW && !(m >= CANDLES && m < BELL) && !step(m);
     }
 
     /** Whether something else can be put here without taking anything away. */
@@ -198,7 +207,7 @@ public final class RoomPlan {
 
     // ---- drawing
 
-    private void put(int x, int y, int z, int m) {
+    void put(int x, int y, int z, int m) {
         if (in(x, z) && y >= LOW && y <= HIGH) vox[((y - LOW) * SIZE + z + R) * SIZE + x + R] = (short) m;
     }
 
@@ -212,7 +221,7 @@ public final class RoomPlan {
         return turn == 0 ? w : turn == 1 ? u : turn == 2 ? -w : -u;
     }
 
-    private void cell(int u, int v, int h) {
+    void cell(int u, int v, int h) {
         int x = tx(u, v), z = tz(u, v);
         if (Math.abs(x) > hx || Math.abs(z) > hz) return;
         ground[x + R][z + R] = h;
@@ -220,12 +229,12 @@ public final class RoomPlan {
         skin[x + R][z + R] = FLOOR;
     }
 
-    private void skin(int u, int v, int m) {
+    void skin(int u, int v, int m) {
         int x = tx(u, v), z = tz(u, v);
         if (in(x, z)) skin[x + R][z + R] = m;
     }
 
-    private void step(int u, int v) {
+    void step(int u, int v) {
         int x = tx(u, v), z = tz(u, v);
         if (in(x, z)) steps[x + R][z + R] = true;
     }
@@ -250,16 +259,16 @@ public final class RoomPlan {
         skin[x + R][z + R] = m;
     }
 
-    private int h(int u, int v) {
+    int h(int u, int v) {
         return floor(tx(u, v), tz(u, v));
     }
 
-    private void top(int u, int v, int y) {
+    void top(int u, int v, int y) {
         int x = tx(u, v), z = tz(u, v);
         if (in(x, z)) roof[x + R][z + R] = y;
     }
 
-    private void set(int u, int y, int v, int m) {
+    void set(int u, int y, int v, int m) {
         int x = tx(u, v), z = tz(u, v), f = floor(x, z);
         // Once the floor is settled, nothing may stand where it would be in the way.
         if (settled && solid(m) && f > OPEN && (y == f || y == f + 1) && walkable(x, z) && (nearDoor(x, z) || cuts(x, z))) return;
@@ -326,7 +335,7 @@ public final class RoomPlan {
         for (int i = 0; i <= n; i++) set(u0 + du * i, y, v0 + dv * i, tx(du, dv) != 0 ? alongX : alongZ);
     }
 
-    private void post(int u, int v, int from, int to, int m) {
+    void post(int u, int v, int from, int to, int m) {
         for (int y = from; y <= to; y++) set(u, y, v, m);
     }
 
@@ -365,6 +374,54 @@ public final class RoomPlan {
         return k;
     }
 
+    // ---- for the living city
+
+    /** Room to put something solid down: level floor all round it, and nobody's way in. */
+    boolean clear(int u, int v, int r) {
+        int f = h(u, v);
+        for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) {
+            int x = tx(u + a, v + b), z = tz(u + a, v + b);
+            if (h(u + a, v + b) != f || !walkable(x, z) || nearDoor(x, z) || step(at(x, f, z))) return false;
+        }
+        return r > 0 || !cuts(tx(u, v), tz(u, v));
+    }
+
+    boolean busy(int u, int v) {
+        int x = tx(u, v), z = tz(u, v);
+        return !in(x, z) || busy[x + R][z + R] || nearDoor(x, z) || step(at(x, floor(x, z), z));
+    }
+
+    int skinOf(int u, int v) {
+        int x = tx(u, v), z = tz(u, v);
+        return in(x, z) ? skin[x + R][z + R] : 0;
+    }
+
+    /** On the floor, in plan directions. */
+    Prop prop(Prop.Sort s, int u, double y, int v, float yaw, float size) {
+        int x = tx(u, v), z = tz(u, v);
+        if (in(x, z)) busy[x + R][z + R] = true;
+        return propAt(s, x, y, z, yaw, size);
+    }
+
+    /** Anywhere, in the world's own directions. */
+    Prop propAt(Prop.Sort s, double x, double y, double z, float yaw, float size) {
+        Prop p = new Prop(s, x, y, z, yaw, size, rand.nextInt(100000));
+        p.tx = x;
+        p.ty = y;
+        p.tz = z;
+        props.add(p);
+        return p;
+    }
+
+    boolean doorway(int x, int z) {
+        for (int d = 0; d < 4; d++) if (room.doors[d] && x * Room.DX[d] + z * Room.DZ[d] > 0 && Math.abs(x * Room.DZ[d]) + Math.abs(z * Room.DX[d]) <= 5) return true;
+        return false;
+    }
+
+    void doors() {
+        for (int d = 0; d < 4; d++) if (room.doors[d] && !room.hidden[d]) propAt(Prop.Sort.VALVE, Room.DX[d] * (hx + 1), 0, Room.DZ[d] * (hz + 1), 180 + d * 90, 1);
+    }
+
     private static double dist(double u, double v) {
         return Math.sqrt(u * u + v * v);
     }
@@ -396,6 +453,7 @@ public final class RoomPlan {
             case COUNTING_ROOM: countingRoom(L, W); break;
             case CUPOLA: cupola(L); break;
             case HOLLOW: hollow(L); break;
+            case SUNNING_COURT: new Terraces(this, rand).court(); break;
             default: askew(L);
         }
     }
@@ -1721,7 +1779,7 @@ public final class RoomPlan {
         }
     }
 
-    private void focus(int u, int v) {
+    void focus(int u, int v) {
         focusX = tx(u, v);
         focusZ = tz(u, v);
     }

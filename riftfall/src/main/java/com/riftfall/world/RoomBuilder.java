@@ -4,6 +4,7 @@ import com.riftfall.Riftfall;
 import com.riftfall.block.BlockRift;
 import com.riftfall.block.TileCasting;
 import com.riftfall.core.Casting;
+import com.riftfall.core.Flesh;
 import com.riftfall.core.FloorLayout;
 import com.riftfall.core.Furniture;
 import com.riftfall.core.Room;
@@ -127,7 +128,8 @@ public final class RoomBuilder {
         for (Casting c : plan.castings) cast(c);
         for (int d = 0; d < 4; d++) {
             if (!room.doors[d]) continue;
-            doorway(d);
+            if (pal.city()) throat(d);
+            else doorway(d);
             passage(d);
             int off = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 1;
             for (int side = -DOOR; side <= DOOR; side++)
@@ -183,6 +185,47 @@ public final class RoomBuilder {
         if (!hidden) along(d, off, 0, 4, RoomPlan.BELL);
     }
 
+    /** A thick ring of plate with muscle showing on the inside, which is where the valve sits. */
+    private void throat(int d) {
+        int off = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 1;
+        for (int i = off - 1; i <= off + 2; i++) {
+            boolean lip = i == off - 1 || i == off + 2;
+            for (int side = -DOOR - 4; side <= DOOR + 4; side++)
+                for (int y = -2; y <= 8; y++) {
+                    boolean way = Math.abs(side) <= DOOR && y >= 0 && (y < 4 || y == 4 && Math.abs(side) < DOOR);
+                    double r = Math.hypot(side / 1.05, y - 1.7);
+                    if (way) {
+                        if (i >= off) along(d, i, side, y, room.hidden[d] && i == off ? RoomPlan.WALL : RoomPlan.AIR);
+                        continue;
+                    }
+                    if (y < 0) {
+                        if (i > off - 1 && Math.abs(side) <= DOOR + 2) along(d, i, side, y, y == -1 ? RoomPlan.PATH : RoomPlan.BASE);
+                        continue;
+                    }
+                    if (r > (lip ? 4.9 : 6)) continue;
+                    if (lip && i == off - 1 && r < 3.6) continue;
+                    along(d, i, side, y, RoomPlan.LIVE + (r < 4.2 ? Flesh.VESSEL : lip ? Flesh.METAL : Flesh.SHELL).ordinal());
+                }
+        }
+    }
+
+    /** Out over the drop, between two terraces: plates laid on roots, with ribs that arch over every few steps. */
+    private void skyway(int d, int i, int drop, int free) {
+        int wide = 2;
+        for (int s = -wide - 1; s <= wide + 1; s++) {
+            boolean edge = Math.abs(s) > wide;
+            along(d, i, s, -drop - 1, RoomPlan.LIVE + (edge ? Flesh.GROWTH : Math.abs(s) < 2 ? Flesh.DECK : Flesh.OVERGROWN).ordinal());
+            if (Math.abs(s) <= wide) along(d, i, s, -drop - 2, RoomPlan.LIVE + Flesh.GROWTH.ordinal());
+            if (edge) along(d, i, s, -drop, RoomPlan.LIVE + (i % 4 < 2 ? Flesh.SPLIT : Flesh.GROWTH).ordinal());
+        }
+        if (i % 5 != 0 || drop < 2) return;
+        for (int s = -4; s <= 4; s++)
+            for (int y = 0; y < 7; y++) {
+                double r = Math.hypot(s, y - 1.2);
+                if (r >= 3.4 && r < 4.6) along(d, i, s, y - drop, RoomPlan.LIVE + Flesh.VESSEL.ordinal());
+            }
+    }
+
     private void along(int d, int i, int side, int y, int m) {
         along(d, i, side, y, pal.of(m));
     }
@@ -218,10 +261,11 @@ public final class RoomBuilder {
             switch (pal) {
                 case UNDERCROFT: crack(d, i, drop, free, sway, i > from + 3); break;
                 case CASTING_FLOOR: flue(d, i, drop); break;
+                case SUN_TERRACES: skyway(d, i, drop, free); break;
                 default: bridge(d, i, drop, free);
             }
             // Down from the sill by steps rather than ledges.
-            if (i > from && i <= from + 2) for (int s = -1; s <= 1; s++) along(d, i, s, -drop, (pal == Palette.BELFRY ? RoomPlan.OAK_STEP : RoomPlan.STEP) + (d + 2 & 3));
+            if (i > from && i <= from + 2) for (int s = -1; s <= 1; s++) along(d, i, s, -drop, (pal == Palette.BELFRY || pal.city() ? RoomPlan.OAK_STEP : RoomPlan.STEP) + (d + 2 & 3));
         }
     }
 

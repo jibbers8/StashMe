@@ -100,7 +100,7 @@ public final class Ambience {
     public void onTick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != TickEvent.Phase.END || mc.isGamePaused()) return;
-        if (!Scenery.here(mc)) {
+        if (!Scenery.here(mc) || com.riftfall.client.living.Living.here()) {
             clear();
             return;
         }

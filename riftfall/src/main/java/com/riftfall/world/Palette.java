@@ -8,6 +8,7 @@ import com.riftfall.block.BlockMotto;
 import com.riftfall.block.BlockProp;
 import com.riftfall.block.BlockSteps;
 import com.riftfall.block.BlockTrim;
+import com.riftfall.core.Flesh;
 import com.riftfall.core.Furniture;
 import com.riftfall.core.RoomPlan;
 
@@ -18,7 +19,7 @@ import net.minecraft.util.EnumFacing;
 
 /** What each act is built from. */
 public enum Palette {
-    UNDERCROFT("The Undercroft"), CASTING_FLOOR("The Casting Floor"), BELFRY("The Belfry, Inverted");
+    UNDERCROFT("The Undercroft"), CASTING_FLOOR("The Casting Floor"), BELFRY("The Belfry, Inverted"), SUN_TERRACES("The Sun Terraces");
 
     /** In the order of Room.DX and DZ. */
     private static final EnumFacing[] WAYS = {EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
@@ -32,7 +33,12 @@ public enum Palette {
 
     Palette(String title) {
         this.title = title;
-        gate = name().startsWith("CASTING") ? Blocks.nether_brick_fence.getDefaultState() : Blocks.iron_bars.getDefaultState();
+        gate = city() ? Blocks.barrier.getDefaultState() : name().startsWith("CASTING") ? Blocks.nether_brick_fence.getDefaultState() : Blocks.iron_bars.getDefaultState();
+    }
+
+    /** The living city, rather than the old floors. */
+    public boolean city() {
+        return ordinal() >= 3;
     }
 
     /** The block for a material in a room plan. */
@@ -41,7 +47,41 @@ public enum Palette {
         return known[m];
     }
 
+    private static IBlockState live(Flesh f, boolean half) {
+        return (half ? Riftfall.livingHalf : Riftfall.living).of(f);
+    }
+
+    /** What the parts every plan shares are made of here. */
+    private static IBlockState body(int m) {
+        if (m >= RoomPlan.GLIMMER && m < RoomPlan.GLIMMER + 16) return Riftfall.glimmer.getStateFromMeta(m - RoomPlan.GLIMMER);
+        if (m >= RoomPlan.LIVE_HALF && m < RoomPlan.GLIMMER) return live(Flesh.of(m - RoomPlan.LIVE_HALF), true);
+        if (m >= RoomPlan.LIVE && m < RoomPlan.LIVE_HALF) return live(Flesh.of(m - RoomPlan.LIVE), false);
+        if (m >= RoomPlan.OAK_STEP && m < RoomPlan.SLATE_STEP) return live(Flesh.DECK, true);
+        if (RoomPlan.step(m)) return live(Flesh.PATH, true);
+        switch (m) {
+            case RoomPlan.FLOOR: return live(Flesh.GROUND, false);
+            case RoomPlan.PATH: return live(Flesh.PATH, false);
+            case RoomPlan.PLANK:
+            case RoomPlan.DECK:
+            case RoomPlan.TILE: return live(Flesh.DECK, false);
+            case RoomPlan.BASE: return live(Flesh.SPLIT, false);
+            case RoomPlan.ROCK:
+            case RoomPlan.PILLAR: return live(Flesh.GROWTH, false);
+            case RoomPlan.RIB: return live(Flesh.VESSEL, false);
+            case RoomPlan.DIRT: return live(Flesh.MOSS, false);
+            case RoomPlan.ACCENT: return live(Flesh.METAL, false);
+            case RoomPlan.WALL:
+            case RoomPlan.LOW_WALL:
+            case RoomPlan.PLINTH:
+            case RoomPlan.CORNICE:
+            case RoomPlan.VAULT: return live(Flesh.SHELL, false);
+            default: return null;
+        }
+    }
+
     private IBlockState find(int m) {
+        IBlockState b = city() ? body(m) : null;
+        if (b != null) return b;
         if (m >= RoomPlan.THINGS) return BlockFurniture.of(RoomPlan.thing(m), m & 3);
         if (m >= RoomPlan.MOTTO) {
             int line = (m - RoomPlan.MOTTO) / RoomPlan.MOTTO_LONG;

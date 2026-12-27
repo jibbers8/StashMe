@@ -3,6 +3,8 @@ package com.riftfall;
 import com.riftfall.block.BlockBronze;
 import com.riftfall.block.BlockCasting;
 import com.riftfall.block.BlockFurniture;
+import com.riftfall.block.BlockGlimmer;
+import com.riftfall.block.BlockLiving;
 import com.riftfall.block.BlockMasonry;
 import com.riftfall.block.BlockMotto;
 import com.riftfall.block.BlockPool;
@@ -88,6 +90,8 @@ public class Riftfall {
     public static BlockPool deep, molten;
     public static BlockShallow shallow;
     public static BlockCasting casting;
+    public static BlockLiving living, livingHalf;
+    public static BlockGlimmer glimmer;
 
     /** Vanilla stops any creature's health at 1024, which the second and third bosses are well past. */
     private static void liftHealthCap() {
@@ -139,6 +143,9 @@ public class Riftfall {
         molten = add(new BlockPool(Material.lava, "molten"), "rift_molten");
         shallow = add(new BlockShallow(), "rift_shallow");
         casting = add(new BlockCasting(), "rift_casting");
+        living = add(new BlockLiving(false), "rift_living");
+        livingHalf = add(new BlockLiving(true), "rift_living_half");
+        glimmer = add(new BlockGlimmer(), "rift_glimmer");
         GameRegistry.registerTileEntity(TileCasting.class, ID + ":casting");
     }
 

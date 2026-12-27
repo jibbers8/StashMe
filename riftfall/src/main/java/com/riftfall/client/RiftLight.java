@@ -21,6 +21,10 @@ public final class RiftLight {
             {{.25f, .22f, .235f}, {.74f, .49f, .30f}, {1.10f, .82f, .52f}, {.62f, .70f, .80f}},
             {{.18f, .21f, .29f}, {.50f, .41f, .30f}, {.95f, .75f, .50f}, {.54f, .60f, .75f}},
     };
+    /** The same for each part of the living city, whose own shader adds the sun and the sky. */
+    private static final float[][][] CITY = {
+            {{.24f, .26f, .31f}, {.60f, .44f, .26f}, {1.05f, .80f, .48f}, {.30f, .35f, .42f}},
+    };
     private DynamicTexture map;
     private float flicker = 1, aim = 1;
     private int tick;
@@ -35,7 +39,8 @@ public final class RiftLight {
             if (tick % 3 == 0) aim = .93f + mc.theWorld.rand.nextFloat() * .1f;
             flicker += (aim - flicker) * .35f;
         }
-        float[][] c = ACTS[ClientState.state == null ? 0 : ClientState.state.act % ACTS.length];
+        int theme = ClientState.state == null ? -1 : ClientState.state.theme;
+        float[][] c = theme >= 0 ? CITY[theme % CITY.length] : ACTS[ClientState.state == null ? 0 : ClientState.state.act % ACTS.length];
         float gamma = mc.gameSettings.gammaSetting;
         int[] out = map.getTextureData();
         for (int sky = 0; sky < 16; sky++) {

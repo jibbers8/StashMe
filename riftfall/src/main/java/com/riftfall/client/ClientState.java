@@ -159,6 +159,8 @@ public final class ClientState {
     }
 
     public static final class State {
+        /** Which part of the city this is, or -1 for the old floors. */
+        public final int theme;
         public final int floor, act, room, gold, dash, dashMax, dashCd, dashCdMax, pending, downTicks, kills, time, heat;
         public final String title, objective;
         public final float progress, ult, revive;
@@ -176,6 +178,7 @@ public final class ClientState {
         State(NBTTagCompound t) {
             floor = t.getInteger("floor");
             act = t.getInteger("act");
+            theme = t.hasKey("theme") ? t.getInteger("theme") : -1;
             room = t.getInteger("room");
             gold = t.getInteger("gold");
             dash = t.getInteger("dash");
@@ -222,6 +225,8 @@ public final class ClientState {
         public final boolean cleared;
         /** What its plan is drawn from, or null until somebody has been in. */
         public final Room plan;
+        /** The same as soon as it has been built, for drawing it rather than for the map. */
+        public final Room body;
 
         RoomView(NBTTagCompound t) {
             x = t.getInteger("x");
@@ -232,6 +237,9 @@ public final class ClientState {
             type = pick(RoomType.values(), t.getInteger("type"));
             reward = pick(RewardType.values(), t.getInteger("reward"));
             cleared = t.getBoolean("cleared");
+            Room b = !t.hasKey("shape") ? null : Room.sketch(type, pick(RoomShape.values(), t.getInteger("shape")), t.getInteger("turn"), t.getInteger("variant"), t.getLong("seed"),
+                    Math.max(2, Math.min(20, t.getInteger("hx"))), Math.max(2, Math.min(20, t.getInteger("hz"))), t.getInteger("ways"));
+            body = b != null && b.shape.city() ? b : null;
             plan = seen < 2 || !t.hasKey("shape") ? null : Room.sketch(type, pick(RoomShape.values(), t.getInteger("shape")), t.getInteger("turn"), t.getInteger("variant"), t.getLong("seed"),
                     Math.max(2, Math.min(20, t.getInteger("hx"))), Math.max(2, Math.min(20, t.getInteger("hz"))), doors);
         }

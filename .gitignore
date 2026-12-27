@@ -24,3 +24,4 @@ config.local.js
 # Build artifacts
 *.zip
 supabase/.temp/
+__pycache__/

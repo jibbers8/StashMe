@@ -22,9 +22,14 @@ import org.lwjgl.opengl.GL11;
 public class RiftSky extends IRenderHandler {
     private static final ResourceLocation TEXTURE = new ResourceLocation(Riftfall.ID, "textures/environment/rift_sky.png");
     private int box = -1, stars, dust;
+    private final IRenderHandler city = new com.riftfall.client.living.CitySky();
 
     @Override
     public void render(float partial, WorldClient world, Minecraft mc) {
+        if (com.riftfall.client.living.Living.here()) {
+            city.render(partial, world, mc);
+            return;
+        }
         // Only the belfry is out in the open. Under a roof, a chunk still loading should be dark, not full of stars.
         if (ClientState.state == null || ClientState.state.act != 2) return;
         if (box < 0) {
