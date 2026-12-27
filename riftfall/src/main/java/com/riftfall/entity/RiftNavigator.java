@@ -62,10 +62,11 @@ final class RiftNavigator extends PathNavigateGround {
             return true;
         }
         if (!super.setPath(path, pace)) return false;
-        // Every plan starts with the block it is already on. Going back to the middle of that wastes a step, and off a ledge if it only overhangs it.
+        // Every plan starts with the block it is already on. Going back to the middle of that wastes a step, or walks
+        // it off a ledge it only overhangs, or, for a wide body, into whatever it is standing beside.
         if (currentPath.getCurrentPathIndex() == 0 && currentPath.getCurrentPathLength() > 1) {
             PathPoint at = currentPath.getPathPointFromIndex(0);
-            if (careful <= 0 || !worldObj.getBlockState(new BlockPos(at.xCoord, at.yCoord - 1, at.zCoord)).getBlock().getMaterial().blocksMovement()) currentPath.incrementPathIndex();
+            if (careful <= 0 || theEntity.width >= 1 || !worldObj.getBlockState(new BlockPos(at.xCoord, at.yCoord - 1, at.zCoord)).getBlock().getMaterial().blocksMovement()) currentPath.incrementPathIndex();
         }
         return true;
     }
@@ -86,7 +87,18 @@ final class RiftNavigator extends PathNavigateGround {
     /** Bodies wider than a block are planned for two blocks at a time, and for those the corner is right. */
     private AxisAlignedBB narrow() {
         AxisAlignedBB body = theEntity.getEntityBoundingBox();
-        if (theEntity.width < 1) theEntity.setEntityBoundingBox(new AxisAlignedBB(theEntity.posX, body.minY, theEntity.posZ, theEntity.posX, body.maxY, theEntity.posZ));
+        if (theEntity.width >= 1) return body;
+        double x = theEntity.posX, z = theEntity.posZ, r = theEntity.width * .48;
+        // Standing on an edge with its middle over nothing, it starts from whichever corner is still on the floor.
+        for (int i = 0; i < 4 && !holds(x, body.minY, z); i++) {
+            x = theEntity.posX + (i % 2 == 0 ? r : -r);
+            z = theEntity.posZ + (i < 2 ? r : -r);
+        }
+        theEntity.setEntityBoundingBox(new AxisAlignedBB(x, body.minY, z, x, body.maxY, z));
         return body;
+    }
+
+    private boolean holds(double x, double y, double z) {
+        return worldObj.getBlockState(new BlockPos(x, y - .1, z)).getBlock().getMaterial().blocksMovement();
     }
 }
