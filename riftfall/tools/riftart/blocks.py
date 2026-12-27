@@ -1,14 +1,16 @@
-"""Block textures and models: bell bronze, furniture, and the eight things in a room you can use."""
+"""Block textures and models left over from the old rooms, and the item models and blockstates of everything with a type.
+
+The eight things in a room you can use are drawn in fixtures.py. The rest goes when the last of the old rooms does.
+"""
 import math
 import os
 import random
 
 from .common import (ASSETS, BONE, BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, OAK, ROCK, SOOT, TALLOW, VERD, Canvas, Noise,
                      clamp, fractal, mix, pick, ramp, rgb, save, voronoi, write_json)
-from .gui import CAST
+from . import fixtures
 from .model import Model
 
-RIFT = ("altar", "shrine", "shop", "font", "mystery", "forge", "portal", "cache")
 PROPS = ("candles", "rope", "bell", "great_bell", "coffin", "mould", "crack", "handbells", "shards")
 SCATTER = ("coffin", "handbells", "shards")
 WET = ramp("#0c1a1c", "#14292b", "#1f3d3e", "#2f5a58", "#5b8f8a", "#a9d0c6")
@@ -318,67 +320,6 @@ def chain():
     return c
 
 
-def lock():
-    """A bronze padlock: 8 wide, 8 tall, in the corner of the tile. The keyhole is the only thing the hand has polished."""
-    c = Canvas(16).each(lambda x, y: BRONZE[4]).frame(0, 0, 7, 7, BRONZE[6], BRONZE[2])
-    c.rect(1, 1, 6, 6, BRONZE[5]).rect(4, 4, 6, 6, BRONZE[4])
-    c.art(2, 1, [".66.", "6006", "6006", ".00.", ".00."], {"6": BRIGHT[6], "0": INK})
-    return c.rect(8, 0, 15, 15, IRON[4]).rect(8, 0, 15, 0, IRON[6]).rect(8, 8, 15, 15, BRONZE[4])
-
-
-def tally():
-    """The counting cloth: squares to reckon on. That is where the word exchequer comes from."""
-    dark, pale = ramp("#18211f", "#1e2927"), ramp("#6f7467", "#7d8274")
-
-    def f(x, y):
-        if x in (0, 15) or y in (0, 15):
-            return VERD[2] if x == 0 or y == 0 else VERD[1]
-        return (pale if ((x - 1) // 2 + (y - 1) // 2) % 2 else dark)[(x * 5 + y * 3) % 7 == 0]
-    return Canvas(16).each(f)
-
-
-def tally_side():
-    def f(x, y):
-        if y == 0:
-            return VERD[3]
-        if y < 3:
-            return rgb("#6f7467") if (x // 2 + (y - 1) // 2) % 2 else rgb("#18211f")
-        return VERD[2] if y == 3 else VERD[1 if x % 2 else 3]
-    return Canvas(16).each(f)
-
-
-def alms():
-    """Lid of the offertory: iron straps, and a slot rubbed bright by four hundred years of coins."""
-    c = oak().frame(0, 0, 15, 15, IRON[4], IRON[1]).frame(1, 1, 14, 14, IRON[3], IRON[2])
-    c.rect(3, 5, 12, 10, BRIGHT[4]).frame(3, 5, 12, 10, BRIGHT[6], BRIGHT[2])
-    c.rect(5, 7, 10, 8, INK)
-    return c.set(3, 5, INK).set(12, 5, INK).set(3, 10, INK).set(12, 10, INK)
-
-
-def well():
-    """Shaft wall: courses that lose the light one by one until there is nothing."""
-    n = fractal("well", 16, (4, 2), (2, 1))
-
-    def f(x, y):
-        k = clamp(1 - y / 11.0) ** 1.3
-        row = (y + 1) // 3
-        joint = y % 3 == 2 or (x + (4 if row % 2 else 0)) % 8 == 7
-        c = pick(ROCK[1:5], .55 + (n(x, y) - .5) * .7) if not joint else ROCK[0]
-        return mix("#030404", c, k)
-    return Canvas(16).each(f)
-
-
-def coping():
-    """Top of the well kerb: four stones round the hole."""
-    c = ashlar_top()
-    for i in range(16):
-        for p in ((i, i), (i, 15 - i)):
-            c.set(p[0], p[1], ROCK[1])
-            if p[0] + 1 < 16:
-                c.set(p[0] + 1, p[1], ROCK[5])
-    return c
-
-
 def dark():
     return Canvas(16).rect(0, 0, 15, 15, "#030404")
 
@@ -449,11 +390,11 @@ def crack(which):
 
 TEXTURES = {
     "bronze": bronze, "bronze_green": bronze_green, "bronze_band": bronze_band, "bronze_break": bronze_break, "bell": bell,
-    "bell_bright": lambda: bell(BRIGHT_ROWS), "bell_cracked": lambda: bell(crack=True), "bell_mouth": bell_mouth, "bell_ledge": bell_ledge, "oak": oak,
-    "oak_beam": oak_beam, "iron": iron, "ashlar": ashlar, "ashlar_top": ashlar_top, "carved": carved, "water": water, "coals": coals,
-    "molten": molten, "brick": brick, "mould": mould, "mould_top": mould_top, "crucible": crucible, "candles": candles, "rope": rope,
-    "chain": chain, "lock": lock, "tally": tally, "tally_side": tally_side, "alms": alms, "well": well, "coping": coping, "dark": dark,
-    "coffin_side": coffin_side, "coffin_top": coffin_top, "crack": lambda: crack(0), "crack_1": lambda: crack(1), "crack_2": lambda: crack(2),
+    "bell_bright": lambda: bell(BRIGHT_ROWS), "bell_mouth": bell_mouth, "bell_ledge": bell_ledge, "oak": oak, "oak_beam": oak_beam,
+    "iron": iron, "ashlar": ashlar, "ashlar_top": ashlar_top, "carved": carved, "water": water, "coals": coals, "molten": molten,
+    "brick": brick, "mould": mould, "mould_top": mould_top, "crucible": crucible, "candles": candles, "rope": rope, "chain": chain,
+    "dark": dark, "coffin_side": coffin_side, "coffin_top": coffin_top, "crack": lambda: crack(0), "crack_1": lambda: crack(1),
+    "crack_2": lambda: crack(2),
 }
 
 
@@ -477,156 +418,6 @@ def _bell(m, top, k, tex="bell", front=None, crown=True, cx=8, cz=8, clap=True):
                 f["uv"] = [0, round(8 - t, 3), 16, round(8 + t, 3)] if wide else [round(8 - t, 3), 0, round(8 + t, 3), 16]
     if clap:
         m.box((cx - 1.3 * k, y(14), cz - 1.3 * k), (cx + 1.3 * k, y(12), cz + 1.3 * k), "iron")
-    return m
-
-
-def altar():
-    m = Model("oak", oak="oak", beam="oak_beam", iron="iron", bronze="bronze", bell="bell", cracked="bell_cracked", mouth="bell_mouth", ledge="bell_ledge", stone="ashlar_top",
-              side="ashlar", brk="bronze_break", green="bronze_green")
-    m.box((0, 0, 1), (16, 1, 15), {"side": "side", "up": "stone", "down": "stone"})
-    for x in (.5, 13.5):
-        m.box((x, 1, 1.5), (x + 2, 2.8, 14.5), {"west": "beam", "east": "beam", "up": "oak", "*": "oak"})
-        m.box((x + .2, 2.8, 6.8), (x + 1.8, 12.5, 9.2), "oak")
-        # Raking struts, the thing that makes a bell frame look like one.
-        m.box((x + .35, 1.6, 7.2), (x + 1.65, 11.4, 8.8), "oak", ("x", 22.5, (8, 11.6, 8)))
-        m.box((x + .35, 1.6, 7.2), (x + 1.65, 11.4, 8.8), "oak", ("x", -22.5, (8, 11.6, 8)))
-    m.box((0, 12.5, 6), (16, 15.5, 10), {"west": "oak", "east": "oak", "*": "beam", "side": "beam"})
-    for x in (2.6, 5.6, 9.2, 12.2):
-        m.box((x, 12.2, 5.7), (x + 1.2, 15.8, 10.3), "iron")
-    _bell(m, 12.6, .77, front="cracked", clap=False)
-    # What has already come off it.
-    m.box((4.2, 1, 10.6), (7, 1.8, 12.4), {"up": "green", "*": "brk", "side": "brk"}, ("y", 22.5, (5.5, 1, 11.5)))
-    return m.box((9.4, 1, 3.6), (11, 1.6, 5), {"up": "green", "*": "brk", "side": "brk"}, ("y", -22.5, (10, 1, 4)))
-
-
-def shrine():
-    m = Model("ashlar", side="ashlar", top="ashlar_top", bright="bell_bright", ledge="bell_ledge", bronze="bronze", mouth="bell_mouth", iron="iron", carved="carved", rope="rope")
-    stone = {"side": "side", "up": "top", "down": "top"}
-    m.box((0, 0, 0), (16, 1.5, 16), stone).box((1.2, 1.5, 1.2), (14.8, 3, 14.8), stone)
-    for x in (1.8, 12.8):
-        for z in (1.8, 12.8):
-            m.box((x, 3, z), (x + 1.4, 11, z + 1.4), stone).box((x - .3, 3, z - .3), (x + 1.7, 3.8, z + 1.7), stone)
-    m.box((1.5, 11, 1.5), (14.5, 12, 14.5), stone).box((3.6, 12, 1.8), (12.4, 13, 14.2), stone).box((6, 13, 1.8), (10, 14, 14.2), stone)
-    # Two roof slabs leaning on a ridge.
-    m.box((8, 14, .4), (16.8, 15.3, 15.6), stone, ("z", -22.5, (8, 15.3, 8)))
-    m.box((-.8, 14, .4), (8, 15.3, 15.6), stone, ("z", 22.5, (8, 15.3, 8)))
-    m.box((7.2, 14.6, .2), (8.8, 15.9, 15.8), stone)
-    m.box((3, 10.2, 7.2), (13, 11, 8.8), "iron")
-    _bell(m, 10.6, .53, "bright")
-    return m
-
-
-def shop():
-    m = Model("oak", oak="oak", beam="oak_beam", iron="iron", bronze="bronze", cloth="tally", hem="tally_side", bright="bell_bright", lock="lock", brk="bronze_break")
-    for x in (1, 13):
-        for z in (2, 12):
-            m.box((x, 0, z), (x + 2, 7.5, z + 2), "oak")
-    m.box((1.6, 2, 3), (14.4, 3, 13), {"side": "beam", "up": "beam", "down": "beam"})
-    m.box((.2, 7.5, 1.2), (15.8, 9, 14.8), {"side": "beam", "up": "cloth", "down": "beam"})
-    # The cloth hangs over the long sides, further than the board is thick.
-    for a, b, f in (((.1, 5.4, 1), (15.9, 9.1, 1.2), "north"), ((.1, 5.4, 14.8), (15.9, 9.1, 15), "south")):
-        m.box(a, b, {f: "hem", "up": "hem", "*": None, "side": "hem", "down": None}, uv={"north": [0, 0, 16, 4], "south": [0, 0, 16, 4], "up": [0, 0, 16, 1]})
-    # Strongbox on the shelf.
-    m.box((4, 3, 4.5), (12, 7, 11.5), {"side": "beam", "up": "oak"}).box((5, 2.95, 4.2), (6.2, 7.2, 11.8), "iron").box((9.8, 2.95, 4.2), (11, 7.2, 11.8), "iron")
-    for z, f in ((4, "north"), (11.5, "south")):
-        m.box((7, 4, z), (9, 6, z + .5), "lock", uv={f: [0, 0, 8, 8]})
-    # Scales: post, beam out of true, two pans on cords.
-    m.box((6.6, 9, 6.6), (9.4, 9.7, 9.4), "bronze").box((7.5, 9.7, 7.5), (8.5, 15.4, 8.5), "bronze")
-    m.box((2.6, 14.3, 7.7), (13.4, 15.1, 8.3), "bronze").box((7.3, 14, 7.3), (8.7, 15.9, 8.7), "bright", uv={k: [2, 0, 6, 2] for k in ("up", "north", "south", "east", "west")})
-    for x, y in ((3.2, 10.7), (12.8, 11.5)):
-        m.box((x - 2.1, y, 5.9), (x + 2.1, y + .5, 10.1), "bronze").box((x - 1.4, y - .4, 6.6), (x + 1.4, y, 9.4), "bronze")
-        for a in (-22.5, 22.5):
-            m.box((x - .14, y, 7.86), (x + .14, 14.6, 8.14), "iron", ("z", a, (x, 14.6, 8)))
-            m.box((x - .13, y, 7.87), (x + .13, 14.6, 8.13), "iron", ("x", a, (x, 14.6, 8)))
-    # Bell-metal weights, biggest to smallest.
-    for x, z, w, h in ((3.4, 3.4, 2.2, 2), (6, 3.2, 1.7, 1.5), (8.2, 3, 1.3, 1.1)):
-        m.box((x - w / 2, 9, z - w / 2), (x + w / 2, 9 + h, z + w / 2), "bronze").box((x - .35, 9 + h, z - .35), (x + .35, 9.6 + h, z + .35), "bronze")
-    return m
-
-
-def font():
-    m = Model("ashlar_top", side="ashlar", top="ashlar_top", carved="carved", water="water", green="bronze_green")
-    m.box((1, 0, 1), (15, 1.4, 15), {"side": "side", "up": "top", "down": "top"})
-    m.octagon(1.4, 3, 5.6, "side", (12, 14), cap="top").octagon(3, 7, 3.4, "side", (4, 8)).octagon(7, 8.2, 4.6, "side", (0, 1.2), floor="top", cap="top")
-    m.octagon(8.2, 9.6, 6.2, "carved", (13, 16), floor="top")
-    m.tube(9.6, 15.6, 7.6, 1.5, "carved", "side", (0, 13), (2, 8), top="top", bottom="top")
-    return m.octagon(9.7, 13.6, 6.2, "side", (0, 4), cap="water")
-
-
-def mystery():
-    m = Model("oak", oak="oak", beam="oak_beam", iron="iron", chain="chain", lock="lock", bronze="bronze", dark="dark")
-    wood = {"side": "beam", "up": "beam", "down": "beam"}
-    m.box((1, 1, 3), (15, 8, 13), wood)
-    # The lid is four staves, so it closes in a curve.
-    for y0, y1, z in ((8, 10, 2.6), (10, 11.4, 3.6), (11.4, 12.4, 5.2), (12.4, 13, 7)):
-        m.box((.6, y0, z), (15.4, y1, 16 - z), wood)
-    m.box((.8, 7.8, 2.8), (15.2, 8.2, 13.2), "dark")
-    for x in (.4, 14.2):
-        m.box((x, .6, 2.7), (x + 1.4, 8, 13.3), "iron")
-        for y0, y1, z in ((8, 10.2, 2.3), (10.2, 11.6, 3.3), (11.6, 12.6, 4.9), (12.6, 13.2, 6.7)):
-            m.box((x - .1, y0, z), (x + 1.5, y1, 16 - z), "iron")
-    # Chain once round each way, standing off the wood, crossing under the lock.
-    m.box((-.1, 3.8, 2), (16.1, 7.2, 14), "chain", uv={"north": [0, 0, 16, 6], "south": [0, 0, 16, 6], "west": [0, 0, 12, 6], "east": [0, 0, 12, 6]}, only=("north", "south", "west", "east"))
-    up = [8, 6, 14, 16]
-    m.box((6.2, .5, 2.05), (9.8, 10.2, 13.95), "chain", uv={"north": up, "south": up}, only=("north", "south"))
-    m.box((6.2, 10.2, 2.05), (9.8, 11.7, 13.95), "chain", uv={"up": [8, 6, 14, 16]}, only=("up",)).box((6.2, 11.6, 4.7), (9.8, 13.3, 11.3), "chain", uv={"up": up}, only=("up",))
-    for z, f in ((.9, "north"), (13.8, "south")):
-        m.box((5.8, 1.8, z), (10.2, 6.2, z + 1.3), {f: "lock", "*": "bronze", "side": "bronze"}, uv={f: [0, 0, 8, 8]})
-        m.box((6.6, 6.2, z + .3), (7.4, 8.2, z + 1), "iron").box((8.6, 6.2, z + .3), (9.4, 8.2, z + 1), "iron").box((6.6, 8, z + .29), (9.4, 8.8, z + 1.01), "iron")
-    return m
-
-
-def forge():
-    m = Model("brick", brick="brick", coals="coals", iron="iron", pot="crucible", molten="molten", stone="ashlar_top", dark="dark")
-    for a, b in (((0, 0, 0), (16, 5.4, 2.4)), ((0, 0, 13.6), (16, 5.4, 16)), ((0, 0, 2.4), (2.4, 5.4, 13.6)), ((13.6, 0, 2.4), (16, 5.4, 13.6))):
-        m.box(a, b, {"side": "brick", "up": "brick", "down": "brick"})
-    m.box((2.4, 0, 2.4), (13.6, 4.2, 13.6), "coals", only=("up",), shade=False)
-    for x, z, s in ((3.4, 4, 1.8), (10.6, 3.6, 1.6), (11, 10.4, 2), (3.8, 10.8, 1.6)):
-        m.box((x, 4.2, z), (x + s, 4.2 + s * .7, z + s), "coals", ("y", 22.5, (x + 1, 4, z + 1)), shade=False)
-    # An iron ring on four legs carries the pot.
-    m.tube(9.2, 10.4, 6.2, .9, "iron", "iron", (0, 2), top="iron", bottom="iron")
-    for x in (2.6, 12.2):
-        for z in (2.6, 12.2):
-            m.box((x, 4.2, z), (x + 1.2, 10.2, z + 1.2), "iron")
-    m.octagon(4.8, 6.4, 3, "pot", (13, 16), floor="dark").octagon(6.4, 9, 4.2, "pot", (8, 13), floor="pot").octagon(9, 13.6, 5.2, "pot", (2, 8), floor="pot")
-    m.tube(13.6, 15.4, 5.2, 1, "pot", "pot", (13, 15), top="pot")
-    return m.octagon(13.5, 14.5, 4.25, "molten", (0, 1), cap="molten")
-
-
-def portal():
-    """The hole the great bell went through. Low, so you see into it from across the room. The rope lines up with
-    rift_prop rope, so lengths of it can hang above."""
-    m = Model("ashlar", side="ashlar", coping="coping", lip="bell_bright", bronze="bronze", well="well", dark="dark", rope="rope", green="bronze_green")
-    for a, b in (((0, 0, 0), (16, 7, 2)), ((0, 0, 14), (16, 7, 16)), ((0, 0, 2), (2, 7, 14)), ((14, 0, 2), (16, 7, 14))):
-        m.box(a, b, {"side": "side", "up": "coping"})
-    for x, z in ((2, 2), (12, 2), (2, 12), (12, 12)):
-        m.box((x, 6.4, z), (x + 2, 7, z + 2), "coping", only=("up",))
-    m.tube(0, 7, 6.4, .4, None, "well", (0, 16), (1, 16))
-    # The kerb: green where it was cast, bright on top where every rope and boot has gone over it.
-    m.tube(6.8, 8.8, 7.95, 1.9, "green", "bronze", (0, 2), top="bronze")
-    m.tube(8.6, 10.4, 7.3, 1.3, "lip", "lip", (12, 14), top="lip")
-    m.octagon(0, .3, 6.2, "dark", (0, 1), cap="dark")
-    side = ("north", "south", "west", "east")
-    m.box((7, .3, 7), (9, 16, 9), "rope", only=side, uv={f: [0, 0, 4, 15.7] for f in side})
-    return m.box((7.15, .3, 7.15), (8.85, 16, 8.85), "rope", ("y", 45, (8, 8, 8)), {f: [4, 0, 8, 15.7] for f in side}, only=side)
-
-
-def cache():
-    m = Model("oak", oak="oak", beam="oak_beam", iron="iron", alms="alms", side="ashlar", top="ashlar_top", lock="lock", bright="bell_bright", bronze="bronze")
-    m.box((2.5, 0, 2.5), (13.5, 1.6, 13.5), {"side": "side", "up": "top", "down": "top"}).box((4.5, 1.6, 4.5), (11.5, 5, 11.5), {"side": "side", "up": "top"})
-    m.box((2, 5, 2.6), (14, 12.4, 13.4), {"side": "oak", "up": "oak", "down": "oak"})
-    for y in (5.2, 10.6):
-        m.box((1.7, y, 2.3), (14.3, y + 1.4, 13.7), "iron")
-    for x in (2.6, 12):
-        m.box((x, 4.8, 2.2), (x + 1.4, 12.5, 13.8), "iron")
-    m.box((1.5, 12.4, 2), (14.5, 14, 14), {"side": "iron", "up": "alms", "down": "iron"}, uv={"up": [0, 0, 16, 16]})
-    # The slot plate stands up off the lid; hands have kept it bright.
-    m.box((4.6, 14, 5.4), (11.4, 15, 10.6), {"side": "bright", "up": "alms"}, uv=dict({"up": [3, 5, 13, 11]}, **{k: [0, 14, 8, 15] for k in ("north", "south", "east", "west")}))
-    for z, f in ((1.4, "north"), (13.8, "south")):
-        # Three locks, as a parish chest had: vicar and two wardens, so nobody could open it alone.
-        for x, y in ((4.2, 7.6), (6.9, 7.6), (9.6, 7.6)):
-            m.box((x, y, z), (x + 2.2, y + 2.2, z + .8), {f: "lock", "*": "bronze", "side": "bronze"}, uv={f: [0, 0, 8, 8]})
-            m.box((x + .7, y + 2.2, z + .2), (x + 1.5, 12.4, z + .7), "iron")
     return m
 
 
@@ -775,10 +566,10 @@ def write():
             d["gui"] = gui
             d["firstperson"] = {"scale": gui["scale"]}
         parent = "riftfall:block/" + ("swing_" + name[10:] if name in ("rift_prop_rope", "rift_prop_bell") else name)
-        write_json({"parent": parent, "display": d}, ASSETS, "models", "item", {"rift_" + n: "rift_block_" + n for n in RIFT}.get(name, name) + ".json")
+        write_json({"parent": parent, "display": d}, ASSETS, "models", "item", {"rift_" + n: "rift_block_" + n for n in fixtures.NAMES}.get(name, name) + ".json")
 
-    for n in RIFT:
-        write_json(globals()[n]().json(), ASSETS, "models", "block", "rift_%s.json" % n)
+    fixtures.write()
+    for n in fixtures.NAMES:
         item("rift_" + n)
     for n in PROPS:
         moves = n in ("rope", "bell")
@@ -800,5 +591,5 @@ def write():
                 continue
             out["type=" + n] = [dict({"model": model}, **({"y": y} if y else {})) for y in (0, 90, 180, 270)] if n in SCATTER else {"model": model}
         return {"variants": out}
-    write_json(variants(RIFT, "rift_"), ASSETS, "blockstates", "rift_block.json")
+    write_json(variants(fixtures.NAMES, "rift_"), ASSETS, "blockstates", "rift_block.json")
     write_json(variants(PROPS, "rift_prop_"), ASSETS, "blockstates", "rift_prop.json")

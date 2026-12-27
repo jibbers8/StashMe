@@ -157,6 +157,9 @@ choice/kneel
 choice/harden
 choice/melt
 choice/recast
+choice/feed
+choice/change
+choice/lamp
 choice/wine
 choice/descend
 choice/climb

@@ -1,1476 +1,1594 @@
 """What each icon shows. One function a picture, drawn with the easel in icons.py on a 32 unit square."""
 from .icons import *  # noqa: F401,F403
-from .icons import icon
+from .icons import graft, icon
 
 
-# ---------------------------------------------------------------- skills: bone and bronze, and the class's colour
-
-def arrow(i, x0, y0, x1, y1, fletch, shaft=OAK, head=IRON, w=1.6):
-    """Tip at (x1, y1)."""
-    d = math.hypot(x1 - x0, y1 - y0)
-    ux, uy = (x1 - x0) / d, (y1 - y0) / d
-    i.line(shaft, w, (x0, y0), (x1 - ux * 3, y1 - uy * 3), lit=.15)
-    i.poly(head, (x1, y1), (x1 - ux * 5 - uy * 2.5, y1 - uy * 5 + ux * 2.5), (x1 - ux * 3.8, y1 - uy * 3.8), (x1 - ux * 5 + uy * 2.5, y1 - uy * 5 - ux * 2.5), lit=.2)
-    for s in (1, -1):
-        i.poly(fletch, (x0 + ux * 5.5, y0 + uy * 5.5), (x0 + ux * 3.4 - uy * 2.5 * s, y0 + uy * 3.4 + ux * 2.5 * s), (x0 - ux * .6 - uy * 2.5 * s, y0 - uy * .6 + ux * 2.5 * s), (x0 + ux * 1.4, y0 + uy * 1.4), lit=.05 * s, cut=False)
+def daisy(i, x, y, r, petals=PAPER, heart=GOLD, n=8, turn=0):
+    for k in range(n):
+        a = math.radians(turn + k * 360.0 / n)
+        i.line(petals, r * .56, (x + math.cos(a) * r * .35, y + math.sin(a) * r * .35), (x + math.cos(a) * r * .78, y + math.sin(a) * r * .78), lit=.12 if k % 2 else -.04, cut=k == 0)
+    return i.oval(heart, x, y, r * .4)
 
 
-def big_arrow(i, x0, y0, x1, y1, fletch):
-    """The same with a head that still reads at 16 pixels."""
-    d = math.hypot(x1 - x0, y1 - y0)
-    ux, uy = (x1 - x0) / d, (y1 - y0) / d
-    i.line(BONE, 2.2, (x0, y0), (x1 - ux * 4, y1 - uy * 4), lit=.1)
-    i.poly(fletch, (x1, y1), (x1 - ux * 7 - uy * 3.6, y1 - uy * 7 + ux * 3.6), (x1 - ux * 5, y1 - uy * 5), (x1 - ux * 7 + uy * 3.6, y1 - uy * 7 - ux * 3.6), lit=.1)
+def bee(i, x, y, k=1.0, turn=0):
+    """Flying up and to the right unless turned."""
+    old = i.at
+    i.move(turn=turn, cx=x, cy=y)
+    for s in (-1, 1):
+        i.oval(FROST, x + s * 5.2 * k, y - 2.4 * k, 4.6 * k, 3 * k, lit=.25)
+    i.oval(GOLD, x, y + 1.6 * k, 4 * k, 7 * k, lit=.12)
+    for d in (0, 4.2):
+        i.rect(DARK, x - 4 * k, y + (d + .2) * k, x + 4 * k, y + (d + 2.1) * k, cut=False, clip=True, lit=-.2)
+    i.oval(DARK, x, y - 5.4 * k, 3 * k, 2.6 * k, lit=.1)
+    i.at = old
+    return i
 
+
+
+
+# ---------------------------------------------------------------- skills: a public servant's kit, in the uniform's colour
 
 @icon("ability/shield_rush")
 def _(i):
-    # A verge, the rod a verger clears the way with, going through at speed.
-    for x, l in ((1.4, -.14), (8.6, .06)):
-        i.poly(VERGER, (x, 4), (x + 6, 4), (x + 15, 16), (x + 6, 28), (x, 28), (x + 8.4, 16), lit=l)
-    i.move(turn=90).line(OAK, 3.4, (16, 11), (16, 30.5), lit=.2)
-    i.rect(BRIGHT, 11.6, 9.6, 20.4, 12.6, lit=.05).poly(BRIGHT, (14, 3.6), (16, .8), (18, 3.6)).oval(BRIGHT, 16, 6, 4.8, 4.4)
+    # A tram that is not going to stop. Its headlamps are looking at you.
+    for y, x in ((7, 1), (14, 0), (21, 2)):
+        i.line(CONDUCTOR, (.8, 2.6), (x, y), (11, y), lit=.1)
+    i.poly(CONDUCTOR, (9.6, 4), (13, 1.6), (27, 1.6), (30.4, 4), (31, 26.4), (9, 26.4))
+    i.poly(FROST, (12.4, 5), (27.6, 5), (28.2, 13.4), (11.8, 13.4), lit=.18)
+    i.rect(GOLD, 9, 21.6, 31, 24, lit=.1).rect(DARK, 11, 26.4, 29, 30.4, lit=.05)
+    for x in (13.8, 26.2):
+        i.oval(PAPER, x, 17.8, 3, lit=.2).oval(BLACK, x - .6, 18, 1.3, flat=True, cut=False)
 
 
 @icon("ability/bulwark")
 def _(i):
-    # The ring on a sanctuary door. Whoever has hold of it cannot be touched.
-    i.poly(VERGER, (4.5, 30), (4.5, 14), *([(16 - 11.5 * math.cos(math.radians(a)), 14 - 12 * math.sin(math.radians(a))) for a in range(0, 181, 15)] + [(27.5, 14), (27.5, 30)]), lit=-.12)
-    i.line(VERGER, 1, (11, 5), (11, 30), lit=-.35, cut=False, clip=True).line(VERGER, 1, (21, 5), (21, 30), lit=-.35, cut=False, clip=True)
-    i.ring(BRIGHT, 16, 19.5, 7, 3.2).oval(BRIGHT, 16, 11.6, 4.2, 3.8).oval(BRONZE, 16, 11.8, 1.9, 1.7, lit=-.2)
+    for s, x in ((-1, 9), (1, 23)):
+        i.rect(CONDUCTOR, x - 6.4, 2, x + 6.4, 30, lit=-.05 if s > 0 else .06)
+        i.rect(FROST, x - 3.4, 5, x + 3.4, 15.4, lit=.15)
+        i.rect(GOLD, x - s * 6.4 - (0 if s > 0 else 2.6), 2, x - s * 6.4 + (2.6 if s > 0 else 0), 30, lit=.1)
+    for s, x in ((1, 12.6), (-1, 19.4)):
+        i.arrowhead(PAPER, x, 22, 6.4, 90 * s, lit=.2)
 
 
 @icon("ability/judgement")
 def _(i):
-    for x, y in ((9, 2), (16, 1.6), (23, 2)):
-        i.line(VERGER, (1.2, 2.4), (x, y), (x, y + 8), lit=.2)
-    i.poly(VERGER, (1.6, 29.6), (6.4, 21.5), (9.2, 26), (16, 23), (22.8, 26), (25.6, 21.5), (30.4, 29.6), lit=.1)
-    i.bell(BRONZE, 16, 4.4, 20, 21.5, lit=.1).line(IRON, 2, (16, 25), (16, 26)).oval(IRON, 16, 27.4, 2.6)
+    # The sign from the last stop, brought down on somebody.
+    i.poly(CONDUCTOR, (1, 30.4), (4.4, 22), (8.6, 26), (11, 19), (16, 24), (21, 19), (23.4, 26), (27.6, 22), (31, 30.4), lit=.22)
+    i.oval(CONDUCTOR, 16, 13.4, 11.6, lit=-.06).oval(DARK, 16, 13.4, 6.4, cut=False)
+    i.rect(PAPER, 1.4, 10, 30.6, 16.8, lit=.15)
+    for x in (6, 12.7, 19.3, 26):
+        i.rect(RED, x - 1.7, 11.8, x + 1.7, 15, cut=False)
 
 
 @icon("ability/whirlwind")
 def _(i):
-    for a in (205, 25):
-        n = 24
-        out = [(16 + 14 * math.cos(math.radians(a + 150 * k / n)), 16 + 14 * math.sin(math.radians(a + 150 * k / n))) for k in range(n + 1)]
-        inn = [(16 + (14 - 5.4 * math.sin(math.pi * min(1, k / float(n) * 1.0) * .5 + .0)) * math.cos(math.radians(a + 150 * k / n)), 16 + (14 - 5.4 * (k / float(n)) ** .6) * math.sin(math.radians(a + 150 * k / n))) for k in range(n, -1, -1)]
-        i.poly(BREAKER, *(out + inn), lit=.05)
-    i.move(turn=40).line(OAK, 2.8, (16, 6), (16, 26), lit=.1)
-    i.poly(IRON, (16.5, 6.4), (20, 5), (25, 3.8), (26, 9), (25, 14.2), (20, 13), (16.5, 11.6), lit=.12).rect(IRON, 14, 6.6, 17.4, 11.4, lit=.2)
+    for a in (200, 20):
+        out = [(16 + 15 * math.cos(math.radians(a + 6 * k)), 16 + 15 * math.sin(math.radians(a + 6 * k))) for k in range(25)]
+        inn = [(16 + (15 - 6 * (k / 24.0) ** .6) * math.cos(math.radians(a + 6 * k)), 16 + (15 - 6 * (k / 24.0) ** .6) * math.sin(math.radians(a + 6 * k))) for k in range(24, -1, -1)]
+        i.poly(SURGEON, *(out + inn), lit=.08)
+    # A pruning saw across the middle of it.
+    i.move(turn=45).rect(CARD, 13.6, 18, 18.4, 27, lit=.1)
+    i.poly(STEEL, (13, 18), (12.6, 6), (16, 3), (19.4, 8), (21.6, 10), (19.4, 11), (21.6, 13), (19.4, 14), (21.6, 16), (19, 18), lit=.2)
 
 
 @icon("ability/blood_rage")
 def _(i):
-    # The palm after an hour on the rope.
-    for x0, y0, x1, y1 in ((10.8, 17, 9, 6.2), (15, 16, 14.8, 3.6), (19.2, 16, 20.2, 4.8), (22.8, 18, 25.2, 8.6)):
-        i.line(BONE, 4.1, (x0, y0), (x1, y1))
-    i.line(BONE, 4.4, (11, 24), (4.6, 16.4))
-    i.blob(BONE, (9, 15), (16, 13.6), (24, 15.6), (24.6, 22), (21, 28.4), (13, 28.8), (9, 23.6), cut=False)
-    for x, y, r in ((11.6, 16.6, 2), (16.2, 15.6, 2.2), (21, 17, 2)):
-        i.oval(BREAKER, x, y, r, lit=.05)
-    i.drop(BREAKER, 17, 18.6, 9.6)
+    for s in (-1, 1):
+        i.line(SURGEON, (3.6, 4.4, 4.6), (16, 14), (16 + s * 5.4, 21), (16 + s * 8, 30), smooth=True, lit=.05 if s < 0 else -.05)
+    i.poly(STEEL, (15, 16), (7, 10), (5.6, 2), (11, 2.6), (17.6, 11), lit=.2).poly(STEEL, (17, 16), (21, 11.6), (25.4, 3.4), (26, 9.6), (20.4, 15), lit=.05)
+    i.oval(STEEL, 16, 14.4, 2.4, lit=.3).drop(BLOOD, 16, 20, 11)
 
 
 @icon("ability/cataclysm")
 def _(i):
-    i.poly(ROCK, (7, 4), (24, 3), (30, 11), (29, 23), (21, 29.4), (8, 28.4), (2, 20), (2.6, 9), lit=.05)
-    for a, l in ((-88, 14), (-30, 15), (28, 14.6), (86, 14), (150, 14.6), (208, 14.6)):
+    # Roots coming up through the paving, six ways at once.
+    i.poly(LEAD, (6, 4), (25, 3), (30.4, 12), (29, 24), (21, 30), (8, 29), (1.6, 20), (2, 9), lit=.1)
+    for a in (-90, -30, 30, 90, 150, 210):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.bolt(BREAKER, (16, 16), (16 + c * l * .4 - s * 1.8, 16 + s * l * .4 + c * 1.8), (16 + c * l * .7 + s * 1.4, 16 + s * l * .7 - c * 1.4), (16 + c * l, 16 + s * l), w=4.6, lit=.08)
-    i.oval(FIRE, 16, 16, 3.6, lit=.35, cut=False)
+        i.line(SURGEON, (5.4, 3.6, .9), (16, 16), (16 + c * 7.4 - s * 1.8, 16 + s * 7.4 + c * 1.8), (16 + c * 16, 16 + s * 16), lit=.08)
+    i.oval(SURGEON, 16, 16, 4.6, lit=.3)
 
 
 @icon("ability/volley")
 def _(i):
-    for a, l in ((-52, 18.4), (52, 18.4), (-27, 27.6), (27, 27.6), (0, 30.4)):
+    for a in (-50, 50, -25, 25, 0):
         r = math.radians(a)
-        big_arrow(i, 16 + 7 * math.sin(r), 32 - 7 * math.cos(r), 16 + l * math.sin(r), 32 - l * math.cos(r), FOWLER)
+        c, s = math.sin(r), -math.cos(r)
+        i.line(PAPER, 1.9, (16 + c * 8, 33 + s * 8), (16 + c * 23, 33 + s * 23), lit=.1)
+        i.arrowhead(CLEANER, 16 + c * 31.4, 33 + s * 31.4, 8.4, a, lit=.12)
 
 
 @icon("ability/vault")
 def _(i):
-    # A limed twig, and what was left of the last thing to sit on it.
-    lime = ramp("#22301c", "#4a6138", "#7f9c5c", "#b3cb8c", "#dbe8bd", "#f8fbe8")
-    i.line(OAK, (3.4, 2.6, 2), (3, 25), (15, 19.5), (29.4, 12), lit=.1).line(OAK, 1.8, (19, 17.4), (22.4, 23), lit=.1)
-    i.blob(lime, (3.4, 22), (9, 18.4), (16, 15.6), (24, 11.4), (27.6, 12.4), (25, 16), (24, 21.4), (22, 17.6), (18.6, 20), (17.6, 28.8), (15.4, 21.6), (11, 23), (9, 29), (7.4, 24.4))
-    i.blob(BONE, (14.6, 17), (11.4, 10), (14, 3), (18.6, 2.6), (20, 8.4), (17.6, 14.6)).line(BONE, 1.1, (15.4, 17.4), (16.6, 4.6), lit=-.4, cut=False)
-    i.line(BONE, 1, (12.6, 8.4), (16.2, 10.6), lit=-.35, cut=False)
+    # The yellow board. Everybody knows the yellow board.
+    i.poly(GOLD, (20, 4), (26, 4), (31, 30), (25, 30), lit=-.25)
+    i.poly(GOLD, (9, 2), (22, 2), (26, 30), (4, 30), lit=.1).rect(DARK, 13, 4, 18, 6, cut=False)
+    i.oval(DARK, 18.4, 10.4, 2.4, cut=False, flat=True)
+    i.line(BLACK, 2.5, (16.6, 13), (13, 18), (18.4, 19.6), (21, 24.6), flat=True, cut=False).line(BLACK, 2, (13, 18), (9.6, 23.6), flat=True, cut=False).line(BLACK, 1.8, (16, 14), (11, 13), flat=True, cut=False)
 
 
 @icon("ability/arrow_storm")
 def _(i):
-    for x, y in ((6, 28.4), (16, 31), (26, 28.4)):
-        arrow(i, x, y - 14.4, x, y, FOWLER, w=1.8)
-    # A pigeon, from below.
-    i.poly(LINEN, (16, 8), (8, 2.4), (1.8, 3), (3, 7.4), (6, 10.4), (12, 13), (16, 13))
-    i.poly(LINEN, (16, 8), (24, 2.4), (30.2, 3), (29, 7.4), (26, 10.4), (20, 13), (16, 13), lit=-.12, cut=False)
-    i.poly(FOWLER, (13.6, 12), (18.4, 12), (20, 18), (16, 16.6), (12, 18), lit=.1)
-    i.oval(LINEN, 16, 9, 3.2, 5.4, lit=.1).oval(FOWLER, 16, 5, 2.6, 2.6, lit=.05)
+    # A bucket off a window cleaner's cradle, and everything that was in it.
+    for x, y in ((6, 30.6), (16, 31.6), (26, 30.6)):
+        i.line(PAPER, 2, (x, y - 14), (x, y - 5), lit=.1).arrowhead(CLEANER, x, y, 7.6, 180, lit=.12)
+    i.ring(STEEL, 16, 5.6, 7.4, 1.6, 180, 360)
+    i.poly(CLEANER, (6.4, 5), (25.6, 5), (23, 17), (9, 17), lit=.05).oval(FROST, 16, 5.4, 9, 2.4, lit=.15)
 
 
 @icon("ability/shadowstep")
 def _(i):
-    # Somebody behind you, in the cheap seats.
-    i.poly(MOURNER, (11.4, 22), (11.4, 9), (16, 1.4), (20.6, 9), (20.6, 22), lit=.2).line(MOURNER, 1.6, (16, 5), (16, 17), lit=-.34, cut=False)
-    i.rect(OAK, 4, 18, 28, 25, lit=.1).line(OAK, 1, (4, 21.6), (28, 21.6), lit=-.35, cut=False, clip=True)
-    for x in (4.8, 27.2):
-        i.rect(OAK, x - 2.6, 14.4, x + 2.6, 30, lit=.2).oval(BRONZE, x, 12.4, 3.2, 3.4, lit=.12)
+    for y, x in ((14, 0), (20, 2), (26, 0)):
+        i.line(MEDIC, (.6, 2.2), (x, y), (9, y), lit=.15)
+    i.ring(MEDIC, 19, 9, 5.4, 2.8, 180, 360, lit=.1)
+    i.poly(MEDIC, (9, 9), (29, 9), (31.4, 28.4), (6.6, 28.4)).rect(MEDIC, 7.4, 12.4, 30.6, 14, lit=-.35, cut=False, clip=True)
+    i.rect(PAPER, 16.8, 15.4, 21.2, 27, lit=.18).rect(PAPER, 13.2, 19, 24.8, 23.4, lit=.18, cut=False)
 
 
 @icon("ability/smoke_veil")
 def _(i):
-    i.blob(MOURNER, (5, 5), (16, 3.6), (27, 5), (26.4, 14), (29, 26), (26, 29.6), (22, 27), (18.6, 30), (14, 27.4), (9.6, 30.2), (6, 27.4), (2.8, 28.4), (5.4, 16))
-    for x0, x1, w in ((9.6, 8, 1.6), (14, 13, 1.8), (18.6, 19.6, 1.8), (22.8, 24.4, 1.6)):
-        i.line(MOURNER, (w * .7, w), (x0, 7), (x1, 26), lit=-.36, cut=False, clip=True)
-    for x0, x1 in ((11.8, 10.8), (21, 22.4)):
-        i.line(MOURNER, 1.1, (x0, 8), (x1, 24), lit=.36, cut=False, clip=True)
-    i.line(BRIGHT, 2.6, (3, 4.6), (29, 4.6)).oval(BRIGHT, 3.2, 4.6, 1.9).oval(BRIGHT, 28.8, 4.6, 1.9)
+    # The curtain round the bed, and whoever is behind it.
+    for x in (12, 20):
+        i.poly(SKIN, (x - 2, 27), (x + 2, 27), (x + 2.6, 31.4), (x - 3, 31.4))
+    i.poly(MEDIC, (4, 5), (28, 5), (29.4, 26.4), (25, 28.4), (21, 26.4), (16, 28.6), (11, 26.4), (7, 28.4), (2.6, 26.4), lit=.02)
+    for x0, x1 in ((9, 7.6), (14.4, 13.6), (19.4, 20), (24, 25.4)):
+        i.line(MEDIC, 1.6, (x0, 7), (x1, 26), lit=-.38, cut=False, clip=True).line(MEDIC, 1.2, (x0 + 2, 7), (x1 + 2.2, 26), lit=.34, cut=False, clip=True)
+    i.line(STEEL, 2.6, (1.6, 4), (30.4, 4), lit=.1)
+    for x in (6, 13, 19, 26):
+        i.oval(STEEL, x, 5, 1.6, lit=.25, cut=False)
 
 
 @icon("ability/death_blossom")
 def _(i):
-    for k in range(14):
-        a = math.radians(k * 360 / 14.0)
-        x, y = 16 + 9.6 * math.cos(a), 14.6 + 9.6 * math.sin(a)
-        i.move(turn=math.degrees(a) + 35, cx=x, cy=y).blob(GRASS, (x, y - 5), (x + 2.8, y), (x, y + 5), (x - 2.8, y), lit=.1 - .1 * (k % 2))
-    i.home()
-    for a in (200, 250, 300, 345):
-        x, y = 16 + 9.6 * math.cos(math.radians(a)), 14.6 + 9.6 * math.sin(math.radians(a))
-        i.oval(MOURNER, x, y, 3.1).oval(MOURNER, x, y, 1.2, lit=.4, cut=False)
-    i.poly(MOURNER, (16, 23), (12.4, 31), (9.2, 29.4), (13.6, 22.6), lit=.12).poly(MOURNER, (16, 23), (19.6, 31), (22.8, 29.4), (18.4, 22.6))
-    i.oval(MOURNER, 16, 23.6, 3.6, 2.6, lit=.2)
+    for k in range(8):
+        a = k * 45 + 22.5
+        c, s = math.sin(math.radians(a)), -math.cos(math.radians(a))
+        i.line(MEDIC, 3, (16 + c * 3, 16 + s * 3), (16 + c * 8.4, 16 + s * 8.4), lit=.06)
+        i.poly(STEEL, (16 + c * 16.4, 16 + s * 16.4), (16 + c * 9 - s * 2.7, 16 + s * 9 + c * 2.7), (16 + c * 7.4, 16 + s * 7.4), (16 + c * 9 + s * 2.7, 16 + s * 9 - c * 2.7), lit=.25 if k % 2 else .1)
+    i.oval(MEDIC, 16, 16, 4.6, lit=.2).oval(RED, 16, 16, 2)
 
 
 @icon("ability/fireball")
 def _(i):
-    i.blob(CHANDLER, (3, 4), (10, 8), (13, 3), (18, 9), (24, 8), (28, 15), (24, 22), (14, 23), (7, 17), (8, 12), lit=-.05)
-    i.blob(CHANDLER, (9, 9), (15, 11), (20, 11), (24, 15), (20, 20), (13, 18), lit=.32, cut=False)
-    i.move(turn=-28, cx=19, cy=20).blob(IRON, (11, 16), (27, 16), (28, 22), (24.6, 28), (19, 29.6), (13.4, 28), (10, 22), lit=.08)
-    i.oval(WAX, 19, 15.6, 8.2, 2.6, lit=.12).oval(IRON, 11.4, 17.4, 1.6, 2, cut=True).oval(IRON, 26.6, 17.4, 1.6, 2)
+    i.flame(16, 15, 15, lean=1.6)
+    i.rect(CARD, 7.4, 10.8, 24.6, 15.4, lit=.12)
+    i.blob(KEEPER, (8, 14.6), (24, 14.6), (28, 19), (27.6, 27), (23, 31), (9, 31), (4.4, 27), (4, 19), lit=.06)
+    i.rect(PAPER, 9, 19.4, 23, 27, lit=.1)
+    i.poly(KEEPER, (16, 20.2), (19, 21.8), (19, 24.8), (16, 26.4), (13, 24.8), (13, 21.8), lit=-.1, cut=False)
 
 
 @icon("ability/flash_step")
 def _(i):
-    i.move(turn=45).rect(WAX, 13.2, 7.4, 18.8, 24.6).line(WAX, 1.2, (14.6, 9), (14.6, 14), lit=.3, cut=False)
-    i.blob(WAX, (13, 8), (12, 12), (13.6, 14), (14.8, 11), (14.8, 8), lit=.1, cut=False)
-    for y, up in ((7.4, 1), (24.6, -1)):
-        i.poly(CHANDLER, *[(16 + x, y - up * v) for x, v in ((0, 10.4), (2.4, 6.4), (3.7, 3), (2.2, .2), (-2.2, .2), (-3.7, 3), (-2.4, 5.4))], lit=.02)
-        i.poly(CHANDLER, *[(16 + x, y - up * v) for x, v in ((0, 6.4), (1.5, 3), (0, .8), (-1.5, 3))], lit=.42, cut=False)
+    for a, b in (((1, 31), (4.4, 27.6)), ((7, 25), (10.4, 21.6))):
+        i.line(PAPER, 2.8, a, b, lit=.1)
+    bee(i, 20, 12, 1.55, 45)
 
 
 @icon("ability/meteor")
 def _(i):
-    i.rope([(16, 1.4), (16, 8)], 2.6, smooth=False)
-    for x in (4.4, 27.6):
-        i.line(IRON, 1.4, (16, 8), (x, 20), lit=.1)
-    i.oval(BRONZE, 16, 21, 13.4, 5, lit=.05).oval(DARK, 16, 20, 9.6, 2.4, lit=-.1)
-    for x, y in ((9, 18), (23, 18), (4.6, 20.4), (27.4, 20.4), (16, 23)):
-        i.rect(WAX, x - 1.6, y - 4, x + 1.6, y + 1).flame(x, y - 4, 8.4, CHANDLER)
-    i.line(CHANDLER, (2.6, .8), (8, 27), (7, 31), lit=.1).line(CHANDLER, (2.6, .8), (24, 27), (25, 31), lit=.1).line(CHANDLER, (3, .8), (16, 27.6), (16, 31.4), lit=.2)
+    i.flame(20, 15, 15, lean=6).flame(12, 13, 12, lean=6)
+    # An old straw skep. There are a great many bees in it and they have been told.
+    for y, w in ((11.4, 5), (15.4, 9), (19.8, 11), (24.4, 11.4), (28.4, 10)):
+        i.line(KEEPER, 5.4, (15 - w + 2, y), (15 + w - 2, y), lit=.06)
+    i.oval(BLACK, 15, 25, 3.8, 3.4, flat=True)
+    for x, y in ((28.6, 20), (27.4, 28.4), (3, 9)):
+        i.oval(GOLD, x, y, 2, 1.6, lit=.25)
 
 
 @icon("ability/chain_lightning")
 def _(i):
-    # The line a ringer follows through a method, with a bell at every turn.
-    i.line(RINGER, 3.4, (24.6, 1.8), (6.6, 10), (25.4, 18.4), (6, 28), lit=.14)
-    for x, y, s in ((8, 3.4, 12.6), (23.6, 11, 13), (9.6, 18.6, 12.6)):
-        i.bell(BRIGHT, x, y, s, s, wire=False)
+    i.bolt(SPARKS, (6, 7), (15.4, 9.4), (11.4, 14.6), (24, 15), w=4, lit=.2).bolt(SPARKS, (25.4, 15), (17, 19.4), (20, 23), (8, 27), w=4, lit=.2)
+    for x, y, r in ((7, 7, 7), (25, 14.4, 6.6), (8, 25, 6.4)):
+        daisy(i, x, y, r, heart=SPARKS)
 
 
 @icon("ability/healing_totem")
 def _(i):
-    for r, l in ((13, -.05), (8.8, .1)):
-        i.ring(RINGER, 16, 19, r, 2.4, 146, 206, lit=l).ring(RINGER, 16, 19, r, 2.4, -26, 34, lit=l)
-    i.line(OAK, (3.4, 4.2, 3), (16, 2.8), (16, 6), (16, 11), lit=.15).oval(BRIGHT, 16, 11.6, 3, 1.8)
-    i.bell(BRIGHT, 16, 9.6, 15.4, 17.4, crown=False).oval(IRON, 16, 28, 2.4)
+    i.cord(DARK, ((22, 24), (28.6, 25), (28.4, 15), (24, 11)), 2.4, lit=.35)
+    i.rect(DARK, 5, 28, 25, 31, lit=.3).rect(SPARKS, 7, 2, 23, 29)
+    i.rect(DARK, 9.4, 4.6, 20.6, 15.8, lit=-.1).heart(BLOOD, 15, 10.4, .34, lit=.25)
+    i.zap(PAPER, 14.8, 17.6, 9.6, lit=.2)
 
 
 @icon("ability/tempest")
 def _(i):
-    i.bolt(STORM, (8, 12), (4.4, 20), (8, 20.6), (3.4, 30), w=4.4).bolt(STORM, (24, 12), (27.6, 20), (24, 20.6), (28.6, 30), w=4.4)
-    i.bell(BRONZE, 16, 10, 15, 18, lit=.12).oval(IRON, 16, 28.8, 2.2)
-    for x, y, r in ((7, 9, 5.4), (25, 9, 5.4), (12.4, 6.4, 5.4), (20, 6.6, 5.2)):
-        i.oval(RINGER, x, y, r, lit=.04, cut=False)
-    i.rect(RINGER, 7, 9, 25, 14, lit=-.14, cut=False)
+    i.poly(DARK, (16, 0), (32, 30.4), (0, 30.4), lit=.25).poly(GOLD, (16, 4.4), (28.4, 28.4), (3.6, 28.4), lit=.12, cut=False)
+    # The man on the sign, and what is happening to him.
+    i.zap(BLACK, 17, 9.4, 18, flat=True, cut=False)
+    for x in (2.4, 29.6):
+        i.bolt(SPARKS, (x, 1), (x + (2.6 if x < 16 else -2.6), 6), (x, 9), (x + (2 if x < 16 else -2), 14), w=3.4, lit=.25)
 
 
-# ---------------------------------------------------------------- Kate, the Curfew Bell
+# ---------------------------------------------------------------- Solar grafts: heat, light and things left out in the sun
 
-@icon("boon/ember_touch")
+@graft("ember_touch", "ember")
 def _(i):
-    i.poly(OAK, (6, 25), (22, 25), (24, 30), (4, 30), lit=.1).line(IRON, 2.6, (13, 25), (13, 17), lit=.1)
-    i.line(BONE, 2.6, (6.4, 20.6), (22.6, 11.6), lit=.1)
-    i.line(IRON, 2.8, (10.4, 15), (15.4, 19.8), lit=.2)
-    i.flame(24, 12, 11.4, lean=1)
-
-
-@icon("boon/kindling")
-def _(i):
-    i.line(OAK, 3, (2.6, 5), (29.4, 5), lit=.15)
-    for x, l in ((7.6, 19), (16, 22.4), (24.4, 19)):
-        i.line(LINEN, 1.4, (x, 5), (x, 11), lit=.1)
-        i.blob(EMBER, (x - 1, 9), (x + 1, 9), (x + 3, 14), (x + 3.3, 6 + l), (x, 8.4 + l), (x - 3.3, 6 + l), (x - 3, 14), lit=.12)
-
-
-@icon("boon/fever_pitch")
-def _(i):
-    for x, h, l in ((6, 9, -2), (26, 9, 2), (11, 11, -1), (21, 11, 1), (16, 9, 0)):
-        i.flame(x, 30.4, h, lean=l)
-    i.poly(BRONZE, (3.4, 22), *([(16 - 12.6 * math.cos(math.radians(a)), 21 - 14 * math.sin(math.radians(a))) for a in range(0, 181, 15)] + [(28.6, 22)]), lit=.12)
-    i.rect(BRONZE, 2.4, 20.4, 29.6, 24, lit=.2).ring(BRIGHT, 16, 7, 3.4, 2, 180, 360)
-    i.line(BRONZE, 1.4, (9, 13), (9, 18), lit=-.3, cut=False).line(BRONZE, 1.4, (16, 12), (16, 18), lit=-.3, cut=False).line(BRONZE, 1.4, (23, 13), (23, 18), lit=-.3, cut=False)
-
-
-@icon("boon/scorched_earth")
-def _(i):
-    for x, y, r in ((5, 27, 2.6), (11, 28.4, 2.4), (17.6, 28, 2.6), (24, 28.4, 2.2)):
-        i.oval(EMBER, x, y, r, r * .85, lit=.08)
-    i.line(OAK, 2.6, (28, 2.6), (13.6, 18.4), lit=.15)
-    i.line(IRON, 3, (6.4, 13.6), (19, 24.4), lit=.12)
-    for x, y in ((6.6, 14), (10.6, 17.4), (14.8, 21), (18.8, 24.2)):
-        i.line(IRON, (2.2, 1.2), (x, y), (x - 3.4, y + 5), lit=.15)
-    i.flame(4, 12, 7).flame(27, 25.6, 7)
-
-
-@icon("boon/combustion")
-def _(i):
-    i.flame(16, 24, 21.6).flame(8.4, 22, 11, lean=-2).flame(23.6, 22, 11, lean=2)
-    i.poly(OAK, (3, 22), (9, 18.6), (23, 18.6), (29, 22), (26.4, 30), (5.6, 30), lit=.06)
-    i.line(BRONZE, 1.8, (16, 20.6), (16, 28), lit=.25, cut=False).line(BRONZE, 1.8, (12, 23.4), (20, 23.4), lit=.25, cut=False)
-
-
-@icon("boon/pyre_heart")
-def _(i):
-    for t, x in ((-24, 0), (24, 0), (0, 0)):
-        i.move(turn=t, cx=16, cy=29).rect(WAX, 13.2, 14, 18.8, 29).flame(16, 14, 12)
-    i.home().line(EMBER, 3.6, (10, 25.4), (22, 25.4), lit=-.05)
-
-
-@icon("boon/wildfire")
-def _(i):
-    # One candle lit from the next.
-    i.rect(WAX, 4, 14, 11, 30).line(DARK, 1.4, (7.5, 14), (7.5, 11.6)).flame(7.5, 13.4, 12.4, lean=3)
-    i.home().move(turn=-52, cx=26, cy=20).rect(WAX, 22.6, 9, 29.4, 26).line(DARK, 1.4, (26, 9), (26, 6.6))
-    i.home().flame(16.4, 14.4, 11.4, lean=-2)
-
-
-@icon("boon/phoenix_down")
-def _(i):
-    for a in range(-80, 81, 32):
-        r = math.radians(a)
-        i.line(EMBER, (2.4, .8), (16 + 9 * math.sin(r), 17 - 9 * math.cos(r)), (16 + 15 * math.sin(r), 17 - 15 * math.cos(r)), lit=.28)
-    i.flame(16, 24, 19.6)
-    i.poly(IRON, (5, 21), (27, 21), (23, 27), (9, 27), lit=.12).line(IRON, 2.2, (11, 27), (8, 30.4)).line(IRON, 2.2, (21, 27), (24, 30.4)).line(IRON, 2.6, (4.6, 21), (27.4, 21), lit=.2)
-
-
-# ---------------------------------------------------------------- Old Wen, the Passing Bell
-
-@icon("boon/rime_edge")
-def _(i):
-    i.blob(FROST, (2, 30), (3, 24.6), (9, 21.6), (16, 23), (23, 21.4), (29, 25), (30, 30), lit=.02)
-    i.move(turn=16, cy=20).line(OAK, 2.8, (16, 2), (16, 15), lit=.15).line(OAK, 2.8, (12, 1.6), (20, 1.6), lit=.2)
-    i.poly(IRON, (10.6, 13), (21.4, 13), (21.4, 21), (18, 24), (16.6, 21), (14.4, 25), (12.6, 21.6), (10.6, 22.4), lit=.15)
-    i.home().line(FROST, 1.4, (15, 25), (11, 27), (13, 30), lit=-.4, cut=False).line(FROST, 1.4, (15, 25), (20, 27.6), lit=-.4, cut=False)
-
-
-@icon("boon/brittle")
-def _(i):
-    for x in (6, 12, 18, 24):
-        i.line(FROST, 3.4, (x + .6, 4.6), (x - .4, 27.4), lit=.05)
-    i.line(FROST, 3.6, (2.8, 24), (29.2, 8.4), lit=.25)
-
-
-@icon("boon/permafrost")
-def _(i):
-    i.rect(ROCK, 4, 24, 28, 29.6, lit=.1).rect(ROCK, 2.4, 21, 29.6, 25, lit=.22)
-    i.blob(FROST, (3, 21.6), (3.4, 14), (7, 10.4), (10.6, 13), (15, 13.4), (21, 15.4), (25, 11.6), (28, 14), (29, 21.6), lit=.1)
-    for x0, y0, x1, y1 in ((9.6, 14, 8.4, 20), (14.6, 15, 15, 20.4), (20.4, 16.6, 20.8, 20.6)):
-        i.line(FROST, 1.2, (x0, y0), (x1, y1), lit=-.3, cut=False)
-    i.poly(FROST, (6, 21), (8.6, 21), (7.4, 27.4)).poly(FROST, (13, 21), (16, 21), (14.6, 29.4)).poly(FROST, (21, 21), (24.6, 21), (22.8, 28.4))
-
-
-@icon("boon/glacial_shell")
-def _(i):
-    i.rect(ROCK, 12.6, 18, 19.4, 27).rect(ROCK, 8, 26, 24, 30, lit=.15)
-    i.poly(ROCK, (4, 12.6), (28, 12.6), (25, 19), (20, 21), (12, 21), (7, 19), lit=.12)
-    i.poly(FROST, (5, 13), (6, 7), (10, 8.4), (13, 2.4), (17, 6), (21, 1.8), (23, 7.6), (26.4, 6), (27, 13), lit=.15)
-    for x, l in ((6.4, 6), (11, 9), (16, 6), (21, 9.6), (25.6, 6)):
-        i.poly(FROST, (x - 1.7, 12.6), (x + 1.7, 12.6), (x, 12.6 + l), lit=.12)
-
-
-@icon("boon/hoarfrost_step")
-def _(i):
-    for x, y, t in ((10, 21.6, -12), (22, 10.6, -12)):
-        i.home().move(turn=t, cx=x, cy=y)
-        i.blob(FROST, (x, y - 8.6), (x + 4, y - 6), (x + 3.4, y), (x + 2.2, y + 2), (x - 2.2, y + 2), (x - 3.8, y - 1), (x - 3.4, y - 6.6), lit=.08)
-        i.blob(FROST, (x - 2.4, y + 4), (x + 2.6, y + 4), (x + 2.6, y + 7.4), (x, y + 8.8), (x - 2.6, y + 7.4), lit=.08)
-        for k in (-5.4, -2.6):
-            i.line(FROST, 1.1, (x - 2.2, y + k), (x + 2.2, y + k), lit=-.35, cut=False)
-    i.home()
-    for x, y in ((25, 24.6), (6, 6.6)):
-        for a in (0, 60, 120):
-            c, q = math.cos(math.radians(a)) * 3.6, math.sin(math.radians(a)) * 3.6
-            i.line(FROST, 1.3, (x - c, y - q), (x + c, y + q), lit=.25, cut=False)
-
-
-@icon("boon/shatter")
-def _(i):
-    i.bell(FROST, 16, 2.4, 25, 26, lit=.06)
-    i.hole((17, 11), (13.6, 17), (17.4, 20), (12.4, 31), (20, 31), (21.4, 20.6), (17.8, 17.6), (19.6, 12.6))
-    i.poly(FROST, (15.4, 24.4), (18.8, 22.6), (18, 28.6), lit=.2).poly(FROST, (25.6, 5), (30, 7), (26.6, 10), lit=.2).poly(FROST, (4, 7), (7.4, 4.4), (7.4, 9.4), lit=.2)
-
-
-@icon("boon/cold_snap")
-def _(i):
-    i.bell(FROST, 16, 1.8, 27, 27, wire=False).oval(IRON, 16, 29, 2)
-    d = "#1d3640"
-    i.line(d, 2.2, (11, 12), (11, 22), flat=True, cut=False).line(d, 2.2, (14.8, 12), (20.6, 22), flat=True, cut=False).line(d, 2.2, (20.6, 12), (14.8, 22), flat=True, cut=False)
-
-
-@icon("boon/absolute_zero")
-def _(i):
-    i.oval(BRONZE, 16, 14, 13, lit=.08).oval(FROST, 16, 14, 10.2, lit=.2)
-    for a in range(0, 360, 90):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.line(FROST, 1.6, (16 + c * 8.4, 14 + q * 8.4), (16 + c * 6.6, 14 + q * 6.6), lit=-.4, cut=False)
-    i.line("#14242b", 2.2, (16, 14), (16, 7), flat=True, cut=False).line("#14242b", 2.2, (16, 14), (11.8, 10.6), flat=True, cut=False)
-    for x, l in ((7, 6.4), (11.6, 8), (16, 5), (20.6, 8.6), (25, 6)):
-        t = 14 + math.sqrt(max(0, 13 * 13 - (x - 16) ** 2)) - 1.4
-        i.poly(FROST, (x - 2, t), (x + 2, t - (.4 if x > 16 else 0)), (x, min(31, t + l)), lit=.18)
-
-
-# ---------------------------------------------------------------- Fulgar, the Storm Bell
-
-@icon("boon/static_charge")
-def _(i):
-    i.line(IRON, 2.2, (16, 20), (16, 30.4), lit=.1).line(IRON, 2, (4, 24), (28, 24), lit=.15).poly(IRON, (31, 24), (26, 21), (26, 27), lit=.2)
-    i.blob(STORM, (3, 8), (5, 3), (9, 4.4), (11, 10), (15, 12.6), (18.4, 9), (19.6, 4), (23.4, 3.2), (25, 7), (24, 13), (20.6, 19), (15, 21), (9, 19), (6, 13.6), lit=.04)
-    i.poly(STORM, (25, 5.6), (29.6, 7.4), (25, 8.6), lit=.25).blob(RED, (20, 3.6), (21, .9), (22.6, 2.4), (24.4, 1), (24.8, 4)).blob(RED, (23.4, 9), (25.4, 9.4), (24.4, 12.6))
-    i.oval("#1a1408", 22.6, 6, .9, flat=True, cut=False).line(STORM, 1.3, (10, 14), (14, 16.4), (18, 14), lit=-.36, cut=False)
-
-
-@icon("boon/conductor")
-def _(i):
-    for x, k in ((5.4, .52), (13, .76), (24, 1.02)):
-        i.poly(STORM, *[(x + (a - 5) * k, 30 + (b - 28) * k) for a, b in ((7, 0), (0, 15.6), (4.4, 15.6), (2, 28), (10.6, 11.4), (6, 11.4), (11, 0))], lit=.04)
-
-
-@icon("boon/tailwind")
-def _(i):
-    i.line(OAK, 2.6, (6, 30.4), (13, 2), lit=.1).line(OAK, 2.6, (18, 30.4), (25, 2), lit=.1)
-    for k in range(5):
-        x, y = 7 + k * 1.55, 26.4 - k * 5.8
-        i.line(OAK, 2.2, (x, y), (x + 12, y), lit=.15)
-    i.blob(STORM, (17, 3), (25, 3), (25.4, 11), (25, 14.4), (30, 17), (30, 21), (16, 21), (15.6, 16), lit=.08).line(BRONZE, 2, (16, 21.6), (29.8, 21.6), lit=-.1)
-    i.line(STORM, 1.4, (17.4, 7), (25, 7), lit=-.34, cut=False)
-
-
-@icon("boon/quickened")
-def _(i):
-    i.ring(STORM, 16, 14, 13.2, 2.8, 160, 385, lit=.1).poly(STORM, (22.6, 19.6), (31, 17), (28.8, 25.4), lit=.2)
-    i.move(turn=128, cx=16, cy=14, scale=.86).bell(BRONZE, 16, 3, 18, 20, lit=.12).oval(IRON, 16, 24, 2.4)
-
-
-@icon("boon/arc_reach")
-def _(i):
-    i.rope([(9, 1.4), (13, 8), (8, 15), (12.4, 23), (9.4, 30.6)], 4.4)
-    i.bolt(STORM, (22, 2), (16.4, 10), (22, 11.6), (15.6, 20), (22.4, 21), (17, 30.4), w=4.4, lit=.05)
-    for x, y in ((27, 9), (27.4, 21), (3.4, 23)):
-        i.drop(FROST, x, y - 3, 6, lit=.1)
-
-
-@icon("boon/thunderstep")
-def _(i):
-    i.poly(ROCK, (16, 2), (22, 16), (24, 16), (24, 30), (8, 30), (8, 16), (10, 16), lit=.1).poly(DARK, (13.6, 30), (13.6, 24), (16, 21.4), (18.4, 24), (18.4, 30), lit=-.2)
-    i.bolt(STORM, (25, 1.4), (17, 9), (21.6, 11), (12.6, 18), (17.4, 19.6), (8, 29), w=5, lit=.08)
-
-
-@icon("boon/overload")
-def _(i):
+    i.oval(EMBER, 16, 16, 6.4, lit=.22)
     for k in range(8):
-        a = math.radians(k * 45 - 90)
-        x, y = 16 + 12 * math.cos(a), 16 + 12 * math.sin(a)
-        i.bell(BRIGHT if k == 0 else BRONZE, x, y - 4, 7.4, 7.6, wire=False, lit=.1)
-    i.poly(STORM, (18.6, 7.4), (11, 17.4), (15.4, 17.4), (13, 25), (21.4, 14.4), (16.8, 14.4), lit=.1)
+        a = math.radians(k * 45)
+        i.line(EMBER, 2.8, (16 + 9 * math.cos(a), 16 + 9 * math.sin(a)), (16 + 11.6 * math.cos(a), 16 + 11.6 * math.sin(a)), lit=.3)
 
 
-@icon("boon/stormlord")
+@graft("kindling", "ember")
 def _(i):
-    i.poly(STORM, (12, 1.6), (4, 11.6), (8.6, 12.4), (6.6, 17.4), (15, 9), (10.6, 8.4), (16.4, 1.6), lit=.08)
-    i.poly(STORM, (26, 2.4), (17.6, 10.6), (22.4, 11.4), (18, 18.4), (28.4, 9), (24, 8.2), (30, 2.8), lit=.02)
-    i.bell(BRIGHT, 16, 12.6, 20, 17, lit=-.04).oval(IRON, 16, 30, 1.8)
+    # A window box doing far too well.
+    i.line(LEAF, 2.4, (16, 22), (16, 10), lit=.1).leaf(LEAF, 16, 17, 10, -62, lit=.15).leaf(LEAF, 16, 17, 10, 62, lit=.05)
+    daisy(i, 16, 8.4, 6.4, EMBER, SOIL)
+    i.poly(COPPER, (5.6, 20.4), (26.4, 20.4), (24, 28), (8, 28), lit=.12)
 
 
-# ---------------------------------------------------------------- Tocsin, the Alarm Bell
-
-@icon("boon/leech")
+@graft("fever_pitch", "ember")
 def _(i):
-    i.drop(BLOOD, 16, 1.6, 12, lit=.08)
-    i.poly(IRON, (2.6, 16), (29.4, 16), (27, 24), (21, 29.4), (11, 29.4), (5, 24), lit=.18)
-    i.oval(IRON, 16, 16.4, 13.6, 4, lit=.25).oval(BLOOD, 16, 16.8, 10.8, 2.6, lit=.05, cut=True)
+    # Bulb, blown.
+    i.oval(PAPER, 16, 12.6, 8, lit=.12).poly(PAPER, (10.6, 17), (21.4, 17), (19.4, 22), (12.6, 22), cut=False)
+    i.line(DARK, 1.6, (12.4, 13), (15, 9), (17, 14.6), (19.8, 10), cut=False)
+    i.rect(STEEL, 12, 22, 20, 28, lit=.05).line(STEEL, 1, (12, 25), (20, 25), lit=-.35, cut=False)
+    i.poly(EMBER, (24, 4), (25.6, 8), (30, 9), (26, 11), (25.4, 15), (23, 11.6), (19, 11), (22.4, 8.4), lit=.3)
 
 
-@icon("boon/open_wounds")
+@graft("scorched_earth", "ember")
 def _(i):
-    i.rect(LINEN, 12, 5, 20, 27, lit=.1)
-    for y in (4, 11.6, 19.2, 26.8):
-        i.poly(BLOOD, (11, y + 5.4), (21, y), (21, y + 4), (11, y + 9.4), cut=False, clip=True, lit=.05)
-    i.oval(BRONZE, 16, 4, 5.2, 3.4, lit=.2).rect(BRONZE, 10.4, 26, 21.6, 30, lit=.12)
-    i.drop(BLOOD, 26, 15, 8, lit=.08).drop(BLOOD, 6, 9, 7, lit=.08)
+    # A footprint that is still alight.
+    i.move(turn=12, cx=15, cy=18).oval(EMBER, 15, 17, 5.4, 7, lit=.28).oval(EMBER, 15, 27.4, 4, 3.4, lit=.2).home()
+    i.flame(19.4, 10.4, 10, lit=.1).flame(11, 11.4, 6, lit=.1)
 
 
-@icon("boon/transfusion")
+@graft("combustion", "ember")
 def _(i):
-    i.ring(LINEN, 16, 6, 4, 1.6, 180, 360).rect(OAK, 4, 6.4, 28, 30, lit=.08).rect(DARK, 7, 9.4, 25, 27, lit=.02)
-    for y, r in ((13, LINEN), (18.4, LINEN), (23.8, LINEN)):
-        i.line(r, 1.4, (15.4, y), (22.6, y), lit=.05, cut=False)
-        i.line(BLOOD, 2, (8.8, y - .4), (10.4, y + 1.6), (13.4, y - 2.6), lit=.14, cut=False)
+    # The heap goes up.
+    i.flame(11, 19, 13, lean=-2).flame(21, 19, 13, lean=2).flame(16, 20, 18)
+    i.blob(SOIL, (4, 27), (9, 20), (16, 17.6), (23, 20), (28, 27), (16, 29), lit=.14)
+    i.leaf(LEAF, 10, 25, 7, 60, lit=.15).oval(RED, 21, 24, 2.4, lit=.1)
 
 
-@icon("boon/frenzy")
+@graft("pyre_heart", "ember")
 def _(i):
-    i.blob(BLOOD, (3, 24), (8, 25), (15, 21.6), (21, 13.6), (18, 3), (28.6, 13), (24, 22), (16, 28.4), (7, 30), (3.4, 28), lit=.05)
-    i.line(BRIGHT, 3, (17.4, 3.4), (29, 13.6), lit=.05)
-    i.line(BRIGHT, 2.6, (12.4, 22), (15.6, 28.4), lit=.05)
-    for a in (-72, -45, -18):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.line(BLOOD, 2, (24 + c * 4, 7.6 + q * 4), (24 + c * 7.6, 7.6 + q * 7.6), lit=.25, cut=False)
+    i.poly(STEEL, (6, 10.4), (16, 3), (26, 10.4), lit=.2)
+    i.rect(STEEL, 14.4, 17, 17.6, 28, lit=.08).poly(STEEL, (9.6, 30), (12, 26), (20, 26), (22.4, 30))
+    i.rect(EMBER, 9.4, 10.4, 22.6, 18, lit=.24)
+    for x in (12.4, 16, 19.6):
+        i.line(EMBER, 1.2, (x, 11.4), (x, 17), lit=-.3, cut=False)
 
 
-@icon("boon/crimson_pact")
+@graft("wildfire", "ember")
 def _(i):
-    i.move(turn=180, cx=16, cy=13).bell(BLOOD, 16, 1.4, 25, 23.4)
-    i.home().oval(BLOOD, 16, 2.8, 12.4, 2.4, lit=-.3).oval(IRON, 16, 3.4, 2.6, 2.2, lit=.2)
-    i.drop(BLOOD, 5, 6.6, 8, lit=.16).drop(BLOOD, 27, 6, 10, lit=.16).drop(BLOOD, 16, 22.4, 8.6, lit=.16)
+    # A clipped hedge, well alight at one end and curious about the other.
+    i.flame(23.6, 17, 14, lean=-1.4).flame(17, 16.4, 9)
+    i.rect(LEAF, 4, 15.4, 28, 27.4, lit=.04)
+    for x, y in ((8, 19), (14, 23), (11, 25), (19, 19.4), (7, 24)):
+        i.oval(LEAF, x, y, 1.4, lit=.35, cut=False)
+    i.poly(EMBER, (21, 15.4), (28, 15.4), (28, 25), (25.4, 20.4), (23.6, 22), lit=.15)
 
 
-@icon("boon/last_stand")
+@graft("phoenix_down", "ember")
 def _(i):
-    i.rope([(16, 1.4), (16, 10)], 4.4, smooth=False).line(WOOL, 1.6, (16, 9), (16, 20), lit=.2)
-    for x, y in ((12.4, 13), (19.6, 13.4), (13.8, 15)):
-        i.line(ramp("#5e4a30", "#8a7048", "#b3976a", "#d3bb8c"), 1.4, (16 + (x - 16) * .4, 9), (x, y), cut=False)
-    i.blob(BLOOD, (13.6, 18), (18.4, 18), (20.6, 21), (20.6, 27), (18.6, 30.4), (13.4, 30.4), (11.4, 27), (11.4, 21), lit=.08)
-    for y in (22, 26):
-        i.line(LINEN, 1.8, (10.6, y + 1), (21.4, y - 1), lit=.05, cut=False, clip=True)
+    # Cut down to a stump. It has come up again.
+    i.poly(SOIL, (3.6, 29), (6, 24.4), (26, 24.4), (28.4, 29), lit=.15)
+    i.rect(CARD, 9.4, 18, 22.6, 26, lit=-.05).oval(CARD, 16, 18, 6.6, 2.4, lit=.25)
+    i.line(LEAF, 2.6, (16, 18), (16, 9), lit=.2).leaf(LEAF, 16, 14, 10, -58, lit=.2).leaf(LEAF, 16, 14, 10, 58, lit=.1)
+    i.flame(16, 10.6, 10.6)
 
 
-@icon("boon/hemorrhage")
+# ---------------------------------------------------------------- Coolant grafts: cold air, ice and appliances
+
+@graft("rime_edge", "frost")
 def _(i):
-    for a in (-90, -18, 54, 126, 198):
-        i.home().move(turn=a + 90 + 180, cx=16, cy=16.6).drop(BLOOD, 16, 20.8, 10, lit=.1)
-    i.home().oval(BLOOD, 16, 16.6, 6.4, lit=.12).oval(BRIGHT, 16, 16.6, 2.6, lit=.1)
+    # A draught, under a door.
+    i.cord(FROST, ((5, 11.6), (18, 11.6), (22.4, 8), (18.6, 5.4), (16, 8)), 2.8, lit=.24)
+    i.cord(FROST, ((4, 17), (24, 17), (28, 13.4), (24.6, 11)), 2.8, lit=.3)
+    i.cord(FROST, ((6, 22.4), (17, 22.4), (21, 25.6), (17.6, 28), (15, 26)), 2.8, lit=.2)
 
 
-def fist(i, r, x, y, k=1.0):
-    """Closed round something upright."""
-    for n in range(4):
-        i.line(r, 3.5 * k, (x - 4 * k, y + n * 3.3 * k), (x + 4 * k, y + (n * 3.3 - .4) * k), lit=.08)
-    i.line(r, 3.6 * k, (x + 4.4 * k, y + 9 * k), (x + 1 * k, y - 2.4 * k), lit=.16)
-
-
-@icon("boon/undying_rage")
+@graft("brittle", "frost")
 def _(i):
-    i.rope([(16, 1.4), (16, 30.6)], 3.6, smooth=False)
-    i.blob(BLOOD, (13, 3), (19, 3), (20.4, 7), (20.4, 25), (19, 29), (13, 29), (11.6, 25), (11.6, 7), lit=.05)
-    for y in (6, 27):
-        i.line(LINEN, 2, (11, y + 1), (21, y - 1), cut=False, clip=True)
-    fist(i, BONE, 15.4, 11.4, 1.25)
+    # A leaf, snapped clean through.
+    i.move(dx=-1.4, dy=1.8, turn=-10).poly(FROST, (16, 30), (9, 25), (7, 18), (12, 20), (16, 16.6), (21, 19.6), (25, 17), (23, 25), lit=.24).line(FROST, 1.6, (16, 29), (16, 18), lit=-.25, cut=False).home()
+    i.move(dx=2.4, dy=-1.4, turn=14).poly(FROST, (7, 15.4), (12, 17.4), (16, 14), (21, 17), (25, 14), (22.4, 7), (16, 1.6), (9.6, 7), lit=.32).line(FROST, 1.6, (16, 14.4), (16, 4), lit=-.2, cut=False).home()
 
 
-# ---------------------------------------------------------------- Dumb Mary, the Muffled Bell
-
-@icon("boon/hex")
+@graft("permafrost", "frost")
 def _(i):
-    i.poly(VOID, (15, 13), (5, 28), (9, 28), (11.4, 30.4), (18, 15), lit=-.08).poly(VOID, (17, 13), (27, 28), (23, 28), (20.6, 30.4), (14, 15), lit=-.14)
-    i.blob(VOID, (15.4, 12), (8, 4), (2.4, 5), (2.6, 13), (7, 16.4), lit=.06).blob(VOID, (16.6, 12), (24, 4), (29.6, 5), (29.4, 13), (25, 16.4))
-    i.blob(VOID, (12, 11.4), (7, 8.4), (5.4, 11), (8, 13), lit=-.34, cut=False).blob(VOID, (20, 11.4), (25, 8.4), (26.6, 11), (24, 13), lit=-.38, cut=False)
-    i.blob(VOID, (13, 9), (19, 9), (19.6, 12.6), (18.6, 16), (13.4, 16), (12.4, 12.6), lit=.2)
+    # A fridge. The magnet says somebody loves it.
+    i.rect(FROST, 8, 2.6, 24, 29, lit=.24).line(FROST, 1.4, (8, 11.6), (24, 11.6), lit=-.42, cut=False)
+    i.line(STEEL, 1.8, (21, 5.4), (21, 9.4), lit=-.15, cut=False).line(STEEL, 1.8, (21, 14), (21, 20.4), lit=-.15, cut=False)
+    i.heart(RED, 13, 17.4, .26).flake(FROST, 13, 7, 3, 1.2, barbs=False, lit=-.3)
 
 
-@icon("boon/assassinate")
+@graft("glacial_shell", "frost")
 def _(i):
-    # A clapper with a rag round it.
-    i.move(turn=38).line(IRON, 3, (16, 1.4), (16, 20), lit=.15).ring(IRON, 16, 1.8, 2.4, 1.8, lit=.15)
-    i.blob(VOID, (16, 14.4), (22, 17), (24, 23), (21, 28.6), (16, 30.4), (11, 28.6), (8, 23), (10, 17), lit=.08)
-    for y in (19, 23, 27):
-        i.line(VOID, 1.3, (8.4, y + 1.4), (23.6, y - 1.4), lit=-.38, cut=False, clip=True)
-    i.poly(VOID, (13, 15.4), (19, 15.4), (18.4, 12.4), (23.4, 9.4), (21, 7.6), (16, 11), (11, 7.6), (8.6, 9.4), (13.6, 12.4), lit=.2)
+    # A padded coat with nobody in it.
+    i.poly(BLUE, (12, 7), (2, 18), (6.6, 23), (13, 16), lit=.2).poly(BLUE, (20, 7), (30, 18), (25.4, 23), (19, 16), lit=.05)
+    i.poly(BLUE, (10.4, 7), (21.6, 7), (23.4, 28.6), (8.6, 28.6), lit=.12)
+    i.line(PAPER, 2.6, (9.4, 28), (22.6, 28), lit=.15).line(PAPER, 2.2, (16, 9), (16, 27), lit=.1, cut=False)
+    i.blob(PAPER, (8.4, 6), (16, 1.6), (23.6, 6), (21, 10.6), (16, 12.4), (11, 10.6), lit=.16).oval(BLACK, 16, 6.6, 3.2, 2.4, flat=True, cut=False)
 
 
-@icon("boon/entropy")
+@graft("hoarfrost_step", "frost")
 def _(i):
-    i.poly(ROCK, (16, 22), (23, 30.4), (9, 30.4), lit=.1)
-    i.move(turn=192, cx=16, cy=12).bell(VOID, 16, 1, 23, 20.6)
-    i.home().move(turn=12, cx=16, cy=12).oval(VOID, 16, 2.8, 11.2, 2.2, lit=-.3).oval(IRON, 17.4, 3.4, 2.4, 2, lit=.25)
-    i.home().ring(VOID, 16, 14, 14.6, 1.8, -28, 12, lit=.3).ring(VOID, 16, 14, 14.6, 1.8, 168, 208, lit=.3)
+    # Where somebody's feet went from under them.
+    i.cord(FROST, ((3, 29), (11, 24), (9, 19), (17, 14.6)), (4.4, 4, 3.4, 2.6), lit=.34)
+    i.move(turn=38, cx=20, cy=11).blob(RED, (15, 2), (20.4, 2), (21, 8.4), (28, 10), (28.6, 14.4), (15, 14.4), lit=.12).rect(PAPER, 14.4, 13.6, 28.8, 16.8, lit=.15)
 
 
-@icon("boon/phase")
+@graft("shatter", "frost")
 def _(i):
-    # Two bells changing places and back again.
-    i.line(LINEN, 3.6, (25, 30.4), (25, 25), (7, 16), (25, 7), (25, 1.6), lit=-.12)
-    i.line(VOID, 5, (7, 30.4), (7, 25), (25, 16), (9.6, 8.4), lit=.1)
-    i.poly(VOID, (1.6, 10.6), (7, .8), (14.6, 7), lit=.25)
+    i.rect(COPPER, 1.6, 12, 12, 20, lit=.1).rect(COPPER, 20, 12, 30.4, 20)
+    i.rect(COPPER, 10, 10.4, 13, 21.6, lit=.2).rect(COPPER, 19, 10.4, 22, 21.6, lit=.1)
+    for a, l in ((-90, 13), (-58, 11), (-122, 11), (90, 13), (58, 11), (122, 11)):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        i.poly(FROST, (16 + c * l, 16 + s * l), (16 - s * 2.8 + c * 3, 16 + c * 2.8 + s * 3), (16 + s * 2.8 + c * 3, 16 - c * 2.8 + s * 3), lit=.32)
+    i.oval(FROST, 16, 16, 3.6, lit=.4)
 
 
-@icon("boon/reaper")
+@graft("cold_snap", "frost")
 def _(i):
-    # Two pennies on a covered face.
-    i.blob(VOID, (16, 1.6), (25, 4.6), (28.4, 13), (27, 22), (22, 29), (16, 30.6), (10, 29), (5, 22), (3.6, 13), (7, 4.6), lit=.02)
-    i.line(VOID, 1.4, (16, 15), (15, 20), (17, 21), lit=-.36, cut=False).line(VOID, 1.4, (12, 25), (20, 25), lit=-.36, cut=False)
-    for x in (9.8, 22.2):
-        i.oval(BRIGHT, x, 13.4, 5, lit=-.02).ring(BRONZE, x, 13.4, 2.6, 1, lit=-.05, cut=False)
+    # The ninth tick on the engineer's sheet.
+    i.rect(PAPER, 7, 5, 25, 29, lit=.1).rect(STEEL, 12, 2.6, 20, 7, lit=.15)
+    for k in range(8):
+        x, y = 10.4 + (k % 4) * 3.8, 10.6 + (k // 4) * 5
+        i.rect(STEEL, x - 1.1, y - 1.1, x + 1.1, y + 1.1, lit=-.25, cut=False)
+    i.line(FROST, 3.4, (11, 22), (15, 26.4), (28, 13), lit=.12)
 
 
-@icon("boon/null_field")
+@graft("absolute_zero", "frost")
 def _(i):
-    i.line(OAK, 2, (30, 2), (20, 11), lit=.1).poly(RED, (30.6, 1), (30.6, 6), (27, 8), (24.4, 5.4), (26, 1.4))
-    i.oval(VOID, 14, 18, 12, lit=.05)
-    for x0, y0, x1, y1, x2, y2 in ((3.6, 14, 11, 9.4, 21, 9.4), (2.6, 19, 12, 13, 24.4, 13.4), (4, 24, 13, 18, 25.6, 18), (8, 27.6, 15, 23, 24, 23.4)):
-        i.line(VOID, 1.3, (x0, y0), (x1, y1), (x2, y2), smooth=True, lit=-.36, cut=False, clip=True)
-    i.line(VOID, 1.8, (22, 27), (26, 29.4), (30, 27.6), smooth=True, lit=.2)
+    # A sign on a string, iced over.
+    i.line(STEEL, 1.4, (16, 3), (7, 11)).line(STEEL, 1.4, (16, 3), (25, 11))
+    i.rect(FROST, 3, 10.4, 29, 22, lit=.26)
+    for x, h in ((5, 5), (9, 8), (13.4, 4.4), (18, 9), (22.4, 5), (26.6, 7)):
+        i.poly(FROST, (x - 2, 21.6), (x + 2, 21.6), (x, 21.6 + h), lit=.3, cut=False)
+    i.line(FROST, 2.2, (10.6, 13), (21.4, 19.6), lit=-.45, cut=False).line(FROST, 2.2, (21.4, 13), (10.6, 19.6), lit=-.45, cut=False)
 
 
-@icon("boon/singularity")
+# ---------------------------------------------------------------- Current grafts: wiring nobody has signed off
+
+@graft("static_charge", "storm")
 def _(i):
-    # Lychgate, both leaves open, dark inside.
-    i.rect(DARK, 7, 12, 25, 28, lit=-.35).oval(VOID, 16, 19, 6.4, lit=-.08, cut=False).oval(VOID, 16, 19, 3.6, lit=.25, cut=False).oval(VOID, 16, 19, 1.6, lit=.45, cut=False)
-    i.poly(OAK, (4, 11), (9.6, 13.4), (9.6, 26), (4, 30.4), lit=.12).poly(OAK, (28, 11), (22.4, 13.4), (22.4, 26), (28, 30.4), lit=.02)
-    i.poly(VOID, (16, 1.4), (31, 11), (28.6, 14), (16, 6.4), (3.4, 14), (1, 11), lit=.12)
+    # The plug is not quite in.
+    i.cord(DARK, ((3, 29), (9, 28), (9, 23)), 3, lit=.45)
+    i.move(turn=45, cx=14, cy=18).rect(PAPER, 7.6, 16, 20.4, 25, lit=.14).rect(STEEL, 9.2, 9.4, 12.2, 16, lit=.25).rect(STEEL, 15.8, 9.4, 18.8, 16, lit=.2).home()
+    i.zap(STORM, 25.4, 1, 13.4, lit=.35)
 
 
-@icon("boon/echoes")
+@graft("conductor", "storm")
 def _(i):
-    i.move(dx=7, dy=-1.4).bell(VOID, 16, 2.4, 17, 19.6, lit=-.2, wire=False)
-    i.home().move(dx=3, dy=1).bell(VOID, 16, 3, 18.6, 21, lit=-.02, wire=False)
-    i.home().bell(VOID, 12.4, 5, 21, 23, lit=.12).oval(LINEN, 12.4, 28.6, 2.6, lit=.1)
+    # The bill, rising.
+    for x, h in ((7.4, 5), (13.2, 9), (19, 14)):
+        i.rect(STORM, x - 2.2, 26 - h, x + 2.2, 26, lit=.12)
+    i.zap(STORM, 25, 3, 21, lit=.32)
 
 
-# ---------------------------------------------------------------- Harrow, the Tenor
-
-@icon("boon/ironhide")
+@graft("tailwind", "storm")
 def _(i):
-    i.poly(EARTH, (9, 3), (29, 7), (23, 26), (3, 22), lit=.12).poly(EARTH, (3, 22), (23, 26), (23, 30), (3, 26), lit=-.2).poly(EARTH, (23, 26), (29, 7), (29, 11), (23, 30), lit=-.32)
-    i.poly(EARTH, (11.4, 6), (25.8, 9), (21.4, 23), (6.8, 20), lit=-.12).poly(EARTH, (12.6, 7.6), (24, 10), (20.4, 21.4), (8.8, 19), lit=.16, cut=False)
-    i.line(EARTH, 1.6, (17.8, 10), (14.8, 19.4), lit=-.3, cut=False).line(EARTH, 1.6, (13.6, 11.8), (20.6, 13.4), lit=-.3, cut=False)
+    # A moving walkway, with the arrows it runs on.
+    i.poly(DARK, (6, 26), (12, 9), (20, 9), (26, 26), lit=.12)
+    for x0, x1 in ((3.6, 11), (28.4, 21)):
+        i.line(STEEL, (3.2, 2), (x0, 26), (x1, 8), lit=.15)
+    for y, w in ((23.6, 6.4), (17.4, 5), (12, 3.6)):
+        i.line(STORM, w * .52, (16 - w, y + w * .5), (16, y - w * .4), (16 + w, y + w * .5), lit=.28)
 
 
-@icon("boon/bramble")
+@graft("quickened", "storm")
 def _(i):
-    for x, t, y in ((6.6, 7.4, 21), (25.4, 7.4, 21), (16, 1.4, 21)):
-        i.poly(IRON, (x - 2, y), (x, t), (x + 2, y), lit=.22)
-        i.oval(EARTH, x, y, 4.6, 2, lit=.2)
-    i.line(EARTH, 3, (6.6, 22), (9, 26), (16, 26), smooth=False).line(EARTH, 3, (25.4, 22), (23, 26), (16, 26)).line(EARTH, 3.4, (16, 22), (16, 28), lit=.1)
-    i.poly(EARTH, (9, 30.6), (12, 27), (20, 27), (23, 30.6), lit=.12)
+    # A bicycle lamp's dynamo: a wheel, and what comes off it.
+    i.ring(STEEL, 14, 18, 8.4, 3.2, lit=.12)
+    for a in (0, 60, 120):
+        c, s = math.cos(math.radians(a)) * 7, math.sin(math.radians(a)) * 7
+        i.line(STEEL, 1, (14 - c, 18 - s), (14 + c, 18 + s), lit=.1, cut=False)
+    i.oval(STEEL, 14, 18, 2, lit=.3)
+    i.zap(STORM, 24, 2.6, 15, lit=.35)
 
 
-@icon("boon/vitality")
+@graft("arc_reach", "storm")
 def _(i):
-    i.ring(IRON, 16, 7, 4.8, 2.8, 180, 360, lit=.12)
-    i.poly(EARTH, (9.4, 8), (22.6, 8), (25, 13), (29, 28), (27, 30.4), (5, 30.4), (3, 28), (7, 13), lit=.08)
-    i.line(EARTH, 1.6, (8, 13), (24, 13), lit=-.25, cut=False)
-    i.ring("#231c12", 16.6, 21.4, 4.2, 2, 50, 310, flat=True, cut=False)
+    # Sockets on a lead, and what comes out of them.
+    i.cord(DARK, ((1.4, 25), (6, 31), (10, 25)), 3, lit=.45)
+    i.move(turn=-45).rect(PAPER, 5.4, 9.4, 26.6, 22.6, lit=.16)
+    for x in (11, 21):
+        i.rect(DARK, x - 2.8, 12.6, x + 2.8, 19.4, cut=False, lit=-.2)
+    i.home().bolt(STORM, (20, 7), (24.4, 6.4), (23, 2), w=3.8, lit=.35).bolt(STORM, (24.6, 12), (28, 9), (31, 11), w=3.8, lit=.35)
 
 
-@icon("boon/aftershock")
+@graft("thunderstep", "storm")
 def _(i):
-    i.poly(EARTH, (1.8, 30.4), (4, 24.6), (9, 26.4), (12, 23.6), (20, 23.6), (23, 26.4), (28, 24.6), (30.2, 30.4), lit=-.08)
-    i.bell(EARTH, 16, 1.6, 24, 23.4, lit=.12)
-    i.line(EARTH, 1.4, (12, 26.6), (10, 30), lit=-.4, cut=False).line(EARTH, 1.4, (19, 26), (22, 30), lit=-.4, cut=False)
-    i.ring(EARTH, 16, 15, 14.2, 2, 150, 200, lit=.2).ring(EARTH, 16, 15, 14.2, 2, -20, 30, lit=.2)
+    # Two boot prints in a box marked on the floor, and the reason for the box.
+    i.poly(GOLD, (4, 27.6), (9, 19), (23, 19), (28, 27.6)).poly(DARK, (7.6, 26), (10.6, 20.6), (21.4, 20.6), (24.4, 26), cut=False, lit=.1)
+    i.oval(PAPER, 13, 23.4, 1.9, 2.2, lit=.1).oval(PAPER, 19, 23.4, 1.9, 2.2, lit=.1)
+    i.zap(STORM, 17, .8, 21, lit=.35)
 
 
-@icon("boon/bastion")
+@graft("overload", "storm")
 def _(i):
-    i.rect(ROCK, 2, 25.4, 30, 30.4, lit=.05)
-    for x, f in ((10, False), (22, True)):
-        i.home().move(flip=f, cx=x, cy=16)
-        i.blob(EARTH, (x - 3.6, 3.4), (x + 3.4, 3.4), (x + 3.4, 12), (x + 3.6, 17), (x + 3.6, 25.6), (x - 7.4, 25.6), (x - 7.4, 21.6), (x - 3.4, 18.4), (x - 3.4, 11), lit=.1)
-        i.line(EARTH, 1.8, (x - 7, 24.8), (x + 3.4, 24.8), lit=-.35, cut=False).line(EARTH, 1.6, (x - 3.4, 7), (x + 3.4, 7), lit=-.25, cut=False)
+    # A glass fuse, burnt through.
+    i.rect(FROST, 8, 11.4, 24, 20.6, lit=.18).rect(STEEL, 3, 10, 9, 22, lit=.2).rect(STEEL, 23, 10, 29, 22, lit=.1)
+    i.line(DARK, 1.6, (9, 16), (13, 16), (14, 18), cut=False).line(DARK, 1.6, (23, 16), (19, 16), (18, 14), cut=False)
+    i.poly(STORM, (16, 5), (17.6, 12.6), (22.6, 9), (19.4, 15.4), (25, 17.4), (18.8, 18.4), (19.6, 25.6), (15.6, 19.8), (11, 24), (12.8, 17.6), (7, 15.4), (13.2, 13.4), (11, 7.4), (15, 11.6), lit=.3)
 
 
-@icon("boon/avalanche")
+@graft("stormlord", "storm")
 def _(i):
-    for x, y in ((7, 4), (10.4, 8.6), (13.6, 13)):
-        i.ring(IRON, x, y, 2.6, 2, lit=.15)
-    i.oval(EARTH, 20, 20.6, 10.4, lit=.05).ring(IRON, 15.6, 14.2, 2.4, 1.8, lit=.2)
-    i.line(EARTH, 1.6, (19, 12), (22, 18), (18, 22), (21, 29), lit=-.36, cut=False)
+    # A pylon that has put its arms out.
+    i.poly(STEEL, (13.6, 3), (18.4, 3), (23.4, 29), (19.4, 29), (16, 20), (12.6, 29), (8.6, 29), lit=.12)
+    i.line(STEEL, 2.4, (4, 9.6), (28, 9.6), lit=.2).line(STEEL, 2.2, (7, 15.4), (25, 15.4), lit=.1)
+    for x, y in ((4.6, 11), (27.4, 11)):
+        s = -1 if x < 16 else 1
+        i.bolt(STORM, (x, y), (x + s * 1.6, y + 5), (x - s * 2, y + 7), (x + s * 1, y + 14), w=3.6, lit=.35)
+    i.oval(STORM, 16, 5, 3.2, lit=.35).oval(BLACK, 16, 5, 1.2, flat=True, cut=False)
 
 
-@icon("boon/retaliate")
+# ---------------------------------------------------------------- Sap grafts: given freely, by somebody
+
+@graft("leech", "blood")
 def _(i):
-    i.bell(EARTH, 12.6, 6, 21, 23.4, lit=.1)
-    i.move(turn=-32, cx=26, cy=12).line(OAK, 2.6, (26, 8), (26, 27), lit=.15).rect(IRON, 19.8, 4.6, 31, 10.6, lit=.2).home()
-    for a in (-122, -90, -58):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.line(BRIGHT, 1.8, (17 + c * 3.4, 8.4 + q * 3.4), (17 + c * 7, 8.4 + q * 7), lit=.25)
+    # A drip stand.
+    i.rect(FROST, 9.4, 4, 22.6, 17.4, lit=.18).poly(BLOOD, (9.4, 9.4), (22.6, 8.4), (22.6, 17.4), (9.4, 17.4), lit=.18, cut=False)
+    i.rect(STEEL, 14, 1.4, 18, 4.4, lit=.2).line(STEEL, 1.8, (16, 17.6), (16, 21.4), lit=.2).drop(BLOOD, 16, 21, 9, lit=.24)
 
 
-@icon("boon/colossus")
+@graft("open_wounds", "blood")
 def _(i):
-    i.bell(EARTH, 16, 5, 28, 25, crown=False, lit=.08)
-    i.rect(OAK, 1.6, 2, 30.4, 8.4, lit=.1)
-    for x in (9, 23):
-        i.rect(IRON, x - 2, 1.4, x + 2, 13.4, lit=.18).oval(IRON, x, 11, 1, lit=.4, cut=False).oval(IRON, x, 5, 1, lit=.4, cut=False)
+    # A tap in a trunk.
+    i.rect(CARD, 3.4, 3, 12.6, 30, lit=.02)
+    for x in (6, 9.4):
+        i.line(CARD, 1, (x, 4), (x - .4, 29), lit=-.3, cut=False)
+    i.line(STEEL, 4, (12, 12), (22, 12), (23, 17), lit=.15).line(STEEL, 2.2, (18, 11), (18, 6.4), lit=.1).line(STEEL, 2.6, (14.6, 6), (21.4, 6), lit=.25)
+    i.drop(BLOOD, 23, 18.4, 11.6, lit=.24)
 
 
-# ---------------------------------------------------------------- chords: two bells at once
-
-@icon("boon/thermal_shock")
+@graft("transfusion", "blood")
 def _(i):
-    # Hot iron into the slack tub.
-    i.flame(22, 14, 12, lean=2).move(turn=32, cx=18, cy=16).rect(EMBER, 15.6, 1.4, 21, 19, lit=.18).home()
-    i.poly(OAK, (3, 17), (29, 17), (26.4, 30.4), (5.6, 30.4), lit=.05).line(IRON, 1.6, (4, 26), (28, 26), lit=.15, cut=False, clip=True)
-    i.oval(FROST, 16, 17.4, 13, 3.4, lit=.14)
-    i.blob(FROST, (4, 14), (3, 9), (7, 6), (9, 10), (12, 12.6), (9, 16), lit=.3)
+    i.ring(PAPER, 23, 18, 4.4, 2.6, -80, 80, lit=.1)
+    i.poly(PAPER, (5.4, 12.4), (22.6, 12.4), (21.4, 25), (18, 28), (10, 28), (6.6, 25), lit=.12).oval(BLOOD, 14, 12.6, 8, 2.4, lit=.05)
+    for x in (10.6, 16.6):
+        i.cord(PAPER, ((x, 9), (x + 1.8, 7), (x - 1, 4.6), (x + .6, 2)), 1.8, lit=.1)
+    i.oval(CARD, 24.4, 26, 5.4, 3.6, lit=.18)
+    for x in (22.6, 26):
+        i.oval(CARD, x, 25.6, .8, lit=-.4, cut=False)
 
 
-@icon("boon/plasma")
+@graft("frenzy", "blood")
 def _(i):
-    i.flame(16, 31, 29).poly(STORM, (18.4, 5), (9.4, 18.6), (14.8, 18.6), (11.6, 29.6), (22.8, 15.4), (17, 15.4), (21.4, 5), lit=.15)
+    # A lolly somebody has bitten.
+    i.line(PAPER, 2.8, (16, 19), (16, 30.4), lit=.12).oval(PINK, 16, 12.6, 9.4, lit=.14)
+    i.cord(PAPER, ((16, 12.6), (18.4, 10.6), (15.4, 8.4), (11.4, 11.4), (13.4, 17.4), (20.6, 17.6), (23, 11)), 2, lit=.2, cut=False)
+    i.poly(BLOOD, (26.6, 5), (25, 10), (28, 10.4), (24, 17), (22.6, 11.6), (20, 11.4), lit=-.4, cut=False)
 
 
-@icon("boon/superconductor")
+@graft("crimson_pact", "blood")
 def _(i):
-    i.line(FROST, 5, (9, 1.4), (9, 30.4), lit=.02)
-    for y in (4, 8.4, 12.8, 17.2, 21.6, 26):
-        i.line(FROST, 1.1, (6.8, y + 2.6), (11.2, y), lit=-.36, cut=False)
-    i.poly(FROST, (11.4, 7), (17, 8), (11.4, 11)).poly(FROST, (6.6, 18), (1.4, 21), (6.6, 22)).poly(FROST, (11.4, 23), (15.4, 27), (11.4, 27.4))
-    i.poly(STORM, (27, 1.6), (15.4, 15.4), (21, 15.8), (16.6, 30.2), (29.4, 12.6), (23.4, 12), (30, 1.6), lit=.08)
+    i.move(turn=-10).rect(PAPER, 2.8, 8, 29.2, 25, lit=.14).rect(BLOOD, 2.8, 8, 29.2, 12, lit=.1, cut=False)
+    i.heart(BLOOD, 10, 18.6, .42, lit=.05)
+    for y, x in ((15.6, 26), (18.6, 24.4), (21.6, 22)):
+        i.line(PAPER, 1.4, (17, y), (x, y), lit=-.5, cut=False)
 
 
-@icon("boon/boiling_blood")
+@graft("last_stand", "blood")
 def _(i):
-    i.flame(7, 31, 9).flame(16, 31, 10).flame(25, 31, 9)
-    i.poly(IRON, (4, 11), (28, 11), (29, 18), (25, 25), (7, 25), (3, 18), lit=.1).oval(BLOOD, 16, 11, 12.4, 3.6, lit=.1)
-    for x, y, r in ((10.6, 9, 2.4), (17, 6.4, 2.8), (22.4, 9.4, 2), (13, 3.4, 1.6)):
-        i.oval(BLOOD, x, y, r, lit=.22)
+    # One flower left on a plant that is otherwise dead.
+    i.cord(CARD, ((16, 31), (15.4, 24), (16, 15)), 3.4, lit=.05).leaf(CARD, 15.6, 25, 9, 236, lit=.18).leaf(CARD, 15.8, 23, 9, 122, lit=.08)
+    for k in range(5):
+        i.move(turn=k * 72, cx=16, cy=11).oval(RED, 16, 5.4, 4.6, 5.4, lit=.2 if k in (0, 4, 1) else .04).home()
+    i.oval(GOLD, 16, 11, 3.6, lit=.25)
 
 
-@icon("boon/grave_pact")
+@graft("hemorrhage", "blood")
 def _(i):
-    # Bread and beer, handed across the coffin.
-    i.poly(OAK, (1.6, 21), (30.4, 21), (28, 30.4), (4, 30.4), lit=.02).line(VOID, 2, (2, 22), (30, 22), lit=.05)
-    i.blob(CLAY, (3, 20.6), (4, 13.6), (10, 11), (16, 13.6), (17, 20.6), lit=.2)
-    for x in (7, 10.4, 13.6):
-        i.line(WAX, 1.2, (x, 13.4), (x - 1, 17), lit=.05, cut=False)
-    i.rect(VOID, 18.6, 9, 26, 20.6, lit=.05).ring(VOID, 26.4, 14.6, 3, 1.8, -90, 90).oval(BLOOD, 22.3, 9, 3.7, 1.6, lit=.15)
+    # One pipe, three taps.
+    i.line(COPPER, 4.4, (4, 9), (28, 9), lit=.1).rect(COPPER, 13.4, 5.4, 18.6, 12.6, lit=.2)
+    for x in (7, 16, 25):
+        i.line(COPPER, 3.6, (x, 10), (x, 15.4), lit=.05).drop(BLOOD, x, 15.6, 11 if x != 16 else 14, lit=.24)
 
 
-@icon("boon/event_horizon")
+@graft("undying_rage", "blood")
 def _(i):
-    i.blob(VOID, (16, 1.6), (27, 6), (30.4, 16), (26, 27), (15, 30.4), (5, 26), (1.6, 15), (6, 5), lit=-.18)
-    i.oval("#0b0912", 16, 16, 7, flat=True)
-    for a in (20, 110, 200, 290):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.bolt(STORM, (16 + c * 14, 16 + q * 14), (16 + c * 10 - q * 3, 16 + q * 10 + c * 3), (16 + c * 8 + q * 1, 16 + q * 8 - c * 1), (16 + c * 3 - q * 2, 16 + q * 3 + c * 2), w=3.4, lit=.12)
+    # A hospital bed with the covers thrown off.
+    i.line(STEEL, 2.8, (4, 6), (4, 28), lit=.15).line(STEEL, 2.8, (28, 14), (28, 28), lit=.05)
+    i.rect(PAPER, 4.6, 17, 27.6, 22.6, lit=.08).blob(PAPER, (5.4, 17), (6, 12.6), (11, 12), (13, 16.6), lit=.25)
+    i.poly(BLOOD, (14, 17), (18, 12), (22, 15), (27, 9.4), (29.4, 17), (29.4, 25.4), (24, 23), (19, 26), (14.6, 22), lit=.14)
+    i.line(STEEL, 1.8, (4, 25), (28, 25))
 
 
-@icon("boon/obsidian_skin")
+# ---------------------------------------------------------------- Spore grafts: it is already in the vents
+
+@graft("hex", "void")
 def _(i):
-    # The clay mould a bell is cast in, still hot at the lip.
-    i.poly(EMBER, (4, 30.4), (6, 25), (26, 25), (28, 30.4), lit=.22)
-    i.poly(EARTH, (12, 2), (20, 2), (24, 8), (25.6, 18), (30, 27), (2, 27), (6.4, 18), (8, 8), lit=-.02)
-    for p in (((12, 2.6), (13.4, 9), (11, 14), (13, 19)), ((21, 9), (19, 15), (22, 20), (20.4, 26)), ((8.4, 17), (10, 22), (7.4, 26))):
-        i.line(EMBER, 1.5, *p, lit=.22, cut=False)
+    # A hand with the first few coming through.
+    for x0, y0, x1, y1 in ((10.6, 18, 9, 8.4), (14.8, 17, 14.4, 5.4), (19, 17, 19.6, 6.4), (22.6, 19, 24.6, 10.6)):
+        i.line(SKIN, 3.8, (x0, y0), (x1, y1), lit=.08)
+    i.line(SKIN, 4, (11, 24), (5.4, 18.4), lit=.1).blob(SKIN, (9, 17), (16, 15), (24, 17), (24, 24), (20, 29.4), (13, 29.4), (9, 24), cut=False, lit=.04)
+    i.oval(VOID, 13.4, 21, 2.6, lit=.2).oval(VOID, 19.6, 24.4, 3.2, lit=.2).oval(VOID, 19.6, 11, 2, lit=.2)
 
 
-@icon("boon/glacier")
+@graft("assassinate", "void")
 def _(i):
-    i.poly(FROST, (1.6, 30.4), (3, 24), (10, 21), (22, 21), (29, 24), (30.4, 30.4), lit=.12)
-    i.poly(EARTH, (8, 26), (8, 10), (12, 4), (16, 2), (20, 4), (24, 10), (24, 26), lit=.05)
-    i.line(EARTH, 1.8, (16, 9), (16, 19), lit=-.36, cut=False).line(EARTH, 1.8, (12.4, 12.4), (19.6, 12.4), lit=-.36, cut=False)
-    i.blob(FROST, (6.6, 11), (11, 3.4), (16, .8), (21, 3.4), (25.4, 11), (21.6, 8.6), (19, 6.4), (15, 7), (12, 7), (9.6, 10), lit=.22)
-    i.blob(FROST, (4, 27), (10, 23.4), (15, 25.6), (21, 23.4), (28, 27), (27, 30.4), (5, 30.4), lit=.25)
+    # A bruised pear, and a finger's worth of dent.
+    i.line(CARD, 2, (16.4, 8), (18, 3), lit=-.1).leaf(LEAF, 17, 6, 8, 70, lit=.15)
+    i.blob(LEAF, (16, 7), (20, 11), (23.6, 19), (23, 26), (16, 29.4), (9, 26), (8.4, 19), (12, 11), lit=.24)
+    i.oval(VOID, 18.4, 21, 4.6, lit=.02).oval(VOID, 18.4, 21, 2.2, lit=-.4, cut=False)
 
 
-@icon("boon/blood_moon")
+@graft("entropy", "void")
 def _(i):
-    # A corpse on the bier bleeds when its killer comes near.
-    i.line(EARTH, 2.6, (2, 19), (30, 19), lit=.1).line(EARTH, 2.6, (7, 19), (5, 30)).line(EARTH, 2.6, (25, 19), (27, 30)).line(EARTH, 1.8, (6, 25.4), (26, 25.4), lit=-.1)
-    i.blob(LINEN, (3, 18), (4, 12), (8, 9.6), (12, 12), (20, 12.4), (26, 10.4), (29, 13), (29, 18), lit=.08)
-    i.oval(BLOOD, 16.4, 13.4, 3.6, 2.4, lit=.05, cut=False).drop(BLOOD, 16, 17, 8.4, lit=.1).drop(BLOOD, 11, 20.6, 5.4, lit=.1)
-    i.oval(BLOOD, 24, 5, 3.8, lit=.12)
+    # A capsule. The other half is spores.
+    for x, y, r in ((8, 25, 2.4), (13, 28.6, 1.7), (5.4, 19.6, 1.5), (12, 22.6, 1.7)):
+        i.oval(VOID, x, y, r, lit=.3)
+    i.move(turn=45).line(PINK, 9.4, (16, 6), (16, 14), lit=.14).rect(PINK, 11.3, 13, 20.7, 16, cut=False, lit=.05).home()
+    i.move(turn=45).poly(PAPER, (11.3, 16), (20.7, 16), (20.7, 21), (18, 19.4), (16, 22), (13.6, 19.6), (11.3, 21.6), lit=.15)
 
 
-@icon("boon/rolling_thunder")
+@graft("phase", "void")
 def _(i):
-    i.oval(EARTH, 13, 19, 11.4, lit=.05).ring(EARTH, 13, 19, 7.4, 1.4, lit=-.3, cut=False).oval(EARTH, 13, 19, 2.6, lit=.25)
-    i.line(EARTH, 2, (2, 30), (23, 30), lit=-.1)
-    i.poly(STORM, (27, 1.6), (17.4, 12.4), (22.6, 13), (18.4, 24), (30, 10), (24.4, 9.4), (30, 1.6), lit=.08)
+    # A coat hanging in the air.
+    i.ring(STEEL, 16, 4.4, 2.2, 1.6, 180, 400, lit=.2).line(STEEL, 1.8, (16, 6.6), (16, 9)).poly(VOID, (16, 7.4), (25, 12), (28, 23.6), (23.6, 24.4), (22.4, 18), (22.6, 29.6), (9.4, 29.6), (9.6, 18), (8.4, 24.4), (4, 23.6), (7, 12), lit=.22)
+    i.poly(BLACK, (12.6, 10.4), (19.4, 10.4), (16, 17), flat=True, cut=False)
+    for y in (20.4, 24.6):
+        i.oval(PAPER, 16, y, 1.1, lit=.2, cut=False)
 
 
-@icon("boon/tenebrae")
+@graft("reaper", "void")
 def _(i):
-    # The hearse: candles put out one at a time until one is left.
-    i.poly(VOID, (16, 11), (29.4, 24), (26.6, 26), (16, 16), (5.4, 26), (2.6, 24), lit=.05).line(VOID, 3, (16, 14), (16, 30), lit=.08).line(VOID, 3, (9, 30), (23, 30), lit=.12)
-    for x, y in ((4.4, 23), (10, 17.6), (22, 17.6), (27.6, 23)):
-        i.rect(DARK, x - 1.4, y - 7, x + 1.4, y, lit=.25)
-    i.rect(WAX, 14.2, 9, 17.8, 14).flame(16, 9, 8.6)
+    # The clock they give you.
+    i.poly(GOLD, (6, 30), (8.4, 11), (16, 4), (23.6, 11), (26, 30), lit=.08).ring(GOLD, 16, 5, 3, 2, 180, 360, lit=.2)
+    i.oval(PAPER, 16, 18, 7, lit=.16).line(DARK, 1.9, (16, 18), (16, 13.4), cut=False).line(DARK, 1.9, (16, 18), (19.6, 20), cut=False)
 
 
-@icon("boon/night_watch")
+@graft("null_field", "void")
 def _(i):
-    i.coffin(FROST, 11, 17, 16, 27, lit=-.02).coffin(FROST, 11, 17, 10.6, 21, lit=.2, cut=False)
-    i.line(FROST, 1.6, (11, 10), (11, 22), lit=-.4, cut=False).line(FROST, 1.6, (8, 13.4), (14, 13.4), lit=-.4, cut=False)
-    i.rect(VOID, 21.4, 14, 27, 27, lit=.18).flame(24.2, 13.6, 11, VOID).oval(VOID, 24.2, 28, 5.4, 2.4, lit=.05)
+    # A mask with a full filter.
+    i.poly(DARK, (7, 8), (16, 5), (25, 8), (26, 19), (21, 26), (11, 26), (6, 19), lit=.34)
+    for x in (11.4, 20.6):
+        i.oval(VOID, x, 13, 3.8, 3.4, lit=.35)
+    i.oval(STEEL, 16, 23, 5.6, lit=.12)
+    for y in (20.6, 23, 25.4):
+        i.line(DARK, 1.2, (12.4, y), (19.6, y), cut=False)
 
 
-@icon("boon/struck_rope")
+@graft("singularity", "void")
 def _(i):
-    i.rope([(18, 1.4), (17, 9), (20, 16), (16, 24), (17, 30.6)], 3.4)
-    i.blob(BLOOD, (15, 17), (20.4, 16), (21.6, 21), (19, 28), (14, 27.6), (13.6, 22), lit=.08)
-    i.poly(STORM, (6, 1.4), (1.6, 14), (6.8, 13.4), (4, 25.4), (14.4, 9.6), (9, 9.8), (13, 1.4), lit=.1)
-    i.drop(BLOOD, 26, 20, 9, lit=.1)
+    # Everybody has come.
+    for a in (0, 60, 120, 180, 240, 300):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        i.shroom(VOID, 16 + c * 9.6, 11 + s * 8.6, 7.4, 8, lit=.28)
+    i.shroom(PINK, 16, 9, 10.4, 12, dots=2, lit=.15)
 
 
-@icon("boon/anchorite")
+@graft("echoes", "void")
 def _(i):
-    # Walled in, with a window to the altar.
-    for r, y in enumerate((2, 9.2, 16.4, 23.6)):
-        for x in (range(-1, 4) if r % 2 else range(0, 4)):
-            x0 = x * 9.4 + (4.7 if r % 2 else 0) - 2
-            i.rect(EARTH, max(2, x0), y, min(30, x0 + 9.4), y + 7.2, lit=-.05 + .12 * ((x + r) % 2)) if min(30, x0 + 9.4) - max(2, x0) > 1 else None
-    i.poly(DARK, (9.6, 24.6), (9.6, 13), (16, 6), (22.4, 13), (22.4, 24.6), lit=-.35)
-    for x in (12.6, 19.4):
-        i.oval(VOID, x, 17, 2.1, 1.5, lit=.3, cut=False)
-    i.line(IRON, 1.6, (16, 7), (16, 24.4), lit=.2)
+    # Somebody at the letterbox, twice.
+    i.rect(COPPER, 3.4, 9, 28.6, 23, lit=.14).rect(BLACK, 6.4, 12, 25.6, 20, flat=True, cut=False)
+    for x in (11.6, 20.4):
+        i.oval(PAPER, x, 16, 4, 3.4, lit=.25, cut=False).oval(VOID, x + .6, 16, 2.4, 2.6, cut=False).oval(BLACK, x + .6, 16, 1.2, flat=True, cut=False)
 
 
-@icon("boon/blood_mortar")
+# ---------------------------------------------------------------- Bark grafts: the building, and those who joined it
+
+@graft("ironhide", "stone")
 def _(i):
-    # Raw mortar between the stones, on the trowel.
-    i.poly(EARTH, (2, 20.6), (13, 20.6), (13, 30), (2, 30), lit=.05).poly(EARTH, (16, 20.6), (30, 20.6), (30, 30), (16, 30), lit=.12)
-    i.blob(BLOOD, (2, 21), (2, 17.4), (9, 16), (18, 17), (27, 15.6), (30, 18), (30, 21), (16.6, 21.4), (16, 30.4), (13, 30.4), (12.6, 21.4), lit=.08)
-    i.move(turn=-24, cx=16, cy=10).poly(IRON, (3, 11), (17, 5), (19, 14), lit=.25).line(IRON, 2, (18, 9.6), (22, 9.6)).line(OAK, 3.4, (23, 9.6), (30, 9.6), lit=.15)
+    # A wall somebody has been built into. He looks well.
+    for y in (8, 14.6, 21.2):
+        for x in (0, 1, 2):
+            o = 0 if y != 14.6 else 4
+            i.rect(COPPER, 4 + x * 8.2 - o + 1, y - 2.4, 4 + x * 8.2 - o + 7.6, y + 3, lit=-.06, cut=False) if 3 < 4 + x * 8.2 - o + 1 else None
+    i.rect(COPPER, 25.6, 12.2, 28.4, 17.6, lit=-.06, cut=False)
+    i.blob(SKIN, (16, 7), (21, 10), (21.6, 17), (18.4, 23), (13.6, 23), (10.4, 17), (11, 10), lit=.14)
+    for x in (13.4, 18.6):
+        i.oval(BLACK, x, 14.4, 1.3, flat=True, cut=False)
+    i.line(BLACK, 1.2, (13.8, 19.4), (18.2, 19.4), flat=True, cut=False)
 
 
-# ---------------------------------------------------------------- relics: things somebody left in a parish
+@graft("bramble", "stone")
+def _(i):
+    i.cord(LEAF, ((3, 25), (10, 12), (17, 21), (22, 9), (29, 14)), 4, lit=.1)
+    for x, y, a in ((7, 16.6, -50), (12.4, 14.4, 40), (16.6, 21.4, 170), (19.6, 14.4, -70), (24, 8.6, 20), (6, 23.6, 130), (22.4, 14, 120)):
+        i.leaf(PAPER, x, y, 7, a, wide=.62, rib=False, lit=.16)
+
+
+@graft("vitality", "stone")
+def _(i):
+    # The pencil marks were on the wrong side of the door.
+    i.rect(CARD, 5.4, 3, 11.4, 29.4, lit=.2)
+    for k, y in enumerate((8, 12, 16, 20, 24)):
+        i.line(DARK, 1.3, (5.6, y), (9.6 if k % 2 else 8, y), cut=False)
+    i.line(LEAF, 3, (20, 29.6), (20, 12), lit=.12).leaf(LEAF, 20, 24, 8.6, 62, lit=.12).leaf(LEAF, 20, 19, 8.6, -58, lit=.2)
+    i.arrowhead(LEAF, 20, 2, 11, 0, lit=.25)
+
+
+@graft("aftershock", "stone")
+def _(i):
+    # A house going down on one side.
+    i.poly(SOIL, (2, 25), (13, 25), (16, 22), (19, 29), (30, 27), (30, 30.6), (2, 30.6), lit=.15)
+    i.move(turn=17, cx=16, cy=18).rect(PAPER, 9, 13.4, 23, 25.6, lit=.12).poly(RED, (6.4, 14.4), (16, 4.4), (25.6, 14.4), lit=.1)
+    i.rect(DARK, 14, 18.4, 18, 25.6, cut=False).home()
+
+
+@graft("bastion", "stone")
+def _(i):
+    # Two boots that have taken root.
+    for x, l in ((10.2, .16), (21.8, .04)):
+        i.poly(LEAF, (x - 4, 4), (x + 3, 4), (x + 3, 13.6), (x + 7, 16), (x + 7, 20), (x - 4, 20), lit=l) if x > 16 else i.poly(LEAF, (x - 3, 4), (x + 4, 4), (x + 4, 20), (x - 7, 20), (x - 7, 16), (x - 3, 13.6), lit=l)
+        for a, b in ((-4, -6.4), (0, .6), (4, 6)):
+            i.line(PAPER, (2.6, .8), (x + a * .9, 20), (x + b, 29.4), lit=.02)
+
+
+@graft("avalanche", "stone")
+def _(i):
+    # A log, end on. The rings go all the way in to something.
+    i.oval(CARD, 16, 16, 12, lit=-.12).oval(CARD, 16, 16, 9.8, lit=.24, cut=False)
+    i.ring(CARD, 16, 16, 7, 1.4, lit=-.15, cut=False)
+    i.heart(RED, 16, 16, .42, lit=.15)
+
+
+@graft("retaliate", "stone")
+def _(i):
+    # A door. It knocks back.
+    i.rect(CARD, 6, 3, 21, 30, lit=.1).rect(CARD, 9, 6, 18, 14, lit=-.25, cut=False).rect(CARD, 9, 18.6, 18, 27, lit=-.25, cut=False)
+    i.line(CARD, 4.4, (13.4, 16), (20, 16), lit=.25)
+    i.blob(CARD, (19, 11.4), (24.6, 10.4), (29.4, 12.4), (29.4, 20), (24.6, 21.8), (19, 20.6), lit=.32)
+    for y in (13.4, 16, 18.6):
+        i.line(CARD, 1.1, (24.6, y), (29.6, y), lit=-.2, cut=False)
+
+
+@graft("colossus", "stone")
+def _(i):
+    # Protected. It has a plaque, and it has noticed you reading it.
+    i.poly(STEEL, (2.4, 11), (16, 2.6), (29.6, 11), lit=.24)
+    for x in (6.4, 12.8, 19.2, 25.6):
+        i.rect(STEEL, x - 2, 12, x + 2, 25, lit=.12)
+    i.rect(STEEL, 2.4, 25, 29.6, 29.4, lit=.18)
+    i.oval(PAPER, 16, 8, 3.4, 2.6, lit=.3).oval(BLACK, 16, 8, 1.3, flat=True, cut=False)
+
+
+# ---------------------------------------------------------------- hybrids
+
+@graft("thermal_shock", "ember", "frost")
+def _(i):
+    # Both on at once.
+    i.line(STEEL, 5.6, (16, 9), (16, 18), lit=.14).line(STEEL, 4, (7, 11), (25, 11), lit=.2)
+    i.oval(RED, 6.6, 9, 4.8, lit=.14).oval(BLUE, 25.4, 9, 4.8, lit=.14)
+    i.drop(EMBER, 12.6, 18.6, 11, lit=.24).drop(FROST, 20, 19.4, 11, lit=.3)
+
+
+@graft("plasma", "ember", "storm")
+def _(i):
+    # A wall socket, well alight.
+    i.flame(16, 14, 13)
+    i.rect(PAPER, 6, 11, 26, 28.4, lit=.14)
+    for x in (12, 20):
+        i.rect(DARK, x - 1.5, 15, x + 1.5, 20, cut=False, lit=-.2)
+    i.oval(DARK, 16, 24, 1.9, cut=False, lit=-.2).poly(DARK, (6, 11), (13, 11), (10, 14.6), (6, 17), lit=-.1, cut=False)
+
+
+@graft("superconductor", "frost", "storm")
+def _(i):
+    i.rect(PAPER, 6, 10.4, 26, 26, lit=.12)
+    for x in (12, 20):
+        i.rect(DARK, x - 1.5, 13.4, x + 1.5, 18, cut=False, lit=-.2)
+    i.drop(FROST, 10, 16, 14, lit=.3).drop(FROST, 18.6, 21, 10, lit=.24).zap(STORM, 23, 1.4, 14, lit=.35)
+
+
+@graft("boiling_blood", "ember", "blood")
+def _(i):
+    # A leaf in the sun, with a pulse.
+    i.oval(EMBER, 8.4, 8, 5.4, lit=.3)
+    i.leaf(LEAF, 7, 29, 26, 45, wide=.62, rib=False, lit=.12)
+    i.line(BLOOD, (2.6, 1.2), (7, 29), (22, 13.6), lit=.1, cut=False).line(BLOOD, 1.4, (12, 23.6), (11.4, 16.6), lit=.1, cut=False).line(BLOOD, 1.4, (15.6, 20), (22.6, 20.4), lit=.1, cut=False)
+
+
+@graft("grave_pact", "void", "blood")
+def _(i):
+    # The food waste bin. Something has been scraped into it.
+    i.poly(LEAF, (7, 11), (25, 11), (23, 29.6), (9, 29.6), lit=.02).move(turn=-14, cx=8, cy=9).rect(LEAF, 5.4, 6, 27, 10, lit=.2).home()
+    i.heart(BLOOD, 16, 20, .56, lit=.2)
+    i.line(BLOOD, 2, (17.4, 14), (19.6, 11), lit=.1)
+
+
+@graft("event_horizon", "void", "storm")
+def _(i):
+    # It has excellent reception.
+    i.shroom(VOID, 16, 10.6, 17, 20, dots=3, lit=.24)
+    for r in (6, 10.4):
+        i.ring(STORM, 16, 11, r, 2.2, 222, 318, lit=.32)
+
+
+@graft("obsidian_skin", "ember", "stone")
+def _(i):
+    i.flame(7.4, 28, 17, lean=-1).flame(25, 28, 14, lean=1)
+    i.rect(STEEL, 8.6, 3.4, 23.4, 29.6, lit=.08).rect(FROST, 12, 7, 20, 13, lit=.2)
+    i.rect(RED, 8.6, 17, 23.4, 20.6, lit=.15)
+
+
+@graft("glacier", "frost", "stone")
+def _(i):
+    # A roof with a good thick roll of something under it.
+    i.poly(CARD, (.6, 17), (16, 3), (31.4, 17), (28, 19.4), (16, 8.4), (4, 19.4), lit=.18)
+    i.poly(PINK, (6.4, 20.4), (16, 11.6), (25.6, 20.4), (25.6, 28), (6.4, 28), lit=.16)
+    for x in (10, 14, 18, 22):
+        i.line(PINK, 1.4, (x, 18.4), (x + .6, 27.4), lit=-.24, cut=False, clip=True)
+
+
+@graft("blood_moon", "blood", "frost")
+def _(i):
+    # Held against it. It is not helping.
+    i.blob(FROST, (7, 11), (13, 7), (24, 8), (27, 16), (24, 25.4), (13, 26.4), (5.4, 20), lit=.26)
+    i.rect(PAPER, 14.4, 12.6, 19.6, 21.6, lit=.12, cut=False).line(FROST, 1.2, (8, 13), (12, 10), lit=.42, cut=False)
+    i.rect(RED, 15.4, 10.6, 18.6, 23.4, cut=False, lit=.1).rect(RED, 10.6, 15.4, 23.4, 18.6, cut=False, lit=.1).rect(STEEL, 14, 3.6, 19, 8, lit=.15)
+
+
+@graft("rolling_thunder", "storm", "stone")
+def _(i):
+    # Somebody has found it with a spade.
+    i.poly(SOIL, (2, 17), (30, 15), (30, 30), (2, 30), lit=.08)
+    i.cord(STORM, ((3, 25), (11, 22), (17, 26.4), (29, 23)), 3.6, lit=.2)
+    i.move(turn=14, cx=17, cy=22).line(CARD, 2.8, (17, 1.6), (17, 13), lit=.15).line(CARD, 2.8, (13.4, 1.4), (20.6, 1.4), lit=.2).poly(STEEL, (12, 12), (22, 12), (22, 20), (17, 25), (12, 20), lit=.18).home()
+    i.poly(STORM, (15, 20), (18, 24), (23.4, 21), (20.4, 25.6), (24, 29), (18, 28), (15, 31.4), (13.6, 27), (9, 27.4), (12.4, 24), lit=.35)
+
+
+@graft("tenebrae", "ember", "void")
+def _(i):
+    # A thermometer that would like you to lie down.
+    i.move(turn=32).line(PAPER, 7.4, (16, 3.4), (16, 22), lit=.15).oval(PAPER, 16, 25, 6, lit=.1, cut=False)
+    i.line(RED, 3, (16, 6), (16, 23), lit=.1, cut=False).oval(RED, 16, 25, 4, lit=.12, cut=False).home()
+    for x, y in ((24, 21), (27, 26), (21, 27)):
+        i.oval(VOID, x, y, 2.2, lit=.3)
+
+
+@graft("night_watch", "frost", "void")
+def _(i):
+    # Whatever is behind the milk.
+    i.rect(FROST, 4, 3, 28, 29, lit=.2).rect(BLACK, 7, 6, 25, 26, flat=True, cut=False)
+    i.rect(FROST, 7, 20.4, 25, 22, lit=.1, cut=False)
+    for x, y in ((12, 13), (20, 13)):
+        i.oval(VOID, x, y, 3.2, 3.6, lit=.35, cut=False).oval(BLACK, x, y, 1.2, 2.6, flat=True, cut=False)
+    i.rect(PAPER, 8.4, 15.4, 12.6, 20.4, lit=.18)
+
+
+@graft("struck_rope", "storm", "blood")
+def _(i):
+    # A line on a family tree.
+    i.line(STORM, 2.8, (16, 9), (16, 18), lit=.3).line(STORM, 2.8, (8, 24), (8, 17), (24, 17), (24, 24), lit=.3)
+    for x, y, r in ((16, 7, SKIN), (8, 25, SKIN), (24, 25, RED)):
+        i.oval(r, x, y, 5, lit=.14)
+        for d in (-1.8, 1.8):
+            i.oval(BLACK, x + d, y - .4, .9, flat=True, cut=False)
+
+
+@graft("anchorite", "void", "stone")
+def _(i):
+    # An armchair that has finished with whoever was in it.
+    i.blob(RED, (9, 14), (9, 5.4), (16, 3.4), (23, 5.4), (23, 14), (23, 22), (9, 22), lit=.05)
+    i.rect(RED, 9, 18, 23, 26, lit=.18).rect(RED, 4.4, 14, 10, 28.4, lit=.1).rect(RED, 22, 14, 27.6, 28.4, lit=-.02)
+    i.shroom(VOID, 13.4, 10.4, 6.4, 8, lit=.32).shroom(VOID, 18.6, 12, 6, 7, lit=.28)
+
+
+@graft("blood_mortar", "blood", "stone")
+def _(i):
+    # A plaster on a crack.
+    i.line(BLACK, (1.6, 2.6, 2.6, 1.4), (22, 3), (16, 10), (19, 19), (11, 30), flat=True)
+    i.move(turn=-38).line(CARD, 10, (6, 16), (26, 16), lit=.22).rect(PAPER, 11.4, 11.6, 20.6, 20.4, lit=.12, cut=False)
+    for x, y in ((6.4, 14), (6.4, 18), (25.6, 14), (25.6, 18)):
+        i.oval(CARD, x, y, .9, lit=-.35, cut=False)
+
+
+# ---------------------------------------------------------------- lost property: what people had with them. Some of it has gone on without them
 
 @icon("relic/whetstone")
 def _(i):
-    for x, y, s in ((8, 24, 1.1), (16.4, 26, 1.2), (24, 23.6, 1), (12, 19.4, .9), (20.6, 18.6, .9)):
-        i.ring(BRIGHT, x, y, 4.2 * s, 2.2 * s, 100, 400, lit=.05).ring(BRONZE, x, y, 1.7 * s, 1.4 * s, 0, 270, lit=.1)
-    i.move(turn=40, cx=18, cy=10).line(OAK, 3.6, (18, -1), (18, 6), lit=.12).poly(IRON, (16, 6.6), (20, 6.6), (20, 16), (18, 18.4), (16, 16), lit=.25)
+    i.poly(CARD, (3, 1.4), (12, 1.4), (12, 31), (3, 31), lit=.12).poly(CARD, (12, 1.4), (15.4, 3), (15.4, 31), (12, 31), lit=-.25)
+    for k, y in enumerate((26, 21.6, 17.4, 12, 5)):
+        i.line(DARK, 1.6, (3.4, y), (9 if k != 4 else 11, y), cut=False)
+    i.line(RED, 2.6, (18, 5), (27, 5), lit=.1).arrowhead(RED, 16, 5, 6, 270, lit=.1)
+    for y in (12, 17.4, 21.6, 26):
+        i.line(PAPER, 2.2, (19, y), (26 if y != 17.4 else 23, y), lit=.05)
 
 
 @icon("relic/lucky_coin")
 def _(i):
-    i.move(turn=-18).blob(BRIGHT, (3, 15), (7, 6.4), (15, 3.4), (18, 8), (26, 9.4), (29, 17), (25, 25.6), (16, 28.6), (7, 25), lit=-.02)
-    i.blob(BRONZE, (7.6, 15.4), (10.4, 9.4), (14.6, 8), (17, 12), (23, 13), (25, 17.6), (22, 23), (15.6, 24.6), (10, 22), lit=.05, cut=False)
-    i.line(BRIGHT, 1.8, (16, 13.6), (16, 22.4), lit=.18, cut=False).line(BRIGHT, 1.8, (11.8, 17), (20.4, 17.8), lit=.18, cut=False)
-    i.line(BRONZE, 1.8, (15.4, 3.6), (18.6, 13), lit=-.4, cut=False)
+    i.move(turn=-12).poly(PINK, (2, 7), (30, 7), (30, 13), (28, 16), (30, 19), (30, 25), (2, 25), (2, 19), (4, 16), (2, 13), lit=.12)
+    for x, y in ((9, 13), (16, 13), (23, 13), (12.4, 20), (19.6, 20)):
+        i.oval(PAPER, x, y, 2.8, lit=.2, cut=False).oval(RED, x, y, 1.3, cut=False)
 
 
 @icon("relic/old_boots")
 def _(i):
-    for x, y, r in ((13, 2, DARK), (6, 6, DARK)):
-        i.home().move(dx=x - 6, dy=y - 6)
-        i.blob(CLAY, (5, 5), (14, 5), (14, 13), (15, 17), (21, 19.6), (21.4, 24), (4.4, 24), (4.4, 18), lit=-.1).rect(r, 3.8, 23, 22, 25.4, lit=.1)
-        i.line(LINEN, 1.3, (10, 8), (14, 9.4), lit=-.05, cut=False).line(LINEN, 1.3, (10, 11.4), (14, 12.8), lit=-.05, cut=False).line(LINEN, 1.3, (11, 15), (15, 16), lit=-.05, cut=False)
+    for dx, dy, l in ((-1, -8, -.12), (0, 5, .08)):
+        i.move(dx=dx, dy=dy)
+        i.blob(BLUE, (4, 12), (9, 9.6), (13, 13.4), (19, 14), (28, 18), (29.6, 22), (4, 22.4), lit=l)
+        i.rect(PAPER, 3.4, 21, 30, 24.4, lit=l + .1)
+        i.line(PAPER, 1.4, (13.6, 15), (12.4, 18.6), lit=.2, cut=False).line(PAPER, 1.4, (17, 15.6), (15.8, 19), lit=.2, cut=False).line(PAPER, 1.6, (22, 18), (27, 20.4), lit=.1, cut=False)
+    i.home()
 
 
 @icon("relic/rabbit_foot")
 def _(i):
-    i.ring(BRONZE, 16, 4.6, 3, 1.8).rect(BRONZE, 12.4, 7, 19.6, 10.4, lit=.15)
-    i.blob(DARK, (12, 10), (20, 10), (22.4, 15), (24, 20), (16, 23.4), (8, 20), (9.6, 15), lit=.12)
-    for k, x in enumerate((7, 11.6, 16.2, 20.8, 25.2)):
-        i.poly(WOOL, (x - 2.2, 18.6), (x + 2.2, 18.6), (x + 1.4, 24.6), (x - 1.4, 24.6), lit=.12)
-        i.poly(BONE, (x - 1.4, 23.6), (x + 1.4, 23.6), (x + (x - 16) * .14, 30.6), lit=.12)
+    i.ring(RED, 16, 12, 12.4, 4, ry=9, lit=.05).rect(STEEL, 12.6, 1, 19.4, 6.4, lit=.25)
+    i.oval(GOLD, 16, 24.4, 6.6, lit=.14).oval(BLACK, 14, 23.6, 1.3, flat=True, cut=False).oval(BLACK, 18, 23.6, 1.3, flat=True, cut=False)
+    i.poly(GOLD, (10.4, 21), (10.4, 15.6), (15, 18.6), lit=.1).poly(GOLD, (21.6, 21), (21.6, 15.6), (17, 18.6), lit=.02)
 
 
 @icon("relic/hearty_stew")
 def _(i):
-    # Wrapped in paper with black wax, a pair to each mourner.
-    i.oval(CLAY, 16, 8.6, 10, 5.4, lit=.22).oval(CLAY, 16, 13.4, 11, 5.6, lit=.12)
-    i.poly(LINEN, (2.4, 15), (29.6, 15), (27.6, 30), (4.4, 30), lit=.08).poly(LINEN, (2.4, 15), (16, 23.4), (29.6, 15), (27, 14), (16, 20), (5, 14), lit=-.14)
-    i.oval(DARK, 16, 22.6, 4, lit=.12).line(DARK, 1.2, (16, 20.6), (16, 24.6), lit=.5, cut=False).line(DARK, 1.2, (14.2, 22), (17.8, 22), lit=.5, cut=False)
+    i.ring(STEEL, 16, 9, 5.4, 2.4, 180, 360)
+    i.rect(RED, 2.4, 9, 29.6, 29, lit=.06).rect(RED, 2.4, 15, 29.6, 16.4, lit=-.4, cut=False)
+    i.rect(STEEL, 13, 13.4, 19, 18.6, lit=.2)
+    i.leaf(LEAF, 24, 9.4, 9, 24, lit=.12).leaf(LEAF, 22, 10, 7, -30, lit=.2)
+    i.heart(PAPER, 9, 23.4, .3, lit=.14)
 
 
 @icon("relic/hunters_lens")
 def _(i):
-    # A slot cut slantwise through a wall so the back row can see.
-    i.poly(ROCK, (3, 3), (29, 3), (29, 29), (3, 29), lit=.05)
-    i.line(ROCK, 1.2, (3, 11), (12, 11), lit=-.34, cut=False).line(ROCK, 1.2, (21, 21), (29, 21), lit=-.34, cut=False).line(ROCK, 1.2, (3, 20), (9, 20), lit=-.34, cut=False).line(ROCK, 1.2, (23, 12), (29, 12), lit=-.34, cut=False)
-    i.poly(DARK, (11, 6), (22, 6), (22, 26), (11, 26), lit=-.3).poly(ROCK, (11, 6), (15.4, 9), (15.4, 23), (11, 26), lit=.3)
-    i.rect(EMBER, 16.4, 9, 20.4, 23, lit=-.05, cut=False).flame(18.4, 21, 10, cut=False).rect(WAX, 17.2, 20, 19.6, 23, cut=False)
+    for x in (9, 23):
+        i.poly(DARK, (x - 4, 3), (x + 4, 3), (x + 7, 20), (x - 7, 20), lit=.3)
+    i.rect(DARK, 12.4, 8, 19.6, 16, lit=.42)
+    for x in (9, 23):
+        i.oval(DARK, x, 22, 8, lit=.38).oval(LEAF, x, 22, 5.4, lit=.12, cut=False).oval(BLACK, x, 22, 1.9, 4, flat=True, cut=False)
 
 
 @icon("relic/spiked_collar")
 def _(i):
-    # Tongs for getting dogs out of church.
-    i.line(IRON, 2, (9, 30), (13, 23), (19, 19), (13, 15), (19, 11), lit=.12).line(IRON, 2, (23, 30), (19, 23), (13, 19), (19, 15), (13, 11), lit=.18)
-    i.line(IRON, 2.6, (13, 11), (6.4, 7), (8, 1.8), (13.6, 3.4), lit=.2).line(IRON, 2.6, (19, 11), (25.6, 7), (24, 1.8), (18.4, 3.4), lit=.12)
-    for x, y in ((9, 5.6), (23, 5.6)):
-        i.poly(BONE, (x - 1.6, y), (x + 1.6, y), (x + (1.6 if x < 16 else -1.6), y + 3.4), lit=.2)
-    i.oval(BRONZE, 16, 13, 1.7, lit=.2).oval(BRONZE, 16, 21, 1.7, lit=.2).ring(IRON, 8, 29, 2, 1.8).ring(IRON, 24, 29, 2, 1.8)
+    # Inside out, and all points.
+    i.line(DARK, 2.4, (16, 14), (16, 28), lit=.3).ring(CARD, 13, 27.4, 3, 2.6, 0, 180, lit=.1)
+    i.poly(BLUE, (1, 5), (8, 9), (11, 2), (16, 8), (21, 2), (24, 9), (31, 5), (25, 16.4), (20, 14.4), (16, 18), (12, 14.4), (7, 16.4), lit=.08)
+    for x, y in ((1, 5), (11, 2), (21, 2), (31, 5)):
+        i.line(STEEL, (.8, 1.8), (x, y), (16, 16), lit=.2, cut=False)
 
 
 @icon("relic/sand_glass")
 def _(i):
-    i.poly(FROST, (8, 5.6), (24, 5.6), (23, 11), (17.6, 16), (23, 21), (24, 26.4), (8, 26.4), (9, 21), (14.4, 16), (9, 11), lit=.18)
-    i.poly(GOLD, (10.6, 9.4), (21.4, 9.4), (16, 15), cut=False, lit=.05).poly(GOLD, (9.4, 26), (22.6, 26), (16, 20), cut=False, lit=.08).line(GOLD, 1, (16, 14), (16, 22), cut=False, lit=.2)
-    i.rect(OAK, 5.6, 2, 26.4, 6, lit=.15).rect(OAK, 5.6, 26, 26.4, 30, lit=.15).line(OAK, 1.8, (7, 6), (7, 26), lit=.1).line(OAK, 1.8, (25, 6), (25, 26), lit=.02)
+    # A white egg with a dial round its middle, cracked from the inside.
+    i.blob(PAPER, (16, 1.6), (24, 8), (27, 18), (23, 27.4), (16, 30.4), (9, 27.4), (5, 18), (8, 8), lit=.12)
+    i.poly(RED, (5, 17), (27, 17), (26, 23.4), (6, 23.4), lit=.1, cut=False)
+    for x in (9, 12.6, 16, 19.6, 23):
+        i.line(PAPER, 1.2, (x, 18.6), (x, 21.6), lit=.25, cut=False)
+    i.line(BLACK, 1.8, (12, 3.6), (14.6, 8), (18.4, 6.4), (20, 11.4), (23.6, 10.4), flat=True, cut=False).oval(LEAF, 17, 9.6, 1.6, lit=.3, cut=False)
 
 
 @icon("relic/bandage")
 def _(i):
-    i.poly(LINEN, (4, 9), (23, 4), (28, 9), (28, 16), (9, 21), (4, 16), lit=.05).oval(LINEN, 6.6, 13.6, 4, 6.4, lit=.2).ring(LINEN, 6.6, 13.6, 1.8, 1.2, lit=-.35, cut=False)
-    i.poly(LINEN, (9, 19), (28, 14), (29.4, 22), (24, 30), (19, 26), (13, 29.4), lit=.16).line(LINEN, 1.2, (12, 23), (27, 19), lit=-.28, cut=False)
-    i.line(RED, 1.8, (16, 5.6), (17.6, 18), lit=.02)
+    i.move(turn=-40).line(LEAF, 11, (6.4, 16), (25.6, 16), lit=.16).rect(PAPER, 11, 11, 21, 21, lit=.12, cut=False)
+    # One dinosaur.
+    i.poly(LEAF, (12, 20), (12.4, 16), (15.6, 15), (17, 12), (20, 12), (20, 14.4), (18.4, 14.8), (18, 20), lit=-.12, cut=False)
 
 
 @icon("relic/field_rations")
 def _(i):
-    i.blob(CLAY, (3, 20), (4.6, 12), (10, 7), (18, 5.4), (26, 9), (29, 16), (28, 23), (20, 27), (10, 27), lit=.1)
-    i.line(WAX, 1.8, (16, 8.6), (16, 23), lit=0, cut=False).line(WAX, 1.8, (7, 16), (25.4, 15), lit=0, cut=False)
-    i.oval(GOLD, 25, 26.4, 3.8, lit=.05).oval(GOLD, 19, 28.4, 3.2, 2.6, lit=.12)
+    i.move(turn=8).poly(PAPER, (2, 7), (30, 7), (30, 25), (2, 25), lit=.14).rect(LEAF, 2, 7, 30, 11.4, lit=-.02, cut=False)
+    for x in (9.4, 11.4, 13.4):
+        i.line(STEEL, 1.2, (x, 13), (x, 16.6), lit=-.2, cut=False)
+    i.line(STEEL, 2, (11.4, 16.4), (11.4, 23), lit=-.2, cut=False).oval(STEEL, 20.6, 15.4, 2.6, 3, lit=-.2, cut=False).line(STEEL, 2, (20.6, 17), (20.6, 23), lit=-.2, cut=False)
 
 
 @icon("relic/giant_slayer")
 def _(i):
-    i.move(turn=36).line(DARK, 3, (16, 8), (16, 33), lit=.18).rect(BRIGHT, 13.4, 9, 18.6, 13, lit=.1)
-    i.oval(BRIGHT, 16, 3.4, 5, 5.4).line(BRONZE, 1.4, (11.4, 4.4), (20.6, 4.4), lit=-.1, cut=False).oval(BRIGHT, 16, -2.6, 2, lit=.2).rect(BRIGHT, 14, 28, 18, 34, lit=.05)
+    # The pen went through the paper in several places.
+    i.rect(PAPER, 2, 6, 30, 27, lit=.12).poly(PAPER, (2, 6), (30, 6), (16, 18.6), lit=.24)
+    i.oval(RED, 16, 18, 5.4, lit=.05)
+    i.line(PAPER, 2.2, (16, 14.6), (16, 18.4), lit=.3, cut=False).oval(PAPER, 16, 21, 1.3, lit=.3, cut=False)
 
 
 @icon("relic/winged_sandals")
 def _(i):
-    i.line(CLAY, 4.4, (8, 3.4), (8, 23), lit=.08).line(CLAY, 4.4, (24, 3.4), (24, 23), lit=.02)
-    i.rect(OAK, 3, 21, 29, 26.4, lit=.18).line(OAK, 1, (4, 24), (28, 24), lit=-.3, cut=False)
-    for x in (8, 24):
-        i.ring(BRIGHT, x, 10, 3.4, 1.8, lit=.05).line(BRIGHT, 1.4, (x, 10), (x + 2.4, 10), lit=.2)
-    i.ring(IRON, 16, 6, 4.6, 2, 150, 390, lit=.2).line(CLAY, 2, (8, 3.4), (13, 6)).line(CLAY, 2, (24, 3.4), (19, 6))
+    i.blob(PINK, (6, 3), (14, 3), (15.4, 11), (25, 13.4), (28.4, 20), (5, 20.4), lit=.12)
+    i.line(PAPER, 1.6, (14, 8), (18, 7), lit=.2).line(PAPER, 1.6, (15.4, 11.4), (19.4, 9.8), lit=.2)
+    i.rect(STEEL, 4, 19.6, 29.4, 23, lit=.12)
+    for x in (9, 24.4):
+        i.oval(BLUE, x, 26.4, 4.6, lit=.12).oval(PAPER, x, 26.4, 1.6, cut=False)
 
 
 @icon("relic/wide_prism")
 def _(i):
-    for y, w in ((25, 13), (20, 11.6), (15.4, 10)):
-        i.oval(ramp("#33281a", "#5e4a30", "#8a7048", "#b3976a", "#d3bb8c", "#ece0ba"), 16, y, w, 5.2, lit=.02)
-        for k in range(-3, 4):
-            i.line("#5e4a30", 1, (16 + k * w * .27, y + 4.2 - abs(k) * .7), (16 + k * w * .27 + 2, y + 1.2 - abs(k) * .4), flat=True, cut=False)
-    i.oval(DARK, 16, 14, 5.4, 2.4, lit=-.2)
-    i.rope([(17, 13.6), (21, 9), (17, 5), (20, 1.6)], 3)
+    i.poly(PAPER, (5, 11.4), (22, 3), (22, 26), (5, 19), lit=.12).rect(RED, 2.4, 10.4, 8, 20, lit=.08)
+    i.line(RED, 3.4, (11, 21), (13, 29), lit=.05).oval(RED, 22, 14.6, 4, 12, lit=.02).oval(BLACK, 22.4, 14.6, 2, 9, flat=True, cut=False)
+    for y0, y1 in ((8, 5), (15, 15), (21, 24)):
+        i.line(GOLD, 2.2, (28, y0), (31, y1), lit=.2)
 
 
 @icon("relic/war_drum")
 def _(i):
-    # The ringers' beer jug.
-    i.ring(CLAY, 25, 17, 5, 3, -95, 95, lit=.08)
-    i.blob(CLAY, (9, 6), (21, 6), (20.4, 10.6), (25, 17), (24, 25), (20, 30), (9, 30), (5, 25), (4, 17), (9.6, 10.6), lit=.06)
-    i.blob(WAX, (6.6, 7), (7, 2.6), (12, 2), (16, 1.4), (22, 2.4), (23.4, 7), (21, 9.4), (18, 7.4), (14, 10.6), (10, 8), lit=.18)
-    i.bell(WAX, 14.6, 13, 9, 10.4, wire=False, lit=-.02)
+    i.rect(RED, 8, 2, 20, 8, lit=.12)
+    i.poly(STEEL, (9, 8), (19, 8), (22, 12), (22, 30.4), (6, 30.4), (6, 12), lit=.12)
+    i.rect(RED, 6, 15, 22, 25, lit=-.02, cut=False).line(PAPER, 2, (6, 18), (22, 18), cut=False, clip=True).line(PAPER, 2, (6, 22), (22, 22), cut=False, clip=True)
+    i.cord(PAPER, ((26, 14), (28.6, 11), (25, 7.4), (28, 3)), 2.4, lit=.1)
 
 
 @icon("relic/opening_gambit")
 def _(i):
-    i.move(turn=42).line(OAK, 2.6, (16, -1), (16, 16), lit=.15).line(OAK, 2.8, (12, -2), (20, -2), lit=.2)
-    i.poly(IRON, (16, 33), (6.6, 20), (10, 15.4), (22, 15.4), (25.4, 20), lit=.18).line(IRON, 1.2, (16, 18), (16, 27), lit=-.25, cut=False).home()
-    i.blob(SOIL, (17, 26), (24, 23), (30, 25), (30, 30.4), (17, 30.4), lit=.1).blob(GRASS, (16.4, 26), (20, 22), (25, 21.4), (30.4, 24), (30, 26.6), (24, 25), lit=.12)
+    i.move(turn=-8).rect(PAPER, 2, 7, 30, 26, lit=.16).rect(DARK, 5, 10, 14, 19.4, lit=.05, cut=False)
+    i.leaf(LEAF, 9.4, 19, 8.6, -28, lit=.2, cut=False).leaf(LEAF, 9.4, 19, 8.6, 30, lit=.05, cut=False)
+    for y, x in ((11.6, 27), (15.4, 24), (22.6, 27)):
+        i.line(PAPER, 1.6, (17 if y < 20 else 5.4, y), (x, y), lit=-.45, cut=False)
 
 
 @icon("relic/momentum_core")
 def _(i):
-    # The woollen grip that flies up when the bell swings.
-    i.rope([(16, 1.2), (16, 6)], 3, smooth=False).rope([(16, 26), (16, 30.8)], 3, smooth=False)
-    i.blob(RED, (14, 4.6), (18, 4.6), (21.4, 9), (21.8, 23), (18.6, 27.6), (13.4, 27.6), (10.2, 23), (10.6, 9), lit=.02)
-    for y in (8.6, 14.6, 20.6):
-        i.poly(LINEN, (9.6, y + 3.4), (22.4, y - 1), (22.4, y + 1.4), (9.6, y + 5.8), cut=False, clip=True, lit=.05)
-    for x, y in ((8, 12), (24, 10), (8.4, 21), (24, 19)):
-        i.line(RED, 1.4, (x, y), (x + (2.6 if x < 16 else -2.6), y + .6), lit=.1)
+    i.rect(BLUE, 3, 2, 29, 30, lit=-.02).rect(PAPER, 6, 5, 26, 21, lit=.14, cut=False)
+    # The number 9, or something like it.
+    i.rect(RED, 8, 8, 24, 16.4, lit=.05, cut=False).rect(FROST, 9.6, 9.4, 14.4, 12.6, lit=.2, cut=False).rect(FROST, 17.6, 9.4, 22.4, 12.6, lit=.2, cut=False)
+    for x in (11.6, 20.4):
+        i.oval(DARK, x, 17, 2.2, cut=False)
+    i.line(PAPER, 2, (7, 25.4), (25, 25.4), lit=.1, cut=False)
 
 
 @icon("relic/soul_jar")
 def _(i):
-    # A save-all: spikes the candle end so none of it is wasted.
-    i.oval(BRONZE, 16, 26, 13, 4.4, lit=.12).ring(BRONZE, 28, 22, 3, 2).line(BRONZE, 3.4, (16, 16), (16, 25), lit=.15).oval(BRONZE, 16, 16.6, 7.4, 2.8, lit=.22)
-    i.poly(WAX, (12, 9.4), (20, 9.4), (21, 16), (11, 16), lit=.1).blob(WAX, (18.4, 9.6), (21, 13), (22, 19), (20.4, 19.6), (19, 14), lit=.2)
-    i.flame(16, 9.6, 8.6)
+    i.rect(CARD, 2, 5, 30, 27, lit=.22)
+    for k in range(10):
+        x, y = 5.8 + (k % 5) * 5.1, 12 + (k // 5) * 8.4
+        i.oval(LEAF if k < 9 else CARD, x, y, 2.3, lit=-.05 if k < 9 else -.18, cut=False)
+    i.oval(PAPER, 26.2, 20.4, 1.2, lit=.1, cut=False)
 
 
 @icon("relic/merchants_seal")
 def _(i):
-    i.poly(LINEN, (4, 2), (25, 4), (27, 24), (6, 27), lit=.12)
-    for y, w in ((8, 15), (12, 13), (16, 14)):
-        i.line(LINEN, 1.3, (8, y), (8 + w, y + .6), lit=-.36, cut=False)
-    i.line(RED, 2.4, (19, 21), (17, 30), lit=-.1).line(RED, 2.4, (22, 22), (25, 30.4), lit=-.1).oval(RED, 20.6, 21, 5.2, lit=.05).bell(RED, 20.6, 17.6, 6, 6.4, wire=False, lit=.25, crown=False, cut=False)
+    i.line(BLUE, 2.4, (9, 0), (15, 8), lit=.05).line(BLUE, 2.4, (23, 0), (17, 8), lit=-.05).rect(STEEL, 13, 6, 19, 10, lit=.25)
+    i.rect(PAPER, 5, 9.4, 27, 31, lit=.16).rect(FROST, 9.4, 12.6, 22.6, 23.4, lit=-.1, cut=False)
+    i.poly(SKIN, (11, 23.4), (13, 19.6), (19, 19.6), (21, 23.4), lit=.05, cut=False).oval(SKIN, 16, 17.4, 3.4, 3.8, lit=.12, cut=False)
+    i.oval(BLACK, 14.6, 17, .9, flat=True, cut=False).line(BLACK, 1.2, (16.8, 17), (18.4, 17), flat=True, cut=False)
+    i.line(RED, 2.4, (9, 27.4), (23, 27.4), cut=False)
 
 
 @icon("relic/mirror_shard")
 def _(i):
-    i.oval(BRIGHT, 16, 16, 14.4, lit=-.05).oval(BRIGHT, 16, 16, 9.6, lit=-.22).oval(RED, 16, 16, 7.4, lit=-.02)
-    i.oval(GOLD, 13, 14, 2.6, lit=.12).oval(GOLD, 18.4, 17, 2.8, lit=.08)
-    i.line(BRIGHT, 2, (6, 9), (9.4, 5.4), lit=.45, cut=False)
+    i.move(turn=40).line(CARD, 4.4, (16, 20), (16, 32), lit=.05).oval(RED, 16, 10, 9.4, 11, lit=.08).oval(PAPER, 16, 10, 6.6, 8.2, lit=.2, cut=False)
+    for d in (-3.2, 0, 3.2):
+        i.line(DARK, .9, (16 + d, 2), (16 + d, 18), lit=.3, cut=False, clip=True).line(DARK, .9, (9.6, 10 + d * 1.3), (22.4, 10 + d * 1.3), lit=.3, cut=False, clip=True)
+    i.home().oval(LEAF, 7, 9, 4.4, lit=.32)
 
 
 @icon("relic/adrenal_gland")
 def _(i):
-    # For the back pews: a knob at one end for men, a fox's brush at the other for women.
-    i.move(turn=45).line(OAK, 2.4, (16, 0), (16, 30), lit=.18).oval(BRONZE, 16, -2, 4, lit=.18)
-    i.blob(EMBER, (14, 19), (18, 19), (21, 25), (19.6, 31), (16, 37), (12.4, 31), (11, 25), lit=-.05).poly(WAX, (13.4, 32), (18.6, 32), (16, 37), cut=False, lit=.05)
+    # The last colour they send them in.
+    i.poly(RED, (5, 1.6), (27, 1.6), (27, 30), (23.4, 27.4), (19.6, 30.4), (16, 27.4), (12.4, 30.4), (8.6, 27.4), (5, 30), lit=.08)
+    i.rect(PAPER, 8.4, 5, 23.6, 14, lit=.16, cut=False).oval(EMBER, 16, 13, 4, 4, lit=.1, cut=False).rect(PAPER, 8.4, 13.6, 23.6, 15, lit=-.3, cut=False).rect(RED, 8.4, 15, 23.6, 18, lit=.05, cut=False)
+    i.line(PAPER, 1.8, (9, 20), (23, 20), lit=.1, cut=False).line(PAPER, 1.8, (9, 24), (18, 24), lit=.1, cut=False)
 
 
 @icon("relic/vampire_fang")
 def _(i):
-    i.poly(FROST, (8, 8), (24, 8), (26, 13), (26, 27), (23.6, 30.4), (8.4, 30.4), (6, 27), (6, 13), lit=.12)
-    i.rect(FROST, 7.4, 17, 24.6, 29, lit=-.1, cut=False)
-    i.line(BLOOD, (2, 4.2, 4.4, 2.4), (10.4, 13.4), (13, 19), (19, 20.4), (21.6, 25.6), smooth=True, lit=.02).line(BLOOD, (1.6, 3, 1.8), (20, 11.6), (21.4, 15.4), (19.4, 17), smooth=True, lit=.1)
-    i.rect(LINEN, 7, 3, 25, 8.4, lit=.1).line(CLAY, 1.6, (7, 8.4), (25, 8.4), lit=.1).line(FROST, 1.4, (8.6, 13), (8.6, 24), lit=.45, cut=False)
+    i.poly(PINK, (2, 24), (8, 18.6), (24, 18.6), (30, 24), (25, 30.6), (7, 30.6), lit=.05)
+    i.blob(PAPER, (7.4, 7), (12, 3), (16, 5), (20, 3), (24.6, 7), (23.4, 15), (21.4, 25), (18.4, 24), (16, 17.4), (13.6, 24), (10.6, 25), (8.6, 15), lit=.16)
+    i.oval(BLOOD, 11.2, 23.6, 1.6, 2, lit=.1, cut=False).oval(BLOOD, 20.8, 23.6, 1.6, 2, lit=.1, cut=False)
 
 
 @icon("relic/executioners_hood")
 def _(i):
-    i.nail(IRON, 8, 5, 23, -14).nail(IRON, 24, 5, 23, 14).nail(IRON, 16, 3, 26, 0)
+    i.line(RED, 3, (4, 26), (12, 29), (28, 25), lit=.1)
+    i.move(turn=48).rect(RED, 12.4, 2, 19.6, 23, lit=.1).rect(STEEL, 12.4, 5.4, 19.6, 8, lit=.25, cut=False).poly(PAPER, (12.4, 23), (19.6, 23), (16, 31), lit=.12).poly(DARK, (14.6, 28), (17.4, 28), (16, 31), cut=False)
 
 
 @icon("relic/twin_souls")
 def _(i):
-    for t, x in ((-16, 8.6), (16, 23.4)):
-        i.home().move(turn=t, cx=x, cy=16)
-        i.line(CLAY, 3, (x, 3), (x, 11), lit=.1).ring(CLAY, x, 4, 2.6, 2, lit=.15).bell(BRIGHT, x, 9, 13, 16, crown=False).oval(IRON, x, 26, 2)
+    i.move(turn=6).rect(PAPER, 9.6, .6, 22.4, 31.4, lit=.18)
+    for k in range(4):
+        y = 2.2 + k * 7.2
+        i.rect(BLUE, 11.4, y, 20.6, y + 6, lit=-.1, cut=False)
+        if k != 2:
+            i.oval(SKIN, 16, y + 2.8, 2.1, 2.3, lit=.15, cut=False).rect(SKIN, 13, y + 4.8, 19, y + 6, cut=False, lit=.02)
 
 
 @icon("relic/golden_idol")
 def _(i):
-    i.blob(CLAY, (12, 9), (20, 9), (26, 16), (28.6, 24), (25, 30), (7, 30), (3.4, 24), (6, 16), lit=.04)
-    i.blob(CLAY, (9, 2.4), (13, 4.4), (16, 2), (19, 4.4), (23, 2.4), (20.6, 9), (11.4, 9), lit=.16).line(GOLD, 2, (10.6, 9.4), (21.4, 9.4), lit=.1)
-    i.oval(GOLD, 16, 20.4, 5.4, lit=.05).line(GOLD, 1.4, (16, 17.4), (16, 23.4), lit=-.36, cut=False).line(GOLD, 1.4, (13.4, 19.6), (18.6, 19.6), lit=-.36, cut=False)
+    for x in (9.4, 20.6):
+        i.rect(PINK, x - 2.2, 23, x + 2.2, 30, lit=-.1)
+    i.blob(PINK, (4, 17), (8, 10), (16, 8), (24, 10), (28, 17), (24, 25), (8, 25), lit=.08).poly(PINK, (19, 11), (24.6, 5), (25.4, 12), lit=.05)
+    i.rect(PINK, 26, 15, 31, 21, lit=.18).oval(BLACK, 23, 14.6, 1.4, flat=True, cut=False)
+    i.rect(BLACK, 11, 9, 18, 10.8, flat=True, cut=False).oval(GOLD, 14.4, 5, 4, lit=.2)
 
 
 @icon("relic/second_heart")
 def _(i):
-    # Lead case, for a heart buried somewhere other than the rest of him.
-    i.blob(LEAD, (16, 8.4), (20.6, 3.4), (27, 4), (30, 10), (27, 18.6), (16, 30), (5, 18.6), (2, 10), (5, 4), (11.4, 3.4), lit=.14)
-    i.blob(LEAD, (16, 11.6), (20.4, 7.4), (25, 8), (26.4, 12), (23.6, 18), (16, 25.6), (8.4, 18), (5.6, 12), (7, 8), (11.6, 7.4), lit=-.16)
-    i.blob(RED, (16, 13.6), (19.4, 10.4), (22.8, 11), (23.2, 14), (16, 22.4), (8.8, 14), (9.2, 11), (12.6, 10.4), lit=.02)
+    i.cord(DARK, ((14, 14), (10, 3), (3, 6), (4, 16)), 2.2, lit=.45).cord(DARK, ((19, 14), (22, 4), (29, 6), (28, 13)), 2.2, lit=.45)
+    i.oval(STEEL, 16, 20.6, 10.4, 9.8, lit=.14).rect(STEEL, 10, 11, 22, 15, lit=.3)
+    i.line(RED, 2, (8, 22), (13, 22), (15, 17.6), (18, 26), (20, 22), (24, 22), lit=.1, cut=False)
 
 
 @icon("relic/storm_bottle")
 def _(i):
-    # A stone axe, which everyone knew fell out of the sky.
-    i.move(turn=30).blob(ROCK, (13, 2), (19, 2), (22.4, 12), (25, 24), (16, 30.6), (7, 24), (9.6, 12), lit=.12)
-    i.line(ROCK, 1.2, (8.6, 22), (16, 26.6), (23.4, 22), lit=.32, cut=False).home()
-    i.bolt(STORM, (20, 3), (13.4, 11.4), (18, 13.4), (11, 26), w=3.2, lit=.1, cut=False)
+    i.cord(PAPER, ((10, 20), (5, 24), (10, 27), (6, 31)), 1.8, lit=.1)
+    i.poly(RED, (27, 2), (28.4, 13), (10, 21), lit=.12).poly(GOLD, (27, 2), (16, 4), (10, 21), lit=.12, cut=False).poly(BLUE, (28.4, 13), (10, 21), (21, 19.6), lit=.05, cut=False)
+    i.line(DARK, 1.2, (27, 2), (10, 21), cut=False).poly(PINK, (4, 21), (4, 26), (7.4, 24)).poly(PINK, (11, 21.6), (12, 26.6), (7.4, 24.4))
+    i.eye(21.4, 9.4, 3, BLUE)
 
 
 @icon("relic/hoarders_ring")
 def _(i):
-    i.line(BONE, 2.8, (9, 14), (5, 2.6), lit=.1).oval(BONE, 4.4, 2.8, 2.2).line(GOLD, 2.2, (23, 13), (27, 3), lit=.05).oval(RED, 27.4, 3.4, 2.4, lit=.1).line(LINEN, 3.6, (16, 14), (17, 4), lit=.05).ring(BRIGHT, 12.4, 8, 3.2, 1.6)
-    i.poly(GOLD, (3, 17), (6, 11.6), (26, 11.6), (29, 17), lit=.15).rect(GOLD, 4, 16.4, 28, 28.4, lit=-.02)
-    for x in (9.4, 16, 22.6):
-        i.poly(DARK, (x - 2.2, 26), (x - 2.2, 21), (x, 18.6), (x + 2.2, 21), (x + 2.2, 26), lit=-.2, cut=False)
-    i.rect(GOLD, 2.6, 27.6, 29.4, 30.6, lit=.12)
+    i.ring(CARD, 16, 11, 7, 2.8, 180, 360, lit=-.05)
+    i.poly(CARD, (5, 11), (27, 11), (30.6, 29.6), (1.4, 29.6), lit=.02).poly(CARD, (5, 11), (27, 11), (28, 17), (16, 20.4), (4, 17), lit=.16)
+    i.oval(GOLD, 16, 19.4, 2.8, lit=.25)
+    i.line(STEEL, 2, (24, 12), (24.6, 5), lit=.3).ring(STEEL, 24.8, 4, 2.4, 1.6, lit=.3)
 
 
 @icon("relic/glass_heart")
 def _(i):
-    i.poly(EMBER, (9, 10), (23, 10), (25, 24), (7, 24), lit=.3).bell(BRIGHT, 16, 1.6, 27, 28, lit=.02)
-    for p in (((13, 10), (10.4, 15), (13.6, 19), (9.4, 27)), ((13.6, 19), (18, 21.4)), ((21, 9), (22.4, 15), (19.4, 20), (23.4, 28))):
-        i.line(EMBER, 1.7, *p, lit=.3, cut=False)
+    i.oval(FROST, 16, 13, 12, lit=-.12)
+    i.rect(LEAD, 8, 12, 12.4, 23, lit=.05, cut=False).rect(LEAD, 13, 7, 18, 23, lit=.15, cut=False).rect(LEAD, 18.6, 14, 23, 23, cut=False, lit=.05)
+    for x, y in ((10, 6), (21, 7), (23.6, 12), (6.6, 12), (15, 4)):
+        i.oval(PAPER, x, y, 1.1, lit=.4, cut=False)
+    i.rect(GOLD, 14.6, 10, 16.4, 12, lit=.2, cut=False).poly(RED, (6, 22), (26, 22), (29, 30), (3, 30), lit=.08)
 
 
 @icon("relic/rift_crown")
 def _(i):
-    # Somebody will want it back.
-    i.poly(GOLD, (17, 25), (22, 25), (24, 30.8), (19.6, 30.8), lit=-.05).poly(GOLD, (10, 25), (15, 25), (12.4, 30.8), (8, 30.8), lit=.05)
-    i.blob(LINEN, (16, 1.4), (22, 6.4), (27, 14.4), (25.4, 24), (16, 26), (6.6, 24), (5, 14.4), (10, 6.4), lit=.08)
-    i.poly(GOLD, (14.4, 3.4), (17.6, 3.4), (18, 21), (14, 21), lit=.08, cut=False, clip=True).line(GOLD, 2.6, (5, 13.6), (27, 13.6), lit=0, cut=False, clip=True)
-    i.poly(GOLD, (6, 20), (26, 20), (25.6, 25.6), (6.4, 25.6), lit=.14).oval(RED, 16, 22.8, 1.9, cut=True).oval(RED, 10.4, 22.8, 1.4).oval(RED, 21.6, 22.8, 1.4)
+    # From a cracker.
+    i.poly(PINK, (3, 28), (1.4, 8), (8, 16), (12, 4), (16.4, 15), (21.6, 4), (25, 16), (30.6, 8), (29, 28), lit=.12)
+    i.line(PINK, 1.2, (12, 7), (12.4, 27), lit=-.3, cut=False).line(PINK, 1.2, (21.6, 7), (21, 27), lit=-.3, cut=False)
+    i.rect(GOLD, 3, 22.6, 29, 28.4, lit=.14)
+    i.poly(LEAF, (5, 23.4), (10, 21), (9, 27), lit=.2).poly(LEAF, (27, 23.4), (22, 21), (23, 27), lit=.1)
 
 
 @icon("relic/phylactery")
 def _(i):
-    # A string from the coffin to a bell above ground.
-    i.line(IRON, 2.2, (24, 24), (24, 3.4), (11, 3.4), lit=.18).line(LINEN, 1.3, (9, 12), (5, 17), (8, 25), smooth=True, lit=.1)
-    i.bell(BRIGHT, 12, 4, 13.4, 13.4).oval(IRON, 12, 18, 1.7)
-    i.blob(GRASS, (1.6, 25), (8, 21), (18, 20.4), (27, 21.6), (30.6, 25.6), (30, 30.4), (2, 30.4), lit=.1).rect(SOIL, 2, 26.4, 30, 30.6, lit=.12, cut=False, clip=True)
+    i.poly(CARD, (2, 12), (30, 12), (30, 29), (2, 29), lit=-.02).rect(DARK, 5, 15, 20, 21.4, cut=False, lit=.05)
+    for x in (8.6, 16.4):
+        i.oval(PAPER, x, 18.2, 2.4, lit=.05, cut=False)
+    i.oval(RED, 25, 18.4, 3.2, lit=.25)
+    for x in (7, 11.4, 15.8):
+        i.rect(PAPER, x - 1.6, 24, x + 1.6, 26.6, cut=False, lit=.12)
+    i.line(DARK, 4, (6, 7), (26, 7), lit=.35).oval(DARK, 5.6, 9, 4, 4, lit=.3).oval(DARK, 26.4, 9, 4, 4, lit=.25)
 
 
 @icon("relic/time_shard")
 def _(i):
-    # An ash stay, snapped through. It should have stopped the bell.
-    i.move(turn=-14).poly(OAK, (12, 17), (14, 20), (16, 16.6), (18, 21), (20.4, 18), (20.4, 32), (12, 32), lit=.22).home()
-    i.move(turn=20, dx=3, dy=-1).poly(OAK, (12, 0), (20.4, 0), (20.4, 12), (18.4, 15.6), (16.4, 11.6), (14.4, 14.6), (12, 11), lit=.28).rect(IRON, 11, 2.6, 21.4, 5.6, lit=.15).home()
-    for x0, y0, x1, y1 in ((6, 13, 10, 15), (25, 19, 21.6, 17.6), (5, 19, 9, 18.6)):
-        i.line(WAX, 1.4, (x0, y0), (x1, y1), lit=.1)
+    i.poly(CARD, (11, 0), (21, 0), (22, 32), (10, 32), lit=-.12)
+    i.rect(GOLD, 25.4, 14, 29, 18, lit=.05).oval(GOLD, 16, 16, 11.4, lit=.08).oval(PAPER, 16, 16, 8.2, lit=.16)
+    # Five to five.
+    i.line(BLACK, 2.2, (16, 16), (12.6, 10.4), flat=True, cut=False).line(BLACK, 2.6, (16, 16), (18.4, 20), flat=True, cut=False)
 
 
 @icon("relic/berserk_mask")
 def _(i):
-    # Painted record of a peal rung without a mistake.
-    i.poly(OAK, (3, 6), (16, 1.4), (29, 6), (29, 30), (3, 30), lit=.12).rect(DARK, 6, 9, 26, 27.4, lit=-.1)
-    for y, w in ((12, 14), (15.6, 10), (19.2, 14), (22.8, 8)):
-        i.line(GOLD, 1.5, (16 - w / 2.0, y), (16 + w / 2.0, y), lit=.1, cut=False)
-    i.bell(GOLD, 16, 2.4, 5.4, 5.4, wire=False, crown=False)
+    i.line(STEEL, 1.6, (6, 1), (6, 5)).line(STEEL, 1.6, (26, 1), (26, 5))
+    i.rect(LEAF, 1.4, 4, 30.6, 28, lit=-.14).rect(PAPER, 4, 6.4, 28, 10, lit=.1, cut=False)
+    i.rect(PAPER, 9, 12, 23, 26, lit=.2)
+    i.oval(BLACK, 16, 19, 4.4, 5.6, flat=True, cut=False).oval(PAPER, 16, 19, 1.8, 3, lit=.2, cut=False)
+    for x, y in ((10.6, 13.6), (21.4, 13.6), (10.6, 24.4), (21.4, 24.4)):
+        i.oval(STEEL, x, y, .9, lit=-.1, cut=False)
 
 
-# ---------------------------------------------------------------- upgrades: bell metal, freshly cast
+# ---------------------------------------------------------------- upgrades: each one grows on the Seedling's green stem
+
+def sprig(i, top=14, a=9, b=9, w=3.4):
+    """The stem and its first two leaves."""
+    i.line(LEAF, (w + .8, w), (16, 31), (16, top), lit=.05)
+    if a:
+        i.leaf(LEAF, 15.6, 29, a, -64, lit=.14)
+    if b:
+        i.leaf(LEAF, 16.4, 27.4, b, 60, lit=.04)
+    return i
+
 
 @icon("upgrade/hardened")
 def _(i):
-    # The sound bow is the thick part of the lip, where the clapper strikes.
-    i.bell(VERD, 16, 2, 27, 27, lit=-.05, wire=False).poly(BRIGHT, (2.6, 29), (3, 25.4), (6, 22.6), (26, 22.6), (29, 25.4), (29.4, 29), lit=.12)
+    i.line(LEAF, (13, 9.4, 8.4), (16, 31), (16, 20), (16, 9), lit=.06, butt=True)
+    for x in (13, 16.6, 19.6):
+        i.line(LEAF, 1.2, (x, 11), (x + (x - 16) * .4, 30), lit=-.25, cut=False, clip=True)
+    i.leaf(LEAF, 15, 10, 13, -52, lit=.2).leaf(LEAF, 17, 10, 13, 52, lit=.1)
 
 
 @icon("upgrade/sharpened")
 def _(i):
-    i.ring(BRIGHT, 16, 4.6, 3, 2.4).line(BRIGHT, (2.6, 3.6), (16, 7.6), (16, 20), lit=.02).oval(BRIGHT, 16, 22.4, 7.4, 6.6, lit=.06).rect(VERD, 14, 28, 18, 31, lit=.05)
+    i.cord(LEAF, ((10, 31), (11, 20), (9, 9), (12, 1.4)), 5.4, lit=.05)
+    i.poly(RED, (10.4, 9), (30.6, 6.4), (11, 20.4), lit=.14).leaf(LEAF, 11, 27, 11, 66, lit=.14)
 
 
 @icon("upgrade/fleet")
 def _(i):
-    # The iron pin a bell's whole weight turns on, and a drop of grease.
-    i.rect(VERD, 2, 17, 30, 30, lit=-.05).oval(BRIGHT, 16, 17, 10, lit=.05).oval(VERD, 16, 17, 6.4, lit=-.2).oval(BRIGHT, 16, 17, 3.4, lit=.2)
-    i.drop(GOLD, 25, 1.6, 9.4, lit=.18)
+    # The sort a strawberry sends out.
+    i.ring(LEAF, 16, 26, 10.4, 3, 182, 358, lit=.1)
+    for x, k in ((5.6, 1), (26.4, .84)):
+        i.line(LEAF, 2.6, (x, 30.4), (x, 23)).leaf(LEAF, x, 25, 11 * k, -48, lit=.15).leaf(LEAF, x, 25, 11 * k, 48, lit=.05).leaf(LEAF, x, 25, 13 * k, 0, lit=.2)
+    i.arrowhead(LEAF, 21.4, 8.4, 8, 90, lit=.24)
 
 
 @icon("upgrade/guarded")
 def _(i):
-    # A stay stops the bell going over. Ash, because ash breaks before the bell does.
-    i.rect(BRIGHT, 2, 21, 30, 27, lit=.05).rect(OAK, 12.4, 2, 19.6, 29, lit=.25).line(OAK, 1, (14.8, 4), (14.8, 28), lit=-.1, cut=False)
-    i.rect(VERD, 10.6, 20, 21.4, 23, lit=.12).rect(VERD, 10.6, 25, 21.4, 28, lit=.12)
+    # A seed, buttoned up.
+    i.line(LEAF, 3, (16, 8), (16, 3), lit=.15).leaf(LEAF, 16, 6, 9, -60, lit=.2).leaf(LEAF, 16, 6, 9, 60, lit=.1)
+    i.blob(CARD, (16, 5.4), (24, 11), (26.6, 20), (22, 28.4), (16, 31), (10, 28.4), (5.4, 20), (8, 11), lit=.08)
+    i.poly(BLUE, (6, 16.4), (26, 16.4), (25.6, 23), (22, 28.4), (16, 31), (10, 28.4), (6.4, 23), lit=.1, cut=False).poly(PAPER, (8, 13.6), (24, 13.6), (25.6, 18), (16, 21), (6.4, 18), lit=.12)
+    i.oval(GOLD, 16, 23.6, 1.6, lit=.25, cut=False).oval(GOLD, 16, 27.4, 1.4, lit=.25, cut=False)
 
 
 @icon("upgrade/prospector")
 def _(i):
-    i.rect(VERD, 3.4, 13, 28.6, 30, lit=.02).poly(VERD, (3.4, 13), (7, 8), (25, 8), (28.6, 13), lit=.2).rect(DARK, 11, 9.6, 21, 11.6, lit=-.2)
-    i.oval(GOLD, 16, 5.6, 4.6, lit=.1).rect(BRIGHT, 13, 17, 19, 24, lit=.12).line(DARK, 1.6, (16, 19.4), (16, 22), cut=False, lit=-.2)
+    sprig(i, 12, 11, 11)
+    i.oval(GOLD, 16, 9.6, 8.6, lit=.1).oval(GOLD, 16, 9.6, 5.6, lit=-.2, cut=False).rect(GOLD, 14.6, 5.8, 17.4, 13.4, lit=.32, cut=False)
 
 
 @icon("upgrade/fortunate")
 def _(i):
-    # Tuning fork.
-    i.line(BRIGHT, 3.4, (9, 2.6), (9, 13), (12, 17.6), (16, 19), (20, 17.6), (23, 13), (23, 2.6), smooth=True, lit=.08).line(BRIGHT, 3.4, (16, 19), (16, 29.6), lit=.04)
-    i.ring(VERD, 9, 6, 6, 1.8, 140, 220, lit=.15).ring(VERD, 23, 6, 6, 1.8, -40, 40, lit=.15)
+    i.cord(LEAF, ((16, 14), (18, 24), (23, 31)), 3, lit=-.05)
+    for a in (45, 135, 225, 315):
+        i.move(turn=a, cx=16, cy=13).heart(LEAF, 16, 5, .46, lit=.18 if a in (315, 45) else .04).home()
+    i.oval(LEAF, 16, 13, 2, lit=.35, cut=False)
 
 
 @icon("upgrade/clockwork")
 def _(i):
-    i.rope([(3, 28), (10, 21), (17, 14), (29, 3)], 4.2).rope([(3, 20), (11, 19), (20, 12), (24, 9)], 3).rope([(29, 11), (21, 13), (13, 20), (8, 24)], 3)
-    for x, y in ((9, 21.6), (22.6, 10)):
-        i.line(BRIGHT, 2.4, (x - 2.6, y - 3), (x + 2.6, y + 3), lit=.1)
+    i.line(LEAF, 3.4, (16, 31), (16, 20), lit=.05).leaf(LEAF, 16.4, 30, 10, 62, lit=.08).leaf(LEAF, 15.6, 30, 10, -62, lit=.14)
+    daisy(i, 16, 12.4, 13, PINK, PAPER, n=12)
+    i.oval(PAPER, 16, 12.4, 6.6, lit=.18).line(BLACK, 1.9, (16, 12.4), (16, 8), flat=True, cut=False).line(BLACK, 1.9, (16, 12.4), (19.6, 14), flat=True, cut=False)
 
 
 @icon("upgrade/mender")
 def _(i):
-    # "Vivos voco": I call the living. It is written round the shoulder.
-    i.bell(VERD, 16, 1.6, 27, 28, wire=False, lit=.05).line(BRIGHT, 5, (6.4, 17.4), (25.6, 17.4), lit=.02, clip=True)
-    for x0, x1 in ((9.8, 11), (11, 12.2), (20, 21.2), (21.2, 22.4)):
-        i.line(BRONZE, 1, (x0, 15.8 if x0 in (9.8, 20) else 19), (x1, 19 if x0 in (9.8, 20) else 15.8), lit=-.35, cut=False)
-    i.blob(RED, (16, 15.6), (18, 13.6), (20, 15), (19, 18), (16, 21), (13, 18), (12, 15), (14, 13.6), lit=.05)
+    for a, l in ((-68, 15), (68, 15), (-40, 20), (40, 20), (-14, 24), (16, 23)):
+        i.leaf(LEAF, 16, 26.6, l, a, wide=.32, rib=False, lit=.14 if a < 0 else .02)
+    i.poly(COPPER, (8.4, 24), (23.6, 24), (21.6, 31), (10.4, 31), lit=.12)
+    i.drop(FROST, 25.4, 12.6, 8, lit=.25)
 
 
 @icon("upgrade/second_wind")
 def _(i):
-    # Back in the furnace, and poured again.
-    i.move(turn=-38, cx=10, cy=9).poly(IRON, (3, 2), (17, 2), (15.4, 14), (4.6, 14), lit=.12).home()
-    i.line(EMBER, (3.4, 2.6), (15.6, 9.4), (17, 21), lit=.3)
-    i.poly(EMBER, (9, 20), (25, 20), (27.6, 30), (6.4, 30), lit=.15).poly(VERD, (4, 30.4), (4, 19), (9, 19), (7.4, 30.4), lit=.1).poly(VERD, (30, 30.4), (30, 19), (25, 19), (26.6, 30.4), lit=0)
+    # A bulb, with a light on in it.
+    i.leaf(LEAF, 16, 11, 11, -20, wide=.36, rib=False, lit=.2).leaf(LEAF, 16, 11, 10, 24, wide=.36, rib=False, lit=.06)
+    for x0, x1 in ((12.6, 9), (16, 16), (19.4, 23)):
+        i.line(PAPER, (2, .8), (x0, 26), (x1, 31.4), lit=.05)
+    i.blob(CARD, (16, 7), (19.4, 12), (25.6, 18), (22.6, 26), (16, 28), (9.4, 26), (6.4, 18), (12.6, 12), lit=.1)
+    i.blob(GOLD, (16, 13), (20.4, 18.4), (19, 24), (16, 25), (13, 24), (11.6, 18.4), lit=.3, cut=False)
 
 
 @icon("upgrade/head_start")
 def _(i):
-    # A penny a week, against the day.
-    i.coffin(VERD, 16, 16, 21, 29, lit=.05).coffin(VERD, 16, 16, 16, 23.6, lit=-.14, cut=False)
-    i.oval(GOLD, 16, 13.6, 5.6, lit=.1).line(GOLD, 1.4, (16, 10.6), (16, 16.6), lit=-.36, cut=False).line(BRIGHT, 1.8, (12.6, 23.4), (19.4, 23.4), lit=.1)
+    i.oval(GOLD, 16, 25.6, 12.6, 5.6, lit=-.06).oval(GOLD, 16, 22.6, 12.6, 5.4, lit=.1).oval(GOLD, 16, 22.4, 8.6, 3, lit=-.2, cut=False)
+    i.line(LEAF, 3.2, (16, 22.4), (16, 10), lit=.1).leaf(LEAF, 16, 14, 14, -46, lit=.2).leaf(LEAF, 16, 14, 14, 46, lit=.06)
 
 
 @icon("upgrade/reroll")
 def _(i):
-    # A bob changes the order of the bells.
-    i.line(VERD, 4, (4, 5), (9, 7), (22, 24), (28, 26.4), smooth=True, lit=.05).line(BRIGHT, 4, (4, 26), (9, 24), (22, 7), (25, 5.8), smooth=True, lit=.06)
-    i.poly(BRIGHT, (31, 5), (23.4, .8), (23.4, 10.4), lit=.15).poly(VERD, (31, 26.6), (23.4, 21.6), (23.4, 31), lit=.15)
+    i.line(LEAF, 3, (16, 31), (10, 22), (9, 14), lit=.05).line(LEAF, 3, (16, 31), (22, 22), (23, 14), lit=-.02)
+    daisy(i, 8.6, 15, 7.6, PINK, GOLD).ring(GOLD, 16, 10, 7.4, 2.4, 208, 318, lit=.25)
+    daisy(i, 23.4, 15, 7.6, BLUE, GOLD).arrowhead(GOLD, 23.2, 9.4, 6, 140, lit=.25)
 
 
 @icon("upgrade/heirloom")
 def _(i):
-    i.poly(LINEN, (3, 6), (26, 3), (29, 25), (6, 29), lit=.08).poly(LINEN, (3, 6), (15.4, 17), (26, 3), lit=.2)
-    i.ring(BRIGHT, 21.4, 20, 4.4, 2.2, lit=.08).line(BRIGHT, 2.4, (18, 23), (9.4, 30), lit=.1).line(BRIGHT, 2, (12, 28), (14, 30.4), lit=.1).oval(VERD, 15.4, 17, 2.8, lit=.1)
+    # A tomato, of the old kind, which is to say the wrong shape.
+    i.blob(RED, (9, 11), (14, 13), (18, 11), (24, 11), (30, 18), (27.4, 27), (20, 28.4), (15, 30.4), (8, 28), (2, 22), (3, 14.4), lit=.1)
+    i.cord(RED, ((14, 14), (12, 21), (14.6, 29)), 1.4, lit=-.25, cut=False).cord(RED, ((19, 14), (22, 21), (20.4, 27)), 1.4, lit=-.25, cut=False)
+    i.line(LEAF, 2.8, (16, 13), (18, 4), lit=.1)
+    for a in (-100, -50, 52, 104, 175):
+        i.leaf(LEAF, 16, 12, 9, a, wide=.4, rib=False, lit=.16)
 
 
 @icon("upgrade/arsenal")
 def _(i):
-    i.rect(OAK, 3, 3, 29, 30, lit=.1).rect(DARK, 6.4, 6, 25.6, 27.4, lit=-.2)
-    i.line(BRIGHT, 2.6, (11, 8), (11, 20), lit=.2).line(VERD, 2, (8.4, 20.4), (13.6, 20.4), lit=.15).line(OAK, 2, (11, 21), (11, 25), lit=.2)
-    i.line(OAK, 2, (20.6, 10), (20.6, 25.4), lit=.2).poly(BRIGHT, (16.8, 8), (24.4, 8), (24.4, 13.6), (16.8, 13.6), lit=.15)
+    i.rect(CARD, 6, 13, 26, 30, lit=.06).poly(LEAF, (2, 15), (16, 3), (30, 15), (27, 18), (16, 9), (5, 18), lit=.12)
+    i.rect(BLACK, 11.4, 17, 20.6, 30, flat=True)
+    i.line(CARD, 1.8, (14, 20), (14, 29.4), lit=.25, cut=False).poly(STEEL, (12.4, 18), (15.6, 18), (15.6, 22), (12.4, 22), lit=.25, cut=False).line(STEEL, 1.8, (18.2, 18.6), (18.2, 29.4), lit=.2, cut=False)
+    i.leaf(LEAF, 24, 9, 8, 20, lit=.24)
 
 
-# ---------------------------------------------------------------- weights: lead, and a red that means it
+# ---------------------------------------------------------------- complaints: said once, by a customer, and taken to heart
+
+def bubble(i, r=PAPER):
+    return i.poly(r, (4, 2), (28, 2), (31, 5), (31, 21), (28, 24), (15, 24), (7, 31), (8.6, 24), (4, 24), (1, 21), (1, 5), lit=.12)
+
 
 @icon("pact/ferocity")
 def _(i):
-    # Leather muffle, unbuckled and hanging off the clapper.
-    i.line(LEAD, 3.4, (13, 1.6), (13, 16), lit=.12).oval(LEAD, 13, 20.4, 7, 7, lit=.12)
-    i.blob(RED, (19, 17), (25, 14), (29.4, 19), (28, 27), (22, 30.4), (19.6, 27), (22.6, 23), lit=.02).line(LEAD, 1.8, (21, 17), (15, 14.6), lit=.3).line(RED, 1.6, (22, 30), (17, 31), lit=.1)
+    # A fist.
+    bubble(i).rect(RED, 7.6, 11, 24, 20.4, lit=.02, cut=False)
+    for x in (9.6, 13.7, 17.8, 22):
+        i.rect(RED, x - 1.9, 6, x + 1.9, 13, lit=.12)
+    i.rect(RED, 7, 13.6, 17, 17.2, lit=.2)
 
 
 @icon("pact/endurance")
 def _(i):
-    i.coffin(LEAD, 16, 16, 23, 30, lit=.12).coffin(LEAD, 16, 16, 17, 24, lit=-.12)
-    for y in (10, 22):
-        i.line(RED, 2.4, (5, y), (27, y), lit=.05, clip=True)
-    i.oval(LEAD, 16, 16, 2.4, lit=.35)
+    # A mug in two pieces.
+    bubble(i).move(turn=-14, cx=12, cy=13).poly(RED, (7, 7), (13, 7), (11.4, 11), (14, 13.6), (12, 19.6), (7, 19.6), lit=.12).home()
+    i.move(turn=14, cx=20, cy=13).poly(RED, (17, 7), (22, 7), (22, 19.6), (16, 19.6), (18.4, 13.6), (15.8, 11), lit=.05).ring(RED, 22.6, 13, 3.2, 2, -80, 80).home()
 
 
 @icon("pact/haste")
 def _(i):
-    i.oval(LEAD, 16, 16, 14, lit=.1).oval(LINEN, 16, 16, 10.8, lit=-.02)
-    i.poly(RED, (16, 16), (16, 5.6), *([(16 + 10.4 * math.cos(math.radians(a)), 16 + 10.4 * math.sin(math.radians(a))) for a in range(-90, -19, 10)]), lit=.02, cut=False)
-    i.line(DARK, 2, (16, 16), (16, 7), lit=-.2, cut=False).line(DARK, 2, (16, 16), (23, 13.4), lit=-.2, cut=False).oval(DARK, 16, 16, 1.6, lit=0, cut=False)
+    # A snail.
+    bubble(i).blob(RED, (5.4, 20.4), (8, 17.6), (20, 17.6), (23, 11), (26.6, 11), (26, 18), (23, 20.8), lit=.15)
+    i.line(RED, 1.6, (24.4, 11), (23.4, 6.4), lit=.1).oval(RED, 14, 13.4, 6.6, lit=-.05).ring(RED, 14, 13.4, 3.2, 1.6, 0, 300, lit=.35, cut=False)
 
 
 @icon("pact/swarm")
 def _(i):
-    for x, y, r in ((7, 5, LEAD), (16, 2.6, LEAD), (25, 5, LEAD), (10.6, 12.6, LEAD), (21.6, 12.6, RED)):
-        i.poly(r, (x - 4.6, y + 16), (x - 4.6, y + 4), (x - 2.6, y), (x + 2.6, y), (x + 4.6, y + 4), (x + 4.6, y + 16), lit=.15)
-        i.line(r, 1.3, (x, y + 3.4), (x, y + 9.4), lit=-.32, cut=False).line(r, 1.3, (x - 2, y + 5.4), (x + 2, y + 5.4), lit=-.32, cut=False)
-    i.rect(SOIL, 1.6, 27, 30.4, 30.4, lit=.15)
+    bubble(i)
+    for x, y in ((9, 9.6), (23, 9.6), (16, 12)):
+        i.poly(RED, (x - 5, y + 9.6), (x - 4, y + 4.4), (x + 4, y + 4.4), (x + 5, y + 9.6), lit=-.02).oval(RED, x, y, 3.5, lit=.14)
 
 
 @icon("pact/nobility")
 def _(i):
-    i.poly(LEAD, (2, 11), (16, 2), (30, 11), lit=.2).rect(LEAD, 4, 11, 28, 28, lit=.05).rect(LEAD, 2, 27, 30, 30.6, lit=.2)
-    i.poly(RED, (11, 27), (11, 17), (16, 13), (21, 17), (21, 27), lit=.02)
-    for x in (13.4, 16, 18.6):
-        i.line(DARK, 1.2, (x, 15.4), (x, 27), lit=-.2, cut=False, clip=True)
-    i.line(LEAD, 2.4, (7, 12.6), (7, 27), lit=.25).line(LEAD, 2.4, (25, 12.6), (25, 27), lit=.18)
+    # A tie.
+    bubble(i).poly(RED, (12.6, 4.4), (19.4, 4.4), (18.2, 8.6), (13.8, 8.6), lit=.2).poly(RED, (13.8, 8.6), (18.2, 8.6), (21, 18), (16, 22.4), (11, 18), lit=.06)
+    i.line(RED, 1.6, (12.4, 16), (18.6, 11.4), lit=.35, cut=False, clip=True).line(RED, 1.6, (13.6, 20), (20, 15.4), lit=.35, cut=False, clip=True)
 
 
 @icon("pact/austerity")
 def _(i):
-    # An empty plate.
-    i.oval(LEAD, 16, 17, 14, 13, lit=.12).oval(LEAD, 16, 17, 9.4, 8.6, lit=-.12).ring(LEAD, 16, 17, 6.4, 1, lit=.2, cut=False)
-    i.line(RED, 3.6, (5, 28), (27, 5.6), lit=.02)
+    # First aid, crossed out.
+    bubble(i).rect(LEAF, 13.4, 5.4, 18.6, 20.6, lit=-.1, cut=False).rect(LEAF, 8.4, 10.4, 23.6, 15.6, lit=-.1, cut=False)
+    i.line(RED, 3.6, (7, 20.6), (25, 5.4), lit=.1)
 
 
 @icon("pact/usury")
 def _(i):
-    for y in (27, 23, 19):
-        i.oval(LEAD, 11, y, 9, 3.6, lit=.12)
-    i.oval(LEAD, 11, 15, 9, 3.6, lit=.28)
-    i.line(RED, 3.4, (25, 30), (25, 12), lit=.05).poly(RED, (18.4, 13), (25, 2.4), (31, 13), lit=.12)
+    bubble(i).oval(GOLD, 11.4, 13.4, 6.4, lit=.02).rect(GOLD, 10.2, 10, 12.6, 16.8, lit=-.4, cut=False)
+    i.line(RED, 3.6, (23, 20), (23, 11), lit=.05, butt=True).arrowhead(RED, 23, 4.4, 8.4, 0, lit=.12)
 
 
 @icon("pact/extremity")
 def _(i):
-    # Mouth upward, balanced, and ready to come down.
-    i.move(turn=180, cx=16, cy=15.4).bell(LEAD, 16, 1.4, 24, 24, lit=.12).home()
-    i.oval(DARK, 16, 5.4, 11.4, 2.6, lit=-.2).oval(RED, 16, 5.6, 3.4, 2.8, lit=.1)
-    i.ring(RED, 16, 17, 14, 2, 20, 62, lit=.1).ring(RED, 16, 17, 14, 2, 118, 160, lit=.1)
+    # Straight to the end of the tape.
+    bubble(i)
+    for x in (13.4, 21.4):
+        i.arrowhead(RED, x, 13, 8.4, 90, lit=.1)
+    i.rect(RED, 22.4, 6.4, 25.6, 19.6, lit=.05)
 
 
-# ---------------------------------------------------------------- statuses: one mass, one colour, read in a blink
+# ---------------------------------------------------------------- statuses: one mass, one colour, readable at a glance
 
 @icon("status/burn")
 def _(i):
-    i.flame(16, 30.4, 28.4)
+    i.flame(8, 29, 17, core=False, lean=-2, lit=-.12).flame(24.4, 29, 19, core=False, lean=2, lit=-.12).flame(16, 31.4, 30.6, lean=2)
 
 
 @icon("status/chill")
 def _(i):
-    for a in (0, 60, 120):
-        c, q = math.cos(math.radians(a + 90)), math.sin(math.radians(a + 90))
-        i.line(FROST, 3.6, (16 - c * 13.4, 16 - q * 13.4), (16 + c * 13.4, 16 + q * 13.4), lit=.15, cut=False)
-        for s in (1, -1):
-            for t in (38, -38):
-                b = math.radians(a + 90 + t)
-                i.line(FROST, 2.4, (16 + s * c * 6.4, 16 + s * q * 6.4), (16 + s * (c * 6.4 + math.cos(b) * 5), 16 + s * (q * 6.4 + math.sin(b) * 5)), lit=.1, cut=False)
+    i.flake(FROST, 16, 16, 14.4, 3.6, lit=.18)
 
 
 @icon("status/frozen")
 def _(i):
-    i.poly(FROST, (16, 1.4), (28.4, 8.6), (28.4, 23), (16, 30.6), (3.6, 23), (3.6, 8.6), lit=-.05).poly(FROST, (16, 1.4), (28.4, 8.6), (16, 16), (3.6, 8.6), lit=.4, cut=False).poly(FROST, (3.6, 8.6), (16, 16), (16, 30.6), (3.6, 23), lit=.12, cut=False)
+    i.poly(FROST, (16, 1.4), (30, 8.4), (30, 23.6), (16, 30.6), (2, 23.6), (2, 8.4), lit=-.02).poly(FROST, (16, 1.4), (30, 8.4), (16, 15.4), (2, 8.4), lit=.32, cut=False).poly(FROST, (16, 15.4), (30, 8.4), (30, 23.6), (16, 30.6), lit=-.22, cut=False)
+    i.line(FROST, 1.8, (6, 13), (6, 19), lit=.42, cut=False)
 
 
 @icon("status/bleed")
 def _(i):
-    i.drop(BLOOD, 16, 1.4, 29, lit=.05).blob(BLOOD, (10.6, 19), (12.4, 18), (13, 23), (15, 26), (12, 25.4), lit=.45, cut=False)
+    i.drop(BLOOD, 16, .6, 30.8, lit=.06).ring(BLOOD, 14, 20.4, 5, 2.4, 110, 190, lit=.4, cut=False)
 
 
 @icon("status/hex")
 def _(i):
-    # Black armband.
-    i.poly(VOID, (4, 7), (28, 4), (28, 18), (4, 21), lit=.02).poly(VOID, (18, 18), (25, 17), (27, 30), (22.6, 27), (19, 30.6), lit=.16)
-    i.line(VOID, 1.8, (4, 11), (28, 8), lit=.36, cut=False, clip=True).line(VOID, 1.8, (4, 17), (28, 14), lit=-.36, cut=False, clip=True)
+    i.shroom(VOID, 16, 2, 29, 28.6, stalk=VOID, dots=4, lit=.05)
 
 
 @icon("status/stun")
 def _(i):
-    i.bell(WAX, 16, 8, 19, 20, wire=False)
-    for a in (-150, -110, -70, -30):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        i.line(STORM, 2.6, (16 + c * 10, 15 + q * 9), (16 + c * 15, 15 + q * 13.4), lit=.2)
+    # Going round and round.
+    i.line(PAPER, [1.4 + 3.2 * k / 40.0 for k in range(41)], *[(16 + (1 + 12.4 * k / 40.0) * math.cos(k * math.pi / 8), 16 + (1 + 12.4 * k / 40.0) * math.sin(k * math.pi / 8)) for k in range(41)], lit=.12)
 
 
 @icon("status/shield")
 def _(i):
-    i.poly(FROST, (16, 1.6), (28, 5), (28, 16), (24, 24), (16, 30.6), (8, 24), (4, 16), (4, 5), lit=.02).poly(FROST, (16, 6), (24, 8.4), (24, 15.6), (21, 21.4), (16, 25.6), lit=-.2, cut=False).poly(FROST, (16, 6), (8, 8.4), (8, 15.6), (11, 21.4), (16, 25.6), lit=.28, cut=False)
+    i.poly(STEEL, (16, 1), (29, 5), (28, 18), (23, 26), (16, 31), (9, 26), (4, 18), (3, 5), lit=.02).poly(STEEL, (16, 5), (25, 8), (24.4, 17), (20.6, 23), (16, 26.4), lit=-.2, cut=False).poly(STEEL, (16, 5), (7, 8), (7.6, 17), (11.4, 23), (16, 26.4), lit=.25, cut=False)
 
 
 @icon("status/rage")
 def _(i):
-    for k, x in enumerate((8, 14, 20, 26)):
-        i.line(BREAKER, 5.4, (x - 1, 8.4 + (k == 0) - (k == 1)), (x - 1.4, 16), lit=.15)
-    i.blob(BREAKER, (3.6, 14), (15, 12.4), (28, 13), (28.4, 22), (24, 29), (9, 29), (4, 22), lit=.05).line(BREAKER, 5, (4.6, 17), (15, 20.6), lit=.2)
+    for s in (-1, 1):
+        i.line(SURGEON, (4.4, 5.4, 5.4), (16, 14), (16 + s * 6, 21), (16 + s * 9, 30), smooth=True, lit=.08 if s < 0 else -.05)
+    i.poly(STEEL, (15, 17), (6, 11), (4, 1.4), (11, 1.4), (19, 11), lit=.2).poly(STEEL, (17, 17), (21.4, 11.4), (26, 2), (28, 9.4), (21.4, 16), lit=.04).oval(STEEL, 16, 14.6, 2.8, lit=.3)
 
 
 @icon("status/veil")
 def _(i):
-    i.poly(VOID, (3, 16), (9, 8.6), (16, 6.4), (23, 8.6), (29, 16), (23, 23.4), (16, 25.6), (9, 23.4), lit=.05).oval(VOID, 16, 16, 6, lit=.4, cut=False).oval(DARK, 16, 16, 3, lit=-.3, cut=False)
-    i.line(VOID, 4, (5, 28), (27, 4), lit=.25)
+    i.poly(MEDIC, (3, 6), (29, 6), (30, 27), (25.4, 30), (21, 27), (16, 30.4), (11, 27), (6.6, 30), (2, 27), lit=.04)
+    for x0, x1 in ((9, 7.6), (16, 16), (23, 24.4)):
+        i.line(MEDIC, 2.4, (x0, 8), (x1, 27), lit=-.36, cut=False, clip=True)
+    i.line(STEEL, 3.4, (2, 4.4), (30, 4.4), lit=.12)
 
 
 @icon("status/undying")
 def _(i):
-    i.rope([(16, 1.4), (16, 30.6)], 3.4, smooth=False).blob(BLOOD, (12.4, 5), (19.6, 5), (21.6, 9), (21.6, 23), (19.6, 27), (12.4, 27), (10.4, 23), (10.4, 9), lit=.1)
-    for y in (11, 17, 23):
-        i.line(LINEN, 2.6, (9, y + 1.6), (23, y - 1.6), lit=.05, cut=False, clip=True)
+    i.line(BLOOD, 3.6, (3.4, 6), (3.4, 28), lit=.1).line(BLOOD, 3.6, (28.6, 15), (28.6, 28), lit=-.05)
+    i.rect(BLOOD, 3.4, 18, 28.6, 24.6, lit=.02).blob(PAPER, (6, 17.6), (6.6, 11.6), (13, 11.6), (14.6, 17.6), lit=.2)
 
 
 @icon("status/frenzy")
 def _(i):
-    for x in (3, 11.4, 19.8):
-        i.poly(BLOOD, (x, 5), (x + 4.4, 5), (x + 11, 16), (x + 4.4, 27), (x, 27), (x + 5.4, 16), lit=.02 + x * .008)
+    i.line(PAPER, 3.6, (16, 20), (16, 30.4), lit=.12).oval(PINK, 16, 12, 11.4, lit=.1)
+    i.cord(RED, ((16, 12.6), (18.6, 9.6), (14, 6.8), (9.6, 12), (13.4, 18.4), (22, 17.4), (24, 9)), 2.8, lit=.15, cut=False)
 
 
 @icon("status/peal")
 def _(i):
-    i.bell(GOLD, 16, 1.6, 27, 27, lit=.05).oval(IRON, 16, 29, 2.2)
+    i.rect(LEAF, 1.4, 3, 30.6, 29, lit=-.12).rect(PAPER, 8, 6.4, 24, 25.6, lit=.2)
+    i.oval(BLACK, 16, 16, 5.6, 7.4, flat=True, cut=False).oval(PAPER, 16, 16, 2.4, 4, lit=.2, cut=False)
 
 
 @icon("status/ringing")
 def _(i):
-    i.ring(STORM, 16, 16, 12, 4, 130, 385, lit=.08).poly(STORM, (21, 18.4), (31.4, 15.6), (28.4, 26.4), lit=.2).oval(STORM, 16, 16, 4, lit=.2)
+    i.ring(STEEL, 13.4, 18.6, 10, 4, lit=.1).oval(STEEL, 13.4, 18.6, 3, lit=.2).zap(STORM, 23.4, .6, 20, lit=.3)
 
 
 @icon("status/balance")
 def _(i):
-    i.move(turn=180, cx=16, cy=13).bell(VOID, 16, 2, 25, 22, lit=.05, wire=False).home().oval(VOID, 16, 3.6, 12, 2.6, lit=-.3).poly(IRON, (16, 24), (22, 30.6), (10, 30.6), lit=.12)
+    i.move(turn=45).line(VOID, 13, (16, 6.4), (16, 16), lit=.1).line(PAPER, 13, (16, 16), (16, 25.6), lit=.12).rect(VOID, 9.5, 13, 22.5, 16.4, cut=False, lit=-.05)
 
 
 @icon("status/poised")
 def _(i):
-    i.poly(GOLD, (16, 1), (19.4, 12.6), (31, 16), (19.4, 19.4), (16, 31), (12.6, 19.4), (1, 16), (12.6, 12.6), lit=.12).oval(GOLD, 16, 16, 3, lit=.45, cut=False)
+    # Slipped past. The next one is certain.
+    i.ring(VOID, 16, 16, 12, 3.4, lit=.12)
+    for x0, y0, x1, y1 in ((16, 0, 16, 9), (16, 23, 16, 32), (0, 16, 9, 16), (23, 16, 32, 16)):
+        i.line(VOID, 3, (x0, y0), (x1, y1), lit=.25, butt=True)
+    i.oval(RED, 16, 16, 3.4, lit=.15)
 
 
 @icon("status/sally")
 def _(i):
-    i.blob(RED, (13, 2), (19, 2), (23, 7), (23.6, 24), (19.6, 30), (12.4, 30), (8.4, 24), (9, 7), lit=.04)
-    for y in (6, 14, 22):
-        i.poly(LINEN, (7, y + 4.4), (25, y - 1.6), (25, y + 1.8), (7, y + 7.8), cut=False, clip=True, lit=.08)
+    # The bus, from in front.
+    i.poly(RED, (4, 5), (7, 2), (25, 2), (28, 5), (28.6, 26), (3.4, 26), lit=.06).rect(FROST, 6.4, 7, 25.6, 17, lit=.18)
+    i.rect(DARK, 5, 26, 10.4, 30.6, lit=.2).rect(DARK, 21.6, 26, 27, 30.6, lit=.1)
+    for x in (8.4, 23.6):
+        i.oval(GOLD, x, 21.6, 2.6, lit=.25)
 
 
 @icon("status/stand")
 def _(i):
-    i.blob(EARTH, (10, 2), (19, 2), (19.6, 13), (28, 20), (28.6, 26), (9, 26), (9.6, 15), lit=.1).rect(EARTH, 7.6, 25.4, 29.6, 30, lit=-.12).line(EARTH, 1.8, (10, 7), (19, 7), lit=-.3, cut=False)
+    i.poly(EARTH, (8, 2), (20, 2), (20, 12), (28, 15.4), (28, 21), (8, 21), lit=.1)
+    for a, b in ((10, 5), (15, 14), (20, 21), (25, 29)):
+        i.line(EARTH, (4, 1.4), (a, 20), (b, 30), lit=.02)
 
 
 @icon("status/tellers")
 def _(i):
-    ALL["boon/cold_snap"](i)
+    i.rect(FROST, 5, 4, 27, 30, lit=-.12).rect(STEEL, 11, 1.4, 21, 7, lit=.2)
+    i.line(PAPER, 4.4, (9.6, 18), (14.6, 23.4), (23, 11.6), lit=.2)
 
 
 @icon("status/boots")
 def _(i):
-    i.blob(CLAY, (10, 3), (20, 3), (20, 13), (21.6, 17), (29, 20), (29.6, 26), (9, 26), (9.6, 16), lit=.1).rect(DARK, 8.4, 25, 30.2, 29, lit=.12)
-    for y, l in ((8, 5), (14, 6.4), (20, 5)):
-        i.line(GOLD, 2.2, (2, y), (2 + l, y), lit=.12)
+    i.blob(BLUE, (3, 8), (10, 5), (14, 10.4), (21, 12), (29.6, 17), (31, 22), (3, 22.4), lit=.1).rect(PAPER, 2.4, 21, 31, 26.4, lit=.14)
+    i.line(PAPER, 2, (15.6, 12), (13.6, 17), lit=.25, cut=False).line(PAPER, 2, (20, 13.4), (18, 18.4), lit=.25, cut=False)
 
 
-# ---------------------------------------------------------------- choices: the thing you would be doing
+# ---------------------------------------------------------------- choices
 
 @icon("choice/wash")
 def _(i):
-    i.rect(ROCK, 12.6, 19, 19.4, 27).rect(ROCK, 8, 26.4, 24, 30.4, lit=.15).poly(ROCK, (3, 13), (29, 13), (26, 20), (20, 22), (12, 22), (6, 20), lit=.12)
-    i.oval(FROST, 16, 13, 13, 3.4, lit=.05).drop(FROST, 10, 3, 7, lit=.15).drop(FROST, 17, .8, 8.6, lit=.15).drop(FROST, 23, 3.4, 6.4, lit=.15)
+    # The arc of water, and somewhere for it to go.
+    i.ring(FROST, 15, 17, 8.6, 4.4, 190, 350, ry=11, lit=.22)
+    i.line(STEEL, 4.4, (6.4, 22), (6.4, 15.4), lit=.2).poly(STEEL, (1.6, 20), (30.4, 20), (26, 27), (6, 27), lit=.1).rect(STEEL, 12, 26, 20, 31, lit=-.05)
 
 
 @icon("choice/listen")
 def _(i):
-    i.blob(CLAY, (11, 5), (17, 2), (23.4, 5), (25, 12), (22, 18), (18, 21), (17, 27), (12.6, 30), (9.6, 27), (10.4, 20), (8.6, 13), lit=.28)
-    i.line(CLAY, 1.8, (13, 13), (14, 8), (18.4, 6.6), (21, 11), (18.6, 15), (15.6, 16.6), (16, 20), smooth=True, lit=-.2, cut=False)
-    i.ring(BRIGHT, 7, 13, 5, 1.8, 130, 230, lit=.1).ring(BRIGHT, 7, 13, 9, 1.8, 140, 220, lit=.05)
+    i.ring(LEAF, 12, 11, 7, 3, 180, 360, lit=.05).line(LEAF, (5, 3), (18, 22), (28, 11), lit=.05).oval(LEAF, 28, 10.4, 3.4, lit=.22)
+    i.poly(LEAF, (3, 12), (20, 12), (21.4, 29), (1.6, 29), lit=.1)
+    for x, y in ((29.6, 15), (25, 17), (29, 21.4)):
+        i.drop(FROST, x, y, 6, lit=.3)
 
 
 @icon("choice/kneel")
 def _(i):
-    i.poly(OAK, (4, 2.6), (13, 4.6), (13, 20), (4, 20), lit=.05).rect(OAK, 3, 19, 8, 30, lit=.1).rect(OAK, 3, 27, 29.6, 30.6, lit=.18)
-    i.blob(RED, (9, 21), (12, 18.6), (24, 18.6), (28.6, 21), (28, 26), (10, 26.4), lit=.05).line(RED, 1.2, (11, 22.6), (27, 22.6), lit=-.28, cut=False)
-    i.poly(LINEN, (9, 3), (20, .8), (22, 10), (11, 12.6), lit=.2)
+    for x in (11, 21):
+        i.poly(SKIN, (x - 3, 1), (x + 3, 1), (x + 3.6, 20), (x - 4.4, 20), lit=.12)
+    i.poly(BLUE, (1.4, 15), (30.6, 15), (26.6, 30.4), (5.4, 30.4), lit=-.02).oval(FROST, 16, 15.4, 13.4, 4, lit=.2)
+    for x in (11, 21):
+        i.rect(SKIN, x - 3, 8, x + 3, 15, lit=.1, cut=False)
 
 
 @icon("choice/harden")
 def _(i):
-    i.poly(IRON, (2, 15), (9, 14), (26, 14), (30, 16), (26, 20), (20, 21), (20, 25), (25, 30), (9, 30), (13, 25), (13, 21), (8, 19), lit=.12)
-    i.rect(EMBER, 13, 10.6, 28, 14, lit=.25).move(turn=-30, cx=12, cy=6).line(OAK, 2.6, (12, 6), (-3, 6), lit=.15).rect(IRON, 10, 0, 16, 11, lit=.25)
+    # The repair stand, being gentle.
+    i.poly(STEEL, (2, 3), (30, 3), (30, 13), (2, 13), lit=.1)
+    i.blob(FLESH, (9, 10), (23, 10), (24.4, 20), (22, 28.4), (16, 31), (10, 28.4), (7.6, 20), lit=.12).line(FLESH, 1.8, (16, 13), (16, 26), lit=-.3, cut=False)
+    for x in (7, 25):
+        i.poly(PAPER, (x - 2.6, 11), (x + 2.6, 11), (x, 17), lit=.15)
 
 
 @icon("choice/melt")
 def _(i):
-    i.move(turn=30, cx=14, cy=10).poly(IRON, (4, 3), (24, 3), (22, 17), (6, 17), lit=.1).oval(EMBER, 14, 3.4, 9.4, 2.4, lit=.3).home()
-    i.line(EMBER, (3.6, 3), (24.4, 12.6), (24, 25), lit=.3).blob(EMBER, (13, 28), (18, 25), (24, 24), (30, 26), (30, 30.4), (14, 30.4), lit=.18)
+    i.oval(FLESH, 16, 16, 15.4, 13, lit=-.05).oval(BLACK, 16, 16, 12, 9, flat=True, cut=False)
+    for k in range(4):
+        x, d = 7.6 + k * 5.6, 1.6 if k in (0, 3) else 0
+        i.blob(PAPER, (x - 2.4, 5.4 + d), (x + 2.4, 5.4 + d), (x + 2.2, 13), (x, 15), (x - 2.2, 13), lit=.16).blob(PAPER, (x - 2.4, 26.6 - d), (x + 2.4, 26.6 - d), (x + 2.2, 19), (x, 17), (x - 2.2, 19), lit=.06)
 
 
 @icon("choice/recast")
 def _(i):
-    for a in range(-80, 81, 40):
-        r = math.radians(a)
-        i.line(GOLD, 2, (16 + 12 * math.sin(r), 17 - 12 * math.cos(r)), (16 + 15.6 * math.sin(r), 17 - 15.6 * math.cos(r)), lit=.2)
-    i.poly(CLAY, (4, 30.4), (6, 15), (12, 13), (10, 30.4), lit=.1).poly(CLAY, (28, 30.4), (26, 15), (20, 13), (22, 30.4), lit=0)
-    i.bell(GOLD, 16, 6, 17, 22, lit=.15)
+    i.oval(STEEL, 16, 16, 15, lit=.05).oval(FLESH, 16, 16, 11.4, lit=-.15)
+    for k in range(8):
+        a = math.radians(k * 45)
+        c, s = math.cos(a), math.sin(a)
+        i.poly(PAPER, (16 + c * 12 - s * 2.6, 16 + s * 12 + c * 2.6), (16 + c * 12 + s * 2.6, 16 + s * 12 - c * 2.6), (16 + c * 6.6, 16 + s * 6.6), lit=.14)
+    i.oval(BLACK, 16, 16, 5.4, flat=True, cut=False).oval(GOLD, 16, 16, 2.6, lit=.3, cut=False)
+
+
+@icon("choice/feed")
+def _(i):
+    i.rect(LEAF, 12, 1.4, 20, 7, lit=-.15).poly(PAPER, (11, 7), (21, 7), (25, 12), (25, 30.6), (7, 30.6), (7, 12), lit=.12)
+    i.leaf(LEAF, 16, 27, 13, -26, lit=.14, cut=False).leaf(LEAF, 16, 27, 13, 28, lit=.02, cut=False)
+
+
+@icon("choice/change")
+def _(i):
+    for x, y, r in ((20.6, 9, 7.4), (9.6, 13, 7), (18, 22, 8.4)):
+        i.oval(GOLD, x, y, r, lit=.1).oval(GOLD, x, y, r * .62, lit=-.2, cut=False).rect(GOLD, x - 1.2, y - r * .4, x + 1.2, y + r * .4, lit=.3, cut=False)
+
+
+@icon("choice/lamp")
+def _(i):
+    i.poly(EMBER, (8, 11), (24, 11), (30, 31), (2, 31), lit=-.12, cut=False)
+    i.line(DARK, 2, (16, 0), (16, 4), lit=.4).poly(STEEL, (12, 2.6), (20, 2.6), (27, 11.4), (5, 11.4), lit=.14).rect(EMBER, 8, 11, 24, 13.4, lit=.35)
+    i.line(LEAF, 2.8, (16, 31), (16, 20), lit=.1).leaf(LEAF, 16, 25, 10.4, -50, lit=.2).leaf(LEAF, 16, 25, 10.4, 50, lit=.1)
 
 
 @icon("choice/wine")
 def _(i):
-    i.poly(GOLD, (6, 3), (26, 3), (24.6, 12), (19, 17), (18, 24), (22.6, 27), (23, 30), (9, 30), (9.4, 27), (14, 24), (13, 17), (7.4, 12), lit=.05).oval(BLOOD, 16, 4.4, 9, 2.6, lit=.02).oval(GOLD, 16, 20, 3.4, 2, lit=.2)
+    i.line(RED, 2.6, (17, 8), (19, 1.6), (25, 1.6), lit=.1)
+    i.poly(PAPER, (8, 5.4), (20, 5.4), (24, 10), (24, 30.6), (6, 30.6), (6, 10), lit=.14).rect(EMBER, 6, 12, 24, 26, lit=-.02, cut=False)
+    i.oval(EMBER, 15, 19, 5, lit=.32, cut=False).leaf(LEAF, 15.6, 15, 6, 56, lit=.12, cut=False)
 
 
 @icon("choice/descend")
 def _(i):
-    i.oval(ROCK, 16, 20, 14.4, 10.4, lit=.12).oval(DARK, 16, 20, 10.4, 7, lit=-.42)
-    i.rope([(16, 1.4), (16, 11), (16, 22)], 3.4, smooth=False).poly(RED, (10, 18), (22, 18), (16, 27), lit=.1)
+    i.poly(STEEL, (1.4, 5), (9, 5), (9, 12), (16, 12), (16, 19), (23, 19), (23, 26), (30.6, 26), (30.6, 31), (1.4, 31), lit=.02)
+    i.line(RED, 4, (18, 3), (25, 10), lit=.1, butt=True).arrowhead(RED, 29.4, 14.4, 10, 135, lit=.12)
 
 
 @icon("choice/climb")
 def _(i):
-    # The mouth of the shaft, from underneath, with day in it.
-    i.oval(ROCK, 16, 11, 14.4, 10, lit=.1).oval(STORM, 16, 11, 10.6, 6.8, lit=.4)
-    i.rope([(16, 6), (16, 30.6)], 3.4, smooth=False).poly(GRASS, (9.6, 21), (22.4, 21), (16, 11.6), lit=.18)
+    # Out by the front door, into the day.
+    i.rect(STEEL, 11, 1.4, 30.6, 30.6, lit=-.05).rect(EMBER, 14, 4.4, 27.6, 30.6, lit=.3, cut=False).oval(PAPER, 20.8, 12, 3.6, lit=.3, cut=False)
+    i.line(LEAF, 5, (1.6, 20), (12, 20), lit=.12, butt=True).arrowhead(LEAF, 21.6, 20, 11, 90, lit=.15)
 
 
 @icon("choice/vigour")
 def _(i):
-    i.rect(OAK, 5, 14, 27, 30, lit=.08).rect(IRON, 3.6, 12, 28.4, 16.4, lit=.18).rect(DARK, 11.6, 13.4, 20.4, 15, lit=-.35).rect(IRON, 13, 20, 19, 26, lit=.15)
-    i.blob(RED, (16, 5), (19, 1.6), (23, 3), (22, 8), (16, 12.6), (10, 8), (9, 3), (13, 1.6), lit=.08)
+    i.heart(BLOOD, 16, 19.6, .92, lit=.05).poly(BLOOD, (3, 13), (8, 8), (16, 11), (24, 8), (29, 13), (26, 14.4), (16, 14.6), (6, 14.4), lit=.25)
+    i.line(STEEL, 3, (31, 2), (4, 15), lit=.2).line(STEEL, 3, (31, 13.6), (14, 9.6), lit=.05).ring(RED, 28.4, 3, 2.6, 1.8, lit=.1)
 
 
 @icon("choice/blood")
 def _(i):
-    i.rect(OAK, 5, 16, 27, 30.4, lit=.08).rect(IRON, 3.6, 14, 28.4, 18.4, lit=.18).rect(BLOOD, 11.6, 15.4, 20.4, 17, lit=0).line(BLOOD, 2, (18, 17), (18, 23), lit=.05)
-    i.drop(BLOOD, 16, .8, 12.4, lit=.1)
+    i.ring(PAPER, 23, 16.6, 6, 3.6, -85, 85, lit=.05)
+    i.poly(FROST, (4, 3), (23, 3), (22, 30.4), (5, 30.4), lit=.1).poly(BLOOD, (6.4, 10), (20.6, 10), (20, 28), (7, 28), lit=.1, cut=False).rect(PINK, 6, 7, 21, 11, lit=.25, cut=False)
 
 
 @icon("choice/bet")
 def _(i):
-    i.move(turn=-14, cx=11, cy=19).rect(BONE, 3, 11, 19, 27, lit=.12)
-    for x, y in ((7, 15), (15, 15), (11, 19), (7, 23), (15, 23)):
-        i.oval("#241812", x, y, 1.6, flat=True, cut=False)
-    i.home().move(turn=20, cx=23, cy=9).rect(BONE, 16.6, 2.6, 29.4, 15.4, lit=.18)
-    for x, y in ((20, 6), (26, 12)):
-        i.oval("#93291b", x, y, 1.6, flat=True, cut=False)
+    # The drum the tickets are drawn from.
+    i.line(STEEL, 2.8, (5, 31), (9, 16), lit=.1).line(STEEL, 2.8, (27, 31), (23, 16)).line(STEEL, 2.6, (24, 15), (30, 15), (30, 9), lit=.2)
+    i.oval(FROST, 16, 15, 11.6, lit=-.12)
+    for x, y, a, r in ((12, 17, 20, PINK), (19, 19.4, -30, GOLD), (17, 11, -12, PINK), (11, 10.6, 40, GOLD)):
+        i.move(turn=a, cx=x, cy=y).rect(r, x - 3.4, y - 2, x + 3.4, y + 2, lit=.14).home()
 
 
 @icon("choice/coffin")
 def _(i):
-    i.coffin(OAK, 13, 17, 18, 28, lit=-.05).coffin(DARK, 13, 17, 13, 22, lit=-.38)
-    i.move(turn=20, cx=20, cy=16).coffin(OAK, 21, 15, 17, 28, lit=.16)
-    for x, y in ((17, 4), (25, 4), (14.6, 10), (27.4, 10), (18, 27), (24, 27)):
-        i.oval(IRON, x, y, 1.2, lit=.35)
+    i.poly(CARD, (3, 9), (29, 9), (29, 30.6), (3, 30.6), lit=.05).poly(CARD, (3, 9), (7, 3), (25, 3), (29, 9), lit=.28)
+    i.rect(LEAF, 13.6, 3, 18.4, 30.6, lit=-.08, cut=False).oval(BLACK, 9, 20, 4, 3, flat=True, cut=False).oval(GOLD, 9, 20, 2.2, lit=.2, cut=False).oval(BLACK, 9, 20, .9, 2, flat=True, cut=False)
+    i.line(LEAF, 2.8, (16, 5), (10, 1), lit=.15).line(LEAF, 2.8, (16, 5), (22, 1), lit=.1)
 
 
 @icon("choice/take")
 def _(i):
-    i.move(turn=45).poly(IRON, (13.4, 2), (16, -4), (18.6, 2), (18.6, 20), (13.4, 20), lit=.2).line(IRON, 1.2, (16, 0), (16, 18), lit=-.22, cut=False).line(BRONZE, 3.4, (9.4, 21), (22.6, 21), lit=.15).line(OAK, 3.4, (16, 23), (16, 31), lit=.1).oval(BRONZE, 16, 33, 2.8, lit=.15)
+    # A hand on a handle.
+    i.line(CARD, 5, (16, 31), (16, 1.6), lit=.1)
+    i.rect(SKIN, 8, 9, 24, 24, lit=-.05)
+    for y in (10.6, 14.6, 18.6, 22.4):
+        i.line(SKIN, 4, (11, y), (24, y), lit=.12)
+    i.line(SKIN, 4.6, (9, 22), (12, 8), (20, 6.6), lit=.2)
 
 
 @icon("choice/bury")
 def _(i):
-    i.blob(SOIL, (1.6, 30.4), (4, 25), (10, 21.4), (20, 21), (28, 25), (30.4, 30.4), lit=.12).rect(OAK, 14.4, 3, 17.8, 23, lit=.2).rect(OAK, 9, 7.6, 23.2, 11, lit=.15)
-    for x, y in ((8, 23), (12, 25), (22, 24)):
-        i.oval(LINEN, x, y, 2.4, lit=.18).oval(GOLD, x, y, .9, lit=.1, cut=False)
+    i.blob(SOIL, (1, 30), (5, 23), (13, 20), (21, 23), (25, 30), lit=.18).line(LEAF, 3, (12, 22), (12, 11), lit=.1).leaf(LEAF, 12, 15, 11, -52, lit=.2).leaf(LEAF, 12, 15, 11, 46, lit=.08)
+    i.move(turn=-14, cx=25, cy=20).line(RED, 4, (25, 3), (25, 11), lit=.1).line(STEEL, 2, (25, 11), (25, 16)).poly(STEEL, (21, 15), (29, 15), (28.4, 25), (25, 30), (21.6, 25), lit=.2)
 
 
 @icon("choice/trade")
 def _(i):
-    i.oval(ROCK, 16, 17, 14.4, 12, lit=.1).oval(DARK, 16, 17, 11, 8.8, lit=-.3)
-    i.bell(BRIGHT, 16, 4, 10, 11, wire=False).move(turn=180, cx=16, cy=16.6).bell(FROST, 16, 4.6, 10, 11, wire=False, lit=-.1).home().line(FROST, 1.4, (7, 16.6), (25, 16.6), lit=.3, cut=False)
+    i.line(LEAF, 5, (3, 10), (20, 10), lit=.1, butt=True).arrowhead(LEAF, 30.4, 10, 11.4, 90, lit=.14)
+    i.line(RED, 5, (12, 22), (29, 22), lit=.05, butt=True).arrowhead(RED, 1.6, 22, 11.4, 270, lit=.12)
 
 
 @icon("choice/dive")
 def _(i):
-    i.oval(GOLD, 9, 27, 4, 2.6, lit=.05).oval(GOLD, 17, 28, 4.4, 2.6, lit=.12).oval(GOLD, 24.4, 26.6, 4, 2.6, lit=.05).oval(GOLD, 14, 24.6, 4, 2.4, lit=.16)
-    for y, l in ((4, .1), (10.6, -.05), (17, -.18)):
-        i.line(FROST, 3.4, (2.4, y + 1.4), (7, y - 1), (12, y + 1.4), (17, y - 1), (22, y + 1.4), (26, y - 1), (29.6, y + 1), smooth=True, lit=l)
+    i.oval(FROST, 16, 22, 15, 9, lit=-.12)
+    for x, y in ((8, 23), (14, 27), (24, 25)):
+        i.oval(GOLD, x, y, 2.6, 1.9, lit=.2, cut=False)
+    i.line(SKIN, (8, 6), (24, -1), (18.4, 13), lit=.1)
+    for x0, y0, x1, y1 in ((16, 13, 12.6, 20), (18.4, 14, 17, 21.4), (20.6, 14, 21, 20.4)):
+        i.line(SKIN, 2.9, (x0, y0), (x1, y1), lit=.12)
+    i.ring(FROST, 17, 21, 7.4, 1.6, 10, 170, ry=3, lit=.3, cut=False)
 
 
 @icon("choice/leave")
 def _(i):
-    for y, l in ((7, .2), (15.6, .05), (24.2, -.1)):
-        i.line(FROST, 3.8, (2.8, y), (12, y - .6), (20, y + .6), (29.2, y), smooth=True, lit=l)
+    i.oval(FROST, 16, 24.6, 15, 6.6, lit=-.12).ring(FROST, 16, 24.6, 8, 1.8, ry=3.2, lit=.28, cut=False)
+    i.oval(GOLD, 16, 11.4, 8, lit=.12).oval(GOLD, 16, 11.4, 5, lit=-.2, cut=False).rect(GOLD, 14.6, 8, 17.4, 14.8, lit=.32, cut=False)
+    for x, y in ((4.6, 7), (27.6, 5)):
+        i.poly(PAPER, (x, y - 4), (x + 1.2, y - 1.2), (x + 4, y), (x + 1.2, y + 1.2), (x, y + 4), (x - 1.2, y + 1.2), (x - 4, y), (x - 1.2, y - 1.2), lit=.25)
 
 
 @icon("choice/footwork")
 def _(i):
-    for x, y, t in ((9.4, 21, -16), (22, 10.6, 14)):
-        i.home().move(turn=t, cx=x, cy=y)
-        i.blob(CLAY, (x, y - 9), (x + 4.4, y - 6), (x + 3.6, y + 1.4), (x - 3.4, y + 1.4), (x - 4.2, y - 6), lit=.22).blob(CLAY, (x - 2.8, y + 3.6), (x + 2.8, y + 3.6), (x + 2.6, y + 8.4), (x - 2.6, y + 8.4), lit=.18)
+    i.poly(DARK, (3, 22), (25, 27), (25, 31), (1, 27), lit=.3).line(STEEL, 3, (25, 28), (29, 8), (21, 7), lit=.15)
+    i.oval(LEAF, 13.6, 4.4, 3.4, lit=.15).line(LEAF, 4.2, (13, 9), (10.4, 16), lit=.1).line(LEAF, 3, (10.4, 16), (16, 18.4), (15, 24), lit=.05).line(LEAF, 3, (10, 16), (6.4, 20), (1.6, 18), lit=.15).line(LEAF, 2.6, (13, 9.4), (18, 13), (21, 10.4), lit=.12)
 
 
 @icon("choice/precision")
 def _(i):
-    i.oval(LINEN, 16, 16, 14, lit=.05).oval(RED, 16, 16, 10.6, cut=False).oval(LINEN, 16, 16, 7.2, cut=False, lit=.05).oval(RED, 16, 16, 3.6, cut=False, lit=.05)
-    arrow(i, 30, 2, 17, 15, FOWLER, w=2)
+    i.rect(PAPER, 5, 1.4, 27, 30.6, lit=.18)
+    i.line(BLACK, 2.6, (16, 5), (13, 11.6), flat=True, cut=False).line(BLACK, 2.6, (16, 5), (19, 11.6), flat=True, cut=False)
+    for y, w, n in ((17, 2.2, 3), (22.4, 1.7, 4), (27, 1.2, 5)):
+        for k in range(n):
+            x = 16 + (k - (n - 1) / 2.0) * (w * 2.8)
+            i.rect(BLACK, x - w * .8, y - w * .9, x + w * .8, y + w * .9, flat=True, cut=False)
 
 
 @icon("choice/endurance")
 def _(i):
-    i.blob(RED, (16, 9.4), (20.6, 4.4), (27, 5), (30, 11), (27, 19.6), (16, 30.6), (5, 19.6), (2, 11), (5, 5), (11.4, 4.4), lit=.04)
-    i.rope([(2.6, 14), (11, 18.6), (21, 15), (29.6, 9.6)], 3.2).rope([(16, 1.4), (15, 9), (16, 17)], 3)
+    i.line(STEEL, 3.4, (3, 29), (29, 5), lit=.15).line(STEEL, 3.4, (29, 29), (3, 5), lit=.05)
+    for x, y, t in ((4.4, 5.4, -47), (27.6, 5.4, 47)):
+        i.move(turn=t, cx=x, cy=y).rect(LEAF, x - 3.6, y - 6, x + 3.6, y + 8, lit=.12).home()
 
 
 @icon("choice/patron")
 def _(i):
-    i.bell(BRIGHT, 16, 1.6, 27, 27).oval(IRON, 16, 29, 2.2)
+    # A cutting: a clean slant at one end, tape round the middle, a bud that is nearly awake.
+    i.line(LEAF, 5.4, (9, 27), (18, 13), lit=.04).poly(PAPER, (4, 31), (6.4, 24), (12, 27.4), lit=.16)
+    i.line(PAPER, 6.8, (11.6, 23), (14.4, 18.6), lit=.12, butt=True)
+    i.leaf(LEAF, 16, 16, 12, -58, lit=.18).leaf(LEAF, 17, 17, 12, 96, lit=.05)
+    i.blob(PINK, (18, 13), (17, 6), (23, 1), (28, 5), (26.4, 11.6), (22, 14.6), lit=.12).line(PINK, 1.6, (20, 12), (24, 4), lit=-.3, cut=False)
 
 
 # ---------------------------------------------------------------- HUD marks
 
 @icon("hud/gold")
 def _(i):
-    i.oval(GOLD, 20, 22, 9.6, 8.6, lit=-.08).oval(GOLD, 13, 13, 11.4, lit=.08).ring(GOLD, 13, 13, 8, 1.4, lit=-.24, cut=False).bell(GOLD, 13, 7.4, 9, 10.4, wire=False, lit=.22, cut=False)
+    i.oval(GOLD, 16, 16, 14.4, lit=.12).oval(GOLD, 16, 16, 10.6, lit=-.2, cut=False).leaf(GOLD, 11.4, 23.4, 17, 34, wide=.6, rib=False, lit=.32, cut=False)
 
 
 @icon("hud/bronze")
 def _(i):
-    # Broken off the great bell.
-    i.poly(BRIGHT, (3, 12), (12, 2.4), (22, 5), (30, 16), (22, 22), (18, 30), (9, 27), (7, 19), lit=-.02).poly(BRIGHT, (12, 2.4), (22, 5), (16, 15), (7, 19), (3, 12), lit=.25, cut=False).line(VERD, 2, (22, 8), (19, 17), (13, 25), lit=.12, cut=False)
+    for x, y, a in ((10, 11, -20), (22, 12, 24), (16, 22, 0)):
+        i.move(turn=a, cx=x, cy=y).blob(CARD, (x, y - 9), (x + 5.4, y + 1), (x + 3.4, y + 7), (x, y + 8.4), (x - 3.4, y + 7), (x - 5.4, y + 1), lit=.14).line(CARD, 1.6, (x - .6, y - 4), (x - .6, y + 5), lit=-.28, cut=False).home()
 
 
 @icon("hud/time")
 def _(i):
-    i.oval(BRONZE, 16, 16, 14, lit=.12).oval(LINEN, 16, 16, 10.6, lit=.05).line(DARK, 2.6, (16, 16), (16, 8.4), lit=-.2, cut=False).line(DARK, 2.6, (16, 16), (21.6, 18.6), lit=-.2, cut=False)
+    i.oval(PAPER, 16, 16, 14.4, lit=-.25).oval(PAPER, 16, 16, 11, lit=.16, cut=False).line(BLACK, 3, (16, 16), (16, 8.4), flat=True, cut=False).line(BLACK, 3, (16, 16), (21.4, 18.6), flat=True, cut=False)
 
 
 @icon("hud/kills")
 def _(i):
-    i.coffin(OAK, 16, 16, 22, 29.4, lit=.12).line(BRONZE, 3, (16, 7), (16, 24), lit=.2, cut=False).line(BRONZE, 3, (10.6, 12.4), (21.4, 12.4), lit=.2, cut=False)
+    # A wilted flower, face down.
+    i.cord(STEM, ((21, 31), (22, 18), (17, 7), (9, 9)), 3.6, lit=.1).leaf(STEM, 22, 24, 9, 64, lit=.1)
+    for a in (120, 160, 200, 240):
+        i.leaf(RED, 9.4, 10, 13, a, wide=.6, rib=False, lit=.12 if a > 180 else 0)
+    i.oval(GOLD, 9.4, 10.4, 4, lit=.05)
 
 
 @icon("hud/weight")
 def _(i):
-    i.ring(LEAD, 16, 7, 5, 3.4, 180, 360, lit=.15).poly(LEAD, (8, 8.6), (24, 8.6), (29.4, 27), (27.4, 30), (4.6, 30), (2.6, 27), lit=.12).line(RED, 3, (9.4, 19), (22.6, 19), lit=.05)
+    bubble(i, RED).rect(PAPER, 13.6, 5, 18.4, 14.4, lit=.25, cut=False).oval(PAPER, 16, 19, 2.6, lit=.25, cut=False)
 
 
 @icon("hud/room")
 def _(i):
-    i.poly(ROCK, (3, 30.4), (3, 13), *([(16 - 13 * math.cos(math.radians(a)), 13 - 11.4 * math.sin(math.radians(a))) for a in range(0, 181, 15)] + [(29, 13), (29, 30.4)]), lit=.12)
-    i.poly(OAK, (8, 30.4), (8, 14), *([(16 - 8 * math.cos(math.radians(a)), 14 - 7 * math.sin(math.radians(a))) for a in range(0, 181, 15)] + [(24, 14), (24, 30.4)]), lit=.12).line(OAK, 1.6, (16, 8), (16, 30), lit=-.34, cut=False).oval(BRIGHT, 19.6, 20, 1.8, lit=.2)
+    i.rect(STEEL, 4, 1.4, 28, 30.6, lit=-.05).rect(LEAF, 8, 5.4, 24, 30.6, lit=.02).rect(FROST, 11, 9, 21, 15, lit=.25).oval(GOLD, 20.4, 20.6, 1.9, lit=.25, cut=False)
 
 
 @icon("hud/damage")
 def _(i):
-    ALL["choice/take"](i)
+    i.poly(RED, (28, 2), (30, 9), (13, 24), (8, 19), lit=.14).line(LEAF, 4.6, (5, 14), (18, 27), lit=.1).line(LEAF, 5, (3.4, 28.6), (10, 22), lit=.02)
 
 
 @icon("hud/speed")
 def _(i):
-    ALL["status/boots"](i)
+    for x in (3, 14.4):
+        i.poly(STORM, (x, 4), (x + 6, 4), (x + 15, 16), (x + 6, 28), (x, 28), (x + 8.4, 16), lit=.1)
 
 
 @icon("hud/heart")
 def _(i):
-    i.blob(RED, (16, 8.4), (20.6, 3.4), (27, 4), (30, 10), (27, 18.6), (16, 30), (5, 18.6), (2, 10), (5, 4), (11.4, 3.4), lit=.06).blob(RED, (7, 8), (10.6, 6.6), (9.4, 11), (6.6, 13), lit=.45, cut=False)
+    i.heart(BLOOD, 16, 17.4, 1.08, lit=.05).oval(BLOOD, 9.4, 11.4, 2.6, lit=.4, cut=False)
 
 
 @icon("hud/lock")
 def _(i):
-    i.ring(IRON, 16, 12, 7, 3.6, 180, 360, lit=.18).line(IRON, 3.6, (9, 12), (9, 17)).line(IRON, 3.6, (23, 12), (23, 17)).rect(BRONZE, 5, 15, 27, 30, lit=.12).oval(DARK, 16, 21, 2.4, lit=-.2, cut=False).line(DARK, 2.4, (16, 21), (16, 26), lit=-.2, cut=False)
+    i.ring(STEEL, 16, 12, 7, 4, 180, 360, lit=.1).rect(STEEL, 7, 11, 11, 17, lit=.02, cut=False).rect(STEEL, 21, 11, 25, 17, lit=-.05, cut=False)
+    i.rect(GOLD, 4, 15, 28, 30.6, lit=.05).oval(BLACK, 16, 21, 2.6, flat=True, cut=False).rect(BLACK, 14.8, 21, 17.2, 27, flat=True, cut=False)

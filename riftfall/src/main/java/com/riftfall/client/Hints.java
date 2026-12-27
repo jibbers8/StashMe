@@ -98,7 +98,7 @@ final class Hints {
             case SKILLS: add(l, name(Keys.SKILL1), c.abilities[0].label, name(Keys.SKILL2), c.abilities[1].label); break;
             case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
             case ULTIMATE: add(l, name(Keys.ULTIMATE), c.abilities[2].label + ". You have earned it"); break;
-            case REWARD: add(l, name(Keys.REWARDS), "to choose what the bell gives you"); break;
+            case REWARD: add(l, name(Keys.REWARDS), "to choose your reward"); break;
             case BUILD: add(l, name(Keys.BUILD), "for the map, and what you carry"); break;
             default: add(l, "Esc", "to rest, or stop and come back later");
         }

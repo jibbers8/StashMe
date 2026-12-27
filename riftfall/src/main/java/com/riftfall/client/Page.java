@@ -1,6 +1,6 @@
 package com.riftfall.client;
 
-import com.riftfall.client.stage.BellScene;
+import com.riftfall.client.stage.CityScene;
 import com.riftfall.client.stage.TradeHall;
 
 import net.minecraft.client.Minecraft;
@@ -14,7 +14,7 @@ abstract class Page extends RiftScreen {
     /** How far the trades' picture is slid up to leave room for writing, in halves of the window. */
     static final float LIFT = .4f;
     private static TradeHall hall;
-    static BellScene bell;
+    static CityScene city;
 
     /** Where Back goes. Null means out of the menus altogether. */
     final GuiScreen up;
@@ -59,7 +59,7 @@ abstract class Page extends RiftScreen {
 
     static void forgetScenes() {
         hall = null;
-        bell = null;
+        city = null;
     }
 
     @Override

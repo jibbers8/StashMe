@@ -4,22 +4,22 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public enum PlayerClass {
-    VANGUARD("Verger", 0x4F8FE0, 0, WeaponType.OATHBLADE, "Walks in front. It is the whole job.",
+    VANGUARD("Tram Conductor", 0x4F8FE0, 0, WeaponType.OATHBLADE, "Has never been late. There has been nobody to tell.",
             "Every 4th hit cleaves everyone in front of you.",
             Ability.SHIELD_RUSH, Ability.BULWARK, Ability.JUDGEMENT),
-    BERSERKER("Breaker", 0xD0392E, 0, WeaponType.WORLDSPLITTER, "Was hired to take the bell down. Still means to.",
+    BERSERKER("Tree Surgeon", 0xD0392E, 0, WeaponType.WORLDSPLITTER, "Lost an arm to an oak. Grew one back.",
             "Gain up to 30% attack speed as your health falls.",
             Ability.WHIRLWIND, Ability.BLOOD_RAGE, Ability.CATACLYSM),
-    RANGER("Fowler", 0x57B04A, 0, WeaponType.GALEBOW, "Kept the pigeons out of the tower.",
+    RANGER("Window Cleaner", 0x57B04A, 0, WeaponType.GALEBOW, "Does the outsides. Has seen the insides.",
             "Deal up to 30% more damage the farther away your target is.",
             Ability.VOLLEY, Ability.VAULT, Ability.ARROW_STORM),
-    SHADE("Mourner", 0x7A4FB5, 150, WeaponType.TWIN_FANGS, "Paid to stand at the back of funerals.",
+    SHADE("Medic", 0x7A4FB5, 150, WeaponType.TWIN_FANGS, "On nights since the day staff took root.",
             "Hits from behind always crit.",
             Ability.SHADOWSTEP, Ability.SMOKE_VEIL, Ability.DEATH_BLOSSOM),
-    PYROMANCER("Chandler", 0xF08A24, 150, WeaponType.CINDER_STAFF, "Makes candles. Brought all of them.",
+    PYROMANCER("Beekeeper", 0xF08A24, 150, WeaponType.CINDER_STAFF, "Forty thousand of them in one coat.",
             "Every hit Burns.",
             Ability.FIREBALL, Ability.FLASH_STEP, Ability.METEOR),
-    STORMCALLER("Ringer", 0x38C6C6, 300, WeaponType.STORM_MACE, "Knows every bell by its voice.",
+    STORMCALLER("Electrician", 0x38C6C6, 300, WeaponType.STORM_MACE, "Keeps one hand in a pocket. It is rule one.",
             "Healing you do also heals the most wounded ally for half.",
             Ability.CHAIN_LIGHTNING, Ability.HEALING_TOTEM, Ability.TEMPEST);
 
@@ -58,11 +58,11 @@ public enum PlayerClass {
 
     static {
         VANGUARD.plays(1, "Stand in the doorway and hit it until it stops.", "Charge down a line of them and stun it.", "A shield for you and anyone close.", "Leap, and land on all of them.");
-        BERSERKER.plays(2, "Hits hardest when nearly dead. Judge it well.", "Spin for three seconds.", "Trade blood for damage and speed.", "Break the ground in six directions.");
-        RANGER.plays(2, "Keep away from them and they stay easy.", "Seven arrows in a fan.", "Spring back, leaving a patch that slows.", "Arrows rain on one spot.");
+        BERSERKER.plays(2, "Hits hardest when nearly dead. Judge it well.", "Spin for three seconds.", "Trade blood for damage and speed.", "Roots split the ground in six directions.");
+        RANGER.plays(2, "Keep away from them and they stay easy.", "Seven arrows in a fan.", "Spring back, leaving a puddle that slows.", "Arrows rain on one spot.");
         SHADE.plays(3, "Get behind it, hit it, be somewhere else.", "Appear behind your target.", "Go unseen. The first hit out is triple.", "Five cuts to everything near you.");
-        PYROMANCER.plays(2, "Burn the room and stay out of the way.", "Throw a pot that bursts into flame.", "Blink away, leaving fire at both ends.", "Drop fire where you look, and leave it.");
-        STORMCALLER.plays(3, "Hit one, and the rest hear about it.", "Lightning jumps between six of them.", "Set down a bell that heals.", "A storm follows you about.");
+        PYROMANCER.plays(2, "Burn the room and stay out of the way.", "Throw a jar that bursts into flame.", "Blink away, leaving fire at both ends.", "Drop a burning hive where you look.");
+        STORMCALLER.plays(3, "Hit one, and the rest feel it.", "Lightning jumps between six of them.", "Set down a post that heals.", "A storm follows you about.");
     }
 
     private void plays(int hard, String how, String... skills) {

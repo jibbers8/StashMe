@@ -19,19 +19,21 @@ import static com.riftfall.client.stage.Costume.LIMBS;
 /** One of the six, standing about. Each has a way of waiting and one thing they do when they notice you. */
 final class Figure {
     /** Height, then width, against the plain model. */
-    private static final float[][] BUILD = {{1.02f, 1}, {1.03f, 1.12f}, {1, .97f}, {1.05f, .92f}, {.93f, 1.12f}, {.93f, .98f}};
-    private static final Mesh BIRD = new Mesh(2, false), ROPE = new Mesh(2, false), WING = new Mesh(2, false);
+    private static final float[][] BUILD = {{1.03f, 1}, {1.02f, 1.1f}, {1, .97f}, {1.02f, .94f}, {.94f, 1.08f}, {.95f, .98f}};
     private static final float[] SHOWN = {48, 55, 62, 40, 50, 50};
     private static ItemStack[] weapons;
 
     final PlayerClass cls;
     /** 0 waiting, 1 fully at their business, and how long they have been at it in ticks. */
     float act, doing;
-    /** 0 lost in the dark, 1 here. Locked figures stand still. */
+    /** 0 asleep on their feet, 1 here. */
     float awake = 1;
+    /** Where they are looking when nothing else is on, -1 to 1 across and down. */
+    float lookX, lookY;
     private float turned;
     private final float[][] idle = new float[LIMBS][6], busy = new float[LIMBS][6], pose = new float[LIMBS][6];
-    private float lift, sink, spin, pull, bird;
+    private float lift, sink, spin;
+    private int face;
 
     Figure(PlayerClass cls) {
         this.cls = cls;
@@ -70,98 +72,112 @@ final class Figure {
         float t = time + cls.ordinal() * 37, breath = sin(t * .075f), slow = sin(t * .021f), look = sin(t * .013f + 1) * sin(t * .031f);
         rest(idle);
         rest(busy);
-        lift = sink = spin = pull = bird = 0;
+        lift = sink = spin = 0;
         float a = doing, k = ease(act);
+        face = awake < .5f ? Costume.BLINK : t % 91 < 4 || t % 233 < 3 ? Costume.BLINK : look > .55f ? Costume.ASIDE : Costume.AWAKE;
         // Weight on one leg, then the other.
         for (int i = 0; i < 2; i++) {
             float[][] p = i == 0 ? idle : busy;
             set(p[LEG_R], 0, .1f, .05f);
             set(p[LEG_L], 0, -.1f, -.05f);
-            set(p[HEAD], .04f + breath * .02f, look * .3f, slow * .03f);
+            set(p[HEAD], .04f + breath * .02f + lookY * .22f, look * .3f - lookX * .7f, slow * .03f);
             set(p[ARM_R], -.12f, 0, .08f + breath * .025f);
             set(p[ARM_L], -.06f, 0, -.08f - breath * .025f);
         }
+        if (awake < .5f) idle[HEAD][0] = .38f + breath * .05f;
+        boolean pleased = false;
         switch (cls) {
             case VANGUARD: {
+                // Stands the way you stand on a moving tram. There is no tram.
+                float ride = sin(t * .09f) * .035f + sin(t * .23f) * .012f;
+                for (int i = 0; i < 2; i++) {
+                    float[][] p = i == 0 ? idle : busy;
+                    set(p[LEG_R], ride * .6f, .22f, .13f);
+                    set(p[LEG_L], -ride * .6f, -.22f, -.13f);
+                    p[BODY][2] = ride;
+                    p[HEAD][2] = -ride * 1.4f;
+                }
                 set(idle[ARM_L], .5f, 0, .32f);
-                set(idle[ARM_R], -.2f, 0, .12f);
-                // Presents arms, holds it a moment too long, and stands easy.
-                float up = ease(a / 9) * (1 - ease((a - 46) / 12));
-                set(busy[ARM_R], -.2f - 1.35f * up, .14f * up, .12f);
-                set(busy[ARM_L], .5f, 0, .32f);
-                set(busy[HEAD], -.12f * up, 0, 0);
-                lift = .6f * up;
+                set(idle[ARM_R], -.2f, 0, .16f);
+                // Tears one off, looks at it, and holds it out to you. It is valid.
+                float down = ease(a / 8), tear = ease((a - 11) / 3) * (1 - ease((a - 15) / 5)), give = ease((a - 17) / 8);
+                set(busy[ARM_L], -.75f * down - .75f * give - .3f * tear, .75f * down - .72f * give, -.05f - .1f * tear);
+                set(busy[ARM_R], -.2f, 0, .16f);
+                set(busy[HEAD], .42f * down * (1 - give) + .06f * give, .12f * give, .1f * give);
+                pleased = give > .7f;
                 break;
             }
             case BERSERKER: {
                 set(idle[ARM_R], -.35f, 0, .26f + breath * .03f);
-                set(idle[ARM_L], -.3f, .3f, -.5f);
-                idle[LEG_R][2] = .12f;
-                idle[LEG_L][2] = -.12f;
-                // Takes the weight of it, twice, the way you would before starting a day's work.
-                float heft = ease(a / 7), bounce = Math.abs(sin(a * .16f)) * heft;
-                set(busy[ARM_R], -1.05f * heft - .35f * bounce - .2f, -.55f * heft, .1f);
-                set(busy[ARM_L], -1.2f * heft - .3f * bounce, .75f * heft, .1f);
-                set(busy[BODY], .06f * bounce, 0, 0);
-                set(busy[HEAD], .16f * heft, -.1f, .1f * sin(a * .08f));
-                busy[LEG_R][2] = .16f;
-                busy[LEG_L][2] = -.16f;
-                sink = .5f * bounce;
+                set(idle[ARM_L], -.12f + .03f * slow, 0, -.16f);
+                idle[HEAD][2] -= .05f;
+                // The arm wants to show her something. It is the same thing every spring.
+                float raise = ease(a / 14), settle = ease((a - 30) / 14);
+                for (int i = 0; i < 2; i++) {
+                    float[][] p = i == 0 ? idle : busy;
+                    p[LEG_R][2] = .13f;
+                    p[LEG_L][2] = -.13f;
+                }
+                set(busy[ARM_R], -.3f, 0, .3f);
+                set(busy[ARM_L], -1.32f * raise + .1f * settle, -.22f * raise, -.12f - .08f * sin(a * .07f) * settle);
+                set(busy[HEAD], .14f * raise, -.55f * raise * (1 - .5f * settle), .16f * settle);
+                sink = .3f * raise;
+                pleased = a > 34;
                 break;
             }
             case RANGER: {
-                set(idle[ARM_R], -.2f, 0, .1f);
-                set(idle[ARM_L], -.45f, .3f, .1f);
+                set(idle[ARM_R], -.25f, 0, .12f);
+                set(idle[ARM_L], -.35f, 0, -.3f);
                 idle[HEAD][0] -= .08f;
-                // Holds the arm out. Something has been waiting for that.
-                float out = ease(a / 8), landed = ease((a - 14) / 5);
-                float give = landed * (1 - ease((a - 19) / 8));
-                set(busy[ARM_L], -1.42f * out + .16f * give, -.35f * out, 0);
-                set(busy[ARM_R], -.15f, 0, .12f);
-                set(busy[HEAD], .12f * landed - .22f * out * (1 - landed), -.62f * out, .08f * landed * sin(a * .05f));
-                bird = a;
+                // Breathes on whatever it is that you are behind, and wipes it.
+                float lean = ease(a / 8), wipe = ease((a - 17) / 14), done = ease((a - 36) / 8);
+                set(busy[ARM_L], -1.5f * lean + .75f * done, (.55f - 1.15f * wipe) * lean * (1 - done), -.1f + .25f * sin(wipe * 3.14f));
+                set(busy[ARM_R], -.2f, 0, .16f);
+                set(busy[HEAD], .16f * lean - .2f * done, (-.2f + .35f * wipe) * lean * (1 - done), .1f * done);
+                set(busy[BODY], .13f * lean * (1 - done), 0, 0);
+                pleased = done > .4f;
                 break;
             }
             case SHADE: {
-                set(idle[ARM_R], -.5f, -.35f, .06f);
-                set(idle[ARM_L], -.5f, .35f, -.06f);
-                idle[HEAD][0] = .3f + breath * .02f;
-                // Would rather you did not see this.
-                float away = ease(a / 14);
-                spin = 148 * away;
-                set(busy[HEAD], .42f, -.25f * (1 - ease((a - 40) / 20)), 0);
-                set(busy[ARM_R], -.75f, -.5f, .05f);
-                set(busy[ARM_L], -1.1f - .35f * ease((a - 16) / 12) * (1 - ease((a - 60) / 14)), .65f, .05f);
+                set(idle[ARM_R], -.55f, -.3f, .06f);
+                set(idle[ARM_L], -.7f, .45f, -.04f);
+                idle[HEAD][2] = -.09f;
+                set(idle[LEG_L], .05f, -.25f, -.02f);
+                // Look at the light. And over here. Good.
+                float up = ease(a / 9) * (1 - ease((a - 62) / 8)), side = sin((a - 12) * .12f) * ease((a - 12) / 6);
+                set(busy[ARM_L], -.7f * (1 - up) - 1.42f * up, .45f * (1 - up) + (.05f - .3f * side) * up, 0);
+                set(busy[ARM_R], -.55f, -.3f, .06f);
+                set(busy[HEAD], .1f * up + .1f * (float) Math.max(0, Math.sin((a - 66) * .4f)) * ease((a - 66) / 3), -.12f * side, -.16f * up);
+                pleased = a > 68;
                 break;
             }
             case PYROMANCER: {
-                set(idle[ARM_R], -.35f, 0, .12f);
-                set(idle[ARM_L], -.25f, .25f, -.1f);
-                idle[HEAD][0] += .05f;
-                // Brings the wick up close, licks two fingers, pinches it straight.
-                float near = ease(a / 9), pinch = ease((a - 12) / 6);
-                set(busy[ARM_R], -.35f - .5f * near, .12f * near, .3f * near + .1f);
-                set(busy[ARM_L], -1.15f * near - .25f * pinch + .05f * sin(a * .5f) * pinch, .95f * near, .1f);
-                set(busy[HEAD], .16f * near, .32f * near, -.06f * near);
-                set(busy[BODY], .05f * near, 0, 0);
+                set(idle[ARM_R], -.35f, 0, .14f);
+                set(idle[ARM_L], -.2f, 0, -.2f - breath * .03f);
+                idle[HEAD][2] = .06f * sin(t * .037f);
+                // Waves. So do they.
+                float up = ease(a / 9);
+                set(busy[ARM_R], -.3f, 0, .16f);
+                set(busy[ARM_L], -2.5f * up, 0, .5f * up + .28f * up * sin(a * .33f) * (1 - ease((a - 54) / 10)));
+                set(busy[HEAD], -.16f * up, 0, -.08f * up);
+                pleased = a > 12;
                 break;
             }
             default: {
-                set(idle[ARM_R], -.2f, 0, .1f);
-                set(idle[ARM_L], -.3f, .1f, -.12f);
+                set(idle[ARM_R], -.2f, 0, .16f);
+                // One hand in a pocket. Current has to have somewhere to go.
+                set(idle[ARM_L], .16f, 0, .1f);
                 idle[HEAD][2] = .1f + .03f * slow;
-                // Handstroke and backstroke, counting.
-                float reach = ease(a / 8), c = a < 10 ? 0 : (a - 10) * .13f;
-                pull = .5f - .5f * (float) Math.cos(c);
-                float arms = -2.75f + 1.85f * pull;
-                set(busy[ARM_R], arms * reach, -.28f, 0);
-                set(busy[ARM_L], arms * reach, .28f, 0);
-                set(busy[HEAD], (-.34f + .5f * pull) * reach, 0, 0);
-                set(busy[BODY], .1f * pull * reach, 0, 0);
-                sink = 1.1f * pull * reach;
-                lift = .5f * (1 - pull) * reach;
+                set(idle[LEG_R], .04f, .18f, .1f);
+                // A dead bulb. Shakes it, holds it up, and it is not dead any more.
+                float up = ease(a / 8), shake = a > 8 && a < 20 ? sin(a * 1.6f) * .12f : 0, high = ease((a - 20) / 7);
+                set(busy[ARM_L], -1.25f * up - 1.15f * high + shake, .3f * up * (1 - high), -.05f + shake + .5f * high);
+                set(busy[ARM_R], -.2f, 0, .16f);
+                set(busy[HEAD], .2f * up * (1 - high) - .28f * high, -.3f * up, .1f);
+                pleased = a > 27;
             }
         }
+        if (pleased && k > .6f) face = Costume.PLEASED;
         for (int i = 0; i < LIMBS; i++) for (int j = 0; j < 6; j++) pose[i][j] = idle[i][j] + (busy[i][j] - idle[i][j]) * k;
         // Bending at the knee is not something these people can do, so the legs spread instead.
         float drop = (sink - lift) * k;
@@ -170,12 +186,13 @@ final class Figure {
         pose[LEG_L][4] += drop;
         pose[LEG_R][2] += Math.max(0, drop) * .09f;
         pose[LEG_L][2] -= Math.max(0, drop) * .09f;
-        // The arms and head ride on the shoulders when the back bends.
-        float lean = pose[BODY][0];
-        if (lean != 0) for (int i = 0; i < LEG_R; i++) {
+        // The arms and head ride on the shoulders when the back bends, and it all turns about the hips.
+        float lean = pose[BODY][0], roll = pose[BODY][2];
+        if (lean != 0 || roll != 0) for (int i = 0; i < LEG_R; i++) {
             float up = 12 - Costume.PIVOT[i][1];
             pose[i][5] -= (float) Math.sin(lean) * up;
-            pose[i][4] += (1 - (float) Math.cos(lean)) * up;
+            pose[i][3] += (float) Math.sin(roll) * up;
+            pose[i][4] += (2 - (float) Math.cos(lean) - (float) Math.cos(roll)) * up + (float) Math.sin(roll) * Costume.PIVOT[i][0];
         }
     }
 
@@ -189,7 +206,7 @@ final class Figure {
 
     /** Feet at the point, facing the camera at yaw 0. y is up and a block is one unit. */
     void draw(float x, float y, float z, float yaw, float scale, float time, boolean armed) {
-        pose(time * awake);
+        pose(time * (.35f + .65f * awake));
         float k = ease(act);
         float[] build = BUILD[cls.ordinal()];
         GlStateManager.pushMatrix();
@@ -199,9 +216,8 @@ final class Figure {
         GlStateManager.scale(s * build[1], -s * build[0], -s * build[1]);
         GlStateManager.translate(0, -24.05f, 0);
         turned = spin * k;
-        Costume c = Costume.of(cls);
-        c.draw(pose, true, time, Math.min(1, act * (1 - act) * 4) * .5f);
-        extras(time, k);
+        Costume.of(cls).draw(pose, face, time, Math.min(1, act * (1 - act) * 4) * .5f, act);
+        if (act > 0) inHand(k);
         if (armed) weapon();
         GlStateManager.popMatrix();
         GlStateManager.resetColor();
@@ -211,8 +227,6 @@ final class Figure {
 
     /** The ordinary hand, so whatever a weapon looks like in the run it looks like here. */
     private void weapon() {
-        // The ringer has both hands full while she rings.
-        if (cls == PlayerClass.STORMCALLER && act > .3f) return;
         GlStateManager.pushMatrix();
         Costume.enter(pose[ARM_R]);
         GlStateManager.scale(16, 16, 16);
@@ -228,73 +242,131 @@ final class Figure {
         GlStateManager.disableRescaleNormal();
         GlStateManager.disableCull();
         Stage.lit(true);
+        Stage.bind();
     }
 
-    private void extras(float time, float k) {
-        if (cls == PlayerClass.RANGER && bird > 0 && act > 0) bird(time, k);
-        if (cls == PlayerClass.STORMCALLER && act > 0) {
-            if (ROPE.isEmpty()) {
-                ROPE.dye(0xFFFFFF).box(Tile.ROPE, -.45f, -60, -.45f, .9f, 60, .9f).box(Tile.SALLY, -1.1f, -5, -1.1f, 2.2f, 14, 2.2f).box(Tile.ROPE, -.45f, 9, -.45f, .9f, 9, .9f);
-            }
-            GlStateManager.pushMatrix();
-            // Falls from the ceiling, then goes up and down with the hands.
-            GlStateManager.translate(0, -7.2f + 12.5f * pull * k - 70 * (1 - ease(doing / 7)) - 70 * (1 - k), -5.4f - 4.2f * sin(pull * 3.14f));
-            ROPE.draw();
-            GlStateManager.popMatrix();
-        }
+    // ---- what the left hand has in it
+
+    private static final Mesh TICKET = Mesh.model(), PETALS = Mesh.model(), BLADE = Mesh.model(), TORCH = Mesh.model(), BULB = Mesh.model(), LIT = Mesh.model();
+
+    private static void build() {
+        if (!TICKET.isEmpty()) return;
+        TICKET.dye(0xFFFFFF).decal(Tile.TICKET, -2.2f, -2, 0, 4.4f, 4.4f, 0, 0, 16, 16);
+        for (int i = 0; i < 7; i++) PETALS.push().turn(0, i * 51.4f, 0).at(0, 0, .5f).turn(i % 2 == 0 ? -62 : -46, 0, 0).dye(i % 2 == 0 ? 0xFF4A34 : 0xFF7A5A).leaf(Tile.PETAL, i % 2 == 0 ? 5.4f : 4, 3.2f, Mesh.OVAL, 34, 20).pop();
+        PETALS.glow(true).dye(0xFFC24A).box(Tile.WHITE, -.8f, -2, -.8f, 1.6f, 2, 1.6f).glow(false);
+        BLADE.dye(0x3A3A34).box(Tile.RUBBER, -.7f, -2, -.7f, 1.4f, 4, 1.4f).dye(0xC8CCC4).box(Tile.PLATED, -.5f, -4, -.5f, 1, 2.2f, 1).box(Tile.PLATED, -4.4f, -5, -.7f, 8.8f, 1.2f, 1.4f).dye(0x23282A).box(Tile.RUBBER, -4.8f, -6, -.3f, 9.6f, 1.1f, .6f);
+        TORCH.dye(0xC8CCC4).box(Tile.PLATED, -.6f, -.6f, -3, 1.2f, 1.2f, 5).glow(true).dye(0xFFFBE4).box(Tile.WHITE, -.5f, -.5f, -3.3f, 1, 1, .4f).glow(false);
+        BULB.dye(0xFFFFFF).box(Tile.COPPER, -.8f, -1.6f, -.8f, 1.6f, 1.8f, 1.6f).dye(0x8FA8A4).push().at(0, -3.6f, 0).ball(Tile.GLASS, 1.9f, 2.1f, 1.9f).pop();
+        LIT.dye(0xFFFFFF).box(Tile.COPPER, -.8f, -1.6f, -.8f, 1.6f, 1.8f, 1.6f).glow(true).dye(0xFFF2B4).push().at(0, -3.6f, 0).ball(Tile.WHITE, 1.9f, 2.1f, 1.9f).pop().glow(false);
     }
 
-    private void bird(float time, float k) {
-        if (BIRD.isEmpty()) {
-            Costume.pigeon(BIRD, 0x98A2B0, false);
-            WING.dye(0x707B8B).box(Tile.PLUME, 0, -.2f, -1.6f, 4.6f, .5f, 4).dye(0x3C434D).box(Tile.PLUME, 4.4f, -.15f, -1, 2.6f, .4f, 3.6f);
-        }
-        // Comes in high from the side, brakes, lands. Leaves the way it came.
-        float in = ease((bird - 2) / 13), off = 1 - k;
-        float far = Math.max(1 - in, off);
-        float[] arm = pose[ARM_L];
-        float reach = 8.4f, ax = arm[3] + 1.2f + sin(-arm[1]) * reach * 0, ay = arm[4] - (float) -Math.cos(arm[0]) * reach, az = arm[5] + (float) Math.sin(arm[0]) * reach;
-        ax += (float) Math.sin(-arm[1]) * (float) Math.sin(arm[0]) * -reach * .9f;
+    private boolean bulb() {
+        return doing > 27 && (doing > 34 || (int) doing % 3 != 0);
+    }
+
+    private void inHand(float k) {
+        build();
+        float a = doing;
         GlStateManager.pushMatrix();
-        GlStateManager.translate(ax + far * 26, ay - 2.4f - far * 20 - 5 * (float) Math.sin(far * Math.PI), az - far * 6);
-        GlStateManager.rotate(-68 + 40 * far, 0, 1, 0);
-        float flap = Math.max(far > .02f ? 1 : 0, 1 - ease((bird - 17) / 5));
-        GlStateManager.rotate(-34 * Math.min(1, far * 5), 1, 0, 0);
-        float nod = flap > .1f ? 0 : Math.max(0, sin(time * .22f)) * 5;
-        GlStateManager.rotate(nod, 1, 0, 0);
-        BIRD.draw();
-        for (int s = -1; s <= 1; s += 2) {
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(s * 1.5f, -5, .2f);
-            GlStateManager.scale(s, 1, 1);
-            float beat = sin(time * 1.5f) * 58 * flap;
-            GlStateManager.rotate(flap > .1f ? -beat : 78, 0, 0, 1);
-            GlStateManager.rotate(flap > .1f ? 0 : 14, 0, 1, 0);
-            WING.draw();
-            GlStateManager.popMatrix();
+        Costume.enter(pose[ARM_L]);
+        GlStateManager.translate(1, 10.4f, 0);
+        switch (cls) {
+            case VANGUARD:
+                if (a > 14) {
+                    GlStateManager.translate(-.4f, 1.6f, -1);
+                    GlStateManager.rotate(90, 1, 0, 0);
+                    GlStateManager.rotate(8 * sin(a * .12f), 0, 0, 1);
+                    TICKET.draw();
+                }
+                break;
+            case BERSERKER: {
+                float open = ease((a - 18) / 10) * k;
+                if (open > .02f) {
+                    GlStateManager.translate(.2f, 2.2f, -.6f);
+                    GlStateManager.rotate(172, 1, 0, 0);
+                    GlStateManager.scale(open, open * (.7f + .3f * open), open);
+                    PETALS.draw();
+                }
+                break;
+            }
+            case RANGER:
+                GlStateManager.translate(0, .6f, -1.4f);
+                GlStateManager.rotate(180, 1, 0, 0);
+                GlStateManager.scale(k, k, k);
+                BLADE.draw();
+                break;
+            case SHADE:
+                GlStateManager.translate(0, .8f, 0);
+                GlStateManager.rotate(90, 1, 0, 0);
+                GlStateManager.scale(k, k, k);
+                TORCH.draw();
+                break;
+            case STORMCALLER:
+                GlStateManager.translate(0, 1, -.8f);
+                GlStateManager.rotate(180, 1, 0, 0);
+                GlStateManager.scale(k, k, k);
+                (bulb() ? LIT : BULB).draw();
+                break;
+            default:
         }
         GlStateManager.popMatrix();
     }
 
-    /** Candle flames the figure carries. Call between Stage.glowing(true) and (false), with the same arguments as draw. */
-    void flames(float x, float y, float z, float yaw, float scale, float time, float bright) {
-        Costume c = Costume.of(cls);
+    // ---- light
+
+    private final float[] at = new float[3];
+
+    /** A place on a limb, in the scene, with the same arguments as draw. */
+    private void find(int limb, float lx, float ly, float lz, float x, float y, float z, float yaw, float scale) {
+        float[] p = pose[limb], b = BUILD[cls.ordinal()];
+        double c = Math.cos(p[0]), s = Math.sin(p[0]), py = ly * c - lz * s, pz = ly * s + lz * c, px = lx;
+        c = Math.cos(p[1]);
+        s = Math.sin(p[1]);
+        double qx = px * c + pz * s, qz = pz * c - px * s;
+        c = Math.cos(p[2]);
+        s = Math.sin(p[2]);
+        double rx = qx * c - py * s + p[3], ry = qx * s + py * c + p[4], rz = qz + p[5];
+        float k = scale / 16;
+        rx *= k * b[1];
+        ry = (24.05 - ry) * k * b[0];
+        rz *= -k * b[1];
         double r = Math.toRadians(yaw + turned);
-        float[] build = BUILD[cls.ordinal()];
-        float s = scale / 16;
-        for (int i = 0; i < c.wicks.size(); i++) {
-            Costume.Wick w = c.wicks.get(i);
-            float[] p = pose[w.limb];
-            // Heads only nod and tilt a little, so small angles will do.
-            float wx = p[3] + w.x - w.y * sin(p[2]) + w.z * sin(p[1]), wy = p[4] + w.y - w.z * sin(p[0]) + w.x * sin(p[2]), wz = p[5] + w.z + w.y * sin(p[0]) - w.x * sin(p[1]);
-            float lx = wx * s * build[1], ly = (24.05f - wy) * s * build[0], lz = -wz * s * build[1];
-            float gx = x + (float) (lx * Math.cos(r) + lz * Math.sin(r)), gz = z + (float) (lz * Math.cos(r) - lx * Math.sin(r));
-            Stage.flame(gx, y + ly, gz, w.size * s, time, w.seed, bright);
-            Stage.glow(gx, y + ly + w.size * s * .4f, gz, w.size * s * 3.4f, 0xF7A63C, bright * (.34f + .05f * sin(time * .8f)));
-        }
+        at[0] = x + (float) (rx * Math.cos(r) + rz * Math.sin(r));
+        at[1] = y + (float) ry;
+        at[2] = z + (float) (rz * Math.cos(r) - rx * Math.sin(r));
     }
 
-    float[][] pose() {
-        return pose;
+    /** Light the figure gives off. Call between Stage.glowing(true) and (false), with the same arguments as draw. */
+    void glows(float x, float y, float z, float yaw, float scale, float time, float bright) {
+        float u = scale / 16, k = ease(act), beat = Stage.beat(time);
+        for (Costume.Lamp l : Costume.of(cls).lamps) {
+            find(l.limb, l.x, l.y, l.z, x, y, z, yaw, scale);
+            Stage.glow(at[0], at[1], at[2], l.size * u, l.rgb, bright * ((1 - l.beat) * .34f + l.beat * (.14f + .5f * beat)));
+        }
+        if (k < .01f) return;
+        float a = doing;
+        if (cls == PlayerClass.RANGER) {
+            // A round of breath, and the stripe that comes out of it.
+            float on = ease((a - 7) / 7) * (1 - ease((a - 24) / 6)) * k;
+            find(HEAD, 0, -3, -9, x, y, z, yaw, scale);
+            float wipe = ease((a - 17) / 14);
+            Stage.sprite(Tile.FOG, at[0] + .16f * wipe, at[1], at[2], .85f * (1 - .5f * wipe), .75f, 0, 0xDDEFF0, .8f * on);
+            float gleam = ease((a - 28) / 4) * (1 - ease((a - 36) / 12)) * k;
+            Stage.sprite(Tile.BEAM, at[0], at[1], at[2], .16f, .9f, 28, 0xFFFFFF, .75f * gleam);
+            Stage.sprite(Tile.BEAM, at[0] + .14f, at[1], at[2], .06f, .9f, 28, 0xFFFFFF, .75f * gleam);
+        } else if (cls == PlayerClass.SHADE) {
+            find(ARM_L, 1, 15, 0, x, y, z, yaw, scale);
+            float side = sin((a - 12) * .12f), flare = k * (1 - ease((a - 60) / 6)) * (.75f + .25f * (1 - Math.abs(side)));
+            Stage.glow(at[0], at[1], at[2], .75f, 0xFFF6D8, .8f * flare);
+            Stage.glow(at[0], at[1], at[2], .2f, 0xFFFFFF, flare);
+            Stage.sprite(Tile.BEAM, at[0], at[1], at[2], .05f, 2.4f * flare, 90, 0xFFF6D8, .5f * flare);
+        } else if (cls == PlayerClass.STORMCALLER && bulb()) {
+            find(ARM_L, 1, 14.6f, -.8f, x, y, z, yaw, scale);
+            Stage.glow(at[0], at[1], at[2], 1.1f, 0xFFE08A, .62f * k);
+            Stage.glow(at[0], at[1], at[2], .3f, 0xFFF8D8, .8f * k);
+        } else if (cls == PlayerClass.BERSERKER) {
+            find(ARM_L, 1, 13, -.6f, x, y, z, yaw, scale);
+            Stage.glow(at[0], at[1], at[2], .6f, 0xFF8A4A, .3f * k * ease((a - 18) / 10));
+        }
     }
 }

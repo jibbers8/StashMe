@@ -28,7 +28,7 @@ final class LayerCostume implements LayerRenderer<AbstractClientPlayer> {
         ItemStack s = p.inventory.armorInventory[2];
         if (s == null || s.getItem() != Items.leather_chestplate || !s.hasTagCompound() || !s.getTagCompound().getBoolean("Unbreakable")) return null;
         int dye = ((ItemArmor) s.getItem()).getColor(s);
-        for (PlayerClass c : PlayerClass.values()) if (c.color == dye && s.getDisplayName().contains(c.label)) return c;
+        for (PlayerClass c : PlayerClass.values()) if (c.color == dye) return c;
         return null;
     }
 
@@ -41,7 +41,8 @@ final class LayerCostume implements LayerRenderer<AbstractClientPlayer> {
 
     @Override
     public boolean shouldCombineTextures() {
-        return false;
+        // Clothes flash red with whoever is in them.
+        return true;
     }
 
     /** Takes the leather off while a dressed player is drawn. It is still worn, and still there afterwards. */

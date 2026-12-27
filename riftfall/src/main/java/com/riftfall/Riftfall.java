@@ -108,7 +108,7 @@ public class Riftfall {
         liftHealthCap();
         Configuration cfg = new Configuration(e.getSuggestedConfigurationFile());
         dimension = cfg.getInt("dimensionId", "general", -88, -4096, 4096, "Dimension the runs take place in. Change it if another mod uses this id.");
-        commandStart = cfg.getBoolean("commandStart", "general", true, "Whether /rift opens the altar menu anywhere. If false, players must craft a Bell Frame.");
+        commandStart = cfg.getBoolean("commandStart", "general", true, "Whether /rift opens the menu anywhere. If false, players must craft a City Planter.");
         if (cfg.hasChanged()) cfg.save();
 
         block = new BlockRift();

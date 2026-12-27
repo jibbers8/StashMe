@@ -31,7 +31,7 @@ public enum Stat {
     ELITE_DAMAGE("Elite & Boss Damage", true),
     ROOM_HEAL("Heal on Room Clear", true),
     DASH_CHARGES("Dash Charges", false),
-    GOLD("Gold Found", true),
+    GOLD("Credit Found", true),
     LUCK("Luck", true);
 
     public final String label;
