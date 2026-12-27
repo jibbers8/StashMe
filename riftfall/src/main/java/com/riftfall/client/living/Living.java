@@ -106,7 +106,7 @@ public final class Living {
                 if (p.awake()) actors.add(Actor.of(p, x + p.x, 64 + p.y, z + p.z));
                 float[] l = p.sort.light;
                 double a = Math.toRadians(p.yaw);
-                if (l != null) lights.add(new double[]{x + p.x - Math.sin(a) * l[5], 64 + p.y + l[4] * p.size, z + p.z + Math.cos(a) * l[5], l[3], l[0], l[1], l[2]});
+                if (l != null && !p.dead) lights.add(new double[]{x + p.x - Math.sin(a) * l[5], 64 + p.y + l[4] * p.size, z + p.z + Math.cos(a) * l[5], l[3], l[0], l[1], l[2]});
             }
         }
     }

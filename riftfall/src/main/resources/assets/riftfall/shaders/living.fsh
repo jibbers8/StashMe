@@ -52,12 +52,20 @@ void main() {
     float plate = (h[0] + h[4]) / all, grown = h[1] / all;
     skin = h[5] / all;
 
+    // Years of it: soot in clouds, damp up from the floor, and long runs down from anything that sticks out.
+    float dirt = blot(vWorld * 0.45) * 0.6 + blot(vWorld * 1.7) * 0.4, side = 1.0 - abs(n.y);
+    float runs = smoothstep(0.42, 0.85, blot(vec3(vWorld.x * 3.1, vWorld.y * 0.22, vWorld.z * 3.1))) * side;
+    float damp = side * exp(-max(vWorld.y - 64.0, 0.0) * 0.55);
+    float foul = clamp(smoothstep(0.40, 0.78, dirt) * 0.75 + runs * 0.55 + damp * 0.45, 0.0, 0.92);
+    base = mix(base, base * vec3(0.44, 0.39, 0.31) + vec3(0.006, 0.006, 0.003), foul);
+    base = mix(base, vec3(0.13, 0.12, 0.10) * (0.7 + 0.6 * dirt), max(n.y, 0.0) * smoothstep(0.50, 0.30, dirt) * 0.45);
+
     vec3 v = wrap(uVein, w, a, b, c).rgb;
     float d2 = dot(vRel - uYou, vRel - uYou);
     float near = exp(-d2 * 0.030);
     float run = sin((vWorld.x + vWorld.z) * 0.2209 + vWorld.y * 0.0982 - uTime * 2.1);
     float pulse = pow(max(run, 0.0), 7.0);
-    float awake = 0.10 + 0.55 * pulse + 0.95 * near + 0.30 * uBeat + uAlarm * 0.5;
+    float awake = 0.05 + 0.30 * pulse + 0.45 * near + 0.20 * uBeat + uAlarm * 0.5;
 
     // Veins are raised, so they shade the skin beside them.
     float body = (1.0 - plate * 0.75) * vSkinB.z;
@@ -101,10 +109,10 @@ void main() {
     float shine = pow(max(dot(n, mid), 0.0), 38.0) * vSkinB.w;
     lit += uSun * shine * sun * (0.10 + 0.25 * dot(base, vec3(0.33)));
 
-    vec3 glow = uVeinGlow * v.r * body * awake * 2.6;
-    glow += uVeinGlow * v.g * body * near * 0.6;
-    glow += uTrace * v.b * vSkinB.z * (0.25 + plate) * (0.16 + 1.1 * pulse + 0.9 * near) * 1.7;
-    glow += base * skin * (0.30 + 0.35 * awake) * 2.4;
+    vec3 glow = uVeinGlow * v.r * body * awake * 1.8;
+    glow += uVeinGlow * v.g * body * near * 0.3;
+    glow += uTrace * v.b * vSkinB.z * (0.25 + plate) * (0.05 + 0.5 * pulse + 0.45 * near) * 0.9;
+    glow += base * skin * (0.30 + 0.35 * awake) * 0.95;
     glow += (uDeep * 3.0 + uVeinGlow * 0.12) * joint * (0.02 + 0.30 * near + 0.22 * pulse);
     glow += uVeinGlow * (torn * (v.r * 1.6 + v.g * 0.5) + lip * 1.3);
     lit += glow;

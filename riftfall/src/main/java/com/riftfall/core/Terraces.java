@@ -62,27 +62,29 @@ final class Terraces {
                 int u = (int) Math.round(Math.cos(a) * d), v = (int) Math.round(Math.sin(a) * d);
                 if (!p.clear(u, v, 1)) continue;
                 p.post(u, v, p.h(u, v), p.h(u, v) + 6, RoomPlan.BARRIER);
-                p.prop(Sort.SUN_TREE, u, p.h(u, v), v, rand.nextInt(360), k == 0 ? 2.0f : 1.35f + rand.nextFloat() * .35f);
+                p.prop(Sort.SUN_TREE, u, p.h(u, v), v, rand.nextInt(360), k == 0 ? 1.6f : 1.2f + rand.nextFloat() * .25f);
                 put = true;
             }
         }
         for (int k = 0; k < 4; k++) {
             double a = ph + .2 + k * 1.5708;
             int u = (int) Math.round(Math.cos(a) * 5.2), v = (int) Math.round(Math.sin(a) * 5.2);
-            if (p.clear(u, v, 0)) lamp(u, v);
+            if (p.clear(u, v, 0)) lamp(u, v, k % 2 == 1);
         }
+        rips();
         shell();
+        vault();
         roots();
         kerbs();
-        p.propAt(Sort.COROLLA, 0, 9.4, 0, rand.nextInt(360), 1);
+        p.propAt(Sort.COROLLA, 0, 10.6, 0, rand.nextInt(360), 1);
         dress(44);
     }
 
-    private void lamp(int u, int v) {
+    private void lamp(int u, int v, boolean dead) {
         int f = p.h(u, v);
         p.set(u, f, v, RoomPlan.BARRIER);
-        p.set(u, f + 3, v, RoomPlan.GLIMMER + 11);
-        p.prop(Sort.LAMP, u, f, v, rand.nextInt(360), 1.05f);
+        if (!dead) p.set(u, f + 3, v, RoomPlan.GLIMMER + 9);
+        p.prop(Sort.LAMP, u, f, v, rand.nextInt(360), 1.05f).dead = dead;
     }
 
     // ---- what every terrace has round it
@@ -90,9 +92,6 @@ final class Terraces {
     /** Bays round the room, and how far from the middle of one a direction is, in blocks along the wall. */
     private static final int BAYS = 14;
     private static final double BAY = Math.PI * 2 * 17.5 / BAYS;
-    /** Which way the evening sun stands. The same for every room, since there is only one. */
-    private static final double SUN = Math.atan2(.44, -.66);
-
     private int bay(double a) {
         return Math.floorMod((int) Math.floor((a - ph) / (Math.PI * 2) * BAYS), BAYS);
     }
@@ -102,47 +101,85 @@ final class Terraces {
         return (t - Math.floor(t) - .5) * BAY;
     }
 
-    private static double apart(double a, double b) {
-        return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    /** Where the walls stop and the roof goes on. */
+    private static final int TOP = 13;
+    private static final int RIPS = 3;
+    /** Where the roof has come down: x, z and how wide. */
+    private final double[][] rips = new double[RIPS][];
+
+    private void rips() {
+        for (int k = 0; k < RIPS; k++) {
+            double a = ph + (Math.floor(k * BAYS / (double) RIPS + rand.nextDouble() * 2) + .5) * Math.PI * 2 / BAYS, d = 8.6 + rand.nextDouble() * 3;
+            rips[k] = new double[]{Math.cos(a) * d, Math.sin(a) * d, k == 0 ? 2.5 : 1.3 + rand.nextDouble() * .6};
+        }
     }
 
-    /** How high the city stands round the room in this direction. It has been left open towards the sun, and once more for the view. */
-    private double rise(double a) {
-        double open = Math.min(apart(a, SUN + .12 * Math.sin(ph)) / .46, apart(a, SUN + 2.1 + ph * .25) / .30);
-        if (open < 1) return 1.35;
-        double full = 15 + Math.sin(a * 2 + ph) * 3.2 + Math.sin(a * 5 - ph) * 1.8;
-        return open < 1.35 ? Math.min(full, 7.4) : full;
+    /** How far inside a hole in the roof a place is. Below nothing is outside. */
+    private double torn(double x, double z) {
+        double best = -99;
+        for (double[] r : rips) {
+            double a = Math.atan2(z - r[1], x - r[0]);
+            best = Math.max(best, r[2] * (1 + .28 * Math.sin(a * 3 + ph) + .16 * Math.sin(a * 7 - ph)) - Math.hypot(x - r[0], z - r[1]));
+        }
+        return best;
+    }
+
+    /** The underside of the roof. */
+    private static double under(double d) {
+        return 8.2 + 8 * Math.sqrt(Math.max(.02, 1 - d * d / (18.8 * 18.8)));
+    }
+
+    /** A ribbed vault. What used to be glass has been glazed over from the inside, except where it has come down. */
+    private void vault() {
+        for (int x = -21; x <= 21; x++)
+            for (int z = -21; z <= 21; z++) {
+                double d = Math.hypot(x, z), a = Math.atan2(z, x);
+                if (d > 19.4) continue;
+                double rib = (BAY / 2 - Math.abs(along(a))) * d / 17.5, hole = torn(x, z), low = under(d);
+                boolean beam = rib < (bay(a + Math.PI / BAYS) % 2 == 0 ? 1.0 : -1) && d > 4;
+                boolean collar = Math.abs(d - 4.8) < .9;
+                if (hole > 0 && !beam) continue;
+                // One of the ribs over the biggest hole has gone as well.
+                if (hole > .5) continue;
+                int from = (int) Math.round(low - (beam ? 2 : collar ? 1.4 : 0) - (d < 3.8 ? 1.6 - d * .3 : 0)), to = (int) Math.round(low) + 2;
+                boolean bare = patch(x * 1.3, z * 1.3) > .74;
+                int m = d < 3.8 ? GROWTH : beam ? VESSEL : collar ? METAL : hole > -.8 ? GROWTH : bare ? GROWTH : SHELL;
+                for (int y = from; y < to; y++) if (p.at(x, y, z) == RoomPlan.AIR) p.put(x, y, z, m);
+            }
     }
 
     private void shell() {
         for (int x = -21; x <= 21; x++)
             for (int z = -21; z <= 21; z++) {
-                double near = 99, a = Math.atan2(z, x), top = rise(a);
-                boolean front = top > 3, door = p.doorway(x, z);
+                double near = 99, a = Math.atan2(z, x);
+                boolean door = p.doorway(x, z);
                 if (p.floor(x, z) != RoomPlan.OUT) {
                     // Overhead, a ledge runs all the way round where the wall steps back.
                     boolean rim = false;
                     for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) rim |= p.floor(x + i, z + j) == RoomPlan.OUT;
-                    if (rim && front && !door && top > 8) p.put(x, 6, z, METAL);
+                    // Some of it has dropped off.
+                    if (rim && !door && patch(x * 1.7 + 9, z * 1.7) < .55) p.put(x, 6, z, METAL);
                     continue;
                 }
                 for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) if (p.floor(x + i, z + j) > RoomPlan.OPEN) near = Math.min(near, Math.hypot(i, j));
                 if (near > 4.2) continue;
-                if (door) top = Math.max(top, 9);
                 double s = Math.abs(along(a)), arch = 3.4 + Math.sqrt(Math.max(0, 2.7 * 2.7 - s * s)) * .75;
-                int high = (int) Math.round(top + (near > 2.5 ? 1.8 : 0) + (front ? Math.sin(a * 11 + ph) * .7 : 0));
-                for (int y = -7; y < high; y++) {
+                for (int y = -7; y < TOP + 2; y++) {
                     if (p.at(x, y, z) != RoomPlan.AIR) continue;
                     boolean pier = s > 2.6;
-                    if (front && !door && top > 8) {
+                    if (!door) {
                         // At street level every bay goes back into the wall, over a sill.
                         if (!pier && y >= 1 && y < arch && near < 2.9) continue;
                         // Upstairs, tall lights in pairs between the piers.
-                        if (y > 7 && y < high - 2 && (y - 8) % 5 < 3 && s > .6 && s < 2.3 && near < 1.6) continue;
+                        if (y > 7 && y < 11 && s > .6 && s < 2.3 && near < 1.6) continue;
                     }
+                    // Where the plates have come off, there is what they were put up to cover.
+                    double lost = Math.sin(a * 9 + y * .55 + ph) * .5 + Math.sin(a * 23 - y * .9 + ph * 3) * .3 + Math.sin(y * 1.3 + a * 5) * .25;
+                    boolean gone = y > 0 && y != 6 && !door && lost > .70;
+                    if (gone && near < 1.3 && y > 6) continue;
                     double rib = Math.abs(s - 3.1 - Math.sin(y * .33 + bay(a)) * .35), climb = .35 + Math.max(0, y) * .035;
-                    int m = y < 0 ? GROWTH : !front ? y == high - 1 ? METAL : SHELL : rib < climb ? VESSEL : rib < climb * 1.8 ? SPLIT : y == 6 || y == 0 ? METAL
-                            : y == high - 1 ? SPLIT : !pier && y < arch + 1.2 && y > arch - .5 && near < 1.6 ? METAL : SHELL;
+                    int m = y < 0 ? GROWTH : rib < climb ? VESSEL : rib < climb * 1.8 ? SPLIT : y == 6 || y == 0 ? METAL : gone ? GROWTH : lost > .62 ? SPLIT
+                            : !pier && y < arch + 1.2 && y > arch - .5 && near < 1.6 ? METAL : SHELL;
                     p.put(x, y, z, m);
                 }
             }
@@ -201,22 +238,55 @@ final class Terraces {
         return (float) Math.toDegrees(Math.atan2(x, -z));
     }
 
-    private void onWall(Sort s, double a, double y, double out, double size) {
+    private void broken(Prop b, int chance) {
+        int k = rand.nextInt(100);
+        if (b != null) b.dead = k < chance;
+    }
+
+    private Prop onWall(Sort s, double a, double y, double out, double size) {
         double[] w = wall(a, y);
-        if (w == null || p.doorway((int) Math.round(w[0]), (int) Math.round(w[1]))) return;
+        if (w == null || p.doorway((int) Math.round(w[0]), (int) Math.round(w[1]))) return null;
         double k = (w[2] - out) / w[2];
-        p.propAt(s, w[0] * k, y, w[1] * k, inward(w[0], w[1]), (float) size);
+        return p.propAt(s, w[0] * k, y, w[1] * k, inward(w[0], w[1]), (float) size);
+    }
+
+    /** What has come down lies where it fell, and what is still up there hangs. */
+    private void ruin() {
+        for (double[] h : rips) {
+            // Day comes in a little way below the hole, and spreads.
+            p.propAt(Sort.SKYLIGHT, h[0], under(Math.hypot(h[0], h[1])) - 2.5, h[1], 0, 1);
+            for (int i = 0; i < 7; i++) {
+                double a = i * .9 + rand.nextDouble() * .5, d = h[2] * (1.1 + rand.nextDouble() * .3), x = h[0] + Math.cos(a) * d, z = h[1] + Math.sin(a) * d;
+                p.propAt(Sort.DROOP, x, under(Math.hypot(x, z)) + .3, z, rand.nextInt(360), .8f + rand.nextFloat() * .9f);
+            }
+            for (int i = 0; i < 40; i++) {
+                int u = (int) Math.round(rand.nextGaussian() * h[2] * .9), v = (int) Math.round(rand.nextGaussian() * h[2] * .9);
+                int x = (int) Math.round(h[0]) + u, z = (int) Math.round(h[1]) + v, f = p.floor(x, z);
+                if (f <= RoomPlan.OPEN || f == RoomPlan.OUT || p.doorway(x, z) || i > 8 + h[2] * 7) continue;
+                p.propAt(i == 0 || i == 5 && h[2] > 2 ? Sort.FALLEN : Sort.RUBBLE, x + rand.nextDouble() * .6 - .3, f, z + rand.nextDouble() * .6 - .3, rand.nextInt(360), .9f + rand.nextFloat() * .7f);
+            }
+        }
+        for (int i = 0; i < 22; i++) {
+            double a = rand.nextDouble() * 6.283, d = 5 + rand.nextDouble() * 11, x = Math.cos(a) * d, z = Math.sin(a) * d;
+            if (torn(x, z) < -.3) p.propAt(Sort.DROOP, x, under(d) + .2, z, rand.nextInt(360), .5f + rand.nextFloat() * .7f);
+        }
+        for (int i = 0; i < 120; i++) {
+            double a = rand.nextDouble() * 6.283, d = 4 + Math.sqrt(rand.nextDouble()) * 12.2;
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), f = p.floor(x, z);
+            if (f <= RoomPlan.OPEN || f == RoomPlan.OUT || p.doorway(x, z)) continue;
+            p.propAt(d > 13.5 && i % 3 == 0 ? Sort.RUBBLE : Sort.LITTER, x, f, z, rand.nextInt(360), .6f + rand.nextFloat() * .6f);
+        }
     }
 
     private void dress(int n) {
         for (int i = 0; i < BAYS; i++) {
-            double a = ph + (i + .5) * Math.PI * 2 / BAYS, top = rise(a), side = Math.PI / BAYS;
+            double a = ph + (i + .5) * Math.PI * 2 / BAYS, side = Math.PI / BAYS;
             double[] back = wall(a, 2.5);
             int bx = (int) Math.round(Math.cos(a) * 17), bz = (int) Math.round(Math.sin(a) * 17);
-            if (top < 8 || back == null || p.doorway(bx, bz)) continue;
+            if (back == null || p.doorway(bx, bz)) continue;
             // What each front used to sell, or show, or keep.
             int k = rand.nextInt(5);
-            if (k < 3) onWall(Sort.VITRINE, a, 1.05, .12, 1);
+            if (k < 3) broken(onWall(Sort.VITRINE, a, 1.05, .12, 1), 60);
             else onWall(Sort.SHUTTER, a, 3.1, .3, 1.35);
             double d = back[2] - 1.0;
             for (int j = -1; j <= 1; j++) {
@@ -227,18 +297,16 @@ final class Terraces {
             Prop c = p.props.get(p.props.size() - 1);
             if (c.sort == Sort.PIPE) {
                 c.tx = c.x;
-                c.ty = top - 1;
+                c.ty = rand.nextInt(3) == 0 ? 4.5 + rand.nextDouble() * 4 : TOP - 1;
                 c.tz = c.z;
             }
             for (int j = 0; j < 3; j++) onWall(j == 1 ? Sort.IVY : Sort.VINE_CURTAIN, a + (j - 1) * .13, 5.9, 1.3, 1 + rand.nextFloat() * .3);
-            for (double y = 9.5; y < top - 2; y += 5) for (int j = -1; j <= 1; j += 2) if (rand.nextInt(5) > 0) onWall(Sort.WINDOW, a + j * .083, y, .05, 1.7);
+            for (int j = -1; j <= 1; j += 2) if (rand.nextInt(4) > 0) broken(onWall(Sort.WINDOW, a + j * .083, 9.5, .05, 1.7), 65);
             if (i % 3 == 0) onWall(Sort.BALCONY, a, 7.2, .5, 1.25);
-            if (i % 3 == 1) onWall(Sort.AWNING, a, top - 1.2, .2, 1.15);
-            if (i % 3 == 2) onWall(Sort.SAIL, a, top - .8, .2, 1.15);
-            if (top > 13) onWall(Sort.IVY, a + side * .8, top - 1, .05, 1.7);
+            if (rand.nextInt(3) > 0) onWall(Sort.IVY, a + side * .8, TOP - 1.2, .05, 1.7);
             // Along the ledge.
             double[] f = wall(a - side * .9, 6.4), g = wall(a + side * .9, 6.4);
-            if (f != null && g != null) {
+            if (f != null && g != null && rand.nextInt(3) > 0) {
                 Prop r = p.propAt(Sort.RAIL, f[0] * .985, 7, f[1] * .985, 0, 1);
                 r.tx = g[0] * .985;
                 r.ty = 7;
@@ -248,11 +316,11 @@ final class Terraces {
         for (int i = 0; i < 7; i++) {
             double a = ph + i * .8976 + rand.nextDouble() * .3;
             double[] f = wall(a, 9);
-            if (f == null || rise(a) < 11) continue;
+            if (f == null) continue;
             // Everything that hangs over the pool hangs by one of these.
             Prop c = p.propAt(Sort.CABLE, f[0] * 1.02, 9 + rand.nextDouble() * 3, f[1] * 1.02, 0, 1.5f + rand.nextFloat() * 1.4f);
             c.tx = Math.cos(a) * .4;
-            c.ty = 11.4;
+            c.ty = 12.6;
             c.tz = Math.sin(a) * .4;
         }
         for (int i = 0; i < 5; i++) {
@@ -264,6 +332,7 @@ final class Terraces {
             c.ty = 8 + rand.nextDouble() * 1.5;
             c.tz = g[1] * 1.02;
         }
+        ruin();
         int traps = 0;
         for (int guard = 0; guard < 400 && n > 0; guard++) {
             double a = rand.nextDouble() * 6.283, d = 11.5 + Math.sqrt(rand.nextDouble()) * 4.6;

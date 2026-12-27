@@ -8,8 +8,8 @@ import static com.riftfall.client.living.Geo.*;
 
 /** Grows everything that only bends. Runs away from the main thread. */
 final class Flora {
-    static final int[] GREENS = {0x7CB542, 0x5E9A3C, 0x9CC84C, 0x4C8A4A, 0xB8D058, 0x3E7C58};
-    static final int[] BLOOMS = {0xC8503C, 0xD08830, 0xA83C58, 0xD8B458, 0x8C68B0, 0xE0D0BC};
+    static final int[] GREENS = {0x6E8A48, 0x5A7840, 0x868E4C, 0x4A6A46, 0x948A50, 0x4A6656, 0x7C6A42};
+    static final int[] BLOOMS = {0x9C5444, 0xA47C44, 0x804658, 0xA8965C, 0x705C84, 0xB0A898};
 
     private Flora() {}
 
@@ -62,7 +62,7 @@ final class Flora {
             case POD: pod(g, q); break;
             case ARCH: arch(g, q); break;
             case VINE_CURTAIN: curtain(g, q); break;
-            case WINDOW: window(g, q); break;
+            case WINDOW: window(g, q, p.dead); break;
             case PIPE:
                 g.pop();
                 g.push();
@@ -70,7 +70,11 @@ final class Flora {
                 pipe(g, q, x + ox, y, z + oz, x + ox + p.tx - p.x, y + p.ty - p.y, z + oz + p.tz - p.z, p.size);
                 break;
             case SAIL: sail(g, q); break;
-            case VITRINE: vitrine(g, q); break;
+            case VITRINE: vitrine(g, q, p.dead); break;
+            case RUBBLE: rubble(g, q); break;
+            case FALLEN: fallen(g, q); break;
+            case DROOP: droop(g, q); break;
+            case LITTER: litter(g, q); break;
             case KERB:
                 g.pop();
                 g.push();
@@ -202,7 +206,7 @@ final class Flora {
     static void rail(Geo g, Random q, double x0, double y0, double z0, double x1, double y1, double z1) {
         double len = Math.hypot(x1 - x0, z1 - z0);
         int n = Math.max(1, (int) Math.round(len / 1.5));
-        g.skin(COPPER, 0xFFFFFF);
+        g.skin(COPPER, 0xB4A494);
         for (int i = 0; i <= n; i++) {
             double t = (double) i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t;
             g.tube(new double[][]{{x, y, z, .07}, {x, y + .12, z, .07}, {x, y + .2, z, .035}, {x, y + .95, z, .035}}, 6);
@@ -251,8 +255,8 @@ final class Flora {
     }
 
     static void planter(Geo g, Random q) {
-        g.skin(CERAMIC, 0xFFF8EC).lathe(new double[][]{{.42, 0}, {.52, .04}, {.62, .22}, {.78, .55}, {.84, .78}, {.86, .86}}, 14);
-        g.skin(COPPER, 0xFFFFFF).lathe(new double[][]{{.86, .84}, {.91, .88}, {.91, .94}, {.84, .97}, {.76, .95}}, 14);
+        g.skin(CERAMIC, 0xA49C8E).lathe(new double[][]{{.42, 0}, {.52, .04}, {.62, .22}, {.78, .55}, {.84, .78}, {.86, .86}}, 14);
+        g.skin(COPPER, 0xB4A494).lathe(new double[][]{{.86, .84}, {.91, .88}, {.91, .94}, {.84, .97}, {.76, .95}}, 14);
         g.skin(MOSS, 0xA0C060).lathe(new double[][]{{.80, .86}, {.4, .93}, {0, .96}}, 12);
         g.push();
         g.at().move(0, .9, 0);
@@ -278,7 +282,7 @@ final class Flora {
     static void bench(Geo g) {
         g.push();
         g.at().move(0, .42, 0);
-        g.skin(CERAMIC, 0xFFF8EC).box(2.2, .16, .62, .06);
+        g.skin(CERAMIC, 0xA49C8E).box(2.2, .16, .62, .06);
         g.pop();
         for (int s = -1; s <= 1; s += 2) g.skin(BARK, 0xE8D0B0).tube(new double[][]{{s * .75, 0, .1, .16}, {s * .78, .2, 0, .10}, {s * .7, .38, 0, .14}}, 7);
     }
@@ -312,14 +316,14 @@ final class Flora {
         double w = 1.7, d = 1.35;
         g.push();
         g.at().scale(1, 1, d / w);
-        g.skin(CERAMIC, 0xFFF8EC).lathe(new double[][]{{.2, -.75}, {.9, -.5}, {1.55, -.2}, {w, -.08}, {w, .04}, {1.5, .06}, {0, .06}}, 20);
+        g.skin(CERAMIC, 0xA49C8E).lathe(new double[][]{{.2, -.75}, {.9, -.5}, {1.55, -.2}, {w, -.08}, {w, .04}, {1.5, .06}, {0, .06}}, 20);
         g.pop();
         double[][] top = new double[n + 1][], mid = new double[n + 1][];
         for (int i = 0; i <= n; i++) {
             double a = Math.PI * i / n, x = Math.cos(a) * (w - .1), z = Math.sin(a) * (d - .08);
             top[i] = new double[]{x, .95, z, .045};
             mid[i] = new double[]{x, .16, z, .03};
-            g.skin(COPPER, 0xFFFFFF).tube(new double[][]{{x, 0, z, .022}, {x, .95, z, .022}}, 4);
+            g.skin(COPPER, 0xB4A494).tube(new double[][]{{x, 0, z, .022}, {x, .95, z, .022}}, 4);
         }
         g.tube(top, 6).tube(mid, 5);
         for (int i = 0; i < 5; i++) {
@@ -353,7 +357,7 @@ final class Flora {
         g.push();
         g.at().scale(s);
         g.skin(STEM, 0x8CA850).bend(.12, .12).tube(new double[][]{{0, .1, 0, .06}, {0, -.25, 0, .09}, {0, -.35, 0, .2}}, 6);
-        g.skin(POD, 0xF0A040).glow(.50).lathe(new double[][]{{.05, -1.35}, {.22, -1.28}, {.42, -1.0}, {.46, -.75}, {.36, -.48}, {.18, -.32}}, 10);
+        g.skin(POD, 0xB88C58).glow(.22).lathe(new double[][]{{.05, -1.35}, {.22, -1.28}, {.42, -1.0}, {.46, -.75}, {.36, -.48}, {.18, -.32}}, 10);
         for (int i = 0; i < 5; i++) {
             g.push();
             g.at().move(0, -.34, 0).y(i * 1.256).x(.75);
@@ -383,8 +387,8 @@ final class Flora {
         }
         g.push();
         g.at().move(0, 4.62, 0).z(Math.PI / 2);
-        g.skin(CERAMIC, 0xFFF8EC).lathe(new double[][]{{.36, -.7}, {.50, -.6}, {.54, 0}, {.50, .6}, {.36, .7}}, 12);
-        g.skin(COPPER, 0xFFFFFF).lathe(new double[][]{{.56, -.12}, {.60, 0}, {.56, .12}}, 12);
+        g.skin(CERAMIC, 0xA49C8E).lathe(new double[][]{{.36, -.7}, {.50, -.6}, {.54, 0}, {.50, .6}, {.36, .7}}, 12);
+        g.skin(COPPER, 0xB4A494).lathe(new double[][]{{.56, -.12}, {.60, 0}, {.56, .12}}, 12);
         g.pop();
         for (int i = 0; i < 9; i++) {
             g.push();
@@ -403,12 +407,11 @@ final class Flora {
     }
 
     /** Somebody is in, or something is on. Faces +z, centred. */
-    static void window(Geo g, Random q) {
+    static void window(Geo g, Random q, boolean dark) {
         double w = .42, h = .72;
         int n = 28;
         double[][] rim = new double[n + 1][], lip = new double[n + 1][];
-        boolean dark = q.nextInt(5) == 0;
-        g.skin(dark ? GLASS : GLOW, dark ? 0x304448 : q.nextInt(4) == 0 ? 0x6CC8A8 : 0xF09C48).glow(dark ? 0 : .30 + q.nextDouble() * .3);
+        g.skin(dark ? GLASS : GLOW, dark ? 0x20282A : 0xC09868).glow(dark ? 0 : .16 + q.nextDouble() * .12);
         int mid = g.point(0, 0, .05, 0, 0, 1, .5, .5, 0);
         for (int i = 0; i <= n; i++) {
             double a = Math.PI * 2 * i / n, c = Math.cos(a), s = Math.sin(a), y = s * w + Math.signum(s) * (h - w) * Math.min(1, Math.abs(s) * 3);
@@ -417,8 +420,8 @@ final class Flora {
             g.point(c * w, y, .05, 0, 0, 1, .5 + c * .5, .5 - y * .6, 0);
             if (i > 0) g.face(mid, mid + i, mid + i + 1);
         }
-        g.skin(CERAMIC, 0xFFF4E4).tube(rim, 6);
-        g.skin(COPPER, 0xFFFFFF).tube(lip, 5);
+        g.skin(CERAMIC, 0xA09888).tube(rim, 6);
+        g.skin(COPPER, 0xB4A494).tube(lip, 5);
         g.tube(new double[][]{{-w, 0, .09, .02}, {w, 0, .09, .02}}, 4);
         // A plant on the sill, seen against the light.
         if (q.nextInt(3) > 0) {
@@ -439,10 +442,76 @@ final class Flora {
         for (int i = 0; i < path.length - 1; i++) {
             double[] a = path[i], b = path[i + 1];
             double dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
+            // Gone, or pushed out of line by whatever is under it.
+            int fate = q.nextInt(10);
+            if (fate < 3) continue;
+            double out = fate < 5 ? .32 : .04, tip = fate < 5 ? .38 : .07;
             g.push();
-            g.at().move((a[0] + b[0]) / 2, a[1] - .06 + r(q, -.04, .03), (a[2] + b[2]) / 2).y(Math.atan2(dx, dz) + r(q, -.03, .03)).z(r(q, -.05, .05));
+            g.at().move((a[0] + b[0]) / 2 + r(q, -out, out), a[1] - .06 + r(q, -.09, .03), (a[2] + b[2]) / 2 + r(q, -out, out)).y(Math.atan2(dx, dz) + r(q, -tip, tip)).z(r(q, -tip, tip)).x(r(q, -tip, tip) * .5);
             boolean metal = i % 4 == 3;
-            g.skin(metal ? COPPER : CERAMIC, metal ? 0xE8C8A8 : shade(0xC8B8A0, r(q, .8, 1.05))).box(.46, .24, l * .965, .05);
+            g.skin(metal ? COPPER : CERAMIC, metal ? 0x8C7464 : shade(0x8C8476, r(q, .7, 1.05))).box(.46, .24, l * r(q, .72, .965), .05);
+            g.pop();
+        }
+    }
+
+    /** What plates turn into. */
+    static void rubble(Geo g, Random q) {
+        int n = 12 + q.nextInt(9);
+        for (int i = 0; i < n; i++) {
+            double a = q.nextDouble() * 6.3, d = Math.sqrt(q.nextDouble()) * .95, w = r(q, .10, .46) * (1.2 - d * .6);
+            g.push();
+            g.at().move(Math.cos(a) * d, .13 + w * .18 + (d < .35 ? .16 : 0), Math.sin(a) * d).y(q.nextDouble() * 6.3).x(r(q, -.5, .5)).z(r(q, -.5, .5));
+            int k = q.nextInt(8);
+            g.skin(k == 0 ? COPPER : k == 1 ? BARK : CERAMIC, k == 0 ? 0xA88468 : k == 1 ? 0x887860 : shade(k == 2 ? 0x8C6250 : 0xA0968A, r(q, .65, 1.05))).box(w, w * r(q, .25, .6), w * r(q, .6, 1.4), .02);
+            g.pop();
+        }
+    }
+
+    /** A piece of the roof, all in one, with the wires still in it. */
+    static void fallen(Geo g, Random q) {
+        g.push();
+        g.at().move(0, .42, 0).x(r(q, .25, .5)).z(r(q, -.35, .35));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 2; j++) {
+            if (i == 2 && j == 1) continue;
+            g.push();
+            g.at().move((i - 1) * .82 + r(q, -.03, .03), -Math.abs(i - 1) * .10, (j - .5) * .95).z((1 - i) * .20).y(r(q, -.05, .05));
+            g.skin(CERAMIC, shade(0x928A7C, r(q, .7, 1))).box(.80, .20, .92, .05);
+            g.pop();
+        }
+        g.skin(COPPER, 0xB09078).tube(new double[][]{{-1.5, -.2, 0, .07}, {-.8, .02, 0, .08}, {.8, .02, 0, .08}, {1.7, -.25, .1, .06}}, 6);
+        for (int i = 0; i < 6; i++) {
+            double z = r(q, -.9, .9), s = i % 2 == 0 ? 1 : -1;
+            g.skin(i % 3 == 0 ? CABLE : BARK, i % 3 == 0 ? 0xA0A0A0 : 0x9C8C70).bend(0, .08).tube(new double[][]{{s * 1.1, 0, z, .035}, {s * 1.5, r(q, .1, .4), z + r(q, -.2, .2), .028}, {s * r(q, 1.7, 2.1), r(q, -.3, .5), z + r(q, -.4, .4), .012}}, 5);
+        }
+        g.bend(0, 0);
+        g.pop();
+        rubble(g, q);
+    }
+
+    /** Dead wires and thirsty roots, hanging from the roof. */
+    static void droop(Geo g, Random q) {
+        int n = 3 + q.nextInt(4);
+        for (int i = 0; i < n; i++) {
+            double x = r(q, -.4, .4), z = r(q, -.4, .4), l = r(q, .8, 3.8), bx = r(q, -.3, .3), bz = r(q, -.3, .3);
+            boolean wire = q.nextInt(3) == 0;
+            g.skin(wire ? CABLE : BARK, wire ? 0x909090 : shade(0x9A8A6C, r(q, .7, 1.1))).bend(0, .10);
+            g.tube(Geo.curve(9, new double[]{x, .3, z, wire ? .03 : .06}, new double[]{x + bx, -l * .4, z + bz, wire ? .03 : .04}, new double[]{x + bx * .4, -l * .8, z + bz * .5, .025}, new double[]{x + bx * 1.6, -l, z + bz * 1.6, .01}), 5);
+            for (int j = 0; j < 3; j++) if (!wire) {
+                g.push();
+                g.at().move(x + bx * .8, -l * (.3 + j * .2), z + bz * .8).y(q.nextDouble() * 6.3).x(r(q, .6, 1.3));
+                g.skin(LEAF, shade(q.nextInt(3) == 0 ? 0x8A7444 : green(q), .8)).bend(.05, .16).leaf(r(q, .2, .45), .16, LANCE, 3, .8, .1);
+                g.pop();
+            }
+        }
+        g.bend(0, 0);
+    }
+
+    static void litter(Geo g, Random q) {
+        int[] c = {0x7A5C38, 0x8C7444, 0x5C4830, 0x6E6A40};
+        for (int i = 0; i < 13; i++) {
+            g.push();
+            g.at().move(r(q, -.8, .8), r(q, .12, .17), r(q, -.8, .8)).y(q.nextDouble() * 6.3).x(r(q, -.18, .08));
+            g.skin(LEAF, shade(c[q.nextInt(4)], r(q, .7, 1.1))).leaf(r(q, .16, .36), .18, OVAL, 3, r(q, -.7, .7), .2);
             g.pop();
         }
     }
@@ -459,7 +528,7 @@ final class Flora {
                 double dx = d[0] - b[0], dz = d[2] - b[2], l = Math.hypot(dx, dz) + 1e-6, w = ph + i * .22, r = c[3] * 1.05;
                 v[i] = new double[]{c[0] - dz / l * Math.cos(w) * r, c[1] + Math.abs(Math.sin(w)) * r, c[2] + dx / l * Math.cos(w) * r, k == 0 ? c[3] * .30 : .030};
             }
-            g.skin(k == 0 ? BARK : HONEY, k == 0 ? 0xB8B480 : 0xD88838).glow(k == 0 ? 0 : .22).tube(v, 6);
+            g.skin(k == 0 ? BARK : HONEY, k == 0 ? 0xB8B480 : 0x8C6840).glow(k == 0 ? 0 : .05).tube(v, 6);
         }
         for (int i = 3; i < a.length - 2; i += 2) {
             if (q.nextInt(3) == 0) continue;
@@ -474,14 +543,14 @@ final class Flora {
     }
 
     /** A shop front with its lights still on. Faces +z, standing on its sill. */
-    static void vitrine(Geo g, Random q) {
+    static void vitrine(Geo g, Random q, boolean dead) {
         double w = 2.05, h = 3.3;
-        int n = 26, warm = q.nextInt(4) == 0 ? 0x8CE8C8 : 0xFFB45C;
+        int n = 26, warm = dead ? 0x2C3230 : q.nextInt(4) == 0 ? 0x9CB8A8 : 0xD0A468;
         // The far wall of whatever is in there, brightest low down in the middle.
         for (int row = 0; row < 7; row++) {
             double y0 = h * row / 7, y1 = h * (row + 1) / 7;
             double w0 = wide(y0, w, h), w1 = wide(y1, w, h);
-            g.skin(GLOW, shade(warm, 1.05 - row * .115)).glow(.60 - row * .055);
+            g.skin(dead ? GLASS : GLOW, shade(warm, 1.05 - row * .115)).glow(dead ? 0 : .30 - row * .030);
             int f = g.point(-w0, y0, .02, 0, 0, 1, 0, 1 - y0 / h, 0);
             g.point(w0, y0, .02, 0, 0, 1, 1, 1 - y0 / h, 0);
             g.point(w1, y1, .02, 0, 0, 1, 1, 1 - y1 / h, 0);
@@ -505,8 +574,8 @@ final class Flora {
             rim[i] = new double[]{x * 1.05, y + (y > h - w ? .09 : 0), .16, .17};
             lip[i] = new double[]{x * .96, y, .30, .06};
         }
-        g.skin(CERAMIC, 0xF4E8D8).tube(rim, 8);
-        g.skin(COPPER, 0xFFFFFF).tube(lip, 6);
+        g.skin(CERAMIC, 0x9C9486).tube(rim, 8);
+        g.skin(COPPER, 0xB4A494).tube(lip, 6);
         // Glazing bars that branch the way the veins in a leaf do.
         g.tube(new double[][]{{0, 0, .28, .06}, {0, h * .5, .30, .045}, {0, h * .98, .28, .03}}, 6);
         for (int k = 0; k < 4; k++) for (int s = -1; s <= 1; s += 2) {
@@ -550,12 +619,12 @@ final class Flora {
             double t = (double) i / n;
             k[i] = new double[]{x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, .10 * size};
         }
-        g.skin(HONEY, 0xC87830).glow(.16).tube(k, 10);
+        g.skin(RUST, 0x9C8068).glow(0).tube(k, 10);
         for (int i = 0; i <= n; i += 2) {
             g.push();
             g.at().move(k[i][0], k[i][1], k[i][2]);
             double rr = .10 * size;
-            g.skin(COPPER, 0xFFFFFF).lathe(new double[][]{{rr, -.14}, {rr + .06, -.10}, {rr + .06, .10}, {rr, .14}}, 9);
+            g.skin(COPPER, 0xB4A494).lathe(new double[][]{{rr, -.14}, {rr + .06, -.10}, {rr + .06, .10}, {rr, .14}}, 9);
             g.pop();
         }
     }
@@ -563,14 +632,14 @@ final class Flora {
     /** One great solar leaf on a jointed arm, as wide as a room is high. Faces +z. */
     static void sail(Geo g, Random q) {
         double len = r(q, 4.4, 5.6);
-        g.skin(CERAMIC, 0xFFF4E4).ball(.38, .38, .38, 9);
+        g.skin(CERAMIC, 0xA09888).ball(.38, .38, .38, 9);
         g.push();
         g.at().x(-.95);
-        g.skin(COPPER, 0xFFFFFF).tube(new double[][]{{0, 0, 0, .15}, {0, .1, .8, .11}, {0, 0, 1.6, .13}}, 7);
+        g.skin(COPPER, 0xB4A494).tube(new double[][]{{0, 0, 0, .15}, {0, .1, .8, .11}, {0, 0, 1.6, .13}}, 7);
         g.at().move(0, 0, 1.5).x(.75);
         g.skin(SOLAR, 0xFFFFFF).bend(.0, .06).leaf(len, len * .52, OVAL, 10, .55, .12);
         g.at().move(0, -.05, 0);
-        g.skin(COPPER, 0xFFFFFF).bend(0, .05).tube(new double[][]{{0, 0, 0, .10}, {0, -.05, len * .35, .07}, {0, -.30, len * .7, .03}}, 5);
+        g.skin(COPPER, 0xB4A494).bend(0, .05).tube(new double[][]{{0, 0, 0, .10}, {0, -.05, len * .35, .07}, {0, -.30, len * .7, .03}}, 5);
         g.pop();
     }
 

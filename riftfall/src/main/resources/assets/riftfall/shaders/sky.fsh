@@ -41,6 +41,8 @@ void main() {
         vec3 hue = mix(vec3(0.33, 0.33, 0.42), vec3(1.0, 0.70, 0.46), lit * (0.55 + 0.45 * near));
         c = mix(c, hue + vec3(0.35, 0.22, 0.08) * pow(near, 8.0), k * 0.85);
     }
+    // It is a flat, white sort of day.
+    c = mix(c, vec3(0.60, 0.61, 0.58), 0.62);
     // Enough noise that the evening does not come out in stripes.
     c += (dice(gl_FragCoord.xy) - 0.5) / 160.0;
     gl_FragColor = vec4(c, 1.0);

@@ -111,7 +111,7 @@ def save(name, rgb, alpha=None):
 
 # ---- skins
 
-def shell(name, seed, tones, seam, metal, stain, glaze):
+def shell(name, seed, tones, seam, metal, stain, glaze, clay):
     """Glazed panels in long courses, fitted close by something that likes curves. They have had a hundred years of weather since."""
     r = np.random.default_rng(seed)
     x = X + np.sin(Y / N * 2 * np.pi) * 4
@@ -152,7 +152,7 @@ def shell(name, seed, tones, seam, metal, stain, glaze):
     tone = np.where(cut, .10, tone)
     # Crazing, and a few cracks that went all the way.
     e1, e2, _, _, _ = cells(r, spread(r, 26), X + (fbm(r, 14, 14) - .5) * 26, Y + (fbm(r, 14, 14) - .5) * 26)
-    crack = smooth(1.1, .3, e2 - e1) * smooth(.50, .60, fbm(r, 5, 5)) * (edge > 3)
+    crack = smooth(1.1, .3, e2 - e1) * smooth(.42, .54, fbm(r, 5, 5)) * (edge > 3)
     f1, f2, _, _, _ = cells(r, spread(r, 420, tries=4), X + (grain - .5) * 6, Y)
     craze = smooth(.9, .3, f2 - f1) * smooth(.52, .70, cloud)
     tone = tone - crack * .55 - craze * .12
@@ -162,9 +162,15 @@ def shell(name, seed, tones, seam, metal, stain, glaze):
     # Rain has run down from every joint and taken something with it.
     run = smooth(.46, .80, fbm(r, 40, 3)) * smooth(60, 0, py) * .75 + smooth(.52, .70, fbm(r, 9, 9)) * smooth(16, 1, edge) * .9
     rgb = mix(rgb, ramp(.25 + grain * .5 + (cloud - .5) * .4, stain, 12), np.clip(run, 0, .85))
+    # The glaze has let go in sheets, and what it was put on is only clay.
+    peel = fbm(r, 6, 6, octaves=5) + smooth(12, 0, edge) * .07
+    bare = smooth(.635, .65, peel) * (edge > 1.2)
+    rim = np.exp(-((peel - .635) / .008) ** 2) * (edge > 1.2)
+    rgb = mix(rgb, ramp(.45 + (grain - .5) * .9 + (cloud - .5) * .8, clay, 14), bare)
+    rgb = rgb * (1 - rim[..., None] * .5)
     rgb = mix(rgb, ramp(.35 + grain * .5, metal, 9), (edge < 1.5) * 1.)
     rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(seam), smooth(.9, .4, edge))
-    save(name, rgb, .34 + h * .50 + (grain - .5) * .05 - crack * .30 - cut * .34 - line * .06 - (dial & (np.abs(ring - 9.5) < 1)) * .1)
+    save(name, rgb, - bare * .13 + .34 + h * .50 + (grain - .5) * .05 - crack * .30 - cut * .34 - line * .06 - (dial & (np.abs(ring - 9.5) < 1)) * .1)
 
 
 def growth(name, seed, tones, deep):
@@ -229,7 +235,7 @@ def copper(name, seed, tones, green):
     tone = .50 + lit(h, .9) + (brush - .5) * .22 + (fbm(r, 4, 4) - .5) * .3
     rgb = ramp(tone, tones, 12, r.random((P, P)))
     v = fbm(r, 7, 7, octaves=5) + smooth(9, 0, edge) * .16 + smooth(20, 0, row) * .06
-    rgb = mix(rgb, ramp(tone * .9 + (fbm(r, 30, 30) - .5) * .3, green, 9), smooth(.55, .63, v))
+    rgb = mix(rgb, ramp(tone * .9 + (fbm(r, 30, 30) - .5) * .3, green, 9), smooth(.60, .72, v) * .8)
     rx, ry = (col % 32) - 16, row - 8
     rv = np.hypot(rx, ry)
     rgb[rv < 3.2] = rgb[rv < 3.2] * .8 + 40
@@ -433,13 +439,13 @@ def flora(seed=11):
 
 
 def terraces():
-    shell('terraces_shell', 21, ['3a3632', '867c72', 'c4b8a8', 'efe6d6'], '1c1512', ['4a2a1a', 'a4683c', 'e8b078'], ['2a2e20', '5e6444', 'a09c70'],
-          ['ffffff', 'f6f0e4', 'ffffff', 'e4ece0', 'f8e8d4', 'a8c4bc', 'e0a488'])
-    growth('terraces_growth', 22, ['0e1a18', '1e3a2c', '3e6238', '86924c', 'd0c880'], '34101c')
-    paving('terraces_ground', 23, ['261c1a', '5c463a', '95765c', 'd8bc94'], ['12180e', '34481e', '6c8234', 'a8b458'], ['ffffff', 'e8b898', 'd8987c', 'b8b4a8', 'f0d8b0', 'a4a89c'])
-    moss('terraces_soft', 24, ['0c1810', '1e3c1c', '44702a', '86a040', 'd4d878'], 'fff0b0')
-    copper('terraces_metal', 25, ['2c1610', '6c3820', 'b46c3c', 'ecb078', 'fff0c8'], ['143430', '38786c', '94ccb0'])
-    membrane('terraces_skin', 26, ['5a1c08', 'c0600c', 'ffb038', 'fff0a0'], '4a1410')
+    shell('terraces_shell', 21, ['2e2c29', '6e6a62', 'a49e92', 'd6d0c2'], '14110f', ['2c1c14', '6c4630', 'a07c5c'], ['1e2018', '444634', '7c765a'],
+          ['ffffff', 'f2f0e8', 'f8f6f0', 'e0e8e0', 'f0e8dc', 'b8cac4', 'd0b4a4'], ['2a221c', '544a3e', '786a5a', '9a8c78'])
+    growth('terraces_growth', 22, ['171d19', '29332b', '3c4635', '56583f', '78745a'], '221a18')
+    paving('terraces_ground', 23, ['1e1b19', '4c4640', '7e766a', 'b4aa98'], ['12160e', '2e3a1e', '56642e', '848a4a'], ['ffffff', 'e4d0c0', 'd4b4a4', 'c0beb8', 'e8e0d0', 'b0b4ac'])
+    moss('terraces_soft', 24, ['0c140e', '20301c', '42562c', '727c42', 'aaa868'], 'd8d0a0')
+    copper('terraces_metal', 25, ['1c1410', '46302a', '74543f', 'a08468', 'd0c0a0'], ['1c2a28', '42584e', '7a8a7a'])
+    membrane('terraces_skin', 26, ['3a1c10', '80502a', 'c09050', 'e8d098'], '3a1c14')
 
 
 ALL = {'terraces': terraces, 'veins': veins, 'flora': flora}

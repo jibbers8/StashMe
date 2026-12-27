@@ -23,7 +23,7 @@ public final class RiftLight {
     };
     /** The same for each part of the living city, whose own shader adds the sun and the sky. */
     private static final float[][][] CITY = {
-            {{.10f, .12f, .18f}, {.60f, .40f, .22f}, {1.0f, .72f, .40f}, {.17f, .22f, .32f}},
+            {{.60f, .61f, .59f}, {.64f, .58f, .50f}, {.88f, .76f, .58f}, {.70f, .73f, .73f}},
     };
     private DynamicTexture map;
     private float flicker = 1, aim = 1;

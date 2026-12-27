@@ -2,9 +2,9 @@ package com.riftfall.client.living;
 
 /** How one floor of the city looks: its skins, its light and its air. */
 enum Theme {
-    /** Late sun on white ceramic, high above the haze. */
-    TERRACES("terraces", v(5.2f, 3.0f, 1.25f), v(-.66f, .40f, .44f), v(.075f, .13f, .21f), v(.44f, .25f, .14f), v(.0040f, 58, .055f),
-            v(1.0f, .40f, .05f), v(.10f, .95f, .66f), v(.33f, .035f, .045f));
+    /** Grey daylight through what is left of a roof. */
+    TERRACES("terraces", v(4.6f, 4.1f, 3.2f), v(-.40f, .82f, .34f), v(.13f, .15f, .16f), v(.17f, .175f, .155f), v(.0105f, 60, .030f),
+            v(.62f, .36f, .14f), v(.16f, .55f, .44f), v(.17f, .040f, .036f));
 
     final String skins;
     final float[] sun, sunWay, sky, fog, haze, vein, trace, deep;

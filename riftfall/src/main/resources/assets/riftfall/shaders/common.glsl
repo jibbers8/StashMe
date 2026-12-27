@@ -38,14 +38,14 @@ vec3 lamps(vec3 n, vec3 rel) {
     for (int i = 0; i < 10; i++) {
         vec3 d = uLampAt[i].xyz - rel;
         float q = dot(d, d), k = max(1.0 - q / (uLampAt[i].w * uLampAt[i].w), 0.0);
-        o += uLampHue[i] * (k * k / (1.0 + q * 0.22) * max(dot(n, d) / sqrt(q + 0.01) * 0.75 + 0.25, 0.0));
+        o += uLampHue[i] * (k * k / (1.0 + q * 18.0 / (uLampAt[i].w * uLampAt[i].w)) * max(dot(n, d) / sqrt(q + 0.01) * 0.75 + 0.25, 0.0));
     }
     return o;
 }
 
 /** All the light that reaches a surface. */
 vec3 daylight(vec3 n, vec4 lit, vec3 rel, float sun) {
-    vec3 around = lamp(lit.xy) * (0.80 + 0.20 * n.y);
+    vec3 around = lamp(lit.xy) * (0.72 + 0.28 * n.y);
     around += uSky * lit.y * lit.y * (0.55 + 0.45 * n.y);
     // Sun that has already hit the ground once comes back up warmer.
     around += uSun * 0.022 * lit.y * lit.y * max(0.6 - n.y, 0.0);
@@ -65,9 +65,22 @@ vec3 open(vec3 c) {
     return c * c;
 }
 
+float dice(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+
+float blot(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(dice(i), dice(i + vec3(1.0, 0.0, 0.0)), f.x), mix(dice(i + vec3(0.0, 1.0, 0.0)), dice(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+               mix(mix(dice(i + vec3(0.0, 0.0, 1.0)), dice(i + vec3(1.0, 0.0, 1.0)), f.x), mix(dice(i + vec3(0.0, 1.0, 1.0)), dice(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+
 /** Bright things roll off instead of burning out. */
 vec3 film(vec3 c) {
-    c = max(c * 0.56, 0.0);
+    c = max(c * 0.68, 0.0);
     c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
     return sqrt(clamp(c, 0.0, 1.0));
 }

@@ -170,7 +170,7 @@ final class Finish {
         finish.set("uSmall", 2);
         finish.set("uWide", 3);
         finish.set("uContact", 4);
-        finish.set("uBeam", t.sun[0] * .085, t.sun[1] * .085, t.sun[2] * .085);
+        finish.set("uBeam", t.sun[0] * .025, t.sun[1] * .025, t.sun[2] * .025);
         bind(2, sheets[0]);
         bind(3, sheets[2]);
         bind(4, sheets[4]);
