@@ -1,0 +1,935 @@
+package com.riftfall.run;
+
+import com.riftfall.Riftfall;
+import com.riftfall.block.BlockRift;
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
+import com.riftfall.core.FloorGenerator;
+import com.riftfall.core.FloorLayout;
+import com.riftfall.core.MetaUpgrade;
+import com.riftfall.core.Pact;
+import com.riftfall.core.RewardType;
+import com.riftfall.core.Room;
+import com.riftfall.core.RoomPlan;
+import com.riftfall.core.RoomType;
+import com.riftfall.core.Scaling;
+import com.riftfall.core.Shape;
+import com.riftfall.core.Stat;
+import com.riftfall.entity.EntityRiftBoss;
+import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.entity.RiftDamage;
+import com.riftfall.net.Net;
+import com.riftfall.world.Palette;
+import com.riftfall.world.RiftTeleporter;
+import com.riftfall.world.RoomBuilder;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.play.server.S29PacketSoundEffect;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.world.WorldServer;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeSet;
+import java.util.UUID;
+
+/** One party's descent, from entering the Rift until they leave it. */
+public final class Run {
+    static final int N_NORMAL = 0, N_CRIT = 1, N_BURN = 2, N_CHAIN = 3, N_BLEED = 4, N_HEAL = 5, N_HURT = 6, N_EXECUTE = 7, N_DODGE = 8, N_GOLD = 9, N_BLOCKED = 10;
+    private static final String[] NUMERALS = {"I", "II", "III"};
+
+    /** An area that does something at an interval until it expires. */
+    abstract static class Zone {
+        final double x, z, radius;
+        int ticks;
+        final int interval;
+        boolean hostile;
+
+        Zone(double x, double z, double radius, int ticks, int interval) {
+            this.x = x;
+            this.z = z;
+            this.radius = radius;
+            this.ticks = ticks;
+            this.interval = interval;
+        }
+
+        abstract void pulse();
+    }
+
+    private static final class Task {
+        final int at;
+        final Fight fight;
+        final Runnable action;
+
+        Task(int at, Fight fight, Runnable action) {
+            this.at = at;
+            this.fight = fight;
+            this.action = action;
+        }
+    }
+
+    final String id;
+    final int slot;
+    final long seed;
+    final String seedLabel;
+    public final int[] pacts;
+    /** Ticks since the run started. */
+    public int time;
+    int kills, elites, roomsCleared, bosses;
+    boolean victorious;
+
+    private final Map<UUID, RunPlayer> players = new LinkedHashMap<UUID, RunPlayer>();
+    private int floor;
+    private FloorLayout layout;
+    private Palette palette;
+    private BlockPos origin;
+    private int[] seen;
+    private RoomPlan[] plans;
+    private Fight fight;
+    private boolean ended;
+    private final Deque<Room> toBuild = new ArrayDeque<Room>();
+    private final Deque<BlockPos> toClear = new ArrayDeque<BlockPos>();
+    private final List<Task> tasks = new ArrayList<Task>();
+    private final List<Zone> zones = new ArrayList<Zone>();
+    private int descendAt = -1;
+    private Scaling.Outcome finishing;
+    private int finishAt;
+
+    Run(String id, int slot, long seed, String seedLabel, int[] pacts) {
+        this.id = id;
+        this.slot = slot;
+        this.seed = seed;
+        this.seedLabel = seedLabel;
+        this.pacts = Arrays.copyOf(pacts, Pact.values().length);
+    }
+
+    // ---- accessors
+
+    public WorldServer world() {
+        return MinecraftServer.getServer().worldServerForDimension(Riftfall.dimension);
+    }
+
+    public boolean ended() {
+        return ended;
+    }
+
+    public int floor() {
+        return floor;
+    }
+
+    public int act() {
+        return Scaling.act(floor);
+    }
+
+    public double floorY() {
+        return RoomBuilder.Y;
+    }
+
+    /** Height of the ground under a point, or of the doorsteps where there is none. */
+    public double floorY(double x, double z) {
+        Room r = roomAt(x, z);
+        if (r == null) return RoomBuilder.Y;
+        BlockPos c = centerOf(r);
+        int dx = (int) Math.floor(x) - c.getX(), dz = (int) Math.floor(z) - c.getZ();
+        RoomPlan p = plan(r);
+        int f = p.floorOr(dx, dz, 0);
+        byte step = p.at(dx, f, dz);
+        return RoomBuilder.Y + f + (step >= RoomPlan.STEP && step < RoomPlan.STEP + 4 ? .5 : 0);
+    }
+
+    RoomPlan plan(Room r) {
+        if (plans[r.index] == null) plans[r.index] = new RoomPlan(r, act());
+        return plans[r.index];
+    }
+
+    /** Where a room's reward or way down stands. */
+    BlockPos focusOf(Room r) {
+        RoomPlan p = plan(r);
+        return centerOf(r).add(p.focusX, RoomBuilder.Y + p.floorOr(p.focusX, p.focusZ, 0), p.focusZ);
+    }
+
+    public Fight fight() {
+        return fight;
+    }
+
+    FloorLayout layout() {
+        return layout;
+    }
+
+    public RunPlayer player(UUID id) {
+        return players.get(id);
+    }
+
+    Collection<RunPlayer> everyone() {
+        return players.values();
+    }
+
+    void add(RunPlayer p) {
+        players.put(p.uuid, p);
+    }
+
+    /** Players who are in the Rift and on their feet. */
+    public List<RunPlayer> fighters() {
+        List<RunPlayer> l = new ArrayList<RunPlayer>();
+        for (RunPlayer p : players.values()) if (p.standing()) l.add(p);
+        return l;
+    }
+
+    List<RunPlayer> present() {
+        List<RunPlayer> l = new ArrayList<RunPlayer>();
+        for (RunPlayer p : players.values()) if (p.present()) l.add(p);
+        return l;
+    }
+
+    public RunPlayer nearest(double x, double z, double range) {
+        RunPlayer best = null;
+        for (RunPlayer p : players.values()) {
+            if (!p.targetable()) continue;
+            double d = Combat.flat(p.entity(), x, z);
+            if (d < range) {
+                range = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    BlockPos centerOf(Room r) {
+        return RoomBuilder.center(origin, r);
+    }
+
+    Room roomAt(double x, double z) {
+        int gx = (int) Math.floor((x - origin.getX()) / FloorLayout.CELL), gz = (int) Math.floor((z - origin.getZ()) / FloorLayout.CELL);
+        return layout.at(gx, gz);
+    }
+
+    int heat() {
+        return Pact.totalHeat(pacts);
+    }
+
+    // ---- floors
+
+    void enterFloor(int n) {
+        while (!toClear.isEmpty()) RoomBuilder.clear(world(), toClear.poll());
+        if (layout != null) for (Room r : layout.rooms) toClear.add(centerOf(r));
+        toBuild.clear();
+        tasks.clear();
+        zones.clear();
+        fight = null;
+        descendAt = -1;
+
+        floor = n;
+        layout = FloorGenerator.generate(seed, n);
+        palette = Palette.values()[act()];
+        origin = new BlockPos(slot * 2048, 0, (n % 2) * 1024);
+        seen = new int[layout.rooms.size()];
+        plans = new RoomPlan[layout.rooms.size()];
+
+        WorldServer w = world();
+        for (int x = 0; x < FloorLayout.GRID; x++)
+            for (int z = 0; z < FloorLayout.GRID; z++) {
+                BlockPos c = origin.add(x * FloorLayout.CELL + FloorLayout.CELL / 2, 0, z * FloorLayout.CELL + FloorLayout.CELL / 2);
+                if (layout.at(x, z) == null && RoomBuilder.isBuilt(w, c)) toClear.add(c);
+            }
+        Room start = layout.start();
+        RoomBuilder.build(w, centerOf(start), start, plan(start), palette);
+        gates(start, true);
+        for (Room r : layout.rooms) if (r != start) toBuild.add(r);
+
+        for (RunPlayer p : players.values()) {
+            p.claimed.clear();
+            p.stock.clear();
+            p.offers.clear();
+            p.choice = null;
+            p.phoenixUsed = false;
+            p.rerolls = p.build.meta(MetaUpgrade.REROLL);
+            p.rand = new Random(seed * 31 + n * 1009L + p.build.cls.ordinal());
+            if (p.online() != null) join(p);
+        }
+        visit(start);
+        String act = floor >= Scaling.STORY_FLOORS ? "Endless " + (floor - Scaling.STORY_FLOORS + 1) : "Floor " + (floor + 1) + " of " + Scaling.STORY_FLOORS;
+        announce(palette.title, act, 0xF0CF8A);
+        toll(Math.min(9, floor + 1), 1f);
+        RunStore.get().put(id, save());
+    }
+
+    /** Puts a player into the run where the action is, whether they are arriving, returning or resuming. */
+    void join(RunPlayer p) {
+        EntityPlayerMP e = p.online();
+        Room r = layout.start();
+        if (fight != null) r = fight.room;
+        BlockPos c = centerOf(r);
+        double[] at = {c.getX() + .5, c.getZ() + .5};
+        if (r != layout.start()) at = entrance(r);
+        RiftTeleporter.send(e, Riftfall.dimension, at[0], floorY(), at[1], e.rotationYaw);
+        p.equip();
+        p.downed = false;
+        p.invuln = 60;
+        p.veil = 0;
+        e.setInvisible(false);
+        p.dashes = p.maxDashes();
+        p.changed();
+        if (p.carriedHealth >= 0) {
+            e.setHealth(Math.max(1, e.getMaxHealth() * p.carriedHealth));
+            p.carriedHealth = -1;
+        } else if (floor == 0 && time < 5) {
+            e.setHealth(e.getMaxHealth());
+        }
+        Net.send(e, Net.MAP, mapTag());
+    }
+
+    private double[] entrance(Room r) {
+        BlockPos c = centerOf(r);
+        for (int d = 0; d < 4; d++)
+            if (r.doors[d] && !r.hidden[d])
+                return new double[]{c.getX() + .5 + Room.DX[d] * (r.halfX - 1), c.getZ() + .5 + Room.DZ[d] * (r.halfZ - 1)};
+        return new double[]{c.getX() + .5, c.getZ() + 3.5};
+    }
+
+    void gates(Room r, boolean closed) {
+        RoomBuilder.setGates(world(), centerOf(r), r, palette, closed);
+    }
+
+    private void visit(Room r) {
+        if (seen[r.index] == 2) return;
+        seen[r.index] = 2;
+        r.discovered = true;
+        if (!r.type.fight) r.cleared = true;
+        for (int d = 0; d < 4; d++)
+            if (r.doors[d] && !r.hidden[d]) {
+                int n = layout.neighbor(r, d).index;
+                seen[n] = Math.max(seen[n], 1);
+            }
+        syncMap();
+    }
+
+    private void syncMap() {
+        NBTTagCompound t = mapTag();
+        for (RunPlayer p : present()) Net.send(p.entity(), Net.MAP, t);
+    }
+
+    private NBTTagCompound mapTag() {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("ox", origin.getX());
+        t.setInteger("oz", origin.getZ());
+        NBTTagList l = new NBTTagList();
+        for (Room r : layout.rooms) {
+            NBTTagCompound x = new NBTTagCompound();
+            int doors = 0;
+            for (int d = 0; d < 4; d++) if (r.doors[d] && !r.hidden[d]) doors |= 1 << d;
+            x.setInteger("x", r.gx);
+            x.setInteger("z", r.gz);
+            x.setInteger("type", r.type.ordinal());
+            x.setInteger("doors", doors);
+            x.setInteger("reward", r.reward.ordinal());
+            x.setInteger("color", r.patron != null ? r.patron.color : r.reward.color);
+            x.setBoolean("cleared", r.cleared);
+            x.setInteger("seen", seen[r.index]);
+            l.appendTag(x);
+        }
+        t.setTag("rooms", l);
+        return t;
+    }
+
+    // ---- tick
+
+    void tick() {
+        if (ended) return;
+        time++;
+        if (!anyoneOnline()) {
+            suspend();
+            return;
+        }
+        if (finishing != null) {
+            if (time >= finishAt) finish(finishing);
+            return;
+        }
+        if (!toBuild.isEmpty()) {
+            Room r = toBuild.poll();
+            RoomBuilder.build(world(), centerOf(r), r, plan(r), palette);
+            if (toBuild.isEmpty()) {
+                gates(layout.start(), false);
+                world().playSoundEffect(centerOf(layout.start()).getX(), floorY(), centerOf(layout.start()).getZ(), "random.door_open", 1f, .6f);
+            }
+        } else if (!toClear.isEmpty()) {
+            RoomBuilder.clear(world(), toClear.poll());
+        }
+
+        for (RunPlayer p : present()) {
+            p.tick();
+            track(p);
+            if (ended || finishing != null) return;
+        }
+        runTasks();
+        for (Zone z : new ArrayList<Zone>(zones)) {
+            if (z.ticks % z.interval == 0) z.pulse();
+            if (--z.ticks <= 0) zones.remove(z);
+        }
+        if (fight != null) fight.tick();
+        tickDowned();
+        if (descendAt >= 0 && time >= descendAt) enterFloor(floor + 1);
+    }
+
+    private boolean anyoneOnline() {
+        for (RunPlayer p : players.values()) if (p.online() != null) return true;
+        return false;
+    }
+
+    private void runTasks() {
+        List<Task> due = new ArrayList<Task>();
+        for (Iterator<Task> it = tasks.iterator(); it.hasNext(); ) {
+            Task t = it.next();
+            if (t.fight != null && t.fight.over) it.remove();
+            else if (time >= t.at) {
+                due.add(t);
+                it.remove();
+            }
+        }
+        for (Task t : due) if (t.fight == null || !t.fight.over) t.action.run();
+    }
+
+    private void track(RunPlayer p) {
+        EntityPlayerMP e = p.entity();
+        Room r = roomAt(e.posX, e.posZ);
+        if (e.posY < RoomBuilder.Y - 11 || r == null) {
+            Room back = fight != null ? fight.room : r != null ? r : layout.start();
+            double[] at = entrance(back);
+            e.playerNetServerHandler.setPlayerLocation(at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
+            e.motionY = 0;
+            e.fallDistance = 0;
+            if (!p.downed) {
+                p.invuln = 0;
+                e.hurtResistantTime = 0;
+                e.attackEntityFrom(new RiftDamage(null, false), e.getMaxHealth() * .12f);
+                p.invuln = 30;
+            }
+            return;
+        }
+        BlockPos c = centerOf(r);
+        double dx = Math.abs(e.posX - c.getX() - .5), dz = Math.abs(e.posZ - c.getZ() - .5);
+        if (dx > r.halfX || dz > r.halfZ) {
+            // Some rooms have no walls, so the gates alone would not hold anyone.
+            if (fight != null && !p.downed && (dx > r.halfX + 2 || dz > r.halfZ + 2)) pullIn(p);
+            return;
+        }
+        visit(r);
+        for (int d = 0; d < 4 && time % 30 == 0; d++)
+            if (r.hidden[d])
+                world().spawnParticle(EnumParticleTypes.CRIT_MAGIC, c.getX() + .5 + Room.DX[d] * r.halfX, floorY() + 1.5, c.getZ() + .5 + Room.DZ[d] * r.halfZ, 4, .5, .5, .5, .05);
+        if (r.type.fight && !r.cleared && fight == null && toBuild.isEmpty() && !p.downed && dx < r.halfX - 1.2 && dz < r.halfZ - 1.2) begin(r, p);
+        else if (fight != null && r != fight.room && !p.downed) pullIn(p);
+    }
+
+    private void begin(Room r, RunPlayer first) {
+        fight = new Fight(this, r);
+        for (RunPlayer p : present()) if (p != first && !fight.inside(p.entity().posX, p.entity().posZ, 1)) pullIn(p);
+        fight.start();
+    }
+
+    private void pullIn(RunPlayer p) {
+        double[] at = entrance(fight.room);
+        EntityPlayerMP e = p.entity();
+        e.playerNetServerHandler.setPlayerLocation(at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
+        p.invuln = Math.max(p.invuln, 30);
+    }
+
+    private void tickDowned() {
+        for (RunPlayer p : present()) {
+            if (!p.downed) continue;
+            EntityPlayerMP e = p.entity();
+            int helpers = 0;
+            for (RunPlayer o : fighters()) if (o.entity().getDistanceToEntity(e) < 2.5) helpers++;
+            if (helpers > 0) {
+                p.revive += helpers / 60f;
+                world().spawnParticle(EnumParticleTypes.HEART, e.posX, e.posY + 1, e.posZ, 1, .3, .3, .3, 0);
+                if (p.revive >= 1) {
+                    p.getUp(.4f);
+                    title(p, "Back on your feet", "", 0x7FE3FF);
+                }
+            } else {
+                p.revive = Math.max(0, p.revive - .01f);
+                if (--p.downTicks <= 0) p.downTicks = 0;
+            }
+        }
+        if (finishing == null && !present().isEmpty() && fighters().isEmpty()) lose();
+    }
+
+    void onLethal(RunPlayer p) {
+        if (p.downed || finishing != null) {
+            p.entity().setHealth(1);
+            return;
+        }
+        if (Combat.cheatDeath(this, p)) return;
+        p.goDown();
+        world().playSoundAtEntity(p.entity(), Riftfall.ID + ":crack", 1f, 1f);
+        if (fighters().isEmpty()) lose();
+        else announce(p.name + " is down!", "Stand near them to help", 0xE0304A);
+    }
+
+    private void lose() {
+        if (finishing != null) return;
+        // Beating the last boss locks in the win; anything after that is for glory.
+        end(victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, 50);
+        announce(victorious ? "The bell is whole" : "The bell tolls", "", victorious ? 0xFFB627 : 0xE0304A);
+    }
+
+    void end(Scaling.Outcome o, int delay) {
+        if (finishing != null) return;
+        finishing = o;
+        finishAt = time + delay;
+    }
+
+    // ---- winning rooms
+
+    void fightWon(Fight f) {
+        Room r = f.room;
+        fight = null;
+        r.cleared = true;
+        roomsCleared++;
+        for (Iterator<Zone> it = zones.iterator(); it.hasNext(); ) if (it.next().hostile) it.remove();
+        gates(r, false);
+        boolean boss = r.type == RoomType.BOSS;
+        if (boss) {
+            bosses++;
+            if (floor == Scaling.STORY_FLOORS - 1) victorious = true;
+        }
+        for (RunPlayer p : present()) {
+            if (p.downed) p.getUp(.3f);
+            p.healPercent(p.build.stat(Stat.ROOM_HEAL) + (boss ? .5f : 0));
+            reward(p, r);
+        }
+        BlockPos c = centerOf(r);
+        world().playSoundEffect(c.getX(), floorY(), c.getZ(), boss ? Riftfall.ID + ":toll" : "random.door_open", 2f, boss ? .7f : .6f);
+        if (!boss) for (RunPlayer p : present()) peal(p);
+        if (boss || r.type == RoomType.EXIT) {
+            world().setBlockState(focusOf(r), Riftfall.block.of(BlockRift.Type.PORTAL), 2);
+            moveOff(r);
+            announce(boss ? victorious && floor == Scaling.STORY_FLOORS - 1 ? "The Tongue is still" : "Silence" : "The way down is open", "", 0xFFB627);
+        } else {
+            if (r.reward == RewardType.BOON || r.reward == RewardType.RELIC) {
+                world().setBlockState(focusOf(r), Riftfall.block.of(BlockRift.Type.SHRINE), 2);
+                moveOff(r);
+            }
+            announce("Room cleared", r.reward.label, 0x5FD66B);
+        }
+        syncMap();
+    }
+
+    /** Nobody gets stuck inside the block that just appeared. */
+    private void moveOff(Room r) {
+        BlockPos c = focusOf(r);
+        double x = c.getX() + .5, z = c.getZ() + .5;
+        for (int d = 0; d < 4; d++)
+            if (plan(r).walkable(c.getX() - centerOf(r).getX() + Room.DX[d], c.getZ() - centerOf(r).getZ() + Room.DZ[d])) {
+                x += Room.DX[d];
+                z += Room.DZ[d];
+                break;
+            }
+        for (RunPlayer p : present()) {
+            EntityPlayerMP e = p.entity();
+            if (Math.abs(e.posX - c.getX() - .5) < .9 && Math.abs(e.posZ - c.getZ() - .5) < .9)
+                e.playerNetServerHandler.setPlayerLocation(x, floorY(x, z), z, e.rotationYaw, e.rotationPitch);
+        }
+    }
+
+    private void reward(RunPlayer p, Room r) {
+        switch (r.reward) {
+            case BOON:
+                p.pending.add(new RunPlayer.Pending("boon", r.patron));
+                break;
+            case RELIC:
+                p.pending.add(new RunPlayer.Pending(r.type == RoomType.BOSS ? "bossrelic" : "relic", null));
+                if (r.type == RoomType.BOSS) p.pending.add(new RunPlayer.Pending("greatboon", null));
+                break;
+            case GOLD:
+                gold(p, 45 + floor * 8);
+                break;
+            case VITALITY:
+                p.build.addExtra(Stat.MAX_HEALTH, 3);
+                p.changed();
+                p.healPercent(.2f);
+                break;
+            case TEMPER:
+                p.build.weapon().level++;
+                p.setWeapon(p.build.weapon());
+                break;
+            default:
+        }
+    }
+
+    void gold(RunPlayer p, float amount) {
+        p.goldFraction += amount * (1 + p.build.stat(Stat.GOLD));
+        int whole = (int) p.goldFraction;
+        p.goldFraction -= whole;
+        p.gold += whole;
+    }
+
+    public void pickup(RunPlayer by, float amount, boolean heal) {
+        if (heal) {
+            by.heal(amount, false);
+            world().playSoundAtEntity(by.entity(), "random.drink", .4f, 1.6f);
+            return;
+        }
+        for (RunPlayer p : present()) gold(p, amount);
+        world().playSoundAtEntity(by.entity(), "random.orb", .15f, 1.4f + (time % 5) * .08f);
+    }
+
+    /** Breaks open a bricked-up door if that is what was clicked. */
+    void breakHidden(EntityPlayerMP e, BlockPos pos) {
+        for (Room r : layout.rooms) {
+            int d = RoomBuilder.hiddenDoorAt(centerOf(r), r, pos);
+            if (d < 0 || fight != null) continue;
+            Room n = layout.neighbor(r, d);
+            r.hidden[d] = false;
+            n.hidden[(d + 2) % 4] = false;
+            RoomBuilder.fillDoor(world(), centerOf(r), r, d, Blocks.air.getDefaultState());
+            RoomBuilder.fillDoor(world(), centerOf(n), n, (d + 2) % 4, Blocks.air.getDefaultState());
+            seen[n.index] = Math.max(seen[n.index], 1);
+            explosion(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
+            announce("Walled up", "Somebody wanted this forgotten", RoomType.SECRET.color);
+            syncMap();
+            return;
+        }
+    }
+
+    void descend() {
+        if (descendAt >= 0) return;
+        descendAt = time + (present().size() > 1 ? 80 : 10);
+        if (present().size() > 1) announce("Climbing down...", "", 0xC4935A);
+    }
+
+    // ---- leaving
+
+    private void finish(Scaling.Outcome o) {
+        ended = true;
+        if (fight != null) fight.abort();
+        RunStore.get().remove(id);
+        int shards = Scaling.shards(roomsCleared, elites, bosses, heat(), o);
+        for (RunPlayer p : new ArrayList<RunPlayer>(players.values())) {
+            if (p.online() == null) RunStore.get().owe(p.uuid, shards);
+            else release(p, o, shards);
+        }
+        dispose();
+    }
+
+    private void release(RunPlayer p, Scaling.Outcome o, int shards) {
+        EntityPlayerMP e = p.online();
+        Profile f = Profile.load(e);
+        f.shards += shards;
+        f.runs++;
+        f.kills += p.kills;
+        f.bestFloor = Math.max(f.bestFloor, floor + 1);
+        if (o == Scaling.Outcome.VICTORY) {
+            f.wins++;
+            f.maxHeat = Math.max(f.maxHeat, heat());
+        }
+        f.save(e);
+
+        NBTTagCompound t = p.buildTag();
+        t.setInteger("outcome", o.ordinal());
+        t.setInteger("floor", floor);
+        t.setInteger("rooms", roomsCleared);
+        t.setInteger("kills", p.kills);
+        t.setInteger("time", time);
+        t.setInteger("shards", shards);
+        t.setInteger("heat", heat());
+        t.setFloat("damage", p.damageDone);
+        t.setString("seed", seedLabel);
+        RunPlayer.clearAttributes(e);
+        e.setInvisible(false);
+        Backup.restore(e);
+        Net.send(e, Net.END, null);
+        Net.send(e, Net.SUMMARY, t);
+    }
+
+    /** One player walks out; the rest carry on. */
+    void abandon(RunPlayer p) {
+        if (players.size() == 1) {
+            if (finishing == null) end(victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, 0);
+            return;
+        }
+        players.remove(p.uuid);
+        release(p, victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, Scaling.shards(roomsCleared, elites, bosses, heat(), victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH));
+        RunStore.get().leave(p.uuid);
+    }
+
+    /** Everyone has logged out. The checkpoint from the start of the floor stays for when they return. */
+    private void suspend() {
+        ended = true;
+        if (fight != null) fight.abort();
+        dispose();
+    }
+
+    private void dispose() {
+        if (layout != null) for (Room r : layout.rooms) toClear.add(centerOf(r));
+        toBuild.clear();
+    }
+
+    /** Cleans up after the run; true once there is nothing left and the slot may be reused. */
+    boolean sweep() {
+        for (int i = 0; i < 2 && !toClear.isEmpty(); i++) RoomBuilder.clear(world(), toClear.poll());
+        return toClear.isEmpty();
+    }
+
+    // ---- effects shared by everything that fights
+
+    public void later(int ticks, Runnable r) {
+        tasks.add(new Task(time + Math.max(1, ticks), fight, r));
+    }
+
+    /** The great bell, struck n times. Each floor counts itself in: nine strokes for the ninth. */
+    void toll(int n, final float pitch) {
+        for (int i = 0; i < n; i++)
+            later(1 + i * 14, new Runnable() {
+                @Override
+                public void run() {
+                    for (RunPlayer p : present()) ring(p, "toll", .5f, pitch);
+                }
+            });
+    }
+
+    /** Rings the bells a player has listened to, lowest first. A cleared room sounds like the build that cleared it. */
+    void peal(final RunPlayer p) {
+        TreeSet<Float> notes = new TreeSet<Float>();
+        for (String id : p.build.boons().keySet()) {
+            Boon b = Boons.get(id);
+            notes.add(b.patron.pitch);
+            if (b.isDuo()) notes.add(b.patron2.pitch);
+        }
+        if (notes.isEmpty()) notes.add(1f);
+        int i = 0;
+        for (final float pitch : notes)
+            later(2 + 4 * i++, new Runnable() {
+                @Override
+                public void run() {
+                    if (p.present()) ring(p, "bell", .7f, pitch);
+                }
+            });
+    }
+
+    /** Heard by one player only, from wherever they are standing. */
+    private static void ring(RunPlayer p, String sound, float volume, float pitch) {
+        EntityPlayerMP e = p.entity();
+        e.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(Riftfall.ID + ":" + sound, e.posX, e.posY + 2, e.posZ, volume, pitch));
+    }
+
+    void zone(Zone z) {
+        zones.add(z);
+    }
+
+    /** Burning ground. With no owner it hurts players, otherwise it hurts enemies on the owner's behalf. */
+    public void fireZone(final RunPlayer owner, double x, double z, double r, int ticks, final float damage) {
+        Zone f = new Zone(x, z, r, ticks, 10) {
+            @Override
+            void pulse() {
+                world().spawnParticle(EnumParticleTypes.FLAME, x, floorY(x, z) + .15, z, (int) (8 * radius), radius / 2, .05, radius / 2, .01);
+                if (owner == null) {
+                    for (RunPlayer p : fighters())
+                        if (Combat.flat(p.entity(), x, z) <= radius && p.entity().posY < floorY(p.entity().posX, p.entity().posZ) + 1.2 && p.entity().hurtResistantTime <= 10)
+                            p.entity().attackEntityFrom(new RiftDamage(null, false), damage);
+                } else if (owner.present()) {
+                    for (EntityRiftMob m : Combat.within(Run.this, x, z, radius)) Combat.deal(Run.this, owner, m, damage, N_BURN);
+                }
+            }
+        };
+        f.hostile = owner == null;
+        zones.add(f);
+    }
+
+    /** Draws a warning on the floor and acts when it completes. A dead attacker's warning comes to nothing. */
+    public void telegraph(final EntityRiftMob by, Shape s, int ticks, int color, final Runnable action) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("t", s.type.ordinal());
+        t.setDouble("x", s.x);
+        t.setDouble("y", floorY(s.x, s.z));
+        t.setDouble("z", s.z);
+        t.setFloat("a", s.a);
+        t.setFloat("b", s.b);
+        t.setFloat("yaw", s.yaw);
+        t.setInteger("ticks", ticks);
+        t.setInteger("color", color);
+        for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
+        later(ticks, new Runnable() {
+            @Override
+            public void run() {
+                if (by == null || !by.isDead && by.getHealth() > 0) action.run();
+            }
+        });
+    }
+
+    public void hitPlayers(EntityRiftMob by, Shape s, float damage, double knock) {
+        for (RunPlayer p : fighters()) {
+            EntityPlayerMP e = p.entity();
+            if (!s.contains(e.posX, e.posZ) || e.posY > floorY(e.posX, e.posZ) + 5) continue;
+            e.hurtResistantTime = Math.min(e.hurtResistantTime, 10);
+            if (!e.attackEntityFrom(new RiftDamage(by, false), damage) || knock <= 0) continue;
+            double dx = e.posX - by.posX, dz = e.posZ - by.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+            knock(e, dx / d, dz / d, knock);
+        }
+    }
+
+    public void knock(EntityPlayerMP e, double dx, double dz, double strength) {
+        Abilities.push(e, dx, dz, strength, .32);
+    }
+
+    public void explosion(double x, double y, double z) {
+        world().spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, x, y, z, 6, .9, .5, .9, 0);
+        world().playSoundEffect(x, y, z, "random.explode", .9f, 1.1f);
+    }
+
+    public void shockwave(double x, double z, double r) {
+        int n = (int) (r * 10);
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n;
+            double px = x + Math.cos(a) * r * .8, pz = z + Math.sin(a) * r * .8;
+            world().spawnParticle(EnumParticleTypes.CLOUD, px, floorY(px, pz) + .15, pz, 1, .1, .02, .1, .02);
+        }
+        world().playSoundEffect(x, floorY(x, z), z, "random.explode", .7f, .7f);
+    }
+
+    public void burstShape(Shape s, EnumParticleTypes type) {
+        Random r = world().rand;
+        double reach = s.type == Shape.Type.RING ? Math.min(s.b, 14) : s.a;
+        for (int i = 0; i < 90; i++) {
+            double x = s.x + (r.nextDouble() * 2 - 1) * reach, z = s.z + (r.nextDouble() * 2 - 1) * reach;
+            if (s.contains(x, z)) world().spawnParticle(type, x, floorY(x, z) + .2, z, 1, 0, .15, 0, .02);
+        }
+    }
+
+    void bolt(double x, double z) {
+        beam(x, floorY(x, z) + 9, z, x, floorY(x, z), z, 0xFFF27A);
+        world().playSoundEffect(x, floorY(x, z), z, "ambient.weather.thunder", .7f, 1.6f);
+    }
+
+    void beam(double ax, double ay, double az, double bx, double by, double bz, int color) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("ax", (float) ax);
+        t.setFloat("ay", (float) ay);
+        t.setFloat("az", (float) az);
+        t.setFloat("bx", (float) bx);
+        t.setFloat("by", (float) by);
+        t.setFloat("bz", (float) bz);
+        t.setInteger("c", color);
+        for (RunPlayer p : present()) Net.send(p.entity(), Net.BEAM, t);
+    }
+
+    void number(double x, double y, double z, float v, int style) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("x", (float) x);
+        t.setFloat("y", (float) y);
+        t.setFloat("z", (float) z);
+        t.setFloat("v", v);
+        t.setInteger("c", style);
+        for (RunPlayer p : present()) Net.send(p.entity(), Net.NUMBER, t);
+    }
+
+    public void announce(String a, String b, int color) {
+        for (RunPlayer p : present()) title(p, a, b, color);
+    }
+
+    void title(RunPlayer p, String a, String b, int color) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("a", a);
+        t.setString("b", b);
+        t.setInteger("color", color);
+        Net.send(p.online(), Net.TITLE, t);
+    }
+
+    // ---- sync and save
+
+    NBTTagCompound stateFor(RunPlayer me) {
+        NBTTagCompound t = new NBTTagCompound();
+        EntityPlayerMP e = me.entity();
+        t.setInteger("floor", floor);
+        t.setInteger("act", act());
+        t.setString("title", palette.title + (floor < Scaling.STORY_FLOORS ? "  " + NUMERALS[floor % Scaling.FLOORS_PER_ACT] : "  +" + (floor - Scaling.STORY_FLOORS + 1)));
+        t.setString("objective", fight != null ? fight.objectiveText() : toBuild.isEmpty() ? "" : "Your eyes are adjusting...");
+        t.setFloat("progress", fight != null ? fight.progress() : -1);
+        t.setBoolean("fight", fight != null);
+        Room r = roomAt(e.posX, e.posZ);
+        t.setInteger("room", r == null ? -1 : r.index);
+        t.setInteger("gold", me.gold);
+        t.setFloat("ult", me.ult / 100f);
+        t.setIntArray("cd", me.cooldown.clone());
+        t.setIntArray("cdMax", me.cooldownMax.clone());
+        t.setInteger("dash", me.dashes);
+        t.setInteger("dashMax", me.maxDashes());
+        t.setInteger("dashCd", me.dashes >= me.maxDashes() ? 0 : RunPlayer.DASH_COOLDOWN - me.dashTimer);
+        t.setInteger("dashCdMax", RunPlayer.DASH_COOLDOWN);
+        t.setString("cls", me.build.cls.name());
+        t.setInteger("pending", me.pending.size());
+        t.setBoolean("downed", me.downed);
+        t.setInteger("downTicks", me.downTicks);
+        t.setFloat("revive", me.revive);
+        t.setInteger("kills", me.kills);
+        t.setInteger("time", time);
+        t.setInteger("heat", heat());
+        NBTTagList party = new NBTTagList();
+        for (RunPlayer p : present()) {
+            NBTTagCompound x = new NBTTagCompound();
+            x.setString("name", p.name);
+            x.setFloat("hp", p.entity().getHealth());
+            x.setFloat("max", p.entity().getMaxHealth());
+            x.setFloat("shield", p.entity().getAbsorptionAmount());
+            x.setBoolean("downed", p.downed);
+            party.appendTag(x);
+        }
+        t.setTag("party", party);
+        EntityRiftMob b = fight == null ? null : fight.bossMob();
+        if (b != null) {
+            NBTTagCompound x = new NBTTagCompound();
+            x.setString("name", b.kind.label);
+            x.setFloat("hp", b.getHealth());
+            x.setFloat("max", b.getMaxHealth());
+            x.setInteger("phase", ((EntityRiftBoss) b).phase());
+            t.setTag("boss", x);
+        }
+        return t;
+    }
+
+    NBTTagCompound save() {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("id", id);
+        t.setLong("seed", seed);
+        t.setString("seedLabel", seedLabel);
+        t.setIntArray("pacts", pacts);
+        t.setInteger("floor", floor);
+        t.setInteger("time", time);
+        t.setInteger("kills", kills);
+        t.setInteger("elites", elites);
+        t.setInteger("rooms", roomsCleared);
+        t.setInteger("bosses", bosses);
+        t.setBoolean("victorious", victorious);
+        NBTTagList l = new NBTTagList();
+        for (RunPlayer p : players.values()) l.appendTag(p.save());
+        t.setTag("players", l);
+        return t;
+    }
+
+    static Run load(NBTTagCompound t, int slot) {
+        Run r = new Run(t.getString("id"), slot, t.getLong("seed"), t.getString("seedLabel"), t.getIntArray("pacts"));
+        r.time = t.getInteger("time");
+        r.kills = t.getInteger("kills");
+        r.elites = t.getInteger("elites");
+        r.roomsCleared = t.getInteger("rooms");
+        r.bosses = t.getInteger("bosses");
+        r.victorious = t.getBoolean("victorious");
+        r.floor = t.getInteger("floor");
+        NBTTagList l = t.getTagList("players", 10);
+        for (int i = 0; i < l.tagCount(); i++) r.add(RunPlayer.load(r, l.getCompoundTagAt(i)));
+        return r;
+    }
+}
