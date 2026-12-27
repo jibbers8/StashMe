@@ -75,9 +75,11 @@ final class GuiSeedling extends Page {
             else Draw.plate(x, y, w, h, false);
             Icons.upgrade(u, x + 5, y + 6, 16);
             String price = full ? "" : Integer.toString(cost);
-            Draw.fitted(u.label, x + 25, y + 4.5f, w - 34 - Draw.width(price, 1), 1, full ? Draw.BRASS : enabled ? Draw.mix(Draw.TALLOW, Draw.BRASS, wake) : Draw.ASH);
-            Draw.right(price, x + w - 6, y + 4.5f, 1, enabled ? Draw.BRASS : FAINT);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) Draw.text(lines.get(i), x + 25, y + (lines.size() > 1 ? 13 + i * 6 : 15), scale, Draw.ASH, 1);
+            boolean two = lines.size() > 1;
+            float top = y + (two ? 3.5f : 4.5f);
+            Draw.fitted(u.label, x + 25, top, w - 34 - Draw.width(price, 1), 1, full ? Draw.BRASS : enabled ? Draw.mix(Draw.TALLOW, Draw.BRASS, wake) : Draw.ASH);
+            Draw.right(price, x + w - 6, top, 1, enabled ? Draw.BRASS : FAINT);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) Draw.text(lines.get(i), x + 25, y + (two ? 11.5f + i * 5.8f : 15), scale, Draw.ASH, 1);
             // The leaves it has grow out of the top of the sign.
             Draw.levels(x + 24, y - 3, level, 0, u.maxLevel);
             if (!full) eye(x + w - 7, y);

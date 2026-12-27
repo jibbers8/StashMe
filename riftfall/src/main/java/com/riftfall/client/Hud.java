@@ -663,6 +663,7 @@ final class Hud {
     private static float topEnds;
     private static String saying = "";
     private static List<String> said;
+    private static float saidIn;
 
     /** How long a sentence stays: as long as it takes to say, and then to read. */
     private static float life(String text) {
@@ -682,12 +683,12 @@ final class Hud {
     private static void notice(State s, String text, int w, float age) {
         float life = life(text);
         if (age < 0 || age > life) return;
-        if (!saying.equals(text)) {
-            saying = text;
-            said = null;
-        }
         float max = Math.min(250, w - 2 * Math.max(Draw.clamp(w * .17f, 58, 108) + 10, Math.min(130, w * .3f)) - 24), open = Math.min(Draw.clamp(age / 5, 0, 1), Draw.clamp((life - age) / 5, 0, 1));
-        if (said == null) said = Draw.wrap(text, max, 1);
+        if (!saying.equals(text) || saidIn != max) {
+            saying = text;
+            saidIn = max;
+            said = Draw.wrap(text, max, 1);
+        }
         float wide = 0, tall = said.size() * 11 + 15;
         for (String l : said) wide = Math.max(wide, Draw.width(l, 1));
         float cx = Math.round(w / 2f), y = Math.round(topEnds + 8), half = Math.round(wide / 2 + 14);
