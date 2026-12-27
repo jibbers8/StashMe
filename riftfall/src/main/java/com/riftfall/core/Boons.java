@@ -33,7 +33,7 @@ public final class Boons {
         add("ember_touch", "Rushlight", EMBER, COMMON, 4, .25, .12, "Hits have a {p} chance to Burn.").stat(Stat.BURN_CHANCE, 1).gives(Tag.BURN);
         add("kindling", "Tallow Dips", EMBER, COMMON, 4, .20, .15, "Burn deals {p} more damage and stacks {u} higher than the usual 8.").also(2, 2).stat(Stat.BURN_DAMAGE, 1).wants(Tag.BURN);
         add("fever_pitch", "Cover the Fire", EMBER, RARE, 3, .30, .30, "Critical hits put a Burn out: the target takes everything it had left at once, plus {p}.").wants(Tag.BURN, Tag.CRIT);
-        add("scorched_earth", "Raked Out", EMBER, COMMON, 4, 4, 2, "Dashing rakes out a trail of fire for 3 seconds. It deals {v} damage a second, 20% more each floor.").gives(Tag.DASH);
+        add("scorched_earth", "Raked Out", EMBER, COMMON, 4, 4, 2, "Dashing rakes out a trail of fire for 3 seconds. It deals {v} damage a second, 40% more each floor.").gives(Tag.DASH);
         add("combustion", "Corpse Candle", EMBER, RARE, 3, .30, .15, "Enemies that die Burning go up: {p} of their max health to everything within 3 blocks.").wants(Tag.BURN).gives(Tag.KILL);
         add("pyre_heart", "Candlemas", EMBER, RARE, 3, 2, 1, "Skills and your ultimate light {v} stacks of Burn on everything they hit.").gives(Tag.BURN, Tag.SKILL);
         add("wildfire", "Light from Light", EMBER, EPIC, 2, 3.5, 1.5, "Every 2 seconds a Burn lights the nearest unlit enemy within {v} blocks, with half its stacks.").wants(Tag.BURN);
@@ -55,12 +55,12 @@ public final class Boons {
         add("tailwind", "Steeple Legs", STORM, COMMON, 3, .06, .04, "Move {p} faster, and dashes recover {q} faster.").also(.25, .20).stat(Stat.MOVE_SPEED, 1).gives(Tag.DASH);
         add("quickened", "Ringing Up", STORM, COMMON, 4, .15, .10, "Each hit adds 3% attack speed, up to {p}. Two seconds without one and it is gone.").gives(Tag.HITS);
         add("arc_reach", "Wet Ropes", STORM, RARE, 3, 2, 1, "Lightning makes {v} more jumps, and may strike the same enemy twice.").stat(Stat.CHAIN_JUMPS, 1).wants(Tag.LIGHTNING);
-        add("thunderstep", "Struck Steeple", STORM, RARE, 3, 8, 4, "Lightning strikes the spot you dash from: {v} damage within 3.5 blocks, 25% more each floor.").gives(Tag.LIGHTNING, Tag.DASH);
+        add("thunderstep", "Struck Steeple", STORM, RARE, 3, 8, 4, "Lightning strikes the spot you dash from: {v} damage within 3.5 blocks, 50% more each floor.").gives(Tag.LIGHTNING, Tag.DASH);
         add("overload", "Ring of Eight", STORM, EPIC, 2, 1.5, .75, "Every eighth weapon hit calls down a bolt for {p} of its damage.").gives(Tag.LIGHTNING).wants(Tag.HITS);
         add("stormlord", "Fulgura Frango", STORM, LEGENDARY, 1, .15, 0, "Lightning can crit, and each enemy it strikes has a {p} chance to make a skill ready.").wants(Tag.LIGHTNING).gives(Tag.SKILL);
 
         // Tocsin, the Alarm Bell: bleed them, spend your own, or never stop killing.
-        add("leech", "Bleeding Bowl", BLOOD, COMMON, 4, .02, .015, "Heal {p} of the weapon damage you deal, up to 4 a hit. Twice that share against the Bleeding.").stat(Stat.LIFESTEAL, 1).gives(Tag.HEAL);
+        add("leech", "Bleeding Bowl", BLOOD, COMMON, 4, .02, .015, "Heal {p} of the weapon damage you deal, up to 1 a hit and less from quick weapons. Twice that share against the Bleeding.").stat(Stat.LIFESTEAL, 1).gives(Tag.HEAL);
         add("open_wounds", "Barber-Surgeon", BLOOD, COMMON, 4, .22, .12, "Hits have a {p} chance to cause a Bleed.").stat(Stat.BLEED_CHANCE, 1).gives(Tag.BLEED);
         add("transfusion", "Roll Call", BLOOD, COMMON, 3, .06, .04, "Clearing a room heals {p} of your max health, or double if you finish it below half.").stat(Stat.ROOM_HEAL, 1).gives(Tag.HEAL);
         add("frenzy", "Hue and Cry", BLOOD, RARE, 3, .08, .04, "Each kill gives {p} attack speed for 6 seconds, up to 5 times over.").gives(Tag.HITS).wants(Tag.KILL);
@@ -81,12 +81,12 @@ public final class Boons {
 
         // Harrow, the Tenor: weigh more, answer every blow, or plant your feet.
         add("ironhide", "Ledger Stone", STONE, COMMON, 4, .08, .05, "Take {p} less damage. Nothing knocks you back.").stat(Stat.ARMOR, 1).gives(Tag.ARMOR);
-        add("bramble", "Pricket", STONE, COMMON, 4, 5, 3, "Whoever hits you up close takes {v} damage, 20% more each floor, and it can Burn, Chill, Bleed or Hex like a hit of yours.").stat(Stat.THORNS, 1).wants(Tag.HURT);
+        add("bramble", "Pricket", STONE, COMMON, 4, 5, 3, "Whoever hits you up close takes {v} damage, 40% more each floor, and it can Burn, Chill, Bleed or Hex like a hit of yours.").stat(Stat.THORNS, 1).wants(Tag.HURT);
         add("vitality", "Hundredweight", STONE, COMMON, 4, 4, 2, "Gain {v} max health. Deal 1% more damage for every 2 max health past 20.").stat(Stat.MAX_HEALTH, 1).gives(Tag.HEALTH);
         add("aftershock", "Tenor Behind", STONE, RARE, 3, .60, .30, "Every fifth weapon hit shakes the ground for {p} of its damage within 3.5 blocks.").wants(Tag.HITS);
         add("bastion", "Stand", STONE, RARE, 3, .20, .08, "Half a second after you stop moving, take {p} less damage and deal {q} more.").also(.15, .10).gives(Tag.STILL);
         add("avalanche", "Dead Weight", STONE, EPIC, 2, .80, .40, "Your armor hits back: deal bonus damage equal to {p} of it.").wants(Tag.ARMOR);
-        add("retaliate", "Sounds When Struck", STONE, EPIC, 2, 8, 5, "Being hit rings out for {v} damage within 3.5 blocks, 25% more each floor.").wants(Tag.HURT);
+        add("retaliate", "Sounds When Struck", STONE, EPIC, 2, 8, 5, "Being hit rings out for {v} damage within 3.5 blocks, 50% more each floor.").wants(Tag.HURT);
         add("colossus", "Hung Dead", STONE, LEGENDARY, 1, 12, 0, "Gain {v} max health. No one blow can take more than a quarter of your max health.").stat(Stat.MAX_HEALTH, 1).gives(Tag.HEALTH);
 
         // Chords. Every pair of bells has one.
@@ -146,17 +146,26 @@ public final class Boons {
                 pool = rest;
                 rest = new ArrayList<Boon>();
             }
-            out.add(pickWeighted(rand, pool, luck));
+            out.add(pickWeighted(rand, pool, luck, build));
         }
         return out;
     }
 
-    private static Boon pickWeighted(Random rand, List<Boon> pool, float luck) {
+    /** Bells already followed answer more readily, and once there are three of them the rest mostly keep quiet. */
+    private static float lean(Boon b, Build build) {
+        if (b.isDuo()) return 1.5f;
+        if (build.patronCount(b.patron) > 0) return 2;
+        int followed = 0;
+        for (Patron p : Patron.values()) if (build.patronCount(p) > 0) followed++;
+        return followed >= 3 ? .35f : 1;
+    }
+
+    private static Boon pickWeighted(Random rand, List<Boon> pool, float luck, Build build) {
         float total = 0;
-        for (Boon b : pool) total += b.rarity.weight(luck);
+        for (Boon b : pool) total += b.rarity.weight(luck) * lean(b, build);
         float r = rand.nextFloat() * total;
         for (int i = 0; i < pool.size(); i++) {
-            r -= pool.get(i).rarity.weight(luck);
+            r -= pool.get(i).rarity.weight(luck) * lean(pool.get(i), build);
             if (r <= 0) return pool.remove(i);
         }
         return pool.remove(pool.size() - 1);

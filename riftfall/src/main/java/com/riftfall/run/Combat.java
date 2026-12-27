@@ -5,6 +5,7 @@ import com.riftfall.core.Fx;
 import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EliteTrait;
@@ -146,7 +147,7 @@ public final class Combat {
 
         deal(run, p, mob, dealt, crit ? Run.N_CRIT : Run.N_NORMAL);
         float steal = p.fx.lifesteal(mob); // hook: Effects
-        if (steal > 0) p.heal(Math.min(dealt * steal, 4), true);
+        if (steal > 0) p.heal(Math.min(dealt * steal, 1) * Math.min(1, proc), true);
         p.charge(1.1f * proc);
         if (p.build.has("berserk_mask")) p.mask = Math.min(15, p.mask + 1);
         onHit(run, p, mob, dealt, crit, proc);
@@ -248,7 +249,7 @@ public final class Combat {
         float max = m.getMaxHealth();
         float lost = m.hurtDirect(p == null ? null : p.online(), amount);
         run.number(m.posX + (RAND.nextDouble() - .5) * m.width, m.posY + m.height + .2, m.posZ + (RAND.nextDouble() - .5) * m.width,
-                lost > 0 ? amount : 0, lost > 0 ? style : Run.N_BLOCKED);
+                lost > 0 ? m.kind.boss() ? lost : amount : 0, lost > 0 ? style : Run.N_BLOCKED);
         if (p == null) return lost;
         p.damageDone += lost;
         if (alive(m) && !m.kind.boss() && m.kind != MobKind.ANCHOR && m.getHealth() / max <= p.build.stat(Stat.EXECUTE)) {
@@ -436,6 +437,8 @@ public final class Combat {
     static float incoming(Run run, RunPlayer p, DamageSource src, float amount) {
         EntityPlayerMP e = p.entity();
         amount *= (1 - p.build.stat(Stat.ARMOR)) * p.arms.softened(src);
+        // Bosses knock people into the bronze. It should cost them, not finish them.
+        if (src == DamageSource.lava) amount *= .5f;
         amount = p.fx.incoming(src, amount); // hook: Effects
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
         p.mask = 0;
@@ -443,7 +446,7 @@ public final class Combat {
         if (p.build.owns("retaliate") && amount >= 1) {
             double r = 3.5 * area(p);
             run.shockwave(e.posX, e.posZ, r);
-            float d = p.build.value("retaliate") * (1 + run.floor() * .25f);
+            float d = p.build.value("retaliate") * Scaling.flat(run.floor(), .5f);
             EntityRiftMob first = null;
             for (EntityRiftMob m : within(run, e.posX, e.posZ, r)) {
                 deal(run, p, m, d, Run.N_NORMAL);
@@ -454,7 +457,7 @@ public final class Combat {
         if (src.getEntity() instanceof EntityRiftMob && e.getDistanceToEntity(src.getEntity()) < 4) {
             EntityRiftMob m = (EntityRiftMob) src.getEntity();
             float thorns = p.build.stat(Stat.THORNS);
-            if (thorns > 0) p.fx.pricked(m, deal(run, p, m, thorns * (1 + run.floor() * .2f), Run.N_NORMAL)); // hook: Effects
+            if (thorns > 0) p.fx.pricked(m, deal(run, p, m, thorns * Scaling.flat(run.floor(), .4f), Run.N_NORMAL)); // hook: Effects
             if (p.build.owns("obsidian_skin")) burn(run, p, m, 2, amount);
         }
         return amount;

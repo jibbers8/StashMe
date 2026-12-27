@@ -2,6 +2,7 @@ package com.riftfall.run;
 
 import com.riftfall.core.Ability;
 import com.riftfall.core.Fx;
+import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EntityRiftBolt;
@@ -407,7 +408,7 @@ final class Abilities {
         if (p.build.owns("thunderstep")) {
             run.bolt(sx, sz);
             for (EntityRiftMob m : Combat.within(run, sx, sz, 3.5 * Combat.area(p)))
-                Combat.arc(run, p, m, p.build.value("thunderstep") * (1 + run.floor() * .25f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)));
+                Combat.arc(run, p, m, p.build.value("thunderstep") * Scaling.flat(run.floor(), .5f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)));
         }
         if (p.build.owns("null_field")) {
             double range = p.build.value("null_field");

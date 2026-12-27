@@ -227,6 +227,27 @@ public class CoreTest {
         }
     }
 
+    /** Nobody should be able to collect the lot: three bosses, and one or two to an ordinary floor. */
+    @Test
+    public void relicsStayScarce() {
+        int total = 0;
+        for (long seed = 0; seed < 500; seed++)
+            for (int floor = 0; floor < Scaling.STORY_FLOORS; floor++) {
+                int n = 0;
+                for (Room r : FloorGenerator.generate(seed, floor).rooms) if (r.relic || r.reward == RewardType.RELIC) n++;
+                assertTrue("seed " + seed + " floor " + floor + " has " + n, n >= 1 && n <= 3);
+                total += n;
+            }
+        assertTrue("relics in a run " + total / 500f, total / 500f >= 9 && total / 500f <= 12);
+    }
+
+    @Test
+    public void enemiesTakeTurns() {
+        assertEquals(2, Scaling.attackers(0, 1));
+        assertEquals(4, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));
+        assertEquals(3, Scaling.attackers(0, 2));
+    }
+
     @Test
     public void weaponsStayInBand() {
         for (WeaponType t : WeaponType.values()) {

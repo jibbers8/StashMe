@@ -105,9 +105,18 @@ public final class FloorGenerator {
         shape(rooms, Scaling.act(floor), rand);
         int patronIx = 0;
         int fights = 0;
+        // One relic to an ordinary floor, with the champion or in the treasure and seldom both, so that owning one still says something.
+        boolean guarded = !boss && rand.nextBoolean();
+        for (Room r : rooms) {
+            if (r.type == RoomType.TREASURE) r.relic = !guarded;
+        }
         for (Room r : rooms) {
             if (r.type != RoomType.COMBAT) {
-                if (r.type == RoomType.ELITE) r.reward = RewardType.RELIC;
+                if (r.type == RoomType.ELITE) {
+                    r.reward = guarded || !boss && rand.nextInt(4) == 0 ? RewardType.RELIC : rand.nextBoolean() ? RewardType.BOON : RewardType.TEMPER;
+                    if (r.reward == RewardType.BOON) r.patron = patrons.get(patronIx++ % patrons.size());
+                    guarded = false;
+                }
                 if (r.type == RoomType.EXIT) {
                     r.reward = RewardType.BOON;
                     r.patron = patrons.get(patronIx++ % patrons.size());
@@ -117,10 +126,10 @@ public final class FloorGenerator {
                 r.cleared = r.type == RoomType.START;
                 continue;
             }
-            // At least two boon rooms per floor, then a mix.
+            // At least one boon room per floor, then a mix.
             int roll = rand.nextInt(100);
-            r.reward = fights++ < 2 || roll < 50 ? RewardType.BOON
-                    : roll < 68 ? RewardType.GOLD : roll < 84 ? RewardType.VITALITY : RewardType.TEMPER;
+            r.reward = fights++ < 1 || roll < 34 ? RewardType.BOON
+                    : roll < 60 ? RewardType.GOLD : roll < 80 ? RewardType.VITALITY : RewardType.TEMPER;
             if (r.reward == RewardType.BOON) r.patron = patrons.get(patronIx++ % patrons.size());
             int o = rand.nextInt(100);
             r.objective = r.depth <= 1 || o < 60 ? Objective.SLAY : o < 80 ? Objective.SURVIVE : Objective.ANCHORS;

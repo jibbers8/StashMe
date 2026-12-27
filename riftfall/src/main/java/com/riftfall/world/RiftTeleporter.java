@@ -1,5 +1,6 @@
 package com.riftfall.world;
 
+import com.riftfall.Riftfall;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.server.S1FPacketSetExperience;
@@ -58,10 +59,21 @@ public class RiftTeleporter extends Teleporter {
     /**
      * Sets a player down somewhere far off. The chunk they left still lists them until the world next ticks them, and it
      * may be unloaded before that, taking them out of the world with it: they would stand in the dark, never updated
-     * again. So they change chunks here and now.
+     * again. So they change chunks here and now. The far side needs watching from the same moment, not from when the client
+     * answers, or an autosave in between unloads that with them in it.
      */
     public static void move(EntityPlayerMP p, double x, double y, double z, float yaw, float pitch) {
         p.playerNetServerHandler.setPlayerLocation(x, y, z, yaw, pitch);
         p.worldObj.updateEntityWithOptionalForce(p, false);
+        p.getServerForPlayer().getPlayerManager().updateMountedMovingPlayer(p);
+    }
+
+    /** Should a player's world have lost them all the same, gives them back to it. */
+    public static void recover(EntityPlayerMP p) {
+        WorldServer w = p.getServerForPlayer();
+        if (p.isDead || !w.playerEntities.contains(p) || w.loadedEntityList.contains(p)) return;
+        Riftfall.LOG.warn("{} had dropped out of the world and was put back", p.getName());
+        p.addedToChunk = false;
+        w.loadEntities(java.util.Collections.<Entity>singletonList(p));
     }
 }

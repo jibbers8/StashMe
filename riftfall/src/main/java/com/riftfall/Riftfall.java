@@ -26,6 +26,8 @@ import com.riftfall.run.RunEvents;
 import com.riftfall.run.RunManager;
 import com.riftfall.world.RiftWorldProvider;
 
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.RangedAttribute;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.creativetab.CreativeTabs;
@@ -43,7 +45,9 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
+import java.lang.reflect.Field;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -85,8 +89,19 @@ public class Riftfall {
     public static BlockShallow shallow;
     public static BlockCasting casting;
 
+    /** Vanilla stops any creature's health at 1024, which the second and third bosses are well past. */
+    private static void liftHealthCap() {
+        try {
+            Field f = ReflectionHelper.findField(RangedAttribute.class, "maximumValue", "field_111118_b");
+            if (f.getDouble(SharedMonsterAttributes.maxHealth) < 1e6) f.setDouble(SharedMonsterAttributes.maxHealth, 1e6);
+        } catch (Exception x) {
+            LOG.warn("Could not raise the health limit; later bosses will be weaker than they should be", x);
+        }
+    }
+
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent e) {
+        liftHealthCap();
         Configuration cfg = new Configuration(e.getSuggestedConfigurationFile());
         dimension = cfg.getInt("dimensionId", "general", -88, -4096, 4096, "Dimension the runs take place in. Change it if another mod uses this id.");
         commandStart = cfg.getBoolean("commandStart", "general", true, "Whether /rift opens the altar menu anywhere. If false, players must craft a Bell Frame.");

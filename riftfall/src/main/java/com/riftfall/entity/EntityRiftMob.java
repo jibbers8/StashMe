@@ -107,9 +107,17 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         applySize();
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(getMaxHealth() * (t.size() > 1 ? 3.2 : 2.3));
         setHealth(getMaxHealth());
-        damage *= traits.contains(EliteTrait.BRUTAL) ? 1.6f : 1.2f;
+        damage *= traits.contains(EliteTrait.BRUTAL) ? 1.4f : 1.15f;
         if (traits.contains(EliteTrait.SWIFT)) speedMul *= 1.35;
         if (traits.contains(EliteTrait.SHIELDED)) shield = getMaxHealth() * .35f;
+    }
+
+    /** The one a room is about has to outlast its company. */
+    public void lead(double health) {
+        champion = true;
+        shield *= health;
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(getMaxHealth() * health);
+        setHealth(getMaxHealth());
     }
 
     public boolean elite() {
@@ -141,6 +149,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         return rp != null && Combat.melee(run, rp, this, amount);
     }
 
+
     /** Removes health without invulnerability frames. Shields and wards apply first. Returns the health lost. */
     public float hurtDirect(EntityPlayerMP by, float amount) {
         if (isDead || getHealth() <= 0 || amount <= 0) return 0;
@@ -154,7 +163,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             if (shield <= 0) worldObj.playSoundAtEntity(this, "dig.glass", 1f, .8f);
             if (amount <= 0) return 0;
         }
-        amount = Math.min(amount, getHealth());
+        amount = Math.min(brain == null ? amount : brain.bear(amount), getHealth());
         setHealth(getHealth() - amount);
         worldObj.setEntityState(this, (byte) 2);
         if (getHealth() <= 0) onDeath(by == null ? DamageSource.magic : DamageSource.causePlayerDamage(by));

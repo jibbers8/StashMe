@@ -156,8 +156,11 @@ final class Offers {
         if (stock == null) {
             stock = new ArrayList<Stock>();
             float luck = p.build.stat(Stat.LUCK);
-            for (Relic r : Relics.offer(p.rand, p.build, 2, luck, Rarity.COMMON)) stock.add(new Stock("relic", r.id, null, price(p, 70 + 45 * r.rarity.ordinal())));
-            for (Boon b : Boons.offer(p.rand, p.build, null, 2, luck)) stock.add(new Stock("boon", b.id, null, price(p, 45 + 30 * Math.min(b.rarity.ordinal(), 3))));
+            // A relic every other time. Otherwise there is a stone to sharpen things on.
+            List<Relic> found = p.rand.nextBoolean() ? Relics.offer(p.rand, p.build, 1, luck, Rarity.COMMON) : new ArrayList<Relic>();
+            for (Relic r : found) stock.add(new Stock("relic", r.id, null, price(p, 80 + 45 * r.rarity.ordinal())));
+            if (found.isEmpty()) stock.add(new Stock("whetstone", null, null, price(p, 40 + 12 * p.build.weapon().level)));
+            for (Boon b : Boons.offer(p.rand, p.build, null, 2, luck)) stock.add(new Stock("boon", b.id, null, price(p, 60 + 35 * Math.min(b.rarity.ordinal(), 3))));
             Weapon w = Weapon.drop(p.rand, p.run.floor() + 1, luck + .5f);
             stock.add(new Stock("weapon", null, w, price(p, 60 + 35 * w.rarity.ordinal() + 8 * w.level)));
             stock.add(new Stock("heal", null, null, price(p, 35 + p.run.floor() * 4)));
@@ -174,7 +177,10 @@ final class Offers {
                     if (s.kind.equals("relic")) p.gainRelic(s.id);
                     else if (s.kind.equals("boon")) p.gainBoon(s.id);
                     else if (s.kind.equals("weapon")) p.setWeapon(s.weapon);
-                    else p.healPercent(.4f);
+                    else if (s.kind.equals("whetstone")) {
+                        p.build.weapon().level++;
+                        p.setWeapon(p.build.weapon());
+                    } else p.healPercent(.4f);
                     p.run.world().playSoundAtEntity(p.entity(), "random.levelup", .5f, 1.6f);
                     p.open(shop(p, room));
                 }
@@ -188,6 +194,7 @@ final class Offers {
                 card = boonCard(c, p, Boons.get(s.id), buy);
                 owned = !Boons.eligible(Boons.get(s.id), p.build);
             } else if (s.kind.equals("weapon")) card = weaponCard(c, p, s.weapon, buy);
+            else if (s.kind.equals("whetstone")) card = c.card("Sexton's Whetstone", STEEL, buy).icon("choice/harden").line("One weapon level, for whatever you are holding.");
             else card = c.card("Communion Wine", HEAL, buy).icon("choice/wine").line("Restore 40% of your health. Technically stolen.");
             if (s.sold || owned) card.cost(s.sold ? "Sold" : "Owned", false);
             else card.cost(s.price + " gold", p.gold >= s.price);
@@ -295,7 +302,7 @@ final class Offers {
     static Choice cache(final RunPlayer p, final Room room) {
         boolean secret = room.type == RoomType.SECRET;
         Choice c = new Choice(secret ? "Walled Up, With Reason" : "The Offertory", "Take one", secret ? RoomType.SECRET.color : RoomType.TREASURE.color);
-        List<Relic> relics = Relics.offer(p.rand, p.build, 2, p.build.stat(Stat.LUCK), secret ? Rarity.EPIC : Rarity.RARE);
+        List<Relic> relics = secret || room.relic ? Relics.offer(p.rand, p.build, 2, p.build.stat(Stat.LUCK), secret ? Rarity.EPIC : Rarity.RARE) : new ArrayList<Relic>();
         for (final Relic r : relics)
             relicCard(c, p, r, new Runnable() {
                 @Override
@@ -304,6 +311,30 @@ final class Offers {
                     p.gainRelic(r.id);
                 }
             });
+        if (relics.isEmpty()) {
+            final int purse = 80 + p.run.floor() * 12;
+            c.card("The Plate", GOLD, new Runnable() {
+                @Override
+                public void run() {
+                    p.claimed.add(room.index);
+                    p.gold += purse;
+                }
+            }).icon("choice/dive").line("Gain " + purse + " gold. Nobody has counted it lately.");
+            final List<String> up = new ArrayList<String>();
+            for (String id : p.build.boons().keySet()) if (p.build.level(id) < Boons.get(id).maxLevel) up.add(id);
+            if (!up.isEmpty()) {
+                java.util.Collections.sort(up);
+                // The same one however often the lid is opened.
+                final String id = up.get(new java.util.Random(room.decorSeed).nextInt(up.size()));
+                c.card("Votive Candle", Boons.get(id).rarity.color, new Runnable() {
+                    @Override
+                    public void run() {
+                        p.claimed.add(room.index);
+                        p.gainBoon(id);
+                    }
+                }).icon("choice/listen").line("Raise " + Boons.get(id).name + " to level " + (p.build.level(id) + 1) + ".");
+            }
+        }
         final Weapon w = Weapon.drop(p.rand, p.run.floor() + (secret ? 5 : 2), p.build.stat(Stat.LUCK) + 1);
         weaponCard(c, p, w, new Runnable() {
             @Override

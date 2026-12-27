@@ -27,6 +27,9 @@ public final class Room {
     /** Doors that start bricked up and must be broken open. */
     public final boolean[] hidden = new boolean[4];
 
+    /** Set on the treasure that holds its floor's relic. */
+    public boolean relic;
+
     public boolean cleared;
     public boolean discovered;
 

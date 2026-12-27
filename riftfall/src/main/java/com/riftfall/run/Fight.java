@@ -37,6 +37,8 @@ public final class Fight {
     private int wave, waves, arriving, timer, quiet;
     private EntityRiftMob key;
     private int anchorsLeft, anchorsTotal;
+    /** How many enemies are winding up or in mid-rush. Counted every tick, and added to as they begin. */
+    private int committed;
     boolean over;
 
     Fight(Run run, Room room) {
@@ -158,6 +160,7 @@ public final class Fight {
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
         m.champion = champion;
+        if (champion && !kind.boss()) m.lead(3.4);
         m.arriving = kind.arrive;
         // Facing whoever it came for, so nobody is met by a back.
         RunPlayer near = run.nearest(x, z, 64);
@@ -203,6 +206,15 @@ public final class Fight {
             double[] s = spot(5);
             arrive(k, s[0], s[1], n == 15 && budget > 3 ? traits(1) : null, false);
         }
+    }
+
+    /** Whether enough of them are attacking already. More than a few at once cannot be read, only suffered. */
+    public boolean crowded() {
+        return committed >= Scaling.attackers(run.floor(), Math.max(1, run.fighters().size()));
+    }
+
+    public void commit() {
+        committed++;
     }
 
     // ---- flow
@@ -277,12 +289,13 @@ public final class Fight {
 
     void tick() {
         timer++;
-        anchorsLeft = 0;
+        anchorsLeft = committed = 0;
         for (Iterator<EntityRiftMob> it = mobs.iterator(); it.hasNext(); ) {
             EntityRiftMob m = it.next();
             if (m.champion && key == null) key = m;
             if (m.isDead || m.getHealth() <= 0) it.remove();
             else if (m.kind == MobKind.ANCHOR) anchorsLeft++;
+            else if (!m.kind.boss() && m.brain != null && (m.brain.windup > 0 || m.brain.rushing())) committed++;
         }
         boolean empty = mobs.isEmpty() && arriving == 0;
         boolean keyDead = key != null && (key.isDead || key.getHealth() <= 0);

@@ -13,12 +13,30 @@ import net.minecraft.util.EnumParticleTypes;
 public class BossBrain extends MobBrain {
     private static final int RED = 0xFF3A2A, BONE = 0xE8E0C0, FIRE = 0xFF8020, VOID = 0x9CCBD9;
 
+    private static final float HALF = .5f;
+
     public int phase = 1;
     private int lastAttack = -1;
+    private int swing;
+    /** The share of its health a boss can lose at once, and how long it takes at the least to wear all of it away. */
+    private static final float BURST = .06f, WEAR = 1100;
+    private float give;
 
     public BossBrain(EntityRiftMob mob) {
         super(mob);
         cooldown = 15;
+        give = BURST;
+    }
+
+    /** A strong build shortens the fight but never skips it, and nothing carries a boss past the middle in one go. */
+    @Override
+    public float bear(float amount) {
+        float max = mob.getMaxHealth();
+        // A tenth always tells, so that no blow lands for nothing.
+        float through = Math.min(amount, Math.max(give * max, amount * .1f));
+        if (phase == 1) through = Math.min(through, Math.max(0, mob.getHealth() - max * HALF));
+        give = Math.max(0, give - through / max);
+        return through;
     }
 
     public void enrage() {
@@ -51,7 +69,9 @@ public class BossBrain extends MobBrain {
 
     @Override
     public void tick() {
-        if (phase == 1 && mob.getHealth() < mob.getMaxHealth() * .5f) enrage();
+        give = Math.min(BURST, give + 1 / WEAR);
+        if (phase == 1 && mob.getHealth() <= mob.getMaxHealth() * HALF + .01f) enrage();
+        if (swing > 0) swing--;
         super.tick();
         if (mob.ticksExisted % 3 == 0) for (RunPlayer p : run.fighters()) makeRoom(p.entity());
     }
@@ -81,7 +101,7 @@ public class BossBrain extends MobBrain {
         int a;
         do a = rand.nextInt(options); while (a == lastAttack);
         lastAttack = a;
-        cooldown = phase == 1 ? 55 : 38;
+        cooldown = phase == 1 ? 76 : 58;
         switch (mob.kind) {
             case GRAVEWARDEN: gravewarden(a, p); break;
             case FORGEMASTER: forgemaster(a, p); break;
@@ -89,6 +109,17 @@ public class BossBrain extends MobBrain {
         }
         move = a + 1;
         windupTotal = windup;
+    }
+
+    /** Walks people down, with a short swing for anyone who stays at its feet. */
+    private void chase(EntityPlayerMP p, double dist) {
+        follow(p, 1);
+        if (swing > 0 || cooldown < 12 || !near(p, dist, .3)) return;
+        swing = 70;
+        begin(0, 18);
+        float yaw = faceTarget(p);
+        strike(Shape.cone(mob.posX, mob.posZ, yaw, 3 + mob.width * .5, 60), 16, RED, .7f, .3);
+        mob.swingItem();
     }
 
     private void strike(final Shape s, int delay, int color, final float mul, final double knock) {
@@ -247,7 +278,7 @@ public class BossBrain extends MobBrain {
                 int sweeps = phase == 1 ? 3 : 5;
                 for (int i = 0; i < sweeps; i++)
                     for (int k = 0; k < 4; k++)
-                        strikeLater(i * 13, Shape.line(mob.posX, mob.posZ, start + i * 20 + k * 90, 20, 1.1), 22, VOID, 1.1f, .3);
+                        strikeLater(i * 13, Shape.line(mob.posX, mob.posZ, start + i * 20 + k * 90, 20, 1.1), 22, VOID, .9f, .3);
                 own("mob.chain", 2, .6f);
                 own("toll", 1.4f, 1.1f);
                 break;

@@ -8,6 +8,7 @@ import com.riftfall.core.FloorGenerator;
 import com.riftfall.core.FloorLayout;
 import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
+import com.riftfall.core.Patron;
 import com.riftfall.core.RewardType;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomPlan;
@@ -237,6 +238,7 @@ public final class Run {
 
         floor = n;
         layout = FloorGenerator.generate(seed, n);
+        listen();
         palette = Palette.values()[act()];
         origin = new BlockPos(slot * 2048, 0, (n % 2) * 1024);
         seen = new int[layout.rooms.size()];
@@ -268,6 +270,27 @@ public final class Run {
         announce(palette.title, act, 0xF0CF8A);
         toll(Math.min(9, floor + 1), 1f);
         RunStore.get().put(id, save());
+    }
+
+    /** Two boon rooms in three ring one of the bells the party follows most, so that a build can lean on something. */
+    private void listen() {
+        final int[] heard = new int[Patron.values().length];
+        for (RunPlayer p : players.values())
+            for (Patron x : Patron.values()) heard[x.ordinal()] += p.build.patronCount(x);
+        java.util.List<Patron> best = new java.util.ArrayList<Patron>(java.util.Arrays.asList(Patron.values()));
+        java.util.Collections.sort(best, new java.util.Comparator<Patron>() {
+            @Override
+            public int compare(Patron a, Patron b) {
+                return heard[b.ordinal()] - heard[a.ordinal()];
+            }
+        });
+        Random rand = new Random(seed * 17 + floor);
+        int next = 0;
+        for (Room r : layout.rooms) {
+            if (r.patron == null || rand.nextInt(3) == 0) continue;
+            Patron x = best.get(next++ % 3);
+            if (heard[x.ordinal()] > 0) r.patron = x;
+        }
     }
 
     /** Puts a player into the run where the action is, whether they are arriving, returning or resuming. */
@@ -576,7 +599,7 @@ public final class Run {
     private void reward(RunPlayer p, Room r) {
         switch (r.reward) {
             case BOON:
-                p.pending.add(new RunPlayer.Pending("boon", r.patron));
+                p.pending.add(new RunPlayer.Pending(r.type == RoomType.ELITE ? "greatboon" : "boon", r.patron));
                 break;
             case RELIC:
                 p.pending.add(new RunPlayer.Pending(r.type == RoomType.BOSS ? "bossrelic" : "relic", null));
@@ -591,7 +614,7 @@ public final class Run {
                 p.healPercent(.2f);
                 break;
             case TEMPER:
-                p.build.weapon().level++;
+                p.build.weapon().level += r.type == RoomType.ELITE ? 2 : 1;
                 p.setWeapon(p.build.weapon());
                 break;
             default:
