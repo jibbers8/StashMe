@@ -4,8 +4,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * The plan of one room as a grid of materials, worked out without touching Minecraft so that every plan can be tested.
@@ -140,6 +142,58 @@ public final class RoomPlan {
     public boolean ground(int x, int y, int z) {
         for (int k = Math.min(y, HIGH); k >= LOW; k--) if (solid(at(x, k, z))) return true;
         return false;
+    }
+
+    /** Open floor on every side, level enough to walk off. */
+    private boolean roomy(int x, int z) {
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!walkable(x + a, z + b) || Math.abs(floor(x + a, z + b) - floor(x, z)) > 1) return false;
+        return true;
+    }
+
+    private Set<Integer> wide;
+
+    /** Whether even the biggest enemy can be put down here: there is room for it, and it could walk from here to a door. */
+    public boolean berth(int x, int z) {
+        if (!roomy(x, z)) return false;
+        if (wide == null) wide = wayOut();
+        for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) for (int y = floor(x, z) - 1; y <= floor(x, z) + 1; y++) if (wide.contains(key(x - a, y, z - b))) return true;
+        return false;
+    }
+
+    private static int key(int x, int y, int z) {
+        return ((x + 32) * 64 + y + 20) * 64 + z + 32;
+    }
+
+    /** Everywhere that something two blocks wide and three high can get to from the doors, under the walkways as well as on them. */
+    private Set<Integer> wayOut() {
+        Set<Integer> seen = new HashSet<Integer>();
+        Deque<int[]> open = new ArrayDeque<int[]>();
+        for (int d = 0; d < 4; d++) if (room.doors[d]) open.add(new int[]{Room.DX[d] * (hx - 2), 0, Room.DZ[d] * (hz - 2)});
+        while (!open.isEmpty()) {
+            int[] c = open.poll();
+            if (!seen.add(key(c[0], c[1], c[2]))) continue;
+            for (int d = 0; d < 4; d++) {
+                int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
+                for (int y = c[1] + 1; y >= c[1] - 1; y--)
+                    if (fits(x, y, z, true) && (y <= c[1] || fits(c[0], y, c[2], false))) {
+                        open.add(new int[]{x, y, z});
+                        break;
+                    }
+            }
+        }
+        return seen;
+    }
+
+    private boolean fits(int x, int y, int z, boolean standing) {
+        boolean ground = !standing;
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                for (int k = 0; k < 3; k++) if (solid(at(x + a, y + k, z + b)) || at(x + a, y + k, z + b) == LIQUID) return false;
+                int under = at(x + a, y - 1, z + b);
+                if (standing && under == LIQUID) return false;
+                ground |= solid(under) || step(under);
+            }
+        return ground;
     }
 
     // ---- drawing
@@ -669,11 +723,7 @@ public final class RoomPlan {
             }
         bell(-3, -5, 4, 4.3, 7.6, 0, 0, true, Casting.CLAY);
         // A mould has to be kept warm until the pour. Somebody still banks the fires round the foot of it.
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI * (i + .5) / 3;
-            int u = -3 + (int) Math.round(Math.cos(a) * 4.9), v = 4 + (int) Math.round(Math.sin(a) * 4.9);
-            if (h(u, v) == -5) drown(u, v, -5);
-        }
+        for (int[] f : new int[][]{{-5, -1}, {-3, -1}, {-1, -1}, {2, 3}, {2, 5}}) if (h(f[0], f[1]) == -5) drown(f[0], f[1], -5);
         for (int s = -1; s <= 1; s += 2)
             for (int i = 0; i <= 5; i++)
                 for (int w = 0; w < 3; w++) {
@@ -761,10 +811,12 @@ public final class RoomPlan {
         for (int e = 0; e < 4; e++) {
             int v = 4 * from, stop = 9 - e % 2 * 4;
             for (int u = -9; u <= stop; u++) {
-                boolean plate = Math.abs(u - (e % 2 == 0 ? 2 : -3)) <= 1;
+                // Plated over in the same two places all the way across, wide enough for whoever pushes the moulds about.
+                boolean plate = u >= -4 && u <= -2 || u >= 1 && u <= 3;
                 if (u > -9 + e * 2 && v != ends[e]) {
                     v += Integer.signum(ends[e] - v);
-                    if (!plate) drown(u, v - Integer.signum(ends[e] - 4 * from), 0);
+                    if (plate) skin(u, v - Integer.signum(ends[e] - 4 * from), ACCENT);
+                    else drown(u, v - Integer.signum(ends[e] - 4 * from), 0);
                 }
                 if (plate) skin(u, v, ACCENT);
                 else drown(u, v, 0);

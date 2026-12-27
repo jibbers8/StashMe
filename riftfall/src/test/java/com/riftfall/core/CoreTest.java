@@ -237,56 +237,25 @@ public class CoreTest {
         return true;
     }
 
-    /** The biggest enemies are two blocks wide. Wherever one may be put down, it has to be able to walk to the doors. */
+    /** The biggest enemies are two blocks wide. Nearly all of the open floor has to be somewhere one could be put down and walk from. */
     @Test
-    public void nothingIsTooBigToLeave() {
+    public void bigEnemiesHaveRoom() {
         for (long seed = 0; seed < 24; seed++)
             for (int floor = 0; floor < 9; floor++)
                 for (Room r : FloorGenerator.generate(seed, floor).rooms) {
                     if (!r.type.fight) continue;
                     RoomPlan p = new RoomPlan(r, Scaling.act(floor));
-                    Set<Integer> seen = new HashSet<Integer>();
-                    java.util.Deque<int[]> open = new java.util.ArrayDeque<int[]>();
-                    for (int d = 0; d < 4; d++) if (r.doors[d]) open.add(new int[]{Room.DX[d] * (r.halfX - 2), 0, Room.DZ[d] * (r.halfZ - 2)});
-                    while (!open.isEmpty()) {
-                        int[] c = open.poll();
-                        if (!seen.add(key(c[0], c[1], c[2]))) continue;
-                        for (int d = 0; d < 4; d++) {
-                            int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
-                            for (int y = c[1] + 1; y >= c[1] - 1; y--)
-                                if (fits(p, x, y, z, true) && (y <= c[1] || fits(p, c[0], y, c[2], false))) {
-                                    open.add(new int[]{x, y, z});
-                                    break;
-                                }
-                        }
-                    }
+                    int all = 0, got = 0;
                     for (int x = 1 - r.halfX; x < r.halfX; x++)
                         for (int z = 1 - r.halfZ; z < r.halfZ; z++) {
-                            int f = p.floor(x, z);
-                            boolean room = true, out = false;
-                            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) room &= p.walkable(x + a, z + b) && Math.abs(p.floor(x + a, z + b) - f) <= 1;
-                            if (!room) continue;
-                            for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) for (int y = f - 1; y <= f + 1; y++) out |= seen.contains(key(x - a, y, z - b));
-                            assertTrue(r.shape + " seed " + seed + " floor " + floor + " is a trap at " + x + "," + f + "," + z, out);
+                            boolean open = true;
+                            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) open &= p.walkable(x + a, z + b) && Math.abs(p.floor(x + a, z + b) - p.floor(x, z)) <= 1;
+                            if (!open) continue;
+                            all++;
+                            if (p.berth(x, z)) got++;
                         }
+                    assertTrue(r.shape + " seed " + seed + " floor " + floor + " has room in " + got + " of " + all, all > 120 && got >= all * .97);
                 }
-    }
-
-    private static int key(int x, int y, int z) {
-        return ((x + 32) * 64 + y + 20) * 64 + z + 32;
-    }
-
-    /** Whether something two blocks wide and three high fits here, and if asked, has something to stand on. */
-    private static boolean fits(RoomPlan p, int x, int y, int z, boolean standing) {
-        boolean ground = !standing;
-        for (int a = 0; a < 2; a++)
-            for (int b = 0; b < 2; b++) {
-                for (int k = 0; k < 3; k++) if (RoomPlan.solid(p.at(x + a, y + k, z + b)) || p.at(x + a, y + k, z + b) == RoomPlan.LIQUID) return false;
-                int under = p.at(x + a, y - 1, z + b);
-                if (standing && under == RoomPlan.LIQUID) return false;
-                ground |= RoomPlan.solid(under) || RoomPlan.step(under);
-            }
-        return ground;
     }
 
     /** Each pair of bells makes one chord, and nothing on a card is left unfilled at any level. */

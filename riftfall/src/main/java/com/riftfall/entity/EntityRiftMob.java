@@ -12,6 +12,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -125,6 +126,11 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void resize(float mul) {
         sizeMul = mul;
         applySize();
+    }
+
+    @Override
+    protected PathNavigate getNewNavigator(World w) {
+        return new RiftNavigator(this, w);
     }
 
     /**
@@ -278,12 +284,21 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             return;
         }
         brain.tick();
-        // On its way somewhere and going nowhere: hop over whatever has caught it.
-        if (!isCollidedHorizontally || !onGround || getNavigator().noPath()) snagged = 0;
-        else if (++snagged % 8 == 0) getJumpHelper().setJumping();
+        if (aside > 0) {
+            aside--;
+            getMoveHelper().setMoveTo(MathHelper.floor_double(posX) + .5, posY, MathHelper.floor_double(posZ) + .5, 1);
+            return;
+        }
+        // On its way somewhere and going nowhere: hop over whatever has caught it, and failing that step back and come at it square.
+        if (!isCollidedHorizontally || getNavigator().noPath()) snagged = 0;
+        else if (++snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
+        if (snagged > 26) {
+            snagged = 0;
+            aside = 8;
+        }
     }
 
-    private int snagged;
+    private int snagged, aside;
 
     public boolean chilled() {
         return chillStacks > 0 || frozenTicks > 0;
