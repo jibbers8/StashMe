@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL11;
 /** Draws what {@link Fx} describes: shapes in the world, and the sparks, chips and soot thrown off them. */
 public final class WeaponFx {
     static final ResourceLocation SHEET = new ResourceLocation(Riftfall.ID, "textures/entity/fx.png");
-    private static final ResourceLocation CRACK = new ResourceLocation(Riftfall.ID, "textures/entity/crack.png"), ROOTS = new ResourceLocation(Riftfall.ID, "textures/entity/roots.png");
+    private static final ResourceLocation CRACK = new ResourceLocation(Riftfall.ID, "textures/entity/crack.png"), ROOTS = new ResourceLocation(Riftfall.ID, "textures/entity/roots.png"), GRAIN = new ResourceLocation(Riftfall.ID, "textures/entity/grain.png");
     /** Cells of the sheet, see fx() in tools/riftart/weapons.py. */
     static final int GLOW = 0, CHIP = 1, FLAME = 2, STAR = 3, PUFF = 4, LEAF = 5, ICE = 6, SPARK = 7, HOOP = 8, SLASH = 9, DROP = 10, FLECK = 11, PETAL = 12, BEE = 13, DAISY = 14, CELL = 15;
     private static final int FIRE = 0xF7A63C, RIME = 0xC9E4EA, SAP = 0xC0303A, LEAFY = 0x5E8C42, CURRENT = 0xE9E05B, SPORE = 0xB79BE0, WATER = 0x9CD0DC;
@@ -60,6 +60,7 @@ public final class WeaponFx {
     private static WorldRenderer out;
     private static double camX, camY, camZ;
     private static int red, green, blue;
+    private static boolean grain;
 
     private WeaponFx() {}
 
@@ -303,7 +304,7 @@ public final class WeaponFx {
                 break;
             }
             case SMOKE:
-                for (int i = 0; i < 10; i++) soot(s.x + r(s.a * .4), s.y + r(s.a * .5), s.z + r(s.a * .4), .035 * s.a, s.a * .8f, Draw.mix(s.color == 0 ? 0x332F2C : s.color, 0x14120F, RAND.nextInt(3) * .14f), s.ticks);
+                for (int i = 0; i < 10; i++) soot(s.x + r(s.a * .4), s.y + r(s.a * .5), s.z + r(s.a * .4), .035 * s.a, s.a * .8f, Draw.mix(s.color == 0 ? 0x55504A : s.color, 0x1C1A17, RAND.nextInt(4) * .2f), s.ticks);
                 break;
             case SPIKES: {
                 double a = Math.toRadians(s.yaw);
@@ -551,13 +552,14 @@ public final class WeaponFx {
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
 
         // Solid things first.
-        GlStateManager.disableTexture2D();
-        open(DefaultVertexFormats.POSITION_COLOR);
+        mc.getTextureManager().bindTexture(GRAIN);
+        open(DefaultVertexFormats.POSITION_TEX_COLOR);
+        grain = true;
         for (int i = 0; i < SHOWS.size(); i++) solid(mc.theWorld, SHOWS.get(i), now);
         Tessellator.getInstance().draw();
+        grain = false;
 
         GlStateManager.depthMask(false);
-        GlStateManager.enableTexture2D();
         GlStateManager.enablePolygonOffset();
         GlStateManager.doPolygonOffset(-1, -2);
         mc.getTextureManager().bindTexture(CRACK);
@@ -615,11 +617,20 @@ public final class WeaponFx {
     }
 
     static void at(double x, double y, double z, float a) {
-        out.pos(x - camX, y - camY, z - camZ).color(red, green, blue, (int) (Draw.clamp(a, 0, 1) * 255)).endVertex();
+        out.pos(x - camX, y - camY, z - camZ);
+        // The first texel of the grain is white.
+        if (grain) out.tex(.004, .004);
+        out.color(red, green, blue, (int) (Draw.clamp(a, 0, 1) * 255)).endVertex();
     }
 
-    private static void tex(double x, double y, double z, double u, double v, float a) {
+    static void tex(double x, double y, double z, double u, double v, float a) {
         out.pos(x - camX, y - camY, z - camZ).tex(u, v).color(red, green, blue, (int) (Draw.clamp(a, 0, 1) * 255)).endVertex();
+    }
+
+    /** From the eye. */
+    static double away(double x, double y, double z) {
+        double dx = x - camX, dy = y - camY - 1.6, dz = z - camZ;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /** How bright a spot is, for things that do not make their own light. */
@@ -642,7 +653,7 @@ public final class WeaponFx {
         if (t >= 1) return;
         double x = m.px + (m.x - m.px) * partial, y = m.py + (m.y - m.py) * partial, z = m.pz + (m.z - m.pz) * partial;
         color(m.lit ? m.color : Draw.mix(0, m.color, light(w, x, y, z)));
-        float s = m.size * (1 + m.grow * t), a = m.alpha * (t < .6f ? 1 : (1 - t) / .4f);
+        float s = m.size * (1 + m.grow * t), a = m.alpha * (t < .6f ? 1 : (1 - t) / .4f) * Draw.clamp((float) away(x, y, z) - .6f, 0, 1);
         if (m.sprite == SPARK) {
             // Lies along its own flight.
             double vx = m.vx, vy = m.vy, vz = m.vz, sp = Math.sqrt(vx * vx + vy * vy + vz * vz);
@@ -763,7 +774,7 @@ public final class WeaponFx {
             }
             case BUFFER:
                 color(0xFF6A4A);
-                facing(GLOW, s.x - Math.sin(Math.toRadians(s.yaw)) * 1.8, s.y + 1.7, s.z + Math.cos(Math.toRadians(s.yaw)) * 1.8, 1.8f, 1.8f, 0, .7f * (1 - t));
+                facing(GLOW, s.x - Math.sin(Math.toRadians(s.yaw)) * 1.8 + Math.cos(Math.toRadians(s.yaw)) * 1.38, s.y + 1.4, s.z + Math.cos(Math.toRadians(s.yaw)) * 1.8 + Math.sin(Math.toRadians(s.yaw)) * 1.38, 1.5f, 1.5f, 0, .7f * (1 - t));
                 break;
             default:
         }
@@ -791,18 +802,9 @@ public final class WeaponFx {
                     arc(s, r - .1, r + .55, s.y + .15 + i * .35, s.yaw + 90 - s.b, s.yaw + 90 + s.b, .6f * (1 - f * .6f), 0);
                 }
                 break;
-            case WHIRL: {
-                double base = -now * 58;
-                float a = Math.min(1, (s.ticks - age) / 6) * .55f;
-                for (int i = 0; i < 2; i++) {
-                    for (int j = 0; j < 9; j++) {
-                        double from = base + i * 180 + j * 16;
-                        float a0 = a * (1 - j / 9f);
-                        arc(s, s.a * .45, s.a, s.y + .95 + .12 * Math.sin(now * .5 + i * 3), from, from + 16, a0 * .1f, a0);
-                    }
-                }
+            case WHIRL:
+                whirl(s, now, Math.min(1, (s.ticks - age) / 6));
                 break;
-            }
             case LIME: {
                 float in = Math.min(1, age / 5), a = .30f * Math.min(1, (s.ticks - age) / 10);
                 ring(s, 0, s.a * in, a, 0x5E9AA6);
@@ -842,6 +844,26 @@ public final class WeaponFx {
                 at(x, y, z + .25, k);
                 at(x + .25, y, z + .25, k);
                 at(x + .25, y, z, k);
+            }
+    }
+
+    /** Two arms of sawdust going round at axe height, in quarter blocks, thinning out behind the edge. */
+    private static void whirl(Show s, float now, float a) {
+        int n = Math.min(30, (int) Math.ceil(s.a * 4) + 1);
+        double base = -now * 58 * Math.PI / 180, y = s.y + 1;
+        for (int i = -n; i < n; i++)
+            for (int j = -n; j < n; j++) {
+                double dx = (i + .5) * .25, dz = (j + .5) * .25, d = Math.sqrt(dx * dx + dz * dz) / s.a;
+                if (d > 1 || d < .42) continue;
+                double back = ((Math.atan2(dz, dx) - base) % Math.PI + Math.PI) % Math.PI / 2.4;
+                int grit = i * 7 + j * 13 + (int) (now * .5f) & 7;
+                if (back > 1 || grit / 8f < back * .9) continue;
+                float k = a * (float) (Math.ceil((1 - back) * 4) / 4 * (d > .86 ? .85 : .32));
+                double x = s.x + dx - .125, z = s.z + dz - .125, h = y + (grit & 3) * .04;
+                at(x, h, z, k);
+                at(x, h, z + .25, k);
+                at(x + .25, h, z + .25, k);
+                at(x + .25, h, z, k);
             }
     }
 

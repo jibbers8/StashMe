@@ -90,8 +90,8 @@ final class Abilities {
                                 Arms.knock(m, -dz * side + dx * .4, dx * side + dz * .4, .8, .3, dx, dz);
                                 run.world().playSoundAtEntity(m, "riftfall:hit_heavy", .8f, 1);
                             }
-                            if (n == 0) Show.on(run, Fx.TRAM, e).size(2.4 * area, 0).facing(yaw, 0).ticks(11).send();
-                            if (n % 2 == 0) Show.ground(run, Fx.SMOKE, e.posX, e.posZ).size(.6, 0).ticks(12).send();
+                            if (n == 0) Show.on(run, Fx.TRAM, e).size(2.4 * area, 0).facing(yaw, 0).ticks(15).send();
+                            if (n % 2 == 0) Show.at(run, Fx.BURST, e.posX, e.posY + .15, e.posZ).size(.2, 0).ticks(8).color(0xFFC98A).send();
                         }
                     });
                 }
@@ -469,7 +469,7 @@ final class Abilities {
     }
 
     private static void smoke(Run run, EntityPlayerMP e, double size) {
-        Show.at(run, Fx.SMOKE, e.posX, e.posY + 1, e.posZ).size(size, 0).ticks(26).send();
+        Show.at(run, Fx.SMOKE, e.posX, e.posY + 1, e.posZ).size(size, 0).ticks(26).color(0x6E8C80).send();
     }
 
     private static void sound(Run run, EntityPlayerMP e, String s, float pitch) {

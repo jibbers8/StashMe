@@ -800,6 +800,22 @@ def crack():
     save(Image.fromarray(a, "RGBA"), "entity", "roots.png")
 
 
+def grain():
+    """What everything built in code out of blocks is made of: tones and scratches for a colour to be laid over, sixteen to the block."""
+    n, r = 64, random.Random("grain")
+    a = np.array([[r.choice((226, 236, 236, 244, 244, 252)) for _ in range(n)] for _ in range(n)], int)
+    for _ in range(150):
+        x, y, w, h, d = r.randrange(n), r.randrange(n), r.randint(1, 6), r.randint(1, 3), r.choice((-46, -30, -18, 10))
+        for i in range(w):
+            for j in range(h):
+                if r.random() < .85:
+                    a[(y + j) % n, (x + i) % n] += d
+    a[0, 0] = 255
+    im = np.zeros((n, n, 4), np.uint8)
+    im[..., :3], im[..., 3] = np.clip(a, 0, 255)[..., None], 255
+    save(Image.fromarray(im, "RGBA"), "entity", "grain.png")
+
+
 def one(job):
     """One weapon at one rarity. Paints alone, so it can be sent to a core of its own."""
     i, t = job
@@ -820,3 +836,4 @@ def write():
     mesh(build(arrow, name="arrow"), "arrow")
     fx()
     crack()
+    grain()

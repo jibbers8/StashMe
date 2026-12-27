@@ -36,25 +36,27 @@ final class SkillFx {
         uz = upz * cq - rtz * sq;
     }
 
-    private static void put(double r, double u, double f) {
-        WeaponFx.at(ox + rx * r + ux * u + fx * f, oy + ry * r + uy * u + fy * f, oz + rz * r + uz * u + fz * f, alpha);
+    private static void put(double r, double u, double f, double s, double t) {
+        WeaponFx.tex(ox + rx * r + ux * u + fx * f, oy + ry * r + uy * u + fy * f, oz + rz * r + uz * u + fz * f, s / 4, t / 4, alpha);
     }
 
+    /** One side, with the grain laid on it at sixteen to the block. The last corner is across from the second. */
     private static void quad(double r0, double u0, double f0, double r1, double u1, double f1, double r2, double u2, double f2, double r3, double u3, double f3) {
-        put(r0, u0, f0);
-        put(r1, u1, f1);
-        put(r2, u2, f2);
-        put(r3, u3, f3);
+        double w = Math.abs(r3 - r0) + Math.abs(u3 - u0) + Math.abs(f3 - f0), h = Math.abs(r1 - r0) + Math.abs(u1 - u0) + Math.abs(f1 - f0), s = Math.floor((r0 * 5 + u0 * 3 + f0 * 7) * 16) / 16, t = Math.floor((r0 * 2 + u0 * 9 + f0 * 5) * 16) / 16;
+        put(r0, u0, f0, s, t);
+        put(r1, u1, f1, s, t + h);
+        put(r2, u2, f2, s + w, t + h);
+        put(r3, u3, f3, s + w, t);
     }
 
     /** A block in the current frame: across, up and ahead, from one corner to the other. */
     private static void block(double r0, double u0, double f0, double r1, double u1, double f1, int c, float l) {
         WeaponFx.color(Draw.mix(0, c, l));
         quad(r0, u1, f0, r0, u1, f1, r1, u1, f1, r1, u1, f0);
-        WeaponFx.color(Draw.mix(0, c, l * .82f));
+        WeaponFx.color(Draw.mix(0, c, l * .86f));
         quad(r0, u0, f0, r1, u0, f0, r1, u1, f0, r0, u1, f0);
         quad(r0, u0, f1, r0, u1, f1, r1, u1, f1, r1, u0, f1);
-        WeaponFx.color(Draw.mix(0, c, l * .62f));
+        WeaponFx.color(Draw.mix(0, c, l * .66f));
         quad(r0, u0, f0, r0, u1, f0, r0, u1, f1, r0, u0, f1);
         quad(r1, u0, f0, r1, u0, f1, r1, u1, f1, r1, u1, f0);
     }
@@ -77,7 +79,7 @@ final class SkillFx {
 
     static void solid(World w, WeaponFx.Show s, float now) {
         float age = now - s.start, end = clamp((s.ticks - age) / 6);
-        lit = WeaponFx.light(w, s.x, s.y + 1, s.z);
+        lit = Math.max(.6f, WeaponFx.light(w, s.x, s.y + 1, s.z));
         alpha = 1;
         switch (s.kind) {
             case TRAM: tram(s, age, end); break;
@@ -103,7 +105,7 @@ final class SkillFx {
         frame(s.x, s.y + .12, s.z, s.yaw, 0, 0);
         double h = s.a / 2, d = 1.9;
         alpha = .92f * clamp(age / 2) * end;
-        lit = Math.max(lit, .75f);
+        lit = .95f;
         block(-h, .25, d, h, 1, d + .14, 0x35506E);
         block(-h, .72, d + .14, h, .84, d + .17, SIGNAL);
         block(-h, 1, d, -h + .14, 2.35, d + .14, COPPER);
@@ -155,6 +157,8 @@ final class SkillFx {
 
     /** The stop at the end of the track, and the track not quite stopping. */
     private static void buffer(WeaponFx.Show s, float age, float end) {
+        // Whoever brought it down is standing right behind it, so for them it goes under again early.
+        if (mine(s)) end = Math.min(end, clamp((24 - age) / 8));
         double y = s.y - 1.7 * (1 - end), fall = Math.max(0, 2 - age) * 1.6;
         Random r = new Random(s.seed);
         for (int i = 0; i < 9; i++) {
@@ -174,19 +178,20 @@ final class SkillFx {
         }
         frame(s.x, y + fall, s.z, s.yaw, 0, 0);
         for (int k = -1; k <= 1; k += 2) {
-            block(k * 1.05 - .14, 0, 1.55, k * 1.05 + .14, 1.75, 1.85, BARK);
+            block(k * 1.05 - .14, 0, 1.55, k * 1.05 + .14, 1.4, 1.85, BARK);
             block(k * 1.05 - .1, 0, 1.0, k * 1.05 + .1, .9, 1.55, 0x4A3A2A);
-            block(k * .8 - .22, .92, 1.95, k * .8 + .22, 1.36, 2.3, DARK);
-            block(k * .8 - .27, .87, 2.3, k * .8 + .27, 1.41, 2.4, 0x9AA29C);
+            block(k * .8 - .22, .74, 1.95, k * .8 + .22, 1.18, 2.3, DARK);
+            block(k * .8 - .27, .69, 2.3, k * .8 + .27, 1.23, 2.4, 0x9AA29C);
         }
-        block(-1.6, .85, 1.7, 1.6, 1.45, 1.96, SIGNAL);
-        block(-.35, .85, 1.69, .35, 1.45, 1.97, WHITE);
-        block(-.14, 1.45, 1.72, .14, 1.75, 1.94, 0xFF5A3C, 1);
+        block(-1.6, .7, 1.7, 1.6, 1.25, 1.96, SIGNAL);
+        block(-.35, .7, 1.69, .35, 1.25, 1.97, WHITE);
+        block(-1.52, 1.25, 1.72, -1.24, 1.5, 1.94, 0xFF5A3C, 1);
     }
 
     private static void roots(WeaponFx.Show s, float age, float end) {
         Random r = new Random(s.seed);
-        float up = clamp(age / 2.5) * end;
+        // Never up through the middle of somebody's view.
+        float up = clamp(age / 2.5) * end * (.25f + .75f * clamp((WeaponFx.away(s.x, s.y + 1, s.z) - 1.2) / 2.2));
         // Slabs first, tipped up on either side.
         for (int k = -1; k <= 1; k += 2) {
             frame(s.x, s.y, s.z, s.yaw + 90 * k + r.nextInt(30) - 15, 0, 0);
@@ -242,7 +247,7 @@ final class SkillFx {
     private static void curtain(WeaponFx.Show s, float age, float end) {
         boolean in = mine(s);
         double r = s.a, top = 2.35, round = clamp(age / 5), drop = clamp((s.ticks - age) / 5);
-        alpha = in ? .34f * clamp((14 - age) / 5) : 1;
+        alpha = in ? .16f * clamp((12 - age) / 5) : 1;
         if (alpha <= 0) return;
         int n = 26;
         for (int i = 0; i < n; i++) {
@@ -252,12 +257,17 @@ final class SkillFx {
             frame(x0, s.y + top, z0, a0 + 180 / n, 0, 0);
             block(-.03, 0, -.02, .03, .06, r * 6.3 / n, 0x9AA29C);
             if ((double) i / n > round) continue;
-            WeaponFx.color(Draw.mix(0, i % 2 == 0 ? 0x6E8C80 : 0x4F6A60, lit));
             double c0 = Math.cos(Math.toRadians(a0)) * q0, n0 = Math.sin(Math.toRadians(a0)) * q0, c1 = Math.cos(Math.toRadians(a1)) * q1, n1 = Math.sin(Math.toRadians(a1)) * q1, hi = s.y + .04 + (top - .04) * drop, lo = s.y + .04;
-            WeaponFx.at(s.x + c0, lo, s.z + n0, alpha);
-            WeaponFx.at(s.x + c1, lo, s.z + n1, alpha);
-            WeaponFx.at(s.x + c1, hi, s.z + n1, alpha);
-            WeaponFx.at(s.x + c0, hi, s.z + n0, alpha);
+            // A darker hem, and a darker band across the top where the hooks are.
+            double g = i * .37 % 1, wide = r * 6.3 / n / 4;
+            for (int k = 0; k < 3; k++) {
+                double y0 = k == 0 ? lo : k == 1 ? lo + .14 * drop : hi - .1 * drop, y1 = k == 0 ? lo + .14 * drop : k == 1 ? hi - .1 * drop : hi;
+                WeaponFx.color(Draw.mix(0, Draw.mix(k == 1 ? 0x7E9E90 : 0x4E6A5E, 0x35453F, i % 2 * .45f), lit));
+                WeaponFx.tex(s.x + c0, y0, s.z + n0, g, y0 / 4 % 1, alpha);
+                WeaponFx.tex(s.x + c1, y0, s.z + n1, g + wide, y0 / 4 % 1, alpha);
+                WeaponFx.tex(s.x + c1, y1, s.z + n1, g + wide, y0 / 4 % 1 + (y1 - y0) / 4, alpha);
+                WeaponFx.tex(s.x + c0, y1, s.z + n0, g, y0 / 4 % 1 + (y1 - y0) / 4, alpha);
+            }
         }
     }
 
@@ -319,15 +329,15 @@ final class SkillFx {
             float open = clamp((age - i * 4) / 3), sew = clamp((age - i * 4 - 8) / 8);
             if (open <= 0) continue;
             frame(s.x, s.y + .028 + i * .002, s.z, 36 * i + 7, 0, 0);
-            double len = s.a * .96, to = -len + 2 * len * open, wide = .17 * (1 - .55 * sew) * end;
+            double len = s.a * .96, to = -len + 2 * len * open, wide = .11 * (1 - .6 * sew) * end;
             alpha = end;
             // In steps, wide in the middle and narrow at the ends.
             for (int k = 0; k < 12; k++) {
                 double f0 = -len + k * len / 6, f1 = Math.min(to, f0 + len / 6), h = wide * (k == 0 || k == 11 ? .35 : k == 1 || k == 10 ? .7 : 1);
                 if (f1 <= f0) break;
-                WeaponFx.color(0x4A0D12);
+                WeaponFx.color(0x3A0A0F);
                 quad(-h - .05, 0, f0, h + .05, 0, f0, h + .05, 0, f1, -h - .05, 0, f1);
-                WeaponFx.color(0xD8303A);
+                WeaponFx.color(k % 3 == 1 ? 0xB01E2A : 0xC8262F);
                 quad(-h, .004, f0, h, .004, f0, h, .004, f1, -h, .004, f1);
             }
             int n = (int) (len * 1.6);
@@ -414,10 +424,11 @@ final class SkillFx {
         for (int i = 0; i < 4; i++) {
             double[] p = wire(s, now, yaw, i, 0), q = new double[3];
             for (int k = 1; k <= 9; k++) {
+                boolean face = k < 4 && mine(s);
                 double[] n = wire(s, now, yaw, i, k / 9.0);
                 System.arraycopy(n, 0, q, 0, 3);
                 alpha = end * (k > 6 ? (9.6f - k) / 3.6f : 1);
-                strand(p, q, .035, 0x1C2022);
+                if (!face) strand(p, q, .035, 0x1C2022);
                 p = n;
             }
         }
@@ -556,11 +567,15 @@ final class SkillFx {
         double r = 1.5, w = .2;
         for (int i = 0; i < 3; i++) {
             double a0 = i * 2.0944, a1 = a0 + 2.0944, c0 = Math.sin(a0), d0 = Math.cos(a0), c1 = Math.sin(a1), d1 = Math.cos(a1), q = r - w * 2;
-            quad(c0 * r, 0, d0 * r, c1 * r, 0, d1 * r, c1 * q, 0, d1 * q, c0 * q, 0, d0 * q);
+            flat(c0 * r, d0 * r, c1 * r, d1 * r, c1 * q, d1 * q, c0 * q, d0 * q);
         }
         // The bolt in the middle of it.
-        quad(-.06, 0, .72, .14, 0, .72, .02, 0, .08, -.2, 0, .08);
-        quad(-.2, 0, .16, .2, 0, .16, .2, 0, .04, -.2, 0, .04);
-        quad(0, 0, .12, .2, 0, .12, .0, 0, -.52, -.06, 0, -.5);
+        flat(-.06, .72, .14, .72, .02, .08, -.2, .08);
+        flat(-.2, .16, .2, .16, .2, .04, -.2, .04);
+        flat(0, .12, .2, .12, 0, -.52, -.06, -.5);
+    }
+
+    private static void flat(double... p) {
+        for (int i = 0; i < 8; i += 2) WeaponFx.at(ox + rx * p[i] + fx * p[i + 1], oy, oz + rz * p[i] + fz * p[i + 1], alpha);
     }
 }
