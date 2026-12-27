@@ -466,6 +466,12 @@ final class Hud {
         int lines = Draw.wrap(b, max + .5f, k).size();
         float wide = lines == 1 ? max : Math.min(max, Draw.width(b, k) / lines * 1.12f);
         if (Draw.wrap(b, wide + .5f, k).size() > lines) wide = max;
+        if (a.isEmpty()) {
+            float half = wide / 2 + 30, tall = lines * 11 * k + 6;
+            int soot = Draw.argb(Draw.SOOT, .7f * alpha), clear = Draw.argb(Draw.SOOT, 0);
+            Draw.gradient(cx - half, y - 4, half, tall, clear, soot, soot, clear);
+            Draw.gradient(cx, y - 4, half, tall, soot, clear, clear, soot);
+        }
         for (String line : Draw.wrap(b, wide + .5f, k)) {
             Draw.centered(line, cx, y, k, a.isEmpty() ? ClientState.titleColor : Draw.TALLOW, alpha);
             y += 11 * k;
