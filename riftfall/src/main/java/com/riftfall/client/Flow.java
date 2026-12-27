@@ -214,7 +214,9 @@ final class Flow {
         if (w == Want.HOST) share();
         if (mc.currentScreen instanceof Page) ((Page) mc.currentScreen).refreshed();
         else if (t.getBoolean("push")) return;
-        else if (m.inRun) mc.displayGuiScreen(new GuiPause());
+        else if (m.inRun) {
+            if (ClientState.state != null) mc.displayGuiScreen(new GuiPause());
+        }
         else mc.displayGuiScreen(new GuiAltar());
     }
 

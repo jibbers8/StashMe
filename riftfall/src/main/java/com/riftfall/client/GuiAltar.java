@@ -40,7 +40,7 @@ final class GuiAltar extends Page {
             play("riftfall:toll", .6f, 1.3f);
         }
         if (m.inRun && !Curtain.isDown()) {
-            mc.displayGuiScreen(new GuiPause());
+            mc.displayGuiScreen(null);
             return;
         }
         if (m.everyoneReady()) insist = false;

@@ -12,7 +12,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | BUILD | `cls` string, `boons` list of {`id`, `lvl` int}, `relics` string list, `stats` string list (already formatted), `weapon` compound (see `ItemRiftWeapon.read`) |
 | CHOICE | `id` int, `title`, `sub` strings, `color` int, `closable` bool, `cards` list and `footer` list of {`icon` ItemStack compound (may be absent), `title`, `tag` (small caption such as "Rare"), `color` int, `lines` string list (wrap them), `cost` string, `on` bool} |
 | CLOSE | empty: close the choice screen |
-| MENU | open or refresh the altar screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `party` string list, `leader` bool, `resume` bool, `inRun` bool, `daily` string, `codexBoons` string list, `codexRelics` string list |
+| MENU | open or refresh the altar screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `members` list of {`name`, `cls`, `ready`, `leader`, `you`, `below` (in a run)}, `leader` bool, `inRun` bool, `hub` bool (the world Play keeps), `saved` {`cls`, `floor`, `time`, `worth`} only if a run is waiting there, `push` bool (refresh an open menu, do not open one), `note` string (why something was refused), `daily` string, `codexBoons` string list, `codexRelics` string list |
 | TELEGRAPH | `t` Shape.Type, `x`,`y`,`z` double (y = floor surface), `a`,`b`,`yaw` float, `ticks` int, `color` int |
 | NUMBER | `x`,`y`,`z` float, `v` float, `c` int: 0 normal, 1 crit, 2 burn, 3 lightning, 4 bleed, 5 heal, 6 player hurt, 7 execute, 8 dodge, 9 gold, 10 blocked |
 | TITLE | `a`, `b` strings, `color` int |
@@ -29,4 +29,4 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | SKILL | `slot` int 0..2 |
 | DASH | `dir` float: degrees to add to the player's yaw (0 forward, 90 right, 180 back, -90 left) |
 | PENDING | empty: open the next unclaimed reward |
-| ACTION | `a` string, `i` int, `v` int, `s` string. `class` (s = PlayerClass name; buys it if locked), `buy` (i = MetaUpgrade), `pact` (i = Pact, v = rank), `start` (s = seed or empty), `daily`, `resume`, `abandon`, `refresh` |
+| ACTION | `a` string, `i` int, `v` int, `s` string. `class` (s = PlayerClass name; buys it if locked), `buy` (i = MetaUpgrade), `pact` (i = Pact, v = rank), `start` (s = seed or empty), `daily`, `resume` (the hub only: pick the saved run up), `ready` (i = 1 or 0), `abandon`, `refresh` |

@@ -105,7 +105,8 @@ final class Curtain {
         if (arrived == 0) arrived = now;
         if (now - dropped < LEAST) return;
         boolean loading = g instanceof GuiDownloadTerrain || Flow.connecting(g);
-        boolean there = toRun ? ClientState.state != null && now - arrived > 900 : g != null && g != from || !Menu.inHub() && now - arrived > 1500;
+        // A friend who is taken down by the party's leader never asked for the curtain, so a run is always an answer.
+        boolean there = ClientState.state != null && now - arrived > 900 || !toRun && (g != null && g != from || !Menu.inHub() && now - arrived > 1500);
         if (!loading && there || now - arrived > MOST) lift();
     }
 

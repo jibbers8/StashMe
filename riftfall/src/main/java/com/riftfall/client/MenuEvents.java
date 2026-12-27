@@ -82,7 +82,7 @@ public final class MenuEvents {
                 Riftfall.LOG.debug("No reason to give", x);
             }
         }
-        return "The door closed behind you. Your friend has gone home.";
+        return "Your friend has shut the door and gone home.";
     }
 
     @SubscribeEvent

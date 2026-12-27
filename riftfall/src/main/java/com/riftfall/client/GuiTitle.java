@@ -124,7 +124,11 @@ final class GuiTitle extends RiftScreen {
         Draw.title("Riftfall", X + 74, 22, Math.min(2, 148 / Draw.titleWidth("Riftfall", 1)), Draw.BRASS, in);
         Draw.rect(X, 57, 148 * in, 1, 0xFF000000 | Draw.BRONZE);
         Draw.fitted("The bell fell in. Go and get it.", X, 63, 148, 1, Draw.ASH);
-        if (note != null && !note.isEmpty()) Draw.fitted(note, X, 224, 392, 1, Draw.DANGER);
+        if (note != null && !note.isEmpty()) {
+            float w = Math.min(392, Draw.width(note, 1));
+            Draw.slab(X - 5, 220, w + 10, 15, .85f);
+            Draw.fitted(note, X, 224, 392, 1, Draw.TALLOW);
+        }
     }
 
     /** The bell can be rung. Of course it can. */
