@@ -103,9 +103,25 @@ public class BlockRift extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public void randomDisplayTick(World w, BlockPos pos, IBlockState s, Random r) {
-        EnumParticleTypes type = s.getValue(TYPE) == Type.FORGE ? EnumParticleTypes.FLAME
-                : s.getValue(TYPE) == Type.FONT ? EnumParticleTypes.DRIP_WATER : EnumParticleTypes.SUSPENDED_DEPTH;
-        for (int i = 0; i < 2; i++)
-            w.spawnParticle(type, pos.getX() + r.nextDouble() * 1.4 - .2, pos.getY() + 1 + r.nextDouble() * .4, pos.getZ() + r.nextDouble() * 1.4 - .2, 0, .02, 0);
+        double x = pos.getX() + .5, y = pos.getY(), z = pos.getZ() + .5, a = r.nextDouble() * Math.PI * 2;
+        switch (s.getValue(TYPE)) {
+            case FONT:
+                w.spawnParticle(EnumParticleTypes.WATER_SPLASH, x + Math.cos(a) * .2, y + .95, z + Math.sin(a) * .2, 0, .05, 0);
+                break;
+            case FORGE:
+                // It has something caught in its teeth.
+                if (r.nextInt(3) == 0) w.spawnParticle(EnumParticleTypes.CRIT, x + Math.cos(a) * .5, y + 1.3, z + Math.sin(a) * .5, Math.cos(a) * .1, .15, Math.sin(a) * .1);
+                break;
+            case PORTAL:
+                // Warm air, coming up from below.
+                w.spawnParticle(EnumParticleTypes.CLOUD, x + Math.cos(a) * .6, y + .3, z + Math.sin(a) * .6, 0, .06, 0);
+                break;
+            case SHRINE:
+            case ALTAR:
+                w.spawnParticle(EnumParticleTypes.TOWN_AURA, x + Math.cos(a) * .8, y + 1 + r.nextDouble() * .8, z + Math.sin(a) * .8, 0, 0, 0);
+                break;
+            default:
+                w.spawnParticle(EnumParticleTypes.SUSPENDED_DEPTH, x + Math.cos(a) * .9, y + r.nextDouble() * 2, z + Math.sin(a) * .9, 0, .02, 0);
+        }
     }
 }

@@ -2,7 +2,7 @@
   {
     "modid": "riftfall",
     "name": "Riftfall",
-    "description": "A co-op roguelike: pick a class, dive through the Rift room by room, and stack boons, relics and pacts until you or its lords fall.",
+    "description": "A co-op roguelike in a city that was built to look after everybody and will not stop. Pick a class, go down room by room, and see how much of it you are by the end.",
     "version": "${version}",
     "mcversion": "${mcversion}",
     "authorList": [
