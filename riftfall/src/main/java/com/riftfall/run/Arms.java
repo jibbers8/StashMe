@@ -209,7 +209,7 @@ public final class Arms {
         if (thrown != null && (thrown.isDead || thrown.worldObj != e.worldObj)) caught();
 
         secondTick();
-        boolean busy = seized() || holding > 0 || second >= 0 || thrown != null || gutter > 0 || loosing > 0 || dart > 0;
+        boolean busy = seized() || holding > 0 || second >= 0 || thrown != null || gutter > 0 || loosing > 0 || stars >= MAX_STARS || dart > 0;
         if (busy) beat.forget();
         int ev = beat.tick(p.attackSpeed(), !busy);
         if ((ev & Cadence.STARTED) != 0) swing(beat.step, beat.length, beat.hit, beat.rang);
@@ -395,7 +395,7 @@ public final class Arms {
         beamX = t.posX;
         beamY = t.posY + t.height * .55;
         beamZ = t.posZ;
-        Combat.weaponHit(run, p, t, weapon().damage() * (.6f + .75f * ramp), type.proc());
+        Combat.weaponHit(run, p, t, weapon().damage() * (.6f + .55f * ramp), type.proc());
         ramp = Math.min(1, ramp + 1 / 14f);
     }
 
@@ -427,8 +427,14 @@ public final class Arms {
         double[] at = new double[3];
         starAt(stars - 1, stars, e.rotationYaw, at);
         b.setPosition(e.posX + at[0], e.posY + at[1], e.posZ + at[2]);
-        b.homing = .2;
-        b.seek = Abilities.lookTarget(p.run, e, 22);
+        b.homing = .22;
+        EntityRiftMob t = b.seek = Abilities.lookTarget(p.run, e, 22);
+        if (t != null) {
+            // Off at a slant towards its mark, so that five of them fan out and close in.
+            double dx = t.posX - b.posX, dy = t.posY + t.height * .55 - b.posY, dz = t.posZ - b.posZ, d = Math.max(.5, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            double wide = Math.min(.35, d * .05), r = Math.toRadians(e.rotationYaw), side = (stars - (volley + 1) / 2.0) * wide;
+            b.launch((dx / d + Math.cos(r) * side) * .95, (dy / d + wide * .5) * .95, (dz / d + Math.sin(r) * side) * .95);
+        }
         sound("riftfall:star", 1.1f + .1f * stars);
     }
 

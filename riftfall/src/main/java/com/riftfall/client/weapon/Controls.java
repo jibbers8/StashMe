@@ -6,6 +6,7 @@ import com.riftfall.client.ClientState;
 import com.riftfall.core.Blow;
 import com.riftfall.core.Cadence;
 import com.riftfall.core.WeaponType;
+import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
 import com.riftfall.run.Arms;
@@ -132,11 +133,22 @@ public final class Controls {
         Blow b = type.chain[step];
         Sounds.swing(p, type, b, rang);
         // Stepping in is the client's own business: it owns its movement.
-        if (b.step > 0 && p.onGround && !p.isSneaking() && p.moveForward >= 0) {
+        if (b.step > 0 && p.onGround && !p.isSneaking() && p.moveForward >= 0 && room(p, b)) {
             float r = p.rotationYaw * (float) Math.PI / 180;
             p.motionX -= MathHelper.sin(r) * b.step * .55;
             p.motionZ += MathHelper.cos(r) * b.step * .55;
         }
+    }
+
+    /** Steps close a gap to somebody, or carry on a walk. They never shove a standing player about. */
+    private static boolean room(EntityPlayerSP p, Blow b) {
+        double r = Math.toRadians(p.rotationYaw), fx = -Math.sin(r), fz = Math.cos(r), nearest = Double.MAX_VALUE;
+        for (net.minecraft.entity.Entity e : p.worldObj.loadedEntityList) {
+            if (!(e instanceof EntityRiftMob)) continue;
+            double dx = e.posX - p.posX, dz = e.posZ - p.posZ, d = Math.sqrt(dx * dx + dz * dz);
+            if ((dx * fx + dz * fz) > d * .7) nearest = Math.min(nearest, d - e.width / 2);
+        }
+        return nearest > 1.4 && (nearest < b.reach + 1.5 || p.moveForward > 0);
     }
 
     // ---- the second action, shown at once and confirmed by the server a moment later
