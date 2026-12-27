@@ -28,7 +28,7 @@ public final class Relics {
         add("rabbit_foot", "Mole's Foot", COMMON, "+7% dodge. Dodging an attack heals 2.").stat(Stat.DODGE, .07).gives(Tag.HEAL);
         add("hearty_stew", "Funeral Biscuits", COMMON, "+4 max health, and 1 more for each elite or boss that dies while you carry them.").stat(Stat.MAX_HEALTH, 4).gives(Tag.HEALTH);
         add("hunters_lens", "The Squint", COMMON, "+6% crit chance, or +18% against anything more than 6 blocks away.").stat(Stat.CRIT_CHANCE, .06).gives(Tag.CRIT);
-        add("spiked_collar", "Dog Tongs", COMMON, "Whoever hits you up close takes 6 damage, 20% more each floor, and is thrown back.").stat(Stat.THORNS, 6).wants(Tag.HURT);
+        add("spiked_collar", "Dog Tongs", COMMON, "Whoever hits you up close takes 6 damage, 40% more each floor, and is thrown back.").stat(Stat.THORNS, 6).wants(Tag.HURT);
         add("sand_glass", "Pulpit Glass", COMMON, "Skills recover 12% faster. Dashing takes another half second off both.").stat(Stat.COOLDOWN, .12).gives(Tag.SKILL).wants(Tag.DASH);
         add("bandage", "Spare Winding-Sheet", COMMON, "+20% healing received. Once a fight, falling below 30% health heals 5.").stat(Stat.HEALING, .2).gives(Tag.HEAL);
         add("field_rations", "Dole Loaf", COMMON, "Clearing a room heals 5% of your max health and turns up 5 gold.").stat(Stat.ROOM_HEAL, .05).gives(Tag.HEAL, Tag.GOLD);
@@ -44,7 +44,7 @@ public final class Relics {
         add("mirror_shard", "Collection Plate", RARE, "20% chance to bat a shot back at whoever sent it.");
         add("adrenal_gland", "Sluggard's Pole", RARE, "Below half health, gain 25% attack and move speed.").wants(Tag.LOW).gives(Tag.HITS);
 
-        add("vampire_fang", "Leech Jar", EPIC, "Heal 8% of the weapon damage you deal, up to 4 a hit. All other healing is 30% weaker.").stat(Stat.LIFESTEAL, .08).gives(Tag.HEAL);
+        add("vampire_fang", "Leech Jar", EPIC, "Heal 8% of the weapon damage you deal, up to 1 a hit and less from quick weapons. All other healing is 30% weaker.").stat(Stat.LIFESTEAL, .08).gives(Tag.HEAL);
         add("executioners_hood", "Coffin Nails", EPIC, "Anything but a boss dies at once below 10% health.").stat(Stat.EXECUTE, .1).gives(Tag.EXECUTE);
         add("twin_souls", "Pair of Handbells", EPIC, "One time in four, a skill costs no cooldown.").gives(Tag.SKILL);
         add("golden_idol", "Churchwarden's Purse", EPIC, "+1% damage for every 10 gold you carry, up to 60%.").wants(Tag.GOLD);

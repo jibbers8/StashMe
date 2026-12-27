@@ -17,12 +17,13 @@ public final class Scaling {
     }
 
     public static float mobHealth(int floor, int partySize, int[] pacts) {
-        float base = 1f + .26f * floor + .02f * floor * floor;
+        // Builds multiply rather than add, so this has to bend upwards to stay with them.
+        float base = 1f + .30f * floor + .075f * floor * floor;
         return base * (1f + .55f * (partySize - 1)) * (1f + .20f * pacts[Pact.ENDURANCE.ordinal()]);
     }
 
     public static float mobDamage(int floor, int[] pacts) {
-        return (1f + .13f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
+        return (.8f + .085f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
     }
 
     public static float mobSpeed(int[] pacts) {
@@ -32,6 +33,16 @@ public final class Scaling {
     /** Point budget for one wave of enemies. */
     public static float waveBudget(int floor, int partySize, int[] pacts) {
         return (4.5f + Math.min(floor, 12) * .55f) * (1f + .35f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
+    }
+
+    /** What a flat number from a boon or relic is worth on this floor, so that it still tells against late enemies. */
+    public static float flat(int floor, float each) {
+        return 1f + each * floor;
+    }
+
+    /** How many ordinary enemies may be in the middle of an attack at the same time. */
+    public static int attackers(int floor, int partySize) {
+        return 2 + Math.min(2, floor / FLOORS_PER_ACT) + partySize - 1;
     }
 
     public static float eliteChance(int floor, int[] pacts) {

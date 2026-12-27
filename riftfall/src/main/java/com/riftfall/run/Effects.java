@@ -1,5 +1,6 @@
 package com.riftfall.run;
 
+import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Status;
@@ -220,7 +221,7 @@ final class Effects {
         if (p.build.has("sand_glass")) for (int i = 0; i < 2; i++) p.cooldown[i] = Math.max(0, p.cooldown[i] - 10);
         if (!p.build.owns("scorched_earth")) return;
         final Shape trail = Shape.line(x, z, (float) Math.toDegrees(Math.atan2(-dx, dz)), 6, 1.6 * Combat.area(p));
-        final float each = p.build.value("scorched_earth") * (1 + run.floor() * .2f) / 2;
+        final float each = p.build.value("scorched_earth") * Scaling.flat(run.floor(), .4f) / 2;
         final double ux = dx, uz = dz;
         run.zone(new Run.Zone(x, z, 6, 60, 10) {
             @Override

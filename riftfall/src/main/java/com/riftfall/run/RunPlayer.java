@@ -13,6 +13,7 @@ import com.riftfall.core.Weapon;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
 
+import com.riftfall.world.RiftTeleporter;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -86,7 +87,7 @@ public final class RunPlayer {
     float revive;
 
     // Counters
-    int hitCount, frenzy, mask, stillTicks, nextShot;
+    int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
     float damageDone;
     float carriedHealth = -1;
@@ -293,6 +294,9 @@ public final class RunPlayer {
             dashTimer = 0;
             dashes++;
         }
+        // Vanilla lets one step in the bronze burn for fifteen seconds, which is most of a life down here.
+        alight = p.isBurning() && !p.isInLava() ? alight + 1 : 0;
+        if (alight > 60) p.extinguish();
         double dx = p.posX - lastX, dz = p.posZ - lastZ;
         stillTicks = dx * dx + dz * dz < .0004 ? stillTicks + 1 : 0;
         lastX = p.posX;
@@ -308,6 +312,7 @@ public final class RunPlayer {
         }
         if (run.time % 100 == 0 && build.has("second_heart")) heal(1, false);
         if (build.has("storm_bottle") && run.time % 80 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
+        if (run.time % 20 == 0) RiftTeleporter.recover(p);
         if (run.time % 5 == 0) Net.send(p, Net.STATE, run.stateFor(this));
     }
 

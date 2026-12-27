@@ -9,30 +9,30 @@ public enum MobKind {
     // Act 1
     HUSK("Drowned Parishioner", .7f, 1.7f, 18, 4, .25, 1f, 0, 34, Behavior.MELEE),
     BONE_ARCHER("Churchyard Watch", .85f, 2.1f, 13, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
-    BLASTLING("Bloat", .95f, 1.7f, 12, 9, .27, 1.5f, 0, 30, Behavior.BOMBER),
+    BLASTLING("Bloat", .95f, 1.7f, 12, 8, .27, 1.5f, 0, 30, Behavior.BOMBER),
     WEAVER("Vault Spider", .98f, 1.1f, 13, 3, .31, 1f, 0, 28, Behavior.LEAPER),
-    GRAVEKNIGHT("Walking Effigy", .95f, 2.4f, 36, 7, .20, 2.6f, 0, 36, Behavior.CHARGER),
+    GRAVEKNIGHT("Walking Effigy", .95f, 2.4f, 36, 6, .20, 2.6f, 0, 36, Behavior.CHARGER),
     CULTIST("Chorister", .85f, 2.3f, 20, 5, .22, 2.4f, 0, 34, Behavior.CASTER),
     // Act 2
     EMBERLING("Clinker", .8f, .8f, 8, 3, .34, .6f, 1, 24, Behavior.MELEE),
-    ASHEN_GUARD("Stoker", .98f, 2f, 30, 6, .24, 2f, 1, 32, Behavior.CHARGER),
+    ASHEN_GUARD("Stoker", .98f, 2f, 30, 5, .24, 2f, 1, 32, Behavior.CHARGER),
     CINDERMAGE("Bellows-Wight", .9f, 1.5f, 18, 4, .24, 2f, 1, 30, Behavior.SHOOTER),
-    SLAGBOMB("Bad Pour", .98f, 1.2f, 16, 11, .24, 1.6f, 1, 32, Behavior.BOMBER),
-    FORGE_GOLEM("Mould-Man", 1.25f, 2.6f, 62, 10, .21, 4f, 1, 40, Behavior.SLAMMER),
+    SLAGBOMB("Bad Pour", .98f, 1.2f, 16, 9, .24, 1.6f, 1, 32, Behavior.BOMBER),
+    FORGE_GOLEM("Mould-Man", 1.25f, 2.6f, 62, 6, .21, 4f, 1, 40, Behavior.SLAMMER),
     FLAMECALLER("Tapster", .98f, 2f, 26, 5, .21, 3f, 1, 34, Behavior.SUMMONER),
     // Act 3
     VOIDLING("Deathwatch Beetle", .85f, .7f, 9, 3, .36, .6f, 2, 24, Behavior.MELEE),
-    STALKER("Steeplejack", .85f, 2f, 24, 6, .28, 2f, 2, 30, Behavior.BLINKER),
+    STALKER("Steeplejack", .85f, 2f, 24, 5, .28, 2f, 2, 30, Behavior.BLINKER),
     NULL_SEER("Dead Ringer", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
     HERALD("Deacon", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
-    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 11, .22, 4f, 2, 30, Behavior.SLAMMER),
-    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 9, .24, 3.2f, 2, 34, Behavior.CHARGER),
+    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
+    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
-    ANCHOR("Cracked Bell", 1.2f, 2f, 38, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
+    ANCHOR("Cracked Bell", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
-    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 420, 8, .24, 0f, -1, 48, Behavior.BOSS),
-    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 560, 9, .22, 0f, -1, 48, Behavior.BOSS),
-    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 720, 9, .26, 0f, -1, 44, Behavior.BOSS);
+    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 48, Behavior.BOSS),
+    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 48, Behavior.BOSS),
+    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 44, Behavior.BOSS);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }

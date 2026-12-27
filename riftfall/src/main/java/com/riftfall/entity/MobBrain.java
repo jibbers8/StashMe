@@ -47,6 +47,8 @@ public class MobBrain {
     /** Raised when an attack is broken off, so what it had planned comes to nothing. */
     private int attempt;
     private Float facing;
+    /** Enough of the others are already at it. Nothing starts a blow while this is set. */
+    private boolean waiting;
 
     private int rush, rushBack;
     private double rushX, rushZ;
@@ -90,6 +92,9 @@ public class MobBrain {
         EntityPlayerMP p = target.entity();
         double dist = mob.getDistanceToEntity(p);
         mob.getLookHelper().setLookPositionWithEntity(p, 30, 30);
+        waiting = !mob.kind.boss() && !mob.elite() && fight.crowded();
+        // Every special attack looks at its cooldown first, so this is all it takes to hold one back.
+        if (waiting && cooldown == 0) cooldown = 1;
         act(p, dist);
     }
 
@@ -125,6 +130,11 @@ public class MobBrain {
 
     public boolean untouchable() {
         return aloft;
+    }
+
+    /** What is left of a blow after everything else. */
+    public float bear(float amount) {
+        return amount;
     }
 
     /** How much of a blow gets through. */
@@ -175,6 +185,7 @@ public class MobBrain {
 
     /** Commits to an attack: stand still for this long, showing which one it is. */
     protected void begin(int move, int ticks) {
+        if (windup <= 0) fight.commit();
         this.move = move;
         windup = windupTotal = ticks;
     }
@@ -200,14 +211,27 @@ public class MobBrain {
         return yaw;
     }
 
+    /** Hangs about just out of reach, where it can be seen, until there is room to join in. */
+    private void circle(EntityPlayerMP p) {
+        repath = 12 + rand.nextInt(8);
+        double a = Math.atan2(mob.posZ - p.posZ, mob.posX - p.posX) + (mob.getEntityId() % 2 == 0 ? .5 : -.5);
+        double x = p.posX + Math.cos(a) * 3.6, z = p.posZ + Math.sin(a) * 3.6;
+        if (fight.standable(x, z)) mob.getNavigator().tryMoveToXYZ(x, fight.floorY(x, z), z, .9);
+        else mob.getNavigator().clearPathEntity();
+    }
+
     protected void follow(EntityPlayerMP p, double speed) {
         // Close enough to hit is close enough. Any nearer and all the player can see is its coat.
-        if (Math.hypot(p.posX - mob.posX, p.posZ - mob.posZ) < reach(p) - .35 && Math.abs(p.posY - mob.posY) < 1.5) {
+        if (!waiting && Math.hypot(p.posX - mob.posX, p.posZ - mob.posZ) < reach(p) - .35 && Math.abs(p.posY - mob.posY) < 1.5) {
             mob.getNavigator().clearPathEntity();
             repath = 0;
             return;
         }
         if (--repath > 0) return;
+        if (waiting && Math.hypot(p.posX - mob.posX, p.posZ - mob.posZ) < 4.5) {
+            circle(p);
+            return;
+        }
         repath = 5 + rand.nextInt(5);
         mob.getNavigator().tryMoveToEntityLiving(p, speed);
     }
@@ -216,14 +240,14 @@ public class MobBrain {
         return (mob.kind.boss() ? 2.2 : 1.1) + mob.width * .5 + p.width * .5;
     }
 
-    private boolean near(EntityPlayerMP p, double dist, double extra) {
+    protected boolean near(EntityPlayerMP p, double dist, double extra) {
         return dist <= reach(p) + extra && Math.abs(p.posY - mob.posY) < 2.5 && mob.canEntityBeSeen(p);
     }
 
     /** Close in and swing. The swing takes a moment, and stepping back out of it works. */
     protected void chase(EntityPlayerMP p, double dist, int move, int ticks, final double extra, final float mul, final int slow) {
         follow(p, 1);
-        if (melee > 0 || !near(p, dist, .2 + extra)) return;
+        if (melee > 0 || waiting || !near(p, dist, .2 + extra)) return;
         melee = ticks + 16;
         begin(move, ticks);
         faceTarget(p);
@@ -236,16 +260,6 @@ public class MobBrain {
                 if (slow > 0) t.addPotionEffect(new PotionEffect(SLOWNESS, slow, 2, true, false));
             }
         });
-    }
-
-    /** Bosses keep the old habit of hitting whatever they touch. */
-    protected void chase(EntityPlayerMP p, double dist) {
-        follow(p, 1);
-        if (near(p, dist, .3) && melee <= 0) {
-            melee = 20;
-            mob.swingItem();
-            hit(p, mob.damage, false);
-        }
     }
 
     public void hit(EntityPlayerMP p, float amount, boolean ranged) {
@@ -404,7 +418,7 @@ public class MobBrain {
 
     /** Drifts up and goes off. The burst does not choose sides, so a good shove sends it back among its friends. */
     private void bloat(EntityPlayerMP p, double dist) {
-        if (dist > 2.6 || Math.abs(p.posY - mob.posY) > 3) {
+        if (dist > 2.6 || waiting || Math.abs(p.posY - mob.posY) > 3) {
             follow(p, 1);
             return;
         }
@@ -605,7 +619,7 @@ public class MobBrain {
 
     /** Leaves some of itself behind wherever it goes, and all of itself where it stops. */
     private void badPour(EntityPlayerMP p, double dist) {
-        if (dist > 2.7 || Math.abs(p.posY - mob.posY) > 3) {
+        if (dist > 2.7 || waiting || Math.abs(p.posY - mob.posY) > 3) {
             follow(p, 1);
             if (mob.ticksExisted % 16 == 0 && mob.onGround) run.fireZone(null, mob.posX, mob.posZ, .8, 34, mob.damage * .12f);
             return;
