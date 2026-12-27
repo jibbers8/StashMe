@@ -108,10 +108,11 @@ def gravewarden(m):
     head.lathe(bronze(.1, BRIGHT), bell, [(-7.6, 8.5), (-9, 9.1)], n=12)
     for y, w in ((5.2, 5.35), (4.2, 5.5), (-3.2, 6.25)):
         head.lathe(bronze(.2, BRIGHT), bell, [(y, w), (y - .7, w + .05)], n=12, caps="ud")
-    # Two mouths were cut for the sound. He has found another use for them.
-    for s in (-1, 1):
-        head.box(dark(), (s * 2.5, 1.4, -12), (2.3, 3.4, .5), rot=(.06, s * -.42, 0), top=(.7, 1))
-        head.box(lit(TALLOWLIT, .05, .5), (s * 2.5, 1, -12.25), (1.3, 1.5, .4), rot=(.06, s * -.42, 0))
+    # Cracked from the lip up. It is the only light he carries, and it is always turned towards somebody.
+    for x, y, r, l, t in ((.2, -7.4, 7.9, 3.4, .16), (-.35, -4.6, 6.4, 3, -.3), (.35, -2, 5.65, 3, .34), (-.1, .6, 5.35, 2.6, -.36), (.8, -3.4, 5.9, 2, 1.0)):
+        lean = .5 if y < -4 else .12
+        head.box(dark(), (x, y, -6.6 - r * .966), (1.7, l + .5, .5), rot=(lean, 0, t), top=(.7, 1))
+        head.box(lit(TALLOWLIT, .05, .5), (x, y, -6.85 - r * .966), (.8, l, .4), rot=(lean, 0, t), top=(.6, 1))
     head.rope(leather(HIDE), [(-2, 6.8, -6.6), (-3.2, 11, -6.6), (-2.6, 15.4, -6.6), (0, 16.8, -6.6), (2.6, 15.4, -6.6), (3.2, 11, -6.6), (2, 6.8, -6.6)], 1.15)
     clapper = head.part("clapper", (0, 5, -6.6))
     clapper.box(iron(.3), (0, -7.6, 0), (1.5, 15, 1.5))
@@ -209,18 +210,10 @@ def forgemaster(m):
     mould.lathe(lit(FIRE, .03, .45), (0, 32, 0), [(3.4, 6.6), (3.3, 6.6)], n=8, caps="u")
     for x, z, h in ((-8, 5, 5.4), (-6.6, 7.4, 3.4)):
         mould.lathe(shell, (x, 30, z), [(h, 1.7), (-2, 2)], n=6, inside=lit(FIRE, .02, .3))
-    # His hands, as far as they got.
+    # His hands. The rest of him went in and has not come out.
     for s in (-1, 1):
         for k in range(4):
             mould.rope(brass, [(s * (3 + k * 1.3), 35, -5.6 - (k % 2) * .5), (s * (3.1 + k * 1.4), 38.2, -7.4), (s * (3.2 + k * 1.4), 36.6, -9.4 + k * .3), (s * (3.2 + k * 1.4), 33.4, -9.6 + k * .3)], .8, .7)
-    mould.box(brass, (0, 38.4, 2), (8, 8.4, 7.6), top=(.8, .8), rot=(.12, 0, 0))
-    for s in (-1, 1):
-        mould.box(dark(), (s * 1.9, 39.4, -1.7), (2.1, 1.6, .5), rot=(.12, 0, s * -.12))
-        mould.box(lit(FIRE, .04, .6), (s * 1.9, 39.3, -1.95), (1.1, .8, .4), rot=(.12, 0, 0))
-    mould.box(brass, (0, 38, -2), (1.7, 2.6, 1.6), rot=(.3, 0, 0), top=(.6, .5))
-    mould.box(brass, (0, 41, -1.7), (6.4, 1.3, 1.3), rot=(.2, 0, .04))
-    mould.box(dark(), (0, 35.9, -1.9), (3, 1.7, .5), rot=(.12, 0, .06), top=(.8, 1))
-    mould.box(slag(.3), (0, 42.6, 2.4), (6, 2.6, 6), rot=(0, .3, .1), top=(.6, .6))
     for s in (-1, 1):
         mould.box(frame, (s * 15.4, 20, 0), (3, 8, 3.4), rot=(0, 0, s * .15))
         mould.box(frame, (s * 17.4, 20, 0), (2.2, 3.2, 8), rot=(0, 0, s * .15))
@@ -289,15 +282,9 @@ def sovereign(m):
         swing.box(strap, (0, -2.4, s * 3.4), (7, 8, 1.4), rot=(s * .1, 0, 0))
         swing.box(brass, (0, -4, s * 4.2), (4.6, 3.6, .8), rot=(s * .1, 0, 0))
         swing.box(iron(.2), (s * 4.4, -5.4, 0), (1.6, 7, 4))
-    # The eye it hung by. It still looks out of it.
+    # The ring it hung by, before the rope.
     pts = [(math.sin(a) * 5.4, -9 - math.cos(a) * -5.4, 0) for a in [k * 2 * PI / 10 for k in range(11)]]
     swing.rope(metal, pts, 1.8)
-    swing.lathe(dark(), (0, -9, 0), [(1.2, 4), (-1.2, 4)], n=8, caps="ud", rot=(PI / 2, 0, 0))
-    eye = swing.part("eye", (0, -9, -1.3))
-    eye.lathe(lit(TALLOWLIT, .06, .5), (0, 0, 0), [(.4, 1.7), (-.2, 1.9)], n=8, caps="ud", rot=(PI / 2, 0, 0))
-    lids = swing.part("lids", (0, -9, -2))
-    for s in (-1, 1):
-        lids.box(metal, (0, s * 2.9, 0), (6, 2.4, 1), foot=(1, 1) if s > 0 else (.7, 1), top=(1, 1) if s < 0 else (.7, 1))
     thick = [5.4, 4.8, 5.2, 5.6, 6.4, 7.8]
     for i, t in enumerate(thick):
         # Drawn out under the hammer, so no two lengths are quite in line.

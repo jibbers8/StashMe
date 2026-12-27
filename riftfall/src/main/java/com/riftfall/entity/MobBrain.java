@@ -201,13 +201,19 @@ public class MobBrain {
     }
 
     protected void follow(EntityPlayerMP p, double speed) {
+        // Close enough to hit is close enough. Any nearer and all the player can see is its coat.
+        if (Math.hypot(p.posX - mob.posX, p.posZ - mob.posZ) < reach(p) - .35 && Math.abs(p.posY - mob.posY) < 1.5) {
+            mob.getNavigator().clearPathEntity();
+            repath = 0;
+            return;
+        }
         if (--repath > 0) return;
         repath = 5 + rand.nextInt(5);
         mob.getNavigator().tryMoveToEntityLiving(p, speed);
     }
 
     private double reach(EntityPlayerMP p) {
-        return 1.1 + mob.width * .5 + p.width * .5;
+        return (mob.kind.boss() ? 2.2 : 1.1) + mob.width * .5 + p.width * .5;
     }
 
     private boolean near(EntityPlayerMP p, double dist, double extra) {

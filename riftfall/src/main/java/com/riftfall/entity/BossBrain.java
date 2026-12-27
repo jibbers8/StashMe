@@ -53,6 +53,21 @@ public class BossBrain extends MobBrain {
     public void tick() {
         if (phase == 1 && mob.getHealth() < mob.getMaxHealth() * .5f) enrage();
         super.tick();
+        if (mob.ticksExisted % 3 == 0) for (RunPlayer p : run.fighters()) makeRoom(p.entity());
+    }
+
+    /** Nobody gets to stand inside a boss, whichever of them walked into the other. */
+    private void makeRoom(EntityPlayerMP p) {
+        double dx = p.posX - mob.posX, dz = p.posZ - mob.posZ, d = Math.hypot(dx, dz), room = mob.width * .5 + .7;
+        if (d >= room || p.posY > mob.posY + mob.height || p.posY + 1.8 < mob.posY) return;
+        if (d < .05) {
+            dx = -Math.sin(Math.toRadians(mob.rotationYaw));
+            dz = Math.cos(Math.toRadians(mob.rotationYaw));
+            d = 1;
+        }
+        p.motionX = dx / d * .32;
+        p.motionZ = dz / d * .32;
+        p.velocityChanged = true;
     }
 
     @Override

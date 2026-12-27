@@ -170,7 +170,7 @@ final class Bosses {
             float my = breath * .4f - Math.abs(rock) * 1.5f + (slam ? 9 : 2) * blow - 7 * heave;
             mould.move(0, my, 0).turn(mx, 0, mz);
             float hurt = 1 - health(e);
-            open(hurt * .55f + (hurt >= .5f ? 1.2f + .15f * sin(t * .12f) : 0) + (cross ? 1.2f * w : .4f * w) + .8f * blow);
+            open(.5f + hurt * 1.1f + (hurt >= .5f ? 1.8f + .2f * sin(t * .12f) : 0) + (cross ? 1.2f * w : .4f * w) + .8f * blow);
 
             crane.turn(0, (cross ? .25f + .35f * w : mix(-.25f + sin(t * .03f) * .12f, -.9f, .2f, a, blow)) - yaw * .3f, 0);
             jx = slam ? mix(-.3f + breath * .03f, -.9f, .25f, a, blow) : mix(-.3f + breath * .03f, -1, .1f, a, blow);
@@ -224,13 +224,14 @@ final class Bosses {
             jib.turn(1.0f * in(seg(t, .3f, .55f)), 0, 0);
             ladle.turn(-.5f * sink, 0, .6f * sink);
             melt.show = t < .4f;
+            spill.show = false;
         }
     }
 
     /** The Tongue: everything it does is a swing, or the moment before one. */
     static final class Tongue extends MobModel {
         private static final int LONG = 7, SHORT = 5;
-        private final Part line = part("line"), swing = part("swing"), eye = part("eye"), lids = part("lids"), struckN = part("struckN"), struckS = part("struckS");
+        private final Part line = part("line"), swing = part("swing"), struckN = part("struckN"), struckS = part("struckS");
         private final Part[] armR = new Part[LONG], armL = new Part[SHORT];
 
         Tongue() {
@@ -250,10 +251,6 @@ final class Bosses {
             float sz = cos(t * .043f) * .035f + cos(a.dist * 1.6f) * a.go * .08f + (spin ? .12f * sin(t * .3f) * w : 0);
             swing.move(0, sy, 0).turn(sx, turn, sz);
             line.move(0, sy, 0).turn(sx * .16f, turn * .3f, sz * .16f);
-            // Narrows before it hits anything, and blinks when nothing is happening.
-            float shut = Math.max(.55f * w * (1 - blow), Math.max(0, sin(t * .037f) * 30 - 29));
-            lids.size(1, 1 - .55f * shut, 1);
-            eye.move(clamp(yaw, -1, 1) * -1.4f, 0, 0).size(1 + .35f * blow);
             float lit = .8f + .35f * w + .8f * blow;
             struckN.size(lit, lit, 1 + .5f * blow);
             struckS.size(lit, lit, 1 + .5f * blow);
@@ -297,9 +294,7 @@ final class Bosses {
             swing.rx = swing.rz = 0;
             // Topples about the foot of the ball, not the end of the rope.
             float r = 1.38f * over + rock * over, h = 72;
-            swing.move(-h * sin(r), 4 * k + h * (1 - cos(r)) - 9 * over, 0).turn(0, 0, r);
-            lids.size(1, 1 - .75f * over, 1);
-            eye.size(1 - .8f * over);
+            swing.move(h * sin(r), 4 * k + h * (1 - cos(r)) - 9 * over, 0).turn(0, 0, r);
             for (Part p : armR) p.turn(0, 0, .10f * over);
             for (Part p : armL) p.turn(0, 0, -.10f * over);
         }
