@@ -60,6 +60,8 @@ public final class Arms {
     private float lifted;
 
     private int riposte;
+    /** Blows that found somebody, for the Verger. */
+    private int struck;
     private EntityRiftBolt thrown;
     private float heat;
     private int cold, gutter;
@@ -272,7 +274,7 @@ public final class Arms {
             if (type == WeaponType.GRAVEHAMMER && !m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, b.power > 1.2f ? 26 : 14);
             knock(m, m.posX - cx, m.posZ - cz, b.knock, b.lift, fx, fz);
         }
-        if (!hit.isEmpty() && p.build.cls == PlayerClass.VANGUARD && p.hitCount / 4 != (p.hitCount - hit.size()) / 4) cleave(hit, amount);
+        if (!hit.isEmpty() && p.build.cls == PlayerClass.VANGUARD && ++struck % 4 == 0) cleave(hit, amount);
         if (hit.isEmpty() && !slam) wall(b);
     }
 
@@ -306,7 +308,7 @@ public final class Arms {
         for (EntityRiftMob m : Combat.mobs(p.run))
             if (!already.contains(m) && arc.contains(m.posX, m.posZ)) Combat.deal(p.run, p, m, amount * (1 + p.build.stat(Stat.DAMAGE)), Run.N_NORMAL);
         double r = Math.toRadians(e.rotationYaw);
-        Effects.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.4, e.posY + 1.1, e.posZ + Math.cos(r) * 2.4).size(5.2, 8).facing(e.rotationYaw, 0).ticks(9).color(0xF0CF8A).send();
+        Effects.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.6, e.posY + .8, e.posZ + Math.cos(r) * 2.6).size(4.6, 6).facing(e.rotationYaw, 0).ticks(9).color(0xF0CF8A).send();
     }
 
     static void knock(EntityRiftMob m, double dx, double dz, double strength, double lift, double fx, double fz) {

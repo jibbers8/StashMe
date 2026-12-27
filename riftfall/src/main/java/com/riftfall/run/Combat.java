@@ -104,8 +104,10 @@ public final class Combat {
         if (p == null || !p.present()) return;
         double r = b.splash * area(p);
         if (b.style == EntityRiftBolt.Style.FIREBALL) {
-            Effects.ground(run, Fx.RING, b.posX, b.posZ).size(r + .5, .8).ticks(11).color(0xE8743B).send();
-            Effects.ground(run, Fx.CRACK, b.posX, b.posZ).size(r * .7, 1).ticks(60).send();
+            double floor = run.floorY(b.posX, b.posZ);
+            boolean low = Math.abs(floor - b.posY) < 2.2;
+            Effects.at(run, Fx.RING, b.posX, low ? floor : b.posY, b.posZ).size(r + .5, .8).ticks(11).color(0xE8743B).send();
+            if (low) Effects.at(run, Fx.CRACK, b.posX, floor, b.posZ).size(r * .7, 1).ticks(60).send();
             Effects.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.6, 2).ticks(18).color(0xF7A63C).send();
             Effects.at(run, Fx.SMOKE, b.posX, b.posY, b.posZ).size(1.6, 0).ticks(26).send();
             run.world().playSoundEffect(b.posX, b.posY, b.posZ, "riftfall:gout", 1f, .7f);
@@ -325,7 +327,7 @@ public final class Combat {
         for (int i = 0; i < jumps; i++) {
             EntityRiftMob next = nearestMob(run, cur.posX, cur.posY, cur.posZ, 7 * area(p), seen);
             if (next == null) break;
-            run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xFFF27A);
+            run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xE9CF5B);
             seen.add(next.getEntityId());
             arc(run, p, next, damage);
             cur = next;

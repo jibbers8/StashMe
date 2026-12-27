@@ -48,7 +48,8 @@ public final class WeaponFx {
         double x, y, z, px, py, pz;
         float vx, vy, vz, fall, drag, size, grow, spin, turn, alpha;
         int sprite, color, age, life;
-        boolean lit, bounce;
+        /** lit ignores the dark; bright adds to what is behind it as well. */
+        boolean lit, bright, bounce;
     }
 
     private static final List<Show> SHOWS = new ArrayList<Show>();
@@ -126,6 +127,7 @@ public final class WeaponFx {
         m.spin = 0;
         m.alpha = 1;
         m.lit = sprite == GLOW || sprite == FLAME || sprite == STAR || sprite == SPARK || sprite == HOOP;
+        m.bright = m.lit && sprite != FLAME && sprite != STAR;
         m.bounce = false;
         return m;
     }
@@ -155,7 +157,7 @@ public final class WeaponFx {
     }
 
     private static void flame(double x, double y, double z, double vx, double vy, double vz, float size, int life) {
-        Mote m = mote(FLAME, x, y, z, vx, vy, vz, size * (.7f + RAND.nextFloat() * .6f), RAND.nextInt(3) == 0 ? 0xFFE6A8 : RAND.nextBoolean() ? FIRE : 0xE8743B, life);
+        Mote m = mote(FLAME, x, y, z, vx, vy, vz, size * (.7f + RAND.nextFloat() * .6f), RAND.nextInt(6) == 0 ? 0xFFD98A : RAND.nextBoolean() ? FIRE : 0xE8743B, life);
         m.grow = -.4f;
         m.fall = -.004f;
     }
@@ -243,18 +245,18 @@ public final class WeaponFx {
                     double a = RAND.nextDouble() * 6.283, d = Math.sqrt(RAND.nextDouble()) * s.a * .8;
                     chips(1, s.x + Math.cos(a) * d, s.y + .1, s.z + Math.sin(a) * d, .07, .24, CHIP, c, .16f);
                 }
-                for (int i = 0; i < 6; i++) soot(s.x + r(s.a * .6), s.y + .2, s.z + r(s.a * .6), .06, .7f, 0x7E8278, 16);
+                for (int i = 0; i < 4; i++) soot(s.x + r(s.a * .8), s.y + .15, s.z + r(s.a * .8), .04, .45f, 0x7E8278, 12);
                 break;
             }
             case BURST: {
                 int sprite = Math.max(0, Math.min(FLECK, (int) s.b));
-                for (int i = 0; i < 18; i++) {
+                for (int i = 0, n = sprite == FLAME ? 6 + (int) (s.a * 26) : 16; i < n; i++) {
                     if (sprite == GLOW) {
                         sparks(1, s.x, s.y, s.z, s.a, s.color);
                         continue;
                     }
                     double a = RAND.nextDouble() * 6.283, v = s.a * (.4 + RAND.nextDouble() * .7);
-                    if (sprite == FLAME) flame(s.x, s.y, s.z, Math.cos(a) * v, r(v * .7), Math.sin(a) * v, .3f + s.a * .4f, s.ticks);
+                    if (sprite == FLAME) flame(s.x, s.y, s.z, Math.cos(a) * v, r(v * .7), Math.sin(a) * v, .16f + s.a * .5f, s.ticks);
                     else {
                         Mote m = mote(sprite, s.x, s.entity >= 0 ? s.y + 1.1 : s.y, s.z, Math.cos(a) * v, r(v * .4) + .05, Math.sin(a) * v, .2f, s.color, s.ticks);
                         m.spin = (float) r(20);
@@ -480,13 +482,13 @@ public final class WeaponFx {
         GlStateManager.doPolygonOffset(0, 0);
         GlStateManager.disablePolygonOffset();
         open(DefaultVertexFormats.POSITION_TEX_COLOR);
-        for (int i = 0; i < motes; i++) if (!MOTES[i].lit) draw(mc.theWorld, MOTES[i], partial);
+        for (int i = 0; i < motes; i++) if (!MOTES[i].bright) draw(mc.theWorld, MOTES[i], partial);
         Tessellator.getInstance().draw();
 
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
         GlStateManager.disableFog();
         open(DefaultVertexFormats.POSITION_TEX_COLOR);
-        for (int i = 0; i < motes; i++) if (MOTES[i].lit) draw(mc.theWorld, MOTES[i], partial);
+        for (int i = 0; i < motes; i++) if (MOTES[i].bright) draw(mc.theWorld, MOTES[i], partial);
         for (int i = 0; i < SHOWS.size(); i++) shine(SHOWS.get(i), now);
         for (Hands h : Hands.all()) if (h.stars > 0) stars(mc.theWorld.getEntityByID(h.id), h, partial, now);
         Tessellator.getInstance().draw();
@@ -561,7 +563,8 @@ public final class WeaponFx {
 
     private static void crack(Show s, float now) {
         float age = now - s.start, f = Math.min(1, age / 3), left = Draw.clamp((s.ticks - age) / 14, 0, 1);
-        color(s.b > 0 ? 0x3A1208 : 0x0E1110);
+        // Split hot, it glows and then goes out.
+        color(s.b > 0 ? Draw.mix(0xF08A3C, 0x120D0A, Math.min(1, age / 22)) : 0x0E1110);
         patch(s, s.a * (.6f + .4f * f) * 1.15f, .85f * left, 0, 1, 0, 1);
     }
 
@@ -594,14 +597,14 @@ public final class WeaponFx {
                 break;
             }
             case WREATH: {
-                int n = Math.round(s.a * 14);
+                int n = Math.round(s.a * 20);
                 for (int i = 0; i < n; i++) {
                     float f = (float) i / n;
                     // Laid down leaf by leaf, all the way round.
                     if (f > age / 9) break;
-                    double a = f * 6.283, d = s.a * (.93 + r.nextDouble() * .1), q = r.nextDouble();
-                    color(Draw.mix(0, q < .16 ? 0xE9E1CC : q < .5 ? 0x3E5A3C : 0x2C4230, light(w, s.x + Math.cos(a) * d, s.y + 1, s.z + Math.sin(a) * d)));
-                    lay(q < .16 ? STAR : FEATHER, s.x + Math.cos(a) * d, s.y + .03 + (i & 3) * .004, s.z + Math.sin(a) * d, q < .16 ? .26 : .38, a + (i % 2 == 0 ? .5 : -.5) + 1.57, left);
+                    double a = f * 6.283, d = s.a * (.88 + r.nextDouble() * .14), q = r.nextDouble();
+                    color(Draw.mix(0, q < .16 ? 0xE9E1CC : q < .5 ? 0x5C8056 : 0x3E5A3C, light(w, s.x + Math.cos(a) * d, s.y + 1, s.z + Math.sin(a) * d)));
+                    lay(q < .16 ? STAR : FEATHER, s.x + Math.cos(a) * d, s.y + .03 + (i & 3) * .004, s.z + Math.sin(a) * d, q < .16 ? .34 : .5, a + (i % 2 == 0 ? .5 : -.5) + 1.57, left);
                 }
                 break;
             }
@@ -629,14 +632,12 @@ public final class WeaponFx {
                 double ax = cx * ux * half, ay = uy * half, az = cz * ux * half, fx = -Math.sin(yaw) * half * .8, fz = Math.cos(yaw) * half * .8;
                 double bx = -cx * uy * half * .5 + fx, by = ux * half * .5, bz = -cz * uy * half * .5 + fz;
                 color(s.color);
-                float a = (1 - t) * 1.2f;
+                float a = (1 - t) * .7f;
                 double u = .254, v = .504, w = .242;
-                for (int i = 0; i < 2; i++) {
-                    tex(s.x - ax - bx, s.y - ay - by, s.z - az - bz, u, v, a);
-                    tex(s.x + ax - bx, s.y + ay - by, s.z + az - bz, u + w, v, a);
-                    tex(s.x + ax + bx, s.y + ay + by, s.z + az + bz, u + w, v + w, a);
-                    tex(s.x - ax + bx, s.y - ay + by, s.z - az + bz, u, v + w, a);
-                }
+                tex(s.x - ax - bx, s.y - ay - by, s.z - az - bz, u, v, a);
+                tex(s.x + ax - bx, s.y + ay - by, s.z + az - bz, u + w, v, a);
+                tex(s.x + ax + bx, s.y + ay + by, s.z + az + bz, u + w, v + w, a);
+                tex(s.x - ax + bx, s.y - ay + by, s.z - az + bz, u, v + w, a);
                 break;
             }
             case PEAL:
