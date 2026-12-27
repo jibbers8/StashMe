@@ -42,7 +42,7 @@ public final class Boons {
         // Old Wen, the Passing Bell: freeze and shatter, or keep count of your blows.
         add("rime_edge", "Hard Ground", FROST, COMMON, 4, .25, .12, "Hits have a {p} chance to Chill. The fifth Chill Freezes.").stat(Stat.CHILL_CHANCE, 1).gives(Tag.CHILL);
         add("brittle", "One for Each Year", FROST, COMMON, 4, .05, .02, "Deal {p} more damage for each Chill on the target. A Frozen one counts as five.").wants(Tag.CHILL);
-        add("permafrost", "Laid Out", FROST, COMMON, 3, .35, .25, "Freezes last {p} longer, and what thaws keeps {u} of its Chills.").also(2, 1).stat(Stat.FREEZE_TIME, 1).wants(Tag.CHILL);
+        add("permafrost", "Laid Out", FROST, COMMON, 3, .35, .25, "Freezes last {p} longer, and anything but a boss thaws with {u} Chills left.").also(1, 1).stat(Stat.FREEZE_TIME, 1).wants(Tag.CHILL);
         add("glacial_shell", "Ice on the Font", FROST, RARE, 3, 5, 3, "Start every fight with a {v} health shield. While it holds, anything that hits you is Chilled twice.").gives(Tag.SHIELD, Tag.CHILL);
         add("hoarfrost_step", "Lych Way", FROST, RARE, 3, 2, 1, "Dashing Chills everything within 4 blocks {v} times.").gives(Tag.CHILL, Tag.DASH);
         add("shatter", "Cracked in the Frost", FROST, EPIC, 2, .40, .20, "Enemies that die Frozen shatter: {p} of their max health, and a Chill, to everything within 3 blocks.").wants(Tag.CHILL).gives(Tag.KILL);
@@ -60,7 +60,7 @@ public final class Boons {
         add("stormlord", "Fulgura Frango", STORM, LEGENDARY, 1, .15, 0, "Lightning can crit, and each enemy it strikes has a {p} chance to make a skill ready.").wants(Tag.LIGHTNING).gives(Tag.SKILL);
 
         // Tocsin, the Alarm Bell: bleed them, spend your own, or never stop killing.
-        add("leech", "Bleeding Bowl", BLOOD, COMMON, 4, .02, .015, "Heal {p} of the weapon damage you deal, twice that against the Bleeding.").stat(Stat.LIFESTEAL, 1).gives(Tag.HEAL);
+        add("leech", "Bleeding Bowl", BLOOD, COMMON, 4, .02, .015, "Heal {p} of the weapon damage you deal, up to 4 a hit. Twice that share against the Bleeding.").stat(Stat.LIFESTEAL, 1).gives(Tag.HEAL);
         add("open_wounds", "Barber-Surgeon", BLOOD, COMMON, 4, .22, .12, "Hits have a {p} chance to cause a Bleed.").stat(Stat.BLEED_CHANCE, 1).gives(Tag.BLEED);
         add("transfusion", "Roll Call", BLOOD, COMMON, 3, .06, .04, "Clearing a room heals {p} of your max health, or double if you finish it below half.").stat(Stat.ROOM_HEAL, 1).gives(Tag.HEAL);
         add("frenzy", "Hue and Cry", BLOOD, RARE, 3, .08, .04, "Each kill gives {p} attack speed for 6 seconds, up to 5 times over.").gives(Tag.HITS).wants(Tag.KILL);
@@ -76,7 +76,7 @@ public final class Boons {
         add("phase", "Three-Four Dodge", VOID, RARE, 3, .08, .04, "{p} chance to slip any attack. Slip one and your next hit is sure to crit.").stat(Stat.DODGE, 1).gives(Tag.CRIT);
         add("reaper", "Pennies for the Eyes", VOID, RARE, 2, .10, .05, "Anything but a boss dies at once below {p} health, and leaves you 2 extra gold.").stat(Stat.EXECUTE, 1).gives(Tag.EXECUTE, Tag.GOLD);
         add("null_field", "Buried in Woollen", VOID, RARE, 2, 4, 2, "Dashing smothers enemy shots within {v} blocks. Each one charges your ultimate by 4%.").gives(Tag.DASH, Tag.ULTIMATE);
-        add("singularity", "All Welcome", VOID, EPIC, 2, 7, 3, "Skills drag everything within {v} blocks to you and Hex it.").gives(Tag.HEX, Tag.SKILL);
+        add("singularity", "All Welcome", VOID, EPIC, 2, 7, 3, "Each skill, and your ultimate, drags everything within {v} blocks to you and Hexes it.").gives(Tag.HEX, Tag.SKILL);
         add("echoes", "Half-Muffled", VOID, LEGENDARY, 1, .5, 0, "Every weapon hit sounds again half a second later for {p} damage.").wants(Tag.HITS);
 
         // Harrow, the Tenor: weigh more, answer every blow, or plant your feet.
@@ -100,7 +100,7 @@ public final class Boons {
         duo("glacier", "Winter Burial", FROST, STONE, 1, "Each hit on a Frozen enemy gives {v} shield, up to half your max health.").gives(Tag.SHIELD).wants(Tag.CHILL);
         duo("blood_moon", "Bier-Right", BLOOD, FROST, .20, "A Bleed also Chills, and you crit the Bleeding {p} more often.").gives(Tag.CHILL, Tag.CRIT).wants(Tag.BLEED);
         duo("rolling_thunder", "Rolling Tenor", STORM, STONE, .5, "Tenor Behind and Sounds When Struck also send out lightning, for {p} of their damage.").gives(Tag.LIGHTNING);
-        duo("tenebrae", "Tenebrae", EMBER, VOID, 1, "The Hexed Burn {p} harder, and cannot be put out until the Hex lifts.").wants(Tag.BURN, Tag.HEX);
+        duo("tenebrae", "Tenebrae", EMBER, VOID, 1, "The Hexed Burn {p} harder, and their Burn does not run down until the Hex lifts.").wants(Tag.BURN, Tag.HEX);
         duo("night_watch", "Sitting Up with the Dead", FROST, VOID, 1, "Freezing an enemy Hexes it, and hits on the Frozen always crit.").gives(Tag.HEX, Tag.CRIT).wants(Tag.CHILL);
         duo("struck_rope", "Struck at the Rope", STORM, BLOOD, 1, "Each kill brings a bolt down on the next nearest enemy for {p} of your weapon damage, and it Bleeds.").gives(Tag.LIGHTNING, Tag.BLEED).wants(Tag.KILL);
         duo("anchorite", "Anchorite", VOID, STONE, 6, "Stand still for a second and everything within {v} blocks is Hexed for as long as you stay.").gives(Tag.HEX).wants(Tag.STILL);

@@ -213,7 +213,7 @@ public final class Fight {
         run.toll(1, .8f);
         for (RunPlayer p : run.fighters()) {
             p.undyingUsed = false;
-            if (p.build.owns("glacial_shell")) p.addShield(p.build.value("glacial_shell"), p.build.value("glacial_shell"));
+            p.fx.fightStarted(); // hook: Effects
         }
         if (room.type == RoomType.BOSS) {
             MobKind k = MobKind.bossOf(run.act());

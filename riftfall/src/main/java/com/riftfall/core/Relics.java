@@ -44,7 +44,7 @@ public final class Relics {
         add("mirror_shard", "Collection Plate", RARE, "20% chance to bat a shot back at whoever sent it.");
         add("adrenal_gland", "Sluggard's Pole", RARE, "Below half health, gain 25% attack and move speed.").wants(Tag.LOW).gives(Tag.HITS);
 
-        add("vampire_fang", "Leech Jar", EPIC, "Heal 8% of the weapon damage you deal, but 30% less from everything else.").stat(Stat.LIFESTEAL, .08).gives(Tag.HEAL);
+        add("vampire_fang", "Leech Jar", EPIC, "Heal 8% of the weapon damage you deal, up to 4 a hit. All other healing is 30% weaker.").stat(Stat.LIFESTEAL, .08).gives(Tag.HEAL);
         add("executioners_hood", "Coffin Nails", EPIC, "Anything but a boss dies at once below 10% health.").stat(Stat.EXECUTE, .1).gives(Tag.EXECUTE);
         add("twin_souls", "Pair of Handbells", EPIC, "One time in four, a skill costs no cooldown.").gives(Tag.SKILL);
         add("golden_idol", "Churchwarden's Purse", EPIC, "+1% damage for every 10 gold you carry, up to 60%.").wants(Tag.GOLD);
