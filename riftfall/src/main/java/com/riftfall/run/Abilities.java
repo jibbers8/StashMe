@@ -39,8 +39,10 @@ final class Abilities {
             // A free cast still gets a beat of cooldown, or a held key would burn through several.
             p.cooldown[slot] = free ? 8 : p.cooldownMax[slot];
         }
-        p.fx.cast(slot); // hook: Effects
         cast(run, p, a);
+        // Nothing to aim at, so nothing happened and nothing is owed.
+        if (slot < 2 && p.cooldown[slot] == 10) return;
+        p.fx.cast(slot); // hook: Effects
         EntityPlayerMP e = p.entity();
         if (p.build.owns("singularity")) {
             for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, p.build.value("singularity"))) {

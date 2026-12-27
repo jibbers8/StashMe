@@ -74,7 +74,7 @@ final class Offers {
     private static Choice.Card weaponCard(Choice c, RunPlayer p, Weapon w, Runnable a) {
         Weapon now = p.build.weapon();
         Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w))
-                .line(Stat.trim(w.damage()) + " damage (yours: " + Stat.trim(now.damage()) + ")").line(w.type.trait);
+                .line(Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage").line(w.type.trait);
         for (Affix f : w.affixes) x.line(f.stat.format(f.amount));
         return x;
     }
@@ -240,6 +240,7 @@ final class Offers {
         final Weapon w = p.build.weapon();
         final boolean free = !p.claimed.contains(room.index);
         final int temper = free ? 0 : price(p, 35 + 15 * w.level), reforge = price(p, 40), ascend = price(p, 80 + 60 * w.rarity.ordinal());
+        final Rarity next = Rarity.values()[Math.min(Rarity.LEGENDARY.ordinal(), w.rarity.ordinal() + 1)];
         Choice c = new Choice("The Crucible", w.fullName() + "  -  " + p.gold + " gold", STEEL);
         c.card("Harden", STEEL, new Runnable() {
             @Override
@@ -249,7 +250,7 @@ final class Offers {
                 w.level++;
                 forged(p, room, w);
             }
-        }).icon("choice/harden").line("+1 weapon level: 18% more base damage.").cost(free ? "Free once" : temper + " gold", p.gold >= temper);
+        }).icon("choice/harden").line(better(w, 1, w.rarity) + " damage. One weapon level.").cost(free ? "Free once" : temper + " gold", p.gold >= temper);
         c.card("Melt Down", 0x7FC4B0, new Runnable() {
             @Override
             public void run() {
@@ -257,7 +258,7 @@ final class Offers {
                 w.affixes = Affix.roll(p.rand, Weapon.affixCount(w.rarity));
                 forged(p, room, w);
             }
-        }).icon("choice/melt").line("Reroll every property on your weapon.").cost(reforge + " gold", p.gold >= reforge).enabled(!w.affixes.isEmpty());
+        }).icon("choice/melt").line(w.affixes.isEmpty() ? "It has no properties to lose." : "Trade " + properties(w) + " for others.").cost(reforge + " gold", p.gold >= reforge).enabled(!w.affixes.isEmpty());
         c.card("Recast", Rarity.LEGENDARY.color, new Runnable() {
             @Override
             public void run() {
@@ -267,8 +268,18 @@ final class Offers {
                     if (w.affixes.size() < Weapon.affixCount(w.rarity) && !w.affixes.contains(a)) w.affixes.add(a);
                 forged(p, room, w);
             }
-        }).icon("choice/recast").line("Raise your weapon's rarity and add a property.").cost(ascend + " gold", p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
+        }).icon("choice/recast").line(w.rarity == Rarity.LEGENDARY ? "It cannot be made any better." : w.rarity.label + ">" + next.label + ": " + better(w, 0, next) + " damage, and another property.").cost(ascend + " gold", p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
         return c;
+    }
+
+    private static String better(Weapon w, int levels, Rarity r) {
+        return Stat.trim(w.damage()) + ">" + Stat.trim(new Weapon(w.type, r, w.level + levels).damage());
+    }
+
+    private static String properties(Weapon w) {
+        StringBuilder b = new StringBuilder();
+        for (Affix a : w.affixes) b.append(b.length() == 0 ? "" : ", ").append(a.stat.format(a.amount));
+        return b.toString();
     }
 
     private static void forged(RunPlayer p, Room room, Weapon w) {
@@ -420,7 +431,7 @@ final class Offers {
                             p.pending.addFirst(new RunPlayer.Pending("boon", x));
                             next(p);
                         }
-                    }).icon("choice/patron").patron(x, null).line("A boon from " + x.epithet + ".");
+                    }).patron(x, null).tag(x.epithet).line(x.trade);
                 return c;
             }
             case 6: {

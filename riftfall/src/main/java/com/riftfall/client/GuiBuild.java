@@ -4,6 +4,8 @@ import com.riftfall.client.ClientState.BoonView;
 import com.riftfall.client.ClientState.BuildView;
 import com.riftfall.client.ClientState.RoomView;
 import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
+import com.riftfall.core.Patron;
 import com.riftfall.core.Relic;
 import com.riftfall.core.RewardType;
 import com.riftfall.item.ItemRiftWeapon;
@@ -18,9 +20,10 @@ import java.util.List;
 
 import org.lwjgl.input.Keyboard;
 
-/** Large map and the current build. */
+/** The map, and everything the player has become. Boons hang in rows under the bell that gave them. */
 final class GuiBuild extends RiftScreen {
-    private final Pane boons = new Pane(178, 62, 130, 104), stats = new Pane(316, 62, 96, 164);
+    private static final int MID = 148, MID_W = 166, RIGHT = 324, RIGHT_W = 90;
+    private final Pane boons = new Pane(MID, 57, MID_W, 92), stats = new Pane(RIGHT, 57, RIGHT_W, 169);
 
     GuiBuild() {
         super(420, 236, true);
@@ -33,12 +36,16 @@ final class GuiBuild extends RiftScreen {
     void paint(float mx, float my) {
         ClientState.State s = ClientState.state;
         if (s != null) {
-            Draw.fitted(s.title, 8, 7, 162, 1f, Draw.TALLOW);
-            Draw.text("Time " + Draw.time(s.time) + "   Kills " + s.kills + (s.heat > 0 ? "   Weight " + s.heat : ""), 8, 222, .9f, Draw.ASH, 1f);
+            Draw.fitted(s.title, 8, 6, 132, 1f, Draw.TALLOW);
+            float x = 8;
+            x = count("hud/time", Draw.time(s.time), x);
+            x = count("hud/kills", Integer.toString(s.kills), x);
+            x = count("hud/gold", Integer.toString(s.gold), x);
+            if (s.heat > 0) count("hud/weight", Integer.toString(s.heat), x);
         }
-        Draw.plate(8, 19, 162, 162, false);
+        Draw.plate(8, 32, 132, 126, false);
         if (ClientState.map != null) {
-            RoomView r = RoomMap.draw(ClientState.map, s == null ? -1 : s.room, 14, 25, 150, 1, mx, my);
+            RoomView r = RoomMap.draw(ClientState.map, s == null ? -1 : s.room, 14, 35, 120, 1, mx, my);
             if (r != null) {
                 List<String> t = new ArrayList<String>();
                 t.add(r.type.label);
@@ -48,14 +55,16 @@ final class GuiBuild extends RiftScreen {
             }
         }
         if (s != null) {
+            float icon = Icons.snap(16, px());
             for (int i = 0; i < 3; i++) {
-                float x = 8 + i * 55;
-                boolean over = mx >= x && mx < x + 52 && my >= 186 && my < 216;
-                Draw.plate(x, 186, 52, 30, over);
-                Icons.ability(s.cls.abilities[i], x + 5, 190, 12.8f);
+                float y = 162 + i * 22;
+                boolean over = mx >= 8 && mx < 140 && my >= y && my < y + 21;
+                Draw.plate(8, y, 132, 21, over);
+                Icons.ability(s.cls.abilities[i], 12 + (16 - icon) / 2, y + 10.5f - icon / 2, icon);
                 String key = Keys.name(Keys.SKILLS[i]);
-                Draw.right(key, x + 47, 192, Draw.fit(key, 25, 1f), Draw.ASH);
-                Draw.fittedCentered(s.cls.abilities[i].label, x + 26, 205, 44, .8f, i == 2 ? Draw.BRASS : Draw.TALLOW);
+                float k = Math.min(30, Draw.width(key, 1));
+                Draw.fitted(s.cls.abilities[i].label, 33, y + 7, 94 - k, 1f, i == 2 ? Draw.BRASS : Draw.TALLOW);
+                Draw.right(key, 133, y + 7, Draw.fit(key, 30, 1f), Draw.ASH);
                 if (over) {
                     List<String> t = new ArrayList<String>();
                     Hud.describe(t, s.cls, i);
@@ -66,23 +75,101 @@ final class GuiBuild extends RiftScreen {
 
         BuildView b = ClientState.build;
         if (b == null) {
-            Draw.text("No build yet.", 178, 8, Draw.ASH);
+            Draw.text("Nothing yet.", MID, 8, Draw.ASH);
             return;
         }
-        paintWeapon(this, b, 178, 6, 234, mx, my);
-        Draw.text("Boons", 178, 50, Draw.BRONZE_LIGHT);
-        Draw.right(Integer.toString(b.boons.size()), 306, 50, 1f, Draw.ASH);
+        paintWeapon(this, b, MID, 6, 264, mx, my);
+        heading("Boons", b.boons.size(), MID, 46, MID_W);
         paintBoons(this, boons, b, mx, my);
-        Draw.text("Relics", 178, 172, Draw.BRONZE_LIGHT);
-        paintRelics(this, b, 178, 183, 128, 42, mx, my);
+        paintChords(b, MID, 152, MID_W, mx, my);
+        heading("Relics", b.relics.size(), MID, 181, MID_W);
+        paintRelics(this, b, MID, 192, MID_W, 34, mx, my);
 
-        Draw.text("Stats", 316, 50, Draw.BRONZE_LIGHT);
+        heading("Altogether", -1, RIGHT, 46, RIGHT_W);
         float y = stats.open();
-        for (int i = 0; i < b.stats.size(); i++, y += 9) {
+        for (int i = 0; i < b.stats.size(); i++, y += 10) {
+            // "+12% Damage": the number in a column of its own, so that the eye can run down it.
             String line = b.stats.get(i);
-            Draw.text(line, 316, y, Draw.fit(line, 92, .85f), Draw.TALLOW, 1f);
+            int cut = line.indexOf(' ');
+            String n = cut < 0 ? "" : line.substring(0, cut);
+            Draw.right(n, RIGHT + 27, y + 1, Draw.fit(n, 27, .85f), n.startsWith("-") ? 0xE08A78 : Draw.BRASS);
+            Draw.fitted(line.substring(cut + 1), RIGHT + 31, y + 1, RIGHT_W - 34, .85f, Draw.TALLOW);
         }
         stats.close(y);
+    }
+
+    private static float count(String icon, String n, float x) {
+        Icons.named(icon, x, 18, 10);
+        Draw.text(n, x + 12, 19, .9f, Draw.ASH, 1f);
+        return x + 18 + Draw.width(n, .9f);
+    }
+
+    private static void heading(String s, int n, float x, float y, float w) {
+        Draw.text(s, x, y, Draw.BRONZE_LIGHT);
+        float from = x + Draw.width(s, 1) + 4, to = x + w;
+        if (n >= 0) {
+            String t = Integer.toString(n);
+            Draw.right(t, to, y, 1f, Draw.ASH);
+            to -= Draw.width(t, 1) + 4;
+        }
+        Draw.rect(from, y + 4, to - from, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
+    }
+
+    /** The chords this build is closest to, and what each is still short of. */
+    private void paintChords(BuildView b, float x, float y, float w, float mx, float my) {
+        int[] heard = Hud.heard();
+        Boon first = heard == null ? null : nearest(b, heard, null), second = first == null ? null : nearest(b, heard, first);
+        if (first == null) {
+            Draw.paragraph("Two boons each from two different bells, and a chord may be offered.", x, y + 2, w, .8f, Draw.ASH);
+            return;
+        }
+        chord(b, first, heard, x, y, w, mx, my);
+        if (second != null) chord(b, second, heard, x, y + 13, w, mx, my);
+    }
+
+    private static Boon nearest(BuildView b, int[] heard, Boon not) {
+        Boon best = null;
+        int most = 0;
+        for (Boon c : Boons.all()) {
+            if (!c.isDuo() || c == not || holds(b, c)) continue;
+            int n = Math.min(2, heard[c.patron.ordinal()]) + Math.min(2, heard[c.patron2.ordinal()]);
+            if (n > most) {
+                most = n;
+                best = c;
+            }
+        }
+        return most < 2 ? null : best;
+    }
+
+    private static boolean holds(BuildView b, Boon c) {
+        for (int i = 0; i < b.boons.size(); i++) if (b.boons.get(i).boon == c) return true;
+        return false;
+    }
+
+    private void chord(BuildView b, Boon c, int[] heard, float x, float y, float w, float mx, float my) {
+        boolean over = mx >= x && mx < x + w && my >= y && my < y + 13;
+        int a = Math.min(2, heard[c.patron.ordinal()]), z = Math.min(2, heard[c.patron2.ordinal()]);
+        boolean open = a + z == 4;
+        if (over) Draw.rect(x, y, w, 13, 0xFF000000 | Draw.BRONZE_DARK);
+        Draw.crest(c.patron, x, y, 12, a > 0 ? c.patron.color : Draw.STONE, 1);
+        Draw.crest(c.patron2, x + 12, y, 12, z > 0 ? c.patron2.color : Draw.STONE, 1);
+        for (int i = 0; i < 4; i++) {
+            boolean lit = i < 2 ? i < a : i - 2 < z;
+            int color = i < 2 ? c.patron.color : c.patron2.color;
+            Draw.rect(x + 28 + i * 6, y + 4, 5, 5, 0xFF000000 | Draw.SOOT);
+            Draw.rect(x + 29 + i * 6, y + 5, 3, 3, 0xFF000000 | (lit ? color : Draw.STONE));
+        }
+        Draw.fitted(c.name, x + 56, y + 3, w - 58, .9f, open ? Draw.BRASS : over ? Draw.TALLOW : Draw.ASH);
+        if (over) {
+            List<String> t = tooltip(c, 1);
+            t.add(open ? "It may be offered from now on." : "Needs two boons each from " + c.patron.godName + " and " + c.patron2.godName + ".");
+            tip(t, c.rarity.color);
+        }
+    }
+
+    /** Screen pixels to one unit of the canvas. */
+    float px() {
+        return s * Math.max(1, Math.round((float) mc.displayWidth / width));
     }
 
     // Pieces shared with the summary screen.
@@ -90,11 +177,11 @@ final class GuiBuild extends RiftScreen {
     static void paintWeapon(RiftScreen g, BuildView b, float x, float y, float w, float mx, float my) {
         boolean over = mx >= x && mx < x + w && my >= y && my < y + 36;
         Draw.plate(x, y, w, 36, over);
-        Draw.text(b.cls.label, x + 34, y + 7, Draw.BRONZE_LIGHT);
+        Draw.text(b.cls.label, x + 36, y + 8, Draw.BRONZE_LIGHT);
         ItemStack s = b.weapon;
         if (s == null) return;
-        Draw.item(s, x + 7, y + 6, 1.5f);
-        Draw.fitted(s.getDisplayName(), x + 34, y + 19, w - 42, 1f, Draw.TALLOW);
+        Draw.item(s, x + 6, y + 6, 1.5f);
+        Draw.fitted(s.getDisplayName(), x + 36, y + 19, w - 44, 1f, Draw.TALLOW);
         if (over) {
             List<String> t = new ArrayList<String>();
             t.add(s.getDisplayName());
@@ -103,22 +190,60 @@ final class GuiBuild extends RiftScreen {
         }
     }
 
+    /** Grouped by bell, chords last. */
     static void paintBoons(RiftScreen g, Pane p, BuildView b, float mx, float my) {
-        boolean inside = p.over(mx, my);
-        float y = p.open();
-        for (int i = 0; i < b.boons.size(); i++, y += 13) {
-            BoonView v = b.boons.get(i);
-            boolean over = inside && my >= y && my < y + 13;
-            if (over) Draw.rect(p.x, y, p.w - 4, 12, 0xFF000000 | Draw.BRONZE_DARK);
-            crests(v.boon, p.x + 1, y, true);
-            String lvl = v.boon.maxLevel > 1 ? Draw.roman(v.level) : "";
-            float in = v.boon.isDuo() ? 25 : 15;
-            Draw.fitted(v.boon.name, p.x + in, y + 2, p.w - 25 - in, 1f, over ? Draw.BRASS : Draw.TALLOW);
-            Draw.right(lvl, p.x + p.w - 8, y + 2, 1f, v.level >= v.boon.maxLevel ? Draw.BRASS : Draw.ASH);
-            if (over) g.tip(tooltip(v.boon, v.level), v.boon.patron.color);
+        if (b.boons.isEmpty()) {
+            Draw.text("No bell has answered yet", p.x, p.y + 2, .85f, Draw.ASH, 1f);
+            return;
         }
-        if (b.boons.isEmpty()) Draw.text("None yet", p.x, y, .85f, Draw.ASH, 1f);
-        p.close(y);
+        // Large if there is room for all of it, and otherwise small.
+        float px = g.s * Math.max(1, Math.round((float) g.mc.displayWidth / g.width)), icon = Icons.snap(24, px);
+        if (hang(g, p, b, icon, 0, false, 0, 0) > p.h) icon = Icons.snap(16, px);
+        float y = p.open();
+        p.close(hang(g, p, b, icon, y, true, mx, my));
+    }
+
+    /** Returns the y below the last row. Only measures unless asked to draw. */
+    private static float hang(RiftScreen g, Pane p, BuildView b, float icon, float y, boolean draw, float mx, float my) {
+        float cell = icon + 4, tall = cell + 5, right = p.x + p.w - 4, x = p.x;
+        int bells = Patron.values().length;
+        for (int group = 0; group <= bells; group++) {
+            Patron who = group < bells ? Patron.values()[group] : null;
+            boolean first = true;
+            for (int i = 0; i < b.boons.size(); i++) {
+                BoonView v = b.boons.get(i);
+                if ((v.boon.isDuo() ? null : v.boon.patron) != who) continue;
+                float need = cell + (first ? 14 : 0);
+                if (x > p.x && x + need > right) {
+                    x = p.x;
+                    y += tall;
+                }
+                if (first) {
+                    if (draw && who != null) Draw.crest(who, x, y + cell / 2 - 6, 12, who.color, 1);
+                    else if (draw) Draw.text("&", x + 4, y + cell / 2 - 4, Draw.BRASS);
+                    x += 14;
+                    first = false;
+                }
+                if (draw) {
+                    boolean over = p.over(mx, my) && mx >= x && mx < x + cell - 1 && my >= y && my < y + cell + 3;
+                    Draw.rect(x, y, cell - 1, cell - 1, 0xFF000000 | (over ? Draw.BRONZE : Draw.SOOT));
+                    Draw.rect(x, y, cell - 1, 1, 0xFF000000 | v.boon.rarity.color);
+                    Icons.boon(v.boon, x + (cell - 1 - icon) / 2, y + (cell - icon) / 2, icon);
+                    studs(x, y + cell - 1, cell - 1, v.level, v.boon.maxLevel);
+                    if (over) g.tip(tooltip(v.boon, v.level), v.boon.isDuo() ? v.boon.rarity.color : v.boon.patron.color);
+                }
+                x += cell;
+            }
+            if (!first) x += 5;
+        }
+        return y + tall;
+    }
+
+    /** One stud a level under the picture, all lit when there is nothing left to gain. */
+    private static void studs(float x, float y, float w, int level, int max) {
+        float gap = 1, each = (w - gap * (max - 1)) / max;
+        int color = level >= max ? Draw.BRASS : Draw.BRONZE_LIGHT;
+        for (int i = 0; i < max; i++) Draw.rect(x + i * (each + gap), y, each, 2, 0xFF000000 | (i < level ? color : Draw.STONE));
     }
 
     /** The mark of the bell that gave a boon, or of both. */
@@ -143,7 +268,8 @@ final class GuiBuild extends RiftScreen {
             boolean over = mx >= cx && mx < cx + cell && my >= cy && my < cy + cell;
             Draw.rect(cx, cy, cell - 1, cell - 1, 0xFF000000 | (over ? Draw.BRONZE : Draw.SOOT));
             Draw.rect(cx, cy + cell - 2, cell - 1, 1, 0xFF000000 | r.rarity.color);
-            Icons.relic(r, cx + (cell - 1) / 2 - Math.min(8, cell * .4f), cy + (cell - 1) / 2 - Math.min(8, cell * .4f), Math.min(16, cell * .8f));
+            float size = Math.min(16, cell * .85f);
+            Icons.relic(r, cx + (cell - 1 - size) / 2, cy + (cell - 2 - size) / 2, size);
             if (over) g.tip(Arrays.asList(r.name, r.rarity.label + " relic", r.text), r.rarity.color);
         }
     }

@@ -187,4 +187,50 @@ public class CoreTest {
                 }
         assertEquals("every plan is used", RoomShape.values().length, seen.size());
     }
+
+    /** Each pair of bells makes one chord, and nothing on a card is left unfilled at any level. */
+    @Test
+    public void boonsSayWhatTheyDo() {
+        Set<Boon> chords = new HashSet<Boon>();
+        for (Patron a : Patron.values())
+            for (Patron b : Patron.values()) {
+                Boon c = Boons.chord(a, b);
+                if (a == b) assertNull(c);
+                else {
+                    assertNotNull(a + " and " + b, c);
+                    assertSame(c, Boons.chord(b, a));
+                    chords.add(c);
+                }
+            }
+        assertEquals(15, chords.size());
+        Set<String> names = new HashSet<String>();
+        for (Boon b : Boons.all()) {
+            assertTrue("two called " + b.name, names.add(b.name));
+            for (int l = 0; l < b.maxLevel; l++) {
+                assertFalse(b.id, b.describe(l + 1).contains("{"));
+                assertFalse(b.id, b.describeUpgrade(l).contains("{"));
+                // An upgrade that shows no change is not one.
+                if (l > 0) assertTrue(b.id + " level " + (l + 1), b.describeUpgrade(l).contains(">"));
+            }
+        }
+        for (Relic r : Relics.all()) assertTrue("two called " + r.name, names.add(r.name));
+    }
+
+    @Test
+    public void cardsKnowWhatGoesWithWhat() {
+        Build b = new Build(PlayerClass.VANGUARD, NO_META);
+        Boon wick = Boons.get("kindling");
+        assertEquals("nothing burns yet", Tag.BURN, Synergy.missing(b, wick.wants()));
+        b.addBoon("ember_touch");
+        assertNull(Synergy.missing(b, wick.wants()));
+        assertTrue(Synergy.partners(b, wick.id, wick.gives(), wick.wants()).contains(Boons.get("ember_touch").name));
+        // Two from Kate and one from Fulgar: another from Fulgar opens the chord between them.
+        b.addBoon("kindling");
+        b.addBoon("conductor");
+        assertSame(Boons.get("plasma"), Synergy.opens(b, Boons.get("static_charge")));
+        assertNull(Synergy.opens(b, Boons.get("hex")));
+        assertFalse(Boons.eligible(Boons.get("plasma"), b));
+        b.addBoon("static_charge");
+        assertTrue(Boons.eligible(Boons.get("plasma"), b));
+    }
 }

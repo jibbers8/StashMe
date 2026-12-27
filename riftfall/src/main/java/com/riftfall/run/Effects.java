@@ -202,7 +202,7 @@ final class Effects {
 
     // ---- acting
 
-    /** Before the skill goes off, so that what it costs already counts towards what it does. */
+    /** A skill or the ultimate has gone off. */
     void cast(int slot) {
         EntityPlayerMP e = p.entity();
         // Practising in an empty room is free.

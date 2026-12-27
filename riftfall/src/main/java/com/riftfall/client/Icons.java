@@ -39,6 +39,7 @@ import org.lwjgl.opengl.GL11;
 public final class Icons {
     private static final int COLUMNS = 16;
     private static final int[] SIZES = {16, 32, 48};
+    private static final int[] CLEAN = {16, 32, 48, 64, 96, 128, 144, 192, 240, 256};
     private static final ResourceLocation[] SHEETS = {sheet(16), sheet(32), sheet(48)};
     private static final ResourceLocation INDEX = new ResourceLocation(Riftfall.ID, "textures/gui/icons.txt");
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
@@ -97,6 +98,10 @@ public final class Icons {
         named(STATUSES.get(s), x, y, size);
     }
 
+    public static String key(Ability a) {
+        return ABILITIES.get(a);
+    }
+
     /** Anything on the sheet: the families above, or "hud/..." and "choice/..." ones such as "hud/gold" and "hud/bronze". */
     public static void named(String key, float x, float y, float size) {
         named(key, x, y, size, 0xFFFFFF, 1);
@@ -105,6 +110,13 @@ public final class Icons {
     /** A cut-out in one flat colour, for something not yet found. */
     public static void unknown(String key, float x, float y, float size) {
         named(key, x, y, size, 0x000000, .75f);
+    }
+
+    /** The size nearest to the one wanted at which a picture lands on whole pixels, at the player's own GUI scale. */
+    public static float snap(float want, float scale) {
+        float px = want * scale, best = 16;
+        for (int i = 0; i < CLEAN.length; i++) if (Math.abs(CLEAN[i] - px) < Math.abs(best - px)) best = CLEAN[i];
+        return best / scale;
     }
 
     public static boolean exists(String key) {
@@ -131,8 +143,17 @@ public final class Icons {
             y = (Math.round((m31 + y * m00) * k) / k - m31) / m00;
         }
 
+        paint(cell, pick, whole ? GL11.GL_NEAREST : GL11.GL_LINEAR, x, y, size, rgb, alpha);
+    }
+
+    /** For something standing in the world, where there is no pixel grid to land on. */
+    static void loose(Status s, float x, float y, float size, float alpha) {
+        Integer cell = cells().get(STATUSES.get(s));
+        if (cell != null) paint(cell, 1, GL11.GL_LINEAR, x, y, size, 0xFFFFFF, alpha);
+    }
+
+    private static void paint(int cell, int pick, int filter, float x, float y, float size, int rgb, float alpha) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(SHEETS[pick]);
-        int filter = whole ? GL11.GL_NEAREST : GL11.GL_LINEAR;
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, filter);
         GlStateManager.enableBlend();

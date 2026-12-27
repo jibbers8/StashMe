@@ -134,6 +134,9 @@ public final class ClientState {
         public final String name;
         public final float hp, max, shield;
         public final boolean downed;
+        /** Null from a server that does not say. */
+        public final PlayerClass cls;
+        public final float down;
 
         Member(NBTTagCompound t) {
             name = t.getString("name");
@@ -141,6 +144,8 @@ public final class ClientState {
             max = Math.max(1, t.getFloat("max"));
             shield = t.getFloat("shield");
             downed = t.getBoolean("downed");
+            cls = t.hasKey("cls") ? PlayerClass.byName(t.getString("cls")) : null;
+            down = t.getInteger("down") / 20f;
         }
     }
 
@@ -150,6 +155,8 @@ public final class ClientState {
         public final float progress, ult, revive;
         public final boolean fight, downed;
         public final int[] cd, cdMax;
+        /** Four numbers each: Status, ticks left, ticks at the start, count. */
+        public final int[] fx;
         public final PlayerClass cls;
         public final List<Member> party = new ArrayList<Member>();
         /** Null when no boss is alive. */
@@ -180,6 +187,7 @@ public final class ClientState {
             downed = t.getBoolean("downed");
             cd = ints(t, "cd", 2);
             cdMax = ints(t, "cdMax", 2);
+            fx = t.getIntArray("fx");
             cls = PlayerClass.byName(t.getString("cls"));
             NBTTagList p = t.getTagList("party", 10);
             for (int i = 0; i < p.tagCount(); i++) party.add(new Member(p.getCompoundTagAt(i)));

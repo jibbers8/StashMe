@@ -762,6 +762,8 @@ public final class Run {
         t.setFloat("yaw", s.yaw);
         t.setInteger("ticks", ticks);
         t.setInteger("color", color);
+        // Nobody needs to run from their own side's blow.
+        t.setBoolean("own", by == null);
         for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
         later(ticks, new Runnable() {
             @Override
@@ -888,6 +890,8 @@ public final class Run {
             x.setFloat("max", p.entity().getMaxHealth());
             x.setFloat("shield", p.entity().getAbsorptionAmount());
             x.setBoolean("downed", p.downed);
+            x.setString("cls", p.build.cls.name());
+            if (p.downed) x.setInteger("down", p.downTicks);
             party.appendTag(x);
         }
         t.setTag("party", party);

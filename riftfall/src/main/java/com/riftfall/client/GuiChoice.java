@@ -1,5 +1,7 @@
 package com.riftfall.client;
 
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Patron;
 import com.riftfall.net.Net;
 
@@ -20,6 +22,8 @@ import org.lwjgl.input.Keyboard;
  */
 final class GuiChoice extends RiftScreen {
     private static final float[] TEXT_SCALES = {1f, .9f, .8f, .7f, .6f, .5f};
+    /** Size of the notes along the bottom of a card, and how far apart they sit. */
+    private static final float NOTE = .75f, NOTE_LINE = 8.5f;
     private static final int BEAM_Y = 34, BOTTOM = 208;
     /** Ticks a struck bell keeps the screen open after the server has closed it. */
     private static final float RING_OUT = 9;
@@ -52,19 +56,25 @@ final class GuiChoice extends RiftScreen {
     }
 
     private static final class Card {
+        /** Only a weapon is shown as itself. Anything else names a picture. */
         ItemStack icon;
-        String title, tag, cost;
-        int color;
+        String title, tag, cost, picture;
+        int color, level, levels;
         boolean on;
         List<String> lines, tooltip;
         /** Null unless a patron makes this offer. A chord has both. */
         Patron patron, patron2;
+        /** What it would do for this build: at most two lines, each with its colour. */
+        final List<String> notes = new ArrayList<String>();
+        final List<Integer> noteColors = new ArrayList<Integer>();
         final Swing swing = new Swing();
 
         // Laid out. The plate is what the text sits on; the rest hangs above it.
         float x, y, w, h, plateY, scale;
         List<String> titleLines;
-        final List<String> text = new ArrayList<String>();
+        Rich text;
+        int textLines, notesShown;
+        float art, titleScale;
 
         Card(NBTTagCompound t) {
             if (t.hasKey("icon", 10)) icon = ItemStack.loadItemStackFromNBT(t.getCompoundTag("icon"));
@@ -76,6 +86,19 @@ final class GuiChoice extends RiftScreen {
             lines = ClientState.strings(t, "lines");
             patron = patron(t.getString("patron"));
             patron2 = patron == null ? null : patron(t.getString("patron2"));
+            picture = t.getString("ico");
+            level = t.getInteger("lvl");
+            levels = t.getInteger("max");
+            Boon chord = Boons.get(t.getString("opens"));
+            if (chord != null) note("Opens a chord: " + chord.name, chord.rarity.color);
+            List<String> with = ClientState.strings(t, "with");
+            if (!with.isEmpty()) note("Goes with " + with.get(0) + (with.size() > 1 ? " and " + (with.size() - 1) + " more" : ""), Draw.VERDIGRIS_LIGHT);
+            else if (t.hasKey("missing")) note("Waiting for " + t.getString("missing"), Draw.ASH);
+        }
+
+        private void note(String s, int color) {
+            notes.add(s);
+            noteColors.add(color);
         }
 
         private static Patron patron(String name) {
@@ -138,7 +161,7 @@ final class GuiChoice extends RiftScreen {
         int n = cards.size();
         compact = n > 4;
         int perRow = compact ? (n + 1) / 2 : Math.max(1, n), rows = compact ? 2 : 1;
-        float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), h = (BOTTOM - BEAM_Y - gap * (rows - 1)) / rows;
+        float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), bottom = compact && footer.isEmpty() ? vh - 2 : BOTTOM, h = (bottom - BEAM_Y - gap * (rows - 1)) / rows;
         beamWidth = Math.min(vw, perRow * w + (perRow - 1) * gap + 24);
         beamLeft = (vw - beamWidth) / 2;
         for (int i = 0; i < n; i++) {
@@ -175,36 +198,54 @@ final class GuiChoice extends RiftScreen {
         }
     }
 
+    /** Beside a bell or on a small card the picture goes next to the name. A tall plate has room for it on top. */
+    private boolean beside(Card c) {
+        return compact || c.patron != null;
+    }
+
     /** Height above the title inside the plate. */
     private float head(Card c) {
-        return compact ? 6 : c.patron == null ? 46 : 9;
+        return beside(c) ? 8 : c.art + 15;
+    }
+
+    private float titleHeight(Card c) {
+        return c.titleLines.size() * 10 + (c.tag.isEmpty() ? 0 : 9) + (c.levels > 1 && !compact ? 7 : 0);
     }
 
     private float textTop(Card c) {
-        float y = head(c) + c.titleLines.size() * 10 + (c.tag.isEmpty() && !(compact && !c.cost.isEmpty()) ? 0 : 9);
-        return compact ? Math.max(c.patron == null ? 27 : 31, y + 2) : y + 6;
+        float y = head(c) + titleHeight(c);
+        return beside(c) ? Math.max(8 + c.art, y) + 5 : y + 6;
     }
 
     /** Picks the largest text size at which the card's text fits. */
     private void flow(Card c) {
-        float inner = c.w - 16, plate = c.y + c.h - c.plateY;
-        c.titleLines = Draw.wrap(c.title, compact ? inner - 24 : inner, 1f);
+        float scale = s * Math.max(1, Math.round((float) mc.displayWidth / width));
+        c.art = Icons.snap(compact ? 24 : c.patron != null ? 28 : 48, scale);
+        float inner = c.w - 16, plate = c.y + c.h - c.plateY, price = compact && !c.cost.isEmpty() ? 29 : 0;
+        float line = beside(c) ? inner - c.art - 5 - price : inner;
+        // One long word is made smaller rather than broken in two.
+        c.titleScale = 1;
+        for (String word : c.title.split(" ")) c.titleScale = Math.min(c.titleScale, Draw.fit(word, line, 1f));
+        // Where height is short, a name that nearly fits on one line does.
+        if (compact) c.titleScale = Math.min(c.titleScale, Math.max(Draw.fit(c.title, line, 1f), .85f));
+        c.titleLines = Draw.wrap(c.title, line + .5f, c.titleScale);
         if (c.titleLines.size() > 2) c.titleLines = new ArrayList<String>(c.titleLines.subList(0, 2));
-        float room = plate - textTop(c) - (compact || c.cost.isEmpty() ? 6 : 17);
+        c.notesShown = compact ? Math.min(1, c.notes.size()) : c.notes.size();
+        float room = plate - textTop(c) - (compact || c.cost.isEmpty() ? 6 : 19) - (c.notesShown == 0 ? 0 : c.notesShown * NOTE_LINE + 3);
         boolean cut = false;
         for (float k : TEXT_SCALES) {
             c.scale = k;
-            c.text.clear();
-            for (String l : c.lines) c.text.addAll(Draw.wrap(l, inner, k));
-            cut = c.text.size() * 9.5f * k > room;
+            c.text = new Rich(c.lines, inner, k);
+            cut = c.text.height(k) > room;
             if (!cut) break;
         }
-        while (c.text.size() > 1 && c.text.size() * 9.5f * c.scale > room) c.text.remove(c.text.size() - 1);
+        c.textLines = Math.max(1, Math.min(c.text.lines(), (int) (room / (Rich.LINE * c.scale))));
         c.tooltip = null;
-        if (cut) {
+        if (cut || c.scale < .7f || c.notesShown < c.notes.size()) {
             c.tooltip = new ArrayList<String>();
             c.tooltip.add(c.title);
             c.tooltip.addAll(c.lines);
+            c.tooltip.addAll(c.notes);
         }
     }
 
@@ -254,23 +295,45 @@ final class GuiChoice extends RiftScreen {
         else Draw.plateOff(c.x, y, c.w, h);
 
         int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : FAINT, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
-        float ty = y + head(c);
-        if (compact) {
-            if (c.patron != null) Draw.bell(c.x + 19, y + 7, .4f, c.swing.angle, c.swing.clapper, c.patron, c.patron2, lit);
-            else Draw.item(c.icon, c.x + 9, y + 9, 1f);
-            for (int i = 0; i < c.titleLines.size(); i++, ty += 10) Draw.text(c.titleLines.get(i), c.x + 34, ty, titleColor);
-            if (!c.tag.isEmpty()) Draw.text(c.tag, c.x + 34, ty, .75f, tagColor, 1f);
-            Draw.right(c.cost, c.x + c.w - 9, ty - 1, Draw.fit(c.cost, 48, .9f), c.on ? Draw.BRASS : Draw.ASH);
-        } else {
-            if (c.patron == null) Draw.item(c.icon, cx - 16, y + 9, 2f);
-            for (int i = 0; i < c.titleLines.size(); i++, ty += 10) Draw.centered(c.titleLines.get(i), cx, ty, 1f, titleColor, 1f);
-            if (!c.tag.isEmpty()) Draw.centered(c.tag, cx, ty, .8f, tagColor, 1f);
+        boolean beside = beside(c);
+        float ty = y + head(c), tx = c.x + 8 + c.art + 5, wide = c.w - 16 - c.art - 5;
+        picture(c, beside ? c.x + 8 : cx - c.art / 2, y + (beside ? 8 : 10));
+        // A short name next to the picture sits level with its middle.
+        if (beside) ty += Math.max(0, (c.art - titleHeight(c)) / 2);
+        for (int i = 0; i < c.titleLines.size(); i++, ty += 10) {
+            if (beside) Draw.text(c.titleLines.get(i), tx, ty, c.titleScale, titleColor, 1f);
+            else Draw.centered(c.titleLines.get(i), cx, ty, c.titleScale, titleColor, 1f);
         }
+        if (!c.tag.isEmpty()) {
+            if (beside) Draw.fitted(c.tag, tx, ty, compact && c.levels > 1 ? wide - c.levels * 7 - 2 : wide, .75f, tagColor);
+            else Draw.fittedCentered(c.tag, cx, ty, c.w - 16, .8f, tagColor);
+            ty += 9;
+        }
+        if (c.levels > 1) Draw.levels(compact ? c.x + c.w - 9 - c.levels * 7 : beside ? tx : cx - c.levels * 3.5f, compact ? ty - 8 : ty, c.level - 1, c.on ? c.level : 0, c.levels);
         ty = y + textTop(c);
-        for (int i = 0; i < c.text.size(); i++) Draw.text(c.text.get(i), c.x + 8, ty + i * 9.5f * c.scale, c.scale, c.on ? Draw.TALLOW : FAINT, 1f);
-        if (!compact && !c.cost.isEmpty()) Draw.fittedCentered(c.cost, cx, y + h - 14, c.w - 30, 1f, c.on ? Draw.BRASS : Draw.ASH);
-        if (index < 9) Draw.text(Integer.toString(index + 1), c.x + c.w - 10, y + 5, .7f, lit ? Draw.BRASS : Draw.ASH, 1f);
+        Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
+        c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : FAINT, !c.on, c.textLines);
+
+        boolean priced = !c.cost.isEmpty();
+        float ny = y + h - (priced && !compact ? 19 : 6) - c.notesShown * NOTE_LINE;
+        for (int i = 0; i < c.notesShown; i++, ny += NOTE_LINE) Draw.fitted(c.notes.get(i), c.x + 8, ny, c.w - 16, NOTE, c.on ? c.noteColors.get(i) : FAINT);
+        int costColor = c.on ? Draw.BRASS : c.cost.endsWith(" gold") ? 0xB06A5C : Draw.ASH;
+        if (priced && compact) {
+            float cw = c.cost.endsWith(" gold") ? Draw.width(c.cost.substring(0, c.cost.length() - 5), .9f) + 11 : Draw.width(c.cost, .9f);
+            Draw.cost(c.cost, c.x + c.w - 9 - cw / 2, y + 9, .9f, costColor);
+        }
+        else if (priced) {
+            Draw.rect(c.x + 8, y + h - 18, c.w - 16, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
+            Draw.cost(c.cost, cx, y + h - 14, 1f, costColor);
+        }
+        if (index < 9) Draw.text(Integer.toString(index + 1), compact ? c.x + 6 : c.x + c.w - 10, y + 5, .7f, lit ? Draw.BRASS : Draw.ASH, 1f);
         GlStateManager.popMatrix();
+    }
+
+    private static void picture(Card c, float x, float y) {
+        if (!c.picture.isEmpty()) Icons.named(c.picture, x, y, c.art, c.on ? 0xFFFFFF : 0x6A6E68, 1f);
+        else if (c.icon != null) Draw.item(c.icon, x, y, c.art / 16);
+        else if (c.patron != null) Draw.crest(c.patron, x, y, c.art, c.patron.color, 1f);
     }
 
     private static void rope(float x, float y, float h, float sway) {
