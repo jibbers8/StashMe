@@ -90,8 +90,8 @@ public final class Boons {
         add("colossus", "Listed Building", STONE, LEGENDARY, 1, 12, 0, "Gain {v} max health. No one blow can take more than a quarter of your max health.").stat(Stat.MAX_HEALTH, 1).gives(Tag.HEALTH);
 
         // Hybrids. Every pair of systems has one.
-        duo("thermal_shock", "Hot Tap, Cold Tap", EMBER, FROST, 1.4, "Burn a Chilled enemy, or Chill a Burning one, and both go off: {p} of the hit within 2.5 blocks.").wants(Tag.BURN, Tag.CHILL);
-        duo("plasma", "Electrical Fire", EMBER, STORM, .06, "Lightning lights a Burn on whatever it strikes, and hits {p} harder for each stack already there.").gives(Tag.BURN).wants(Tag.LIGHTNING);
+        duo("thermal_shock", "Mixer Tap", EMBER, FROST, 1.4, "Burn a Chilled enemy, or Chill a Burning one, and both go off: {p} of the hit within 2.5 blocks.").wants(Tag.BURN, Tag.CHILL);
+        duo("plasma", "Electrical Fire", EMBER, STORM, .06, "Lightning lights a Burn on what it hits, and hits {p} harder for each stack there already.").gives(Tag.BURN).wants(Tag.LIGHTNING);
         duo("superconductor", "Wet Socket", FROST, STORM, 1, "Lightning deals {p} more damage to the Chilled and jumps twice more.").stat(Stat.CHAIN_JUMPS, 2).wants(Tag.LIGHTNING, Tag.CHILL);
         duo("boiling_blood", "Photosynthesis", EMBER, BLOOD, .12, "Heal for {p} of all the Burn damage you deal.").gives(Tag.HEAL).wants(Tag.BURN);
         duo("grave_pact", "Waste Not", VOID, BLOOD, .05, "Kill outright at {p} more health, and each one that goes that way heals {p} of yours.").stat(Stat.EXECUTE, 1).gives(Tag.EXECUTE, Tag.HEAL);

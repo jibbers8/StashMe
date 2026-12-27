@@ -446,8 +446,10 @@ final class Hud {
 
     private static void title(int w, int h) {
         float age = ClientState.now() - ClientState.titleTick;
-        if (age < 0 || age > 64) return;
-        float alpha = age < 6 ? age / 6 : age > 46 ? 1 - (age - 46) / 18 : 1;
+        // On its own the second line is a sentence, and needs as long as it takes to read.
+        float end = ClientState.titleA.isEmpty() ? Math.max(64, 34 + 1.3f * ClientState.titleB.length()) : 64;
+        if (age < 0 || age > end) return;
+        float alpha = age < 6 ? age / 6 : age > end - 18 ? (end - age) / 18 : 1;
         float cx = w / 2f, y = h * .24f;
         // Between the edges of the map and its mirror image, so that nothing is written over it.
         float max = Math.max(w * .5f, w - 2 * (Draw.clamp(w * .17f, 58, 108) + 14));
@@ -459,8 +461,15 @@ final class Hud {
             y += 43;
         }
         if (b.isEmpty()) return;
-        float k = Draw.fit(b, max, a.isEmpty() ? 1.6f : 1.15f);
-        Draw.centered(b, cx, y, k, a.isEmpty() ? ClientState.titleColor : Draw.TALLOW, alpha);
+        float k = Math.max(1, Draw.fit(b, max, a.isEmpty() ? 1.6f : 1.15f));
+        // Lines of about the same length, rather than one word left over.
+        int lines = Draw.wrap(b, max + .5f, k).size();
+        float wide = lines == 1 ? max : Math.min(max, Draw.width(b, k) / lines * 1.12f);
+        if (Draw.wrap(b, wide + .5f, k).size() > lines) wide = max;
+        for (String line : Draw.wrap(b, wide + .5f, k)) {
+            Draw.centered(line, cx, y, k, a.isEmpty() ? ClientState.titleColor : Draw.TALLOW, alpha);
+            y += 11 * k;
+        }
     }
 
     private static void downed(State s, int w, int h) {

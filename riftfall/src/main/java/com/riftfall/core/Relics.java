@@ -33,7 +33,7 @@ public final class Relics {
         add("bandage", "Sticking Plasters", COMMON, "+20% healing received. Once a fight, falling below 30% health heals 5.", "The kind with dinosaurs. The knee they were for is a tree now.").stat(Stat.HEALING, .2).gives(Tag.HEAL);
         add("field_rations", "Meal Voucher", COMMON, "Clearing a room heals 5% of your max health and turns up 5 credit.", "Valid until the end of lunch. Nobody has called the end of lunch.").stat(Stat.ROOM_HEAL, .05).gives(Tag.HEAL, Tag.GOLD);
 
-        add("giant_slayer", "Strongly Worded Letter", RARE, "+25% damage to elites and bosses, and take 15% less from them.", "It opens with 'Dear Sir' and gets less polite from there.").stat(Stat.ELITE_DAMAGE, .25);
+        add("giant_slayer", "Very Stern Letter", RARE, "+25% damage to elites and bosses, and take 15% less from them.", "It opens with 'Dear Sir' and gets less polite from there.").stat(Stat.ELITE_DAMAGE, .25);
         add("winged_sandals", "Roller Skate", RARE, "+1 dash charge.", "One. The other went round the corner and is still going.").stat(Stat.DASH_CHARGES, 1).gives(Tag.DASH);
         add("wide_prism", "Megaphone", RARE, "+25% area. Blasts, sweeps and lightning all reach further.", "For clearing the beach. There used to be a beach.").stat(Stat.AREA, .25);
         add("war_drum", "Thermos Flask", RARE, "Your ultimate charges 30% faster, and using it heals 15% of your max health.", "Packed eleven years ago. Still too hot to drink.").stat(Stat.ULT_CHARGE, .3).gives(Tag.ULTIMATE, Tag.HEAL);

@@ -787,7 +787,7 @@ public final class Run {
         tasks.add(new Task(time + Math.max(1, ticks), fight, r));
     }
 
-    /** The great bell, struck n times. Each floor counts itself in: nine strokes for the ninth. */
+    /** One great note, n times. Each floor counts itself in: nine for the ninth. */
     void toll(int n, final float pitch) {
         for (int i = 0; i < n; i++)
             later(1 + i * 14, new Runnable() {
@@ -798,7 +798,7 @@ public final class Run {
             });
     }
 
-    /** Rings the bells a player has listened to, lowest first. A cleared room sounds like the build that cleared it. */
+    /** One note for each system a player carries, lowest first. A cleared room sounds like the build that cleared it. */
     void peal(final RunPlayer p) {
         TreeSet<Float> notes = new TreeSet<Float>();
         for (String id : p.build.boons().keySet()) {

@@ -339,7 +339,7 @@ public final class RunManager {
         switch (type) {
             case SHRINE:
                 rp.choice = null;
-                if (rp.pending.isEmpty()) tell(p, "You have already chosen.");
+                if (rp.pending.isEmpty()) tell(p, "Your cutting has already taken.");
                 else rp.openPending();
                 break;
             case SHOP: rp.open(Offers.shop(rp, room)); break;

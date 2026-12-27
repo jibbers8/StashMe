@@ -7,13 +7,13 @@ public enum MetaUpgrade {
     FLEET("Runners", 3, 40, 30, Stat.MOVE_SPEED, .03f, "+3% move speed"),
     GUARDED("Seed Coat", 4, 40, 30, Stat.ARMOR, .02f, "+2% armor"),
     PROSPECTOR("Cash Crop", 3, 35, 25, Stat.GOLD, .1f, "+10% credit"),
-    FORTUNATE("Four-Leaf", 4, 60, 45, Stat.LUCK, .1f, "+10% luck: rarer grafts, lost property and weapons"),
+    FORTUNATE("Four-Leaf", 4, 60, 45, Stat.LUCK, .1f, "+10% luck: rarer things on offer"),
     CLOCKWORK("Flower Clock", 3, 60, 50, Stat.COOLDOWN, .05f, "Skills recover 5% faster"),
-    MENDER("Aloe", 3, 50, 40, Stat.ROOM_HEAL, .02f, "Clearing a room heals 2% of max health"),
-    SECOND_WIND("Spare Bulb", 2, 120, 180, null, 1f, "+1 return from death each shift, at half health"),
+    MENDER("Aloe", 3, 50, 40, Stat.ROOM_HEAL, .02f, "Cleared rooms heal 2% max health"),
+    SECOND_WIND("Spare Bulb", 2, 120, 180, null, 1f, "+1 revival a shift, at half health"),
     HEAD_START("Seed Money", 3, 70, 60, null, 40f, "Start with 40 more credit"),
-    REROLL("Cross-Pollination", 3, 80, 60, null, 1f, "+1 change of grafts offered, each floor"),
-    HEIRLOOM("Heirloom Variety", 1, 250, 0, null, 1f, "Choose some lost property before you go down"),
+    REROLL("Cross-Pollination", 3, 80, 60, null, 1f, "+1 change of offer each floor"),
+    HEIRLOOM("Heirloom Variety", 1, 250, 0, null, 1f, "Choose lost property to start with"),
     ARSENAL("Tool Shed", 2, 100, 120, null, 1f, "Your starting weapon is +1 level");
 
     public final String label;

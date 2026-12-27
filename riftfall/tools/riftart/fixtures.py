@@ -294,15 +294,23 @@ def petal():
 def frames_arrow():
     """DOWN, in case there was any doubt."""
     out = []
-    for k in (0, 1, 2, 3):
+    for dy in (0, 1, 2, 3):
         c = Canvas(16).each(lambda x, y: TEAL[2]).frame(0, 0, 15, 15, TEAL[5], TEAL[0]).frame(1, 1, 14, 14, TEAL[3], TEAL[1])
-        for i, y0 in enumerate((2, 6, 10)):
-            lit = i == k
-            for j in range(4):
-                for x in (3 + j, 4 + j, 11 - j, 12 - j):
-                    c.set(x, y0 + j - (0 if j < 4 else 1), "#ffffff" if lit else TEAL[4])
+        c.rect(6, 2 + dy, 9, 6 + dy, "#ffffff")
+        for j in range(5):
+            c.rect(3 + j, 6 + dy + j, 12 - j, 6 + dy + j, "#ffffff")
         out.append(c)
     return out
+
+
+def calyx():
+    return Canvas(16).each(lambda x, y: LEAFY[2] if x % 5 == 0 else LEAFY[5] if x % 5 == 1 else LEAFY[3 + (y % 7 > 4)])
+
+
+def lily():
+    """The flower at the end of the fountain's neck."""
+    n = fractal("svc-lily", 16, (2, 8), (1, 1))
+    return Canvas(16).each(lambda x, y: PINK[1] if x % 6 == 0 else pick(PINK[1:5], .55 + (n(x, y) - .5) * .6 + (y % 8 - 3) * .05))
 
 
 def locker(number, shut=True):
@@ -345,7 +353,7 @@ STILL = {
     "svc_ochre": lambda: enamel("ochre", OCHRE, .24), "svc_cream": lambda: enamel("cream", CREAM, .2), "svc_teal": lambda: enamel("teal", TEAL, .18),
     "svc_help_sign": lambda: tag(["..oooooo..", ".oo....oo.", ".oo....oo.", "......oo..", "....ooo...", "....oo....", "..........", "....oo....", "....oo....", ".........."], LILAC, "hs", LILAC[2]),
     "svc_button": button, "svc_meter": meter_face, "svc_jacket": jacket, "svc_ticket": ticket, "svc_teeth": teeth, "svc_gum": gum, "svc_tongue": tongue,
-    "svc_lamp": lamp, "svc_stairwell": stairwell, "svc_petal": petal, "svc_case": case,
+    "svc_lamp": lamp, "svc_lily": lily, "svc_calyx": calyx, "svc_stairwell": stairwell, "svc_petal": petal, "svc_case": case,
     "svc_growlamp": lambda: Canvas(16).each(lambda x, y: "#ffe8f4" if y % 5 in (1, 2) else PINK[3]),
 }
 STILL.update({"svc_locker_%d" % k: (lambda k=k: locker(k)) for k in range(1, 7)})
@@ -443,20 +451,21 @@ def shop():
 
 def font():
     """The Drinking Fountain. The spout grew. It is as pleased with it as you are."""
-    m = _m("blue", "root", "concrete", "copper", "water", "pool", "sprig", "steel")
+    m = _m("blue", "root", "concrete", "copper", "water", "pool", "sprig", "steel", "lily", "calyx")
     m.octagon(0, 2, 8, "concrete", (0, 2), cap="concrete")
     m.octagon(2, 11, 4, "blue", (3, 12))
     m.tube(10.4, 16, 10.4, 1.6, "blue", "blue", (0, 5.6), top="blue")
     m.octagon(10, 14, 9.4, "blue", (8, 12), cap="pool", floor="blue", capr=9.4)
     for x, z, s in ((4.5, 10, 1), (11.5, 6, -1)):
         m.box((x - 1.2, 0, z - 1.2), (x + 1.2, 14, z + 1.2), "root", ("z", 22.5 * s, (x, 0, z)))
-    # Neck, bend and mouth, front to back.
-    m.box((6.6, 12, 15.4), (9.4, 27, 18.2), "root").box((6.6, 25, 8), (9.4, 27.8, 17), "root")
-    m.box((5, 21.4, 5), (11, 26, 11), {"down": "copper", "*": "copper"}).box((6.4, 26, 6.4), (9.6, 29, 9.6), "root")
-    for a, b, rot in (((4, 21.6, -3), (12, 21.6, 5), ("x", 22.5, (8, 21.6, 5))), ((4, 21.6, 11), (12, 21.6, 19), ("x", -22.5, (8, 21.6, 11))),
-                      ((11, 21.6, 4), (19, 21.6, 12), ("z", -22.5, (11, 21.6, 8))), ((-3, 21.6, 4), (5, 21.6, 12), ("z", 22.5, (5, 21.6, 8)))):
+    # Neck, bend, and the flower at the end of it.
+    m.box((6.4, 12, 15), (9.6, 30, 18.2), "root").box((6.4, 28, 8), (9.6, 31, 17), "root")
+    m.box((6, 25.4, 6), (10, 28.4, 10), "calyx").box((3, 23, 3), (13, 25.4, 13), {"down": "lily", "*": "lily"})
+    for a, b, rot in (((3, 24, -7), (13, 24, 3), ("x", 22.5, (8, 24, 3))), ((3, 24, 13), (13, 24, 23), ("x", -22.5, (8, 24, 13))),
+                      ((13, 24, 3), (23, 24, 13), ("z", 22.5, (13, 24, 8))), ((-7, 24, 3), (3, 24, 13), ("z", -22.5, (3, 24, 8)))):
         flat(m, a, b, PETAL, rot)
-    m.box((6.8, 14, 6.8), (9.2, 21.6, 9.2), "water", shade=False)
+    flat(m, (9.6, 24, 12), (17.6, 24, 20), LEAF, ("z", 22.5, (9.6, 24, 16)))
+    m.box((6.4, 14, 6.4), (9.6, 23, 9.6), "water", shade=False)
     flat(m, (13, 16.2, 9), (21, 16.2, 17), LEAF, ("z", -22.5, (13, 16.2, 13)))
     return m
 

@@ -114,7 +114,7 @@ public class BlockRift extends Block {
                 break;
             case PORTAL:
                 // Warm air, coming up from below.
-                w.spawnParticle(EnumParticleTypes.CLOUD, x + Math.cos(a) * .6, y + .3, z + Math.sin(a) * .6, 0, .06, 0);
+                if (r.nextInt(6) == 0) w.spawnParticle(EnumParticleTypes.CLOUD, x + Math.cos(a) * .6, y + .3, z + Math.sin(a) * .6, 0, .06, 0);
                 break;
             case SHRINE:
             case ALTAR:
