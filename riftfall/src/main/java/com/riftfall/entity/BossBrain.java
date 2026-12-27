@@ -11,7 +11,7 @@ import net.minecraft.util.EnumParticleTypes;
  * new ones in its second phase at half health. Every attack can be avoided by reading the floor.
  */
 public class BossBrain extends MobBrain {
-    private static final int RED = 0xFF3A2A, BONE = 0xE8E0C0, FIRE = 0xFF8020, VOID = 0xB050FF;
+    private static final int RED = 0xFF3A2A, BONE = 0xE8E0C0, FIRE = 0xFF8020, VOID = 0x9CCBD9;
 
     public int phase = 1;
     private int lastAttack = -1;
@@ -42,6 +42,10 @@ public class BossBrain extends MobBrain {
             default: return "It has found something to hit.";
         }
     }
+
+    /** Only ever staggered, and the marks on the floor stand. */
+    @Override
+    public void interrupted() {}
 
     @Override
     public void tick() {
@@ -84,21 +88,6 @@ public class BossBrain extends MobBrain {
             @Override
             public void run() {
                 if (!mob.isDead) strike(s, delay, color, mul, knock);
-            }
-        });
-    }
-
-    private void leapTo(final double x, final double z, final int ticks) {
-        double t = Math.max(1, ticks);
-        mob.motionY = .08 * t / 2;
-        // Air drag is roughly .91 per tick horizontally; this lands close, and the slam snaps to the marker anyway.
-        double k = (1 - .91) / (1 - Math.pow(.91, t));
-        mob.motionX = (x - mob.posX) * k;
-        mob.motionZ = (z - mob.posZ) * k;
-        run.later(ticks, new Runnable() {
-            @Override
-            public void run() {
-                if (!mob.isDead) mob.setPositionAndUpdate(x, fight.floorY(x, z), z);
             }
         });
     }
@@ -283,9 +272,6 @@ public class BossBrain extends MobBrain {
         sound("mob.wither.idle", .7f);
     }
 
-    private void face(float yaw) {
-        mob.rotationYaw = mob.renderYawOffset = mob.rotationYawHead = yaw;
-    }
 
     private double[] clampToArena(double x, double z) {
         double r = fight.arenaRadius() - 1;

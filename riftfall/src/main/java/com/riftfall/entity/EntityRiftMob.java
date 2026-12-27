@@ -11,8 +11,6 @@ import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.potion.PotionEffect;
@@ -32,7 +30,12 @@ import java.util.UUID;
 /** Any enemy in the Rift. Belongs to a {@link Fight}; one that has lost its fight removes itself. */
 public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditionalSpawnData {
     private static final int DW_FLAGS = 20;
-    public static final int F_WINDUP = 1, F_FROZEN = 2, F_BURNING = 4, F_CHILLED = 8, F_HEXED = 16, F_BLEEDING = 32, F_SHIELD = 64, F_WARDED = 128;
+    public static final int F_WINDUP = 1, F_FROZEN = 2, F_BURNING = 4, F_CHILLED = 8, F_HEXED = 16, F_BLEEDING = 32, F_SHIELD = 64, F_WARDED = 128,
+            F_STUNNED = 256, F_RUSH = 512, F_DOWN = 1024, F_ALOFT = 2048, F_HOLLOW = 1 << 24;
+    /** Four bits say which attack is winding up, eight say how many ticks it takes. */
+    private static final int MOVE_SHIFT = 12, TICKS_SHIFT = 16;
+    /** Everything has its own way of dying, and this long to do it. */
+    public static final int DEATH_TICKS = 34;
 
     public MobKind kind = MobKind.HUSK;
     public final Set<EliteTrait> traits = EnumSet.noneOf(EliteTrait.class);
@@ -48,6 +51,10 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public int wardTicks;
     public boolean champion;
     public boolean noSplit;
+    /** A Dead Ringer's double: worth nothing, and gone at a touch. */
+    public boolean hollow;
+    /** Ticks left of the entrance. Kept on both sides. */
+    public int arriving;
 
     // Status effects
     public int burnStacks, burnTicks, chillStacks, chillTicks, frozenTicks, stunTicks, bleedTicks, bleedStacks, hexTicks;
@@ -83,37 +90,14 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         applySize();
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(kind.health * healthMul);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(kind.speed);
-        getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(kind.cost >= 4 || kind.boss() || kind == MobKind.ANCHOR ? 1 : kind.cost >= 2.5f ? .5 : 0);
+        getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(kind.cost >= 4 || kind.boss() || kind == MobKind.ANCHOR || kind.hangs() ? 1 : kind.cost >= 2.5f ? .5 : 0);
         setHealth(getMaxHealth());
         if (getNavigator() instanceof PathNavigateGround) ((PathNavigateGround) getNavigator()).setAvoidsWater(true);
         brain = createBrain();
-        equip();
     }
 
     protected MobBrain createBrain() {
         return new MobBrain(this);
-    }
-
-    private void equip() {
-        switch (kind) {
-            case BONE_ARCHER: setCurrentItemOrArmor(0, new ItemStack(Items.bow)); break;
-            case NULL_SEER: setCurrentItemOrArmor(0, new ItemStack(Items.ender_eye)); break;
-            case GRAVEKNIGHT:
-                setCurrentItemOrArmor(0, new ItemStack(Items.iron_sword));
-                setCurrentItemOrArmor(4, new ItemStack(Items.iron_helmet));
-                setCurrentItemOrArmor(3, new ItemStack(Items.chainmail_chestplate));
-                break;
-            case ASHEN_GUARD:
-                setCurrentItemOrArmor(0, new ItemStack(Items.golden_sword));
-                setCurrentItemOrArmor(3, new ItemStack(Items.golden_chestplate));
-                break;
-            case DREADNOUGHT:
-                setCurrentItemOrArmor(0, new ItemStack(Items.diamond_axe));
-                setCurrentItemOrArmor(4, new ItemStack(Items.diamond_helmet));
-                setCurrentItemOrArmor(3, new ItemStack(Items.diamond_chestplate));
-                break;
-            default:
-        }
     }
 
     /** Turns this into an elite carrying the given traits. */
@@ -133,7 +117,12 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     }
 
     private void applySize() {
-        setSize(kind.width * kind.scale * sizeMul, kind.height * kind.scale * sizeMul);
+        setSize(kind.width * sizeMul, kind.height * sizeMul);
+    }
+
+    public void resize(float mul) {
+        sizeMul = mul;
+        applySize();
     }
 
     // ---- damage
@@ -155,7 +144,9 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     /** Removes health without invulnerability frames. Shields and wards apply first. Returns the health lost. */
     public float hurtDirect(EntityPlayerMP by, float amount) {
         if (isDead || getHealth() <= 0 || amount <= 0) return 0;
+        if (brain != null && brain.untouchable()) return 0;
         if (wardTicks > 0) amount *= .4f;
+        if (brain != null) amount *= brain.guard(by);
         if (shield > 0) {
             float s = Math.min(shield, amount);
             shield -= s;
@@ -174,7 +165,22 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void onDeath(DamageSource src) {
         boolean first = !dead;
         super.onDeath(src);
-        if (first && !worldObj.isRemote && run != null) Combat.onKill(run, this, src.getEntity());
+        if (first && !worldObj.isRemote && run != null && !hollow) Combat.onKill(run, this, src.getEntity());
+    }
+
+    @Override
+    protected void onDeathUpdate() {
+        deathTime++;
+        motionX *= .8;
+        motionZ *= .8;
+        if (worldObj.isRemote) MobFx.dying(this, rand);
+        else if (deathTime >= (kind == MobKind.ANCHOR ? 20 : DEATH_TICKS)) setDead();
+    }
+
+    /** What is falling apart should not stop a sword meant for the one behind it. */
+    @Override
+    public boolean canBeCollidedWith() {
+        return !isDead && getHealth() > 0 && !flag(F_ALOFT);
     }
 
     // ---- ticking
@@ -182,9 +188,11 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     @Override
     public void onLivingUpdate() {
         super.onLivingUpdate();
+        if (arriving > 0) arriving--;
         updateArmSwingProgress();
         if (worldObj.isRemote) {
             clientEffects();
+            if (getHealth() > 0) MobFx.living(this, rand);
             return;
         }
         if (fight == null || run == null || run.ended()) {
@@ -194,7 +202,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (getHealth() <= 0) return;
         tickStatus();
         if (wardTicks > 0) wardTicks--;
-        if (traits.contains(EliteTrait.MOLTEN) && ticksExisted % 24 == 0 && onGround) run.fireZone(null, posX, posZ, 1.4, 60, damage * .35f);
+        if (traits.contains(EliteTrait.MOLTEN) && ticksExisted % 24 == 0 && arriving <= 0) run.fireZone(null, posX, posZ, 1.4, 60, damage * .35f);
         if (traits.contains(EliteTrait.FRIGID) && ticksExisted % 20 == 0)
             for (RunPlayer p : run.fighters())
                 if (p.entity().getDistanceToEntity(this) < 5) p.entity().addPotionEffect(new PotionEffect(2, 30, 1, true, false));
@@ -239,6 +247,12 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (frozenTicks > 0 || stunTicks > 0) {
             getNavigator().clearPathEntity();
             motionX = motionZ = 0;
+            brain.interrupted();
+            return;
+        }
+        if (arriving > 0) {
+            getNavigator().clearPathEntity();
+            motionX = motionZ = 0;
             return;
         }
         brain.tick();
@@ -268,6 +282,15 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         return (dataWatcher.getWatchableObjectInt(DW_FLAGS) & f) != 0;
     }
 
+    /** Which attack is under way or was last made. Numbers are private to each enemy, see {@link MobBrain}. */
+    public int move() {
+        return dataWatcher.getWatchableObjectInt(DW_FLAGS) >> MOVE_SHIFT & 15;
+    }
+
+    public int windupTicks() {
+        return Math.max(1, dataWatcher.getWatchableObjectInt(DW_FLAGS) >> TICKS_SHIFT & 255);
+    }
+
     private void updateFlags() {
         int f = 0;
         if (brain != null && brain.windup > 0) f |= F_WINDUP;
@@ -278,6 +301,14 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (bleedTicks > 0) f |= F_BLEEDING;
         if (shield > 0) f |= F_SHIELD;
         if (wardTicks > 0) f |= F_WARDED;
+        if (stunTicks > 0) f |= F_STUNNED;
+        if (hollow) f |= F_HOLLOW;
+        if (brain != null) {
+            if (brain.rushing()) f |= F_RUSH;
+            if (brain.down > 0) f |= F_DOWN;
+            if (brain.aloft) f |= F_ALOFT;
+            f |= (brain.move & 15) << MOVE_SHIFT | Math.min(255, brain.windupTotal) << TICKS_SHIFT;
+        }
         dataWatcher.updateObject(DW_FLAGS, f);
     }
 
@@ -297,6 +328,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         b.writeByte(kind.ordinal());
         b.writeFloat(sizeMul);
         b.writeBoolean(champion);
+        b.writeByte(arriving);
         b.writeByte(traits.size());
         for (EliteTrait t : traits) b.writeByte(t.ordinal());
     }
@@ -306,6 +338,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         kind = MobKind.values()[b.readByte()];
         sizeMul = b.readFloat();
         champion = b.readBoolean();
+        arriving = b.readByte();
         int n = b.readByte();
         for (int i = 0; i < n; i++) traits.add(EliteTrait.values()[b.readByte()]);
         applySize();
@@ -329,7 +362,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     @Override
     protected boolean isMovementBlocked() {
-        return super.isMovementBlocked() || !worldObj.isRemote && (frozenTicks > 0 || stunTicks > 0 || kind == MobKind.ANCHOR);
+        return super.isMovementBlocked() || !worldObj.isRemote && (frozenTicks > 0 || stunTicks > 0 || arriving > 0 || kind == MobKind.ANCHOR);
     }
 
     @Override
@@ -337,7 +370,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     @Override
     public boolean canBePushed() {
-        return kind != MobKind.ANCHOR && !kind.boss();
+        return kind != MobKind.ANCHOR && !kind.boss() && getHealth() > 0;
     }
 
     @Override
@@ -362,41 +395,27 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     @Override
     protected float getSoundPitch() {
-        return super.getSoundPitch() * MathHelper.clamp_float(1.25f - .2f * kind.scale * sizeMul, .5f, 1.6f);
+        return super.getSoundPitch() * MathHelper.clamp_float(1.25f - .2f * sizeMul, .5f, 1.6f);
     }
 
     @Override
     protected String getLivingSound() {
-        return voice("say", "mob.zombie.say");
+        return arriving > 0 ? null : MobFx.voice(kind, MobFx.SAY);
     }
 
     @Override
     protected String getHurtSound() {
-        return voice("hurt", "mob.zombie.hurt");
+        return MobFx.voice(kind, MobFx.HURT);
     }
 
     @Override
     protected String getDeathSound() {
-        return voice("death", "mob.zombie.death");
+        return MobFx.voice(kind, MobFx.DEATH);
     }
 
-    private String voice(String what, String fallback) {
-        boolean say = what.equals("say");
-        switch (kind.look) {
-            case SKELETON:
-            case GRAVEWARDEN: return "mob.skeleton." + what;
-            case CREEPER: return say ? null : "mob.creeper." + (what.equals("hurt") ? "say" : what);
-            case SPIDER: return what.equals("death") ? "mob.spider.death" : "mob.spider.say";
-            case BLAZE: return say ? "mob.blaze.breathe" : what.equals("hurt") ? "mob.blaze.hit" : "mob.blaze.death";
-            case GOLEM:
-            case FORGEMASTER: return say ? null : "mob.irongolem." + (what.equals("hurt") ? "hit" : "death");
-            case ENDERMAN: return what.equals("say") ? "mob.endermen.idle" : "mob.endermen." + (what.equals("hurt") ? "hit" : "death");
-            case ENDERMITE:
-            case SILVERFISH: return "mob.silverfish." + (what.equals("death") ? "kill" : what.equals("hurt") ? "hit" : "say");
-            case SOVEREIGN: return what.equals("say") ? "mob.wither.idle" : "mob.wither." + what;
-            case ANCHOR: return say ? null : "dig.glass";
-            case WITCH: return say ? "mob.villager.idle" : "mob.villager." + (what.equals("hurt") ? "hit" : "death");
-            default: return fallback;
-        }
+    @Override
+    protected void playStepSound(net.minecraft.util.BlockPos pos, net.minecraft.block.Block block) {
+        String s = MobFx.voice(kind, MobFx.STEP);
+        if (s != null) playSound(s, kind.cost >= 4 ? .5f : .18f, (kind.cost >= 2.5f ? .6f : 1) * (.9f + rand.nextFloat() * .2f));
     }
 }

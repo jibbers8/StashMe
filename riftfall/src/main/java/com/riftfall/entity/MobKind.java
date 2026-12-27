@@ -4,47 +4,42 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Every enemy, as data. Behaviour lives in {@link MobBrain}, looks in the client renderer. */
+/** Every enemy, as data. Behaviour lives in {@link MobBrain}, bodies in tools/riftart/mobs.py and movement in the client renderer. */
 public enum MobKind {
     // Act 1
-    HUSK("Drowned Parishioner", Look.ZOMBIE, "zombie/zombie", 0xB8C8A0, .6f, 1.95f, 1f, 18, 4, .25, 1f, 0, Behavior.MELEE),
-    BONE_ARCHER("Churchyard Watch", Look.SKELETON, "skeleton/skeleton", 0xFFFFFF, .6f, 1.95f, 1f, 13, 4, .24, 1.5f, 0, Behavior.SHOOTER),
-    BLASTLING("Bloat", Look.CREEPER, "creeper/creeper", 0xA8FFA0, .6f, 1.7f, .8f, 12, 9, .29, 1.5f, 0, Behavior.BOMBER),
-    WEAVER("Vault Spider", Look.SPIDER, "spider/spider", 0x9FB0C8, 1.2f, .9f, .85f, 13, 3, .31, 1f, 0, Behavior.LEAPER),
-    GRAVEKNIGHT("Walking Effigy", Look.ZOMBIE, "zombie/zombie", 0x8894B0, .6f, 1.95f, 1.25f, 34, 7, .23, 2.6f, 0, Behavior.CHARGER),
-    CULTIST("Chorister", Look.WITCH, "witch", 0xB090E0, .6f, 1.95f, 1f, 20, 6, .22, 2.4f, 0, Behavior.CASTER),
+    HUSK("Drowned Parishioner", .7f, 1.7f, 18, 4, .25, 1f, 0, 34, Behavior.MELEE),
+    BONE_ARCHER("Churchyard Watch", .85f, 2.1f, 13, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
+    BLASTLING("Bloat", .95f, 1.7f, 12, 9, .27, 1.5f, 0, 30, Behavior.BOMBER),
+    WEAVER("Vault Spider", .98f, 1.1f, 13, 3, .31, 1f, 0, 28, Behavior.LEAPER),
+    GRAVEKNIGHT("Walking Effigy", .95f, 2.4f, 36, 7, .20, 2.6f, 0, 36, Behavior.CHARGER),
+    CULTIST("Chorister", .85f, 2.3f, 20, 5, .22, 2.4f, 0, 34, Behavior.CASTER),
     // Act 2
-    EMBERLING("Clinker", Look.SILVERFISH, "silverfish", 0xFF8A3C, .6f, .5f, 1.8f, 8, 3, .36, .6f, 1, Behavior.MELEE),
-    ASHEN_GUARD("Stoker", Look.ZOMBIE, "zombie_pigman", 0xFFB090, .6f, 1.95f, 1.15f, 28, 6, .25, 2f, 1, Behavior.CHARGER),
-    CINDERMAGE("Bellows-Wight", Look.BLAZE, "blaze", 0xFFFFFF, .6f, 1.8f, 1f, 18, 4, .24, 2f, 1, Behavior.SHOOTER),
-    SLAGBOMB("Bad Pour", Look.CREEPER, "creeper/creeper", 0xFF7040, .6f, 1.7f, .95f, 16, 11, .30, 1.6f, 1, Behavior.BOMBER),
-    FORGE_GOLEM("Mould-Man", Look.GOLEM, "iron_golem", 0xFF9A70, 1.3f, 2.7f, .9f, 62, 10, .21, 4f, 1, Behavior.SLAMMER),
-    FLAMECALLER("Tapster", Look.WITCH, "witch", 0xFF9060, .6f, 1.95f, 1.05f, 24, 5, .22, 3f, 1, Behavior.SUMMONER),
+    EMBERLING("Clinker", .8f, .8f, 8, 3, .34, .6f, 1, 24, Behavior.MELEE),
+    ASHEN_GUARD("Stoker", .98f, 2f, 30, 6, .24, 2f, 1, 32, Behavior.CHARGER),
+    CINDERMAGE("Bellows-Wight", .9f, 1.5f, 18, 4, .24, 2f, 1, 30, Behavior.SHOOTER),
+    SLAGBOMB("Bad Pour", .98f, 1.2f, 16, 11, .24, 1.6f, 1, 32, Behavior.BOMBER),
+    FORGE_GOLEM("Mould-Man", 1.25f, 2.6f, 62, 10, .21, 4f, 1, 40, Behavior.SLAMMER),
+    FLAMECALLER("Tapster", .98f, 2f, 26, 5, .21, 3f, 1, 34, Behavior.SUMMONER),
     // Act 3
-    VOIDLING("Deathwatch Beetle", Look.ENDERMITE, "endermite", 0xC080FF, .5f, .4f, 2f, 9, 3, .37, .6f, 2, Behavior.MELEE),
-    STALKER("Steeplejack", Look.ENDERMAN, "enderman/enderman", 0xC8A0FF, .6f, 2.8f, .85f, 24, 6, .30, 2f, 2, Behavior.BLINKER),
-    NULL_SEER("Dead Ringer", Look.SKELETON, "skeleton/wither_skeleton", 0xB080FF, .6f, 1.95f, 1f, 18, 4, .24, 2f, 2, Behavior.SHOOTER),
-    HERALD("Deacon", Look.WITCH, "witch", 0x70E0E0, .6f, 1.95f, 1.15f, 26, 4, .24, 3f, 2, Behavior.WARDER),
-    SENTINEL("Gargoyle", Look.GOLEM, "iron_golem", 0x9A80E0, 1.3f, 2.7f, 1f, 66, 11, .22, 4f, 2, Behavior.SLAMMER),
-    DREADNOUGHT("Counterweight", Look.SKELETON, "skeleton/wither_skeleton", 0xE0A0C0, .6f, 1.95f, 1.45f, 44, 9, .25, 3.2f, 2, Behavior.CHARGER),
+    VOIDLING("Deathwatch Beetle", .85f, .7f, 9, 3, .36, .6f, 2, 24, Behavior.MELEE),
+    STALKER("Steeplejack", .85f, 2f, 24, 6, .28, 2f, 2, 30, Behavior.BLINKER),
+    NULL_SEER("Dead Ringer", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
+    HERALD("Deacon", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
+    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 11, .22, 4f, 2, 30, Behavior.SLAMMER),
+    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 9, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
-    ANCHOR("Cracked Bell", Look.ANCHOR, null, 0xFFFFFF, 1.2f, 2f, 1f, 38, 0, 0, 0f, -1, Behavior.ANCHOR),
+    ANCHOR("Cracked Bell", 1.2f, 2f, 38, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
-    GRAVEWARDEN("The Sexton, still keeping the hours", Look.GRAVEWARDEN, null, 0xFFFFFF, 1.4f, 4f, 1f, 420, 8, .24, 0f, -1, Behavior.BOSS),
-    FORGEMASTER("The Founder, who poured himself in after it", Look.FORGEMASTER, null, 0xFFFFFF, 1.9f, 4.2f, 1f, 560, 9, .22, 0f, -1, Behavior.BOSS),
-    SOVEREIGN("The Tongue, a long time alone", Look.SOVEREIGN, null, 0xFFFFFF, 1.4f, 4.4f, 1f, 720, 9, .26, 0f, -1, Behavior.BOSS);
+    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 420, 8, .24, 0f, -1, 0, Behavior.BOSS),
+    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 560, 9, .22, 0f, -1, 0, Behavior.BOSS),
+    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 720, 9, .26, 0f, -1, 0, Behavior.BOSS);
 
-    public enum Look { ZOMBIE, SKELETON, CREEPER, SPIDER, BLAZE, WITCH, GOLEM, ENDERMAN, ENDERMITE, SILVERFISH, ANCHOR, GRAVEWARDEN, FORGEMASTER, SOVEREIGN }
-
+    /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }
 
     public final String label;
-    public final Look look;
-    public final String texture;
-    public final int tint;
     public final float width;
     public final float height;
-    public final float scale;
     public final float health;
     public final float damage;
     public final double speed;
@@ -52,23 +47,36 @@ public enum MobKind {
     public final float cost;
     /** Act the enemy belongs to, or -1 when it is only placed by hand. */
     public final int act;
+    /** Ticks it takes to climb, drop or pour into the room. It can be hurt from the start and does nothing until the end. */
+    public final int arrive;
     public final Behavior behavior;
 
-    MobKind(String label, Look look, String texture, int tint, float width, float height, float scale, float health, float damage,
-            double speed, float cost, int act, Behavior behavior) {
+    MobKind(String label, float width, float height, float health, float damage, double speed, float cost, int act, int arrive, Behavior behavior) {
         this.label = label;
-        this.look = look;
-        this.texture = texture;
-        this.tint = tint;
         this.width = width;
         this.height = height;
-        this.scale = scale;
         this.health = health;
         this.damage = damage;
         this.speed = speed;
         this.cost = cost;
         this.act = act;
+        this.arrive = arrive;
         this.behavior = behavior;
+    }
+
+    /** Name of its model and texture files. */
+    public String id() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Hangs from a rope or chain that goes up out of sight. */
+    public boolean hangs() {
+        return this == NULL_SEER || this == DREADNOUGHT;
+    }
+
+    /** Light enough to be batted about. */
+    public boolean floats() {
+        return this == BLASTLING;
     }
 
     public boolean boss() {

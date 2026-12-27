@@ -9,6 +9,7 @@ import com.riftfall.core.Scaling;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.entity.MobFx;
 import com.riftfall.entity.MobKind;
 import com.riftfall.world.RoomBuilder;
 
@@ -125,28 +126,20 @@ public final class Fight {
         arrive(kind, s[0], s[1], null, false);
     }
 
-    /** Appears immediately, beside whoever called it. */
-    public void spawnAt(MobKind kind, double x, double z) {
+    /** Beside whoever called it. Null when the fight is already over. */
+    public EntityRiftMob spawnAt(MobKind kind, double x, double z) {
         if (!standable(x, z)) {
             double[] s = spot(4);
             x = s[0];
             z = s[1];
         }
-        create(kind, x, z, null, false);
+        return create(kind, x, z, null, false);
     }
 
-    /** Opens a portal, then delivers the enemy a second later. */
+    /** Sends for an enemy. A wave comes in over a second rather than all on the same tick; the entrance itself is the enemy's own. */
     private void arrive(final MobKind kind, final double x, final double z, final Set<EliteTrait> traits, final boolean champion) {
         arriving++;
-        for (int i = 0; i < 4; i++)
-            run.later(i * 5, new Runnable() {
-                @Override
-                public void run() {
-                    run.world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, x, floorY(x, z) + .4, z, 10, .3, .3, .3, .02);
-                    run.world().spawnParticle(EnumParticleTypes.SPELL_WITCH, x, floorY(x, z) + .1, z, 4, .4, .05, .4, 0);
-                }
-            });
-        run.later(20, new Runnable() {
+        run.later(1 + rand.nextInt(16), new Runnable() {
             @Override
             public void run() {
                 arriving--;
@@ -165,10 +158,16 @@ public final class Fight {
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
         m.champion = champion;
-        m.setLocationAndAngles(x, floorY(x, z), z, rand.nextFloat() * 360, 0);
+        m.arriving = kind.arrive;
+        // Facing whoever it came for, so nobody is met by a back.
+        RunPlayer near = run.nearest(x, z, 64);
+        float yaw = near == null ? rand.nextFloat() * 360 : (float) Math.toDegrees(Math.atan2(x - near.entity().posX, near.entity().posZ - z));
+        m.setLocationAndAngles(x, floorY(x, z), z, yaw, 0);
+        m.renderYawOffset = m.rotationYawHead = yaw;
         run.world().spawnEntityInWorld(m);
         mobs.add(m);
-        run.world().playSoundAtEntity(m, "mob.endermen.portal", .4f, .7f + rand.nextFloat() * .3f);
+        String sound = MobFx.voice(kind, MobFx.ARRIVE);
+        if (sound != null) run.world().playSoundAtEntity(m, sound, .7f, .85f + rand.nextFloat() * .3f);
         return m;
     }
 
@@ -177,7 +176,8 @@ public final class Fight {
             EntityRiftMob m = create(dead.kind, dead.posX + i * .6, dead.posZ, EnumSet.noneOf(EliteTrait.class), false);
             if (m == null) return;
             m.noSplit = true;
-            m.sizeMul = .7f;
+            m.arriving = 0;
+            m.resize(.7f);
             m.setHealth(m.getMaxHealth() * .4f);
         }
     }
@@ -219,7 +219,7 @@ public final class Fight {
             MobKind k = MobKind.bossOf(run.act());
             key = create(k, centerX(), centerZ() - 6, null, true);
             if (run.pacts[Pact.EXTREMITY.ordinal()] > 0) ((com.riftfall.entity.BossBrain) key.brain).enrage();
-            run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xFF2E4D);
+            run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);
             run.world().playSoundEffect(centerX(), floorY(), centerZ(), Riftfall.ID + ":toll", 3f, .5f);
             return;
         }
@@ -322,8 +322,8 @@ public final class Fight {
         over = true;
         for (EntityRiftMob m : mobs()) {
             if (m.isDead || m.getHealth() <= 0) continue;
-            run.world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, m.posX, m.posY + m.height / 2, m.posZ, 12, .3, .5, .3, .02);
-            m.setDead();
+            // Falls apart in its own way, but nobody is paid for it.
+            m.setHealth(0);
         }
         mobs.clear();
         run.fightWon(this);
