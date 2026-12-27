@@ -226,7 +226,8 @@ public final class Run {
 
     void enterFloor(int n) {
         while (!toClear.isEmpty()) RoomBuilder.clear(world(), toClear.poll());
-        if (layout != null) for (Room r : layout.rooms) toClear.add(centerOf(r));
+        // Floors take turns in two places. One that lands where the last one stood is simply built over it.
+        if (layout != null && (n - floor) % 2 != 0) for (Room r : layout.rooms) toClear.add(centerOf(r));
         toBuild.clear();
         tasks.clear();
         zones.clear();

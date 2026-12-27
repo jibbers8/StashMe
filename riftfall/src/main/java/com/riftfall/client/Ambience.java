@@ -1,8 +1,10 @@
 package com.riftfall.client;
 
 import com.riftfall.Riftfall;
+import com.riftfall.block.BlockFurniture;
 import com.riftfall.client.Scenery.Mark;
 import com.riftfall.client.Scenery.Patch;
+import com.riftfall.core.Furniture;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -14,6 +16,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -113,6 +116,9 @@ public final class Ambience {
         embers();
         for (int i = rings.size() - 1; i >= 0; i--) if (++rings.get(i).age > 26) rings.remove(i);
         sounds(w, x, y, z, act);
+        MovingObjectPosition at = mc.objectMouseOver;
+        if (ClientState.tick % 10 == 0 && at != null && at.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && BlockFurniture.type(w.getBlockState(at.getBlockPos())) == Furniture.SALLY)
+            mc.ingameGUI.setRecordPlaying("Right-click to ring. It stuns whatever is near.", false);
     }
 
     private void near(List<BlockPos> to, Mark m, double x, double y, double z, double range, int most) {
