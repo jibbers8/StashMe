@@ -51,7 +51,17 @@ public class RiftTeleporter extends Teleporter {
             server.getConfigurationManager().transferPlayerToDimension(p, dim, new RiftTeleporter(server.worldServerForDimension(dim), x, y, z, yaw));
             p.playerNetServerHandler.sendPacket(new S1FPacketSetExperience(p.experience, p.experienceTotal, p.experienceLevel));
         }
-        p.playerNetServerHandler.setPlayerLocation(x, y, z, yaw, 0f);
+        move(p, x, y, z, yaw, 0f);
         p.fallDistance = 0;
+    }
+
+    /**
+     * Sets a player down somewhere far off. The chunk they left still lists them until the world next ticks them, and it
+     * may be unloaded before that, taking them out of the world with it: they would stand in the dark, never updated
+     * again. So they change chunks here and now.
+     */
+    public static void move(EntityPlayerMP p, double x, double y, double z, float yaw, float pitch) {
+        p.playerNetServerHandler.setPlayerLocation(x, y, z, yaw, pitch);
+        p.worldObj.updateEntityWithOptionalForce(p, false);
     }
 }

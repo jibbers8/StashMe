@@ -434,7 +434,7 @@ public final class Run {
         if (e.posY < RoomBuilder.Y - 11 || r == null) {
             Room back = fight != null ? fight.room : r != null ? r : layout.start();
             double[] at = entrance(back);
-            e.playerNetServerHandler.setPlayerLocation(at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
+            RiftTeleporter.move(e, at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
             e.motionY = 0;
             e.fallDistance = 0;
             if (!p.downed) {
@@ -469,7 +469,7 @@ public final class Run {
     private void pullIn(RunPlayer p) {
         double[] at = entrance(fight.room);
         EntityPlayerMP e = p.entity();
-        e.playerNetServerHandler.setPlayerLocation(at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
+        RiftTeleporter.move(e, at[0], floorY(), at[1], e.rotationYaw, e.rotationPitch);
         p.invuln = Math.max(p.invuln, 30);
     }
 
