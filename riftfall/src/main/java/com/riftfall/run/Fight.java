@@ -4,6 +4,7 @@ import com.riftfall.Riftfall;
 import com.riftfall.core.Objective;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Room;
+import com.riftfall.core.RoomPlan;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
 import com.riftfall.entity.EliteTrait;
@@ -94,9 +95,12 @@ public final class Fight {
 
     /** Returns strays to the floor, so nothing can be knocked out of reach and stall the room. */
     public void contain(EntityRiftMob m) {
-        if (inside(m.posX, m.posZ, -.8) && (m.posY > floorY(m.posX, m.posZ) - 3
-                || run.plan(room).ground((int) Math.floor(m.posX) - center.getX(), (int) Math.floor(m.posY) - RoomBuilder.Y, (int) Math.floor(m.posZ) - center.getZ()))) return;
-        double[] s = spot(3);
+        RoomPlan p = run.plan(room);
+        int x = (int) Math.floor(m.posX) - center.getX(), y = (int) Math.floor(m.posY + .01) - RoomBuilder.Y, z = (int) Math.floor(m.posZ) - center.getZ();
+        // A shove or a long fall can leave one inside the stone, where nobody could ever reach it.
+        boolean buried = RoomPlan.solid(p.at(x, y, z)) && RoomPlan.solid(p.at(x, y + 1, z));
+        if (!buried && inside(m.posX, m.posZ, -.8) && (m.posY > floorY(m.posX, m.posZ) - 3 || p.ground(x, y, z))) return;
+        double[] s = buried && standable(m.posX, m.posZ) ? new double[]{m.posX, m.posZ} : spot(3);
         m.motionX = m.motionY = m.motionZ = 0;
         m.setPositionAndUpdate(s[0], floorY(s[0], s[1]), s[1]);
     }

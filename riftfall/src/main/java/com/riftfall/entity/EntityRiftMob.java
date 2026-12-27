@@ -295,7 +295,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (!isCollidedHorizontally || getNavigator().noPath()) snagged = 0;
         else {
             if (++snagged == 4) ((RiftNavigator) getNavigator()).careful();
-            if (snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
+            // Higher than a jump, which falls just short from a bench to the side of a stair.
+            if (snagged % 8 == 0 && onGround) motionY = .5;
         }
     }
 
