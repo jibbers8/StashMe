@@ -87,7 +87,7 @@ final class Figure {
                 set(idle[ARM_R], -.2f, 0, .12f);
                 // Presents arms, holds it a moment too long, and stands easy.
                 float up = ease(a / 9) * (1 - ease((a - 46) / 12));
-                set(busy[ARM_R], -.2f - 1.35f * up, -.42f * up, .12f);
+                set(busy[ARM_R], -.2f - 1.35f * up, .14f * up, .12f);
                 set(busy[ARM_L], .5f, 0, .32f);
                 set(busy[HEAD], -.12f * up, 0, 0);
                 lift = .6f * up;

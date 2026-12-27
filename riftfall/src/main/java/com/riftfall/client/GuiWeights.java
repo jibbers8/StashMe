@@ -57,7 +57,7 @@ final class GuiWeights extends Page {
             Draw.plate(x, y, WIDE, TALL, rank > 0);
             Icons.pact(p, x + 8, y + 11, 16);
             Draw.fitted(p.label, x + 30, y + 6, 106, 1, rank > 0 ? Draw.BRASS : Draw.TALLOW);
-            Draw.paragraph(p.text, x + 30, y + 16, 112, Draw.wrap(p.text, 112, .8f).size() > 2 ? .68f : .8f, Draw.ASH);
+            Draw.paragraph(p.text, x + 30, y + 16, 106, Draw.wrap(p.text, 106, .8f).size() > 2 ? .68f : .8f, Draw.ASH);
             Draw.centered(rank + "/" + p.maxRank, x + WIDE - 33, y + 15, .9f, rank > 0 ? Draw.BRASS : Draw.ASH, 1);
         }
     }
