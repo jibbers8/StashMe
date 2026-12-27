@@ -5,10 +5,7 @@ import com.riftfall.run.Arms;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.model.ModelPlayer;
-import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -27,7 +24,6 @@ import org.lwjgl.util.glu.Project;
 public final class FirstPerson implements Trail.Placer {
     private static final float[] AT = new float[3];
     private final Minecraft mc = Minecraft.getMinecraft();
-    private ModelPlayer broad, slim;
 
     @SubscribeEvent
     public void onCamera(EntityViewRenderEvent.CameraSetup e) {
@@ -105,12 +101,12 @@ public final class FirstPerson implements Trail.Placer {
         Pose r = h.right();
         GlStateManager.pushMatrix();
         GlStateManager.rotate(-r.v[6], 0, 1, 0);
-        one(p, h, k, r, scale, s, tier, k.leftHanded());
+        one(p, h, k, r, scale, tier, k.leftHanded());
         if (k.twoHanded() && !h.away) {
             r.point(k.up(k.other) * k.near, 0, AT);
             // Overhead it would lie right across the view, so it slips out of the corner of the eye instead.
             float x = r.v[0] + AT[0], y = r.v[1] + AT[1], up = Math.max(0, Math.min(1, (y + .15f) / .3f));
-            if (up < 1) arm(p, x + (-1.1f - x) * up, y + (-1 - y) * up, r.v[2] + AT[2], true);
+            if (up < 1) Grip.draw(p, r, x + (-1.1f - x) * up, y + (-1 - y) * up, r.v[2] + AT[2], true, true);
         }
         // The hand on a bowstring comes back to the cheek, too near the eye to be anything but in the way, so it is left out.
         GlStateManager.popMatrix();
@@ -118,7 +114,7 @@ public final class FirstPerson implements Trail.Placer {
             Pose l = h.left();
             GlStateManager.pushMatrix();
             GlStateManager.rotate(-l.v[6], 0, 1, 0);
-            one(p, h, k, l, scale, s, tier, true);
+            one(p, h, k, l, scale, tier, true);
             GlStateManager.popMatrix();
             Trail.draw(h, k, scale, true, this);
         }
@@ -127,17 +123,17 @@ public final class FirstPerson implements Trail.Placer {
         RenderHelper.disableStandardItemLighting();
     }
 
-    private void one(EntityPlayerSP p, Hands h, Look k, Pose o, float scale, ItemStack s, int tier, boolean left) {
-        arm(p, o.v[0], o.v[1], o.v[2], left);
+    private void one(EntityPlayerSP p, Hands h, Look k, Pose o, float scale, int tier, boolean left) {
+        Grip.draw(p, o, o.v[0], o.v[1], o.v[2], left, false);
         if (h.away) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(o.v[0], o.v[1], o.v[2]);
         GlStateManager.pushMatrix();
         o.rotate();
-        k.draw(s, tier, scale);
-        if (k == Look.GALEBOW) Props.bow(h, k, scale, s);
+        k.draw(h, tier, scale);
+        if (k == Look.GALEBOW) Props.bow(h, scale);
         GlStateManager.popMatrix();
-        Props.lights(h, k, o, scale, 0, 0);
+        Props.lights(h, k, o, scale, tier, 0, 0);
         GlStateManager.popMatrix();
     }
 
@@ -146,47 +142,5 @@ public final class FirstPerson implements Trail.Placer {
         out[0] = p.v[0];
         out[1] = p.v[1];
         out[2] = p.v[2];
-    }
-
-    /** The player's own arm, from a shoulder somewhere off screen to the hand at x, y, z. */
-    private void arm(AbstractClientPlayer p, float x, float y, float z, boolean left) {
-        float u = .055f;
-        if (p.isInvisible()) return;
-        boolean thin = p.getSkinType().equals("slim");
-        if (broad == null) {
-            broad = new ModelPlayer(0, false);
-            slim = new ModelPlayer(0, true);
-        }
-        ModelPlayer m = thin ? slim : broad;
-        ModelRenderer arm = left ? m.bipedLeftArm : m.bipedRightArm, sleeve = left ? m.bipedLeftArmwear : m.bipedRightArmwear;
-        // It comes up from below rather than from beside the eye, and a raised arm swings wide: an elbow must never fill the screen.
-        float wide = .42f + Math.max(0, y + .35f) * .75f, sx = left ? -wide : wide, dx = x - sx, dy = y + 1.15f, dz = z + .3f, d = MathHelper.sqrt_float(dx * dx + dy * dy + dz * dz);
-        mc.getTextureManager().bindTexture(p.getLocationSkin());
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y, z);
-        // Point +y of the arm, which runs shoulder to hand, along the way it reaches.
-        GlStateManager.rotate((float) Math.toDegrees(Math.atan2(dx, dz)), 0, 1, 0);
-        GlStateManager.rotate((float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dy / d)))), 1, 0, 0);
-        GlStateManager.rotate(left ? 90 : -90, 0, 1, 0);
-        // Far enough back that the shoulder is always out of sight.
-        GlStateManager.scale(1, Math.max(1, d / (u * 11.3f)), 1);
-        // The box runs from two above its pivot to ten below; the grip closes a pixel and a half short of the end.
-        GlStateManager.translate((left ? -1 : 1) * u, -8.6f * u, 0);
-        GlStateManager.disableCull();
-        still(arm);
-        still(sleeve);
-        arm.render(u);
-        if (p.isWearing(left ? net.minecraft.entity.player.EnumPlayerModelParts.LEFT_SLEEVE : net.minecraft.entity.player.EnumPlayerModelParts.RIGHT_SLEEVE)) {
-            GlStateManager.enableBlend();
-            sleeve.render(u);
-            GlStateManager.disableBlend();
-        }
-        GlStateManager.enableCull();
-        GlStateManager.popMatrix();
-    }
-
-    private static void still(ModelRenderer r) {
-        r.rotationPointX = r.rotationPointY = r.rotationPointZ = 0;
-        r.rotateAngleX = r.rotateAngleY = r.rotateAngleZ = 0;
     }
 }

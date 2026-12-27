@@ -1,7 +1,0 @@
-{
-  "parent": "riftfall:item/galebow_stave",
-  "textures": {
-    "t": "riftfall:items/galebow_stave_3",
-    "particle": "riftfall:items/galebow_stave_3"
-  }
-}

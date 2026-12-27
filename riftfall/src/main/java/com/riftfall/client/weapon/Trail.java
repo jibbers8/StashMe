@@ -52,8 +52,8 @@ final class Trail {
                 set(NEXT, 3, p, HAND[0] + A[0], HAND[1] + A[1] - half, HAND[2] + A[2]);
             } else {
                 float mid = k.to - (k.to - k.from) * Math.min(1, .55f * k.sweep);
-                p.point((mid - k.grip) * scale / 16, (k.edge - 8) * scale / 32, A);
-                p.point((k.to - k.grip) * scale / 16, (k.edge - 8) * scale / 24, B);
+                p.point((mid - k.grip) * scale / 16, k.edge * scale / 24, A);
+                p.point((k.to - k.grip) * scale / 16, k.edge * scale / 16, B);
                 set(NEXT, 0, p, HAND[0] + A[0], HAND[1] + A[1], HAND[2] + A[2]);
                 set(NEXT, 3, p, HAND[0] + B[0], HAND[1] + B[1], HAND[2] + B[2]);
             }

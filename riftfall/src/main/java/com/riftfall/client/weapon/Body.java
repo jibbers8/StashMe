@@ -183,7 +183,7 @@ final class Body {
             POSE.point(k.up(k.other), 0, TIP);
             reach(RIGHT_AT[0] + TIP[0], RIGHT_AT[1] + TIP[1], RIGHT_AT[2] + TIP[2], -side, t, LEFT_AT);
         } else if (k == Look.GALEBOW && h.holding()) {
-            POSE.point(0, (Props.STRING - 8 + Props.pull(h)) * k.scale / 16, TIP);
+            POSE.point(0, (Props.STRING + Props.pull(h)) * k.scale / 16, TIP);
             reach(RIGHT_AT[0] + TIP[0], RIGHT_AT[1] + TIP[1], RIGHT_AT[2] + TIP[2], -side, t, LEFT_AT);
         } else {
             // Free to swing with the walk, but the shoulder still goes with the body.
@@ -239,10 +239,10 @@ final class Body {
             GlStateManager.translate(0, EYE, 0);
             GlStateManager.pushMatrix();
             GlStateManager.rotate(-POSE.v[6], 0, 1, 0);
-            one(e, h, k, POSE, RIGHT_AT, s, tier, partial, headPitch);
+            one(e, h, k, POSE, RIGHT_AT, tier, partial, headPitch);
             if (k == Look.TWIN_FANGS) {
                 reach(LEFT.v[0], LEFT.v[1], LEFT.v[2], -1, t, LEFT_AT);
-                one(e, h, k, LEFT, LEFT_AT, s, tier, partial, headPitch);
+                one(e, h, k, LEFT, LEFT_AT, tier, partial, headPitch);
             }
             GlStateManager.popMatrix();
             pitch = headPitch;
@@ -256,20 +256,20 @@ final class Body {
             GlStateManager.popMatrix();
         }
 
-        private void one(EntityLivingBase e, Hands h, Look k, Pose p, float[] hand, ItemStack s, int tier, float partial, float headPitch) {
+        private void one(EntityLivingBase e, Hands h, Look k, Pose p, float[] hand, int tier, float partial, float headPitch) {
             float scale = k.scale * GROWN;
             GlStateManager.pushMatrix();
             GlStateManager.translate(hand[0], hand[1], hand[2]);
             GlStateManager.pushMatrix();
             p.rotate();
-            k.draw(s, tier, scale);
-            if (k == Look.GALEBOW) Props.bow(h, k, scale, s);
+            k.draw(h, tier, scale);
+            if (k == Look.GALEBOW) Props.bow(h, scale);
             GlStateManager.popMatrix();
             // Lights turn to the viewer: undo the body's own heading, then take the camera's.
             RenderManager m = Minecraft.getMinecraft().getRenderManager();
             float yaw = e.prevRenderYawOffset + (e.renderYawOffset - e.prevRenderYawOffset) * partial;
             boolean front = Minecraft.getMinecraft().gameSettings.thirdPersonView == 2;
-            Props.lights(h, k, p, scale, yaw - 180 - m.playerViewY + 360 + p.v[6], front ? -m.playerViewX : m.playerViewX);
+            Props.lights(h, k, p, scale, tier, yaw - 180 - m.playerViewY + 360 + p.v[6], front ? -m.playerViewX : m.playerViewX);
             GlStateManager.popMatrix();
         }
 

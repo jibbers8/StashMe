@@ -1,34 +1,27 @@
 package com.riftfall.client.weapon;
 
-import com.riftfall.Riftfall;
 import com.riftfall.core.WeaponType;
 import com.riftfall.item.ItemRiftWeapon;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.entity.RenderItem;
-import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.client.resources.model.IBakedModel;
-import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.item.ItemStack;
 
 /**
- * How each weapon is built and held. Heights are model units along the haft, matching tools/riftart/weapons.py; everything
- * else is in blocks. Drawn sizes are true to the world: the maul really is as tall as its owner.
+ * How each weapon is built and held. Heights are model units along the haft from the leading hand's place, matching tools/riftart/weapons.py; everything
+ * else is in blocks. Drawn sizes are true to the world, and a good deal less than that on screen, where nothing may stand between the player and the fight.
  */
 enum Look {
-    OATHBLADE(.95f, .72f, -.5f, 99, 7, 23, 6, 1.3f, 0xE6E7DA),
-    WORLDSPLITTER(.66f, .8f, -6, 6, 4, 27, -7, 1.6f, 0xE6E7DA),
-    GALEBOW(.78f, .82f, 8, 99, 0, 16, 5, 1, 0xD9B577),
-    TWIN_FANGS(.62f, 1, -1, 99, 5, 13, 7, .7f, 0xC3C7BA),
-    CINDER_STAFF(.9f, .68f, 0, -9, 20, 29, 5, .9f, 0xF7A63C),
-    STORM_MACE(.68f, .95f, 0, 99, 13, 22, 4, 1.5f, 0xE9CF5B),
-    FROSTBRAND(.66f, .92f, -4, 99, 8, 31, 8, .6f, 0xC9E4EA),
-    SOUL_SCYTHE(.8f, .72f, -4, 5, 14, 25, -14, 1.9f, 0xD3D6C9),
-    GRAVEHAMMER(.68f, .8f, -6, 6, 17, 29, 0, 2.2f, 0xB39B74),
-    VOID_REPEATER(.72f, .85f, 0, 99, 14, 23, 5, 1, 0xAAA396),
-    STARWAND(.62f, 1.05f, -1, 99, 6, 18, 8, .8f, 0xF0CF8A);
+    OATHBLADE(.95f, .56f, 0, 99, 7, 24, -3, 1.3f, 0xE8573C),
+    WORLDSPLITTER(.7f, .74f, 0, 7.6f, 4, 27, -8, 1.6f, 0xF0B060),
+    GALEBOW(.8f, .72f, 0, 99, 0, 16, 0, 1, 0xBFE0E4),
+    TWIN_FANGS(.62f, .78f, 0, 99, 6, 17, -2, .7f, 0xE2604C),
+    CINDER_STAFF(.8f, .6f, 0, 99, 0, 6, -12, .9f, 0xFFA94A),
+    STORM_MACE(.72f, .66f, 0, 99, 9, 20, -4, 1.5f, 0xF2EA7A),
+    FROSTBRAND(.72f, .72f, -6, 1, 8, 31, 0, .6f, 0xBFEAF6),
+    SOUL_SCYTHE(.76f, .68f, 0, 8.6f, 10, 20, -14, 1.9f, 0xC6E86A),
+    GRAVEHAMMER(.74f, .66f, 0, 7, 12, 26, -6, 2.2f, 0xFFB45C),
+    VOID_REPEATER(.76f, .62f, 0, 99, 14, 20, 0, 1, 0xB79BE0),
+    STARWAND(.7f, .7f, 0, 99, 6, 18, -5, .8f, 0xDDF07E);
 
     static final int TIERS = 4;
     private static final Look[] ALL = values();
@@ -42,11 +35,6 @@ enum Look {
     /** Width of the trail it leaves, relative to its length. */
     final float sweep;
     final int color;
-
-    private final IBakedModel[] held = new IBakedModel[TIERS];
-    private static IBakedModel arrow;
-    private static ModelManager loaded;
-    private static boolean fresh;
 
     Look(float scale, float near, float grip, float other, float from, float to, float edge, float sweep, int color) {
         this.scale = scale;
@@ -79,7 +67,7 @@ enum Look {
     }
 
     float back(float z) {
-        return (z - 8) * scale / 16;
+        return z * scale / 16;
     }
 
     static int tier(ItemStack s) {
@@ -88,63 +76,22 @@ enum Look {
 
     // ---- models
 
-    static ModelResourceLocation part(String name) {
-        return new ModelResourceLocation(Riftfall.ID + ":" + name, "inventory");
+    private String id(int tier) {
+        return WeaponType.values()[ordinal()].id() + "_" + tier;
     }
 
-    static String finish(String name, int tier) {
-        return tier == 0 ? name : name + "_" + tier;
-    }
-
-    /** The bow is strung in code, so its held model has no string. */
-    static String heldName(WeaponType t) {
-        return t == WeaponType.GALEBOW ? "galebow_stave" : t.id() + "_held";
-    }
-
-    static void reloaded() {
-        fresh = false;
-    }
-
-    private static void load() {
-        ModelManager m = Minecraft.getMinecraft().getRenderItem().getItemModelMesher().getModelManager();
-        if (fresh && loaded == m) return;
-        loaded = m;
-        fresh = true;
-        for (WeaponType t : WeaponType.values())
-            for (int i = 0; i < TIERS; i++) ALL[t.ordinal()].held[i] = m.getModel(part(finish(heldName(t), i)));
-        arrow = m.getModel(part("fowling_arrow"));
-    }
-
-    /** Draws the weapon with its grip at the origin, haft up +y. The caller has set up light. */
-    void draw(ItemStack s, int tier, float scale) {
-        load();
-        model(held[tier], s, grip, scale);
+    /** Draws the weapon with its grip at the origin, haft up +y. h is whoever has hold of it, or null. The caller has set up light. */
+    void draw(Hands h, int tier, float scale) {
+        Mesh m = Mesh.of(id(tier));
+        Habits.pose(m, this, tier, h);
+        m.draw(grip, scale);
     }
 
     /** The arrow points along -z from its nock. */
-    static void drawArrow(ItemStack s, float scale) {
-        load();
+    static void drawArrow(float scale) {
         GlStateManager.pushMatrix();
         GlStateManager.rotate(-90, 1, 0, 0);
-        model(arrow, s, -6, scale);
+        Mesh.of("arrow").draw(0, scale);
         GlStateManager.popMatrix();
-    }
-
-    static void model(IBakedModel m, ItemStack s, float grip, float scale) {
-        Minecraft mc = Minecraft.getMinecraft();
-        RenderItem r = mc.getRenderItem();
-        mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
-        mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, false);
-        GlStateManager.pushMatrix();
-        GlStateManager.enableRescaleNormal();
-        GlStateManager.alphaFunc(516, .1f);
-        // RenderItem halves everything and centres it on the block.
-        GlStateManager.scale(scale * 2, scale * 2, scale * 2);
-        GlStateManager.translate(0, (8 - grip) / 32, 0);
-        r.renderItem(s, m);
-        GlStateManager.disableRescaleNormal();
-        GlStateManager.popMatrix();
-        mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
-        mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture).restoreLastBlurMipmap();
     }
 }

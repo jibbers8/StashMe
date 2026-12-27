@@ -1,9 +1,7 @@
 package com.riftfall.client.weapon;
 
-import com.riftfall.Riftfall;
 import com.riftfall.client.ClientState;
 import com.riftfall.client.Draw;
-import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EntityRiftBolt;
 
 import net.minecraft.client.Minecraft;
@@ -20,12 +18,9 @@ import org.lwjgl.opengl.GL11;
 
 /** What a shot or a thrown weapon really looks like, inside its glow. */
 public final class BoltShapes {
-    private static ItemStack axe, bow;
-
     private BoltShapes() {}
 
     public static void axe(EntityRiftBolt e, double x, double y, double z, float partial) {
-        if (axe == null) axe = new ItemStack(Riftfall.WEAPONS.get(WeaponType.WORLDSPLITTER));
         Entity owner = e.worldObj.getEntityByID(e.ownerId);
         ItemStack held = owner instanceof EntityLivingBase ? Hands.held((EntityLivingBase) owner) : null;
         float age = e.ticksExisted + partial, scale = Look.WORLDSPLITTER.scale * e.bulk, heading = (float) Math.toDegrees(Math.atan2(e.motionX, e.motionZ));
@@ -39,7 +34,7 @@ public final class BoltShapes {
         GlStateManager.rotate(180, 0, 1, 0);
         GlStateManager.translate(0, -.42f * scale, 0);
         RenderHelper.enableStandardItemLighting();
-        Look.WORLDSPLITTER.draw(axe, held == null ? 0 : Look.tier(held), scale);
+        Look.WORLDSPLITTER.draw(null, held == null ? 0 : Look.tier(held), scale);
         GlStateManager.popMatrix();
         // The wheel it cuts.
         Trail.glow();
@@ -67,7 +62,6 @@ public final class BoltShapes {
     /** False for arrows that are not a player's, which keep the plain glow so that they stand out as danger. */
     public static boolean arrow(EntityRiftBolt e, double x, double y, double z, float partial) {
         if (e.ownerId < 0) return false;
-        if (bow == null) bow = new ItemStack(Riftfall.WEAPONS.get(WeaponType.GALEBOW));
         double mx = e.motionX, my = e.motionY, mz = e.motionZ, flat = Math.sqrt(mx * mx + mz * mz), speed = Math.sqrt(flat * flat + my * my);
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y + e.height / 2, z);
@@ -76,7 +70,7 @@ public final class BoltShapes {
         RenderHelper.enableStandardItemLighting();
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, 0, .5f * e.bulk);
-        Look.drawArrow(bow, .8f * e.bulk);
+        Look.drawArrow(.8f * e.bulk);
         GlStateManager.popMatrix();
         // Behind it, the line it has drawn. A perfect shot's is gold.
         Trail.glow();

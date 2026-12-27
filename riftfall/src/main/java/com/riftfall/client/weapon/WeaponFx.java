@@ -31,7 +31,7 @@ public final class WeaponFx {
     static final ResourceLocation SHEET = new ResourceLocation(Riftfall.ID, "textures/entity/fx.png");
     private static final ResourceLocation CRACK = new ResourceLocation(Riftfall.ID, "textures/entity/crack.png");
     /** Cells of the sheet, see fx() in tools/riftart/weapons.py. */
-    static final int GLOW = 0, CHIP = 1, FLAME = 2, STAR = 3, PUFF = 4, FEATHER = 5, ICE = 6, SPARK = 7, HOOP = 8, SLASH = 9, DROP = 10, FLECK = 11;
+    static final int GLOW = 0, CHIP = 1, FLAME = 2, STAR = 3, PUFF = 4, LEAF = 5, ICE = 6, SPARK = 7, HOOP = 8, SLASH = 9, DROP = 10, FLECK = 11, PETAL = 12, BEE = 13, DAISY = 14, CELL = 15;
     private static final int FIRE = 0xF7A63C, RIME = 0xC9E4EA, IRON = 0x4A534E, BRASS = 0xF0CF8A;
     private static final int MAX_SHOWS = 120, MAX_MOTES = 900;
 
@@ -98,6 +98,22 @@ public final class WeaponFx {
         begin(s);
         if (SHOWS.size() >= MAX_SHOWS) SHOWS.remove(0);
         SHOWS.add(s);
+    }
+
+    /** Somebody rolled a crit there. Whoever's weapon it was most likely looks up. */
+    public static void crit(double x, double y, double z) {
+        Minecraft mc = Minecraft.getMinecraft();
+        Hands best = null;
+        double near = 26 * 26;
+        for (Hands h : Hands.all()) {
+            Entity e = h.type == null || h.move < 0 || h.age() > 30 ? null : mc.theWorld.getEntityByID(h.id);
+            double d = e == null ? near : e.getDistanceSq(x, y, z);
+            if (d < near) {
+                near = d;
+                best = h;
+            }
+        }
+        if (best != null) best.startle();
     }
 
     // ---- motes
@@ -220,7 +236,7 @@ public final class WeaponFx {
                 m = mote(SLASH, s.x, s.y, s.z, 0, 0, 0, .7f, 0xE6E7DA, 6);
                 m.turn = (float) r(25);
                 m.lit = true;
-                chips(3, s.x, s.y, s.z, .1, .12, FEATHER, 0x9A9C8E, .1f);
+                chips(3, s.x, s.y, s.z, .1, .12, LEAF, 0x9A9C8E, .1f);
                 break;
             case CINDER_STAFF:
                 for (int i = 0; i < 5; i++) flame(s.x, s.y, s.z, r(.08), .05, r(.08), .22f, 10);
@@ -279,7 +295,7 @@ public final class WeaponFx {
             case GATHER: {
                 for (int i = 0; i < 26; i++) {
                     double a = Math.toRadians(s.yaw + r(s.b)), d = s.a * (.35 + RAND.nextDouble() * .65), v = -d / s.ticks;
-                    Mote m = mote(i % 3 == 0 ? FEATHER : FLECK, s.x - Math.sin(a) * d, s.y + .3 + RAND.nextDouble() * 1.4, s.z + Math.cos(a) * d, -Math.sin(a) * v * 1.4, .02, Math.cos(a) * v * 1.4, .13f, 0xA9A78F, s.ticks);
+                    Mote m = mote(i % 3 == 0 ? LEAF : FLECK, s.x - Math.sin(a) * d, s.y + .3 + RAND.nextDouble() * 1.4, s.z + Math.cos(a) * d, -Math.sin(a) * v * 1.4, .02, Math.cos(a) * v * 1.4, .13f, 0xA9A78F, s.ticks);
                     m.spin = (float) r(24);
                     m.drag = .97f;
                 }
@@ -604,7 +620,7 @@ public final class WeaponFx {
                     if (f > age / 9) break;
                     double a = f * 6.283, d = s.a * (.88 + r.nextDouble() * .14), q = r.nextDouble();
                     color(Draw.mix(0, q < .16 ? 0xE9E1CC : q < .5 ? 0x5C8056 : 0x3E5A3C, light(w, s.x + Math.cos(a) * d, s.y + 1, s.z + Math.sin(a) * d)));
-                    lay(q < .16 ? STAR : FEATHER, s.x + Math.cos(a) * d, s.y + .03 + (i & 3) * .004, s.z + Math.sin(a) * d, q < .16 ? .34 : .5, a + (i % 2 == 0 ? .5 : -.5) + 1.57, left);
+                    lay(q < .16 ? STAR : LEAF, s.x + Math.cos(a) * d, s.y + .03 + (i & 3) * .004, s.z + Math.sin(a) * d, q < .16 ? .34 : .5, a + (i % 2 == 0 ? .5 : -.5) + 1.57, left);
                 }
                 break;
             }
