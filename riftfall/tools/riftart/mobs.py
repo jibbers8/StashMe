@@ -1087,12 +1087,16 @@ def molten(m, crown, back, side):
 @mark
 def swift(m, crown, back, side):
     # Priority tape, wound on by somebody who was already running.
-    tape, white = banded(HAZARD, PITCH, 3, "y", 1), banded(CREAM, SIGNAL, 3, "y", 1)
+    tape, white = banded(HAZARD, PITCH, 3, "y", 1), banded(HAZARD, SIGNAL, 3, "y", 1)
     for p, at in ((crown, [(0, .6, 0)]), (back, [(-2, 3, .4), (2, 3, .4)]), (side, [(-.4, 2.6, 0)])):
         for i, (x, y, z) in enumerate(at):
             p.box(tape, (x, y, z), (4, 3, 3), rot=(0, 0, .3))
             for k, (dx, ln) in enumerate(((-1.4, 15), (1.2, 11))):
                 p.sheet(tape if k == 0 else white, (x + dx, y - ln / 2, z + .5 + k * .8), (3, ln), rot=(.10, 0, dx * .10))
+    # And the flags off a cycle courier, which show from the front.
+    for s, n in SIDES:
+        crown.rope(enamel(CREAM), [(s * 1.4, 1, 0), (s * 2.4, 7, 0), (s * 4, 12.4, .6)], .5)
+        crown.box(lit(HAZARD, .02, .55), (s * 5.4, 10.6, .5), (5, 4, 1), rot=(0, 0, -s * .3), foot=(.55, 1))
 
 
 @mark

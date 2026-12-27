@@ -129,7 +129,7 @@ public final class MobFx {
             case HERALD: {
                 // Round the edge of what it is looking after.
                 double a = e.ticksExisted * .16;
-                if (e.ticksExisted % 2 == 0) e.worldObj.spawnParticle(EnumParticleTypes.FIREWORKS_SPARK, e.posX + Math.cos(a) * 1.1, e.posY + .2, e.posZ + Math.sin(a) * 1.1, 0, .03, 0);
+                if (e.ticksExisted % 2 == 0) e.worldObj.spawnParticle(EnumParticleTypes.REDSTONE, e.posX + Math.cos(a) * 1.1, e.posY + .2, e.posZ + Math.sin(a) * 1.1, 1, .86, .5);
                 break;
             }
             case SENTINEL:
@@ -207,7 +207,7 @@ public final class MobFx {
                 if (t > 2 && t < 14) for (int i = 0; i < 3; i++) e.worldObj.spawnParticle(EnumParticleTypes.ITEM_CRACK, e.posX, e.posY + h * .8, e.posZ, (r.nextDouble() - .5) * .3, .3, (r.nextDouble() - .5) * .3, Item.getIdFromItem(Items.paper));
                 break;
             case BLASTLING:
-                if (t < 20) puff(e, r, EnumParticleTypes.CLOUD, h * .5, 0, .5, 0);
+                if (t < 20 && t % 3 == 0) puff(e, r, EnumParticleTypes.CLOUD, h * .5, 0, .5, 0);
                 break;
             case EMBERLING:
             case GRAVEKNIGHT:
