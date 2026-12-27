@@ -22,6 +22,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | SWING (20) | somebody starts a move: `e` entity id, `w` WeaponType, `m` byte (place in the chain; 100 second action, 101 letting go of one, 102 hands idle), `l`,`h` short (length and hit tick, attack speed included), `r` bool (rang true) |
 | ARMS (21) | the rest of somebody's weapon, whenever it changes: `e` entity id, `heat` float, `out` short (ticks the candle stays out), `stars` byte, `away` bool (axe in the air), `riposte` bool, `cd`,`cdMax` short, and while a hum is held `on` entity id, `bx`,`by`,`bz`, `ramp` float |
 | FX (22) | draw something: `k` core.Fx, `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
+| TRAP (23) | a flytrap in the room is about to bite: `x`,`z` double (which one), `bx`,`bz` double (where), `ticks` int until it does, `chew` int before it can again. The mark on the floor is an ordinary TELEGRAPH |
 
 ## Client to server
 

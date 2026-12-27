@@ -87,6 +87,9 @@ public final class ClientState {
             case Net.TELEGRAPH:
                 WorldFx.telegraph(mc.theWorld, t);
                 break;
+            case Net.TRAP:
+                com.riftfall.client.living.Living.INSTANCE.bite(t);
+                break;
             case Net.NUMBER:
                 WorldFx.number(t);
                 break;

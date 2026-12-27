@@ -179,6 +179,14 @@ public final class Living {
         protected void writeEntityToNBT(NBTTagCompound t) {}
     }
 
+    /** A flytrap has seen somebody. The server says which one, and where it means to bite. */
+    public void bite(NBTTagCompound t) {
+        double x = t.getDouble("x"), z = t.getDouble("z");
+        for (Body b : bodies.values())
+            for (Actor a : b.actors)
+                if (a instanceof Actor.Flytrap && Math.abs(a.x - x) < .3 && Math.abs(a.z - z) < .3) ((Actor.Flytrap) a).bite(t.getDouble("bx"), t.getDouble("bz"), t.getInteger("ticks"), t.getInteger("chew"));
+    }
+
     public static void preInit() {
         BlockLiving.wrapped = GLContext.getCapabilities().OpenGL20;
         RenderingRegistry.registerEntityRenderingHandler(Hook.class, new IRenderFactory<Hook>() {

@@ -33,6 +33,8 @@ public final class Fight {
     public final Room room;
     private final Run run;
     private final BlockPos center;
+    /** Its own, because enemies can still ask about this room when the run has gone on to another floor. */
+    private final RoomPlan plan;
     private final Random rand = new Random();
     private final List<EntityRiftMob> mobs = new ArrayList<EntityRiftMob>();
     private int wave, waves, arriving, timer, quiet;
@@ -52,6 +54,7 @@ public final class Fight {
         this.run = run;
         this.room = room;
         this.center = run.centerOf(room);
+        this.plan = run.plan(room);
     }
 
     // ---- geometry
@@ -83,7 +86,7 @@ public final class Fight {
 
     public boolean standable(double x, double z) {
         if (!inside(x, z, 1)) return false;
-        return run.plan(room).walkable((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
+        return plan.walkable((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
     }
 
     private double[] spot(double keepAway) {
@@ -98,12 +101,12 @@ public final class Fight {
 
     /** Somewhere even a big enemy fits and can walk away from. */
     private boolean roomy(double x, double z) {
-        return inside(x, z, 2) && run.plan(room).berth((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
+        return inside(x, z, 2) && plan.berth((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
     }
 
     /** Returns strays to the floor, so nothing can be knocked out of reach and stall the room. */
     public void contain(EntityRiftMob m) {
-        RoomPlan p = run.plan(room);
+        RoomPlan p = plan;
         int x = (int) Math.floor(m.posX) - center.getX(), y = (int) Math.floor(m.posY + .01) - RoomBuilder.Y, z = (int) Math.floor(m.posZ) - center.getZ();
         // A shove or a long fall can leave one inside the stone, where nobody could ever reach it.
         boolean buried = RoomPlan.solid(p.at(x, y, z)) && RoomPlan.solid(p.at(x, y + 1, z));

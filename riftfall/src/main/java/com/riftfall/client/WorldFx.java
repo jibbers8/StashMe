@@ -73,6 +73,7 @@ public final class WorldFx {
 
     static void clear() {
         TELEGRAPHS.clear();
+        com.riftfall.client.render.BossProps.clear();
         NUMBERS.clear();
         BEAMS.clear();
         AFFLICTED.clear();
@@ -97,6 +98,7 @@ public final class WorldFx {
         g.start = ClientState.tick;
         g.owner = t.hasKey("id") ? t.getInteger("id") : -1;
         TELEGRAPHS.add(g);
+        com.riftfall.client.render.BossProps.mark(w, t);
     }
 
     static void number(NBTTagCompound t) {

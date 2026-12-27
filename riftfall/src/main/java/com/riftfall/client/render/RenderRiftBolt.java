@@ -33,6 +33,7 @@ public class RenderRiftBolt extends Render<EntityRiftBolt> {
             return;
         }
         if (e.style == EntityRiftBolt.Style.ARROW && BoltShapes.arrow(e, x, y, z, partial)) return;
+        if (BossProps.bolt(e, x, y, z, partial)) return;
         float size = e.style.size * e.bulk, flicker = 1 + .1f * (float) Math.sin((e.ticksExisted + partial) * 1.7 + e.getEntityId());
         int c = e.style.color, core = Draw.mix(c, 0xFFFFFF, .7f);
         glowStart(this);

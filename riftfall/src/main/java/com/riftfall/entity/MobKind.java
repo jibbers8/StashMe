@@ -28,11 +28,11 @@ public enum MobKind {
     SENTINEL("Hot and Cold", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
     DREADNOUGHT("Hanging Basket", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
-    ANCHOR("Cracked Bell", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
+    ANCHOR("Loudspeaker", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
-    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 48, Behavior.BOSS),
-    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 48, Behavior.BOSS),
-    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 44, Behavior.BOSS);
+    GRAVEWARDEN("The Head Chef, still taking orders", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 92, Behavior.BOSS),
+    FORGEMASTER("The Queen, up and running since the beginning", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 100, Behavior.BOSS),
+    SOVEREIGN("The Caretaker, who has kept your room as you left it", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 116, Behavior.BOSS);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }
