@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
  */
 public final class Sleeve {
     /** Long enough to be off the screen whatever the shape of the window. */
-    private static final float END = 46;
+    private static final float END = 64;
     private static final Sleeve[] ALL = new Sleeve[PlayerClass.values().length * 2];
 
     private final Mesh arm = new Mesh(2, true), hand = new Mesh(2, true);
@@ -39,7 +39,7 @@ public final class Sleeve {
         s = left ? -1 : 1;
         switch (c) {
             case VANGUARD:
-                ring(Tile.LINEN, 0xEDE8D8, 2, 6, .3f);
+                ring(Tile.LINEN, 0xEDE8D8, .3f, 6, .3f);
                 ring(Tile.LINEN, 0xEDE8D8, 5.4f, 6.5f, .7f);
                 ring(Tile.CLOTH, 0x3A5878, 6.3f, END, .5f);
                 for (int i = 0; i < 3; i++) ring(i == 1 ? Tile.CLOTH : Tile.COPPER, i == 1 ? 0xB4382A : 0xFFFFFF, 7.4f + i, 8.3f + i, .8f);
@@ -50,7 +50,7 @@ public final class Sleeve {
             case BERSERKER:
                 if (left) wood();
                 else {
-                    ring(Tile.HIDE, 0xC89A4C, 2, 6.6f, .35f);
+                    ring(Tile.HIDE, 0xC89A4C, .3f, 6.6f, .35f);
                     ring(Tile.HIDE, 0xD9682B, 6, 7.6f, .75f);
                     ring(Tile.CLOTH, 0xC0AA80, 12.6f, 14.6f, .85f);
                     ring(Tile.CLOTH, 0xA8926A, 14.4f, END, .5f);
@@ -58,16 +58,16 @@ public final class Sleeve {
                 }
                 break;
             case RANGER:
-                ring(Tile.STEM, 0x5C8A3C, 2, 7, .3f);
+                ring(Tile.STEM, 0x5C8A3C, .3f, 7, .3f);
                 ring(Tile.LINEN, 0xE4DCC4, 9, 10.6f, .8f);
-                for (int i = 0; i < 18; i++) ring(Tile.LINEN, i % 2 == 0 ? 0x35485A : 0xE4DCC4, 10.4f + i * 2, 12.4f + i * 2, .4f);
+                for (int i = 0; i < 27; i++) ring(Tile.LINEN, i % 2 == 0 ? 0x35485A : 0xE4DCC4, 10.4f + i * 2, 12.4f + i * 2, .4f);
                 for (int i = 0; i < 3; i++) arm.dye(0xFFFFFF).limb(Tile.BARK, Mesh.p(-1.9f * s, 9.4f - i * 1.4f, -1.4f + i * 1.3f, .9f), Mesh.p(-2.5f * s, 6.8f - i, -1.8f + i * 1.4f, .7f), Mesh.p(-2.1f * s, 3.6f - i * .5f, -1.9f + i * 1.7f, .5f));
                 fist(Tile.STEM, 0x86B04A, .15f);
                 // What he holds on with.
                 for (int i = 0; i < 4; i++) hand.dye(0xB0CC68).box(Tile.PAD, 1.1f * s - .75f, 1.05f - i * 1.1f, -2.75f, 1.5f, 1, 1.2f);
                 break;
             case SHADE:
-                ring(Tile.RUBBER, 0x9AC0B4, 2, 5.6f, .25f);
+                ring(Tile.RUBBER, 0x9AC0B4, .3f, 5.6f, .25f);
                 ring(Tile.RUBBER, 0x9AC0B4, 5.2f, 6.3f, .6f);
                 ring(Tile.LINEN, 0xA9BEB0, 11.6f, 13, .85f);
                 ring(Tile.LINEN, 0x6E8C80, 12.8f, END, .5f);
@@ -78,7 +78,7 @@ public final class Sleeve {
                 fist(Tile.RUBBER, 0x9AC0B4, .12f);
                 break;
             case PYROMANCER:
-                ring(Tile.HIDE, 0xA8783C, 2, 9, .5f);
+                ring(Tile.HIDE, 0xA8783C, .3f, 9, .5f);
                 ring(Tile.HIDE, 0x8A5E2C, 8.4f, 9.8f, 1.1f);
                 ring(Tile.LINEN, 0xDCD3BA, 9.6f, END, .8f);
                 // The seam has gone, and there is comb in it.
@@ -86,7 +86,7 @@ public final class Sleeve {
                 fist(Tile.HIDE, 0xA8783C, .35f);
                 break;
             default:
-                ring(Tile.RUBBER, 0xC4512C, 2, 8.4f, .6f);
+                ring(Tile.RUBBER, 0xC4512C, .3f, 8.4f, .6f);
                 ring(Tile.RUBBER, 0xDD6A3C, 7.6f, 9.6f, 1.15f);
                 ring(Tile.RUBBER, 0x2F7072, 9.4f, END, .45f);
                 ring(Tile.WEBBING, 0xE8DFB8, 14, 15.6f, .7f);
@@ -113,7 +113,7 @@ public final class Sleeve {
 
     /** The one she grew. */
     private void wood() {
-        ring(Tile.BARK, 0xFFFFFF, 1.6f, 7, .45f);
+        ring(Tile.BARK, 0xFFFFFF, .3f, 7, .45f);
         ring(Tile.BARK, 0xFFFFFF, 5.6f, 12, 1.1f);
         ring(Tile.BARK, 0xFFFFFF, 11, 19, .6f);
         ring(Tile.BARK, 0xFFFFFF, 18, END, 1.5f);

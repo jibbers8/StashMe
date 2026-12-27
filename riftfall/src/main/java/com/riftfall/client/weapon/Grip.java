@@ -53,9 +53,12 @@ final class Grip {
             GlStateManager.rotate((float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dy / d)))), 1, 0, 0);
             GlStateManager.scale(PX, PX, PX);
             begin();
-            // The wrist and as much sleeve as there is on the skin, then the last row of that for as long as it takes.
-            box(0, 5, 0, 3.4f + g, 9, 3.4f + g, 28, 20);
-            box(0, (9.5f + d / PX) / 2, 0, 3.4f + g, d / PX - 9.5f, 3.4f + g, 21, 20);
+            // The wrist and as much sleeve as there is on the skin, then the last row of that for as long as it takes. A costume has its own sleeve.
+            if (trade != null) box(0, 7.5f, 0, 3.4f, 14, 3.4f, 28, 24);
+            else {
+                box(0, 5, 0, 3.4f + g, 9, 3.4f + g, 28, 20);
+                box(0, (9.5f + d / PX) / 2, 0, 3.4f + g, d / PX - 9.5f, 3.4f + g, 21, 20);
+            }
             Tessellator.getInstance().draw();
             if (trade != null) Sleeve.draw(trade, left, false);
             GlStateManager.popMatrix();
