@@ -295,12 +295,17 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (!isCollidedHorizontally || getNavigator().noPath()) snagged = 0;
         else {
             if (++snagged == 4) ((RiftNavigator) getNavigator()).careful();
-            // Higher than a jump, which falls just short from a bench to the side of a stair.
-            if (snagged % 8 == 0 && onGround) motionY = .5;
+            if (snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
         }
     }
 
     private int snagged;
+
+    /** A plain jump falls just short from a bench to the side of a stair, so one that is caught puts more into it. */
+    @Override
+    protected float getJumpUpwardsMotion() {
+        return snagged > 8 ? .5f : super.getJumpUpwardsMotion();
+    }
 
     public boolean chilled() {
         return chillStacks > 0 || frozenTicks > 0;

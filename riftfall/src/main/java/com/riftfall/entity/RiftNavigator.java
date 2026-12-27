@@ -4,6 +4,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.pathfinding.PathEntity;
 import net.minecraft.pathfinding.PathNavigateGround;
+import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.Vec3;
@@ -36,6 +37,16 @@ final class RiftNavigator extends PathNavigateGround {
 
     private int careful;
 
+    /** Pushed or stepped off a ledge just as it planned, it would jump at the ledge for ever. */
+    @Override
+    public void onUpdateNavigation() {
+        if (!noPath()) {
+            Vec3 next = currentPath.getPosition(theEntity);
+            if (next.yCoord - theEntity.posY > 1.9) clearPathEntity();
+        }
+        super.onUpdateNavigation();
+    }
+
     /** Starts again from the middle of the block it is on and goes through the middle of every other, for a second or two. */
     void careful() {
         if (careful > 0) return;
@@ -46,8 +57,16 @@ final class RiftNavigator extends PathNavigateGround {
     /** While careful it sees its way through: every new plan would send it back to the middle of the block it is trying to leave. */
     @Override
     public boolean setPath(PathEntity path, double pace) {
-        if (careful <= 0 || noPath()) return super.setPath(path, pace);
-        setSpeed(pace);
+        if (careful > 0 && !noPath()) {
+            setSpeed(pace);
+            return true;
+        }
+        if (!super.setPath(path, pace)) return false;
+        // Every plan starts with the block it is already on. Going back to the middle of that wastes a step, and off a ledge if it only overhangs it.
+        if (currentPath.getCurrentPathIndex() == 0 && currentPath.getCurrentPathLength() > 1) {
+            PathPoint at = currentPath.getPathPointFromIndex(0);
+            if (careful <= 0 || !worldObj.getBlockState(new BlockPos(at.xCoord, at.yCoord - 1, at.zCoord)).getBlock().getMaterial().blocksMovement()) currentPath.incrementPathIndex();
+        }
         return true;
     }
 
@@ -60,15 +79,7 @@ final class RiftNavigator extends PathNavigateGround {
         careful--;
         Vec3 at = getEntityPosition(), next = currentPath.getPosition(theEntity);
         double dx = next.xCoord - at.xCoord, dz = next.zCoord - at.zCoord;
-        if (dx * dx + dz * dz < .05) {
-            if (next.yCoord - at.yCoord > 1.3) {
-                // It has dropped off the way it was taking.
-                careful = 0;
-                clearPathEntity();
-                return;
-            }
-            currentPath.incrementPathIndex();
-        }
+        if (dx * dx + dz * dz < .05) currentPath.incrementPathIndex();
         checkForStuck(at);
     }
 
