@@ -41,7 +41,7 @@ final class EliteMarks {
                 SKINS.put(t, skin(n));
                 MARKS.put(t, new MobMesh("mark_" + n));
             }
-            boolean bright = t == EliteTrait.MOLTEN || t == EliteTrait.VAMPIRIC || t == EliteTrait.SPLITTING || t == EliteTrait.PHASING;
+            boolean bright = t == EliteTrait.MOLTEN || t == EliteTrait.VAMPIRIC || t == EliteTrait.SPLITTING;
             float pulse = t == EliteTrait.VAMPIRIC ? .55f + .45f * Math.max(0, MathHelper.sin(age * .25f)) : t == EliteTrait.PHASING ? .6f + .3f * MathHelper.sin(age * .11f) : t == EliteTrait.SHIELDED && !e.flag(EntityRiftMob.F_SHIELD) ? 0 : .9f;
             over(body, SKINS.get(t), left * pulse, bright, t == EliteTrait.PHASING ? age * .2f : 0);
             if (t == EliteTrait.PHASING) late(body, left, age);
@@ -92,7 +92,7 @@ final class EliteMarks {
         Minecraft.getMinecraft().getTextureManager().bindTexture(body.texture);
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlStateManager.color(.72f, .66f, .95f, .4f * strength);
+        GlStateManager.color(.82f, .68f, 1, .4f * strength);
         GlStateManager.pushMatrix();
         GlStateManager.translate(4.5f * MathHelper.sin(age * .13f), -.6f, 2.5f * MathHelper.cos(age * .17f));
         body.draw(false);
@@ -112,7 +112,7 @@ final class EliteMarks {
             GlStateManager.scale(s, s, s);
             if (n.kind.equals("side") && i % 2 == 0) GlStateManager.rotate(180, 0, 1, 0);
             if (t == EliteTrait.SWIFT) {
-                // Ribbons stream out behind.
+                // Tape streams out behind.
                 float run = Math.min(1, Anim.of(e).go);
                 GlStateManager.rotate(18 + 46 * run + 7 * MathHelper.sin(age * .5f + i), 1, 0, 0);
             }

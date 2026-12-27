@@ -87,6 +87,32 @@ final class MobMesh {
             return size(s, s, s);
         }
 
+        /** Turned exactly this far about x, whatever it was built with. */
+        Part aim(float x) {
+            rx = x - bx;
+            return this;
+        }
+
+        float builtX() {
+            return bx;
+        }
+
+        float builtY() {
+            return by;
+        }
+
+        float atX() {
+            return ax;
+        }
+
+        float atY() {
+            return ay;
+        }
+
+        float atZ() {
+            return az;
+        }
+
         /** Moves the drawing to where this piece is, without its scale. */
         void place() {
             GlStateManager.translate(ax + x, ay + y, az + z);

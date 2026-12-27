@@ -12,15 +12,15 @@ item.riftfall.gravehammer.name=Hydrant Maul
 item.riftfall.void_repeater.name=Spore Sprayer
 item.riftfall.starwand.name=Lamplighter's Pole
 
-tile.riftfall.altar.name=Bell Frame
-tile.riftfall.shrine.name=Struck Bell
-tile.riftfall.shop.name=Tallyman
-tile.riftfall.font.name=Font
-tile.riftfall.mystery.name=Oddity
-tile.riftfall.forge.name=Crucible
+tile.riftfall.altar.name=City Planter
+tile.riftfall.shrine.name=Cuttings
+tile.riftfall.shop.name=The Meter
+tile.riftfall.font.name=Drinking Fountain
+tile.riftfall.mystery.name=Help Point
+tile.riftfall.forge.name=Repair Stand
 tile.riftfall.portal.name=The Way Down
-tile.riftfall.cache.name=Offertory
-tile.riftfall.rift_block.name=Bell Frame
+tile.riftfall.cache.name=Locker
+tile.riftfall.rift_block.name=City Planter
 
 tile.riftfall.bronze.plain.name=Bell Bronze
 tile.riftfall.bronze.green.name=Weathered Bronze
@@ -35,8 +35,8 @@ tile.riftfall.prop.crack.name=Cracked Floor
 tile.riftfall.prop.handbells.name=Dropped Handbells
 tile.riftfall.prop.shards.name=Bell Shards
 
-entity.riftfall.rift_mob.name=Parishioner
-entity.riftfall.rift_boss.name=Parish Officer
+entity.riftfall.rift_mob.name=Citizen
+entity.riftfall.rift_boss.name=Head of Department
 entity.riftfall.rift_bolt.name=Bolt
 entity.riftfall.rift_orb.name=Drop
 

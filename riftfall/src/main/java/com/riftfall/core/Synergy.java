@@ -60,12 +60,12 @@ public final class Synergy {
         return null;
     }
 
-    /** The chord that taking a boon from this patron would open up, or null. */
+    /** The hybrid that taking a graft from this system would open up, or null. */
     public static Boon opens(Build b, Boon taking) {
         if (taking.isDuo() || b.owns(taking.id) || b.patronCount(taking.patron) != 1) return null;
         for (Patron p : Patron.values()) {
             if (p == taking.patron || b.patronCount(p) < 2) continue;
-            Boon c = Boons.chord(p, taking.patron);
+            Boon c = Boons.hybrid(p, taking.patron);
             if (c != null && !b.owns(c.id)) return c;
         }
         return null;

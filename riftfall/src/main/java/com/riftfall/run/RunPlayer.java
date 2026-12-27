@@ -150,7 +150,7 @@ public final class RunPlayer {
         for (int i = 0; i < 4; i++) {
             ItemStack s = new ItemStack(set[i]);
             ((ItemArmor) set[i]).setColor(s, build.cls.color);
-            s.setStackDisplayName(EnumChatFormatting.RESET + build.cls.label + "'s Garb");
+            s.setStackDisplayName(EnumChatFormatting.RESET + build.cls.label + "'s Uniform");
             s.getTagCompound().setBoolean("Unbreakable", true);
             p.inventory.armorInventory[i] = s;
         }

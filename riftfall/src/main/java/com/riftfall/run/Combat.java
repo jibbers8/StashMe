@@ -489,7 +489,7 @@ public final class Combat {
             p.build.removeRelic("phylactery");
             p.changed();
             p.getUp(1);
-            run.title(p, Relics.get("phylactery").name, "Somebody heard it. It will not ring twice.", 0xF0CF8A);
+            run.title(p, Relics.get("phylactery").name, "You got the message. There are no others.", 0xF0CF8A);
             return true;
         }
         if (p.revives > 0) {

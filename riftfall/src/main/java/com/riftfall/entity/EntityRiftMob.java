@@ -52,7 +52,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public int wardTicks;
     public boolean champion;
     public boolean noSplit;
-    /** A Dead Ringer's double: worth nothing, and gone at a touch. */
+    /** The other one of Your Replacement: worth nothing, and gone at a touch. */
     public boolean hollow;
     /** Ticks left of the entrance. Kept on both sides. */
     public int arriving;
