@@ -25,14 +25,14 @@ public enum MobKind {
     STALKER("Steeplejack", .85f, 2f, 24, 5, .28, 2f, 2, 30, Behavior.BLINKER),
     NULL_SEER("Dead Ringer", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
     HERALD("Deacon", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
-    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 6.5f, .22, 4f, 2, 30, Behavior.SLAMMER),
-    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 6, .24, 3.2f, 2, 34, Behavior.CHARGER),
+    SENTINEL("Gargoyle", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
+    DREADNOUGHT("Counterweight", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
     ANCHOR("Cracked Bell", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
-    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 1700, 4.3f, .24, 0f, -1, 48, Behavior.BOSS),
-    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 2200, 4.3f, .22, 0f, -1, 48, Behavior.BOSS),
-    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 2600, 4.3f, .26, 0f, -1, 44, Behavior.BOSS);
+    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 48, Behavior.BOSS),
+    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 48, Behavior.BOSS),
+    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 44, Behavior.BOSS);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }

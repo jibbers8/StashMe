@@ -160,7 +160,7 @@ public final class Fight {
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
         m.champion = champion;
-        if (champion && !kind.boss()) m.lead(3.4);
+        if (champion && !kind.boss()) m.lead(run.floor() == 0 ? 2.2 : run.floor() == 1 ? 3 : 4.4);
         m.arriving = kind.arrive;
         // Facing whoever it came for, so nobody is met by a back.
         RunPlayer near = run.nearest(x, z, 64);

@@ -23,7 +23,7 @@ public final class Scaling {
     }
 
     public static float mobDamage(int floor, int[] pacts) {
-        return (1f + .11f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
+        return (.8f + .085f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
     }
 
     public static float mobSpeed(int[] pacts) {

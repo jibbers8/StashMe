@@ -12,7 +12,7 @@ public enum WeaponType {
             "Cut, cut, thrust", "Hold to guard. Catch a blow as you raise it to stagger the attacker.",
             blow(Form.ARC, 4, 10, 1, 3.2, 50, .25, 0, .12, .35), blow(Form.ARC, 4, 10, 1, 3.2, 50, .25, 0, .12, .35),
             blow(Form.LINE, 6, 15, 1.7, 4.1, .55, .5, 0, .4, .6)),
-    WORLDSPLITTER("Rood Axe", Kind.MELEE, 10.2f, 9.5f, 18, "Wide, heavy sweeps. Can be thrown, and comes back.",
+    WORLDSPLITTER("Rood Axe", Kind.MELEE, 12.4f, 9.5f, 18, "Wide, heavy sweeps. Can be thrown, and comes back.",
             "Sweep, sweep, full turn", "Throw it. It cuts on the way out and the way back.",
             blow(Form.ARC, 7, 16, 1, 3.6, 75, .4, 0, .1, .6), blow(Form.ARC, 7, 16, 1, 3.6, 75, .4, 0, .1, .6),
             blow(Form.SPIN, 9, 22, 1.3, 3.8, 0, .7, .1, 0, .75)),
