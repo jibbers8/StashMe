@@ -82,6 +82,8 @@ final class Bosses {
             up.turn(-gape * .62f, 0, 0);
             low.turn(gape, 0, 0);
             tongue.turn(-.2f * gape + .10f * sin(t * .2f), .25f * sin(t * .13f) * gape, 0);
+            // All the way through the floor, hat too, before he comes up somewhere else.
+            head.move(0, 0, -23 * env(bite, 10, 15, 30, 35));
             hat.turn(.05f * sin(t * .055f - 2) - .10f * gape, 0, .05f * sin(t * .047f - 3) + .04f * sin(step) * a.go);
             float steam = 1 + .035f * breath + .10f * gape;
             puff.size(1 + .05f * gape - .02f * breath, steam, 1 + .05f * gape - .02f * breath);

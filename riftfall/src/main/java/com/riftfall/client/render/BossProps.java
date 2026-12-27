@@ -457,7 +457,8 @@ public final class BossProps {
         float alpha = Math.min(1, age / 4) * Math.min(1, left / 12) * (float) Math.min(1, (26 - far) / 6);
         if (alpha < .04f) return;
 
-        float s = .021f * MathHelper.clamp_float((float) far / 7, .5f, 2.2f);
+        // Larger in a short window, where the letters would otherwise lose pixels.
+        float s = .023f * MathHelper.clamp_float((float) far / 7, .5f, 2.2f) * MathHelper.clamp_float(720f / Minecraft.getMinecraft().displayHeight, 1, 1.5f);
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y + e.height + 1.4, z);
         RenderRiftBolt.faceCamera(m);
