@@ -28,7 +28,7 @@ abstract class Actor {
     /** Where it looks, relative to the way it was put, and how much it cares: 0 for not at all. */
     float yaw, pitch, lastYaw, lastPitch, care, lastCare;
     int age;
-    float block, sky = 1, sun = 1;
+    float block, sky = 1;
 
     Actor(Prop p, double x, double y, double z) {
         this.p = p;
@@ -81,21 +81,15 @@ abstract class Actor {
         if (age++ % 30 == 0) feel(w);
     }
 
+    /** How high up it is lit from. */
+    double chest() {
+        return 1.2;
+    }
+
     private void feel(World w) {
-        BlockPos at = new BlockPos(x, y + 1.2, z);
+        BlockPos at = new BlockPos(x, y + chest(), z);
         block = w.getLightFor(EnumSkyBlock.BLOCK, at) / 15f;
         sky = w.getLightFor(EnumSkyBlock.SKY, at) / 15f;
-        float[] s = Living.INSTANCE.theme().sunWay;
-        float left = 0;
-        for (int k = 0; k < 3; k++) {
-            float ray = 1;
-            for (float t = .8f; t < 26 && ray > 0; t += .6f) {
-                Block b = w.getBlockState(new BlockPos(x + s[0] * t, y + .6 + k * 1.3 + s[1] * t, z + s[2] * t)).getBlock();
-                if (b instanceof BlockLiving) ray = 0;
-            }
-            left += ray / 3;
-        }
-        sun = left;
     }
 
     static float mix(float a, float b, float t) {
@@ -152,7 +146,8 @@ abstract class Actor {
             boolean seen = me != null && near(me, x, y + 2, z) < 9;
             care += ((seen ? 1 : 0) - care) * .06f;
             float[] s = Living.INSTANCE.theme().sunWay;
-            if (seen) watch(me.posX, me.posY + 1.5, me.posZ, 5.2 * p.size, .045f);
+            if (p.dead) turn(yaw, -1.1f, .02f);
+            else if (seen) watch(me.posX, me.posY + 1.5, me.posZ, 5.2 * p.size, .045f);
             else turn((float) (Math.atan2(s[0], s[2]) + Math.toRadians(p.yaw)), .75f, .02f);
         }
 
@@ -197,7 +192,7 @@ abstract class Actor {
             public void make(Geo g, Random q) {
                 g.push();
                 g.at().move(0, 0, .14);
-                eyeball(g, .34, .55);
+                eyeball(g);
                 g.pop();
             }
         };
@@ -221,7 +216,7 @@ abstract class Actor {
             // The leaves lie open to the sun, and fold forward round whatever it is looking at.
             for (int i = 0; i < 13; i++) {
                 // It has seen better days, and more petals.
-                if (i == 3 || i == 6 || i == 11) continue;
+                if (i == 3 || i == 6 || i == 11 || p.dead && i % 3 != 0) continue;
                 boolean in = i >= 8;
                 double a = in ? (i - 8) * 1.2566 + .3 : i * .7854, fold = (in ? .55 : .16) + c * (in ? .25 : .42) + Math.sin(now * .04 + i * 1.7) * .035;
                 pen.draw(l, pen.copy(head).z(a).move(0, .42, in ? .1 : 0).x(-Math.PI / 2).x(fold).scale(in ? .62 : 1));
@@ -229,22 +224,10 @@ abstract class Actor {
         }
     }
 
-    /** An eye looking along +z. */
-    static void eyeball(Geo g, double r, double glow) {
-        int rows = 6, sides = 14;
-        g.skin(EYE, 0xFFFFFF).glow(glow);
-        int first = g.points;
-        for (int i = 0; i <= rows; i++) {
-            double a = i * .27, k = Math.sin(a) * r, z = Math.cos(a) * r;
-            for (int s = 0; s <= sides; s++) {
-                double b = Math.PI * 2 * s / sides, x = Math.cos(b), y = Math.sin(b);
-                g.point(x * k, y * k, z, x * k, y * k, z, .5 + x * i / rows * .5, .5 - y * i / rows * .5, 0);
-            }
-        }
-        for (int i = 0; i < rows; i++) for (int s = 0; s < sides; s++) {
-            int a = first + i * (sides + 1) + s, b = a + sides + 1;
-            g.quad(a, b, b + 1, a + 1);
-        }
+    /** An eye looking along +z, a few pixels across. */
+    static void eyeball(Geo g) {
+        g.skin(SKIN, 0xD8C8A8).px(-5, -6, -5, 5, 6, 5).px(-6, -5, -5, 6, 5, 4);
+        g.skin(EYELET, 0xFFFFFF).glow(.45).sheet(-6 / 16., -6 / 16., 5.2 / 16, .75, .75, 0, 0, 12, 12);
     }
 
     /** Hangs over the pool like a chandelier, mouth down, and feeds it. */
@@ -256,6 +239,11 @@ abstract class Actor {
         @Override
         double radius() {
             return 6;
+        }
+
+        @Override
+        double chest() {
+            return -1.5;
         }
 
         @Override
@@ -377,13 +365,13 @@ abstract class Actor {
                 for (int i = 0; i < 6; i++) {
                     g.push();
                     g.at().z(i * 1.0472).x(-.62);
-                    g.skin(PETAL, 0xB08860).glow(.03).leaf(.85, .46, OVAL, 8, -.95, .42);
+                    g.skin(PETAL, 0xC08850).glow(.2).leaf(.85, .46, OVAL, 8, -.95, .42);
                     g.pop();
                 }
                 g.skin(STEM, 0x7CA048).ball(.17, .17, .2, 8);
                 g.push();
                 g.at().move(0, 0, .30);
-                g.skin(HONEY, 0xD8B078).glow(.5).ball(.13, .13, .24, 14);
+                g.skin(GLOW, 0).glow(1).ball(.13, .16, .13, 14);
                 g.pop();
             }
         };
@@ -486,42 +474,18 @@ abstract class Actor {
 
         /** One half of the mouth: hinged at the origin, reaching along +z, with its inside facing up. */
         static void jaw(Geo g, Random q) {
-            int rows = 8, sides = 12;
-            for (int side = 0; side < 2; side++) {
-                g.skin(side == 0 ? GULLET : LEAF, side == 0 ? 0xFFFFFF : 0x8CB844).glow(side == 0 ? .16 : 0);
-                int first = g.points;
-                for (int i = 0; i <= rows; i++)
-                    for (int s = 0; s <= sides; s++) {
-                        double t = (double) i / rows, a = Math.PI * 2 * s / sides, dip = (1 - t * t) * .34, ox = Math.cos(a) * t * .74, oz = .74 + Math.sin(a) * t * .80;
-                        double k = side == 0 ? 1 : 1.0, y = -dip * k - (side == 0 ? 0 : .05 + .05 * (1 - t));
-                        double nx = -Math.cos(a) * t * .9, nz = -Math.sin(a) * t * .9;
-                        g.point(ox, y, oz, side == 0 ? nx : -nx, side == 0 ? 1 : -1, side == 0 ? nz : -nz, side == 0 ? t : (Math.cos(a) * t + 1) / 2, side == 0 ? (double) s / sides : (1 - Math.sin(a) * t) / 2, 0);
-                    }
-                for (int i = 0; i < rows; i++) for (int s = 0; s < sides; s++) {
-                    int a = first + i * (sides + 1) + s, b = a + sides + 1;
-                    g.quad(a, b, b + 1, a + 1);
-                }
-            }
-            double[][] lip = new double[25][];
-            for (int i = 0; i <= 24; i++) {
-                double a = Math.PI * 2 * i / 24;
-                lip[i] = new double[]{Math.cos(a) * .74, -.02, .74 + Math.sin(a) * .80, .05};
-            }
-            g.skin(FLESH, 0xFF9080).tube(lip, 6);
-            for (int i = 0; i < 17; i++) {
-                double a = -.55 + i * (Math.PI + 1.1) / 16;
+            g.skin(LEAF, 0x8CA850).px(-11, -5, 5, 11, -1, 21).px(-8, -5, 1, 8, -1, 5).px(-8, -5, 21, 8, -1, 25).px(-6, -7, 6, 6, -5, 20);
+            g.skin(GULLET, 0).px(-9, -1, 5, 9, -.4, 21).px(-6, -1, 2, 6, -.4, 5).px(-6, -1, 21, 6, -.4, 23);
+            g.skin(FLESH, 0).px(-11, -1, 5, -9, 1, 21).px(9, -1, 5, 11, 1, 21).px(-8, -1, 23, 8, 1, 25).px(-9, -1, 21, -6, 1, 23).px(6, -1, 21, 9, 1, 23);
+            // Teeth all round but the hinge.
+            for (int i = 0; i < 15; i++) {
+                double x = i < 5 ? -10.5 : i > 9 ? 10.5 : (i - 7) * 3.6, z = i < 5 ? 6 + i * 3.6 : i > 9 ? 6 + (14 - i) * 3.6 : 24.5;
                 g.push();
-                g.at().move(Math.cos(a) * .76, 0, .74 + Math.sin(a) * .82).y(Math.PI / 2 - a).x(-1.0);
-                g.skin(TOOTH, 0xFFF8E0).tube(new double[][]{{0, 0, 0, .05}, {0, .02, .20, .036}, {0, .09, .40, .008}}, 5);
+                g.at().move(x / 16, 0, z / 16).y(i < 5 ? -Math.PI / 2 : i > 9 ? Math.PI / 2 : 0).x(.42);
+                g.skin(TOOTH, 0).px(-1, 0, -1, 1, 5, 1).px(-.5, 5, -.5, .5, i % 2 == 0 ? 9 : 7, .5);
                 g.pop();
             }
-            for (int i = 0; i < 3; i++) {
-                double a = .5 + i * 2.1;
-                g.push();
-                g.at().move(Math.cos(a) * .26, -.29, .72 + Math.sin(a) * .26);
-                g.skin(TOOTH, 0xFFD0A0).tube(new double[][]{{0, 0, 0, .025}, {.01, .14, 0, .004}}, 4);
-                g.pop();
-            }
+            for (int i = 0; i < 3; i++) g.skin(TOOTH, 0).px(-4 + i * 4, -.4, 10 + i % 2 * 5, -3.4 + i * 4, 3, 10.6 + i % 2 * 5);
         }
 
         private static final Maker JAW = new Maker() {
@@ -583,65 +547,34 @@ abstract class Actor {
         private static final Maker FRAME = new Maker() {
             @Override
             public void make(Geo g, Random q) {
-                g.push();
-                g.at().scale(1.18, .86, 1);
-                double[][] k = new double[29][], m = new double[29][];
-                for (int i = 0; i <= 28; i++) {
-                    double a = Math.PI * 2 * i / 28;
-                    k[i] = new double[]{Math.cos(a) * .98, Math.sin(a) * .98, .06, .17};
-                    m[i] = new double[]{Math.cos(a) * .84, Math.sin(a) * .84, .16, .055};
-                }
-                g.skin(CERAMIC, 0xA49C8E).tube(k, 9);
-                g.skin(COPPER, 0xB4A494).tube(m, 7);
-                g.pop();
+                g.skin(CERAMIC, 0).px(-22, -16, 0, -17, 16, 5).px(17, -16, 0, 22, 16, 5).px(-22, 16, 0, 22, 21, 5).px(-24, -20, 0, 24, -16, 6);
+                g.skin(COPPER, 0).px(-24, 21, 0, 24, 23, 6).px(-17, 14, 0, 17, 16, 4);
+                g.skin(FLESH, 0).px(-17, -16, .2, 17, 16, .8);
             }
         };
         private static final Maker BALL = new Maker() {
             @Override
             public void make(Geo g, Random q) {
-                eyeball(g, .92, .30);
+                g.skin(EYE, 0xFFFFFF).glow(.25).sheet(-10 / 16., -10 / 16., 1 / 16., 1.25, 1.25, 6, 6, 26, 26);
             }
         };
-        private static final Maker LID = new Maker() {
+        private static final int SLATS = 10;
+        private static final Maker SLAT = new Maker() {
             @Override
             public void make(Geo g, Random q) {
-                int rows = 5, sides = 16;
-                for (int k = 0; k < 4; k++) {
-                    g.skin(k % 2 == 0 ? CERAMIC : COPPER, 0xA49C8E);
-                    int first = g.points;
-                    double from = k * .39, to = from + .41, rr = .985 - k * .008;
-                    for (int i = 0; i <= 2; i++)
-                        for (int s = 0; s <= sides; s++) {
-                            double a = Math.PI * s / sides, b = from + (to - from) * i / 2;
-                            double px = Math.cos(a), in = Math.sin(a), py = Math.cos(b) * in, pz = Math.sin(b) * in;
-                            g.point(px * rr, py * rr, pz * rr, px, py, pz, (double) s / sides, i / 2., 0);
-                        }
-                    for (int i = 0; i < 2; i++) for (int s = 0; s < sides; s++) {
-                        int a = first + i * (sides + 1) + s, b = a + sides + 1;
-                        g.quad(a, b, b + 1, a + 1);
-                    }
-                }
-                // Lashes, or stamens.
-                for (int i = 1; i < 10; i++) {
-                    double a = Math.PI * i / 10, b = 1.57, px = Math.cos(a), in = Math.sin(a);
-                    g.push();
-                    g.at().move(px * .96, Math.cos(b) * in * .96, Math.sin(b) * in * .96).y(Math.atan2(px, in));
-                    g.skin(STEM, 0x7CA048).tube(new double[][]{{0, 0, 0, .02}, {0, -.02, .14, .014}, {0, .06, .27, .006}}, 4);
-                    g.pop();
-                }
+                g.skin(CERAMIC, 0).px(-17, 0, 1.5, 17, 2, 3);
+                g.skin(COPPER, 0).px(-17, 2, 1.5, 17, 3, 2.5);
             }
         };
 
         @Override
         void draw(Living.Pen pen, Place at, float t, float now) {
             pen.draw(piece("shutter", FRAME), at);
-            Place in = pen.copy(at).move(0, 0, -.42);
-            pen.draw(piece("shutter.ball", BALL), pen.copy(in).y(mix(lastYaw, yaw, t)).x(-mix(lastPitch, pitch, t)));
-            float l = mix(lastLid, lid, t);
-            Buffer lid = piece("shutter.lid", LID);
-            Place a = pen.copy(in).scale(1.16, 1, 1);
-            pen.draw(lid, pen.copy(a).x(-1.15 * (1 - l)));
-            pen.draw(lid, pen.copy(a).z(Math.PI).x(-.95 * (1 - l)));
+            // It goes from side to side in its hole, a pixel at a time.
+            pen.draw(piece("shutter.ball", BALL), pen.copy(at).move(Math.round(Math.sin(mix(lastYaw, yaw, t)) * 9) / 16., Math.round(Math.sin(mix(lastPitch, pitch, t)) * 6) / 16., 0));
+            int shut = Math.round(mix(lastLid, lid, t) * SLATS);
+            Buffer slat = piece("shutter.slat", SLAT);
+            for (int i = 0; i < shut; i++) pen.draw(slat, pen.copy(at).move(0, i % 3 == 2 ? (-16 + i / 3 * 3) / 16. : (11 - (i - i / 3) * 3) / 16., 0));
         }
     }
 

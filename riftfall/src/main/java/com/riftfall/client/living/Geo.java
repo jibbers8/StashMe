@@ -6,12 +6,18 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 
-/** Grows models out of tubes, turned shapes and leaves. Lengths are blocks, and +y is up. */
+/**
+ * Builds models out of boxes and stepped leaves, sixteen pixels to a block, so that whatever grows in a room is drawn by the same
+ * hand as its walls. Shapes are asked for as if they were round and come out as near to that as whole pixels allow. Lengths are
+ * blocks, and +y is up.
+ */
 final class Geo {
-    /** Order of the swatches in textures/living/flora.png, which tools/riftart/city.py cuts. */
+    /** Order of the swatches in textures/living/flora.png, which tools/riftart/city.py draws. */
     static final int LEAF = 0, BLADE = 1, SOLAR = 2, PETAL = 3, BARK = 4, STEM = 5, FLESH = 6, CERAMIC = 7, COPPER = 8, GLASS = 9, GLOW = 10, MOSS = 11, TOOTH = 12,
-            CABLE = 13, EYE = 14, CIRCUIT = 15, WOOD = 16, CLOTH = 17, FERN = 18, GRASS = 19, IVY = 20, GULLET = 21, PAPER = 22, POD = 23, CHITIN = 24, WING = 25, FUR = 26,
-            WAX = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31;
+            CABLE = 13, EYE = 14, CIRCUIT = 15, WOOD = 16, CLOTH = 17, FERN = 18, GRASS = 19, IVY = 20, GULLET = 21, FLOWER = 22, POD = 23, CHITIN = 24, WING = 25, FUR = 26,
+            HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39;
+    /** Pixels to a side of a swatch, and swatches to a side of the sheet. */
+    private static final int CELL = 32, ROW = 8;
     private static final int WIDE = 16;
     private float[] v = new float[WIDE * 256];
     private int[] tri = new int[1024];
@@ -38,8 +44,13 @@ final class Geo {
         return this;
     }
 
+    /** Swatches that are only light and dark, and take the colour they are given. The rest have their own. */
+    private static final long GREY = 1L << LEAF | 1L << BLADE | 1L << PETAL | 1L << STEM | 1L << CLOTH | 1L << FERN | 1L << GRASS | 1L << IVY | 1L << FLOWER | 1L << POD | 1L << WING | 1L << SKIN | 1L << LITTER;
+
     Geo skin(int swatch, int rgb) {
+        if (swatch == BARK) swatch = ROOT;
         this.swatch = swatch;
+        if ((GREY >> swatch & 1) == 0) rgb = 0xFFFFFF;
         r = (rgb >> 16 & 255) / 255f;
         g = (rgb >> 8 & 255) / 255f;
         b = (rgb & 255) / 255f;
@@ -88,9 +99,8 @@ final class Geo {
         v[i + 4] = py / l;
         v[i + 5] = pz / l;
         v[i + 6] = sway != 0 ? Math.max(0, high * sway) : root + (tip - root) * (float) along;
-        // Half a pixel in from the edge of the swatch, so that its neighbours never show.
-        v[i + 7] = (swatch % 8 + .012f + .976f * (float) Math.max(0, Math.min(1, u))) / 8;
-        v[i + 8] = (swatch / 8 + .012f + .976f * (float) Math.max(0, Math.min(1, w))) / 8;
+        v[i + 7] = (swatch % ROW + (float) Math.max(.002, Math.min(.998, u))) / ROW;
+        v[i + 8] = (swatch / ROW + (float) Math.max(.002, Math.min(.998, w))) / ROW;
         v[i + 9] = r;
         v[i + 10] = g;
         v[i + 11] = b;
@@ -113,89 +123,200 @@ final class Geo {
         face(a, c, d);
     }
 
-    /** There and back again, so that a pattern can run on without a seam. */
-    private static double fold(double t) {
-        t = Math.abs(t) % 2;
-        return t > 1 ? 2 - t : t;
-    }
-
     // ---- shapes
 
-    /** Along a path given as x, y, z and thickness for each point. */
-    Geo tube(double[][] path, int sides) {
-        int n = path.length, first = points;
-        double ux = 0, uy = 0, uz = 0, run = 0;
-        for (int i = 0; i < n; i++) {
-            double[] p = path[Math.max(0, i - 1)], q = path[Math.min(n - 1, i + 1)], c = path[i];
-            double dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
-            dx /= l;
-            dy /= l;
-            dz /= l;
-            if (i == 0) {
-                // Any direction square to the first stretch, then carried along without twisting.
-                if (Math.abs(dy) < .9) uy = 1;
-                else ux = 1;
-            } else {
-                double[] o = path[i - 1];
-                run += Math.sqrt((c[0] - o[0]) * (c[0] - o[0]) + (c[1] - o[1]) * (c[1] - o[1]) + (c[2] - o[2]) * (c[2] - o[2]));
-            }
-            double k = ux * dx + uy * dy + uz * dz;
-            ux -= dx * k;
-            uy -= dy * k;
-            uz -= dz * k;
-            l = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-9;
-            ux /= l;
-            uy /= l;
-            uz /= l;
-            double wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux;
-            for (int s = 0; s <= sides; s++) {
-                double a = Math.PI * 2 * s / sides, ca = Math.cos(a), sa = Math.sin(a), nx = ux * ca + wx * sa, ny = uy * ca + wy * sa, nz = uz * ca + wz * sa;
-                point(c[0] + nx * c[3], c[1] + ny * c[3], c[2] + nz * c[3], nx, ny, nz, fold(2. * s / sides), fold(run), i / (n - 1.));
+    /** Counts boxes, so that no two next to each other show the same piece of a swatch. */
+    private int turn;
+
+    /** Pixels to a unit, as things are now scaled. */
+    private double dense() {
+        float[] m = at.m;
+        return 16 * Math.cbrt(Math.abs(m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])));
+    }
+
+    /** To the nearest pixel, and never to nothing. */
+    private static double snap(double v, double k) {
+        return Math.max(1, Math.round(v * k)) / k;
+    }
+
+    /**
+     * A box with its own axes: x and y across, z the way its grain runs.
+     *
+     * @param t0 how far along the whole the near end is, for bending
+     * @param mid pixel its middle falls on, for things with a line up the middle, or a negative number
+     * @param run pixel its far end falls on, or a negative number
+     */
+    private void brick(double[] o, double[] x, double[] y, double[] z, double x0, double x1, double y0, double y1, double z0, double z1, double t0, double t1, double mid, double run) {
+        double k = dense();
+        double[][] ax = {x, y, z}, lim = {{x0, x1}, {y0, y1}, {z0, z1}};
+        turn++;
+        for (int n = 0; n < 3; n++) {
+            int a = n == 0 ? 1 : 0, b = n == 2 ? 1 : 2;
+            double wide = (lim[a][1] - lim[a][0]) * k, high = (lim[b][1] - lim[b][0]) * k;
+            if (wide < .05 || high < .05) continue;
+            double u0 = mid >= 0 && a == 0 ? mid + lim[0][0] * k : Math.floor(((turn * 7 + n * 5) % 13) / 13. * Math.max(0, CELL - wide + .99));
+            double v0 = run >= 0 && b == 2 ? run : Math.floor(((turn * 11 + n * 3) % 17) / 17. * Math.max(0, CELL - high + .99));
+            if (v0 + high > CELL) v0 = Math.max(0, CELL - high);
+            boolean flat = lim[n][1] - lim[n][0] < 1e-4;
+            for (int s = flat ? 1 : 0; s < 2; s++) {
+                int f = points;
+                for (int i = 0; i < 4; i++) {
+                    double[] c = new double[3];
+                    int ia = i == 0 || i == 3 ? 0 : 1, ib = i < 2 ? 0 : 1;
+                    c[n] = lim[n][s];
+                    c[a] = lim[a][ia];
+                    c[b] = lim[b][ib];
+                    double sg = s == 0 ? -1 : 1;
+                    point(o[0] + x[0] * c[0] + y[0] * c[1] + z[0] * c[2], o[1] + x[1] * c[0] + y[1] * c[1] + z[1] * c[2], o[2] + x[2] * c[0] + y[2] * c[1] + z[2] * c[2],
+                            ax[n][0] * sg, ax[n][1] * sg, ax[n][2] * sg, (u0 + ia * wide) / CELL, (v0 + (1 - ib) * high) / CELL, n == 2 ? s == 0 ? t0 : t1 : ib == 0 ? t0 : t1);
+                }
+                quad(f, f + 1, f + 2, f + 3);
             }
         }
-        for (int i = 0; i < n - 1; i++)
-            for (int s = 0; s < sides; s++) {
-                int a = first + i * (sides + 1) + s, b = a + sides + 1;
-                quad(a, a + 1, b + 1, b);
-            }
+    }
+
+    private static final double[] O = {0, 0, 0}, X = {1, 0, 0}, Y = {0, 1, 0}, Z = {0, 0, 1};
+
+    /** From corner to corner, with its grain upright. Cut up if it is longer than its picture. */
+    Geo block(double x0, double y0, double z0, double x1, double y1, double z1) {
+        double most = CELL / dense() + 1e-6;
+        int a = (int) Math.ceil((x1 - x0) / most - 1e-6), b = (int) Math.ceil((y1 - y0) / most - 1e-6), c = (int) Math.ceil((z1 - z0) / most - 1e-6);
+        for (int i = 0; i < Math.max(1, a); i++) for (int j = 0; j < Math.max(1, b); j++) for (int k = 0; k < Math.max(1, c); k++)
+            brick(O, X, Z, Y, x0 + i * most, Math.min(x1, x0 + (i + 1) * most), z0 + k * most, Math.min(z1, z0 + (k + 1) * most), y0 + j * most, Math.min(y1, y0 + (j + 1) * most), 0, 1, -1, -1);
         return this;
+    }
+
+    /** The same in whole pixels, as a modeller would write it. */
+    Geo px(double x0, double y0, double z0, double x1, double y1, double z1) {
+        return block(x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16);
+    }
+
+    /** Centred. */
+    Geo box(double w, double h, double d) {
+        double k = dense();
+        w = snap(w, k) / 2;
+        h = snap(h, k) / 2;
+        d = snap(d, k) / 2;
+        return block(-w, -h, -d, w, h, d);
+    }
+
+    /** A picture on a flat surface facing +z, with x and y its lower left corner. All of its swatch, or a part given in pixels. */
+    Geo sheet(double x, double y, double z, double w, double h, double u0, double v0, double u1, double v1) {
+        int f = point(x, y, z, 0, 0, 1, u0 / CELL, v1 / CELL, 0);
+        point(x + w, y, z, 0, 0, 1, u1 / CELL, v1 / CELL, 0);
+        point(x + w, y + h, z, 0, 0, 1, u1 / CELL, v0 / CELL, 1);
+        point(x, y + h, z, 0, 0, 1, u0 / CELL, v0 / CELL, 1);
+        quad(f, f + 1, f + 2, f + 3);
+        return this;
+    }
+
+    private void beam(double[] a, double[] b, double wide, double t0, double t1) {
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (l < 1e-6) return;
+        double[] z = {dx / l, dy / l, dz / l}, x;
+        if (Math.abs(z[1]) > .97) x = X;
+        else {
+            double h = Math.hypot(z[0], z[2]);
+            x = new double[]{z[2] / h, 0, -z[0] / h};
+        }
+        double[] y = {z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]};
+        double yl = Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]);
+        for (int i = 0; i < 3; i++) y[i] /= yl;
+        x = new double[]{y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]};
+        double most = CELL / dense();
+        for (double d = 0; d < l - 1e-6; d += most) {
+            double e = Math.min(l, d + most);
+            // A little way into the next, so that no bend shows a gap.
+            brick(a, x, y, z, -wide / 2, wide / 2, -wide / 2, wide / 2, d == 0 ? -wide * .2 : d, e == l ? e + wide * .2 : e, t0 + (t1 - t0) * d / l, t0 + (t1 - t0) * e / l, -1, -1);
+        }
+    }
+
+    /** Along a path given as x, y, z and half its thickness for each point, in as few straight pieces as will do. */
+    Geo tube(double[][] path, int sides) {
+        int n = path.length;
+        double k = dense();
+        for (int i = 0; i < n - 1; ) {
+            int j = i + 1;
+            while (j + 1 < n && straight(path, i, j + 1, 1.7 / k + path[i][3] * .25)) j++;
+            beam(path[i], path[j], snap(path[i][3] + path[j][3], k), i / (n - 1.), j / (n - 1.));
+            i = j;
+        }
+        return this;
+    }
+
+    private static boolean straight(double[][] p, int i, int j, double give) {
+        double[] a = p[i], b = p[j];
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = dx * dx + dy * dy + dz * dz + 1e-9;
+        if (Math.abs(a[3] - b[3]) > .3 * a[3] + .02) return false;
+        for (int k = i + 1; k < j; k++) {
+            double[] c = p[k];
+            double t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy + (c[2] - a[2]) * dz) / l, ex = c[0] - a[0] - dx * t, ey = c[1] - a[1] - dy * t, ez = c[2] - a[2] - dz * t;
+            if (ex * ex + ey * ey + ez * ez > give * give) return false;
+        }
+        return true;
+    }
+
+    /** How wide a turned shape is at a height. */
+    private interface Turned {
+        double at(double y);
+    }
+
+    /** Layers, each as nearly round as three boxes can be. */
+    private void stack(double y0, double y1, double rx, double rz, Turned f) {
+        double k = dense();
+        long lo = Math.round(y0 * k), hi = Math.max(lo + 1, Math.round(y1 * k));
+        long step = Math.max(1, (hi - lo + 9) / 10);
+        for (long a = lo; a < hi; ) {
+            double r = 0;
+            long b = a, was = -1;
+            while (b < hi) {
+                double q = 0;
+                for (long i = b; i < Math.min(hi, b + step); i++) q = Math.max(q, f.at((i + .5) / k));
+                long w = Math.max(1, Math.round(q * Math.max(rx, rz) * k));
+                if (was >= 0 && w != was) break;
+                was = w;
+                r = q;
+                b = Math.min(hi, b + step);
+            }
+            double w = Math.max(.5, Math.round(r * rx * k)) / k, d = Math.max(.5, Math.round(r * rz * k)) / k, in = Math.min(w, d) * k < 3.5 ? 0 : Math.max(1, Math.round(Math.min(w, d) * k * .29)) / k;
+            block(-w, a / k, -d + in, w, b / k, d - in);
+            if (in > 0) {
+                block(-w + in, a / k, -d, w - in, b / k, -d + in);
+                block(-w + in, a / k, d - in, w - in, b / k, d);
+            }
+            a = b;
+        }
     }
 
     /** A profile of radius and height, turned about the upright axis. */
-    Geo lathe(double[][] profile, int sides) {
-        int n = profile.length, first = points;
-        double run = 0;
-        for (int i = 0; i < n; i++) {
-            double[] p = profile[Math.max(0, i - 1)], q = profile[Math.min(n - 1, i + 1)], c = profile[i];
-            double dr = q[0] - p[0], dy = q[1] - p[1], l = Math.sqrt(dr * dr + dy * dy) + 1e-9;
-            if (i > 0) run += Math.hypot(c[0] - profile[i - 1][0], c[1] - profile[i - 1][1]);
-            for (int s = 0; s <= sides; s++) {
-                double a = Math.PI * 2 * s / sides, ca = Math.cos(a), sa = Math.sin(a);
-                point(c[0] * ca, c[1], c[0] * sa, dy / l * ca, -dr / l, dy / l * sa, fold(4. * s / sides), fold(run), i / (n - 1.));
-            }
+    Geo lathe(final double[][] p, int sides) {
+        double lo = 1e9, hi = -1e9;
+        for (double[] q : p) {
+            lo = Math.min(lo, q[1]);
+            hi = Math.max(hi, q[1]);
         }
-        for (int i = 0; i < n - 1; i++)
-            for (int s = 0; s < sides; s++) {
-                int a = first + i * (sides + 1) + s, b = a + sides + 1;
-                quad(a, b, b + 1, a + 1);
+        stack(lo, hi, 1, 1, new Turned() {
+            @Override
+            public double at(double y) {
+                double best = 0, near = 1e9;
+                for (int i = 0; i < p.length - 1; i++) {
+                    double a = Math.min(p[i][1], p[i + 1][1]), b = Math.max(p[i][1], p[i + 1][1]);
+                    if (y >= a && y <= b) best = Math.max(best, b - a < 1e-6 ? Math.max(p[i][0], p[i + 1][0]) : p[i][0] + (p[i + 1][0] - p[i][0]) * (y - p[i][1]) / (p[i + 1][1] - p[i][1]));
+                    near = Math.min(near, p[i][0]);
+                }
+                return best > 0 ? best : near;
             }
+        });
         return this;
     }
 
-    Geo ball(double rx, double ry, double rz, int sides) {
-        int rows = Math.max(3, sides / 2), first = points;
-        for (int i = 0; i <= rows; i++) {
-            double t = Math.PI * i / rows, y = -Math.cos(t), k = Math.sin(t);
-            for (int s = 0; s <= sides; s++) {
-                double a = Math.PI * 2 * s / sides, x = Math.cos(a) * k, z = Math.sin(a) * k;
-                point(x * rx, y * ry, z * rz, x / rx, y / ry, z / rz, fold(2. * s / sides), 1. * i / rows, (y + 1) / 2);
+    Geo ball(double rx, final double ry, double rz, int sides) {
+        stack(-ry, ry, rx, rz, new Turned() {
+            @Override
+            public double at(double y) {
+                return Math.sqrt(Math.max(.02, 1 - y * y / (ry * ry)));
             }
-        }
-        for (int i = 0; i < rows; i++)
-            for (int s = 0; s < sides; s++) {
-                int a = first + i * (sides + 1) + s, b = a + sides + 1;
-                quad(a, b, b + 1, a + 1);
-            }
+        });
         return this;
     }
 
@@ -213,89 +334,52 @@ final class Geo {
     }
 
     /**
-     * A leaf growing out along +z with its face up.
+     * A leaf growing out along +z with its face up. Small ones are a pixel's thickness of nothing, big ones two slabs that meet at a rib.
      *
      * @param droop how far it curls over by its tip, in radians
      * @param cup   how far its edges are raised, as a share of its half width
      */
     Geo leaf(double length, double wide, int shape, int rows, double droop, double cup) {
-        int first = points;
-        double y = 0, z = 0, step = length / rows;
-        for (int i = 0; i <= rows; i++) {
-            double t = (double) i / rows, a = droop * t * (.35 + .65 * t), w = width(shape, t) * wide / 2;
-            double ny = Math.cos(a), nz = Math.sin(a);
-            for (int s = -1; s <= 1; s++) {
-                double up = s == 0 ? 0 : cup * w;
-                point(s * w, y + ny * up, z + nz * up, -s * cup, ny, nz, (s + 1) / 2., 1 - t, t);
-            }
+        double k = dense();
+        int n = (int) Math.max(2, Math.min(10, Math.round(length * k / 5)));
+        boolean cut = swatch == FERN, big = wide * k > 9 && !cut;
+        double y = 0, z = 0, step = length / n;
+        for (int i = 0; i < n; i++) {
+            double t = (i + .5) / n, a = droop * t * (.35 + .65 * t), w = cut ? CELL / k / 2 : snap(width(shape, t) * wide, k * (big ? .5 : 1)) / 2;
+            double[] o = {0, y, z}, up = {0, Math.cos(a), Math.sin(a)}, on = {0, -Math.sin(a), Math.cos(a)};
+            double run = Math.min(CELL - step * k, (n - 1 - i) * step * k % CELL);
+            if (big) for (int s = -1; s <= 1; s += 2) {
+                double c = Math.atan(cup) * s;
+                double[] x = {Math.cos(c), up[1] * Math.sin(c), up[2] * Math.sin(c)}, v = {-Math.sin(c), up[1] * Math.cos(c), up[2] * Math.cos(c)};
+                double h = Math.max(.7, 1) / k;
+                brick(o, x, v, on, s < 0 ? -w : 0, s < 0 ? 0 : w, -h / 2, h / 2, 0, step * 1.04, (double) i / n, (i + 1.) / n, 16, run);
+            } else brick(o, X, up, on, -w, w, 0, 0, 0, step * 1.02, (double) i / n, (i + 1.) / n, 16, run);
             y -= Math.sin(a) * step;
             z += Math.cos(a) * step;
         }
-        for (int i = 0; i < rows; i++)
-            for (int s = 0; s < 2; s++) {
-                int a = first + i * 3 + s, b = a + 3;
-                quad(a, b, b + 1, a + 1);
-            }
         return this;
     }
 
-    /** Two flat cut-outs crossed on a root. */
-    Geo tuft(double wide, double high, int cards) {
-        for (int i = 0; i < cards; i++) {
-            double a = Math.PI * i / cards, x = Math.cos(a) * wide / 2, z = Math.sin(a) * wide / 2;
-            int f = point(-x, 0, -z, 0, 1, 0, 0, 1, 0);
-            point(x, 0, z, 0, 1, 0, 1, 1, 0);
-            point(x, high, z, 0, 1, 0, 1, 0, 1);
-            point(-x, high, -z, 0, 1, 0, 0, 0, 1);
-            quad(f, f + 1, f + 2, f + 3);
-        }
-        return this;
-    }
-
-    /** One flat cut-out standing on its near edge and facing +z. */
-    Geo card(double wide, double high) {
-        int f = point(-wide / 2, 0, 0, 0, .3, 1, 0, 1, 0);
-        point(wide / 2, 0, 0, 0, .3, 1, 1, 1, 0);
-        point(wide / 2, high, 0, 0, .3, 1, 1, 0, 1);
-        point(-wide / 2, high, 0, 0, .3, 1, 0, 0, 1);
+    /** One of the four cut-outs on a swatch, a block square, standing on its near edge and facing +z. */
+    Geo card(int which) {
+        double w = 8 / dense();
+        int u = (which & 1) * 16, v = (which >> 1 & 1) * 16, f = points;
+        point(-w, 0, 0, 0, 1, 0, u / 32., (v + 16) / 32., 0);
+        point(w, 0, 0, 0, 1, 0, (u + 16) / 32., (v + 16) / 32., 0);
+        point(w, w * 2, 0, 0, 1, 0, (u + 16) / 32., v / 32., 1);
+        point(-w, w * 2, 0, 0, 1, 0, u / 32., v / 32., 1);
         quad(f, f + 1, f + 2, f + 3);
         return this;
     }
 
-    /** Centred, with its edges taken off. */
-    Geo box(double w, double h, double d, double bevel) {
-        double[] e = {w / 2, h / 2, d / 2};
-        for (int axis = 0; axis < 3; axis++)
-            for (int s = -1; s <= 1; s += 2) {
-                int a = (axis + 1) % 3, b = (axis + 2) % 3, f = points;
-                for (int i = 0; i < 4; i++) {
-                    double[] p = new double[3], n = new double[3];
-                    int sa = i == 0 || i == 3 ? -1 : 1, sb = i < 2 ? -1 : 1;
-                    p[axis] = s * e[axis];
-                    p[a] = sa * (e[a] - bevel);
-                    p[b] = sb * (e[b] - bevel);
-                    n[axis] = s;
-                    point(p[0], p[1], p[2], n[0], n[1], n[2], axis == 1 ? (sa + 1) / 2. : (sb + 1) / 2., axis == 1 ? (sb + 1) / 2. : (1 - sa) / 2., .5);
-                }
-                quad(f, f + 1, f + 2, f + 3);
-                if (bevel <= 0) continue;
-                // The sloped strip between this face and each of its neighbours round one axis.
-                for (int t = -1; t <= 1; t += 2) {
-                    int g = points;
-                    for (int i = 0; i < 4; i++) {
-                        double[] p = new double[3], n = new double[3];
-                        boolean near = i < 2;
-                        int sb = i == 0 || i == 3 ? -1 : 1;
-                        p[axis] = s * (e[axis] - (near ? 0 : bevel));
-                        p[a] = t * (e[a] - (near ? bevel : 0));
-                        p[b] = sb * (e[b] - bevel);
-                        n[axis] = s;
-                        n[a] = t;
-                        point(p[0], p[1], p[2], n[0], n[1], n[2], (sb + 1) / 2., near ? .02 : .10, .5);
-                    }
-                    quad(g, g + 1, g + 2, g + 3);
-                }
-            }
+    /** Two of them crossed, as the game grows its own grass. */
+    Geo tuft(int which) {
+        for (int i = 0; i < 2; i++) {
+            push();
+            at.y(Math.PI / 4 + i * Math.PI / 2);
+            card(which + i);
+            pop();
+        }
         return this;
     }
 

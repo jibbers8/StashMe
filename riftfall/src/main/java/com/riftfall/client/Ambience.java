@@ -78,6 +78,8 @@ public final class Ambience {
     private final List<Runner> runners = new ArrayList<Runner>();
     private final List<Beast> fish = new ArrayList<Beast>(), drops = new ArrayList<Beast>(), rings = new ArrayList<Beast>(), embers = new ArrayList<Beast>();
     private final List<Shaft> shafts = new ArrayList<Shaft>();
+    /** Glows and shafts of the living city, which knows where its own are. */
+    private final List<double[]> glows = new ArrayList<double[]>(), days = new ArrayList<double[]>();
     private final List<BlockPos> flames = new ArrayList<BlockPos>(), water = new ArrayList<BlockPos>(), molten = new ArrayList<BlockPos>(), nests = new ArrayList<BlockPos>(), furnaces = new ArrayList<BlockPos>(), timbers = new ArrayList<BlockPos>();
     private final Random rand = new Random();
     private int nextSound = 100, nextToll = 500, nextRoar;
@@ -92,6 +94,9 @@ public final class Ambience {
         rings.clear();
         embers.clear();
         shafts.clear();
+        glows.clear();
+        flames.clear();
+        water.clear();
     }
 
     // ---- living
@@ -100,8 +105,22 @@ public final class Ambience {
     public void onTick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != TickEvent.Phase.END || mc.isGamePaused()) return;
-        if (!Scenery.here(mc) || com.riftfall.client.living.Living.here()) {
+        if (!Scenery.here(mc)) {
             clear();
+            return;
+        }
+        if (com.riftfall.client.living.Living.here()) {
+            clear();
+            days.clear();
+            com.riftfall.client.living.Living.INSTANCE.shining(mc.thePlayer.posX, mc.thePlayer.posZ, glows, days);
+            for (double[] d : days) {
+                Shaft s = new Shaft();
+                s.x = d[0];
+                s.y = d[1];
+                s.z = d[2];
+                s.radius = d[3];
+                shafts.add(s);
+            }
             return;
         }
         World w = mc.theWorld;
@@ -490,6 +509,11 @@ public final class Ambience {
             BlockPos b = flames.get(i);
             double d = b.distanceSq(cx, cy, cz), a = (.13 + .02 * Math.sin(now * .4 + i * 2)) * Math.max(0, 1 - d / (RANGE * RANGE));
             sprite(b.getX() + .5, b.getY() + .75, b.getZ() + .5, 1.15, 1.15, 0, 0, 32, 32, 0xF2A85A, a);
+        }
+        for (int i = 0; i < glows.size(); i++) {
+            double[] b = glows.get(i);
+            double d = (b[0] - cx) * (b[0] - cx) + (b[1] - cy) * (b[1] - cy) + (b[2] - cz) * (b[2] - cz), a = (.15 + .02 * Math.sin(now * .09 + i * 2)) * Math.max(0, 1 - d / 1600);
+            sprite(b[0], b[1], b[2], b[3], b[3], 0, 0, 32, 32, 0xF2A85A, a);
         }
         for (int i = 0; i < shafts.size(); i++) shaft(shafts.get(i), act, now, cx, eye, cz);
         for (int i = 0; i < embers.size(); i++) {

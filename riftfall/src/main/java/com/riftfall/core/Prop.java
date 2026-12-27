@@ -4,16 +4,14 @@ package com.riftfall.core;
 public final class Prop {
     public enum Sort {
         // Part of the scenery. These only bend.
-        FERN, GRASS, IVY, TENDRIL, CABLE, SHRUB, BLOOM, PLANTER, BENCH, AWNING, BALCONY, SHELF_FUNGUS, POD, ARCH, RAIL, VINE_CURTAIN, WINDOW, PIPE, SAIL, VITRINE, ROOT, KERB, RUBBLE, FALLEN, DROOP, LITTER, SKYLIGHT,
+        FERN, GRASS, BLOOM, IVY, SHRUB, CABLE, RAIL, BEAM, PLANTER, BENCH, TABLE, CRATES, WINDOW, VITRINE, SCONCE, NOTICE, PIPE, ROOT, RUBBLE, FALLEN, DROOP, LITTER,
+        /** Nothing but the daylight that comes down there. Its size is how wide. */
+        SKYLIGHT,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA;
 
-        /** Red, green and blue of the light it gives, how far that reaches, and from how high and how far out it comes. Null for most. */
-        public final float[] light = name().equals("LAMP") ? new float[]{1.9f, 1.25f, .62f, 8, 3.0f, 0} : name().equals("WINDOW") ? new float[]{.55f, .38f, .20f, 4, 0, .7f} : name().equals("VITRINE") ? new float[]{1.25f, .82f, .42f, 7.5f, 1.4f, 1.3f}
-                : name().equals("SKYLIGHT") ? new float[]{2.3f, 2.35f, 2.2f, 26, 0, 0} : name().equals("COROLLA") ? new float[]{1.7f, 1.05f, .45f, 12, -1.2f, 0} : null;
-
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|AWNING|BALCONY|SHELF_FUNGUS|VINE_CURTAIN|WINDOW|PIPE|SAIL|SHUTTER");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER");
     }
 
     public final Sort sort;
@@ -25,7 +23,7 @@ public final class Prop {
     public final int seed;
     /** The other end, for things that run from one place to another. */
     public double tx, ty, tz;
-    /** For what creeps along the ground: x, y, z and thickness at each point, relative to the room. */
+    /** For what creeps along the ground: x, y, z and half its thickness at each point, relative to the room. */
     public double[][] path;
     /** Broken: it gives no light and does nothing. */
     public boolean dead;

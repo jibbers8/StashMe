@@ -185,45 +185,42 @@ public final class RoomBuilder {
         if (!hidden) along(d, off, 0, 4, RoomPlan.BELL);
     }
 
-    /** A thick ring of plate with muscle showing on the inside, which is where the valve sits. */
+    /** A plain frame with the valve set in it. */
     private void throat(int d) {
         int off = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 1;
         for (int i = off - 1; i <= off + 2; i++) {
             boolean lip = i == off - 1 || i == off + 2;
             for (int side = -DOOR - 4; side <= DOOR + 4; side++)
                 for (int y = -2; y <= 8; y++) {
-                    boolean way = Math.abs(side) <= DOOR && y >= 0 && (y < 4 || y == 4 && Math.abs(side) < DOOR);
-                    double r = Math.hypot(side / 1.05, y - 1.7);
-                    if (way) {
+                    int a = Math.abs(side);
+                    if (a <= DOOR && y >= 0 && y < 5) {
                         if (i >= off) along(d, i, side, y, room.hidden[d] && i == off ? RoomPlan.WALL : RoomPlan.AIR);
-                        continue;
-                    }
-                    if (y < 0) {
-                        if (i > off - 1 && Math.abs(side) <= DOOR + 2) along(d, i, side, y, y == -1 ? RoomPlan.PATH : RoomPlan.BASE);
-                        continue;
-                    }
-                    if (r > (lip ? 4.9 : 6)) continue;
-                    if (lip && i == off - 1 && r < 3.6) continue;
-                    along(d, i, side, y, RoomPlan.LIVE + (r < 4.2 ? Flesh.VESSEL : lip ? Flesh.METAL : Flesh.SHELL).ordinal());
+                    } else if (y < 0) {
+                        if (i >= off && a <= DOOR + 2) along(d, i, side, y, y == -1 ? RoomPlan.PATH : RoomPlan.BASE);
+                    } else if (lip ? a <= DOOR + 1 && y < 7 : true)
+                        living(d, i, side, y, a == DOOR + 1 && y < 5 ? y == 0 ? Flesh.PLINTH : y == 4 ? Flesh.METAL : Flesh.PILLAR : y == 5 && a <= DOOR + 1 ? Flesh.CORNICE : Flesh.SHELL);
                 }
         }
     }
 
-    /** Out over the drop, between two terraces: plates laid on roots, with ribs that arch over every few steps. */
+    private void living(int d, int i, int side, int y, Flesh f) {
+        along(d, i, side, y, RoomPlan.LIVE + f.ordinal());
+    }
+
+    /** From one terrace to the next, under cover, though not all of the cover is still there. */
     private void skyway(int d, int i, int drop, int free) {
-        int wide = 2;
-        for (int s = -wide - 1; s <= wide + 1; s++) {
-            boolean edge = Math.abs(s) > wide;
-            along(d, i, s, -drop - 1, RoomPlan.LIVE + (edge ? Flesh.GROWTH : Math.abs(s) < 2 ? Flesh.DECK : Flesh.OVERGROWN).ordinal());
-            if (Math.abs(s) <= wide) along(d, i, s, -drop - 2, RoomPlan.LIVE + Flesh.GROWTH.ordinal());
-            if (edge) along(d, i, s, -drop, RoomPlan.LIVE + (i % 4 < 2 ? Flesh.SPLIT : Flesh.GROWTH).ordinal());
-        }
-        if (i % 5 != 0 || drop < 2) return;
-        for (int s = -4; s <= 4; s++)
-            for (int y = 0; y < 7; y++) {
-                double r = Math.hypot(s, y - 1.2);
-                if (r >= 3.4 && r < 4.6) along(d, i, s, y - drop, RoomPlan.LIVE + Flesh.VESSEL.ordinal());
+        boolean rib = i % 5 == 0, crack = i % 10 == 7 || i % 10 == 8;
+        for (int s = -4; s <= 4; s++) {
+            int a = Math.abs(s);
+            for (int y = -2; y < 7; y++) {
+                boolean air = y >= 0 && (a < 3 && y < 4 || a < 2 && y < 5);
+                if (air || a == 4 && (y < 0 || y > 4)) continue;
+                boolean bare = !rib && crack && s < 0;
+                if (y > 3 && crack && s < 1 && a < 2) continue;
+                living(d, i, s, y - drop, y == -2 ? Flesh.GROWTH : y == -1 ? a < 2 ? Flesh.PATH : a == 2 ? bare ? Flesh.MOSS : Flesh.OVERGROWN : Flesh.GROWTH
+                        : y > 3 ? rib ? Flesh.VESSEL : bare ? Flesh.GROWTH : Flesh.VAULT : rib ? Flesh.PILLAR : y == 0 ? Flesh.PLINTH : bare ? y == 1 ? Flesh.SPLIT : Flesh.GROWTH : Flesh.SHELL);
             }
+        }
     }
 
     private void along(int d, int i, int side, int y, int m) {

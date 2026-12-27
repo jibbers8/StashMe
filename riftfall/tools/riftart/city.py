@@ -1,451 +1,572 @@
-"""The living city: the skins its rooms are wrapped in, its veins, and the sheet its plants and machines are cut from.
+"""The living city, drawn the way the old floors were: sixteen pixels to a block, a few hard tones to a material, and light from
+the upper left. `terraces.png` holds surfaces four blocks across, `flora.png` the swatches that models are cut from.
+Alpha below full means a pixel gives light: 128 is as bright as it gets."""
+import math
+import random
 
-Skins repeat every 8 blocks at 64 pixels to the block. Everything is laid out in units of 32 to the block. Alpha is how far a pixel stands out, which decides which of two
-skins wins where they meet. Run: python3 -I tools/city_textures.py [name ...]
-"""
-import os
-import numpy as np
-from PIL import Image
+from .common import BRONZE, FIRE, INK, IRON, OAK, VERD, Canvas, Noise, clamp, fractal, mix, pick, ramp, rgb, save, voronoi
+from .stone import N, courses, flags, lay, over, rubble, runs
 
-N = 256      # units across a sheet
-Q = 2        # pixels to a unit
-P = N * Q
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'main', 'resources', 'assets', 'riftfall', 'textures', 'living')
-Y, X = np.mgrid[0:P, 0:P] / Q
-
-
-def hexc(s):
-    return np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], float)
-
-
-def smooth(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
+CERAMIC = ramp("#262c2b", "#3c4441", "#565e58", "#717769", "#8c8f7d", "#a6a791", "#c0bea6")
+SHADE = ramp("#0f1a1a", "#172625", "#213432", "#2d4440", "#3b5650", "#4c6961", "#617d73")
+BARK = ramp("#15130f", "#231f18", "#352e23", "#493f30", "#5f5340", "#776a52", "#908267")
+LOAM = ramp("#12140f", "#1e211a", "#2c2f25", "#3b3e30", "#4c4f3c", "#5f614a")
+LEAFY = ramp("#16211a", "#21342a", "#2f4a36", "#426043", "#5a7850", "#77925f", "#98ac74")
+FLESH = ramp("#1b0b0d", "#351316", "#541c1d", "#7a2a27", "#a03c32", "#c25a44", "#dc8462")
+COPPER = BRONZE
+JOINT = "#141d1b"
 
 
-def grid(r, nx, ny, x, y, w=N, h=N):
-    """Value noise that wraps."""
-    g = r.random((ny, nx))
-    fx, fy = x / w * nx, y / h * ny
-    ix, iy = np.floor(fx).astype(int), np.floor(fy).astype(int)
-    tx, ty = fx - ix, fy - iy
-    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
-    a = g[iy % ny, ix % nx] * (1 - tx) + g[iy % ny, (ix + 1) % nx] * tx
-    b = g[(iy + 1) % ny, ix % nx] * (1 - tx) + g[(iy + 1) % ny, (ix + 1) % nx] * tx
-    return a * (1 - ty) + b * ty
+def leaves(c, seed, level, cols=LEAFY, light=True):
+    """Moss and small leaves over whatever is there, in clumps with a lit side."""
+    n, f = fractal("lv" + seed, N, (16, 8, 4), (3, 2, 1)), Noise("lvf" + seed, N, 2)
+    on = lambda x, y: n(x, y) + (f(x, y) - .5) * .3 > 1 - level
+
+    def g(x, y, old):
+        if not on(x, y):
+            return mix(old, SHADE[0], .35) if light and on(x - 1, y - 1) else None
+        return pick(cols, clamp(.36 + (f(x * 3, y * 5) - .5) * .45 + (.2 if not on(x - 1, y - 1) else 0) - (.16 if not on(x + 1, y + 1) else 0), .02, .98))
+    return over(c, g)
 
 
-def fbm(r, nx, ny, x=None, y=None, octaves=4, fall=.5):
-    x = X if x is None else x
-    y = Y if y is None else y
-    out, amp, total = 0, 1, 0
-    for o in range(octaves):
-        out = out + grid(r, nx << o, ny << o, x, y) * amp
-        total += amp
-        amp *= fall
-    return out / total
+def glowing(c, pts, col, a=128):
+    for x, y in pts:
+        c.px[(x % N, y % N)] = rgb(col) + (a,)
+    return c
 
 
-def cells(r, pts, x=None, y=None, sx=1, sy=1):
-    """Distance to the nearest and second nearest of some points, which one it was, and the offset from it. Wraps."""
-    x = X if x is None else x
-    y = Y if y is None else y
-    d1 = np.full((P, P), 1e9)
-    d2 = d1.copy()
-    who = np.zeros((P, P), int)
-    ox, oy = np.zeros((P, P)), np.zeros((P, P))
-    for i, (px, py) in enumerate(pts):
-        dx = (x - px + N / 2) % N - N / 2
-        dy = (y - py + N / 2) % N - N / 2
-        d = np.sqrt((dx * sx) ** 2 + (dy * sy) ** 2)
-        near = d < d1
-        d2 = np.where(near, d1, np.minimum(d2, d))
-        who = np.where(near, i, who)
-        ox, oy = np.where(near, dx, ox), np.where(near, dy, oy)
-        d1 = np.where(near, d, d1)
-    return d1, d2, who, ox, oy
+def wander(r, x, y, n, dx, dy):
+    out = []
+    for _ in range(n):
+        out.append((x % N, y % N))
+        if r.random() < .7:
+            y += dy or r.choice((-1, 0, 1))
+        else:
+            x += dx or r.choice((-1, 1))
+    return out
 
 
-def spread(r, n, sx=1, sy=1, tries=30):
-    """Points that keep their distance."""
-    pts = [r.random(2) * N]
-    while len(pts) < n:
-        best, far = None, -1
-        for _ in range(tries):
-            c = r.random(2) * N
-            d = min(np.hypot(((c[0] - p[0] + N / 2) % N - N / 2) * sx, ((c[1] - p[1] + N / 2) % N - N / 2) * sy) for p in pts)
-            if d > far:
-                best, far = c, d
-        pts.append(best)
-    return pts
+# ---------------------------------------------------------------- surfaces
+
+def panels(seed, tone=.55, ramp_=CERAMIC, clips=True):
+    """Fired panels hung on copper clips, each a block high."""
+    cells = courses(seed, (16, 16, 16, 16), 20, 32, 4)
+    c = lay(seed, cells, ramp_, JOINT, tone, .09, .22, .15, .4, .3, runs(seed, .22, 7))
+    if clips:
+        for x, y, w, h in cells:
+            for a in (3, w - 5):
+                for i in range(2):
+                    c.set((x + a + i) % N, (y + 1) % N, COPPER[5 - i]).set((x + a + i) % N, (y + 2) % N, COPPER[3 - i])
+    return c
 
 
-def lit(h, k=1.0):
-    """Light from the upper left on a height field that wraps."""
-    return ((h - np.roll(h, 1, 0)) * -1 + (h - np.roll(h, 1, 1)) * -.55) * -k * Q
+def wall():
+    return leaves(panels("tw"), "tw", .14)
 
 
-def ramp(v, colours, steps=11, noise=None):
-    """Tone to colour through a short ramp, in flat steps the way a painter would do it."""
-    v = np.clip(v, 0, .9999)
-    if noise is not None:
-        v = np.clip(v + (noise - .5) / steps * .9, 0, .9999)
-    v = np.floor(v * steps) / (steps - 1)
-    c = np.array([hexc(s) for s in colours])
-    f = v * (len(c) - 1)
-    i = np.minimum(f.astype(int), len(c) - 2)
-    t = (f - i)[..., None]
-    return c[i] * (1 - t) + c[i + 1] * t
+def low():
+    c = panels("tl", .46)
+    n = fractal("tld", N, (16, 8), (2, 1))
+    return leaves(over(c, lambda x, y, o: mix(o, LOAM[1], .5) if n(x, y) > .60 else None), "tl", .34)
 
 
-def mix(a, b, t):
-    return a * (1 - t[..., None]) + b * t[..., None]
+def plain():
+    return lay("tpl", courses("tpl", (32, 32), 28, 36, 4), CERAMIC, JOINT, .5, .06, .2, .1, .4, .3)
 
 
-def save(name, rgb, alpha=None):
-    a = np.full(rgb.shape[:2], 255.) if alpha is None else np.clip(alpha, 0, 1) * 255
-    img = np.dstack([np.clip(rgb, 0, 255), a]).round().astype(np.uint8)
-    os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(img, 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
+def plinth():
+    c = lay("tp", [(x, y, 32, 16) for y in (0, 16, 32, 48) for x in ((0, 32) if y % 32 == 0 else (16, 48))], CERAMIC, JOINT, .48, .08, .24, 0, .4)
+
+    def f(x, y, o):
+        k = y % 16
+        return mix(o, CERAMIC[6], .5) if k == 0 else mix(o, CERAMIC[5], .4) if k < 4 else CERAMIC[1] if k == 4 else COPPER[4] if k == 5 else COPPER[2] if k == 6 else mix(o, SHADE[0], (k - 9) * .1) if k > 9 else None
+    return leaves(over(c, f), "tp", .24)
 
 
-# ---- skins
+def cornice():
+    """A gutter, with a row of leaf-shaped drips under it."""
+    n = Noise("tc", N, 4)
+    drip = ("......##........", ".....####.......", "....######......", "....######......", ".....####.......", "......##........")
 
-def shell(name, seed, tones, seam, metal, stain, glaze, clay):
-    """Glazed panels in long courses, fitted close by something that likes curves. They have had a hundred years of weather since."""
-    r = np.random.default_rng(seed)
-    x = X + np.sin(Y / N * 2 * np.pi) * 4
-    y = Y + np.sin(X / N * 2 * np.pi) * 5
-    edge = np.zeros((P, P))
-    who = np.zeros((P, P), int)
-    px, py = np.zeros((P, P)), np.zeros((P, P))
-    size = np.zeros((P, P, 2))
-    rows, k, y0 = [100, 28, 84, 44], 0, 0
-    for j, high in enumerate(rows):
-        cuts = [[0, 72, 160], [24, 56, 120, 184, 224], [40, 136, 200], [0, 88, 128, 216]][j]
-        for i, x0 in enumerate(cuts):
-            wide = ((cuts[(i + 1) % len(cuts)] - x0) % N) or N
-            dx, dy = (x - x0) % N, (y - y0) % N
-            m = (dx < wide) & (dy < high)
-            qx, qy = np.abs(dx - wide / 2) - (wide / 2 - 9), np.abs(dy - high / 2) - (high / 2 - 9)
-            d = 9 - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
-            edge[m], who[m], px[m], py[m] = d[m], k, dx[m], dy[m]
-            size[m] = wide, high
-            k += 1
-        y0 += high
-    grain, cloud = fbm(r, 48, 48, octaves=3), fbm(r, 4, 5, octaves=5)
-    h = smooth(.6, 5, edge)
-    tone = .70 + (r.random(k)[who] - .5) * .16 + (cloud - .5) * .34 + (grain - .5) * .07 - (py / np.maximum(size[..., 1], 1) - .5) * .14
-    # A pressed line inside each panel, and fittings on some of them.
-    line = np.exp(-((edge - 8.5) / .7) ** 2)
-    tone -= line * .10
-    style = r.integers(0, 5, k)[who]
-    cx, cy = px - size[..., 0] / 2, py - size[..., 1] / 2
-    slot = (style == 1) & (np.abs(cx) < 17) & (np.abs(cy) < 10)
-    cut = slot & (cy % 4 < 1.7)
-    ring = np.hypot(cx, cy)
-    dial = (style == 2) & (ring < 11)
-    tone = np.where(dial & (np.abs(ring - 9.5) < 1), .25, np.where(dial & (ring < 5) & (ring > 3.6), .3, tone))
-    port = np.hypot((cx + 24) % 12 - 6, cy - size[..., 1] / 2 + 17)
-    row = (style == 3) & (np.abs(cx) < 24)
-    cut |= row & (port < 1.9)
-    tone = np.where(cut, .10, tone)
-    # Crazing, and a few cracks that went all the way.
-    e1, e2, _, _, _ = cells(r, spread(r, 26), X + (fbm(r, 14, 14) - .5) * 26, Y + (fbm(r, 14, 14) - .5) * 26)
-    crack = smooth(1.1, .3, e2 - e1) * smooth(.42, .54, fbm(r, 5, 5)) * (edge > 3)
-    f1, f2, _, _, _ = cells(r, spread(r, 420, tries=4), X + (grain - .5) * 6, Y)
-    craze = smooth(.9, .3, f2 - f1) * smooth(.52, .70, cloud)
-    tone = tone - crack * .55 - craze * .12
-    rgb = ramp(tone, tones, 26, r.random((P, P)))
-    own = np.array([hexc(t) / 255 for t in glaze])[r.integers(0, len(glaze), k)[who]]
-    rgb = rgb * own
-    # Rain has run down from every joint and taken something with it.
-    run = smooth(.46, .80, fbm(r, 40, 3)) * smooth(60, 0, py) * .75 + smooth(.52, .70, fbm(r, 9, 9)) * smooth(16, 1, edge) * .9
-    rgb = mix(rgb, ramp(.25 + grain * .5 + (cloud - .5) * .4, stain, 12), np.clip(run, 0, .85))
-    # The glaze has let go in sheets, and what it was put on is only clay.
-    peel = fbm(r, 6, 6, octaves=5) + smooth(12, 0, edge) * .07
-    bare = smooth(.635, .65, peel) * (edge > 1.2)
-    rim = np.exp(-((peel - .635) / .008) ** 2) * (edge > 1.2)
-    rgb = mix(rgb, ramp(.45 + (grain - .5) * .9 + (cloud - .5) * .8, clay, 14), bare)
-    rgb = rgb * (1 - rim[..., None] * .5)
-    rgb = mix(rgb, ramp(.35 + grain * .5, metal, 9), (edge < 1.5) * 1.)
-    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(seam), smooth(.9, .4, edge))
-    save(name, rgb, - bare * .13 + .34 + h * .50 + (grain - .5) * .05 - crack * .30 - cut * .34 - line * .06 - (dial & (np.abs(ring - 9.5) < 1)) * .1)
+    def f(x, y):
+        k, i = y % 16, x % 8
+        if k < 2:
+            return COPPER[int(clamp(5 - k + (n(x, y) > .7) - (n(x, y) < .3), 0, 6))]
+        if k == 2:
+            return COPPER[1]
+        if k < 5:
+            return VERD[int(clamp(3 - (k - 3) + (n(x + 9, 3) > .6), 0, 6))] if n(x, 4) > .45 else COPPER[3]
+        if k == 5:
+            return SHADE[0]
+        j = k - 6
+        w = (3, 4, 4, 3, 2, 1, 0)[j] if j < 7 else 0
+        if j < 7 and abs(i - 3.5) < w:
+            return CERAMIC[5 if i < 3 else 4 if i < 5 else 2]
+        return SHADE[1] if j < 7 else CERAMIC[4] if k == 13 else CERAMIC[2] if k == 14 else SHADE[0]
+    return Canvas(N).each(f)
 
 
-def growth(name, seed, tones, deep):
-    """Muscle and bark at once: long strands that part round knots, wet in the folds."""
-    r = np.random.default_rng(seed)
-    x = X + (fbm(r, 3, 3) - .5) * 90 + (fbm(r, 9, 6) - .5) * 22
-    y = Y + (fbm(r, 3, 3) - .5) * 40
-    a = np.abs(grid(r, 22, 3, x, y) - .5) * 2
-    b = np.abs(grid(r, 44, 7, x, y) - .5) * 2
-    h = 1 - (a * .68 + b * .32)
-    h = 1 - smooth(.35, 1, h) * .95
-    fine = grid(r, 90, 14, x, y)
-    tone = .10 + h * .62 + lit(h, .9) + (fine - .5) * .17 + (fbm(r, 5, 5) - .5) * .25
-    rgb = ramp(tone, tones, 12, r.random((P, P)))
-    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(deep), smooth(.30, .08, h) * .85)
-    save(name, rgb, .12 + h * .85)
+VINE = ("................", "......##........", ".....####...##..", "....##.##..####.", "....#...#..#.###", ".........##..##.", "#.......##......", "##.....##....###",
+        ".##...##......##", "..#####.........", "....#....##.....", "...###..####....", "..####..##.##...", "..###...#...#...", "...#............", "................")
 
 
-def paving(name, seed, tones, joint, hues):
-    """Old setts, six-sided where nothing has moved them, sunk and split and patched where something has."""
-    r = np.random.default_rng(seed)
-    pts = [((i + .5 * (j % 2)) * (N / 12) + r.normal() * 1.1, j * (N / 14) + r.normal() * 1.1) for j in range(14) for i in range(12)]
-    wob = (fbm(r, 20, 20) - .5) * 3
-    d1, d2, who, ox, oy = cells(r, pts, X + wob, Y + (fbm(r, 20, 20) - .5) * 3, 1, .94)
-    edge, n = d2 - d1, len(pts)
-    split = np.abs(ox * np.cos(who * 2.4) + oy * np.sin(who * 2.4) + (fbm(r, 30, 30) - .5) * 5)
-    crack = smooth(.9, .3, split) * (r.random(n)[who] > .80)
-    sunk = r.random(n)[who]
-    h = smooth(0, 5, edge) * (1 - crack * .6)
-    grain, big = fbm(r, 56, 56, octaves=3), fbm(r, 3, 4, octaves=4)
-    tone = .50 + (sunk - .5) * .30 + (grain - .5) * .22 + (big - .5) * .42 - crack * .35
-    rgb = ramp(tone, tones, 24, r.random((P, P)))
-    rgb = rgb * np.array([hexc(t) / 255 for t in hues])[r.integers(0, len(hues), n)[who]]
-    dirt = smooth(.50, .68, fbm(r, 7, 7, octaves=5))
-    rgb = mix(rgb, rgb * .5 + hexc(joint[0]) * .35, dirt * .8)
-    grow = edge + (fbm(r, 16, 16) - .5) * 7
-    rgb = mix(rgb, ramp(.10 + grain * .8, joint, 14), smooth(2.6, 1.6, grow))
-    save(name, rgb, .16 + h * .42 + sunk * .12 + (grain - .5) * .16)
+def carved():
+    """A stem with its leaves, running along the wall in relief."""
+    n = fractal("tv", N, (8, 4), (2, 1))
+
+    def f(x, y):
+        i, j = x % 16, y % 16
+        if j in (0, 15):
+            return COPPER[4 if j == 0 else 2]
+        on = lambda a, b: 0 <= b < 16 and VINE[b][a % 16] == "#"
+        if on(i, j):
+            return CERAMIC[int(clamp(4 + (not on(i - 1, j - 1)) - (not on(i + 1, j + 1)) - (n(x, y) > .65), 0, 6))]
+        return SHADE[0] if on(i - 1, j - 1) else SHADE[2 if n(x, y) > .5 else 1]
+    return leaves(Canvas(N).each(f), "tv", .16)
 
 
-def moss(name, seed, tones, bloom):
-    r = np.random.default_rng(seed)
-    d1, d2, who, ox, oy = cells(r, spread(r, 240, tries=8))
-    big = fbm(r, 5, 5)
-    h = smooth(12, 0, d1)
-    e1, _, who2, _, _ = cells(r, spread(r, 700, tries=3))
-    tone = .16 + h * .34 + lit(h, .5) + smooth(6, 0, e1) * .22 + (big - .5) * .5
-    rgb = ramp(tone, tones, 11, r.random((P, P)))
-    f = (r.random(700)[who2] > .975) & (e1 < 1.7)
-    rgb[f] = hexc(bloom)
-    save(name, rgb, .35 + h * .45 + (big - .5) * .4)
+def pillar():
+    """Half column, half trunk: flutes that lean and divide the way bark does."""
+    n, b = fractal("tps", N, (8, 4), (2, 1)), Noise("tpb", N, 16)
+
+    def f(x, y):
+        k = (x + int(math.sin(y * math.pi / 32) * 1.6 + (b(x, y) - .5) * 2)) % 8
+        if y % 32 == 31:
+            return JOINT
+        if y % 32 in (0, 1):
+            return COPPER[4 - y % 32]
+        return CERAMIC[int(clamp((1, 3, 5, 5, 4, 4, 3, 2)[k] - (n(x, y) > .62) + (n(x, y) < .34), 0, 6))]
+    return leaves(Canvas(N).each(f), "tps", .2)
 
 
-def copper(name, seed, tones, green):
-    r = np.random.default_rng(seed)
-    row = (Y % 64)
-    seam = np.minimum(row, 64 - row)
-    col = ((X + (Y // 64) * 47) % 128)
-    edge = np.minimum(seam, np.minimum(col, 128 - col))
-    h = smooth(0, 5, edge)
-    brush = grid(r, 8, 128, X, Y) * .6 + grid(r, 16, 256, X, Y) * .4
-    tone = .50 + lit(h, .9) + (brush - .5) * .22 + (fbm(r, 4, 4) - .5) * .3
-    rgb = ramp(tone, tones, 12, r.random((P, P)))
-    v = fbm(r, 7, 7, octaves=5) + smooth(9, 0, edge) * .16 + smooth(20, 0, row) * .06
-    rgb = mix(rgb, ramp(tone * .9 + (fbm(r, 30, 30) - .5) * .3, green, 9), smooth(.60, .72, v) * .8)
-    rx, ry = (col % 32) - 16, row - 8
-    rv = np.hypot(rx, ry)
-    rgb[rv < 3.2] = rgb[rv < 3.2] * .8 + 40
-    rgb[(rv < 4.6) & (rv >= 3.2)] *= .55
-    save(name, rgb, .5 + h * .3)
+def vault():
+    """Small glazed scales overlapping, dark with age. A few have gone."""
+    n, r = fractal("tvn", N, (16, 8), (2, 1)), random.Random("riftfall-tvault")
+    tone = {(a, b): r.random() for a in range(9) for b in range(17)}
+
+    def f(x, y):
+        b = y // 8
+        k, j = (x + (b % 2) * 4) % N, y % 8
+        i, t = k % 8, tone[(k // 8, b)]
+        if t < .05:
+            return SHADE[0]
+        if j == 7 or (j == 6 and i in (0, 7)) or i == 7:
+            return SHADE[0]
+        v = .36 + t * .26 + (n(x, y) - .5) * .5 + (.16 if j == 0 or i == 0 else 0) - (.14 if j > 4 else 0)
+        return pick(SHADE, clamp(v, .02, .98))
+    return Canvas(N).each(f)
 
 
-def membrane(name, seed, tones, vein):
-    """Thin skin with light behind it. Alpha is how much shines through."""
-    r = np.random.default_rng(seed)
-    x, y = X + (fbm(r, 5, 5) - .5) * 24, Y + (fbm(r, 5, 5) - .5) * 24
-    d1, d2, who, _, _ = cells(r, spread(r, 60), x, y)
-    e1, e2, _, _, _ = cells(r, spread(r, 420, tries=4), x, y)
-    edge, fine = d2 - d1, e2 - e1
-    tone = .30 + smooth(0, 22, edge) * .5 + (r.random(60)[who] - .5) * .25 + (fbm(r, 6, 6) - .5) * .3
-    rgb = ramp(tone, tones, 12, r.random((P, P)))
-    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(vein), smooth(1.6, .4, fine) * .35)
-    rgb = mix(rgb, np.zeros((P, P, 3)) + hexc(vein), smooth(4.5, 1.2, edge) * .85)
-    save(name, rgb, .25 + smooth(1, 10, edge) * .7)
+def fibre(seed, cols, period, lean=0.0, knots=5, contrast=1.0):
+    n, b, r = fractal(seed, N, (8, 4), (2, 1)), Noise(seed + "b", N, 16), random.Random("riftfall-" + seed)
+    ks = [(r.randrange(N), r.randrange(N), r.randrange(3, 6)) for _ in range(knots)]
+
+    def f(x, y):
+        push = 0
+        for kx, ky, kr in ks:
+            dx, dy = (x - kx + 32) % N - 32, (y - ky + 32) % N - 32
+            d = math.hypot(dx, dy * .6)
+            if d < 1.3:
+                return cols[0]
+            if d < kr:
+                return cols[int(clamp(4 - d + (dx < 0), 0, 6))] if d < 3 else cols[4 if dx < 0 else 2]
+            push += (1 if dx > 0 else -1) * max(0, kr * 2 - d) * .4
+        k = (x - push + y * lean + (b(x, y) - .5) * 9) % period / period
+        v = .62 - abs(k - .4) * 1.05 * contrast + (n(x, y) - .5) * .42
+        return pick(cols, clamp(v if k > .1 else .03, .02, .98))
+    return Canvas(N).each(f)
 
 
-# ---- veins
-
-def veins(seed=5):
-    """Red: branching veins. Green: capillaries. Blue: printed traces, which only ever turn by eighths."""
-    r = np.random.default_rng(seed)
-    red, blue = np.zeros((P, P)), np.zeros((P, P))
-
-    def dab(a, x, y, w, v):
-        x, y, w = x * Q, y * Q, w * Q * .72
-        k = int(np.ceil(w)) + 2
-        for j in range(int(y) - k, int(y) + k + 1):
-            for i in range(int(x) - k, int(x) + k + 1):
-                d = np.hypot(i - x, j - y)
-                a[j % P, i % P] = max(a[j % P, i % P], v * np.clip(1.25 - d / max(w, .6), 0, 1))
-
-    def grow(x, y, a, w, life):
-        while life > 0 and w > .55:
-            a += r.normal() * .20
-            x += np.cos(a) * 1.2
-            y += np.sin(a) * 1.2
-            life -= 1
-            dab(red, x, y, w, min(1, .45 + w * .2))
-            if r.random() < .030 and w > .9:
-                side = r.choice([-1, 1])
-                grow(x, y, a + side * (.5 + r.random() * .6), w * .72, life * .7)
-                w *= .93
-            w *= .9985
-
-    for i in range(4):
-        grow(r.random() * N, r.random() * N, r.choice([-1, 1]) * np.pi / 2 + r.normal() * .5, 3.4, 190)
-    for i in range(20):
-        x, y = r.integers(0, 64, 2) * 4
-        d = r.integers(0, 8)
-        dab(blue, x, y, 3.2, 1)
-        for seg in range(r.integers(2, 6)):
-            for s in range(r.integers(3, 14) * 4):
-                x += [1, 1, 0, -1, -1, -1, 0, 1][d]
-                y += [0, 1, 1, 1, 0, -1, -1, -1][d]
-                dab(blue, x, y, .8, .85)
-                dab(blue, x + .5 * [1, 1, 0, -1, -1, -1, 0, 1][d], y + .5 * [0, 1, 1, 1, 0, -1, -1, -1][d], .8, .85)
-            d = (d + r.choice([-1, 1])) % 8
-        dab(blue, x, y, 3.2, 1)
-    e1, e2, _, _, _ = cells(r, spread(r, 330, tries=5), X + (fbm(r, 6, 6) - .5) * 20, Y + (fbm(r, 6, 6) - .5) * 20)
-    green = smooth(1.7, .4, e2 - e1)
-    save('veins', np.dstack([red, green, blue]) * 255)
+def growth():
+    return leaves(fibre("tg", BARK, 9.142857, 0, 5), "tg", .16)
 
 
-# ---- the cutting sheet: 8 by 8 swatches of 128 pixels
+def rib():
+    """Where the big vessels run: roots plaited together, with sap showing in the seams."""
+    c = fibre("tr", BARK, 16, .5, 0, 1.15)
+    r = random.Random("riftfall-tr")
+    for k in range(4):
+        x, y = k * 16 + 6, r.randrange(N)
+        for i, p in enumerate(wander(r, x, y, 17, -1, 1)):
+            glowing(c, [p], FIRE[4] if i % 5 else FIRE[5], 190 if i % 5 else 150)
+    return c
 
-SWATCHES = ['leaf', 'blade', 'solar', 'petal', 'bark', 'stem', 'flesh', 'ceramic',
-            'copper', 'glass', 'glow', 'moss', 'tooth', 'cable', 'eye', 'circuit',
-            'wood', 'cloth', 'fern', 'grass', 'ivy', 'gullet', 'paper', 'pod',
-            'chitin', 'wing', 'fur', 'wax', 'honey', 'skin', 'rust', 'dark']
+
+def split():
+    """A panel come away in shards, and what it was put up to cover."""
+    c, g = panels("tw"), fibre("tsg", BARK, 8, .2, 2)
+    n = fractal("tsn", N, (16, 8, 4), (3, 2, 1))
+    on = lambda x, y: n(x, y) > .49
+
+    def f(x, y, o):
+        if on(x, y):
+            return mix(g.get(x, y), SHADE[0], .55 if not on(x - 1, y - 1) or not on(x, y - 2) else .1)
+        return CERAMIC[6] if on(x + 1, y) or on(x, y + 1) else CERAMIC[1] if on(x - 1, y) else None
+    return leaves(over(c, f), "tsp", .14)
 
 
-def flora(seed=11):
-    r = np.random.default_rng(seed)
-    S = 64 * Q
-    v, u = (np.mgrid[0:S, 0:S] + .5) / S      # v runs from the tip at 0 to the root at 1
-    sheet = np.zeros((S * 8, S * 8, 4))
+def floor():
+    c = lay("tf", flags("tf"), CERAMIC, JOINT, .42, .10, .24, .10, .5, .4)
+    n = fractal("tfd", N, (16, 8), (2, 1))
+    return leaves(over(c, lambda x, y, o: mix(o, LOAM[2], .45) if n(x, y) > .64 else None), "tf", .15)
 
-    def n(a, b, o=3):
-        gx, gy = X[:S, :S], Y[:S, :S]
-        out, amp = 0, 1.
-        for k in range(o):
-            out = out + grid(r, a << k, b << k, gx, gy, 64, 64) * amp
-            amp /= 2
-        return out / (2 - 2 ** (1 - o))
 
-    def put(name, rgb, a=None, glow=None):
-        i = SWATCHES.index(name)
-        y0, x0 = i // 8 * S, i % 8 * S
-        sheet[y0:y0 + S, x0:x0 + S, :3] = np.clip(rgb, 0, 255)
-        sheet[y0:y0 + S, x0:x0 + S, 3] = 255 if a is None else np.clip(a, 0, 1) * 255
+def path_():
+    """Where people walked, with a line of copper let into it to show them the way."""
+    c = lay("tpth", flags("tpth", 16, ((2, 2), (2, 1), (1, 2), (2, 2), (1, 1))), CERAMIC, JOINT, .60, .06, .2, .10, .4, .5)
 
-    dith = lambda: r.random((S, S))
-    side = np.abs(u - .5) * 2
-    rib = lambda k, slope: np.abs(((v + side * slope) * k) % 1 - .5) * 2
-    # Greys to be tinted, except where the colour is the point.
-    t = .62 + (n(5, 5) - .5) * .25 - smooth(.18, .0, rib(9, -.35)) * .16 + smooth(.5, .2, rib(9, -.35)) * .04
-    t = np.where(side < .07, .92, np.where(side < .13, .42, t)) - smooth(.75, 1, side) * .16
-    put('leaf', ramp(t, ['2a3020', '8c9c78', 'e8f2cc'], 12, dith()))
-    t = .55 + (np.abs((u * 9) % 1 - .5) - .25) * .5 + (n(3, 9) - .5) * .25
-    put('blade', ramp(np.where(side < .08, .95, t), ['30382a', '95a684', 'f0f8d8'], 12, dith()))
-    # Solar cells laid out along a leaf's own veins.
-    cell = np.minimum(np.abs(((v - side * .3) * 8) % 1 - .5), np.abs((side * 3) % 1 - .5) * .7)
-    t = .30 + (n(4, 4) - .5) * .3 + smooth(.1, .9, 1 - v) * .28 + ((u * 6 + v * 5) % 1 > .8) * .10
-    rgb = ramp(t, ['0a1026', '16305e', '2a63a0', '7cc4dc'], 12, dith())
-    rgb = mix(rgb, np.zeros((S, S, 3)) + hexc('d99a5a'), ((side < .06) | (np.abs(((v - side * .3) * 8) % 1 - .5) > .455) | (np.abs((side * 3) % 1 - .5) > .465)) * .85)
-    put('solar', rgb)
-    t = .72 - smooth(.1, .0, np.abs((u * 11) % 1 - .5) * (1 - v * .3)) * .14 + (n(4, 3) - .5) * .25 - v * .18
-    put('petal', ramp(t, ['4a4048', 'b8a8b0', 'fff4f4'], 12, dith()))
-    h = np.abs(grid(r, 9, 2, X[:S, :S] + n(3, 3) * 14, Y[:S, :S], 64, 64) - .5) * 2
-    put('bark', ramp(.15 + h * .7 + (n(9, 6) - .5) * .3, ['1c1714', '5c4c3e', 'a8957a', 'd8caa8'], 12, dith()))
-    t = .55 + np.sin(u * np.pi * 2 * 6 + n(2, 2) * 3) * .16 + (n(8, 8) - .5) * .25
-    put('stem', ramp(t, ['262c1e', '84946c', 'e4f0c4'], 11, dith()))
-    t = .5 + (n(4, 4) - .5) * .7
-    rgb = ramp(t, ['3a0c1c', '8e2440', 'd8566a', 'ffb4a4'], 12, dith())
-    put('flesh', mix(rgb, np.zeros((S, S, 3)) + hexc('5a1030'), smooth(.12, .02, np.abs(n(5, 5) - .5)) * .7))
-    t = .78 + (n(3, 3) - .5) * .2 - smooth(.90, 1, np.maximum(side, np.abs(v - .5) * 2)) * .4
-    put('ceramic', ramp(t, ['7c7468', 'd4ccba', 'fffaee'], 12, dith()))
-    t = .5 + (grid(r, 3, 60, X[:S, :S], Y[:S, :S], 64, 64) - .5) * .5 + np.sin(v * np.pi * 8) * .12
-    rgb = ramp(t, ['3c1c14', '8c4a2c', 'd08850', 'ffd8a0'], 12, dith())
-    put('copper', mix(rgb, ramp(t, ['1c4a44', '4c9884', 'a8dcc0'], 8), smooth(.58, .66, n(5, 5))))
-    t = .55 + ((u + v) * 2 % 1 > .75) * .25 + (n(3, 3) - .5) * .2
-    put('glass', ramp(t, ['2a5458', '8cc8c0', 'f0fff4'], 10, dith()))
-    put('glow', ramp(.80 + (n(4, 4) - .5) * .35, ['a08050', 'ffe8b0', 'ffffff'], 10, dith()))
-    put('moss', ramp(.5 + (n(9, 9) - .5) * 1.1, ['1c2a18', '5c7a3c', 'b8cc70'], 11, dith()))
-    t = .35 + v * .1 + (1 - side) * .5 + (n(4, 12) - .5) * .2
-    put('tooth', ramp(t, ['5c4830', 'c8b080', 'fff8dc'], 12, dith()))
-    band = (v * 8) % 1
-    put('cable', ramp(.25 + (1 - side) * .22 + (band < .10) * .16 - ((band > .10) & (band < .2)) * .12 + (n(6, 6) - .5) * .16, ['0c0c0e', '2c2c2e', '6c6c68', 'b8b4a8'], 11, dith()))
-    # An eye that is also a lens.
-    q = np.hypot(u - .5, v - .5) * 2
-    ang = np.arctan2(v - .5, u - .5)
-    rgb = ramp(.5 + np.sin(ang * 18) * .18 + (.6 - q) * .5, ['5a2408', 'e07818', 'ffd860', 'ffffe0'], 12, dith())
-    rgb = mix(rgb, np.zeros((S, S, 3)) + hexc('0a0806'), ((np.abs(u - .5) * 3.2) ** 1.3 + (np.abs(v - .5) * 1.3) ** 1.3 < .26) * 1.)
-    rgb = mix(rgb, ramp(.6 + (n(4, 4) - .5) * .3, ['a89888', 'f4ecdc', 'ffffff'], 6), (q > .70) * 1.)
-    rgb = mix(rgb, np.zeros((S, S, 3)) + hexc('2a1408'), ((q > .64) & (q < .72)) * 1.)
-    rgb[np.hypot(u - .36, v - .34) < .07] = 255
-    put('eye', rgb)
-    rgb = ramp(.35 + (n(4, 4) - .5) * .3, ['0c2420', '1c4c40', '3c8468'], 8, dith())
-    tr = (np.abs((u * 8) % 1 - .5) < .13) & (np.floor(v * 8) % 3 != 1) | (np.abs((v * 8) % 1 - .5) < .13) & (np.floor(u * 8) % 3 == 1)
-    put('circuit', mix(rgb, np.zeros((S, S, 3)) + hexc('f0c070'), tr * .9))
-    put('wood', ramp(.5 + np.sin((u + (n(2, 2) - .5) * .5) * 40) * .15 + (n(12, 3) - .5) * .4, ['3a2416', '8a5c38', 'd0a068'], 11, dith()))
-    put('cloth', ramp(.6 + ((X[:S, :S] + Y[:S, :S]) % 2) * .1 + (n(4, 4) - .5) * .3, ['504c48', 'b4aca0', 'f8f4e8'], 9, dith()))
-    # Cut-outs. The rest of the sheet is solid because its shape comes from the model.
-    al = np.zeros((S, S))
-    for k in range(13):
-        y0 = 60 - k * 4.4
-        ln = 27 * np.sin(np.clip((k + 1.6) / 14, 0, 1) * np.pi) ** .7
-        for s in (-1, 1):
-            for i in range(int(ln)):
-                x, y = 32 + s * (i + 1), y0 - i * .42
-                w = 1.9 * (1 - i / max(ln, 1)) ** .5 + .3
-                al[(np.abs(X[:S, :S] + .5 - x) < 1) & (np.abs(Y[:S, :S] + .5 - y) < w)] = 1
-    al[(side < .05) & (v > .06)] = 1
-    put('fern', ramp(.35 + (1 - v) * .35 + (n(8, 8) - .5) * .4, ['26301c', '84986c', 'e8f4c0'], 11, dith()), al)
-    al = np.zeros((S, S))
-    tone = np.zeros((S, S))
-    for k in range(17):
-        x0, lean, ln, w = 5 + r.random() * 54, r.normal() * 9, 34 + r.random() * 28, 1.6 + r.random() * 1.2
-        for i in range(int(ln)):
-            f = i / ln
-            m = (np.abs(X[:S, :S] + .5 - (x0 + lean * f * f)) < w * (1 - f) + .35) & (np.floor(Y[:S, :S]) == 63 - i)
-            al[m] = 1
-            tone[m] = .25 + f * .55 + (k % 3) * .06
-    put('grass', ramp(tone, ['20281a', '7c9060', 'f0f8c0'], 11, dith()), al)
-    al = np.zeros((S, S))
-    tone = np.zeros((S, S)) + .4
-    for k in range(46):
-        cx, cy, a, s = r.random() * 56 + 4, r.random() * 56 + 4, r.random() * 6.28, 4.5 + r.random() * 3.5
-        px, py = X[:S, :S] + .5 - cx, Y[:S, :S] + .5 - cy
-        a0, b0 = px * np.cos(a) + py * np.sin(a), -px * np.sin(a) + py * np.cos(a)
-        m = np.abs(b0) < s * .55 * np.clip(1 - (a0 / s) ** 2, 0, 1) ** .7 * (np.abs(a0) < s)
-        al[m] = 1
-        base = .35 + r.random() * .4
-        tone[m] = base
-        tone[m & (np.abs(b0) < .7)] = base + .25
-    put('ivy', ramp(tone, ['1e2818', '7c9068', 'ecf8c8'], 11, dith()), al)
-    t = .55 + np.sin(v * np.pi * 22 + np.sin(u * 9) * .8) * .22 + (n(4, 4) - .5) * .3
-    put('gullet', ramp(t * (.55 + side * .5), ['1e0412', '6c1230', 'c83c50', 'ff9c84'], 12, dith()))
-    put('paper', ramp(.75 + (n(3, 5) - .5) * .4, ['8c7c60', 'e4d8b8', 'fffcec'], 9, dith()))
-    t = .5 + np.sin(u * np.pi * 16) * .14 + smooth(.1, .5, v) * .2 + (n(5, 5) - .5) * .25
-    put('pod', ramp(t, ['3c3018', 'a89048', 'fff0a0'], 12, dith()))
-    t = .30 + smooth(.4, 0, np.abs(u - .35)) * .35 + (n(4, 4) - .5) * .3 - ((v * 5) % 1 < .1) * .2
-    put('chitin', ramp(t, ['100c14', '3c3440', '8c849c', 'f0e8ff'], 12, dith()))
-    e1 = np.minimum(np.abs((u * 5 + v * 2) % 1 - .5), np.abs((v * 6 - u * 1.4) % 1 - .5))
-    put('wing', ramp(np.where(e1 < .06, .25, .8 + (n(3, 3) - .5) * .3), ['30281c', 'b0b8a8', 'ffffff'], 9, dith()))
-    put('fur', ramp(.5 + (n(26, 7) - .5) * 1.1, ['24180c', 'a07838', 'ffe08c'], 11, dith()))
-    hx = np.abs((u * 4 + (np.floor(v * 4) % 2) * .5) % 1 - .5), np.abs((v * 4) % 1 - .5)
-    hq = np.maximum(hx[0] * .9 + hx[1] * .5, hx[1])
-    put('wax', ramp(np.where(hq > .40, .85, .30 + hq * .5) + (n(4, 4) - .5) * .2, ['4c2a08', 'c07c1c', 'ffd468', 'fff4c0'], 12, dith()))
-    put('honey', ramp(.6 + (n(3, 3) - .5) * .7, ['7c3400', 'e08808', 'ffcc38', 'fff4a0'], 12, dith()))
-    put('skin', ramp(.6 + (n(4, 4) - .5) * .4 + (n(16, 16) - .5) * .15, ['4c4440', 'b0a090', 'f8ecd8'], 11, dith()))
-    put('rust', ramp(.5 + (n(6, 6) - .5) * 1., ['2c140c', '8c4420', 'd88c4c'], 10, dith()))
-    put('dark', ramp(.4 + (n(5, 5) - .5) * .6, ['06080a', '14181c', '2c343a'], 7, dith()))
-    os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(sheet.round().astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flora.png'), optimize=True)
+    def f(x, y, o):
+        i, j = x % 32, y % 32
+        if (i in (7, 8) and 6 < j < 25) or (j in (7, 8) and 6 < i < 25):
+            return None
+        return None
+    return leaves(over(c, f), "tpth", .08)
+
+
+def overgrown():
+    return leaves(floor(), "to", .52)
+
+
+def mossy():
+    n, f = fractal("tm", N, (16, 8, 4), (3, 2, 1)), Noise("tmf", N, 2)
+    c = Canvas(N).each(lambda x, y: pick(LEAFY, clamp(.34 + (n(x, y) - .5) * .9 + (f(x, y) - .5) * .35 + (.1 if f(x, y) > f(x - 1, y - 1) + .2 else 0), .02, .86)))
+    r = random.Random("riftfall-tm")
+    for _ in range(20):
+        c.set(r.randrange(N), r.randrange(N), CERAMIC[5])
+    return c
+
+
+def deck():
+    """Slats, laid tight and gone grey."""
+    n = fractal("td", N, (8, 4), (2, 1))
+    r = random.Random("riftfall-td")
+    t = [r.random() for _ in range(8)]
+    cut = [r.randrange(N) for _ in range(8)]
+
+    def f(x, y):
+        b, i = x // 8, x % 8
+        if i == 7 or (y - cut[b]) % 32 == 0:
+            return JOINT
+        return pick(BARK, clamp(.45 + t[b] * .28 + (n(x * 2, y // 3) - .5) * .5 + (.1 if i == 0 else 0), .05, .98))
+    return Canvas(N).each(f)
+
+
+def metal():
+    n = fractal("tmt", N, (16, 8, 4), (3, 2, 1))
+
+    def f(x, y):
+        i, j = x % 32, y % 16
+        if i == 31 or j == 15:
+            return COPPER[0]
+        if (i in (2, 28) and j in (2, 12)):
+            return COPPER[5]
+        if (i in (3, 29) and j in (3, 13)) or (i in (2, 28) and j in (3, 13)) or (i in (3, 29) and j in (2, 12)):
+            return COPPER[2]
+        v = .5 + (n(x, y) - .5) * .7 + (.14 if j == 0 or i == 0 else 0) - (.1 if j > 12 else 0)
+        return pick(VERD, clamp(v - .28, .05, .5)) if n(x + 20, y + 7) + (j > 11) * .08 > .60 else pick(COPPER, clamp(v - .20, .1, .55))
+    return Canvas(N).each(f)
+
+
+def skin():
+    """What lies in the pool: something thick and dark, with veins in it. The one thing in the room that is this colour."""
+    v, n = voronoi("tsk", N, 17), fractal("tskn", N, (16, 8, 4), (3, 2, 1))
+
+    def f(x, y):
+        x, y = x + (n(x, y) - .5) * 9, y + (n(y + 11, x) - .5) * 9
+        i, e = v(x, y)
+        t = n(x + 30, y)
+        if e < 1.1:
+            return FLESH[4 if t > .52 else 3]
+        return pick(FLESH, clamp(.20 + (t - .5) * .5 + (.12 if e < 2.4 else 0), .02, .5))
+    c = Canvas(N).each(f)
+    r = random.Random("riftfall-tsk")
+    for _ in range(9):
+        x, y = r.randrange(N), r.randrange(N)
+        glowing(c, [(x, y), (x + 1, y)], FIRE[4], 170)
+    return c
+
+
+def roots():
+    c = rubble("trf", BARK, LOAM, 26, 2.6)
+    return leaves(c, "trf", .34)
+
+
+def rot():
+    return leaves(rubble("trt", CERAMIC, LOAM, 40, 2.2), "trt", .3)
+
+
+def stone_top():
+    return lay("tst", [(x, y, 16, 16) for y in range(0, N, 16) for x in range(0, N, 16)], CERAMIC, JOINT, .58, .08, .2, .12, .4, .3)
+
+
+# The order of Tile in Skin.java.
+SURFACES = (wall, low, plain, plinth, cornice, carved, pillar, vault, growth, rib, split, floor, path_, overgrown, mossy, deck, metal, skin, roots, rot, stone_top)
 
 
 def terraces():
-    shell('terraces_shell', 21, ['2e2c29', '6e6a62', 'a49e92', 'd6d0c2'], '14110f', ['2c1c14', '6c4630', 'a07c5c'], ['1e2018', '444634', '7c765a'],
-          ['ffffff', 'f2f0e8', 'f8f6f0', 'e0e8e0', 'f0e8dc', 'b8cac4', 'd0b4a4'], ['2a221c', '544a3e', '786a5a', '9a8c78'])
-    growth('terraces_growth', 22, ['171d19', '29332b', '3c4635', '56583f', '78745a'], '221a18')
-    paving('terraces_ground', 23, ['1e1b19', '4c4640', '7e766a', 'b4aa98'], ['12160e', '2e3a1e', '56642e', '848a4a'], ['ffffff', 'e4d0c0', 'd4b4a4', 'c0beb8', 'e8e0d0', 'b0b4ac'])
-    moss('terraces_soft', 24, ['0c140e', '20301c', '42562c', '727c42', 'aaa868'], 'd8d0a0')
-    copper('terraces_metal', 25, ['1c1410', '46302a', '74543f', 'a08468', 'd0c0a0'], ['1c2a28', '42584e', '7a8a7a'])
-    membrane('terraces_skin', 26, ['3a1c10', '80502a', 'c09050', 'e8d098'], '3a1c14')
+    sheet = Canvas(N * 8, N * 4)
+    for k, fn in enumerate(SURFACES):
+        c = fn()
+        assert len(c.px) == N * N, fn.__name__
+        sheet.paste(c, k % 8 * N, k // 8 * N)
+    save(sheet.image(), "living", "terraces.png")
 
 
-ALL = {'terraces': terraces, 'veins': veins, 'flora': flora}
+# ---------------------------------------------------------------- swatches
+
+S = 32
+GREY = ramp("#2a2c29", "#454843", "#63675f", "#85897d", "#a8ab9b", "#c9cab7", "#e6e5d2")
+
+
+def grain(seed, cols, tone=.5, amount=.5, along=0, bands=None):
+    """Plain stuff. `along` 1 has its grain running up the swatch, -1 across it."""
+    n, f = fractal("g" + seed, S, (8, 4), (2, 1)), Noise("gf" + seed, S, 2)
+
+    def g(x, y):
+        a, b = (x, y // 4) if along > 0 else (x // 4, y) if along < 0 else (x, y)
+        v = tone + (n(a * (2 if along > 0 else 1), b * (2 if along < 0 else 1)) - .5) * amount + (f(x, y) - .5) * amount * .3
+        return pick(cols, clamp(v + (bands(x, y) if bands else 0), .02, .98))
+    return Canvas(S).each(g)
+
+
+def blade(seed, cols, tone=.5, rib_=None, side=3):
+    """A leaf's own colours: a midrib up the middle, veins off it, darker to one side."""
+    n = fractal("b" + seed, S, (8, 4), (2, 1))
+
+    def f(x, y):
+        d = x - 16
+        if d in (-1, 0):
+            return rib_ or cols[6 if d else 5]
+        k = (y - abs(d + .5)) % 6
+        return pick(cols, clamp(tone + (n(x, y) - .5) * .4 + (.08 if d < 0 else -.10) - (.2 if int(k) == 0 else 0), .02, .98))
+    return Canvas(S).each(f)
+
+
+def solar():
+    """A leaf that somebody designed: dark glass in panes, and copper where the veins would be."""
+    n = fractal("sol", S, (8, 4), (2, 1))
+    glass = ramp("#10222a", "#17303a", "#1f404a", "#2b535c")
+
+    def f(x, y):
+        d = x - 16
+        k = int(y - abs(d + .5) * .5) % 11
+        if d in (-1, 0):
+            return COPPER[4 if d else 3]
+        if k == 0:
+            return COPPER[2]
+        return pick(glass, clamp(.42 + (n(x, y) - .5) * .7 + (.10 if d < 0 else -.08) + (.22 if k == 1 else 0), .02, .98))
+    return Canvas(S).each(f)
+
+
+def bush():
+    """Small leaves, close together, each with a lit side and a gap under it."""
+    r = random.Random("riftfall-bush")
+    c = Canvas(S).each(lambda x, y: LEAFY[0])
+    for k in range(190):
+        x, y, t = r.randrange(S), r.randrange(S), clamp(.25 + k / 190. * .55 + (r.random() - .5) * .3, 0, .95)
+        for a, b, d in ((0, 0, .12), (1, 0, .05), (0, 1, 0), (1, 1, -.12), (2, 1, -.2)):
+            c.set((x + a) % S, (y + b) % S, pick(LEAFY, t + d))
+    return c
+
+
+def quarters(fn):
+    """Four sixteen by sixteen cut-outs."""
+    c = Canvas(S)
+    for k in range(4):
+        c.paste(fn(random.Random("riftfall-q-%s-%d" % (fn.__name__, k))), k % 2 * 16, k // 2 * 16)
+    return c
+
+
+def q_grass(r):
+    c = Canvas(16)
+    for _ in range(9):
+        x, h, lean = r.randrange(1, 15), r.randrange(4, 13), r.choice((-1, 0, 1))
+        t = r.randrange(1, 4)
+        for i in range(h):
+            c.set(x + (lean if i > h * .55 else 0) + (lean if i > h * .85 else 0), 15 - i, GREY[min(6, t + i * 3 // h)])
+    return c
+
+
+def q_ivy(r):
+    c = Canvas(16)
+    for x0 in (2, 6, 10, 13):
+        x = x0
+        for y in range(16):
+            c.set(x, y, GREY[1])
+            if r.random() < .3:
+                x = max(1, min(14, x + r.choice((-1, 1))))
+            if r.random() < .55:
+                s, t = r.choice((-1, 1)), r.randrange(2, 5)
+                for a, b, k in ((0, 0, 1), (1, 0, 1), (2, 0, 0), (0, 1, 0), (1, 1, 0), (1, -1, 1)):
+                    c.set(x + s * (a + 1), y + b, GREY[t + k])
+    return c
+
+
+def frond():
+    """One frond, tip at the top and its rib up the middle."""
+    c = Canvas(S)
+    for y in range(S):
+        c.set(15, y, GREY[3]).set(16, y, GREY[2])
+        w = int(min(5, 1 + y * .45)) if y < 24 else max(1, 5 - (y - 24) // 2)
+        if y % 3 != 2:
+            for j in range(1, w + 1):
+                k = y + j // 2 - (y % 3)
+                if 0 <= k < S:
+                    c.set(15 - j, k, GREY[5 if y % 3 == 0 else 3]).set(16 + j, k, GREY[4 if y % 3 == 0 else 2])
+    return c
+
+
+def q_flower(r):
+    c = Canvas(16)
+    for _ in range(3):
+        x, h = r.randrange(3, 13), r.randrange(5, 12)
+        for i in range(h):
+            c.set(x, 15 - i, GREY[2])
+        for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1)):
+            c.set(x + a, 15 - h + b, GREY[6 if b < 0 else 5])
+        c.set(x, 15 - h, FIRE[5])
+        c.set(x + 1, 13, GREY[3]).set(x - 1, 12, GREY[3])
+    return c
+
+
+def q_litter(r):
+    c = Canvas(16)
+    for _ in range(8):
+        x, y, t = r.randrange(1, 14), r.randrange(1, 14), r.randrange(2, 5)
+        for a, b in r.choice((((0, 0), (1, 0), (2, 0), (1, 1)), ((0, 0), (0, 1), (1, 1)), ((0, 0), (1, 1), (1, 0), (2, 1)))):
+            c.set(x + a, y + b, GREY[t + (b == 0)])
+    return c
+
+
+def eye(red=False):
+    """Seen front on, thirteen pixels across the ring."""
+    ringc = ramp("#3a1c0c", "#7c3c14", "#c06c20", "#eca040", "#ffd880")
+
+    def f(x, y):
+        dx, dy = x - 15.5, y - 15.5
+        d = math.hypot(dx, dy)
+        if abs(dx) < 1.6 and abs(dy) < 6:
+            return INK
+        if d < 7.6:
+            a = int((math.atan2(dy, dx) + math.pi) / math.pi * 9)
+            return ringc[int(clamp(4 - d * .42 + a % 2 * .8, 0, 4))]
+        if d < 8.6:
+            return "#2a1410"
+        return "#d8cfae" if (x * 7 + y * 13) % 11 else "#b8806a"
+    c = Canvas(S).each(f)
+    return c.rect(11, 10, 13, 12, "#fff6dc")
+
+
+def eyelet():
+    """The same, twelve pixels across."""
+    ringc = ramp("#7c3c14", "#c06c20", "#eca040", "#ffd880")
+
+    def f(x, y):
+        if x > 11 or y > 11:
+            return "#d8cfae"
+        dx, dy = x - 5.5, y - 5.5
+        d = math.hypot(dx, dy)
+        if d > 5.9:
+            return "#b8806a"
+        if abs(dx) < 1 and abs(dy) < 3.6:
+            return INK
+        return ringc[int(clamp(3.6 - d * .6 + (x + y) % 2 * .5, 0, 3))] if d < 4.7 else "#2a1410"
+    return Canvas(S).each(f).set(3, 3, "#fff6dc")
+
+
+def circuit():
+    c = grain("ci", SHADE, .35, .3)
+    r = random.Random("riftfall-circuit")
+    for _ in range(7):
+        x, y = r.randrange(0, S, 4) + 1, r.randrange(0, S, 4) + 1
+        for _ in range(3):
+            dx, dy = r.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+            for _ in range(r.randrange(4, 11)):
+                c.set(x % S, y % S, COPPER[4])
+                x, y = x + dx, y + dy
+        c.set(x % S, y % S, COPPER[6])
+    return c
+
+
+def pane(lit):
+    """What can be seen through a window: shelves, and what is on them, against whatever light there is."""
+    r = random.Random("riftfall-pane-%s" % lit)
+    warm = ramp("#3a2412", "#6a4420", "#9c6a30", "#cc9446", "#ecc070")
+    cold = ramp("#0e1818", "#142222", "#1b2e2d", "#25403c", "#38564f")
+    cols, dark = (warm, "#20140c") if lit else (cold, "#0a1010")
+    n = fractal("pane", S, (8, 4), (2, 1))
+    c = Canvas(S).each(lambda x, y: pick(cols, clamp(.25 + y / 31. * .5 + (n(x, y) - .5) * .35, .02, .98)))
+    for y in (10, 21, 31):
+        c.rect(0, y, 31, y, dark)
+        x = 1
+        while x < 30:
+            w, h = r.randrange(2, 5), r.randrange(3, 8)
+            kind = r.randrange(4)
+            for i in range(w):
+                for j in range(h):
+                    if kind == 0 or (kind == 1 and (j < 2 or abs(i - w / 2.) < 1)) or (kind == 2 and (i + j) % 2):
+                        c.set(x + i, y - 1 - j, dark)
+            x += w + r.randrange(1, 4)
+    if lit:
+        for p, v in c.px.items():
+            c.px[p] = v[:3] + (150 if v[:3] != rgb(dark) else 255,)
+    else:
+        x = 9
+        for y in range(3, 25):
+            c.set(x, y, cold[4])
+            x += r.choice((-1, 0, 1, 1))
+    return c
+
+
+def sign():
+    """An enamel sign in letters nobody has been able to read since they started to grow."""
+    c = Canvas(S).each(lambda x, y: SHADE[3] if y % 16 not in (0, 15) else COPPER[4 if y % 16 == 0 else 2])
+    r = random.Random("riftfall-sign")
+    for row in (0, 16):
+        x = 3
+        while x < 27:
+            w = r.randrange(2, 5)
+            for j in range(4, 12):
+                c.set(x, row + j, CERAMIC[6])
+            for j in r.sample(range(4, 12), 2):
+                for i in range(w):
+                    c.set(x + i, row + j, CERAMIC[5])
+            if r.random() < .4:
+                c.set(x + w, row + 3, LEAFY[5]).set(x + w + 1, row + 2, LEAFY[6])
+            x += w + 2
+    return c
+
+
+def hive():
+    def f(x, y):
+        b = y // 6
+        i, j = (x + (b % 2) * 4) % 8, y % 6
+        edge = i == 7 or j == 5 or (j in (0, 4) and i in (0, 6))
+        return "#c8923c" if edge else "#5c3410" if j > 1 else "#3a1e0a"
+    return Canvas(S).each(f)
+
+
+# The order of the swatches in Geo.java.
+SWATCHES = (
+    lambda: blade("leaf", GREY, .52), lambda: blade("blade", GREY, .6), solar, lambda: blade("petal", GREY, .62, GREY[4]),
+    lambda: grain("bark", GREY, .46, .7, 1, lambda x, y: -.22 if (x + (y // 11)) % 5 == 0 else 0), lambda: grain("stem", GREY, .5, .35, 1, lambda x, y: .14 if x % 8 in (1, 2) else 0),
+    lambda: grain("flesh", FLESH, .56, .5, 1, lambda x, y: -.16 if (x + y // 9) % 6 == 0 else 0), lambda: grain("cer", CERAMIC, .62, .36, 0, lambda x, y: -.3 if (x * 5 + y * 11) % 97 == 0 else 0),
+    lambda: grain("cop", COPPER, .62, .4, 0), lambda: grain("gls", SHADE, .55, .4, 0, lambda x, y: .25 if (x + y) % 16 in (0, 1, 4) else 0), lambda: grain("glo", FIRE[3:], .62, .3), bush,
+    lambda: grain("too", ramp("#6b5c40", "#9c8a62", "#c8b888", "#e8dcb4"), .62, .5, 1), lambda: grain("cab", IRON, .32, .3, 1, lambda x, y: .22 if y % 6 == 0 else 0), eye, circuit,
+    lambda: grain("woo", OAK, .6, .5, 1), lambda: grain("clo", GREY, .55, .3, 0, lambda x, y: .08 if (x + y) % 2 else 0), frond, lambda: quarters(q_grass),
+    lambda: quarters(q_ivy), lambda: grain("gul", FLESH, .58, .4, -1, lambda x, y: -.2 if y % 4 == 0 else .12 if y % 4 == 1 else 0), lambda: quarters(q_flower), lambda: grain("pod", GREY, .55, .3, 1, lambda x, y: -.2 if x % 4 == 0 else 0),
+    lambda: grain("chi", ramp("#121016", "#201d27", "#332f3d", "#4b4558", "#6c6480", "#9a92ac"), .5, .4), lambda: blade("wing", GREY, .75), lambda: grain("fur", ramp("#2a1a0c", "#4c3012", "#7a5020", "#aa7a34", "#d4a650"), .5, .9), hive,
+    lambda: grain("hon", FIRE[2:6], .5, .7), lambda: grain("ski", GREY, .6, .3), lambda: grain("rus", ramp("#22110b", "#3c2014", "#5c3320", "#7e4a2e", "#9c6644"), .5, .7), lambda: grain("dar", ramp("#090c0c", "#0f1414", "#182020", "#232d2b"), .4, .6),
+    lambda: pane(True), lambda: pane(False), sign, lambda: quarters(q_litter), lambda: grain("ver", VERD, .45, .7), lambda: grain("sha", SHADE, .45, .5), lambda: grain("brk", BARK, .48, .7, 1, lambda x, y: -.2 if (x + (y // 11)) % 5 == 0 else 0),
+    eyelet,
+)
+
+
+def flora():
+    sheet = Canvas(S * 8, S * 8)
+    for k, fn in enumerate(SWATCHES):
+        sheet.paste(fn(), k % 8 * S, k // 8 * S)
+    save(sheet.image(), "living", "flora.png")
+
+
+ALL = {'terraces': terraces, 'flora': flora}
