@@ -77,8 +77,8 @@ public final class Anim {
         if (winding && !was) {
             windAge = 0;
             windTicks = e.windupTicks();
-            move = e.move();
         } else windAge += dt;
+        if (winding) move = e.move();
         // Bosses strike when their markings land instead, see WorldFx.
         if (was && !winding && !held && !boss) strike();
         else strikeAge += dt;
@@ -102,7 +102,7 @@ public final class Anim {
         arrive = e.arriving <= 0 ? 1 : Math.max(0, Math.min(1, 1 - (e.arriving - partial) / Math.max(1f, e.kind.arrive)));
         if (e.getHealth() <= 0) {
             if (dead == 0) burst = was || windup > .75f;
-            dead = Math.max(.001f, Math.min(1, (e.deathTime + partial) / EntityRiftMob.DEATH_TICKS));
+            dead = Math.max(.001f, Math.min(1, (e.deathTime + partial) / e.deathTicks()));
         }
     }
 

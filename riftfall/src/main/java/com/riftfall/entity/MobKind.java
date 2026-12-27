@@ -30,9 +30,9 @@ public enum MobKind {
     // Specials
     ANCHOR("Cracked Bell", 1.2f, 2f, 38, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
-    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 420, 8, .24, 0f, -1, 0, Behavior.BOSS),
-    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 560, 9, .22, 0f, -1, 0, Behavior.BOSS),
-    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 720, 9, .26, 0f, -1, 0, Behavior.BOSS);
+    GRAVEWARDEN("The Sexton, still keeping the hours", 1.4f, 4f, 420, 8, .24, 0f, -1, 48, Behavior.BOSS),
+    FORGEMASTER("The Founder, who poured himself in after it", 1.9f, 4.2f, 560, 9, .22, 0f, -1, 48, Behavior.BOSS),
+    SOVEREIGN("The Tongue, a long time alone", 1.4f, 4.4f, 720, 9, .26, 0f, -1, 44, Behavior.BOSS);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }

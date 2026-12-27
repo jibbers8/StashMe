@@ -2,5 +2,17 @@
   "bell": {"category": "master", "sounds": ["riftfall:bell"]},
   "toll": {"category": "master", "sounds": ["riftfall:toll"]},
   "crack": {"category": "master", "sounds": ["riftfall:crack"]},
-  "rope": {"category": "master", "sounds": ["riftfall:rope"]}
+  "rope": {"category": "master", "sounds": ["riftfall:rope"]},
+  "mob.wheeze": {"category": "hostile", "sounds": ["riftfall:mob/wheeze1", "riftfall:mob/wheeze2"]},
+  "mob.grind": {"category": "hostile", "sounds": ["riftfall:mob/grind1", "riftfall:mob/grind2"]},
+  "mob.pipe": {"category": "hostile", "sounds": ["riftfall:mob/pipe"]},
+  "mob.clink": {"category": "hostile", "sounds": ["riftfall:mob/clink1", "riftfall:mob/clink2", "riftfall:mob/clink3"]},
+  "mob.clank": {"category": "hostile", "sounds": ["riftfall:mob/clank"]},
+  "mob.rumble": {"category": "hostile", "sounds": ["riftfall:mob/rumble"]},
+  "mob.gust": {"category": "hostile", "sounds": ["riftfall:mob/gust"]},
+  "mob.shatter": {"category": "hostile", "sounds": ["riftfall:mob/shatter"]},
+  "mob.splinter": {"category": "hostile", "sounds": ["riftfall:mob/splinter"]},
+  "mob.knock": {"category": "hostile", "sounds": ["riftfall:mob/knock"]},
+  "mob.gurgle": {"category": "hostile", "sounds": ["riftfall:mob/gurgle1", "riftfall:mob/gurgle2"]},
+  "mob.chain": {"category": "hostile", "sounds": ["riftfall:mob/chain1", "riftfall:mob/chain2"]}
 }

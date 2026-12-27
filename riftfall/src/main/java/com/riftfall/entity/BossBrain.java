@@ -18,17 +18,19 @@ public class BossBrain extends MobBrain {
 
     public BossBrain(EntityRiftMob mob) {
         super(mob);
-        cooldown = 50;
+        cooldown = 15;
     }
 
     public void enrage() {
         if (phase == 2) return;
         phase = 2;
-        windup = 30;
+        // Every boss marks the moment the same way it calls for help.
+        begin(4, 30);
         cooldown = 45;
         run.announce(mob.kind.label.split(",")[0], enrageLine(), RED);
         run.shockwave(mob.posX, mob.posZ, 7);
-        sound("mob.wither.spawn", 1.2f);
+        own("toll", 2, .7f);
+        own("mob.shatter", 1.5f, .5f);
         for (RunPlayer p : run.fighters()) {
             double dx = p.entity().posX - mob.posX, dz = p.entity().posZ - mob.posZ, len = Math.max(.5, Math.sqrt(dx * dx + dz * dz));
             if (len < 8) run.knock(p.entity(), dx / len, dz / len, 1.3);
@@ -70,6 +72,8 @@ public class BossBrain extends MobBrain {
             case FORGEMASTER: forgemaster(a, p); break;
             default: sovereign(a, p);
         }
+        move = a + 1;
+        windupTotal = windup;
     }
 
     private void strike(final Shape s, int delay, int color, final float mul, final double knock) {
@@ -78,7 +82,7 @@ public class BossBrain extends MobBrain {
             public void run() {
                 if (mob.isDead || mob.getHealth() <= 0) return;
                 run.hitPlayers(mob, s, mob.damage * mul, knock);
-                run.burstShape(s, mob.kind == MobKind.FORGEMASTER ? EnumParticleTypes.FLAME : mob.kind == MobKind.SOVEREIGN ? EnumParticleTypes.SPELL_WITCH : EnumParticleTypes.CLOUD);
+                run.burstShape(s, mob.kind == MobKind.FORGEMASTER ? EnumParticleTypes.FLAME : mob.kind == MobKind.SOVEREIGN ? EnumParticleTypes.CRIT : EnumParticleTypes.CLOUD);
             }
         });
     }
@@ -119,13 +123,13 @@ public class BossBrain extends MobBrain {
                 face(yaw);
                 int n = phase == 1 ? 1 : 2;
                 for (int i = -n; i <= n; i++) strike(Shape.line(mob.posX, mob.posZ, yaw + i * 28, 16, 1), 26 + Math.abs(i) * 4, BONE, 1.1f, .4);
-                sound("mob.skeleton.death", .5f);
+                own("mob.grind", 1.4f, .7f);
                 break;
             }
             case 3: { // Raise the dead
                 windup = 25;
                 for (int i = 0; i < 3 + run.fighters().size(); i++) fight.spawnRandom(i % 2 == 0 ? MobKind.HUSK : MobKind.BONE_ARCHER);
-                sound("mob.zombie.remedy", .6f);
+                own("bell", 1.5f, .5f);
                 cooldown = 70;
                 break;
             }
@@ -146,6 +150,7 @@ public class BossBrain extends MobBrain {
                 strikeLater(22, Shape.ring(x, z, 8, 12), 24, FIRE, 1.1f, .6);
                 if (phase == 2) strikeLater(34, Shape.circle(x, z, 6), 22, RED, 1.4f, 1);
                 sound("random.anvil_land", .5f);
+                own("mob.clank", 1.4f, .5f);
                 break;
             }
             case 1: { // Fan of molten bolts
@@ -159,7 +164,7 @@ public class BossBrain extends MobBrain {
                         public void run() {
                             if (!ready()) return;
                             for (int i = -half; i <= half; i++) bolt(t, EntityRiftBolt.Style.FIRE, .6, i * 14 + shift, mob.damage * .8f);
-                            sound("mob.ghast.fireball", .8f);
+                            own("mob.gust", 1.4f, .8f);
                         }
                     });
                 }
@@ -215,7 +220,7 @@ public class BossBrain extends MobBrain {
                         public void run() {
                             if (!ready()) return;
                             for (int k = 0; k < arms; k++) spiralBolt(step * 11 + k * 360.0 / arms);
-                            if (step % 3 == 0) sound("mob.wither.shoot", 1.5f);
+                            if (step % 3 == 0) own("bell", .5f, 1.3f);
                         }
                     });
                 }
@@ -228,7 +233,8 @@ public class BossBrain extends MobBrain {
                 for (int i = 0; i < sweeps; i++)
                     for (int k = 0; k < 4; k++)
                         strikeLater(i * 13, Shape.line(mob.posX, mob.posZ, start + i * 20 + k * 90, 20, 1.1), 22, VOID, 1.1f, .3);
-                sound("mob.enderdragon.growl", 1.4f);
+                own("mob.chain", 2, .6f);
+                own("toll", 1.4f, 1.1f);
                 break;
             }
             case 3: { // Collapse: only one pocket is safe
@@ -237,7 +243,7 @@ public class BossBrain extends MobBrain {
                 double x = fight.centerX() + Math.cos(angle) * r, z = fight.centerZ() + Math.sin(angle) * r;
                 strike(Shape.ring(x, z, 4, 40), 56, VOID, 2.2f, 0);
                 run.announce("", "Find the quiet spot!", VOID);
-                sound("mob.endermen.stare", .6f);
+                own("toll", 2, .55f);
                 cooldown = 70;
                 break;
             }
@@ -269,9 +275,8 @@ public class BossBrain extends MobBrain {
             }
             strikeLater(i * 4, Shape.circle(x, z, radius), delay, color, 1f, .4);
         }
-        sound("mob.wither.idle", .7f);
+        own("mob.grind", 1.6f, .5f);
     }
-
 
     private double[] clampToArena(double x, double z) {
         double r = fight.arenaRadius() - 1;

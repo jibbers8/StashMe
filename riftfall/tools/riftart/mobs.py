@@ -578,7 +578,8 @@ def forge_golem(m):
     head.box(cast, (0, 2.4, 0), (7, 6.6, 6.6), top=(.86, .86), ink=art(
         ["..............", "..............", "..............", ".kkkkk..kkkkk.", ".kyYyk..kyYyk.", ".kkkkk..kkkkk.", "..............", "..............", "....kkkkkk...."],
         {"k": "#1f150e", "y": "#e8743b", "Y": "#fff6cf"}, glow="yY"))
-    head.box(fin, (0, 2.8, -3.6), (.6, 7, .8))
+    head.box(fin, (0, 6, -.2), (.6, 1, 6))
+    head.box(cast, (0, 1.6, -3.7), (1.5, 2.2, 1.2), top=(.6, .5))
     mask = head.part("mask", (0, 0, 0))
     mask.box(shell, (0, 2.6, .4), (9.4, 8, 8.2), top=(.82, .82), ink=art(
         [".kkkkkk....kkkkkk.", ".kyyYYk....kYYyyk.", ".kkkkkk....kkkkkk."], {"k": "#1a0d08", "y": "#e8743b", "Y": "#fbd873"}, at=(0, 5), glow="yY"))

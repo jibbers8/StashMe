@@ -294,7 +294,7 @@ public class MobBrain {
     }
 
     /** One of the mod's own. */
-    private void own(String s, float volume, float pitch) {
+    protected void own(String s, float volume, float pitch) {
         sound(Riftfall.ID + ":" + s, volume, pitch);
     }
 
@@ -403,7 +403,7 @@ public class MobBrain {
             return;
         }
         begin(1, 26);
-        own("wheeze", 1, 1.3f);
+        own("mob.wheeze", 1, 1.3f);
         warn(Shape.circle(mob.posX, mob.posZ, 3.2), 25, new Blow() {
             @Override
             void land() {
@@ -411,7 +411,6 @@ public class MobBrain {
                 for (EntityRiftMob m : fight.mobs())
                     if (m != mob && m.kind != MobKind.ANCHOR && m.getDistanceToEntity(mob) < 3.2) m.hurtDirect(null, mob.damage * 1.6f);
                 run.explosion(mob.posX, mob.posY + 1, mob.posZ);
-                world().spawnParticle(EnumParticleTypes.SPELL_MOB_AMBIENT, mob.posX, mob.posY + 1, mob.posZ, 30, 1.2, .7, 1.2, 0);
                 mob.hurtDirect(null, 1e6f);
             }
         });
@@ -464,7 +463,7 @@ public class MobBrain {
         cooldown = 95 + rand.nextInt(30);
         begin(1, 28);
         final Shape s = Shape.line(mob.posX, mob.posZ, faceTarget(p), 4.4, 1.15);
-        own("grind", 1, .8f);
+        own("mob.grind", 1, .8f);
         warn(s, 28, new Blow() {
             @Override
             void land() {
@@ -496,14 +495,13 @@ public class MobBrain {
                 @Override
                 void land() {
                     final Shape s = Shape.circle(t.posX + t.motionX * 5, t.posZ + t.motionZ * 5, 2.1);
-                    own("pipe", 1.2f, note);
+                    own("mob.pipe", 1.2f, note);
                     warn(s, 24, new Blow() {
                         @Override
                         void land() {
                             run.hitPlayers(mob, s, mob.damage, .3);
                             double y = fight.floorY(s.x, s.z);
                             world().spawnParticle(EnumParticleTypes.CLOUD, s.x, y + .3, s.z, 24, .9, .2, .9, .05);
-                            world().spawnParticle(EnumParticleTypes.NOTE, s.x, y + 1, s.z, 5, .8, .5, .8, .6);
                             world().playSoundEffect(s.x, y, s.z, Riftfall.ID + ":bell", .7f, note);
                         }
                     });
@@ -523,7 +521,7 @@ public class MobBrain {
         cooldown = 34 + rand.nextInt(14);
         begin(1, 11);
         final float yaw = faceTarget(p);
-        own("clink", .8f, 1.4f);
+        own("mob.clink", .8f, 1.4f);
         run.later(11, new Blow() {
             @Override
             void land() {
@@ -543,18 +541,18 @@ public class MobBrain {
         cooldown = 125 + rand.nextInt(40);
         begin(1, 24);
         final float yaw = faceTarget(p);
-        own("clank", 1, .7f);
+        own("mob.clank", 1, .7f);
         warn(Shape.line(mob.posX, mob.posZ, yaw, 9, 1.1), 24, new Blow() {
             @Override
             void land() {
-                own("rumble", 1, 1.1f);
+                own("mob.rumble", 1, 1.1f);
                 rush(yaw, .95, 9, mob.damage * 1.25f, new Runnable() {
                     @Override
                     public void run() {
                         double r = Math.toRadians(yaw), x = mob.posX - Math.sin(r) * 1.7, z = mob.posZ + Math.cos(r) * 1.7;
                         run.fireZone(null, x, z, 1.7, 70, mob.damage * .3f);
                         world().spawnParticle(EnumParticleTypes.LAVA, x, mob.posY + .8, z, 10, .5, .2, .5, 0);
-                        own("clank", 1.2f, .55f);
+                        own("mob.clank", 1.2f, .55f);
                         down = 28;
                     }
                 });
@@ -571,26 +569,26 @@ public class MobBrain {
         if (dist < 4.8) {
             begin(2, 20);
             final Shape s = Shape.cone(mob.posX, mob.posZ, faceTarget(p), 6, 34);
-            own("wheeze", 1, .9f);
+            own("mob.wheeze", 1, .9f);
             warn(s, 20, new Blow() {
                 @Override
                 void land() {
                     run.hitPlayers(mob, s, mob.damage * .6f, 1.5);
                     run.burstShape(s, EnumParticleTypes.CLOUD);
                     run.burstShape(s, EnumParticleTypes.FLAME);
-                    own("gust", 1.2f, 1);
+                    own("mob.gust", 1.2f, 1);
                 }
             });
             return;
         }
         begin(1, 22);
         faceTarget(p);
-        own("wheeze", 1, 1.15f);
+        own("mob.wheeze", 1, 1.15f);
         run.later(22, new Blow() {
             @Override
             void land() {
                 if (!t.targetable()) return;
-                own("gust", 1, 1.3f);
+                own("mob.gust", 1, 1.3f);
                 for (int i = -1; i <= 1; i++) bolt(p.posX, p.posY + p.height * .5, p.posZ, .75, .9, EntityRiftBolt.Style.FIRE, .7, i * 15, mob.damage);
             }
         });
@@ -605,7 +603,7 @@ public class MobBrain {
         }
         begin(1, 30);
         sound("liquid.lavapop", 1.5f, .6f);
-        own("wheeze", .6f, .6f);
+        own("mob.wheeze", .6f, .6f);
         warn(Shape.circle(mob.posX, mob.posZ, 3.3), 29, new Blow() {
             @Override
             void land() {
@@ -625,7 +623,7 @@ public class MobBrain {
             split = true;
             mob.speedMul *= 1.3;
             dust(Blocks.hardened_clay, 60, .8);
-            own("shatter", 1.4f, .7f);
+            own("mob.shatter", 1.4f, .7f);
             cooldown = Math.min(cooldown, 20);
         }
         if (cooldown > 0 || dist > 5) {
@@ -635,7 +633,7 @@ public class MobBrain {
         cooldown = out ? 70 : 90;
         begin(1, out ? 24 : 30);
         faceTarget(p);
-        own("grind", 1, .6f);
+        own("mob.grind", 1, .6f);
         final double r = out ? 4 : 4.8;
         final Shape s = Shape.circle(mob.posX, mob.posZ, r);
         warn(s, windup, new Blow() {
@@ -697,7 +695,7 @@ public class MobBrain {
                 run.later(2 + i * 4, new Blow() {
                     @Override
                     void land() {
-                        own("knock", .9f, 1);
+                        own("mob.knock", .9f, 1);
                     }
                 });
             run.later(14, new Blow() {
@@ -760,7 +758,7 @@ public class MobBrain {
                         down = 16;
                         run.hitPlayers(mob, s, mob.damage * 1.2f, .5);
                         dust(Blocks.stone, 24, .8);
-                        own("clank", 1, 1.2f);
+                        own("mob.clank", 1, 1.2f);
                     }
                 });
             }
@@ -808,7 +806,7 @@ public class MobBrain {
         cooldown = 80;
         begin(1, 22);
         faceTarget(p);
-        own("clank", .8f, 1.6f);
+        own("mob.clank", .8f, 1.6f);
         final Shape s = Shape.circle(mob.posX, mob.posZ, 3.4);
         warn(s, 22, new Blow() {
             @Override
@@ -831,7 +829,7 @@ public class MobBrain {
             cooldown = 85;
             begin(2, 28);
             final Shape s = Shape.line(mob.posX, mob.posZ, faceTarget(p), 13, .95);
-            own("gurgle", 1.2f, .7f);
+            own("mob.gurgle", 1.2f, .7f);
             warn(s, 28, new Blow() {
                 @Override
                 void land() {
@@ -851,7 +849,7 @@ public class MobBrain {
         cooldown = 95;
         begin(1, 20);
         faceTarget(p);
-        own("grind", 1.2f, .6f);
+        own("mob.grind", 1.2f, .6f);
         final int air = 14;
         run.later(20, new Blow() {
             @Override
@@ -879,14 +877,14 @@ public class MobBrain {
             cooldown = 70;
             begin(2, 24);
             faceTarget(p);
-            own("chain", 1, .8f);
+            own("mob.chain", 1, .8f);
             final Shape s = Shape.circle(mob.posX, mob.posZ, 3.1);
             warn(s, 24, new Blow() {
                 @Override
                 void land() {
                     run.hitPlayers(mob, s, mob.damage * 1.2f, .8);
                     run.shockwave(s.x, s.z, 3);
-                    own("clank", 1.6f, .4f);
+                    own("mob.clank", 1.6f, .4f);
                     down = 12;
                 }
             });
@@ -896,7 +894,7 @@ public class MobBrain {
         cooldown = 100;
         begin(1, 26);
         final float yaw = faceTarget(p);
-        own("chain", 1, 1);
+        own("mob.chain", 1, 1);
         warn(Shape.line(mob.posX, mob.posZ, yaw, 9, 1.3), 26, new Blow() {
             @Override
             void land() {

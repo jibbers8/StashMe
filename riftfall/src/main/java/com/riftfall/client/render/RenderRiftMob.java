@@ -1,13 +1,11 @@
 package com.riftfall.client.render;
 
-import com.riftfall.Riftfall;
 import com.riftfall.client.Draw;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.MobKind;
 
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -31,10 +29,10 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
 
     public RenderRiftMob(RenderManager m) {
         super(m);
-        for (MobKind k : MobKind.values()) bodies.put(k, new Living(m, k, model(k)));
+        for (MobKind k : MobKind.values()) bodies.put(k, new Living(m, model(k)));
     }
 
-    private static ModelBase model(MobKind k) {
+    private static MobModel model(MobKind k) {
         switch (k) {
             case HUSK: return new Act1Mobs.Parishioner();
             case BONE_ARCHER: return new Act1Mobs.Watch();
@@ -54,10 +52,10 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case HERALD: return new Act3Mobs.Deacon();
             case SENTINEL: return new Act3Mobs.Gargoyle();
             case DREADNOUGHT: return new Act3Mobs.Weight();
-            case GRAVEWARDEN: return new BossModel.Gravewarden();
-            case FORGEMASTER: return new BossModel.Forgemaster();
-            case SOVEREIGN: return new BossModel.Sovereign();
-            default: return new BossModel.Anchor();
+            case GRAVEWARDEN: return new Bosses.Sexton();
+            case FORGEMASTER: return new Bosses.Founder();
+            case SOVEREIGN: return new Bosses.Tongue();
+            default: return new Bosses.CrackedBell();
         }
     }
 
@@ -70,7 +68,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
     @Override
     public boolean shouldRender(EntityRiftMob e, ICamera camera, double x, double y, double z) {
         if (super.shouldRender(e, camera, x, y, z)) return true;
-        return (e.kind.hangs() || e.arriving > 0 || e.kind == MobKind.STALKER || e.getHealth() <= 0) && camera.isBoundingBoxInFrustum(e.getEntityBoundingBox().expand(1.5, 0, 1.5).addCoord(0, 14, 0));
+        return (e.kind.hangs() || e.kind == MobKind.SOVEREIGN || e.arriving > 0 || e.kind == MobKind.STALKER || e.getHealth() <= 0) && camera.isBoundingBoxInFrustum(e.getEntityBoundingBox().expand(1.5, 0, 1.5).addCoord(0, 14, 0));
     }
 
     @Override
@@ -173,9 +171,9 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         /** How white the last blow still leaves it, kept here because the timer is hidden while the overlay is worked out. */
         private float flash;
 
-        Living(RenderManager m, MobKind kind, ModelBase model) {
+        Living(RenderManager m, MobModel model) {
             super(m, model, 0f);
-            texture = model instanceof MobModel ? ((MobModel) model).mesh.texture : new ResourceLocation(Riftfall.ID, "textures/entity/" + kind.id() + ".png");
+            texture = model.mesh.texture;
         }
 
         @Override
@@ -191,7 +189,6 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         @Override
         protected void preRenderCallback(EntityRiftMob e, float partial) {
             float s = e.sizeMul, shake = 0;
-            if (e.kind == MobKind.ANCHOR && e.deathTime > 0) s *= Math.max(.02f, 1 - (e.deathTime + partial) / 20);
             // Ice holds everything but the shivering.
             if (e.flag(EntityRiftMob.F_FROZEN)) shake = MathHelper.sin((e.ticksExisted + partial) * 2.7f) * .012f;
             GlStateManager.translate(shake, 0, 0);
@@ -202,11 +199,6 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         @Override
         protected void rotateCorpse(EntityRiftMob e, float age, float yaw, float partial) {
             GlStateManager.rotate(180 - yaw, 0, 1, 0);
-            if (e.kind.boss() && e.deathTime > 0) {
-                float t = Math.min(1, (e.deathTime + partial) / 28);
-                GlStateManager.translate(MathHelper.sin(age * 3) * .05f * (1 - t), -t * t * e.height * .55f, 0);
-                GlStateManager.rotate(t * t * 24, 1, 0, .3f);
-            }
         }
 
         @Override

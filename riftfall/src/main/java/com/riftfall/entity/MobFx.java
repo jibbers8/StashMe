@@ -33,28 +33,28 @@ public final class MobFx {
 
     private static String[] make(MobKind k) {
         switch (k) {
-            case HUSK: return of(OWN + "gurgle", "mob.zombie.hurt", "game.player.swim.splash", "game.player.swim", "game.player.swim.splash");
-            case BONE_ARCHER: return of("dig.wood", "dig.wood", OWN + "splinter", "step.wood", "random.door_open");
-            case BLASTLING: return of(null, "dig.cloth", OWN + "wheeze", null, OWN + "gurgle");
-            case WEAVER: return of("mob.spider.say", "dig.stone", OWN + "shatter", "mob.spider.step", "mob.spider.say");
-            case GRAVEKNIGHT: return of(OWN + "grind", "dig.stone", OWN + "shatter", "step.stone", OWN + "grind");
-            case CULTIST: return of(OWN + "pipe", "dig.cloth", OWN + "wheeze", null, OWN + "pipe");
-            case EMBERLING: return of("fire.fire", OWN + "clink", OWN + "shatter", OWN + "clink", "random.fizz");
-            case ASHEN_GUARD: return of("mob.villager.no", "mob.villager.hit", OWN + "clank", OWN + "clink", OWN + "rumble");
-            case CINDERMAGE: return of(OWN + "wheeze", "dig.cloth", OWN + "wheeze", OWN + "clink", OWN + "clank");
+            case HUSK: return of(OWN + "mob.gurgle", "mob.zombie.hurt", "game.player.swim.splash", "game.player.swim", "game.player.swim.splash");
+            case BONE_ARCHER: return of("dig.wood", "dig.wood", OWN + "mob.splinter", "step.wood", "random.door_open");
+            case BLASTLING: return of(null, "dig.cloth", OWN + "mob.wheeze", null, OWN + "mob.gurgle");
+            case WEAVER: return of("mob.spider.say", "dig.stone", OWN + "mob.shatter", "mob.spider.step", "mob.spider.say");
+            case GRAVEKNIGHT: return of(OWN + "mob.grind", "dig.stone", OWN + "mob.shatter", "step.stone", OWN + "mob.grind");
+            case CULTIST: return of(OWN + "mob.pipe", "dig.cloth", OWN + "mob.wheeze", null, OWN + "mob.pipe");
+            case EMBERLING: return of("fire.fire", OWN + "mob.clink", OWN + "mob.shatter", OWN + "mob.clink", "random.fizz");
+            case ASHEN_GUARD: return of("mob.villager.no", "mob.villager.hit", OWN + "mob.clank", OWN + "mob.clink", OWN + "mob.rumble");
+            case CINDERMAGE: return of(OWN + "mob.wheeze", "dig.cloth", OWN + "mob.wheeze", OWN + "mob.clink", OWN + "mob.clank");
             case SLAGBOMB: return of("liquid.lavapop", "random.fizz", "random.fizz", "mob.slime.small", "liquid.lavapop");
-            case FORGE_GOLEM: return of(OWN + "grind", "dig.stone", OWN + "shatter", "mob.irongolem.walk", OWN + "grind");
-            case FLAMECALLER: return of("fire.fire", OWN + "clank", OWN + "clank", OWN + "clink", OWN + "clank");
-            case VOIDLING: return of(OWN + "knock", "mob.silverfish.hit", OWN + "splinter", "mob.silverfish.step", OWN + "knock");
+            case FORGE_GOLEM: return of(OWN + "mob.grind", "dig.stone", OWN + "mob.shatter", "mob.irongolem.walk", OWN + "mob.grind");
+            case FLAMECALLER: return of("fire.fire", OWN + "mob.clank", OWN + "mob.clank", OWN + "mob.clink", OWN + "mob.clank");
+            case VOIDLING: return of(OWN + "mob.knock", "mob.silverfish.hit", OWN + "mob.splinter", "mob.silverfish.step", OWN + "mob.knock");
             case STALKER: return of(OWN + "rope", "mob.villager.hit", "dig.cloth", "step.ladder", OWN + "rope");
             case NULL_SEER: return of(OWN + "rope", "dig.cloth", OWN + "rope", null, OWN + "rope");
-            case HERALD: return of(OWN + "chain", "dig.cloth", OWN + "clank", null, OWN + "chain");
-            case SENTINEL: return of(OWN + "gurgle", "dig.stone", OWN + "shatter", "step.stone", "random.explode");
-            case DREADNOUGHT: return of(OWN + "chain", OWN + "clank", OWN + "clank", null, OWN + "chain");
+            case HERALD: return of(OWN + "mob.chain", "dig.cloth", OWN + "mob.clank", null, OWN + "mob.chain");
+            case SENTINEL: return of(OWN + "mob.gurgle", "dig.stone", OWN + "mob.shatter", "step.stone", "random.explode");
+            case DREADNOUGHT: return of(OWN + "mob.chain", OWN + "mob.clank", OWN + "mob.clank", null, OWN + "mob.chain");
             case ANCHOR: return of(null, "dig.glass", OWN + "crack", null, OWN + "crack");
-            case GRAVEWARDEN: return of(OWN + "clank", "dig.gravel", OWN + "toll", "step.gravel", OWN + "toll");
-            case FORGEMASTER: return of(OWN + "grind", "dig.stone", OWN + "shatter", "mob.irongolem.walk", OWN + "toll");
-            default: return of(OWN + "chain", OWN + "clank", OWN + "toll", null, OWN + "toll");
+            case GRAVEWARDEN: return of(OWN + "mob.clank", "dig.gravel", OWN + "toll", "step.gravel", OWN + "toll");
+            case FORGEMASTER: return of(OWN + "mob.grind", "dig.stone", OWN + "mob.shatter", "mob.irongolem.walk", OWN + "toll");
+            default: return of(OWN + "mob.chain", OWN + "mob.clank", OWN + "toll", null, OWN + "toll");
         }
     }
 
@@ -63,6 +63,11 @@ public final class MobFx {
     private static void puff(EntityRiftMob e, Random r, EnumParticleTypes t, double y, double out, double wide, double rise) {
         double a = Math.toRadians(e.renderYawOffset);
         e.worldObj.spawnParticle(t, e.posX - Math.sin(a) * out + (r.nextDouble() - .5) * wide, e.posY + y + (r.nextDouble() - .5) * wide * .5, e.posZ + Math.cos(a) * out + (r.nextDouble() - .5) * wide, 0, rise, 0);
+    }
+
+    /** What is in the Bloat. The colour goes where the speed would. */
+    private static void gas(EntityRiftMob e, Random r, double wide) {
+        e.worldObj.spawnParticle(EnumParticleTypes.SPELL_MOB_AMBIENT, e.posX + (r.nextDouble() - .5) * wide, e.posY + e.height * .5 + (r.nextDouble() - .5) * wide * .7, e.posZ + (r.nextDouble() - .5) * wide, .60, .72, .40);
     }
 
     private static void chips(EntityRiftMob e, Random r, Block b, double y, double wide, double speed) {
@@ -83,7 +88,7 @@ public final class MobFx {
                 if (r.nextInt(5) == 0) puff(e, r, EnumParticleTypes.DRIP_WATER, h * .7, .3, w, 0);
                 break;
             case BLASTLING:
-                if (wind || r.nextInt(14) == 0) puff(e, r, EnumParticleTypes.VILLAGER_HAPPY, h * .6, .5, .5, 0);
+                if (wind || r.nextInt(8) == 0) gas(e, r, .5);
                 break;
             case EMBERLING:
                 if (r.nextInt(rush ? 1 : 7) == 0) puff(e, r, rush ? EnumParticleTypes.FLAME : EnumParticleTypes.SMOKE_NORMAL, .5, 0, .4, .02);
@@ -177,13 +182,13 @@ public final class MobFx {
         int t = e.deathTime;
         double w = e.width, h = e.height;
         Block b = body(e.kind);
-        if (b != null && (t < 5 || t > 12 && t < 18)) for (int i = 0; i < 4; i++) chips(e, r, b, h * r.nextDouble() * (t < 5 ? 1 : .3), w, .3);
+        if (b != null && (t < 5 || t > 12 && t < 18 || e.kind.boss() && t < 42)) for (int i = 0; i < 4; i++) chips(e, r, b, h * r.nextDouble() * (t < 5 ? 1 : .3), w, .3);
         switch (e.kind) {
             case HUSK:
                 for (int i = 0; i < 4; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .1 + h * .5 * Math.max(0, 1 - t / 14.), 0, w * 1.3, .1);
                 break;
             case BLASTLING:
-                puff(e, r, EnumParticleTypes.CLOUD, .8 + t * .05, 0, .3, .02);
+                for (int i = t == 1 && e.flag(EntityRiftMob.F_WINDUP) ? 40 : t < 24 ? 2 : 0; i > 0; i--) gas(e, r, t == 1 ? 3 : .6);
                 break;
             case EMBERLING:
             case SLAGBOMB:
@@ -202,7 +207,7 @@ public final class MobFx {
                 break;
             default:
         }
-        if (t == EntityRiftMob.DEATH_TICKS - 1) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, .15, 0, w * 1.4, .02);
+        if (t == e.deathTicks() - 1) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, .15, 0, w * 1.4, .02);
     }
 
     /** What the pieces are made of. */

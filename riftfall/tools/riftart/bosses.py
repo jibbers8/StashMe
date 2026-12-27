@@ -1,486 +1,371 @@
-"""Boss sheets: a 4x4 grid of 64px materials on 256x256.
+"""The three who keep the tower, and the cracked bells. Made the same way as the enemies in mobs.py.
 
-The renderer gives every box face the four CORNERS of its tile, cut to size. So each material is worked out from its
-edges inwards: whatever is drawn along the edge lands on the edge of every box, and the middle stays plain enough to
-hide the join. The exception is the head, an ordinary 40x20 box unwrap at the top left of tile 8.
+The game moves parts by name, in client/render/Bosses.java. Rename a part here and there together.
 """
 import math
-import random
 
-from PIL import Image
+import numpy as np
 
-from .common import (BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, ROCK, VERD, Canvas, Noise, clamp,
-                     fractal, mix, pick, ramp, rgb, save, voronoi)
-from .gui import CAST
+from . import sculpt
+from .common import BRIGHT, BRONZE, CLAY, FIRE, IRON, OAK, ramp
+from .mobs import SIDES, build
+from .sculpt import ramp_pick
+from .stuff import (HEMP, HIDE, LEAD, LOAM, TALLOWLIT, WEED, bronze, clay, coals, dark, draw, iron, lay, leather, lit, pool, rope, sally, slag, text,
+                    wood)
 
-T = 64
-ORDER = ["metal", "darkmetal", "bone", "cloth", "glow", "crystal", "gold", "leather", None, "stone", "trim", "blade"]
-STEEL = ramp("#1a2023", "#39434a", "#67747b", "#9cabb1", "#cfdcde", "#f3fbfb")
-HEMP = ramp("#231b12", "#43351f", "#6b573c", "#978059", "#c4ab7c")
-HIDE = ramp("#1a110b", "#2c1d13", "#45301f", "#5f4630", "#7c6044")
-EARTH = ramp("#130e0a", "#1f1710", "#2e2218", "#403022", "#57432f")
-TURF = ramp("#141b12", "#222d1a", "#334224", "#475a30", "#62753f", "#86955a")
-
-
-def edge(x, y):
-    """(steps in from the nearest edge, True if that edge is the lit one)."""
-    d = min(x, y, 63 - x, 63 - y)
-    return d, x == d or y == d and x != 63 - d
+PI = math.pi
+MODELS = {}
+EARTH = ramp("#150f0a", "#241a11", "#37281a", "#4d3a26", "#665037", "#83694a")
+GRASS = ramp("#121a10", "#1f2e19", "#304523", "#466030", "#627d3f", "#88a057", "#b0c078")
 
 
-def corner(x, y):
-    """Distance from the nearest corner's two edges, and which quadrant this is."""
-    return min(x, 63 - x), min(y, 63 - y), x > 31, y > 31
+def model(f):
+    MODELS[f.__name__] = lambda: build(f)
+    return f
 
 
-def light(x, y):
-    """A soft facet per quadrant: top left bright, bottom right dark, stepping where the light would turn."""
-    dx, dy, right, low = corner(x, y)
-    v = .56 - .07 * right - .09 * low
-    band = (dx + dy) % 15
-    return v + (.10 if band < 4 and not (right and low) else -.04 if band > 11 else 0)
+def turf(deep=.45):
+    """A spadeful: grass where the light was, roots and loam below it."""
+    def f(s):
+        v = s.shade(.5) + (s.noise(3) - .5) * .34 + (s.speck(.5, 3) - .5) * .2
+        c = ramp_pick(EARTH, v)
+        c = lay(c, s.speck(1, 9) > .93, ramp_pick(LEAD, v))
+        c = lay(c, (s.grain(5, .5, 17) > .84) & (s.speck(1, 18) > .4), ramp_pick(HEMP, v - .12))
+        blade = s.grain(4, .5, 21)
+        if s.name == "u" or s.name == "s" and deep > .9:
+            return lay(c, blade > .12, ramp_pick(GRASS, v + .12 + (blade - .5) * .5))
+        if s.name == "d":
+            return c
+        # It hangs over the edge, further in some places than others.
+        reach = s.h * deep * (.5 + s.noise((2.2, 40, 2.2), 25))
+        return lay(c, s.y < reach + (blade - .5) * 2.4, ramp_pick(GRASS, v + .04 + (blade - .5) * .5 - .25 * s.y / max(1, s.h)))
+    return draw(f)
 
 
-def material(field, rim, depth):
-    """rim(d, lit, x, y) for the first `depth` steps in from the edge, field(x, y) for the rest."""
-    def f(x, y):
-        d, lit = edge(x, y)
-        c = rim(d, lit, x, y) if d < depth else None
-        return c if c is not None else field(x, y)
-    return Canvas(T).each(f)
+def soil():
+    def f(s):
+        v = s.shade(.4) + (s.noise(4) - .5) * .4 + (s.speck(.5, 3) - .5) * .24 - .06
+        c = ramp_pick(EARTH, v)
+        c = lay(c, (s.grain(8, .5, 17) > .80) & (s.speck(1, 18) > .4), ramp_pick(HEMP, v - .1))
+        return lay(c, s.speck(1, 9) > .95, ramp_pick(LEAD, v))
+    return draw(f)
 
 
-def moulded(r, field, line):
-    """Light rim, then a dark inner line under it. Two pixels only: most boxes are under a dozen wide."""
-    def rim(d, lit, x, y):
-        return (r[-1] if lit else r[1]) if d == 0 else line if lit else r[2]
-    return material(field, rim, 2)
+def around(part, mat, n, rx, rz, y, w, h, thick, tilt, jitter=.12, seed=1, start=0):
+    """Slabs leaning outwards all round, no two quite alike."""
+    r = np.random.RandomState(seed)
+    for i in range(start, n):
+        a = i * 2 * PI / n
+        k = 1 + (r.rand() - .5) * jitter * 2
+        part.box(mat, (-math.sin(a) * rx, y + (r.rand() - .5) * h * jitter, -math.cos(a) * rz), (w * k, h * (1 + (r.rand() - .5) * jitter * 2), thick),
+                 rot=(tilt + (r.rand() - .5) * jitter, a + (r.rand() - .5) * jitter, (r.rand() - .5) * jitter), axis=1)
 
 
-# ---------------------------------------------------------------- materials
+@model
+def gravewarden(m):
+    """The Sexton: a tall stooped man in cut turf, with a handbell where his head should be."""
+    earth, sod, long_, bark = soil(), turf(.5), turf(1.), wood(OAK)
+    body = m.part("body", (0, 28, 4))
+    body.box(earth, (0, 0, 0), (9, 7, 6))
+    body.rope(rope(), [(-5, 1.6, -3.4), (0, .8, -4), (5, 1.6, -3.4), (5, 2, 3.4), (-5, 2, 3.4), (-5, 1.6, -3.4)], .8)
+    torso = body.part("torso", (0, 2, 0))
+    torso.box(earth, (0, 7, 0), (8, 16, 6))
+    around(torso, sod, 7, 5.4, 4.2, 2.6, 6.4, 8.4, 1.6, -.24, seed=3)
+    around(torso, sod, 7, 5.6, 4.3, 8.4, 6.6, 8.4, 1.6, -.24, seed=4)
+    chest = torso.part("chest", (0, 14, 0))
+    chest.box(earth, (0, 5.4, 0), (10, 13, 7), top=(1.14, 1))
+    around(chest, sod, 7, 6.4, 4.8, 1, 7, 8.6, 1.6, -.26, seed=5)
+    around(chest, sod, 7, 6.2, 4.4, 7, 7, 8.6, 1.6, -.3, seed=6)
+    # What he slept under, still on his shoulders.
+    for x, y, z, w, d, r in ((-7, 11.6, 0, 8.4, 9, (0, .1, .34)), (6.4, 12.2, .4, 8, 8.4, (-.1, -.2, -.26)), (0, 11.4, 3.6, 9, 7, (.5, 0, .05))):
+        chest.box(long_, (x, y, z), (w, 2.6, d), rot=r, axis=0)
+    r = np.random.RandomState(8)
+    for i in range(26):
+        x, z = (r.rand() - .5) * 19, (r.rand() - .4) * 8
+        chest.sheet(cloth_grass(), (x, 14.2 - abs(abs(x) - 5) * .16 + r.rand(), z), (1.6, 3.4 + r.rand() * 2.4), rot=(r.rand() * .5 - .25, r.rand() * 3, r.rand() * .5 - .25))
+    # A marker went in with the first spadeful and nobody took it out.
+    chest.box(bark, (7.6, 15.6, 2.6), (1.4, 9, 1.2), rot=(-.2, .3, -.24))
+    chest.box(bark, (8.2, 17.4, 2.2), (5.4, 1.4, 1), rot=(-.2, .3, -.16))
+    for i in range(7):
+        a = i * 2 * PI / 7
+        hinge = body.part("hinge%d" % i, (-math.sin(a) * 5.4, 1, -math.cos(a) * 4.1), (0, a, 0))
+        flap = hinge.part("flap%d" % i, (0, 0, 0))
+        flap.box(sod, (0, -3.8, 0), (6.4, 9, 1.8))
+        hem = flap.part("hem%d" % i, (.4 if i % 2 else -.4, -7, .6))
+        hem.box(sod, (0, -(3 + i * 5 % 4 * .5), 0), (6.4, 6 + i * 5 % 4, 1.6), foot=(.8, .8))
+        for k in (-1.6, 1.4):
+            hem.rope(rope(HEMP), [(k, -5 - i * 5 % 4, 0), (k + .5, -7 - i * 5 % 4, .4), (k - .2, -9.4 - i * 3 % 4, 0)], .35, .4)
 
-def turf(seed):
-    """A cut sod seen from the grass side: crumbling earth round the edge, blades leaning over it."""
-    n, m = fractal(seed, T, (8, 4, 2), (3, 2, 1)), Noise(seed + "m", T, 2)
+    neck = chest.part("neck", (0, 11, -1))
+    neck.box(bark, (0, 3.6, 0), (3.2, 10, 3.2), foot=(1.4, 1.4))
+    for s in (-1, 1):
+        neck.rope(bark, [(s * 3.4, -2, 0), (s * 2.2, 2, -.6), (s * 1.3, 6.4, 0)], .8, .7)
+    head = neck.part("head", (0, 8, 0))
+    head.box(iron(.4), (0, -.4, -.6), (2.4, 3, 6.4))
+    metal = bronze(.5, wear=1)
+    bell = (0, 0, -6.6)
+    head.lathe(metal, bell, [(7.6, 1.6), (7.2, 3.6), (5.4, 5), (1, 5.4), (-3.6, 6), (-6, 7.2), (-8.6, 8.6)], n=12, caps="u", inside=dark("#17110a"))
+    head.lathe(bronze(.1, BRIGHT), bell, [(-7.6, 8.5), (-9, 9.1)], n=12)
+    for y, w in ((5.2, 5.35), (4.2, 5.5), (-3.2, 6.25)):
+        head.lathe(bronze(.2, BRIGHT), bell, [(y, w), (y - .7, w + .05)], n=12, caps="ud")
+    # Two mouths were cut for the sound. He has found another use for them.
+    for s in (-1, 1):
+        head.box(dark(), (s * 2.5, 1.4, -12), (2.3, 3.4, .5), rot=(.06, s * -.42, 0), top=(.7, 1))
+        head.box(lit(TALLOWLIT, .05, .5), (s * 2.5, 1, -12.25), (1.3, 1.5, .4), rot=(.06, s * -.42, 0))
+    head.rope(leather(HIDE), [(-2, 6.8, -6.6), (-3.2, 11, -6.6), (-2.6, 15.4, -6.6), (0, 16.8, -6.6), (2.6, 15.4, -6.6), (3.2, 11, -6.6), (2, 6.8, -6.6)], 1.15)
+    clapper = head.part("clapper", (0, 5, -6.6))
+    clapper.box(iron(.3), (0, -7.6, 0), (1.5, 15, 1.5))
+    clapper.lathe(bronze(.05, BRIGHT), (0, -14.4, 0), [(1.8, 1.6), (.6, 3), (-1.4, 3), (-3, 1.2)], n=8, caps="ud")
 
-    def rim(d, lit, x, y):
-        cut = .3 + 1.5 * m(x * 3, y * 3)
-        if d < cut:
-            return EARTH[4 if lit and d == 0 else 3 if lit else 1 if d == 0 else 2]
-        if d < cut + 1:
-            return TURF[1]
+    def hand(f, y):
+        f.box(bark, (0, -y - .6, 0), (4.4, 3.4, 4.6), foot=(.84, .84))
+        for k in range(3):
+            f.rope(bark, [(-1.6 + k * 1.6, -y - 1.6, -2), (-1.8 + k * 1.8, -y - 3.4, -2.8), (-1.6 + k * 1.6, -y - 5, -1.8)], .65, .6)
 
-    def field(x, y):
-        dx, dy, right, low = corner(x, y)
-        blade = (x * 7 + (y // 3) * 5) % 11
-        v = light(x, y) + (n(x, y) - .5) * .7 + (.16 if blade == 0 else -.14 if blade == 1 else 0)
-        return pick(TURF, v)
-    return material(field, rim, 3)
-
-
-def earth(seed, wet=True):
-    """Dug clay: spade slices, small stones, a root here and there."""
-    n, s = fractal(seed, T, (8, 4, 2), (3, 2, 1)), random.Random("riftfall-" + seed)
-
-    def field(x, y):
-        slice_ = (y + x // 6) % 9
-        return pick(EARTH, light(x, y) - .08 + (n(x, y) - .5) * .6 + (.18 if slice_ == 0 else -.14 if slice_ == 8 else 0))
-    c = material(field, lambda d, lit, x, y: EARTH[4 if lit else 1] if d == 0 else EARTH[0] if not lit else None, 2)
-    for _ in range(34):
-        x, y = s.randrange(4, 59), s.randrange(4, 59)
-        c.set(x, y, ROCK[6]).set(x + 1, y, ROCK[5]).set(x, y + 1, ROCK[4]).set(x + 1, y + 1, ROCK[2])
-    for _ in range(9):
-        x, y = s.randrange(4, 56), s.randrange(4, 56)
-        for i in range(s.randrange(4, 9)):
-            c.set(x + i, y + (i * 2) // 3, HEMP[3 if i % 3 else 4])
-    return c
-
-
-def boards(seed, r):
-    """Pale worn wood: rounded arrises, long grain, one peg near each corner."""
-    n, m = Noise(seed, T, 4), Noise(seed + "f", T, 2)
-
-    def field(x, y):
-        dx, dy, right, low = corner(x, y)
-        v = light(x, y) + (n(x * 3, y // 4) - .5) * .55 + (m(x * 5, y // 3) - .5) * .25
-        if dx == 5 and dy > 3 or dx == 13:
-            return r[1]
-        return pick(r[1:], v)
-
-    def rim(d, lit, x, y):
-        return (r[-1] if lit else r[1]) if d == 0 else (r[-2] if lit else r[2])
-    c = material(field, rim, 2)
-    for x in (3, 59):
-        for y in (4, 58):
-            c.set(x, y, r[0]).set(x + 1, y, r[1]).set(x, y + 1, r[1])
-    return c
-
-
-def ropework(seed, r, frayed=False):
-    """Rope laid side by side, four pixels to a strand, bound at the top and loose at the bottom."""
-    n = Noise(seed, T, 2)
-
-    def f(x, y):
-        dx, dy, right, low = corner(x, y)
-        strand, t = dx // 4, dx % 4
-        if low and dy < 5 + int(5 * n(strand * 7, 3)) and frayed:
-            # The end has come unlaid: single yarns, dark gaps between.
-            return r[4 - min(2, dy // 3)] if (dx + y // 3) % 2 == 0 else r[0]
-        if not low and dy in (1, 2):
-            return r[3] if dy == 1 else r[1]
-        if t == 3:
-            return r[0]
-        # One diagonal per strand, the way a laid rope shows its yarns.
-        v = 1 if (y + t + strand) % 4 == 0 else 4 if t == 0 and not right else 3 if t < 2 else 2
-        return r[int(clamp(v - (1 if right and low else 0), 1, 4))]
-    return Canvas(T).each(f)
-
-
-def cast(seed, metal, stain, amount):
-    """Cast bronze: moulded edge with verdigris lying in the cove."""
-    n = fractal(seed, T, (16, 8, 4), (3, 2, 1))
-
-    def rim(d, lit, x, y):
-        v = n(x, y)
-        if d == 0:
-            return metal[-1 if lit else 1]
-        if d == 1:
-            return stain[1] if lit else metal[2]
-        return stain[3 if lit else 2] if v < amount + .12 else None
-
-    def field(x, y):
-        v = n(x, y)
-        if v < amount:
-            return pick(stain[1:6], light(x, y) + (v - .4) * .5)
-        return pick(metal[1:], light(x, y) + (v - .5) * .35)
-    return material(field, rim, 3)
-
-
-def polished(seed, r):
-    """Rubbed bright: the brightest thing on the boss, so it is almost plain. One hard reflection."""
-    n = Noise(seed, T, 8)
-
-    def field(x, y):
-        dx, dy, right, low = corner(x, y)
-        d = dx + dy
-        v = .62 + (n(x, y) - .5) * .2 - .10 * (right and low)
-        return r[-1] if 6 <= d <= 8 and not (right and low) else pick(r[1:], v + (.14 if d < 6 else 0))
-    return material(field, lambda d, lit, x, y: r[-2 if lit else 1] if d == 0 else None, 1)
+    for s, n, up, low in ((-1, "R", 17, 17), (1, "L", 9.6, 9)):
+        arm = chest.part("arm" + n, (s * 7.8, 10, 0))
+        arm.box(earth, (0, -up / 2 + .6, 0), (4, up + 2, 4), foot=(.8, .8))
+        arm.box(sod, (s * .9, -2, 0), (6.6, 8, 7), rot=(-.08, .1, s * -.16), foot=(1.08, 1.08))
+        if s < 0:
+            arm.box(sod, (s * .5, -9, 0), (6, 7.6, 6.2), rot=(.06, -.15, s * -.08), foot=(1.08, 1.08))
+        fore = arm.part("fore" + n, (0, -up, 0))
+        fore.box(bark, (0, -low / 2, 0), (3, low + 1.6, 3), foot=(.8, .8))
+        for k in (0, 1):
+            fore.rope(bark, [(1.4 - k * 2.6, 1, -.6), (1.2 - k * 2.8, -low * .5, .9), (.8 - k * 1.6, -low + .4, -.4)], .55, .7)
+        fore.box(sod, (0, -2.6, 0), (5, 6.4, 5.2), rot=(-.1, .1, 0), foot=(1.1, 1.1))
+        hand(fore, low)
+        if s < 0:
+            spade = fore.part("spade", (0, -low - 1.5, 0))
+            spade.box(bark, (0, 4, 0), (1.9, 27, 1.9))
+            spade.box(bark, (0, 18, 0), (7.6, 2, 2.2))
+            for k in (-1, 1):
+                spade.box(bark, (k * 2.6, 15.6, 0), (1.2, 5, 1.6), rot=(0, 0, k * .5))
+            blade = iron(.35, wear=1.3)
+            spade.lathe(blade, (0, -4, 0), [(0, 1.5), (-5.4, 1.9)], n=8)
+            spade.box(blade, (0, -9.6, 0), (7.4, 1.6, 2.4))
+            spade.box(blade, (0, -15.6, 0), (7, 12, 1.2), foot=(.86, .7))
+            spade.box(iron(0, wear=2), (0, -22.6, 0), (6, 2.6, .8), foot=(.5, .3))
+            spade.box(earth, (.8, -17, -.8), (4, 6, .8), top=(.6, .4))
+    # Bell rope, worn as a coil from one shoulder to the other hip.
+    for c in range(3):
+        pts = []
+        for i in range(13):
+            a = i * 2 * PI / 12
+            x, z = math.sin(a) * (10.4 + c * .6), -math.cos(a) * (7.4 + c * .5)
+            pts.append((x * .74 + .5, 3.4 - x * .72 + c * 1.6 - 2, z))
+        chest.rope(rope(), pts, 1.05)
+    tail = chest.part("tail", (-7, -6, 5))
+    tail.box(rope(), (0, -5, 0), (2, 12, 2))
+    tail.box(sally(), (0, -13, 0), (3, 8, 3), top=(.7, .7))
+    tail.box(rope(), (0, -18.4, 0), (3.4, 3, 3.4), rot=(.4, .4, 0))
+    for s, n in SIDES:
+        leg = m.part("leg" + n, (s * 3.2, 27, 4))
+        leg.box(earth, (0, -6.6, 0), (4.2, 15, 4.2))
+        shin = leg.part("shin" + n, (0, -13, 0))
+        shin.box(earth, (0, -5.6, 0), (3.6, 13, 3.6))
+        shin.box(sod, (0, -4.6, 0), (4.8, 6, 5), rot=(0, .2, .05), foot=(1.1, 1.1))
+        shin.box(leather(HIDE), (0, -12.3, -1.2), (5, 3.8, 9), top=(.84, .7))
+        shin.box(iron(.5), (0, -13.7, -1.2), (5.4, .8, 9.4))
 
 
-def lettered(seed, metal, stain, word):
-    """A narrow inscribed band every 16 rows, so even a two-pixel strip shows bead and shadow."""
-    def f(x, y):
-        p = y % 16
-        if p in (0, 12):
-            return metal[-1]
-        if p in (1, 13):
-            return metal[-3]
-        if p in (2, 11):
-            return stain[0]
-        if p == 14:
-            return stain[2]
-        if p == 15:
-            return stain[1]
-        return stain[2]
-    c = Canvas(T).each(f)
-    for y0 in range(4, T, 16):
+def cloth_grass():
+    from .stuff import strands
+    return strands(GRASS, keep=.6, long=8, thin=.6)
+
+
+@model
+def forgemaster(m):
+    """The Founder: a clay bell mould on three iron legs, with a crane for an arm. He is still inside it, and still hot."""
+    shell, bands, frame, brass = clay(LOAM, cell=9, soot=.42, heat=.10, wide=.04), iron(.45), iron(.25), bronze(.25, wear=1)
+    mould = m.part("mould", (0, 16, 0))
+    core = mould.part("core", (0, 0, 0))
+    core.lathe(coals(.006, .5), (0, 0, 0), [(33, 6.4), (26, 9), (12, 10.6), (3, 12.2), (-1, 13)], n=8, caps="ud")
+    rows = [(32, 10, 9.4, 10.3, 8.8, .12), (23, 13, 11.2, 12, 10.6, .16), (11, 12.6, 14, 14.4, 12.2, .32)]
+    for c, (top, tall, wide, radius, _, tilt) in enumerate(rows):
+        for i in range(1, 8):
+            a = i * 2 * PI / 8
+            k = ((i * 7 + c * 3) % 5 - 2) * .012
+            mould.box(shell, (-math.sin(a) * radius, top - tall / 2, -math.cos(a) * radius), (wide, tall + .4, 3.2), rot=(-tilt + k, a, k), top=(.9, 1), axis=1)
+            # Slabs were patched in where it bulged.
+            if (i + c) % 3 == 1:
+                mould.box(clay(CLAY, cell=6, soot=.2), (-math.sin(a) * (radius + 1.5), top - tall * .55, -math.cos(a) * (radius + 1.5)), (wide * .5, tall * .5, 1.4), rot=(-tilt, a, .2), top=(.8, .6), foot=(.8, .6))
+        cut = (-1.5, 1.2, -.6)[c]
+        for s, n in SIDES:
+            w = wide / 2 + (cut if s < 0 else -cut)
+            half = mould.part("half%d%s" % (c, n), (0, top, -radius))
+            half.box(shell, (s * wide / 2 - s * w / 2, -tall / 2, 0), (w, tall + .4, 3.2), rot=(-tilt, 0, 0), top=(.94, 1), axis=1)
+            # Broken edge.
+            for k in range(3):
+                half.box(shell, (cut * 1 + s * .2, -tall * (.2 + .3 * k), -tall * math.sin(tilt) * (.2 + .3 * k) + .1), (1.5, tall * .2, 2.6), rot=(-tilt, 0, s * .3 + k * .2), top=(.5, .9))
+    for y, r_, h in ((23.4, 12.8, 3), (10.2, 15.2, 3.6)):
+        mould.lathe(bands, (0, y, 0), [(h / 2, r_ - .3), (-h / 2, r_ + .6)], n=8, caps="ud")
+        for i in range(8):
+            a = (i + .5) * 2 * PI / 8
+            mould.box(bands, (-math.sin(a) * (r_ + 1.6), y, -math.cos(a) * (r_ + 1.6)), (2.4, h + 1.4, 1.8), rot=(0, a, 0))
+        mould.box(bands, (0, y, -r_ - 1.4), (4.4, h + 2, 2))
+        mould.box(brass, (0, y, -r_ - 2.5), (1.6, h + 3.6, 1.4))
+    # The pouring cup, and the two risers they forgot to stop.
+    mould.lathe(shell, (0, 32, 0), [(6.6, 8.2), (0, 6.2)], n=8, inside=clay(LOAM, soot=.6, heat=.5))
+    mould.lathe(lit(FIRE, .03, .45), (0, 32, 0), [(3.4, 6.6), (3.3, 6.6)], n=8, caps="u")
+    for x, z, h in ((-8, 5, 5.4), (-6.6, 7.4, 3.4)):
+        mould.lathe(shell, (x, 30, z), [(h, 1.7), (-2, 2)], n=6, inside=lit(FIRE, .02, .3))
+    # His hands, as far as they got.
+    for s in (-1, 1):
         for k in range(4):
-            for i, ch in enumerate(word):
-                for y, row in enumerate(CAST[ch]):
-                    for x, on in enumerate(row):
-                        if on == "#":
-                            c.set(k * 16 + i * 4 + x, y0 + y, metal[-2])
-    return c
+            mould.rope(brass, [(s * (3 + k * 1.3), 35, -5.6 - (k % 2) * .5), (s * (3.1 + k * 1.4), 38.2, -7.4), (s * (3.2 + k * 1.4), 36.6, -9.4 + k * .3), (s * (3.2 + k * 1.4), 33.4, -9.6 + k * .3)], .8, .7)
+    mould.box(brass, (0, 38.4, 2), (8, 8.4, 7.6), top=(.8, .8), rot=(.12, 0, 0))
+    for s in (-1, 1):
+        mould.box(dark(), (s * 1.9, 39.4, -1.7), (2.1, 1.6, .5), rot=(.12, 0, s * -.12))
+        mould.box(lit(FIRE, .04, .6), (s * 1.9, 39.3, -1.95), (1.1, .8, .4), rot=(.12, 0, 0))
+    mould.box(brass, (0, 38, -2), (1.7, 2.6, 1.6), rot=(.3, 0, 0), top=(.6, .5))
+    mould.box(brass, (0, 41, -1.7), (6.4, 1.3, 1.3), rot=(.2, 0, .04))
+    mould.box(dark(), (0, 35.9, -1.9), (3, 1.7, .5), rot=(.12, 0, .06), top=(.8, 1))
+    mould.box(slag(.3), (0, 42.6, 2.4), (6, 2.6, 6), rot=(0, .3, .1), top=(.6, .6))
+    for s in (-1, 1):
+        mould.box(frame, (s * 15.4, 20, 0), (3, 8, 3.4), rot=(0, 0, s * .15))
+        mould.box(frame, (s * 17.4, 20, 0), (2.2, 3.2, 8), rot=(0, 0, s * .15))
+    crane = mould.part("crane", (7, 30, 8))
+    crane.box(frame, (0, 1.4, 0), (8, 5.4, 8), foot=(1.1, 1.1))
+    crane.box(frame, (0, 9, 0), (4.2, 13, 4.2))
+    for s in (-1, 1):
+        crane.box(frame, (s * 2.8, 5, 0), (1.4, 8, 3), rot=(0, 0, s * .4))
+    crane.lathe(brass, (0, 15, 0), [(2.4, 3.6), (-2, 3.6)], n=8, caps="ud")
+    jib = crane.part("jib", (0, 15, 0))
+    for s in (-1, 1):
+        jib.box(frame, (s * 1.9, 0, -6), (1.4, 3.2, 28), axis=2)
+        for k in range(4):
+            jib.box(frame, (0, 0, -17 + k * 6), (3.6, 1.3, 1.3))
+    jib.box(slag(.12), (0, -.4, 10), (9, 9, 8), top=(.86, .9), foot=(.9, .9))
+    jib.box(bands, (0, 0, 10), (9.8, 3, 4.4))
+    jib.rope(iron(.3), [(0, 1.6, 8), (0, 4.4, -4), (0, 1.6, -18)], .5)
+    boom = jib.part("boom", (0, 0, -20))
+    boom.lathe(brass, (0, 0, 0), [(2.8, 2.8), (-2.8, 2.8)], n=8, caps="ud", rot=(0, 0, PI / 2))
+    boom.box(frame, (0, 0, -7.4), (2.6, 2.8, 15.4), foot=(1, 1), axis=2)
+    boom.lathe(brass, (0, 0, -14.6), [(1.7, 1.9), (-1.7, 1.9)], n=8, caps="ud", rot=(0, 0, PI / 2))
+    ladle = boom.part("ladle", (0, 0, -14.5))
+    ladle.box(bands, (0, -3.6, 0), (1.5, 7.6, 1.5))
+    ladle.box(bands, (0, -7.4, 0), (13, 1.8, 2.2))
+    for s in (-1, 1):
+        ladle.box(bands, (s * 6.2, -11.4, 0), (1.5, 9, 2.4))
+        ladle.lathe(brass, (s * 6.4, -14.6, 0), [(1.4, 1.5), (-1.4, 1.5)], n=8, caps="ud", rot=(0, 0, PI / 2))
+    ladle.lathe(iron(.5), (0, -14, 0), [(3.4, 6), (-3, 5.3), (-5.4, 4)], n=8, caps="d", inside=clay(LOAM, soot=.6, heat=.4))
+    ladle.lathe(bands, (0, -14, 0), [(3.8, 6.5), (2.2, 6.4)], n=8)
+    ladle.box(iron(.5), (0, -10.8, -6.8), (4.2, 1.2, 3.4), rot=(.3, 0, 0), top=(1, 1))
+    melt = ladle.part("melt", (0, -12, 0))
+    melt.lathe(lit(FIRE, .05, .5), (0, 0, 0), [(.1, 5.8), (0, 5.8)], n=8, caps="u")
+    spill = ladle.part("spill", (0, -11, -8))
+    spill.box(lit(FIRE, .02, .6), (0, -12, 0), (2.6, 24, 2.2), top=(1.3, 1.3))
+    for i, a in enumerate((1.05, -1.05, PI)):
+        leg = m.part("leg%d" % i, (-math.sin(a) * 10, 17, -math.cos(a) * 10), (0, a, 0))
+        leg.lathe(brass, (0, 0, 0), [(4.4, 3.6), (-4.4, 3.6)], n=8, caps="ud", rot=(0, 0, PI / 2))
+        thigh = leg.part("thigh%d" % i, (0, 0, 0))
+        for s in (-1, 1):
+            thigh.box(frame, (s * 2.2, 0, -6), (1.6, 5, 14), axis=2)
+        thigh.box(bands, (0, 0, -6.4), (5.4, 2, 3))
+        thigh.lathe(brass, (0, 0, -12), [(3.6, 3), (-3.6, 3)], n=8, caps="ud", rot=(0, 0, PI / 2))
+        shin = thigh.part("shin%d" % i, (0, 0, -12))
+        shin.box(frame, (0, -7, 0), (4, 15, 4.4), foot=(.74, .74))
+        shin.box(bands, (0, -11.4, 0), (4.2, 2, 4.6))
+        foot = shin.part("foot%d" % i, (0, -12, 0), (.5, 0, 0))
+        foot.box(frame, (0, -4.6, 0), (3, 10, 3))
+        foot.box(bands, (0, -9.4, -.4), (7.4, 2.4, 8), top=(.7, .7))
+        for k in (-1, 0, 1):
+            foot.box(frame, (k * 2.4, -10, -4.6), (1.6, 1.6, 4), rot=(.1, k * -.25, 0), top=(.8, 1))
+    m.part("pool", (0, .3, 0)).box(pool(FIRE, True), (0, 0, 0), (52, 0, 52), skip="nswed")
 
 
-def clay(seed):
-    """Loam: fired, cracked from the edges in, chopped straw all through it."""
-    n, s, v = fractal(seed, T, (8, 4, 2), (3, 2, 1)), random.Random("riftfall-" + seed), voronoi(seed, T, 26)
-
-    def field(x, y):
-        i, e = v(x, y)
-        if e < .55 and n(x + 9, y) > .52:
-            return CLAY[0]
-        return pick(CLAY[1:], light(x, y) - .06 + (n(x, y) - .5) * .5)
-    c = moulded(CLAY, field, CLAY[1])
-    for _ in range(110):
-        x, y, k = s.randrange(3, 57), s.randrange(3, 60), s.choice(((1, 0), (1, 1), (1, -1), (0, 1)))
-        for i in range(s.randrange(2, 5)):
-            c.set(x + i * k[0], y + i * k[1], "#c2a368" if i < 2 else "#8e7346")
-    return c
-
-
-def hooped(seed):
-    """Iron hoops on black clay: bead, flat, rivet, shadow, every eight rows."""
-    def f(x, y):
-        p, dx = y % 8, min(x, 63 - x)
-        if p == 7:
-            return INK
-        if p in (2, 3, 4) and dx in (2, 3, 4):
-            return IRON[[6, 5, 4, 5, 4, 3, 4, 3, 1][(p - 2) * 3 + dx - 2]]
-        return [IRON[6], IRON[4], IRON[4], IRON[3], IRON[3], IRON[2], IRON[1]][p]
-    return Canvas(T).each(f)
-
-
-def sooty(seed, r):
-    n = fractal(seed, T, (16, 8, 2), (3, 2, 1))
-    return moulded(r, lambda x, y: pick(r, light(x, y) - .10 + (n(x, y) - .5) * .5), r[0])
-
-
-def molten(seed, r):
-    """Dull skin at the edge, white in the middle: light comes from inside the box."""
-    n = fractal(seed, T, (8, 4), (2, 1))
-
-    def f(x, y):
-        d = edge(x, y)[0]
-        v = clamp(d / 6.0) * .75 + (n(x, y) - .5) * .7
-        return pick(r, .12 + v * .9)
-    return Canvas(T).each(f)
-
-
-def seamed(seed, r, hot):
-    """Slag: dark lumps with metal still running between them."""
-    n, v = fractal(seed, T, (16, 4), (2, 1)), voronoi(seed, T, 22)
-
-    def f(x, y):
-        i, e = v(x, y)
-        if e < 1.0:
-            return hot[4] if n(x, y) > .5 else hot[3]
-        if e < 2.0:
-            return hot[1]
-        return pick(r, light(x, y) - .1 + (i % 4) * .07 + (n(x, y) - .5) * .4)
-    return Canvas(T).each(f)
-
-
-def hide(seed, stitched=True):
-    """Leather strap: burnished edge, one row of stitches set in from it, creases across."""
-    n = fractal(seed, T, (8, 4, 2), (3, 2, 1))
-
-    def rim(d, lit, x, y):
-        if d == 0:
-            return HIDE[4 if lit else 0]
-        if d == 1 and stitched:
-            k = (x if y == edge(x, y)[0] or y == 63 - edge(x, y)[0] else y) % 4
-            return HEMP[3] if k < 2 else HIDE[1]
-        return HIDE[2 if stitched else 3]
-
-    def field(x, y):
-        crease = (y + int(2 * n(x, 5))) % 13
-        return pick(HIDE, light(x, y) + (n(x, y) - .5) * .4 + (-.2 if crease == 0 else .12 if crease == 1 else 0))
-    return material(field, rim, 3 if stitched else 2)
+@model
+def sovereign(m):
+    """The Tongue: a bell's clapper swinging on a rope that goes up out of sight."""
+    metal, worn, brass, strap = iron(.22, wear=1.1), iron(0, ramp("#3a4042", "#687072", "#98a0a0", "#c8cdc8", "#f0f0e6"), 1.4), bronze(.3, BRIGHT), leather(HIDE)
+    line = m.part("line", (0, 76, 0))
+    for i in range(11):
+        line.box(rope(wide=2.2), (0, 12 + i * 23, 0), (3, 24, 3), rot=(0, i * .5, 0))
+    for x, y, z, s, r in ((0, 2, 0, 5.4, (.4, .3, .5)), (.6, 5.4, 0, 4.6, (-.3, .8, .2)), (-.4, 8, .3, 4, (.2, .4, -.4))):
+        line.box(rope(), (x, y, z), (s, s, s), rot=r)
+    swing = m.part("swing", (0, 76, 0))
+    swing.box(strap, (0, .8, 0), (7, 2, 7.4))
+    for s in (-1, 1):
+        swing.box(strap, (0, -2.4, s * 3.4), (7, 8, 1.4), rot=(s * .1, 0, 0))
+        swing.box(brass, (0, -4, s * 4.2), (4.6, 3.6, .8), rot=(s * .1, 0, 0))
+        swing.box(iron(.2), (s * 4.4, -5.4, 0), (1.6, 7, 4))
+    # The eye it hung by. It still looks out of it.
+    pts = [(math.sin(a) * 5.4, -9 - math.cos(a) * -5.4, 0) for a in [k * 2 * PI / 10 for k in range(11)]]
+    swing.rope(metal, pts, 1.8)
+    swing.lathe(dark(), (0, -9, 0), [(1.2, 4), (-1.2, 4)], n=8, caps="ud", rot=(PI / 2, 0, 0))
+    eye = swing.part("eye", (0, -9, -1.3))
+    eye.lathe(lit(TALLOWLIT, .06, .5), (0, 0, 0), [(.4, 1.7), (-.2, 1.9)], n=8, caps="ud", rot=(PI / 2, 0, 0))
+    lids = swing.part("lids", (0, -9, -2))
+    for s in (-1, 1):
+        lids.box(metal, (0, s * 2.9, 0), (6, 2.4, 1), foot=(1, 1) if s > 0 else (.7, 1), top=(1, 1) if s < 0 else (.7, 1))
+    thick = [5.4, 4.8, 5.2, 5.6, 6.4, 7.8]
+    for i, t in enumerate(thick):
+        # Drawn out under the hammer, so no two lengths are quite in line.
+        swing.lathe(metal, (.2 if i % 2 == 0 else -.25, -16.4 - i * 5.8, 0), [(3.4, t * .5), (-3.4, t * .53)], n=8, rot=(.03 if i % 2 else -.03, i * .42, .05 if i % 3 else -.03))
+    for y, r_, h in ((-15, 4, 2), (-32, 4, 2.4), (-46.4, 5.8, 2.8)):
+        swing.lathe(brass, (0, y, 0), [(h / 2, r_), (-h / 2, r_ + .3)], n=8, caps="ud")
+    around(swing, bronze(.4), 8, 4.2, 4.2, -39, 2.6, 6, .9, -.05, .02)
+    ball = swing.part("ball", (0, -57, 0))
+    ball.lathe(metal, (0, 0, 0), [(11, 4.6), (9.4, 7), (5.4, 10), (0, 11), (-5.4, 10), (-8.6, 7.4), (-11, 4)], n=12, caps="u")
+    ball.lathe(brass, (0, 0, 0), [(1.5, 11.3), (-1.5, 11.3)], n=12, caps="ud")
+    ball.lathe(metal, (0, 0, 0), [(-11, 4), (-12.4, 2.4), (-14, 2.8), (-16.4, 1)], n=8, caps="d")
+    for s in (-1, 1):
+        # Where it has met the bell, three hundred years at a time.
+        ball.lathe(worn, (0, 0, s * 9.4), [(1.9, 4.2), (.6, 5.8), (-1.4, 6.2)], n=12, caps="u", rot=(s * PI / 2, 0, 0))
+        glow = ball.part("struck" + ("N" if s < 0 else "S"), (0, 0, s * 11.5))
+        for a, l in ((.3, 5.4), (1.5, 4), (2.4, 4.8), (3.9, 3.6), (5.2, 5)):
+            glow.box(lit(TALLOWLIT, .03, .4), (math.sin(a) * l * .5, math.cos(a) * l * .5, 0), (.6, l, .5), rot=(0, 0, a), top=(.4, 1))
+    for s, n, long_, t in ((-1, "R", 7, 3.2), (1, "L", 5, 2.8)):
+        swing.box(rope(), (s * 2.6, -20, 0), (5, 5, 6.4), rot=(0, 0, s * .2))
+        at = swing
+        for i in range(long_):
+            at = at.part("arm%s%d" % (n, i), (s * 4.5 if i == 0 else 0, -20 if i == 0 else -6, 0))
+            k = t - i * .12
+            at.box(rope(wide=2), (0, -3, 0), (k, 7.4, k))
+            if i == 1:
+                at.box(sally(), (0, -3, 0), (k + 1.3, 6.4, k + 1.3))
+            if i % 2:
+                at.rope(rope(), [(k * .4, -1, 0), (k * .9, -3.4, .4), (k * .8, -6, 1)], .35, .4)
+        h = at.part("hand" + n, (0, -8, 0))
+        for sz, r_ in (((6.4, 4.4, 5), (.3, .2, .5)), ((4.8, 6.4, 4.4), (-.3, .5, -.4)), ((4.4, 4.8, 6.4), (.5, -.4, .2))):
+            h.box(rope(), (0, 0, 0), sz, rot=r_)
+        for i in range(5):
+            x = (i - 2) * 1.3
+            h.rope(rope(), [(x * .6, -2.4, -.6), (x * 1.3, -5.6, -1.6 + i % 2), (x * 1.5, -8.4 - i * 3 % 4, -3 + i % 2)], .55, .5)
 
 
-def forged(seed, r):
-    """Hammered iron: overlapping round flats, each with its own lit side. No seams, no rivets: one lump of metal."""
-    s = random.Random("riftfall-" + seed)
-    dents = [(s.uniform(0, T), s.uniform(0, T), s.uniform(4.0, 6.5)) for _ in range(74)]
-    height = {}
-    for y in range(T):
-        for x in range(T):
-            best, tone = 9, 0
-            for cx, cy, rad in dents:
-                dx, dy = (x - cx + 32) % T - 32, (y - cy + 32) % T - 32
-                d = math.hypot(dx, dy) / rad
-                if d < best:
-                    best, tone = d, (dx + dy) / rad
-            height[(x, y)] = (best, tone)
-
-    def field(x, y):
-        d, tone = height[(x, y)]
-        # The near side of a dent is in shadow and the far side catches the light.
-        return pick(r, light(x, y) - .08 + tone * .19 + (.16 if d > .85 and tone > .2 else 0))
-    return moulded(r, field, r[0])
-
-
-def struck(seed):
-    """The face that hits: mirror bright in the middle, scored, dulling to iron at the edge."""
-    n, s = Noise(seed, T, 8), random.Random("riftfall-" + seed)
-
-    def f(x, y):
-        d = edge(x, y)[0]
-        if d == 0:
-            return IRON[4] if edge(x, y)[1] else IRON[1]
-        return pick(STEEL[1:], .34 + min(d, 7) * .07 + (n(x, y) - .5) * .22 + (.12 if (x + y) % 17 < 3 else 0))
-    c = Canvas(T).each(f)
-    for _ in range(26):
-        x, y = s.randrange(2, 58), s.randrange(2, 58)
-        for i in range(s.randrange(3, 7)):
-            c.set(x + i, y + i // 3, STEEL[2] if i else STEEL[1])
-    return c
-
-
-def keen(seed, r, bright):
-    """Iron running lengthwise with a ground edge down both sides."""
-    n = Noise(seed, T, 4)
-
-    def f(x, y):
-        dx = min(x, 63 - x)
-        if dx == 0:
-            return bright[-1]
-        if dx == 1:
-            return bright[-2]
-        if dx == 2:
-            return r[1]
-        return pick(r, light(x, y) + (n(x * 2, y // 3) - .5) * .4)
-    return Canvas(T).each(f)
-
-
-def split(seed, metal, stain, pale):
-    """Green bell metal with the crack running corner to corner: dark lips, pale light in the gap."""
-    c = cast(seed, metal, stain, .62)
-    s = random.Random("riftfall-" + seed)
-    # The break runs corner to corner, wandering by the same amount at the same distance from either end, so it meets
-    # itself in the middle of a face of any size.
-    off, wander = [], 0
-    for t in range(32):
-        if t % 2 == 0:
-            wander = int(clamp(wander + s.choice((-1, 0, 1, 1)), -1, 3))
-        off.append(wander)
-    line = []
-    for t in range(32):
-        prev = off[max(0, t - 1)]
-        for y in range(min(t + prev, t + off[t]), max(t + prev, t + off[t]) + 1):
-            line += [(t, y), (63 - t, 63 - t + (y - t))]
-        if t in (4, 13, 22):
-            line += [(t + i, t + off[t] - 1 - i // 2) for i in range(1, 6)]
-    line = [(x, y) for x, y in line if 0 <= y < T]
-    for x, y in line:
-        c.set(x, y + 1, stain[0]).set(x - 1, y, stain[0])
-    for x, y in line:
-        c.set(x, y, pale)
-    return c
-
-
-# ---------------------------------------------------------------- heads: 10x10 faces, no faces
-
-def head(front, side, top, back, bottom, key):
-    """Assembles the 40x20 unwrap for a 10x10x10 box."""
-    c = Canvas(40, 20)
-    for (x0, y0), rows in (((10, 0), top), ((20, 0), bottom), ((0, 10), side), ((10, 10), front), ((20, 10), [r[::-1] for r in side]), ((30, 10), back)):
-        assert len(rows) == 10 and all(len(r) == 10 for r in rows), rows
-        c.art(x0, y0, rows, key)
-    return c
-
-
-def compose(name, mats, face, head_mat):
-    im = Image.new("RGBA", (256, 256))
-    tiles = {k: c.image() for k, c in mats.items()}
-    for i in range(16):
-        k = ORDER[i] if i < 12 else "darkmetal"
-        im.paste(tiles[k or head_mat], (i % 4 * T, i // 4 * T))
-    im.paste(face.image(), (0, 128))
-    save(im, "entity", name + ".png")
-
-
-def sexton():
-    old = ramp("#1f150e", "#3a2a1c", "#59412a", "#7a5b38", "#9a764a", "#bd9560")
-    mats = {
-        "metal": turf("sx-turf"),
-        "darkmetal": earth("sx-earth"),
-        "bone": boards("sx-wood", ramp("#241c13", "#4d4030", "#7a6a50", "#a19070", "#c3b28f", "#ddd0ae")),
-        "cloth": ropework("sx-rope", HEMP, True),
-        "glow": polished("sx-brass", BRIGHT),
-        "crystal": polished("sx-brass2", BRIGHT),
-        "gold": cast("sx-bell", old, VERD, .52),
-        "leather": ropework("sx-grip", HEMP[:4] + [mix(HEMP[3], HEMP[4], .4)]),
-        "stone": earth("sx-stones"),
-        "trim": lettered("sx-band", old, VERD, "TOLL"),
-        "blade": keen("sx-spade", IRON[1:6], ramp("#7a827b", "#c9cabb")),
-    }
-    # A small bell, mouth down: wires, an inscription going round, a green waist, a lip rubbed bright by one thumb.
-    k = {"I": INK, "a": old[5], "b": old[4], "c": old[3], "d": old[2], "e": old[1], "1": VERD[1], "2": VERD[2], "3": VERD[3], "4": VERD[4],
-         "B": BRIGHT[5], "W": BRIGHT[6], "M": BRIGHT[3]}
-    front = ["aabbbbbccd", "2322123211", "abbbbbbccd", "b1bb1b1bb1", "b1b11b1b11", "b1bb1b1bb1", "abbbbbbccd", "3bb4bbcc21", "MBWWBBBMMd", "MMMMMMMMee"]
-    side = ["aabbbbbccd", "2321122321", "abbbbbbccd", "bb1b1b1bb1", "b11b1b1b11", "bb1b1b1bb1", "abbbbbbccd", "4bbb3bcc21", "abbbbbbccd", "ccccccddee"]
-    back = ["aabbbbbccd", "1223221211", "abbbbbbccd", "1b1bb1b1b1", "1b1b11b1b1", "1b1bb1b1b1", "abbbbbbccd", "34bbb4cc21", "abbbbbbccd", "ccccccddee"]
-    top = ["dcccccccce", "cbbbbbbbbd", "cb322223bd", "cb2eeee2bd", "cb2eIIe2bd", "cb2eIIe2bd", "cb2eeee2bd", "cb322223bd", "cbbbbbbbbd", "eddddddddd"]
-    bottom = ["MMMMMMMMMM", "MIIIIIIIIM", "MIIIIIIIIM", "MIIIddIIIM", "MIIdbcdIIM", "MIIdcddIIM", "MIIIddIIIM", "MIIIIIIIIM", "MIIIIIIIIM", "MMMMMMMMMM"]
-    compose("gravewarden", mats, head(front, side, top, back, bottom, k), "gold")
-
-
-def founder():
-    black = ramp("#0d0b0a", "#191412", "#261e1a", "#352a24", "#4a3b32")
-    fresh = ramp("#33231a", "#5e3d22", "#8a5a2e", "#b87c42", "#dca35c", "#f5cc84")
-    pale = ramp("#4a3a2c", "#6e5a44", "#927a5c", "#b49a76", "#cfb890", "#e2d0aa")
-    mats = {
-        "metal": clay("fd-clay"),
-        "darkmetal": sooty("fd-soot", black),
-        "bone": boards("fd-ash", pale),
-        "cloth": hide("fd-apron", False),
-        "glow": molten("fd-pour", FIRE[2:]),
-        "crystal": seamed("fd-crust", black, FIRE),
-        "gold": cast("fd-cast", fresh, black + [black[-1]] * 2, .30),
-        "leather": hide("fd-strap"),
-        "stone": seamed("fd-slag", ramp("#1a1412", "#2a201c", "#3a2d26", "#4e3e34"), FIRE),
-        "trim": hooped("fd-hoop"),
-        "blade": keen("fd-tripod", IRON[1:6], ramp("#8a5a2e", "#dca35c")),
-    }
-    # The gate of a mould. Every side is clay and hoop; only the top is open, and there is bronze in it.
-    k = {"0": CLAY[0], "1": CLAY[1], "2": CLAY[2], "3": CLAY[3], "4": CLAY[4], "5": CLAY[5], "s": "#c2a368", "I": IRON[6], "i": IRON[4], "j": IRON[2],
-         "R": FIRE[1], "o": FIRE[3], "y": FIRE[4], "Y": FIRE[5], "W": FIRE[6], "K": black[0]}
-    front = ["544y444332", "433oy33321", "IIIoyIIIii", "iiiRoiiijj", "0000R00000", "43s33o3321", "433s333211", "IIIIIIIIii", "iiiiiiiijj", "3322s22110"]
-    side = ["5444444332", "433s333321", "IIIIIIIIii", "iiiiiiiijj", "0000000000", "4333s33321", "4s33333211", "IIIIIIIIii", "iiiiiiiijj", "3322222110"]
-    back = ["5444444332", "4333333s21", "IIIIIIIIii", "iiiiiiiijj", "0000000000", "43s3333321", "4333333211", "IIIIIIIIii", "iiiiiiiijj", "33s2222110"]
-    top = ["5444444443", "4333003332", "430KKKK032", "43KRooRK32", "40KoYyoK02", "40KoWYoK02", "43KRoyRK32", "430KKoK032", "4333oy3332", "3222yo2221"]
-    compose("forgemaster", mats, head(front, side, top, back, ["1111111111"] + ["1222222221"] * 8 + ["1111111111"], k), "metal")
-
-
-def tongue():
-    dull = ramp("#0d1112", "#1a2123", "#283133", "#384345", "#4d5a5b", "#6d7a77")
-    mats = {
-        "metal": forged("tg-iron", dull),
-        "darkmetal": forged("tg-dark", ramp("#07090a", "#0e1213", "#161c1e", "#1f2729", "#2b3536")),
-        "bone": struck("tg-face"),
-        "cloth": ropework("tg-rope", ramp("#16140f", "#2c2820", "#4b4436", "#70664f", "#968a6c"), True),
-        "glow": polished("tg-bright", STEEL),
-        "crystal": struck("tg-face2"),
-        "gold": cast("tg-bronze", ramp("#1c1712", "#33291f", "#4e3f2e", "#6b573e", "#8a7250", "#ab9168"), VERD, .34),
-        "leather": hide("tg-strap"),
-        "stone": forged("tg-scale", ramp("#120f0d", "#1f1a17", "#2e2622", "#3f342c", "#524337")),
-        "trim": hide("tg-tie"),
-        "blade": keen("tg-edge", dull, STEEL),
-    }
-    # The buckle that hangs him: strap up the front and over the top, iron frame, one bright pin.
-    k = {"0": HIDE[0], "1": HIDE[1], "2": HIDE[2], "3": HIDE[3], "4": HIDE[4], "t": HEMP[4], "f": dull[5], "F": IRON[6], "g": dull[3], "h": dull[1],
-         "S": STEEL[4], "W": STEEL[5], "s": STEEL[3], "K": INK, "a": dull[4], "b": dull[3], "c": dull[2], "d": dull[1]}
-    front = ["ac4t33t1cd", "ac4333t1bd", "FFFFFFFFFg", "Fh43s321hg", "FK4tS3t1Kg", "FK43S321Kg", "Fh4tW3t1hg", "fgggSggggh", "ac4tKKt1cd", "bc433321dd"]
-    side = ["abbbbbbbcd", "abcbbbcbcd", "Fgggabbbcd", "Fhbbbcbbcd", "Fhbabbbbcd", "Fhbbbbcbcd", "Fhcbbabbcd", "fhhhbbbbcd", "abbbbcbbcd", "bccccccccd"]
-    back = ["ac4t33t1cd", "bc4333t1cd", "ac4t33t1cd", "ac433321bd", "bc4t33t1cd", "ac4333t1cd", "ac4t33t1cd", "bc433321cd", "ac4t33t1bd", "bc433321dd"]
-    top = ["bc4t33t1cd", "ac433321cd", "ac4t33t1cd", "ac2222t1cd", "bc0KKK01cd", "ac0KKK01cd", "ac3333t1cd", "ac4t33t1cd", "bc433321cd", "ac4t33t1cd"]
-    compose("sovereign", mats, head(front, side, top, back, ["bccccccccd"] + ["cddddddddd"] * 8 + ["dddddddddd"], k), "metal")
-
-
-def anchor():
-    pale = rgb("#e8f2df")
-    old = ramp("#1f150e", "#33271b", "#4f3b27", "#6d5235", "#8d6d45", "#b08c5a")
-    mats = {
-        "metal": cast("an-m", old, VERD, .60),
-        "darkmetal": sooty("an-d", ramp("#0c1210", "#131d1a", "#1b2a26", "#253a34", "#335048")),
-        "bone": polished("an-b", ramp("#5d6e62", "#8fa394", "#bccbb8", "#d8e4d0", "#f4fbee")),
-        "cloth": ropework("an-r", HEMP, True),
-        "glow": molten("an-g", ramp("#6fa794", "#a3cbb4", "#cfe5cd", "#eef7e4", "#ffffff")),
-        "crystal": split("an-c", old, VERD, pale),
-        "gold": cast("an-o", BRIGHT[1:], VERD, .26),
-        "leather": hide("an-l"),
-        "stone": moulded(ROCK, _rough("an-s"), ROCK[1]),
-        "trim": lettered("an-t", old, VERD, "TOLL"),
-        "blade": keen("an-w", old, BRIGHT),
-    }
-    k = {"0": VERD[0], "1": VERD[1], "2": VERD[2], "3": VERD[3], "4": VERD[4], "b": old[4], "a": old[5], "c": old[2], "P": pale, "p": rgb("#a9c4ac")}
-    front = ["aaaabbbbbc", "2323012321", "3b4b0P3b21", "3b4b0p0b21", "34430P0321", "4430Pp0321", "3430P03221", "aab0pPbbbc", "2210P01210", "ccc0Pccccc"]
-    side = ["aaabbbbbbc", "2322123221", "3bb4b3bb21", "3b44b3b321", "3bb4b3bb21", "4433433221", "3443332211", "aabbbbbbbc", "2211221110", "cccccccccc"]
-    top = ["2222222221", "2333333321", "23bbbbbb21", "23b4444b21", "23b4PP4b21", "23b40P4b21", "23b4444b21", "23bbbPbb21", "22222P2221", "11111P1110"]
-    compose("anchor", mats, head(front, side, top, side, top, k), "crystal")
-
-
-def _rough(seed):
-    n = fractal(seed, T, (8, 4, 2), (3, 2, 1))
-    return lambda x, y: pick(ROCK[1:6], light(x, y) + (n(x, y) - .5) * .6)
+@model
+def anchor(m):
+    """A cracked bell in a small oak frame."""
+    oak, strap, cast, tell = wood(OAK, 1.7), iron(.35), bronze(.6, wear=1), lit(TALLOWLIT, .06, .5)
+    frame = m.part("frame", (0, 0, 0))
+    for s in (-1, 1):
+        frame.box(oak, (s * 9.5, 1.8, 0), (3.6, 3.6, 19), axis=2)
+        frame.box(oak, (s * 9.5, 17, 0), (3, 29, 3.2), rot=(0, 0, s * -.03))
+        for z in (-1, 1):
+            frame.box(oak, (s * 9.5, 10, z * 4.6), (2, 16, 2.2), rot=(z * .5, 0, 0))
+            frame.box(strap, (s * 9.5, 2, z * 8), (4.2, 4.2, 1.4))
+        frame.box(strap, (s * 9.5, 29.6, 0), (4, 2.2, 5.6))
+    frame.box(oak, (0, 2.4, 6), (17, 2.5, 2.5), rot=(-.1, 0, -.02))
+    bell = m.part("bell", (0, 31, 0))
+    bell.box(oak, (0, 0, 0), (24, 4.6, 5), axis=0)
+    for x in (-2.7, 2.7):
+        bell.box(strap, (x, 0, 0), (1.6, 5.6, 5.8))
+    bell.box(cast, (0, -3.4, 0), (3.2, 3.2, 3.2))
+    gone = lambda band, side: band >= 3 and side in (9, 10) or band == 4 and side == 8
+    bell.lathe(cast, (0, -4.4, 0), [(0, 2.6), (-.8, 4.2), (-3, 4.9), (-9.4, 5.6), (-12.6, 6.8), (-15.6, 8.6)], n=12, caps="u", inside=dark("#17110a"), gap=gone)
+    for y, r_ in ((-3.4, 5.1), (-9, 5.75)):
+        bell.lathe(bronze(.2, BRIGHT), (0, -4.4, 0), [(y, r_), (y - 1, r_ + .1)], n=12, caps="ud")
+    crack = bell.part("crack", (0, 0, 0))
+    for x, y, z, l, a in ((.6, -17.4, -6.3, 4.6, -.3), (.7, -14, -5.6, 3.8, .45), (-.3, -11.2, -5.3, 3.4, -.35), (.4, -8.6, -5, 2.4, .3), (2, -14.6, -5.3, 2.8, -.9)):
+        crack.box(tell, (x, y, z), (.8, l, .9), rot=(-.12, 0, a), top=(.6, 1))
+    clapper = bell.part("clapper", (0, -8, 0))
+    clapper.box(iron(.4), (0, -5.4, 0), (1.4, 11, 1.4))
+    clapper.lathe(iron(.3), (0, -11.6, 0), [(1.6, 1.2), (0, 2.2), (-2, 1.6)], n=8, caps="ud")
+    chip = m.part("chip", (7, .6, -6), (0, .7, .1))
+    chip.box(cast, (0, 0, 0), (4.6, 1.2, 4), top=(.7, .8))
 
 
 def write():
-    sexton()
-    founder()
-    tongue()
-    anchor()
+    for name in MODELS:
+        sculpt.export(MODELS[name]())

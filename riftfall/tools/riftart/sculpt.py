@@ -18,6 +18,8 @@ from PIL import Image
 from . import common
 
 DENSITY = 2
+# How far away another part can be and still shade this one.
+REACH = 11.
 SKY = np.array([.25, -.9, -.35]) / math.sqrt(.25 ** 2 + .81 + .35 ** 2)
 
 
@@ -158,17 +160,20 @@ class Part:
         """A flat piece of cloth or hair hanging in the x/y plane, seen from both sides."""
         return self.box(mat, at, (size[0], size[1], 0), rot, skip="sweud", axis=1, ink=ink, foot=(foot, 1))
 
-    def lathe(self, mat, at, rings, n=8, caps="", sx=1, sz=1, rot=None, turn=.5, inside=None):
-        """A turned shape: rings of (height, radius) from the top down. inside is the material seen up its mouth."""
+    def lathe(self, mat, at, rings, n=8, caps="", sx=1, sz=1, rot=None, turn=.5, inside=None, gap=None):
+        """A turned shape: rings of (height, radius) from the top down. inside is the material seen up its mouth. gap says
+        which (band, side) are missing."""
         def ring(y, r):
             a = [2 * math.pi * (i + turn) / n for i in range(n)]
             c = np.array([(-math.sin(t) * r * sx / math.cos(math.pi / n), -y, -math.cos(t) * r * sz / math.cos(math.pi / n)) for t in a])
             if rot:
                 c = c @ rotation(rot).T
             return c + np.array([at[0], -at[1], at[2]])
-        for (y0, r0), (y1, r1) in zip(rings, rings[1:]):
+        for band, ((y0, r0), (y1, r1)) in enumerate(zip(rings, rings[1:])):
             a, b = ring(y0, r0), ring(y1, r1)
             for i in range(n):
+                if gap and gap(band, i):
+                    continue
                 j = (i + 1) % n
                 pts = [a[j], a[i], b[i], b[j]]
                 self.face(mat, pts, "side", 1)
@@ -299,7 +304,7 @@ def trace(model, pts, nrm, quads):
     d = d[None] * np.where(flip == 0, 1, flip)[..., None] + nrm[:, None] * .35
     d /= np.linalg.norm(d, axis=2)[..., None]
     o = pts + nrm * .12
-    near = np.full(d.shape[:2], 11.)
+    near = np.full(d.shape[:2], REACH)
     for q in quads:
         a, qn = q[0], q[1]
         den = d @ qn
@@ -314,7 +319,7 @@ def trace(model, pts, nrm, quads):
                 continue
             ok &= ((hit - a[k]) @ np.cross(qn, e)) > -1e-6
         near = np.where(ok, t, near)
-    return np.clip(near / 11., 0, 1).mean(1) ** .8
+    return np.clip(near / REACH, 0, 1).mean(1) ** .8
 
 
 def paint(model):
@@ -340,7 +345,8 @@ def paint(model):
     quads = []
     for f in model.faces:
         if f.mat.solid:
-            quads.append((f.p @ f.part.r.T + f.part.t, f.part.r @ f.into))
+            q = f.p @ f.part.r.T + f.part.t
+            quads.append((q, f.part.r @ f.into, q.mean(0), np.linalg.norm(q - q.mean(0), axis=1).max()))
     lamps = []
     for f, s in zip(model.faces, spots):
         if f.mat.lamp:
@@ -353,7 +359,9 @@ def paint(model):
         if f.mat.flat:
             ao = np.ones(len(pts))
         else:
-            ao = trace(model, pts, nrm, quads)
+            mid = pts.mean(0)
+            wide = np.linalg.norm(pts - mid, axis=1).max() + REACH + .5
+            ao = trace(model, pts, nrm, [q for q in quads if np.linalg.norm(q[2] - mid) < wide + q[3]])
         warm = np.zeros(len(pts))
         for at, ln, power in lamps:
             to = at - pts

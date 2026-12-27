@@ -35,7 +35,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     /** Four bits say which attack is winding up, eight say how many ticks it takes. */
     private static final int MOVE_SHIFT = 12, TICKS_SHIFT = 16;
     /** Everything has its own way of dying, and this long to do it. */
-    public static final int DEATH_TICKS = 34;
+    public static final int DEATH_TICKS = 34, BOSS_DEATH_TICKS = 80;
 
     public MobKind kind = MobKind.HUSK;
     public final Set<EliteTrait> traits = EnumSet.noneOf(EliteTrait.class);
@@ -174,7 +174,11 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         motionX *= .8;
         motionZ *= .8;
         if (worldObj.isRemote) MobFx.dying(this, rand);
-        else if (deathTime >= (kind == MobKind.ANCHOR ? 20 : DEATH_TICKS)) setDead();
+        else if (deathTime >= deathTicks()) setDead();
+    }
+
+    public int deathTicks() {
+        return kind.boss() ? BOSS_DEATH_TICKS : DEATH_TICKS;
     }
 
     /** What is falling apart should not stop a sword meant for the one behind it. */
@@ -271,7 +275,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             w.spawnParticle(EnumParticleTypes.SMOKE_LARGE, posX, posY + height / 2, posZ, 14, .3, height / 3, .3, .02);
             setPositionAndUpdate(nx, fight.floorY(nx, nz), nz);
             w.spawnParticle(EnumParticleTypes.SMOKE_LARGE, nx, posY + height / 2, nz, 14, .3, height / 3, .3, .02);
-            worldObj.playSoundAtEntity(this, "mob.endermen.portal", .7f, 1f);
+            worldObj.playSoundAtEntity(this, "riftfall:mob.gust", .7f, 1.5f);
             return;
         }
     }
@@ -289,6 +293,13 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     public int windupTicks() {
         return Math.max(1, dataWatcher.getWatchableObjectInt(DW_FLAGS) >> TICKS_SHIFT & 255);
+    }
+
+    /** Whether what it had begun will come to nothing, as far as this side can tell. Agrees with {@link MobBrain#interrupted}. */
+    public boolean brokenOff() {
+        if (getHealth() <= 0) return true;
+        if (kind.boss()) return false;
+        return flag(F_FROZEN) || flag(F_STUNNED) && (kind.cost < 2.5f || !flag(F_WINDUP | F_RUSH));
     }
 
     private void updateFlags() {
@@ -314,7 +325,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     private void clientEffects() {
         if (flag(F_HEXED) && rand.nextInt(3) == 0)
-            worldObj.spawnParticle(EnumParticleTypes.SPELL_WITCH, posX + (rand.nextDouble() - .5) * width, posY + height + .2, posZ + (rand.nextDouble() - .5) * width, 0, 0, 0);
+            worldObj.spawnParticle(EnumParticleTypes.SPELL_MOB_AMBIENT, posX + (rand.nextDouble() - .5) * width, posY + height + .2, posZ + (rand.nextDouble() - .5) * width, .54, .48, .69);
         if (flag(F_FROZEN) && rand.nextInt(2) == 0)
             worldObj.spawnParticle(EnumParticleTypes.SNOW_SHOVEL, posX + (rand.nextDouble() - .5) * width * 1.4, posY + rand.nextDouble() * height, posZ + (rand.nextDouble() - .5) * width * 1.4, 0, 0, 0);
         if (kind == MobKind.ANCHOR && rand.nextInt(6) == 0)

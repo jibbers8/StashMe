@@ -761,6 +761,7 @@ public final class Run {
         t.setFloat("yaw", s.yaw);
         t.setInteger("ticks", ticks);
         t.setInteger("color", color);
+        if (by != null) t.setInteger("id", by.getEntityId());
         for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
         later(ticks, new Runnable() {
             @Override

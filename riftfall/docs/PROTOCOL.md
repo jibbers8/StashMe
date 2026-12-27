@@ -13,7 +13,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | CHOICE | `id` int, `title`, `sub` strings, `color` int, `closable` bool, `cards` list and `footer` list of {`icon` ItemStack compound (may be absent), `title`, `tag` (small caption such as "Rare"), `color` int, `lines` string list (wrap them), `cost` string, `on` bool} |
 | CLOSE | empty: close the choice screen |
 | MENU | open or refresh the altar screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `party` string list, `leader` bool, `resume` bool, `inRun` bool, `daily` string, `codexBoons` string list, `codexRelics` string list |
-| TELEGRAPH | `t` Shape.Type, `x`,`y`,`z` double (y = floor surface), `a`,`b`,`yaw` float, `ticks` int, `color` int |
+| TELEGRAPH | `t` Shape.Type, `x`,`y`,`z` double (y = floor surface), `a`,`b`,`yaw` float, `ticks` int, `color` int, `id` int: whose it is, if anyone's. The mark goes when they die or are stopped |
 | NUMBER | `x`,`y`,`z` float, `v` float, `c` int: 0 normal, 1 crit, 2 burn, 3 lightning, 4 bleed, 5 heal, 6 player hurt, 7 execute, 8 dodge, 9 gold, 10 blocked |
 | TITLE | `a`, `b` strings, `color` int |
 | SUMMARY | `outcome` Scaling.Outcome, `floor`, `rooms`, `kills`, `time`, `shards`, `heat` ints, `damage` float, `seed` string, plus the BUILD keys |
