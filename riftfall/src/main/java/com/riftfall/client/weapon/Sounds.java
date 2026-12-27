@@ -49,7 +49,7 @@ final class Sounds {
     static void impact(double x, double y, double z, float weight, WeaponType t) {
         if (t == null) at(x, y, z, "clank", .5f, 1);
         else if (weight > .7f) at(x, y, z, "hit_heavy", .9f, t == WeaponType.GRAVEHAMMER ? .8f : 1.05f);
-        else if (weight > .3f) at(x, y, z, t == WeaponType.STORM_MACE ? "hit_bronze" : "hit", .8f, 1);
+        else if (weight > .3f) at(x, y, z, t == WeaponType.STORM_MACE ? "zap" : "hit", .8f, 1);
         else at(x, y, z, "hit", .5f, 1.35f);
     }
 }

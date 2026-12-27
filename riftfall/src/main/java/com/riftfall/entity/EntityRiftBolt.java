@@ -20,9 +20,9 @@ import java.util.Set;
 /** Every projectile, from either side. Exactly one of mobOwner and playerOwner is set on the server. */
 public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData {
     public enum Style {
-        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0xA9A3B4, .20f), FROST(0x9CCBD9, .18f), STAR(0xF0CF8A, .20f), CINDER(0xF7A63C, .18f), FIREBALL(0xE8743B, .45f),
-        /** The Rood Axe, thrown. It turns back by itself and passes through its owner's walls to get home. */
-        AXE(0xC4935A, .5f);
+        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0xB79BE0, .20f), FROST(0x9CCBD9, .18f), STAR(0xDDF07E, .20f), CINDER(0xF7A63C, .18f), FIREBALL(0xE8743B, .45f),
+        /** The felling axe, thrown. It turns back by itself and passes through its owner's walls to get home. */
+        AXE(0xF0B060, .5f);
 
         public final int color;
         public final float size;

@@ -72,7 +72,7 @@ public final class Arms {
     private double beamX, beamY, beamZ;
     private int dart;
     private final Set<Integer> darted = new HashSet<Integer>();
-    /** Clapper: enemies left humming, as {blows stored, tick it fades}. */
+    /** Live insulator: enemies left charged, as {blows stored, tick it fades}. */
     private final Map<Integer, int[]> hums = new HashMap<Integer, int[]>();
 
     private int sentAt;
@@ -164,8 +164,8 @@ public final class Arms {
         holding = 1;
         e.hurtResistantTime = Math.max(e.hurtResistantTime, 8);
         double r = Math.toRadians(e.rotationYaw);
-        Show.at(p.run, Fx.BURST, e.posX - Math.sin(r) * .8, e.posY + 1.3, e.posZ + Math.cos(r) * .8).size(.35, 0).color(0xF0CF8A).ticks(16).send();
-        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(2.6, .35).ticks(9).color(0xF0CF8A).send();
+        Show.at(p.run, Fx.BURST, e.posX - Math.sin(r) * .8, e.posY + 1.3, e.posZ + Math.cos(r) * .8).size(.35, 0).color(0x8CF0A8).ticks(16).send();
+        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(2.6, .35).ticks(9).color(0x5FE08A).send();
         p.run.world().playSoundAtEntity(e, "riftfall:parry", 1f, 1f);
         p.charge(4);
     }
@@ -308,7 +308,7 @@ public final class Arms {
         for (EntityRiftMob m : Combat.mobs(p.run))
             if (!already.contains(m) && arc.contains(m.posX, m.posZ)) Combat.deal(p.run, p, m, amount * (1 + p.build.stat(Stat.DAMAGE)), Run.N_NORMAL);
         double r = Math.toRadians(e.rotationYaw);
-        Show.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.6, e.posY + .8, e.posZ + Math.cos(r) * 2.6).size(4.6, 6).facing(e.rotationYaw, 0).ticks(9).color(0xF0CF8A).send();
+        Show.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.6, e.posY + .8, e.posZ + Math.cos(r) * 2.6).size(4.6, 6).facing(e.rotationYaw, 0).ticks(9).color(0x8CF0A8).send();
     }
 
     static void knock(EntityRiftMob m, double dx, double dz, double strength, double lift, double fx, double fz) {
@@ -461,7 +461,7 @@ public final class Arms {
             return;
         }
         if (secondWanted == 0 || cooldown > 0 || seized() || dart > 0) return;
-        // The Rood Axe answers a second call by coming straight home.
+        // The axe answers a second call by coming straight home.
         if (thrown != null) {
             thrown.recall();
             secondWanted = 0;
@@ -551,7 +551,7 @@ public final class Arms {
                     // Just enough to arrive at the edge of the blade rather than on top of the reaper.
                     knock(m, e.posX - m.posX, e.posZ - m.posZ, Math.max(0, Math.min(1.9, (far - 2.6) * .32)), .22, -fx, -fz);
                 }
-                Show.ground(run, Fx.GATHER, e.posX, e.posZ).size(len, 42).facing(e.rotationYaw, 0).ticks(12).color(0xD3D6C9).send();
+                Show.ground(run, Fx.GATHER, e.posX, e.posZ).size(len, 42).facing(e.rotationYaw, 0).ticks(12).color(0xC6E86A).send();
                 sound("riftfall:reap", .7f);
                 break;
             }
@@ -564,8 +564,8 @@ public final class Arms {
                     Combat.weaponHit(run, p, m, d * .9f * stars, 1.2f);
                     knock(m, m.posX - e.posX, m.posZ - e.posZ, .5 + .1 * stars, .25, fx, fz);
                 }
-                Show.on(run, Fx.BURST, e).size(.55, 3).ticks(16).color(0xF0CF8A).send();
-                Show.ground(run, Fx.RING, e.posX, e.posZ).size(wide, .6).ticks(9).color(0xFFF1C4).send();
+                Show.on(run, Fx.BURST, e).size(.55, 11).ticks(16).color(0xDDF07E).send();
+                Show.ground(run, Fx.RING, e.posX, e.posZ).size(wide, .6).ticks(9).color(0xDDF07E).send();
                 sound("riftfall:star", .6f);
                 stars = 0;
                 break;
@@ -606,7 +606,7 @@ public final class Arms {
         if (h == null) hums.put(m.getEntityId(), h = new int[2]);
         h[0] = Math.min(MAX_HUM, h[0] + 1);
         h[1] = p.run.time + HUM_LIFE;
-        Show.on(p.run, Fx.PEAL, m).size(.35 + .1 * h[0], -h[0]).ticks(10).color(0xE9CF5B).send();
+        Show.on(p.run, Fx.PEAL, m).size(.35 + .1 * h[0], -h[0]).ticks(10).color(0xE9E05B).send();
     }
 
     private void fadeHums() {
@@ -625,14 +625,14 @@ public final class Arms {
             most = Math.max(most, n);
             Combat.weaponHit(p.run, p, m, d * (.7f + .6f * n), type.proc());
             if (n > 0) {
-                p.run.beam(m.posX, m.posY + 5, m.posZ, m.posX, m.posY + m.height * .5, m.posZ, 0xE9CF5B);
-                Show.on(p.run, Fx.PEAL, m).size(.8 + .25 * n, n).ticks(12).color(0xE9CF5B).send();
+                p.run.beam(m.posX, m.posY + 5, m.posZ, m.posX, m.posY + m.height * .5, m.posZ, 0xE9E05B);
+                Show.on(p.run, Fx.PEAL, m).size(.8 + .25 * n, n).ticks(12).color(0xE9E05B).send();
             }
             if (n >= 3 && !m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, 8 + 4 * n);
         }
-        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(wide, .9).ticks(12).color(0xE9CF5B).send();
-        Show.on(p.run, Fx.BELL, e).size(1.7, 2.6).ticks(14).color(0xC4935A).send();
-        p.run.world().playSoundAtEntity(e, "riftfall:toll", .7f, 1.5f + .08f * most);
+        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(wide, .9).ticks(12).color(0xE9E05B).send();
+        Show.on(p.run, Fx.PEAL, e).size(1.7, 5).ticks(14).color(0xE9E05B).send();
+        p.run.world().playSoundAtEntity(e, "riftfall:discharge", .9f, .9f + .05f * most);
     }
 
     private void bringDown(float d, double area, double fx, double fz) {
@@ -649,7 +649,7 @@ public final class Arms {
         Show.ground(p.run, Fx.CRACK, cx, cz).size(wide, 0).ticks(80).send();
         Show.ground(p.run, Fx.RING, cx, cz).size(wide + .8, .5 + c).ticks(10 + Math.round(4 * c)).color(0xB39B74).send();
         p.run.world().playSoundEffect(cx, e.posY, cz, "riftfall:slam", 1f, 1 - .35f * c);
-        if (c >= 1) p.run.world().playSoundEffect(cx, e.posY, cz, "riftfall:toll", .6f, .8f);
+        if (c >= 1) p.run.world().playSoundEffect(cx, e.posY, cz, "riftfall:burst", .8f, .9f);
     }
 
     private void hush(final float d, double area) {

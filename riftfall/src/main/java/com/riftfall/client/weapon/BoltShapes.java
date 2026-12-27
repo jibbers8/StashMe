@@ -47,10 +47,10 @@ public final class BoltShapes {
             for (int i = 0; i < 8; i++) {
                 double a0 = Math.toRadians(age * 47 + arm * 180 + 60 - i * 13), a1 = a0 - Math.toRadians(13);
                 int f0 = 120 - i * 15, f1 = 105 - i * 15;
-                w.pos(0, Math.cos(a0) * in, Math.sin(a0) * in).color(230, 231, 218, 0).endVertex();
-                w.pos(0, Math.cos(a1) * in, Math.sin(a1) * in).color(230, 231, 218, 0).endVertex();
-                w.pos(0, Math.cos(a1) * r, Math.sin(a1) * r).color(230, 231, 218, f1).endVertex();
-                w.pos(0, Math.cos(a0) * r, Math.sin(a0) * r).color(230, 231, 218, f0).endVertex();
+                w.pos(0, Math.cos(a0) * in, Math.sin(a0) * in).color(236, 226, 190, 0).endVertex();
+                w.pos(0, Math.cos(a1) * in, Math.sin(a1) * in).color(236, 226, 190, 0).endVertex();
+                w.pos(0, Math.cos(a1) * r, Math.sin(a1) * r).color(236, 226, 190, f1).endVertex();
+                w.pos(0, Math.cos(a0) * r, Math.sin(a0) * r).color(236, 226, 190, f0).endVertex();
             }
         Tessellator.getInstance().draw();
         GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -72,12 +72,12 @@ public final class BoltShapes {
         GlStateManager.translate(0, 0, .5f * e.bulk);
         Look.drawArrow(.8f * e.bulk);
         GlStateManager.popMatrix();
-        // Behind it, the line it has drawn. A perfect shot's is gold.
+        // Behind it, the line it has drawn. A perfect shot's is broad, and white.
         Trail.glow();
         GlStateManager.disableTexture2D();
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         boolean sweet = e.bulk > 1.2f;
-        int c = sweet ? 0xF0CF8A : 0xE9E1CC, a = sweet ? 230 : 110;
+        int c = sweet ? 0xE8FBFF : 0xBFE0E4, a = sweet ? 230 : 110;
         double len = Math.min(4.5, speed * (sweet ? 2.2 : 1.5)) * Math.min(1, (e.ticksExisted + partial) / 3), h = sweet ? .07 : .035;
         WorldRenderer w = Tessellator.getInstance().getWorldRenderer();
         w.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
@@ -96,24 +96,25 @@ public final class BoltShapes {
         return true;
     }
 
-    /** Flames and stars have a shape at their heart rather than a blob. Called with the glow state on, facing the viewer. */
+    /** Flames and fireflies have a shape at their heart rather than a blob. Called with the glow state on, facing the viewer. */
     public static boolean heart(EntityRiftBolt e, float size, float flicker, int core, float partial) {
         int sprite;
         switch (e.style) {
             case CINDER:
             case FIRE:
             case FIREBALL: sprite = WeaponFx.FLAME; break;
-            case STAR: sprite = WeaponFx.STAR; break;
+            case STAR: sprite = WeaponFx.FLECK; break;
             case FROST: sprite = WeaponFx.ICE; break;
             default: return false;
         }
         Minecraft.getMinecraft().getTextureManager().bindTexture(WeaponFx.SHEET);
-        float t = e.ticksExisted + partial;
         if (sprite == WeaponFx.FLAME) {
+            // Hot honey still has the shape of the cell it came out of.
+            if (e.style == EntityRiftBolt.Style.FIREBALL) WeaponFx.square(WeaponFx.CELL, 0, 0, size * 2.6f, size * 2.6f, 0xE8A030, 1);
             WeaponFx.square(sprite, 0, size * .4f, size * 2.4f * flicker, size * 3.1f, e.style.color, 1);
             WeaponFx.square(sprite, size * .1f, 0, size * 1.4f, size * 1.9f * flicker, Draw.mix(core, 0xFFF1C4, .5f), 1);
         } else {
-            GlStateManager.rotate(sprite == WeaponFx.STAR ? t * 14 : (float) Math.sin(ClientState.now() * .2) * 20, 0, 0, 1);
+            if (sprite == WeaponFx.ICE) GlStateManager.rotate((float) Math.sin(ClientState.now() * .2) * 20, 0, 0, 1);
             WeaponFx.square(sprite, 0, 0, size * 3.2f, size * 3.2f, core, 1);
         }
         Minecraft.getMinecraft().getTextureManager().bindTexture(Draw.GLOW);

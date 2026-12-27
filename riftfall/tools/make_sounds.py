@@ -94,12 +94,21 @@ save('swing_heavy',mixin(sweep(.42,130,900,.6,23),.5*sweep(.42,60,240,.6,24)))
 save('reap',mixin(sweep(.5,500,3000,.55,25,.35),.16*modes(.5,[(2210,1,.14),(3340,.7,.1),(5120,.4,.07)],25,0)*np.sin(np.pi*T(.5)/.5)**2))
 save('hit',mixin(thud(.22,120,.05,31,.9),.12*modes(.22,[(1870,1,.05),(2930,.6,.04)],31)))
 save('hit_heavy',mixin(thud(.4,66,.12,32,1.1),.5*late(band(noise(int(.2*R),33),300,1800)*np.exp(-T(.2)/.04),.012)))
-save('hit_bronze',mixin(.7*thud(.5,100,.06,34,.6),.5*modes(.7,[(392,1,.25),(470,.7,.2),(784,.8,.16),(1176,.4,.1),(1568,.3,.07)],34)))
+def zap(d,seed,hum=100,dec=.2):
+    # Mains hum with its top torn off, let through in shreds.
+    t=T(d);gate=np.repeat(np.random.RandomState(seed).rand(int(d*90)+1),R//90+1)[:len(t)]>.35
+    return (np.sign(np.sin(2*np.pi*hum*t))*.35+.8*band(noise(len(t),seed),1800,8000))*(.25+.75*gate)*np.minimum(1,t/.002)*np.exp(-t/dec)
+save('zap',mixin(.8*thud(.35,120,.05,34,.7),.55*zap(.35,35,100,.09)))
+save('discharge',mixin(thud(.9,58,.2,36,.8),zap(1.1,37,50,.32),.6*late(zap(.5,38,100,.12),.22)))
+save('burst',mixin(thud(.7,64,.14,39,.8),1.1*band(noise(int(1.3*R),40),500,5200)*np.minimum(1,T(1.3)/.05)*np.exp(-T(1.3)/.38)))
 save('slam',mixin(thud(1.1,44,.26,35,1.3),.7*band(noise(int(.9*R),36),90,1400)*np.exp(-T(.9)/.16),.35*late(band(noise(int(.6*R),37)*(np.random.RandomState(38).rand(int(.6*R))>.985),500,4000)*np.exp(-T(.6)/.2)*7,.09)),4)
-save('parry',mixin(modes(1.1,[(1318,1,.34),(1980,.8,.28),(2637,.7,.2),(3951,.45,.12),(5400,.3,.06)],41,.8,.002),.5*bell(1318,.9,.35,.9,42)))
-save('true',bell(1568,.55,.2,.7,43),3)
+# A signal arm dropping home: the arm, the lever, and the buzzer behind it.
+save('parry',mixin(modes(.5,[(740,1,.06),(1130,.9,.09),(2510,.7,.05),(3890,.4,.04)],41,1.,.003),.8*thud(.4,140,.07,42,.9),.45*late(np.sign(np.sin(2*np.pi*233*T(.16)))*np.exp(-T(.16)/.09)*np.minimum(1,T(.16)/.004),.05),.5*late(np.sign(np.sin(2*np.pi*311*T(.3)))*np.exp(-T(.3)/.12)*np.minimum(1,T(.3)/.004),.16)))
+# Two pips, the second higher: go.
+def pip(f,d,dec):t=T(d);return (np.sin(2*np.pi*f*t)+.3*np.sin(2*np.pi*2*f*t)+.12*np.sin(2*np.pi*3*f*t))*np.minimum(1,t/.003)*np.exp(-t/dec)
+save('true',mixin(.8*pip(880,.12,.04),late(pip(1318,.3,.08),.055)),3)
 save('clank',modes(.4,[(512,1,.05),(1190,.8,.06),(1933,.6,.04),(3010,.4,.03)],44,.9,.004))
-save('star',bell(1046.5,1.2,.42,.55,45,1.4),3)
+save('star',mixin(pip(1046.5,.4,.09)*(1+.35*np.sin(2*np.pi*26*T(.4))),.3*late(pip(2093,.25,.05),.03),.12*band(noise(int(.2*R),45),3000,8000)*np.exp(-T(.2)/.04)),3)
 t=T(.5);save('flame',band(noise(len(t),51),140,1500)*np.minimum(1,t/.02)*np.exp(-t/.13)*(1+.4*np.sin(2*np.pi*27*t)))
 t=T(1.);save('gout',(band(noise(len(t),52),70,900)+.35*band(noise(len(t),53),900,4200))*np.minimum(1,t/.05)*np.exp(-t/.28)*(1+.35*np.sin(2*np.pi*19*t+np.sin(2*np.pi*7*t))))
 t=T(.45);save('snuff',band(noise(len(t),54),2600,9000)*np.minimum(1,t/.008)*np.exp(-t/.1))
@@ -110,3 +119,7 @@ save('throw',mixin(sweep(.5,200,1200,.35,64),*[.5*late(sweep(.13,300,1500,.5,65+
 save('catch',mixin(thud(.2,150,.04,66,1.),.3*modes(.2,[(640,1,.05),(1410,.5,.03)],66)))
 t=T(.75);g=(np.random.RandomState(67).rand(len(t))>1-.0035*(1+3*t))*1.;save('draw',band(np.convolve(g,np.exp(-T(.006)/.0012),'same'),350,2400)*np.minimum(1,t/.05)*(1-t/.75*.5)+.05*band(noise(len(t),68),300,900)*t)
 save('loose',mixin(.8*modes(.35,[(150,1,.07),(301,.6,.05),(455,.4,.03)],69,.5,.004),.6*sweep(.2,1500,5000,.2,70)))
+# Skills: folding doors, a buffer stop, and something plugged in.
+save('doors',mixin(.7*band(noise(int(.3*R),71),700,4200)*np.sin(np.pi*T(.3)/.3),late(mixin(thud(.4,95,.07,72,.9),.6*modes(.3,[(410,1,.06),(930,.8,.05),(1720,.5,.04)],73)),.2),.8*late(thud(.35,120,.06,74,.8),.27),.4*late(pip(660,.2,.07),.34)))
+save('buffer',mixin(thud(1.5,42,.34,75,.8),.7*modes(1.1,[(196,1,.3),(311,.8,.24),(523,.6,.16),(877,.5,.1),(1490,.3,.06)],76,.8,.004),.45*late(band(noise(R,77),180,900)*np.exp(-T(1.)/.3),.12)))
+t=T(.7);save('charge',(np.sin(2*np.pi*np.cumsum(110+90*np.minimum(1,t/.35))/R)*.5+.3*np.sign(np.sin(2*np.pi*100*t))*.4+.15*band(noise(len(t),78),2500,7000)*(np.sin(2*np.pi*17*t)>.4))*np.minimum(1,t/.08)*np.minimum(1,(.7-t)/.2))

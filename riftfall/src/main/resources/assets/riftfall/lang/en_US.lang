@@ -1,16 +1,16 @@
 itemGroup.riftfall=Riftfall
 
-item.riftfall.oathblade.name=Verger's Blade
-item.riftfall.worldsplitter.name=Rood Axe
-item.riftfall.galebow.name=Fowling Bow
-item.riftfall.twin_fangs.name=Snuffers
-item.riftfall.cinder_staff.name=Long Taper
-item.riftfall.storm_mace.name=Clapper
-item.riftfall.frostbrand.name=Cold Iron
-item.riftfall.soul_scythe.name=Churchyard Scythe
-item.riftfall.gravehammer.name=Sexton's Maul
-item.riftfall.void_repeater.name=Muffled Rod
-item.riftfall.starwand.name=Vesper Wand
+item.riftfall.oathblade.name=Signal Arm
+item.riftfall.worldsplitter.name=Felling Axe
+item.riftfall.galebow.name=Squeegee Bow
+item.riftfall.twin_fangs.name=Surgical Shears
+item.riftfall.cinder_staff.name=Bee Smoker
+item.riftfall.storm_mace.name=Live Insulator
+item.riftfall.frostbrand.name=Coolant Main
+item.riftfall.soul_scythe.name=Verge Cutter
+item.riftfall.gravehammer.name=Hydrant Maul
+item.riftfall.void_repeater.name=Spore Sprayer
+item.riftfall.starwand.name=Lamplighter's Pole
 
 tile.riftfall.altar.name=Bell Frame
 tile.riftfall.shrine.name=Struck Bell

@@ -29,13 +29,13 @@ import org.lwjgl.opengl.GL11;
 /** Draws what {@link Fx} describes: shapes in the world, and the sparks, chips and soot thrown off them. */
 public final class WeaponFx {
     static final ResourceLocation SHEET = new ResourceLocation(Riftfall.ID, "textures/entity/fx.png");
-    private static final ResourceLocation CRACK = new ResourceLocation(Riftfall.ID, "textures/entity/crack.png");
+    private static final ResourceLocation CRACK = new ResourceLocation(Riftfall.ID, "textures/entity/crack.png"), ROOTS = new ResourceLocation(Riftfall.ID, "textures/entity/roots.png");
     /** Cells of the sheet, see fx() in tools/riftart/weapons.py. */
     static final int GLOW = 0, CHIP = 1, FLAME = 2, STAR = 3, PUFF = 4, LEAF = 5, ICE = 6, SPARK = 7, HOOP = 8, SLASH = 9, DROP = 10, FLECK = 11, PETAL = 12, BEE = 13, DAISY = 14, CELL = 15;
-    private static final int FIRE = 0xF7A63C, RIME = 0xC9E4EA, IRON = 0x4A534E, BRASS = 0xF0CF8A;
+    private static final int FIRE = 0xF7A63C, RIME = 0xC9E4EA, SAP = 0xC0303A, LEAFY = 0x5E8C42, CURRENT = 0xE9E05B, SPORE = 0xB79BE0, WATER = 0x9CD0DC;
     private static final int MAX_SHOWS = 120, MAX_MOTES = 900;
 
-    private static final class Show {
+    static final class Show {
         Fx kind;
         double x, y, z, bx, by, bz;
         float a, b, yaw, pitch;
@@ -95,6 +95,7 @@ public final class WeaponFx {
             impact(s);
             return;
         }
+        if (s.kind == Fx.PEAL) count(s);
         begin(s);
         if (SHOWS.size() >= MAX_SHOWS) SHOWS.remove(0);
         SHOWS.add(s);
@@ -114,6 +115,17 @@ public final class WeaponFx {
             }
         }
         if (best != null) best.startle();
+    }
+
+    /** Whoever hit it with a live insulator can read off the horns how much is stored in it. */
+    private static void count(Show s) {
+        Minecraft mc = Minecraft.getMinecraft();
+        for (Hands h : Hands.all()) {
+            Entity e = h.type == WeaponType.STORM_MACE ? mc.theWorld.getEntityByID(h.id) : null;
+            if (e == null || e.getDistanceSq(s.x, s.y, s.z) > 100) continue;
+            h.hummed = s.b < 0 ? Math.max(h.hummed, (int) -s.b) : 0;
+            h.hummedFor = s.b < 0 ? 120 : 0;
+        }
     }
 
     // ---- motes
@@ -142,8 +154,8 @@ public final class WeaponFx {
         m.turn = 0;
         m.spin = 0;
         m.alpha = 1;
-        m.lit = sprite == GLOW || sprite == FLAME || sprite == STAR || sprite == SPARK || sprite == HOOP;
-        m.bright = m.lit && sprite != FLAME && sprite != STAR;
+        m.lit = sprite == GLOW || sprite == FLAME || sprite == STAR || sprite == SPARK || sprite == HOOP || sprite == CELL || sprite == BEE || sprite == DAISY;
+        m.bright = sprite == GLOW || sprite == SPARK || sprite == HOOP;
         m.bounce = false;
         return m;
     }
@@ -210,43 +222,52 @@ public final class WeaponFx {
     private static void spray(Show s, WeaponType t, float w) {
         if (t == null) {
             chips(4, s.x, s.y, s.z, .08, .1, CHIP, 0x7D857E, .07f);
-            sparks(3, s.x, s.y, s.z, .12, BRASS);
+            sparks(3, s.x, s.y, s.z, .12, 0xFFD98A);
             return;
         }
         Mote m = mote(GLOW, s.x, s.y, s.z, 0, 0, 0, .35f + .5f * w, Look.of(t).color, 4);
         m.alpha = .7f;
         switch (t) {
+            case OATHBLADE:
+                sparks(4, s.x, s.y, s.z, .2, 0xFF9A7A);
+                chips(2, s.x, s.y, s.z, .1, .12, DROP, SAP, .09f);
+                break;
             case GRAVEHAMMER:
-                chips(9, s.x, s.y, s.z, .2, .22, CHIP, 0x6B736D, .13f);
-                soot(s.x, s.y, s.z, .05, .5f, 0x8A8D82, 14);
+                chips(6, s.x, s.y, s.z, .2, .22, CHIP, 0x6B736D, .13f);
+                chips(7, s.x, s.y, s.z, .22, .28, DROP, WATER, .1f);
                 break;
             case STORM_MACE:
-                sparks(7, s.x, s.y, s.z, .24, 0xE9CF5B);
-                m = mote(HOOP, s.x, s.y, s.z, 0, 0, 0, .25f, BRASS, 8);
-                m.grow = 3;
+                sparks(9, s.x, s.y, s.z, .26, CURRENT);
                 break;
             case FROSTBRAND:
                 chips(6, s.x, s.y, s.z, .13, .14, ICE, RIME, .13f);
                 break;
             case TWIN_FANGS:
-                chips(3, s.x, s.y, s.z, .08, .08, FLECK, 0x1A1715, .08f);
-                sparks(2, s.x, s.y, s.z, .16, 0xFFF1C4);
+                chips(3, s.x, s.y, s.z, .08, .1, DROP, SAP, .08f);
+                sparks(2, s.x, s.y, s.z, .16, 0xFFFFFF);
                 break;
             case SOUL_SCYTHE:
-                m = mote(SLASH, s.x, s.y, s.z, 0, 0, 0, .7f, 0xE6E7DA, 6);
+                m = mote(SLASH, s.x, s.y, s.z, 0, 0, 0, .7f, 0xE4F2B0, 6);
                 m.turn = (float) r(25);
                 m.lit = true;
-                chips(3, s.x, s.y, s.z, .1, .12, LEAF, 0x9A9C8E, .1f);
+                chips(5, s.x, s.y, s.z, .12, .16, LEAF, LEAFY, .1f);
                 break;
             case CINDER_STAFF:
                 for (int i = 0; i < 5; i++) flame(s.x, s.y, s.z, r(.08), .05, r(.08), .22f, 10);
+                chips(2, s.x, s.y, s.z, .08, .1, DROP, 0xE8A030, .09f);
                 break;
             case WORLDSPLITTER:
-                chips(5, s.x, s.y, s.z, .16, .18, CHIP, 0x8B6A40, .1f);
-                sparks(4, s.x, s.y, s.z, .2, 0xE6E7DA);
+                chips(5, s.x, s.y, s.z, .16, .18, CHIP, 0xB08A54, .1f);
+                chips(2, s.x, s.y, s.z, .12, .16, LEAF, LEAFY, .12f);
+                break;
+            case VOID_REPEATER:
+                chips(2, s.x, s.y, s.z, .05, .06, PETAL, SPORE, .08f);
+                break;
+            case STARWAND:
+                sparks(5, s.x, s.y, s.z, .18, 0xDDF07E);
                 break;
             default:
-                sparks(5, s.x, s.y, s.z, .18, 0xFFF1C4);
+                sparks(5, s.x, s.y, s.z, .18, 0xE8FBFF);
         }
     }
 
@@ -265,7 +286,7 @@ public final class WeaponFx {
                 break;
             }
             case BURST: {
-                int sprite = Math.max(0, Math.min(FLECK, (int) s.b));
+                int sprite = Math.max(0, Math.min(CELL, (int) s.b));
                 for (int i = 0, n = sprite == FLAME ? 6 + (int) (s.a * 26) : 16; i < n; i++) {
                     if (sprite == GLOW) {
                         sparks(1, s.x, s.y, s.z, s.a, s.color);
@@ -282,7 +303,7 @@ public final class WeaponFx {
                 break;
             }
             case SMOKE:
-                for (int i = 0; i < 10; i++) soot(s.x + r(s.a * .4), s.y + r(s.a * .5), s.z + r(s.a * .4), .035 * s.a, s.a * .8f, RAND.nextBoolean() ? 0x2A2725 : 0x3F3B37, s.ticks);
+                for (int i = 0; i < 10; i++) soot(s.x + r(s.a * .4), s.y + r(s.a * .5), s.z + r(s.a * .4), .035 * s.a, s.a * .8f, Draw.mix(s.color == 0 ? 0x332F2C : s.color, 0x14120F, RAND.nextInt(3) * .14f), s.ticks);
                 break;
             case SPIKES: {
                 double a = Math.toRadians(s.yaw);
@@ -295,18 +316,64 @@ public final class WeaponFx {
             case GATHER: {
                 for (int i = 0; i < 26; i++) {
                     double a = Math.toRadians(s.yaw + r(s.b)), d = s.a * (.35 + RAND.nextDouble() * .65), v = -d / s.ticks;
-                    Mote m = mote(i % 3 == 0 ? LEAF : FLECK, s.x - Math.sin(a) * d, s.y + .3 + RAND.nextDouble() * 1.4, s.z + Math.cos(a) * d, -Math.sin(a) * v * 1.4, .02, Math.cos(a) * v * 1.4, .13f, 0xA9A78F, s.ticks);
+                    Mote m = mote(i % 3 == 0 ? FLECK : LEAF, s.x - Math.sin(a) * d, s.y + .3 + RAND.nextDouble() * 1.4, s.z + Math.cos(a) * d, -Math.sin(a) * v * 1.4, .02, Math.cos(a) * v * 1.4, .15f, i % 4 == 0 ? 0xB4D86A : LEAFY, s.ticks);
                     m.spin = (float) r(24);
                     m.drag = .97f;
                 }
                 break;
             }
-            case CHANDELIER:
-            case RAIN:
-                break;
             case PEAL:
                 if (s.b > 0) sparks(6 + (int) s.b * 3, s.x, s.y + 1, s.z, .3, s.color);
                 break;
+            case ROOTS:
+                chips(5, s.x, s.y + .2, s.z, .1, .3, CHIP, stoneAt(w, s.x, s.y, s.z), .15f);
+                chips(3, s.x, s.y + .2, s.z, .1, .26, DROP, SAP, .1f);
+                break;
+            case BUFFER:
+                chips(18, s.x, s.y + .2, s.z, .3, .34, CHIP, 0x6A716B, .17f);
+                sparks(22, s.x, s.y + .3, s.z, .4, 0xFFB070);
+                break;
+            case AURA:
+                chips(9, s.x, s.y + 1.1, s.z, .16, .2, DROP, SAP, .12f);
+                break;
+            case LIME:
+                for (int i = 0; i < 22; i++) {
+                    double a = RAND.nextDouble() * 6.283, v = .1 + RAND.nextDouble() * .16;
+                    chips(1, s.x + Math.cos(a) * .4, s.y + .3, s.z + Math.sin(a) * .4, v, .2, DROP, WATER, .13f);
+                }
+                break;
+            case WIPE: {
+                double a = Math.toRadians(s.yaw);
+                for (int i = 0; i < 16; i++) {
+                    double b = a + (i / 15.0 - .5) * 2;
+                    Mote m = mote(DROP, s.x - Math.sin(b) * s.a, s.y + .05, s.z + Math.cos(b) * s.a, -Math.sin(b) * .03, .02, Math.cos(b) * .03, .1f, 0xD6F2F2, 18);
+                    m.fall = .02f;
+                    m.lit = true;
+                }
+                break;
+            }
+            case DAISY: {
+                Mote m = mote(DAISY, s.x, s.y + s.b, s.z, 0, .012, 0, .75f * s.a, 0xFFFFFF, s.ticks);
+                m.grow = .25f;
+                m.drag = 1;
+                m = mote(FLECK, s.x, s.y + s.b, s.z, 0, .012, 0, .5f * s.a, 0xF2C22E, s.ticks);
+                m.grow = .25f;
+                m.drag = 1;
+                m.lit = true;
+                sparks(8, s.x, s.y + s.b * .6, s.z, .2, CURRENT);
+                for (int i = 0; i < 4; i++) chips(1, s.x, s.y + s.b, s.z, .08, .1, PETAL, 0xF4F2E6, .1f);
+                break;
+            }
+            case BEELINE: {
+                double dx = s.bx - s.x, dy = s.by - s.y, dz = s.bz - s.z;
+                for (int i = 0; i < 22; i++) {
+                    double u = i / 22.0;
+                    Mote m = mote(BEE, s.x + dx * u, s.y + dy * u + r(.05), s.z + dz * u, dx * .012, dy * .012, dz * .012, .3f, 0xFFC95E, 12 + i / 2);
+                    m.drag = 1;
+                    if (i % 2 == 0) sparks(1, m.x, m.y, m.z, .05, FIRE);
+                }
+                break;
+            }
             default:
         }
     }
@@ -376,43 +443,54 @@ public final class WeaponFx {
             case HUSH:
                 if (age % 2 == 0) {
                     double b = RAND.nextDouble() * 6.283, d = Math.sqrt(RAND.nextDouble()) * s.a;
-                    Mote m = mote(PUFF, s.x + Math.cos(b) * d, s.y + 1.6 + RAND.nextDouble(), s.z + Math.sin(b) * d, 0, -.03, 0, .35f, 0xAAA396, 34);
+                    Mote m = mote(age % 4 == 0 ? PETAL : PUFF, s.x + Math.cos(b) * d, s.y + .2 + RAND.nextDouble() * .5, s.z + Math.sin(b) * d, 0, .035, 0, .28f, age % 4 == 0 ? 0xD9C4F2 : 0x7A5FA6, 34);
                     m.drag = 1;
                     m.alpha = .35f;
                     m.grow = .5f;
                 }
                 break;
             case AURA:
-                for (int i = 0; i < 2; i++) {
-                    Mote m = mote(FLECK, s.x + r(.4), s.y + .3 + RAND.nextDouble() * 1.3, s.z + r(.4), r(.01), .05, r(.01), .07f, s.color, 14);
+                if (age % 3 == 0) chips(1, s.x + r(.3), s.y + 1.3, s.z + r(.3), .02, .05, DROP, SAP, .08f);
+                if (age % 5 == 0) chips(1, s.x + r(.4), s.y + 1.8, s.z + r(.4), .03, .04, LEAF, 0x7DAA4A, .12f);
+                break;
+            case WHIRL:
+                for (int i = 0; i < 3; i++) {
+                    double b = RAND.nextDouble() * 6.283, d = s.a * (.6 + RAND.nextDouble() * .4);
+                    Mote m = mote(i == 0 ? CHIP : LEAF, s.x + Math.cos(b) * d, s.y + .9 + r(.2), s.z + Math.sin(b) * d, Math.sin(b) * .22, .04, -Math.cos(b) * .22, i == 0 ? .08f : .16f, i == 0 ? 0xD9B878 : i == 1 ? LEAFY : 0x8FB24E, 22);
+                    m.fall = .012f;
+                    m.spin = (float) r(20);
+                    m.bounce = true;
+                }
+                break;
+            case STORM:
+                if (age % 7 == 0) sparks(5, s.x + r(2.4), s.y + 3 + r(1), s.z + r(2.4), .18, CURRENT);
+                break;
+            case WREATH:
+                if (age > 8) for (int i = 0; i < 2; i++) {
+                    double b = RAND.nextInt(10) * .628 + .12, d = RAND.nextDouble() * s.a;
+                    Mote m = mote(FLECK, s.x + Math.cos(b) * d, s.y + .1, s.z + Math.sin(b) * d, r(.01), .05, r(.01), .11f, SPORE, 24);
                     m.lit = true;
-                }
-                if (age % 4 == 0) soot(s.x + r(.3), s.y + 1.4, s.z + r(.3), .02, .3f, 0x3A2420, 12);
-                break;
-            case STORM: {
-                for (int i = 0; i < 2; i++) {
-                    double b = RAND.nextDouble() * 6.283, d = Math.sqrt(RAND.nextDouble()) * 2.6;
-                    Mote m = mote(PUFF, s.x + Math.cos(b) * d, s.y + 4.1 + r(.25), s.z + Math.sin(b) * d, -Math.sin(b) * .05, 0, Math.cos(b) * .05, 1.2f, RAND.nextInt(3) == 0 ? 0x6F7770 : 0x454C48, 26);
-                    m.alpha = .75f;
-                    m.drag = 1;
-                    m.turn = RAND.nextFloat() * 360;
+                    m.drag = .99f;
                 }
                 break;
-            }
             case CHANDELIER:
                 if (age < s.ticks) {
-                    double h = drop(s, age);
-                    for (int i = 0; i < 3; i++) {
+                    double h = SkillFx.drop(s, age);
+                    for (int i = 0; i < 4; i++) {
                         double b = RAND.nextDouble() * 6.283;
-                        flame(s.x + Math.cos(b) * 2.1, s.y + h + .7, s.z + Math.sin(b) * 2.1, 0, .12, 0, .25f, 8);
+                        flame(s.x + Math.cos(b) * 1.3, s.y + h + .7 + RAND.nextDouble() * 2, s.z + Math.sin(b) * 1.3, 0, .16, 0, .5f, 9);
                     }
                 } else if (age == s.ticks) {
                     for (int i = 0; i < 60; i++) {
                         double b = RAND.nextDouble() * 6.283, v = .15 + RAND.nextDouble() * .4;
                         flame(s.x, s.y + .4, s.z, Math.cos(b) * v, .05 + RAND.nextDouble() * .2, Math.sin(b) * v, .55f, 14 + RAND.nextInt(8));
                     }
-                    chips(22, s.x, s.y + .4, s.z, .32, .4, CHIP, IRON, .17f);
-                    chips(12, s.x, s.y + .4, s.z, .3, .45, DROP, 0xE9E1CC, .1f);
+                    chips(16, s.x, s.y + .4, s.z, .32, .4, CELL, 0xE8A030, .2f);
+                    chips(20, s.x, s.y + .4, s.z, .3, .45, DROP, 0xE8A030, .13f);
+                    for (int i = 0; i < 26; i++) {
+                        Mote m = mote(BEE, s.x, s.y + 1, s.z, r(.3), .05 + RAND.nextDouble() * .2, r(.3), .26f, 0xFFC95E, 26 + RAND.nextInt(20));
+                        m.drag = .97f;
+                    }
                     for (int i = 0; i < 9; i++) soot(s.x + r(1.5), s.y + .6, s.z + r(1.5), .1, 1.6f, 0x2A2725, 26);
                     Kick.add(.8f, 0);
                 }
@@ -422,22 +500,17 @@ public final class WeaponFx {
                 break;
             case POST:
                 if (age % 20 == 0) {
-                    Sounds.at(s.x, s.y + 1, s.z, "bell", .55f, 1.6f);
+                    Sounds.at(s.x, s.y + 1, s.z, "charge", .5f, 1);
                     for (int i = 0; i < 8; i++) {
                         double b = RAND.nextDouble() * 6.283, d = Math.sqrt(RAND.nextDouble()) * s.a;
-                        Mote m = mote(STAR, s.x + Math.cos(b) * d, s.y + .1, s.z + Math.sin(b) * d, 0, .05, 0, .09f, BRASS, 22);
+                        Mote m = mote(FLECK, s.x + Math.cos(b) * d, s.y + .1, s.z + Math.sin(b) * d, 0, .05, 0, .09f, 0xB6F08A, 22);
+                        m.lit = true;
                         m.drag = 1;
                     }
                 }
                 break;
             default:
         }
-    }
-
-    /** Height of the falling chandelier: slow off the rope, then not. */
-    private static double drop(Show s, float age) {
-        float f = Math.min(1, age / s.ticks);
-        return 13 * (1 - f * f) + .2;
     }
 
     // ---- drawing
@@ -491,6 +564,10 @@ public final class WeaponFx {
         open(DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int i = 0; i < SHOWS.size(); i++) if (SHOWS.get(i).kind == Fx.CRACK) crack(SHOWS.get(i), now);
         Tessellator.getInstance().draw();
+        mc.getTextureManager().bindTexture(ROOTS);
+        open(DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int i = 0; i < SHOWS.size(); i++) if (SHOWS.get(i).kind == Fx.CRACK) roots(mc.theWorld, SHOWS.get(i), now);
+        Tessellator.getInstance().draw();
         mc.getTextureManager().bindTexture(SHEET);
         open(DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int i = 0; i < SHOWS.size(); i++) floor(SHOWS.get(i), now);
@@ -531,13 +608,13 @@ public final class WeaponFx {
         out.begin(GL11.GL_QUADS, f);
     }
 
-    private static void color(int rgb) {
+    static void color(int rgb) {
         red = rgb >> 16 & 255;
         green = rgb >> 8 & 255;
         blue = rgb & 255;
     }
 
-    private static void at(double x, double y, double z, float a) {
+    static void at(double x, double y, double z, float a) {
         out.pos(x - camX, y - camY, z - camZ).color(red, green, blue, (int) (Draw.clamp(a, 0, 1) * 255)).endVertex();
     }
 
@@ -546,7 +623,7 @@ public final class WeaponFx {
     }
 
     /** How bright a spot is, for things that do not make their own light. */
-    private static float light(World w, double x, double y, double z) {
+    static float light(World w, double x, double y, double z) {
         return .3f + .7f * w.getLightBrightness(new BlockPos(x, y, z));
     }
 
@@ -579,9 +656,16 @@ public final class WeaponFx {
 
     private static void crack(Show s, float now) {
         float age = now - s.start, f = Math.min(1, age / 3), left = Draw.clamp((s.ticks - age) / 14, 0, 1);
-        // Split hot, it glows and then goes out.
-        color(s.b > 0 ? Draw.mix(0xF08A3C, 0x120D0A, Math.min(1, age / 22)) : 0x0E1110);
-        patch(s, s.a * (.6f + .4f * f) * 1.15f, .85f * left, 0, 1, 0, 1);
+        color(0x0E1110);
+        patch(s, s.a * (.6f + .4f * f) * 1.15f, .9f * left, 0, 1, 0, 1);
+    }
+
+    /** What was under the paving. Struck hot it glows, and otherwise there is a little sap in it for a moment. */
+    private static void roots(World w, Show s, float now) {
+        float age = now - s.start, f = Draw.clamp((age - 2) / 7, 0, 1), left = Draw.clamp((s.ticks - age) / 14, 0, 1);
+        int cold = Draw.mix(0, 0x7A6244, light(w, s.x, s.y + 1, s.z));
+        color(Draw.mix(s.b > 0 ? 0xFFA24A : 0xD8483C, cold, Math.min(1, age / (s.b > 0 ? 40 : 16))));
+        patch(s, s.a * (.3f + .7f * f) * .95f, left * Math.min(1, age), 0, 1, 0, 1);
     }
 
     private static void patch(Show s, double r, float a, double u0, double u1, double v0, double v1) {
@@ -599,28 +683,31 @@ public final class WeaponFx {
         World w = Minecraft.getMinecraft().theWorld;
         switch (s.kind) {
             case HUSH:
-                color(0x15191A);
+                color(0x1A1022);
                 patch(s, s.a * 1.25, .75f * left * in, .004, .246, .004, .246);
                 patch(s, s.a * 1.25, .75f * left * in, .004, .246, .004, .246);
                 break;
             case LIME: {
-                float l = light(w, s.x, s.y + 1, s.z);
-                for (int i = 0; i < 16; i++) {
-                    double a = r.nextDouble() * 6.283, d = Math.sqrt(r.nextDouble()) * s.a * .82, z = .55 + r.nextDouble() * .7;
-                    color(Draw.mix(0, r.nextInt(3) == 0 ? 0xFBFAF0 : 0xD8D3BC, l));
-                    lay(PUFF, s.x + Math.cos(a) * d * in, s.y + .03 + i * .002, s.z + Math.sin(a) * d * in, z * (.6 + .4 * in), a, .95f * left);
+                // Suds, drifting about on top of the puddle.
+                float l = Math.max(.5f, light(w, s.x, s.y + 1, s.z));
+                for (int i = 0; i < 9; i++) {
+                    double a = r.nextDouble() * 6.283 + age * .004 * (i % 2 == 0 ? 1 : -1), d = Math.sqrt(r.nextDouble()) * s.a * .8, z = .12 + r.nextDouble() * .2;
+                    color(Draw.mix(0, 0xF4FBFB, l));
+                    lay(i % 3 == 0 ? HOOP : PUFF, s.x + Math.cos(a) * d * in, s.y + .05 + i * .002, s.z + Math.sin(a) * d * in, z, a, .9f * left);
                 }
                 break;
             }
-            case WREATH: {
-                int n = Math.round(s.a * 20);
+            case RAIN: {
+                // The shadow of each thing, a moment before the thing.
+                int n = s.ticks * 2;
+                color(0x0B1012);
                 for (int i = 0; i < n; i++) {
-                    float f = (float) i / n;
-                    // Laid down leaf by leaf, all the way round.
-                    if (f > age / 9) break;
-                    double a = f * 6.283, d = s.a * (.88 + r.nextDouble() * .14), q = r.nextDouble();
-                    color(Draw.mix(0, q < .16 ? 0xE9E1CC : q < .5 ? 0x5C8056 : 0x3E5A3C, light(w, s.x + Math.cos(a) * d, s.y + 1, s.z + Math.sin(a) * d)));
-                    lay(q < .16 ? STAR : LEAF, s.x + Math.cos(a) * d, s.y + .03 + (i & 3) * .004, s.z + Math.sin(a) * d, q < .16 ? .34 : .5, a + (i % 2 == 0 ? .5 : -.5) + 1.57, left);
+                    double a = r.nextDouble() * 6.283, d = Math.sqrt(r.nextDouble()) * s.a;
+                    r.nextDouble();
+                    r.nextDouble();
+                    float t = age - i * .5f;
+                    if (t < -7 || t > 1) continue;
+                    lay(CELL, s.x + Math.cos(a) * d, s.y + .03, s.z + Math.sin(a) * d, (i % 3 == 0 ? .42 : .2) * (8 + t) / 8, i, .6f);
                 }
                 break;
             }
@@ -656,38 +743,33 @@ public final class WeaponFx {
                 tex(s.x - ax + bx, s.y - ay + by, s.z - az + bz, u, v + w, a);
                 break;
             }
-            case PEAL:
-                color(s.color);
-                for (int i = 0; i < 3; i++) {
-                    float f = t * 1.3f - i * .16f;
-                    if (f <= 0 || f >= 1) continue;
-                    float d = s.a * 2 * (.3f + f);
-                    facing(HOOP, s.x, s.y + 1.1, s.z, d, d, 0, (1 - f) * (s.b < 0 ? .5f : .9f));
-                }
-                break;
             case PILLAR:
                 color(FIRE);
                 facing(GLOW, s.x, s.y + s.b * .4, s.z, s.a * 3.4f, s.b * 1.5f, 0, .5f * (1 - t));
                 break;
             case POST:
-                color(BRASS);
-                facing(GLOW, s.x, s.y + 1.3, s.z, 1.6f, 1.6f, 0, .3f);
+                color(0xB6F08A);
+                facing(GLOW, s.x, s.y + 1.35, s.z, 1.5f, 1.5f, 0, .5f);
                 break;
-            case CHANDELIER: {
-                double h = drop(s, age);
+            case CHANDELIER:
                 color(FIRE);
-                facing(GLOW, s.x, s.y + h + .6, s.z, 7, 5, 0, .45f);
-                for (int i = 0; i < 10; i++) {
-                    double a = i * .6283 + .3;
-                    facing(FLAME, s.x + Math.cos(a) * 2.1, s.y + h + .92, s.z + Math.sin(a) * 2.1, .3f, .45f, 0, 1);
-                }
+                facing(GLOW, s.x, s.y + SkillFx.drop(s, age) + 1.4, s.z, 7, 7, 0, .5f);
+                break;
+            case TRAM: {
+                double a = Math.toRadians(s.yaw);
+                color(0xFFE7A6);
+                facing(GLOW, s.x - Math.sin(a) * 2.3, s.y + .66, s.z + Math.cos(a) * 2.3, 2.6f, 2.6f, 0, .8f * (1 - t));
                 break;
             }
+            case BUFFER:
+                color(0xFF6A4A);
+                facing(GLOW, s.x - Math.sin(Math.toRadians(s.yaw)) * 1.8, s.y + 1.7, s.z + Math.cos(Math.toRadians(s.yaw)) * 1.8, 1.8f, 1.8f, 0, .7f * (1 - t));
+                break;
             default:
         }
     }
 
-    /** Untextured light: rings, arcs, the ghost of a bell. */
+    /** Untextured light: rings and arcs. */
     private static void glow(Show s, float now) {
         float age = now - s.start, t = age / s.ticks;
         if (t >= 1) return;
@@ -697,17 +779,8 @@ public final class WeaponFx {
             case RING: {
                 double r = s.a * (.15 + .85 * ease), in = Math.max(0, r - .35 - .5 * (1 - t));
                 float a = (1 - t) * .9f;
-                arc(s, in, r, s.y + .04, 0, 360, 0, a);
+                ring(s, in, r, a, s.color);
                 wall(s, r, s.y, s.b * (1 - t * .6), a * .7f);
-                break;
-            }
-            case BELL: {
-                float a = (t < .2f ? t * 5 : (1 - t) / .8f) * .5f;
-                double k = 1 + .12 * ease;
-                for (int i = 0; i < PROFILE.length - 1; i++) {
-                    float band = i == PROFILE.length - 2 || i == 5 ? 1.7f : .8f;
-                    lathe(s.x, s.y + .05, s.z, s.a * k, s.b, i, 0, 18, a * band * .55f, a * band);
-                }
                 break;
             }
             case GATHER:
@@ -730,28 +803,46 @@ public final class WeaponFx {
                 }
                 break;
             }
+            case LIME: {
+                float in = Math.min(1, age / 5), a = .30f * Math.min(1, (s.ticks - age) / 10);
+                ring(s, 0, s.a * in, a, 0x5E9AA6);
+                ring(s, s.a * in - .25, s.a * in, a, 0xBFEAF0);
+                break;
+            }
             case HUSH: {
                 float a = .38f * Math.min(1, age / 5) * Math.min(1, (s.ticks - age) / 10);
-                color(0xAAA396);
                 for (int i = 0; i < 3; i++) {
-                    // Rings that shrink: sound going in and not coming out.
+                    // Rings that shrink: whatever goes in does not come out.
                     double f = (age * .03 + i / 3.0) % 1, r = s.a * (1 - f);
-                    arc(s, Math.max(0, r - .12), r, s.y + .05, 0, 360, 0, a * 2.2f * (float) (1 - f));
+                    ring(s, Math.max(0, r - .3), r, a * 1.6f * (float) (1 - f), 0x9A7BC8);
                 }
+                ring(s, s.a - .25, s.a, a * 1.8f, 0xC9B0F0);
+                color(0x9A7BC8);
                 wall(s, s.a, s.y, 1.1, a);
                 break;
             }
-            case POST: {
-                float f = age % 20 / 20;
-                arc(s, s.a * f * .93, s.a * f, s.y + .05, 0, 360, 0, (1 - f) * .6f);
-                arc(s, s.a - .07, s.a, s.y + .05, 0, 360, .3f, .3f);
-                break;
-            }
             case THREAD:
-                ribbon(s.x, s.y, s.z, s.bx, s.by, s.bz, s.a, (1 - t) * .9f);
+                if (s.b <= 0) ribbon(s.x, s.y, s.z, s.bx, s.by, s.bz, s.a, (1 - t) * .9f);
                 break;
-            default:
+            default: SkillFx.glow(s, now);
         }
+    }
+
+    /** A flat ring laid in quarter blocks, some a little brighter than others, like everything else that is made of blocks here. */
+    static void ring(Show s, double in, double out, float a, int c) {
+        color(c);
+        int n = Math.min(44, (int) Math.ceil(out * 4) + 1);
+        double ox = Math.floor(s.x * 4) / 4, oz = Math.floor(s.z * 4) / 4, y = s.y + .04, i2 = in <= 0 ? -1 : in * in, o2 = out * out;
+        for (int i = -n; i < n; i++)
+            for (int j = -n; j < n; j++) {
+                double x = ox + i * .25, z = oz + j * .25, dx = x + .125 - s.x, dz = z + .125 - s.z, d = dx * dx + dz * dz;
+                if (d > o2 || d < i2) continue;
+                float k = a * (.72f + .28f * ((i * 7 + j * 13 & 3) / 3f));
+                at(x, y, z, k);
+                at(x, y, z + .25, k);
+                at(x + .25, y, z + .25, k);
+                at(x + .25, y, z, k);
+            }
     }
 
     /** Part of a flat ring. */
@@ -767,31 +858,21 @@ public final class WeaponFx {
         }
     }
 
+    /** Two courses, the upper one fainter. */
     private static void wall(Show s, double r, double y, double h, float a) {
         for (int i = 0; i < 36; i++) {
             double a0 = i * Math.PI / 18, a1 = (i + 1) * Math.PI / 18;
-            at(s.x + Math.cos(a0) * r, y, s.z + Math.sin(a0) * r, a);
-            at(s.x + Math.cos(a1) * r, y, s.z + Math.sin(a1) * r, a);
-            at(s.x + Math.cos(a1) * r, y + h, s.z + Math.sin(a1) * r, 0);
-            at(s.x + Math.cos(a0) * r, y + h, s.z + Math.sin(a0) * r, 0);
+            for (int k = 0; k < 3; k++) {
+                float f = a * (1 - k * .36f) * (i + k & 1) + a * .5f * (1 - k * .36f) * (1 - (i + k & 1));
+                at(s.x + Math.cos(a0) * r, y + h * k / 3, s.z + Math.sin(a0) * r, f);
+                at(s.x + Math.cos(a1) * r, y + h * k / 3, s.z + Math.sin(a1) * r, f);
+                at(s.x + Math.cos(a1) * r, y + h * (k + 1) / 3, s.z + Math.sin(a1) * r, f);
+                at(s.x + Math.cos(a0) * r, y + h * (k + 1) / 3, s.z + Math.sin(a0) * r, f);
+            }
         }
     }
 
-    /** Half the outline of a church bell, crown to lip: radius and height as shares of the whole. */
-    private static final double[][] PROFILE = {{.08, 1}, {.36, .98}, {.5, .9}, {.55, .75}, {.6, .5}, {.68, .3}, {.8, .15}, {1, 0}};
-
-    private static void lathe(double x, double y, double z, double r, double h, int band, double lean, int sides, float a0, float a1) {
-        double[] p = PROFILE[band], q = PROFILE[band + 1];
-        for (int i = 0; i < sides; i++) {
-            double b0 = i * 2 * Math.PI / sides, b1 = (i + 1) * 2 * Math.PI / sides;
-            at(x + Math.cos(b0) * p[0] * r + (p[1] - 1) * lean, y + p[1] * h, z + Math.sin(b0) * p[0] * r, a0);
-            at(x + Math.cos(b1) * p[0] * r + (p[1] - 1) * lean, y + p[1] * h, z + Math.sin(b1) * p[0] * r, a0);
-            at(x + Math.cos(b1) * q[0] * r + (q[1] - 1) * lean, y + q[1] * h, z + Math.sin(b1) * q[0] * r, a1);
-            at(x + Math.cos(b0) * q[0] * r + (q[1] - 1) * lean, y + q[1] * h, z + Math.sin(b0) * q[0] * r, a1);
-        }
-    }
-
-    private static void ribbon(double ax, double ay, double az, double bx, double by, double bz, double w, float a) {
+    static void ribbon(double ax, double ay, double az, double bx, double by, double bz, double w, float a) {
         double dx = bx - ax, dy = by - ay, dz = bz - az, cx = camX - (ax + bx) / 2, cy = camY + 1.6 - (ay + by) / 2, cz = camZ - (az + bz) / 2;
         double sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx, k = w / Math.max(1e-6, Math.sqrt(sx * sx + sy * sy + sz * sz));
         sx *= k;
@@ -823,53 +904,7 @@ public final class WeaponFx {
                 }
                 break;
             }
-            case POST: {
-                float l = light(w, s.x, s.y + 1, s.z), swing = Pose.sin(age * .314f) * .3f;
-                stick(s.x - .5, s.y, s.z, .06, 1.75, 0x6F5030, l);
-                box(s.x - .62, s.y + 1.7, s.z - .06, s.x + .3, s.y + 1.82, s.z + .06, 0x8B6A40, l);
-                box(s.x - .8, s.y, s.z - .25, s.x - .2, s.y + .08, s.z + .25, 0x4A534E, l);
-                for (int i = 0; i < PROFILE.length - 1; i++) {
-                    color(Draw.mix(0, i == PROFILE.length - 2 ? 0xF0CF8A : i % 2 == 0 ? 0x8A6236 : 0xC4935A, l));
-                    lathe(s.x, s.y + 1.05, s.z, .34, .62, i, swing, 10, 1, 1);
-                }
-                break;
-            }
-            case CHANDELIER: {
-                double h = age < s.ticks ? drop(s, age) : -.05, tip = age < s.ticks ? 0 : .22;
-                float left = age < s.ticks ? 1 : Math.min(1, (s.ticks + 60 - age) / 12);
-                if (left <= 0) return;
-                hoop(s.x, s.y + h, s.z, 2.1, .16, tip, 0x3A423E, left);
-                hoop(s.x, s.y + h + .75, s.z, 1.05, .12, tip, 0x4A534E, left);
-                for (int i = 0; i < 10; i++) {
-                    double a = i * .6283 + .3, cx = s.x + Math.cos(a) * 2.1, cz = s.z + Math.sin(a) * 2.1, cy = s.y + h + .12 + Math.cos(a) * tip * 2.1;
-                    box(cx - .08, cy, cz - .08, cx + .08, cy + .5 * left, cz + .08, 0xE9E1CC, 1);
-                    if (i % 2 == 0) bar(cx, cy, cz, s.x, s.y + h + 1.6, s.z, .04, 0x2B322F);
-                }
-                if (age < s.ticks) bar(s.x, s.y + h + 1.6, s.z, s.x, s.y + h + 4, s.z, .05, 0xB79C6E);
-                break;
-            }
-            case RAIN: {
-                Random r = new Random(s.seed);
-                float l = light(w, s.x, s.y + 1, s.z);
-                int n = s.ticks * 2;
-                for (int i = 0; i < n; i++) {
-                    double a = r.nextDouble() * 6.283, d = Math.sqrt(r.nextDouble()) * s.a, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d, lx = r.nextDouble() * .3 - .5, lz = r.nextDouble() * .3 - .15;
-                    float t = age - i * .5f;
-                    if (t < -6 || t > 22) continue;
-                    double y = s.y + (t < 0 ? -t * 1.7 : 0), f = t > 16 ? (22 - t) / 6 : 1;
-                    bar(x, y - .1, z, x + lx * f, y + 1.05 * f, z + lz * f, .025, Draw.mix(0, 0xB27A45, l));
-                    bar(x + lx * f * .75, y + .8 * f, z + lz * f * .75, x + lx * f * 1.05, y + 1.1 * f, z + lz * f * 1.05, .075, Draw.mix(0, 0xE9E1CC, l));
-                    if (t < 0) {
-                        color(0xE9E1CC);
-                        at(x + lx - .03, y + 1.1, z + lz, .35f);
-                        at(x + lx + .03, y + 1.1, z + lz, .35f);
-                        at(x + lx * 2.2, y + 3.2, z + lz * 2.2, 0);
-                        at(x + lx * 2.2, y + 3.2, z + lz * 2.2, 0);
-                    }
-                }
-                break;
-            }
-            default:
+            default: SkillFx.solid(w, s, now);
         }
     }
 
@@ -885,47 +920,6 @@ public final class WeaponFx {
         }
     }
 
-    private static void stick(double x, double y, double z, double half, double h, int c, float l) {
-        box(x - half, y, z - half, x + half, y + h, z + half, c, l);
-    }
-
-    private static void box(double x0, double y0, double z0, double x1, double y1, double z1, int c, float l) {
-        color(Draw.mix(0, c, l));
-        at(x0, y1, z0, 1); at(x0, y1, z1, 1); at(x1, y1, z1, 1); at(x1, y1, z0, 1);
-        color(Draw.mix(0, c, l * .8f));
-        at(x0, y0, z0, 1); at(x0, y1, z0, 1); at(x1, y1, z0, 1); at(x1, y0, z0, 1);
-        at(x0, y0, z1, 1); at(x1, y0, z1, 1); at(x1, y1, z1, 1); at(x0, y1, z1, 1);
-        color(Draw.mix(0, c, l * .6f));
-        at(x0, y0, z0, 1); at(x0, y0, z1, 1); at(x0, y1, z1, 1); at(x0, y1, z0, 1);
-        at(x1, y0, z0, 1); at(x1, y1, z0, 1); at(x1, y1, z1, 1); at(x1, y0, z1, 1);
-    }
-
-    /** A square rod between two points. */
-    private static void bar(double ax, double ay, double az, double bx, double by, double bz, double half, int c) {
-        for (int i = 0; i < 2; i++) {
-            double ox = i == 0 ? half : 0, oz = i == 0 ? 0 : half;
-            color(i == 0 ? c : Draw.mix(c, 0, .3f));
-            at(ax - ox, ay, az - oz, 1);
-            at(ax + ox, ay, az + oz, 1);
-            at(bx + ox, by, bz + oz, 1);
-            at(bx - ox, by, bz - oz, 1);
-        }
-    }
-
-    private static void hoop(double x, double y, double z, double r, double h, double tip, int c, float left) {
-        for (int i = 0; i < 14; i++) {
-            double a0 = i * Math.PI / 7, a1 = (i + 1) * Math.PI / 7;
-            color(Draw.mix(c, 0x8A6236, i % 2 == 0 ? .15f : .35f));
-            for (int k = 0; k < 2; k++) {
-                double q = k == 0 ? r : r - .12, y0 = y + Math.cos(a0) * tip * r, y1 = y + Math.cos(a1) * tip * r;
-                at(x + Math.cos(a0) * q, y0, z + Math.sin(a0) * q, 1);
-                at(x + Math.cos(a1) * q, y1, z + Math.sin(a1) * q, 1);
-                at(x + Math.cos(a1) * q, y1 + h * left, z + Math.sin(a1) * q, 1);
-                at(x + Math.cos(a0) * q, y0 + h * left, z + Math.sin(a0) * q, 1);
-            }
-        }
-    }
-
     // ---- what the staves hold in the air
 
     private static void stars(Entity e, Hands h, float partial, float now) {
@@ -936,22 +930,34 @@ public final class WeaponFx {
         for (int i = 0; i < h.stars; i++) {
             Arms.starAt(i, h.stars, yaw, p);
             double bob = .05 * Math.sin(now * .2 + i * 1.7);
-            float s = .3f + .05f * Pose.sin(now * .5f + i);
-            color(0xF0CF8A);
+            float s = .3f + .09f * Pose.sin(now * .37f + i * 2);
+            color(0xB9D85A);
             facing(GLOW, x + p[0], y + p[1] + bob, z + p[2], s * 2, s * 2, 0, .5f);
-            color(0xFFF1C4);
-            facing(STAR, x + p[0], y + p[1] + bob, z + p[2], s, s, now * 3 + i * 20, 1);
+            color(0xF6FFC0);
+            facing(FLECK, x + p[0], y + p[1] + bob, z + p[2], s * .8f, s * .8f, 0, 1);
         }
     }
 
-    /** The rod's hum: three strands plucked at different rates, tighter and louder the longer it holds. */
+    private static final float[] HEAD = new float[3];
+
+    /** Spores on the wind: three strands that wander about each other, tighter and thicker the longer it holds, with grains running down the middle. */
     private static void beam(Minecraft mc, Entity e, Hands h, float partial, float now) {
         if (e == null || h.type != WeaponType.VOID_REPEATER) return;
         double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partial, y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partial, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial;
         double yaw = Math.toRadians(e.rotationYaw), pitch = Math.toRadians(e.rotationPitch), fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
         boolean own = e == mc.thePlayer && mc.gameSettings.thirdPersonView == 0;
-        double side = own ? .3 : .28, ahead = own ? 1.2 : 1.05;
-        double ax = x + fx * ahead - Math.cos(yaw) * side, ay = y + (own ? e.getEyeHeight() - .1 : 1.62) + fy * ahead, az = z + fz * ahead - Math.sin(yaw) * side;
+        double side = .28, ahead = 1.05;
+        double ax = x + fx * ahead - Math.cos(yaw) * side, ay = y + 1.62 + fy * ahead, az = z + fz * ahead - Math.sin(yaw) * side;
+        if (own) {
+            // Out of the flower as it is seen. The hand is drawn with an angle of view of its own, so its place is stretched to the world's.
+            Look k = Look.VOID_REPEATER;
+            Pose o = h.right();
+            o.point((18 - k.grip) * k.scale * k.near / 16, 0, HEAD);
+            double wide = Math.tan(Math.toRadians(mc.gameSettings.fovSetting / 2)) / Math.tan(Math.toRadians(35)), r = (o.v[0] + HEAD[0]) * wide, u = (o.v[1] + HEAD[1]) * wide, f = -(o.v[2] + HEAD[2]);
+            ax = x + fx * f - Math.cos(yaw) * r - Math.sin(yaw) * -fy * u;
+            ay = y + e.getEyeHeight() + fy * f + Math.cos(pitch) * u;
+            az = z + fz * f - Math.sin(yaw) * r + Math.cos(yaw) * -fy * u;
+        }
         double bx = h.beamX, by = h.beamY, bz = h.beamZ;
         Entity t = h.beamTarget >= 0 ? mc.theWorld.getEntityByID(h.beamTarget) : null;
         if (t != null) {
@@ -963,7 +969,7 @@ public final class WeaponFx {
         double sx = -dz / flat, sz = dx / flat;
         float f = h.hum();
         for (int k = 0; k < 3; k++) {
-            color(k == 0 ? 0xF4EEDD : k == 1 ? 0xCBC4B4 : 0x8F9A93);
+            color(k == 0 ? 0xF0E4FF : k == 1 ? SPORE : 0x7A5FA6);
             double wave = (.05 + .09 * f) * (k + .6), px = ax, py = ay, pz = az;
             int n = 14;
             for (int i = 1; i <= n; i++) {
@@ -975,8 +981,13 @@ public final class WeaponFx {
                 pz = nz;
             }
         }
+        for (int i = 0; i < 12; i++) {
+            double u = (i / 12.0 + now * .07) % 1, v = u + Math.min(.5, .14 / len), q = Math.sin(i * 2.4 + now * .4) * .1 * (.4 + f);
+            color(i % 3 == 0 ? 0xFFFFFF : 0xD9C4F2);
+            ribbon(ax + dx * u + sx * q, ay + dy * u + Math.cos(i * 1.9 + now * .3) * q, az + dz * u + sz * q, ax + dx * v + sx * q, ay + dy * v + Math.cos(i * 1.9 + now * .3) * q, az + dz * v + sz * q, .05 + .04 * f, f);
+        }
         if (t != null) {
-            color(0xF4EEDD);
+            color(0xD9C4F2);
             double r = t.width * .5 + .25 + .1 * Math.sin(now * 1.4);
             for (int i = 0; i < 12; i++) {
                 double a0 = i * .5236 + now * .15, a1 = a0 + .5236;
