@@ -2,7 +2,7 @@
   "textures": {
     "s": "riftfall:blocks/belfry_mottoes",
     "cap": "riftfall:blocks/belfry_step",
-    "particle": "#cap"
+    "particle": "riftfall:blocks/belfry_step"
   },
   "elements": [
     {

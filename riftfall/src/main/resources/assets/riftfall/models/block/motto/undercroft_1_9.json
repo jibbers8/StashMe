@@ -2,7 +2,7 @@
   "textures": {
     "s": "riftfall:blocks/undercroft_mottoes",
     "cap": "riftfall:blocks/undercroft_step",
-    "particle": "#cap"
+    "particle": "riftfall:blocks/undercroft_step"
   },
   "elements": [
     {

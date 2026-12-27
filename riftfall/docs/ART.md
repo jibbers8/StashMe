@@ -55,6 +55,14 @@ Bosses, none of which has a face:
 - **The Founder** poured the bell, and himself after it. A clay mould walking on three iron legs, with a ladle on a crane.
 - **The Tongue** is the bell's own clapper, a long time alone. It hangs from a rope and moves by swinging.
 
+### Building a room
+
+- A room is somewhere the parish worked, prayed or poured, on the day the bell came through. Say what it was with one big thing, then furniture that belongs together, then something small to find.
+- Each act has one block of sixteen surfaces (`stone.py`), drawn 64 pixels across so that nothing repeats inside four blocks. Furniture is in `furniture.py`, creatures and light in `ambient.py`.
+- Words in the wall are whole lines, five blocks long, once or twice in a room (`BlockMotto`). Never as a running border.
+- Sky light is the cold colour and flame the warm one. Every room has a lit thing to walk to and dark edges.
+- Bells, ropes, chains and candle hoops are drawn by `Scenery`, which swings them; their block models are empty on purpose.
+
 ## Interface
 - **Frames** are cast bronze: a heavy moulded border, gone green in the recesses, over slate. Corners carry a cast rivet, not
   a flourish.

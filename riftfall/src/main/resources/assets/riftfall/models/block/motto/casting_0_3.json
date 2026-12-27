@@ -2,7 +2,7 @@
   "textures": {
     "s": "riftfall:blocks/casting_mottoes",
     "cap": "riftfall:blocks/casting_step",
-    "particle": "#cap"
+    "particle": "riftfall:blocks/casting_step"
   },
   "elements": [
     {

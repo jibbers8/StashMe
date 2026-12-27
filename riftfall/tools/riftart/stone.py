@@ -716,7 +716,7 @@ def lettering():
                 n = "%s_%d_%d" % (name, half, i)
                 faces = {f: {"uv": [x, y, x + 2, y + 2], "texture": "#s", "cullface": f} for f in ("north", "south", "west", "east")}
                 faces.update({f: {"texture": "#cap", "cullface": f} for f in ("up", "down")})
-                write_json({"textures": {"s": "riftfall:blocks/%s_mottoes" % name, "cap": "riftfall:blocks/%s_step" % name, "particle": "#cap"}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]},
+                write_json({"textures": {"s": "riftfall:blocks/%s_mottoes" % name, "cap": "riftfall:blocks/%s_step" % name, "particle": "riftfall:blocks/%s_step" % name}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]},
                            ASSETS, "models", "block", "motto", n + ".json")
                 v["piece=%d" % i] = {"model": "riftfall:motto/" + n}
             write_json({"variants": v}, ASSETS, "blockstates", "rift_motto_%d.json" % (act * 2 + half))
