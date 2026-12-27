@@ -1,6 +1,6 @@
 package com.riftfall.core;
 
-/** Effects the server asks for and the client draws. Each says what the numbers a and b mean; the rest are place, yaw, ticks and colour. */
+/** Show the server asks for and the client draws. Each says what the numbers a and b mean; the rest are place, yaw, ticks and colour. */
 public enum Fx {
     /** Something struck. a: weight 0 to 1, b: WeaponType ordinal, or -1 for a wall. */
     IMPACT,

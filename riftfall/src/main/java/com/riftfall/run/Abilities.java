@@ -83,19 +83,19 @@ final class Abilities {
                                 Arms.knock(m, -dz * side + dx * .4, dx * side + dz * .4, .8, .3, dx, dz);
                                 run.world().playSoundAtEntity(m, "riftfall:hit_heavy", .8f, 1);
                             }
-                            Effects.at(run, Fx.CUT, e.posX + dx * 1.3, e.posY + .9, e.posZ + dz * 1.3).size(3 * area, n % 2 == 0 ? 12 : -12).facing(yaw, 0).ticks(8).color(0xF0CF8A).send();
-                            if (n % 2 == 0) Effects.ground(run, Fx.SMOKE, e.posX, e.posZ).size(.6, 0).ticks(12).send();
+                            Show.at(run, Fx.CUT, e.posX + dx * 1.3, e.posY + .9, e.posZ + dz * 1.3).size(3 * area, n % 2 == 0 ? 12 : -12).facing(yaw, 0).ticks(8).color(0xF0CF8A).send();
+                            if (n % 2 == 0) Show.ground(run, Fx.SMOKE, e.posX, e.posZ).size(.6, 0).ticks(12).send();
                         }
                     });
                 }
                 break;
             }
             case BULWARK:
-                Effects.ground(run, Fx.RING, e.posX, e.posZ).size(8 * area, .5).ticks(12).color(0xF0CF8A).send();
+                Show.ground(run, Fx.RING, e.posX, e.posZ).size(8 * area, .5).ticks(12).color(0xF0CF8A).send();
                 for (RunPlayer o : run.fighters())
                     if (o == p || o.entity().getDistanceToEntity(e) < 8 * area) {
                         o.addShield(8, 8);
-                        Effects.on(run, Fx.BELL, o.entity()).size(1.05, 2.5).ticks(26).color(0xF0CF8A).send();
+                        Show.on(run, Fx.BELL, o.entity()).size(1.05, 2.5).ticks(26).color(0xF0CF8A).send();
                     }
                 sound(run, e, "riftfall:bell", .8f);
                 break;
@@ -115,10 +115,10 @@ final class Abilities {
                         e.playerNetServerHandler.setPlayerLocation(x, run.floorY(x, z), z, e.rotationYaw, e.rotationPitch);
                         blast(run, p, x, z, 6 * area, power * 5.5f);
                         // The tenor comes down over the spot, mouth first.
-                        Effects.ground(run, Fx.BELL, x, z).size(3.6 * area, 5.2).ticks(20).color(0xE0A65E).send();
-                        Effects.ground(run, Fx.CRACK, x, z).size(5 * area, 0).ticks(110).send();
-                        Effects.ground(run, Fx.RING, x, z).size(6 * area, 1.6).ticks(11).color(0xF0CF8A).send();
-                        Effects.ground(run, Fx.RING, x, z).size(8.5 * area, .7).ticks(20).color(0xC4935A).send();
+                        Show.ground(run, Fx.BELL, x, z).size(3.6 * area, 5.2).ticks(20).color(0xE0A65E).send();
+                        Show.ground(run, Fx.CRACK, x, z).size(5 * area, 0).ticks(110).send();
+                        Show.ground(run, Fx.RING, x, z).size(6 * area, 1.6).ticks(11).color(0xF0CF8A).send();
+                        Show.ground(run, Fx.RING, x, z).size(8.5 * area, .7).ticks(20).color(0xC4935A).send();
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:toll", 1.4f, 1);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:slam", 1f, .7f);
                     }
@@ -127,20 +127,20 @@ final class Abilities {
             }
             case WHIRLWIND:
                 p.whirlwind = 60;
-                Effects.on(run, Fx.WHIRL, e).size(3.6 * area, 0).ticks(60).color(0xE6E7DA).send();
+                Show.on(run, Fx.WHIRL, e).size(3.6 * area, 0).ticks(60).color(0xE6E7DA).send();
                 break;
             case BLOOD_RAGE:
                 e.setHealth(Math.max(1, e.getHealth() - e.getMaxHealth() * .15f));
                 p.rage = 140;
                 sound(run, e, "riftfall:catch", .6f);
                 sound(run, e, "riftfall:hush", 1.4f);
-                Effects.on(run, Fx.AURA, e).ticks(140).color(0xC9402F).send();
-                Effects.at(run, Fx.BURST, e.posX, e.posY + 1.1, e.posZ).size(.3, 10).ticks(16).color(0x9C2A20).send();
-                Effects.ground(run, Fx.RING, e.posX, e.posZ).size(2.6, .8).ticks(9).color(0xC9402F).send();
+                Show.on(run, Fx.AURA, e).ticks(140).color(0xC9402F).send();
+                Show.at(run, Fx.BURST, e.posX, e.posY + 1.1, e.posZ).size(.3, 10).ticks(16).color(0x9C2A20).send();
+                Show.ground(run, Fx.RING, e.posX, e.posZ).size(2.6, .8).ticks(9).color(0xC9402F).send();
                 break;
             case CATACLYSM:
                 sound(run, e, "riftfall:slam", .8f);
-                Effects.ground(run, Fx.CRACK, e.posX, e.posZ).size(2.6 * area, 1).ticks(100).send();
+                Show.ground(run, Fx.CRACK, e.posX, e.posZ).size(2.6 * area, 1).ticks(100).send();
                 for (int i = 0; i < 6; i++) {
                     final double way = Math.toRadians(e.rotationYaw + i * 60), ox = e.posX, oz = e.posZ;
                     final Shape s = Shape.line(ox, oz, e.rotationYaw + i * 60, 13, 1.5 * area);
@@ -157,8 +157,8 @@ final class Abilities {
                                 run.later(k, new Runnable() {
                                     @Override
                                     public void run() {
-                                        Effects.ground(run, Fx.CRACK, x, z).size(1.7 * area, 1).ticks(90).send();
-                                        Effects.ground(run, Fx.PILLAR, x, z).size(.55, 1.5).ticks(7).send();
+                                        Show.ground(run, Fx.CRACK, x, z).size(1.7 * area, 1).ticks(90).send();
+                                        Show.ground(run, Fx.PILLAR, x, z).size(.55, 1.5).ticks(7).send();
                                     }
                                 });
                             }
@@ -174,13 +174,13 @@ final class Abilities {
                 break;
             case VOLLEY:
                 for (int i = -3; i <= 3; i++) shoot(run, p, EntityRiftBolt.Style.ARROW, 1.9, i * 6, power * .8f, true).pierce = 1;
-                Effects.at(run, Fx.BURST, e.posX + look.xCoord, e.posY + 1.3, e.posZ + look.zCoord).size(.32, 5).ticks(26).color(0xB9BDB4).send();
+                Show.at(run, Fx.BURST, e.posX + look.xCoord, e.posY + 1.3, e.posZ + look.zCoord).size(.32, 5).ticks(26).color(0xB9BDB4).send();
                 sound(run, e, "riftfall:loose", .8f);
                 sound(run, e, "riftfall:swing_light", .7f);
                 break;
             case VAULT:
                 p.invuln = Math.max(p.invuln, 10);
-                Effects.ground(run, Fx.LIME, e.posX, e.posZ).size(3 * area, 0).ticks(84).send();
+                Show.ground(run, Fx.LIME, e.posX, e.posZ).size(3 * area, 0).ticks(84).send();
                 run.zone(new Run.Zone(e.posX, e.posZ, 3 * area, 80, 10) {
                     @Override
                     void pulse() {
@@ -196,7 +196,7 @@ final class Abilities {
                 break;
             case ARROW_STORM: {
                 Vec3 at = lookPoint(run, e, 24);
-                Effects.at(run, Fx.RAIN, at.xCoord, at.yCoord, at.zCoord).size(5.5 * area, 0).ticks(80).send();
+                Show.at(run, Fx.RAIN, at.xCoord, at.yCoord, at.zCoord).size(5.5 * area, 0).ticks(80).send();
                 sound(run, e, "riftfall:draw", .8f);
                 run.zone(new Run.Zone(at.xCoord, at.zCoord, 5.5 * area, 80, 4) {
                     @Override
@@ -224,7 +224,7 @@ final class Abilities {
                 double fx = e.posX, fy = e.posY + 1, fz = e.posZ;
                 float yaw = (float) Math.toDegrees(Math.atan2(-(t.posX - x), t.posZ - z));
                 e.playerNetServerHandler.setPlayerLocation(x, run.floorY(x, z), z, yaw, 5);
-                Effects.at(run, Fx.THREAD, fx, fy, fz).to(x, run.floorY(x, z) + 1, z).size(.12, 0).ticks(8).color(0x8E958C).send();
+                Show.at(run, Fx.THREAD, fx, fy, fz).to(x, run.floorY(x, z) + 1, z).size(.12, 0).ticks(8).color(0x8E958C).send();
                 smoke(run, e, .7);
                 p.sureCrit = true;
                 p.invuln = Math.max(p.invuln, 8);
@@ -235,12 +235,12 @@ final class Abilities {
                 p.veil = 80;
                 e.setInvisible(true);
                 smoke(run, e, 1.5);
-                Effects.ground(run, Fx.HUSH, e.posX, e.posZ).size(1.8, 0).ticks(20).send();
+                Show.ground(run, Fx.HUSH, e.posX, e.posZ).size(1.8, 0).ticks(20).send();
                 sound(run, e, "riftfall:hush", 1.2f);
                 break;
             case DEATH_BLOSSOM:
                 p.invuln = Math.max(p.invuln, 26);
-                Effects.ground(run, Fx.WREATH, e.posX, e.posZ).size(6.5 * area, 0).ticks(60).send();
+                Show.ground(run, Fx.WREATH, e.posX, e.posZ).size(6.5 * area, 0).ticks(60).send();
                 for (int i = 0; i < 5; i++) {
                     final int n = i;
                     run.later(i * 5, new Runnable() {
@@ -252,8 +252,8 @@ final class Abilities {
                                 m.hexTicks = 160;
                                 Combat.abilityHit(run, p, m, power * 1.5f);
                                 if (cuts++ > 8) continue;
-                                Effects.at(run, Fx.CUT, m.posX, m.posY + m.height * .55, m.posZ).size(2.6, 35 + n * 72).facing(e.rotationYaw + n * 40, 0).ticks(8).color(n % 2 == 0 ? 0xE9E1CC : 0x8FA58A).send();
-                                Effects.at(run, Fx.BURST, m.posX, m.posY + m.height * .6, m.posZ).size(.16, 5).ticks(14).color(0x3E5A3C).send();
+                                Show.at(run, Fx.CUT, m.posX, m.posY + m.height * .55, m.posZ).size(2.6, 35 + n * 72).facing(e.rotationYaw + n * 40, 0).ticks(8).color(n % 2 == 0 ? 0xE9E1CC : 0x8FA58A).send();
+                                Show.at(run, Fx.BURST, m.posX, m.posY + m.height * .6, m.posZ).size(.16, 5).ticks(14).color(0x3E5A3C).send();
                             }
                             sound(run, e, "riftfall:swing_light", 1 + n * .08f);
                         }
@@ -272,7 +272,7 @@ final class Abilities {
                 pillar(run, p, fromX, fromZ, power, area);
                 e.playerNetServerHandler.setPlayerLocation(to.xCoord, to.yCoord, to.zCoord, e.rotationYaw, e.rotationPitch);
                 pillar(run, p, to.xCoord, to.zCoord, power, area);
-                Effects.at(run, Fx.THREAD, fromX, to.yCoord + 1, fromZ).to(to.xCoord, to.yCoord + 1, to.zCoord).size(.18, 0).ticks(9).color(0xF7A63C).send();
+                Show.at(run, Fx.THREAD, fromX, to.yCoord + 1, fromZ).to(to.xCoord, to.yCoord + 1, to.zCoord).size(.18, 0).ticks(9).color(0xF7A63C).send();
                 sound(run, e, "riftfall:kindle", .8f);
                 p.invuln = Math.max(p.invuln, 8);
                 break;
@@ -281,13 +281,13 @@ final class Abilities {
                 Vec3 at = lookPoint(run, e, 26);
                 final double x = at.xCoord, z = at.zCoord;
                 sound(run, e, "riftfall:rope", .7f);
-                Effects.ground(run, Fx.CHANDELIER, x, z).size(6.5 * area, 0).ticks(26).send();
+                Show.ground(run, Fx.CHANDELIER, x, z).size(6.5 * area, 0).ticks(26).send();
                 run.telegraph(null, Shape.circle(x, z, 6.5 * area), 26, 0xF08A24, new Runnable() {
                     @Override
                     public void run() {
                         if (!p.present()) return;
-                        Effects.ground(run, Fx.RING, x, z).size(6.5 * area, 1.4).ticks(12).color(0xF7A63C).send();
-                        Effects.ground(run, Fx.CRACK, x, z).size(4.5 * area, 1).ticks(100).send();
+                        Show.ground(run, Fx.RING, x, z).size(6.5 * area, 1.4).ticks(12).color(0xF7A63C).send();
+                        Show.ground(run, Fx.CRACK, x, z).size(4.5 * area, 1).ticks(100).send();
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:slam", 1.3f, .8f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:crack", 1f, 1.2f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:gout", 1.2f, .6f);
@@ -307,7 +307,7 @@ final class Abilities {
                 run.beam(e.posX, e.posY + 1.2, e.posZ, t.posX, t.posY + t.height / 2, t.posZ, 0xE9CF5B);
                 Combat.abilityHit(run, p, t, power * .6f);
                 Combat.chain(run, p, t, power * 1.5f * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.ABILITY_DAMAGE)), 5);
-                Effects.on(run, Fx.PEAL, t).size(1, 4).ticks(12).color(0xE9CF5B).send();
+                Show.on(run, Fx.PEAL, t).size(1, 4).ticks(12).color(0xE9CF5B).send();
                 // Six bells, one after another, down the scale.
                 float[] scale = {1.68f, 1.5f, 1.335f, 1.26f, 1.12f, 1};
                 for (int i = 0; i < 6; i++) {
@@ -322,7 +322,7 @@ final class Abilities {
                 break;
             }
             case HEALING_TOTEM:
-                Effects.ground(run, Fx.POST, e.posX, e.posZ).size(5 * area, 0).ticks(160).color(0xF0CF8A).send();
+                Show.ground(run, Fx.POST, e.posX, e.posZ).size(5 * area, 0).ticks(160).color(0xF0CF8A).send();
                 run.zone(new Run.Zone(e.posX, e.posZ, 5 * area, 160, 20) {
                     @Override
                     void pulse() {
@@ -332,7 +332,7 @@ final class Abilities {
                 break;
             case TEMPEST:
                 p.tempest = 140;
-                Effects.on(run, Fx.STORM, e).size(9 * area, 0).ticks(140).send();
+                Show.on(run, Fx.STORM, e).size(9 * area, 0).ticks(140).send();
                 sound(run, e, "riftfall:toll", 1.3f);
                 break;
             default:
@@ -367,7 +367,7 @@ final class Abilities {
 
     private static void strike(RunPlayer p, EntityRiftMob m, float d) {
         p.run.beam(m.posX, m.posY + 8, m.posZ, m.posX, m.posY, m.posZ, 0xE9CF5B);
-        Effects.on(p.run, Fx.PEAL, m).size(.8, 2).ticks(9).color(0xE9CF5B).send();
+        Show.on(p.run, Fx.PEAL, m).size(.8, 2).ticks(9).color(0xE9CF5B).send();
         p.run.world().playSoundAtEntity(m, "riftfall:bell", .5f, 1.2f + RAND.nextInt(4) * .18f);
         Combat.deal(p.run, p, m, d * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.CHAIN_DAMAGE)), Run.N_CHAIN);
         if (p.build.owns("plasma")) Combat.burn(p.run, p, m, 1, d);
@@ -385,7 +385,7 @@ final class Abilities {
         push(e, -Math.sin(r), Math.cos(r), 1.45, .12);
         p.invuln = Math.max(p.invuln, 7);
         sound(run, e, "riftfall:swing_heavy", 1.5f);
-        Effects.ground(run, Fx.SMOKE, sx, sz).size(.55, 0).ticks(12).send();
+        Show.ground(run, Fx.SMOKE, sx, sz).size(.55, 0).ticks(12).send();
         if (p.build.has("momentum_core")) p.momentum = true;
 
         if (p.build.owns("scorched_earth"))
@@ -429,7 +429,7 @@ final class Abilities {
     }
 
     private static void pillar(Run run, RunPlayer p, double x, double z, float power, double area) {
-        Effects.ground(run, Fx.PILLAR, x, z).size(.7, 3.4).ticks(14).send();
+        Show.ground(run, Fx.PILLAR, x, z).size(.7, 3.4).ticks(14).send();
         blast(run, p, x, z, 2.6 * area, power * 1.3f);
         run.fireZone(p, x, z, 2 * area, 60, power * .3f);
     }
@@ -456,7 +456,7 @@ final class Abilities {
     }
 
     private static void smoke(Run run, EntityPlayerMP e, double size) {
-        Effects.at(run, Fx.SMOKE, e.posX, e.posY + 1, e.posZ).size(size, 0).ticks(26).send();
+        Show.at(run, Fx.SMOKE, e.posX, e.posY + 1, e.posZ).size(size, 0).ticks(26).send();
     }
 
     private static void sound(Run run, EntityPlayerMP e, String s, float pitch) {

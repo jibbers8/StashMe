@@ -164,8 +164,8 @@ public final class Arms {
         holding = 1;
         e.hurtResistantTime = Math.max(e.hurtResistantTime, 8);
         double r = Math.toRadians(e.rotationYaw);
-        Effects.at(p.run, Fx.BURST, e.posX - Math.sin(r) * .8, e.posY + 1.3, e.posZ + Math.cos(r) * .8).size(.35, 0).color(0xF0CF8A).ticks(16).send();
-        Effects.ground(p.run, Fx.RING, e.posX, e.posZ).size(2.6, .35).ticks(9).color(0xF0CF8A).send();
+        Show.at(p.run, Fx.BURST, e.posX - Math.sin(r) * .8, e.posY + 1.3, e.posZ + Math.cos(r) * .8).size(.35, 0).color(0xF0CF8A).ticks(16).send();
+        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(2.6, .35).ticks(9).color(0xF0CF8A).send();
         p.run.world().playSoundAtEntity(e, "riftfall:parry", 1f, 1f);
         p.charge(4);
     }
@@ -259,8 +259,8 @@ public final class Arms {
         boolean slam = b.form == Blow.Form.SLAM;
         double cx = slam ? e.posX + fx * b.reach : e.posX, cz = slam ? e.posZ + fz * b.reach : e.posZ;
         if (slam) {
-            Effects.ground(run, Fx.CRACK, cx, cz).size(b.width * Combat.area(p), 0).ticks(50).send();
-            Effects.ground(run, Fx.RING, cx, cz).size(b.width * Combat.area(p) + .4, .5).ticks(8).color(0xB39B74).send();
+            Show.ground(run, Fx.CRACK, cx, cz).size(b.width * Combat.area(p), 0).ticks(50).send();
+            Show.ground(run, Fx.RING, cx, cz).size(b.width * Combat.area(p) + .4, .5).ticks(8).color(0xB39B74).send();
             run.world().playSoundEffect(cx, e.posY, cz, "riftfall:slam", 1f, b.power > 1.2f ? .8f : 1f);
         }
         int n = 0;
@@ -308,7 +308,7 @@ public final class Arms {
         for (EntityRiftMob m : Combat.mobs(p.run))
             if (!already.contains(m) && arc.contains(m.posX, m.posZ)) Combat.deal(p.run, p, m, amount * (1 + p.build.stat(Stat.DAMAGE)), Run.N_NORMAL);
         double r = Math.toRadians(e.rotationYaw);
-        Effects.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.6, e.posY + .8, e.posZ + Math.cos(r) * 2.6).size(4.6, 6).facing(e.rotationYaw, 0).ticks(9).color(0xF0CF8A).send();
+        Show.at(p.run, Fx.CUT, e.posX - Math.sin(r) * 2.6, e.posY + .8, e.posZ + Math.cos(r) * 2.6).size(4.6, 6).facing(e.rotationYaw, 0).ticks(9).color(0xF0CF8A).send();
     }
 
     static void knock(EntityRiftMob m, double dx, double dz, double strength, double lift, double fx, double fz) {
@@ -334,7 +334,7 @@ public final class Arms {
     }
 
     private void impact(double x, double y, double z, float weight, int what) {
-        Effects f = Effects.at(p.run, Fx.IMPACT, x, y, z).size(weight, what).facing(p.entity().rotationYaw, 0);
+        Show f = Show.at(p.run, Fx.IMPACT, x, y, z).size(weight, what).facing(p.entity().rotationYaw, 0);
         f.color(p.entity().getEntityId()).send();
     }
 
@@ -366,7 +366,7 @@ public final class Arms {
         sound("riftfall:snuff", .8f);
         EntityPlayerMP e = p.entity();
         Vec3 l = e.getLookVec();
-        Effects.at(p.run, Fx.SMOKE, e.posX + l.xCoord, e.posY + 1.7 + l.yCoord, e.posZ + l.zCoord).size(.6, 0).ticks(24).send();
+        Show.at(p.run, Fx.SMOKE, e.posX + l.xCoord, e.posY + 1.7 + l.yCoord, e.posZ + l.zCoord).size(.6, 0).ticks(24).send();
     }
 
     private void hum() {
@@ -508,7 +508,7 @@ public final class Arms {
                 darted.clear();
                 p.invuln = Math.max(p.invuln, 7);
                 Abilities.push(e, fx, fz, 1.5, .08);
-                Effects.at(run, Fx.SMOKE, e.posX, e.posY + .9, e.posZ).size(.7, 0).ticks(18).send();
+                Show.at(run, Fx.SMOKE, e.posX, e.posY + .9, e.posZ).size(.7, 0).ticks(18).send();
                 sound("riftfall:snuff", 1.5f);
                 break;
             case CINDER_STAFF: {
@@ -520,7 +520,7 @@ public final class Arms {
                         Combat.burn(run, p, m, 1 + Math.round(3 * heat), d);
                         knock(m, m.posX - e.posX, m.posZ - e.posZ, .25 + .5 * heat, .1, fx, fz);
                     }
-                Effects.at(run, Fx.GOUT, e.posX + fx * .8, e.posY + 1.35, e.posZ + fz * .8).size(len, 26).facing(e.rotationYaw, e.rotationPitch).ticks(14).send();
+                Show.at(run, Fx.GOUT, e.posX + fx * .8, e.posY + 1.35, e.posZ + fz * .8).size(len, 26).facing(e.rotationYaw, e.rotationPitch).ticks(14).send();
                 sound("riftfall:gout", 1.2f - .3f * heat);
                 heat = 0;
                 cold = 0;
@@ -536,7 +536,7 @@ public final class Arms {
                     impact(m, .5f);
                     knock(m, 0, 0, .1, .42, fx, fz);
                 }
-                Effects.ground(run, Fx.SPIKES, e.posX + fx * .9, e.posZ + fz * .9).size(len - .6, wide).facing(e.rotationYaw, 0).ticks(40).send();
+                Show.ground(run, Fx.SPIKES, e.posX + fx * .9, e.posZ + fz * .9).size(len - .6, wide).facing(e.rotationYaw, 0).ticks(40).send();
                 sound("riftfall:nail", 1f);
                 break;
             }
@@ -551,7 +551,7 @@ public final class Arms {
                     // Just enough to arrive at the edge of the blade rather than on top of the reaper.
                     knock(m, e.posX - m.posX, e.posZ - m.posZ, Math.max(0, Math.min(1.9, (far - 2.6) * .32)), .22, -fx, -fz);
                 }
-                Effects.ground(run, Fx.GATHER, e.posX, e.posZ).size(len, 42).facing(e.rotationYaw, 0).ticks(12).color(0xD3D6C9).send();
+                Show.ground(run, Fx.GATHER, e.posX, e.posZ).size(len, 42).facing(e.rotationYaw, 0).ticks(12).color(0xD3D6C9).send();
                 sound("riftfall:reap", .7f);
                 break;
             }
@@ -564,8 +564,8 @@ public final class Arms {
                     Combat.weaponHit(run, p, m, d * .9f * stars, 1.2f);
                     knock(m, m.posX - e.posX, m.posZ - e.posZ, .5 + .1 * stars, .25, fx, fz);
                 }
-                Effects.on(run, Fx.BURST, e).size(.55, 3).ticks(16).color(0xF0CF8A).send();
-                Effects.ground(run, Fx.RING, e.posX, e.posZ).size(wide, .6).ticks(9).color(0xFFF1C4).send();
+                Show.on(run, Fx.BURST, e).size(.55, 3).ticks(16).color(0xF0CF8A).send();
+                Show.ground(run, Fx.RING, e.posX, e.posZ).size(wide, .6).ticks(9).color(0xFFF1C4).send();
                 sound("riftfall:star", .6f);
                 stars = 0;
                 break;
@@ -591,8 +591,8 @@ public final class Arms {
         for (EntityRiftMob m : Combat.within(p.run, e.posX, e.posZ, 1.25)) {
             if (Math.abs(m.posY - e.posY) > 2.5 || !darted.add(m.getEntityId())) continue;
             for (int i = 0; i < 2; i++) Combat.weaponHit(p.run, p, m, weapon().damage() * 1.3f, 1);
-            Effects.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, 40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
-            Effects.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, -40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
+            Show.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, 40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
+            Show.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, -40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
             impact(m, .4f);
             if (m.getHealth() <= 0) {
                 cooldown = 0;
@@ -606,7 +606,7 @@ public final class Arms {
         if (h == null) hums.put(m.getEntityId(), h = new int[2]);
         h[0] = Math.min(MAX_HUM, h[0] + 1);
         h[1] = p.run.time + HUM_LIFE;
-        Effects.on(p.run, Fx.PEAL, m).size(.35 + .1 * h[0], -h[0]).ticks(10).color(0xE9CF5B).send();
+        Show.on(p.run, Fx.PEAL, m).size(.35 + .1 * h[0], -h[0]).ticks(10).color(0xE9CF5B).send();
     }
 
     private void fadeHums() {
@@ -626,12 +626,12 @@ public final class Arms {
             Combat.weaponHit(p.run, p, m, d * (.7f + .6f * n), type.proc());
             if (n > 0) {
                 p.run.beam(m.posX, m.posY + 5, m.posZ, m.posX, m.posY + m.height * .5, m.posZ, 0xE9CF5B);
-                Effects.on(p.run, Fx.PEAL, m).size(.8 + .25 * n, n).ticks(12).color(0xE9CF5B).send();
+                Show.on(p.run, Fx.PEAL, m).size(.8 + .25 * n, n).ticks(12).color(0xE9CF5B).send();
             }
             if (n >= 3 && !m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, 8 + 4 * n);
         }
-        Effects.ground(p.run, Fx.RING, e.posX, e.posZ).size(wide, .9).ticks(12).color(0xE9CF5B).send();
-        Effects.on(p.run, Fx.BELL, e).size(1.7, 2.6).ticks(14).color(0xC4935A).send();
+        Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(wide, .9).ticks(12).color(0xE9CF5B).send();
+        Show.on(p.run, Fx.BELL, e).size(1.7, 2.6).ticks(14).color(0xC4935A).send();
         p.run.world().playSoundAtEntity(e, "riftfall:toll", .7f, 1.5f + .08f * most);
     }
 
@@ -646,8 +646,8 @@ public final class Arms {
             impact(m, 1);
             knock(m, m.posX - cx, m.posZ - cz, .3 + .5 * c, .2 + .3 * c, fx, fz);
         }
-        Effects.ground(p.run, Fx.CRACK, cx, cz).size(wide, 0).ticks(80).send();
-        Effects.ground(p.run, Fx.RING, cx, cz).size(wide + .8, .5 + c).ticks(10 + Math.round(4 * c)).color(0xB39B74).send();
+        Show.ground(p.run, Fx.CRACK, cx, cz).size(wide, 0).ticks(80).send();
+        Show.ground(p.run, Fx.RING, cx, cz).size(wide + .8, .5 + c).ticks(10 + Math.round(4 * c)).color(0xB39B74).send();
         p.run.world().playSoundEffect(cx, e.posY, cz, "riftfall:slam", 1f, 1 - .35f * c);
         if (c >= 1) p.run.world().playSoundEffect(cx, e.posY, cz, "riftfall:toll", .6f, .8f);
     }
@@ -656,7 +656,7 @@ public final class Arms {
         final Run run = p.run;
         Vec3 at = Abilities.lookPoint(run, p.entity(), 13);
         double wide = 3.6 * area;
-        Effects.at(run, Fx.HUSH, at.xCoord, at.yCoord, at.zCoord).size(wide, 0).ticks(110).send();
+        Show.at(run, Fx.HUSH, at.xCoord, at.yCoord, at.zCoord).size(wide, 0).ticks(110).send();
         sound("riftfall:hush", 1f);
         run.zone(new Run.Zone(at.xCoord, at.zCoord, wide, 110, 2) {
             @Override

@@ -106,13 +106,13 @@ public final class Combat {
         if (b.style == EntityRiftBolt.Style.FIREBALL) {
             double floor = run.floorY(b.posX, b.posZ);
             boolean low = Math.abs(floor - b.posY) < 2.2;
-            Effects.at(run, Fx.RING, b.posX, low ? floor : b.posY, b.posZ).size(r + .5, .8).ticks(11).color(0xE8743B).send();
-            if (low) Effects.at(run, Fx.CRACK, b.posX, floor, b.posZ).size(r * .7, 1).ticks(60).send();
-            Effects.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.6, 2).ticks(18).color(0xF7A63C).send();
-            Effects.at(run, Fx.SMOKE, b.posX, b.posY, b.posZ).size(1.6, 0).ticks(26).send();
+            Show.at(run, Fx.RING, b.posX, low ? floor : b.posY, b.posZ).size(r + .5, .8).ticks(11).color(0xE8743B).send();
+            if (low) Show.at(run, Fx.CRACK, b.posX, floor, b.posZ).size(r * .7, 1).ticks(60).send();
+            Show.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.6, 2).ticks(18).color(0xF7A63C).send();
+            Show.at(run, Fx.SMOKE, b.posX, b.posY, b.posZ).size(1.6, 0).ticks(26).send();
             run.world().playSoundEffect(b.posX, b.posY, b.posZ, "riftfall:gout", 1f, .7f);
         } else {
-            Effects.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.16 + r * .06, 2).ticks(11).color(0xF7A63C).send();
+            Show.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.16 + r * .06, 2).ticks(11).color(0xF7A63C).send();
             run.world().playSoundEffect(b.posX, b.posY, b.posZ, "riftfall:flame", .5f, .7f);
         }
         for (EntityRiftMob m : within(run, b.posX, b.posZ, r)) {
