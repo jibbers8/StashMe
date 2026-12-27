@@ -274,6 +274,8 @@ public final class Run {
         BlockPos c = centerOf(r);
         double[] at = {c.getX() + .5, c.getZ() + .5};
         if (r != layout.start()) at = entrance(r);
+        // A party stands in a row, not inside one another.
+        else if (players.size() > 1) at[0] += 1.5 * new java.util.ArrayList<RunPlayer>(everyone()).indexOf(p) - .75 * (players.size() - 1);
         RiftTeleporter.send(e, Riftfall.dimension, at[0], floorY(), at[1], e.rotationYaw);
         p.equip();
         p.downed = false;

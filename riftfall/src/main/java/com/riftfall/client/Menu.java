@@ -92,6 +92,11 @@ final class Menu {
         return true;
     }
 
+    boolean anyoneBelow() {
+        for (Mate m : party) if (!m.you && m.below) return true;
+        return false;
+    }
+
     static boolean inHub() {
         return now != null && now.hub;
     }

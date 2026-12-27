@@ -80,12 +80,13 @@ final class GuiAltar extends Page {
             };
         } else {
             int w = Pact.totalHeat(m.pacts);
-            go = new Main(308, DESK + 6, 104, 29, insist ? "Go anyway" : "Descend", insist ? "not everyone is ready" : w > 0 ? "weight " + w + ", +" + w * 8 + "% bronze" : null) {
+            go = new Main(308, DESK + 6, 104, 29, insist ? "Go anyway" : "Descend", insist ? "not everyone is ready" : m.anyoneBelow() ? "somebody is still down there" : m.party.size() > 1 && !m.everyoneReady() ? "somebody is not ready" : w > 0 ? "weight " + w + ", +" + w * 8 + "% bronze" : null) {
                 @Override
                 void press() {
                     descend();
                 }
             };
+            go.enabled = !m.anyoneBelow();
         }
         btns.add(go);
         String[] names = {"The bell", "Weights", "Other ways", "Records"};
@@ -99,11 +100,12 @@ final class GuiAltar extends Page {
                     mc.displayGuiScreen(k == 0 ? new GuiBell(up) : k == 1 ? new GuiWeights(up) : k == 2 ? new GuiWays(up) : new GuiRecords(up));
                 }
             };
-            b.tip = Arrays.asList(names[i], tips[i]);
+            b.enabled = m.leader || i % 3 == 0;
+            b.tip = Arrays.asList(names[i], b.enabled ? tips[i] : "Your party's leader decides this.");
             btns.add(b);
         }
         if (Flow.address != null) {
-            btns.add(new Btn(W / 2f + 66, 22, 34, 13, age() - copied < 30 ? "Copied" : "Copy", Draw.BRASS) {
+            btns.add(new Btn(378, DESK + 74, 34, 15, age() - copied < 30 ? "Copied" : "Copy", Draw.BRASS) {
                 @Override
                 void press() {
                     setClipboardString(Flow.address);
@@ -139,7 +141,7 @@ final class GuiAltar extends Page {
             Flow.descend(how, seed);
             return;
         }
-        on.ask(new Ask("Still down there", "Your " + m.savedCls.label + " is waiting on " + Menu.floor(m.savedFloor) + ". Starting again lays them to rest, for " + m.savedWorth + " bronze.",
+        on.ask(new Ask("Still down there", "Your " + m.savedCls.label + " is waiting on " + Menu.floor(m.savedFloor) + ". Starting again lays them to rest" + (m.savedWorth > 0 ? ", for " + m.savedWorth + " bronze." : "."),
                 new Answer(0, 3, "Continue", Draw.BRASS) {
                     @Override
                     void press() {
@@ -178,8 +180,7 @@ final class GuiAltar extends Page {
     void content(float mx, float my) {
         Menu m = Menu.now;
         bronze(m.bronze);
-        if (Flow.address != null) Draw.right("Friends on your network join at " + Flow.address, W / 2f + 62, 25, .9f, Draw.TALLOW);
-        names();
+                names();
         PlayerClass c = viewed;
         boolean own = m.owned(c);
         // Who
@@ -205,12 +206,16 @@ final class GuiAltar extends Page {
             if (within(mx, my, 150, ay - 1, 148, 19)) tip(Arrays.asList(a.label, a.text, i == 2 ? "Fills as you fight." : "Ready again after " + Stat.trim(a.cooldown / 20f) + " seconds."), Draw.BRASS);
         }
         Draw.rect(302, DESK + 8, 1, 76, 0xFF000000 | Draw.BRONZE_DARK);
+        if (Flow.address != null) {
+            Draw.text("Friends join at", 309, DESK + 74, .7f, Draw.ASH, 1);
+            Draw.fitted(Flow.address, 309, DESK + 82, 66, .85f, Draw.TALLOW);
+        }
         if (!m.note.isEmpty()) Draw.centered(m.note, W / 2f, 38, 1, Draw.DANGER, 1);
         float h = age() - hired;
         if (h < 60) Draw.titleFit(viewed.label + " hired", W / 2f, 92 - h * .1f, 300, 1.5f, Draw.BRASS, Draw.clamp(Math.min(h / 4, (60 - h) / 15), 0, 1));
     }
 
-    /** Trades under their feet; friends over their heads. */
+    /** Trades under their feet; friends stand in front. */
     private void names() {
         Menu m = Menu.now;
         TradeHall h = hall();
@@ -223,7 +228,7 @@ final class GuiAltar extends Page {
                 if (!own) Draw.centered(c.unlockCost + " bronze", cx, foot + 9, .75f, m.bronze >= c.unlockCost ? Draw.BRASS : FAINT, 1);
             }
             if (m.party.size() < 2) continue;
-            float top = Math.max(20, (h.head(i, aspect(), LIFT) * height - oy) / s);
+            float top = foot - 17;
             for (Menu.Mate p : m.party) {
                 if (p.cls != c) continue;
                 String t = p.you ? "You" : p.name;
@@ -233,7 +238,7 @@ final class GuiAltar extends Page {
                 int lit = p.below ? Draw.DANGER : p.ready || p.leader ? Draw.BRASS : Draw.STONE;
                 Draw.rect(cx + w / 2 - 9, top + 3, 5, 5, 0xFF000000 | Draw.BRONZE_DARK);
                 Draw.rect(cx + w / 2 - 8, top + 4, 3, 3, 0xFF000000 | lit);
-                top += 12;
+                top -= 12;
             }
         }
     }

@@ -1,13 +1,16 @@
 package com.riftfall.client;
 
+import com.riftfall.Riftfall;
 import com.riftfall.world.RiftWorldProvider;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.util.IChatComponent;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -16,12 +19,16 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.lang.reflect.Field;
+
 /** Where the menus take over from Minecraft's. */
 public final class MenuEvents {
     private static final int BUTTON = 0x5249;
     private static boolean oldOnce;
     private final Minecraft mc = Minecraft.getMinecraft();
     private boolean ready;
+    /** Why our connection to a friend ended, until the title has said so. */
+    private volatile String cut;
 
     static void register() {
         Settings.load();
@@ -47,6 +54,10 @@ public final class MenuEvents {
             Page.forgetScenes();
             if (oldOnce || !Settings.ownTitle) oldOnce = false;
             else e.gui = new GuiTitle(null);
+        } else if (e.gui instanceof GuiDisconnected && (Menu.inHub() || mc.currentScreen instanceof GuiJoining)) {
+            // Only for our own world. Anybody else's server says goodbye in its own way. This may not be the
+            // game's own thread, so the screen is swapped on the next tick.
+            cut = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : why((GuiDisconnected) e.gui);
         } else if (e.gui instanceof GuiIngameMenu) {
             if (ClientState.state != null) e.gui = new GuiPause();
             else if (Menu.inHub()) e.gui = new GuiAltar();
@@ -57,12 +68,31 @@ public final class MenuEvents {
         }
     }
 
+    /** What the vanilla screen would have said, on one line. */
+    private static String why(GuiDisconnected g) {
+        for (Field f : GuiDisconnected.class.getDeclaredFields()) {
+            if (f.getType() != IChatComponent.class) continue;
+            try {
+                f.setAccessible(true);
+                IChatComponent c = (IChatComponent) f.get(g);
+                String s = c == null ? "" : c.getUnformattedText().replace('\n', ' ').trim();
+                if (s.isEmpty() || s.equals("Disconnected") || s.equals("Server closed")) break;
+                return s;
+            } catch (IllegalAccessException x) {
+                Riftfall.LOG.debug("No reason to give", x);
+            }
+        }
+        return "The door closed behind you. Your friend has gone home.";
+    }
+
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         if (!ready) prepare();
         // "Press E to open your inventory", over a menu, in a game with no inventory.
         if (Menu.inHub() || ClientState.state != null || Curtain.isDown()) mc.guiAchievement.clearAchievements();
+        if (cut != null && mc.currentScreen instanceof GuiDisconnected) mc.displayGuiScreen(new GuiTitle(cut));
+        if (!(mc.currentScreen instanceof GuiJoining)) cut = null;
         Flow.tick(mc);
         Curtain.tick(mc);
         Hints.tick(mc);

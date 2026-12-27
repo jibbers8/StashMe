@@ -105,7 +105,8 @@ public final class RunManager {
             changed = true;
             for (RunPlayer p : r.everyone()) {
                 READY.remove(p.uuid);
-                if (AT_ALTAR.contains(p.uuid) && p.online() != null) sendMenu(p.online(), true);
+                // Friends who walked out earlier are waiting to hear that everybody is back.
+                for (UUID id : party(p.uuid)) push(id);
             }
         }
         if (changed) Hub.flush();
@@ -152,7 +153,7 @@ public final class RunManager {
             if (p == null) continue;
             if (Hub.on() && runOf(id) == null) settle(p);
             if (Backup.exists(p) || runOf(id) != null || p.isDead || p.isPlayerSleeping()) {
-                refuse(leader, p == leader ? "You cannot go down just now." : p.getName() + " cannot join right now.");
+                refuse(leader, p == leader ? "You cannot go down just now." : p.getName() + (runOf(id) != null ? " is still down there." : " cannot come just now."));
                 return;
             }
             team.add(p);
@@ -449,7 +450,10 @@ public final class RunManager {
         if (a.equals("abandon")) {
             // Always allowed: the rest of a party may never have opened a menu.
             RunPlayer rp = find(p);
-            if (rp != null) rp.run.abandon(rp);
+            if (rp == null) return;
+            rp.run.abandon(rp);
+            push(p.getUniqueID());
+            pushParty(p);
             return;
         }
         if (!AT_ALTAR.contains(p.getUniqueID())) return;

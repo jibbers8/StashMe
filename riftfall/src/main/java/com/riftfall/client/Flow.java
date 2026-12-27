@@ -231,15 +231,20 @@ final class Flow {
 
     /** This computer as others on the same network see it. */
     private static String local() {
+        String any = "localhost";
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!n.isUp() || n.isLoopback() || n.isVirtual()) continue;
-                for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+                for (InetAddress a : Collections.list(n.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address)) continue;
+                    if (a.isSiteLocalAddress()) return a.getHostAddress();
+                    if (!a.isLinkLocalAddress()) any = a.getHostAddress();
+                }
             }
         } catch (SocketException e) {
             Riftfall.LOG.debug("No network to list", e);
         }
-        return "localhost";
+        return any;
     }
 
     // ---- each tick
