@@ -51,7 +51,7 @@ final class Abilities {
                 pull(m, e.posX, e.posZ, .8);
                 m.hexTicks = Math.max(m.hexTicks, 120);
             }
-            run.world().spawnParticle(EnumParticleTypes.SPELL_INSTANT, e.posX, e.posY + 1, e.posZ, 60, 2, 1, 2, 1d);
+            Show.ground(run, Fx.HUSH, e.posX, e.posZ).size(p.build.value("singularity"), 0).ticks(24).send();
         }
         if (slot == 2 && p.build.owns("absolute_zero"))
             for (EntityRiftMob m : Combat.mobs(run)) {

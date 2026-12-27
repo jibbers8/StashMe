@@ -112,12 +112,7 @@ public final class FirstPerson implements Trail.Placer {
             float x = r.v[0] + AT[0], y = r.v[1] + AT[1], up = Math.max(0, Math.min(1, (y + .15f) / .3f));
             if (up < 1) arm(p, x + (-1.1f - x) * up, y + (-1 - y) * up, r.v[2] + AT[2], true);
         }
-        if (k == Look.GALEBOW) {
-            r.point(0, (Props.STRING - 8 + Props.pull(h) + .6f) * scale / 16, AT);
-            float at = h.holding() ? Math.min(1, h.age() / 3) : 0;
-            // The other hand comes up to the string and goes away again.
-            arm(p, .5f + (r.v[0] + AT[0] - .5f) * at, -.75f + (r.v[1] + AT[1] + .75f) * at, -.55f + (r.v[2] + AT[2] + .55f) * at, false);
-        }
+        // The hand on a bowstring comes back to the cheek, too near the eye to be anything but in the way, so it is left out.
         GlStateManager.popMatrix();
         if (k == Look.TWIN_FANGS) {
             Pose l = h.left();
@@ -155,6 +150,7 @@ public final class FirstPerson implements Trail.Placer {
 
     /** The player's own arm, from a shoulder somewhere off screen to the hand at x, y, z. */
     private void arm(AbstractClientPlayer p, float x, float y, float z, boolean left) {
+        float u = .055f;
         if (p.isInvisible()) return;
         boolean thin = p.getSkinType().equals("slim");
         if (broad == null) {
@@ -163,8 +159,8 @@ public final class FirstPerson implements Trail.Placer {
         }
         ModelPlayer m = thin ? slim : broad;
         ModelRenderer arm = left ? m.bipedLeftArm : m.bipedRightArm, sleeve = left ? m.bipedLeftArmwear : m.bipedRightArmwear;
-        // A raised arm swings wide, so that an elbow never fills the screen.
-        float wide = .42f + Math.max(0, y + .35f) * .75f, sx = left ? -wide : wide, dx = x - sx, dy = y + 1.05f, dz = z + .12f, d = MathHelper.sqrt_float(dx * dx + dy * dy + dz * dz);
+        // It comes up from below rather than from beside the eye, and a raised arm swings wide: an elbow must never fill the screen.
+        float wide = .42f + Math.max(0, y + .35f) * .75f, sx = left ? -wide : wide, dx = x - sx, dy = y + 1.15f, dz = z + .3f, d = MathHelper.sqrt_float(dx * dx + dy * dy + dz * dz);
         mc.getTextureManager().bindTexture(p.getLocationSkin());
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
@@ -172,9 +168,8 @@ public final class FirstPerson implements Trail.Placer {
         GlStateManager.rotate((float) Math.toDegrees(Math.atan2(dx, dz)), 0, 1, 0);
         GlStateManager.rotate((float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dy / d)))), 1, 0, 0);
         GlStateManager.rotate(left ? 90 : -90, 0, 1, 0);
-        float u = .055f;
         // Far enough back that the shoulder is always out of sight.
-        GlStateManager.scale(1, Math.max(1, d / .62f), 1);
+        GlStateManager.scale(1, Math.max(1, d / (u * 11.3f)), 1);
         // The box runs from two above its pivot to ten below; the grip closes a pixel and a half short of the end.
         GlStateManager.translate((left ? -1 : 1) * u, -8.6f * u, 0);
         GlStateManager.disableCull();

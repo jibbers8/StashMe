@@ -103,7 +103,7 @@ public class ItemRiftWeapon extends Item {
         for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.stat.format(a.amount));
         tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
         tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
-        tip.add(EnumChatFormatting.DARK_GRAY + type.trait);
+        tip.add(EnumChatFormatting.GRAY + type.trait);
     }
 
     /** No vanilla shimmer: how well made a weapon is shows in its metal. See the finishes in tools/riftart/weapons.py. */

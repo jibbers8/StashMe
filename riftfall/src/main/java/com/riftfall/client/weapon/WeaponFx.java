@@ -715,7 +715,7 @@ public final class WeaponFx {
                 break;
             }
             case HUSH: {
-                float a = .22f * Math.min(1, age / 5) * Math.min(1, (s.ticks - age) / 10);
+                float a = .38f * Math.min(1, age / 5) * Math.min(1, (s.ticks - age) / 10);
                 color(0xAAA396);
                 for (int i = 0; i < 3; i++) {
                     // Rings that shrink: sound going in and not coming out.

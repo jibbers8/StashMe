@@ -99,4 +99,8 @@ Blocks (code side is `BlockBronze`, `BlockProp`):
   hanging, mouth at the bottom), `coffin` (upright, leaning, full block tall), `mould` (squat clay bell mould, 14px wide, 16px tall),
   `crack` (fractured floor overlay), `handbells` (three, dropped), `shards` (big curved pieces of broken bell).
 
+`entity/fx.png` (particles) and `entity/crack.png` (broken floor) belong to weapons and skills. Each weapon in `tools/riftart/weapons.py` has four
+finishes, one for each rarity from common to legendary: plain, then polished, then inlaid, then edged with light. There is no enchantment glint.
+How a weapon is held and swung is in `poses.txt`, which F3+T reads again.
+
 `sounds/`: `bell` (one strike, C5, pitch-shifted for the others), `toll` (the great bell), `crack` (a bell breaking), `rope`.

@@ -19,6 +19,9 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | SUMMARY | `outcome` Scaling.Outcome, `floor`, `rooms`, `kills`, `time`, `shards`, `heat` ints, `damage` float, `seed` string, plus the BUILD keys |
 | END | empty: the run is over, drop all HUD state |
 | BEAM | lightning arc: `ax`,`ay`,`az`,`bx`,`by`,`bz` float, `c` int |
+| SWING (20) | somebody starts a move: `e` entity id, `w` WeaponType, `m` byte (place in the chain; 100 second action, 101 letting go of one, 102 hands idle), `l`,`h` short (length and hit tick, attack speed included), `r` bool (rang true) |
+| ARMS (21) | the rest of somebody's weapon, whenever it changes: `e` entity id, `heat` float, `out` short (ticks the candle stays out), `stars` byte, `away` bool (axe in the air), `riposte` bool, `cd`,`cdMax` short, and while a hum is held `on` entity id, `bx`,`by`,`bz`, `ramp` float |
+| FX (22) | draw something: `k` core.Fx, `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
 
 ## Client to server
 
@@ -30,3 +33,4 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | DASH | `dir` float: degrees to add to the player's yaw (0 forward, 90 right, 180 back, -90 left) |
 | PENDING | empty: open the next unclaimed reward |
 | ACTION | `a` string, `i` int, `v` int, `s` string. `class` (s = PlayerClass name; buys it if locked), `buy` (i = MetaUpgrade), `pact` (i = Pact, v = rank), `start` (s = seed or empty), `daily`, `resume`, `abandon`, `refresh` |
+| HANDS (20) | `b` int (0 attack, 1 use), `on` bool: the button went down or came up. The server runs the same `core.Cadence` as the client and decides what was hit |
