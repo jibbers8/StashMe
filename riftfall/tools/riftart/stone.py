@@ -225,9 +225,15 @@ def u_cornice():
 
 
 def u_carved():
-    c = lay("uv", [(0, y, 64, 16) for y in range(0, 64, 16)], WET, WET[1], .56, .02, .26, .1, 0, cut=False)
-    over(c, lambda x, y, o: WET[5] if y % 16 in (1, 13) else WET[1] if y % 16 in (2, 14, 0) else None)
-    return moss(inscribe(c, "HERE I LIE.", 4, WET[6], WET[0], 2), "uv", .2)
+    """A rope laid along the wall in stone."""
+    n = fractal("uvr", N, (8, 4), (2, 1))
+
+    def strand(y):
+        def f(x):
+            k = (x + y) % 8
+            return WET[max(0, (6, 5, 5, 4, 3, 2, 0, 1)[k] - (1 if y > 9 else 0) - (1 if y in (4, 11) else 0) - (1 if n(x, y) > .62 else 0))]
+        return f
+    return moss(band([WET[1], WET[5], WET[4], WET[0]] + [strand(y) for y in range(4, 12)] + [WET[0], WET[5], WET[3], WET[1]]), "uv", .2)
 
 
 def u_pillar():
@@ -452,19 +458,23 @@ def c_cornice():
 
 
 def c_carved():
-    n = fractal("ccv", N, (8, 4), (2, 1))
-    c = Canvas(N).each(lambda x, y: pick(PLATE, .42 + (n(x, y) - .5) * .4 + (.3 if y % 16 == 1 else -.3 if y % 16 == 14 else -.42 if y % 16 in (0, 15) else 0)))
-    for x in (2, 61):
-        for y in range(8, 64, 16):
-            c.set(x, y, PLATE[6]).set(x, y + 1, PLATE[1])
-    pts, _ = text("POUR SLOW.", 5)
-    for x, y in pts:
-        for k in range(0, 64, 16):
-            c.set(x + 1, y + 5 + k, PLATE[0])
-    for x, y in pts:
-        for k in range(0, 64, 16):
-            c.set(x, y + 4 + k, BRONZE[5] if y else BRONZE[6])
-    return c
+    """A riveted strap with a raised zigzag down the middle of it."""
+    n, m = fractal("ccv", N, (8, 4), (2, 1)), fractal("ccvr", N, (16, 8), (2, 1))
+
+    def f(x, y):
+        i = y % 16
+        z = abs(x % 8 - 4) + 6
+        if i in (0, 15):
+            return PLATE[0]
+        if i in (z, z + 1):
+            return BRONZE[5] if i == z else BRONZE[3]
+        if i == z + 2:
+            return PLATE[0]
+        if x % 16 == 8 and i in (3, 13):
+            return PLATE[6]
+        v = pick(PLATE, clamp(.4 + (n(x, y) - .5) * .4 + (.3 if i == 1 else -.25 if i == 14 else 0), 0, .98))
+        return mix(v, "#5e3620", .5) if m(x, y) > .66 else v
+    return Canvas(N).each(f)
 
 
 def c_pillar():
@@ -563,8 +573,13 @@ def c_base():
 
 def c_rock():
     c = rubble("crock", SLAG, SOOTY, 40, 1.8)
-    n = Noise("crockb", N, 4)
-    return over(c, lambda x, y, o: BRONZE[2 + (x + y) % 2] if n(x, y) > .86 else None)
+    r = random.Random("riftfall-crockb")
+    for _ in range(9):
+        # Beads of bronze that ran in with the slag.
+        x, y = r.randrange(N), r.randrange(N)
+        for a, b, k in ((0, 0, 4), (1, 0, 3), (0, 1, 3), (1, 1, 2), (2, 1, 2))[:r.randrange(2, 6)]:
+            c.set((x + a) % N, (y + b) % N, BRONZE[k])
+    return c
 
 
 def c_grave():
@@ -644,10 +659,67 @@ def b_cornice():
 
 
 def b_carved():
-    """Hours, cut the way they are on the strike plate."""
+    """Strokes in fives, the way ringers count."""
     c = lay("bcv", [(0, y, 64, 16) for y in range(0, 64, 16)], PALE, PALE[1], .6, .02, .22, .1, 0, cut=False)
-    over(c, lambda x, y, o: PALE[6] if y % 16 == 1 else PALE[1] if y % 16 in (0, 2, 14, 15) else PALE[5] if y % 16 == 13 else None)
-    return inscribe(c, "I CALL. COME UP.", 4, PALE[6], PALE[0], 0) if width("I CALL. COME UP.") < 64 else inscribe(c, "I CALL. COME.", 4, PALE[6], PALE[0], 1)
+
+    def f(x, y, o):
+        i, j = x % 16, y % 16
+        if j in (1, 13):
+            return PALE[6 if j == 1 else 5]
+        if j in (0, 2, 14, 15):
+            return PALE[1]
+        slash = abs(i - 13.5 + (j - 4) * 12 / 7.0) < 1 if 4 <= j <= 11 else False
+        if slash or 4 <= j <= 11 and i in (3, 6, 9, 12):
+            return PALE[0]
+    return over(c, f)
+
+
+LINES = (("HERE I LIE.", "MIND THE DEEP", "RUNG FOR ALL", "HUSH NOW.", "NINE FOR A MAN", "SHE CAME DOWN"),
+         ("POUR SLOW.", "KEEP IT DRY", "TIN GOES LAST", "WEIGH TWICE", "LET IT COOL", "NO WHISTLING"),
+         ("I CALL. COME.", "HANDS OFF", "MIND THE EDGE", "SIX TO A PEAL", "LOCK UP AFTER", "RING ME DOWN"))
+
+
+def mottoes(act):
+    """The six lines one act has to say, each on a slab five blocks long with its own border."""
+    n, m = fractal("motto%d" % act, 128, (16, 8, 4), (3, 2, 1)), fractal("mottom%d" % act, 128, (16, 8), (2, 1))
+    r = (WET, PLATE, PALE)[act]
+    c = Canvas(128)
+    for y in range(96):
+        for x in range(80):
+            j, edge = y % 16, min(x, 79 - x)
+            v = pick(r, clamp(.56 - .16 * (act == 1) + (n(x, y) - .5) * .45, 0, .98))
+            c.set(x, y, r[0] if j in (0, 15) or edge == 0 else r[6] if j == 1 else r[5] if edge == 1 and act != 1 else r[1] if j in (2, 14) else r[5] if j == 13 else v)
+            if act == 0 and m(x, y) > .68:
+                c.set(x, y, mix(c.px[(x, y)], "#33503f", .7))
+    for k, words in enumerate(LINES[act]):
+        w = width(words)
+        assert w <= 76, words
+        pts = [(x, y + k * 16 + 4) for x, y in text(words, (80 - w) // 2)[0]]
+        s = set(pts)
+        for x, y in pts:
+            if (x + 1, y + 1) not in s:
+                c.set(x + 1, y + 1, r[0] if act == 1 else r[6])
+        for x, y in pts:
+            c.set(x, y, BRONZE[6 if y % 16 < 6 else 5] if act == 1 else r[0])
+    return c
+
+
+def lettering():
+    for act, name in enumerate(ACTS):
+        im = mottoes(act)
+        save(im.image().convert("RGB"), "blocks", name + "_mottoes.png")
+        for half in range(2):
+            v = {}
+            for i in range(16):
+                k, at = divmod(min(i, 14), 5)
+                x, y = at * 2, (k + half * 3) * 2
+                n = "%s_%d_%d" % (name, half, i)
+                faces = {f: {"uv": [x, y, x + 2, y + 2], "texture": "#s", "cullface": f} for f in ("north", "south", "west", "east")}
+                faces.update({f: {"texture": "#cap", "cullface": f} for f in ("up", "down")})
+                write_json({"textures": {"s": "riftfall:blocks/%s_mottoes" % name, "cap": "riftfall:blocks/%s_step" % name, "particle": "#cap"}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]},
+                           ASSETS, "models", "block", "motto", n + ".json")
+                v["piece=%d" % i] = {"model": "riftfall:motto/" + n}
+            write_json({"variants": v}, ASSETS, "blockstates", "rift_motto_%d.json" % (act * 2 + half))
 
 
 def b_pillar():
@@ -1019,9 +1091,10 @@ def write():
     state("rift_bronze", "metal", METALS, {"band": "plain", "letters": "plain"})
     for name, c in (("undercroft_step", step(WET, "u", WET[6])), ("casting_step", step(PLATE, "c", PLATE[6])), ("belfry_step", step(PALE, "b", PALE[6])), ("girder", girder()), ("slate_loose", slate_loose())):
         save(c.image().convert("RGB"), "blocks", name + ".png")
-    for name, side in (("undercroft", "undercroft_step"), ("casting", "casting_step"), ("belfry", "belfry_step"), ("oak", "oak_beam")):
+    for name, side in (("undercroft", "undercroft_step"), ("casting", "casting_step"), ("belfry", "belfry_step"), ("oak", "oak_beam"), ("slate", "slate_loose")):
         stairs(name, side, side)
     trim()
+    lettering()
     for name, y, sheet, im, slow in (("rift_deep", 14, "deep", black_water(), 4), ("rift_shallow", 2, "shallow", film(), 4), ("rift_molten", 14, "pouring", pouring(), 3)):
         save(im, "blocks", sheet + ".png")
         write_json({"animation": {"frametime": slow, "interpolate": True}}, ASSETS, "textures", "blocks", sheet + ".png.mcmeta")

@@ -29,8 +29,10 @@ public final class RoomPlan {
     public static final int LOW_WALL = 50, PLINTH = 51, CORNICE = 52, CARVED = 53, VAULT = 54, RIB = 55, TILE = 56, GRAVE = 57, DIRT = 58, PANEL = 59,
             HOOP = 60, LETTERS = 61, LIP = 62, SKIN = 63, SLAB_TOP = 64, OAK_SLAB = 65, OAK_TOP = 66, BEAM_X = 67, BEAM_Z = 68, POST = 69,
             GIRDER_X = 70, GIRDER_Z = 71, STANCHION = 72, POLE = 73, DECK = 74, SHALLOW = 75;
-    /** Steps turned over, thick side to the north, east, south or west: the curve of a vault. Then the same in oak, then oak steps. */
-    public static final int COVE = 80, OAK_COVE = 84, OAK_STEP = 88;
+    /** Steps turned over, thick side to the north, east, south or west: the curve of a vault. Then the same in oak, then oak steps and slate ones. */
+    public static final int COVE = 80, OAK_COVE = 84, OAK_STEP = 88, SLATE_STEP = 92;
+    /** Six lines of lettering for each act, each five blocks long, read from left to right. */
+    public static final int MOTTO = 200, MOTTO_LINES = 6, MOTTO_LONG = 5;
     /** From here on, a {@link Furniture} for every four numbers, and the way it faces. */
     public static final int THINGS = 256;
     /** A roof this high is no roof. The light comes straight down. */
@@ -114,7 +116,7 @@ public final class RoomPlan {
 
     /** Half a step up from the floor it stands on. */
     public static boolean step(int m) {
-        return m >= STEP && m < STEP + 4 || m >= OAK_STEP && m < OAK_STEP + 4;
+        return m >= STEP && m < STEP + 4 || m >= OAK_STEP && m < SLATE_STEP + 4;
     }
 
     public static boolean solid(int m) {
@@ -998,7 +1000,7 @@ public final class RoomPlan {
                 if (!hub && !rim && spoke > 1.9) continue;
                 cell(u, v, hub ? d < 3.6 ? 2 : 1 : 0);
                 step(u, v);
-                skin(u, v, Math.abs(d - 12.5) < .5 ? ACCENT : d > 14.4 ? BRONZE : hub ? d < 1.6 ? LETTERS : d < 3.6 ? BRONZE : ACCENT : rim ? GREEN : spoke < .8 ? BRONZE : GREEN);
+                skin(u, v, Math.abs(d - 12.5) < .5 ? ACCENT : d > 14.4 ? FLOOR : hub ? d < 3.6 ? BRONZE : ACCENT : rim || spoke < .8 ? BRONZE : TILE);
             }
         focus(3, 3);
         Casting k = bell(0, 7, 0, 2.6, 4, 0, 0, false, Casting.BRONZE);
@@ -1089,7 +1091,7 @@ public final class RoomPlan {
                 cell(u, v, h);
                 step(u, v);
                 boolean rib = Math.abs(Math.sin(a * 4)) < .2;
-                skin(u, v, h == 0 ? Math.abs(d - 14.5) < .6 ? TILE : FLOOR : rib ? ACCENT : (h & 1) == 1 ? GREEN : PATH);
+                skin(u, v, h == 0 ? Math.abs(d - 14.5) < .6 ? TILE : FLOOR : rib ? ACCENT : GRAVE);
                 if (d > 8 && d < 13.6 && Math.abs(Math.sin(a * 2 + .8)) > .93) gap(u, v);
             }
         for (int i = 0; i < 4; i++) {
@@ -1100,7 +1102,7 @@ public final class RoomPlan {
     }
 
     private void spireStory() {
-        for (int y = 6; y < 11; y++) set(0, y, 0, y == 6 ? PLINTH : y == 10 ? LETTERS : GREEN);
+        for (int y = 6; y < 11; y++) set(0, y, 0, y == 6 ? PLINTH : y == 10 ? ACCENT : GREEN);
         fix(0, 11, 0, Furniture.WEATHERCOCK, rand.nextInt(4));
         for (int i = 0; i < 4; i++) {
             double a = Math.PI * i / 2 + .4;
@@ -1113,8 +1115,18 @@ public final class RoomPlan {
         stand(1, 3, Furniture.BOOTS);
         scaffold(-2, 3, 3, 3);
         scaffold(-2, 4, 2, 2);
-        // Lines he left rigged from the point to the leads below.
-        for (int s = -1; s <= 1; s += 2) for (int i = 1; i < 10; i++) set(i * s, 11 - i / 2, i / 3 * s, ROPE);
+        // His climbing lines, still made fast to the point.
+        for (int s = -1; s <= 1; s += 2) {
+            set(s, 10, 0, BEAM_X);
+            for (int y = 9; y > h(s, 0); y--) set(s, y, 0, ROPE);
+        }
+        // The ribs it tore out of the roof on the way in.
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * i / 4 + .2;
+            int u = (int) Math.round(Math.cos(a) * 12.6), v = (int) Math.round(Math.sin(a) * 12.6), f = h(u, v);
+            if (f <= OPEN || Math.min(Math.abs(u), Math.abs(v)) < 3 || cuts(tx(u, v), tz(u, v))) continue;
+            post(u, v, f, f + 3 + i % 3 * 2, POST);
+        }
         strew(CANDLES, 0, 0, 14, 7);
         strew(Furniture.SLATES, 0, 0, 14, 5);
         strew(SHARDS, 0, 0, 13, 4);
@@ -1127,7 +1139,9 @@ public final class RoomPlan {
                 if (Math.abs(v) == W && Math.floorMod(u, 5) < 2 || Math.abs(u) == L && Math.abs(v) > 2 && rand.nextBoolean()) continue;
                 cell(u, v, 4 - Math.abs(v) / 3);
                 step(u, v);
-                skin(u, v, v == 0 ? GREEN : Math.abs(u) == 9 ? PLANK : rand.nextInt(9) == 0 ? ROCK : VAULT);
+                // Slates, with the boards showing in patches where they slid off.
+                double bare = Math.sin(u * .55 + 1) + Math.cos(v * .8 + u * .2);
+                skin(u, v, v == 0 ? TILE : Math.abs(u) == 9 ? PLANK : bare > .75 ? DIRT : bare > .45 ? VAULT : GRAVE);
             }
         for (int i = 0; i < 4; i++) {
             int cu = (i % 2 * 2 - 1) * (4 + rand.nextInt(3)) + (i < 2 ? 5 : 0) * (i % 2 * 2 - 1), cv = (i / 2 * 2 - 1) * (6 + rand.nextInt(3));
@@ -1149,8 +1163,22 @@ public final class RoomPlan {
             stand(s * 3, s * 7, Furniture.SLATES);
             stand(s * 11, -s * 2, Furniture.SLATES);
         }
-        // The bellcote on the ridge.
-        for (int s = -1; s <= 1; s += 2) if (h(-13 + s, 0) == 4 && !nearDoor(tx(-13 + s, 0), tz(-13 + s, 0))) post(-13 + s, 0, 4, 8, POST);
+        // Pairs of rafters still standing off the ridge, bare as ribs, with the last of the battens on them.
+        for (int u = -9; u <= 9; u += 18) {
+            for (int s = -1; s <= 1; s += 2) {
+                for (int i = 0; i < 6; i++) for (int y = 10; y < 12; y++) set(u, y - i, s * (2 + i), POST);
+                int f = h(u, s * 8);
+                if (f > OPEN && !cuts(tx(u, s * 8), tz(u, s * 8))) post(u, s * 8, f, 6, POST);
+                beam(u, s * 4, u + (u > 0 ? -3 - rand.nextInt(3) : 3 + rand.nextInt(3)), s * 4, 10);
+                beam(u, s * 2, u + (u > 0 ? -2 - rand.nextInt(5) : 2 + rand.nextInt(5)), s * 2, 12);
+            }
+            beam(u, -1, u, 1, 12);
+        }
+        // The little bell that called them in to supper.
+        beam(-8, 0, -4, 0, 12);
+        Casting k = bell(-6, 7.6, 0, 1.7, 3, 0, 0, false, Casting.BRONZE);
+        k.swings = true;
+        set(-6, 11, 0, thing(Furniture.CHAIN, 0));
         // Somebody camped here for a while.
         stand(4, 2, Furniture.COT, 0);
         stand(5, 3, Furniture.BOOTS, 0);
@@ -1177,7 +1205,7 @@ public final class RoomPlan {
                 if (d > 17.4) continue;
                 cell(u, v, d > 16.3 ? 2 : d > 15 ? 1 : 0);
                 step(u, v);
-                skin(u, v, d < 1.6 ? LETTERS : Math.abs(d - 6) < .5 || Math.abs(d - 13) < .5 ? ACCENT : d < 6 ? PATH : d > 15 ? TILE : d > 7 && d < 12 && Math.cos(a * 12) > .8 ? GRAVE : FLOOR);
+                skin(u, v, d < 1.6 ? BRONZE : Math.abs(d - 6) < .5 || Math.abs(d - 13) < .5 ? ACCENT : d < 6 ? PATH : d > 15 ? TILE : d > 7 && d < 12 && Math.cos(a * 12) > .8 ? GRAVE : FLOOR);
                 top(u, v, d < 3.6 + Math.sin(a * 5) * .7 ? SKY : (int) (17 - d * d / 45));
             }
         focus(0, 0);
@@ -1212,7 +1240,7 @@ public final class RoomPlan {
                 double d = dist(u, v), a = Math.atan2(v, u);
                 if (Math.max(Math.abs(u), Math.abs(v)) > 17 || Math.abs(u) + Math.abs(v) > 27) continue;
                 cell(u, v, 0);
-                skin(u, v, d < 1.6 ? LETTERS : d < 4 ? BRONZE : Math.abs(d - 7) < .5 || Math.abs(d - 12.5) < .5 ? ACCENT : Math.cos(a * 8) > .96 && d > 7 ? ACCENT : d > 7 && d < 12 ? FLOOR : PATH);
+                skin(u, v, d < 1.6 ? BRONZE : d < 4 ? BRONZE : Math.abs(d - 7) < .5 || Math.abs(d - 12.5) < .5 ? ACCENT : Math.cos(a * 8) > .96 && d > 7 ? ACCENT : d > 7 && d < 12 ? FLOOR : PATH);
                 if (d > 13.6 && d < 15.6 && Math.min(Math.abs(u), Math.abs(v)) > 3) drown(u, v, 0);
                 top(u, v, d < 5 ? 22 : 14);
             }
@@ -1246,7 +1274,7 @@ public final class RoomPlan {
                 double d = dist(u, v);
                 if (d > 17.4) continue;
                 cell(u, v, 0);
-                skin(u, v, d < 1.6 ? LETTERS : Math.abs(d - 5) < .5 || Math.abs(d - 10) < .5 || Math.abs(d - 15) < .5 ? ACCENT : d < 5 ? BRONZE : (Math.round(d) & 1) == 0 ? PATH : FLOOR);
+                skin(u, v, d < 1.6 ? BRONZE : Math.abs(d - 5) < .5 || Math.abs(d - 10) < .5 || Math.abs(d - 15) < .5 ? ACCENT : d < 5 ? BRONZE : (Math.round(d) & 1) == 0 ? PATH : FLOOR);
                 top(u, v, SKY);
             }
         for (int u = -20; u <= 20; u++)
@@ -1255,7 +1283,7 @@ public final class RoomPlan {
                     double d = dist(u, v), edge = 18.4 * Casting.profile(y / 27.0 * .95 + .02) + .4, a = Math.atan2(v, u);
                     double off = Math.abs(Math.IEEEremainder(a - crack - Math.sin(y * .9) * .07, 2 * Math.PI)) * d;
                     if (d > edge + .7 || d < edge - .7 || y < 17 && off < 2.2 - y * .11) continue;
-                    set(u, y, v, y == 0 ? LIP : y == 5 || y == 19 ? ACCENT : y == 6 || y == 7 ? LETTERS : y == 8 ? ACCENT : Math.sin(a * 9 + Math.sin(y * .5)) > .72 && y > 8 ? GREEN : BRONZE);
+                    set(u, y, v, y == 0 ? LIP : y == 5 || y == 19 ? ACCENT : y == 6 || y == 7 ? GREEN : y == 8 ? ACCENT : Math.sin(a * 9 + Math.sin(y * .5)) > .72 && y > 8 ? GREEN : BRONZE);
                 }
         focus(0, 0);
         mark = (int) Math.round(crack * 100);
@@ -1385,7 +1413,7 @@ public final class RoomPlan {
         }
         for (int y = 9; y <= HIGH; y++) set(0, y, 0, ROPE);
         set(0, 8, 0, GREAT_BELL);
-        strew(Furniture.REEDS, 0, 0, 5, 3);
+        if (act == 0) strew(Furniture.REEDS, 0, 0, 5, 3);
         scene(3, 0, 0, 1, Furniture.COATS, 0, 0, 0, 0, Furniture.BENCH, 0, 1, 0, 0, Furniture.BOOTS, 0, -1, 0, 1, Furniture.WREATH, 0);
     }
 
@@ -1787,7 +1815,7 @@ public final class RoomPlan {
                 for (int d = 0; d < 4; d++) {
                     int nx = x + Room.DX[d], nz = z + Room.DZ[d];
                     if (floor(nx, nz) == f + 1 && !isWet(nx, nz) && !solid(at(nx, f + 1, nz)) && steps[nx + R][nz + R]) {
-                        put(x, f, z, (m == PLANK ? OAK_STEP : STEP) + d);
+                        put(x, f, z, (act == 2 && m == GRAVE ? SLATE_STEP : m == PLANK || m == VAULT || act == 2 && m == DIRT ? OAK_STEP : STEP) + d);
                         break;
                     }
                 }
@@ -1848,6 +1876,7 @@ public final class RoomPlan {
                 }
             }
         if (metal) return;
+        lintels.clear();
         List<int[]> shafts = new ArrayList<int[]>();
         for (int x = -hx - 2; x <= hx + 2; x++)
             for (int z = -hz - 2; z <= hz + 2; z++) {
@@ -1867,6 +1896,7 @@ public final class RoomPlan {
                 for (int y = low - 2; y <= Math.min(HIGH, high); y++) if (at(x, y, z) == AIR) put(x, y, z, rough ? y < 1 && rand.nextBoolean() ? DIRT : ROCK : course(y, base, t));
                 if (d >= 0 && !rough && !inDoorway(x, z)) bay(x, z, d, base, Math.min(t, HIGH), shafts);
             }
+        letter();
         // Behind each window a shaft goes straight up to whatever daylight there is.
         for (int[] c : shafts) for (int y = c[1]; y <= HIGH; y++) put(c[0], y, c[2], AIR);
         for (int[] c : shafts)
@@ -1876,6 +1906,31 @@ public final class RoomPlan {
                 for (int[] o : shafts) shaft |= o[0] == x && o[2] == z;
                 if (!shaft) for (int y = c[1] - 1; y <= HIGH; y++) if (at(x, y, z) == AIR) put(x, y, z, WALL);
             }
+    }
+
+    /** The middle of each bay that could carry a line of lettering across its lintel. */
+    private final List<int[]> lintels = new ArrayList<int[]>();
+
+    /** Every room has something cut into it, once, or twice if it is a big one and the walls face different ways. */
+    private void letter() {
+        int line = room.shape.ordinal() + room.variant, last = -1;
+        for (int n = hx + hz > 26 ? 2 : 1; n > 0; n--) {
+            List<int[]> can = new ArrayList<int[]>();
+            for (int[] l : lintels) if (l[3] != last && (last < 0 || l[3] == (last + 2 & 3))) can.add(l);
+            if (can.isEmpty()) return;
+            int[] l = can.get(rand.nextInt(can.size()));
+            last = l[3];
+            // Whoever reads it is looking the other way, so their right is a quarter turn back from where the wall faces.
+            int way = l[3] + 3 & 3;
+            for (int i = 0; i < MOTTO_LONG; i++) {
+                int x = l[0] + Room.DX[way] * (i - 2), z = l[2] + Room.DZ[way] * (i - 2);
+                put(x, l[1], z, MOTTO + Math.floorMod(line, MOTTO_LINES) * MOTTO_LONG + i);
+                // Nothing may hang in front of it.
+                int fx = x + Room.DX[last], fz = z + Room.DZ[last], in = at(fx, l[1], fz);
+                if (in >= COVE && in < COVE + 4 || in >= THINGS && thing(in) == Furniture.CORBEL) put(fx, l[1], fz, AIR);
+            }
+            line += 2;
+        }
     }
 
     private static int course(int y, int base, int t) {
@@ -1897,7 +1952,8 @@ public final class RoomPlan {
             if (room4 >= 8 && at(fx, t - 2, fz) == AIR) put(fx, t - 2, fz, THINGS + Furniture.CORBEL.ordinal() * 4 + d);
             return;
         }
-        put(x, head + 2, z, CARVED);
+        put(x, head + 2, z, PLINTH);
+        if (at == 2 && j > 1) lintels.add(new int[]{x, head + 2, z, d});
         int mx = x + ax * (2 - at), mz = z + az * (2 - at);
         for (int i = -1; i <= 1; i++) if (claimed[mx + ax * i + R][mz + az * i + R]) return;
         int number = j / 4, kind = bays[(Math.min(number, count - 1 - number) + d) % bays.length], bx = x - Room.DX[d], bz = z - Room.DZ[d], step = at == 1 ? -1 : 1;
@@ -2142,6 +2198,19 @@ public final class RoomPlan {
         }
     }
 
+    /** A proper corner, with a length of wall both ways, and not one step of a curve. */
+    private boolean square(int x, int z) {
+        for (int k = 0; k < 4; k++) {
+            if (floor(x + Room.DX[k], z + Room.DZ[k]) != OUT) continue;
+            for (int s = -1; s <= 1; s += 2) {
+                int a = Room.DZ[k] * s, b = Room.DX[k] * s;
+                if (floor(x + a, z + b) == OUT) continue;
+                for (int i = 1; i < 4; i++) if (floor(x + a * i, z + b * i) == OUT || floor(x + a * i + Room.DX[k], z + b * i + Room.DZ[k]) != OUT) return false;
+            }
+        }
+        return true;
+    }
+
     /** What time leaves in any room: webs in the high corners, roots through the roof, silt and soot along the walls. */
     private void weather() {
         if (open) return;
@@ -2160,7 +2229,7 @@ public final class RoomPlan {
                     if (free && act == 0 && f <= -1 && rand.nextInt(40) == 0) bay(x, f, z, Furniture.SILT, rand.nextInt(4));
                     continue;
                 }
-                if (walls == 2 && t < HIGH && at(x, t - 2, z) == AIR && rand.nextInt(3) > 0) bay(x, t - 2, z, Furniture.COBWEB, d);
+                if (walls == 2 && t < HIGH && square(x, z) && at(x, t - 2, z) == AIR && rand.nextInt(3) == 0) bay(x, t - 2, z, Furniture.COBWEB, d);
                 if (!free) continue;
                 int roll = rand.nextInt(act == 1 ? 26 : 22);
                 if (act == 0 && roll < 3) bay(x, f, z, f < 0 ? Furniture.REEDS : Furniture.SILT, d);

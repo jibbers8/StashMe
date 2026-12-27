@@ -4,6 +4,7 @@ import com.riftfall.Riftfall;
 import com.riftfall.block.BlockBronze;
 import com.riftfall.block.BlockFurniture;
 import com.riftfall.block.BlockMasonry.Kind;
+import com.riftfall.block.BlockMotto;
 import com.riftfall.block.BlockProp;
 import com.riftfall.block.BlockSteps;
 import com.riftfall.block.BlockTrim;
@@ -42,6 +43,11 @@ public enum Palette {
 
     private IBlockState find(int m) {
         if (m >= RoomPlan.THINGS) return BlockFurniture.of(RoomPlan.thing(m), m & 3);
+        if (m >= RoomPlan.MOTTO) {
+            int line = (m - RoomPlan.MOTTO) / RoomPlan.MOTTO_LONG;
+            return Riftfall.motto[ordinal() * 2 + line / BlockMotto.LINES].of(line % BlockMotto.LINES, (m - RoomPlan.MOTTO) % RoomPlan.MOTTO_LONG);
+        }
+        if (m >= RoomPlan.SLATE_STEP) return steps(OAK + 1, m - RoomPlan.SLATE_STEP, false);
         if (m >= RoomPlan.OAK_STEP) return steps(OAK, m - RoomPlan.OAK_STEP, false);
         if (m >= RoomPlan.OAK_COVE) return steps(OAK, m - RoomPlan.OAK_COVE, true);
         if (m >= RoomPlan.COVE) return steps(ordinal(), m - RoomPlan.COVE, true);

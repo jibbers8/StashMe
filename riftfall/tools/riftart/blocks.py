@@ -443,7 +443,7 @@ def crack(which):
         if (x + 1, y) not in c.px and (x + 1, y + 1) not in c.px and max(abs(x - 7), abs(y - 7)) < 6:
             c.set(x + 1, y, "#59635c", 255)
     for x, y, t in filings:
-        c.set(x, y, BRIGHT[t])
+        c.set(x, y, BRONZE[min(6, t + 1)])
     return c
 
 

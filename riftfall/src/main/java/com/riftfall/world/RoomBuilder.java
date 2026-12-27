@@ -172,7 +172,7 @@ public final class RoomBuilder {
                             : jamb ? y == 0 ? RoomPlan.PLINTH : y == 4 ? RoomPlan.CORNICE : y > 4 ? RoomPlan.WALL : RoomPlan.PILLAR
                             : y < 4 ? RoomPlan.AIR
                             : y == 4 ? Math.abs(side) == DOOR ? RoomPlan.COVE + (side < 0 ? left : right) : RoomPlan.AIR
-                            : y == 5 ? side == 0 ? RoomPlan.ACCENT : RoomPlan.CARVED : RoomPlan.CORNICE;
+                            : y == 5 ? side == 0 ? RoomPlan.ACCENT : RoomPlan.PLINTH : RoomPlan.CORNICE;
                     if (i > off && y == -1 && !hidden) continue;
                     along(d, i, side, y, m);
                 }
@@ -246,7 +246,7 @@ public final class RoomBuilder {
             Furniture[] left = {Furniture.SILT, Furniture.BUCKET, Furniture.BOOTS, Furniture.WREATH, Furniture.TALLOW, Furniture.ROPE_COIL, Furniture.UMBRELLAS, Furniture.REEDS};
             along(d, i, side * wide + shift, -drop, left[rand.nextInt(left.length)], side > 0 ? way + 2 : way);
         }
-        if (i % 4 != 0 && free > 1) along(d, i, shift, tall - 1, rand.nextInt(3) == 0 ? Furniture.COBWEB : Furniture.ROOTS, rand.nextInt(4));
+        if (i % 4 != 0 && free > 1 && rand.nextInt(3) > 0) along(d, i, shift, tall - 1, Furniture.ROOTS, rand.nextInt(4));
     }
 
     /** A brick flue with iron ribs, and the fire still showing through the mouths in its sides. */

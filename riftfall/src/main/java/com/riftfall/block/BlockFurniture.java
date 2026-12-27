@@ -125,7 +125,7 @@ public class BlockFurniture extends Block {
         return false;
     }
 
-    /** Hanging things are drawn by the client as it swings them, so the chunk leaves them out. */
+    /** An ordinary model. Hanging things have an empty one, because the client draws those itself as they swing. */
     @Override
     public int getRenderType() {
         return 3;

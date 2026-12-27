@@ -7,7 +7,7 @@ import net.minecraft.block.state.IBlockState;
 
 /** Worn steps, and turned over, the curve of every arch and vault. */
 public class BlockSteps extends BlockStairs {
-    public static final String[] MATERIALS = {"undercroft", "casting", "belfry", "oak"};
+    public static final String[] MATERIALS = {"undercroft", "casting", "belfry", "oak", "slate"};
 
     public BlockSteps(IBlockState of, int material) {
         super(of);

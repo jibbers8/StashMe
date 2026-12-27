@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "piece=0": {
+      "model": "riftfall:motto/undercroft_0_0"
+    },
+    "piece=1": {
+      "model": "riftfall:motto/undercroft_0_1"
+    },
+    "piece=2": {
+      "model": "riftfall:motto/undercroft_0_2"
+    },
+    "piece=3": {
+      "model": "riftfall:motto/undercroft_0_3"
+    },
+    "piece=4": {
+      "model": "riftfall:motto/undercroft_0_4"
+    },
+    "piece=5": {
+      "model": "riftfall:motto/undercroft_0_5"
+    },
+    "piece=6": {
+      "model": "riftfall:motto/undercroft_0_6"
+    },
+    "piece=7": {
+      "model": "riftfall:motto/undercroft_0_7"
+    },
+    "piece=8": {
+      "model": "riftfall:motto/undercroft_0_8"
+    },
+    "piece=9": {
+      "model": "riftfall:motto/undercroft_0_9"
+    },
+    "piece=10": {
+      "model": "riftfall:motto/undercroft_0_10"
+    },
+    "piece=11": {
+      "model": "riftfall:motto/undercroft_0_11"
+    },
+    "piece=12": {
+      "model": "riftfall:motto/undercroft_0_12"
+    },
+    "piece=13": {
+      "model": "riftfall:motto/undercroft_0_13"
+    },
+    "piece=14": {
+      "model": "riftfall:motto/undercroft_0_14"
+    },
+    "piece=15": {
+      "model": "riftfall:motto/undercroft_0_15"
+    }
+  }
+}

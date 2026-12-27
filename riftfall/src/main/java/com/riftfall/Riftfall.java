@@ -4,6 +4,7 @@ import com.riftfall.block.BlockBronze;
 import com.riftfall.block.BlockCasting;
 import com.riftfall.block.BlockFurniture;
 import com.riftfall.block.BlockMasonry;
+import com.riftfall.block.BlockMotto;
 import com.riftfall.block.BlockPool;
 import com.riftfall.block.BlockProp;
 import com.riftfall.block.BlockRift;
@@ -78,6 +79,7 @@ public class Riftfall {
     public static final BlockMasonry[] stone = new BlockMasonry[BlockMasonry.ACTS.length];
     public static final BlockSteps[] steps = new BlockSteps[BlockSteps.MATERIALS.length];
     public static BlockTrim trim;
+    public static final BlockMotto[] motto = new BlockMotto[6];
     public static BlockFurniture[] furniture;
     public static BlockPool deep, molten;
     public static BlockShallow shallow;
@@ -114,6 +116,7 @@ public class Riftfall {
     private static void scenery() {
         for (int i = 0; i < stone.length; i++) stone[i] = add(new BlockMasonry(i), "rift_stone_" + BlockMasonry.ACTS[i]);
         for (int i = 0; i < steps.length; i++) steps[i] = add(new BlockSteps(stone[Math.min(i, 2)].getDefaultState(), i), "rift_steps_" + BlockSteps.MATERIALS[i]);
+        for (int i = 0; i < motto.length; i++) motto[i] = add(new BlockMotto(), "rift_motto_" + i);
         trim = add(new BlockTrim(), "rift_trim");
         furniture = new BlockFurniture[BlockFurniture.blocks()];
         for (int i = 0; i < furniture.length; i++) furniture[i] = add(new BlockFurniture(i), "rift_furniture_" + i);

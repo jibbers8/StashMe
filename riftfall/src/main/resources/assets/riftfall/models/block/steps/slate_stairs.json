@@ -1,0 +1,8 @@
+{
+  "parent": "block/stairs",
+  "textures": {
+    "bottom": "riftfall:blocks/slate_loose",
+    "top": "riftfall:blocks/slate_loose",
+    "side": "riftfall:blocks/slate_loose"
+  }
+}
