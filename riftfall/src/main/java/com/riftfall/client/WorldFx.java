@@ -32,7 +32,7 @@ public final class WorldFx {
     private static final int BEAM_LIFE = 6;
     private static final int MAX_NUMBERS = 90, MAX_TELEGRAPHS = 200, MAX_BEAMS = 60;
 
-    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xE8743B, 0xE9CF5B, 0xC23B3B, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xA898D0, Draw.ASH, Draw.BRONZE_LIGHT, 0x9CCBD9};
+    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xE8743B, 0xE9CF5B, 0xE06A58, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xA898D0, Draw.ASH, Draw.BRONZE_LIGHT, 0x9CCBD9};
 
     private static final class Telegraph {
         boolean round, landed, own;
@@ -59,6 +59,7 @@ public final class WorldFx {
     private static final List<Beam> BEAMS = new ArrayList<Beam>();
     private static final Random RAND = new Random();
     private static final List<EntityRiftMob> AFFLICTED = new ArrayList<EntityRiftMob>();
+    private static EntityRiftMob boss;
     private static final int[] FLAGS = {EntityRiftMob.F_FROZEN, EntityRiftMob.F_BURNING, EntityRiftMob.F_CHILLED, EntityRiftMob.F_BLEEDING, EntityRiftMob.F_HEXED};
     private static final Status[] SHOWN = {Status.FROZEN, Status.BURN, Status.CHILL, Status.BLEED, Status.HEX};
     private static final int AFFLICTION = EntityRiftMob.F_FROZEN | EntityRiftMob.F_BURNING | EntityRiftMob.F_CHILLED | EntityRiftMob.F_BLEEDING | EntityRiftMob.F_HEXED;
@@ -74,6 +75,8 @@ public final class WorldFx {
         TELEGRAPHS.clear();
         NUMBERS.clear();
         BEAMS.clear();
+        AFFLICTED.clear();
+        boss = null;
     }
 
     // ---- incoming
@@ -108,6 +111,8 @@ public final class WorldFx {
                 if (c == 8) Hud.note("Dodged", Draw.TALLOW);
                 return;
             }
+            // Up against something three times your height, over its head is out of sight.
+            y = Math.min(y, me.posY + me.getEyeHeight() + .2 + Math.sqrt(d) * .4);
         }
         int crowd = 0;
         for (int i = 0; i < NUMBERS.size(); i++) {
@@ -210,9 +215,14 @@ public final class WorldFx {
         Entity v = mc.getRenderViewEntity();
         if (v == null || !(mc.theWorld.provider instanceof RiftWorldProvider)) return;
         AFFLICTED.clear();
+        boss = null;
         List<Entity> all = mc.theWorld.loadedEntityList;
-        for (int i = 0; i < all.size(); i++)
-            if (all.get(i) instanceof EntityRiftMob && ((EntityRiftMob) all.get(i)).flag(AFFLICTION) && all.get(i).getDistanceSqToEntity(v) < 20 * 20) AFFLICTED.add((EntityRiftMob) all.get(i));
+        for (int i = 0; i < all.size(); i++) {
+            if (!(all.get(i) instanceof EntityRiftMob)) continue;
+            EntityRiftMob m = (EntityRiftMob) all.get(i);
+            if (m.kind.boss()) boss = m;
+            else if (m.flag(AFFLICTION) && m.getDistanceSqToEntity(v) < 20 * 20) AFFLICTED.add(m);
+        }
         if (TELEGRAPHS.isEmpty() && NUMBERS.isEmpty() && BEAMS.isEmpty() && AFFLICTED.isEmpty()) return;
         camX = v.lastTickPosX + (v.posX - v.lastTickPosX) * partial;
         camY = v.lastTickPosY + (v.posY - v.lastTickPosY) * partial;
@@ -267,6 +277,19 @@ public final class WorldFx {
         GlStateManager.popMatrix();
     }
 
+    /** The same for a boss, under its bar at the top of the screen. */
+    static void bossStatuses(float cx, float y, float size) {
+        if (boss == null || boss.isDead) return;
+        int n = 0;
+        for (int i = 0; i < FLAGS.length; i++) if (shows(boss, i)) n++;
+        float x = cx - (n * (size + 3) - 3) / 2;
+        for (int i = 0; i < FLAGS.length; i++) {
+            if (!shows(boss, i)) continue;
+            Icons.status(SHOWN[i], x, y, size);
+            x += size + 3;
+        }
+    }
+
     /** What is on an enemy, in a row over its health. */
     private static void statuses(Minecraft mc, EntityRiftMob e, float partial) {
         if (e.getHealth() <= 0) return;
@@ -274,7 +297,7 @@ public final class WorldFx {
         for (int i = 0; i < FLAGS.length; i++) if (shows(e, i)) n++;
         double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partial - camX, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial - camZ;
         double y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partial - camY + e.height + .35;
-        float s = .0225f * Math.max(1, (float) Math.sqrt(x * x + y * y + z * z) / 14), size = e.kind.boss() ? 16 : 10;
+        float dist = (float) Math.sqrt(x * x + y * y + z * z), s = .0225f * (dist < 7 ? Math.max(.45f, dist / 7) : Math.max(1, dist / 14)), size = 14;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
         face(mc);

@@ -294,7 +294,7 @@ final class GuiChoice extends RiftScreen {
         if (c.on) Draw.plate(c.x, y, c.w, h, lit);
         else Draw.plateOff(c.x, y, c.w, h);
 
-        int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : FAINT, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
+        int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : 0x8C8E82, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
         boolean beside = beside(c);
         float ty = y + head(c), tx = c.x + 8 + c.art + 5, wide = c.w - 16 - c.art - 5;
         picture(c, beside ? c.x + 8 : cx - c.art / 2, y + (beside ? 8 : 10));
@@ -312,7 +312,7 @@ final class GuiChoice extends RiftScreen {
         if (c.levels > 1) Draw.levels(compact ? c.x + c.w - 9 - c.levels * 7 : beside ? tx : cx - c.levels * 3.5f, compact ? ty - 8 : ty, c.level - 1, c.on ? c.level : 0, c.levels);
         ty = y + textTop(c);
         Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
-        c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : FAINT, !c.on, c.textLines);
+        c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0x8C8E82, !c.on, c.textLines);
 
         boolean priced = !c.cost.isEmpty();
         float ny = y + h - (priced && !compact ? 19 : 6) - c.notesShown * NOTE_LINE;

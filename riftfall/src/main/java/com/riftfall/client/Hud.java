@@ -75,7 +75,7 @@ final class Hud {
             info(s, leftWidth);
             if (s.party.size() > 1) party(s, h, leftWidth);
             minimap(s, w, mapSize);
-            top(s, w / 2f, topWidth, dt);
+            top(s, w / 2f, topWidth, res.getScaleFactor(), dt);
         }
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
@@ -211,7 +211,7 @@ final class Hud {
 
     // ---- top centre
 
-    private static void top(State s, float cx, float width, float dt) {
+    private static void top(State s, float cx, float width, int factor, float dt) {
         float y = 5;
         if (s.bossName != null) {
             float f = Draw.clamp(s.bossHp / s.bossMax, 0, 1);
@@ -232,6 +232,9 @@ final class Hud {
             Draw.fill(x + 2, y + 2, in * shownBoss, 8, worse ? Draw.DANGER : HEALTH);
             for (int i = 1; i < 4; i++) Draw.rect(x + 2 + in * i / 4, y + 2, 1, i == 2 ? 8 : 3, Draw.argb(i == 2 ? worse ? Draw.SOOT : Draw.BRASS : Draw.SOOT, .8f));
             y += 15;
+            float icon = Icons.snap(16, factor);
+            WorldFx.bossStatuses(cx, y, icon);
+            if (!s.objective.isEmpty()) y += icon + 5;
         } else shownBossName = null;
         if (s.objective.isEmpty()) return;
         // "Wave 2 of 3  -  5 left": what to do, then how much of it there is.
