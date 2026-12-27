@@ -280,10 +280,10 @@ final class GuiAltar extends RiftScreen {
         void draw(boolean hover) {
             boolean own = owned(c);
             Draw.plate(x, y, w, h, hover || selected);
-            Draw.fitted(c.label, x + 7, y + 3, own ? 72 : 80, 1f, !own ? Draw.ASH : selected ? Draw.BRASS : Draw.TALLOW);
-            Draw.fitted(c.tagline, x + 7, y + 12, w - 13, .6f, own ? Draw.ASH : FAINT);
-            if (!own) Draw.right(Integer.toString(c.unlockCost), x + w - 7, y + 3, 1f, bronze >= c.unlockCost ? Draw.BRASS : Draw.ASH);
-            else if (c == cls) Draw.right("Chosen", x + w - 7, y + 4, .7f, Draw.VERDIGRIS_LIGHT);
+            Draw.fitted(c.label, x + 7, y + 4, own ? 72 : 80, 1f, !own ? Draw.ASH : selected ? Draw.BRASS : Draw.TALLOW);
+            Draw.fitted(c.tagline, x + 7, y + 12.5f, w - 13, .6f, own ? Draw.ASH : FAINT);
+            if (!own) Draw.right(Integer.toString(c.unlockCost), x + w - 7, y + 4, 1f, bronze >= c.unlockCost ? Draw.BRASS : Draw.ASH);
+            else if (c == cls) Draw.right("Chosen", x + w - 7, y + 5, .7f, Draw.VERDIGRIS_LIGHT);
         }
     }
 

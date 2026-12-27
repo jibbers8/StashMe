@@ -138,7 +138,7 @@ final class GuiChoice extends RiftScreen {
         int n = cards.size();
         compact = n > 4;
         int perRow = compact ? (n + 1) / 2 : Math.max(1, n), rows = compact ? 2 : 1;
-        float gap = 8, w = Math.min(128, (vw - 12 - gap * (perRow - 1)) / perRow), h = (BOTTOM - BEAM_Y - gap * (rows - 1)) / rows;
+        float gap = 8, w = Math.min(compact ? 134 : 128, (vw - 4 - gap * (perRow - 1)) / perRow), h = (BOTTOM - BEAM_Y - gap * (rows - 1)) / rows;
         beamWidth = Math.min(vw, perRow * w + (perRow - 1) * gap + 24);
         beamLeft = (vw - beamWidth) / 2;
         for (int i = 0; i < n; i++) {
@@ -181,8 +181,8 @@ final class GuiChoice extends RiftScreen {
     }
 
     private float textTop(Card c) {
-        float y = head(c) + c.titleLines.size() * 10 + (c.tag.isEmpty() ? 0 : 9);
-        return compact ? Math.max(28, y + 3) : y + 6;
+        float y = head(c) + c.titleLines.size() * 10 + (c.tag.isEmpty() && !(compact && !c.cost.isEmpty()) ? 0 : 9);
+        return compact ? Math.max(c.patron == null ? 27 : 31, y + 2) : y + 6;
     }
 
     /** Picks the largest text size at which the card's text fits. */
@@ -190,7 +190,7 @@ final class GuiChoice extends RiftScreen {
         float inner = c.w - 16, plate = c.y + c.h - c.plateY;
         c.titleLines = Draw.wrap(c.title, compact ? inner - 24 : inner, 1f);
         if (c.titleLines.size() > 2) c.titleLines = new ArrayList<String>(c.titleLines.subList(0, 2));
-        float room = plate - textTop(c) - (c.cost.isEmpty() ? 7 : 17);
+        float room = plate - textTop(c) - (compact || c.cost.isEmpty() ? 6 : 17);
         boolean cut = false;
         for (float k : TEXT_SCALES) {
             c.scale = k;
@@ -260,6 +260,7 @@ final class GuiChoice extends RiftScreen {
             else Draw.item(c.icon, c.x + 9, y + 9, 1f);
             for (int i = 0; i < c.titleLines.size(); i++, ty += 10) Draw.text(c.titleLines.get(i), c.x + 34, ty, titleColor);
             if (!c.tag.isEmpty()) Draw.text(c.tag, c.x + 34, ty, .75f, tagColor, 1f);
+            Draw.right(c.cost, c.x + c.w - 9, ty - 1, Draw.fit(c.cost, 48, .9f), c.on ? Draw.BRASS : Draw.ASH);
         } else {
             if (c.patron == null) Draw.item(c.icon, cx - 16, y + 9, 2f);
             for (int i = 0; i < c.titleLines.size(); i++, ty += 10) Draw.centered(c.titleLines.get(i), cx, ty, 1f, titleColor, 1f);
@@ -267,7 +268,7 @@ final class GuiChoice extends RiftScreen {
         }
         ty = y + textTop(c);
         for (int i = 0; i < c.text.size(); i++) Draw.text(c.text.get(i), c.x + 8, ty + i * 9.5f * c.scale, c.scale, c.on ? Draw.TALLOW : FAINT, 1f);
-        if (!c.cost.isEmpty()) Draw.fittedCentered(c.cost, cx, y + h - 14, c.w - 30, 1f, c.on ? Draw.BRASS : Draw.ASH);
+        if (!compact && !c.cost.isEmpty()) Draw.fittedCentered(c.cost, cx, y + h - 14, c.w - 30, 1f, c.on ? Draw.BRASS : Draw.ASH);
         if (index < 9) Draw.text(Integer.toString(index + 1), c.x + c.w - 10, y + 5, .7f, lit ? Draw.BRASS : Draw.ASH, 1f);
         GlStateManager.popMatrix();
     }

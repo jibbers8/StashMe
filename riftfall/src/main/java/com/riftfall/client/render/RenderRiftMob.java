@@ -14,6 +14,7 @@ import net.minecraft.client.model.ModelEnderMite;
 import net.minecraft.client.model.ModelSilverfish;
 import net.minecraft.client.model.ModelSpider;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.Render;
@@ -232,26 +233,33 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         protected void renderModel(EntityRiftMob e, float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale) {
             int c = e.kind.tint;
             boolean bright = e.kind.look == MobKind.Look.BLAZE;
+            // Bosses are the one thing in the room that always has to be readable.
+            float block = OpenGlHelper.lastBrightnessX, sky = OpenGlHelper.lastBrightnessY;
+            if (e.kind.boss()) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(block, 176f), sky);
             if (bright) Draw.fullLight();
             GlStateManager.color((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 1f);
             super.renderModel(e, limbSwing, limbAmount, age, yaw, pitch, scale);
             GlStateManager.color(1f, 1f, 1f, 1f);
             if (bright) Draw.restoreLight();
+            if (e.kind.boss()) OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
         }
 
         /** Status overlay. The alpha byte is how much of the texture is kept, so a lower value is a stronger tint. */
         @Override
         protected int getColorMultiplier(EntityRiftMob e, float brightness, float partial) {
             float t = e.ticksExisted + partial;
-            if (e.flag(EntityRiftMob.F_WINDUP)) return overlay(0xFF2A10, .12f + .3f * (.5f + .5f * MathHelper.sin(t * .9f)));
-            if (e.flag(EntityRiftMob.F_FROZEN)) return overlay(0x60B8FF, .55f);
-            if (e.flag(EntityRiftMob.F_BURNING)) return overlay(0xFF7A10, .22f + .08f * MathHelper.sin(t * .5f));
-            if (e.flag(EntityRiftMob.F_CHILLED)) return overlay(0x70C8FF, .25f);
+            // The overlay ignores world light, so in a dark room it would drown the model unless it is dimmed to match.
+            float light = Math.min(1, .3f + brightness);
+            // Bosses announce a blow with their whole body and need less of it.
+            if (e.flag(EntityRiftMob.F_WINDUP)) return overlay(Draw.DANGER, light, (e.kind.boss() ? .4f : 1) * (.14f + .28f * (.5f + .5f * MathHelper.sin(t * .9f))));
+            if (e.flag(EntityRiftMob.F_FROZEN)) return overlay(0x9CCBD9, light, .55f);
+            if (e.flag(EntityRiftMob.F_BURNING)) return overlay(0xE8743B, light, .22f + .08f * MathHelper.sin(t * .5f));
+            if (e.flag(EntityRiftMob.F_CHILLED)) return overlay(0x9CCBD9, light, .25f);
             return 0;
         }
 
-        private static int overlay(int rgb, float strength) {
-            return (int) (255 * (1 - strength)) << 24 | rgb;
+        private static int overlay(int rgb, float light, float strength) {
+            return (int) (255 * (1 - strength)) << 24 | Draw.mix(0, rgb, light);
         }
     }
 

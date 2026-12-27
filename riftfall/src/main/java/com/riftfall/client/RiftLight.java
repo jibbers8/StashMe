@@ -16,7 +16,7 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 public final class RiftLight {
     /** Unlit, half lit and fully lit, for the undercroft, the casting floor and the belfry. */
     private static final float[][][] ACTS = {
-            {{.18f, .27f, .255f}, {.58f, .50f, .37f}, {1.06f, .90f, .66f}},
+            {{.25f, .35f, .33f}, {.64f, .56f, .43f}, {1.06f, .90f, .66f}},
             {{.33f, .20f, .165f}, {.70f, .45f, .30f}, {1.10f, .84f, .58f}},
             {{.31f, .36f, .47f}, {.56f, .54f, .53f}, {1.06f, .95f, .78f}},
     };

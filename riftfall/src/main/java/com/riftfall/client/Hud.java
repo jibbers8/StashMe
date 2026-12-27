@@ -135,11 +135,11 @@ final class Hud {
             Draw.fitted(m.name, 6, y, m.downed ? bar - 32 : bar, 1f, m.downed ? Draw.ASH : Draw.TALLOW);
             if (m.downed) {
                 Draw.right("DOWN", 6 + bar, y, 1f, Draw.pulse(20) > .5f ? Draw.DANGER : Draw.TALLOW);
-                Draw.bar(6, y + 10, bar, 2.5, 0, Draw.DANGER);
+                Draw.bar(6, y + 9.5, bar, 5, 0, Draw.DANGER);
                 continue;
             }
-            Draw.bar(6, y + 10, bar, 2.5, f, f > .3f ? HEALTH : Draw.DANGER);
-            if (m.shield > 0) Draw.rect(6, y + 10, bar * Math.min(1, m.shield / m.max), 1.2, 0xFF000000 | SHIELD);
+            Draw.bar(6, y + 9.5, bar, 5, f, f > .3f ? HEALTH : Draw.DANGER);
+            if (m.shield > 0) Draw.rect(7, y + 10.5, (bar - 2) * Math.min(1, m.shield / m.max), 1, 0xFF000000 | SHIELD);
         }
     }
 
@@ -172,7 +172,9 @@ final class Hud {
             shownBoss += (f - shownBoss) * Math.min(1, dt * .35f);
             ghostBoss = Math.max(f, ghostBoss - dt * .008f);
             boolean worse = s.bossPhase >= 2;
-            Draw.titleFit(s.bossName, cx, y - 2, width, .75f, worse ? Draw.mix(Draw.DANGER, Draw.TALLOW, .3f) : Draw.TALLOW, 1);
+            // Only the name: "The Sexton, still keeping the hours" is unreadable at this size.
+            int comma = s.bossName.indexOf(',');
+            Draw.titleFit(comma < 0 ? s.bossName : s.bossName.substring(0, comma), cx, y - 2, width, .75f, worse ? Draw.mix(Draw.DANGER, Draw.TALLOW, .3f) : Draw.TALLOW, 1);
             y += 12;
             float x = cx - width / 2, in = width - 4;
             Draw.bar(x, y, width, 10, ghostBoss, Draw.TALLOW);
