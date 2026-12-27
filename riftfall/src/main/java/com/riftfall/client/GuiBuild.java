@@ -234,7 +234,7 @@ final class GuiBuild extends RunPage {
     static void paintWeapon(RiftScreen g, BuildView b, float x, float y, float w, float mx, float my) {
         boolean over = mx >= x && mx < x + w && my >= y && my < y + 36;
         Draw.plate(x, y, w, 36, over);
-        Draw.text(b.cls.label, x + 36, y + 8, Draw.BRONZE_LIGHT);
+        Draw.fitted(b.cls.label, x + 36, y + 8, w - 42, 1f, Draw.BRONZE_LIGHT);
         ItemStack s = b.weapon;
         if (s == null) return;
         Draw.item(s, x + 6, y + 6, 1.5f);
