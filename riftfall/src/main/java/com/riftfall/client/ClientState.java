@@ -1,6 +1,8 @@
 package com.riftfall.client;
 
 import com.riftfall.Riftfall;
+import com.riftfall.client.weapon.Controls;
+import com.riftfall.client.weapon.WeaponFx;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
 import com.riftfall.core.PlayerClass;
@@ -48,7 +50,7 @@ public final class ClientState {
         WorldFx.clear();
     }
 
-    static float now() {
+    public static float now() {
         return tick + partial;
     }
 
@@ -105,6 +107,15 @@ public final class ClientState {
                 break;
             case Net.BEAM:
                 WorldFx.beam(t);
+                break;
+            case Net.SWING:
+                if (mc.theWorld != null) Controls.swing(t);
+                break;
+            case Net.ARMS:
+                if (mc.theWorld != null) Controls.arms(t);
+                break;
+            case Net.FX:
+                if (mc.theWorld != null) WeaponFx.show(t);
                 break;
             default:
                 Riftfall.LOG.warn("Unknown packet type " + type);

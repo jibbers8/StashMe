@@ -8,7 +8,6 @@ import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
-import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -253,16 +252,6 @@ public final class RunManager {
         rp.open(c);
     }
 
-    public static void onStaff(EntityPlayerMP p, ItemRiftWeapon item) {
-        RunPlayer rp = find(p);
-        if (rp != null && item.type == rp.build.weapon().type) Abilities.staff(rp, item);
-    }
-
-    public static void onBow(EntityPlayerMP p, int drawn) {
-        RunPlayer rp = find(p);
-        if (rp != null) Abilities.bow(rp, drawn);
-    }
-
     public static void onPacket(EntityPlayerMP p, int type, NBTTagCompound t) {
         RunPlayer rp = find(p);
         if (type == Net.ACTION) {
@@ -275,6 +264,7 @@ public final class RunManager {
             case Net.DISMISS: rp.dismiss(t.getInteger("id")); break;
             case Net.SKILL: Abilities.use(rp, t.getInteger("slot")); break;
             case Net.DASH: Abilities.dash(rp, t.getFloat("dir")); break;
+            case Net.HANDS: rp.arms.input(t); break;
             case Net.PENDING:
                 rp.choice = null;
                 rp.openPending();

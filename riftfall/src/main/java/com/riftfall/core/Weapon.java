@@ -48,7 +48,16 @@ public final class Weapon {
     }
 
     public float damage() {
-        return type.damage * (1f + .18f * level) * (1f + .08f * Math.min(rarity.ordinal(), 3));
+        return type.damage * growth();
+    }
+
+    /** What skills, burns and bleeds are worked out from. */
+    public float power() {
+        return type.power * growth();
+    }
+
+    private float growth() {
+        return (1f + .18f * level) * (1f + .08f * Math.min(rarity.ordinal(), 3));
     }
 
     public float statBonus(Stat s) {

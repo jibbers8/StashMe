@@ -3,10 +3,8 @@ package com.riftfall.run;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
-import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftMob;
-import com.riftfall.item.ItemRiftWeapon;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
@@ -342,45 +340,9 @@ final class Abilities {
         }
     }
 
-    // ---- ranged weapons
+    // ---- shots
 
-    static void staff(RunPlayer p, ItemRiftWeapon item) {
-        if (!p.standing() || p.run.time < p.nextShot) return;
-        WeaponType t = item.type;
-        p.nextShot = p.run.time + Math.max(2, Math.round(t.interval / (1 + p.attackSpeed())));
-        EntityPlayerMP e = p.entity();
-        e.swingItem();
-        float d = p.build.weapon().damage();
-        switch (t) {
-            case VOID_REPEATER:
-                shoot(p.run, p, EntityRiftBolt.Style.VOID, 1.5, RAND.nextGaussian() * 1.5, d, false);
-                sound(p.run, e, "random.click", 1.8f);
-                break;
-            case STARWAND: {
-                EntityRiftBolt b = shoot(p.run, p, EntityRiftBolt.Style.STAR, .85, 0, d, false);
-                b.homing = .16;
-                sound(p.run, e, "random.orb", 1.7f);
-                break;
-            }
-            default: {
-                EntityRiftBolt b = shoot(p.run, p, EntityRiftBolt.Style.CINDER, 1.25, 0, d, false);
-                b.splash = 1.8;
-                sound(p.run, e, "fire.ignite", 1.5f);
-            }
-        }
-    }
-
-    static void bow(RunPlayer p, int drawn) {
-        if (!p.standing()) return;
-        // Attack speed shortens the draw; an unhasted full draw takes 16 ticks.
-        float f = Math.min(1, drawn * (1 + Math.max(0, p.attackSpeed())) / 16f);
-        if (f < .2f) return;
-        EntityRiftBolt b = shoot(p.run, p, EntityRiftBolt.Style.ARROW, 1 + 1.6 * f, 0, p.build.weapon().damage() * (.3f + 1.1f * f), false);
-        if (f >= 1) b.pierce = 2;
-        sound(p.run, p.entity(), "random.bow", .8f + f * .4f);
-    }
-
-    private static EntityRiftBolt shoot(Run run, RunPlayer p, EntityRiftBolt.Style style, double speed, double spread, float damage, boolean ability) {
+    static EntityRiftBolt shoot(Run run, RunPlayer p, EntityRiftBolt.Style style, double speed, double spread, float damage, boolean ability) {
         EntityPlayerMP e = p.entity();
         double yaw = Math.toRadians(e.rotationYaw + spread), pitch = Math.toRadians(e.rotationPitch);
         EntityRiftBolt b = new EntityRiftBolt(run.world(), run, style, null, p, damage);
@@ -432,16 +394,20 @@ final class Abilities {
         run.world().playSoundAtEntity(e, s, .8f, pitch);
     }
 
-    /** The enemy closest to the crosshair, forgiving within about twelve degrees. */
-    private static EntityRiftMob lookTarget(Run run, EntityPlayerMP e, double range) {
+    /** How nearly someone is looking at an enemy: the cosine of the angle between. */
+    static double aim(EntityPlayerMP e, EntityRiftMob m) {
         Vec3 look = e.getLookVec();
+        double dx = m.posX - e.posX, dy = m.posY + m.height / 2 - e.posY - e.getEyeHeight(), dz = m.posZ - e.posZ;
+        return (dx * look.xCoord + dy * look.yCoord + dz * look.zCoord) / Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    /** The enemy closest to the crosshair, forgiving within about twelve degrees. */
+    static EntityRiftMob lookTarget(Run run, EntityPlayerMP e, double range) {
         EntityRiftMob best = null;
         double bestDot = .978;
         for (EntityRiftMob m : Combat.mobs(run)) {
-            double dx = m.posX - e.posX, dy = m.posY + m.height / 2 - e.posY - e.getEyeHeight(), dz = m.posZ - e.posZ;
-            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d > range || d < .1) continue;
-            double dot = (dx * look.xCoord + dy * look.yCoord + dz * look.zCoord) / d;
+            if (e.getDistanceToEntity(m) > range) continue;
+            double dot = aim(e, m);
             if (dot > bestDot && e.canEntityBeSeen(m)) {
                 bestDot = dot;
                 best = m;
@@ -456,7 +422,7 @@ final class Abilities {
     }
 
     /** Where the player is looking, at floor level and inside the current room. */
-    private static Vec3 lookPoint(Run run, EntityPlayerMP e, double range) {
+    static Vec3 lookPoint(Run run, EntityPlayerMP e, double range) {
         EntityRiftMob t = lookTarget(run, e, range);
         double x, z;
         if (t != null) {

@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/soul_scythe",
+  "textures": {
+    "t": "riftfall:items/soul_scythe_3",
+    "particle": "riftfall:items/soul_scythe_3"
+  }
+}

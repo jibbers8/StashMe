@@ -73,7 +73,10 @@ public class RunEvents {
     @SubscribeEvent
     public void swing(AttackEntityEvent e) {
         RunPlayer p = find(e.entityPlayer);
-        if (p != null && p.downed) e.setCanceled(true);
+        if (p == null) return;
+        // Blows are worked out in Arms. Vanilla's own attack, if anything still sends one, is just a press of the button.
+        e.setCanceled(true);
+        if (!p.downed) p.arms.tap();
     }
 
     @SubscribeEvent

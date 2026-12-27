@@ -62,6 +62,7 @@ public final class RunPlayer {
     public final String name;
     public final Build build;
     Random rand = new Random();
+    public final Arms arms = new Arms(this);
 
     int gold, rerolls, revives;
     float goldFraction;
@@ -126,7 +127,7 @@ public final class RunPlayer {
         return p != null && p.dimension == Riftfall.dimension && !p.isDead;
     }
 
-    boolean standing() {
+    public boolean standing() {
         return !downed && present();
     }
 
@@ -202,6 +203,7 @@ public final class RunPlayer {
         if (rage > 0) s += .25;
         if (veil > 0) s += .3;
         if (whirlwind > 0) s += .15;
+        s -= arms.slow();
         if (lowHealth() && build.has("adrenal_gland")) s += .25;
         return s;
     }
@@ -290,7 +292,8 @@ public final class RunPlayer {
         lastZ = p.posZ;
 
         if (!downed) Abilities.tick(this);
-        if (run.time % 10 == 0) refreshAttributes();
+        arms.tick();
+        if (run.time % 4 == 0) refreshAttributes();
         if (run.time % 20 == 0) {
             p.getFoodStats().addStats(20, .5f);
             if (!holdsWeapon(p)) setWeapon(build.weapon());

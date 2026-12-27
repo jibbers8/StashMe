@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/oathblade",
+  "textures": {
+    "t": "riftfall:items/oathblade_2",
+    "particle": "riftfall:items/oathblade_2"
+  }
+}

@@ -1,12 +1,11 @@
 package com.riftfall.run;
 
 import com.riftfall.core.Boons;
+import com.riftfall.core.Fx;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
-import com.riftfall.core.Weapon;
-import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftMob;
@@ -81,39 +80,39 @@ public final class Combat {
 
     // ---- weapon hits
 
+    /**
+     * A plain attack that did not come from a weapon's own blows, such as another mod's. It counts, but no more than once
+     * every half second on the same enemy.
+     */
     public static boolean melee(Run run, RunPlayer p, EntityRiftMob mob, float amount) {
         if (!p.standing()) return false;
-        Weapon w = p.build.weapon();
         Integer next = mob.nextHit.get(p.uuid);
         if (next != null && run.time < next) return false;
-        mob.nextHit.put(p.uuid, run.time + Math.max(2, Math.round(w.type.interval / (1 + p.attackSpeed()))));
-
-        weaponHit(run, p, mob, amount);
-        double sweep = w.type == WeaponType.WORLDSPLITTER ? 2.8 : w.type == WeaponType.SOUL_SCYTHE ? 3.4 : 0;
-        if (sweep > 0)
-            for (EntityRiftMob m : within(run, mob.posX, mob.posZ, sweep * area(p))) if (m != mob) weaponHit(run, p, m, amount * .5f);
-        if (p.build.cls == PlayerClass.VANGUARD && p.hitCount % 4 == 0) {
-            EntityPlayerMP e = p.entity();
-            Shape arc = Shape.cone(e.posX, e.posZ, e.rotationYaw, 4.5 * area(p), 60);
-            for (EntityRiftMob m : mobs(run))
-                if (m != mob && arc.contains(m.posX, m.posZ)) deal(run, p, m, amount * (1 + p.build.stat(Stat.DAMAGE)), Run.N_NORMAL);
-            run.burstShape(arc, EnumParticleTypes.CRIT);
-        }
+        mob.nextHit.put(p.uuid, run.time + 10);
+        weaponHit(run, p, mob, amount, 1);
         return true;
     }
 
     public static void boltHit(Run run, RunPlayer p, EntityRiftMob m, EntityRiftBolt b) {
         if (p == null || !p.present()) return;
         if (b.ability) abilityHit(run, p, m, b.damage);
-        else weaponHit(run, p, m, b.damage);
+        else weaponHit(run, p, m, b.damage, p.build.weapon().type.proc());
         if (b.style == EntityRiftBolt.Style.FROST) chill(run, p, m, 2);
     }
 
     public static void boltSplash(Run run, RunPlayer p, EntityRiftBolt b, EntityRiftMob direct) {
         if (p == null || !p.present()) return;
         double r = b.splash * area(p);
-        if (b.style == EntityRiftBolt.Style.FIREBALL) run.explosion(b.posX, b.posY, b.posZ);
-        else run.world().spawnParticle(EnumParticleTypes.FLAME, b.posX, b.posY, b.posZ, 14, r / 3, r / 3, r / 3, .03);
+        if (b.style == EntityRiftBolt.Style.FIREBALL) {
+            Effects.ground(run, Fx.RING, b.posX, b.posZ).size(r + .5, .8).ticks(11).color(0xE8743B).send();
+            Effects.ground(run, Fx.CRACK, b.posX, b.posZ).size(r * .7, 1).ticks(60).send();
+            Effects.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.6, 2).ticks(18).color(0xF7A63C).send();
+            Effects.at(run, Fx.SMOKE, b.posX, b.posY, b.posZ).size(1.6, 0).ticks(26).send();
+            run.world().playSoundEffect(b.posX, b.posY, b.posZ, "riftfall:gout", 1f, .7f);
+        } else {
+            Effects.at(run, Fx.BURST, b.posX, b.posY, b.posZ).size(.16 + r * .06, 2).ticks(11).color(0xF7A63C).send();
+            run.world().playSoundEffect(b.posX, b.posY, b.posZ, "riftfall:flame", .5f, .7f);
+        }
         for (EntityRiftMob m : within(run, b.posX, b.posZ, r)) {
             if (m == direct) continue;
             if (b.ability) abilityHit(run, p, m, b.damage * .8f);
@@ -121,7 +120,8 @@ public final class Combat {
         }
     }
 
-    static void weaponHit(final Run run, final RunPlayer p, final EntityRiftMob mob, float base) {
+    /** proc scales every on-hit chance, so that slow weapons light as many fires as quick ones. */
+    static void weaponHit(final Run run, final RunPlayer p, final EntityRiftMob mob, float base, float proc) {
         if (!alive(mob)) return;
         EntityPlayerMP e = p.entity();
         p.hitCount++;
@@ -141,9 +141,9 @@ public final class Combat {
         deal(run, p, mob, dealt, crit ? Run.N_CRIT : Run.N_NORMAL);
         float steal = p.build.stat(Stat.LIFESTEAL);
         if (steal > 0) p.heal(Math.min(dealt * steal, 4), true);
-        p.charge(1.1f);
+        p.charge(1.1f * proc);
         if (p.build.has("berserk_mask")) p.mask = Math.min(15, p.mask + 1);
-        onHit(run, p, mob, dealt, crit);
+        onHit(run, p, mob, dealt, crit, proc);
 
         if (p.build.owns("overload") && p.hitCount % 8 == 0) {
             run.bolt(mob.posX, mob.posZ);
@@ -162,7 +162,6 @@ public final class Combat {
                     if (alive(mob) && p.present()) deal(run, p, mob, dealt * p.build.value("echoes"), Run.N_NORMAL);
                 }
             });
-        if (p.build.weapon().type == WeaponType.GRAVEHAMMER && !mob.kind.boss()) mob.stunTicks = Math.max(mob.stunTicks, 12);
         if (p.build.owns("colossus") && dealt > 10 && !mob.kind.boss()) mob.stunTicks = Math.max(mob.stunTicks, 10);
         if (mob.frozenTicks > 0 && p.build.owns("glacier")) p.addShield(1, e.getMaxHealth() / 2);
     }
@@ -175,12 +174,12 @@ public final class Combat {
         if (crit) amount *= critMultiplier(p);
         deal(run, p, mob, amount, crit ? Run.N_CRIT : Run.N_NORMAL);
         if (p.build.owns("pyre_heart")) burn(run, p, mob, Math.round(p.build.value("pyre_heart")), amount);
-        onHit(run, p, mob, amount, crit);
+        onHit(run, p, mob, amount, crit, 1);
     }
 
     /** Baseline for abilities and status effects: they scale with the weapon in hand. */
     static float power(RunPlayer p) {
-        return p.build.weapon().damage() * (p.build.weapon().type.kind == WeaponType.Kind.MELEE ? 1f : 1.15f);
+        return p.build.weapon().power();
     }
 
     /** Sum of every damage bonus that applies to this target. Bonuses add together, then crits multiply. */
@@ -219,12 +218,12 @@ public final class Combat {
         return (p.posX - m.posX) * -Math.sin(r) + (p.posZ - m.posZ) * Math.cos(r) < -.3;
     }
 
-    private static void onHit(Run run, RunPlayer p, EntityRiftMob m, float dealt, boolean crit) {
-        if (p.build.cls == PlayerClass.PYROMANCER || roll(p, Stat.BURN_CHANCE)) burn(run, p, m, 1, dealt);
-        if (roll(p, Stat.CHILL_CHANCE)) chill(run, p, m, 1);
-        if (roll(p, Stat.BLEED_CHANCE)) bleed(run, p, m);
-        if (roll(p, Stat.MARK_CHANCE)) m.hexTicks = 120;
-        if (roll(p, Stat.CHAIN_CHANCE) || m.hexTicks > 0 && p.build.owns("event_horizon")) chain(run, p, m, dealt * .5f, 2);
+    private static void onHit(Run run, RunPlayer p, EntityRiftMob m, float dealt, boolean crit, float proc) {
+        if (p.build.cls == PlayerClass.PYROMANCER && (proc >= 1 || RAND.nextFloat() < proc) || roll(p, Stat.BURN_CHANCE, proc)) burn(run, p, m, 1, dealt);
+        if (roll(p, Stat.CHILL_CHANCE, proc)) chill(run, p, m, 1);
+        if (roll(p, Stat.BLEED_CHANCE, proc)) bleed(run, p, m);
+        if (roll(p, Stat.MARK_CHANCE, proc)) m.hexTicks = 120;
+        if (roll(p, Stat.CHAIN_CHANCE, proc) || m.hexTicks > 0 && p.build.owns("event_horizon")) chain(run, p, m, dealt * .5f, 2);
         if (crit && p.build.owns("cold_snap") && RAND.nextFloat() < p.build.value("cold_snap")) freeze(run, p, m);
         if (crit && m.bleedTicks > 0 && p.build.owns("hemorrhage")) {
             deal(run, p, m, dealt * p.build.value("hemorrhage"), Run.N_BLEED);
@@ -232,8 +231,8 @@ public final class Combat {
         }
     }
 
-    private static boolean roll(RunPlayer p, Stat s) {
-        float c = p.build.stat(s);
+    private static boolean roll(RunPlayer p, Stat s, float proc) {
+        float c = p.build.stat(s) * proc;
         return c > 0 && RAND.nextFloat() < c;
     }
 
@@ -395,6 +394,7 @@ public final class Combat {
         if (p.invuln > 0) return true;
         if (src.getEntity() instanceof EntityPlayerMP) return true;
         if (!(src instanceof RiftDamage) || p.entity().hurtResistantTime > 10) return false;
+        if (p.arms.parry(src)) return true;
         if (RAND.nextFloat() < p.build.stat(Stat.DODGE)) {
             run.number(p.entity().posX, p.entity().posY + 2, p.entity().posZ, 0, Run.N_DODGE);
             p.entity().hurtResistantTime = 14;
@@ -405,7 +405,7 @@ public final class Combat {
 
     static float incoming(Run run, RunPlayer p, DamageSource src, float amount) {
         EntityPlayerMP e = p.entity();
-        amount *= 1 - p.build.stat(Stat.ARMOR);
+        amount *= (1 - p.build.stat(Stat.ARMOR)) * p.arms.softened(src);
         if (p.stillTicks > 8) amount *= 1 - p.build.value("bastion");
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
         p.mask = 0;
