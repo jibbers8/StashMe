@@ -46,7 +46,7 @@ final class Hints {
         walked += Math.abs(mc.thePlayer.posX - lastX) + Math.abs(mc.thePlayer.posZ - lastZ) < 3 ? Math.abs(mc.thePlayer.posX - lastX) + Math.abs(mc.thePlayer.posZ - lastZ) : 0;
         lastX = mc.thePlayer.posX;
         lastZ = mc.thePlayer.posZ;
-        swung |= mc.thePlayer.isSwingInProgress || mc.thePlayer.isUsingItem();
+        swung |= mc.currentScreen == null && (mc.gameSettings.keyBindAttack.isKeyDown() || mc.gameSettings.keyBindUseItem.isKeyDown());
         if (owed && s.pending == 0) learn(REWARD);
         owed = s.pending > 0;
         fought |= s.fight;
