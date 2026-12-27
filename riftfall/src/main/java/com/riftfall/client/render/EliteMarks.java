@@ -42,8 +42,9 @@ final class EliteMarks {
                 MARKS.put(t, new MobMesh("mark_" + n));
             }
             boolean bright = t == EliteTrait.MOLTEN || t == EliteTrait.VAMPIRIC || t == EliteTrait.SPLITTING || t == EliteTrait.PHASING;
-            float pulse = t == EliteTrait.VAMPIRIC ? .55f + .45f * Math.max(0, MathHelper.sin(age * .25f)) : t == EliteTrait.PHASING ? .35f + .3f * MathHelper.sin(age * .11f) : t == EliteTrait.SHIELDED && !e.flag(EntityRiftMob.F_SHIELD) ? 0 : .9f;
+            float pulse = t == EliteTrait.VAMPIRIC ? .55f + .45f * Math.max(0, MathHelper.sin(age * .25f)) : t == EliteTrait.PHASING ? .6f + .3f * MathHelper.sin(age * .11f) : t == EliteTrait.SHIELDED && !e.flag(EntityRiftMob.F_SHIELD) ? 0 : .9f;
             over(body, SKINS.get(t), left * pulse, bright, t == EliteTrait.PHASING ? age * .2f : 0);
+            if (t == EliteTrait.PHASING) late(body, left, age);
             if (t == EliteTrait.SHIELDED && !e.flag(EntityRiftMob.F_SHIELD)) continue;
             fix(body, MARKS.get(t), e, t, age);
         }
@@ -82,6 +83,20 @@ final class EliteMarks {
             Draw.restoreLight();
         }
         GlStateManager.depthMask(true);
+        GlStateManager.color(1, 1, 1, 1);
+        GlStateManager.disableBlend();
+    }
+
+    /** A second, fainter body that is never quite where the first one is. */
+    private static void late(MobMesh body, float strength, float age) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(body.texture);
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.color(.72f, .66f, .95f, .4f * strength);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(4.5f * MathHelper.sin(age * .13f), -.6f, 2.5f * MathHelper.cos(age * .17f));
+        body.draw(false);
+        GlStateManager.popMatrix();
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.disableBlend();
     }

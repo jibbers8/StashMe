@@ -410,7 +410,10 @@ public class MobBrain {
                 run.hitPlayers(mob, Shape.circle(mob.posX, mob.posZ, 3.2), mob.damage, .7);
                 for (EntityRiftMob m : fight.mobs())
                     if (m != mob && m.kind != MobKind.ANCHOR && m.getDistanceToEntity(mob) < 3.2) m.hurtDirect(null, mob.damage * 1.6f);
-                run.explosion(mob.posX, mob.posY + 1, mob.posZ);
+                sound("random.explode", .7f, 1.5f);
+                own("mob.gurgle", 1.2f, .8f);
+                world().spawnParticle(EnumParticleTypes.WATER_SPLASH, mob.posX, mob.posY + .8, mob.posZ, 40, 1d, .5, 1d, .2);
+                world().spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, mob.posX, mob.posY + .8, mob.posZ, 22, .9, .4, .9, .12);
                 mob.hurtDirect(null, 1e6f);
             }
         });
@@ -608,8 +611,11 @@ public class MobBrain {
             @Override
             void land() {
                 run.hitPlayers(mob, Shape.circle(mob.posX, mob.posZ, 3.3), mob.damage, .6);
-                run.explosion(mob.posX, mob.posY + .5, mob.posZ);
+                sound("random.explode", .9f, .9f);
+                own("mob.shatter", 1, .7f);
                 world().spawnParticle(EnumParticleTypes.LAVA, mob.posX, mob.posY + .5, mob.posZ, 24, 1d, .3, 1d, 0d);
+                world().spawnParticle(EnumParticleTypes.FLAME, mob.posX, mob.posY + .5, mob.posZ, 40, .5, .3, .5, .16);
+                world().spawnParticle(EnumParticleTypes.SMOKE_LARGE, mob.posX, mob.posY + .7, mob.posZ, 20, .8, .3, .8, .05);
                 run.fireZone(null, mob.posX, mob.posZ, 2.5, 80, mob.damage * .25f);
                 mob.hurtDirect(null, 1e6f);
             }

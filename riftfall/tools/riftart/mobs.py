@@ -1073,12 +1073,12 @@ def molten(m, crown, back, side):
 @mark
 def swift(m, crown, back, side):
     # Bell ringers' ribbons, tied on tight.
-    gold, pale = cloth(ramp("#4a3a10", "#7d6420", "#b39536", "#e0c25a", "#f4e6a0"), long=8), cloth(LINEN, long=8)
+    gold, pale = cloth(ramp("#6a5418", "#a08030", "#d0ae44", "#e9cf5b", "#fff2b0"), long=8), cloth(LINEN, long=8)
     for p, at in ((crown, [(0, .6, 0)]), (back, [(-1.6, 3, .4), (1.6, 3, .4)]), (side, [(-.4, 2.6, 0)])):
         for i, (x, y, z) in enumerate(at):
-            p.box(gold, (x, y, z), (2, 1.5, 1.5), rot=(0, 0, .3))
-            for k, (dx, ln) in enumerate(((-.7, 11), (.7, 8.4))):
-                p.sheet(gold if k == 0 else pale, (x + dx, y - ln / 2, z + .5 + k * .5), (1.5, ln), rot=(.10, 0, dx * .12))
+            p.box(gold, (x, y, z), (3, 2, 2), rot=(0, 0, .3))
+            for k, (dx, ln) in enumerate(((-1, 13), (1, 10))):
+                p.sheet(gold if k == 0 else pale, (x + dx, y - ln / 2, z + .5 + k * .5), (2.2, ln), rot=(.10, 0, dx * .12))
 
 
 @mark
@@ -1202,11 +1202,11 @@ def skins():
     blood = ramp("#3a0a0a", "#7a1a18", "#c23b3b", "#e8786a")
     skin("vampiric", blood, 1 - crack / 3, (crack < 1.5) * .95 * (broad > .35))
     skin("molten", ramp("#5a1a08", "#b8431a", "#e8743b", "#f7b25a", "#ffe9b0"), 1 - crack / 2.4, (crack < 1.9) * (broad > .28))
-    skin("swift", ramp("#6a5418", "#b39536", "#e9cf5b", "#fff2b0"), fine, ((np.mgrid[0:256, 0:256].sum(0) % 16 < 2) & (broad > .5)) * .7)
+    skin("swift", ramp("#6a5418", "#b39536", "#e9cf5b", "#fff2b0"), fine, ((np.mgrid[0:256, 0:256].sum(0) % 12 < 2) & (broad > .42)) * .9)
     skin("shielded", LEAD, .5 + grit * .3, (small < 1) * .85)
     skin("splitting", ramp("#39481c", "#5f7a2e", "#9db85f", "#e6f2b8"), 1 - crack / 2.2, (crack < 1.1) * (broad > .45))
     rime = broad * .6 + fine * .3 + grit * .25
-    skin("frigid", COLD, .25 + rime * .6, np.where(rime > .56, .8, np.where(grit > .8, .45, 0)))
+    skin("frigid", COLD, .02 + rime * .62, np.where(rime > .61, .82, np.where(grit > .8, .5, 0)))
     skin("phasing", ramp("#2c2840", "#5a5280", "#8a7bb0", "#c9c0e4"), fine, np.where(broad * .7 + fine * .3 > .5, .75, .1))
     skin("brutal", ramp("#140c08", "#2c1810", "#5c2f1a", "#9d6238"), grit, np.where(broad * .6 + fine * .4 > .54, .75, 0))
     smoke = wrapped(64, 7) * .5 + broad * .3 + fine * .2
