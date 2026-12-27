@@ -178,7 +178,7 @@ final class GuiAltar extends Page {
     void content(float mx, float my) {
         Menu m = Menu.now;
         bronze(m.bronze);
-        if (Flow.address != null) Draw.right("Friends join at " + Flow.address, W / 2f + 62, 25, .9f, Draw.TALLOW);
+        if (Flow.address != null) Draw.right("Friends on your network join at " + Flow.address, W / 2f + 62, 25, .9f, Draw.TALLOW);
         names();
         PlayerClass c = viewed;
         boolean own = m.owned(c);

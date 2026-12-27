@@ -100,7 +100,7 @@ final class GuiSummary extends RiftScreen {
         com.riftfall.client.stage.TradeHall h = Page.hall();
         h.portrait = true;
         h.tick(step, c, -1, 1 << c | (Menu.now == null ? 7 : Menu.now.open()));
-        h.draw((float) mc.displayWidth / mc.displayHeight, .3f, 0);
+        h.draw((float) mc.displayWidth / mc.displayHeight, 0, 0);
         Draw.begin();
         Draw.gradient(0, 0, width, 56 * s, Draw.argb(Draw.SOOT, .9f), Draw.argb(Draw.SOOT, .9f), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, 0));
     }
