@@ -38,7 +38,7 @@ public final class WorldFx {
         boolean round, landed, own;
         double x, y, z;
         GroundMesh mesh;
-        int start, ticks, color;
+        int start, ticks, color, owner;
     }
 
     private static final class Number {
@@ -95,6 +95,7 @@ public final class WorldFx {
         g.own = t.getBoolean("own");
         g.color = g.own ? t.getInteger("color") : Draw.DANGER;
         g.start = ClientState.tick;
+        g.owner = t.hasKey("id") ? t.getInteger("id") : -1;
         TELEGRAPHS.add(g);
     }
 
@@ -186,6 +187,11 @@ public final class WorldFx {
         for (int i = TELEGRAPHS.size() - 1; i >= 0; i--) {
             Telegraph g = TELEGRAPHS.get(i);
             int age = ClientState.tick - g.start;
+            Entity by = g.landed || g.owner < 0 ? null : mc.theWorld.getEntityByID(g.owner);
+            if (by instanceof EntityRiftMob && ((EntityRiftMob) by).brokenOff()) {
+                TELEGRAPHS.remove(i);
+                continue;
+            }
             if (!g.landed && age >= g.ticks) {
                 g.landed = true;
                 strikePose(mc, g);

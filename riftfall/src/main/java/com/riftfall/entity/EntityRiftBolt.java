@@ -20,7 +20,7 @@ import java.util.Set;
 /** Every projectile, from either side. Exactly one of mobOwner and playerOwner is set on the server. */
 public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData {
     public enum Style {
-        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0xB050FF, .20f), FROST(0x80E0FF, .18f), STAR(0xFFF0A0, .16f), CINDER(0xFFB050, .16f), FIREBALL(0xFF5010, .45f);
+        ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0x9CCBD9, .20f), FROST(0x80E0FF, .18f), STAR(0xFFF0A0, .16f), CINDER(0xFFB050, .16f), FIREBALL(0xFF5010, .45f);
 
         public final int color;
         public final float size;

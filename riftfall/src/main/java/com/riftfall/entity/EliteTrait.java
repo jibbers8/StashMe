@@ -1,14 +1,14 @@
 package com.riftfall.entity;
 
 public enum EliteTrait {
-    VAMPIRIC("Vampiric", 0xE0304A),
-    MOLTEN("Molten", 0xFF6B2C),
-    SWIFT("Swift", 0xFFE74A),
-    SHIELDED("Shielded", 0x5AA9FF),
-    SPLITTING("Splitting", 0x57D04A),
-    FRIGID("Frigid", 0x7FE3FF),
+    VAMPIRIC("Vampiric", 0xC23B3B),
+    MOLTEN("Molten", 0xE8743B),
+    SWIFT("Swift", 0xE9CF5B),
+    SHIELDED("Shielded", 0x8FC2AE),
+    SPLITTING("Splitting", 0x9DB85F),
+    FRIGID("Frigid", 0x9CCBD9),
     PHASING("Phasing", 0x8A7BB0),
-    BRUTAL("Brutal", 0xFF9A2E);
+    BRUTAL("Brutal", 0xD08A3C);
 
     public final String label;
     public final int color;

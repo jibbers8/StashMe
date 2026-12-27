@@ -224,7 +224,8 @@ public final class Run {
 
     void enterFloor(int n) {
         while (!toClear.isEmpty()) RoomBuilder.clear(world(), toClear.poll());
-        if (layout != null) for (Room r : layout.rooms) toClear.add(centerOf(r));
+        // Floors take turns between two sites. On the same site again, building replaces what stood there and must not be swept away after.
+        if (layout != null && (n - floor) % 2 != 0) for (Room r : layout.rooms) toClear.add(centerOf(r));
         toBuild.clear();
         tasks.clear();
         zones.clear();
@@ -764,6 +765,7 @@ public final class Run {
         t.setInteger("color", color);
         // Nobody needs to run from their own side's blow.
         t.setBoolean("own", by == null);
+        if (by != null) t.setInteger("id", by.getEntityId());
         for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
         later(ticks, new Runnable() {
             @Override

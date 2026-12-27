@@ -55,6 +55,11 @@ Bosses, none of which has a face:
 - **The Founder** poured the bell, and himself after it. A clay mould walking on three iron legs, with a ladle on a crane.
 - **The Tongue** is the bell's own clapper, a long time alone. It hangs from a rope and moves by swinging.
 
+Enemies are things the tower had lying about, up and doing what they were for: a sentry box, a tomb lid, a wheelbarrow, a
+barrel, a mould, a counterweight. Each has its own outline, its own way of getting about and its own way of ending, and has to
+be told apart by outline and movement alone at fifteen blocks. Light on a body marks where it is dangerous. Elite traits are
+worn: something growing on it, and something wrong with its surface.
+
 ## Interface
 - **Frames** are cast bronze: a heavy moulded border, gone green in the recesses, over slate. Corners carry a cast rivet, not
   a flourish.
@@ -98,5 +103,12 @@ Blocks (code side is `BlockBronze`, `BlockProp`):
   (hangs from the block above, about 14px wide), `great_bell` (one model reaching the 1.8 limit of -16..32 on each axis,
   hanging, mouth at the bottom), `coffin` (upright, leaning, full block tall), `mould` (squat clay bell mould, 14px wide, 16px tall),
   `crack` (fractured floor overlay), `handbells` (three, dropped), `shards` (big curved pieces of broken bell).
+
+`entity/`: `<id>.png`, `<id>_glow.png` (drawn at full light) and the mesh `models/entity/<id>.json`, one set for each
+`MobKind` and each `EliteTrait`. All three come from `tools/riftart/mobs.py` and `bosses.py`, where bodies are built from
+boxes, turned shapes and ropes at two pixels to the unit and painted by material (`stuff.py`). The game moves parts by name,
+in `client/render/Act1Mobs` to `Act3Mobs` and `Bosses`, so a part renamed in one has to be renamed in the other.
+
+`sounds/mob/`: made by `tools/make_voices.py`.
 
 `sounds/`: `bell` (one strike, C5, pitch-shifted for the others), `toll` (the great bell), `crack` (a bell breaking), `rope`.
