@@ -1,21 +1,27 @@
-"""The sheet behind the title, the class page and the costumes: a 16x16 grid of 32px materials on 512x512.
+"""The sheet behind the title, the class page, the way down and the workers' clothes, on 512x512.
 
-Two texels to a sixteenth of a block, twice as fine as a skin. Boxes are cut from the four corners of a tile, as on the
-boss sheets, so whatever is drawn along the edge of a tile lands on the edge of every box. Cloth and hide are grey and get
-their dye from the vertex colour. The order of TILES is the order of com.riftfall.client.Tile.
+Two rows of 64px surfaces, most of them the city's own from city.py, then rows of 32px materials. Rooms use sixteen pixels to a block; a
+costume uses two to a sixteenth, as the mobs do. Cloth, hide, leaf and petal are grey and take their dye from the vertex colour. The order
+of SURFACES and then TILES is the order of com.riftfall.client.stage.Tile.
 """
 import math
 import random
 
 from PIL import Image
 
-from .common import (BONE, BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, OAK, ROCK, VERD, Canvas, Noise, clamp, fractal, mix, pick,
-                     ramp, rgb, save, voronoi)
+from . import city
+from .city import BARK, CERAMIC, COPPER, FLESH, JOINT, LEAFY, SHADE
+from .common import FIRE, INK, IRON, OAK, VERD, Canvas, Noise, clamp, fractal, mix, pick, ramp, rgb, save, voronoi
 
-T = 32
+T, BIG = 32, 64
 GREY = ramp("#4d4d4d", "#6e6e6e", "#8c8c8c", "#a6a6a6", "#bebebe", "#d6d6d6", "#efefef")
-HEMP = ramp("#231b12", "#43351f", "#6b573c", "#978059", "#c4ab7c")
-TILES = []
+AMBER = ramp("#3a1c0c", "#7c3c14", "#c06c20", "#eca040", "#ffd880", "#fff4cc")
+SURFACES, TILES = [], []
+
+
+def surface(fn):
+    SURFACES.append(fn)
+    return fn
 
 
 def tile(fn):
@@ -36,95 +42,58 @@ def edge(x, y):
     return d, x == d or y == d and x != T - 1 - d
 
 
-# ---------------------------------------------------------------- places
+# ---------------------------------------------------------------- surfaces, 64px
 
-@tile
-def flag():
-    n, m = grain("flag"), Noise("mflag2", T, 2)
-    r = ROCK
-
-    def f(x, y):
-        # Two worn slabs and a half, the joints a little crooked.
-        j = int(2 * n(x, 5))
-        row = y < 17 + j
-        cut = 20 + int(2 * n(3, y)) if row else 9 + int(2 * n(9, y))
-        if y in (0, 17 + j) or x == cut:
-            return r[0]
-        v = .46 + (n(x, y) - .5) * .8 + (m(x, y) - .5) * .18
-        if y in (1, 18 + j) or x == cut + 1:
-            v += .16
-        if y in (31, 16 + j) or x == cut - 1:
-            v -= .16
-        return pick(r[1:], v)
-    return Canvas(T).each(f)
+for _fn in (city.wall, lambda: city.wall(.66), city.plain, city.pillar, city.trunk, city.canopy, city.floor, city.overgrown, city.deck, city.metal,
+            city.skin, city.growth, city.vault, city.cornice):
+    SURFACES.append(_fn)
 
 
-def coursed(seed, r, courses, moss=0.0, wide=16):
-    n, m, s = grain(seed), Noise("mg" + seed, T, 4), rnd(seed)
-    tones = [[s.random() * .24 - .12 for _ in range(4)] for _ in range(courses)]
-    h = T // courses
+@surface
+def glazed():
+    """White tiles, as a depot has, crazed and a little green at the joints. A few have come off, and what is behind is not wall."""
+    n, f, r = fractal("glz", BIG, (16, 8, 4), (3, 2, 1)), Noise("glzf", BIG, 2), rnd("glazed")
+    gone = {(r.randrange(4), r.randrange(8)) for _ in range(4)}
+    tone = {}
 
-    def f(x, y):
-        c, yy = y // h, y % h
-        xx = (x + (wide // 2 if c % 2 else 0) + 3 * c) % T
-        k, xx = xx // wide, xx % wide
-        if yy == 0 or xx == 0:
-            return r[0]
-        v = .44 + tones[c][k] + (n(x, y) - .5) * .7
-        if yy == 1 or xx == 1:
-            v += .15
-        if yy == h - 1 or xx == wide - 1:
-            v -= .14
-        if moss and n(x + 7, y) + .25 * (yy / float(h)) > 1 - moss and m(x, y) > .35:
-            return pick(VERD[:5], v)
-        return pick(r[1:], v)
-    return Canvas(T).each(f)
-
-
-@tile
-def wall():
-    return coursed("wall", ROCK, 4)
+    def g(x, y):
+        row = y // 8
+        xx = (x + (8 if row % 2 else 0)) % BIG
+        k = (xx // 16, row)
+        a, b = xx % 16, y % 8
+        if a == 0 or b == 0:
+            return mix(CERAMIC[1], LEAFY[2], .6) if n(x, y) > .58 else CERAMIC[1]
+        if k in gone:
+            return pick(FLESH, clamp(.42 + (f(x, y // 3) - .5) * .5 - (.25 if b == 1 or a == 1 else 0), .02, .8))
+        t = tone.setdefault(k, r.random() * .16 - .08)
+        v = .74 + t + (n(x, y) - .5) * .34 + (.16 if a == 1 or b == 1 else -.16 if a == 15 or b == 7 else 0)
+        return pick(CERAMIC, clamp(v, .05, .98))
+    return Canvas(BIG).each(g)
 
 
-@tile
-def wall_wet():
-    return coursed("wallw", ROCK, 4, .46)
+@surface
+def setts():
+    """The avenue: small square stones laid in fans by somebody who cared, with moss keeping the lines."""
+    n, f = fractal("set", BIG, (16, 8, 4), (3, 2, 1)), Noise("setf", BIG, 2)
+
+    def g(x, y):
+        yy = (y + int(3 * math.sin(x * math.pi / 16))) % BIG
+        row = yy // 8
+        a, b = (x + (4 if row % 2 else 0)) % 8, yy % 8
+        if a == 0 or b == 0:
+            return pick(LEAFY, clamp(.12 + n(x, y) * .5, 0, .9))
+        t = ((x + (4 if row % 2 else 0)) // 8 * 7 + row * 5) % 9 / 9. * .22 - .11
+        return pick(CERAMIC, clamp(.42 + t + (n(x, y) - .5) * .4 + (f(x, y) - .5) * .2 + (.14 if a == 1 or b == 1 else -.12 if a == 7 or b == 7 else 0), .05, .9))
+    return Canvas(BIG).each(g)
 
 
-@tile
-def brick():
-    return coursed("brick", ramp("#120c0a", "#2a1712", "#40231a", "#573124", "#6d4030", "#82513d"), 4)
+# ---------------------------------------------------------------- the city's materials, 32px
 
-
-@tile
-def oak():
-    n, m = Noise("moak", T, 4), Noise("moak2", T, 2)
-
-    def f(x, y):
-        b, xx = x // 8, x % 8
-        if xx == 0:
-            return OAK[0]
-        v = .42 + (b * 7 % 5 - 2) * .05 + (n(x * 3, y // 3 + b * 9) - .5) * .6 + (m(x * 5, y // 2) - .5) * .25
-        return pick(OAK[1:], v + (.14 if xx == 1 else -.12 if xx == 7 else 0))
-    c = Canvas(T).each(f)
-    for x, y in ((3, 3), (12, 28), (20, 4), (28, 27)):
-        c.set(x, y, IRON[1]).set(x + 1, y, IRON[4])
-    return c
-
-
-@tile
-def timber():
-    n, m = Noise("mtim", T, 4), Noise("mtim2", T, 2)
-
-    def f(x, y):
-        d, lit = edge(x, y)
-        v = .4 + (n(x // 3, y * 3) - .5) * .6 + (m(x // 2, y * 5) - .5) * .3
-        return pick(OAK, v + (.2 if d == 0 and lit else -.2 if d == 0 else 0))
-    c = Canvas(T).each(f)
-    for x in range(6, 25):
-        if (x * 7) % 11 < 8:
-            c.set(x, 13 + (x // 9), OAK[0])
-    return c
+SWATCH = dict(LEAF=0, BLADE=1, SOLAR=2, PETAL=3, STEM=5, FLESH=6, CERAMIC=7, COPPER=8, GLASS=9, MOSS=11, TOOTH=12, CABLE=13, WOOD=16, FERN=18, GRASS=19,
+              IVY=20, GULLET=21, POD=23, HIVE=27, HONEY=28, RUST=30, DARK=31, PANE=32, PANE_DARK=33, SIGN=34, VERDIGRIS=36, SLATE=37, BARK=38, SAP=40, SHELF=41)
+CITY = sorted(SWATCH, key=SWATCH.get)
+for _k in CITY:
+    TILES.append(city.SWATCHES[SWATCH[_k]])
 
 
 @tile
@@ -137,208 +106,205 @@ def iron():
     return Canvas(T).each(f)
 
 
-def bronze_tile(seed, metal, stain, amount):
-    n = grain(seed)
+@tile
+def rings():
+    """A limb, cut across. The middle is not wood any more."""
+    n = grain("rings")
+    w = ramp("#5a3a1e", "#80582e", "#a87c46", "#cba264", "#e2c48a")
+
+    def f(x, y):
+        dx, dy = x - 15.5, y - 16.5
+        d = math.hypot(dx, dy) * (1 + .06 * math.sin(math.atan2(dy, dx) * 3)) + n(x, y) * 1.6
+        if d > 15.2:
+            return pick(BARK, .3 + n(x, y) * .6)
+        if d < 2.6:
+            return "#c03a2c" if d > 1.2 else "#ff9a5a"
+        if abs(math.atan2(dy, dx) - .5) < .07 and d > 6:
+            return w[0]
+        return w[int(clamp(4.4 - (d % 2.6) * 1.05 - (.8 if d < 5 else 0), 0, 4))]
+    return Canvas(T).each(f)
+
+
+@tile
+def foliage():
+    """Small leaves, packed. Nothing behind them shows."""
+    r = rnd("foliage")
+    c = Canvas(T).each(lambda x, y: LEAFY[0])
+    for k in range(90):
+        x, y, t = r.randrange(T), r.randrange(T), .2 + k / 90. * .55 + r.uniform(-.12, .12)
+        for i, row in enumerate((".ab.", "aabb", "aabc", ".bc.")):
+            for j, ch in enumerate(row):
+                if ch != ".":
+                    c.set((x + j) % T, (y + i) % T, pick(LEAFY, clamp(t + {"a": .14, "b": 0, "c": -.16}[ch], .02, .98)))
+    return c
+
+
+@tile
+def comb():
+    """Open comb, cells eight wide, some of them full."""
+    r = rnd("comb")
+    full = {(i, j): r.random() for i in range(4) for j in range(6)}
+    wax = ramp("#6a3c12", "#98601e", "#c88a30", "#e8b44e")
+
+    def f(x, y):
+        j = y // 6 % 6
+        xx = (x + (4 if j % 2 else 0)) % T
+        a, b, k = xx % 8, y % 6, full[(xx // 8, j)]
+        if a in (0, 7) and b in (0, 5) or b == 0:
+            return wax[3 if b == 0 else 2]
+        if a == 0 or a == 7:
+            return wax[2 if a else 3]
+        if k > .55:
+            return pick(AMBER[1:], clamp(.35 + k * .4 + (.2 if b == 1 else -.1 if b == 5 else 0) + (.2 if a == 2 and b == 2 else 0), 0, .95))
+        return "#2a1406" if b > 1 else "#3e200a"
+    return Canvas(T).each(f)
+
+
+@tile
+def porcelain():
+    """Insulator glaze, in ribs: brown where it is thin."""
+    def f(x, y):
+        k = y % 5
+        v = (.95, .8, .62, .4, .14)[k] - (.16 if x in (0, 31) else 0) + (.06 if x < 8 else 0)
+        return pick(ramp("#4a3a30", "#7e776a", "#a9a797", "#c9cabb", "#e6e8da", "#fbfcf0"), clamp(v, 0, .98))
+    return Canvas(T).each(f)
+
+
+@tile
+def iris():
+    """The city looking. Twenty eight across, for something the size of a house."""
+    n = grain("iris")
+
+    def f(x, y):
+        dx, dy = x - 15.5, y - 15.5
+        d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+        if d < 4.6:
+            return "#0a0806"
+        if d < 5.8:
+            return "#5a200c"
+        if d < 14.2:
+            ray = (math.floor(a / math.pi * 17) % 2) * .13 + (n(x, y) - .5) * .3
+            return pick(AMBER, clamp(.86 - (d - 5.8) * .052 + ray, .1, .98))
+        return "#2a120a" if d < 15.6 else None
+    return Canvas(T).each(f).rect(9, 8, 12, 11, "#fff8dc").rect(20, 21, 21, 22, "#ffe2a0")
+
+
+@tile
+def seeds():
+    """The disc of a flower: seeds in their two spirals, the way a flower counts."""
+    c = Canvas(T).each(lambda x, y: "#2a1509" if (x + y) % 3 else "#381d0c")
+    for k in range(150):
+        r, a = 1.32 * math.sqrt(k), k * 2.39996
+        x, y = int(round(15.5 + r * math.cos(a))), int(round(15.5 + r * math.sin(a)))
+        c.set(x, y, AMBER[2 if k % 5 else 3]).set(x + 1, y, AMBER[1])
+    return c
+
+
+@tile
+def lens():
+    """A lamp's glass, lit, in panes."""
+    def f(x, y):
+        a, b = x % 8, y % 8
+        d = max(abs(x - 15.5), abs(y - 15.5)) / 16
+        if a == 0 or b == 0:
+            return AMBER[2]
+        return pick(AMBER[3:], clamp(1 - d * .8 + (.2 if a == 1 or b == 1 else 0), 0, .98))
+    return Canvas(T).each(f)
+
+
+@tile
+def signal():
+    """Signal red with one white bar, enamel, chipped to the iron."""
+    n = grain("signal")
 
     def f(x, y):
         d, lit = edge(x, y)
-        v = n(x, y)
-        t = .52 + (v - .5) * .6 + (.3 if d == 0 and lit else -.25 if d == 0 else 0)
-        return pick(stain, t) if v < amount + (.12 if d in (1, 2) else 0) else pick(metal, t)
+        if n(x, y) > .77:
+            return pick(IRON[1:5], n(y, x))
+        v = .55 + (n(x, y) - .5) * .4 + (.25 if d == 0 and lit else -.25 if d == 0 else 0)
+        return pick(CERAMIC[3:], v) if 13 <= y <= 18 else pick(ramp("#5a1712", "#8a261b", "#b83a28", "#d6563c"), v)
     return Canvas(T).each(f)
 
 
 @tile
-def bronze():
-    return bronze_tile("bz", BRONZE, VERD, .3)
-
-
-@tile
-def green():
-    return bronze_tile("gr", BRONZE, VERD, .62)
-
-
-@tile
-def brass():
-    return bronze_tile("br", BRIGHT, BRONZE, .2)
-
-
-@tile
-def band():
-    """A cast inscription: one row of letters between two beads. Reads as writing, says nothing."""
-    s = rnd("band")
-    c = bronze_tile("bd", BRONZE, VERD, .42)
-    c.rect(0, 0, 31, 1, BRIGHT[3]).rect(0, 2, 31, 2, BRONZE[0]).rect(0, 29, 31, 30, BRIGHT[3]).rect(0, 31, 31, 31, BRONZE[0])
-    c.rect(0, 9, 31, 23, BRONZE[1])
-    for i in range(4):
-        x0 = i * 8 + 1
-        rows = [[1 if s.random() < .62 else 0 for _ in range(3)] for _ in range(6)]
-        for y, row in enumerate(rows):
-            for x, on in enumerate(row + [row[0]]):
-                if on or x == 0:
-                    c.rect(x0 + x, 10 + y * 2, x0 + x, 11 + y * 2, BRIGHT[4 if y < 3 else 3])
-        c.rect(x0 + 5, 16, x0 + 5, 17, BRIGHT[2])
-    return c
-
-
-@tile
-def fracture():
-    """Fresh break in bell metal: bright, crystalline, no weather on it yet."""
-    n, m = Noise("mfr", T, 2), grain("mfr2")
-    return Canvas(T).each(lambda x, y: pick(BRIGHT[1:], .3 + n(x, y) * .5 + (m(x, y) - .5) * .6))
-
-
-@tile
-def wax():
-    n = grain("wax")
-
-    def f(x, y):
-        run = (x * 5 + int(3 * n(x, 0))) % 9
-        v = .72 + (n(x, y) - .5) * .4 - (.18 if run == 0 else 0) + (.12 if run == 1 else 0) - .012 * y
-        return pick(BONE[1:], v)
-    return Canvas(T).each(f)
-
-
-@tile
-def rope():
-    def f(x, y):
-        xx, yy = x % 4, y % 32
-        v = 1 if (yy + xx * 2) % 6 < 1 else 4 if (yy + xx * 2) % 6 < 3 else 3
-        return HEMP[max(0, v - (1 if xx == 3 else 0))]
-    return Canvas(T).each(f)
-
-
-@tile
-def sally():
-    """The woollen grip on a bell rope: red, tallow and blue-green, wound on the slant."""
-    n = Noise("msal", T, 2)
-    cols = [ramp("#5c1c18", "#8f2f27", "#b0453a"), BONE[3:6], ramp("#1d3b3a", "#2f5a58", "#4a7c77")]
-
-    def f(x, y):
-        k = ((y + x // 2) // 6) % 3
-        return pick(cols[k], .2 + n(x * 3, y * 3) * .8)
-    return Canvas(T).each(f)
-
-
-@tile
-def dark():
-    n = grain("dark")
-    return Canvas(T).each(lambda x, y: pick(ramp("#050606", "#070908", "#0a0c0b"), n(x, y)))
-
-
-@tile
-def soil():
-    n, s = grain("soil"), rnd("soil")
-    e = ramp("#120d09", "#1f1710", "#2f2318", "#413021", "#58432e")
-    c = Canvas(T).each(lambda x, y: pick(e, .1 + n(x, y) * .85))
-    for _ in range(14):
-        x, y = s.randrange(1, 29), s.randrange(1, 29)
-        c.rect(x, y, x + s.randrange(1, 3), y + 1, ROCK[4]).rect(x, y + 1, x + 1, y + 1, ROCK[2])
-    return c
-
-
-@tile
-def wicker():
-    w = ramp("#2a1c0f", "#4b3520", "#73553a", "#997552", "#bf9a6e")
-
-    def f(x, y):
-        a, b = (x // 4 + y // 4) % 2, (x % 4, y % 4)
-        if a:
-            return w[0] if b[1] == 3 else w[4 if b[1] == 0 else 3 if b[1] == 1 else 2]
-        return w[0] if b[0] == 3 else w[3 if b[0] == 0 else 2 if b[0] == 1 else 1]
-    return Canvas(T).each(f)
-
-
-@tile
-def netting():
-    c = Canvas(T)
-    for y in range(T):
-        for x in range(T):
-            if (x + y) % 8 == 0 or (x - y) % 8 == 0:
-                c.set(x, y, HEMP[3 if (x + y) % 8 else 4])
-            if (x + y) % 8 == 0 and (x - y) % 8 == 0:
-                for dx, dy in ((0, 0), (1, 0), (0, 1)):
-                    c.set((x + dx) % T, (y + dy) % T, HEMP[4])
-    return c
-
-
-@tile
-def crape():
-    """Funeral drape: heavy vertical folds with a ragged grey border."""
-    n = Noise("mcr", T, 2)
-    r = ramp("#070809", "#0e1012", "#171a1d", "#23272b", "#32383c")
-
-    def f(x, y):
-        fold = .5 + .5 * math.sin((x + 1.5 * math.sin(y / 9.0)) * math.pi / 4)
-        return pick(r, fold * .8 + (n(x, y) - .5) * .3)
-    return Canvas(T).each(f)
-
-
-@tile
-def board():
-    """A peal board: who rang what, and for how long, in gilt nobody has touched up."""
-    s, n = rnd("board"), grain("board")
-    c = Canvas(T).each(lambda x, y: pick(ramp("#0c100f", "#131a17", "#1a2420"), n(x, y)))
-    c.frame(0, 0, 31, 31, OAK[5], OAK[2]).frame(1, 1, 30, 30, OAK[4], OAK[1])
-    for y in range(5, 28, 3):
-        x, end = (9, 22) if y == 5 else (4, 27 - s.randrange(0, 7))
-        while x < end:
-            w = s.randrange(1, 5)
-            c.rect(x, y, min(end, x + w - 1), y, BRONZE[6 if y == 5 else 5 if s.random() < .7 else 3])
+def notice():
+    """An enamel plate with writing on it: a heading and three lines, and a shoot out of one corner."""
+    r = rnd("notice")
+    c = Canvas(T).each(lambda x, y: pick(ramp("#142420", "#1a2e29", "#213a33"), grain("notice")(x, y)))
+    c.frame(0, 0, 31, 31, COPPER[5], COPPER[2]).rect(5, 5, 26, 8, CERAMIC[5])
+    for x in range(8, 26, 4):
+        c.rect(x, 5, x, 7, SHADE[2])
+    for y in range(13, 27, 4):
+        x = 5
+        while x < 25 - (6 if y > 22 else 0):
+            w = r.randrange(2, 6)
+            c.rect(x, y, min(26, x + w - 1), y + 1, CERAMIC[4])
             x += w + 1
+    for x, y in ((29, 30), (28, 29), (27, 28), (27, 27), (25, 28), (26, 26), (29, 27), (30, 26), (24, 27)):
+        c.set(x, y, LEAFY[4 + (x + y) % 3])
     return c
 
 
 @tile
-def cobweb():
-    c = Canvas(T)
-    for i in range(6):
-        a = i * math.pi / 10
-        for d in range(0, 31):
-            c.set(int(d * math.cos(a)), int(d * math.sin(a)), "#8b918b", 110)
-    for d in range(6, 31, 6):
-        for i in range(50):
-            a = i * math.pi / 100
-            k = d * (1 - .12 * abs(math.sin(a * 10)))
-            c.set(int(k * math.cos(a)), int(k * math.sin(a)), "#8b918b", 90)
-    return c
+def dial():
+    """The time clock. Twelve marks, two hands, and the middle of it is awake."""
+    n = grain("dial")
 
-
-def flame(k):
-    """One of four frames of a candle flame, two across and two down in one tile."""
-    c = Canvas(16)
-    lean = (0, 1, 0, -1)[k]
-    top = (3, 2, 4, 3)[k]
-    for y in range(top, 15):
-        t = (y - top) / float(14 - top)
-        w = 3.1 * math.sin(math.pi * clamp(t * .8 + .12)) + .2
-        cx = 7.5 + lean * (1 - t) * 1.5
-        for x in range(16):
-            d = abs(x - cx)
-            if d <= w:
-                v = 1 - d / (w + .01)
-                c.set(x, y, pick(FIRE[3:], .25 + v * .75 - (1 - t) * .15) if t < .88 else "#4a5f8a", 255)
-    return c
+    def f(x, y):
+        dx, dy = x - 15.5, y - 15.5
+        d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+        if d > 15.8:
+            return None
+        if d > 13.6:
+            return COPPER[5 if dx + dy < 0 else 3]
+        if 10.4 < d < 13 and abs((a / math.pi * 6 + .5) % 1 - .5) < .16:
+            return "#241c14"
+        if d < 1.4:
+            return INK
+        if d < 4.8:
+            return pick(AMBER[1:5], clamp(1 - d * .16 + (n(x, y) - .5) * .3, 0, .98))
+        if d < 5.8:
+            return "#4a2412"
+        return pick(CERAMIC[4:], .75 + (n(x, y) - .5) * .7)
+    return Canvas(T).each(f)
 
 
 @tile
-def flames():
+def ticket():
+    """Tickets, six to a strip, printed on what the machine has: leaf. One half fits a pocket, the other is still growing."""
     c = Canvas(T)
     for k in range(4):
-        c.paste(flame(k), k % 2 * 16, k // 2 * 16)
+        y = k * 8
+        for i in range(7):
+            w = (3, 5, 6, 6, 6, 5, 4)[i]
+            for x in range(8 - w, 8 + w):
+                c.set(x, y + i, pick(LEAFY, .62 + (.2 if x < 6 else 0) - i * .03))
+        c.rect(7, y, 7, y + 6, LEAFY[6]).rect(3, y + 2, 5, y + 2, LEAFY[1]).rect(9, y + 2, 12, y + 2, LEAFY[1]).rect(3, y + 4, 5, y + 4, LEAFY[1])
+        c.set(10, y + 4, None).set(8, y + 7, LEAFY[4]).set(7, y + 7, LEAFY[4])
+        c.px.pop((10, y + 4), None)
     return c
 
 
 @tile
-def coal():
-    v, n = voronoi("mcoal", T, 22), grain("coal")
-
-    def f(x, y):
-        i, e = v(x, y)
-        if e < 1.6:
-            return pick(FIRE[1:5], .3 + n(x, y) * .7)
-        return pick(ramp("#0b0908", "#17110f", "#251b18", "#3a2620"), .3 + n(x, y) * .6 - e * .02 + (i % 3) * .08)
-    return Canvas(T).each(f)
+def digits():
+    """0 to 9 in lamps, three by five, two pixels each, five to a row, with SHIFT along the bottom."""
+    c = Canvas(T)
+    for k in range(10):
+        rows = {0: (7, 5, 5, 5, 7), 1: (2, 6, 2, 2, 7), 2: (7, 1, 7, 4, 7), 3: (7, 1, 3, 1, 7), 4: (5, 5, 7, 1, 1), 5: (7, 4, 7, 1, 7), 6: (7, 4, 7, 5, 7), 7: (7, 1, 1, 2, 2),
+                8: (7, 5, 7, 5, 7), 9: (7, 5, 7, 1, 7)}[k]
+        ox, oy = k % 5 * 6, k // 5 * 12
+        for y, row in enumerate(rows):
+            for x in range(3):
+                on = row >> 2 - x & 1
+                c.rect(ox + x * 2, oy + y * 2, ox + x * 2, oy + y * 2, AMBER[4] if on else "#1a120c").rect(ox + x * 2 + 1, oy + y * 2, ox + x * 2 + 1, oy + y * 2 + 1, AMBER[3] if on else "#140e0a")
+                c.set(ox + x * 2, oy + y * 2 + 1, AMBER[3] if on else "#140e0a")
+    # And what they are counting.
+    for k, rows in enumerate(((7, 4, 7, 1, 7), (5, 5, 7, 5, 5), (7, 2, 2, 2, 7), (7, 4, 6, 4, 4), (7, 2, 2, 2, 2))):
+        for y, row in enumerate(rows):
+            for x in range(3):
+                if row >> 2 - x & 1:
+                    c.set(k * 4 + x, 25 + y, AMBER[4])
+    return c
 
 
 # ---------------------------------------------------------------- stuffs, dyed by the vertex colour
@@ -370,12 +336,6 @@ def wool():
 
 
 @tile
-def felt():
-    n = Noise("mfelt", T, 2)
-    return stuff("felt", lambda x, y: (n(x, y) - .5) * .28, .52, .45)
-
-
-@tile
 def hide():
     s = rnd("hide")
     c = stuff("hide", lambda x, y: 0, .5, .75)
@@ -391,21 +351,54 @@ def hide():
 @tile
 def linen():
     n = Noise("mlin", T, 4)
-
-    def folds(x, y):
-        return .12 * math.sin((x + 3 * n(x, y)) * math.pi / 5)
-    return stuff("linen", folds, .72, .3)
+    return stuff("linen", lambda x, y: .12 * math.sin((x + 3 * n(x, y)) * math.pi / 5), .72, .3)
 
 
 @tile
 def folds():
-    """Gown cloth hanging in pleats."""
+    """Heavy cloth hanging."""
     n = Noise("mfold", T, 4)
+    return stuff("fold", lambda x, y: (.16, .08, -.04, -.2, -.3)[(x + (1 if n(x, y) > .6 else 0)) % 5], .6, .2)
+
+
+@tile
+def rubber():
+    """Thick gloves and boots: flat, with a seam and a worn shine at the top."""
+    return stuff("rubber", lambda x, y: -.25 if x == 16 else .14 if y in (3, 4) else 0, .5, .16)
+
+
+@tile
+def gauze():
+    """Bandage, going round and round."""
+    n = Noise("mgauze", T, 2)
+    return stuff("gauze", lambda x, y: (-.3 if (y + x // 8) % 6 == 0 else .1 if (y + x // 8) % 6 == 1 else 0) + (n(x, y) - .5) * .2, .78, .2)
+
+
+@tile
+def webbing():
+    """Harness strap, stitched down both sides."""
+    return stuff("web", lambda x, y: (.12 if y % 2 else -.06) + (.2 if x in (4, 27) and y % 4 < 2 else 0), .5, .2)
+
+
+@tile
+def sponge():
+    v, n = voronoi("msponge", T, 34), grain("sponge")
 
     def f(x, y):
-        k = (x + (1 if n(x, y) > .6 else 0)) % 5
-        return (.16, .08, -.04, -.2, -.3)[k]
-    return stuff("fold", f, .6, .2)
+        d, lit = edge(x, y)
+        i, e = v(x, y)
+        k = .72 + (n(x, y) - .5) * .4 + (.15 if d == 0 and lit else -.2 if d == 0 else 0)
+        return pick(GREY, k if e < 1.7 or i % 2 or d < 2 else .06 if e > 2.6 else .3)
+    return Canvas(T).each(f)
+
+
+@tile
+def pad():
+    """The underside of a toe pad: rings, and a wet middle."""
+    def f(x, y):
+        d = max(abs(x - 15.5), abs(y - 15.5)) + min(abs(x - 15.5), abs(y - 15.5)) * .4
+        return pick(GREY, clamp(.95 - (d % 5) * .1 - d * .018, 0, .98))
+    return Canvas(T).each(f)
 
 
 @tile
@@ -440,132 +433,126 @@ def plume():
 
 
 @tile
-def grey_metal():
+def plated():
     return stuff("gm", lambda x, y: .12 if (x + y) % 11 < 2 else 0, .6, .35)
 
 
 @tile
+def white():
+    """Plain, for anything that is only its colour."""
+    n = grain("white")
+    return Canvas(T).each(lambda x, y: pick(GREY[4:], .55 + (n(x, y) - .5) * .8))
+
+
+@tile
 def veil():
-    """Black net, thin enough to see that somebody is in there."""
+    """Bee net: a grid of holes, with somebody in there."""
     c = Canvas(T)
     for y in range(T):
         for x in range(T):
-            fold = math.sin(x * math.pi / 4)
-            a = 205 + int(30 * fold) - (60 if (x % 2 == 0 and y % 2 == 0) else 0)
-            c.set(x, y, mix("#0b0c0f", "#22262c", .5 + .5 * fold), a)
+            if y < 3 or y > 28:
+                c.set(x, y, GREY[1 if y in (2, 29) else 3])
+            elif x % 4 == 0 or y % 4 == 0:
+                c.set(x, y, "#23241f" if (x + y) % 8 else "#3a3b33")
     return c
 
 
-# ---------------------------------------------------------------- painted pieces, at the top left of their tiles
+# ---------------------------------------------------------------- faces: awake, blinking, pleased, and looking aside
 
-def face(tone, dark, light, eye, brow, lip, extra=None, wide=False):
-    """16x16: the front of a head. Plain and a little tired, like everybody in the parish."""
-    c = Canvas(T)
+def face(tone, dark, light, eye, brow, lip, extra=None):
+    """Four of 16x16, two across and two down. Plain and a little tired, like anybody at the end of a long shift."""
+    sheet = Canvas(T)
     n = grain("face" + tone)
     base = ramp(dark, mix(dark, tone, .5), tone, light)
-    for y in range(16):
-        for x in range(16):
-            v = .66 + (n(x, y) - .5) * .25 - (.24 if y > 13 else 0) - (.16 if x in (0, 15) else 0)
-            c.set(x, y, pick(base, v))
-    for x in (4, 11):
-        o = 1 if x == 11 else 0
-        c.rect(x - 1 + o - (1 if o else 0), 6, x + 1 + o - (0 if o else 0), 6, mix(dark, tone, .35))
-        c.rect(x - 1, 7, x + 1, 8, "#e6e0d2")
-        c.rect(x, 7, x, 8, eye)
-        c.set(x, 7, mix(eye, "#000000", .4))
-        c.rect(x - 2 + o, 4, x + 1 + o, 4, brow)
-        c.rect(x - 1, 9, x + 1, 9, mix(dark, tone, .6))
-    c.rect(7, 8, 8, 10, light).rect(7, 11, 8, 11, dark).set(9, 10, mix(dark, tone, .5))
-    c.rect(6, 13, 9, 13, lip)
-    if extra:
-        extra(c, tone, dark, light)
-    return c
+    for k in range(4):
+        c = Canvas(16)
+        for y in range(16):
+            for x in range(16):
+                c.set(x, y, pick(base, .66 + (n(x, y) - .5) * .25 - (.24 if y > 13 else 0) - (.16 if x in (0, 15) else 0)))
+        for x in (3, 10):
+            if k == 0 or k == 3:
+                o = 2 if k == 3 else 1
+                c.rect(x, 6, x + 2, 6, mix(dark, tone, .35)).rect(x, 7, x + 2, 8, "#e6e0d2").rect(x + o, 7, x + o, 8, eye).set(x + o, 7, mix(eye, "#000000", .4))
+                c.rect(x, 9, x + 2, 9, mix(dark, tone, .6))
+            elif k == 1:
+                c.rect(x, 8, x + 2, 8, mix(dark, tone, .2))
+            else:
+                # Pleased: the eyes go to arches.
+                c.rect(x, 7, x + 2, 7, mix(dark, "#000000", .3)).set(x, 8, mix(dark, "#000000", .3)).set(x + 2, 8, mix(dark, "#000000", .3))
+            c.rect(x - 1 + (x > 8), 4 - (k == 2), x + 2 + (x > 8), 4 - (k == 2), brow)
+        c.rect(7, 8, 8, 10, light).rect(7, 11, 8, 11, dark).set(9, 10, mix(dark, tone, .5))
+        if k == 2:
+            c.rect(5, 12, 10, 12, lip).rect(6, 13, 9, 13, "#efe6d4").rect(6, 14, 9, 14, lip)
+        else:
+            c.rect(6, 13, 9, 13, lip)
+        if extra:
+            extra(c, k, lambda t: mix(dark, tone, t), light)
+        sheet.paste(c, k % 2 * 16, k // 2 * 16)
+    return sheet
 
 
 @tile
-def face_verger():
-    def more(c, tone, dark, light):
-        c.rect(2, 10, 3, 12, mix(dark, tone, .7)).rect(12, 10, 13, 12, mix(dark, tone, .7))
-        c.rect(4, 2, 11, 2, mix(dark, tone, .7))
-    return face("#c9a184", "#7d5646", "#e2c2a6", "#3c4a5a", "#c9c5b8", "#8c5548", more)
+def face_conductor():
+    def more(c, k, shade, light):
+        c.rect(2, 10, 3, 12, shade(.7)).rect(12, 10, 13, 12, shade(.7)).rect(4, 2, 11, 2, shade(.7))
+    return face("#c99e80", "#7a5142", "#e2c0a2", "#3a4a58", "#8c8578", "#8c5548", more)
 
 
 @tile
-def face_breaker():
-    def more(c, tone, dark, light):
+def face_surgeon():
+    def more(c, k, shade, light):
         for x, y in ((2, 9), (4, 10), (12, 10), (13, 9), (11, 11), (5, 11)):
-            c.set(x, y, mix(tone, "#a04a34", .55))
-        c.rect(11, 3, 12, 3, light).rect(12, 4, 12, 6, mix(light, "#ffffff", .2))
-        c.rect(5, 13, 10, 13, "#7a3a30")
-    return face("#c98d6c", "#754433", "#e0ab88", "#3f5a3a", "#6b2f1c", "#7a3a30", more)
+            c.set(x, y, mix(shade(1), "#a04a34", .55))
+        c.rect(12, 3, 12, 4, light).rect(13, 5, 13, 8, mix(light, "#ffffff", .2))
+    return face("#c98d6c", "#754433", "#e0ab88", "#4a6a3a", "#7a3218", "#8a4234", more)
 
 
 @tile
-def face_fowler():
-    def more(c, tone, dark, light):
-        c.rect(3, 9, 5, 9, mix(dark, "#000000", .2)).rect(10, 9, 13, 9, mix(dark, "#000000", .2))
-    return face("#7d5238", "#3f2519", "#9a6b4a", "#1d1410", "#1c1310", "#4b2a20", more)
+def face_cleaner():
+    def more(c, k, shade, light):
+        c.rect(6, 14, 9, 14, shade(.4))
+        if k == 2:
+            c.set(7, 13, "#3a1a14")
+    return face("#7d5238", "#3f2519", "#9a6b4a", "#1d1410", "#1c1310", "#5a2e22", more)
 
 
 @tile
-def face_mourner():
-    return face("#bfb3a6", "#6b6360", "#d8cfc3", "#4a4f63", "#3a3536", "#7a6460")
+def face_medic():
+    def more(c, k, shade, light):
+        # The mask: three pleats, and red where the drip goes in.
+        c.rect(1, 10, 14, 15, "#a9beb0").rect(1, 10, 14, 10, "#c6d6c8").rect(3, 12, 12, 12, "#84998c").rect(3, 14, 12, 14, "#84998c").rect(0, 9, 0, 10, "#c6d6c8").rect(15, 9, 15, 10, "#c6d6c8")
+        c.rect(7, 9, 8, 9, "#c6d6c8")
+        for x in (3, 10):
+            if k != 2:
+                c.rect(x, 9, x + 2, 9, mix(shade(.5), "#5a4a6a", .5))
+    return face("#caa894", "#6f5148", "#e0c4b0", "#5a4668", "#2c2224", "#7a6460", more)
 
 
 @tile
-def face_chandler():
-    def more(c, tone, dark, light):
+def face_keeper():
+    def more(c, k, shade, light):
         for x in (2, 3, 12, 13):
-            c.rect(x, 9, x, 11, mix(tone, "#c4523c", .5))
-        c.rect(5, 12, 10, 12, light).rect(5, 13, 10, 13, "#8a3f34").rect(4, 12, 4, 12, dark).rect(11, 12, 11, 12, dark)
-    return face("#d6a583", "#865041", "#efcbaa", "#4a3520", "#7a5a38", "#8a3f34", more)
+            c.rect(x, 9, x, 11, mix(shade(1), "#c4523c", .4))
+        for y in range(11, 16):
+            for x in range(1, 15):
+                if not (y in (12, 13) and 5 < x < 10) and (y > 11 or x < 5 or x > 10):
+                    c.set(x, y, GREY[5 if (x * 3 + y) % 4 else 4])
+    return face("#b98462", "#6d4130", "#d6a583", "#3a2c1c", "#e6e2d6", "#8a4a3c", more)
 
 
 @tile
-def face_ringer():
-    def more(c, tone, dark, light):
-        c.rect(6, 13, 8, 13, "#8f4a45").set(9, 12, "#8f4a45")
+def face_sparks():
+    def more(c, k, shade, light):
+        # One eyebrow has not grown back.
+        c.rect(11, 3, 13, 4, shade(1)).set(3, 11, shade(.35)).set(4, 12, shade(.35)).set(12, 11, shade(.35)).rect(2, 12, 2, 13, shade(.5))
     return face("#a87350", "#5b3525", "#c79068", "#22303a", "#241712", "#8f4a45", more)
 
 
-@tile
-def keys():
-    """A ring of church keys, cut out."""
-    c = Canvas(T)
-    for i in range(40):
-        a = i * math.pi / 20
-        c.set(int(round(8 + 5 * math.cos(a))), int(round(5 + 5 * math.sin(a))), IRON[4])
-    for k, x in enumerate((3, 8, 12)):
-        y0, y1 = 9 + (k == 1) * 1, 24 + k * 2 % 5
-        c.rect(x, y0, x + 1, y1, IRON[5]).rect(x + 1, y0, x + 1, y1, IRON[3])
-        c.rect(x + 2, y1 - 3, x + 3, y1 - 2, IRON[4]).rect(x + 2, y1, x + 3, y1, IRON[4])
-    return c
-
-
-@tile
-def stains():
-    """Tallow down the front of an apron. Clear where there is none."""
-    s = rnd("stain")
-    c = Canvas(T)
-    for _ in range(9):
-        x, y, h = s.randrange(1, 28), s.randrange(0, 14), s.randrange(4, 16)
-        c.rect(x, y, x + 1, y + h, BONE[4]).rect(x, y + h, x + 2, y + h + 1, BONE[5]).set(x, y + 1, BONE[6 - 1])
-    return c
-
-
-@tile
-def buttons():
-    """Placket with six buttons, clear at the sides."""
-    c = Canvas(T)
-    c.rect(7, 0, 7, 23, GREY[1]).rect(8, 0, 8, 23, GREY[5])
-    for y in range(2, 24, 4):
-        c.rect(9, y, 10, y + 1, BRIGHT[4]).set(10, y + 1, BRONZE[2])
-    return c
-
+# ---------------------------------------------------------------- light
 
 @tile
 def soft_glow():
-    """Round falloff in alpha, for light that comes from somewhere."""
+    """Falloff in steps, for light that comes from somewhere."""
     c = Canvas(T)
     for y in range(T):
         for x in range(T):
@@ -576,7 +563,7 @@ def soft_glow():
 
 
 @tile
-def shaft():
+def beam():
     """A beam of light seen side on: soft at both edges, dying downward."""
     c = Canvas(T)
     for y in range(T):
@@ -586,8 +573,55 @@ def shaft():
     return c
 
 
+@tile
+def fog():
+    """Breath on glass, thinner at the rim, in square drops."""
+    n = grain("fog", (4, 2), (2, 1))
+    c = Canvas(T)
+    for y in range(T):
+        for x in range(T):
+            d = math.hypot((x - 15.5) / 15.5, (y - 15.5) / 15.5)
+            v = clamp((1 - d) * 1.7) * (.55 + .6 * n(x, y))
+            if v > .06:
+                c.set(x, y, "#ffffff", int(255 * clamp(round(v * 6) / 6.)))
+    return c
+
+
+@tile
+def spark():
+    """A jagged arc, end to end."""
+    r, c = rnd("spark"), Canvas(T)
+    y = 15
+    for x in range(T):
+        c.rect(x, y, x, y + 1, "#ffffff")
+        ny = int(clamp(y + r.randrange(-5, 6) + (15 - y) * .35, 5, 26))
+        for k in range(min(y, ny), max(y, ny) + 1):
+            c.set(x, k, "#ffffff")
+        y = ny if x < 28 else 15
+    for (x, y) in list(c.px):
+        for d in (-1, 1):
+            if (x, y + d) not in c.px:
+                c.set(x, y + d, "#ffffff", 110)
+    return c
+
+
 def write():
     sheet = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    for i, fn in enumerate(TILES):
-        sheet.paste(fn().image(), (i % 16 * T, i // 16 * T))
-    save(sheet, "entity", "parish.png")
+    assert len(SURFACES) == 16
+    for i, fn in enumerate(SURFACES + TILES):
+        c = fn()
+        # city.py says how much a pixel shines with its alpha. Nothing here reads it that way.
+        im = c.image() if fn in (soft_glow, beam, fog, spark) else opaque(c)
+        sheet.paste(im, (i % 8 * BIG, i // 8 * BIG) if i < 16 else ((i - 16) % 16 * T, 2 * BIG + (i - 16) // 16 * T))
+    save(sheet, "entity", "cast.png")
+
+
+def opaque(c):
+    for p, v in c.px.items():
+        c.px[p] = v[:3] + (255,)
+    return c.image()
+
+
+def names():
+    """What Tile.java should say, for whoever adds one: python3 -c 'from riftart import menus; print(menus.names())'."""
+    return ", ".join(CITY + [f.__name__.upper() for f in TILES[len(CITY):]])

@@ -1,6 +1,6 @@
 package com.riftfall.client;
 
-import com.riftfall.client.stage.BellScene;
+import com.riftfall.client.stage.CityScene;
 import com.riftfall.core.MetaUpgrade;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -11,7 +11,7 @@ import java.util.Arrays;
 final class GuiBell extends Page {
     private static final float TOP = 28, ROW = 29.5f, WIDE = 140;
     private int cast = Menu.now.ranks();
-    private final BellScene scene = new BellScene(null, Menu.stage(cast), 0);
+    private final CityScene scene = new CityScene(null, Menu.stage(cast), 0);
 
     GuiBell(GuiScreen up) {
         super(up, "The bell", "Back");
@@ -23,7 +23,7 @@ final class GuiBell extends Page {
         if (n > cast) {
             boolean piece = Menu.stage(n) > Menu.stage(cast);
             scene.stage(Menu.stage(n));
-            scene.strike();
+            scene.nudge();
             play("riftfall:toll", piece ? 1f : .5f, piece ? .9f : 1.2f);
         }
         cast = n;

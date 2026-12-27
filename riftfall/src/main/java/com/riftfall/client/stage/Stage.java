@@ -94,6 +94,31 @@ public final class Stage {
         }
     }
 
+    private static boolean world;
+    private static float skyX, skyY;
+
+    /** Whether what is drawn next stands in a room of the game's own, lit by it, and not in one of these. */
+    static void inWorld(boolean yes) {
+        world = yes;
+    }
+
+    /** Between these two, things are drawn at full light. */
+    static void shining(boolean on) {
+        if (!world) {
+            lit(!on);
+            return;
+        }
+        if (on) {
+            skyX = OpenGlHelper.lastBrightnessX;
+            skyY = OpenGlHelper.lastBrightnessY;
+            GlStateManager.disableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+        } else {
+            GlStateManager.enableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, skyX, skyY);
+        }
+    }
+
     static void ambient(float r, float g, float b) {
         GL11.glLightModel(GL11.GL_LIGHT_MODEL_AMBIENT, floats(r, g, b, 1));
     }
@@ -138,6 +163,17 @@ public final class Stage {
 
     // ---- light you can see
 
+    /** The pulse that goes through the whole city about every five seconds: 0 to 1, up fast and down slowly. */
+    static float beat(float time) {
+        return beat(time, 0);
+    }
+
+    /** The same, a while after. */
+    static float beat(float time, float late) {
+        float t = (((time - late) % 96) + 96) % 96;
+        return t < 7 ? t / 7 : (float) Math.exp((7 - t) / 14);
+    }
+
     /** Between these two, sprites add light to what is behind them and hide nothing. */
     static void glowing(boolean on) {
         if (on) {
@@ -178,19 +214,30 @@ public final class Stage {
         GlStateManager.translate(x, y, z);
         GlStateManager.rotate(-yaw, 0, 1, 0);
         GlStateManager.rotate(-pitch, 1, 0, 0);
-        sprite(Tile.GLOW, 0, 0, 32, 32, -radius, -radius, radius, radius, rgb, alpha);
+        sprite(Tile.SOFT_GLOW, 0, 0, 32, 32, -radius, -radius, radius, radius, rgb, alpha);
         GlStateManager.popMatrix();
     }
 
-    /** Stands on (x, y, z), always upright. */
-    static void flame(float x, float y, float z, float size, float time, int seed, float alpha) {
-        if (alpha <= .01f) return;
-        int k = (int) (time * .45f + seed * 1.7f) & 3;
-        float tall = 1 + .12f * (float) Math.sin(time * .9f + seed * 2.1f);
+    /** Any tile, facing the camera, w by h and turned by deg. */
+    static void sprite(Tile t, float x, float y, float z, float w, float h, float deg, int rgb, float alpha) {
+        if (alpha <= .004f) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
         GlStateManager.rotate(-yaw, 0, 1, 0);
-        sprite(Tile.FLAMES, k % 2 * 16, k / 2 * 16, 16, 16, -size / 2, -size * .06f, size / 2, size * tall, 0xFFFFFF, alpha);
+        GlStateManager.rotate(-pitch, 1, 0, 0);
+        GlStateManager.rotate(deg, 0, 0, 1);
+        sprite(t, 0, 0, t.size, t.size, -w / 2, -h / 2, w / 2, h / 2, rgb, alpha);
+        GlStateManager.popMatrix();
+    }
+
+    /** One hard square of light: a mote, a spark, a bee a long way off. */
+    static void mote(float x, float y, float z, float size, int rgb, float alpha) {
+        if (alpha <= .004f) return;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        GlStateManager.rotate(-yaw, 0, 1, 0);
+        GlStateManager.rotate(-pitch, 1, 0, 0);
+        sprite(Tile.WHITE, 8, 8, 2, 2, -size / 2, -size / 2, size / 2, size / 2, rgb, alpha);
         GlStateManager.popMatrix();
     }
 
@@ -200,7 +247,7 @@ public final class Stage {
         GlStateManager.translate(x, y, z);
         GlStateManager.rotate(-yaw, 0, 1, 0);
         GlStateManager.rotate(deg, 0, 0, 1);
-        sprite(Tile.SHAFT, 0, 0, 32, 32, -width / 2, -length, width / 2, 0, rgb, alpha);
+        sprite(Tile.BEAM, 0, 0, 32, 32, -width / 2, -length, width / 2, 0, rgb, alpha);
         GlStateManager.popMatrix();
     }
 
