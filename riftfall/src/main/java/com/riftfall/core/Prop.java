@@ -7,15 +7,23 @@ public final class Prop {
         FERN, GRASS, BLOOM, IVY, SHRUB, CABLE, RAIL, BEAM, PLANTER, BENCH, TABLE, CRATES, WINDOW, VITRINE, SCONCE, NOTICE, PIPE, ROOT, RUBBLE, FALLEN, DROOP, LITTER,
         /** A handful of leaves out of a wall of them, and what hangs from a ceiling of them. */
         SPRIG, VINES,
+        /** Part of a trunk or a branch, and the vessel that runs along the outside of one. */
+        LIMB, VESSEL,
+        /** One leaf as big as a door, a shelf of fungus, and a slab that a root has got under. */
+        FROND, SHELF, SLAB,
         /** Nothing but the daylight that comes down there. Its size is how wide. */
         SKYLIGHT,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
-        FAN;
+        FAN,
+        /** Copper plates over something that is not copper. */
+        SCALES;
 
+        /** Light of its own, that the thing is seen by and nothing else is. */
+        public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES");
     }
 
     public final Sort sort;

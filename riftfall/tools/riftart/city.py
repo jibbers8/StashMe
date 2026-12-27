@@ -68,12 +68,12 @@ def canopy():
     """Leaves the size of a hand, hanging over each other, with the dark showing between them."""
     r = random.Random("riftfall-canopy")
     c = Canvas(N).each(lambda x, y: LEAFY[0] if (x + y) % 3 else SHADE[0])
-    count = 210
+    count = 92
     for k in range(count):
-        x, y, a, l = r.randrange(N), r.randrange(N), r.gauss(math.pi / 2, .75), r.uniform(7, 11)
+        x, y, a, l = r.randrange(N), r.randrange(N), r.gauss(math.pi / 2, .6), r.uniform(11, 18)
         t, ca, sa, warm = .10 + k * .62 / count + r.uniform(-.10, .10), math.cos(a), math.sin(a), r.random() < .12
-        for dy in range(-12, 13):
-            for dx in range(-12, 13):
+        for dy in range(-19, 20):
+            for dx in range(-19, 20):
                 u, v = dx * ca + dy * sa, dy * ca - dx * sa
                 if not 0 <= u < l:
                     continue
@@ -90,23 +90,14 @@ def canopy():
 
 
 def trunk():
-    """What holds the place up now: bark in long ropes, and one seam in each of them where the sap can be seen going by."""
-    c = leaves(fibre("ttk", BARK, 16, 0, 3, 1.1), "ttk", .24)
-    r = random.Random("riftfall-ttk")
-    for k in (0, 2):
-        x = k * 16 + 1
-        for y in range(N):
-            b = x + int(round(math.sin(y * math.pi / 32 + k * 2) * 2 + math.sin(y * math.pi / 16 + k) * 1))
-            if (y + k * 13) % 32 < 23:
-                glowing(c, [(b, y)], "#e8c860" if y % 5 else "#fff0a0", 190)
-                c.set((b + 1) % N, y, BARK[0])
-    return c
+    """Bark in long ropes."""
+    return leaves(fibre("ttk", BARK, 16, 0, 3, 1.1), "ttk", .24)
 
 
 def low():
     c = panels("tl", .46)
     n = fractal("tld", N, (16, 8), (2, 1))
-    return leaves(over(c, lambda x, y, o: mix(o, LOAM[1], .5) if n(x, y) > .60 else None), "tl", .46)
+    return leaves(over(c, lambda x, y, o: mix(o, LOAM[1], .5) if n(x, y) > .60 else None), "tl", .40)
 
 
 def plain():
@@ -244,22 +235,40 @@ def split():
     return leaves(over(c, f), "tsp", .14)
 
 
+def worn(c, seed, much):
+    """What years of feet, water and roots do to paving: stains, chips out of the edges, and cracks that go somewhere."""
+    r, n, f = random.Random("riftfall-worn-" + seed), fractal(seed + "w", N, (32, 16, 8), (3, 2, 1)), fractal(seed + "c", N, (4, 2), (2, 1))
+    old = dict(c.px)
+
+    def g(x, y, o):
+        t = n(x, y)
+        near = any(old[((x + a) % N, (y + b) % N)][:3] == rgb(FLOOR_JOINT)[:3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (0, 2)))
+        if near and f(x, y) > .62:
+            return LOAM[2]
+        return mix(o, LOAM[2], .50) if t > .62 else mix(o, SHADE[2], .34) if t > .54 else mix(o, "#6a4a30", .22) if t < .33 else None
+    over(c, g)
+    for _ in range(much):
+        x, y, a = r.randrange(N), r.randrange(N), r.uniform(0, 6.3)
+        for i in range(r.randrange(14, 34)):
+            p = (int(x) % N, int(y) % N)
+            c.set(p[0], p[1], SHADE[0]).set((p[0] + 1) % N, (p[1] + 1) % N, mix(old[((p[0] + 1) % N, (p[1] + 1) % N)], CERAMIC[6], .35))
+            a += r.uniform(-.55, .55)
+            x, y = x + math.cos(a), y + math.sin(a)
+    return c
+
+
+FLOOR_JOINT = "#202b27"
+
+
 def floor():
-    c = lay("tf", flags("tf"), CERAMIC, JOINT, .42, .10, .24, .10, .5, .4)
-    n = fractal("tfd", N, (16, 8), (2, 1))
-    return leaves(over(c, lambda x, y, o: mix(o, LOAM[2], .45) if n(x, y) > .64 else None), "tf", .15)
+    return leaves(worn(lay("tf", flags("tf"), CERAMIC, FLOOR_JOINT, .34, .13, .26, .10, .5, .4), "tf", 5), "tf", .15)
 
 
 def path_():
     """Where people walked, with a line of copper let into it to show them the way."""
-    c = lay("tpth", flags("tpth", 16, ((2, 2), (2, 1), (1, 2), (2, 2), (1, 1))), CERAMIC, JOINT, .60, .06, .2, .10, .4, .5)
+    c = lay("tpth", flags("tpth", 16, ((2, 2), (2, 1), (1, 2), (2, 2), (1, 1))), CERAMIC, FLOOR_JOINT, .47, .11, .24, .10, .4, .5)
 
-    def f(x, y, o):
-        i, j = x % 32, y % 32
-        if (i in (7, 8) and 6 < j < 25) or (j in (7, 8) and 6 < i < 25):
-            return None
-        return None
-    return leaves(over(c, f), "tpth", .08)
+    return leaves(worn(c, "tpth", 4), "tpth", .10)
 
 
 def overgrown():
@@ -409,16 +418,36 @@ def bush():
     return c
 
 
-def rope():
-    """Bark for models, with the same seams in it as the trunks have."""
-    c = grain("brk", BARK, .48, .7, 1, lambda x, y: -.2 if (x + (y // 11)) % 5 == 0 else 0)
-    for k in (2,):
+def sap():
+    """All of it lit, and how much is up to the pulse."""
+    n = fractal("sap", S, (8, 4), (2, 1))
+    c = Canvas(S)
+    for x in range(S):
         for y in range(S):
-            if y % 32 < 26:
-                x = k * 8 + 3 + int(round(math.sin(y * math.pi / 16 + k * 2)))
-                c.px[(x, y)] = rgb("#e8c860") + (190,)
-                c.set(x + 1, y, BARK[0])
+            c.px[(x, y)] = rgb(pick(ramp("#b8741c", "#e0a030", "#f8cc58", "#ffeea0"), clamp(n(x, y) * 1.1 - .05, .02, .98)))[:3] + (190,)
     return c
+
+
+def shelf():
+    """Bracket fungus: rings, and a pale rim that is still growing."""
+    n = fractal("shf", S, (8, 4), (2, 1))
+    cols = ramp("#4a2a1c", "#74442a", "#9c6a40", "#c09a66", "#e0c898")
+    return Canvas(S).each(lambda x, y: pick(cols, clamp(.42 + (n(x, y) - .5) * .5 + (.26 if y % 7 == 0 else -.12 if y % 7 == 3 else 0), .02, .98)))
+
+
+def frond_():
+    """A leaf to stand under: few veins, bold ones, and quiet in between."""
+    n = fractal("frd", S, (16, 8), (2, 1))
+
+    def f(x, y):
+        d = x - 15.5
+        k = (y - abs(d) * .7) % 9
+        if abs(d) < 1:
+            return GREY[6]
+        if k < 1:
+            return GREY[5]
+        return pick(GREY, clamp(.44 + (n(x, y) - .5) * .25 + (.06 if d < 0 else -.08) - (.10 if k < 2 else 0), .02, .98))
+    return Canvas(S).each(f)
 
 
 def quarters(fn):
@@ -609,8 +638,8 @@ SWATCHES = (
     lambda: quarters(q_ivy), lambda: grain("gul", FLESH, .58, .4, -1, lambda x, y: -.2 if y % 4 == 0 else .12 if y % 4 == 1 else 0), lambda: quarters(q_flower), lambda: grain("pod", GREY, .55, .3, 1, lambda x, y: -.2 if x % 4 == 0 else 0),
     lambda: grain("chi", ramp("#121016", "#201d27", "#332f3d", "#4b4558", "#6c6480", "#9a92ac"), .5, .4), lambda: blade("wing", GREY, .75), lambda: grain("fur", ramp("#2a1a0c", "#4c3012", "#7a5020", "#aa7a34", "#d4a650"), .5, .9), hive,
     lambda: grain("hon", FIRE[2:6], .5, .7), lambda: grain("ski", GREY, .6, .3), lambda: grain("rus", ramp("#22110b", "#3c2014", "#5c3320", "#7e4a2e", "#9c6644"), .5, .7), lambda: grain("dar", ramp("#090c0c", "#0f1414", "#182020", "#232d2b"), .4, .6),
-    lambda: pane(True), lambda: pane(False), sign, lambda: quarters(q_litter), lambda: grain("ver", VERD, .45, .7), lambda: grain("sha", SHADE, .45, .5), rope,
-    eyelet,
+    lambda: pane(True), lambda: pane(False), sign, lambda: quarters(q_litter), lambda: grain("ver", VERD, .45, .7), lambda: grain("sha", SHADE, .45, .5), lambda: grain("brk", BARK, .50, .7, 1, lambda x, y: -.2 if (x + (y // 11)) % 5 == 0 else 0),
+    eyelet, sap, shelf, frond_,
 )
 
 

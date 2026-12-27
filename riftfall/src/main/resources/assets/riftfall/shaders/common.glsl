@@ -23,3 +23,9 @@ float dice(vec3 p) {
     p += dot(p, p.zyx + 31.32);
     return fract((p.x + p.y) * p.z);
 }
+
+/** How bright the sap is: a hard front, and a tail behind it. In steps, like everything else here. */
+float sap(float at, float pulse) {
+    float d = pulse - at;
+    return d < 0.0 ? 0.0 : floor(exp(-d * 0.30) * 5.0 + 0.6) / 5.0;
+}

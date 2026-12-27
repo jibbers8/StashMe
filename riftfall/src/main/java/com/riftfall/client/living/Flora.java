@@ -68,6 +68,11 @@ final class Flora {
             case DROOP: droop(g, q); break;
             case LITTER: litter(g, q); break;
             case SPRIG: sprig(g, q); break;
+            case LIMB: g.skin(ROOT, 0).chest(p.tx + x - p.x, p.tz + z - p.z, .8).tube(p.path, 6).chest(0, 0, 0); break;
+            case VESSEL: g.skin(SAP, 0).chest(p.tx + x - p.x, p.tz + z - p.z, p.ty).tube(p.path, 4).chest(0, 0, 0); break;
+            case FROND: frond(g, q); break;
+            case SHELF: shelf(g, q); break;
+            case SLAB: slab(g, q); break;
             case VINES: vines(g, q); break;
             default:
         }
@@ -142,16 +147,23 @@ final class Flora {
 
     static void root(Geo g, Random q, double[][] path) {
         g.skin(ROOT, 0).tube(path, 4);
-        int c = green(q);
+        int c = green(q), z = path.length - 1;
+        // The end of it splits, and each part finds a crack of its own.
+        double[] e = path[z];
+        double way = Math.atan2(e[2] - path[z - 2][2], e[0] - path[z - 2][0]);
+        for (int i = -1; i <= 1; i++) {
+            double a = way + i * .75 + r(q, -.2, .2), t = e[3] * .8, l = r(q, .5, .9);
+            g.skin(ROOT, 0).tube(new double[][]{{e[0], e[1], e[2], t}, {e[0] + Math.cos(a) * l * .5, e[1] + .03, e[2] + Math.sin(a) * l * .5, t * .75}, {e[0] + Math.cos(a + i * .4) * l, e[1] - .16, e[2] + Math.sin(a + i * .4) * l, .035}}, 4);
+        }
         for (int i = 2; i < path.length - 2; i++) {
             double[] p = path[i], n = path[i + 1];
             double dx = n[0] - p[0], dz = n[2] - p[2], l = Math.hypot(dx, dz) + 1e-6, s = q.nextBoolean() ? 1 : -1;
-            int k = q.nextInt(5);
-            if (k == 0) {
+            int k = q.nextInt(9);
+            if (k < 2) {
                 // A thinner one goes off on its own.
                 double a = Math.atan2(dz, dx) + s * r(q, .6, 1.1), t = p[3] * .5, y0 = p[1] - p[3] * .3;
                 g.skin(ROOT, 0).tube(new double[][]{{p[0], y0, p[2], t}, {p[0] + Math.cos(a) * .9, y0, p[2] + Math.sin(a) * .9, t * .8}, {p[0] + Math.cos(a + s * .5) * 1.7, y0 - .1, p[2] + Math.sin(a + s * .5) * 1.7, t * .5}}, 4);
-            } else if (k < 3) {
+            } else if (k == 2) {
                 g.push();
                 g.at().move(p[0] - dz / l * p[3] * s, p[1], p[2] + dx / l * p[3] * s).y(q.nextDouble() * 6.3);
                 g.skin(GRASS, c).bend(0, .3).tuft(q.nextInt(4));
@@ -178,11 +190,11 @@ final class Flora {
 
     /** Out of a wall, along +z. */
     static void sprig(Geo g, Random q) {
-        int n = 3 + q.nextInt(3), c = green(q);
+        int n = 2 + q.nextInt(2), c = green(q);
         for (int i = 0; i < n; i++) {
             g.push();
             g.at().move(r(q, -.35, .35), r(q, -.35, .35), -.08).y(r(q, -.9, .9)).x(r(q, -.7, .5));
-            g.skin(LEAF, shade(c, r(q, .8, 1.25))).bend(.02, .22).leaf(r(q, .5, 1.05), r(q, .28, .46), q.nextInt(3) == 0 ? HEART : OVAL, 3, r(q, .5, 1.6), .15);
+            g.skin(LEAF, shade(c, r(q, .8, 1.25))).bend(.02, .22).leaf(r(q, .9, 1.7), r(q, .45, .8), q.nextInt(3) == 0 ? HEART : OVAL, 3, r(q, .5, 1.6), .15);
             g.pop();
         }
         g.bend(0, 0);
@@ -290,8 +302,13 @@ final class Flora {
     static void window(Geo g, Random q, boolean dark) {
         g.skin(dark ? PANE_DARK : PANE, 0xFFFFFF);
         for (int i = 0; i < 2; i++) g.sheet(i - 1 + (i == 0 ? .125 : -.06), .12, .02, .94, 2.75, i * 16, 0, i * 16 + 15, 32);
-        g.skin(CERAMIC, 0).px(-18, 0, 0, -14, 46, 3).px(14, 0, 0, 18, 46, 3).px(-18, 46, 0, 18, 50, 3).px(-20, -3, 0, 20, 0, 5);
-        g.skin(COPPER, 0).px(-1, 0, 0, 1, 46, 2).px(-14, 28, 0, 14, 30, 2).px(-20, 50, 0, 20, 52, 4);
+        g.skin(COPPER, 0).px(-1, 0, 0, 1, 46, 2).px(-14, 28, 0, 14, 30, 2);
+        g.skin(CERAMIC, 0).px(-20, -3, 0, 20, 0, 5).px(-18, 0, 0, -15, 46, 2);
+        // The wood that grew the glass has never stopped, and has closed over the rest of the frame.
+        double j = r(q, -.08, .08);
+        g.skin(ROOT, 0).tube(new double[][]{{-1.25, -.5, .1, .09}, {-1.10, .4, .14, .15}, {-1.0 + j, 1.6, .12, .12}, {-.92, 2.5, .14, .15}, {-.45, 2.98, .16, .19}, {.2, 3.05 + j, .16, .17}, {.78, 2.8, .14, .17}, {1.02, 2.1, .14, .13}, {1.0 - j, 1.0, .12, .13}, {1.12, .1, .14, .17}, {1.5, -.35, .1, .08}}, 4);
+        g.tube(new double[][]{{-.92, 2.5, .10, .08}, {-.5, 2.2, .12, .05}, {-.28, 1.75, .10, .025}}, 4);
+        g.tube(new double[][]{{1.05, .6, .10, .08}, {.62, .5, .12, .05}, {.3, .15, .10, .025}}, 4);
         if (q.nextInt(3) == 0) {
             g.push();
             g.at().move(r(q, -.7, .7), -.2, .3);
@@ -361,9 +378,19 @@ final class Flora {
 
     /** Up a wall, clamped every couple of blocks. */
     static void pipe(Geo g, Random q, double h) {
-        g.skin(RUST, 0).block(-.125, 0, .06, .125, h, .31);
+        double m = h * r(q, .4, .55);
+        // Pipe, as far as the third clamp or so. Then it is not pipe, though it still goes to the same place.
+        g.skin(RUST, 0).block(-.125, 0, .06, .125, m, .31);
         g.skin(COPPER, 0);
-        for (double y = .6; y < h - .2; y += 2) g.block(-3 / 16., y, 0, 3 / 16., y + .19, 6 / 16.);
+        for (double y = .6; y < m - .2; y += 1.4) g.block(-3 / 16., y, 0, 3 / 16., y + .19, 6 / 16.);
+        for (int i = 0; i < 3; i++) {
+            g.push();
+            g.at().move((i - 1) * .11, m, .2).z((1 - i) * .35).x(-.2);
+            g.block(-.05, -.1, -.03, .05, .3, .03);
+            g.pop();
+        }
+        g.skin(ROOT, 0).tube(new double[][]{{0, m - .1, .18, .10}, {.02, m + .3, .20, .20}, {-.08, m + 1, .20, .15}, {.10, m + (h - m) * .6, .18, .17}, {0, h, .1, .22}}, 4);
+        g.skin(SAP, 0).tube(new double[][]{{0, m + .1, .36, .035}, {.02, m + .4, .40, .035}, {-.08, m + 1, .36, .035}, {.10, m + (h - m) * .6, .36, .035}, {0, h, .33, .035}}, 4);
         if (q.nextInt(3) == 0) {
             g.push();
             g.at().move(.1, h * .5, .3);
@@ -386,7 +413,8 @@ final class Flora {
 
     /** A rib of the roof that has come loose at one end. */
     static void beam(Geo g, Random q, double x, double y, double z) {
-        g.skin(ROOT, 0).tube(new double[][]{{0, 0, 0, .34}, {x, y, z, .34}}, 4);
+        // Made, not grown, and the only thing in here that is straight.
+        g.skin(SLATE, 0).tube(new double[][]{{0, 0, 0, .26}, {x, y, z, .26}}, 4);
         g.skin(COPPER, 0).tube(new double[][]{{x * .3, y * .3, z * .3, .42}, {x * .34, y * .34, z * .34, .42}}, 4);
         g.tube(new double[][]{{x * .7, y * .7, z * .7, .42}, {x * .74, y * .74, z * .74, .42}}, 4);
         for (int i = 1; i < 5; i++) {
@@ -395,6 +423,45 @@ final class Flora {
             g.skin(IVY, green(q)).bend(.1, 0).card(q.nextInt(4));
             g.pop();
         }
+        g.bend(0, 0);
+    }
+
+    /** One leaf, on a stalk as thick as an arm. Underneath it is another colour, and that is not a plant's. */
+    static void frond(Geo g, Random q) {
+        double h = r(q, 1.0, 2.0), l = r(q, 2.4, 3.3), w = r(q, 1.45, 1.9);
+        int c = green(q);
+        g.at().x(-.12);
+        g.skin(STEM, shade(c, .9)).bend(0, .05).tube(curve(6, new double[]{0, -.1, 0, .11}, new double[]{0, h * .6, .10, .09}, new double[]{0, h, .45, .07}), 4);
+        g.at().move(0, h - .02, .40).x(-r(q, .30, .55));
+        g.skin(FROND, c).bend(.05, .16).leaf(l, w, HEART, 9, r(q, 1.1, 1.7), .20);
+        g.at().move(0, -.06, 0);
+        g.skin(FLESH, 0).leaf(l * .97, w * .9, HEART, 9, r(q, 1.1, 1.7), .20);
+        g.bend(0, 0);
+    }
+
+    /** Bracket fungus, off a wall or a trunk. */
+    static void shelf(Geo g, Random q) {
+        double y = 0;
+        for (int i = 0, n = 2 + q.nextInt(3); i < n; i++) {
+            double x = (q.nextInt(9) - 4), w = 5 + q.nextInt(5) - i, d = w * .85;
+            g.skin(SHELF, 0).px(x - w, y, -3, x + w, y + 2, d * .55).px(x - w + 2, y, d * .55, x + w - 2, y + 2, d);
+            g.px(x - w + 2, y + 2, -3, x + w - 2, y + 3, d * .5);
+            g.skin(FLESH, 0).px(x - w + 1, y - 1, -3, x + w - 1, y, d * .7);
+            y += 6 + q.nextInt(5);
+        }
+    }
+
+    /** A paving slab with something under it. */
+    static void slab(Geo g, Random q) {
+        g.skin(DARK, 0).px(-10, 0, -9, 10, .4, 9);
+        g.push();
+        g.at().move(-.6, .02, 0).z(r(q, .14, .30)).x(r(q, -.08, .08)).move(.6, 0, 0);
+        g.skin(CERAMIC, 0).px(-10, 0, -9, 10, 2, 9);
+        g.pop();
+        g.push();
+        g.at().move(.75, 0, r(q, -.3, .3)).y(q.nextDouble() * 3);
+        g.skin(GRASS, green(q)).bend(0, .3).tuft(q.nextInt(4));
+        g.pop();
         g.bend(0, 0);
     }
 

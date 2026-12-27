@@ -102,7 +102,11 @@ public final class Living {
             this.x = x;
             this.z = z;
             for (Prop p : plan.props) {
-                if (p.awake()) actors.add(Actor.of(p, x + p.x, 64 + p.y, z + p.z));
+                if (p.awake()) {
+                    Actor n = Actor.of(p, x + p.x, 64 + p.y, z + p.z);
+                    n.along = (float) (Math.min(10.5, Math.hypot(p.x, p.z)) + Math.max(0, p.y + n.chest()));
+                    actors.add(n);
+                }
                 double a = Math.toRadians(p.yaw);
                 if (p.sort == Prop.Sort.SCONCE && !p.dead) glows.add(new double[]{x + p.x - Math.sin(a) * .35, 64 + p.y, z + p.z + Math.cos(a) * .35, 1.2});
                 else if (p.sort == Prop.Sort.LAMP && !p.dead) glows.add(new double[]{x + p.x, 64 + p.y + 3.2, z + p.z, 1.5});
@@ -509,7 +513,23 @@ public final class Living {
         return (float) (Math.exp(-t * t * 160) + Math.exp(-(t - 1) * (t - 1) * 160) + .6 * Math.exp(-(t - .24) * (t - .24) * 160));
     }
 
+    /** How far a beat gets in a second, and how far apart they are. */
+    private static final float SPEED = 9.5f, APART = 46;
+    private double hx, hz;
+
+    private float pulse() {
+        return now / 20 * SPEED % APART;
+    }
+
+    /** How lately the beat passed something this far along: 1 as it arrives, and fading. The shaders have the same sum. */
+    float pulsed(float along) {
+        float d = pulse() - along;
+        return d < 0 ? 0 : (float) Math.exp(-d * .30f);
+    }
+
     private void light(Program p, Theme t) {
+        p.set("uHeart", hx - ex, 64 - ey, hz - ez);
+        p.set("uPulse", pulse());
         p.set("uSheet", 0);
         p.set("uLight", 1);
         p.set("uFog", t.fog);
@@ -547,6 +567,15 @@ public final class Living {
         this.ex = ex;
         this.ey = ey;
         this.ez = ez;
+        double near = 1e9;
+        for (Body b : bodies.values()) {
+            double d = Math.max(Math.abs(b.x - ex), Math.abs(b.z - ez));
+            if (d < near) {
+                near = d;
+                hx = b.x;
+                hz = b.z;
+            }
+        }
         mid = v instanceof EntityLivingBase ? v.height * .5 : 0;
 
         // Everything below sets its own light, so the game's must not be left half on.
@@ -602,7 +631,7 @@ public final class Living {
         flora.set("uMoves", 0f);
         flora.set("uWall", 0, 0, 0);
         for (Patch p : patches.values()) {
-            if (p.flora == null || !view.isBoxInFrustum(p.x * 16 - 5, Skin.LOW, p.z * 16 - 5, p.x * 16 + 21, Skin.LOW + Skin.HIGH, p.z * 16 + 21)) continue;
+            if (p.flora == null || !view.isBoxInFrustum(p.x * 16 - 12, Skin.LOW, p.z * 16 - 12, p.x * 16 + 28, Skin.LOW + Skin.HIGH, p.z * 16 + 28)) continue;
             root.clear().move(p.x * 16 - ex, -ey, p.z * 16 - ez);
             flora.set("uWorld", p.x * 16 & 255, 0, p.z * 16 & 255);
             pen.draw(p.flora, root);
@@ -617,7 +646,7 @@ public final class Living {
                 root.clear().y(-Math.toRadians(a.p.yaw));
                 flora.set("uWall", root.nx(0, 0, 1), root.nz(0, 0, 1), a.p.sort.wall ? .9f : 0);
                 flora.set("uWorld", a.x - Math.floor(a.x / 256) * 256, a.y, a.z - Math.floor(a.z / 256) * 256);
-                flora.set("uLitAll", a.block, a.sky, 1, 0);
+                flora.set("uLitAll", Math.min(1, a.block + a.p.sort.lure), Math.min(1, a.sky + .16f), 1, 0);
                 a.draw(pen, root.clear().move(a.x - ex, a.y - ey, a.z - ez).y(-Math.toRadians(a.p.yaw)).scale(a.p.size), t, now);
             }
         }

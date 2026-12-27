@@ -29,6 +29,8 @@ abstract class Actor {
     float yaw, pitch, lastYaw, lastPitch, care, lastCare;
     int age;
     float block, sky = 1;
+    /** How far down the stream it stands: when the beat gets here. */
+    float along;
 
     Actor(Prop p, double x, double y, double z) {
         this.p = p;
@@ -47,6 +49,7 @@ abstract class Actor {
             case SHUTTER: return new Shutter(p, x, y, z);
             case COROLLA: return new Corolla(p, x, y, z);
             case FAN: return new Fan(p, x, y, z);
+            case SCALES: return new Scales(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }
@@ -91,6 +94,11 @@ abstract class Actor {
         BlockPos at = new BlockPos(x, y + chest(), z);
         block = w.getLightFor(EnumSkyBlock.BLOCK, at) / 15f;
         sky = w.getLightFor(EnumSkyBlock.SKY, at) / 15f;
+    }
+
+    /** 1 as the beat goes by, and fading. */
+    float beat() {
+        return Living.INSTANCE.pulsed(along);
     }
 
     static float mix(float a, float b, float t) {
@@ -209,17 +217,17 @@ abstract class Actor {
         @Override
         void draw(Living.Pen pen, Place at, float t, float now) {
             pen.draw(piece("tree", TRUNK), at);
-            float c = mix(lastCare, care, t), sway = (float) Math.sin(now * .021 + p.seed) * .05f;
+            float c = mix(lastCare, care, t), hit = p.dead ? 0 : beat(), sway = (float) Math.sin(now * .021 + p.seed) * .05f;
             Place head = pen.copy(at).move(0, 5.0, 0).y(mix(lastYaw, yaw, t) + sway).x(-mix(lastPitch, pitch, t) + sway).move(0, 0, .25);
             pen.draw(piece("tree.hub", HUB), head);
-            pen.draw(piece("tree.eye", EYE_), pen.copy(head).scale(1, 1, .25 + .75 * Math.min(1, c * 1.3)));
+            pen.draw(piece("tree.eye", EYE_), pen.copy(head).scale(1 + hit * .22, 1 + hit * .22, .25 + .75 * Math.min(1, c * 1.3 + hit)));
             Buffer l = piece("tree.leaf", LEAF_);
             // The leaves lie open to the sun, and fold forward round whatever it is looking at.
             for (int i = 0; i < 13; i++) {
                 // It has seen better days, and more petals.
                 if (i == 3 || i == 6 || i == 11 || p.dead && i % 3 != 0) continue;
                 boolean in = i >= 8;
-                double a = in ? (i - 8) * 1.2566 + .3 : i * .7854, fold = (in ? .55 : .16) + c * (in ? .25 : .42) + Math.sin(now * .04 + i * 1.7) * .035;
+                double a = in ? (i - 8) * 1.2566 + .3 : i * .7854, fold = (in ? .55 : .16) + c * (in ? .25 : .42) + Math.sin(now * .04 + i * 1.7) * .035 - hit * .22;
                 pen.draw(l, pen.copy(head).z(a).move(0, .42, in ? .1 : 0).x(-Math.PI / 2).x(fold).scale(in ? .62 : 1));
             }
         }
@@ -229,6 +237,53 @@ abstract class Actor {
     static void eyeball(Geo g) {
         g.skin(SKIN, 0xD8C8A8).px(-5, -6, -5, 5, 6, 5).px(-6, -5, -5, 6, 5, 4);
         g.skin(EYELET, 0xFFFFFF).glow(.45).sheet(-6 / 16., -6 / 16., 5.2 / 16, .75, .75, 0, 0, 12, 12);
+    }
+
+    /** Cladding. It was put up to keep the weather out, and is now more in the way of keeping something in. */
+    static final class Scales extends Actor {
+        Scales(Prop p, double x, double y, double z) {
+            super(p, x, y, z);
+        }
+
+        @Override
+        double chest() {
+            return 0;
+        }
+
+        /** Five blocks across and two high, its middle at the origin, facing +z. */
+        private static final Maker UNDER = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(FLESH, 0).px(-40, -16, 0, 40, 16, 1.5);
+                for (int i = 0; i < 6; i++) {
+                    double x = -2.2 + i * .86;
+                    g.skin(GULLET, 0).tube(new double[][]{{x, -1, .1, .09}, {x + .22, -.3, .13, .11}, {x - .12, .4, .13, .09}, {x + .15, 1, .1, .1}}, 4);
+                    if (i % 2 == 0) g.skin(SAP, 0).tube(new double[][]{{x + .4, -1, .14, .04}, {x + .3, -.2, .14, .04}, {x + .6, .4, .14, .04}, {x + .45, 1, .14, .04}}, 4);
+                }
+            }
+        };
+        /** Hangs from its top edge. */
+        private static final Maker PLATE = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(COPPER, 0).px(-7, -11, 2, 7, 0, 3.5).px(-5, -13, 2, 5, -11, 3.5);
+                g.skin(VERDIGRIS, 0).px(-7, -4, 3.5, 7, -1, 4).px(-6, -11, 3.5, -4, -4, 4);
+                g.skin(COPPER, 0).px(-5, -2, 4, -3, 0, 5).px(3, -2, 4, 5, 0, 5);
+            }
+        };
+
+        @Override
+        void draw(Living.Pen pen, Place at, float t, float now) {
+            pen.draw(piece("scales.under", UNDER), at);
+            Buffer b = piece("scales.plate", PLATE);
+            for (int row = 0; row < 3; row++) for (int i = 0; i < 6 - row % 2; i++) {
+                int k = row * 6 + i, h = (p.seed + k * 7919 >>> 3) % 11;
+                if (h == 0) continue;
+                // They lift one after another as it goes by underneath.
+                float hit = Living.INSTANCE.pulsed(along + (i - 2.5f) * .5f), up = .10f + (h == 1 ? .9f : 0) + .05f * (float) Math.sin(now * .05 + k) + hit * .75f;
+                pen.draw(b, pen.copy(at).move(-2.18 + i * .87 + row % 2 * .43, .98 - row * .62, 0).x(-up));
+            }
+        }
     }
 
     /** Great leaves folded up against a trunk. They open for whoever comes near, and shut behind them. */
@@ -274,7 +329,7 @@ abstract class Actor {
             pen.draw(piece("fan.bud", BUD), at);
             for (int i = 0; i < 9; i++) {
                 boolean in = i > 5;
-                double a = (in ? (i - 6) * 2.094 + .5 : i * 1.047) + p.seed % 7, open = (in ? .30 : .38) + c * (in ? .45 : .85) + Math.sin(now * .045 + i * 1.9 + p.seed) * .07;
+                double a = (in ? (i - 6) * 2.094 + .5 : i * 1.047) + p.seed % 7, open = (in ? .30 : .38) + c * (in ? .45 : .85) + Math.sin(now * .045 + i * 1.9 + p.seed) * .07 + beat() * .28;
                 int k = (p.seed + i & 0x7FFFFFFF) % 3;
                 pen.draw(piece("fan.blade" + k, BLADE[k]), pen.copy(at).z(a).move(0, .10, .05).x(-open).scale(in ? .6 : .85 + (i * 5 % 3) * .12));
             }
@@ -356,9 +411,10 @@ abstract class Actor {
 
         @Override
         void draw(Living.Pen pen, Place at, float t, float now) {
-            float c = mix(lastCare, care, t), b = (float) Math.sin(now * .0475);
+            // Where the beat is going. It opens for it.
+            float c = mix(lastCare, care, t), got = Living.INSTANCE.pulsed(32.5f), b = (float) Math.sin(now * .0475) + got * 2.4f;
             pen.draw(piece("corolla", CROWN), at);
-            pen.glow(.85f + .15f * b);
+            pen.glow(.7f + .9f * got);
             pen.draw(piece("corolla.heart", HEART), pen.copy(at).move(0, -.1, 0).scale(1 + b * .04, 1 - b * .03, 1 + b * .04));
             pen.glow(1);
             Buffer l = piece("corolla.petal", PETAL_);
@@ -366,7 +422,7 @@ abstract class Actor {
                 // It has seen better days, and more petals.
                 if (i == 3 || i == 6 || i == 11) continue;
                 boolean in = i >= 8;
-                double a = in ? (i - 8) * 1.0472 + .2 : i * .7854, open = (in ? 1.10 : .66 + (i * 7 % 5) * .09) + b * .07 - c * .22 + Math.sin(now * .03 + i * 2.1) * .03;
+                double a = in ? (i - 8) * 1.0472 + .2 : i * .7854, open = (in ? 1.10 : .66 + (i * 7 % 5) * .09) + b * .05 - c * .22 - got * .16 + Math.sin(now * .03 + i * 2.1) * .03;
                 pen.draw(l, pen.copy(at).y(a).move(0, .35, in ? .85 : 1.2).x(open).scale(in ? .72 : 1.05));
             }
         }
@@ -446,7 +502,7 @@ abstract class Actor {
             // Whatever the neck does, the face keeps looking.
             float bent = -.12f + 3 * (.22f + c * .10f);
             n.x(-bent).x(-pitch).move(0, 0, .12);
-            pen.glow(p.dead ? 0 : .8f + .2f * (float) Math.sin(now * .13 + p.seed) + c * .25f);
+            pen.glow(p.dead ? 0 : .65f + .1f * (float) Math.sin(now * .13 + p.seed) + c * .2f + beat() * .7f);
             pen.draw(piece("lamp.head", HEAD), n);
             pen.glow(1);
         }
@@ -539,6 +595,19 @@ abstract class Actor {
             for (int i = 0; i < 3; i++) g.skin(TOOTH, 0).px(-4 + i * 4, -.4, 10 + i % 2 * 5, -3.4 + i * 4, 3, 10.6 + i % 2 * 5);
         }
 
+        private static final Maker STALK = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(STEM, 0xA4C850).tube(Geo.curve(8, new double[]{0, 0, 0, .05}, new double[]{0, .7, .1, .04}, new double[]{0, 1.05, .6, .035}, new double[]{0, .85, 1.1, .03}), 4);
+            }
+        };
+        private static final Maker BAIT = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(GLOW, 0).glow(1).block(-.14, .52, .98, .14, .86, 1.24);
+            }
+        };
+
         private static final Maker JAW = new Maker() {
             @Override
             public void make(Geo g, Random q) {
@@ -567,6 +636,12 @@ abstract class Actor {
             float gape = .06f + o * .62f + (float) Math.sin(now * .09 + p.seed) * .03f * o;
             pen.draw(jaw, pen.copy(n).x(gape));
             pen.draw(jaw, pen.copy(n).z(Math.PI).x(gape));
+            // It carries a light, and it is not there to help anybody see.
+            Place bait = pen.copy(n).move(0, .30, .35).x(-.5 + Math.sin(now * .06 + p.seed) * .12 + far * .9);
+            pen.draw(piece("trap.stalk", STALK), bait);
+            pen.glow(.8f + beat() * .5f);
+            pen.draw(piece("trap.bait", BAIT), bait);
+            pen.glow(1);
         }
     }
 
@@ -623,7 +698,7 @@ abstract class Actor {
             pen.draw(piece("shutter", FRAME), at);
             // It goes from side to side in its hole, a pixel at a time.
             pen.draw(piece("shutter.ball", BALL), pen.copy(at).move(Math.round(Math.sin(mix(lastYaw, yaw, t)) * 9) / 16., Math.round(Math.sin(mix(lastPitch, pitch, t)) * 6) / 16., 0));
-            int shut = Math.round(mix(lastLid, lid, t) * SLATS);
+            int shut = Math.round(mix(lastLid, lid, t) * (1 - beat() * .9f) * SLATS);
             Buffer slat = piece("shutter.slat", SLAT);
             for (int i = 0; i < shut; i++) pen.draw(slat, pen.copy(at).move(0, i % 3 == 2 ? (-16 + i / 3 * 3) / 16. : (11 - (i - i / 3) * 3) / 16., 0));
         }
@@ -650,6 +725,22 @@ abstract class Actor {
             shut += ((closed ? 1 : 0) - shut) * (closed ? .20f : .10f);
         }
 
+        private static final Maker KNOT = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(FLESH, 0).px(-17, -12, -5, 17, 12, 5).px(-12, -17, -5, 12, 17, 5).px(-15, -15, -5, 15, 15, 5);
+                g.skin(GULLET, 0).px(-9, -6, -7, 9, 6, 7).px(-6, -9, -7, 6, 9, 7);
+                g.skin(DARK, 0).px(-1, -5, -7.4, 1, 5, 7.4).px(-5, -1, -7.4, 5, 1, 7.4);
+                g.skin(COPPER, 0);
+                for (int i = 0; i < 8; i++) {
+                    g.push();
+                    g.at().z(i * Math.PI / 4);
+                    g.px(-1.5, 10, -6.5, 1.5, 15, 6.5);
+                    g.pop();
+                }
+            }
+        };
+
         /** Lies along +y with its root at the origin and curves over towards +x as it goes. */
         private static final Maker PETAL_ = new Maker() {
             @Override
@@ -673,13 +764,15 @@ abstract class Actor {
 
         @Override
         void draw(Living.Pen pen, Place at, float t, float now) {
-            float s = mix(lastShut, shut, t), e = s * s * (3 - 2 * s), breathe = (float) Math.sin(now * .07 + p.seed) * .03f;
+            float s = mix(lastShut, shut, t), e = s * s * (3 - 2 * s), breathe = (float) Math.sin(now * .07 + p.seed) * .03f + beat() * .10f;
             Buffer b = piece("valve", PETAL_);
             for (int i = 0; i < 10; i++) {
                 double a = i * .62832;
                 // Rolled back into the wall when open, crossed over the middle when shut.
-                pen.draw(b, pen.copy(at).move(0, 1.9, (i % 2) * .10 - .05).z(a).move(0, 3.75 - .1 * (i % 2), 0).z(Math.PI + .42 * e + breathe * e).x((1 - e) * 1.5).scale(1, .22 + .78 * e, 1));
+                pen.draw(b, pen.copy(at).move(0, 1.9, (i % 2) * .10 - .05).z(a).move(0, 3.75 - .1 * (i % 2), 0).z(Math.PI + .46 * e * (1 - .72 * e) + breathe * e).x((1 - e) * 1.5).scale(1, .22 + .78 * e, 1));
             }
+            // Shut means shut.
+            if (e > .1f) pen.draw(piece("valve.knot", KNOT), pen.copy(at).move(0, 1.9, 0).z(now * .004).scale(e * (1 - breathe), e * (1 - breathe), 1));
         }
     }
 }

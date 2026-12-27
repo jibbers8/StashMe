@@ -15,7 +15,7 @@ final class Geo {
     /** Order of the swatches in textures/living/flora.png, which tools/riftart/city.py draws. */
     static final int LEAF = 0, BLADE = 1, SOLAR = 2, PETAL = 3, BARK = 4, STEM = 5, FLESH = 6, CERAMIC = 7, COPPER = 8, GLASS = 9, GLOW = 10, MOSS = 11, TOOTH = 12,
             CABLE = 13, EYE = 14, CIRCUIT = 15, WOOD = 16, CLOTH = 17, FERN = 18, GRASS = 19, IVY = 20, GULLET = 21, FLOWER = 22, POD = 23, CHITIN = 24, WING = 25, FUR = 26,
-            HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39;
+            HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39, SAP = 40, SHELF = 41, FROND = 42;
     /** Pixels to a side of a swatch, and swatches to a side of the sheet. */
     private static final int CELL = 32, ROW = 8;
     private static final int WIDE = 16;
@@ -26,7 +26,7 @@ final class Geo {
     private Place at = new Place();
     private final Deque<Place> kept = new ArrayDeque<Place>();
     private int swatch;
-    private float r = 1, g = 1, b = 1, glow, root, tip, sway, wallX, wallZ, flex;
+    private float r = 1, g = 1, b = 1, glow, root, tip, sway, wallX, wallZ, flex, chestX, chestZ, chest;
 
     // ---- where and how
 
@@ -45,7 +45,7 @@ final class Geo {
     }
 
     /** Swatches that are only light and dark, and take the colour they are given. The rest have their own. */
-    private static final long GREY = 1L << LEAF | 1L << BLADE | 1L << PETAL | 1L << STEM | 1L << CLOTH | 1L << FERN | 1L << GRASS | 1L << IVY | 1L << FLOWER | 1L << POD | 1L << WING | 1L << SKIN | 1L << LITTER;
+    private static final long GREY = 1L << LEAF | 1L << BLADE | 1L << PETAL | 1L << STEM | 1L << CLOTH | 1L << FERN | 1L << GRASS | 1L << IVY | 1L << FLOWER | 1L << POD | 1L << WING | 1L << SKIN | 1L << LITTER | 1L << FROND;
 
     Geo skin(int swatch, int rgb) {
         if (swatch == BARK) swatch = ROOT;
@@ -65,6 +65,14 @@ final class Geo {
 
     /** How freely it bends at its near end and its far one. */
     /** What follows hangs on a wall that faces the way this now faces, and goes where it goes. */
+    /** What follows is part of a trunk that stands here, and goes out and in from the middle of it. */
+    Geo chest(double x, double z, double flex) {
+        chestX = (float) x;
+        chestZ = (float) z;
+        chest = (float) flex;
+        return this;
+    }
+
     Geo hang(double flex) {
         wallX = at.nx(0, 0, 1);
         wallZ = at.nz(0, 0, 1);
@@ -105,10 +113,16 @@ final class Geo {
         v[i + 10] = g;
         v[i + 11] = b;
         v[i + 12] = glow;
-        v[i + 13] = wallX;
-        v[i + 14] = wallZ;
-        v[i + 15] = flex;
+        float ox = v[i] - chestX, oz = v[i + 2] - chestZ, far = (float) Math.sqrt(ox * ox + oz * oz) + .01f;
+        v[i + 13] = chest > 0 ? ox / far : wallX;
+        v[i + 14] = chest > 0 ? oz / far : wallZ;
+        v[i + 15] = chest > 0 ? chest * Math.min(1, rise(v[i + 1])) : flex;
         return points++;
+    }
+
+    /** Nothing moves where it meets the floor. */
+    private float rise(float y) {
+        return Math.max(0, (y - 64) * .8f);
     }
 
     void face(int a, int b, int c) {
@@ -227,7 +241,14 @@ final class Geo {
         for (double d = 0; d < l - 1e-6; d += most) {
             double e = Math.min(l, d + most);
             // A little way into the next, so that no bend shows a gap.
-            brick(a, x, y, z, -wide / 2, wide / 2, -wide / 2, wide / 2, d == 0 ? -wide * .2 : d, e == l ? e + wide * .2 : e, t0 + (t1 - t0) * d / l, t0 + (t1 - t0) * e / l, -1, -1);
+            double from = d == 0 ? -wide * .2 : d, to = e == l ? e + wide * .2 : e, ta = t0 + (t1 - t0) * d / l, tb = t0 + (t1 - t0) * e / l, k = dense();
+            if (wide * k < 5.5) brick(a, x, y, z, -wide / 2, wide / 2, -wide / 2, wide / 2, from, to, ta, tb, -1, -1);
+            else {
+                // Anything thick has its corners off, as nearly round as pixels get.
+                double in = wide / 2 - Math.max(1, Math.round(wide * k * .17)) / k;
+                brick(a, x, y, z, -wide / 2, wide / 2, -in, in, from, to, ta, tb, -1, -1);
+                brick(a, x, y, z, -in, in, -wide / 2, wide / 2, from, to, ta, tb, -1, -1);
+            }
         }
     }
 
@@ -237,7 +258,7 @@ final class Geo {
         double k = dense();
         for (int i = 0; i < n - 1; ) {
             int j = i + 1;
-            while (j + 1 < n && straight(path, i, j + 1, 1.7 / k + path[i][3] * .25)) j++;
+            while (j + 1 < n && straight(path, i, j + 1, 1.5 / k)) j++;
             beam(path[i], path[j], snap(path[i][3] + path[j][3], k), i / (n - 1.), j / (n - 1.));
             i = j;
         }
@@ -247,7 +268,7 @@ final class Geo {
     private static boolean straight(double[][] p, int i, int j, double give) {
         double[] a = p[i], b = p[j];
         double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = dx * dx + dy * dy + dz * dz + 1e-9;
-        if (Math.abs(a[3] - b[3]) > .3 * a[3] + .02) return false;
+        if (Math.abs(a[3] - b[3]) > .22 * a[3] + .015) return false;
         for (int k = i + 1; k < j; k++) {
             double[] c = p[k];
             double t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy + (c[2] - a[2]) * dz) / l, ex = c[0] - a[0] - dx * t, ey = c[1] - a[1] - dy * t, ez = c[2] - a[2] - dz * t;

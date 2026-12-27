@@ -14,6 +14,7 @@ uniform vec3 uYou;      // from the eye to the player's middle
 varying vec3 vWorld, vRel;
 varying vec2 vUv;
 varying vec3 vLit;
+varying float vStream;
 
 void main() {
     vec3 w = aPos + uWorld, r = aPos + uOrigin;
@@ -21,7 +22,7 @@ void main() {
     float flex = aNorm.w * 2.0;
     // A squeeze travels along the walls with the pulse.
     float wave = sin(K * (9.0 * w.x + 9.0 * w.z + 4.0 * w.y) - uTime * 2.1);
-    float move = swell(w) + pow(max(wave, 0.0), 4.0) * (0.09 + uBeat * 0.06);
+    float move = swell(w) + lump(r) + pow(max(wave, 0.0), 4.0) * (0.03 + uBeat * 0.04);
     // It leans in a little where you are.
     move += exp(-dot(r - uYou, r - uYou) * 0.055) * 0.04 * (0.6 + 0.4 * sin(uTime * 2.3));
     for (int i = 0; i < 4; i++) {
@@ -33,6 +34,7 @@ void main() {
     vWorld = w - (aSkinB.xyz * 2.0 - 1.0) * 0.02;
     r += n * move * flex;
     vRel = r;
+    vStream = stream(r);
     vUv = aSkinA.xy * 255.0 / 128.0;
     vLit = vec3(aLit.xy, aSkinA.z * aLit.z);
     gl_Position = gl_ModelViewProjectionMatrix * vec4(r, 1.0);
