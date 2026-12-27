@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /** The clothes from the class screen, worn over the player's own skin for as long as they are in a run. */
-final class LayerCostume implements LayerRenderer<AbstractClientPlayer> {
+public final class LayerCostume implements LayerRenderer<AbstractClientPlayer> {
     private final RenderPlayer renderer;
 
     LayerCostume(RenderPlayer renderer) {
@@ -24,7 +24,7 @@ final class LayerCostume implements LayerRenderer<AbstractClientPlayer> {
     }
 
     /** What a player is dressed as, going by the dyed leather every run hands out, or null. */
-    static PlayerClass trade(EntityPlayer p) {
+    public static PlayerClass trade(EntityPlayer p) {
         ItemStack s = p.inventory.armorInventory[2];
         if (s == null || s.getItem() != Items.leather_chestplate || !s.hasTagCompound() || !s.getTagCompound().getBoolean("Unbreakable")) return null;
         int dye = ((ItemArmor) s.getItem()).getColor(s);

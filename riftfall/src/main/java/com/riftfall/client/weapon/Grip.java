@@ -1,5 +1,9 @@
 package com.riftfall.client.weapon;
 
+import com.riftfall.client.LayerCostume;
+import com.riftfall.client.stage.Sleeve;
+import com.riftfall.core.PlayerClass;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -12,7 +16,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * The player's own arms on screen: a hand closed round the haft, turned the way the weapon is, and a forearm from there to a shoulder that is always
- * out of sight. Painted from the player's skin, sleeves and all.
+ * out of sight. Painted from the player's skin, with the costume of their class over it.
  */
 final class Grip {
     /** A pixel of the skin, in blocks. */
@@ -33,7 +37,10 @@ final class Grip {
         GL11.glEnable(GL11.GL_NORMALIZE);
         GlStateManager.disableCull();
         GlStateManager.enableAlpha();
+        PlayerClass trade = LayerCostume.trade(p);
         for (int layer = 0; layer < 2; layer++) {
+            // The skin's own jacket would come through the clothes.
+            if (layer == 1 && trade != null) break;
             if (layer == 1 && !p.isWearing(left ? EnumPlayerModelParts.LEFT_SLEEVE : EnumPlayerModelParts.RIGHT_SLEEVE)) break;
             u = left ? layer == 0 ? 32 : 48 : 40;
             v = left ? 48 : layer == 0 ? 16 : 32;
@@ -50,9 +57,12 @@ final class Grip {
             box(0, 5, 0, 3.4f + g, 9, 3.4f + g, 28, 20);
             box(0, (9.5f + d / PX) / 2, 0, 3.4f + g, d / PX - 9.5f, 3.4f + g, 21, 20);
             Tessellator.getInstance().draw();
+            if (trade != null) Sleeve.draw(trade, left, false);
             GlStateManager.popMatrix();
             o.rotate();
             GlStateManager.scale(PX, PX, PX);
+            if (trade != null) Sleeve.draw(trade, left, true);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(p.getLocationSkin());
             begin();
             box(.5f * side, 0, .5f, 3.2f + g, 4.2f + g, 3.4f + g, 28, 32);
             for (int i = 0; i < 4; i++) box(-.1f * side, 1.65f - i * 1.1f, i == 0 || i == 3 ? -1.5f : -1.7f, 3.8f + g, 1 + g * .3f, 1.4f + g, 28 + i, 29 + i);
