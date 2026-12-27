@@ -12,7 +12,7 @@ import java.util.List;
 
 import org.lwjgl.input.Keyboard;
 
-/** Two doors: open yours, or knock on somebody else's. */
+/** Let them into your game, or ask to be let into theirs. */
 final class GuiFriends extends Page {
     private static final float LEFT = 12, RIGHT = 216, WIDE = 192, TOP = 34;
     private final LanServerDetector.LanServerList found = new LanServerDetector.LanServerList();
@@ -34,7 +34,7 @@ final class GuiFriends extends Page {
 
     @Override
     void arrange() {
-        btns.add(new Main(LEFT + 16, 150, WIDE - 32, 26, "Open your door", null) {
+        btns.add(new Main(LEFT + 16, 150, WIDE - 32, 26, "Let them in", null) {
             @Override
             void press() {
                 Flow.host();
@@ -75,14 +75,14 @@ final class GuiFriends extends Page {
     void content(float mx, float my) {
         Draw.frame(LEFT - 4, TOP - 4, WIDE + 8, 156);
         Draw.frame(RIGHT - 4, TOP - 4, WIDE + 8, 156);
-        Draw.titleFit("Host", LEFT + WIDE / 2, TOP + 8, 150, 1, Draw.BRASS, 1);
-        Draw.titleFit("Join", RIGHT + WIDE / 2, TOP + 8, 150, 1, Draw.BRASS, 1);
+        Draw.titleFit("Host", LEFT + WIDE / 2, TOP + 9, 150, 1, Draw.TALLOW, 1, (age() - 4) / 10);
+        Draw.titleFit("Join", RIGHT + WIDE / 2, TOP + 9, 150, 1, Draw.TALLOW, 1, (age() - 6) / 10);
         float y = Draw.paragraph("Opens your game to anyone on the same network, up to four of you. The address is on the next screen.", LEFT + 14, TOP + 32, WIDE - 28, 1, Draw.TALLOW);
         Draw.paragraph("From further away they need your public address, and that port let through your router.", LEFT + 14, y + 6, WIDE - 28, .85f, Draw.ASH);
         if (games.isEmpty()) {
             int dots = (int) (age() / 10) % 4;
             Draw.centered("Listening" + "...".substring(0, dots), RIGHT + WIDE / 2, TOP + 50, 1, Draw.ASH, 1);
-            Draw.centered("Doors open on this network show here.", RIGHT + WIDE / 2, TOP + 64, .85f, FAINT, 1);
+            Draw.centered("Games open on this network show here.", RIGHT + WIDE / 2, TOP + 64, .85f, FAINT, 1);
         }
         Draw.text("Or an address", RIGHT + 16, 142, .85f, Draw.ASH, 1);
         Draw.plate(RIGHT + 14, 154, 130, 18, field.isFocused());

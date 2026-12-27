@@ -1,7 +1,5 @@
 package com.riftfall.client;
 
-import com.riftfall.client.stage.BellScene;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.GuiConnecting;
@@ -11,10 +9,10 @@ import java.io.IOException;
 
 import org.lwjgl.input.Keyboard;
 
-/** Minecraft's connecting screen with our coat on. */
+/** Minecraft's connecting screen with our coat on: a sign, and an eye on the other side of it that has not decided about you. */
 final class GuiJoining extends GuiConnecting {
     private final String where;
-    private long last = Minecraft.getSystemTime();
+    private final long since = Minecraft.getSystemTime();
 
     GuiJoining(GuiScreen up, Minecraft mc, String where) {
         super(up, mc, new ServerData("Riftfall", where, false));
@@ -23,19 +21,17 @@ final class GuiJoining extends GuiConnecting {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partial) {
-        long now = Minecraft.getSystemTime();
-        if (Page.bell == null) Page.bell = new BellScene(null, 0, 0);
+        float age = (Minecraft.getSystemTime() - since) / 50f, s = Math.max(.5f, Math.min(width / 424f, height / 240f)), cx = width / 2f, cy = height / 2f;
         Draw.begin();
-        Draw.rect(0, 0, width, height, 0xFF080C0B);
-        Page.bell.tick(Math.min(5, (now - last) / 50f), 0, 0);
-        last = now;
-        Page.bell.draw((float) mc.displayWidth / mc.displayHeight);
-        Draw.begin();
-        Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, .6f));
-        float s = Math.max(.5f, Math.min(width / 424f, height / 240f));
-        Draw.titleFit("Knocking", width / 2f, height / 2f - 26 * s, width - 20, s, Draw.BRASS, 1);
-        Draw.fittedCentered(where, width / 2f, height / 2f, width - 20, s, Draw.TALLOW);
-        Draw.fittedCentered("Escape or click to give up", width / 2f, height / 2f + 24 * s, width - 20, s, Draw.ASH);
+        Draw.rect(0, 0, width, height, 0xFF000000 | Draw.SOOT);
+        Draw.picture(Draw.GLOW, cx - 150 * s, cy - 150 * s, 300 * s, 300 * s, 0xEA8A1F, .12f + .05f * Draw.pulse(60));
+        Draw.frame(cx - 120 * s, cy - 44 * s, 240 * s, 104 * s);
+        // It opens a crack every so often to see whether you are still there.
+        float px = Draw.px();
+        Draw.eye(cx, cy - 44 * s, 16 * Math.max(1, Math.round(px * 1.5f * s)) / px, age % 80 > 50 ? .35f : 0, mouseX - cx, mouseY - cy + 44 * s, false, 1);
+        Draw.titleFit("Asking to be let in", cx, cy - 26 * s, 210 * s, s, Draw.TALLOW, 1, age % 40 / 26);
+        Draw.fittedCentered(where, cx, cy + 6 * s, 210 * s, s, Draw.BRASS);
+        Draw.fittedCentered("Escape or click to give up", cx, cy + 30 * s, 210 * s, s, Draw.ASH);
         Draw.end();
     }
 

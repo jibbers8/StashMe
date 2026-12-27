@@ -16,13 +16,15 @@ import java.util.Map;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Brass rubbings of rooms: wax over black paper, taken from the same plan the room is built from. Walls and edges come up
- * strongly, floors faintly and the higher the clearer, water as ripples, and every bell as the rings it is made of.
+ * Rooms as the city's own map prints them, taken from the same plan the room is built from: flat enamel, lighter the higher the floor, a
+ * cream line where a wall or a real drop is, water in its own colour, and machinery in copper.
  */
 final class RoomArt {
     /** Blocks across, which is one cell of the floor. */
     private static final int N = FloorLayout.CELL, H = N / 2;
-    private static final int WAX = 0xFFFFFF, WATER = 0x8FD0D8, METAL = 0xFFD9A0, FLAME = 0xFFC46A;
+    private static final int LINE = 0xEFE7CF, THING = 0xB9C2A8, WATER = 0x3F93A6, RIPPLE = 0x8FD0E0, METAL = 0xC98A55, FLAME = 0xFFCB6B, DEPTH = 0x2F4A44;
+    /** Floors from the lowest to the highest that is told apart. */
+    private static final int[] GROUND = {0x1B3732, 0x21433C, 0x295148, 0x326055, 0x3C7063, 0x488171, 0x57937F};
     private static final long KEEP_MS = 60000;
     private static final Map<String, Print> PRINTS = new HashMap<String, Print>();
     private static int serial;
@@ -45,7 +47,7 @@ final class RoomArt {
             // One at a time, so that opening the map on a whole floor is not felt.
             if (now - lastMade < 12) return false;
             sweep(now);
-            p = make(r, act, k, "rubbing" + serial++);
+            p = make(r, act, k, "plan" + serial++);
             PRINTS.put(key, p);
             p.made = now;
             lastMade = Minecraft.getSystemTime();
@@ -64,12 +66,13 @@ final class RoomArt {
         }
     }
 
-    // ---- taking the rubbing
+    // ---- printing it
 
     private final RoomPlan plan;
     private final Room room;
     private final int k, w;
-    private final float[] wax;
+    /** How strongly each pixel was put down. Something stronger goes over it and nothing weaker does. */
+    private final float[] held;
     private final int[] ink;
 
     private RoomArt(Room r, int act, int k) {
@@ -77,15 +80,15 @@ final class RoomArt {
         plan = new RoomPlan(r, act);
         this.k = k;
         w = N * k;
-        wax = new float[w * w];
+        held = new float[w * w];
         ink = new int[w * w];
     }
 
     private static Print make(Room r, int act, int k, String name) {
         RoomArt a = new RoomArt(r, act, k);
-        a.rub();
+        a.survey();
         DynamicTexture t = new DynamicTexture(a.w, a.w);
-        a.print(t.getTextureData());
+        System.arraycopy(a.ink, 0, t.getTextureData(), 0, a.ink.length);
         t.updateDynamicTexture();
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -107,7 +110,7 @@ final class RoomArt {
         return RoomPlan.OUT;
     }
 
-    private void rub() {
+    private void survey() {
         for (int x = -H; x < H; x++)
             for (int z = -H; z < H; z++) {
                 int f = floor(x, z);
@@ -123,29 +126,31 @@ final class RoomArt {
         for (int a = -1; a <= 1; a++)
             for (int b = -1; b <= 1; b++)
                 if (floor(x + a, z + b) != RoomPlan.OUT) {
-                    fill(x, z, 0, 0, k, k, .92f, WAX);
+                    fill(x, z, 0, 0, k, k, .92f, LINE);
                     return;
                 }
     }
 
     private void drop(int x, int z) {
-        if ((x * 7 + z * 13 & 31) == 0) fill(x, z, k / 2, k / 2, 1, 1, .4f, WAX);
+        if ((x * 7 + z * 13 & 31) == 0) fill(x, z, k / 2, k / 2, 1, 1, .4f, DEPTH);
     }
 
     private void ground(int x, int z, int f) {
         int here = plan.at(x, f, z), over = plan.at(x, f + 1, z);
         boolean stood = RoomPlan.solid(here) && here < RoomPlan.THINGS && !plan.isWet(x, z);
         if (stood) {
-            fill(x, z, 0, 0, k, k, RoomPlan.solid(over) ? .85f : .55f, here == RoomPlan.BRONZE || here == RoomPlan.GREEN ? METAL : WAX);
+            // Pillars and the like: as good as a wall if they are taller than somebody.
+            boolean metal = here == RoomPlan.BRONZE || here == RoomPlan.GREEN;
+            fill(x, z, 0, 0, k, k, RoomPlan.solid(over) ? .85f : .55f, metal ? METAL : RoomPlan.solid(over) ? THING : GROUND[GROUND.length - 1]);
             return;
         }
         if (plan.isWet(x, z)) {
             for (int i = 0; i < k; i++) {
                 int px = (x + H) * k + i, wave = (int) Math.round(Math.sin(px * 2.2 / k) * .45 * k / 2);
-                if (Math.floorMod(z, 2) == 0) spot(px, (z + H) * k + k / 2 + wave, .62f, WATER);
+                if (Math.floorMod(z, 2) == 0) spot(px, (z + H) * k + k / 2 + wave, .62f, RIPPLE);
             }
             fill(x, z, 0, 0, k, k, .13f, WATER);
-        } else fill(x, z, 0, 0, k, k, Math.max(.1f, Math.min(.48f, .27f + f * .035f)), WAX);
+        } else fill(x, z, 0, 0, k, k, .1f, GROUND[Math.max(0, Math.min(GROUND.length - 1, f + 2))]);
         for (int d = 0; d < 4; d++) {
             int n = floor(x + Room.DX[d], z + Room.DZ[d]);
             if (n == RoomPlan.OUT) continue;
@@ -155,22 +160,22 @@ final class RoomArt {
             edge(x, z, d, fall == 1 ? .46f : .8f);
             if (fall > 1 && n != RoomPlan.OPEN && (x + z & 1) == 0) stroke(x + Room.DX[d], z + Room.DZ[d], d, .5f);
         }
-        if (here >= RoomPlan.THINGS && RoomPlan.solid(here)) fill(x, z, k / 4, k / 4, k - k / 2, k - k / 2, .62f, WAX);
+        if (here >= RoomPlan.THINGS && RoomPlan.solid(here)) fill(x, z, k / 4, k / 4, k - k / 2, k - k / 2, .62f, THING);
         else if (here == RoomPlan.CANDLES) fill(x, z, k / 3, k / 3, Math.max(1, k / 2), Math.max(1, k / 2), .95f, FLAME);
     }
 
     private void edge(int x, int z, int d, float how) {
         int t = Math.max(1, k / 4);
-        fill(x, z, Room.DX[d] > 0 ? k - t : 0, Room.DZ[d] > 0 ? k - t : 0, Room.DX[d] != 0 ? t : k, Room.DZ[d] != 0 ? t : k, how, WAX);
+        fill(x, z, Room.DX[d] > 0 ? k - t : 0, Room.DZ[d] > 0 ? k - t : 0, Room.DX[d] != 0 ? t : k, Room.DZ[d] != 0 ? t : k, how, how > .6f ? LINE : GROUND[GROUND.length - 1]);
     }
 
     private void stroke(int x, int z, int d, float how) {
         int t = Math.max(1, k / 4), l = Math.max(1, k * 3 / 4);
-        if (Room.DX[d] != 0) fill(x, z, Room.DX[d] > 0 ? 0 : k - l, k / 2, l, t, how, WAX);
-        else fill(x, z, k / 2, Room.DZ[d] > 0 ? 0 : k - l, t, l, how, WAX);
+        if (Room.DX[d] != 0) fill(x, z, Room.DX[d] > 0 ? 0 : k - l, k / 2, l, t, how, THING);
+        else fill(x, z, k / 2, Room.DZ[d] > 0 ? 0 : k - l, t, l, how, THING);
     }
 
-    /** Seen from above: the lip, the rings up the side, and if it has fallen over, the whole length of it. */
+    /** Some great piece of machinery, seen from above: its rim, the bands up its side, and if it has fallen over, the whole length of it. */
     private void casting(Casting c) {
         double reach = Math.sin(c.tilt) * c.height, dx = Math.cos(c.lean) * reach, dz = Math.sin(c.lean) * reach;
         int steps = Math.max(6, (int) (Math.abs(reach) * k));
@@ -188,42 +193,24 @@ final class RoomArt {
                 if (d > r || px < 0 || pz < 0 || px >= w || pz >= w) continue;
                 // Light from the upper left, as everywhere.
                 double lit = -((px - cx) + (pz - cz)) / (r * 2.8);
-                put(px, pz, d > r - Math.max(1, k / 3.0) ? ring ? 1f : .75f : (float) (.4 + .25 * lit), METAL);
+                float v = d > r - Math.max(1, k / 3.0) ? ring ? 1f : .75f : (float) (.4 + .25 * lit);
+                put(px, pz, .99f, Draw.mix(Draw.SOOT, METAL, v));
             }
     }
 
-    // ---- wax
+    // ---- ink
 
     private void fill(int x, int z, int ox, int oz, int fw, int fh, float how, int c) {
         for (int i = 0; i < fw; i++) for (int j = 0; j < fh; j++) spot((x + H) * k + ox + i, (z + H) * k + oz + j, how, c);
     }
 
-    /** Wax only ever adds. */
     private void spot(int px, int pz, float how, int c) {
-        if (px < 0 || pz < 0 || px >= w || pz >= w || wax[pz * w + px] >= how) return;
+        if (px < 0 || pz < 0 || px >= w || pz >= w || held[pz * w + px] >= how) return;
         put(px, pz, how, c);
     }
 
     private void put(int px, int pz, float how, int c) {
-        wax[pz * w + px] = how;
-        ink[pz * w + px] = c;
-    }
-
-    /** The grain of the paper, and the slant of the hand that did the rubbing. */
-    private void print(int[] out) {
-        long seed = room.decorSeed;
-        for (int y = 0; y < w; y++)
-            for (int x = 0; x < w; x++) {
-                float a = wax[y * w + x];
-                if (a <= 0) {
-                    out[y * w + x] = 0x00FFFFFF;
-                    continue;
-                }
-                seed = seed * 6364136223846793005L + 1442695040888963407L;
-                float grain = (seed >>> 40 & 255) / 255f, hand = (float) Math.sin((x + y * .8) * 3.1 / k + Math.sin(y * .23 / k) * 2);
-                a *= .88f + .2f * grain + .1f * hand;
-                if (grain < .05f) a *= .45f;
-                out[y * w + x] = (int) (Math.max(0, Math.min(1, a)) * 255) << 24 | ink[y * w + x];
-            }
+        held[pz * w + px] = how;
+        ink[pz * w + px] = 0xFF000000 | c;
     }
 }

@@ -98,9 +98,9 @@ final class Hints {
             case SKILLS: add(l, name(Keys.SKILL1), c.abilities[0].label, name(Keys.SKILL2), c.abilities[1].label); break;
             case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
             case ULTIMATE: add(l, name(Keys.ULTIMATE), c.abilities[2].label + ". You have earned it"); break;
-            case REWARD: add(l, name(Keys.REWARDS), "to choose what the bell gives you"); break;
+            case REWARD: add(l, name(Keys.REWARDS), "to take what is held out to you"); break;
             case BUILD: add(l, name(Keys.BUILD), "for the map, and what you carry"); break;
-            default: add(l, "Esc", "to rest, or stop and come back later");
+            default: add(l, "Esc", "for a break, or to stop and come back later");
         }
         return l;
     }
@@ -120,22 +120,20 @@ final class Hints {
         GlStateManager.translate(Math.round(r.getScaledWidth() / 2f), Math.round(r.getScaledHeight() * .66f), 0);
         GlStateManager.scale(s, s, 1);
         float x = -w / 2;
-        Draw.rect(x - 8, -5, w + 16, 24, Draw.argb(Draw.SOOT, .7f * shown));
-        Draw.rect(x - 8, -5, w + 16, 1, Draw.argb(Draw.BRONZE, shown));
+        // Swings up into place edge on, like everything else here that has something to tell you.
+        GlStateManager.scale(1, Math.min(1, shown * 1.6f), 1);
+        Draw.plate(x - 9, -6, w + 18, 26, false);
         for (int i = 0; i < words.size(); i++) {
             String t = words.get(i);
-            float pw = part(t, i);
-            if (i % 2 == 0) {
-                if (shown > .5f) Draw.plate(x, -1, pw - 5, 16, false);
-                Draw.centered(t, x + (pw - 5) / 2, 3, 1, Draw.BRASS, shown);
-            } else Draw.text(t, x, 3, 1, Draw.TALLOW, shown);
-            x += pw;
+            if (i % 2 == 0) Draw.key(t, x, .5f);
+            else Draw.text(t, x, 3, 1, Draw.TALLOW, 1);
+            x += part(t, i);
         }
         GlStateManager.popMatrix();
         Draw.end();
     }
 
     private static float part(String s, int i) {
-        return Draw.width(s, 1) + (i % 2 == 0 ? 15 : 12);
+        return i % 2 == 0 ? Draw.keyWidth(s) + 5 : Draw.width(s, 1) + 12;
     }
 }

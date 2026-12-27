@@ -24,9 +24,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import org.lwjgl.opengl.GL11;
 
 /**
- * The floor as the party knows it: a rubbing of every room they have stood in, joined up on one sheet of black paper. A room
- * that has only been glimpsed through a door is a pencilled box with what is said to be in it. Small on the HUD, large on
- * its own page.
+ * The floor as the party knows it, printed the way the city prints its trams: every room they have stood in, joined up, with sap running
+ * along the lines that are clear. A room that has only been glimpsed through a door is a stop with what is said to be there. Small on the
+ * HUD, large on its own page.
  */
 final class RoomMap {
     private static final int MOB = 0xE8604A;
@@ -103,12 +103,13 @@ final class RoomMap {
             if (outside(r) || r.plan == null) continue;
             float x = cx(r) - cell / 2, y = cy(r) - cell / 2;
             boolean now = r == here;
-            if (now || r == lit) Draw.picture(Draw.GLOW, cx(r) - cell * .8, cy(r) - cell * .8, cell * 1.6, cell * 1.6, Draw.BRONZE_LIGHT, now ? .24f + .06f * Draw.pulse(40) : .18f);
-            int wax = now ? 0xFFF6E2 : r.cleared ? Draw.BRASS : Draw.TALLOW;
-            RoomArt.draw(r.plan, act, k, x, y, cell, r == lit && !now ? Draw.mix(wax, 0xFFFFFF, .5f) : wax, now || r == lit || r.cleared ? 1 : .6f);
+            if (now || r == lit) Draw.picture(Draw.GLOW, cx(r) - cell * .8, cy(r) - cell * .8, cell * 1.6, cell * 1.6, Draw.BRASS, now ? .2f + .08f * Draw.pulse(40) : .2f);
+            RoomArt.draw(r.plan, act, k, x, y, cell, now || r == lit ? 0xFFFFFF : r.cleared ? 0xC9D2C6 : 0x9AA59E, now || r == lit || r.cleared ? 1 : .8f);
             for (int d = 0; d < 4; d++) {
                 RoomView n = (r.doors & 1 << d) == 0 ? null : next(r, d);
-                if (n != null && n.seen == 1) way(r, d);
+                if (n == null) continue;
+                if (n.seen == 1) way(r, d, n == lit);
+                else if (n.plan != null && r.cleared && n.cleared && d < 2) line(r, n, d);
             }
         }
         for (int i = 0; i < map.rooms.size(); i++) {
@@ -121,44 +122,50 @@ final class RoomMap {
         people(names);
     }
 
-    /** Pencilled from the far side of a doorway to the box it leads to. */
-    private void way(RoomView r, int d) {
+    /** Both ends are clear, so it flows. Only in the passage: inside a room the floor has more to say. */
+    private void line(RoomView r, RoomView n, int d) {
+        boolean across = Room.DX[d] != 0;
+        float u = cell / FloorLayout.CELL, from = (across ? r.plan.halfX : r.plan.halfZ) * u, to = cell - (across ? n.plan.halfX : n.plan.halfZ) * u, wide = Math.max(1, cell * .035f);
+        if (to - from < 1) return;
+        int dx = Room.DX[d], dz = Room.DZ[d];
+        float ax = cx(r) + dx * from, ay = cy(r) + dz * from, bx = cx(r) + dx * to, by = cy(r) + dz * to;
+        Draw.rect(Math.min(ax, bx) - (across ? 0 : wide / 2), Math.min(ay, by) - (across ? wide / 2 : 0), across ? to - from : wide, across ? wide : to - from, 0xFFEA8A1F);
+        float at = from + (to - from) * ((ClientState.now() * .04f + r.x * .37f + r.z * .61f) % 1), size = wide * 1.7f;
+        Draw.rect(cx(r) + dx * at - size / 2, cy(r) + dz * at - size / 2, size, size, 0xFFFFE08A);
+    }
+
+    /** Dotted from the far side of a doorway to the stop it leads to. */
+    private void way(RoomView r, int d, boolean lit) {
         float from = cell / 2 + 1, to = cell - box() - 1;
         for (float t = from; t < to; t += 3) {
             float x = cx(r) + Room.DX[d] * t, y = cy(r) + Room.DZ[d] * t;
-            Draw.rect(x - .5, y - .5, 1, 1, Draw.argb(Draw.ASH, .8f));
+            Draw.rect(x - .5, y - .5, 1, 1, Draw.argb(lit ? Draw.BRASS : Draw.ASH, lit ? 1 : .8f));
         }
     }
 
     private void glimpsed(RoomView r, boolean lit) {
         float x = cx(r), y = cy(r), b = box();
         boolean danger = r.type == RoomType.BOSS || r.type == RoomType.ELITE;
-        int c = Draw.argb(lit ? Draw.BRASS : danger ? Draw.mix(Draw.DANGER, Draw.ASH, .3f) : Draw.ASH, lit ? 1 : .6f);
-        if (lit) Draw.rect(x - b, y - b, b * 2, b * 2, Draw.argb(Draw.BRONZE_LIGHT, .18f));
-        // Corners only: it is a guess at a room, not a room.
-        float arm = b * .5f;
-        for (int i = -1; i <= 1; i += 2)
-            for (int j = -1; j <= 1; j += 2) {
-                Draw.rect(i < 0 ? x - b : x + b - arm, j < 0 ? y - b : y + b - 1, arm, 1, c);
-                Draw.rect(i < 0 ? x - b : x + b - 1, j < 0 ? y - b : y + b - arm, 1, arm, c);
-            }
-        int mark = lit ? 0xFFF4D8 : danger ? Draw.DANGER : Draw.TALLOW;
+        int rim = lit ? Draw.BRASS : danger ? Draw.DANGER : 0x7D8C84;
+        Draw.roundel(x, y, b, 0xFF000000 | rim, 0xFF000000 | (lit ? Draw.STONE : danger ? 0x24100F : Draw.SLATE));
+        int mark = lit ? 0xFFF4D8 : danger ? 0xFF8A72 : Draw.TALLOW;
         if (r.reward == RewardType.NONE) {
             float m = Draw.clamp(b * 1.2f, 7, 18);
             Draw.roomMark(r.type, x - m / 2, y - m / 2, m, mark);
             return;
         }
         // What it is, and over its shoulder what it pays.
-        float m = Draw.clamp(b * .85f, 6, 14), pay = Draw.clamp(b * 1.05f, 7, 16);
-        Draw.roomMark(r.type, x - b * .85f, y - b * .85f, m, danger ? Draw.DANGER : Draw.ASH);
-        reward(r, x + b * .85f - pay, y + b * .85f - pay, pay);
+        float m = Draw.clamp(b * .8f, 6, 14), pay = Draw.clamp(b * 1.05f, 7, 16);
+        Draw.roomMark(r.type, x - b * .72f, y - b * .72f, m, danger ? 0xFF8A72 : Draw.ASH);
+        reward(r, x + b * .8f - pay, y + b * .8f - pay, pay);
     }
 
-    /** A room worth coming back to keeps its mark, on a scrap of clean paper so that it can be read. */
+    /** A room worth coming back to keeps its mark, on a sign of its own so that it can be read. */
     private void landmark(RoomView r) {
         float m = Draw.clamp(cell * .26f, 7, 13);
-        Draw.seal(cx(r), cy(r), m * .82, Draw.SLATE, .92f);
-        Draw.roomMark(r.type, cx(r) - m / 2, cy(r) - m / 2, m, Draw.mix(r.type.color, Draw.TALLOW, .4f));
+        int c = Draw.mix(r.type.color, Draw.TALLOW, .3f);
+        Draw.roundel(cx(r), cy(r), m * .82, 0xFF000000 | c, 0xFF000000 | Draw.SLATE);
+        Draw.roomMark(r.type, cx(r) - m / 2, cy(r) - m / 2, m, c);
     }
 
     static void reward(RoomView r, float x, float y, float size) {
@@ -166,8 +173,7 @@ final class RoomMap {
             case BOON:
                 for (Patron p : Patron.values()) {
                     if (p.color != r.color) continue;
-                    Draw.seal(x + size / 2, y + size / 2, size / 2, Draw.mix(p.color, Draw.SOOT, .45f), 1);
-                    Draw.crest(p, x + size * .12, y + size * .12, size * .76, Draw.mix(p.color, 0xFFFFFF, .45f), 1);
+                                        Draw.crest(p, x, y, size, p.color, 1);
                     return;
                 }
                 Icons.named("choice/patron", x, y, size);
@@ -218,7 +224,7 @@ final class RoomMap {
         GlStateManager.disableCull();
         float r = Draw.clamp(cell * .1f, 3.2f, 5);
         arrow(r + 1.3f, Draw.SOOT);
-        arrow(r, Draw.DANGER);
+        arrow(r, 0xFFF2C8);
         GlStateManager.enableCull();
         GlStateManager.enableTexture2D();
         GlStateManager.popMatrix();

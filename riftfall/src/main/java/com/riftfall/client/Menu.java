@@ -117,7 +117,7 @@ final class Menu {
         return n;
     }
 
-    /** How much of the great bell is back, 0 to 4. */
+    /** How far on the Seedling is, 0 to 4. */
     static int stage(int ranks) {
         return Math.min(4, ranks * 4 / allRanks());
     }

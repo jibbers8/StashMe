@@ -6,7 +6,7 @@ import com.riftfall.core.Scaling;
 import net.minecraft.nbt.NBTTagCompound;
 
 final class GuiSummary extends RiftScreen {
-    private static final String[] LABELS = {"Floor reached", "Rooms cleared", "Laid down", "Damage dealt", "Time", "Weight"};
+    private static final String[] LABELS = {"Floor reached", "Rooms cleared", "Seen to", "Damage dealt", "Time", "Complaints"};
 
     private final Scaling.Outcome outcome;
     private final int floor, rooms, kills, time, shards, heat;
@@ -14,7 +14,7 @@ final class GuiSummary extends RiftScreen {
     private final String seed;
     private final BuildView build;
     private Menu seen = Menu.now;
-    private final Pane boons = new Pane(270, 100, 142, 58);
+    private final Pane boons = new Pane(272, 101, 138, 57);
 
     GuiSummary(NBTTagCompound t) {
         super(Page.W, Page.H, false);
@@ -72,7 +72,7 @@ final class GuiSummary extends RiftScreen {
         mc.displayGuiScreen(new GuiAltar());
     }
 
-    /** The menu that comes with the bronze already counted arrives just after this screen does. */
+    /** The menu that comes with the seeds already counted arrives just after this screen does. */
     @Override
     public void updateScreen() {
         if (Menu.now != seen) {
@@ -137,34 +137,35 @@ final class GuiSummary extends RiftScreen {
     void paint(float mx, float my) {
         int c = color();
         boolean won = outcome == Scaling.Outcome.VICTORY, out = outcome == Scaling.Outcome.EXTRACTED;
-        String head = won ? "The bell rings" : out ? "Climbed out" : "Laid to rest";
-        String line = won ? "First time in four hundred years. It needs tuning." : out ? "You kept everything you carried." : "The sexton keeps a share for his trouble.";
+        String head = won ? "Shift complete" : out ? "Clocked off" : "Taken into care";
+        String line = won ? "The city wishes to thank you. It would like you to stay." : out ? "You kept everything you carried." : "You have been planted. The city keeps a share for the pot.";
         float in = Math.min(1, age() / 10);
-        Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, c, in);
+        Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, won ? Draw.TALLOW : c, in, age() / 16);
         Draw.centered(line, vw / 2f, 33, 1f, Draw.ASH, in);
 
-        Draw.slab(6, 46, 146, 154, .8f);
-        Draw.slab(264, 46, 150, 154, .8f);
+        Draw.frame(2, 44, 154, 158);
+        Draw.frame(262, 44, 156, 158);
         for (int i = 0; i < LABELS.length; i++) {
-            float y = 52 + i * 17, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
-            Draw.rect(12, y + 11, 134, 1, Draw.argb(Draw.BRONZE_DARK, a));
+            float y = 55 + i * 16, a = Draw.clamp((age() - 6 - i * 4) / 6, 0, 1);
+            Draw.rect(13, y + 11, 132, 1, Draw.argb(Draw.STONE, a));
             Draw.text(LABELS[i], 14, y, 1f, Draw.ASH, a);
             String v = value(i);
             Draw.text(v, 144 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
         }
         float f = count(LABELS.length + 1);
-        Draw.plate(11, 156, 136, 24, f >= 1);
-        Draw.text("Bronze", 20, 164, Draw.TALLOW);
+        Draw.plate(11, 153, 136, 24, f >= 1);
+        Icons.named("hud/bronze", 17, 157, 16);
+        Draw.text("Seeds", 37, 161, Draw.TALLOW);
         String n = "+" + Math.round(shards * f);
-        Draw.text(n, 139 - Draw.width(n, 1.6f), 161, 1.6f, f >= 1 ? Draw.BRASS : Draw.TALLOW, 1f);
-        if (Menu.now != null && f >= 1) Draw.fitted(Menu.now.bronze + " in hand now", 14, 185, 80, .9f, Draw.ASH);
-        if (!seed.isEmpty()) Draw.right("Seed " + seed, 145, 186, Draw.fit("Seed " + seed, 66, .8f), FAINT);
+        Draw.text(n, 139 - Draw.width(n, 1.6f), 158, 1.6f, f >= 1 ? Draw.BRASS : Draw.TALLOW, 1f);
+        if (Menu.now != null && f >= 1) Draw.fitted(Menu.now.bronze + " to plant", 15, 182, 74, .9f, Draw.ASH);
+        if (!seed.isEmpty()) Draw.right("#" + seed, 143, 182, Draw.fit("#" + seed, 62, .8f), FAINT);
 
-        Draw.text("Boons", 270, 90, .85f, Draw.ASH, 1);
-        Draw.text("Relics", 270, 161, .85f, Draw.ASH, 1);
-        GuiBuild.paintWeapon(this, build, 268, 50, 142, mx, my);
+        Draw.text("Grafts", 272, 91, .9f, Draw.ASH, 1);
+        Draw.text("Lost property", 272, 160, .9f, Draw.ASH, 1);
+        GuiBuild.paintWeapon(this, build, 270, 52, 140, mx, my);
         GuiBuild.paintBoons(this, boons, build, mx, my);
-        GuiBuild.paintRelics(this, build, 268, 172, 142, 26, mx, my);
+        GuiBuild.paintRelics(this, build, 272, 170, 136, 24, mx, my);
     }
 
     @Override

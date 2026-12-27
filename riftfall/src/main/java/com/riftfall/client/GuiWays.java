@@ -7,7 +7,7 @@ import java.io.IOException;
 
 import org.lwjgl.input.Keyboard;
 
-/** The same shaft for everyone today, or one you name yourself. */
+/** The same shift for everyone today, or one you name yourself. */
 final class GuiWays extends Page {
     private static final float WIDE = 192, TOP = 40;
     private GuiTextField seed;
@@ -36,7 +36,7 @@ final class GuiWays extends Page {
         seed.setMaxStringLength(32);
         seed.setText(typed);
         seed.setFocused(typing);
-        Main go = new Main(232, 150, WIDE - 32, 26, "Go this way", null) {
+        Main go = new Main(232, 150, WIDE - 32, 26, "Go here", null) {
             @Override
             void press() {
                 GuiAltar.begin(GuiWays.this, "start", seed.getText().trim());
@@ -50,16 +50,16 @@ final class GuiWays extends Page {
     void content(float mx, float my) {
         Draw.frame(8, TOP - 4, WIDE + 8, 152);
         Draw.frame(212, TOP - 4, WIDE + 8, 152);
-        Draw.titleFit("Today's toll", 108, TOP + 8, 160, 1, Draw.BRASS, 1);
-        Draw.titleFit("A chosen way", 312, TOP + 8, 160, 1, Draw.BRASS, 1);
-        Draw.paragraph("One way down for everyone in the world, new at midnight UTC. Compare notes.", 26, TOP + 34, WIDE - 28, 1, Draw.TALLOW);
+        Draw.titleFit("Today's shift", 108, TOP + 10, 160, 1, Draw.TALLOW, 1, (age() - 4) / 10);
+        Draw.titleFit("A named one", 312, TOP + 10, 160, 1, Draw.TALLOW, 1, (age() - 6) / 10);
+        Draw.paragraph("The same rooms for everyone in the world, new at midnight UTC. Compare notes.", 26, TOP + 34, WIDE - 28, 1, Draw.TALLOW);
         if (!Menu.now.daily.isEmpty()) Draw.centered(Menu.now.daily, 108, 126, 1, Draw.ASH, 1);
         Draw.paragraph("Any word or number. The same one always leads to the same rooms.", 230, TOP + 34, WIDE - 28, 1, Draw.TALLOW);
         Draw.plate(232, 117, 160, 18, seed.isFocused());
         seed.drawTextBox();
         Draw.begin();
         if (seed.getText().isEmpty() && !seed.isFocused()) Draw.text("leave empty for any", 240, 122, FAINT);
-        Draw.centered(Menu.now.leader ? "Going down as the " + Menu.now.cls.label + "." : "Only your party's leader can start a run.", W / 2f, 206, 1, Draw.ASH, 1);
+        Draw.centered(Menu.now.leader ? "Going down as the " + Menu.now.cls.label + "." : "Only your party's leader can start a shift.", W / 2f, 206, 1, Draw.ASH, 1);
     }
 
     @Override

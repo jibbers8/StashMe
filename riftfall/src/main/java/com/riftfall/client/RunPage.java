@@ -36,11 +36,13 @@ abstract class RunPage extends RiftScreen {
         @Override
         void draw(boolean hover) {
             float k = Draw.fit(label, w - 30, 1);
-            int c = selected ? Draw.BRASS : hover ? Draw.TALLOW : Draw.ASH;
+            int c = Draw.mix(Draw.ASH, Draw.BRASS, wake);
             Draw.centered(label, x + w / 2 - 5, y + 4, k, c, 1);
             float kx = x + w / 2 - 5 + Draw.width(label, k) / 2 + 5;
-            Draw.text(key, kx, y + 5, .75f, FAINT, 1);
-            Draw.rect(x + 4, y + 15, w - 8, selected ? 1.5 : 1, 0xFF000000 | (selected ? Draw.BRASS : hover ? Draw.BRONZE : Draw.BRONZE_DARK));
+            Draw.text(key, kx, y + 4, k, FAINT, 1);
+            // The line under the page you are on is full. Under the hand, the other one fills from the left.
+            Draw.rect(x + 4, y + 15, w - 8, 1, 0xFF000000 | Draw.STONE);
+            if (wake > 0) Draw.rect(x + 4, y + 14.5, (w - 8) * wake, 1.5, 0xFF000000 | Draw.BRASS);
         }
     }
 
@@ -82,12 +84,7 @@ abstract class RunPage extends RiftScreen {
             Draw.right(t, to, y, 1f, Draw.ASH);
             to -= Draw.width(t, 1) + 4;
         }
-        if (to > from) Draw.rect(from, y + 4, to - from, 1, Draw.argb(Draw.BRONZE_DARK, .9f));
-    }
-
-    /** Screen pixels to one unit of the canvas. */
-    final float px() {
-        return s * Math.max(1, Math.round((float) mc.displayWidth / width));
+        if (to > from) Draw.rect(from, y + 4, to - from, 1, Draw.argb(Draw.STONE, .9f));
     }
 
     /** Each key goes to its own page, and out again from there. */

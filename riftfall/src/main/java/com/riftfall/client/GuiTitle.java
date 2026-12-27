@@ -121,9 +121,9 @@ final class GuiTitle extends RiftScreen {
     @Override
     void paint(float mx, float my) {
         float in = Draw.clamp((age() - 3) / 12, 0, 1);
-        Draw.title("Riftfall", X + 74, 22, Math.min(2, 148 / Draw.titleWidth("Riftfall", 1)), Draw.BRASS, in);
-        Draw.rect(X, 57, 148 * in, 1, 0xFF000000 | Draw.BRONZE);
-        Draw.fitted("The bell fell in. Go and get it.", X, 63, 148, 1, Draw.ASH);
+        Draw.titleFit("Riftfall", X + 74, 22, 156, 2, Draw.TALLOW, in, (age() - 6) / 18);
+        Draw.rule(X + 74, 53, 148 * in, 1);
+        Draw.fitted("It grew. It would like you to stay.", X, 63, 148, 1, Draw.ASH);
         if (note != null && !note.isEmpty()) {
             float w = Math.min(392, Draw.width(note, 1));
             Draw.slab(X - 5, 220, w + 10, 15, .85f);
@@ -139,6 +139,6 @@ final class GuiTitle extends RiftScreen {
         rung = System.currentTimeMillis();
         Page.bell.strike();
         // A broken bell is a quieter one.
-        play("riftfall:toll", .25f + .12f * g.stage, 1.25f - .06f * g.stage);
+        play("riftfall:heart", .25f + .12f * g.stage, 1.25f - .06f * g.stage);
     }
 }

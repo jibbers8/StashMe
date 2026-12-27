@@ -5,7 +5,6 @@ import random
 
 from .common import (ASSETS, BONE, BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, OAK, ROCK, SOOT, TALLOW, VERD, Canvas, Noise,
                      clamp, fractal, mix, pick, ramp, rgb, save, voronoi, write_json)
-from .gui import CAST
 from .model import Model
 
 RIFT = ("altar", "shrine", "shop", "font", "mystery", "forge", "portal", "cache")
