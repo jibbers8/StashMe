@@ -1,15 +1,15 @@
 package com.riftfall.core;
 
 public enum RoomType {
-    START("Landing", 0xE9E1CC, false),
+    START("Arrivals", 0xE9E1CC, false),
     COMBAT("Fight", 0xC9705A, true),
     ELITE("Hard fight", 0xE08A3C, true),
-    TREASURE("Offertory", 0xF0CF8A, false),
-    SHOP("Tallyman", 0x8FB26A, false),
-    REST("Font", 0x9CCBD9, false),
-    EVENT("Oddity", 0xB7A6C9, false),
-    FORGE("Crucible", 0xC4935A, false),
-    SECRET("Walled up", 0xE0B7A0, false),
+    TREASURE("Lockers", 0xF0CF8A, false),
+    SHOP("The Meter", 0x8FB26A, false),
+    REST("Fountain", 0x9CCBD9, false),
+    EVENT("Help Point", 0xB7A6C9, false),
+    FORGE("Repairs", 0xC4935A, false),
+    SECRET("Staff only", 0xE0B7A0, false),
     EXIT("Way down", 0x8FC2AE, true),
     BOSS("Boss", 0xD8432F, true);
 

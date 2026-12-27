@@ -1,20 +1,20 @@
 package com.riftfall.core;
 
-/** Permanent upgrades cast back onto the great bell. Deliberately modest: they smooth early runs, not replace skill. */
+/** Permanent upgrades, each one a graft on the Seedling. Deliberately modest: they smooth early runs, not replace skill. */
 public enum MetaUpgrade {
-    HARDENED("Sound Bow", 5, 30, 25, Stat.MAX_HEALTH, 2f, "+2 max health"),
-    SHARPENED("Heavier Clapper", 5, 30, 25, Stat.DAMAGE, .04f, "+4% damage"),
-    FLEET("Greased Gudgeons", 3, 40, 30, Stat.MOVE_SPEED, .03f, "+3% move speed"),
-    GUARDED("Ash Stay", 4, 40, 30, Stat.ARMOR, .02f, "+2% armor"),
-    PROSPECTOR("Church Rate", 3, 35, 25, Stat.GOLD, .1f, "+10% gold"),
-    FORTUNATE("True Pitch", 4, 60, 45, Stat.LUCK, .1f, "+10% luck: rarer boons, relics and weapons"),
-    CLOCKWORK("Spliced Rope", 3, 60, 50, Stat.COOLDOWN, .05f, "Skills recover 5% faster"),
-    MENDER("Vivos Voco", 3, 50, 40, Stat.ROOM_HEAL, .02f, "Clearing a room heals 2% of max health"),
-    SECOND_WIND("Second Casting", 2, 120, 180, null, 1f, "+1 return from death each run, at half health"),
-    HEAD_START("Burial Club", 3, 70, 60, null, 40f, "Start with 40 more gold"),
-    REROLL("Call a Bob", 3, 80, 60, null, 1f, "+1 change of boons offered, each floor"),
-    HEIRLOOM("Left in a Will", 1, 250, 0, null, 1f, "Choose a relic before you go down"),
-    ARSENAL("Vestry Cupboard", 2, 100, 120, null, 1f, "Your starting weapon is +1 level");
+    HARDENED("Thicker Stem", 5, 30, 25, Stat.MAX_HEALTH, 2f, "+2 max health"),
+    SHARPENED("First Thorn", 5, 30, 25, Stat.DAMAGE, .04f, "+4% damage"),
+    FLEET("Runners", 3, 40, 30, Stat.MOVE_SPEED, .03f, "+3% move speed"),
+    GUARDED("Seed Coat", 4, 40, 30, Stat.ARMOR, .02f, "+2% armor"),
+    PROSPECTOR("Cash Crop", 3, 35, 25, Stat.GOLD, .1f, "+10% credit"),
+    FORTUNATE("Four-Leaf", 4, 60, 45, Stat.LUCK, .1f, "+10% luck: rarer grafts, lost property and weapons"),
+    CLOCKWORK("Flower Clock", 3, 60, 50, Stat.COOLDOWN, .05f, "Skills recover 5% faster"),
+    MENDER("Aloe", 3, 50, 40, Stat.ROOM_HEAL, .02f, "Clearing a room heals 2% of max health"),
+    SECOND_WIND("Spare Bulb", 2, 120, 180, null, 1f, "+1 return from death each shift, at half health"),
+    HEAD_START("Seed Money", 3, 70, 60, null, 40f, "Start with 40 more credit"),
+    REROLL("Cross-Pollination", 3, 80, 60, null, 1f, "+1 change of grafts offered, each floor"),
+    HEIRLOOM("Heirloom Variety", 1, 250, 0, null, 1f, "Choose some lost property before you go down"),
+    ARSENAL("Tool Shed", 2, 100, 120, null, 1f, "Your starting weapon is +1 level");
 
     public final String label;
     public final int maxLevel;

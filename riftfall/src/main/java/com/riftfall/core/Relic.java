@@ -6,20 +6,23 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-/** A unique passive item. Relics do not level; many trade a cost for their power. */
+/** A unique passive item: a piece of lost property. They do not level; many trade a cost for their power. */
 public final class Relic {
     public final String id;
     public final String name;
     public final Rarity rarity;
     public final String text;
+    /** What is known about whoever left it behind. Never says what it does. */
+    public final String story;
     private final Map<Stat, Float> stats = new EnumMap<Stat, Float>(Stat.class);
     private final Set<Tag> gives = EnumSet.noneOf(Tag.class), wants = EnumSet.noneOf(Tag.class);
 
-    Relic(String id, String name, Rarity rarity, String text) {
+    Relic(String id, String name, Rarity rarity, String text, String story) {
         this.id = id;
         this.name = name;
         this.rarity = rarity;
         this.text = text;
+        this.story = story;
     }
 
     Relic stat(Stat s, double v) {

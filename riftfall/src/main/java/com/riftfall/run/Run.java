@@ -4,6 +4,7 @@ import com.riftfall.Riftfall;
 import com.riftfall.block.BlockRift;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
+import com.riftfall.core.City;
 import com.riftfall.core.FloorGenerator;
 import com.riftfall.core.FloorLayout;
 import com.riftfall.core.MetaUpgrade;
@@ -50,7 +51,6 @@ import java.util.UUID;
 /** One party's descent, from entering the Rift until they leave it. */
 public final class Run {
     static final int N_NORMAL = 0, N_CRIT = 1, N_BURN = 2, N_CHAIN = 3, N_BLEED = 4, N_HEAL = 5, N_HURT = 6, N_EXECUTE = 7, N_DODGE = 8, N_GOLD = 9, N_BLOCKED = 10;
-    private static final String[] NUMERALS = {"I", "II", "III"};
 
     /** An area that does something at an interval until it expires. */
     abstract static class Zone {
@@ -267,12 +267,20 @@ public final class Run {
         }
         visit(start);
         String act = floor >= Scaling.STORY_FLOORS ? "Endless " + (floor - Scaling.STORY_FLOORS + 1) : "Floor " + (floor + 1) + " of " + Scaling.STORY_FLOORS;
-        announce(palette.title, act, 0xF0CF8A);
+        announce(City.floor(floor), act, 0xF0CF8A);
+        // The city has the last word, once its name has faded.
+        final int here = floor;
+        later(68, new Runnable() {
+            @Override
+            public void run() {
+                if (floor == here) for (RunPlayer p : present()) title(p, "", City.arrival(here, p.name), City.VOICE);
+            }
+        });
         toll(Math.min(9, floor + 1), 1f);
         RunStore.get().put(id, save());
     }
 
-    /** Two boon rooms in three ring one of the bells the party follows most, so that a build can lean on something. */
+    /** Two boon rooms in three belong to one of the systems the party has most of, so that a build can lean on something. */
     private void listen() {
         final int[] heard = new int[Patron.values().length];
         for (RunPlayer p : players.values())
@@ -570,7 +578,8 @@ public final class Run {
         if (finishing != null) return;
         // Beating the last boss locks in the win; anything after that is for glory.
         end(victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, 50);
-        announce(victorious ? "The bell is whole" : "The bell tolls", "", victorious ? 0xFFB627 : 0xE0304A);
+        for (RunPlayer p : present())
+            title(p, victorious ? "Shift complete" : "Shift over", victorious ? "You can lie down now. Nobody will water you." : City.over(floor, new Random(seed + time), p.name), victorious ? 0xFFB627 : 0xE0304A);
     }
 
     void end(Scaling.Outcome o, int delay) {
@@ -605,7 +614,7 @@ public final class Run {
         if (boss || r.type == RoomType.EXIT) {
             world().setBlockState(focusOf(r), Riftfall.block.of(BlockRift.Type.PORTAL), 2);
             moveOff(r);
-            announce(boss ? victorious && floor == Scaling.STORY_FLOORS - 1 ? "The Tongue is still" : "Silence" : "The way down is open", "", 0xFFB627);
+            announce(boss ? City.fell(floor) : "The way down is open", "", 0xFFB627);
         } else {
             if (r.reward == RewardType.BOON || r.reward == RewardType.RELIC) {
                 world().setBlockState(focusOf(r), Riftfall.block.of(BlockRift.Type.SHRINE), 2);
@@ -687,7 +696,7 @@ public final class Run {
             RoomBuilder.fillDoor(world(), centerOf(n), n, (d + 2) % 4, Blocks.air.getDefaultState());
             seen[n.index] = Math.max(seen[n.index], 1);
             explosion(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
-            announce("Walled up", "Somebody wanted this forgotten", RoomType.SECRET.color);
+            announce(RoomType.SECRET.label, "This door was grown shut from the inside", RoomType.SECRET.color);
             syncMap();
             return;
         }
@@ -696,7 +705,7 @@ public final class Run {
     void descend() {
         if (descendAt >= 0) return;
         descendAt = time + (present().size() > 1 ? 80 : 10);
-        if (present().size() > 1) announce("Climbing down...", "", 0xC4935A);
+        if (present().size() > 1) announce("Going down...", "", 0xC4935A);
     }
 
     // ---- leaving
@@ -948,7 +957,7 @@ public final class Run {
         t.setInteger("floor", floor);
         t.setInteger("act", act());
         t.setInteger("theme", palette.ordinal() - 3);
-        t.setString("title", palette.title + (floor < Scaling.STORY_FLOORS ? "  " + NUMERALS[floor % Scaling.FLOORS_PER_ACT] : "  +" + (floor - Scaling.STORY_FLOORS + 1)));
+        t.setString("title", City.floor(floor));
         t.setString("objective", fight != null ? fight.objectiveText() : toBuild.isEmpty() ? "" : "Your eyes are adjusting...");
         t.setFloat("progress", fight != null ? fight.progress() : -1);
         t.setBoolean("fight", fight != null);
