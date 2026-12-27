@@ -645,7 +645,7 @@ def pips():
     """Levels, as leaves. Three cells of 7x8: a scar where one could be, one that is out, and one on its way."""
     im = Image.new("RGBA", (21, 8), (0, 0, 0, 0))
     out = ["....##.", "..##56#", ".#4565#", ".#4565#", "#34543#", "#2343#.", ".####..", "......."]
-    none = [".......", "....#..", "...#2#.", "..#212#", "..#12#.", "...##..", ".......", "......."]
+    none = [".......", ".......", ".......", "...##..", "..#32#.", ".#321#.", ".#21#..", "..##..."]
     for i, (rows, cols, up) in enumerate(((none, IRON, 1), (out, LEAF, 0), (out, SAP, -1))):
         k = {"#": INK}
         for d in range(7):

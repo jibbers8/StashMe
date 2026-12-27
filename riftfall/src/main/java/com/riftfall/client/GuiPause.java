@@ -14,13 +14,13 @@ final class GuiPause extends Page {
 
     private abstract static class Line extends Btn {
         Line(int i, String label, int color) {
-            super(X, 74 + i * 25, WIDE, 21, label, color);
+            super(X, 76 + i * 25, WIDE, 21, label, color);
         }
     }
 
     @Override
     void arrange() {
-        btns.add(new Line(0, "Back to it", Draw.BRASS) {
+        btns.add(new Main(X, 74, WIDE, 23, "Back to it", null) {
             @Override
             void press() {
                 GuiPause.this.back();
@@ -111,8 +111,8 @@ final class GuiPause extends Page {
             Draw.text(c.label + ", " + Menu.floor(st.floor), X, 44, 1, Draw.TALLOW, 1);
             Draw.text(Draw.time(st.time) + "   " + st.kills + " seen to" + (st.heat > 0 ? "   " + st.heat + (st.heat == 1 ? " complaint" : " complaints") : ""), X, 56, .9f, Draw.ASH, 1);
         }
-        if (mc.isIntegratedServerRunning()) Draw.text("You come back at the start of this floor.", X, 201, .8f, Draw.ASH, 1);
-        if (Flow.address != null) Draw.text("Friends join at " + Flow.address, X, 213, .9f, Draw.TALLOW, 1);
+        if (mc.isIntegratedServerRunning()) Draw.text("You come back at the start of this floor.", X, 203, .8f, Draw.ASH, 1);
+        if (Flow.address != null) Draw.text("Friends join at " + Flow.address, X, 214, .9f, Draw.TALLOW, 1);
         if (c == null) return;
         float x = 248, y = 76;
         Draw.frame(x - 12, y - 12, 176, 152);

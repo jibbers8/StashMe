@@ -265,7 +265,7 @@ final class GuiChoice extends RiftScreen {
         if (over != hovered && over >= 0 && taken < 0 && cards.get(over).on) {
             Card c = cards.get(over);
             c.speed += c.speed < 0 ? -.05f : .05f;
-            // Sweeping the mouse along the row should be a chord, not a racket.
+            // Sweeping the mouse along the row should be a tune, not a racket.
             if (age() - lastSaid > 3) {
                 c.say(.35f);
                 lastSaid = age();
@@ -400,7 +400,7 @@ final class GuiChoice extends RiftScreen {
     private void aim(int by) {
         int n = cards.size() + footer.size();
         for (int i = 1; i <= n; i++) {
-            int k = ((aim < 0 ? by > 0 ? -1 : 0 : aim) + by * i + 2 * n) % n;
+            int k = ((aim < 0 ? by > 0 ? -1 : cards.size() : aim) + by * i + 2 * n) % n;
             if (!(k < cards.size() ? cards.get(k) : footer.get(k - cards.size())).on) continue;
             aim = k;
             focus(k < cards.size() ? -1 : k - cards.size());

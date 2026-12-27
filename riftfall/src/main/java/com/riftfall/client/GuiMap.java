@@ -34,7 +34,7 @@ final class GuiMap extends RunPage {
         super.paint(mx, my);
         ClientState.State st = ClientState.state;
         ClientState.MapView m = ClientState.map;
-        Draw.frame(X, Y, SW, SH);
+        Draw.frame(X, Y, SW, SH, false);
         if (m == null || st == null) return;
 
         String title = Palette.on(st.floor).title;

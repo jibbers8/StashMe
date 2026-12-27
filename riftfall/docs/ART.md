@@ -82,6 +82,8 @@ Each has a voice, like a city department that has been left alone too long.
 - **What you hover wakes up.** It opens, turns to you or lights with sap. That is the only highlight language.
 - **Health** is sap in a glass vessel. **The map** is a transit map of the real rooms. **Choosing a graft**: three living cuttings are held out, and the one
   under the cursor leans in. **What you carry** has grown on a figure of you.
+- **Announcements.** A title with no heading and a sentence in it is the city talking: a strip of enamel with an eye on it, typed out.
+- **Lids and petals.** A skill that is recovering has its lids shut over it. The ultimate is a bud that fills with sap and opens.
 - One idea per screen, the main path brightest. See `FLOW.md`; the flow of screens has not changed.
 
 ## Originality
@@ -91,20 +93,26 @@ glowing purple fungus caves, no vines as wallpaper, no elves, no steampunk goggl
 ## Asset contract
 All under `assets/riftfall/textures/`. PNG with alpha, hard pixels, light from top left.
 
-`gui/`
+`gui/`: made by `tools/riftart/gui.py`, `glyphs.py` and `cuttings.py`; drawn by `client/Draw`
 | File | Size | Notes |
 |---|---|---|
-| `frame.png`, `frame_lit.png` | 48x48 | nine-slice, 16px corners, centre is slate. `_lit` is the same frame rubbed bright |
-| `plate.png`, `plate_lit.png`, `plate_off.png` | 24x24 | nine-slice, 8px corners, for buttons, slots, inscription plates |
-| `trough.png` | 24x12 | nine-slice, 4px corners, empty bar with a dark hollow centre |
-| `beam.png` | 64x16 | oak headstock with iron straps, tiles horizontally |
-| `rule.png` | 128x8 | bell rope with a striped sally in the middle, fades out at the ends |
-| `bell.png` | 64x64 | front view hanging bell with its crown; pivot (32,3); flat field for a crest at (24..40, 26..42) |
-| `clapper.png` | 64x64 | clapper only, showing below the lip, same pivot |
-| `great_bell_0.png` .. `great_bell_4.png` | 96x96 | the altar bell, from a broken shoulder (0) to whole (4) |
-| `crests.png` | 96x16 | six 16px crests, white with grey shading so they can be tinted, in the table's order |
+| `frame.png` | 48x48 | nine-slice, 16px corners: dark enamel in a copper edge |
+| `growth.png` | 48x48 | what grows out of a frame's top right corner, which is at (28,20) |
+| `plate.png`, `plate_lit.png`, `plate_off.png`, `plate_rim.png` | 24x24 | nine-slice, 8px corners, for buttons, slots and small signs: asleep, full of sap, switched off, and the edge alone |
+| `key.png` | 12x12 | nine-slice, a key cap |
+| `vessel.png`, `vessel_shine.png`, `vessel_cracked.png` | 24x12, 64x12 | a glass tube with copper ends, what lies over its contents, and its cracks, which tile |
+| `eye.png` | 112x16 | four frames of lids, ball, iris, angry iris; the iris is moved over the ball |
+| `lid.png` | 64x40 | the toothed edge of the curtain, tiles across |
+| `conduit.png` | 64x16 | the pipe that grafts hang from, tiles across |
+| `rule.png` | 128x8 | a stem with a bud in the middle, fades out at the ends |
+| `pips.png` | 21x8 | 7px cells for levels: a scar, a leaf, a leaf that is on its way |
+| `blooms.png` | 384x192 | the six systems' cuttings in 64px cells, shut, half open and open down the sheet, each with an empty seat 21px across for an icon |
+| `corolla.png` | 192x64 | the same three stages of the petals round a full ultimate |
+| `crests.png` | 96x16 | the six systems' signs, white with grey shading so they can be tinted, in the table's order |
 | `rooms.png` | 132x12 | eleven 12px room marks in `RoomType` order, white, tintable |
-| `title.png` | 256x64 | 16px cells, 16 per row: `A`-`Z`, `0`-`9`, then `' - : ! . , ? &`. White to grey relief, tintable. Glyphs start at the cell's left edge; width is read from the pixels |
+| `title.png`, `title_sap.png` | 256x64, 256x128 | the city's lettering, 16px cells, 16 per row: `A`-`Z`, `0`-`9`, then `' - : ! . , ? &`. The first is painted cream and tintable. The second is the same letters filled, amber above and white for tinting below. Glyphs start at the cell's left edge; width is read from the pixels |
+
+The Seedling is not a picture: `client/Seedling` grows it, a branch for each upgrade and a leaf for each level.
 
 `blocks/`: `bronze`, `bronze_green`, `bronze_band`, `candles`, `rope`, `bell`, `coffin_side`, `coffin_top`, `mould`,
 plus new faces for the eight `rift_block` types.
@@ -127,4 +135,5 @@ in `client/render/Act1Mobs` to `Act3Mobs` and `Bosses`, so a part renamed in one
 finishes, one for each rarity from common to legendary: plain, then polished, then inlaid, then edged with light. There is no enchantment glint.
 How a weapon is held and swung is in `poses.txt`, which F3+T reads again.
 
-`sounds/`: `bell` (one strike, C5, pitch-shifted for the others), `toll` (the great bell), `crack` (a bell breaking), `rope`.
+`sounds/`: made by `tools/make_sounds.py`. The interface has `chime` (struck wood with breath in it, C5, pitch-shifted for each system), `heart` (two knocks),
+`stem` (fibre stretching), `split` (wood, then glass), `blink`, `press`, `grow` and `lid`. The ids `bell`, `toll`, `crack` and `rope` still play the first four.

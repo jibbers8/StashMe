@@ -247,9 +247,13 @@ public final class Draw {
 
     /** A whole sign: enamel in a copper edge. Where there is room, the edge has taken root at the top right and is leaving. */
     public static void frame(double x, double y, double w, double h) {
+        frame(x, y, w, h, true);
+    }
+
+    static void frame(double x, double y, double w, double h, boolean growth) {
         nine(FRAME, 48, 48, 16, x, y, w, h, 1);
         if (w < 90 || h < 60) return;
-        sprite(GROWTH, 48, 48, 0, 0, 48, 48, x + w - 28, y - 20, 48, 48, 0xFFFFFF, 1);
+        if (growth) sprite(GROWTH, 48, 48, 0, 0, 48, 48, x + w - 28, y - 20, 48, 48, 0xFFFFFF, 1);
         // One bead of sap goes along the edge and into the root with every beat.
         double at = x + 16 + (w - 44) * Math.min(1, beat() * 2.2);
         if (beat() < .455f) rect(at, y + 1, 4, 1, 0xFFFFE08A);
