@@ -1,11 +1,12 @@
 package com.riftfall.core;
 
+/** Their colours keep clear of the six systems', so that a colour never means two things. */
 public enum Rarity {
     COMMON("Common", 0xC4BEAB, 100f, 0f),
-    RARE("Rare", 0x7FC4B0, 42f, 1f),
-    EPIC("Epic", 0xE5A24C, 15f, 2.2f),
-    LEGENDARY("Legendary", 0xFFF0B0, 4f, 3.5f),
-    DUO("Chord", 0xF2A98C, 14f, 1.5f);
+    RARE("Rare", 0x8CCB6E, 42f, 1f),
+    EPIC("Epic", 0xEE8BB0, 15f, 2.2f),
+    LEGENDARY("Legendary", 0xFFF4C8, 4f, 3.5f),
+    DUO("Hybrid", 0x5FD6B4, 14f, 1.5f);
 
     public final String label;
     public final int color;

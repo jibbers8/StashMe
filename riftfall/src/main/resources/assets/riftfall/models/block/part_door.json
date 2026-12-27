@@ -1,0 +1,78 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "cream": "riftfall:blocks/svc_cream",
+    "locker_5": "riftfall:blocks/svc_locker_5",
+    "particle": "riftfall:blocks/svc_cream"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        9,
+        10,
+        1
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            15,
+            9,
+            16
+          ],
+          "texture": "#cream"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            9,
+            1
+          ],
+          "texture": "#cream"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            9,
+            10
+          ],
+          "texture": "#locker_5"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            9,
+            16
+          ],
+          "texture": "#cream"
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            1,
+            16
+          ],
+          "texture": "#cream"
+        },
+        "east": {
+          "uv": [
+            15,
+            6,
+            16,
+            16
+          ],
+          "texture": "#cream"
+        }
+      }
+    }
+  ]
+}

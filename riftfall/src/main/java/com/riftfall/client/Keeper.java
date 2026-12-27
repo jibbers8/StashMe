@@ -1,124 +1,187 @@
 package com.riftfall.client;
 
+import com.riftfall.Riftfall;
+import com.riftfall.block.BlockRift;
+
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.model.IBakedModel;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumFacing;
 
 import org.lwjgl.opengl.GL11;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** The Tallyman, who keeps the counting room: an old coat, a stack of weights for a head, and tally sticks for fingers. */
+/**
+ * The Meter, which runs the shop, and whatever else in a room moves by itself: the Help Point's head, the Repair Stand's jaws, the
+ * cuttings, the lid on the stairs and the locker that will not shut. The blocks only draw what holds still.
+ */
 final class Keeper {
-    static final String[] SHEETS = {"cloth", "leather", "metal_plain", "metal_hoop", "deal", "page"};
-    private static final int CLOTH = 0, HIDE = 1, BRONZE = 2, HOOP = 3, STICK = 4, PAGE = 5;
-    private static WorldRenderer out;
-    private static final TextureAtlasSprite[] SPRITES = new TextureAtlasSprite[SHEETS.length];
-    private static int light;
-    private static float yaw;
+    /** Joints are written in tools/riftart/fixtures.py, in sixteenths of a block from the block's corner. */
+    static final String[] MODELS = {"part_meter_body", "part_meter_head", "part_meter_arm", "part_meter_ticket", "part_help_head", "part_vice_low", "part_vice_top",
+            "part_cutting_a", "part_cutting_b", "part_cutting_c", "part_iris", "part_door"};
+    private static final int BODY = 0, HEAD = 1, ARM = 2, TICKET = 3, HELP = 4, LOW = 5, TOP = 6, CUTTING = 7, IRIS = 10, DOOR = 11;
+    private static final int FAR = 48;
+    private static final int[] LISTS = new int[MODELS.length];
+    /** Which way each head was last looking. */
+    private static final Map<BlockPos, Float> LOOKING = new HashMap<BlockPos, Float>();
+    private static float now, last;
 
     private Keeper() {}
 
-    static void draw(Minecraft mc, Collection<Scenery.Patch> near, double cx, double cy, double cz, float t) {
-        for (Scenery.Patch p : near) {
-            List<BlockPos> k = p.of(Scenery.Mark.KEEPER);
-            for (int i = 0; i < k.size(); i++) draw(mc, k.get(i), cx, cy, cz, t);
+    /** Resources were loaded again, so everything has to be drawn again from the new models. */
+    static void bake(IBakedModel[] models) {
+        for (int i = 0; i < models.length; i++) {
+            if (LISTS[i] != 0) GLAllocation.deleteDisplayLists(LISTS[i]);
+            LISTS[i] = 0;
+            if (models[i] == null) continue;
+            WorldRenderer w = Tessellator.getInstance().getWorldRenderer();
+            w.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
+            for (EnumFacing f : EnumFacing.values()) for (BakedQuad q : models[i].getFaceQuads(f)) w.addVertexData(q.getVertexData());
+            for (BakedQuad q : models[i].getGeneralQuads()) w.addVertexData(q.getVertexData());
+            LISTS[i] = GLAllocation.generateDisplayLists(1);
+            GL11.glNewList(LISTS[i], GL11.GL_COMPILE);
+            Tessellator.getInstance().draw();
+            GL11.glEndList();
         }
     }
 
-    private static void draw(Minecraft mc, BlockPos p, double cx, double cy, double cz, float t) {
-        double dx = mc.thePlayer.posX - p.getX() - .5, dz = mc.thePlayer.posZ - p.getZ() - .5;
-        float want = (float) Math.toDegrees(Math.atan2(-dx, -dz)), now = ClientState.now();
-        // Turns to whoever is closest, but never in a hurry.
-        float off = want - yaw;
-        while (off > 180) off -= 360;
-        while (off < -180) off += 360;
-        yaw += off * .04f;
-        for (int i = 0; i < SHEETS.length; i++) SPRITES[i] = mc.getTextureMapBlocks().getAtlasSprite("riftfall:blocks/" + SHEETS[i]);
-        light = mc.theWorld.getCombinedLight(p.up(), 0);
-        float breath = (float) Math.sin(now * .06), nod = (float) Math.sin(now * .023) * 5;
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(p.getX() + .5 - cx, p.getY() - cy, p.getZ() + .5 - cz);
-        GlStateManager.rotate(yaw, 0f, 1f, 0f);
-        GlStateManager.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        open();
-        // The coat, wide at the hem, with nobody's feet under it.
-        box(-6, 1, -4, 12, 9, 8, CLOTH, .82f);
-        box(-5, 10, -3.5, 10, 9, 7, CLOTH, .94f);
-        box(-7, 18 + breath * .3, -3.5, 14, 6, 7, CLOTH, 1);
-        box(-1.2, 3, -4.3, 2.4, 20, .6, HIDE, 1);
-        box(-4, 23 + breath * .3, -4, 8, 2, 8, HIDE, 1);
-        for (int i = 0; i < 4; i++) box(1.6, 7 + i * 4, -4.5, 1, 1, .6, BRONZE, 1);
-        // A strip of paper out of the pocket, down to the floor.
-        box(3, 1, -4.4, 2.4, 9, .3, PAGE, 1);
-        close();
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(0, 25 + breath * .3, 0);
-        GlStateManager.rotate(nod, 1f, 0f, 0f);
-        GlStateManager.rotate(nod * .7f, 0f, 0f, 1f);
-        open();
-        box(-3.6, 0, -3.6, 7.2, 3.4, 7.2, BRONZE, .9f);
-        box(-3.9, 3.4, -3.9, 7.8, .8, 7.8, HOOP, 1);
-        box(-2.9, 4.2, -2.9, 5.8, 2.8, 5.8, BRONZE, 1);
-        box(-2.1, 7, -2.1, 4.2, 2.2, 4.2, BRONZE, 1);
-        box(-.8, 9.2, -.8, 1.6, 1.6, 1.6, HOOP, 1);
-        // Two holes that let the light through where eyes would be.
-        light = 15 << 20 | 15 << 4;
-        box(-2, 5.2, -3.1, 1, .9, .3, PAGE, 1);
-        box(1, 5.2, -3.1, 1, .9, .3, PAGE, 1);
-        light = mc.theWorld.getCombinedLight(p.up(), 0);
-        close();
-        GlStateManager.popMatrix();
-        for (int s = -1; s <= 1; s += 2) {
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(7.4 * s, 23 + breath * .3, 0);
-            GlStateManager.rotate(-38 + (float) Math.sin(now * .05 + s) * 4, 1f, 0f, 0f);
-            GlStateManager.rotate(-8f * s, 0f, 0f, 1f);
-            open();
-            box(-1.8, -10, -2, 3.6, 10.5, 4, CLOTH, .9f);
-            box(-2, -11, -2.2, 4, 1.4, 4.4, HIDE, 1);
-            // Counting, always.
-            for (int f = 0; f < 5; f++) {
-                double tap = f == (int) (now / 9 + s) % 5 ? 1.2 : 0;
-                box(-1.9 + f * .85, -16 + (f == 0 || f == 4 ? 1.4 : 0) + tap, -.4 + f % 2 * .3, .5, 5.4, .5, STICK, 1);
+    static void draw(Minecraft mc, Collection<Scenery.Patch> near, double cx, double cy, double cz) {
+        now = ClientState.now();
+        float passed = Math.max(0, Math.min(4, now - last));
+        last = now;
+        if (LOOKING.size() > 64) LOOKING.clear();
+        for (Scenery.Patch p : near) {
+            for (BlockPos b : p.of(Scenery.Mark.FIXTURE)) if (b.distanceSq(cx, cy, cz) < FAR * FAR) fixture(mc, b, cx, cy, cz, passed);
+            // The one who used to stand behind the counter has been replaced as well.
+            for (BlockPos b : p.of(Scenery.Mark.KEEPER)) if (b.distanceSq(cx, cy, cz) < FAR * FAR) {
+                at(mc, b, cx, cy, cz);
+                turn(face(mc, b, passed, .04f));
+                meter(b);
+                GlStateManager.popMatrix();
             }
-            close();
-            GlStateManager.popMatrix();
         }
-        GlStateManager.popMatrix();
         GlStateManager.resetColor();
         GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
-    private static void open() {
-        out = Tessellator.getInstance().getWorldRenderer();
-        out.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-    }
-
-    private static void close() {
-        Tessellator.getInstance().draw();
-        out = null;
-    }
-
-    private static final int[][] FACES = {{0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0}, {0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1}, {0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0}, {1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1}, {0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0}, {0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1}};
-    private static final float[] SHADE = {.8f, .8f, .65f, .65f, 1f, .5f};
-
-    private static void box(double x, double y, double z, double dx, double dy, double dz, int sheet, float tone) {
-        TextureAtlasSprite s = SPRITES[sheet];
-        double k = sheet == BRONZE || sheet == HOOP ? .5 : 1;
-        for (int f = 0; f < 6; f++) {
-            int c = (int) (255 * SHADE[f] * tone);
-            for (int i = 0; i < 4; i++) {
-                int a = FACES[f][i * 3], b = FACES[f][i * 3 + 1], d = FACES[f][i * 3 + 2];
-                double u = f < 2 || f > 3 ? a * dx : d * dz, v = f < 4 ? (1 - b) * dy : d * dz;
-                out.pos(x + a * dx, y + b * dy, z + d * dz).color(c, c, c, 255).tex(s.getInterpolatedU(Math.min(16, u * k)), s.getInterpolatedV(Math.min(16, v * k)))
-                        .lightmap(light >> 16 & 65535, light & 65535).endVertex();
+    private static void fixture(Minecraft mc, BlockPos b, double cx, double cy, double cz, float passed) {
+        IBlockState s = mc.theWorld.getBlockState(b);
+        if (s.getBlock() != Riftfall.block) return;
+        BlockRift.Type t = s.getValue(BlockRift.TYPE);
+        at(mc, b, cx, cy, cz);
+        // No two of a kind keep time with each other.
+        float own = (b.getX() * 7 + b.getZ() * 13) % 100;
+        switch (t) {
+            case SHOP:
+                turn(face(mc, b, passed, .04f));
+                meter(b);
+                break;
+            case MYSTERY: {
+                turn(face(mc, b, passed, .14f));
+                // Leans in, thinks better of it, and leans in again.
+                float lean = (float) Math.sin((now + own) * .045) * 5 + (float) Math.sin((now + own) * .017) * 4;
+                part(HELP, 0, 26, 0, 8, 0, 8, lean, 0, (float) Math.sin((now + own) * .031) * 7);
+                break;
             }
+            case FORGE: {
+                turn(face(mc, b, passed, .03f));
+                float c = (now + own) % 150, open = c < 24 ? 26 * Math.abs((float) Math.sin(c * Math.PI / 8)) : 9 + 5 * (float) Math.sin((now + own) * .06);
+                part(LOW, 0, 13, 0, 8, 0, 8, 0, 0, 0);
+                part(TOP, 0, 22, 0, 8, 0, 14, open, 0, 0);
+                break;
+            }
+            case SHRINE:
+                for (int i = 0; i < 3; i++) {
+                    double k = now * .05 + own + i * 2.1;
+                    part(CUTTING + i, -9 + i * 9, 13, 0, 8, 0, 8, (float) Math.sin(k) * 6, i == 1 ? (float) Math.sin(k * .4) * 40 : 0, (float) Math.cos(k * .8) * 7);
+                }
+                break;
+            case PORTAL: {
+                // Half shut, and breathing, until somebody comes close enough to be let in.
+                double d = Math.sqrt(mc.thePlayer.getDistanceSqToCenter(b));
+                float lean = 24 + 6 * (float) Math.sin((now + own) * .05) - (float) Math.max(0, Math.min(1, (9 - d) / 5)) * 72;
+                for (int i = 0; i < 8; i++) {
+                    GlStateManager.pushMatrix();
+                    turn(i * 45);
+                    part(IRIS, 0, 3, -17.5f, 8, 0, 8, lean + (i % 2) * 5, 0, 0);
+                    GlStateManager.popMatrix();
+                }
+                break;
+            }
+            case CACHE:
+                part(DOOR, 3.8f, 2.6f, 1, 0, 0, 0, 0, 34 + 16 * (float) Math.sin((now + own) * .035), 0);
+                break;
+            default:
         }
+        GlStateManager.popMatrix();
+    }
+
+    /** An old parking meter in a council jacket. It has grown into the job, and into the ground. */
+    private static void meter(BlockPos b) {
+        float own = (b.getX() * 7 + b.getZ() * 13) % 100, breath = (float) Math.sin((now + own) * .06) * .4f;
+        // Every so often it checks what it is owed.
+        float c = (now + own) % 170, nod = c < 30 ? 20 * (float) Math.sin(c / 30 * Math.PI) : 3 * (float) Math.sin((now + own) * .025);
+        part(BODY, 0, breath, 0, 8, 0, 8, 0, 0, 0);
+        part(HEAD, 0, 28 + breath, 0, 8, 0, 8, -nod, (float) Math.sin((now + own) * .021) * 9, (float) Math.sin((now + own) * .033) * 5);
+        for (int s = -1; s <= 1; s += 2) {
+            float a = (s < 0 ? 34 : 9) + (float) Math.sin((now + own) * .05 + s) * 4;
+            GlStateManager.pushMatrix();
+            joint(s * 9.6f, 25 + breath - 16, 0, 8, 16, 8, a, 0, s * 5);
+            GlStateManager.callList(LISTS[ARM]);
+            if (s < 0) part(TICKET, 0, -2, 0, 8, 0, 8, -a + (float) Math.sin((now + own) * .09) * 6, 0, 0);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private static void at(Minecraft mc, BlockPos b, double cx, double cy, double cz) {
+        int l = mc.theWorld.getCombinedLight(b.up(), 0);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, l & 65535, l >> 16 & 65535);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(b.getX() - cx, b.getY() - cy, b.getZ() - cz);
+    }
+
+    private static void turn(float yaw) {
+        GlStateManager.translate(.5f, 0, .5f);
+        GlStateManager.rotate(yaw, 0f, 1f, 0f);
+        GlStateManager.translate(-.5f, 0, -.5f);
+    }
+
+    /** Turns towards the player, a share of what is left each tick, so that nothing here ever seems to hurry. */
+    private static float face(Minecraft mc, BlockPos b, float passed, float share) {
+        double dx = mc.thePlayer.posX - b.getX() - .5, dz = mc.thePlayer.posZ - b.getZ() - .5;
+        float want = (float) Math.toDegrees(Math.atan2(-dx, -dz));
+        Float was = LOOKING.get(b);
+        float yaw = was == null ? want : was, off = net.minecraft.util.MathHelper.wrapAngleTo180_float(want - yaw);
+        yaw += off * (1 - (float) Math.pow(1 - share, passed));
+        LOOKING.put(b, yaw);
+        return yaw;
+    }
+
+    private static void part(int i, float x, float y, float z, float px, float py, float pz, float pitch, float yaw, float roll) {
+        GlStateManager.pushMatrix();
+        joint(x, y, z, px, py, pz, pitch, yaw, roll);
+        GlStateManager.callList(LISTS[i]);
+        GlStateManager.popMatrix();
+    }
+
+    /** Moves by (x, y, z) and turns about the joint at (px, py, pz), all in sixteenths. */
+    private static void joint(float x, float y, float z, float px, float py, float pz, float pitch, float yaw, float roll) {
+        GlStateManager.translate((x + px) / 16, (y + py) / 16, (z + pz) / 16);
+        if (yaw != 0) GlStateManager.rotate(yaw, 0f, 1f, 0f);
+        if (roll != 0) GlStateManager.rotate(roll, 0f, 0f, 1f);
+        if (pitch != 0) GlStateManager.rotate(pitch, 1f, 0f, 0f);
+        GlStateManager.translate(-px / 16, -py / 16, -pz / 16);
     }
 }

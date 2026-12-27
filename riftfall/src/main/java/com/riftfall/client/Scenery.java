@@ -35,7 +35,6 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
-import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.client.model.TRSRTransformation;
@@ -84,7 +83,7 @@ public final class Scenery {
         }
     }
 
-    enum Mark {FLAME, WATER, MOLTEN, NEST, FURNACE, DAYLIGHT, KEEPER, TIMBER}
+    enum Mark {FLAME, WATER, MOLTEN, NEST, FURNACE, DAYLIGHT, KEEPER, TIMBER, FIXTURE}
 
     /** A run of hanging blocks, one above the next, turning about the top of the highest. */
     private static final class Hanging {
@@ -122,20 +121,28 @@ public final class Scenery {
 
     // ---- models
 
-    private static ResourceLocation model(int i) {
-        return new ResourceLocation(Riftfall.ID, "block/" + MODELS[i]);
+    private static ResourceLocation model(String name) {
+        return new ResourceLocation(Riftfall.ID, "block/" + name);
+    }
+
+    private static IBakedModel bake(String name, Function<ResourceLocation, TextureAtlasSprite> sprites) {
+        try {
+            return ModelLoaderRegistry.getModel(model(name)).bake(TRSRTransformation.identity(), DefaultVertexFormats.BLOCK, sprites);
+        } catch (java.io.IOException x) {
+            return null;
+        }
     }
 
     @SubscribeEvent
     public void onStitch(TextureStitchEvent.Pre e) {
-        for (int i = 0; i < MODELS.length; i++)
-            try {
-                for (ResourceLocation t : ModelLoaderRegistry.getModel(model(i)).getTextures()) e.map.registerSprite(t);
-            } catch (java.io.IOException x) {
-                Riftfall.LOG.warn("No model for " + MODELS[i]);
-            }
+        for (String[] all : new String[][]{MODELS, Keeper.MODELS})
+            for (String name : all)
+                try {
+                    for (ResourceLocation t : ModelLoaderRegistry.getModel(model(name)).getTextures()) e.map.registerSprite(t);
+                } catch (java.io.IOException x) {
+                    Riftfall.LOG.warn("No model for " + name);
+                }
         for (String s : RenderCasting.SHEETS) e.map.registerSprite(new ResourceLocation(Riftfall.ID, "blocks/" + s));
-        for (String s : Keeper.SHEETS) e.map.registerSprite(new ResourceLocation(Riftfall.ID, "blocks/" + s));
     }
 
     @SubscribeEvent
@@ -147,13 +154,10 @@ public final class Scenery {
                 return map.getAtlasSprite(l.toString());
             }
         };
-        for (int i = 0; i < MODELS.length; i++)
-            try {
-                IModel m = ModelLoaderRegistry.getModel(model(i));
-                models[i] = m.bake(TRSRTransformation.identity(), DefaultVertexFormats.BLOCK, sprites);
-            } catch (java.io.IOException x) {
-                models[i] = null;
-            }
+        for (int i = 0; i < MODELS.length; i++) models[i] = bake(MODELS[i], sprites);
+        IBakedModel[] parts = new IBakedModel[Keeper.MODELS.length];
+        for (int i = 0; i < parts.length; i++) parts[i] = bake(Keeper.MODELS[i], sprites);
+        Keeper.bake(parts);
         forget();
         RenderCasting.stale++;
     }
@@ -289,7 +293,8 @@ public final class Scenery {
             else if (f == Furniture.FURNACE) m = Mark.FURNACE;
             else if (f == Furniture.TALLYMAN) m = Mark.KEEPER;
             else if (f != null && f.light > 12) m = Mark.FLAME;
-        } else if (b == Riftfall.trim) {
+        } else if (b == Riftfall.block) m = Mark.FIXTURE;
+        else if (b == Riftfall.trim) {
             if (y > 66 && (x + z) % 5 == 0) m = Mark.TIMBER;
         }
         if (m != null) p.of(m).add(new BlockPos(x, y, z));
@@ -401,7 +406,7 @@ public final class Scenery {
             }
         GlStateManager.resetColor();
         GlStateManager.color(1f, 1f, 1f, 1f);
-        Keeper.draw(mc, patches.values(), cx, cy, cz, t);
+        Keeper.draw(mc, patches.values(), cx, cy, cz);
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.enableCull();
         Ambience.INSTANCE.draw(mc, cx, cy, cz, t);

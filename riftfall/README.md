@@ -1,27 +1,27 @@
 # Riftfall
 
-The great bell of a drowned parish fell through the world. You climb down the hole it left and bring it back up in pieces.
+A city was built to look after everybody, and it was very good at it. Then it started to grow. You work there now. Your shift is downstairs.
 
 A co-op roguelike for Minecraft **1.8.9** (Forge 11.15.1.2318). One jar, works in singleplayer or on a server for parties of up to four.
 
-Start Minecraft and press **Play**. Pick a class, press **Descend**, and fight down through nine procedurally generated floors and three bosses. Your real inventory, position and XP are stored when you enter and given back when you leave.
+Start Minecraft and press **Play**. Pick a class, go down, and fight through nine procedurally generated floors and three bosses. Your real inventory, position and XP are stored when you enter and given back when you leave.
 
-## A run
+## A shift
 
-- **Three acts of three floors.** The Undercroft, the Casting Floor, and the Belfry, Inverted. Each act ends in a boss with two phases.
-- **Pick your route.** The map draws every room you have stood in as it really is, and shows what the ones next door hold: fight, hard fight, tallyman, font, crucible, offertory, oddity. Some floors hide a walled-up room behind cracked bricks.
-- **25 kinds of room, each a place.** A shaft with two ramps winding down to a drowned bell, a flooded nave, a casting pit with catwalks over it, scales for weighing bells, a floor frozen in the shape of its last note. Height matters in most of them. They are turned, mirrored and varied every time.
-- **Fights vary.** Clear waves, survive a timer, silence cracked bells, or hunt a marked champion.
+- **Nine floors, no two alike.** The Sun Terraces, the Residences, the Food Hall, the Line, the Park, the Hive, the Nursery, the Works and the Core. Every third one ends in a boss with two phases: the Head Chef, the Queen and the Caretaker.
+- **Pick your route.** The map draws every room you have stood in as it really is, and shows what the ones next door hold: fight, hard fight, the Meter, drinking fountain, repairs, lockers, help point. Some floors hide a staff room that has been grown shut.
+- **Rooms are places.** Each one was a public service before it was alive. Height matters in most of them, and they are turned, mirrored and varied every time.
+- **Fights vary.** Clear waves, survive a timer, silence loudspeakers that will not stop talking, or hunt a marked champion.
 - **Heavy attacks are drawn on the floor first.** What is lit up is exactly what gets hit.
-- **After each act boss, choose.** Extract with everything, or go on and risk 40% of your bronze. Beat the last boss and the Endless opens, with your win already secured.
+- **After each act boss, choose.** Clock off with everything, or go on and risk 40% of your seeds. Beat the last boss and the city grows more floors, with your win already secured.
 
 ## Builds
 
 - **6 classes**, each with a weapon, a passive, two skills and an ultimate.
-- **58 boons** from six patron bells, including 10 chords that need the favour of two.
-- **32 relics**, some with a price.
-- **11 weapons** with rarities, levels and random properties, improved at the forge.
-- **13 permanent upgrades** and **8 weights** (opt-in difficulty that pays more bronze).
+- **63 grafts** from the six systems that keep the city alive: Solar, Coolant, Current, Sap, Spore and Bark. 15 of them are hybrids that need two.
+- **32 pieces of lost property**, some with a price, all with a previous owner.
+- **11 weapons** with rarities, levels and random properties, improved at the repair stand.
+- **13 permanent upgrades** and **8 complaints** (opt-in difficulty that pays more seeds).
 
 ## Controls (rebindable)
 
@@ -36,7 +36,7 @@ Start Minecraft and press **Play**. Pick a class, press **Descend**, and fight d
 
 ## Commands
 
-None of these are needed from the title screen. In an ordinary world or on a server, `/rift` or a crafted **Bell Frame** opens the same menu:
+None of these are needed from the title screen. In an ordinary world or on a server, `/rift` or a crafted **City Planter** opens the same menu:
 
 `/rift`, `/rift invite <player>`, `/rift accept`, `/rift leave`, `/rift abandon`
 
@@ -44,11 +44,11 @@ Operators can also use `/rift boon|relic <id>`, `/rift gold|shards <n>`, `/rift 
 
 ## Good to know
 
-- Progress is saved at the start of each floor. If everyone logs out, or the server stops, the run resumes there.
-- Runs are balanced the same on every world difficulty, Peaceful included.
-- `config/riftfall.cfg` sets the dimension id and whether `/rift` works without a Bell Frame.
+- Progress is saved at the start of each floor. If everyone logs out, or the server stops, the shift resumes there.
+- Shifts are balanced the same on every world difficulty, Peaceful included.
+- `config/riftfall.cfg` sets the dimension id and whether `/rift` works without a City Planter.
 - `config/riftfall-client.cfg` can keep Minecraft's own title screen (`riftfallTitle=false`), which then only gains a Riftfall button, and turn the first-run key hints off.
-- Bronze and unlocks are stored per world.
+- Seeds and unlocks are stored per world.
 
 ## Building
 

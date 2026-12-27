@@ -434,21 +434,21 @@ public class CoreTest {
         assertTrue(WeaponType.WORLDSPLITTER.chain[2].touches(0, -3, .3, 0, 1));
     }
 
-    /** Each pair of bells makes one chord, and nothing on a card is left unfilled at any level. */
+    /** Each pair of systems makes one hybrid, and nothing on a card is left unfilled at any level. */
     @Test
     public void boonsSayWhatTheyDo() {
-        Set<Boon> chords = new HashSet<Boon>();
+        Set<Boon> hybrids = new HashSet<Boon>();
         for (Patron a : Patron.values())
             for (Patron b : Patron.values()) {
-                Boon c = Boons.chord(a, b);
+                Boon c = Boons.hybrid(a, b);
                 if (a == b) assertNull(c);
                 else {
                     assertNotNull(a + " and " + b, c);
-                    assertSame(c, Boons.chord(b, a));
-                    chords.add(c);
+                    assertSame(c, Boons.hybrid(b, a));
+                    hybrids.add(c);
                 }
             }
-        assertEquals(15, chords.size());
+        assertEquals(15, hybrids.size());
         Set<String> names = new HashSet<String>();
         for (Boon b : Boons.all()) {
             assertTrue("two called " + b.name, names.add(b.name));
@@ -470,7 +470,7 @@ public class CoreTest {
         b.addBoon("ember_touch");
         assertNull(Synergy.missing(b, wick.wants()));
         assertTrue(Synergy.partners(b, wick.id, wick.gives(), wick.wants()).contains(Boons.get("ember_touch").name));
-        // Two from Kate and one from Fulgar: another from Fulgar opens the chord between them.
+        // Two from Solar and one from Current: another from Current opens the hybrid between them.
         b.addBoon("kindling");
         b.addBoon("conductor");
         assertSame(Boons.get("plasma"), Synergy.opens(b, Boons.get("static_charge")));

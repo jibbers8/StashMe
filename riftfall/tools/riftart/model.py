@@ -20,7 +20,7 @@ class Model:
         """tex: one name, or a dict of face -> name (None skips; "*" is the default; "side" covers the four sides).
         uv: dict face -> [u0, v0, u1, v1]; faces left out get the vanilla position-based uv, kept inside 0..16."""
         a, b = [float(v) for v in a], [float(v) for v in b]
-        assert all(p < q or p <= q and f == 1 for f, (p, q) in enumerate(zip(a, b))), (a, b)
+        assert all(p <= q for p, q in zip(a, b)) and sum(p == q for p, q in zip(a, b)) < 2, (a, b)
         assert min(a) >= -16 and max(b) <= 32, "outside the 1.8 limit: %s %s" % (a, b)
         faces = {}
         for f in ("down", "up") + SIDES:

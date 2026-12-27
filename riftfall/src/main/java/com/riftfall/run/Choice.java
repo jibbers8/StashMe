@@ -17,11 +17,11 @@ final class Choice {
         /** Only a weapon is shown as itself. Everything else has a picture, by its key on the icon sheet. */
         ItemStack icon;
         String picture = "";
-        /** Where taking this would leave a boon, and how far it goes. Zero when there are no levels in it. */
+        /** Where taking this would leave a graft, and how far it goes. Zero when there are no levels in it. */
         int level, levels;
         /** What it does for the build it is offered to. */
         final List<String> with = new ArrayList<String>();
-        String missing = "", opens = "";
+        String missing = "", opens = "", story = "";
         String title;
         String tag = "";
         int color = 0xFFFFFF;
@@ -47,6 +47,12 @@ final class Choice {
             return this;
         }
 
+        /** Not rules: something to read. */
+        Card story(String s) {
+            story = s;
+            return this;
+        }
+
         Card icon(ItemStack s) {
             icon = s;
             return this;
@@ -63,7 +69,7 @@ final class Choice {
             return this;
         }
 
-        /** Tells the client whose bell this is. The second is null unless the boon is a chord. */
+        /** Tells the client which system this comes from. The second is null unless it is a hybrid. */
         Card patron(Patron a, Patron b) {
             patron = a;
             patron2 = b;
@@ -92,6 +98,7 @@ final class Choice {
             if (!with.isEmpty()) t.setTag("with", Profile.strings(with));
             if (!missing.isEmpty()) t.setString("missing", missing);
             if (!opens.isEmpty()) t.setString("opens", opens);
+            if (!story.isEmpty()) t.setString("story", story);
             t.setString("title", title);
             t.setString("tag", tag);
             t.setInteger("color", color);
