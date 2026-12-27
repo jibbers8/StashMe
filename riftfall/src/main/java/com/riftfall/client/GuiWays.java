@@ -48,7 +48,7 @@ final class GuiWays extends Page {
 
     @Override
     void content(float mx, float my) {
-        Draw.frame(8, TOP - 4, WIDE + 8, 152);
+        Draw.frame(8, TOP - 4, WIDE + 8, 152, false);
         Draw.frame(212, TOP - 4, WIDE + 8, 152);
         Draw.titleFit("Today's shift", 108, TOP + 10, 160, 1, Draw.TALLOW, 1, (age() - 4) / 10);
         Draw.titleFit("A named one", 312, TOP + 10, 160, 1, Draw.TALLOW, 1, (age() - 6) / 10);

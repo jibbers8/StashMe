@@ -73,7 +73,7 @@ final class GuiFriends extends Page {
 
     @Override
     void content(float mx, float my) {
-        Draw.frame(LEFT - 4, TOP - 4, WIDE + 8, 156);
+        Draw.frame(LEFT - 4, TOP - 4, WIDE + 8, 156, false);
         Draw.frame(RIGHT - 4, TOP - 4, WIDE + 8, 156);
         Draw.titleFit("Host", LEFT + WIDE / 2, TOP + 9, 150, 1, Draw.TALLOW, 1, (age() - 4) / 10);
         Draw.titleFit("Join", RIGHT + WIDE / 2, TOP + 9, 150, 1, Draw.TALLOW, 1, (age() - 6) / 10);

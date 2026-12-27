@@ -223,11 +223,16 @@ final class GuiAltar extends Page {
         TradeHall h = hall();
         for (int i = 0; i < ALL.length; i++) {
             PlayerClass c = ALL[i];
-            float cx = (h.place(i, aspect()) * width - ox) / s, foot = Math.min(DESK - 22, (h.foot(i, aspect(), LIFT) * height - oy) / s + 1);
+            float cx = (h.place(i, aspect()) * width - ox) / s, foot = Math.min(DESK - 26, (h.foot(i, aspect(), LIFT) * height - oy) / s + 1);
             boolean own = m.owned(c), on = c == viewed;
             if (!on) {
-                Draw.centered(c.label, cx, foot, .9f, i == hover ? Draw.BRASS : own ? Draw.TALLOW : Draw.ASH, i == hover ? 1 : .75f);
-                if (!own) Draw.centered(c.unlockCost + " seeds", cx, foot + 9, .75f, m.bronze >= c.unlockCost ? Draw.BRASS : FAINT, 1);
+                // One word to a line: they stand closer together than some of them are long.
+                float line = foot;
+                for (String word : c.label.split(" ")) {
+                    Draw.centered(word, cx, line, .9f, i == hover ? Draw.BRASS : own ? Draw.TALLOW : Draw.ASH, i == hover ? 1 : .8f);
+                    line += 9;
+                }
+                if (!own) Draw.centered(c.unlockCost + " seeds", cx, line, .75f, m.bronze >= c.unlockCost ? Draw.BRASS : FAINT, 1);
             }
             if (m.party.size() < 2) continue;
             float top = foot - 17;

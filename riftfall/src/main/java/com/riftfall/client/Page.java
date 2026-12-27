@@ -12,7 +12,7 @@ import java.util.List;
 abstract class Page extends RiftScreen {
     static final int W = 420, H = 236;
     /** How far the trades' picture is slid up to leave room for writing, in halves of the window. */
-    static final float LIFT = .4f;
+    static final float LIFT = .37f;
     private static TradeHall hall;
     static CityScene city;
 
@@ -172,7 +172,8 @@ abstract class Page extends RiftScreen {
             } else Draw.plateOff(x, y, w, h);
             boolean two = under != null && !under.isEmpty();
             float k = Math.min(two ? .8f : 1, (w - 16) / Math.max(1, Draw.titleWidth(label, 1)));
-            Draw.titleFit(label, x + w / 2, two ? y + 4 : y + h / 2 - 8 * k, w - 12, k, enabled ? Draw.TALLOW : FAINT, 1, enabled ? 1 : 0);
+            // Letters come in whole pixels, so on a small window they are larger than was asked for.
+            Draw.titleFit(label, x + w / 2, two ? Draw.titleScale(label, w - 12, k) > .9f ? y + 1.5f : y + 4 : y + h / 2 - 8 * k, w - 12, k, enabled ? Draw.TALLOW : FAINT, 1, enabled ? 1 : 0);
             if (two) Draw.fittedCentered(under, x + w / 2, y + h - 10, w - 12, .8f, enabled ? Draw.TALLOW : FAINT);
             eye(x + w - 9, y + 1);
         }
