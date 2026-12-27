@@ -1,0 +1,286 @@
+package com.riftfall.client;
+
+import com.riftfall.Riftfall;
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
+import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Relic;
+import com.riftfall.core.Relics;
+import com.riftfall.core.RewardType;
+import com.riftfall.core.RoomType;
+import com.riftfall.item.ItemRiftWeapon;
+import com.riftfall.net.Net;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The last thing the server told us about the run. Client thread only. */
+public final class ClientState {
+    /** Client ticks, not counting time spent paused. */
+    public static int tick;
+    public static float partial;
+
+    public static State state;
+    public static MapView map;
+    public static BuildView build;
+
+    static String titleA = "", titleB = "";
+    static int titleColor, titleTick = -1000;
+
+    /** A menu refresh that arrives just after its screen was closed must not reopen it. */
+    static int ignoreMenuUntil = -1;
+
+    private static int received;
+
+    private ClientState() {}
+
+    static void clear() {
+        state = null;
+        map = null;
+        build = null;
+        titleTick = -1000;
+        Hud.reset();
+        WorldFx.clear();
+    }
+
+    static float now() {
+        return tick + partial;
+    }
+
+    /** Ticks since the last STATE, capped so a stalled server does not run the clocks away. */
+    static float sinceState() {
+        return Math.min(20, Math.max(0, now() - received));
+    }
+
+    static float cooldown(int slot) {
+        return state == null ? 0 : Math.max(0, state.cd[slot] - sinceState());
+    }
+
+    static void handle(int type, NBTTagCompound t) {
+        Minecraft mc = Minecraft.getMinecraft();
+        switch (type) {
+            case Net.STATE:
+                state = new State(t);
+                received = tick;
+                break;
+            case Net.MAP:
+                map = new MapView(t);
+                break;
+            case Net.BUILD:
+                build = new BuildView(t);
+                break;
+            case Net.CHOICE:
+                mc.displayGuiScreen(new GuiChoice(t));
+                break;
+            case Net.CLOSE:
+                if (mc.currentScreen instanceof GuiChoice) ((GuiChoice) mc.currentScreen).finish();
+                break;
+            case Net.MENU:
+                if (mc.currentScreen instanceof GuiAltar) ((GuiAltar) mc.currentScreen).refresh(t);
+                else if (tick > ignoreMenuUntil) mc.displayGuiScreen(new GuiAltar(t));
+                break;
+            case Net.TELEGRAPH:
+                WorldFx.telegraph(mc.theWorld, t);
+                break;
+            case Net.NUMBER:
+                WorldFx.number(t);
+                break;
+            case Net.TITLE:
+                titleA = t.getString("a");
+                titleB = t.getString("b");
+                titleColor = t.getInteger("color");
+                titleTick = tick;
+                break;
+            case Net.SUMMARY:
+                mc.displayGuiScreen(new GuiSummary(t));
+                break;
+            case Net.END:
+                clear();
+                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild) mc.displayGuiScreen(null);
+                break;
+            case Net.BEAM:
+                WorldFx.beam(t);
+                break;
+            default:
+                Riftfall.LOG.warn("Unknown packet type " + type);
+        }
+    }
+
+    static List<String> strings(NBTTagCompound t, String key) {
+        NBTTagList l = t.getTagList(key, 8);
+        List<String> out = new ArrayList<String>(l.tagCount());
+        for (int i = 0; i < l.tagCount(); i++) out.add(l.getStringTagAt(i));
+        return out;
+    }
+
+    static int[] ints(NBTTagCompound t, String key, int size) {
+        int[] in = t.getIntArray(key), out = new int[size];
+        System.arraycopy(in, 0, out, 0, Math.min(in.length, size));
+        return out;
+    }
+
+    static <T> T pick(T[] values, int i) {
+        return values[i < 0 || i >= values.length ? 0 : i];
+    }
+
+    // ---- parsed messages
+
+    public static final class Member {
+        public final String name;
+        public final float hp, max, shield;
+        public final boolean downed;
+
+        Member(NBTTagCompound t) {
+            name = t.getString("name");
+            hp = t.getFloat("hp");
+            max = Math.max(1, t.getFloat("max"));
+            shield = t.getFloat("shield");
+            downed = t.getBoolean("downed");
+        }
+    }
+
+    public static final class State {
+        public final int floor, act, room, gold, dash, dashMax, dashCd, dashCdMax, pending, downTicks, kills, time, heat;
+        public final String title, objective;
+        public final float progress, ult, revive;
+        public final boolean fight, downed;
+        public final int[] cd, cdMax;
+        public final PlayerClass cls;
+        public final List<Member> party = new ArrayList<Member>();
+        /** Null when no boss is alive. */
+        public final String bossName;
+        public final float bossHp, bossMax;
+        public final int bossPhase;
+
+        State(NBTTagCompound t) {
+            floor = t.getInteger("floor");
+            act = t.getInteger("act");
+            room = t.getInteger("room");
+            gold = t.getInteger("gold");
+            dash = t.getInteger("dash");
+            dashMax = Math.max(0, t.getInteger("dashMax"));
+            dashCd = t.getInteger("dashCd");
+            dashCdMax = Math.max(1, t.getInteger("dashCdMax"));
+            pending = t.getInteger("pending");
+            downTicks = t.getInteger("downTicks");
+            kills = t.getInteger("kills");
+            time = t.getInteger("time");
+            heat = t.getInteger("heat");
+            title = t.getString("title");
+            objective = t.getString("objective");
+            progress = t.getFloat("progress");
+            ult = t.getFloat("ult");
+            revive = t.getFloat("revive");
+            fight = t.getBoolean("fight");
+            downed = t.getBoolean("downed");
+            cd = ints(t, "cd", 2);
+            cdMax = ints(t, "cdMax", 2);
+            cls = PlayerClass.byName(t.getString("cls"));
+            NBTTagList p = t.getTagList("party", 10);
+            for (int i = 0; i < p.tagCount(); i++) party.add(new Member(p.getCompoundTagAt(i)));
+            if (t.hasKey("boss", 10)) {
+                NBTTagCompound b = t.getCompoundTag("boss");
+                bossName = b.getString("name");
+                bossHp = b.getFloat("hp");
+                bossMax = Math.max(1, b.getFloat("max"));
+                bossPhase = b.getInteger("phase");
+            } else {
+                bossName = null;
+                bossHp = 0;
+                bossMax = 1;
+                bossPhase = 1;
+            }
+        }
+    }
+
+    public static final class RoomView {
+        public final int x, z, doors, color, seen;
+        public final RoomType type;
+        public final RewardType reward;
+        public final boolean cleared;
+
+        RoomView(NBTTagCompound t) {
+            x = t.getInteger("x");
+            z = t.getInteger("z");
+            doors = t.getInteger("doors");
+            color = t.getInteger("color");
+            seen = t.getInteger("seen");
+            type = pick(RoomType.values(), t.getInteger("type"));
+            reward = pick(RewardType.values(), t.getInteger("reward"));
+            cleared = t.getBoolean("cleared");
+        }
+    }
+
+    public static final class MapView {
+        public final int ox, oz;
+        public final List<RoomView> rooms = new ArrayList<RoomView>();
+        /** Grid bounds of everything seen so far. */
+        public final int minX, minZ, maxX, maxZ;
+
+        MapView(NBTTagCompound t) {
+            ox = t.getInteger("ox");
+            oz = t.getInteger("oz");
+            NBTTagList l = t.getTagList("rooms", 10);
+            int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+            for (int i = 0; i < l.tagCount(); i++) {
+                RoomView r = new RoomView(l.getCompoundTagAt(i));
+                rooms.add(r);
+                if (r.seen == 0) continue;
+                x0 = Math.min(x0, r.x);
+                z0 = Math.min(z0, r.z);
+                x1 = Math.max(x1, r.x);
+                z1 = Math.max(z1, r.z);
+            }
+            boolean any = x1 >= x0;
+            minX = any ? x0 : 0;
+            minZ = any ? z0 : 0;
+            maxX = any ? x1 : 0;
+            maxZ = any ? z1 : 0;
+        }
+    }
+
+    public static final class BoonView {
+        public final Boon boon;
+        public final int level;
+
+        BoonView(Boon boon, int level) {
+            this.boon = boon;
+            this.level = level;
+        }
+    }
+
+    public static final class BuildView {
+        public final PlayerClass cls;
+        public final List<BoonView> boons = new ArrayList<BoonView>();
+        public final List<Relic> relics = new ArrayList<Relic>();
+        public final List<String> stats;
+        /** May be null. */
+        public final ItemStack weapon;
+
+        BuildView(NBTTagCompound t) {
+            cls = PlayerClass.byName(t.getString("cls"));
+            NBTTagList b = t.getTagList("boons", 10);
+            for (int i = 0; i < b.tagCount(); i++) {
+                NBTTagCompound c = b.getCompoundTagAt(i);
+                Boon boon = Boons.get(c.getString("id"));
+                if (boon != null) boons.add(new BoonView(boon, c.getInteger("lvl")));
+            }
+            for (String s : strings(t, "relics")) if (Relics.get(s) != null) relics.add(Relics.get(s));
+            stats = strings(t, "stats");
+            ItemStack w = null;
+            if (t.hasKey("weapon", 10)) {
+                try {
+                    w = ItemRiftWeapon.stack(ItemRiftWeapon.read(t.getCompoundTag("weapon")));
+                } catch (RuntimeException e) {
+                    Riftfall.LOG.warn("Ignoring malformed weapon in build", e);
+                }
+            }
+            weapon = w;
+        }
+    }
+}

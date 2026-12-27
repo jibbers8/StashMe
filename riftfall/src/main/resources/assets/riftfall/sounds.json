@@ -1,0 +1,6 @@
+{
+  "bell": {"category": "master", "sounds": ["riftfall:bell"]},
+  "toll": {"category": "master", "sounds": ["riftfall:toll"]},
+  "crack": {"category": "master", "sounds": ["riftfall:crack"]},
+  "rope": {"category": "master", "sounds": ["riftfall:rope"]}
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=plain": {
+      "model": "riftfall:rift_bronze_plain"
+    },
+    "type=green": {
+      "model": "riftfall:rift_bronze_green"
+    },
+    "type=band": {
+      "model": "riftfall:rift_bronze_band"
+    }
+  }
+}

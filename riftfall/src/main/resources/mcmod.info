@@ -1,0 +1,12 @@
+[
+  {
+    "modid": "riftfall",
+    "name": "Riftfall",
+    "description": "A co-op roguelike: pick a class, dive through the Rift room by room, and stack boons, relics and pacts until you or its lords fall.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "authorList": [
+      "Riftfall"
+    ]
+  }
+]

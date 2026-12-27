@@ -1,0 +1,117 @@
+{
+  "variants": {
+    "type=candles": {
+      "model": "riftfall:rift_prop_candles"
+    },
+    "type=rope": {
+      "model": "riftfall:rift_prop_rope"
+    },
+    "type=bell": {
+      "model": "riftfall:rift_prop_bell"
+    },
+    "type=great_bell": {
+      "model": "riftfall:rift_prop_great_bell"
+    },
+    "type=coffin": [
+      {
+        "model": "riftfall:rift_prop_coffin"
+      },
+      {
+        "model": "riftfall:rift_prop_coffin",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_coffin",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_coffin",
+        "y": 270
+      }
+    ],
+    "type=mould": {
+      "model": "riftfall:rift_prop_mould"
+    },
+    "type=crack": [
+      {
+        "model": "riftfall:rift_prop_crack"
+      },
+      {
+        "model": "riftfall:rift_prop_crack",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_crack",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_crack",
+        "y": 270
+      },
+      {
+        "model": "riftfall:rift_prop_crack_1"
+      },
+      {
+        "model": "riftfall:rift_prop_crack_1",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_crack_1",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_crack_1",
+        "y": 270
+      },
+      {
+        "model": "riftfall:rift_prop_crack_2"
+      },
+      {
+        "model": "riftfall:rift_prop_crack_2",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_crack_2",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_crack_2",
+        "y": 270
+      }
+    ],
+    "type=handbells": [
+      {
+        "model": "riftfall:rift_prop_handbells"
+      },
+      {
+        "model": "riftfall:rift_prop_handbells",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_handbells",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_handbells",
+        "y": 270
+      }
+    ],
+    "type=shards": [
+      {
+        "model": "riftfall:rift_prop_shards"
+      },
+      {
+        "model": "riftfall:rift_prop_shards",
+        "y": 90
+      },
+      {
+        "model": "riftfall:rift_prop_shards",
+        "y": 180
+      },
+      {
+        "model": "riftfall:rift_prop_shards",
+        "y": 270
+      }
+    ]
+  }
+}

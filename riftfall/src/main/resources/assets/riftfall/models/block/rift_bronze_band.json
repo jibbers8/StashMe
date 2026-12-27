@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "riftfall:blocks/bronze",
+    "side": "riftfall:blocks/bronze_band"
+  }
+}

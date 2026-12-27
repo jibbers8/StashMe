@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "type=altar": {
+      "model": "riftfall:rift_altar"
+    },
+    "type=shrine": {
+      "model": "riftfall:rift_shrine"
+    },
+    "type=shop": {
+      "model": "riftfall:rift_shop"
+    },
+    "type=font": {
+      "model": "riftfall:rift_font"
+    },
+    "type=mystery": {
+      "model": "riftfall:rift_mystery"
+    },
+    "type=forge": {
+      "model": "riftfall:rift_forge"
+    },
+    "type=portal": {
+      "model": "riftfall:rift_portal"
+    },
+    "type=cache": {
+      "model": "riftfall:rift_cache"
+    }
+  }
+}

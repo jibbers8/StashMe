@@ -1,0 +1,40 @@
+package com.riftfall.core;
+
+/** Every place a room can be. Half extents are given for the long axis first; see {@link RoomPlan} for the plans. */
+public enum RoomShape {
+    // The Undercroft
+    WELL(16, 16), DROWNED_NAVE(16, 12), FALLEN_BELL(16, 16), BURIAL_STAIR(16, 15), RINGING_TOWER(16, 16),
+    // The Casting Floor
+    CASTING_PIT(16, 16), RUNNERS(16, 15), LADLE(16, 16), MOULD_YARD(16, 14), WEIGHHOUSE(16, 12),
+    // The Belfry, Inverted
+    BELL_FRAME(16, 16), STRIKE_WHEEL(16, 16), STANDING_WAVE(16, 16), SPIRE(16, 16), FALLEN_ROOF(16, 14),
+    // One arena for each boss
+    GRAVE_BOWL(17, 17), POURING_FLOOR(17, 17), INSIDE_THE_BELL(17, 17),
+    // Quiet rooms
+    SHAFT(8, 8), APSE(8, 7), FONT(8, 8), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6);
+
+    public final int length, width;
+
+    RoomShape(int length, int width) {
+        this.length = length;
+        this.width = width;
+    }
+
+    static RoomShape[] fights(int act) {
+        RoomShape[] v = values(), out = new RoomShape[5];
+        System.arraycopy(v, act * 5, out, 0, 5);
+        return out;
+    }
+
+    static RoomShape quiet(RoomType t) {
+        switch (t) {
+            case START: return SHAFT;
+            case TREASURE: return APSE;
+            case REST: return FONT;
+            case SHOP: return COUNTING_ROOM;
+            case FORGE: return CUPOLA;
+            case SECRET: return HOLLOW;
+            default: return ASKEW;
+        }
+    }
+}
