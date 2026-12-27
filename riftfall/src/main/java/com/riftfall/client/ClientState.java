@@ -9,6 +9,8 @@ import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
 import com.riftfall.core.RewardType;
+import com.riftfall.core.Room;
+import com.riftfall.core.RoomShape;
 import com.riftfall.core.RoomType;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
@@ -99,7 +101,7 @@ public final class ClientState {
                 break;
             case Net.END:
                 clear();
-                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild || mc.currentScreen instanceof GuiPause) mc.displayGuiScreen(null);
+                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof RunPage || mc.currentScreen instanceof GuiPause) mc.displayGuiScreen(null);
                 break;
             case Net.BEAM:
                 WorldFx.beam(t);
@@ -218,6 +220,8 @@ public final class ClientState {
         public final RoomType type;
         public final RewardType reward;
         public final boolean cleared;
+        /** What its plan is drawn from, or null until somebody has been in. */
+        public final Room plan;
 
         RoomView(NBTTagCompound t) {
             x = t.getInteger("x");
@@ -228,6 +232,8 @@ public final class ClientState {
             type = pick(RoomType.values(), t.getInteger("type"));
             reward = pick(RewardType.values(), t.getInteger("reward"));
             cleared = t.getBoolean("cleared");
+            plan = seen < 2 || !t.hasKey("shape") ? null : Room.sketch(type, pick(RoomShape.values(), t.getInteger("shape")), t.getInteger("turn"), t.getInteger("variant"), t.getLong("seed"),
+                    Math.max(2, Math.min(20, t.getInteger("hx"))), Math.max(2, Math.min(20, t.getInteger("hz"))), doors);
         }
     }
 

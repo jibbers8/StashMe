@@ -29,7 +29,7 @@ final class GuiPause extends Page {
         Btn build = new Line(1, "What you carry", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
-                mc.displayGuiScreen(new GuiBuild());
+                mc.displayGuiScreen(new GuiBuild(false));
             }
         };
         build.enabled = ClientState.build != null;
@@ -113,7 +113,7 @@ final class GuiPause extends Page {
         if (c == null) return;
         float x = 248, y = 74;
         Draw.slab(x - 10, y - 10, 172, 148, .75f);
-        String[] what = {c.abilities[0].label, c.abilities[1].label, c.abilities[2].label, "Dash", "What you carry", "Choose a reward"};
+        String[] what = {c.abilities[0].label, c.abilities[1].label, c.abilities[2].label, "Dash", "The map", "Choose a reward"};
         for (int i = 0; i < 6; i++) {
             float ky = y + i * 22;
             if (i < 3) Icons.ability(c.abilities[i], x, ky, 16);

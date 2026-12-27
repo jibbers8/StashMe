@@ -55,7 +55,7 @@ public final class Keys {
             Net.toServer(Net.DASH, t);
         }
         if (pressed(REWARDS) && s.pending > 0) Net.toServer(Net.PENDING, new NBTTagCompound());
-        if (pressed(BUILD)) mc.displayGuiScreen(new GuiBuild());
+        if (pressed(BUILD)) mc.displayGuiScreen(new GuiMap(false));
     }
 
     private static boolean pressed(KeyBinding k) {

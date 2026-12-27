@@ -411,6 +411,14 @@ public final class Run {
             x.setInteger("color", r.patron != null ? r.patron.color : r.reward.color);
             x.setBoolean("cleared", r.cleared);
             x.setInteger("seen", seen[r.index]);
+            if (seen[r.index] >= 2) {
+                x.setInteger("shape", r.shape.ordinal());
+                x.setInteger("turn", r.turn);
+                x.setInteger("variant", r.variant);
+                x.setLong("seed", r.decorSeed);
+                x.setInteger("hx", r.halfX);
+                x.setInteger("hz", r.halfZ);
+            }
             l.appendTag(x);
         }
         t.setTag("rooms", l);

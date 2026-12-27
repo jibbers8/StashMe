@@ -38,7 +38,7 @@ public final class Draw {
             BRASS = 0xF0CF8A, TALLOW = 0xE9E1CC, ASH = 0x9A9C8E, DANGER = 0xD8432F;
 
     private static final ResourceLocation FRAME = gui("frame"), PLATE = gui("plate"), PLATE_LIT = gui("plate_lit"), PLATE_OFF = gui("plate_off"),
-            TROUGH = gui("trough"), BEAM = gui("beam"), RULE = gui("rule"), BELL = gui("bell"), CLAPPER = gui("clapper"),
+            TROUGH = gui("trough"), BEAM = gui("beam"), RULE = gui("rule"), SHEET = gui("sheet"), RIM = gui("sheet_rim"), NAIL = gui("nail"), BELL = gui("bell"), CLAPPER = gui("clapper"),
             CRESTS = gui("crests"), ROOMS = gui("rooms"), TITLE = gui("title");
     private static final ResourceLocation[] GREAT = {gui("great_bell_0"), gui("great_bell_1"), gui("great_bell_2"), gui("great_bell_3"), gui("great_bell_4")};
     private static final String CAST = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'-:!.,?&";
@@ -235,6 +235,53 @@ public final class Draw {
 
     public static void plateOff(double x, double y, double w, double h) {
         nine(PLATE_OFF, 24, 24, 8, x, y, w, h);
+    }
+
+    /** Black paper with a torn edge. */
+    public static void sheet(double x, double y, double w, double h) {
+        nine(SHEET, 64, 64, 16, x, y, w, h);
+    }
+
+    /** The edge of that paper again, over what was drawn on it, and a nail in each upper corner. */
+    public static void sheetRim(double x, double y, double w, double h, double nail) {
+        nine(RIM, 64, 64, 16, x, y, w, h);
+        sprite(NAIL, 9, 9, 0, 0, 9, 9, x + 2, y + 2, nail, nail, 0xFFFFFF, 1);
+        sprite(NAIL, 9, 9, 0, 0, 9, 9, x + w - 2 - nail, y + 2, nail, nail, 0xFFFFFF, 1);
+    }
+
+    /** Nothing outside this box is drawn until {@link #unclip()}. Window coordinates, and factor is the GUI scale. */
+    static void clip(double x, double y, double w, double h, int factor) {
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor((int) Math.round(x * factor), (int) Math.round(Minecraft.getMinecraft().displayHeight - (y + h) * factor), (int) Math.round(w * factor), (int) Math.round(h * factor));
+    }
+
+    static void unclip() {
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+    }
+
+    /** A picture made while the game runs. */
+    static void picture(ResourceLocation tex, double x, double y, double w, double h, int rgb, float alpha) {
+        sprite(tex, 1, 1, 0, 0, 1, 1, x, y, w, h, rgb, alpha);
+    }
+
+    /** A disc with softly uneven edges, as sealing wax makes. */
+    static void seal(double x, double y, double r, int rgb, float alpha) {
+        flatOn();
+        GlStateManager.disableCull();
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer w = t.getWorldRenderer();
+        for (int k = 0; k < 2; k++) {
+            w.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
+            int c = argb(k == 0 ? mix(rgb, SOOT, .55f) : rgb, alpha), edge = argb(k == 0 ? mix(rgb, SOOT, .55f) : mix(rgb, SOOT, .22f), alpha);
+            vertex(w, x - k * r * .2, y - k * r * .2, c);
+            for (int i = 0; i <= 24; i++) {
+                double a = -i * Math.PI / 12, q = (k == 0 ? r : r * .82) * (1 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 7));
+                vertex(w, x + Math.cos(a) * q, y + Math.sin(a) * q, edge);
+            }
+            t.draw();
+        }
+        GlStateManager.enableCull();
+        flatOff();
     }
 
     /** Plain dark backing where a frame would be too heavy. */

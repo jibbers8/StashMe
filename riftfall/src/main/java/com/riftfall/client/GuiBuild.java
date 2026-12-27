@@ -2,117 +2,167 @@ package com.riftfall.client;
 
 import com.riftfall.client.ClientState.BoonView;
 import com.riftfall.client.ClientState.BuildView;
-import com.riftfall.client.ClientState.RoomView;
+import com.riftfall.client.stage.TradeHall;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
 import com.riftfall.core.Patron;
 import com.riftfall.core.Relic;
-import com.riftfall.core.RewardType;
 import com.riftfall.item.ItemRiftWeapon;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.lwjgl.input.Keyboard;
+/** Everything the player has become: who they are, and under each of the six bells what that bell has given them. */
+final class GuiBuild extends RunPage {
+    /** The left column has the person in it. The beam and all that hangs from it have the rest. */
+    private static final float LEFT = 6, LEFT_W = 116, X = 132, WIDE = 284, BEAM = 24, BELL = 30, HANG = 71, FLOOR = 143;
+    private static final float HALF = 136, RIGHT = X + 148;
+    private final Pane stats = new Pane(RIGHT, 157, HALF, 76);
 
-/** The map, and everything the player has become. Boons hang in rows under the bell that gave them. */
-final class GuiBuild extends RiftScreen {
-    private static final int MID = 148, MID_W = 166, RIGHT = 324, RIGHT_W = 90;
-    private final Pane boons = new Pane(MID, 57, MID_W, 92), stats = new Pane(RIGHT, 57, RIGHT_W, 169);
-
-    GuiBuild() {
-        super(420, 236, true);
+    GuiBuild(boolean turned) {
+        super(false, turned);
+        if (ClientState.state != null) Page.hall().cut(ClientState.state.cls.ordinal());
     }
 
     @Override
-    void layout() {}
+    void backdrop(int mouseX, int mouseY) {
+        Draw.begin();
+        Draw.rect(0, 0, width, height, 0xFF060908);
+        if (ClientState.state != null) {
+            int c = ClientState.state.cls.ordinal();
+            TradeHall h = Page.hall();
+            h.portrait = true;
+            h.side = (LEFT + LEFT_W / 2 - vw / 2f) * s / (width / 2f);
+            h.tick(step, c, -1, 1 << c);
+            h.draw((float) mc.displayWidth / mc.displayHeight, .2f, 0);
+            h.side = 0;
+        }
+        Draw.begin();
+        int soot = Draw.argb(Draw.SOOT, .9f), clear = Draw.argb(Draw.SOOT, 0), veil = Draw.argb(Draw.SOOT, .86f);
+        Draw.gradient(0, 0, width, 30 * s, soot, soot, clear, clear);
+        float edge = ox + (X - 14) * s, soft = 26 * s;
+        Draw.gradient(edge - soft, 0, soft, height, clear, veil, veil, clear);
+        Draw.rect(edge, 0, width - edge, height, veil);
+        Draw.gradient(0, oy + 140 * s, edge, 60 * s, clear, clear, soot, soot);
+        Draw.rect(0, oy + 200 * s, edge, height - oy - 200 * s, soot);
+    }
 
     @Override
     void paint(float mx, float my) {
-        ClientState.State s = ClientState.state;
-        if (s != null) {
-            Draw.fitted(s.title, 8, 6, 132, 1f, Draw.TALLOW);
-            float x = 8;
-            x = count("hud/time", Draw.time(s.time), x);
-            x = count("hud/kills", Integer.toString(s.kills), x);
-            x = count("hud/gold", Integer.toString(s.gold), x);
-            if (s.heat > 0) count("hud/weight", Integer.toString(s.heat), x);
-        }
-        Draw.plate(8, 32, 132, 126, false);
-        if (ClientState.map != null) {
-            RoomView r = RoomMap.draw(ClientState.map, s == null ? -1 : s.room, 14, 35, 120, 1, mx, my);
-            if (r != null) {
-                List<String> t = new ArrayList<String>();
-                t.add(r.type.label);
-                if (r.reward != RewardType.NONE && !r.cleared) t.add("Reward: " + r.reward.label);
-                t.add(r.cleared ? "Cleared" : r.seen < 2 ? "Unexplored" : "Visited");
-                tip(t, r.type.color);
-            }
-        }
-        if (s != null) {
-            float icon = Icons.snap(16, px());
-            for (int i = 0; i < 3; i++) {
-                float y = 162 + i * 22;
-                boolean over = mx >= 8 && mx < 140 && my >= y && my < y + 21;
-                Draw.plate(8, y, 132, 21, over);
-                Icons.ability(s.cls.abilities[i], 12 + (16 - icon) / 2, y + 10.5f - icon / 2, icon);
-                String key = Keys.name(Keys.SKILLS[i]);
-                float k = Math.min(30, Draw.width(key, 1));
-                Draw.fitted(s.cls.abilities[i].label, 33, y + 7, 94 - k, 1f, i == 2 ? Draw.BRASS : Draw.TALLOW);
-                Draw.right(key, 133, y + 7, Draw.fit(key, 30, 1f), Draw.ASH);
-                if (over) {
-                    List<String> t = new ArrayList<String>();
-                    Hud.describe(t, s.cls, i);
-                    tip(t, Draw.BRASS);
-                }
-            }
-        }
-
+        super.paint(mx, my);
+        ClientState.State st = ClientState.state;
         BuildView b = ClientState.build;
-        if (b == null) {
-            Draw.text("Nothing yet.", MID, 8, Draw.ASH);
-            return;
-        }
-        paintWeapon(this, b, MID, 6, 264, mx, my);
-        heading("Boons", b.boons.size(), MID, 46, MID_W);
-        paintBoons(this, boons, b, mx, my);
-        paintChords(b, MID, 152, MID_W, mx, my);
-        heading("Relics", b.relics.size(), MID, 181, MID_W);
-        paintRelics(this, b, MID, 192, MID_W, 34, mx, my);
+        if (st != null) abilities(st, mx, my);
+        if (b == null) return;
+        paintWeapon(this, b, LEFT, 168, LEFT_W, mx, my);
+        bells(b, mx, my);
 
-        heading("Altogether", -1, RIGHT, 46, RIGHT_W);
-        float y = stats.open();
-        for (int i = 0; i < b.stats.size(); i++, y += 10) {
-            // "+12% Damage": the number in a column of its own, so that the eye can run down it.
+        heading("Chords within reach", -1, X, 146, HALF);
+        paintChords(b, X, 157, HALF, mx, my);
+        heading("Relics", b.relics.size(), X, 187, HALF);
+        paintRelics(this, b, X, 198, HALF, 38, mx, my);
+        heading("Altogether", -1, RIGHT, 146, HALF);
+        stats(b);
+    }
+
+    private void abilities(ClientState.State st, float mx, float my) {
+        float w = (LEFT_W - 4) / 3, icon = Icons.snap(16, px());
+        for (int i = 0; i < 3; i++) {
+            float x = LEFT + i * (w + 2), y = 207;
+            boolean over = Page.within(mx, my, x, y, w, 25);
+            Draw.plate(x, y, w, 25, over);
+            Icons.ability(st.cls.abilities[i], x + 4, y + 12.5f - icon / 2, icon);
+            String key = Keys.name(Keys.SKILLS[i]);
+            Draw.fittedCentered(key, x + 4 + icon + (w - icon - 7) / 2, y + 9, w - icon - 9, 1, i == 2 ? Draw.BRASS : Draw.TALLOW);
+            if (!over) continue;
+            List<String> t = new ArrayList<String>();
+            Hud.describe(t, st.cls, i);
+            tip(t, Draw.BRASS);
+        }
+    }
+
+    /** Six bells on one beam. The ones that have answered are lit and have a rope down, with what they gave tied along it. */
+    private void bells(BuildView b, float mx, float my) {
+        int n = Patron.values().length;
+        float each = WIDE / n;
+        int[] heard = Hud.heard();
+        // Big enough to see, and small enough that the fullest rope clears the floor.
+        int most = 0;
+        for (Patron p : Patron.values()) most = Math.max(most, given(b, p));
+        int cols = most <= 3 ? 1 : most <= 6 ? 2 : 3;
+        float cell = most <= 2 ? 35 : cols == 1 ? 24 : cols == 2 ? 23 : 15.5f;
+        while ((most + cols - 1) / cols * cell > FLOOR - HANG && cell > 8) cell -= .5f;
+
+        for (Patron p : Patron.values()) {
+            int i = p.ordinal(), own = given(b, p), all = heard == null ? 0 : heard[i];
+            float cx = X + each * (i + .5f);
+            boolean over = Page.within(mx, my, cx - each / 2, BEAM, each, HANG - BEAM);
+            float swing = all == 0 ? 0 : (over ? .16f : .035f) * (float) Math.sin(age() * (over ? .3f : .07f) + i * 1.7f);
+            if (all > 0) Draw.picture(Draw.GLOW, cx - 30, BELL - 12, 60, 60, p.color, .10f + .04f * Math.min(4, all));
+            if (own > 0) Draw.rope(cx, HANG - 4, Math.min(FLOOR - HANG + 2, (own + cols - 1) / cols * cell + 4));
+            Draw.bell(cx, BELL, .55f, swing, swing * -1.8f, p, null, all > 0);
+            if (all == 0) Draw.picture(Draw.GLOW, cx - 26, BELL - 9, 52, 52, Draw.SOOT, .55f);
+            Draw.fittedCentered(p.godName, cx, 62, each - 4, .8f, all > 0 ? Draw.mix(p.color, Draw.TALLOW, .35f) : FAINT);
+            if (over) {
+                List<String> t = new ArrayList<String>(Arrays.asList(p.godName + ", " + p.epithet, p.trade));
+                t.add(all == 0 ? "Has given you nothing yet." : all == 1 ? "One boon." : all + " boons.");
+                tip(t, p.color);
+            }
+            int k = 0;
+            for (int j = 0; j < b.boons.size(); j++) {
+                BoonView v = b.boons.get(j);
+                if (v.boon.patron != p) continue;
+                int inRow = Math.min(cols, own - k / cols * cols);
+                boon(v, cx - inRow * cell / 2 + k % cols * cell, HANG + k / cols * cell, cell - 1, mx, my);
+                k++;
+            }
+        }
+        Draw.beam(X - 6, BEAM, WIDE + 12, .625f);
+        if (heard == null) Draw.centered("Nothing hangs here yet. Win a fight and one of them will answer.", X + WIDE / 2, 100, .8f, Draw.ASH, 1);
+    }
+
+    /** Tied to this bell's rope. A chord hangs from the first of its two bells, and wears the mark of the other. */
+    private static int given(BuildView b, Patron p) {
+        int n = 0;
+        for (int i = 0; i < b.boons.size(); i++) if (b.boons.get(i).boon.patron == p) n++;
+        return n;
+    }
+
+    private void boon(BoonView v, float x, float y, float size, float mx, float my) {
+        boolean over = Page.within(mx, my, x, y, size, size);
+        float icon = Icons.snap(size - 5, px());
+        Draw.rect(x, y, size, size, 0xFF000000 | (over ? Draw.BRONZE_LIGHT : Draw.mix(v.boon.rarity.color, Draw.SOOT, .35f)));
+        Draw.rect(x + 1, y + 1, size - 2, size - 2, 0xFF000000 | (over ? Draw.BRONZE_DARK : Draw.SOOT));
+        Icons.boon(v.boon, x + (size - icon) / 2, y + (size - 2 - icon) / 2 + .5f, icon);
+        studs(x + 1, y + size - 3, size - 2, v.level, v.boon.maxLevel);
+        if (v.boon.isDuo()) {
+            float m = Math.max(8, size * .42f);
+            Draw.rect(x + size - m, y, m, m, 0xFF000000 | Draw.SOOT);
+            Draw.crest(v.boon.patron2, x + size - m, y, m, v.boon.patron2.color, 1);
+        }
+        if (over) tip(tooltip(v.boon, v.level), v.boon.isDuo() ? v.boon.rarity.color : v.boon.patron.color);
+    }
+
+    /** The number in a column of its own, so that the eye can run down it. Two columns once there are too many for one. */
+    private void stats(BuildView b) {
+        int n = b.stats.size(), rows = (int) (stats.h / 10), cols = n > rows ? 2 : 1;
+        float w = (HALF - 4) / cols, num = cols == 1 ? 30 : 23, k = cols == 1 ? .9f : .8f, y = stats.open();
+        if (n == 0) Draw.text("As you came down.", RIGHT, y + 1, .85f, Draw.ASH, 1);
+        int tall = Math.max(rows, (n + cols - 1) / cols);
+        for (int i = 0; i < n; i++) {
             String line = b.stats.get(i);
             int cut = line.indexOf(' ');
-            String n = cut < 0 ? "" : line.substring(0, cut);
-            Draw.right(n, RIGHT + 27, y + 1, Draw.fit(n, 27, .85f), n.startsWith("-") ? 0xE08A78 : Draw.BRASS);
-            Draw.fitted(line.substring(cut + 1), RIGHT + 31, y + 1, RIGHT_W - 34, .85f, Draw.TALLOW);
+            String v = cut < 0 ? "" : line.substring(0, cut);
+            float x = RIGHT + i / tall * w, ly = y + i % tall * 10 + 1;
+            Draw.right(v, x + num, ly, Draw.fit(v, num, k), v.startsWith("-") ? 0xE08A78 : Draw.BRASS);
+            String name = line.substring(cut + 1);
+            Draw.text(name, x + num + 4, ly, Math.min(k, (w - num - 7) / Math.max(1, Draw.width(name, 1))), Draw.TALLOW, 1);
         }
-        stats.close(y);
-    }
-
-    private static float count(String icon, String n, float x) {
-        Icons.named(icon, x, 18, 10);
-        Draw.text(n, x + 12, 19, .9f, Draw.ASH, 1f);
-        return x + 18 + Draw.width(n, .9f);
-    }
-
-    private static void heading(String s, int n, float x, float y, float w) {
-        Draw.text(s, x, y, Draw.BRONZE_LIGHT);
-        float from = x + Draw.width(s, 1) + 4, to = x + w;
-        if (n >= 0) {
-            String t = Integer.toString(n);
-            Draw.right(t, to, y, 1f, Draw.ASH);
-            to -= Draw.width(t, 1) + 4;
-        }
-        Draw.rect(from, y + 4, to - from, 1, Draw.argb(Draw.BRONZE_DARK, .8f));
+        stats.close(y + (cols == 1 ? n : tall) * 10);
     }
 
     /** The chords this build is closest to, and what each is still short of. */
@@ -165,11 +215,6 @@ final class GuiBuild extends RiftScreen {
             t.add(open ? "It may be offered from now on." : "Needs two boons each from " + c.patron.godName + " and " + c.patron2.godName + ".");
             tip(t, c.rarity.color);
         }
-    }
-
-    /** Screen pixels to one unit of the canvas. */
-    float px() {
-        return s * Math.max(1, Math.round((float) mc.displayWidth / width));
     }
 
     // Pieces shared with the summary screen.
@@ -286,11 +331,6 @@ final class GuiBuild extends RiftScreen {
 
     @Override
     void wheel(int dir, float mx, float my) {
-        (stats.over(mx, my) ? stats : boons).wheel(dir);
-    }
-
-    @Override
-    protected void keyTyped(char typed, int code) throws IOException {
-        if (code == Keyboard.KEY_ESCAPE || code == Keys.BUILD.getKeyCode() || code == mc.gameSettings.keyBindInventory.getKeyCode()) mc.displayGuiScreen(null);
+        stats.wheel(dir);
     }
 }

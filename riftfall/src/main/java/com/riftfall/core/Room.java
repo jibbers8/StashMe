@@ -39,6 +39,20 @@ public final class Room {
         this.gz = gz;
     }
 
+    /** As much of a room as its plan is drawn from, for a map on the far side of a network. */
+    public static Room sketch(RoomType type, RoomShape shape, int turn, int variant, long seed, int halfX, int halfZ, int doors) {
+        Room r = new Room(0, 0, 0);
+        r.type = type;
+        r.shape = shape;
+        r.turn = turn;
+        r.variant = variant;
+        r.decorSeed = seed;
+        r.halfX = halfX;
+        r.halfZ = halfZ;
+        for (int d = 0; d < 4; d++) r.doors[d] = (doors & 1 << d) != 0;
+        return r;
+    }
+
     public int doorCount() {
         int n = 0;
         for (boolean d : doors) if (d) n++;

@@ -76,7 +76,7 @@ worn: something growing on it, and something wrong with its surface.
   note. Picking it strikes it. The inscription (name, effect) is on a cast plate underneath.
 - **The altar** is the bell frame. The great bell hangs there broken; every permanent upgrade casts a piece back on, so
   progress is something you can look at.
-- **Health** is a bronze trough. **The map** is a brass plate with rooms punched into it.
+- **Health** is a bronze trough. **The map** is a brass rubbing: pale wax on black paper, taken from the real plan of each room once somebody has been in it. A room only glimpsed is a pencilled box. **What you carry** hangs from six bells on one beam.
 
 ## Originality
 Delve and Ravengard set the bar for finish, nothing else. We do not take their content, and that includes the parts that

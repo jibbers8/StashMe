@@ -56,7 +56,7 @@ final class Hints {
         if (s.dash < s.dashMax) learn(DASH);
         if (charged && s.ult < .5f) learn(ULTIMATE);
         charged |= s.ult >= 1;
-        if (mc.currentScreen instanceof GuiBuild) learn(BUILD);
+        if (mc.currentScreen instanceof RunPage) learn(BUILD);
 
         int want = !Settings.hints || mc.currentScreen != null || s.downed ? -1
                 : !known(MOVE) ? MOVE
@@ -99,7 +99,7 @@ final class Hints {
             case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
             case ULTIMATE: add(l, name(Keys.ULTIMATE), c.abilities[2].label + ". You have earned it"); break;
             case REWARD: add(l, name(Keys.REWARDS), "to choose what the bell gives you"); break;
-            case BUILD: add(l, name(Keys.BUILD), "to see what you carry"); break;
+            case BUILD: add(l, name(Keys.BUILD), "for the map, and what you carry"); break;
             default: add(l, "Esc", "to rest, or stop and come back later");
         }
         return l;

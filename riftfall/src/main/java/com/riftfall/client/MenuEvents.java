@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.util.IChatComponent;
 import net.minecraftforge.client.event.GuiOpenEvent;
@@ -60,6 +61,8 @@ public final class MenuEvents {
             String said = why((GuiDisconnected) e.gui);
             if (said == null) said = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : "Your friend has shut the door and gone home.";
             cut = said;
+        } else if (e.gui instanceof GuiInventory && ClientState.state != null) {
+            e.gui = new GuiBuild(false);
         } else if (e.gui instanceof GuiIngameMenu) {
             if (ClientState.state != null) e.gui = new GuiPause();
             else if (Menu.inHub()) e.gui = new GuiAltar();

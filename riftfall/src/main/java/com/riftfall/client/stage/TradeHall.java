@@ -25,6 +25,8 @@ public final class TradeHall {
     /** 0 for the whole row, 1 for a portrait of whoever is chosen. */
     private float close;
     public boolean portrait;
+    /** Slides the picture across the window, in halves of its width. */
+    public float side;
     private float camera, time;
 
     public TradeHall(int selected, int open) {
@@ -84,7 +86,7 @@ public final class TradeHall {
 
     private void view(float aspect, float lift) {
         float w = width(aspect) / 2 / DISTANCE * (1 - .1f * close);
-        Stage.open(w, w / aspect, 0, lift, 0x060908, .035f);
+        Stage.open(w, w / aspect, side, lift, 0x060908, .035f);
         Stage.look(camera, EYE, DISTANCE, 0, 3.5f);
     }
 

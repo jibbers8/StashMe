@@ -107,6 +107,41 @@ def trough():
     return c.image()
 
 
+def sheet(rim):
+    """Black rubbing paper with a deckled edge. `rim` is only the edge, fading inwards, to lay over whatever is drawn on it."""
+    n = 64
+    c = Canvas(n)
+    mid, fine, tear = Noise("sheet", n, 4), Noise("sheet-f", n, 1), Noise("sheet-t", n, 4)
+    paper = ramp("#0f0f0d", "#11110f", "#141311", "#181613")
+
+    def px(x, y):
+        d = min(x, y, n - 1 - x, n - 1 - y) - tear(x, y) * 2.6
+        if d < 0:
+            return None
+        if d < 1:
+            return "#4a4132"
+        if d < 2:
+            return "#2a251d"
+        return pick(paper, mid(x % 32, y % 32) * .4 + fine(x % 32, y % 32) * .6)
+    for y in range(n):
+        for x in range(n):
+            col = px(x, y)
+            if col is None:
+                continue
+            d = min(x, y, n - 1 - x, n - 1 - y)
+            a = 255 if not rim or d < 4 else int(255 * clamp(1 - (d - 3) / 9.0) ** 1.4)
+            if a > 0:
+                c.set(x, y, col, a)
+    return c.image()
+
+
+def nail():
+    """A bronze nail seen from the front, for pinning paper up."""
+    c = Canvas(9)
+    _rivet(c, 4, 4, 2, BRONZE[2:], INK)
+    return c.image()
+
+
 def beam():
     """Oak headstock. Grain wraps every 64 pixels; one bolted iron strap to a length."""
     c = Canvas(64, 16)
@@ -586,20 +621,20 @@ ROOMS = [
 ....###=....
 ..########..
 .##########=""",
-    # EVENT: a padlock and the chain through it
+    # EVENT: a rope hook with nothing on it, which is also a question
     """
-....####....
-...##==##...
-...#=..#=...
-...#=..#=...
+...######...
 ..########..
-###------#=#
-#.#--..--#=.
-###--..--#=#
-..#---.--#=.
-..#--..--#=.
-..########=.
-...=======..""",
+.###==.###=.
+.##=....##=.
+.==.....##=.
+.......###=.
+.....####=..
+.....##==...
+.....##=....
+......==....
+.....##=....
+.....##=....""",
     # FORGE: a crucible over coals
     """
 ..########..
@@ -628,20 +663,20 @@ ROOMS = [
 ###.########
 ###.#######=
 ===.========""",
-    # EXIT: the well from above, a rope going into it
+    # EXIT: down, into the hole
     """
-.....#=.....
-...###=###..
-.###.#=.###.
-##...#=...##
-#....#=....#
-#.....=....#
-##........##
-.###....###.
-.=########=.
-...======...
-............
-............""",
+.....##.....
+.....##=....
+.....##=....
+..#..##=.#..
+..##.##=##=.
+...######=..
+....####=...
+.....##=....
+##....=...##
+###......###
+.##########=
+..=========.""",
     # BOSS: the bell
     """
 ....####....
@@ -676,6 +711,9 @@ def write():
         save(plate(k), "gui", "plate%s.png" % ("_" + k if k else ""))
     save(trough(), "gui", "trough.png")
     save(beam(), "gui", "beam.png")
+    save(sheet(False), "gui", "sheet.png")
+    save(sheet(True), "gui", "sheet_rim.png")
+    save(nail(), "gui", "nail.png")
     save(rule(), "gui", "rule.png")
     save(draw_bell(SMALL, patina=.7, medal=11).outline(INK).image(), "gui", "bell.png")
     save(clapper().image(), "gui", "clapper.png")

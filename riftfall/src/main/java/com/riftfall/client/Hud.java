@@ -4,6 +4,7 @@ import com.riftfall.client.ClientState.Member;
 import com.riftfall.client.ClientState.State;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Boon;
+import com.riftfall.core.FloorLayout;
 import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Stat;
@@ -13,6 +14,7 @@ import com.riftfall.item.ItemRiftWeapon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
 import java.util.Arrays;
@@ -74,7 +76,7 @@ final class Hud {
         if (!mc.gameSettings.showDebugInfo) {
             info(s, leftWidth);
             if (s.party.size() > 1) party(s, h, leftWidth);
-            minimap(s, w, mapSize);
+            minimap(s, w, mapSize, res.getScaleFactor(), dt);
             top(s, w / 2f, topWidth, res.getScaleFactor(), dt);
         }
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
@@ -175,11 +177,22 @@ final class Hud {
         }
     }
 
-    private static void minimap(State s, int w, float size) {
+    private static float mapX, mapZ;
+
+    private static void minimap(State s, int w, float size, int factor, float dt) {
         if (ClientState.map == null) return;
         float x = w - size - 5, y = 5;
-        Draw.plate(x - 2, y - 2, size + 4, size + 4, false);
-        RoomMap.draw(ClientState.map, s.room, x + 3, y + 3, size - 6, 11, -1, -1);
+        Entity p = Minecraft.getMinecraft().thePlayer;
+        float ax = (float) (p.posX - ClientState.map.ox) / FloorLayout.CELL, az = (float) (p.posZ - ClientState.map.oz) / FloorLayout.CELL;
+        // Follows, rather than sticks, unless it has been left on another floor.
+        float ease = Math.abs(ax - mapX) + Math.abs(az - mapZ) > 1.5f ? 1 : Math.min(1, dt * .45f);
+        mapX += (ax - mapX) * ease;
+        mapZ += (az - mapZ) * ease;
+        Draw.sheet(x, y, size, size);
+        Draw.clip(x + 1, y + 1, size - 2, size - 2, factor);
+        new RoomMap(ClientState.map, s, x, y, size, size, size * .37f, mapX, mapZ, factor).draw(null, false);
+        Draw.unclip();
+        Draw.sheetRim(x, y, size, size, 7);
         String key = Keys.name(Keys.BUILD);
         Draw.right(key, w - 5, y + size + 4, .7f, Draw.ASH);
     }

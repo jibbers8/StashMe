@@ -9,7 +9,7 @@ Start Minecraft and press **Play**. Pick a class, press **Descend**, and fight d
 ## A run
 
 - **Three acts of three floors.** The Undercroft, the Casting Floor, and the Belfry, Inverted. Each act ends in a boss with two phases.
-- **Pick your route.** The minimap shows what neighbouring rooms hold: fight, hard fight, tallyman, font, crucible, offertory, oddity. Some floors hide a walled-up room behind cracked bricks.
+- **Pick your route.** The map draws every room you have stood in as it really is, and shows what the ones next door hold: fight, hard fight, tallyman, font, crucible, offertory, oddity. Some floors hide a walled-up room behind cracked bricks.
 - **25 kinds of room, each a place.** A shaft with two ramps winding down to a drowned bell, a flooded nave, a casting pit with catwalks over it, scales for weighing bells, a floor frozen in the shape of its last note. Height matters in most of them. They are turned, mirrored and varied every time.
 - **Fights vary.** Clear waves, survive a timer, silence cracked bells, or hunt a marked champion.
 - **Heavy attacks are drawn on the floor first.** What is lit up is exactly what gets hit.
@@ -31,7 +31,8 @@ Start Minecraft and press **Play**. Pick a class, press **Descend**, and fight d
 | G | Ultimate |
 | V | Dash, with brief invulnerability |
 | B | Choose waiting rewards |
-| M | Map and build |
+| M | The map |
+| E | What you carry |
 
 ## Commands
 
