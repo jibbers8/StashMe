@@ -12,6 +12,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -66,6 +67,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         super(w);
         isImmuneToFire = true;
         experienceValue = 0;
+        // These rooms are all stairs, and the wide ones catch on the corner of the next step.
+        stepHeight = 1;
         enablePersistence();
     }
 
@@ -123,6 +126,27 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void resize(float mul) {
         sizeMul = mul;
         applySize();
+    }
+
+    @Override
+    protected PathNavigate getNewNavigator(World w) {
+        return new RiftNavigator(this, w);
+    }
+
+    /**
+     * Shoulders that fill a whole block catch on every corner between two stairs, so for walking the widest of the narrow ones
+     * draw them in. What can be hit stays the size it looks.
+     */
+    @Override
+    public void moveEntity(double x, double y, double z) {
+        double in = width < 1 ? Math.max(0, (width - .78) / 2) : 0;
+        if (in == 0) {
+            super.moveEntity(x, y, z);
+            return;
+        }
+        setEntityBoundingBox(getEntityBoundingBox().expand(-in, 0, -in));
+        super.moveEntity(x, y, z);
+        setEntityBoundingBox(getEntityBoundingBox().expand(in, 0, in));
     }
 
     // ---- damage
@@ -260,7 +284,21 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             return;
         }
         brain.tick();
+        if (aside > 0) {
+            aside--;
+            getMoveHelper().setMoveTo(MathHelper.floor_double(posX) + .5, posY, MathHelper.floor_double(posZ) + .5, 1);
+            return;
+        }
+        // On its way somewhere and going nowhere: hop over whatever has caught it, and failing that step back and come at it square.
+        if (!isCollidedHorizontally || getNavigator().noPath()) snagged = 0;
+        else if (++snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
+        if (snagged > 26) {
+            snagged = 0;
+            aside = 8;
+        }
     }
+
+    private int snagged, aside;
 
     public boolean chilled() {
         return chillStacks > 0 || frozenTicks > 0;

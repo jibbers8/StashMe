@@ -4,8 +4,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * The plan of one room as a grid of materials, worked out without touching Minecraft so that every plan can be tested.
@@ -134,6 +136,64 @@ public final class RoomPlan {
     public boolean walkable(int x, int z) {
         int f = floor(x, z);
         return f > OPEN && !isWet(x, z) && !solid(at(x, f, z)) && !solid(at(x, f + 1, z));
+    }
+
+    /** Whether there is something to land on below this point. A floor may have another one under it, where a walkway crosses a pit. */
+    public boolean ground(int x, int y, int z) {
+        for (int k = Math.min(y, HIGH); k >= LOW; k--) if (solid(at(x, k, z))) return true;
+        return false;
+    }
+
+    /** Open floor on every side, level enough to walk off. */
+    private boolean roomy(int x, int z) {
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!walkable(x + a, z + b) || Math.abs(floor(x + a, z + b) - floor(x, z)) > 1) return false;
+        return true;
+    }
+
+    private Set<Integer> wide;
+
+    /** Whether even the biggest enemy can be put down here: there is room for it, and it could walk from here to a door. */
+    public boolean berth(int x, int z) {
+        if (!roomy(x, z)) return false;
+        if (wide == null) wide = wayOut();
+        for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) for (int y = floor(x, z) - 1; y <= floor(x, z) + 1; y++) if (wide.contains(key(x - a, y, z - b))) return true;
+        return false;
+    }
+
+    private static int key(int x, int y, int z) {
+        return ((x + 32) * 64 + y + 20) * 64 + z + 32;
+    }
+
+    /** Everywhere that something two blocks wide and three high can get to from the doors, under the walkways as well as on them. */
+    private Set<Integer> wayOut() {
+        Set<Integer> seen = new HashSet<Integer>();
+        Deque<int[]> open = new ArrayDeque<int[]>();
+        for (int d = 0; d < 4; d++) if (room.doors[d]) open.add(new int[]{Room.DX[d] * (hx - 2), 0, Room.DZ[d] * (hz - 2)});
+        while (!open.isEmpty()) {
+            int[] c = open.poll();
+            if (!seen.add(key(c[0], c[1], c[2]))) continue;
+            for (int d = 0; d < 4; d++) {
+                int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
+                for (int y = c[1] + 1; y >= c[1] - 1; y--)
+                    if (fits(x, y, z, true) && (y <= c[1] || fits(c[0], y, c[2], false))) {
+                        open.add(new int[]{x, y, z});
+                        break;
+                    }
+            }
+        }
+        return seen;
+    }
+
+    private boolean fits(int x, int y, int z, boolean standing) {
+        boolean ground = !standing;
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                for (int k = 0; k < 3; k++) if (solid(at(x + a, y + k, z + b)) || at(x + a, y + k, z + b) == LIQUID) return false;
+                int under = at(x + a, y - 1, z + b);
+                if (standing && under == LIQUID) return false;
+                ground |= solid(under) || step(under);
+            }
+        return ground;
     }
 
     // ---- drawing
@@ -456,6 +516,13 @@ public final class RoomPlan {
             stand(-3, 4 * s, Furniture.CANDLESTICK);
         }
         for (int u = -11; u <= 11; u += 8) if (h(u, -7) == 0 && at(tx(u, -7), 0, tz(u, -7)) == AIR) stand(u, -7, u == -3 ? Furniture.LECTERN : Furniture.TALLOW, 2);
+        // The aisles were lit for people who had to find their own way out.
+        for (int u = -9; u <= 9; u += 6) for (int s = -1; s <= 1; s += 2) {
+            if (s > 0 && Math.abs(u - mark) < 4) continue;
+            chain(u, 9 * s, 6, 4, Furniture.CANDLE_HOOP);
+            stand(u + 2, 11 * s, Furniture.TALLOW, s > 0 ? 0 : 2);
+        }
+        for (int s = -1; s <= 1; s += 2) for (int v = -3; v <= 3; v += 6) stand(14 * s, v, Furniture.CANDLESTICK);
         bellRope(-1, 7, 7);
         stand(mark, 6, Furniture.LETTERED_SHARD, 0);
         strew(SHARDS, mark, 5, 4, 5);
@@ -565,6 +632,13 @@ public final class RoomPlan {
                 skinned(u - 1, v, GRAVE);
                 if (++stones % 3 == 0) stand(u - 1, v, stones % 2 == 0 ? Furniture.WREATH : Furniture.TALLOW, 3);
             }
+        // The way in from the top is cut straight through other people.
+        for (int u = 5; u <= 14; u++) for (int s = -1; s <= 1; s += 2) {
+            int low = h(u, 2 * s);
+            if (low <= OPEN || h(u, 3 * s) - low < 2) continue;
+            if (u % 3 == 0) set(u, low, 3 * s, COFFIN);
+            else if (u % 3 == 1 && h(u, 3 * s) - low > 2) set(u, low + 1, 3 * s, CANDLES);
+        }
         // The one still being dug.
         for (int i = -1; i <= 1; i++) stand(-2 + i, 9, i == 0 ? Furniture.SPADES : Furniture.SILT, 0);
         stand(-1, 8, Furniture.BOOTS, 1);
@@ -591,13 +665,12 @@ public final class RoomPlan {
                 double d = dist(u, v);
                 int oct = Math.max(Math.max(Math.abs(u), Math.abs(v)), (int) Math.round((Math.abs(u) + Math.abs(v)) * .72));
                 if (oct > 16) continue;
-                int diag = Math.abs(Math.abs(u) - Math.abs(v));
                 cell(u, v, d < 7.4 ? 1 : 0);
                 step(u, v);
                 if (d < 7.4) skin(u, v, d > 5.6 ? TILE : d < 1.6 ? ACCENT : Math.abs(d - 3.5) < .6 ? PATH : PLANK);
                 else skin(u, v, oct == 11 ? PATH : oct == 15 || oct == 9 ? TILE : FLOOR);
                 top(u, v, d < 3.4 ? SKY : d < 5.6 ? 23 : 7 - Math.abs(oct - 11) / 3);
-                boolean drum = d >= 5.6 && d < 7.4 && diag > 2;
+                boolean drum = d >= 5.6 && d < 7.4 && Math.min(Math.abs(u), Math.abs(v)) > 2;
                 if (drum) for (int y = 1; y < 24; y++) set(u, y, v, y == 1 ? PLINTH : y < 4 ? LOW_WALL : y == 4 || y == 12 || y == 19 ? CARVED : y == 22 ? CORNICE : WALL);
                 else if (d >= 5.6 && d < 7.4) for (int y = 6; y < 24; y++) set(u, y, v, y == 6 ? CARVED : y == 12 || y == 19 ? CARVED : y == 22 ? CORNICE : WALL);
             }
@@ -649,6 +722,8 @@ public final class RoomPlan {
                 top(u, v, 11 + (Math.floorMod(u, 8) < 4 ? 1 : 0));
             }
         bell(-3, -5, 4, 4.3, 7.6, 0, 0, true, Casting.CLAY);
+        // A mould has to be kept warm until the pour. Somebody still banks the fires round the foot of it.
+        for (int[] f : new int[][]{{-5, -1}, {-3, -1}, {-1, -1}, {2, 3}, {2, 5}}) if (h(f[0], f[1]) == -5) drown(f[0], f[1], -5);
         for (int s = -1; s <= 1; s += 2)
             for (int i = 0; i <= 5; i++)
                 for (int w = 0; w < 3; w++) {
@@ -681,6 +756,20 @@ public final class RoomPlan {
         for (int i = 0; i < 3; i++) set(-7 + i, 0, 4, i == 2 ? SLAB : FIRE);
         scaffold(1, 7, 4, 1);
         scaffold(-7, 0, 3, 3);
+        // The far end of the pit is where they sat out the shifts.
+        stand(1, -7, Furniture.BENCH, 2);
+        stand(0, -7, Furniture.BENCH, 2);
+        stand(-1, -7, Furniture.CRUCIBLE);
+        stand(-3, -7, Furniture.WORKBENCH, 2);
+        stand(-4, -7, Furniture.WORKBENCH, 2);
+        stand(-2, -5, Furniture.STOOL);
+        stand(0, -5, Furniture.BOOTS, 1);
+        stand(2, -6, Furniture.COKE);
+        stand(3, 8, Furniture.CRUCIBLE);
+        stand(2, 8, Furniture.INGOTS);
+        stand(8, 4, Furniture.CANDLESTICK);
+        stand(-9, -3, Furniture.CANDLESTICK);
+        stand(3, -2, Furniture.LETTERED_SHARD, 1);
         stand(1, 1, Furniture.TROLLEY, 1);
         stand(7, 1, Furniture.BUCKET);
         stand(8, -6, Furniture.LADDER, 3);
@@ -705,21 +794,29 @@ public final class RoomPlan {
         for (int u = -L; u <= L; u++)
             for (int v = -W; v <= W; v++) {
                 if (Math.abs(v) > W - 3 && Math.floorMod(u + 2, 10) < 3) continue;
-                cell(u, v, u < -10 ? 2 : u == -10 ? 1 : 0);
-                if (u == -10) step(u, v);
+                // The charging floor is in two halves, with the way in between them.
+                int av = Math.abs(v);
+                cell(u, v, u < -10 && av > 3 ? 2 : u <= -10 && av > 2 ? 1 : 0);
+                if (u == -10 || u < -10 && av == 3) step(u, v);
                 if (u == -11 || Math.floorMod(u, 8) == 0) skin(u, v, TILE);
                 top(u, v, 10 + (Math.floorMod(v + W, 10) < 5 ? 2 : 0));
             }
         int from = rand.nextBoolean() ? 1 : -1;
         int[] ends = {-W + 4, -W / 3, W / 4 + 1, W - 4};
-        for (int u = -15; u <= -9; u++) for (int v = 4 * from; Math.abs(v - 4 * from) < 2; v++) drown(u, v, h(u, v));
+        for (int u = -15; u <= -9; u++) for (int v = 4 * from; Math.abs(v - 4 * from) < 2; v++) {
+            // A plate over the main channel, or whoever minds the far coke heap could never leave it.
+            if (u >= -14 && u <= -12) skin(u, v, ACCENT);
+            else drown(u, v, h(u, v));
+        }
         for (int e = 0; e < 4; e++) {
             int v = 4 * from, stop = 9 - e % 2 * 4;
             for (int u = -9; u <= stop; u++) {
-                boolean plate = Math.abs(u - (e % 2 == 0 ? 2 : -3)) <= 1;
+                // Plated over in the same two places all the way across, wide enough for whoever pushes the moulds about.
+                boolean plate = u >= -4 && u <= -2 || u >= 1 && u <= 3;
                 if (u > -9 + e * 2 && v != ends[e]) {
                     v += Integer.signum(ends[e] - v);
-                    if (!plate) drown(u, v - Integer.signum(ends[e] - 4 * from), 0);
+                    if (plate) skin(u, v - Integer.signum(ends[e] - 4 * from), ACCENT);
+                    else drown(u, v - Integer.signum(ends[e] - 4 * from), 0);
                 }
                 if (plate) skin(u, v, ACCENT);
                 else drown(u, v, 0);
@@ -879,38 +976,42 @@ public final class RoomPlan {
         bays = new int[]{TALLY, LAMP, SHELVES, TALLY};
         for (int u = -L; u <= L; u++)
             for (int v = -W; v <= W; v++) {
-                double a = dist(u + 8, v), b = dist(u - 8, v);
-                if (a > 11.8 && b > 11.8 && Math.abs(v) > 7) continue;
-                int h = a < 6 ? -3 : a < 7 ? -2 : a < 8 ? -1 : b < 5 ? 4 : b < 6 ? 3 : b < 7 ? 2 : b < 8 ? 1 : 0;
+                double a = dist(u + 6, v), b = dist(u - 6, v);
+                if (Math.min(dist(u + 8, v), dist(u - 8, v)) > 11.8 && Math.abs(v) > 7) continue;
+                int h = a < 3.9 ? -3 : a < 4.9 ? -2 : a < 5.9 ? -1 : b < 3.9 ? 3 : b < 4.9 ? 2 : b < 5.9 ? 1 : 0;
                 cell(u, v, h);
                 step(u, v);
-                if (a < 6 || b < 5) skin(u, v, a < 2 || b < 1.6 ? ACCENT : Math.abs(a - 4) < .5 || Math.abs(b - 3.5) < .5 ? ACCENT : a < 6 ? GREEN : BRONZE);
-                else if (a < 8 || b < 8) skin(u, v, TILE);
+                if (a < 3.9 || b < 3.9) skin(u, v, a < 1.6 || b < 1.6 || Math.abs(a - 3) < .5 || Math.abs(b - 3) < .5 ? ACCENT : a < 3.9 ? GREEN : BRONZE);
+                else if (a < 5.9 || b < 5.9) skin(u, v, TILE);
                 top(u, v, 14 - Math.abs(v) / 4);
             }
-        for (int s = -1; s <= 1; s += 2) column(0, 5 * s, 1, 13, PILLAR);
-        bell(-9, -3, 0, 2.7, 4.4, 0, 0, true, Casting.BRONZE);
+        for (int s = -1; s <= 1; s += 2) for (int t = -2; t <= 2; t += 4) column(t, 5 * s, 0, 12, PILLAR);
+        bell(-7, -3, 0, 2.4, 4, 0, 0, true, Casting.BRONZE);
         focus(0, 0);
     }
 
     private void weighStory() {
         // The beam, tipped the way of the bell, and the chains that hold the pans.
-        for (int u = -13; u <= 13; u++) {
+        for (int u = -11; u <= 11; u++) {
             int y = 9 + Math.round(u * .22f);
             set(u, y, 0, tx(1, 0) != 0 ? GIRDER_X : GIRDER_Z);
             if (Math.abs(u) < 3) set(u, y + 1, 0, ACCENT);
         }
-        for (int v = -4; v <= 4; v++) if (v != 0) set(0, 11, v, tx(0, 1) != 0 ? GIRDER_X : GIRDER_Z);
+        // It hangs from a trestle, with a leg at each corner so that nobody has to look round one.
+        girder(0, -5, 0, 5, 12);
+        girder(-2, -5, 2, -5, 12);
+        girder(-2, 5, 2, 5, 12);
+        post(0, 0, 11, 11, STANCHION);
         for (int i = 0; i < 4; i++) {
             double a = Math.PI * (i + .5) / 2;
-            int u = (int) Math.round(Math.cos(a) * 4), v = (int) Math.round(Math.sin(a) * 4);
-            for (int y = -3; y < 8; y++) set(u - 8, y, v, thing(Furniture.CHAIN, 0));
-            for (int y = 4; y < 11; y++) set(u + 8, y, v, thing(Furniture.CHAIN, 0));
+            int u = (int) Math.round(Math.cos(a) * 3.4), v = (int) Math.round(Math.sin(a) * 3.4);
+            for (int y = -3; y < 8; y++) set(u - 6, y, v, thing(Furniture.CHAIN, 0));
+            for (int y = 3; y < 10; y++) set(u + 6, y, v, thing(Furniture.CHAIN, 0));
         }
         // Not enough weights in the world.
-        int[][] pan = {{8, 1}, {9, -1}, {7, -2}, {10, 1}, {6, 1}, {8, -3}};
+        int[][] pan = {{6, 1}, {7, -1}, {5, -2}, {8, 1}, {4, 1}, {6, -3}};
         for (int i = 0; i < pan.length; i++) stand(pan[i][0], pan[i][1], i % 3 == 2 ? Furniture.INGOTS : Furniture.WEIGHTS);
-        stand(-5, 2, Furniture.WEIGHTS);
+        stand(-4, 2, Furniture.WEIGHTS);
         stand(0, 2, Furniture.LECTERN, 3);
         stand(-1, -3, Furniture.CANDLESTICK);
         stand(-1, 4, Furniture.CANDLESTICK);
@@ -1098,7 +1199,7 @@ public final class RoomPlan {
             double a = Math.PI * (i + .5) / 2;
             column((int) Math.round(Math.cos(a) * 14), (int) Math.round(Math.sin(a) * 14), 1, 3 + rand.nextInt(6), PILLAR);
         }
-        focus(3, 0);
+        focus(2, -2);
     }
 
     private void spireStory() {
@@ -1137,7 +1238,8 @@ public final class RoomPlan {
         for (int u = -L; u <= L; u++)
             for (int v = -W; v <= W; v++) {
                 if (Math.abs(v) == W && Math.floorMod(u, 5) < 2 || Math.abs(u) == L && Math.abs(v) > 2 && rand.nextBoolean()) continue;
-                cell(u, v, 4 - Math.abs(v) / 3);
+                // Hipped at both ends, so that it is a roof you see from the door and not the side of one.
+                cell(u, v, Math.min(4 - Math.abs(v) / 3, Math.max(0, (13 - Math.abs(u)) / 2)));
                 step(u, v);
                 // Slates, with the boards showing in patches where they slid off.
                 double bare = Math.sin(u * .55 + 1) + Math.cos(v * .8 + u * .2);
@@ -1392,7 +1494,7 @@ public final class RoomPlan {
         for (int u = -L; u <= L; u++)
             for (int v = -L; v <= L; v++) {
                 double d = dist(u, v);
-                if (Math.abs(u) + Math.abs(v) > 11) continue;
+                if (Math.abs(u) + Math.abs(v) > 14) continue;
                 cell(u, v, d < 1.6 ? -1 : d < 5.2 ? -2 : d < 6.2 ? -1 : 0);
                 step(u, v);
                 if (d < 1.6) skin(u, v, ACCENT);
@@ -1408,7 +1510,7 @@ public final class RoomPlan {
     private void fontStory() {
         for (int i = 0; i < 8; i++) {
             double a = Math.PI * (i + .5) / 4;
-            int u = (int) Math.round(Math.cos(a) * 7), v = (int) Math.round(Math.sin(a) * 7), f = Math.abs(u) > Math.abs(v) ? u > 0 ? 3 : 1 : v > 0 ? 0 : 2;
+            int u = (int) Math.round(Math.cos(a) * 8.6), v = (int) Math.round(Math.sin(a) * 8.6), f = Math.abs(u) > Math.abs(v) ? u > 0 ? 3 : 1 : v > 0 ? 0 : 2;
             stand(u, v, i % 4 == 0 ? Furniture.CANDLESTICK : i % 4 == 1 ? Furniture.BENCH : i % 4 == 2 ? Furniture.TALLOW : Furniture.WREATH, f);
         }
         for (int y = 9; y <= HIGH; y++) set(0, y, 0, ROPE);
@@ -1419,37 +1521,63 @@ public final class RoomPlan {
 
     /** Shelves of small bells, each with a price, and the one who keeps them. */
     private void countingRoom(int L, int W) {
-        bays = new int[]{SHELVES};
+        bays = new int[]{SHELVES, TALLY, BELLS, SHELVES};
         for (int u = -L; u <= L; u++)
             for (int v = -W; v <= W; v++) {
-                if (Math.abs(u) + Math.abs(v) > 12) continue;
+                int au = Math.abs(u), av = Math.abs(v);
                 cell(u, v, 0);
-                skin(u, v, Math.abs(u) <= 1 || Math.abs(v) <= 1 ? PATH : PLANK);
-                top(u, v, 7 + (Math.abs(u) < 3 ? 1 : 0));
+                skin(u, v, au <= 1 && av <= 1 ? ACCENT : au <= 1 || av <= 1 ? PATH : au == 2 || av == 2 ? TILE : (u + v & 1) == 0 ? PLANK : VAULT);
+                top(u, v, 7 + (au < 3 || av < 3 ? 1 : 0));
             }
         focus(0, 0);
     }
 
+    /** The aisles stay clear. Each corner between them does one job. */
     private void countingStory() {
-        // A counter bent round the keeper, with the day's trade on it.
-        for (int i = -4; i <= 4; i++) {
-            if (Math.abs(i) < 2) continue;
-            int s = i > 0 ? 1 : -1;
-            if (stand(3, i, Furniture.DESK, 3)) continue;
-            stand(3, i, Furniture.BARREL);
+        // The counter, the keeper behind it, and his ledgers behind him.
+        for (int v = 2; v <= 5; v++) stand(3, v, Furniture.DESK, 3);
+        stand(5, 3, Furniture.TALLYMAN, 3);
+        stand(5, 5, Furniture.STOOL, 3);
+        for (int v = 3; v <= 6; v++) for (int y = 0; y < 2 && v != 5; y++) fix(8, y, v, Furniture.BOOK_SHELF, 3);
+        stand(7, 6, Furniture.LADDER, 3);
+        stand(4, 7, Furniture.BARREL);
+        fix(4, 1, 7, Furniture.TALLOW, 0);
+        fix(6, 3, 7, Furniture.PEAL_BOARD, 0);
+        // The rack: anything on it can be tried before it is bought.
+        for (int s = 0; s < 2; s++) {
+            int v = 3 + s * 2;
+            for (int u = -7; u <= -3; u += 4) post(u, v, 0, 2, POLE);
+            beam(-7, v, -3, v, 3);
+            for (int u = -6; u <= -4; u++) set(u, 2, v, u == -5 && s == 0 ? ROPE : BELL);
         }
+        stand(-5, 4, Furniture.PLATES);
+        stand(-4, 6, Furniture.CANDLESTICK);
+        strew(HANDBELLS, -5, 4, 1, 2);
+        // The scales, for whatever is brought in to be sold.
+        bell(5.5, 0, -5, 1.7, 2.7, 0, 0, true, Casting.GREEN);
+        stand(3, -3, Furniture.WEIGHTS);
+        stand(3, -4, Furniture.WEIGHTS);
+        stand(4, -3, Furniture.INGOTS);
+        stand(7, -3, Furniture.TROLLEY, 3);
+        stand(8, -4, Furniture.BARREL);
+        stand(3, -6, Furniture.CRUCIBLE);
+        for (int y = 3; y < 7; y++) set(5, y, -5, thing(y == 3 ? Furniture.HOOK : Furniture.CHAIN, 0));
+        // And where you wait until he has finished counting.
+        for (int u = -7; u <= -4; u++) stand(u, -7, u == -4 ? Furniture.CANDLESTICK : Furniture.BENCH, 2);
+        for (int v = -6; v <= -4; v++) stand(-8, v, Furniture.BENCH, 1);
+        fix(-8, 1, -7, Furniture.TALLOW, 1);
+        stand(-8, -7, Furniture.BARREL);
+        fix(-6, 2, -7, Furniture.NOTICE, 2);
+        fix(-5, 1, -7, Furniture.COATS, 2);
+        fix(-8, 2, -5, Furniture.NOTICE, 1);
+        stand(-8, -3, Furniture.UMBRELLAS);
+        stand(-5, -5, Furniture.BOOTS, 2);
+        stand(-5, -3, Furniture.COT, 1);
         for (int s = -1; s <= 1; s += 2) {
-            stand(4, 2 * s, s > 0 ? Furniture.TALLYMAN : Furniture.STOOL, 3);
-            stand(5, 4 * s, Furniture.WEIGHTS);
-            stand(-3, 4 * s, Furniture.WEIGHTS);
-            stand(-4, 5 * s, Furniture.BARREL);
-            stand(-5, 3 * s, Furniture.BOOTS);
-            stand(-2, 5 * s, Furniture.CANDLESTICK);
-            stand(5, 3 * s, Furniture.LADDER, 3);
-            for (int u = -5; u <= 5; u += 2) if (Math.abs(u) > 1) hang(u, 5 * s, 6, 4 + Math.abs(u) % 3 / 2, BELL);
-            chain(-3 * s, 0, 7, 5, Furniture.CANDLE_HOOP);
+            chain(-5 * s, 0, 7, 5, Furniture.CANDLE_HOOP);
+            chain(0, 5 * s, 7, 5, Furniture.CANDLE_HOOP);
+            for (int t = -1; t <= 1; t += 2) for (int i = 0; i < 3; i++) hang(s * (3 + i * 2), t * (4 + i % 2 * 2), 6, 5 - i % 2, BELL);
         }
-        scene(3, -1, 0, 0, Furniture.BOOK_SHELF, 0, -1, 0, 1, Furniture.BOOK_SHELF, 0, 0, 0, 2, Furniture.NOTICE, 0, 0, 0, 0, Furniture.WEIGHTS, 0, 1, 0, 0, Furniture.UMBRELLAS, 0);
     }
 
     /** A crucible under a hood made from half a bell. It melts down whatever you no longer want to be. */
@@ -1600,13 +1728,19 @@ public final class RoomPlan {
 
     // ---- making it a room
 
-    /** Cuts a level doorstep at each door, then climbs or bridges until it meets the plan. */
+    /** Level floor inside every door, before anything is allowed to rise or fall. */
+    private static final int LANDING = 5;
+
+    /**
+     * Lays a landing inside each door, then climbs or bridges until it meets the plan. Where the ground ahead only rises to come
+     * back down again the way goes straight through it, because the first sight of a room should not be a step.
+     */
     private void cutDoorways() {
         for (int d = 0; d < 4; d++) {
             if (!room.doors[d]) continue;
             int dx = Room.DX[d], dz = Room.DZ[d], reach = dx != 0 ? hx : hz, level = 0;
             for (int i = reach; i >= 0; i--) {
-                boolean met = i < reach - 1;
+                boolean met = i <= reach - LANDING;
                 for (int s = -1; s <= 1; s++) {
                     int x = dx * i + dz * s, z = dz * i + dx * s;
                     int f = floor(x, z);
@@ -1615,7 +1749,9 @@ public final class RoomPlan {
                 if (met) break;
                 int next = floor(dx * i, dz * i);
                 boolean over = next <= OPEN || isWet(dx * i, dz * i);
-                if (!over && i < reach - 1) level += Integer.signum(next - level);
+                boolean through = false;
+                for (int j = i; j >= 0 && next > level; j--) through |= floor(dx * j, dz * j) > OPEN && floor(dx * j, dz * j) <= level;
+                if (!over && i <= reach - LANDING && !through) level += Integer.signum(next - level);
                 for (int s = -2; s <= 2; s++) {
                     int x = dx * i + dz * s, z = dz * i + dx * s;
                     boolean blank = floor(x, z) == OUT;
@@ -1743,7 +1879,8 @@ public final class RoomPlan {
         for (int d = 0; d < 4; d++) {
             if (!room.doors[d]) continue;
             int along = x * Room.DX[d] + z * Room.DZ[d], across = Math.abs(x * Room.DZ[d]) + Math.abs(z * Room.DX[d]);
-            if ((Room.DX[d] != 0 ? hx : hz) - along < 4 && across <= 2) return true;
+            int in = (Room.DX[d] != 0 ? hx : hz) - along;
+            if (in < 4 && across <= 2 || in < 7 && across <= 1) return true;
         }
         return false;
     }
@@ -1924,6 +2061,17 @@ public final class RoomPlan {
             List<int[]> can = new ArrayList<int[]>();
             for (int[] l : lintels) if (l[3] != last && (last < 0 || l[3] == (last + 2 & 3))) can.add(l);
             if (can.isEmpty()) return;
+            // One that nothing hangs in front of, if there is one.
+            List<int[]> bare = new ArrayList<int[]>();
+            for (int[] l : can) {
+                boolean hidden = false;
+                for (int i = -2; i <= 2; i++) for (int o = 1; o < 4; o++) for (int y = l[1] - 1; y < l[1] + 2; y++) {
+                    int m = at(l[0] + Room.DX[l[3]] * o + Room.DZ[l[3]] * i, y, l[2] + Room.DZ[l[3]] * o + Room.DX[l[3]] * i);
+                    hidden |= m != AIR && !(m >= COVE && m < COVE + 4) && !(m >= THINGS && thing(m) == Furniture.CORBEL);
+                }
+                if (!hidden) bare.add(l);
+            }
+            if (!bare.isEmpty()) can = bare;
             int[] l = can.get(rand.nextInt(can.size()));
             last = l[3];
             // Whoever reads it is looking the other way, so their right is a quarter turn back from where the wall faces.
@@ -2247,38 +2395,35 @@ public final class RoomPlan {
 
     /** No corner that has to be fought in may be black: where nothing reaches, somebody has left a light. */
     private void kindle() {
-        List<int[]> lamps = new ArrayList<int[]>();
+        byte[] lit = new byte[vox.length];
         for (int y = LOW; y <= HIGH; y++)
             for (int x = -R; x <= R; x++)
                 for (int z = -R; z <= R; z++) {
                     int m = at(x, y, z);
                     int l = m == CANDLES ? 13 : m == FIRE || m == LIQUID && act == 1 ? 15 : m == SKIN ? 9 : m >= THINGS ? thing(m).light : 0;
-                    if (l > 0) lamps.add(new int[]{x, y, z, l});
+                    if (l > 0) shine(lit, x, y, z, l);
                 }
-        for (int x = -hx; x <= hx; x++) for (int z = -hz; z <= hz; z++) if (floor(x, z) > OPEN && (open || roofOver(x, z) >= HIGH) && (x + z) % 2 == 0) lamps.add(new int[]{x, floor(x, z), z, 14});
-        for (int added = 0; added < 14; added++) {
-            int bx = 0, bz = 0, dark = 6;
+        for (int x = -hx; x <= hx; x++) for (int z = -hz; z <= hz; z++) if (floor(x, z) > OPEN && (open || roofOver(x, z) >= HIGH)) shine(lit, x, floor(x, z), z, 14);
+        for (int added = 0; added < 20; added++) {
+            int bx = 0, bz = 0, dark = 7;
             for (int x = -hx; x <= hx; x++)
                 for (int z = -hz; z <= hz; z++) {
                     if (!walkable(x, z)) continue;
-                    int f = floor(x, z), l = 0;
-                    for (int i = 0; i < lamps.size() && l < dark; i++) {
-                        int[] p = lamps.get(i);
-                        l = Math.max(l, p[3] - Math.abs(p[0] - x) - Math.abs(p[1] - f) - Math.abs(p[2] - z));
-                    }
+                    int l = lit[((floor(x, z) + 1 - LOW) * SIZE + z + R) * SIZE + x + R];
                     if (l < dark) {
                         dark = l;
                         bx = x;
                         bz = z;
                     }
                 }
-            if (dark >= 6) return;
+            if (dark >= 7) return;
             // On the nearest wall if there is one, and otherwise standing by itself.
             int best = 7, px = bx, pz = bz, pd = -1;
             for (int a = -4; a <= 4; a++)
                 for (int b = -4; b <= 4; b++) {
                     int x = bx + a, z = bz + b, f = floor(x, z);
-                    if (f <= OPEN || at(x, f + 2, z) != AIR || nearDoor(x, z) || Math.abs(a) + Math.abs(b) >= best) continue;
+                    // A lamp up on the bank does nothing for whoever is at the bottom of it.
+                    if (f <= OPEN || Math.abs(f - floor(bx, bz)) > 1 || at(x, f + 2, z) != AIR || nearDoor(x, z) || Math.abs(a) + Math.abs(b) >= best) continue;
                     for (int d = 0; d < 4; d++) {
                         int m = at(x - Room.DX[d], f + 2, z - Room.DZ[d]);
                         if (m != WALL && m != LOW_WALL && m != PILLAR && m != ROCK && m != CLAY && m != BASE) continue;
@@ -2291,12 +2436,33 @@ public final class RoomPlan {
             int f = floor(px, pz);
             if (pd >= 0) bay(px, f + 2, pz, Furniture.SCONCE, pd);
             else if (at(px, f, pz) != AIR) {
-                lamps.add(new int[]{px, f, pz, 8});
+                shine(lit, px, f + 1, pz, 8);
                 continue;
             } else if (act == 1) put(px, f, pz, CANDLES);
             else bay(px, f, pz, rand.nextInt(3) == 0 ? Furniture.TALLOW : Furniture.CANDLESTICK, rand.nextInt(4));
-            lamps.add(new int[]{px, f + (pd >= 0 ? 2 : 0), pz, 14});
+            shine(lit, px, f + (pd >= 0 ? 2 : 0), pz, pd >= 0 ? Furniture.SCONCE.light : 14);
         }
+    }
+
+    /** Spreads light the way the game will, so that a lamp behind a wall does not count. */
+    private void shine(byte[] lit, int x0, int y0, int z0, int level) {
+        Deque<int[]> todo = new ArrayDeque<int[]>();
+        todo.add(new int[]{x0, y0, z0, level});
+        while (!todo.isEmpty()) {
+            int[] c = todo.poll();
+            if (!in(c[0], c[2]) || c[1] < LOW || c[1] > HIGH) continue;
+            int i = ((c[1] - LOW) * SIZE + c[2] + R) * SIZE + c[0] + R, m = vox[i];
+            if (lit[i] >= c[3] || c[3] < level && opaque(m)) continue;
+            lit[i] = (byte) c[3];
+            if (c[3] < 2) continue;
+            for (int d = 0; d < 4; d++) todo.add(new int[]{c[0] + Room.DX[d], c[1], c[2] + Room.DZ[d], c[3] - 1});
+            todo.add(new int[]{c[0], c[1] + 1, c[2], c[3] - 1});
+            todo.add(new int[]{c[0], c[1] - 1, c[2], c[3] - 1});
+        }
+    }
+
+    private static boolean opaque(int m) {
+        return m >= MOTTO && m < THINGS || m >= FLOOR && m <= ROCK && m != BEAM || m >= CLAY && m <= GREEN || m >= LOW_WALL && m <= SKIN || m == COFFIN;
     }
 
     /** The reward needs a clear cell that can be reached, as close to the middle of the plan as possible. */
@@ -2306,7 +2472,7 @@ public final class RoomPlan {
         int fx = focusX, fz = focusZ;
         for (int x = -hx; x <= hx; x++)
             for (int z = -hz; z <= hz; z++) {
-                if (!seen[x + R][z + R] || at(x, floor(x, z), z) != AIR && at(x, floor(x, z), z) != CRACK) continue;
+                if (!seen[x + R][z + R] || !empty(x, floor(x, z), z)) continue;
                 int free = 0;
                 for (int d = 0; d < 4; d++) if (in(x + Room.DX[d], z + Room.DZ[d]) && seen[x + Room.DX[d] + R][z + Room.DZ[d] + R]) free++;
                 if (room.type.fight && free < 4 || free == 0) continue;

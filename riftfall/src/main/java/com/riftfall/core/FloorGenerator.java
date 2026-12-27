@@ -164,6 +164,8 @@ public final class FloorGenerator {
                 }
                 r.shape = bag.remove(0);
             }
+            // An altar is met from the front.
+            if (r.shape == RoomShape.APSE) for (int i = 0; i < 4 && (r.doors[(r.turn + 1) % 4] || !r.doors[(r.turn + 3) % 4]); i++) r.turn = (r.turn + 1) % 4;
             r.halfX = r.turn % 2 == 0 ? r.shape.length : r.shape.width;
             r.halfZ = r.turn % 2 == 0 ? r.shape.width : r.shape.length;
         }

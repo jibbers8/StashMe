@@ -87,17 +87,15 @@ public final class Fight {
         return new double[]{f.getX() + .5, f.getZ() + .5};
     }
 
-    /** Somewhere even a big enemy fits: open floor on every side, and level enough to walk off. */
+    /** Somewhere even a big enemy fits and can walk away from. */
     private boolean roomy(double x, double z) {
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                if (!standable(x + dx, z + dz) || Math.abs(floorY(x + dx, z + dz) - floorY(x, z)) > 1) return false;
-        return true;
+        return inside(x, z, 2) && run.plan(room).berth((int) Math.floor(x) - center.getX(), (int) Math.floor(z) - center.getZ());
     }
 
     /** Returns strays to the floor, so nothing can be knocked out of reach and stall the room. */
     public void contain(EntityRiftMob m) {
-        if (m.posY > floorY(m.posX, m.posZ) - 3 && inside(m.posX, m.posZ, -.8)) return;
+        if (inside(m.posX, m.posZ, -.8) && (m.posY > floorY(m.posX, m.posZ) - 3
+                || run.plan(room).ground((int) Math.floor(m.posX) - center.getX(), (int) Math.floor(m.posY) - RoomBuilder.Y, (int) Math.floor(m.posZ) - center.getZ()))) return;
         double[] s = spot(3);
         m.motionX = m.motionY = m.motionZ = 0;
         m.setPositionAndUpdate(s[0], floorY(s[0], s[1]), s[1]);

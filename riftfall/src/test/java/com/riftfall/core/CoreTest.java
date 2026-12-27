@@ -271,6 +271,76 @@ public class CoreTest {
         assertTrue(WeaponType.WORLDSPLITTER.chain[2].touches(0, -3, .3, 0, 1));
     }
 
+    /** Nobody should walk in with a stair or a wall against their nose: level floor, a clear view ahead, and something to look at. */
+    @Test
+    public void everyDoorOpensOntoARoom() {
+        for (RoomShape s : RoomShape.values())
+            for (int k = 0; k < 64; k++) {
+                Room r = new Room(0, 0, 0);
+                r.shape = s;
+                r.type = s.ordinal() < 15 ? RoomType.COMBAT : s.ordinal() < 18 ? RoomType.BOSS : RoomType.EVENT;
+                r.turn = k % 4;
+                r.variant = k / 4 % 8;
+                r.decorSeed = k * 7919L;
+                r.halfX = r.turn % 2 == 0 ? s.length : s.width;
+                r.halfZ = r.turn % 2 == 0 ? s.width : s.length;
+                java.util.Arrays.fill(r.doors, true);
+                RoomPlan p = new RoomPlan(r, s.ordinal() < 15 ? s.ordinal() / 5 : s.ordinal() < 18 ? s.ordinal() - 15 : k % 3);
+                for (int d = 0; d < 4; d++) {
+                    String where = s + " turn " + r.turn + " variant " + r.variant + " door " + d;
+                    int dx = Room.DX[d], dz = Room.DZ[d], half = dx != 0 ? r.halfX : r.halfZ;
+                    for (int i = 0; i < 5; i++)
+                        for (int side = -1; side <= 1; side++) {
+                            int x = dx * (half - i) + dz * side, z = dz * (half - i) + dx * side;
+                            if (i < 4) assertTrue(where + " landing " + i, p.floor(x, z) == 0 && p.walkable(x, z) && !RoomPlan.step(p.at(x, 0, z)));
+                            assertFalse(where + " view " + i, RoomPlan.solid(p.at(x, 1, z)) || RoomPlan.step(p.at(x, 1, z)));
+                        }
+                    boolean seen = false;
+                    for (int side = -1; side <= 1 && !seen; side++) {
+                        double x = dx * (half - .5) + dz * side, z = dz * (half - .5) + dx * side;
+                        for (Casting c : p.castings)
+                            for (double t = .1; t < 1; t += .2) {
+                                double along = Math.sin(c.tilt) * c.height * t;
+                                seen |= clear(p, x, z, c.x + Math.cos(c.lean) * along, c.y + Math.cos(c.tilt) * c.height * t, c.z + Math.sin(c.lean) * along, c.radius + .7);
+                            }
+                        for (double up = .5; up < 6; up += .7) seen |= clear(p, x, z, p.focusX, p.floor(p.focusX, p.focusZ) + up, p.focusZ, .8);
+                    }
+                    assertTrue(where + " sees nothing", seen);
+                }
+            }
+    }
+
+    /** Whether anything solid lies between the eyes of somebody at this spot by a door and a thing of the given radius. */
+    private static boolean clear(RoomPlan p, double x, double z, double tx, double ty, double tz, double radius) {
+        double eye = 1.62, n = Math.sqrt((tx - x) * (tx - x) + (ty - eye) * (ty - eye) + (tz - z) * (tz - z));
+        for (double t = 0; t < n - radius; t += .1) {
+            double k = t / n;
+            if (RoomPlan.solid(p.at((int) Math.round(x + (tx - x) * k), (int) Math.floor(eye + (ty - eye) * k), (int) Math.round(z + (tz - z) * k)))) return false;
+        }
+        return true;
+    }
+
+    /** The biggest enemies are two blocks wide. Nearly all of the open floor has to be somewhere one could be put down and walk from. */
+    @Test
+    public void bigEnemiesHaveRoom() {
+        for (long seed = 0; seed < 24; seed++)
+            for (int floor = 0; floor < 9; floor++)
+                for (Room r : FloorGenerator.generate(seed, floor).rooms) {
+                    if (!r.type.fight) continue;
+                    RoomPlan p = new RoomPlan(r, Scaling.act(floor));
+                    int all = 0, got = 0;
+                    for (int x = 1 - r.halfX; x < r.halfX; x++)
+                        for (int z = 1 - r.halfZ; z < r.halfZ; z++) {
+                            boolean open = true;
+                            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) open &= p.walkable(x + a, z + b) && Math.abs(p.floor(x + a, z + b) - p.floor(x, z)) <= 1;
+                            if (!open) continue;
+                            all++;
+                            if (p.berth(x, z)) got++;
+                        }
+                    assertTrue(r.shape + " seed " + seed + " floor " + floor + " has room in " + got + " of " + all, all > 120 && got >= all * .97);
+                }
+    }
+
     /** Each pair of bells makes one chord, and nothing on a card is left unfilled at any level. */
     @Test
     public void boonsSayWhatTheyDo() {

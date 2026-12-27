@@ -11,7 +11,7 @@ public enum RoomShape {
     // One arena for each boss
     GRAVE_BOWL(17, 17), POURING_FLOOR(17, 17), INSIDE_THE_BELL(17, 17),
     // Quiet rooms
-    SHAFT(8, 8), APSE(8, 7), FONT(8, 8), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6);
+    SHAFT(8, 8), APSE(8, 7), FONT(10, 10), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6);
 
     public final int length, width;
 
