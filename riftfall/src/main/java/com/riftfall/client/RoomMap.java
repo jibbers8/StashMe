@@ -39,6 +39,11 @@ final class RoomMap {
         float body = cell * .78f, pad = (cell - body) / 2, lane = Math.max(1.5f, cell * .22f);
         RoomView hover = null;
 
+        // Setting-out marks, so that the plate is not bare before there is anything on it.
+        float mark0 = left + x0 * cell, top0 = top + z0 * cell;
+        for (float gx = mark0 - (float) Math.floor((mark0 - x) / cell) * cell; gx <= x + size; gx += cell)
+            for (float gy = top0 - (float) Math.floor((top0 - y) / cell) * cell; gy <= y + size; gy += cell) Draw.rect(gx - .5, gy - .5, 1, 1, 0xFF000000 | Draw.BRONZE_DARK);
+
         for (int i = 0; i < m.rooms.size(); i++) {
             RoomView r = m.rooms.get(i);
             if (r.seen < 2 || outside(r, x0, z0, x1, z1)) continue;

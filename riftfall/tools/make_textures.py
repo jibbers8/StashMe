@@ -4,7 +4,7 @@
 Deterministic: all noise is seeded, so rerunning gives the same bytes. Needs Pillow. Names shown to the player, sounds
 and mod metadata are written by hand and are not touched here.
 
-The drawing lives in tools/riftart: gui, glyphs, blocks (with model), weapons, bosses and scene.
+The drawing lives in tools/riftart: gui, glyphs, icons (with pictures), blocks (with model), weapons, bosses and scene.
 """
 import os
 import sys
@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import blocks, bosses, common, gui, scene, weapons  # noqa: E402
+from riftart import blocks, bosses, common, gui, icons, scene, weapons  # noqa: E402
 
 
 def sweep():
@@ -28,7 +28,7 @@ def sweep():
 
 
 if __name__ == "__main__":
-    for part in (gui, blocks, weapons, bosses, scene):
+    for part in (gui, icons, blocks, weapons, bosses, scene):
         part.write()
     sweep()
     print("Wrote %d files under %s" % (len(common.WRITTEN), common.ASSETS))

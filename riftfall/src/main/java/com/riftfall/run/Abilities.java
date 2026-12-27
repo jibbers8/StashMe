@@ -42,9 +42,15 @@ final class Abilities {
             p.cooldown[slot] = free ? 8 : p.cooldownMax[slot];
         }
         cast(run, p, a);
+        // Nothing to aim at, so nothing happened and nothing is owed.
+        if (slot < 2 && p.cooldown[slot] == 10) return;
+        p.fx.cast(slot); // hook: Effects
         EntityPlayerMP e = p.entity();
         if (p.build.owns("singularity")) {
-            for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, p.build.value("singularity"))) pull(m, e.posX, e.posZ, .8);
+            for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, p.build.value("singularity"))) {
+                pull(m, e.posX, e.posZ, .8);
+                m.hexTicks = Math.max(m.hexTicks, 120);
+            }
             run.world().spawnParticle(EnumParticleTypes.SPELL_INSTANT, e.posX, e.posY + 1, e.posZ, 60, 2, 1, 2, 1d);
         }
         if (slot == 2 && p.build.owns("absolute_zero"))
@@ -306,7 +312,9 @@ final class Abilities {
                 }
                 run.beam(e.posX, e.posY + 1.2, e.posZ, t.posX, t.posY + t.height / 2, t.posZ, 0xE9CF5B);
                 Combat.abilityHit(run, p, t, power * .6f);
+                p.fx.casting = true; // hook: Effects
                 Combat.chain(run, p, t, power * 1.5f * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.ABILITY_DAMAGE)), 5);
+                p.fx.casting = false; // hook: Effects
                 Show.on(run, Fx.PEAL, t).size(1, 4).ticks(12).color(0xE9CF5B).send();
                 // Six bells, one after another, down the scale.
                 float[] scale = {1.68f, 1.5f, 1.335f, 1.26f, 1.12f, 1};
@@ -355,22 +363,25 @@ final class Abilities {
             p.tempest--;
             if (p.tempest % 8 == 0) {
                 List<EntityRiftMob> near = Combat.within(run, e.posX, e.posZ, 9 * Combat.area(p));
-                for (int i = 0; i < 2 && !near.isEmpty(); i++) strike(p, near.remove(RAND.nextInt(near.size())), Combat.power(p) * 1.1f);
+                for (int i = 0; i < 2 && !near.isEmpty(); i++) {
+                    p.fx.casting = true; // hook: Effects
+                    strike(p, near.remove(RAND.nextInt(near.size())), Combat.power(p) * 1.1f, p.build.stat(Stat.ABILITY_DAMAGE));
+                    p.fx.casting = false; // hook: Effects
+                }
             }
         }
     }
 
     static void randomBolt(RunPlayer p, float mul) {
         List<EntityRiftMob> all = Combat.mobs(p.run);
-        if (!all.isEmpty()) strike(p, all.get(RAND.nextInt(all.size())), Combat.power(p) * mul);
+        if (!all.isEmpty()) strike(p, all.get(RAND.nextInt(all.size())), Combat.power(p) * mul, 0);
     }
 
-    private static void strike(RunPlayer p, EntityRiftMob m, float d) {
+    private static void strike(RunPlayer p, EntityRiftMob m, float d, float extra) {
         p.run.beam(m.posX, m.posY + 8, m.posZ, m.posX, m.posY, m.posZ, 0xE9CF5B);
         Show.on(p.run, Fx.PEAL, m).size(.8, 2).ticks(9).color(0xE9CF5B).send();
         p.run.world().playSoundAtEntity(m, "riftfall:bell", .5f, 1.2f + RAND.nextInt(4) * .18f);
-        Combat.deal(p.run, p, m, d * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.CHAIN_DAMAGE)), Run.N_CHAIN);
-        if (p.build.owns("plasma")) Combat.burn(p.run, p, m, 1, d);
+        Combat.arc(p.run, p, m, d * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.CHAIN_DAMAGE) + extra));
     }
 
     // ---- dash
@@ -388,8 +399,7 @@ final class Abilities {
         Show.ground(run, Fx.SMOKE, sx, sz).size(.55, 0).ticks(12).send();
         if (p.build.has("momentum_core")) p.momentum = true;
 
-        if (p.build.owns("scorched_earth"))
-            for (int i = 0; i < 4; i++) run.fireZone(p, sx - Math.sin(r) * i * 1.4, sz + Math.cos(r) * i * 1.4, 1.5, 60, p.build.value("scorched_earth") * (1 + run.floor() * .2f) / 2);
+        p.fx.dashed(sx, sz, -Math.sin(r), Math.cos(r)); // hook: Effects
         if (p.build.owns("hoarfrost_step")) {
             for (EntityRiftMob m : Combat.within(run, sx, sz, 4 * Combat.area(p))) Combat.chill(run, p, m, Math.round(p.build.value("hoarfrost_step")));
             run.world().spawnParticle(EnumParticleTypes.SNOWBALL, sx, e.posY + .5, sz, 30, 1.5, .3, 1.5, .1);
@@ -397,7 +407,7 @@ final class Abilities {
         if (p.build.owns("thunderstep")) {
             run.bolt(sx, sz);
             for (EntityRiftMob m : Combat.within(run, sx, sz, 3.5 * Combat.area(p)))
-                Combat.deal(run, p, m, p.build.value("thunderstep") * (1 + run.floor() * .25f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)), Run.N_CHAIN);
+                Combat.arc(run, p, m, p.build.value("thunderstep") * (1 + run.floor() * .25f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)));
         }
         if (p.build.owns("null_field")) {
             double range = p.build.value("null_field");
@@ -405,6 +415,7 @@ final class Abilities {
                 if (b.hostile()) {
                     run.world().spawnParticle(EnumParticleTypes.SMOKE_NORMAL, b.posX, b.posY, b.posZ, 6, .1, .1, .1, 0);
                     b.setDead();
+                    p.charge(4);
                 }
         }
     }

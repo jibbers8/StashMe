@@ -508,7 +508,8 @@ public final class Run {
         }
         for (RunPlayer p : present()) {
             if (p.downed) p.getUp(.3f);
-            p.healPercent(p.build.stat(Stat.ROOM_HEAL) + (boss ? .5f : 0));
+            p.healPercent(p.fx.roomHeal() + (boss ? .5f : 0)); // hook: Effects
+            p.fx.roomCleared(); // hook: Effects
             reward(p, r);
         }
         BlockPos c = centerOf(r);
@@ -761,6 +762,8 @@ public final class Run {
         t.setFloat("yaw", s.yaw);
         t.setInteger("ticks", ticks);
         t.setInteger("color", color);
+        // Nobody needs to run from their own side's blow.
+        t.setBoolean("own", by == null);
         for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
         later(ticks, new Runnable() {
             @Override
@@ -782,7 +785,8 @@ public final class Run {
     }
 
     public void knock(EntityPlayerMP e, double dx, double dz, double strength) {
-        Abilities.push(e, dx, dz, strength, .32);
+        RunPlayer p = player(e.getUniqueID());
+        if (p == null || !p.build.owns("ironhide")) Abilities.push(e, dx, dz, strength, .32);
     }
 
     public void explosion(double x, double y, double z) {
@@ -867,8 +871,9 @@ public final class Run {
         t.setIntArray("cdMax", me.cooldownMax.clone());
         t.setInteger("dash", me.dashes);
         t.setInteger("dashMax", me.maxDashes());
-        t.setInteger("dashCd", me.dashes >= me.maxDashes() ? 0 : RunPlayer.DASH_COOLDOWN - me.dashTimer);
-        t.setInteger("dashCdMax", RunPlayer.DASH_COOLDOWN);
+        t.setInteger("dashCd", me.dashes >= me.maxDashes() ? 0 : me.fx.dashCooldown() - me.dashTimer);
+        t.setInteger("dashCdMax", me.fx.dashCooldown());
+        t.setIntArray("fx", me.fx.statuses());
         t.setString("cls", me.build.cls.name());
         t.setInteger("pending", me.pending.size());
         t.setBoolean("downed", me.downed);
@@ -885,6 +890,8 @@ public final class Run {
             x.setFloat("max", p.entity().getMaxHealth());
             x.setFloat("shield", p.entity().getAbsorptionAmount());
             x.setBoolean("downed", p.downed);
+            x.setString("cls", p.build.cls.name());
+            if (p.downed) x.setInteger("down", p.downTicks);
             party.appendTag(x);
         }
         t.setTag("party", party);

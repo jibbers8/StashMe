@@ -42,6 +42,7 @@ import java.util.UUID;
 public final class RunPlayer {
     private static final UUID HEALTH_ID = UUID.fromString("5b1f6f3e-6f0f-4c80-9d25-0c1f8e6a1b01");
     private static final UUID SPEED_ID = UUID.fromString("5b1f6f3e-6f0f-4c80-9d25-0c1f8e6a1b02");
+    private static final UUID KNOCK_ID = UUID.fromString("5b1f6f3e-6f0f-4c80-9d25-0c1f8e6a1b03");
     static final int DASH_COOLDOWN = 50;
 
     /** A reward that has been earned but not yet chosen. */
@@ -80,7 +81,7 @@ public final class RunPlayer {
     int dashes, dashTimer;
 
     // Timed states, in ticks
-    int invuln, undying, veil, rage, whirlwind, tempest, frenzyTicks, downTicks;
+    int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
 
@@ -91,12 +92,14 @@ public final class RunPlayer {
     float carriedHealth = -1;
     private double lastX, lastZ;
     private boolean healing;
+    final Effects fx;
 
     RunPlayer(Run run, UUID uuid, String name, Build build) {
         this.run = run;
         this.uuid = uuid;
         this.name = name;
         this.build = build;
+        fx = new Effects(this);
     }
 
     static RunPlayer create(Run run, EntityPlayerMP p, Profile profile) {
@@ -177,6 +180,7 @@ public final class RunPlayer {
         float before = p.getMaxHealth();
         apply(p.getEntityAttribute(SharedMonsterAttributes.maxHealth), HEALTH_ID, build.maxHealth() - 20, 0);
         apply(p.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SPEED_ID, speedBonus(), 2);
+        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") ? 1 : 0, 0);
         float after = p.getMaxHealth();
         // Gaining max health also grants the health itself; losing it only clamps.
         if (after > before && !downed) rawHeal(after - before);
@@ -195,11 +199,12 @@ public final class RunPlayer {
     static void clearAttributes(EntityPlayerMP p) {
         apply(p.getEntityAttribute(SharedMonsterAttributes.maxHealth), HEALTH_ID, 0, 0);
         apply(p.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SPEED_ID, 0, 2);
+        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, 0, 0);
     }
 
     private double speedBonus() {
         if (downed) return -.85;
-        double s = build.stat(Stat.MOVE_SPEED);
+        double s = build.stat(Stat.MOVE_SPEED) + fx.speed();
         if (rage > 0) s += .25;
         if (veil > 0) s += .3;
         if (whirlwind > 0) s += .15;
@@ -209,7 +214,7 @@ public final class RunPlayer {
     }
 
     float attackSpeed() {
-        float s = build.stat(Stat.ATTACK_SPEED) + frenzy * build.value("frenzy") + mask * .03f;
+        float s = build.stat(Stat.ATTACK_SPEED) + frenzy * build.value("frenzy") + mask * .03f + fx.attackSpeed();
         if (build.cls == PlayerClass.BERSERKER) s += .30f * (1 - healthFraction());
         if (lowHealth() && build.has("adrenal_gland")) s += .25f;
         return Math.max(-.5f, s);
@@ -235,6 +240,7 @@ public final class RunPlayer {
         float before = entity().getHealth();
         rawHeal(amount);
         float got = entity().getHealth() - before;
+        fx.overflow(amount - got);
         if (got >= .5f) run.number(entity().posX, entity().posY + 1.6, entity().posZ, got, Run.N_HEAL);
         if (build.cls == PlayerClass.STORMCALLER) {
             RunPlayer worst = null;
@@ -281,8 +287,9 @@ public final class RunPlayer {
         if (undying > 0) undying--;
         if (rage > 0) rage--;
         if (veil > 0 && --veil == 0) p.setInvisible(false);
+        if (ambush > 0) ambush--;
         if (frenzyTicks > 0 && --frenzyTicks == 0) frenzy = 0;
-        if (dashes < maxDashes() && ++dashTimer >= DASH_COOLDOWN) {
+        if (dashes < maxDashes() && ++dashTimer >= fx.dashCooldown()) {
             dashTimer = 0;
             dashes++;
         }
@@ -291,6 +298,7 @@ public final class RunPlayer {
         lastX = p.posX;
         lastZ = p.posZ;
 
+        fx.tick();
         if (!downed) Abilities.tick(this);
         arms.tick();
         if (run.time % 4 == 0) refreshAttributes();
@@ -315,7 +323,7 @@ public final class RunPlayer {
         downed = true;
         downTicks = 600;
         revive = 0;
-        whirlwind = tempest = rage = veil = 0;
+        whirlwind = tempest = rage = veil = ambush = 0;
         p.setInvisible(false);
         p.setHealth(1);
         p.setAbsorptionAmount(0);

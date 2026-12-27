@@ -14,19 +14,15 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -49,8 +45,10 @@ public final class Draw {
     /** Pixel widths of the cast letters, or null until they have been measured. */
     private static int[] castWidths;
 
-    private static final Map<String, ItemStack> STACKS = new HashMap<String, ItemStack>();
     private static float savedLightX, savedLightY;
+    private static List<String> tipFor, tipHead;
+    private static Rich tipBody;
+    private static float tipWidth;
 
     private Draw() {}
 
@@ -509,36 +507,48 @@ public final class Draw {
     /** First line is the heading. Kept inside the given bounds. */
     public static void tooltip(List<String> raw, int titleColor, float mx, float my, float left, float top, float right, float bottom) {
         if (raw == null || raw.isEmpty()) return;
-        List<String> lines = new ArrayList<String>();
-        int head = 0;
-        for (int i = 0; i < raw.size(); i++) {
-            List<String> w = wrap(raw.get(i), 170, 1f);
-            lines.addAll(w);
-            if (i == 0) head = w.size();
+        // The same text comes back every frame for as long as the mouse stays put.
+        if (!raw.equals(tipFor)) {
+            tipFor = raw;
+            tipHead = wrap(raw.get(0), 170, 1f);
+            tipBody = new Rich(raw.subList(1, raw.size()), 170, 1f);
+            tipWidth = 0;
+            for (String s : tipHead) tipWidth = Math.max(tipWidth, font().getStringWidth(s));
+            for (int i = 1; i < raw.size(); i++) tipWidth = Math.max(tipWidth, Math.min(170, font().getStringWidth(raw.get(i))));
         }
-        int w = 0;
-        for (String s : lines) w = Math.max(w, font().getStringWidth(s));
-        float h = lines.size() * 10 + 7, x = mx + 10, y = my - 6;
+        float w = tipWidth, h = tipHead.size() * 10 + tipBody.height(1f) + 9, x = mx + 10, y = my - 6;
         if (x + w + 10 > right) x = mx - w - 18;
         x = Math.max(left + 2, x);
         y = Math.max(top + 2, Math.min(y, bottom - h - 2));
         rect(x - 1, y - 1, w + 12, h + 2, 0xFF000000 | BRONZE);
         rect(x, y, w + 10, h, 0xFF000000 | SLATE);
-        rect(x, y, w + 10, 1, 0xFF000000 | SOOT);
-        for (int i = 0; i < lines.size(); i++) text(lines.get(i), x + 5, y + 4 + i * 10, i < head ? titleColor : TALLOW);
+        rect(x, y, w + 10, tipHead.size() * 10 + 4, 0xFF000000 | SOOT);
+        for (int i = 0; i < tipHead.size(); i++) text(tipHead.get(i), x + 5, y + 3 + i * 10, titleColor);
+        tipBody.draw(x + 5, y + tipHead.size() * 10 + 7, 1f, TALLOW, false, 99);
+    }
+
+    /** How far up its levels something is: cast studs for those held, one still hot if it is on offer. */
+    public static void levels(float x, float y, int held, int offered, int max) {
+        for (int i = 0; i < max; i++, x += 7) {
+            boolean hot = i >= held && i < offered;
+            rect(x, y, 6, 4, 0xFF000000 | SOOT);
+            rect(x + 1, y + 1, 4, 2, 0xFF000000 | (i < held ? BRONZE_LIGHT : hot ? mix(BRONZE_LIGHT, 0xFFF3C4, pulse(30)) : STONE));
+        }
+    }
+
+    /** A price: the coin, then the number. Centred on cx. Anything that is not a price is written as it stands. */
+    public static void cost(String s, float cx, float y, float scale, int rgb) {
+        if (!s.endsWith(" gold")) {
+            centered(s, cx, y, scale, rgb, 1f);
+            return;
+        }
+        String n = s.substring(0, s.length() - 5);
+        float size = 10 * scale, x = cx - (width(n, scale) + size + 2) / 2;
+        Icons.named("hud/gold", x, y - scale, size);
+        text(n, x + size + 2, y, scale, rgb, 1f);
     }
 
     // ---- items and sound
-
-    public static ItemStack stack(String vanilla) {
-        ItemStack s = STACKS.get(vanilla);
-        if (s == null) {
-            Item i = Item.getByNameOrId("minecraft:" + vanilla);
-            if (i == null) i = Item.getByNameOrId("minecraft:paper");
-            STACKS.put(vanilla, s = new ItemStack(i));
-        }
-        return s;
-    }
 
     public static void item(ItemStack s, float x, float y, float scale) {
         if (s == null) return;

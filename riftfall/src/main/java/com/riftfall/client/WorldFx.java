@@ -3,7 +3,10 @@ package com.riftfall.client;
 import com.riftfall.client.render.Anim;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
+import com.riftfall.core.Status;
 import com.riftfall.entity.EntityRiftBoss;
+import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.world.RiftWorldProvider;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -29,10 +32,10 @@ public final class WorldFx {
     private static final int BEAM_LIFE = 6;
     private static final int MAX_NUMBERS = 90, MAX_TELEGRAPHS = 200, MAX_BEAMS = 60;
 
-    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xE8743B, 0xE9CF5B, 0xC23B3B, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xA898D0, Draw.ASH, Draw.BRONZE_LIGHT, 0x9CCBD9};
+    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xE8743B, 0xE9CF5B, 0xE06A58, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xA898D0, Draw.ASH, Draw.BRONZE_LIGHT, 0x9CCBD9};
 
     private static final class Telegraph {
-        boolean round, landed;
+        boolean round, landed, own;
         double x, y, z;
         GroundMesh mesh;
         int start, ticks, color;
@@ -41,8 +44,8 @@ public final class WorldFx {
     private static final class Number {
         double x, y, z, dx, dz;
         String text;
-        int color, start, life;
-        float size;
+        int color, start, life, style;
+        float size, value;
     }
 
     private static final class Beam {
@@ -55,6 +58,11 @@ public final class WorldFx {
     private static final List<Number> NUMBERS = new ArrayList<Number>();
     private static final List<Beam> BEAMS = new ArrayList<Beam>();
     private static final Random RAND = new Random();
+    private static final List<EntityRiftMob> AFFLICTED = new ArrayList<EntityRiftMob>();
+    private static EntityRiftMob boss;
+    private static final int[] FLAGS = {EntityRiftMob.F_FROZEN, EntityRiftMob.F_BURNING, EntityRiftMob.F_CHILLED, EntityRiftMob.F_BLEEDING, EntityRiftMob.F_HEXED};
+    private static final Status[] SHOWN = {Status.FROZEN, Status.BURN, Status.CHILL, Status.BLEED, Status.HEX};
+    private static final int AFFLICTION = EntityRiftMob.F_FROZEN | EntityRiftMob.F_BURNING | EntityRiftMob.F_CHILLED | EntityRiftMob.F_BLEEDING | EntityRiftMob.F_HEXED;
 
     // Current batch: camera offset and colour.
     private static WorldRenderer out;
@@ -67,6 +75,8 @@ public final class WorldFx {
         TELEGRAPHS.clear();
         NUMBERS.clear();
         BEAMS.clear();
+        AFFLICTED.clear();
+        boss = null;
     }
 
     // ---- incoming
@@ -81,36 +91,73 @@ public final class WorldFx {
         g.z = t.getDouble("z");
         g.mesh = new GroundMesh(w, type, g.x, g.y, g.z, t.getFloat("a"), t.getFloat("b"), t.getFloat("yaw"));
         g.ticks = Math.max(1, t.getInteger("ticks"));
-        g.color = t.getInteger("color");
+        // One colour means one thing: whatever is about to land inside this will hurt you.
+        g.own = t.getBoolean("own");
+        g.color = g.own ? t.getInteger("color") : Draw.DANGER;
         g.start = ClientState.tick;
         TELEGRAPHS.add(g);
     }
 
     static void number(NBTTagCompound t) {
-        if (NUMBERS.size() >= MAX_NUMBERS) NUMBERS.remove(0);
         int c = t.getInteger("c");
-        String v = Stat.trim(Math.abs(t.getFloat("v")));
+        float v = Math.abs(t.getFloat("v"));
+        double x = t.getFloat("x"), y = t.getFloat("y"), z = t.getFloat("z");
+        Entity me = Minecraft.getMinecraft().getRenderViewEntity();
+        if (me != null) {
+            double dx = x - me.posX, dz = z - me.posZ, d = dx * dx + dz * dz;
+            if (d > 32 * 32) return;
+            // What happens to the player goes on the HUD. In the world it would be inside their own head.
+            if (c >= 5 && c != 7 && c != 10 && d < 1 && Math.abs(y - me.posY) < 3) {
+                if (c == 8) Hud.note("Dodged", Draw.TALLOW);
+                return;
+            }
+            // Up against something three times your height, over its head is out of sight.
+            y = Math.min(y, me.posY + me.getEyeHeight() + .2 + Math.sqrt(d) * .4);
+        }
+        int crowd = 0;
+        for (int i = 0; i < NUMBERS.size(); i++) {
+            Number n = NUMBERS.get(i);
+            double dx = n.x - x, dy = n.y - y, dz = n.z - z;
+            float age = ClientState.tick - n.start;
+            if (dx * dx + dz * dz > 2.6 || dy * dy > 4) continue;
+            // Small change is added up, or a Burn on five enemies would hide all five of them.
+            if (n.style == c && c != 1 && c < 5 && c != 0 && age < 14 || n.style == 0 && c == 0 && age < 3) {
+                n.value += v;
+                n.text = text(c, n.value);
+                n.start = ClientState.tick;
+                return;
+            }
+            if (age < 8) crowd++;
+        }
+        if (NUMBERS.size() >= MAX_NUMBERS) NUMBERS.remove(0);
         Number n = new Number();
-        n.x = t.getFloat("x") + (RAND.nextDouble() - .5) * .5;
-        n.y = t.getFloat("y");
-        n.z = t.getFloat("z") + (RAND.nextDouble() - .5) * .5;
-        n.dx = (RAND.nextDouble() - .5) * .6;
-        n.dz = (RAND.nextDouble() - .5) * .6;
+        n.x = x + (RAND.nextDouble() - .5) * .4;
+        n.y = y + Math.min(4, crowd) * .3;
+        n.z = z + (RAND.nextDouble() - .5) * .4;
+        n.dx = (RAND.nextDouble() - .5) * .5;
+        n.dz = (RAND.nextDouble() - .5) * .5;
         n.color = NUMBER_COLORS[c < 0 || c >= NUMBER_COLORS.length ? 0 : c];
         n.start = ClientState.tick;
-        n.life = c == 1 || c == 7 ? 30 : 22;
-        n.size = c == 1 ? 1.6f : c == 7 ? 1.8f : c == 2 || c == 4 ? .8f : 1f;
-        switch (c) {
-            case 1: n.text = v + "!"; break;
-            case 5: n.text = "+" + v; break;
-            case 6: n.text = "-" + v; break;
-            case 7: n.text = "Execute"; break;
-            case 8: n.text = "Dodge"; break;
-            case 9: n.text = "+" + v + "g"; break;
-            case 10: n.text = "Blocked"; break;
-            default: n.text = v;
-        }
+        n.style = c;
+        n.value = v;
+        n.life = c == 1 || c == 7 ? 28 : 20;
+        n.size = c == 1 ? 1.5f : c == 7 ? 1.6f : c == 2 || c == 4 || c == 10 ? .8f : 1f;
+        n.text = text(c, v);
         NUMBERS.add(n);
+    }
+
+    private static String text(int style, float amount) {
+        // Past ten the tenths are noise.
+        String v = amount >= 10 ? Integer.toString(Math.round(amount)) : Stat.trim(amount);
+        switch (style) {
+            case 5: return "+" + v;
+            case 6: return "-" + v;
+            case 7: return "Executed";
+            case 8: return "Dodged";
+            case 9: return "+" + v;
+            case 10: return "Blocked";
+            default: return v;
+        }
     }
 
     static void beam(NBTTagCompound t) {
@@ -165,9 +212,18 @@ public final class WorldFx {
     // ---- drawing
 
     static void render(Minecraft mc, float partial) {
-        if (TELEGRAPHS.isEmpty() && NUMBERS.isEmpty() && BEAMS.isEmpty()) return;
         Entity v = mc.getRenderViewEntity();
-        if (v == null) return;
+        if (v == null || !(mc.theWorld.provider instanceof RiftWorldProvider)) return;
+        AFFLICTED.clear();
+        boss = null;
+        List<Entity> all = mc.theWorld.loadedEntityList;
+        for (int i = 0; i < all.size(); i++) {
+            if (!(all.get(i) instanceof EntityRiftMob)) continue;
+            EntityRiftMob m = (EntityRiftMob) all.get(i);
+            if (m.kind.boss()) boss = m;
+            else if (m.flag(AFFLICTION) && m.getDistanceSqToEntity(v) < 20 * 20) AFFLICTED.add(m);
+        }
+        if (TELEGRAPHS.isEmpty() && NUMBERS.isEmpty() && BEAMS.isEmpty() && AFFLICTED.isEmpty()) return;
         camX = v.lastTickPosX + (v.posX - v.lastTickPosX) * partial;
         camY = v.lastTickPosY + (v.posY - v.lastTickPosY) * partial;
         camZ = v.lastTickPosZ + (v.posZ - v.lastTickPosZ) * partial;
@@ -207,6 +263,7 @@ public final class WorldFx {
         GlStateManager.enableTexture2D();
         GlStateManager.enableAlpha();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        for (int i = 0; i < AFFLICTED.size(); i++) statuses(mc, AFFLICTED.get(i), partial);
         if (!NUMBERS.isEmpty()) {
             GlStateManager.disableDepth();
             for (int i = 0; i < NUMBERS.size(); i++) drawNumber(mc, NUMBERS.get(i));
@@ -218,6 +275,51 @@ public final class WorldFx {
         GlStateManager.enableCull();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.popMatrix();
+    }
+
+    /** The same for a boss, under its bar at the top of the screen. */
+    static void bossStatuses(float cx, float y, float size) {
+        if (boss == null || boss.isDead) return;
+        int n = 0;
+        for (int i = 0; i < FLAGS.length; i++) if (shows(boss, i)) n++;
+        float x = cx - (n * (size + 3) - 3) / 2;
+        for (int i = 0; i < FLAGS.length; i++) {
+            if (!shows(boss, i)) continue;
+            Icons.status(SHOWN[i], x, y, size);
+            x += size + 3;
+        }
+    }
+
+    /** What is on an enemy, in a row over its health. */
+    private static void statuses(Minecraft mc, EntityRiftMob e, float partial) {
+        if (e.getHealth() <= 0) return;
+        int n = 0;
+        for (int i = 0; i < FLAGS.length; i++) if (shows(e, i)) n++;
+        double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partial - camX, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial - camZ;
+        double y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partial - camY + e.height + .35;
+        float dist = (float) Math.sqrt(x * x + y * y + z * z), s = .0225f * (dist < 7 ? Math.max(.45f, dist / 7) : Math.max(1, dist / 14)), size = 14;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        face(mc);
+        GlStateManager.scale(-s, -s, s);
+        float at = -(n * (size + 1) - 1) / 2, top = (e.elite() || e.champion ? -14 : -3) - size;
+        for (int i = 0; i < FLAGS.length; i++) {
+            if (!shows(e, i)) continue;
+            Icons.loose(SHOWN[i], at, top, size, 1);
+            at += size + 1;
+        }
+        GlStateManager.popMatrix();
+    }
+
+    /** A Frozen enemy is also Chilled, which goes without saying. */
+    private static boolean shows(EntityRiftMob e, int i) {
+        return e.flag(FLAGS[i]) && !(FLAGS[i] == EntityRiftMob.F_CHILLED && e.flag(EntityRiftMob.F_FROZEN));
+    }
+
+    private static void face(Minecraft mc) {
+        RenderManager rm = mc.getRenderManager();
+        GlStateManager.rotate(-rm.playerViewY, 0f, 1f, 0f);
+        GlStateManager.rotate(mc.gameSettings.thirdPersonView == 2 ? -rm.playerViewX : rm.playerViewX, 1f, 0f, 0f);
     }
 
     private static void open() {
@@ -247,11 +349,14 @@ public final class WorldFx {
             edge = left;
         } else {
             color(g.color);
-            base = .13f * strength;
-            wash = (.16f + .16f * t) * strength;
+            // Your side's own blows are only there to be aimed with, and stay faint.
+            float loud = g.own ? .45f : 1;
+            base = .14f * strength * loud;
+            wash = (.18f + .16f * t) * strength * loud;
             // The last few ticks blink so the moment to move is readable.
             boolean blink = g.ticks - age < 7 && ((int) (age / 1.5f) & 1) == 0;
-            edge = (blink ? 1 : .75f) * strength;
+            edge = (blink ? 1 : .8f) * strength * (g.own ? .6f : 1);
+            if (blink && !g.own) color(Draw.mix(g.color, 0xFFE0C8, .45f));
         }
         GroundMesh m = g.mesh;
         float soft = Math.min(1, .5f / m.depth), front = t * (1 + soft);
@@ -300,16 +405,18 @@ public final class WorldFx {
         double rise = 1 - (1 - t) * (1 - t);
         double x = n.x + n.dx * rise - camX, y = n.y + rise * 1.1 - camY, z = n.z + n.dz * rise - camZ;
         double dist = Math.sqrt(x * x + y * y + z * z);
-        float pop = age < 3 ? 1.5f - age / 6 : 1;
-        float s = .026f * n.size * pop * Draw.clamp((float) dist / 9, 1, 3);
-        RenderManager rm = mc.getRenderManager();
+        float pop = age < 3 ? 1.4f - age / 7.5f : 1;
+        // Near enough the same size on the screen from arm's length to the far wall.
+        float s = .031f * n.size * pop * Draw.clamp((float) dist / 8, .3f, 3);
         FontRenderer font = Draw.font();
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
-        GlStateManager.rotate(-rm.playerViewY, 0f, 1f, 0f);
-        GlStateManager.rotate(mc.gameSettings.thirdPersonView == 2 ? -rm.playerViewX : rm.playerViewX, 1f, 0f, 0f);
+        face(mc);
         GlStateManager.scale(-s, -s, s);
-        font.drawStringWithShadow(n.text, -font.getStringWidth(n.text) / 2f, -4, Draw.argb(n.color, alpha));
+        float left = -font.getStringWidth(n.text) / 2f;
+        int dark = Draw.argb(Draw.SOOT, alpha * .9f);
+        for (int i = 0; i < 4; i++) font.drawString(n.text, left + (i == 0 ? 1 : i == 1 ? -1 : 0), -4 + (i == 2 ? 1 : i == 3 ? -1 : 0), dark, false);
+        font.drawString(n.text, left, -4, Draw.argb(n.color, alpha), false);
         GlStateManager.popMatrix();
     }
 }

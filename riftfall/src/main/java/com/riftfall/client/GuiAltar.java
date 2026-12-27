@@ -308,7 +308,7 @@ final class GuiAltar extends RiftScreen {
         void draw(boolean hover) {
             boolean full = cost < 0;
             Draw.plate(x, y, w, h, full || enabled && hover);
-            Draw.item(Draw.stack(u.icon), x + 6, y + 6, 1f);
+            Icons.upgrade(u, x + 6, y + 6, 16);
             Draw.fitted(u.label, x + 26, y + 5, 62, 1f, full ? Draw.BRASS : enabled ? Draw.TALLOW : Draw.ASH);
             for (int i = 0; i < u.maxLevel; i++) {
                 float px = x + 90 + i * 6;
@@ -425,7 +425,7 @@ final class GuiAltar extends RiftScreen {
             boolean known = knownRelics.contains(r.id), over = inside && hit(mx, my, cx, cy, 128, 17);
             Draw.rect(cx, cy, 128, 16, 0xFF000000 | (over ? Draw.BRONZE_DARK : Draw.SOOT));
             if (known) {
-                Draw.item(Draw.stack(r.icon), cx + 1, cy + .5f, .9f);
+                Icons.relic(r, cx, cy, 16);
                 Draw.fitted(r.name, cx + 19, cy + 4, 106, 1f, r.rarity.color);
             } else {
                 Draw.text("???", cx + 19, cy + 4, FAINT);

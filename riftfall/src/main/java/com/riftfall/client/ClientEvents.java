@@ -30,6 +30,7 @@ public final class ClientEvents {
             ClientState.tick++;
             WorldFx.tick(mc);
         }
+        if (ClientState.state != null && mc.thePlayer != null) Hud.holdWeapon(mc);
         Keys.poll(mc);
     }
 
@@ -40,8 +41,9 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public void onOverlayPre(RenderGameOverlayEvent.Pre e) {
-        if (ClientState.state == null) return;
+        if (mc.theWorld == null || !(mc.theWorld.provider instanceof RiftWorldProvider)) return;
         switch (e.type) {
+            case HOTBAR:
             case HEALTH:
             case FOOD:
             case ARMOR:
@@ -49,9 +51,13 @@ public final class ClientEvents {
             case BOSSHEALTH:
                 e.setCanceled(true);
                 break;
+            case CHAT:
+                // Clear of the skills, which reach further left than the hotbar did.
+                ((RenderGameOverlayEvent.Chat) e).posY -= 24;
+                break;
             case AIR:
                 // Bubbles go above the health trough.
-                GuiIngameForge.right_height = 53;
+                GuiIngameForge.right_height = 56;
                 break;
             default:
         }

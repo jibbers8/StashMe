@@ -22,7 +22,7 @@ public final class Build {
         this.meta = meta.clone();
     }
 
-    /** Effective level, including the Rift Crown. Zero means not owned. */
+    /** Level held, not counting the Borrowed Mitre. Zero means not owned. */
     public int level(String boon) {
         Integer l = boons.get(boon);
         return l == null ? 0 : l;
@@ -32,6 +32,12 @@ public final class Build {
         int l = level(boon);
         if (l == 0) return 0f;
         return Boons.get(boon).value(l + (relics.contains("rift_crown") ? 1 : 0));
+    }
+
+    /** The boon's second number, where it has one. */
+    public float second(String boon) {
+        int l = level(boon);
+        return l == 0 ? 0f : Boons.get(boon).second(l + (relics.contains("rift_crown") ? 1 : 0));
     }
 
     public boolean owns(String boon) {
@@ -112,7 +118,6 @@ public final class Build {
         for (MetaUpgrade u : MetaUpgrade.values()) if (u.stat == s) v += u.amount * meta[u.ordinal()];
         if (weapon != null) v += weapon.statBonus(s);
         if (s == Stat.DAMAGE && has("hoarders_ring")) v += .03f * relics.size();
-        if (s == Stat.MAX_HEALTH && owns("crimson_pact")) v -= 4f;
         return cap(s, v);
     }
 
