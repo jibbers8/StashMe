@@ -1,6 +1,9 @@
-"""The eighteen enemies, the marks elites wear, and the things they arrive in. sculpt.py says how to read this.
+"""The eighteen enemies and the marks elites wear. sculpt.py says how to read this, grown.py what they are made of.
 
-The game moves parts by name, in client/render/Act1Mobs and its neighbours. Rename a part here and there together.
+Each was a public service, or something of a citizen's, before it grew. The first six are met on the Sun Terraces, in the
+Residences and in the Food Hall, the next six on the Line, in the Park and in the Hive, the last six in the Nursery, the
+Works and the Core. The game moves parts by name, in client/render/Act1Mobs and its neighbours. Rename a part here and
+there together.
 """
 import math
 
@@ -8,1016 +11,1016 @@ import numpy as np
 from PIL import Image
 
 from . import common, sculpt
-from .common import BONE, BRASS, BRIGHT, BRONZE, CLAY, FIRE, INK, IRON, OAK, VERD, ramp
-from .stuff import (ASHLAR, CASSOCK, COLD, DROWNED, GAS, HEMP, HIDE, LEAD, LINEN, LOAM, OXHIDE, PALE, SKIN, SKYCLOTH, SLAG, SOAKED, TALLOWLIT, WEATHERED,
-                    WEED, WET, art, both, bronze, clay, cloth, coals, dark, flesh, iron, leather, lit, paper, pool, rope, sally, slag, stone,
-                    strands, text, wood)
+from .common import mix, ramp, rgb
+from .grown import (ACID, AUTUMN, BARK, BLOOD, COPPER, CREAM, FUR, HAZARD, LEAF, LILAC, MEAT, MINT, ORANGE, PAPER, PITCH, POWDER, ROSE, SAP, SAPWOOD,
+                    SIGNAL, SKIN, SLIME, SPORE, STEEL, TUB, WATER, WAX, banded, blade, comb, enamel, fur, hollow, hose, leafy, limb, meat, membrane,
+                    metal, printed, tuft, wing)
+from .stuff import lit
 
 PI = math.pi
 SIDES = ((-1, "R"), (1, "L"))
 MODELS = {}
 
 
-def model(f):
-    MODELS[f.__name__] = lambda: build(f)
-    return f
-
-
-def build(f):
-    m = sculpt.Model(f.__name__)
+def build(f, density=sculpt.DENSITY):
+    m = sculpt.Model(f.__name__, density)
     f(m)
     return m
 
 
-# ---------------------------------------------------------------- Act 1, the Undercroft
+def model(f):
+    """One texel to the unit, as the rooms are."""
+    MODELS[f.__name__] = lambda: build(f, 1)
+    return f
+
+
+def bend(l1, l2, z, y, knee):
+    """Turns of the two halves of a leg that put its end z behind and y below the hip. knee 1 bends it forward, -1 back.
+    MobModel.Leg does the same sum in the game."""
+    d = min(math.hypot(z, y), l1 + l2 - .01)
+    up = math.atan2(z, y) - knee * math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))))
+    return up, math.atan2(z - l1 * math.sin(up), y - l1 * math.cos(up)) - up
+
+
+def leg(m, n, hip, l1, l2, z, ankle, knee=1, yaw=0.):
+    """Two halves and a foot, called up, low and foot with n after. With a yaw, z is how far out it reaches, as a minus."""
+    a, b = bend(l1, l2, z, hip[1] - ankle, knee)
+    up = m.part("up" + n, hip, (a, yaw, 0))
+    low = up.part("low" + n, (0, -l1, 0), (b, 0, 0))
+    return up, low, low.part("foot" + n, (0, -l2, 0), (-a - b, 0, 0))
+
+
+def toes(p, mat, reach, n=3, r=.9, spread=.55, drop=1.2, back=False):
+    """A root's idea of a foot."""
+    for i in range(n):
+        a = (i - (n - 1) / 2) * spread + (PI if back else 0)
+        x, z = math.sin(a), -math.cos(a)
+        p.rope(mat, [(x * .4, .4, z * .4), (x * reach * .55, .5, z * reach * .55), (x * reach, .5 - drop, z * reach)], r, .55)
+
+
+# ---------------------------------------------------------------- the first six
 
 @model
 def husk(m):
-    """Drowned Parishioner: Sunday best, a long time under. Bent double, arms to the floor, face behind its own hair."""
-    m.fire = (190, 200, 160)
-    linen, coat, skin = cloth(LINEN, damp=.4), cloth(WET, fold=.6), flesh(DROWNED)
-    body = m.part("body", (0, 12, 2), (.62, 0, 0))
-    body.box(linen, (0, 5.5, -.6), (9, 11, 6), top=(1.12, 1))
-    body.box(linen, (0, 3, -3), (7.4, 7, 3), rot=(-.12, 0, 0), top=(.8, .7))
-    # Waistcoat, straining at its one button.
-    for s, _ in SIDES:
-        body.box(coat, (s * 3.7, 5.6, -1.2), (3.2, 11.6, 7), rot=(0, 0, s * .05), top=(1.15, 1))
-    body.box(coat, (0, 6, 2.6), (10.2, 12, 1.4), top=(1.12, 1))
-    body.box(bronze(.5), (.2, 5.4, -4.9), (1.2, 1.2, .8))
-    body.box(cloth(CASSOCK), (0, 11, -1), (5, 2, 5.4))
-    body.sheet(strands(WEED), (3.8, 6, -4.9), (4, 10), (.1, .1, .1))
-    body.sheet(strands(WEED), (-3, 6.5, 3.6), (5, 13), (.05, PI, -.1))
-    tail = body.part("tail", (0, .5, 2.6), (-.5, 0, 0))
-    for s, _ in SIDES:
-        tail.box(cloth(WET, fold=.6, ragged=3), (s * 2.6, -5, 0), (4.8, 11, 1), rot=(.06, 0, s * .07), top=(.9, 1))
-    neck = body.part("neck", (0, 11.5, -1.5), (.1, 0, 0))
-    neck.box(skin, (0, .5, -.5), (3.6, 3, 3.6))
-    head = neck.part("head", (0, 1.5, -1), (-.85, 0, 0))
-    head.box(skin, (0, 2.4, -1.4), (6.4, 6.4, 6.4), foot=(.8, .85), ink=art(
-        ["..kkk...kkk..", ".kkykk.kkykk.", ".kyYyk.kyYyk.", ".kkykk.kkykk.", "..kkk...kkk..", "......d......", ".............", "...kkkkkkk...", "..kkkkkkkkk..", "...kkkkkkk..."],
-        {"k": "#141d1a", "y": "#d8c878", "Y": "#fff6cf", "d": "#526a5c"}, at=(0, 2), glow="yY"))
-    hair = head.part("hair", (0, 4.6, -4.8))
-    hair.sheet(strands(WET, .5), (-2.6, -5.4, -.2), (2.6, 11), (.25, .1, .05))
-    hair.sheet(strands(WET, .4), (1.9, -4.8, -.35), (3, 10), (.25, -.1, -.06))
-    hair.sheet(strands(WET, .5), (-.1, -7, -.1), (3, 7), (.3, 0, 0))
-    for s, _ in SIDES:
-        head.sheet(strands(WET, .8), (s * 3.45, -.6, -1.2), (6.6, 11), (0, s * -PI / 2, 0))
-    head.sheet(strands(WET, .8), (0, -.8, 2), (7, 12), (0, PI, 0))
-    # The hat stayed on. It holds water.
-    hat = head.part("hat", (0, 5.6, -1.2), (-.10, .12, .08))
-    felt = cloth(WET, fold=.25, wear=.8)
-    hat.box(felt, (0, .3, 0), (12.6, .9, 11.6), top=(.9, .9))
-    for s, _ in SIDES:
-        hat.box(felt, (s * 6.4, -.7, 0), (2.4, .8, 10.6), rot=(0, 0, s * .55))
-    hat.box(felt, (0, 2.4, .2), (6.8, 3.8, 6.4), top=(.86, .86))
-    hat.box(cloth(CASSOCK), (0, 1.3, .2), (7.1, 1.2, 6.7))
-    hat.box(paper(False), (3.7, 2.4, -.8), (.3, 1.8, 2.6), rot=(.2, 0, 0))
+    """Expired Meter: a parking meter on one root, with half a wheel clamp in each hand."""
+    m.fire = (250, 120, 70)
+    root, post = limb(), enamel(CREAM, .25)
+    up, low, foot = leg(m, "", (0, 12, 1), 6.5, 6.5, .5, 1.4)
+    up.box(root, (0, -3, 0), (4, 8, 4), foot=(.8, .8))
+    up.box(meat(), (0, -6.4, -.4), (3.4, 3, 3.6))
+    low.box(root, (0, -3, 0), (3, 7, 3), foot=(.7, .7))
+    toes(foot, root, 5, 3, 1.1)
+    toes(foot, root, 4, 2, 1., .9, back=True)
+    body = m.part("body", (0, 12, 1))
+    # The root has hold of the post, and where it holds the post is not steel any more.
+    body.box(root, (0, .6, 0), (5, 3, 5), top=(.8, .8), foot=(.9, .9))
+    for i, (x, z, h) in enumerate(((-1.9, -1.2, 5), (1.9, .6, 6), (.2, 1.9, 4))):
+        body.rope(root, [(x, .6, z), (x * .95, h * .6, z * .95), (x * .5, h, z * .9)], .8, .5)
+    body.box(post, (0, 5.4, 0), (3, 8, 3))
+    body.box(meat(rib=2), (0, 6.6, 0), (3.6, 2.4, 3.6))
+    neck = body.part("neck", (0, 9, 0))
+    neck.box(metal(), (0, .4, 0), (5, 1.4, 4.4))
+    head = neck.part("head", (0, 1, 0))
+    case, w = enamel(POWDER, .28), "wwwww"
+    head.box(case, (0, 4, 0), (9, 8, 6), ink=printed(
+        [".kkkkkkk.", "kbbbbbbbk", "k" + w.center(7, "w") + "k", "k" + w.center(7, "w") + "k", "k" + w.center(7, "w") + "k", ".kkkkkkk.", "...ccc...", "..ckkkc.."],
+        {"k": "#141a1e", "w": "#fbe9b0", "b": "#d89a4a", "c": "#e0a06a"}, glow="wb"))
+    head.box(case, (0, 9, 0), (9, 2, 6), top=(.62, .8), foot=(1, 1))
+    head.box(metal(), (0, .2, 0), (9.6, 1, 6.6))
+    head.box(metal(), (5, 3.4, 0), (1, 3, 3))
+    iris = head.part("iris", (0, 4.5, -3.2))
+    iris.box(lit(BLOOD, .04, .35), (0, 0, 0), (3, 3, .6), ink=printed(["rrr", "rkr", "rrr"], {"k": "#1a0408", "r": "#d6322f"}, glow="r"))
+    # Comes up when your time does.
+    flag = head.part("flag", (0, 6, 1))
+    flag.box(metal(STEEL), (0, 1, 0), (1, 6, 1))
+    flag.box(enamel(SIGNAL, .1), (0, 5.6, 0), (7, 4, 1), ink=printed(["rrwwwrr", "rrwrwrr", "rrwrwrr", "rrwwwrr"], {"r": "#f0452e", "w": "#fff0d8"}, glow="rw"))
+    clamp = banded(HAZARD, PITCH, 3, "y", .8, .15)
     for s, n in SIDES:
-        arm = body.part("arm" + n, (s * 5.8, 10, -.8), (-.95, 0, s * -.08))
-        arm.box(linen, (s * .3, -3.6, 0), (3.8, 9.4, 4), foot=(.9, .9))
-        fore = arm.part("fore" + n, (s * .3, -7.6, 0), (-.18, 0, 0))
-        fore.box(cloth(LINEN, damp=.4, ragged=2.4), (0, -2.4, 0), (4.4, 5.4, 4.4), top=(.75, .75))
-        fore.box(skin, (0, -5, 0), (2.2, 6, 2.4))
-        hand = fore.part("hand" + n, (0, -8, 0), (-.1, 0, 0))
-        hand.box(skin, (0, -.8, 0), (2.8, 2, 3))
-        for i in range(3):
-            hand.box(flesh(DROWNED, veins=0), (s * .1 + (i - 1) * 1., -3.1, -.9 + abs(i - 1) * .3), (.7, 3.4, .8), rot=(-.12, 0, (i - 1) * .12), foot=(.6, .6))
-    m_ = cloth(WET, fold=.5, damp=.1)
-    for s, n in SIDES:
-        leg = m.part("leg" + n, (s * 2.4, 12.6, 2.4))
-        leg.box(m_, (0, -3, 0), (4.2, 7.4, 4.6), foot=(.85, .85))
-        shin = leg.part("shin" + n, (0, -6.2, 0))
-        shin.box(cloth(LINEN, damp=.5), (0, -2.4, 0), (2.8, 5.4, 3))
-        shin.box(leather(WET, False), (0, -5.3, -1), (3.6, 2.2, 6), top=(.9, .7))
-        shin.box(bronze(.7), (0, -4.7, -3.2), (2, .6, 1.4), rot=(.2, 0, 0))
-    m.part("pool", (0, .3, 0)).box(pool(WET, False), (0, 0, 0), (26, 0, 26), skip="nswed")
-    m.anchor("crown", hat, (0, 4, 0), 7)
-    m.anchor("back", body, (0, 8, 3.4), 9)
-    m.anchor("side", body, (6, 11, 0), 6)
-    m.anchor("side", body, (-6, 11, 0), 6)
+        arm = body.part("arm" + n, (s * 2, 6.6, 0), (-.5, 0, s * -.75))
+        arm.rope(root, [(0, .4, 0), (0, -3, 0), (0, -6.4, 0)], 1.1, .8)
+        fore = arm.part("fore" + n, (0, -6, 0), (-1.0, 0, s * .5))
+        fore.rope(root, [(0, .4, 0), (0, -3, .3), (0, -5.4, 0)], 1., .8)
+        jaw = fore.part("jaw" + n, (0, -5.2, 0), (0, 0, 0))
+        jaw.box(metal(STEEL), (0, -.4, 0), (3, 2, 3))
+        jaw.box(clamp, (s * 1.4, -2.6, 0), (2, 5, 5))
+        jaw.box(clamp, (s * .4, -6, 0), (2, 4, 5), rot=(0, 0, s * -.55))
+        jaw.box(metal(STEEL), (s * -1.3, -7.8, 0), (1, 2, 3), foot=(.5, .6))
+    m.anchor("crown", head, (0, 9.6, 0), 6)
+    m.anchor("back", head, (0, 4, 3), 7)
+    m.anchor("side", head, (4.6, 5, 0), 5)
+    m.anchor("side", head, (-4.6, 5, 0), 5)
 
 
 @model
 def bone_archer(m):
-    """Churchyard Watch: a watch-box, the sort put up against body-snatchers, with whoever was in it still in it."""
-    m.fire = (230, 190, 110)
-    plank, post, slate = wood(WEATHERED, 2.2, True, moss=.34), wood(OAK, moss=.2), stone(LEAD, lichen=.3)
-    box = m.part("box", (0, 5, 0))
-    w, h, d = 12.6, 23, 11.4
-    box.box(plank, (0, 5, -d / 2), (w - 1, 10, 1), axis=1, ink=art(
-        ["wwwwwwwww", "wkkwkkkkw", "wwwwwwwww", "wkkkwkkww", "wwwwwwwww", "wkkkkkwww", "wwwwrwwww", "wwwrrrwww", "wwwwwwwww"],
-        {"w": "#d8cba4", "k": "#6b6350", "r": "#7a2c26"}, at=(11, 3)))
-    box.box(plank, (0, h - 2.2, -d / 2), (w - 1, 4.4, 1), axis=1)
-    for s, _ in SIDES:
-        box.box(plank, (s * (w / 2 - 1.6), 14.4, -d / 2), (2.4, 9, 1), axis=1)
-        box.box(plank, (s * w / 2, h / 2, 0), (1, h, d - 1), axis=1)
-        for z in (-1, 1):
-            box.box(post, (s * w / 2, h / 2, z * d / 2), (1.8, h + .6, 1.8))
-        box.box(iron(.5), (s * (w / 2 + .3), 4, 0), (.8, 1.4, d + 1.4))
-        box.box(iron(.5), (s * (w / 2 + .3), 18.6, 0), (.8, 1.4, d + 1.4))
-    box.box(iron(.5), (0, 1.6, -d / 2 - .3), (w + 1.6, 1.4, .8))
-    box.box(plank, (0, h / 2, d / 2), (w - 1, h, 1), axis=1)
-    box.box(post, (0, .4, 0), (w + 1, 1, d + 1))
-    box.box(dark(), (0, 14.5, 2), (w - 1, 9, 1), skip="s")
-    box.box(dark(), (0, 9.6, -1), (w - 1, .4, d - 2))
-    # A handle on the inside only.
-    box.box(iron(.3), (4.3, 9, -d / 2 - .8), (1, 2.6, .8))
-    watch = box.part("watch", (0, 15.8, -2.2))
-    watch.box(cloth(WET), (0, -3.4, 1), (8, 4, 5), top=(.7, .8))
-    watch.box(flesh(DROWNED), (0, 0, 0), (5.4, 5, 5), ink=art(
-        ["...........", ".kkkk.kkkk.", ".kyyk.kyyk.", ".kYYk.kYYk.", ".kkkk.kkkk."], {"k": "#141d1a", "y": "#d8a848", "Y": "#fff0b8"}, at=(0, 1), glow="yY"))
-    watch.box(cloth(SKYCLOTH), (0, 2.7, 0), (6, 1.6, 5.6))
-    watch.box(cloth(SKYCLOTH), (0, -2, 0), (6.4, 2.2, 6))
-    gun = box.part("gun", (0, 11, -3))
-    gun.lathe(iron(.35), (0, 0, -8), [(6, 1.3), (-2, 1.2), (-3.4, 1.5), (-6, 2.9), (-6.6, 2.9)], n=8, rot=(-PI / 2, 0, 0), inside=dark())
-    gun.lathe(iron(.35), (0, 0, -5), [(1, 1.7), (-1, 1.7)], n=8, caps="ud", rot=(-PI / 2, 0, 0))
-    gun.box(wood(OAK), (0, -1.6, -3.4), (2, 1.6, 9))
-    gun.box(iron(.2), (1.6, 1, -1.6), (.8, 2.4, 1.6), rot=(.4, 0, 0))
-    shutter = box.part("shutter", (0, 19.3, -d / 2 - .8), (-1.45, 0, 0))
-    shutter.box(plank, (0, -4.7, 0), (w - 2.6, 9.4, .9), axis=0)
-    for s, _ in SIDES:
-        shutter.box(iron(.5), (s * 3.4, -4.6, -.6), (1.2, 9, .5))
-    roof = box.part("roof", (0, h, 0))
-    for s, _ in SIDES:
-        roof.box(slate, (s * 4, 3, 0), (10.6, 1.2, d + 5), rot=(0, 0, s * .62), axis=0)
-        roof.box(slate, (s * 5.6, 1.3, 0), (6, 1.2, d + 5.6), rot=(0, 0, s * .62), axis=0)
-    for z in (-1, 1):
-        roof.box(plank, (0, 2.6, z * (d / 2 - .4)), (w, 5.6, .8), top=(.08, 1), axis=1, ink=None if z > 0 else art(
-            [".kkk.", "kkkkk", "kkkkk", ".kkk."], {"k": "#0b0c0b"}, at=(10, 5)))
-    roof.box(iron(.4), (0, 6.2, 0), (1.8, 1.2, d + 5.8))
-    roof.sheet(strands(WEED), (-5.4, -3, -d / 2 - 2.6), (6, 9), (.05, 0, 0))
+    """Last Collection: a pillar box. The door has become a jaw, and it does not only take letters in."""
+    m.fire = (255, 190, 90)
+    red, black, root = enamel(SIGNAL, .26), enamel(PITCH, .2), limb()
     for s, n in SIDES:
-        leg = m.part("leg" + n, (s * 3, 5.6, 0))
-        leg.box(cloth(WET), (0, -1.4, .4), (3.2, 4, 3.4))
-        leg.box(leather(HIDE), (0, -4, -.8), (4.2, 3.2, 7.6), top=(.88, .72))
-        leg.box(iron(.6), (0, -5.2, -.8), (4.4, .8, 7.8))
-    m.anchor("crown", roof, (0, 6.4, 0), 9)
-    m.anchor("back", box, (0, 13, 6.4), 11)
-    m.anchor("side", box, (6.8, 20, 0), 8)
-    m.anchor("side", box, (-6.8, 20, 0), 8)
+        up, low, foot = leg(m, n, (s * 3.2, 7, 0), 3.4, 3.4, 0, 1.4)
+        up.box(root, (0, -1.4, 0), (4, 5, 4), foot=(.85, .85))
+        low.box(root, (0, -1.4, 0), (3.4, 4, 3.4))
+        toes(foot, root, 4.4, 3, 1.1)
+        toes(foot, root, 2.6, 1, 1., back=True)
+    box = m.part("box", (0, 6, 0))
+    front = (0, 6, 7)
+    door = lambda b, i: i in front
+    box.lathe(black, (0, 0, 0), [(3, 6.6), (0, 6.6)], caps="ud")
+    box.lathe(red, (0, 0, 0), [(16, 6), (3, 6)], gap=door, inside=hollow())
+    box.lathe(red, (0, 0, 0), [(21, 6), (19, 6)])
+    box.lathe(red, (0, 0, 0), [(19, 6), (16, 6)], gap=door, inside=hollow())
+    box.box(hollow(), (0, 11, 2.6), (10, 17, 1), skip="sud")
+    # A throat, all the way down.
+    box.box(meat(rib=3), (0, 8, 1), (8, 12, 4), top=(1, 1))
+    box.box(lit(SAP, .05, .4), (0, 8, -1.2), (4, 6, 1))
+    for s, _ in SIDES:
+        box.box(meat(), (s * 3.6, 9, -1.4), (2, 13, 4))
+        for k in range(4):
+            box.box(enamel(PAPER, 0), (s * 3, 4.4 + k * 3, -3.8), (2.6, 1, 2.4), rot=(0, 0, s * (.2 - .1 * k)))
+    eyes = box.part("eyes", (0, 17.5, -4))
+    for s, n in SIDES:
+        eye = eyes.part("eye" + n, (s * 2.4, 0, 0))
+        eye.box(lit(SAP, .03, .55), (0, 0, 0), (2, 2, 1))
+    jaw = box.part("jaw", (0, 3, 0))
+    jaw.lathe(red, (0, 0, 0), [(12.6, 6.3), (.2, 6.3)], gap=lambda b, i: i not in front, inside=meat())
+    jaw.box(enamel(PAPER, .1), (0, 7, -6.4), (5, 6, .6), ink=printed(["kkkkk", "wwwww", "krkrk", "wwwww", "kwkwk", "wwwww"], {"k": "#3a3f43", "w": "#f1ead2", "r": "#c93526"}))
+    jaw.box(metal(), (4.4, 6, -5), (1, 3, 1))
+    for x in (-3, -1, 1, 3):
+        jaw.box(enamel(PAPER, 0), (x, 13.2, -5.4 + abs(x) * .35), (1.6, 2.4, 1), top=(.5, 1))
+    tongue = jaw.part("tongue", (0, 9.4, -3.6), (-1.2, 0, 0))
+    tongue.rope(meat(wet=.4), [(0, 0, 0), (0, 3, -.4), (0, 6, .6), (0, 8, 2.2)], 1.3, .7)
+    cap = box.part("cap", (0, 21, 0))
+    cap.lathe(red, (0, 0, 0), [(4, 1.2), (3.4, 4), (2, 6.4), (1, 7.4)], caps="u")
+    cap.lathe(black, (0, 0, 0), [(1, 7.4), (0, 7.4)], caps="d")
+    cap.lathe(metal(), (0, 0, 0), [(5.4, .8), (4, 1.4)], n=4, caps="u")
+    m.anchor("crown", cap, (0, 4, 0), 8)
+    m.anchor("back", box, (0, 11, 6), 9)
+    m.anchor("side", box, (6, 14, 0), 7)
+    m.anchor("side", box, (-6, 14, 0), 7)
 
 
 @model
 def blastling(m):
-    """Bloat: a burial sack, sewn shut in a wet summer. It floats knot upward and glows through its stitches."""
-    m.fire = (170, 200, 110)
-    skin = cloth(SOAKED, fold=.42, long=16, broad=3.2, patch=.16, wear=.2)
+    """Free Balloon: a gift from the city, and a fruit, and nearly ripe."""
+    m.fire = (255, 230, 120)
+    skin = enamel(HAZARD, 0, dirt=.2)
 
-    def seam(s, c, a, e):
-        if s.name not in ("side", "n") or s.h < 2:
-            return c, a, e
-        import numpy as np
-        from .common import rgb
-        e = np.zeros(a.shape, bool)
-        d = np.abs(s.p[..., 0] + 1.2 * np.sin(s.p[..., 1] * .5))
-        front = (s.p[..., 2] < -1)
-        gap = front & (d < .55)
-        c[gap] = sculpt.ramp_pick(GAS, .35 + .6 * (1 - d / .55))[gap]
-        e |= gap
-        lace = front & (d < 1.9) & (np.floor(s.p[..., 1] * 2) % 4 == 0)
-        c[lace] = rgb(HEMP[1])
-        e &= ~lace
-        lip = front & (d >= .55) & (d < 1.1) & ~lace
-        c[lip] = c[lip] * .55
+    def face(s, c, a, e):
+        """The smile it was printed with, bent round it, and the veins it has grown since."""
+        x, y, z = s.p[..., 0], -s.p[..., 1], s.p[..., 2]
+        low = np.clip((2 - y) / 9, 0, 1)
+        vein = (s.cracks(5, 3) < .10) & (s.noise(5, 6) < .35 + low * .5)
+        c[vein] = sculpt.ramp_pick(ORANGE, s.shade(.2) + .1)[vein]
+        front = z < -1
+        smile = front & (np.abs(np.hypot(x, y - 2.6) - 4.9) < .75) & (y < 1.4)
+        c[smile] = rgb("#33180c")
         return c, a, e
-    sack = m.part("sack", (0, 17, 0))
-    rings = [(8.6, 2), (7.6, 4.6), (5, 7), (1.6, 8.3), (-2, 8.4), (-5, 7.2), (-7.4, 4.8), (-8.4, 2.4)]
-    for (y0, r0), (y1, r1) in zip(rings, rings[1:]):
-        n = len(m.faces)
-        sack.lathe(skin, (0, 0, 0), [(y0, r0), (y1, r1)], n=8)
-        for f in m.faces[n:]:
-            f.ink = seam
-    sack.lathe(skin, (0, 0, 0), [(-8.4, 2.4), (-8.5, 0)], n=8)
-    knot = sack.part("knot", (0, 8.4, 0))
-    knot.lathe(rope(), (0, 0, 0), [(.9, 2.3), (-1, 2.5)], n=8, caps="u")
-    knot.lathe(cloth(SOAKED, fold=.7, broad=1.2, ragged=1.4), (0, 0, 0), [(4.6, 4), (.6, 1.8)], n=8)
-    knot.rope(rope(), [(1.8, 0, -1.6), (3.4, -1.6, -3), (3.7, -5.6, -5), (3.4, -8.4, -7.2)], .6)
-    # What is inside has shifted.
-    fist = sack.part("fist", (-5.4, 1.6, -5.6), (0, .72, 0))
-    fist.box(skin, (0, 0, 0), (3.6, 4, 2.8), top=(.8, .7), foot=(.8, .7))
-    for i in range(3):
-        fist.box(skin, (-1.2 + i * 1.2, .9, -1.6), (.9, 2.2, .8))
-    for s, n in SIDES:
-        leg = sack.part("leg" + n, (s * 2, -7.6, -.4), (.1, 0, s * -.08))
-        leg.box(cloth(SOAKED, ragged=1.4), (0, -1, 0), (3.6, 3.4, 3.6), top=(1.2, 1.2))
-        leg.box(flesh(DROWNED), (0, -3.2, 0), (2, 3.6, 2.2))
-        leg.box(flesh(DROWNED), (0, -5.2, -1), (2.4, 1.6, 4.2), top=(.9, .8))
-    tag = sack.part("tag", (2.6, -13.2, -1.6))
-    tag.sheet(paper(), (0, -1.2, 0), (2.4, 3.4), (0, 0, .2), ink=art(["r.r.r", "r.r.r"], {"r": "#7a2c26"}, at=(0, 2)))
-    m.anchor("crown", knot, (0, 3, 0), 8)
-    m.anchor("back", sack, (0, 1, 8.4), 11)
-    m.anchor("side", sack, (8.2, 2, 0), 9)
-    m.anchor("side", sack, (-8.2, 2, 0), 9)
+
+    sack = m.part("sack", (0, 18, 0))
+    rings = [(8.4, 2), (7.6, 4.4), (5.4, 6.4), (2.4, 7.4), (-1, 7.4), (-4, 6.2), (-6.4, 4.2), (-8.4, 1.8)]
+    n = len(m.faces)
+    sack.lathe(skin, (0, 0, 0), rings, n=8, caps="u")
+    for f in m.faces[n:]:
+        f.ink = face
+    for s, k in SIDES:
+        eye = sack.part("eye" + k, (s * 2.6, 3.4, -6.7), (-.22, s * -.38, 0))
+        eye.box(hollow("#1c0d08"), (0, 0, 0), (2, 4, 1))
+        eye.box(lit(SAP, .02, .8), (0, 1.1, -.5), (1, 1, .4))
+    # Wider than was printed. Only seen when it means it.
+    grin = sack.part("grin", (0, -1.4, -7.1), (.1, 0, 0))
+    grin.box(lit(BLOOD, .06, .3), (0, 0, 0), (8, 5, 1), foot=(.6, 1), ink=printed(
+        ["wwwwwwww", ".w.ww.w.", "........", "w.w..w.w", "wwwwwwww"], {"w": "#fbf7e4"}))
+    knot = sack.part("knot", (0, -8, 0))
+    leaf = blade(LEAF, LEAF[1:], 1)
+    for i in range(6):
+        a = i * PI / 3 + .3
+        petal = knot.part("sepal%d" % i, (math.sin(a) * 1.4, -.6, -math.cos(a) * 1.4), (.98, -a, 0))
+        petal.sheet(leaf, (0, 4, 0), (4, 8))
+    knot.box(limb(LEAF), (0, -.6, 0), (3, 2, 3), foot=(.7, .7))
+    at, k = knot, (0, -1.4, 0)
+    for i in range(4):
+        at = at.part("cord%d" % i, k, (.06, 0, 0))
+        at.rope(limb(), [(0, .2, 0), (.3 * (-1) ** i, -1.4, 0), (0, -2.8, 0)], .6)
+        k = (0, -2.6, 0)
+    tag = at.part("tag", k)
+    tag.box(enamel(ROSE, .1), (0, -1.6, 0), (5, 4, 2), foot=(.4, .8), top=(1, 1))
+    for s, _ in SIDES:
+        tag.box(enamel(ROSE, .1), (s * 1.3, .8, 0), (2, 1.4, 2), top=(.7, .8))
+    m.anchor("crown", sack, (0, 8.2, 0), 7)
+    m.anchor("back", sack, (0, 1, 7.2), 9)
+    m.anchor("side", sack, (7, 2, 0), 7)
+    m.anchor("side", sack, (-7, 2, 0), 7)
 
 
 @model
 def weaver(m):
-    """Vault Spider: ribs, boss and web of a vaulted ceiling, gone for a walk."""
-    m.fire = (200, 210, 160)
-    rib, web, chitin = stone(PALE, lichen=.2), stone(WEATHERED, lichen=.34, soft=.5), stone(LEAD, lichen=.1)
-    body = m.part("body", (0, 9.4, 0))
-    body.box(chitin, (0, 0, -1.6), (7, 4.4, 8), top=(.8, .8), foot=(.7, .8))
-    head = body.part("head", (0, .2, -5.4))
-    head.box(chitin, (0, 0, -1.4), (6, 4, 4), top=(.8, .7), foot=(.8, .8), ink=art(
-        ["............", "...y....y...", "..yYy..yYy..", ".y.y.yy.y.y.", ".....yy.....", "............"],
-        {"y": "#d8a848", "Y": "#fff6cf"}, at=(0, 1), glow="yY"))
+    """Table for One: a cafe parasol that has learnt to walk on its ribs. Shut it is a spear, open it is a lid."""
+    m.fire = (255, 180, 90)
+    root, red, white = limb(), enamel(SIGNAL, .08, dirt=.25, gloss=False), enamel(CREAM, .08, dirt=.25, gloss=False)
+    body = m.part("body", (0, 14.6, 0))
+    body.lathe(metal(), (0, 0, 0), [(3.4, .6), (1.6, 1.4), (.6, 2.2), (-.6, 2.2)], n=8, caps="ud")
+    body.rope(enamel(CREAM), [(0, -.4, 0), (0, -5.6, 0)], 1.)
+    # What was a pole, and a table.
+    bulb = body.part("bulb", (0, -5, 0))
+    bulb.lathe(meat(rib=3), (0, 0, 0), [(1, 1.4), (-.6, 3.6), (-3, 4), (-5, 2.4), (-6, .8)], n=6, caps="d")
+    head = bulb.part("head", (0, -2.6, -3), (.1, 0, 0))
+    head.box(limb(), (0, 1, -.6), (6, 2, 4), top=(.8, .8))
+    for i, (x, y, s) in enumerate(((-1.8, .4, 2), (1.8, .4, 2), (0, 1.6, 1), (-3, 1.4, 1), (3, 1.4, 1))):
+        head.box(lit(SAP, .03, .6), (x, y, -2.8 + abs(x) * .2), (s, s, 1))
     for s, n in SIDES:
-        fang = head.part("fang" + n, (s * 1.5, -1.4, -3), (.1, 0, 0))
-        fang.box(chitin, (0, -.8, 0), (1.9, 2.6, 1.9))
-        fang.box(bronze(.1, BRIGHT), (0, -2.9, .2), (1, 2.6, 1.1), foot=(.3, .3))
-    vault = body.part("vault", (0, 1, 3.4), (.28, 0, 0))
-    dome = [(8.6, .8), (8, 3.4), (6, 5.6), (3, 6.9), (-.4, 7.2), (-2.8, 5.6)]
-    vault.lathe(web, (0, 0, 4), dome, n=8, sz=1.12)
-    vault.lathe(cloth(LINEN, fold=.3), (0, 0, 4), [(-2.6, 5.4), (-4.6, 3), (-5, 0)], n=8, sz=1.12)
+        # Dessert forks.
+        fang = head.part("fang" + n, (s * 1.7, -1, -2.4), (.2, 0, s * .12))
+        fang.box(metal(STEEL), (0, -1.2, 0), (2, 1.6, 1))
+        for k in (-1, 1):
+            fang.box(metal(STEEL), (k * .7, -3, 0), (.8, 2.6, .8), foot=(.6, .6))
     for i in range(8):
         a = (i + .5) * PI / 4
-        pts = [(-math.sin(a) * r * 1.07, y + .3, 4 - math.cos(a) * r * 1.07 * 1.12) for y, r in dome]
-        vault.rope(rib, pts, .75)
-    vault.lathe(rib, (0, 0, 4), [(9.9, 1.4), (9.4, 2.4), (8.3, 2.4)], n=8, caps="u")
-    vault.lathe(rib, (0, 0, 4), [(.3, 7.9), (-1, 7.9)], n=8, sz=1.1, caps="ud")
-    for i in range(8):
-        s = -1 if i < 4 else 1
-        k = i % 4
-        leg = body.part("leg%d" % i, (s * 3, .6, -4 + k * 2.1), (0, s * (.72 - k * .48), 0))
-        up = leg.part("up%d" % i, (0, 0, 0), (0, 0, s * -.78))
-        up.box(rib, (s * 5.2, 0, 0), (11, 1.9, 1.9))
-        up.box(chitin, (s * .8, 0, 0), (2.8, 2.7, 2.7))
-        low = up.part("low%d" % i, (s * 10.6, 0, 0), (0, 0, s * 1.95))
-        low.box(chitin, (0, 0, 0), (2.7, 2.7, 2.7))
-        low.box(rib, (s * 6, 0, 0), (11, 1.5, 1.6))
-        low.box(bronze(.3), (s * 13, 0, 0), (4.4, 1, 1), rot=(0, 0, 0))
-    m.part("thread", (0, 12, 4)).box(cloth(LINEN), (0, 90, 0), (.4, 180, .4), skip="ud")
-    m.anchor("crown", vault, (0, 10, 4), 6)
-    m.anchor("back", vault, (0, 2, 11), 8)
-    m.anchor("side", vault, (7.4, 4, 4), 6)
-    m.anchor("side", vault, (-7.4, 4, 4), 6)
+        up, low, foot = leg(body, str(i), (math.sin(-a) * 1.6, .4, -math.cos(a) * 1.6), 10.4, 9.8, -9, -13.4, 1, a)
+        up.rope(root, [(0, .4, 0), (0, -5.2, .1), (0, -10.6, 0)], .8)
+        # Each rib carries its own eighth of the awning, so it can shut.
+        cloth, w = red if i % 2 else white, 10.6 * math.tan(PI / 8) + .3
+        over = -1.0
+        q = [(-.7, .4, over), (.7, .4, over), (w, 10.6, over), (-w, 10.6, over)]
+        up.face(cloth, q, "n", 1)
+        up.face(enamel(CREAM, 0, dirt=.5, gloss=False), [(x, y, over + .3) for x, y, z in (q[1], q[0], q[3], q[2])], "s", 1)
+        hem = up.part("hem%d" % i, (0, -10.4, -1.0), (1.17, 0, 0))
+        hem.sheet(blade(SIGNAL if i % 2 else CREAM, None, 0, "d"), (0, -1.4, 0), (2 * w, 4))
+        low.box(metal(), (0, 0, 0), (2, 2, 2))
+        low.rope(root, [(0, 0, 0), (0, -4.6, .5), (0, -9.8, 0)], .9, .45)
+        foot.box(metal(STEEL), (0, -.6, 0), (.8, 2.4, .8), foot=(.4, .4))
+    m.anchor("crown", body, (0, 2, 0), 7)
+    m.anchor("back", body, (0, -1, 6), 7)
+    m.anchor("side", body, (7, -1, 0), 6)
+    m.anchor("side", body, (-7, -1, 0), 6)
 
 
 @model
 def graveknight(m):
-    """Walking Effigy: a lady off her own tomb, slab, cushion, little dog and all. She cannot bend. She can fall over."""
-    m.fire = (200, 200, 160)
-    pale, base = stone(ASHLAR, lichen=.16, streak=.05), stone(LEAD, lichen=.30, soft=.4, streak=.10)
-    slab = m.part("slab", (0, 0, 3.4))
-    lower = slab.part("lower", (0, 0, 0))
-    lower.box(base, (0, 9.4, 1.4), (15, 19, 3.6), ink=both(text("REST", (7, 4), "s", "#2b322f", scale=1), text("ILL", (9, 11), "s", "#2b322f")))
-    lower.box(base, (0, 1.4, -2.2), (15.8, 2.8, 11), top=(.94, .94))
-    for s, _ in SIDES:
-        lower.box(pale, (s * 7.1, 10.4, -.8), (1.8, 16, 1.8))
-    cloth_stone = stone(BONE, lichen=.12, soft=.2)
-    lower.box(cloth_stone, (0, 7.4, -2.6), (9.6, 10.4, 5.4), top=(.86, .9))
-    for i in range(5):
-        lower.box(cloth_stone, (-3.6 + i * 1.8, 7.2, -5.3 + abs(i - 2) * .25), (1, 9.8, 1), rot=(.05, 0, (2 - i) * .035), top=(.7, .8))
-    lower.box(cloth_stone, (0, 15.4, -2.4), (8.4, 6.6, 4.8), top=(.92, .94))
-    # The dog has not moved either.
-    dog = lower.part("dog", (0, 2.8, -5.6), (0, .16, 0))
-    dog.box(pale, (0, 1.3, .2), (6.6, 2.6, 3.4), top=(.86, .8))
-    dog.box(pale, (-3.4, 2.4, -.8), (2.8, 2.6, 2.8), ink=art([".k.k.", ".....", "..k.."], {"k": "#1c211f"}, at=(0, 1)))
-    dog.box(pale, (-4.6, 1.8, -1.8), (1.6, 1.4, 1.6))
-    for s in (-1, 1):
-        dog.box(pale, (-3.4 + s * 1.2, 3.5, -.2), (.9, 1.8, .8), rot=(.3, 0, s * -.3))
-    upper = slab.part("upper", (0, 18.9, 0))
-    upper.box(base, (0, 7.4, 1.4), (15, 14.8, 3.6), ink=text("HERE", (7, 8), "s", "#2b322f"))
-    upper.box(base, (0, 17.4, 1.4), (15, 5.4, 3.6), top=(.24, 1))
-    for s, _ in SIDES:
-        upper.box(pale, (s * 7.1, 6.6, -.8), (1.8, 15, 1.8))
-        upper.box(pale, (s * 4, 17.4, -.7), (10, 1.7, 1.9), rot=(0, 0, s * .60))
-        upper.box(pale, (s * 7.2, 15, -.7), (2.6, 2.6, 2.6), rot=(0, 0, PI / 4))
-    upper.box(pale, (0, 20.8, -.4), (2.6, 2.6, 2.4), rot=(0, 0, PI / 4))
-    upper.box(cloth_stone, (0, 2.6, -2.6), (8.8, 5.4, 5), top=(1.06, .9))
-    upper.box(pale, (0, 9.6, -.9), (11.4, 6.6, 2.4), top=(.92, 1), foot=(.92, 1))
+    """Out of Order: a vending machine that gets about on two arms, dragging the rest, and falls on people on purpose."""
+    m.fire = (255, 214, 130)
+    paint, root = enamel(MINT, .30), limb()
+    box = m.part("box", (0, 1.5, 0))
+    w, h, d = 14, 30, 9
+    # A frame round the glass, so that what is behind it is behind it.
+    box.box(paint, (0, h / 2, 1), (w, h, d - 2))
+    box.box(paint, (5, 14, -4), (4, 22, 2), ink=printed(
+        [], {}, base=printed(["kkkk", "krrk", "kkkk", ".cc.", "wwww", "wkwk", "wwww", "kwkw", "wwww", ".cc.", ".kk.", ".cc."],
+                             {"k": "#1b2226", "r": "#f0452e", "c": "#bf7040", "w": "#ede5c8"}, at=(0, 2), glow="r")))
+    box.box(paint, (-6.5, 14, -4), (1, 22, 2))
+    box.box(paint, (0, 27.5, -4), (w, 5, 2), ink=printed(
+        ["..www.www.www.", "..w...w.w..w..", "..ww..www..w..", "..w...w.w..w..", "..www.w.w..w.."], {"w": "#fff6d0"}, glow="w"))
+    box.box(paint, (-1.5, 1.5, -4), (9, 3, 2))
+    shelf = box.part("shelf", (-1.5, 14.6, -3.2))
+    fruit = {"r": "#e65a3c", "y": "#f7cf4c", "p": "#e0528c", "g": "#a8cb4c", "o": "#f59442", "s": "#8e4a26", "l": "#ffe9ae", "m": "#f6d58c"}
+    row = ["lllllllll", "lrlylplrl", "mrmympmrm", "sssssssss"]
+    alt = ["lllllllll", "lplolglyl", "mpmomgmym", "sssssssss"]
+    shelf.box(lit(SAP, .035, .7), (0, 0, 0), (9, 21, 1), ink=printed(row + alt + row + alt + row, fruit, glow="rypgolm"))
+    # Some of the stock looks back.
+    eyes = box.part("eyes", (-1.5, 14.6, -3.8))
+    for x, y in ((-2.5, 7.6), (1.5, 7.6), (-.5, -.6), (3.4, 3.6), (-3.4, -4.6), (1.6, -4.6)):
+        eyes.box(hollow("#1c0d08"), (x, y, 0), (2, 2, .4), ink=printed([".r", "rr"], {"r": "#d6322f"}, glow="r"))
+    flap = box.part("flap", (-1.5, 6.4, -4.8), (.1, 0, 0))
+    flap.box(metal(STEEL), (0, -1.8, 0), (9, 4, 1))
+    for x in (-3, -1, 1, 3):
+        flap.box(enamel(PAPER, 0), (x, -4.2, 0), (1.4, 1.6, 1), foot=(.4, 1))
+    box.box(hollow(), (-1.5, 4.2, -4.2), (9, 5, 1))
+    # It has split down the back and been held together from inside.
+    box.box(meat(rib=3), (0, 14, 4.8), (5, 24, 1.4), top=(.4, 1), foot=(.7, 1))
+    for k in range(4):
+        y = 5 + k * 6
+        box.rope(root, [(-5.4, y, 4.8), (-1.6, y + 1.6, 6), (2, y - .4, 6), (5.4, y + 1.4, 4.8)], 1., .7)
     for s, n in SIDES:
-        for y in (6.4, 12.8):
-            upper.box(pale, (s * 5.4, y, -1), (1.7, 1.7, 1.7), rot=(0, 0, PI / 4))
-        upper.box(cloth_stone, (s * 4.3, 1.4, -3.4), (3, 7.4, 4.6), rot=(-.4, 0, s * .16))
-        arm = upper.part("arm" + n, (s * 2.6, -.6, -5.2), (-.10, 0, s * .52))
-        arm.box(cloth_stone, (0, 1.4, 0), (2.8, 5, 2.8), foot=(1.2, 1.1))
-        arm.box(pale, (s * -.5, 5, -.2), (1.4, 4, 2.4), rot=(0, 0, s * -.5), top=(.8, .7))
-    head = upper.part("head", (0, 5.4, -2.6))
-    head.box(pale, (0, .4, 0), (3.4, 2.4, 3.2))
-    # Worn smooth by five hundred years of being kissed for luck.
-    head.box(stone(BONE, soft=.14, wear=.5), (0, 3.6, -.6), (5, 5.8, 4.6), foot=(.74, .8), ink=art(
-        ["..........", ".kkk..kkk.", "..g....g..", "..........", "....kk....", "..........", "...kkkk..."], {"k": "#5b635b", "g": "#fff0b8"}, at=(0, 3), glow="g"))
-    head.box(cloth_stone, (0, 4.4, .6), (6.8, 7.2, 4.4), top=(.95, 1))
-    for s, _ in SIDES:
-        head.box(cloth_stone, (s * 2.9, 7.6, 0), (4.2, 3, 4.2), rot=(0, 0, s * .5), top=(.8, .8))
-    m.anchor("crown", upper, (0, 20, 1), 9)
-    m.anchor("back", upper, (0, 5, 3.4), 13)
-    m.anchor("side", upper, (7.8, 12, 1), 9)
-    m.anchor("side", upper, (-7.8, 12, 1), 9)
+        box.rope(root, [(s * 4, 30.4, 3.4), (s * 7.4, 28.4, 2), (s * 7.6, 23, .6)], 2., .8)
+        arm, fore, hand = leg(m, n, (s * 9.4, 28, 0), 13, 14, -5, 3, -1)
+        arm.rope(root, [(s * -1, 1, 0), (0, -5, .4), (0, -13, 0)], 2.5, .75)
+        arm.box(meat(), (s * .4, -4.6, .6), (5, 6, 5), top=(.7, .7), foot=(.7, .7))
+        fore.box(metal(), (0, 0, 0), (4, 2.4, 4))
+        fore.rope(root, [(0, 0, 0), (0, -6, -.6), (0, -13, 0)], 1.9, 1.35)
+        fore.box(enamel(MINT, .3), (0, -8, 0), (6, 6, 6), top=(.8, .8))
+        for k in (-1, 0, 1):
+            hand.rope(root, [(k * 1.8, 1, .6), (k * 2.2, 0, -2.4), (k * 2.3, -2.4, -3.4)], 1.2, .8)
+        hand.box(root, (0, 0, 0), (6, 4, 5))
+    m.anchor("crown", box, (0, 30, 1), 10)
+    m.anchor("back", box, (0, 18, 5), 11)
+    m.anchor("side", box, (7, 24, 1), 8)
+    m.anchor("side", box, (-7, 24, 1), 8)
 
 
 @model
 def cultist(m):
-    """Chorister: surplice, ruff and hymnal, and organ pipes where the boy should be."""
-    m.fire = (240, 200, 120)
-    white, red = cloth(LINEN, fold=.7, long=22, broad=1.5, damp=.25), cloth(CASSOCK, fold=.6, long=22, broad=1.6, damp=.2, ragged=1.6)
-    gown = m.part("gown", (0, 14, 0))
-    gown.lathe(red, (0, 0, 0), [(4, 3.6), (-4, 5), (-13.2, 7.4)], n=8, sz=.9)
-    skirt = gown.part("skirt", (0, 3, 0))
-    skirt.lathe(cloth(LINEN, fold=.7, long=22, broad=1.5, damp=.25, ragged=1.4), (0, 0, 0), [(0, 4.2), (-6, 6), (-10.6, 7.9)], n=8, sz=.92)
-    chest = gown.part("chest", (0, 2, 0))
-    chest.box(white, (0, 5, 0), (8.6, 9.6, 6), top=(.92, .8), foot=(1, 1.15))
-    chest.box(red, (0, 10, 0), (4.6, 1.6, 4.6))
-    ruff = chest.part("ruff", (0, 10.8, 0))
-    ruff.lathe(cloth(BONE, fold=1.1, broad=.9, long=6, wear=.7), (0, 0, 0), [(.9, 3), (.5, 6.4), (-1, 6.6), (-1.2, 3)], n=12)
-    ruff.lathe(cloth(BONE, fold=1.1, broad=.9, long=6, wear=.7), (0, 1.5, 0), [(.8, 2.4), (.4, 5), (-.9, 5.2), (-1, 2.4)], n=12)
-    pipes = ruff.part("pipes", (0, 1.6, 0))
-    tin = iron(.06, LEAD, wear=1)
-    for i, (x, z, h, w) in enumerate([(-6.2, .5, 7.4, 2.2), (-3.2, -.4, 10.4, 2.5), (0, -.9, 14.6, 2.9), (3.2, -.4, 11.6, 2.5), (6.2, .5, 6.6, 2.2)]):
-        p = pipes.part("pipe%d" % i, (x * .5, 0, z), (-.06, 0, x * .035))
-        r = w / 2
-        p.lathe(tin, (x * .45, 0, 0), [(h, r), (5.2, r)], n=6, inside=dark())
-        p.lathe(tin, (x * .45, 0, 0), [(3.4, r), (2.6, r), (0, r * .55)], n=6)
-        p.lathe(dark("#1a0d06"), (x * .45, 0, 0), [(5.3, r * .8), (3.2, r * .8)], n=6)
-        p.box(lit(TALLOWLIT, .03), (x * .45, 4.2, -r * .82), (w * .8, 1.3, .3))
-        p.box(tin, (x * .45, 5.2, -r - .15), (w * 1.02, .7, .7), rot=(.5, 0, 0))
-        p.box(tin, (x * .45, 3.3, -r - .15), (w * 1.02, .7, .7), rot=(-.5, 0, 0))
-        p.lathe(bronze(.3), (x * .45, 0, 0), [(h - 1, r + .25), (h - 2, r + .25)], n=6)
-    for s, n in SIDES:
-        arm = chest.part("arm" + n, (s * 4.2, 8.4, 0), (-.8, s * .16, s * .16))
-        arm.box(white, (s * .4, -3.8, 0), (3.2, 9.4, 3.6), foot=(1.2, 1.7))
-        fore = arm.part("fore" + n, (s * .4, -7.6, 0), (-.7, s * .45, 0))
-        fore.box(cloth(LINEN, fold=.7, ragged=2), (0, -1.6, 1.4), (4, 5, 6.6), top=(.8, .5))
-        fore.box(red, (0, -3.4, 0), (2.2, 3, 2.2))
-        fore.box(cloth(BONE, fold=.1), (0, -5.4, 0), (2, 2.6, 2.4))
-    book = chest.part("book", (0, 2.6, -9.6), (-.55, 0, 0))
-    for s, n in SIDES:
-        leaf = book.part("leaf" + n, (0, 0, 0), (0, 0, s * -.22))
-        leaf.box(leather(CASSOCK), (s * 2.7, -.5, 0), (5.4, .5, 7.4))
-        leaf.box(paper(), (s * 2.6, .1, 0), (4.8, .8, 6.6))
-    book.box(cloth(CASSOCK, ragged=.8), (0, -.9, -4.6), (.9, 3, .3))
-    m.anchor("crown", ruff, (0, 13, 0), 6)
-    m.anchor("back", chest, (0, 5, 3.2), 10)
-    m.anchor("side", chest, (5, 9, 0), 7)
-    m.anchor("side", chest, (-5, 9, 0), 7)
+    """Please Wait: a crossing signal. Its three lamps have opened into flowers, and it counts you down with them."""
+    m.fire = (255, 160, 90)
+    root, pole = limb(), enamel(CREAM, .28)
+    for i in range(8):
+        a = i * PI / 4 + .2
+        r = m.part("root%d" % i, (math.sin(a) * 1.8, 6, -math.cos(a) * 1.8), (0, -a, 0))
+        r.rope(root, [(0, 1, .6), (0, .6, -1.6), (0, -2.6, -3.6)], 1.2, .8)
+        r.part("tip%d" % i, (0, -2.4, -3.4)).rope(root, [(0, 0, 0), (0, -2.6, -1.6), (0, -3.2, -4.2)], .9, .5)
+    stem = m.part("stem", (0, 6, 0))
+    stem.box(root, (0, 1, 0), (6, 4, 6), top=(.7, .7))
+    stem.box(meat(), (0, 3.4, 0), (4, 2, 4))
+    stem.box(pole, (0, 6.4, 0), (3, 6, 3))
+    # The button. People do press it.
+    knob = stem.part("knob", (0, 6.6, -2.2))
+    knob.box(enamel(HAZARD, .2), (0, 0, 0), (4, 5, 2), ink=printed(["....", ".kk.", ".kk.", "....", ".rr."], {"k": "#26292d", "r": "#f0452e"}, glow="r"))
+    mid = stem.part("mid", (0, 9, 0))
+    mid.box(meat(rib=2), (0, .2, 0), (3.4, 2, 3.4))
+    mid.box(pole, (0, 4, 0), (3, 6, 3))
+    mid.rope(root, [(1.4, -1, 1), (1.9, 2, .4), (.6, 5, 1.8), (-1, 7, 1.6)], .8, .6)
+    head = mid.part("head", (0, 6.6, 0))
+    head.box(meat(), (0, .4, 0), (3.6, 2, 3.6))
+    # The board behind the lamps keeps its white edge, so it can be seen across a street or a hedge.
+    board = enamel(PITCH, .1)
+    edge = lambda s, c, a, e: (np.where((s.edge < 1)[..., None] & (s.name in "ns"), np.array(rgb("#ede5c8"), float) * np.clip(s.shade(.4) + .4, .4, 1.1)[..., None], c), a, e)
+    head.box(board, (0, 11, .4), (13, 19, 1), ink=edge, axis=1)
+    head.box(board, (0, 11, 2), (6, 17, 3))
+    for s, _ in SIDES:
+        head.rope(root, [(s * 1, 0, 1.6), (s * 4, 3, 1.8), (s * 5.4, 8, 1.6), (s * 3.8, 13, 2)], 1., .5)
+    glass = (("0", 17, BLOOD, SIGNAL), ("1", 11, SAP, HAZARD), ("2", 5, ACID, LEAF))
+    for n, y, light, colour in glass:
+        lamp = head.part("lamp" + n, (0, y, -.4))
+        lamp.box(lit(light, .03, .5), (0, 0, -.2), (4, 4, 1))
+        lamp.box(hollow("#14060a"), (0, 0, -.9), (2, 2, .4))
+        for k in range(5):
+            # A visor is a petal that points up.
+            a = (k - 2) * .72
+            hood = lamp.part("hood%s%d" % (n, k), (math.sin(a) * 2.2, math.cos(a) * 2.2, -.4), (0, 0, 0))
+            q = hood.part("petal%s%d" % (n, k), (0, 0, 0), (0, 0, a))
+            q.part("fold%s%d" % (n, k), (0, 0, 0), (1.2, 0, 0)).sheet(blade(colour, None), (0, 2.6, 0), (4, 6))
+    m.anchor("crown", head, (0, 20.4, .4), 8)
+    m.anchor("back", head, (0, 11, 3.6), 9)
+    m.anchor("side", head, (6.4, 14, .4), 6)
+    m.anchor("side", head, (-6.4, 14, .4), 6)
 
 
-# ---------------------------------------------------------------- Act 2, the Casting Floor
+# ---------------------------------------------------------------- the second six
 
 @model
 def emberling(m):
-    """Clinker: what is raked out of a cold grate. It rolls, and it opens."""
-    rock, hot = slag(.42, 4.4), coals(.02)
-    lump = m.part("lump", (0, 6, 0))
-    base = lump.part("base", (0, 0, 4))
-    base.box(rock, (0, -2.6, -4), (10.4, 5, 10), rot=(0, .2, 0), top=(1.02, 1), foot=(.6, .66))
-    base.box(rock, (3.6, -2.2, -7.4), (4.6, 4.4, 4.4), rot=(.3, .5, .2))
-    base.box(rock, (-4.2, -2.4, -2), (4, 4.6, 5.4), rot=(-.2, .3, -.3))
-    base.box(rock, (.6, -3.4, -.4), (6, 4, 3.6), rot=(.5, 0, .1))
-    base.box(hot, (0, -.5, -4), (8.6, 1.4, 8.4))
-    lid = lump.part("lid", (0, 0, 4))
-    lid.box(rock, (0, 2.6, -4), (10, 5.2, 9.6), rot=(0, -.24, 0), top=(.56, .6))
-    lid.box(rock, (-3, 3.2, -6.8), (4.6, 4.2, 4.6), rot=(.4, .3, .5))
-    lid.box(rock, (3.6, 2.8, -2.6), (4.4, 4.8, 5), rot=(-.3, .7, -.2))
-    lid.box(rock, (.4, 5, -3.4), (4, 3, 4), rot=(.5, .5, .3))
-    lid.box(hot, (0, .5, -4), (8.4, 1.4, 8.2))
-    for i, (x, l) in enumerate([(-3, 2.2), (-1, 3), (1.2, 2.4), (3, 2.8)]):
-        lid.box(rock, (x, -.2, -8.2), (1.5, l, 1.6), foot=(.3, .4))
-        base.box(rock, (x + .9, .2, -8.4), (1.4, l * .8, 1.5), top=(.3, .4))
-    for s, _ in SIDES:
-        lid.box(lit(FIRE, .02, .62), (s * 2.5, 2.7, -9.05), (1.9, 1.3, .5), rot=(.25, 0, s * -.35))
-    m.anchor("crown", lid, (0, 5, -4), 6)
-    m.anchor("back", lump, (0, 0, 5), 7)
-    m.anchor("side", lump, (5.6, 1, 0), 6)
-    m.anchor("side", lump, (-5.6, 1, 0), 6)
+    """Same-Day Delivery: a courier drone that bees have made improvements to."""
+    m.fire = (255, 90, 60)
+    stripe, black, root = fur(FUR), fur(PITCH), limb()
+    body = m.part("body", (0, 9, 0))
+    body.box(stripe, (0, 0, 0), (6, 5, 5), top=(.8, .8), foot=(.8, .9))
+    body.box(enamel(CREAM, .2), (0, 2.8, 0), (4, 1, 5))
+    head = body.part("head", (0, -.2, -2.6))
+    head.box(enamel(PITCH, .1), (0, 0, -1.2), (5, 4, 3), top=(.8, 1))
+    head.box(metal(), (0, 0, -2.8), (4, 4, 1))
+    head.part("iris", (0, 0, -3.3)).box(lit(BLOOD, .05, .4), (0, 0, 0), (2, 2, .6))
+    for s, n in SIDES:
+        feeler = head.part("feeler" + n, (s * 1.4, 1.8, -2))
+        feeler.rope(metal(), [(0, 0, 0), (s * .8, 2.4, -1), (s * 1.2, 3, -3)], .45)
+    tail = body.part("abd0", (0, -.2, 2.2), (-.25, 0, 0))
+    tail.box(black, (0, 0, 1), (5, 5, 2.4))
+    tail = tail.part("abd1", (0, 0, 2), (-.3, 0, 0))
+    tail.box(stripe, (0, 0, 1.2), (6, 6, 2.6))
+    tail = tail.part("abd2", (0, 0, 2.4), (-.3, 0, 0))
+    tail.box(black, (0, 0, 1), (5, 5, 2.4))
+    tail = tail.part("abd3", (0, 0, 2), (-.3, 0, 0))
+    tail.box(stripe, (0, 0, .8), (3.6, 3.6, 2.2))
+    tail.part("sting", (0, 0, 1.8)).box(lit(SAP, .03, .7), (0, 0, 1.2), (1, 1, 3), top=(1, .4))
+    for i, (x, z) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        body.rope(root, [(x * 1.6, 1.4, z * 1), (x * 4, 2.6, z * 2.6), (x * 6, 2.4, z * 4)], .8, .8)
+        duct = body.part("duct%d" % i, (x * 6.4, 3, z * 4.4), (0, 0, x * .12))
+        duct.lathe(enamel(HAZARD, .15), (0, 0, 0), [(1.1, 3.6), (-.9, 3.6)], n=8, inside=enamel(PITCH, 0))
+        blur = duct.part("rotor%d" % i, (0, .4, 0))
+        for k in (0, 1):
+            blur.sheet(wing(), (0, 0, (k - .5) * 5), (4, 5), rot=(PI / 2, k * PI, 0))
+        blur.box(metal(), (0, 0, 0), (1.4, 1.4, 1.4))
+        shank = body.part("leg%d" % i, (x * 2, -2, z * 1.4), (z * .3, 0, x * -.35))
+        shank.rope(root, [(0, .4, 0), (0, -2.4, 0), (0, -4.6, z * 1.2)], .5)
+    m.anchor("crown", body, (0, 3, 0), 5)
+    m.anchor("back", body, (0, .6, 3.4), 5)
+    m.anchor("side", body, (5, 1.4, 0), 4)
+    m.anchor("side", body, (-5, 1.4, 0), 4)
 
 
 @model
 def ashen_guard(m):
-    """Stoker: a man worn to the shape of his barrow, a bed of live coal in front and a scuttle for a hat."""
-    skin, hide, sack = flesh(SKIN, .4, .3), leather(HIDE, soot=.3), cloth(WEATHERED, fold=.4, patch=.2)
-    tub, oak = iron(.45), wood(OAK)
-    body = m.part("body", (0, 12, 6.4), (.42, 0, 0))
-    body.box(hide, (0, 1, 0), (9, 4, 6.4))
-    body.box(skin, (0, 7, 0), (11, 9.6, 7.4), top=(1.25, 1.05), foot=(.86, .9))
-    body.box(hide, (0, 5, -3.6), (8.6, 11.4, 1.2), top=(.72, 1))
+    """Overdue: a hire bicycle nobody brought back. It has put on a good deal of muscle and it resents you."""
+    m.fire = (255, 170, 80)
+    paint, white, root, steel = enamel(ORANGE, .22), enamel(CREAM, .22), limb(), metal(STEEL)
+
+    def wheel(p):
+        tyre, rim, hub = enamel(PITCH, .08, gloss=False), white, metal()
+        flat = (0, 0, PI / 2)
+        p.lathe(tyre, (0, 0, 0), [(1.2, 6.8), (-1.2, 6.8)], n=10, rot=flat)
+        for s in (-1, 1):
+            p.lathe(tyre, (0, 0, 0), [(s * 1.2, 6.8), (s * 1.1, 5.4)], n=10, rot=flat)
+            p.lathe(rim, (0, 0, 0), [(s * 1.1, 5.4), (s * .8, 4.4)], n=10, rot=flat)
+        p.lathe(rim, (0, 0, 0), [(1, 4.5), (-1, 4.5)], n=10, rot=flat)
+        for k in range(4):
+            a = k * PI / 4 + .2
+            c, s = math.cos(a), math.sin(a)
+            p.rope(root if k % 2 else steel, [(0, c * 4.8, s * 4.8), (0, 0, 0), (0, -c * 4.8, -s * 4.8)], .7 if k % 2 else .4)
+        p.box(hub, (0, 0, 0), (4, 2, 2))
+
+    frame = m.part("frame", (0, 6.8, 9))
+    wheel(frame.part("wheelB", (0, 0, 0)))
+    head, seat, low = (0, 12.6, -14), (0, 11.6, -3), (0, 0, -8)
     for s, _ in SIDES:
-        body.box(hide, (s * 3, 11.8, -.6), (1.5, 1.2, 8.4), rot=(.1, 0, 0))
-    body.box(iron(.3), (0, 1.6, -3.6), (2.4, 2.2, 1.2))
-    # The sack he never puts down, and the shovel through its neck.
-    load = body.part("load", (0, 9.4, 4), (.2, 0, .1))
-    load.box(sack, (0, 1.4, 2.6), (11, 9.6, 7), top=(.62, .7), foot=(.86, .8))
-    load.box(sack, (.6, 7.4, 2.2), (5, 3, 4), top=(1.3, 1.3), rot=(0, .3, .1))
-    for x, z, r in ((-1, 1.2, .2), (1.2, 2.8, .7), (2, 1, 1.1)):
-        load.box(slag(.3, 3), (x, 9, z), (2.6, 2.4, 2.6), rot=(r, r, 0))
-    load.rope(rope(), [(-3, 6.2, 0), (0, 6, -.8), (3.4, 6.2, 0), (3.4, 6.2, 4), (0, 6, 5), (-3, 6.2, 4), (-3, 6.2, 0)], .6)
-    load.box(oak, (-3.6, 6, 6.4), (1.2, 24, 1.2), rot=(0, 0, .5))
-    load.box(iron(.35), (4, 19.8, 6.4), (6.2, 7.6, .8), rot=(0, 0, .5), top=(.8, 1))
-    head = body.part("head", (0, 12.4, -2.4), (-.42, 0, 0))
-    head.box(skin, (0, .6, 0), (4.6, 3, 4.6))
-    head.box(tub, (0, 4, -.4), (7, 6, 7), top=(.78, .74), foot=(1.06, 1.1), ink=art(
-        ["................", "................", "..kkkkkkkkkkkk..", ".kyyYYkkkkYYyyk.", "..kkkkkkkkkkkk..", "................", "....k..k..k....."],
-        {"k": "#0f0a08", "y": "#e8743b", "Y": "#fbd873"}, glow="yY"))
-    head.box(tub, (0, 7.2, -.4), (3.6, 1, 3.6))
-    head.box(iron(.2), (0, 8.4, -.4), (.9, 2.4, 5.4), top=(1, .5))
+        frame.rope(paint, [(s * 2, 0, 0), (s * 1.8, 0, -4), (0, 0, -8)], .8)
+        frame.rope(root, [(s * 2, 0, 0), (s * 2.4, 5, -.6), (0, 10, -3)], 1.1, .9)
+    # A chest where there was a triangle of tube.
+    frame.rope(paint, [low, (0, 6, -11), head], 1.5)
+    frame.rope(paint, [low, (0, 6, -5), (0, 14, -2.4)], 1.3)
+    frame.rope(root, [(0, 10.4, -2.4), (0, 12.6, -7), (0, 13.4, -12), head], 2.2, 1.2)
+    frame.box(meat(rib=3, axis="z"), (0, 7.4, -8), (4, 9, 7), foot=(.7, .4), top=(1, 1.1))
+    for k in range(3):
+        for s, _ in SIDES:
+            frame.rope(root, [(s * .6, 12.4, -5.4 - k * 2.6), (s * 2.8, 8.6, -6 - k * 2.2), (s * 1.2, 3.6, -7.2 - k * .9)], .6, .7)
+    frame.box(enamel(PITCH, .1), (0, 15.4, -2), (6, 2, 7), top=(.9, .9), foot=(.5, .8))
+    # The battery on the carrier, well past its date.
+    pack = frame.part("pack", (0, 11, 3))
+    pack.box(white, (0, 0, 0), (6, 5, 6))
+    pack.box(lit(SAP, .04, .5), (0, .4, .2), (6.6, 2, 6.2), top=(1, 1))
+    frame.rope(paint, [(0, 8, -.6), (0, 8.4, 3), (0, 6.6, 6.4)], 1.2)
+    crank = frame.part("crank", (0, 0, -8))
+    crank.box(metal(), (0, 0, 0), (5, 3, 3))
+    for s, _ in SIDES:
+        crank.rope(root, [(s * 2.6, 0, 0), (s * 3, s * 3.4, 0)], .7)
+        crank.box(enamel(PITCH, 0), (s * 4.4, s * 3.8, 0), (3, 1.2, 3))
+    fork = frame.part("fork", head)
+    for s, _ in SIDES:
+        fork.rope(root, [(s * 1.4, 1, -.6), (s * 2.4, -5, -1.6), (s * 2, -12.6, -5)], 1.3, .7)
+    wheel(fork.part("wheelF", (0, -12.6, -5)))
+    fork.box(white, (0, 2, -.4), (4, 5, 4))
+    fork.box(meat(), (0, -.8, -.6), (4.4, 2, 4))
     for s, n in SIDES:
-        arm = body.part("arm" + n, (s * 7.4, 10, -.6), (-.62, 0, s * -.10))
-        arm.box(skin, (0, -3.4, 0), (4.4, 9.4, 4.8), foot=(.85, .85))
-        arm.box(cloth(WEATHERED, ragged=1.2), (0, -.4, 0), (5.2, 5, 5.6))
-        fore = arm.part("fore" + n, (0, -7.4, 0), (-.5, 0, 0))
-        fore.box(skin, (0, -2.6, 0), (3.6, 6.6, 3.8))
-        fore.box(hide, (0, -5.6, 0), (4.6, 4.4, 4.6))
-        leg = m.part("leg" + n, (s * 3.2, 12, 7))
-        leg.box(cloth(WET, fold=.4), (0, -2.8, 0), (4.6, 7, 5))
-        shin = leg.part("shin" + n, (0, -6, 0))
-        shin.box(cloth(WET, fold=.4), (0, -1.6, 0), (3.8, 4, 4.2))
-        shin.box(leather(HIDE, soot=.4), (0, -4.4, -.8), (4.6, 3.4, 7), top=(.88, .7))
-    barrow = m.part("barrow", (0, 5, -11))
-    wheel = barrow.part("wheel", (0, -.6, -3))
-    wheel.lathe(iron(.4), (0, 0, 0), [(1, 4.4), (-1, 4.4)], n=10, rot=(0, 0, PI / 2))
-    for i in range(3):
-        wheel.box(oak, (0, 0, 0), (1.4, 8.2, 1.4), rot=(i * PI / 3, 0, 0))
-    wheel.box(iron(.2), (0, 0, 0), (4.6, 1.8, 1.8))
-    tray = barrow.part("tray", (0, 0, 0))
-    for s, n in SIDES:
-        tray.box(oak, (s * 5.2, 3.4, 7), (1.6, 1.6, 27), rot=(-.16, s * .06, 0))
-        tray.box(tub, (s * 5.9, 8.2, 2.6), (1, 7, 13), rot=(0, 0, s * -.26))
-        tray.box(iron(.3), (s * 5, -1, 10), (1.2, 8, 1.4), rot=(.2, 0, 0))
-    tray.box(tub, (0, 8.2, -4.2), (11.6, 7, 1), rot=(-.34, 0, 0), top=(1.2, 1))
-    tray.box(tub, (0, 8.2, 9.2), (11.4, 7, 1), rot=(.24, 0, 0), top=(1.16, 1))
-    tray.box(tub, (0, 5, 2.6), (10.4, 1, 12.6))
-    bed = tray.part("bed", (0, 9, 2.6))
-    bed.box(coals(.03, .3), (0, .4, 0), (11.4, 3, 12.4), top=(.7, .6))
-    for x, z, r in ((-3, -3, .4), (2.6, -1.6, .9), (0, 2.2, .2), (-2.6, 3.4, 1.2), (3.2, 3, .6), (.4, -4, 1)):
-        bed.box(slag(.7, 3, .08), (x, 1.9, z), (3.4, 3, 3.4), rot=(r, r * 2, 0))
-    m.anchor("crown", head, (0, 7.6, 0), 7)
-    m.anchor("back", body, (0, 8, 11.4), 12)
-    m.anchor("side", body, (8.4, 11, 0), 8)
-    m.anchor("side", body, (-8.4, 11, 0), 8)
+        # Handlebars first, antlers since.
+        fork.rope(steel, [(s * 1, 4.6, -.4), (s * 5, 5.6, -1.4), (s * 7.4, 5, .8)], .8)
+        fork.box(enamel(PITCH, 0), (s * 8, 4.9, 1.6), (2.4, 2.2, 4), rot=(0, s * .5, 0))
+        horn = [(s * 4.6, 5.6, -1.4), (s * 6.4, 10, -2.4), (s * 6, 14, -.6), (s * 8.4, 18, -1.6)]
+        fork.rope(root, horn, 1.1, .35)
+        fork.rope(root, [horn[1], (s * 9.6, 11.6, -4.2), (s * 11, 15, -5.4)], .8, .4)
+        fork.rope(root, [horn[2], (s * 3.6, 16.4, -2.4)], .7, .4)
+    lamp = fork.part("lamp", (0, 3, -3))
+    lamp.lathe(metal(), (0, 0, 0), [(1.4, 2), (-1, 3)], n=8, caps="u", rot=(-PI / 2, 0, 0))
+    lamp.box(lit(SAP, .10, .6), (0, 0, -1.4), (4, 4, 1))
+    lamp.part("iris", (0, 0, -2)).box(hollow("#1c0d08"), (0, 0, 0), (1, 2, .4))
+    # The shopping basket is a mouth, and it carries its own coals.
+    basket = fork.part("basket", (0, -3.4, -3.4), (.12, 0, 0))
+    basket.box(steel, (0, -.4, -3), (9, 1, 6))
+    for x in (-4, -2, 0, 2, 4):
+        basket.box(steel, (x, 1.6, -6), (1, 5, .8))
+        basket.box(enamel(PAPER, 0), (x, 5, -6.2), (1.2, 2, 1), top=(.4, 1))
+    for s, _ in SIDES:
+        for z in (-4.4, -2.4):
+            basket.box(steel, (s * 4.4, 1.6, z), (.8, 5, 1))
+        basket.box(steel, (s * 4.4, 3.4, -3), (1, 1, 6))
+    basket.part("coals", (0, 1.4, -3)).box(lit(SAP, .06, .25), (0, 0, 0), (7.6, 3, 5), top=(.8, .8))
+    m.anchor("crown", fork, (0, 5, 0), 7)
+    m.anchor("back", pack, (0, 0, 3), 7)
+    m.anchor("side", frame, (2.4, 9, -7), 6)
+    m.anchor("side", frame, (-2.4, 9, -7), 6)
 
 
 @model
 def cindermage(m):
-    """Bellows-Wight: a forge bellows that got up on its own fire-tongs. It has to breathe in first."""
-    board, hide, irons = wood(OAK, 3.4, True), leather(OXHIDE, False), iron(.3)
-    body = m.part("body", (0, 14.6, 1), (.16, 0, 0))
-    back = body.part("under", (0, 0, -6))
-    back.box(board, (0, -.6, 7.4), (14.4, 1.5, 15), top=(1, 1), axis=2)
-    back.box(board, (0, -.6, -1.4), (9, 1.5, 4), axis=2)
-    back.box(board, (0, -.4, 17.6), (3, 1.4, 6.4), axis=2)
-    back.box(irons, (0, -1.5, 7), (10, .8, 1.8))
-    lid = body.part("lid", (0, 0, -6), (.30, 0, 0))
-    lid.box(board, (0, 1, 7.4), (14.4, 1.5, 15), axis=2)
-    lid.box(board, (0, 1, -1), (9, 1.5, 3), axis=2)
-    lid.box(board, (0, 1, 17.6), (3, 1.4, 6.4), axis=2)
-    lid.box(irons, (0, 2, 4.4), (12.6, .8, 1.8))
-    lid.box(irons, (0, 2, 12), (13.6, .8, 1.8))
-    # The valve in the lid is a leather flap over a round hole. It watches through it.
-    lid.lathe(bronze(.3), (0, 1.6, 7.9), [(.9, 3.3), (0, 3.6)], n=8, caps="u")
-    lid.lathe(lit(FIRE, .02, .3), (0, 1.75, 7.9), [(1, 2.2), (.9, 2.2)], n=8, caps="u")
-    flap = lid.part("flap", (0, 2.7, 10.4), (.35, 0, 0))
-    flap.box(hide, (0, .2, -2.4), (4.8, .5, 5))
-    for i in range(3):
-        fold = body.part("fold%d" % i, (0, 0, -6), (.06 + i * .09, 0, 0))
-        fold.box(leather(OXHIDE, False), (0, .3, 7.6), (13.2, 1.7, 14.4), top=(1.06, 1.03), foot=(.84, .9))
-    throat = body.part("throat", (0, .3, -8))
-    throat.box(irons, (0, 0, .6), (6.4, 4, 3.4), top=(.9, 1))
-    throat.lathe(irons, (0, 0, 0), [(3, 2.3), (-6, 1.4), (-6.6, 2), (-7.6, 2)], n=8, rot=(-PI / 2, 0, 0), inside=dark())
-    for s, _ in SIDES:
-        throat.box(lit(FIRE, .02, .66), (s * 3.25, .9, -.2), (.3, 1.5, 1.7), rot=(.2, 0, 0))
-        throat.box(lit(FIRE, .02, .66), (s * 1.9, 1.2, -1.2), (1.5, 1.2, .3), rot=(0, 0, s * -.3))
-    glow = throat.part("mouth", (0, 0, -7.7))
-    glow.box(lit(FIRE, .05, .5), (0, 0, 0), (2.4, 2.4, .3), rot=(0, 0, PI / 4))
+    """Feed Me: one of those litter bins in the shape of a frog. It took the invitation seriously."""
+    m.fire = (255, 150, 70)
+    skin, belly, root = enamel(POWDER, .26), enamel(CREAM, .2), limb(SAPWOOD)
+    body = m.part("body", (0, 5, 1))
+    body.box(skin, (0, 3, 1), (13, 9, 12), top=(1.08, 1.05), foot=(.8, .8))
+    body.box(belly, (0, 2.4, -5), (10, 8, 2), foot=(.8, 1), ink=printed(
+        ["..........", "...g..g...", "..gg..gg..", ".ggg..ggg.", "..g....g..", "..gggggg..", "...gggg..."], {"g": "#47887a"}))
+    body.box(metal(), (0, 7.8, 0), (15, 1.4, 14.4))
+    body.box(meat(rib=2), (0, 8.4, .4), (11, 1, 10), skip="d")
+    body.box(lit(SAP, .10, .25), (0, 9, 1.6), (8, 1, 6), top=(.8, .8))
+    sac = body.part("sac", (0, 4.4, -5))
+    sac.lathe(membrane(ORANGE), (0, 0, 0), [(4.6, 1.4), (3.6, 3.2), (2, 4), (0, 3.4)], n=8, caps="u", rot=(PI / 2, 0, 0), sx=1.25, sz=.95)
+    tongue = body.part("tongue", (0, 9, 2))
+    tongue.box(meat(wet=.4), (0, .2, -3), (5, 1.4, 7))
+    tongue.box(meat(wet=.4), (0, .6, -7), (6, 2, 3))
+    head = body.part("head", (0, 8.6, 6), (-.42, 0, 0))
+    head.box(skin, (0, 3, -6.4), (15, 5, 14), top=(.8, .84))
+    head.box(metal(), (0, .4, -6.6), (15.4, 1.2, 14.6))
+    head.box(meat(rib=2, axis="z"), (0, -.3, -6), (12, .8, 12), skip="u")
     for s, n in SIDES:
-        leg = m.part("leg" + n, (s * 4.6, 14.6, 2.4), (.55, 0, s * -.06))
-        leg.box(irons, (0, -3.6, 0), (1.7, 8.4, 1.9))
-        leg.lathe(irons, (0, 0, 0), [(1.2, 2), (-1.2, 2)], n=6, caps="ud", rot=(0, 0, PI / 2))
-        shin = leg.part("shin" + n, (0, -7.6, 0), (-1.05, 0, 0))
-        shin.box(irons, (0, -3.6, 0), (1.4, 8, 1.6))
-        shin.lathe(irons, (0, 0, 0), [(1, 1.5), (-1, 1.5)], n=6, caps="ud", rot=(0, 0, PI / 2))
-        foot = shin.part("foot" + n, (0, -7.4, 0), (.5, 0, 0))
-        for k in (-1, 1):
-            foot.box(irons, (k * 1.2, -.2, -2), (1.1, 1.3, 5.6), rot=(.08, k * -.28, 0), top=(.8, 1))
-        foot.box(irons, (0, -.2, 1.4), (1.2, 1.2, 3))
-    m.anchor("crown", lid, (0, 2, 4), 7)
-    m.anchor("back", lid, (0, 0, 15), 10)
-    m.anchor("side", body, (7, 1, 2), 8)
-    m.anchor("side", body, (-7, 1, 2), 8)
+        head.box(root, (s * 4.6, 5.8, -8), (6, 3, 6), top=(.8, .8))
+        eye = head.part("eye" + n, (s * 4.6, 7.4, -8))
+        eye.box(belly, (0, .6, 0), (5, 5, 5), top=(.7, .7))
+        eye.box(lit(SAP, .04, .5), (0, .6, -2.4), (4, 3, 1))
+        eye.box(hollow("#1c0d08"), (0, .6, -3), (3, 1, .4))
+        lid = eye.part("lid" + n, (0, 2.6, 1))
+        lid.box(skin, (0, 0, -1), (5.4, 1.4, 5.4))
+        for x in (1.4, 4.2):
+            head.box(enamel(PAPER, 0), (s * x, -.8, -13), (1.6, 2, 1), foot=(.4, 1))
+        thigh, shin, foot = leg(m, "H" + n, (s * 6.6, 8, 5), 8, 8, 1.4, 1, 1, s * -.25)
+        thigh.box(root, (s * .8, -3.6, 0), (5, 10, 6), top=(.8, .9), foot=(.7, .7))
+        thigh.box(skin, (s * 1.6, -3, .6), (5, 7, 5), top=(.8, .8), foot=(.8, .8))
+        shin.rope(root, [(s * .6, 0, 0), (s * .4, -4, .4), (0, -8, 0)], 1.8, .7)
+        toes(foot, root, 6, 3, 1.2, .5)
+        up, low, hand = leg(m, "F" + n, (s * 5.6, 6.4, -4), 4, 4, -2, 1, -1, s * -.3)
+        up.box(root, (0, -1.6, 0), (3.6, 5, 3.6))
+        low.box(root, (0, -1.8, 0), (3, 5, 3))
+        toes(hand, root, 3.6, 3, .9)
+    m.anchor("crown", head, (0, 5.4, -7), 8)
+    m.anchor("back", body, (0, 4, 7), 9)
+    m.anchor("side", body, (7, 4, 1), 6)
+    m.anchor("side", body, (-7, 4, 1), 6)
 
 
 @model
 def slagbomb(m):
-    """Bad Pour: a bell that would not set. The shoulder came out well enough; the rest is still deciding."""
-    good, crust, hot = bronze(.10, wear=1), slag(.5, 5, .06), coals(.02, .3)
-    skirt = m.part("skirt", (0, 0, 0))
-    skirt.lathe(crust, (0, 0, 1), [(5.4, 6.4), (2.6, 8.6), (.4, 10.4), (0, 10.4)], n=8, sz=1.1)
-    skirt.lathe(hot, (0, 0, 1), [(.9, 10.4), (.05, 11.6)], n=8, sz=1.1)
-    for i, (a, r, w, h) in enumerate([(.3, 9.4, 6, 3.6), (1.3, 10, 5, 2.8), (2.2, 9, 6.6, 4.4), (3.3, 10.4, 5.4, 3), (4.2, 9.2, 6, 4), (5.3, 9.8, 5, 3)]):
-        drip = m.part("toe%d" % i, (-math.sin(a) * r, 0, 1 - math.cos(a) * r), (0, a, 0))
-        drip.box(crust, (0, h * .4, .8), (w, h, 5.4), top=(.6, .55))
-        drip.box(hot, (0, .5, -1.4), (w * .7, 1, 2.6), top=(.8, .8))
-    bell = m.part("bell", (0, 4.2, 1), (.10, 0, .34))
-    bell.lathe(good, (0, 0, 0), [(11.6, 1.6), (11.2, 3.4), (9.4, 5), (5, 5.7), (1.4, 6.7)], n=8, caps="u")
-    bell.lathe(slag(.5, 5, .07), (0, 0, 0), [(1.4, 6.7), (-1.4, 8), (-3, 8.8)], n=8)
-    bell.lathe(bronze(.05, BRIGHT), (0, 0, 0), [(8.4, 5.6), (7.4, 5.8)], n=8, caps="ud")
-    bell.rope(bronze(.1), [(-1.6, 11.4, 0), (-1.8, 13.6, 0), (0, 14.4, 0), (1.8, 13.6, 0), (1.6, 11.4, 0)], .8)
-    # Two blowholes and a split, which is as much of a face as it managed.
-    for x, y, z, w in ((-2.4, 5.8, -5.5, 2.3), (2.5, 4.6, -6, 1.7)):
-        bell.box(iron(.3), (x, y, z), (w + 1.1, w + .9, .8), rot=(0, x * -.14, .3))
-        bell.box(lit(FIRE, .03, .5), (x, y, z - .35), (w, w - .2, .4), rot=(0, x * -.14, .3))
-    split = bell.part("split", (.2, 1.2, -6.9), (-.2, 0, 0))
-    split.box(lit(FIRE, .05, .4), (-1.4, .4, 0), (3.4, 1, .6), rot=(0, 0, .3))
-    split.box(lit(FIRE, .05, .4), (1.6, .3, 0), (3.6, .9, .6), rot=(0, 0, -.4))
-    split.box(lit(FIRE, .05, .3), (-2.4, -1, -.1), (.9, 2.6, .5))
-    split.box(lit(FIRE, .05, .3), (1.9, -1.5, -.1), (.8, 3.4, .5))
-    blister = bell.part("blister", (4.4, 7, 2.4))
-    # Skinned over, and thin where it is about to go.
-    blister.lathe(slag(1.1, 2.6, .09), (0, 0, 0), [(2.2, .5), (1.6, 1.7), (0, 2.4), (-1.6, 1.7), (-2.2, .5)], n=8, caps="ud")
-    blister.box(hot, (.9, .5, -.9), (2.4, 2, 2.4), rot=(.3, .7, .2), top=(.6, .6), foot=(.6, .6))
-    m.part("pool", (0, .25, 0)).box(pool(FIRE, True), (0, 0, 0), (34, 0, 34), skip="nswed")
-    m.anchor("crown", bell, (0, 13, 0), 7)
-    m.anchor("back", bell, (0, 5, 6), 9)
-    m.anchor("side", bell, (6, 6, 0), 8)
-    m.anchor("side", bell, (-6, 6, 0), 8)
+    """Do Not Puncture: a battery put out with the bins. Something soft moved in, and it has been charging ever since."""
+    m.fire = (255, 160, 60)
+    slug, case, top = meat(SLIME, .3), enamel(TUB, .2), enamel(PITCH, .2)
+    for i, (z, w, h) in enumerate(((-7, 8, 4), (-1.6, 11, 4), (4, 10, 4), (9, 6, 3))):
+        s = m.part("slug%d" % i, (0, 0, z))
+        s.box(slug, (0, h / 2, 0), (w, h, 6.4), top=(.75, 1), foot=(1.1, 1))
+        for x in range(-1, 2):
+            s.box(meat(), (x * w * .4, .5, 0), (w * .22, 1, 7), axis=2)
+    head = m.part("head", (0, 3, -9), (-.2, 0, 0))
+    head.box(slug, (0, 1, -1.6), (7, 5, 6), top=(.8, .8))
+    head.box(hollow(), (0, -.4, -4.7), (4, 1, .4))
+    for s, n in SIDES:
+        stalk = head.part("stalk" + n, (s * 2, 3, -3), (.35, 0, s * .25))
+        stalk.rope(slug, [(0, 0, 0), (0, 3, 0), (0, 6, -.6)], .9, .8)
+        term = stalk.part("term" + n, (0, 6.6, -.6))
+        term.box(metal(), (0, 0, 0), (3, 3, 3))
+        key = {"w": "#fff0d8"}
+        term.box(lit(BLOOD if s < 0 else WATER, .04, .4), (0, 0, -1.4), (3, 3, 1), ink=printed([".w.", "www", ".w."] if s < 0 else ["...", "www", "..."], key, glow="w"))
+    cell = m.part("cell", (0, 3, 2.4), (-.10, 0, 0))
+    rows = ["r.........r", "rr.wwwww.rr", "rr.w.w.w.rr", "rr.wwwww.rr", "r.........r"]
+    cell.box(case, (0, 1.4, 0), (11, 3, 10), foot=(.9, .9))
+    cell.box(enamel(ORANGE, .2), (0, 6, 0), (13, 7, 11.6), top=(.96, .96))
+    cell.box(case, (0, 6, -6), (9, 5, 1), ink=printed(["....k....", "...kk....", "..kkkkk..", "....kk...", "....k...."], {"k": "#c93526"}))
+    cell.box(case, (0, 10.6, 0), (11, 3, 10), top=(.9, .9))
+    cell.box(top, (0, 12.4, 0), (10, 1.4, 9))
+    for s, _ in SIDES:
+        cell.box(metal(), (s * 3, 14, 0), (3, 2, 3))
+        cell.box(case, (s * 6.6, 6, 0), (1, 5, 9), ink=printed([], {}))
+    # What it has been keeping in.
+    split = cell.part("split", (0, 6, 0))
+    for x, y, z, w, h, d in ((0, 2.9, 0, 13.6, 1, 12), (0, -3.6, 0, 12.6, 1, 11.4), (-3.4, 0, -.2, 1, 9, 12.8), (4, 0, .2, 1, 9, 12.6), (0, 0, 2.4, 13.8, 9, 1)):
+        split.box(lit(SAP, .03, .4), (x, y, z), (w, h, d))
+    m.part("pool", (0, .3, 0)).box(lit(SAP, 0, .1), (0, 0, 0), (22, 0, 22), skip="nswed", ink=lambda s, c, a, e: (
+        c, (np.hypot(s.x - 11, s.y - 11) < 7 + 5 * s.speck(4, 3)), (np.hypot(s.x - 11, s.y - 11) < 7 + 5 * s.speck(4, 3))))
+    m.anchor("crown", cell, (0, 13, 0), 7)
+    m.anchor("back", cell, (0, 6, 6), 8)
+    m.anchor("side", cell, (6.6, 6, 0), 7)
+    m.anchor("side", cell, (-6.6, 6, 0), 7)
 
 
 @model
 def forge_golem(m):
-    """Mould-Man: a casting flask in the shape of a man, strapped shut. The man inside has set, and is knocking."""
-    shell, strap, cast = clay(LOAM, cell=8, soot=.4, heat=.22), iron(.4), bronze(.06, BRONZE, 1, .16)
-    fin = bronze(0, BRIGHT)
+    """Supervised Play: a climbing frame in the shape of a great ape, and the hedge that grew up inside it and took the hint."""
+    m.fire = (255, 120, 60)
+    hedge, dark_, root = leafy(AUTUMN, .86), leafy(AUTUMN[:5], .9), limb()
+    bars = [enamel(c, .22) for c in (SIGNAL, POWDER, HAZARD)]
+    knob = metal(STEEL)
 
-    def girdle(p, y, w, d, t=1.6):
-        for z in (-1, 1):
-            p.box(strap, (0, y, z * (d / 2 + .25)), (w + 1.4, t, .9))
-        for x in (-1, 1):
-            p.box(strap, (x * (w / 2 + .25), y, 0), (.9, t, d + .6))
-    hips = m.part("hips", (0, 13, 1))
-    hips.box(shell, (0, 1, 0), (15, 5.6, 10.4), foot=(.86, .9))
-    girdle(hips, 1.4, 15, 10.4)
-    body = hips.part("body", (0, 3.4, 0), (.10, 0, 0))
-    # The casting.
-    body.box(cast, (0, 8.6, -.6), (15, 17, 7.4), top=(1.1, 1), foot=(.8, .9))
-    body.box(fin, (0, 9, -4.6), (.6, 16, 1))
-    for y in (5, 9.4, 13.8):
-        body.box(cast, (0, y, -4.5), (10.6, 2.4, 1.1), top=(.9, 1))
-    # The back half of the flask, which it wears like a door.
-    body.box(shell, (0, 9.4, 4.4), (21.4, 20, 5.6), top=(.94, 1), foot=(.9, 1))
-    for y in (3.4, 15):
-        body.box(strap, (0, y, 7.4), (22, 1.7, .9))
-        for s in (-1, 1):
-            body.box(strap, (s * 11, y, 4.6), (.9, 1.7, 6.2))
-            body.box(strap, (s * 11.7, y, 1.4), (1.8, 3, 1.8))
-    cope = body.part("cope", (-10.4, 0, 1.6))
-    # A corner went the last time it hit something.
-    cope.box(shell, (6.2, 9.4, -3.6), (12.8, 20, 5.6), top=(.96, .96), foot=(.9, .9))
-    cope.box(shell, (16.6, 4.4, -3.6), (8.8, 9.6, 5.6), top=(.9, .96), foot=(.8, .9))
-    cope.box(shell, (13.8, 10.8, -3.6), (4.4, 5.6, 5.4), top=(.5, .96), lean=(-1, 0))
-    cope.box(shell, (18.8, 18, -3.4), (4.4, 3, 5.4), foot=(.6, .9), lean=(0, 0))
-    cope.box(shell, (6.4, 9.6, -6.8), (9, 13.4, 1.4), top=(.86, .7), foot=(.9, .7))
-    for y in (3.4, 15):
-        cope.box(strap, (10.4, y, -6.8), (22, 1.7, 1.1))
-        for s in (0, 1):
-            cope.box(strap, (s * 21.2 - .2, y, -3.6), (.9, 1.7, 6))
-    for y in (3.4, 15):
-        cope.box(wood(OAK), (21.4, y, -.4), (2, 1.4, 4.4), foot=(1, .5))
-    cope.box(lit(FIRE, .03, .25), (5.2, 11.4, -7.5), (.8, 5.4, .4), rot=(0, 0, .3))
-    cope.box(lit(FIRE, .03, .25), (6.6, 7.4, -7.5), (.7, 3.8, .4), rot=(0, 0, -.5))
-    head = body.part("head", (0, 18.6, -1.6), (-.06, 0, 0))
-    head.box(cast, (0, 2.4, 0), (7, 6.6, 6.6), top=(.86, .86), ink=art(
-        ["..............", "..............", "..............", ".kkkkk..kkkkk.", ".kyYyk..kyYyk.", ".kkkkk..kkkkk.", "..............", "..............", "....kkkkkk...."],
-        {"k": "#1f150e", "y": "#e8743b", "Y": "#fff6cf"}, glow="yY"))
-    head.box(fin, (0, 6, -.2), (.6, 1, 6))
-    head.box(cast, (0, 1.6, -3.7), (1.5, 2.2, 1.2), top=(.6, .5))
-    mask = head.part("mask", (0, 0, 0))
-    mask.box(shell, (0, 2.6, .4), (9.4, 8, 8.2), top=(.82, .82), ink=art(
-        [".kkkkkk....kkkkkk.", ".kyyYYk....kYYyyk.", ".kkkkkk....kkkkkk."], {"k": "#1a0d08", "y": "#e8743b", "Y": "#fbd873"}, at=(0, 5), glow="yY"))
-    mask.box(strap, (0, .4, .4), (10, 1.5, 9.4))
-    # Pouring cup and riser. This is where they filled it.
-    mask.lathe(shell, (-1, 6, .6), [(4.4, 3.8), (0, 2)], n=8, inside=lit(FIRE, .02, .2))
-    mask.lathe(shell, (3, 5.6, 1.6), [(2.6, 1.3), (0, 1.3)], n=6, inside=lit(FIRE, .02, .2))
+    def rail(p, k, pts, r=.9):
+        p.rope(bars[k % 3], pts, r)
+        for q in (pts[0], pts[-1]):
+            p.box(knob, q, (2.4, 2.4, 2.4))
+
     for s, n in SIDES:
-        arm = body.part("arm" + n, (s * 12, 15.6, 0), (0, 0, s * -.10))
-        arm.box(cast, (s * 1.6, -6.4, 0), (5.4, 15.4, 5.4))
-        arm.box(cast, (s * 1.6, -16.8, -.4), (7.6, 8, 7.4), top=(.86, .86))
-        for k in range(3):
-            arm.box(fin, (s * 1.6 + (k - 1) * 2.4, -19, -4.2), (.5, 3, .7))
-        cuff = arm.part("cuff" + n, (s * 1.6, 0, 0))
-        fist = arm.part("fist" + n, (s * 1.6, -10, 0))
-        if s < 0:
-            cuff.box(shell, (0, -3, 0), (9.4, 13, 10), top=(.9, .9))
-            girdle(cuff, .8, 9, 9.4)
-            girdle(cuff, -7, 9.2, 9.8)
-            fist.box(shell, (0, -5, -.2), (11, 11.4, 11.6), top=(.86, .86))
-            girdle(fist, -4.6, 10.6, 11, 2)
-            fist.box(lit(FIRE, .02, .2), (1.4, -7.4, -6.1), (.7, 4, .4), rot=(0, 0, .4))
-        else:
-            # This arm is nearly out already.
-            cuff.box(shell, (0, .8, 0), (9.4, 6.4, 10), top=(.9, .9), foot=(1, .96))
-            cuff.box(shell, (1.6, -4, 1.4), (6, 5, 6.6), foot=(.5, .6))
-            girdle(cuff, .8, 9, 9.4)
-            fist.box(shell, (.6, -8.4, 1), (9.6, 4, 9), top=(1, .8))
-        leg = m.part("leg" + n, (s * 4.4, 13.2, 1.4))
-        leg.box(cast, (0, -4, 0), (4.6, 8, 5))
-        leg.box(shell, (0, -8.4, -.4), (7.8, 9.6, 9.4), top=(.86, .8))
-        girdle(leg, -8.4, 7.2, 8.6)
-    m.anchor("crown", head, (0, 7, 0), 10)
-    m.anchor("back", body, (0, 10, 7.4), 18)
-    m.anchor("side", body, (13, 18, 0), 11)
-    m.anchor("side", body, (-13, 18, 0), 11)
+        thigh, shin, foot = leg(m, "L" + n, (s * 5.4, 15, 6), 7, 7, 0, 2, 1, s * -.2)
+        thigh.box(hedge, (0, -3, 0), (8, 9, 8), foot=(.75, .75))
+        shin.box(root, (0, -3, 0), (4, 8, 4), foot=(.8, .8))
+        shin.box(dark_, (0, -1.6, 0), (6, 5, 6), foot=(.7, .7))
+        toes(foot, root, 6, 3, 1.4, .5, 2)
+    torso = m.part("torso", (0, 14, 6))
+    torso.box(dark_, (0, 4, -1), (13, 11, 11), foot=(.8, .9))
+    chest = torso.part("chest", (0, 9, -2), (.5, 0, 0))
+    chest.box(hedge, (0, 6.4, 0), (20, 13, 14), top=(.84, .84), foot=(.72, .8))
+    chest.box(meat(), (0, 3.4, -7), (6, 7, 1))
+    for k in range(3):
+        chest.rope(root, [(-5.6, 7.4 - k * 2.6, -6.6), (0, 6 - k * 2.6, -8), (5.6, 7.4 - k * 2.6, -6.6)], .8)
+    for x, y, z, r in ((-6, 13, 3, .3), (5, 13.4, 1, -.2), (0, 13.6, 5, 0), (-9.6, 8, 5, 1.2), (9.8, 7, 4, -1.2)):
+        chest.sheet(tuft(AUTUMN), (x, y, z), (9, 7), rot=(0, x * .2, r))
+    bloom = chest.part("bloom", (0, 6, 0))
+    for x, y, z in ((-8, 5, -5), (7, 6, -4), (-4, 7.4, 2), (5, 7, 5), (9.4, 1, 0), (-9.6, 0, 1), (3, 2, -7.4)):
+        bloom.box(lit(BLOOD, .04, .4), (x, y, z), (3, 3, 3), rot=(x, y, 0))
+        bloom.rope(root, [(x, y, z), (x * 1.24, y * 1.3 + 2, z * 1.3)], .6, .3)
+    head = chest.part("head", (0, 11, -6.4), (-.42, 0, 0))
+    head.box(hedge, (0, 2.6, -2), (10, 10, 9), top=(.7, .8))
+    head.box(root, (0, 4.6, -6.6), (9, 2.4, 2.8), foot=(1, .8))
+    head.box(root, (0, -.6, -6.6), (7, 5, 3), foot=(.9, .8))
+    head.box(hollow(), (0, 2, -6.4), (7, 2.6, 1))
+    for s, n in SIDES:
+        head.part("eye" + n, (s * 2, 2, -7.4)).box(lit(BLOOD, .05, .6), (0, 0, 0), (2, 2, .8))
+        for x in (1, 2.6):
+            head.box(enamel(PAPER, 0), (s * x, -2, -8), (1.2, 2.2, 1), top=(.4, 1))
+    jaw = head.part("jaw", (0, -2, -4))
+    jaw.box(root, (0, -1.4, -2.2), (7.6, 2, 5), foot=(.8, .8))
+    for s, n in SIDES:
+        arm, fore, fist = leg(m, "A" + n, (s * 12, 31, -5), 14, 14, -2, 4, -1, s * -.12)
+        arm.box(hedge, (0, -3, 0), (9, 14, 9), foot=(.7, .7), top=(.85, .85))
+        arm.sheet(tuft(AUTUMN), (s * 3.4, 1, 0), (9, 9), rot=(0, PI / 2, .3))
+        arm.rope(root, [(0, -6, 0), (0, -13.6, 0)], 2.2, .8)
+        fore.box(root, (0, -4.4, 0), (5, 11, 5), foot=(1.1, 1.1), top=(.8, .8))
+        fore.box(hedge, (0, -5, .6), (8, 9, 8), foot=(.9, .9), top=(.7, .7))
+        fist.box(root, (0, -.6, 0), (8, 6, 8), top=(.8, .8))
+        for k in range(-1, 2):
+            fist.box(limb(knots=.3), (k * 2.6, -2, -4), (2.2, 3.6, 2.4))
+        cuff = arm.part("cuff" + n, (0, 0, 0))
+        for k, y in enumerate((-1.4, -6.4)):
+            r = 5.4 - k * .8
+            rail(cuff, k, [(-r, y, -r), (r, y, -r), (r, y, r), (-r, y, r), (-r, y, -r)], .7)
+        for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            rail(cuff, 2, [(x * 5.6, 1, z * 5.6), (x * 4.6, -8, z * 4.6)], .7)
+        band = fore.part("band" + n, (0, 0, 0))
+        for k, y in enumerate((-2, -8)):
+            rail(band, k + 1, [(-4.8, y, -4.8), (4.8, y, -4.8), (4.8, y, 4.8), (-4.8, y, 4.8), (-4.8, y, -4.8)], .7)
+    cage = chest.part("cageF", (0, 0, 0))
+    for k, x in enumerate((-9.4, -3.2, 3.2, 9.4)):
+        rail(cage, k, [(x * .8, -1, -7.4), (x * 1.04, 6, -8.6), (x * .9, 13.6, -7.4)])
+    rail(cage, 0, [(-10.2, 5, -8.4), (10.2, 5, -8.4)])
+    rail(cage, 1, [(-9.4, 11.4, -7.8), (9.4, 11.4, -7.8)])
+    cage = chest.part("cageB", (0, 0, 0))
+    for k, x in enumerate((-9.4, 0, 9.4)):
+        rail(cage, k + 1, [(x * .8, -2, 7), (x * 1.04, 6, 8.4), (x * .9, 13.6, 7.2)])
+    rail(cage, 2, [(-10.2, 4, 8.2), (10.2, 4, 8.2)])
+    rail(cage, 0, [(-9.4, 10.4, 7.8), (9.4, 10.4, 7.8)])
+    cage = chest.part("cageT", (0, 0, 0))
+    for s, _ in SIDES:
+        rail(cage, 2, [(s * 8.4, 13.8, -7.4), (s * 8.4, 15, 0), (s * 8.4, 13.8, 7.2)])
+        rail(cage, 1, [(s * 10.6, 5, -8.4), (s * 11, 5, 0), (s * 10.6, 5, 8.2)])
+    rail(cage, 0, [(-8.4, 15, 1), (8.4, 15, 1)])
+    m.anchor("crown", head, (0, 7.4, -2), 9)
+    m.anchor("back", chest, (0, 7, 7), 12)
+    m.anchor("side", chest, (9.6, 8, 0), 9)
+    m.anchor("side", chest, (-9.6, 8, 0), 9)
 
 
 @model
 def flamecaller(m):
-    """Tapster: a pot-bellied furnace with a spigot, on its rounds. What it has on tap is Clinkers."""
-    lag, hoop, pipe = clay(cell=6, soot=.3, heat=.2), iron(.35), iron(.5)
-    belly = m.part("belly", (0, 14, 0))
-    belly.lathe(lag, (0, 0, 0), [(11.6, 3.4), (10, 6.6), (5, 8.7), (-1, 9), (-5, 7.6), (-7, 5)], n=8, caps="d")
-    for y, r in ((8.6, 7.6), (2, 9.1), (-4.4, 8)):
-        belly.lathe(hoop, (0, 0, 0), [(y + .8, r), (y - .8, r + .15)], n=8, caps="ud")
-    belly.box(hoop, (0, 4.6, -8.3), (8.6, 8, 1.6))
-    door = belly.part("door", (-3.4, 4.6, -9.2))
-    door.box(iron(.2), (3.4, 0, -.2), (6.8, 6.2, 1), ink=art(
-        ["..............", ".kkkk....kkkk.", ".kyYk....kYyk.", ".kkkk....kkkk.", "..............", "..............", ".k.k.k.k.k.k..", ".y.y.y.y.y.y..", ".y.y.y.y.y.y..", ".k.k.k.k.k.k.."],
-        {"k": "#140c08", "y": "#e8743b", "Y": "#fbd873"}, glow="yY"))
-    door.box(iron(.2), (.2, 0, -.4), (1, 5.4, 1.2))
-    belly.box(lit(FIRE, .05, .35), (0, 4.6, -8.6), (6.6, 6, 1.1))
-    tap = belly.part("tap", (0, -2.4, -8.6))
-    tap.lathe(bronze(.1, BRIGHT), (0, 0, 0), [(1, 1.9), (0, 1.5), (-5, 1.2)], n=6, rot=(-PI / 2, 0, 0), caps="ud")
-    tap.box(bronze(.1, BRIGHT), (0, -1.6, -4.6), (2, 3, 2))
-    key = tap.part("key", (0, 1, -3))
-    key.box(bronze(.1, BRIGHT), (0, 1, 0), (.9, 2.4, .9))
-    key.box(bronze(.1, BRIGHT), (0, 2.4, 0), (4.6, 1.1, 1.1))
-    pour = tap.part("pour", (0, -3, -4.6))
-    pour.box(lit(FIRE, .05, .5), (0, -4, 0), (1.5, 8.4, 1.5), foot=(1.5, 1.5))
-    neck = belly.part("neck", (0, 11, 0))
-    neck.lathe(pipe, (0, 0, 0), [(8, 2.5), (0, 3)], n=6)
-    neck.lathe(hoop, (0, 0, 0), [(5, 2.9), (3.8, 2.9)], n=6, caps="ud")
-    cap = neck.part("cap", (0, 9.6, 0))
-    cap.lathe(pipe, (0, 0, 0), [(3, .8), (0, 5), (-.7, 5)], n=8, caps="u")
+    """Your Call Is Important: the filing cabinet and screen of a help desk. All three drawers are comb now."""
+    m.fire = (255, 190, 70)
+    paint, dark_, root = enamel(CREAM, .24), enamel(PITCH, .1), limb()
+    box = m.part("box", (0, 11, 0))
+    box.box(paint, (0, 8, 1), (12, 16, 9))
+    box.box(hollow(), (0, 8, -3.6), (11, 15, .4), skip="s")
+    box.box(paint, (0, .3, -4), (12, 1, 1))
+    box.box(paint, (0, 15.7, -4), (12, 1, 1))
+    for s, _ in SIDES:
+        box.box(paint, (s * 5.6, 8, -4), (1, 16, 1))
+    # Wax has come through the seams at the back.
+    box.box(comb(.4), (0, 8, 5.7), (8, 12, 1), top=(.6, 1), foot=(.8, 1))
     for i in range(3):
-        a = i * 2 * PI / 3
-        cap.box(hoop, (math.sin(a) * 2.4, -1.4, math.cos(a) * 2.4), (.7, 2.8, .7))
-    neck.lathe(lit(FIRE, .02, .3), (0, 7.4, 0), [(.1, 2.2), (0, 2.2)], n=6, caps="u")
+        d = box.part("drawer%d" % i, (0, 3.1 + i * 5, -4))
+        d.box(paint, (0, 0, -.4), (10, 4.4, 1), ink=printed(["..........", "...wwww...", "...wkkw...", ".........."], {"w": "#ffffff", "k": "#447590"}))
+        d.box(metal(), (0, -1.4, -1.4), (4, 1, 1))
+        d.box(comb(.8), (0, -.2, 3.4), (9, 3.4, 7), skip="n")
+        d.box(lit(WAX, .05, .3), (0, 1.2, 3.4), (7, 1, 5), top=(.8, .8))
+        drip = d.part("drip%d" % i, (-3 + i * 3, -2, -.6))
+        drip.box(lit(WAX, .02, .3), (0, -1.4, 0), (1.4, 3, 1), foot=(.5, .5))
+    screen = box.part("screen", (0, 16, 0))
+    screen.box(meat(rib=2), (0, .8, 1), (4, 2, 4))
+    screen.box(paint, (0, 5, 1), (11, 7, 7), top=(.92, .9))
+    screen.box(dark_, (0, 5, -2.8), (9, 6, 1))
+    g = {"g": "#b8f0a0", "G": "#f4fcb4", "k": "#12201a"}
+    face = screen.part("face", (0, 5, -3.4))
+    face.box(dark_, (0, 0, 0), (8, 5, .4), ink=printed(["kkkkkkkk", "kGgkkgGk", "kGgkkgGk", "kkkkkkkk", "kggggggk"], g, glow="gG"))
     for s, n in SIDES:
-        arm = belly.part("arm" + n, (s * 8.2, 7, 0), (-.5, 0, s * -.28))
-        arm.lathe(hoop, (0, 0, 0), [(2, 2.6), (-2, 2.6)], n=6, caps="ud", rot=(0, 0, PI / 2))
-        arm.box(pipe, (s * .6, -4, 0), (2.8, 8.4, 2.8))
-        fore = arm.part("fore" + n, (s * .6, -8, 0), (-.8, 0, 0))
-        fore.box(pipe, (0, -3, 0), (2.4, 7, 2.4))
-        fore.box(leather(HIDE, soot=.2), (0, -6.4, 0), (4.4, 4.6, 4.6))
-        if s < 0:
-            rod = fore.part("rod", (0, -6.6, 0), (1.3, 0, 0))
-            rod.box(iron(.2), (0, 4, 0), (1.1, 34, 1.1))
-            rod.box(iron(.2), (0, -13, -1.6), (1, 1.1, 4.4), rot=(.4, 0, 0))
-            rod.box(lit(FIRE, .02, .4), (0, -13.4, -3.4), (1.2, 1.3, 1.6), rot=(.4, 0, 0))
-        else:
-            jug = fore.part("jug", (0, -6.8, -1), (1.3, 0, 0))
-            jug.lathe(bronze(.2), (0, -4.6, -2), [(5, 2.2), (4, 1.8), (1, 3), (-1.6, 2.8)], n=6, caps="d", inside=lit(FIRE, .03, .3))
-            jug.box(bronze(.2), (0, -2.4, 1.2), (.9, 4, 1.6))
-        leg = m.part("leg" + n, (s * 4, 8.4, .6))
-        leg.box(pipe, (0, -3, 0), (3.2, 6.4, 3.2))
-        leg.box(iron(.4), (0, -7, -1), (5.4, 2.8, 7.6), top=(.8, .64))
-    m.anchor("crown", cap, (0, 3, 0), 7)
-    m.anchor("back", belly, (0, 3, 9), 14)
-    m.anchor("side", belly, (8.4, 8, 0), 9)
-    m.anchor("side", belly, (-8.4, 8, 0), 9)
+        feeler = screen.part("feeler" + n, (s * 3, 8, 1))
+        feeler.rope(root, [(0, 0, 0), (s * 2, 3, -1.4), (s * 3, 4, -5)], .6, .7)
+        feeler.box(lit(SAP, .03, .5), (s * 3, 4, -5.4), (1.4, 1.4, 1.4))
+        for z, k in ((-1, "F"), (1, "B")):
+            up, low, foot = leg(m, k + n, (s * 5, 12, z * 3), 9, 16, -11.5, .6, 1, -math.atan2(s * 1.1, -z))
+            up.rope(root, [(0, .6, 0), (0, -4, .6), (0, -9, 0)], 1.4, .8)
+            low.box(metal(), (0, 0, 0), (2.6, 2.6, 2.6))
+            low.rope(root, [(0, 0, 0), (0, -7, .8), (0, -16, 0)], 1.2, .4)
+            low.box(fur(FUR), (0, -3, .3), (3, 4, 3), foot=(.7, .7))
+    m.anchor("crown", screen, (0, 8.6, 1), 7)
+    m.anchor("back", box, (0, 9, 6), 9)
+    m.anchor("side", box, (6, 9, 1), 7)
+    m.anchor("side", box, (-6, 9, 1), 7)
 
 
-# ---------------------------------------------------------------- Act 3, the Belfry, Inverted
+# ---------------------------------------------------------------- the last six
 
 @model
 def voidling(m):
-    """Deathwatch Beetle: the size of a dog, and fed on bell frames. It knocks before it comes in."""
-    m.fire = (230, 180, 100)
-    shell, hide = wood(ramp("#140d0a", "#241711", "#38251a", "#523726", "#6e4d35", "#8d6a4b"), wear=1), leather(OXHIDE, False)
-    body = m.part("body", (0, 4.6, 0))
-    body.box(hide, (0, -.4, 2), (9.4, 3.6, 13), top=(.9, .9), foot=(.7, .8))
-    body.box(cloth(LINEN, fold=.2), (0, .9, 3), (8, 1, 11), axis=2)
+    """Loose Cover: something that lives under a manhole cover, and goes out in it."""
+    m.fire = (120, 220, 230)
+    pale, iron = meat(SKIN, .3), metal(STEEL)
+    ring = banded(HAZARD, PITCH, 5.5, "u", 0, .1)
 
-    def bored(s, c, a, e):
-        import numpy as np
-        if s.name in "ue":
-            for i, (x, y) in enumerate(((3, 5), (7, 12), (4, 17), (8, 21), (2, 11))):
-                if y + 1 < c.shape[0] and x + 1 < c.shape[1]:
-                    c[y:y + 2, x:x + 2] = (11, 9, 8)
-                    c[y + 1, x + 1] = (122, 92, 64)
-        return c, a, e
+    def cast(s, c, a, e):
+        """Ribs cast in it for grip, and four slots with a light under them."""
+        x, z = s.p[..., 0], s.p[..., 2]
+        d = np.hypot(x, z)
+        rib_ = (np.floor(x + 30) + np.floor(z + 30)).astype(int) % 2 == 0
+        c[rib_ & (d < 5)] = sculpt.ramp_pick(STEEL, s.shade(.4) - .02)[rib_ & (d < 5)]
+        slot = (np.abs(np.abs(x) - 2.4) < .5) & (np.abs(z) < 2.4)
+        c[slot] = rgb("#94e0e0")
+        return c, a, slot
+
+    lid = m.part("lid", (0, 6.4, 0))
+    n = len(m.faces)
+    lid.lathe(iron, (0, 0, 0), [(1.6, 6), (1.7, 0)], n=8)
+    for f in m.faces[n:]:
+        f.ink = cast
+    lid.lathe(ring, (0, 0, 0), [(1.6, 6), (1, 7.6), (0, 7.6)], n=8)
+    lid.lathe(hollow(), (0, 0, 0), [(0, 7.6), (.2, 0)], n=8)
+    lid.box(metal(), (0, 2, 4.4), (3, 1, 1))
+    body = m.part("body", (0, 4.4, 0))
+    body.box(pale, (0, 0, 0), (8, 4, 8), top=(1, 1), foot=(.7, .7))
+    body.box(meat(), (0, -1.4, .4), (5, 2, 6), foot=(.7, .7))
+    body.box(meat(rib=2), (0, 1.8, 0), (7, 1, 7))
+    for x, z in ((-2.4, -2), (2.2, -2.4), (0, .4), (-2, 2.4), (2.6, 2)):
+        body.box(lit(WATER, .05, .3), (x, 2.3, z), (1.6, 1, 1.6))
     for s, n in SIDES:
-        wing = body.part("wing" + n, (s * .4, 2, -3.4))
-        wing.box(shell, (s * 2.8, 3.4, 6), (4.6, 2.4, 10.4), top=(.6, .78), lean=(s * -.8, -.2), foot=(1.04, 1.04), axis=2)
-        wing.box(shell, (s * 2.9, .9, 6.4), (6, 3, 13.4), top=(.84, .86), lean=(s * -.4, -.2), foot=(1, .96), axis=2, ink=bored)
-        wing.box(bronze(.4), (s * .2, 4.6, 5.6), (.5, .5, 8.6))
-        fly = body.part("fly" + n, (s * 1, 1.6, -2))
-        fly.box(strands(BONE, .95), (s * 5, .1, 5), (9, 0, 12), skip="nswed", axis=2)
+        stalk = body.part("stalk" + n, (s * 1.8, -.4, -3.6), (.5, 0, s * .2))
+        stalk.rope(pale, [(0, 0, 0), (0, 2, 0)], .7)
+        stalk.box(lit(WATER, .04, .6), (0, 2.8, 0), (2, 2, 2))
+        claw = body.part("claw" + n, (s * 3.2, -1.4, -3.4), (0, s * -.3, 0))
+        claw.rope(pale, [(0, 0, 0), (s * 1.6, -.6, -2), (s * .8, -.8, -4)], .9, .9)
+        nip = claw.part("nip" + n, (s * .8, -.8, -4))
+        nip.box(enamel(HAZARD, .2), (s * .4, .8, -1.6), (2, 1.6, 4), top=(.7, .8))
+        nip.box(enamel(HAZARD, .2), (s * .4, -.8, -1.4), (1.6, 1.2, 3.4))
         for k in range(3):
-            leg = body.part("leg%s%d" % (n, k), (s * 3.6, -1.4, -2.4 + k * 4), (0, s * (.6 - k * .6), s * -.35))
-            leg.box(hide, (s * 2.4, 0, 0), (5.4, 1.3, 1.3))
-            low = leg.part("low%s%d" % (n, k), (s * 4.8, 0, 0), (0, 0, s * 1.15))
-            low.box(hide, (s * 2.2, 0, 0), (5, 1, 1))
-            low.box(bronze(.2), (s * 4.8, 0, 0), (1.4, .7, 1.8))
-    hood = body.part("hood", (0, .6, -4))
-    hood.box(shell, (0, 1, -2.4), (11.2, 5, 6.4), top=(.76, .76), lean=(0, .5), axis=0)
-    hood.box(shell, (0, 4.4, -1.8), (7.4, 2.4, 4.6), top=(.6, .7), lean=(0, .3), axis=0)
-    hood.box(shell, (0, 1.6, -5.4), (9, 2, 2.4), top=(.8, .4), lean=(0, .5), axis=0)
-    head = hood.part("head", (0, -.4, -4.6))
-    head.box(hide, (0, -.4, -1.4), (6, 3.6, 3.4), foot=(.8, .8))
-    for s, n in SIDES:
-        head.box(lit(TALLOWLIT[:3], .03, .3), (s * 2.5, .5, -2.4), (1.2, 1.2, 1.2))
-        head.box(shell, (s * 1, -2, -3), (1.1, 1.4, 1.8), foot=(.6, .6))
-        horn = head.part("horn" + n, (s * 1.8, 1.2, -2.8), (-.5, s * -.5, 0))
-        horn.box(hide, (0, 0, -2), (.8, .8, 4.4))
-        horn.box(hide, (0, .2, -5), (1.5, 1.1, 2.4))
-    m.anchor("crown", hood, (0, 5.4, -1.6), 5)
-    m.anchor("back", body, (0, 3.4, 8), 7)
-    m.anchor("side", body, (4.6, 2, 2), 5)
-    m.anchor("side", body, (-4.6, 2, 2), 5)
+            a = -s * (PI / 2 + (k - 1) * .75)
+            up, low, foot = leg(body, "%d%s" % (k, n), (s * 3.4, -.6, (k - 1) * 2.4), 4.6, 5.6, -5.6, -3.8, 1, a)
+            up.rope(pale, [(0, .4, 0), (0, -4.6, 0)], .9)
+            low.rope(pale, [(0, 0, 0), (0, -5.6, 0)], .8, .4)
+    m.anchor("crown", lid, (0, 1.6, 0), 6)
+    m.anchor("back", lid, (0, .4, 7), 5)
+    m.anchor("side", lid, (7, .6, 0), 4)
+    m.anchor("side", lid, (-7, .6, 0), 4)
 
 
 @model
 def stalker(m):
-    """Steeplejack: all arm, his own ladder on his back. He does not use the stairs."""
-    m.fire = (170, 210, 230)
-    coat, bind, irons, oak = cloth(SKYCLOTH, fold=.6, patch=.22), cloth(LINEN, fold=.3, patch=.1), iron(.3), wood(OAK)
-    body = m.part("body", (0, 19, 3), (.72, 0, 0))
-    body.box(coat, (0, 5.4, 0), (7.6, 11.4, 5.2), top=(1.2, 1.1))
-    body.box(leather(HIDE), (0, .6, 0), (7.4, 2, 5.6))
-    for x, h in ((-3, 3.4), (-1, 4), (2.6, 3)):
-        body.box(irons, (x, -1.6, 2.8), (.9, h, .9))
-    # Rope over the shoulder, in a coil he has never needed to finish.
-    for k in range(2):
-        pts = [(math.sin(a) * (6 + k * .5), 6 + math.cos(a) * (7.4 + k * .5), -math.sin(a) * .6 + (3.6 if abs(a - PI) < 9 else 0) * math.sin(a * .5) - 3.1 + k) for a in [i * PI / 5 for i in range(11)]]
-        body.rope(rope(), pts, .75)
-    ladder = body.part("ladder", (0, 6, 4), (-.42, 0, .08))
-    for s, _ in SIDES:
-        ladder.box(oak, (s * 3, 5, 0), (1.2, 34, 1.2))
-        ladder.box(irons, (s * 3, 22, -.8), (1.3, 1.3, 3))
-        ladder.box(irons, (s * 3, 21, -2), (1.3, 3, 1.1))
+    """Just Inspecting: a drain camera on its hose. It was sent down to look for blockages and it has started making them."""
+    m.fire = (160, 230, 235)
+    pipe, root = hose(ORANGE, 3), limb()
+    base = m.part("base", (0, 0, 0))
     for i in range(7):
-        ladder.box(oak, (0, -9 + i * 4.6, 0), (6, 1, 1))
-    head = body.part("head", (0, 11.4, -2.4), (-.80, 0, 0))
-    head.box(bind, (0, 1.8, -1.4), (5.4, 6, 5.8), top=(.95, .95), foot=(.7, .7))
-    head.box(leather(HIDE), (0, 2.6, -1.4), (5.8, 1, 6.2))
-    head.lathe(bronze(.1, BRIGHT), (-1, 2.6, -4.2), [(3.4, 1.4), (1.6, 1.4), (1.6, 1.8), (0, 1.8)], n=8, rot=(PI / 2, 0, 0))
-    head.lathe(lit(COLD, .03, .5), (-1, 2.6, -4.2), [(3.1, 1.3), (3, 1.3)], n=8, caps="u", rot=(PI / 2, 0, 0))
-    head.box(cloth(CASSOCK, fold=.3), (0, 5.2, -.6), (6.6, 2, 7), rot=(-.16, 0, 0), top=(.86, .86))
-    head.box(cloth(CASSOCK, fold=.3), (0, 5, -5), (5, .7, 2.2), rot=(-.1, 0, 0))
-    scarf = head.part("scarf", (1.6, -.6, 1.4), (.3, .2, 0))
-    scarf.box(cloth(CASSOCK, ragged=2), (0, -3.6, .4), (2.4, 8, .5))
-    for s, n in SIDES:
-        arm = body.part("arm" + n, (s * 5.2, 10, 0), (-1.15, 0, s * -.24))
-        arm.box(coat, (0, -5.4, 0), (3, 12.4, 3.2), foot=(.8, .8))
-        arm.box(coat, (0, -.2, 0), (4, 3.4, 4.2))
-        fore = arm.part("fore" + n, (0, -11.4, 0), (.30, 0, s * .12))
-        fore.box(bind, (0, -6, 0), (2.2, 13, 2.4))
-        for k in range(3):
-            fore.box(leather(HIDE), (0, -3 - k * 3.4, 0), (2.7, .9, 2.9))
-        hook = fore.part("hook" + n, (0, -12.6, 0))
-        hook.box(bind, (0, -.8, 0), (3, 3, 3.2))
-        hook.box(irons, (0, -3.6, -.4), (1.1, 4.6, 1.3))
-        hook.box(irons, (0, -5.6, -1.8), (1, 1.2, 3.6), rot=(.25, 0, 0))
-        hook.box(irons, (0, -4.6, -3.6), (.9, 2.8, 1), rot=(-.4, 0, 0), top=(.4, .4))
-        leg = m.part("leg" + n, (s * 2.8, 19, 3.6), (-.75, s * -.3, s * -.10))
-        leg.box(coat, (0, -4.4, 0), (3.4, 10.4, 3.8), foot=(.8, .8))
-        shin = leg.part("shin" + n, (0, -9.2, 0), (1.25, 0, 0))
-        shin.box(bind, (0, -4.6, 0), (2.3, 10, 2.5))
-        shin.box(leather(HIDE), (0, -1, -.4), (2.9, 2.8, 2.9))
-        foot = shin.part("foot" + n, (0, -9.6, 0), (-.5, 0, 0))
-        foot.box(leather(HIDE, soot=.3), (0, -1, -1.4), (3.2, 2.2, 6), top=(.85, .7))
-        foot.box(irons, (0, -2.1, -3.4), (2.6, 1, 1.2))
-    m.part("rope", (0, 24, 0)).box(rope(), (0, 90, 0), (1.3, 180, 1.3), skip="ud")
-    m.anchor("crown", head, (0, 6, -1.2), 6)
-    m.anchor("back", body, (0, 6, 5), 9)
-    m.anchor("side", body, (5.6, 11, 0), 7)
-    m.anchor("side", body, (-5.6, 11, 0), 7)
+        a = i * 2 * PI / 7
+        clod = base.part("clod%d" % i, (math.sin(a) * 6, .4, -math.cos(a) * 6), (0, -a, 0))
+        clod.box(limb(BARK) if i % 2 else enamel(TUB, .3, dirt=.5), (0, .6, 0), (4.6, 2.4, 3), rot=(.5, 0, .2 * (-1) ** i))
+    base.part("hole", (0, .25, 0)).lathe(hollow("#050406"), (0, 0, 0), [(0, 5.6), (.01, 0)], n=8)
+    at, k = m, (0, -5, 0)
+    curve = (0, -.10, -.22, -.30, -.22, .10, .42, .50, .42, .2)
+    for i, a in enumerate(curve):
+        r = 3 - .09 * i
+        at = at.part("seg%d" % i, k, (a, 0, 0))
+        at.lathe(pipe, (0, 0, 0), [(4.8, r * .97), (-.4, r)], n=6)
+        at.lathe(metal(COPPER if i % 2 else STEEL), (0, 0, 0), [(.9, r + .5), (-.7, r + .5)], n=6, caps="ud")
+        if i in (3, 5, 7):
+            # It is splitting along the outside of every bend.
+            at.box(meat(rib=2), (0, 2.6, r * .82 * (1 if i < 6 else -1) * (1 if i < 5 else -1)), (2, 3, 1))
+        k = (0, 4.6, 0)
+    head = at.part("head", k, (.75, 0, 0))
+    head.lathe(metal(), (0, 0, 0), [(0, 3), (2, 4.4), (4, 4.4)][::-1], n=8, caps="d")
+    ring = head.part("ring", (0, 4, 0))
+    ring.lathe(enamel(TUB, .15), (0, 0, 0), [(2, 4.8), (-.6, 4.8)], n=8)
+    ring.lathe(hollow(), (0, 0, 0), [(1.4, 4.6), (1.2, 0)], n=8)
+    for i in range(8):
+        a = i * PI / 4
+        ring.box(lit(WATER, .02, .7), (math.sin(a) * 3.8, 1.6, math.cos(a) * 3.8), (1.4, 1, 1.4))
+    ring.part("iris", (0, 1.8, 0)).box(lit(BLOOD, .04, .35), (0, 0, 0), (3, 1, 3), ink=printed(["...", ".k.", "..."], {"k": "#1a0408"}, "u"))
+    for i in range(4):
+        a = i * PI / 2 + PI / 4
+        flap = ring.part("flap%d" % i, (math.sin(a) * 4.4, 1, -math.cos(a) * 4.4), (-.5, -a, 0))
+        flap.box(meat(), (0, 2.6, .3), (5, 6, 1), top=(.5, 1))
+        flap.box(enamel(ORANGE, .3), (0, 2.6, -.5), (5.4, 6.2, 1), top=(.5, 1))
+        for t in (-1, 1):
+            flap.box(enamel(PAPER, 0), (t * 1.4, 4.6, 1), (.8, 1.2, 1.6))
+    m.anchor("crown", at, (0, 3, 2.6), 6)
+    m.anchor("back", m.parts[[p.name for p in m.parts].index("seg4")], (0, 2, 3), 7)
+    m.anchor("side", m.parts[[p.name for p in m.parts].index("seg5")], (3, 2, 0), 5)
+    m.anchor("side", m.parts[[p.name for p in m.parts].index("seg5")], (-3, 2, 0), 5)
 
 
 @model
 def null_seer(m):
-    """Dead Ringer: he took hold of the rope in some other century, and it has had him up and down ever since."""
-    m.fire = (170, 210, 230)
-    shirt, coat, skin = cloth(LINEN, fold=.6, patch=.12), cloth(SKYCLOTH, fold=.6), flesh(SOAKED, .3, .2)
-    line = m.part("line", (0, 46, -4))
-    line.box(rope(), (0, 90, 0), (1.5, 182, 1.5), skip="ud")
-    hang = m.part("hang", (0, 46, -4))
-    grip = hang.part("grip", (0, 0, 0))
-    grip.lathe(sally(), (0, 0, 0), [(5.4, .8), (4.4, 1.9), (-6.6, 2.1), (-8, .8)], n=8)
-    grip.box(rope(), (0, -14, 0), (1.3, 14, 1.3))
-    tail = grip.part("tail", (0, -20, 0))
-    tail.box(rope(), (0, -5.6, 0), (1.3, 12, 1.3))
-    tail.rope(rope(), [(0, -10.6, 0), (1.8, -12.4, .4), (0, -14.4, 0), (-1.6, -12.4, -.4), (0, -10.4, 0)], .65)
-    body = hang.part("body", (-3, -13.6, 3.4), (.05, 0, 0))
-    body.box(shirt, (0, -4.6, 0), (8.6, 10.4, 5), top=(1.1, 1), foot=(.84, .9))
-    for s, _ in SIDES:
-        body.box(coat, (s * 3.2, -5.4, .2), (3.2, 12, 6), top=(1.1, 1), rot=(0, 0, s * -.05))
-    body.box(coat, (0, -5, 2.6), (9.4, 12, 1.2), top=(1.1, 1))
-    body.box(leather(HIDE), (0, -9.4, 0), (8, 1.8, 5.6))
-    skirts = body.part("skirts", (0, -10, 2.8), (.25, 0, 0))
-    for s, _ in SIDES:
-        skirts.box(cloth(SKYCLOTH, fold=.6, ragged=3.4), (s * 2.5, -5.6, 0), (4.8, 12, .9), rot=(0, 0, s * .08), top=(.9, 1))
-    # Wadding over both ears. He went deaf first, and still did not stop.
-    head = body.part("head", (0, 1, -.6), (-.12, .1, -.12))
-    head.box(skin, (0, 2.6, 0), (6, 7, 6), foot=(.72, .8), ink=art(
-        ["............", "............", ".ssss..ssss.", "s.kk.ss.kk.s", ".ssss..ssss.", "............", "....kkkk....", "...kyYYyk...", "...kYYYYk...", "...kyYYyk...", "....kkkk...."],
-        {"k": "#171c24", "s": "#565c46", "y": "#54808f", "Y": "#d6eef2"}, at=(0, 1), glow="yY"))
-    head.sheet(strands(LEAD, .55), (0, 3.4, 3.2), (7, 9), (.1, PI, 0))
-    head.box(leather(HIDE), (0, 5.9, .2), (6.6, 1, 1.8))
-    for s, _ in SIDES:
-        head.lathe(sally(), (s * 3.4, 2.8, .2), [(1, 2), (.4, 2.8), (-.8, 2.8)], n=8, caps="ud", rot=(0, 0, s * PI / 2))
+    """Your Replacement: the next citizen, still on the tube, brought out before the face was done."""
+    m.fire = (200, 160, 240)
+    skin, suit, bare = meat(SKIN, .08), enamel(TUB, .10, gloss=False), metal()
+    hang = m.part("hang", (0, 29, 1))
+    # The tube it is fed through, and that carries it about.
+    line = hang.part("line", (0, 0, 2))
+    pts = [(0, -4, -.6), (0, -.4, 1.6), (0, 4, 2), (.6, 12, 1), (-.8, 24, .4), (.6, 40, 0), (-.4, 70, 0), (0, 110, 0), (0, 160, 0)]
+    line.rope(meat(rib=3), pts, 1.7)
+    for y in (6, 17, 32, 55):
+        line.box(metal(), (0, y, 1.4 if y < 10 else .4), (4.4, 1.6, 4.4))
+    body = hang.part("body", (0, 0, 0), (.16, 0, 0))
+    body.box(suit, (0, -4, 0), (9, 8, 5), top=(1, 1), foot=(.8, .9), ink=printed(
+        [".........", "..wwwww..", "..kkkkk..", "..wwwww..", "........."], {"w": "#ffffff", "k": "#c93526"}, at=(2, 1)))
+    body.box(meat(), (0, -2.4, 2.8), (4, 6, 2))
+    waist = body.part("waist", (0, -8, 0), (-.05, 0, 0))
+    waist.box(suit, (0, -2, 0), (7, 5, 4.6), foot=(1.05, 1))
+    neck = body.part("neck", (0, .4, -.4), (.35, 0, 0))
+    neck.box(skin, (0, .4, 0), (3, 2, 3))
+    head = neck.part("head", (0, 1.2, 0))
+    # One eye and a bar code. The rest was to follow.
+    head.box(skin, (0, 3.4, -.4), (7, 7, 7), foot=(.9, .9), ink=printed(
+        [".......", ".......", ".k.k...", ".k.k.o.", ".k.k...", ".......", "......."], {"k": "#4a3a48", "o": "#1a0d14"}))
+    head.box(meat(rib=2), (0, 4, 3), (5, 6, 2.4))
+    head.part("eyeL", (1.4, 3.6, -4)).box(lit(SPORE, .05, .6), (0, 0, 0), (2, 2, .6))
+    mouth = head.part("mouth", (0, .8, -3.9))
+    mouth.box(lit(SPORE, .06, .3), (0, 0, 0), (3, 1.6, .6))
+    # The incubator it came in: a seed pod with a hinge, a window and a serial number.
+    shell, lining = enamel(LILAC, .22), meat(rib=3)
+    rings = [(9, 1.6), (6, 6), (0, 9), (-9, 10), (-18, 7.4), (-25, 2.4)]
+    hang.lathe(shell, (0, 0, 2), rings, n=8, sx=.95, gap=lambda b, i: i != 3, inside=lining)
     for s, n in SIDES:
-        arm = body.part("arm" + n, (s * 5, -.6, 0), (.11, -.24, .14) if s < 0 else (-.02, -.99, .64))
-        arm.box(shirt, (0, 4.4, 0), (3.4, 10.4, 3.6), foot=(1.2, 1.2))
-        arm.box(coat, (0, .4, 0), (4.4, 4.6, 4.6))
-        fore = arm.part("fore" + n, (0, 9, 0), (.66, -1.07, .14) if s < 0 else (-.67, -.62, -1.56))
-        fore.box(shirt, (0, 1.6, 0), (3, 4.4, 3.2))
-        fore.box(skin, (0, 4.4, 0), (2.2, 4, 2.3))
-        fore.box(skin, (0, 7, 0), (3, 3, 3.2))
-        leg = body.part("leg" + n, (s * 2.3, -10, .4), (-1.05, 0, s * -.06))
-        leg.box(cloth(WET, fold=.4), (0, -3.4, 0), (3.6, 8.4, 4), foot=(.88, .88))
-        shin = leg.part("shin" + n, (0, -7, 0), (1.7, 0, 0))
-        shin.box(cloth(LINEN, damp=.2), (0, -3, 0), (2.6, 6.4, 2.8))
-        shin.box(leather(HIDE), (0, -6.8, -1), (3.4, 2.4, 5.8), top=(.86, .7))
-        shin.box(bronze(.5), (0, -6, -3.4), (1.8, .6, 1), rot=(.2, 0, 0))
-    m.anchor("crown", head, (0, 6, 0), 6)
-    m.anchor("back", body, (0, -3, 3.4), 9)
-    m.anchor("side", body, (5.4, 0, 0), 7)
-    m.anchor("side", body, (-5.4, 0, 0), 7)
+        pod = hang.part("pod" + n, (s * 3.4, 0, 10))
+        half = (1, 2) if s < 0 else (4, 5)
+        pod.lathe(shell, (s * -3.4, 0, -8), rings, n=8, sx=.95, gap=lambda b, i, half=half: i not in half, inside=lining)
+        pod.box(metal(), (s * -.4, -8, .6), (2, 3, 2))
+        for k, y in enumerate((-3.4, -8, -12.6)):
+            pod.box(lit(SPORE, .02, .35), (s * (5.7 + (k == 1) * .3), y, -8), (1, 3, 4))
+    for s, n in SIDES:
+        arm = body.part("arm" + n, (s * 5.4, -1, 0), (0, 0, s * -.10))
+        fore = arm.part("fore" + n, (0, -7, 0), (-.25, 0, 0))
+        hand = fore.part("hand" + n, (0, -7, 0), (-.1, 0, 0))
+        if s < 0:
+            arm.box(suit, (0, -3, 0), (3.4, 8, 3.6))
+            fore.box(skin, (0, -3.4, 0), (2.8, 7.4, 3))
+            hand.box(skin, (0, -1, 0), (2.6, 3, 3))
+        else:
+            # This one was only started.
+            arm.box(meat(), (0, -1.6, 0), (3.4, 5, 3.6), foot=(.7, .7))
+            arm.rope(bare, [(0, 0, 0), (0, -7, 0)], .8)
+            for x in (-.8, .8):
+                fore.rope(bare, [(x, 0, 0), (x, -7, 0)], .5)
+            fore.rope(meat(), [(-.4, .4, .8), (.6, -3, .8), (0, -5, .4)], .8, .4)
+            hand.box(bare, (0, -.6, 0), (2.6, 1.6, 2.4))
+        for k in (-1, 0, 1):
+            hand.rope(skin if s < 0 else bare, [(k * .9, -1.6, -.4), (k * 1.1, -4.4 + abs(k) * .5, -.8)], .5)
+        thigh = waist.part("thigh" + n, (s * 2, -4, 0), (-.12 - .1 * s, 0, 0))
+        thigh.box(suit, (0, -3.6, 0), (3.6, 8, 4), foot=(.85, .85))
+        shin = thigh.part("shin" + n, (0, -7, 0), (.35 + .15 * s, 0, 0))
+        shin.box(suit if s > 0 else skin, (0, -3, 0), (3, 7, 3))
+        foot = shin.part("foot" + n, (0, -6.4, .4), (.55, 0, 0))
+        foot.box(skin, (0, -.8, -1.2), (3, 2, 5), top=(.9, .7))
+    m.anchor("crown", head, (0, 7, 0), 6)
+    m.anchor("back", body, (0, -4, 2.6), 7)
+    m.anchor("side", body, (4.6, -2, 0), 5)
+    m.anchor("side", body, (-4.6, -2, 0), 5)
 
 
 @model
 def herald(m):
-    """Deacon: the processional banner of a parish with nobody left to carry it, and a censer to keep it company."""
-    m.fire = (150, 210, 180)
-    robe, green, metal = cloth(LINEN, fold=.7, long=22, broad=1.6, damp=.2, ragged=1.4), cloth(ramp("#10211e", "#1b3530", "#294c44", "#3a675b", "#528574", "#76a592"), fold=.5, long=26, broad=2.6), bronze(.24)
-    pole = m.part("pole", (0, 0, 1))
-    pole.lathe(robe, (0, 0, 1), [(27, 2.8), (16, 4.2), (3, 6.2)], n=8, sz=.85)
-    pole.lathe(cloth(CASSOCK, fold=.6, broad=1.6), (0, 0, 1), [(6, 5.2), (1.6, 6)], n=8, sz=.82)
-    for s, n in SIDES:
-        foot = m.part("foot" + n, (s * 2.4, 2.4, 1.6))
-        foot.box(leather(HIDE, soot=.3), (0, -1.2, -1.6), (3.6, 2.4, 6.6), top=(.84, .66))
-    mast = pole.part("mast", (0, 22, 0))
-    mast.box(wood(OAK), (0, 6, 0), (1.7, 30, 1.7))
-    mast.box(wood(OAK), (0, 17, -.6), (21, 1.8, 1.8), axis=0)
-    mast.box(metal, (0, 17, -.6), (3.6, 3.2, 2.8))
-    for s, _ in SIDES:
-        mast.lathe(metal, (s * 11, 17, -.6), [(1.6, .6), (.6, 1.5), (-.8, 1.5), (-1.6, .6)], n=6, rot=(0, 0, s * PI / 2), caps="ud")
-        mast.box(rope(), (s * 5, 16.6, -.6), (1.2, 2.6, 2.4))
-    # Where a head would be: the cap that puts the candles out.
-    snuff = mast.part("snuff", (0, 20.4, 0))
-    snuff.lathe(metal, (0, 0, 0), [(9, .5), (7.6, 1.2), (1, 3.6), (0, 4.2), (-.8, 4.2)], n=8, caps="u", inside=dark())
-    snuff.lathe(bronze(0, BRIGHT), (0, 0, 0), [(4.6, 2.5), (3.6, 2.85)], n=8, caps="ud")
-    snuff.lathe(lit(COLD, .02, .3), (0, -.6, 0), [(.1, 3.4), (0, 3.4)], n=8, caps="d")
-    snuff.box(metal, (0, 9.6, 0), (1.2, 1.6, 1.2))
-
-    def bell(s, c, a, e):
-        import numpy as np
-        from .common import rgb
-        if s.name not in "ns":
-            return c, a, e
-        x, y = np.abs(s.x - s.w / 2), s.y - 6.2
-        half = np.where(y < 2, 1.4 + y * .7, np.where(y < 8, 2.8 + (y - 2) * .32, 4.8 + (y - 8) * 1.1))
-        on = (y > 0) & (y < 10) & (x < half)
-        on |= (y > -1.8) & (y < .4) & (x < 1.4) & ~((y > -1.1) & (x < .6))
-        on |= (y >= 10.4) & (y < 12.6) & (x < 1.3)
-        crack = (np.abs((s.x - s.w / 2) - np.abs(y % 4 - 2) * .6 - .6) < .3) & (y > 3.6) & (y < 10)
-        gold = sculpt.ramp_pick(BRIGHT[1:], s.shade(.2) + .06 + (s.speck(.5, 6) - .5) * .3)
-        c[on & ~crack] = gold[on & ~crack]
-        trim = ((s.x < 1.6) | (s.x > s.w - 1.6)) & (s.x > .5) & (s.x < s.w - .5)
-        c[trim] = gold[trim]
-        return c, a, e
-    cloth_ = mast.part("banner", (0, 16, -1.6))
-    cloth_.box(green, (0, -5.4, 0), (17, 11, .5))
-    low = cloth_.part("low", (0, -10.8, 0))
-    low.box(cloth(ramp("#10211e", "#1b3530", "#294c44", "#3a675b", "#528574", "#76a592"), fold=.5, long=26, broad=2.6, ragged=3.6), (0, -6.6, 0), (17, 13.4, .5))
-    cloth_.box(green, (0, -7.4, -.35), (14.4, 14.4, .3), ink=bell)
-    for i in range(5):
-        cloth_.box(rope(HEMP), (-7 + i * 3.5, .4, 0), (1, 1.6, 1.4))
-    arm = mast.part("arm", (-9.6, 16, -.6))
-    chain = arm.part("chain", (0, 0, 0))
-    for i in range(5):
-        chain.box(metal, (0, -1.6 - i * 2.4, 0), (1.5 if i % 2 else .6, 2.6, .6 if i % 2 else 1.5))
-    cens = chain.part("censer", (0, -13, 0))
-    cens.lathe(metal, (0, 0, 0), [(2.4, .5), (1, 2.4), (-.4, 2.8)], n=8)
-    cens.lathe(lit(VERD[3:] + ramp("#d6f0dc"), .05, .35), (0, 0, 0), [(-.3, 2.5), (-1.7, 2.5)], n=8)
-    for i in range(4):
-        a = (i + .5) * PI / 2
-        cens.box(metal, (math.sin(a) * 2.6, -1, math.cos(a) * 2.6), (.8, 1.8, .8), rot=(0, a, 0))
-    cens.lathe(metal, (0, 0, 0), [(-1.6, 2.9), (-3.4, 2.6), (-5, 1.2), (-5.4, .4)], n=8, caps="d")
-    tass = mast.part("tassel", (9.6, 16, -.6))
-    tass.box(rope(), (0, -4, 0), (.8, 8, .8))
-    tass.lathe(sally(), (0, -8, 0), [(.4, .6), (-.6, 1.6), (-4.6, 1.9)], n=6)
-    m.anchor("crown", snuff, (0, 9, 0), 7)
-    m.anchor("back", mast, (0, 6, 1.6), 12)
-    m.anchor("side", mast, (11, 17, 0), 8)
-    m.anchor("side", mast, (-11, 17, 0), 8)
+    """Night Light: a street lamp in flower. Nothing it shines on comes to harm, and you are not what it is shining on."""
+    m.fire = (255, 226, 150)
+    root, pole, petal = limb(), enamel(CREAM, .24), None
+    for i in range(3):
+        a = i * 2 * PI / 3 + PI
+        up, low, foot = leg(m, str(i), (math.sin(-a) * 1.6, 13, -math.cos(a) * 1.6), 9, 16, -10, 1, 1, a)
+        up.rope(root, [(0, 1, 0), (0, -4.6, .6), (0, -9, 0)], 1.8, .8)
+        low.rope(root, [(0, .4, 0), (0, -7, .8), (0, -16, 0)], 1.5, .55)
+        low.box(enamel(CREAM, .3), (0, -4, .4), (4, 7, 4), top=(.8, .8), foot=(.7, .7))
+        toes(foot, root, 3.6, 3, .8)
+    at = m.part("stem", (0, 14, 0))
+    at.box(root, (0, .4, 0), (6, 5, 6), top=(.7, .7), foot=(.8, .8))
+    at.box(enamel(PITCH, .2), (0, 3, -2.4), (4, 5, 2), ink=printed(["....", ".yy.", ".yk.", "....", "...."], {"y": "#fbc451", "k": "#1a0d08"}, glow="y"))
+    at.box(pole, (0, 6, 0), (4, 8, 4))
+    k = (0, 9, 0)
+    for i, a in enumerate((-.16, -.10, .30, .62, .78, .50)):
+        at = at.part("neck%d" % i, k, (a, 0, 0))
+        at.box(meat(rib=2), (0, .2, 0), (3.6 - i * .2, 1.6, 3.6 - i * .2))
+        at.box(pole if i < 2 else limb(CREAM, .5), (0, 3, 0), (3.2 - i * .2, 5.4, 3.2 - i * .2))
+        if i in (0, 2):
+            for s in (-1, 1):
+                fan = at.part("leaf%d%s" % (i, "R" if s < 0 else "L"), (s * 1.4, 2, .6), (-.4, 0, s * -1.0))
+                fan.sheet(blade(LEAF, HAZARD, 1), (0, 5, 0), (5, 10))
+        k = (0, 5.4, 0)
+    lamp = at.part("lamp", k, (.45, 0, 0))
+    lamp.box(metal(), (0, .8, 0), (6, 2, 6), top=(.8, .8))
+    lamp.box(enamel(LILAC, .1), (0, 3, 0), (9, 3, 9), foot=(.7, .7))
+    bulb = lamp.part("bulb", (0, 4.4, 0))
+    bulb.box(lit(SAP, .14, .65), (0, 2, 0), (6, 6, 6), top=(.7, .7))
+    bulb.part("iris", (0, 4.9, 0)).box(hollow("#1c0d08"), (0, .4, 0), (2, .8, 3))
+    for i in range(6):
+        a = i * PI / 3
+        p = lamp.part("petal%d" % i, (math.sin(a) * 4.2, 3.6, -math.cos(a) * 4.2), (.34, -a, 0))
+        p.sheet(blade(LILAC, ROSE, 0), (0, 5, 0), (7, 11))
+    m.anchor("crown", m.parts[[p.name for p in m.parts].index("neck3")], (0, 3, 2), 8)
+    m.anchor("back", m.parts[[p.name for p in m.parts].index("stem")], (0, 6, 2), 8)
+    m.anchor("side", m.parts[[p.name for p in m.parts].index("neck1")], (2, 3, 0), 7)
+    m.anchor("side", m.parts[[p.name for p in m.parts].index("neck1")], (-2, 3, 0), 7)
 
 
 @model
 def sentinel(m):
-    """Gargoyle: four hundred years with rain in its mouth. A piece of the parapet came down with it."""
-    m.fire = (170, 210, 230)
-    rock, block, lead = stone(PALE, lichen=.18, streak=.16), stone(ASHLAR, lichen=.24, soft=.2), iron(.1, LEAD)
-    body = m.part("body", (0, 16, 2), (-.20, 0, 0))
-    body.box(rock, (0, 0, 2), (13.6, 11.6, 17), top=(.82, .92), foot=(.8, .9), axis=2)
-    body.box(rock, (0, 1.6, -5), (15.6, 12, 9), top=(.8, .8), foot=(.7, .8))
-    for i in range(4):
-        body.box(rock, (0, 6.6 - i * .3, -3 + i * 3.6), (2.6, 3, 2.6), rot=(.5, 0, 0), top=(.4, .5))
-    for i in range(3):
-        for s, _ in SIDES:
-            body.box(rock, (s * 6.4, -.6, 2 + i * 2.8), (1, 7.4, 1.4), rot=(0, 0, s * -.12))
-    # Still mortared to its corner of the tower.
-    keep = body.part("keep", (0, 0, 9.6))
-    keep.box(block, (0, .4, 2.8), (17.4, 8, 7.4), axis=0)
-    keep.box(block, (-2, 7, 3), (12, 5.4, 6.8), axis=0, rot=(0, .06, 0))
-    keep.box(block, (3.4, -5.8, 2.4), (8, 4.4, 5.6), axis=0, rot=(0, -.1, .06))
-    keep.box(lead, (0, 11, 3), (12.6, 1, 8), rot=(0, .06, 0))
+    """Hot and Cold: a claw-foot bath. The claws were always there."""
+    m.fire = (150, 225, 235)
+    white, brass, root = enamel(TUB, .16), metal(COPPER, .1), limb()
+    tub = m.part("tub", (0, 11, 1))
+    rings = [(12, 10.4), (11, 10.8), (10, 9.8), (5, 9), (1, 6.6), (-1, 3)]
+    tub.lathe(white, (0, 0, 0), rings, n=10, caps="d", sx=1, sz=1.62)
+    tub.lathe(white, (0, 0, 0), [(12, 10.4), (11.6, 8.8), (7, 8.4)], n=10, sx=1, sz=1.62)
+    water = tub.part("water", (0, 9.4, 0))
+    water.lathe(lit(WATER, .01, .15), (0, 0, 0), [(0, 8.7), (.3, 5), (0, .1)], n=10, sx=1, sz=1.62)
+    for x, z, k in ((-3, 4, 0), (4, 8, 1), (2, -6, 2)):
+        pad = water.part("pad%d" % k, (x, .5, z))
+        pad.box(leafy(LEAF, .9), (0, 0, 0), (5, .6, 5))
+        if k == 1:
+            for j in range(5):
+                pad.part("lily%d" % j, (0, .4, 0), (.5, j * 1.26, 0)).sheet(blade(ROSE, None), (0, 2.4, 0), (3, 5))
+    # What moves the legs is under the enamel, and pushing.
     for s, n in SIDES:
-        wing = body.part("wing" + n, (s * 6, 5.6, -2), (.5, s * .34, s * .40))
-        wing.box(rock, (0, 5.4, 1), (1.7, 13, 3), top=(.8, .7), lean=(0, 1))
-        for k in range(3):
-            wing.box(rock, (0, 7.6 - k * 3.6, 4.6 + k * .4), (1.1, 3.4, 8 - k * 1.2), rot=(-.35 - k * .16, 0, 0), top=(1, .9))
-        wing.box(rock, (0, 12, 1.6), (1.4, 3, 1.6), top=(.3, .3))
-        arm = m.part("arm" + n, (s * 6.4, 17.4, -4.6), (0, 0, s * -.04))
-        arm.box(rock, (s * .4, -3.4, 0), (5.4, 9.6, 6.4), top=(1, 1.1), foot=(.8, .7))
-        fore = arm.part("fore" + n, (s * .4, -7.6, .4), (-.12, 0, 0))
-        fore.box(rock, (0, -4, 0), (4, 8.6, 4.4), foot=(1.1, 1.1))
-        paw = fore.part("paw" + n, (0, -8.4, 0), (.12, 0, 0))
-        paw.box(rock, (0, -.4, -1.6), (6, 2.6, 6.6), top=(.84, .8))
-        for k in (-1, 0, 1):
-            paw.box(lead, (k * 2, -.8, -5.4), (1.2, 1.8, 2.6), rot=(.3, k * -.14, 0), foot=(.6, .5))
-        leg = m.part("leg" + n, (s * 5.8, 13.4, 8.4), (0, 0, s * -.05))
-        leg.box(rock, (s * .6, -1.6, -1), (5, 9.4, 9.4), top=(.84, .7), foot=(.9, .7))
-        shin = leg.part("shin" + n, (s * .6, -6, 1.6))
-        shin.box(rock, (0, -2.8, 0), (3.6, 6, 4), foot=(1.1, 1))
-        shin.box(rock, (0, -6.4, -1.4), (5.4, 2.4, 7), top=(.84, .8))
-        for k in (-1, 0, 1):
-            shin.box(lead, (k * 1.8, -6.8, -5.2), (1.1, 1.5, 2), rot=(.3, 0, 0), foot=(.6, .5))
-    neck = body.part("neck", (0, 4.4, -8), (.28, 0, 0))
-    neck.box(rock, (0, 1, -4), (7.4, 7.4, 10.4), axis=2, rot=(-.34, 0, 0), top=(.8, 1))
-    head = neck.part("head", (0, 3.8, -8.6), (.10, 0, 0))
-    head.box(rock, (0, 1.4, -1), (8.4, 7, 7.4), top=(.84, .8))
-    head.box(rock, (0, .6, -6.4), (6, 4, 6), top=(.8, .9), foot=(.9, 1))
+        for z, k, name in ((-9.4, -1, "F"), (9.6, 1, "B")):
+            tub.box(meat(), (s * 7.4, 3.4, z), (4, 7, 7), top=(.7, .7), foot=(.9, .8))
+            up, low, foot = leg(m, name + n, (s * 8, 14, z + 1), 7, 7, 0, 3, k, s * -.15)
+            up.box(root, (0, -2.6, 0), (5.6, 8, 6), foot=(.7, .7))
+            low.box(brass, (0, -3, 0), (3.6, 7, 3.6), top=(1.2, 1.2), foot=(.8, .8))
+            foot.box(brass, (0, -.6, 0), (5, 4, 5), top=(.7, .7))
+            for t in (-1, 0, 1):
+                foot.rope(brass, [(t * 1.6, 0, -1.6), (t * 2.2, .4, -4), (t * 2.4, -2.6, -5.4)], .9, .5)
+    tub.box(brass, (0, 10.6, -17), (12, 3, 3))
+    neck = tub.part("neck", (0, 11, -16.6))
+    neck.rope(brass, [(0, -1, 0), (0, 5, .4)], 2.)
+    neck.box(meat(rib=2), (0, 1, 0), (5, 2, 5))
     for s, n in SIDES:
-        head.box(rock, (s * 2.8, 4.2, -4.2), (3.4, 1.6, 3.4), rot=(.2, 0, s * .4))
-        head.box(lit(COLD, .03, .5), (s * 2.7, 2.7, -5), (2.6, 1.5, 1.2), rot=(0, s * -.3, s * .25))
-        head.box(rock, (s * 3.2, 5, 3), (2.4, 2.6, 7.4), rot=(.28, s * .3, 0), axis=2, top=(.8, .8))
-        head.box(rock, (s * 4.4, 6.9, 7.4), (1.7, 1.9, 4.4), rot=(-.25, s * .4, 0), axis=2)
-        ear = head.part("ear" + n, (s * 4, 2.6, .6), (0, s * .6, s * .3))
-        ear.box(rock, (s * 1.8, .6, .4), (4.4, 3.4, 1), top=(.5, 1), lean=(s * 1.4, 0))
-        for k in range(2):
-            head.box(lead, (s * (1.4 + k * 1.1), -1.6, -8.6 + k * 1.6), (.8, 1.7, .8), foot=(.3, .3))
-    jaw = head.part("jaw", (0, -1.4, -1.6), (.42, 0, 0))
-    jaw.box(rock, (0, -1, -3.6), (6.2, 1.8, 7.6), top=(.9, 1), foot=(.7, .8), axis=2)
-    head.box(dark(), (0, -.9, -3), (5, 2.4, 5))
-    # The spout itself.
-    head.lathe(lead, (0, -1.1, -3), [(7, 1.7), (6.4, 1.3), (0, 1.3)], n=8, rot=(PI / 2, 0, 0), inside=dark())
-    drip = head.part("jet", (0, -1.1, -10))
-    drip.box(lit(COLD, 0, .4), (0, 0, -20), (1.8, 1.8, 40))
-    tail = body.part("tail", (4, -3, 8), (.5, .5, 0))
-    tail.box(rock, (0, 0, 4), (2.4, 2.4, 9), axis=2)
-    tail.box(rock, (0, 1, 8.8), (3.6, 3.6, 3), rot=(.5, 0, .7), top=(.5, .5))
-    m.anchor("crown", head, (0, 5, -1), 9)
-    m.anchor("back", body, (0, 8, 4), 14)
-    m.anchor("side", body, (8, 5, -4), 10)
-    m.anchor("side", body, (-8, 5, -4), 10)
+        # Hot on one side and cold on the other. It looks at you with both.
+        neck.rope(brass, [(0, 3, 0), (s * 4.4, 3.4, -.6)], 1.2)
+        tap = neck.part("tap" + n, (s * 5.4, 4.4, -1))
+        for a in (0, PI / 2):
+            tap.box(brass, (0, 0, .6), (7, 1.6, 1.6), rot=(0, 0, a + .6), axis=0)
+        tap.box(enamel(TUB, 0), (0, 0, -.4), (4, 4, 2))
+        tap.box(lit(BLOOD if s < 0 else WATER, .06, .45), (0, 0, -1.6), (3, 3, 1), ink=printed(["...", ".k.", "..."], {"k": "#0c1014"}))
+    crane = neck.part("crane", (0, 5, .4), (.35, 0, 0))
+    crane.rope(brass, [(0, -.6, 0), (0, 4, 0), (0, 7, -1.8), (0, 7.4, -5)], 1.7)
+    rose = crane.part("rose", (0, 7.4, -5.4), (.55, 0, 0))
+    rose.lathe(brass, (0, 0, 0), [(3, 1.8), (1, 2.4), (-.6, 5), (-1.6, 5)], n=8, caps="u")
+    rose.lathe(hollow(), (0, 0, 0), [(-1.3, 4.8), (-1.2, 0)], n=8)
+    for i in range(6):
+        a = i * PI / 3
+        rose.box(lit(WATER, .03, .5), (math.sin(a) * 3, -1.5, math.cos(a) * 3), (1.4, .8, 1.4))
+        rose.box(enamel(PAPER, 0), (math.sin(a + .5) * 4.4, -2.6, math.cos(a + .5) * 4.4), (1.2, 2, 1.2), foot=(.4, .4))
+    # The plug is still on its chain.
+    at, k = tub, (0, 11, 17.4)
+    for i in range(5):
+        at = at.part("tail%d" % i, k, (-.9 if i == 0 else .35, 0, 0))
+        at.box(brass if i % 2 else metal(STEEL), (0, 1.8, 0), (2 if i % 2 else 1, 4, 1 if i % 2 else 2))
+        k = (0, 3.6, 0)
+    plug = at.part("plug", k)
+    plug.lathe(enamel(PITCH, 0), (0, 0, 0), [(3, 2), (0, 3)], n=8, caps="ud")
+    m.anchor("crown", tub, (0, 12.4, 2), 11)
+    m.anchor("back", tub, (0, 6, 14), 11)
+    m.anchor("side", tub, (9.4, 7, 0), 10)
+    m.anchor("side", tub, (-9.4, 7, 0), 10)
 
 
 @model
 def dreadnought(m):
-    """Counterweight: what went down whenever the great bell went up. It is still waiting for its turn to rise."""
-    m.fire = (230, 200, 120)
-    metal, link, frame = iron(.30), iron(.4), bronze(.4)
-    line = m.part("line", (0, 47, 0))
-    for i in range(34):
-        line.box(link, (0, 2 + i * 5, 0), (3.2 if i % 2 else 1, 6, 1 if i % 2 else 3.2), skip="ud" if i > 3 else "")
-    hang = m.part("hang", (0, 47, 0))
-    # Shackle and yoke.
-    for s, _ in SIDES:
-        hang.box(frame, (s * 2.4, -2, 0), (1.4, 5, 2.2))
-        hang.box(frame, (s * 6, -7.2, 0), (1.7, 9.4, 3), rot=(0, 0, s * -.95))
-    hang.box(frame, (0, .8, 0), (6.2, 1.8, 2.4))
-    hang.box(frame, (0, -4.6, 0), (7, 2.2, 3.4))
-    hang.box(metal, (0, -21, 0), (2.8, 34, 2.8))
-    for s, _ in SIDES:
-        hang.box(frame, (s * 9.6, -23, 0), (1.5, 28, 3))
-    words = ["VII", "TON", "V CWT", "III", "I CWT"]
-    y = -13.6
-    for i, (w, h, d) in enumerate([(13, 4, 11), (15.4, 4.6, 12.6), (16.4, 5.2, 13.2), (15.8, 4.8, 13), (17, 5.8, 13.8)]):
-        slab = hang.part("slab%d" % i, (0, y, 0), (0, (i * 7 % 5 - 2) * .05, 0))
-        mat = stone(ASHLAR, soft=.24) if i == 1 else bronze(.5, wear=1) if i == 3 else metal
-        t = words[i]
-        slab.box(mat, (0, -h / 2, 0), (w, h - .3, d), axis=0, top=(.97, .97), ink=text(t, (int(w) - len(t) * 2 + 1, int(h) - 2), "n", "#c4ab7c" if i != 1 else "#2b322f"))
-        slab.box(dark(), (0, -h / 2, d / 2 - .5), (1.6, h - .2, 1.2))
-        for s, _ in SIDES:
-            slab.box(link, (s * (w / 2 - 2), -h / 2, -d / 2 - .3), (1.4, 1.4, .8), rot=(0, 0, PI / 4))
-        y -= h
-    foot = hang.part("foot", (0, y, 0))
-    foot.box(frame, (0, -1, 0), (19.6, 2.2, 15), top=(1, 1), foot=(.9, .9))
-    foot.lathe(metal, (0, -2, 0), [(0, 5.4), (-1.6, 4.4), (-4.6, .8)], n=8, caps="d")
-    for s in (-1, 1):
-        foot.box(lit(TALLOWLIT, .04, .4), (s * 4.4, -.9, -7.4), (3, .9, .4))
-    foot.box(lit(TALLOWLIT, .04, .4), (0, -.9, -7.4), (2.4, .9, .4))
+    """Hanging Basket: best in show, some years ago. It has grown very heavy and found out that it can swing."""
+    m.fire = (255, 130, 160)
+    wire, root, soil = metal(COPPER, .35), limb(), limb(BARK, .5)
+    # Turns about a hook a long way up.
+    hang = m.part("hang", (0, 130, 0))
+    chain = hang.part("chain", (0, -96, 0))
+    link = metal(STEEL)
+    for i in range(16):
+        a, b = (1, 0) if i % 2 else (0, 1)
+        for s in (-1, 1):
+            chain.box(link, (a * s * 1.7, i * 6 + 2.6, b * s * 1.7), (1.2, 7.4, 1.2), axis=1)
+            chain.box(link, (0, i * 6 + 2.6 + s * 3.6, 0), (1.2 + a * 3, 1.2, 1.2 + b * 3))
+    chain.box(wire, (0, -1.8, 0), (4, 2.6, 4))
+    for i in range(3):
+        a = i * 2 * PI / 3 + PI
+        chain.rope(wire, [(0, -1.6, 0), (math.sin(a) * 5, -10, -math.cos(a) * 5), (math.sin(a) * 9, -17.4, -math.cos(a) * 9)], .7)
+    ball = hang.part("ball", (0, -114, 0))
+    ball.lathe(soil, (0, 0, 0), [(4, 6), (2, 8), (-2, 7.6), (-6, 5.6), (-9, 2.4)], n=8, caps="ud")
+    for i in range(8):
+        a = i * PI / 4
+        p = [(math.sin(a) * r, y, -math.cos(a) * r) for y, r in ((2.4, 9), (-2, 8.6), (-6, 6.6), (-9.6, 2.4))]
+        ball.rope(wire, p, .6)
+    ball.lathe(wire, (0, 0, 0), [(3.4, 9.6), (1.8, 9.6)], n=8, inside=wire)
+    ball.lathe(wire, (0, 0, 0), [(-3.6, 8.4), (-4.6, 8)], n=8)
+    # Under the flowers something is awake.
     for s, n in SIDES:
-        arm = hang.part("arm" + n, (s * 10.4, -10.6, 0), (0, 0, s * -.08))
-        for k in range(6):
-            arm.box(link, (0, -1.4 - k * 2.8, 0), (1.7 if k % 2 else .7, 3.4, .7 if k % 2 else 1.7))
-        hook = arm.part("hook" + n, (0, -18, 0))
-        hook.rope(iron(.2), [(0, 1, 0), (0, -2, 0), (0, -4.4, -1.2), (0, -5.6, -3.6), (0, -4.6, -5.8), (0, -2.6, -6.4)], .9, .6)
-    m.anchor("crown", hang, (0, 2, 0), 8)
-    m.anchor("back", hang, (0, -20, 7), 15)
-    m.anchor("side", hang, (10, -12, 0), 9)
-    m.anchor("side", hang, (-10, -12, 0), 9)
+        eye = ball.part("eye" + n, (s * 3, -1, -7.6), (0, s * -.3, 0))
+        eye.box(hollow("#14060a"), (0, 0, .2), (4, 4, 1))
+        eye.box(lit(BLOOD, .06, .5), (0, 0, -.3), (3, 2, 1), ink=printed(["...", ".k."], {"k": "#1a0408"}))
+    maw = ball.part("maw", (0, -4.6, -6.4), (.35, 0, 0))
+    maw.box(meat(), (0, 0, 0), (7, 2.4, 2))
+    for x in (-2.6, -.9, .9, 2.6):
+        maw.box(enamel(PAPER, 0), (x, -.4, -1.2), (1, 2.4, .8), foot=(.4, 1))
+    tones = (ROSE, CREAM, SIGNAL, ROSE, CREAM, ROSE, SIGNAL)
+    for i, tone in enumerate(tones):
+        a = i * 2 * PI / 7 + .45
+        f = ball.part("bloom%d" % i, (math.sin(a) * 7.4, 4.4 + (i % 2) * 1.6, -math.cos(a) * 7.4), (.75, -a, 0))
+        f.box(lit(SAP, .02, .4), (0, 1, 0), (2, 1.6, 2))
+        for k in range(5):
+            f.part("p%d%d" % (i, k), (0, .4, 0), (1.05, k * 2 * PI / 5, 0)).sheet(blade(tone, SAP, lift=.38), (0, 3.6, 0), (5, 7))
+    ball.box(leafy(LEAF, .8), (0, 5, 0), (13, 4, 13), top=(.8, .8))
+    for i in range(3):
+        ball.sheet(tuft(LEAF), (0, 8.4, 0), (17, 9), rot=(0, i * PI / 3 + .3, 0))
+    for i in range(6):
+        a = i * PI / 3 + .3
+        v = ball.part("vine%d" % i, (math.sin(a) * 6.4, -5, -math.cos(a) * 6.4), (.45, -a, 0))
+        v.rope(root, [(0, .6, 0), (0, -3, -.6), (0, -6, 0)], 1.1, .8)
+        w = v.part("tip%d" % i, (0, -6, 0), (-.5, 0, 0))
+        w.rope(root, [(0, 0, 0), (0, -3, .4), (0, -5.6, 0)], .9, .5)
+    # Comes away as it is hurt.
+    for i, (a, y) in enumerate(((.9, -4), (2.4, -1), (3.9, -5), (5.4, -2))):
+        c = ball.part("clod%d" % i, (math.sin(a) * 8, y, -math.cos(a) * 8), (.2, -a, .3))
+        c.box(soil, (0, 0, 0), (6, 6, 5), top=(.8, .8), foot=(.8, .8))
+        c.box(leafy(LEAF, .85), (0, 2.8, -.4), (6, 2, 5.4))
+    m.anchor("crown", chain, (0, -2, 0), 7)
+    m.anchor("back", ball, (0, 0, 8.4), 10)
+    m.anchor("side", ball, (8.6, 0, 0), 8)
+    m.anchor("side", ball, (-8.6, 0, 0), 8)
 
 
 # ---------------------------------------------------------------- what elites wear
@@ -1033,129 +1036,167 @@ def mark(f):
 
 
 def built_mark(f):
-    m = sculpt.Model("mark_" + f.__name__)
+    m = sculpt.Model("mark_" + f.__name__, 1)
     f(m, *[m.part(n, (0, 24, 0)) for n in ("crown", "back", "side")])
     return m
 
 
 @mark
 def vampiric(m, crown, back, side):
-    # Leeches, well fed.
-    skin, wet = leather(OXHIDE, False), leather(ramp("#2a0808", "#4a1010", "#74201c", "#a03a30", "#c8594a"), False)
-    for p, at in ((back, [(-2.4, 2.6, 0, .3), (1.8, -.8, 0, -.4), (-.8, -4, 0, .9)]), (side, [(0, 1.6, -1.4, .2), (0, -2.4, 1.2, -.5)])):
-        for x, y, z, a in at:
-            pts = []
-            for k in range(6):
-                t = k / 5
-                bow = 1.5 * math.sin(t * PI)
-                u, w = math.sin(a) * (t - .5) * 5.6, (t - .5) * -5.6 * math.cos(a)
-                pts.append((x + u, y + w, .4 + bow) if p is back else (x - .4 - bow, y + w, z + u))
-            p.rope(wet, pts[:4], 1.0, 1.35)
-            p.rope(skin, pts[3:], 1.3, .5)
-    for k in range(3):
-        a = k * 2.1
-        crown.rope(wet, [(math.cos(a) * 1.6, -.6, math.sin(a) * 1.6), (math.cos(a) * 2, 1.4, math.sin(a) * 2), (math.cos(a) * 1.2, 3 + k * .5, math.sin(a) * 1.6)], .9, .5)
+    # Mistletoe, which lives off what it sits on, and the ticks that live off the mistletoe.
+    twig, leaf, tick = limb(LEAF, .5), blade(ACID, LEAF), enamel(SIGNAL, .1)
+    berry = lit(BLOOD, .04, .4)
+    for a, h in ((.3, 6), (2.4, 7), (4.4, 5)):
+        x, z = math.sin(a), math.cos(a)
+        crown.rope(twig, [(x * .6, -.6, z * .6), (x * 2.2, h * .55, z * 2.2), (x * 2.6, h, z * 2.6)], .7, .5)
+        for b, c, d in ((-1, -.2, .4), (1, .3, .2), (.1, -1.4, -.8)):
+            crown.box(berry, (x * 2.6 + b, h + c, z * 2.6 + d), (1.6, 1.6, 1.6), rot=(b, a, d))
+        for t in (-.7, .7):
+            crown.sheet(leaf, (x * 3.2 + t * 3 * z, h + 1.6, z * 3.2 - t * 3 * x), (3, 6), rot=(.7, a + PI + t, 0))
+    for p, at in ((back, ((-2.2, 2.2, .6, 4.4), (2, -2.2, .6, 3.4))), (side, ((-.6, 0, 0, 4),))):
+        for x, y, z, w in at:
+            turned = p is side
+            p.box(tick, (x - turned * 1.2, y, z + (not turned) * 1.2), (3.4, w, w) if turned else (w, w, 3.4), rot=(0, 0, .4) if not turned else (.4, 0, 0))
+            p.box(berry, (x - turned * 3, y, z + (not turned) * 3), (1, w - 1.6, w - 1.6) if turned else (w - 1.6, w - 1.6, 1), rot=(0, 0, .4) if not turned else (.4, 0, 0))
+            for k in (-1, 1):
+                for j in (-1, 0, 1):
+                    q = [(0, k * w * .4, j * 1.2), (-.6, k * w * .85, j * 2), (.6, k * w * 1.05, j * 2.6)] if turned else [(k * w * .4, j * 1.2, 0), (k * w * .85, j * 2, .6), (k * w * 1.05, j * 2.6, -.6)]
+                    p.rope(metal(PITCH), [(x + a, y + b, z + c) for a, b, c in q], .4)
 
 
 @mark
 def molten(m, crown, back, side):
-    hot = lit(FIRE, .05, .5)
-    for p, at in ((back, [(-2.4, 2.4, 0, 3.4), (1.7, -.6, 0, 4), (-1.2, -3.6, 0, 2.8)]), (side, [(0, 1.8, -1.2, 3), (0, -2, 1, 3.6)])):
-        for i, (x, y, z, s) in enumerate(at):
-            c = (x, y, .8) if p is back else (-.8, y, z)
-            p.box(slag(.7, 3), c, (s, s * .9, s * .8), rot=(i * .7, .5 + i, i * .4))
-            p.box(hot, (c[0] + .3, c[1] + s * .1, c[2] + (.5 if p is back else -.2)), (s * .7, s * .7, s * .7), rot=(.5 + i, .9, i))
-    for i, (x, z, h) in enumerate([(-2, .4, 3.4), (.4, -1, 5.4), (2.2, .8, 2.8)]):
-        crown.box(slag(.8, 3), (x, h / 2 - .8, z), (2, h, 1.8), rot=(0, i, (i - 1) * -.18), top=(.4, .4))
-        crown.box(hot, (x + (i - 1) * .3, h - .6, z), (1, 1, 1), rot=(.4, i, .4))
+    # Solar cells that never learnt to stop.
+    cell, frame, hot = enamel(PITCH, .1), metal(), lit(SAP, .05, .4)
+    for i, (x, h) in enumerate(((-2.6, 5), (0, 8), (2.6, 6))):
+        crown.box(frame, (x, .4, 0), (2, 2, 2))
+        for k in range(h // 2):
+            crown.box(hot, (x + (k % 2 - .5) * .9, 1.8 + k * 2, 0), (2.2, 1.2, 1.4))
+    back.box(frame, (0, 0, .6), (10, 10, 1))
+    for x in (-1, 1):
+        for y in (-1, 1):
+            back.box(cell, (x * 2.4, y * 2.4, 1.3), (4, 4, 1), rot=(x * y * .10, x * .12, 0))
+    back.box(hot, (0, 0, 1.4), (.9, 9, .9))
+    back.box(hot, (0, 0, 1.4), (9, .9, .9))
+    back.box(hot, (2.2, 2.6, 2), (3, 2.6, 2), top=(.7, .7))
+    side.box(frame, (-.8, 0, 0), (2, 7, 5))
+    for k in range(3):
+        side.box(hot, (-1.8, 2.2 - k * 2.2, 0), (1, 1, 4))
 
 
 @mark
 def swift(m, crown, back, side):
-    # Bell ringers' ribbons, tied on tight.
-    gold, pale = cloth(ramp("#6a5418", "#a08030", "#d0ae44", "#e9cf5b", "#fff2b0"), long=8), cloth(LINEN, long=8)
-    for p, at in ((crown, [(0, .6, 0)]), (back, [(-1.6, 3, .4), (1.6, 3, .4)]), (side, [(-.4, 2.6, 0)])):
+    # Priority tape, wound on by somebody who was already running.
+    tape, white = banded(HAZARD, PITCH, 3, "y", 1), banded(CREAM, SIGNAL, 3, "y", 1)
+    for p, at in ((crown, [(0, .6, 0)]), (back, [(-2, 3, .4), (2, 3, .4)]), (side, [(-.4, 2.6, 0)])):
         for i, (x, y, z) in enumerate(at):
-            p.box(gold, (x, y, z), (3, 2, 2), rot=(0, 0, .3))
-            for k, (dx, ln) in enumerate(((-1, 13), (1, 10))):
-                p.sheet(gold if k == 0 else pale, (x + dx, y - ln / 2, z + .5 + k * .5), (2.2, ln), rot=(.10, 0, dx * .12))
+            p.box(tape, (x, y, z), (4, 3, 3), rot=(0, 0, .3))
+            for k, (dx, ln) in enumerate(((-1.4, 15), (1.2, 11))):
+                p.sheet(tape if k == 0 else white, (x + dx, y - ln / 2, z + .5 + k * .8), (3, ln), rot=(.10, 0, dx * .10))
 
 
 @mark
 def shielded(m, crown, back, side):
-    # Panes out of a church window, held off the body on their own leads.
-    lead = iron(.1, LEAD)
-    tones = [ramp("#234a42", "#3f7a6b", "#6fae9a", "#a8dac8", "#e4f7ee"), ramp("#2d4a56", "#54808f", "#9ccbd9", "#d6eef2", "#ffffff"), TALLOWLIT]
+    # A cold frame over the soft parts, and glass insulators.
+    frame, glass, cap = enamel(CREAM, .2), lit(MINT, .02, .25), enamel(TUB, .05)
 
-    def pane(p, at, w, h, turned, tone):
+    def pane(p, at, w, h, turned):
         r = (0, PI / 2, 0) if turned else (0, 0, 0)
         x, y, z = at
-        for a, b, s, t in ((0, h / 2, w + .8, .8), (0, -h / 2, w + .8, .8), (w / 2, 0, .8, h), (-w / 2, 0, .8, h), (0, 0, w, .5), (0, 0, .5, h)):
-            p.box(lead, (x, y + b, z + a) if turned else (x + a, y + b, z), (s, t, .9), rot=r)
-        p.sheet(lit(tones[tone], .02, .3), at, (w, h), rot=r)
+        for a, b, s, t in ((0, h / 2, w + 1, 1), (0, -h / 2, w + 1, 1), (w / 2, 0, 1, h), (-w / 2, 0, 1, h), (0, 0, 1, h)):
+            p.box(frame, (x, y + b, z + a) if turned else (x + a, y + b, z), (s, t, 1.2), rot=r)
 
-    pane(back, (0, .6, 2.6), 7, 9, False, 0)
-    pane(side, (-2.4, .4, 0), 5, 7.4, True, 1)
+        def see(s, c, a, e):
+            shine = (s.x + s.y) % 7 < 2
+            keep = shine | (s.edge < 1) | ((s.x + s.y * 2).astype(int) % 5 == 0)
+            return c, keep, keep & shine
+
+        n = len(m.faces)
+        p.sheet(glass, at, (w, h), rot=r)
+        for f in m.faces[n:]:
+            f.ink = see
+
+    pane(back, (0, .6, 3), 9, 10, False)
+    pane(side, (-2.8, .4, 0), 7, 8, True)
     for s in (-1, 1):
-        back.box(lead, (s * 2.6, 2, 1.2), (.7, .7, 2.8))
-    side.box(lead, (-1.2, 0, 0), (2.6, .7, .7))
+        back.box(metal(), (s * 3, 2, 1.4), (1, 1, 3.4))
+        crown.box(cap, (s * 2.6, 1, 0), (4, 1.4, 4))
+        crown.box(cap, (s * 2.6, 2.6, 0), (3, 1.6, 3))
+        crown.box(cap, (s * 2.6, 4.2, 0), (4, 1.4, 4))
+        crown.box(lit(MINT, .04, .5), (s * 2.6, 5.6, 0), (2, 2, 2))
+    side.box(metal(), (-1.4, 0, 0), (2.8, 1, 1))
 
 
 @mark
 def splitting(m, crown, back, side):
-    # Held together with staples, not well.
-    staple, seam = iron(.35), lit(ramp("#39481c", "#5f7a2e", "#9db85f", "#d2e39a", "#f6ffd8"), .05, .5)
-    back.box(seam, (0, 0, .1), (.8, 11, .6))
-    side.box(seam, (-.1, 0, 0), (.6, 7, .8))
-    for k in range(4):
-        y = 4 - k * 2.7
-        back.box(staple, (0, y, .8), (4.2, .8, .7), rot=(0, 0, (k % 2 - .5) * .3))
-        for s in (-1, 1):
-            back.box(staple, (s * 1.8, y + s * (k % 2 - .5) * .5, .2), (.7, .8, 1.4))
-    for k in range(2):
-        side.box(staple, (-.8, 1.8 - k * 3, 0), (.7, .8, 3.8), rot=((k - .5) * .3, 0, 0))
-    crown.box(seam, (0, .1, 0), (.8, .9, 4.6))
-    crown.box(staple, (0, .9, 0), (3.8, .7, .8), rot=(0, .3, 0))
+    # Another one is on the way.
+    bud, seam, green = limb(LEAF, .5), lit(ACID, .05, .4), blade(LEAF, ACID)
+
+    def grow(p, at, s, way):
+        # Fat at the foot, drawn to a point, and coming open down one side.
+        d = {"u": (0, 1, 0), "s": (0, .5, .87), "w": (-.87, .5, 0)}[way]
+        at = np.array(at, float)
+        pts = [at + np.array(d) * s * k for k in (0, .55, 1.1, 1.7)]
+        for a, b, r in ((0, 1, .62), (1, 2, .50), (2, 3, .24)):
+            p.rope(bud, [pts[a], pts[b]], s * r, .8)
+        off = np.array({"u": (0, 0, .34), "s": (0, .30, .1), "w": (-.1, .30, 0)}[way]) * s
+        p.rope(seam, [pts[0] + off * 1.5, pts[1] + off * 1.35, pts[2] + off * .9], s * .20, .7)
+
+    grow(crown, (-1.8, -.6, 0), 5, "u")
+    grow(crown, (2.6, -.4, .6), 3.4, "u")
+    grow(back, (-1.6, 2, -.2), 5.4, "s")
+    grow(back, (2.4, -2.6, -.2), 4, "s")
+    grow(side, (.4, 0, 0), 4.6, "w")
+    for a in (0, 2.1, 4.2):
+        crown.sheet(green, (math.sin(a) * 4.2, .8, math.cos(a) * 4.2), (3, 6), rot=(1.0, a + PI, 0))
 
 
 @mark
 def frigid(m, crown, back, side):
-    ice = lit(COLD, .02, .25)
-    for i, (x, z, h) in enumerate([(-2.6, 0, 3.6), (-.9, .8, 6), (1, -.6, 5), (2.7, .4, 3)]):
-        crown.box(ice, (x, h / 2 - .8, z), (1.5, h, 1.5), rot=(0, .6 + i, x * -.07), top=(.12, .12))
-    for i, (x, y, ln) in enumerate([(-3, 3.4, 4.4), (-1, 4, 7), (1.2, 3.6, 5), (3, 4, 6)]):
-        back.box(ice, (x, y - ln / 2, 1), (1.4, ln, 1.4), rot=(-.12, i, 0), foot=(.12, .12))
-    for i, (z, ln) in enumerate([(-1.7, 4), (.1, 6.2), (1.8, 3.4)]):
-        side.box(ice, (-.8, 2.4 - ln / 2, z), (1.4, ln, 1.4), rot=(0, i, .1), foot=(.12, .12))
+    # The cold end of a pump.
+    ice, fin, pipe = lit(WATER, .02, .2), metal(STEEL), metal()
+    for i, (x, z, h) in enumerate(((-2.8, 0, 4), (-.6, .8, 8), (1.4, -.8, 6), (3.2, .6, 4))):
+        crown.box(ice, (x, h / 2 - .8, z), (2.2, h, 2.2), rot=(0, .6 + i, x * -.07), top=(.3, .3))
+    for k in range(5):
+        back.box(fin, (0, 4 - k * 1.9, 1), (9, 1, 2.6))
+    for s in (-1, 1):
+        back.box(pipe, (s * 3, .2, 1.8), (1.2, 10, 1.2))
+    for i, (x, ln) in enumerate(((-3.8, 5), (-1.4, 8), (1.2, 6), (3.6, 7))):
+        back.box(ice, (x, -3 - ln / 2, 1.4), (2, ln, 2), rot=(-.10, i, 0), foot=(.3, .3))
+    side.box(fin, (-.8, 2.6, 0), (2, 1.4, 6))
+    for i, (z, ln) in enumerate(((-2.2, 5), (.1, 8), (2.2, 4))):
+        side.box(ice, (-1, 2.4 - ln / 2, z), (2, ln, 2), rot=(0, i, .1), foot=(.3, .3))
 
 
 @mark
 def phasing(m, crown, back, side):
-    # Pieces of it that have not caught up.
-    bit = lit(ramp("#2c2840", "#4a4468", "#8a7bb0", "#c0b8d8", "#f0ecff"), .02, .3)
-    for p, at in ((crown, [(-1.6, 3, 0, 1.6), (1.4, 5, .6, 1.1), (.2, 7, -.4, .7)]), (back, [(-2.6, 2, 3, 1.8), (2, -.6, 4, 1.4), (0, -3.6, 3, 1)]), (side, [(-2.6, 2, 0, 1.6), (-3.8, -.8, 1, 1.1), (-2.8, -3, -.8, .8)])):
+    # Spores that have not decided where it is either.
+    puff, stalk = lit(SPORE, .03, .35), limb(LILAC, 0)
+    for x, z, h, s in ((-2.4, 0, 5, 3.4), (1.4, -.6, 8, 4.4), (3, 1.4, 4, 2.4)):
+        crown.rope(stalk, [(x * .4, -.6, z * .4), (x * .7, h * .5, z), (x, h - s * .4, z)], .5)
+        crown.box(puff, (x, h, z), (s, s, s), rot=(.5, h, .3), top=(.8, .8), foot=(.7, .7))
+    for p, at in ((crown, ((-4, 9, 1, 1), (4.4, 10, -1, 1.4))), (back, ((-3, 3, 4, 3), (2.4, -1, 6, 2.2), (0, -4, 4, 1.4), (3.6, 4, 7, 1))), (side, ((-3.4, 2.4, 0, 2.6), (-5.4, -1, 1.4, 1.8), (-3.4, -3.4, -1, 1.2)))):
         for i, (x, y, z, s) in enumerate(at):
-            p.box(bit, (x, y, z), (s, s, s), rot=(.6 + i, .8 * i, .4))
+            p.box(puff, (x, y, z), (s, s, s), rot=(.6 + i, .8 * i, .4))
 
 
 @mark
 def brutal(m, crown, back, side):
-    # Somebody has driven nails through it.
-    nail, head = iron(.4, wear=1.2), iron(.15, wear=1.2)
+    # Thorns, of the size it thinks it deserves.
+    wood, point = limb(BARK, .5), enamel(PAPER, 0)
 
-    def drive(p, at, d, ln):
-        for k in range(3):
-            t = ln * (k + .5) / 3
-            w = 1.7 - k * .5
-            size = (ln / 3 + .05, w, w) if d[0] else (w, ln / 3 + .05, w) if d[1] else (w, w, ln / 3 + .05)
-            p.box(head if k == 0 else nail, tuple(a + b * t for a, b in zip(at, d)), size)
+    def thorn(p, at, d, ln, w):
+        a = [b + c * ln * .30 for b, c in zip(at, d)]
+        z = [b + c * ln * .74 for b, c in zip(at, d)]
+        p.rope(wood, [at, a, z], w, .6)
+        p.rope(point, [z, [b + c * ln for b, c in zip(at, d)]], w * .55, .25)
 
-    for x, z, h in ((-2.4, 0, 4.6), (0, -.6, 7), (2.4, .4, 4)):
-        drive(crown, (x, -.6, z), (0, 1, 0), h)
-    for x, y, h in ((-2.4, 3, 5), (2.2, 1.2, 6), (-1, -3, 4.6)):
-        drive(back, (x, y, -.4), (0, 0, 1), h)
-    for y, z, h in ((2, -1, 5.4), (-1.8, 1, 4.4)):
-        drive(side, (.4, y, z), (-1, 0, 0), h)
+    for x, z, h in ((-3, 0, 7), (0, -.6, 11), (3, .6, 6)):
+        thorn(crown, (x * .7, -.8, z), (x * .10, 1, .25), h, 1.6)
+    for x, y, h in ((-2.8, 3.4, 8), (2.6, 1.4, 10), (-1.2, -3.4, 7)):
+        thorn(back, (x, y, -.6), (x * .06, .35, .9), h, 1.7)
+    for y, z, h in ((2.2, -1.2, 8), (-2, 1.2, 6)):
+        thorn(side, (.6, y, z), (-.9, .4, z * .12), h, 1.6)
 
 
 def wrapped(cell, seed, n=256):
@@ -1199,18 +1240,20 @@ def skin(name, tones, value, alpha):
 def skins():
     broad, fine, grit = wrapped(32, 1), wrapped(8, 2), wrapped(2, 3)
     crack, small = veined(16, 4) + (fine - .5) * 2, veined(8, 5)
-    blood = ramp("#3a0a0a", "#7a1a18", "#c23b3b", "#e8786a")
-    skin("vampiric", blood, 1 - crack / 3, (crack < 1.5) * .95 * (broad > .35))
-    skin("molten", ramp("#5a1a08", "#b8431a", "#e8743b", "#f7b25a", "#ffe9b0"), 1 - crack / 2.4, (crack < 1.9) * (broad > .28))
-    skin("swift", ramp("#6a5418", "#b39536", "#e9cf5b", "#fff2b0"), fine, ((np.mgrid[0:256, 0:256].sum(0) % 12 < 2) & (broad > .42)) * .9)
-    skin("shielded", LEAD, .5 + grit * .3, (small < 1) * .85)
-    skin("splitting", ramp("#39481c", "#5f7a2e", "#9db85f", "#e6f2b8"), 1 - crack / 2.2, (crack < 1.1) * (broad > .45))
+    y, x = np.mgrid[0:256, 0:256]
+    skin("vampiric", BLOOD[:5], 1 - crack / 3, (crack < 1.4) * .95 * (broad > .38))
+    skin("molten", SAP[:5], 1 - crack / 2.4, (crack < 1.6) * (broad > .32))
+    # Two threads of tape, going the same way.
+    skin("swift", HAZARD, np.where((x + y) // 4 % 2, .05, .75), (((x + y * 2) % 48 < 4) & (broad > .3)) * .95)
+    skin("shielded", MINT, .5 + grit * .4, ((x % 8 < 1) | (y % 8 < 1)) * .75)
+    skin("splitting", ACID[:5], 1 - crack / 2.2, (crack < 1.1) * (broad > .42))
     rime = broad * .6 + fine * .3 + grit * .25
-    skin("frigid", COLD, .02 + rime * .62, np.where(rime > .61, .82, np.where(grit > .8, .5, 0)))
-    skin("phasing", ramp("#2c2840", "#5a5280", "#8a7bb0", "#c9c0e4"), fine, np.where(broad * .7 + fine * .3 > .5, .75, .1))
-    skin("brutal", ramp("#140c08", "#2c1810", "#5c2f1a", "#9d6238"), grit, np.where(broad * .6 + fine * .4 > .54, .75, 0))
-    smoke = wrapped(64, 7) * .5 + broad * .3 + fine * .2
-    skin("ward", ramp("#1e4038", "#2f5a50", "#4e8c7b", "#8fc2ae", "#d6efe4"), 1 - np.abs(smoke - .5) * 6, np.clip(1 - np.abs(smoke - .5) * 9, 0, 1) * .8)
+    skin("frigid", TUB, .35 + rime * .6, np.where(rime > .61, .85, np.where(grit > .82, .5, 0)))
+    skin("phasing", SPORE, fine, np.where(broad * .7 + fine * .3 > .5, .7, .08))
+    skin("brutal", BARK, .1 + grit * .7, np.where(broad * .6 + fine * .4 > .56, .85, 0))
+    # Light through leaves.
+    shade = wrapped(16, 7) * .6 + fine * .4
+    skin("ward", SAP, .35 + shade * .5, np.where(shade > .55, .55, np.where(shade > .5, .25, 0)))
 
 
 def write():

@@ -35,7 +35,7 @@ tile.riftfall.prop.crack.name=Cracked Floor
 tile.riftfall.prop.handbells.name=Dropped Handbells
 tile.riftfall.prop.shards.name=Bell Shards
 
-entity.riftfall.rift_mob.name=Parishioner
+entity.riftfall.rift_mob.name=Neighbour
 entity.riftfall.rift_boss.name=Parish Officer
 entity.riftfall.rift_bolt.name=Bolt
 entity.riftfall.rift_orb.name=Drop
