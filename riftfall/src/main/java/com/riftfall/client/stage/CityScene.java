@@ -80,8 +80,8 @@ public final class CityScene {
     private void view(float aspect) {
         boolean close = who == null;
         // A narrow window keeps the width and gains vault.
-        float h = (close ? .4f : .5f) * Math.max(1, (close ? 1.3f : 1.6f) / aspect);
-        Stage.open(h * aspect, h, shift, 0, close ? 0x0F1A17 : 0x1C3029, close ? .05f : .019f);
+        float h = .5f * Math.max(1, (close ? 1.3f : 1.6f) / aspect);
+        Stage.open(h * aspect, h, shift, close ? .15f : 0, close ? 0x0F1A17 : 0x1C3029, close ? .05f : .019f);
         if (close) Stage.look(mouseX * .1f, 4.35f + bob(), 5.1f, mouseX * 1.2f, 4 + mouseY * .6f);
         else Stage.look(mouseX * .22f, 4.72f + bob() - mouseY * .08f, 6, mouseX * .9f, 1.2f + mouseY * .5f);
     }
@@ -128,7 +128,7 @@ public final class CityScene {
         Stage.lamp(0, SIGN_X - .4f, 5.5f, 3.5f, 0xFFD9A0, 1.5f, 2.3f);
         Stage.lamp(1, -1.4f, 5.8f, -.6f, 0xFFB060, 1.4f + .5f * beat, 3.2f);
         Stage.lamp(2, 3, 4.4f, 1.4f, 0x7FD0B4, 1.3f, 2.2f);
-        Stage.lamp(3, -.2f, 4.9f, 4.7f, 0xF4EAD0, 1.15f, 2.9f);
+        Stage.lamp(3, -.2f, 4.9f, 4.7f, 0xF4EAD0, who == null ? 2.2f : 1.15f, 2.9f);
         landing();
         GlStateManager.pushMatrix();
         GlStateManager.translate(who == null ? 0 : POT_X, FLOOR, POT_Z);

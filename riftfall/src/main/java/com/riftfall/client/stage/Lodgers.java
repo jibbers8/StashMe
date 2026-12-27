@@ -56,16 +56,23 @@ final class Lodgers {
             float k = ease(act * 1.7f - .55f - i * .012f);
             if (k > 0) {
                 int[] at = SPELT[i];
-                x += ((at[0] - 2.5f) * 2.2f + sin(time * .3f + i) * .3f - x) * k;
-                y += (-30 + at[1] * 2.2f + sin(time * .37f + i * 2) * .3f - y) * k;
-                z += (-6 - z) * k;
-                yaw += (-yaw % 360 + sin(time * .1f + i) * 25) * k;
+                x += ((at[0] - 2.5f) * 1.6f + sin(time * .3f + i) * .1f - x) * k;
+                y += (6.5f + at[1] * 1.6f + sin(time * .37f + i * 2) * .1f - y) * k;
+                z += (-6.4f - z) * k;
+                yaw += (-yaw % 360 + sin(time * .1f + i) * 9) * k;
             }
             if (i >= 7 && act < .06f) continue;
             GlStateManager.pushMatrix();
             GlStateManager.translate(x, y, z);
             GlStateManager.rotate(yaw, 0, 1, 0);
+            float fat = 1 + .45f * k;
+            GlStateManager.scale(fat, fat, fat);
             BEE.draw();
+            if (k > .9f) {
+                // Settled, and holding their wings in so it can be read.
+                GlStateManager.popMatrix();
+                continue;
+            }
             GlStateManager.translate(0, -.5f, -.2f);
             GlStateManager.rotate(sin(time * 3.1f + i) * 32, 0, 0, 1);
             WINGS.draw();
