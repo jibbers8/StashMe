@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/pew"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/pew",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/pew",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/pew",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/pew_fallen"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/pew_fallen",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/pew_fallen",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/pew_fallen",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/hymn_board"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/hymn_board",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/hymn_board",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/hymn_board",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/peal_board"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/peal_board",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/peal_board",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/peal_board",
+      "y": 270
+    }
+  }
+}

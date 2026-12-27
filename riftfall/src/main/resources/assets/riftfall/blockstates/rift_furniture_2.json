@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/desk"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/desk",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/desk",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/desk",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/stool"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/stool",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/stool",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/stool",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/bench"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/bench",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/bench",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/bench",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/ladder"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/ladder",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/ladder",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/ladder",
+      "y": 270
+    }
+  }
+}

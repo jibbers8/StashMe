@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/candlestick"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/candlestick",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/candlestick",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/candlestick",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/headstone"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/headstone",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/headstone",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/headstone",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/headstone_leaning"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/headstone_leaning",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/headstone_leaning",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/headstone_leaning",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/tomb"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/tomb",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/tomb",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/tomb",
+      "y": 270
+    }
+  }
+}

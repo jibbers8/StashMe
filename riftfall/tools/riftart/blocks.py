@@ -9,7 +9,6 @@ from .gui import CAST
 from .model import Model
 
 RIFT = ("altar", "shrine", "shop", "font", "mystery", "forge", "portal", "cache")
-BRONZES = ("plain", "green", "band")
 PROPS = ("candles", "rope", "bell", "great_bell", "coffin", "mould", "crack", "handbells", "shards")
 SCATTER = ("coffin", "handbells", "shards")
 WET = ramp("#0c1a1c", "#14292b", "#1f3d3e", "#2f5a58", "#5b8f8a", "#a9d0c6")
@@ -444,7 +443,7 @@ def crack(which):
         if (x + 1, y) not in c.px and (x + 1, y + 1) not in c.px and max(abs(x - 7), abs(y - 7)) < 6:
             c.set(x + 1, y, "#59635c", 255)
     for x, y, t in filings:
-        c.set(x, y, BRIGHT[t])
+        c.set(x, y, BRONZE[min(6, t + 1)])
     return c
 
 
@@ -761,12 +760,6 @@ def prop_shards():
     return m
 
 
-def cube(tex):
-    if tex == "bronze_band":
-        return {"parent": "block/cube_column", "textures": {"end": "riftfall:blocks/bronze", "side": "riftfall:blocks/" + tex}}
-    return {"parent": "block/cube_all", "textures": {"all": "riftfall:blocks/" + tex}}
-
-
 HELD = {"rotation": [10, -45, 170], "translation": [0, 1.5, -2.75], "scale": [.375, .375, .375]}
 SMALL = {"great_bell": .125}
 
@@ -781,16 +774,18 @@ def write():
         if gui:
             d["gui"] = gui
             d["firstperson"] = {"scale": gui["scale"]}
-        write_json({"parent": "riftfall:block/" + name, "display": d}, ASSETS, "models", "item", {"rift_" + n: "rift_block_" + n for n in RIFT}.get(name, name) + ".json")
+        parent = "riftfall:block/" + ("swing_" + name[10:] if name in ("rift_prop_rope", "rift_prop_bell") else name)
+        write_json({"parent": parent, "display": d}, ASSETS, "models", "item", {"rift_" + n: "rift_block_" + n for n in RIFT}.get(name, name) + ".json")
 
     for n in RIFT:
         write_json(globals()[n]().json(), ASSETS, "models", "block", "rift_%s.json" % n)
         item("rift_" + n)
-    for n in BRONZES:
-        write_json(cube("bronze" + ("" if n == "plain" else "_" + n)), ASSETS, "models", "block", "rift_bronze_%s.json" % n)
-        item("rift_bronze_" + n)
     for n in PROPS:
-        write_json(globals()["prop_" + n]().json(), ASSETS, "models", "block", "rift_prop_%s.json" % n)
+        moves = n in ("rope", "bell")
+        write_json(globals()["prop_" + n]().json(), ASSETS, "models", "block", "swing_%s.json" % n if moves else "rift_prop_%s.json" % n)
+        if moves:
+            # The client draws these as it swings them, so the block itself is empty.
+            write_json(Model(n, **{n: n}).box((8, 8, 8), (8.01, 8, 8.01), n, only=("up",)).json(), ASSETS, "models", "block", "rift_prop_%s.json" % n)
         item("rift_prop_" + n, .375 if n != "great_bell" else .125, {"scale": [.34, .34, .34]} if n == "great_bell" else None)
 
     for w in ("_1", "_2"):
@@ -806,5 +801,4 @@ def write():
             out["type=" + n] = [dict({"model": model}, **({"y": y} if y else {})) for y in (0, 90, 180, 270)] if n in SCATTER else {"model": model}
         return {"variants": out}
     write_json(variants(RIFT, "rift_"), ASSETS, "blockstates", "rift_block.json")
-    write_json(variants(BRONZES, "rift_bronze_"), ASSETS, "blockstates", "rift_bronze.json")
     write_json(variants(PROPS, "rift_prop_"), ASSETS, "blockstates", "rift_prop.json")

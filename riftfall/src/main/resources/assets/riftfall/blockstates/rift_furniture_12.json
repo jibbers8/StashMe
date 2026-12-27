@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/sally"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/sally",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/sally",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/sally",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/weathercock"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/weathercock",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/weathercock",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/weathercock",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/shaft"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/shaft",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/shaft",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/shaft",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/shaft_base"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/shaft_base",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/shaft_base",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/shaft_base",
+      "y": 270
+    }
+  }
+}

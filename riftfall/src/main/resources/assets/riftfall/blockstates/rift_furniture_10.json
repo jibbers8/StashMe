@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/chain"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/chain",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/chain",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/chain",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/hook"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/hook",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/hook",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/hook",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/nest"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/nest",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/nest",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/nest",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/slates"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/slates",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/slates",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/slates",
+      "y": 270
+    }
+  }
+}

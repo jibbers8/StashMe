@@ -1,0 +1,71 @@
+{
+  "textures": {
+    "s": "riftfall:blocks/belfry_mottoes",
+    "cap": "riftfall:blocks/belfry_step",
+    "particle": "riftfall:blocks/belfry_step"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ],
+          "texture": "#s",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ],
+          "texture": "#s",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ],
+          "texture": "#s",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            10,
+            10
+          ],
+          "texture": "#s",
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#cap",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#cap",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

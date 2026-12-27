@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/bucket"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/bucket",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/bucket",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/bucket",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/spades"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/spades",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/spades",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/spades",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/wreath"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/wreath",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/wreath",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/wreath",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/umbrellas"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/umbrellas",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/umbrellas",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/umbrellas",
+      "y": 270
+    }
+  }
+}

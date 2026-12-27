@@ -1,0 +1,170 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "beam": "riftfall:blocks/oak_beam",
+    "deal": "riftfall:blocks/deal",
+    "notice": "riftfall:blocks/notice",
+    "particle": "riftfall:blocks/deal"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        1,
+        15
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#deal"
+        },
+        "up": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#deal"
+        },
+        "north": {
+          "uv": [
+            0,
+            1,
+            16,
+            15
+          ],
+          "texture": "#deal"
+        },
+        "south": {
+          "uv": [
+            0,
+            1,
+            16,
+            15
+          ],
+          "texture": "#deal"
+        },
+        "west": {
+          "uv": [
+            15,
+            1,
+            16,
+            15
+          ],
+          "texture": "#deal"
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            1,
+            15
+          ],
+          "texture": "#deal"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.4,
+        14.6,
+        14.4
+      ],
+      "to": [
+        16.4,
+        15.8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            1.6
+          ],
+          "texture": "#beam"
+        },
+        "up": {
+          "uv": [
+            0,
+            14.4,
+            16,
+            16
+          ],
+          "texture": "#beam"
+        },
+        "north": {
+          "uv": [
+            0,
+            0.2,
+            16,
+            1.4
+          ],
+          "texture": "#beam"
+        },
+        "south": {
+          "uv": [
+            0,
+            0.2,
+            16,
+            1.4
+          ],
+          "texture": "#beam"
+        },
+        "west": {
+          "uv": [
+            14.4,
+            0.2,
+            16,
+            1.4
+          ],
+          "texture": "#beam"
+        },
+        "east": {
+          "uv": [
+            0,
+            0.2,
+            1.6,
+            1.4
+          ],
+          "texture": "#beam"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        1.6,
+        14.9
+      ],
+      "to": [
+        15.5,
+        14.6,
+        14.92
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#notice"
+        }
+      }
+    }
+  ]
+}

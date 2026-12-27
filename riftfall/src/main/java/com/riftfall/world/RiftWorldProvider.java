@@ -7,6 +7,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.biome.WorldChunkManagerHell;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -16,7 +17,8 @@ public class RiftWorldProvider extends WorldProvider {
     protected void registerWorldChunkManager() {
         worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.sky, 0f);
         dimensionId = Riftfall.dimension;
-        hasNoSky = true;
+        // The sky channel carries a second, colder light: daylight falling through broken roofs. RiftLight gives it its colour.
+        hasNoSky = false;
     }
 
     @Override
@@ -45,6 +47,23 @@ public class RiftWorldProvider extends WorldProvider {
 
     @Override
     public boolean canCoordinateBeSpawn(int x, int z) {
+        return false;
+    }
+
+    // There is a sky, but no weather in it.
+    @Override
+    public void calculateInitialWeather() {}
+
+    @Override
+    public void updateWeather() {}
+
+    @Override
+    public boolean canDoLightning(Chunk c) {
+        return false;
+    }
+
+    @Override
+    public boolean canDoRainSnowIce(Chunk c) {
         return false;
     }
 

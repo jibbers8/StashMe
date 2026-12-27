@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "type=slab_undercroft": {
+      "model": "riftfall:trim/slab_undercroft"
+    },
+    "type=top_undercroft": {
+      "model": "riftfall:trim/top_undercroft"
+    },
+    "type=slab_casting": {
+      "model": "riftfall:trim/slab_casting"
+    },
+    "type=top_casting": {
+      "model": "riftfall:trim/top_casting"
+    },
+    "type=slab_belfry": {
+      "model": "riftfall:trim/slab_belfry"
+    },
+    "type=top_belfry": {
+      "model": "riftfall:trim/top_belfry"
+    },
+    "type=slab_oak": {
+      "model": "riftfall:trim/slab_oak"
+    },
+    "type=top_oak": {
+      "model": "riftfall:trim/top_oak"
+    },
+    "type=beam_x": {
+      "model": "riftfall:trim/beam_x"
+    },
+    "type=beam_z": {
+      "model": "riftfall:trim/beam_x",
+      "y": 90
+    },
+    "type=girder_x": {
+      "model": "riftfall:trim/girder_x"
+    },
+    "type=girder_z": {
+      "model": "riftfall:trim/girder_x",
+      "y": 90
+    },
+    "type=post": {
+      "model": "riftfall:trim/post"
+    },
+    "type=stanchion": {
+      "model": "riftfall:trim/stanchion"
+    },
+    "type=pole": {
+      "model": "riftfall:trim/pole"
+    },
+    "type=deck": {
+      "model": "riftfall:trim/deck"
+    }
+  }
+}

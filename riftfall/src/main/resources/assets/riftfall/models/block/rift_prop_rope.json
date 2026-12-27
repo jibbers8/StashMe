@@ -2,115 +2,29 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "riftfall:blocks/rope",
-    "r": "riftfall:blocks/rope"
+    "rope": "riftfall:blocks/rope"
   },
   "elements": [
     {
       "from": [
-        7,
-        0,
-        7
+        8,
+        8,
+        8
       ],
       "to": [
-        9,
-        16,
-        9
+        8.01,
+        8,
+        8.01
       ],
       "faces": {
-        "north": {
+        "up": {
           "uv": [
-            0,
-            0,
-            4,
-            16
-          ],
-          "texture": "#r"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            4,
-            16
-          ],
-          "texture": "#r"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            4,
-            16
-          ],
-          "texture": "#r"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            4,
-            16
-          ],
-          "texture": "#r"
-        }
-      }
-    },
-    {
-      "from": [
-        7.15,
-        0,
-        7.15
-      ],
-      "to": [
-        8.85,
-        16,
-        8.85
-      ],
-      "rotation": {
-        "origin": [
-          8,
-          8,
-          8
-        ],
-        "axis": "y",
-        "angle": 45
-      },
-      "faces": {
-        "north": {
-          "uv": [
-            4,
-            0,
             8,
-            16
-          ],
-          "texture": "#r"
-        },
-        "south": {
-          "uv": [
-            4,
-            0,
             8,
-            16
+            8.01,
+            8.01
           ],
-          "texture": "#r"
-        },
-        "west": {
-          "uv": [
-            4,
-            0,
-            8,
-            16
-          ],
-          "texture": "#r"
-        },
-        "east": {
-          "uv": [
-            4,
-            0,
-            8,
-            16
-          ],
-          "texture": "#r"
+          "texture": "#rope"
         }
       }
     }

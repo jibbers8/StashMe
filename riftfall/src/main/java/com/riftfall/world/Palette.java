@@ -2,134 +2,102 @@ package com.riftfall.world;
 
 import com.riftfall.Riftfall;
 import com.riftfall.block.BlockBronze;
+import com.riftfall.block.BlockFurniture;
+import com.riftfall.block.BlockMasonry.Kind;
+import com.riftfall.block.BlockMotto;
 import com.riftfall.block.BlockProp;
+import com.riftfall.block.BlockSteps;
+import com.riftfall.block.BlockTrim;
+import com.riftfall.core.Furniture;
 import com.riftfall.core.RoomPlan;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockStairs;
-import net.minecraft.block.BlockStone;
-import net.minecraft.block.BlockStoneBrick;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
-import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.EnumFacing;
 
-import java.util.Random;
-
-/** What each act is built from. Lists repeat an entry to make it commoner. */
+/** What each act is built from. */
 public enum Palette {
-    UNDERCROFT("The Undercroft") {
-        @Override
-        void fill() {
-            floor = new IBlockState[]{brick(0), brick(0), brick(2), stone(BlockStone.EnumType.ANDESITE), Blocks.cobblestone.getDefaultState()};
-            path = new IBlockState[]{stone(BlockStone.EnumType.ANDESITE_SMOOTH), stone(BlockStone.EnumType.ANDESITE_SMOOTH), brick(2)};
-            base = new IBlockState[]{Blocks.mossy_cobblestone.getDefaultState(), brick(1), Blocks.cobblestone.getDefaultState()};
-            wall = new IBlockState[]{brick(0), brick(0), brick(0), brick(1), brick(2)};
-            pillar = brick(0);
-            trim = brick(3);
-            accent = bronze(BlockBronze.Type.GREEN);
-            beam = Blocks.planks.getStateFromMeta(5);
-            hazard = Blocks.water.getDefaultState();
-            gate = Blocks.iron_bars.getDefaultState();
-            slab = Blocks.stone_slab.getStateFromMeta(5);
-            stairs = Blocks.stone_brick_stairs;
-            plank = Blocks.planks.getStateFromMeta(1);
-            rock = new IBlockState[]{Blocks.stone.getDefaultState(), Blocks.stone.getDefaultState(), Blocks.cobblestone.getDefaultState(), stone(BlockStone.EnumType.ANDESITE), Blocks.mossy_cobblestone.getDefaultState()};
-        }
-    },
-    CASTING_FLOOR("The Casting Floor") {
-        @Override
-        void fill() {
-            floor = new IBlockState[]{Blocks.brick_block.getDefaultState(), Blocks.brick_block.getDefaultState(), clay(EnumDyeColor.BROWN), clay(EnumDyeColor.GRAY)};
-            path = new IBlockState[]{clay(EnumDyeColor.GRAY), clay(EnumDyeColor.GRAY), clay(EnumDyeColor.BLACK)};
-            base = new IBlockState[]{clay(EnumDyeColor.BLACK), clay(EnumDyeColor.BLACK), Blocks.nether_brick.getDefaultState()};
-            wall = new IBlockState[]{Blocks.brick_block.getDefaultState(), Blocks.brick_block.getDefaultState(), Blocks.brick_block.getDefaultState(), Blocks.nether_brick.getDefaultState()};
-            pillar = Blocks.nether_brick.getDefaultState();
-            trim = bronze(BlockBronze.Type.PLAIN);
-            accent = bronze(BlockBronze.Type.BAND);
-            beam = Blocks.nether_brick.getDefaultState();
-            hazard = Blocks.lava.getDefaultState();
-            gate = Blocks.nether_brick_fence.getDefaultState();
-            slab = Blocks.stone_slab.getStateFromMeta(4);
-            stairs = Blocks.nether_brick_stairs;
-            plank = Blocks.planks.getStateFromMeta(5);
-            rock = new IBlockState[]{Blocks.coal_block.getDefaultState(), clay(EnumDyeColor.BLACK), clay(EnumDyeColor.GRAY), Blocks.cobblestone.getDefaultState()};
-        }
-    },
-    BELFRY("The Belfry, Inverted") {
-        @Override
-        void fill() {
-            floor = new IBlockState[]{stone(BlockStone.EnumType.DIORITE_SMOOTH), stone(BlockStone.EnumType.DIORITE), stone(BlockStone.EnumType.ANDESITE), stone(BlockStone.EnumType.ANDESITE_SMOOTH)};
-            path = new IBlockState[]{stone(BlockStone.EnumType.DIORITE_SMOOTH), stone(BlockStone.EnumType.DIORITE_SMOOTH), stone(BlockStone.EnumType.DIORITE)};
-            base = new IBlockState[]{stone(BlockStone.EnumType.ANDESITE), brick(0)};
-            wall = new IBlockState[]{brick(0), stone(BlockStone.EnumType.ANDESITE_SMOOTH), stone(BlockStone.EnumType.ANDESITE_SMOOTH), brick(2)};
-            pillar = stone(BlockStone.EnumType.DIORITE_SMOOTH);
-            trim = bronze(BlockBronze.Type.GREEN);
-            accent = bronze(BlockBronze.Type.BAND);
-            beam = Blocks.planks.getStateFromMeta(5);
-            hazard = Blocks.air.getDefaultState();
-            gate = Blocks.iron_bars.getDefaultState();
-            slab = Blocks.stone_slab.getStateFromMeta(0);
-            stairs = Blocks.stone_brick_stairs;
-            plank = Blocks.planks.getStateFromMeta(1);
-            rock = new IBlockState[]{Blocks.stone.getDefaultState(), stone(BlockStone.EnumType.ANDESITE), Blocks.cobblestone.getDefaultState()};
-        }
-    };
+    UNDERCROFT("The Undercroft"), CASTING_FLOOR("The Casting Floor"), BELFRY("The Belfry, Inverted");
+
+    /** In the order of Room.DX and DZ. */
+    private static final EnumFacing[] WAYS = {EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
+    private static final int OAK = 3;
 
     public final String title;
-    protected IBlockState[] floor, path, base, wall, rock;
-    protected Block stairs;
-    protected IBlockState plank;
-    /** Shafts of columns, and what caps them. */
-    public IBlockState pillar, trim;
-    /** Inlays and bands. */
-    public IBlockState accent;
-    public IBlockState beam;
-    /** Fills channels in the floor. Air means an open drop. */
-    public IBlockState hazard;
-    public IBlockState gate;
-    public IBlockState slab;
+    /** Closes a room while there is a fight in it. */
+    public final IBlockState gate;
+    /** Looked up once for each material. Building only ever happens on the server thread. */
+    private final IBlockState[] known = new IBlockState[RoomPlan.THINGS + Furniture.values().length * 4];
 
     Palette(String title) {
         this.title = title;
-        fill();
-    }
-
-    abstract void fill();
-
-    private int px, py, pz;
-
-    /** Says where the next blocks are going. Building only ever happens on the server thread. */
-    Palette at(int x, int y, int z) {
-        px = x;
-        py = y;
-        pz = z;
-        return this;
+        gate = name().startsWith("CASTING") ? Blocks.nether_brick_fence.getDefaultState() : Blocks.iron_bars.getDefaultState();
     }
 
     /** The block for a material in a room plan. */
-    public IBlockState of(byte m, Random r) {
+    public IBlockState of(int m) {
+        if (known[m] == null) known[m] = find(m);
+        return known[m];
+    }
+
+    private IBlockState find(int m) {
+        if (m >= RoomPlan.THINGS) return BlockFurniture.of(RoomPlan.thing(m), m & 3);
+        if (m >= RoomPlan.MOTTO) {
+            int line = (m - RoomPlan.MOTTO) / RoomPlan.MOTTO_LONG;
+            return Riftfall.motto[ordinal() * 2 + line / BlockMotto.LINES].of(line % BlockMotto.LINES, (m - RoomPlan.MOTTO) % RoomPlan.MOTTO_LONG);
+        }
+        if (m >= RoomPlan.SLATE_STEP) return steps(OAK + 1, m - RoomPlan.SLATE_STEP, false);
+        if (m >= RoomPlan.OAK_STEP) return steps(OAK, m - RoomPlan.OAK_STEP, false);
+        if (m >= RoomPlan.OAK_COVE) return steps(OAK, m - RoomPlan.OAK_COVE, true);
+        if (m >= RoomPlan.COVE) return steps(ordinal(), m - RoomPlan.COVE, true);
+        if (m >= RoomPlan.STEP && m < RoomPlan.STEP + 4) return steps(ordinal(), m - RoomPlan.STEP, false);
         switch (m) {
-            case RoomPlan.FLOOR: return floor(r);
-            case RoomPlan.PATH: return path(r);
-            case RoomPlan.BASE: return base(r);
-            case RoomPlan.WALL: return wall(r);
-            case RoomPlan.PILLAR: return pillar;
-            case RoomPlan.TRIM: return trim;
-            case RoomPlan.ACCENT: return accent;
-            case RoomPlan.BEAM: return beam;
-            case RoomPlan.ROCK: return rock(r);
-            case RoomPlan.CLAY: return r.nextInt(5) == 0 ? Blocks.hardened_clay.getDefaultState() : clay(EnumDyeColor.ORANGE);
-            case RoomPlan.BRONZE: return bronze(r.nextInt(12) == 0 ? BlockBronze.Type.GREEN : BlockBronze.Type.PLAIN);
-            case RoomPlan.GREEN: return bronze(r.nextInt(7) == 0 ? BlockBronze.Type.PLAIN : BlockBronze.Type.GREEN);
-            case RoomPlan.LIGHT: return Blocks.sea_lantern.getDefaultState();
-            case RoomPlan.BARS: return Blocks.iron_bars.getDefaultState();
-            case RoomPlan.LIQUID: return hazard.getBlock() == Blocks.air ? Blocks.water.getDefaultState() : hazard;
-            case RoomPlan.SLAB: return slab;
+            case RoomPlan.AIR: return Blocks.air.getDefaultState();
+            case RoomPlan.FLOOR: return stone(Kind.FLOOR);
+            case RoomPlan.PATH: return stone(Kind.PATH);
+            case RoomPlan.BASE: return stone(Kind.BASE);
+            case RoomPlan.WALL: return stone(Kind.WALL);
+            case RoomPlan.PILLAR: return stone(Kind.PILLAR);
+            case RoomPlan.TILE:
+            case RoomPlan.TRIM: return stone(Kind.TILE);
+            case RoomPlan.ROCK: return stone(Kind.ROCK);
+            case RoomPlan.LOW_WALL: return stone(Kind.LOW);
+            case RoomPlan.PLINTH: return stone(Kind.PLINTH);
+            case RoomPlan.CORNICE: return stone(Kind.CORNICE);
+            case RoomPlan.CARVED: return stone(Kind.CARVED);
+            case RoomPlan.VAULT: return stone(Kind.VAULT);
+            case RoomPlan.RIB: return stone(Kind.RIB);
+            case RoomPlan.GRAVE: return stone(Kind.GRAVE);
+            case RoomPlan.DIRT: return stone(Kind.DIRT);
+            case RoomPlan.PANEL: return stone(Kind.PANEL);
+            case RoomPlan.ACCENT: return bronze(BlockBronze.Type.BAND);
+            case RoomPlan.CLAY: return bronze(BlockBronze.Type.CLAY);
+            case RoomPlan.BRONZE: return bronze(BlockBronze.Type.PLAIN);
+            case RoomPlan.GREEN: return bronze(BlockBronze.Type.GREEN);
+            case RoomPlan.HOOP: return bronze(BlockBronze.Type.HOOP);
+            case RoomPlan.LETTERS: return bronze(BlockBronze.Type.LETTERS);
+            case RoomPlan.LIP: return bronze(BlockBronze.Type.LIP);
+            case RoomPlan.SKIN: return bronze(BlockBronze.Type.SKIN);
+            case RoomPlan.LIQUID: return (this == CASTING_FLOOR ? Riftfall.molten : Riftfall.deep).getDefaultState();
+            case RoomPlan.FIRE: return Riftfall.molten.getDefaultState();
+            case RoomPlan.SHALLOW: return Riftfall.shallow.getDefaultState();
             case RoomPlan.BARRIER: return Blocks.barrier.getDefaultState();
-            case RoomPlan.PLANK: return plank;
-            case RoomPlan.FIRE: return Blocks.lava.getDefaultState();
+            case RoomPlan.SLAB: return trim(BlockTrim.Type.values()[ordinal()]);
+            case RoomPlan.BARS:
+            case RoomPlan.SLAB_TOP: return trim(BlockTrim.Type.values()[4 + ordinal()]);
+            case RoomPlan.OAK_SLAB: return trim(BlockTrim.Type.SLAB_OAK);
+            case RoomPlan.OAK_TOP: return trim(BlockTrim.Type.TOP_OAK);
+            case RoomPlan.BEAM:
+            case RoomPlan.BEAM_X: return trim(BlockTrim.Type.BEAM_X);
+            case RoomPlan.BEAM_Z: return trim(BlockTrim.Type.BEAM_Z);
+            case RoomPlan.POST: return trim(BlockTrim.Type.POST);
+            case RoomPlan.GIRDER_X: return trim(BlockTrim.Type.GIRDER_X);
+            case RoomPlan.GIRDER_Z: return trim(BlockTrim.Type.GIRDER_Z);
+            case RoomPlan.STANCHION: return trim(BlockTrim.Type.STANCHION);
+            case RoomPlan.POLE: return trim(BlockTrim.Type.POLE);
+            case RoomPlan.PLANK:
+            case RoomPlan.DECK: return trim(BlockTrim.Type.DECK);
             case RoomPlan.CANDLES: return prop(BlockProp.Type.CANDLES);
             case RoomPlan.ROPE: return prop(BlockProp.Type.ROPE);
             case RoomPlan.CRACK: return prop(BlockProp.Type.CRACK);
@@ -139,58 +107,28 @@ public enum Palette {
             case RoomPlan.COFFIN: return prop(BlockProp.Type.COFFIN);
             case RoomPlan.MOULD: return prop(BlockProp.Type.MOULD);
             case RoomPlan.HANDBELLS: return prop(BlockProp.Type.HANDBELLS);
-            default:
-                // Steps, in the order of Room.DX and DZ.
-                return stairs.getDefaultState().withProperty(BlockStairs.FACING,
-                        new EnumFacing[]{EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST}[m - RoomPlan.STEP]);
+            default: throw new IllegalArgumentException("No block for material " + m);
         }
+    }
+
+    private static IBlockState steps(int material, int way, boolean over) {
+        return Riftfall.steps[material].getDefaultState().withProperty(BlockStairs.FACING, WAYS[way])
+                .withProperty(BlockSteps.HALF, over ? BlockStairs.EnumHalf.TOP : BlockStairs.EnumHalf.BOTTOM);
+    }
+
+    private IBlockState stone(Kind k) {
+        return Riftfall.stone[ordinal()].of(k);
+    }
+
+    private static IBlockState trim(BlockTrim.Type t) {
+        return Riftfall.trim.of(t);
     }
 
     private static IBlockState prop(BlockProp.Type t) {
         return Riftfall.prop.of(t);
     }
 
-    static IBlockState bronze(BlockBronze.Type t) {
+    private static IBlockState bronze(BlockBronze.Type t) {
         return Riftfall.bronze.of(t);
-    }
-
-    private static IBlockState brick(int variant) {
-        return Blocks.stonebrick.getDefaultState().withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.byMetadata(variant));
-    }
-
-    private static IBlockState stone(BlockStone.EnumType t) {
-        return Blocks.stone.getDefaultState().withProperty(BlockStone.VARIANT, t);
-    }
-
-    private static IBlockState clay(EnumDyeColor c) {
-        return Blocks.stained_hardened_clay.getDefaultState().withProperty(BlockColored.COLOR, c);
-    }
-
-    /** Picks from a list by place as well as chance, so materials come in patches with ragged edges and not as confetti. */
-    private IBlockState any(IBlockState[] a, Random r) {
-        double n = Math.sin(px * .43 + pz * .19 + 1.7) + Math.sin(pz * .37 - py * .53) + Math.sin((px - pz) * .23 + py * .41 + 4);
-        double t = (n / 3 + 1) / 2 * .8 + r.nextDouble() * .2;
-        // Towards the front of the list, where the common blocks are.
-        return a[Math.min(a.length - 1, (int) (Math.max(0, t - .25) / .75 * a.length))];
-    }
-
-    public IBlockState floor(Random r) {
-        return any(floor, r);
-    }
-
-    public IBlockState path(Random r) {
-        return any(path, r);
-    }
-
-    public IBlockState base(Random r) {
-        return any(base, r);
-    }
-
-    public IBlockState rock(Random r) {
-        return any(rock, r);
-    }
-
-    public IBlockState wall(Random r) {
-        return any(wall, r);
     }
 }

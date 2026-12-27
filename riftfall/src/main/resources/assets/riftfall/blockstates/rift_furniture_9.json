@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,kind=0": {
+      "model": "riftfall:furniture/bellows"
+    },
+    "facing=east,kind=0": {
+      "model": "riftfall:furniture/bellows",
+      "y": 90
+    },
+    "facing=south,kind=0": {
+      "model": "riftfall:furniture/bellows",
+      "y": 180
+    },
+    "facing=west,kind=0": {
+      "model": "riftfall:furniture/bellows",
+      "y": 270
+    },
+    "facing=north,kind=1": {
+      "model": "riftfall:furniture/workbench"
+    },
+    "facing=east,kind=1": {
+      "model": "riftfall:furniture/workbench",
+      "y": 90
+    },
+    "facing=south,kind=1": {
+      "model": "riftfall:furniture/workbench",
+      "y": 180
+    },
+    "facing=west,kind=1": {
+      "model": "riftfall:furniture/workbench",
+      "y": 270
+    },
+    "facing=north,kind=2": {
+      "model": "riftfall:furniture/furnace"
+    },
+    "facing=east,kind=2": {
+      "model": "riftfall:furniture/furnace",
+      "y": 90
+    },
+    "facing=south,kind=2": {
+      "model": "riftfall:furniture/furnace",
+      "y": 180
+    },
+    "facing=west,kind=2": {
+      "model": "riftfall:furniture/furnace",
+      "y": 270
+    },
+    "facing=north,kind=3": {
+      "model": "riftfall:furniture/crucible"
+    },
+    "facing=east,kind=3": {
+      "model": "riftfall:furniture/crucible",
+      "y": 90
+    },
+    "facing=south,kind=3": {
+      "model": "riftfall:furniture/crucible",
+      "y": 180
+    },
+    "facing=west,kind=3": {
+      "model": "riftfall:furniture/crucible",
+      "y": 270
+    }
+  }
+}

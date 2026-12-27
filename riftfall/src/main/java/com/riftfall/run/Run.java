@@ -105,6 +105,9 @@ public final class Run {
     private final List<Task> tasks = new ArrayList<Task>();
     private final List<Zone> zones = new ArrayList<Zone>();
     private int descendAt = -1;
+    private static final int RING_COOLDOWN = 20 * 14, RING_RANGE = 10;
+    /** When each bell rope was last pulled. */
+    private final Map<BlockPos, Integer> rung = new java.util.HashMap<BlockPos, Integer>();
     private Scaling.Outcome finishing;
     private int finishAt;
 
@@ -146,8 +149,7 @@ public final class Run {
         int dx = (int) Math.floor(x) - c.getX(), dz = (int) Math.floor(z) - c.getZ();
         RoomPlan p = plan(r);
         int f = p.floorOr(dx, dz, 0);
-        byte step = p.at(dx, f, dz);
-        return RoomBuilder.Y + f + (step >= RoomPlan.STEP && step < RoomPlan.STEP + 4 ? .5 : 0);
+        return RoomBuilder.Y + f + (RoomPlan.step(p.at(dx, f, dz)) ? .5 : 0);
     }
 
     RoomPlan plan(Room r) {
@@ -229,6 +231,7 @@ public final class Run {
         toBuild.clear();
         tasks.clear();
         zones.clear();
+        rung.clear();
         fight = null;
         descendAt = -1;
 
@@ -298,6 +301,27 @@ public final class Run {
             if (r.doors[d] && !r.hidden[d])
                 return new double[]{c.getX() + .5 + Room.DX[d] * (r.halfX - 1), c.getZ() + .5 + Room.DZ[d] * (r.halfZ - 1)};
         return new double[]{c.getX() + .5, c.getZ() + 3.5};
+    }
+
+    /** A bell rope: everything near enough to hear it properly is stunned. Then the bell needs time to settle. */
+    void ring(RunPlayer p, BlockPos pos) {
+        Integer last = rung.get(pos);
+        WorldServer w = world();
+        if (last != null && time - last < RING_COOLDOWN) {
+            w.playSoundEffect(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, Riftfall.ID + ":rope", .7f, 1.2f);
+            w.addBlockEvent(pos, w.getBlockState(pos).getBlock(), 0, 1);
+            return;
+        }
+        rung.put(pos, time);
+        w.addBlockEvent(pos, w.getBlockState(pos).getBlock(), 0, 3);
+        w.playSoundEffect(pos.getX() + .5, pos.getY() + 4, pos.getZ() + .5, Riftfall.ID + ":toll", 2.5f, 1.35f);
+        if (fight == null) return;
+        for (EntityRiftMob m : fight.mobs()) {
+            double dx = m.posX - pos.getX() - .5, dz = m.posZ - pos.getZ() - .5;
+            if (m.kind.boss() || dx * dx + dz * dz > RING_RANGE * RING_RANGE) continue;
+            m.stunTicks = Math.max(m.stunTicks, 45);
+            w.spawnParticle(EnumParticleTypes.NOTE, m.posX, m.posY + m.height + .3, m.posZ, 3, .3, .1, .3, .6);
+        }
     }
 
     void gates(Room r, boolean closed) {
