@@ -1,0 +1,96 @@
+package com.riftfall.client;
+
+import com.riftfall.world.RiftWorldProvider;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/** Where the menus take over from Minecraft's. */
+public final class MenuEvents {
+    private static final int BUTTON = 0x5249;
+    private static boolean oldOnce;
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private boolean ready;
+
+    static void register() {
+        Settings.load();
+        MinecraftForge.EVENT_BUS.register(new MenuEvents());
+        MinecraftForge.EVENT_BUS.register(new LayerCostume.Undress());
+    }
+
+    /** The next title is Minecraft's own. */
+    static void keepOldTitle() {
+        oldOnce = true;
+    }
+
+    /** Things that do not exist yet when the mod is set up. */
+    private void prepare() {
+        ready = true;
+        mc.loadingScreen = new Curtain.Loader(mc);
+        for (RenderPlayer r : mc.getRenderManager().getSkinMap().values()) r.addLayer(new LayerCostume(r));
+    }
+
+    @SubscribeEvent
+    public void open(GuiOpenEvent e) {
+        if (e.gui != null && e.gui.getClass() == GuiMainMenu.class) {
+            Page.forgetScenes();
+            if (oldOnce || !Settings.ownTitle) oldOnce = false;
+            else e.gui = new GuiTitle(null);
+        } else if (e.gui instanceof GuiIngameMenu) {
+            if (ClientState.state != null) e.gui = new GuiPause();
+            else if (Menu.inHub()) e.gui = new GuiAltar();
+        } else if (e.gui instanceof GuiDownloadTerrain) {
+            boolean down = mc.theWorld != null && mc.theWorld.provider instanceof RiftWorldProvider;
+            if (down || Curtain.isDown() || Menu.inHub() || ClientState.state != null) Curtain.drop(down, null);
+            Curtain.moving();
+        }
+    }
+
+    @SubscribeEvent
+    public void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        if (!ready) prepare();
+        // "Press E to open your inventory", over a menu, in a game with no inventory.
+        if (Menu.inHub() || ClientState.state != null || Curtain.isDown()) mc.guiAchievement.clearAchievements();
+        Flow.tick(mc);
+        Curtain.tick(mc);
+        Hints.tick(mc);
+    }
+
+    /** After everything, whatever else is on the screen. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void frame(TickEvent.RenderTickEvent e) {
+        if (e.phase == TickEvent.Phase.END) Curtain.frame(mc);
+    }
+
+    @SubscribeEvent
+    public void overlay(RenderGameOverlayEvent.Post e) {
+        if (e.type == RenderGameOverlayEvent.ElementType.ALL) Hints.draw(mc, e.resolution);
+    }
+
+    // ---- Minecraft's title, for those who keep it
+
+    @SubscribeEvent
+    public void buttons(GuiScreenEvent.InitGuiEvent.Post e) {
+        if (e.gui.getClass() != GuiMainMenu.class) return;
+        e.buttonList.add(new GuiButton(BUTTON, e.gui.width / 2 - 100, e.gui.height / 4 + 24, "Riftfall"));
+    }
+
+    @SubscribeEvent
+    public void pressed(GuiScreenEvent.ActionPerformedEvent.Post e) {
+        if (e.gui.getClass() != GuiMainMenu.class || e.button.id != BUTTON) return;
+        if (Settings.ownTitle) mc.displayGuiScreen(new GuiTitle(null));
+        else Flow.play();
+    }
+}

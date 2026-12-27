@@ -66,7 +66,7 @@ public final class TradeHall {
 
     /** How wide the picture is in blocks, at the figures. Tall windows keep the width and gain ceiling. */
     private static float width(float aspect) {
-        return Math.max(HALF * 2 + .5f, 4.72f * aspect);
+        return Math.max(HALF * 2 + 1.5f, 5.1f * aspect);
     }
 
     private static final float DISTANCE = 7.4f, EYE = 1.55f;
@@ -112,7 +112,7 @@ public final class TradeHall {
 
     private float z(int i) {
         float s = out[i] * out[i] * (3 - 2 * out[i]);
-        return -.1f + s * 1.35f;
+        return -.1f + s * .95f;
     }
 
     /** Everybody half turns to whoever has the light. */

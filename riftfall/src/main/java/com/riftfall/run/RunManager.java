@@ -13,6 +13,7 @@ import com.riftfall.net.Net;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +44,9 @@ public final class RunManager {
     private static final Map<UUID, UUID> INVITES = new HashMap<UUID, UUID>();
     /** Players allowed to start runs because they opened the menu legitimately. */
     private static final Set<UUID> AT_ALTAR = new HashSet<UUID>();
+    private static final Set<UUID> READY = new HashSet<UUID>();
+    /** The floor each run was on when it was last written to disk. */
+    private static final Map<Run, Integer> WRITTEN = new IdentityHashMap<Run, Integer>();
 
     private RunManager() {}
 
@@ -51,6 +56,9 @@ public final class RunManager {
         PARTIES.clear();
         INVITES.clear();
         AT_ALTAR.clear();
+        READY.clear();
+        WRITTEN.clear();
+        Hub.open();
     }
 
     static Run runOf(UUID id) {
@@ -77,7 +85,30 @@ public final class RunManager {
                 SWEEPING.add(r);
             }
         }
+        write();
+        Hub.tick();
         for (Iterator<Run> it = SWEEPING.iterator(); it.hasNext(); ) if (it.next().sweep()) it.remove();
+    }
+
+    /** Anything that changes what a killed game would come back to goes to disk at once. */
+    private static void write() {
+        boolean changed = false;
+        for (Run r : RUNS) {
+            Integer n = WRITTEN.put(r, r.floor());
+            changed |= n == null || n != r.floor();
+            // Whoever has been down may go again without finding a frame first.
+            if (n == null) for (RunPlayer p : r.everyone()) AT_ALTAR.add(p.uuid);
+        }
+        for (Run r : new ArrayList<Run>(WRITTEN.keySet())) {
+            if (RUNS.contains(r)) continue;
+            WRITTEN.remove(r);
+            changed = true;
+            for (RunPlayer p : r.everyone()) {
+                READY.remove(p.uuid);
+                if (AT_ALTAR.contains(p.uuid) && p.online() != null) sendMenu(p.online(), true);
+            }
+        }
+        if (changed) Hub.flush();
     }
 
     private static void rescue(Run r) {
@@ -110,20 +141,18 @@ public final class RunManager {
     // ---- starting
 
     static void start(EntityPlayerMP leader, String seedText, boolean daily) {
-        if (runOf(leader.getUniqueID()) != null) {
-            tell(leader, "You are already down there.");
-            return;
-        }
+        if (runOf(leader.getUniqueID()) != null) return;
         if (!isLeader(leader.getUniqueID())) {
-            tell(leader, "Only your party's leader can start a run.");
+            refuse(leader, "Only your party's leader can start a run.");
             return;
         }
         List<EntityPlayerMP> team = new ArrayList<EntityPlayerMP>();
         for (UUID id : party(leader.getUniqueID())) {
             EntityPlayerMP p = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
             if (p == null) continue;
+            if (Hub.on() && runOf(id) == null) settle(p);
             if (Backup.exists(p) || runOf(id) != null || p.isDead || p.isPlayerSleeping()) {
-                tell(leader, p.getName() + " cannot join right now.");
+                refuse(leader, p == leader ? "You cannot go down just now." : p.getName() + " cannot join right now.");
                 return;
             }
             team.add(p);
@@ -140,6 +169,7 @@ public final class RunManager {
             }
             RUNS.add(run);
             run.enterFloor(0);
+            for (EntityPlayerMP p : team) READY.remove(p.getUniqueID());
         } catch (RuntimeException e) {
             Riftfall.LOG.error("Could not start a run", e);
             RUNS.remove(run);
@@ -148,9 +178,43 @@ public final class RunManager {
                 RunPlayer.clearAttributes(p);
                 Backup.restore(p);
                 Net.send(p, Net.END, null);
-                tell(p, "The way down would not open. See the server log.");
+                refuse(p, "The way down would not open. The log says why.");
             }
         }
+    }
+
+    /** Says no on the menu the player is looking at, and in chat for whoever typed a command. */
+    private static void refuse(EntityPlayerMP p, String why) {
+        tell(p, why);
+        if (!AT_ALTAR.contains(p.getUniqueID())) return;
+        NBTTagCompound t = menu(p);
+        t.setString("note", why);
+        Net.send(p, Net.MENU, t);
+    }
+
+    /** Pays out a saved run that its owner is walking away from, as if they had been laid to rest in it. */
+    private static void settle(EntityPlayerMP p) {
+        if (!Backup.exists(p)) return;
+        NBTTagCompound saved = RunStore.get().findFor(p.getUniqueID());
+        if (saved != null) {
+            Profile f = Profile.load(p);
+            f.shards += worth(saved);
+            f.runs++;
+            f.bestFloor = Math.max(f.bestFloor, saved.getInteger("floor") + 1);
+            if (saved.getBoolean("victorious")) {
+                f.wins++;
+                f.maxHeat = Math.max(f.maxHeat, Pact.totalHeat(saved.getIntArray("pacts")));
+            }
+            f.save(p);
+        }
+        RunStore.get().leave(p.getUniqueID());
+        RunPlayer.clearAttributes(p);
+        Backup.restore(p);
+    }
+
+    private static int worth(NBTTagCompound run) {
+        return Scaling.shards(run.getInteger("rooms"), run.getInteger("elites"), run.getInteger("bosses"), Pact.totalHeat(run.getIntArray("pacts")),
+                run.getBoolean("victorious") ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH);
     }
 
     private static long parseSeed(String s) {
@@ -178,6 +242,10 @@ public final class RunManager {
             tell(p, "Your party finished without you. You earned " + owed + " bronze.");
         }
         Run live = runOf(p.getUniqueID());
+        if (Hub.on()) {
+            arrive(p, live);
+            return;
+        }
         if (!Backup.exists(p)) {
             if (live == null) RunStore.get().leave(p.getUniqueID());
             return;
@@ -186,23 +254,68 @@ public final class RunManager {
             live.join(live.player(p.getUniqueID()));
             return;
         }
-        NBTTagCompound saved = RunStore.get().findFor(p.getUniqueID());
-        if (saved != null) {
-            try {
-                Run run = Run.load(saved, freeSlot());
-                RUNS.add(run);
-                run.enterFloor(run.floor());
-                tell(p, "Your run resumes at the start of the floor.");
-                return;
-            } catch (RuntimeException e) {
-                Riftfall.LOG.error("Could not resume a saved run", e);
-                for (Run r : new ArrayList<Run>(RUNS)) if (r.player(p.getUniqueID()) != null) RUNS.remove(r);
-                RunStore.get().leave(p.getUniqueID());
-            }
+        if (resume(p)) {
+            tell(p, "Your run resumes at the start of the floor.");
+            return;
         }
         RunPlayer.clearAttributes(p);
         Backup.restore(p);
         tell(p, "Your run could not be recovered, but your belongings are safe.");
+    }
+
+    private static boolean resume(EntityPlayerMP p) {
+        NBTTagCompound saved = Backup.exists(p) ? RunStore.get().findFor(p.getUniqueID()) : null;
+        if (saved == null) return false;
+        try {
+            Run run = Run.load(saved, freeSlot());
+            RUNS.add(run);
+            run.enterFloor(run.floor());
+            return true;
+        } catch (RuntimeException e) {
+            Riftfall.LOG.error("Could not resume a saved run", e);
+            for (Run r : new ArrayList<Run>(RUNS)) if (r.player(p.getUniqueID()) != null) RUNS.remove(r);
+            RunStore.get().leave(p.getUniqueID());
+            return false;
+        }
+    }
+
+    /** In the hub nothing starts by itself: the menu comes first and offers whatever was left unfinished. */
+    private static void arrive(EntityPlayerMP p, Run live) {
+        AT_ALTAR.add(p.getUniqueID());
+        EntityPlayerMP host = MinecraftServer.getServer().getConfigurationManager().getPlayerByUsername(MinecraftServer.getServer().getServerOwner());
+        if (host != null && host != p && !PARTIES.containsKey(p.getUniqueID())) {
+            List<UUID> l = party(host.getUniqueID());
+            if (l.size() < PARTY_LIMIT) join(p, l);
+        }
+        if (live != null) {
+            sendMenu(p, true);
+            live.join(live.player(p.getUniqueID()));
+            return;
+        }
+        boolean unfinished = Backup.exists(p) && RunStore.get().findFor(p.getUniqueID()) != null;
+        if (!unfinished) settle(p);
+        Hub.park(p);
+        sendMenu(p, false);
+        pushParty(p);
+    }
+
+    static void onLogout(EntityPlayerMP p) {
+        READY.remove(p.getUniqueID());
+        INVITES.remove(p.getUniqueID());
+        if (runOf(p.getUniqueID()) != null) return;
+        List<UUID> others = new ArrayList<UUID>(party(p.getUniqueID()));
+        if (Hub.on()) leaveParty(p);
+        for (UUID id : others) if (!id.equals(p.getUniqueID())) push(id);
+    }
+
+    private static void push(UUID id) {
+        EntityPlayerMP m = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
+        if (m != null && AT_ALTAR.contains(id)) sendMenu(m, true);
+    }
+
+    /** Lets the rest of the party see a change on their own screens. */
+    private static void pushParty(EntityPlayerMP p) {
+        for (UUID id : party(p.getUniqueID())) if (!id.equals(p.getUniqueID())) push(id);
     }
 
     // ---- world interaction
@@ -287,30 +400,63 @@ public final class RunManager {
 
     static void openMenu(EntityPlayerMP p) {
         AT_ALTAR.add(p.getUniqueID());
-        sendMenu(p);
+        sendMenu(p, false);
     }
 
-    private static void sendMenu(EntityPlayerMP p) {
-        NBTTagCompound t = Profile.load(p).menu();
-        List<String> names = new ArrayList<String>();
-        for (UUID id : party(p.getUniqueID())) {
-            EntityPlayerMP m = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
-            if (m != null) names.add(m.getName());
-        }
-        t.setTag("party", Profile.strings(names));
-        t.setBoolean("leader", isLeader(p.getUniqueID()));
-        t.setBoolean("inRun", runOf(p.getUniqueID()) != null);
-        t.setBoolean("resume", runOf(p.getUniqueID()) != null);
-        t.setString("daily", today());
+    /** With push the client refreshes a menu that is open but does not open one that is not. */
+    private static void sendMenu(EntityPlayerMP p, boolean push) {
+        NBTTagCompound t = menu(p);
+        t.setBoolean("push", push);
         Net.send(p, Net.MENU, t);
     }
 
+    private static NBTTagCompound menu(EntityPlayerMP p) {
+        NBTTagCompound t = Profile.load(p).menu();
+        NBTTagList members = new NBTTagList();
+        List<UUID> party = party(p.getUniqueID());
+        for (UUID id : party) {
+            EntityPlayerMP m = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
+            if (m == null) continue;
+            NBTTagCompound x = new NBTTagCompound();
+            x.setString("name", m.getName());
+            x.setString("cls", Profile.load(m).cls.name());
+            x.setBoolean("ready", READY.contains(id));
+            x.setBoolean("leader", id.equals(party.get(0)));
+            x.setBoolean("you", m == p);
+            x.setBoolean("below", runOf(id) != null);
+            members.appendTag(x);
+        }
+        t.setTag("members", members);
+        t.setBoolean("leader", isLeader(p.getUniqueID()));
+        t.setBoolean("inRun", runOf(p.getUniqueID()) != null);
+        t.setBoolean("hub", Hub.on());
+        t.setString("daily", today());
+        NBTTagCompound saved = Hub.on() && runOf(p.getUniqueID()) == null && Backup.exists(p) ? RunStore.get().findFor(p.getUniqueID()) : null;
+        if (saved != null) {
+            NBTTagCompound x = new NBTTagCompound();
+            NBTTagList l = saved.getTagList("players", 10);
+            for (int i = 0; i < l.tagCount(); i++) if (l.getCompoundTagAt(i).getString("uuid").equals(p.getUniqueID().toString())) x.setString("cls", l.getCompoundTagAt(i).getString("cls"));
+            x.setInteger("floor", saved.getInteger("floor"));
+            x.setInteger("time", saved.getInteger("time"));
+            x.setInteger("worth", worth(saved));
+            t.setTag("saved", x);
+        }
+        return t;
+    }
+
     private static void action(EntityPlayerMP p, NBTTagCompound t) {
-        if (!AT_ALTAR.contains(p.getUniqueID())) return;
         String a = t.getString("a");
+        if (a.equals("abandon")) {
+            // Always allowed: the rest of a party may never have opened a menu.
+            RunPlayer rp = find(p);
+            if (rp != null) rp.run.abandon(rp);
+            return;
+        }
+        if (!AT_ALTAR.contains(p.getUniqueID())) return;
         int i = t.getInteger("i");
         Profile f = Profile.load(p);
         if (a.equals("class")) {
+            if (runOf(p.getUniqueID()) != null) return;
             PlayerClass c = PlayerClass.byName(t.getString("s"));
             if (!f.owns(c)) {
                 if (f.shards < c.unlockCost) return;
@@ -331,15 +477,23 @@ public final class RunManager {
             String seed = t.getString("s");
             start(p, seed.length() > 32 ? seed.substring(0, 32) : seed, a.equals("daily"));
             return;
-        } else if (a.equals("abandon")) {
-            RunPlayer rp = find(p);
-            if (rp != null) rp.run.abandon(rp);
+        } else if (a.equals("resume")) {
+            if (runOf(p.getUniqueID()) != null) return;
+            if (!isLeader(p.getUniqueID())) refuse(p, "Only your party's leader can start a run.");
+            else if (!resume(p)) {
+                settle(p);
+                refuse(p, "That run could not be picked up again.");
+            }
             return;
+        } else if (a.equals("ready")) {
+            if (i != 0) READY.add(p.getUniqueID());
+            else READY.remove(p.getUniqueID());
         } else if (!a.equals("refresh")) {
             return;
         }
         f.save(p);
-        sendMenu(p);
+        sendMenu(p, a.equals("ready") || a.equals("class"));
+        if (a.equals("ready") || a.equals("class")) pushParty(p);
     }
 
     // ---- parties
@@ -377,19 +531,28 @@ public final class RunManager {
         if (PARTIES.containsKey(p.getUniqueID())) return "Leave your current party first.";
         List<UUID> l = party(leader);
         if (l.size() >= PARTY_LIMIT) return "That party is full.";
-        l.add(p.getUniqueID());
-        for (UUID id : l) PARTIES.put(id, l);
+        join(p, l);
         for (UUID id : l) {
             EntityPlayerMP m = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
             if (m != null && m != p) tell(m, p.getName() + " joined your party.");
         }
+        push(p.getUniqueID());
+        pushParty(p);
         return "You joined the party.";
+    }
+
+    private static void join(EntityPlayerMP p, List<UUID> l) {
+        l.add(p.getUniqueID());
+        for (UUID id : l) PARTIES.put(id, l);
     }
 
     static String leaveParty(EntityPlayerMP p) {
         List<UUID> l = PARTIES.remove(p.getUniqueID());
         if (l == null) return "You are not in a party.";
         l.remove(p.getUniqueID());
+        READY.remove(p.getUniqueID());
+        push(p.getUniqueID());
+        for (UUID id : l) push(id);
         if (l.size() < 2) for (UUID id : new ArrayList<UUID>(l)) PARTIES.remove(id);
         return "You left the party.";
     }

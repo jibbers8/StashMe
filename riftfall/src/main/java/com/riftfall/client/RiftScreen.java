@@ -1,13 +1,17 @@
 package com.riftfall.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.util.ResourceLocation;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
@@ -18,6 +22,8 @@ import org.lwjgl.opengl.GL11;
 abstract class RiftScreen extends GuiScreen {
     /** Clicks this soon after opening were probably meant for an enemy. */
     private static final long GUARD_MS = 250;
+    /** How long a page takes to come up out of the dark, in ticks. */
+    private static final float ENTRANCE = 4;
     static final int FAINT = 0x6C7068;
 
     abstract static class Btn {
@@ -110,8 +116,20 @@ abstract class RiftScreen extends GuiScreen {
     float step;
     private List<String> tip;
     private int tipColor;
+    private float tipX, tipY;
+    /** Button the keyboard is on, or -1. It is only shown once a key has been used, and until the mouse moves. */
+    int focus = -1;
+    private boolean keys;
+    private int hovered = -1, lastX, lastY;
+    /** Pages reached from another menu need no guard, and fade in. */
+    private final boolean page;
 
     RiftScreen(int vw, int vh, boolean framed) {
+        this(vw, vh, framed, false);
+    }
+
+    RiftScreen(int vw, int vh, boolean framed, boolean page) {
+        this.page = page;
         this.framed = framed;
         this.vw = vw;
         this.vh = vh;
@@ -128,6 +146,19 @@ abstract class RiftScreen extends GuiScreen {
     void wheel(int dir, float mx, float my) {}
 
     void clicked(float mx, float my, int button) {}
+
+    /** Whatever is behind the canvas, in window coordinates. */
+    void backdrop(int mouseX, int mouseY) {
+        drawDefaultBackground();
+    }
+
+    /** Enter, when the keyboard is not on a button. */
+    void enter() {}
+
+    /** Escape. */
+    void back() {
+        mc.displayGuiScreen(null);
+    }
 
     final void rebuild() {
         btns.clear();
@@ -153,7 +184,7 @@ abstract class RiftScreen extends GuiScreen {
         int pad = framed ? CASTING : 2, f = factor();
         float fit = Math.min((float) width / (vw + 2 * pad), (float) height / (vh + 2 * pad));
         // Whole screen pixels keep the font crisp. In a small window the frame may run off the edge, the contents never do.
-        if (fit >= 1) s = Math.min(3, (int) (fit * f) / (float) f);
+        if (fit >= 1) s = Math.min(page ? 99 : 3, (int) (fit * f) / (float) f);
         else s = Math.max(.2f, Math.min(1, Math.min((float) width / vw, (float) height / vh)));
         ox = Math.round((width - vw * s) / 2);
         oy = Math.round((height - vh * s) / 2);
@@ -167,23 +198,124 @@ abstract class RiftScreen extends GuiScreen {
         lastDraw = now;
         float mx = (mouseX - ox) / s, my = (mouseY - oy) / s;
         tip = null;
-        drawDefaultBackground();
+        if (mouseX != lastX || mouseY != lastY) keys = false;
+        lastX = mouseX;
+        lastY = mouseY;
+        backdrop(mouseX, mouseY);
         Draw.begin();
         GlStateManager.pushMatrix();
         GlStateManager.translate(ox, oy, 0);
         GlStateManager.scale(s, s, 1f);
         if (framed) Draw.frame(-CASTING, -CASTING, vw + 2 * CASTING, vh + 2 * CASTING);
         paint(mx, my);
+        int on = -1;
         for (int i = 0; i < btns.size(); i++) {
             Btn b = btns.get(i);
-            boolean over = b.over(mx, my);
+            boolean over = keys ? i == focus : b.over(mx, my);
             b.draw(over);
-            if (over && b.tip != null) tip(b.tip, b.color);
+            if (!over) continue;
+            if (b.enabled) on = i;
+            if (b.tip == null) continue;
+            tip(b.tip, b.color);
+            if (keys) {
+                tipX = b.x + b.w / 2;
+                tipY = b.y;
+            }
         }
+        if (on != hovered && on >= 0) play("random.wood_click", .1f, 1.7f);
+        hovered = on;
         paintOver(mx, my);
-        if (tip != null) Draw.tooltip(tip, tipColor, mx, my, -ox / s, -oy / s, (width - ox) / s, (height - oy) / s);
+        if (tip != null) Draw.tooltip(tip, tipColor, keys ? tipX : mx, keys ? tipY : my, -ox / s, -oy / s, (width - ox) / s, (height - oy) / s);
         GlStateManager.popMatrix();
+        if (page && age() < ENTRANCE) Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, 1 - age() / ENTRANCE));
         Draw.end();
+    }
+
+    /** A sound that needs no world to be heard in. */
+    static void play(String name, float volume, float pitch) {
+        Minecraft.getMinecraft().getSoundHandler().playSound(new PositionedSoundRecord(new ResourceLocation(name), volume, pitch, 0, 0, 0) {
+            @Override
+            public ISound.AttenuationType getAttenuationType() {
+                return ISound.AttenuationType.NONE;
+            }
+        });
+    }
+
+    // ---- keyboard
+
+    @Override
+    protected void keyTyped(char typed, int code) throws IOException {
+        boolean shift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+        switch (code) {
+            case Keyboard.KEY_ESCAPE:
+                Draw.click(.8f);
+                back();
+                break;
+            case Keyboard.KEY_RETURN:
+            case Keyboard.KEY_NUMPADENTER:
+            case Keyboard.KEY_SPACE:
+                if (guarded()) return;
+                if (keys && focus >= 0 && focus < btns.size()) press(btns.get(focus));
+                else if (code != Keyboard.KEY_SPACE) enter();
+                break;
+            case Keyboard.KEY_TAB: step(shift ? -1 : 1); break;
+            case Keyboard.KEY_UP: move(0, -1); break;
+            case Keyboard.KEY_DOWN: move(0, 1); break;
+            case Keyboard.KEY_LEFT: move(-1, 0); break;
+            case Keyboard.KEY_RIGHT: move(1, 0); break;
+            default:
+        }
+    }
+
+    private void step(int by) {
+        int n = btns.size();
+        for (int i = 1; i <= n; i++) {
+            int k = ((focus < 0 ? by > 0 ? -1 : 0 : focus) + by * i + 2 * n) % n;
+            if (!btns.get(k).enabled) continue;
+            focus(k);
+            return;
+        }
+    }
+
+    final void focus(int i) {
+        focus = i;
+        keys = i >= 0;
+    }
+
+    /** Whether a key, rather than the mouse, is what is pointing. */
+    final boolean keyed() {
+        return keys && focus >= 0;
+    }
+
+    /** To the nearest button that way, counting sideways distance double. */
+    void move(int dx, int dy) {
+        if (focus < 0 || focus >= btns.size() || !keys) {
+            if (focus >= 0 && focus < btns.size() && btns.get(focus).enabled) keys = true;
+            else step(1);
+            return;
+        }
+        Btn from = btns.get(focus);
+        float fx = from.x + from.w / 2, fy = from.y + from.h / 2, near = Float.MAX_VALUE;
+        int best = -1;
+        for (int i = 0; i < btns.size(); i++) {
+            Btn b = btns.get(i);
+            if (i == focus || !b.enabled) continue;
+            float x = b.x + b.w / 2 - fx, y = b.y + b.h / 2 - fy, along = x * dx + y * dy;
+            if (along < 2) continue;
+            // Overlapping rows count as straight ahead, however long the buttons are.
+            float gap = dx != 0 ? Math.max(0, Math.max(b.y - (from.y + from.h), from.y - (b.y + b.h))) : Math.max(0, Math.max(b.x - (from.x + from.w), from.x - (b.x + b.w)));
+            float d = along + gap * 4 + (dx != 0 ? Math.abs(y) : Math.abs(x)) * .2f;
+            if (d < near) {
+                near = d;
+                best = i;
+            }
+        }
+        if (best >= 0) focus(best);
+    }
+
+    private static void press(Btn b) {
+        Draw.click(b.enabled ? 1f : .5f);
+        if (b.enabled) b.press();
     }
 
     @Override
@@ -204,14 +336,14 @@ abstract class RiftScreen extends GuiScreen {
         for (int i = 0; i < btns.size(); i++) {
             Btn b = btns.get(i);
             if (!b.over(mx, my)) continue;
-            Draw.click(b.enabled ? 1f : .5f);
-            if (b.enabled) b.press();
+            focus = i;
+            press(b);
             return;
         }
     }
 
     final boolean guarded() {
-        return Minecraft.getSystemTime() - opened < GUARD_MS;
+        return !page && Minecraft.getSystemTime() - opened < GUARD_MS;
     }
 
     @Override

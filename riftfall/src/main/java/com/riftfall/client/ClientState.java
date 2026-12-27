@@ -32,9 +32,6 @@ public final class ClientState {
     static String titleA = "", titleB = "";
     static int titleColor, titleTick = -1000;
 
-    /** A menu refresh that arrives just after its screen was closed must not reopen it. */
-    static int ignoreMenuUntil = -1;
-
     private static int received;
 
     private ClientState() {}
@@ -81,8 +78,7 @@ public final class ClientState {
                 if (mc.currentScreen instanceof GuiChoice) ((GuiChoice) mc.currentScreen).finish();
                 break;
             case Net.MENU:
-                if (mc.currentScreen instanceof GuiAltar) ((GuiAltar) mc.currentScreen).refresh(t);
-                else if (tick > ignoreMenuUntil) mc.displayGuiScreen(new GuiAltar(t));
+                Flow.menu(t);
                 break;
             case Net.TELEGRAPH:
                 WorldFx.telegraph(mc.theWorld, t);
@@ -101,7 +97,7 @@ public final class ClientState {
                 break;
             case Net.END:
                 clear();
-                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild) mc.displayGuiScreen(null);
+                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild || mc.currentScreen instanceof GuiPause) mc.displayGuiScreen(null);
                 break;
             case Net.BEAM:
                 WorldFx.beam(t);

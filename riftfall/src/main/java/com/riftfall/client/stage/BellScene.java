@@ -9,7 +9,7 @@ import java.util.Random;
 /** The title: what is left of the great bell, back in its frame, over the hole it made. More of it comes back as it is recast. */
 public final class BellScene {
     private static final int SEGS = 28;
-    private static final float WHO_X = 2.85f, WHO_Z = 1.95f, WHO_YAW = -112;
+    private static final float WHO_X = -.95f, WHO_Z = 2.3f, WHO_YAW = 148;
     private static final float HUNG = 2.72f, TALL = 1.95f, MOUTH = 1.22f;
     /** Radius against the mouth, and height from the mouth, of a bell from crown to lip. */
     private static final float[][] PROFILE = {{0, 1}, {.3f, .995f}, {.44f, .965f}, {.515f, .9f}, {.54f, .81f}, {.56f, .7f}, {.585f, .58f}, {.62f, .45f}, {.68f, .33f}, {.77f, .21f},
@@ -21,13 +21,24 @@ public final class BellScene {
             {.5f, 0, 2.35f, .12f}, {.7f, 0, 2.42f, .2f}, {-2.5f, 0, -.9f, .26f}, {-2.68f, 0, -.7f, .14f}, {1.3f, 0, -2.45f, .18f}, {1.12f, 0, -2.5f, .28f}, {-.6f, 0, -2.5f, .12f}};
 
     private final Figure who;
-    private final int stage;
+    private final float shift;
+    private int stage;
     private float time, angle, speed = .012f, mouseX, mouseY;
 
-    /** stage 0 to 4 says how much of the bell is back. */
-    public BellScene(PlayerClass who, int stage) {
-        this.who = new Figure(who);
-        this.stage = Math.max(0, Math.min(4, stage));
+    /** stage 0 to 4 says how much of the bell is back, shift slides the picture right, and who may be nobody. */
+    public BellScene(PlayerClass who, int stage, float shift) {
+        this.who = who == null ? null : new Figure(who);
+        this.shift = shift;
+        stage(stage);
+    }
+
+    /** Whether this is the title's view of it, off to one side. */
+    public boolean titled() {
+        return shift != 0;
+    }
+
+    public void stage(int n) {
+        stage = Math.max(0, Math.min(4, n));
     }
 
     /** Somebody has hit it. */
@@ -37,6 +48,7 @@ public final class BellScene {
 
     /** dt in ticks; mx and my are where the mouse is, -1 to 1. */
     public void tick(float dt, float mx, float my) {
+        float ticks = dt;
         time += dt;
         while (dt > 0) {
             float d = Math.min(.5f, dt);
@@ -48,14 +60,14 @@ public final class BellScene {
         }
         mouseX += (mx - mouseX) * .06f;
         mouseY += (my - mouseY) * .06f;
-        who.tick(1, false);
+        if (who != null) who.tick(ticks, false);
     }
 
     private static final float DIST = 6.7f;
 
     private void view(float aspect) {
         float h = .43f * Math.max(1, 1.5f / aspect);
-        Stage.open(h * aspect, h, .34f, -.02f, 0x080C0B, .055f);
+        Stage.open(h * aspect, h, shift, -.02f, 0x080C0B, .055f);
         float a = -9 + mouseX * 2.4f + (float) Math.sin(time * .006f) * 1.2f;
         double r = Math.toRadians(a);
         Stage.look(.1f - (float) Math.sin(r) * DIST, 2.85f - mouseY * .16f, (float) Math.cos(r) * DIST, a, 13 + mouseY * .8f);
@@ -89,10 +101,10 @@ public final class BellScene {
         bell(stage).draw();
         GlStateManager.popMatrix();
         hanging();
-        who.draw(WHO_X, 0, WHO_Z, WHO_YAW, .95f, time, true);
+        if (who != null) who.draw(WHO_X, 0, WHO_Z, WHO_YAW, .95f, time, true);
 
         Stage.glowing(true);
-        who.flames(WHO_X, 0, WHO_Z, WHO_YAW, .95f, time, 1);
+        if (who != null) who.flames(WHO_X, 0, WHO_Z, WHO_YAW, .95f, time, 1);
         // Light from above falls through the roof, past the bell and on down.
         Stage.shaft(2.1f, 6.6f, .1f, 2.6f, 8.4f, -13, 0xBFD6DC, .17f);
         Stage.shaft(1.2f, 6.6f, -.4f, 1.2f, 8.4f, -9, 0xBFD6DC, .12f);

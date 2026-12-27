@@ -1,0 +1,179 @@
+package com.riftfall.client;
+
+import com.riftfall.client.stage.BellScene;
+import com.riftfall.client.stage.TradeHall;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+
+import java.util.List;
+
+/** A menu that fills the window: a scene, a heading, a way back, and one thing to decide. */
+abstract class Page extends RiftScreen {
+    static final int W = 420, H = 236;
+    /** How far the trades' picture is slid up to leave room for writing, in halves of the window. */
+    static final float LIFT = .4f;
+    private static TradeHall hall;
+    static BellScene bell;
+
+    /** Where Back goes. Null means out of the menus altogether. */
+    final GuiScreen up;
+    private final String heading, backLabel;
+    private Ask ask;
+
+    /** A question that has to be answered before anything else. */
+    static final class Ask {
+        final String title, text;
+        final Btn[] answers;
+
+        Ask(String title, String text, Btn... answers) {
+            this.title = title;
+            this.text = text;
+            this.answers = answers;
+        }
+    }
+
+    Page(GuiScreen up, String heading, String backLabel) {
+        super(W, H, false, true);
+        this.up = up;
+        this.heading = heading;
+        this.backLabel = backLabel;
+    }
+
+    /** Fill btns with everything but the way back. */
+    abstract void arrange();
+
+    abstract void content(float mx, float my);
+
+    /** The server has said something new. */
+    void refreshed() {
+        rebuild();
+    }
+
+    static TradeHall hall() {
+        Menu m = Menu.now;
+        if (hall == null) hall = new TradeHall(m == null ? 0 : m.cls.ordinal(), m == null ? 7 : m.open());
+        return hall;
+    }
+
+    static void forgetScenes() {
+        hall = null;
+        bell = null;
+    }
+
+    @Override
+    final void layout() {
+        if (ask != null) {
+            for (Btn b : ask.answers) btns.add(b);
+            return;
+        }
+        if (backLabel != null) btns.add(new Btn(6, 4, 16 + Draw.width(backLabel, 1), 16, "< " + backLabel, Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                Page.this.back();
+            }
+        });
+        arrange();
+    }
+
+    @Override
+    final void paint(float mx, float my) {
+        if (heading != null) {
+            Draw.titleFit(heading, W / 2f, 5, 190, .9f, Draw.TALLOW, 1);
+        }
+        content(ask == null ? mx : -999, my);
+        if (ask == null) return;
+        Draw.rect(-ox / s, -oy / s, width / s, height / s, Draw.argb(Draw.SOOT, .72f));
+        Draw.frame(74, 66, 272, 112);
+        Draw.titleFit(ask.title, W / 2f, 78, 240, 1, Draw.BRASS, 1);
+        List<String> l = Draw.wrap(ask.text, 236, 1);
+        for (int i = 0; i < l.size(); i++) Draw.centered(l.get(i), W / 2f, 104 + i * 11, 1, Draw.TALLOW, 1);
+    }
+
+    final void ask(Ask a) {
+        ask = a;
+        rebuild();
+        // The last answer is always the one that changes nothing.
+        focus = a == null ? -1 : a.answers.length - 1;
+    }
+
+    final boolean asking() {
+        return ask != null;
+    }
+
+    /** One of n answers along the bottom of a question. */
+    abstract static class Answer extends Btn {
+        Answer(int i, int n, String label, int color) {
+            super(W / 2f - (n * 82 - 4) / 2f + i * 82, 148, 78, 20, label, color);
+        }
+    }
+
+    final Answer never(int i, int n, String label) {
+        return new Answer(i, n, label, Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                ask(null);
+            }
+        };
+    }
+
+    @Override
+    void back() {
+        if (ask != null) ask(null);
+        else if (up != null) mc.displayGuiScreen(up);
+        else if (Menu.inHub()) Flow.title();
+        else mc.displayGuiScreen(null);
+    }
+
+    /** The trades waiting behind a page about something else. */
+    @Override
+    void backdrop(int mouseX, int mouseY) {
+        Menu m = Menu.now;
+        Draw.begin();
+        Draw.rect(0, 0, width, height, 0xFF060908);
+        hall().tick(step, m == null ? 0 : m.cls.ordinal(), -1, m == null ? 7 : m.open());
+        hall().draw(aspect(), LIFT, 0);
+        dim(.74f);
+    }
+
+    final void dim(float a) {
+        Draw.begin();
+        Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, a));
+    }
+
+    final float aspect() {
+        return (float) mc.displayWidth / mc.displayHeight;
+    }
+
+    final void bronze(int n) {
+        Icons.named("hud/bronze", W - 22, 4, 16);
+        Draw.right(Integer.toString(n), W - 25, 8, 1, Draw.BRASS);
+    }
+
+    /** The one thing a page is for. Cast lettering on bright bronze. */
+    abstract static class Main extends Btn {
+        private final String under;
+
+        Main(float x, float y, float w, float h, String label, String under) {
+            super(x, y, w, h, label, Draw.BRASS);
+            this.under = under;
+        }
+
+        @Override
+        void draw(boolean hover) {
+            if (enabled) {
+                float breath = hover ? .3f : .1f + .05f * (float) Math.sin(Minecraft.getSystemTime() / 420.0);
+                Draw.rect(x - 2, y - 2, w + 4, h + 4, Draw.argb(Draw.BRASS, breath));
+            }
+            back(enabled);
+            boolean two = under != null && !under.isEmpty();
+            float k = Math.min(1, (w - 16) / Math.max(1, Draw.titleWidth(label, 1)));
+            Draw.titleFit(label, x + w / 2, y + h / 2 - 8 * k - (two ? 4 : 0), w - 12, k, enabled ? hover ? 0xFFF4D8 : Draw.BRASS : FAINT, 1);
+            if (two) Draw.fittedCentered(under, x + w / 2, y + h - 12, w - 12, .8f, enabled ? Draw.TALLOW : FAINT);
+        }
+    }
+
+    static boolean within(float mx, float my, float x, float y, float w, float h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+}

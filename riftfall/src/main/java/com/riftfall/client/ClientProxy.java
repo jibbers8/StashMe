@@ -72,6 +72,7 @@ public class ClientProxy extends CommonProxy {
         Keys.register();
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
         MinecraftForge.EVENT_BUS.register(new RiftLight());
+        MenuEvents.register();
     }
 
     @Override
