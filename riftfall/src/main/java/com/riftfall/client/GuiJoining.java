@@ -1,6 +1,6 @@
 package com.riftfall.client;
 
-import com.riftfall.client.stage.BellScene;
+import com.riftfall.client.stage.CityScene;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -24,12 +24,12 @@ final class GuiJoining extends GuiConnecting {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partial) {
         long now = Minecraft.getSystemTime();
-        if (Page.bell == null) Page.bell = new BellScene(null, 0, 0);
+        if (Page.city == null) Page.city = new CityScene(null, 0, 0);
         Draw.begin();
         Draw.rect(0, 0, width, height, 0xFF080C0B);
-        Page.bell.tick(Math.min(5, (now - last) / 50f), 0, 0);
+        Page.city.tick(Math.min(5, (now - last) / 50f), 0, 0);
         last = now;
-        Page.bell.draw((float) mc.displayWidth / mc.displayHeight);
+        Page.city.draw((float) mc.displayWidth / mc.displayHeight);
         Draw.begin();
         Draw.rect(0, 0, width, height, Draw.argb(Draw.SOOT, .6f));
         float s = Math.max(.5f, Math.min(width / 424f, height / 240f));

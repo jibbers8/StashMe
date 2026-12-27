@@ -31,7 +31,9 @@ public final class Worn {
         if (!smooth) GlStateManager.shadeModel(GL11.GL_SMOOTH);
         GL11.glEnable(GL11.GL_NORMALIZE);
         Stage.bind();
-        Costume.of(c).draw(POSE, false, time, Math.min(1, moving));
+        Stage.inWorld(true);
+        Costume.of(c).draw(POSE, -1, time, Math.min(1, moving), 0);
+        Stage.inWorld(false);
         GL11.glDisable(GL11.GL_NORMALIZE);
         if (!smooth) GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.enableCull();
