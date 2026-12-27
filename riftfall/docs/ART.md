@@ -118,7 +118,8 @@ Blocks (code side is `BlockBronze`, `BlockProp`):
 
 `entity/`: `<id>.png`, `<id>_glow.png` (drawn at full light) and the mesh `models/entity/<id>.json`, one set for each
 `MobKind` and each `EliteTrait`. All three come from `tools/riftart/mobs.py` and `bosses.py`, where bodies are built from
-boxes, turned shapes and ropes at two pixels to the unit and painted by material (`stuff.py`). The game moves parts by name,
+boxes, turned shapes and ropes and painted by material: ordinary enemies at one pixel to the unit, sixteen to the block, from `grown.py`,
+and bosses from `stuff.py`. The game moves parts by name,
 in `client/render/Act1Mobs` to `Act3Mobs` and `Bosses`, so a part renamed in one has to be renamed in the other.
 
 `sounds/mob/`: made by `tools/make_voices.py`.
