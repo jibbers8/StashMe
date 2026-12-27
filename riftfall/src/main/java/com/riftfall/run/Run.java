@@ -100,6 +100,7 @@ public final class Run {
     private int[] seen;
     private RoomPlan[] plans;
     private Fight fight;
+    private final Flytraps traps = new Flytraps(this);
     private boolean ended;
     private final Deque<Room> toBuild = new ArrayDeque<Room>();
     private final Deque<BlockPos> toClear = new ArrayDeque<BlockPos>();
@@ -232,6 +233,7 @@ public final class Run {
         toBuild.clear();
         tasks.clear();
         zones.clear();
+        traps.clear();
         rung.clear();
         fight = null;
         descendAt = -1;
@@ -464,6 +466,7 @@ public final class Run {
             if (--z.ticks <= 0) zones.remove(z);
         }
         if (fight != null) fight.tick();
+        traps.tick();
         tickDowned();
         if (descendAt >= 0 && time >= descendAt) enterFloor(floor + 1);
     }
@@ -838,7 +841,12 @@ public final class Run {
     }
 
     /** Draws a warning on the floor and acts when it completes. A dead attacker's warning comes to nothing. */
-    public void telegraph(final EntityRiftMob by, Shape s, int ticks, int color, final Runnable action) {
+    public void telegraph(EntityRiftMob by, Shape s, int ticks, int color, Runnable action) {
+        // Nobody needs to run from their own side's blow.
+        telegraph(by, by == null, s, ticks, color, action);
+    }
+
+    void telegraph(final EntityRiftMob by, boolean own, Shape s, int ticks, int color, final Runnable action) {
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("t", s.type.ordinal());
         t.setDouble("x", s.x);
@@ -849,8 +857,7 @@ public final class Run {
         t.setFloat("yaw", s.yaw);
         t.setInteger("ticks", ticks);
         t.setInteger("color", color);
-        // Nobody needs to run from their own side's blow.
-        t.setBoolean("own", by == null);
+        t.setBoolean("own", own);
         if (by != null) t.setInteger("id", by.getEntityId());
         for (RunPlayer p : present()) Net.send(p.entity(), Net.TELEGRAPH, t);
         later(ticks, new Runnable() {

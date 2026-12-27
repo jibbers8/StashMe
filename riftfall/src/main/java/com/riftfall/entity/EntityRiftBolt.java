@@ -22,7 +22,9 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
     public enum Style {
         ARROW(0xF0E6C8, .10f), FIRE(0xFF7A20, .22f), VOID(0xA9A3B4, .20f), FROST(0x9CCBD9, .18f), STAR(0xF0CF8A, .20f), CINDER(0xF7A63C, .18f), FIREBALL(0xE8743B, .45f),
         /** The Rood Axe, thrown. It turns back by itself and passes through its owner's walls to get home. */
-        AXE(0xC4935A, .5f);
+        AXE(0xC4935A, .5f),
+        /** What the bosses send: one of the Queen's staff, and the Caretaker's post. */
+        BEE(0xF7C03A, .22f), LETTER(0xE9E0C4, .20f);
 
         public final int color;
         public final float size;

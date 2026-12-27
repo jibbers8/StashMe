@@ -81,8 +81,12 @@ abstract class MobModel extends ModelBase {
             GlStateManager.color(1, 1, 1, 1);
         }
         if (e.elite() || e.flag(EntityRiftMob.F_WARDED)) EliteMarks.draw(mesh, e, a, age);
+        inside(e, a, age);
         GlStateManager.popMatrix();
     }
+
+    /** Anything else that goes with it, drawn where the body is. */
+    void inside(EntityRiftMob e, Anim a, float age) {}
 
     /** Draws what glows again, unshaded. Fires go out as the body does. */
     static void glow(MobMesh mesh, float strength) {

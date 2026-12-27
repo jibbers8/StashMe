@@ -322,6 +322,44 @@ def trace(model, pts, nrm, quads):
     return np.clip(near / REACH, 0, 1).mean(1) ** .8
 
 
+def trace_all(model, pts, nrm, quads):
+    """The same sum as trace, with every face looked at together. Bodies of a thousand faces and more would take minutes otherwise."""
+    if not quads:
+        return np.ones(len(pts))
+    r = np.random.RandomState(7)
+    n = 14
+    d = r.normal(size=(n, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    flip = np.sign((d[None] * nrm[:, None]).sum(-1))
+    d = d[None] * np.where(flip == 0, 1, flip)[..., None] + nrm[:, None] * .35
+    d /= np.linalg.norm(d, axis=2)[..., None]
+    m = len(pts)
+    d = d.reshape(-1, 3).astype(np.float32)
+    o = np.repeat(pts + nrm * .12, n, 0).astype(np.float32)
+    a = np.stack([q[0] for q in quads]).astype(np.float32)
+    qn = np.stack([q[1] for q in quads]).astype(np.float32)
+    # Nothing behind the face can shade it.
+    ahead = ((a - pts[0].astype(np.float32)) @ nrm[0].astype(np.float32)).max(1) > .02
+    a, qn = a[ahead], qn[ahead]
+    if not len(a):
+        return np.ones(m)
+    den = d @ qn.T
+    t = ((a[:, 0] * qn).sum(1)[None] - o @ qn.T) / np.where(np.abs(den) < 1e-6, 1e-6, den)
+    ray, quad = np.nonzero((t > .02) & (t < REACH))
+    if not len(ray):
+        return np.ones(m)
+    t = t[ray, quad]
+    hit = o[ray] + d[ray] * t[:, None]
+    ok = np.ones(len(ray), bool)
+    for k in range(4):
+        e = a[:, (k + 1) % 4] - a[:, k]
+        side = np.cross(qn, e)
+        ok &= (((hit - a[quad, k]) * side[quad]).sum(1) > -1e-6) | ((e * e).sum(1) < 1e-9)[quad]
+    near = np.full(m * n, REACH, np.float32)
+    np.minimum.at(near, ray[ok], t[ok])
+    return np.clip(near.reshape(m, n) / REACH, 0, 1).mean(1) ** .8
+
+
 def paint(model):
     """Returns the colour sheet, the glow sheet and each face's place on them."""
     order = sorted(range(len(model.faces)), key=lambda i: (-model.faces[i].h, -model.faces[i].w, i))
@@ -351,6 +389,9 @@ def paint(model):
     for f, s in zip(model.faces, spots):
         if f.mat.lamp:
             lamps.append((s.world.reshape(-1, 3).mean(0), f.part.r @ f.n, f.size[0] * f.size[1] * f.mat.lamp))
+    # All of them at once, or a boss would take ten minutes to look through.
+    mids, reach = np.array([q[2] for q in quads]).reshape(-1, 3), np.array([q[3] for q in quads])
+    at, ln, power = (np.array([l[i] for l in lamps], float).reshape((len(lamps),) + n) for i, n in ((0, (3,)), (1, (3,)), (2, ())))
     for f, s in zip(model.faces, spots):
         # Shadow is soft, so every fourth texel is enough.
         ys, xs = np.unique(np.r_[np.arange(0, f.h, 4), f.h - 1]), np.unique(np.r_[np.arange(0, f.w, 4), f.w - 1])
@@ -361,13 +402,13 @@ def paint(model):
         else:
             mid = pts.mean(0)
             wide = np.linalg.norm(pts - mid, axis=1).max() + REACH + .5
-            ao = trace(model, pts, nrm, [q for q in quads if np.linalg.norm(q[2] - mid) < wide + q[3]])
+            ao = getattr(model, "trace", trace)(model, pts, nrm, [quads[i] for i in np.nonzero(np.linalg.norm(mids - mid, axis=1) < wide + reach)[0]])
         warm = np.zeros(len(pts))
-        for at, ln, power in lamps:
-            to = at - pts
-            d2 = (to ** 2).sum(1) + 3
-            to = to / np.sqrt(d2)[:, None]
-            warm += power * np.clip((to * nrm).sum(1) * .8 + .2, 0, 1) * np.clip(-(to @ ln) + .35, 0, 1) / d2
+        if len(lamps):
+            to = at[:, None] - pts[None]
+            d2 = (to ** 2).sum(2) + 3
+            to = to / np.sqrt(d2)[..., None]
+            warm = (power[:, None] * np.clip((to * nrm[None]).sum(2) * .8 + .2, 0, 1) * np.clip(-(to * ln[:, None]).sum(2) + .35, 0, 1) / d2).sum(0)
         for name, v in (("ao", ao), ("warm", warm)):
             g = v.reshape(len(ys), len(xs))
             g = np.stack([np.interp(np.arange(f.w), xs, g[k]) for k in range(len(ys))])

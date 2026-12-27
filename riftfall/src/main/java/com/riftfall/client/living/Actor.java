@@ -508,11 +508,12 @@ abstract class Actor {
         }
     }
 
-    /** Rooted, patient, and not particular. */
+    /** Rooted, patient, and not particular. When it bites, and where, is up to the server: this only acts it out. */
     static final class Flytrap extends Actor {
-        private float open = 1, lastOpen = 1;
-        private int shut;
-        private float reach, lastReach;
+        private float open = .8f, lastOpen = .8f, reach, lastReach, dip, lastDip;
+        /** Ticks since it leaned back, and how long the lean and the chewing after it take. */
+        private int since = 1000, lean = 1, chew = 1;
+        private double bx, bz;
 
         Flytrap(Prop p, double x, double y, double z) {
             super(p, x, y, z);
@@ -520,7 +521,15 @@ abstract class Actor {
 
         @Override
         double radius() {
-            return 5;
+            return 6;
+        }
+
+        void bite(double bx, double bz, int lean, int chew) {
+            this.bx = bx;
+            this.bz = bz;
+            this.lean = Math.max(1, lean);
+            this.chew = Math.max(1, chew);
+            since = 0;
         }
 
         @Override
@@ -528,8 +537,29 @@ abstract class Actor {
             super.tick(w);
             lastOpen = open;
             lastReach = reach;
+            lastDip = dip;
+            since++;
+            if (since <= lean + 6) {
+                // Back, wide open, and shaking. Then all of it at once, down on the spot that was marked.
+                boolean go = since >= lean - 1;
+                watch(bx, y + (go ? .4 : 1.2), bz, 1.9 * p.size, go ? .8f : .45f);
+                open += ((since >= lean ? 0 : 1.55f) - open) * (since >= lean ? 1 : .3f);
+                reach += ((go ? (float) Math.min(1.35, Math.hypot(bx - x, bz - z) / 2.4) : -.75f) - reach) * (go ? .85f : .28f);
+                dip += ((go ? 1 : 0) - dip) * (go ? .85f : .3f);
+                care = 1;
+                return;
+            }
+            if (since < lean + chew) {
+                // It has to think about each mouthful.
+                float k = (since - lean) / (float) chew;
+                reach += (.1f - reach) * .10f;
+                dip += (0 - dip) * .10f;
+                open += ((k < .75f ? .10f + .12f * (float) Math.sin(since * .8f) : .6f) - open) * .35f;
+                turn(yaw, -.25f, .08f);
+                return;
+            }
             EntityLivingBase best = null;
-            double least = 6.5 * p.size;
+            double least = 7.5 * p.size;
             List<Entity> all = w.loadedEntityList;
             for (int i = 0; i < all.size(); i++) {
                 Entity e = all.get(i);
@@ -541,16 +571,11 @@ abstract class Actor {
                 }
             }
             care += ((best != null ? 1 : 0) - care) * .12f;
-            if (best != null) watch(best.posX, best.posY + best.height * .6, best.posZ, 1.9 * p.size, shut > 0 ? .02f : .16f);
+            if (best != null) watch(best.posX, best.posY + best.height * .6, best.posZ, 1.9 * p.size, .16f);
             else turn((float) Math.sin(age * .013 + p.seed) * .8f, (float) Math.sin(age * .021) * .2f + .15f, .05f);
-            if (shut > 0) shut--;
-            else if (best != null && least < 2.9 * p.size) {
-                shut = 26;
-                w.playSound(x, y + 1.5, z, "riftfall:snap", 1.1f, .8f + rand.nextFloat() * .25f, false);
-            }
-            boolean lunge = shut > 14;
-            open += ((lunge ? 0 : best != null ? 1.18f : .8f) - open) * (lunge ? .75f : .11f);
-            reach += ((lunge ? 1 : best != null ? -.18f : 0) - reach) * (lunge ? .6f : .12f);
+            open += ((best != null ? 1.05f : .7f) - open) * .11f;
+            reach += ((best != null ? -.18f : 0) - reach) * .12f;
+            dip += (0 - dip) * .2f;
         }
 
         private static final Maker BASE = new Maker() {
@@ -618,14 +643,15 @@ abstract class Actor {
         @Override
         void draw(Living.Pen pen, Place at, float t, float now) {
             pen.draw(piece("trap", BASE), at);
-            float yaw = mix(lastYaw, this.yaw, t), pitch = mix(lastPitch, this.pitch, t), o = mix(lastOpen, open, t), far = mix(lastReach, reach, t);
+            float yaw = mix(lastYaw, this.yaw, t), pitch = mix(lastPitch, this.pitch, t), o = mix(lastOpen, open, t), far = mix(lastReach, reach, t), down = mix(lastDip, dip, t);
+            if (since < lean) yaw += Math.sin(now * 2.6) * .05f * since / lean;
             Place n = pen.copy(at).move(0, .42, 0).y(yaw);
             Buffer neck = piece("trap.neck", NECK);
             // An S that straightens when it strikes.
             float bent = 0;
-            float[] s = {-.35f + far * .75f, -.18f + far * .55f, .30f + far * .10f, .42f - far * .22f};
+            float[] s = {-.35f + far * .75f + down * .10f, -.18f + far * .55f + down * .15f, .30f + far * .10f + down * .20f, .42f - far * .22f};
             for (int i = 0; i < 4; i++) {
-                float a = s[i] + (float) Math.sin(now * .045 + i * 1.1 + p.seed) * .06f * (1 - Math.abs(far));
+                float a = s[i] + (float) Math.sin(now * .045 + i * 1.1 + p.seed) * .06f * (1 - Math.min(1, Math.abs(far)));
                 bent += a;
                 n.x(a);
                 pen.draw(neck, pen.copy(n).scale(1 - i * .06, 1 + Math.max(0, far) * .22, 1 - i * .06));

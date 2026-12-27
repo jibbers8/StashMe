@@ -256,6 +256,15 @@ final class MobMesh {
         for (int i = 0; i < roots.size(); i++) roots.get(i).draw(glowing);
     }
 
+    /** One piece from the middle of a body, drawn at the origin and not where it hangs. */
+    void piece(String name, boolean glowing) {
+        Part p = parts.get(name);
+        if (p == null) return;
+        p.move(-p.ax, -p.ay, -p.az);
+        p.draw(glowing);
+        p.move(p.ax, p.ay, p.az);
+    }
+
     void draw(String part, boolean glowing) {
         Part p = parts.get(part);
         if (p != null) p.draw(glowing);

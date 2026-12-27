@@ -36,7 +36,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     /** Four bits say which attack is winding up, eight say how many ticks it takes. */
     private static final int MOVE_SHIFT = 12, TICKS_SHIFT = 16;
     /** Everything has its own way of dying, and this long to do it. */
-    public static final int DEATH_TICKS = 34, BOSS_DEATH_TICKS = 80;
+    public static final int DEATH_TICKS = 34;
 
     public MobKind kind = MobKind.HUSK;
     public final Set<EliteTrait> traits = EnumSet.noneOf(EliteTrait.class);
@@ -218,7 +218,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     }
 
     public int deathTicks() {
-        return kind.boss() ? BOSS_DEATH_TICKS : DEATH_TICKS;
+        return DEATH_TICKS;
     }
 
     /** What is falling apart should not stop a sword meant for the one behind it. */
@@ -382,8 +382,6 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             worldObj.spawnParticle(EnumParticleTypes.SPELL_MOB_AMBIENT, posX + (rand.nextDouble() - .5) * width, posY + height + .2, posZ + (rand.nextDouble() - .5) * width, .54, .48, .69);
         if (flag(F_FROZEN) && rand.nextInt(2) == 0)
             worldObj.spawnParticle(EnumParticleTypes.SNOW_SHOVEL, posX + (rand.nextDouble() - .5) * width * 1.4, posY + rand.nextDouble() * height, posZ + (rand.nextDouble() - .5) * width * 1.4, 0, 0, 0);
-        if (kind == MobKind.ANCHOR && rand.nextInt(6) == 0)
-            worldObj.spawnParticle(EnumParticleTypes.NOTE, posX + (rand.nextDouble() - .5), posY + 1.8, posZ + (rand.nextDouble() - .5), rand.nextDouble() * .15 + .3, 0, 0);
     }
 
     // ---- entity plumbing

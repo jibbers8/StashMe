@@ -51,10 +51,10 @@ public final class MobFx {
             case HERALD: return of(OWN + "mob.chain", "dig.cloth", OWN + "mob.clank", null, OWN + "mob.chain");
             case SENTINEL: return of(OWN + "mob.gurgle", "dig.stone", OWN + "mob.shatter", "step.stone", "random.explode");
             case DREADNOUGHT: return of(OWN + "mob.chain", OWN + "mob.clank", OWN + "mob.clank", null, OWN + "mob.chain");
-            case ANCHOR: return of(null, "dig.glass", OWN + "crack", null, OWN + "crack");
-            case GRAVEWARDEN: return of(OWN + "mob.clank", "dig.gravel", OWN + "toll", "step.gravel", OWN + "toll");
-            case FORGEMASTER: return of(OWN + "mob.grind", "dig.stone", OWN + "mob.shatter", "mob.irongolem.walk", OWN + "toll");
-            default: return of(OWN + "mob.chain", OWN + "mob.clank", OWN + "toll", null, OWN + "toll");
+            case ANCHOR: return of(OWN + "tannoy", "dig.glass", OWN + "tannoy.break", null, OWN + "tannoy");
+            case GRAVEWARDEN: return of(OWN + "boss.chef.say", OWN + "boss.chef.hurt", OWN + "boss.chef.roar", OWN + "mob.grind", OWN + "boss.rumble");
+            case FORGEMASTER: return of(OWN + "boss.queen.say", OWN + "boss.queen.hurt", OWN + "boss.queen.scream", OWN + "mob.clink", OWN + "boss.rumble");
+            default: return of(OWN + "boss.care.groan", OWN + "boss.care.shut", OWN + "boss.care.groan", OWN + "mob.grind", OWN + "boss.rumble");
         }
     }
 
@@ -131,8 +131,17 @@ public final class MobFx {
             case GRAVEKNIGHT:
                 if (wind && r.nextInt(2) == 0) chips(e, r, Blocks.stone, .1, w, .1);
                 break;
+            case GRAVEWARDEN:
+                // Steam off the hob, and smoke once the oven is open.
+                if (r.nextInt(2) == 0) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, 2.9, 0, 3, .05);
+                if (((EntityRiftBoss) e).phase() > 1 && r.nextInt(3) == 0) puff(e, r, r.nextInt(3) == 0 ? EnumParticleTypes.LAVA : EnumParticleTypes.FLAME, 1.2, 1.5, 2, .03);
+                break;
             case FORGEMASTER:
-                if (r.nextInt(3) == 0) puff(e, r, EnumParticleTypes.SMOKE_LARGE, h * .75, 0, .8, .04);
+                if (r.nextInt(((EntityRiftBoss) e).phase() > 1 ? 2 : 6) == 0) puff(e, r, EnumParticleTypes.FIREWORKS_SPARK, h * .5, -1.8, 3, .02);
+                break;
+            case SOVEREIGN:
+                if (r.nextInt(3) == 0) chips(e, r, Blocks.stone, h * r.nextDouble(), 3.6, .02);
+                if (e.move() == 1 && wind) for (int i = 0; i < 6; i++) chips(e, r, Blocks.stone, .2, 4, .4);
                 break;
             default:
         }
@@ -174,6 +183,16 @@ public final class MobFx {
             case SENTINEL:
                 if (e.arriving == e.kind.arrive / 2) for (int i = 0; i < 60; i++) chips(e, r, Blocks.stone, .1, 2.6, .5);
                 break;
+            case GRAVEWARDEN:
+                if (t < .32f) for (int i = 0; i < 5; i++) chips(e, r, Blocks.stone, .1, 6, .3);
+                else if (t < .7f) for (int i = 0; i < 3; i++) puff(e, r, EnumParticleTypes.CLOUD, 1.6, 0, 4, .06);
+                break;
+            case FORGEMASTER:
+                if (t < .12f || t > .78f && t < .95f) for (int i = 0; i < 4; i++) chips(e, r, Blocks.stone, .1, 4, .3);
+                break;
+            case SOVEREIGN:
+                if (t < .08f || t > .4f && t < .84f) for (int i = 0; i < 7; i++) chips(e, r, Blocks.stone, .1, 5.4, .45);
+                break;
             default:
         }
     }
@@ -182,7 +201,7 @@ public final class MobFx {
         int t = e.deathTime;
         double w = e.width, h = e.height;
         Block b = body(e.kind);
-        if (b != null && (t < 5 || t > 12 && t < 18 || e.kind.boss() && t < 42)) for (int i = 0; i < 4; i++) chips(e, r, b, h * r.nextDouble() * (t < 5 ? 1 : .3), w, .3);
+        if (b != null && (t < 5 || t > 12 && t < 18 || e.kind.boss() && t < 90)) for (int i = 0; i < 4; i++) chips(e, r, b, h * r.nextDouble() * (t < 5 ? 1 : .3), w, .3);
         switch (e.kind) {
             case HUSK:
                 for (int i = 0; i < 4; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .1 + h * .5 * Math.max(0, 1 - t / 14.), 0, w * 1.3, .1);
@@ -215,16 +234,18 @@ public final class MobFx {
         switch (k) {
             case WEAVER:
             case GRAVEKNIGHT:
+            case SOVEREIGN:
             case SENTINEL: return Blocks.stone;
             case BONE_ARCHER:
             case VOIDLING: return Blocks.planks;
             case FORGE_GOLEM:
-            case FLAMECALLER:
-            case FORGEMASTER: return Blocks.hardened_clay;
+            case FLAMECALLER: return Blocks.hardened_clay;
             case EMBERLING:
             case SLAGBOMB: return Blocks.coal_block;
-            case DREADNOUGHT: return Blocks.iron_block;
-            case GRAVEWARDEN: return Blocks.dirt;
+            case DREADNOUGHT:
+            case ANCHOR:
+            case FORGEMASTER:
+            case GRAVEWARDEN: return Blocks.iron_block;
             default: return null;
         }
     }

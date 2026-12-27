@@ -52,10 +52,10 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case HERALD: return new Act3Mobs.Deacon();
             case SENTINEL: return new Act3Mobs.Gargoyle();
             case DREADNOUGHT: return new Act3Mobs.Weight();
-            case GRAVEWARDEN: return new Bosses.Sexton();
-            case FORGEMASTER: return new Bosses.Founder();
-            case SOVEREIGN: return new Bosses.Tongue();
-            default: return new Bosses.CrackedBell();
+            case GRAVEWARDEN: return new Bosses.HeadChef();
+            case FORGEMASTER: return new Bosses.Queen();
+            case SOVEREIGN: return new Bosses.Caretaker();
+            default: return new Bosses.Loudspeaker();
         }
     }
 
@@ -68,7 +68,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
     @Override
     public boolean shouldRender(EntityRiftMob e, ICamera camera, double x, double y, double z) {
         if (super.shouldRender(e, camera, x, y, z)) return true;
-        return (e.kind.hangs() || e.kind == MobKind.SOVEREIGN || e.arriving > 0 || e.kind == MobKind.STALKER || e.getHealth() <= 0) && camera.isBoundingBoxInFrustum(e.getEntityBoundingBox().expand(1.5, 0, 1.5).addCoord(0, 14, 0));
+        return (e.kind.hangs() || e.arriving > 0 || e.kind == MobKind.STALKER || e.getHealth() <= 0) && camera.isBoundingBoxInFrustum(e.getEntityBoundingBox().expand(1.5, 0, 1.5).addCoord(0, 14, 0));
     }
 
     @Override
@@ -76,8 +76,9 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         Anim a = Anim.of(e);
         a.update(e, partial);
         // Shadows come in and go out with the body, and stay on the floor while it is up the rope.
-        shadowSize = Math.min(1.6f, e.kind.width * e.sizeMul * .75f) * a.arrive * Math.max(0, 1 - a.dead * 1.2f);
+        shadowSize = Math.min(e.kind.boss() ? 2.4f : 1.6f, (e.kind.boss() ? 2 : 1) * e.kind.width * e.sizeMul * .75f) * a.arrive * Math.max(0, 1 - a.dead * 1.2f);
         bodies.get(e.kind).doRender(e, x, y, z, yaw, partial);
+        if (e.kind.boss()) BossProps.draw(e, a, x, y, z, partial);
         if (e.getHealth() > 0 && e.arriving <= 0 && !e.flag(EntityRiftMob.F_ALOFT)) plate(e, x, y, z);
     }
 
