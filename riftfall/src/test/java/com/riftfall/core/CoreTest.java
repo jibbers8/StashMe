@@ -227,6 +227,57 @@ public class CoreTest {
             }
     }
 
+    /** From every door to every other without once having to jump: up only by steps, and never under anything lower than a head. */
+    @Test
+    public void nobodyHasToJump() {
+        for (RoomShape s : RoomShape.values())
+            for (int k = 0; k < 96; k++) {
+                Room r = new Room(0, 0, 0);
+                r.shape = s;
+                r.type = s.ordinal() < 15 ? RoomType.COMBAT : s.ordinal() < 18 ? RoomType.BOSS : RoomType.EVENT;
+                r.turn = k % 4;
+                r.variant = k / 4 % 8;
+                r.decorSeed = k * 6151L + 3;
+                r.halfX = r.turn % 2 == 0 ? s.length : s.width;
+                r.halfZ = r.turn % 2 == 0 ? s.width : s.length;
+                java.util.Arrays.fill(r.doors, true);
+                RoomPlan p = new RoomPlan(r, s.ordinal() < 15 ? s.ordinal() / 5 : s.ordinal() < 18 ? s.ordinal() - 15 : k % 3);
+                for (int from = 0; from < 4; from++) {
+                    Set<Integer> seen = new HashSet<Integer>();
+                    java.util.Deque<int[]> open = new java.util.ArrayDeque<int[]>();
+                    open.add(new int[]{Room.DX[from] * r.halfX, 0, Room.DZ[from] * r.halfZ});
+                    while (!open.isEmpty()) {
+                        int[] c = open.poll();
+                        if (!seen.add(((c[0] + 32) * 64 + c[1] / 2 + 32) * 64 + c[2] + 32)) continue;
+                        for (int d = 0; d < 4; d++) {
+                            int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
+                            // Heights in half blocks: a step is climbed by its low half first, and only from the front.
+                            for (int y = c[1] + 2; y >= c[1] - 6; y--) {
+                                int under = p.at(x, Math.floorDiv(y - 1, 2), z);
+                                boolean stands = y % 2 == 0 && (RoomPlan.solid(under) || RoomPlan.step(under));
+                                if (!stands) continue;
+                                int feet = Math.floorDiv(y, 2);
+                                boolean up = y > c[1];
+                                if (up && !(RoomPlan.step(under) && front(under) == d)) break;
+                                if (RoomPlan.solid(p.at(x, feet, z)) || RoomPlan.step(p.at(x, feet, z)) || RoomPlan.solid(p.at(x, feet + 1, z)) || RoomPlan.solid(p.at(c[0], Math.max(feet, Math.floorDiv(c[1], 2)) + 1, c[2]))) break;
+                                open.add(new int[]{x, y, z});
+                                break;
+                            }
+                        }
+                    }
+                    for (int to = 0; to < 4; to++) {
+                        int at = ((Room.DX[to] * r.halfX + 32) * 64 + 32) * 64 + Room.DZ[to] * r.halfZ + 32;
+                        assertTrue(s + " turn " + r.turn + " variant " + r.variant + " door " + from + " to " + to, seen.contains(at));
+                    }
+                }
+            }
+    }
+
+    /** The way a step climbs. */
+    private static int front(int m) {
+        return m >= RoomPlan.SLATE_STEP ? m - RoomPlan.SLATE_STEP : m >= RoomPlan.OAK_STEP ? m - RoomPlan.OAK_STEP : m - RoomPlan.STEP;
+    }
+
     /** Whether anything solid lies between the eyes of somebody at this spot by a door and a thing of the given radius. */
     private static boolean clear(RoomPlan p, double x, double z, double tx, double ty, double tz, double radius) {
         double eye = 1.62, n = Math.sqrt((tx - x) * (tx - x) + (ty - eye) * (ty - eye) + (tz - z) * (tz - z));
