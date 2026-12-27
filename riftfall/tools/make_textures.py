@@ -12,21 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import ambient, blocks, bosses, common, furniture, gui, icons, mobs, scene, stone, weapons  # noqa: E402
-
-FIRST = {"rotation": [0, -135, 25], "translation": [0, 3, 1.5], "scale": [1.35, 1.35, 1.35]}
-HELD = {"rotation": [0, 90, -35], "translation": [0, 1.25, -3.5], "scale": [.85, .85, .85]}
-BOW = {"rotation": [5, 80, -45], "translation": [.75, 0, .25], "scale": [1, 1, 1]}
-
-
-def item_models():
-    for w in weapons.WEAPONS:
-        name = w.__name__
-        common.write_json({
-            "parent": "builtin/generated",
-            "textures": {"layer0": "riftfall:items/" + name},
-            "display": {"thirdperson": BOW if name == "galebow" else HELD, "firstperson": FIRST},
-        }, common.ASSETS, "models", "item", name + ".json")
+from riftart import ambient, blocks, bosses, common, furniture, gui, icons, menus, mobs, scene, stone, weapons  # noqa: E402
 
 
 def sweep():
@@ -42,8 +28,7 @@ def sweep():
 
 
 if __name__ == "__main__":
-    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, mobs, scene):
+    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, mobs, scene, menus):
         part.write()
-    item_models()
     sweep()
     print("Wrote %d files under %s" % (len(common.WRITTEN), common.ASSETS))

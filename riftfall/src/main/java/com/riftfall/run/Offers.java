@@ -73,8 +73,10 @@ final class Offers {
 
     private static Choice.Card weaponCard(Choice c, RunPlayer p, Weapon w, Runnable a) {
         Weapon now = p.build.weapon();
-        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w))
-                .line(Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage").line(w.type.trait);
+        // Side by side only for the same weapon: 3 a hit from the rod is worth as much as 20 from the maul.
+        String damage = w.type == now.type ? Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage"
+                : Stat.trim(w.damage()) + " damage, " + w.type.tempo().toLowerCase();
+        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage).line(w.type.trait);
         for (Affix f : w.affixes) x.line(f.stat.format(f.amount));
         return x;
     }
@@ -91,6 +93,14 @@ final class Offers {
                 Rarity min = x.type.equals("bossrelic") ? Rarity.EPIC : x.type.equals("relic") ? Rarity.RARE : Rarity.COMMON;
                 for (Relic r : Relics.offer(p.rand, p.build, 3, luck, min)) x.options.add(r.id);
             }
+        }
+        if (!anythingLeft(p, x, boon)) {
+            // Nothing they do not already have: the bells answer instead, and if they are all rung out, it is paid in gold.
+            if (boon && x.patron == null) return null;
+            x.type = "greatboon";
+            x.patron = null;
+            x.options = null;
+            return pending(p, x);
         }
         final Choice c;
         if (boon) c = new Choice(x.patron == null ? "All six are listening" : x.patron.godName + ", " + x.patron.epithet,
@@ -128,7 +138,7 @@ final class Offers {
                 public void run() {
                     p.rerolls--;
                     x.options = null;
-                    p.open(pending(p, x));
+                    next(p);
                 }
             }).enabled(p.rerolls > 0);
         final int pay = boon ? 20 + p.run.floor() * 4 : 40 + p.run.floor() * 6;
@@ -143,8 +153,26 @@ final class Offers {
         return c;
     }
 
-    private static void next(RunPlayer p) {
-        if (!p.pending.isEmpty()) p.open(pending(p, p.pending.peek()));
+    private static boolean anythingLeft(RunPlayer p, RunPlayer.Pending x, boolean boon) {
+        for (String id : x.options) {
+            if (boon ? Boons.get(id) != null && Boons.eligible(Boons.get(id), p.build) : Relics.get(id) != null && !p.build.has(id)) return true;
+        }
+        return false;
+    }
+
+    /** Shows the oldest reward still waiting. One that has nothing to offer is paid out on the spot. */
+    static void next(RunPlayer p) {
+        while (!p.pending.isEmpty()) {
+            Choice c = pending(p, p.pending.peek());
+            if (c != null) {
+                p.open(c);
+                return;
+            }
+            p.pending.poll();
+            int pay = 60 + p.run.floor() * 10;
+            p.gold += pay;
+            RunManager.tell(p.entity(), "You have it all already. " + pay + " gold instead.");
+        }
     }
 
     // ---- merchant

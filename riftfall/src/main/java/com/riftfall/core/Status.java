@@ -11,7 +11,7 @@ public enum Status {
 
     SHIELD("Shield", 0x8FB9C4, "Taken before your health."),
     RAGE("Burst Blisters", 0xD0392E, "40% more damage, 25% faster."),
-    VEIL("Veiled", 0x9A8FB8, "Nothing can see you. Your next hit deals triple."),
+    VEIL("Veiled", 0x9A8FB8, "Nothing can see you. Strike, and hits deal triple for half a second."),
     UNDYING("Still ringing", 0xC23B3B, "You cannot die."),
     FRENZY("Hue and Cry", 0xC23B3B, "Attack speed from kills."),
     PEAL("Peal Board", 0xF0CF8A, "3% attack speed for each hit. Do not get hit."),

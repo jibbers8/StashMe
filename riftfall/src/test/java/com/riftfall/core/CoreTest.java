@@ -258,6 +258,89 @@ public class CoreTest {
                 }
     }
 
+    // ---- weapons
+
+    /** Damage of plain blows landed in ten minutes with one way of pressing: 0 holds, 1 mashes, 2 presses on the beat. */
+    private static float[] fight(WeaponType type, int way, float haste) {
+        Cadence c = new Cadence();
+        c.set(type);
+        float dealt = 0;
+        int landed = 0, rang = 0;
+        for (int t = 0; t < 12000; t++) {
+            if (way == 0 && t == 0) c.press();
+            if (way == 1 && t % 2 == 0) {
+                c.press();
+                c.release();
+            }
+            if (way == 2 && (t == 0 || c.now != null && c.elapsed() == c.length - 1)) {
+                c.press();
+                c.release();
+            }
+            int e = c.tick(haste, true);
+            if ((e & Cadence.LANDED) == 0) continue;
+            landed++;
+            if (c.rang) rang++;
+            dealt += c.now.power * (c.rang ? 1.2f : 1);
+        }
+        return new float[]{dealt * type.damage / 600, landed, rang};
+    }
+
+    @Test
+    public void timingBeatsMashing() {
+        for (WeaponType t : WeaponType.values()) {
+            if (t.kind != WeaponType.Kind.MELEE) continue;
+            float[] hold = fight(t, 0, 0), mash = fight(t, 1, 0), beat = fight(t, 2, 0);
+            assertEquals(t + " mashing is no faster than holding", hold[1], mash[1], 2);
+            assertEquals(t + " mashing never rings true", 0, mash[2], 0);
+            assertTrue(t + " on the beat rings true", beat[2] >= beat[1] - 1);
+            assertTrue(t + " timing wins", beat[0] > mash[0] * 1.15f);
+        }
+    }
+
+    @Test
+    public void weaponsStayInBand() {
+        for (WeaponType t : WeaponType.values()) {
+            if (t.kind != WeaponType.Kind.MELEE) continue;
+            float dps = fight(t, 0, 0)[0];
+            assertTrue(t + " deals " + dps, dps >= 10 && dps <= 18);
+            assertTrue(t + " speeds up", fight(t, 0, .5f)[0] > dps * 1.35f);
+            for (Blow b : t.chain) assertTrue(t + " lands before it ends", b.hit > 0 && b.hit < b.length);
+        }
+    }
+
+    @Test
+    public void chainsRestartWhenDropped() {
+        Cadence c = new Cadence();
+        c.set(WeaponType.OATHBLADE);
+        c.press();
+        c.release();
+        assertEquals(Cadence.STARTED, c.tick(0, true));
+        for (int i = 0; i < 12; i++) c.tick(0, true);
+        c.press();
+        c.tick(0, true);
+        assertEquals("second blow follows", 1, c.step);
+        c.release();
+        for (int i = 0; i < 60; i++) c.tick(0, true);
+        c.press();
+        c.tick(0, true);
+        assertEquals("back to the first", 0, c.step);
+    }
+
+    @Test
+    public void blowsHitTheirShape() {
+        Blow thrust = WeaponType.FROSTBRAND.chain[0], sweep = WeaponType.SOUL_SCYTHE.chain[0], slam = WeaponType.GRAVEHAMMER.chain[0];
+        // Yaw 0 faces +z.
+        assertTrue(thrust.touches(0, 4.5, .3, 0, 1));
+        assertFalse(thrust.touches(0, -1.5, .3, 0, 1));
+        assertFalse(thrust.touches(1.5, 3, .3, 0, 1));
+        assertTrue(sweep.touches(4, 0, .3, 0, 1));
+        assertFalse(sweep.touches(0, -3, .3, 0, 1));
+        assertTrue("yaw 90 faces -x", thrust.touches(-4, 0, .3, 90, 1));
+        assertTrue(slam.touches(0, 2.4, .3, 0, 1));
+        assertFalse("a slam goes over what is behind you", slam.touches(0, -1, .3, 0, 1));
+        assertTrue(WeaponType.WORLDSPLITTER.chain[2].touches(0, -3, .3, 0, 1));
+    }
+
     /** Each pair of bells makes one chord, and nothing on a card is left unfilled at any level. */
     @Test
     public void boonsSayWhatTheyDo() {

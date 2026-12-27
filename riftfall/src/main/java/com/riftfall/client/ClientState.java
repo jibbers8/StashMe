@@ -1,6 +1,8 @@
 package com.riftfall.client;
 
 import com.riftfall.Riftfall;
+import com.riftfall.client.weapon.Controls;
+import com.riftfall.client.weapon.WeaponFx;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
 import com.riftfall.core.PlayerClass;
@@ -32,9 +34,6 @@ public final class ClientState {
     static String titleA = "", titleB = "";
     static int titleColor, titleTick = -1000;
 
-    /** A menu refresh that arrives just after its screen was closed must not reopen it. */
-    static int ignoreMenuUntil = -1;
-
     private static int received;
 
     private ClientState() {}
@@ -48,7 +47,7 @@ public final class ClientState {
         WorldFx.clear();
     }
 
-    static float now() {
+    public static float now() {
         return tick + partial;
     }
 
@@ -81,8 +80,7 @@ public final class ClientState {
                 if (mc.currentScreen instanceof GuiChoice) ((GuiChoice) mc.currentScreen).finish();
                 break;
             case Net.MENU:
-                if (mc.currentScreen instanceof GuiAltar) ((GuiAltar) mc.currentScreen).refresh(t);
-                else if (tick > ignoreMenuUntil) mc.displayGuiScreen(new GuiAltar(t));
+                Flow.menu(t);
                 break;
             case Net.TELEGRAPH:
                 WorldFx.telegraph(mc.theWorld, t);
@@ -101,10 +99,19 @@ public final class ClientState {
                 break;
             case Net.END:
                 clear();
-                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild) mc.displayGuiScreen(null);
+                if (mc.currentScreen instanceof GuiChoice || mc.currentScreen instanceof GuiBuild || mc.currentScreen instanceof GuiPause) mc.displayGuiScreen(null);
                 break;
             case Net.BEAM:
                 WorldFx.beam(t);
+                break;
+            case Net.SWING:
+                if (mc.theWorld != null) Controls.swing(t);
+                break;
+            case Net.ARMS:
+                if (mc.theWorld != null) Controls.arms(t);
+                break;
+            case Net.FX:
+                if (mc.theWorld != null) WeaponFx.show(t);
                 break;
             default:
                 Riftfall.LOG.warn("Unknown packet type " + type);

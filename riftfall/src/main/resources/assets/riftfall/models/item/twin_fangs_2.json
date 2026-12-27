@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/twin_fangs",
+  "textures": {
+    "t": "riftfall:items/twin_fangs_2",
+    "particle": "riftfall:items/twin_fangs_2"
+  }
+}

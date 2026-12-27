@@ -71,13 +71,15 @@ final class Effects {
         return p.build.stat(Stat.LIFESTEAL) + (m.bleedStacks > 0 ? p.build.value("leech") : 0);
     }
 
-    void weaponHit(EntityRiftMob m, boolean crit) {
+    void weaponHit(EntityRiftMob m, boolean crit, float proc) {
         if (p.build.owns("quickened")) {
             ringing = Math.min(ringing + 1, (int) Math.ceil(p.build.value("quickened") / .03f));
             ringingTicks = RINGING;
         }
         if (!crit && p.build.owns("entropy")) balance = Math.min(BALANCED, balance + 1);
-        if (p.build.owns("cold_snap") && p.hitCount % 9 == 0) Combat.freeze(run, p, m);
+        if (p.build.owns("cold_snap") && p.hitCount % 9 == 0)
+            // Quick hands get to nine sooner, so they freeze for less, or nothing they hit would ever thaw.
+            Combat.freeze(run, p, m, Math.min(1, proc));
     }
 
     /** Weapon and skill hits alike, before the hit's own status effects. */
@@ -191,7 +193,7 @@ final class Effects {
 
     /** Someone within reach has just been hurt by this player's thorns. */
     void pricked(EntityRiftMob m, float dealt) {
-        if (p.build.owns("bramble")) Combat.statuses(run, p, m, dealt);
+        if (p.build.owns("bramble")) Combat.statuses(run, p, m, dealt, 1);
         if (p.build.has("spiked_collar") && !m.kind.boss() && m.canBePushed()) {
             double dx = m.posX - p.entity().posX, dz = m.posZ - p.entity().posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             m.motionX = dx / d * .9;

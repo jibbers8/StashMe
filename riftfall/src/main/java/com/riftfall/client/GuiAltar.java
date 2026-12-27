@@ -1,513 +1,292 @@
 package com.riftfall.client;
 
+import com.riftfall.client.stage.TradeHall;
 import com.riftfall.core.Ability;
-import com.riftfall.core.Boon;
-import com.riftfall.core.Boons;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
-import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
-import com.riftfall.core.Relic;
-import com.riftfall.core.Relics;
-import com.riftfall.core.Scaling;
 import com.riftfall.core.Stat;
-import com.riftfall.net.Net;
 
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.client.gui.GuiScreen;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 import org.lwjgl.input.Keyboard;
 
-/** The bell frame: go down, cast bronze back onto the great bell, look things up. */
-final class GuiAltar extends RiftScreen {
-    private enum Tab { DESCEND("Descend"), RECAST("Recast"), CODEX("Codex"), LEDGER("Ledger");
-        final String label;
+/** Who goes down. Six people, one of them in the light, and a button. */
+final class GuiAltar extends Page {
+    private static final float DESK = 144;
+    private static final PlayerClass[] ALL = PlayerClass.values();
+    private static final String[] HARD = {"Easy to pick up", "Takes a floor or two", "Takes practice"};
 
-        Tab(String label) {
-            this.label = label;
-        }
+    private PlayerClass viewed = Menu.now.cls;
+    private int hover = -1, open = Menu.now.open();
+    private float hired = -100, copied = -100;
+    /** Asking twice covers a friend who has gone to make tea. */
+    private boolean insist;
+
+    GuiAltar() {
+        super(null, "Who goes down?", Menu.inHub() ? "Title" : "Leave");
     }
 
-    private static final int TOP = 28;
-
-    private int bronze, unlocked, maxHeat, runs, wins, kills, bestFloor;
-    private int[] upgrades, pacts;
-    private PlayerClass cls;
-    /** Class being looked at, which may be one that is still locked. */
-    private PlayerClass viewed;
-    private List<String> party;
-    private boolean leader, resume, inRun;
-    private String daily;
-    private Set<String> knownBoons, knownRelics;
-
-    private Tab tab = Tab.DESCEND;
-    private GuiTextField seed;
-    private String seedText = "";
-    private boolean confirmAbandon;
-    private float lastAction = -100, bellAngle, bellSpeed;
-    private final Pane codex = new Pane(8, TOP, 404, 202);
-
-    GuiAltar(NBTTagCompound t) {
-        super(420, 236, true);
-        read(t);
-        viewed = cls;
-    }
-
-    void refresh(NBTTagCompound t) {
-        PlayerClass before = cls;
-        int cast = ranks();
-        read(t);
-        if (cls != before) viewed = cls;
-        if (ranks() > cast) {
-            boolean piece = stage(ranks()) > stage(cast);
-            bellSpeed += piece ? .09f : .035f;
-            Draw.ring("toll", piece ? 1f : .5f, piece ? 1f : 1.2f);
+    @Override
+    void refreshed() {
+        Menu m = Menu.now;
+        int fresh = m.open() & ~open;
+        open = m.open();
+        if (fresh != 0) {
+            hired = age();
+            hall().hire(Integer.numberOfTrailingZeros(fresh));
+            play("riftfall:toll", .6f, 1.3f);
         }
+        if (m.inRun && !Curtain.isDown()) {
+            mc.displayGuiScreen(null);
+            return;
+        }
+        if (m.everyoneReady()) insist = false;
         rebuild();
     }
 
-    private void read(NBTTagCompound t) {
-        bronze = t.getInteger("shards");
-        unlocked = t.getInteger("unlocked");
-        maxHeat = t.getInteger("maxHeat");
-        runs = t.getInteger("runs");
-        wins = t.getInteger("wins");
-        kills = t.getInteger("kills");
-        bestFloor = t.getInteger("bestFloor");
-        upgrades = ClientState.ints(t, "upgrades", MetaUpgrade.values().length);
-        pacts = ClientState.ints(t, "pacts", Pact.values().length);
-        cls = PlayerClass.byName(t.getString("cls"));
-        party = ClientState.strings(t, "party");
-        leader = t.getBoolean("leader");
-        resume = t.getBoolean("resume");
-        inRun = t.getBoolean("inRun");
-        daily = t.getString("daily");
-        knownBoons = new HashSet<String>(ClientState.strings(t, "codexBoons"));
-        knownRelics = new HashSet<String>(ClientState.strings(t, "codexRelics"));
-    }
-
-    private int ranks() {
-        int n = 0;
-        for (int l : upgrades) n += l;
-        return n;
-    }
-
-    private static int allRanks() {
-        int n = 0;
-        for (MetaUpgrade u : MetaUpgrade.values()) n += u.maxLevel;
-        return n;
-    }
-
-    /** How much of the great bell is back, 0 to 4. */
-    private static int stage(int ranks) {
-        return Math.min(4, ranks * 4 / allRanks());
-    }
-
-    private boolean owned(PlayerClass c) {
-        return c.unlockCost == 0 || (unlocked & 1 << c.ordinal()) != 0;
-    }
-
-    private void act(String action, int i, int v, String s) {
-        NBTTagCompound t = new NBTTagCompound();
-        t.setString("a", action);
-        t.setInteger("i", i);
-        t.setInteger("v", v);
-        t.setString("s", s);
-        Net.toServer(Net.ACTION, t);
-        lastAction = age();
-    }
-
-    private void leave(String action, String s) {
-        act(action, 0, 0, s);
-        mc.displayGuiScreen(null);
-    }
-
-    @Override
-    public void initGui() {
-        Keyboard.enableRepeatEvents(true);
-        super.initGui();
-    }
-
-    @Override
-    public void onGuiClosed() {
-        Keyboard.enableRepeatEvents(false);
-        if (age() - lastAction < 15) ClientState.ignoreMenuUntil = ClientState.tick + 15;
+    private void view(PlayerClass c) {
+        if (viewed == c) return;
+        viewed = c;
+        insist = false;
+        play("random.wood_click", .25f, 1.1f + c.ordinal() * .06f);
+        if (Menu.now.owned(c)) Flow.act("class", 0, 0, c.name());
+        rebuild();
     }
 
     // ---- layout
 
     @Override
-    void layout() {
-        for (int i = 0; i < Tab.values().length; i++) {
-            final Tab t = Tab.values()[i];
-            Btn b = new Btn(8 + i * 70, 3, 67, 18, t.label, Draw.BRONZE_LIGHT) {
+    void arrange() {
+        final Menu m = Menu.now;
+        Btn go;
+        if (!m.owned(viewed)) {
+            go = new Main(308, DESK + 6, 104, 29, "Hire", m.bronze < viewed.unlockCost ? "you have " + m.bronze + " of " + viewed.unlockCost : viewed.unlockCost + " bronze") {
                 @Override
                 void press() {
-                    tab = t;
-                    confirmAbandon = false;
+                    Flow.act("class", 0, 0, viewed.name());
+                }
+            };
+            go.enabled = m.bronze >= viewed.unlockCost;
+        } else if (!m.leader) {
+            final boolean ready = m.you() != null && m.you().ready;
+            go = new Main(308, DESK + 6, 104, 29, ready ? "Ready" : "Ready?", ready ? "click to change your mind" : "tell the others") {
+                @Override
+                void press() {
+                    Flow.act("ready", ready ? 0 : 1, 0, "");
+                }
+            };
+        } else {
+            int w = Pact.totalHeat(m.pacts);
+            go = new Main(308, DESK + 6, 104, 29, insist ? "Go anyway" : "Descend", insist ? "not everyone is ready" : m.anyoneBelow() ? "somebody is still down there" : m.party.size() > 1 && !m.everyoneReady() ? "somebody is not ready" : w > 0 ? "weight " + w + ", +" + w * 8 + "% bronze" : null) {
+                @Override
+                void press() {
+                    descend();
+                }
+            };
+            go.enabled = !m.anyoneBelow();
+        }
+        btns.add(go);
+        String[] names = {"The bell", "Weights", "Other ways", "Records"};
+        String[] tips = {"Cast bronze back on. What you cast comes down with you.", "Make it harder, for more bronze.", "Today's toll, or a way down you choose.", "What you have found, and how far you got."};
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            Btn b = new Btn(308 + i % 2 * 53, DESK + 40 + i / 2 * 17, 51, 15, names[i], Draw.BRONZE_LIGHT) {
+                @Override
+                void press() {
+                    GuiScreen up = GuiAltar.this;
+                    mc.displayGuiScreen(k == 0 ? new GuiBell(up) : k == 1 ? new GuiWeights(up) : k == 2 ? new GuiWays(up) : new GuiRecords(up));
+                }
+            };
+            b.enabled = m.leader || i % 3 == 0;
+            b.tip = Arrays.asList(names[i], b.enabled ? tips[i] : "Your party's leader decides this.");
+            btns.add(b);
+        }
+        if (Flow.address != null) {
+            btns.add(new Btn(378, DESK + 74, 34, 15, age() - copied < 30 ? "Copied" : "Copy", Draw.BRASS) {
+                @Override
+                void press() {
+                    setClipboardString(Flow.address);
+                    copied = age();
                     rebuild();
                 }
-            };
-            b.selected = tab == t;
-            btns.add(b);
-        }
-        if (seed != null) seedText = seed.getText();
-        boolean typing = seed != null && seed.isFocused();
-        seed = null;
-        if (tab == Tab.DESCEND) {
-            seed = new GuiTextField(0, Draw.font(), 48, 175, 138, 10);
-            seed.setEnableBackgroundDrawing(false);
-            seed.setTextColor(Draw.TALLOW);
-            seed.setMaxStringLength(32);
-            seed.setText(seedText);
-            seed.setFocused(typing);
-            layoutDescend();
-        } else if (tab == Tab.RECAST) layoutRecast();
-    }
-
-    private void layoutDescend() {
-        PlayerClass[] all = PlayerClass.values();
-        for (int i = 0; i < all.length; i++) {
-            final PlayerClass c = all[i];
-            ClassButton b = new ClassButton(8, TOP + i * 23, c);
-            btns.add(b);
-        }
-        if (!owned(viewed)) {
-            Btn b = new Btn(130, 149, 140, 17, "Hire for " + viewed.unlockCost + " bronze", Draw.BRASS) {
+            });
+        } else if (m.hub && m.leader && mc.isIntegratedServerRunning()) {
+            btns.add(new Btn(308, DESK + 74, 104, 15, "Bring friends", Draw.BRONZE_LIGHT) {
                 @Override
                 void press() {
-                    act("class", 0, 0, viewed.name());
+                    Flow.share();
+                    rebuild();
                 }
-            };
-            b.enabled = bronze >= viewed.unlockCost && !inRun;
-            btns.add(b);
-        }
-
-        boolean editable = !inRun && leader;
-        for (final Pact p : Pact.values()) {
-            float y = TOP + 13 + p.ordinal() * 15.5f;
-            final int rank = pacts[p.ordinal()];
-            Btn less = new Btn(368, y, 12, 12, "-", Draw.BRASS) {
-                @Override
-                void press() {
-                    act("pact", p.ordinal(), rank - 1, "");
-                }
-            };
-            Btn more = new Btn(400, y, 12, 12, "+", Draw.BRASS) {
-                @Override
-                void press() {
-                    act("pact", p.ordinal(), rank + 1, "");
-                }
-            };
-            less.enabled = editable && rank > 0;
-            more.enabled = editable && rank < p.maxRank;
-            btns.add(less);
-            btns.add(more);
-        }
-
-        Btn start = new Btn(8, 193, 128, 21, "Descend", Draw.BRASS) {
-            @Override
-            void press() {
-                leave("start", seed == null ? "" : seed.getText().trim());
-            }
-        };
-        start.enabled = !inRun && leader && owned(viewed);
-        Btn day = new Btn(140, 193, 88, 21, "Today's Toll", Draw.BRASS) {
-            @Override
-            void press() {
-                leave("daily", "");
-            }
-        };
-        day.enabled = start.enabled;
-        day.tip = new ArrayList<String>(Arrays.asList("Today's Toll", "The same way down for everyone, until midnight UTC."));
-        if (!daily.isEmpty()) day.tip.add(daily);
-        Btn go = new Btn(232, 193, 88, 21, "Resume", Draw.BRASS) {
-            @Override
-            void press() {
-                leave("resume", "");
-            }
-        };
-        go.enabled = resume;
-        go.tip = Arrays.asList("Resume", resume ? "Return to the run you left." : "There is no saved run.");
-        Btn quit = new Btn(324, 193, 88, 21, confirmAbandon ? "Really abandon?" : "Abandon", Draw.DANGER) {
-            @Override
-            void press() {
-                if (confirmAbandon) act("abandon", 0, 0, "");
-                confirmAbandon = !confirmAbandon;
-                rebuild();
-            }
-        };
-        quit.enabled = inRun || resume;
-        quit.tip = Arrays.asList("Abandon", "End the current run for good.");
-        btns.add(start);
-        btns.add(day);
-        btns.add(go);
-        btns.add(quit);
-    }
-
-    private void layoutRecast() {
-        for (final MetaUpgrade u : MetaUpgrade.values()) {
-            int i = u.ordinal(), row = i < 7 ? i : i - 7;
-            btns.add(new UpgradeButton(i < 7 ? 8 : 266, TOP + row * 29 + (i < 7 ? 0 : 14.5f), u));
+            });
         }
     }
 
-    private final class ClassButton extends Btn {
-        private final PlayerClass c;
-
-        ClassButton(float x, float y, PlayerClass c) {
-            super(x, y, 114, 22, c.label, Draw.BRASS);
-            this.c = c;
-            selected = viewed == c;
-        }
-
-        @Override
-        void press() {
-            viewed = c;
-            if (owned(c) && c != cls && !inRun) act("class", 0, 0, c.name());
+    private void descend() {
+        final Menu m = Menu.now;
+        if (!m.everyoneReady() && !insist) {
+            insist = true;
             rebuild();
+            return;
         }
-
-        @Override
-        void draw(boolean hover) {
-            boolean own = owned(c);
-            Draw.plate(x, y, w, h, hover || selected);
-            Draw.fitted(c.label, x + 7, y + 4, own ? 72 : 80, 1f, !own ? Draw.ASH : selected ? Draw.BRASS : Draw.TALLOW);
-            Draw.fitted(c.tagline, x + 7, y + 12.5f, w - 13, .6f, own ? Draw.ASH : FAINT);
-            if (!own) Draw.right(Integer.toString(c.unlockCost), x + w - 7, y + 4, 1f, bronze >= c.unlockCost ? Draw.BRASS : Draw.ASH);
-            else if (c == cls) Draw.right("Chosen", x + w - 7, y + 5, .7f, Draw.VERDIGRIS_LIGHT);
-        }
+        begin(this, "start", "");
     }
 
-    private final class UpgradeButton extends Btn {
-        private final MetaUpgrade u;
-        private final int level, cost;
-
-        UpgradeButton(float x, float y, MetaUpgrade u) {
-            super(x, y, 146, 28, u.label, Draw.BRONZE_LIGHT);
-            this.u = u;
-            level = upgrades[u.ordinal()];
-            cost = u.cost(level);
-            enabled = cost >= 0 && bronze >= cost;
+    /** Starts a run from any page, asking first if that would end one already under way. */
+    static void begin(final Page on, final String how, final String seed) {
+        Menu m = Menu.now;
+        if (m.savedCls == null) {
+            Flow.descend(how, seed);
+            return;
         }
-
-        @Override
-        void press() {
-            act("buy", u.ordinal(), 0, "");
-        }
-
-        @Override
-        void draw(boolean hover) {
-            boolean full = cost < 0;
-            Draw.plate(x, y, w, h, full || enabled && hover);
-            Icons.upgrade(u, x + 6, y + 6, 16);
-            Draw.fitted(u.label, x + 26, y + 5, 62, 1f, full ? Draw.BRASS : enabled ? Draw.TALLOW : Draw.ASH);
-            for (int i = 0; i < u.maxLevel; i++) {
-                float px = x + 90 + i * 6;
-                Draw.rect(px, y + 6, 5, 5, 0xFF000000 | Draw.SOOT);
-                Draw.rect(px + 1, y + 7, 3, 3, 0xFF000000 | (i < level ? Draw.BRASS : Draw.STONE));
-            }
-            Draw.fitted(u.text, x + 26, y + 16, w - 34, .75f, Draw.ASH);
-            if (!full) Draw.right(Integer.toString(cost), x + w - 7, y + 5, 1f, enabled ? Draw.BRASS : FAINT);
-        }
+        on.ask(new Ask("Still down there", "Your " + m.savedCls.label + " is waiting on " + Menu.floor(m.savedFloor) + ". Starting again lays them to rest" + (m.savedWorth > 0 ? ", for " + m.savedWorth + " bronze." : "."),
+                new Answer(0, 3, "Continue", Draw.BRASS) {
+                    @Override
+                    void press() {
+                        Flow.descend("resume", "");
+                    }
+                }, new Answer(1, 3, "Start again", Draw.DANGER) {
+                    @Override
+                    void press() {
+                        Flow.descend(how, seed);
+                    }
+                }, on.never(2, 3, "Not yet")));
     }
 
     // ---- painting
 
     @Override
-    void paint(float mx, float my) {
-        line(24);
-        Draw.right("bronze", vw - 9, 8, 1f, Draw.ASH);
-        Draw.right(Integer.toString(bronze), vw - 13 - Draw.width("bronze", 1), 8, 1f, Draw.BRASS);
-        switch (tab) {
-            case DESCEND: paintDescend(mx, my); break;
-            case RECAST: paintRecast(); break;
-            case CODEX: paintCodex(mx, my); break;
-            case LEDGER: paintLedger(); break;
-            default:
-        }
+    void backdrop(int mouseX, int mouseY) {
+        TradeHall h = hall();
+        float ax = aspect(), fx = (float) mouseX / width, fy = (float) mouseY / height;
+        int was = hover;
+        hover = asking() || keyed() ? -1 : h.at(fx, fy, ax, LIFT);
+        if (hover >= 0 && hover != was && hover != viewed.ordinal()) play("random.wood_click", .08f, 1.7f);
+        Draw.begin();
+        Draw.rect(0, 0, width, height, 0xFF060908);
+        h.tick(step, viewed.ordinal(), hover, open);
+        h.draw(ax, LIFT, fx * 2 - 1);
+        Draw.begin();
+        float desk = oy + (DESK - 10) * s;
+        Draw.gradient(0, 0, width, 34 * s, Draw.argb(Draw.SOOT, .8f), Draw.argb(Draw.SOOT, .8f), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, 0));
+        Draw.gradient(0, desk, width, 10 * s, Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, 0), Draw.argb(Draw.SOOT, .9f), Draw.argb(Draw.SOOT, .9f));
+        Draw.rect(0, desk + 10 * s, width, height, Draw.argb(Draw.SOOT, .9f));
+        Draw.rect(0, desk + 10 * s, width, 1 * s, 0xFF000000 | Draw.BRONZE_DARK);
     }
 
-    private void line(float y) {
-        Draw.rect(6, y, vw - 12, 1, 0xFF000000 | Draw.BRONZE_DARK);
-    }
-
-    private void paintRecast() {
-        int n = ranks(), all = allRanks(), stage = stage(n);
-        bellSpeed += (-.02f * (float) Math.sin(bellAngle) - .02f * bellSpeed) * step;
-        bellAngle += bellSpeed * step;
-        Draw.greatBell(stage, 210, 42, 1f, bellAngle);
-        Draw.beam(162, TOP + 2, 96, .75f);
-        String[] state = {"Mostly missing", "A shoulder and a crown", "Half a bell", "Nearly round", "Whole, if cracked"};
-        Draw.centered(state[stage], 210, 150, .9f, Draw.TALLOW, 1f);
-        Draw.bar(162, 164, 96, 10, (float) n / all, Draw.BRONZE_LIGHT);
-        Draw.centered(n + " of " + all + " cast", 210, 179, .85f, Draw.ASH, 1f);
-        Draw.rule(210, 194, 90, 1);
-        List<String> l = Draw.wrap("Whatever you cast back on comes down with you.", 92, .75f);
-        for (int i = 0; i < l.size(); i++) Draw.centered(l.get(i), 210, 206 + i * 7.5f, .75f, Draw.ASH, 1f);
-    }
-
-    private void paintDescend(float mx, float my) {
+    @Override
+    void content(float mx, float my) {
+        Menu m = Menu.now;
+        bronze(m.bronze);
+                names();
         PlayerClass c = viewed;
-        float x = 130, w = 140, y = TOP + 1;
-        Draw.text(c.label, x, y, 1.2f, Draw.BRASS, 1f);
-        Draw.right(c.weapon.label, x + w, y + 2, .75f, Draw.ASH);
-        y = Draw.paragraph(c.tagline, x, y + 13, w, .75f, Draw.ASH) + 3;
-        y = Draw.paragraph(EnumChatFormatting.GOLD + "Always  " + EnumChatFormatting.RESET + c.passive, x, y, w, .75f, Draw.TALLOW) + 3;
-        for (int i = 0; i < c.abilities.length; i++) {
+        boolean own = m.owned(c);
+        // Who
+        Draw.title(c.label, 10 + Draw.titleWidth(c.label, 1) / 2, DESK + 7, 1, own ? Draw.BRASS : Draw.ASH, 1);
+        float y = Draw.paragraph(c.tagline, 10, DESK + 27, 124, .9f, Draw.ASH) + 3;
+        y = Draw.paragraph(c.plays, 10, y, 124, .9f, Draw.TALLOW);
+        for (int i = 0; i < 3; i++) {
+            Draw.rect(10 + i * 8, H - 14, 6, 6, 0xFF000000 | Draw.BRONZE_DARK);
+            Draw.rect(11 + i * 8, H - 13, 4, 4, 0xFF000000 | (i < c.difficulty ? Draw.BRASS : Draw.SOOT));
+        }
+        Draw.text(HARD[Math.max(0, Math.min(2, c.difficulty - 1))], 37, H - 15, .9f, Draw.ASH, 1);
+        // With what
+        Draw.rect(142, DESK + 8, 1, 76, 0xFF000000 | Draw.BRONZE_DARK);
+        Draw.text(c.weapon.label, 150, DESK + 7, 1, Draw.BRASS, 1);
+        Draw.paragraph(c.passive, 150, DESK + 16, 148, .8f, Draw.TALLOW);
+        for (int i = 0; i < 3; i++) {
             Ability a = c.abilities[i];
-            Icons.ability(a, x, y, 11.2f);
-            Draw.text(a.label, x + 14, y, .8f, i == 2 ? Draw.BRASS : Draw.TALLOW, 1f);
-            Draw.right(i == 2 ? "Ultimate" : Stat.trim(a.cooldown / 20f) + "s", x + w, y, .7f, Draw.ASH);
-            y = Math.max(y + 13, Draw.paragraph(a.text, x + 14, y + 8, w - 14, .7f, Draw.ASH)) + 2;
+            float ay = DESK + 34 + i * 18.5f;
+            Icons.ability(a, 150, ay, 16);
+            Draw.fitted(a.label, 170, ay, 96, 1, i == 2 ? Draw.BRASS : Draw.TALLOW);
+            Draw.right(i == 2 ? "earned" : Stat.trim(a.cooldown / 20f) + "s", 297, ay + 1, .8f, FAINT);
+            Draw.fitted(c.briefs[i], 170, ay + 9.5f, 127, .8f, Draw.ASH);
+            if (within(mx, my, 150, ay - 1, 148, 19)) tip(Arrays.asList(a.label, a.text, i == 2 ? "Fills as you fight." : "Ready again after " + Stat.trim(a.cooldown / 20f) + " seconds."), Draw.BRASS);
         }
+        Draw.rect(302, DESK + 8, 1, 76, 0xFF000000 | Draw.BRONZE_DARK);
+        if (Flow.address != null) {
+            Draw.text("Friends join at", 309, DESK + 74, .7f, Draw.ASH, 1);
+            Draw.fitted(Flow.address, 309, DESK + 82, 66, .85f, Draw.TALLOW);
+        }
+        if (!m.note.isEmpty()) Draw.centered(m.note, W / 2f, 38, 1, Draw.DANGER, 1);
+        float h = age() - hired;
+        if (h < 60) Draw.titleFit(viewed.label + " hired", W / 2f, 92 - h * .1f, 300, 1.5f, Draw.BRASS, Draw.clamp(Math.min(h / 4, (60 - h) / 15), 0, 1));
+    }
 
-        int heat = Pact.totalHeat(pacts);
-        x = 280;
-        Draw.text("Weights", x, TOP + 1, Draw.BRONZE_LIGHT);
-        Draw.right(heat == 0 ? "none hung" : heat + " hung, +" + heat * 8 + "% bronze", 412, TOP + 2, .8f, heat > 0 ? Draw.BRASS : Draw.ASH);
-        for (Pact p : Pact.values()) {
-            float py = TOP + 13 + p.ordinal() * 15.5f;
-            int rank = pacts[p.ordinal()];
-            boolean over = mx >= x && mx < 412 && my >= py && my < py + 14;
-            if (over) {
-                Draw.rect(x - 3, py - 1, 88, 14, 0xFF000000 | Draw.BRONZE_DARK);
-                tip(Arrays.asList(p.label, p.text, "Weighs " + p.heat + " per rank."), Draw.BRASS);
+    /** Trades under their feet; friends stand in front. */
+    private void names() {
+        Menu m = Menu.now;
+        TradeHall h = hall();
+        for (int i = 0; i < ALL.length; i++) {
+            PlayerClass c = ALL[i];
+            float cx = (h.place(i, aspect()) * width - ox) / s, foot = Math.min(DESK - 22, (h.foot(i, aspect(), LIFT) * height - oy) / s + 1);
+            boolean own = m.owned(c), on = c == viewed;
+            if (!on) {
+                Draw.centered(c.label, cx, foot, .9f, i == hover ? Draw.BRASS : own ? Draw.TALLOW : Draw.ASH, i == hover ? 1 : .75f);
+                if (!own) Draw.centered(c.unlockCost + " bronze", cx, foot + 9, .75f, m.bronze >= c.unlockCost ? Draw.BRASS : FAINT, 1);
             }
-            Draw.text(p.label, x, py + 2, rank > 0 ? Draw.BRASS : Draw.ASH);
-            Draw.centered(rank + "/" + p.maxRank, 390, py + 2, .9f, rank > 0 ? Draw.TALLOW : Draw.ASH, 1f);
-        }
-
-        line(166);
-        Draw.text("Seed", 10, 175, Draw.ASH);
-        Draw.plate(40, 170, 150, 18, seed != null && seed.isFocused());
-        if (seed != null) {
-            seed.drawTextBox();
-            Draw.begin();
-            if (seed.getText().isEmpty() && !seed.isFocused()) Draw.text("random", 48, 175, FAINT);
-        }
-        StringBuilder names = new StringBuilder(party.size() > 1 ? "Party: " : "Going alone");
-        if (party.size() > 1)
-            for (int i = 0; i < party.size(); i++) names.append(i == 0 ? "" : ", ").append(party.get(i));
-        Draw.fitted(names.toString(), 198, 175, 214, 1f, Draw.TALLOW);
-
-        String note = inRun ? "You are already down there." : !leader ? "Only the party leader can start." : !owned(viewed) ? "The " + viewed.label + " wants paying first."
-                : "Going down as the " + cls.label + ".";
-        Draw.centered(note, vw / 2f, 222, .9f, Draw.ASH, 1f);
-    }
-
-    private void paintCodex(float mx, float my) {
-        boolean inside = codex.over(mx, my);
-        float y = codex.open();
-        for (Patron p : Patron.values()) {
-            Draw.crest(p, 9, y - 3, 14, p.color, 1);
-            Draw.text(p.godName, 26, y, Draw.TALLOW);
-            Draw.text(p.epithet, 30 + Draw.width(p.godName, 1), y + 1, .8f, Draw.ASH, 1f);
-            Draw.right("\"" + p.quote + "\"", 404, y + 1, .7f, FAINT);
-            y = boons(p, y + 13, mx, my, inside) + 5;
-        }
-        Draw.text("Chords", 10, y, Draw.TALLOW);
-        Draw.text("two boons from each bell, and they ring together", 14 + Draw.width("Chords", 1), y + 1, .8f, Draw.ASH, 1f);
-        y = boons(null, y + 12, mx, my, inside) + 5;
-        Draw.text("Relics", 10, y, Draw.TALLOW);
-        y += 12;
-        int i = 0;
-        for (Relic r : Relics.all()) {
-            float cx = 10 + i % 3 * 131, cy = y + i / 3 * 18;
-            boolean known = knownRelics.contains(r.id), over = inside && hit(mx, my, cx, cy, 128, 17);
-            Draw.rect(cx, cy, 128, 16, 0xFF000000 | (over ? Draw.BRONZE_DARK : Draw.SOOT));
-            if (known) {
-                Icons.relic(r, cx, cy, 16);
-                Draw.fitted(r.name, cx + 19, cy + 4, 106, 1f, r.rarity.color);
-            } else {
-                Draw.text("???", cx + 19, cy + 4, FAINT);
+            if (m.party.size() < 2) continue;
+            float top = foot - 17;
+            for (Menu.Mate p : m.party) {
+                if (p.cls != c) continue;
+                String t = p.you ? "You" : p.name;
+                float w = Draw.width(t, .9f) + 14;
+                Draw.slab(cx - w / 2, top, w, 11, .8f);
+                Draw.text(t, cx - w / 2 + 3, top + 2, .9f, p.you ? Draw.BRASS : Draw.TALLOW, 1);
+                int lit = p.below ? Draw.DANGER : p.ready || p.leader ? Draw.BRASS : Draw.STONE;
+                Draw.rect(cx + w / 2 - 9, top + 3, 5, 5, 0xFF000000 | Draw.BRONZE_DARK);
+                Draw.rect(cx + w / 2 - 8, top + 4, 3, 3, 0xFF000000 | lit);
+                top -= 12;
             }
-            if (over) tip(known ? Arrays.asList(r.name, r.rarity.label + " relic", r.text)
-                    : Arrays.asList("???", r.rarity.label + " relic", "Not found yet."), known ? r.rarity.color : Draw.ASH);
-            i++;
         }
-        codex.close(y + (i + 2) / 3 * 18);
-    }
-
-    private float boons(Patron p, float y, float mx, float my, boolean inside) {
-        int i = 0;
-        for (Boon b : Boons.all()) {
-            if (b.isDuo() ? p != null : b.patron != p) continue;
-            float cx = 10 + i % 3 * 131, cy = y + i / 3 * 13;
-            boolean known = knownBoons.contains(b.id), over = inside && hit(mx, my, cx, cy, 128, 12);
-            Draw.rect(cx, cy, 128, 11, 0xFF000000 | (over ? Draw.BRONZE_DARK : Draw.SOOT));
-            GuiBuild.crests(b, cx + 1, cy - .5f, known);
-            float in = b.isDuo() ? 26 : 16;
-            Draw.fitted(known ? b.name : "???", cx + in, cy + 2, 126 - in, 1f, known ? b.rarity.color : FAINT);
-            if (over) tip(known ? GuiBuild.tooltip(b, 1) : Arrays.asList("???", b.rarity.label + " boon", "Not found yet."),
-                    known ? b.patron.color : Draw.ASH);
-            i++;
-        }
-        return y + (i + 2) / 3 * 13;
-    }
-
-    private static boolean hit(float mx, float my, float x, float y, float w, float h) {
-        return mx >= x && my >= y && mx < x + w && my < y + h;
-    }
-
-    private void paintLedger() {
-        int classes = 0;
-        for (PlayerClass c : PlayerClass.values()) if (owned(c)) classes++;
-        record(0, "Descents", Integer.toString(runs));
-        record(1, "Bells brought home", Integer.toString(wins));
-        record(2, "Success", runs == 0 ? "-" : Math.round(wins * 100f / runs) + "%");
-        record(3, "Laid down", Integer.toString(kills));
-        record(4, "Deepest floor", runs == 0 ? "-" : bestFloor + (bestFloor > Scaling.STORY_FLOORS ? "" : " / " + Scaling.STORY_FLOORS));
-        record(5, "Heaviest win", Integer.toString(maxHeat));
-        record(6, "Classes hired", classes + " / " + PlayerClass.values().length);
-        record(7, "Pieces cast", ranks() + " / " + allRanks());
-        record(8, "Bronze", Integer.toString(bronze));
-        progress(180, "Boons heard", knownBoons.size(), Boons.all().size());
-        progress(206, "Relics found", knownRelics.size(), Relics.all().size());
-    }
-
-    private static void record(int i, String label, String value) {
-        float x = 8 + i % 3 * 136, y = TOP + i / 3 * 49, w = 132, h = 45;
-        Draw.plate(x, y, w, h, false);
-        Draw.centered(value, x + w / 2, y + 10, Draw.fit(value, w - 16, 1.8f), Draw.BRASS, 1f);
-        Draw.centered(label, x + w / 2, y + 30, .9f, Draw.ASH, 1f);
-    }
-
-    private static void progress(float y, String label, int n, int of) {
-        Draw.text(label, 10, y, Draw.TALLOW);
-        Draw.right(n + " / " + of, 410, y, 1f, Draw.ASH);
-        Draw.bar(8, y + 11, 404, 9, (float) n / Math.max(1, of), Draw.BRONZE_LIGHT);
     }
 
     // ---- input
 
     @Override
-    void wheel(int dir, float mx, float my) {
-        if (tab == Tab.CODEX) codex.wheel(dir);
+    void clicked(float mx, float my, int button) {
+        if (button != 0 || asking() || my > DESK - 4) return;
+        for (Btn b : btns) if (b.over(mx, my)) return;
+        int i = hall().at((mx * s + ox) / width, (my * s + oy) / height, aspect(), LIFT);
+        if (i >= 0) view(ALL[i]);
     }
 
     @Override
-    void clicked(float mx, float my, int button) {
-        if (seed != null) seed.mouseClicked((int) mx, (int) my, button);
+    void enter() {
+        if (asking()) return;
+        for (Btn b : btns) if (b instanceof Main) {
+            Draw.click(b.enabled ? 1 : .5f);
+            if (b.enabled) b.press();
+            return;
+        }
+    }
+
+    /** Left and right walk along the row until the keyboard is taken down to the buttons. */
+    @Override
+    void move(int dx, int dy) {
+        if (!asking() && !keyed() && dx != 0) {
+            view(ALL[(viewed.ordinal() + dx + ALL.length) % ALL.length]);
+            return;
+        }
+        if (!asking() && !keyed()) {
+            focus(backIsFirst() && dy > 0 ? 1 : 0);
+            return;
+        }
+        int before = focus;
+        super.move(dx, dy);
+        if (!asking() && dy < 0 && focus == before) focus(-1);
+    }
+
+    private boolean backIsFirst() {
+        return btns.size() > 1;
     }
 
     @Override
     protected void keyTyped(char typed, int code) throws IOException {
-        if (code == Keyboard.KEY_ESCAPE) mc.displayGuiScreen(null);
-        else if (seed != null && seed.isFocused()) seed.textboxKeyTyped(typed, code);
-        else if (code == mc.gameSettings.keyBindInventory.getKeyCode()) mc.displayGuiScreen(null);
-    }
-
-    @Override
-    public void updateScreen() {
-        if (seed != null) seed.updateCursorCounter();
+        int n = code - Keyboard.KEY_1;
+        if (!asking() && n >= 0 && n < ALL.length) view(ALL[n]);
+        else super.keyTyped(typed, code);
     }
 }

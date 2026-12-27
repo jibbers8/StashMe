@@ -1,0 +1,7 @@
+{
+  "parent": "riftfall:item/cinder_staff",
+  "textures": {
+    "t": "riftfall:items/cinder_staff_1",
+    "particle": "riftfall:items/cinder_staff_1"
+  }
+}

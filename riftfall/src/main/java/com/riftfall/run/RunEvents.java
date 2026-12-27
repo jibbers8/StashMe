@@ -43,8 +43,18 @@ public class RunEvents {
         if (e.player instanceof EntityPlayerMP) RunManager.onLogin((EntityPlayerMP) e.player);
     }
 
+    @SubscribeEvent
+    public void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.player instanceof EntityPlayerMP) RunManager.onLogout((EntityPlayerMP) e.player);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void attacked(LivingAttackEvent e) {
+        // Nothing may happen to anybody who is only looking at a menu.
+        if (Hub.on() && e.entity instanceof EntityPlayerMP && !inRift(e.entity.worldObj)) {
+            e.setCanceled(true);
+            return;
+        }
         RunPlayer p = find(e.entity);
         if (p != null && p.present() && Combat.negate(p.run, p, e.source)) e.setCanceled(true);
     }
@@ -73,7 +83,10 @@ public class RunEvents {
     @SubscribeEvent
     public void swing(AttackEntityEvent e) {
         RunPlayer p = find(e.entityPlayer);
-        if (p != null && p.downed) e.setCanceled(true);
+        if (p == null) return;
+        // Blows are worked out in Arms. Vanilla's own attack, if anything still sends one, is just a press of the button.
+        e.setCanceled(true);
+        if (!p.downed) p.arms.tap();
     }
 
     @SubscribeEvent
@@ -94,12 +107,12 @@ public class RunEvents {
 
     @SubscribeEvent
     public void breaking(BlockEvent.BreakEvent e) {
-        if (inRift(e.world) && !allowed(e.getPlayer())) e.setCanceled(true);
+        if ((inRift(e.world) || Hub.on()) && !allowed(e.getPlayer())) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public void placing(BlockEvent.PlaceEvent e) {
-        if (inRift(e.world) && !allowed(e.player)) e.setCanceled(true);
+        if ((inRift(e.world) || Hub.on()) && !allowed(e.player)) e.setCanceled(true);
     }
 
     private static boolean allowed(EntityPlayer p) {

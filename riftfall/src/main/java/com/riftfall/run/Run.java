@@ -278,7 +278,9 @@ public final class Run {
         BlockPos c = centerOf(r);
         double[] at = {c.getX() + .5, c.getZ() + .5};
         if (r != layout.start()) at = entrance(r);
-        RiftTeleporter.send(e, Riftfall.dimension, at[0], floorY(), at[1], e.rotationYaw);
+        // A party stands in a row, not inside one another.
+        else if (players.size() > 1) at[0] += 1.5 * new java.util.ArrayList<RunPlayer>(everyone()).indexOf(p) - .75 * (players.size() - 1);
+        RiftTeleporter.send(e, Riftfall.dimension, at[0], floorY(), at[1], fight == null ? wayOut(r) : yawTo(at[0], at[1], c));
         p.equip();
         p.downed = false;
         p.invuln = 60;
@@ -293,6 +295,16 @@ public final class Run {
             e.setHealth(e.getMaxHealth());
         }
         Net.send(e, Net.MAP, mapTag());
+    }
+
+    /** Looking at a door, not at whichever wall the player happened to face before. */
+    private static float wayOut(Room r) {
+        for (int d = 0; d < 4; d++) if (r.doors[d] && !r.hidden[d]) return 180 + d * 90;
+        return 0;
+    }
+
+    private static float yawTo(double x, double z, BlockPos c) {
+        return (float) Math.toDegrees(Math.atan2(c.getZ() + .5 - z, c.getX() + .5 - x)) - 90;
     }
 
     private double[] entrance(Room r) {

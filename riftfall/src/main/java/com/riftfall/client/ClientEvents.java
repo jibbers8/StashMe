@@ -65,7 +65,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public void onOverlayPost(RenderGameOverlayEvent.Post e) {
-        if (e.type == RenderGameOverlayEvent.ElementType.ALL) Hud.draw(mc, e.resolution);
+        if (e.type == RenderGameOverlayEvent.ElementType.ALL && !MenuEvents.covered()) Hud.draw(mc, e.resolution);
     }
 
     @SubscribeEvent

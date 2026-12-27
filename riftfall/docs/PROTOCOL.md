@@ -12,13 +12,16 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | BUILD | `cls` string, `boons` list of {`id`, `lvl` int}, `relics` string list, `stats` string list (already formatted), `weapon` compound (see `ItemRiftWeapon.read`) |
 | CHOICE | `id` int, `title`, `sub` strings, `color` int, `closable` bool, `cards` list and `footer` list of {`icon` ItemStack compound (may be absent), `title`, `tag` (small caption such as "Rare"), `color` int, `lines` string list (wrap them), `cost` string ("70 gold" is drawn as a price), `on` bool, `patron`, `patron2` (Patron names, absent unless a bell makes the offer), `ico` (key on the icon sheet, such as "boon/hex"; used instead of `icon`), `lvl`,`max` int (level this would reach, only for things with levels), `with` string list (what the player has that it goes with), `missing` string (what it has no use without, a Tag label), `opens` (id of the chord it would open)}. In `lines`, "7>10" is an old and a new value, and "10<7" one that got worse |
 | CLOSE | empty: close the choice screen |
-| MENU | open or refresh the altar screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `party` string list, `leader` bool, `resume` bool, `inRun` bool, `daily` string, `codexBoons` string list, `codexRelics` string list |
+| MENU | open or refresh the altar screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `members` list of {`name`, `cls`, `ready`, `leader`, `you`, `below` (in a run)}, `leader` bool, `inRun` bool, `hub` bool (the world Play keeps), `saved` {`cls`, `floor`, `time`, `worth`} only if a run is waiting there, `push` bool (refresh an open menu, do not open one), `note` string (why something was refused), `daily` string, `codexBoons` string list, `codexRelics` string list |
 | TELEGRAPH | `t` Shape.Type, `x`,`y`,`z` double (y = floor surface), `a`,`b`,`yaw` float, `ticks` int, `color` int, `own` bool (thrown by the party, so drawn faintly in `color`; everything else is drawn in the danger colour), `id` int: whose it is, if anyone's. The mark goes when they die or are stopped |
 | NUMBER | `x`,`y`,`z` float, `v` float, `c` int: 0 normal, 1 crit, 2 burn, 3 lightning, 4 bleed, 5 heal, 6 player hurt, 7 execute, 8 dodge, 9 gold, 10 blocked |
 | TITLE | `a`, `b` strings, `color` int |
 | SUMMARY | `outcome` Scaling.Outcome, `floor`, `rooms`, `kills`, `time`, `shards`, `heat` ints, `damage` float, `seed` string, plus the BUILD keys |
 | END | empty: the run is over, drop all HUD state |
 | BEAM | lightning arc: `ax`,`ay`,`az`,`bx`,`by`,`bz` float, `c` int |
+| SWING (20) | somebody starts a move: `e` entity id, `w` WeaponType, `m` byte (place in the chain; 100 second action, 101 letting go of one, 102 hands idle), `l`,`h` short (length and hit tick, attack speed included), `r` bool (rang true) |
+| ARMS (21) | the rest of somebody's weapon, whenever it changes: `e` entity id, `heat` float, `out` short (ticks the candle stays out), `stars` byte, `away` bool (axe in the air), `riposte` bool, `cd`,`cdMax` short, and while a hum is held `on` entity id, `bx`,`by`,`bz`, `ramp` float |
+| FX (22) | draw something: `k` core.Fx, `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
 
 ## Client to server
 
@@ -29,4 +32,5 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | SKILL | `slot` int 0..2 |
 | DASH | `dir` float: degrees to add to the player's yaw (0 forward, 90 right, 180 back, -90 left) |
 | PENDING | empty: open the next unclaimed reward |
-| ACTION | `a` string, `i` int, `v` int, `s` string. `class` (s = PlayerClass name; buys it if locked), `buy` (i = MetaUpgrade), `pact` (i = Pact, v = rank), `start` (s = seed or empty), `daily`, `resume`, `abandon`, `refresh` |
+| ACTION | `a` string, `i` int, `v` int, `s` string. `class` (s = PlayerClass name; buys it if locked), `buy` (i = MetaUpgrade), `pact` (i = Pact, v = rank), `start` (s = seed or empty), `daily`, `resume` (the hub only: pick the saved run up), `ready` (i = 1 or 0), `abandon`, `refresh` |
+| HANDS (20) | `b` int (0 attack, 1 use), `on` bool: the button went down or came up. The server runs the same `core.Cadence` as the client and decides what was hit |

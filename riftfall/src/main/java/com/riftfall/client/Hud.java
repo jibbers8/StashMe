@@ -187,17 +187,17 @@ final class Hud {
     /** Easy to miss in a corner, so between fights it is put where the player is looking. */
     private static void rewards(Minecraft mc, State s, int w, int h) {
         if (s.pending <= 0 || mc.currentScreen != null) return;
-        String key = Keys.name(Keys.REWARDS), text = s.pending == 1 ? "Something is waiting for you" : s.pending + " things are waiting for you";
+        String key = Keys.name(Keys.REWARDS), text = s.pending == 1 ? "An offer is waiting" : s.pending + " offers are waiting";
+        // Beneath the map, out of the way of the room, and larger once there is time to stop and answer.
+        float size = s.fight ? 14 : 18, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16;
+        Icons.named("choice/patron", x, y, size);
         if (s.fight) {
-            float size = 14, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16;
-            Icons.named("choice/patron", x, y, size);
             Draw.right(s.pending + "  " + key, x - 2, y + 4, .8f, Draw.ASH);
             return;
         }
-        float tw = Draw.width(text, 1), kw = Math.max(16, Draw.width(key, 1) + 9), x = w / 2f - (tw + kw + 8) / 2, y = h - 82;
-        Draw.plate(x - 8, y - 6, tw + kw + 24, 20, true);
-        key(key, x, y - 3, kw, Draw.pulse(30) > .5f);
-        Draw.text(text, x + kw + 7, y, Draw.TALLOW);
+        float kw = Math.max(14, Draw.width(key, 1) + 9);
+        key(key, x - kw - 3, y + 3, kw, Draw.pulse(30) > .5f);
+        Draw.right(text, x - kw - 8, y + 5, .9f, Draw.TALLOW);
     }
 
     /** A key cap. */
@@ -435,7 +435,9 @@ final class Hud {
         float age = ClientState.now() - ClientState.titleTick;
         if (age < 0 || age > 64) return;
         float alpha = age < 6 ? age / 6 : age > 46 ? 1 - (age - 46) / 18 : 1;
-        float cx = w / 2f, y = h * .24f, max = w * .8f;
+        float cx = w / 2f, y = h * .24f;
+        // Between the edges of the map and its mirror image, so that nothing is written over it.
+        float max = Math.max(w * .5f, w - 2 * (Draw.clamp(w * .17f, 58, 108) + 14));
         String a = ClientState.titleA, b = ClientState.titleB;
         if (!a.isEmpty()) {
             float wide = Math.min(max, Draw.titleWidth(a, 1.8f));
