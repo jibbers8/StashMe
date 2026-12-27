@@ -13,13 +13,14 @@ uniform vec4 uLitAll;   // light for something that moves, used where a is 1
 uniform float uMoves;
 uniform vec3 uWall;     // the same, for something that moves as one
 
-varying vec3 vRel, vNorm;
+varying vec3 vRel, vNorm, vAt;
 varying vec2 vUv;
 varying vec4 vTint, vLit;
 
 void main() {
     vec4 r = uPlace * vec4(aPos, 1.0);
     vec3 w = aPos + uWorld;
+    vAt = w;
     float bend = aNorm.w;
     if (bend > 0.004) {
         float gust = sin(uTime * 0.7 + (w.x + w.z) * 0.147) * 0.5 + 0.7;

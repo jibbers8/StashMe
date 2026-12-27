@@ -56,14 +56,14 @@ public enum Palette {
         if (m >= RoomPlan.GLIMMER && m < RoomPlan.GLIMMER + 16) return Riftfall.glimmer.getStateFromMeta(m - RoomPlan.GLIMMER);
         if (m >= RoomPlan.LIVE_HALF && m < RoomPlan.GLIMMER) return live(Flesh.of(m - RoomPlan.LIVE_HALF), true);
         if (m >= RoomPlan.LIVE && m < RoomPlan.LIVE_HALF) return live(Flesh.of(m - RoomPlan.LIVE), false);
-        if (m >= RoomPlan.OAK_STEP && m < RoomPlan.SLATE_STEP) return live(Flesh.DECK, true);
+        if (m >= RoomPlan.OAK_STEP && m < RoomPlan.SLATE_STEP) return live(Flesh.PATH, true);
         if (RoomPlan.step(m)) return live(Flesh.PATH, true);
         switch (m) {
             case RoomPlan.FLOOR: return live(Flesh.GROUND, false);
             case RoomPlan.PATH: return live(Flesh.PATH, false);
             case RoomPlan.PLANK:
             case RoomPlan.DECK:
-            case RoomPlan.TILE: return live(Flesh.DECK, false);
+            case RoomPlan.TILE: return live(Flesh.METAL, false);
             case RoomPlan.BASE: return live(Flesh.SPLIT, false);
             case RoomPlan.ROCK:
             case RoomPlan.PILLAR: return live(Flesh.GROWTH, false);

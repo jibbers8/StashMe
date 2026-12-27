@@ -46,6 +46,7 @@ abstract class Actor {
             case FLYTRAP: return new Flytrap(p, x, y, z);
             case SHUTTER: return new Shutter(p, x, y, z);
             case COROLLA: return new Corolla(p, x, y, z);
+            case FAN: return new Fan(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }
@@ -228,6 +229,56 @@ abstract class Actor {
     static void eyeball(Geo g) {
         g.skin(SKIN, 0xD8C8A8).px(-5, -6, -5, 5, 6, 5).px(-6, -5, -5, 6, 5, 4);
         g.skin(EYELET, 0xFFFFFF).glow(.45).sheet(-6 / 16., -6 / 16., 5.2 / 16, .75, .75, 0, 0, 12, 12);
+    }
+
+    /** Great leaves folded up against a trunk. They open for whoever comes near, and shut behind them. */
+    static final class Fan extends Actor {
+        Fan(Prop p, double x, double y, double z) {
+            super(p, x, y, z);
+        }
+
+        @Override
+        double chest() {
+            return 0;
+        }
+
+        @Override
+        void tick(World w) {
+            super.tick(w);
+            Entity me = Minecraft.getMinecraft().thePlayer;
+            care += ((me != null && near(me, x, y - 1, z) < 7.5 ? 1 : 0) - care) * .055f;
+        }
+
+        private static Maker blade(final int rgb) {
+            return new Maker() {
+                @Override
+                public void make(Geo g, Random q) {
+                    g.skin(LEAF, rgb).bend(0, .10).leaf(2.3, 1.05, OVAL, 8, 1.0, .22);
+                    g.skin(STEM, shade(rgb, 1.25)).bend(0, .05).tube(new double[][]{{0, -.05, -.1, .06}, {0, -.06, .7, .05}, {0, -.20, 1.4, .03}}, 4);
+                }
+            };
+        }
+
+        private static final Maker[] BLADE = {blade(0x5E9A48), blade(0x86AE4A), blade(0x3F8450)};
+        private static final Maker BUD = new Maker() {
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(FLESH, 0).px(-3, -3, 0, 3, 3, 4);
+                g.skin(GLOW, 0).glow(.8).px(-1, -1, 4, 1, 1, 6);
+            }
+        };
+
+        @Override
+        void draw(Living.Pen pen, Place at, float t, float now) {
+            float c = mix(lastCare, care, t);
+            pen.draw(piece("fan.bud", BUD), at);
+            for (int i = 0; i < 9; i++) {
+                boolean in = i > 5;
+                double a = (in ? (i - 6) * 2.094 + .5 : i * 1.047) + p.seed % 7, open = (in ? .30 : .38) + c * (in ? .45 : .85) + Math.sin(now * .045 + i * 1.9 + p.seed) * .07;
+                int k = (p.seed + i & 0x7FFFFFFF) % 3;
+                pen.draw(piece("fan.blade" + k, BLADE[k]), pen.copy(at).z(a).move(0, .10, .05).x(-open).scale(in ? .6 : .85 + (i * 5 % 3) * .12));
+            }
+        }
     }
 
     /** Hangs over the pool like a chandelier, mouth down, and feeds it. */

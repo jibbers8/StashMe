@@ -15,7 +15,7 @@ void main() {
     // Sap runs along the walls in time with the pulse, and gathers where you are.
     vec3 at = pix / 16.0, off = vRel - uYou;
     float run = sin((at.x + at.z) * 0.2209 + at.y * 0.0982 - uTime * 2.1);
-    float awake = 0.35 + 0.35 * floor(pow(max(run, 0.0), 5.0) * 3.0 + 0.5) / 3.0 + 0.4 * exp(-dot(off, off) * 0.03) + uAlarm * 0.3;
+    float awake = 0.22 + 0.85 * floor(pow(max(run, 0.0), 3.0) * 4.0 + 0.5) / 4.0 + 0.4 * exp(-dot(off, off) * 0.03) + uAlarm * 0.3;
     c = mix(c, t.rgb * 1.1, clamp((1.0 - t.a) * 2.0 * awake, 0.0, 1.0));
 
     // Struck, a panel breaks open, pixel by pixel, and grows shut again from the edge.

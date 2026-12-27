@@ -9,5 +9,5 @@ float lung(vec3 w) {
 }
 
 float swell(vec3 w) {
-    return mix(-0.17, 0.09, lung(w));
+    return mix(-0.22, 0.15, lung(w));
 }

@@ -65,11 +65,11 @@ final class Skin {
     private static final float[] SHADE = {.6f, .6f, .5f, 1, .8f, .8f};
 
     /** Order of the surfaces in textures/living/terraces.png, which tools/riftart/city.py draws. */
-    private static final int WALL = 0, LOW_WALL = 1, PLAIN = 2, PLINTH = 3, CORNICE = 4, CARVED = 5, PILLAR = 6, VAULT = 7, GROWTH = 8, RIB = 9, SPLIT = 10, FLOOR = 11, PATH = 12, OVER = 13, MOSS = 14, DECK = 15, METAL = 16,
-            MEMBRANE = 17, ROOTS = 18, ROT = 19, SLAB = 20;
+    private static final int WALL = 0, LOW_WALL = 1, PLAIN = 2, PLINTH = 3, CORNICE = 4, CARVED = 5, PILLAR = 6, VAULT = 7, GROWTH = 8, RIB = 9, SPLIT = 10, FLOOR = 11, PATH = 12, OVER = 13, MOSS = 14, METAL = 16,
+            MEMBRANE = 17, ROOTS = 18, ROT = 19, SLAB = 20, TRUNK = 21, CANOPY = 22, GREENER = 23, GREENEST = 24, PILLAR_GREEN = 25;
     /** Side, top and underneath of each kind, in the order of {@link Flesh}. */
     private static final int[][] FACE = {{WALL, PLAIN, PLAIN}, {SPLIT, ROT, SPLIT}, {GROWTH, ROOTS, GROWTH}, {RIB, RIB, RIB}, {SLAB, FLOOR, PLAIN}, {SLAB, PATH, PLAIN}, {SLAB, OVER, ROT}, {ROOTS, MOSS, ROOTS}, {METAL, METAL, METAL},
-            {MEMBRANE, MEMBRANE, MEMBRANE}, {DECK, DECK, DECK}, {ROOTS, ROOTS, ROOTS}, {PLINTH, PLAIN, PLAIN}, {PILLAR, PLAIN, PLAIN}, {CORNICE, PLAIN, CARVED}, {VAULT, VAULT, VAULT}};
+            {MEMBRANE, MEMBRANE, MEMBRANE}, {TRUNK, ROOTS, TRUNK}, {CANOPY, CANOPY, CANOPY}, {PLINTH, PLAIN, PLAIN}, {PILLAR, PLAIN, PLAIN}, {CORNICE, PLAIN, CARVED}, {VAULT, VAULT, VAULT}};
 
     ByteBuffer data;
     int[] index;
@@ -126,7 +126,10 @@ final class Skin {
         int first = data.position() / Buffer.SKIN, axis = w / 2;
         int[] pic = FACE[f.ordinal()];
         int t = pic[w == 3 ? 1 : w == 2 ? 2 : 0], wx = l.cx * 16 + x - 16, wz = l.cz * 16 + z - 16, wy = y + LOW;
-        if (t == WALL && wy < 67 && wy > 62) t = LOW_WALL;
+        if (t == WALL || t == PILLAR) {
+            double g = Flesh.green(wx, wy, wz);
+            t = t == PILLAR ? g > .5 ? PILLAR_GREEN : PILLAR : g > .56 ? GREENEST : g > .42 ? GREENER : wy < 67 && wy > 62 ? LOW_WALL : WALL;
+        }
         // A surface is four blocks across, and which part of it shows depends on where the block is.
         int pu = (axis == 0 ? w == 0 ? wz : -wz - 1 : w == 5 || axis == 1 ? wx : -wx - 1) & 3, pv = (axis == 1 ? wz : -wy - 1) & 3;
         float[] shade = new float[4];

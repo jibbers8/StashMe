@@ -8,7 +8,7 @@ import static com.riftfall.client.living.Geo.*;
 
 /** Builds everything in a room that only bends. Runs away from the main thread. */
 final class Flora {
-    static final int[] GREENS = {0x7C9A62, 0x6A8A58, 0x8A9A5C, 0x5E8262, 0x94965E};
+    static final int[] GREENS = {0x76A850, 0x5E964A, 0x92B04E, 0x4C8E56, 0xA2B054};
     static final int[] BLOOMS = {0xB4644C, 0xC08A4C, 0xC8BC94};
     /** What was left over when the red was handed out: faded cloth, for awnings. */
     private static final int[][] CLOTHS = {{0x7E9C8C, 0xC8C4A8}, {0xA88C54, 0xC8C4A8}, {0x5E7E86, 0xC0BEA4}};
@@ -67,6 +67,8 @@ final class Flora {
             case FALLEN: fallen(g, q); break;
             case DROOP: droop(g, q); break;
             case LITTER: litter(g, q); break;
+            case SPRIG: sprig(g, q); break;
+            case VINES: vines(g, q); break;
             default:
         }
         g.hang(0).bend(0, 0);
@@ -171,6 +173,37 @@ final class Flora {
         g.at().move(0, -.95, 0).y(q.nextDouble() * 3);
         g.skin(IVY, green(q)).bend(.1, 0).tuft(q.nextInt(4));
         g.pop();
+        g.bend(0, 0);
+    }
+
+    /** Out of a wall, along +z. */
+    static void sprig(Geo g, Random q) {
+        int n = 3 + q.nextInt(3), c = green(q);
+        for (int i = 0; i < n; i++) {
+            g.push();
+            g.at().move(r(q, -.35, .35), r(q, -.35, .35), -.08).y(r(q, -.9, .9)).x(r(q, -.7, .5));
+            g.skin(LEAF, shade(c, r(q, .8, 1.25))).bend(.02, .22).leaf(r(q, .5, 1.05), r(q, .28, .46), q.nextInt(3) == 0 ? HEART : OVAL, 3, r(q, .5, 1.6), .15);
+            g.pop();
+        }
+        g.bend(0, 0);
+    }
+
+    /** Down from a ceiling, moving more the further down they get. Some of them carry light. */
+    static void vines(Geo g, Random q) {
+        int n = 1 + q.nextInt(4), c = green(q);
+        double a = q.nextDouble() * 3, x = r(q, -.3, .3), z = r(q, -.3, .3);
+        for (int k = 0; k < n; k++) {
+            g.push();
+            g.at().move(x, -k, z).y(a).x(Math.PI);
+            g.skin(IVY, shade(c, 1.1 - k * .06)).bend(k * .13, (k + 1) * .13).tuft(q.nextInt(4));
+            g.pop();
+        }
+        if (q.nextInt(5) == 0) {
+            double b = n * .13;
+            g.skin(STEM, c).bend(b, b).block(x - .03, -n - .25, z - .03, x + .03, -n + .1, z + .03);
+            g.skin(GLOW, 0).glow(.9).block(x - .125, -n - .56, z - .125, x + .125, -n - .25, z + .125);
+            g.skin(LEAF, c).block(x - .16, -n - .27, z - .16, x + .16, -n - .2, z + .16);
+        }
         g.bend(0, 0);
     }
 

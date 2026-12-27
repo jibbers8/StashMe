@@ -6,11 +6,11 @@ import java.util.Random;
 
 /**
  * The Sun Terraces: the top of the city, where it does its eating. Everything here turns to face the light, and then you.
- * Laid out in order first, with one corner of it spoiled afterwards, so that there is something to have been spoiled.
+ * The plan is still a public building's. What holds it up no longer is: the pillars went to trunks years ago, and the roof to leaves.
  */
 final class Terraces {
     private static final int GROUND = live(Flesh.GROUND), PATH = live(Flesh.PATH), MOSS = live(Flesh.MOSS), OVER = live(Flesh.OVERGROWN), SHELL = live(Flesh.SHELL), SPLIT = live(Flesh.SPLIT), GROWTH = live(Flesh.GROWTH),
-            VESSEL = live(Flesh.VESSEL), METAL = live(Flesh.METAL), SKIN = live(Flesh.MEMBRANE), PLINTH = live(Flesh.PLINTH), PILLAR = live(Flesh.PILLAR), CORNICE = live(Flesh.CORNICE), VAULT = live(Flesh.VAULT);
+            METAL = live(Flesh.METAL), SKIN = live(Flesh.MEMBRANE), PLINTH = live(Flesh.PLINTH), PILLAR = live(Flesh.PILLAR), CORNICE = live(Flesh.CORNICE), VAULT = live(Flesh.VAULT), TRUNK = live(Flesh.TRUNK), CANOPY = live(Flesh.CANOPY);
 
     private final RoomPlan p;
     private final Random rand;
@@ -94,7 +94,9 @@ final class Terraces {
                 p.cell(u, v, o > 8 ? 0 : o > 5 ? -1 : -2);
                 p.step(u, v);
                 double s = spoiled(u, v) + Math.sin(u * 1.3 + ph) * 1.1 + Math.cos(v * 1.7 - ph) * 1.1;
-                p.skin(u, v, o < 3 ? SKIN : o == 3 ? METAL : s < 2.6 ? MOSS : s < 4.8 ? OVER : o == 11 || o < 6 || near < 2 ? PATH : o == 16 && Math.sin(u * 2.1 + v * 1.3 + ph) > .5 ? OVER : GROUND);
+                // Green everywhere but where feet still go, and thickest round the trunks.
+                double g = green(u, 0, v) + Math.max(0, .34 - Math.min(trunk(u, v), 5) * .07) - (near < 2 ? .20 : 0) - (o < 6 ? .08 : 0);
+                p.skin(u, v, o < 3 ? SKIN : o == 3 ? METAL : s < 3 || g > .60 ? MOSS : s < 5 || g > .43 ? OVER : o == 11 || o < 6 || near < 2 ? PATH : GROUND);
                 p.top(u, v, 99);
             }
         p.focus(0, 0);
@@ -103,49 +105,69 @@ final class Terraces {
     void courtStory() {
         build();
         roof();
+        dress();
         order();
         disorder();
         p.doors();
     }
 
-    /** Pillars stand in pairs of blocks at the eight corners of the middle. */
-    private static boolean pier(int u, int v) {
-        int a = Math.max(Math.abs(u), Math.abs(v)), b = Math.min(Math.abs(u), Math.abs(v));
-        return (a == 10 || a == 11) && (b == 4 || b == 5);
+    private double green(double u, double y, double v) {
+        return Flesh.green(u + ph * 50, y, v - ph * 30);
+    }
+
+    /** How far the middle of the nearest trunk is. There are eight, two to a side, where the pillars were. */
+    private static double trunk(double u, double v) {
+        double a = Math.max(Math.abs(u), Math.abs(v)), b = Math.min(Math.abs(u), Math.abs(v));
+        return Math.hypot(a - 10.5, b - 4.5);
     }
 
     private void build() {
         for (int u = -20; u <= 20; u++)
             for (int v = -20; v <= 20; v++) {
                 int o = oct(u, v), a = Math.max(Math.abs(u), Math.abs(v)), b = Math.min(Math.abs(u), Math.abs(v));
-                boolean in = o <= 16, door = door(u, v);
+                boolean door = door(u, v);
                 if (o > 19) continue;
                 // How far the corner that came down has spread along a wall.
-                double hurt = Math.hypot(u - 12.5, v + 12.5) + Math.sin(u * 1.9 + v + ph) * 1.2;
-                if (!in) {
+                double hurt = Math.hypot(u - 12.5, v + 12.5) + Math.sin(u * 1.9 + v + ph) * 1.2, t = trunk(u, v) + (green(u * 3, 9, v * 3) - .5) * .9;
+                if (o > 16) {
                     for (int y = -7; y < 9; y++) {
                         boolean shop = a == 17 && b <= 2 && !door && y >= 0 && y < 4;
                         if (shop) continue;
-                        put(u, y, v, y < 0 ? GROWTH : y > 0 && hurt < 4.5 && a + b < 27 ? hurt < 3 - y * .15 ? GROWTH : SPLIT : y == 0 ? PLINTH : y == 6 ? CORNICE : SHELL);
+                        double g = green(u, y, v);
+                        boolean front = a == 17 && b <= 4 && y < 6;
+                        put(u, y, v, y < 0 ? GROWTH : y > 0 && hurt < 5 && a + b < 27 ? hurt < 3.4 - y * .15 ? GROWTH : SPLIT : !front && g > .53 ? CANOPY : !front && g < .28 ? GROWTH : y == 0 ? PLINTH : y == 6 ? CORNICE : SHELL);
                     }
                     continue;
                 }
-                if (pier(u, v)) {
-                    for (int y = 0; y < 14; y++) put(u, y, v, y == 0 ? PLINTH : y == 5 ? METAL : y == 8 || y == 13 ? CORNICE : PILLAR);
-                    continue;
+                // The trunks: spread at the foot, gripping what is left of the pillar they grew up inside, and wide again under the roof.
+                for (int y = 0; y < 14; y++) {
+                    boolean core = (a == 10 || a == 11) && (b == 4 || b == 5);
+                    double wide = y == 0 ? 2.1 : y == 1 ? 1.55 : y < 6 ? 0 : y == 6 ? 1.2 : y < 12 ? 1.1 : 1.7 + (y - 12) * .4;
+                    if (!core && t > wide || y > 0 && o == 12 && y > 8) continue;
+                    boolean kept = core && y > 1 && y < 8 && green(u * .6 + 70, y * .8, v * .6) > .53;
+                    put(u, y, v, kept ? y == 5 ? METAL : PILLAR : TRUNK);
                 }
-                // Half columns down the walls, and a rib over to each from the pillar in front of it.
-                boolean line = a >= 12 && (b == 4 || b == 5) && a - b > 4;
-                if (a == 16 && b == 4 && !door) for (int y = 0; y < 7; y++) put(u, y, v, y == 0 ? PLINTH : y == 5 ? METAL : PILLAR);
-                if (o >= 11) {
-                    boolean ring = o == 11;
-                    int from = !ring ? line && b == 4 ? 6 : 7 : a == 11 && b < 3 || a < 9 ? 6 : 5;
-                    for (int y = from; y < 14; y++) {
-                        if (!ring && y > 8) break;
-                        put(u, y, v, !ring ? line && y == 6 ? VESSEL : VAULT : y == 8 || y == 13 ? CORNICE : y == from && y < 7 ? METAL : SHELL);
-                    }
+                if (a == 16 && (b == 4 || b == 5 && green(u, 3, v) > .5) && !door) for (int y = 0; y < 7; y++) put(u, y, v, TRUNK);
+                if (o < 11) continue;
+                boolean ring = o == 11, rib = !ring && a >= 12 && b == 4;
+                // Over the ways through it hangs lower towards the trunks, so that what were square openings are arches now.
+                int from = ring ? a == 11 && b < 3 || a < 9 ? 6 : 5 : rib ? 6 : green(u, 7, v) > .56 ? 6 : 7;
+                for (int y = from; y < (ring ? 14 : 9); y++) {
+                    if (ring && now(u, y, v) == TRUNK) continue;
+                    double g = green(u, y, v);
+                    put(u, y, v, !ring ? rib && y == 6 ? TRUNK : g > .42 ? CANOPY : g > .34 ? GROWTH : VAULT
+                            : y < 8 ? g > .36 ? CANOPY : METAL : g > .57 ? CANOPY : g < .29 ? GROWTH : y == 8 || y == 13 ? CORNICE : SHELL);
                 }
             }
+        // Where the leaves have come right out of the wall.
+        for (int u = -10; u <= 10; u++) for (int v = -10; v <= 10; v++) {
+            int o = oct(u, v), a = Math.max(Math.abs(u), Math.abs(v));
+            if (o != 10) continue;
+            for (int y = 6; y < 15; y++) {
+                boolean clear = a > 8 && y > 7 && y < 13;
+                if (!clear && green(u, y, v) > (y > 12 ? .46 : .53)) put(u, y, v, CANOPY);
+            }
+        }
     }
 
     private static int under(int o) {
@@ -158,24 +180,58 @@ final class Terraces {
         return Math.max(oct(u, v) <= 3 ? 1 : -9, 3.3 * (1 + .20 * Math.sin(a * 3 + ph) + .12 * Math.sin(a * 5 - ph)) - spoiled(u, v));
     }
 
+    /** Branches come off the trunks and go round as they go in. This is how far off the nearest one runs. */
+    private static double branch(double u, double v) {
+        double r = Math.hypot(u, v), a = Math.atan2(v, u) + (11.4 - r) * .055, best = 99;
+        for (int k = 0; k < 8; k++) {
+            double c = (k / 2) * Math.PI / 2 + (k % 2 == 0 ? .405 : -.405), d = Math.abs(Math.IEEEremainder(a - c, Math.PI * 2));
+            if (d < 1.5 && (r > 5.5 || k % 2 == 0)) best = Math.min(best, r * Math.sin(d));
+        }
+        return best;
+    }
+
     private void roof() {
         for (int u = -11; u <= 11; u++)
             for (int v = -11; v <= 11; v++) {
                 int o = oct(u, v);
                 if (o > 11) continue;
-                double gone = open(u, v);
-                boolean rib = u == 0 || v == 0 || Math.abs(u) == Math.abs(v), over = spoiled(u, v) < 4.5;
-                // The ribs still cross the opening, and what hangs there hangs from them. All but one.
-                if (gone > 0 && (!rib || over)) continue;
-                int low = under(o) - (rib ? 1 : o == 4 ? 1 : 0);
+                double gone = open(u, v), b = branch(u, v), r = Math.hypot(u, v), g = green(u, 15, v);
+                boolean over = spoiled(u, v) < 4.5, limb = b < .35 + r * .085 || r < 1.3;
                 if (gone > 0) {
-                    put(u, 16, v, VESSEL);
+                    // The branches still cross the opening, and what hangs there hangs from them. All but one.
+                    if (limb && !over) put(u, 16, v, TRUNK);
                     continue;
                 }
-                for (int y = low; y < 19; y++) put(u, y, v, rib && y == low ? VESSEL : o == 4 && y == low ? METAL : gone > -1.1 ? GROWTH : VAULT);
+                // Here and there the leaves are only leaves, and day gets through.
+                if (!limb && o < 10 && green(u * 2.1, 40, v * 2.1) > .70) continue;
+                int low = under(o);
+                if (limb) low -= r > 7 ? 2 : 1;
+                else if (g > .42) low -= g > .62 ? 2 : 1;
+                for (int y = low; y < 19; y++) put(u, y, v, limb && y < low + 2 ? TRUNK : gone > -1.1 ? GROWTH : o == 4 && y == low && g < .5 ? METAL : g > .36 ? CANOPY : VAULT);
             }
         at(Sort.SKYLIGHT, 0, -2, 0, 0, 1, 3.2);
         at(Sort.SKYLIGHT, HU, -1, HV, 0, 1, 2.6);
+    }
+
+    private int now(int u, int y, int v) {
+        return p.at(p.wx(u, v), y, p.wz(u, v));
+    }
+
+    /** Puts leaves on everything that is meant to be made of them, so that no edge of it is straight. */
+    private void dress() {
+        int[][] ways = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
+            if (oct(u, v) > 16) continue;
+            for (int y = 0; y < 18; y++) {
+                if (now(u, y, v) != RoomPlan.AIR) continue;
+                for (int[] w : ways) {
+                    int m = now(u + w[0], y, v + w[1]);
+                    if (m == CANOPY && rand.nextInt(100) < 42 || m == GROWTH && rand.nextInt(100) < 9 || m == TRUNK && rand.nextInt(100) < 5) at(Sort.SPRIG, u + w[0] * .5, y + .5, v + w[1] * .5, -w[0], -w[1], 1);
+                }
+                int m = now(u, y + 1, v);
+                if (y > 3 && (m == CANOPY && rand.nextInt(100) < 34 || m == TRUNK && rand.nextInt(100) < 14)) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
+            }
+        }
     }
 
     // ---- how it was meant to be
@@ -205,7 +261,7 @@ final class Terraces {
                 boolean dark = rand.nextInt(4) != 0;
                 at(Sort.WINDOW, du * 10.5 + su * s * 2, 9.2, dv * 10.5 + sv * s * 2, -du, -dv, 1).dead = dark;
                 if (!dark) lit(du * 10 + su * s * 2, 10, dv * 10 + sv * s * 2, 8);
-                if (rand.nextInt(3) > 0) stand(Sort.PLANTER, du * 9 + su * s * 5, dv * 9 + sv * s * 5, -du, -dv);
+                at(Sort.FAN, du * 9.35 + su * s * 4.5, 6.4 + rand.nextInt(3) * .5 + (s == 1 ? 1.6 : 0), dv * 9.35 + sv * s * 4.5, -du, -dv, 1);
             }
             at(Sort.IVY, du * 10.5, 12.9, dv * 10.5, -du, -dv, 1);
             if (door(du * 17, dv * 17)) {
@@ -282,6 +338,21 @@ final class Terraces {
             for (int r = 0; r < 2; r++) for (int i = 1; i < n - 1; i++) path[i][1] = Math.max(path[i][1], (path[i - 1][1] + path[i + 1][1]) / 2);
             p.propAt(Sort.ROOT, path[n / 2][0], path[n / 2][1], path[n / 2][2], 0, 1).path = path;
         }
+        // And one from the foot of each trunk, going the same way.
+        for (int k = 0; k < 8; k++) {
+            boolean far = k % 2 == 0;
+            int s = k < 4 ? 1 : -1, q = k / 2 % 2 == 0 ? 1 : -1;
+            double u = far ? 9.2 * s : 4.2 * q, v = far ? 4.2 * q : 9.2 * s;
+            if (spoiled(u, v) < 5) continue;
+            int n = 9;
+            double[][] path = new double[n][];
+            for (int i = 0; i < n; i++) {
+                double t = i / (n - 1.), w = 1 - t * (.60 + rand.nextInt(3) * .02), c = Math.sin(t * 5 + k * 1.7 + ph) * .7 * Math.sin(t * Math.PI), x = u * w + (far ? 0 : c), z = v * w + (far ? c : 0);
+                path[i] = new double[]{wx(x, z), p.h((int) Math.round(x), (int) Math.round(z)) + .08 + (i == 0 ? .9 : 0), wz(x, z), .30 - t * .17};
+            }
+            for (int i = 1; i < n - 1; i++) path[i][1] = Math.max(path[i][1], (path[i - 1][1] + path[i + 1][1]) / 2);
+            p.propAt(Sort.ROOT, path[n / 2][0], path[n / 2][1], path[n / 2][2], 0, 1).path = path;
+        }
         for (int i = 0; i < 9; i++) {
             double a = i * .7 + ph, u = HU + Math.cos(a) * 4.2, v = HV + Math.sin(a) * 4.2;
             int o = oct((int) Math.round(u), (int) Math.round(v));
@@ -303,7 +374,7 @@ final class Terraces {
         for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
             if (!ground(u, v) || p.busy(u, v)) continue;
             int m = p.skinOf(u, v), k = rand.nextInt(20);
-            if (m == MOSS && k < 13 || m == OVER && k < 5) at(k == 0 ? Sort.FERN : k < 4 ? Sort.BLOOM : Sort.GRASS, u, p.h(u, v), v);
+            if (oct(u, v) > 3 && (m == MOSS && k < 17 || m == OVER && k < 9)) at(k < 2 ? Sort.FERN : k == 2 && oct(u, v) > 11 ? Sort.SHRUB : k < 6 ? Sort.BLOOM : Sort.GRASS, u, p.h(u, v), v);
             else if (spoiled(u, v) < 8 && k < 5 || k == 0) at(Sort.LITTER, u, p.h(u, v), v);
         }
     }

@@ -11,7 +11,7 @@ CERAMIC = ramp("#262c2b", "#3c4441", "#565e58", "#717769", "#8c8f7d", "#a6a791",
 SHADE = ramp("#0f1a1a", "#172625", "#213432", "#2d4440", "#3b5650", "#4c6961", "#617d73")
 BARK = ramp("#15130f", "#231f18", "#352e23", "#493f30", "#5f5340", "#776a52", "#908267")
 LOAM = ramp("#12140f", "#1e211a", "#2c2f25", "#3b3e30", "#4c4f3c", "#5f614a")
-LEAFY = ramp("#16211a", "#21342a", "#2f4a36", "#426043", "#5a7850", "#77925f", "#98ac74")
+LEAFY = ramp("#12221a", "#1b3826", "#285230", "#3b6e3a", "#588f45", "#7fb052", "#b0cc68")
 FLESH = ramp("#1b0b0d", "#351316", "#541c1d", "#7a2a27", "#a03c32", "#c25a44", "#dc8462")
 COPPER = BRONZE
 JOINT = "#141d1b"
@@ -60,14 +60,53 @@ def panels(seed, tone=.55, ramp_=CERAMIC, clips=True):
     return c
 
 
-def wall():
-    return leaves(panels("tw"), "tw", .14)
+def wall(level=.20):
+    return leaves(panels("tw"), "tw", level)
+
+
+def canopy():
+    """Leaves the size of a hand, hanging over each other, with the dark showing between them."""
+    r = random.Random("riftfall-canopy")
+    c = Canvas(N).each(lambda x, y: LEAFY[0] if (x + y) % 3 else SHADE[0])
+    count = 210
+    for k in range(count):
+        x, y, a, l = r.randrange(N), r.randrange(N), r.gauss(math.pi / 2, .75), r.uniform(7, 11)
+        t, ca, sa, warm = .10 + k * .62 / count + r.uniform(-.10, .10), math.cos(a), math.sin(a), r.random() < .12
+        for dy in range(-12, 13):
+            for dx in range(-12, 13):
+                u, v = dx * ca + dy * sa, dy * ca - dx * sa
+                if not 0 <= u < l:
+                    continue
+                w = math.sin(math.pi * (u / l) ** .75) * l * .27 + .4
+                if abs(v) > w:
+                    # What it keeps the light off.
+                    if -w - 1.2 < v < 0 or w < v < w + 1.2:
+                        p = ((x + dx) % N, (y + dy + 1) % N)
+                        c.set(p[0], p[1], mix(c.get(*p), LEAFY[0], .35))
+                    continue
+                q = t + (.16 if abs(v) < .55 else .07 if v > 0 else -.08) + (.06 if u > l * .7 else 0)
+                c.set((x + dx) % N, (y + dy) % N, mix(pick(LEAFY, clamp(q, .02, .98)), "#b09a48", .30 if warm else 0))
+    return c
+
+
+def trunk():
+    """What holds the place up now: bark in long ropes, and one seam in each of them where the sap can be seen going by."""
+    c = leaves(fibre("ttk", BARK, 16, 0, 3, 1.1), "ttk", .24)
+    r = random.Random("riftfall-ttk")
+    for k in (0, 2):
+        x = k * 16 + 1
+        for y in range(N):
+            b = x + int(round(math.sin(y * math.pi / 32 + k * 2) * 2 + math.sin(y * math.pi / 16 + k) * 1))
+            if (y + k * 13) % 32 < 23:
+                glowing(c, [(b, y)], "#e8c860" if y % 5 else "#fff0a0", 190)
+                c.set((b + 1) % N, y, BARK[0])
+    return c
 
 
 def low():
     c = panels("tl", .46)
     n = fractal("tld", N, (16, 8), (2, 1))
-    return leaves(over(c, lambda x, y, o: mix(o, LOAM[1], .5) if n(x, y) > .60 else None), "tl", .34)
+    return leaves(over(c, lambda x, y, o: mix(o, LOAM[1], .5) if n(x, y) > .60 else None), "tl", .46)
 
 
 def plain():
@@ -80,7 +119,7 @@ def plinth():
     def f(x, y, o):
         k = y % 16
         return mix(o, CERAMIC[6], .5) if k == 0 else mix(o, CERAMIC[5], .4) if k < 4 else CERAMIC[1] if k == 4 else COPPER[4] if k == 5 else COPPER[2] if k == 6 else mix(o, SHADE[0], (k - 9) * .1) if k > 9 else None
-    return leaves(over(c, f), "tp", .24)
+    return leaves(over(c, f), "tp", .40)
 
 
 def cornice():
@@ -125,7 +164,7 @@ def carved():
     return leaves(Canvas(N).each(f), "tv", .16)
 
 
-def pillar():
+def pillar(level=.24):
     """Half column, half trunk: flutes that lean and divide the way bark does."""
     n, b = fractal("tps", N, (8, 4), (2, 1)), Noise("tpb", N, 16)
 
@@ -136,7 +175,7 @@ def pillar():
         if y % 32 in (0, 1):
             return COPPER[4 - y % 32]
         return CERAMIC[int(clamp((1, 3, 5, 5, 4, 4, 3, 2)[k] - (n(x, y) > .62) + (n(x, y) < .34), 0, 6))]
-    return leaves(Canvas(N).each(f), "tps", .2)
+    return leaves(Canvas(N).each(f), "tps", level)
 
 
 def vault():
@@ -178,7 +217,7 @@ def fibre(seed, cols, period, lean=0.0, knots=5, contrast=1.0):
 
 
 def growth():
-    return leaves(fibre("tg", BARK, 9.142857, 0, 5), "tg", .16)
+    return leaves(fibre("tg", BARK, 9.142857, 0, 5), "tg", .32)
 
 
 def rib():
@@ -224,7 +263,7 @@ def path_():
 
 
 def overgrown():
-    return leaves(floor(), "to", .52)
+    return leaves(floor(), "to", .60)
 
 
 def mossy():
@@ -300,7 +339,8 @@ def stone_top():
 
 
 # The order of Tile in Skin.java.
-SURFACES = (wall, low, plain, plinth, cornice, carved, pillar, vault, growth, rib, split, floor, path_, overgrown, mossy, deck, metal, skin, roots, rot, stone_top)
+SURFACES = (wall, low, plain, plinth, cornice, carved, pillar, vault, growth, rib, split, floor, path_, overgrown, mossy, deck, metal, skin, roots, rot, stone_top,
+            trunk, canopy, lambda: wall(.44), lambda: wall(.66), lambda: pillar(.50))
 
 
 def terraces():
@@ -366,6 +406,18 @@ def bush():
         x, y, t = r.randrange(S), r.randrange(S), clamp(.25 + k / 190. * .55 + (r.random() - .5) * .3, 0, .95)
         for a, b, d in ((0, 0, .12), (1, 0, .05), (0, 1, 0), (1, 1, -.12), (2, 1, -.2)):
             c.set((x + a) % S, (y + b) % S, pick(LEAFY, t + d))
+    return c
+
+
+def rope():
+    """Bark for models, with the same seams in it as the trunks have."""
+    c = grain("brk", BARK, .48, .7, 1, lambda x, y: -.2 if (x + (y // 11)) % 5 == 0 else 0)
+    for k in (2,):
+        for y in range(S):
+            if y % 32 < 26:
+                x = k * 8 + 3 + int(round(math.sin(y * math.pi / 16 + k * 2)))
+                c.px[(x, y)] = rgb("#e8c860") + (190,)
+                c.set(x + 1, y, BARK[0])
     return c
 
 
@@ -557,7 +609,7 @@ SWATCHES = (
     lambda: quarters(q_ivy), lambda: grain("gul", FLESH, .58, .4, -1, lambda x, y: -.2 if y % 4 == 0 else .12 if y % 4 == 1 else 0), lambda: quarters(q_flower), lambda: grain("pod", GREY, .55, .3, 1, lambda x, y: -.2 if x % 4 == 0 else 0),
     lambda: grain("chi", ramp("#121016", "#201d27", "#332f3d", "#4b4558", "#6c6480", "#9a92ac"), .5, .4), lambda: blade("wing", GREY, .75), lambda: grain("fur", ramp("#2a1a0c", "#4c3012", "#7a5020", "#aa7a34", "#d4a650"), .5, .9), hive,
     lambda: grain("hon", FIRE[2:6], .5, .7), lambda: grain("ski", GREY, .6, .3), lambda: grain("rus", ramp("#22110b", "#3c2014", "#5c3320", "#7e4a2e", "#9c6644"), .5, .7), lambda: grain("dar", ramp("#090c0c", "#0f1414", "#182020", "#232d2b"), .4, .6),
-    lambda: pane(True), lambda: pane(False), sign, lambda: quarters(q_litter), lambda: grain("ver", VERD, .45, .7), lambda: grain("sha", SHADE, .45, .5), lambda: grain("brk", BARK, .48, .7, 1, lambda x, y: -.2 if (x + (y // 11)) % 5 == 0 else 0),
+    lambda: pane(True), lambda: pane(False), sign, lambda: quarters(q_litter), lambda: grain("ver", VERD, .45, .7), lambda: grain("sha", SHADE, .45, .5), rope,
     eyelet,
 )
 

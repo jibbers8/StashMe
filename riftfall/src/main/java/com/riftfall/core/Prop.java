@@ -5,13 +5,17 @@ public final class Prop {
     public enum Sort {
         // Part of the scenery. These only bend.
         FERN, GRASS, BLOOM, IVY, SHRUB, CABLE, RAIL, BEAM, PLANTER, BENCH, TABLE, CRATES, WINDOW, VITRINE, SCONCE, NOTICE, PIPE, ROOT, RUBBLE, FALLEN, DROOP, LITTER,
+        /** A handful of leaves out of a wall of them, and what hangs from a ceiling of them. */
+        SPRIG, VINES,
         /** Nothing but the daylight that comes down there. Its size is how wide. */
         SKYLIGHT,
         // These notice you.
-        SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA;
+        SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
+        /** Leaves as long as you are, shut until somebody comes. */
+        FAN;
 
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN");
     }
 
     public final Sort sort;

@@ -21,7 +21,7 @@ void main() {
     float flex = aNorm.w * 2.0;
     // A squeeze travels along the walls with the pulse.
     float wave = sin(K * (9.0 * w.x + 9.0 * w.z + 4.0 * w.y) - uTime * 2.1);
-    float move = swell(w) + pow(max(wave, 0.0), 5.0) * (0.03 + uBeat * 0.03);
+    float move = swell(w) + pow(max(wave, 0.0), 4.0) * (0.09 + uBeat * 0.06);
     // It leans in a little where you are.
     move += exp(-dot(r - uYou, r - uYou) * 0.055) * 0.04 * (0.6 + 0.4 * sin(uTime * 2.3));
     for (int i = 0; i < 4; i++) {

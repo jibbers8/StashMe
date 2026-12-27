@@ -198,7 +198,7 @@ public final class RoomBuilder {
                     } else if (y < 0) {
                         if (i >= off && a <= DOOR + 2) along(d, i, side, y, y == -1 ? RoomPlan.PATH : RoomPlan.BASE);
                     } else if (lip ? a <= DOOR + 1 && y < 7 : true)
-                        living(d, i, side, y, a == DOOR + 1 && y < 5 ? y == 0 ? Flesh.PLINTH : y == 4 ? Flesh.METAL : Flesh.PILLAR : y == 5 && a <= DOOR + 1 ? Flesh.CORNICE : Flesh.SHELL);
+                        living(d, i, side, y, a == DOOR + 1 && y < 5 || y == 5 && a <= DOOR + 1 ? y == 4 ? Flesh.METAL : Flesh.TRUNK : Flesh.green(i + d * 40, y, side) > .45 ? Flesh.CANOPY : Flesh.SHELL);
                 }
         }
     }
@@ -218,7 +218,7 @@ public final class RoomBuilder {
                 boolean bare = !rib && crack && s < 0;
                 if (y > 3 && crack && s < 1 && a < 2) continue;
                 living(d, i, s, y - drop, y == -2 ? Flesh.GROWTH : y == -1 ? a < 2 ? Flesh.PATH : a == 2 ? bare ? Flesh.MOSS : Flesh.OVERGROWN : Flesh.GROWTH
-                        : y > 3 ? rib ? Flesh.VESSEL : bare ? Flesh.GROWTH : Flesh.VAULT : rib ? Flesh.PILLAR : y == 0 ? Flesh.PLINTH : bare ? y == 1 ? Flesh.SPLIT : Flesh.GROWTH : Flesh.SHELL);
+                        : y > 3 ? rib ? Flesh.TRUNK : bare || Flesh.green(i + d * 40, y, s) < .42 ? Flesh.GROWTH : Flesh.CANOPY : rib ? Flesh.TRUNK : Flesh.green(i + d * 40, y, s) > .52 ? Flesh.CANOPY : y == 0 ? Flesh.PLINTH : bare ? y == 1 ? Flesh.SPLIT : Flesh.GROWTH : Flesh.SHELL);
             }
         }
     }
