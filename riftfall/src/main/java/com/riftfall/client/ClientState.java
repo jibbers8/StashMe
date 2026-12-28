@@ -53,6 +53,16 @@ public final class ClientState {
         WorldFx.clear();
     }
 
+    /** Whether what is out there is the Staff Room, whatever is being done in it. */
+    public static boolean inHub() {
+        return map != null && map.hub;
+    }
+
+    /** Which part of the living city this is, or -1 for none of it. The Staff Room comes after the first floor. */
+    public static int theme() {
+        return inHub() ? 1 : state == null ? -1 : state.theme;
+    }
+
     public static float now() {
         return tick + partial;
     }
@@ -74,7 +84,18 @@ public final class ClientState {
                 received = tick;
                 break;
             case Net.MAP:
+                boolean above = inHub();
                 map = new MapView(t);
+                // Whoever is taken down by somebody else has not asked for the curtain.
+                if (above && !map.hub && !Curtain.isDown()) Curtain.drop(true, null);
+                // Back between shifts, or done hitting things: nothing that was being counted counts any more.
+                if (map.hub) {
+                    state = null;
+                    build = null;
+                    Hud.reset();
+                    // Whoever fell for good down there is on their feet up here.
+                    if (!above) Feel.clear();
+                }
                 break;
             case Net.BUILD:
                 build = new BuildView(t);
@@ -93,6 +114,7 @@ public final class ClientState {
                 break;
             case Net.TRAP:
                 com.riftfall.client.living.Living.INSTANCE.bite(t);
+                Hints.trap(t.getDouble("x"), t.getDouble("z"));
                 break;
             case Net.HURT:
                 Bearing.hurt(t);
@@ -105,11 +127,17 @@ public final class ClientState {
                     Hud.sprout(t.getString("grow"));
                     break;
                 }
+                if (!t.getBoolean("low") && t.getString("a").isEmpty() && t.getInteger("color") == com.riftfall.core.City.VOICE) {
+                    Hud.say(t.getString("b"));
+                    break;
+                }
+                if (Hud.wait(t.getString("a"), t.getString("b"))) break;
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");
                 titleLow = t.getBoolean("low");
                 titleTick = tick;
+                if (titleA.isEmpty() && titleB.isEmpty()) Hud.hush();
                 break;
             case Net.SUMMARY:
                 mc.displayGuiScreen(new GuiSummary(t));
@@ -186,6 +214,14 @@ public final class ClientState {
         public final String title, objective;
         public final float progress, ult, revive;
         public final boolean fight, downed;
+        /** It is over, and what is left is to watch. */
+        public final boolean fell;
+        /** Whether what stands in this room has already been used, and whether the next thing waiting is lost property and not a graft. */
+        public final boolean used, found;
+        /** Seeds this shift would leave them with if it stopped here. */
+        public final int seeds;
+        /** What killed them, once it has. */
+        public final String killer;
         public final int[] cd, cdMax;
         /** Four numbers each: Status, ticks left, ticks at the start, count. */
         public final int[] fx;
@@ -220,6 +256,11 @@ public final class ClientState {
             revive = t.getFloat("revive");
             fight = t.getBoolean("fight");
             downed = t.getBoolean("downed");
+            fell = t.getBoolean("fell");
+            used = t.getBoolean("used");
+            found = t.getBoolean("found");
+            seeds = t.getInteger("seeds");
+            killer = t.getString("killer");
             cd = ints(t, "cd", 2);
             cdMax = ints(t, "cdMax", 2);
             fx = t.getIntArray("fx");
@@ -289,6 +330,8 @@ public final class ClientState {
 
     public static final class MapView {
         public final int ox, oz;
+        /** The Staff Room, and not part of any floor. */
+        public final boolean hub;
         public final List<RoomView> rooms = new ArrayList<RoomView>();
         /** Grid bounds of everything seen so far. */
         public final int minX, minZ, maxX, maxZ;
@@ -297,6 +340,7 @@ public final class ClientState {
         public final List<Taken> been = new ArrayList<Taken>();
 
         MapView(NBTTagCompound t) {
+            hub = t.getBoolean("hub");
             ox = t.getInteger("ox");
             oz = t.getInteger("oz");
             steps = t.getInteger("steps");

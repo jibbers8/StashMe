@@ -38,10 +38,12 @@ public enum MobKind {
     TRAM("The 8:15, running late", 1.8f, 3.6f, 1250, 4f, .26, 0f, -1, 90, Behavior.BOSS),
     SWAN("The Swan, no more than two to a boat", 1.6f, 4.4f, 1750, 3.6f, .24, 0f, -1, 96, Behavior.BOSS),
     MATRON("Matron, who has your measurements", 1.5f, 4.4f, 2050, 4.1f, .24, 0f, -1, 100, Behavior.BOSS),
-    PUMP("The Pump, in time with your heart", 2f, 4.6f, 2000, 4.3f, .20, 0f, -1, 104, Behavior.BOSS);
+    PUMP("The Pump, in time with your heart", 2f, 4.6f, 2000, 4.3f, .20, 0f, -1, 104, Behavior.BOSS),
+    /** The only one that is meant to be hit, and the only one that has never minded. */
+    DUMMY("Line Manager", .8f, 2.1f, 5000, 0, 0, 0f, -1, 0, Behavior.DUMMY);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
-    public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }
+    public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS, DUMMY }
 
     public final String label;
     public final float width;

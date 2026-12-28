@@ -31,6 +31,8 @@ public final class Prop {
         LIGHTS,
         /** The bowling green: a block of lawn, a cut limb, who came to watch, what he clips for pleasure, spare turf, and bowls that missed. */
         TURF, CUT, MEMBER, TOPIARY, TURF_ROLLS, WOODS,
+        /** The Staff Room, whatever does not move in it. Its kind is one of those in {@link StaffRoom}. */
+        FITTING,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
@@ -58,7 +60,9 @@ public final class Prop {
         /** Stock that comes round to you, what takes the money, and a locker that has not been emptied. */
         CAROUSEL, TILL, HATCH,
         /** Whatever covers the way down until the last fight on a floor is won. */
-        WAY_DOWN;
+        WAY_DOWN,
+        /** The Staff Room, whatever does. */
+        FIXTURE;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;

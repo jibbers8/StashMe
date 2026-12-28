@@ -39,6 +39,11 @@ public final class FirstPerson implements Trail.Placer {
 
     @SubscribeEvent
     public void onHand(RenderHandEvent e) {
+        // Between shifts there is nothing in it, and it is nobody's idea of a hand.
+        if (com.riftfall.client.Staff.idle()) {
+            e.setCanceled(true);
+            return;
+        }
         ItemStack s = mc.thePlayer == null || mc.getRenderViewEntity() != mc.thePlayer ? null : Hands.held(mc.thePlayer);
         if (s == null || mc.thePlayer.isSpectator()) return;
         e.setCanceled(true);

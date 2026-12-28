@@ -47,7 +47,7 @@ public class CommandRift extends CommandBase {
             else RunManager.tell(p, "Craft a City Planter to find the way down.");
             return;
         }
-        RunPlayer rp = RunManager.find(p);
+        RunPlayer rp = RunManager.runOf(p.getUniqueID()) == null ? null : RunManager.find(p);
         String c = a[0].toLowerCase();
         if (c.equals("invite") && a.length == 2) RunManager.tell(p, RunManager.invite(p, getPlayer(s, a[1])));
         else if (c.equals("accept")) RunManager.tell(p, RunManager.accept(p));

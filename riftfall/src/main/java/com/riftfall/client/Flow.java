@@ -33,8 +33,6 @@ final class Flow {
     private static Want want = Want.NOTHING;
     /** Where friends can join, once the hub has been opened to them, or null. */
     static String address;
-    private static int idle;
-
     private Flow() {}
 
     // ---- the hub's folder
@@ -207,6 +205,7 @@ final class Flow {
         Want w = want;
         want = Want.NOTHING;
         if (!m.note.isEmpty()) Curtain.lift();
+        Staff.told(t.getCompoundTag("last"));
         if (w == Want.RESUME && m.savedCls != null) {
             act("resume", 0, 0, "");
             return;
@@ -217,7 +216,8 @@ final class Flow {
         else if (m.inRun) {
             if (ClientState.state != null) mc.displayGuiScreen(new GuiPause());
         }
-        else mc.displayGuiScreen(new GuiAltar());
+        // Between shifts there is a room to stand in. Only an altar in somebody's own world opens straight on to the menu.
+        else if (!m.hub) mc.displayGuiScreen(new GuiAltar());
     }
 
     /** Opens this world to the local network. False if it was not possible. */
@@ -254,13 +254,9 @@ final class Flow {
     static void tick(Minecraft mc) {
         if (mc.theWorld == null) {
             Menu.now = null;
-            idle = 0;
             if (!mc.isIntegratedServerRunning()) address = null;
             return;
         }
-        // In the hub there is nothing behind the menus, so one must always be open.
-        boolean stranded = Menu.inHub() && mc.currentScreen == null && ClientState.state == null && !Curtain.isDown();
-        idle = stranded ? idle + 1 : 0;
-        if (idle == 10 || idle > 0 && idle % 60 == 0) act("refresh", 0, 0, "");
+        Staff.tick(mc);
     }
 }

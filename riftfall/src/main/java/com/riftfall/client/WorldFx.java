@@ -7,6 +7,7 @@ import com.riftfall.core.Status;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.MatronBrain;
+import com.riftfall.run.Flytraps;
 import com.riftfall.world.RiftWorldProvider;
 
 import net.minecraft.client.Minecraft;
@@ -39,7 +40,8 @@ public final class WorldFx {
         boolean round, landed, own;
         double x, y, z;
         GroundMesh mesh;
-        int start, ticks, color, owner;
+        int start, ticks, color, owner, rim;
+        Shape shape;
     }
 
     private static final class Number {
@@ -92,6 +94,7 @@ public final class WorldFx {
         g.x = t.getDouble("x");
         g.y = t.getDouble("y");
         g.z = t.getDouble("z");
+        g.shape = new Shape(type, g.x, g.z, t.getFloat("a"), t.getFloat("b"), t.getFloat("yaw"));
         g.mesh = new GroundMesh(w, type, g.x, g.y, g.z, t.getFloat("a"), t.getFloat("b"), t.getFloat("yaw"));
         g.ticks = Math.max(1, t.getInteger("ticks"));
         // One colour means one thing: whatever is about to land inside this will hurt you.
@@ -99,10 +102,21 @@ public final class WorldFx {
         // The one mark of an enemy's that is not to be run out of.
         boolean still = t.getInteger("color") == MatronBrain.STILL;
         g.color = g.own || still ? t.getInteger("color") : Draw.DANGER;
+        // What bites everybody has the green of a living thing round it, so that nobody takes it for an enemy's.
+        g.rim = t.getInteger("color") == Flytraps.RIM ? Flytraps.RIM : g.color;
         g.start = ClientState.tick;
         g.owner = t.hasKey("id") ? t.getInteger("id") : -1;
         TELEGRAPHS.add(g);
         com.riftfall.client.render.BossProps.mark(w, t);
+    }
+
+    /** Whether something is about to land here that is not on this side. */
+    static boolean threatened(double x, double z) {
+        for (int i = 0; i < TELEGRAPHS.size(); i++) {
+            Telegraph g = TELEGRAPHS.get(i);
+            if (!g.own && !g.landed && g.color == Draw.DANGER && g.shape.contains(x, z)) return true;
+        }
+        return false;
     }
 
     static void number(NBTTagCompound t) {
@@ -378,6 +392,7 @@ public final class WorldFx {
             float p = m.fill[i + 3], alpha = base + wash * Draw.clamp((front - p) / soft, 0, 1);
             at(g.x + m.fill[i], g.y + m.fill[i + 1], g.z + m.fill[i + 2], g.round ? alpha * (.5f + .75f * p) : alpha);
         }
+        if (g.rim != g.color && age <= g.ticks) color(g.rim);
         for (int i = 0; i < m.edgeSize; i += 4) at(g.x + m.edge[i], g.y + m.edge[i + 1], g.z + m.edge[i + 2], edge);
     }
 

@@ -68,10 +68,9 @@ final class Backup {
         p.extinguish();
         p.setGameType(WorldSettings.GameType.getByID(t.getInteger("mode")));
 
-        int dim = t.getInteger("dim");
-        MinecraftServer s = MinecraftServer.getServer();
-        if (dim == Riftfall.dimension || s.worldServerForDimension(dim) == null) dim = 0;
-        RiftTeleporter.send(p, dim, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw"));
+        // From one floor of the Rift straight to another part of it: nobody watches a world being changed for a room next door.
+        if (Hub.on()) Hub.park(p);
+        else home(p, t);
 
         p.inventory.clear();
         p.inventory.readFromNBT(t.getTagList("inv", 10));
@@ -89,6 +88,13 @@ final class Backup {
         p.inventoryContainer.detectAndSendChanges();
         p.sendContainerToPlayer(p.inventoryContainer);
         p.playerNetServerHandler.sendPacket(new net.minecraft.network.play.server.S09PacketHeldItemChange(p.inventory.currentItem));
+    }
+
+    private static void home(EntityPlayerMP p, NBTTagCompound t) {
+        int dim = t.getInteger("dim");
+        MinecraftServer s = MinecraftServer.getServer();
+        if (dim == Riftfall.dimension || s.worldServerForDimension(dim) == null) dim = 0;
+        RiftTeleporter.send(p, dim, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw"));
     }
 
     private static ArrayList<PotionEffect> read(NBTTagList l) {

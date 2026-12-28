@@ -24,6 +24,7 @@ public final class RiftLight {
     /** The same for each part of the living city. */
     private static final float[][][] CITY = {
             {{.18f, .225f, .23f}, {.72f, .50f, .28f}, {1.12f, .82f, .47f}, {.95f, 1.05f, .90f}},
+            {{.078f, .102f, .116f}, {.76f, .52f, .30f}, {1.70f, 1.26f, .76f}, {.80f, .95f, .90f}},
     };
     private DynamicTexture map;
     private float flicker = 1, aim = 1;
@@ -39,7 +40,7 @@ public final class RiftLight {
             if (tick % 3 == 0) aim = .93f + mc.theWorld.rand.nextFloat() * .1f;
             flicker += (aim - flicker) * .35f;
         }
-        int theme = ClientState.state == null ? -1 : ClientState.state.theme;
+        int theme = ClientState.theme();
         float[][] c = theme >= 0 ? CITY[theme % CITY.length] : ACTS[ClientState.state == null ? 0 : ClientState.state.act % ACTS.length];
         float gamma = mc.gameSettings.gammaSetting;
         int[] out = map.getTextureData();

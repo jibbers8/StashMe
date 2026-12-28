@@ -22,9 +22,11 @@ import java.util.Map;
  * The flytraps rooted in a room. Anything that comes near is noticed, and then bitten where it was standing a moment later: the
  * mark on the floor is the place, so walking on is enough. They have no idea whose side they are on.
  */
-final class Flytraps {
+public final class Flytraps {
     /** From how far it can reach, how wide the bite is, how long it leans back first, and how long it chews. */
     private static final double REACH = 3.6, WIDE = 1.6;
+    /** The colour round the mark. Everything else that hurts is red to the edge. */
+    public static final int RIM = 0xA8E070;
     static final int LEAN = 17, CHEW = 52;
 
     private final Run run;
@@ -103,7 +105,7 @@ final class Flytraps {
         t.setInteger("chew", CHEW);
         for (RunPlayer p : run.present()) Net.send(p.entity(), Net.TRAP, t);
         final Shape s = Shape.circle(bx, bz, WIDE);
-        run.telegraph(null, false, s, LEAN, 0, new Runnable() {
+        run.telegraph(null, false, s, LEAN, RIM, new Runnable() {
             @Override
             public void run() {
                 snap(s, x, y, z);
@@ -116,7 +118,7 @@ final class Flytraps {
         for (RunPlayer p : run.fighters()) {
             EntityPlayerMP e = p.entity();
             if (!s.contains(e.posX, e.posZ) || Math.abs(e.posY - y) > 2.5) continue;
-            if (e.attackEntityFrom(new RiftDamage(null, false), 5.5f * Scaling.mobDamage(run.floor(), run.pacts))) push(e, x, z);
+            if (e.attackEntityFrom(new RiftDamage(null, false, "a flytrap"), 5.5f * Scaling.mobDamage(run.floor(), run.pacts))) push(e, x, z);
         }
         for (EntityRiftMob m : Combat.within(run, s.x, s.z, s.a)) {
             if (!edible(m) || !s.contains(m.posX, m.posZ) && Combat.flat(m, s.x, s.z) - m.width / 2 > s.a) continue;

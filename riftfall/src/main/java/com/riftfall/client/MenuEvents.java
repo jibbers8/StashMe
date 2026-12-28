@@ -62,13 +62,18 @@ public final class MenuEvents {
             if (said == null) said = mc.currentScreen instanceof GuiJoining && !Menu.inHub() ? "Nobody answered at " + Settings.address + "." : "Your friend has clocked off and shut the gate.";
             cut = said;
         } else if (e.gui instanceof GuiInventory && ClientState.state != null) {
-            e.gui = new GuiBuild(false);
+            if (ClientState.inHub()) e.setCanceled(true);
+            else e.gui = new GuiBuild(false);
+        } else if (e.gui instanceof GuiInventory && Menu.inHub()) {
+            // There is nothing in it. The same key does whatever there is to be done with what is in front of you.
+            e.setCanceled(true);
+            Staff.use();
         } else if (e.gui instanceof GuiIngameMenu) {
-            if (ClientState.state != null) e.gui = new GuiPause();
-            else if (Menu.inHub()) e.gui = new GuiAltar();
+            if (Menu.inHub() && ClientState.inHub()) e.gui = new GuiBreak();
+            else if (ClientState.state != null) e.gui = new GuiPause();
         } else if (e.gui instanceof GuiDownloadTerrain) {
             boolean down = mc.theWorld != null && mc.theWorld.provider instanceof RiftWorldProvider;
-            if (down || Curtain.isDown() || Menu.inHub() || ClientState.state != null) Curtain.drop(down, null);
+            if (down || Curtain.isDown() || Menu.inHub() || ClientState.state != null) Curtain.drop(Curtain.isDown() ? Curtain.toRun() : down, null);
             Curtain.moving();
         }
     }
@@ -82,7 +87,7 @@ public final class MenuEvents {
                 IChatComponent c = (IChatComponent) f.get(g);
                 String s = c == null ? "" : c.getUnformattedText().replace('\n', ' ').trim();
                 if (s.isEmpty() || s.equals("Disconnected") || s.equals("Server closed")) break;
-                if (s.contains("ConnectException") || s.contains("Connection refused") || s.contains("timed out") || s.contains("no further information") || s.contains("Unknown host") || s.contains("NoRouteToHost")) break;
+                if (s.contains("java.io.IOException") || s.contains("ConnectException") || s.contains("Connection refused") || s.contains("timed out") || s.contains("no further information") || s.contains("Unknown host") || s.contains("NoRouteToHost")) break;
                 return s;
             } catch (IllegalAccessException x) {
                 Riftfall.LOG.debug("No reason to give", x);
@@ -101,6 +106,7 @@ public final class MenuEvents {
         if (!(mc.currentScreen instanceof GuiJoining)) cut = null;
         Flow.tick(mc);
         Curtain.tick(mc);
+        if (!mc.isGamePaused()) Hud.tick(mc);
         Hints.tick(mc);
     }
 
@@ -124,7 +130,10 @@ public final class MenuEvents {
 
     @SubscribeEvent
     public void overlay(RenderGameOverlayEvent.Post e) {
-        if (e.type == RenderGameOverlayEvent.ElementType.ALL && !covered()) Hints.draw(mc, e.resolution);
+        if (e.type != RenderGameOverlayEvent.ElementType.ALL || covered()) return;
+        Hints.draw(mc, e.resolution);
+        Staff.draw(mc, e.resolution);
+        if (!ClientState.inHub()) Prompt.draw(mc, e.resolution);
     }
 
     // ---- Minecraft's title, for those who keep it

@@ -87,6 +87,11 @@ abstract class RunPage extends RiftScreen {
         if (to > from) Draw.rect(from, y + 4, to - from, 1, Draw.argb(Draw.STONE, .9f));
     }
 
+    @Override
+    public boolean doesGuiPauseGame() {
+        return fighting();
+    }
+
     /** Each key goes to its own page, and out again from there. */
     @Override
     protected void keyTyped(char typed, int code) throws IOException {

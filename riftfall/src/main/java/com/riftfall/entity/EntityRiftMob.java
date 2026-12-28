@@ -100,7 +100,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         applySize();
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(kind.health * healthMul);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(kind.speed);
-        getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(kind.cost >= 4 || kind.boss() || kind == MobKind.ANCHOR || kind.hangs() ? 1 : kind.cost >= 2.5f ? .5 : 0);
+        getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(kind.cost >= 4 || kind.boss() || kind == MobKind.ANCHOR || kind == MobKind.DUMMY || kind.hangs() ? 1 : kind.cost >= 2.5f ? .5 : 0);
         setHealth(getMaxHealth());
         if (getNavigator() instanceof PathNavigateGround) ((PathNavigateGround) getNavigator()).setAvoidsWater(true);
         brain = createBrain();

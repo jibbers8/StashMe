@@ -177,6 +177,9 @@ final class Mesh {
         return f;
     }
 
+    /** While only the outline of things is wanted, and none of what they give off. */
+    static boolean shape;
+
     void reset() {
         for (int i = 0; i < parts.size(); i++) parts.get(i).reset();
     }
@@ -195,12 +198,14 @@ final class Mesh {
         GlStateManager.color(1, 1, 1, 1);
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
         for (int i = 0; i < roots.size(); i++) roots.get(i).draw(false);
-        com.riftfall.client.Draw.fullLight();
-        GlStateManager.disableLighting();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(glow);
-        for (int i = 0; i < roots.size(); i++) roots.get(i).draw(true);
-        GlStateManager.enableLighting();
-        com.riftfall.client.Draw.restoreLight();
+        if (!shape) {
+            com.riftfall.client.Draw.fullLight();
+            GlStateManager.disableLighting();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(glow);
+            for (int i = 0; i < roots.size(); i++) roots.get(i).draw(true);
+            GlStateManager.enableLighting();
+            com.riftfall.client.Draw.restoreLight();
+        }
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.alphaFunc(GL11.GL_GREATER, .1f);
         GlStateManager.enableCull();

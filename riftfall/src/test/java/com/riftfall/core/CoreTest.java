@@ -395,6 +395,7 @@ public class CoreTest {
                     walks(r, p, r.shape + " seed " + seed + " floor " + floor);
                 }
         for (RoomShape s : RoomShape.values()) {
+            if (s == RoomShape.STAFF_ROOM) continue;
             if (!s.city()) {
                 assertTrue("every plan is used, but not " + s, seen.contains(s));
                 continue;
@@ -438,7 +439,7 @@ public class CoreTest {
     @Test
     public void everyDoorOpensOntoARoom() {
         for (RoomShape s : RoomShape.values())
-            for (int k = 0; k < 64; k++) {
+            for (int k = 0; k < 64 && s != RoomShape.STAFF_ROOM; k++) {
                 Room r = new Room(0, 0, 0);
                 r.shape = s;
                 r.type = s.ordinal() < 15 ? RoomType.COMBAT : s.ordinal() < 18 ? RoomType.BOSS : RoomType.EVENT;
@@ -477,7 +478,7 @@ public class CoreTest {
     @Test
     public void nobodyHasToJump() {
         for (RoomShape s : RoomShape.values())
-            for (int k = 0; k < 96; k++) {
+            for (int k = 0; k < 96 && s != RoomShape.STAFF_ROOM; k++) {
                 Room r = new Room(0, 0, 0);
                 r.shape = s;
                 r.type = s.ordinal() < 15 ? RoomType.COMBAT : s.ordinal() < 18 ? RoomType.BOSS : RoomType.EVENT;
@@ -489,34 +490,66 @@ public class CoreTest {
                 java.util.Arrays.fill(r.doors, true);
                 RoomPlan p = new RoomPlan(r, s.ordinal() < 15 ? s.ordinal() / 5 : s.ordinal() < 18 ? s.ordinal() - 15 : k % 3);
                 for (int from = 0; from < 4; from++) {
-                    Set<Integer> seen = new HashSet<Integer>();
-                    java.util.Deque<int[]> open = new java.util.ArrayDeque<int[]>();
-                    open.add(new int[]{Room.DX[from] * r.halfX, 0, Room.DZ[from] * r.halfZ});
-                    while (!open.isEmpty()) {
-                        int[] c = open.poll();
-                        if (!seen.add(((c[0] + 32) * 64 + c[1] / 2 + 32) * 64 + c[2] + 32)) continue;
-                        for (int d = 0; d < 4; d++) {
-                            int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
-                            // Heights in half blocks: a step is climbed by its low half first, and only from the front.
-                            for (int y = c[1] + 2; y >= c[1] - 6; y--) {
-                                int under = p.at(x, Math.floorDiv(y - 1, 2), z);
-                                boolean stands = y % 2 == 0 && (RoomPlan.solid(under) || RoomPlan.step(under));
-                                if (!stands) continue;
-                                int feet = Math.floorDiv(y, 2);
-                                boolean up = y > c[1];
-                                if (up && !(RoomPlan.step(under) && front(under) == d)) break;
-                                if (RoomPlan.solid(p.at(x, feet, z)) || RoomPlan.step(p.at(x, feet, z)) || RoomPlan.solid(p.at(x, feet + 1, z)) || RoomPlan.solid(p.at(c[0], Math.max(feet, Math.floorDiv(c[1], 2)) + 1, c[2]))) break;
-                                open.add(new int[]{x, y, z});
-                                break;
-                            }
-                        }
-                    }
+                    Set<Integer> seen = flood(p, Room.DX[from] * r.halfX, 0, Room.DZ[from] * r.halfZ);
                     for (int to = 0; to < 4; to++) {
                         int at = ((Room.DX[to] * r.halfX + 32) * 64 + 32) * 64 + Room.DZ[to] * r.halfZ + 32;
                         assertTrue(s + " turn " + r.turn + " variant " + r.variant + " door " + from + " to " + to, seen.contains(at));
                     }
                 }
             }
+    }
+
+    /** Everywhere somebody can get to from the floor of one place without jumping. */
+    private static Set<Integer> flood(RoomPlan p, int fromX, int fromY, int fromZ) {
+        Set<Integer> seen = new HashSet<Integer>();
+        java.util.Deque<int[]> open = new java.util.ArrayDeque<int[]>();
+        open.add(new int[]{fromX, fromY * 2, fromZ});
+        while (!open.isEmpty()) {
+            int[] c = open.poll();
+            if (!seen.add(((c[0] + 32) * 64 + c[1] / 2 + 32) * 64 + c[2] + 32)) continue;
+            for (int d = 0; d < 4; d++) {
+                int x = c[0] + Room.DX[d], z = c[2] + Room.DZ[d];
+                // Heights in half blocks: a step is climbed by its low half first, and only from the front.
+                for (int y = c[1] + 2; y >= c[1] - 6; y--) {
+                    int under = p.at(x, Math.floorDiv(y - 1, 2), z);
+                    boolean stands = y % 2 == 0 && (RoomPlan.solid(under) || RoomPlan.step(under));
+                    if (!stands) continue;
+                    int feet = Math.floorDiv(y, 2);
+                    boolean up = y > c[1];
+                    if (up && !(RoomPlan.step(under) && front(under) == d)) break;
+                    if (RoomPlan.solid(p.at(x, feet, z)) || RoomPlan.step(p.at(x, feet, z)) || RoomPlan.solid(p.at(x, feet + 1, z)) || RoomPlan.solid(p.at(c[0], Math.max(feet, Math.floorDiv(c[1], 2)) + 1, c[2]))) break;
+                    open.add(new int[]{x, y, z});
+                    break;
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** Everything in the Staff Room can be walked up to, and nobody can walk out of it. */
+    @Test
+    public void everythingInTheStaffRoomIsInReach() {
+        Room r = StaffRoom.room();
+        RoomPlan p = new RoomPlan(r, 0);
+        Set<Integer> seen = flood(p, (int) Math.round(StaffRoom.ARRIVE_X), 0, (int) Math.round(StaffRoom.ARRIVE_Z));
+        for (StaffRoom.Spot s : StaffRoom.SPOTS) {
+            boolean any = false;
+            for (int k : seen) {
+                double x = k / 4096 - 32 - s.x, z = k % 64 - 32 - s.z;
+                any |= x * x + z * z < s.near * s.near * .8;
+            }
+            assertTrue(s.what + " " + s.kind + " is out of reach", any);
+        }
+        for (int k : seen) {
+            int x = k / 4096 - 32, z = k % 64 - 32;
+            assertTrue("a way out at " + x + ", " + z, Math.abs(x) < r.halfX && Math.abs(z) < r.halfZ);
+        }
+        // There and back.
+        for (double[] at : new double[][]{{StaffRoom.LIFT_U, StaffRoom.LIFT_V}, {3, 0}, {StaffRoom.DUMMY_X, StaffRoom.DUMMY_Z}}) {
+            int x = (int) at[0], z = (int) Math.round(at[1]), y = p.floor(x, z);
+            assertTrue("standing at " + x + ", " + z, seen.contains(((x + 32) * 64 + y + 32) * 64 + z + 32));
+            assertTrue("back from " + x + ", " + z, flood(p, x, y, z).contains((((int) Math.round(StaffRoom.ARRIVE_X) + 32) * 64 + 32) * 64 + (int) Math.round(StaffRoom.ARRIVE_Z) + 32));
+        }
     }
 
     /** The way a step climbs. */
@@ -800,5 +833,20 @@ public class CoreTest {
         for (int seed = 0; seed < 300; seed++)
             for (Room r : FloorGenerator.generate(seed, 0).rooms)
                 assertTrue("seed " + seed, r.objective != Objective.SURVIVE || r.depth >= 3);
+    }
+
+    @Test
+    public void everythingHasPlainWords() {
+        for (Ability a : Ability.values()) assertTrue(a.name(), Words.verb(a).startsWith("to "));
+        for (WeaponType t : WeaponType.values()) {
+            assertFalse(t.name(), Words.attack(t).equals("to hit") || Words.other(t).equals("for something else"));
+            float dps = Words.perSecond(new Weapon(t, Rarity.COMMON, 1));
+            assertTrue(t.name() + " " + dps, dps > 8 && dps < 24);
+        }
+        for (int floor = 0; floor < 20; floor++)
+            for (int shifts = 0; shifts < 20; shifts++) assertFalse(City.arrival(floor, "Sam", shifts).contains("%s"));
+        assertNotEquals("nobody is new twice", City.arrival(0, "Sam", 0), City.arrival(0, "Sam", 6));
+        assertEquals("Killed by an Overgrown Out of Order, for 9.", Words.killed("Overgrown Out of Order", 9.2f));
+        assertEquals("Killed by Please Wait.", Words.killed("Please Wait", 0));
     }
 }

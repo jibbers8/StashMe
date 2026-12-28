@@ -18,7 +18,9 @@ public enum RoomShape {
     // and its quiet rooms
     LANDING(8, 8), LOCKERS(8, 7), FOUNTAIN(10, 10), KIOSK(8, 7), POTTING_SHED(7, 6), HELP_POINT(8, 8), KNOTHOLE(6, 6),
     // and what is at the bottom of them
-    BOWLING_GREEN(17, 17);
+    BOWLING_GREEN(17, 17),
+    // Where everybody is between shifts. No floor has one.
+    STAFF_ROOM(13, 14);
 
     public final int length, width;
 

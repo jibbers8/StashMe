@@ -392,6 +392,11 @@ abstract class RiftScreen extends GuiScreen {
         return !page && Minecraft.getSystemTime() - opened < GUARD_MS;
     }
 
+    /** Whether stopping to read would get somebody killed. With friends the game goes on regardless. */
+    static boolean fighting() {
+        return ClientState.state != null && ClientState.state.fight;
+    }
+
     @Override
     public boolean doesGuiPauseGame() {
         return false;

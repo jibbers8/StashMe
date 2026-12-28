@@ -19,7 +19,7 @@ import net.minecraft.util.EnumFacing;
 
 /** What each act is built from. */
 public enum Palette {
-    UNDERCROFT("The Undercroft"), CASTING_FLOOR("The Casting Floor"), BELFRY("The Belfry, Inverted"), SUN_TERRACES("The Sun Terraces");
+    UNDERCROFT("The Undercroft"), CASTING_FLOOR("The Casting Floor"), BELFRY("The Belfry, Inverted"), SUN_TERRACES("The Sun Terraces"), STAFF_ROOM("The Staff Room");
 
     /** In the order of Room.DX and DZ. */
     private static final EnumFacing[] WAYS = {EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};

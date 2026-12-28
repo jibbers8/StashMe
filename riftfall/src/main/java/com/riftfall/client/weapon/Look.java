@@ -11,10 +11,10 @@ import net.minecraft.item.ItemStack;
  * else is in blocks. Drawn sizes are true to the world, and a good deal less than that on screen, where nothing may stand between the player and the fight.
  */
 enum Look {
-    OATHBLADE(.95f, .52f, 0, 99, 7, 24, -3, 1.3f, 0xE8573C),
+    OATHBLADE(.95f, .52f, 0, 99, 7, 24, -3, 1.3f, 0xFFF0D8),
     WORLDSPLITTER(.7f, .74f, 0, 7.6f, 4, 27, -8, 1.6f, 0xF0B060),
     GALEBOW(.8f, .72f, 0, 99, 0, 16, 0, 1, 0xBFE0E4),
-    TWIN_FANGS(.62f, .78f, 0, 99, 6, 17, -2, .7f, 0xE2604C),
+    TWIN_FANGS(.62f, .78f, 0, 99, 6, 17, -2, .7f, 0xD8E4E0),
     CINDER_STAFF(.8f, .6f, 0, 99, 0, 6, -12, .9f, 0xFFA94A),
     STORM_MACE(.72f, .66f, 0, 99, 9, 20, -4, 1.5f, 0xF2EA7A),
     FROSTBRAND(.72f, .72f, -6, 1, 8, 31, 0, .6f, 0xBFEAF6),

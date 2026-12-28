@@ -12,7 +12,7 @@ public final class Unlock {
     public enum Kind {
         TOOL("Tools", "Turns up on shift, and anybody can start with it."),
         SKILLS("Cover shifts", "Any trade may take these skills down in place of its own."),
-        GRAFTS("Cuttings", "Grafts the city can offer from now on."),
+        GRAFTS("Grafts", "Grafts the city can offer from now on."),
         PROPERTY("Lost property", "Turns up in lockers and shops from now on."),
         PLACES("Places", "Somewhere to come across on shift. One person in a party who has grown it is enough."),
         HELP("Habits", "A small change to how a shift goes.");

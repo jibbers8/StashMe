@@ -49,6 +49,8 @@ final class Sunward {
      * it never reaches further than the ground it stands on.
      */
     private static final class Panel extends Actor {
+        /** Where it turns. The high ones clear the heads of anything that walks, even stood on edge. */
+        private static final double LOW = 1.12, HIGH = 3.35;
         private final boolean tall, eye;
         private final double hub;
         /** How far over it is: 0 lies open to the roof, and a quarter turn either way is upright. */
@@ -58,7 +60,7 @@ final class Sunward {
             super(p, x, y, z);
             tall = p.kind > 0;
             eye = p.seed % 3 == 0 && !p.dead;
-            hub = tall ? 2.05 : 1.12;
+            hub = tall ? HIGH : LOW;
             over = lastOver = rest();
         }
 
@@ -97,20 +99,23 @@ final class Sunward {
             yaw += (side - yaw) * .06f;
         }
 
-        private static final Maker[] STALK = {stalk(1.12), stalk(2.05)};
+        private static final Maker[] STALK = {stalk(LOW), stalk(HIGH)};
 
         private static Maker stalk(final double h) {
             return new Maker() {
                 @Override
                 public void make(Geo g, Random q) {
-                    for (int s = -1; s <= 1; s++) {
-                        double x = s * 1.12, k = s == 0 ? .17 : .11, out = s == 0 ? .5 : .34;
+                    boolean one = h == HIGH;
+                    for (int s = one ? 0 : -1; s <= (one ? 0 : 1); s++) {
+                        double x = s * 1.12, k = one ? .24 : s == 0 ? .17 : .11, out = s == 0 ? .5 : .34;
                         g.skin(ROOT, 0).tube(new double[][]{{x + out * .6, -.12, out, k * .5}, {x + .10, .16, .08, k}, {x, h * .55, 0, k * .85}, {x * (s == 0 ? 1 : 1.12), h, 0, k * .8}}, 4);
                         g.tube(new double[][]{{x - out, -.12, -out * .7, k * .5}, {x - .08, .20, -.05, k * .8}, {x, h * .4, 0, k * .7}}, 4);
                         if (s == 0) g.skin(SAP, 0).tube(new double[][]{{x + .16, .15, .20, .035}, {x + .02, h * .5, .17, .035}, {x, h * .9, .15, .03}}, 4);
                     }
                     // What it was sold with.
                     g.skin(CERAMIC, 0).px(-7, 0, -7, 7, 3, 7).skin(COPPER, 0).px(-5, 3, -5, 5, 5, 5).px(-26, h * 16 - 1.5, -1.5, 26, h * 16 + 1.5, 1.5);
+                    // One leg has to hold out its arms to carry what three did.
+                    if (one) for (int s = -1; s <= 1; s += 2) g.skin(ROOT, 0).tube(new double[][]{{0, h * .72, 0, .15}, {s * .5, h * .86, .04, .12}, {s * 1.25, h - .04, 0, .09}}, 4);
                     for (int i = 0; i < 6; i++) {
                         g.push();
                         g.at().move((i - 2.5) * .5, 0, (i % 2 - .5) * .5).y(i * 2.1).x(-.6);

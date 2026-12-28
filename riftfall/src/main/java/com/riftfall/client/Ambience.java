@@ -516,7 +516,8 @@ public final class Ambience {
         for (int i = 0; i < glows.size(); i++) {
             double[] b = glows.get(i);
             double d = (b[0] - cx) * (b[0] - cx) + (b[1] - cy) * (b[1] - cy) + (b[2] - cz) * (b[2] - cz), a = (.15 + .02 * Math.sin(now * .09 + i * 2)) * Math.max(0, 1 - d / 1600);
-            sprite(b[0], b[1], b[2], b[3], b[3], 0, 0, 32, 32, 0xF2A85A, a);
+            sprite(b[0], b[1], b[2], b[3], b[3], 0, 0, 32, 32, 0xF2A85A, b.length > 4 ? a * b[4] : a);
+            if (b.length > 5) cone(b[0], b[1], b[2], b[5], a);
         }
         for (int i = 0; i < shafts.size(); i++) shaft(shafts.get(i), act, now, cx, eye, cz);
         for (int i = 0; i < embers.size(); i++) {
@@ -553,6 +554,23 @@ public final class Ambience {
         at(x + rx - ux, y - uy, z + rz - uz, u1, v1, rgb, 1, alpha);
         at(x + rx + ux, y + uy, z + rz + uz, u1, v0, rgb, 1, alpha);
         at(x - rx + ux, y + uy, z - rz + uz, u0, v0, rgb, 1, alpha);
+    }
+
+    /** A lamp in a dark room: what it throws down through the dust, and where that lands. */
+    private static void cone(double x, double y, double z, double drop, double a) {
+        double r = drop * .62, top = .3, foot = y - drop + .03;
+        for (int i = 0; i < 2; i++) {
+            double k = 1 - i * .4, rl = Math.max(.01, Math.sqrt(rightX * rightX + rightZ * rightZ)), rx = rightX / rl, rz = rightZ / rl;
+            at(x - rx * r * k, foot, z - rz * r * k, 0, 63, 0xF2B468, 1, a * .15);
+            at(x + rx * r * k, foot, z + rz * r * k, 31, 63, 0xF2B468, 1, a * .15);
+            at(x + rx * top * k, y, z + rz * top * k, 31, 33, 0xF2B468, 1, a * 1.1);
+            at(x - rx * top * k, y, z - rz * top * k, 0, 33, 0xF2B468, 1, a * 1.1);
+        }
+        double w = r * 1.5;
+        at(x - w, foot, z - w, 0, 0, 0xE89A50, 1, a * 1.5);
+        at(x - w, foot, z + w, 0, 32, 0xE89A50, 1, a * 1.5);
+        at(x + w, foot, z + w, 32, 32, 0xE89A50, 1, a * 1.5);
+        at(x + w, foot, z - w, 32, 0, 0xE89A50, 1, a * 1.5);
     }
 
     private static void shaft(Shaft s, int act, double now, double cx, double cy, double cz) {

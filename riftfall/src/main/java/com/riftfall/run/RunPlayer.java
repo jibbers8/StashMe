@@ -105,7 +105,11 @@ public final class RunPlayer {
     int contacts, contactAt = -1;
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
-    float damageDone;
+    float damageDone, vented;
+    int ventedAt;
+    /** What hit them last, and how hard. */
+    String blame = "";
+    float blameFor;
     float carriedHealth = -1;
     /** Where the feet were last put down. */
     private double lastX, lastZ;

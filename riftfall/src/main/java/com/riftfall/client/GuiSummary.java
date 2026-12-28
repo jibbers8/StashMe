@@ -17,7 +17,7 @@ final class GuiSummary extends RiftScreen {
     private final Scaling.Outcome outcome;
     private final int floor, rooms, kills, time, shards, heat;
     private final float damage;
-    private final String seed;
+    private final String seed, killedBy;
     private final BuildView build;
     /** What this shift made it possible to grow. */
     private final List<Unlock> opened = new ArrayList<Unlock>();
@@ -37,6 +37,7 @@ final class GuiSummary extends RiftScreen {
         heat = t.getInteger("heat");
         damage = t.getFloat("damage");
         seed = t.getString("seed");
+        killedBy = t.getString("killedBy");
         build = new BuildView(t);
         for (String id : ClientState.strings(t, "opened")) if (Unlocks.get(id) != null) opened.add(Unlocks.get(id));
     }
@@ -61,7 +62,7 @@ final class GuiSummary extends RiftScreen {
         again.enabled = Menu.now != null;
         again.selected = true;
         btns.add(again);
-        Btn change = new Btn(20, 208, 112, 20, hub ? "Staff Room" : "Change class", Draw.BRONZE_LIGHT) {
+        Btn change = new Btn(20, 208, 112, 20, hub ? "Staff Room" : "Change trade", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
                 mc.displayGuiScreen(hub ? null : new GuiAltar());
@@ -161,10 +162,10 @@ final class GuiSummary extends RiftScreen {
         int c = color();
         boolean won = outcome == Scaling.Outcome.VICTORY, out = outcome == Scaling.Outcome.EXTRACTED;
         String head = won ? "Shift complete" : out ? "Clocked off" : "Taken into care";
-        String line = won ? "The city wishes to thank you. It would like you to stay." : out ? "You kept everything you carried." : "You have been planted. The city keeps a share for the pot.";
+        String line = won ? "The city wishes to thank you. It would like you to stay." : out ? "You kept everything you carried." : (killedBy.isEmpty() ? "You have been planted." : killedBy) + " The city keeps a share for the pot.";
         float in = Math.min(1, age() / 10);
         Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, won ? Draw.TALLOW : c, in, age() / 16);
-        Draw.centered(line, vw / 2f, 33, 1f, Draw.ASH, in);
+        Draw.centered(line, vw / 2f, 33, Draw.fit(line, vw - 16, 1f), Draw.ASH, in);
 
         Draw.frame(2, 44, 154, 158, false);
         Draw.frame(262, 44, 156, 158);

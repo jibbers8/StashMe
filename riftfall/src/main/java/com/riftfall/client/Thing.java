@@ -92,8 +92,12 @@ final class Thing {
         return null;
     }
 
+    /** Places whose picture goes by another name: what is on their own cards. */
+    private static final String[][] PLACES = {{"RAFFLE", "choice/bet"}, {"POOL", "choice/dive"}, {"EXCHANGE", "choice/trade"}, {"PARCEL", "choice/coffin"}, {"BOUNTY", "ELITE"}};
+
     /** An icon, or the name of a kind of room, whose mark it then gets. */
     private static String picture(Unlock u) {
+        for (String[] x : PLACES) if (u.holds.contains(x[0])) return x[1];
         List<String> ids = new ArrayList<String>(u.holds);
         ids.add(u.id);
         for (String id : ids)

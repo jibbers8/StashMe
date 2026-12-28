@@ -12,15 +12,20 @@ import com.riftfall.core.Status;
 import com.riftfall.core.Unlock;
 import com.riftfall.core.Unlocks;
 import com.riftfall.item.ItemRiftWeapon;
+import com.riftfall.net.Net;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -59,6 +64,9 @@ final class Hud {
 
     static void reset() {
         shownUlt = 0;
+        TO_SAY.clear();
+        saying = "";
+        opened = fighting = false;
         shownBossName = null;
         objective = "";
         petals = bossEye = 0;
@@ -94,7 +102,8 @@ final class Hud {
     private static void sprouts(int w) {
         if (SPROUTS.isEmpty()) return;
         float age = ClientState.now() - sproutAt, stay = SPROUTS.size() > 1 ? 60 : 100;
-        if (age < 0 || age > stay) {
+        if (age < 0) return;
+        if (age > stay) {
             SPROUTS.remove(0);
             sproutAt = ClientState.now();
             heardSprout = false;
@@ -122,11 +131,18 @@ final class Hud {
 
         Draw.begin();
         vignette(mc, s, w, h);
+        if (s.fell) {
+            // Not until they have landed: the word for it comes when they have.
+            if (fellAt >= 0 && ClientState.titleTick > fellAt) fell(mc, s, w, h, dt);
+            Draw.end();
+            return;
+        }
         float mapSize = Draw.clamp(w * .17f, 58, 108);
         float sideWidth = Math.max(mapSize + 10, Math.min(130, w * .3f));
         float topWidth = Math.min(200, w - 2 * sideWidth - 12);
         float leftWidth = Math.min(130, (w - topWidth) / 2 - 12);
-        if (!mc.gameSettings.showDebugInfo) {
+        // Practice counts for nothing, so there is nothing up here to count it.
+        if (!mc.gameSettings.showDebugInfo && !ClientState.inHub()) {
             info(s, leftWidth);
             if (s.party.size() > 1) party(s, h, leftWidth);
             minimap(s, w, mapSize, res.getScaleFactor(), dt);
@@ -135,7 +151,10 @@ final class Hud {
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
         else {
-            title(s, w, h);
+            if (!ClientState.inHub()) {
+                title(s, w, h);
+                notice(w);
+            }
             rewards(mc, s, w, h);
             sprouts(w);
         }
@@ -301,21 +320,24 @@ final class Hud {
     /** Easy to miss in a corner, so between fights it is put where the player is looking. */
     private static void rewards(Minecraft mc, State s, int w, int h) {
         if (s.pending <= 0 || mc.currentScreen != null) return;
-        String key = Keys.name(Keys.REWARDS), text = s.pending == 1 ? "A graft is waiting" : s.pending + " grafts are waiting";
-        // Beneath the map, out of the way of the room, and larger once there is time to stop and answer.
-        float size = s.fight ? 14 : 18, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16;
-        Icons.named("choice/patron", x, y, size);
-        if (s.fight) {
-            float left = x - Draw.keyWidth(key) - 2;
-            Draw.key(key, left, y + 1);
-            if (s.pending > 1) Draw.right(Integer.toString(s.pending), left - 4, y + 4, 1, Draw.TALLOW);
+        String key = Keys.name(Keys.REWARDS);
+        if (!s.fight) {
+            if (titled() || Prompt.showing()) return;
+            String what = s.found ? "lost property" : "a graft";
+            Hints.sign(Collections.singletonList(new String[]{key, "to choose " + (s.pending == 1 ? what : what + ". " + s.pending + " waiting")}), w / 2f, above(h) - 2, Hints.size(mc, new ScaledResolution(mc)), 1);
             return;
         }
-        float kw = Draw.keyWidth(key), all = Draw.width(text, 1) + kw + 9;
-        Draw.rect(x - all - 6, y + 1, all + size + 9, 17, Draw.argb(Draw.SOOT, .72f));
-        Draw.rect(x - all - 6, y + 17, all + size + 9, 1, 0xFF000000 | Draw.BRASS);
-        Draw.key(key, x - kw - 3, y + 2 - Math.round(Draw.pulse(20)));
-        Draw.right(text, x - kw - 8, y + 5, 1, Draw.TALLOW);
+        // Beneath the map, out of the way of the room.
+        float size = 14, x = w - 5 - size, y = Draw.clamp(w * .17f, 58, 108) + 16, left = x - Draw.keyWidth(key) - 2;
+        Icons.named("choice/patron", x, y, size);
+        Draw.key(key, left, y + 1);
+        if (s.pending > 1) Draw.right(Integer.toString(s.pending), left - 4, y + 4, 1, Draw.TALLOW);
+    }
+
+    /** Where there is room again over the health and whatever is on the player. */
+    static float above(int h) {
+        State s = ClientState.state;
+        return h - 38 - (s != null && s.fx.length >= 4 ? 22 : 0);
     }
 
     // ---- top centre
@@ -413,16 +435,16 @@ final class Hud {
         for (int i = 0; i < 2; i++) skill(s, i, x + i * (slot + 3), base - slot, slot, skill);
         float hx = x + 2 * slot + 8;
         corolla(hx + bar + 5 + big / 2, base - big / 2, big, factor);
-        health(mc, hx, base - 25, bar, dt);
+        health(mc, hx, base - 25, bar, dt, mc.thePlayer.getHealth());
         dash(s, hx, base - 8, bar);
         ultimate(s, hx + bar + 5, base - big, big, great, dt);
         statuses(s, hx, base - 27, bar, factor);
         float age = ClientState.now() - noteAt;
-        if (note != null && age < 22) Draw.centered(note, hx + bar / 2, base - 60 - Math.min(6, age), 1f, noteColor, Draw.clamp((22 - age) / 8, 0, 1));
+        if (note != null && age < 22) Draw.centered(note, hx + bar / 2, above(h) - 10 - Hints.tall() - Math.min(6, age), 1f, noteColor, Draw.clamp((22 - age) / 8, 0, 1));
     }
 
-    private static void health(Minecraft mc, float x, float y, float width, float dt) {
-        float hp = mc.thePlayer.getHealth(), max = Math.max(1, mc.thePlayer.getMaxHealth()), extra = mc.thePlayer.getAbsorptionAmount(), now = ClientState.now();
+    private static void health(Minecraft mc, float x, float y, float width, float dt, float hp) {
+        float max = Math.max(1, mc.thePlayer.getMaxHealth()), extra = mc.thePlayer.getAbsorptionAmount(), now = ClientState.now();
         float f = Draw.clamp(hp / max, 0, 1);
         if (lastHealth >= 0 && max == lastMax) {
             if (hp < lastHealth - .05f) {
@@ -683,9 +705,18 @@ final class Hud {
     private static void dash(State s, float x, float y, float width) {
         if (s.dashMax <= 0) return;
         String key = Keys.name(Keys.DASH);
-        float label = Math.min(28, Draw.width(key, .8f) + 5), total = width - label, seg = (total - 2 * (s.dashMax - 1)) / s.dashMax;
+        float cap = Draw.width(key, .8f) + 4, label = cap + Draw.width("Dash", .8f) + 7, total = width - label, seg = (total - 2 * (s.dashMax - 1)) / s.dashMax;
         float part = 1 - Draw.clamp((s.dashCd - ClientState.sinceState()) / s.dashCdMax, 0, 1);
-        Draw.text(key, x + 1, y, .8f, s.dash > 0 ? Draw.VERDIGRIS_LIGHT : Draw.ASH, 1f);
+        // The same white cap as on everything else that has a key, and what it is for: this is the one that keeps people alive.
+        Draw.rect(x, y - 1, cap, 8.5, 0xFF000000 | Draw.SOOT);
+        Draw.rect(x + .5, y - .5, cap - 1, 7.5, 0xFF000000 | (s.dash > 0 ? 0xE6DCC0 : 0x55625B));
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x + 2.2f, y + .1f, 0);
+        GlStateManager.scale(.8f, .8f, 1);
+        Draw.font().drawString(key, 0, 0, 0xFF101A18);
+        GlStateManager.popMatrix();
+        GlStateManager.color(1, 1, 1, 1);
+        Draw.text("Dash", x + cap + 3, y, .8f, s.dash > 0 ? Draw.TALLOW : Draw.ASH, 1f);
         x += label;
         Draw.rect(x, y + 2.5, total, 1, 0xFF3A2C1E);
         float now = ClientState.now();
@@ -762,19 +793,16 @@ final class Hud {
 
     private static void title(State s, int w, int h) {
         String a = ClientState.titleA, b = ClientState.titleB;
+        float age = ClientState.now() - ClientState.titleTick, span = span();
         if (a.isEmpty() && b.isEmpty()) return;
-        float age = ClientState.now() - ClientState.titleTick;
         if (ClientState.titleLow) {
             caption(a, b, w, h, age);
             return;
         }
-        // Nobody is ever greeted, only announced to: with no heading and something to say, it is the city talking.
-        if (a.isEmpty() && b.length() > 28) {
-            notice(s, b, w, age);
-            return;
-        }
-        if (age < 0 || age > 64) return;
-        float alpha = age < 4 ? age / 4 : age > 46 ? 1 - (age - 46) / 18 : 1;
+        if (age < 0 || age > span) return;
+        // Whoever is already reading a door has heard it.
+        if (!s.fight && age > 26 && age < span - 18 && DoorSigns.looking()) ClientState.titleTick -= Math.round(span - 18 - age);
+        float alpha = age < 4 ? age / 4 : age > span - 18 ? (span - age) / 18 : 1;
         float cx = w / 2f, y = h * .24f;
         // Between the edges of the map and its mirror image, so that nothing is written over it.
         float max = Math.max(w * .5f, w - 2 * (Draw.clamp(w * .17f, 58, 108) + 14));
@@ -785,10 +813,12 @@ final class Hud {
             y += 43;
         }
         if (b.isEmpty()) return;
-        float k = Math.max(1, Draw.fit(b, max, a.isEmpty() ? 1.6f : 1.15f));
+        String longest = "";
+        for (String l : b.split("\n")) if (Draw.width(l, 1) > Draw.width(longest, 1)) longest = l;
+        float k = Math.max(1, Draw.fit(longest, max, a.isEmpty() ? 1.6f : 1.15f));
         // Lines of about the same length, rather than one word left over.
         int lines = Draw.wrap(b, max + .5f, k).size();
-        float wide = lines == 1 ? max : Math.min(max, Draw.width(b, k) / lines * 1.12f);
+        float wide = lines == 1 || b.indexOf('\n') >= 0 ? max : Math.min(max, Draw.width(b, k) / lines * 1.12f);
         if (Draw.wrap(b, wide + .5f, k).size() > lines) wide = max;
         if (a.isEmpty()) {
             float half = wide / 2 + 30, tall = lines * 11 * k + 6;
@@ -804,43 +834,129 @@ final class Hud {
 
     /** Where the boss and the sign leave off. */
     private static float topEnds;
+    /** What the city has left to say, and what it is saying. */
+    private static final List<String> TO_SAY = new ArrayList<String>();
     private static String saying = "";
-    private static List<String> said;
-    private static float saidIn;
+    private static List<String> said = new ArrayList<String>();
+    private static float saidIn, saidFor, closing, noticeOpen;
+    private static boolean curtain, opened, fighting;
+    /** When the last of them went down, or -1. */
+    private static int fellAt = -1;
+
+    /** The city has something to say. It waits for the curtain, for any title and for whatever page is open: nobody can hear two things at once. */
+    static void say(String text) {
+        // In a fight it is about the fight, and no use later.
+        if (ClientState.state != null && ClientState.state.fight) TO_SAY.clear();
+        TO_SAY.add(text);
+    }
+
+    /**
+     * There is a title to go up while the city is still talking. A heading is worth breaking off for, and what was left unsaid can be read in the
+     * chat. A line without one is said after, by the same voice. True if it was put off like that.
+     */
+    static boolean wait(String a, String b) {
+        State s = ClientState.state;
+        if (s == null || s.fight || saying.isEmpty() || closing > 0 || a.isEmpty() && b.isEmpty()) return false;
+        if (a.isEmpty()) {
+            say(b);
+            return true;
+        }
+        breakOff(Minecraft.getMinecraft());
+        return false;
+    }
+
+    private static void breakOff(Minecraft mc) {
+        if (saidFor < life(saying) * .7f) mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.GRAY + saying));
+        closing = 1;
+    }
+
+    /** Whoever was speaking is no longer able to. */
+    static void hush() {
+        TO_SAY.clear();
+        closing = 1;
+    }
 
     /** How long a sentence stays: as long as it takes to say, and then to read. */
     private static float life(String text) {
-        return 50 + 1.3f * text.length();
+        return 34 + .85f * text.length();
+    }
+
+    /** How long a title stays. A rule to be read under it buys it more. */
+    private static float span() {
+        return 64 + Math.min(56, Math.max(0, ClientState.titleB.length() - 24) * .8f);
+    }
+
+    static boolean titled() {
+        float age = ClientState.tick - ClientState.titleTick;
+        return age >= 0 && age <= span() && !(ClientState.titleA.isEmpty() && ClientState.titleB.isEmpty());
+    }
+
+    /** Once a client tick: whose turn it is to speak. */
+    static void tick(Minecraft mc) {
+        State s = ClientState.state;
+        boolean down = Curtain.isDown();
+        if (down && !curtain) ClientState.titleTick = -1000;
+        // Nothing starts being said until there is somebody to see it.
+        else if (down && ClientState.titleTick >= 0) ClientState.titleTick = ClientState.tick + 5;
+        curtain = down;
+        if (s == null) return;
+        // The rest of it can be read later, by anybody who wants to.
+        if (s.fight && !fighting && !saying.isEmpty() && saidFor >= 0) breakOff(mc);
+        fighting = s.fight;
+        if (!s.fell) fellAt = -1;
+        else if (fellAt < 0) {
+            fellAt = ClientState.tick;
+            hush();
+            SPROUTS.clear();
+        }
+        boolean page = mc.currentScreen instanceof RiftScreen, busy = down || page || titled() && !s.fight;
+        // What has come up on the Seedling can wait until everybody else has finished, and then has the floor.
+        if (!heardSprout && (busy || titled() || s.fight || !saying.isEmpty() || !TO_SAY.isEmpty())) sproutAt = ClientState.now() + 1;
+        busy |= heardSprout && !SPROUTS.isEmpty();
+        if (!saying.isEmpty()) {
+            boolean read = !DoorSigns.looking() || s.fight;
+            noticeOpen = Draw.clamp(noticeOpen + (closing > 0 || !read || saidFor > life(saying) ? -.2f : .2f), 0, 1);
+            if (read) saidFor++;
+            if (noticeOpen <= 0 && (closing > 0 || saidFor > life(saying))) saying = "";
+            else if (s.fight && !TO_SAY.isEmpty()) saying = "";
+        }
+        if (saying.isEmpty() && !TO_SAY.isEmpty() && !busy) {
+            saying = TO_SAY.remove(0);
+            saidFor = saidIn = noticeOpen = closing = 0;
+        }
+        // The first graft of a shift is what everybody is here for, and there is nothing else in the lift. It is held out rather than announced.
+        boolean first = s.floor == 0 && s.pending > 0 && !s.fight && ClientState.map != null && ClientState.map.been.size() <= 1;
+        if (first && !opened && !busy && mc.currentScreen == null) {
+            opened = true;
+            Net.toServer(Net.PENDING, new NBTTagCompound());
+        }
     }
 
     /** Whether the city is talking and nothing is being fought, in which case it takes the place of the sign. */
     private static boolean addressed(State s) {
-        float age = ClientState.now() - ClientState.titleTick;
-        return !s.fight && s.bossName == null && ClientState.titleA.isEmpty() && ClientState.titleB.length() > 28 && age >= 0 && age < life(ClientState.titleB);
+        return !s.fight && s.bossName == null && !saying.isEmpty();
     }
 
     /**
      * The city has something to tell you: a strip of enamel with an eye on it, and the words said a few at a time. It hangs from the top of
      * the screen, where nothing is ever held or fought, under whatever a fight has put there.
      */
-    private static void notice(State s, String text, int w, float age) {
-        float life = life(text);
-        if (age < 0 || age > life) return;
-        float max = Math.min(250, w - 2 * Math.max(Draw.clamp(w * .17f, 58, 108) + 10, Math.min(130, w * .3f)) - 24), open = Math.min(Draw.clamp(age / 5, 0, 1), Draw.clamp((life - age) / 5, 0, 1));
-        if (!saying.equals(text) || saidIn != max) {
-            saying = text;
+    private static void notice(int w) {
+        if (saying.isEmpty() || noticeOpen <= 0) return;
+        float max = Math.min(250, w - 2 * Math.max(Draw.clamp(w * .17f, 58, 108) + 10, Math.min(130, w * .3f)) - 24);
+        if (saidIn != max) {
             saidIn = max;
-            said = Draw.wrap(text, max, 1);
+            said = Draw.wrap(saying, max, 1);
         }
         float wide = 0, tall = said.size() * 11 + 15;
         for (String l : said) wide = Math.max(wide, Draw.width(l, 1));
         float cx = Math.round(w / 2f), y = Math.round(topEnds + 8), half = Math.round(wide / 2 + 14);
         GlStateManager.pushMatrix();
         GlStateManager.translate(cx, y + tall / 2, 0);
-        GlStateManager.scale(1, Math.max(.05f, open), 1);
+        GlStateManager.scale(1, Math.max(.05f, noticeOpen), 1);
         GlStateManager.translate(-cx, -y - tall / 2, 0);
         Draw.plate(cx - half, y, half * 2, tall, false);
-        int left = (int) (age * 2.2f);
+        int left = (int) (saidFor * 2.2f);
         for (int i = 0; i < said.size() && left > 0; i++) {
             String l = said.get(i);
             Draw.text(l.substring(0, Math.min(left, l.length())), cx - Draw.width(l, 1) / 2, y + 10 + i * 11, 1, Draw.TALLOW, 1);
@@ -848,7 +964,29 @@ final class Hud {
         }
         GlStateManager.popMatrix();
         float px = Draw.px();
-        Draw.eye(cx, y, 16 * Math.max(1, Math.round(px)) / px, Draw.blinks(5) ? .2f : open, 0, 0, false, 1);
+        Draw.eye(cx, y, 16 * Math.max(1, Math.round(px)) / px, Draw.blinks(5) ? .2f : noticeOpen, 0, 0, false, 1);
+    }
+
+    /** It is over. All there is to read is that it is, what did it, and what the city makes of it. */
+    private static void fell(Minecraft mc, State s, int w, int h, float dt) {
+        float age = ClientState.now() - ClientState.titleTick, dark = Draw.clamp(age / 24, 0, 1);
+        Draw.rect(0, 0, w, h, Draw.argb(Draw.SOOT, .62f * dark));
+        float bar = Math.min(176, w - 40), cx = w / 2f, y = h * .3f, max = Math.min(w - 24, 340);
+        health(mc, cx - bar / 2, h - 30, bar, dt, 0);
+        float k = Draw.titleFit(ClientState.titleA, cx, y, w * .8f, 2f, ClientState.titleColor, Math.min(1, age / 4), (age - 1) / 14);
+        Draw.rule(cx, y + 34, (Draw.titleWidth(ClientState.titleA, k) * .8f + 60) * Math.min(1, .3f + age / 14), 1);
+        y += 46;
+        for (int i = 0; i < 2; i++) {
+            String t = i == 0 ? s.killer : ClientState.titleB;
+            float a = Draw.clamp((age - 5 - 7 * i) / 6, 0, 1);
+            if (t.isEmpty() || a <= .03f) continue;
+            float z = i == 0 ? Math.max(1, Draw.fit(t, max, 1.4f)) : 1;
+            for (String l : Draw.wrap(t, max, z)) {
+                Draw.centered(l, cx, y, z, i == 0 ? Draw.TALLOW : Draw.ASH, a);
+                y += 11 * z;
+            }
+            y += 4;
+        }
     }
 
     private static void downed(State s, int w, int h) {

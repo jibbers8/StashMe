@@ -80,6 +80,7 @@ final class Flora {
             case LIGHTS: Sunward.lights(g, q, ty); break;
             case CORN: case BULBS: case MARROW: case CANES: case CHANNEL: Crops.grow(g, q, p); break;
             case TURF: case CUT: case MEMBER: case TOPIARY: case TURF_ROLLS: case WOODS: Green.grow(g, q, p); break;
+            case FITTING: Mess.grow(g, q, p); break;
             default: Timber.grow(g, q, p, x, z);
         }
         g.hang(0).bend(0, 0);
