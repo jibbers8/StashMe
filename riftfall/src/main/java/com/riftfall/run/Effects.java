@@ -1,5 +1,6 @@
 package com.riftfall.run;
 
+import com.riftfall.core.Build;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
@@ -40,7 +41,7 @@ final class Effects {
         if (p.build.owns("brittle")) b += p.build.value("brittle") * (m.frozenTicks > 0 ? 5 : Math.min(5, m.chillStacks));
         if (p.build.owns("last_stand")) b += p.build.value("last_stand") * (1 - p.healthFraction());
         if (p.build.owns("avalanche")) b += p.build.value("avalanche") * p.build.stat(Stat.ARMOR);
-        if (p.build.owns("vitality")) b += .01f * (int) Math.max(0, (p.build.maxHealth() - 20) / 2);
+        if (p.build.owns("vitality")) b += .01f * (int) Math.max(0, (p.build.maxHealth() - Build.BASE_HEALTH) / 2);
         if (standing(10)) b += p.build.second("bastion");
         return b;
     }

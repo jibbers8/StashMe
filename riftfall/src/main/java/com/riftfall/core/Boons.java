@@ -82,7 +82,7 @@ public final class Boons {
         // Bark: weigh more, answer every blow, or plant your feet.
         add("ironhide", "Load-Bearing", STONE, COMMON, 4, .08, .05, "Take {p} less damage. Nothing knocks you back.").stat(Stat.ARMOR, 1).gives(Tag.ARMOR);
         add("bramble", "Hostile Planting", STONE, COMMON, 4, 5, 3, "Whoever hits you up close takes {v} damage, 40% more each floor, and it can Burn, Chill, Bleed or Hex like a hit of yours.").stat(Stat.THORNS, 1).wants(Tag.HURT);
-        add("vitality", "Growth Spurt", STONE, COMMON, 4, 4, 2, "Gain {v} max health. Deal 1% more damage for every 2 max health past 20.").stat(Stat.MAX_HEALTH, 1).gives(Tag.HEALTH);
+        add("vitality", "Growth Spurt", STONE, COMMON, 4, 4, 2, "Gain {v} max health. Deal 1% more damage for every 2 max health past 30.").stat(Stat.MAX_HEALTH, 1).gives(Tag.HEALTH);
         add("aftershock", "Subsidence", STONE, RARE, 3, .60, .30, "Every fifth weapon hit shakes the ground for {p} of its damage within 3.5 blocks.").wants(Tag.HITS);
         add("bastion", "Planted", STONE, RARE, 3, .20, .08, "Half a second after you stop moving, take {p} less damage and deal {q} more.").also(.15, .10).gives(Tag.STILL);
         add("avalanche", "Heartwood", STONE, EPIC, 2, .80, .40, "Your armor hits back: deal bonus damage equal to {p} of it.").wants(Tag.ARMOR);
