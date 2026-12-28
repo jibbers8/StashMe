@@ -1,6 +1,7 @@
 package com.riftfall.core;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -15,7 +16,6 @@ import static org.junit.Assert.*;
 
 public class CoreTest {
     private static final int[] NO_PACTS = new int[Pact.values().length];
-    private static final int[] NO_META = new int[MetaUpgrade.values().length];
 
     /** Every room that would be seen on one walk down a floor, choosing doors at random: those taken and those only offered. */
     private static List<Room> met(FloorLayout l, Random rand) {
@@ -110,7 +110,7 @@ public class CoreTest {
     public void boonOffersAreDistinctAndEligible() {
         Random rand = new Random(5);
         for (int run = 0; run < 3000; run++) {
-            Build b = new Build(PlayerClass.VANGUARD, NO_META);
+            Build b = new Build(PlayerClass.VANGUARD, null);
             for (int i = 0; i < 40; i++) {
                 List<Boon> offer = Boons.offer(rand, b, Patron.values()[rand.nextInt(6)], 3, .3f);
                 assertEquals(3, new HashSet<Boon>(offer).size());
@@ -122,7 +122,7 @@ public class CoreTest {
 
     @Test
     public void duosNeedBothPatrons() {
-        Build b = new Build(PlayerClass.SHADE, NO_META);
+        Build b = new Build(PlayerClass.SHADE, null);
         Boon duo = Boons.get("thermal_shock");
         b.addBoon("ember_touch");
         b.addBoon("kindling");
@@ -133,9 +133,56 @@ public class CoreTest {
     }
 
     @Test
+    public void lockedThingsStayOut() {
+        Set<String> none = new HashSet<String>();
+        Random rand = new Random(4);
+        for (int n = 0; n < 400; n++) {
+            Build b = new Build(PlayerClass.VANGUARD, none);
+            // Somebody who has unlocked nothing still gets three of everything for a whole shift.
+            for (int i = 0; i < 30; i++) {
+                List<Boon> o = Boons.offer(rand, b, Patron.values()[rand.nextInt(6)], 3, 0);
+                assertEquals(3, o.size());
+                for (Boon x : o) assertTrue(x.id, b.open(x.id));
+                b.addBoon(o.get(0).id);
+            }
+            List<Relic> r = Relics.offer(rand, b, 3, 0, Rarity.EPIC);
+            assertEquals(3, r.size());
+            for (Relic x : r) assertTrue(x.id, b.open(x.id));
+            assertTrue(b.open(Weapon.drop(rand, b, 3, 1).type.name()));
+        }
+    }
+
+    @Test
+    public void unlocksHoldRealThings() {
+        Set<String> seen = new HashSet<String>();
+        for (Unlock u : Unlocks.all()) {
+            for (String h : u.holds) {
+                boolean real = false;
+                switch (u.kind) {
+                    case GRAFTS: real = Boons.get(h) != null; break;
+                    case PROPERTY: real = Relics.get(h) != null; break;
+                    case TOOL: real = WeaponType.valueOf(h) != null; break;
+                    case SKILLS: real = PlayerClass.byName(h).name().equals(h); break;
+                    default:
+                }
+                assertTrue(u.id + " holds " + h, real && seen.add(h));
+            }
+            Tally all = new Tally();
+            assertEquals(u.id, u.deed == Unlock.Deed.NONE, u.ready(all));
+            all.runs = all.wins = all.kills = all.bestFloor = all.maxHeat = all.grafts = all.property = 99999;
+            all.felled = -1;
+            assertTrue(u.id, u.ready(all));
+        }
+        Set<String> cover = new HashSet<String>(Arrays.asList("cover_SHADE"));
+        assertTrue(Unlocks.open(cover, PlayerClass.VANGUARD, Ability.SHADOWSTEP));
+        assertFalse(Unlocks.open(cover, PlayerClass.VANGUARD, Ability.DEATH_BLOSSOM));
+        assertFalse(Unlocks.open(null, PlayerClass.VANGUARD, Ability.FIREBALL));
+    }
+
+    @Test
     public void relicOffersNeverRepeatOwned() {
         Random rand = new Random(9);
-        Build b = new Build(PlayerClass.RANGER, NO_META);
+        Build b = new Build(PlayerClass.RANGER, null);
         int total = Relics.all().size();
         for (int i = 0; i < total; i++) {
             List<Relic> o = Relics.offer(rand, b, 3, 0, Rarity.RARE);
@@ -148,7 +195,7 @@ public class CoreTest {
 
     @Test
     public void statsAreCappedWithEverythingOwned() {
-        Build b = new Build(PlayerClass.VANGUARD, NO_META);
+        Build b = new Build(PlayerClass.VANGUARD, null);
         for (Boon x : Boons.all()) b.setBoon(x.id, 99);
         for (Relic r : Relics.all()) b.addRelic(r.id);
         b.setWeapon(new Weapon(WeaponType.TWIN_FANGS, Rarity.LEGENDARY, 20));
@@ -498,7 +545,7 @@ public class CoreTest {
 
     @Test
     public void cardsKnowWhatGoesWithWhat() {
-        Build b = new Build(PlayerClass.VANGUARD, NO_META);
+        Build b = new Build(PlayerClass.VANGUARD, null);
         Boon wick = Boons.get("kindling");
         assertEquals("nothing burns yet", Tag.BURN, Synergy.missing(b, wick.wants()));
         b.addBoon("ember_touch");

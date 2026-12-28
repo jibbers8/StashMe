@@ -71,7 +71,7 @@ final class Flow {
             g.bronze = p.getInteger("shards");
             g.runs = p.getInteger("runs");
             g.cls = PlayerClass.byName(p.getString("cls"));
-            g.stage = Menu.stage(Menu.ranks(p.getIntArray("upgrades")));
+            g.stage = Menu.stage(p.getTagList("grown", 8).tagCount());
             if (!kept.hasKey("riftfallBackup")) return g;
             NBTTagCompound runs = read(new File(dir, "data/riftfall_runs.dat")).getCompoundTag("data").getCompoundTag("runs");
             for (String k : runs.getKeySet()) {

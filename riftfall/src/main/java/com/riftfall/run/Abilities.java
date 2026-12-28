@@ -31,7 +31,7 @@ final class Abilities {
     static void use(RunPlayer p, int slot) {
         if (slot < 0 || slot > 2 || !p.standing()) return;
         Run run = p.run;
-        Ability a = p.build.cls.abilities[slot];
+        Ability a = p.build.skill(slot);
         if (slot == 2) {
             if (p.ult < 100) return;
             p.ult = p.build.has("time_shard") ? 40 : 0;

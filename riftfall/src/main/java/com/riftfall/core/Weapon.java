@@ -24,7 +24,7 @@ public final class Weapon {
     }
 
     /** Dropped weapons arrive level-appropriate, so a find on a deep floor is never an instant discard. */
-    public static Weapon drop(Random rand, int floor, float luck) {
+    public static Weapon drop(Random rand, Build build, int floor, float luck) {
         Rarity[] tiers = {Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY};
         float total = 0;
         for (Rarity r : tiers) total += r.weight(luck + floor * .12f);
@@ -34,8 +34,9 @@ public final class Weapon {
             x -= r.weight(luck + floor * .12f);
             if (x <= 0) { pick = r; break; }
         }
-        WeaponType[] types = WeaponType.values();
-        return roll(rand, types[rand.nextInt(types.length)], pick, 1 + floor / 2);
+        List<WeaponType> types = new ArrayList<WeaponType>();
+        for (WeaponType t : WeaponType.values()) if (build.open(t.name())) types.add(t);
+        return roll(rand, types.get(rand.nextInt(types.size())), pick, 1 + floor / 2);
     }
 
     public static int affixCount(Rarity r) {

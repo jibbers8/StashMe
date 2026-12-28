@@ -1,19 +1,25 @@
 package com.riftfall.client;
 
-import com.riftfall.core.MetaUpgrade;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Tally;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
+import com.riftfall.core.WeaponType;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** What the server last said about this player's progress and party. Every menu page reads the same one. */
-final class Menu {
+final class Menu extends Tally {
     static final class Mate {
         final String name;
         final PlayerClass cls;
@@ -32,8 +38,25 @@ final class Menu {
     /** Null until the first one arrives, and again after leaving the world. */
     static Menu now;
 
-    final int bronze, unlocked, maxHeat, runs, wins, kills, bestFloor;
-    final int[] upgrades, pacts;
+    /** What a trade starts its shifts with. */
+    static final class Kit {
+        final WeaponType tool;
+        final Ability[] skills;
+
+        Kit(NBTTagCompound t, PlayerClass c) {
+            WeaponType w = c.weapon;
+            for (WeaponType x : WeaponType.values()) if (x.name().equals(t.getString("tool"))) w = x;
+            tool = w;
+            skills = c.abilities.clone();
+            for (Ability a : Ability.values()) if (a.slot < 2 && (a.name().equals(t.getString("first")) || a.name().equals(t.getString("second")))) skills[a.slot] = a;
+        }
+    }
+
+    final int bronze, unlocked;
+    final int[] pacts;
+    /** Ids of what has been grown. */
+    final Set<String> grown;
+    private final Map<PlayerClass, Kit> kits = new EnumMap<PlayerClass, Kit>(PlayerClass.class);
     final PlayerClass cls;
     final List<Mate> party = new ArrayList<Mate>();
     /** hub is true in the world the Play button keeps, where there is nothing behind the menus to go back to. */
@@ -52,7 +75,9 @@ final class Menu {
         wins = t.getInteger("wins");
         kills = t.getInteger("kills");
         bestFloor = t.getInteger("bestFloor");
-        upgrades = ClientState.ints(t, "upgrades", MetaUpgrade.values().length);
+        felled = t.getInteger("felled");
+        grown = new HashSet<String>(ClientState.strings(t, "grown"));
+        for (PlayerClass c : PlayerClass.values()) kits.put(c, new Kit(t.getCompoundTag("kits").getCompoundTag(c.name()), c));
         pacts = ClientState.ints(t, "pacts", Pact.values().length);
         cls = PlayerClass.byName(t.getString("cls"));
         leader = t.getBoolean("leader");
@@ -62,6 +87,8 @@ final class Menu {
         note = t.getString("note");
         boons = new HashSet<String>(ClientState.strings(t, "codexBoons"));
         relics = new HashSet<String>(ClientState.strings(t, "codexRelics"));
+        grafts = boons.size();
+        property = relics.size();
         NBTTagList l = t.getTagList("members", 10);
         for (int i = 0; i < l.tagCount(); i++) party.add(new Mate(l.getCompoundTagAt(i)));
         NBTTagCompound s = t.getCompoundTag("saved");
@@ -101,25 +128,26 @@ final class Menu {
         return now != null && now.hub;
     }
 
-    int ranks() {
-        return ranks(upgrades);
+    Kit kit(PlayerClass c) {
+        return kits.get(c);
     }
 
-    static int ranks(int[] upgrades) {
-        int n = 0;
-        for (int l : upgrades) n += l;
-        return n;
+    /** What this player may come across, as the server sees it. */
+    Set<String> known() {
+        Set<String> s = new HashSet<String>(grown);
+        for (PlayerClass c : PlayerClass.values()) if (owned(c)) s.add(Unlocks.trade(c));
+        return s;
     }
 
-    static int allRanks() {
-        int n = 0;
-        for (MetaUpgrade u : MetaUpgrade.values()) n += u.maxLevel;
-        return n;
+    /** Whether there is anything on the Seedling that could be grown right now. */
+    boolean ripe() {
+        for (Unlock u : Unlocks.all()) if (!grown.contains(u.id) && u.cost <= bronze && u.ready(this)) return true;
+        return false;
     }
 
     /** How far on the Seedling is, 0 to 4. */
-    static int stage(int ranks) {
-        return Math.min(4, ranks * 4 / allRanks());
+    static int stage(int grown) {
+        return Math.min(4, (grown * 4 + Unlocks.all().size() - 1) / Unlocks.all().size());
     }
 
     static String floor(int floor) {

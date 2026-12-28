@@ -70,9 +70,9 @@ public final class Relics {
     public static List<Relic> offer(Random rand, Build build, int count, float luck, Rarity minimum) {
         List<Relic> pool = new ArrayList<Relic>();
         for (Relic r : ALL.values())
-            if (!build.has(r.id) && r.rarity.ordinal() >= minimum.ordinal()) pool.add(r);
+            if (!build.has(r.id) && build.open(r.id) && r.rarity.ordinal() >= minimum.ordinal()) pool.add(r);
         if (pool.size() < count)
-            for (Relic r : ALL.values()) if (!build.has(r.id) && !pool.contains(r)) pool.add(r);
+            for (Relic r : ALL.values()) if (!build.has(r.id) && build.open(r.id) && !pool.contains(r)) pool.add(r);
         List<Relic> out = new ArrayList<Relic>();
         while (out.size() < count && !pool.isEmpty()) {
             float total = 0;

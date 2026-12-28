@@ -123,14 +123,14 @@ final class GuiPause extends Page {
         if (c == null) return;
         float x = 248, y = 76;
         Draw.frame(x - 12, y - 12, 176, 152);
-        String[] what = {c.abilities[0].label, c.abilities[1].label, c.abilities[2].label, "Dash", "The map", "Choose a graft"};
+        String[] what = {st.skills[0].label, st.skills[1].label, st.skills[2].label, "Dash", "The map", "Choose a graft"};
         for (int i = 0; i < 6; i++) {
             float ky = y + i * 21.5f;
-            if (i < 3) Icons.ability(c.abilities[i], x, ky, 16);
+            if (i < 3) Icons.ability(st.skills[i], x, ky, 16);
             Draw.fitted(what[i], x + (i < 3 ? 21 : 0), ky + 4, i < 3 ? 95 : 116, 1, Draw.TALLOW);
             String cap = Hints.name(i < 3 ? Keys.SKILLS[i] : i == 3 ? Keys.DASH : i == 4 ? Keys.BUILD : Keys.REWARDS);
             Draw.key(cap, x + 152 - Draw.keyWidth(cap), ky + 1);
-            if (i < 3 && within(mx, my, x, ky, 152, 18)) tip(java.util.Arrays.asList(c.abilities[i].label, c.abilities[i].text), Draw.BRASS);
+            if (i < 3 && within(mx, my, x, ky, 152, 18)) tip(java.util.Arrays.asList(st.skills[i].label, st.skills[i].text), Draw.BRASS);
         }
     }
 

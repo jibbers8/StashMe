@@ -26,7 +26,13 @@ final class GuiAltar extends Page {
     private boolean insist;
 
     GuiAltar() {
+        this(null);
+    }
+
+    /** With somebody already in the light. */
+    GuiAltar(PlayerClass who) {
         super(null, "Who is on shift?", Menu.inHub() ? "Title" : "Leave");
+        if (who != null) viewed = who;
     }
 
     @Override

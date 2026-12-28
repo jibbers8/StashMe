@@ -7,19 +7,22 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** One player's character within a run: class, boons, relics, weapon and permanent upgrades, reduced to stats. */
+/** One player's character within a run: class, boons, relics, skills and weapon, reduced to stats. */
 public final class Build {
     public final PlayerClass cls;
     private final Map<String, Integer> boons = new LinkedHashMap<String, Integer>();
     private final Set<String> relics = new LinkedHashSet<String>();
-    private final int[] meta;
+    /** What this player has unlocked, or null for everything. */
+    private final Set<String> known;
+    private final Ability[] skills;
     private Weapon weapon;
     /** Permanent bonuses picked up during the run from rooms and events. */
     private final Map<Stat, Float> extra = new EnumMap<Stat, Float>(Stat.class);
 
-    public Build(PlayerClass cls, int[] meta) {
+    public Build(PlayerClass cls, Set<String> known) {
         this.cls = cls;
-        this.meta = meta.clone();
+        this.known = known == null ? null : new LinkedHashSet<String>(known);
+        skills = cls.abilities.clone();
     }
 
     /** Level held, not counting the Borrowed Mitre. Zero means not owned. */
@@ -93,12 +96,26 @@ public final class Build {
         weapon = w;
     }
 
-    public int meta(MetaUpgrade u) {
-        return meta[u.ordinal()];
+    public Set<String> known() {
+        return known;
     }
 
-    public int[] metaLevels() {
-        return meta.clone();
+    /** Whether this player's city has that graft, relic or weapon in it. */
+    public boolean open(String what) {
+        return Unlocks.open(known, what);
+    }
+
+    public boolean habit(String unlock) {
+        return known != null && known.contains(unlock);
+    }
+
+    /** In slot order: two skills and the ultimate. */
+    public Ability skill(int slot) {
+        return skills[slot];
+    }
+
+    public void setSkill(Ability a) {
+        skills[a.slot] = a;
     }
 
     public int patronCount(Patron p) {
@@ -115,7 +132,6 @@ public final class Build {
         int crown = relics.contains("rift_crown") ? 1 : 0;
         for (Map.Entry<String, Integer> e : boons.entrySet()) v += Boons.get(e.getKey()).statBonus(s, e.getValue() + crown);
         for (String r : relics) v += Relics.get(r).statBonus(s);
-        for (MetaUpgrade u : MetaUpgrade.values()) if (u.stat == s) v += u.amount * meta[u.ordinal()];
         if (weapon != null) v += weapon.statBonus(s);
         if (s == Stat.DAMAGE && has("hoarders_ring")) v += .03f * relics.size();
         return cap(s, v);

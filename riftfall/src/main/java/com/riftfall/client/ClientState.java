@@ -3,6 +3,7 @@ package com.riftfall.client;
 import com.riftfall.Riftfall;
 import com.riftfall.client.weapon.Controls;
 import com.riftfall.client.weapon.WeaponFx;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
 import com.riftfall.core.PlayerClass;
@@ -161,6 +162,12 @@ public final class ClientState {
         }
     }
 
+    static Ability[] skills(NBTTagCompound t, PlayerClass c) {
+        Ability[] a = c.abilities.clone();
+        for (int i : t.getIntArray("skills")) if (i >= 0 && i < Ability.values().length) a[Ability.values()[i].slot] = Ability.values()[i];
+        return a;
+    }
+
     public static final class State {
         /** Which part of the city this is, or -1 for the old floors. */
         public final int theme;
@@ -172,6 +179,8 @@ public final class ClientState {
         /** Four numbers each: Status, ticks left, ticks at the start, count. */
         public final int[] fx;
         public final PlayerClass cls;
+        /** What the three skill keys do, which need not be what the trade came with. */
+        public final Ability[] skills;
         public final List<Member> party = new ArrayList<Member>();
         /** Null when no boss is alive. */
         public final String bossName;
@@ -204,6 +213,7 @@ public final class ClientState {
             cdMax = ints(t, "cdMax", 2);
             fx = t.getIntArray("fx");
             cls = PlayerClass.byName(t.getString("cls"));
+            skills = skills(t, cls);
             NBTTagList p = t.getTagList("party", 10);
             for (int i = 0; i < p.tagCount(); i++) party.add(new Member(p.getCompoundTagAt(i)));
             if (t.hasKey("boss", 10)) {
@@ -326,6 +336,7 @@ public final class ClientState {
 
     public static final class BuildView {
         public final PlayerClass cls;
+        public final Ability[] skills;
         public final List<BoonView> boons = new ArrayList<BoonView>();
         public final List<Relic> relics = new ArrayList<Relic>();
         public final List<String> stats;
@@ -334,6 +345,7 @@ public final class ClientState {
 
         BuildView(NBTTagCompound t) {
             cls = PlayerClass.byName(t.getString("cls"));
+            skills = skills(t, cls);
             NBTTagList b = t.getTagList("boons", 10);
             for (int i = 0; i < b.tagCount(); i++) {
                 NBTTagCompound c = b.getCompoundTagAt(i);

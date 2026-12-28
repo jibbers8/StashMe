@@ -75,12 +75,12 @@ final class GuiBuild extends RunPage {
             float x = LEFT + i * (w + 2), y = 207;
             boolean over = Page.within(mx, my, x, y, w, 25);
             Draw.plate(x, y, w, 25, over);
-            Icons.ability(st.cls.abilities[i], x + 4, y + 12.5f - icon / 2, icon);
+            Icons.ability(st.skills[i], x + 4, y + 12.5f - icon / 2, icon);
             String key = Keys.name(Keys.SKILLS[i]);
             Draw.fittedCentered(key, x + 4 + icon + (w - icon - 7) / 2, y + 9, w - icon - 9, 1, i == 2 ? Draw.BRASS : Draw.TALLOW);
             if (!over) continue;
             List<String> t = new ArrayList<String>();
-            Hud.describe(t, st.cls, i);
+            Hud.describe(t, st.skills[i]);
             tip(t, Draw.BRASS);
         }
     }

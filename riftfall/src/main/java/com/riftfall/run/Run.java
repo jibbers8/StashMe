@@ -7,7 +7,6 @@ import com.riftfall.core.Boons;
 import com.riftfall.core.City;
 import com.riftfall.core.FloorGenerator;
 import com.riftfall.core.FloorLayout;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.RewardType;
@@ -45,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 
@@ -90,6 +90,8 @@ public final class Run {
     /** Ticks since the run started. */
     public int time;
     int kills, elites, roomsCleared, bosses;
+    /** A bit for each floor whose boss is gone. */
+    int felled;
     boolean victorious;
 
     private final Map<UUID, RunPlayer> players = new LinkedHashMap<UUID, RunPlayer>();
@@ -263,7 +265,7 @@ public final class Run {
             p.offers.clear();
             p.choice = null;
             p.phoenixUsed = false;
-            p.rerolls = p.build.meta(MetaUpgrade.REROLL);
+            p.rerolls = p.build.habit("habit_second_look") ? 2 : 1;
             p.rand = new Random(seed * 31 + n * 1009L + p.build.cls.ordinal());
             if (p.online() != null) join(p);
         }
@@ -688,6 +690,7 @@ public final class Run {
         boolean boss = r.type == RoomType.BOSS;
         if (boss) {
             bosses++;
+            felled |= 1 << floor % Scaling.STORY_FLOORS;
             if (floor == Scaling.STORY_FLOORS - 1) victorious = true;
         }
         for (RunPlayer p : present()) {
@@ -825,17 +828,23 @@ public final class Run {
     private void release(RunPlayer p, Scaling.Outcome o, int shards) {
         EntityPlayerMP e = p.online();
         Profile f = Profile.load(e);
+        Set<String> could = f.ready();
         f.shards += shards;
         f.runs++;
         f.kills += p.kills;
         f.bestFloor = Math.max(f.bestFloor, floor + 1);
+        f.felled |= felled;
         if (o == Scaling.Outcome.VICTORY) {
             f.wins++;
             f.maxHeat = Math.max(f.maxHeat, heat());
         }
         f.save(e);
+        // What this shift has made possible, to be told once.
+        Set<String> can = f.ready();
+        can.removeAll(could);
 
         NBTTagCompound t = p.buildTag();
+        t.setTag("opened", Profile.strings(can));
         t.setInteger("outcome", o.ordinal());
         t.setInteger("floor", floor);
         t.setInteger("rooms", roomsCleared);
@@ -1077,6 +1086,7 @@ public final class Run {
         t.setInteger("dashCdMax", me.fx.dashCooldown());
         t.setIntArray("fx", me.fx.statuses());
         t.setString("cls", me.build.cls.name());
+        t.setIntArray("skills", new int[]{me.build.skill(0).ordinal(), me.build.skill(1).ordinal(), me.build.skill(2).ordinal()});
         t.setInteger("pending", me.pending.size());
         t.setBoolean("downed", me.downed);
         t.setInteger("downTicks", me.downTicks);
@@ -1121,6 +1131,7 @@ public final class Run {
         t.setInteger("elites", elites);
         t.setInteger("rooms", roomsCleared);
         t.setInteger("bosses", bosses);
+        t.setInteger("felled", felled);
         t.setBoolean("victorious", victorious);
         NBTTagList l = new NBTTagList();
         for (RunPlayer p : players.values()) l.appendTag(p.save());
@@ -1135,6 +1146,7 @@ public final class Run {
         r.elites = t.getInteger("elites");
         r.roomsCleared = t.getInteger("rooms");
         r.bosses = t.getInteger("bosses");
+        r.felled = t.getInteger("felled");
         r.victorious = t.getBoolean("victorious");
         r.floor = t.getInteger("floor");
         NBTTagList l = t.getTagList("players", 10);

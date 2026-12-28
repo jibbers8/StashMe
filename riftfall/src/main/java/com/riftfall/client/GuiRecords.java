@@ -7,6 +7,7 @@ import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Scaling;
+import com.riftfall.core.Unlocks;
 
 import net.minecraft.client.gui.GuiScreen;
 
@@ -120,7 +121,7 @@ final class GuiRecords extends Page {
         record(4, "Deepest floor", Menu.now.runs == 0 ? "-" : Menu.now.bestFloor + (Menu.now.bestFloor > Scaling.STORY_FLOORS ? "" : " / " + Scaling.STORY_FLOORS));
         record(5, "Most complaints, and won", Integer.toString(Menu.now.maxHeat));
         record(6, "Trades taken on", classes + " / " + PlayerClass.values().length);
-        record(7, "Leaves grown", Menu.now.ranks() + " / " + Menu.allRanks());
+        record(7, "Leaves grown", Menu.now.grown.size() + " / " + Unlocks.all().size());
         record(8, "Seeds", Integer.toString(Menu.now.bronze));
         progress(180, "Grafts found", Menu.now.boons.size(), Boons.all().size());
         progress(206, "Lost property found", Menu.now.relics.size(), Relics.all().size());

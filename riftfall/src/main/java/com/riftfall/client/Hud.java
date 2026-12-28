@@ -470,7 +470,7 @@ final class Hud {
     }
 
     private static void skill(State s, int i, float x, float y, float size, float icon) {
-        Ability a = s.cls.abilities[i];
+        Ability a = s.skills[i];
         float now = ClientState.now(), left = ClientState.cooldown(i), in = (size - icon) / 2;
         boolean ready = left <= 0;
         if (ready && !WAS_READY[i]) {
@@ -544,11 +544,11 @@ final class Hud {
         float f = Draw.clamp(shownUlt, 0, 1), inner = size - 4;
         if (!ready) {
             sap(x + 2, y + 2, inner, f, now);
-            Icons.named(Icons.key(s.cls.abilities[2]), x + in, y + in, icon, 0x9C9C96, 1);
+            Icons.named(Icons.key(s.skills[2]), x + in, y + in, icon, 0x9C9C96, 1);
             Draw.rect(x + 2, y + 2, inner, inner * (1 - f), Draw.argb(Draw.SOOT, .45f));
             Draw.centered((int) (s.ult * 100) + "%", x + size / 2, y + size / 2 - 4, 1f, Draw.TALLOW, 1f);
         } else {
-            Icons.named(Icons.key(s.cls.abilities[2]), x + in, y + in, icon);
+            Icons.named(Icons.key(s.skills[2]), x + in, y + in, icon);
             // Light running along the rim.
             Draw.runner(x + 2, y + 2, inner, inner, now * .0125f, inner * .3f, 0xFFFFF3C4);
             Draw.runner(x + 2, y + 2, inner, inner, now * .0125f + .5f, inner * .3f, 0xFFFFF3C4);
@@ -755,10 +755,9 @@ final class Hud {
     }
 
     /** Name, cooldown and text, for tooltips and class pages. */
-    static void describe(List<String> out, PlayerClass c, int slot) {
-        Ability a = c.abilities[slot];
+    static void describe(List<String> out, Ability a) {
         out.add(a.label);
-        out.add(slot == 2 ? "Ultimate, charged by fighting" : "Skill, ready every " + Stat.trim(a.cooldown / 20f) + " seconds");
+        out.add(a.slot == 2 ? "Ultimate, charged by fighting" : "Skill, ready every " + Stat.trim(a.cooldown / 20f) + " seconds");
         out.add(a.text);
     }
 }

@@ -1,13 +1,14 @@
 package com.riftfall.client;
 
-import com.riftfall.core.PlayerClass;
 import com.riftfall.core.WeaponType;
+import com.riftfall.item.ItemRiftWeapon;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +71,7 @@ final class Hints {
             if (current >= 0) quiet = 24;
             current = want;
             since = 0;
-            if (want >= 0) words = say(want, s.cls);
+            if (want >= 0) words = say(want, s);
         }
         quiet--;
         if (current < 0) return;
@@ -86,18 +87,19 @@ final class Hints {
     }
 
     /** Alternates keys and words, starting with a key. */
-    private static List<String> say(int h, PlayerClass c) {
+    private static List<String> say(int h, ClientState.State s) {
         GameSettings g = Minecraft.getMinecraft().gameSettings;
-        WeaponType.Kind kind = c.weapon.kind;
+        ItemStack held = Minecraft.getMinecraft().thePlayer.getHeldItem();
+        WeaponType.Kind kind = held != null && held.getItem() instanceof ItemRiftWeapon ? ((ItemRiftWeapon) held.getItem()).type.kind : s.cls.weapon.kind;
         List<String> l = new ArrayList<String>();
         switch (h) {
             case MOVE:
                 add(l, name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk",
                         name(kind == WeaponType.Kind.MELEE ? g.keyBindAttack : g.keyBindUseItem), kind == WeaponType.Kind.MELEE ? "to hit" : kind == WeaponType.Kind.BOW ? "held, to draw" : "held, to throw fire");
                 break;
-            case SKILLS: add(l, name(Keys.SKILL1), c.abilities[0].label, name(Keys.SKILL2), c.abilities[1].label); break;
+            case SKILLS: add(l, name(Keys.SKILL1), s.skills[0].label, name(Keys.SKILL2), s.skills[1].label); break;
             case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
-            case ULTIMATE: add(l, name(Keys.ULTIMATE), c.abilities[2].label + ". You have earned it"); break;
+            case ULTIMATE: add(l, name(Keys.ULTIMATE), s.skills[2].label + ". You have earned it"); break;
             case REWARD: add(l, name(Keys.REWARDS), "to take what is held out to you"); break;
             case BUILD: add(l, name(Keys.BUILD), "for the map, and what you carry"); break;
             default: add(l, "Esc", "for a break, or to stop and come back later");

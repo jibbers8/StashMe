@@ -4,7 +4,6 @@ import com.riftfall.Riftfall;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
@@ -45,7 +44,6 @@ public final class Icons {
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
 
     private static final Map<Ability, String> ABILITIES = new EnumMap<Ability, String>(Ability.class);
-    private static final Map<MetaUpgrade, String> UPGRADES = new EnumMap<MetaUpgrade, String>(MetaUpgrade.class);
     private static final Map<Pact, String> PACTS = new EnumMap<Pact, String>(Pact.class);
     private static final Map<Status, String> STATUSES = new EnumMap<Status, String>(Status.class);
     private static final Map<String, String> BOONS = new HashMap<String, String>(), RELICS = new HashMap<String, String>();
@@ -55,7 +53,6 @@ public final class Icons {
 
     static {
         for (Ability a : Ability.values()) ABILITIES.put(a, "ability/" + low(a));
-        for (MetaUpgrade u : MetaUpgrade.values()) UPGRADES.put(u, "upgrade/" + low(u));
         for (Pact p : Pact.values()) PACTS.put(p, "pact/" + low(p));
         for (Status s : Status.values()) STATUSES.put(s, "status/" + low(s));
         for (Boon b : Boons.all()) BOONS.put(b.id, "boon/" + b.id);
@@ -84,10 +81,6 @@ public final class Icons {
 
     public static void relic(Relic r, float x, float y, float size) {
         named(RELICS.get(r.id), x, y, size);
-    }
-
-    public static void upgrade(MetaUpgrade u, float x, float y, float size) {
-        named(UPGRADES.get(u), x, y, size);
     }
 
     public static void pact(Pact p, float x, float y, float size) {

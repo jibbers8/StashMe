@@ -2,7 +2,6 @@ package com.riftfall.run;
 
 import com.riftfall.core.Boons;
 import com.riftfall.core.Fx;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Scaling;
@@ -495,7 +494,7 @@ public final class Combat {
         if (p.revives > 0) {
             p.revives--;
             p.getUp(.5f);
-            run.title(p, MetaUpgrade.SECOND_WIND.label, p.revives == 0 ? "That was the last one." : p.revives + " left", 0x8FC2AE);
+            run.title(p, "Spare Bulb", p.revives == 0 ? "That was the last one." : p.revives + " left", 0x8FC2AE);
             return true;
         }
         return false;

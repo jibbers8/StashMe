@@ -4,7 +4,6 @@ import com.riftfall.core.Affix;
 import com.riftfall.core.Boon;
 import com.riftfall.core.Boons;
 import com.riftfall.core.City;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.Rarity;
@@ -109,7 +108,7 @@ final class Offers {
         final Choice c;
         if (boon) c = new Choice(x.patron == null ? "Choose a cutting" : x.patron.godName + ", " + x.patron.epithet,
                 x.patron == null ? City.cuttings(p.run.floor()) : "\"" + x.patron.quote + "\"", x.patron == null ? LEAF : x.patron.color);
-        else c = new Choice(x.type.equals("heirloom") ? MetaUpgrade.HEIRLOOM.label : "Lost Property", x.type.equals("heirloom") ? "Take one down with you" : "Take one. Nobody is coming back for it.", RewardType.RELIC.color);
+        else c = new Choice(x.type.equals("heirloom") ? "Heirloom Variety" : "Lost Property", x.type.equals("heirloom") ? "Take one down with you" : "Take one. Nobody is coming back for it.", RewardType.RELIC.color);
 
         for (final String id : x.options) {
             if (boon) {
@@ -136,7 +135,7 @@ final class Offers {
                 });
             }
         }
-        if (p.build.meta(MetaUpgrade.REROLL) > 0 && boon)
+        if (boon)
             c.foot("Other cuttings (" + p.rerolls + ")", LEAF, new Runnable() {
                 @Override
                 public void run() {
@@ -191,7 +190,7 @@ final class Offers {
             for (Relic r : found) stock.add(new Stock("relic", r.id, null, price(p, 80 + 45 * r.rarity.ordinal())));
             if (found.isEmpty()) stock.add(new Stock("whetstone", null, null, price(p, 40 + 12 * p.build.weapon().level)));
             for (Boon b : Boons.offer(p.rand, p.build, null, 2, luck)) stock.add(new Stock("boon", b.id, null, price(p, 60 + 35 * Math.min(b.rarity.ordinal(), 3))));
-            Weapon w = Weapon.drop(p.rand, p.run.floor() + 1, luck + .5f);
+            Weapon w = Weapon.drop(p.rand, p.build, p.run.floor() + 1, luck + .5f);
             stock.add(new Stock("weapon", null, w, price(p, 60 + 35 * w.rarity.ordinal() + 8 * w.level)));
             stock.add(new Stock("heal", null, null, price(p, 35 + p.run.floor() * 4)));
             p.stock.put(room.index, stock);
@@ -365,7 +364,7 @@ final class Offers {
                 }).icon("choice/lamp").line("Raise " + Boons.get(id).name + " to level " + (p.build.level(id) + 1) + ".");
             }
         }
-        final Weapon w = Weapon.drop(p.rand, p.run.floor() + (secret ? 5 : 2), p.build.stat(Stat.LUCK) + 1);
+        final Weapon w = Weapon.drop(p.rand, p.build, p.run.floor() + (secret ? 5 : 2), p.build.stat(Stat.LUCK) + 1);
         weaponCard(c, p, w, new Runnable() {
             @Override
             public void run() {
@@ -448,7 +447,7 @@ final class Offers {
                 once(c, p, room, "Take Their Tool", STEEL, new Runnable() {
                     @Override
                     public void run() {
-                        final Weapon w = Weapon.drop(p.rand, run.floor() + 4, 1.5f);
+                        final Weapon w = Weapon.drop(p.rand, p.build, run.floor() + 4, 1.5f);
                         Choice d = new Choice("The Last Shift", "They had better ones back then", w.rarity.color);
                         weaponCard(d, p, w, new Runnable() {
                             @Override

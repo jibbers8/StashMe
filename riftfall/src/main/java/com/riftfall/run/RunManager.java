@@ -2,12 +2,13 @@ package com.riftfall.run;
 
 import com.riftfall.Riftfall;
 import com.riftfall.block.BlockRift;
-import com.riftfall.core.MetaUpgrade;
 import com.riftfall.core.Pact;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.net.Net;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -201,6 +202,7 @@ public final class RunManager {
             f.shards += worth(saved);
             f.runs++;
             f.bestFloor = Math.max(f.bestFloor, saved.getInteger("floor") + 1);
+            f.felled |= saved.getInteger("felled");
             if (saved.getBoolean("victorious")) {
                 f.wins++;
                 f.maxHeat = Math.max(f.maxHeat, Pact.totalHeat(saved.getIntArray("pacts")));
@@ -470,11 +472,14 @@ public final class RunManager {
             }
             f.cls = c;
         } else if (a.equals("buy")) {
-            if (i < 0 || i >= MetaUpgrade.values().length) return;
-            int cost = MetaUpgrade.values()[i].cost(f.upgrades[i]);
-            if (cost < 0 || f.shards < cost) return;
-            f.shards -= cost;
-            f.upgrades[i]++;
+            Unlock u = Unlocks.get(t.getString("s"));
+            if (u == null || f.grown.contains(u.id) || f.shards < u.cost || !u.ready(f)) return;
+            f.shards -= u.cost;
+            f.grown.add(u.id);
+        } else if (a.equals("tool")) {
+            if (!f.setTool(f.cls, t.getString("s"))) return;
+        } else if (a.equals("skill")) {
+            if (!f.setSkill(f.cls, t.getString("s"))) return;
         } else if (a.equals("pact")) {
             if (i < 0 || i >= Pact.values().length) return;
             f.pacts[i] = Math.max(0, Math.min(Pact.values()[i].maxRank, t.getInteger("v")));

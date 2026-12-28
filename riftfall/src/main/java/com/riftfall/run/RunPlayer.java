@@ -2,7 +2,7 @@ package com.riftfall.run;
 
 import com.riftfall.Riftfall;
 import com.riftfall.core.Build;
-import com.riftfall.core.MetaUpgrade;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
@@ -104,12 +104,13 @@ public final class RunPlayer {
     }
 
     static RunPlayer create(Run run, EntityPlayerMP p, Profile profile) {
-        Build b = new Build(profile.cls, profile.upgrades);
-        b.setWeapon(new Weapon(profile.cls.weapon, Rarity.COMMON, b.meta(MetaUpgrade.ARSENAL)));
+        Build b = new Build(profile.cls, profile.known());
+        Profile.Kit k = profile.kit(profile.cls);
+        b.setSkill(k.first);
+        b.setSkill(k.second);
+        b.setWeapon(new Weapon(k.tool, Rarity.COMMON, 0));
         RunPlayer rp = new RunPlayer(run, p.getUniqueID(), p.getName(), b);
-        rp.gold = b.meta(MetaUpgrade.HEAD_START) * 40;
-        rp.revives = b.meta(MetaUpgrade.SECOND_WIND);
-        if (b.meta(MetaUpgrade.HEIRLOOM) > 0) rp.pending.add(new Pending("heirloom", null));
+        if (b.habit("habit_heirloom")) rp.pending.add(new Pending("heirloom", null));
         rp.pending.add(new Pending("boon", null));
         return rp;
     }
@@ -414,6 +415,7 @@ public final class RunPlayer {
         t.setTag("boons", b);
         t.setTag("relics", Profile.strings(build.relics()));
         t.setTag("weapon", ItemRiftWeapon.write(build.weapon()));
+        t.setIntArray("skills", new int[]{build.skill(0).ordinal(), build.skill(1).ordinal(), build.skill(2).ordinal()});
     }
 
     NBTTagCompound save() {
@@ -421,7 +423,7 @@ public final class RunPlayer {
         writeBuild(t);
         t.setString("uuid", uuid.toString());
         t.setString("name", name);
-        t.setIntArray("meta", build.metaLevels());
+        if (build.known() != null) t.setTag("known", Profile.strings(build.known()));
         NBTTagCompound extra = new NBTTagCompound();
         for (Stat s : Stat.values()) if (build.extra(s) != 0) extra.setFloat(s.name(), build.extra(s));
         t.setTag("extra", extra);
@@ -444,7 +446,11 @@ public final class RunPlayer {
     }
 
     static RunPlayer load(Run run, NBTTagCompound t) {
-        Build b = new Build(PlayerClass.byName(t.getString("cls")), java.util.Arrays.copyOf(t.getIntArray("meta"), MetaUpgrade.values().length));
+        // A shift begun before there was anything to unlock carries on with everything.
+        java.util.Set<String> known = t.hasKey("known", 9) ? new java.util.LinkedHashSet<String>() : null;
+        if (known != null) Profile.read(t.getTagList("known", 8), known);
+        Build b = new Build(PlayerClass.byName(t.getString("cls")), known);
+        for (int i : t.getIntArray("skills")) if (i >= 0 && i < Ability.values().length) b.setSkill(Ability.values()[i]);
         NBTTagList bl = t.getTagList("boons", 10);
         for (int i = 0; i < bl.tagCount(); i++) b.setBoon(bl.getCompoundTagAt(i).getString("id"), bl.getCompoundTagAt(i).getInteger("lvl"));
         List<String> relics = new ArrayList<String>();

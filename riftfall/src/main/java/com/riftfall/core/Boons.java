@@ -123,7 +123,7 @@ public final class Boons {
 
     /** Whether a boon can be offered to this build at all. */
     public static boolean eligible(Boon b, Build build) {
-        if (build.level(b.id) >= b.maxLevel) return false;
+        if (build.level(b.id) >= b.maxLevel || !build.open(b.id) && !build.owns(b.id)) return false;
         return !b.isDuo() || build.patronCount(b.patron) >= 2 && build.patronCount(b.patron2) >= 2;
     }
 
