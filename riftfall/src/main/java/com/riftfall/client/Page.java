@@ -118,7 +118,7 @@ abstract class Page extends RiftScreen {
 
     /** For whoever comes back from before the Seedling grew what it grows now. */
     private Ask refund(int n) {
-        return new Ask("The Seedling has changed", "Its old upgrades are gone, and the " + n + " seeds you put into them are back. It grows new tools, skills and things to find now.", new Answer(0, 1, "Good", Draw.BRASS) {
+        return new Ask("The Seedling has changed", "Its old upgrades are gone, and " + n + " seeds are back in your pocket. It grows new tools, skills and things to find now.", new Answer(0, 1, "Good", Draw.BRASS) {
             @Override
             void press() {
                 told = true;

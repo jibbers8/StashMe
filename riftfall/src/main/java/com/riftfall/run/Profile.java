@@ -25,6 +25,8 @@ public final class Profile extends Tally {
     private static final String KEY = "riftfall";
 
     /** What the thirteen permanent upgrades cost, first rank and each one after, from when there were any. */
+    /** What taking each trade on used to cost. */
+    private static final int[] OLD_TRADES = {0, 0, 0, 150, 150, 300};
     private static final int[][] OLD_PRICES = {{30, 25}, {30, 25}, {40, 30}, {40, 30}, {35, 25}, {60, 45}, {60, 50}, {50, 40}, {120, 180}, {70, 60}, {80, 60}, {250, 0}, {100, 120}};
 
     /** What somebody of one trade starts a shift with. Always something they may. */
@@ -120,12 +122,13 @@ public final class Profile extends Tally {
     }
 
     /**
-     * Pays back everything spent on the old upgrades, and takes away nothing anybody has already come across. Which tools and
+     * Pays back everything spent on the old upgrades and whatever the trades cost more, and takes away nothing anybody has already come across. Which tools and
      * places those were was never written down, so three shifts count as having seen them.
      */
     private void exchange(int[] ranks) {
         for (int i = 0; i < Math.min(ranks.length, OLD_PRICES.length); i++)
             for (int r = 0; r < ranks[i]; r++) refund += OLD_PRICES[i][0] + OLD_PRICES[i][1] * r;
+        for (PlayerClass c : PlayerClass.values()) if (owns(c)) refund += Math.max(0, OLD_TRADES[c.ordinal()] - c.unlockCost);
         shards += refund;
         for (int f = 0; f < bestFloor - 1 && f < 9; f++) felled |= 1 << f;
         for (Unlock u : Unlocks.all()) {

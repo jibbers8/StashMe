@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import ambient, blocks, bosses, city, common, furniture, groundskeeper, gui, icons, matron, menus, mobs, pump, residents, tram, scene, stone, swan, weapons  # noqa: E402
+from riftart import ambient, blocks, bosses, city, common, furniture, groundskeeper, gui, icons, matron, menus, mobs, pump, residents, tram, scene, staff, stone, swan, weapons  # noqa: E402
 
 
 # Written by hand for the living city, and small enough to stay that way.
@@ -34,7 +34,7 @@ def sweep():
 if __name__ == "__main__":
     for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, groundskeeper, pump, mobs, residents, tram, swan, matron, scene, menus):
         part.write()
-    for draw in city.ALL.values():
+    for draw in list(city.ALL.values()) + [staff.staff]:
         draw()
     sweep()
     print("Wrote %d files under %s" % (len(common.WRITTEN), common.ASSETS))
