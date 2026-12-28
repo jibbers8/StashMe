@@ -58,6 +58,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case FORGEMASTER: return new Bosses.Queen();
             case SOVEREIGN: return new Bosses.Caretaker();
             case SWAN: return new Swan();
+            case MATRON: return new Matron();
             default: return new Bosses.Loudspeaker();
         }
     }

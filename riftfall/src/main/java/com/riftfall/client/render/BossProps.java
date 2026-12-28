@@ -62,6 +62,7 @@ public final class BossProps {
     public static void clear() {
         MARKS.clear();
         SwanProps.clear();
+        MatronProps.clear();
         ResidentsProps.clear();
         LawnProps.clear();
     }
@@ -78,6 +79,10 @@ public final class BossProps {
         if (!(by instanceof EntityRiftBoss)) return;
         if (((EntityRiftBoss) by).kind == MobKind.SWAN) {
             SwanProps.mark(w, t, (EntityRiftBoss) by);
+            return;
+        }
+        if (((EntityRiftBoss) by).kind == MobKind.MATRON) {
+            MatronProps.mark(w, t, (EntityRiftBoss) by);
             return;
         }
         if (((EntityRiftBoss) by).kind == MobKind.RESIDENTS) {
@@ -171,6 +176,7 @@ public final class BossProps {
         if (e.kind == MobKind.RESIDENTS) ResidentsProps.draw(e, x, y, z, partial);
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
         if (e.kind == MobKind.SWAN) SwanProps.draw(e, a, x, y, z, partial);
+        if (e.kind == MobKind.MATRON) MatronProps.draw(e, a, x, y, z, partial);
         LawnProps.draw(e, x, y, z, partial);
         if (MARKS.isEmpty()) return;
         float now = ClientState.now();
