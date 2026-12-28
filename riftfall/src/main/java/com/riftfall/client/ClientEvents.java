@@ -52,6 +52,10 @@ public final class ClientEvents {
             case BOSSHEALTH:
                 e.setCanceled(true);
                 break;
+            case CROSSHAIRS:
+                // Nothing left to aim at, and it is words that are in the middle.
+                if (ClientState.state != null && ClientState.state.fell) e.setCanceled(true);
+                break;
             case CHAT:
                 // Clear of the skills, which reach further left than the hotbar did.
                 ((RenderGameOverlayEvent.Chat) e).posY -= 24;

@@ -93,7 +93,9 @@ final class Offers {
         // Side by side only for the same weapon: 3 a hit from a quick one is worth as much as 20 from a slow one.
         String damage = w.type == now.type ? Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage"
                 : "About " + Math.round(Words.perSecond(now)) + (Words.perSecond(w) < Words.perSecond(now) ? "<" : ">") + Math.round(Words.perSecond(w)) + " damage a second, " + w.type.tempo().toLowerCase();
-        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage).line(w.type.trait);
+        Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage);
+        // Nobody has to be told what the one in their hand does.
+        if (w.type != now.type) x.line(w.type.trait);
         x.swap = "Replaces your " + now.fullName();
         for (Affix f : w.affixes) x.line(f.describe());
         return x;

@@ -70,7 +70,8 @@ final class DoorSigns {
             // It has to have been built, or there is nothing behind the sign.
             if (n == null) continue;
             Float at = SINCE.get(n.index);
-            if (at == null) SINCE.put(n.index, at = ClientState.now());
+            // The name of the floor first, and then the ways out of it.
+            if (at == null || m.been.size() <= 1 && Hud.titled()) SINCE.put(n.index, at = ClientState.now());
             float open = Draw.clamp((ClientState.now() - at - 4) / 9, 0, 1);
             if (open <= 0) continue;
             double out = (Room.DX[d] != 0 ? here.plan.halfX : here.plan.halfZ) + .3;

@@ -107,6 +107,7 @@ public final class ClientState {
                     Hud.say(t.getString("b"));
                     break;
                 }
+                if (Hud.wait(t.getString("a"), t.getString("b"))) break;
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");

@@ -150,7 +150,7 @@ final class Hud {
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
         else {
-            title(w, h);
+            title(s, w, h);
             notice(w);
             rewards(mc, s, w, h);
             sprouts(w);
@@ -788,7 +788,7 @@ final class Hud {
         if (!b.isEmpty()) Draw.centered(b, cx, y, kb, a.isEmpty() ? Draw.mix(ClientState.titleColor, Draw.TALLOW, .45f) : Draw.TALLOW, alpha);
     }
 
-    private static void title(int w, int h) {
+    private static void title(State s, int w, int h) {
         String a = ClientState.titleA, b = ClientState.titleB;
         float age = ClientState.now() - ClientState.titleTick, span = span();
         if (a.isEmpty() && b.isEmpty()) return;
@@ -797,6 +797,8 @@ final class Hud {
             return;
         }
         if (age < 0 || age > span) return;
+        // Whoever is already reading a door has heard it.
+        if (!s.fight && age > 26 && age < span - 18 && DoorSigns.looking()) ClientState.titleTick -= Math.round(span - 18 - age);
         float alpha = age < 4 ? age / 4 : age > span - 18 ? (span - age) / 18 : 1;
         float cx = w / 2f, y = h * .24f;
         // Between the edges of the map and its mirror image, so that nothing is written over it.
@@ -845,6 +847,26 @@ final class Hud {
         TO_SAY.add(text);
     }
 
+    /**
+     * There is a title to go up while the city is still talking. A heading is worth breaking off for, and what was left unsaid can be read in the
+     * chat. A line without one is said after, by the same voice. True if it was put off like that.
+     */
+    static boolean wait(String a, String b) {
+        State s = ClientState.state;
+        if (s == null || s.fight || saying.isEmpty() || closing > 0 || a.isEmpty() && b.isEmpty()) return false;
+        if (a.isEmpty()) {
+            say(b);
+            return true;
+        }
+        breakOff(Minecraft.getMinecraft());
+        return false;
+    }
+
+    private static void breakOff(Minecraft mc) {
+        if (saidFor < life(saying) * .7f) mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.GRAY + saying));
+        closing = 1;
+    }
+
     /** Whoever was speaking is no longer able to. */
     static void hush() {
         TO_SAY.clear();
@@ -861,7 +883,7 @@ final class Hud {
         return 64 + Math.min(56, Math.max(0, ClientState.titleB.length() - 24) * .8f);
     }
 
-    private static boolean titled() {
+    static boolean titled() {
         float age = ClientState.tick - ClientState.titleTick;
         return age >= 0 && age <= span() && !(ClientState.titleA.isEmpty() && ClientState.titleB.isEmpty());
     }
@@ -875,11 +897,8 @@ final class Hud {
         else if (down && ClientState.titleTick >= 0) ClientState.titleTick = ClientState.tick + 5;
         curtain = down;
         if (s == null) return;
-        if (s.fight && !fighting && !saying.isEmpty() && saidFor >= 0) {
-            // The rest of it can be read later, by anybody who wants to.
-            if (saidFor < life(saying) * .7f) mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.GRAY + saying));
-            closing = 1;
-        }
+        // The rest of it can be read later, by anybody who wants to.
+        if (s.fight && !fighting && !saying.isEmpty() && saidFor >= 0) breakOff(mc);
         fighting = s.fight;
         if (!s.fell) fellAt = -1;
         else if (fellAt < 0) {

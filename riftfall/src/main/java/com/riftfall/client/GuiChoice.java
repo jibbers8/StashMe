@@ -138,6 +138,9 @@ final class GuiChoice extends RiftScreen {
     /** What the arrow keys are on, footer after cards, until the mouse moves. */
     private int aim = -1;
     private float lastX = -999, lastY;
+    /** Since when it has been resting on one card. A page opens under the hand, which does not mean that anything has been asked. */
+    private float restedAt;
+    private boolean asked;
 
     GuiChoice(NBTTagCompound t) {
         super(420, 236, false);
@@ -326,7 +329,10 @@ final class GuiChoice extends RiftScreen {
 
     @Override
     void paint(float mx, float my) {
-        if (mx != lastX || my != lastY) aim = -1;
+        if (mx != lastX || my != lastY) {
+            asked |= lastX != -999;
+            aim = -1;
+        }
         lastX = mx;
         lastY = my;
         float px = scale();
@@ -353,6 +359,7 @@ final class GuiChoice extends RiftScreen {
                 lastSaid = age();
             }
         }
+        if (over != hovered) restedAt = age();
         hovered = over;
         float k = Math.max(1, Math.round(px * (compact ? .5f : .75f))) / px;
         for (int i = 0; i < cards.size(); i++) {
@@ -362,7 +369,7 @@ final class GuiChoice extends RiftScreen {
         }
         // Drawn last, so that whatever hangs from it goes in behind.
         for (int row = 0; row < (compact ? 2 : 1); row++) if (!cards.isEmpty()) Draw.conduit(pipeLeft, PIPE_Y + row * (cards.get(0).h + 8), pipeWidth, k);
-        if (over < 0 || cards.get(over).tooltip == null) return;
+        if (over < 0 || cards.get(over).tooltip == null || !asked && aim < 0 || age() < restedAt + 7) return;
         Card c = cards.get(over);
         // Beside it, and never on what is being read.
         tip(c.tooltip, c.color, c.x + c.w / 2 < vw / 2f ? c.x + c.w - 4 : Math.max(-8, c.x - 200), c.y + 6);
