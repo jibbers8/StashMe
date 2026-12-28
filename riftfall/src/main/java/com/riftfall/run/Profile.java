@@ -34,6 +34,8 @@ public final class Profile extends Tally {
     }
 
     public int shards, unlocked;
+    /** Seeds given back for upgrades there no longer are, until the player has been told. */
+    int refund;
     public final Set<String> grown = new LinkedHashSet<String>();
     private final Map<PlayerClass, Kit> kits = new EnumMap<PlayerClass, Kit>(PlayerClass.class);
     public int[] pacts = new int[Pact.values().length];
@@ -53,6 +55,7 @@ public final class Profile extends Tally {
         NBTTagCompound t = persisted(p).getCompoundTag(KEY);
         Profile x = new Profile();
         x.shards = t.getInteger("shards");
+        x.refund = t.getInteger("refund");
         x.unlocked = t.getInteger("unlocked");
         for (PlayerClass c : PlayerClass.values()) if (c.unlockCost == 0) x.unlocked |= 1 << c.ordinal();
         x.maxHeat = t.getInteger("maxHeat");
@@ -87,6 +90,7 @@ public final class Profile extends Tally {
 
     private void write(NBTTagCompound t) {
         t.setInteger("shards", shards);
+        if (refund > 0) t.setInteger("refund", refund);
         t.setInteger("unlocked", unlocked);
         t.setInteger("maxHeat", maxHeat);
         t.setInteger("runs", runs);
@@ -114,7 +118,8 @@ public final class Profile extends Tally {
     /** Pays back everything spent on the old upgrades, and leaves whoever had already found most of a pack with all of it. */
     private void exchange(int[] ranks) {
         for (int i = 0; i < Math.min(ranks.length, OLD_PRICES.length); i++)
-            for (int r = 0; r < ranks[i]; r++) shards += OLD_PRICES[i][0] + OLD_PRICES[i][1] * r;
+            for (int r = 0; r < ranks[i]; r++) refund += OLD_PRICES[i][0] + OLD_PRICES[i][1] * r;
+        shards += refund;
         for (int f = 0; f < bestFloor - 1 && f < 9; f++) felled |= 1 << f;
         for (Unlock u : Unlocks.all()) {
             int n = 0;

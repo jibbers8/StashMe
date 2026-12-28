@@ -14,6 +14,8 @@ final class Settings {
     static int learnt;
     /** Last address joined, to save typing it twice. */
     static String address = "";
+    /** What on the Seedling is being saved up for, or empty. */
+    static String goal = "";
     private static Configuration file;
 
     private Settings() {}
@@ -24,6 +26,7 @@ final class Settings {
         hints = file.getBoolean("hints", "menus", true, "Whether keys are explained as they become useful.");
         learnt = file.getInt("hintsLearnt", "menus", 0, 0, Integer.MAX_VALUE, "Which hints have been seen to. Set to 0 to see them again.");
         address = file.getString("lastAddress", "menus", "", "Where the last game with friends was.");
+        goal = file.getString("savingFor", "menus", "", "What on the Seedling is being saved up for.");
         if (file.hasChanged()) file.save();
     }
 
@@ -31,6 +34,7 @@ final class Settings {
         if (file == null) return;
         file.get("menus", "hintsLearnt", 0).set(learnt);
         file.get("menus", "lastAddress", "").set(address);
+        file.get("menus", "savingFor", "").set(goal);
         if (file.hasChanged()) file.save();
     }
 }

@@ -69,6 +69,9 @@ public final class RunPlayer {
     int gold, rerolls, revives;
     float goldFraction;
     final Deque<Pending> pending = new ArrayDeque<Pending>();
+    /** What could already be grown when the shift began, or null if nobody wrote it down; and that with what they have been told of since. */
+    Set<String> before;
+    final Set<String> told = new HashSet<String>();
     Choice choice;
     /** Offers from caches already opened this floor. */
     final Map<Integer, Choice> offers = new HashMap<Integer, Choice>();
@@ -110,6 +113,7 @@ public final class RunPlayer {
         b.setSkill(k.second);
         b.setWeapon(new Weapon(k.tool, Rarity.COMMON, 0));
         RunPlayer rp = new RunPlayer(run, p.getUniqueID(), p.getName(), b);
+        rp.remember(profile);
         if (b.habit("habit_heirloom")) rp.pending.add(new Pending("heirloom", null));
         rp.pending.add(new Pending("boon", null));
         return rp;
@@ -385,7 +389,9 @@ public final class RunPlayer {
         EntityPlayerMP p = online();
         if (p == null) return;
         Profile f = Profile.load(p);
-        if ((boon ? f.boons : f.relics).add(id)) f.save(p);
+        if (!(boon ? f.boons : f.relics).add(id)) return;
+        f.save(p);
+        run.sprout(this);
     }
 
     // ---- serialisation
@@ -418,12 +424,23 @@ public final class RunPlayer {
         t.setIntArray("skills", new int[]{build.skill(0).ordinal(), build.skill(1).ordinal(), build.skill(2).ordinal()});
     }
 
+    /** So that only what is new gets mentioned. */
+    void remember(Profile f) {
+        if (before != null) return;
+        before = f.ready();
+        told.addAll(before);
+    }
+
     NBTTagCompound save() {
         NBTTagCompound t = new NBTTagCompound();
         writeBuild(t);
         t.setString("uuid", uuid.toString());
         t.setString("name", name);
         if (build.known() != null) t.setTag("known", Profile.strings(build.known()));
+        if (before != null) {
+            t.setTag("before", Profile.strings(before));
+            t.setTag("told", Profile.strings(told));
+        }
         NBTTagCompound extra = new NBTTagCompound();
         for (Stat s : Stat.values()) if (build.extra(s) != 0) extra.setFloat(s.name(), build.extra(s));
         t.setTag("extra", extra);
@@ -460,6 +477,10 @@ public final class RunPlayer {
         for (String k : extra.getKeySet()) b.addExtra(Stat.valueOf(k), extra.getFloat(k));
         b.setWeapon(ItemRiftWeapon.read(t.getCompoundTag("weapon")));
         RunPlayer p = new RunPlayer(run, UUID.fromString(t.getString("uuid")), t.getString("name"), b);
+        if (t.hasKey("before", 9)) {
+            Profile.read(t.getTagList("before", 8), p.before = new HashSet<String>());
+            Profile.read(t.getTagList("told", 8), p.told);
+        }
         p.gold = t.getInteger("gold");
         p.revives = t.getInteger("revives");
         p.ult = t.getFloat("ult");

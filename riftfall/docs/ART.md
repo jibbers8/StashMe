@@ -71,7 +71,7 @@ Each has a voice, like a city department that has been left alone too long.
 | relic | lost property |
 | gold | credit |
 | bronze, shards (kept between runs) | seeds |
-| the altar, the bell (permanent upgrades) | the Seedling: a plant you grow, one graft of it for each upgrade |
+| the altar, the bell (what is kept between runs) | the Seedling: a plant you grow, with a case on it for everything that can be added to the city |
 | weights, pacts (opt-in difficulty) | Complaints: things you have formally asked the city to stop holding back |
 | a run | a shift |
 | descend | go down |
@@ -111,8 +111,9 @@ All under `assets/riftfall/textures/`. PNG with alpha, hard pixels, light from t
 | `crests.png` | 96x16 | the six systems' signs, white with grey shading so they can be tinted, in the table's order |
 | `rooms.png` | 132x12 | eleven 12px room marks in `RoomType` order, white, tintable |
 | `title.png`, `title_sap.png` | 256x64, 256x128 | the city's lettering, 16px cells, 16 per row: `A`-`Z`, `0`-`9`, then `' - : ! . , ? &`. The first is painted cream and tintable. The second is the same letters filled, amber above and white for tinting below. Glyphs start at the cell's left edge; width is read from the pixels |
+| `pods.png` | 264x136 | what hangs on the Seedling, 44x34 cells: across, a case for each kind of thing in the order of `CASES` in `tools/riftart/pods.py` and `client/Draw`; down, a husk, alive, ripe, open |
 
-The Seedling is not a picture: `client/Seedling` grows it, a branch for each upgrade and a leaf for each level.
+The plant itself is not a picture: `client/Seedling` grows it up a lamp post and out along wires, as far as something has been grown.
 
 `blocks/`: `bronze`, `bronze_green`, `bronze_band`, `candles`, `rope`, `bell`, `coffin_side`, `coffin_top`, `mould`,
 plus new faces for the eight `rift_block` types.

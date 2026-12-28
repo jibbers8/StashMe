@@ -90,12 +90,12 @@ final class Hints {
     private static List<String> say(int h, ClientState.State s) {
         GameSettings g = Minecraft.getMinecraft().gameSettings;
         ItemStack held = Minecraft.getMinecraft().thePlayer.getHeldItem();
-        WeaponType.Kind kind = held != null && held.getItem() instanceof ItemRiftWeapon ? ((ItemRiftWeapon) held.getItem()).type.kind : s.cls.weapon.kind;
+        WeaponType tool = held != null && held.getItem() instanceof ItemRiftWeapon ? ((ItemRiftWeapon) held.getItem()).type : s.cls.weapon;
         List<String> l = new ArrayList<String>();
         switch (h) {
             case MOVE:
                 add(l, name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk",
-                        name(kind == WeaponType.Kind.MELEE ? g.keyBindAttack : g.keyBindUseItem), kind == WeaponType.Kind.MELEE ? "to hit" : kind == WeaponType.Kind.BOW ? "held, to draw" : "held, to throw fire");
+                        name(tool.kind == WeaponType.Kind.BOW ? g.keyBindUseItem : g.keyBindAttack), first(tool));
                 break;
             case SKILLS: add(l, name(Keys.SKILL1), s.skills[0].label, name(Keys.SKILL2), s.skills[1].label); break;
             case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
@@ -105,6 +105,16 @@ final class Hints {
             default: add(l, "Esc", "for a break, or to stop and come back later");
         }
         return l;
+    }
+
+    /** What the first thing anybody does with it is called. */
+    private static String first(WeaponType w) {
+        switch (w) {
+            case CINDER_STAFF: return "held, to throw fire";
+            case VOID_REPEATER: return "held, to spray";
+            case STARWAND: return "held, to call fireflies";
+            default: return w.kind == WeaponType.Kind.BOW ? "held, to draw" : "to hit";
+        }
     }
 
     private static void add(List<String> l, String... s) {

@@ -9,6 +9,8 @@ import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Status;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.item.ItemRiftWeapon;
 
 import net.minecraft.client.Minecraft;
@@ -17,6 +19,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -38,6 +41,9 @@ final class Hud {
     private static float shownUlt, shownHealth = 1, shownBoss = 1, ghostBoss = 1, lastFrame;
     private static float lastHealth = -1, lastMax, hurtAt = -100, healAt = -100, hurt, healed, goldAt = -100;
     private static int lastGold = -1;
+    private static final List<Unlock> SPROUTS = new ArrayList<Unlock>();
+    private static float sproutAt;
+    private static boolean heardSprout;
     private static String shownBossName, note;
     private static int noteColor;
     private static float noteAt = -100;
@@ -56,6 +62,7 @@ final class Hud {
         shownBossName = null;
         objective = "";
         petals = bossEye = 0;
+        SPROUTS.clear();
         lastHealth = lastGold = -1;
         Arrays.fill(WAS_READY, true);
     }
@@ -70,6 +77,40 @@ final class Hud {
         note = s;
         noteColor = color;
         noteAt = ClientState.now();
+    }
+
+    /** Something has just become possible to grow. It waits its turn if there are several. */
+    static void sprout(String id) {
+        Unlock u = Unlocks.get(id);
+        if (u == null) return;
+        if (SPROUTS.isEmpty()) {
+            sproutAt = ClientState.now();
+            heardSprout = false;
+        }
+        SPROUTS.add(u);
+    }
+
+    /** Under the map, small, and gone again before it can be in the way. */
+    private static void sprouts(int w) {
+        if (SPROUTS.isEmpty()) return;
+        float age = ClientState.now() - sproutAt, stay = SPROUTS.size() > 1 ? 60 : 100;
+        if (age < 0 || age > stay) {
+            SPROUTS.remove(0);
+            sproutAt = ClientState.now();
+            heardSprout = false;
+            return;
+        }
+        if (!heardSprout) Draw.sound("chime", .3f, 1.3f);
+        heardSprout = true;
+        Unlock u = SPROUTS.get(0);
+        float in = Math.min(1, age / 6), out = Draw.clamp((stay - age) / 8, 0, 1), k = 1 - (1 - in) * (1 - in);
+        String over = "New on the Seedling";
+        float wide = Math.max(Draw.width(over, .8f), Draw.width(u.label, 1)) + 28, x = w - (wide + 5) * k, y = Draw.clamp(w * .17f, 58, 108) + 38;
+        Draw.rect(x, y, wide, 22, Draw.argb(Draw.SOOT, .72f * out));
+        Draw.rect(x, y, 2, 22, Draw.argb(0x68A045, out));
+        if (out > .5f) Thing.in(u).get(0).draw(x + 5, y + 3, 16, 1);
+        Draw.text(over, x + 25, y + 3, .8f, Draw.VERDIGRIS_LIGHT, out);
+        Draw.text(u.label, x + 25, y + 11, 1, Draw.TALLOW, out);
     }
 
     static void draw(Minecraft mc, ScaledResolution res) {
@@ -96,6 +137,7 @@ final class Hud {
         else {
             title(s, w, h);
             rewards(mc, s, w, h);
+            sprouts(w);
         }
         Draw.end();
     }

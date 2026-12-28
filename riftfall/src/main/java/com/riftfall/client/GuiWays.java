@@ -14,7 +14,7 @@ final class GuiWays extends Page {
     private String typed = "";
 
     GuiWays(GuiScreen up) {
-        super(up, "Other ways down", "Back");
+        super(up, "Other ways down", out(up));
     }
 
     @Override

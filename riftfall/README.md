@@ -21,7 +21,8 @@ Start Minecraft and press **Play**. Pick a class, go down, and fight through nin
 - **63 grafts** from the six systems that keep the city alive: Solar, Coolant, Current, Sap, Spore and Bark. 15 of them are hybrids that need two.
 - **32 pieces of lost property**, some with a price, all with a previous owner.
 - **11 weapons** with rarities, levels and random properties, improved at the repair stand.
-- **13 permanent upgrades** and **8 complaints** (opt-in difficulty that pays more seeds).
+- **The Seedling.** Seeds never make you stronger. They grow more to find: new tools, other trades' skills, packs of grafts and lost property.
+- **8 complaints** (opt-in difficulty that pays more seeds).
 
 ## Controls (rebindable)
 
