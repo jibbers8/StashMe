@@ -75,7 +75,7 @@ final class HangingSteps extends Grown {
             p.cell(u, v, n);
             p.step(u, v);
             double g = green(u, 0, v);
-                int before = v > -16 && inside(u, v - 1) ? level(u, v - 1) : n;
+            int before = v > -16 && inside(u, v - 1) ? level(u, v - 1) : n;
             boolean kerb = n > 0 && before < n - 1, trod = Math.sin(u * .48 + ph * 2 + (n > 0 ? 0 : 2.2)) < -.55;
             p.skin(u, v, kerb ? g < .36 ? METAL : PLINTH : n == -4 ? g > .60 ? MOSS : g > .46 ? OVER : GROUND : n == 0 ? g > .52 ? MOSS : g > .38 ? OVER : PATH : trod ? g > .52 ? MOSS : PATH : MOSS);
             p.top(u, v, 99);
@@ -225,15 +225,14 @@ final class HangingSteps extends Grown {
         w.add(new double[]{gu, 5.55, gv - 1.1, .22});
         w.add(new double[]{gu, 5, gv - 1.7, .22});
         int level = 5, way = 1;
-        double near = side * 4.2, far = side * 14.2;
+        // Never as far out as the ways in at the sides.
+        double near = side * 2.2, far = side * 10;
         while (level > -4) {
             // Along the bed as far as it goes this time.
             double end = way > 0 ? near + side * rand.nextDouble() * 2 : far - side * rand.nextDouble() * 3;
             double v = 0;
             for (double x = u; side * way * (x - end) > 0; x -= side * way * .7) {
                 v = rim(x, level) + .75;
-                // Not across anybody's way in.
-                if (Math.abs(x) > 6 && Math.abs(v) < 4) break;
                 w.add(new double[]{x, p.h((int) Math.round(x), (int) Math.round(v)), v, .19});
                 u = x;
             }
@@ -335,6 +334,14 @@ final class HangingSteps extends Grown {
         }
         int u = -side * 8;
         for (int v = 15; v > 5; v--) if (p.h(u, v) > 2 && stand(Sort.FLYTRAP, u, v, 0, -1) != null) break;
-        for (int s = -1; s <= 1; s += 2) at(Sort.NOTICE, s * 6.5, 0, -16.5, 0, 1, 1);
+        for (int s = -1; s <= 1; s += 2) if (p.h(s * 8, -8) < 0 && now(s * 8, p.h(s * 8, -8) + 2, -8) == RoomPlan.AIR) lit(s * 8, p.h(s * 8, -8) + 2, -8, 9);
+        // Flats, with a view of the hill. Most of them are let.
+        boolean way = door(0, -16);
+        for (int k = -3; k <= 3; k++) for (int y = 0; y < 2; y++) {
+            if (Math.abs(k) == 3 && p.h(k * 3, -16) == RoomPlan.OUT || way && Math.abs(k) < 2) continue;
+            Prop w = at(Sort.WINDOW, k * 3, -.4 + y * 3.4, -16.4, 0, 1, 1);
+            w.dead = rand.nextInt(4) == 0;
+            if (!w.dead && y == 1 && (k & 1) == 0) lit(k * 3, 3, -14, 11);
+        }
     }
 }

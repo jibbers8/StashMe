@@ -20,6 +20,8 @@ final class OldOne extends Grown {
     /** Which way each buttress goes. */
     private final double[] foot;
     private final double holeU, holeV;
+    /** What has taken to living on it: shelves of fungus, people, or more leaves. */
+    private final int guests;
 
     OldOne(RoomPlan p, Random rand) {
         super(p, rand);
@@ -40,6 +42,7 @@ final class OldOne extends Grown {
         for (int k = 0; k < 4; k++) if (swell[k] == -2) hole = Math.PI / 4 + k * Math.PI / 2 + (rand.nextDouble() - .5) * .3;
         holeU = Math.cos(hole) * 12.2;
         holeV = Math.sin(hole) * 12.2;
+        guests = rand.nextInt(3);
         foot = new double[f.size()];
         for (int i = 0; i < foot.length; i++) foot[i] = f.get(i);
     }
@@ -261,8 +264,13 @@ final class OldOne extends Grown {
             double a = Math.PI / 4 + k * Math.PI / 2, r = GIRTH + 1.0, y = k % 2 == 0 ? 1.7 + rand.nextDouble() : 2.6 + rand.nextDouble() * 1.4;
             at(Sort.SWALLOWED, Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), Math.sin(a), 1.15);
             for (int i = 0; i < 2; i++) {
-                double b = a + (i == 0 ? .34 : -.36);
-                at(Sort.SHELF, Math.cos(b) * (r + .1), .9 + rand.nextDouble() * 3.5, Math.sin(b) * (r + .1), Math.cos(b), Math.sin(b), 1.6);
+                double b = a + (i == 0 ? .34 : -.36), high = rand.nextDouble() * 3.5, x = Math.cos(b), z = Math.sin(b);
+                if (guests == 0) at(Sort.SHELF, x * (r + .1), .9 + high, z * (r + .1), x, z, 1.6);
+                else if (guests == 1) at(Sort.WINDOW, x * (r + .15), 2.4 + high * .8, z * (r + .15), x, z, .62).dead = i + k == 2;
+                else {
+                    at(Sort.FROND, x * r, 1.4 + high, z * r, x, z, 1.1);
+                    at(Sort.VINES, x * (r + .3), 4 + high * .6, z * (r + .3), x, z, 1);
+                }
             }
         }
         // Somebody's window. It went up with the tree, and somebody is in.

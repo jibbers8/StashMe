@@ -2,8 +2,6 @@ package com.riftfall.client.living;
 
 import com.riftfall.core.Prop;
 
-import net.minecraft.world.World;
-
 import java.util.Random;
 
 import static com.riftfall.client.living.Flora.green;
@@ -176,11 +174,6 @@ final class Timber {
         @Override
         double chest() {
             return 0;
-        }
-
-        @Override
-        void tick(World w) {
-            super.tick(w);
         }
 
         private static final Maker LANTERN = new Maker() {
