@@ -57,11 +57,18 @@ public class EntityRiftBoss extends EntityRiftMob {
     /** For whatever keeps time: when the last beat was, how long until the next, and whether that one could be heard. Client only. */
     public int beatAt = -1, tempo = 28;
     public boolean hushed;
-    private static final byte BEAT = 64, HUSH = 32;
+    /** Beats since it began what it is doing. */
+    public int beats;
+    private static final byte BEAT = 64, HUSH = 32, BEGIN = 64 + 16;
 
     /** Ticks between beats, 16 to 31. Told at once, so that what is seen is on the beat and not near it. */
     void beat(int tempo, boolean hush) {
-        worldObj.setEntityState(this, (byte) (BEAT + tempo + (hush ? HUSH : 0)));
+        worldObj.setEntityState(this, (byte) (BEAT + tempo - 16 + (hush ? HUSH : 0)));
+    }
+
+    /** What it does next began on the beat just gone. */
+    void begin() {
+        worldObj.setEntityState(this, BEGIN);
     }
 
     @Override
@@ -70,6 +77,11 @@ public class EntityRiftBoss extends EntityRiftMob {
             super.handleStatusUpdate(id);
             return;
         }
+        if (id == BEGIN) {
+            beats = 0;
+            return;
+        }
+        beats++;
         hushed = (id & HUSH) != 0;
         tempo = 16 + (id & 15);
         beatAt = ticksExisted;

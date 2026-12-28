@@ -201,12 +201,13 @@ def pump(m):
             plate.box(BRIGHT, (x * 4.7, y * 4.8, -2.2), (1.5, 1.5, 1))
     plate.box(IRON, (0, 0, -2.2), (5, 1.2, 1.4), rot=(0, 0, .12))
     raw = right.part("raw", (-9.4, 9.6, -9.6), (0, .74, 0))
-    raw.lathe(glow(SORE, .05, .4), (0, 0, 0), [(1, 3), (-.6, 5.6), (-2.4, 6)], n=10, caps="u", rot=(-PI / 2, 0, 0))
-    for i in range(7):
-        a = i * 2 * PI / 7
-        raw.box(muscle(bright=.12, fat=.1), (math.sin(a) * 6, math.cos(a) * 6.4, -.6), (4.6, 3, 3.6), rot=(0, 0, a))
-    for i in range(4):
-        raw.rope(glow(SORE, .02, .5), [(0, 0, -1), (math.sin(i * 1.7 + .4) * 6, math.cos(i * 1.7 + .4) * 6, -2.4), (math.sin(i * 1.7 + .7) * 11, math.cos(i * 1.7 + .7) * 10, .6)], .8, .4)
+    # Swollen out through the hole, with the light behind it, and held in by three straps of itself.
+    raw.lathe(glow(SORE, .05, .4), (0, 0, 0), [(3.6, 1.6), (2.8, 3.8), (.8, 5.6), (-2, 6.2)], n=9, caps="u", rot=(-PI / 2, 0, 0))
+    for i in range(9):
+        a = i * 2 * PI / 9 + .2
+        raw.box(muscle(bright=.12, fat=.1) if i % 3 else IRON, (math.sin(a) * 6.2, math.cos(a) * 6.6, -.6 - i % 2), (4.4, 2.6 + i % 2, 3.4), rot=(.2, 0, a))
+    for x, w in ((-2.6, 1.5), (.6, 1.9), (3.6, 1.1)):
+        raw.rope(muscle(bright=.08), [(x * 1.2, 7, 0), (x + .5, 3, -3.4), (x - .3, -1, -4.2), (x + .4, -4, -2.9), (x, -7, 0)], w, .8)
 
     # ---- the valve. It is the nearest thing it has to a face, and it knows where you are.
     valve = heart.part("valve", (.4, 8, -13))
@@ -220,11 +221,15 @@ def pump(m):
         a = i * 2 * PI / 3
         # A leaf each, hung from the rim.
         q = valve.part("hinge%d" % i, (0, 0, -2.8), (0, 0, a)).part("leaf%d" % i, (0, 6.6, 0))
-        q.box(muscle(ramp("#4a0f1c", "#7c1f2c", "#b23a40", "#dc6c5c", "#f4a583", "#ffd9b4"), .1, .04, 7), (0, -3, -.4), (11.4, 6.6, 1.5), foot=(.06, .7), axis=1)
-        q.box(BONE, (0, -.4, -1), (9.6, 1.4, 1.4))
+        skin = muscle(ramp("#4a0f14", "#7c1f22", "#b23a32", "#dc6c4c", "#f4a574", "#ffd9ac"), .06, .04, 7)
+        for j in (-1, 0, 1):
+            # Cut like a sail, and full of wind like one. Shut, there is only a line of light between it and the next.
+            w = j * .60
+            q.box(skin, (math.sin(w) * 3.5, -6.6 + math.cos(w) * 3.5, -.5 - .9 * (j == 0)), (4.5, 6.5, 1.3), rot=(.10, 0, w), foot=(.05, .7), axis=1)
+        q.box(BONE, (0, -.3, -1.2), (6, 1.3, 1.4))
     gauge = heart.part("gauge", (-7, 22.6, -8.4), (-.22, .30, 0))
     gauge.lathe(BRASS, (0, 0, 0), [(1, 5), (-1, 5)], n=12, caps="u", rot=(-PI / 2, 0, 0))
-    ink = picture(DIAL, {"k": "#1a1712", "w": "#efe6c8", "r": "#d23a1e", "g": "#5a8a3a"}, "n", (0, 0))
+    ink = picture(DIAL, {".": "#a8741c", "k": "#1a1712", "w": "#efe6c8", "r": "#d23a1e", "g": "#5a8a3a"}, "n", (0, 0))
     gauge.box(enamel(WHITE, 0), (0, 0, -1.1), (7, 7, .3), ink=ink)
     gauge.lathe(PIPE, (0, -5.4, .6), [(3, 1.2), (-3, 1.2)], n=6)
     needle = gauge.part("needle", (0, 0, -1.5))

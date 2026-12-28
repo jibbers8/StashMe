@@ -55,8 +55,8 @@ final class Pump extends BossModel {
         float t = a.time, beatLong = b.tempo, since = since(b), change = since(a, BossBrain.CHANGE, BossBrain.CHANGE_TICKS + 4);
         boolean two = second(e), going = since >= 0 && a.dead <= 0, stuck = change >= 0 && change < BossBrain.CHANGE_BLOW + 4;
         // How many beats into an attack it is. They all begin on one.
-        int move = going && a.move >= 1 && a.move <= 5 && since(a, a.move, 400) >= 0 ? a.move : 0;
-        float n = Math.round((a.windAge - since) / beatLong) + Math.min(1, since / beatLong);
+        int move = going && a.move >= 1 && a.move <= 5 && a.arrive >= 1 ? a.move : 0;
+        float n = b.beats + Math.min(1, since / beatLong);
         if (move > 0 && n > PumpBrain.BEATS[move - 1][two ? 1 : 0] + .9f) move = 0;
 
         // ---- one beat: it comes down, everything goes tight, and then it fills again
@@ -96,7 +96,7 @@ final class Pump extends BossModel {
         head.move(.4f * shake, 0, 0).turn(0, 0, .010f * shake + .03f * blown * sin(t * 1.7f));
 
         // ---- the chambers. The small ones go first.
-        float big = 1 + .045f * load + .14f * swell - .13f * clench + (two ? .05f : 0), small = going && !quiet ? seg(u, .80f, .95f) * (1 - seg(u, 1, 1.05f)) : 0;
+        float big = 1 + .07f * load + .14f * swell - .13f * clench + (two ? .05f : 0), small = going && !quiet ? seg(u, .80f, .95f) * (1 - seg(u, 1, 1.05f)) : 0;
         heart.size(big).move(0, 1.2f * beat + 3 * clench, 0).turn(.03f * beat + clamp(pitch, -.25f, .25f) * .4f, clamp(yaw, -.55f, .55f) * .6f, .02f * idle + .02f * shake + .05f * a.jolt + .13f * twist);
         left.size(1 - .15f * beat, 1 + .05f * beat, 1 - .13f * beat).turn(0, .12f * beat, 0);
         right.size(1 - .04f * beat, 1 + .02f * beat, 1 - .04f * beat).move(-.35f * Math.abs(shake), .25f * shake, 0);
@@ -104,14 +104,14 @@ final class Pump extends BossModel {
         legs.size(1 - .07f * beat + .05f * load, 1, 1 - .07f * beat + .05f * load).turn(0, .05f * twist, 0);
 
         // ---- the nearest thing to a face
-        float gape = move == 5 ? .02f + slam * 1.2f : Math.max(.75f * beat, Math.max(.95f * clench, .25f * a.stun)) + .06f + .04f * idle + blown;
+        float gape = move == 5 ? .02f + slam * 1.2f : Math.max(1.1f * beat, Math.max(.95f * clench, .25f * a.stun)) + .06f + .04f * idle + blown;
         for (int i = 0; i < 3; i++) leaf[i].turn(-Math.min(1.45f, gape) + .16f * load, 0, .05f * sin(t * .11f + i * 2) * (1 - load));
         valve.size(1 + .05f * load - .04f * beat, 1 + .05f * load - .04f * beat, 1).move(0, 0, .8f * (beat - load));
         needle.turn(0, 0, Math.min(2.35f, (two ? -.4f : -1.2f) + 1.1f * load + 1.4f * swell + 1.7f * hold - .5f * beat) + .05f * sin(t * 1.9f) * (1 + 3 * hold + (two ? 1 : 0)));
         gauge.turn(0, 0, .06f * a.jolt + .04f * beat);
 
         // ---- the cage
-        float out = wide + (move == 1 ? .125f : .055f) * beat + .22f * swell - .13f * clench + .13f * hold + .35f * blown;
+        float out = wide + (move == 1 ? .14f : .08f) * beat + .22f * swell - .13f * clench + .13f * hold + .35f * blown;
         for (int i = 0; i < 2; i++) {
             float s = i == 0 ? 1 : -1;
             open(i, out + .012f * sin(t * .06f + i) + .13f * Math.max(0, s * twist));

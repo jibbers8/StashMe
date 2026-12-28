@@ -101,8 +101,11 @@ final class PumpProps {
         if (mesh == null) mesh = new MobMesh("pump_props");
         double ox = x - (e.lastTickPosX + (e.posX - e.lastTickPosX) * partial), oy = y - (e.lastTickPosY + (e.posY - e.lastTickPosY) * partial), oz = z - (e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial);
         float block = OpenGlHelper.lastBrightnessX, sky = OpenGlHelper.lastBrightnessY;
+        // Enough to see them by in a dark room.
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(block, 200), sky);
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.enableRescaleNormal();
+        GlStateManager.disableCull();
         BossProps.bind(mesh, false);
         mains((EntityRiftBoss) e, a, x, y, z, partial, false);
         Draw.fullLight();
@@ -115,6 +118,7 @@ final class PumpProps {
         }
         GlStateManager.enableLighting();
         Draw.restoreLight();
+        GlStateManager.enableCull();
         GlStateManager.disableRescaleNormal();
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
         GlStateManager.color(1, 1, 1, 1);
@@ -133,7 +137,7 @@ final class PumpProps {
             // Out from the middle, so that it goes off like a wave and not like a floor.
             float t = after - .10f * MathHelper.sqrt_float(px * px + pz * pz) - own * .8f;
             if (t < 0) continue;
-            float low = 1 - MobModel.seg(t, 0, 2), gone = MobModel.seg(t, 3, 8.5f), size = (1 + .75f * own) * (1 - low * low) * (1 - gone * gone);
+            float low = 1 - MobModel.seg(t, 0, 2), gone = MobModel.seg(t, 3, 8.5f), size = (1.3f + .9f * own) * (1 - low * low) * (1 - gone * gone);
             BossProps.piece(mesh, "jet" + (int) (own * 97) % 3, x + px, y + py - .3 * gone, z + pz, own * 1080 + t * 9, 5 * MathHelper.sin(own * 50), size, true);
         }
     }
@@ -147,7 +151,7 @@ final class PumpProps {
                 int i = Math.round(at - FROM);
                 if (i < 0 || i >= LONG || Float.isNaN(FLOOR[k * LONG + i])) continue;
                 float fade = 1 - MobModel.seg(at, FROM + LONG - 3, FROM + LONG);
-                BossProps.piece(mesh, "bulge", x + fx * at, y + FLOOR[k * LONG + i], z + fz * at, -yaw, 0, (e.hushed ? .55f : 1.15f) * fade, true);
+                BossProps.piece(mesh, "bulge", x + fx * at, y + FLOOR[k * LONG + i], z + fz * at, yaw, 0, (e.hushed ? .55f : 1.15f) * fade, true);
                 continue;
             }
             for (int i = 0; i < LONG && !Float.isNaN(FLOOR[k * LONG + i]); i++) {
@@ -155,7 +159,7 @@ final class PumpProps {
                 float d = FROM + i, out = MobModel.spring(MobModel.seg(a.arrive, .10f + i * .035f, .18f + i * .035f)) * (1 - MobModel.ease(MobModel.seg(a.dead, .74f - i * .03f, .84f - i * .03f)));
                 if (out < .02f) break;
                 boolean last = i == LONG - 1 || Float.isNaN(FLOOR[k * LONG + i + 1]);
-                BossProps.piece(mesh, last ? "end" : i == 0 || i == 4 ? "main0" : i < 7 ? "main1" : "main2", x + fx * d, y + FLOOR[k * LONG + i] - .24 * (1 - Math.min(1, out)), z + fz * d, -yaw, 0, 1, false);
+                BossProps.piece(mesh, last ? "end" : i == 0 || i == 4 ? "main0" : i < 7 ? "main1" : "main2", x + fx * d, y + FLOOR[k * LONG + i] - .5 * (1 - Math.min(1, out)), z + fz * d, yaw, 0, 1, false);
             }
         }
     }

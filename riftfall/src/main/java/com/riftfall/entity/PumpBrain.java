@@ -60,8 +60,8 @@ public final class PumpBrain extends BossBrain {
         due = true;
         if (quiet) return;
         own(phase == 1 ? "boss.pump.beat" : "boss.pump.double", 3, phase == 1 ? 1.28f - .01f * tempo : 1.5f - .025f * tempo);
-        for (int i = 0; i < 8; i++) {
-            double a = Math.toRadians(yaw + 22.5 + i * 45), x = mob.posX - Math.sin(a) * 3.2, z = mob.posZ + Math.cos(a) * 3.2;
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(yaw + 22.5 + i * 90), x = mob.posX - Math.sin(a) * 3.2, z = mob.posZ + Math.cos(a) * 3.2;
             world().spawnParticle(EnumParticleTypes.CLOUD, x, mob.posY + .4, z, 1, .1, .1, .1, .03);
         }
     }
@@ -102,6 +102,7 @@ public final class PumpBrain extends BossBrain {
         }
         int beats = BEATS[a][phase - 1];
         windup = beats * tempo - 2;
+        ((EntityRiftBoss) mob).begin();
         cooldown = (beats + (phase == 1 ? 3 : 2)) * tempo - 2;
         if (rand.nextInt(3) == 0) cue(6, "boss.pump.say", 2, 1);
     }
@@ -171,7 +172,7 @@ public final class PumpBrain extends BossBrain {
             double dx = mob.posX - e.posX, dz = mob.posZ - e.posZ, d = Math.sqrt(dx * dx + dz * dz);
             if (d < 4.5 || d > 22) continue;
             run.knock(e, dx / d, dz / d, .28);
-            for (int i = 0; i < 4; i++) world().spawnParticle(EnumParticleTypes.CLOUD, e.posX + rand.nextDouble() - .5, e.posY + rand.nextDouble() * 1.6, e.posZ + rand.nextDouble() - .5, 0, dx / d, 0, dz / d, .4);
+            for (int i = 1; i < 5; i++) world().spawnParticle(EnumParticleTypes.CLOUD, e.posX + dx / d * i * 1.4, e.posY + .2 + rand.nextDouble() * .5, e.posZ + dz / d * i * 1.4, 0, dx / d, 0, dz / d, .4);
         }
     }
 
