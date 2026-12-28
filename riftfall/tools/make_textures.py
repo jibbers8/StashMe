@@ -16,7 +16,7 @@ from riftart import ambient, blocks, bosses, city, common, furniture, groundskee
 
 
 # Written by hand for the living city, and small enough to stay that way.
-BY_HAND = ("rift_living", "rift_glimmer", "living_plain")
+BY_HAND = ("rift_living", "rift_glimmer", "living_plain", "rift_wade")
 
 
 def sweep():
