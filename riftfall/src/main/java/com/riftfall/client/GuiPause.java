@@ -2,6 +2,8 @@ package com.riftfall.client;
 
 import com.riftfall.client.weapon.Kick;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Scaling;
+import com.riftfall.core.Words;
 
 import net.minecraft.client.gui.GuiOptions;
 
@@ -81,14 +83,21 @@ final class GuiPause extends Page {
     }
 
     private void giveUp() {
-        ask(new Ask("Give up?", ClientState.state != null && ClientState.state.party.size() > 1 ? "You clock off and keep a share of the seeds. The others carry on without you."
-                : "The shift ends here. You keep a share of the seeds, and nothing else.", new Answer(0, 2, "Give up", Draw.DANGER) {
+        ask(new Ask("Give up?", ClientState.state != null && ClientState.state.party.size() > 1 ? "You clock off and keep " + kept() + ". The others carry on without you."
+                : "The shift ends here. You keep " + kept() + ", and nothing else.", new Answer(0, 2, "Give up", Draw.DANGER) {
             @Override
             void press() {
                 mc.displayGuiScreen(null);
                 Flow.act("abandon", 0, 0, "");
             }
         }, never(1, 2, "Keep going")));
+    }
+
+    private static String kept() {
+        int n = ClientState.state == null ? 0 : ClientState.state.seeds;
+        // Past the last boss the shift is won, whatever happens next.
+        boolean won = ClientState.state != null && ClientState.state.floor >= Scaling.STORY_FLOORS;
+        return (won ? "the seeds you have earned: " : Math.round(Scaling.Outcome.DEATH.multiplier * 100) + "% of the seeds you have earned: ") + n;
     }
 
     private void quit() {
@@ -139,10 +148,12 @@ final class GuiPause extends Page {
         float x = 248, y = 76;
         Draw.frame(x - 12, y - 12, 176, 152);
         String[] what = {st.skills[0].label, st.skills[1].label, st.skills[2].label, "Dash", "The map", "Choose a graft"};
+        String[] does = {Words.verb(st.skills[0]), Words.verb(st.skills[1]), Words.verb(st.skills[2]), "nothing can touch you meanwhile", "and what you carry", "when one is waiting"};
         for (int i = 0; i < 6; i++) {
             float ky = y + i * 21.5f;
             if (i < 3) Icons.ability(st.skills[i], x, ky, 16);
-            Draw.fitted(what[i], x + (i < 3 ? 21 : 0), ky + 4, i < 3 ? 95 : 116, 1, Draw.TALLOW);
+            Draw.fitted(what[i], x + (i < 3 ? 21 : 0), ky, i < 3 ? 95 : 116, 1, Draw.TALLOW);
+            Draw.fitted(does[i], x + (i < 3 ? 21 : 0), ky + 10, i < 3 ? 95 : 116, .8f, Draw.ASH);
             String cap = Hints.name(i < 3 ? Keys.SKILLS[i] : i == 3 ? Keys.DASH : i == 4 ? Keys.BUILD : Keys.REWARDS);
             Draw.key(cap, x + 152 - Draw.keyWidth(cap), ky + 1);
             if (i < 3 && within(mx, my, x, ky, 152, 18)) tip(java.util.Arrays.asList(st.skills[i].label, st.skills[i].text), Draw.BRASS);

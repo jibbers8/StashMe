@@ -105,8 +105,9 @@ public final class RunPlayer {
     int kills;
     float damageDone, vented;
     int ventedAt;
-    /** Whoever hurt them last. */
-    String hurtBy = "";
+    /** What hit them last, and how hard. */
+    String blame = "";
+    float blameFor;
     float carriedHealth = -1;
     /** Where the feet were last put down. */
     private double lastX, lastZ;

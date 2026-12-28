@@ -20,6 +20,7 @@ import com.riftfall.core.StaffRoom;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Unlock;
 import com.riftfall.core.Unlocks;
+import com.riftfall.core.Words;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.RiftDamage;
@@ -97,6 +98,8 @@ public final class Run {
     /** A bit for each floor whose boss is gone. */
     int felled;
     boolean victorious;
+    /** Nobody is left standing, and all there is to do is wait for the end. */
+    private boolean fell;
     private static final int LEAST_SEEDS = 20;
     /** Kinds of place somebody here has grown, or null for all of them, and those nobody has seen yet. */
     private Set<String> places;
@@ -330,18 +333,24 @@ public final class Run {
         been.add(start);
         syncMap();
         String act = floor >= Scaling.STORY_FLOORS ? "Endless " + (floor - Scaling.STORY_FLOORS + 1) : "Floor " + (floor + 1) + " of " + Scaling.STORY_FLOORS;
-        announce(City.floor(floor), act, 0xF0CF8A);
+        for (RunPlayer p : present())
+            title(p, City.floor(floor), act + ". " + (floor == 0 && shifts(p) == 0 ? "The switch for all of it is at the bottom." : layout.steps.size() - 2 + " rooms, then the boss."), 0xF0CF8A);
         // The city has the last word, once its name has faded.
         final int here = floor;
         later(100, new Runnable() {
             @Override
             public void run() {
-                if (floor == here) for (RunPlayer p : present()) title(p, "", City.arrival(here, p.name), City.VOICE);
+                if (floor == here) for (RunPlayer p : present()) title(p, "", City.arrival(here, p.name, shifts(p)), City.VOICE);
             }
         });
         sproutLater(130);
         toll(Math.min(9, floor + 1), 1f);
         RunStore.get().put(id, save());
+    }
+
+    /** How many times somebody has been down before this. */
+    private static int shifts(RunPlayer p) {
+        return Profile.load(p.online()).runs;
     }
 
     /**
@@ -686,7 +695,7 @@ public final class Run {
             if (!p.downed) {
                 p.invuln = 0;
                 e.hurtResistantTime = 0;
-                e.attackEntityFrom(new RiftDamage(null, false), e.getMaxHealth() * .12f);
+                e.attackEntityFrom(new RiftDamage(null, false, "the drop"), e.getMaxHealth() * .12f);
                 p.invuln = 30;
             }
             return;
@@ -787,6 +796,9 @@ public final class Run {
         if (finishing != null) return;
         // Beating the last boss locks in the win; anything after that is for glory.
         end(victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, 74);
+        fell = true;
+        // The last thing the screens will hear, or they would go on as if there were something left to do.
+        for (RunPlayer p : present()) Net.send(p.entity(), Net.STATE, stateFor(p));
         // They have to get as far as the floor first.
         sayAt = time + 22;
     }
@@ -794,8 +806,9 @@ public final class Run {
     private int sayAt = -1;
 
     private void sayOver() {
-        for (RunPlayer p : present())
+        for (RunPlayer p : present()) {
             title(p, victorious ? "Shift complete" : "Shift over", victorious ? "You can lie down now. Nobody will water you." : City.over(floor, new Random(seed + time), p.name), victorious ? 0xFFB627 : 0xE0304A);
+        }
     }
 
     void end(Scaling.Outcome o, int delay) {
@@ -821,11 +834,12 @@ public final class Run {
             felled |= 1 << floor % Scaling.STORY_FLOORS;
             if (floor == Scaling.STORY_FLOORS - 1) victorious = true;
         }
+        final Map<RunPlayer, String> got = new java.util.LinkedHashMap<RunPlayer, String>();
         for (RunPlayer p : present()) {
             if (p.downed) p.getUp(.3f);
             p.healPercent(p.fx.roomHeal() + (boss && pacts[Pact.AUSTERITY.ordinal()] < 2 ? .5f : 0)); // hook: Effects
             p.fx.roomCleared(); // hook: Effects
-            reward(p, r);
+            got.put(p, reward(p, r));
         }
         if (f.fallen != null && f.fallen.deathTime < 4) f.fallen.hold(boss ? 6 : 8);
         final Room at = r;
@@ -844,7 +858,7 @@ public final class Run {
             later(WORDS, new Runnable() {
                 @Override
                 public void run() {
-                    if (here == at) announce("Room cleared", at.reward.label, 0x5FD66B);
+                    if (here == at) for (RunPlayer p : got.keySet()) if (p.online() != null) title(p, "Room cleared", got.get(p), 0x5FD66B);
                 }
             });
             if (r.reward == RewardType.BOON || r.reward == RewardType.RELIC)
@@ -926,30 +940,34 @@ public final class Run {
         }
     }
 
-    private void reward(RunPlayer p, Room r) {
+    /** Hands it over, and says what it was. A name alone would leave them wondering what they had been given. */
+    private String reward(RunPlayer p, Room r) {
         switch (r.reward) {
             case BOON:
                 p.pending.add(new RunPlayer.Pending(r.type == RoomType.ELITE ? "greatboon" : "boon", r.patron));
-                break;
+                return (r.patron == null ? "A" : "A " + r.patron.godName) + " graft" + (r.type == RoomType.ELITE ? ", and a better one than most" : "");
             case RELIC:
                 // Every boss pays, and every third pays properly.
                 boolean great = r.type == RoomType.BOSS && Scaling.great(floor);
                 p.pending.add(new RunPlayer.Pending(great ? "bossrelic" : "relic", null));
                 if (r.type == RoomType.BOSS) p.pending.add(new RunPlayer.Pending(great ? "greatboon" : "boon", null));
-                break;
+                return "A piece of lost property";
             case GOLD:
-                gold(p, 45 + floor * 8);
-                break;
+                int had = p.gold;
+                gold(p, Words.credit(floor));
+                return "+" + (p.gold - had) + " credit";
             case VITALITY:
-                p.build.addExtra(Stat.MAX_HEALTH, 3);
+                p.build.addExtra(Stat.MAX_HEALTH, Words.VITAMINS);
                 p.changed();
                 p.healPercent(.2f);
-                break;
+                return "Vitamins: +" + Words.VITAMINS + " max health, and 20% healed";
             case TEMPER:
+                String was = Stat.trim(p.build.weapon().damage());
                 p.build.weapon().level += r.type == RoomType.ELITE ? 2 : 1;
                 p.setWeapon(p.build.weapon());
-                break;
+                return p.build.weapon().fullName() + ": " + was + " to " + Stat.trim(p.build.weapon().damage()) + " damage";
             default:
+                return "";
         }
     }
 
@@ -1057,7 +1075,11 @@ public final class Run {
         t.setInteger("heat", heat());
         t.setFloat("damage", p.damageDone);
         t.setString("seed", seedLabel);
-        Hub.remember(e, o, floor, p.hurtBy);
+        Hub.remember(e, o, floor, p.blame.split(", ")[0]);
+        if (fell) {
+            t.setString("killer", p.blame);
+            if (!p.blame.isEmpty()) t.setString("killedBy", Words.killed(p.blame, p.blameFor));
+        }
         RunPlayer.clearAttributes(e);
         e.setInvisible(false);
         Backup.restore(e);
@@ -1179,7 +1201,7 @@ public final class Run {
                 if (owner == null) {
                     for (RunPlayer p : fighters())
                         if (Combat.flat(p.entity(), x, z) <= radius && p.entity().posY < floorY(p.entity().posX, p.entity().posZ) + 1.2 && p.entity().hurtResistantTime <= 10)
-                            p.entity().attackEntityFrom(new RiftDamage(null, false), damage);
+                            p.entity().attackEntityFrom(new RiftDamage(null, false, "burning ground"), damage);
                 } else if (owner.present()) {
                     for (EntityRiftMob m : Combat.within(Run.this, x, z, radius)) Combat.deal(Run.this, owner, m, damage, N_BURN);
                 }
@@ -1327,6 +1349,13 @@ public final class Run {
         t.setBoolean("fight", fight != null && !practice);
         Room r = roomAt(e.posX, e.posZ);
         t.setInteger("room", r == null ? -1 : r.index);
+        // Whatever stands in this room has nothing more for them.
+        t.setBoolean("used", r != null && me.claimed.contains(r.index));
+        t.setInteger("seeds", seeds(roomsCleared, elites, bosses, heat(), victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH));
+        if (fell) {
+            t.setBoolean("fell", true);
+            t.setString("killer", me.blame.isEmpty() ? "" : Words.killed(me.blame, me.blameFor));
+        }
         t.setInteger("gold", me.gold);
         t.setFloat("ult", me.ult / 100f);
         t.setIntArray("cd", me.cooldown.clone());
@@ -1339,6 +1368,7 @@ public final class Run {
         t.setString("cls", me.build.cls.name());
         t.setIntArray("skills", new int[]{me.build.skill(0).ordinal(), me.build.skill(1).ordinal(), me.build.skill(2).ordinal()});
         t.setInteger("pending", time < hushed ? 0 : me.pending.size());
+        t.setBoolean("found", !me.pending.isEmpty() && !me.pending.peek().type.endsWith("boon"));
         t.setBoolean("downed", me.downed);
         t.setInteger("downTicks", me.downTicks);
         t.setFloat("revive", me.revive);

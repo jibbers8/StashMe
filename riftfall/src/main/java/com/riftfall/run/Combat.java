@@ -473,9 +473,10 @@ public final class Combat {
         amount *= (1 - p.build.stat(Stat.ARMOR)) * p.arms.softened(src);
         // Bosses knock people into the bronze. It should cost them, not finish them.
         if (src == DamageSource.lava) amount *= .3f;
-        if (src.getEntity() instanceof EntityRiftMob) p.hurtBy = ((EntityRiftMob) src.getEntity()).kind.label.split(", ")[0];
         amount = p.fx.incoming(src, amount); // hook: Effects
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
+        p.blame = blame(src);
+        p.blameFor = amount;
         p.mask = 0;
         p.charge(1.5f);
         if (p.build.owns("retaliate") && amount >= 1) {
@@ -496,6 +497,13 @@ public final class Combat {
             if (p.build.owns("obsidian_skin")) burn(run, p, m, 2, amount);
         }
         return amount;
+    }
+
+    /** What to call whatever that was, on the screen that says what killed you. */
+    private static String blame(DamageSource src) {
+        if (src.getEntity() instanceof EntityRiftMob) return src.getEntity().getName();
+        if (src instanceof RiftDamage) return ((RiftDamage) src).what == null ? "a stray shot" : ((RiftDamage) src).what;
+        return src == DamageSource.lava ? "the lava" : src.isFireDamage() ? "the fire" : "the city";
     }
 
     private static void again(Run run, RunPlayer p, int color) {
@@ -544,7 +552,7 @@ public final class Combat {
             p.revives--;
             p.getUp(.5f);
             again(run, p, 0x8FC2AE);
-            run.title(p, "Spare Bulb", p.revives == 0 ? "That was the last one." : p.revives + " left", 0x8FC2AE);
+            run.title(p, "Spare Bulb", p.revives == 0 ? "You are up again. That was your only spare." : "You are up again. " + p.revives + " left.", 0x8FC2AE);
             return true;
         }
         return false;

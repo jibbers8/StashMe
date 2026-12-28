@@ -113,7 +113,11 @@ final class Array extends Grown {
         for (int k = 0; k < 4; k++) {
             int v = k * 8 - 12, far = 1 + rand.nextInt(6);
             to(at(Sort.LIGHTS, L + .85, sill(v), v, -1, 0, 1), L + .85, 17, v);
-            if (rand.nextInt(5) > 0) to(at(Sort.SKYLIGHT, far, shelf(far), v + rand.nextDouble() * 2 - 1, 0, 1, 1.5), L + 2, 16.5, v);
+            // One of them always comes down on the way through, where the fighting is.
+            if (k == 2) {
+                to(at(Sort.SKYLIGHT, 0, shelf(0), 0, 0, 1, 2.2), L + 2, 16.5, v);
+                lit(0, p.h(0, 0) + 3, 0, 14);
+            } else if (rand.nextInt(5) > 0) to(at(Sort.SKYLIGHT, far, shelf(far), v + rand.nextDouble() * 2 - 1, 0, 1, 1.5), L + 2, 16.5, v);
         }
     }
 
@@ -154,8 +158,9 @@ final class Array extends Grown {
             for (int v = -14 + rand.nextInt(3); v <= 12; ) {
                 boolean tall = rand.nextInt(5) < 2 && since < 2;
                 since = tall ? since + 1 : 0;
-                // Never more than two tall ones together, and always a way up the middle.
-                if ((v > 2 || v + 2 < -2) && block(u, v, u, v + 2, tall ? 3 : 1)) {
+                // Never more than two tall ones together, and always a way up the middle. Those stand on one leg with their heads over
+                // everybody else's: whatever is coming can be seen under them, and all there is to walk round is the leg.
+                if ((v > 4 || v + 2 < -4) && (tall ? block(u, v + 1, u, v + 1, 3) : block(u, v, u, v + 2, 1))) {
                     Prop q = to(at(Sort.PANEL, u, p.h(u, v), v + 1, 1, 0, 1), u + 1, 0, v + 1);
                     q.tx = 1;
                     q.kind = tall ? 1 : 0;

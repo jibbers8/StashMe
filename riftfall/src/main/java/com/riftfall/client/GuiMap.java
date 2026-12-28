@@ -2,7 +2,6 @@ package com.riftfall.client;
 
 import com.riftfall.client.ClientState.RoomView;
 import com.riftfall.core.City;
-import com.riftfall.core.Patron;
 import com.riftfall.core.RewardType;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
@@ -15,7 +14,7 @@ import java.util.List;
 
 /** The network map: this room and what is behind its doors, the line from here to the boss, and the line down with its nine stops. */
 final class GuiMap extends RunPage {
-    private static final float X = 4, Y = 26, SW = 284, SH = 206, LINE = 303, SIDE = 318, SIDE_W = 98;
+    private static final float X = 4, Y = 26, SW = 284, SH = 206, LINE = 303, SIDE = 318, SIDE_W = 98, ROW = 22;
     private final Pane ways = new Pane(SIDE, 122, SIDE_W, 110);
 
     GuiMap(boolean turned) {
@@ -64,7 +63,8 @@ final class GuiMap extends RunPage {
         Draw.paragraph(about(r, here), SIDE + 2, y + 31, SIDE_W - 6, .85f, Draw.ASH);
         if (r.reward == RewardType.NONE || r.cleared) return;
         RoomMap.reward(r, SIDE + 2, y + 62, 13);
-        Draw.fitted(pays(r), SIDE + 19, y + 65, SIDE_W - 23, .9f, Draw.TALLOW);
+        List<String> l = Draw.wrap(reward(r), SIDE_W - 21, .85f);
+        for (int i = 0; i < l.size() && i < 2; i++) Draw.text(l.get(i), SIDE + 19, y + (l.size() > 1 ? 61 : 65) + i * 9, .85f, Draw.TALLOW, 1);
     }
 
     private static String about(RoomView r, boolean here) {
@@ -75,16 +75,18 @@ final class GuiMap extends RunPage {
             case TREASURE: return "Somebody never came back for this. Take one thing.";
             case SHOP: return "Buys, sells and counts. Does not haggle.";
             case REST: return "Clean water. It will do one thing for you.";
-            case EVENT: return "The city is not sure what this is either.";
+            case EVENT: return "It has something to offer, and says what it costs first.";
             case FORGE: return "Your weapon and some credit go in. Your weapon comes out.";
-            case SECRET: return "Not on the public map. You did not see this.";
+            case SECRET: return "Kept for staff. Take one thing before somebody minds.";
             default: return "It has the way down. You need the way down.";
         }
     }
 
-    private static String pays(RoomView r) {
-        if (r.reward == RewardType.BOON) for (Patron p : Patron.values()) if (p.color == r.color) return "Graft: " + p.godName;
-        return r.reward.label;
+    private static String reward(RoomView r) {
+        String s = DoorSigns.whole(r);
+        // The heading has already said what sort of room it is.
+        s = s.startsWith(r.type.label + " for ") ? s.substring(r.type.label.length() + 5) : s;
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     // ---- from here to the boss
@@ -119,7 +121,7 @@ final class GuiMap extends RunPage {
     // ---- the doors on from here
 
     private RoomView row(List<RoomView> open, float my) {
-        int i = (int) Math.floor((my - ways.y + ways.scroll) / 18);
+        int i = (int) Math.floor((my - ways.y + ways.scroll) / ROW);
         return i >= 0 && i < open.size() ? open.get(i) : null;
     }
 
@@ -132,12 +134,13 @@ final class GuiMap extends RunPage {
         float y = ways.open();
         for (RoomView r : open) {
             boolean on = r == lit, danger = r.type == RoomType.BOSS || r.type == RoomType.ELITE;
-            if (on) Draw.rect(SIDE - 3, y, SIDE_W + 3, 17, Draw.argb(Draw.STONE, .9f));
-            if (on) Draw.rect(SIDE - 3, y, 2, 17, 0xFF000000 | Draw.BRASS);
-            Draw.roomMark(r.type, SIDE, y + 2.5, 12, danger ? Draw.DANGER : on ? Draw.TALLOW : Draw.ASH);
-            Draw.fitted(r.type.label, SIDE + 17, y + 5, SIDE_W - 36, .95f, on ? Draw.BRASS : Draw.TALLOW);
-            if (r.reward != RewardType.NONE) RoomMap.reward(r, SIDE + SIDE_W - 17, y + 2, 13);
-            y += 18;
+            if (on) Draw.rect(SIDE - 3, y, SIDE_W + 3, ROW - 1, Draw.argb(Draw.STONE, .9f));
+            if (on) Draw.rect(SIDE - 3, y, 2, ROW - 1, 0xFF000000 | Draw.BRASS);
+            Draw.roomMark(r.type, SIDE, y + 5, 12, danger ? Draw.DANGER : on ? Draw.TALLOW : Draw.ASH);
+            List<String> l = Draw.wrap(DoorSigns.whole(r), SIDE_W - (r.reward != RewardType.NONE ? 34 : 18), .85f);
+            for (int i = 0; i < l.size() && i < 2; i++) Draw.text(l.get(i), SIDE + 16, y + (l.size() > 1 ? 2.5f : 7) + i * 9, .85f, on ? Draw.BRASS : Draw.TALLOW, 1);
+            if (r.reward != RewardType.NONE) RoomMap.reward(r, SIDE + SIDE_W - 16, y + 4, 13);
+            y += ROW;
         }
         ways.close(y);
     }

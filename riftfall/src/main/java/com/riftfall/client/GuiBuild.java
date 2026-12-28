@@ -120,7 +120,7 @@ final class GuiBuild extends RunPage {
                 if (!over || on) continue;
                 List<String> t = new ArrayList<String>(Arrays.asList(p.godName + ", " + p.epithet, p.trade));
                 t.add(n == 0 ? "Has not taken to you yet." : n == 1 ? "One graft." : n + " grafts.");
-                tip(t, p.color);
+                tip(Terms.with(t), p.color);
             }
         if (all == null) {
             Draw.slab(X + 66, 66, 212, 34, .9f);
@@ -334,7 +334,7 @@ final class GuiBuild extends RunPage {
 
     /** Whose it was belongs at the end of this. */
     static List<String> tooltip(Relic r) {
-        return new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text, "\u00a77" + r.story));
+        return Terms.with(new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text, "\u00a77" + r.story)));
     }
 
     static List<String> tooltip(Boon b, int level) {
@@ -344,7 +344,7 @@ final class GuiBuild extends RunPage {
         t.add(b.rarity.label + (b.maxLevel > 1 ? " - level " + level + " of " + b.maxLevel : ""));
         t.add(b.describe(level));
         t.add(who);
-        return t;
+        return Terms.with(t);
     }
 
     @Override

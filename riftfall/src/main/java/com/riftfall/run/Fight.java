@@ -3,6 +3,7 @@ package com.riftfall.run;
 import com.riftfall.Riftfall;
 import com.riftfall.core.Objective;
 import com.riftfall.core.Pact;
+import com.riftfall.core.Prop;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomPlan;
 import com.riftfall.core.RoomType;
@@ -103,10 +104,16 @@ public final class Fight {
         for (int i = 0; i < 60; i++) {
             double x = centerX() + (rand.nextDouble() * 2 - 1) * (room.halfX - 1), z = centerZ() + (rand.nextDouble() * 2 - 1) * (room.halfZ - 1);
             RunPlayer near = run.nearest(x, z, i < 40 ? keepAway : 2);
-            if (near == null && roomy(x, z)) return new double[]{x, z};
+            if (near == null && roomy(x, z) && (i >= 40 || !trapped(x, z))) return new double[]{x, z};
         }
         BlockPos f = run.focusOf(room);
         return new double[]{f.getX() + .5, f.getZ() + .5};
+    }
+
+    /** Close enough to a flytrap to be taken for part of it, or eaten by it on arrival. */
+    private boolean trapped(double x, double z) {
+        for (Prop p : plan.props) if (p.sort == Prop.Sort.FLYTRAP && Math.hypot(centerX() + p.x - x, centerZ() + p.z - z) < 5) return true;
+        return false;
     }
 
     /** Somewhere even a big enemy fits and can walk away from. */
@@ -316,12 +323,14 @@ public final class Fight {
             waves = 1 + run.pacts[Pact.ENDURANCE.ordinal()];
             MobKind k = heavy();
             double[] s = spot(5);
-            arrive(k, s[0], s[1], traits(run.floor() >= 3 ? 2 : 1), true);
+            Set<EliteTrait> t = traits(run.floor() >= 3 ? 2 : 1);
+            arrive(k, s[0], s[1], t, true);
             wave(.6f);
             wave = 1;
-            run.announce("Elite", "", RoomType.ELITE.color);
+            run.announce("Elite", rules(t), RoomType.ELITE.color);
             return;
         }
+        String how = room.objective.how;
         switch (room.objective) {
             case ANCHORS:
                 anchorsTotal = anchorsLeft = 3;
@@ -340,7 +349,9 @@ public final class Fight {
                 break;
             case BOUNTY: {
                 double[] s = spot(6);
-                arrive(heavy(), s[0], s[1], traits(run.floor() >= 2 ? 2 : 1), true);
+                Set<EliteTrait> t = traits(run.floor() >= 2 ? 2 : 1);
+                arrive(heavy(), s[0], s[1], t, true);
+                how += "\n" + rules(t);
                 wave(.8f);
                 break;
             }
@@ -361,7 +372,15 @@ public final class Fight {
                     }
                 });
         wave = 1;
-        run.announce(room.objective.label, "", RoomType.COMBAT.color);
+        // Only a change of rules is worth writing across the enemies.
+        if (room.objective != Objective.SLAY) run.announce(room.objective.label, how, RoomType.COMBAT.color);
+    }
+
+    /** What is different about this one, a line for each: the moment before it arrives is the only one there is to read in. */
+    private static String rules(Set<EliteTrait> l) {
+        StringBuilder s = new StringBuilder();
+        for (EliteTrait t : l) s.append(s.length() == 0 ? "" : "\n").append(t.label).append(": ").append(t.rule);
+        return s.toString();
     }
 
     private MobKind heavy() {
@@ -441,13 +460,17 @@ public final class Fight {
 
     String objectiveText() {
         if (room.type == RoomType.BOSS) return "";
-        if (room.type == RoomType.ELITE) return "Kill the elite  -  " + count() + " left";
+        if (room.type == RoomType.ELITE) return "Kill the elite  -  " + left();
         switch (room.objective) {
             case SURVIVE: return "Hold on until closing time  -  " + Math.max(0, (SURVIVE_TICKS - timer + 19) / 20) + "s";
             case ANCHORS: return "Silence the loudspeakers  -  " + anchorsLeft + " left";
             case BOUNTY: return "Kill the marked champion";
-            default: return "Wave " + wave + " of " + waves + "  -  " + count() + " left";
+            default: return "Wave " + wave + " of " + waves + "  -  " + left();
         }
+    }
+
+    private String left() {
+        return count() == 0 && wave < waves ? "more are coming" : count() + " left";
     }
 
     float progress() {

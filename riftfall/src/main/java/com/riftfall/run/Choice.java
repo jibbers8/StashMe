@@ -21,7 +21,7 @@ final class Choice {
         int level, levels;
         /** What it does for the build it is offered to. */
         final List<String> with = new ArrayList<String>();
-        String missing = "", opens = "", story = "";
+        String missing = "", opens = "", story = "", swap = "";
         String title;
         String tag = "";
         int color = 0xFFFFFF;
@@ -97,6 +97,7 @@ final class Choice {
             }
             if (!with.isEmpty()) t.setTag("with", Profile.strings(with));
             if (!missing.isEmpty()) t.setString("missing", missing);
+            if (!swap.isEmpty()) t.setString("swap", swap);
             if (!opens.isEmpty()) t.setString("opens", opens);
             if (!story.isEmpty()) t.setString("story", story);
             t.setString("title", title);
@@ -116,6 +117,8 @@ final class Choice {
     final String sub;
     final int color;
     boolean closable = true;
+    /** What it is called to walk away from it. */
+    String shut = "Leave it";
     final List<Card> cards = new ArrayList<Card>();
     final List<Card> footer = new ArrayList<Card>();
 
@@ -151,6 +154,7 @@ final class Choice {
         t.setString("sub", sub);
         t.setInteger("color", color);
         t.setBoolean("closable", closable);
+        t.setString("shut", shut);
         NBTTagList a = new NBTTagList(), b = new NBTTagList();
         for (Card c : cards) a.appendTag(c.write());
         for (Card c : footer) b.appendTag(c.write());

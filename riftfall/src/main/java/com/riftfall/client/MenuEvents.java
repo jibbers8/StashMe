@@ -106,6 +106,7 @@ public final class MenuEvents {
         if (!(mc.currentScreen instanceof GuiJoining)) cut = null;
         Flow.tick(mc);
         Curtain.tick(mc);
+        if (!mc.isGamePaused()) Hud.tick(mc);
         Hints.tick(mc);
     }
 
@@ -132,6 +133,7 @@ public final class MenuEvents {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL || covered()) return;
         Hints.draw(mc, e.resolution);
         Staff.draw(mc, e.resolution);
+        if (!ClientState.inHub()) Prompt.draw(mc, e.resolution);
     }
 
     // ---- Minecraft's title, for those who keep it

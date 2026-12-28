@@ -8,6 +8,7 @@ import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Weapon;
 import com.riftfall.core.WeaponType;
+import com.riftfall.core.Words;
 
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -102,6 +103,7 @@ public class ItemRiftWeapon extends Item {
         tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage, " + type.tempo().toLowerCase());
         for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.describe());
         tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
+        if (Words.timed(type)) tip.add(EnumChatFormatting.GRAY + "Click again as each blow ends: +20%.");
         tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
         tip.add(EnumChatFormatting.GRAY + type.trait);
     }

@@ -11,16 +11,29 @@ public final class City {
     public static final int VOICE = 0xBFD9A8;
 
     private static final String[] FLOORS = {"The Sun Terraces", "The Residences", "The Food Hall", "The Line", "The Park", "The Hive", "The Nursery", "The Works", "The Core"};
-    private static final String[] ARRIVALS = {
-            "Good morning! Everything here is for you. Please do not touch it.",
-            "Your flat is ready. The last tenant is still part of it.",
-            "Lunch is served. Please form a line, and then a portion.",
-            "The next tram is delayed by a person on the track. It is you.",
-            "Pests have been seen in the park. Two legs, no leaves.",
-            "We asked everybody what to do about you. Everybody agreed.",
-            "We have grown another %s. This one listens.",
-            "The pumps have matched your heartbeat, %s. Try not to run.",
-            "Nobody ever told us to stop, %s. You could just not mention it.",
+    /** Several for each of the first floors, which are seen the most. They are told in order, so the later ones know that you have been before. */
+    private static final String[][] ARRIVALS = {
+            {"Good morning! Everything here is for you. Please do not touch it.",
+             "Good morning! Have we met? The mat says we have met.",
+             "You again. We had only just finished watering you.",
+             "Welcome back, %s. Your last one came up lovely.",
+             "The terraces are open. So is everything growing on them.",
+             "We have kept the lift warm, %s. It asked us to."},
+            {"Your flat is ready. The last tenant is still part of it.",
+             "Residents are reminded that the walls are also residents.",
+             "Your neighbours have voted, %s. You are staying."},
+            {"Lunch is served. Please form a line, and then a portion.",
+             "Today's special is whoever is reading this sign.",
+             "You left without finishing, %s. So did it."},
+            {"The next tram is delayed by a person on the track. It is you.",
+             "Please mind the gap. It has started to mind you."},
+            {"Pests have been seen in the park. Two legs, no leaves.",
+             "Do keep to the path, %s. It has been moved for you."},
+            {"We asked everybody what to do about you. Everybody agreed.",
+             "Everybody here has the same idea, %s. It is about you."},
+            {"We have grown another %s. This one listens."},
+            {"The pumps have matched your heartbeat, %s. Try not to run."},
+            {"Nobody ever told us to stop, %s. You could just not mention it."},
     };
     private static final String[] AGAIN = {
             "We grew you some more floors, %s. You seemed to like them.",
@@ -69,9 +82,12 @@ public final class City {
         return FLOORS[floor % FLOORS.length] + (floor < FLOORS.length ? "" : " +" + (floor - FLOORS.length + 1));
     }
 
-    /** Said over the public address as a party arrives. */
-    public static String arrival(int floor, String name) {
-        return to(floor < ARRIVALS.length ? ARRIVALS[floor] : AGAIN[(floor - ARRIVALS.length) % AGAIN.length], name);
+    /** Said over the public address as a party arrives. shifts is how often this one has been down before. */
+    public static String arrival(int floor, String name, int shifts) {
+        String[] s = floor < ARRIVALS.length ? ARRIVALS[floor] : AGAIN;
+        // Once they have all been heard the first is left out: nobody is new twice.
+        int n = floor >= ARRIVALS.length ? (floor - ARRIVALS.length) % s.length : shifts < s.length || s.length == 1 ? Math.min(shifts, s.length - 1) : 1 + (shifts - 1) % (s.length - 1);
+        return to(s[n], name);
     }
 
     /** What is written over three cuttings when no one system is offering them. */

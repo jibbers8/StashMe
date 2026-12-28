@@ -29,6 +29,7 @@ public final class ClientEvents {
         if (!mc.isGamePaused()) {
             ClientState.tick++;
             WorldFx.tick(mc);
+            Prompt.tick(mc);
         }
         if (ClientState.state != null && mc.thePlayer != null) Hud.holdWeapon(mc);
         Keys.poll(mc);
@@ -50,6 +51,10 @@ public final class ClientEvents {
             case EXPERIENCE:
             case BOSSHEALTH:
                 e.setCanceled(true);
+                break;
+            case CROSSHAIRS:
+                // Nothing left to aim at, and it is words that are in the middle.
+                if (ClientState.state != null && ClientState.state.fell) e.setCanceled(true);
                 break;
             case CHAT:
                 // Clear of the skills, which reach further left than the hotbar did.
