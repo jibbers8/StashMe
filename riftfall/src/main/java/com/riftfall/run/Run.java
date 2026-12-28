@@ -588,7 +588,7 @@ public final class Run {
                 world().spawnParticle(EnumParticleTypes.CRIT_MAGIC, c.getX() + .5 + Room.DX[d] * r.halfX, floorY() + 1.5, c.getZ() + .5 + Room.DZ[d] * r.halfZ, 4, .5, .5, .5, .05);
         if (r == here || r.type == RoomType.SECRET && fight == null || p.downed) return;
         if (fight != null || behind.contains(r)) pullIn(p);
-        else if (toBuild.isEmpty() && dx < r.halfX - 1.2 && dz < r.halfZ - 1.2) enter(r, p);
+        else if (toBuild.isEmpty() && dx < r.halfX - 2 && dz < r.halfZ - 2) enter(r, p);
     }
 
     /** For testing: puts everybody in the room before the boss. */
@@ -605,6 +605,19 @@ public final class Run {
         gates(r, true);
         ahead();
         for (RunPlayer p : present()) pullIn(p);
+        syncMap();
+    }
+
+    /** For whoever is wedged somewhere: back to the door they came in by, and every way on opened again. */
+    void unstick(RunPlayer p) {
+        if (ended || finishing != null || p.downed || !p.present()) return;
+        if (fight == null && here.cleared && toBuild.isEmpty()) unlock();
+        if (here != layout.start()) pullIn(p);
+        else {
+            BlockPos c = centerOf(here);
+            double x = c.getX() + .5 + plan(here).focusX, z = c.getZ() + .5 + plan(here).focusZ;
+            RiftTeleporter.move(p.entity(), x, floorY(x, z), z, p.entity().rotationYaw, 0);
+        }
         syncMap();
     }
 

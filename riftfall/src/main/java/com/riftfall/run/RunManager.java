@@ -443,6 +443,11 @@ public final class RunManager {
 
     private static void action(EntityPlayerMP p, NBTTagCompound t) {
         String a = t.getString("a");
+        if (a.equals("unstick")) {
+            RunPlayer rp = find(p);
+            if (rp != null) rp.run.unstick(rp);
+            return;
+        }
         if (a.equals("abandon")) {
             // Always allowed: the rest of a party may never have opened a menu.
             RunPlayer rp = find(p);

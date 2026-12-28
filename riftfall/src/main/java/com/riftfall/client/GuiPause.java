@@ -14,13 +14,13 @@ final class GuiPause extends Page {
 
     private abstract static class Line extends Btn {
         Line(int i, String label, int color) {
-            super(X, 76 + i * 25, WIDE, 21, label, color);
+            super(X, 76 + i * 21, WIDE, 18, label, color);
         }
     }
 
     @Override
     void arrange() {
-        btns.add(new Main(X, 74, WIDE, 23, "Back to it", null) {
+        btns.add(new Main(X, 70, WIDE, 23, "Back to it", null) {
             @Override
             void press() {
                 GuiPause.this.back();
@@ -40,13 +40,20 @@ final class GuiPause extends Page {
                 mc.displayGuiScreen(new GuiOptions(GuiPause.this, mc.gameSettings));
             }
         });
-        btns.add(new Line(3, "Give up", Draw.DANGER) {
+        btns.add(new Line(3, "I'm stuck", Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                mc.displayGuiScreen(null);
+                Flow.act("unstick", 0, 0, "");
+            }
+        });
+        btns.add(new Line(4, "Give up", Draw.DANGER) {
             @Override
             void press() {
                 giveUp();
             }
         });
-        btns.add(new Line(4, mc.isIntegratedServerRunning() ? "Save and quit" : "Leave", Draw.BRONZE_LIGHT) {
+        btns.add(new Line(5, mc.isIntegratedServerRunning() ? "Save and quit" : "Leave", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
                 quit();

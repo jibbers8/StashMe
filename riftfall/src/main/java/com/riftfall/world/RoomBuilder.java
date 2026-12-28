@@ -247,14 +247,18 @@ public final class RoomBuilder {
         }
     }
 
-    /** From this room's door to the edge of its cell, where the neighbour's half meets it two blocks down and dead centre. */
+    /** From this room's door to the edge of its cell, where the neighbour's half meets it a block or two down and dead centre. */
     private void passage(int d) {
         int from = (Room.DX[d] != 0 ? room.halfX : room.halfZ) + 2;
         double sway = rand.nextDouble() * 6;
+        // The city only has half steps, so it goes down by one where the others go by two.
+        int deep = pal.city() ? 1 : 2;
         for (int i = from; i <= HALF; i++) {
             // Cells are even-sized, so only the positive side owns the shared boundary plane.
             if (i == HALF && (Room.DX[d] > 0 || Room.DZ[d] > 0)) continue;
-            int drop = Math.min(2, i - from), free = Math.min(i - from, HALF - i);
+            int drop = Math.min(deep, i - from), free = Math.min(i - from, HALF - i);
+            // Some rooms have walls thick enough to reach out here, and would stand right across it.
+            for (int s = -DOOR; s <= DOOR; s++) for (int y = 0; y < 5; y++) along(d, i, s, y - drop, RoomPlan.AIR);
             switch (pal) {
                 case UNDERCROFT: crack(d, i, drop, free, sway, i > from + 3); break;
                 case CASTING_FLOOR: flue(d, i, drop); break;
@@ -262,7 +266,7 @@ public final class RoomBuilder {
                 default: bridge(d, i, drop, free);
             }
             // Down from the sill by steps rather than ledges.
-            if (i > from && i <= from + 2) for (int s = -1; s <= 1; s++) along(d, i, s, -drop, (pal == Palette.BELFRY || pal.city() ? RoomPlan.OAK_STEP : RoomPlan.STEP) + (d + 2 & 3));
+            if (i > from && i <= from + deep) for (int s = -1; s <= 1; s++) along(d, i, s, -drop, (pal == Palette.BELFRY || pal.city() ? RoomPlan.OAK_STEP : RoomPlan.STEP) + (d + 2 & 3));
         }
     }
 
