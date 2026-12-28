@@ -56,6 +56,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case RESIDENTS: return new Residents();
             case GROUNDSKEEPER: return new Groundskeeper();
             case FORGEMASTER: return new Bosses.Queen();
+            case PUMP: return new Pump();
             case SOVEREIGN: return new Bosses.Caretaker();
             case SWAN: return new Swan();
             case MATRON: return new Matron();

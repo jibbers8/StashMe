@@ -57,6 +57,7 @@ public final class MobFx {
             case GRAVEWARDEN: return of(OWN + "boss.chef.say", OWN + "boss.chef.hurt", OWN + "boss.chef.roar", OWN + "mob.grind", OWN + "boss.rumble");
             case RESIDENTS: return of(OWN + "boss.res.say", OWN + "boss.res.hurt", OWN + "boss.res.aye", OWN + "boss.res.hand", OWN + "boss.rumble");
             case FORGEMASTER: return of(OWN + "boss.queen.say", OWN + "boss.queen.hurt", OWN + "boss.queen.scream", OWN + "mob.claws", OWN + "boss.rumble");
+            case PUMP: return of(OWN + "boss.pump.say", OWN + "boss.pump.hurt", OWN + "boss.pump.stop", null, OWN + "boss.rumble");
             case SWAN: return of(OWN + "boss.swan.hiss", OWN + "boss.swan.hurt", OWN + "boss.swan.cry", OWN + "boss.swan.paddle", OWN + "boss.swan.water");
             case MATRON: return of(OWN + "boss.matron.coo", OWN + "boss.matron.hurt", OWN + "boss.matron.hush", OWN + "boss.matron.castor", OWN + "boss.matron.tune");
             case GROUNDSKEEPER: return of(OWN + "boss.keep.say", OWN + "boss.keep.hurt", OWN + "boss.keep.stall", OWN + "boss.keep.idle", OWN + "boss.rumble");
@@ -163,6 +164,10 @@ public final class MobFx {
                 if (r.nextInt(3) == 0) chips(e, r, Blocks.stone, h * r.nextDouble(), 3.6, .02);
                 if (e.move() == 1 && wind) for (int i = 0; i < 6; i++) chips(e, r, Blocks.stone, .2, 4, .4);
                 break;
+            case PUMP:
+                // Every joint of it leaks a little.
+                if (r.nextInt(5) == 0) puff(e, r, EnumParticleTypes.CLOUD, 1 + 6 * r.nextDouble(), 0, 5.4, .02);
+                break;
             case SWAN:
                 // It brings its own water, and leaves some of it behind.
                 if (r.nextInt(3) == 0) puff(e, r, EnumParticleTypes.WATER_WAKE, .15, 0, w * 1.6, .02);
@@ -234,6 +239,10 @@ public final class MobFx {
                 break;
             case SOVEREIGN:
                 if (t < .08f || t > .4f && t < .84f) for (int i = 0; i < 7; i++) chips(e, r, Blocks.stone, .1, 5.4, .45);
+                break;
+            case PUMP:
+                if (t < .5f) for (int i = 0; i < 6; i++) chips(e, r, i % 3 == 0 ? Blocks.iron_block : Blocks.stone, .1, 5.6, .35);
+                else if (t > .72f && t < .8f) puff(e, r, EnumParticleTypes.CLOUD, 3, 0, 5, .12);
                 break;
             case SWAN:
                 if (t > .12f && t < .55f) for (int i = 0; i < 14; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .2, 0, 4, .3);
@@ -326,6 +335,7 @@ public final class MobFx {
             case SOVEREIGN: return Blocks.stone;
             case FORGE_GOLEM: return Blocks.leaves2;
             case GROUNDSKEEPER: return Blocks.leaves;
+            case PUMP: return Blocks.netherrack;
             case HUSK:
             case CULTIST:
             case HERALD:

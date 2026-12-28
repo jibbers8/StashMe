@@ -10,7 +10,9 @@ public final class Shape {
         /** Every other lane of the floor, and every other square of it. One edge of a marked one runs through x, z. */
         STRIPES, CHECKS,
         /** Part of a ring. */
-        ARC
+        ARC,
+        /** Every other eighth of the floor, going round, and every other ring of that, going out. Yaw is one edge of a marked eighth. */
+        GAUGE
     }
 
     /** Half of what an arc turns through, in degrees. Longer bends are several of them end to end. */
@@ -64,6 +66,16 @@ public final class Shape {
         return new Shape(Type.CHECKS, x, z, (float) wide, (float) reach, yaw);
     }
 
+    public static Shape gauge(double x, double z, float yaw, double wide, double reach) {
+        return new Shape(Type.GAUGE, x, z, (float) wide, (float) reach, yaw);
+    }
+
+    /** How far inside a marked piece of a gauge something this far from the middle of it is. The innermost ring ends a quarter of the way along. */
+    public static double gauge(double dx, double dz, double wide, double yaw) {
+        double dist = Math.sqrt(dx * dx + dz * dz), round = Math.toDegrees(Math.atan2(-dx, dz)) - yaw;
+        return square(lane(dist - wide / 4, wide), Math.toRadians(lane(round, 45)) * dist);
+    }
+
     /** How far inside a marked lane something this far across is, and less than nothing in the ones between. */
     public static double lane(double across, double wide) {
         double m = across % (wide * 2);
@@ -98,6 +110,8 @@ public final class Shape {
                 return lane(dx * fz - dz * fx, a) >= 0;
             case CHECKS:
                 return square(lane(dx * fz - dz * fx, a), lane(dx * fx + dz * fz, a)) >= 0;
+            case GAUGE:
+                return gauge(dx, dz, a, yaw) >= 0;
             default: {
                 if (dist > a) return false;
                 if (dist < .01) return true;
