@@ -722,7 +722,7 @@ public class CoreTest {
     @Test
     public void enemiesTakeTurns() {
         assertEquals(2, Scaling.attackers(0, 1));
-        assertEquals(4, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));
+        assertEquals(5, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));
         assertEquals(3, Scaling.attackers(0, 2));
         int[] filed = NO_PACTS.clone();
         filed[Pact.FEROCITY.ordinal()] = 2;
@@ -834,7 +834,7 @@ public class CoreTest {
 
     @Test
     public void bossesHitHarderTheDeeperTheyAre() {
-        assertTrue(Scaling.bossDamage(0) < .7f);
+        assertTrue(Scaling.bossDamage(0) < 1);
         for (int f = 1; f < 9; f++) assertTrue(Scaling.bossDamage(f) > Scaling.bossDamage(f - 1));
     }
 

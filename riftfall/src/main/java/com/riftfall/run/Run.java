@@ -35,8 +35,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
 
 import java.util.ArrayDeque;
@@ -703,8 +705,57 @@ public final class Run {
         for (Task t : due) if (t.fight == null || !t.fight.over) t.action.run();
     }
 
+    /** Nothing suffocates in here, so somebody shut up in stone would stand there for ever with a fight going on outside. */
+    private static final int BURIED = 10;
+
+    /** Whether both halves of a body are inside something. Leaning into a table does not count, and can be walked out of. */
+    private boolean buried(EntityPlayerMP e) {
+        for (double h = .3; h < 1.8; h += .6) if (open(e, e.posX, e.posY + h, e.posZ)) return false;
+        return true;
+    }
+
+    private boolean open(EntityPlayerMP e, double x, double y, double z) {
+        return world().getCollidingBoundingBoxes(e, new AxisAlignedBB(x - .05, y, z - .05, x + .05, y + .05, z + .05)).isEmpty();
+    }
+
+    /** Whether somebody can be put down here: inside a room, on dry floor, with nothing in the way. */
+    private boolean stands(EntityPlayerMP e, double x, double z) {
+        Room r = roomAt(x, z);
+        if (r == null || fight != null && r != here) return false;
+        BlockPos c = centerOf(r);
+        int dx = (int) Math.floor(x) - c.getX(), dz = (int) Math.floor(z) - c.getZ();
+        return Math.abs(dx) < r.halfX && Math.abs(dz) < r.halfZ && plan(r).walkable(dx, dz) && open(e, x, floorY(x, z) + .6, z) && open(e, x, floorY(x, z) + 1.5, z);
+    }
+
+    /** Where to put somebody who meant to land there: the nearest floor to it on the way back to where they are, and if there is none, where they are. */
+    Vec3 footing(EntityPlayerMP e, double x, double z) {
+        double dx = e.posX - x, dz = e.posZ - z, far = Math.sqrt(dx * dx + dz * dz);
+        for (double d = 0; d < far; d += .5) {
+            double nx = x + dx / far * d, nz = z + dz / far * d;
+            if (stands(e, nx, nz)) return new Vec3(nx, floorY(nx, nz), nz);
+        }
+        return new Vec3(e.posX, e.posY, e.posZ);
+    }
+
+    /** Out of the stone, to the nearest floor there is. */
+    private void digOut(RunPlayer p) {
+        EntityPlayerMP e = p.entity();
+        p.buried = 0;
+        for (double d = 1; d < 12; d += .5)
+            for (int i = 0; i < 16; i++) {
+                double x = e.posX + Math.cos(i * Math.PI / 8) * d, z = e.posZ + Math.sin(i * Math.PI / 8) * d;
+                if (!stands(e, x, z)) continue;
+                RiftTeleporter.move(e, x, floorY(x, z), z, e.rotationYaw, e.rotationPitch);
+                p.invuln = Math.max(p.invuln, 10);
+                return;
+            }
+        pullIn(p);
+    }
+
     private void track(RunPlayer p) {
         EntityPlayerMP e = p.entity();
+        p.buried = practice || p.downed || !buried(e) ? 0 : p.buried + 1;
+        if (p.buried >= BURIED) digOut(p);
         Room r = roomAt(e.posX, e.posZ);
         if (e.posY < RoomBuilder.Y - 11 || r == null) {
             double[] at = entrance(here);
@@ -767,6 +818,12 @@ public final class Run {
             RiftTeleporter.move(p.entity(), x, floorY(x, z), z, p.entity().rotationYaw, 0);
         }
         syncMap();
+    }
+
+    /** Nobody has been able to get at anybody for a long while, wherever the enemies were put. Whoever is left goes back to the way in. */
+    void gather() {
+        for (RunPlayer p : fighters()) pullIn(p);
+        announce("", "There you are. We had lost sight of you.", City.VOICE);
     }
 
     /** To where everybody came in, and looking at the trouble. */

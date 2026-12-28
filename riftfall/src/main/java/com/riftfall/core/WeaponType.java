@@ -16,7 +16,7 @@ public enum WeaponType {
             "Sweep, sweep, full turn", "Throw it. It cuts on the way out and the way back.",
             blow(Form.ARC, 7, 16, 1, 3.6, 75, .4, 0, .1, .6), blow(Form.ARC, 7, 16, 1, 3.6, 75, .4, 0, .1, .6),
             blow(Form.SPIN, 9, 22, 1.3, 3.8, 0, .7, .1, 0, .75)),
-    GALEBOW("Squeegee Bow", Kind.BOW, 8.3f, 10f, 12, "Cradle, rope and squeegee. The moment it is full is the moment to let go.",
+    GALEBOW("Squeegee Bow", Kind.BOW, 9.3f, 10f, 12, "Cradle, rope and squeegee. The moment it is full is the moment to let go.",
             "Beat back whatever is in front", "Hold to draw. Loose just as it fills for a clean, piercing shot.",
             blow(Form.ARC, 5, 16, .5, 2.8, 60, 1.1, .15, 0, .4)),
     TWIN_FANGS("Surgical Shears", Kind.MELEE, 4.2f, 6f, 9, "One in each hand, very short and very fast. +10% crit chance.",

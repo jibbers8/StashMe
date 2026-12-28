@@ -54,6 +54,9 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public boolean noSplit;
     /** The other one of Your Replacement: worth nothing, and gone at a touch. */
     public boolean hollow;
+    /** Kept by the fight: ticks since anybody was near it or hit it, ticks since anybody hit it, and what it had left then. */
+    public int apart, unhurt;
+    public float lastLeft;
     /** Ticks left of the entrance. Kept on both sides. */
     public int arriving;
     /** Ticks left of being spurred on by a loudspeaker. */
@@ -334,6 +337,10 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (frozenTicks > 0) frozenTicks--;
         if (stunTicks > 0) stunTicks--;
         if (hexTicks > 0) hexTicks--;
+        // Something that cannot move is never asked what it wants to do, see isMovementBlocked. But whatever it was at is off, and a loudspeaker still wants to.
+        if (brain == null || fight == null) return;
+        if (frozenTicks > 0 || stunTicks > 0) brain.interrupted();
+        else if (kind == MobKind.ANCHOR && arriving <= 0) brain.tick();
     }
 
     @Override
@@ -344,7 +351,6 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (frozenTicks > 0 || stunTicks > 0) {
             getNavigator().clearPathEntity();
             motionX = motionZ = 0;
-            brain.interrupted();
             return;
         }
         if (arriving > 0 || stepping > 0) {

@@ -43,22 +43,31 @@ public final class Scaling {
 
     public static float mobDamage(int floor, int[] pacts) {
         // By the fourth floor everyone can mend, so from there on a mistake has to cost more to cost anything.
-        return 1f + .12f * floor + .05f * Math.max(0, floor - FLOORS_PER_ACT + 1);
+        // The last act is met with a build that has come together, and what does not hurt by then is not there.
+        return 1.4f + .1f * floor + .16f * Math.max(0, floor - FLOORS_PER_ACT + 1) + .03f * Math.max(0, floor - 2 * FLOORS_PER_ACT + 1);
     }
+
+    /** The first two rooms there are belong to whoever is still looking for the buttons. */
+    public static float welcome(int floor, int depth) {
+        return floor == 0 && depth <= 2 ? .72f : 1;
+    }
+
+    /** The most one blow may take, as a share of full health. Nobody who comes to one unhurt is finished by it. */
+    public static final float WORST_BLOW = .6f;
 
     /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */
     public static float bossDamage(int floor) {
-        return floor < FLOORS_PER_ACT ? .65f + .1f * floor : 1f + .15f * Math.min(5, floor - FLOORS_PER_ACT);
+        return floor < FLOORS_PER_ACT ? .9f + .04f * floor : 1f + .13f * Math.min(5, floor - FLOORS_PER_ACT);
     }
 
     /** What seeing off a boss mends, as a share of health. Later builds mend themselves, and with half on top no floor would leave a mark on the next. */
     public static float bossHeal(int floor) {
-        return floor < FLOORS_PER_ACT ? .5f : .35f;
+        return floor < FLOORS_PER_ACT ? .5f : floor < 2 * FLOORS_PER_ACT ? .3f : .2f;
     }
 
     /** The same for the drinking fountain. */
     public static float fountainHeal(int floor) {
-        return floor < FLOORS_PER_ACT ? .45f : .4f;
+        return floor < FLOORS_PER_ACT ? .45f : floor < 2 * FLOORS_PER_ACT ? .35f : .25f;
     }
 
     public static float mobSpeed(int[] pacts) {
@@ -97,7 +106,8 @@ public final class Scaling {
 
     /** How many ordinary enemies may be in the middle of an attack at the same time. */
     public static int attackers(int floor, int partySize) {
-        return 2 + Math.min(2, floor / FLOORS_PER_ACT) + partySize - 1;
+        // They queue politely on the first floor only.
+        return (floor == 0 ? 2 : floor < 2 * FLOORS_PER_ACT ? 3 : 5) + partySize - 1;
     }
 
     /** The same, with one more for each time somebody has complained that they wait. */

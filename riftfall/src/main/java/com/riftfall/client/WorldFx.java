@@ -34,7 +34,7 @@ public final class WorldFx {
     private static final int BEAM_LIFE = 6;
     private static final int MAX_NUMBERS = 90, MAX_TELEGRAPHS = 200, MAX_BEAMS = 60;
 
-    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xF0A030, 0xE9E05B, 0xE8685C, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xB79ADD, Draw.ASH, Draw.BRONZE_LIGHT, 0x8FD0E0, 0x8A8C88};
+    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xF0A030, 0xE9E05B, 0xE8685C, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xB79ADD, Draw.ASH, Draw.BRONZE_LIGHT, 0x8FD0E0, 0xBFC4BC};
 
     private static final class Telegraph {
         boolean round, landed, own;
@@ -119,6 +119,17 @@ public final class WorldFx {
         return false;
     }
 
+    /** How near the next thing to land on this spot is to landing, 0 to 1. Nothing if nothing is. */
+    static float looming(double x, double y, double z, float partial) {
+        float most = 0;
+        for (int i = 0; i < TELEGRAPHS.size(); i++) {
+            Telegraph g = TELEGRAPHS.get(i);
+            if (g.own || g.landed || g.color != Draw.DANGER || Math.abs(g.y - y) > 3 || !g.shape.contains(x, z)) continue;
+            most = Math.max(most, .25f + .75f * Draw.clamp((ClientState.tick - g.start + partial) / g.ticks, 0, 1));
+        }
+        return most;
+    }
+
     static void number(NBTTagCompound t) {
         int c = t.getInteger("c");
         float v = Math.abs(t.getFloat("v"));
@@ -143,7 +154,7 @@ public final class WorldFx {
             float age = ClientState.tick - n.start;
             if (dx * dx + dz * dz > 2.6 || dy * dy > 4) continue;
             // Small change is added up, or a Burn on five enemies would hide all five of them.
-            if (n.style == c && c != 1 && c < 5 && c != 0 && age < 14 || n.style == 0 && c == 0 && age < 3) {
+            if (n.style == c && (c != 1 && c < 5 && c != 0 || c == 11) && age < 14 || n.style == 0 && c == 0 && age < 3) {
                 n.value += v;
                 n.text = text(c, n.value);
                 n.start = ClientState.tick;
@@ -178,6 +189,8 @@ public final class WorldFx {
             case 8: return "Dodged";
             case 9: return "+" + v;
             case 10: return "Blocked";
+            // Grey by itself says nothing about where the rest of the blow went.
+            case 11: return "Only " + v;
             default: return v;
         }
     }

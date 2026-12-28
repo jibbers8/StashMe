@@ -5,6 +5,7 @@ import com.riftfall.core.Boons;
 import com.riftfall.core.Fx;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.core.WeaponType;
@@ -489,6 +490,7 @@ public final class Combat {
         if (p.arms.landing()) amount *= .75f;
         if (src instanceof RiftDamage && src.getEntity() != null) p.hurtBy(src.getEntity());
         amount = p.fx.incoming(src, amount); // hook: Effects
+        if (src instanceof RiftDamage) amount = Math.min(amount, e.getMaxHealth() * Scaling.WORST_BLOW);
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
         p.blame = blame(src);
         p.blameFor = amount;

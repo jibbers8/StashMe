@@ -85,6 +85,8 @@ public class MobBrain {
             return;
         }
         facing = null;
+        // Nothing stays out of sight, where it cannot be hit, once it is done with what it went there for.
+        if (!mob.kind.boss()) aloft = false;
         if (down > 0) {
             down--;
             stop();
@@ -288,11 +290,15 @@ public class MobBrain {
         if (p.attackEntityFrom(new RiftDamage(mob, ranged), amount) && mob.traits.contains(EliteTrait.VAMPIRIC)) mob.heal(mob.getMaxHealth() * .08f);
     }
 
+    /** How long something that keeps its distance has to go without a scratch before it stops keeping it. */
+    private static final int BOLD = 300;
+
     /** Hold a distance band: back off when close, approach when far or out of sight. */
     protected void kite(EntityPlayerMP p, double dist, double near, double far) {
         if (--repath > 0) return;
         repath = 8 + rand.nextInt(8);
-        if (dist < near) {
+        // Left alone for long enough it stops backing off, or whoever wades after it never gets there.
+        if (dist < near && mob.unhurt < BOLD) {
             double dx = mob.posX - p.posX, dz = mob.posZ - p.posZ, len = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             double side = rand.nextBoolean() ? 2.5 : -2.5;
             double x = mob.posX + dx / len * 5 - dz / len * side, z = mob.posZ + dz / len * 5 + dx / len * side;
@@ -576,7 +582,8 @@ public class MobBrain {
     /** Red, amber, green, each where you were going to be. */
     private void crossing(EntityPlayerMP p, double dist) {
         kite(p, dist, 7, 14);
-        if (cooldown > 0 || dist > 18) return;
+        // Whoever is marked can see who by. It walks until they do.
+        if (cooldown > 0 || dist > 18 || !mob.canEntityBeSeen(p)) return;
         cooldown = 115 + rand.nextInt(35);
         begin(1, 46);
         faceTarget(p);

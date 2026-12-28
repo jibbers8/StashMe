@@ -17,6 +17,8 @@ import com.riftfall.entity.MobFx;
 import com.riftfall.entity.MobKind;
 import com.riftfall.world.RoomBuilder;
 
+import net.minecraft.pathfinding.PathEntity;
+import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumParticleTypes;
 
@@ -54,6 +56,10 @@ public final class Fight {
     private static final int IDLE_TICKS = 240;
     /** How long the thing that has to be broken may go without a scratch. */
     private static final int AIMLESS_TICKS = 900;
+    /** How long one enemy may go with nobody near it and nobody hitting it: when there is no way between it and anybody, and at the most. */
+    private static final int CUT_OFF = 160, FORGOTTEN = 500;
+    /** After this many of those quiet spells one on the other it is not the enemies who are in the wrong place. */
+    private static final int SPELLS = 3;
     private int idle, aimless;
     private float lastTotal, lastGoals;
     private EntityRiftMob key;
@@ -174,19 +180,54 @@ public final class Fight {
         if (run.fighters().isEmpty()) return;
         boolean all = idle > 0 && idle % IDLE_TICKS == 0, aim = aimless > 0 && aimless % AIMLESS_TICKS == 0;
         if (all && mobs.isEmpty()) arriving = 0;
+        if (all && idle % (SPELLS * IDLE_TICKS) == 0) run.gather();
         if (!all && !aim) return;
         for (EntityRiftMob m : mobs) {
             if (m.kind.boss() || m.arriving > 0) continue;
             // A bell stays where it hangs unless it really cannot be reached.
             if (!(aim && goal(m)) && !(all && m.kind != MobKind.ANCHOR)) continue;
-            RunPlayer near = run.nearest(m.posX, m.posZ, 200);
-            if (near == null) return;
-            double[] at = beside(near.entity().posX, near.entity().posY, near.entity().posZ);
-            m.getNavigator().clearPathEntity();
-            m.motionX = m.motionY = m.motionZ = 0;
-            m.setPositionAndUpdate(at[0], floorY(at[0], at[1]), at[1]);
-            m.arriving = m.kind.arrive;
+            bring(m);
         }
+    }
+
+    /** A second entrance, a few paces from whoever is nearest. */
+    private void bring(EntityRiftMob m) {
+        RunPlayer near = run.nearest(m.posX, m.posZ, 200);
+        if (near == null) return;
+        double[] at = beside(near.entity().posX, near.entity().posY, near.entity().posZ);
+        m.getNavigator().clearPathEntity();
+        m.motionX = m.motionY = m.motionZ = 0;
+        m.setPositionAndUpdate(at[0], floorY(at[0], at[1]), at[1]);
+        m.arriving = m.kind.arrive;
+        m.apart = 0;
+    }
+
+    /**
+     * The same for one by itself, whatever the rest are up to. Something that shoots from a ledge nobody can climb would keep the
+     * whole room from ever being quiet, and the room from ever being won.
+     */
+    private void strays() {
+        if (timer % 10 != 0) return;
+        for (EntityRiftMob m : mobs) {
+            if (m.kind.boss() || m.kind == MobKind.ANCHOR || m.arriving > 0 || m.brain == null || m.brain.aloft) continue;
+            float left = m.getHealth() + m.shield;
+            boolean met = left < m.lastLeft - .01f;
+            m.lastLeft = left;
+            m.unhurt = met ? 0 : m.unhurt + 10;
+            for (RunPlayer p : run.fighters()) met |= p.entity().getDistanceToEntity(m) < 5 && m.canEntityBeSeen(p.entity());
+            m.apart = met ? 0 : m.apart + 10;
+            if (m.apart >= FORGOTTEN || m.apart >= CUT_OFF && m.apart % 40 == 0 && m.brain.windup <= 0 && !m.brain.rushing() && cutOff(m)) bring(m);
+        }
+    }
+
+    /** Whether there is no way on foot from here to whoever is nearest. */
+    private boolean cutOff(EntityRiftMob m) {
+        RunPlayer p = run.nearest(m.posX, m.posZ, 200);
+        // Somebody in the air is not anywhere yet.
+        if (p == null || !p.entity().onGround || !m.onGround) return false;
+        PathEntity way = m.getNavigator().getPathToEntityLiving(p.entity());
+        PathPoint end = way == null ? null : way.getFinalPathPoint();
+        return end == null || Math.hypot(end.xCoord + .5 - p.entity().posX, end.zCoord + .5 - p.entity().posZ) > 2.5 || Math.abs(end.yCoord - p.entity().posY) > 2;
     }
 
     /** What the room is won by breaking, while other things get in the way. */
@@ -265,7 +306,7 @@ public final class Fight {
         EntityRiftMob m = kind.boss() ? new EntityRiftBoss(run.world()) : new EntityRiftMob(run.world());
         int party = Math.max(1, run.fighters().size());
         float hp = Scaling.mobHealth(run.floor(), party, run.pacts) * (kind.boss() ? Scaling.bossHealth(party) : 1);
-        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : 1), Scaling.mobSpeed(run.pacts));
+        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : Scaling.welcome(run.floor(), room.depth)), Scaling.mobSpeed(run.pacts));
         if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind != MobKind.DUMMY && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
@@ -461,6 +502,7 @@ public final class Fight {
         timer++;
         since++;
         seek();
+        strays();
         admit();
         anchorsLeft = committed = 0;
         for (Iterator<EntityRiftMob> it = mobs.iterator(); it.hasNext(); ) {
