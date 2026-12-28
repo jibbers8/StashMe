@@ -23,7 +23,7 @@ ENAMEL = ramp("#5c5a56", "#98958a", "#c6c2b2", "#e2dece", "#f4f1e4", "#fffef6")
 UNDER = ramp("#1b2022", "#2e3638", "#465052", "#647072")
 MINT = ramp("#12312d", "#1f4d46", "#32705f", "#56977f", "#8fc2a4", "#c9e6cc")
 CHROME = ramp("#1a1e22", "#363d44", "#5d666e", "#8f999f", "#c3cbcc", "#f3f7f2")
-GLOVE = ramp("#4a121c", "#86222f", "#c23b46", "#e8636a", "#f99a94", "#ffd2c4")
+GLOVE = ramp("#5e1826", "#a02c3c", "#d84c58", "#f4767a", "#ffaaa2", "#ffdccf")
 HAIR = ramp("#1c0f12", "#35191d", "#55272a", "#7b3b38", "#a2584c")
 SCREEN = ramp("#040a0a", "#0a1614", "#11231f", "#1b362f")
 LIVE = ramp("#1f6e58", "#46b48c", "#8df0bc", "#e2ffe8")
@@ -45,8 +45,17 @@ def model(f):
 
 # ---------------------------------------------------------------- what she is made of
 
-SHELL = enamel(ENAMEL, .10, UNDER)
-WORN = enamel(ENAMEL, .32, UNDER)
+def china(chip=.1):
+    """Boiled every night since the place opened. Whiter than anything else down here, and worn only where hands go."""
+    def f(s):
+        v = s.shade(.7) + .24 + (s.noise(7) - .5) * .12 + (s.speck(.5, 3) - .5) * .04
+        c = ramp_pick(ENAMEL, v)
+        off = s.noise(3.4, 21) * .75 + s.noise(1.2, 22) * .25 + np.clip(.8 - s.edge, 0, 1) * .3
+        return lay(c, off > 1.08 - chip * .5, ramp_pick(UNDER, v))
+    return draw(f)
+
+
+SHELL, WORN = china(), china(.3)
 RAIL = metal(CHROME, 0, 1.2, .22)
 RUBBER = hide(ramp("#0c0e10", "#1a1f22", "#2c3337", "#434d52"), 0)
 
@@ -66,7 +75,7 @@ def cloth(r=MINT, pleat=2.4, hem=0.):
 def glove():
     """Pink rubber, puffed, with a shine on it."""
     def f(s):
-        v = s.shade(.6) + .24 + (s.noise(3.5) - .5) * .16
+        v = s.shade(.55) + .36 + (s.noise(3.5) - .5) * .16
         c = ramp_pick(GLOVE, v)
         return lay(c, (s.noise(2.4, 5) > .70) & (s.edge > .5), ramp_pick(GLOVE, v + .28))
     return draw(f)
@@ -228,7 +237,7 @@ SHOULDERS = [(7.6, 14, -.6), (8.6, 10.6, -1.4), (7.8, 7, -1.2), (6.4, 15, 3), (7
 
 
 def arm(p, s, n, i):
-    """Shoulder, elbow, and a forearm with two more forearms in it. Built hanging straight down."""
+    """Shoulder, elbow, and a forearm with three more forearms in it. Built hanging straight down."""
     x, y, z = SHOULDERS[i]
     big = 1 if i < 3 else .86
     a = p.part("arm%s%d" % (n, i), (s * x, y, z))
@@ -241,8 +250,10 @@ def arm(p, s, n, i):
     f.lathe(SHELL, (0, 0, 0), [(-1.2, 1.2 * big), (-3, 1.9 * big), (-LOWER + .8, 1.6 * big)], n=8, caps="d")
     f.lathe(enamel(MINT, .2, ENAMEL), (0, 0, 0), [(-LOWER + 2.2, 1.95 * big), (-LOWER + .6, 1.95 * big)], n=8, caps="ud")
     g = f.part("slide%s%d" % (n, i), (0, 0, 0))
-    g.box(RAIL, (0, -LOWER / 2. - .2, 0), (1.7, LOWER - 1, 1.7), axis=1)
-    h = g.part("reach%s%d" % (n, i), (0, 0, 0))
+    g.box(RAIL, (0, -LOWER / 2. - .2, 0), (1.8, LOWER - 1, 1.8), axis=1)
+    m = g.part("mid%s%d" % (n, i), (0, 0, 0))
+    m.box(RAIL, (0, -LOWER / 2. - .3, 0), (1.4, LOWER - .9, 1.4), axis=1)
+    h = m.part("reach%s%d" % (n, i), (0, 0, 0))
     h.box(RAIL, (0, -LOWER / 2. - .4, 0), (1.1, LOWER - .8, 1.1), axis=1)
     hand(h, s, "%s%d" % (n, i), big)
     return a

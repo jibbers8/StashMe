@@ -348,10 +348,10 @@ public final class RunManager {
             case MYSTERY: offer(rp, room, done, "This Help Point has helped you."); break;
             case CACHE: offer(rp, room, done, "This locker is empty."); break;
             case PORTAL:
-                if (room.type == RoomType.BOSS) {
-                    if (isLeader(p.getUniqueID()) || leaderAway(p.getUniqueID(), rp.run)) rp.open(Offers.portal(rp));
-                    else tell(p, "Your party's leader decides here.");
-                } else rp.run.descend();
+                // Under one of the great ones there is also a way home.
+                if (!Scaling.great(rp.run.floor())) rp.run.descend();
+                else if (isLeader(p.getUniqueID()) || leaderAway(p.getUniqueID(), rp.run)) rp.open(Offers.portal(rp));
+                else tell(p, "Your party's leader decides here.");
                 break;
             default:
         }

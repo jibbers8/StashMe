@@ -148,7 +148,7 @@ public final class MatronBrain extends BossBrain {
     private void rounds(EntityPlayerMP p) {
         final int n = phase == 1 ? 6 : 9, every = beat(phase);
         windup = n * every + PAT + 16;
-        cooldown = windup + 30;
+        cooldown = windup + 20;
         faceTarget(p);
         for (int i = 0; i < n; i++) {
             final int k = i;
@@ -189,7 +189,7 @@ public final class MatronBrain extends BossBrain {
             if (w != null) long_ = Math.max(long_, walk(w));
         }
         windup = long_ + 8;
-        cooldown = Math.max(phase == 1 ? 76 : 62, windup + 22);
+        cooldown = Math.max(phase == 1 ? 70 : 56, windup + 14);
         own("boss.matron.servo", 1.8f, 1.1f);
         cue(6, "boss.matron.pod", 2, 1);
         cue(WAKE - 2, "boss.matron.gasp", 2, 1);
@@ -244,7 +244,7 @@ public final class MatronBrain extends BossBrain {
     private void peekaboo(EntityPlayerMP p) {
         int n = looks(phase);
         windup = LOOK + AGAIN * (n - 1) + STARE + 6;
-        cooldown = windup + 26;
+        cooldown = windup + 18;
         faceTarget(p);
         // The rules are only read out once.
         run.announce("", told ? "Peekaboo." : "Peekaboo. Keep still when we look.", City.VOICE);
@@ -317,14 +317,15 @@ public final class MatronBrain extends BossBrain {
             });
     }
 
-    /** One step of the mobile, in ticks and in degrees. */
-    private static final int TURN = 6, STEPPED = 18;
+    /** One step of the mobile, in ticks and in degrees: a walk, for somebody halfway out. And how far ahead it is shown, so as to leave some floor. */
+    public static final int STEPPED = 15;
+    private static final int TURN = 8, AHEAD = 17;
 
     /** Comes down on its strings and goes round, and then the other way. */
     private void mobile(EntityPlayerMP p) {
-        final int there = 8, back = 7;
+        final int there = 7, back = 6;
         windup = LOWER + TURN * (there + back) + 14;
-        cooldown = windup + 28;
+        cooldown = windup + 18;
         int way = rand.nextBoolean() ? 1 : -1;
         // They start between two of them.
         float yaw = yawTo(mob.posX, mob.posZ, p.posX, p.posZ) + 45 - way * 10;
@@ -335,8 +336,8 @@ public final class MatronBrain extends BossBrain {
             float to = yaw + way * STEPPED * (i < there ? i : 2 * there - 2 - i);
             for (int k = 0; k < BOOMS; k++) {
                 final Shape s = Shape.cone(mob.posX, mob.posZ, to + k * 360f / BOOMS, BOOM, 12);
-                if (at <= LOWER) fall(s, at, MOBILE, 1.1f, .5);
-                else fallLater(at - LOWER, s, LOWER, MOBILE, 1.1f, .5);
+                if (i == 0) fall(s, at, MOBILE, 1.1f, .5);
+                else fallLater(at - AHEAD, s, AHEAD, MOBILE, 1.1f, .5);
             }
             if (i % 2 == 0) cue(at, "boss.matron.swish", 1.4f, .9f + rand.nextFloat() * .2f);
         }
@@ -347,7 +348,7 @@ public final class MatronBrain extends BossBrain {
     /** Four sides, folded over one after another, and then she pats you down. */
     private void tuck(EntityPlayerMP p) {
         windup = 80;
-        cooldown = windup + 26;
+        cooldown = windup + 18;
         faceTarget(p);
         List<EntityPlayerMP> to = new ArrayList<EntityPlayerMP>();
         to.add(p);

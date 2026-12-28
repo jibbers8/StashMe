@@ -27,7 +27,7 @@ import java.util.List;
  */
 final class Matron extends BossModel {
     private static final int PAIRS = 5;
-    private static final float UPPER = 12, LOWER = 12, ROD = 13, FLARE = .16f, BAR = 15, STAND = 7;
+    private static final float UPPER = 12, LOWER = 12, ROD = 10.4f, FLARE = .16f, BAR = 15, STAND = 7;
     /** Hand turned to face the floor, or to point at the ceiling. */
     private static final float FLAT = PI / 2, UPRIGHT = PI;
     /** Where each pair takes hold of the rail, round from the front of it. */
@@ -37,7 +37,7 @@ final class Matron extends BossModel {
 
     private final Part cage = part("cage"), egg = part("egg"), waist = part("waist"), neck = part("neck"), head = part("head"), cap = part("cap"), mobile = part("mobile");
     private final Part[] legs = row("leg", 8), shins = row("shin", 8), stilts = row("stilt", 8), stiles = row("stile", 8), castors = row("castor", 8);
-    private final Part[][] arms = limbs("arm"), fores = limbs("fore"), slides = limbs("slide"), reaches = limbs("reach"), hands = limbs("hand"), fingers = limbs("fingers"), thumbs = limbs("thumb");
+    private final Part[][] arms = limbs("arm"), fores = limbs("fore"), slides = limbs("slide"), mids = limbs("mid"), reaches = limbs("reach"), hands = limbs("hand"), fingers = limbs("fingers"), thumbs = limbs("thumb");
     private final Part[] booms = row("boom", 4), boomA = row("booma", 4), boomB = row("boomb", 4);
     private final Part[][] swings = toys("swing"), cords = toys("cord"), toys = toys("toy");
     private final Part[] faces = new Part[MOODS.length];
@@ -120,14 +120,15 @@ final class Matron extends BossModel {
                 if (i > 2) arm.size(Math.max(.05f, spring(grown)));
                 float[] w = want[s][i];
                 float dx = w[0] - arm.atX(), dy = w[1] - arm.atY(), dz = w[2] - arm.atZ(), d = Math.max(3, MathHelper.sqrt_float(dx * dx + dy * dy + dz * dz));
-                float out = clamp(d - UPPER - LOWER + 1.2f, 0, 2 * ROD), lower = LOWER + out;
+                float out = clamp(d - UPPER - LOWER + 1.2f, 0, 3 * ROD), lower = LOWER + out;
                 float to = acos(dy / d), q = (float) Math.atan2(dx, dz);
                 float a = acos((UPPER * UPPER + d * d - lower * lower) / (2 * UPPER * d)), c = acos((UPPER * UPPER + lower * lower - d * d) / (2 * UPPER * lower));
                 float p = to + w[3] * a, bend = -w[3] * (PI - c);
                 arm.turn(p, q, 0);
                 fores[s][i].turn(bend, 0, 0);
-                slides[s][i].move(0, out / 2, 0);
-                reaches[s][i].move(0, out / 2, 0);
+                slides[s][i].move(0, out / 3, 0);
+                mids[s][i].move(0, out / 3, 0);
+                reaches[s][i].move(0, out / 3, 0);
                 hands[s][i].turn(clamp((w[4] - (p + bend)) * w[5], -1.9f, 1.9f), 0, 0);
                 fingers[s][i].turn(-1.1f * w[6], 0, 0);
                 thumbs[s][i].turn(-.5f * w[6], 0, 0);
@@ -146,7 +147,7 @@ final class Matron extends BossModel {
     }
 
     /** One hand for each mark: up over it, and down on it as it lands. */
-    private void pats(EntityRiftMob e, boolean two) {
+    private void pats(EntityRiftMob e, boolean two, boolean busy) {
         List<MatronProps.Mark> all = MatronProps.marks();
         float now = ClientState.now();
         for (int k = 0; k < all.size(); k++) {
@@ -157,13 +158,15 @@ final class Matron extends BossModel {
             if (much <= 0) continue;
             float down = in(seg(left, 5, 0)), hop = 2.2f * hit(-left, 3, 3);
             boolean both = m.a > 3;
+            // Not the ones that are over her eyes.
+            int i = busy ? two && m.seq % 2 == 0 ? 3 : 1 : m.seq % (two ? PAIRS : 3);
             float[] at = local(e, m.x, m.z, 5 + 20 * (1 - down) + hop);
             // The wrist stops short, so that the palm is what lands.
             float d = Math.max(1, MathHelper.sqrt_float(at[0] * at[0] + at[2] * at[2])), in = (d - 5) / d;
             for (int s = 0; s < 2; s++) {
                 if (!both && s == 0 != at[0] < 0) continue;
                 float o = both ? s == 0 ? -4 : 4 : 0;
-                hand(s, m.seq % (two ? PAIRS : 3), at[0] * in + o, at[1], at[2] * in, 1, mix(UPRIGHT * .72f, FLAT, down), 1, -.1f, much);
+                hand(s, i, at[0] * in + o, at[1], at[2] * in, 1, mix(UPRIGHT * .72f, FLAT, down), 1, -.1f, much);
             }
         }
     }
@@ -197,7 +200,7 @@ final class Matron extends BossModel {
             boomB[k].move(0, 0, 22 * out);
             booms[k].turn(-.04f * out, 0, 0);
             for (int i = 0; i < 3; i++) {
-                float rest = 8 - 1.8f * i + (k + i) % 2 * 1.6f, l = mix(rest, hung, out);
+                float rest = 8.4f - 3 * i + (k + i) % 2 * 1.4f, l = mix(rest, hung, out);
                 swings[k][i].turn(.24f * Math.abs(speed) + .06f * sin(t * .08f + k + i * 1.4f) * (1 - .7f * out), 0, -.20f * speed + .05f * sin(t * .07f + k * 2 + i));
                 cords[k][i].size(1, l / 8, 1);
                 toys[k][i].move(0, l - 8, 0).turn(0, .5f * sin(t * .03f + k * 1.7f + i), 0);
@@ -285,7 +288,7 @@ final class Matron extends BossModel {
             lean += .14f * over;
             tilt += .10f * over;
         }
-        if (pat >= 0 || boo >= 0 || bed >= 0) pats(e, two);
+        if (pat >= 0 || boo >= 0 || bed >= 0) pats(e, two, boo >= 0);
         if (a.hurt > .5f && change < 0) mood = LOST;
 
         // Everything that is hung from her turns the way the marks on the floor do.

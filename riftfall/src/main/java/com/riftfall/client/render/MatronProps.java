@@ -49,6 +49,8 @@ final class MatronProps {
     private static final List<Mark> MARKS = new ArrayList<Mark>();
     private static final List<Road> ROADS = new ArrayList<Road>();
     private static final ModelPlayer WIDE = new ModelPlayer(0, false), SLIM = new ModelPlayer(0, true);
+    /** The model keeps whatever scale it is first drawn at, so it is only ever drawn at this one. */
+    private static final float UNIT = .0625f;
     private static MobMesh mesh;
     private static int seq;
 
@@ -156,7 +158,7 @@ final class MatronProps {
     /** How fast that is, from -1 to 1. */
     static float pace(EntityRiftMob e) {
         Mark a = step(e, false), b = step(e, true);
-        return a == null || b == null ? 0 : Math.max(-1, Math.min(1, (b.yaw - a.yaw) / 18));
+        return a == null || b == null ? 0 : Math.max(-1, Math.min(1, (b.yaw - a.yaw) / MatronBrain.STEPPED));
     }
 
     // ---- drawing
@@ -299,7 +301,7 @@ final class MatronProps {
         b.bipedLeftArm.rotateAngleZ = -.1f;
         b.bipedHead.rotateAngleZ = .32f * MathHelper.sin(age * .11f + r.start);
         b.bipedHead.rotateAngleX = -.2f * reach;
-        parts(b, .0625f);
+        parts(b);
         GlStateManager.popMatrix();
         GlStateManager.color(1, 1, 1, 1);
     }
@@ -324,8 +326,9 @@ final class MatronProps {
         b.bipedLeftArm.rotateAngleY = .55f;
         GlStateManager.pushMatrix();
         GlStateManager.rotate(16, 1, 0, 0);
-        GlStateManager.translate(0, -4.4f * scale, 2.6f * scale);
-        parts(b, scale);
+        GlStateManager.scale(scale / UNIT, scale / UNIT, scale / UNIT);
+        GlStateManager.translate(0, -4.4f * UNIT, 2.6f * UNIT);
+        parts(b);
         GlStateManager.popMatrix();
     }
 
@@ -345,18 +348,18 @@ final class MatronProps {
     }
 
     /** By hand, since the model will not be drawn without somebody to be. */
-    private static void parts(ModelPlayer b, float scale) {
-        both(b.bipedHead, b.bipedHeadwear, scale);
-        both(b.bipedBody, b.bipedBodyWear, scale);
-        both(b.bipedRightArm, b.bipedRightArmwear, scale);
-        both(b.bipedLeftArm, b.bipedLeftArmwear, scale);
-        both(b.bipedRightLeg, b.bipedRightLegwear, scale);
-        both(b.bipedLeftLeg, b.bipedLeftLegwear, scale);
+    private static void parts(ModelPlayer b) {
+        both(b.bipedHead, b.bipedHeadwear);
+        both(b.bipedBody, b.bipedBodyWear);
+        both(b.bipedRightArm, b.bipedRightArmwear);
+        both(b.bipedLeftArm, b.bipedLeftArmwear);
+        both(b.bipedRightLeg, b.bipedRightLegwear);
+        both(b.bipedLeftLeg, b.bipedLeftLegwear);
     }
 
-    private static void both(ModelRenderer in, ModelRenderer over, float scale) {
+    private static void both(ModelRenderer in, ModelRenderer over) {
         ModelBase.copyModelAngles(in, over);
-        in.render(scale);
-        over.render(scale);
+        in.render(UNIT);
+        over.render(UNIT);
     }
 }

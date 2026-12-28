@@ -53,6 +53,8 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case SENTINEL: return new Act3Mobs.Bath();
             case DREADNOUGHT: return new Act3Mobs.Basket();
             case GRAVEWARDEN: return new Bosses.HeadChef();
+            case RESIDENTS: return new Residents();
+            case GROUNDSKEEPER: return new Groundskeeper();
             case FORGEMASTER: return new Bosses.Queen();
             case SOVEREIGN: return new Bosses.Caretaker();
             case SWAN: return new Swan();

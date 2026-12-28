@@ -6,6 +6,7 @@ import com.riftfall.core.Stat;
 import com.riftfall.core.Status;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.entity.MatronBrain;
 import com.riftfall.world.RiftWorldProvider;
 
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,7 @@ public final class WorldFx {
         TELEGRAPHS.clear();
         com.riftfall.client.render.BossProps.clear();
         NUMBERS.clear();
+        DoorSigns.clear();
         BEAMS.clear();
         AFFLICTED.clear();
         boss = null;
@@ -94,7 +96,9 @@ public final class WorldFx {
         g.ticks = Math.max(1, t.getInteger("ticks"));
         // One colour means one thing: whatever is about to land inside this will hurt you.
         g.own = t.getBoolean("own");
-        g.color = g.own ? t.getInteger("color") : Draw.DANGER;
+        // The one mark of an enemy's that is not to be run out of.
+        boolean still = t.getInteger("color") == MatronBrain.STILL;
+        g.color = g.own || still ? t.getInteger("color") : Draw.DANGER;
         g.start = ClientState.tick;
         g.owner = t.hasKey("id") ? t.getInteger("id") : -1;
         TELEGRAPHS.add(g);
@@ -232,6 +236,7 @@ public final class WorldFx {
             if (m.kind.boss()) boss = m;
             else if (m.flag(AFFLICTION) && m.getDistanceSqToEntity(v) < 20 * 20) AFFLICTED.add(m);
         }
+        DoorSigns.render(mc, partial);
         if (TELEGRAPHS.isEmpty() && NUMBERS.isEmpty() && BEAMS.isEmpty() && AFFLICTED.isEmpty()) return;
         camX = v.lastTickPosX + (v.posX - v.lastTickPosX) * partial;
         camY = v.lastTickPosY + (v.posY - v.lastTickPosY) * partial;

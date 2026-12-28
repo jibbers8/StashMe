@@ -39,6 +39,8 @@ public class BossBrain extends MobBrain {
         switch (mob.kind) {
             case SWAN: return new SwanBrain(mob);
             case MATRON: return new MatronBrain(mob);
+            case RESIDENTS: return new ResidentsBrain(mob);
+            case GROUNDSKEEPER: return new GroundskeeperBrain(mob);
             default: return new BossBrain(mob);
         }
     }
@@ -85,7 +87,9 @@ public class BossBrain extends MobBrain {
                 run.shockwave(mob.posX, mob.posZ, 7);
                 for (RunPlayer p : run.fighters()) {
                     double dx = p.entity().posX - mob.posX, dz = p.entity().posZ - mob.posZ, len = Math.max(.5, Math.sqrt(dx * dx + dz * dz));
-                    if (len < 8) run.knock(p.entity(), dx / len, dz / len, 1.3);
+                    if (len >= 8) continue;
+                    double[] to = round(p.entity(), dx / len, dz / len);
+                    run.knock(p.entity(), to[0], to[1], 1.3);
                 }
             }
         });
@@ -219,6 +223,19 @@ public class BossBrain extends MobBrain {
         if (mob.ticksExisted % 3 == 0 && !aloft) for (RunPlayer p : run.fighters()) makeRoom(p.entity());
     }
 
+    /** Which way to push somebody who ought to go this way. The nearer they are to the edge of the room, the more it is round and not out: some rooms have a drop there. */
+    final double[] round(EntityPlayerMP p, double x, double z) {
+        double cx = fight.centerX() - p.posX, cz = fight.centerZ() - p.posZ, d = Math.max(.1, Math.hypot(cx, cz));
+        cx /= d;
+        cz /= d;
+        double out = -(x * cx + z * cz) * Math.max(0, Math.min(1, d / fight.arenaRadius() * 2 - .6));
+        if (out <= 0) return new double[]{x, z};
+        x += cx * out;
+        z += cz * out;
+        double l = Math.hypot(x, z);
+        return l < .1 ? new double[]{-cz, cx} : new double[]{x / l, z / l};
+    }
+
     /** Nobody gets to stand inside a boss, whichever of them walked into the other. */
     private void makeRoom(EntityPlayerMP p) {
         double dx = p.posX - mob.posX, dz = p.posZ - mob.posZ, d = Math.hypot(dx, dz), room = girth() + .5;
@@ -228,8 +245,9 @@ public class BossBrain extends MobBrain {
             dz = Math.cos(Math.toRadians(mob.rotationYaw));
             d = 1;
         }
-        p.motionX = dx / d * .32;
-        p.motionZ = dz / d * .32;
+        double[] to = round(p, dx / d, dz / d);
+        p.motionX = to[0] * .32;
+        p.motionZ = to[1] * .32;
         p.velocityChanged = true;
     }
 
