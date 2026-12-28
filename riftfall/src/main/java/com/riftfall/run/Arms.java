@@ -264,6 +264,7 @@ public final class Arms {
             run.world().playSoundEffect(cx, e.posY, cz, "riftfall:slam", 1f, b.power > 1.2f ? .8f : 1f);
         }
         int n = 0;
+        p.fx.finishing = type.chain.length > 1 && b == type.chain[type.chain.length - 1]; // hook: Effects
         for (EntityRiftMob m : hit) {
             float d = amount;
             if (type == WeaponType.WORLDSPLITTER && n > 0) d *= .75f;
@@ -274,6 +275,7 @@ public final class Arms {
             if (type == WeaponType.GRAVEHAMMER && !m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, b.power > 1.2f ? 26 : 14);
             knock(m, m.posX - cx, m.posZ - cz, b.knock, b.lift, fx, fz);
         }
+        p.fx.finishing = false; // hook: Effects
         if (!hit.isEmpty() && p.build.cls == PlayerClass.VANGUARD && ++struck % 4 == 0) cleave(hit, amount);
         if (hit.isEmpty() && !slam) wall(b);
     }

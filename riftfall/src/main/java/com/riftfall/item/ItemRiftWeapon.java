@@ -100,7 +100,7 @@ public class ItemRiftWeapon extends Item {
         Weapon w = weapon(s);
         tip.add(EnumChatFormatting.GRAY + w.rarity.label + " weapon");
         tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage, " + type.tempo().toLowerCase());
-        for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.stat.format(a.amount));
+        for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.describe());
         tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
         tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
         tip.add(EnumChatFormatting.GRAY + type.trait);

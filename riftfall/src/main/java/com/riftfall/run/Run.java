@@ -16,6 +16,8 @@ import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
 import com.riftfall.entity.RiftDamage;
@@ -93,6 +95,10 @@ public final class Run {
     /** A bit for each floor whose boss is gone. */
     int felled;
     boolean victorious;
+    private static final int LEAST_SEEDS = 20;
+    /** Kinds of place somebody here has grown, or null for all of them, and those nobody has seen yet. */
+    private Set<String> places;
+    private final List<String> due = new ArrayList<String>();
 
     private final Map<UUID, RunPlayer> players = new LinkedHashMap<UUID, RunPlayer>();
     private int floor;
@@ -246,8 +252,9 @@ public final class Run {
         descendAt = -1;
 
         floor = n;
-        layout = FloorGenerator.generate(seed, n);
-        listen();
+        if (n == 0) survey();
+        layout = FloorGenerator.generate(seed, n, places, due);
+        listen(1);
         palette = Palette.on(n);
         origin = new BlockPos(slot * 2048, 0, (n % 2) * 1200);
         plans = new RoomPlan[layout.rooms.size()];
@@ -261,7 +268,7 @@ public final class Run {
 
         for (RunPlayer p : players.values()) {
             p.claimed.clear();
-            p.stock.clear();
+            p.shelves.clear();
             p.offers.clear();
             p.choice = null;
             p.phoenixUsed = false;
@@ -285,32 +292,56 @@ public final class Run {
         RunStore.get().put(id, save());
     }
 
-    /** Two boon rooms in three belong to one of the systems the party has most of, so that a build can lean on something. */
-    private void listen() {
+    /**
+     * The doors of the next step lean towards what the party already has: two boon rooms in three to one of its systems, and
+     * all of them once it follows as many as it is going to.
+     */
+    private void listen(int depth) {
         final int[] heard = new int[Patron.values().length];
+        int followed = 0;
         for (RunPlayer p : players.values())
             for (Patron x : Patron.values()) heard[x.ordinal()] += p.build.patronCount(x);
-        java.util.List<Patron> best = new java.util.ArrayList<Patron>(java.util.Arrays.asList(Patron.values()));
+        for (int n : heard) if (n > 0) followed++;
+        List<Patron> best = new ArrayList<Patron>(Arrays.asList(Patron.values()));
         java.util.Collections.sort(best, new java.util.Comparator<Patron>() {
             @Override
             public int compare(Patron a, Patron b) {
                 return heard[b.ordinal()] - heard[a.ordinal()];
             }
         });
-        Random rand = new Random(seed * 17 + floor);
-        int next = 0;
-        for (List<Room> step : layout.steps) {
-            java.util.Set<Patron> taken = java.util.EnumSet.noneOf(Patron.class);
-            for (Room r : step) if (r.patron != null) taken.add(r.patron);
-            for (Room r : step) {
-                if (r.patron == null || rand.nextInt(3) == 0) continue;
-                Patron x = best.get(next++ % 3);
+        best = best.subList(0, Math.min(3, followed));
+        boolean settled = followed >= Boons.FOLLOWED;
+        Random rand = new Random(seed * 17 + floor * 101L + depth);
+        List<Room> step = layout.steps.get(depth);
+        Set<Patron> taken = java.util.EnumSet.noneOf(Patron.class);
+        for (Room r : step) if (r.patron != null) taken.add(r.patron);
+        for (Room r : step) {
+            int skip = rand.nextInt(3), next = rand.nextInt(3);
+            if (r.patron == null || best.isEmpty() || (settled ? best.contains(r.patron) : skip == 0)) continue;
+            for (int i = 0; i < best.size(); i++) {
+                Patron x = best.get((next + i) % best.size());
                 // Two doors never lead to the same one.
-                if (heard[x.ordinal()] == 0 || !taken.add(x)) continue;
+                if (!taken.add(x)) continue;
                 taken.remove(r.patron);
                 r.patron = x;
+                break;
             }
         }
+    }
+
+    /** What the party may come across between them, settled once so that a floor is the same whoever comes back to it. */
+    private void survey() {
+        places = new TreeSet<String>();
+        for (Unlock u : Unlocks.of(Unlock.Kind.PLACES))
+            for (RunPlayer p : players.values()) {
+                if (p.build.open(u.holds.get(0))) places.addAll(u.holds);
+                if (p.fresh.remove(u.id) && !due.containsAll(u.holds)) due.addAll(u.holds);
+            }
+    }
+
+    /** What a shift pays. Whoever saw one room through can always afford something. */
+    static int seeds(int rooms, int elites, int bosses, int heat, Scaling.Outcome o) {
+        return Math.max(rooms > 0 ? LEAST_SEEDS : 0, Scaling.shards(rooms, elites, bosses, heat, o));
     }
 
     /** Puts a player into the run where the action is, whether they are arriving, returning or resuming. */
@@ -413,6 +444,7 @@ public final class Run {
         behind.remove(r);
         here = r;
         been.add(r);
+        if (r.depth + 1 < layout.steps.size()) listen(r.depth + 1);
         leaveAt = time + SHUT;
         buildAt = time + 3;
         ahead();
@@ -695,7 +727,7 @@ public final class Run {
         }
         for (RunPlayer p : present()) {
             if (p.downed) p.getUp(.3f);
-            p.healPercent(p.fx.roomHeal() + (boss ? .5f : 0)); // hook: Effects
+            p.healPercent(p.fx.roomHeal() + (boss && pacts[Pact.AUSTERITY.ordinal()] < 2 ? .5f : 0)); // hook: Effects
             p.fx.roomCleared(); // hook: Effects
             reward(p, r);
         }
@@ -817,7 +849,7 @@ public final class Run {
         ended = true;
         if (fight != null) fight.abort();
         RunStore.get().remove(id);
-        int shards = Scaling.shards(roomsCleared, elites, bosses, heat(), o);
+        int shards = seeds(roomsCleared, elites, bosses, heat(), o);
         for (RunPlayer p : new ArrayList<RunPlayer>(players.values())) {
             if (p.online() == null) RunStore.get().owe(p.uuid, shards);
             else release(p, o, shards);
@@ -829,6 +861,7 @@ public final class Run {
         EntityPlayerMP e = p.online();
         Profile f = Profile.load(e);
         Set<String> could = f.ready();
+        if (f.runs == 0) shards = Math.max(LEAST_SEEDS, shards);
         f.shards += shards;
         f.runs++;
         f.kills += p.kills;
@@ -868,7 +901,7 @@ public final class Run {
             return;
         }
         players.remove(p.uuid);
-        release(p, victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, Scaling.shards(roomsCleared, elites, bosses, heat(), victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH));
+        release(p, victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH, seeds(roomsCleared, elites, bosses, heat(), victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH));
         RunStore.get().leave(p.uuid);
     }
 
@@ -1133,6 +1166,8 @@ public final class Run {
         t.setInteger("bosses", bosses);
         t.setInteger("felled", felled);
         t.setBoolean("victorious", victorious);
+        if (places != null) t.setTag("places", Profile.strings(places));
+        t.setTag("due", Profile.strings(due));
         NBTTagList l = new NBTTagList();
         for (RunPlayer p : players.values()) l.appendTag(p.save());
         t.setTag("players", l);
@@ -1148,6 +1183,8 @@ public final class Run {
         r.bosses = t.getInteger("bosses");
         r.felled = t.getInteger("felled");
         r.victorious = t.getBoolean("victorious");
+        if (t.hasKey("places", 9)) Profile.read(t.getTagList("places", 8), r.places = new TreeSet<String>());
+        Profile.read(t.getTagList("due", 8), r.due);
         r.floor = t.getInteger("floor");
         NBTTagList l = t.getTagList("players", 10);
         for (int i = 0; i < l.tagCount(); i++) r.add(RunPlayer.load(r, l.getCompoundTagAt(i)));

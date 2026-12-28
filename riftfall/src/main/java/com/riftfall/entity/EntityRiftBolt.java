@@ -193,12 +193,12 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
 
     private void hitPlayers(Vec3 a, Vec3 b) {
         for (RunPlayer t : run.fighters()) {
-            if (!crosses(t.entity(), a, b, .12)) continue;
+            if (t.filtered() || !crosses(t.entity(), a, b, .12)) continue;
             if (t.arms.turns(this)) {
                 reflect(t);
                 return;
             }
-            if (t.build.has("mirror_shard") && rand.nextFloat() < .2f) {
+            if (t.build.has("mirror_shard") && rand.nextFloat() < .35f) {
                 reflect(t);
                 worldObj.playSoundAtEntity(t.entity(), "random.orb", 1f, 2f);
                 return;

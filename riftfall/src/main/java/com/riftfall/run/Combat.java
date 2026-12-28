@@ -4,7 +4,6 @@ import com.riftfall.core.Boons;
 import com.riftfall.core.Fx;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
-import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EliteTrait;
@@ -35,6 +34,8 @@ import java.util.Set;
 public final class Combat {
     /** Ticks for which a blow struck out of hiding, and any that follow it, hit hard: one from a maul, three from the snuffers. */
     private static final int AMBUSH = 11;
+    /** What a jump of lightning is worth when there is nobody left for it to jump to. */
+    private static final float ALONE = .4f;
     private static final Random RAND = new Random();
 
     private Combat() {}
@@ -146,7 +147,7 @@ public final class Combat {
 
         deal(run, p, mob, dealt, crit ? Run.N_CRIT : Run.N_NORMAL);
         float steal = p.fx.lifesteal(mob); // hook: Effects
-        if (steal > 0) p.heal(Math.min(dealt * steal, 1) * Math.min(1, proc), true);
+        if (steal > 0) p.heal(Math.min(dealt * steal, p.fx.lifestealLimit()) * Math.min(1, proc), true);
         p.charge(1.1f * proc);
         if (p.build.has("berserk_mask")) p.mask = Math.min(15, p.mask + 1);
         onHit(run, p, mob, dealt, crit, proc);
@@ -188,6 +189,11 @@ public final class Combat {
         return p.build.weapon().power();
     }
 
+    /** The same with every plain damage bonus on it, for what is worked out from the weapon without being a hit of it. */
+    static float might(RunPlayer p) {
+        return power(p) * (1 + p.build.stat(Stat.DAMAGE));
+    }
+
     /** Sum of every damage bonus that applies to this target. Bonuses add together, then crits multiply. */
     private static float bonus(RunPlayer p, EntityRiftMob m) {
         EntityPlayerMP e = p.entity();
@@ -195,7 +201,7 @@ public final class Combat {
         if (p.rage > 0) b += .4f;
         if (m.elite() || m.kind.boss()) b += p.build.stat(Stat.ELITE_DAMAGE);
         if (p.build.has("opening_gambit") && m.getHealth() > m.getMaxHealth() * .9f) b += .6f;
-        if (p.build.has("golden_idol")) b += Math.min(.6f, p.gold / 1000f);
+        if (p.build.has("golden_idol")) b += Math.min(.4f, p.gold / 1500f);
         if (p.build.cls == PlayerClass.RANGER) b += .3f * MathHelper.clamp_float((e.getDistanceToEntity(m) - 3) / 12f, 0, 1);
         return b;
     }
@@ -224,7 +230,7 @@ public final class Combat {
     private static void onHit(Run run, RunPlayer p, EntityRiftMob m, float dealt, boolean crit, float proc) {
         p.fx.onHit(m, crit); // hook: Effects
         statuses(run, p, m, dealt, proc);
-        if (roll(p, Stat.CHAIN_CHANCE, proc) || m.hexTicks > 0 && p.build.owns("event_horizon")) chain(run, p, m, dealt * .5f, 2);
+        if (roll(p, Stat.CHAIN_CHANCE, proc) || m.hexTicks > 0 && p.build.owns("event_horizon") && p.fx.horizon()) chain(run, p, m, dealt * .5f, 2);
     }
 
     /** What a hit may leave behind. proc is as for {@link #weaponHit}. */
@@ -245,6 +251,7 @@ public final class Combat {
     static float deal(Run run, RunPlayer p, EntityRiftMob m, float amount, int style) {
         if (!alive(m) || amount <= 0) return 0;
         if (m.hexTicks > 0) amount *= 1.25f;
+        if (m.frozenTicks > 0 && p != null && p.build.owns("permafrost")) amount *= 1.15f;
         float max = m.getMaxHealth();
         float lost = m.hurtDirect(p == null ? null : p.online(), amount);
         run.number(m.posX + (RAND.nextDouble() - .5) * m.width, m.posY + m.height + .2, m.posZ + (RAND.nextDouble() - .5) * m.width,
@@ -264,7 +271,7 @@ public final class Combat {
 
     static void burn(Run run, RunPlayer p, EntityRiftMob m, int stacks, float hit) {
         if (!alive(m)) return;
-        if (m.burnTicks <= 0 && m.chilled()) thermal(run, p, m, hit);
+        if (m.chilled()) thermal(run, p, m, hit);
         m.burnStacks = Math.min(p.fx.burnCap(), m.burnStacks + stacks); // hook: Effects
         // Keeps its beat, or an enemy hit faster than twice a second would never get as far as burning.
         m.burnTicks = 80 + m.burnTicks % 10;
@@ -277,16 +284,18 @@ public final class Combat {
         float d = p.fx.burnDamage(m); // hook: Effects
         p.fx.burned(deal(run, p, m, d, Run.N_BURN)); // hook: Effects
         if (p.fx.holdsBurn(m)) m.burnTicks += 10; // hook: Effects
-        if (p.build.owns("wildfire") && m.ticksExisted % 40 < 10) {
-            EntityRiftMob to = null;
-            double reach = p.build.value("wildfire");
-            for (EntityRiftMob o : within(run, m.posX, m.posZ, reach))
-                if (o != m && o.burnStacks <= 0 && flat(o, m.posX, m.posZ) - o.width / 2 <= reach) {
-                    reach = flat(o, m.posX, m.posZ) - o.width / 2;
-                    to = o;
-                }
-            if (to != null) burn(run, p, to, Math.max(1, m.burnStacks / 2), d);
-        }
+        if (p.build.owns("wildfire") && m.ticksExisted % 20 < 10)
+            for (int i = 0; i < 2 && m.burnStacks > 0; i++) {
+                EntityRiftMob to = null;
+                double reach = p.build.value("wildfire");
+                for (EntityRiftMob o : within(run, m.posX, m.posZ, reach))
+                    if (o != m && o.burnStacks <= 0 && flat(o, m.posX, m.posZ) - o.width / 2 <= reach) {
+                        reach = flat(o, m.posX, m.posZ) - o.width / 2;
+                        to = o;
+                    }
+                if (to == null) break;
+                burn(run, p, to, m.burnStacks, d);
+            }
     }
 
     static void bleed(Run run, RunPlayer p, EntityRiftMob m) {
@@ -303,7 +312,7 @@ public final class Combat {
 
     static void chill(Run run, RunPlayer p, EntityRiftMob m, int stacks) {
         if (!alive(m) || m.frozenTicks > 0) return;
-        if (m.chillStacks == 0 && m.burnTicks > 0) thermal(run, p, m, power(p));
+        if (m.burnTicks > 0) thermal(run, p, m, power(p));
         m.chillStacks += stacks;
         m.chillTicks = 100;
         if (m.chillStacks >= 5) freeze(run, p, m);
@@ -325,7 +334,7 @@ public final class Combat {
     }
 
     private static void thermal(Run run, RunPlayer p, EntityRiftMob m, float hit) {
-        if (!p.build.owns("thermal_shock")) return;
+        if (!p.build.owns("thermal_shock") || !p.fx.mixes(m)) return;
         run.explosion(m.posX, m.posY + 1, m.posZ);
         for (EntityRiftMob o : within(run, m.posX, m.posZ, 2.5 * area(p))) deal(run, p, o, hit * p.build.value("thermal_shock"), Run.N_BURN);
     }
@@ -347,8 +356,12 @@ public final class Combat {
                 seen.add(cur.getEntityId());
                 next = nearestMob(run, cur.posX, cur.posY, cur.posZ, 7 * area(p), seen);
             }
-            if (next == null) break;
             damage *= 1 + p.build.value("conductor");
+            if (next == null) {
+                // Nowhere else to go, so it goes to ground where it is, and a system built on lightning still has something to say to a boss.
+                arc(run, p, cur, damage * ALONE);
+                continue;
+            }
             run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xE9E05B);
             seen.add(next.getEntityId());
             arc(run, p, next, damage);
@@ -405,7 +418,7 @@ public final class Combat {
             run.explosion(m.posX, m.posY + .5, m.posZ);
             for (EntityRiftMob o : within(run, m.posX, m.posZ, 3 * area(p))) deal(run, p, o, m.getMaxHealth() * p.build.value("combustion"), Run.N_BURN);
         }
-        if (m.frozenTicks > 0 && p.build.owns("shatter")) {
+        if ((m.frozenTicks > 0 || m.chillStacks >= 2) && p.build.owns("shatter")) {
             run.world().playSoundAtEntity(m, "dig.glass", 1.5f, .6f);
             run.world().spawnParticle(EnumParticleTypes.SNOWBALL, m.posX, m.posY + 1, m.posZ, 50, 1.2, .8, 1.2, .2);
             for (EntityRiftMob o : within(run, m.posX, m.posZ, 3 * area(p))) {
@@ -422,6 +435,7 @@ public final class Combat {
         if (p.downed || p.undying > 0) return true;
         if (src == DamageSource.fall || src == DamageSource.outOfWorld || src == DamageSource.inWall || src == DamageSource.cactus) return true;
         if (p.invuln > 0) return true;
+        if (p.filtered() && src instanceof RiftDamage && ((RiftDamage) src).ranged) return true;
         if (src.getEntity() instanceof EntityPlayerMP) return true;
         if (!(src instanceof RiftDamage) || p.entity().hurtResistantTime > 10) return false;
         if (p.arms.parry(src)) return true;
@@ -446,7 +460,7 @@ public final class Combat {
         if (p.build.owns("retaliate") && amount >= 1) {
             double r = 3.5 * area(p);
             run.shockwave(e.posX, e.posZ, r);
-            float d = p.build.value("retaliate") * Scaling.flat(run.floor(), .5f);
+            float d = p.build.value("retaliate") * might(p);
             EntityRiftMob first = null;
             for (EntityRiftMob m : within(run, e.posX, e.posZ, r)) {
                 deal(run, p, m, d, Run.N_NORMAL);
@@ -457,7 +471,7 @@ public final class Combat {
         if (src.getEntity() instanceof EntityRiftMob && e.getDistanceToEntity(src.getEntity()) < 4) {
             EntityRiftMob m = (EntityRiftMob) src.getEntity();
             float thorns = p.build.stat(Stat.THORNS);
-            if (thorns > 0) p.fx.pricked(m, deal(run, p, m, thorns * Scaling.flat(run.floor(), .4f), Run.N_NORMAL)); // hook: Effects
+            if (thorns > 0) p.fx.pricked(m, deal(run, p, m, thorns * might(p), Run.N_NORMAL)); // hook: Effects
             if (p.build.owns("obsidian_skin")) burn(run, p, m, 2, amount);
         }
         return amount;

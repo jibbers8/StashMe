@@ -2,7 +2,6 @@ package com.riftfall.run;
 
 import com.riftfall.core.Ability;
 import com.riftfall.core.Fx;
-import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EntityRiftBolt;
@@ -332,6 +331,12 @@ final class Abilities {
                 break;
             }
             case HEALING_TOTEM:
+                // It runs off whatever is going on, or every empty room would be a place to stand and mend.
+                if (run.fight() == null) {
+                    p.cooldown[1] = 10;
+                    run.title(p, "", "No current here. It needs a fight.", 0x8FC2AE);
+                    return;
+                }
                 Show.ground(run, Fx.POST, e.posX, e.posZ).size(5 * area, 0).ticks(160).send();
                 run.zone(new Run.Zone(e.posX, e.posZ, 5 * area, 160, 20) {
                     @Override
@@ -403,20 +408,26 @@ final class Abilities {
 
         p.fx.dashed(sx, sz, -Math.sin(r), Math.cos(r)); // hook: Effects
         if (p.build.owns("hoarfrost_step")) {
-            for (EntityRiftMob m : Combat.within(run, sx, sz, 4 * Combat.area(p))) Combat.chill(run, p, m, Math.round(p.build.value("hoarfrost_step")));
+            for (EntityRiftMob m : Combat.within(run, sx, sz, 4 * Combat.area(p))) {
+                boolean already = m.chillStacks > 0;
+                Combat.chill(run, p, m, Math.round(p.build.value("hoarfrost_step")));
+                if (already) Combat.freeze(run, p, m);
+            }
             run.world().spawnParticle(EnumParticleTypes.SNOWBALL, sx, e.posY + .5, sz, 30, 1.5, .3, 1.5, .1);
         }
         if (p.build.owns("thunderstep")) {
             run.bolt(sx, sz);
             for (EntityRiftMob m : Combat.within(run, sx, sz, 3.5 * Combat.area(p)))
-                Combat.arc(run, p, m, p.build.value("thunderstep") * Scaling.flat(run.floor(), .5f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)));
+                Combat.arc(run, p, m, p.build.value("thunderstep") * Combat.power(p) * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.CHAIN_DAMAGE)));
         }
         if (p.build.owns("null_field")) {
             double range = p.build.value("null_field");
+            p.filtered = 10;
             for (EntityRiftBolt b : run.world().getEntitiesWithinAABB(EntityRiftBolt.class, e.getEntityBoundingBox().expand(range, 3, range)))
                 if (b.hostile()) {
                     run.world().spawnParticle(EnumParticleTypes.SMOKE_NORMAL, b.posX, b.posY, b.posZ, 6, .1, .1, .1, 0);
-                    b.setDead();
+                    b.reflect(p);
+                    b.damage = Combat.power(p);
                     p.charge(4);
                 }
         }

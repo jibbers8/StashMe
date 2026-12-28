@@ -1,7 +1,9 @@
 package com.riftfall.run;
 
 import com.riftfall.Riftfall;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Build;
+import com.riftfall.core.City;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
@@ -9,6 +11,8 @@ import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.core.Weapon;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
@@ -73,7 +77,7 @@ public final class RunPlayer {
     /** Offers from caches already opened this floor. */
     final Map<Integer, Choice> offers = new HashMap<Integer, Choice>();
     final Set<Integer> claimed = new HashSet<Integer>();
-    final Map<Integer, List<Offers.Stock>> stock = new HashMap<Integer, List<Offers.Stock>>();
+    final Map<Integer, Offers.Shelf> shelves = new HashMap<Integer, Offers.Shelf>();
 
     // Skills
     final int[] cooldown = new int[2];
@@ -82,6 +86,7 @@ public final class RunPlayer {
     int dashes, dashTimer;
 
     // Timed states, in ticks
+    int filtered;
     int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
@@ -91,7 +96,12 @@ public final class RunPlayer {
     int kills;
     float damageDone;
     float carriedHealth = -1;
+    /** Where the feet were last put down. */
     private double lastX, lastZ;
+    /** How much of the Packed Lunch has been eaten. */
+    int stew;
+    /** Packs grown since the last shift and not come across in this one yet, and hybrids that have been shown. */
+    final Set<String> fresh = new java.util.LinkedHashSet<String>(), crossed = new HashSet<String>();
     private boolean healing;
     final Effects fx;
 
@@ -113,7 +123,16 @@ public final class RunPlayer {
         if (b.habit("habit_heirloom")) rp.pending.add(new Pending("heirloom", null));
         rp.gold = 60;
         rp.revives = 1;
-        rp.pending.add(new Pending("boon", null));
+        rp.pending.add(new Pending(run.heat() >= Pact.GREETING ? "greeting" : "boon", null));
+        for (String id : profile.fresh) {
+            Unlock u = Unlocks.get(id);
+            // Whoever sets out with it in their hand has come across it.
+            if (u != null && !u.holds.contains(k.tool.name())) rp.fresh.add(id);
+        }
+        if (!profile.fresh.isEmpty()) {
+            profile.fresh.clear();
+            profile.save(p);
+        }
         return rp;
     }
 
@@ -136,6 +155,11 @@ public final class RunPlayer {
 
     public boolean standing() {
         return !downed && present();
+    }
+
+    /** Whether shots go through as if there were nobody there. */
+    public boolean filtered() {
+        return filtered > 0;
     }
 
     public boolean targetable() {
@@ -239,7 +263,6 @@ public final class RunPlayer {
     void heal(float amount, boolean lifesteal) {
         if (!standing() || amount <= 0) return;
         amount *= 1 + build.stat(Stat.HEALING);
-        amount *= 1 - .25f * run.pacts[Pact.AUSTERITY.ordinal()];
         if (!lifesteal && build.has("vampire_fang")) amount *= .7f;
         float before = entity().getHealth();
         rawHeal(amount);
@@ -249,7 +272,8 @@ public final class RunPlayer {
         if (build.cls == PlayerClass.STORMCALLER) {
             RunPlayer worst = null;
             for (RunPlayer o : run.fighters()) if (o != this && (worst == null || o.healthFraction() < worst.healthFraction())) worst = o;
-            if (worst != null && worst.healthFraction() < 1) worst.rawHeal(amount * .5f);
+            if (worst == null) fx.mended(got); // hook: Effects
+            else if (worst.healthFraction() < 1) worst.rawHeal(amount * .5f);
         }
     }
 
@@ -286,7 +310,9 @@ public final class RunPlayer {
     void tick() {
         if (!present()) return;
         EntityPlayerMP p = entity();
-        for (int i = 0; i < 2; i++) if (cooldown[i] > 0) cooldown[i]--;
+        // Skills only come back in a fight, and are always there at the start of one, so nobody is paid for waiting.
+        for (int i = 0; i < 2; i++) if (cooldown[i] > 0 && (run.fight() != null || cooldown[i] <= 10)) cooldown[i]--;
+        if (filtered > 0) filtered--;
         if (invuln > 0) invuln--;
         if (undying > 0) undying--;
         if (rage > 0) rage--;
@@ -301,9 +327,13 @@ public final class RunPlayer {
         alight = p.isBurning() && !p.isInLava() ? alight + 1 : 0;
         if (alight > 30) p.extinguish();
         double dx = p.posX - lastX, dz = p.posZ - lastZ;
-        stillTicks = dx * dx + dz * dz < .0004 ? stillTicks + 1 : 0;
-        lastX = p.posX;
-        lastZ = p.posZ;
+        // Most blows take a step of their own. Planted feet are allowed that much.
+        if (dx * dx + dz * dz < .64) stillTicks++;
+        else {
+            stillTicks = 0;
+            lastX = p.posX;
+            lastZ = p.posZ;
+        }
 
         fx.tick();
         if (!downed) Abilities.tick(this);
@@ -313,8 +343,8 @@ public final class RunPlayer {
             p.getFoodStats().addStats(20, .5f);
             if (!holdsWeapon(p)) setWeapon(build.weapon());
         }
-        if (run.time % 100 == 0 && build.has("second_heart")) heal(1, false);
-        if (build.has("storm_bottle") && run.time % 80 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
+        if (run.time % 100 == 0 && run.fight() != null && build.has("second_heart")) heal(1, false);
+        if (build.has("storm_bottle") && run.time % 40 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
         if (run.time % 20 == 0) RiftTeleporter.recover(p);
         if (run.time % 5 == 0) Net.send(p, Net.STATE, run.stateFor(this));
     }
@@ -372,7 +402,9 @@ public final class RunPlayer {
     }
 
     void gainBoon(String id) {
+        int before = build.followed();
         build.addBoon(id);
+        if (before < Boons.FOLLOWED && build.followed() >= Boons.FOLLOWED) run.title(this, "", "Three systems have taken. The rest will leave you alone.", City.VOICE);
         discover(id, true);
         changed();
     }
@@ -431,6 +463,9 @@ public final class RunPlayer {
         t.setTag("extra", extra);
         t.setInteger("gold", gold);
         t.setInteger("revives", revives);
+        t.setInteger("stew", stew);
+        t.setTag("fresh", Profile.strings(fresh));
+        t.setTag("crossed", Profile.strings(crossed));
         t.setFloat("ult", ult);
         t.setInteger("kills", kills);
         t.setFloat("damage", damageDone);
@@ -464,6 +499,9 @@ public final class RunPlayer {
         RunPlayer p = new RunPlayer(run, UUID.fromString(t.getString("uuid")), t.getString("name"), b);
         p.gold = t.getInteger("gold");
         p.revives = t.getInteger("revives");
+        p.stew = t.getInteger("stew");
+        Profile.read(t.getTagList("fresh", 8), p.fresh);
+        Profile.read(t.getTagList("crossed", 8), p.crossed);
         p.ult = t.getFloat("ult");
         p.kills = t.getInteger("kills");
         p.damageDone = t.getFloat("damage");
