@@ -113,6 +113,8 @@ public final class RunPlayer {
         b.setWeapon(new Weapon(k.tool, Rarity.COMMON, 0));
         RunPlayer rp = new RunPlayer(run, p.getUniqueID(), p.getName(), b);
         if (b.habit("habit_heirloom")) rp.pending.add(new Pending("heirloom", null));
+        rp.gold = 60;
+        rp.revives = 1;
         rp.pending.add(new Pending("boon", null));
         return rp;
     }

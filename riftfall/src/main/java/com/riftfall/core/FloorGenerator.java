@@ -104,7 +104,8 @@ public final class FloorGenerator {
                     } while (!paid.add(r.reward));
                     if (r.reward == RewardType.BOON) boon(r);
                     int o = rand.nextInt(100);
-                    r.objective = o < 50 || o >= 86 && d < 4 ? Objective.SLAY : o < 68 ? Objective.SURVIVE : o < 86 ? Objective.ANCHORS : Objective.BOUNTY;
+                    // Nobody is asked to hold out before they have been shown what against.
+                    r.objective = o < 50 || o >= 86 && d < 4 || o < 68 && floor == 0 && d < 3 ? Objective.SLAY : o < 68 ? Objective.SURVIVE : o < 86 ? Objective.ANCHORS : Objective.BOUNTY;
                 }
                 Collections.shuffle(s, rand);
             }

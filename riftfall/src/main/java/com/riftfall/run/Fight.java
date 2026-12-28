@@ -246,7 +246,7 @@ public final class Fight {
         EntityRiftMob m = kind.boss() ? new EntityRiftBoss(run.world()) : new EntityRiftMob(run.world());
         int party = Math.max(1, run.fighters().size());
         float hp = Scaling.mobHealth(run.floor(), party, run.pacts);
-        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts), Scaling.mobSpeed(run.pacts));
+        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : 1), Scaling.mobSpeed(run.pacts));
         if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
@@ -446,7 +446,7 @@ public final class Fight {
         switch (room.type == RoomType.ELITE ? Objective.SLAY : room.objective) {
             case SURVIVE:
                 if (timer >= closing) win();
-                else if (left <= few + 1) wave(.6f);
+                else if (left <= few + 1) wave(run.floor() < 2 ? .45f : .6f);
                 break;
             case ANCHORS:
                 if (anchorsLeft == 0) win();

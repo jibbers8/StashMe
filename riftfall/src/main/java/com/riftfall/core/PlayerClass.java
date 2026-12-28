@@ -50,9 +50,9 @@ public enum PlayerClass {
     static {
         VANGUARD.stat(Stat.MAX_HEALTH, 10).stat(Stat.ARMOR, .12);
         BERSERKER.stat(Stat.MAX_HEALTH, 10).stat(Stat.ARMOR, .08).stat(Stat.LIFESTEAL, .03);
-        RANGER.stat(Stat.MAX_HEALTH, 5).stat(Stat.MOVE_SPEED, .06).stat(Stat.CRIT_CHANCE, .05);
-        SHADE.stat(Stat.MAX_HEALTH, 5).stat(Stat.MOVE_SPEED, .1).stat(Stat.CRIT_CHANCE, .1).stat(Stat.DODGE, .06);
-        PYROMANCER.stat(Stat.MAX_HEALTH, 5).stat(Stat.ABILITY_DAMAGE, .15);
+        RANGER.stat(Stat.MAX_HEALTH, 8).stat(Stat.MOVE_SPEED, .06).stat(Stat.CRIT_CHANCE, .05);
+        SHADE.stat(Stat.MAX_HEALTH, 8).stat(Stat.MOVE_SPEED, .1).stat(Stat.CRIT_CHANCE, .1).stat(Stat.DODGE, .06);
+        PYROMANCER.stat(Stat.MAX_HEALTH, 8).stat(Stat.ABILITY_DAMAGE, .15);
         STORMCALLER.stat(Stat.MAX_HEALTH, 6).stat(Stat.CHAIN_CHANCE, .15);
     }
 

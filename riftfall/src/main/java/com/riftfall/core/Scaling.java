@@ -35,6 +35,11 @@ public final class Scaling {
         return (.8f + .085f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
     }
 
+    /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */
+    public static float bossDamage(int floor) {
+        return floor < FLOORS_PER_ACT ? .65f + .1f * floor : 1f + .1f * Math.min(5, floor - FLOORS_PER_ACT);
+    }
+
     public static float mobSpeed(int[] pacts) {
         return 1f + .12f * pacts[Pact.HASTE.ordinal()];
     }
