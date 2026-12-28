@@ -98,11 +98,12 @@ final class Parade extends Grown {
         for (int u = -L; u <= L; u++) for (int v = -W; v <= W; v++) {
             if (Math.abs(v) >= front(v < 0 ? -1 : 1, u)) continue;
             double d = Math.abs(v - middle(u)), hurt = spoiled(u, v);
-            int end = L - Math.abs(u), h = d <= 1.6 ? -2 : d <= 2.8 ? -1 : 0;
+            // Three flat blocks at the bottom at the very least. Most of what fights here is nearly a block wide, and wedges in anything less.
+            int end = L - Math.abs(u), h = d <= 2.55 ? -2 : d <= 3.55 ? -1 : 0;
             p.cell(u, v, Math.max(h, -Math.max(0, end - 4)));
             p.step(u, v);
-            double g = green(u, 0, v) - (d < 4 ? .10 : 0);
-            p.skin(u, v, hurt < 2.6 || g > .62 ? MOSS : hurt < 4.4 || g > .50 ? OVER : d < 2.8 ? GROUND : PATH);
+            double g = green(u, 0, v) - (d < 4.5 ? .10 : 0);
+            p.skin(u, v, hurt < 2.6 || g > .62 ? MOSS : hurt < 4.4 || g > .50 ? OVER : d < 3.6 ? GROUND : PATH);
             p.top(u, v, 99);
         }
         p.focus(0, (int) Math.round(middle(0)));
@@ -235,7 +236,7 @@ final class Parade extends Grown {
         for (int k = 0; k < 4; k++, side = -side) {
             int u = k == 0 ? -15 : k == 1 ? -4 : k == 2 ? 4 : 15;
             if (k == 0 || k == 3) u += rand.nextInt(4) * (k == 0 ? 1 : -1);
-            int v = (int) Math.round(middle(u) + side * 4.4);
+            int v = (int) Math.round(middle(u) + side * 4.9);
             if (!p.clear(u, v, 0) || p.busy(u, v)) continue;
             for (int y = 0; y < 5; y++) p.set(u, y, v, RoomPlan.BARRIER);
             double far = middle(u) - side * 7.2, lean = rand.nextDouble() * 2 - 1;
@@ -303,7 +304,7 @@ final class Parade extends Grown {
         // Stalls: two at the kerb, and one that has been left in the road.
         for (int k = 0; k < 60 && stalls < 3; k++) {
             Shop s = shops.get(rand.nextInt(shops.size()));
-            int u = (5 + rand.nextInt(6)) * (k % 2 == 0 ? 1 : -1), side = stalls == 0 ? 1 : -1, v = (int) Math.round(middle(u) + (stalls == 2 ? 0 : side * 4));
+            int u = (5 + rand.nextInt(6)) * (k % 2 == 0 ? 1 : -1), side = stalls == 0 ? 1 : -1, v = (int) Math.round(middle(u) + (stalls == 2 ? 0 : side * 5));
             if (spoiled(u, v) < 4 || !block(u - 1, v, u + 1, v, 1)) continue;
             at(Sort.STALL, u, p.h(u, v), v, 0, stalls == 2 ? 1 : side, 1).kind = s.trade == EYES ? 0 : s.trade;
             stalls++;
@@ -317,7 +318,7 @@ final class Parade extends Grown {
                 if (q != null) q.dead = k == 3;
             }
         }
-        int u = rand.nextBoolean() ? 9 : -9, side = -shut.side, v = (int) Math.round(middle(u) + side * 4);
+        int u = rand.nextBoolean() ? 9 : -9, side = -shut.side, v = (int) Math.round(middle(u) + side * 5);
         Prop l = stand(Sort.LAMP, u, v, 0, -side);
         if (l != null) lit(u, 3, v - side, 10);
         cover(new Where() {
