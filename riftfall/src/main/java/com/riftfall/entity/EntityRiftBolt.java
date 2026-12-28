@@ -24,7 +24,9 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
         /** The felling axe, thrown. It turns back by itself and passes through its owner's walls to get home. */
         AXE(0xF0B060, .5f),
         /** What the bosses send: one of the Queen's staff, and the Caretaker's post. */
-        BEE(0xF7C03A, .22f), LETTER(0xE9E0C4, .20f);
+        BEE(0xF7C03A, .22f), LETTER(0xE9E0C4, .20f),
+        /** One of the Swan's own, out of the water. */
+        CYGNET(0xE8E2D0, .40f);
 
         public final int color;
         public final float size;

@@ -61,6 +61,7 @@ public final class BossProps {
 
     public static void clear() {
         MARKS.clear();
+        SwanProps.clear();
     }
 
     private static MobMesh mesh() {
@@ -73,6 +74,10 @@ public final class BossProps {
     public static void mark(World w, NBTTagCompound t) {
         Entity by = t.hasKey("id") ? w.getEntityByID(t.getInteger("id")) : null;
         if (!(by instanceof EntityRiftBoss)) return;
+        if (((EntityRiftBoss) by).kind == MobKind.SWAN) {
+            SwanProps.mark(w, t, (EntityRiftBoss) by);
+            return;
+        }
         Shape.Type[] types = Shape.Type.values();
         int type = t.getInteger("t");
         if (type < 0 || type >= types.length) return;
@@ -141,7 +146,7 @@ public final class BossProps {
     }
 
     /** The top of whatever can be stood on here, near the height of the mark. */
-    private static double floor(World w, double x, double y, double z) {
+    static double floor(World w, double x, double y, double z) {
         int bx = MathHelper.floor_double(x), bz = MathHelper.floor_double(z), top = MathHelper.floor_double(y) + 3;
         for (int i = 0; i < 9; i++) {
             BlockPos p = new BlockPos(bx, top - i, bz);
@@ -157,6 +162,7 @@ public final class BossProps {
     /** Called with each boss, just after its body. x, y and z are where it is from the camera. */
     static void draw(EntityRiftMob e, Anim a, double x, double y, double z, float partial) {
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
+        if (e.kind == MobKind.SWAN) SwanProps.draw(e, a, x, y, z, partial);
         if (MARKS.isEmpty()) return;
         float now = ClientState.now();
         for (int i = MARKS.size() - 1; i >= 0; i--) {
@@ -192,7 +198,7 @@ public final class BossProps {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    private static void bind(MobMesh m, boolean glowing) {
+    static void bind(MobMesh m, boolean glowing) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(glowing ? m.glow : m.texture);
     }
 
@@ -301,7 +307,7 @@ public final class BossProps {
         bind(mesh(), glowing);
     }
 
-    private static void piece(MobMesh of, String name, double x, double y, double z, float yaw, float tip, float size, boolean glowing) {
+    static void piece(MobMesh of, String name, double x, double y, double z, float yaw, float tip, float size, boolean glowing) {
         if (size <= .01f) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
@@ -393,6 +399,7 @@ public final class BossProps {
 
     /** True if this was one of the bosses', and has been drawn. */
     static boolean bolt(EntityRiftBolt e, double x, double y, double z, float partial) {
+        if (e.style == EntityRiftBolt.Style.CYGNET) return SwanProps.bolt(e, x, y, z, partial);
         boolean letter = e.style == EntityRiftBolt.Style.LETTER;
         if (!letter && e.style != EntityRiftBolt.Style.BEE) return false;
         float t = e.ticksExisted + partial, yaw = (float) Math.atan2(e.motionX, e.motionZ) * DEG;
@@ -415,7 +422,10 @@ public final class BossProps {
     }
 
     private static void flying(String name, double x, double y, double z, float yaw, float pitch, float size) {
-        MobMesh m = mesh();
+        flying(mesh(), name, x, y, z, yaw, pitch, size);
+    }
+
+    static void flying(MobMesh m, String name, double x, double y, double z, float yaw, float pitch, float size) {
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableCull();
         GlStateManager.color(1, 1, 1, 1);

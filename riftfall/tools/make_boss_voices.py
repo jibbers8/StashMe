@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 import make_voices as v
-from make_voices import CLAY, IRON, R, STONE, WOOD, add, band, debris, grind, struck, swell, time
+from make_voices import CLAY, CONCRETE as STONE, IRON, R, WOOD, add, band, debris, grind, struck, swell, time
 
 rand = np.random.RandomState
 STEEL = (1, 2.76, 5.4, 8.93)
