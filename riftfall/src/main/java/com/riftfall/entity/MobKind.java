@@ -90,7 +90,7 @@ public enum MobKind {
     }
 
     /** One for each floor. Whoever has not been built yet has somebody standing in. */
-    private static final MobKind[] BOSSES = {GROUNDSKEEPER, GRAVEWARDEN, GRAVEWARDEN, FORGEMASTER, FORGEMASTER, FORGEMASTER, SOVEREIGN, SOVEREIGN, SOVEREIGN};
+    private static final MobKind[] BOSSES = {GROUNDSKEEPER, GRAVEWARDEN, GRAVEWARDEN, FORGEMASTER, FORGEMASTER, FORGEMASTER, SOVEREIGN, PUMP, SOVEREIGN};
 
     public static MobKind bossOf(int floor) {
         return BOSSES[floor % BOSSES.length];

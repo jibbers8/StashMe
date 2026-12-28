@@ -95,6 +95,7 @@ public final class City {
     public static String fell(int floor) {
         String[] s = {"The kitchen is closed", "The hive is quiet", "It has stopped"};
         if (floor == 0) return "The grass may do as it likes";
+        if (floor == 7) return "The pressure is off";
         return s[Scaling.act(floor)];
     }
 

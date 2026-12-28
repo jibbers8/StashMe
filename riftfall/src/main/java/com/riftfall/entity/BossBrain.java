@@ -38,6 +38,7 @@ public class BossBrain extends MobBrain {
     static BossBrain of(EntityRiftMob mob) {
         switch (mob.kind) {
             case GROUNDSKEEPER: return new GroundskeeperBrain(mob);
+            case PUMP: return new PumpBrain(mob);
             default: return new BossBrain(mob);
         }
     }

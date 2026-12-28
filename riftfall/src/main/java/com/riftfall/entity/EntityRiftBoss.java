@@ -7,7 +7,7 @@ public class EntityRiftBoss extends EntityRiftMob {
     /** Which half of the fight it is in. The body looks different in the second. */
     private static final int DW_PHASE = 21;
     public static final int DEATH = 116;
-    private static final float[] CHEF = {3.3f, 6.6f}, QUEEN = {3.4f, 5.6f}, CARETAKER = {3.5f, 8.2f}, OTHER = {3.3f, 6}, KEEPER = {3.6f, 6.6f};
+    private static final float[] CHEF = {3.3f, 6.6f}, QUEEN = {3.4f, 5.6f}, CARETAKER = {3.5f, 8.2f}, OTHER = {3.3f, 6}, KEEPER = {3.6f, 6.6f}, WORKS = {5, 7.6f};
     /** What can be hit: as much of it as stands up. What walks and finds its way is only as wide as MobKind says. */
 
     public EntityRiftBoss(World w) {
@@ -45,8 +45,38 @@ public class EntityRiftBoss extends EntityRiftMob {
             case FORGEMASTER: return QUEEN;
             case SOVEREIGN: return CARETAKER;
             case GROUNDSKEEPER: return KEEPER;
+            case PUMP: return WORKS;
             default: return OTHER;
         }
+    }
+
+    /** For whatever keeps time: when the last beat was, how long until the next, and whether that one could be heard. Client only. */
+    public int beatAt = -1, tempo = 28;
+    public boolean hushed;
+    private static final byte BEAT = 64, HUSH = 32;
+
+    /** Ticks between beats, 16 to 31. Told at once, so that what is seen is on the beat and not near it. */
+    void beat(int tempo, boolean hush) {
+        worldObj.setEntityState(this, (byte) (BEAT + tempo + (hush ? HUSH : 0)));
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id < BEAT) {
+            super.handleStatusUpdate(id);
+            return;
+        }
+        hushed = (id & HUSH) != 0;
+        tempo = 16 + (id & 15);
+        beatAt = ticksExisted;
+    }
+
+    /** What is bolted down only turns its head. */
+    @Override
+    protected float updateDistance(float yaw, float dist) {
+        if (kind != MobKind.PUMP) return super.updateDistance(yaw, dist);
+        renderYawOffset = rotationYaw;
+        return dist;
     }
 
     @Override

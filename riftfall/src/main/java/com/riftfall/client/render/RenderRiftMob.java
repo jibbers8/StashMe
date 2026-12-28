@@ -55,6 +55,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case GRAVEWARDEN: return new Bosses.HeadChef();
             case GROUNDSKEEPER: return new Groundskeeper();
             case FORGEMASTER: return new Bosses.Queen();
+            case PUMP: return new Pump();
             case SOVEREIGN: return new Bosses.Caretaker();
             default: return new Bosses.Loudspeaker();
         }
