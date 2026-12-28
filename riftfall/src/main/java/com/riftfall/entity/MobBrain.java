@@ -578,6 +578,8 @@ public class MobBrain {
         final float[] notes = {1.5f, 1.2f, 1f};
         for (int i = 0; i < 3; i++) {
             final float note = notes[i];
+            // Three marks in a row are there to keep somebody moving, not to take half of whoever is slow off the first.
+            final float dmg = mob.damage * (i == 0 ? 1 : .55f);
             run.later(1 + i * 12, new Blow() {
                 @Override
                 void land() {
@@ -586,7 +588,7 @@ public class MobBrain {
                     warn(s, 24, new Blow() {
                         @Override
                         void land() {
-                            run.hitPlayers(mob, s, mob.damage, .3);
+                            run.hitPlayers(mob, s, dmg, .3);
                             double y = fight.floorY(s.x, s.z);
                             dust(Blocks.dirt, s.x, y, s.z, 30, .9);
                             world().playSoundEffect(s.x, y, s.z, Riftfall.ID + ":mob.roots", 1.2f, note * .8f);
