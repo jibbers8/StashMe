@@ -272,6 +272,8 @@ public class BossBrain extends MobBrain {
         do a = rand.nextInt(options); while (a == lastAttack);
         lastAttack = a;
         cooldown = phase == 1 ? 76 : 58;
+        // The last of them leaves less time between one thing and the next.
+        if (mob.kind == MobKind.SOVEREIGN) cooldown -= 14;
         attack(a, p);
         move = a + 1;
         windupTotal = windup;

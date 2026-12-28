@@ -213,6 +213,7 @@ public final class Fight {
             float left = m.getHealth() + m.shield;
             boolean met = left < m.lastLeft - .01f;
             m.lastLeft = left;
+            m.unhurt = met ? 0 : m.unhurt + 10;
             for (RunPlayer p : run.fighters()) met |= p.entity().getDistanceToEntity(m) < 5 && m.canEntityBeSeen(p.entity());
             m.apart = met ? 0 : m.apart + 10;
             if (m.apart >= FORGOTTEN || m.apart >= CUT_OFF && m.apart % 40 == 0 && m.brain.windup <= 0 && !m.brain.rushing() && cutOff(m)) bring(m);
@@ -305,7 +306,7 @@ public final class Fight {
         EntityRiftMob m = kind.boss() ? new EntityRiftBoss(run.world()) : new EntityRiftMob(run.world());
         int party = Math.max(1, run.fighters().size());
         float hp = Scaling.mobHealth(run.floor(), party, run.pacts) * (kind.boss() ? Scaling.bossHealth(party) : 1);
-        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : 1), Scaling.mobSpeed(run.pacts));
+        m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : Scaling.welcome(run.floor(), room.depth)), Scaling.mobSpeed(run.pacts));
         if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind != MobKind.DUMMY && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
