@@ -82,6 +82,23 @@ public final class Unlocks {
         return l;
     }
 
+    /** What has to be grown before this graft, relic or weapon turns up. Null if nothing has to, or if it comes with a trade. */
+    public static Unlock by(String what) {
+        return ALL.get(HELD.get(what));
+    }
+
+    /** What has to be grown before anybody but its own trade can use this skill. */
+    public static Unlock by(Ability a) {
+        PlayerClass o = owner(a);
+        return a.slot < 2 ? ALL.get("cover_" + o.name()) : null;
+    }
+
+    /** The trade a skill belongs to. */
+    public static PlayerClass owner(Ability a) {
+        for (PlayerClass c : PlayerClass.values()) if (c.abilities[a.slot] == a) return c;
+        throw new IllegalArgumentException(a + " belongs to nobody");
+    }
+
     /** Whether somebody who has these can come across this graft, relic or weapon. Null has everything. */
     public static boolean open(Set<String> has, String what) {
         String by = HELD.get(what);
@@ -90,8 +107,7 @@ public final class Unlocks {
 
     /** Whether a trade may take this skill down. The last skill always stays with its own. */
     public static boolean open(Set<String> has, PlayerClass c, Ability a) {
-        for (PlayerClass o : PlayerClass.values())
-            if (o.abilities[a.slot] == a) return o == c || a.slot < 2 && has != null && has.contains("cover_" + o.name());
-        return false;
+        PlayerClass o = owner(a);
+        return o == c || a.slot < 2 && has != null && has.contains("cover_" + o.name());
     }
 }

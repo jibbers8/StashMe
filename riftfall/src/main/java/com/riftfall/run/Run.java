@@ -281,6 +281,7 @@ public final class Run {
                 if (floor == here) for (RunPlayer p : present()) title(p, "", City.arrival(here, p.name), City.VOICE);
             }
         });
+        sproutLater(130);
         toll(Math.min(9, floor + 1), 1f);
         RunStore.get().put(id, save());
     }
@@ -704,6 +705,7 @@ public final class Run {
         if (!boss) for (RunPlayer p : present()) peal(p);
         if (boss) {
             announce(City.fell(floor), "", 0xFFB627);
+            sproutLater(50);
             // The way down is under where it stood, and takes a moment to show.
             final Room at = r;
             later(REVEAL, new Runnable() {
@@ -828,12 +830,11 @@ public final class Run {
     private void release(RunPlayer p, Scaling.Outcome o, int shards) {
         EntityPlayerMP e = p.online();
         Profile f = Profile.load(e);
-        Set<String> could = f.ready();
+        p.remember(f);
         f.shards += shards;
         f.runs++;
         f.kills += p.kills;
-        f.bestFloor = Math.max(f.bestFloor, floor + 1);
-        f.felled |= felled;
+        soFar(f);
         if (o == Scaling.Outcome.VICTORY) {
             f.wins++;
             f.maxHeat = Math.max(f.maxHeat, heat());
@@ -841,7 +842,7 @@ public final class Run {
         f.save(e);
         // What this shift has made possible, to be told once.
         Set<String> can = f.ready();
-        can.removeAll(could);
+        can.removeAll(p.before);
 
         NBTTagCompound t = p.buildTag();
         t.setTag("opened", Profile.strings(can));
@@ -859,6 +860,36 @@ public final class Run {
         Backup.restore(e);
         Net.send(e, Net.END, null);
         Net.send(e, Net.SUMMARY, t);
+    }
+
+    /** Counts what this shift has already done, whatever becomes of it. */
+    private void soFar(Profile f) {
+        f.bestFloor = Math.max(f.bestFloor, floor + 1);
+        f.felled |= felled;
+    }
+
+    /** Mentions, once, whatever has just become possible to grow. */
+    void sprout(RunPlayer p) {
+        EntityPlayerMP e = p.online();
+        if (e == null || ended) return;
+        Profile f = Profile.load(e);
+        p.remember(f);
+        soFar(f);
+        for (String id : f.ready()) {
+            if (!p.told.add(id)) continue;
+            NBTTagCompound t = new NBTTagCompound();
+            t.setString("grow", id);
+            Net.send(e, Net.TITLE, t);
+        }
+    }
+
+    private void sproutLater(int ticks) {
+        later(ticks, new Runnable() {
+            @Override
+            public void run() {
+                for (RunPlayer p : present()) sprout(p);
+            }
+        });
     }
 
     /** One player walks out; the rest carry on. */

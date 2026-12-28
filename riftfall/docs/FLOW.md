@@ -4,7 +4,7 @@ Launch to fighting in two clicks: **Play**, **Go down**. Three if you want to be
 
 ```
 Title ── Play ──────────> Who is on shift? ── Go down ──> the shift ── Escape ──> On a break
-  │                         │  ├ Seedling (permanent upgrades)      ├ Back to it, What you carry, Options
+  │                         │  ├ Seedling (new things to find)      ├ Back to it, What you carry, Options
   ├─ Continue ──────────────┼──┼────────────────────> the shift     ├ Give up (asks once)
   │                         │  ├ Complain (opt-in difficulty)       └ Save and quit ──> Title
   ├─ Play with friends      │  ├ Other ways (today's shift, a named one)
@@ -17,7 +17,8 @@ Title ── Play ──────────> Who is on shift? ── Go dow
 
 ## Rules
 - One idea per screen. The main path is always the brightest thing on it and always answers to Enter.
-- Back is always top left and always Escape. It goes up one level, never somewhere new.
+- Back is always top left and always Escape. It goes up one level, never somewhere new. A page with nothing above it closes
+  onto the world behind it, and its button says so.
 - Everything can be reached with arrows, Tab and Enter. The mark that follows the keyboard is the same sap and the same open eye as the mouse gets.
 - Screens are laid out once on a 420x236 canvas and scaled by whole pixels, so GUI scale changes nothing.
   Backgrounds run to the edge of the window.

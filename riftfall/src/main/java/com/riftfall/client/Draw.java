@@ -3,6 +3,7 @@ package com.riftfall.client;
 import com.riftfall.Riftfall;
 import com.riftfall.core.Patron;
 import com.riftfall.core.RoomType;
+import com.riftfall.core.Unlock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -41,11 +42,13 @@ public final class Draw {
 
     private static final ResourceLocation FRAME = gui("frame"), PLATE = gui("plate"), PLATE_LIT = gui("plate_lit"), PLATE_OFF = gui("plate_off"), RIM = gui("plate_rim"), GROWTH = gui("growth"),
             VESSEL = gui("vessel"), SHINE = gui("vessel_shine"), CRACKS = gui("vessel_cracked"), KEY = gui("key"), EYE = gui("eye"), RULE = gui("rule"), CONDUIT = gui("conduit"), LID = gui("lid"),
-            PIPS = gui("pips"), BLOOMS = gui("blooms"), COROLLA = gui("corolla"), CRESTS = gui("crests"), ROOMS = gui("rooms"), TITLE = gui("title"), TITLE_SAP = gui("title_sap");
+            PIPS = gui("pips"), BLOOMS = gui("blooms"), COROLLA = gui("corolla"), PODS = gui("pods"), CRESTS = gui("crests"), ROOMS = gui("rooms"), TITLE = gui("title"), TITLE_SAP = gui("title_sap");
+    /** What is on that sheet, across. Matches CASES in tools/riftart/pods.py. */
+    private static final String[] CASES = {"HELP", "TOOL", "SKILLS", "GRAFTS", "PROPERTY", "PLACES"};
     private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'-:!.,?&";
     /** Pixel widths of the drawn letters, or null until they have been measured. */
     private static int[] letterWidths;
-    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16), SHADE = BufferUtils.createFloatBuffer(4);
 
     private static float savedLightX, savedLightY;
     private static List<String> tipFor, tipHead;
@@ -499,6 +502,13 @@ public final class Draw {
         sprite(COROLLA, 192, 64, open * 64, 0, 64, 64, cx - size / 2, cy - size / 2, size, size, 0xFFFFFF, alpha);
     }
 
+    /** The case something hangs in on the Seedling, centred on (cx, cy) and 44 by 34 at full size. how is 0 for a husk, 1 alive, 2 ripe, 3 open. */
+    static void pod(Unlock.Kind kind, int how, double cx, double cy, double scale, int rgb, float alpha) {
+        // By name, so that a kind can be added anywhere, and one that has no case of its own gets a plain one.
+        int i = Math.max(0, Arrays.asList(CASES).indexOf(kind.name()));
+        sprite(PODS, 44 * CASES.length, 136, i * 44, how * 34, 44, 34, cx - 22 * scale, cy - 17 * scale, 44 * scale, 34 * scale, rgb, alpha);
+    }
+
     public static void crest(Patron p, double x, double y, double size, int rgb, float alpha) {
         sprite(CRESTS, 96, 16, p.ordinal() * 16, 0, 16, 16, x, y, size, size, rgb, alpha);
     }
@@ -784,6 +794,11 @@ public final class Draw {
     // ---- items and sound
 
     public static void item(ItemStack s, float x, float y, float scale) {
+        item(s, x, y, scale, 1);
+    }
+
+    /** light is how much of the usual light falls on it, for something that is not there yet. */
+    static void item(ItemStack s, float x, float y, float scale, float light) {
         if (s == null) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0);
@@ -791,10 +806,21 @@ public final class Draw {
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
         RenderHelper.enableGUIStandardItemLighting();
+        if (light < 1) {
+            GL11.glLight(GL11.GL_LIGHT0, GL11.GL_DIFFUSE, shade(.6f * light));
+            GL11.glLight(GL11.GL_LIGHT1, GL11.GL_DIFFUSE, shade(.6f * light));
+            GL11.glLightModel(GL11.GL_LIGHT_MODEL_AMBIENT, shade(.4f * light));
+        }
         Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(s, 0, 0);
         RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();
         begin();
+    }
+
+    private static FloatBuffer shade(float v) {
+        SHADE.clear();
+        SHADE.put(v).put(v).put(v).put(1).flip();
+        return SHADE;
     }
 
     public static void click(float pitch) {

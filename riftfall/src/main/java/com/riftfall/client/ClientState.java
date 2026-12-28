@@ -13,6 +13,7 @@ import com.riftfall.core.RewardType;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomShape;
 import com.riftfall.core.RoomType;
+import com.riftfall.core.WeaponType;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
 
@@ -95,6 +96,10 @@ public final class ClientState {
                 WorldFx.number(t);
                 break;
             case Net.TITLE:
+                if (t.hasKey("grow")) {
+                    Hud.sprout(t.getString("grow"));
+                    break;
+                }
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");
@@ -363,6 +368,11 @@ public final class ClientState {
                 }
             }
             weapon = w;
+        }
+
+        /** What is in the hand of whoever this is, which after a while is seldom what they came down with. */
+        WeaponType tool() {
+            return weapon == null ? cls.weapon : ((ItemRiftWeapon) weapon.getItem()).type;
         }
     }
 }

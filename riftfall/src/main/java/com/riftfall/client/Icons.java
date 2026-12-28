@@ -112,6 +112,13 @@ public final class Icons {
         return best / scale;
     }
 
+    /** The largest size up to a limit at which a picture lands on whole pixels, or the limit itself if none does. */
+    static float within(float limit, float scale) {
+        float best = 0;
+        for (int i = 0; i < CLEAN.length; i++) if (CLEAN[i] <= limit * scale + .1f) best = CLEAN[i] / scale;
+        return best == 0 ? limit : best;
+    }
+
     public static boolean exists(String key) {
         return key != null && cells().containsKey(key);
     }

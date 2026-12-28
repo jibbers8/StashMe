@@ -180,7 +180,7 @@ final class RoomMap {
                 break;
             case GOLD: Icons.named("hud/gold", x, y, size); break;
             case VITALITY: Icons.named("hud/heart", x, y, size); break;
-            case TEMPER: Icons.named("upgrade/sharpened", x, y, size); break;
+            case TEMPER: Icons.named("choice/temper", x, y, size); break;
             case RELIC: Icons.named("relic/golden_idol", x, y, size); break;
             default:
         }

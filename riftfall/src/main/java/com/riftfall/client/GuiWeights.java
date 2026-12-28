@@ -12,7 +12,7 @@ final class GuiWeights extends Page {
     private final float[] wide = new float[Pact.values().length];
 
     GuiWeights(GuiScreen up) {
-        super(up, "Complaints", "Back");
+        super(up, "Complaints", out(up));
     }
 
     @Override
