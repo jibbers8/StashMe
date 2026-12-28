@@ -61,6 +61,7 @@ public final class BossProps {
 
     public static void clear() {
         MARKS.clear();
+        ResidentsProps.clear();
     }
 
     private static MobMesh mesh() {
@@ -73,6 +74,10 @@ public final class BossProps {
     public static void mark(World w, NBTTagCompound t) {
         Entity by = t.hasKey("id") ? w.getEntityByID(t.getInteger("id")) : null;
         if (!(by instanceof EntityRiftBoss)) return;
+        if (((EntityRiftBoss) by).kind == MobKind.RESIDENTS) {
+            ResidentsProps.mark(w, (EntityRiftBoss) by, t);
+            return;
+        }
         Shape.Type[] types = Shape.Type.values();
         int type = t.getInteger("t");
         if (type < 0 || type >= types.length) return;
@@ -141,7 +146,7 @@ public final class BossProps {
     }
 
     /** The top of whatever can be stood on here, near the height of the mark. */
-    private static double floor(World w, double x, double y, double z) {
+    static double floor(World w, double x, double y, double z) {
         int bx = MathHelper.floor_double(x), bz = MathHelper.floor_double(z), top = MathHelper.floor_double(y) + 3;
         for (int i = 0; i < 9; i++) {
             BlockPos p = new BlockPos(bx, top - i, bz);
@@ -156,6 +161,7 @@ public final class BossProps {
 
     /** Called with each boss, just after its body. x, y and z are where it is from the camera. */
     static void draw(EntityRiftMob e, Anim a, double x, double y, double z, float partial) {
+        if (e.kind == MobKind.RESIDENTS) ResidentsProps.draw(e, x, y, z, partial);
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
         if (MARKS.isEmpty()) return;
         float now = ClientState.now();
@@ -192,7 +198,7 @@ public final class BossProps {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    private static void bind(MobMesh m, boolean glowing) {
+    static void bind(MobMesh m, boolean glowing) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(glowing ? m.glow : m.texture);
     }
 

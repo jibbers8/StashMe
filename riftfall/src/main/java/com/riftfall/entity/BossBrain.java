@@ -37,6 +37,7 @@ public class BossBrain extends MobBrain {
     /** The mind that goes with the body. */
     static BossBrain of(EntityRiftMob mob) {
         switch (mob.kind) {
+            case RESIDENTS: return new ResidentsBrain(mob);
             default: return new BossBrain(mob);
         }
     }
