@@ -109,8 +109,9 @@ final class Abilities {
                 Vec3 at = lookPoint(run, e, 14);
                 final double x = at.xCoord, z = at.zCoord, dx = x - e.posX, dz = z - e.posZ, far = Math.max(.01, Math.sqrt(dx * dx + dz * dz)), back = Math.min(2.2, far);
                 // A step short of it, or whoever brings it down never sees it land.
-                final boolean clear = run.fight() == null || run.fight().standable(x - dx / far * back, z - dz / far * back);
-                final double lx = clear ? x - dx / far * back : x, lz = clear ? z - dz / far * back : z;
+                // Nor may they come down inside whatever they were looking at.
+                final Vec3 down = run.footing(e, x - dx / far * back, z - dz / far * back);
+                final double lx = down.xCoord, lz = down.zCoord;
                 p.invuln = Math.max(p.invuln, 30);
                 e.motionY = 0;
                 e.motionX = (lx - e.posX) * .075;
@@ -121,7 +122,7 @@ final class Abilities {
                     @Override
                     public void run() {
                         if (!p.present()) return;
-                        e.playerNetServerHandler.setPlayerLocation(lx, run.floorY(lx, lz), lz, e.rotationYaw, e.rotationPitch);
+                        e.playerNetServerHandler.setPlayerLocation(lx, down.yCoord, lz, e.rotationYaw, e.rotationPitch);
                         for (EntityRiftMob m : Combat.within(run, lx, lz, 3)) Arms.knock(m, m.posX - lx, m.posZ - lz, .9, .2, dx / far, dz / far);
                         blast(run, p, x, z, 6 * area, power * 5.5f, Ability.JUDGEMENT);
                         Show.ground(run, Fx.BUFFER, x, z).size(4.4 * area, 0).facing(e.rotationYaw, 0).ticks(46).send();
@@ -227,15 +228,20 @@ final class Abilities {
                 }
                 double r = Math.toRadians(t.renderYawOffset);
                 double x = t.posX + Math.sin(r) * (1.2 + t.width / 2), z = t.posZ - Math.cos(r) * (1.2 + t.width / 2);
-                if (run.fight() != null && !run.fight().standable(x, z)) {
-                    x = t.posX;
-                    z = t.posZ;
+                // With its back to a wall, whichever side of it there is room on.
+                for (int i = 1; i < 8 && run.fight() != null && !run.fight().standable(x, z); i++) {
+                    double turn = r + (i % 2 == 0 ? -1 : 1) * (i + 1) / 2 * Math.PI / 4;
+                    x = t.posX + Math.sin(turn) * (1.2 + t.width / 2);
+                    z = t.posZ - Math.cos(turn) * (1.2 + t.width / 2);
                 }
+                Vec3 at = run.fight() != null ? run.footing(e, x, z) : new Vec3(x, run.floorY(x, z), z);
+                x = at.xCoord;
+                z = at.zCoord;
                 smoke(run, e, 1);
                 double fx = e.posX, fy = e.posY + 1, fz = e.posZ;
                 float yaw = (float) Math.toDegrees(Math.atan2(-(t.posX - x), t.posZ - z));
-                e.playerNetServerHandler.setPlayerLocation(x, run.floorY(x, z), z, yaw, 5);
-                Show.at(run, Fx.THREAD, fx, fy, fz).to(x, run.floorY(x, z) + 1, z).size(.12, 1).ticks(9).send();
+                e.playerNetServerHandler.setPlayerLocation(x, at.yCoord, z, yaw, 5);
+                Show.at(run, Fx.THREAD, fx, fy, fz).to(x, at.yCoord + 1, z).size(.12, 1).ticks(9).send();
                 Show.on(run, Fx.CUT, t).size(1.9, 38).facing(yaw, 0).ticks(8).color(0xE0303A).send();
                 smoke(run, e, .7);
                 p.sureCrit = true;

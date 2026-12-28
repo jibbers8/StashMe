@@ -54,6 +54,9 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public boolean noSplit;
     /** The other one of Your Replacement: worth nothing, and gone at a touch. */
     public boolean hollow;
+    /** Kept by the fight: ticks since anybody was near it or hit it, and what it had left then. */
+    public int apart;
+    public float lastLeft;
     /** Ticks left of the entrance. Kept on both sides. */
     public int arriving;
     /** Ticks left of being spurred on by a loudspeaker. */

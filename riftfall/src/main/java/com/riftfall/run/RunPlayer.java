@@ -99,6 +99,8 @@ public final class RunPlayer {
     int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
+    /** How long they have been inside something solid. */
+    int buried;
 
     // Counters
     /** What of theirs has landed this tick, see Contact. */
