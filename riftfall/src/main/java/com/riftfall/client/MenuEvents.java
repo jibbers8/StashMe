@@ -87,7 +87,7 @@ public final class MenuEvents {
                 IChatComponent c = (IChatComponent) f.get(g);
                 String s = c == null ? "" : c.getUnformattedText().replace('\n', ' ').trim();
                 if (s.isEmpty() || s.equals("Disconnected") || s.equals("Server closed")) break;
-                if (s.contains("ConnectException") || s.contains("Connection refused") || s.contains("timed out") || s.contains("no further information") || s.contains("Unknown host") || s.contains("NoRouteToHost")) break;
+                if (s.contains("java.io.IOException") || s.contains("ConnectException") || s.contains("Connection refused") || s.contains("timed out") || s.contains("no further information") || s.contains("Unknown host") || s.contains("NoRouteToHost")) break;
                 return s;
             } catch (IllegalAccessException x) {
                 Riftfall.LOG.debug("No reason to give", x);

@@ -93,6 +93,8 @@ public final class ClientState {
                     state = null;
                     build = null;
                     Hud.reset();
+                    // Whoever fell for good down there is on their feet up here.
+                    if (!above) Feel.clear();
                 }
                 break;
             case Net.BUILD:
