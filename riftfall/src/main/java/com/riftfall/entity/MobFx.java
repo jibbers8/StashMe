@@ -55,6 +55,7 @@ public final class MobFx {
             case DREADNOUGHT: return of(OWN + "mob.chain", OWN + "mob.leaves", OWN + "mob.chain", OWN + "mob.chain", OWN + "mob.chain");
             case ANCHOR: return of(OWN + "tannoy", "dig.glass", OWN + "tannoy.break", null, OWN + "tannoy");
             case GRAVEWARDEN: return of(OWN + "boss.chef.say", OWN + "boss.chef.hurt", OWN + "boss.chef.roar", OWN + "mob.grind", OWN + "boss.rumble");
+            case TRAM: return of(OWN + "boss.tram.chime", OWN + "boss.tram.hurt", OWN + "boss.tram.horn", OWN + "boss.tram.pass", OWN + "boss.rumble");
             case RESIDENTS: return of(OWN + "boss.res.say", OWN + "boss.res.hurt", OWN + "boss.res.aye", OWN + "boss.res.hand", OWN + "boss.rumble");
             case FORGEMASTER: return of(OWN + "boss.queen.say", OWN + "boss.queen.hurt", OWN + "boss.queen.scream", OWN + "mob.claws", OWN + "boss.rumble");
             case SWAN: return of(OWN + "boss.swan.hiss", OWN + "boss.swan.hurt", OWN + "boss.swan.cry", OWN + "boss.swan.paddle", OWN + "boss.swan.water");
@@ -149,6 +150,11 @@ public final class MobFx {
                 // Steam off the hob, and smoke once the oven is open.
                 if (r.nextInt(2) == 0) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, 2.9, 0, 3, .05);
                 if (((EntityRiftBoss) e).phase() > 1 && r.nextInt(3) == 0) puff(e, r, r.nextInt(3) == 0 ? EnumParticleTypes.LAVA : EnumParticleTypes.FLAME, 1.2, 1.5, 2, .03);
+                break;
+            case TRAM:
+                // Off the bow at the top of it, and out of the hole it stands in.
+                if (r.nextInt(4) == 0) puff(e, r, EnumParticleTypes.FIREWORKS_SPARK, 8.6, -1, .8, .02);
+                if (r.nextInt(4) == 0) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, .2, 0, 5, .04);
                 break;
             case RESIDENTS:
                 // What comes out of the seat whenever somebody shifts in it.
@@ -295,6 +301,10 @@ public final class MobFx {
             case SWAN:
                 if (t > 50 && t < 104) for (int i = 0; i < 5; i++) puff(e, r, i == 0 ? EnumParticleTypes.CLOUD : EnumParticleTypes.WATER_SPLASH, .2, 0, 4, .08);
                 break;
+            case TRAM:
+                if (t > 44 && t < 52) for (int i = 0; i < 8; i++) puff(e, r, EnumParticleTypes.CLOUD, .5, 3.5, 5, .05);
+                if (t > 60 && t < 104) mote(e, r, 3 + (t - 60) * .07, 4, 0xFFD870);
+                break;
             case RESIDENTS:
                 if (t > 52 && t < 66) for (int i = 0; i < 5; i++) puff(e, r, EnumParticleTypes.CLOUD, .8, 0, 5, .06);
                 break;
@@ -318,6 +328,7 @@ public final class MobFx {
             case HERALD:
             case DREADNOUGHT: return Blocks.dirt;
             case RESIDENTS: return Blocks.wool;
+            case TRAM: return Blocks.iron_block;
             case SWAN:
             case SENTINEL: return Blocks.quartz_block;
             case ANCHOR:
