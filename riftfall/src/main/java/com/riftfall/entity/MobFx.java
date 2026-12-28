@@ -57,6 +57,7 @@ public final class MobFx {
             case GRAVEWARDEN: return of(OWN + "boss.chef.say", OWN + "boss.chef.hurt", OWN + "boss.chef.roar", OWN + "mob.grind", OWN + "boss.rumble");
             case FORGEMASTER: return of(OWN + "boss.queen.say", OWN + "boss.queen.hurt", OWN + "boss.queen.scream", OWN + "mob.claws", OWN + "boss.rumble");
             case SWAN: return of(OWN + "boss.swan.hiss", OWN + "boss.swan.hurt", OWN + "boss.swan.cry", OWN + "boss.swan.paddle", OWN + "boss.swan.water");
+            case MATRON: return of(OWN + "boss.matron.coo", OWN + "boss.matron.hurt", OWN + "boss.matron.hush", OWN + "boss.matron.castor", OWN + "boss.matron.tune");
             default: return of(OWN + "boss.care.groan", OWN + "boss.care.shut", OWN + "boss.care.groan", OWN + "mob.grind", OWN + "boss.rumble");
         }
     }
@@ -162,6 +163,12 @@ public final class MobFx {
                 if (wind && e.move() == 4) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .2, 0, 9, .1);
                 if (wind && e.move() == BossBrain.CHANGE) chips(e, r, Blocks.quartz_block, h * r.nextDouble(), w, .3);
                 break;
+            case MATRON:
+                // It is kept very warm in there.
+                if (r.nextInt(5) == 0) mote(e, r, 1.4, 2.4, 0xFFB45A);
+                if (wind && e.move() == 2) for (int i = 0; i < 2; i++) puff(e, r, EnumParticleTypes.CLOUD, .5, 1.6, 2, .02);
+                if (wind && e.move() == BossBrain.CHANGE) for (int i = 0; i < 3; i++) puff(e, r, EnumParticleTypes.CLOUD, 1.2, 0, 3.6, .04);
+                break;
             default:
         }
     }
@@ -215,6 +222,9 @@ public final class MobFx {
                 break;
             case SWAN:
                 if (t > .12f && t < .55f) for (int i = 0; i < 14; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .2, 0, 4, .3);
+                break;
+            case MATRON:
+                if (t < .1f || t > .3f && t < .5f) for (int i = 0; i < 3; i++) puff(e, r, EnumParticleTypes.CLOUD, .3, 0, 3.4, .03);
                 break;
             default:
         }
@@ -276,6 +286,9 @@ public final class MobFx {
             case SWAN:
                 if (t > 50 && t < 104) for (int i = 0; i < 5; i++) puff(e, r, i == 0 ? EnumParticleTypes.CLOUD : EnumParticleTypes.WATER_SPLASH, .2, 0, 4, .08);
                 break;
+            case MATRON:
+                if (t > 60 && t < 66) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.CLOUD, 2, 0, 4, .04);
+                break;
             default:
         }
         if (t == e.deathTicks() - 1) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, .15, 0, w * 1.4, .02);
@@ -295,6 +308,7 @@ public final class MobFx {
             case HERALD:
             case DREADNOUGHT: return Blocks.dirt;
             case SWAN:
+            case MATRON:
             case SENTINEL: return Blocks.quartz_block;
             case ANCHOR:
             case GRAVEWARDEN:
