@@ -15,6 +15,8 @@ public final class Prop {
         SKYLIGHT,
         /** A limb too big for its bark to be all one piece, and what it has closed over in its time. */
         BOLE, SWALLOWED,
+        /** What is planted on the hill: ears of teeth, bulbs, marrows, and climbing beans on their canes. Then the gutters that water them. */
+        CORN, BULBS, MARROW, CANES, CHANNEL,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
@@ -22,7 +24,11 @@ public final class Prop {
         /** Copper plates over something that is not copper. */
         SCALES,
         /** What the oldest tree in the city has where its heartwood should be. */
-        HEART;
+        HEART,
+        /** Opens when you come near. There is an eye in it. */
+        CABBAGE,
+        /** Where the hill's sap comes from, and whoever was left to look after it. */
+        GOURD, SCARECROW;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;

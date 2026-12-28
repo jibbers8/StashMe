@@ -69,7 +69,7 @@ final class OldOne extends Grown {
             p.cell(u, v, h);
             p.step(u, v);
             double g = green(u, 0, v) + (1 - ahead(u, v)) * .22 - (r < 4 ? .3 : 0) + (h < 0 ? .1 : 0);
-            p.skin(u, v, r < 2.3 ? METAL : r < 3.6 ? GROWTH : g > .62 ? MOSS : g > .48 ? OVER : Math.min(Math.abs(u), Math.abs(v)) < 2 ? PATH : GROUND);
+            p.skin(u, v, r < 2.3 ? METAL : r < 3.6 ? GROWTH : g > .62 || r < 9.6 && Math.min(Math.abs(u), Math.abs(v)) > 1 ? MOSS : g > .48 ? OVER : Math.min(Math.abs(u), Math.abs(v)) < 2 ? PATH : GROUND);
             p.top(u, v, 99);
         }
         p.focus(0, 0);
@@ -77,6 +77,7 @@ final class OldOne extends Grown {
 
     @Override
     void grow() {
+        soften();
         hall();
         trunk();
         ceiling();

@@ -51,6 +51,9 @@ abstract class Actor {
             case FAN: return new Fan(p, x, y, z);
             case SCALES: return new Scales(p, x, y, z);
             case HEART: return new Timber.Heart(p, x, y, z);
+            case CABBAGE: return new Crops.Cabbage(p, x, y, z);
+            case GOURD: return new Crops.Gourd(p, x, y, z);
+            case SCARECROW: return new Crops.Scarecrow(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }

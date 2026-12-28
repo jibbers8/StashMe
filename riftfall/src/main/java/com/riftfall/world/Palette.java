@@ -62,6 +62,7 @@ public enum Palette {
         if (m >= RoomPlan.LIVE_HALF && m < RoomPlan.GLIMMER) return live(Flesh.of(m - RoomPlan.LIVE_HALF), true);
         if (m >= RoomPlan.LIVE && m < RoomPlan.LIVE_HALF) return live(Flesh.of(m - RoomPlan.LIVE), false);
         if (m >= RoomPlan.OAK_STEP && m < RoomPlan.SLATE_STEP) return live(Flesh.PATH, true);
+        if (m >= RoomPlan.SLATE_STEP && m < RoomPlan.SLATE_STEP + 4) return live(Flesh.MOSS, true);
         if (RoomPlan.step(m)) return live(Flesh.PATH, true);
         switch (m) {
             case RoomPlan.FLOOR: return live(Flesh.GROUND, false);

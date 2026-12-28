@@ -200,6 +200,16 @@ abstract class Grown {
         }
     }
 
+    /** Steps cut in soft ground are soft as well. */
+    void soften() {
+        for (int u = -17; u <= 17; u++) for (int v = -17; v <= 17; v++) {
+            int f = p.h(u, v);
+            if (f <= RoomPlan.OPEN || p.skinOf(u, v) != MOSS && p.skinOf(u, v) != GROWTH) continue;
+            int m = now(u, f, v);
+            if (m >= RoomPlan.STEP && m < RoomPlan.STEP + 4) put(u, f, v, m - RoomPlan.STEP + RoomPlan.SLATE_STEP);
+        }
+    }
+
     /** What each cell of the floor is: its height and its surface. Nothing above it. */
     abstract void plan();
 
