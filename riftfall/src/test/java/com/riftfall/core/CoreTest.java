@@ -627,4 +627,31 @@ public class CoreTest {
         b.addBoon("static_charge");
         assertTrue(Boons.eligible(Boons.get("plasma"), b));
     }
+
+    /** Four together should be about as long about a room, or a boss, as one is alone: what the party adds is shared by the party. */
+    @Test
+    public void partiesTakeAboutAsLong() {
+        for (int f = 0; f < 9; f++)
+            for (int n = 2; n <= 4; n++) {
+                float body = Scaling.mobHealth(f, n, NO_PACTS) / Scaling.mobHealth(f, 1, NO_PACTS);
+                float room = body * Scaling.waveBudget(f, n, NO_PACTS) / Scaling.waveBudget(f, 1, NO_PACTS) / n;
+                float boss = body * Scaling.bossHealth(n) / n;
+                assertTrue("a room for " + n + " takes " + room, room > .85f && room < 1.25f);
+                assertTrue("a boss for " + n + " takes " + boss, boss > .8f && boss < 1.1f);
+            }
+    }
+
+    @Test
+    public void bossesHitHarderTheDeeperTheyAre() {
+        assertTrue(Scaling.bossDamage(0) < .7f);
+        for (int f = 1; f < 9; f++) assertTrue(Scaling.bossDamage(f) > Scaling.bossDamage(f - 1));
+    }
+
+    /** Holding out comes after having met what there is to hold out against. */
+    @Test
+    public void nobodyHoldsOutFirst() {
+        for (int seed = 0; seed < 300; seed++)
+            for (Room r : FloorGenerator.generate(seed, 0).rooms)
+                assertTrue("seed " + seed, r.objective != Objective.SURVIVE || r.depth >= 3);
+    }
 }
