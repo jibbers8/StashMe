@@ -44,6 +44,11 @@ public final class Scaling {
         return (4.5f + Math.min(floor, 12) * .55f) * (1f + .35f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
     }
 
+    /** How much there is of a fight by how far along its floor it is. It averages out at one. */
+    public static float climb(int step, int steps) {
+        return .85f + .3f * step / Math.max(1, steps - 1);
+    }
+
     /** What a flat number from a boon or relic is worth on this floor, so that it still tells against late enemies. */
     public static float flat(int floor, float each) {
         return 1f + each * floor;

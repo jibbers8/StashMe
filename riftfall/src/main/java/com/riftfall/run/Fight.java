@@ -265,7 +265,7 @@ public final class Fight {
     }
 
     private void wave(float scale) {
-        float budget = Scaling.waveBudget(run.floor(), Math.max(1, run.fighters().size()), run.pacts) * scale;
+        float budget = Scaling.waveBudget(run.floor(), Math.max(1, run.fighters().size()), run.pacts) * scale * Scaling.climb(room.depth, run.layout().steps.size());
         boolean easy = run.floor() == 0 && wave < 2;
         // The cap keeps a big party's rooms playable; leftover budget becomes elites instead of bodies.
         for (int n = 0; budget > .5f && n < 16; n++) {
