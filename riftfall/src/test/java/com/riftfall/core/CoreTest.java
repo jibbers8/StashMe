@@ -709,6 +709,17 @@ public class CoreTest {
     }
 
     @Test
+    public void oldSavesKnowFewerComplaints() {
+        assertEquals(0, Pact.totalHeat(new int[0]));
+        assertEquals(2 * Pact.FEROCITY.heat, Pact.totalHeat(new int[]{2}));
+        int[] all = new int[Pact.values().length + 1];
+        Arrays.fill(all, 1);
+        int sum = 0;
+        for (Pact p : Pact.values()) sum += p.heat;
+        assertEquals(sum, Pact.totalHeat(all));
+    }
+
+    @Test
     public void enemiesTakeTurns() {
         assertEquals(2, Scaling.attackers(0, 1));
         assertEquals(4, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));

@@ -28,10 +28,10 @@ public enum Pact {
         this.text = text;
     }
 
-    /** Ranks are indexed by ordinal. */
+    /** Ranks are indexed by ordinal. A save may know of fewer than there are. */
     public static int totalHeat(int[] ranks) {
         int h = 0;
-        for (Pact p : values()) h += ranks[p.ordinal()] * p.heat;
+        for (Pact p : values()) if (p.ordinal() < ranks.length) h += ranks[p.ordinal()] * p.heat;
         return h;
     }
 }

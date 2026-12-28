@@ -86,7 +86,12 @@ public final class RunManager {
             }
         }
         write();
-        Hub.tick();
+        try {
+            Hub.tick();
+        } catch (RuntimeException e) {
+            Riftfall.LOG.error("The Staff Room failed, so the dummy is put away for a while", e);
+            Hub.mend();
+        }
         for (Iterator<Run> it = SWEEPING.iterator(); it.hasNext(); ) if (it.next().sweep()) it.remove();
     }
 
@@ -148,18 +153,19 @@ public final class RunManager {
             return;
         }
         List<EntityPlayerMP> team = new ArrayList<EntityPlayerMP>();
+        // Everybody is asked first: nobody's unfinished shift is to be given up for one that does not start.
         for (UUID id : party(leader.getUniqueID())) {
             EntityPlayerMP p = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
             if (p == null) continue;
-            if (Hub.on() && runOf(id) == null) {
-                Hub.leave(p);
-                settle(p);
-            }
-            if (Backup.exists(p) || runOf(id) != null || p.isDead || p.isPlayerSleeping()) {
+            if (Backup.exists(p) && !Hub.on() || runOf(id) != null || p.isDead || p.isPlayerSleeping()) {
                 refuse(leader, p == leader ? "You cannot go down just now." : p.getName() + (runOf(id) != null ? " is still down there." : " cannot come just now."));
                 return;
             }
             team.add(p);
+        }
+        if (Hub.on()) for (EntityPlayerMP p : team) {
+            Hub.leave(p);
+            settle(p);
         }
         String label = daily ? today() : seedText.trim();
         if (label.isEmpty()) label = Long.toString(100000 + new Random().nextInt(900000));
@@ -200,7 +206,8 @@ public final class RunManager {
     private static void settle(EntityPlayerMP p) {
         if (!Backup.exists(p)) return;
         NBTTagCompound saved = RunStore.get().findFor(p.getUniqueID());
-        if (saved != null) {
+        // Whatever is wrong with what was saved, it must not stand between anybody and their belongings.
+        if (saved != null) try {
             Profile f = Profile.load(p);
             f.shards += worth(saved);
             f.runs++;
@@ -211,6 +218,8 @@ public final class RunManager {
                 f.maxHeat = Math.max(f.maxHeat, Pact.totalHeat(saved.getIntArray("pacts")));
             }
             f.save(p);
+        } catch (RuntimeException e) {
+            Riftfall.LOG.error("Could not pay for a saved run", e);
         }
         RunStore.get().leave(p.getUniqueID());
         RunPlayer.clearAttributes(p);
@@ -245,6 +254,8 @@ public final class RunManager {
             f.shards += owed;
             f.save(p);
             tell(p, "Your party finished without you. You earned " + owed + " seeds.");
+            // Together, or a game killed now could owe it again.
+            Hub.flush();
         }
         Run live = runOf(p.getUniqueID());
         if (Hub.on()) {
@@ -263,8 +274,7 @@ public final class RunManager {
             tell(p, "Your shift resumes at the start of the floor.");
             return;
         }
-        RunPlayer.clearAttributes(p);
-        Backup.restore(p);
+        settle(p);
         tell(p, "Your shift could not be recovered, but your belongings are safe.");
     }
 
@@ -272,15 +282,19 @@ public final class RunManager {
         NBTTagCompound saved = Backup.exists(p) ? RunStore.get().findFor(p.getUniqueID()) : null;
         if (saved == null) return false;
         Hub.leave(p);
+        Run run = null;
         try {
-            Run run = Run.load(saved, freeSlot());
+            run = Run.load(saved, freeSlot());
+            for (RunPlayer q : run.everyone()) if (q.online() != null) Hub.leave(q.online());
             RUNS.add(run);
             run.enterFloor(run.floor());
             return true;
         } catch (RuntimeException e) {
             Riftfall.LOG.error("Could not resume a saved run", e);
-            for (Run r : new ArrayList<Run>(RUNS)) if (r.player(p.getUniqueID()) != null) RUNS.remove(r);
-            RunStore.get().leave(p.getUniqueID());
+            if (run == null) return false;
+            RUNS.remove(run);
+            // The caller sees to p.
+            for (RunPlayer q : run.everyone()) if (q.online() != null && q.online() != p) settle(q.online());
             return false;
         }
     }
@@ -381,6 +395,8 @@ public final class RunManager {
     }
 
     public static void onPacket(EntityPlayerMP p, int type, NBTTagCompound t) {
+        // It waited its turn, and they may have left or died since: nothing done to what is left of them would be kept.
+        if (MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(p.getUniqueID()) != p) return;
         RunPlayer rp = find(p);
         if (type == Net.ACTION) {
             action(p, t);
@@ -462,6 +478,7 @@ public final class RunManager {
             RunPlayer rp = find(p);
             if (rp == null || runOf(p.getUniqueID()) == null) return;
             rp.run.abandon(rp);
+            if (runOf(p.getUniqueID()) == null) Hub.flush();
             push(p.getUniqueID());
             pushParty(p);
             return;

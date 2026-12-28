@@ -83,7 +83,8 @@ final class Flow {
                     g.savedTime = r.getInteger("time");
                 }
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
+            // A file cut short by a killed game is not always an IOException, and this is the first page there is.
             Riftfall.LOG.warn("Could not look at the saved run, so the title will not mention it", e);
         }
         return g;

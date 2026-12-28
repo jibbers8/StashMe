@@ -140,6 +140,8 @@ public final class RunPlayer {
         rp.gold = 60;
         rp.revives = 1;
         rp.pending.add(new Pending(run.heat() >= Pact.GREETING ? "greeting" : "boon", null));
+        // It is the next shift that is owed what has just been grown, not the dummy.
+        if (run.practising()) return rp;
         for (String id : profile.fresh) {
             Unlock u = Unlocks.get(id);
             // Whoever sets out with it in their hand has come across it.
@@ -164,8 +166,9 @@ public final class RunPlayer {
         return online();
     }
 
+    /** Whoever has left is not, though the Staff Room is in the same dimension as the runs. */
     boolean present() {
-        EntityPlayerMP p = online();
+        EntityPlayerMP p = run.player(uuid) != this ? null : online();
         return p != null && p.dimension == Riftfall.dimension && !p.isDead;
     }
 

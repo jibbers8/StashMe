@@ -12,6 +12,7 @@ import com.riftfall.world.RiftTeleporter;
 import com.riftfall.world.RoomBuilder;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
@@ -44,11 +45,13 @@ public final class Hub {
     private static final BlockPos ORIGIN = new BlockPos(-8192, 0, 0);
     /** How near the dummy practice begins, and how far off it is over. */
     private static final double BEGIN = 2.5, OVER = 5.2;
-    private static final String LAST = "riftfallLast";
+    private static final String LAST = "riftfallLast", HELD = "riftfallHeld";
     private static boolean on;
     private static Room room;
     private static RoomPlan plan;
     private static Run practice;
+    /** How long the dummy is still put away after something went wrong with it. */
+    private static int shut;
     /** Who has been sent the room since they last came to it. */
     private static final Set<UUID> TOLD = new HashSet<UUID>();
 
@@ -62,6 +65,7 @@ public final class Hub {
     static void open() {
         TOLD.clear();
         practice = null;
+        shut = 0;
         File root = DimensionManager.getCurrentSaveRootDirectory();
         on = root != null && new File(root, MARK).isFile();
         if (!on) return;
@@ -105,6 +109,7 @@ public final class Hub {
         w.getWorldInfo().setRainTime(24000);
         w.getWorldInfo().setRaining(false);
         w.getWorldInfo().setThundering(false);
+        if (shut > 0) shut--;
         boolean any = false;
         for (Object o : new ArrayList<Object>(MinecraftServer.getServer().getConfigurationManager().playerEntityList)) {
             EntityPlayerMP p = (EntityPlayerMP) o;
@@ -122,10 +127,27 @@ public final class Hub {
             }
             double dx = p.posX - center().getX() - .5 - StaffRoom.DUMMY_X, dz = p.posZ - center().getZ() - .5 - StaffRoom.DUMMY_Z, off = Math.sqrt(dx * dx + dz * dz);
             if (practising(p) == null) {
-                if (off < BEGIN) begin(p);
+                if (off < BEGIN && shut == 0) begin(p);
             } else if (off > OVER) leave(p);
         }
-        if (any) practice.practise();
+        if (any && shut == 0) practice.practise();
+    }
+
+    /** Everybody gets their own things back, and the dummy is another one. */
+    static void mend() {
+        shut = 200;
+        for (Object o : new ArrayList<Object>(MinecraftServer.getServer().getConfigurationManager().playerEntityList))
+            try {
+                leave((EntityPlayerMP) o);
+            } catch (RuntimeException e) {
+                Riftfall.LOG.error("Could not take somebody away from the dummy", e);
+            }
+        try {
+            practice.close();
+        } catch (RuntimeException e) {
+            Riftfall.LOG.error("Could not take the dummy away", e);
+        }
+        practice = Run.practice(ORIGIN, room, plan);
     }
 
     /** Puts somebody in the room, in the row if others came with them. */
@@ -142,6 +164,8 @@ public final class Hub {
             ItemStack s = p.inventory.getStackInSlot(i);
             if (s != null && (s.getItem() instanceof ItemRiftWeapon || s.getItem() instanceof ItemArmor && s.hasTagCompound() && s.getTagCompound().getBoolean("Unbreakable"))) p.inventory.setInventorySlotContents(i, null);
         }
+        RunPlayer.clearAttributes(p);
+        handBack(p);
         p.inventoryContainer.detectAndSendChanges();
     }
 
@@ -179,6 +203,8 @@ public final class Hub {
         x.pending.clear();
         x.ult = 100;
         x.dashes = x.maxDashes();
+        NBTTagList own = p.inventory.writeToNBT(new NBTTagList());
+        if (own.tagCount() > 0) Profile.persisted(p).setTag(HELD, own);
         practice.add(x);
         x.equip();
         x.changed();
@@ -192,6 +218,7 @@ public final class Hub {
         if (x == null) return;
         practice.leave(x);
         p.inventory.clear();
+        handBack(p);
         p.inventoryContainer.detectAndSendChanges();
         p.clearActivePotions();
         p.setInvisible(false);
@@ -200,6 +227,21 @@ public final class Hub {
         p.setHealth(p.getMaxHealth());
         // The room again tells the client that it is only a room.
         TOLD.remove(p.getUniqueID());
+    }
+
+    /** What they had on them before they were given something to hit with. */
+    private static void handBack(EntityPlayerMP p) {
+        NBTTagCompound t = Profile.persisted(p);
+        if (!t.hasKey(HELD, 9)) return;
+        InventoryPlayer own = new InventoryPlayer(p);
+        own.readFromNBT(t.getTagList(HELD, 10));
+        for (int i = 0; i < own.getSizeInventory(); i++) {
+            ItemStack s = own.getStackInSlot(i);
+            if (s == null) continue;
+            if (p.inventory.getStackInSlot(i) == null) p.inventory.setInventorySlotContents(i, s);
+            else p.inventory.addItemStackToInventory(s);
+        }
+        t.removeTag(HELD);
     }
 
     // ---- what is said about the last shift

@@ -186,6 +186,21 @@ public final class Run {
 
     void leave(RunPlayer p) {
         players.remove(p.uuid);
+        // Time stands still in here while nobody is about, and nothing half done is to go off for whoever comes next.
+        if (players.isEmpty()) {
+            tasks.clear();
+            zones.clear();
+        }
+    }
+
+    boolean practising() {
+        return practice;
+    }
+
+    /** Takes the dummy away. */
+    void close() {
+        fight.abort();
+        if (dummy != null) dummy.setDead();
     }
 
     // ---- accessors
