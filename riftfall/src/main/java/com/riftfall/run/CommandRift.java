@@ -76,6 +76,7 @@ public class CommandRift extends CommandBase {
         else if (c.equals("boss")) rp.run.toBoss();
         else if (c.equals("win") && rp.run.fight() != null) rp.run.fight().forceWin();
         else return false;
+        rp.bloom();
         return true;
     }
 

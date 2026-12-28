@@ -70,6 +70,11 @@ final class Moves implements IResourceManagerReloadListener {
         return ALL.get(t.name() + " " + name);
     }
 
+    /** What a skill does to any weapon. */
+    static Track skill(String name) {
+        return ALL.get("SKILL " + name);
+    }
+
     static Pose rest(WeaponType t, String name, String otherwise) {
         Track k = track(t, name);
         if (k == null && otherwise != null) k = track(t, otherwise);

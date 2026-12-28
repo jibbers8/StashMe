@@ -9,6 +9,8 @@ import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Status;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.item.ItemRiftWeapon;
 
 import net.minecraft.client.Minecraft;
@@ -17,6 +19,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -38,6 +41,9 @@ final class Hud {
     private static float shownUlt, shownHealth = 1, shownBoss = 1, ghostBoss = 1, lastFrame;
     private static float lastHealth = -1, lastMax, hurtAt = -100, healAt = -100, hurt, healed, goldAt = -100;
     private static int lastGold = -1;
+    private static final List<Unlock> SPROUTS = new ArrayList<Unlock>();
+    private static float sproutAt;
+    private static boolean heardSprout;
     private static String shownBossName, note;
     private static int noteColor;
     private static float noteAt = -100;
@@ -56,6 +62,7 @@ final class Hud {
         shownBossName = null;
         objective = "";
         petals = bossEye = 0;
+        SPROUTS.clear();
         lastHealth = lastGold = -1;
         Arrays.fill(WAS_READY, true);
     }
@@ -70,6 +77,40 @@ final class Hud {
         note = s;
         noteColor = color;
         noteAt = ClientState.now();
+    }
+
+    /** Something has just become possible to grow. It waits its turn if there are several. */
+    static void sprout(String id) {
+        Unlock u = Unlocks.get(id);
+        if (u == null) return;
+        if (SPROUTS.isEmpty()) {
+            sproutAt = ClientState.now();
+            heardSprout = false;
+        }
+        SPROUTS.add(u);
+    }
+
+    /** Under the map, small, and gone again before it can be in the way. */
+    private static void sprouts(int w) {
+        if (SPROUTS.isEmpty()) return;
+        float age = ClientState.now() - sproutAt, stay = SPROUTS.size() > 1 ? 60 : 100;
+        if (age < 0 || age > stay) {
+            SPROUTS.remove(0);
+            sproutAt = ClientState.now();
+            heardSprout = false;
+            return;
+        }
+        if (!heardSprout) Draw.sound("chime", .3f, 1.3f);
+        heardSprout = true;
+        Unlock u = SPROUTS.get(0);
+        float in = Math.min(1, age / 6), out = Draw.clamp((stay - age) / 8, 0, 1), k = 1 - (1 - in) * (1 - in);
+        String over = "New on the Seedling";
+        float wide = Math.max(Draw.width(over, .8f), Draw.width(u.label, 1)) + 28, x = w - (wide + 5) * k, y = Draw.clamp(w * .17f, 58, 108) + 38;
+        Draw.rect(x, y, wide, 22, Draw.argb(Draw.SOOT, .72f * out));
+        Draw.rect(x, y, 2, 22, Draw.argb(0x68A045, out));
+        if (out > .5f) Thing.in(u).get(0).draw(x + 5, y + 3, 16, 1);
+        Draw.text(over, x + 25, y + 3, .8f, Draw.VERDIGRIS_LIGHT, out);
+        Draw.text(u.label, x + 25, y + 11, 1, Draw.TALLOW, out);
     }
 
     static void draw(Minecraft mc, ScaledResolution res) {
@@ -96,6 +137,7 @@ final class Hud {
         else {
             title(s, w, h);
             rewards(mc, s, w, h);
+            sprouts(w);
         }
         Draw.end();
     }
@@ -115,6 +157,9 @@ final class Hud {
 
     // ---- corners
 
+    private static final float[] thrown = {-100, -100, -100, -100, -100, -100};
+    private static int toss, run, coins;
+
     private static void info(State s, float width) {
         int[] grafts = heard();
         boolean any = grafts != null;
@@ -127,13 +172,35 @@ final class Hud {
         Draw.fitted(s.title, 30, 5, width - 26, 1f, Draw.TALLOW);
 
         float now = ClientState.now();
-        if (lastGold >= 0 && s.gold > lastGold) goldAt = now;
+        if (lastGold >= 0 && s.gold > lastGold) {
+            if (now - goldAt > 14) {
+                run = 0;
+                coins = 0;
+            }
+            goldAt = now;
+            run += s.gold - lastGold;
+            coins++;
+            thrown[toss++ % thrown.length] = now;
+        } else if (s.gold < lastGold) coins = 0;
         lastGold = s.gold;
         float jump = Draw.clamp(1 - (now - goldAt) / 7, 0, 1);
         Icons.named("hud/gold", 29, 15 - 2 * jump, 10);
         String gold = Integer.toString(s.gold);
         Draw.text(gold, 41, 16, Draw.mix(Draw.BRASS, 0xFFFFFF, jump * .7f));
+        for (float at : thrown) {
+            // Up out of the picture and into the corner.
+            float f = (now - at) / 7;
+            if (f < 0 || f >= 1) continue;
+            float e = 1 - (1 - f) * (1 - f), up = 90 * (1 - e);
+            Icons.named("hud/gold", 29 + 70 * (1 - e) * (1 - f * .4f), 15 + up, 10);
+        }
         float x = 41 + Draw.width(gold, 1) + 7;
+        float told = 1 - (now - goldAt) / 30;
+        if (coins >= 5 && told > 0) {
+            String all = "+" + run;
+            Draw.text(all, x, 16 - Math.max(0, (told - .85f) * 20), 1, Draw.mix(Draw.BRASS, 0xFFFFFF, Draw.clamp((told - .8f) * 5, 0, 1)), Math.min(1, told * 4));
+            x += Draw.width(all, 1) + 7;
+        }
         String time = Draw.time(s.time + (int) ClientState.sinceState());
         if (x + Draw.width(time, 1) < width + 6) {
             Draw.text(time, x, 16, Draw.ASH);
@@ -360,6 +427,7 @@ final class Hud {
         if (lastHealth >= 0 && max == lastMax) {
             if (hp < lastHealth - .05f) {
                 hurt = (now - hurtAt < 12 ? hurt : 0) + lastHealth - hp;
+                if (Feel.guarded()) spared = now;
                 hurtAt = now;
             } else if (hp > lastHealth + .05f) {
                 healed = (now - healAt < 20 ? healed : 0) + hp - lastHealth;
@@ -556,6 +624,24 @@ final class Hud {
         }
         if (flash > 0) Draw.rect(x + 2, y + 2, inner, inner, Draw.argb(Draw.DANGER, flash * .55f));
         keyName(Keys.name(Keys.SKILLS[2]), x, y, size, ready);
+        float since = now - burstAt;
+        if (since < 0 || since > 16) return;
+        // Everything the flower had, all at once.
+        float cx = x + size / 2, cy = y + size / 2;
+        for (int i = 0; i < 18; i++) {
+            float a = i * .698f + (i % 3) * .21f, out = size * .5f + (2.2f + i % 4 * .8f) * since * (1 - since / 48), left = 1 - since / 16, big = i % 3 == 0 ? 4 : 3;
+            float px = Math.round(cx + (float) Math.cos(a) * out), py = Math.round(cy + (float) Math.sin(a) * out + since * since * .09f);
+            int c = Draw.argb(i % 3 == 0 ? 0xFFF3C4 : i % 3 == 1 ? s.cls.color : Draw.mix(s.cls.color, 0xFFFFFF, .4f), Math.min(1, left * 2));
+            Draw.rect(px - big / 2, py - 1, big, 2, c);
+            Draw.rect(px - 1, py - big / 2, 2, big, c);
+        }
+    }
+
+    private static float burstAt = -100;
+
+    /** The key has been pressed with the flower open. */
+    static void burst() {
+        burstAt = ClientState.now();
     }
 
     /** Amber, up to a line that rocks. */
@@ -591,6 +677,9 @@ final class Hud {
     }
 
     /** One pod per charge, on a stem under the health. */
+    private static int lastDash = -1, ripe;
+    private static float ripeAt = -100;
+
     private static void dash(State s, float x, float y, float width) {
         if (s.dashMax <= 0) return;
         String key = Keys.name(Keys.DASH);
@@ -599,7 +688,20 @@ final class Hud {
         Draw.text(key, x + 1, y, .8f, s.dash > 0 ? Draw.VERDIGRIS_LIGHT : Draw.ASH, 1f);
         x += label;
         Draw.rect(x, y + 2.5, total, 1, 0xFF3A2C1E);
-        for (int i = 0; i < s.dashMax; i++, x += seg + 2) pod(x, y, seg, i < s.dash ? 1 : i == s.dash ? part : 0, i < s.dash);
+        float now = ClientState.now();
+        if (s.dash > lastDash && lastDash >= 0) {
+            ripeAt = now;
+            ripe = s.dash - 1;
+        }
+        lastDash = s.dash;
+        for (int i = 0; i < s.dashMax; i++, x += seg + 2) {
+            pod(x, y, seg, i < s.dash ? 1 : i == s.dash ? part : 0, i < s.dash);
+            float lit = 1 - (now - ripeAt) / 7;
+            if (i == ripe && lit > 0 && lit <= 1) {
+                Draw.outline(x - 1, y - 1, seg + 2, 8, 1, Draw.argb(0xF4FFD0, lit));
+                Draw.rect(x + 2, y + 1, seg - 4, 4, Draw.argb(0xF4FFD0, lit * .6f));
+            }
+        }
     }
 
     private static void pod(float x, float y, float w, float f, boolean ripe) {
@@ -641,9 +743,31 @@ final class Hud {
 
     // ---- centre and edges
 
+    /** Who has just come in, or what they have just done, small and under the middle, where it is not in front of them. */
+    private static void caption(String a, String b, int w, int h, float age) {
+        if (age < 0 || age > 70) return;
+        float alpha = Draw.clamp(Math.min(age / 4, (70 - age) / 14), 0, 1), cx = w / 2f, y = h * .66f, max = w * .6f;
+        float ka = a.isEmpty() ? 0 : Draw.fit(a, max, 1.6f), kb = b.isEmpty() ? 0 : Draw.fit(b, max, 1);
+        float half = Math.max(a.isEmpty() ? 0 : Draw.width(a, ka), b.isEmpty() ? 0 : Draw.width(b, kb)) / 2 + 6, tall = (a.isEmpty() ? 0 : 10 * ka + 3) + (b.isEmpty() ? 0 : 10 * kb);
+        int soot = Draw.argb(Draw.SOOT, .72f * alpha), clear = Draw.argb(Draw.SOOT, 0);
+        Draw.rect(cx - half, y - 4, half * 2, tall + 7, soot);
+        Draw.gradient(cx - half - 24, y - 4, 24, tall + 7, clear, soot, soot, clear);
+        Draw.gradient(cx + half, y - 4, 24, tall + 7, soot, clear, clear, soot);
+        if (!a.isEmpty()) {
+            Draw.centered(a, cx, y, ka, ClientState.titleColor, alpha);
+            y += 10 * ka + 3;
+        }
+        if (!b.isEmpty()) Draw.centered(b, cx, y, kb, a.isEmpty() ? Draw.mix(ClientState.titleColor, Draw.TALLOW, .45f) : Draw.TALLOW, alpha);
+    }
+
     private static void title(State s, int w, int h) {
         String a = ClientState.titleA, b = ClientState.titleB;
+        if (a.isEmpty() && b.isEmpty()) return;
         float age = ClientState.now() - ClientState.titleTick;
+        if (ClientState.titleLow) {
+            caption(a, b, w, h, age);
+            return;
+        }
         // Nobody is ever greeted, only announced to: with no heading and something to say, it is the city talking.
         if (a.isEmpty() && b.length() > 28) {
             notice(s, b, w, age);
@@ -740,10 +864,13 @@ final class Hud {
         Draw.bar(cx - bw / 2, y + 13, bw, 9, helped ? s.revive : left / 600, helped ? Draw.BRASS : Draw.DANGER);
     }
 
+    /** When a blow was last met with a raised blade. Those leave no mark on the picture. */
+    private static float spared = -100;
+
     private static void vignette(Minecraft mc, State s, int w, int h) {
         float f = mc.thePlayer.getHealth() / Math.max(1, mc.thePlayer.getMaxHealth()), now = ClientState.now();
         if (s.downed) f = 0;
-        float blow = Draw.clamp(1 - (now - hurtAt) / 10, 0, 1) * Math.min(.2f, hurt / Math.max(1, lastMax) * .9f);
+        float blow = Feel.guarded() || now - spared < 10 ? 0 : Draw.clamp(1 - (now - hurtAt) / 10, 0, 1) * Math.min(.2f, hurt / Math.max(1, lastMax) * .9f);
         float a = f >= .35f ? blow : Math.max(blow, (1 - f / .35f) * (.2f + .2f * thump(now)) + .06f);
         if (a < .02f) return;
         int c = Draw.argb(0x8A1408, a), z = 0x8A1408;

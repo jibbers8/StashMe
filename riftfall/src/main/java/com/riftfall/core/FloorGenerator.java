@@ -17,9 +17,22 @@ import java.util.Set;
 public final class FloorGenerator {
     private FloorGenerator() {}
 
+    /** What a Help Point can be, by the name it is unlocked under. Those without one are always there. */
+    static final String[] EVENTS = {null, "RAFFLE", "PARCEL", null, "EXCHANGE", null, "POOL", null};
+    /** The other two kinds of place that have to be grown: a fight over one marked champion, and a room behind a wall. */
+    static final String BOUNTY = "BOUNTY", SECRET = "SECRET";
+
+    /** With every kind of place in it. */
     public static FloorLayout generate(long runSeed, int floor) {
-        long seed = mix(runSeed, floor);
-        return new Maker(seed, floor).make();
+        return generate(runSeed, floor, null, Collections.<String>emptyList());
+    }
+
+    /**
+     * places are the ones somebody in the party has grown, or null for all of them; what is left out changes nothing else
+     * about the floor. due have not been seen yet, and the first floors make sure that they are.
+     */
+    public static FloorLayout generate(long runSeed, int floor, Set<String> places, List<String> due) {
+        return new Maker(mix(runSeed, floor), floor, places, due).make();
     }
 
     static long mix(long seed, int floor) {
@@ -32,15 +45,19 @@ public final class FloorGenerator {
     private static final class Maker {
         private final long seed;
         private final int floor;
+        private final Set<String> places;
+        private final List<String> due;
         private final Random rand;
         private final List<Room> rooms = new ArrayList<Room>();
         private final List<List<Room>> steps = new ArrayList<List<Room>>();
         private final List<Patron> patrons = new ArrayList<Patron>(Arrays.asList(Patron.values()));
         private int patron;
 
-        Maker(long seed, int floor) {
+        Maker(long seed, int floor, Set<String> places, List<String> due) {
             this.seed = seed;
             this.floor = floor;
+            this.places = places;
+            this.due = due;
             rand = new Random(seed);
         }
 
@@ -61,6 +78,8 @@ public final class FloorGenerator {
             List<RoomType> more = Arrays.asList(RoomType.SHOP, rand.nextBoolean() ? RoomType.FORGE : RoomType.EVENT);
             Collections.shuffle(more, rand);
             deck.addAll(more);
+            // Short floors only have the one.
+            if (wanted() >= 0) Collections.swap(deck, 0, deck.indexOf(RoomType.EVENT));
             int loose = (n - 3) % 2;
             for (int d = 2 + (loose == 1 && rand.nextBoolean() ? 1 : 0); d < n - 1 && !deck.isEmpty(); d += 2) quiet.put(d, deck.remove(0));
             // And where something worse is, for whoever wants paying better.
@@ -81,6 +100,8 @@ public final class FloorGenerator {
                 if (many == 1 && single) many = 2;
                 // The lockers have a front and a back, and nothing can leave by the back.
                 if (altar) many = Math.min(many, 2);
+                // One of these two leaves a side free for the way into a room behind the wall.
+                if (floor == 0 && (d == 3 || d == 4) && must < 2 && due.contains(SECRET)) many = Math.min(many, 2);
                 altar = quiet.get(d) == RoomType.TREASURE;
                 single = many == 1;
                 if (quiet.containsKey(d)) {
@@ -105,7 +126,8 @@ public final class FloorGenerator {
                     if (r.reward == RewardType.BOON) boon(r);
                     int o = rand.nextInt(100);
                     // Nobody is asked to hold out before they have been shown what against.
-                    r.objective = o < 50 || o >= 86 && d < 4 || o < 68 && floor == 0 && d < 3 ? Objective.SLAY : o < 68 ? Objective.SURVIVE : o < 86 ? Objective.ANCHORS : Objective.BOUNTY;
+                    r.objective = o < 50 || o >= 86 && (d < 4 || !open(BOUNTY)) || o < 68 && floor == 0 && d < 3 ? Objective.SLAY : o < 68 ? Objective.SURVIVE : o < 86 ? Objective.ANCHORS : Objective.BOUNTY;
+                    if (floor == 0 && d == 4 && due.contains(BOUNTY)) r.objective = Objective.BOUNTY;
                 }
                 Collections.shuffle(s, rand);
             }
@@ -120,8 +142,34 @@ public final class FloorGenerator {
 
             shape();
             doors();
-            if (rand.nextInt(100) < 45) secret(2 + rand.nextInt(n - 3));
+            events();
+            boolean hidden = rand.nextInt(100) < 45 && open(SECRET);
+            if (floor == 0 && due.contains(SECRET)) secret(sureStep(n));
+            else if (hidden) secret(2 + rand.nextInt(n - 3));
             return new FloorLayout(floor, seed, steps, rooms);
+        }
+
+        private boolean open(String place) {
+            return places == null || places.contains(place);
+        }
+
+        /** The Help Point this floor has to have, one to a floor for as many as are due, or -1. */
+        private int wanted() {
+            int seen = 0;
+            for (int i = 0; i < EVENTS.length; i++) if (EVENTS[i] != null && due.contains(EVENTS[i]) && seen++ == floor) return i;
+            return -1;
+        }
+
+        /** What each Help Point is: never the same twice on a floor, and one that is due comes first. */
+        private void events() {
+            List<Integer> left = new ArrayList<Integer>();
+            for (int i = 0; i < EVENTS.length; i++) if (EVENTS[i] == null || open(EVENTS[i])) left.add(i);
+            int first = wanted();
+            for (Room r : rooms) {
+                if (r.type != RoomType.EVENT) continue;
+                r.event = left.remove(first >= 0 && left.contains(first) ? left.indexOf(first) : r.variant % left.size());
+                first = -1;
+            }
         }
 
         private List<Room> step() {
@@ -176,6 +224,21 @@ public final class FloorGenerator {
                     Collections.shuffle(Arrays.asList(sides), rand);
                     for (int k = 0; k < on.size(); k++) r.next[sides[k]] = on.get(k);
                 }
+        }
+
+        /** The step at which most of the rooms have a side to spare, so that it hardly matters which is taken. */
+        private int sureStep(int n) {
+            int best = 2;
+            double most = -1;
+            for (int s = 2; s < n; s++) {
+                double free = 0;
+                for (Room r : steps.get(s)) if (r.shape != RoomShape.APSE && steps.get(s + 1).size() < 3) free += 1.0 / steps.get(s).size();
+                if (free > most) {
+                    most = free;
+                    best = s;
+                }
+            }
+            return best;
         }
 
         /** Off one of the rooms of a step, on a side that has nothing else. */

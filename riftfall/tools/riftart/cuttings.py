@@ -5,6 +5,7 @@ import random
 
 from PIL import Image
 
+from . import pods
 from .common import INK, Canvas, Noise, clamp, mix, pick, ramp, save
 
 N = 64
@@ -315,3 +316,4 @@ def corolla():
 def write():
     save(blooms(), "gui", "blooms.png")
     save(corolla(), "gui", "corolla.png")
+    save(pods.pods(), "gui", "pods.png")

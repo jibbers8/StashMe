@@ -13,14 +13,14 @@ public enum PlayerClass {
     RANGER("Window Cleaner", 0x57B04A, 0, WeaponType.GALEBOW, "Does the outsides. Has seen the insides.",
             "Deal up to 30% more damage the farther away your target is.",
             Ability.VOLLEY, Ability.VAULT, Ability.ARROW_STORM),
-    SHADE("Medic", 0x7A4FB5, 150, WeaponType.TWIN_FANGS, "On nights since the day staff took root.",
+    SHADE("Medic", 0x7A4FB5, 40, WeaponType.TWIN_FANGS, "On nights since the day staff took root.",
             "Hits from behind always crit.",
             Ability.SHADOWSTEP, Ability.SMOKE_VEIL, Ability.DEATH_BLOSSOM),
-    PYROMANCER("Beekeeper", 0xF08A24, 150, WeaponType.CINDER_STAFF, "Forty thousand of them in one coat.",
+    PYROMANCER("Beekeeper", 0xF08A24, 60, WeaponType.CINDER_STAFF, "Forty thousand of them in one coat.",
             "Every hit Burns.",
             Ability.FIREBALL, Ability.FLASH_STEP, Ability.METEOR),
-    STORMCALLER("Electrician", 0x38C6C6, 300, WeaponType.STORM_MACE, "Keeps one hand in a pocket. It is rule one.",
-            "Healing you do also heals the most wounded ally for half. 6% health for each cleared room.",
+    STORMCALLER("Electrician", 0x38C6C6, 95, WeaponType.STORM_MACE, "Keeps one hand in a pocket. It is rule one.",
+            "Healing you do also heals the most wounded ally for half. Alone, it strikes the nearest enemy instead.",
             Ability.CHAIN_LIGHTNING, Ability.HEALING_TOTEM, Ability.TEMPEST);
 
     public final String label;

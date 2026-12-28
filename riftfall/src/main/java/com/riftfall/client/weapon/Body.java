@@ -37,7 +37,7 @@ final class Body {
     private static final float EYE = 3.65f / 16, PX = 1 / 16f, REACH = 10.2f * PX, GROWN = 1 / .9375f;
     private static final float DEG = (float) Math.PI / 180;
 
-    private static final Pose POSE = new Pose(), LEFT = new Pose();
+    private static final Pose POSE = new Pose(), LEFT = new Pose(), FREE = new Pose();
     private static final float[] RIGHT_AT = new float[3], LEFT_AT = new float[3], TIP = new float[3];
 
     private Body() {}
@@ -178,6 +178,11 @@ final class Body {
         reach(POSE.v[0], POSE.v[1], POSE.v[2], side, t, RIGHT_AT);
         point(k.leftHanded() ? m.bipedLeftArm : m.bipedRightArm, side, t, RIGHT_AT);
         ModelRenderer other = k.leftHanded() ? m.bipedRightArm : m.bipedLeftArm;
+        if (h.free(FREE) > .3f) {
+            reach(FREE.v[0], FREE.v[1] + .2f, FREE.v[2], -side, t, LEFT_AT);
+            point(other, -side, t, LEFT_AT);
+            return true;
+        }
         if (k == Look.TWIN_FANGS) reach(LEFT.v[0], LEFT.v[1], LEFT.v[2], -1, t, LEFT_AT);
         else if (k.twoHanded() && !h.away) {
             POSE.point(k.up(k.other), 0, TIP);

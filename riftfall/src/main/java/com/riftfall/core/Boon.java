@@ -25,6 +25,7 @@ public final class Boon {
     private final String text;
     private final Map<Stat, Float> stats = new EnumMap<Stat, Float>(Stat.class);
     private final Set<Tag> gives = EnumSet.noneOf(Tag.class), wants = EnumSet.noneOf(Tag.class);
+    private String[] parts = {};
 
     Boon(String id, String name, Patron patron, Patron patron2, Rarity rarity, int maxLevel, float base, float step, String text) {
         this.id = id;
@@ -58,6 +59,16 @@ public final class Boon {
     Boon wants(Tag... t) {
         Collections.addAll(wants, t);
         return this;
+    }
+
+    /** For a hybrid that only changes other grafts: one of these has to be there already. */
+    Boon parts(String... ids) {
+        parts = ids;
+        return this;
+    }
+
+    public String[] parts() {
+        return parts;
     }
 
     public Set<Tag> gives() {

@@ -1,6 +1,7 @@
 package com.riftfall.client.stage;
 
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.WeaponType;
 
 import net.minecraft.client.renderer.GlStateManager;
 
@@ -49,6 +50,11 @@ public final class TradeHall {
         close = 1;
         camera = x(chosen);
         out[chosen] = light[chosen] = 1;
+    }
+
+    /** Gives somebody something else to hold. */
+    public void hold(int i, WeaponType tool) {
+        people[i].tool = tool;
     }
 
     /** Lets somebody in: their lamp flies open, and settles. */

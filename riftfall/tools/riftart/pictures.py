@@ -1044,103 +1044,16 @@ def _(i):
         i.oval(STEEL, x, y, .9, lit=-.1, cut=False)
 
 
-# ---------------------------------------------------------------- upgrades: each one grows on the Seedling's green stem
+# ---------------------------------------------------------------- habits: each one grows on the Seedling, and is named after what grows it
 
-def sprig(i, top=14, a=9, b=9, w=3.4):
-    """The stem and its first two leaves."""
-    i.line(LEAF, (w + .8, w), (16, 31), (16, top), lit=.05)
-    if a:
-        i.leaf(LEAF, 15.6, 29, a, -64, lit=.14)
-    if b:
-        i.leaf(LEAF, 16.4, 27.4, b, 60, lit=.04)
-    return i
-
-
-@icon("upgrade/hardened")
-def _(i):
-    i.line(LEAF, (13, 9.4, 8.4), (16, 31), (16, 20), (16, 9), lit=.06, butt=True)
-    for x in (13, 16.6, 19.6):
-        i.line(LEAF, 1.2, (x, 11), (x + (x - 16) * .4, 30), lit=-.25, cut=False, clip=True)
-    i.leaf(LEAF, 15, 10, 13, -52, lit=.2).leaf(LEAF, 17, 10, 13, 52, lit=.1)
-
-
-@icon("upgrade/sharpened")
-def _(i):
-    i.cord(LEAF, ((10, 31), (11, 20), (9, 9), (12, 1.4)), 5.4, lit=.05)
-    i.poly(RED, (10.4, 9), (30.6, 6.4), (11, 20.4), lit=.14).leaf(LEAF, 11, 27, 11, 66, lit=.14)
-
-
-@icon("upgrade/fleet")
-def _(i):
-    # The sort a strawberry sends out.
-    i.ring(LEAF, 16, 26, 10.4, 3, 182, 358, lit=.1)
-    for x, k in ((5.6, 1), (26.4, .84)):
-        i.line(LEAF, 2.6, (x, 30.4), (x, 23)).leaf(LEAF, x, 25, 11 * k, -48, lit=.15).leaf(LEAF, x, 25, 11 * k, 48, lit=.05).leaf(LEAF, x, 25, 13 * k, 0, lit=.2)
-    i.arrowhead(LEAF, 21.4, 8.4, 8, 90, lit=.24)
-
-
-@icon("upgrade/guarded")
-def _(i):
-    # A seed, buttoned up.
-    i.line(LEAF, 3, (16, 8), (16, 3), lit=.15).leaf(LEAF, 16, 6, 9, -60, lit=.2).leaf(LEAF, 16, 6, 9, 60, lit=.1)
-    i.blob(CARD, (16, 5.4), (24, 11), (26.6, 20), (22, 28.4), (16, 31), (10, 28.4), (5.4, 20), (8, 11), lit=.08)
-    i.poly(BLUE, (6, 16.4), (26, 16.4), (25.6, 23), (22, 28.4), (16, 31), (10, 28.4), (6.4, 23), lit=.1, cut=False).poly(PAPER, (8, 13.6), (24, 13.6), (25.6, 18), (16, 21), (6.4, 18), lit=.12)
-    i.oval(GOLD, 16, 23.6, 1.6, lit=.25, cut=False).oval(GOLD, 16, 27.4, 1.4, lit=.25, cut=False)
-
-
-@icon("upgrade/prospector")
-def _(i):
-    sprig(i, 12, 11, 11)
-    i.oval(GOLD, 16, 9.6, 8.6, lit=.1).oval(GOLD, 16, 9.6, 5.6, lit=-.2, cut=False).rect(GOLD, 14.6, 5.8, 17.4, 13.4, lit=.32, cut=False)
-
-
-@icon("upgrade/fortunate")
-def _(i):
-    i.cord(LEAF, ((16, 14), (18, 24), (23, 31)), 3, lit=-.05)
-    for a in (45, 135, 225, 315):
-        i.move(turn=a, cx=16, cy=13).heart(LEAF, 16, 5, .46, lit=.18 if a in (315, 45) else .04).home()
-    i.oval(LEAF, 16, 13, 2, lit=.35, cut=False)
-
-
-@icon("upgrade/clockwork")
-def _(i):
-    i.line(LEAF, 3.4, (16, 31), (16, 20), lit=.05).leaf(LEAF, 16.4, 30, 10, 62, lit=.08).leaf(LEAF, 15.6, 30, 10, -62, lit=.14)
-    daisy(i, 16, 12.4, 13, PINK, PAPER, n=12)
-    i.oval(PAPER, 16, 12.4, 6.6, lit=.18).line(BLACK, 1.9, (16, 12.4), (16, 8), flat=True, cut=False).line(BLACK, 1.9, (16, 12.4), (19.6, 14), flat=True, cut=False)
-
-
-@icon("upgrade/mender")
-def _(i):
-    for a, l in ((-68, 15), (68, 15), (-40, 20), (40, 20), (-14, 24), (16, 23)):
-        i.leaf(LEAF, 16, 26.6, l, a, wide=.32, rib=False, lit=.14 if a < 0 else .02)
-    i.poly(COPPER, (8.4, 24), (23.6, 24), (21.6, 31), (10.4, 31), lit=.12)
-    i.drop(FROST, 25.4, 12.6, 8, lit=.25)
-
-
-@icon("upgrade/second_wind")
-def _(i):
-    # A bulb, with a light on in it.
-    i.leaf(LEAF, 16, 11, 11, -20, wide=.36, rib=False, lit=.2).leaf(LEAF, 16, 11, 10, 24, wide=.36, rib=False, lit=.06)
-    for x0, x1 in ((12.6, 9), (16, 16), (19.4, 23)):
-        i.line(PAPER, (2, .8), (x0, 26), (x1, 31.4), lit=.05)
-    i.blob(CARD, (16, 7), (19.4, 12), (25.6, 18), (22.6, 26), (16, 28), (9.4, 26), (6.4, 18), (12.6, 12), lit=.1)
-    i.blob(GOLD, (16, 13), (20.4, 18.4), (19, 24), (16, 25), (13, 24), (11.6, 18.4), lit=.3, cut=False)
-
-
-@icon("upgrade/head_start")
-def _(i):
-    i.oval(GOLD, 16, 25.6, 12.6, 5.6, lit=-.06).oval(GOLD, 16, 22.6, 12.6, 5.4, lit=.1).oval(GOLD, 16, 22.4, 8.6, 3, lit=-.2, cut=False)
-    i.line(LEAF, 3.2, (16, 22.4), (16, 10), lit=.1).leaf(LEAF, 16, 14, 14, -46, lit=.2).leaf(LEAF, 16, 14, 14, 46, lit=.06)
-
-
-@icon("upgrade/reroll")
+@icon("help/habit_second_look")
 def _(i):
     i.line(LEAF, 3, (16, 31), (10, 22), (9, 14), lit=.05).line(LEAF, 3, (16, 31), (22, 22), (23, 14), lit=-.02)
     daisy(i, 8.6, 15, 7.6, PINK, GOLD).ring(GOLD, 16, 10, 7.4, 2.4, 208, 318, lit=.25)
     daisy(i, 23.4, 15, 7.6, BLUE, GOLD).arrowhead(GOLD, 23.2, 9.4, 6, 140, lit=.25)
 
 
-@icon("upgrade/heirloom")
+@icon("help/habit_heirloom")
 def _(i):
     # A tomato, of the old kind, which is to say the wrong shape.
     i.blob(RED, (9, 11), (14, 13), (18, 11), (24, 11), (30, 18), (27.4, 27), (20, 28.4), (15, 30.4), (8, 28), (2, 22), (3, 14.4), lit=.1)
@@ -1148,14 +1061,6 @@ def _(i):
     i.line(LEAF, 2.8, (16, 13), (18, 4), lit=.1)
     for a in (-100, -50, 52, 104, 175):
         i.leaf(LEAF, 16, 12, 9, a, wide=.4, rib=False, lit=.16)
-
-
-@icon("upgrade/arsenal")
-def _(i):
-    i.rect(CARD, 6, 13, 26, 30, lit=.06).poly(LEAF, (2, 15), (16, 3), (30, 15), (27, 18), (16, 9), (5, 18), lit=.12)
-    i.rect(BLACK, 11.4, 17, 20.6, 30, flat=True)
-    i.line(CARD, 1.8, (14, 20), (14, 29.4), lit=.25, cut=False).poly(STEEL, (12.4, 18), (15.6, 18), (15.6, 22), (12.4, 22), lit=.25, cut=False).line(STEEL, 1.8, (18.2, 18.6), (18.2, 29.4), lit=.2, cut=False)
-    i.leaf(LEAF, 24, 9, 8, 20, lit=.24)
 
 
 # ---------------------------------------------------------------- complaints: said once, by a customer, and taken to heart
@@ -1524,6 +1429,12 @@ def _(i):
     i.line(STEEL, 3.4, (3, 29), (29, 5), lit=.15).line(STEEL, 3.4, (29, 29), (3, 5), lit=.05)
     for x, y, t in ((4.4, 5.4, -47), (27.6, 5.4, 47)):
         i.move(turn=t, cx=x, cy=y).rect(LEAF, x - 3.6, y - 6, x + 3.6, y + 8, lit=.12).home()
+
+
+@icon("choice/temper")
+def _(i):
+    i.cord(LEAF, ((10, 31), (11, 20), (9, 9), (12, 1.4)), 5.4, lit=.05)
+    i.poly(RED, (10.4, 9), (30.6, 6.4), (11, 20.4), lit=.14).leaf(LEAF, 11, 27, 11, 66, lit=.14)
 
 
 @icon("choice/patron")

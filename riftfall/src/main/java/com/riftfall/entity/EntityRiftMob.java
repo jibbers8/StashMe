@@ -190,6 +190,11 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
 
     /** Removes health without invulnerability frames. Shields and wards apply first. Returns the health lost. */
     public float hurtDirect(EntityPlayerMP by, float amount) {
+        return hurtDirect(by, amount, false);
+    }
+
+    /** One that is quiet wears it down without making it start: a fire that has been burning for a while is no news. */
+    public float hurtDirect(EntityPlayerMP by, float amount, boolean quiet) {
         if (isDead || getHealth() <= 0 || amount <= 0) return 0;
         if (brain != null && brain.untouchable()) return 0;
         if (wardTicks > 0) amount *= .4f;
@@ -200,12 +205,17 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
             float s = Math.min(shield, amount);
             shield -= s;
             amount -= s;
-            if (shield <= 0) worldObj.playSoundAtEntity(this, "dig.glass", 1f, .8f);
+            if (shield <= 0) com.riftfall.run.Cue.SHELL.on(this);
             if (amount <= 0) return 0;
         }
         amount = Math.min(brain == null ? amount : brain.bear(amount), getHealth());
         setHealth(getHealth() - amount);
-        worldObj.setEntityState(this, (byte) 2);
+        if (quiet) worldObj.setEntityState(this, burnTicks > 0 ? SMOULDER : BLEED);
+        else worldObj.setEntityState(this, (byte) 2);
+        if (getHealth() > 0 && !quiet && ticksExisted - spoke >= (kind.boss() ? 25 : 8) && run != null && run.voice(2)) {
+            spoke = ticksExisted;
+            worldObj.playSoundAtEntity(this, MobFx.voice(kind, MobFx.HURT), kind.boss() ? 1.6f : .7f, pitchOf());
+        }
         if (getHealth() <= 0) onDeath(by == null ? DamageSource.magic : DamageSource.causePlayerDamage(by));
         return amount;
     }
@@ -214,12 +224,46 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void onDeath(DamageSource src) {
         boolean first = !dead;
         super.onDeath(src);
-        if (first && !worldObj.isRemote && brain != null) brain.fell();
-        if (first && !worldObj.isRemote && run != null && !hollow) Combat.onKill(run, this, src.getEntity());
+        if (!first || worldObj.isRemote || run == null) return;
+        if (brain != null) brain.fell();
+        // A boss goes in its own time, and has more to say than this.
+        if (!kind.boss() && run.voice(4)) worldObj.playSoundAtEntity(this, MobFx.voice(kind, MobFx.DEATH), 1.2f, pitchOf());
+        if (!hollow) Combat.onKill(run, this, src.getEntity());
+    }
+
+    /** Big ones are lower, and no two are quite the same. */
+    private float pitchOf() {
+        return (sizeMul > 1.1f ? .85f : sizeMul < .9f ? 1.25f : 1) * (.93f + rand.nextFloat() * .14f);
+    }
+
+    /** What is told of it besides the usual: that it is burning or bleeding, and that everything is to stop for a moment as it goes. */
+    private static final byte SMOULDER = 40, BLEED = 41, HOLD = 42;
+    private int spoke = -99, hold;
+    /** Client only: what is eating it, how much longer that shows, and for how long it has been dead. */
+    public int soreColor, sore, gone;
+
+    /** The one that ends the room stays on its feet a moment longer, so that it can be seen to have been hit. */
+    public void hold(int ticks) {
+        hold = ticks;
+        worldObj.setEntityState(this, (byte) (HOLD + Math.min(15, ticks)));
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id == SMOULDER || id == BLEED) {
+            soreColor = id == SMOULDER ? 0xF0A030 : 0xD03A3A;
+            sore = 4;
+        } else if (id > HOLD && id <= HOLD + 15) hold = id - HOLD;
+        else super.handleStatusUpdate(id);
     }
 
     @Override
     protected void onDeathUpdate() {
+        gone++;
+        if (hold > 0) {
+            hold--;
+            return;
+        }
         deathTime++;
         motionX *= .8;
         motionZ *= .8;
@@ -245,6 +289,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (arriving > 0) arriving--;
         updateArmSwingProgress();
         if (worldObj.isRemote) {
+            if (sore > 0) sore--;
             clientEffects();
             if (getHealth() > 0) MobFx.living(this, rand);
             return;

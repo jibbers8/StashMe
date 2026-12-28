@@ -60,6 +60,8 @@ public final class Fight {
     /** How many enemies are winding up or in mid-rush. Counted every tick, and added to as they begin. */
     private int committed;
     boolean over;
+    /** Whoever fell last. */
+    EntityRiftMob fallen;
 
     Fight(Run run, Room room) {
         this.run = run;
@@ -343,7 +345,7 @@ public final class Fight {
 
     /** Whether enough of them are attacking already. More than a few at once cannot be read, only suffered. */
     public boolean crowded() {
-        return committed >= Scaling.attackers(run.floor(), Math.max(1, run.fighters().size()));
+        return committed >= Scaling.attackers(run.floor(), Math.max(1, run.fighters().size()), run.pacts);
     }
 
     public void commit() {
@@ -354,7 +356,6 @@ public final class Fight {
 
     void start() {
         run.gates(room, true);
-        run.world().playSoundEffect(centerX(), floorY(), centerZ(), "random.door_close", 2f, .5f);
         run.toll(1, .8f);
         for (RunPlayer p : run.fighters()) {
             p.undyingUsed = false;
@@ -364,12 +365,12 @@ public final class Fight {
             MobKind k = MobKind.bossOf(run.floor());
             key = create(k, centerX(), centerZ() - 6, null, true);
             if (run.pacts[Pact.EXTREMITY.ordinal()] > 0) ((com.riftfall.entity.BossBrain) key.brain).enrage();
-            run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);
+            run.caption(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);
             run.world().playSoundEffect(centerX(), floorY(), centerZ(), Riftfall.ID + ":toll", 3f, .5f);
             return;
         }
         if (room.type == RoomType.ELITE) {
-            waves = 1;
+            waves = 1 + run.pacts[Pact.ENDURANCE.ordinal()];
             MobKind k = heavy();
             double[] s = spot(5);
             arrive(k, s[0], s[1], traits(run.floor() >= 3 ? 2 : 1), true);
@@ -404,9 +405,18 @@ public final class Fight {
                 wave(.8f);
                 break;
             default:
-                waves = 2 + (run.floor() >= 2 ? 1 : 0) + (rand.nextInt(4) == 0 ? 1 : 0);
+                waves = 2 + (run.floor() >= 2 ? 1 : 0) + (rand.nextInt(4) == 0 ? 1 : 0) + run.pacts[Pact.ENDURANCE.ordinal()];
                 wave(1);
         }
+        // Where it is not waves that are counted, the extra ones come on top of whatever else turns up.
+        if (room.objective != Objective.SLAY)
+            for (int i = 0; i < run.pacts[Pact.ENDURANCE.ordinal()]; i++)
+                run.later(100 + 80 * i, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!over) wave(.6f);
+                    }
+                });
         wave = 1;
         run.announce(room.objective.label, "", RoomType.COMBAT.color);
     }

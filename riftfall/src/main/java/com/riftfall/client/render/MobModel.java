@@ -57,12 +57,13 @@ abstract class MobModel extends ModelBase {
 
         GlStateManager.pushMatrix();
         GlStateManager.scale(scale, scale, scale);
-        if (a.dead <= 0 && (a.hurt > 0 || a.stun > .01f)) {
+        // The blow that kills it rocks it like any other, and then it falls.
+        if (a.hurt > 0 || a.dead <= 0 && a.stun > .01f) {
             // Rocked back about the feet by a blow; reeling in a slow circle when stunned.
-            float h = sin(a.hurt * PI) * .16f * give * ((e.getEntityId() + (int) (a.dist * 3) & 1) == 0 ? 1 : -1), s = a.stun * .10f * Math.min(1, give + .3f), t = age * .35f;
+            float h = sin(a.hurt * PI) * .16f * give * ((e.getEntityId() + (int) (a.dist * 3) & 1) == 0 ? 1 : -1), s = a.dead > 0 ? 0 : a.stun * .10f * Math.min(1, give + .3f), t = age * .35f;
             GlStateManager.translate(0, 24, 0);
             GlStateManager.rotate((h * .8f + sin(t) * s) * 57.3f, 0, 0, 1);
-            GlStateManager.rotate((-Math.abs(h) + cos(t) * s + a.stun * .08f) * 57.3f, 1, 0, 0);
+            GlStateManager.rotate((-Math.abs(h) + cos(t) * s + (a.dead > 0 ? 0 : a.stun * .08f)) * 57.3f, 1, 0, 0);
             GlStateManager.translate(0, -24, 0);
         }
         // Whatever is left goes into the floor at the end.

@@ -2,7 +2,6 @@ package com.riftfall.run;
 
 import com.riftfall.core.Ability;
 import com.riftfall.core.Fx;
-import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EntityRiftBolt;
@@ -37,11 +36,6 @@ final class Abilities {
             p.ult = p.build.has("time_shard") ? 40 : 0;
         } else {
             if (p.cooldown[slot] > 0) return;
-            // Or there would never be a reason to walk into a room hurt.
-            if (a == Ability.HEALING_TOTEM && run.fight() == null) {
-                run.title(p, "", "It only charges in company", com.riftfall.core.City.VOICE);
-                return;
-            }
             p.cooldownMax[slot] = Math.max(1, p.build.cooldown(a));
             boolean free = p.build.has("twin_souls") && RAND.nextFloat() < .25f;
             // A free cast still gets a beat of cooldown, or a held key would burn through several.
@@ -50,6 +44,7 @@ final class Abilities {
         cast(run, p, a);
         // Nothing to aim at, so nothing happened and nothing is owed.
         if (slot < 2 && p.cooldown[slot] == 10) return;
+        p.arms.cast(a);
         p.fx.cast(slot); // hook: Effects
         EntityPlayerMP e = p.entity();
         if (p.build.owns("singularity")) {
@@ -87,13 +82,12 @@ final class Abilities {
                             push(e, dx, dz, n < 5 ? 1.35 : .5, n == 0 ? .1 : e.motionY);
                             for (EntityRiftMob m : Combat.within(run, e.posX + dx, e.posZ + dz, 1.9 * area)) {
                                 if (Math.abs(m.posY - e.posY) > 3 || !hit.add(m.getEntityId())) continue;
-                                Combat.abilityHit(run, p, m, power * 1.8f);
+                                Combat.abilityHit(run, p, m, power * 1.8f, Ability.SHIELD_RUSH);
                                 if (m.kind.boss()) continue;
                                 m.stunTicks = Math.max(m.stunTicks, 35);
                                 // Thrown to whichever side of the aisle they were nearer.
                                 double side = (m.posX - e.posX) * -dz + (m.posZ - e.posZ) * dx < 0 ? -1 : 1;
                                 Arms.knock(m, -dz * side + dx * .4, dx * side + dz * .4, .8, .3, dx, dz);
-                                run.world().playSoundAtEntity(m, "riftfall:hit_heavy", .8f, 1);
                             }
                             if (n == 0) Show.on(run, Fx.TRAM, e).size(2.4 * area, 0).facing(yaw, 0).ticks(15).send();
                             if (n % 2 == 0) Show.at(run, Fx.BURST, e.posX, e.posY + .15, e.posZ).size(.2, 0).ticks(8).color(0xFFC98A).send();
@@ -113,19 +107,23 @@ final class Abilities {
                 break;
             case JUDGEMENT: {
                 Vec3 at = lookPoint(run, e, 14);
-                final double x = at.xCoord, z = at.zCoord;
+                final double x = at.xCoord, z = at.zCoord, dx = x - e.posX, dz = z - e.posZ, far = Math.max(.01, Math.sqrt(dx * dx + dz * dz)), back = Math.min(2.2, far);
+                // A step short of it, or whoever brings it down never sees it land.
+                final boolean clear = run.fight() == null || run.fight().standable(x - dx / far * back, z - dz / far * back);
+                final double lx = clear ? x - dx / far * back : x, lz = clear ? z - dz / far * back : z;
                 p.invuln = Math.max(p.invuln, 30);
                 e.motionY = 0;
-                e.motionX = (x - e.posX) * .075;
-                e.motionZ = (z - e.posZ) * .075;
+                e.motionX = (lx - e.posX) * .075;
+                e.motionZ = (lz - e.posZ) * .075;
                 velocity(e, e.motionX, 1.0, e.motionZ);
                 sound(run, e, "riftfall:rope", .8f);
                 run.telegraph(null, Shape.circle(x, z, 6 * area), 20, 0xC8402E, new Runnable() {
                     @Override
                     public void run() {
                         if (!p.present()) return;
-                        e.playerNetServerHandler.setPlayerLocation(x, run.floorY(x, z), z, e.rotationYaw, e.rotationPitch);
-                        blast(run, p, x, z, 6 * area, power * 5.5f, true);
+                        e.playerNetServerHandler.setPlayerLocation(lx, run.floorY(lx, lz), lz, e.rotationYaw, e.rotationPitch);
+                        for (EntityRiftMob m : Combat.within(run, lx, lz, 3)) Arms.knock(m, m.posX - lx, m.posZ - lz, .9, .2, dx / far, dz / far);
+                        blast(run, p, x, z, 6 * area, power * 5.5f, Ability.JUDGEMENT);
                         Show.ground(run, Fx.BUFFER, x, z).size(4.4 * area, 0).facing(e.rotationYaw, 0).ticks(46).send();
                         Show.ground(run, Fx.CRACK, x, z).size(5 * area, 0).ticks(110).send();
                         Show.ground(run, Fx.RING, x, z).size(6 * area, 1.6).ticks(11).color(0xFF8A6A).send();
@@ -159,7 +157,7 @@ final class Abilities {
                         @Override
                         public void run() {
                             if (!p.present()) return;
-                            for (EntityRiftMob m : Combat.mobs(run)) if (s.contains(m.posX, m.posZ)) Combat.ultimateHit(run, p, m, power * 3.6f);
+                            for (EntityRiftMob m : Combat.mobs(run)) if (s.contains(m.posX, m.posZ)) Combat.ultimateHit(run, p, m, power * 3.6f, Ability.CATACLYSM);
                             // The split runs outwards, slab after slab.
                             for (int k = 0; k < 5; k++) {
                                 final double d = 1.8 + k * 2.6;
@@ -179,7 +177,9 @@ final class Abilities {
                 run.later(12, new Runnable() {
                     @Override
                     public void run() {
-                        if (p.present()) sound(run, e, "riftfall:slam", .6f);
+                        if (!p.present()) return;
+                        sound(run, e, "riftfall:slam", .6f);
+                        run.jolt(e.posX, e.posZ, 1.1, 16);
                     }
                 });
                 break;
@@ -203,7 +203,7 @@ final class Abilities {
                 });
                 push(e, -look.xCoord, -look.zCoord, 1.5, .45);
                 sound(run, e, "riftfall:swing", .8f);
-                sound(run, e, "mob.slime.attack", .7f);
+                Cue.SPLASH.on(e);
                 break;
             case ARROW_STORM: {
                 Vec3 at = lookPoint(run, e, 24);
@@ -212,8 +212,8 @@ final class Abilities {
                 run.zone(new Run.Zone(at.xCoord, at.zCoord, 5.5 * area, 80, 4) {
                     @Override
                     void pulse() {
-                        run.world().playSoundEffect(x, run.floorY(x, z), z, "random.bowhit", .6f, 1.2f);
-                        for (EntityRiftMob m : Combat.within(run, x, z, radius)) Combat.ultimateHit(run, p, m, power * .42f);
+                        Cue.THUNK.at(run.world(), x + RAND.nextGaussian() * 2, run.floorY(x, z), z + RAND.nextGaussian() * 2);
+                        for (EntityRiftMob m : Combat.within(run, x, z, radius)) Combat.ultimateHit(run, p, m, power * .42f, Ability.ARROW_STORM);
                     }
                 });
                 break;
@@ -251,23 +251,31 @@ final class Abilities {
                 sound(run, e, "riftfall:hush", 1.2f);
                 break;
             case DEATH_BLOSSOM:
-                p.invuln = Math.max(p.invuln, 26);
-                Show.ground(run, Fx.WREATH, e.posX, e.posZ).size(6.5 * area, 0).ticks(60).send();
+                p.invuln = Math.max(p.invuln, 32);
+                run.later(DRAWN, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (p.present()) Show.ground(run, Fx.WREATH, e.posX, e.posZ).size(6.5 * area, 0).ticks(60).send();
+                    }
+                });
                 for (int i = 0; i < 5; i++) {
                     final int n = i;
-                    run.later(i * 5, new Runnable() {
+                    run.later(DRAWN + i * 5, new Runnable() {
                         @Override
                         public void run() {
                             if (!p.present()) return;
+                            boolean last = n == 4;
                             int cuts = 0;
                             for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, 6.5 * area)) {
                                 m.hexTicks = 160;
-                                Combat.ultimateHit(run, p, m, power * 1.5f);
+                                Combat.ultimateHit(run, p, m, power * 1.5f, Ability.DEATH_BLOSSOM);
                                 if (cuts++ > 8) continue;
-                                Show.at(run, Fx.CUT, m.posX, m.posY + m.height * .55, m.posZ).size(2.6, 35 + n * 72).facing(e.rotationYaw + n * 40, 0).ticks(8).color(n % 2 == 0 ? 0xF4EEE6 : 0xE0303A).send();
+                                Show.at(run, Fx.CUT, m.posX, m.posY + m.height * .55, m.posZ).size(last ? 5 : 2.6, 35 + n * 72).facing(e.rotationYaw + n * 40, 0).ticks(last ? 12 : 8).color(n % 2 == 0 ? 0xF4EEE6 : 0xE0303A).send();
                                 Show.at(run, Fx.BURST, m.posX, m.posY + m.height * .6, m.posZ).size(.16, 10).ticks(14).color(0xA8202C).send();
                             }
-                            sound(run, e, "riftfall:swing_light", 1 + n * .08f);
+                            sound(run, e, "riftfall:edge_snip", .9f + n * .08f);
+                            sound(run, e, last ? "riftfall:hit_heavy" : "riftfall:swing_light", last ? .8f : 1 + n * .08f);
+                            if (last) run.jolt(e.posX, e.posZ, .8, 10);
                         }
                     });
                 }
@@ -303,7 +311,7 @@ final class Abilities {
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:slam", 1.3f, .8f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:crack", 1f, 1.2f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:gout", 1.2f, .6f);
-                        blast(run, p, x, z, 6.5 * area, power * 6.5f, true);
+                        blast(run, p, x, z, 6.5 * area, power * 6.5f, Ability.METEOR);
                         run.fireZone(p, x, z, 4.5 * area, 100, power * .5f);
                     }
                 });
@@ -317,7 +325,7 @@ final class Abilities {
                     return;
                 }
                 run.beam(e.posX, e.posY + 1.2, e.posZ, t.posX, t.posY + t.height / 2, t.posZ, 0xE9E05B);
-                Combat.abilityHit(run, p, t, power * .6f);
+                Combat.abilityHit(run, p, t, power * .6f, Ability.CHAIN_LIGHTNING);
                 p.fx.casting = true; // hook: Effects
                 Combat.chain(run, p, t, power * 1.5f * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.ABILITY_DAMAGE)), 5);
                 p.fx.casting = false; // hook: Effects
@@ -337,6 +345,12 @@ final class Abilities {
                 break;
             }
             case HEALING_TOTEM:
+                // It runs off whatever is going on, or every empty room would be a place to stand and mend.
+                if (run.fight() == null) {
+                    p.cooldown[1] = 10;
+                    run.title(p, "", "No current here. It needs a fight.", 0x8FC2AE);
+                    return;
+                }
                 Show.ground(run, Fx.POST, e.posX, e.posZ).size(5 * area, 0).ticks(160).send();
                 run.zone(new Run.Zone(e.posX, e.posZ, 5 * area, 160, 20) {
                     @Override
@@ -354,6 +368,9 @@ final class Abilities {
         }
     }
 
+    /** Between the press and the first cut of five. */
+    private static final int DRAWN = 5;
+
     /** Channels that run for a while after the key press. */
     static void tick(final RunPlayer p) {
         Run run = p.run;
@@ -363,7 +380,7 @@ final class Abilities {
             if (p.whirlwind % 6 == 0) {
                 double r = 3.6 * Combat.area(p);
                 sound(run, e, "riftfall:swing_heavy", 1.25f);
-                for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, r)) Combat.abilityHit(run, p, m, Combat.power(p) * .7f);
+                for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, r)) Combat.abilityHit(run, p, m, Combat.power(p) * .7f, Ability.WHIRLWIND);
             }
         }
         if (p.tempest > 0) {
@@ -406,26 +423,33 @@ final class Abilities {
         push(e, -Math.sin(r), Math.cos(r), 1.45, .12);
         p.invuln = Math.max(p.invuln, 7);
         p.slipping = 7;
-        sound(run, e, "riftfall:swing_heavy", 1.5f);
+        // Whoever dashes has heard it already, see client/Feel.
+        run.world().playSoundToNearExcept(e, "riftfall:dash", .8f, 1);
         Show.ground(run, Fx.SMOKE, sx, sz).size(.55, 0).ticks(12).send();
         if (p.build.has("momentum_core")) p.momentum = true;
 
         p.fx.dashed(sx, sz, -Math.sin(r), Math.cos(r)); // hook: Effects
         if (p.build.owns("hoarfrost_step")) {
-            for (EntityRiftMob m : Combat.within(run, sx, sz, 4 * Combat.area(p))) Combat.chill(run, p, m, Math.round(p.build.value("hoarfrost_step")));
+            for (EntityRiftMob m : Combat.within(run, sx, sz, 4 * Combat.area(p))) {
+                boolean already = m.chillStacks > 0;
+                Combat.chill(run, p, m, Math.round(p.build.value("hoarfrost_step")));
+                if (already) Combat.freeze(run, p, m);
+            }
             run.world().spawnParticle(EnumParticleTypes.SNOWBALL, sx, e.posY + .5, sz, 30, 1.5, .3, 1.5, .1);
         }
         if (p.build.owns("thunderstep")) {
             run.bolt(sx, sz);
             for (EntityRiftMob m : Combat.within(run, sx, sz, 3.5 * Combat.area(p)))
-                Combat.arc(run, p, m, p.build.value("thunderstep") * Scaling.flat(run.floor(), .5f) * (1 + p.build.stat(Stat.CHAIN_DAMAGE)));
+                Combat.arc(run, p, m, p.build.value("thunderstep") * Combat.power(p) * (1 + p.build.stat(Stat.DAMAGE) + p.build.stat(Stat.CHAIN_DAMAGE)));
         }
         if (p.build.owns("null_field")) {
             double range = p.build.value("null_field");
+            p.filtered = 10;
             for (EntityRiftBolt b : run.world().getEntitiesWithinAABB(EntityRiftBolt.class, e.getEntityBoundingBox().expand(range, 3, range)))
                 if (b.hostile()) {
                     run.world().spawnParticle(EnumParticleTypes.SMOKE_NORMAL, b.posX, b.posY, b.posZ, 6, .1, .1, .1, 0);
-                    b.setDead();
+                    b.reflect(p);
+                    b.damage = Combat.power(p);
                     p.charge(4);
                 }
         }
@@ -446,15 +470,15 @@ final class Abilities {
 
     // ---- helpers
 
-    private static void blast(Run run, RunPlayer p, double x, double z, double r, float d, boolean ultimate) {
+    private static void blast(Run run, RunPlayer p, double x, double z, double r, float d, Ability by) {
         for (EntityRiftMob m : Combat.within(run, x, z, r))
-            if (ultimate) Combat.ultimateHit(run, p, m, d);
-            else Combat.abilityHit(run, p, m, d);
+            if (by.slot == 2) Combat.ultimateHit(run, p, m, d, by);
+            else Combat.abilityHit(run, p, m, d, by);
     }
 
     private static void pillar(Run run, RunPlayer p, double x, double z, float power, double area) {
         Show.ground(run, Fx.PILLAR, x, z).size(.7, 3.4).ticks(14).send();
-        blast(run, p, x, z, 2.6 * area, power * 1.3f, false);
+        blast(run, p, x, z, 2.6 * area, power * 1.3f, Ability.FLASH_STEP);
         run.fireZone(p, x, z, 2 * area, 60, power * .3f);
     }
 
