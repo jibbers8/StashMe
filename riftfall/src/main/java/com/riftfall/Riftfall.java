@@ -88,7 +88,7 @@ public class Riftfall {
     public static final BlockMotto[] motto = new BlockMotto[6];
     public static BlockFurniture[] furniture;
     public static BlockPool deep, molten;
-    public static BlockShallow shallow;
+    public static BlockShallow shallow, wade;
     public static BlockCasting casting;
     public static BlockLiving living, livingHalf;
     public static BlockGlimmer glimmer;
@@ -141,7 +141,8 @@ public class Riftfall {
         for (int i = 0; i < furniture.length; i++) furniture[i] = add(new BlockFurniture(i), "rift_furniture_" + i);
         deep = add(new BlockPool(Material.water, "deep"), "rift_deep");
         molten = add(new BlockPool(Material.lava, "molten"), "rift_molten");
-        shallow = add(new BlockShallow(), "rift_shallow");
+        shallow = add(new BlockShallow(false), "rift_shallow");
+        wade = add(new BlockShallow(true), "rift_wade");
         casting = add(new BlockCasting(), "rift_casting");
         living = add(new BlockLiving(false), "rift_living");
         livingHalf = add(new BlockLiving(true), "rift_living_half");

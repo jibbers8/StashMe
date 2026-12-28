@@ -31,6 +31,7 @@ final class Flora {
 
     /** x, y, z is where it goes in the space being built. */
     static void grow(Geo g, Prop p, double x, double y, double z) {
+        if (Tank.grow(g, p, x, y, z)) return;
         Random q = new Random(p.seed * 7919L + p.sort.ordinal());
         g.push();
         g.hang(0).bend(0, 0);

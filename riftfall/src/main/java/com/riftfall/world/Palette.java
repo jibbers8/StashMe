@@ -74,6 +74,7 @@ public enum Palette {
             case RoomPlan.PILLAR: return live(Flesh.GROWTH, false);
             case RoomPlan.RIB: return live(Flesh.VESSEL, false);
             case RoomPlan.DIRT: return live(Flesh.MOSS, false);
+            case RoomPlan.SHALLOW: return Riftfall.wade.getDefaultState();
             case RoomPlan.ACCENT: return live(Flesh.METAL, false);
             case RoomPlan.WALL:
             case RoomPlan.LOW_WALL:

@@ -15,7 +15,7 @@ void main() {
     // Sap. It is marked by being exactly this clear, and is next to nothing to look at until the beat gets to it.
     float going = t.a > 0.72 && t.a < 0.77 ? sap(vStream, uPulse) : -1.0;
     if (going >= 0.0) base = mix(vec3(0.34, 0.17, 0.07) * (0.6 + 0.6 * t.g), base, going);
-    vec3 c = base * lamp(vLit.xy) * side(n) * vLit.z;
+    vec3 c = base * (lamp(vLit.xy) * side(n) * vLit.z + pool(vRel, 1.0 - max(n.y, 0.0)) * 0.8);
     float lit = (1.0 - t.a) * 2.0;
     if (going >= 0.0) lit = 0.12 + going;
     c = mix(c, base * 1.1, clamp(max(vTint.a, lit) * uGlow, 0.0, 1.0));

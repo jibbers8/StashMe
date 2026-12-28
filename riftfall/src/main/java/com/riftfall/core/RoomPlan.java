@@ -48,6 +48,8 @@ public final class RoomPlan {
     public final boolean open;
     /** Where the reward, the way down or the fixture appears. */
     public int focusX, focusZ;
+    /** Which way somebody faces who starts there, as Minecraft has it, or NaN if it does not matter. */
+    public float facing = Float.NaN;
     public final List<Casting> castings = new ArrayList<Casting>();
     public final List<Prop> props = new ArrayList<Prop>();
     private final boolean[][] busy = new boolean[SIZE][SIZE];
@@ -253,7 +255,7 @@ public final class RoomPlan {
         if (floor(x, z) != OUT) ground[x + R][z + R] = OPEN;
     }
 
-    private void span(int u, int v, int h, int m) {
+    void span(int u, int v, int h, int m) {
         cell(u, v, h);
         int x = tx(u, v), z = tz(u, v);
         if (!in(x, z)) return;
@@ -405,6 +407,12 @@ public final class RoomPlan {
     int skinOf(int u, int v) {
         int x = tx(u, v), z = tz(u, v);
         return in(x, z) ? skin[x + R][z + R] : 0;
+    }
+
+    /** Nothing else is to be put here. */
+    void keep(int u, int v) {
+        int x = tx(u, v), z = tz(u, v);
+        if (in(x, z)) busy[x + R][z + R] = true;
     }
 
     /** On the floor, in plan directions. */

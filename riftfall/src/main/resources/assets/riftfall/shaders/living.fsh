@@ -6,11 +6,11 @@ uniform vec4 uHit[4];
 varying vec3 vWorld, vRel;
 varying vec2 vUv;
 varying vec3 vLit;
-varying float vStream;
+varying float vStream, vBelow;
 
 void main() {
     vec4 t = texture2D(uSheet, vUv);
-    vec3 light = lamp(vLit.xy) * vLit.z, c = t.rgb * light;
+    vec3 light = lamp(vLit.xy) * vLit.z, c = t.rgb * (light + pool(vRel, vBelow));
     vec3 pix = floor(vWorld * 16.0);
 
     // Sap goes by with the pulse, and gathers where you are.
