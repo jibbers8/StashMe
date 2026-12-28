@@ -643,9 +643,108 @@ SWATCHES = (
 )
 
 
+def cob():
+    """An ear of something. The rows are straight, and every one of them has been looked after."""
+    enamel = ramp("#7a6a4a", "#a8946a", "#d0be92", "#ece0bc", "#fbf6e2")
+    r = random.Random("riftfall-cob")
+    c = Canvas(S).each(lambda x, y: FLESH[2 if (x + y) % 3 else 1])
+    for j in range(8):
+        for i in range(8):
+            x, y, k = i * 4 + 1, j * 4, r.random()
+            if k < .06:
+                continue
+            for a in range(3):
+                for b in range(3):
+                    c.set(x + a, y + b, enamel[max(0, (4 if a == 0 and b < 2 else 3 if b < 2 else 1) - (1 if k > .8 else 0))])
+            c.set(x, y + 2, FLESH[3])
+    return c
+
+
+def loam():
+    """Dug over, and fed with whatever was to hand."""
+    c = grain("loam", LOAM[:5], .36, .8)
+    r = random.Random("riftfall-loam")
+    for _ in range(16):
+        x, y, col = r.randrange(S), r.randrange(S), r.choice((CERAMIC[3], CERAMIC[4], COPPER[3], BARK[4]))
+        c.set(x, y, col).set((x + 1) % S, y, col)
+    return c
+
+
+def grime():
+    """Glass that nobody has washed. What can be seen through is left out altogether."""
+    n, f = fractal("grm", S, (16, 8, 4), (3, 2, 1)), Noise("grmf", S, 2)
+
+    def g(x, y):
+        edge = min(x % 16, 15 - x % 16)
+        v = n(x, y) + (f(x, y) - .5) * .4 + (.22 if edge < 2 else 0) + y / 31. * .22
+        if v > .80:
+            return LEAFY[2 if (x + y) % 2 else 1]
+        if v > .66:
+            return SHADE[4 if (x * 3 + y) % 4 else 5]
+        return SHADE[6] if (x - y) % 16 in (3, 4) and y % 32 < 20 else None
+    return Canvas(S).each(g)
+
+
+def pegs():
+    """A board with the shape of every tool painted where it hangs."""
+    c = grain("pegs", OAK, .46, .3, 1)
+    for y in range(3, S, 5):
+        for x in range(3, S, 5):
+            c.set(x, y, OAK[0])
+    pale = "#c9b98a"
+    spots = []
+    # A spanner, a hammer, a pair of shears and a trowel.
+    spots += [(x, y) for y in range(5, 15) for x in (4, 5)] + [(x, y) for x, y in ((2, 2), (3, 2), (6, 2), (7, 2), (2, 3), (3, 3), (6, 3), (7, 3), (3, 4), (4, 4), (5, 4), (6, 4), (3, 15), (6, 15), (4, 15), (5, 15))]
+    spots += [(x, y) for y in range(6, 16) for x in (13, 14)] + [(x, y) for y in range(2, 6) for x in range(10, 18)]
+    spots += [(21 + i // 2, 2 + i) for i in range(9)] + [(22 + i // 2, 2 + i) for i in range(9)] + [(29 - i // 2, 2 + i) for i in range(9)] + [(28 - i // 2, 2 + i) for i in range(9)] + [(x, y) for y in range(11, 16) for x in (22, 23, 27, 28)] + [(24, 11), (26, 11), (24, 15), (26, 15)]
+    spots += [(x, y) for y in range(24, 30) for x in (6, 7)] + [(x, y) for y in range(18, 25) for x in range(7 - (24 - y) // 2 - 1, 8 + (24 - y) // 2)]
+    spots += [(x, 20 + i) for i in range(2) for x in range(14, 30)] + [(x, y) for y in range(22, 27) for x in range(14, 27)]
+    for x, y in spots:
+        c.set(x, y, pale if (x * 5 + y * 3) % 11 else OAK[4])
+    return c
+
+
+def tally():
+    """Days, in fives, until whoever it was stopped counting them."""
+    c = grain("tally", CERAMIC, .5, .3)
+    r = random.Random("riftfall-tally")
+    k = 0
+    for y in range(3, 28, 8):
+        for x in range(2, 26, 9):
+            k += 1
+            if k > 10:
+                break
+            for i in range(4 if k < 10 else 2):
+                for j in range(5 + r.randrange(2)):
+                    c.set(x + i * 2, y + j, CERAMIC[0])
+            if k < 10:
+                for i in range(8):
+                    c.set(x - 1 + i, y + 4 - i // 3, FLESH[4])
+    return c
+
+
+def patchwork():
+    """A blanket made of whatever could be spared."""
+    r = random.Random("riftfall-patchwork")
+    cols = [ramp("#33443f", "#4c625a", "#6d8478"), ramp("#5a4a2c", "#84703f", "#ab965a"), ramp("#4a2a26", "#6e4038", "#8f5a4c"), ramp("#6a6654", "#8f8a74", "#b3ad94"), ramp("#2c3a4a", "#445668", "#647a8c")]
+    pick_ = {(i, j): r.randrange(5) for i in range(4) for j in range(4)}
+    n = Noise("patchwork", S, 2)
+
+    def g(x, y):
+        k = cols[pick_[(x // 8, y // 8)]]
+        if x % 8 == 7 or y % 8 == 7:
+            return "#d8cfae" if (x + y) % 3 == 0 else k[0]
+        return k[1 + (n(x, y) > .55) - (1 if (x // 2 + y // 2) % 5 == 0 else 0)]
+    return Canvas(S).each(g)
+
+
+# Swatches with a number of their own, counted from the end of the sheet.
+LATER = {58: cob, 59: loam, 60: grime, 61: pegs, 62: tally, 63: patchwork}
+
+
 def flora():
     sheet = Canvas(S * 8, S * 8)
-    for k, fn in enumerate(SWATCHES):
+    for k, fn in list(enumerate(SWATCHES)) + sorted(LATER.items()):
         sheet.paste(fn(), k % 8 * S, k // 8 * S)
     save(sheet.image(), "living", "flora.png")
 

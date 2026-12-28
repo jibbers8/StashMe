@@ -16,6 +16,8 @@ final class Geo {
     static final int LEAF = 0, BLADE = 1, SOLAR = 2, PETAL = 3, BARK = 4, STEM = 5, FLESH = 6, CERAMIC = 7, COPPER = 8, GLASS = 9, GLOW = 10, MOSS = 11, TOOTH = 12,
             CABLE = 13, EYE = 14, CIRCUIT = 15, WOOD = 16, CLOTH = 17, FERN = 18, GRASS = 19, IVY = 20, GULLET = 21, FLOWER = 22, POD = 23, CHITIN = 24, WING = 25, FUR = 26,
             HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39, SAP = 40, SHELF = 41, FROND = 42;
+    /** And from the end of the sheet. */
+    static final int COB = 58, LOAM = 59, GRIME = 60, PEGS = 61, TALLY = 62, PATCHWORK = 63;
     /** Pixels to a side of a swatch, and swatches to a side of the sheet. */
     private static final int CELL = 32, ROW = 8;
     private static final int WIDE = 16;

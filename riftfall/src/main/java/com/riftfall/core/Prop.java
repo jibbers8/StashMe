@@ -13,17 +13,21 @@ public final class Prop {
         FROND, SHELF, SLAB,
         /** Nothing but the daylight that comes down there. Its size is how wide. */
         SKYLIGHT,
+        /** A limb too big for its bark to be all one piece, and what it has closed over in its time. */
+        BOLE, SWALLOWED,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
         FAN,
         /** Copper plates over something that is not copper. */
-        SCALES;
+        SCALES,
+        /** What the oldest tree in the city has where its heartwood should be. */
+        HEART;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|SWALLOWED");
     }
 
     public final Sort sort;

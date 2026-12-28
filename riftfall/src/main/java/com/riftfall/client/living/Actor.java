@@ -50,6 +50,7 @@ abstract class Actor {
             case COROLLA: return new Corolla(p, x, y, z);
             case FAN: return new Fan(p, x, y, z);
             case SCALES: return new Scales(p, x, y, z);
+            case HEART: return new Timber.Heart(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }

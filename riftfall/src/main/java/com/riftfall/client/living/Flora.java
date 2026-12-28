@@ -74,7 +74,7 @@ final class Flora {
             case SHELF: shelf(g, q); break;
             case SLAB: slab(g, q); break;
             case VINES: vines(g, q); break;
-            default:
+            default: Timber.grow(g, q, p, x, z);
         }
         g.hang(0).bend(0, 0);
         g.pop();
