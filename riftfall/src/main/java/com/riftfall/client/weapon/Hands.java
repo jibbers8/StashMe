@@ -95,6 +95,9 @@ final class Hands {
             if (h.type != null && e instanceof EntityPlayer && held((EntityLivingBase) e) == null) {
                 h.type = null;
                 h.move = -1;
+                // Or a skill would go on being shown with nothing to show it with.
+                h.cast = null;
+                h.casting = null;
             }
             h.shownRamp += ((h.beam ? .35f + .65f * h.ramp : 0) - h.shownRamp) * .4f;
             h.live();
@@ -324,6 +327,7 @@ final class Hands {
      * place it is at in o, on the side away from the weapon.
      */
     float free(Pose o) {
+        if (type == null) return 0;
         Moves.Track k = null;
         float at = 0;
         if (cast != null && yielded < 0 && type != WeaponType.TWIN_FANGS) {
