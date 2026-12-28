@@ -71,7 +71,7 @@ public final class Ambience {
 
     /** Daylight through a hole in a roof. */
     private static final class Shaft {
-        double x, y, z, radius;
+        double x, y, z, radius, dx, dy = 24, dz;
     }
 
     private final List<Bird> birds = new ArrayList<Bird>();
@@ -119,6 +119,9 @@ public final class Ambience {
                 s.y = d[1];
                 s.z = d[2];
                 s.radius = d[3];
+                s.dx = d[4];
+                s.dy = d[5];
+                s.dz = d[6];
                 shafts.add(s);
             }
             return;
@@ -553,26 +556,30 @@ public final class Ambience {
     }
 
     private static void shaft(Shaft s, int act, double now, double cx, double cy, double cz) {
-        double dx = s.x - cx, dz = s.z - cz, d = Math.sqrt(dx * dx + dz * dz), top = s.y + 24;
+        double dx = s.x - cx, dz = s.z - cz, d = Math.sqrt(dx * dx + dz * dz), top = s.y + s.dy;
         if (d > 40) return;
-        double sx = -dz / Math.max(.01, d), sz = dx / Math.max(.01, d);
+        // Across the line of sight, and across the light itself where that leans.
+        double sx = s.dy * -dz + s.dz * (s.y - cy), sy = s.dz * -dx - s.dx * -dz, sz = s.dy * dx - s.dx * (s.y - cy), l = Math.max(.01, Math.sqrt(sx * sx + sy * sy + sz * sz));
+        sx /= l;
+        sy /= l;
+        sz /= l;
         int rgb = act == 1 ? 0x9DA9B8 : 0x9CC4C6;
         // Standing in it, there is nothing to see but the dust.
         double a = .17 * Math.min(1, Math.max(0, d - s.radius * .6) / 4);
         for (int i = 0; i < 3; i++) {
             double w = s.radius * (1.25 - i * .32), lean = Math.sin(now * .004 + i * 2) * .25;
             double x = s.x + sx * lean, z = s.z + sz * lean;
-            at(x - sx * w, s.y, z - sz * w, 0, 63, rgb, 1, a * .35);
-            at(x + sx * w, s.y, z + sz * w, 31, 63, rgb, 1, a * .35);
-            at(x + sx * w * .8, top, z + sz * w * .8, 31, 33, rgb, 1, a);
-            at(x - sx * w * .8, top, z - sz * w * .8, 0, 33, rgb, 1, a);
+            at(x - sx * w, s.y - sy * w, z - sz * w, 0, 63, rgb, 1, a * .35);
+            at(x + sx * w, s.y + sy * w, z + sz * w, 31, 63, rgb, 1, a * .35);
+            at(x + s.dx + sx * w * .8, top + sy * w * .8, z + s.dz + sz * w * .8, 31, 33, rgb, 1, a);
+            at(x + s.dx - sx * w * .8, top - sy * w * .8, z + s.dz - sz * w * .8, 0, 33, rgb, 1, a);
         }
         Random r = new Random((long) (s.x * 31 + s.z * 17));
         for (int i = 0; i < 46; i++) {
             double q = r.nextDouble() * Math.PI * 2, k = Math.sqrt(r.nextDouble()) * s.radius, speed = .2 + r.nextDouble() * .5, y0 = r.nextDouble() * 11, turn = r.nextDouble() * 6;
             double y = (y0 - now * .008 * speed) % 11;
             if (y < 0) y += 11;
-            sprite(s.x + Math.cos(q) * k + Math.sin(now * .01 * speed + turn) * .4, s.y + y, s.z + Math.sin(q) * k + Math.cos(now * .013 * speed + turn) * .4, .018, .018, 56, 16, 64, 24, rgb,
+            sprite(s.x + s.dx * y / s.dy + Math.cos(q) * k + Math.sin(now * .01 * speed + turn) * .4, s.y + y, s.z + s.dz * y / s.dy + Math.sin(q) * k + Math.cos(now * .013 * speed + turn) * .4, .018, .018, 56, 16, 64, 24, rgb,
                     .75 * Math.max(0, .5 + .5 * Math.sin(now * .03 * speed + turn)));
         }
     }

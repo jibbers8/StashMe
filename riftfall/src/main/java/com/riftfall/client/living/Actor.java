@@ -50,6 +50,9 @@ abstract class Actor {
             case COROLLA: return new Corolla(p, x, y, z);
             case FAN: return new Fan(p, x, y, z);
             case SCALES: return new Scales(p, x, y, z);
+            case AWNING: case WATCHER: case CLOCK: return Street.of(p, x, y, z);
+            case PANEL: case PILE: return Sunward.of(p, x, y, z);
+            case CAROUSEL: case TILL: case HATCH: return Stores.of(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }

@@ -94,7 +94,7 @@ public final class Living {
         final List<Actor> actors = new ArrayList<Actor>();
         /** x, y, z and width of a soft glow round something lit. */
         final List<double[]> glows = new ArrayList<double[]>();
-        /** Where day comes down through the roof: x, y of the floor, z, how wide. */
+        /** Where day comes down through the roof: x, y of the floor, z, how wide, and how far off the top of it is. */
         final List<double[]> shafts = new ArrayList<double[]>();
 
         Body(RoomPlan plan, double x, double z) {
@@ -110,7 +110,7 @@ public final class Living {
                 double a = Math.toRadians(p.yaw);
                 if (p.sort == Prop.Sort.SCONCE && !p.dead) glows.add(new double[]{x + p.x - Math.sin(a) * .35, 64 + p.y, z + p.z + Math.cos(a) * .35, 1.2});
                 else if (p.sort == Prop.Sort.LAMP && !p.dead) glows.add(new double[]{x + p.x, 64 + p.y + 3.2, z + p.z, 1.5});
-                else if (p.sort == Prop.Sort.SKYLIGHT) shafts.add(new double[]{x + p.x, 64 + p.y, z + p.z, p.size});
+                else if (p.sort == Prop.Sort.SKYLIGHT) shafts.add(new double[]{x + p.x, 64 + p.y, z + p.z, p.size, p.tx - p.x, p.ty > p.y ? p.ty - p.y : 24, p.tz - p.z});
             }
         }
     }

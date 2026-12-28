@@ -13,17 +13,29 @@ public final class Prop {
         FROND, SHELF, SLAB,
         /** Nothing but the daylight that comes down there. Its size is how wide. */
         SKYLIGHT,
+        /** The street: what is in a shop's window, what hangs over its door, a stall, and washing on a line. */
+        DISPLAY, TRADE, STALL, WASHING,
+        /** Indoors: shelves, a counter, a customer who has waited too long, a price, a column of lockers, what people left in them, and a ladder. */
+        SHELVES, COUNTER, SHOPPER, PRICE, LOCKER, LUGGAGE, LADDER,
+        /** A tall window with day behind it, as high as from y to ty. */
+        LIGHTS,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
         FAN,
         /** Copper plates over something that is not copper. */
-        SCALES;
+        SCALES,
+        /** The lid of a shop, the eye behind one of them, and a clock that has stopped caring what time it is. */
+        AWNING, WATCHER, CLOCK,
+        /** A leaf of dark glass that turns to whatever is brightest, and the plates that all of them feed. */
+        PANEL, PILE,
+        /** Stock that comes round to you, what takes the money, and a locker that has not been emptied. */
+        CAROUSEL, TILL, HATCH;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|TRADE|CLOCK");
     }
 
     public final Sort sort;
@@ -37,6 +49,8 @@ public final class Prop {
     public double tx, ty, tz;
     /** For what creeps along the ground: x, y, z and half its thickness at each point, relative to the room. */
     public double[][] path;
+    /** Which of several it is, where there is more than one of its sort. */
+    public int kind;
     /** Broken: it gives no light and does nothing. */
     public boolean dead;
 
