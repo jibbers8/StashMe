@@ -62,7 +62,7 @@ public enum Fx {
     DAISY,
     /** The camera of whoever is near enough jumps. a: degrees, b: how far off it is felt. */
     JOLT,
-    /** Something has taken root in someone. a: 0 to 4, how rare it is, b: 1 if it is held up in the other hand. */
+    /** Something has taken root in someone. a: 0 to 4, how rare it is, b: 0, or for a relic its place among all of them counting from 1, so that it can be held up. */
     GRAFT,
     /** A boss has had the last of it: everybody's screen goes pale, and everything stops. */
     FELLED,

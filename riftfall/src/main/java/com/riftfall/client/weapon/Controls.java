@@ -3,6 +3,7 @@ package com.riftfall.client.weapon;
 import com.riftfall.Riftfall;
 import com.riftfall.block.BlockRift;
 import com.riftfall.client.ClientState;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Blow;
 import com.riftfall.core.Cadence;
 import com.riftfall.core.WeaponType;
@@ -197,6 +198,12 @@ public final class Controls {
         net.minecraft.entity.Entity e = mc.theWorld.getEntityByID(t.getInteger("e"));
         WeaponType[] all = WeaponType.values();
         int w = t.getByte("w"), move = t.getByte("m");
+        if (e != null && t.hasKey("s")) {
+            Ability[] skills = Ability.values();
+            int s = t.getByte("s");
+            if (s >= 0 && s < skills.length) Hands.of(e).cast(skills[s]);
+            return;
+        }
         if (e == null || w < 0 || w >= all.length) return;
         if (e == mc.thePlayer) confirm(mc.thePlayer, all[w], move, t.getShort("l"), t.getShort("h"), t.getBoolean("r"));
         else {

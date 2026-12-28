@@ -6,7 +6,11 @@ import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Fx;
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Weapon;
@@ -379,23 +383,75 @@ public final class RunPlayer {
         if (c == null || !c.on) return;
         choice = null;
         c.action.run();
-        if (choice == null) Net.send(online(), Net.CLOSE, null);
+        if (choice != null) return;
+        Net.send(online(), Net.CLOSE, null);
+        if (moreAt > run.time) return;
+        run.later(12, new Runnable() {
+            @Override
+            public void run() {
+                bloom();
+            }
+        });
     }
 
     void dismiss(int id) {
-        if (choice != null && choice.id == id && choice.closable) choice = null;
+        if (choice == null || choice.id != id || !choice.closable) return;
+        choice = null;
+        bloom();
+    }
+
+    // ---- a new graft, once the player is back to look at it
+
+    private int rootColor, rootRarity = -1, rootRelic;
+    private float rootPitch;
+    /** When the next of several choices comes up. Until then this is not over. */
+    int moreAt = -1;
+
+    /** Of several taken one after another, the best is the one that shows. */
+    private void root(int color, Rarity r, int relic, float pitch) {
+        if (r.ordinal() < rootRarity) return;
+        rootColor = color;
+        rootRarity = r.ordinal();
+        rootRelic = relic;
+        rootPitch = pitch;
+    }
+
+    void bloom() {
+        if (rootRarity < 0 || choice != null) return;
+        final EntityPlayerMP e = online();
+        final int rare = rootRarity;
+        final float pitch = rootPitch;
+        rootRarity = -1;
+        if (e == null) return;
+        Show.on(run, Fx.GRAFT, e).size(rare, rootRelic).ticks(18).color(rootColor).send();
+        run.world().playSoundAtEntity(e, "riftfall:chime", .8f, pitch);
+        run.world().playSoundAtEntity(e, "riftfall:stem", .5f, 1.1f);
+        run.later(8, new Runnable() {
+            @Override
+            public void run() {
+                run.world().playSoundAtEntity(e, "riftfall:chime", .6f, pitch * 2);
+            }
+        });
+        if (rare >= Rarity.EPIC.ordinal()) Show.ground(run, Fx.RING, e.posX, e.posZ).size(2.8, .7).ticks(12).color(rootColor).send();
     }
 
     void gainBoon(String id) {
         build.addBoon(id);
         discover(id, true);
         changed();
+        Boon b = Boons.get(id);
+        if (b != null) root(b.patron == null ? b.rarity.color : b.patron.color, b.rarity, 0, b.patron == null ? 1 : b.patron.pitch);
     }
 
     void gainRelic(String id) {
         build.addRelic(id);
         discover(id, false);
         changed();
+        int i = 1;
+        for (Relic r : Relics.all()) {
+            if (r.id.equals(id)) root(r.rarity.color, r.rarity, i, 1);
+            i++;
+        }
     }
 
     private void discover(String id, boolean boon) {

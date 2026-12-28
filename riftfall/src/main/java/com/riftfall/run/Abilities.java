@@ -45,6 +45,7 @@ final class Abilities {
         cast(run, p, a);
         // Nothing to aim at, so nothing happened and nothing is owed.
         if (slot < 2 && p.cooldown[slot] == 10) return;
+        p.arms.cast(a);
         p.fx.cast(slot); // hook: Effects
         EntityPlayerMP e = p.entity();
         if (p.build.owns("singularity")) {

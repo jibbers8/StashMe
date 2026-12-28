@@ -1,5 +1,6 @@
 package com.riftfall.run;
 
+import com.riftfall.core.Ability;
 import com.riftfall.core.Blow;
 import com.riftfall.core.Cadence;
 import com.riftfall.core.Fx;
@@ -702,6 +703,14 @@ public final class Arms {
     }
 
     /** Everything about the weapon that has to be seen. Sent when it changes, and now and then regardless for latecomers. */
+    /** What the hands do for a skill, for everybody who can see them. */
+    void cast(Ability a) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("e", p.entity().getEntityId());
+        t.setByte("s", (byte) a.ordinal());
+        for (RunPlayer o : p.run.present()) Net.send(o.entity(), Net.SWING, t);
+    }
+
     private void sync() {
         float haste = Math.max(-.5f, p.attackSpeed());
         int h = Math.round(haste * 100) * 31 + Math.round(heat * 50);

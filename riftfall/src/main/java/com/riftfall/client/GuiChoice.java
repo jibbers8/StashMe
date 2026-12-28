@@ -47,6 +47,7 @@ final class GuiChoice extends RiftScreen {
 
         // Laid out. The plate is what the text sits on; the rest is above it.
         float x, y, w, h, plateY, scale;
+        boolean untold;
         List<String> titleLines;
         Rich text, tale;
         int textLines, notesShown;
@@ -263,7 +264,9 @@ final class GuiChoice extends RiftScreen {
         boolean told = c.tale == null || !cut && c.text.height(c.scale) + 5 + c.tale.height(.8f) <= room;
         if (!told) c.tale = null;
         c.tooltip = null;
-        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !told) {
+        c.untold = !told;
+        // If all that is missing is who lost it, that goes under the heading and not over somebody else's card.
+        if (cut || c.scale < .7f || c.notesShown < c.notes.size()) {
             c.tooltip = new ArrayList<String>();
             c.tooltip.add(c.title);
             c.tooltip.addAll(c.lines);
@@ -279,7 +282,9 @@ final class GuiChoice extends RiftScreen {
         lastY = my;
         float px = scale();
         Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
-        Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
+        Card told = hovered < 0 || hovered >= cards.size() || !cards.get(hovered).untold || cards.get(hovered).tooltip != null ? null : cards.get(hovered);
+        if (told == null) Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
+        else Draw.fittedCentered(told.story.get(0), vw / 2f, 22, vw - 16, 1f, Draw.mix(told.color, Draw.TALLOW, .5f));
 
         if (taken >= 0 && closeAt < 0 && age() > waitUntil) taken = -1;
         int over = aim >= 0 && aim < cards.size() ? aim : -1;
@@ -304,8 +309,8 @@ final class GuiChoice extends RiftScreen {
         for (int row = 0; row < (compact ? 2 : 1); row++) if (!cards.isEmpty()) Draw.conduit(pipeLeft, PIPE_Y + row * (cards.get(0).h + 8), pipeWidth, k);
         if (over < 0 || cards.get(over).tooltip == null) return;
         Card c = cards.get(over);
-        if (aim >= 0) tip(c.tooltip, c.color, c.x + c.w / 2, c.plateY + 10);
-        else tip(c.tooltip, c.color);
+        // Beside it, and never on what is being read.
+        tip(c.tooltip, c.color, c.x + c.w / 2 < vw / 2f ? c.x + c.w - 4 : Math.max(-8, c.x - 200), c.y + 6);
     }
 
     private void paintCard(Card c, int index, float pipe, boolean passed) {

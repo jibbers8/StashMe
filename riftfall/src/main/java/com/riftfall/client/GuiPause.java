@@ -1,5 +1,6 @@
 package com.riftfall.client;
 
+import com.riftfall.client.weapon.Kick;
 import com.riftfall.core.PlayerClass;
 
 import net.minecraft.client.gui.GuiOptions;
@@ -34,10 +35,20 @@ final class GuiPause extends Page {
         };
         build.enabled = ClientState.build != null;
         btns.add(build);
-        btns.add(new Line(2, "Options", Draw.BRONZE_LIGHT) {
+        btns.add(new Btn(X, 76 + 2 * 21, 72, 18, "Options", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
                 mc.displayGuiScreen(new GuiOptions(GuiPause.this, mc.gameSettings));
+            }
+        });
+        // How much of all this the camera takes part in goes with the options, though Minecraft has nowhere to put it.
+        btns.add(new Btn(X + 78, 76 + 2 * 21, 72, 18, shaken(), Draw.BRONZE_LIGHT) {
+            @Override
+            void press() {
+                Feel.shake = Feel.shake > .9f ? 0 : Feel.shake > .4f ? 1 : .5f;
+                Settings.save();
+                Kick.jolt(1.5f, .6f);
+                GuiPause.this.initGui();
             }
         });
         btns.add(new Line(3, "I'm stuck", Draw.BRONZE_LIGHT) {
@@ -59,6 +70,10 @@ final class GuiPause extends Page {
                 quit();
             }
         });
+    }
+
+    private static String shaken() {
+        return Feel.shake > .9f ? "Shake: all" : Feel.shake > .4f ? "Shake: half" : Feel.shake > 0 ? "Shake: little" : "Shake: none";
     }
 
     private boolean host() {

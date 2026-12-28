@@ -3,7 +3,11 @@ package com.riftfall.client.weapon;
 import com.riftfall.Riftfall;
 import com.riftfall.client.ClientState;
 import com.riftfall.client.Draw;
+import com.riftfall.client.Feel;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Fx;
+import com.riftfall.core.Relic;
+import com.riftfall.core.Relics;
 import com.riftfall.core.WeaponType;
 import com.riftfall.run.Arms;
 
@@ -92,14 +96,94 @@ public final class WeaponFx {
         if (t.hasKey("e")) s.entity = t.getInteger("e");
         s.start = ClientState.tick;
         s.seed = RAND.nextLong();
-        if (s.kind == Fx.IMPACT) {
-            impact(s);
-            return;
-        }
+        if (once(s)) return;
         if (s.kind == Fx.PEAL) count(s);
         begin(s);
         if (SHOWS.size() >= MAX_SHOWS) SHOWS.remove(0);
         SHOWS.add(s);
+    }
+
+    /** Things with nothing to draw for longer than a moment, or that only matter to whoever they happen to. */
+    private static boolean once(Show s) {
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean me = mc.thePlayer != null && s.entity == mc.thePlayer.getEntityId();
+        Entity e = s.entity < 0 ? null : mc.theWorld.getEntityByID(s.entity);
+        switch (s.kind) {
+            case IMPACT: impact(s); return true;
+            case JOLT: Kick.at(s.x, s.y, s.z, s.a, s.b); return true;
+            case QUIET: Feel.quiet(s.a, s.ticks); return true;
+            case FELLED:
+                Feel.flash(0xFFF0D8, .32f, 4);
+                Kick.jolt(1.5f, 0);
+                if (mc.thePlayer != null) Hands.of(mc.thePlayer).freeze(6);
+                return true;
+            case GUARD: {
+                double a = Math.toRadians(s.yaw), x = s.x - Math.sin(a) * .8, z = s.z + Math.cos(a) * .8;
+                if (s.a <= 0) {
+                    sparks(7, x, s.y + 1.3, z, .2, 0xFFEFC4);
+                    chips(3, x, s.y + 1.3, z, .12, .14, CHIP, 0xD8CDB0, .06f);
+                    Sounds.at(s.x, s.y + 1.2, s.z, "clank", 1, .8f);
+                }
+                if (!me) return true;
+                Feel.guard();
+                Kick.jolt(s.a > 0 ? -.5f : .25f, s.a > 0 ? .5f : 0);
+                if (s.a > 0) Hands.of(e).freeze(3);
+                return true;
+            }
+            case FALL: if (me) Feel.fall(); return true;
+            case SINK: Feel.sink(s.x, s.z, s.ticks); return true;
+            case GRAFT:
+                if (e != null) {
+                    Relic[] all = Relics.all().toArray(new Relic[0]);
+                    Hands.of(e).graft(s.color, s.b > 0 && s.b <= all.length ? all[(int) s.b - 1] : null);
+                }
+                if (me && s.a >= 2) Kick.jolt(-.4f, 0);
+                return false;
+            case AGAIN: if (me) Feel.again(s.color); return false;
+            case BUFFER:
+                Kick.at(s.x, s.y, s.z, 1.3f, 18);
+                for (Hands h : Hands.all()) land(h, Ability.JUDGEMENT, s, 5);
+                return false;
+            case TRAM: if (me) Kick.jolt(-.5f, 0); return false;
+            case AURA:
+                if (!me) return false;
+                Kick.jolt(.8f, .4f);
+                Sounds.at(s.x, s.y + 1, s.z, "boss.rumble", .7f, 1.4f);
+                return false;
+            default: return false;
+        }
+    }
+
+    private static void land(Hands h, Ability a, Show s, double near) {
+        Entity e = Minecraft.getMinecraft().theWorld.getEntityByID(h.id);
+        if (e != null && e.getDistanceSq(s.x, s.y, s.z) < near * near) h.land(a);
+    }
+
+    // ---- told by the player's own hands
+
+    public static void cast(Entity e, Ability a) {
+        Hands.of(e).cast(a);
+    }
+
+    public static void furious(boolean on) {
+        Entity e = Minecraft.getMinecraft().thePlayer;
+        if (e != null) Hands.of(e).furious = on;
+    }
+
+    /** The floor going by at both edges of the picture. */
+    public static void rush(Minecraft mc, float way) {
+        Entity e = mc.thePlayer;
+        double a = Math.toRadians(way), fx = -Math.sin(a), fz = Math.cos(a), look = Math.toRadians(e.rotationYaw), lx = -Math.sin(look), lz = Math.cos(look);
+        int c = Draw.mix(stoneAt(mc.theWorld, e.posX, e.posY, e.posZ), 0xFFFFFF, .25f);
+        for (int i = 0; i < 12; i++) {
+            // To either side of whatever is being looked at, never across the middle of it.
+            double side = (i % 2 == 0 ? 1 : -1) * (.9 + RAND.nextDouble() * .9), up = .15 + RAND.nextDouble() * 1.9, on = 1.1 + RAND.nextDouble() * 2.6;
+            Mote m = mote(SPARK, e.posX + lx * on - lz * side + fx, e.posY + up, e.posZ + lz * on + lx * side + fz, -fx * (.30 + RAND.nextDouble() * .2), 0, -fz * (.30 + RAND.nextDouble() * .2), .055f + RAND.nextFloat() * .05f, c, 5 + RAND.nextInt(4));
+            m.lit = m.bright = false;
+            m.drag = .96f;
+            m.alpha = .75f;
+        }
+        for (int i = 0; i < 5; i++) chips(1, e.posX + r(.3), e.posY + .08, e.posZ + r(.3), .07, .13, CHIP, c, .09f);
     }
 
     /** Somebody rolled a crit there. Whoever's weapon it was most likely looks up. */
@@ -206,18 +290,100 @@ public final class WeaponFx {
         return Draw.mix(c == 0 ? 0x5C6560 : c, 0x6A716B, .5f);
     }
 
+    /** What has landed since the last tick: a crowd struck at once is one blow, not eight. */
+    private static int hitTick, hits, kills;
+
     private static void impact(Show s) {
         Minecraft mc = Minecraft.getMinecraft();
-        WeaponType[] all = WeaponType.values();
-        WeaponType t = s.b < 0 || s.b >= all.length ? null : all[(int) s.b];
+        WeaponType[] weapons = WeaponType.values();
+        Ability[] skills = Ability.values();
+        int b = s.b < 0 ? -1 : (int) s.b, what = b < 0 ? -1 : b % Fx.FLAGS, flags = b < 0 ? 0 : b / Fx.FLAGS;
+        WeaponType t = what < 0 || what >= weapons.length ? null : weapons[what];
+        Ability a = what < Fx.SKILLS || what - Fx.SKILLS >= skills.length ? null : skills[what - Fx.SKILLS];
+        boolean crit = (flags & Fx.CRIT) != 0, kill = (flags & Fx.KILL) != 0, far = (flags & Fx.FAR) != 0 || t != null && t.kind != WeaponType.Kind.MELEE;
         float w = s.a;
-        if (mc.thePlayer != null && s.color == mc.thePlayer.getEntityId()) {
-            Kick.hit(w);
-            // The arm stops for a moment in whatever it struck.
-            if (t != null && t.kind == WeaponType.Kind.MELEE) Hands.of(mc.thePlayer).freeze(.5f + 2.4f * w);
+        if (hitTick != ClientState.tick) {
+            hitTick = ClientState.tick;
+            hits = kills = 0;
         }
-        if (motes < MAX_MOTES * 3 / 4) spray(s, t, w);
-        Sounds.impact(s.x, s.y, s.z, w, t);
+        if (mc.thePlayer != null && s.color == mc.thePlayer.getEntityId()) {
+            float felt = (far ? .5f : 1) * (crit ? 2 : 1) / (1 + hits);
+            Kick.hit(w * felt);
+            if (kill && kills == 0) Kick.jolt(far ? .35f : .6f, 0);
+            // The arm stops for a moment in whatever it struck.
+            if (!far && t != null) Hands.of(mc.thePlayer).freeze(kill ? 3 : (.5f + 2.4f * w) * (crit ? 1.5f : 1));
+        }
+        if (motes < MAX_MOTES * 3 / 4) {
+            if (a != null) spray(s, a, w);
+            else spray(s, t, w);
+            int c = t == null ? a == null ? 0xFFFFFF : light(a) : Look.of(t).color;
+            if (crit) {
+                Mote m = mote(STAR, s.x, s.y, s.z, 0, 0, 0, 1.6f * (.45f + .5f * w), c, 5);
+                m.turn = (float) r(12);
+                m = mote(STAR, s.x, s.y, s.z, 0, 0, 0, .9f * (.45f + .5f * w), 0xFFFFFF, 4);
+                m.turn = 45;
+            }
+            if (kill) {
+                sparks(8, s.x, s.y, s.z, .32, Draw.mix(c, 0xFFF0D8, .5f));
+                Mote m = mote(HOOP, s.x, s.y, s.z, 0, 0, 0, .5f, 0xFFF0D8, 6);
+                m.grow = 3.2f;
+                m.alpha = .8f;
+            }
+        }
+        Sounds.impact(s.x, s.y, s.z, w, t, a, hits++, crit);
+        if (kill) Sounds.kill(s.x, s.y, s.z, kills++);
+    }
+
+    /** Three skills to a trade. */
+    private static final int[] LIGHTS = {0xFFB070, 0xE86A4A, 0xE8FBFF, 0xFFFFFF, FIRE, CURRENT};
+
+    /** The colour of the light a skill lands with. */
+    private static int light(Ability a) {
+        return LIGHTS[a.ordinal() / 3 % LIGHTS.length];
+    }
+
+    private static void spray(Show s, Ability a, float w) {
+        Mote m = mote(GLOW, s.x, s.y, s.z, 0, 0, 0, .35f + .5f * w, light(a), 4);
+        m.alpha = .7f;
+        switch (a) {
+            case SHIELD_RUSH:
+                chips(5, s.x, s.y, s.z, .22, .22, CHIP, 0x35506E, .12f);
+                sparks(5, s.x, s.y, s.z, .26, 0xFFC98A);
+                break;
+            case JUDGEMENT:
+                chips(5, s.x, s.y, s.z, .22, .26, CHIP, 0x6A716B, .14f);
+                sparks(5, s.x, s.y, s.z, .28, 0xFFB070);
+                break;
+            case WHIRLWIND:
+                chips(3, s.x, s.y, s.z, .16, .16, CHIP, 0xB08A54, .09f);
+                chips(3, s.x, s.y, s.z, .16, .18, LEAF, LEAFY, .12f);
+                break;
+            case CATACLYSM:
+                chips(4, s.x, s.y, s.z, .16, .26, CHIP, 0x7A6244, .13f);
+                chips(3, s.x, s.y, s.z, .14, .2, DROP, SAP, .1f);
+                break;
+            case VOLLEY:
+            case VAULT:
+            case ARROW_STORM:
+                chips(4, s.x, s.y, s.z, .13, .14, CHIP, 0xC9A06A, .06f);
+                sparks(2, s.x, s.y, s.z, .16, 0xE8FBFF);
+                break;
+            case SHADOWSTEP:
+            case SMOKE_VEIL:
+            case DEATH_BLOSSOM:
+                chips(5, s.x, s.y, s.z, .14, .16, DROP, SAP, .1f);
+                m = mote(STAR, s.x, s.y, s.z, 0, 0, 0, .55f, 0xFFFFFF, 4);
+                m.turn = 45;
+                break;
+            case FIREBALL:
+            case FLASH_STEP:
+            case METEOR:
+                for (int i = 0; i < 4; i++) flame(s.x, s.y, s.z, r(.1), .06, r(.1), .24f, 10);
+                chips(2, s.x, s.y, s.z, .1, .12, DROP, 0xE8A030, .09f);
+                break;
+            default:
+                sparks(6, s.x, s.y, s.z, .24, CURRENT);
+        }
     }
 
     private static void spray(Show s, WeaponType t, float w) {
@@ -229,6 +395,10 @@ public final class WeaponFx {
         Mote m = mote(GLOW, s.x, s.y, s.z, 0, 0, 0, .35f + .5f * w, Look.of(t).color, 4);
         m.alpha = .7f;
         switch (t) {
+            case GALEBOW:
+                chips(4, s.x, s.y, s.z, .13, .14, CHIP, 0xC9A06A, .06f);
+                sparks(w > .8f ? 7 : 3, s.x, s.y, s.z, .2, 0xE8FBFF);
+                break;
             case OATHBLADE:
                 sparks(4, s.x, s.y, s.z, .2, 0xFF9A7A);
                 chips(2, s.x, s.y, s.z, .1, .12, DROP, SAP, .09f);
@@ -323,6 +493,19 @@ public final class WeaponFx {
                 }
                 break;
             }
+            case GRAFT:
+                for (int i = 0; i < 14; i++) {
+                    // In from all round, to where the hands are.
+                    double a = RAND.nextDouble() * 6.283, d = 1.2 + RAND.nextDouble() * .7, h = s.y + .5 + RAND.nextDouble() * 1.6, v = d / 14;
+                    Mote m = mote(i % 3 == 0 ? PETAL : FLECK, s.x + Math.cos(a) * d, h, s.z + Math.sin(a) * d, -Math.cos(a) * v, (s.y + 1.25 - h) / 14, -Math.sin(a) * v, i % 3 == 0 ? .13f : .08f, s.color, 14);
+                    m.drag = 1;
+                    m.lit = true;
+                    m.spin = (float) r(14);
+                }
+                break;
+            case AGAIN:
+                sparks(16, s.x, s.y + 1.1, s.z, .3, s.color);
+                break;
             case PEAL:
                 if (s.b > 0) sparks(6 + (int) s.b * 3, s.x, s.y + 1, s.z, .3, s.color);
                 break;
@@ -463,6 +646,15 @@ public final class WeaponFx {
                     m.bounce = true;
                 }
                 break;
+            case AGAIN:
+                for (int i = 0; i < 3; i++) {
+                    double b = age * .5 + i * 2.094, d = .9 - age * .02;
+                    Mote m = mote(i == 0 ? LEAF : FLECK, s.x + Math.cos(b) * d, s.y + age * .09, s.z + Math.sin(b) * d, 0, .05, 0, .13f, s.color, 14);
+                    m.lit = true;
+                    m.drag = 1;
+                    m.spin = (float) r(16);
+                }
+                break;
             case STORM:
                 if (age % 7 == 0) sparks(5, s.x + r(2.4), s.y + 3 + r(1), s.z + r(2.4), .18, CURRENT);
                 break;
@@ -493,7 +685,7 @@ public final class WeaponFx {
                         m.drag = .97f;
                     }
                     for (int i = 0; i < 9; i++) soot(s.x + r(1.5), s.y + .6, s.z + r(1.5), .1, 1.6f, 0x2A2725, 26);
-                    Kick.add(.8f, 0);
+                    Kick.at(s.x, s.y, s.z, 1.3f, 24);
                 }
                 break;
             case RAIN:
@@ -639,6 +831,11 @@ public final class WeaponFx {
     }
 
     private static void facing(int sprite, double x, double y, double z, float w, float h, float turn, float a) {
+        // A light somebody is standing in must not be a veil over everything they can see.
+        if (sprite == GLOW) {
+            a *= Draw.clamp((float) (away(x, y, z) - .8) / 1.6f, 0, 1);
+            if (a <= 0) return;
+        }
         double u = sprite % 4 / 4.0 + .004, v = sprite / 4 / 4.0 + .004, s = .242;
         double c = Math.cos(Math.toRadians(turn)), n = Math.sin(Math.toRadians(turn));
         double rx = ActiveRenderInfo.getRotationX(), rz = ActiveRenderInfo.getRotationZ(), ux = ActiveRenderInfo.getRotationYZ(), uy = ActiveRenderInfo.getRotationXZ(), uz = ActiveRenderInfo.getRotationXY();
@@ -760,7 +957,7 @@ public final class WeaponFx {
                 break;
             case POST:
                 color(0xB6F08A);
-                facing(GLOW, s.x, s.y + 1.35, s.z, 1.5f, 1.5f, 0, .5f);
+                facing(GLOW, s.x, s.y + 1.9, s.z, .9f, .9f, 0, .5f);
                 break;
             case CHANDELIER:
                 color(FIRE);

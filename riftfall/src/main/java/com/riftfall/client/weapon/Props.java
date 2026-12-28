@@ -76,6 +76,7 @@ final class Props {
             default:
         }
         if (tier == Look.TIERS - 1) shed(k, t, faceY, faceX);
+        if (h.grafting() >= 0) graft(h, k, h.grafting(), faceY, faceX);
         Trail.glowEnd();
     }
 
@@ -130,6 +131,28 @@ final class Props {
             if (!bee) WeaponFx.square(WeaponFx.GLOW, 0, 0, s * 2.4f, s * 2.4f, k.color, a * .4f);
             end();
         }
+    }
+
+    /** Sap of the graft's own colour, from the hand to the tip, bead by bead. */
+    private static void graft(Hands h, Look k, float f, float faceY, float faceX) {
+        float up = Math.min(1, f / .8f), left = Math.min(1, (1.4f - f) / .4f), a = k.grip + 2, b = k.to;
+        int n = 14;
+        for (int i = 0; i < n; i++) {
+            float u = (i + .5f) / n;
+            if (u > up) break;
+            boolean head = u > up - .16f && f < .9f;
+            at(a + (b - a) * u, k.edge * .3f * u, faceY, faceX);
+            float s = unit * (head ? 3.4f : 2);
+            WeaponFx.square(WeaponFx.GLOW, 0, 0, s * 2.6f, s * 2.6f, h.graftColor, (head ? .8f : .45f) * left);
+            WeaponFx.square(WeaponFx.FLECK, 0, 0, s, s, head ? 0xFFFFFF : Draw.mix(h.graftColor, 0xFFFFFF, .25f), left);
+            end();
+        }
+        if (f < .7f || f > 1.2f) return;
+        // Out at the tip.
+        at(b, k.edge * .3f, faceY, faceX);
+        float s = unit * 13 * (1 - Math.abs(f - .95f) * 3);
+        WeaponFx.square(WeaponFx.STAR, 0, 0, s, s, Draw.mix(h.graftColor, 0xFFFFFF, .4f), 1);
+        end();
     }
 
     private static void spark(float y, float z, float s, int color, float alpha, float faceY, float faceX) {
