@@ -17,57 +17,91 @@ public class CoreTest {
     private static final int[] NO_PACTS = new int[Pact.values().length];
     private static final int[] NO_META = new int[MetaUpgrade.values().length];
 
-    @Test
-    public void everyFloorIsSolvable() {
-        for (long seed = 0; seed < 4000; seed++) {
-            for (int floor = 0; floor < 10; floor++) {
-                FloorLayout l = FloorGenerator.generate(seed, floor);
-                String where = "seed " + seed + " floor " + floor;
-                Map<RoomType, Integer> count = new EnumMap<RoomType, Integer>(RoomType.class);
-                for (Room r : l.rooms) {
-                    Integer c = count.get(r.type);
-                    count.put(r.type, c == null ? 1 : c + 1);
-                    assertSame(where, r, l.at(r.gx, r.gz));
-                    for (int d = 0; d < 4; d++) {
-                        if (!r.doors[d]) continue;
-                        Room n = l.neighbor(r, d);
-                        assertNotNull(where + " door into nothing", n);
-                        assertTrue(where + " one-way door", n.doors[(d + 2) % 4]);
-                        assertEquals(where, r.hidden[d], n.hidden[(d + 2) % 4]);
-                    }
-                    assertTrue(where + " room overflows its cell", Math.max(r.halfX, r.halfZ) + 4 < FloorLayout.CELL / 2);
-                    if (r.reward == RewardType.BOON) assertNotNull(where, r.patron);
-                }
-                boolean boss = Scaling.isBossFloor(floor);
-                assertEquals(where, Integer.valueOf(1), count.get(boss ? RoomType.BOSS : RoomType.EXIT));
-                assertEquals(where, Integer.valueOf(1), count.get(RoomType.START));
-                assertEquals(where, Integer.valueOf(1), count.get(RoomType.SHOP));
-                assertEquals(where, Integer.valueOf(1), count.get(RoomType.REST));
-                assertTrue(where, count.get(RoomType.COMBAT) != null && count.get(RoomType.COMBAT) >= 2);
-                assertEquals(where + " exit must have one door", 1, l.last().doorCount());
+    /** Every room that would be seen on one walk down a floor, choosing doors at random: those taken and those only offered. */
+    private static List<Room> met(FloorLayout l, Random rand) {
+        List<Room> all = new java.util.ArrayList<Room>();
+        Room here = l.start();
+        all.add(here);
+        while (here != l.boss()) {
+            List<Room> on = l.open(here), ways = new java.util.ArrayList<Room>();
+            all.addAll(on);
+            for (Room r : on) if (r.type != RoomType.SECRET) ways.add(r);
+            Room next = ways.get(rand.nextInt(ways.size()));
+            for (Room r : new java.util.ArrayList<Room>(l.standing())) if (r != next) l.close(r);
+            here = next;
+        }
+        return all;
+    }
 
-                Set<Room> seen = new HashSet<Room>();
-                Deque<Room> open = new ArrayDeque<Room>();
-                open.add(l.start());
-                seen.add(l.start());
-                while (!open.isEmpty()) {
-                    Room r = open.poll();
-                    for (int d = 0; d < 4; d++)
-                        if (r.doors[d] && !r.hidden[d] && seen.add(l.neighbor(r, d))) open.add(l.neighbor(r, d));
+    private static List<Room> met(long seed, int floor) {
+        return met(FloorGenerator.generate(seed, floor), new Random(seed * 31 + floor));
+    }
+
+    /** Six to ten rooms with one to three doors on from each, and then the boss. */
+    @Test
+    public void everyWalkEndsAtTheBoss() {
+        boolean[] lengths = new boolean[12], choices = new boolean[4];
+        for (long seed = 0; seed < 3000; seed++) {
+            for (int floor = 0; floor < 10; floor++) {
+                String where = "seed " + seed + " floor " + floor;
+                FloorLayout l = FloorGenerator.generate(seed, floor);
+                Random rand = new Random(seed + floor);
+                int n = l.steps.size() - 2, quiet = 0;
+                lengths[n] = true;
+                assertTrue(where + " has " + n + " rooms", n >= 6 && n <= 10);
+                Room here = l.start();
+                for (int step = 0; here != l.boss(); step++) {
+                    assertEquals(where, step, here.depth);
+                    List<Room> on = l.open(here), ways = new java.util.ArrayList<Room>();
+                    Set<String> behind = new HashSet<String>();
+                    int calm = 0;
+                    for (Room r : on) {
+                        int d = (r.entry + 2) % 4;
+                        assertSame(where, r, l.neighbor(here, d));
+                        assertSame(where, here, l.neighbor(r, r.entry));
+                        assertTrue(where + " one-way door", here.doors[d] && r.doors[r.entry]);
+                        assertEquals(where, r.type == RoomType.SECRET, here.hidden[d]);
+                        assertEquals(where, r.type == RoomType.SECRET, r.hidden[r.entry]);
+                        assertTrue(where + " room overflows its cell", Math.max(r.halfX, r.halfZ) + 4 < FloorLayout.CELL / 2);
+                        assertTrue(where + " leaves its ground", r.gx > 0 && r.gz > 0 && r.gx < 24 && r.gz < 24);
+                        if (r.reward == RewardType.BOON) assertNotNull(where, r.patron);
+                        if (r.type == RoomType.SECRET) continue;
+                        ways.add(r);
+                        if (!r.type.fight) calm++;
+                        assertTrue(where + " offers the same twice", behind.add(r.type + " " + r.reward + " " + r.patron));
+                    }
+                    for (int d = 0; d < 4; d++) assertEquals(where + " door into nothing", here.doors[d], d == here.entry || l.neighbor(here, d) != null);
+                    assertEquals(where, here.exits(), ways.size());
+                    assertTrue(where + " has " + ways.size() + " ways on", ways.size() >= 1 && ways.size() <= 3);
+                    choices[ways.size()] = true;
+                    boolean last = step == n - 1;
+                    if (last) assertEquals(where + " no breath before the boss", ways.size(), calm);
+                    else {
+                        assertTrue(where + " quiet and nothing else", ways.size() == 1 && ways.get(0) == l.boss() || calm < ways.size());
+                        assertTrue(where + " two quiet offers running", calm <= 1 && (calm == 0 || quiet == 0));
+                    }
+                    quiet = calm;
+                    if (step == 0) for (Room r : ways) assertEquals(where, RewardType.BOON, r.reward);
+                    here = ways.get(rand.nextInt(ways.size()));
+                    // Anything else goes once somebody has chosen, and what comes next has to have room to stand.
+                    for (Room r : new java.util.ArrayList<Room>(l.standing())) if (r != here) l.close(r);
                 }
-                for (Room r : l.rooms) if (r.type != RoomType.SECRET) assertTrue(where + " unreachable " + r.type, seen.contains(r));
+                assertEquals(where + " more than one way into the boss", 1, l.boss().doorCount());
             }
         }
+        for (int n = 6; n <= 10; n++) assertTrue("no floor of " + n, lengths[n]);
+        for (int n = 1; n <= 3; n++) assertTrue("never " + n + " doors", choices[n]);
     }
 
     @Test
     public void floorsAreDeterministic() {
         for (long seed = 0; seed < 200; seed++) {
-            FloorLayout a = FloorGenerator.generate(seed, 4), b = FloorGenerator.generate(seed, 4);
-            assertEquals(a.rooms.size(), b.rooms.size());
-            for (int i = 0; i < a.rooms.size(); i++) {
-                assertEquals(a.rooms.get(i).type, b.rooms.get(i).type);
-                assertEquals(a.rooms.get(i).decorSeed, b.rooms.get(i).decorSeed);
+            List<Room> a = met(seed, 4), b = met(seed, 4);
+            assertEquals(a.size(), b.size());
+            for (int i = 0; i < a.size(); i++) {
+                assertEquals(a.get(i).type, b.get(i).type);
+                assertEquals(a.get(i).decorSeed, b.get(i).decorSeed);
+                assertEquals(a.get(i).gx * 100 + a.get(i).gz, b.get(i).gx * 100 + b.get(i).gz);
             }
         }
     }
@@ -164,7 +198,7 @@ public class CoreTest {
         java.util.Set<RoomShape> seen = java.util.EnumSet.noneOf(RoomShape.class);
         for (long seed = 0; seed < 40; seed++)
             for (int floor = 0; floor < 9; floor++)
-                for (Room r : FloorGenerator.generate(seed, floor).rooms) {
+                for (Room r : met(seed, floor)) {
                     RoomPlan p = new RoomPlan(r, Scaling.act(floor));
                     seen.add(r.shape);
                     walks(r, p, r.shape + " seed " + seed + " floor " + floor);
@@ -314,7 +348,7 @@ public class CoreTest {
     public void bigEnemiesHaveRoom() {
         for (long seed = 0; seed < 24; seed++)
             for (int floor = 0; floor < 9; floor++)
-                for (Room r : FloorGenerator.generate(seed, floor).rooms) {
+                for (Room r : met(seed, floor)) {
                     if (!r.type.fight) continue;
                     RoomPlan p = new RoomPlan(r, Scaling.act(floor));
                     int all = 0, got = 0;
@@ -369,7 +403,7 @@ public class CoreTest {
         }
     }
 
-    /** Nobody should be able to collect the lot: three bosses, and one or two to an ordinary floor. */
+    /** Nobody should be able to collect the lot: one from every boss, and half as many again for whoever chooses the harder doors. */
     @Test
     public void relicsStayScarce() {
         int total = 0;
@@ -377,10 +411,10 @@ public class CoreTest {
             for (int floor = 0; floor < Scaling.STORY_FLOORS; floor++) {
                 int n = 0;
                 for (Room r : FloorGenerator.generate(seed, floor).rooms) if (r.relic || r.reward == RewardType.RELIC) n++;
-                assertTrue("seed " + seed + " floor " + floor + " has " + n, n >= 1 && n <= 3);
+                assertTrue("seed " + seed + " floor " + floor + " has " + n, n >= 1 && n <= 2);
                 total += n;
             }
-        assertTrue("relics in a run " + total / 500f, total / 500f >= 9 && total / 500f <= 12);
+        assertTrue("relics in a run " + total / 500f, total / 500f >= 12 && total / 500f <= 14.5);
     }
 
     @Test

@@ -96,7 +96,7 @@ final class RoomMap {
 
     /** lit is a room to bring up, under the mouse or pointed out from a list. */
     void draw(RoomView lit, boolean names) {
-        RoomView here = s != null && s.room >= 0 && s.room < map.rooms.size() ? map.rooms.get(s.room) : null;
+        RoomView here = s == null ? null : map.room(s.room);
         int act = s == null ? 0 : Scaling.act(s.floor);
         for (int i = 0; i < map.rooms.size(); i++) {
             RoomView r = map.rooms.get(i);

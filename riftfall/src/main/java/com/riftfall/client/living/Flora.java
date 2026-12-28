@@ -79,6 +79,7 @@ final class Flora {
             case SHELVES: case COUNTER: case SHOPPER: case PRICE: case LOCKER: case LEFT_BEHIND: case LADDER: Stores.grow(g, q, p, ty); break;
             case LIGHTS: Sunward.lights(g, q, ty); break;
             case CORN: case BULBS: case MARROW: case CANES: case CHANNEL: Crops.grow(g, q, p); break;
+            case TURF: case CUT: case MEMBER: case TOPIARY: case TURF_ROLLS: case WOODS: Green.grow(g, q, p); break;
             default: Timber.grow(g, q, p, x, z);
         }
         g.hang(0).bend(0, 0);

@@ -29,6 +29,8 @@ public final class Prop {
         SHELVES, COUNTER, SHOPPER, PRICE, LOCKER, LEFT_BEHIND, LADDER,
         /** A tall window with day behind it, as high as from y to ty. */
         LIGHTS,
+        /** The bowling green: a block of lawn, a cut limb, who came to watch, what he clips for pleasure, spare turf, and bowls that missed. */
+        TURF, CUT, MEMBER, TOPIARY, TURF_ROLLS, WOODS,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
@@ -54,12 +56,14 @@ public final class Prop {
         /** A leaf of dark glass that turns to whatever is brightest, and the plates that all of them feed. */
         PANEL, PILE,
         /** Stock that comes round to you, what takes the money, and a locker that has not been emptied. */
-        CAROUSEL, TILL, HATCH;
+        CAROUSEL, TILL, HATCH,
+        /** Whatever covers the way down until the last fight on a floor is won. */
+        WAY_DOWN;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|PLACARD|STOPCOCK|TANNOY|SWALLOWED|PEGBOARD|RACK|COAT|DAYS|LOOKER|TRADE|CLOCK");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|PLACARD|STOPCOCK|TANNOY|SWALLOWED|PEGBOARD|RACK|COAT|DAYS|LOOKER|TRADE|CLOCK|CUT");
     }
 
     public final Sort sort;

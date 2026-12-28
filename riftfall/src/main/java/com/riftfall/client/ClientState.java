@@ -222,6 +222,8 @@ public final class ClientState {
     }
 
     public static final class RoomView {
+        /** Which room it is. Only those that stand are sent, so its place in the list says nothing. */
+        public final int index;
         public final int x, z, doors, color, seen;
         public final RoomType type;
         public final RewardType reward;
@@ -232,6 +234,7 @@ public final class ClientState {
         public final Room body;
 
         RoomView(NBTTagCompound t) {
+            index = t.getInteger("i");
             x = t.getInteger("x");
             z = t.getInteger("z");
             doors = t.getInteger("doors");
@@ -250,15 +253,34 @@ public final class ClientState {
         }
     }
 
+    /** A room already behind the party. */
+    public static final class Taken {
+        public final RoomType type;
+        public final RewardType reward;
+        public final int color;
+
+        Taken(NBTTagCompound t) {
+            type = pick(RoomType.values(), t.getInteger("type"));
+            reward = pick(RewardType.values(), t.getInteger("reward"));
+            color = t.getInteger("color");
+        }
+    }
+
     public static final class MapView {
         public final int ox, oz;
         public final List<RoomView> rooms = new ArrayList<RoomView>();
         /** Grid bounds of everything seen so far. */
         public final int minX, minZ, maxX, maxZ;
+        /** How many steps the floor is, from the landing to the boss, and what has been taken at each so far. */
+        public final int steps;
+        public final List<Taken> been = new ArrayList<Taken>();
 
         MapView(NBTTagCompound t) {
             ox = t.getInteger("ox");
             oz = t.getInteger("oz");
+            steps = t.getInteger("steps");
+            NBTTagList way = t.getTagList("been", 10);
+            for (int i = 0; i < way.tagCount(); i++) been.add(new Taken(way.getCompoundTagAt(i)));
             NBTTagList l = t.getTagList("rooms", 10);
             int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
             for (int i = 0; i < l.tagCount(); i++) {
@@ -275,6 +297,20 @@ public final class ClientState {
             minZ = any ? z0 : 0;
             maxX = any ? x1 : 0;
             maxZ = any ? z1 : 0;
+        }
+
+        public RoomView room(int index) {
+            for (int i = 0; i < rooms.size(); i++) if (rooms.get(i).index == index) return rooms.get(i);
+            return null;
+        }
+
+        /** Whatever is through a door. */
+        public RoomView next(RoomView r, int d) {
+            for (int i = 0; i < rooms.size(); i++) {
+                RoomView n = rooms.get(i);
+                if (n.x == r.x + Room.DX[d] && n.z == r.z + Room.DZ[d]) return n;
+            }
+            return null;
         }
     }
 

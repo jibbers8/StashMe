@@ -7,8 +7,9 @@ public class EntityRiftBoss extends EntityRiftMob {
     /** Which half of the fight it is in. The body looks different in the second. */
     private static final int DW_PHASE = 21;
     public static final int DEATH = 116;
-    private static final float[] CHEF = {3.3f, 6.6f}, QUEEN = {3.4f, 5.6f}, CARETAKER = {3.5f, 8.2f}, OTHER = {3.3f, 6};
+    private static final float[] CHEF = {3.3f, 6.6f}, QUEEN = {3.4f, 5.6f}, CARETAKER = {3.5f, 8.2f}, OTHER = {3.3f, 6}, SWAN = {3.6f, 6.4f};
     private static final float[] SETTEE = {4.4f, 7.4f};
+    private static final float[] KEEPER = {3.6f, 6.6f};
     /** What can be hit: as much of it as stands up. What walks and finds its way is only as wide as MobKind says. */
 
     public EntityRiftBoss(World w) {
@@ -45,7 +46,9 @@ public class EntityRiftBoss extends EntityRiftMob {
             case GRAVEWARDEN: return CHEF;
             case FORGEMASTER: return QUEEN;
             case SOVEREIGN: return CARETAKER;
+            case SWAN: return SWAN;
             case RESIDENTS: return SETTEE;
+            case GROUNDSKEEPER: return KEEPER;
             default: return OTHER;
         }
     }

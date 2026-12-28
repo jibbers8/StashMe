@@ -51,11 +51,11 @@ final class GroundMesh {
         double r = Math.toRadians(yaw);
         fx = -Math.sin(r);
         fz = Math.cos(r);
-        depth = Math.max(.1f, type == Shape.Type.RING ? b - a : a);
+        depth = Math.max(.1f, type == Shape.Type.RING ? b - a : type == Shape.Type.ARC ? Math.abs(a) * 1.05f : a);
 
         Limit[] body = body();
         Limit[][] lines = lines();
-        double reach = Math.min(REACH, type == Shape.Type.RING ? b : type == Shape.Type.LINE ? Math.sqrt(a * a + b * b) : a);
+        double reach = Math.min(REACH, type == Shape.Type.RING || lanes() ? b : type == Shape.Type.LINE ? Math.sqrt(a * a + b * b) : type == Shape.Type.ARC ? Math.abs(a) + b : a);
         int x0 = MathHelper.floor_double(cx - reach), z0 = MathHelper.floor_double(cz - reach);
         int blocks = Math.max(MathHelper.floor_double(cx + reach) - x0, MathHelper.floor_double(cz + reach) - z0) + 1, n = blocks * 2;
         float[] ground = survey(w, x0, z0, blocks, cx, cy, cz, body);
@@ -106,8 +106,8 @@ final class GroundMesh {
 
     /** Between the two straight sides of a cone, at least d in from both. */
     private Limit wedge(final double d) {
-        double half = Math.toRadians(Math.min(180, b)), s = Math.sin(half), c = Math.cos(half);
-        final boolean wide = b > 90;
+        double turn = type == Shape.Type.ARC ? Shape.BEND : b, half = Math.toRadians(Math.min(180, turn)), s = Math.sin(half), c = Math.cos(half);
+        final boolean wide = turn > 90;
         // Inward normals of the sides: the facing direction turned a quarter past each side.
         final double lx = fx * s - fz * c, lz = fz * s + fx * c, rx = fx * s + fz * c, rz = fz * s - fx * c;
         return new Limit() {
@@ -119,10 +119,28 @@ final class GroundMesh {
         };
     }
 
+    private boolean lanes() {
+        return type == Shape.Type.STRIPES || type == Shape.Type.CHECKS;
+    }
+
+    /** Inside the marked lanes or squares, or within d of the edge of them. */
+    private Limit lanes(final double d) {
+        return new Limit() {
+            @Override
+            public double at(double x, double z) {
+                double in = Shape.lane(x * fz - z * fx, a);
+                if (type == Shape.Type.CHECKS) in = Shape.square(in, Shape.lane(x * fx + z * fz, a));
+                return d > 0 ? d - in : in;
+            }
+        };
+    }
+
     private Limit[] body() {
+        if (lanes()) return new Limit[]{lanes(0)};
         switch (type) {
             case CIRCLE: return new Limit[]{inside(a)};
             case RING: return new Limit[]{inside(b), outside(a)};
+            case ARC: return new Limit[]{inside(Math.abs(a) + b), outside(Math.abs(a) - b), wedge(0)};
             case LINE: return new Limit[]{beyond(fx, fz, 0), beyond(-fx, -fz, -a), beyond(fz, -fx, -b), beyond(-fz, fx, -b)};
             default: return b >= 180 ? new Limit[]{inside(a)} : new Limit[]{inside(a), wedge(0)};
         }
@@ -130,9 +148,12 @@ final class GroundMesh {
 
     /** The outline, as regions of their own. */
     private Limit[][] lines() {
+        if (lanes()) return new Limit[][]{{lanes(0), lanes(LINE)}};
         switch (type) {
             case CIRCLE: return new Limit[][]{{inside(a), outside(a - LINE)}};
             case RING: return new Limit[][]{{inside(b), outside(b - LINE)}, {outside(a), inside(a + LINE)}};
+            // Only its two banks, so that a row of them reads as one road.
+            case ARC: return new Limit[][]{{inside(Math.abs(a) + b), outside(Math.abs(a) + b - LINE), wedge(0)}, {outside(Math.abs(a) - b), inside(Math.abs(a) - b + LINE), wedge(0)}};
             case LINE: {
                 Limit[] in = body();
                 return new Limit[][]{
@@ -154,6 +175,15 @@ final class GroundMesh {
     }
 
     private float progress(double x, double z) {
+        if (type == Shape.Type.ARC) {
+            // Along it, the way it is travelled.
+            double turn = Math.toDegrees(Math.atan2(x * -fz + z * fx, x * fx + z * fz)) * Math.signum(a);
+            return Draw.clamp((float) (.5 + turn / (2 * Shape.BEND)), 0, 1);
+        }
+        if (lanes()) {
+            double p = (x * fz - z * fx) / a;
+            return (float) (p - Math.floor(p));
+        }
         double d = type == Shape.Type.LINE ? x * fx + z * fz : Math.sqrt(x * x + z * z);
         return Draw.clamp((float) (type == Shape.Type.RING ? (d - a) / (b - a) : d / a), 0, 1);
     }

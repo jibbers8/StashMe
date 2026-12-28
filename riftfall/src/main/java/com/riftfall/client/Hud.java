@@ -210,6 +210,25 @@ final class Hud {
         Draw.rim(x, y, size, size);
         String key = Keys.name(Keys.BUILD);
         Draw.right(key, w - 6, y + size + 3, .8f, Draw.ASH);
+        steps(ClientState.map, x + 1, y + size + 6, size - Draw.width(key, .8f) - 8);
+    }
+
+    /** How far it is to the boss: a pip for every room, and thorns for what is at the end of them. */
+    private static void steps(ClientState.MapView m, float x, float y, float width) {
+        int n = m.steps - 1, at = m.been.size() - 1;
+        if (n < 2) return;
+        float gap = Math.min(7, (width - 6) / (n - 1));
+        for (int i = 1; i < n; i++) {
+            float px = x + 2 + (i - 1) * gap;
+            boolean now = i == at;
+            float r = now ? 1.8f + .4f * Draw.pulse(30) : 1.3f;
+            Draw.rect(px - r - .6, y - r - .6, 2 * r + 1.2, 2 * r + 1.2, Draw.argb(Draw.SOOT, .85f));
+            Draw.rect(px - r, y - r, 2 * r, 2 * r, 0xFF000000 | (now ? 0xFFE08A : i < at ? 0xEA8A1F : 0x55625B));
+        }
+        float px = x + 2 + (n - 1) * gap;
+        Draw.rect(px - 3.5, y - .7, 7, 1.4, 0xFF000000 | Draw.DANGER);
+        Draw.rect(px - .7, y - 3.5, 1.4, 7, 0xFF000000 | Draw.DANGER);
+        Draw.rect(px - 2, y - 2, 4, 4, 0xFF000000 | (at >= n ? 0xFFE08A : Draw.DANGER));
     }
 
     /** Easy to miss in a corner, so between fights it is put where the player is looking. */

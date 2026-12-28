@@ -6,8 +6,8 @@ public final class Room {
     public static final int[] DZ = {-1, 0, 1, 0};
 
     public final int index;
-    public final int gx;
-    public final int gz;
+    /** Its cell, once it stands anywhere. */
+    public int gx, gz;
     public RoomType type = RoomType.COMBAT;
     public Objective objective = Objective.SLAY;
     public RewardType reward = RewardType.NONE;
@@ -21,9 +21,12 @@ public final class Room {
     public int turn;
     public int variant;
     public long decorSeed;
-    /** Steps from the entrance. */
+    /** Which step of the floor it is a choice for. */
     public int depth;
     public final boolean[] doors = new boolean[4];
+    /** The side it is entered from, or -1, and what lies behind each of the others. */
+    public int entry = -1;
+    public final Room[] next = new Room[4];
     /** Doors that start bricked up and must be broken open. */
     public final boolean[] hidden = new boolean[4];
 
@@ -31,7 +34,6 @@ public final class Room {
     public boolean relic;
 
     public boolean cleared;
-    public boolean discovered;
 
     Room(int index, int gx, int gz) {
         this.index = index;
@@ -51,6 +53,13 @@ public final class Room {
         r.halfZ = halfZ;
         for (int d = 0; d < 4; d++) r.doors[d] = (doors & 1 << d) != 0;
         return r;
+    }
+
+    /** How many ways on there are. */
+    public int exits() {
+        int n = 0;
+        for (Room r : next) if (r != null && r.type != RoomType.SECRET) n++;
+        return n;
     }
 
     public int doorCount() {
