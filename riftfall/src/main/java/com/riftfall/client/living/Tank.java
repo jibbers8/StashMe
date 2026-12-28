@@ -15,7 +15,7 @@ import static com.riftfall.client.living.Geo.*;
 /** What stands in the rooms with water in them, and in the ones where the city meets you. */
 final class Tank {
     /** The last row of the sheet. */
-    static final int BELOW = 56, GLAZE = 57, SHADED = 58, BLUR = 59;
+    static final int BELOW = 54, GLAZE = 55, SHADED = 56, BLUR = 57;
 
     private Tank() {}
 

@@ -51,6 +51,13 @@ abstract class Actor {
             case FAN: return new Fan(p, x, y, z);
             case SCALES: return new Scales(p, x, y, z);
             case DRINKER: case STOPCOCK: case GREETER: case HANDSET: case TANNOY: case PEEPER: case DAISY: return Tank.of(p, x, y, z);
+            case HEART: return new Timber.Heart(p, x, y, z);
+            case CABBAGE: return new Crops.Cabbage(p, x, y, z);
+            case GOURD: return new Crops.Gourd(p, x, y, z);
+            case SCARECROW: return new Crops.Scarecrow(p, x, y, z);
+            case GRAFTER: return new Repairs.Grafter(p, x, y, z);
+            case LOOKER: return new Repairs.Looker(p, x, y, z);
+            case HAMMOCK: return new Repairs.Hammock(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }

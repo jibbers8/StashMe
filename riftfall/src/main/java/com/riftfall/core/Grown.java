@@ -151,7 +151,7 @@ abstract class Grown {
                     if (m == CANOPY && rand.nextInt(100) < 24 || m == GROWTH && rand.nextInt(100) < 5) at(Sort.SPRIG, u + w[0] * .5, y + .5, v + w[1] * .5, -w[0], -w[1], 1);
                 }
                 int m = now(u, y + 1, v);
-                if (y > 3 && m == CANOPY && rand.nextInt(100) < 17) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
+                if (y > 3 && m == CANOPY && rand.nextInt(100) < 17 && !door(u, v)) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
             }
         }
     }
@@ -197,6 +197,16 @@ abstract class Grown {
             double far = damage.at(u, v);
             if (far >= 0 && (m == MOSS && k < 14 || m == OVER && k < 5)) at(k < 2 ? Sort.FERN : k == 2 && Math.abs(p.h(u, v)) < 1 ? Sort.SHRUB : k < 6 ? Sort.BLOOM : Sort.GRASS, u, p.h(u, v), v);
             else if (far >= 0 && far < 8 && k < 5 || k == 0) at(Sort.LITTER, u, p.h(u, v), v);
+        }
+    }
+
+    /** Steps cut in soft ground are soft as well. */
+    void soften() {
+        for (int u = -17; u <= 17; u++) for (int v = -17; v <= 17; v++) {
+            int f = p.h(u, v);
+            if (f <= RoomPlan.OPEN || p.skinOf(u, v) != MOSS && p.skinOf(u, v) != GROWTH) continue;
+            int m = now(u, f, v);
+            if (m >= RoomPlan.STEP && m < RoomPlan.STEP + 4) put(u, f, v, m - RoomPlan.STEP + RoomPlan.SLATE_STEP);
         }
     }
 

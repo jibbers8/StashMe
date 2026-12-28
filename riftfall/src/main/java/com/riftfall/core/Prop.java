@@ -15,6 +15,14 @@ public final class Prop {
         SKYLIGHT,
         /** For the wet rooms and the ones by the lift. Water is drawn by itself: a fall of it, or only rain if it is dead, as wide as its size. */
         COLUMN, MAIN, GRATE, LILY, FALL, PLACARD, LIFT, LUGGAGE, MAT, BUNTING, DIRECTORY, GLAZE, POURER, POSY, POLE, ON_HOLD,
+        /** A limb too big for its bark to be all one piece, and what it has closed over in its time. */
+        BOLE, SWALLOWED,
+        /** What is planted on the hill: ears of teeth, bulbs, marrows, and climbing beans on their canes. Then the gutters that water them. */
+        CORN, BULBS, MARROW, CANES, CHANNEL,
+        /** For mending things: a bench, what is waiting to be mended, tools in pots and on hooks, a roof to do it under. */
+        WORKBENCH, PATIENT, NURSERY, PEGBOARD, BASKET, GLAZING, POTS, RACK,
+        /** For living behind a wall. */
+        COAT, GALLEY, DAYS, BULB_STRING, HOUSEPLANT, SLIPPERS,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
@@ -24,12 +32,22 @@ public final class Prop {
         /** What has come down the main to drink, the wheel that was meant to stop it, somebody sent to meet you, what grows on a telephone tree, and what listens. */
         DRINKER, STOPCOCK, GREETER, HANDSET, TANNOY,
         /** Behind frosted glass, and too big for the garden. Then flowers that would rather look at you than the sun. */
-        PEEPER, DAISY;
+        PEEPER, DAISY,
+        /** What the oldest tree in the city has where its heartwood should be. */
+        HEART,
+        /** Opens when you come near. There is an eye in it. */
+        CABBAGE,
+        /** Where the hill's sap comes from, and whoever was left to look after it. */
+        GOURD, SCARECROW,
+        /** Does the repairs. */
+        GRAFTER,
+        /** The other side of a shutter, and who sleeps among them. */
+        LOOKER, HAMMOCK;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|PLACARD|STOPCOCK|TANNOY");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|PLACARD|STOPCOCK|TANNOY|SWALLOWED|PEGBOARD|RACK|COAT|DAYS|LOOKER");
     }
 
     public final Sort sort;
