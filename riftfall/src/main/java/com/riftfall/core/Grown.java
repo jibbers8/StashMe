@@ -210,6 +210,18 @@ abstract class Grown {
         }
     }
 
+    /** Something solid on every cell from one corner to another, as high as is asked, if all of them are free. */
+    boolean block(int u0, int v0, int u1, int v1, int high) {
+        int f = p.h(u0, v0);
+        for (int u = Math.min(u0, u1); u <= Math.max(u0, u1); u++) for (int v = Math.min(v0, v1); v <= Math.max(v0, v1); v++) if (p.h(u, v) != f || p.busy(u, v) || !p.clear(u, v, 0)) return false;
+        for (int u = Math.min(u0, u1); u <= Math.max(u0, u1); u++) for (int v = Math.min(v0, v1); v <= Math.max(v0, v1); v++) {
+            for (int y = 0; y < high; y++) p.set(u, f + y, v, RoomPlan.BARRIER);
+            p.prop(Sort.LITTER, u, f, v, 0, 1);
+            p.props.remove(p.props.size() - 1);
+        }
+        return true;
+    }
+
     /** What each cell of the floor is: its height and its surface. Nothing above it. */
     abstract void plan();
 

@@ -782,9 +782,135 @@ LATER = {54: below, 55: lambda: frosted(False), 56: lambda: frosted(True), 57: b
          58: cob, 59: loam, 60: grime, 61: pegs, 62: tally, 63: patchwork}
 
 
+# ---------------------------------------------------------------- swatches for the street, from the seventh row down
+
+DIGITS = ("111101101101111", "010110010010111", "111001111100111", "111001011001111", "101101111001001", "111100111001111", "111100111101111", "111001010010010", "111101111101111", "111101111001111")
+PAPER = ramp("#5a5140", "#8c8066", "#b8ab88", "#d6caa4", "#ece2c0")
+PAINT = ramp("#4a3a20", "#6e5a34", "#97804e", "#b89f68", "#d0bb84", "#e2d2a2")
+
+
+def digits(c, x, y, r, n, col):
+    for k in range(n):
+        d = r.choice(DIGITS)
+        for i in range(15):
+            if d[i] == "1":
+                c.set(x + k * 4 + i % 3, y + i // 3, col)
+    return c
+
+
+def q_ticket(r):
+    """What it costs, on a string. The string is at the top."""
+    c, n = Canvas(16), Noise("tick%d" % r.randrange(99), 16, 4)
+    for y in range(0, 4):
+        c.set(8 + (y == 1), y, PAPER[1])
+    for y in range(3, 16):
+        for x in range(2, 14):
+            if y - 3 < abs(x - 7.5) - 4.5 or (y == 15 and r.random() < .35):
+                continue
+            c.set(x, y, pick(PAPER, clamp(.66 + (n(x, y) - .5) * .6 + (.12 if x == 2 or y == 3 else -.2 if x == 13 or y == 15 else 0), .02, .98)))
+    c.set(7, 5, INK).set(8, 5, INK)
+    digits(c, 4, 8, r, 2, "#7c2a22" if r.random() < .5 else INK)
+    for x in range(3, 13):
+        if r.random() < .8:
+            c.set(x, 14, PAPER[1])
+    return c
+
+
+ENAMEL = [ramp("#1c2a28", "#28403c", "#365a52", "#4c786a", "#6c9882", "#94b89c"), ramp("#2c1210", "#481c18", "#6c2a20", "#8e3c2a", "#b0583c", "#c88058")]
+
+
+def q_locker(r, paint=None):
+    """A door to something of yours: enamel, a number, three slots to breathe through and a lock."""
+    paint = paint or PAINT
+    n, f = fractal("lk%d" % r.randrange(999), 16, (8, 4), (2, 1)), Noise("lkf%d" % r.randrange(999), 16, 2)
+
+    def g(x, y):
+        if x in (0, 15) or y in (0, 15):
+            return paint[0] if x == 15 or y == 15 else paint[1]
+        v = .62 + (n(x, y) - .5) * .5 + (.16 if x == 1 or y == 1 else -.18 if x == 14 or y == 14 else 0)
+        if n(y, x) + (y > 11) * .10 > .74:
+            return "#7e4a2e" if f(x, y) > .45 else "#5c3320"
+        return pick(paint, clamp(v, .02, .98))
+    c = Canvas(16).each(g)
+    for y in (9, 11, 13):
+        c.rect(7, y, 13, y, "#2c2216").rect(7, y + 1, 13, y + 1, paint[5])
+    c.rect(2, 2, 10, 8, PAPER[4])
+    digits(c, 3, 3, r, 2, INK)
+    return c.rect(3, 10, 4, 12, COPPER[2]).set(3, 10, COPPER[5]).set(4, 11, INK)
+
+
+def cells():
+    """Dark glass, cut up by veins that somebody once drew with a ruler."""
+    n, r = fractal("cel", S, (8, 4), (2, 1)), random.Random("riftfall-cells")
+    glass = ramp("#0b1a26", "#12283a", "#1a3a50", "#275066", "#3f6f80")
+    tone = {(a, b): r.random() for a in range(4) for b in range(4)}
+
+    def f(x, y):
+        x = x + int(round(math.sin(y * math.pi / 16) * 1.3))
+        i, j = x % 8, (y + (x // 8 % 2)) % 8
+        if i == 0 or j == 0:
+            return COPPER[4 if i == 0 else 3] if n(x, y) > .36 else COPPER[2]
+        t = tone[(x // 8 % 4, y // 8 % 4)]
+        return pick(glass, clamp(.22 + t * .30 + (n(x, y) - .5) * .4 + (.34 if i + j in (4, 5) and t > .3 else 0) + (.12 if i == 1 or j == 1 else 0), .02, .98))
+    c = Canvas(S).each(f)
+    # Every other vein carries something. This is the alpha the shader knows sap by.
+    for y in range(S):
+        for x in range(S):
+            if (x + int(round(math.sin(y * math.pi / 16) * 1.3))) % 16 == 0:
+                c.px[(x, y)] = rgb("#ffd070" if n(y, x) > .5 else "#dc9a2e")[:3] + (190,)
+    return c
+
+
+def iris():
+    """An eye two blocks across: folds of colour drawn in round a slot."""
+    ringc, n = ramp("#2a140c", "#5c2a10", "#a0541a", "#dc8c30", "#f4c060", "#ffe6a0"), Noise("iris", S, 3)
+
+    def f(x, y):
+        dx, dy = x - 15.5, y - 15.5
+        d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+        if d > 15.7:
+            return None
+        if abs(dx) < 3.2 - abs(dy) * .26:
+            return INK
+        if d > 13.6:
+            return "#2a1410"
+        fold = math.sin(a * 13 + d * .35) * .16 + math.sin(a * 29) * .10
+        return pick(ringc, clamp(.92 - d * .052 + fold + (n(x, y) - .5) * .25, .02, .98))
+    c = Canvas(S)
+    for x in range(S):
+        for y in range(S):
+            v = f(x, y)
+            if v:
+                c.set(x, y, v)
+    return c.rect(8, 7, 11, 10, "#fff6dc").rect(20, 21, 21, 22, "#e8d8b0")
+
+
+def glaze():
+    """Bricks a quarter of a block high with a shine on them, for shops that wanted to look clean. Takes any colour."""
+    n, r = fractal("glz", S, (8, 4), (2, 1)), random.Random("riftfall-glaze")
+    tone = {(a, b): r.random() for a in range(5) for b in range(8)}
+
+    def f(x, y):
+        b, j = y // 4, y % 4
+        k = (x + (b % 2) * 4) % S
+        i, t = k % 8, tone[(k // 8, b)]
+        if j == 3 or i == 7:
+            return GREY[0]
+        if t < .06:
+            return GREY[1]
+        return pick(GREY, clamp(.46 + t * .22 + (n(x, y) - .5) * .4 + (.22 if j == 0 else 0) - (.12 if j == 2 else 0), .02, .98))
+    return Canvas(S).each(f)
+
+
+STREET = {48: lambda: quarters(q_ticket), 49: lambda: quarters(q_locker), 50: cells, 51: iris, 52: glaze,
+          53: lambda: quarters(lambda r: q_locker(r, r.choice(ENAMEL)))}
+
+
 def flora():
     sheet = Canvas(S * 8, S * 8)
     for k, fn in list(enumerate(SWATCHES)) + sorted(LATER.items()):
+        sheet.paste(fn(), k % 8 * S, k // 8 * S)
+    for k, fn in STREET.items():
         sheet.paste(fn(), k % 8 * S, k // 8 * S)
     save(sheet.image(), "living", "flora.png")
 

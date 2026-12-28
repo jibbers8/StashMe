@@ -15,7 +15,8 @@ final class Geo {
     /** Order of the swatches in textures/living/flora.png, which tools/riftart/city.py draws. */
     static final int LEAF = 0, BLADE = 1, SOLAR = 2, PETAL = 3, BARK = 4, STEM = 5, FLESH = 6, CERAMIC = 7, COPPER = 8, GLASS = 9, GLOW = 10, MOSS = 11, TOOTH = 12,
             CABLE = 13, EYE = 14, CIRCUIT = 15, WOOD = 16, CLOTH = 17, FERN = 18, GRASS = 19, IVY = 20, GULLET = 21, FLOWER = 22, POD = 23, CHITIN = 24, WING = 25, FUR = 26,
-            HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39, SAP = 40, SHELF = 41, FROND = 42;
+            HIVE = 27, HONEY = 28, SKIN = 29, RUST = 30, DARK = 31, PANE = 32, PANE_DARK = 33, SIGN = 34, LITTER = 35, VERDIGRIS = 36, SLATE = 37, ROOT = 38, EYELET = 39, SAP = 40, SHELF = 41, FROND = 42,
+            TICKET = 48, LOCKER = 49, CELLS = 50, IRIS = 51, GLAZE = 52, LOCKERS = 53;
     /** And from the end of the sheet. */
     static final int COB = 58, LOAM = 59, GRIME = 60, PEGS = 61, TALLY = 62, PATCHWORK = 63;
     /** Pixels to a side of a swatch, and swatches to a side of the sheet. */
@@ -47,7 +48,7 @@ final class Geo {
     }
 
     /** Swatches that are only light and dark, and take the colour they are given. The rest have their own. */
-    private static final long GREY = 1L << LEAF | 1L << BLADE | 1L << PETAL | 1L << STEM | 1L << CLOTH | 1L << FERN | 1L << GRASS | 1L << IVY | 1L << FLOWER | 1L << POD | 1L << WING | 1L << SKIN | 1L << LITTER | 1L << FROND;
+    private static final long GREY = 1L << LEAF | 1L << BLADE | 1L << PETAL | 1L << STEM | 1L << CLOTH | 1L << FERN | 1L << GRASS | 1L << IVY | 1L << FLOWER | 1L << POD | 1L << WING | 1L << SKIN | 1L << LITTER | 1L << FROND | 1L << GLAZE;
 
     Geo skin(int swatch, int rgb) {
         if (swatch == BARK) swatch = ROOT;

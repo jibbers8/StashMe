@@ -36,7 +36,7 @@ final class Flora {
         g.push();
         g.hang(0).bend(0, 0);
         // What runs from place to place has no size or facing of its own.
-        boolean runs = p.path != null || p.sort == Prop.Sort.CABLE || p.sort == Prop.Sort.RAIL || p.sort == Prop.Sort.BEAM;
+        boolean runs = p.path != null || p.sort == Prop.Sort.CABLE || p.sort == Prop.Sort.RAIL || p.sort == Prop.Sort.BEAM || p.sort == Prop.Sort.WASHING;
         if (p.path != null) g.at().move(x - p.x, y - p.y, z - p.z);
         else if (runs) g.at().move(x, y, z);
         else {
@@ -75,6 +75,9 @@ final class Flora {
             case SHELF: shelf(g, q); break;
             case SLAB: slab(g, q); break;
             case VINES: vines(g, q); break;
+            case DISPLAY: case TRADE: case STALL: case WASHING: Street.grow(g, q, p, tx, ty, tz); break;
+            case SHELVES: case COUNTER: case SHOPPER: case PRICE: case LOCKER: case LEFT_BEHIND: case LADDER: Stores.grow(g, q, p, ty); break;
+            case LIGHTS: Sunward.lights(g, q, ty); break;
             case CORN: case BULBS: case MARROW: case CANES: case CHANNEL: Crops.grow(g, q, p); break;
             default: Timber.grow(g, q, p, x, z);
         }
