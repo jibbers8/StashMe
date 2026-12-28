@@ -20,7 +20,7 @@ import java.util.Random;
 
 /** What the Pump has under the floor: eight mains that show every beat go by, and whatever comes up wherever a mark lands. */
 final class PumpProps {
-    private static final int LINGER = 11, MAX = 24, MAINS = 8, LONG = 11;
+    private static final int LINGER = 9, MAX = 24, MAINS = 8, LONG = 11;
     /** Blocks from the middle to the first length of main, and how many of them the pressure covers in a tick. */
     private static final float FROM = 3.6f, FAST = .85f;
 
@@ -137,7 +137,10 @@ final class PumpProps {
             // Out from the middle, so that it goes off like a wave and not like a floor.
             float t = after - .10f * MathHelper.sqrt_float(px * px + pz * pz) - own * .8f;
             if (t < 0) continue;
-            float low = 1 - MobModel.seg(t, 0, 2), gone = MobModel.seg(t, 3, 8.5f), size = (1.3f + .9f * own) * (1 - low * low) * (1 - gone * gone);
+            float low = 1 - MobModel.seg(t, 0, 2), gone = MobModel.seg(t, 2, 6.5f), size = (1.3f + .9f * own) * (1 - low * low) * (1 - gone);
+            // Low about your own feet, because the next mark is already under them.
+            double ex = x + px, ez = z + pz;
+            size *= .4f + .6f * MobModel.seg((float) Math.sqrt(ex * ex + ez * ez), 2, 8);
             BossProps.piece(mesh, "jet" + (int) (own * 97) % 3, x + px, y + py - .3 * gone, z + pz, own * 1080 + t * 9, 5 * MathHelper.sin(own * 50), size, true);
         }
     }
