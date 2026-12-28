@@ -24,6 +24,8 @@ import org.lwjgl.input.Keyboard;
  */
 final class GuiChoice extends RiftScreen {
     private static final float[] TEXT_SCALES = {1f, .9f, .8f, .7f, .6f, .5f};
+    /** What has to be on an enemy before a graft that works on it does anything. */
+    private static final List<String> ELEMENTS = Arrays.asList("Burn", "Chill", "lightning", "Bleed", "Hex");
     /** Size of the notes along the bottom of a card, and how far apart they sit. */
     private static final float NOTE = .8f, NOTE_LINE = 9f;
     private static final int PIPE_Y = 34, BOTTOM = 208;
@@ -35,7 +37,7 @@ final class GuiChoice extends RiftScreen {
         ItemStack icon;
         String title, tag, cost, picture;
         int color, level, levels;
-        boolean on;
+        boolean on, idle;
         List<String> lines, story, tooltip;
         /** Null unless a system makes this offer. A hybrid has both. */
         Patron patron, patron2;
@@ -48,7 +50,7 @@ final class GuiChoice extends RiftScreen {
         // Laid out. The plate is what the text sits on; the rest is above it.
         float x, y, w, h, plateY, scale;
         List<String> titleLines;
-        Rich text, tale;
+        Rich text, tale, terms;
         int textLines, notesShown;
         float art, titleScale;
 
@@ -71,7 +73,16 @@ final class GuiChoice extends RiftScreen {
             if (hybrid != null) note("Opens a hybrid: " + hybrid.name, hybrid.rarity.color);
             List<String> with = ClientState.strings(t, "with");
             if (!with.isEmpty()) note("Goes with " + with.get(0) + (with.size() > 1 ? " and " + (with.size() - 1) + " more" : ""), Draw.VERDIGRIS_LIGHT);
-            else if (t.hasKey("missing")) note("Waiting for " + t.getString("missing"), Draw.ASH);
+            else if (t.hasKey("missing")) {
+                String m = t.getString("missing");
+                // Without the one thing it works on it is a dead card. Anything else only makes it better.
+                idle = ELEMENTS.contains(m);
+                note(idle ? "Does nothing yet: you have no " + m : "Works best with " + m, idle ? 0xE8A878 : Draw.ASH);
+            }
+            if (t.hasKey("swap")) {
+                notes.add(0, t.getString("swap"));
+                noteColors.add(0, 0xE8A878);
+            }
         }
 
         private void note(String s, int color) {
@@ -111,7 +122,7 @@ final class GuiChoice extends RiftScreen {
     }
 
     private final int id, color;
-    private final String title, sub;
+    private final String title, sub, shut;
     private final boolean closable;
     private final List<Card> cards, footer;
     private boolean compact;
@@ -131,6 +142,7 @@ final class GuiChoice extends RiftScreen {
         sub = t.getString("sub");
         color = t.getInteger("color") & 0xFFFFFF;
         closable = t.getBoolean("closable");
+        shut = t.getString("shut").isEmpty() ? "Leave it" : t.getString("shut");
         cards = read(t.getTagList("cards", 10));
         footer = read(t.getTagList("footer", 10));
         for (int i = 0; i < cards.size(); i++) cards.get(i).speed = (i % 2 == 0 ? 1 : -1) * (.02f + .006f * i);
@@ -205,6 +217,30 @@ final class GuiChoice extends RiftScreen {
             }
             btns.add(b);
         }
+        if (!closable) return;
+        float cap = Draw.keyWidth("Esc"), all = cap + Draw.width(shut, 1) + 6;
+        btns.add(new Btn(vw - all - 4, 2, all + 2, 15, shut, Draw.BRASS) {
+            @Override
+            void press() {
+                leave();
+            }
+
+            @Override
+            void draw(boolean hover) {
+                Draw.text(label, x + 1, y + 4, 1, Draw.mix(Draw.ASH, Draw.TALLOW, wake), 1);
+                Draw.key("Esc", x + w - Draw.keyWidth("Esc") - 1, y + 1);
+            }
+        });
+    }
+
+    /** Whatever is on offer is still there afterwards. */
+    private void leave() {
+        if (closeAt >= 0) mc.displayGuiScreen(null);
+        if (closeAt >= 0 || !closable) return;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("id", id);
+        Net.toServer(Net.DISMISS, t);
+        mc.displayGuiScreen(null);
     }
 
     /** On a full wall of small cards, the ones with more to say get more of the row, so that nothing has to be written small. */
@@ -258,16 +294,25 @@ final class GuiChoice extends RiftScreen {
             if (!cut) break;
         }
         c.textLines = Math.max(1, Math.min(c.text.lines(), (int) (room / (Rich.LINE * c.scale))));
-        // Who lost it comes last, and only if there is nothing better to do with the space.
-        c.tale = c.story == null ? null : new Rich(c.story, inner, .8f);
-        boolean told = c.tale == null || !cut && c.text.height(c.scale) + 5 + c.tale.height(.8f) <= room;
-        if (!told) c.tale = null;
+        float left = room - c.text.height(c.scale) - 5;
+        // The words it uses come first, if there is somewhere to put them. Who lost it comes last, and only if there is nothing better to do with the space.
+        List<String> meaning = Terms.of(c.lines);
+        c.terms = null;
+        for (int n = meaning.size(); n > 0 && c.terms == null && !cut; n--) {
+            Rich t = new Rich(meaning.subList(0, n), inner, .75f);
+            if (t.height(.75f) <= left) c.terms = t;
+        }
+        if (c.terms != null) left -= c.terms.height(.75f) + 5;
+        c.tale = c.story == null || cut ? null : new Rich(c.story, inner, .8f);
+        if (c.tale != null && c.tale.height(.8f) > left) c.tale = null;
+        boolean told = c.tale != null || c.story == null;
         c.tooltip = null;
-        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !told) {
+        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !told || !meaning.isEmpty()) {
             c.tooltip = new ArrayList<String>();
             c.tooltip.add(c.title);
             c.tooltip.addAll(c.lines);
             c.tooltip.addAll(c.notes);
+            c.tooltip.addAll(meaning);
             if (c.story != null) for (String s : c.story) c.tooltip.add("\u00a77" + s);
         }
     }
@@ -334,12 +379,12 @@ final class GuiChoice extends RiftScreen {
         else Draw.plateOff(c.x, y, c.w, h);
         if (c.on && c.wake > .1f) Draw.runner(c.x + 1, y + 1, c.w - 2, h - 2, age() * .008f, 16, Draw.argb(0xFFF6D2, c.wake));
 
-        int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : 0x8C8E82, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
+        int titleColor = c.on ? Draw.mix(c.color, Draw.TALLOW, .25f) : 0xA4A698, tagColor = c.on ? Draw.mix(c.color, Draw.ASH, .5f) : FAINT;
         float ty = y + head(c), tx = c.x + 8 + c.art + 5, wide = c.w - 16 - c.art - 5;
         if (flower) {
             float px = scale(), size = 64 * Math.max(1, Math.round(px)) / px;
             int open = !c.on || rise < 1 ? 0 : c.wake > .45f ? 2 : 1;
-            Draw.bloom(c.patron, c.patron2, open, cx + sway * .5f, c.y + 49, size, c.on ? 0xFFFFFF : 0x6A6E68, 1);
+            Draw.bloom(c.patron, c.patron2, open, cx + sway * .5f, c.y + 49, size, !c.on ? 0x6A6E68 : c.idle ? 0xA8A89E : 0xFFFFFF, 1);
             if (open > 0) picture(c, cx + sway * .5f - c.art / 2, c.y + 49 - c.art / 2);
         } else picture(c, compact ? c.x + 8 : cx - c.art / 2, y + (compact ? 8 : 10));
         // A short name next to the picture sits level with its middle.
@@ -356,13 +401,14 @@ final class GuiChoice extends RiftScreen {
         if (c.levels > 1) Draw.levels(compact ? c.x + c.w - 9 - c.levels * 7 : cx - c.levels * 3.5f, compact ? ty - 8 : ty + 1, c.level - 1, c.on ? c.level : 0, c.levels);
         ty = y + textTop(c);
         Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(c.on ? Draw.mix(Draw.STONE, c.color, .35f) : Draw.STONE, .8f));
-        float below = c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0x8C8E82, !c.on, c.textLines);
+        float below = c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0xA4A698, !c.on, c.textLines);
+        if (c.terms != null) below = c.terms.draw(c.x + 8, below + 5, .75f, c.on ? 0xB9B7A4 : 0xA4A698, !c.on, 9);
         if (c.tale != null) c.tale.draw(c.x + 8, below + 5, .8f, FAINT, true, 9);
 
         boolean priced = !c.cost.isEmpty(), money = Draw.isPrice(c.cost);
         float ny = y + h - (priced && !compact ? 19 : 6) - c.notesShown * NOTE_LINE;
         for (int i = 0; i < c.notesShown; i++, ny += NOTE_LINE) Draw.fitted(c.notes.get(i), c.x + 8, ny, c.w - 16, NOTE, c.on ? c.noteColors.get(i) : FAINT);
-        int costColor = c.on ? Draw.BRASS : money ? 0xC87A68 : Draw.ASH;
+        int costColor = c.on ? Draw.BRASS : money ? 0xE88A74 : Draw.ASH;
         if (priced && compact) {
             float cw = money ? Draw.width(c.cost.substring(0, c.cost.indexOf(' ')), .9f) + 11 : Draw.width(c.cost, .9f);
             Draw.cost(c.cost, c.x + c.w - 9 - cw / 2, y + 9, .9f, costColor);
@@ -382,9 +428,14 @@ final class GuiChoice extends RiftScreen {
     }
 
     private static void picture(Card c, float x, float y) {
-        if (!c.picture.isEmpty()) Icons.named(c.picture, x, y, c.art, c.on ? 0xFFFFFF : 0x6A6E68, 1f);
+        if (!c.picture.isEmpty()) Icons.named(c.picture, x, y, c.art, !c.on ? 0x8E928A : c.idle ? 0xA8A89E : 0xFFFFFF, 1f);
         else if (c.icon != null) Draw.item(c.icon, x, y, c.art / 16);
         else if (c.patron != null) Draw.crest(c.patron, c.patron2, x, y, c.art, 1f);
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() {
+        return fighting();
     }
 
     @Override
@@ -433,12 +484,7 @@ final class GuiChoice extends RiftScreen {
     @Override
     protected void keyTyped(char typed, int code) throws IOException {
         if (code == Keyboard.KEY_ESCAPE) {
-            if (closeAt >= 0) mc.displayGuiScreen(null);
-            if (closeAt >= 0 || !closable) return;
-            NBTTagCompound t = new NBTTagCompound();
-            t.setInteger("id", id);
-            Net.toServer(Net.DISMISS, t);
-            mc.displayGuiScreen(null);
+            leave();
             return;
         }
         int row = compact ? (cards.size() + 1) / 2 : cards.size();

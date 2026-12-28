@@ -124,7 +124,10 @@ public final class MenuEvents {
 
     @SubscribeEvent
     public void overlay(RenderGameOverlayEvent.Post e) {
-        if (e.type == RenderGameOverlayEvent.ElementType.ALL && !covered()) Hints.draw(mc, e.resolution);
+        if (e.type == RenderGameOverlayEvent.ElementType.ALL && !covered()) {
+            Hints.draw(mc, e.resolution);
+            Prompt.draw(mc, e.resolution);
+        }
     }
 
     // ---- Minecraft's title, for those who keep it

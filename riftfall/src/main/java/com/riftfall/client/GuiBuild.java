@@ -333,7 +333,7 @@ final class GuiBuild extends RunPage {
 
     /** Whose it was belongs at the end of this. */
     static List<String> tooltip(Relic r) {
-        return new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text, "\u00a77" + r.story));
+        return Terms.with(new ArrayList<String>(Arrays.asList(r.name, r.rarity.label + ", lost property", r.text, "\u00a77" + r.story)));
     }
 
     static List<String> tooltip(Boon b, int level) {
@@ -343,7 +343,7 @@ final class GuiBuild extends RunPage {
         t.add(b.rarity.label + (b.maxLevel > 1 ? " - level " + level + " of " + b.maxLevel : ""));
         t.add(b.describe(level));
         t.add(who);
-        return t;
+        return Terms.with(t);
     }
 
     @Override

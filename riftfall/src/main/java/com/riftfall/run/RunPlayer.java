@@ -90,6 +90,9 @@ public final class RunPlayer {
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
     float damageDone;
+    /** What hit them last, and how hard. */
+    String blame = "";
+    float blameFor;
     float carriedHealth = -1;
     private double lastX, lastZ;
     private boolean healing;

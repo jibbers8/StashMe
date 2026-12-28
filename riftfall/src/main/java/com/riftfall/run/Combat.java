@@ -441,6 +441,8 @@ public final class Combat {
         if (src == DamageSource.lava) amount *= .3f;
         amount = p.fx.incoming(src, amount); // hook: Effects
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
+        p.blame = blame(src);
+        p.blameFor = amount;
         p.mask = 0;
         p.charge(1.5f);
         if (p.build.owns("retaliate") && amount >= 1) {
@@ -461,6 +463,13 @@ public final class Combat {
             if (p.build.owns("obsidian_skin")) burn(run, p, m, 2, amount);
         }
         return amount;
+    }
+
+    /** What to call whatever that was, on the screen that says what killed you. */
+    private static String blame(DamageSource src) {
+        if (src.getEntity() instanceof EntityRiftMob) return src.getEntity().getName();
+        if (src instanceof RiftDamage) return ((RiftDamage) src).what == null ? "a stray shot" : ((RiftDamage) src).what;
+        return src == DamageSource.lava ? "the lava" : src.isFireDamage() ? "the fire" : "the city";
     }
 
     /** Lethal damage. Tries every way out before giving up; returns true if the player is still on their feet. */
@@ -494,7 +503,7 @@ public final class Combat {
         if (p.revives > 0) {
             p.revives--;
             p.getUp(.5f);
-            run.title(p, "Spare Bulb", p.revives == 0 ? "That was the last one." : p.revives + " left", 0x8FC2AE);
+            run.title(p, "Spare Bulb", p.revives == 0 ? "You are up again. That was your only spare." : "You are up again. " + p.revives + " left.", 0x8FC2AE);
             return true;
         }
         return false;

@@ -90,11 +90,16 @@ public final class ClientState {
                 break;
             case Net.TRAP:
                 com.riftfall.client.living.Living.INSTANCE.bite(t);
+                Hints.trap(t.getDouble("x"), t.getDouble("z"));
                 break;
             case Net.NUMBER:
                 WorldFx.number(t);
                 break;
             case Net.TITLE:
+                if (t.getString("a").isEmpty() && t.getInteger("color") == com.riftfall.core.City.VOICE) {
+                    Hud.say(t.getString("b"));
+                    break;
+                }
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");
@@ -175,6 +180,14 @@ public final class ClientState {
         public final String title, objective;
         public final float progress, ult, revive;
         public final boolean fight, downed;
+        /** It is over, and what is left is to watch. */
+        public final boolean fell;
+        /** Whether what stands in this room has already been used, and whether the next thing waiting is lost property and not a graft. */
+        public final boolean used, found;
+        /** Seeds this shift would leave them with if it stopped here. */
+        public final int seeds;
+        /** What killed them, once it has. */
+        public final String killer;
         public final int[] cd, cdMax;
         /** Four numbers each: Status, ticks left, ticks at the start, count. */
         public final int[] fx;
@@ -209,6 +222,11 @@ public final class ClientState {
             revive = t.getFloat("revive");
             fight = t.getBoolean("fight");
             downed = t.getBoolean("downed");
+            fell = t.getBoolean("fell");
+            used = t.getBoolean("used");
+            found = t.getBoolean("found");
+            seeds = t.getInteger("seeds");
+            killer = t.getString("killer");
             cd = ints(t, "cd", 2);
             cdMax = ints(t, "cdMax", 2);
             fx = t.getIntArray("fx");

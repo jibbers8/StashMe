@@ -17,6 +17,7 @@ import com.riftfall.core.Stat;
 import com.riftfall.core.Synergy;
 import com.riftfall.core.Tag;
 import com.riftfall.core.Weapon;
+import com.riftfall.core.Words;
 import com.riftfall.item.ItemRiftWeapon;
 
 import java.util.ArrayList;
@@ -78,8 +79,9 @@ final class Offers {
         Weapon now = p.build.weapon();
         // Side by side only for the same weapon: 3 a hit from a quick one is worth as much as 20 from a slow one.
         String damage = w.type == now.type ? Stat.trim(now.damage()) + (w.damage() < now.damage() ? "<" : ">") + Stat.trim(w.damage()) + " damage"
-                : Stat.trim(w.damage()) + " damage, " + w.type.tempo().toLowerCase();
+                : "About " + Math.round(Words.perSecond(now)) + (Words.perSecond(w) < Words.perSecond(now) ? "<" : ">") + Math.round(Words.perSecond(w)) + " damage a second, " + w.type.tempo().toLowerCase();
         Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage).line(w.type.trait);
+        x.swap = "Replaces your " + now.fullName();
         for (Affix f : w.affixes) x.line(f.stat.format(f.amount));
         return x;
     }
@@ -106,10 +108,10 @@ final class Offers {
             return pending(p, x);
         }
         final Choice c;
-        if (boon) c = new Choice(x.patron == null ? "Choose a cutting" : x.patron.godName + ", " + x.patron.epithet,
+        if (boon) c = new Choice(x.patron == null ? "Choose a graft" : x.patron.godName + ", " + x.patron.epithet,
                 x.patron == null ? City.cuttings(p.run.floor()) : "\"" + x.patron.quote + "\"", x.patron == null ? LEAF : x.patron.color);
         else c = new Choice(x.type.equals("heirloom") ? "Heirloom Variety" : "Lost Property", x.type.equals("heirloom") ? "Take one down with you" : "Take one. Nobody is coming back for it.", RewardType.RELIC.color);
-
+        c.shut = "Later";
         for (final String id : x.options) {
             if (boon) {
                 Boon b = Boons.get(id);
@@ -136,7 +138,7 @@ final class Offers {
             }
         }
         if (boon)
-            c.foot("Other cuttings (" + p.rerolls + ")", LEAF, new Runnable() {
+            c.foot("Other grafts (" + p.rerolls + ")", LEAF, new Runnable() {
                 @Override
                 public void run() {
                     p.rerolls--;
@@ -195,7 +197,8 @@ final class Offers {
             stock.add(new Stock("heal", null, null, price(p, 35 + p.run.floor() * 4)));
             p.stock.put(room.index, stock);
         }
-        Choice c = new Choice(RoomType.SHOP.label, "You have " + p.gold + " credit", RoomType.SHOP.color);
+        Choice c = new Choice("The Meter", "You have " + p.gold + " credit", RoomType.SHOP.color);
+        c.shut = "Done";
         for (final Stock s : stock) {
             Runnable buy = new Runnable() {
                 @Override
@@ -280,6 +283,7 @@ final class Offers {
         final int temper = free ? 0 : price(p, 35 + 15 * w.level), reforge = price(p, 40), ascend = price(p, 80 + 60 * w.rarity.ordinal());
         final Rarity next = Rarity.values()[Math.min(Rarity.LEGENDARY.ordinal(), w.rarity.ordinal() + 1)];
         Choice c = new Choice("The Repair Stand", w.fullName() + "  -  " + p.gold + " credit", STEEL);
+        c.shut = "Done";
         c.card("Let It Lick", STEEL, new Runnable() {
             @Override
             public void run() {
@@ -382,7 +386,7 @@ final class Offers {
         boolean won = run.floor() == Scaling.STORY_FLOORS - 1;
         int keep = Scaling.shards(run.roomsCleared, run.elites, run.bosses, run.heat(), run.victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.EXTRACTED);
         int die = Scaling.shards(run.roomsCleared, run.elites, run.bosses, run.heat(), Scaling.Outcome.DEATH);
-        Choice c = new Choice(won ? "There are more stairs" : "The stairs go on", "This decides for the whole party", RoomType.EXIT.color);
+        Choice c = new Choice(won ? "There are more stairs" : "The stairs go on", run.everyone().size() > 1 ? "You decide for the whole party" : "Down, or home?", RoomType.EXIT.color);
         c.card(won ? "Keep Going" : "Go Down", DANGER, new Runnable() {
             @Override
             public void run() {

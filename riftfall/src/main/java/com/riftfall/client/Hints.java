@@ -1,28 +1,49 @@
 package com.riftfall.client;
 
+import com.riftfall.client.weapon.Lesson;
 import com.riftfall.core.WeaponType;
-import com.riftfall.item.ItemRiftWeapon;
+import com.riftfall.core.Words;
+import com.riftfall.entity.EntityRiftMob;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
-import net.minecraft.item.ItemStack;
+import net.minecraft.entity.Entity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Keys, told one at a time when they would help and never again once used. Nothing here stops play or asks to be dismissed.
+ * What the buttons do, told one thing at a time when it would help and never again once it has been done. Nothing here stops play or asks to be
+ * dismissed. What saves a life comes first and only when it is needed; the rest is spread out, one lesson to a fight.
  */
 final class Hints {
-    private static final int MOVE = 0, SKILLS = 1, DASH = 2, ULTIMATE = 3, BUILD = 4, PAUSE = 5, REWARD = 6;
+    private static final int MOVE = 0, SKILLS = 1, DASH = 2, ULTIMATE = 3, BUILD = 4, PAUSE = 5, TIMING = 8, PARRY = 9, TRAP = 10;
+    /** The other button does something else on every weapon, so each has a bit of its own from here up. */
+    private static final int OTHER = 16;
+    /** Taught in this order, a fight each. */
+    private static final int[] LESSONS = {SKILLS, OTHER, TIMING};
+    /** Blows that have to be timed before it counts as understood. */
+    private static final int TIMES = 3;
+    /** How long a lesson stays up in a fight. It comes back in a later one if nothing came of it. */
+    private static final int PATIENCE = 170;
+
     private static int current = -1, since, quiet;
     private static float shown, walked;
     private static double lastX, lastZ;
-    private static boolean swung, charged, fought, owed;
-    private static List<String> words = new ArrayList<String>();
+    private static boolean charged, fought, fighting;
+    /** Fights so far this shift, and whether this one has had its lesson. */
+    private static int fights;
+    private static boolean taught;
+    /** When something was last about to land on the player, or did, and when a trap was last seen to lean. */
+    private static int danger = -1000, trap = -1000;
+    private static int blows, timed, seconds, caught;
+    private static WeaponType first;
+    /** One line to a row, each a key and then words, over and over. An empty key is left out. */
+    private static List<String[]> words = new ArrayList<String[]>();
 
     private Hints() {}
 
@@ -35,107 +56,204 @@ final class Hints {
         return (Settings.learnt & 1 << h) != 0;
     }
 
+    /** A flytrap near by has seen somebody. */
+    static void trap(double x, double z) {
+        Entity p = Minecraft.getMinecraft().thePlayer;
+        if (p != null && Math.hypot(p.posX - x, p.posZ - z) < 12) trap = ClientState.tick;
+    }
+
     static void tick(Minecraft mc) {
+        Lesson.tick(mc);
         ClientState.State s = ClientState.state;
-        if (s == null || mc.thePlayer == null || Curtain.isDown()) {
+        if (s == null || mc.thePlayer == null || Curtain.isDown() || s.fell) {
             current = -1;
             shown = 0;
             walked = 0;
-            swung = charged = fought = owed = false;
+            fights = 0;
+            charged = fought = fighting = false;
+            first = null;
+            count();
             return;
         }
-        walked += Math.abs(mc.thePlayer.posX - lastX) + Math.abs(mc.thePlayer.posZ - lastZ) < 3 ? Math.abs(mc.thePlayer.posX - lastX) + Math.abs(mc.thePlayer.posZ - lastZ) : 0;
+        double step = Math.abs(mc.thePlayer.posX - lastX) + Math.abs(mc.thePlayer.posZ - lastZ);
+        if (step < 3) walked += step;
         lastX = mc.thePlayer.posX;
         lastZ = mc.thePlayer.posZ;
-        swung |= mc.currentScreen == null && (mc.gameSettings.keyBindAttack.isKeyDown() || mc.gameSettings.keyBindUseItem.isKeyDown());
-        if (owed && s.pending == 0) learn(REWARD);
-        owed = s.pending > 0;
+        WeaponType w = Lesson.held(mc);
+        if (w == null) w = first == null ? s.cls.weapon : first;
+        if (first == null) first = w;
+        if (s.fight && !fighting) {
+            fights++;
+            taught = false;
+        }
+        fighting = s.fight;
         fought |= s.fight;
-        // Anything done unprompted needs no telling.
-        if (walked > 5 && swung) learn(MOVE);
+        int now = ClientState.tick;
+        if (s.fight && (mc.thePlayer.hurtTime > 0 || WorldFx.threatened(mc.thePlayer.posX, mc.thePlayer.posZ))) danger = now;
+
+        // Anything done unprompted needs no telling. The wrong button is not the right one, whatever it does.
+        boolean right = Words.rightHanded(w);
+        boolean main = right ? Lesson.seconds > seconds : Lesson.blows > blows, other = right ? Lesson.blows > blows : Lesson.seconds > seconds;
+        if (walked > 5 && main) learn(MOVE);
+        if (other) learn(OTHER + w.ordinal());
+        if (Lesson.timed - timed >= TIMES) learn(TIMING);
+        if (Lesson.caught > caught) learn(PARRY);
         if (ClientState.cooldown(0) > 0 || ClientState.cooldown(1) > 0) learn(SKILLS);
         if (s.dash < s.dashMax) learn(DASH);
         if (charged && s.ult < .5f) learn(ULTIMATE);
         charged |= s.ult >= 1;
         if (mc.currentScreen instanceof RunPage) learn(BUILD);
 
-        int want = !Settings.hints || mc.currentScreen != null || s.downed ? -1
-                : !known(MOVE) ? MOVE
-                : s.pending > 0 && !s.fight && !known(REWARD) ? REWARD
-                : s.ult >= 1 && !known(ULTIMATE) ? ULTIMATE
-                : s.fight && !known(SKILLS) ? SKILLS
-                : s.fight && !known(DASH) ? DASH
-                : fought && !s.fight && s.pending == 0 && !known(BUILD) ? BUILD
-                : fought && !s.fight && s.pending == 0 && known(BUILD) && !known(PAUSE) ? PAUSE : -1;
+        int want = !Settings.hints || mc.currentScreen != null || s.downed ? -1 : s.fight ? inFight(mc, s, w, now) : between(s, w);
         if (want != current && (want < 0 || quiet <= 0)) {
             if (current >= 0) quiet = 24;
             current = want;
             since = 0;
-            if (want >= 0) words = say(want, s);
         }
         quiet--;
         if (current < 0) return;
+        words = say(current, s, w);
         since++;
-        // These two only inform, so having been on screen long enough is learning them.
-        if (since > 150 && (current == BUILD || current == PAUSE)) learn(current);
+        // These only inform, so having been on screen long enough is learning them.
+        if (since > 150 && (current == BUILD || current == PAUSE || current == TRAP)) learn(current);
+        if (s.fight && lesson(current) && since > PATIENCE) taught = true;
+    }
+
+    /** Starts counting from here, so that what was done on one shift is not taken for practice on the next. */
+    private static void count() {
+        blows = Lesson.blows;
+        timed = Lesson.timed;
+        seconds = Lesson.seconds;
+        caught = Lesson.caught;
+    }
+
+    private static boolean lesson(int h) {
+        return h == SKILLS || h == TIMING || h >= OTHER;
+    }
+
+    private static int inFight(Minecraft mc, ClientState.State s, WeaponType w, int now) {
+        // Long enough to be read once it has begun, though the danger itself is gone in a second.
+        if (!known(DASH) && now - danger < 90) return DASH;
+        if (s.ult >= 1 && !known(ULTIMATE)) return ULTIMATE;
+        if (!known(MOVE)) return MOVE;
+        if (w == WeaponType.OATHBLADE && !known(PARRY) && known(OTHER + w.ordinal()) && fights > 2 && (current == PARRY && since < 70 || winding(mc))) return PARRY;
+        if (!known(TRAP) && now - trap < 160) return TRAP;
+        if (taught) return -1;
+        // It has been picked up on the way and nobody has said what it does.
+        if (w != first && !known(OTHER + w.ordinal())) return OTHER + w.ordinal();
+        for (int i = 0; i < LESSONS.length; i++) {
+            int h = LESSONS[(Math.max(1, fights) - 1 + i) % LESSONS.length];
+            if (h == TIMING && !Words.timed(w)) continue;
+            if (h == OTHER) h += w.ordinal();
+            if (known(h)) continue;
+            return h;
+        }
+        return -1;
+    }
+
+    private static int between(ClientState.State s, WeaponType w) {
+        // The way to a graft has a sign of its own, and one thing at a time is enough.
+        if (s.pending > 0) return -1;
+        return !known(MOVE) ? MOVE : w != first && !known(OTHER + w.ordinal()) ? OTHER + w.ordinal() : !fought ? -1 : !known(BUILD) ? BUILD : !known(PAUSE) ? PAUSE : -1;
+    }
+
+    /** Whether something close enough to hit is about to. */
+    private static boolean winding(Minecraft mc) {
+        List<Entity> all = mc.theWorld.loadedEntityList;
+        for (int i = 0; i < all.size(); i++) {
+            Entity e = all.get(i);
+            if (e instanceof EntityRiftMob && ((EntityRiftMob) e).flag(EntityRiftMob.F_WINDUP) && e.getDistanceSqToEntity(mc.thePlayer) < 16) return true;
+        }
+        return false;
     }
 
     private static void learn(int h) {
         if (known(h)) return;
         Settings.learnt |= 1 << h;
         Settings.save();
+        // One thing understood is enough for one fight.
+        if (lesson(h) && fighting) taught = true;
     }
 
-    /** Alternates keys and words, starting with a key. */
-    private static List<String> say(int h, ClientState.State s) {
+    private static List<String[]> say(int h, ClientState.State s, WeaponType w) {
         GameSettings g = Minecraft.getMinecraft().gameSettings;
-        ItemStack held = Minecraft.getMinecraft().thePlayer.getHeldItem();
-        WeaponType.Kind kind = held != null && held.getItem() instanceof ItemRiftWeapon ? ((ItemRiftWeapon) held.getItem()).type.kind : s.cls.weapon.kind;
-        List<String> l = new ArrayList<String>();
+        boolean right = Words.rightHanded(w);
+        String attack = name(right ? g.keyBindUseItem : g.keyBindAttack), use = name(right ? g.keyBindAttack : g.keyBindUseItem);
+        if (h >= OTHER) return w == first ? rows(row(use, Words.other(w))) : rows(row(attack, Words.attack(w)), row(use, Words.other(w)));
         switch (h) {
-            case MOVE:
-                add(l, name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk",
-                        name(kind == WeaponType.Kind.MELEE ? g.keyBindAttack : g.keyBindUseItem), kind == WeaponType.Kind.MELEE ? "to hit" : kind == WeaponType.Kind.BOW ? "held, to draw" : "held, to throw fire");
-                break;
-            case SKILLS: add(l, name(Keys.SKILL1), s.skills[0].label, name(Keys.SKILL2), s.skills[1].label); break;
-            case DASH: add(l, name(Keys.DASH), "to dash out of the way"); break;
-            case ULTIMATE: add(l, name(Keys.ULTIMATE), s.skills[2].label + ". You have earned it"); break;
-            case REWARD: add(l, name(Keys.REWARDS), "to take what is held out to you"); break;
-            case BUILD: add(l, name(Keys.BUILD), "for the map, and what you carry"); break;
-            default: add(l, "Esc", "for a break, or to stop and come back later");
+            case MOVE: return rows(row(name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk", attack, Words.attack(w)));
+            case SKILLS: return rows(row(name(Keys.SKILL1), Words.verb(s.skills[0])), row(name(Keys.SKILL2), Words.verb(s.skills[1])));
+            case DASH: return rows(row(name(Keys.DASH), "to dash out of the red"), row("", "Nothing can touch you while you do."));
+            case ULTIMATE: return rows(row(name(Keys.ULTIMATE), Words.verb(s.skills[2]) + ". It is ready"));
+            case TIMING: return rows(row(attack, "again just as each blow ends: 20% harder"), row("", "The bar under the crosshair lights up. " + Math.min(TIMES, Lesson.timed - timed) + " of " + TIMES));
+            case PARRY: return rows(row(use, "just as they strike, to catch the blow"));
+            case TRAP: return rows(row("", "Flytraps bite anyone. Lead them past it."));
+            case BUILD: return rows(row(name(Keys.BUILD), "for the map, and what you carry"));
+            default: return rows(row("Esc", "for a break, or to stop and come back later"));
         }
-        return l;
     }
 
-    private static void add(List<String> l, String... s) {
-        for (String x : s) l.add(x);
+    private static String[] row(String... s) {
+        return s;
+    }
+
+    private static List<String[]> rows(String[]... r) {
+        return Arrays.asList(r);
+    }
+
+    // ---- drawing
+
+    /** Canvas units for signs that sit in the game rather than on a page, in whole pixels whatever the size of everything else. */
+    static float size(Minecraft mc, ScaledResolution r) {
+        return Math.max(1, Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f))) / (float) r.getScaleFactor();
+    }
+
+    /** How much of the screen over the health is taken. */
+    static float tall() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return shown <= .02f || words.isEmpty() ? 0 : (words.size() * 15 + 11) * size(mc, new ScaledResolution(mc)) * Math.min(1, shown * 1.6f);
     }
 
     static void draw(Minecraft mc, ScaledResolution r) {
-        shown = Draw.clamp(shown + (current >= 0 && quiet <= 0 || current >= 0 && since > 2 ? .08f : -.08f), 0, 1);
+        // Off the floor while there is something on it to be read, unless that is what it is about.
+        boolean fold = current != DASH && current != PARRY && mc.thePlayer != null && WorldFx.threatened(mc.thePlayer.posX, mc.thePlayer.posZ);
+        shown = Draw.clamp(shown + (current >= 0 && !fold && (quiet <= 0 || since > 2) ? .08f : -.08f), 0, 1);
         if (shown <= .02f || words.isEmpty() || mc.gameSettings.hideGUI) return;
-        float f = r.getScaleFactor(), s = Math.max(1, Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f))) / f, w = 0;
-        for (int i = 0; i < words.size(); i++) w += part(words.get(i), i);
-        w -= 12;
+        sign(words, r.getScaledWidth() / 2f, Hud.above(r.getScaledHeight()) - 2, size(mc, r), Math.min(1, shown * 1.6f));
+    }
+
+    /** A plate with one or more rows on it. bottom is where it stands. It swings up into place edge on, like everything else that has something to tell you. */
+    static void sign(List<String[]> rows, float cx, float bottom, float s, float open) {
+        float w = 0, tall = rows.size() * 15 + 9;
+        for (String[] l : rows) w = Math.max(w, width(l));
         Draw.begin();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(Math.round(r.getScaledWidth() / 2f), Math.round(r.getScaledHeight() * .66f), 0);
-        GlStateManager.scale(s, s, 1);
-        float x = -w / 2;
-        // Swings up into place edge on, like everything else here that has something to tell you.
-        GlStateManager.scale(1, Math.min(1, shown * 1.6f), 1);
-        Draw.plate(x - 9, -6, w + 18, 26, false);
-        for (int i = 0; i < words.size(); i++) {
-            String t = words.get(i);
-            if (i % 2 == 0) Draw.key(t, x, .5f);
-            else Draw.text(t, x, 3, 1, Draw.TALLOW, 1);
-            x += part(t, i);
+        GlStateManager.translate(Math.round(cx), Math.round(bottom), 0);
+        GlStateManager.scale(s, s * open, 1);
+        Draw.plate(-w / 2 - 9, -tall, w + 18, tall, false);
+        float y = -tall + 5;
+        for (String[] l : rows) {
+            float x = -width(l) / 2;
+            for (int i = 0; i < l.length; i++) {
+                if (l[i].isEmpty()) continue;
+                if (i % 2 == 0) Draw.key(l[i], x, y);
+                else Draw.text(l[i], x, y + 3, 1, l[0].isEmpty() ? Draw.ASH : Draw.TALLOW, 1);
+                x += part(l, i);
+            }
+            y += 15;
         }
         GlStateManager.popMatrix();
         Draw.end();
     }
 
-    private static float part(String s, int i) {
-        return i % 2 == 0 ? Draw.keyWidth(s) + 5 : Draw.width(s, 1) + 12;
+    private static float width(String[] l) {
+        float w = 0;
+        for (int i = 0; i < l.length; i++) w += part(l, i);
+        return w;
+    }
+
+    private static float part(String[] l, int i) {
+        if (l[i].isEmpty()) return 0;
+        return i % 2 == 0 ? Draw.keyWidth(l[i]) + 5 : Draw.width(l[i], 1) + (i < l.length - 1 ? 12 : 0);
     }
 }

@@ -5,7 +5,7 @@ public enum RoomType {
     COMBAT("Fight", 0xC9705A, true),
     ELITE("Hard fight", 0xE08A3C, true),
     TREASURE("Lockers", 0xF0CF8A, false),
-    SHOP("The Meter", 0x8FB26A, false),
+    SHOP("Shop", 0x8FB26A, false),
     REST("Fountain", 0x9CCBD9, false),
     EVENT("Help Point", 0xB7A6C9, false),
     FORGE("Repairs", 0xC4935A, false),
