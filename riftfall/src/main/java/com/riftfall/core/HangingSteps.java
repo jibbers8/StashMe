@@ -243,7 +243,7 @@ final class HangingSteps extends Grown {
                 v -= .25;
                 f = p.h((int) Math.round(u), (int) Math.round(v));
             }
-            if (f < -8) break;
+            if (f < -8 || f >= level) break;
             w.add(new double[]{u, level, v + .3, .19});
             w.add(new double[]{u, f, v - .1, .19});
             level = f;

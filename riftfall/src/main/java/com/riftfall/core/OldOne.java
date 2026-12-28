@@ -288,6 +288,10 @@ final class OldOne extends Grown {
                 } else stand(k % 2 == 0 ? Sort.PLANTER : Sort.CRATES, u, v, -u, -v);
             }
             int u = (int) Math.round(Math.cos(a) * 9), v = (int) Math.round(Math.sin(a) * 9);
+            // Lights on the wall of the hall, that the leaves have not got to yet.
+            double e = edge(Math.cos(a) * 16, Math.sin(a) * 16);
+            at(Sort.SCONCE, Math.cos(a) * (e + .3), 3.6, Math.sin(a) * (e + .3), -Math.cos(a), -Math.sin(a), 1.5);
+            lit((int) Math.round(Math.cos(a) * (e - 1.5)), 3, (int) Math.round(Math.sin(a) * (e - 1.5)), 11);
             if (k != bright && stand(Sort.FLYTRAP, u, v, u, v) != null) lit(u, p.h(u, v) + 2, v, 8);
         }
     }

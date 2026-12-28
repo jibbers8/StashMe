@@ -54,6 +54,9 @@ abstract class Actor {
             case CABBAGE: return new Crops.Cabbage(p, x, y, z);
             case GOURD: return new Crops.Gourd(p, x, y, z);
             case SCARECROW: return new Crops.Scarecrow(p, x, y, z);
+            case GRAFTER: return new Repairs.Grafter(p, x, y, z);
+            case PEEPER: return new Repairs.Peeper(p, x, y, z);
+            case HAMMOCK: return new Repairs.Hammock(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }

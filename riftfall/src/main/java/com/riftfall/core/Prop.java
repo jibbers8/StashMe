@@ -17,6 +17,10 @@ public final class Prop {
         BOLE, SWALLOWED,
         /** What is planted on the hill: ears of teeth, bulbs, marrows, and climbing beans on their canes. Then the gutters that water them. */
         CORN, BULBS, MARROW, CANES, CHANNEL,
+        /** For mending things: a bench, what is waiting to be mended, tools in pots and on hooks, a roof to do it under. */
+        WORKBENCH, PATIENT, NURSERY, PEGBOARD, BASKET, GLAZING, POTS, RACK,
+        /** For living behind a wall. */
+        COAT, GALLEY, DAYS, BULB_STRING, HOUSEPLANT, SLIPPERS,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
@@ -28,12 +32,16 @@ public final class Prop {
         /** Opens when you come near. There is an eye in it. */
         CABBAGE,
         /** Where the hill's sap comes from, and whoever was left to look after it. */
-        GOURD, SCARECROW;
+        GOURD, SCARECROW,
+        /** Does the repairs. */
+        GRAFTER,
+        /** The other side of a shutter, and who sleeps among them. */
+        PEEPER, HAMMOCK;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|SWALLOWED");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|SWALLOWED|PEGBOARD|RACK|COAT|DAYS|PEEPER");
     }
 
     public final Sort sort;

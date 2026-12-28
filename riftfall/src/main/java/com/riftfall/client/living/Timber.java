@@ -22,7 +22,7 @@ final class Timber {
                 g.chest(0, 0, 0);
                 break;
             case SWALLOWED: swallowed(g, q); break;
-            default:
+            default: Repairs.grow(g, q, p);
         }
     }
 
@@ -208,8 +208,8 @@ final class Timber {
         private static final Maker CAGE = new Maker() {
             @Override
             public void make(Geo g, Random q) {
-                for (int i = 0; i < 7; i++) {
-                    double a = i * .8976, c = Math.cos(a), s = Math.sin(a), k = .92 + q.nextDouble() * .25;
+                for (int i = 0; i < 5; i++) {
+                    double a = i * 1.2566 + .4, c = Math.cos(a), s = Math.sin(a), k = 1.10 + q.nextDouble() * .25;
                     double[][] w = Geo.curve(14, new double[]{c * 2.9, 3.2 + i % 3 * .5, s * 2.9, .30}, new double[]{c * 1.5, 2.1, s * 1.5, .22}, new double[]{Math.cos(a + .3) * .95 * k, .7, Math.sin(a + .3) * .95 * k, .17}, new double[]{Math.cos(a + .7) * .88 * k, -.5, Math.sin(a + .7) * .88 * k, .13}, new double[]{Math.cos(a + 1.2) * .25, -1.25, Math.sin(a + 1.2) * .25, .05});
                     g.skin(i % 3 == 1 ? FLESH : ROOT, 0).tube(w, 4);
                     if (i % 2 == 0) {
@@ -228,8 +228,8 @@ final class Timber {
             float b = beat() + (float) Math.sin(now * .05) * .15f;
             pen.draw(piece("heart.cage", CAGE), at);
             pen.glow(.85f + b * .3f);
-            pen.draw(piece("heart.lamp", LANTERN), at);
-            pen.draw(piece("heart.resin", RESIN), pen.copy(at).scale(1 + b * .07, 1 - b * .04, 1 + b * .07));
+            pen.draw(piece("heart.lamp", LANTERN), pen.copy(at).scale(1.35));
+            pen.draw(piece("heart.resin", RESIN), pen.copy(at).scale(1.35).scale(1 + b * .07, 1 - b * .04, 1 + b * .07));
             pen.glow(1);
         }
     }

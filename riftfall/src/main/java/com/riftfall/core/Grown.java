@@ -151,7 +151,7 @@ abstract class Grown {
                     if (m == CANOPY && rand.nextInt(100) < 24 || m == GROWTH && rand.nextInt(100) < 5) at(Sort.SPRIG, u + w[0] * .5, y + .5, v + w[1] * .5, -w[0], -w[1], 1);
                 }
                 int m = now(u, y + 1, v);
-                if (y > 3 && m == CANOPY && rand.nextInt(100) < 17) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
+                if (y > 3 && m == CANOPY && rand.nextInt(100) < 17 && !door(u, v)) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
             }
         }
     }
