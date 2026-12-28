@@ -152,6 +152,13 @@ public final class Icons {
         if (cell != null) paint(cell, 1, GL11.GL_LINEAR, x, y, size, 0xFFFFFF, alpha);
     }
 
+    /** A relic in somebody's hand, in the middle of wherever this is called. */
+    public static void held(Relic r, float size, int rgb) {
+        Integer cell = cells().get(RELICS.get(r.id));
+        if (cell == null) return;
+        paint(cell, 2, GL11.GL_NEAREST, -size / 2, -size / 2, size, rgb, 1);
+    }
+
     private static void paint(int cell, int pick, int filter, float x, float y, float size, int rgb, float alpha) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(SHEETS[pick]);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);

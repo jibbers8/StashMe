@@ -49,6 +49,8 @@ public final class Fight {
     /** How many enemies are winding up or in mid-rush. Counted every tick, and added to as they begin. */
     private int committed;
     boolean over;
+    /** Whoever fell last. */
+    EntityRiftMob fallen;
 
     Fight(Run run, Room room) {
         this.run = run;
@@ -289,7 +291,6 @@ public final class Fight {
 
     void start() {
         run.gates(room, true);
-        run.world().playSoundEffect(centerX(), floorY(), centerZ(), "random.door_close", 2f, .5f);
         run.toll(1, .8f);
         for (RunPlayer p : run.fighters()) {
             p.undyingUsed = false;
@@ -299,7 +300,7 @@ public final class Fight {
             MobKind k = MobKind.bossOf(run.floor());
             key = create(k, centerX(), centerZ() - 6, null, true);
             if (run.pacts[Pact.EXTREMITY.ordinal()] > 0) ((com.riftfall.entity.BossBrain) key.brain).enrage();
-            run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);
+            run.caption(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);
             run.world().playSoundEffect(centerX(), floorY(), centerZ(), Riftfall.ID + ":toll", 3f, .5f);
             return;
         }

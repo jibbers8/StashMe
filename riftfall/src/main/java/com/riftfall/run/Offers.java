@@ -197,7 +197,7 @@ final class Offers {
                     public void run() {
                         p.pending.remove(x);
                         p.gainBoon(id);
-                        next(p);
+                        soon(p);
                     }
                 });
             } else {
@@ -208,7 +208,7 @@ final class Offers {
                     public void run() {
                         p.pending.remove(x);
                         p.gainRelic(id);
-                        next(p);
+                        soon(p);
                     }
                 });
             }
@@ -239,6 +239,19 @@ final class Offers {
             if (boon ? Boons.get(id) != null && Boons.eligible(Boons.get(id), p.build) : Relics.get(id) != null && !p.build.has(id)) return true;
         }
         return false;
+    }
+
+    /** The next one, once the last has been cut off and has had time to fall. */
+    private static void soon(final RunPlayer p) {
+        p.moreAt = p.run.time + 15;
+        p.run.later(15, new Runnable() {
+            @Override
+            public void run() {
+                if (!p.present() || p.choice != null || p.downed) return;
+                next(p);
+                p.bloom();
+            }
+        });
     }
 
     /** Shows the oldest reward still waiting. One that has nothing to offer is paid out on the spot. */
@@ -294,7 +307,7 @@ final class Offers {
                         p.build.weapon().level++;
                         p.setWeapon(p.build.weapon());
                     } else p.healPercent(.4f);
-                    p.run.world().playSoundAtEntity(p.entity(), "random.levelup", .5f, 1.6f);
+                    Cue.BOUGHT.on(p.entity());
                     p.open(shop(p, room));
                 }
             };
@@ -464,7 +477,7 @@ final class Offers {
 
     private static void forged(RunPlayer p, Room room, Weapon w) {
         p.setWeapon(w);
-        p.run.world().playSoundAtEntity(p.entity(), "random.anvil_use", .7f, 1.1f);
+        Cue.FORGED.on(p.entity());
         p.open(forge(p, room));
     }
 

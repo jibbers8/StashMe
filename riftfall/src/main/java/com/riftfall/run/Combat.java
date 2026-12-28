@@ -1,11 +1,13 @@
 package com.riftfall.run;
 
+import com.riftfall.core.Ability;
 import com.riftfall.core.Boons;
 import com.riftfall.core.Fx;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
+import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftBolt;
 import com.riftfall.entity.EntityRiftMob;
@@ -99,8 +101,15 @@ public final class Combat {
 
     public static void boltHit(Run run, RunPlayer p, EntityRiftMob m, EntityRiftBolt b) {
         if (p == null || !p.present()) return;
-        if (b.ability) abilityHit(run, p, m, b.damage);
-        else weaponHit(run, p, m, b.damage, p.build.weapon().type.proc());
+        // Back along the way it came, which is the side it went in on.
+        double x = b.posX - b.motionX, y = b.posY, z = b.posZ - b.motionZ;
+        if (b.ability) abilityHit(run, p, m, b.damage, b.style == EntityRiftBolt.Style.FIREBALL ? Ability.FIREBALL : Ability.VOLLEY);
+        else {
+            WeaponType t = p.build.weapon().type;
+            boolean full = b.style == EntityRiftBolt.Style.ARROW && b.damage > p.build.weapon().damage() * 1.3f, sweet = b.style == EntityRiftBolt.Style.ARROW && b.bulk > 1.2f;
+            int f = weaponHit(run, p, m, b.damage, t.proc());
+            Contact.on(p, m, x, y, z, b.style == EntityRiftBolt.Style.AXE ? .6f : sweet ? .9f : full ? .75f : b.style == EntityRiftBolt.Style.STAR ? .25f : .45f, t.ordinal(), f | Fx.FAR | (sweet ? Fx.TRUE : 0));
+        }
         if (b.style == EntityRiftBolt.Style.FROST) chill(run, p, m, 2);
     }
 
@@ -121,14 +130,14 @@ public final class Combat {
         }
         for (EntityRiftMob m : within(run, b.posX, b.posZ, r)) {
             if (m == direct) continue;
-            if (b.ability) abilityHit(run, p, m, b.damage * .8f);
+            if (b.ability) abilityHit(run, p, m, b.damage * .8f, Ability.FIREBALL);
             else deal(run, p, m, b.damage * .5f * (1 + p.build.stat(Stat.DAMAGE)), Run.N_NORMAL);
         }
     }
 
-    /** proc scales every on-hit chance, so that slow weapons light as many fires as quick ones. */
-    static void weaponHit(final Run run, final RunPlayer p, final EntityRiftMob mob, float base, float proc) {
-        if (!alive(mob)) return;
+    /** proc scales every on-hit chance, so that slow weapons light as many fires as quick ones. Says how it went, in the flags of Fx. */
+    static int weaponHit(final Run run, final RunPlayer p, final EntityRiftMob mob, float base, float proc) {
+        if (!alive(mob)) return 0;
         EntityPlayerMP e = p.entity();
         p.hitCount++;
         float amount = base * bonus(p, mob) * p.fx.strike(); // hook: Effects
@@ -171,10 +180,11 @@ public final class Combat {
             });
         if (mob.frozenTicks > 0 && p.build.owns("glacier")) p.addShield(Math.min(1, proc), e.getMaxHealth() / 2);
         p.fx.weaponHit(mob, crit, proc); // hook: Effects
+        return (crit ? Fx.CRIT : 0) | (alive(mob) ? 0 : Fx.KILL);
     }
 
     /** damage is already in absolute terms; callers scale it from {@link #power}. */
-    static void abilityHit(Run run, RunPlayer p, EntityRiftMob mob, float damage) {
+    static void abilityHit(Run run, RunPlayer p, EntityRiftMob mob, float damage, Ability by) {
         if (!alive(mob)) return;
         float amount = damage * (bonus(p, mob) + p.build.stat(Stat.ABILITY_DAMAGE));
         boolean crit = rollCrit(p, mob);
@@ -182,6 +192,7 @@ public final class Combat {
         deal(run, p, mob, amount, crit ? Run.N_CRIT : Run.N_NORMAL);
         if (p.build.owns("pyre_heart")) burn(run, p, mob, Math.round(p.build.value("pyre_heart")), amount);
         onHit(run, p, mob, amount, crit, 1);
+        Contact.skill(p, mob, by, MathHelper.clamp_float(damage / (power(p) * 4), .3f, 1), (crit ? Fx.CRIT : 0) | (alive(mob) ? 0 : Fx.KILL));
     }
 
     /** Baseline for abilities and status effects: they scale with the weapon in hand. */
@@ -249,11 +260,16 @@ public final class Combat {
     // ---- the one place enemies lose health
 
     static float deal(Run run, RunPlayer p, EntityRiftMob m, float amount, int style) {
+        return deal(run, p, m, amount, style, false);
+    }
+
+    /** quiet is for what goes on hurting long after the blow. */
+    static float deal(Run run, RunPlayer p, EntityRiftMob m, float amount, int style, boolean quiet) {
         if (!alive(m) || amount <= 0) return 0;
         if (m.hexTicks > 0) amount *= 1.25f;
         if (m.frozenTicks > 0 && p != null && p.build.owns("permafrost")) amount *= 1.15f;
         float max = m.getMaxHealth();
-        float lost = m.hurtDirect(p == null ? null : p.online(), amount);
+        float lost = m.hurtDirect(p == null ? null : p.online(), amount, quiet);
         run.number(m.posX + (RAND.nextDouble() - .5) * m.width, m.posY + m.height + .2, m.posZ + (RAND.nextDouble() - .5) * m.width,
                 lost > 0 ? m.kind.boss() ? lost : amount : 0, lost > 0 ? style : Run.N_BLOCKED);
         if (p == null) return lost;
@@ -282,7 +298,7 @@ public final class Combat {
         RunPlayer p = m.burnOwner;
         if (p == null || !p.present()) return;
         float d = p.fx.burnDamage(m); // hook: Effects
-        p.fx.burned(deal(run, p, m, d, Run.N_BURN)); // hook: Effects
+        p.fx.burned(deal(run, p, m, d, Run.N_BURN, true)); // hook: Effects
         if (p.fx.holdsBurn(m)) m.burnTicks += 10; // hook: Effects
         if (p.build.owns("wildfire") && m.ticksExisted % 20 < 10)
             for (int i = 0; i < 2 && m.burnStacks > 0; i++) {
@@ -307,7 +323,7 @@ public final class Combat {
 
     public static void bleedTick(Run run, EntityRiftMob m) {
         RunPlayer p = m.bleedOwner;
-        if (p != null && p.present()) deal(run, p, m, power(p) * .11f * m.bleedStacks * (1 + p.build.stat(Stat.BLEED_DAMAGE)), Run.N_BLEED);
+        if (p != null && p.present()) deal(run, p, m, power(p) * .11f * m.bleedStacks * (1 + p.build.stat(Stat.BLEED_DAMAGE)), Run.N_BLEED, true);
     }
 
     static void chill(Run run, RunPlayer p, EntityRiftMob m, int stacks) {
@@ -329,7 +345,7 @@ public final class Combat {
         m.chillStacks = 0;
         m.frozenTicks = Math.round((m.kind.boss() ? 14 : 45 * (1 + p.build.stat(Stat.FREEZE_TIME))) * share);
         p.fx.froze(m); // hook: Effects
-        run.world().playSoundAtEntity(m, "dig.glass", 1f, 1.4f);
+        if (run.voice(3)) Cue.FROZE.on(m);
         run.world().spawnParticle(EnumParticleTypes.SNOWBALL, m.posX, m.posY + m.height / 2, m.posZ, 20, .4, .5, .4, .1);
     }
 
@@ -346,7 +362,7 @@ public final class Combat {
         seen.add(from.getEntityId());
         EntityRiftMob cur = from;
         boolean again = p.build.owns("arc_reach");
-        run.world().playSoundAtEntity(from, "fireworks.blast", .7f, 1.8f);
+        if (run.voice(3)) Cue.CHAIN.on(from);
         arc(run, p, cur, damage);
         for (int i = 0; i < jumps; i++) {
             EntityRiftMob next = nearestMob(run, cur.posX, cur.posY, cur.posZ, 7 * area(p), seen);
@@ -381,6 +397,7 @@ public final class Combat {
             if (RAND.nextFloat() < p.build.value("stormlord")) p.cooldown[RAND.nextInt(2)] = 0;
         }
         deal(run, p, m, d, style);
+        Contact.on(p, m, m.posX, m.posY + m.height * .6, m.posZ, .3f, Fx.SKILLS + Ability.CHAIN_LIGHTNING.ordinal(), Fx.FAR | (alive(m) ? 0 : Fx.KILL));
         if (p.build.owns("plasma")) burn(run, p, m, 1, d);
         p.fx.arced(m, d); // hook: Effects
     }
@@ -401,7 +418,9 @@ public final class Combat {
 
         float gold = m.kind.boss() ? 70 : (m.kind.cost * 1.7f + .6f) * (m.elite() ? 3 : 1);
         int orbs = m.kind.boss() ? 14 : m.elite() ? 5 : 1;
-        for (int i = 0; i < orbs; i++) run.world().spawnEntityInWorld(new EntityRiftOrb(run.world(), run, m.posX, m.posY + m.height / 2, m.posZ, gold / orbs, false));
+        if (f != null) f.fallen = m;
+        // What a boss had on it comes out when it comes apart, see Run.felled.
+        if (!m.kind.boss()) for (int i = 0; i < orbs; i++) run.world().spawnEntityInWorld(new EntityRiftOrb(run.world(), run, m.posX, m.posY + m.height / 2, m.posZ, gold / orbs, false));
         if (RAND.nextFloat() < (m.elite() ? .5f : .055f))
             run.world().spawnEntityInWorld(new EntityRiftOrb(run.world(), run, m.posX, m.posY + m.height / 2, m.posZ, 2 + run.floor() * .3f, true));
 
@@ -420,7 +439,7 @@ public final class Combat {
             for (EntityRiftMob o : within(run, m.posX, m.posZ, 3 * area(p))) deal(run, p, o, m.getMaxHealth() * p.build.value("combustion"), Run.N_BURN);
         }
         if ((m.frozenTicks > 0 || m.chillStacks >= 2) && p.build.owns("shatter")) {
-            run.world().playSoundAtEntity(m, "dig.glass", 1.5f, .6f);
+            Cue.SHATTER.on(m);
             run.world().spawnParticle(EnumParticleTypes.SNOWBALL, m.posX, m.posY + 1, m.posZ, 50, 1.2, .8, 1.2, .2);
             for (EntityRiftMob o : within(run, m.posX, m.posZ, 3 * area(p))) {
                 deal(run, p, o, m.getMaxHealth() * p.build.value("shatter"), Run.N_NORMAL);
@@ -478,6 +497,14 @@ public final class Combat {
         return amount;
     }
 
+    private static void again(Run run, RunPlayer p, int color) {
+        EntityPlayerMP e = p.entity();
+        Show.on(run, Fx.AGAIN, e).color(color).ticks(24).send();
+        Show.ground(run, Fx.RING, e.posX, e.posZ).size(4.5, 1).ticks(14).color(color).send();
+        run.world().playSoundAtEntity(e, "riftfall:inhale", 1f, 1.25f);
+        run.world().playSoundAtEntity(e, "riftfall:grow", .8f, 1.2f);
+    }
+
     /** Lethal damage. Tries every way out before giving up; returns true if the player is still on their feet. */
     static boolean cheatDeath(Run run, RunPlayer p) {
         EntityPlayerMP e = p.entity();
@@ -485,17 +512,22 @@ public final class Combat {
             p.undyingUsed = true;
             p.undying = Math.round(p.build.value("undying_rage") * 20);
             e.setHealth(1);
+            again(run, p, 0xC23B3B);
             run.title(p, Boons.get("undying_rage").name, "", 0xC23B3B);
             return true;
         }
         if (p.build.owns("phoenix_down") && !p.phoenixUsed) {
             p.phoenixUsed = true;
             p.getUp(p.build.value("phoenix_down"));
-            run.explosion(e.posX, e.posY + 1, e.posZ);
+            // Not an explosion like any other: this one has somebody standing in the middle of it, who would see nothing else.
+            Cue.BLAST.at(run.world(), e.posX, e.posY + 1, e.posZ);
+            Show.ground(run, Fx.RING, e.posX, e.posZ).size(6, 1.4).ticks(18).color(0xF0A030).send();
+            Show.at(run, Fx.BURST, e.posX, e.posY + .2, e.posZ).size(.5, 0).color(0xF0A030).ticks(20).send();
             for (EntityRiftMob m : within(run, e.posX, e.posZ, 6)) {
                 deal(run, p, m, power(p) * 4, Run.N_BURN);
                 burn(run, p, m, 5, 0);
             }
+            again(run, p, 0xE8743B);
             run.title(p, Boons.get("phoenix_down").name, "", 0xE8743B);
             return true;
         }
@@ -503,12 +535,14 @@ public final class Combat {
             p.build.removeRelic("phylactery");
             p.changed();
             p.getUp(1);
+            again(run, p, 0xF0CF8A);
             run.title(p, Relics.get("phylactery").name, "You got the message. There are no others.", 0xF0CF8A);
             return true;
         }
         if (p.revives > 0) {
             p.revives--;
             p.getUp(.5f);
+            again(run, p, 0x8FC2AE);
             run.title(p, "Spare Bulb", p.revives == 0 ? "That was the last one." : p.revives + " left", 0x8FC2AE);
             return true;
         }

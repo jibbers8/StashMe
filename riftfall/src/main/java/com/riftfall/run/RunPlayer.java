@@ -8,7 +8,11 @@ import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Fx;
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Unlock;
@@ -95,6 +99,8 @@ public final class RunPlayer {
     float revive;
 
     // Counters
+    /** What of theirs has landed this tick, see Contact. */
+    int contacts, contactAt = -1;
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
     float damageDone;
@@ -212,11 +218,15 @@ public final class RunPlayer {
         float before = p.getMaxHealth();
         apply(p.getEntityAttribute(SharedMonsterAttributes.maxHealth), HEALTH_ID, build.maxHealth() - 20, 0);
         apply(p.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SPEED_ID, speedBonus(), 2);
-        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") ? 1 : 0, 0);
+        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") || arms.braced() ? 1 : 0, 0);
         float after = p.getMaxHealth();
         // Gaining max health also grants the health itself; losing it only clamps.
         if (after > before && !downed) rawHeal(after - before);
         else if (p.getHealth() > after) p.setHealth(after);
+    }
+
+    void brace() {
+        apply(entity().getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, 1, 0);
     }
 
     private static void apply(IAttributeInstance a, UUID id, double amount, int op) {
@@ -304,6 +314,17 @@ public final class RunPlayer {
         if (tempest > 0) return;
         ult = Math.min(100, ult + percent * (1 + build.stat(Stat.ULT_CHARGE)));
     }
+
+    /** Coins in a row climb a scale, so that a pile of them is a tune and not a rattle. */
+    void coin() {
+        streak = run.time - coinAt > 12 ? 0 : Math.min(streak + 1, SCALE.length - 1);
+        coinAt = run.time;
+        EntityPlayerMP p = entity();
+        run.world().playSoundAtEntity(p, Riftfall.ID + ":coin", .3f, SCALE[streak]);
+    }
+
+    private static final float[] SCALE = {.75f, .842f, .944f, 1.122f, 1.26f, 1.5f, 1.682f, 1.888f};
+    int streak, coinAt = -99;
 
     int maxDashes() {
         return 1 + Math.round(build.stat(Stat.DASH_CHARGES));
@@ -398,11 +419,56 @@ public final class RunPlayer {
         if (c == null || !c.on) return;
         choice = null;
         c.action.run();
-        if (choice == null) Net.send(online(), Net.CLOSE, null);
+        if (choice != null) return;
+        Net.send(online(), Net.CLOSE, null);
+        if (moreAt > run.time) return;
+        run.later(12, new Runnable() {
+            @Override
+            public void run() {
+                bloom();
+            }
+        });
     }
 
     void dismiss(int id) {
-        if (choice != null && choice.id == id && choice.closable) choice = null;
+        if (choice == null || choice.id != id || !choice.closable) return;
+        choice = null;
+        bloom();
+    }
+
+    // ---- a new graft, once the player is back to look at it
+
+    private int rootColor, rootRarity = -1, rootRelic;
+    private float rootPitch;
+    /** When the next of several choices comes up. Until then this is not over. */
+    int moreAt = -1;
+
+    /** Of several taken one after another, the best is the one that shows. */
+    private void root(int color, Rarity r, int relic, float pitch) {
+        if (r.ordinal() < rootRarity) return;
+        rootColor = color;
+        rootRarity = r.ordinal();
+        rootRelic = relic;
+        rootPitch = pitch;
+    }
+
+    void bloom() {
+        if (rootRarity < 0 || choice != null) return;
+        final EntityPlayerMP e = online();
+        final int rare = rootRarity;
+        final float pitch = rootPitch;
+        rootRarity = -1;
+        if (e == null) return;
+        Show.on(run, Fx.GRAFT, e).size(rare, rootRelic).ticks(18).color(rootColor).send();
+        run.world().playSoundAtEntity(e, "riftfall:chime", .8f, pitch);
+        run.world().playSoundAtEntity(e, "riftfall:stem", .5f, 1.1f);
+        run.later(8, new Runnable() {
+            @Override
+            public void run() {
+                run.world().playSoundAtEntity(e, "riftfall:chime", .6f, pitch * 2);
+            }
+        });
+        if (rare >= Rarity.EPIC.ordinal()) Show.ground(run, Fx.RING, e.posX, e.posZ).size(2.8, .7).ticks(12).color(rootColor).send();
     }
 
     void gainBoon(String id) {
@@ -411,12 +477,19 @@ public final class RunPlayer {
         if (before < Boons.FOLLOWED && build.followed() >= Boons.FOLLOWED) run.title(this, "", "Three systems have taken. The rest will leave you alone.", City.VOICE);
         discover(id, true);
         changed();
+        Boon b = Boons.get(id);
+        if (b != null) root(b.patron == null ? b.rarity.color : b.patron.color, b.rarity, 0, b.patron == null ? 1 : b.patron.pitch);
     }
 
     void gainRelic(String id) {
         build.addRelic(id);
         discover(id, false);
         changed();
+        int i = 1;
+        for (Relic r : Relics.all()) {
+            if (r.id.equals(id)) root(r.rarity.color, r.rarity, i, 1);
+            i++;
+        }
     }
 
     private void discover(String id, boolean boon) {

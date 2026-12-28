@@ -132,6 +132,7 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
         if (wall != null) {
             setPosition(end.xCoord, end.yCoord, end.zCoord);
             burst(null);
+            if (style == Style.ARROW && !hostile() && run.voice(3)) com.riftfall.run.Cue.THUNK.on(this);
             setDead();
             return;
         }
@@ -200,7 +201,7 @@ public class EntityRiftBolt extends Entity implements IEntityAdditionalSpawnData
             }
             if (t.build.has("mirror_shard") && rand.nextFloat() < .35f) {
                 reflect(t);
-                worldObj.playSoundAtEntity(t.entity(), "random.orb", 1f, 2f);
+                com.riftfall.run.Cue.MIRROR.on(t.entity());
                 return;
             }
             t.entity().hurtResistantTime = Math.min(t.entity().hurtResistantTime, 10);

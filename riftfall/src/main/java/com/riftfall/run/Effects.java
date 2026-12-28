@@ -112,7 +112,7 @@ final class Effects {
         m.burnStacks /= 2;
         if (m.burnStacks == 0) m.burnTicks = 0;
         run.world().spawnParticle(EnumParticleTypes.LAVA, m.posX, m.posY + m.height * .6, m.posZ, 12, .3, .4, .3, 0);
-        run.world().playSoundAtEntity(m, "random.fizz", .7f, 1.3f);
+        Cue.FLARE.on(m);
         burned(Combat.deal(run, p, m, left, Run.N_BURN));
     }
 

@@ -37,6 +37,8 @@ public final class ClientState {
 
     static String titleA = "", titleB = "";
     static int titleColor, titleTick = -1000;
+    /** Out of the way, near the bottom, for when there is something to look at. */
+    static boolean titleLow;
 
     private static int received;
 
@@ -103,6 +105,7 @@ public final class ClientState {
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");
+                titleLow = t.getBoolean("low");
                 titleTick = tick;
                 break;
             case Net.SUMMARY:
