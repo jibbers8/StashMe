@@ -171,15 +171,15 @@ final class Cistern extends Grown {
             Prop c = to(at(Sort.COLUMN, u, f, v, i < 2 ? 1 : -1, 0, 1), u, SPRING, v);
             c.dead = stump;
             for (int y = f; y < (stump ? f + 3 : SPRING); y++) put(u, y, v, RoomPlan.BARRIER);
-            for (int y = SPRING; y < 7; y++) put(u, y, v, GROWTH);
+            for (int y = stump ? 6 : SPRING; y < 7; y++) put(u, y, v, GROWTH);
             // Up from the head of it and over, to meet what comes from the next.
             for (int q = 0; q < 4; q++) {
                 int su = q % 2 * 2 - 1, sv = q / 2 * 2 - 1;
                 if (shaft(u + su * 3, v + sv * 3) < 6 || rand.nextInt(9) == 0) continue;
                 List<double[]> w = new ArrayList<double[]>();
                 double fat = .8 + rand.nextDouble() * .5;
-                w.add(new double[]{u + su * .62, 1.4 - rand.nextDouble(), v + sv * .62, .10 * fat});
-                w.add(new double[]{u + su * .60, 3.2, v + sv * .60, .17 * fat});
+                w.add(new double[]{u + su * .62, (stump ? 3.9 : 1.4) - rand.nextDouble(), v + sv * .62, .10 * fat});
+                w.add(new double[]{u + su * .60, stump ? 4.2 : 3.2, v + sv * .60, .17 * fat});
                 w.add(new double[]{u + su * .85, 4.7, v + sv * .85, .24 * fat});
                 w.add(new double[]{u + su * 1.75, 6.55, v + sv * 1.75, .24 * fat});
                 w.add(new double[]{u + su * 2.95, 7.55, v + sv * 2.95, .19 * fat});
@@ -239,7 +239,7 @@ final class Cistern extends Grown {
         // Over the edge of the roof, and straight down past it.
         int n = 2 + rand.nextInt(2);
         for (int k = 0; k < n; k++) {
-            double a = Math.atan2(-dv, -du) + (k - .8) * 1.55 + rand.nextDouble() * .5, r = 4.7;
+            double a = Math.atan2(-dv, -du) + (k == 0 ? 1.3 : k == 1 ? -1.35 : 2.9) + rand.nextDouble() * .3, r = 4.7;
             double u = du + Math.cos(a) * r, v = dv + Math.sin(a) * r;
             to(at(Sort.FALL, u, 8.6 + k * .7, v, -Math.cos(a), -Math.sin(a), 1.3 + (k == 0 ? 1.5 : rand.nextDouble() * .6)), u, BED + .16, v);
         }
@@ -305,7 +305,7 @@ final class Cistern extends Grown {
 
     private void lights() {
         // Drains, or lamps under the water, or something with its eyes open.
-        int[][] dim = {{0, -13, 13}, {0, 3, 13}, {-fell * 9, 0, 13}, {fell * 11, 2, 13}, {0, 12, 13}, {-drinks * 9, -9, 12}, {-13, 10, 12}, {13, 10, 12}};
+        int[][] dim = {{0, -13, 15}, {0, 3, 15}, {-fell * 9, 0, 15}, {fell * 11, 2, 15}, {0, 12, 15}, {-drinks * 9, -9, 14}, {-13, 10, 14}, {13, 10, 14}};
         for (int[] d : dim) lit(d[0], 4, d[1], d[2]);
         double[][] spots = {{-drinks * 8, -8}, {-fell * 4, 1 - 8}, {fell * 8, 4.6}, {-fell * 4, 6}, {-fell * 13, -9}, {drinks * 14, -13}};
         for (int k = 0; k < spots.length; k++) {

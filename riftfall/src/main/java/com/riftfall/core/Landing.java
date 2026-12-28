@@ -100,7 +100,7 @@ final class Landing extends Grown {
     private void lift() {
         for (int u = -8; u <= 0; u++) for (int v = -8; v <= 0; v++) if (car(u, v) && room(u, v)) for (int y = 0; y < 5; y++) put(u, y, v, RoomPlan.BARRIER);
         at(Sort.LIFT, -6.05, 0, -6.05, 1, 1, 1).words = "THIS IS AS UP|AS IT GETS";
-        lit(-4, 2, -5, 11);
+        lit(-4, 3, -4, 14);
         // The cable. It has been let go of at the top, and has made other arrangements.
         List<double[]> w = new ArrayList<double[]>();
         w.add(new double[]{-6.4, 21, -6.4, .30});
@@ -167,7 +167,8 @@ final class Landing extends Grown {
         for (int u = -2; u <= 1; u++) for (int v = -2; v <= 1; v++) p.keep(u, v);
         at(Sort.MAT, -.7, 0, -.7, -1, -1, 1).words = pick("STAY", "WIPE FEET", "SIT", "OURS NOW");
         at(Sort.SKYLIGHT, hole + .6, 0, hole + .6, 0, 1, 2.4);
-        lit(4, 3, 4, 14);
+        lit(3, 4, 3, 15);
+        lit(0, 5, 0, 13);
     }
 
     private String pick(String... s) {
@@ -180,7 +181,8 @@ final class Landing extends Grown {
         Prop d = at(Sort.DIRECTORY, s * 6.15, 2.75, -s * 6.15, -s, s, 1);
         d.words = "1 SUN TERRACES|2 RESIDENCES|3 FOOD HALL|4 THE LINE|5 THE PARK|6 THE HIVE|7 THE NURSERY|8 THE WORKS|9 PLEASE DON'T";
         stood(Sort.PLANTER, s, 7, -3, -1, 0);
-        lit(s > 0 ? 6 : -5, 3, s > 0 ? -5 : 6, 9);
+        lit(s > 0 ? 6 : -5, 3, s > 0 ? -5 : 6, 13);
+        lit(s > 0 ? -5 : 6, 3, s > 0 ? 6 : -5, 12);
         stood(Sort.LUGGAGE, -s, 5, -6, -1, 1);
         stood(Sort.LUGGAGE, -s, 7, -5, -1, .4);
         stood(Sort.BENCH, -s, 7, -3, -1, 0);
@@ -192,7 +194,7 @@ final class Landing extends Grown {
                 if (!l.dead) lit(k < 0 ? -6 : -3, 3, k < 0 ? -3 : -6, 10);
             }
         }
-        at(Sort.PLACARD, s > 0 ? -4.2 : 8.5, 2.4, s > 0 ? 8.5 : -4.2, s > 0 ? 0 : -1, s > 0 ? -1 : 0, 1).words = pick("YOUR LUGGAGE|HAS SETTLED IN", "PLEASE LEAVE|YOUR THINGS|YOU WILL NOT|WANT THEM", "VISITING TIME|ALL OF IT");
+        at(Sort.PLACARD, -s * 5.55, 3.1, s * 5.55, s, -s, .8).words = pick("YOUR LUGGAGE|HAS SETTLED IN", "PLEASE LEAVE|YOUR THINGS|YOU WILL NOT|WANT THEM", "VISITING TIME|ALL OF IT");
         at(Sort.SHUTTER, s > 0 ? 8.5 : -6.5, 6.6, s > 0 ? -5.4 : 8.5, s > 0 ? -1 : 0, s > 0 ? 0 : -1, .8);
     }
 

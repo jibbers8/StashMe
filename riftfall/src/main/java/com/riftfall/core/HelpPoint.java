@@ -88,7 +88,8 @@ final class HelpPoint extends Grown {
         int hu = (int) Math.round(-tu * 1.6), hv = (int) Math.round(-tv * 1.6);
         for (int u = -1; u <= 1; u++) for (int v = -1; v <= 1; v++) if (Math.abs(u) + Math.abs(v) < 2) for (int y = 12; y < 26; y++) put(hu + u, y, hv + v, RoomPlan.AIR);
         at(Sort.SKYLIGHT, hu, 0, hv, 0, 1, 1.5);
-        lit(0, 4, -tv, 14);
+        lit(0, 4, -tv, 15);
+        lit(tu * 2, 4, tv, 14);
         lit(-tu * 4, 5, -tv * 3, 11);
         lit(hu, 9, hv, 14);
     }
@@ -115,16 +116,17 @@ final class HelpPoint extends Grown {
             double a = k * 1.047 + rand.nextDouble() * .5, l = 1.6 + rand.nextDouble() * 1.7;
             root(u + Math.cos(a) * .3, v + Math.sin(a) * .3, u + Math.cos(a) * l, v + Math.sin(a) * l, .24, k == 0);
         }
-        double[][] ends = new double[6][];
-        for (int k = 0; k < 6; k++) {
-            // Boughs, each going out over the room and hanging something down in it.
-            double a = Math.atan2(-v, -u) + (k - 2.5) * .62, l = k % 2 == 0 ? 2.9 + rand.nextDouble() * .5 : 4.6 + rand.nextDouble() * 1.2, y = 5.0 + k % 3 * .5;
-            double bu = u + lu * 1.2, bv = v + lv * 1.2, eu = u + Math.cos(a) * l, ev = v + Math.sin(a) * l;
-            double most = Math.hypot(eu, ev);
-            if (most > 7) {
-                eu *= 7 / most;
-                ev *= 7 / most;
+        for (int k = 0; k < 8; k++) {
+            // Boughs, each going out over the room and hanging something down in it, two to a corner and none in the way of a door.
+            int su = k % 2 * 2 - 1, sv = k / 2 % 2 * 2 - 1;
+            boolean out = k > 3;
+            double eu = su * (out ? 4.4 + rand.nextDouble() * .7 : 1.9 + rand.nextDouble() * .5), ev = sv * (out ? 3.0 + rand.nextDouble() * .8 : 2.3 + rand.nextDouble() * .7);
+            if (k % 3 == 0) {
+                double was = eu;
+                eu = su * Math.abs(ev);
+                ev = sv * Math.abs(was);
             }
+            double bu = u + lu * 1.2, bv = v + lv * 1.2, y = 5.0 + k % 3 * .5;
             y = Math.min(y, horn((int) Math.round(eu), (int) Math.round(ev)) - .15);
             List<double[]> w = new ArrayList<double[]>();
             w.add(new double[]{bu, 4.4 + k * .12, bv, .20});
@@ -134,15 +136,10 @@ final class HelpPoint extends Grown {
             double[][] path = curve(16, w);
             grown(Sort.LIMB, path);
             if (k == 1 || k == 4) vessel(path, 0, 0, 99);
-            ends[k] = new double[]{eu, y, ev};
             hang(eu, y, ev);
-            if (k % 2 == 1) {
-                double[] m = path[8];
-                hang(m[0], m[1] - .05, m[2]);
-            }
         }
         // The one that is for you.
-        hang(-tu * .75, horn(-tu, -tv) - .1, -tv * .75);
+        hang(-tu * 1.7, horn(-tu * 2, -tv * 2) - .1, -tv * 1.7);
         // What used to be the lines.
         for (int k = 0; k < 7; k++) {
             double a = k * .8976 + ph;
@@ -152,7 +149,6 @@ final class HelpPoint extends Grown {
 
     private void hang(double u, double y, double v) {
         double low = 1.45 + rand.nextDouble() * .5;
-        if (Math.abs(u) < 2.2 && Math.abs(v) > 3 || Math.abs(v) < 2.2 && Math.abs(u) > 3) low = 2.5;
         to(at(Sort.HANDSET, u, y, v, -u - .01, -v, 1), u, Math.min(y - .8, low), v);
     }
 
@@ -160,18 +156,19 @@ final class HelpPoint extends Grown {
         int k = 0, empty = rand.nextInt(3);
         for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) {
             boolean lamp = s == tu && t == tv;
-            at(Sort.TANNOY, s * 7.35, 4.1, t * 7.35, -s, -t, .9 + rand.nextDouble() * .25);
+            at(Sort.TANNOY, s * 7.35, 4.1, t * 7.35, -s, -t, .75 + rand.nextDouble() * .2);
             if (lamp) {
                 at(Sort.PLACARD, s * 7.3, 1.9, t * 7.3, -s, -t, .62).words = pick("PRESS 1|FOR HELP|PRESS 2|FOR MORE HELP|PRESS 3|TO BE HELPED", "YOUR CALL IS|IMPORTANT.|TO WHOM?", "HOLD THE LINE.|IT LIKES|TO BE HELD");
-                lit(s * 6, 2, t * 6, 9);
+                lit(s * 6, 3, t * 6, 14);
                 continue;
             }
-            Prop q = at(Sort.ON_HOLD, s * 6.2, 0, t * 6.2, -s, -t, 1);
+            Prop q = at(Sort.ON_HOLD, s * 5.9, 0, t * 5.9, -s, -t, 1);
             // The chair is kept for whoever is next.
             q.dead = k == empty;
             for (int y = 0; y < 2; y++) put(s * 6, y, t * 6, RoomPlan.BARRIER);
             at(Sort.PLACARD, s * 7.3, 2.75, t * 7.3, -s, -t, .5).words = q.dead ? "NEXT" : pick("1ST|IN THE QUEUE", "2ND|IN THE QUEUE", "ALMOST|THERE", "STILL 1ST", "NOT LONG|NOW");
-            if (k++ != 1) lit(s * 5, 3, t * 5, 10);
+            k++;
+            lit(s * 6, 3, t * 6, 14);
         }
     }
 

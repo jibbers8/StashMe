@@ -40,7 +40,7 @@ final class Fountain extends Grown {
             double r = Math.hypot(u, v);
             if (r > 10.4 && !way(u, v)) continue;
             p.cell(u, v, pool(u, v) ? -1 : 0);
-            p.skin(u, v, pool(u, v) ? METAL : bed(u, v) ? MOSS : r < 2.4 ? PATH : way(u, v) ? GROUND : green(u, 0, v) > .52 ? MOSS : GROUND);
+            p.skin(u, v, pool(u, v) ? METAL : bed(u, v) ? MOSS : r < 2.4 ? PATH : way(u, v) ? green(u, 5, v) > .60 ? OVER : PATH : green(u, 0, v) > .40 ? MOSS : OVER);
             if (pool(u, v) && Math.abs(u) == 4 && Math.abs(v) == 4) p.step(u, v);
             p.top(u, v, 99);
         }
@@ -125,6 +125,7 @@ final class Fountain extends Grown {
             put(u, -1, v, RoomPlan.SHALLOW);
             if (rand.nextInt(4) == 0) at(Sort.LILY, u + rand.nextDouble() * .4 - .2, -.83, v + rand.nextDouble() * .4 - .2, Math.cos(u), Math.sin(u), .8);
         }
+        for (int u = -3; u <= 3; u += 6) for (int v = -3; v <= 3; v += 6) lit(u, 0, v, 15);
         // Three cups, one emptying into the next, and the last of them into yours.
         double turn = Math.PI / 4 + rand.nextInt(4) * Math.PI / 2, c = Math.cos(turn), s = Math.sin(turn);
         at(Sort.POURER, 0, 0, 0, c, s, 1);

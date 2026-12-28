@@ -52,6 +52,7 @@ vec3 pool(vec3 rel, float below) {
         vec2 d = q.xz - uDeep[i].xy;
         k += uDeep[i].z * exp(-dot(d, d) * 0.022);
     }
+    k = min(k, 0.8);
     float up = max(q.y, 0.0), t = floor(uPoolTime * 10.0) / 10.0;
     q = (floor(q * 16.0) + 0.5) / 16.0;
     float net = step(0.72, web(q.xz + q.y * vec2(0.55, 0.45), t));

@@ -335,11 +335,11 @@ final class Tank {
 
     /** A hole for a finger, if anybody has one that size. */
     private static void finger(Geo g, String n) {
-        g.skin(COPPER, 0).lathe(new double[][]{{1.02, 0}, {1.0, .06}, {.86, .06}, {.84, .02}}, 12);
-        g.skin(DARK, 0).lathe(new double[][]{{.86, .025}, {.01, .025}}, 12);
-        g.at().move(0, .035, 0).x(-Math.PI / 2);
+        g.skin(COPPER, 0).lathe(new double[][]{{.90, 0}, {.88, .15}, {.72, .15}, {.70, .08}}, 10);
+        g.skin(DARK, 0).lathe(new double[][]{{.72, .10}, {.01, .10}}, 10);
+        g.at().move(0, .19, 0).x(-Math.PI / 2);
         g.skin(SKIN, 0xFFD080).glow(.85);
-        Lettering.line(g, n, 0, -.44, 0, 2 / 16.);
+        Lettering.line(g, n, 0, -.38, 0, 1.75 / 16);
     }
 
     private static final int[] FLAGS = {0xC8C4A8, 0xA88C54, 0x7E9C8C, 0xC8C4A8, 0xB87858};
@@ -374,7 +374,7 @@ final class Tank {
         }
         g.bend(0, 0);
         if (words == null) return;
-        double pixel = Math.min(1.5 / 16, (l - 1.6) / Lettering.wide(words)), at = l / 2 - Lettering.wide(words) * pixel / 2;
+        double pixel = Math.min(1.5 / 16, (l - 3.2) / Lettering.wide(words)), at = l / 2 - Lettering.wide(words) * pixel / 2;
         g.skin(SKIN, 0x6E2C26);
         for (int i = 0; i < words.length(); i++) {
             String c = words.substring(i, i + 1);
@@ -591,7 +591,7 @@ final class Tank {
         }
         // What it is for, down the front of it, for anybody who cannot see the point of it.
         g.push();
-        g.at().move(0, 2.45, .62);
+        g.at().move(0, 2.35, .98).x(.10);
         g.skin(SLATE, 0).px(-7, -21, -4, 7, 23, 0);
         g.skin(COPPER, 0).px(-8, 23, -4, 8, 24.5, 1).px(-8, -22.5, -4, 8, -21, 1).px(-8, -21, -4, -7, 23, 1).px(7, -21, -4, 8, 23, 1);
         g.skin(SKIN, 0xFFC860).glow(1);
@@ -624,17 +624,20 @@ final class Tank {
         }
         g.push();
         g.at().move(0, .60, 0);
-        g.skin(MOSS, 0).px(-6, 0, -4, 6, 14, 4).px(-7.5, 8, -3.5, 7.5, 14, 3.5);
+        int coat = CASES[q.nextInt(4)];
+        g.skin(CLOTH, coat).px(-6, 0, -4, 6, 14, 4).px(-7.5, 8, -3.5, 7.5, 14, 3.5);
+        g.skin(MOSS, 0).px(-7.8, 11, -4.2, 2, 14.4, 4.2).px(-6.3, 0, -4.3, 6.3, 3, 4.3).px(1, 5, 3, 5, 9, 4.3);
+        g.skin(CERAMIC, 0).px(-1.5, 9, 3.6, 1.5, 14, 4.2);
         for (int s = -1; s <= 1; s += 2) g.skin(MOSS, 0).px(s * 3.2 - 2.5, 0, 3, s * 3.2 + 2.5, 5, 12).px(s * 3.2 - 2.3, -9, 8, s * 3.2 + 2.3, 1, 12.5).skin(ROOT, 0).px(s * 3.2 - 2.4, -10, 8, s * 3.2 + 2.4, -7.5, 15);
         // Asleep on the one hand; the other has the telephone.
-        g.skin(MOSS, 0).px(-10.5, 5, -2.5, -6.5, 14, 2.5);
+        g.skin(CLOTH, coat).px(-10.5, 5, -2.5, -6.5, 14, 2.5);
         g.push();
         g.at().move(-8.5 / 16, 6 / 16., 0).x(-1.25);
-        g.skin(MOSS, 0).px(-2, -8, -2, 2, 1, 2).skin(ROOT, 0).px(-1.2, -11, -1.2, 1.2, -8, 1.2);
+        g.skin(CLOTH, coat).px(-2, -8, -2, 2, 1, 2).skin(ROOT, 0).px(-1.2, -11, -1.2, 1.2, -8, 1.2);
         g.pop();
         g.push();
         g.at().move(8.5 / 16, 12 / 16., 0).x(-2.5).z(-.25);
-        g.skin(MOSS, 0).px(-2, -9, -2, 2, 2, 2).skin(ROOT, 0).px(-1.2, -11, -1.2, 1.2, -8, 1.2);
+        g.skin(CLOTH, coat).px(-2, -9, -2, 2, 2, 2).skin(ROOT, 0).px(-1.2, -11, -1.2, 1.2, -8, 1.2);
         g.pop();
         g.push();
         g.at().move(0, 15 / 16., .02).z(-.22).x(.20);
@@ -1122,17 +1125,18 @@ final class Tank {
                 g.push();
                 g.at().x(Math.PI / 2);
                 g.skin(COPPER, 0).lathe(new double[][]{{.10, -.1}, {.13, .15}, {.12, .4}}, 8);
-                g.skin(POD, 0xD8A070).lathe(new double[][]{{.12, .35}, {.18, .65}, {.32, .95}, {.60, 1.15}}, 10);
-                g.skin(GULLET, 0).lathe(new double[][]{{.03, .55}, {.14, .67}, {.28, .97}, {.57, 1.16}}, 10);
+                g.skin(SKIN, 0xE0B078).lathe(new double[][]{{.12, .35}, {.18, .65}, {.32, .95}, {.60, 1.15}}, 10);
+                g.skin(SKIN, 0xB05C40).lathe(new double[][]{{.03, .60}, {.10, .72}, {.22, 1.0}, {.56, 1.17}}, 10);
                 g.skin(COPPER, 0).lathe(new double[][]{{.60, 1.13}, {.66, 1.16}, {.60, 1.20}}, 10);
                 g.pop();
                 for (int i = 0; i < 7; i++) {
                     g.push();
                     g.at().move(0, 0, 1.12).z(i * .8976).move(0, .58, 0).x(-1.25);
-                    g.skin(PETAL, 0xE0A860).leaf(.42, .44, HEART, 2, -.4, .1);
+                    g.skin(PETAL, 0xF4C070).glow(.35).leaf(.42, .44, HEART, 2, -.4, .1);
                     g.pop();
                 }
-                g.skin(GLOW, 0).glow(.8).px(-1, -1, 9, 1, 1, 15);
+                g.skin(DARK, 0).px(-6, -6, 18.6, 6, 6, 19.8).px(-7.5, -4, 18.6, 7.5, 4, 19.8).px(-4, -7.5, 18.6, 4, 7.5, 19.8);
+                g.skin(GLOW, 0).glow(1).px(-1.5, -1.5, 19, 1.5, 1.5, 23);
             }
         };
 

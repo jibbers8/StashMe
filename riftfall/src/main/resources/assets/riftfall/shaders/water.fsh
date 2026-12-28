@@ -55,7 +55,7 @@ void main() {
         return;
     }
     float wide = vTint.b * 8.0 * 16.0, edge = min(u, wide - u), lane = dice(vec3(floor(u / 2.0), vTint.r * 255.0, 4.0));
-    float run = y / 16.0 + uTime * (5.5 + lane * 2.5), n = dice(vec3(floor(u / 2.0), floor(run * 1.6), vTint.r * 255.0)), m = dice(vec3(floor(u / 2.0), floor(run * 1.3 + lane * 7.0), 8.0));
+    float run = y / 16.0 + mod(uTime, 90.0) * (5.5 + lane * 2.5), n = dice(vec3(floor(u / 2.0), floor(run * 1.6), vTint.r * 255.0)), m = dice(vec3(floor(u / 2.0), floor(run * 1.3 + lane * 7.0), 8.0));
     // Ragged at the sides, and open where it is thin.
     if (n < 0.24 || edge < 2.0 && n < 0.62 || lane < 0.12) discard;
     vec3 c = m > 0.80 ? FOAM : n > 0.70 ? vec3(0.36, 0.50, 0.46) : n > 0.45 ? PALE : MID;
