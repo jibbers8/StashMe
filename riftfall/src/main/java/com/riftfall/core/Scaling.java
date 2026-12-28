@@ -40,7 +40,7 @@ public final class Scaling {
     }
 
     public static float mobDamage(int floor, int[] pacts) {
-        return (.8f + .085f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
+        return (.9f + .13f * floor) * (1f + .20f * pacts[Pact.FEROCITY.ordinal()]);
     }
 
     /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */

@@ -430,7 +430,7 @@ public class MobBrain {
         if (bark > 0) return;
         heard = now;
         if (!struck) return;
-        bark = 60;
+        bark = 80;
         own("mob.hum", 1.6f, .6f);
         final Shape s = Shape.circle(mob.posX, mob.posZ, 4);
         warn(s, 24, new Blow() {

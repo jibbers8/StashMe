@@ -392,17 +392,17 @@ public final class Combat {
         run.kills++;
         if (m.elite() && m.champion) run.elites++;
 
-        float gold = m.kind.boss() ? 70 : (m.kind.cost * 1.7f + .6f) * (m.elite() ? 3 : 1);
+        float gold = m.kind.boss() ? 70 : (m.kind.cost * 1.55f + .6f) * (m.elite() ? 3 : 1);
         int orbs = m.kind.boss() ? 14 : m.elite() ? 5 : 1;
         for (int i = 0; i < orbs; i++) run.world().spawnEntityInWorld(new EntityRiftOrb(run.world(), run, m.posX, m.posY + m.height / 2, m.posZ, gold / orbs, false));
-        if (RAND.nextFloat() < (m.elite() ? .5f : .055f))
+        if (RAND.nextFloat() < (m.elite() ? .5f : .05f))
             run.world().spawnEntityInWorld(new EntityRiftOrb(run.world(), run, m.posX, m.posY + m.height / 2, m.posZ, 2 + run.floor() * .3f, true));
 
         Effects.died(run, m); // hook: Effects
         if (p == null || !p.present()) return;
         p.kills++;
         p.fx.killed(m); // hook: Effects
-        p.charge(m.elite() ? 10 : 2.5f);
+        p.charge(m.elite() ? 10 : 2.2f);
         if (p.build.has("soul_jar")) for (int i = 0; i < 2; i++) p.cooldown[i] = Math.max(0, p.cooldown[i] - 10);
         if (p.build.owns("frenzy")) {
             p.frenzy = Math.min(5, p.frenzy + 1);

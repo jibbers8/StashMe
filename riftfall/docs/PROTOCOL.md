@@ -14,7 +14,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | CLOSE | empty: close the choice screen |
 | MENU | open or refresh the class screen: `shards` int, `upgrades` int[] (MetaUpgrade), `cls` string, `unlocked` bitmask (PlayerClass ordinals), `pacts` int[] (Pact), `maxHeat` int, `runs`,`wins`,`kills`,`bestFloor` ints, `members` list of {`name`, `cls`, `ready`, `leader`, `you`, `below` (in a run)}, `leader` bool, `inRun` bool, `hub` bool (the world Play keeps), `saved` {`cls`, `floor`, `time`, `worth`} only if a run is waiting there, `push` bool (refresh an open menu, do not open one), `note` string (why something was refused), `daily` string, `codexBoons` string list, `codexRelics` string list |
 | TELEGRAPH | `t` Shape.Type, `x`,`y`,`z` double (y = floor surface), `a`,`b`,`yaw` float, `ticks` int, `color` int, `own` bool (thrown by the party, so drawn faintly in `color`; everything else is drawn in the danger colour), `id` int: whose it is, if anyone's. The mark goes when they die or are stopped |
-| NUMBER | `x`,`y`,`z` float, `v` float, `c` int: 0 normal, 1 crit, 2 burn, 3 lightning, 4 bleed, 5 heal, 6 player hurt, 7 execute, 8 dodge, 9 gold, 10 blocked |
+| NUMBER | `x`,`y`,`z` float, `v` float, `c` int: 0 normal, 1 crit, 2 burn, 3 lightning, 4 bleed, 5 heal, 6 player hurt, 7 execute, 8 dodge, 9 gold, 10 blocked, 11 mostly held off by a boss that has taken as much as it can at once |
 | TITLE | `a`, `b` strings, `color` int. With `a` empty and more than 28 characters in `b`, it is drawn as an announcement by the city |
 | SUMMARY | `outcome` Scaling.Outcome, `floor`, `rooms`, `kills`, `time`, `shards`, `heat` ints, `damage` float, `seed` string, plus the BUILD keys |
 | END | empty: the run is over, drop all HUD state |
@@ -23,6 +23,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | ARMS (21) | the rest of somebody's weapon, whenever it changes: `e` entity id, `heat` float, `out` short (ticks the candle stays out), `stars` byte, `away` bool (axe in the air), `riposte` bool, `cd`,`cdMax` short, and while a hum is held `on` entity id, `bx`,`by`,`bz`, `ramp` float |
 | FX (22) | draw something: `k` ordinal of core.Fx (only ever add at the end), `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
 | TRAP (23) | a flytrap in the room is about to bite: `x`,`z` double (which one), `bx`,`bz` double (where), `ticks` int until it does, `chew` int before it can again. The mark on the floor is an ordinary TELEGRAPH |
+| HURT (24) | somebody has just been hurt by an enemy: `x`,`z` double, where that enemy stands. The edge of the screen lights up on that side |
 
 ## Client to server
 

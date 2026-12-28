@@ -44,9 +44,11 @@ public final class Fight {
     private final List<EntityRiftMob> mobs = new ArrayList<EntityRiftMob>();
     /** Sent for, but waiting outside until there is room. */
     private final Deque<MobKind> line = new ArrayDeque<MobKind>();
-    private int wave, waves, arriving, timer, closing = SURVIVE_TICKS;
+    private int wave, waves, arriving, timer, since, closing = SURVIVE_TICKS;
     /** The one the room is about has lost half its health and called for company. */
     private boolean halved;
+    /** Where more only come to get in the way, how long there is at the least between one lot and the next. */
+    private static final int BREATH = 110;
     /** How long everyone may go without anybody being hurt. */
     private static final int IDLE_TICKS = 240;
     /** How long the thing that has to be broken may go without a scratch. */
@@ -310,6 +312,7 @@ public final class Fight {
             who.add(k);
         }
         reachOut(who, easy);
+        since = 0;
         line.addAll(who);
         admit();
     }
@@ -419,6 +422,7 @@ public final class Fight {
 
     void tick() {
         timer++;
+        since++;
         seek();
         admit();
         anchorsLeft = committed = 0;
@@ -450,11 +454,11 @@ public final class Fight {
                 break;
             case ANCHORS:
                 if (anchorsLeft == 0) win();
-                else if (left <= few || timer % 130 == 0 && left < 6) wave(.45f);
+                else if (left <= few && since > BREATH) wave(.4f);
                 break;
             case BOUNTY:
                 if (keyDead) win();
-                else if (left <= few || timer % 200 == 0 && left < 6) wave(.5f);
+                else if (left <= few && since > BREATH) wave(.45f);
                 break;
             default:
                 if (wave >= waves) {

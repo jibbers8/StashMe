@@ -77,8 +77,8 @@ public final class Bearing {
         GlStateManager.rotate(a, 0, 0, 1);
         GlStateManager.translate(0, -out, 0);
         int dark = Draw.argb(Draw.SOOT, .8f), lit = 0xFF000000 | (ClientState.tick / 2 % 2 == 0 ? 0xFF5030 : 0xFFB080);
-        for (int i = -2; i <= 2; i++) Draw.rect(i * 3 - 2.5, Math.abs(i) * 3 - 1, 5, 5, dark);
-        for (int i = -2; i <= 2; i++) Draw.rect(i * 3 - 1.5, Math.abs(i) * 3, 3, 3, lit);
+        for (int i = -2; i <= 2; i++) Draw.rect(i * 4 - 3, Math.abs(i) * 4 - 1, 6, 6, dark);
+        for (int i = -2; i <= 2; i++) Draw.rect(i * 4 - 2, Math.abs(i) * 4, 4, 4, lit);
         GlStateManager.popMatrix();
     }
 }
