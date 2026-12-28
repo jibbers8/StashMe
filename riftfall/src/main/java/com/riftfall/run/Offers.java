@@ -9,10 +9,10 @@ import com.riftfall.core.Patron;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Scaling;
 import com.riftfall.core.RewardType;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomType;
-import com.riftfall.core.Scaling;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Synergy;
 import com.riftfall.core.Tag;
@@ -398,9 +398,9 @@ final class Offers {
             @Override
             public void run() {
                 p.claimed.add(room.index);
-                p.healPercent(.45f);
+                p.healPercent(Scaling.fountainHeal(p.run.floor()));
             }
-        }).icon("choice/wash").line(dry ? "Not a drop. Somebody complained." : "Restore 45% of your health.").enabled(!dry);
+        }).icon("choice/wash").line(dry ? "Not a drop. Somebody complained." : "Restore " + Math.round(100 * Scaling.fountainHeal(p.run.floor())) + "% of your health.").enabled(!dry);
 
         final List<String> up = hungry(p);
         c.card("Water a Graft", LEAF, new Runnable() {

@@ -781,7 +781,7 @@ public final class Run {
         }
         for (RunPlayer p : present()) {
             if (p.downed) p.getUp(.3f);
-            p.healPercent(p.fx.roomHeal() + (boss && pacts[Pact.AUSTERITY.ordinal()] < 2 ? .5f : 0)); // hook: Effects
+            p.healPercent(p.fx.roomHeal() + (boss && pacts[Pact.AUSTERITY.ordinal()] < 2 ? Scaling.bossHeal(floor()) : 0)); // hook: Effects
             p.fx.roomCleared(); // hook: Effects
             reward(p, r);
         }

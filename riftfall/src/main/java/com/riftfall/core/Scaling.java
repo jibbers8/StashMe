@@ -48,7 +48,17 @@ public final class Scaling {
 
     /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */
     public static float bossDamage(int floor) {
-        return floor < FLOORS_PER_ACT ? .65f + .1f * floor : 1f + .1f * Math.min(5, floor - FLOORS_PER_ACT);
+        return floor < FLOORS_PER_ACT ? .65f + .1f * floor : 1f + .15f * Math.min(5, floor - FLOORS_PER_ACT);
+    }
+
+    /** What seeing off a boss mends, as a share of health. Later builds mend themselves, and with half on top no floor would leave a mark on the next. */
+    public static float bossHeal(int floor) {
+        return floor < FLOORS_PER_ACT ? .5f : .35f;
+    }
+
+    /** The same for the drinking fountain. */
+    public static float fountainHeal(int floor) {
+        return floor < FLOORS_PER_ACT ? .45f : .4f;
     }
 
     public static float mobSpeed(int[] pacts) {
