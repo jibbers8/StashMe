@@ -37,12 +37,13 @@ public final class Staff {
     private static int color;
     /** What was said back, and when. */
     private static String said = "";
+    private static Station by;
     private static int saidAt = -1000, kettle, street;
     private static boolean mouse, away = true, ready, insist;
     private static int saved;
 
     private static final String[] KETTLE = {"It has just boiled.", "It has always just boiled.", "You pour it. It is the right colour. It is looking at you.", "Two sugars. You did not say.", "It would like you to stop asking."};
-    private static final String[] STREET = {"The street. It says PULL.", "It has been pulled.", "Somebody out there is pushing.", "No. They have stopped."};
+    private static final String[] STREET = {"It says PULL. It does not say what.", "It has been pulled.", "Somebody out there is pushing.", "No. They have stopped."};
 
     private Staff() {}
 
@@ -178,8 +179,6 @@ public final class Staff {
         return trade != trade() && owned(trade);
     }
 
-    private static boolean waiting;
-
     /** Walking into it is all it takes. */
     private static void lift(double x, double z) {
         boolean in = Math.abs(x - StaffRoom.LIFT_U) < 1.6 && z < StaffRoom.LIFT_V + 1.35;
@@ -193,21 +192,16 @@ public final class Staff {
         }
         ready = false;
         if (off > 3.2) away = true;
-        if (!in) waiting = false;
-        if (!in || !away) return;
         // Stood in it early, the leader goes as soon as the last of the others turns up.
-        if (!m.everyoneReady()) {
-            if (!waiting) say("Waiting for the others. They have been told.");
-            waiting = true;
-            return;
-        }
-        away = waiting = false;
+        if (!in || !away || !m.everyoneReady()) return;
+        away = false;
         down();
     }
 
     private static void down() {
         if (Menu.now.anyoneBelow()) {
             say("Somebody is still down there.");
+            by = Station.DOWN;
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -268,6 +262,7 @@ public final class Staff {
 
     static void say(String s) {
         said = s;
+        by = at == null ? null : at.what;
         saidAt = ClientState.tick;
     }
 
@@ -329,7 +324,7 @@ public final class Staff {
             case STRAY: sign("Locker 7", "There is no seventh trade", "Knock"); break;
             default:
         }
-        if (ClientState.tick - saidAt < 60) line = said;
+        if (s.what == by && ClientState.tick - saidAt < 60) line = said;
     }
 
     private static String waiting(Menu m) {
