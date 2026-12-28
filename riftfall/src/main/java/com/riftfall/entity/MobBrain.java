@@ -576,7 +576,8 @@ public class MobBrain {
     /** Red, amber, green, each where you were going to be. */
     private void crossing(EntityPlayerMP p, double dist) {
         kite(p, dist, 7, 14);
-        if (cooldown > 0 || dist > 18) return;
+        // Whoever is marked can see who by. It walks until they do.
+        if (cooldown > 0 || dist > 18 || !mob.canEntityBeSeen(p)) return;
         cooldown = 115 + rand.nextInt(35);
         begin(1, 46);
         faceTarget(p);

@@ -9,7 +9,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** Which way trouble lies: the edge of the screen a blow came over, and a mark for each one out of sight that is about to land another. */
+/** Which way trouble lies: the edge of the screen a blow came over, and a mark for each one out of sight that is about to land another, and whether it will land right here. */
 public final class Bearing {
     /** How near somebody has to be to matter when they cannot be seen, and how long a blow shows. */
     private static final double NEAR = 6;
@@ -35,6 +35,9 @@ public final class Bearing {
         float age = ClientState.tick + e.partialTicks - hurtAt;
         if (age >= 0 && age < LASTS) edge(w, h, Math.toRadians(round(px, pz, yaw, hurtX, hurtZ)), 1 - age / LASTS);
         if (ClientState.state.fight && !ClientState.state.downed) {
+            // Somebody looking ahead cannot see the floor within two paces of their own feet, which is where a small mark is.
+            float under = WorldFx.looming(px, mc.thePlayer.posY, pz, e.partialTicks);
+            if (under > 0) foot(w, h, under);
             int n = 0;
             // Half of what the screen shows from side to side, less a little, or a mark would sit beside what it points at.
             double seen = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(mc.gameSettings.fovSetting / 2)) * w / h)) - 4;
@@ -68,6 +71,19 @@ public final class Bearing {
         Draw.gradient(w - ex, 0, ex, h, none, r, r, none);
         Draw.gradient(0, 0, w, ey, t, t, none, none);
         Draw.gradient(0, h - ey, w, ey, none, none, b, b);
+    }
+
+    /** The mark they are standing in, along the bottom of the screen: teeth like the ones round it, that stand up as it is about to land. */
+    private static void foot(int w, int h, float how) {
+        float tall = h * (.05f + .07f * how);
+        Draw.gradient(0, h - tall, w, tall, 0x00C02010, 0x00C02010, Draw.argb(0xC02010, .75f * how), Draw.argb(0xC02010, .75f * how));
+        int lit = Draw.argb(ClientState.tick / 2 % 2 == 0 ? 0xFF5030 : 0xFFB080, .35f + .65f * how);
+        // Not across the middle, where the health is.
+        for (int x = 0; x < w * .3f; x += 12) {
+            float up = 3 + Math.round(8 * how) * (1 - x / (w * .3f));
+            Draw.rect(x, h - up, 8, up, lit);
+            Draw.rect(w - x - 8, h - up, 8, up, lit);
+        }
     }
 
     /** Six hard squares, pointing outwards. */

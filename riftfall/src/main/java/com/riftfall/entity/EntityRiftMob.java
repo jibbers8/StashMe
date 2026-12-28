@@ -337,6 +337,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (frozenTicks > 0) frozenTicks--;
         if (stunTicks > 0) stunTicks--;
         if (hexTicks > 0) hexTicks--;
+        // Something that cannot move is never asked what it wants to do, see isMovementBlocked. A loudspeaker still wants to.
+        if (kind == MobKind.ANCHOR && brain != null && fight != null && frozenTicks <= 0 && stunTicks <= 0 && arriving <= 0) brain.tick();
     }
 
     @Override
