@@ -52,7 +52,7 @@ public final class Boons {
         add("absolute_zero", "Closed for Winter", FROST, LEGENDARY, 1, 3, 0, "Your ultimate also Freezes the whole room for {v} seconds.").gives(Tag.CHILL, Tag.ULTIMATE);
 
         // Current: longer arcs, or a faster arm.
-        add("static_charge", "Loose Connection", STORM, COMMON, 4, .20, .10, "Hits have a {p} chance to send lightning through 3 enemies for half the damage. With nobody left to jump to, it strikes the same one again at 40%.").stat(Stat.CHAIN_CHANCE, 1).gives(Tag.LIGHTNING);
+        add("static_charge", "Loose Connection", STORM, COMMON, 4, .20, .10, "Hits have a {p} chance to send lightning through 3 enemies for half the damage. With nobody left to jump to, it strikes the same one again at 25%.").stat(Stat.CHAIN_CHANCE, 1).gives(Tag.LIGHTNING);
         add("conductor", "Surge Pricing", STORM, COMMON, 4, .20, .12, "Each jump of your lightning hits {p} harder than the last.").wants(Tag.LIGHTNING);
         add("tailwind", "Moving Walkway", STORM, COMMON, 3, .06, .04, "Move {p} faster, and dashes recover {q} faster.").also(.25, .20).stat(Stat.MOVE_SPEED, 1).gives(Tag.DASH);
         add("quickened", "Dynamo", STORM, COMMON, 4, .15, .10, "Each hit adds 3% attack speed, up to {p}. Two seconds without one and it is gone.").gives(Tag.HITS);

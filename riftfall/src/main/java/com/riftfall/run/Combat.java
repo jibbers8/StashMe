@@ -35,7 +35,7 @@ public final class Combat {
     /** Ticks for which a blow struck out of hiding, and any that follow it, hit hard: one from a maul, three from the snuffers. */
     private static final int AMBUSH = 11;
     /** What a jump of lightning is worth when there is nobody left for it to jump to. */
-    private static final float ALONE = .4f;
+    private static final float ALONE = .25f;
     private static final Random RAND = new Random();
 
     private Combat() {}
@@ -356,12 +356,13 @@ public final class Combat {
                 seen.add(cur.getEntityId());
                 next = nearestMob(run, cur.posX, cur.posY, cur.posZ, 7 * area(p), seen);
             }
-            damage *= 1 + p.build.value("conductor");
             if (next == null) {
                 // Nowhere else to go, so it goes to ground where it is, and a system built on lightning still has something to say to a boss.
+                // It is not a jump, so it does not grow like one.
                 arc(run, p, cur, damage * ALONE);
                 continue;
             }
+            damage *= 1 + p.build.value("conductor");
             run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xE9E05B);
             seen.add(next.getEntityId());
             arc(run, p, next, damage);
