@@ -165,13 +165,11 @@ public final class FloorGenerator {
             r.variant = rand.nextInt(8);
             r.turn = rand.nextInt(4);
             r.decorSeed = rand.nextLong();
-            // The first floor is the living city. Its one place so far has to do for everything.
-            if (floor == 0) r.shape = RoomShape.SUNNING_COURT;
-            else if (r.type == RoomType.BOSS) r.shape = RoomShape.values()[RoomShape.GRAVE_BOWL.ordinal() + act];
-            else if (!r.type.fight) r.shape = RoomShape.quiet(r.type);
+            if (r.type == RoomType.BOSS) r.shape = RoomShape.values()[RoomShape.GRAVE_BOWL.ordinal() + act];
+            else if (!r.type.fight) r.shape = floor == 0 ? RoomShape.terrace(r.type) : RoomShape.quiet(r.type);
             else {
                 if (bag.isEmpty()) {
-                    bag.addAll(Arrays.asList(RoomShape.fights(act)));
+                    bag.addAll(Arrays.asList(floor == 0 ? RoomShape.terraces() : RoomShape.fights(act)));
                     Collections.shuffle(bag, rand);
                 }
                 r.shape = bag.remove(0);

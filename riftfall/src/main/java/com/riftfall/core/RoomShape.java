@@ -14,7 +14,9 @@ public enum RoomShape {
     SHAFT(8, 8), APSE(8, 7), FONT(10, 10), COUNTING_ROOM(8, 7), CUPOLA(8, 8), ASKEW(8, 8), HOLLOW(6, 6),
     // ---- the living city
     // The Sun Terraces
-    SUNNING_COURT(16, 16);
+    SUNNING_COURT(16, 16), PARADE(16, 11), ARRAY(16, 16), HANGING_STEPS(16, 16), OLD_ONE(16, 16), CISTERN(16, 16),
+    // and its quiet rooms
+    LANDING(8, 8), LOCKERS(8, 7), FOUNTAIN(10, 10), KIOSK(8, 7), POTTING_SHED(8, 8), HELP_POINT(8, 8), KNOTHOLE(6, 6);
 
     public final int length, width;
 
@@ -26,6 +28,23 @@ public enum RoomShape {
     /** Whether it belongs to the living city, which is planned and drawn quite differently. */
     public boolean city() {
         return ordinal() >= SUNNING_COURT.ordinal();
+    }
+
+    /** Where there is fighting in the Sun Terraces. */
+    static RoomShape[] terraces() {
+        return new RoomShape[]{SUNNING_COURT, PARADE, ARRAY, HANGING_STEPS, OLD_ONE, CISTERN};
+    }
+
+    static RoomShape terrace(RoomType t) {
+        switch (t) {
+            case START: return LANDING;
+            case TREASURE: return LOCKERS;
+            case REST: return FOUNTAIN;
+            case SHOP: return KIOSK;
+            case FORGE: return POTTING_SHED;
+            case SECRET: return KNOTHOLE;
+            default: return HELP_POINT;
+        }
     }
 
     static RoomShape[] fights(int act) {

@@ -8,73 +8,9 @@ import java.util.Random;
  * The Sun Terraces: the top of the city, where it does its eating. Everything here turns to face the light, and then you.
  * The plan is still a public building's. What holds it up no longer is: the pillars went to trunks years ago, and the roof to leaves.
  */
-final class Terraces {
-    private static final int GROUND = live(Flesh.GROUND), PATH = live(Flesh.PATH), MOSS = live(Flesh.MOSS), OVER = live(Flesh.OVERGROWN), SHELL = live(Flesh.SHELL), SPLIT = live(Flesh.SPLIT), GROWTH = live(Flesh.GROWTH),
-            METAL = live(Flesh.METAL), SKIN = live(Flesh.MEMBRANE), PLINTH = live(Flesh.PLINTH), PILLAR = live(Flesh.PILLAR), CORNICE = live(Flesh.CORNICE), VAULT = live(Flesh.VAULT), TRUNK = live(Flesh.TRUNK), CANOPY = live(Flesh.CANOPY);
-
-    private final RoomPlan p;
-    private final Random rand;
-    private final double ph;
-
+final class Terraces extends Grown {
     Terraces(RoomPlan p, Random rand) {
-        this.p = p;
-        this.rand = rand;
-        ph = rand.nextDouble() * 6.283;
-    }
-
-    static int live(Flesh f) {
-        return RoomPlan.LIVE + f.ordinal();
-    }
-
-    // ---- everything below is in plan directions, which the room may have turned or flipped
-
-    /** Distance from the middle, as eight-sided rooms have it. */
-    private static int oct(int u, int v) {
-        return Math.max(Math.max(Math.abs(u), Math.abs(v)), (int) Math.round((Math.abs(u) + Math.abs(v)) * .72));
-    }
-
-    private double wx(double u, double v) {
-        return p.wx((int) Math.round(u * 1000), (int) Math.round(v * 1000)) / 1000.;
-    }
-
-    private double wz(double u, double v) {
-        return p.wz((int) Math.round(u * 1000), (int) Math.round(v * 1000)) / 1000.;
-    }
-
-    private void put(int u, int y, int v, int m) {
-        p.put(p.wx(u, v), y, p.wz(u, v), m);
-    }
-
-    private boolean door(int u, int v) {
-        return p.doorway(p.wx(u, v), p.wz(u, v));
-    }
-
-    /** Facing along du, dv. */
-    private Prop at(Sort s, double u, double y, double v, double du, double dv, double size) {
-        return p.propAt(s, wx(u, v), y, wz(u, v), (float) Math.toDegrees(Math.atan2(-wx(du, dv), wz(du, dv))), (float) size);
-    }
-
-    /** Facing any of four ways. */
-    private Prop at(Sort s, double u, double y, double v) {
-        int k = rand.nextInt(4);
-        return at(s, u, y, v, k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0, 1);
-    }
-
-    private Prop to(Prop q, double u, double y, double v) {
-        q.tx = wx(u, v);
-        q.ty = y;
-        q.tz = wz(u, v);
-        return q;
-    }
-
-    /** On the floor and in the way, if there is room for it. */
-    private Prop stand(Sort s, int u, int v, double du, double dv) {
-        if (p.busy(u, v) || !p.clear(u, v, 0)) return null;
-        int f = p.h(u, v);
-        p.set(u, f, v, RoomPlan.BARRIER);
-        p.prop(s, u, f, v, 0, 1);
-        p.props.remove(p.props.size() - 1);
-        return at(s, u, f, v, du, dv, 1);
+        super(p, rand);
     }
 
     // ---- the Sunning Court
@@ -86,7 +22,8 @@ final class Terraces {
         return Math.hypot(u - HU, v - HV);
     }
 
-    void court() {
+    @Override
+    void plan() {
         for (int u = -16; u <= 16; u++)
             for (int v = -16; v <= 16; v++) {
                 int o = oct(u, v), near = Math.min(Math.abs(u), Math.abs(v));
@@ -102,18 +39,15 @@ final class Terraces {
         p.focus(0, 0);
     }
 
-    void courtStory() {
+    @Override
+    void grow() {
         build();
         roof();
         trunks();
-        dress();
+        dress(18);
         order();
         disorder();
         p.doors();
-    }
-
-    private double green(double u, double y, double v) {
-        return Flesh.green(u + ph * 50, y, v - ph * 30);
     }
 
     /** How far the middle of the nearest trunk is. There are eight, two to a side, where the pillars were. */
@@ -177,60 +111,6 @@ final class Terraces {
         return Math.max(oct(u, v) <= 3 ? 1 : -9, 3.3 * (1 + .20 * Math.sin(a * 3 + ph) + .12 * Math.sin(a * 5 - ph)) - spoiled(u, v));
     }
 
-    /** A smooth way through a few points, each x, y, z and half a thickness. */
-    private static double[][] curve(int steps, java.util.List<double[]> k) {
-        double[][] out = new double[steps + 1][4];
-        int n = k.size() - 1;
-        for (int i = 0; i <= steps; i++) {
-            double t = (double) i / steps * n;
-            int j = Math.min(n - 1, (int) t);
-            t -= j;
-            double[] a = k.get(Math.max(0, j - 1)), b = k.get(j), c = k.get(j + 1), d = k.get(Math.min(n, j + 2));
-            for (int q = 0; q < 4; q++) out[i][q] = .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t);
-        }
-        return out;
-    }
-
-    /**
-     * Lays a root on the floor, whose height is what each point has for its own. It lies on every step and goes down the front of it, humps up
-     * here and there, and at the end of itself goes into the ground.
-     */
-    private static void drape(double[][] path, int k) {
-        int n = path.length;
-        double[] f = new double[n];
-        for (int i = 0; i < n; i++) f[i] = path[i][1];
-        for (int i = 0; i < n; i++) {
-            // Over the edge first, and down after: nothing that rests on a step ever sinks into it.
-            double lie = Math.max(f[i], Math.max(f[Math.max(0, i - 1)], f[Math.min(n - 1, i + 1)]) - .35), t = i / (n - 1.), left = n - 1 - i;
-            path[i][1] = lie + path[i][3] * (.25 + .45 * Math.max(0, Math.sin(i * .55 + k * 1.9))) + (i == 0 ? .4 : 0);
-            if (left < 5) {
-                path[i][1] = f[n - 1] + path[i][3] * .3 - (5 - left) * .09;
-                path[i][3] *= .5 + left * .1;
-            }
-        }
-    }
-
-    /** From plan directions to the room's own, and into the list. */
-    private Prop grown(Sort s, double[][] path) {
-        double[][] o = new double[path.length][];
-        for (int i = 0; i < o.length; i++) o[i] = new double[]{wx(path[i][0], path[i][2]), path[i][1], wz(path[i][0], path[i][2]), Math.max(.02, path[i][3])};
-        double[] m = o[o.length / 2];
-        Prop q = p.propAt(s, m[0], m[1], m[2], 0, 1);
-        q.path = o;
-        return q;
-    }
-
-    /** The vessel on the outside of a limb: whichever side of it can be seen from the middle of the room. */
-    private void vessel(double[][] path, double cu, double cv) {
-        double[][] o = new double[path.length][];
-        for (int i = 0; i < o.length; i++) {
-            double[] q = path[i];
-            double x = q[0] - cu, z = q[2] - cv, l = Math.hypot(x, z) + 1e-6, up = q[1] < .6 ? 1 : q[1] > 12.5 ? -1 : 0, side = up == 0 ? 1 : .25, k = (q[3] + .02) / Math.hypot(up, side);
-            o[i] = new double[]{q[0] + x / l * side * k, q[1] + up * k, q[2] + z / l * side * k, .066};
-        }
-        to(grown(Sort.VESSEL, o), cu, .8, cv);
-    }
-
     /** Eight trees where there were eight pillars. Each is seven stems that took hold of the stone and went up it, and parted at the top. */
     private void trunks() {
         for (int k = 0; k < 8; k++) {
@@ -282,7 +162,7 @@ final class Terraces {
                 }
                 double[][] path = curve(steps, w);
                 to(grown(Sort.LIMB, path), cu, .8, cv);
-                if (vein) vessel(path, cu, cv);
+                if (vein) vessel(path, cu, cv, 12.5);
             }
             // What lives on them.
             for (int i = 0; i < 2; i++) if (rand.nextInt(3) > 0) {
@@ -314,32 +194,7 @@ final class Terraces {
         at(Sort.SKYLIGHT, HU, -1, HV, 0, 1, 2.6);
     }
 
-    private int now(int u, int y, int v) {
-        return p.at(p.wx(u, v), y, p.wz(u, v));
-    }
-
-    /** Puts leaves on everything that is meant to be made of them, so that no edge of it is straight. */
-    private void dress() {
-        int[][] ways = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
-            if (oct(u, v) > 16) continue;
-            for (int y = 0; y < 18; y++) {
-                if (now(u, y, v) != RoomPlan.AIR) continue;
-                for (int[] w : ways) {
-                    int m = now(u + w[0], y, v + w[1]);
-                    if (m == CANOPY && rand.nextInt(100) < 24 || m == GROWTH && rand.nextInt(100) < 5) at(Sort.SPRIG, u + w[0] * .5, y + .5, v + w[1] * .5, -w[0], -w[1], 1);
-                }
-                int m = now(u, y + 1, v);
-                if (y > 3 && m == CANOPY && rand.nextInt(100) < 17) at(Sort.VINES, u, y + 1, v, 0, 1, 1);
-            }
-        }
-    }
-
     // ---- how it was meant to be
-
-    private void lit(int u, int y, int v, int level) {
-        p.set(u, y, v, RoomPlan.GLIMMER + level);
-    }
 
     private void order() {
         at(Sort.COROLLA, 0, 12.3, 0, 0, 1, 1);
@@ -413,10 +268,6 @@ final class Terraces {
 
     // ---- what has happened to it since
 
-    private boolean ground(int u, int v) {
-        return p.h(u, v) > RoomPlan.OPEN && p.h(u, v) != RoomPlan.OUT && !door(u, v);
-    }
-
     private void disorder() {
         stand(Sort.FALLEN, 6, -6, 1, 0);
         for (int i = 0; i < 7; i++) {
@@ -480,11 +331,11 @@ final class Terraces {
                 if (ground(a, b) && !p.busy(a, b)) at(j == 0 ? Sort.FERN : Sort.GRASS, a, p.h(a, b), b);
             }
         }
-        for (int u = -16; u <= 16; u++) for (int v = -16; v <= 16; v++) {
-            if (!ground(u, v) || p.busy(u, v)) continue;
-            int m = p.skinOf(u, v), k = rand.nextInt(20);
-            if (oct(u, v) > 3 && (m == MOSS && k < 14 || m == OVER && k < 5)) at(k < 2 ? Sort.FERN : k == 2 && oct(u, v) > 11 ? Sort.SHRUB : k < 6 ? Sort.BLOOM : Sort.GRASS, u, p.h(u, v), v);
-            else if (spoiled(u, v) < 8 && k < 5 || k == 0) at(Sort.LITTER, u, p.h(u, v), v);
-        }
+        cover(new Where() {
+            @Override
+            public double at(int u, int v) {
+                return oct(u, v) > 3 ? spoiled(u, v) : -1;
+            }
+        });
     }
 }

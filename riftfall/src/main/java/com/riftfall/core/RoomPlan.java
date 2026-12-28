@@ -64,6 +64,8 @@ public final class RoomPlan {
     private final boolean[][] steps = new boolean[SIZE][SIZE];
     private boolean settled;
     private final Random rand;
+    /** Whatever plans it, in the living city. */
+    private Grown grown;
     private final int turn, hx, hz;
     private final boolean flip;
 
@@ -84,7 +86,7 @@ public final class RoomPlan {
         solidify();
         settled = true;
         if (room.shape.city()) {
-            new Terraces(this, rand).courtStory();
+            grown.grow();
             settleFocus();
             return;
         }
@@ -462,8 +464,13 @@ public final class RoomPlan {
             case COUNTING_ROOM: countingRoom(L, W); break;
             case CUPOLA: cupola(L); break;
             case HOLLOW: hollow(L); break;
-            case SUNNING_COURT: new Terraces(this, rand).court(); break;
-            default: askew(L);
+            default:
+                if (!room.shape.city()) {
+                    askew(L);
+                    break;
+                }
+                grown = Grown.of(this, rand);
+                grown.plan();
         }
     }
 
