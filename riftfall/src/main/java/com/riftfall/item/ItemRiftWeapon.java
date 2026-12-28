@@ -102,7 +102,6 @@ public class ItemRiftWeapon extends Item {
         tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage, " + type.tempo().toLowerCase());
         for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.stat.format(a.amount));
         tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
-        if (type.kind == WeaponType.Kind.MELEE) tip.add(EnumChatFormatting.GRAY + "Click in time with the blows: +20%");
         tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
         tip.add(EnumChatFormatting.GRAY + type.trait);
     }

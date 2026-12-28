@@ -34,8 +34,6 @@ public final class Controls {
     /** Ticks during which a second action begun here is still waiting for the server to agree. */
     private static int unconfirmed;
     private static int loosing;
-    /** Blows rung true and second actions begun, for whoever is teaching them. */
-    public static int trueBlows, seconds;
     private final Minecraft mc = Minecraft.getMinecraft();
     private Field clickDelay;
 
@@ -43,11 +41,6 @@ public final class Controls {
     static boolean active(Minecraft mc) {
         EntityPlayerSP p = mc.thePlayer;
         return p != null && mc.theWorld != null && ClientState.state != null && !ClientState.state.downed && Hands.held(p) != null;
-    }
-
-    /** Whether a blow has just been caught on the raised arm. */
-    public static boolean riposting(Minecraft mc) {
-        return active(mc) && Hands.of(mc.thePlayer).riposte;
     }
 
     static Cadence beat() {
@@ -138,7 +131,6 @@ public final class Controls {
     private static void start(EntityPlayerSP p, Hands h, WeaponType type, int step, int length, int hit, boolean rang) {
         h.play(type, step, length, hit, rang);
         Blow b = type.chain[step];
-        if (rang) trueBlows++;
         Sounds.swing(p, type, b, rang);
         // Stepping in is the client's own business: it owns its movement.
         if (b.step > 0 && p.onGround && !p.isSneaking() && p.moveForward >= 0 && room(p, b)) {
@@ -169,7 +161,6 @@ public final class Controls {
         if (BEAT.now != null && BEAT.elapsed() < BEAT.hit) return;
         BEAT.cut();
         h.play(t, Arms.SECOND, t.secondLength(), t.secondHit(), false);
-        seconds++;
         unconfirmed = 15;
     }
 

@@ -245,7 +245,7 @@ public final class Fight {
         if (over) return null;
         EntityRiftMob m = kind.boss() ? new EntityRiftBoss(run.world()) : new EntityRiftMob(run.world());
         int party = Math.max(1, run.fighters().size());
-        float hp = Scaling.mobHealth(run.floor(), party, run.pacts);
+        float hp = Scaling.mobHealth(run.floor(), party, run.pacts) * (kind.boss() ? Scaling.bossHealth(party) : 1);
         m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts) * (kind.boss() ? Scaling.bossDamage(run.floor()) : 1), Scaling.mobSpeed(run.pacts));
         if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
             traits = EnumSet.of(randomTrait());
@@ -294,7 +294,7 @@ public final class Fight {
         List<MobKind> who = new ArrayList<MobKind>();
         List<String> set = room.type == RoomType.COMBAT && (wave == 0 || room.objective == Objective.SLAY) ? Waves.opening(run.floor(), room.depth, wave) : null;
         // The opening is written for one. Anybody more is met with what they would have brought to any other wave.
-        if (set != null) budget *= 1 - 1 / (1 + .35f * (party - 1));
+        if (set != null) budget *= 1 - 1 / (1 + .3f * (party - 1));
         else {
             Waves.Recipe r = Waves.pick(rand, run.act(), budget, easy, run.lastWave);
             if (r != null) {

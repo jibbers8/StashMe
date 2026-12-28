@@ -28,7 +28,15 @@ public final class Scaling {
     public static float mobHealth(int floor, int partySize, int[] pacts) {
         // Builds multiply rather than add, so this has to bend upwards to stay with them.
         float base = 1f + .30f * floor + .075f * floor * floor;
-        return base * (1f + .55f * (partySize - 1)) * (1f + .20f * pacts[Pact.ENDURANCE.ordinal()]);
+        return base * (1f + .5f * (partySize - 1)) * (1f + .20f * pacts[Pact.ENDURANCE.ordinal()]);
+    }
+
+    /**
+     * What a bigger party adds to a boss, on top of what it adds to everybody. A room grows in two ways, more of them and
+     * tougher ones, and a boss only in one, so four people would have gone through it in half the time.
+     */
+    public static float bossHealth(int partySize) {
+        return (1f + .8f * (partySize - 1)) / (1f + .5f * (partySize - 1));
     }
 
     public static float mobDamage(int floor, int[] pacts) {
@@ -46,7 +54,7 @@ public final class Scaling {
 
     /** Point budget for one wave of enemies. */
     public static float waveBudget(int floor, int partySize, int[] pacts) {
-        return (6f + Math.min(floor, 12) * .7f) * (1f + .35f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
+        return (6f + Math.min(floor, 12) * .7f) * (1f + .3f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
     }
 
     /** How much there is of a fight by how far along its floor it is. It averages out at one. */
