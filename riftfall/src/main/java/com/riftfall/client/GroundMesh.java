@@ -39,7 +39,7 @@ final class GroundMesh {
     final float depth;
 
     private final Shape.Type type;
-    private final double a, b, fx, fz;
+    private final double a, b, fx, fz, turned;
     // Working space: polygons of x, z pairs.
     private double[] poly = new double[64], next = new double[64];
     private int points;
@@ -48,6 +48,7 @@ final class GroundMesh {
         this.type = type;
         this.a = a;
         this.b = b;
+        turned = yaw;
         double r = Math.toRadians(yaw);
         fx = -Math.sin(r);
         fz = Math.cos(r);
@@ -120,7 +121,7 @@ final class GroundMesh {
     }
 
     private boolean lanes() {
-        return type == Shape.Type.STRIPES || type == Shape.Type.CHECKS;
+        return type == Shape.Type.STRIPES || type == Shape.Type.CHECKS || type == Shape.Type.GAUGE;
     }
 
     /** Inside the marked lanes or squares, or within d of the edge of them. */
@@ -128,7 +129,7 @@ final class GroundMesh {
         return new Limit() {
             @Override
             public double at(double x, double z) {
-                double in = Shape.lane(x * fz - z * fx, a);
+                double in = type == Shape.Type.GAUGE ? Shape.gauge(x, z, a, turned) : Shape.lane(x * fz - z * fx, a);
                 if (type == Shape.Type.CHECKS) in = Shape.square(in, Shape.lane(x * fx + z * fz, a));
                 return d > 0 ? d - in : in;
             }
@@ -181,7 +182,7 @@ final class GroundMesh {
             return Draw.clamp((float) (.5 + turn / (2 * Shape.BEND)), 0, 1);
         }
         if (lanes()) {
-            double p = (x * fz - z * fx) / a;
+            double p = (type == Shape.Type.GAUGE ? Math.sqrt(x * x + z * z) - a / 4 : x * fz - z * fx) / a;
             return (float) (p - Math.floor(p));
         }
         double d = type == Shape.Type.LINE ? x * fx + z * fz : Math.sqrt(x * x + z * z);

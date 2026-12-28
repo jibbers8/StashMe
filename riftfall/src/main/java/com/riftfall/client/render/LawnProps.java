@@ -107,6 +107,7 @@ final class LawnProps {
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, Math.max(block, 150), sky);
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.enableRescaleNormal();
+        GlStateManager.disableCull();
         for (int pass = 0; pass < 2; pass++) {
             boolean glowing = pass == 1;
             if (glowing) {
@@ -125,6 +126,7 @@ final class LawnProps {
         }
         GlStateManager.enableLighting();
         Draw.restoreLight();
+        GlStateManager.enableCull();
         GlStateManager.disableRescaleNormal();
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, block, sky);
         GlStateManager.color(1, 1, 1, 1);

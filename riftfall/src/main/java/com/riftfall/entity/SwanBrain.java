@@ -282,7 +282,7 @@ public final class SwanBrain extends BossBrain {
                 SwanBrain.this.run.telegraph(mob, bend, BEHIND, CYGNETS, new Runnable() {
                     @Override
                     public void run() {
-                        if (!mob.isDead && mob.getHealth() > 0) SwanBrain.this.run.hitPlayers(mob, bend, mob.damage * .7f, .3);
+                        if (!mob.isDead && mob.getHealth() > 0) shove(bend, mob.damage * .7f, .3);
                     }
                 });
             }
@@ -477,11 +477,25 @@ public final class SwanBrain extends BossBrain {
             @Override
             public void run() {
                 if (mob.isDead || mob.getHealth() <= 0) return;
-                // Light on its feet: it shoves nobody far, since it means to come round again.
-                run.hitPlayers(mob, s, mob.damage * mul, knock * .6);
+                shove(s, mob.damage * mul, knock * .6);
                 run.burstShape(s, EnumParticleTypes.WATER_SPLASH);
             }
         });
+    }
+
+    /** It shoves nobody far, since it means to come round again, and nobody over the edge. */
+    private void shove(Shape s, float damage, double knock) {
+        List<RunPlayer> all = run.fighters();
+        float[] had = new float[all.size()];
+        for (int i = 0; i < had.length; i++) had[i] = all.get(i).entity().getHealth() + all.get(i).entity().getAbsorptionAmount();
+        run.hitPlayers(mob, s, damage, 0);
+        for (int i = 0; i < had.length; i++) {
+            EntityPlayerMP e = all.get(i).entity();
+            if (e.getHealth() + e.getAbsorptionAmount() >= had[i] || e.getHealth() <= 0) continue;
+            double x = e.posX - mob.posX, z = e.posZ - mob.posZ, d = Math.max(.1, Math.hypot(x, z));
+            double[] to = round(e, x / d, z / d);
+            run.knock(e, to[0], to[1], knock);
+        }
     }
 
     private void fallLater(int wait, final Shape s, final int delay, final float mul, final double knock) {

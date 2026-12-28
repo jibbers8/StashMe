@@ -4,7 +4,7 @@
 Deterministic: all noise is seeded, so rerunning gives the same bytes. Needs Pillow and numpy. Names shown to the player, sounds
 and mod metadata are written by hand and are not touched here.
 
-The drawing lives in tools/riftart: gui, glyphs, icons (with pictures), blocks (with fixtures and model), city, weapons, bosses, residents, tram, swan, mobs (with sculpt and stuff) and scene.
+The drawing lives in tools/riftart: gui, glyphs, icons (with pictures), blocks (with fixtures and model), city, weapons, bosses, residents, tram, swan, matron, mobs (with sculpt and stuff) and scene.
 """
 import os
 import sys
@@ -12,11 +12,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
-from riftart import ambient, blocks, bosses, city, common, furniture, groundskeeper, gui, icons, menus, mobs, residents, tram, scene, stone, swan, weapons  # noqa: E402
+from riftart import ambient, blocks, bosses, city, common, furniture, groundskeeper, gui, icons, matron, menus, mobs, pump, residents, tram, scene, stone, swan, weapons  # noqa: E402
 
 
 # Written by hand for the living city, and small enough to stay that way.
-BY_HAND = ("rift_living", "rift_glimmer", "living_plain")
+BY_HAND = ("rift_living", "rift_glimmer", "living_plain", "rift_wade")
 
 
 def sweep():
@@ -32,7 +32,7 @@ def sweep():
 
 
 if __name__ == "__main__":
-    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, groundskeeper, mobs, residents, tram, swan, scene, menus):
+    for part in (gui, icons, ambient, blocks, stone, furniture, weapons, bosses, groundskeeper, pump, mobs, residents, tram, swan, matron, scene, menus):
         part.write()
     for draw in city.ALL.values():
         draw()
