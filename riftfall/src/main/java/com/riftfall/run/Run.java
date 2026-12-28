@@ -628,8 +628,17 @@ public final class Run {
         world().playSoundEffect(c.getX(), floorY(), c.getZ(), boss ? Riftfall.ID + ":toll" : "random.door_open", 2f, boss ? .7f : .6f);
         if (!boss) for (RunPlayer p : present()) peal(p);
         if (boss || r.type == RoomType.EXIT) {
-            world().setBlockState(focusOf(r), Riftfall.block.of(BlockRift.Type.PORTAL), 2);
-            moveOff(r);
+            final Room won = r;
+            Runnable open = new Runnable() {
+                @Override
+                public void run() {
+                    world().setBlockState(focusOf(won), Riftfall.block.of(BlockRift.Type.PORTAL), 2);
+                    moveOff(won);
+                }
+            };
+            // The floor has something to do first.
+            if (boss) later(60, open);
+            else open.run();
             announce(boss ? City.fell(floor) : "The way down is open", "", 0xFFB627);
         } else {
             if (r.reward == RewardType.BOON || r.reward == RewardType.RELIC) {

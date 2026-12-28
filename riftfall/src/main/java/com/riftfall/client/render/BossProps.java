@@ -61,6 +61,7 @@ public final class BossProps {
 
     public static void clear() {
         MARKS.clear();
+        LawnProps.clear();
     }
 
     private static MobMesh mesh() {
@@ -76,6 +77,7 @@ public final class BossProps {
         Shape.Type[] types = Shape.Type.values();
         int type = t.getInteger("t");
         if (type < 0 || type >= types.length) return;
+        if (LawnProps.mark(w, (EntityRiftBoss) by, types[type], t)) return;
         Mark m = new Mark();
         m.kind = ((EntityRiftBoss) by).kind;
         m.second = ((EntityRiftBoss) by).phase() > 1;
@@ -141,7 +143,7 @@ public final class BossProps {
     }
 
     /** The top of whatever can be stood on here, near the height of the mark. */
-    private static double floor(World w, double x, double y, double z) {
+    static double floor(World w, double x, double y, double z) {
         int bx = MathHelper.floor_double(x), bz = MathHelper.floor_double(z), top = MathHelper.floor_double(y) + 3;
         for (int i = 0; i < 9; i++) {
             BlockPos p = new BlockPos(bx, top - i, bz);
@@ -157,6 +159,7 @@ public final class BossProps {
     /** Called with each boss, just after its body. x, y and z are where it is from the camera. */
     static void draw(EntityRiftMob e, Anim a, double x, double y, double z, float partial) {
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
+        LawnProps.draw(e, x, y, z, partial);
         if (MARKS.isEmpty()) return;
         float now = ClientState.now();
         for (int i = MARKS.size() - 1; i >= 0; i--) {
@@ -192,7 +195,7 @@ public final class BossProps {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    private static void bind(MobMesh m, boolean glowing) {
+    static void bind(MobMesh m, boolean glowing) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(glowing ? m.glow : m.texture);
     }
 
@@ -301,7 +304,7 @@ public final class BossProps {
         bind(mesh(), glowing);
     }
 
-    private static void piece(MobMesh of, String name, double x, double y, double z, float yaw, float tip, float size, boolean glowing) {
+    static void piece(MobMesh of, String name, double x, double y, double z, float yaw, float tip, float size, boolean glowing) {
         if (size <= .01f) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);

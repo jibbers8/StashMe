@@ -94,6 +94,7 @@ public final class City {
     /** What is announced when a boss dies. */
     public static String fell(int floor) {
         String[] s = {"The kitchen is closed", "The hive is quiet", "It has stopped"};
+        if (floor == 0) return "The grass may do as it likes";
         return s[Scaling.act(floor)];
     }
 

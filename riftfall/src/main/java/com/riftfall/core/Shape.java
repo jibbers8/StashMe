@@ -5,14 +5,18 @@ package com.riftfall.core;
  * is exactly what hurts. Yaw follows Minecraft: 0 faces +z, 90 faces -x.
  */
 public final class Shape {
-    public enum Type { CIRCLE, RING, LINE, CONE }
+    public enum Type {
+        CIRCLE, RING, LINE, CONE,
+        /** Every other lane of the floor, and every other square of it. One edge of a marked one runs through x, z. */
+        STRIPES, CHECKS
+    }
 
     public final Type type;
     public final double x;
     public final double z;
-    /** Radius, inner radius, or length. */
+    /** Radius, inner radius, length, or how wide each lane or square is. */
     public final float a;
-    /** Unused, outer radius, half width, or half angle in degrees. */
+    /** Unused, outer radius, half width, half angle in degrees, or how far out from x, z it is drawn. */
     public final float b;
     public final float yaw;
 
@@ -41,6 +45,28 @@ public final class Shape {
         return new Shape(Type.CONE, x, z, (float) radius, (float) halfAngle, yaw);
     }
 
+    /** Lanes that run along yaw. The marked one nearest has x, z on its right-hand edge. */
+    public static Shape stripes(double x, double z, float yaw, double wide, double reach) {
+        return new Shape(Type.STRIPES, x, z, (float) wide, (float) reach, yaw);
+    }
+
+    public static Shape checks(double x, double z, float yaw, double wide, double reach) {
+        return new Shape(Type.CHECKS, x, z, (float) wide, (float) reach, yaw);
+    }
+
+    /** How far inside a marked lane something this far across is, and less than nothing in the ones between. */
+    public static double lane(double across, double wide) {
+        double m = across % (wide * 2);
+        if (m < 0) m += wide * 2;
+        return m < wide ? Math.min(m, wide - m) : -Math.min(m - wide, wide * 2 - m);
+    }
+
+    /** The same for squares, from how far it is into the lanes each way. */
+    public static double square(double u, double v) {
+        double d = Math.min(Math.abs(u), Math.abs(v));
+        return u >= 0 == v >= 0 ? d : -d;
+    }
+
     public boolean contains(double px, double pz) {
         double dx = px - x, dz = pz - z;
         double dist = Math.sqrt(dx * dx + dz * dz);
@@ -56,6 +82,10 @@ public final class Shape {
                 double across = Math.abs(dx * fz - dz * fx);
                 return along >= 0 && along <= a && across <= b;
             }
+            case STRIPES:
+                return lane(dx * fz - dz * fx, a) >= 0;
+            case CHECKS:
+                return square(lane(dx * fz - dz * fx, a), lane(dx * fx + dz * fz, a)) >= 0;
             default: {
                 if (dist > a) return false;
                 if (dist < .01) return true;

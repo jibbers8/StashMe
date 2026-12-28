@@ -55,7 +55,7 @@ final class GroundMesh {
 
         Limit[] body = body();
         Limit[][] lines = lines();
-        double reach = Math.min(REACH, type == Shape.Type.RING ? b : type == Shape.Type.LINE ? Math.sqrt(a * a + b * b) : a);
+        double reach = Math.min(REACH, type == Shape.Type.RING || lanes() ? b : type == Shape.Type.LINE ? Math.sqrt(a * a + b * b) : a);
         int x0 = MathHelper.floor_double(cx - reach), z0 = MathHelper.floor_double(cz - reach);
         int blocks = Math.max(MathHelper.floor_double(cx + reach) - x0, MathHelper.floor_double(cz + reach) - z0) + 1, n = blocks * 2;
         float[] ground = survey(w, x0, z0, blocks, cx, cy, cz, body);
@@ -119,7 +119,24 @@ final class GroundMesh {
         };
     }
 
+    private boolean lanes() {
+        return type == Shape.Type.STRIPES || type == Shape.Type.CHECKS;
+    }
+
+    /** Inside the marked lanes or squares, or within d of the edge of them. */
+    private Limit lanes(final double d) {
+        return new Limit() {
+            @Override
+            public double at(double x, double z) {
+                double in = Shape.lane(x * fz - z * fx, a);
+                if (type == Shape.Type.CHECKS) in = Shape.square(in, Shape.lane(x * fx + z * fz, a));
+                return d > 0 ? d - in : in;
+            }
+        };
+    }
+
     private Limit[] body() {
+        if (lanes()) return new Limit[]{lanes(0)};
         switch (type) {
             case CIRCLE: return new Limit[]{inside(a)};
             case RING: return new Limit[]{inside(b), outside(a)};
@@ -130,6 +147,7 @@ final class GroundMesh {
 
     /** The outline, as regions of their own. */
     private Limit[][] lines() {
+        if (lanes()) return new Limit[][]{{lanes(0), lanes(LINE)}};
         switch (type) {
             case CIRCLE: return new Limit[][]{{inside(a), outside(a - LINE)}};
             case RING: return new Limit[][]{{inside(b), outside(b - LINE)}, {outside(a), inside(a + LINE)}};
@@ -154,6 +172,10 @@ final class GroundMesh {
     }
 
     private float progress(double x, double z) {
+        if (lanes()) {
+            double p = (x * fz - z * fx) / a;
+            return (float) (p - Math.floor(p));
+        }
         double d = type == Shape.Type.LINE ? x * fx + z * fz : Math.sqrt(x * x + z * z);
         return Draw.clamp((float) (type == Shape.Type.RING ? (d - a) / (b - a) : d / a), 0, 1);
     }
