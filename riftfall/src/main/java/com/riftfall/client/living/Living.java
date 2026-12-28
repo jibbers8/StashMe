@@ -96,11 +96,14 @@ public final class Living {
         final List<double[]> glows = new ArrayList<double[]>();
         /** Where day comes down through the roof: x, y of the floor, z, how wide. */
         final List<double[]> shafts = new ArrayList<double[]>();
+        /** Or null. */
+        final Water water;
 
         Body(RoomPlan plan, double x, double z) {
             this.plan = plan;
             this.x = x;
             this.z = z;
+            water = Water.in(plan, x, z);
             for (Prop p : plan.props) {
                 if (p.awake()) {
                     Actor n = Actor.of(p, x + p.x, 64 + p.y, z + p.z);
@@ -230,6 +233,7 @@ public final class Living {
     private void forget() {
         for (Patch p : patches.values()) p.free();
         patches.clear();
+        for (Body b : bodies.values()) if (b.water != null) b.water.free();
         bodies.clear();
         map = null;
     }
@@ -336,6 +340,7 @@ public final class Living {
         for (Body b : bodies.values()) {
             if (Math.abs(b.x - mc.thePlayer.posX) > 60 || Math.abs(b.z - mc.thePlayer.posZ) > 60) continue;
             for (int i = 0; i < b.actors.size(); i++) b.actors.get(i).tick(w);
+            if (b.water != null) b.water.tick(w);
         }
     }
 
@@ -351,6 +356,7 @@ public final class Living {
             now.put(k, b);
         }
         if (now.keySet().equals(bodies.keySet())) return;
+        for (Body b : bodies.values()) if (b.water != null && !now.containsValue(b)) b.water.free();
         bodies.clear();
         bodies.putAll(now);
         bodyPrint++;
@@ -545,6 +551,23 @@ public final class Living {
         p.set("uLight", 1);
         p.set("uFog", t.fog);
         p.set("uHaze", t.haze);
+        if (lit == null) Water.dark(p);
+        else lit.light(p, ex, ey, ez);
+        p.set("uPoolTime", now / 20 % 10000);
+    }
+
+    /** All that can be seen of it, and the nearest that is big enough to light what is round it. */
+    private final List<Water> wet = new ArrayList<Water>();
+    private Water lit;
+
+    private void waters(double ex, double ez) {
+        wet.clear();
+        lit = null;
+        for (Body b : bodies.values()) {
+            if (b.water == null || b.water.off(ex, ez) > 75) continue;
+            if (sight.sees(b.x - 18, b.z - 18, b.x + 18, b.z + 18, 0)) wet.add(b.water);
+            if (b.water.lights() && (lit == null || b.water.off(ex, ez) < lit.off(ex, ez))) lit = b.water;
+        }
     }
 
     private void take() {
@@ -588,6 +611,7 @@ public final class Living {
             }
         }
         sight.look(ClientState.map, ex, ez);
+        waters(ex, ez);
         drew = 0;
         mid = v instanceof EntityLivingBase ? v.height * .5 : 0;
 
@@ -613,6 +637,12 @@ public final class Living {
         plants(view);
         flora.set("uWall", 0, 0, 0);
         air(ex, ey, ez, now);
+        try {
+            Water.draw(wet, th, now / 20 % 10000, ex, ey, ez, mid);
+        } catch (java.io.IOException x) {
+            Riftfall.LOG.error("The water cannot be drawn on this machine", x);
+            broken = true;
+        }
 
         Buffer.end();
         GL20.glUseProgram(before);

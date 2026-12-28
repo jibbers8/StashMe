@@ -20,8 +20,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** Water to the ankle. It drags at whatever wades through it, friend or not. */
 public class BlockShallow extends Block {
-    public BlockShallow() {
+    /** The living city draws its own water. This is only what it feels like. */
+    private final boolean city;
+
+    public BlockShallow(boolean city) {
         super(Material.circuits);
+        this.city = city;
         setUnlocalizedName("riftfall.shallow");
         setHardness(100f);
         setResistance(2000f);
@@ -68,6 +72,11 @@ public class BlockShallow extends Block {
     @Override
     public boolean isPassable(IBlockAccess w, BlockPos p) {
         return true;
+    }
+
+    @Override
+    public int getRenderType() {
+        return city && BlockLiving.wrapped ? -1 : 3;
     }
 
     @Override

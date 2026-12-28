@@ -14,7 +14,7 @@ uniform vec3 uYou;      // from the eye to the player's middle
 varying vec3 vWorld, vRel;
 varying vec2 vUv;
 varying vec3 vLit;
-varying float vStream;
+varying float vStream, vBelow;
 
 void main() {
     vec3 w = aPos + uWorld, r = aPos + uOrigin;
@@ -35,6 +35,7 @@ void main() {
     r += n * move * flex;
     vRel = r;
     vStream = stream(r);
+    vBelow = 1.0 - max(aSkinB.y * 2.0 - 1.0, 0.0);
     vUv = aSkinA.xy * 255.0 / 128.0;
     vLit = vec3(aLit.xy, aSkinA.z * aLit.z);
     gl_Position = gl_ModelViewProjectionMatrix * vec4(r, 1.0);

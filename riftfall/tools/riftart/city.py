@@ -643,8 +643,53 @@ SWATCHES = (
 )
 
 
+def below():
+    """Light that has come up through water: green, and in a net."""
+    n, v = fractal("blw", S, (8, 4), (2, 1)), voronoi("blw", S, 9)
+    cols = ramp("#1c6a5a", "#39a184", "#74d4a8", "#c8f4cc")
+    c = Canvas(S).each(lambda x, y: pick(cols, clamp(.30 + (n(x, y) - .5) * .5 + (.45 if v(x, y)[1] < 1.2 else 0), .02, .98)))
+    for p, a in c.px.items():
+        c.px[p] = a[:3] + (138,)
+    return c
+
+
+def frosted(shade):
+    """Glass that only light gets through whole. What leans on the other side of it is a shape."""
+    n, f = fractal("frg", S, (4, 8), (2, 1)), fractal("frs" + str(shade), S, (3, 6), (3, 2))
+    cols, dim = ramp("#8fae94", "#a9c4a4", "#c2d6b4", "#dbe6c6", "#eef0d8"), ramp("#2c4a38", "#3f6248", "#58805a", "#769c72")
+    c = Canvas(S)
+    for y in range(S):
+        for x in range(S):
+            v = f(x, y) + (math.sin((x + y * .6) * .55) * .06 if shade else 0)
+            dark = shade and v > .52
+            t = clamp((n(x, y) - .5) * 1.1 + (.78 - y / S * .35 if not dark else .5), .02, .98)
+            c.px[(x, y)] = pick(dim if dark else cols, t)[:3] + (222 if dark else 170,)
+    return c
+
+
+def blurred():
+    """An eye, close to the other side of the same glass."""
+    c, n = Canvas(S), Noise("blr", S, 8)
+    for y in range(S):
+        for x in range(S):
+            bx, by = x // 2 * 2 + 1 - S / 2, y // 2 * 2 + 1 - S / 2
+            d = math.hypot(bx, by) + (n(x // 2 * 2, y // 2 * 2) - .5) * 2.2
+            if d > 15:
+                continue
+            slit = math.hypot(bx * 2.6, by) + (n(x // 2 * 2, y // 2 * 2) - .5) * 2
+            col = "#1d2a1f" if slit < 9.5 else "#8a7434" if d < 8 else "#b0913f" if d < 10.5 else "#5b5f34" if d < 12.5 else "#7d9470"
+            c.px[(x, y)] = rgb(col)[:3] + (205,)
+    return c
+
+
+# What goes in the last row of the sheet, for Tank.java.
+WET = (below, lambda: frosted(False), lambda: frosted(True), blurred)
+
+
 def flora():
     sheet = Canvas(S * 8, S * 8)
+    for k, fn in enumerate(WET):
+        sheet.paste(fn(), k * S, 7 * S)
     for k, fn in enumerate(SWATCHES):
         sheet.paste(fn(), k % 8 * S, k // 8 * S)
     save(sheet.image(), "living", "flora.png")

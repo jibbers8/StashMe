@@ -13,17 +13,23 @@ public final class Prop {
         FROND, SHELF, SLAB,
         /** Nothing but the daylight that comes down there. Its size is how wide. */
         SKYLIGHT,
+        /** For the wet rooms and the ones by the lift. Water is drawn by itself: a fall of it, or only rain if it is dead, as wide as its size. */
+        COLUMN, MAIN, GRATE, LILY, FALL, PLACARD, LIFT, LUGGAGE, MAT, BUNTING, DIRECTORY, GLAZE, POURER, POSY, POLE, ON_HOLD,
         // These notice you.
         SUN_TREE, LAMP, FLYTRAP, SHUTTER, VALVE, COROLLA,
         /** Leaves as long as you are, shut until somebody comes. */
         FAN,
         /** Copper plates over something that is not copper. */
-        SCALES;
+        SCALES,
+        /** What has come down the main to drink, the wheel that was meant to stop it, somebody sent to meet you, what grows on a telephone tree, and what listens. */
+        DRINKER, STOPCOCK, GREETER, HANDSET, TANNOY,
+        /** Behind frosted glass, and too big for the garden. Then flowers that would rather look at you than the sun. */
+        PEEPER, DAISY;
 
         /** Light of its own, that the thing is seen by and nothing else is. */
         public final float lure = "FLYTRAP".equals(name()) ? .30f : 0;
         /** Whether it hangs on a wall, and so moves as the wall breathes. */
-        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES");
+        public final boolean wall = name().matches("IVY|WINDOW|VITRINE|SCONCE|NOTICE|PIPE|SHUTTER|SPRIG|FAN|SHELF|SCALES|PLACARD|STOPCOCK|TANNOY");
     }
 
     public final Sort sort;
@@ -39,6 +45,8 @@ public final class Prop {
     public double[][] path;
     /** Broken: it gives no light and does nothing. */
     public boolean dead;
+    /** What is written on it, a line at a time with a bar between. */
+    public String words;
 
     public Prop(Sort sort, double x, double y, double z, float yaw, float size, int seed) {
         this.sort = sort;
