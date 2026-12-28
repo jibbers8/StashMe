@@ -743,7 +743,7 @@ final class Hud {
     private static void vignette(Minecraft mc, State s, int w, int h) {
         float f = mc.thePlayer.getHealth() / Math.max(1, mc.thePlayer.getMaxHealth()), now = ClientState.now();
         if (s.downed) f = 0;
-        float blow = Draw.clamp(1 - (now - hurtAt) / 10, 0, 1) * Math.min(.35f, hurt / Math.max(1, lastMax) * 1.6f);
+        float blow = Draw.clamp(1 - (now - hurtAt) / 10, 0, 1) * Math.min(.2f, hurt / Math.max(1, lastMax) * .9f);
         float a = f >= .35f ? blow : Math.max(blow, (1 - f / .35f) * (.2f + .2f * thump(now)) + .06f);
         if (a < .02f) return;
         int c = Draw.argb(0x8A1408, a), z = 0x8A1408;

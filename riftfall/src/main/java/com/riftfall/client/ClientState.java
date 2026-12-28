@@ -91,6 +91,9 @@ public final class ClientState {
             case Net.TRAP:
                 com.riftfall.client.living.Living.INSTANCE.bite(t);
                 break;
+            case Net.HURT:
+                Bearing.hurt(t);
+                break;
             case Net.NUMBER:
                 WorldFx.number(t);
                 break;

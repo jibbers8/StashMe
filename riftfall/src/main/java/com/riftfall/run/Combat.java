@@ -183,6 +183,13 @@ public final class Combat {
         onHit(run, p, mob, amount, crit, 1);
     }
 
+    /** The same for an ultimate, which nothing can brace for. */
+    static void ultimateHit(Run run, RunPlayer p, EntityRiftMob mob, float damage) {
+        mob.unbraced = true;
+        abilityHit(run, p, mob, damage);
+        mob.unbraced = false;
+    }
+
     /** Baseline for abilities and status effects: they scale with the weapon in hand. */
     static float power(RunPlayer p) {
         return p.build.weapon().power();
@@ -248,7 +255,7 @@ public final class Combat {
         float max = m.getMaxHealth();
         float lost = m.hurtDirect(p == null ? null : p.online(), amount);
         run.number(m.posX + (RAND.nextDouble() - .5) * m.width, m.posY + m.height + .2, m.posZ + (RAND.nextDouble() - .5) * m.width,
-                lost > 0 ? m.kind.boss() ? lost : amount : 0, lost > 0 ? style : Run.N_BLOCKED);
+                lost > 0 ? m.kind.boss() ? lost : amount : 0, lost <= 0 ? Run.N_BLOCKED : m.kind.boss() && lost < amount * .6f ? Run.N_HELD : style);
         if (p == null) return lost;
         p.damageDone += lost;
         if (alive(m) && !m.kind.boss() && m.kind != MobKind.ANCHOR && m.getHealth() / max <= p.build.stat(Stat.EXECUTE)) {
@@ -421,7 +428,12 @@ public final class Combat {
     static boolean negate(Run run, RunPlayer p, DamageSource src) {
         if (p.downed || p.undying > 0) return true;
         if (src == DamageSource.fall || src == DamageSource.outOfWorld || src == DamageSource.inWall || src == DamageSource.cactus) return true;
-        if (p.invuln > 0) return true;
+        if (p.invuln > 0) {
+            if (src instanceof RiftDamage && src.getEntity() != null) p.slipped();
+            return true;
+        }
+        // One thing at a time. Two marks that overlap are still one mistake.
+        if (src instanceof RiftDamage && p.mercy > 0) return true;
         if (src.getEntity() instanceof EntityPlayerMP) return true;
         if (!(src instanceof RiftDamage) || p.entity().hurtResistantTime > 10) return false;
         if (p.arms.parry(src)) return true;
@@ -439,6 +451,9 @@ public final class Combat {
         amount *= (1 - p.build.stat(Stat.ARMOR)) * p.arms.softened(src);
         // Bosses knock people into the bronze. It should cost them, not finish them.
         if (src == DamageSource.lava) amount *= .3f;
+        // Whoever has to stand in it to land a blow gets a little more out of having done so.
+        if (p.arms.landing()) amount *= .75f;
+        if (src instanceof RiftDamage && src.getEntity() != null) p.hurtBy(src.getEntity());
         amount = p.fx.incoming(src, amount); // hook: Effects
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
         p.mask = 0;

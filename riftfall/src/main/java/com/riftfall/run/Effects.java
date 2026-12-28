@@ -1,5 +1,6 @@
 package com.riftfall.run;
 
+import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
 import com.riftfall.core.Stat;
@@ -267,7 +268,7 @@ final class Effects {
 
     /** The share of max health this room gives back. */
     float roomHeal() {
-        return p.build.stat(Stat.ROOM_HEAL) + (p.healthFraction() < .5f ? p.build.value("transfusion") : 0);
+        return p.build.stat(Stat.ROOM_HEAL) + (p.build.cls == PlayerClass.STORMCALLER ? .06f : 0) + (p.healthFraction() < .5f ? p.build.value("transfusion") : 0);
     }
 
     void roomCleared() {

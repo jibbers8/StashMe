@@ -37,6 +37,11 @@ final class Abilities {
             p.ult = p.build.has("time_shard") ? 40 : 0;
         } else {
             if (p.cooldown[slot] > 0) return;
+            // Or there would never be a reason to walk into a room hurt.
+            if (a == Ability.HEALING_TOTEM && run.fight() == null) {
+                run.title(p, "", "It only charges in company", com.riftfall.core.City.VOICE);
+                return;
+            }
             p.cooldownMax[slot] = Math.max(1, p.build.cooldown(a));
             boolean free = p.build.has("twin_souls") && RAND.nextFloat() < .25f;
             // A free cast still gets a beat of cooldown, or a held key would burn through several.
@@ -120,7 +125,7 @@ final class Abilities {
                     public void run() {
                         if (!p.present()) return;
                         e.playerNetServerHandler.setPlayerLocation(x, run.floorY(x, z), z, e.rotationYaw, e.rotationPitch);
-                        blast(run, p, x, z, 6 * area, power * 5.5f);
+                        blast(run, p, x, z, 6 * area, power * 5.5f, true);
                         Show.ground(run, Fx.BUFFER, x, z).size(4.4 * area, 0).facing(e.rotationYaw, 0).ticks(46).send();
                         Show.ground(run, Fx.CRACK, x, z).size(5 * area, 0).ticks(110).send();
                         Show.ground(run, Fx.RING, x, z).size(6 * area, 1.6).ticks(11).color(0xFF8A6A).send();
@@ -154,7 +159,7 @@ final class Abilities {
                         @Override
                         public void run() {
                             if (!p.present()) return;
-                            for (EntityRiftMob m : Combat.mobs(run)) if (s.contains(m.posX, m.posZ)) Combat.abilityHit(run, p, m, power * 3.6f);
+                            for (EntityRiftMob m : Combat.mobs(run)) if (s.contains(m.posX, m.posZ)) Combat.ultimateHit(run, p, m, power * 3.6f);
                             // The split runs outwards, slab after slab.
                             for (int k = 0; k < 5; k++) {
                                 final double d = 1.8 + k * 2.6;
@@ -208,7 +213,7 @@ final class Abilities {
                     @Override
                     void pulse() {
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "random.bowhit", .6f, 1.2f);
-                        for (EntityRiftMob m : Combat.within(run, x, z, radius)) Combat.abilityHit(run, p, m, power * .42f);
+                        for (EntityRiftMob m : Combat.within(run, x, z, radius)) Combat.ultimateHit(run, p, m, power * .42f);
                     }
                 });
                 break;
@@ -257,7 +262,7 @@ final class Abilities {
                             int cuts = 0;
                             for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, 6.5 * area)) {
                                 m.hexTicks = 160;
-                                Combat.abilityHit(run, p, m, power * 1.5f);
+                                Combat.ultimateHit(run, p, m, power * 1.5f);
                                 if (cuts++ > 8) continue;
                                 Show.at(run, Fx.CUT, m.posX, m.posY + m.height * .55, m.posZ).size(2.6, 35 + n * 72).facing(e.rotationYaw + n * 40, 0).ticks(8).color(n % 2 == 0 ? 0xF4EEE6 : 0xE0303A).send();
                                 Show.at(run, Fx.BURST, m.posX, m.posY + m.height * .6, m.posZ).size(.16, 10).ticks(14).color(0xA8202C).send();
@@ -298,7 +303,7 @@ final class Abilities {
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:slam", 1.3f, .8f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:crack", 1f, 1.2f);
                         run.world().playSoundEffect(x, run.floorY(x, z), z, "riftfall:gout", 1.2f, .6f);
-                        blast(run, p, x, z, 6.5 * area, power * 6.5f);
+                        blast(run, p, x, z, 6.5 * area, power * 6.5f, true);
                         run.fireZone(p, x, z, 4.5 * area, 100, power * .5f);
                     }
                 });
@@ -367,7 +372,10 @@ final class Abilities {
                 List<EntityRiftMob> near = Combat.within(run, e.posX, e.posZ, 9 * Combat.area(p));
                 for (int i = 0; i < 2 && !near.isEmpty(); i++) {
                     p.fx.casting = true; // hook: Effects
-                    strike(p, near.remove(RAND.nextInt(near.size())), Combat.power(p) * 1.1f, p.build.stat(Stat.ABILITY_DAMAGE));
+                    EntityRiftMob m = near.remove(RAND.nextInt(near.size()));
+                    m.unbraced = true;
+                    strike(p, m, Combat.power(p) * 1.1f, p.build.stat(Stat.ABILITY_DAMAGE));
+                    m.unbraced = false;
                     p.fx.casting = false; // hook: Effects
                 }
             }
@@ -397,6 +405,7 @@ final class Abilities {
         double sx = e.posX, sz = e.posZ;
         push(e, -Math.sin(r), Math.cos(r), 1.45, .12);
         p.invuln = Math.max(p.invuln, 7);
+        p.slipping = 7;
         sound(run, e, "riftfall:swing_heavy", 1.5f);
         Show.ground(run, Fx.SMOKE, sx, sz).size(.55, 0).ticks(12).send();
         if (p.build.has("momentum_core")) p.momentum = true;
@@ -437,13 +446,15 @@ final class Abilities {
 
     // ---- helpers
 
-    private static void blast(Run run, RunPlayer p, double x, double z, double r, float d) {
-        for (EntityRiftMob m : Combat.within(run, x, z, r)) Combat.abilityHit(run, p, m, d);
+    private static void blast(Run run, RunPlayer p, double x, double z, double r, float d, boolean ultimate) {
+        for (EntityRiftMob m : Combat.within(run, x, z, r))
+            if (ultimate) Combat.ultimateHit(run, p, m, d);
+            else Combat.abilityHit(run, p, m, d);
     }
 
     private static void pillar(Run run, RunPlayer p, double x, double z, float power, double area) {
         Show.ground(run, Fx.PILLAR, x, z).size(.7, 3.4).ticks(14).send();
-        blast(run, p, x, z, 2.6 * area, power * 1.3f);
+        blast(run, p, x, z, 2.6 * area, power * 1.3f, false);
         run.fireZone(p, x, z, 2 * area, 60, power * .3f);
     }
 

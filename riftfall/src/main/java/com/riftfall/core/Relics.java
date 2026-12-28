@@ -48,7 +48,7 @@ public final class Relics {
         add("executioners_hood", "Red Pen", EPIC, "Anything but a boss dies at once below 10% health.", "A teacher's. Nobody passed.").stat(Stat.EXECUTE, .1).gives(Tag.EXECUTE);
         add("twin_souls", "Photo Booth Strip", EPIC, "One time in four, a skill costs no cooldown.", "Four photographs of a man. He is only in three.").gives(Tag.SKILL);
         add("golden_idol", "Piggy Bank", EPIC, "+1% damage for every 10 credit you carry, up to 60%.", "It has been feeding itself.").wants(Tag.GOLD);
-        add("second_heart", "Pacemaker", EPIC, "+10 max health, and heal 1 every 5 seconds.", "Handed in by its owner, who said he had grown a better one.").stat(Stat.MAX_HEALTH, 10).gives(Tag.HEALTH, Tag.HEAL);
+        add("second_heart", "Pacemaker", EPIC, "+10 max health, and heal 1 every 3 seconds in a fight.", "Handed in by its owner, who said he had grown a better one.").stat(Stat.MAX_HEALTH, 10).gives(Tag.HEALTH, Tag.HEAL);
         add("storm_bottle", "Kite", EPIC, "Every 4 seconds in a fight, lightning strikes an enemy at random.", "Forty yards of string. Something up there is holding on.").gives(Tag.LIGHTNING);
         add("hoarders_ring", "Handbag", EPIC, "+3% damage for every piece of lost property you carry, this one included.", "Keys, tissues, keys, somebody else's keys, a smaller handbag.");
 

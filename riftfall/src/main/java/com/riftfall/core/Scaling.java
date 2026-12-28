@@ -41,7 +41,7 @@ public final class Scaling {
 
     /** Point budget for one wave of enemies. */
     public static float waveBudget(int floor, int partySize, int[] pacts) {
-        return (4.5f + Math.min(floor, 12) * .55f) * (1f + .35f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
+        return (6f + Math.min(floor, 12) * .7f) * (1f + .35f * (partySize - 1)) * (1f + .25f * pacts[Pact.SWARM.ordinal()]);
     }
 
     /** How much there is of a fight by how far along its floor it is. It averages out at one. */
@@ -52,6 +52,21 @@ public final class Scaling {
     /** What a flat number from a boon or relic is worth on this floor, so that it still tells against late enemies. */
     public static float flat(int floor, float each) {
         return 1f + each * floor;
+    }
+
+    /** How many may be on their feet at once. Whoever else was sent for waits outside, so a full room stays one the server can think for. */
+    public static int alive(int floor, int partySize) {
+        return Math.min(18, 7 + Math.min(4, floor / 2) + 3 * (partySize - 1));
+    }
+
+    /** The next wave comes when only this many of the last one are left, so that a room is never waited in. */
+    public static int stragglers(int floor, int partySize) {
+        return (floor < FLOORS_PER_ACT ? 1 : 2) + partySize - 1;
+    }
+
+    /** How much longer the one a room is about lasts than another of its kind. What is dear is tough enough already. */
+    public static float lead(int floor, float cost) {
+        return (floor == 0 ? 2.2f : floor == 1 ? 3f : 4.4f) * 2 / Math.max(2, cost);
     }
 
     /** How many ordinary enemies may be in the middle of an attack at the same time. */

@@ -7,6 +7,8 @@ import com.riftfall.core.Room;
 import com.riftfall.core.RoomPlan;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
+import com.riftfall.core.Waves;
+import com.riftfall.core.WeaponType;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
@@ -17,9 +19,11 @@ import com.riftfall.world.RoomBuilder;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumParticleTypes;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
@@ -28,7 +32,8 @@ import java.util.Set;
 
 /** The live encounter in one room. Exists from the moment the gates shut until the objective is met. */
 public final class Fight {
-    private static final int SURVIVE_TICKS = 20 * 35;
+    /** Closing time, how much nearer each one put down brings it, and the soonest it can come. */
+    private static final int SURVIVE_TICKS = 20 * 35, SOONER = 20, SOONEST = 20 * 18;
 
     public final Room room;
     private final Run run;
@@ -37,7 +42,11 @@ public final class Fight {
     private final RoomPlan plan;
     private final Random rand = new Random();
     private final List<EntityRiftMob> mobs = new ArrayList<EntityRiftMob>();
-    private int wave, waves, arriving, timer, quiet;
+    /** Sent for, but waiting outside until there is room. */
+    private final Deque<MobKind> line = new ArrayDeque<MobKind>();
+    private int wave, waves, arriving, timer, closing = SURVIVE_TICKS;
+    /** The one the room is about has lost half its health and called for company. */
+    private boolean halved;
     /** How long everyone may go without anybody being hurt. */
     private static final int IDLE_TICKS = 240;
     /** How long the thing that has to be broken may go without a scratch. */
@@ -97,6 +106,16 @@ public final class Fight {
         }
         BlockPos f = run.focusOf(room);
         return new double[]{f.getX() + .5, f.getZ() + .5};
+    }
+
+    /** Where somebody comes in: far enough off to be seen coming and near enough to matter soon. Those who keep their distance start further back. */
+    private double[] entrance(MobKind k) {
+        double most = k.behavior == MobKind.Behavior.SHOOTER || k.behavior == MobKind.Behavior.CASTER || k.behavior == MobKind.Behavior.WARDER ? 15 : 10;
+        for (int i = 0; i < 30; i++) {
+            double[] s = spot(5);
+            if (run.nearest(s[0], s[1], most) != null) return s;
+        }
+        return spot(5);
     }
 
     /** Somewhere even a big enemy fits and can walk away from. */
@@ -179,8 +198,12 @@ public final class Fight {
         return new ArrayList<EntityRiftMob>(mobs);
     }
 
+    public boolean over() {
+        return over;
+    }
+
     public int count() {
-        return mobs.size() + arriving;
+        return mobs.size() + arriving + line.size();
     }
 
     EntityRiftMob bossMob() {
@@ -228,7 +251,7 @@ public final class Fight {
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
         m.champion = champion;
-        if (champion && !kind.boss()) m.lead(run.floor() == 0 ? 2.2 : run.floor() == 1 ? 3 : 4.4);
+        if (champion && !kind.boss()) m.lead(Scaling.lead(run.floor(), kind.cost));
         m.arriving = kind.arrive;
         // Facing whoever it came for, so nobody is met by a back.
         RunPlayer near = run.nearest(x, z, 64);
@@ -265,14 +288,53 @@ public final class Fight {
     }
 
     private void wave(float scale) {
-        float budget = Scaling.waveBudget(run.floor(), Math.max(1, run.fighters().size()), run.pacts) * scale * Scaling.climb(room.depth, run.layout().steps.size());
-        boolean easy = run.floor() == 0 && wave < 2;
-        // The cap keeps a big party's rooms playable; leftover budget becomes elites instead of bodies.
-        for (int n = 0; budget > .5f && n < 16; n++) {
+        int party = Math.max(1, run.fighters().size());
+        float budget = Scaling.waveBudget(run.floor(), party, run.pacts) * scale * Scaling.climb(room.depth, run.layout().steps.size());
+        boolean easy = run.floor() == 0 && room.depth <= 2;
+        List<MobKind> who = new ArrayList<MobKind>();
+        List<String> set = room.type == RoomType.COMBAT && (wave == 0 || room.objective == Objective.SLAY) ? Waves.opening(run.floor(), room.depth, wave) : null;
+        // The opening is written for one. Anybody more is met with what they would have brought to any other wave.
+        if (set != null) budget *= 1 - 1 / (1 + .35f * (party - 1));
+        else {
+            Waves.Recipe r = Waves.pick(rand, run.act(), budget, easy, run.lastWave);
+            if (r != null) {
+                run.lastWave = r;
+                set = r.kinds;
+                budget -= r.cost;
+            }
+        }
+        if (set != null) for (String k : set) who.add(MobKind.valueOf(k));
+        while (budget > .5f && who.size() < 16) {
             MobKind k = MobKind.pick(rand, run.act(), budget, easy);
             budget -= Math.max(.6f, k.cost);
-            double[] s = spot(5);
-            arrive(k, s[0], s[1], n == 15 && budget > 3 ? traits(1) : null, false);
+            who.add(k);
+        }
+        reachOut(who, easy);
+        line.addAll(who);
+        admit();
+    }
+
+    /** Somebody who fights from across the room should be answered from across the room. */
+    private void reachOut(List<MobKind> who, boolean easy) {
+        boolean far = false;
+        for (RunPlayer p : run.fighters()) far |= p.build.weapon().type.kind != WeaponType.Kind.MELEE;
+        for (MobKind k : who) if (k.reaches()) return;
+        if (!far || who.isEmpty()) return;
+        for (int i = 0; i < 20; i++) {
+            MobKind k = MobKind.pick(rand, run.act(), 2.4f, easy);
+            if (!k.reaches()) continue;
+            who.set(who.size() - 1, k);
+            return;
+        }
+    }
+
+    /** Lets in whoever there is room for. */
+    private void admit() {
+        int most = Scaling.alive(run.floor(), Math.max(1, run.fighters().size()));
+        while (!line.isEmpty() && mobs.size() + arriving < most) {
+            MobKind k = line.poll();
+            double[] s = entrance(k);
+            arrive(k, s[0], s[1], null, false);
         }
     }
 
@@ -358,43 +420,48 @@ public final class Fight {
     void tick() {
         timer++;
         seek();
+        admit();
         anchorsLeft = committed = 0;
         for (Iterator<EntityRiftMob> it = mobs.iterator(); it.hasNext(); ) {
             EntityRiftMob m = it.next();
             if (m.champion && key == null) key = m;
-            if (m.isDead || m.getHealth() <= 0) it.remove();
+            if (m.isDead || m.getHealth() <= 0) {
+                it.remove();
+                closing = Math.max(SOONEST, closing - SOONER * (m.elite() ? 4 : 1));
+            }
             else if (m.kind == MobKind.ANCHOR) anchorsLeft++;
             else if (!m.kind.boss() && m.brain != null && (m.brain.windup > 0 || m.brain.rushing())) committed++;
         }
-        boolean empty = mobs.isEmpty() && arriving == 0;
+        int left = count() - anchorsLeft, few = Scaling.stragglers(run.floor(), Math.max(1, run.fighters().size()));
         boolean keyDead = key != null && (key.isDead || key.getHealth() <= 0);
         if (room.type == RoomType.BOSS) {
             if (keyDead) win();
             return;
         }
+        if (key != null && !keyDead && !halved && key.getHealth() < key.getMaxHealth() / 2) {
+            halved = true;
+            key.stunTicks = Math.max(key.stunTicks, 20);
+            wave(.4f);
+        }
         switch (room.type == RoomType.ELITE ? Objective.SLAY : room.objective) {
             case SURVIVE:
-                if (timer >= SURVIVE_TICKS) win();
-                else if (count() < 4 && ++quiet > 20 || timer % 180 == 0) {
-                    quiet = 0;
-                    wave(.6f);
-                }
+                if (timer >= closing) win();
+                else if (left <= few + 1) wave(.6f);
                 break;
             case ANCHORS:
                 if (anchorsLeft == 0) win();
-                else if (timer % 130 == 0 && count() < 14) wave(.45f);
+                else if (left <= few || timer % 130 == 0 && left < 6) wave(.45f);
                 break;
             case BOUNTY:
                 if (keyDead) win();
-                else if (timer % 200 == 0 && count() < 10) wave(.5f);
+                else if (left <= few || timer % 200 == 0 && left < 6) wave(.5f);
                 break;
             default:
-                if (!empty) break;
-                if (wave >= waves) win();
-                else if (++quiet > 15) {
-                    quiet = 0;
-                    wave++;
+                if (wave >= waves) {
+                    if (left == 0) win();
+                } else if (left <= few) {
                     wave(1 + .1f * wave);
+                    wave++;
                 }
         }
     }
@@ -404,8 +471,9 @@ public final class Fight {
         over = true;
         for (EntityRiftMob m : mobs()) {
             if (m.isDead || m.getHealth() <= 0) continue;
-            // Falls apart in its own way, but nobody is paid for it.
-            m.setHealth(0);
+            // Falls apart in its own way, and nobody is paid for it, unless lasting this long was the whole of the work.
+            if (room.type == RoomType.COMBAT && room.objective == Objective.SURVIVE) m.hurtDirect(null, 1e6f);
+            if (m.getHealth() > 0) m.setHealth(0);
         }
         mobs.clear();
         run.fightWon(this);
@@ -425,7 +493,7 @@ public final class Fight {
         if (room.type == RoomType.BOSS) return "";
         if (room.type == RoomType.ELITE) return "Kill the elite  -  " + count() + " left";
         switch (room.objective) {
-            case SURVIVE: return "Hold on until closing time  -  " + Math.max(0, (SURVIVE_TICKS - timer + 19) / 20) + "s";
+            case SURVIVE: return "Hold on until closing time  -  " + Math.max(0, (closing - timer + 19) / 20) + "s";
             case ANCHORS: return "Silence the loudspeakers  -  " + anchorsLeft + " left";
             case BOUNTY: return "Kill the marked champion";
             default: return "Wave " + wave + " of " + waves + "  -  " + count() + " left";
@@ -435,7 +503,7 @@ public final class Fight {
     float progress() {
         if (room.type == RoomType.BOSS || room.type == RoomType.ELITE) return -1;
         switch (room.objective) {
-            case SURVIVE: return Math.min(1f, timer / (float) SURVIVE_TICKS);
+            case SURVIVE: return Math.min(1f, timer / (float) closing);
             case ANCHORS: return anchorsTotal == 0 ? 0 : 1 - anchorsLeft / (float) anchorsTotal;
             case BOUNTY: return key == null ? 0 : 1 - key.getHealth() / key.getMaxHealth();
             default: return waves == 0 ? 0 : Math.min(1f, (wave - 1) / (float) waves);

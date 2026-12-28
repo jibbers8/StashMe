@@ -50,7 +50,7 @@ import java.util.UUID;
 
 /** One party's descent, from entering the Rift until they leave it. */
 public final class Run {
-    static final int N_NORMAL = 0, N_CRIT = 1, N_BURN = 2, N_CHAIN = 3, N_BLEED = 4, N_HEAL = 5, N_HURT = 6, N_EXECUTE = 7, N_DODGE = 8, N_GOLD = 9, N_BLOCKED = 10;
+    static final int N_NORMAL = 0, N_CRIT = 1, N_BURN = 2, N_CHAIN = 3, N_BLEED = 4, N_HEAL = 5, N_HURT = 6, N_EXECUTE = 7, N_DODGE = 8, N_GOLD = 9, N_BLOCKED = 10, N_HELD = 11;
 
     /** An area that does something at an interval until it expires. */
     abstract static class Zone {
@@ -89,6 +89,8 @@ public final class Run {
     public final int[] pacts;
     /** Ticks since the run started. */
     public int time;
+    /** What the last wave was built round, so that the next is something else. */
+    com.riftfall.core.Waves.Recipe lastWave;
     int kills, elites, roomsCleared, bosses;
     /** A bit for each floor whose boss is gone. */
     int felled;
@@ -961,7 +963,7 @@ public final class Run {
         telegraph(by, by == null, s, ticks, color, action);
     }
 
-    void telegraph(final EntityRiftMob by, boolean own, Shape s, int ticks, int color, final Runnable action) {
+    public void telegraph(final EntityRiftMob by, boolean own, Shape s, int ticks, int color, final Runnable action) {
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("t", s.type.ordinal());
         t.setDouble("x", s.x);

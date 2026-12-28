@@ -31,7 +31,7 @@ public class BossBrain extends MobBrain {
     private int lastAttack = -1;
     private int swing;
     /** The share of its health a boss can lose at once, and how long it takes at the least to wear all of it away. */
-    private static final float BURST = .06f, WEAR = 1100;
+    private static final float BURST = .14f, WEAR = 700;
     private float give;
 
     /** The mind that goes with the body. */
@@ -58,9 +58,10 @@ public class BossBrain extends MobBrain {
     public float bear(float amount) {
         float max = mob.getMaxHealth();
         // A tenth always tells, so that no blow lands for nothing.
-        float through = Math.min(amount, Math.max(give * max, amount * .1f));
+        // An ultimate is what one saves up for: it goes through whole.
+        float through = mob.unbraced ? amount : Math.min(amount, Math.max(give * max, amount * .1f));
         if (phase == 1) through = Math.min(through, Math.max(0, mob.getHealth() - max * HALF));
-        give = Math.max(0, give - through / max);
+        if (!mob.unbraced) give = Math.max(0, give - through / max);
         return through;
     }
 

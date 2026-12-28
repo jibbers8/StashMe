@@ -7,28 +7,28 @@ import java.util.Random;
 /** Every enemy, as data. Behaviour lives in {@link MobBrain}, bodies in tools/riftart/mobs.py and movement in the client renderer. */
 public enum MobKind {
     // Act 1
-    HUSK("Expired Meter", .7f, 1.7f, 18, 4, .25, 1f, 0, 34, Behavior.MELEE),
-    BONE_ARCHER("Last Collection", .85f, 2.1f, 13, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
+    HUSK("Expired Meter", .7f, 1.7f, 24, 4, .25, 1f, 0, 34, Behavior.MELEE),
+    BONE_ARCHER("Last Collection", .85f, 2.1f, 18, 5, .23, 1.5f, 0, 30, Behavior.SHOOTER),
     BLASTLING("Free Balloon", .95f, 1.7f, 12, 8, .27, 1.5f, 0, 30, Behavior.BOMBER),
-    WEAVER("Table for One", .98f, 1.1f, 13, 3, .31, 1f, 0, 28, Behavior.LEAPER),
+    WEAVER("Table for One", .98f, 1.1f, 18, 3, .31, 1f, 0, 28, Behavior.LEAPER),
     GRAVEKNIGHT("Out of Order", .95f, 2.4f, 36, 6, .20, 2.6f, 0, 36, Behavior.CHARGER),
     CULTIST("Please Wait", .85f, 2.3f, 20, 5, .22, 2.4f, 0, 34, Behavior.CASTER),
     // Act 2
-    EMBERLING("Same-Day Courier", .8f, .8f, 8, 3, .34, .6f, 1, 24, Behavior.MELEE),
+    EMBERLING("Same-Day Courier", .8f, .8f, 12, 3, .34, .6f, 1, 24, Behavior.MELEE),
     ASHEN_GUARD("Overdue Bicycle", .98f, 2f, 30, 5, .24, 2f, 1, 32, Behavior.CHARGER),
     CINDERMAGE("Please Feed Me", .9f, 1.5f, 18, 4, .24, 2f, 1, 30, Behavior.SHOOTER),
     SLAGBOMB("Swollen Battery", .98f, 1.2f, 16, 9, .24, 1.6f, 1, 32, Behavior.BOMBER),
     FORGE_GOLEM("Jungle Gym", 1.25f, 2.6f, 62, 6, .21, 4f, 1, 40, Behavior.SLAMMER),
     FLAMECALLER("Help Desk", .98f, 2f, 26, 5, .21, 3f, 1, 34, Behavior.SUMMONER),
     // Act 3
-    VOIDLING("Loose Cover", .85f, .7f, 9, 3, .36, .6f, 2, 24, Behavior.MELEE),
+    VOIDLING("Loose Cover", .85f, .7f, 14, 3, .36, .6f, 2, 24, Behavior.MELEE),
     STALKER("Inspection Hose", .85f, 2f, 24, 5, .28, 2f, 2, 30, Behavior.BLINKER),
     NULL_SEER("Your Replacement", .85f, 2.3f, 18, 4, .24, 2f, 2, 32, Behavior.SHOOTER),
     HERALD("Night Light", .9f, 2.7f, 26, 5, .22, 3f, 2, 34, Behavior.WARDER),
     SENTINEL("Hot and Cold", 1.25f, 1.9f, 66, 6, .22, 4f, 2, 30, Behavior.SLAMMER),
     DREADNOUGHT("Hanging Basket", .98f, 2.2f, 46, 5, .24, 3.2f, 2, 34, Behavior.CHARGER),
     // Specials
-    ANCHOR("Loudspeaker", 1.2f, 2f, 80, 0, 0, 0f, -1, 0, Behavior.ANCHOR),
+    ANCHOR("Loudspeaker", 1.2f, 2f, 60, 4, 0, 0f, -1, 0, Behavior.ANCHOR),
     // Bosses
     GRAVEWARDEN("The Head Chef, still taking orders", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 92, Behavior.BOSS),
     FORGEMASTER("The Queen, up and running since the beginning", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 100, Behavior.BOSS),
@@ -96,10 +96,27 @@ public enum MobKind {
         return BOSSES[floor % BOSSES.length];
     }
 
-    /** The first floor of an act holds back its two most expensive enemies. */
+    static {
+        // Fail at startup, not mid-run, if a wave asks for somebody who is not there.
+        for (com.riftfall.core.Waves.Recipe r : com.riftfall.core.Waves.all()) {
+            float cost = 0;
+            for (String k : r.kinds) {
+                if (valueOf(k).act != r.act) throw new IllegalStateException(k + " is in the wrong act for " + r.name);
+                cost += valueOf(k).cost;
+            }
+            if (Math.abs(cost - r.cost) > .01f) throw new IllegalStateException(r.name + " costs " + cost);
+        }
+    }
+
+    /** Can hurt somebody who keeps away from it. */
+    public boolean reaches() {
+        return behavior == Behavior.SHOOTER || behavior == Behavior.CASTER || behavior == Behavior.CHARGER && this != GRAVEKNIGHT || behavior == Behavior.BLINKER;
+    }
+
+    /** easy leaves out everything that takes more than one trick to beat, for the first two rooms anybody sees. */
     public static MobKind pick(Random r, int act, float budget, boolean easy) {
         List<MobKind> pool = new ArrayList<MobKind>();
-        for (MobKind k : values()) if (k.act == act && k.cost <= budget && (!easy || k.cost < 2.5f)) pool.add(k);
+        for (MobKind k : values()) if (k.act == act && k.cost <= budget && (!easy || k.cost < 2)) pool.add(k);
         if (pool.isEmpty()) return act == 0 ? HUSK : act == 1 ? EMBERLING : VOIDLING;
         return pool.get(r.nextInt(pool.size()));
     }

@@ -33,7 +33,7 @@ public final class WorldFx {
     private static final int BEAM_LIFE = 6;
     private static final int MAX_NUMBERS = 90, MAX_TELEGRAPHS = 200, MAX_BEAMS = 60;
 
-    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xF0A030, 0xE9E05B, 0xE8685C, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xB79ADD, Draw.ASH, Draw.BRONZE_LIGHT, 0x8FD0E0};
+    private static final int[] NUMBER_COLORS = {Draw.TALLOW, Draw.BRASS, 0xF0A030, 0xE9E05B, 0xE8685C, Draw.VERDIGRIS_LIGHT, Draw.DANGER, 0xB79ADD, Draw.ASH, Draw.BRONZE_LIGHT, 0x8FD0E0, 0x8A8C88};
 
     private static final class Telegraph {
         boolean round, landed, own;

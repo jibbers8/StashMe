@@ -76,6 +76,14 @@ abstract class MobModel extends ModelBase {
         }
         mesh.draw(false);
         if (mesh.glows && !e.flag(EntityRiftMob.F_FROZEN) && !hollow) glow(mesh, 1 - seg(a.dead, .3f, .8f));
+        // The last moment before a blow is on its face: whatever glows there flares.
+        if (mesh.glows && a.winding && a.long_ - a.windAge < 6 && !hollow) {
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+            for (int i = 0; i < 2; i++) glow(mesh, 1);
+            GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlStateManager.disableBlend();
+        }
         if (hollow) {
             GlStateManager.disableBlend();
             GlStateManager.color(1, 1, 1, 1);

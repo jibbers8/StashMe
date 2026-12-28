@@ -82,6 +82,8 @@ public final class RunPlayer {
     int dashes, dashTimer;
 
     // Timed states, in ticks
+    /** How much of being untouchable is owed to a dash, and how long nothing else can land after a blow has. */
+    int slipping, mercy;
     int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
@@ -279,6 +281,24 @@ public final class RunPlayer {
         return 1 + Math.round(build.stat(Stat.DASH_CHARGES));
     }
 
+    /** A dash has gone through something that would have hurt. Once a dash, however much it went through. */
+    void slipped() {
+        if (slipping <= 0) return;
+        slipping = 0;
+        if (dashes < maxDashes()) dashTimer += fx.dashCooldown() / 2;
+        charge(4);
+        run.world().playSoundAtEntity(entity(), "riftfall:star", .5f, 1.7f);
+    }
+
+    /** Remembers the blow, and tells its owner which way it came from. */
+    void hurtBy(net.minecraft.entity.Entity from) {
+        mercy = 8;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setDouble("x", from.posX);
+        t.setDouble("z", from.posZ);
+        Net.send(entity(), Net.HURT, t);
+    }
+
     // ---- ticking
 
     void tick() {
@@ -286,6 +306,8 @@ public final class RunPlayer {
         EntityPlayerMP p = entity();
         for (int i = 0; i < 2; i++) if (cooldown[i] > 0) cooldown[i]--;
         if (invuln > 0) invuln--;
+        if (slipping > 0) slipping--;
+        if (mercy > 0) mercy--;
         if (undying > 0) undying--;
         if (rage > 0) rage--;
         if (veil > 0 && --veil == 0) p.setInvisible(false);
@@ -311,7 +333,7 @@ public final class RunPlayer {
             p.getFoodStats().addStats(20, .5f);
             if (!holdsWeapon(p)) setWeapon(build.weapon());
         }
-        if (run.time % 100 == 0 && build.has("second_heart")) heal(1, false);
+        if (run.time % 60 == 0 && run.fight() != null && build.has("second_heart")) heal(1, false);
         if (build.has("storm_bottle") && run.time % 80 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
         if (run.time % 20 == 0) RiftTeleporter.recover(p);
         if (run.time % 5 == 0) Net.send(p, Net.STATE, run.stateFor(this));

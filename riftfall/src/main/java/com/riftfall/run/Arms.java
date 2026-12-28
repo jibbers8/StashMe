@@ -174,6 +174,11 @@ public final class Arms {
         return guarding(src) ? .35f : 1;
     }
 
+    /** In the middle of landing a blow by hand, give or take three ticks. */
+    boolean landing() {
+        return type != null && type.kind == WeaponType.Kind.MELEE && beat.now != null && Math.abs(beat.elapsed() - beat.hit) <= 3;
+    }
+
     /** Skills that take over the hands. */
     private boolean seized() {
         return p.whirlwind > 0;
@@ -267,7 +272,7 @@ public final class Arms {
         for (EntityRiftMob m : hit) {
             float d = amount;
             if (type == WeaponType.WORLDSPLITTER && n > 0) d *= .75f;
-            if (type == WeaponType.SOUL_SCYTHE) d *= Combat.flat(m, e.posX, e.posZ) - m.width / 2 > 2.3 ? 1.25f : .8f;
+            if (type == WeaponType.SOUL_SCYTHE) d *= Combat.flat(m, e.posX, e.posZ) - m.width / 2 > 2.3 ? 1.4f : 1;
             Combat.weaponHit(run, p, m, d, type.proc());
             if (n++ < 7) impact(m, b.weight);
             if (type == WeaponType.STORM_MACE) addHum(m);
@@ -550,6 +555,8 @@ public final class Arms {
                     impact(m, .4f);
                     // Just enough to arrive at the edge of the blade rather than on top of the reaper.
                     knock(m, e.posX - m.posX, e.posZ - m.posZ, Math.max(0, Math.min(1.9, (far - 2.6) * .32)), .22, -fx, -fz);
+                    // Held there for as long as the next sweep takes to come round.
+                    if (!m.kind.boss() && m.kind != com.riftfall.entity.MobKind.ANCHOR) m.stunTicks = Math.max(m.stunTicks, 12);
                 }
                 Show.ground(run, Fx.GATHER, e.posX, e.posZ).size(len, 42).facing(e.rotationYaw, 0).ticks(12).color(0xC6E86A).send();
                 sound("riftfall:reap", .7f);

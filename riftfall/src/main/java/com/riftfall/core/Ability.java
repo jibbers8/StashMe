@@ -23,7 +23,7 @@ public enum Ability {
     METEOR("Drop the Hive", 2, 0, "Bring a burning hive down where you are looking: 650% weapon damage within 6.5 blocks, and the floor burns."),
 
     CHAIN_LIGHTNING("Daisy Chain", 0, 110, "Lightning hits six enemies: 210%, then 150% weapon damage."),
-    HEALING_TOTEM("Charging Point", 1, 420, "For 8 seconds, heals everyone within 5 blocks by 1 plus 2.5% of max health a second."),
+    HEALING_TOTEM("Charging Point", 1, 420, "For 8 seconds, heals everyone within 5 blocks by 1 plus 2.5% of max health a second. Only in a fight."),
     TEMPEST("Danger of Death", 2, 0, "For 7 seconds, strikes two enemies within 9 blocks every 0.4 seconds for 110% weapon damage.");
 
     public final String label;

@@ -20,7 +20,7 @@ public enum PlayerClass {
             "Every hit Burns.",
             Ability.FIREBALL, Ability.FLASH_STEP, Ability.METEOR),
     STORMCALLER("Electrician", 0x38C6C6, 300, WeaponType.STORM_MACE, "Keeps one hand in a pocket. It is rule one.",
-            "Healing you do also heals the most wounded ally for half.",
+            "Healing you do also heals the most wounded ally for half. 6% health for each cleared room.",
             Ability.CHAIN_LIGHTNING, Ability.HEALING_TOTEM, Ability.TEMPEST);
 
     public final String label;

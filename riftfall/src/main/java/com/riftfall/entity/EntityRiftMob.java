@@ -56,6 +56,13 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public boolean hollow;
     /** Ticks left of the entrance. Kept on both sides. */
     public int arriving;
+    /** Ticks left of being spurred on by a loudspeaker. */
+    public int urged;
+    /** Set while an ultimate lands, which is the one thing a boss cannot brace for. */
+    public boolean unbraced;
+    /** Ticks since it last stepped through, and until it comes out where the smoke is. */
+    private int sinceStep, stepping;
+    private double stepX, stepZ;
 
     // Status effects
     public int burnStacks, burnTicks, chillStacks, chillTicks, frozenTicks, stunTicks, bleedTicks, bleedStacks, hexTicks;
@@ -186,6 +193,8 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (isDead || getHealth() <= 0 || amount <= 0) return 0;
         if (brain != null && brain.untouchable()) return 0;
         if (wardTicks > 0) amount *= .4f;
+        // Still on its way in. It can be hit, but not done with before it has been seen.
+        if (arriving > 0 && !kind.boss()) amount *= .5f;
         if (brain != null) amount *= brain.guard(by);
         if (shield > 0) {
             float s = Math.min(shield, amount);
@@ -205,6 +214,7 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     public void onDeath(DamageSource src) {
         boolean first = !dead;
         super.onDeath(src);
+        if (first && !worldObj.isRemote && brain != null) brain.fell();
         if (first && !worldObj.isRemote && run != null && !hollow) Combat.onKill(run, this, src.getEntity());
     }
 
@@ -246,14 +256,12 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         if (getHealth() <= 0) return;
         tickStatus();
         if (wardTicks > 0) wardTicks--;
+        if (urged > 0) urged--;
         if (traits.contains(EliteTrait.MOLTEN) && ticksExisted % 24 == 0 && arriving <= 0) run.fireZone(null, posX, posZ, 1.4, 60, damage * .35f);
         if (traits.contains(EliteTrait.FRIGID) && ticksExisted % 20 == 0)
             for (RunPlayer p : run.fighters())
                 if (p.entity().getDistanceToEntity(this) < 5) p.entity().addPotionEffect(new PotionEffect(2, 30, 1, true, false));
-        if (traits.contains(EliteTrait.PHASING) && ticksExisted % 110 == 0 && !kind.boss()) {
-            RunPlayer t = run.nearest(posX, posZ, 40);
-            if (t != null) blinkNear(t.entity().posX, t.entity().posZ, 4);
-        }
+        if (traits.contains(EliteTrait.PHASING) && !kind.boss()) step();
         fight.contain(this);
         updateFlags();
     }
@@ -287,14 +295,14 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
     protected void updateAITasks() {
         if (brain == null || fight == null) return;
         double chill = chillStacks > 0 ? 1 - .1 * Math.min(5, chillStacks) : 1;
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(kind.speed * speedMul * chill);
+        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(kind.speed * speedMul * chill * (urged > 0 ? 1.15 : 1));
         if (frozenTicks > 0 || stunTicks > 0) {
             getNavigator().clearPathEntity();
             motionX = motionZ = 0;
             brain.interrupted();
             return;
         }
-        if (arriving > 0) {
+        if (arriving > 0 || stepping > 0) {
             getNavigator().clearPathEntity();
             motionX = motionZ = 0;
             return;
@@ -305,6 +313,32 @@ public class EntityRiftMob extends EntityCreature implements IMob, IEntityAdditi
         else {
             if (++snagged == 4) ((RiftNavigator) getNavigator()).careful();
             if (snagged % 8 == 0 && onGround) getJumpHelper().setJumping();
+        }
+    }
+
+    /** Drifting: smoke shows where it is about to be, and it comes out of that already swinging. Never in the middle of something else. */
+    private void step() {
+        if (stepping > 0) {
+            if (frozenTicks > 0 || stunTicks > 0) stepping = 0;
+            else if (--stepping == 0) {
+                setPositionAndUpdate(stepX, fight.floorY(stepX, stepZ), stepZ);
+                worldObj.playSoundAtEntity(this, "riftfall:mob.gust", .7f, 1.5f);
+                brain.goAtOnce();
+            } else if (stepping % 3 == 0)
+                ((WorldServer) worldObj).spawnParticle(EnumParticleTypes.SMOKE_LARGE, stepX, fight.floorY(stepX, stepZ) + height / 2, stepZ, 8, .3, height / 3, .3, .01);
+            return;
+        }
+        if (arriving > 0 || ++sinceStep < 110 || !brain.idle()) return;
+        RunPlayer t = run.nearest(posX, posZ, 40);
+        if (t == null) return;
+        for (int i = 0; i < 12; i++) {
+            double a = rand.nextDouble() * Math.PI * 2;
+            stepX = t.entity().posX + Math.cos(a) * 4;
+            stepZ = t.entity().posZ + Math.sin(a) * 4;
+            if (!fight.standable(stepX, stepZ)) continue;
+            sinceStep = 0;
+            stepping = 11;
+            return;
         }
     }
 

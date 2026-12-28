@@ -18,7 +18,7 @@ import net.minecraftforge.fml.relauncher.Side;
 public final class Net {
     // Server to client
     public static final int STATE = 0, MAP = 1, BUILD = 2, CHOICE = 3, CLOSE = 4, MENU = 5, TELEGRAPH = 6, NUMBER = 7,
-            TITLE = 8, SUMMARY = 9, END = 10, BEAM = 11, SWING = 20, ARMS = 21, FX = 22, TRAP = 23;
+            TITLE = 8, SUMMARY = 9, END = 10, BEAM = 11, SWING = 20, ARMS = 21, FX = 22, TRAP = 23, HURT = 24;
     // Client to server
     public static final int PICK = 0, DISMISS = 1, SKILL = 2, DASH = 3, PENDING = 4, ACTION = 5, HANDS = 20;
 

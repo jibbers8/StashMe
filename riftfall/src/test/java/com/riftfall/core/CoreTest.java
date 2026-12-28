@@ -465,6 +465,73 @@ public class CoreTest {
     }
 
     @Test
+    public void wavesAskTwoThingsAtOnce() {
+        for (int act = 0; act < Scaling.ACTS; act++) {
+            int n = 0, open = 0;
+            // The first wave of an act's first floor is the least anybody has to spend.
+            float least = Scaling.waveBudget(act * Scaling.FLOORS_PER_ACT, 1, new int[Pact.values().length]) * Scaling.climb(0, 9);
+            for (Waves.Recipe r : Waves.all()) {
+                if (r.act != act) continue;
+                n++;
+                assertTrue(r.name + " is all of one kind", new HashSet<String>(r.kinds).size() >= 2);
+                assertTrue(r.name + " is too many", r.kinds.size() <= Scaling.alive(act * Scaling.FLOORS_PER_ACT, 1));
+                // Within reach by the second or third room, if not the first.
+                assertTrue(r.name + " costs " + r.cost, r.cost <= least * 1.2f);
+                if (r.cost <= least) open++;
+            }
+            assertTrue("act " + act + " has " + n, n >= 5 && open >= 3);
+        }
+    }
+
+    @Test
+    public void wavesNeverRepeatAtOnce() {
+        Random r = new Random(4);
+        for (int act = 0; act < Scaling.ACTS; act++) {
+            Waves.Recipe last = null;
+            for (int i = 0; i < 500; i++) {
+                float budget = 4 + r.nextInt(12);
+                boolean easy = act == 0 && r.nextBoolean();
+                Waves.Recipe now = Waves.pick(r, act, budget, easy, last);
+                if (now == null) {
+                    // Only ever for want of money, and then the wave is filled up at random instead.
+                    assertTrue("nothing for " + budget + " in act " + act, budget < 7);
+                    continue;
+                }
+                assertTrue(now != last && now.act == act && now.cost <= budget && (!easy || now.easy));
+                last = now;
+            }
+        }
+        assertNull(Waves.pick(r, 0, 1, false, null));
+    }
+
+    @Test
+    public void openingIsWritten() {
+        for (int step = 1; step <= 3; step++)
+            for (int wave = 0; wave < 2; wave++) {
+                List<String> w = Waves.opening(0, step, wave);
+                assertTrue(w.size() >= 3 && w.size() <= 4);
+            }
+        assertNull(Waves.opening(0, 4, 0));
+        assertNull(Waves.opening(0, 1, 2));
+        assertNull(Waves.opening(0, 0, 0));
+        assertNull(Waves.opening(1, 1, 0));
+    }
+
+    @Test
+    public void roomsFillUpButNotWithoutEnd() {
+        for (int floor = 0; floor < 30; floor++)
+            for (int party = 1; party <= 4; party++) {
+                int most = Scaling.alive(floor, party);
+                assertTrue(most >= 7 && most <= 18);
+                assertTrue(Scaling.stragglers(floor, party) < most / 2f);
+                assertTrue(Scaling.attackers(floor, party) < most);
+            }
+        // What costs more is tougher to begin with, so leading a room adds less to it.
+        assertTrue(Scaling.lead(4, 4) < Scaling.lead(4, 2));
+        assertEquals(Scaling.lead(4, 2), Scaling.lead(4, 1), 1e-4f);
+    }
+
+    @Test
     public void enemiesTakeTurns() {
         assertEquals(2, Scaling.attackers(0, 1));
         assertEquals(4, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));
