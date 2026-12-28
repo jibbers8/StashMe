@@ -21,7 +21,7 @@ Enum values travel as ordinals of the enums in `com.riftfall.core`.
 | BEAM | lightning arc: `ax`,`ay`,`az`,`bx`,`by`,`bz` float, `c` int |
 | SWING (20) | somebody starts a move: `e` entity id, `w` WeaponType, `m` byte (place in the chain; 100 second action, 101 letting go of one, 102 hands idle), `l`,`h` short (length and hit tick, attack speed included), `r` bool (rang true) |
 | ARMS (21) | the rest of somebody's weapon, whenever it changes: `e` entity id, `heat` float, `out` short (ticks the candle stays out), `stars` byte, `away` bool (axe in the air), `riposte` bool, `cd`,`cdMax` short, and while a hum is held `on` entity id, `bx`,`by`,`bz`, `ramp` float |
-| FX (22) | draw something: `k` core.Fx, `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
+| FX (22) | draw something: `k` ordinal of core.Fx (only ever add at the end), `x`,`y`,`z` float, `t` short ticks, and what that kind asks for: `a`,`b`,`yaw`,`pitch`,`bx`,`by`,`bz` float, `c` int color, `e` entity id to follow |
 
 ## Client to server
 

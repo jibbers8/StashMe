@@ -51,7 +51,8 @@ final class Habits {
             else if (n.startsWith("ray")) {
                 p.sy = 1 + .05f * Pose.sin(t * .13f + p.number) + .22f * fill;
                 p.light = .55f + .45f * Math.max(fill, .5f + .5f * Pose.sin(t * .13f + p.number));
-            } else if (n.startsWith("wheel")) p.rx = k == Look.GALEBOW && h != null ? h.drawn() * 2.2f : 0;
+            } else if (n.equals("wheel")) p.ry = t * .004f + fill * 2;
+            else if (n.startsWith("wheel")) p.rx = h != null ? h.drawn() * 2.2f : 0;
             else if (n.equals("spark")) {
                 p.ry = t * .16f;
                 p.y = -.7f * Pose.sin(t * .1f);
@@ -60,13 +61,10 @@ final class Habits {
                 p.rx = bend * .8f + .06f * Pose.sin(t * .07f + p.number * 2);
                 p.rz = .07f * Pose.sin(t * .053f + p.number);
             } else if (n.startsWith("shed")) p.light = .7f + .3f * Pose.sin(t * .2f - p.number);
-            else if (n.equals("wheel")) p.ry = t * .004f + fill * 2;
             else if (n.startsWith("limb") && h != null) p.rx = (n.endsWith("U") ? 1 : -1) * .22f * Math.min(1, h.drawn());
             else if (n.equals("glow_stop")) p.light = h != null && h.holding() ? 1 : .55f + .1f * breath;
             else if (n.equals("glow_go")) p.light = h != null && h.riposte ? 1 : .5f + .1f * breath;
         }
-        if (k == Look.FROSTBRAND)
-            for (int i = 0; i < m.parts.size(); i++) if (m.parts.get(i).name.equals("wheel")) m.parts.get(i).ry = t * .004f + fill * 2;
     }
 
     /** Lit up to where it is full, with a pulse running along whatever is not. */

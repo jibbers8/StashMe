@@ -78,6 +78,11 @@ final class Hands {
                 it.remove();
                 continue;
             }
+            // Put away, so that it is taken up afresh next time.
+            if (h.type != null && e instanceof EntityPlayer && held((EntityLivingBase) e) == null) {
+                h.type = null;
+                h.move = -1;
+            }
             h.shownRamp += ((h.beam ? .35f + .65f * h.ramp : 0) - h.shownRamp) * .4f;
             h.live();
             if (h.cooldown > 0) h.cooldown--;
@@ -184,11 +189,18 @@ final class Hands {
         pose();
         from.set(now);
         fromLeft.set(left);
+        boolean fresh = type != t;
         type = t;
         sampledAt = Float.NaN;
         if (m == Arms.DROP) {
             move = -1;
             started = seen = ClientState.now();
+            if (!fresh) return;
+            // A weapon just taken up comes from below the edge of the screen.
+            from.set(Moves.rest(t, "idle", null));
+            fromLeft.set(Moves.rest(t, "idle left", "idle"));
+            lower(from);
+            lower(fromLeft);
             return;
         }
         move = m;
@@ -198,6 +210,12 @@ final class Hands {
         started = seen = ClientState.now();
         clock = 0;
         frozenUntil = 0;
+    }
+
+    private static void lower(Pose p) {
+        p.v[1] -= .7f;
+        p.v[2] += .12f;
+        p.v[4] += 34;
     }
 
     /** Ticks since the move began, by the wall clock. */

@@ -18,7 +18,7 @@ from PIL import Image
 from . import portrait, sculpt
 from .common import ASSETS, WRITTEN, rgb, save, write_json
 from .growth import (AMBER, BARK, BLUE, BONE, BRASS, CERAMIC, CLOTH, COLD, COPPER, COUNCIL, CREAM, EMBER, FLESH, GLASS, GO, HAZARD, IRON, LEAF, LIME,
-                     ORANGE, RED, RUBBER, RUST, SAP, SPORE, STEEL, VOLT, WAX, WOOD, bark, comb, dark, disc, eye, flesh, frond, glass, glow, grain,
+                     ORANGE, RED, SAP, SPORE, STEEL, VOLT, WAX, WOOD, bark, comb, dark, disc, eye, flesh, frond, glass, glow, grain,
                      ground, iris, leaf, metal, paint, petal, plate, ring, rubber, seam, sheets, solid, spike, vein, wrap, write as mesh)
 
 PI = math.pi
@@ -164,7 +164,6 @@ def worldsplitter(m, t):
             frond(haft, leaf(), (0, y, .4), 3, 2, (.9 * (1 if i % 2 else -1), a, 0), "leaf_h%d" % i)
 
 
-STRING, NOCK = 6., 15.
 
 
 def galebow(m, t):
