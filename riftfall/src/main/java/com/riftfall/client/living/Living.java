@@ -702,6 +702,7 @@ public final class Living {
         for (Body b : bodies.values()) {
             if (Math.abs(b.x - x) > 60 || Math.abs(b.z - z) > 60) continue;
             glows.addAll(b.glows);
+            for (Actor a : b.actors) a.shine(glows);
             shafts.addAll(b.shafts);
         }
     }

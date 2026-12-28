@@ -39,6 +39,7 @@ public class BossBrain extends MobBrain {
         switch (mob.kind) {
             case SWAN: return new SwanBrain(mob);
             case RESIDENTS: return new ResidentsBrain(mob);
+            case GROUNDSKEEPER: return new GroundskeeperBrain(mob);
             default: return new BossBrain(mob);
         }
     }

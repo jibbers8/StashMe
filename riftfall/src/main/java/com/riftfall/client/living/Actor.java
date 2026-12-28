@@ -61,6 +61,7 @@ abstract class Actor {
             case AWNING: case WATCHER: case CLOCK: return Street.of(p, x, y, z);
             case PANEL: case PILE: return Sunward.of(p, x, y, z);
             case CAROUSEL: case TILL: case HATCH: return Stores.of(p, x, y, z);
+            case WAY_DOWN: return new Green.Reveal(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
     }
@@ -106,6 +107,9 @@ abstract class Actor {
         block = w.getLightFor(EnumSkyBlock.BLOCK, at) / 15f;
         sky = w.getLightFor(EnumSkyBlock.SKY, at) / 15f;
     }
+
+    /** Adds whatever light it gives that comes and goes: x, y, z and width of each. */
+    void shine(List<double[]> glows) {}
 
     /** 1 as the beat goes by, and fading. */
     float beat() {

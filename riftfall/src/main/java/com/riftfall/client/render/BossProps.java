@@ -63,6 +63,7 @@ public final class BossProps {
         MARKS.clear();
         SwanProps.clear();
         ResidentsProps.clear();
+        LawnProps.clear();
     }
 
     private static MobMesh mesh() {
@@ -86,6 +87,7 @@ public final class BossProps {
         Shape.Type[] types = Shape.Type.values();
         int type = t.getInteger("t");
         if (type < 0 || type >= types.length) return;
+        if (LawnProps.mark(w, (EntityRiftBoss) by, types[type], t)) return;
         Mark m = new Mark();
         m.kind = ((EntityRiftBoss) by).kind;
         m.second = ((EntityRiftBoss) by).phase() > 1;
@@ -169,6 +171,7 @@ public final class BossProps {
         if (e.kind == MobKind.RESIDENTS) ResidentsProps.draw(e, x, y, z, partial);
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
         if (e.kind == MobKind.SWAN) SwanProps.draw(e, a, x, y, z, partial);
+        LawnProps.draw(e, x, y, z, partial);
         if (MARKS.isEmpty()) return;
         float now = ClientState.now();
         for (int i = MARKS.size() - 1; i >= 0; i--) {

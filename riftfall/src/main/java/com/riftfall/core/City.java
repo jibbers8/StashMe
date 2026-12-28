@@ -96,6 +96,7 @@ public final class City {
         if (floor % Scaling.STORY_FLOORS == 4) return "Boat nine is in";
         if (floor % FLOORS.length == 1) return "The meeting is closed";
         String[] s = {"The kitchen is closed", "The hive is quiet", "It has stopped"};
+        if (floor == 0) return "The grass may do as it likes";
         return s[Scaling.act(floor)];
     }
 

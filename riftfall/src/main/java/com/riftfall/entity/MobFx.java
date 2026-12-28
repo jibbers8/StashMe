@@ -58,6 +58,7 @@ public final class MobFx {
             case RESIDENTS: return of(OWN + "boss.res.say", OWN + "boss.res.hurt", OWN + "boss.res.aye", OWN + "boss.res.hand", OWN + "boss.rumble");
             case FORGEMASTER: return of(OWN + "boss.queen.say", OWN + "boss.queen.hurt", OWN + "boss.queen.scream", OWN + "mob.claws", OWN + "boss.rumble");
             case SWAN: return of(OWN + "boss.swan.hiss", OWN + "boss.swan.hurt", OWN + "boss.swan.cry", OWN + "boss.swan.paddle", OWN + "boss.swan.water");
+            case GROUNDSKEEPER: return of(OWN + "boss.keep.say", OWN + "boss.keep.hurt", OWN + "boss.keep.stall", OWN + "boss.keep.idle", OWN + "boss.rumble");
             default: return of(OWN + "boss.care.groan", OWN + "boss.care.shut", OWN + "boss.care.groan", OWN + "mob.grind", OWN + "boss.rumble");
         }
     }
@@ -168,6 +169,11 @@ public final class MobFx {
                 if (wind && e.move() == 4) for (int i = 0; i < 6; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .2, 0, 9, .1);
                 if (wind && e.move() == BossBrain.CHANGE) chips(e, r, Blocks.quartz_block, h * r.nextDouble(), w, .3);
                 break;
+            case GROUNDSKEEPER:
+                // Out of the exhaust, and off everything it goes over.
+                if (r.nextInt(3) == 0) puff(e, r, EnumParticleTypes.SMOKE_NORMAL, 2.6, -1.6, 1, .05);
+                if (e.ticksExisted % 2 == 0 && Math.abs(e.motionX) + Math.abs(e.motionZ) > .03) chips(e, r, Blocks.leaves, .1, 4, .2);
+                break;
             default:
         }
     }
@@ -224,6 +230,10 @@ public final class MobFx {
                 break;
             case SWAN:
                 if (t > .12f && t < .55f) for (int i = 0; i < 14; i++) puff(e, r, EnumParticleTypes.WATER_SPLASH, .2, 0, 4, .3);
+                break;
+            case GROUNDSKEEPER:
+                if (t < .34f) for (int i = 0; i < 6; i++) chips(e, r, i % 3 == 0 ? Blocks.dirt : Blocks.leaves, .1 + t * 9 * r.nextDouble(), 4.6, .3);
+                else if (t > .36f && t < .52f || t > .58f) puff(e, r, EnumParticleTypes.SMOKE_LARGE, 2.6, -1.6, .8, .06);
                 break;
             default:
         }
@@ -302,6 +312,7 @@ public final class MobFx {
             case STALKER:
             case SOVEREIGN: return Blocks.stone;
             case FORGE_GOLEM: return Blocks.leaves2;
+            case GROUNDSKEEPER: return Blocks.leaves;
             case HUSK:
             case CULTIST:
             case HERALD:

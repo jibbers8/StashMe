@@ -902,8 +902,65 @@ def glaze():
     return Canvas(S).each(f)
 
 
-STREET = {48: lambda: quarters(q_ticket), 49: lambda: quarters(q_locker), 50: cells, 51: iris, 52: glaze,
+STREET = {43: lambda: mown(0), 44: lambda: mown(1), 45: lambda: cut_end(), 46: lambda: rolled(), 48: lambda: quarters(q_ticket), 49: lambda: quarters(q_locker), 50: cells, 51: iris, 52: glaze,
           53: lambda: quarters(lambda r: q_locker(r, r.choice(ENAMEL)))}
+
+
+def mown(away):
+    """A lawn that has been cut every day for a hundred years: every blade the same, and all of them leaning one way or the other."""
+    n, r = fractal("mwn%d" % away, S, (16, 8), (2, 1)), random.Random("riftfall-mown%d" % away)
+    cols = ramp("#1f5226", "#2a6a2c", "#387f32", "#479239") if away else ramp("#4c9238", "#62a840", "#7cbc4a", "#9ace5a")
+    lean = [r.random() for _ in range(S)]
+
+    def f(x, y):
+        k = (y + int(lean[x] * 5)) % 5
+        return pick(cols, clamp(.44 + (n(x, y) - .5) * .42 + (.26 if k == 0 else -.20 if k == 4 else 0) + (lean[x] - .5) * .16, .02, .98))
+    return Canvas(S).each(f)
+
+
+def cut_end():
+    """A limb that was in the way. Wood from the outside in, then what it had been using for a middle."""
+    n = Noise("cute", S, 3)
+    wood = ramp("#8a5a34", "#b07c48", "#cc9c62", "#e2bc82", "#f0d4a0")
+
+    def f(x, y):
+        dx, dy = x - 15.5 + (n(x, y) - .5) * 1.6, y - 15.5 + (n(y, x) - .5) * 1.6
+        d, a = math.hypot(dx * 1.04, dy), math.atan2(dy, dx)
+        if d < 1.6:
+            return "#ffcf6a"
+        if d < 3.2:
+            return COPPER[4] if int((a + math.pi) * 2.6) % 2 else COPPER[1]
+        if abs(a - .9) < .7 / d or abs(a + 2.0) < .5 / d and d > 6:
+            return "#5a3620"
+        return pick(wood, clamp(.60 + (n(x * 2, y) - .5) * .30 - (.30 if int(d * .92) % 3 == 0 else 0) + (.10 if a > 0 else 0) - d * .006, .02, .98))
+    return Canvas(S).each(f)
+
+
+def rolled():
+    """The end of a roll of turf: grass, soil, roots, and round again."""
+    n = Noise("rold", S, 3)
+    soil = ramp("#2a1a12", "#3e281a", "#553826", "#6e4c32")
+
+    def f(x, y):
+        dx, dy = x - 15.5, y - 15.5
+        d, a = math.hypot(dx, dy), (math.atan2(dy, dx) / (2 * math.pi)) % 1
+        if d > 15.8:
+            return None
+        k = (d / 4.0 - a) % 1
+        if k > .74:
+            return "#7cbc4a" if n(x, y) > .5 else "#479239"
+        if k < .14:
+            return "#120c08"
+        if n(x * 3, y * 3) > .70:
+            return COPPER[4] if n(y, x) > .55 else "#c8b48a"
+        return pick(soil, clamp(.5 + (n(x, y) - .5) * .8, .02, .98))
+    c = Canvas(S)
+    for x in range(S):
+        for y in range(S):
+            v = f(x, y)
+            if v:
+                c.set(x, y, v)
+    return c
 
 
 def flora():
