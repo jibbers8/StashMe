@@ -194,7 +194,7 @@ final class Mess {
         for (int i = 0; i <= 9; i++) g.skin(WOOD, 0).px(-73 + i * 16, 20, 0, -71 + i * 16, 47, 11);
         g.skin(WOOD, 0).px(-75, 47, 0, 75, 50, 13).px(-70, 50, 0, 70, 59, 8).skin(COPPER, 0).px(-70, 59, 0, 70, 60, 9).px(-70, 50, 8, 70, 50.6, 8.6);
         for (int s = -1; s <= 1; s += 2) swanNeck(g, s * 50, 60);
-        g.skin(SKIN, STRAW).glow(.25);
+        g.skin(SKIN, STRAW).glow(.6);
         Lettering.line(g, "IN MEMORY OF MANAGEMENT", 0, 3.22, .51, .05);
         g.glow(0);
     }

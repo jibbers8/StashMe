@@ -10,10 +10,16 @@ final class GuiLift extends Page {
 
     @Override
     void arrange() {
-        if (!asked) {
-            asked = true;
-            GuiAltar.begin(this, "start", "");
-        } else if (!Curtain.isDown()) mc.displayGuiScreen(null);
+        if (asked) return;
+        asked = true;
+        GuiAltar.begin(this, "start", "");
+    }
+
+    /** Answered one way or the other: "Not yet" is seen off at once, and the rest behind the curtain. */
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        if (!asking() && !Curtain.isDown() || !ClientState.inHub()) mc.displayGuiScreen(null);
     }
 
     @Override

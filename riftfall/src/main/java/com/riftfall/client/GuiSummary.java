@@ -43,19 +43,18 @@ final class GuiSummary extends RiftScreen {
         again.enabled = Menu.now != null;
         again.selected = true;
         btns.add(again);
-        Btn change = new Btn(20, 208, 112, 20, "Change class", Draw.BRONZE_LIGHT) {
+        Btn change = new Btn(20, 208, 112, 20, hub ? "Staff Room" : "Change class", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
-                mc.displayGuiScreen(new GuiAltar());
+                mc.displayGuiScreen(hub ? null : new GuiAltar());
             }
         };
         change.enabled = Menu.now != null;
         btns.add(change);
-        btns.add(new Btn(288, 208, 112, 20, hub ? "Title" : "Done", Draw.BRONZE_LIGHT) {
+        btns.add(new Btn(288, 208, 112, 20, hub ? "The Seedling" : "Done", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
-                if (hub) Flow.title();
-                else mc.displayGuiScreen(null);
+                mc.displayGuiScreen(hub ? new GuiSeedling(GuiSummary.this) : null);
             }
         });
     }
@@ -88,8 +87,7 @@ final class GuiSummary extends RiftScreen {
 
     @Override
     void back() {
-        if (Menu.inHub()) mc.displayGuiScreen(new GuiAltar());
-        else mc.displayGuiScreen(null);
+        mc.displayGuiScreen(null);
     }
 
     @Override

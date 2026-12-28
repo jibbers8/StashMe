@@ -103,7 +103,7 @@ final class Shift {
             @Override
             public void make(Geo g, Random q) {
                 g.skin(SKIN, BOTTLE).lathe(new double[][]{{.12, .62}, {.2, .5}, {.34, .36}, {.8, .02}, {.84, -.08}}, 12);
-                g.skin(SKIN, 0xF4E8B8).glow(.9).lathe(new double[][]{{.74, -.10}, {.74, -.14}}, 12).glow(0);
+                g.skin(SKIN, 0xFFE49A).glow(1).lathe(new double[][]{{.74, -.10}, {.74, -.14}}, 12).glow(0);
                 g.skin(COPPER, 0).lathe(new double[][]{{.10, .62}, {.14, .7}, {.06, .85}}, 8);
                 g.skin(GLOW, 0).glow(1).ball(.2, .2, .2, 8).glow(0);
             }

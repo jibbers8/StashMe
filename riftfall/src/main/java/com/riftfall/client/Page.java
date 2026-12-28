@@ -123,7 +123,6 @@ abstract class Page extends RiftScreen {
     void back() {
         if (ask != null) ask(null);
         else if (up != null) mc.displayGuiScreen(up);
-        else if (Menu.inHub()) Flow.title();
         else mc.displayGuiScreen(null);
     }
 

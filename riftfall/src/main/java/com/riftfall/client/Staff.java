@@ -178,6 +178,8 @@ public final class Staff {
         return trade != trade() && owned(trade);
     }
 
+    private static boolean waiting;
+
     /** Walking into it is all it takes. */
     private static void lift(double x, double z) {
         boolean in = Math.abs(x - StaffRoom.LIFT_U) < 1.6 && z < StaffRoom.LIFT_V + 1.35;
@@ -191,9 +193,16 @@ public final class Staff {
         }
         ready = false;
         if (off > 3.2) away = true;
+        if (!in) waiting = false;
         if (!in || !away) return;
-        away = false;
-        if (m.everyoneReady()) down();
+        // Stood in it early, the leader goes as soon as the last of the others turns up.
+        if (!m.everyoneReady()) {
+            if (!waiting) say("Waiting for the others. They have been told.");
+            waiting = true;
+            return;
+        }
+        away = waiting = false;
+        down();
     }
 
     private static void down() {

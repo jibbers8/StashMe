@@ -49,7 +49,7 @@ public final class StaffRoom extends Grown {
     public static final double DUMMY_X = -8, DUMMY_Z = -6.5;
     public static final int TRADES = PlayerClass.values().length, WEAPONS = 11, FLOORS = 9;
     /** Where each trade spends its break, and which way it faces. */
-    public static final double[][] PEOPLE = {{6, 5, 0, 1}, {-3, -2, 1, .7}, {9.6, -4.9, -1, .15}, {-7, 6, .7, -.6}, {4.4, 9.2, 1, -.4}, {-5.9, 4.4, -.2, -1}};
+    public static final double[][] PEOPLE = {{7, 4.8, 0, 1}, {-3, -2, 1, .7}, {9.6, -4.9, -1, .15}, {-7, 6, .7, -.6}, {4.6, 8.9, 1, .5}, {-5.9, 4.4, -.2, -1}};
     public static final List<Spot> SPOTS;
 
     static {
@@ -242,9 +242,9 @@ public final class StaffRoom extends Grown {
     }
 
     private void mess() {
-        fitting(TABLE, 6, 0, 6.5, 0, 1);
-        solid(5, 6, 7, 7, 0, 1);
-        lamp(6, 3.0, 6.5, LOW, 2, 15);
+        fitting(TABLE, 7, 0, 6.5, 0, 1);
+        solid(6, 6, 8, 7, 0, 1);
+        lamp(7, 3.0, 6.5, LOW, 2, 15);
         fitting(KITCHEN, 8, 0, W + .5, 0, -1);
         solid(6, W, 10, W, 0, 1);
         fixture(URN, 0, 6.4, 1, W, 0, -1);

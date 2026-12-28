@@ -60,7 +60,7 @@ final class Potted extends Actor {
     }
 
     /** Where its eye is, once it has one: how far out from the trunk, how high, and how big. */
-    private static final double[][] EYE = {{0, 1, 0}, {0, 1.6, 0}, {.10, 2.05, .42}, {.34, 3.0, .85}, {.62, 3.5, 1.35}};
+    private static final double[][] EYE = {{0, 1, 0}, {0, 1.6, 0}, {.10, 2.05, .42}, {.34, 3.0, .85}, {.92, 3.4, 1.7}};
     /** Where the fruit hangs: x, y, z of each, by stage. */
     private static final double[][][] FRUIT = {{{.12, 1.98, .05}}, {{.42, 1.75, .25}, {-.4, 1.95, .12}}, {{1.0, 3.0, .6}, {-1.1, 2.7, .3}, {.3, 3.3, -1.1}},
             {{2.0, 4.2, 1.2}, {-2.1, 4.0, .9}, {.6, 3.9, -2.2}, {-.5, 4.3, 2.3}}, {{2.9, 5.0, 1.9}, {-3.0, 4.7, 1.6}, {1.4, 4.6, -3.0}, {-1.9, 5.0, -2.5}, {.4, 4.5, 3.3}}};
@@ -144,9 +144,14 @@ final class Potted extends Actor {
         @Override
         public void make(Geo g, Random q) {
             g.skin(STEM, 0x8CC85A).bend(0, .05).tube(curve(5, new double[]{0, 1.28, 0, .06}, new double[]{.04, 1.62, 0, .05}, new double[]{0, 1.98, .03, .045}), 4);
-            leaf(g, 0, 1.96, .03, Math.PI / 2, -.35, .62, .44, 0x8CCB50);
-            leaf(g, 0, 1.96, .03, -Math.PI / 2, -.25, .58, .42, 0x74B846);
-            leaf(g, 0, 2.0, .03, .3, -1.1, .3, .2, 0xB4DC6A);
+            // Open towards +z, which is wherever you are.
+            for (int s = -1; s <= 1; s += 2) {
+                g.push();
+                g.at().move(0, 1.94, .03).y(s * 1.35).x(-.45).z(s * -.85);
+                g.skin(LEAF, s < 0 ? 0x8CCB50 : 0x74B846).bend(0, .1).leaf(s < 0 ? .95 : .85, .62, HEART, 4, .8, .1).bend(0, 0);
+                g.pop();
+            }
+            leaf(g, 0, 2.0, .03, .3, -1.2, .4, .26, 0xB4DC6A);
         }
     }, new Maker() {
         @Override
@@ -176,10 +181,10 @@ final class Potted extends Actor {
         public void make(Geo g, Random q) {
             for (int i = 0; i < 7; i++) {
                 double a = i * .8976;
-                g.skin(i % 3 == 2 ? CABLE : ROOT, 0).tube(curve(18, new double[]{Math.sin(a) * .5, .8, Math.cos(a) * .5, .34}, new double[]{Math.sin(a + .9) * .38, 3, Math.cos(a + .9) * .38, .33}, new double[]{Math.sin(a + 1.9) * .34, 6, Math.cos(a + 1.9) * .34, .30},
-                        new double[]{Math.sin(a + 2.9) * .42, 9, Math.cos(a + 2.9) * .42, .30}, new double[]{Math.sin(a + 3.4) * .7, 12.5, Math.cos(a + 3.4) * .7, .26}), 6);
+                g.skin(i % 3 == 2 ? CABLE : ROOT, 0).tube(curve(18, new double[]{Math.sin(a) * .85, .7, Math.cos(a) * .85, .42}, new double[]{Math.sin(a + .9) * .62, 3, Math.cos(a + .9) * .62, .40}, new double[]{Math.sin(a + 1.9) * .56, 6, Math.cos(a + 1.9) * .56, .38},
+                        new double[]{Math.sin(a + 2.9) * .42, 9, Math.cos(a + 2.9) * .42, .30}, new double[]{Math.sin(a + 3.4) * .95, 12.5, Math.cos(a + 3.4) * .95, .30}), 6);
             }
-            for (int i = 0; i < 11; i++) bough(g, q, 4.4 + i * .36, i * 2.4, 3.9 - i * .12, 1.0, .20, 11, 1.6);
+            for (int i = 0; i < 13; i++) bough(g, q, 4.7 + i * .36, i * 2.4, 4.7 - i * .13, 1.0, .24, 12, 1.7);
             // The girders it has taken over, and the ceiling it has got a hand to.
             for (int i = 0; i < 4; i++) {
                 double sx = i < 2 ? -1 : 1, sz = i % 2 == 0 ? -1 : 1;
@@ -268,7 +273,7 @@ final class Potted extends Actor {
         pen.draw(piece("potted.body" + stage, BODY[stage]), at);
         // The young ones lean at you. Later it is enough to look.
         double lean = stage < 3 ? c * new double[]{.13, .10, .05}[stage] : 0, foot = stage == 0 ? 1.3 : stage == 1 ? .65 : 0;
-        Place top = pen.copy(at).move(0, foot, 0).y(look).x(lean + Math.sin(now * .027) * .012).y(-look).scale(g * (1 + b), g * (1 - b), g * (1 + b)).move(0, -foot, 0);
+        Place top = pen.copy(at).move(0, foot, 0).y(look).x(lean + Math.sin(now * .027) * .012).y(stage == 0 ? 0 : -look).scale(g * (1 + b), g * (1 - b), g * (1 + b)).move(0, -foot, 0);
         pen.draw(piece("potted.top" + stage, TOP[stage]), top);
         double[] e = EYE[stage];
         if (e[2] > 0) {
