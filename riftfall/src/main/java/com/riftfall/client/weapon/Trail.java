@@ -33,7 +33,7 @@ final class Trail {
         boolean line = b != null && b.form == Blow.Form.LINE;
         // A quick weapon leaves a short trail, a turning one a long one.
         float span = (b != null && b.form == Blow.Form.SPIN ? 5 : line ? 3 : 2.6f) * Math.min(1.3f, h.length() / 14f + .3f);
-        int c = h.rang || h.riposte ? 0xFFF1C4 : k.color;
+        int c = h.rang || h.riposte ? 0xFFFFFF : k.color;
         int red = c >> 16 & 255, green = c >> 8 & 255, blue = c & 255;
         glow();
         GlStateManager.disableTexture2D();
@@ -52,13 +52,14 @@ final class Trail {
                 set(NEXT, 3, p, HAND[0] + A[0], HAND[1] + A[1] - half, HAND[2] + A[2]);
             } else {
                 float mid = k.to - (k.to - k.from) * Math.min(1, .55f * k.sweep);
-                p.point((mid - k.grip) * scale / 16, (k.edge - 8) * scale / 32, A);
-                p.point((k.to - k.grip) * scale / 16, (k.edge - 8) * scale / 24, B);
+                p.point((mid - k.grip) * scale / 16, k.edge * scale / 24, A);
+                p.point((k.to - k.grip) * scale / 16, k.edge * scale / 16, B);
                 set(NEXT, 0, p, HAND[0] + A[0], HAND[1] + A[1], HAND[2] + A[2]);
                 set(NEXT, 3, p, HAND[0] + B[0], HAND[1] + B[1], HAND[2] + B[2]);
             }
             if (had) {
-                float a0 = fade(i - 1) * strength, a1 = fade(i) * strength, inner = line ? 1 : .08f, peak = h.rang ? .85f : .6f;
+                // In flat steps: it breaks up behind the edge rather than melting.
+                float a0 = fade(i) * strength, a1 = a0, inner = line ? 1 : .08f, peak = h.rang ? .85f : .6f;
                 put(w, PREV, 0, red, green, blue, a0 * peak * inner);
                 put(w, NEXT, 0, red, green, blue, a1 * peak * inner);
                 put(w, NEXT, 3, red, green, blue, a1 * peak);
@@ -74,7 +75,7 @@ final class Trail {
     }
 
     private static float fade(int i) {
-        float f = 1 - (float) i / STEPS;
+        float f = 1 - (float) ((i - 1) / 2 * 2) / STEPS;
         return f * f;
     }
 

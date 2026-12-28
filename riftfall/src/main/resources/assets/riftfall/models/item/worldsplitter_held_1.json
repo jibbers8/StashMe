@@ -1,7 +1,0 @@
-{
-  "parent": "riftfall:item/worldsplitter_held",
-  "textures": {
-    "t": "riftfall:items/worldsplitter_held_1",
-    "particle": "riftfall:items/worldsplitter_held_1"
-  }
-}

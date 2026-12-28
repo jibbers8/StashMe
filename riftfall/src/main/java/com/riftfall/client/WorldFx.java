@@ -105,6 +105,7 @@ public final class WorldFx {
         int c = t.getInteger("c");
         float v = Math.abs(t.getFloat("v"));
         double x = t.getFloat("x"), y = t.getFloat("y"), z = t.getFloat("z");
+        if (c == 1) com.riftfall.client.weapon.WeaponFx.crit(x, y, z);
         Entity me = Minecraft.getMinecraft().getRenderViewEntity();
         if (me != null) {
             double dx = x - me.posX, dz = z - me.posZ, d = dx * dx + dz * dz;

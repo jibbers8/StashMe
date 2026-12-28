@@ -45,6 +45,10 @@ final class Hands {
     int beamTarget = -1;
     double beamX, beamY, beamZ;
     private float shownRamp;
+    /** Drawn on the weapon: how full its vein is, how wide its eye, and how hard its leaves are dragged about. */
+    private float fill, fillWas, stare, stareWas, whip, whipWas, lastAz, lastEl;
+    /** The most any enemy still hums, from this player's blows. */
+    int hummed, hummedFor;
 
     private Hands(int id) {
         this.id = id;
@@ -74,7 +78,13 @@ final class Hands {
                 it.remove();
                 continue;
             }
+            // Put away, so that it is taken up afresh next time.
+            if (h.type != null && e instanceof EntityPlayer && held((EntityLivingBase) e) == null) {
+                h.type = null;
+                h.move = -1;
+            }
             h.shownRamp += ((h.beam ? .35f + .65f * h.ramp : 0) - h.shownRamp) * .4f;
+            h.live();
             if (h.cooldown > 0) h.cooldown--;
             if (h.out > 0) h.out--;
         }
@@ -109,6 +119,68 @@ final class Hands {
         if (stars < had && move != Arms.SECOND && move != LOOSE) play(type, LOOSE, 12, 2, false);
     }
 
+    private void live() {
+        fillWas = fill;
+        stareWas = stare;
+        whipWas = whip;
+        float to = filling();
+        fill += (to - fill) * (to > fill ? .45f : .2f);
+        if (stare > 0) stare = Math.max(0, stare - (stare > .9f ? .012f : .06f));
+        if (holding() || hum() > .3f) stare = Math.max(stare, .7f);
+        if (hummedFor > 0 && --hummedFor == 0) hummed = 0;
+        pose();
+        float az = now.v[3] + now.v[6], el = now.v[4], d = Math.max(-60, Math.min(60, az - lastAz)) + Math.max(-60, Math.min(60, el - lastEl));
+        lastAz = az;
+        lastEl = el;
+        // Springy: thrown back by the swing, then past the middle and home.
+        whip += (d * .03f - whip) * .35f;
+    }
+
+    /** What the vein shows: whatever the weapon is holding, and failing that how far along its chain it is. */
+    private float filling() {
+        if (type == null) return 0;
+        switch (type) {
+            case CINDER_STAFF: return out > 0 ? 0 : heat;
+            case STARWAND: return stars / 5f;
+            case VOID_REPEATER: return beam ? Math.max(.17f, ramp) : 0;
+            case STORM_MACE: return hummed / 5f;
+            case GALEBOW:
+            case GRAVEHAMMER: if (holding()) return Math.min(1, drawn()); break;
+            case OATHBLADE: if (riposte) return 1; break;
+            default:
+        }
+        Blow b = blow();
+        return b == null || age() > length + 8 ? 0 : (move + 1f) / type.chain.length;
+    }
+
+    private static float lerp(float a, float b) {
+        return a + (b - a) * ClientState.partial;
+    }
+
+    float fill() {
+        return lerp(fillWas, fill);
+    }
+
+    float stare() {
+        return lerp(stareWas, stare);
+    }
+
+    float whip() {
+        return lerp(whipWas, whip);
+    }
+
+    /** A crit: it looks up. */
+    void startle() {
+        stare = 1.25f;
+    }
+
+    /** 1 at the moment a shot goes off, and quickly less. */
+    float jolt() {
+        if (move < 0) return 0;
+        float t = age() - hit;
+        return t < -2 || t > 6 ? 0 : t < 0 ? 1 + t / 2 : 1 - t / 6;
+    }
+
     float hum() {
         return shownRamp;
     }
@@ -117,11 +189,18 @@ final class Hands {
         pose();
         from.set(now);
         fromLeft.set(left);
+        boolean fresh = type != t;
         type = t;
         sampledAt = Float.NaN;
         if (m == Arms.DROP) {
             move = -1;
             started = seen = ClientState.now();
+            if (!fresh) return;
+            // A weapon just taken up comes from below the edge of the screen.
+            from.set(Moves.rest(t, "idle", null));
+            fromLeft.set(Moves.rest(t, "idle left", "idle"));
+            lower(from);
+            lower(fromLeft);
             return;
         }
         move = m;
@@ -131,6 +210,12 @@ final class Hands {
         started = seen = ClientState.now();
         clock = 0;
         frozenUntil = 0;
+    }
+
+    private static void lower(Pose p) {
+        p.v[1] -= .7f;
+        p.v[2] += .12f;
+        p.v[4] += 34;
     }
 
     /** Ticks since the move began, by the wall clock. */

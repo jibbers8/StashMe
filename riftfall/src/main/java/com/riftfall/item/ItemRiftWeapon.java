@@ -106,7 +106,7 @@ public class ItemRiftWeapon extends Item {
         tip.add(EnumChatFormatting.GRAY + type.trait);
     }
 
-    /** No vanilla shimmer: how well made a weapon is shows in its metal. See the finishes in tools/riftart/weapons.py. */
+    /** No vanilla shimmer: how good a weapon is shows in how far something has grown through it. See tools/riftart/weapons.py. */
     @Override
     @SideOnly(Side.CLIENT)
     public boolean hasEffect(ItemStack s) {

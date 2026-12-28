@@ -8,7 +8,7 @@ public enum Fx {
     RING,
     /** Broken floor with chips thrown up. a: radius. */
     CRACK,
-    /** The shape of a bell, seen for a moment. a: radius, b: height. Follows an entity if one is given. */
+    /** Folding doors, shut on both sides of someone. a: half their width, b: height. */
     BELL,
     /** A cut hanging in the air. a: length, b: roll in degrees. */
     CUT,
@@ -18,32 +18,46 @@ public enum Fx {
     SPIKES,
     /** Everything drawn in towards the wielder. a: length, b: half angle. */
     GATHER,
-    /** Somewhere sound does not carry. a: radius. */
+    /** A bank of spores. a: radius. */
     HUSH,
     /** Scraps thrown outwards. a: speed, b: sprite, see WeaponFx. */
     BURST,
     /** A standing flame. a: radius, b: height. */
     PILLAR,
-    /** Arrows coming down. a: radius. */
+    /** Arrows and panes of glass coming down. a: radius. */
     RAIN,
-    /** The chandelier, cut loose. a: radius of the splash. */
+    /** A beehive, dropped. a: radius of the splash. */
     CHANDELIER,
-    /** Soot. a: size. */
+    /** Smoke. a: size. Black if it has no colour. */
     SMOKE,
-    /** A straight thread to the point bx, by, bz. a: width. */
+    /** A straight thread to the point bx, by, bz. a: width, b: 0 for light, 1 for a strip of gauze. */
     THREAD,
-    /** A handbell on a post, ringing. a: radius it reaches. */
+    /** A charging point in the street. a: radius it reaches. */
     POST,
-    /** Weather that follows someone. a: radius. */
+    /** Live wires up from someone's shoulders. a: radius they strike in. */
     STORM,
     /** A weapon going round and round someone. a: radius. */
     WHIRL,
-    /** Heat coming off someone. */
+    /** Shoots growing out of someone. */
     AURA,
-    /** The hum gone off. a: radius, b: how many blows were stored. */
+    /** Current stored in someone, or let out of them. a: radius, b: how many blows are stored, or let go of; stored ones count below zero. */
     PEAL,
-    /** Leaves and petals laid in a ring. a: radius. */
+    /** Five cuts across a circle, and the stitches in them. a: radius. */
     WREATH,
-    /** Something pale and sticky on the floor. a: radius. */
-    LIME
+    /** A wet floor, and the sign for it. a: radius. */
+    LIME,
+    /** The front of a tram, pushed ahead of someone. a: width. */
+    TRAM,
+    /** A buffer stop come down on the spot, with rails bursting out from it. a: how far they reach. */
+    BUFFER,
+    /** Roots up through the paving. a: how wide they come, b: how high. */
+    ROOTS,
+    /** One wipe of the squeegee, left hanging in the air. a: how far out. */
+    WIPE,
+    /** A bed curtain drawn round a spot. a: radius. */
+    CURTAIN,
+    /** Bees in a ruled line to the point bx, by, bz. a: width. */
+    BEELINE,
+    /** A daisy opening on someone. a: size, b: how far up them. */
+    DAISY
 }

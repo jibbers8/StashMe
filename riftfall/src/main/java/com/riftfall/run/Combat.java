@@ -350,9 +350,10 @@ public final class Combat {
             }
             if (next == null) break;
             damage *= 1 + p.build.value("conductor");
-            run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xE9CF5B);
+            run.beam(cur.posX, cur.posY + cur.height / 2, cur.posZ, next.posX, next.posY + next.height / 2, next.posZ, 0xE9E05B);
             seen.add(next.getEntityId());
             arc(run, p, next, damage);
+            if (p.fx.casting) Show.on(run, Fx.DAISY, next).size(1, next.height * .7).ticks(16).send();
             cur = next;
         }
     }

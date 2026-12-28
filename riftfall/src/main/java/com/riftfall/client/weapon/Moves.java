@@ -78,6 +78,7 @@ final class Moves implements IResourceManagerReloadListener {
 
     @Override
     public void onResourceManagerReload(IResourceManager m) {
+        Mesh.forget();
         try {
             read(new BufferedReader(new InputStreamReader(m.getResource(FILE).getInputStream(), "UTF-8")));
         } catch (IOException e) {

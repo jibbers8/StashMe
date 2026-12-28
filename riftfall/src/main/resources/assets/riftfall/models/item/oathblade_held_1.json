@@ -1,7 +1,0 @@
-{
-  "parent": "riftfall:item/oathblade_held",
-  "textures": {
-    "t": "riftfall:items/oathblade_held_1",
-    "particle": "riftfall:items/oathblade_held_1"
-  }
-}

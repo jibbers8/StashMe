@@ -133,8 +133,10 @@ in `client/render/Act1Mobs` to `Act3Mobs` and `Bosses`, so a part renamed in one
 `sounds/mob/`: made by `tools/make_voices.py`.
 
 `entity/fx.png` (particles) and `entity/crack.png` (broken floor) belong to weapons and skills. Each weapon in `tools/riftart/weapons.py` has four
-finishes, one for each rarity from common to legendary: plain, then polished, then inlaid, then edged with light. There is no enchantment glint.
-How a weapon is held and swung is in `poses.txt`, which F3+T reads again.
+finishes, one for each rarity: how far the living thing has grown through the tool, from asleep in it (common) to wearing it (legendary). Each finish is
+its own mesh, `models/weapon/<id>_<0-3>.json`, with its own texture, `_glow` texture and icon. The game moves parts by name in `client/weapon/Habits`, so a part
+renamed in one has to be renamed in the other. There is no enchantment glint. How a weapon is held and swung is in `poses.txt`, which F3+T reads
+again. In first person the arm wears the class's own sleeve, `client/stage/Sleeve`, painted from the costume's materials.
 
 `sounds/`: made by `tools/make_sounds.py`. The interface has `chime` (struck wood with breath in it, C5, pitch-shifted for each system), `heart` (two knocks),
 `stem` (fibre stretching), `split` (wood, then glass), `blink`, `press`, `grow` and `lid`. The ids `bell`, `toll`, `crack` and `rope` still play the first four.
