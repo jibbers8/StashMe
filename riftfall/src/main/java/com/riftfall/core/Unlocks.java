@@ -60,7 +60,7 @@ public final class Unlocks {
         add(Kind.PROPERTY, "lost_risks", "Do not hand in", 120, Deed.BOSS, 6, "Each of these cost its owner something.", "glass_heart", "berserk_mask", "vampire_fang");
         add(Kind.PROPERTY, "lost_hours", "The last day of work", 120, Deed.WINS, 1, "Nobody came back for them, and somebody should have.", "time_shard", "phylactery", "rift_crown");
 
-        add(Kind.HELP, "habit_second_look", "Second look", 80, Deed.SHIFTS, 3, "Ask for other cuttings twice a floor instead of once.");
+        add(Kind.HELP, "habit_second_look", "Second look", 80, Deed.SHIFTS, 3, "Ask for other grafts twice a floor instead of once.");
         add(Kind.HELP, "habit_heirloom", "Heirloom", 120, Deed.PROPERTY, 8, "Start each shift by choosing one of three pieces of lost property.");
     }
 

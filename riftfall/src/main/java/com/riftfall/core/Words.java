@@ -97,15 +97,15 @@ public final class Words {
 
     // ---- what is behind a door
 
-    /** The second line under a graft's system: what it goes in for. */
-    public static String deals(Patron p) {
+    /** The second line under a graft's system: what sort it is, by what it does. */
+    public static String graft(Patron p) {
         switch (p) {
-            case EMBER: return "burning";
-            case FROST: return "freezing";
-            case STORM: return "lightning";
-            case BLOOD: return "bleeds, healing";
-            case VOID: return "crits, hexes";
-            default: return "armor, shields";
+            case EMBER: return "burn graft";
+            case FROST: return "freeze graft";
+            case STORM: return "shock graft";
+            case BLOOD: return "bleed graft";
+            case VOID: return "crit graft";
+            default: return "armor graft";
         }
     }
 

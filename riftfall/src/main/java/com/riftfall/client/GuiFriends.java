@@ -89,7 +89,7 @@ final class GuiFriends extends Page {
         field.drawTextBox();
         Draw.begin();
         if (field.getText().isEmpty() && !field.isFocused()) Draw.text("192.168.1.20:25565", RIGHT + 22, 159, FAINT);
-        Draw.centered("Everyone needs Riftfall installed. Nobody needs the same class.", W / 2f, 204, .9f, Draw.ASH, 1);
+        Draw.centered("Everyone needs Riftfall installed. Nobody needs the same trade.", W / 2f, 204, .9f, Draw.ASH, 1);
     }
 
     @Override

@@ -150,7 +150,7 @@ final class DoorSigns {
     /** What that means, in as few words as will fit beside a door. */
     static String gives(RoomView r) {
         Patron p = patron(r);
-        if (p != null) return Words.deals(p);
+        if (p != null) return Words.graft(p);
         switch (r.reward) {
             case GOLD: return "credit";
             case VITALITY: return "+" + Words.VITAMINS + " max health";

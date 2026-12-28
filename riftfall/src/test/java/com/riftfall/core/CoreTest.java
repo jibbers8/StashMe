@@ -560,4 +560,19 @@ public class CoreTest {
         b.addBoon("static_charge");
         assertTrue(Boons.eligible(Boons.get("plasma"), b));
     }
+
+    @Test
+    public void everythingHasPlainWords() {
+        for (Ability a : Ability.values()) assertTrue(a.name(), Words.verb(a).startsWith("to "));
+        for (WeaponType t : WeaponType.values()) {
+            assertFalse(t.name(), Words.attack(t).equals("to hit") || Words.other(t).equals("for something else"));
+            float dps = Words.perSecond(new Weapon(t, Rarity.COMMON, 1));
+            assertTrue(t.name() + " " + dps, dps > 8 && dps < 24);
+        }
+        for (int floor = 0; floor < 20; floor++)
+            for (int shifts = 0; shifts < 20; shifts++) assertFalse(City.arrival(floor, "Sam", shifts).contains("%s"));
+        assertNotEquals("nobody is new twice", City.arrival(0, "Sam", 0), City.arrival(0, "Sam", 6));
+        assertEquals("Killed by an Overgrown Out of Order, for 9.", Words.killed("Overgrown Out of Order", 9.2f));
+        assertEquals("Killed by Please Wait.", Words.killed("Please Wait", 0));
+    }
 }

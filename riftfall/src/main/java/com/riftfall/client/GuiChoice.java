@@ -296,13 +296,13 @@ final class GuiChoice extends RiftScreen {
         c.textLines = Math.max(1, Math.min(c.text.lines(), (int) (room / (Rich.LINE * c.scale))));
         float left = room - c.text.height(c.scale) - 5;
         // The words it uses come first, if there is somewhere to put them. Who lost it comes last, and only if there is nothing better to do with the space.
-        List<String> meaning = Terms.of(c.lines);
+        List<String> meaning = Terms.of(c.lines), brief = Terms.of(c.lines, true);
         c.terms = null;
         for (int n = meaning.size(); n > 0 && c.terms == null && !cut; n--) {
-            Rich t = new Rich(meaning.subList(0, n), inner, .75f);
-            if (t.height(.75f) <= left) c.terms = t;
+            Rich t = new Rich(brief.subList(0, n), inner, .8f);
+            if (t.height(.8f) <= left) c.terms = t;
         }
-        if (c.terms != null) left -= c.terms.height(.75f) + 5;
+        if (c.terms != null) left -= c.terms.height(.8f) + 5;
         c.tale = c.story == null || cut ? null : new Rich(c.story, inner, .8f);
         if (c.tale != null && c.tale.height(.8f) > left) c.tale = null;
         boolean told = c.tale != null || c.story == null;
@@ -402,7 +402,7 @@ final class GuiChoice extends RiftScreen {
         ty = y + textTop(c);
         Draw.rect(c.x + 8, ty - 3, c.w - 16, 1, Draw.argb(c.on ? Draw.mix(Draw.STONE, c.color, .35f) : Draw.STONE, .8f));
         float below = c.text.draw(c.x + 8, ty, c.scale, c.on ? Draw.TALLOW : 0xA4A698, !c.on, c.textLines);
-        if (c.terms != null) below = c.terms.draw(c.x + 8, below + 5, .75f, c.on ? 0xB9B7A4 : 0xA4A698, !c.on, 9);
+        if (c.terms != null) below = c.terms.draw(c.x + 8, below + 5, .8f, c.on ? 0xB9B7A4 : 0xA4A698, !c.on, 9);
         if (c.tale != null) c.tale.draw(c.x + 8, below + 5, .8f, FAINT, true, 9);
 
         boolean priced = !c.cost.isEmpty(), money = Draw.isPrice(c.cost);

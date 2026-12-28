@@ -38,6 +38,8 @@ final class Hints {
     /** Fights so far this shift, and whether this one has had its lesson. */
     private static int fights;
     private static boolean taught;
+    /** Ticks this fight has spent on telling them to dash. Anybody who will not be told is left in peace until the next. */
+    private static int warned;
     /** When something was last about to land on the player, or did, and when a trap was last seen to lean. */
     private static int danger = -1000, trap = -1000;
     private static int blows, timed, seconds, caught;
@@ -85,6 +87,7 @@ final class Hints {
         if (s.fight && !fighting) {
             fights++;
             taught = false;
+            warned = 0;
         }
         fighting = s.fight;
         fought |= s.fight;
@@ -133,7 +136,7 @@ final class Hints {
 
     private static int inFight(Minecraft mc, ClientState.State s, WeaponType w, int now) {
         // Long enough to be read once it has begun, though the danger itself is gone in a second.
-        if (!known(DASH) && now - danger < 90) return DASH;
+        if (!known(DASH) && now - danger < 90 && warned++ < 2 * PATIENCE) return DASH;
         if (s.ult >= 1 && !known(ULTIMATE)) return ULTIMATE;
         if (!known(MOVE)) return MOVE;
         if (w == WeaponType.OATHBLADE && !known(PARRY) && known(OTHER + w.ordinal()) && fights > 2 && (current == PARRY && since < 70 || winding(mc))) return PARRY;
@@ -205,7 +208,9 @@ final class Hints {
 
     /** Canvas units for signs that sit in the game rather than on a page, in whole pixels whatever the size of everything else. */
     static float size(Minecraft mc, ScaledResolution r) {
-        return Math.max(1, Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f))) / (float) r.getScaleFactor();
+        int n = Math.round(Math.min(mc.displayWidth / 424f, mc.displayHeight / 240f));
+        // A size down while there is something to be fought behind it.
+        return Math.max(1, fighting && n > 2 ? n - 1 : n) / (float) r.getScaleFactor();
     }
 
     /** How much of the screen over the health is taken. */
