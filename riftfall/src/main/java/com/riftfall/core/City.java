@@ -41,7 +41,7 @@ public final class City {
             "There is no need to keep coming down, %s. We can come up.",
     };
     private static final String[][] CUTTINGS = {
-            {"It takes in about a minute. Please do not scratch."},
+            {"It has already taken. Please do not scratch."},
             {"Side effects include belonging."},
             {"One of these has already chosen you. Choose it back."},
     };

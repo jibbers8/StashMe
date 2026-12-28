@@ -48,28 +48,29 @@ final class GuiTitle extends RiftScreen {
 
     @Override
     void layout() {
-        btns.add(new Page.Main(X, 82, 148, 28, "Play", null) {
-            @Override
-            void press() {
-                enter();
-            }
-        });
         float y = 116;
-        if (g.savedCls != null) {
-            btns.add(new Btn(X, y, 148, 24, "Continue", Draw.BRASS) {
+        if (g.savedCls == null) {
+            btns.add(new Page.Main(X, 82, 148, 28, "Play", null) {
+                @Override
+                void press() {
+                    enter();
+                }
+            });
+        } else {
+            // Somebody with a shift waiting most likely came for that.
+            btns.add(new Page.Main(X, 82, 148, 28, "Continue", g.savedCls.label + ", " + Menu.floor(g.savedFloor) + ", " + Draw.time(g.savedTime)) {
                 @Override
                 void press() {
                     Flow.resume();
                 }
-
+            });
+            btns.add(new Btn(X, y, 148, 18, "Play", Draw.BRONZE_LIGHT) {
                 @Override
-                void draw(boolean hover) {
-                    Draw.plate(x, y, w, h, hover);
-                    Draw.centered("Continue", x + w / 2, y + 4, 1, hover ? Draw.BRASS : Draw.TALLOW, 1);
-                    Draw.fittedCentered(g.savedCls.label + ", " + Menu.floor(g.savedFloor) + ", " + Draw.time(g.savedTime), x + w / 2, y + 14, w - 12, .75f, Draw.ASH);
+                void press() {
+                    enter();
                 }
             });
-            y += 30;
+            y += 24;
         }
         btns.add(new Btn(X, y, 148, 18, "Play with friends", Draw.BRONZE_LIGHT) {
             @Override
