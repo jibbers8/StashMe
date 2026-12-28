@@ -439,7 +439,7 @@ public final class Combat {
         EntityPlayerMP e = p.entity();
         amount *= (1 - p.build.stat(Stat.ARMOR)) * p.arms.softened(src);
         // Bosses knock people into the bronze. It should cost them, not finish them.
-        if (src == DamageSource.lava) amount *= .5f;
+        if (src == DamageSource.lava) amount *= .3f;
         amount = p.fx.incoming(src, amount); // hook: Effects
         run.number(e.posX, e.posY + 1.8, e.posZ, amount, Run.N_HURT);
         p.mask = 0;

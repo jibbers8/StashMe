@@ -1425,7 +1425,8 @@ public final class RoomPlan {
                 if (Math.max(Math.abs(u), Math.abs(v)) > 17 || Math.abs(u) + Math.abs(v) > 27) continue;
                 cell(u, v, 0);
                 skin(u, v, d < 1.6 ? BRONZE : d < 4 ? BRONZE : Math.abs(d - 7) < .5 || Math.abs(d - 12.5) < .5 ? ACCENT : Math.cos(a * 8) > .96 && d > 7 ? ACCENT : d > 7 && d < 12 ? FLOOR : PATH);
-                if (d > 13.6 && d < 15.6 && Math.min(Math.abs(u), Math.abs(v)) > 3) drown(u, v, 0);
+                // Out by the walls: whoever is fought here needs the floor.
+                if (d > 15 && d < 16.4 && Math.min(Math.abs(u), Math.abs(v)) > 3) drown(u, v, 0);
                 top(u, v, d < 5 ? 22 : 14);
             }
         for (int s = 0; s < 4; s++) bell(12 * (s % 2 * 2 - 1), 0, 13 * (s / 2 * 2 - 1), 2.3, 4.6, 0, s == 2 ? .5 : 0, true, s == 2 ? Casting.GREEN : Casting.CLAY);

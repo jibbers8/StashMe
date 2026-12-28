@@ -296,7 +296,7 @@ public final class RunPlayer {
         }
         // Vanilla lets one step in the bronze burn for fifteen seconds, which is most of a life down here.
         alight = p.isBurning() && !p.isInLava() ? alight + 1 : 0;
-        if (alight > 60) p.extinguish();
+        if (alight > 30) p.extinguish();
         double dx = p.posX - lastX, dz = p.posZ - lastZ;
         stillTicks = dx * dx + dz * dz < .0004 ? stillTicks + 1 : 0;
         lastX = p.posX;
