@@ -168,14 +168,14 @@ final class Tram extends BossModel {
             s.stand = s.next;
             s.next = null;
         }
-        boolean aloft = e.flag(EntityRiftMob.F_ALOFT);
-        if (s.stand == null && s.next == null && s.tracks.isEmpty() && !aloft) {
-            // Somebody who came in late, or a mark that was missed.
+        boolean caught = a.dead > 0 && (s.stand == null || s.stand.left < now);
+        if (caught || s.stand == null && s.next == null && s.tracks.isEmpty() && !e.flag(EntityRiftMob.F_ALOFT)) {
+            // Somebody who came in late, or a mark that was missed. Or it was got on the way to somewhere, and has it out there.
             s.stand = new TramProps.Stand();
             s.stand.x = e.posX;
             s.stand.y = e.posY;
             s.stand.z = e.posZ;
-            s.stand.at = now - 30;
+            s.stand.at = caught ? now : now - 30;
             s.holes.add(TramProps.hole(e.worldObj, e.posX, e.posY, e.posZ, now, Float.MAX_VALUE, true));
         }
 
@@ -198,12 +198,12 @@ final class Tram extends BossModel {
         if (s.stand != null) {
             out = up < 0 ? .25 * (1 + up / 3) : up < RISE ? .25 + .75 * spring(up / RISE) : 1;
             if (now > s.stand.left && a.dead <= 0) out *= 1 - in(seg(now, s.stand.left, s.stand.left + TramBrain.DOWN));
-            if (a.dead > 0) out = 1 - ease(seg(dead, 100, 116));
+            if (a.dead > 0) out *= 1 - ease(seg(dead, 100, 116));
         }
         double sway = yaw + .07 * sin(t * .043f) * (1 - gone) + .05 * shake * sin(t * 1.9f);
         double[] c = new double[5];
         for (int i = 0; i < 3; i++) {
-            TramProps.Track on = a.dead > 0 ? null : s.on(i, now, c);
+            TramProps.Track on = a.dead > 0 || s.stand != null && now > s.stand.at - 3 && now < s.stand.left + TramBrain.DOWN && s.stand.left < Float.MAX_VALUE ? null : s.on(i, now, c);
             Object by = on;
             if (on == null) {
                 if (s.stand == null || out <= .01) {
@@ -241,6 +241,12 @@ final class Tram extends BossModel {
             car[i].turn(.012f * jolt * sin(now * 1.3f + i * 2), 0, .03f * jolt * sin(now * .55f - i * 1.4f) + .05f * shake * sin(t * 2.3f + i));
         }
         for (int i = 0; i < 3; i++) car[i].show = seen[i];
+        if (seen[0]) {
+            double cp = Math.cos(at[0][4]), sp = Math.sin(at[0][4]), ahead = 2.8 * cp - 1.95 * sp;
+            s.lamp[0] = at[0][0] - Math.sin(at[0][3]) * ahead;
+            s.lamp[1] = at[0][1] + 2.8 * sp + 1.95 * cp;
+            s.lamp[2] = at[0][2] + Math.cos(at[0][3]) * ahead;
+        }
         for (int g = 0; g < 2; g++) {
             boolean joined = seen[g] && seen[g + 1] && s.by[g] == s.by[g + 1];
             for (int k = 0; k < 5; k++) {
@@ -249,15 +255,20 @@ final class Tram extends BossModel {
                 if (!joined) continue;
                 float u = (k + .5f) / 5;
                 double ca = Math.cos(at[g][4]), cb = Math.cos(at[g + 1][4]), half = TramLine.CAR / 2 - .1;
-                double[] w = new double[5];
-                w[0] = (at[g][0] + Math.sin(at[g][3]) * ca * half) * (1 - u) + (at[g + 1][0] - Math.sin(at[g + 1][3]) * cb * half) * u;
-                w[1] = (at[g][1] - Math.sin(at[g][4]) * half) * (1 - u) + (at[g + 1][1] + Math.sin(at[g + 1][4]) * half) * u;
-                w[2] = (at[g][2] - Math.cos(at[g][3]) * ca * half) * (1 - u) + (at[g + 1][2] + Math.cos(at[g + 1][3]) * cb * half) * u;
+                double[] w = new double[5], from = {at[g][0] + Math.sin(at[g][3]) * ca * half, at[g][1] - Math.sin(at[g][4]) * half, at[g][2] - Math.cos(at[g][3]) * ca * half},
+                        to = {at[g + 1][0] - Math.sin(at[g + 1][3]) * cb * half, at[g + 1][1] + Math.sin(at[g + 1][4]) * half, at[g + 1][2] + Math.cos(at[g + 1][3]) * cb * half};
+                double gap = 0;
+                for (int j = 0; j < 3; j++) {
+                    w[j] = from[j] * (1 - u) + to[j] * u;
+                    gap += (to[j] - from[j]) * (to[j] - from[j]);
+                }
                 w[3] = near(at[g][3], at[g + 1][3], u);
                 w[4] = near(at[g][4], at[g + 1][4], u);
                 place(p, w, ex, ey, ez, yaw);
                 float swell = .04f * sin(t * .13f - (g * 5 + k) * .8f);
-                p.size(1 + swell, 1 + swell, 1.35f);
+                // It gives as much as it has to, and more where it is bent and the middle of it is not all there is.
+                double bent = Math.abs(at[g][4] - at[g + 1][4]);
+                p.size(1 + swell, 1 + swell, (float) Math.max(1.35, Math.min(3.4, 1.05 * Math.sqrt(gap) + 1.1 * bent)));
             }
         }
 
@@ -314,16 +325,16 @@ final class Tram extends BossModel {
         float go = s.speed[0], since = now(s);
         float open = Math.max(Math.max(wind * .95f, rage), go * (.35f + .25f * sin(t * .9f))) + .08f + .06f * sin(t * .07f);
         if (snap > 0) open = mix(open, 0, seg(since, -2, 0)) + .25f * ease(seg(since, 3, 8)) * snap;
-        open = mix(open, .55f + .05f * sin(t * .9f) * (1 - seg(dead, 60, 90)), gone);
+        open = mix(open, .36f + .05f * sin(t * .9f) * (1 - seg(dead, 60, 90)), gone);
         jaw.turn(.80f * clamp(open, 0, 1.1f), 0, .03f * sin(t * .9f) * go);
         for (int i = 0; i < 4; i++) strap[i].turn(.3f * sin(t * .13f + i) + .5f * go * sin(t * .8f + i), 0, .25f * sin(t * .11f + i * 2));
 
         // The lamp is most of its expression: half shut when it is only waiting, wide when it has seen somebody.
-        float wide = mix(.45f, 1, Math.max(Math.max(go, glare), Math.max(rage, wind)));
-        if (two) wide = Math.max(wide, .62f);
+        float wide = mix(.66f, 1, Math.max(Math.max(go, glare), Math.max(rage, wind)));
+        if (two) wide = Math.max(wide, .84f);
         wide *= 1 - blink(t, 83, e.getEntityId() & 7) * (1 - glare);
         wide = mix(wide * (1 - .7f * crouch), .16f * (1 - seg(dead, 70, 92)), gone);
-        lidU.move(0, -5.4f * wide, 1.8f * wide).turn(-.35f * wide, 0, two ? .10f : 0);
+        lidU.move(0, -6.8f * wide, 2.2f * wide).turn(-.35f * wide, 0, two ? .10f : 0);
         lidD.move(0, 5.4f * wide, 1.8f * wide).turn(.35f * wide, 0, 0);
         boolean flick = change >= 0 && change < 40 && ((int) (change * .9f) * 5 % 7) < 3 || a.dead > 0 && (dead > 88 || dead > 20 && ((int) (dead * .6f) * 5 % 7) < 2);
         cross.show = two && !flick;

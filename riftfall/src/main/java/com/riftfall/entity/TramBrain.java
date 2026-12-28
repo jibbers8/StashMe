@@ -126,9 +126,15 @@ public final class TramBrain extends BossBrain {
                     Integer free = struck.get(p.uuid);
                     if (free != null && now < free) continue;
                     struck.put(p.uuid, now + 22);
-                    hit(e, mob.damage * 1.5f, false);
+                    hit(e, mob.damage * 1.35f, false);
                     double side = across >= 0 ? 1 : -1;
-                    run.knock(e, fz * side * .9 + fx * .4, -fx * side * .9 + fz * .4, 1);
+                    double kx = fz * side * .8 + fx * .35, kz = -fx * side * .8 + fz * .35, ox = e.posX - fight.centerX(), oz = e.posZ - fight.centerZ(), o = Math.max(.1, Math.hypot(ox, oz)), out = (kx * ox + kz * oz) / o;
+                    // Off the line, but not off the edge of the room, which on this floor is generally on fire.
+                    if (o > fight.arenaRadius() * .55 && out > 0) {
+                        kx -= ox / o * out;
+                        kz -= oz / o * out;
+                    }
+                    run.knock(e, kx, kz, 1);
                     own("boss.tram.hit", 2, 1);
                 }
             }
@@ -158,7 +164,9 @@ public final class TramBrain extends BossBrain {
                         aloft = false;
                         stopX = x;
                         stopZ = z;
-                        bite = 26;
+                        bite = 30;
+                        // Anything still running by then was cut short.
+                        for (int i = lines.size() - 1; i >= 0; i--) if (lines.get(i).size() == 0 || lines.get(i).gone() > now + 6) lines.remove(i);
                         mob.setPosition(x, fight.floorY(x, z), z);
                         run.hitPlayers(mob, s, mob.damage * 1.2f, .9);
                         run.burstShape(s, EnumParticleTypes.SMOKE_LARGE);
@@ -190,7 +198,7 @@ public final class TramBrain extends BossBrain {
             double a = rand.nextDouble() * Math.PI * 2, d = Math.sqrt(rand.nextDouble()) * r, x = fight.centerX() + Math.cos(a) * d, z = fight.centerZ() + Math.sin(a) * d;
             if (!fight.standable(x, z)) continue;
             RunPlayer p = run.nearest(x, z, 64);
-            double near = p == null ? 6 : p.entity().getDistance(x, p.entity().posY, z), good = Math.min(4, Math.hypot(x - stopX, z - stopZ) * .4) - Math.abs(near - 7);
+            double near = p == null ? 6 : p.entity().getDistance(x, p.entity().posY, z), good = Math.min(4, Math.hypot(x - stopX, z - stopZ) * .4) - Math.abs(near - 5.5);
             if (good > most) {
                 most = good;
                 best = new double[]{x, z};
@@ -237,7 +245,7 @@ public final class TramBrain extends BossBrain {
             default: back = diversion();
         }
         windup = back + 6;
-        cooldown = back + (phase == 1 ? 104 : 92);
+        cooldown = back + (phase == 1 ? 120 : 108);
     }
 
     /** Through whoever is next, and then through whoever is after that. */
@@ -289,13 +297,13 @@ public final class TramBrain extends BossBrain {
 
     /** Out of the floor and into it again, over the top, on to wherever somebody is standing. Under the middle of it is a very good place to be. */
     private int leapfrog() {
-        final int times = phase == 1 ? 3 : 4, beat = phase == 1 ? 34 : 31, warn = 27;
+        final int times = phase == 1 ? 3 : 4, beat = phase == 1 ? 34 : 31, warn = 29;
         final double[] from = {stopX, stopZ};
         final TramLine l = new TramLine(0, TramLine.CARS);
         lines.add(l);
         for (int i = 0; i < times; i++) {
             final int turn = i;
-            run.later(7 + i * beat, new Due() {
+            run.later(3 + i * beat, new Due() {
                 @Override
                 void go() {
                     EntityPlayerMP p = somebody(turn + service);
@@ -317,7 +325,7 @@ public final class TramBrain extends BossBrain {
             });
         }
         own("boss.tram.chime", 2.4f, 1.15f);
-        return 7 + (times - 1) * beat + warn + 28;
+        return 3 + (times - 1) * beat + warn + 28;
     }
 
     /** This train divides. Three lines side by side and one car on each, then across those, then across those. */
@@ -366,7 +374,7 @@ public final class TramBrain extends BossBrain {
                     boolean out = t == null || Math.hypot(tip[0] - fight.centerX(), tip[1] - fight.centerZ()) > far() - 1.5;
                     double by = Math.atan2((out ? fight.centerZ() : t.posZ) - tip[1], (out ? fight.centerX() : t.posX) - tip[0]) - tip[2];
                     // It cannot turn as fast as somebody on foot.
-                    tip[2] += Math.max(-.52, Math.min(.52, Math.atan2(Math.sin(by), Math.cos(by))));
+                    tip[2] += Math.max(-.36, Math.min(.36, Math.atan2(Math.sin(by), Math.cos(by))));
                     tip[0] += Math.cos(tip[2]) * pace;
                     tip[1] += Math.sin(tip[2]) * pace;
                     run.telegraph(mob, Shape.circle(tip[0], tip[1], NODE), warn, RED, NOTHING);

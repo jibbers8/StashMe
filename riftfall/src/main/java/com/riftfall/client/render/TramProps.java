@@ -9,6 +9,9 @@ import com.riftfall.entity.TramLine;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.MathHelper;
@@ -36,6 +39,8 @@ final class TramProps {
         float laid;
         /** Goes over the top, and has no rails, only holes. Or is still being laid. */
         boolean leaps, grows;
+        /** When it is given up on, which is as soon as there is somewhere else to be. */
+        float cut = Float.MAX_VALUE;
         final List<Hole> holes = new ArrayList<Hole>();
     }
 
@@ -44,6 +49,8 @@ final class TramProps {
         float from, till;
         /** Somewhere it stands, so with a proper edge to it. */
         boolean stop;
+        /** Smaller when it is only one car that goes down it. */
+        float wide = 1;
     }
 
     /** Where it stands up. */
@@ -66,6 +73,8 @@ final class TramProps {
         Stand stand, next;
         /** When the bite lands, and the headlamp. */
         float bite = -999, beam = -999;
+        /** Where the headlamp is, and what it is pointed at. */
+        final double[] lamp = new double[3], lit = new double[6];
         /** The entrance has been laid on. */
         boolean arrived;
         /** Where each car was drawn last, by what, and what it is still on its way over from. */
@@ -89,7 +98,7 @@ final class TramProps {
         Track on(int car, float now, double[] out) {
             for (int i = tracks.size() - 1; i >= 0; i--) {
                 Track t = tracks.get(i);
-                if (t.line.size() > 0 && t.line.has(car) && now < t.line.gone() + 6 && t.line.middle(car, now) > -9 && t.line.car(car, now, out)) return t;
+                if (now < t.cut && t.line.size() > 0 && t.line.has(car) && now < t.line.gone() + 6 && t.line.middle(car, now) > -9 && t.line.car(car, now, out)) return t;
             }
             return null;
         }
@@ -137,7 +146,8 @@ final class TramProps {
         double r = Math.toRadians(yaw);
         float gone = (float) t.line.gone();
         t.holes.add(hole(w, x, y, z, now, at + (float) ((count * TramLine.PITCH + 3) / speed), false));
-        t.holes.add(hole(w, x - Math.sin(r) * length, y, z + Math.cos(r) * length, now + 5, gone, false));
+        t.holes.add(hole(w, x - Math.sin(r) * length, y, z + Math.cos(r) * length, count == 1 ? at - 4 : now + 5, gone, false));
+        if (count == 1) for (Hole h : t.holes) h.wide = .8f;
         return t;
     }
 
@@ -154,6 +164,12 @@ final class TramProps {
             case LINE: {
                 if (is(b, TramBrain.LAMP_WIDE)) {
                     s.beam = at;
+                    s.lit[0] = x - Math.sin(Math.toRadians(yaw)) * a;
+                    s.lit[1] = y;
+                    s.lit[2] = z + Math.cos(Math.toRadians(yaw)) * a;
+                    s.lit[3] = x;
+                    s.lit[4] = y;
+                    s.lit[5] = z;
                     return;
                 }
                 s.leave(now);
@@ -194,6 +210,14 @@ final class TramProps {
             n.z = z;
             n.at = at;
             s.next = n;
+            for (int i = s.tracks.size() - 1; i >= 0; i--) {
+                Track t = s.tracks.get(i);
+                if (t.line.size() == 0 || t.line.begins() > now + 2) s.tracks.remove(i);
+                else if (t.line.gone() > at + 6) {
+                    t.cut = at - 2;
+                    for (Hole h : t.holes) h.till = Math.min(h.till, at + 8);
+                }
+            }
             s.holes.add(hole(w, x, y, z, now, Float.MAX_VALUE, true));
         } else if (is(a, TramBrain.LANDING)) {
             double fx = s.stand == null ? by.posX : s.stand.x, fy = s.stand == null ? by.posY : s.stand.y, fz = s.stand == null ? by.posZ : s.stand.z;
@@ -287,6 +311,7 @@ final class TramProps {
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
         for (Track t : s.tracks) for (Hole h : t.holes) hole(h, now, ox, oy, oz, true);
         for (Hole h : s.holes) hole(h, now, ox, oy, oz, true);
+        if (a.dead <= 0) beam(s, now - s.beam, ox, oy, oz);
         GlStateManager.enableLighting();
         GlStateManager.enableCull();
         GL11.glDisable(GL11.GL_NORMALIZE);
@@ -298,7 +323,7 @@ final class TramProps {
     private static void rails(World w, Track t, float now, double ox, double oy, double oz) {
         TramLine l = t.line;
         double[] c = new double[5];
-        double back = l.front(now) - TramLine.CAR - (l.count - 1) * TramLine.PITCH - 2;
+        double back = now > t.cut ? (now - t.cut) * 3 + l.front(t.cut) : l.front(now) - TramLine.CAR - (l.count - 1) * TramLine.PITCH - 2;
         int n = l.size() < 2 ? 0 : (int) (l.length() / GAP) + 1;
         for (int i = 0; i < n; i++) {
             double at = i * GAP;
@@ -319,7 +344,7 @@ final class TramProps {
     }
 
     private static void hole(Hole h, float now, double ox, double oy, double oz, boolean glowing) {
-        float open = MobModel.spring((now - h.from) / 9) * (1 - Anim.ease(MobModel.clamp((now - h.till) / 9, 0, 1)));
+        float open = h.wide * MobModel.spring((now - h.from) / 9) * (1 - Anim.ease(MobModel.clamp((now - h.till) / 9, 0, 1)));
         if (now < h.from || open <= .02f) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(h.x + ox, h.y + oy + .035, h.z + oz);
@@ -339,6 +364,43 @@ final class TramProps {
             }
         }
         GlStateManager.popMatrix();
+    }
+
+    /** The headlamp: first a thread of it to say where, and then everything it has, down over the whole of what was marked. Square, like all light here. */
+    private static void beam(Service s, float t, double ox, double oy, double oz) {
+        if (t < -TramBrain.BEAM_AT + 8 || t > 9) return;
+        boolean full = t >= 0;
+        float k = full ? 1 - Anim.ease(MobModel.clamp((t - 3) / 6, 0, 1)) : .5f + .5f * MathHelper.sin(t * 2.4f);
+        double x = s.lamp[0], y = s.lamp[1], z = s.lamp[2], dx = s.lit[0] - s.lit[3], dz = s.lit[2] - s.lit[5], d = Math.max(1, Math.hypot(dx, dz)), sx = -dz / d, sz = dx / d;
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(770, 1);
+        GlStateManager.depthMask(false);
+        GlStateManager.disableAlpha();
+        Tessellator tess = Tessellator.getInstance();
+        WorldRenderer w = tess.getWorldRenderer();
+        w.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        for (int i = 0; i < (full ? 3 : 1); i++) {
+            double near = full ? (.34 + .16 * i) * k : .05, wide = full ? TramBrain.LAMP_WIDE * (.5 + .25 * i) * (.3 + .7 * k) : .07, from = full ? .10 + .04 * (2 - i) : .5, to = full ? 1 - .03 * (2 - i) : .51;
+            int alpha = (int) ((full ? 50 - 11 * i : 80) * k), green = 244 - i * 24, blue = 200 - i * 70;
+            double[][] c = new double[8][];
+            for (int j = 0; j < 4; j++) {
+                double across = j == 0 || j == 3 ? -1 : 1, up = j < 2 ? -1 : 1;
+                c[j] = new double[]{x + sx * across * near + ox, y + up * near + oy, z + sz * across * near + oz};
+                double u = up < 0 ? from : to;
+                c[j + 4] = new double[]{s.lit[3] + dx * u + sx * across * wide + ox, s.lit[4] + .06 + oy, s.lit[5] + dz * u + sz * across * wide + oz};
+            }
+            for (int j = 0; j < 4; j++) {
+                int n = (j + 1) % 4;
+                for (double[] v : new double[][]{c[j], c[n], c[n + 4], c[j + 4]}) w.pos(v[0], v[1], v[2]).color(255, green, blue, alpha).endVertex();
+            }
+        }
+        tess.draw();
+        GlStateManager.enableAlpha();
+        GlStateManager.depthMask(true);
+        GlStateManager.blendFunc(770, 771);
+        GlStateManager.disableBlend();
+        GlStateManager.enableTexture2D();
     }
 
     /** Down from the rack, end over end, and it does not bounce much. */

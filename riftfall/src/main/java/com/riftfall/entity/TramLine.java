@@ -18,6 +18,17 @@ public final class TramLine {
     /** It never leaves slower than this, however it came. */
     private static final double AWAY = 1.15;
 
+    /** For {@link #flat}, in quarters of a block. */
+    private static final double[] FLAT = new double[64];
+
+    static {
+        double d = 0, s = 0;
+        for (int i = 1; i < FLAT.length; i++) {
+            for (; s < i / 4.; d += .01) s += Math.hypot(.01, dip(d + .01) - dip(d));
+            FLAT[i] = d;
+        }
+    }
+
     public final int first, count;
     /** Rows of when, x, y, z, and how far along. */
     private double[] k = new double[5 * 32];
@@ -132,18 +143,25 @@ public final class TramLine {
     public void at(double s, double[] out) {
         if (n == 1) {
             out[0] = k[1];
-            out[1] = k[2] - dip(Math.abs(s));
+            out[1] = k[2] - dip(flat(Math.abs(s)));
             out[2] = k[3];
             return;
         }
         int i = 0;
         while (i < n - 2 && s > k[i * 5 + 9]) i++;
-        double a = k[i * 5 + 4], b = k[i * 5 + 9], u = (s - a) / (b - a), level = Math.max(0, Math.min(1, u)), over = u < 0 ? s - a : u > 1 ? s - b : 0;
+        double a = k[i * 5 + 4], b = k[i * 5 + 9], u = (s - a) / (b - a), level = Math.max(0, Math.min(1, u)), over = u < 0 ? -flat(a - s) : u > 1 ? flat(s - b) : 0;
         double dx = k[i * 5 + 6] - k[i * 5 + 1], dz = k[i * 5 + 8] - k[i * 5 + 3], flat = Math.hypot(dx, dz);
         // Off either end it goes on the way it was going, less whatever that had of up and down.
         out[0] = k[i * 5 + 1] + dx * level + (flat < .01 ? 0 : dx / flat * over);
         out[1] = k[i * 5 + 2] + (k[i * 5 + 7] - k[i * 5 + 2]) * level - dip(Math.abs(over));
         out[2] = k[i * 5 + 3] + dz * level + (flat < .01 ? 0 : dz / flat * over);
+    }
+
+    /** How far along the floor that much of the slope gets, or the couplings would be pulled out on the way down. */
+    private static double flat(double s) {
+        int i = (int) (s * 4);
+        if (i >= FLAT.length - 1) return FLAT[FLAT.length - 1] + (s - (FLAT.length - 1) / 4.) * .86;
+        return FLAT[i] + (FLAT[i + 1] - FLAT[i]) * (s * 4 - i);
     }
 
     private static double dip(double d) {
