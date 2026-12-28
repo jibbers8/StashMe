@@ -458,7 +458,7 @@ final class Offers {
 
     private static String properties(Weapon w) {
         StringBuilder b = new StringBuilder();
-        for (Affix a : w.affixes) b.append(b.length() == 0 ? "" : ", ").append(a.describe());
+        for (Affix a : w.affixes) b.append(b.length() == 0 ? "" : ", ").append(a.acts() ? a.describe().toLowerCase().charAt(0) + a.describe().substring(1) : a.describe());
         return b.toString();
     }
 
