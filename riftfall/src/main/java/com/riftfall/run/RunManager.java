@@ -218,7 +218,7 @@ public final class RunManager {
     }
 
     private static int worth(NBTTagCompound run) {
-        return Scaling.shards(run.getInteger("rooms"), run.getInteger("elites"), run.getInteger("bosses"), Pact.totalHeat(run.getIntArray("pacts")),
+        return Run.seeds(run.getInteger("rooms"), run.getInteger("elites"), run.getInteger("bosses"), Pact.totalHeat(run.getIntArray("pacts")),
                 run.getBoolean("victorious") ? Scaling.Outcome.VICTORY : Scaling.Outcome.DEATH);
     }
 
@@ -483,6 +483,9 @@ public final class RunManager {
             if (u == null || f.grown.contains(u.id) || f.shards < u.cost || !u.ready(f)) return;
             f.shards -= u.cost;
             f.grown.add(u.id);
+            f.fresh.add(u.id);
+        } else if (a.equals("noted")) {
+            f.refund = 0;
         } else if (a.equals("tool")) {
             if (!f.setTool(f.cls, t.getString("s"))) return;
         } else if (a.equals("skill")) {

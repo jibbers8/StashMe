@@ -6,12 +6,16 @@ import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
+import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
+import com.riftfall.core.Unlock;
 import com.riftfall.core.Unlocks;
+import com.riftfall.entity.MobKind;
 
 import net.minecraft.client.gui.GuiScreen;
 
 import java.util.Arrays;
+import java.util.List;
 
 /** What has been found, and how far down anybody got. The city keeps everything. */
 final class GuiRecords extends Page {
@@ -20,7 +24,7 @@ final class GuiRecords extends Page {
     private boolean ledger;
 
     GuiRecords(GuiScreen up) {
-        super(up, "Records", "Back");
+        super(up, "Records", out(up));
     }
 
     @Override
@@ -80,11 +84,14 @@ final class GuiRecords extends Page {
             if (known) {
                 Icons.relic(r, cx, cy, 16);
                 Draw.fitted(r.name, cx + 19, cy + 4, 106, 1f, r.rarity.color);
+            } else if (away(r.id)) {
+                Icons.named("hud/lock", cx + 4, cy + 4, 8);
+                Draw.fitted(Unlocks.by(r.id).label, cx + 19, cy + 4, 106, 1, FAINT);
             } else {
-                Draw.text("???", cx + 19, cy + 4, FAINT);
+                Draw.text("???", cx + 19, cy + 4, Draw.ASH);
             }
             if (over) tip(known ? GuiBuild.tooltip(r)
-                    : Arrays.asList("???", r.rarity.label + ", lost property", "Nobody has handed it in yet."), known ? r.rarity.color : Draw.ASH);
+                    : away(r.id) ? why(Unlocks.by(r.id)) : Arrays.asList("???", r.rarity.label + ", lost property", "Nobody has handed it in yet."), known ? r.rarity.color : Draw.ASH);
             i++;
         }
         codex.close(y + (i + 2) / 3 * 18);
@@ -99,12 +106,24 @@ final class GuiRecords extends Page {
             Draw.rect(cx, cy, 128, 11, 0xFF000000 | (over ? Draw.STONE : Draw.SOOT));
             GuiBuild.crests(b, cx + 1, cy - .5f, known);
             float in = b.isDuo() ? 26 : 16;
-            Draw.fitted(known ? b.name : "???", cx + in, cy + 2, 126 - in, 1f, known ? b.rarity.color : FAINT);
-            if (over) tip(known ? GuiBuild.tooltip(b, 1) : Arrays.asList("???", b.rarity.label + (b.isDuo() ? "" : " graft"), "Not found yet."),
+            boolean away = !known && away(b.id);
+            if (away) Icons.named("hud/lock", cx + 118, cy + 1.5f, 8);
+            Draw.fitted(known ? b.name : away ? Unlocks.by(b.id).label : "???", cx + in, cy + 2, (away ? 114 : 126) - in, 1f, known ? b.rarity.color : away ? FAINT : Draw.ASH);
+            if (over) tip(known ? GuiBuild.tooltip(b, 1) : away ? why(Unlocks.by(b.id)) : Arrays.asList("???", b.rarity.label + (b.isDuo() ? "" : " graft"), "It is out there. Not found yet."),
                     known ? b.patron.color : Draw.ASH);
             i++;
         }
         return y + (i + 2) / 3 * 13;
+    }
+
+    /** Whether it cannot turn up at all until something has been grown. */
+    private static boolean away(String id) {
+        return !Unlocks.open(Menu.now.grown, id);
+    }
+
+    private static List<String> why(Unlock u) {
+        String deed = u.ready(Menu.now) ? "" : Menu.deed(u) + ". ";
+        return Arrays.asList(u.label, "Not in the city yet.", deed + (deed.isEmpty() ? "Grow this" : "Then grow this") + " on the Seedling, for " + u.cost + " seeds.");
     }
 
     private static boolean hit(float mx, float my, float x, float y, float w, float h) {
@@ -114,6 +133,8 @@ final class GuiRecords extends Page {
     private void paintLedger() {
         int classes = 0;
         for (PlayerClass c : PlayerClass.values()) if (Menu.now.owned(c)) classes++;
+        int out = 0;
+        for (Unlock u : Unlocks.all()) if (Menu.now.grown.contains(u.id)) out++;
         record(0, "Shifts", Integer.toString(Menu.now.runs));
         record(1, "Finished", Integer.toString(Menu.now.wins));
         record(2, "Success", Menu.now.runs == 0 ? "-" : Math.round(Menu.now.wins * 100f / Menu.now.runs) + "%");
@@ -121,22 +142,34 @@ final class GuiRecords extends Page {
         record(4, "Deepest floor", Menu.now.runs == 0 ? "-" : Menu.now.bestFloor + (Menu.now.bestFloor > Scaling.STORY_FLOORS ? "" : " / " + Scaling.STORY_FLOORS));
         record(5, "Most complaints, and won", Integer.toString(Menu.now.maxHeat));
         record(6, "Trades taken on", classes + " / " + PlayerClass.values().length);
-        record(7, "Leaves grown", Menu.now.grown.size() + " / " + Unlocks.all().size());
+        record(7, "Grown on the Seedling", out + " / " + Unlocks.all().size());
         record(8, "Seeds", Integer.toString(Menu.now.bronze));
-        progress(180, "Grafts found", Menu.now.boons.size(), Boons.all().size());
-        progress(206, "Lost property found", Menu.now.relics.size(), Relics.all().size());
+        int felled = 0;
+        for (int i = 0; i < Scaling.STORY_FLOORS; i++) {
+            float x = 10 + i % 3 * 134, y = 152 + i / 3 * 12;
+            boolean done = Menu.now.felled(i);
+            if (done) felled++;
+            Draw.rect(x, y, 131, 11, 0xFF000000 | Draw.SOOT);
+            Draw.roomMark(RoomType.BOSS, x + 1, y, 11, done ? Draw.BRASS : Draw.STONE);
+            Draw.fitted(MobKind.bossOf(i).label.split(",")[0], x + 15, y + 2, 98, 1, done ? Draw.TALLOW : FAINT);
+            Draw.right(Integer.toString(i + 1), x + 127, y + 2.5f, .8f, done ? Draw.BRASS : FAINT);
+        }
+        Draw.text("Put an end to", 10, 141, Draw.TALLOW);
+        Draw.right(felled + " / " + Scaling.STORY_FLOORS, 410, 141, 1, Draw.ASH);
+        progress(191, "Grafts found", Menu.now.boons.size(), Boons.all().size());
+        progress(211, "Lost property found", Menu.now.relics.size(), Relics.all().size());
     }
 
     private static void record(int i, String label, String value) {
-        float x = 8 + i % 3 * 136, y = TOP + i / 3 * 44, w = 132, h = 41;
+        float x = 8 + i % 3 * 136, y = TOP + i / 3 * 31, w = 132, h = 29;
         Draw.plate(x, y, w, h, false);
-        Draw.centered(value, x + w / 2, y + 8, Draw.fit(value, w - 16, 1.8f), Draw.BRASS, 1f);
-        Draw.centered(label, x + w / 2, y + 27, Draw.fit(label, w - 12, .9f), Draw.ASH, 1f);
+        Draw.centered(value, x + w / 2, y + 4, Draw.fit(value, w - 16, 1.4f), Draw.BRASS, 1f);
+        Draw.centered(label, x + w / 2, y + 18, Draw.fit(label, w - 12, .9f), Draw.ASH, 1f);
     }
 
     private static void progress(float y, String label, int n, int of) {
         Draw.text(label, 10, y, Draw.TALLOW);
         Draw.right(n + " / " + of, 410, y, 1f, Draw.ASH);
-        Draw.bar(8, y + 11, 404, 9, (float) n / Math.max(1, of), 0xEA8A1F);
+        Draw.bar(8, y + 11, 404, 8, (float) n / Math.max(1, of), 0xEA8A1F);
     }
 }

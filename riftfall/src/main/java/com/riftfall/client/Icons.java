@@ -132,6 +132,13 @@ public final class Icons {
         return best / scale;
     }
 
+    /** The largest size up to a limit at which a picture lands on whole pixels, or the limit itself if none does. */
+    static float within(float limit, float scale) {
+        float best = 0;
+        for (int i = 0; i < CLEAN.length; i++) if (CLEAN[i] <= limit * scale + .1f) best = CLEAN[i] / scale;
+        return best == 0 ? limit : best;
+    }
+
     public static boolean exists(String key) {
         return key != null && cells().containsKey(key);
     }
@@ -163,6 +170,13 @@ public final class Icons {
     static void loose(Status s, float x, float y, float size, float alpha) {
         Integer cell = cells().get(STATUSES.get(s));
         if (cell != null) paint(cell, 1, GL11.GL_LINEAR, x, y, size, 0xFFFFFF, alpha);
+    }
+
+    /** A relic in somebody's hand, in the middle of wherever this is called. */
+    public static void held(Relic r, float size, int rgb) {
+        Integer cell = cells().get(RELICS.get(r.id));
+        if (cell == null) return;
+        paint(cell, 2, GL11.GL_NEAREST, -size / 2, -size / 2, size, rgb, 1);
     }
 
     private static void paint(int cell, int pick, int filter, float x, float y, float size, int rgb, float alpha) {

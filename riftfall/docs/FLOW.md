@@ -16,7 +16,8 @@ Title ── Play ──────────> the Staff Room ── the lift
 
 ## Rules
 - One idea per screen. The main path is always the brightest thing on it and always answers to Enter.
-- Back is always top left and always Escape. It goes up one level, never somewhere new.
+- Back is always top left and always Escape. It goes up one level, never somewhere new. A page with nothing above it closes
+  onto the world behind it, and its button says so.
 - Everything can be reached with arrows, Tab and Enter. The mark that follows the keyboard is the same sap and the same open eye as the mouse gets.
 - Screens are laid out once on a 420x236 canvas and scaled by whole pixels, so GUI scale changes nothing.
   Backgrounds run to the edge of the window.

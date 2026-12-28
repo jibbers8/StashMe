@@ -19,11 +19,11 @@ public final class Weapon {
 
     public static Weapon roll(Random rand, WeaponType type, Rarity rarity, int level) {
         Weapon w = new Weapon(type, rarity, level);
-        w.affixes = Affix.roll(rand, affixCount(rarity));
+        Affix.fill(rand, w);
         return w;
     }
 
-    /** Dropped weapons arrive level-appropriate, so a find on a deep floor is never an instant discard. */
+    /** A find is never behind the one in hand, so the only question is which of the two to swing. */
     public static Weapon drop(Random rand, Build build, int floor, float luck) {
         Rarity[] tiers = {Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY};
         float total = 0;
@@ -36,7 +36,7 @@ public final class Weapon {
         }
         List<WeaponType> types = new ArrayList<WeaponType>();
         for (WeaponType t : WeaponType.values()) if (build.open(t.name())) types.add(t);
-        return roll(rand, types.get(rand.nextInt(types.size())), pick, 1 + floor / 2);
+        return roll(rand, types.get(rand.nextInt(types.size())), pick, Math.max(1 + floor / 2, build.weapon() == null ? 0 : build.weapon().level));
     }
 
     public static int affixCount(Rarity r) {
@@ -65,6 +65,10 @@ public final class Weapon {
         float v = type.statBonus(s);
         for (Affix a : affixes) if (a.stat == s) v += a.amount;
         return v;
+    }
+
+    public boolean acts(Affix a) {
+        return affixes.contains(a);
     }
 
     public String fullName() {

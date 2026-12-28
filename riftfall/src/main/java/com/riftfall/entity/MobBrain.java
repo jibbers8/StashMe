@@ -441,7 +441,7 @@ public class MobBrain {
                 for (EntityRiftMob m : fight.mobs())
                     if (m != mob && m.kind != MobKind.ANCHOR && m.getDistanceToEntity(mob) < 3.2) m.hurtDirect(null, mob.damage * 1.6f);
                 own("mob.pop", 1.6f, .7f);
-                sound("random.explode", .4f, 1.7f);
+                com.riftfall.run.Cue.BLAST.on(mob);
                 // It was a fruit after all. Pulp, and the skin.
                 world().spawnParticle(EnumParticleTypes.BLOCK_CRACK, mob.posX, mob.posY + .9, mob.posZ, 70, .9, .5, .9, .2, Block.getStateId(Blocks.melon_block.getDefaultState()));
                 world().spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, mob.posX, mob.posY + .8, mob.posZ, 14, .9, .4, .9, .12);
@@ -507,7 +507,7 @@ public class MobBrain {
                     double x = mob.posX - Math.sin(r) * i, z = mob.posZ + Math.cos(r) * i;
                     world().spawnParticle(EnumParticleTypes.BLOCK_DUST, x, fight.floorY(x, z) + .1, z, 14, .6, .05, .6, .1, Block.getStateId(Blocks.stone.getDefaultState()));
                 }
-                sound("random.explode", .5f, .6f);
+                com.riftfall.run.Cue.SHOCK.on(mob);
                 own("mob.crash", 1.4f, .6f);
                 own("mob.drop", 1, .9f);
                 down = 44;
@@ -643,7 +643,7 @@ public class MobBrain {
             @Override
             void land() {
                 run.hitPlayers(mob, Shape.circle(mob.posX, mob.posZ, 3.3), mob.damage, .6);
-                sound("random.explode", .9f, .9f);
+                com.riftfall.run.Cue.BLAST.on(mob);
                 own("mob.zap", 1.4f, .8f);
                 world().spawnParticle(EnumParticleTypes.LAVA, mob.posX, mob.posY + .5, mob.posZ, 24, 1d, .3, 1d, 0d);
                 world().spawnParticle(EnumParticleTypes.FLAME, mob.posX, mob.posY + .5, mob.posZ, 40, .5, .3, .5, .16);

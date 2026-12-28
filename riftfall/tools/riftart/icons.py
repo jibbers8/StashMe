@@ -1,4 +1,4 @@
-"""Every small picture in the interface: skills, grafts, lost property, upgrades, complaints, choices, statuses and HUD marks.
+"""Every small picture in the interface: skills, grafts, lost property, habits, complaints, choices, statuses and HUD marks.
 
 Pictures are described as shapes on a 32 unit square and cast at 16, 32 and 48 pixels, so each size has its own clean
 pixels instead of a stretched copy. Shapes are lit from the top left in hard steps; where one overlaps another it cuts
@@ -6,7 +6,7 @@ a dark line, and the whole gets an ink edge, which keeps the silhouette on any p
 
 Each of the six systems has a sign of its own shape, and every graft stands on its system's sign, so that the outline alone
 says whose it is: Solar a petalled disc, Coolant a hexagon, Current a diamond, Sap a drop, Spore a mushroom, Bark a sawn block.
-A hybrid is half of each. Nothing else has a sign behind it: lost property is an object somebody dropped, upgrades grow on a
+A hybrid is half of each. Nothing else has a sign behind it: lost property is an object somebody dropped, habits grow on a
 green stem, and a complaint is written in a speech bubble.
 """
 import math
@@ -373,10 +373,11 @@ def write():
     from . import pictures  # noqa: F401  registers everything
     core = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "main", "java", "com", "riftfall", "core")
     need = ["boon/" + k for k in ids(core, "Boons.java", r'^        (?:add|duo)\("(\w+)"')] + ["relic/" + k for k in ids(core, "Relics.java", r'\badd\("(\w+)"')]
-    for family, name in (("ability", "Ability"), ("upgrade", "MetaUpgrade"), ("pact", "Pact"), ("status", "Status")):
+    for family, name in (("ability", "Ability"), ("pact", "Pact"), ("status", "Status")):
         need += [family + "/" + k for k in ids(core, name + ".java", r'^    ([A-Z][A-Z_]+)\("')]
+    need += ["help/" + k for k in ids(core, "Unlocks.java", r'Kind\.HELP, "(\w+)"')]
     missing = [k for k in need if k not in ALL]
-    extra = [k for k in ORDER if k.split("/")[0] in ("ability", "boon", "relic", "upgrade", "pact", "status") and k not in need]
+    extra = [k for k in ORDER if k.split("/")[0] in ("ability", "boon", "relic", "help", "pact", "status") and k not in need]
     assert not missing and not extra, "icons missing for %s, or left over: %s" % (missing, extra)
     drawn = [draw(k) for k in ORDER]
     rows = -(-len(ORDER) // COLUMNS)

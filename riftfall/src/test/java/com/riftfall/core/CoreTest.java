@@ -132,51 +132,195 @@ public class CoreTest {
         assertTrue(Boons.eligible(duo, b));
     }
 
+    /** Two of each system is not enough: what the hybrid works on has to be there as well. */
+    @Test
+    public void hybridsComeWithTheirParts() {
+        Build b = new Build(PlayerClass.VANGUARD, null);
+        for (String id : new String[]{"scorched_earth", "combustion", "tailwind", "quickened", "ironhide", "vitality"}) b.addBoon(id);
+        assertFalse("nothing sends out lightning", Boons.eligible(Boons.get("plasma"), b));
+        assertFalse("nothing shakes the ground", Boons.eligible(Boons.get("rolling_thunder"), b));
+        b.addBoon("aftershock");
+        assertTrue(Boons.eligible(Boons.get("rolling_thunder"), b));
+        Random rand = new Random(11);
+        for (int n = 0; n < 600; n++) {
+            Build x = new Build(PlayerClass.values()[n % 6], n % 2 == 0 ? null : new HashSet<String>());
+            for (int i = 0; i < 40; i++) {
+                List<Boon> crossed = Boons.crossed(x, null), offer = Boons.offer(rand, x, null, 3, .3f, crossed.isEmpty() ? new String[0] : new String[]{crossed.get(0).id});
+                if (!crossed.isEmpty()) assertTrue("a hybrid that is due comes", offer.contains(crossed.get(0)));
+                int duos = 0;
+                for (Boon o : offer) {
+                    if (!o.isDuo()) continue;
+                    duos++;
+                    assertTrue(o.id, x.open(o.id) && x.patronCount(o.patron) >= 2 && x.patronCount(o.patron2) >= 2);
+                    assertNull(o.id, Synergy.missing(x, o.wants()));
+                    boolean part = o.parts().length == 0;
+                    for (String id : o.parts()) part |= x.owns(id);
+                    assertTrue(o.id, part);
+                }
+                assertTrue(duos <= 1);
+                assertEquals(3, new HashSet<Boon>(offer).size());
+                x.addBoon(offer.get(rand.nextInt(3)).id);
+            }
+        }
+    }
+
+    /** Whoever has unlocked nothing still gets three of everything for a whole shift, down to the last boss. */
     @Test
     public void lockedThingsStayOut() {
         Set<String> none = new HashSet<String>();
         Random rand = new Random(4);
         for (int n = 0; n < 400; n++) {
-            Build b = new Build(PlayerClass.VANGUARD, none);
-            // Somebody who has unlocked nothing still gets three of everything for a whole shift.
-            for (int i = 0; i < 30; i++) {
-                List<Boon> o = Boons.offer(rand, b, Patron.values()[rand.nextInt(6)], 3, 0);
-                assertEquals(3, o.size());
+            Build b = new Build(PlayerClass.values()[n % 3], none);
+            b.setWeapon(new Weapon(b.cls.weapon, Rarity.COMMON, 0));
+            for (int i = 0; i < 55; i++) {
+                List<Patron> doors = new java.util.ArrayList<Patron>();
+                for (Patron p : Patron.values()) if (b.followed() < Boons.FOLLOWED || b.patronCount(p) > 0) doors.add(p);
+                List<Boon> o = Boons.offer(rand, b, doors.get(rand.nextInt(doors.size())), 3, 0);
+                assertEquals("offer " + i, 3, new HashSet<Boon>(o).size());
                 for (Boon x : o) assertTrue(x.id, b.open(x.id));
-                b.addBoon(o.get(0).id);
+                b.addBoon(o.get(rand.nextInt(3)).id);
             }
-            List<Relic> r = Relics.offer(rand, b, 3, 0, Rarity.EPIC);
-            assertEquals(3, r.size());
-            for (Relic x : r) assertTrue(x.id, b.open(x.id));
+            for (int i = 0; i < 19; i++) {
+                List<Relic> r = Relics.offer(rand, b, 3, 0, i % 3 == 2 ? Rarity.EPIC : Rarity.RARE);
+                assertEquals("piece " + i, 3, new HashSet<Relic>(r).size());
+                for (Relic x : r) assertTrue(x.id, b.open(x.id));
+                b.addRelic(r.get(0).id);
+            }
             assertTrue(b.open(Weapon.drop(rand, b, 3, 1).type.name()));
         }
     }
 
+    /** A build that has its three systems is left alone by the rest, unless it asks for one of them by name. */
+    @Test
+    public void threeSystemsAreEnough() {
+        Random rand = new Random(6);
+        int strange = 0, all = 0;
+        for (int n = 0; n < 300; n++) {
+            Build b = new Build(PlayerClass.VANGUARD, null);
+            for (String id : new String[]{"ember_touch", "rime_edge", "ironhide"}) b.addBoon(id);
+            for (int i = 0; i < 20; i++) {
+                for (Boon x : Boons.offer(rand, b, null, 3, 0)) {
+                    all++;
+                    if (b.patronCount(x.patron) == 0) strange++;
+                }
+                b.addBoon(Boons.offer(rand, b, Patron.EMBER, 1, 0).get(0).id);
+            }
+        }
+        assertTrue(strange + " of " + all, strange * 12 < all);
+        assertSame(Patron.VOID, Boons.offer(rand, new Build(PlayerClass.VANGUARD, null), Patron.VOID, 1, 0).get(0).patron);
+    }
+
     @Test
     public void unlocksHoldRealThings() {
-        Set<String> seen = new HashSet<String>();
+        Set<String> seen = new HashSet<String>(), places = new HashSet<String>(Arrays.asList(FloorGenerator.BOUNTY, FloorGenerator.SECRET));
+        for (String e : FloorGenerator.EVENTS) if (e != null) places.add(e);
+        Set<Integer> affordable = new HashSet<Integer>();
         for (Unlock u : Unlocks.all()) {
+            boolean own = u.kind != Unlock.Kind.GRAFTS;
+            assertEquals(u.id, u.kind == Unlock.Kind.HELP, u.holds.isEmpty());
             for (String h : u.holds) {
                 boolean real = false;
                 switch (u.kind) {
-                    case GRAFTS: real = Boons.get(h) != null; break;
+                    case GRAFTS:
+                        real = Boons.get(h) != null;
+                        own |= real && !Boons.get(h).isDuo();
+                        break;
                     case PROPERTY: real = Relics.get(h) != null; break;
                     case TOOL: real = WeaponType.valueOf(h) != null; break;
                     case SKILLS: real = PlayerClass.byName(h).name().equals(h); break;
+                    case PLACES: real = places.remove(h); break;
                     default:
                 }
                 assertTrue(u.id + " holds " + h, real && seen.add(h));
+                if (u.kind != Unlock.Kind.SKILLS) {
+                    assertFalse(h + " is not there yet", Unlocks.open(new HashSet<String>(), h));
+                    assertTrue(h, Unlocks.open(new HashSet<String>(Arrays.asList(u.id)), h));
+                }
             }
+            assertTrue(u.id + " has nothing in it that comes up by itself", own);
+            assertTrue(u.id + " costs " + u.cost, u.cost >= 20 && u.cost <= 150 && u.cost % 5 == 0);
             Tally all = new Tally();
             assertEquals(u.id, u.deed == Unlock.Deed.NONE, u.ready(all));
+            if (u.ready(all)) affordable.add(u.cost);
             all.runs = all.wins = all.kills = all.bestFloor = all.maxHeat = all.grafts = all.property = 99999;
             all.felled = -1;
             assertTrue(u.id, u.ready(all));
+        }
+        assertTrue("places nobody can grow: " + places, places.isEmpty());
+        assertTrue("a first shift pays for something", affordable.contains(20));
+        int n = Unlocks.all().size();
+        assertTrue(n + " in all", n >= 28 && n <= 32);
+        // Nobody is asked to find more than there is to be found.
+        int grafts = 0, property = 0;
+        for (Boon b : Boons.all()) if (Unlocks.open(new HashSet<String>(), b.id)) grafts++;
+        for (Relic r : Relics.all()) if (Unlocks.open(new HashSet<String>(), r.id)) property++;
+        for (Unlock u : Unlocks.all()) {
+            if (u.deed == Unlock.Deed.FOUND) assertTrue(u.id, u.needs < grafts * 3 / 4);
+            if (u.deed == Unlock.Deed.PROPERTY) assertTrue(u.id, u.needs < property * 3 / 4);
         }
         Set<String> cover = new HashSet<String>(Arrays.asList("cover_SHADE"));
         assertTrue(Unlocks.open(cover, PlayerClass.VANGUARD, Ability.SHADOWSTEP));
         assertFalse(Unlocks.open(cover, PlayerClass.VANGUARD, Ability.DEATH_BLOSSOM));
         assertFalse(Unlocks.open(null, PlayerClass.VANGUARD, Ability.FIREBALL));
+    }
+
+    /** Places nobody has grown are nowhere, a new one is on the first floors, and neither changes the rest of the floor. */
+    @Test
+    public void placesAreGrown() {
+        Set<String> none = new HashSet<String>(), all = new HashSet<String>(Arrays.asList(FloorGenerator.BOUNTY, FloorGenerator.SECRET));
+        for (String e : FloorGenerator.EVENTS) if (e != null) all.add(e);
+        List<String> nothing = java.util.Collections.<String>emptyList(), due = Arrays.asList("POOL", "BOUNTY", "RAFFLE", "SECRET");
+        for (long seed = 0; seed < 400; seed++)
+            for (int floor = 0; floor < 9; floor++) {
+                String where = "seed " + seed + " floor " + floor;
+                List<Room> with = FloorGenerator.generate(seed, floor).rooms, without = FloorGenerator.generate(seed, floor, none, nothing).rooms, fresh = FloorGenerator.generate(seed, floor, all, due).rooms;
+                Set<Integer> events = new HashSet<Integer>(), first = new HashSet<Integer>();
+                for (int i = 0; i < without.size(); i++) {
+                    Room r = without.get(i);
+                    assertTrue(where, r.type != RoomType.SECRET && r.objective != Objective.BOUNTY);
+                    assertEquals(where, with.get(i).type, r.type);
+                    assertEquals(where, with.get(i).shape, r.shape);
+                    assertEquals(where, with.get(i).decorSeed, r.decorSeed);
+                    if (r.type != RoomType.EVENT) continue;
+                    assertNull(where, FloorGenerator.EVENTS[r.event]);
+                    assertTrue(where + " helps twice in the same way", events.add(r.event));
+                }
+                boolean bounty = false, secret = false;
+                for (Room r : fresh) {
+                    if (r.type == RoomType.EVENT) first.add(r.event);
+                    bounty |= r.objective == Objective.BOUNTY;
+                    secret |= r.type == RoomType.SECRET;
+                }
+                if (floor == 0) assertTrue(where, first.contains(1) && bounty && secret);
+                if (floor == 1) assertTrue(where, first.contains(6));
+            }
+    }
+
+    /** From epic up a weapon does something, once, and only what its kind can; and a find is never behind the one in hand. */
+    @Test
+    public void goodWeaponsAct() {
+        Random rand = new Random(8);
+        Build b = new Build(PlayerClass.VANGUARD, null);
+        b.setWeapon(new Weapon(WeaponType.OATHBLADE, Rarity.COMMON, 9));
+        for (int n = 0; n < 4000; n++) {
+            Weapon w = Weapon.drop(rand, b, n % 9, 1);
+            assertTrue(w.level >= 9);
+            for (int tier = w.rarity.ordinal(); ; tier++) {
+                int acts = 0;
+                for (Affix a : w.affixes) {
+                    if (a.acts()) acts++;
+                    assertFalse(a.describe().isEmpty());
+                }
+                assertEquals(Weapon.affixCount(w.rarity), new HashSet<Affix>(w.affixes).size());
+                assertEquals(w.rarity.ordinal() >= Rarity.EPIC.ordinal() ? 1 : 0, acts);
+                if (acts > 0) assertTrue("named after it", w.affixes.get(0).acts());
+                assertFalse(w.type.chain.length == 1 && w.acts(Affix.INFECTIOUS));
+                if (tier >= Rarity.LEGENDARY.ordinal()) break;
+                // As the repair stand does it.
+                w.rarity = Rarity.values()[tier + 1];
+                Affix.fill(rand, w);
+            }
+        }
     }
 
     @Test
@@ -502,6 +646,9 @@ public class CoreTest {
         assertEquals(2, Scaling.attackers(0, 1));
         assertEquals(4, Scaling.attackers(Scaling.STORY_FLOORS - 1, 1));
         assertEquals(3, Scaling.attackers(0, 2));
+        int[] filed = NO_PACTS.clone();
+        filed[Pact.FEROCITY.ordinal()] = 2;
+        assertEquals(4, Scaling.attackers(0, 1, filed));
     }
 
     @Test

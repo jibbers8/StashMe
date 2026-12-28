@@ -61,6 +61,7 @@ public class EntityRiftOrb extends Entity {
         double dx = t.entity().posX - posX, dy = t.entity().posY + 1 - posY, dz = t.entity().posZ - posZ;
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz), speed = Math.min(1.1, .25 + (ticksExisted - 14) * .04);
         if (d < .9) {
+            if (!healing() && !run.free(t)) return;
             run.pickup(t, amount, healing());
             setDead();
             return;

@@ -2,6 +2,7 @@ package com.riftfall.client;
 
 import com.riftfall.client.stage.CityScene;
 import com.riftfall.client.stage.TradeHall;
+import com.riftfall.core.PlayerClass;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -20,6 +21,8 @@ abstract class Page extends RiftScreen {
     final GuiScreen up;
     private final String heading, backLabel;
     private Ask ask;
+    /** Whether the server is about to know that the note has been read. */
+    private static boolean told;
 
     /** A question that has to be answered before anything else. */
     static final class Ask {
@@ -40,10 +43,20 @@ abstract class Page extends RiftScreen {
         this.backLabel = backLabel;
     }
 
+    /** What the way back is called: the page it came from, or whatever is behind all of them. */
+    static String out(GuiScreen up) {
+        return up != null ? "Back" : Menu.inHub() ? "Staff Room" : "Leave";
+    }
+
     /** Fill btns with everything but the way back. */
     abstract void arrange();
 
     abstract void content(float mx, float my);
+
+    /** Whether something is going on that has to be let finish, so there is no way back just now. */
+    boolean busy() {
+        return false;
+    }
 
     /** The server has said something new. */
     void refreshed() {
@@ -54,6 +67,8 @@ abstract class Page extends RiftScreen {
         Menu m = Menu.now;
         if (hall == null) hall = new TradeHall(m == null ? 0 : m.cls.ordinal(), m == null ? 7 : m.open());
         hall.portrait = false;
+        // Everybody has in their hand what they would take down today.
+        if (m != null) for (PlayerClass c : PlayerClass.values()) hall.hold(c.ordinal(), m.kit(c).tool);
         return hall;
     }
 
@@ -64,11 +79,13 @@ abstract class Page extends RiftScreen {
 
     @Override
     final void layout() {
+        if (Menu.now != null && Menu.now.refund == 0) told = false;
+        if (ask == null && Menu.now != null && Menu.now.refund > 0 && !told) ask = refund(Menu.now.refund);
         if (ask != null) {
             for (Btn b : ask.answers) btns.add(b);
             return;
         }
-        if (backLabel != null) btns.add(new Btn(6, 4, 16 + Draw.width(backLabel, 1), 16, "< " + backLabel, Draw.BRONZE_LIGHT) {
+        if (backLabel != null && !busy()) btns.add(new Btn(6, 4, 16 + Draw.width(backLabel, 1), 16, "< " + backLabel, Draw.BRONZE_LIGHT) {
             @Override
             void press() {
                 Page.this.back();
@@ -99,6 +116,18 @@ abstract class Page extends RiftScreen {
         focus = a == null ? -1 : a.answers.length - 1;
     }
 
+    /** For whoever comes back from before the Seedling grew what it grows now. */
+    private Ask refund(int n) {
+        return new Ask("The Seedling has changed", "Its old upgrades are gone, and the " + n + " seeds you put into them are back. It grows new tools, skills and things to find now.", new Answer(0, 1, "Good", Draw.BRASS) {
+            @Override
+            void press() {
+                told = true;
+                Flow.act("noted", 0, 0, "");
+                ask(null);
+            }
+        });
+    }
+
     final boolean asking() {
         return ask != null;
     }
@@ -121,8 +150,11 @@ abstract class Page extends RiftScreen {
 
     @Override
     void back() {
-        if (ask != null) ask(null);
-        else if (up != null) mc.displayGuiScreen(up);
+        if (ask != null) {
+            // Going back is an answer too, and it is always the last one.
+            Btn last = ask.answers[ask.answers.length - 1];
+            last.press();
+        } else if (up != null) mc.displayGuiScreen(up);
         else mc.displayGuiScreen(null);
     }
 

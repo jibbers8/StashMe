@@ -3,6 +3,7 @@ package com.riftfall.client.stage;
 import com.riftfall.Riftfall;
 import com.riftfall.client.weapon.Weapons;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.WeaponType;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
@@ -19,10 +20,13 @@ import static com.riftfall.client.stage.Costume.LIMBS;
 final class Figure {
     /** Height, then width, against the plain model. */
     private static final float[][] BUILD = {{1.03f, 1}, {1.02f, 1.1f}, {1, .97f}, {1.02f, .94f}, {.94f, 1.08f}, {.95f, .98f}};
-    private static final float[] SHOWN = {48, 55, 62, 40, 50, 50};
+    /** How far each tool is turned to show its face, by WeaponType. */
+    private static final float[] SHOWN = {48, 55, 62, 40, 50, 50, 50, 55, 50, 58, 50};
     private static ItemStack[] weapons;
 
     final PlayerClass cls;
+    /** What they have in the other hand, which need not be their own. */
+    WeaponType tool;
     /** 0 waiting, 1 fully at their business, and how long they have been at it in ticks. */
     float act, doing;
     /** 0 asleep on their feet, 1 here. */
@@ -38,6 +42,7 @@ final class Figure {
 
     Figure(PlayerClass cls) {
         this.cls = cls;
+        tool = cls.weapon;
     }
 
     /** dt in ticks. */
@@ -206,12 +211,12 @@ final class Figure {
         }
     }
 
-    private static ItemStack weapon(PlayerClass c) {
+    private static ItemStack weapon(WeaponType t) {
         if (weapons == null) {
-            weapons = new ItemStack[PlayerClass.values().length];
-            for (PlayerClass x : PlayerClass.values()) weapons[x.ordinal()] = new ItemStack(Riftfall.WEAPONS.get(x.weapon));
+            weapons = new ItemStack[WeaponType.values().length];
+            for (WeaponType x : WeaponType.values()) weapons[x.ordinal()] = new ItemStack(Riftfall.WEAPONS.get(x));
         }
-        return weapons[c.ordinal()];
+        return weapons[t.ordinal()];
     }
 
     /** Feet at the point, facing the camera at yaw 0. y is up and a block is one unit. */
@@ -242,10 +247,10 @@ final class Figure {
         GlStateManager.scale(16, 16, 16);
         // In the fist, forward and up, and turned to show its face: held straight ahead, half of them are a line.
         GlStateManager.translate(-.0625f, .5625f, 0);
-        GlStateManager.rotate(SHOWN[cls.ordinal()] * (1 - .6f * ease(act)), 0, 1, 0);
+        GlStateManager.rotate(SHOWN[tool.ordinal()] * (1 - .6f * ease(act)), 0, 1, 0);
         GlStateManager.rotate(-125, 1, 0, 0);
         Stage.lit(true);
-        Weapons.draw(weapon(cls), 1);
+        Weapons.draw(weapon(tool), 1);
         GlStateManager.popMatrix();
         GlStateManager.enableAlpha();
         GlStateManager.disableBlend();

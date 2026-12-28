@@ -9,6 +9,8 @@ import java.util.Set;
 
 /** One player's character within a run: class, boons, relics, skills and weapon, reduced to stats. */
 public final class Build {
+    /** What everybody has before anything else, now that nobody can buy more. */
+    public static final float BASE_HEALTH = 30;
     public final PlayerClass cls;
     private final Map<String, Integer> boons = new LinkedHashMap<String, Integer>();
     private final Set<String> relics = new LinkedHashSet<String>();
@@ -127,6 +129,13 @@ public final class Build {
         return n;
     }
 
+    /** How many systems have taken. */
+    public int followed() {
+        int n = 0;
+        for (Patron p : Patron.values()) if (patronCount(p) > 0) n++;
+        return n;
+    }
+
     public float stat(Stat s) {
         float v = cls.statBonus(s) + extra(s);
         int crown = relics.contains("rift_crown") ? 1 : 0;
@@ -149,7 +158,7 @@ public final class Build {
     }
 
     public float maxHealth() {
-        float h = 20f + stat(Stat.MAX_HEALTH);
+        float h = BASE_HEALTH + stat(Stat.MAX_HEALTH);
         if (has("glass_heart")) h /= 2f;
         return Math.max(4f, h);
     }

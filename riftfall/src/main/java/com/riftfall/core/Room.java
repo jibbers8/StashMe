@@ -33,6 +33,9 @@ public final class Room {
     /** Set on the treasure that holds its floor's relic. */
     public boolean relic;
 
+    /** What a Help Point turns out to be, one of {@link FloorGenerator#EVENTS}. */
+    public int event;
+
     public boolean cleared;
 
     Room(int index, int gx, int gz) {

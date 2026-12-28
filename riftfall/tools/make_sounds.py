@@ -143,3 +143,36 @@ save('loose',mixin(.8*modes(.35,[(150,1,.07),(301,.6,.05),(455,.4,.03)],69,.5,.0
 save('doors',mixin(.7*band(noise(int(.3*R),71),700,4200)*np.sin(np.pi*T(.3)/.3),late(mixin(thud(.4,95,.07,72,.9),.6*modes(.3,[(410,1,.06),(930,.8,.05),(1720,.5,.04)],73)),.2),.8*late(thud(.35,120,.06,74,.8),.27),.4*late(pip(660,.2,.07),.34)))
 save('buffer',mixin(thud(1.5,42,.34,75,.8),.7*modes(1.1,[(196,1,.3),(311,.8,.24),(523,.6,.16),(877,.5,.1),(1490,.3,.06)],76,.8,.004),.45*late(band(noise(R,77),180,900)*np.exp(-T(1.)/.3),.12)))
 t=T(.7);save('charge',(np.sin(2*np.pi*np.cumsum(110+90*np.minimum(1,t/.35))/R)*.5+.3*np.sign(np.sin(2*np.pi*100*t))*.4+.15*band(noise(len(t),78),2500,7000)*(np.sin(2*np.pi*17*t)>.4))*np.minimum(1,t/.08)*np.minimum(1,(.7-t)/.2))
+
+# ---- the moment of contact, and the player's own feet
+# Two more of everything that is heard every few seconds. The same recipe out of another tree.
+for k,(a,b) in enumerate(((1.07,.94),(.92,1.08)),2):
+    s=k*100
+    save(f'swing{k}',sweep(.26*b,420*a,2300*a,.55,22+s))
+    save(f'swing_heavy{k}',mixin(sweep(.42*b,130*a,900*a,.6,23+s),.5*sweep(.42*b,60*a,240,.6,24+s)))
+    save(f'hit{k}',mixin(thud(.22,120*a,.05*b,31+s,.9),.12*modes(.22,[(1870*b,1,.05),(2930*a,.6,.04)],31+s)))
+    save(f'hit_heavy{k}',mixin(thud(.4,66*a,.12*b,32+s,1.1),.5*late(band(noise(int(.2*R),33+s),300*a,1800*a)*np.exp(-T(.2)/.04),.012)))
+    save(f'zap{k}',mixin(.8*thud(.35,120*a,.05,34+s,.7),.55*zap(.35,35+s,100,.09*b)))
+    save(f'parry{k}',mixin(modes(.5,[(740*a,1,.06),(1130*b,.9,.09),(2510*a,.7,.05),(3890,.4,.04)],41+s,1.,.003),.8*thud(.4,140*a,.07,42+s,.9),.45*late(np.sign(np.sin(2*np.pi*233*T(.16)))*np.exp(-T(.16)/.09)*np.minimum(1,T(.16)/.004),.05),.5*late(np.sign(np.sin(2*np.pi*311*T(.3)))*np.exp(-T(.3)/.12)*np.minimum(1,T(.3)/.004),.16)))
+    save(f'star{k}',mixin(pip(1046.5*(1.122 if k==2 else .891),.4,.09)*(1+.35*np.sin(2*np.pi*(24+k)*T(.4))),.3*late(pip(2093,.25,.05),.03),.12*band(noise(int(.2*R),45+s),3000,8000)*np.exp(-T(.2)/.04)),3)
+# What the weapon is made of, laid over the blow: an axe in wood, a point in ice, a hook in something wet, two blades meeting.
+for k,a in enumerate((1,1.13),1):
+    save(f'edge_wood{k}',mixin(modes(.2,[(430*a,1,.022),(1010*a,.7,.014),(1730,.4,.01)],170+k,.9,.004),.6*fibres(.14,110,500,1500,172+k)),3)
+    save(f'edge_ice{k}',mixin(modes(.3,[(3120*a,1,.03),(4710*a,.7,.045),(6200,.4,.03)],174+k,.5,.002),*[.4*late(modes(.12,[(3900+i*640,1,.014)],176+i,.3,.001),.03+i*.028) for i in range(3)]),3)
+    save(f'edge_wet{k}',mixin(1.2*band(noise(int(.22*R),180+k),260*a,1500*a)*np.minimum(1,T(.22)/.012)*np.exp(-T(.22)/.05),.5*late(sweep(.13,900,300,.3,182+k),.03),.35*thud(.2,150*a,.035,184+k,.3)),3)
+    save(f'edge_snip{k}',mixin(modes(.16,[(2650*a,1,.02),(4180*a,.8,.016),(5600,.5,.012)],186+k,1.,.002),.8*late(modes(.14,[(1960*a,1,.018),(3470*a,.8,.014)],188+k,.9,.002),.045)),3)
+# Something that was in one piece: a low drop with the string let go inside it.
+save('cut',mixin(1.2*thud(.5,52,.13,190,.5),.55*late(fibres(.2,130,900,240,191),.01),.4*sweep(.3,1400,240,.2,192),.25*late(knock(38,.4,.12,193),.05)))
+for k,a in enumerate((1,1.12,.9),1):
+    save(f'thunk{k}',mixin(modes(.24,[(290*a,1,.035),(610*a,.7,.024),(1330*a,.35,.012)],195+k,.8,.003),.35*modes(.24,[(92*a,1,.05)],198+k,0),.18*np.sin(2*np.pi*(46+3*k)*T(.24))*np.sign(np.sin(2*np.pi*180*a*T(.24)))*np.exp(-T(.24)/.06)),3)
+    # Off you go: coat, air, and a shoe leaving the ground. Then the shoe again.
+    save(f'dash{k}',mixin(sweep(.34,260*a,3400*a,.28,200+k,.6),.5*thud(.16,105*a,.028,203+k,.5),.22*late(band(noise(int(.2*R),206+k),1600,6500)*np.sin(np.pi*T(.2)/.2)**2*(.5+.5*np.sign(np.sin(2*np.pi*31*T(.2)))),.05)),3)
+    save(f'scuff{k}',mixin(band(noise(int(.16*R),210+k),700*a,3600)*np.minimum(1,T(.16)/.006)*np.exp(-T(.16)/.035),.5*thud(.12,130*a,.022,213+k,.4)),3)
+# A tram token: struck brass, very small, tuned so that several in a row make a tune. C6.
+save('coin',mixin(pip(1046.5,.35,.075),.5*pip(2093*1.004,.3,.05),.22*modes(.35,[(2885,1,.07),(5440,.6,.04)],220,.25,.0012)),3)
+# Everything in the room breathing in at once, and holding it.
+t=T(1.);save('inhale',(band(noise(len(t),222),110,900)*(t/.42)**1.8*(t<.42)+.5*np.sin(2*np.pi*np.cumsum(46+70*np.minimum(1,t/.42)**2)/R)*np.minimum(1,t/.42)**2*(t<.42)+1.1*np.where(t>=.42,np.sin(2*np.pi*np.cumsum(np.where(t>=.42,50+45*np.exp(-(t-.42)/.03),0))/R)*np.exp(-(t-.42)/.16),0)))
+# The city lets a floor go from under you.
+x=np.zeros(int(2.2*R));t=T(2.2);x+=.9*np.sin(2*np.pi*np.cumsum(92*np.exp(-t/.9)+22)/R)*np.minimum(1,t/.25)*np.exp(-t/1.1)+.5*band(noise(len(t),224),50,420)*np.minimum(1,t/.4)*np.exp(-t/.8)
+for i,d in enumerate((.5,1.02,1.62)):put(x,(.7-.12*i)*knock(52-4*i,.6,.17,225+i),d)
+save('fall',x)

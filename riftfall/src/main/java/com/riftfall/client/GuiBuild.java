@@ -35,6 +35,7 @@ final class GuiBuild extends RunPage {
         if (ClientState.state != null) {
             int c = ClientState.state.cls.ordinal();
             TradeHall h = Page.hall();
+            if (ClientState.build != null) h.hold(c, ClientState.build.tool());
             h.portrait = true;
             h.side = (LEFT + LEFT_W / 2 - vw / 2f) * s / (width / 2f);
             h.tick(step, c, -1, 1 << c);

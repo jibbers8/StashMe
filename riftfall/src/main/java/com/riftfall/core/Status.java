@@ -19,7 +19,7 @@ public enum Status {
     BALANCE("Slow Release", 0x9A7BC8, "Waiting for the next crit."),
     POISED("Sure crit", 0xF0CF8A, "Your next hit crits."),
     SALLY("Bus Pass", 0xD8735A, "Your next hit deals 75% more."),
-    STAND("Planted", 0xA98A5C, "Less damage taken, more dealt, until you move."),
+    STAND("Planted", 0xA98A5C, "Less damage taken, more dealt, until you have been moving for a second."),
     TELLERS("Service Interval", 0x8FD0E0, "The ninth hit Freezes."),
     BOOTS("Running Shoes", 0xC4935A, "20% faster.");
 

@@ -19,9 +19,11 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 
+import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.Map;
 
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 /** Every enemy: one body per kind, then the health bar or elite name plate. */
@@ -87,10 +89,32 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         // Shadows come in and go out with the body, and go while it is under the floor.
         shadowSize = Math.min(e.kind.boss() ? 2.4f : 1.6f, (e.kind.boss() ? 2 : 1) * e.kind.width * e.sizeMul * .75f) * a.arrive * Math.max(0, 1 - a.dead * 1.2f);
         if (e.kind == MobKind.TRAM && (e.arriving > 0 || e.flag(EntityRiftMob.F_ALOFT))) shadowSize = 0;
+        // Whoever is standing inside somebody else would rather see what is behind them.
+        boolean inside = within(e, x, y, z);
+        if (inside) {
+            GL11.glEnable(GL11.GL_POLYGON_STIPPLE);
+            GL11.glPolygonStipple(SCREEN);
+        }
         bodies.get(e.kind).doRender(e, x, y, z, yaw, partial);
         if (e.kind.boss()) BossProps.draw(e, a, x, y, z, partial);
+        if (inside) GL11.glDisable(GL11.GL_POLYGON_STIPPLE);
         if (e.kind == MobKind.ANCHOR && e.getHealth() > 0) BossProps.caption(e, x, y, z, partial, renderManager);
         if (e.getHealth() > 0 && e.arriving <= 0 && !e.flag(EntityRiftMob.F_ALOFT)) plate(e, x, y, z);
+    }
+
+    /** One pixel in four, in twos: a mesh, not a mist. */
+    private static final ByteBuffer SCREEN = BufferUtils.createByteBuffer(128);
+
+    static {
+        for (int row = 0; row < 32; row++) for (int i = 0; i < 4; i++) SCREEN.put((byte) (row % 8 < 2 ? 0xCC : row % 8 >= 4 && row % 8 < 6 ? 0x33 : 0));
+        SCREEN.flip();
+    }
+
+    /** x, y and z are from the camera to its feet. */
+    private boolean within(EntityRiftMob e, double x, double y, double z) {
+        if (renderManager.livingPlayer == null || renderManager.options != null && renderManager.options.thirdPersonView != 0) return false;
+        double r = e.width / 2 + .3, eye = renderManager.livingPlayer.getEyeHeight();
+        return Math.abs(x) < r && Math.abs(z) < r && eye > y - .3 && eye < y + e.height + .3;
     }
 
     // ---- name plates
@@ -182,6 +206,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         private final ResourceLocation texture;
         /** How white the last blow still leaves it, kept here because the timer is hidden while the overlay is worked out. */
         private float flash;
+        private boolean last;
 
         Living(RenderManager m, MobModel model) {
             super(m, model, 0f);
@@ -227,7 +252,9 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         @Override
         protected boolean setBrightness(EntityRiftMob e, float partial, boolean combine) {
             int hurt = e.hurtTime, dead = e.deathTime;
-            flash = hurt > 0 && dead == 0 ? Math.max(0, (hurt - partial - 4) / 6f) : 0;
+            // The last blow leaves it whiter than any of the others did, and for all of four ticks.
+            last = e.getHealth() <= 0 && e.gone > 0;
+            flash = last ? Math.max(0, Math.min(1, 1.25f - (e.gone + partial) / 4f)) : hurt > 0 && dead == 0 ? Math.max(0, (hurt - partial - 4) / 6f) : 0;
             e.hurtTime = e.deathTime = 0;
             try {
                 return super.setBrightness(e, partial, combine);
@@ -243,7 +270,8 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             float t = e.ticksExisted + partial;
             // The overlay ignores world light, so in a dark room it would drown the model unless it is dimmed to match.
             float light = Math.min(1, .3f + brightness);
-            if (flash > 0) return overlay(0xFFF0D8, Math.min(1, light + .2f), .55f * flash);
+            if (flash > 0) return overlay(0xFFF0D8, last ? 1 : Math.min(1, light + .2f), (last ? .95f : .55f) * flash);
+            if (e.sore > 0) return overlay(e.soreColor, Math.min(1, light + .2f), .28f);
             if (e.flag(EntityRiftMob.F_FROZEN)) return overlay(0x9CCBD9, light, .5f);
             // The body says which blow is coming. This only says that one is, and quickens.
             if (e.flag(EntityRiftMob.F_WINDUP)) return overlay(Draw.DANGER, light, (e.kind.boss() ? .4f : .8f) * (.06f + .26f * Anim.of(e).windup * (.5f + .5f * MathHelper.sin(t * .9f))));

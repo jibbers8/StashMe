@@ -1,14 +1,22 @@
 package com.riftfall.run;
 
 import com.riftfall.Riftfall;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Build;
+import com.riftfall.core.City;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.Patron;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
+import com.riftfall.core.Fx;
+import com.riftfall.core.Boon;
+import com.riftfall.core.Boons;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.core.Weapon;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
@@ -69,11 +77,14 @@ public final class RunPlayer {
     int gold, rerolls, revives;
     float goldFraction;
     final Deque<Pending> pending = new ArrayDeque<Pending>();
+    /** What could already be grown when the shift began, or null if nobody wrote it down; and that with what they have been told of since. */
+    Set<String> before;
+    final Set<String> told = new HashSet<String>();
     Choice choice;
     /** Offers from caches already opened this floor. */
     final Map<Integer, Choice> offers = new HashMap<Integer, Choice>();
     final Set<Integer> claimed = new HashSet<Integer>();
-    final Map<Integer, List<Offers.Stock>> stock = new HashMap<Integer, List<Offers.Stock>>();
+    final Map<Integer, Offers.Shelf> shelves = new HashMap<Integer, Offers.Shelf>();
 
     // Skills
     final int[] cooldown = new int[2];
@@ -82,11 +93,14 @@ public final class RunPlayer {
     int dashes, dashTimer;
 
     // Timed states, in ticks
+    int filtered;
     int invuln, undying, veil, ambush, rage, whirlwind, tempest, frenzyTicks, downTicks;
     boolean downed, sureCrit, momentum, undyingUsed, phoenixUsed;
     float revive;
 
     // Counters
+    /** What of theirs has landed this tick, see Contact. */
+    int contacts, contactAt = -1;
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
     float damageDone, vented;
@@ -94,7 +108,12 @@ public final class RunPlayer {
     /** Whoever hurt them last. */
     String hurtBy = "";
     float carriedHealth = -1;
+    /** Where the feet were last put down. */
     private double lastX, lastZ;
+    /** How much of the Packed Lunch has been eaten. */
+    int stew;
+    /** Packs grown since the last shift and not come across in this one yet, and hybrids that have been shown. */
+    final Set<String> fresh = new java.util.LinkedHashSet<String>(), crossed = new HashSet<String>();
     private boolean healing;
     final Effects fx;
 
@@ -113,8 +132,20 @@ public final class RunPlayer {
         b.setSkill(k.second);
         b.setWeapon(new Weapon(k.tool, Rarity.COMMON, 0));
         RunPlayer rp = new RunPlayer(run, p.getUniqueID(), p.getName(), b);
+        rp.remember(profile);
         if (b.habit("habit_heirloom")) rp.pending.add(new Pending("heirloom", null));
-        rp.pending.add(new Pending("boon", null));
+        rp.gold = 60;
+        rp.revives = 1;
+        rp.pending.add(new Pending(run.heat() >= Pact.GREETING ? "greeting" : "boon", null));
+        for (String id : profile.fresh) {
+            Unlock u = Unlocks.get(id);
+            // Whoever sets out with it in their hand has come across it.
+            if (u != null && !u.holds.contains(k.tool.name())) rp.fresh.add(id);
+        }
+        if (!profile.fresh.isEmpty()) {
+            profile.fresh.clear();
+            profile.save(p);
+        }
         return rp;
     }
 
@@ -137,6 +168,11 @@ public final class RunPlayer {
 
     public boolean standing() {
         return !downed && present();
+    }
+
+    /** Whether shots go through as if there were nobody there. */
+    public boolean filtered() {
+        return filtered > 0;
     }
 
     public boolean targetable() {
@@ -185,11 +221,15 @@ public final class RunPlayer {
         float before = p.getMaxHealth();
         apply(p.getEntityAttribute(SharedMonsterAttributes.maxHealth), HEALTH_ID, build.maxHealth() - 20, 0);
         apply(p.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SPEED_ID, speedBonus(), 2);
-        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") ? 1 : 0, 0);
+        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") || arms.braced() ? 1 : 0, 0);
         float after = p.getMaxHealth();
         // Gaining max health also grants the health itself; losing it only clamps.
         if (after > before && !downed) rawHeal(after - before);
         else if (p.getHealth() > after) p.setHealth(after);
+    }
+
+    void brace() {
+        apply(entity().getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, 1, 0);
     }
 
     private static void apply(IAttributeInstance a, UUID id, double amount, int op) {
@@ -240,7 +280,6 @@ public final class RunPlayer {
     void heal(float amount, boolean lifesteal) {
         if (!standing() || amount <= 0) return;
         amount *= 1 + build.stat(Stat.HEALING);
-        amount *= 1 - .25f * run.pacts[Pact.AUSTERITY.ordinal()];
         if (!lifesteal && build.has("vampire_fang")) amount *= .7f;
         float before = entity().getHealth();
         rawHeal(amount);
@@ -250,7 +289,8 @@ public final class RunPlayer {
         if (build.cls == PlayerClass.STORMCALLER) {
             RunPlayer worst = null;
             for (RunPlayer o : run.fighters()) if (o != this && (worst == null || o.healthFraction() < worst.healthFraction())) worst = o;
-            if (worst != null && worst.healthFraction() < 1) worst.rawHeal(amount * .5f);
+            if (worst == null) fx.mended(got); // hook: Effects
+            else if (worst.healthFraction() < 1) worst.rawHeal(amount * .5f);
         }
     }
 
@@ -278,6 +318,17 @@ public final class RunPlayer {
         ult = Math.min(100, ult + percent * (1 + build.stat(Stat.ULT_CHARGE)));
     }
 
+    /** Coins in a row climb a scale, so that a pile of them is a tune and not a rattle. */
+    void coin() {
+        streak = run.time - coinAt > 12 ? 0 : Math.min(streak + 1, SCALE.length - 1);
+        coinAt = run.time;
+        EntityPlayerMP p = entity();
+        run.world().playSoundAtEntity(p, Riftfall.ID + ":coin", .3f, SCALE[streak]);
+    }
+
+    private static final float[] SCALE = {.75f, .842f, .944f, 1.122f, 1.26f, 1.5f, 1.682f, 1.888f};
+    int streak, coinAt = -99;
+
     int maxDashes() {
         return 1 + Math.round(build.stat(Stat.DASH_CHARGES));
     }
@@ -287,7 +338,9 @@ public final class RunPlayer {
     void tick() {
         if (!present()) return;
         EntityPlayerMP p = entity();
-        for (int i = 0; i < 2; i++) if (cooldown[i] > 0) cooldown[i]--;
+        // Skills only come back in a fight, and are always there at the start of one, so nobody is paid for waiting.
+        for (int i = 0; i < 2; i++) if (cooldown[i] > 0 && (run.fight() != null || cooldown[i] <= 10)) cooldown[i]--;
+        if (filtered > 0) filtered--;
         if (invuln > 0) invuln--;
         if (undying > 0) undying--;
         if (rage > 0) rage--;
@@ -302,9 +355,13 @@ public final class RunPlayer {
         alight = p.isBurning() && !p.isInLava() ? alight + 1 : 0;
         if (alight > 30) p.extinguish();
         double dx = p.posX - lastX, dz = p.posZ - lastZ;
-        stillTicks = dx * dx + dz * dz < .0004 ? stillTicks + 1 : 0;
-        lastX = p.posX;
-        lastZ = p.posZ;
+        // Most blows take a step of their own. Planted feet are allowed that much.
+        if (dx * dx + dz * dz < .64) stillTicks++;
+        else {
+            stillTicks = 0;
+            lastX = p.posX;
+            lastZ = p.posZ;
+        }
 
         fx.tick();
         if (!downed) Abilities.tick(this);
@@ -314,8 +371,8 @@ public final class RunPlayer {
             p.getFoodStats().addStats(20, .5f);
             if (!holdsWeapon(p)) setWeapon(build.weapon());
         }
-        if (run.time % 100 == 0 && build.has("second_heart")) heal(1, false);
-        if (build.has("storm_bottle") && run.time % 80 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
+        if (run.time % 100 == 0 && run.fight() != null && build.has("second_heart")) heal(1, false);
+        if (build.has("storm_bottle") && run.time % 40 == 0 && run.fight() != null && !downed) Abilities.randomBolt(this, 1f);
         if (run.time % 20 == 0) RiftTeleporter.recover(p);
         if (run.time % 5 == 0) Net.send(p, Net.STATE, run.stateFor(this));
     }
@@ -365,30 +422,86 @@ public final class RunPlayer {
         if (c == null || !c.on) return;
         choice = null;
         c.action.run();
-        if (choice == null) Net.send(online(), Net.CLOSE, null);
+        if (choice != null) return;
+        Net.send(online(), Net.CLOSE, null);
+        if (moreAt > run.time) return;
+        run.later(12, new Runnable() {
+            @Override
+            public void run() {
+                bloom();
+            }
+        });
     }
 
     void dismiss(int id) {
-        if (choice != null && choice.id == id && choice.closable) choice = null;
+        if (choice == null || choice.id != id || !choice.closable) return;
+        choice = null;
+        bloom();
+    }
+
+    // ---- a new graft, once the player is back to look at it
+
+    private int rootColor, rootRarity = -1, rootRelic;
+    private float rootPitch;
+    /** When the next of several choices comes up. Until then this is not over. */
+    int moreAt = -1;
+
+    /** Of several taken one after another, the best is the one that shows. */
+    private void root(int color, Rarity r, int relic, float pitch) {
+        if (r.ordinal() < rootRarity) return;
+        rootColor = color;
+        rootRarity = r.ordinal();
+        rootRelic = relic;
+        rootPitch = pitch;
+    }
+
+    void bloom() {
+        if (rootRarity < 0 || choice != null) return;
+        final EntityPlayerMP e = online();
+        final int rare = rootRarity;
+        final float pitch = rootPitch;
+        rootRarity = -1;
+        if (e == null) return;
+        Show.on(run, Fx.GRAFT, e).size(rare, rootRelic).ticks(18).color(rootColor).send();
+        run.world().playSoundAtEntity(e, "riftfall:chime", .8f, pitch);
+        run.world().playSoundAtEntity(e, "riftfall:stem", .5f, 1.1f);
+        run.later(8, new Runnable() {
+            @Override
+            public void run() {
+                run.world().playSoundAtEntity(e, "riftfall:chime", .6f, pitch * 2);
+            }
+        });
+        if (rare >= Rarity.EPIC.ordinal()) Show.ground(run, Fx.RING, e.posX, e.posZ).size(2.8, .7).ticks(12).color(rootColor).send();
     }
 
     void gainBoon(String id) {
+        int before = build.followed();
         build.addBoon(id);
+        if (before < Boons.FOLLOWED && build.followed() >= Boons.FOLLOWED) run.title(this, "", "Three systems have taken. The rest will leave you alone.", City.VOICE);
         discover(id, true);
         changed();
+        Boon b = Boons.get(id);
+        if (b != null) root(b.patron == null ? b.rarity.color : b.patron.color, b.rarity, 0, b.patron == null ? 1 : b.patron.pitch);
     }
 
     void gainRelic(String id) {
         build.addRelic(id);
         discover(id, false);
         changed();
+        int i = 1;
+        for (Relic r : Relics.all()) {
+            if (r.id.equals(id)) root(r.rarity.color, r.rarity, i, 1);
+            i++;
+        }
     }
 
     private void discover(String id, boolean boon) {
         EntityPlayerMP p = online();
         if (p == null) return;
         Profile f = Profile.load(p);
-        if ((boon ? f.boons : f.relics).add(id)) f.save(p);
+        if (!(boon ? f.boons : f.relics).add(id)) return;
+        f.save(p);
+        run.sprout(this);
     }
 
     // ---- serialisation
@@ -421,17 +534,31 @@ public final class RunPlayer {
         t.setIntArray("skills", new int[]{build.skill(0).ordinal(), build.skill(1).ordinal(), build.skill(2).ordinal()});
     }
 
+    /** So that only what is new gets mentioned. */
+    void remember(Profile f) {
+        if (before != null) return;
+        before = f.ready();
+        told.addAll(before);
+    }
+
     NBTTagCompound save() {
         NBTTagCompound t = new NBTTagCompound();
         writeBuild(t);
         t.setString("uuid", uuid.toString());
         t.setString("name", name);
         if (build.known() != null) t.setTag("known", Profile.strings(build.known()));
+        if (before != null) {
+            t.setTag("before", Profile.strings(before));
+            t.setTag("told", Profile.strings(told));
+        }
         NBTTagCompound extra = new NBTTagCompound();
         for (Stat s : Stat.values()) if (build.extra(s) != 0) extra.setFloat(s.name(), build.extra(s));
         t.setTag("extra", extra);
         t.setInteger("gold", gold);
         t.setInteger("revives", revives);
+        t.setInteger("stew", stew);
+        t.setTag("fresh", Profile.strings(fresh));
+        t.setTag("crossed", Profile.strings(crossed));
         t.setFloat("ult", ult);
         t.setInteger("kills", kills);
         t.setFloat("damage", damageDone);
@@ -463,8 +590,15 @@ public final class RunPlayer {
         for (String k : extra.getKeySet()) b.addExtra(Stat.valueOf(k), extra.getFloat(k));
         b.setWeapon(ItemRiftWeapon.read(t.getCompoundTag("weapon")));
         RunPlayer p = new RunPlayer(run, UUID.fromString(t.getString("uuid")), t.getString("name"), b);
+        if (t.hasKey("before", 9)) {
+            Profile.read(t.getTagList("before", 8), p.before = new HashSet<String>());
+            Profile.read(t.getTagList("told", 8), p.told);
+        }
         p.gold = t.getInteger("gold");
         p.revives = t.getInteger("revives");
+        p.stew = t.getInteger("stew");
+        Profile.read(t.getTagList("fresh", 8), p.fresh);
+        Profile.read(t.getTagList("crossed", 8), p.crossed);
         p.ult = t.getFloat("ult");
         p.kills = t.getInteger("kills");
         p.damageDone = t.getFloat("damage");
