@@ -41,6 +41,14 @@ public final class Weapons {
         if (k == Look.GALEBOW) Props.bow(null, k.scale * scale);
     }
 
+    /** Only the outline of it, in whatever colour the caller has set up. */
+    public static void shape(ItemStack s, float scale) {
+        Mesh.shape = true;
+        Look k = Look.of(((ItemRiftWeapon) s.getItem()).type);
+        k.draw(null, Look.tier(s), k.scale * scale);
+        Mesh.shape = false;
+    }
+
     public static void init() {
         Moves.register();
         Body.install();

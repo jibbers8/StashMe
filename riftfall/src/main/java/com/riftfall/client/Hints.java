@@ -37,7 +37,7 @@ final class Hints {
 
     static void tick(Minecraft mc) {
         ClientState.State s = ClientState.state;
-        if (s == null || mc.thePlayer == null || Curtain.isDown()) {
+        if (s == null || ClientState.inHub() || mc.thePlayer == null || Curtain.isDown()) {
             current = -1;
             shown = 0;
             walked = 0;

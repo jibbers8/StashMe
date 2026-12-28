@@ -53,6 +53,7 @@ public final class MobFx {
             case HERALD: return of(OWN + "mob.lamp", OWN + "mob.leaves", OWN + "mob.lamp", OWN + "mob.roots", OWN + "mob.lamp");
             case SENTINEL: return of(OWN + "mob.pipes", OWN + "mob.tub", OWN + "mob.tub", OWN + "mob.claws", OWN + "mob.tub");
             case DREADNOUGHT: return of(OWN + "mob.chain", OWN + "mob.leaves", OWN + "mob.chain", OWN + "mob.chain", OWN + "mob.chain");
+            case DUMMY: return of(null, OWN + "boss.res.spring", OWN + "mob.settle", null, null);
             case ANCHOR: return of(OWN + "tannoy", "dig.glass", OWN + "tannoy.break", null, OWN + "tannoy");
             case GRAVEWARDEN: return of(OWN + "boss.chef.say", OWN + "boss.chef.hurt", OWN + "boss.chef.roar", OWN + "mob.grind", OWN + "boss.rumble");
             case TRAM: return of(OWN + "boss.tram.chime", OWN + "boss.tram.hurt", OWN + "boss.tram.horn", OWN + "boss.tram.pass", OWN + "boss.rumble");

@@ -214,13 +214,24 @@ public final class Living {
     }
 
     Theme theme() {
-        return Theme.values()[ClientState.state == null ? 0 : Math.max(0, Math.min(Theme.values().length - 1, ClientState.state.theme))];
+        return Theme.values()[Math.max(0, Math.min(Theme.values().length - 1, ClientState.theme()))];
     }
 
     /** Whether the city is what the player is standing in. */
     public static boolean here() {
         Minecraft mc = Minecraft.getMinecraft();
-        return BlockLiving.wrapped && !INSTANCE.broken && mc.theWorld != null && mc.thePlayer != null && mc.theWorld.provider.getDimensionId() == Riftfall.dimension && ClientState.state != null && ClientState.state.theme >= 0;
+        return BlockLiving.wrapped && !INSTANCE.broken && mc.theWorld != null && mc.thePlayer != null && mc.theWorld.provider.getDimensionId() == Riftfall.dimension && ClientState.theme() >= 0;
+    }
+
+    /** Whether everything round the player has its skin on, or there is none to put on. */
+    public static boolean dressed() {
+        if (!here()) return !BlockLiving.wrapped || INSTANCE.broken;
+        int x = (int) Math.floor(Minecraft.getMinecraft().thePlayer.posX) >> 4, z = (int) Math.floor(Minecraft.getMinecraft().thePlayer.posZ) >> 4;
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
+            Patch p = INSTANCE.patches.get(key(x + a, z + b));
+            if (p == null || !p.known) return false;
+        }
+        return true;
     }
 
     // ---- looking at the world
@@ -332,7 +343,7 @@ public final class Living {
             check(w, px + order[cursor * 2], pz + order[cursor * 2 + 1]);
         }
 
-        boolean fight = ClientState.state.fight;
+        boolean fight = ClientState.state != null && ClientState.state.fight;
         lastAlarm = alarm;
         alarm += ((fight ? 1 : 0) - alarm) * .08f;
         lastHeart = heart;
@@ -551,6 +562,7 @@ public final class Living {
         p.set("uLight", 1);
         p.set("uFog", t.fog);
         p.set("uHaze", t.haze);
+        p.set("uCalm", t.calm);
         if (lit == null) Water.dark(p);
         else lit.light(p, ex, ey, ez);
         p.set("uPoolTime", now / 20 % 10000);
@@ -649,6 +661,10 @@ public final class Living {
         bind(0);
         GlStateManager.enableCull();
         GlStateManager.color(1, 1, 1, 1);
+        if (ClientState.inHub()) for (Body b : bodies.values()) for (int i = 0; i < b.actors.size(); i++) {
+            Actor a = b.actors.get(i);
+            a.solid(a.x - ex, a.y - ey, a.z - ez, t, now);
+        }
     }
 
     /** For the frame being drawn. */

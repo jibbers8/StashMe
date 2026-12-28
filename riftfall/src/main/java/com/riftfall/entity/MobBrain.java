@@ -85,6 +85,12 @@ public class MobBrain {
             stop();
             return;
         }
+        if (mob.kind == MobKind.DUMMY) {
+            stop();
+            // It never holds anything against anybody for long.
+            if (mob.hurtTime == 0) mob.setHealth(mob.getMaxHealth());
+            return;
+        }
         if (target == null) {
             mob.getNavigator().clearPathEntity();
             return;
@@ -134,7 +140,7 @@ public class MobBrain {
 
     /** What is left of a blow after everything else. */
     public float bear(float amount) {
-        return amount;
+        return mob.kind == MobKind.DUMMY ? Math.min(amount, mob.getHealth() - 1) : amount;
     }
 
     /** How much of a blow gets through. */

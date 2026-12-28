@@ -68,7 +68,7 @@ public final class RunManager {
 
     static RunPlayer find(EntityPlayerMP p) {
         Run r = runOf(p.getUniqueID());
-        return r == null ? null : r.player(p.getUniqueID());
+        return r == null ? Hub.practising(p) : r.player(p.getUniqueID());
     }
 
     static void tick() {
@@ -151,7 +151,10 @@ public final class RunManager {
         for (UUID id : party(leader.getUniqueID())) {
             EntityPlayerMP p = MinecraftServer.getServer().getConfigurationManager().getPlayerByUUID(id);
             if (p == null) continue;
-            if (Hub.on() && runOf(id) == null) settle(p);
+            if (Hub.on() && runOf(id) == null) {
+                Hub.leave(p);
+                settle(p);
+            }
             if (Backup.exists(p) || runOf(id) != null || p.isDead || p.isPlayerSleeping()) {
                 refuse(leader, p == leader ? "You cannot go down just now." : p.getName() + (runOf(id) != null ? " is still down there." : " cannot come just now."));
                 return;
@@ -268,6 +271,7 @@ public final class RunManager {
     private static boolean resume(EntityPlayerMP p) {
         NBTTagCompound saved = Backup.exists(p) ? RunStore.get().findFor(p.getUniqueID()) : null;
         if (saved == null) return false;
+        Hub.leave(p);
         try {
             Run run = Run.load(saved, freeSlot());
             RUNS.add(run);
@@ -296,6 +300,7 @@ public final class RunManager {
         }
         boolean unfinished = Backup.exists(p) && RunStore.get().findFor(p.getUniqueID()) != null;
         if (!unfinished) settle(p);
+        Hub.strip(p);
         Hub.park(p);
         sendMenu(p, false);
         pushParty(p);
@@ -304,6 +309,7 @@ public final class RunManager {
     static void onLogout(EntityPlayerMP p) {
         READY.remove(p.getUniqueID());
         INVITES.remove(p.getUniqueID());
+        Hub.forget(p);
         if (runOf(p.getUniqueID()) != null) return;
         List<UUID> others = new ArrayList<UUID>(party(p.getUniqueID()));
         if (Hub.on()) leaveParty(p);
@@ -430,6 +436,7 @@ public final class RunManager {
         t.setBoolean("inRun", runOf(p.getUniqueID()) != null);
         t.setBoolean("hub", Hub.on());
         t.setString("daily", today());
+        t.setTag("last", Hub.last(p));
         NBTTagCompound saved = Hub.on() && runOf(p.getUniqueID()) == null && Backup.exists(p) ? RunStore.get().findFor(p.getUniqueID()) : null;
         if (saved != null) {
             NBTTagCompound x = new NBTTagCompound();
@@ -447,13 +454,13 @@ public final class RunManager {
         String a = t.getString("a");
         if (a.equals("unstick")) {
             RunPlayer rp = find(p);
-            if (rp != null) rp.run.unstick(rp);
+            if (rp != null && runOf(p.getUniqueID()) != null) rp.run.unstick(rp);
             return;
         }
         if (a.equals("abandon")) {
             // Always allowed: the rest of a party may never have opened a menu.
             RunPlayer rp = find(p);
-            if (rp == null) return;
+            if (rp == null || runOf(p.getUniqueID()) == null) return;
             rp.run.abandon(rp);
             push(p.getUniqueID());
             pushParty(p);
@@ -502,6 +509,8 @@ public final class RunManager {
             return;
         }
         f.save(p);
+        // What is in their hands is no longer what they would be given.
+        if (a.equals("class") || a.equals("tool") || a.equals("skill")) Hub.leave(p);
         sendMenu(p, a.equals("ready") || a.equals("class"));
         if (a.equals("ready") || a.equals("class")) pushParty(p);
     }

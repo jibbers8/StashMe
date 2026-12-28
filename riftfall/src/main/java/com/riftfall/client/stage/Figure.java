@@ -27,6 +27,8 @@ final class Figure {
     float act, doing;
     /** 0 asleep on their feet, 1 here. */
     float awake = 1;
+    /** 1 with a chair under them. */
+    float sit;
     /** Where they are looking when nothing else is on, -1 to 1 across and down. */
     float lookX, lookY;
     private float turned;
@@ -178,6 +180,15 @@ final class Figure {
         }
         if (pleased && k > .6f) face = Costume.PLEASED;
         for (int i = 0; i < LIMBS; i++) for (int j = 0; j < 6; j++) pose[i][j] = idle[i][j] + (busy[i][j] - idle[i][j]) * k;
+        if (sit > 0) {
+            // All the way back into it, with their legs out in front.
+            for (int i = LEG_R; i <= LEG_L; i++) {
+                pose[i][0] = -1.45f;
+                pose[i][1] = i == LEG_R ? .22f : -.22f;
+                pose[i][2] = 0;
+            }
+            for (int i = 0; i < LIMBS; i++) pose[i][4] += 4.5f;
+        }
         // Bending at the knee is not something these people can do, so the legs spread instead.
         float drop = (sink - lift) * k;
         for (int i = 0; i < LEG_R; i++) pose[i][4] += drop + (i == HEAD ? -breath * .12f : i == BODY ? 0 : -breath * .08f);

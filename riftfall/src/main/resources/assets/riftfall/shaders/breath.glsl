@@ -1,6 +1,7 @@
 // How the walls breathe. Whatever hangs on a wall has to ask the same question and get the same answer.
 uniform float uTime;
 uniform vec3 uHeart;    // from the eye to the middle of the room, at the height of its doors
+uniform float uCalm;    // how much of any of it is done here
 uniform float uPulse;   // how far the last beat has got
 
 /** How far the sap has come by the time it reaches a place: out along the floor, up, and in again under the roof. */
@@ -18,11 +19,11 @@ float lung(vec3 w) {
 }
 
 float swell(vec3 w) {
-    return mix(-0.30, 0.20, lung(w));
+    return mix(-0.30, 0.20, lung(w)) * uCalm;
 }
 
 /** The lump that goes along with the beat. */
 float lump(vec3 rel) {
     float d = stream(rel) - uPulse + 1.0;
-    return 0.34 * exp(-d * d * 0.22);
+    return 0.34 * exp(-d * d * 0.22) * uCalm;
 }

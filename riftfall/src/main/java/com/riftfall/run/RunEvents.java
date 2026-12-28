@@ -50,8 +50,8 @@ public class RunEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void attacked(LivingAttackEvent e) {
-        // Nothing may happen to anybody who is only looking at a menu.
-        if (Hub.on() && e.entity instanceof EntityPlayerMP && !inRift(e.entity.worldObj)) {
+        // Nothing may happen to anybody between shifts.
+        if (Hub.on() && e.entity instanceof EntityPlayerMP && RunManager.runOf(e.entity.getUniqueID()) == null) {
             e.setCanceled(true);
             return;
         }

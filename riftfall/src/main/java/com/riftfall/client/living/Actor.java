@@ -61,6 +61,7 @@ abstract class Actor {
             case AWNING: case WATCHER: case CLOCK: return Street.of(p, x, y, z);
             case PANEL: case PILE: return Sunward.of(p, x, y, z);
             case CAROUSEL: case TILL: case HATCH: return Stores.of(p, x, y, z);
+            case FIXTURE: return Shift.of(p, x, y, z);
             case WAY_DOWN: return new Green.Reveal(p, x, y, z);
             default: return new Valve(p, x, y, z);
         }
@@ -102,8 +103,14 @@ abstract class Actor {
         return 1.2;
     }
 
+    /** How far in front of it that is. What hangs on a wall is otherwise lit by the inside of the wall. */
+    double ahead() {
+        return 0;
+    }
+
     private void feel(World w) {
-        BlockPos at = new BlockPos(x, y + chest(), z);
+        double a = Math.toRadians(p.yaw), o = ahead();
+        BlockPos at = new BlockPos(x - Math.sin(a) * o, y + chest(), z + Math.cos(a) * o);
         block = w.getLightFor(EnumSkyBlock.BLOCK, at) / 15f;
         sky = w.getLightFor(EnumSkyBlock.SKY, at) / 15f;
     }
@@ -148,6 +155,9 @@ abstract class Actor {
     }
 
     abstract void draw(Living.Pen pen, Place at, float t, float now);
+
+    /** Whatever of it is drawn the game's own way and not the city's, after the rest. Relative to the eye. */
+    void solid(double dx, double dy, double dz, float t, float now) {}
 
     // ----
 

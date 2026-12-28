@@ -16,14 +16,18 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
 
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.FloatBuffer;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -47,6 +51,22 @@ public final class Icons {
     private static final Map<Pact, String> PACTS = new EnumMap<Pact, String>(Pact.class);
     private static final Map<Status, String> STATUSES = new EnumMap<Status, String>(Status.class);
     private static final Map<String, String> BOONS = new HashMap<String, String>(), RELICS = new HashMap<String, String>();
+    /** The smallest picture of something, to be made into something else, or null if there is none. */
+    public static BufferedImage cut(String key) {
+        Integer cell = cells().get(key);
+        if (cell == null) return null;
+        try {
+            InputStream in = Minecraft.getMinecraft().getResourceManager().getResource(SHEETS[0]).getInputStream();
+            try {
+                return ImageIO.read(in).getSubimage(cell % COLUMNS * 18 + 1, cell / COLUMNS * 18 + 1, 16, 16);
+            } finally {
+                in.close();
+            }
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     /** Cell of each picture, or null until the list has been read. */
     private static Map<String, Integer> cells;
     private static int rows = 1;

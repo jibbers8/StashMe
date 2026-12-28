@@ -15,6 +15,7 @@ import com.riftfall.core.RoomPlan;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Shape;
+import com.riftfall.core.StaffRoom;
 import com.riftfall.core.Stat;
 import com.riftfall.entity.EntityRiftBoss;
 import com.riftfall.entity.EntityRiftMob;
@@ -128,6 +129,48 @@ public final class Run {
         this.pacts = Arrays.copyOf(pacts, Pact.values().length);
     }
 
+    /** Whether it is only the corner of the Staff Room that nobody minds being hit in. Nothing in it counts and none of it is kept. */
+    private boolean practice;
+    private EntityRiftMob dummy;
+
+    static Run practice(BlockPos origin, Room room, RoomPlan plan) {
+        Run r = new Run("practice", -1, 1, "", new int[0]);
+        r.practice = true;
+        r.origin = origin;
+        r.palette = Palette.STAFF_ROOM;
+        r.here = room;
+        r.plans = new RoomPlan[]{plan};
+        r.fight = new Fight(r, room);
+        return r;
+    }
+
+    /** In place of a {@link #tick}. */
+    void practise() {
+        time++;
+        if (dummy == null || dummy.isDead || !world().loadedEntityList.contains(dummy)) {
+            fight.abort();
+            fight = new Fight(this, here);
+            dummy = fight.dummy(fight.centerX() + StaffRoom.DUMMY_X, fight.centerZ() + StaffRoom.DUMMY_Z);
+        }
+        for (RunPlayer p : present()) {
+            p.tick();
+            if (p.ult < 100) p.ult = Math.min(100, p.ult + .4f);
+            if (p.vented != p.damageDone) {
+                p.vented = p.damageDone;
+                p.ventedAt = time;
+            } else if (time - p.ventedAt > 100) p.vented = p.damageDone = 0;
+        }
+        runTasks();
+        for (Zone z : new ArrayList<Zone>(zones)) {
+            if (z.ticks % z.interval == 0) z.pulse();
+            if (--z.ticks <= 0) zones.remove(z);
+        }
+    }
+
+    void leave(RunPlayer p) {
+        players.remove(p.uuid);
+    }
+
     // ---- accessors
 
     public WorldServer world() {
@@ -223,6 +266,7 @@ public final class Run {
     }
 
     Room roomAt(double x, double z) {
+        if (practice) return here;
         int gx = (int) Math.floor((x - origin.getX()) / FloorLayout.CELL), gz = (int) Math.floor((z - origin.getZ()) / FloorLayout.CELL);
         return layout.at(gx, gz);
     }
@@ -854,6 +898,7 @@ public final class Run {
         t.setInteger("heat", heat());
         t.setFloat("damage", p.damageDone);
         t.setString("seed", seedLabel);
+        Hub.remember(e, o, floor, p.hurtBy);
         RunPlayer.clearAttributes(e);
         e.setInvisible(false);
         Backup.restore(e);
@@ -1071,9 +1116,9 @@ public final class Run {
         t.setInteger("act", act());
         t.setInteger("theme", palette.ordinal() - 3);
         t.setString("title", City.floor(floor));
-        t.setString("objective", fight != null ? fight.objectiveText() : toBuild.isEmpty() ? "" : "Your eyes are adjusting...");
-        t.setFloat("progress", fight != null ? fight.progress() : -1);
-        t.setBoolean("fight", fight != null);
+        t.setString("objective", practice ? me.damageDone < 1 ? "It is here to be hit" : "It has noted your concerns  -  " + Math.round(me.damageDone) : fight != null ? fight.objectiveText() : toBuild.isEmpty() ? "" : "Your eyes are adjusting...");
+        t.setFloat("progress", fight != null && !practice ? fight.progress() : -1);
+        t.setBoolean("fight", fight != null && !practice);
         Room r = roomAt(e.posX, e.posZ);
         t.setInteger("room", r == null ? -1 : r.index);
         t.setInteger("gold", me.gold);

@@ -89,7 +89,10 @@ public final class RunPlayer {
     // Counters
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
-    float damageDone;
+    float damageDone, vented;
+    int ventedAt;
+    /** Whoever hurt them last. */
+    String hurtBy = "";
     float carriedHealth = -1;
     private double lastX, lastZ;
     private boolean healing;

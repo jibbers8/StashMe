@@ -243,6 +243,7 @@ abstract class Grown {
             case HELP_POINT: return new HelpPoint(p, rand);
             case BOWLING_GREEN: return new BowlingGreen(p, rand);
             case KNOTHOLE: return new Knothole(p, rand);
+            case STAFF_ROOM: return new StaffRoom(p, rand);
             default: return new Terraces(p, rand);
         }
     }

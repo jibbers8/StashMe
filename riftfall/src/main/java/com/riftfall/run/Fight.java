@@ -57,6 +57,14 @@ public final class Fight {
         this.plan = run.plan(room);
     }
 
+    /** Somebody to stand there and be hit. There is nothing here to win. */
+    EntityRiftMob dummy(double x, double z) {
+        EntityRiftMob m = create(MobKind.DUMMY, x, z, null, false);
+        m.setLocationAndAngles(x, floorY(x, z), z, -45, 0);
+        m.renderYawOffset = m.prevRenderYawOffset = m.rotationYawHead = m.prevRotationYawHead = -45;
+        return m;
+    }
+
     // ---- geometry
 
     public double centerX() {
@@ -224,7 +232,7 @@ public final class Fight {
         int party = Math.max(1, run.fighters().size());
         float hp = Scaling.mobHealth(run.floor(), party, run.pacts);
         m.setup(run, this, kind, hp, Scaling.mobDamage(run.floor(), run.pacts), Scaling.mobSpeed(run.pacts));
-        if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
+        if (traits == null && !kind.boss() && kind != MobKind.ANCHOR && kind != MobKind.DUMMY && kind.cost >= 1 && rand.nextFloat() < Scaling.eliteChance(run.floor(), run.pacts))
             traits = EnumSet.of(randomTrait());
         if (traits != null) m.empower(traits);
         m.champion = champion;

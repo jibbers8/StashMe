@@ -85,7 +85,8 @@ final class Hud {
         float sideWidth = Math.max(mapSize + 10, Math.min(130, w * .3f));
         float topWidth = Math.min(200, w - 2 * sideWidth - 12);
         float leftWidth = Math.min(130, (w - topWidth) / 2 - 12);
-        if (!mc.gameSettings.showDebugInfo) {
+        // Practice counts for nothing, so there is nothing up here to count it.
+        if (!mc.gameSettings.showDebugInfo && !ClientState.inHub()) {
             info(s, leftWidth);
             if (s.party.size() > 1) party(s, h, leftWidth);
             minimap(s, w, mapSize, res.getScaleFactor(), dt);
@@ -94,7 +95,7 @@ final class Hud {
         bottom(mc, s, w, h, res.getScaleFactor(), dt);
         if (s.downed) downed(s, w, h);
         else {
-            title(s, w, h);
+            if (!ClientState.inHub()) title(s, w, h);
             rewards(mc, s, w, h);
         }
         Draw.end();

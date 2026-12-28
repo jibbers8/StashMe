@@ -1,5 +1,6 @@
 package com.riftfall.client.render;
 
+import com.riftfall.block.BlockLiving;
 import com.riftfall.client.Draw;
 import com.riftfall.entity.EliteTrait;
 import com.riftfall.entity.EntityRiftMob;
@@ -79,6 +80,8 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
 
     @Override
     public void doRender(EntityRiftMob e, double x, double y, double z, float yaw, float partial) {
+        // Part of the furniture, and drawn with it.
+        if (e.kind == MobKind.DUMMY && BlockLiving.wrapped) return;
         Anim a = Anim.of(e);
         a.update(e, partial);
         // Shadows come in and go out with the body, and go while it is under the floor.

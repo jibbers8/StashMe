@@ -41,7 +41,8 @@ final class Curtain {
     private static long dropped, arrived, last;
     private static String line = "";
     private static int previous = -1;
-    private static boolean toRun;
+    /** Whether it is a run that is being waited for, and whether that was asked for rather than guessed. */
+    private static boolean toRun, asked;
     private static GuiScreen from;
     private static Runnable then;
     private static float depth;
@@ -50,6 +51,11 @@ final class Curtain {
 
     static boolean isDown() {
         return down;
+    }
+
+    /** Whether it is a run that is being waited for. */
+    static boolean toRun() {
+        return toRun;
     }
 
     /** Whether nothing behind can be seen. */
@@ -64,7 +70,10 @@ final class Curtain {
     static void drop(boolean run, Runnable what) {
         toRun = run;
         arrived = 0;
-        if (what != null) then = what;
+        if (what != null) {
+            then = what;
+            asked = run;
+        } else if (!down) asked = false;
         if (down) return;
         down = true;
         from = Minecraft.getMinecraft().currentScreen;
@@ -107,7 +116,7 @@ final class Curtain {
         if (now - dropped < LEAST) return;
         boolean loading = g instanceof GuiDownloadTerrain || Flow.connecting(g);
         // A friend who is taken down by the party's leader never asked for the curtain, so a run is always an answer.
-        boolean there = ClientState.state != null && now - arrived > 900 || !toRun && (g != null && g != from || !Menu.inHub() && now - arrived > 1500);
+        boolean there = ClientState.state != null && now - arrived > 900 || (!toRun || !asked) && ClientState.inHub() && ClientState.state == null && Menu.now != null && (Staff.dressed(mc) || now - arrived > 6000) || !toRun && !Menu.inHub() && (g != null && g != from || now - arrived > 1500);
         if (!loading && there || now - arrived > MOST) lift();
     }
 
