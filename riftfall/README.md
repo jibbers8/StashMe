@@ -8,12 +8,12 @@ Start Minecraft and press **Play**. Pick a class, go down, and fight through nin
 
 ## A shift
 
-- **Nine floors, no two alike.** The Sun Terraces, the Residences, the Food Hall, the Line, the Park, the Hive, the Nursery, the Works and the Core. Every third one ends in a boss with two phases: the Head Chef, the Queen and the Caretaker.
-- **Pick your route.** The map draws every room you have stood in as it really is, and shows what the ones next door hold: fight, hard fight, the Meter, drinking fountain, repairs, lockers, help point. Some floors hide a staff room that has been grown shut.
+- **Nine floors, no two alike.** The Sun Terraces, the Residences, the Food Hall, the Line, the Park, the Hive, the Nursery, the Works and the Core. Every one ends in a boss, and the way down is under it.
+- **Clear a room, choose a door.** Each room has one to three doors on, with a sign over each saying what is behind it and what it pays. Six to ten rooms, a breath, then the boss. The door shuts behind you, so a choice is a choice. Some rooms hide a staff room that has been grown shut.
 - **Rooms are places.** Each one was a public service before it was alive. Height matters in most of them, and they are turned, mirrored and varied every time.
 - **Fights vary.** Clear waves, survive a timer, silence loudspeakers that will not stop talking, or hunt a marked champion.
 - **Heavy attacks are drawn on the floor first.** What is lit up is exactly what gets hit.
-- **After each act boss, choose.** Clock off with everything, or go on and risk 40% of your seeds. Beat the last boss and the city grows more floors, with your win already secured.
+- **After every third boss, choose.** Clock off with everything, or go on and risk 40% of your seeds. Beat the last boss and the city grows more floors, with your win already secured.
 
 ## Builds
 

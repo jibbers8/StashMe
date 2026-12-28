@@ -75,6 +75,7 @@ public final class WorldFx {
         TELEGRAPHS.clear();
         com.riftfall.client.render.BossProps.clear();
         NUMBERS.clear();
+        DoorSigns.clear();
         BEAMS.clear();
         AFFLICTED.clear();
         boss = null;
@@ -232,6 +233,7 @@ public final class WorldFx {
             if (m.kind.boss()) boss = m;
             else if (m.flag(AFFLICTION) && m.getDistanceSqToEntity(v) < 20 * 20) AFFLICTED.add(m);
         }
+        DoorSigns.render(mc, partial);
         if (TELEGRAPHS.isEmpty() && NUMBERS.isEmpty() && BEAMS.isEmpty() && AFFLICTED.isEmpty()) return;
         camX = v.lastTickPosX + (v.posX - v.lastTickPosX) * partial;
         camY = v.lastTickPosY + (v.posY - v.lastTickPosY) * partial;
