@@ -49,6 +49,7 @@ final class GuiChoice extends RiftScreen {
 
         // Laid out. The plate is what the text sits on; the rest is above it.
         float x, y, w, h, plateY, scale;
+        boolean untold;
         List<String> titleLines;
         Rich text, tale, terms;
         int textLines, notesShown;
@@ -109,7 +110,8 @@ final class GuiChoice extends RiftScreen {
         }
 
         void tick(float dt, boolean held) {
-            wake += ((held ? 1 : 0) - wake) * Math.min(1, dt * .4f);
+            // A hybrid is half awake before anybody touches it.
+            wake += ((held ? 1 : patron2 != null ? .45f : 0) - wake) * Math.min(1, dt * .4f);
             while (dt > 0) {
                 float d = Math.min(.25f, dt);
                 dt -= d;
@@ -130,6 +132,8 @@ final class GuiChoice extends RiftScreen {
     /** Set after picking, until the server answers or it is clear that it will not. */
     private float waitUntil = -1;
     private float closeAt = -1, lastSaid = -10, cutAt;
+    /** Set until a hybrid among a few cards has been heard. */
+    private boolean crossed;
     private int taken = -1, hovered = -1;
     /** What the arrow keys are on, footer after cards, until the mouse moves. */
     private int aim = -1;
@@ -146,6 +150,7 @@ final class GuiChoice extends RiftScreen {
         cards = read(t.getTagList("cards", 10));
         footer = read(t.getTagList("footer", 10));
         for (int i = 0; i < cards.size(); i++) cards.get(i).speed = (i % 2 == 0 ? 1 : -1) * (.02f + .006f * i);
+        for (Card c : cards) crossed |= c.patron2 != null && cards.size() <= 4;
     }
 
     private static List<Card> read(NBTTagList l) {
@@ -307,7 +312,9 @@ final class GuiChoice extends RiftScreen {
         if (c.tale != null && c.tale.height(.8f) > left) c.tale = null;
         boolean told = c.tale != null || c.story == null;
         c.tooltip = null;
-        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !told || !meaning.isEmpty()) {
+        c.untold = !told;
+        // If all that is missing is who lost it, that goes under the heading and not over somebody else's card.
+        if (cut || c.scale < .7f || c.notesShown < c.notes.size() || !meaning.isEmpty()) {
             c.tooltip = new ArrayList<String>();
             c.tooltip.add(c.title);
             c.tooltip.addAll(c.lines);
@@ -323,8 +330,16 @@ final class GuiChoice extends RiftScreen {
         lastX = mx;
         lastY = my;
         float px = scale();
+        if (crossed && age() > 5) {
+            // Both of its systems at once, and something taking root.
+            for (Card c : cards) if (c.patron2 != null) c.say(1);
+            Draw.sound("grow", 1f, .8f);
+            crossed = false;
+        }
         Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
-        Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
+        Card told = hovered < 0 || hovered >= cards.size() || !cards.get(hovered).untold || cards.get(hovered).tooltip != null ? null : cards.get(hovered);
+        if (told == null) Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
+        else Draw.fittedCentered(told.story.get(0), vw / 2f, 22, vw - 16, 1f, Draw.mix(told.color, Draw.TALLOW, .5f));
 
         if (taken >= 0 && closeAt < 0 && age() > waitUntil) taken = -1;
         int over = aim >= 0 && aim < cards.size() ? aim : -1;
@@ -349,8 +364,8 @@ final class GuiChoice extends RiftScreen {
         for (int row = 0; row < (compact ? 2 : 1); row++) if (!cards.isEmpty()) Draw.conduit(pipeLeft, PIPE_Y + row * (cards.get(0).h + 8), pipeWidth, k);
         if (over < 0 || cards.get(over).tooltip == null) return;
         Card c = cards.get(over);
-        if (aim >= 0) tip(c.tooltip, c.color, c.x + c.w / 2, c.plateY + 10);
-        else tip(c.tooltip, c.color);
+        // Beside it, and never on what is being read.
+        tip(c.tooltip, c.color, c.x + c.w / 2 < vw / 2f ? c.x + c.w - 4 : Math.max(-8, c.x - 200), c.y + 6);
     }
 
     private void paintCard(Card c, int index, float pipe, boolean passed) {

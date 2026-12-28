@@ -14,6 +14,7 @@ public final class Unlock {
         SKILLS("Cover shifts", "Any trade may take these skills down in place of its own."),
         GRAFTS("Grafts", "Grafts the city can offer from now on."),
         PROPERTY("Lost property", "Turns up in lockers and shops from now on."),
+        PLACES("Places", "Somewhere to come across on shift. One person in a party who has grown it is enough."),
         HELP("Habits", "A small change to how a shift goes.");
 
         public final String label, text;
@@ -44,7 +45,7 @@ public final class Unlock {
     public final Deed deed;
     /** How much of the deed; for BOSS, whose floor, counted from one. */
     public final int needs;
-    /** Ids of grafts or relics, or names of weapons or trades, by kind. */
+    /** Ids of grafts or relics, or names of weapons, trades or places, by kind. */
     public final List<String> holds;
 
     Unlock(Kind kind, String id, String label, int cost, Deed deed, int needs, String text, String... holds) {

@@ -3,10 +3,12 @@ package com.riftfall.client;
 import com.riftfall.core.Ability;
 import com.riftfall.core.Pact;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Scaling;
 import com.riftfall.core.Tally;
 import com.riftfall.core.Unlock;
 import com.riftfall.core.Unlocks;
 import com.riftfall.core.WeaponType;
+import com.riftfall.entity.MobKind;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -35,6 +37,12 @@ final class Menu extends Tally {
         }
     }
 
+    private static final String[] BOSSES = new String[Scaling.STORY_FLOORS];
+
+    static {
+        for (int i = 0; i < BOSSES.length; i++) BOSSES[i] = boss(i);
+    }
+
     /** Null until the first one arrives, and again after leaving the world. */
     static Menu now;
 
@@ -52,7 +60,8 @@ final class Menu extends Tally {
         }
     }
 
-    final int bronze, unlocked;
+    /** refund is what came back for upgrades there no longer are, until that has been said. */
+    final int bronze, unlocked, refund;
     final int[] pacts;
     /** Ids of what has been grown. */
     final Set<String> grown;
@@ -70,6 +79,7 @@ final class Menu extends Tally {
     Menu(NBTTagCompound t) {
         bronze = t.getInteger("shards");
         unlocked = t.getInteger("unlocked");
+        refund = t.getInteger("refund");
         maxHeat = t.getInteger("maxHeat");
         runs = t.getInteger("runs");
         wins = t.getInteger("wins");
@@ -141,8 +151,45 @@ final class Menu extends Tally {
 
     /** Whether there is anything on the Seedling that could be grown right now. */
     boolean ripe() {
-        for (Unlock u : Unlocks.all()) if (!grown.contains(u.id) && u.cost <= bronze && u.ready(this)) return true;
+        for (Unlock u : Unlocks.all()) if (ripe(u)) return true;
         return false;
+    }
+
+    boolean ripe(Unlock u) {
+        return !grown.contains(u.id) && u.cost <= bronze && u.ready(this);
+    }
+
+    /** How many could be grown one at a time, with what there is. */
+    int ripeCount() {
+        int n = 0;
+        for (Unlock u : Unlocks.all()) if (ripe(u)) n++;
+        return n;
+    }
+
+    /** What to save for: what they chose, or else the cheapest that only wants seeds, or else whatever is nearest to being possible. Null when all of it is grown. */
+    Unlock goal() {
+        Unlock u = Unlocks.get(Settings.goal), best = null;
+        if (u != null && !grown.contains(u.id)) return u;
+        float near = Float.MAX_VALUE;
+        for (Unlock x : Unlocks.all()) {
+            if (grown.contains(x.id)) continue;
+            float far = x.ready(this) ? x.cost : 1000 + 1000 * (1 - (float) x.progress(this) / x.needs) + x.cost;
+            if (far >= near) continue;
+            near = far;
+            best = x;
+        }
+        return best;
+    }
+
+    /** What has to be done before this can be grown: "Reach floor 4". Empty if nothing. */
+    static String deed(Unlock u) {
+        return u.deed(BOSSES);
+    }
+
+    /** What to call a boss in the middle of a sentence. */
+    static String boss(int floor) {
+        String s = MobKind.bossOf(floor).label.split(",")[0];
+        return s.startsWith("The ") ? "the " + s.substring(4) : s;
     }
 
     /** How far on the Seedling is, 0 to 4. */

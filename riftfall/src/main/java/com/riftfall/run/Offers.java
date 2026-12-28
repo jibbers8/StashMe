@@ -16,7 +16,10 @@ import com.riftfall.core.Scaling;
 import com.riftfall.core.Stat;
 import com.riftfall.core.Synergy;
 import com.riftfall.core.Tag;
+import com.riftfall.core.Unlock;
+import com.riftfall.core.Unlocks;
 import com.riftfall.core.Weapon;
+import com.riftfall.core.WeaponType;
 import com.riftfall.core.Words;
 import com.riftfall.item.ItemRiftWeapon;
 
@@ -43,6 +46,16 @@ final class Offers {
             this.weapon = weapon;
             this.price = price;
         }
+    }
+
+    /** What one Meter has in this visit to the floor. */
+    static final class Shelf {
+        List<Stock> stock;
+        /** One carton a visit, whatever else is asked for. */
+        Stock juice;
+        /** How often it has been asked for something else. Each time costs twice the last. */
+        int asked;
+        boolean fed;
     }
 
     private Offers() {}
@@ -82,21 +95,83 @@ final class Offers {
                 : "About " + Math.round(Words.perSecond(now)) + (Words.perSecond(w) < Words.perSecond(now) ? "<" : ">") + Math.round(Words.perSecond(w)) + " damage a second, " + w.type.tempo().toLowerCase();
         Choice.Card x = c.card(w.fullName(), w.rarity.color, a).tag(w.rarity.label + " weapon").icon(ItemRiftWeapon.stack(w)).line(damage).line(w.type.trait);
         x.swap = "Replaces your " + now.fullName();
-        for (Affix f : w.affixes) x.line(f.stat.format(f.amount));
+        for (Affix f : w.affixes) x.line(f.describe());
         return x;
+    }
+
+    // ---- what has to be shown
+
+    /**
+     * What this offer shows if it can: a hybrid the build has just grown into, or something from a pack grown on the Seedling
+     * since the last shift. patron is null for any, and grafts is false for lost property.
+     */
+    private static String[] due(RunPlayer p, Patron patron, boolean grafts) {
+        List<String> l = new ArrayList<String>();
+        if (grafts) for (Boon b : Boons.crossed(p.build, patron)) if (!p.crossed.contains(b.id)) l.add(b.id);
+        for (String id : p.fresh) if (Unlocks.get(id).kind == (grafts ? Unlock.Kind.GRAFTS : Unlock.Kind.PROPERTY)) l.addAll(Unlocks.get(id).holds);
+        return l.toArray(new String[l.size()]);
+    }
+
+    /** One look at one thing out of a new pack is enough. */
+    private static void shown(RunPlayer p, List<String> ids) {
+        for (java.util.Iterator<String> it = p.fresh.iterator(); it.hasNext(); )
+            if (!java.util.Collections.disjoint(Unlocks.get(it.next()).holds, ids)) it.remove();
+    }
+
+    private static List<Relic> relics(RunPlayer p, int count, float luck, Rarity min) {
+        List<Relic> found = Relics.offer(p.rand, p.build, count, luck, min, due(p, null, false));
+        List<String> ids = new ArrayList<String>();
+        for (Relic r : found) ids.add(r.id);
+        shown(p, ids);
+        return found;
+    }
+
+    private static Weapon weapon(RunPlayer p, int floor, float luck) {
+        Weapon w = Weapon.drop(p.rand, p.build, floor, luck);
+        for (String id : p.fresh)
+            if (Unlocks.get(id).kind == Unlock.Kind.TOOL) {
+                shown(p, Unlocks.get(id).holds);
+                return Weapon.roll(p.rand, WeaponType.valueOf(Unlocks.get(id).holds.get(0)), w.rarity, w.level);
+            }
+        return w;
+    }
+
+    /** The graft of this system that did most to bring a hybrid about. */
+    private static String parent(RunPlayer p, Boon hybrid, Patron of) {
+        String any = "";
+        for (String id : p.build.boons().keySet()) {
+            Boon b = Boons.get(id);
+            if (b.isDuo() || b.patron != of) continue;
+            boolean feeds = java.util.Arrays.asList(hybrid.parts()).contains(id);
+            for (Tag t : hybrid.wants()) feeds |= b.gives().contains(t);
+            if (feeds) return b.name;
+            if (any.isEmpty()) any = b.name;
+        }
+        return any.isEmpty() ? of.godName : any;
     }
 
     // ---- earned rewards
 
     static Choice pending(final RunPlayer p, final RunPlayer.Pending x) {
-        boolean boon = x.type.equals("boon") || x.type.equals("greatboon");
+        boolean boon = x.type.equals("boon") || x.type.equals("greatboon") || x.type.equals("greeting");
         float luck = p.build.stat(Stat.LUCK) + (x.type.equals("greatboon") ? 3 : 0);
         if (x.options == null) {
             x.options = new ArrayList<String>();
-            if (boon) for (Boon b : Boons.offer(p.rand, p.build, x.patron, 3, luck)) x.options.add(b.id);
-            else {
+            if (boon) {
+                List<Boon> l = Boons.offer(p.rand, p.build, x.patron, x.type.equals("greeting") ? 4 : 3, luck, due(p, x.patron, true));
+                java.util.Collections.shuffle(l, p.rand);
+                for (Boon b : l) if (!b.isDuo()) x.options.add(b.id);
+                // There is never more than one, and it stands between the others.
+                for (Boon b : l)
+                    if (b.isDuo()) {
+                        x.options.add(x.options.size() / 2, b.id);
+                        p.crossed.add(b.id);
+                    }
+                shown(p, x.options);
+            } else {
                 Rarity min = x.type.equals("bossrelic") ? Rarity.EPIC : x.type.equals("relic") ? Rarity.RARE : Rarity.COMMON;
-                for (Relic r : Relics.offer(p.rand, p.build, 3, luck, min)) x.options.add(r.id);
+                for (Relic r : relics(p, 3, luck, min)) x.options.add(r.id);
+                java.util.Collections.shuffle(x.options, p.rand);
             }
         }
         if (!anythingLeft(p, x, boon)) {
@@ -108,7 +183,10 @@ final class Offers {
             return pending(p, x);
         }
         final Choice c;
-        if (boon) c = new Choice(x.patron == null ? "Choose a graft" : x.patron.godName + ", " + x.patron.epithet,
+        Boon hybrid = null;
+        if (boon) for (String id : x.options) if (Boons.get(id) != null && Boons.get(id).isDuo() && Boons.eligible(Boons.get(id), p.build)) hybrid = Boons.get(id);
+        if (hybrid != null) c = new Choice("Something has crossed", parent(p, hybrid, hybrid.patron) + " and " + parent(p, hybrid, hybrid.patron2) + " have taken to each other", Rarity.DUO.color);
+        else if (boon) c = new Choice(x.patron == null ? "Choose a graft" : x.patron.godName + ", " + x.patron.epithet,
                 x.patron == null ? City.cuttings(p.run.floor()) : "\"" + x.patron.quote + "\"", x.patron == null ? LEAF : x.patron.color);
         else c = new Choice(x.type.equals("heirloom") ? "Heirloom Variety" : "Lost Property", x.type.equals("heirloom") ? "Take one down with you" : "Take one. Nobody is coming back for it.", RewardType.RELIC.color);
         c.shut = "Later";
@@ -121,7 +199,7 @@ final class Offers {
                     public void run() {
                         p.pending.remove(x);
                         p.gainBoon(id);
-                        next(p);
+                        soon(p);
                     }
                 });
             } else {
@@ -132,7 +210,7 @@ final class Offers {
                     public void run() {
                         p.pending.remove(x);
                         p.gainRelic(id);
-                        next(p);
+                        soon(p);
                     }
                 });
             }
@@ -165,6 +243,19 @@ final class Offers {
         return false;
     }
 
+    /** The next one, once the last has been cut off and has had time to fall. */
+    private static void soon(final RunPlayer p) {
+        p.moreAt = p.run.time + 15;
+        p.run.later(15, new Runnable() {
+            @Override
+            public void run() {
+                if (!p.present() || p.choice != null || p.downed) return;
+                next(p);
+                p.bloom();
+            }
+        });
+    }
+
     /** Shows the oldest reward still waiting. One that has nothing to offer is paid out on the spot. */
     static void next(RunPlayer p) {
         while (!p.pending.isEmpty()) {
@@ -183,23 +274,29 @@ final class Offers {
     // ---- the Meter
 
     static Choice shop(final RunPlayer p, final Room room) {
-        List<Stock> stock = p.stock.get(room.index);
-        if (stock == null) {
-            stock = new ArrayList<Stock>();
+        Shelf at = p.shelves.get(room.index);
+        if (at == null) p.shelves.put(room.index, at = new Shelf());
+        final Shelf shelf = at;
+        if (shelf.stock == null) {
+            List<Stock> stock = shelf.stock = new ArrayList<Stock>();
             float luck = p.build.stat(Stat.LUCK);
             // A relic every other time. Otherwise there is something to feed a weapon.
-            List<Relic> found = p.rand.nextBoolean() ? Relics.offer(p.rand, p.build, 1, luck, Rarity.COMMON) : new ArrayList<Relic>();
+            List<Relic> found = p.rand.nextBoolean() ? relics(p, 1, luck, Rarity.COMMON) : new ArrayList<Relic>();
             for (Relic r : found) stock.add(new Stock("relic", r.id, null, price(p, 80 + 45 * r.rarity.ordinal())));
             if (found.isEmpty()) stock.add(new Stock("whetstone", null, null, price(p, 40 + 12 * p.build.weapon().level)));
             for (Boon b : Boons.offer(p.rand, p.build, null, 2, luck)) stock.add(new Stock("boon", b.id, null, price(p, 60 + 35 * Math.min(b.rarity.ordinal(), 3))));
-            Weapon w = Weapon.drop(p.rand, p.build, p.run.floor() + 1, luck + .5f);
-            stock.add(new Stock("weapon", null, w, price(p, 60 + 35 * w.rarity.ordinal() + 8 * w.level)));
-            stock.add(new Stock("heal", null, null, price(p, 35 + p.run.floor() * 4)));
-            p.stock.put(room.index, stock);
+            Weapon w = weapon(p, p.run.floor() + 1, luck + .5f);
+            stock.add(new Stock("weapon", null, w, price(p, 60 + 35 * w.rarity.ordinal())));
+            int dear = p.run.pacts[Pact.USURY.ordinal()];
+            for (int i = 0; i < dear; i++) stock.remove(p.rand.nextInt(stock.size()));
+            if (dear == 0 && shelf.juice == null) shelf.juice = new Stock("heal", null, null, price(p, 35 + p.run.floor() * 4));
+            if (shelf.juice != null) stock.add(shelf.juice);
         }
-        Choice c = new Choice("The Meter", "You have " + p.gold + " credit", RoomType.SHOP.color);
+        Choice c = new Choice(RoomType.SHOP.label, "You have " + p.gold + " credit", RoomType.SHOP.color);
         c.shut = "Done";
-        for (final Stock s : stock) {
+        for (final Stock s : shelf.stock) {
+            // Feeding what is in the hand does not leave what is on the shelf behind.
+            if (s.weapon != null) s.weapon.level = Math.max(s.weapon.level, s.sold ? 0 : p.build.weapon().level);
             Runnable buy = new Runnable() {
                 @Override
                 public void run() {
@@ -213,7 +310,7 @@ final class Offers {
                         p.build.weapon().level++;
                         p.setWeapon(p.build.weapon());
                     } else p.healPercent(.4f);
-                    p.run.world().playSoundAtEntity(p.entity(), "random.levelup", .5f, 1.6f);
+                    Cue.BOUGHT.on(p.entity());
                     p.open(shop(p, room));
                 }
             };
@@ -231,28 +328,84 @@ final class Offers {
             if (s.sold || owned) card.cost(s.sold ? "Sold" : "Owned", false);
             else card.cost(s.price + PRICE, p.gold >= s.price);
         }
+        final int feed = price(p, 70 + 15 * p.run.floor()), other = price(p, 25 + 10 * p.run.floor()) << Math.min(12, shelf.asked);
+        c.card("Feed a Graft", LEAF, new Runnable() {
+            @Override
+            public void run() {
+                p.open(feed(p, room, shelf, feed, 0));
+            }
+        }).icon("choice/listen").line("Raise one graft by a level. You choose which.").cost(shelf.fed ? "Fed" : feed + PRICE, !shelf.fed && p.gold >= feed).enabled(!hungry(p).isEmpty());
+        c.foot("Other stock", GOLD, new Runnable() {
+            @Override
+            public void run() {
+                if (p.gold < other) return;
+                p.gold -= other;
+                shelf.asked++;
+                shelf.stock = null;
+                p.run.world().playSoundAtEntity(p.entity(), "random.orb", .5f, .8f);
+                p.open(shop(p, room));
+            }
+        }).line("Everything on the shelves is changed for something else. Asking again costs twice as much.").cost(other + PRICE, p.gold >= other);
+        return c;
+    }
+
+    /** Grafts that have a level left in them, oldest first. */
+    private static List<String> hungry(RunPlayer p) {
+        List<String> up = new ArrayList<String>();
+        for (String id : p.build.boons().keySet()) if (p.build.level(id) < Boons.get(id).maxLevel) up.add(id);
+        return up;
+    }
+
+    private static Choice feed(final RunPlayer p, final Room room, final Shelf shelf, final int price, final int from) {
+        final int page = 6;
+        final List<String> up = hungry(p);
+        Choice c = new Choice("Feed a Graft", "Whichever you point at", LEAF);
+        for (final String id : up.subList(from, Math.min(up.size(), from + page)))
+            boonCard(c, p, Boons.get(id), new Runnable() {
+                @Override
+                public void run() {
+                    if (shelf.fed || p.gold < price) return;
+                    p.gold -= price;
+                    shelf.fed = true;
+                    p.gainBoon(id);
+                    p.run.world().playSoundAtEntity(p.entity(), "random.levelup", .5f, 1.6f);
+                    p.open(shop(p, room));
+                }
+            });
+        if (up.size() > page)
+            c.foot("The others", LEAF, new Runnable() {
+                @Override
+                public void run() {
+                    p.open(feed(p, room, shelf, price, from + page < up.size() ? from + page : 0));
+                }
+            });
+        c.foot("Back", PLAIN, new Runnable() {
+            @Override
+            public void run() {
+                p.open(shop(p, room));
+            }
+        });
         return c;
     }
 
     private static int price(RunPlayer p, float base) {
-        float f = base * (1 + .35f * p.run.pacts[Pact.USURY.ordinal()]) * (p.build.has("merchants_seal") ? .7f : 1);
-        return Math.round(f);
+        return Math.round(base * (p.build.has("merchants_seal") ? .7f : 1));
     }
 
     // ---- the drinking fountain
 
     static Choice rest(final RunPlayer p, final Room room) {
         Choice c = new Choice("Drinking Fountain", City.say(p.run.floor(), p.name, "One thing each. Other people are thirsty.", "One thing each. We are thirsty too."), RoomType.REST.color);
+        boolean dry = p.run.pacts[Pact.AUSTERITY.ordinal()] > 0;
         c.card("Drink", HEAL, new Runnable() {
             @Override
             public void run() {
                 p.claimed.add(room.index);
                 p.healPercent(.45f);
             }
-        }).icon("choice/wash").line("Restore 45% of your health.");
+        }).icon("choice/wash").line(dry ? "Not a drop. Somebody complained." : "Restore 45% of your health.").enabled(!dry);
 
-        final List<String> up = new ArrayList<String>();
-        for (String id : p.build.boons().keySet()) if (p.build.level(id) < Boons.get(id).maxLevel) up.add(id);
+        final List<String> up = hungry(p);
         c.card("Water a Graft", LEAF, new Runnable() {
             @Override
             public void run() {
@@ -279,25 +432,28 @@ final class Offers {
 
     static Choice forge(final RunPlayer p, final Room room) {
         final Weapon w = p.build.weapon();
-        final boolean free = !p.claimed.contains(room.index);
-        final int temper = free ? 0 : price(p, 35 + 15 * w.level), reforge = price(p, 40), ascend = price(p, 80 + 60 * w.rarity.ordinal());
+        // One level is on the house, and one more can be paid for. The room's own number stands for the first, its complement for the second.
+        final int paid = ~room.index;
+        final boolean free = !p.claimed.contains(room.index), full = p.claimed.contains(paid);
+        final int temper = free ? 0 : price(p, 35 + 20 * w.level), reforge = price(p, 40), ascend = price(p, 80 + 60 * w.rarity.ordinal());
         final Rarity next = Rarity.values()[Math.min(Rarity.LEGENDARY.ordinal(), w.rarity.ordinal() + 1)];
         Choice c = new Choice("The Repair Stand", w.fullName() + "  -  " + p.gold + " credit", STEEL);
         c.shut = "Done";
         c.card("Let It Lick", STEEL, new Runnable() {
             @Override
             public void run() {
-                p.claimed.add(room.index);
+                p.claimed.add(free ? room.index : paid);
                 p.gold -= temper;
                 w.level++;
                 forged(p, room, w);
             }
-        }).icon("choice/harden").line(better(w, 1, w.rarity) + " damage. One weapon level.").cost(free ? "Free once" : temper + PRICE, p.gold >= temper);
+        }).icon("choice/harden").line(full ? "It is full." : better(w, 1, w.rarity) + " damage. One weapon level.").cost(full ? "" : free ? "Free once" : temper + PRICE, !full && p.gold >= temper);
         c.card("Let It Chew", LEAF, new Runnable() {
             @Override
             public void run() {
                 p.gold -= reforge;
-                w.affixes = Affix.roll(p.rand, Weapon.affixCount(w.rarity));
+                w.affixes.clear();
+                Affix.fill(p.rand, w);
                 forged(p, room, w);
             }
         }).icon("choice/melt").line(w.affixes.isEmpty() ? "It has no properties to lose." : "Trade " + properties(w) + " for others.").cost(reforge + PRICE, p.gold >= reforge).enabled(!w.affixes.isEmpty());
@@ -306,8 +462,7 @@ final class Offers {
             public void run() {
                 p.gold -= ascend;
                 w.rarity = Rarity.values()[w.rarity.ordinal() + 1];
-                for (Affix a : Affix.roll(p.rand, Affix.values().length))
-                    if (w.affixes.size() < Weapon.affixCount(w.rarity) && !w.affixes.contains(a)) w.affixes.add(a);
+                Affix.fill(p.rand, w);
                 forged(p, room, w);
             }
         }).icon("choice/recast").line(w.rarity == Rarity.LEGENDARY ? "It cannot be made any better." : w.rarity.label + ">" + next.label + ": " + better(w, 0, next) + " damage, and another property.").cost(ascend + PRICE, p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
@@ -320,13 +475,13 @@ final class Offers {
 
     private static String properties(Weapon w) {
         StringBuilder b = new StringBuilder();
-        for (Affix a : w.affixes) b.append(b.length() == 0 ? "" : ", ").append(a.stat.format(a.amount));
+        for (Affix a : w.affixes) b.append(b.length() == 0 ? "" : ", ").append(a.acts() ? a.describe().toLowerCase().charAt(0) + a.describe().substring(1) : a.describe());
         return b.toString();
     }
 
     private static void forged(RunPlayer p, Room room, Weapon w) {
         p.setWeapon(w);
-        p.run.world().playSoundAtEntity(p.entity(), "random.anvil_use", .7f, 1.1f);
+        Cue.FORGED.on(p.entity());
         p.open(forge(p, room));
     }
 
@@ -335,7 +490,7 @@ final class Offers {
     static Choice cache(final RunPlayer p, final Room room) {
         boolean secret = room.type == RoomType.SECRET;
         Choice c = new Choice(secret ? "The Staff Room" : RoomType.TREASURE.label, secret ? City.say(p.run.floor(), p.name, "Take one thing, before somebody minds", "Take one. You work here now, %s.") : "Take one", secret ? RoomType.SECRET.color : RoomType.TREASURE.color);
-        List<Relic> relics = secret || room.relic ? Relics.offer(p.rand, p.build, 2, p.build.stat(Stat.LUCK), secret ? Rarity.EPIC : Rarity.RARE) : new ArrayList<Relic>();
+        List<Relic> relics = secret || room.relic ? relics(p, 2, p.build.stat(Stat.LUCK), secret ? Rarity.EPIC : Rarity.RARE) : new ArrayList<Relic>();
         for (final Relic r : relics)
             relicCard(c, p, r, new Runnable() {
                 @Override
@@ -353,8 +508,7 @@ final class Offers {
                     p.gold += purse;
                 }
             }).icon("choice/change").line("Gain " + purse + " credit. Found down the back of somebody.");
-            final List<String> up = new ArrayList<String>();
-            for (String id : p.build.boons().keySet()) if (p.build.level(id) < Boons.get(id).maxLevel) up.add(id);
+            final List<String> up = hungry(p);
             if (!up.isEmpty()) {
                 java.util.Collections.sort(up);
                 // The same one however often the door is opened.
@@ -368,7 +522,7 @@ final class Offers {
                 }).icon("choice/lamp").line("Raise " + Boons.get(id).name + " to level " + (p.build.level(id) + 1) + ".");
             }
         }
-        final Weapon w = Weapon.drop(p.rand, p.build, p.run.floor() + (secret ? 5 : 2), p.build.stat(Stat.LUCK) + 1);
+        final Weapon w = weapon(p, p.run.floor() + (secret ? 5 : 2), p.build.stat(Stat.LUCK) + 1);
         weaponCard(c, p, w, new Runnable() {
             @Override
             public void run() {
@@ -384,8 +538,8 @@ final class Offers {
     static Choice portal(final RunPlayer p) {
         final Run run = p.run;
         boolean won = run.floor() == Scaling.STORY_FLOORS - 1;
-        int keep = Scaling.shards(run.roomsCleared, run.elites, run.bosses, run.heat(), run.victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.EXTRACTED);
-        int die = Scaling.shards(run.roomsCleared, run.elites, run.bosses, run.heat(), Scaling.Outcome.DEATH);
+        int keep = Run.seeds(run.roomsCleared, run.elites, run.bosses, run.heat(), run.victorious ? Scaling.Outcome.VICTORY : Scaling.Outcome.EXTRACTED);
+        int die = Run.seeds(run.roomsCleared, run.elites, run.bosses, run.heat(), Scaling.Outcome.DEATH);
         Choice c = new Choice(won ? "There are more stairs" : "The stairs go on", run.everyone().size() > 1 ? "You decide for the whole party" : "Down, or home?", RoomType.EXIT.color);
         c.card(won ? "Keep Going" : "Go Down", DANGER, new Runnable() {
             @Override
@@ -408,7 +562,7 @@ final class Offers {
     static Choice mystery(final RunPlayer p, final Room room) {
         final Run run = p.run;
         final int f = run.floor();
-        switch (room.variant) {
+        switch (room.event) {
             case 0: {
                 Choice c = new Choice("Donation Point", City.say(f, p.name, "Give what you can. Every part helps.", "Give what you can, %s. We have already weighed you."), DANGER);
                 once(c, p, room, "A Little off the Top", DANGER, new Runnable() {
@@ -451,7 +605,7 @@ final class Offers {
                 once(c, p, room, "Take Their Tool", STEEL, new Runnable() {
                     @Override
                     public void run() {
-                        final Weapon w = Weapon.drop(p.rand, p.build, run.floor() + 4, 1.5f);
+                        final Weapon w = weapon(p, run.floor() + 4, 1.5f);
                         Choice d = new Choice("The Last Shift", "They had better ones back then", w.rarity.color);
                         weaponCard(d, p, w, new Runnable() {
                             @Override
@@ -490,7 +644,8 @@ final class Offers {
             case 5: {
                 Choice c = new Choice("Please Hold", City.say(f, p.name, "Three departments are free to take your call.", "Three departments have been trying to reach you, %s."), LIGHT);
                 List<Patron> all = new ArrayList<Patron>(java.util.Arrays.asList(Patron.values()));
-                java.util.Collections.shuffle(all, p.rand);
+                // The same three however often it is picked up.
+                java.util.Collections.shuffle(all, new java.util.Random(room.decorSeed + p.build.cls.ordinal()));
                 for (final Patron x : all.subList(0, 3))
                     once(c, p, room, x.godName, x.color, new Runnable() {
                         @Override

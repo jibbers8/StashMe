@@ -45,13 +45,16 @@ public final class Keys {
         for (int i = 0; i < SKILLS.length; i++)
             if (pressed(SKILLS[i]) && !s.downed) {
                 if (i < 2 && ClientState.cooldown(i) > 2 || i == 2 && s.ult < 1) Hud.deny(i);
+                else Feel.cast(mc, i, s.skills[i]);
                 NBTTagCompound t = new NBTTagCompound();
                 t.setInteger("slot", i);
                 Net.toServer(Net.SKILL, t);
             }
         if (pressed(DASH) && !s.downed) {
             NBTTagCompound t = new NBTTagCompound();
-            t.setFloat("dir", direction(mc.thePlayer.movementInput));
+            float dir = direction(mc.thePlayer.movementInput);
+            t.setFloat("dir", dir);
+            if (s.dash > 0) Feel.dash(mc, dir);
             Net.toServer(Net.DASH, t);
         }
         if (pressed(REWARDS) && s.pending > 0) Net.toServer(Net.PENDING, new NBTTagCompound());

@@ -1,7 +1,9 @@
 package com.riftfall.client.weapon;
 
 import com.riftfall.client.ClientState;
+import com.riftfall.core.Ability;
 import com.riftfall.core.Blow;
+import com.riftfall.core.Relic;
 import com.riftfall.core.WeaponType;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.run.Arms;
@@ -47,6 +49,17 @@ final class Hands {
     private float shownRamp;
     /** Drawn on the weapon: how full its vein is, how wide its eye, and how hard its leaves are dragged about. */
     private float fill, fillWas, stare, stareWas, whip, whipWas, lastAz, lastEl;
+    /** The skill being shown over whatever else they are doing, when it began, and when a swing took over from it. */
+    private Casts cast;
+    private Ability casting;
+    private float castAt, yielded;
+    private final Pose castFrom = new Pose(), castFromLeft = new Pose(), over = new Pose(), free = new Pose();
+    /** Something has just taken root: in what colour, and what is being held up to be looked at. */
+    int graftColor;
+    Relic shown;
+    private float graftAt = -100;
+    /** Overgrown with it, and wide awake. */
+    boolean furious;
     /** The most any enemy still hums, from this player's blows. */
     int hummed, hummedFor;
 
@@ -126,7 +139,7 @@ final class Hands {
         float to = filling();
         fill += (to - fill) * (to > fill ? .45f : .2f);
         if (stare > 0) stare = Math.max(0, stare - (stare > .9f ? .012f : .06f));
-        if (holding() || hum() > .3f) stare = Math.max(stare, .7f);
+        if (holding() || hum() > .3f || furious) stare = Math.max(stare, .7f);
         if (hummedFor > 0 && --hummedFor == 0) hummed = 0;
         pose();
         float az = now.v[3] + now.v[6], el = now.v[4], d = Math.max(-60, Math.min(60, az - lastAz)) + Math.max(-60, Math.min(60, el - lastEl));
@@ -139,6 +152,7 @@ final class Hands {
     /** What the vein shows: whatever the weapon is holding, and failing that how far along its chain it is. */
     private float filling() {
         if (type == null) return 0;
+        if (grafting() >= 0) return Math.min(1, grafting() * 1.2f);
         switch (type) {
             case CINDER_STAFF: return out > 0 ? 0 : heat;
             case STARWAND: return stars / 5f;
@@ -186,10 +200,15 @@ final class Hands {
     }
 
     void play(WeaponType t, int m, int length, int hit, boolean rang) {
+        if (cast != null && !cast.heavy && yielded < 0 && m != Arms.DROP) yielded = ClientState.now();
         pose();
         from.set(now);
         fromLeft.set(left);
         boolean fresh = type != t;
+        if (fresh) {
+            cast = null;
+            casting = null;
+        }
         type = t;
         sampledAt = Float.NaN;
         if (m == Arms.DROP) {
@@ -235,6 +254,117 @@ final class Hands {
         return move == Arms.SECOND && type != null && type.secondHolds();
     }
 
+    // ---- skills
+
+    /** The hands go up for a skill at once. The server says so too, for everybody else, and for ours if we did not see it coming. */
+    void cast(Ability a) {
+        float t = ClientState.now();
+        if (type == null || casting == a && t - castAt < 20) return;
+        pose();
+        Casts c = Casts.of(a);
+        castFrom.set(now);
+        castFromLeft.set(left);
+        if (Look.of(type).leftHanded()) castFrom.mirror();
+        casting = a;
+        cast = c;
+        castAt = t;
+        yielded = -1;
+        sampledAt = Float.NaN;
+        Moves.Track k = track(c, "");
+        if (k == null) return;
+        castFrom.unwind(k.pose[0]);
+        castFromLeft.unwind(k.pose[0]);
+    }
+
+    /** It has landed, whatever we thought. Arms that are still on the way get there now. */
+    void land(Ability a) {
+        if (cast == null || casting != a) return;
+        float t = ClientState.now() - castAt;
+        if (t < cast.hit - .6f) castAt -= cast.hit - .6f - t;
+    }
+
+    private Moves.Track track(Casts c, String hand) {
+        if (c == Casts.LOOSE && type == WeaponType.GALEBOW && hand.isEmpty()) return Moves.track(type, "0");
+        return Moves.skill(c.name() + hand);
+    }
+
+    /** Lays the skill over the pose. */
+    private void overlay(float at, Pose right, Pose leftOut) {
+        float gone = at - cast.end, f = gone <= 0 ? 1 : 1 - Math.min(1, gone / 7);
+        if (yielded >= 0) f *= Math.max(0, 1 - (ClientState.now() - yielded) / 2);
+        f *= f * (3 - 2 * f);
+        if (f <= 0) return;
+        Moves.Track k = track(cast, "");
+        if (k == null) return;
+        boolean lefty = Look.of(type).leftHanded(), own = lefty && cast == Casts.LOOSE;
+        if (own) castFrom.mirror();
+        lay(k, at, castFrom, f, right, lefty && !own);
+        if (own) castFrom.mirror();
+        if (type == WeaponType.TWIN_FANGS) {
+            Moves.Track l = track(cast, " free");
+            lay(l == null ? k : l, at, castFromLeft, f, leftOut, false);
+        }
+    }
+
+    private void lay(Moves.Track k, float at, Pose begin, float f, Pose o, boolean mirrored) {
+        k.sample(at, begin, over);
+        if (cast == Casts.WHIRL) over.v[6] = -36 * Math.max(0, Math.min(cast.end, at) - 1);
+        else if (cast == Casts.CLENCH) {
+            // Shaking with it.
+            over.v[0] += .012f * Pose.sin(at * 5.3f);
+            over.v[3] += 2.5f * Pose.sin(at * 6.1f);
+        }
+        if (mirrored) over.mirror();
+        if (f < 1) over.unwind(o);
+        o.blend(o, over, f);
+    }
+
+    /**
+     * An empty hand on its way out to do something, or the other one off a long haft. Gives how far out it is, 0 for not at all, with the
+     * place it is at in o, on the side away from the weapon.
+     */
+    float free(Pose o) {
+        Moves.Track k = null;
+        float at = 0;
+        if (cast != null && yielded < 0 && type != WeaponType.TWIN_FANGS) {
+            k = track(cast, " free");
+            at = ClientState.now() - castAt;
+        }
+        if (k == null && shown != null) {
+            k = Moves.skill("SHOW free");
+            at = ClientState.now() - graftAt;
+        }
+        if (k == null || at < 0 || at >= k.end()) return 0;
+        k.sample(at, AWAY, free);
+        o.set(free);
+        if (!Look.of(type).leftHanded()) o.mirror();
+        return Math.min(1, Math.min(at / 1.5f, (k.end() - at) / 3));
+    }
+
+    private static final Pose AWAY = new Pose();
+
+    static {
+        AWAY.v[0] = .42f;
+        AWAY.v[1] = -1.15f;
+        AWAY.v[2] = -.6f;
+        AWAY.v[4] = 60;
+    }
+
+    // ---- grafts
+
+    void graft(int color, Relic r) {
+        graftColor = color;
+        shown = r;
+        graftAt = ClientState.now();
+        startle();
+    }
+
+    /** 0 to 1 while a new graft climbs the weapon, or below 0. */
+    float grafting() {
+        float t = (ClientState.now() - graftAt) / 18;
+        return t < 0 || t > 1.4f ? -1 : t;
+    }
+
     void freeze(float ticks) {
         frozenUntil = Math.max(frozenUntil, ClientState.now() + ticks);
     }
@@ -275,6 +405,25 @@ final class Hands {
             else clock = Math.min(due, clock + d * (clock < due - .02f ? 1.7f : 1));
         }
         sample(clock, now, left);
+        if (cast != null) {
+            overlay(t - castAt, now, left);
+            if (t - castAt > cast.end + 7 || yielded >= 0 && t - yielded > 2) {
+                cast = null;
+                casting = null;
+            }
+        }
+        float g = grafting();
+        if (g >= 0) {
+            // Held up, and turned to the light.
+            float s = Pose.sin(Math.min(1, g / 1.2f) * (float) Math.PI), turn = Look.of(type == null ? WeaponType.OATHBLADE : type).leftHanded() ? -1 : 1;
+            for (int i = 0; i < 2; i++) {
+                Pose p = i == 0 ? now : left;
+                p.v[1] += .15f * s;
+                p.v[0] -= .10f * s * turn;
+                p.v[4] += 12 * s;
+                p.v[5] += 64 * s * turn;
+            }
+        } else if (shown != null && t - graftAt > 26) shown = null;
     }
 
     /** The pose at some moment of the current move, for trails as well as for now. */
@@ -313,6 +462,7 @@ final class Hands {
 
     /** 1 when the hands have nothing to do. */
     float rested() {
+        if (cast != null || grafting() >= 0) return 0;
         float f = move < 0 ? age() / 5 : holding() ? 0 : (clock - length - LINGER) / SETTLE;
         f = Math.max(0, Math.min(1, f));
         return f * f * (3 - 2 * f);
@@ -342,16 +492,43 @@ final class Hands {
 
     /** The pose a little earlier in the same move, or null if it had not begun. */
     Pose earlier(float ticks, boolean leftHand) {
-        float at = clock - ticks;
-        if (move < 0 || at < 0) return null;
-        sample(at, trail, trailLeft);
+        if (sweeping()) {
+            float at = ClientState.now() - castAt - ticks;
+            if (at < 0) return null;
+            sample(clock, trail, trailLeft);
+            overlay(at, trail, trailLeft);
+        } else {
+            float at = clock - ticks;
+            if (move < 0 || at < 0) return null;
+            sample(at, trail, trailLeft);
+        }
         if (!leftHand) return trail;
         trailLeft.mirror();
         return trailLeft;
     }
 
+    /** Whether it is a skill and not a swing that the weapon is moving for. */
+    boolean sweeping() {
+        return cast != null && yielded < 0;
+    }
+
+    boolean whirling() {
+        return cast == Casts.WHIRL;
+    }
+
     /** 0 to 1 while the weapon is really cutting the air. */
     float cutting() {
+        if (cast != null && yielded < 0) {
+            if (!cast.cuts) return 0;
+            float t = ClientState.now() - castAt;
+            if (cast == Casts.WHIRL) return Math.max(0, Math.min(1, Math.min((t - 2) / 3, (cast.end - t) / 4)));
+            if (cast == Casts.BLOSSOM) {
+                float c = (t - 3.6f) % 5;
+                return t < 3.6f || t > 28.6f || c > 4 ? 0 : Math.min(1, Math.min(c * 1.2f, (4 - c) / 2));
+            }
+            t -= cast.hit - 3;
+            return t < 0 || t > 5.5f ? 0 : Math.min(1, Math.min(t * 1.2f, (5.5f - t) / 2));
+        }
         if (move < 0) return 0;
         Blow b = blow();
         float at, end;

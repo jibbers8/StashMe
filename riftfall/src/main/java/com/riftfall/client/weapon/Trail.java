@@ -30,9 +30,9 @@ final class Trail {
         float strength = h.cutting();
         if (strength <= 0) return;
         Blow b = h.blow();
-        boolean line = b != null && b.form == Blow.Form.LINE;
+        boolean skill = h.sweeping(), line = !skill && b != null && b.form == Blow.Form.LINE;
         // A quick weapon leaves a short trail, a turning one a long one.
-        float span = (b != null && b.form == Blow.Form.SPIN ? 5 : line ? 3 : 2.6f) * Math.min(1.3f, h.length() / 14f + .3f);
+        float span = skill ? h.whirling() ? 4 : 3 : (b != null && b.form == Blow.Form.SPIN ? 5 : line ? 3 : 2.6f) * Math.min(1.3f, h.length() / 14f + .3f);
         int c = h.rang || h.riposte ? 0xFFFFFF : k.color;
         int red = c >> 16 & 255, green = c >> 8 & 255, blue = c & 255;
         glow();

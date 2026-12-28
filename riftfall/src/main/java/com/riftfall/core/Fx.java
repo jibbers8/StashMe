@@ -2,7 +2,7 @@ package com.riftfall.core;
 
 /** Show the server asks for and the client draws. Each says what the numbers a and b mean; the rest are place, yaw, ticks and colour. */
 public enum Fx {
-    /** Something struck. a: weight 0 to 1, b: WeaponType ordinal, or -1 for a wall. */
+    /** Something struck. a: weight 0 to 1, b: WeaponType ordinal or SKILLS and an Ability ordinal, with FLAGS times how it went, or -1 for a wall. */
     IMPACT,
     /** A ring running out over the ground. a: radius, b: height of its wall. */
     RING,
@@ -59,5 +59,24 @@ public enum Fx {
     /** Bees in a ruled line to the point bx, by, bz. a: width. */
     BEELINE,
     /** A daisy opening on someone. a: size, b: how far up them. */
-    DAISY
+    DAISY,
+    /** The camera of whoever is near enough jumps. a: degrees, b: how far off it is felt. */
+    JOLT,
+    /** Something has taken root in someone. a: 0 to 4, how rare it is, b: 0, or for a relic its place among all of them counting from 1, so that it can be held up. */
+    GRAFT,
+    /** A boss has had the last of it: everybody's screen goes pale, and everything stops. */
+    FELLED,
+    /** Whatever plays in the background goes quiet. a: how much of it is left. */
+    QUIET,
+    /** A blow met by a raised blade. a: 1 if it was caught, 0 if it was only softened. */
+    GUARD,
+    /** Someone's legs go. a: 1 if there is nobody left to pull them up again. */
+    FALL,
+    /** The floor opens under everybody, and draws them to its middle. */
+    SINK,
+    /** Someone who should be dead is not. */
+    AGAIN;
+
+    /** How a contact went, carried above the lowest FLAGS values of an IMPACT's b. FAR ones never stop the arm. */
+    public static final int CRIT = 1, KILL = 2, TRUE = 4, FAR = 8, SKILLS = 32, FLAGS = 64;
 }

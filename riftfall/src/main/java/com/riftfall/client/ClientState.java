@@ -13,6 +13,7 @@ import com.riftfall.core.RewardType;
 import com.riftfall.core.Room;
 import com.riftfall.core.RoomShape;
 import com.riftfall.core.RoomType;
+import com.riftfall.core.WeaponType;
 import com.riftfall.item.ItemRiftWeapon;
 import com.riftfall.net.Net;
 
@@ -36,6 +37,8 @@ public final class ClientState {
 
     static String titleA = "", titleB = "";
     static int titleColor, titleTick = -1000;
+    /** Out of the way, near the bottom, for when there is something to look at. */
+    static boolean titleLow;
 
     private static int received;
 
@@ -96,14 +99,20 @@ public final class ClientState {
                 WorldFx.number(t);
                 break;
             case Net.TITLE:
-                if (t.getString("a").isEmpty() && t.getInteger("color") == com.riftfall.core.City.VOICE) {
+                if (t.hasKey("grow")) {
+                    Hud.sprout(t.getString("grow"));
+                    break;
+                }
+                if (!t.getBoolean("low") && t.getString("a").isEmpty() && t.getInteger("color") == com.riftfall.core.City.VOICE) {
                     Hud.say(t.getString("b"));
                     break;
                 }
                 titleA = t.getString("a");
                 titleB = t.getString("b");
                 titleColor = t.getInteger("color");
+                titleLow = t.getBoolean("low");
                 titleTick = tick;
+                if (titleA.isEmpty() && titleB.isEmpty()) Hud.hush();
                 break;
             case Net.SUMMARY:
                 mc.displayGuiScreen(new GuiSummary(t));
@@ -381,6 +390,11 @@ public final class ClientState {
                 }
             }
             weapon = w;
+        }
+
+        /** What is in the hand of whoever this is, which after a while is seldom what they came down with. */
+        WeaponType tool() {
+            return weapon == null ? cls.weapon : ((ItemRiftWeapon) weapon.getItem()).type;
         }
     }
 }

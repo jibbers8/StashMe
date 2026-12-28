@@ -1,5 +1,6 @@
 package com.riftfall.run;
 
+import com.riftfall.core.Ability;
 import com.riftfall.core.Blow;
 import com.riftfall.core.Cadence;
 import com.riftfall.core.Fx;
@@ -167,11 +168,24 @@ public final class Arms {
         Show.at(p.run, Fx.BURST, e.posX - Math.sin(r) * .8, e.posY + 1.3, e.posZ + Math.cos(r) * .8).size(.35, 0).color(0x8CF0A8).ticks(16).send();
         Show.ground(p.run, Fx.RING, e.posX, e.posZ).size(2.6, .35).ticks(9).color(0x5FE08A).send();
         p.run.world().playSoundAtEntity(e, "riftfall:parry", 1f, 1f);
+        Show.on(p.run, Fx.GUARD, e).size(1, 0).facing(e.rotationYaw, 0).send();
         p.charge(4);
     }
 
     float softened(DamageSource src) {
-        return guarding(src) ? .35f : 1;
+        if (!guarding(src)) return 1;
+        braced = p.run.time + 2;
+        // Before the game gets round to pushing them, see RunPlayer.
+        p.brace();
+        Show.on(p.run, Fx.GUARD, p.entity()).facing(p.entity().rotationYaw, 0).send();
+        return .35f;
+    }
+
+    private int braced = -1;
+
+    /** Set against something that has just hit the blade. */
+    boolean braced() {
+        return braced >= p.run.time;
     }
 
     /** Skills that take over the hands. */
@@ -264,16 +278,19 @@ public final class Arms {
             run.world().playSoundEffect(cx, e.posY, cz, "riftfall:slam", 1f, b.power > 1.2f ? .8f : 1f);
         }
         int n = 0;
+        p.fx.finishing = type.chain.length > 1 && b == type.chain[type.chain.length - 1]; // hook: Effects
         for (EntityRiftMob m : hit) {
             float d = amount;
             if (type == WeaponType.WORLDSPLITTER && n > 0) d *= .75f;
             if (type == WeaponType.SOUL_SCYTHE) d *= Combat.flat(m, e.posX, e.posZ) - m.width / 2 > 2.3 ? 1.25f : .8f;
-            Combat.weaponHit(run, p, m, d, type.proc());
-            if (n++ < 7) impact(m, b.weight);
+            int went = Combat.weaponHit(run, p, m, d, type.proc()) | (rang ? Fx.TRUE : 0);
+            n++;
+            Contact.on(p, m, b.weight, type.ordinal(), went);
             if (type == WeaponType.STORM_MACE) addHum(m);
             if (type == WeaponType.GRAVEHAMMER && !m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, b.power > 1.2f ? 26 : 14);
             knock(m, m.posX - cx, m.posZ - cz, b.knock, b.lift, fx, fz);
         }
+        p.fx.finishing = false; // hook: Effects
         if (!hit.isEmpty() && p.build.cls == PlayerClass.VANGUARD && ++struck % 4 == 0) cleave(hit, amount);
         if (hit.isEmpty() && !slam) wall(b);
     }
@@ -326,18 +343,6 @@ public final class Arms {
         m.isAirBorne = true;
     }
 
-    private void impact(EntityRiftMob m, float weight) {
-        EntityPlayerMP e = p.entity();
-        double dx = e.posX - m.posX, dz = e.posZ - m.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), k = Math.min(m.width / 2, d);
-        double y = Math.max(m.posY + m.height * .25, Math.min(m.posY + m.height * .85, e.posY + 1.2));
-        impact(m.posX + dx / d * k, y, m.posZ + dz / d * k, weight, type.ordinal());
-    }
-
-    private void impact(double x, double y, double z, float weight, int what) {
-        Show f = Show.at(p.run, Fx.IMPACT, x, y, z).size(weight, what).facing(p.entity().rotationYaw, 0);
-        f.color(p.entity().getEntityId()).send();
-    }
-
     /** Missing everybody and meeting a wall. Also how a bricked-up door is found. */
     private void wall(Blow b) {
         EntityPlayerMP e = p.entity();
@@ -345,7 +350,7 @@ public final class Arms {
         double reach = Math.max(4.5, b.reach);
         MovingObjectPosition h = p.run.world().rayTraceBlocks(from, from.addVector(l.xCoord * reach, l.yCoord * reach, l.zCoord * reach), false, true, false);
         if (h == null) return;
-        if (h.hitVec.distanceTo(from) < Math.min(3.2, b.reach)) impact(h.hitVec.xCoord, h.hitVec.yCoord, h.hitVec.zCoord, b.weight * .5f, -1);
+        if (h.hitVec.distanceTo(from) < Math.min(3.2, b.reach)) Contact.send(p, h.hitVec.xCoord, h.hitVec.yCoord, h.hitVec.zCoord, b.weight * .5f, -1, 0);
         p.run.breakHidden(e, h.getBlockPos());
     }
 
@@ -395,7 +400,8 @@ public final class Arms {
         beamX = t.posX;
         beamY = t.posY + t.height * .55;
         beamZ = t.posZ;
-        Combat.weaponHit(run, p, t, weapon().damage() * (.6f + .55f * ramp), type.proc());
+        int went = Combat.weaponHit(run, p, t, weapon().damage() * (.6f + .55f * ramp), type.proc());
+        Contact.on(p, t, .12f + .13f * ramp, type.ordinal(), went | Fx.FAR);
         ramp = Math.min(1, ramp + 1 / 14f);
     }
 
@@ -516,7 +522,7 @@ public final class Arms {
                 Shape s = Shape.cone(e.posX, e.posZ, e.rotationYaw, len, 30);
                 for (EntityRiftMob m : Combat.mobs(run))
                     if ((s.contains(m.posX, m.posZ) || Combat.flat(m, e.posX, e.posZ) < 1.3 + m.width / 2) && Math.abs(m.posY - e.posY) < 3.5 && e.canEntityBeSeen(m)) {
-                        Combat.weaponHit(run, p, m, d * (1 + 3.4f * heat), 1.5f);
+                        Contact.on(p, m, .4f + .4f * heat, type.ordinal(), Combat.weaponHit(run, p, m, d * (1 + 3.4f * heat), 1.5f) | Fx.FAR);
                         Combat.burn(run, p, m, 1 + Math.round(3 * heat), d);
                         knock(m, m.posX - e.posX, m.posZ - e.posZ, .25 + .5 * heat, .1, fx, fz);
                     }
@@ -531,9 +537,8 @@ public final class Arms {
                 double len = 7.5 * area, wide = .95 * area;
                 // struck() scales for area itself.
                 for (EntityRiftMob m : struck(Blow.line(7.5, .95))) {
-                    Combat.weaponHit(run, p, m, d * 1.6f, type.proc());
+                    Contact.on(p, m, .5f, type.ordinal(), Combat.weaponHit(run, p, m, d * 1.6f, type.proc()));
                     Combat.chill(run, p, m, 2);
-                    impact(m, .5f);
                     knock(m, 0, 0, .1, .42, fx, fz);
                 }
                 Show.ground(run, Fx.SPIKES, e.posX + fx * .9, e.posZ + fz * .9).size(len - .6, wide).facing(e.rotationYaw, 0).ticks(40).send();
@@ -546,8 +551,7 @@ public final class Arms {
                 for (EntityRiftMob m : Combat.mobs(run)) {
                     if (!s.contains(m.posX, m.posZ) || Math.abs(m.posY - e.posY) > 3.5 || !e.canEntityBeSeen(m)) continue;
                     double far = Combat.flat(m, e.posX, e.posZ);
-                    Combat.weaponHit(run, p, m, d * .6f, type.proc());
-                    impact(m, .4f);
+                    Contact.on(p, m, .4f, type.ordinal(), Combat.weaponHit(run, p, m, d * .6f, type.proc()));
                     // Just enough to arrive at the edge of the blade rather than on top of the reaper.
                     knock(m, e.posX - m.posX, e.posZ - m.posZ, Math.max(0, Math.min(1.9, (far - 2.6) * .32)), .22, -fx, -fz);
                 }
@@ -561,7 +565,7 @@ public final class Arms {
                 double wide = 4.2 * area;
                 for (EntityRiftMob m : Combat.within(run, e.posX, e.posZ, wide)) {
                     if (Math.abs(m.posY - e.posY) > 3.5) continue;
-                    Combat.weaponHit(run, p, m, d * .9f * stars, 1.2f);
+                    Contact.on(p, m, Math.min(.9f, .3f + .12f * stars), type.ordinal(), Combat.weaponHit(run, p, m, d * .9f * stars, 1.2f) | Fx.FAR);
                     knock(m, m.posX - e.posX, m.posZ - e.posZ, .5 + .1 * stars, .25, fx, fz);
                 }
                 Show.on(run, Fx.BURST, e).size(.55, 11).ticks(16).color(0xDDF07E).send();
@@ -590,10 +594,11 @@ public final class Arms {
         EntityPlayerMP e = p.entity();
         for (EntityRiftMob m : Combat.within(p.run, e.posX, e.posZ, 1.25)) {
             if (Math.abs(m.posY - e.posY) > 2.5 || !darted.add(m.getEntityId())) continue;
-            for (int i = 0; i < 2; i++) Combat.weaponHit(p.run, p, m, weapon().damage() * 1.3f, 1);
+            int went = 0;
+            for (int i = 0; i < 2; i++) went |= Combat.weaponHit(p.run, p, m, weapon().damage() * 1.3f, 1);
             Show.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, 40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
             Show.at(p.run, Fx.CUT, m.posX, m.posY + m.height * .6, m.posZ).size(1.7, -40).facing(e.rotationYaw, 0).ticks(8).color(0xE6E7DA).send();
-            impact(m, .4f);
+            Contact.on(p, m, .4f, type.ordinal(), went);
             if (m.getHealth() <= 0) {
                 cooldown = 0;
                 sound("riftfall:true", 1.4f);
@@ -623,7 +628,7 @@ public final class Arms {
             int[] h = hums.remove(m.getEntityId());
             int n = h == null ? 0 : h[0];
             most = Math.max(most, n);
-            Combat.weaponHit(p.run, p, m, d * (.7f + .6f * n), type.proc());
+            Contact.on(p, m, Math.min(1, .35f + .15f * n), type.ordinal(), Combat.weaponHit(p.run, p, m, d * (.7f + .6f * n), type.proc()) | Fx.FAR);
             if (n > 0) {
                 p.run.beam(m.posX, m.posY + 5, m.posZ, m.posX, m.posY + m.height * .5, m.posZ, 0xE9E05B);
                 Show.on(p.run, Fx.PEAL, m).size(.8 + .25 * n, n).ticks(12).color(0xE9E05B).send();
@@ -641,9 +646,9 @@ public final class Arms {
         double wide = (2 + 2.8 * c) * area, cx = e.posX + fx * 2.6, cz = e.posZ + fz * 2.6;
         for (EntityRiftMob m : Combat.within(p.run, cx, cz, wide)) {
             if (Math.abs(m.posY - e.posY) > 3) continue;
-            Combat.weaponHit(p.run, p, m, d * (.8f + 2f * c), type.proc());
+            int went = Combat.weaponHit(p.run, p, m, d * (.8f + 2f * c), type.proc());
             if (!m.kind.boss()) m.stunTicks = Math.max(m.stunTicks, Math.round(14 + 30 * c));
-            impact(m, 1);
+            Contact.on(p, m, 1, type.ordinal(), went);
             knock(m, m.posX - cx, m.posZ - cz, .3 + .5 * c, .2 + .3 * c, fx, fz);
         }
         Show.ground(p.run, Fx.CRACK, cx, cz).size(wide, 0).ticks(80).send();
@@ -696,6 +701,14 @@ public final class Arms {
         t.setShort("l", (short) length);
         t.setShort("h", (short) hit);
         t.setBoolean("r", rang);
+        for (RunPlayer o : p.run.present()) Net.send(o.entity(), Net.SWING, t);
+    }
+
+    /** What the hands do for a skill, for everybody who can see them. */
+    void cast(Ability a) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("e", p.entity().getEntityId());
+        t.setByte("s", (byte) a.ordinal());
         for (RunPlayer o : p.run.present()) Net.send(o.entity(), Net.SWING, t);
     }
 

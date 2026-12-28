@@ -1,5 +1,8 @@
 package com.riftfall.client.weapon;
 
+import com.riftfall.client.Draw;
+import com.riftfall.client.Feel;
+import com.riftfall.client.Icons;
 import com.riftfall.core.WeaponType;
 import com.riftfall.run.Arms;
 
@@ -22,7 +25,7 @@ import org.lwjgl.util.glu.Project;
 
 /** The player's own hands and weapon on screen, in place of vanilla's. */
 public final class FirstPerson implements Trail.Placer {
-    private static final float[] AT = new float[3];
+    private static final float[] AT = new float[3], SWAY = new float[4];
     private final Pose fingers = new Pose();
     private final Minecraft mc = Minecraft.getMinecraft();
 
@@ -31,7 +34,7 @@ public final class FirstPerson implements Trail.Placer {
         if (mc.gameSettings.thirdPersonView != 0) return;
         float p = (float) e.renderPartialTicks;
         e.pitch += Kick.pitch(p);
-        e.roll += Kick.roll(p);
+        e.roll += Kick.roll(p) + Feel.roll();
     }
 
     @SubscribeEvent
@@ -92,6 +95,15 @@ public final class FirstPerson implements Trail.Placer {
         GlStateManager.rotate((yaw - p.prevRenderArmYaw - (p.renderArmYaw - p.prevRenderArmYaw) * partial) * .1f, 0, 1, 0);
         GlStateManager.enableRescaleNormal();
         GlStateManager.color(1, 1, 1, 1);
+        Feel.hand(SWAY);
+        if (SWAY[1] < -1.2f) {
+            // Dropped, and out of sight.
+            GlStateManager.disableRescaleNormal();
+            RenderHelper.disableStandardItemLighting();
+            return;
+        }
+        GlStateManager.translate(SWAY[0], SWAY[1], SWAY[2]);
+        if (SWAY[3] != 0) GlStateManager.rotate(SWAY[3], 0, 0, 1);
 
         Hands h = Hands.of(p);
         WeaponType type = ((com.riftfall.item.ItemRiftWeapon) s.getItem()).type;
@@ -107,8 +119,22 @@ public final class FirstPerson implements Trail.Placer {
             r.point(k.up(k.other) * k.near, 0, AT);
             // Overhead it would lie right across the view, so it slips out of the corner of the eye instead.
             float x = r.v[0] + AT[0], y = r.v[1] + AT[1], up = Math.max(0, Math.min(1, (y + .15f) / .3f));
-            if (up < 1) Grip.draw(p, r, x + (-1.1f - x) * up, y + (-1 - y) * up, r.v[2] + AT[2], true, true);
+            x += (-1.1f - x) * up;
+            y += (-1 - y) * up;
+            float z = r.v[2] + AT[2], f = h.free(fingers);
+            if (f > 0) {
+                // Off the haft for a moment.
+                x += (fingers.v[0] - x) * f;
+                y += (fingers.v[1] - y) * f;
+                z += (fingers.v[2] - z) * f;
+            }
+            if (f > 0 || up < 1) Grip.draw(p, f > .5f ? fingers : r, x, y, z, true, f <= .5f);
+            if (f > 0 && h.shown != null) offer(h, x, y, z);
+        } else if (k != Look.TWIN_FANGS && h.free(fingers) > 0) {
+            Grip.draw(p, fingers, fingers.v[0], fingers.v[1], fingers.v[2], !k.leftHanded(), false);
+            if (h.shown != null) offer(h, fingers.v[0], fingers.v[1], fingers.v[2]);
         }
+        if (h.furious) Overgrowth.draw(h, r, k, scale);
         if (k == Look.GALEBOW) string(p, h, r, scale);
         GlStateManager.popMatrix();
         if (k == Look.TWIN_FANGS) {
@@ -122,6 +148,28 @@ public final class FirstPerson implements Trail.Placer {
         if (!h.away) Trail.draw(h, k, scale, false, this);
         GlStateManager.disableRescaleNormal();
         RenderHelper.disableStandardItemLighting();
+    }
+
+    /** What has just been picked up, over the hand that is holding it. A picture, but one with a side to it. */
+    private static void offer(Hands h, float x, float y, float z) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y + .27f, z + .02f);
+        GlStateManager.rotate(18 * Pose.sin(h.age() * .12f), 0, 1, 0);
+        GlStateManager.scale(1, -1, 1);
+        GlStateManager.disableLighting();
+        GlStateManager.disableCull();
+        Draw.fullLight();
+        for (int i = 4; i >= 0; i--) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0, 0, -i * .012f);
+            Icons.held(h.shown, .34f, i == 0 ? 0xFFFFFF : 0x4A4034);
+            GlStateManager.popMatrix();
+        }
+        Draw.restoreLight();
+        GlStateManager.disableBlend();
+        GlStateManager.enableCull();
+        GlStateManager.enableLighting();
+        GlStateManager.popMatrix();
     }
 
     /** The hand on the bowstring: up from below to take hold of it, back with it, and away once it is let go. */

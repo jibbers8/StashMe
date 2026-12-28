@@ -75,9 +75,9 @@ final class GuiMap extends RunPage {
             case TREASURE: return "Somebody never came back for this. Take one thing.";
             case SHOP: return "Buys, sells and counts. Does not haggle.";
             case REST: return "Clean water. It will do one thing for you.";
-            case EVENT: return "The city is not sure what this is either.";
+            case EVENT: return "It has something to offer, and says what it costs first.";
             case FORGE: return "Your weapon and some credit go in. Your weapon comes out.";
-            case SECRET: return "Not on the public map. You did not see this.";
+            case SECRET: return "Kept for staff. Take one thing before somebody minds.";
             default: return "It has the way down. You need the way down.";
         }
     }
