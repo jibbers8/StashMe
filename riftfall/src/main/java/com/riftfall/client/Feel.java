@@ -45,12 +45,12 @@ public final class Feel {
 
     private static float dashAt = NEVER, dashSide, dashAhead;
     private static boolean scuffed = true;
-    private static float ultAt = NEVER, againAt = NEVER, guardAt = NEVER, flashAt = NEVER, riseAt = NEVER;
+    private static float ultAt = NEVER, againAt = NEVER, guardAt = NEVER, flashAt = NEVER, riseAt = NEVER, paidAt = NEVER;
     private static float flashFor, flashAlpha, duck = 1, duckUntil = NEVER;
     private static int flashColor;
 
     private static float fallAt = NEVER, upAt = NEVER;
-    private static boolean held, dropped;
+    private static boolean over, held, dropped;
     private static int beat;
 
     private static float sinkAt = NEVER;
@@ -119,11 +119,18 @@ public final class Feel {
         guardAt = ClientState.now();
     }
 
+    /** Paid for, rather than taken: no reeling from it. */
+    public static void paid() {
+        paidAt = ClientState.now();
+    }
+
     static boolean guarded() {
         return since(guardAt) < 4;
     }
 
-    public static void fall() {
+    /** last when there is nobody left to pull them up again. */
+    public static void fall(boolean last) {
+        over = last;
         fallAt = ClientState.now();
         upAt = NEVER;
         beat = 0;
@@ -160,7 +167,6 @@ public final class Feel {
         EntityPlayerSP p = mc.thePlayer;
         if (p == null || mc.theWorld == null) return;
         ClientState.State s = ClientState.state;
-        if (guarded()) p.hurtTime = 0;
         if (!scuffed && since(dashAt) >= 6) {
             scuffed = true;
             if (p.onGround) Draw.sound("scuff", .55f, 1);
@@ -206,7 +212,7 @@ public final class Feel {
             }
             // Slower each time, and then not.
             if (beat < BEATS.length && t > BEATS[beat]) Draw.sound("heart", .9f - beat * .15f, .95f - beat++ * .09f);
-            if (s == null || !s.downed && t > 24) upAt = ClientState.now();
+            if (!over && (s == null || !s.downed && t > 24)) upAt = ClientState.now();
         } else if (since(upAt) > 14) fallAt = NEVER;
     }
 
@@ -261,6 +267,8 @@ public final class Feel {
     public void onFrame(TickEvent.RenderTickEvent e) {
         EntityPlayerSP p = mc.thePlayer;
         if (e.phase != TickEvent.Phase.START || p == null) return;
+        // The game reels from anything that costs health. These it should not.
+        if (guarded() || since(paidAt) < 4) p.hurtTime = 0;
         float full = p.getDefaultEyeHeight(), down = 0;
         if (fallAt >= 0) down = 1.27f * lying();
         if (sinkAt >= 0 && (ClientState.state == null || ClientState.state.floor == leaving)) {
@@ -404,7 +412,7 @@ public final class Feel {
     @SubscribeEvent
     public void onSound(PlaySoundEvent e) {
         if (e.name == null || e.result == null || !mc.isCallingFromMinecraftThread()) return;
-        if (e.name.equals("game.player.hurt") && guarded()) {
+        if (e.name.equals("game.player.hurt") && (guarded() || since(paidAt) < 4)) {
             e.result = null;
             return;
         }

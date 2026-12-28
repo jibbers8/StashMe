@@ -702,7 +702,6 @@ public final class Arms {
         for (RunPlayer o : p.run.present()) Net.send(o.entity(), Net.SWING, t);
     }
 
-    /** Everything about the weapon that has to be seen. Sent when it changes, and now and then regardless for latecomers. */
     /** What the hands do for a skill, for everybody who can see them. */
     void cast(Ability a) {
         NBTTagCompound t = new NBTTagCompound();
@@ -711,6 +710,7 @@ public final class Arms {
         for (RunPlayer o : p.run.present()) Net.send(o.entity(), Net.SWING, t);
     }
 
+    /** Everything about the weapon that has to be seen. Sent when it changes, and now and then regardless for latecomers. */
     private void sync() {
         float haste = Math.max(-.5f, p.attackSpeed());
         int h = Math.round(haste * 100) * 31 + Math.round(heat * 50);

@@ -701,7 +701,7 @@ public final class Run {
         if (Combat.cheatDeath(this, p)) return;
         p.goDown();
         world().playSoundAtEntity(p.entity(), Riftfall.ID + ":crack", 1f, 1f);
-        Show.on(this, Fx.FALL, p.entity()).send();
+        Show.on(this, Fx.FALL, p.entity()).size(fighters().isEmpty() ? 1 : 0, 0).send();
         if (fighters().isEmpty()) lose();
         else announce(p.name + " is down!", "Stand near them to help", 0xE0304A);
     }

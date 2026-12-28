@@ -70,7 +70,7 @@ public enum Fx {
     QUIET,
     /** A blow met by a raised blade. a: 1 if it was caught, 0 if it was only softened. */
     GUARD,
-    /** Someone's legs go. */
+    /** Someone's legs go. a: 1 if there is nobody left to pull them up again. */
     FALL,
     /** The floor opens under everybody, and draws them to its middle. */
     SINK,

@@ -504,7 +504,10 @@ public final class Combat {
         if (p.build.owns("phoenix_down") && !p.phoenixUsed) {
             p.phoenixUsed = true;
             p.getUp(p.build.value("phoenix_down"));
-            run.explosion(e.posX, e.posY + 1, e.posZ);
+            // Not an explosion like any other: this one has somebody standing in the middle of it, who would see nothing else.
+            Cue.BLAST.at(run.world(), e.posX, e.posY + 1, e.posZ);
+            Show.ground(run, Fx.RING, e.posX, e.posZ).size(6, 1.4).ticks(18).color(0xF0A030).send();
+            Show.at(run, Fx.BURST, e.posX, e.posY + .2, e.posZ).size(.5, 0).color(0xF0A030).ticks(20).send();
             for (EntityRiftMob m : within(run, e.posX, e.posZ, 6)) {
                 deal(run, p, m, power(p) * 4, Run.N_BURN);
                 burn(run, p, m, 5, 0);

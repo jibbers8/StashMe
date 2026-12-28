@@ -52,8 +52,8 @@ public final class WeaponFx {
         double x, y, z, px, py, pz;
         float vx, vy, vz, fall, drag, size, grow, spin, turn, alpha;
         int sprite, color, age, life;
-        /** lit ignores the dark; bright adds to what is behind it as well. */
-        boolean lit, bright, bounce;
+        /** lit ignores the dark; bright adds to what is behind it as well; streak is drawn along its own flight in perspective. */
+        boolean lit, bright, bounce, streak;
     }
 
     private static final List<Show> SHOWS = new ArrayList<Show>();
@@ -130,7 +130,7 @@ public final class WeaponFx {
                 if (s.a > 0) Hands.of(e).freeze(3);
                 return true;
             }
-            case FALL: if (me) Feel.fall(); return true;
+            case FALL: if (me) Feel.fall(s.a > 0); return true;
             case SINK: Feel.sink(s.x, s.z, s.ticks); return true;
             case GRAFT:
                 if (e != null) {
@@ -147,6 +147,7 @@ public final class WeaponFx {
             case TRAM: if (me) Kick.jolt(-.5f, 0); return false;
             case AURA:
                 if (!me) return false;
+                Feel.paid();
                 Kick.jolt(.8f, .4f);
                 Sounds.at(s.x, s.y + 1, s.z, "boss.rumble", .7f, 1.4f);
                 return false;
@@ -174,16 +175,17 @@ public final class WeaponFx {
     public static void rush(Minecraft mc, float way) {
         Entity e = mc.thePlayer;
         double a = Math.toRadians(way), fx = -Math.sin(a), fz = Math.cos(a), look = Math.toRadians(e.rotationYaw), lx = -Math.sin(look), lz = Math.cos(look);
-        int c = Draw.mix(stoneAt(mc.theWorld, e.posX, e.posY, e.posZ), 0xFFFFFF, .25f);
-        for (int i = 0; i < 12; i++) {
+        int c = Draw.mix(stoneAt(mc.theWorld, e.posX, e.posY, e.posZ), 0xFFF8E8, .7f);
+        for (int i = 0; i < 16; i++) {
             // To either side of whatever is being looked at, never across the middle of it.
-            double side = (i % 2 == 0 ? 1 : -1) * (.9 + RAND.nextDouble() * .9), up = .15 + RAND.nextDouble() * 1.9, on = 1.1 + RAND.nextDouble() * 2.6;
-            Mote m = mote(SPARK, e.posX + lx * on - lz * side + fx, e.posY + up, e.posZ + lz * on + lx * side + fz, -fx * (.30 + RAND.nextDouble() * .2), 0, -fz * (.30 + RAND.nextDouble() * .2), .055f + RAND.nextFloat() * .05f, c, 5 + RAND.nextInt(4));
-            m.lit = m.bright = false;
+            double side = (i % 2 == 0 ? 1 : -1) * (.9 + RAND.nextDouble() * .9), up = .1 + RAND.nextDouble() * 2.5, on = 1.3 + RAND.nextDouble() * 3.2;
+            Mote m = mote(SPARK, e.posX + lx * on - lz * side + fx, e.posY + up, e.posZ + lz * on + lx * side + fz, -fx * (.42 + RAND.nextDouble() * .3), 0, -fz * (.42 + RAND.nextDouble() * .3), .07f + RAND.nextFloat() * .06f, c, 5 + RAND.nextInt(4));
+            m.bright = false;
+            m.streak = true;
             m.drag = .96f;
-            m.alpha = .75f;
+            m.alpha = .85f;
         }
-        for (int i = 0; i < 5; i++) chips(1, e.posX + r(.3), e.posY + .08, e.posZ + r(.3), .07, .13, CHIP, c, .09f);
+        for (int i = 0; i < 9; i++) chips(1, e.posX + r(.3), e.posY + .08, e.posZ + r(.3), .07, .13, CHIP, c, .09f);
     }
 
     /** Somebody rolled a crit there. Whoever's weapon it was most likely looks up. */
@@ -242,6 +244,7 @@ public final class WeaponFx {
         m.lit = sprite == GLOW || sprite == FLAME || sprite == STAR || sprite == SPARK || sprite == HOOP || sprite == CELL || sprite == BEE || sprite == DAISY;
         m.bright = sprite == GLOW || sprite == SPARK || sprite == HOOP;
         m.bounce = false;
+        m.streak = false;
         return m;
     }
 
@@ -325,9 +328,11 @@ public final class WeaponFx {
             }
             if (kill) {
                 sparks(8, s.x, s.y, s.z, .32, Draw.mix(c, 0xFFF0D8, .5f));
-                Mote m = mote(HOOP, s.x, s.y, s.z, 0, 0, 0, .5f, 0xFFF0D8, 6);
-                m.grow = 3.2f;
-                m.alpha = .8f;
+                if (kills == 0) {
+                    Mote m = mote(HOOP, s.x, s.y, s.z, 0, 0, 0, .5f, 0xFFF0D8, 6);
+                    m.grow = 3.2f;
+                    m.alpha = .8f;
+                }
             }
         }
         Sounds.impact(s.x, s.y, s.z, w, t, a, hits++, crit);
@@ -851,13 +856,30 @@ public final class WeaponFx {
         double x = m.px + (m.x - m.px) * partial, y = m.py + (m.y - m.py) * partial, z = m.pz + (m.z - m.pz) * partial;
         color(m.lit ? m.color : Draw.mix(0, m.color, light(w, x, y, z)));
         float s = m.size * (1 + m.grow * t), a = m.alpha * (t < .6f ? 1 : (1 - t) / .4f) * Draw.clamp((float) away(x, y, z) - .6f, 0, 1);
-        if (m.sprite == SPARK) {
+        if (m.streak) {
+            streak(x, y, z, m.vx, m.vy, m.vz, s * .8, a);
+        } else if (m.sprite == SPARK) {
             // Lies along its own flight.
             double vx = m.vx, vy = m.vy, vz = m.vz, sp = Math.sqrt(vx * vx + vy * vy + vz * vz);
             double rx = ActiveRenderInfo.getRotationX(), rz = ActiveRenderInfo.getRotationZ(), ux = ActiveRenderInfo.getRotationYZ(), uy = ActiveRenderInfo.getRotationXZ(), uz = ActiveRenderInfo.getRotationXY();
             float turn = sp < .01 ? 0 : (float) Math.toDegrees(Math.atan2(vx * ux + vy * uy + vz * uz, vx * rx + vz * rz)) - 90;
             facing(SPARK, x, y, z, s, s * (1.6f + (float) sp * 9), turn, a);
         } else facing(m.sprite, x, y, z, s, m.sprite == FLAME ? s * 1.3f : s, m.turn + m.spin * partial, a);
+    }
+
+    /** Drawn between two real places, so that a lot of them run away from wherever is being headed for. */
+    private static void streak(double x, double y, double z, double vx, double vy, double vz, double half, float a) {
+        double lx = vx * 1.1, ly = vy * 1.1, lz = vz * 1.1, ex = x - camX, ey = y - camY - 1.6, ez = z - camZ;
+        double nx = ly * ez - lz * ey, ny = lz * ex - lx * ez, nz = lx * ey - ly * ex, n = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (n < 1e-4) return;
+        nx *= half / n;
+        ny *= half / n;
+        nz *= half / n;
+        double u = SPARK % 4 / 4.0 + .004, v = SPARK / 4 / 4.0 + .004, s = .242;
+        tex(x - lx - nx, y - ly - ny, z - lz - nz, u, v + s, a);
+        tex(x - lx + nx, y - ly + ny, z - lz + nz, u + s, v + s, a);
+        tex(x + lx + nx, y + ly + ny, z + lz + nz, u + s, v, a);
+        tex(x + lx - nx, y + ly - ny, z + lz - nz, u, v, a);
     }
 
     // ---- shapes

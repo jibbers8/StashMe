@@ -25,7 +25,7 @@ final class Overgrowth {
         if (now - last > 5) grown = 0;
         grown = Math.min(1, grown + Math.max(0, Math.min(3, now - last)) / 6);
         last = now;
-        float up = grown * (1 + .05f * Pose.sin(now * .7f)), u = scale / 16, long_ = Math.min(13, (k.to - k.grip) * .7f);
+        float up = grown * (1 + .05f * Pose.sin(now * .7f)), u = scale / 16, long_ = Math.min(17, (k.to - k.grip) * .8f);
         GlStateManager.pushMatrix();
         GlStateManager.translate(o.v[0], o.v[1], o.v[2]);
         o.rotate();
@@ -42,7 +42,7 @@ final class Overgrowth {
                 float f = (float) i / n;
                 if (f > up) break;
                 double a = s * 2.1 + i * (.85 + s * .12);
-                float r = (1.7f - .5f * f) * u, x = (float) Math.cos(a) * r, z = (float) Math.sin(a) * r, y = (-1.5f + (long_ + 1.5f) * f * (1 - s * .16f)) * u, w = (.42f - .2f * f) * u;
+                float r = (1.9f - .5f * f) * u, x = (float) Math.cos(a) * r, z = (float) Math.sin(a) * r, y = (-1.5f + (long_ + 1.5f) * f * (1 - s * .16f)) * u, w = (.62f - .28f * f) * u;
                 if (i > 0) {
                     beam(px, py, pz, x, y, z, w, Draw.mix(BARK, RED, .35f + .5f * f));
                     if (i % 2 == s % 2) beam(x, y, z, x * 2.1f, y + 1.3f * u, z * 2.1f, w * .7f, i > n - 3 ? TIP : RED);
