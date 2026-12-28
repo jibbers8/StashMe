@@ -87,6 +87,8 @@ public final class RunPlayer {
     float revive;
 
     // Counters
+    /** What of theirs has landed this tick, see Contact. */
+    int contacts, contactAt = -1;
     int hitCount, frenzy, mask, stillTicks, nextShot, alight;
     int kills;
     float damageDone;
@@ -182,11 +184,15 @@ public final class RunPlayer {
         float before = p.getMaxHealth();
         apply(p.getEntityAttribute(SharedMonsterAttributes.maxHealth), HEALTH_ID, build.maxHealth() - 20, 0);
         apply(p.getEntityAttribute(SharedMonsterAttributes.movementSpeed), SPEED_ID, speedBonus(), 2);
-        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") ? 1 : 0, 0);
+        apply(p.getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, build.owns("ironhide") || arms.braced() ? 1 : 0, 0);
         float after = p.getMaxHealth();
         // Gaining max health also grants the health itself; losing it only clamps.
         if (after > before && !downed) rawHeal(after - before);
         else if (p.getHealth() > after) p.setHealth(after);
+    }
+
+    void brace() {
+        apply(entity().getEntityAttribute(SharedMonsterAttributes.knockbackResistance), KNOCK_ID, 1, 0);
     }
 
     private static void apply(IAttributeInstance a, UUID id, double amount, int op) {
@@ -274,6 +280,17 @@ public final class RunPlayer {
         if (tempest > 0) return;
         ult = Math.min(100, ult + percent * (1 + build.stat(Stat.ULT_CHARGE)));
     }
+
+    /** Coins in a row climb a scale, so that a pile of them is a tune and not a rattle. */
+    void coin() {
+        streak = run.time - coinAt > 12 ? 0 : Math.min(streak + 1, SCALE.length - 1);
+        coinAt = run.time;
+        EntityPlayerMP p = entity();
+        run.world().playSoundAtEntity(p, Riftfall.ID + ":coin", .3f, SCALE[streak]);
+    }
+
+    private static final float[] SCALE = {.75f, .842f, .944f, 1.122f, 1.26f, 1.5f, 1.682f, 1.888f};
+    int streak, coinAt = -99;
 
     int maxDashes() {
         return 1 + Math.round(build.stat(Stat.DASH_CHARGES));

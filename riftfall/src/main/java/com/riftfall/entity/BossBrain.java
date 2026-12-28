@@ -81,12 +81,20 @@ public class BossBrain extends MobBrain {
         begin(CHANGE, CHANGE_TICKS);
         cooldown = CHANGE_TICKS + 10;
         changing();
-        run.announce(name(), changeLine(), RED);
+        // Its name is over its health already, and this is the best thing it does. The words come after.
+        run.later(CHANGE_BLOW + 6, new Runnable() {
+            @Override
+            public void run() {
+                if (!mob.isDead && mob.getHealth() > 0) run.caption("", changeLine(), RED);
+            }
+        });
         run.later(CHANGE_BLOW, new Runnable() {
             @Override
             public void run() {
                 if (mob.isDead || mob.getHealth() <= 0) return;
                 run.shockwave(mob.posX, mob.posZ, 7);
+                com.riftfall.run.Cue.CHANGED.on(mob);
+                run.jolt(mob.posX, mob.posZ, 1.4, 18);
                 for (RunPlayer p : run.fighters()) {
                     double dx = p.entity().posX - mob.posX, dz = p.entity().posZ - mob.posZ, len = Math.max(.5, Math.sqrt(dx * dx + dz * dz));
                     if (len >= 8) continue;

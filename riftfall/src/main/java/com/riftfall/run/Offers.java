@@ -210,7 +210,7 @@ final class Offers {
                         p.build.weapon().level++;
                         p.setWeapon(p.build.weapon());
                     } else p.healPercent(.4f);
-                    p.run.world().playSoundAtEntity(p.entity(), "random.levelup", .5f, 1.6f);
+                    Cue.BOUGHT.on(p.entity());
                     p.open(shop(p, room));
                 }
             };
@@ -322,7 +322,7 @@ final class Offers {
 
     private static void forged(RunPlayer p, Room room, Weapon w) {
         p.setWeapon(w);
-        p.run.world().playSoundAtEntity(p.entity(), "random.anvil_use", .7f, 1.1f);
+        Cue.FORGED.on(p.entity());
         p.open(forge(p, room));
     }
 
