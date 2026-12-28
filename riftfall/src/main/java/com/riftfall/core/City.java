@@ -93,6 +93,7 @@ public final class City {
 
     /** What is announced when a boss dies. */
     public static String fell(int floor) {
+        if (floor % Scaling.STORY_FLOORS == 4) return "Boat nine is in";
         String[] s = {"The kitchen is closed", "The hive is quiet", "It has stopped"};
         return s[Scaling.act(floor)];
     }

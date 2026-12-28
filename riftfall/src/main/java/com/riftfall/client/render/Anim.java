@@ -32,6 +32,8 @@ public final class Anim {
     /** 0 while it is in one piece, to 1 once it has lost half its health. */
     float shed;
     boolean winding, burst;
+    /** How many ticks the attack under way was given. */
+    int long_;
     private float strike, last = -1, speed, windTicks = 1;
     private double px, pz;
     private float lastYaw, joltSpeed, lastSpeed;
@@ -94,7 +96,7 @@ public final class Anim {
         winding = e.flag(EntityRiftMob.F_WINDUP);
         if (winding && !was) {
             windAge = 0;
-            windTicks = e.windupTicks();
+            windTicks = long_ = e.windupTicks();
         } else windAge += dt;
         if (winding) move = e.move();
         // Bosses strike when their markings land instead, see WorldFx.
