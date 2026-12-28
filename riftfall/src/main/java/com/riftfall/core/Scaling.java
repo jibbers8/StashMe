@@ -44,7 +44,7 @@ public final class Scaling {
     public static float mobDamage(int floor, int[] pacts) {
         // By the fourth floor everyone can mend, so from there on a mistake has to cost more to cost anything.
         // The last act is met with a build that has come together, and what does not hurt by then is not there.
-        return 1.4f + .1f * floor + .06f * Math.max(0, floor - FLOORS_PER_ACT + 1) + .08f * Math.max(0, floor - 2 * FLOORS_PER_ACT + 1);
+        return 1.4f + .1f * floor + .16f * Math.max(0, floor - FLOORS_PER_ACT + 1) + .03f * Math.max(0, floor - 2 * FLOORS_PER_ACT + 1);
     }
 
     /** The first two rooms there are belong to whoever is still looking for the buttons. */
@@ -57,7 +57,7 @@ public final class Scaling {
 
     /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */
     public static float bossDamage(int floor) {
-        return floor < FLOORS_PER_ACT ? .9f + .04f * floor : 1f + .16f * Math.min(5, floor - FLOORS_PER_ACT);
+        return floor < FLOORS_PER_ACT ? .9f + .04f * floor : 1f + .13f * Math.min(5, floor - FLOORS_PER_ACT);
     }
 
     /** What seeing off a boss mends, as a share of health. Later builds mend themselves, and with half on top no floor would leave a mark on the next. */
