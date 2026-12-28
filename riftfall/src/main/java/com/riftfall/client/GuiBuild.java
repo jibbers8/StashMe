@@ -119,7 +119,7 @@ final class GuiBuild extends RunPage {
                 if (!over || on) continue;
                 List<String> t = new ArrayList<String>(Arrays.asList(p.godName + ", " + p.epithet, p.trade));
                 t.add(n == 0 ? "Has not taken to you yet." : n == 1 ? "One graft." : n + " grafts.");
-                tip(t, p.color);
+                tip(Terms.with(t), p.color);
             }
         if (all == null) {
             Draw.slab(X + 66, 66, 212, 34, .9f);

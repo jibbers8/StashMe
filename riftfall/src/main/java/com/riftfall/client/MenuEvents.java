@@ -101,6 +101,7 @@ public final class MenuEvents {
         if (!(mc.currentScreen instanceof GuiJoining)) cut = null;
         Flow.tick(mc);
         Curtain.tick(mc);
+        if (!mc.isGamePaused()) Hud.tick(mc);
         Hints.tick(mc);
     }
 

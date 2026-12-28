@@ -251,7 +251,7 @@ final class Hud {
         if (s.pending <= 0 || mc.currentScreen != null) return;
         String key = Keys.name(Keys.REWARDS);
         if (!s.fight) {
-            if (titled()) return;
+            if (titled() || Prompt.showing()) return;
             String what = s.found ? "lost property" : "a graft";
             Hints.sign(Collections.singletonList(new String[]{key, "to choose " + (s.pending == 1 ? what : what + ". " + s.pending + " waiting")}), w / 2f, above(h) - 2, Hints.size(mc, new ScaledResolution(mc)), 1);
             return;
@@ -820,7 +820,7 @@ final class Hud {
             String t = i == 0 ? s.killer : ClientState.titleB;
             float a = Draw.clamp((age - 5 - 7 * i) / 6, 0, 1);
             if (t.isEmpty() || a <= .03f) continue;
-            float z = i == 0 ? Math.max(1, Draw.fit(t, max, 1.25f)) : 1;
+            float z = i == 0 ? Math.max(1, Draw.fit(t, max, 1.4f)) : 1;
             for (String l : Draw.wrap(t, max, z)) {
                 Draw.centered(l, cx, y, z, i == 0 ? Draw.TALLOW : Draw.ASH, a);
                 y += 11 * z;

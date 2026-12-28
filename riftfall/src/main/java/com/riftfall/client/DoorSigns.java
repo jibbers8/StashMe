@@ -52,7 +52,7 @@ final class DoorSigns {
     static void render(Minecraft mc, float partial) {
         MapView m = ClientState.map;
         Entity v = mc.getRenderViewEntity();
-        if (m == null || ClientState.state == null || v == null || ClientState.state.fight) return;
+        if (m == null || ClientState.state == null || v == null || ClientState.state.fight || ClientState.state.fell) return;
         RoomView here = m.room(ClientState.state.room);
         if (here == null || here.plan == null) return;
         if (from != m) {
@@ -153,7 +153,7 @@ final class DoorSigns {
         if (p != null) return Words.graft(p);
         switch (r.reward) {
             case GOLD: return "credit";
-            case VITALITY: return "+" + Words.VITAMINS + " max health";
+            case VITALITY: return "+" + Words.VITAMINS + " health";
             case TEMPER: return r.type == RoomType.ELITE ? "+2 levels" : "+1 level";
             case RELIC: return "take one";
             case BOON: return "any system";
@@ -169,7 +169,7 @@ final class DoorSigns {
         switch (r.reward) {
             case GOLD: what = Words.credit(ClientState.state.floor) + " credit"; break;
             case VITALITY: what = "+" + Words.VITAMINS + " max health"; break;
-            case TEMPER: what = r.type == RoomType.ELITE ? "+2 weapon levels" : "+1 weapon level"; break;
+            case TEMPER: what = r.type == RoomType.ELITE ? "weapon +2" : "weapon +1"; break;
             case RELIC: what = "lost property"; break;
             default: what = p == null ? "a graft" : "a " + p.godName + " graft";
         }

@@ -184,11 +184,11 @@ final class Hints {
         String attack = name(right ? g.keyBindUseItem : g.keyBindAttack), use = name(right ? g.keyBindAttack : g.keyBindUseItem);
         if (h >= OTHER) return w == first ? rows(row(use, Words.other(w))) : rows(row(attack, Words.attack(w)), row(use, Words.other(w)));
         switch (h) {
-            case MOVE: return rows(row(name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk", attack, Words.attack(w)));
+            case MOVE: return walked > 5 ? rows(row(attack, Words.attack(w))) : rows(row(name(g.keyBindForward) + name(g.keyBindLeft) + name(g.keyBindBack) + name(g.keyBindRight), "to walk", attack, Words.attack(w)));
             case SKILLS: return rows(row(name(Keys.SKILL1), Words.verb(s.skills[0])), row(name(Keys.SKILL2), Words.verb(s.skills[1])));
             case DASH: return rows(row(name(Keys.DASH), "to dash out of the red"), row("", "Nothing can touch you while you do."));
             case ULTIMATE: return rows(row(name(Keys.ULTIMATE), Words.verb(s.skills[2]) + ". It is ready"));
-            case TIMING: return rows(row(attack, "again just as each blow ends: 20% harder"), row("", "The bar under the crosshair lights up. " + Math.min(TIMES, Lesson.timed - timed) + " of " + TIMES));
+            case TIMING: return rows(row(attack, "again as the bar turns white: 20% harder"), row("", "It is just under the crosshair. " + Math.min(TIMES, Lesson.timed - timed) + " of " + TIMES));
             case PARRY: return rows(row(use, "just as they strike, to catch the blow"));
             case TRAP: return rows(row("", "Flytraps bite anyone. Lead them past it."));
             case BUILD: return rows(row(name(Keys.BUILD), "for the map, and what you carry"));
@@ -221,7 +221,7 @@ final class Hints {
 
     static void draw(Minecraft mc, ScaledResolution r) {
         // Off the floor while there is something on it to be read, unless that is what it is about.
-        boolean fold = current != DASH && current != PARRY && mc.thePlayer != null && WorldFx.threatened(mc.thePlayer.posX, mc.thePlayer.posZ);
+        boolean fold = Prompt.showing() || current != DASH && current != PARRY && mc.thePlayer != null && WorldFx.threatened(mc.thePlayer.posX, mc.thePlayer.posZ);
         shown = Draw.clamp(shown + (current >= 0 && !fold && (quiet <= 0 || since > 2) ? .08f : -.08f), 0, 1);
         if (shown <= .02f || words.isEmpty() || mc.gameSettings.hideGUI) return;
         sign(words, r.getScaledWidth() / 2f, Hud.above(r.getScaledHeight()) - 2, size(mc, r), Math.min(1, shown * 1.6f));

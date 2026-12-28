@@ -21,8 +21,10 @@ final class Terms {
     private Terms() {}
 
     /** A line for each one used in this text, in the order above. */
+    /** In full, unless there are so many that nobody would get to the end. */
     static List<String> of(Collection<String> text) {
-        return of(text, false);
+        List<String> all = of(text, false);
+        return all.size() > 2 ? of(text, true) : all;
     }
 
     static List<String> of(Collection<String> text, boolean brief) {

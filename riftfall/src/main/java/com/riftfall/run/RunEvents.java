@@ -2,6 +2,7 @@ package com.riftfall.run;
 
 import com.riftfall.Riftfall;
 import com.riftfall.entity.EntityRiftMob;
+import com.riftfall.world.RiftWorldProvider;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -15,6 +16,7 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.AchievementEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
@@ -46,6 +48,12 @@ public class RunEvents {
     @SubscribeEvent
     public void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.player instanceof EntityPlayerMP) RunManager.onLogout((EntityPlayerMP) e.player);
+    }
+
+    /** "Taking Inventory", in the chat, for being handed a weapon. The city has its own things to say. */
+    @SubscribeEvent
+    public void achieved(AchievementEvent e) {
+        if (find(e.entityPlayer) != null || e.entityPlayer.worldObj.provider instanceof RiftWorldProvider) e.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

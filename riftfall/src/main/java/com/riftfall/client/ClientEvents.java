@@ -29,7 +29,6 @@ public final class ClientEvents {
         if (!mc.isGamePaused()) {
             ClientState.tick++;
             WorldFx.tick(mc);
-            Hud.tick(mc);
             Prompt.tick(mc);
         }
         if (ClientState.state != null && mc.thePlayer != null) Hud.holdWeapon(mc);

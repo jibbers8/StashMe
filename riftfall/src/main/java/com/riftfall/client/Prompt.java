@@ -24,6 +24,8 @@ final class Prompt {
     private static int pending;
     private static float shown;
     private static boolean on;
+    /** Ticks since the last fight. Whoever is still swinging does not mean to go shopping. */
+    private static int calm;
 
     private Prompt() {}
 
@@ -34,6 +36,7 @@ final class Prompt {
         boolean down = mc.gameSettings.keyBindAttack.isKeyDown(), pressed = down && !holding;
         holding = down;
         on = false;
+        calm = s == null || s.fight ? 0 : calm + 1;
         if (s == null || s.fight || s.downed || s.fell || mc.thePlayer == null || mc.currentScreen != null || h == null || h.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return;
         IBlockState b = mc.theWorld.getBlockState(h.getBlockPos());
         if (b.getBlock() != Riftfall.block) return;
@@ -45,8 +48,13 @@ final class Prompt {
             words = say(mc.gameSettings, s, t);
         }
         on = !words.isEmpty();
-        if (on && pressed && !words.get(0)[0].isEmpty())
+        if (on && pressed && calm > 30 && !words.get(0)[0].isEmpty())
             mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), h.getBlockPos(), h.sideHit, h.hitVec);
+    }
+
+    /** One thing at a time: whatever else there is to say about buttons waits for this. */
+    static boolean showing() {
+        return on;
     }
 
     private static List<String[]> say(GameSettings g, ClientState.State s, BlockRift.Type t) {
