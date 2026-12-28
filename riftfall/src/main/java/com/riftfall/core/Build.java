@@ -129,6 +129,13 @@ public final class Build {
         return n;
     }
 
+    /** How many systems have taken. */
+    public int followed() {
+        int n = 0;
+        for (Patron p : Patron.values()) if (patronCount(p) > 0) n++;
+        return n;
+    }
+
     public float stat(Stat s) {
         float v = cls.statBonus(s) + extra(s);
         int crown = relics.contains("rift_crown") ? 1 : 0;

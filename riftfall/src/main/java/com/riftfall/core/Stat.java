@@ -16,7 +16,7 @@ public enum Stat {
     COOLDOWN("Cooldown Recovery", true),
     ULT_CHARGE("Ultimate Charge", true),
     AREA("Area Size", true),
-    THORNS("Thorns", false),
+    THORNS("Thorns", true),
     BURN_CHANCE("Burn Chance", true),
     BURN_DAMAGE("Burn Damage", true),
     CHILL_CHANCE("Chill Chance", true),

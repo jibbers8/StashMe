@@ -37,6 +37,8 @@ public final class Profile extends Tally {
     /** Seeds given back for upgrades there no longer are, until the player has been told. */
     int refund;
     public final Set<String> grown = new LinkedHashSet<String>();
+    /** Grown since the last shift. The next one makes sure they are come across. */
+    public final Set<String> fresh = new LinkedHashSet<String>();
     private final Map<PlayerClass, Kit> kits = new EnumMap<PlayerClass, Kit>(PlayerClass.class);
     public int[] pacts = new int[Pact.values().length];
     public PlayerClass cls = PlayerClass.VANGUARD;
@@ -71,6 +73,7 @@ public final class Profile extends Tally {
         x.grafts = x.boons.size();
         x.property = x.relics.size();
         read(t.getTagList("grown", 8), x.grown);
+        read(t.getTagList("fresh", 8), x.fresh);
         if (!t.hasKey("grown", 9)) x.exchange(t.getIntArray("upgrades"));
         NBTTagCompound k = t.getCompoundTag("kits");
         for (PlayerClass c : PlayerClass.values()) {
@@ -99,6 +102,7 @@ public final class Profile extends Tally {
         t.setInteger("bestFloor", bestFloor);
         t.setInteger("felled", felled);
         t.setTag("grown", strings(grown));
+        t.setTag("fresh", strings(fresh));
         NBTTagCompound k = new NBTTagCompound();
         for (PlayerClass c : PlayerClass.values()) {
             Kit x = kit(c);
@@ -115,7 +119,10 @@ public final class Profile extends Tally {
         t.setTag("relics", strings(relics));
     }
 
-    /** Pays back everything spent on the old upgrades, and leaves whoever had already found most of a pack with all of it. */
+    /**
+     * Pays back everything spent on the old upgrades, and takes away nothing anybody has already come across. Which tools and
+     * places those were was never written down, so three shifts count as having seen them.
+     */
     private void exchange(int[] ranks) {
         for (int i = 0; i < Math.min(ranks.length, OLD_PRICES.length); i++)
             for (int r = 0; r < ranks[i]; r++) refund += OLD_PRICES[i][0] + OLD_PRICES[i][1] * r;
@@ -124,7 +131,7 @@ public final class Profile extends Tally {
         for (Unlock u : Unlocks.all()) {
             int n = 0;
             for (String h : u.holds) if (boons.contains(h) || relics.contains(h)) n++;
-            if (n > 0 && n * 2 >= u.holds.size()) grown.add(u.id);
+            if (n > 0 || runs >= 3 && (u.kind == Unlock.Kind.TOOL || u.kind == Unlock.Kind.PLACES)) grown.add(u.id);
         }
     }
 

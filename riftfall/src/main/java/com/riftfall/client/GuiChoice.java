@@ -98,7 +98,8 @@ final class GuiChoice extends RiftScreen {
         }
 
         void tick(float dt, boolean held) {
-            wake += ((held ? 1 : 0) - wake) * Math.min(1, dt * .4f);
+            // A hybrid is half awake before anybody touches it.
+            wake += ((held ? 1 : patron2 != null ? .45f : 0) - wake) * Math.min(1, dt * .4f);
             while (dt > 0) {
                 float d = Math.min(.25f, dt);
                 dt -= d;
@@ -119,6 +120,8 @@ final class GuiChoice extends RiftScreen {
     /** Set after picking, until the server answers or it is clear that it will not. */
     private float waitUntil = -1;
     private float closeAt = -1, lastSaid = -10, cutAt;
+    /** Set until a hybrid among a few cards has been heard. */
+    private boolean crossed;
     private int taken = -1, hovered = -1;
     /** What the arrow keys are on, footer after cards, until the mouse moves. */
     private int aim = -1;
@@ -134,6 +137,7 @@ final class GuiChoice extends RiftScreen {
         cards = read(t.getTagList("cards", 10));
         footer = read(t.getTagList("footer", 10));
         for (int i = 0; i < cards.size(); i++) cards.get(i).speed = (i % 2 == 0 ? 1 : -1) * (.02f + .006f * i);
+        for (Card c : cards) crossed |= c.patron2 != null && cards.size() <= 4;
     }
 
     private static List<Card> read(NBTTagList l) {
@@ -278,6 +282,12 @@ final class GuiChoice extends RiftScreen {
         lastX = mx;
         lastY = my;
         float px = scale();
+        if (crossed && age() > 5) {
+            // Both of its systems at once, and something taking root.
+            for (Card c : cards) if (c.patron2 != null) c.say(1);
+            Draw.sound("grow", 1f, .8f);
+            crossed = false;
+        }
         Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
         Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
 

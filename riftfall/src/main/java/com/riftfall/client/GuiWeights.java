@@ -53,7 +53,7 @@ final class GuiWeights extends Page {
         int[] pacts = Menu.now.pacts;
         int heat = Pact.totalHeat(pacts);
         if (heat == 0) Draw.centered("File one and the city takes it out on you. It pays in seeds for the trouble.", W / 2f, 29, 1, Draw.ASH, 1);
-        else Draw.centered(heat + (heat == 1 ? " complaint on file: " : " complaints on file: ") + heat * 8 + "% more seeds.", W / 2f, 29, 1, Draw.BRASS, 1);
+        else Draw.centered(heat + (heat == 1 ? " complaint on file: " : " complaints on file: ") + heat * 8 + "% more seeds" + (heat < Pact.GREETING ? "." : ", and four cuttings to begin with."), W / 2f, 29, 1, Draw.BRASS, 1);
         if (!Menu.now.leader) Draw.centered("Your party's leader files these.", W / 2f, 41, .9f, Draw.ASH, 1);
         float px = scale(), size = 16 * Math.max(1, Math.round(px * .7f)) / px;
         for (Pact p : Pact.values()) {

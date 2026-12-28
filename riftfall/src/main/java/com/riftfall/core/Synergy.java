@@ -33,6 +33,7 @@ public final class Synergy {
         Object[][] by = {{Stat.BURN_CHANCE, Tag.BURN}, {Stat.CHILL_CHANCE, Tag.CHILL}, {Stat.CHAIN_CHANCE, Tag.LIGHTNING}, {Stat.BLEED_CHANCE, Tag.BLEED},
                 {Stat.MARK_CHANCE, Tag.HEX}, {Stat.CRIT_CHANCE, Tag.CRIT}, {Stat.LIFESTEAL, Tag.HEAL}, {Stat.ARMOR, Tag.ARMOR}};
         for (Object[] o : by) if (b.weapon().statBonus((Stat) o[0]) > 0) t.add((Tag) o[1]);
+        for (Affix a : b.weapon().affixes) if (a.acts()) t.add(a.tag);
         return t;
     }
 
@@ -66,7 +67,7 @@ public final class Synergy {
         for (Patron p : Patron.values()) {
             if (p == taking.patron || b.patronCount(p) < 2) continue;
             Boon c = Boons.hybrid(p, taking.patron);
-            if (c != null && !b.owns(c.id)) return c;
+            if (c != null && !b.owns(c.id) && b.open(c.id) && Boons.works(c, b, taking)) return c;
         }
         return null;
     }
