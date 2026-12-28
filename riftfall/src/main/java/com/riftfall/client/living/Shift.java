@@ -47,6 +47,8 @@ final class Shift {
             case StaffRoom.HORN: return new Horn(p, x, y, z);
             case StaffRoom.URN: return new Urn(p, x, y, z);
             case StaffRoom.PUNCH: return new Punch(p, x, y, z);
+            case StaffRoom.VINE: return new Vine(p, x, y, z);
+            case StaffRoom.STRING: return new Bulbs(p, x, y, z);
             default: return new Drip(p, x, y, z);
         }
     }
@@ -95,7 +97,8 @@ final class Shift {
 
         @Override
         void shine(List<double[]> glows) {
-            glows.add(new double[]{x, y - .2, z, which == 0 ? 2.6 : 1.5});
+            // The last two: how strong it is, and how far down its floor is.
+            glows.add(new double[]{x, y - .1, z, which == 0 ? 2.4 : 1.5, 2.2, p.kind == StaffRoom.LAMP && which == 0 ? y - 62.95 : y - 63.95});
         }
 
         /** Each with its bulb at the origin. */
@@ -148,7 +151,7 @@ final class Shift {
 
     /** One of the six on their break. Whoever is not here is either you or has not started yet. */
     private static final class Person extends Fixture {
-        private float turned, lastTurned;
+        private float turned, lastTurned, talk;
         private int doing;
 
         Person(Prop p, double x, double y, double z) {
@@ -159,13 +162,14 @@ final class Shift {
         void tick(World w) {
             super.tick(w);
             Entity me = Minecraft.getMinecraft().thePlayer;
-            boolean seen = off() < 3.2;
+            boolean seen = off() < 12, close = off() < 5.5;
             care += ((seen ? 1 : 0) - care) * .1f;
             if (seen) watch(me.posX, me.posY + me.getEyeHeight(), me.posZ, 1.6, .15f);
             else turn(0, 0, .06f);
+            talk += ((close ? 1 : .35f) - talk) * .08f;
             lastTurned = turned;
             // They get up out of their business for you, but not out of a chair.
-            float want = Break.sits(which) ? 0 : Math.max(-1, Math.min(1, yaw)) * care;
+            float want = Break.sits(which) ? 0 : Math.max(-1.2f, Math.min(1.2f, yaw)) * care * talk;
             turned += (want - turned) * .12f;
             doing++;
         }
@@ -247,6 +251,7 @@ final class Shift {
         void draw(Living.Pen pen, Place at, float t, float now) {
             boolean has = Staff.owned(which);
             float o = mix(lastOpen, open, t);
+            top(pen, at);
             pen.draw(piece("staff.locker" + which, body), at);
             pen.draw(piece("staff.door" + which + has, door(has)), pen.copy(at).move(-7 / 16., 2 / 16., 8 / 16.).y(-o * 1.95 - mix(lastCare, care, t) * (has ? .16 : 0)));
             if (o > .3) pen.draw(piece("staff.locker.light", new Maker() {
@@ -255,6 +260,15 @@ final class Shift {
                     g.skin(GLOW, 0).glow(1).px(-4, 36.6, 3, 4, 37.8, 5);
                 }
             }), at);
+        }
+
+        /** What the shelves by the street door had no more room for. */
+        private void top(Living.Pen pen, Place at) {
+            List<Relic> l = Staff.property();
+            for (int i = 0; i < 2; i++) {
+                int n = which * 2 + i;
+                if (n < l.size()) pen.draw(piece("staff.relic." + l.get(n).id, Found.cut(l.get(n))), pen.copy(at).move(-.24 + i * .48, 2.5, .36).y((n * 37 % 11 - 5) * .07).scale(.55));
+            }
         }
 
         @Override
@@ -435,6 +449,14 @@ final class Shift {
                 }
             }
         }};
+        private static final Maker BULB = new Maker() {
+            // Each box has its own light, and it is only on for somebody.
+            @Override
+            public void make(Geo g, Random q) {
+                g.skin(COPPER, 0).px(-3, 20, 2, 3, 21.5, 6).skin(SKIN, 0xFFDF98).glow(1).px(-2, 18.6, 2.6, 2, 20, 5.4);
+                g.skin(SKIN, 0xB0522C).glow(.5).px(-6.2, 0, -6.6, 6.2, 20, -6.3).glow(0);
+            }
+        };
         private static final Maker HEART_ = new Maker() {
             @Override
             public void make(Geo g, Random q) {
@@ -449,6 +471,7 @@ final class Shift {
                 pen.draw(piece("staff.reserved", EMPTY), at);
                 return;
             }
+            pen.draw(piece("staff.trophy.bulb", BULB), at);
             Place q = pen.copy(at).move(0, 0, -.02).scale(s);
             if (which == 4) q.y(mix(lastYaw, yaw, t));
             pen.draw(piece("staff.trophy" + which, ALL[which]), q);
@@ -457,7 +480,7 @@ final class Shift {
 
         @Override
         void shine(List<double[]> glows) {
-            if (shown > .5f && (which == 3 || which == 5)) glow(glows, 0, .4, .3, .8);
+            if (shown > .5f) glow(glows, 0, .8, .5, 1.1);
         }
     }
 
@@ -517,6 +540,121 @@ final class Shift {
         }
     }
 
+    /** Where the Seedling has got to when it was not being watched: one way along the pipes for each of these, and further with every stage. */
+    private static final class Vine extends Fixture {
+        /** From the box, in the room's own measure. */
+        private static final double[][][] WAY = {
+                {{-1.6, -.9, -1.4}, {-3.2, -.6, -3}, {-4.2, .2, -4.3}, {-4.36, 2.5, -4.4}, {-4.4, 4.9, -4.4}, {-3.4, 5.5, -5.38}, {0, 5.25, -5.36}, {3.4, 5.6, -5.38}, {4.4, 5.2, -4.9}},
+                {{1.6, -.9, -1.4}, {3.0, -.6, -3}, {4.2, .2, -4.3}, {4.38, 2.5, -4.36}, {5.0, 4.75, -4.3}, {6.6, 4.8, -6}, {7.2, 4.85, -8.6}, {9, 4.88, -9.2}, {10.7, 4.8, -9.2}, {10.8, 3.4, -9.35}, {10.75, 1.4, -9.35}},
+                {{1.6, -.9, 1.2}, {3.6, -.4, 1.2}, {5.2, .05, .4}, {8.4, .05, -.4}, {10.7, .2, .3}, {10.75, 2.6, .4}, {10.85, 2.7, 3.2}, {10.85, 2.75, 6.4}, {10.8, 4.4, 7.5}}};
+        private static final double[][] HOW = {{0, .52, 1, 1, 1}, {0, 0, .55, 1, 1}, {0, 0, 0, .62, 1}};
+
+        Vine(Prop p, double x, double y, double z) {
+            super(p, x, y, z);
+        }
+
+        @Override
+        double radius() {
+            return 12;
+        }
+
+        @Override
+        double chest() {
+            return 0;
+        }
+
+        @Override
+        void draw(Living.Pen pen, Place at, float t, float now) {
+            final int stage = Staff.stage();
+            if (HOW[which][stage] == 0) return;
+            pen.draw(piece("staff.vine" + which + stage, new Maker() {
+                @Override
+                public void make(Geo g, Random q) {
+                    double[][] k = new double[WAY[which].length][];
+                    for (int i = 0; i < k.length; i++) k[i] = new double[]{WAY[which][i][0] - p.x, WAY[which][i][1] - p.y, WAY[which][i][2] - p.z, (.05 + stage * .022) * (1 - .6 * i / k.length)};
+                    double[][] all = curve(64, k), way = java.util.Arrays.copyOf(all, (int) Math.max(4, all.length * HOW[which][stage]));
+                    way[way.length - 1][3] = .012;
+                    g.skin(ROOT, 0).tube(way, 5);
+                    for (int i = 3; i < way.length; i++) {
+                        double[] a = way[i];
+                        boolean up = a[1] + p.y > 3.4;
+                        for (int j = 0; j < (up ? 3 : 1); j++)
+                            Potted.leaf(g, a[0] + (q.nextDouble() - .5) * .2, a[1] + (q.nextDouble() - .5) * .16, a[2] + .06, (q.nextDouble() - .5) * 2.6, .1 + q.nextDouble() * .8, .30 + stage * .06 + q.nextDouble() * .16, .24 + stage * .04, Potted.GREEN[q.nextInt(5)]);
+                        // What hangs down, hangs down further every time you look.
+                        if (up && i % (stage > 2 ? 4 : 6) == 0 && (which != 1 || a[2] + p.z > -8)) {
+                            double l = .5 + q.nextDouble() * .3 * stage;
+                            g.skin(STEM, 0x6FA648).tube(new double[][]{{a[0], a[1], a[2] + .05, .03}, {a[0] + .05, a[1] - l * .5, a[2] + .1, .025}, {a[0] - .02, a[1] - l, a[2] + .08, .012}}, 4);
+                            for (double d = .15; d < l; d += .17) Potted.leaf(g, a[0], a[1] - d, a[2] + .09, d * 14, .7, .28, .2, Potted.GREEN[q.nextInt(5)]);
+                        }
+                        if (stage > 2 && up && i % 5 == 2) g.skin(PETAL, 0xF2C868).glow(.5).px(a[0] * 16 - 1.6, a[1] * 16 - 2.4, a[2] * 16 + 2, a[0] * 16 + 1.6, a[1] * 16 + .8, a[2] * 16 + 4).glow(0);
+                    }
+                }
+            }), at);
+        }
+    }
+
+    /** Strung across under the roof by whoever got the job: one bulb for each thing that has been grown, and sockets for the rest. */
+    private static final class Bulbs extends Fixture {
+        private static final int EACH = 9;
+        private static final int[] TINT = {0xFFD080, 0xFF8A50, 0xFFE8B0, 0x9CE0A0, 0xFFB050};
+
+        Bulbs(Prop p, double x, double y, double z) {
+            super(p, x, y, z);
+        }
+
+        @Override
+        double radius() {
+            return 6;
+        }
+
+        @Override
+        double chest() {
+            return -1;
+        }
+
+        private int lit(int i) {
+            // From the middle out, so that few of them do not look like a fault.
+            int k = i <= 4 ? (4 - i) * 2 : (i - 4) * 2 - 1;
+            return k * 3 + which;
+        }
+
+        private static double sag(int i) {
+            double u = (i - 4) / 4.7;
+            return -.75 * (1 - u * u);
+        }
+
+        @Override
+        void draw(Living.Pen pen, Place at, float t, float now) {
+            if (which > 0 && Staff.bulbs() <= which) return;
+            pen.draw(piece("staff.string", new Maker() {
+                @Override
+                public void make(Geo g, Random q) {
+                    double[][] w = new double[19][];
+                    for (int i = 0; i < 19; i++) {
+                        double u = (i - 9) / 9.;
+                        w[i] = new double[]{u * 5.5, -.78 * (1 - u * u), 0, .022};
+                    }
+                    g.skin(DARK, 0).tube(w, 4);
+                    for (int i = 0; i < EACH; i++) g.skin(COPPER, 0).px((i - 4) * 18 - 1, sag(i) * 16 - 2.6, -1, (i - 4) * 18 + 1, sag(i) * 16 + .3, 1);
+                }
+            }), at);
+            for (int i = 0; i < EACH; i++) if (lit(i) < Staff.bulbs()) {
+                final int c = TINT[lit(i) % TINT.length];
+                pen.draw(piece("staff.bulb" + lit(i) % TINT.length, new Maker() {
+                    @Override
+                    public void make(Geo g, Random q) {
+                        g.skin(SKIN, c).glow(1).px(-1.4, -6, -1.4, 1.4, -2.4, 1.4).px(-.8, -6.8, -.8, .8, -6, .8).skin(SKIN, 0xFFF6D8).px(-.6, -5, -1.6, .6, -3.4, 1.6);
+                    }
+                }), pen.copy(at).move((i - 4) * 18 / 16., sag(i), 0).z(Math.sin(now * .04 + i * 1.7) * .1));
+            }
+        }
+
+        @Override
+        void shine(List<double[]> glows) {
+            for (int i = 0; i < EACH; i++) if (lit(i) < Staff.bulbs()) glow(glows, (i - 4) * 18 / 16., sag(i) - .27, 0, .55);
+        }
+    }
+
     // ---- the way down
 
     /** Folds itself away to the sides as somebody comes. */
@@ -534,6 +672,14 @@ final class Shift {
             boolean want = off() < 5.5;
             if (want && open < .02f || !want && open > .98f) Minecraft.getMinecraft().theWorld.playSound(x, y + 1, z, Riftfall.ID + ":doors", .5f, want ? 1.1f : .9f, false);
             open = Math.max(0, Math.min(1, open + (want ? .09f : -.06f)));
+        }
+
+        /** The one light in the place that is never turned down. */
+        @Override
+        void shine(List<double[]> glows) {
+            glow(glows, 0, 3.55, .5, 1.6);
+            double[] b = glows.get(glows.size() - 1);
+            glows.set(glows.size() - 1, new double[]{b[0], b[1], b[2], b[3], 2.4, 3.5});
         }
 
         private static final Maker BAR = new Maker() {
@@ -571,11 +717,6 @@ final class Shift {
             }), pen.copy(at).move(1.45, 4.2, .52).scale(.8).z(Math.sin(now * .013) * 1.2));
         }
 
-        @Override
-        void shine(List<double[]> glows) {
-            glow(glows, 0, 4.15, .7, 3.2);
-            glow(glows, 0, 3.4, -1.6, 2.6);
-        }
     }
 
     // ---- company

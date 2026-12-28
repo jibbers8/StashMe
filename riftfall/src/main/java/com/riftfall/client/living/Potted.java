@@ -72,9 +72,9 @@ final class Potted extends Actor {
         if (stage == 4) glows.add(new double[]{x, y + 11.5, z, 5});
     }
 
-    private static final int[] GREEN = {0x7FBF4A, 0x5EA040, 0x4C8E3E, 0x93C452, 0x3F7C40};
+    static final int[] GREEN = {0x7FBF4A, 0x5EA040, 0x4C8E3E, 0x93C452, 0x3F7C40};
 
-    private static void leaf(Geo g, double x, double y, double z, double turn, double tip, double l, double w, int rgb) {
+    static void leaf(Geo g, double x, double y, double z, double turn, double tip, double l, double w, int rgb) {
         g.push();
         g.at().move(x, y, z).y(turn).x(tip);
         g.skin(LEAF, rgb).bend(.02, .16).leaf(l, w, HEART, 4, .9, .16).bend(0, 0);

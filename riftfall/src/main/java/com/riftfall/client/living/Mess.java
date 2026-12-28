@@ -35,6 +35,8 @@ final class Mess {
             case StaffRoom.RUN: run(g, q, p.path); break;
             case StaffRoom.STRAY: stray(g, q); break;
             case StaffRoom.BUCKET: bucket(g); break;
+            case StaffRoom.RUG: rug(g); break;
+            case StaffRoom.WET: wet(g); break;
             default:
         }
     }
@@ -95,9 +97,8 @@ final class Mess {
             g.skin(SKIN, i == 1 ? 0xB8402E : CREAM).px(-1.5, 0, -2, 1.5, .3 + i * .1, 2);
             g.pop();
         }
-        chair(g, -13, 22, Math.PI + .2, OXBLOOD);
-        chair(g, 14, 23, Math.PI - .35, BOTTLE);
-        chair(g, 31, -2, -1.7, MUSTARD);
+        chair(g, 17, 23, Math.PI - .35, BOTTLE);
+        chair(g, -31, -2, 1.7, MUSTARD);
     }
 
     private static void armchair(Geo g, Random q, boolean other) {
@@ -408,6 +409,30 @@ final class Mess {
         for (int i = 0; i < 6; i++) {
             double x = -.4 + i * .16;
             g.skin(ROOT, 0).tube(curve(6, new double[]{x, .1, .5, .04}, new double[]{x * 1.5, .04, .75, .05}, new double[]{x * 2.4, .03, 1 + i % 3 * .2, .02}), 4);
+        }
+    }
+
+    /** Out of what was left over from everybody's coats. */
+    private static void rug(Geo g) {
+        int[] row = {OXBLOOD, MUSTARD, NAVY, CREAM, BOTTLE, OXBLOOD, 0x8A6A8C};
+        for (int i = 0; i < 7; i++) {
+            double w = i == 0 || i == 6 ? 27 : 30;
+            for (int k = 0; k < 6; k++) g.skin(CLOTH, shade(row[(i + (k * 5 + i) % 7 / 5) % 7], 1.25 + (k * 3 + i) % 4 * .12)).px(-w + k * w / 3, .1, -17.5 + i * 5, -w + (k + 1) * w / 3, .7 + (i + k) % 2 * .15, -12.5 + i * 5);
+        }
+        g.skin(SKIN, STRAW);
+        for (int i = 0; i < 11; i++) for (int s = -1; s <= 1; s += 2) g.px(s * 30, .1, -15 + i * 3, s * (32.5 + i % 3 * .6), .5, -14 + i * 3);
+    }
+
+    /** It is not. It has just never been moved. */
+    private static void wet(Geo g) {
+        for (int s = -1; s <= 1; s += 2) {
+            g.push();
+            g.at().move(0, 11 / 16., 0).x(s * -.26);
+            g.skin(SKIN, 0xE8B428).px(-3.6, -11, -.4, 3.6, 0, .4).px(-2.6, 0, -.4, 2.6, 1, .4).skin(SKIN, INK).px(-2.8, -9, s > 0 ? .4 : -.6, 2.8, -1.2, s > 0 ? .6 : -.4).skin(SKIN, 0xE8B428);
+            // Somebody going over, with a leaf where his hat was.
+            double a = s > 0 ? .6 : -.8, b = a + .2;
+            g.px(-.6, -3, a, .8, -1.8, b).px(-1.6, -5.4, a, .2, -3, b).px(-.2, -6.4, a, 1.4, -5, b).px(1, -8, a, 2, -6, b).px(-2.4, -7.6, a, -1.2, -5, b);
+            g.pop();
         }
     }
 

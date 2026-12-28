@@ -2,6 +2,7 @@ package com.riftfall.client;
 
 import com.riftfall.client.living.Living;
 import com.riftfall.core.PlayerClass;
+import com.riftfall.core.Relic;
 import com.riftfall.core.Relics;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.StaffRoom;
@@ -20,6 +21,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -115,12 +117,26 @@ public final class Staff {
         return ClientState.inHub() && ClientState.state != null;
     }
 
+    /** How many things have been grown, which is how many bulbs there are. */
+    public static int bulbs() {
+        return Menu.now == null ? 0 : Menu.now.grown.size();
+    }
+
+    private static final List<Relic> PROPERTY = new ArrayList<Relic>();
+
+    /** What has been handed in, the same order every time. */
+    public static List<Relic> property() {
+        return PROPERTY;
+    }
+
     private static Menu looked;
 
     private static void look() {
         if (looked == Menu.now) return;
         looked = Menu.now;
         ripe = looked != null && looked.ripe();
+        PROPERTY.clear();
+        for (Relic r : Relics.all()) if (found(r.id)) PROPERTY.add(r);
         tools = 0;
         if (looked != null) for (WeaponType w : WeaponType.values()) if (Unlocks.open(looked.known(), w.name())) tools |= 1 << w.ordinal();
     }

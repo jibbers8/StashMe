@@ -24,7 +24,7 @@ public final class RiftLight {
     /** The same for each part of the living city. */
     private static final float[][][] CITY = {
             {{.18f, .225f, .23f}, {.72f, .50f, .28f}, {1.12f, .82f, .47f}, {.95f, 1.05f, .90f}},
-            {{.125f, .15f, .155f}, {.98f, .70f, .42f}, {1.34f, 1.02f, .64f}, {.80f, .95f, .90f}},
+            {{.078f, .102f, .116f}, {.76f, .52f, .30f}, {1.70f, 1.26f, .76f}, {.80f, .95f, .90f}},
     };
     private DynamicTexture map;
     private float flicker = 1, aim = 1;
