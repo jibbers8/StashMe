@@ -784,10 +784,12 @@ public final class Run {
         if (b != null) {
             Show.at(this, Fx.FELLED, b.posX, b.posY, b.posZ).send();
             Cue.FELLED.on(b);
+            // It is in no state to finish its sentence.
+            announce("", "", 0);
             // Somebody standing under it would see nothing but the inside of it.
             for (RunPlayer p : fighters()) {
-                double dx = p.entity().posX - b.posX, dz = p.entity().posZ - b.posZ, d = Math.sqrt(dx * dx + dz * dz), near = b.width / 2 + 4;
-                if (d < near) Abilities.push(p.entity(), d < .1 ? 1 : dx, dz, .35 + (near - d) * .17, .2);
+                double dx = p.entity().posX - b.posX, dz = p.entity().posZ - b.posZ, d = Math.sqrt(dx * dx + dz * dz), near = b.width / 2 + 6.5;
+                if (d < near) Abilities.push(p.entity(), d < .1 ? 1 : dx, dz, Math.min(1.3, .35 + (near - d) * .17), .2);
             }
             final double x = b.posX, y = b.posY + 1, z = b.posZ;
             for (int i = 0; i < 14; i++)

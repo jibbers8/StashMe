@@ -184,7 +184,6 @@ public class BossBrain extends MobBrain {
                 if (t == 2) own("boss.chef.hurt", 2.6f, .6f);
                 if (t == 40) own("boss.chef.door", 2, .8f);
                 if (t == 66) own("boss.chef.lid", 1.6f, .8f);
-                if (t == 74) run.announce("", "Kitchen is closed.", City.VOICE);
                 break;
             case FORGEMASTER:
                 if (t == 2) own("boss.queen.crash", 3, .8f);

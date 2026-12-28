@@ -706,19 +706,21 @@ final class Hud {
         if (age < 0 || age > 70) return;
         float alpha = Draw.clamp(Math.min(age / 4, (70 - age) / 14), 0, 1), cx = w / 2f, y = h * .66f, max = w * .6f;
         float ka = a.isEmpty() ? 0 : Draw.fit(a, max, 1.6f), kb = b.isEmpty() ? 0 : Draw.fit(b, max, 1);
-        float half = Math.max(a.isEmpty() ? 0 : Draw.width(a, ka), b.isEmpty() ? 0 : Draw.width(b, kb)) / 2 + 26, tall = (a.isEmpty() ? 0 : 10 * ka + 3) + (b.isEmpty() ? 0 : 10 * kb);
+        float half = Math.max(a.isEmpty() ? 0 : Draw.width(a, ka), b.isEmpty() ? 0 : Draw.width(b, kb)) / 2 + 6, tall = (a.isEmpty() ? 0 : 10 * ka + 3) + (b.isEmpty() ? 0 : 10 * kb);
         int soot = Draw.argb(Draw.SOOT, .72f * alpha), clear = Draw.argb(Draw.SOOT, 0);
-        Draw.gradient(cx - half, y - 4, half, tall + 7, clear, soot, soot, clear);
-        Draw.gradient(cx, y - 4, half, tall + 7, soot, clear, clear, soot);
+        Draw.rect(cx - half, y - 4, half * 2, tall + 7, soot);
+        Draw.gradient(cx - half - 24, y - 4, 24, tall + 7, clear, soot, soot, clear);
+        Draw.gradient(cx + half, y - 4, 24, tall + 7, soot, clear, clear, soot);
         if (!a.isEmpty()) {
             Draw.centered(a, cx, y, ka, ClientState.titleColor, alpha);
             y += 10 * ka + 3;
         }
-        if (!b.isEmpty()) Draw.centered(b, cx, y, kb, a.isEmpty() ? ClientState.titleColor : Draw.TALLOW, alpha);
+        if (!b.isEmpty()) Draw.centered(b, cx, y, kb, a.isEmpty() ? Draw.mix(ClientState.titleColor, Draw.TALLOW, .45f) : Draw.TALLOW, alpha);
     }
 
     private static void title(State s, int w, int h) {
         String a = ClientState.titleA, b = ClientState.titleB;
+        if (a.isEmpty() && b.isEmpty()) return;
         float age = ClientState.now() - ClientState.titleTick;
         if (ClientState.titleLow) {
             caption(a, b, w, h, age);
