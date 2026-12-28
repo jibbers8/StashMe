@@ -30,8 +30,8 @@ public class BossBrain extends MobBrain {
     public int phase = 1;
     private int lastAttack = -1;
     private int swing;
-    /** The share of its health a boss can lose at once, and how long it takes at the least to wear all of it away. */
-    private static final float BURST = .14f, WEAR = 700;
+    /** The share of its health a boss can lose at once. All of it takes half a minute at the least, and longer further down. */
+    private static final float BURST = .14f;
     private float give;
 
     /** The mind that goes with the body. */
@@ -226,7 +226,7 @@ public class BossBrain extends MobBrain {
 
     @Override
     public void tick() {
-        give = Math.min(BURST, give + 1 / WEAR);
+        give = Math.min(BURST, give + 1 / (700f + 100 * run.act()));
         if (phase == 1 && mob.getHealth() <= mob.getMaxHealth() * HALF + .01f) enrage();
         if (swing > 0) swing--;
         super.tick();

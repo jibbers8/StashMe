@@ -28,6 +28,8 @@ public final class Scaling {
     public static float mobHealth(int floor, int partySize, int[] pacts) {
         // Builds multiply rather than add, so this has to bend upwards to stay with them.
         float base = 1f + .30f * floor + .075f * floor * floor;
+        // The last floors are met with a build that has come together, and it does that all at once.
+        base *= 1f + .06f * Math.max(0, floor - 2 * FLOORS_PER_ACT + 1);
         return base * (1f + .5f * (partySize - 1));
     }
 
@@ -40,7 +42,8 @@ public final class Scaling {
     }
 
     public static float mobDamage(int floor, int[] pacts) {
-        return 1f + .12f * floor;
+        // By the fourth floor everyone can mend, so from there on a mistake has to cost more to cost anything.
+        return 1f + .12f * floor + .05f * Math.max(0, floor - FLOORS_PER_ACT + 1);
     }
 
     /** What a boss's blows are worth on top of that. The first three are met by people who have never seen one; the last four by people who have a build. */
