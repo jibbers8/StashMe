@@ -12,8 +12,17 @@ public final class Scaling {
         return (floor / FLOORS_PER_ACT) % ACTS;
     }
 
-    public static boolean isBossFloor(int floor) {
-        return true;
+    /** There is a boss on every floor. Every third is one of the great ones. */
+    public static boolean great(int floor) {
+        return floor % FLOORS_PER_ACT == FLOORS_PER_ACT - 1;
+    }
+
+    /** Between the landing and the boss. */
+    public static final int FEWEST_ROOMS = 6, MOST_ROOMS = 10;
+
+    /** How many rooms a floor is, before its boss: six or seven at the top of the city, nine or ten at the bottom. */
+    static int rooms(int floor, int extra) {
+        return Math.min(MOST_ROOMS, FEWEST_ROOMS + Math.min(floor, STORY_FLOORS - 1) * 3 / (STORY_FLOORS - 1) + extra);
     }
 
     public static float mobHealth(int floor, int partySize, int[] pacts) {
@@ -51,7 +60,7 @@ public final class Scaling {
 
     /** Shards for the whole run. Dying keeps 60%; walking out keeps everything; victory adds half again. */
     public static int shards(int roomsCleared, int elites, int bosses, int heat, Outcome outcome) {
-        float raw = roomsCleared * 2f + elites * 4f + bosses * 25f;
+        float raw = roomsCleared * 2f + elites * 4f + bosses * 12f;
         return Math.round(raw * (1f + .08f * heat) * outcome.multiplier);
     }
 

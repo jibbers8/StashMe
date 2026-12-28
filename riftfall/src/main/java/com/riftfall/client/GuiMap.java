@@ -48,7 +48,7 @@ final class GuiMap extends RunPage {
         map.draw(lit, true);
 
         depth(st.floor, mx, my);
-        RoomView here = st.room >= 0 && st.room < m.rooms.size() ? m.rooms.get(st.room) : null;
+        RoomView here = m.room(st.room);
         card(lit != null ? lit : here, lit == null || lit == here, Y);
         ways(open, lit);
     }
@@ -125,7 +125,7 @@ final class GuiMap extends RunPage {
         for (int i = 0; i < n; i++) {
             int f = first + i;
             float y = top + i * gap;
-            boolean boss = Scaling.isBossFloor(f), done = f < floor, over = Math.abs(mx - LINE) <= 9 && Math.abs(my - y) <= gap / 2;
+            boolean boss = Scaling.great(f), done = f < floor, over = Math.abs(mx - LINE) <= 9 && Math.abs(my - y) <= gap / 2;
             if (f == floor) {
                 float px = scale();
                 Draw.disc(LINE, y, 10, 0xFF000000 | Draw.SOOT);

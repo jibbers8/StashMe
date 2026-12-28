@@ -207,7 +207,7 @@ final class HangingSteps extends Grown {
             if (b >= 14 && p.h(a, b) == RoomPlan.OUT) put(a, 5, b, GROWTH);
         }
         at(Sort.GOURD, gu, 7.1, gv, 0, -1, 1.2);
-        for (int v = -2; v <= 1; v++) for (int u = -2; u <= 2; u++) for (int y = 7; y < 11; y++) if (now((int) gu + u, y, (int) gv + v) == RoomPlan.AIR) put((int) gu + u, y, (int) gv + v, RoomPlan.BARRIER);
+        for (int v = -2; v <= 1; v++) for (int u = -2; u <= 2; u++) for (int y = 8; y < 11; y++) if (now((int) gu + u, y, (int) gv + v) == RoomPlan.AIR) put((int) gu + u, y, (int) gv + v, RoomPlan.BARRIER);
         lit((int) gu, 7, (int) gv - 3, 14);
         lit((int) gu, 6, (int) gv - 3, 14);
     }

@@ -1,27 +1,25 @@
 package com.riftfall.core;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
- * Lays out a floor: a winding main path from entrance to exit, side branches ending in the interesting rooms,
- * and a few loops so there is a choice of route. The same (seed, floor) always yields the same floor.
+ * Decides what each step of a floor offers. A floor opens with a choice of grafts, takes a breath before its boss, and in between never offers two quiet rooms
+ * running or the same thing behind two doors. The same (seed, floor) always yields the same offers, whichever doors are taken.
  */
 public final class FloorGenerator {
     private FloorGenerator() {}
 
     public static FloorLayout generate(long runSeed, int floor) {
         long seed = mix(runSeed, floor);
-        for (int attempt = 0; attempt < 200; attempt++) {
-            FloorLayout l = attempt(seed, floor, new Random(seed + attempt * 7919L));
-            if (l != null) return l;
-        }
-        throw new IllegalStateException("No layout for seed " + runSeed + " floor " + floor);
+        return new Maker(seed, floor).make();
     }
 
     static long mix(long seed, int floor) {
@@ -31,209 +29,188 @@ public final class FloorGenerator {
         return z ^ z >>> 31;
     }
 
-    private static FloorLayout attempt(long seed, int floor, Random rand) {
-        boolean boss = Scaling.isBossFloor(floor);
-        int pathLen = boss ? 5 : 6 + rand.nextInt(2);
-        int target = boss ? 9 : 12 + rand.nextInt(3);
+    private static final class Maker {
+        private final long seed;
+        private final int floor;
+        private final Random rand;
+        private final List<Room> rooms = new ArrayList<Room>();
+        private final List<List<Room>> steps = new ArrayList<List<Room>>();
+        private final List<Patron> patrons = new ArrayList<Patron>(Arrays.asList(Patron.values()));
+        private int patron;
 
-        Room[][] grid = new Room[FloorLayout.GRID][FloorLayout.GRID];
-        List<Room> rooms = new ArrayList<Room>();
-        Room cur = place(grid, rooms, rand.nextInt(FloorLayout.GRID), rand.nextInt(FloorLayout.GRID));
-        while (rooms.size() < pathLen) {
-            Room next = null;
-            for (int d : shuffledDirs(rand)) {
-                int nx = cur.gx + Room.DX[d], nz = cur.gz + Room.DZ[d];
-                if (!free(grid, nx, nz) || occupiedNeighbors(grid, nx, nz) > 1) continue;
-                next = place(grid, rooms, nx, nz);
-                connect(cur, next, d);
-                break;
-            }
-            if (next == null) return null;
-            cur = next;
-        }
-        Room last = cur;
-        int trunk = rooms.size();
-
-        // Side branches. Nothing may touch the exit except the main path.
-        int guard = 0;
-        while (rooms.size() < target) {
-            if (++guard > 400) return null;
-            Room from = rooms.get(rand.nextInt(rooms.size()));
-            if (from == last) continue;
-            int d = rand.nextInt(4);
-            int nx = from.gx + Room.DX[d], nz = from.gz + Room.DZ[d];
-            if (!free(grid, nx, nz) || adjacentTo(last, nx, nz) || occupiedNeighbors(grid, nx, nz) > 2) continue;
-            connect(from, place(grid, rooms, nx, nz), d);
+        Maker(long seed, int floor) {
+            this.seed = seed;
+            this.floor = floor;
+            rand = new Random(seed);
         }
 
-        List<Room> deadEnds = new ArrayList<Room>();
-        for (int i = trunk; i < rooms.size(); i++) if (rooms.get(i).doorCount() == 1) deadEnds.add(rooms.get(i));
-        List<RoomType> wanted = new ArrayList<RoomType>(Arrays.asList(RoomType.SHOP, RoomType.REST));
-        if (!boss) wanted.addAll(Arrays.asList(RoomType.TREASURE, RoomType.EVENT, rand.nextBoolean() ? RoomType.FORGE : RoomType.EVENT));
-        if (deadEnds.size() < (boss ? 2 : 3)) return null;
+        FloorLayout make() {
+            int n = Scaling.rooms(floor, rand.nextInt(2));
+            Collections.shuffle(patrons, rand);
+            Room start = add(step(), RoomType.START);
+            start.cleared = true;
 
-        rooms.get(0).type = RoomType.START;
-        last.type = boss ? RoomType.BOSS : RoomType.EXIT;
-        Collections.shuffle(deadEnds, rand);
-        List<Room> spare = new ArrayList<Room>();
-        for (int i = 1; i < rooms.size(); i++) if (rooms.get(i) != last && !deadEnds.contains(rooms.get(i))) spare.add(rooms.get(i));
-        Collections.shuffle(spare, rand);
-        for (RoomType t : wanted) {
-            Room r = !deadEnds.isEmpty() ? deadEnds.remove(0) : spare.isEmpty() ? null : spare.remove(0);
-            if (r == null) return null;
-            r.type = t;
-        }
-        spare.addAll(deadEnds);
-        int elites = boss ? 1 : 1 + rand.nextInt(2);
-        for (int i = 0; i < elites && !spare.isEmpty(); i++) spare.remove(0).type = RoomType.ELITE;
+            // The first doors: which system to begin with.
+            List<Room> first = step();
+            for (int i = 2 + rand.nextInt(2); i > 0; i--) boon(add(first, RoomType.COMBAT));
 
-        // Loops between already-placed neighbours, never short-circuiting into the exit.
-        for (Room r : rooms) {
-            for (int d = 1; d <= 2; d++) {
-                int nx = r.gx + Room.DX[d], nz = r.gz + Room.DZ[d];
-                Room n = nx < FloorLayout.GRID && nz < FloorLayout.GRID ? grid[nx][nz] : null;
-                if (n == null || r.doors[d] || r == last || n == last) continue;
-                if (rand.nextInt(100) < 22) connect(r, n, d);
-            }
-        }
+            // Where the quiet rooms are offered, with a fight or two between any two of them, and the best of them on every floor.
+            Map<Integer, RoomType> quiet = new HashMap<Integer, RoomType>();
+            List<RoomType> deck = new ArrayList<RoomType>(Arrays.asList(RoomType.TREASURE, RoomType.EVENT));
+            Collections.shuffle(deck, rand);
+            List<RoomType> more = Arrays.asList(RoomType.SHOP, rand.nextBoolean() ? RoomType.FORGE : RoomType.EVENT);
+            Collections.shuffle(more, rand);
+            deck.addAll(more);
+            int loose = (n - 3) % 2;
+            for (int d = 2 + (loose == 1 && rand.nextBoolean() ? 1 : 0); d < n - 1 && !deck.isEmpty(); d += 2) quiet.put(d, deck.remove(0));
+            // And where something worse is, for whoever wants paying better.
+            List<Integer> hard = new ArrayList<Integer>();
+            for (int d = floor == 0 ? 3 : 2; d < n; d++) hard.add(d);
+            Collections.shuffle(hard, rand);
+            hard = hard.subList(0, Math.min(hard.size(), 2 + (n > 8 ? 1 : 0)));
+            // One relic to half the floors besides the boss's, with the champion or in the lockers, so that owning one still says something.
+            boolean spare = rand.nextBoolean(), champion = spare && rand.nextBoolean(), guarded = champion;
 
-        if (!boss && rand.nextInt(100) < 60) addSecret(grid, rooms, last, rand);
-
-        measureDepth(grid, rooms);
-        List<Patron> patrons = new ArrayList<Patron>(Arrays.asList(Patron.values()));
-        Collections.shuffle(patrons, rand);
-        shape(rooms, floor, rand);
-        int patronIx = 0;
-        int fights = 0;
-        // One relic to an ordinary floor, with the champion or in the treasure and seldom both, so that owning one still says something.
-        boolean guarded = !boss && rand.nextBoolean();
-        for (Room r : rooms) {
-            if (r.type == RoomType.TREASURE) r.relic = !guarded;
-        }
-        for (Room r : rooms) {
-            if (r.type != RoomType.COMBAT) {
-                if (r.type == RoomType.ELITE) {
-                    r.reward = guarded || !boss && rand.nextInt(4) == 0 ? RewardType.RELIC : rand.nextBoolean() ? RewardType.BOON : RewardType.TEMPER;
-                    if (r.reward == RewardType.BOON) r.patron = patrons.get(patronIx++ % patrons.size());
+            boolean single = false, altar = false;
+            for (int d = 2; d < n; d++) {
+                List<Room> s = step();
+                int roll = rand.nextInt(100), many = roll < 20 ? 1 : roll < 62 ? 2 : 3;
+                // What is not a fight is never the only way on, and neither is the worst of them.
+                int must = (quiet.containsKey(d) ? 1 : 0) + (hard.contains(d) ? 1 : 0);
+                if (must > 0) many = Math.max(many, must + 1);
+                if (many == 1 && single) many = 2;
+                // The lockers have a front and a back, and nothing can leave by the back.
+                if (altar) many = Math.min(many, 2);
+                altar = quiet.get(d) == RoomType.TREASURE;
+                single = many == 1;
+                if (quiet.containsKey(d)) {
+                    Room q = add(s, quiet.get(d));
+                    if (q.type == RoomType.TREASURE) q.relic = spare && !champion;
+                }
+                Set<RewardType> paid = new HashSet<RewardType>();
+                if (hard.contains(d)) {
+                    Room e = add(s, RoomType.ELITE);
+                    if (guarded) e.reward = RewardType.RELIC;
+                    else if (rand.nextBoolean()) boon(e);
+                    else e.reward = RewardType.TEMPER;
                     guarded = false;
+                    paid.add(e.reward);
                 }
-                if (r.type == RoomType.EXIT) {
-                    r.reward = RewardType.BOON;
-                    r.patron = patrons.get(patronIx++ % patrons.size());
-                    r.objective = Objective.BOUNTY;
+                while (s.size() < many) {
+                    Room r = add(s, RoomType.COMBAT);
+                    do {
+                        int p = rand.nextInt(100);
+                        r.reward = p < 40 ? RewardType.BOON : p < 62 ? RewardType.GOLD : p < 81 ? RewardType.VITALITY : RewardType.TEMPER;
+                    } while (!paid.add(r.reward));
+                    if (r.reward == RewardType.BOON) boon(r);
+                    int o = rand.nextInt(100);
+                    r.objective = o < 50 ? Objective.SLAY : o < 68 ? Objective.SURVIVE : o < 86 ? Objective.ANCHORS : Objective.BOUNTY;
                 }
-                if (r.type == RoomType.BOSS) r.reward = RewardType.RELIC;
-                r.cleared = r.type == RoomType.START;
-                continue;
+                Collections.shuffle(s, rand);
             }
-            // At least one boon room per floor, then a mix.
-            int roll = rand.nextInt(100);
-            r.reward = fights++ < 1 || roll < 34 ? RewardType.BOON
-                    : roll < 60 ? RewardType.GOLD : roll < 80 ? RewardType.VITALITY : RewardType.TEMPER;
-            if (r.reward == RewardType.BOON) r.patron = patrons.get(patronIx++ % patrons.size());
-            int o = rand.nextInt(100);
-            r.objective = r.depth <= 1 || o < 60 ? Objective.SLAY : o < 80 ? Objective.SURVIVE : Objective.ANCHORS;
-        }
-        rooms.get(0).discovered = true;
-        return new FloorLayout(floor, seed, rooms, grid);
-    }
 
-    private static void addSecret(Room[][] grid, List<Room> rooms, Room last, Random rand) {
-        List<int[]> spots = new ArrayList<int[]>();
-        for (Room r : rooms) {
-            if (r == last || r.type == RoomType.START) continue;
-            for (int d = 0; d < 4; d++) {
-                int nx = r.gx + Room.DX[d], nz = r.gz + Room.DZ[d];
-                if (free(grid, nx, nz) && !adjacentTo(last, nx, nz)) spots.add(new int[]{r.index, d});
-            }
-        }
-        if (spots.isEmpty()) return;
-        int[] s = spots.get(rand.nextInt(spots.size()));
-        Room from = rooms.get(s[0]);
-        Room secret = place(grid, rooms, from.gx + Room.DX[s[1]], from.gz + Room.DZ[s[1]]);
-        secret.type = RoomType.SECRET;
-        connect(from, secret, s[1]);
-        from.hidden[s[1]] = true;
-        secret.hidden[(s[1] + 2) % 4] = true;
-    }
+            // A breath, and the last chance to spend anything.
+            List<Room> last = step();
+            add(last, RoomType.REST);
+            add(last, RoomType.SHOP);
+            if (rand.nextInt(3) == 0) add(last, RoomType.FORGE);
+            Room boss = add(step(), RoomType.BOSS);
+            boss.reward = RewardType.RELIC;
 
-    /** Gives every room its place. A floor uses each of its act's five fight plans before repeating one. */
-    private static void shape(List<Room> rooms, int floor, Random rand) {
-        int act = Scaling.act(floor);
-        List<RoomShape> bag = new ArrayList<RoomShape>();
-        for (Room r : rooms) {
+            shape();
+            doors();
+            if (rand.nextInt(100) < 45) secret(2 + rand.nextInt(n - 3));
+            return new FloorLayout(floor, seed, steps, rooms);
+        }
+
+        private List<Room> step() {
+            List<Room> s = new ArrayList<Room>();
+            steps.add(s);
+            return s;
+        }
+
+        private Room add(List<Room> step, RoomType t) {
+            Room r = new Room(rooms.size(), 0, 0);
+            r.type = t;
+            r.depth = steps.size() - 1;
             r.variant = rand.nextInt(8);
             r.turn = rand.nextInt(4);
             r.decorSeed = rand.nextLong();
-            if (r.type == RoomType.BOSS) r.shape = RoomShape.arena(floor);
-            else if (!r.type.fight) r.shape = floor == 0 ? RoomShape.terrace(r.type) : RoomShape.quiet(r.type);
-            else {
-                if (bag.isEmpty()) {
-                    bag.addAll(Arrays.asList(floor == 0 ? RoomShape.terraces() : RoomShape.fights(act)));
-                    Collections.shuffle(bag, rand);
+            rooms.add(r);
+            step.add(r);
+            return r;
+        }
+
+        /** They take turns, so no two doors of one room ever belong to the same system. */
+        private void boon(Room r) {
+            r.reward = RewardType.BOON;
+            r.patron = patrons.get(patron++ % patrons.size());
+        }
+
+        /** Gives every fight the place that was offered longest ago, so that no two doors lead to the same one. */
+        private void shape() {
+            List<RoomShape> places = new ArrayList<RoomShape>(Arrays.asList(floor == 0 ? RoomShape.terraces() : RoomShape.fights(Scaling.act(floor))));
+            Collections.shuffle(places, rand);
+            for (List<Room> s : steps)
+                for (Room r : s) {
+                    if (r.type == RoomType.BOSS) r.shape = RoomShape.arena(floor);
+                    else if (!r.type.fight) r.shape = quiet(r.type);
+                    else {
+                        r.shape = places.remove(rand.nextInt(2));
+                        places.add(r.shape);
+                    }
                 }
-                r.shape = bag.remove(0);
+        }
+
+        private RoomShape quiet(RoomType t) {
+            return floor == 0 ? RoomShape.terrace(t) : RoomShape.quiet(t);
+        }
+
+        /** Which side each way on is, counted from the way in until it is known where that is. */
+        private void doors() {
+            for (int i = 0; i + 1 < steps.size(); i++)
+                for (Room r : steps.get(i)) {
+                    List<Room> on = new ArrayList<Room>(steps.get(i + 1));
+                    Integer[] sides = {1, 2, 3};
+                    Collections.shuffle(Arrays.asList(sides), rand);
+                    for (int k = 0; k < on.size(); k++) r.next[sides[k]] = on.get(k);
+                }
+        }
+
+        /** Off one of the rooms of a step, on a side that has nothing else. */
+        private void secret(int step) {
+            for (Room r : steps.get(step)) {
+                if (r.shape == RoomShape.APSE) continue;
+                for (int d = 1; d < 4; d++) {
+                    if (r.next[d] != null) continue;
+                    Room s = new Room(rooms.size(), 0, 0);
+                    s.type = RoomType.SECRET;
+                    s.depth = step;
+                    s.variant = rand.nextInt(8);
+                    s.turn = rand.nextInt(4);
+                    s.decorSeed = rand.nextLong();
+                    s.shape = quiet(s.type);
+                    rooms.add(s);
+                    r.next[d] = s;
+                    break;
+                }
             }
-            // An altar is met from the front.
-            if (r.shape == RoomShape.APSE) for (int i = 0; i < 4 && (r.doors[(r.turn + 1) % 4] || !r.doors[(r.turn + 3) % 4]); i++) r.turn = (r.turn + 1) % 4;
-            r.halfX = r.turn % 2 == 0 ? r.shape.length : r.shape.width;
-            r.halfZ = r.turn % 2 == 0 ? r.shape.width : r.shape.length;
         }
     }
 
-    private static void measureDepth(Room[][] grid, List<Room> rooms) {
-        for (Room r : rooms) r.depth = -1;
-        Deque<Room> open = new ArrayDeque<Room>();
-        rooms.get(0).depth = 0;
-        open.add(rooms.get(0));
-        while (!open.isEmpty()) {
-            Room r = open.poll();
-            for (int d = 0; d < 4; d++) {
-                if (!r.doors[d]) continue;
-                Room n = grid[r.gx + Room.DX[d]][r.gz + Room.DZ[d]];
-                if (n.depth >= 0) continue;
-                n.depth = r.depth + 1;
-                open.add(n);
-            }
-        }
-    }
-
-    private static Room place(Room[][] grid, List<Room> rooms, int x, int z) {
-        Room r = new Room(rooms.size(), x, z);
-        grid[x][z] = r;
-        rooms.add(r);
-        return r;
-    }
-
-    private static void connect(Room a, Room b, int dir) {
-        a.doors[dir] = true;
-        b.doors[(dir + 2) % 4] = true;
-    }
-
-    private static boolean free(Room[][] grid, int x, int z) {
-        return x >= 0 && z >= 0 && x < FloorLayout.GRID && z < FloorLayout.GRID && grid[x][z] == null;
-    }
-
-    private static boolean adjacentTo(Room r, int x, int z) {
-        return Math.abs(r.gx - x) + Math.abs(r.gz - z) == 1;
-    }
-
-    private static int occupiedNeighbors(Room[][] grid, int x, int z) {
-        int n = 0;
+    /** Turns a room so that it is entered from a given side, or from none, and gives it its doors. */
+    static void settle(Room r, int entry) {
+        Room[] on = r.next.clone();
+        r.entry = entry;
+        int turn = entry < 0 ? 0 : entry;
         for (int d = 0; d < 4; d++) {
-            int nx = x + Room.DX[d], nz = z + Room.DZ[d];
-            if (nx >= 0 && nz >= 0 && nx < FloorLayout.GRID && nz < FloorLayout.GRID && grid[nx][nz] != null) n++;
+            r.next[(d + turn) % 4] = on[d];
+            r.doors[(d + turn) % 4] = on[d] != null || d == 0 && entry >= 0;
+            r.hidden[(d + turn) % 4] = on[d] != null && on[d].type == RoomType.SECRET || d == 0 && r.type == RoomType.SECRET;
         }
-        return n;
-    }
-
-    private static int[] shuffledDirs(Random rand) {
-        int[] d = {0, 1, 2, 3};
-        for (int i = 3; i > 0; i--) {
-            int j = rand.nextInt(i + 1), t = d[i];
-            d[i] = d[j];
-            d[j] = t;
-        }
-        return d;
+        // An altar is met from the front.
+        if (r.shape == RoomShape.APSE) for (int i = 0; i < 4 && (r.doors[(r.turn + 1) % 4] || !r.doors[(r.turn + 3) % 4]); i++) r.turn = (r.turn + 1) % 4;
+        r.halfX = r.turn % 2 == 0 ? r.shape.length : r.shape.width;
+        r.halfZ = r.turn % 2 == 0 ? r.shape.width : r.shape.length;
     }
 }
