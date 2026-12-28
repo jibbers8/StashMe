@@ -61,6 +61,8 @@ public final class BossProps {
 
     public static void clear() {
         MARKS.clear();
+        SwanProps.clear();
+        ResidentsProps.clear();
         LawnProps.clear();
         PumpProps.clear();
     }
@@ -75,6 +77,14 @@ public final class BossProps {
     public static void mark(World w, NBTTagCompound t) {
         Entity by = t.hasKey("id") ? w.getEntityByID(t.getInteger("id")) : null;
         if (!(by instanceof EntityRiftBoss)) return;
+        if (((EntityRiftBoss) by).kind == MobKind.SWAN) {
+            SwanProps.mark(w, t, (EntityRiftBoss) by);
+            return;
+        }
+        if (((EntityRiftBoss) by).kind == MobKind.RESIDENTS) {
+            ResidentsProps.mark(w, (EntityRiftBoss) by, t);
+            return;
+        }
         Shape.Type[] types = Shape.Type.values();
         int type = t.getInteger("t");
         if (type < 0 || type >= types.length) return;
@@ -159,7 +169,9 @@ public final class BossProps {
 
     /** Called with each boss, just after its body. x, y and z are where it is from the camera. */
     static void draw(EntityRiftMob e, Anim a, double x, double y, double z, float partial) {
+        if (e.kind == MobKind.RESIDENTS) ResidentsProps.draw(e, x, y, z, partial);
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
+        if (e.kind == MobKind.SWAN) SwanProps.draw(e, a, x, y, z, partial);
         LawnProps.draw(e, x, y, z, partial);
         PumpProps.draw(e, a, x, y, z, partial);
         if (MARKS.isEmpty()) return;
@@ -398,6 +410,7 @@ public final class BossProps {
 
     /** True if this was one of the bosses', and has been drawn. */
     static boolean bolt(EntityRiftBolt e, double x, double y, double z, float partial) {
+        if (e.style == EntityRiftBolt.Style.CYGNET) return SwanProps.bolt(e, x, y, z, partial);
         boolean letter = e.style == EntityRiftBolt.Style.LETTER;
         if (!letter && e.style != EntityRiftBolt.Style.BEE) return false;
         float t = e.ticksExisted + partial, yaw = (float) Math.atan2(e.motionX, e.motionZ) * DEG;
@@ -420,7 +433,10 @@ public final class BossProps {
     }
 
     private static void flying(String name, double x, double y, double z, float yaw, float pitch, float size) {
-        MobMesh m = mesh();
+        flying(mesh(), name, x, y, z, yaw, pitch, size);
+    }
+
+    static void flying(MobMesh m, String name, double x, double y, double z, float yaw, float pitch, float size) {
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableCull();
         GlStateManager.color(1, 1, 1, 1);

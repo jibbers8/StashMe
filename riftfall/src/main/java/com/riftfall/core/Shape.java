@@ -9,14 +9,19 @@ public final class Shape {
         CIRCLE, RING, LINE, CONE,
         /** Every other lane of the floor, and every other square of it. One edge of a marked one runs through x, z. */
         STRIPES, CHECKS,
+        /** Part of a ring. */
+        ARC,
         /** Every other eighth of the floor, going round, and every other ring of that, going out. Yaw is one edge of a marked eighth. */
         GAUGE
     }
 
+    /** Half of what an arc turns through, in degrees. Longer bends are several of them end to end. */
+    public static final float BEND = 30;
+
     public final Type type;
     public final double x;
     public final double z;
-    /** Radius, inner radius, length, or how wide each lane or square is. */
+    /** Radius, inner radius, length, or how wide each lane or square is. For an arc, how far out its middle line is, less than nothing when it is travelled the other way round. */
     public final float a;
     /** Unused, outer radius, half width, half angle in degrees, or how far out from x, z it is drawn. */
     public final float b;
@@ -45,6 +50,11 @@ public final class Shape {
 
     public static Shape cone(double x, double z, float yaw, double radius, double halfAngle) {
         return new Shape(Type.CONE, x, z, (float) radius, (float) halfAngle, yaw);
+    }
+
+    /** A sixth of a ring, in the direction of yaw from its middle. way is 1 to be travelled with the yaw growing, -1 for the other way. */
+    public static Shape arc(double x, double z, float yaw, double radius, double halfWidth, int way) {
+        return new Shape(Type.ARC, x, z, (float) radius * way, (float) halfWidth, yaw);
     }
 
     /** Lanes that run along yaw. The marked one nearest has x, z on its right-hand edge. */
@@ -89,6 +99,8 @@ public final class Shape {
                 return dist <= a;
             case RING:
                 return dist >= a && dist <= b;
+            case ARC:
+                return Math.abs(dist - Math.abs(a)) <= b && dx * fx + dz * fz >= dist * Math.cos(Math.toRadians(BEND));
             case LINE: {
                 double along = dx * fx + dz * fz;
                 double across = Math.abs(dx * fz - dz * fx);

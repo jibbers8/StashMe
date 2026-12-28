@@ -34,7 +34,7 @@ public enum MobKind {
     FORGEMASTER("The Queen, up and running since the beginning", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 100, Behavior.BOSS),
     SOVEREIGN("The Caretaker, who has kept your room as you left it", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 116, Behavior.BOSS),
     GROUNDSKEEPER("The Groundskeeper, who keeps everything short", 1.6f, 4f, 1050, 3.4f, .24, 0f, -1, 92, Behavior.BOSS),
-    RESIDENTS("The Residents' Association, all in favour", 1.8f, 4f, 1350, 3.6f, .20, 0f, -1, 96, Behavior.BOSS),
+    RESIDENTS("The Residents' Association, all in favour", 1.8f, 4f, 1850, 3.6f, .20, 0f, -1, 96, Behavior.BOSS),
     TRAM("The 8:15, running late", 1.8f, 3.6f, 1850, 4f, .26, 0f, -1, 90, Behavior.BOSS),
     SWAN("The Swan, no more than two to a boat", 1.6f, 4.4f, 2000, 3.6f, .24, 0f, -1, 96, Behavior.BOSS),
     MATRON("Matron, who has your measurements", 1.5f, 4.4f, 2300, 3.6f, .24, 0f, -1, 100, Behavior.BOSS),
@@ -90,7 +90,7 @@ public enum MobKind {
     }
 
     /** One for each floor. Whoever has not been built yet has somebody standing in. */
-    private static final MobKind[] BOSSES = {GROUNDSKEEPER, GRAVEWARDEN, GRAVEWARDEN, FORGEMASTER, FORGEMASTER, FORGEMASTER, SOVEREIGN, PUMP, SOVEREIGN};
+    private static final MobKind[] BOSSES = {GROUNDSKEEPER, RESIDENTS, GRAVEWARDEN, FORGEMASTER, SWAN, FORGEMASTER, SOVEREIGN, PUMP, SOVEREIGN};
 
     public static MobKind bossOf(int floor) {
         return BOSSES[floor % BOSSES.length];

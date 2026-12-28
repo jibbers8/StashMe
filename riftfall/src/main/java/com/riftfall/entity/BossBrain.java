@@ -37,6 +37,8 @@ public class BossBrain extends MobBrain {
     /** The mind that goes with the body. */
     static BossBrain of(EntityRiftMob mob) {
         switch (mob.kind) {
+            case SWAN: return new SwanBrain(mob);
+            case RESIDENTS: return new ResidentsBrain(mob);
             case GROUNDSKEEPER: return new GroundskeeperBrain(mob);
             case PUMP: return new PumpBrain(mob);
             default: return new BossBrain(mob);
@@ -216,7 +218,7 @@ public class BossBrain extends MobBrain {
         if (phase == 1 && mob.getHealth() <= mob.getMaxHealth() * HALF + .01f) enrage();
         if (swing > 0) swing--;
         super.tick();
-        if (mob.ticksExisted % 3 == 0) for (RunPlayer p : run.fighters()) makeRoom(p.entity());
+        if (mob.ticksExisted % 3 == 0 && !aloft) for (RunPlayer p : run.fighters()) makeRoom(p.entity());
     }
 
     /** Nobody gets to stand inside a boss, whichever of them walked into the other. */

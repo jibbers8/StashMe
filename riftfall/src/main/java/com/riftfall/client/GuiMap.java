@@ -6,13 +6,14 @@ import com.riftfall.core.Patron;
 import com.riftfall.core.RewardType;
 import com.riftfall.core.RoomType;
 import com.riftfall.core.Scaling;
+import com.riftfall.entity.MobKind;
 import com.riftfall.world.Palette;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The network map: this floor, what is behind the doors nobody has opened yet, and the line down with its nine stops. */
+/** The network map: this room and what is behind its doors, the line from here to the boss, and the line down with its nine stops. */
 final class GuiMap extends RunPage {
     private static final float X = 4, Y = 26, SW = 284, SH = 206, LINE = 303, SIDE = 318, SIDE_W = 98;
     private final Pane ways = new Pane(SIDE, 122, SIDE_W, 110);
@@ -40,7 +41,8 @@ final class GuiMap extends RunPage {
 
         String title = City.floor(st.floor);
         Draw.titleFit(title, X + SW / 2, Y + SH - 25, SW - 60, 1, Draw.ASH, .4f);
-        RoomMap map = RoomMap.whole(m, st, X + 14, Y + 11, SW - 28, SH - 38, 74, scale());
+        way(m);
+        RoomMap map = RoomMap.whole(m, st, X + 14, Y + 9, SW - 28, SH - 72, 58, scale());
         List<RoomView> open = new ArrayList<RoomView>();
         for (RoomView r : m.rooms) if (r.seen == 1) open.add(r);
         RoomView over = mx >= X && mx < X + SW ? map.at(mx, my) : null, listed = ways.over(mx, my) ? row(open, my) : null;
@@ -48,7 +50,7 @@ final class GuiMap extends RunPage {
         map.draw(lit, true);
 
         depth(st.floor, mx, my);
-        RoomView here = st.room >= 0 && st.room < m.rooms.size() ? m.rooms.get(st.room) : null;
+        RoomView here = m.room(st.room);
         card(lit != null ? lit : here, lit == null || lit == here, Y);
         ways(open, lit);
     }
@@ -58,7 +60,7 @@ final class GuiMap extends RunPage {
         if (r == null) return;
         Draw.roomMark(r.type, SIDE + 1, y + 7, 18, Draw.mix(r.type.color, Draw.TALLOW, .3f));
         Draw.fitted(r.type.label, SIDE + 24, y + 6, SIDE_W - 26, 1.1f, Draw.TALLOW);
-        Draw.text(here ? "You are here" : r.cleared ? "Finished with" : r.seen < 2 ? "Not opened" : "Not finished", SIDE + 24, y + 18, .8f, here ? Draw.BRASS : Draw.ASH, 1);
+        Draw.text(here ? "You are here" : r.cleared ? "Finished with" : r.seen < 2 ? "Through a door" : "Not finished", SIDE + 24, y + 18, .8f, here ? Draw.BRASS : Draw.ASH, 1);
         Draw.paragraph(about(r, here), SIDE + 2, y + 31, SIDE_W - 6, .85f, Draw.ASH);
         if (r.reward == RewardType.NONE || r.cleared) return;
         RoomMap.reward(r, SIDE + 2, y + 62, 13);
@@ -76,7 +78,6 @@ final class GuiMap extends RunPage {
             case EVENT: return "The city is not sure what this is either.";
             case FORGE: return "Your weapon and some credit go in. Your weapon comes out.";
             case SECRET: return "Not on the public map. You did not see this.";
-            case EXIT: return "The way down, and whoever is minding it.";
             default: return "It has the way down. You need the way down.";
         }
     }
@@ -86,7 +87,36 @@ final class GuiMap extends RunPage {
         return r.reward.label;
     }
 
-    // ---- doors nobody has opened
+    // ---- from here to the boss
+
+    /** Every step of the floor in a row: what was chosen, where you are, what can be chosen next, and how many choices there are after that. */
+    private void way(ClientState.MapView m) {
+        int n = m.steps, at = m.been.size() - 1;
+        if (n < 2) return;
+        float left = X + 22, gap = (SW - 44f) / (n - 1), y = Y + SH - 45;
+        Draw.rect(left, y - 1.5, gap * (n - 1), 3, 0xFF000000 | Draw.STONE);
+        Draw.rect(left, y - 1.5, gap * at, 3, 0xFFEA8A1F);
+        if (at > 0) Draw.rect(left + (gap * at - 5) * Draw.beat(), y - 1.5, 5, 3, 0xFFFFE08A);
+        for (int i = 0; i < n; i++) {
+            float x = left + i * gap;
+            if (i == n - 1) {
+                int c = at == i ? Draw.BRASS : Draw.DANGER;
+                Draw.rect(x - 12, y - 1, 24, 2, 0xFF000000 | c);
+                Draw.rect(x - 1, y - 12, 2, 24, 0xFF000000 | c);
+                Draw.roundel(x, y, 9, 0xFF000000 | c, 0xFF000000 | Draw.SOOT);
+                Draw.roomMark(RoomType.BOSS, x - 6, y - 6, 12, at == i ? 0xFFF4D8 : 0xFF8A72);
+            } else if (i <= at) {
+                ClientState.Taken t = m.been.get(i);
+                Draw.roundel(x, y, i == at ? 9.5 : 8, 0xFF000000 | (i == at ? 0xFFE08A : 0xEA8A1F), 0xFF000000 | Draw.SOOT);
+                Draw.roomMark(t.type, x - 6, y - 6, 12, i == at ? 0xFFF4D8 : Draw.mix(t.type.color, Draw.TALLOW, .4f));
+            } else Draw.roundel(x, y, 5, 0xFF7D8C84, 0xFF000000 | Draw.SOOT);
+        }
+        int more = n - 1 - at;
+        String s = more <= 0 ? "This is the bottom of it." : more == 1 ? "The boss is next." : more - 1 + (more == 2 ? " more room" : " more rooms") + ", then the boss";
+        Draw.centered(s, X + SW / 2, Y + SH - 62, .85f, Draw.ASH, 1);
+    }
+
+    // ---- the doors on from here
 
     private RoomView row(List<RoomView> open, float my) {
         int i = (int) Math.floor((my - ways.y + ways.scroll) / 18);
@@ -94,9 +124,9 @@ final class GuiMap extends RunPage {
     }
 
     private void ways(List<RoomView> open, RoomView lit) {
-        heading("Unopened", open.size(), SIDE, 111, SIDE_W);
+        heading("Next doors", open.size(), SIDE, 111, SIDE_W);
         if (open.isEmpty()) {
-            Draw.paragraph("You have been everywhere that has a door. The city thanks you for your interest.", SIDE, 124, SIDE_W, .85f, Draw.ASH);
+            Draw.paragraph("There is no other way but down.", SIDE, 124, SIDE_W, .85f, Draw.ASH);
             return;
         }
         float y = ways.open();
@@ -114,7 +144,7 @@ final class GuiMap extends RunPage {
 
     // ---- how far down
 
-    /** The line down, with a stop for every floor and something with thorns at every third. Sap has come as far as you have. */
+    /** The line down, with a stop for every floor, and thorns on every third, where the great ones are. Sap has come as far as you have. */
     private void depth(int floor, float mx, float my) {
         int n = Scaling.STORY_FLOORS, first = floor / n * n;
         float gap = 22.5f, top = Y + 12, at = top + (floor - first) * gap;
@@ -125,7 +155,7 @@ final class GuiMap extends RunPage {
         for (int i = 0; i < n; i++) {
             int f = first + i;
             float y = top + i * gap;
-            boolean boss = Scaling.isBossFloor(f), done = f < floor, over = Math.abs(mx - LINE) <= 9 && Math.abs(my - y) <= gap / 2;
+            boolean boss = Scaling.great(f), done = f < floor, over = Math.abs(mx - LINE) <= 9 && Math.abs(my - y) <= gap / 2;
             if (f == floor) {
                 float px = scale();
                 Draw.disc(LINE, y, 10, 0xFF000000 | Draw.SOOT);
@@ -138,7 +168,7 @@ final class GuiMap extends RunPage {
                 Draw.roundel(LINE, y, 8, 0xFF000000 | c, 0xFF000000 | Draw.SOOT);
                 Draw.roomMark(RoomType.BOSS, LINE - 6, y - 6, 12, over ? 0xFFF4D8 : done ? Draw.BRASS : 0xFF8A72);
             } else Draw.roundel(LINE, y, over ? 5.5 : 4.5, 0xFF000000 | (done ? Draw.BRASS : 0x7D8C84), 0xFF000000 | (done ? 0xEA8A1F : Draw.SOOT));
-            if (over) tip(Arrays.asList("Floor " + (f + 1), City.floor(f), f == floor ? "You are here." : done ? "Behind you, and above." : boss ? "Something is waiting there for you." : "Not yet."), Draw.BRASS);
+            if (over) tip(Arrays.asList("Floor " + (f + 1), City.floor(f), f == floor ? "You are here." : done ? "Behind you, and above." : "At the bottom: " + MobKind.bossOf(f).label.split(", ")[0] + "."), Draw.BRASS);
         }
     }
 
