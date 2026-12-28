@@ -4,7 +4,7 @@ A city was built to look after everybody, and it was very good at it. Then it st
 
 A co-op roguelike for Minecraft **1.8.9** (Forge 11.15.1.2318). One jar, works in singleplayer or on a server for parties of up to four.
 
-Start Minecraft and press **Play**. Pick a class, go down, and fight through nine procedurally generated floors with a boss at the bottom of each. Your real inventory, position and XP are stored when you enter and given back when you leave.
+Start Minecraft and press **Play**. You arrive in the Staff Room: pick a class, try things on the practice dummy, see what the Seedling can grow, then take the lift down. Fight through nine procedurally generated floors with a boss at the bottom of each. Your real inventory, position and XP are stored when you enter and given back when you leave.
 
 ## A shift
 
