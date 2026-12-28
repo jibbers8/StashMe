@@ -96,6 +96,7 @@ public final class City {
         if (floor % Scaling.STORY_FLOORS == 4) return "Boat nine is in";
         if (floor % Scaling.STORY_FLOORS == 6) return "The nursery is asleep";
         if (floor % FLOORS.length == 1) return "The meeting is closed";
+        if (floor % FLOORS.length == 3) return "The 8:15 has arrived";
         String[] s = {"The kitchen is closed", "The hive is quiet", "It has stopped"};
         if (floor == 0) return "The grass may do as it likes";
         if (floor == 7) return "The pressure is off";

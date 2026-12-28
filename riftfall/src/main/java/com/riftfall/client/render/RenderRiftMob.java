@@ -54,6 +54,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
             case DREADNOUGHT: return new Act3Mobs.Basket();
             case GRAVEWARDEN: return new Bosses.HeadChef();
             case RESIDENTS: return new Residents();
+            case TRAM: return new Tram();
             case GROUNDSKEEPER: return new Groundskeeper();
             case FORGEMASTER: return new Bosses.Queen();
             case PUMP: return new Pump();
@@ -82,6 +83,7 @@ public class RenderRiftMob extends Render<EntityRiftMob> {
         a.update(e, partial);
         // Shadows come in and go out with the body, and go while it is under the floor.
         shadowSize = Math.min(e.kind.boss() ? 2.4f : 1.6f, (e.kind.boss() ? 2 : 1) * e.kind.width * e.sizeMul * .75f) * a.arrive * Math.max(0, 1 - a.dead * 1.2f);
+        if (e.kind == MobKind.TRAM && (e.arriving > 0 || e.flag(EntityRiftMob.F_ALOFT))) shadowSize = 0;
         bodies.get(e.kind).doRender(e, x, y, z, yaw, partial);
         if (e.kind.boss()) BossProps.draw(e, a, x, y, z, partial);
         if (e.kind == MobKind.ANCHOR && e.getHealth() > 0) BossProps.caption(e, x, y, z, partial, renderManager);

@@ -366,7 +366,7 @@ def trace_all(model, pts, nrm, quads):
 def paint(model):
     """Returns the colour sheet, the glow sheet and each face's place on them."""
     order = sorted(range(len(model.faces)), key=lambda i: (-model.faces[i].h, -model.faces[i].w, i))
-    for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (256, 512), (512, 512), (512, 1024)):
+    for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (256, 512), (512, 512), (512, 1024), (1024, 1024)):
         x = y = row = 0
         place, fits = {}, True
         for i in order:

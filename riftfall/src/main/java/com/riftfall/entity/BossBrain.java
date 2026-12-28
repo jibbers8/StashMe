@@ -40,6 +40,7 @@ public class BossBrain extends MobBrain {
             case SWAN: return new SwanBrain(mob);
             case MATRON: return new MatronBrain(mob);
             case RESIDENTS: return new ResidentsBrain(mob);
+            case TRAM: return new TramBrain(mob);
             case GROUNDSKEEPER: return new GroundskeeperBrain(mob);
             case PUMP: return new PumpBrain(mob);
             default: return new BossBrain(mob);
