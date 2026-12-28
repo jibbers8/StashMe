@@ -62,6 +62,7 @@ public final class BossProps {
     public static void clear() {
         MARKS.clear();
         SwanProps.clear();
+        ResidentsProps.clear();
     }
 
     private static MobMesh mesh() {
@@ -76,6 +77,10 @@ public final class BossProps {
         if (!(by instanceof EntityRiftBoss)) return;
         if (((EntityRiftBoss) by).kind == MobKind.SWAN) {
             SwanProps.mark(w, t, (EntityRiftBoss) by);
+            return;
+        }
+        if (((EntityRiftBoss) by).kind == MobKind.RESIDENTS) {
+            ResidentsProps.mark(w, (EntityRiftBoss) by, t);
             return;
         }
         Shape.Type[] types = Shape.Type.values();
@@ -161,6 +166,7 @@ public final class BossProps {
 
     /** Called with each boss, just after its body. x, y and z are where it is from the camera. */
     static void draw(EntityRiftMob e, Anim a, double x, double y, double z, float partial) {
+        if (e.kind == MobKind.RESIDENTS) ResidentsProps.draw(e, x, y, z, partial);
         if (e.kind == MobKind.FORGEMASTER && a.dead > .62f) lastBee(e, a, x, y, z);
         if (e.kind == MobKind.SWAN) SwanProps.draw(e, a, x, y, z, partial);
         if (MARKS.isEmpty()) return;
