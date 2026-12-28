@@ -49,7 +49,7 @@ final class Thing {
     }
 
     static Thing of(WeaponType w) {
-        return new Thing(w.label, w.trait, "tool", Draw.BRASS, null, stack(w), w.primary, w.secondary);
+        return new Thing(w.label, w.trait, "tool", Draw.BRASS, null, stack(w), Keys.hands(w));
     }
 
     static Thing of(Ability a) {

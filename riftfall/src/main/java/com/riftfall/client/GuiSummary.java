@@ -162,7 +162,7 @@ final class GuiSummary extends RiftScreen {
         int c = color();
         boolean won = outcome == Scaling.Outcome.VICTORY, out = outcome == Scaling.Outcome.EXTRACTED;
         String head = won ? "Shift complete" : out ? "Clocked off" : "Taken into care";
-        String line = won ? "The city wishes to thank you. It would like you to stay." : out ? "You kept everything you carried." : (killedBy.isEmpty() ? "You have been planted." : killedBy) + " The city keeps a share for the pot.";
+        String line = won ? "The city wishes to thank you. It would like you to stay." : out ? "You kept everything you carried." : killedBy.isEmpty() ? "You have been planted." : killedBy;
         float in = Math.min(1, age() / 10);
         Draw.titleFit(head, vw / 2f, 5, 360, 1.5f, won ? Draw.TALLOW : c, in, age() / 16);
         Draw.centered(line, vw / 2f, 33, Draw.fit(line, vw - 16, 1f), Draw.ASH, in);
@@ -177,7 +177,7 @@ final class GuiSummary extends RiftScreen {
             Draw.text(v, 141 - Draw.width(v, 1), y, 1f, Draw.TALLOW, a);
         }
         seeds();
-        if (!seed.isEmpty()) Draw.right("#" + seed, 414, 194, Draw.fit("#" + seed, 62, .7f), FAINT);
+        if (!seed.isEmpty()) Draw.right("#" + seed, 408, 92, Draw.fit("#" + seed, 62, .7f), FAINT);
         int n = opened.size();
         if (n > 0 && Menu.now != null) {
             int shown = Math.min(n, n > 3 ? 2 : 3);
@@ -210,7 +210,9 @@ final class GuiSummary extends RiftScreen {
         if (hit > 0) Draw.picture(Draw.GLOW, 70, 122, 90, 60, Draw.BRASS, hit);
         Draw.plate(11, 139, 136, 22, landed >= 0);
         Icons.named("hud/bronze", 17, 142, 16);
-        Draw.text("Seeds", 37, 146, Draw.TALLOW);
+        boolean less = outcome == Scaling.Outcome.DEATH && shards > 0;
+        Draw.text("Seeds", 37, less ? 143 : 146, Draw.TALLOW);
+        if (less) Draw.fitted("the city kept a share", 37, 152, 62, .7f, Draw.ASH);
         String s = "+" + n;
         float k = 1.4f + .5f * hit;
         Draw.text(s, 139 - Draw.width(s, k), 150 - 4.2f * k, k, landed >= 0 ? Draw.BRASS : Draw.TALLOW, 1f);

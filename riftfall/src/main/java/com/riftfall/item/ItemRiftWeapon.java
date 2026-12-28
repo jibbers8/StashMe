@@ -3,6 +3,7 @@ package com.riftfall.item;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.riftfall.Riftfall;
+import com.riftfall.client.Keys;
 import com.riftfall.core.Affix;
 import com.riftfall.core.Rarity;
 import com.riftfall.core.Stat;
@@ -102,9 +103,10 @@ public class ItemRiftWeapon extends Item {
         tip.add(EnumChatFormatting.GRAY + w.rarity.label + " weapon");
         tip.add(EnumChatFormatting.WHITE + Stat.trim(w.damage()) + EnumChatFormatting.GRAY + " damage, " + type.tempo().toLowerCase());
         for (Affix a : w.affixes) tip.add(EnumChatFormatting.YELLOW + a.describe());
-        tip.add(EnumChatFormatting.WHITE + "Attack: " + EnumChatFormatting.GRAY + type.primary + ".");
+        String[] hands = Keys.hands(type);
+        tip.add(EnumChatFormatting.GRAY + hands[0]);
         if (Words.timed(type)) tip.add(EnumChatFormatting.GRAY + "Click again as each blow ends: +20%.");
-        tip.add(EnumChatFormatting.WHITE + "Use: " + EnumChatFormatting.GRAY + type.secondary);
+        tip.add(EnumChatFormatting.GRAY + hands[1]);
         tip.add(EnumChatFormatting.GRAY + type.trait);
     }
 

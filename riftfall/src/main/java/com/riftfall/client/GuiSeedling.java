@@ -350,7 +350,7 @@ final class GuiSeedling extends Page {
     }
 
     private static List<String> hand(Thing t, int i, float wide) {
-        return Draw.wrap((i == 0 ? "Attack: " : "Use: ") + t.hands[i], wide, .85f);
+        return Draw.wrap(t.hands[i], wide, .85f);
     }
 
     private Rich text(Thing t, float width, float scale) {
@@ -464,8 +464,8 @@ final class GuiSeedling extends Page {
             else Draw.centered(x.name, cx, ty, Draw.fit(x.name, wide, 1.0f), x.color, said);
             List<String> lines = Draw.wrap(x.text, wide, rows > 1 ? .75f : .9f);
             if (x.tool()) {
-                Draw.centered("Attack: " + x.hands[0], cx, ty + 36, Draw.fit("Attack: " + x.hands[0], 390, .8f), Draw.ASH, said);
-                Draw.centered("Use: " + x.hands[1], cx, ty + 46, Draw.fit("Use: " + x.hands[1], 390, .8f), Draw.ASH, said);
+                Draw.centered(x.hands[0], cx, ty + 36, Draw.fit(x.hands[0], 390, .8f), Draw.ASH, said);
+                Draw.centered(x.hands[1], cx, ty + 46, Draw.fit(x.hands[1], 390, .8f), Draw.ASH, said);
             }
             for (int j = 0; j < lines.size(); j++) Draw.centered(lines.get(j), cx, ty + 11 + j * (rows > 1 ? 7.4f : 9.5f), rows > 1 ? .75f : .9f, Draw.TALLOW, said * .9f);
         }

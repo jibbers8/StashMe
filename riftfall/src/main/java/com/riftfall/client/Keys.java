@@ -1,5 +1,7 @@
 package com.riftfall.client;
 
+import com.riftfall.core.WeaponType;
+import com.riftfall.core.Words;
 import com.riftfall.net.Net;
 
 import net.minecraft.client.Minecraft;
@@ -29,6 +31,17 @@ public final class Keys {
 
     static void register() {
         for (KeyBinding k : ALL) ClientRegistry.registerKeyBinding(k);
+    }
+
+    /** What each button does with this in hand, the one that does the damage first. Named as the hints name them, since a bow has them the other way about. */
+    public static String[] hands(WeaponType t) {
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        String left = Hints.name(g.keyBindAttack) + ": " + stop(t.primary), right = Hints.name(g.keyBindUseItem) + ": " + stop(t.secondary);
+        return Words.rightHanded(t) ? new String[]{right, left} : new String[]{left, right};
+    }
+
+    private static String stop(String s) {
+        return s.endsWith(".") ? s : s + ".";
     }
 
     public static String name(KeyBinding k) {

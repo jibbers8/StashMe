@@ -57,8 +57,7 @@ public final class ClientEvents {
                 if (ClientState.state != null && ClientState.state.fell) e.setCanceled(true);
                 break;
             case CHAT:
-                // Clear of the skills, which reach further left than the hotbar did.
-                ((RenderGameOverlayEvent.Chat) e).posY -= 24;
+                ((RenderGameOverlayEvent.Chat) e).posY -= Math.round(Hud.lift(e.resolution.getScaledHeight()));
                 break;
             case AIR:
                 // Bubbles go above the health trough.
