@@ -187,6 +187,7 @@ final class Mesh {
         GlStateManager.scale(-scale / 16, -scale / 16, scale / 16);
         GlStateManager.translate(0, grip - 24, 0);
         // Parts are stretched one way at a time, which rescaling alone does not allow for.
+        boolean evened = GL11.glIsEnabled(GL11.GL_NORMALIZE);
         GL11.glEnable(GL11.GL_NORMALIZE);
         GlStateManager.enableAlpha();
         GlStateManager.alphaFunc(GL11.GL_GREATER, .5f);
@@ -203,7 +204,7 @@ final class Mesh {
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.alphaFunc(GL11.GL_GREATER, .1f);
         GlStateManager.enableCull();
-        GL11.glDisable(GL11.GL_NORMALIZE);
+        if (!evened) GL11.glDisable(GL11.GL_NORMALIZE);
         GlStateManager.popMatrix();
     }
 }

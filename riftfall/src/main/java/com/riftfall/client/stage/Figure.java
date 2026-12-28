@@ -1,11 +1,10 @@
 package com.riftfall.client.stage;
 
 import com.riftfall.Riftfall;
+import com.riftfall.client.weapon.Weapons;
 import com.riftfall.core.PlayerClass;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.item.ItemStack;
 
 import static com.riftfall.client.stage.Costume.ARM_L;
@@ -230,12 +229,12 @@ final class Figure {
         GlStateManager.pushMatrix();
         Costume.enter(pose[ARM_R]);
         GlStateManager.scale(16, 16, 16);
-        // Turned to show its face: held straight ahead, half of them are a line.
+        // In the fist, forward and up, and turned to show its face: held straight ahead, half of them are a line.
         GlStateManager.translate(-.0625f, .5625f, 0);
         GlStateManager.rotate(SHOWN[cls.ordinal()] * (1 - .6f * ease(act)), 0, 1, 0);
-        GlStateManager.translate(.0625f, -.5625f, 0);
-        GlStateManager.translate(-.0625f, .4375f, .0625f);
-        Minecraft.getMinecraft().getRenderItem().renderItem(weapon(cls), ItemCameraTransforms.TransformType.THIRD_PERSON);
+        GlStateManager.rotate(-125, 1, 0, 0);
+        Stage.lit(true);
+        Weapons.draw(weapon(cls), 1);
         GlStateManager.popMatrix();
         GlStateManager.enableAlpha();
         GlStateManager.disableBlend();
