@@ -241,6 +241,7 @@ abstract class Grown {
             case KIOSK: return new Kiosk(p, rand);
             case POTTING_SHED: return new PottingShed(p, rand);
             case HELP_POINT: return new HelpPoint(p, rand);
+            case BOWLING_GREEN: return new BowlingGreen(p, rand);
             case KNOTHOLE: return new Knothole(p, rand);
             default: return new Terraces(p, rand);
         }

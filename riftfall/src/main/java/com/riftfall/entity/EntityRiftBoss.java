@@ -2,13 +2,13 @@ package com.riftfall.entity;
 
 import net.minecraft.world.World;
 
-/** One of the three. Tracked from further off, bigger than anything that has to fit through a door, and slower to go. */
+/** What waits at the end of a floor. Tracked from further off, bigger than anything that has to fit through a door, and slower to go. */
 public class EntityRiftBoss extends EntityRiftMob {
     /** Which half of the fight it is in. The body looks different in the second. */
     private static final int DW_PHASE = 21;
     public static final int DEATH = 116;
-    /** What can be hit, by kind: as much of it as stands up. What walks and finds its way is only as wide as MobKind says. */
-    private static final float[][] BODY = {{3.3f, 6.6f}, {3.4f, 5.6f}, {3.5f, 8.2f}};
+    private static final float[] CHEF = {3.3f, 6.6f}, QUEEN = {3.4f, 5.6f}, CARETAKER = {3.5f, 8.2f}, OTHER = {3.3f, 6};
+    /** What can be hit: as much of it as stands up. What walks and finds its way is only as wide as MobKind says. */
 
     public EntityRiftBoss(World w) {
         super(w);
@@ -23,7 +23,7 @@ public class EntityRiftBoss extends EntityRiftMob {
 
     @Override
     protected MobBrain createBrain() {
-        return new BossBrain(this);
+        return BossBrain.of(this);
     }
 
     public int phase() {
@@ -40,7 +40,12 @@ public class EntityRiftBoss extends EntityRiftMob {
     }
 
     private float[] body() {
-        return BODY[kind == MobKind.GRAVEWARDEN ? 0 : kind == MobKind.FORGEMASTER ? 1 : 2];
+        switch (kind) {
+            case GRAVEWARDEN: return CHEF;
+            case FORGEMASTER: return QUEEN;
+            case SOVEREIGN: return CARETAKER;
+            default: return OTHER;
+        }
     }
 
     @Override

@@ -32,7 +32,13 @@ public enum MobKind {
     // Bosses
     GRAVEWARDEN("The Head Chef, still taking orders", 1.4f, 4f, 1700, 3.8f, .24, 0f, -1, 92, Behavior.BOSS),
     FORGEMASTER("The Queen, up and running since the beginning", 1.9f, 4.2f, 2200, 3.2f, .22, 0f, -1, 100, Behavior.BOSS),
-    SOVEREIGN("The Caretaker, who has kept your room as you left it", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 116, Behavior.BOSS);
+    SOVEREIGN("The Caretaker, who has kept your room as you left it", 1.4f, 4.4f, 2600, 3.8f, .26, 0f, -1, 116, Behavior.BOSS),
+    GROUNDSKEEPER("The Groundskeeper, who keeps everything short", 1.6f, 4f, 1050, 3.4f, .24, 0f, -1, 92, Behavior.BOSS),
+    RESIDENTS("The Residents' Association, all in favour", 1.8f, 4f, 1350, 3.6f, .20, 0f, -1, 96, Behavior.BOSS),
+    TRAM("The 8:15, running late", 1.8f, 3.6f, 1850, 4f, .26, 0f, -1, 90, Behavior.BOSS),
+    SWAN("The Swan, no more than two to a boat", 1.6f, 4.4f, 2000, 3.6f, .24, 0f, -1, 96, Behavior.BOSS),
+    MATRON("Matron, who has your measurements", 1.5f, 4.4f, 2300, 3.6f, .24, 0f, -1, 100, Behavior.BOSS),
+    PUMP("The Pump, in time with your heart", 2f, 4.6f, 2450, 3.8f, .20, 0f, -1, 104, Behavior.BOSS);
 
     /** A family of tactics. What each enemy does with it is in {@link MobBrain}. */
     public enum Behavior { MELEE, SHOOTER, BOMBER, LEAPER, CHARGER, CASTER, SLAMMER, SUMMONER, BLINKER, WARDER, ANCHOR, BOSS }
@@ -83,8 +89,11 @@ public enum MobKind {
         return behavior == Behavior.BOSS;
     }
 
-    public static MobKind bossOf(int act) {
-        return act == 0 ? GRAVEWARDEN : act == 1 ? FORGEMASTER : SOVEREIGN;
+    /** One for each floor. Whoever has not been built yet has somebody standing in. */
+    private static final MobKind[] BOSSES = {GRAVEWARDEN, GRAVEWARDEN, GRAVEWARDEN, FORGEMASTER, FORGEMASTER, FORGEMASTER, SOVEREIGN, SOVEREIGN, SOVEREIGN};
+
+    public static MobKind bossOf(int floor) {
+        return BOSSES[floor % BOSSES.length];
     }
 
     /** The first floor of an act holds back its two most expensive enemies. */

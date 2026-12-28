@@ -15,9 +15,11 @@ import net.minecraft.util.EnumParticleTypes;
  *
  * <p>The number of an attack goes to the client, and the body acts it out from there by the clock. The ticks here and those in
  * client/render/Bosses have to agree.
+ *
+ * <p>The Chef, the Queen and the Caretaker are in here. Every other boss is a class of its own that overrides the parts marked as its own.
  */
 public class BossBrain extends MobBrain {
-    private static final int RED = 0xFF3A2A, STEEL = 0xE8E0C0, FIRE = 0xFF8020, LAMP = 0xFFD890;
+    protected static final int RED = 0xFF3A2A, STEEL = 0xE8E0C0, FIRE = 0xFF8020, LAMP = 0xFFD890;
     /** The change of phase is an attack like any other, except that nobody is aimed at. */
     public static final int CHANGE = 6, CHANGE_TICKS = 74;
     /** How far into it everybody is thrown back. */
@@ -31,6 +33,13 @@ public class BossBrain extends MobBrain {
     /** The share of its health a boss can lose at once, and how long it takes at the least to wear all of it away. */
     private static final float BURST = .06f, WEAR = 1100;
     private float give;
+
+    /** The mind that goes with the body. */
+    static BossBrain of(EntityRiftMob mob) {
+        switch (mob.kind) {
+            default: return new BossBrain(mob);
+        }
+    }
 
     public BossBrain(EntityRiftMob mob) {
         super(mob);
@@ -49,7 +58,7 @@ public class BossBrain extends MobBrain {
         return through;
     }
 
-    private double girth() {
+    protected double girth() {
         return ((EntityRiftBoss) mob).girth();
     }
 
@@ -65,6 +74,23 @@ public class BossBrain extends MobBrain {
         if (mob.arriving > 0) return;
         begin(CHANGE, CHANGE_TICKS);
         cooldown = CHANGE_TICKS + 10;
+        changing();
+        run.announce(name(), changeLine(), RED);
+        run.later(CHANGE_BLOW, new Runnable() {
+            @Override
+            public void run() {
+                if (mob.isDead || mob.getHealth() <= 0) return;
+                run.shockwave(mob.posX, mob.posZ, 7);
+                for (RunPlayer p : run.fighters()) {
+                    double dx = p.entity().posX - mob.posX, dz = p.entity().posZ - mob.posZ, len = Math.max(.5, Math.sqrt(dx * dx + dz * dz));
+                    if (len < 8) run.knock(p.entity(), dx / len, dz / len, 1.3);
+                }
+            }
+        });
+    }
+
+    /** Its own: what is heard while it changes. */
+    protected void changing() {
         switch (mob.kind) {
             case GRAVEWARDEN:
                 cue(1, "boss.chef.hurt", 2.4f, .7f);
@@ -84,21 +110,10 @@ public class BossBrain extends MobBrain {
                 cue(38, "boss.care.door", 3, .8f);
                 cue(CHANGE_BLOW - 2, "boss.care.groan", 3, .8f);
         }
-        run.announce(name(), changeLine(), RED);
-        run.later(CHANGE_BLOW, new Runnable() {
-            @Override
-            public void run() {
-                if (mob.isDead || mob.getHealth() <= 0) return;
-                run.shockwave(mob.posX, mob.posZ, 7);
-                for (RunPlayer p : run.fighters()) {
-                    double dx = p.entity().posX - mob.posX, dz = p.entity().posZ - mob.posZ, len = Math.max(.5, Math.sqrt(dx * dx + dz * dz));
-                    if (len < 8) run.knock(p.entity(), dx / len, dz / len, 1.3);
-                }
-            }
-        });
     }
 
-    private String changeLine() {
+    /** Its own: what is said of it as it does. */
+    protected String changeLine() {
         switch (mob.kind) {
             case GRAVEWARDEN: return "Somebody has sent something back.";
             case FORGEMASTER: return "The Queen has stopped responding.";
@@ -108,8 +123,8 @@ public class BossBrain extends MobBrain {
 
     // ---- coming and going
 
-    /** Called for every tick of the entrance, counting up from nothing. */
-    void arriving(int t) {
+    /** Its own: called for every tick of the entrance, counting up from nothing. */
+    protected void arriving(int t) {
         switch (mob.kind) {
             case GRAVEWARDEN:
                 if (t == 2) own("boss.rumble", 2, 1.2f);
@@ -141,13 +156,13 @@ public class BossBrain extends MobBrain {
         return m == 1 ? "one minute" : count(m) + " minutes";
     }
 
-    private static String count(int n) {
+    protected static String count(int n) {
         String[] small = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"};
         return n < small.length ? small[n] : Integer.toString(n);
     }
 
-    /** Called for every tick of dying. By then the fight is over, so nothing can be left with it for later. */
-    void dying(int t) {
+    /** Its own: called for every tick of dying. By then the fight is over, so nothing can be left with it for later. */
+    protected void dying(int t) {
         switch (mob.kind) {
             case GRAVEWARDEN:
                 if (t == 2) own("boss.chef.hurt", 2.6f, .6f);
@@ -169,7 +184,7 @@ public class BossBrain extends MobBrain {
     }
 
     /** To each of them by name. */
-    private void tell(String a, String b) {
+    protected void tell(String a, String b) {
         for (RunPlayer p : run.fighters()) {
             if (p.online() == null) continue;
             NBTTagCompound t = new NBTTagCompound();
@@ -180,7 +195,7 @@ public class BossBrain extends MobBrain {
         }
     }
 
-    private void cue(int wait, final String s, final float volume, final float pitch) {
+    protected void cue(int wait, final String s, final float volume, final float pitch) {
         run.later(wait, new Runnable() {
             @Override
             public void run() {
@@ -219,26 +234,51 @@ public class BossBrain extends MobBrain {
     @Override
     protected void act(EntityPlayerMP p, double dist) {
         if (cooldown > 0) {
-            if (mob.kind == MobKind.SOVEREIGN) kite(p, dist, 4, 10);
-            else chase(p, dist);
+            roam(p, dist);
             return;
         }
-        int options = phase == 1 ? 3 : 5;
+        int options = attacks();
         int a;
         do a = rand.nextInt(options); while (a == lastAttack);
         lastAttack = a;
         cooldown = phase == 1 ? 76 : 58;
+        attack(a, p);
+        move = a + 1;
+        windupTotal = windup;
+    }
+
+    /** Its own: how many attacks it chooses between, from the first. */
+    protected int attacks() {
+        return phase == 1 ? 3 : 5;
+    }
+
+    /** Its own: what it does between attacks. */
+    protected void roam(EntityPlayerMP p, double dist) {
+        if (mob.kind == MobKind.SOVEREIGN) kite(p, dist, 4, 10);
+        else chase(p, dist);
+    }
+
+    /** Its own: starts one of its attacks. It sets windup to how long it lasts, and may set cooldown to more or less than usual. */
+    protected void attack(int a, EntityPlayerMP p) {
         switch (mob.kind) {
             case GRAVEWARDEN: chef(a, p); break;
             case FORGEMASTER: queen(a, p); break;
             default: caretaker(a, p);
         }
-        move = a + 1;
-        windupTotal = windup;
+    }
+
+    /** Its own: the sound of the short swing. */
+    protected String swat() {
+        return mob.kind == MobKind.GRAVEWARDEN ? "boss.chef.pan" : "boss.queen.stab";
+    }
+
+    /** Its own: the sound of each thing that lands in a rain. */
+    protected String drop() {
+        return mob.kind == MobKind.GRAVEWARDEN ? "boss.chef.pan" : "boss.drop";
     }
 
     /** Walks people down, with a short swing for anyone who stays at its feet. */
-    private void chase(EntityPlayerMP p, double dist) {
+    protected void chase(EntityPlayerMP p, double dist) {
         follow(p, 1);
         // It may be wide, but it has to reach as far past its own sides as something narrow would.
         double wide = girth() - mob.width * .5;
@@ -247,11 +287,11 @@ public class BossBrain extends MobBrain {
         begin(0, 18);
         float yaw = faceTarget(p);
         strike(Shape.cone(mob.posX, mob.posZ, yaw, 3 + girth(), 60), 16, RED, .7f, .3);
-        cue(12, mob.kind == MobKind.GRAVEWARDEN ? "boss.chef.pan" : "boss.queen.stab", 1.6f, 1);
+        cue(12, swat(), 1.6f, 1);
         mob.swingItem();
     }
 
-    private void strike(final Shape s, int delay, int color, final float mul, final double knock) {
+    protected void strike(final Shape s, int delay, int color, final float mul, final double knock) {
         run.telegraph(mob, s, delay, color, new Runnable() {
             @Override
             public void run() {
@@ -262,7 +302,7 @@ public class BossBrain extends MobBrain {
         });
     }
 
-    private void strikeLater(int wait, final Shape s, final int delay, final int color, final float mul, final double knock) {
+    protected void strikeLater(int wait, final Shape s, final int delay, final int color, final float mul, final double knock) {
         run.later(wait, new Runnable() {
             @Override
             public void run() {
@@ -459,7 +499,7 @@ public class BossBrain extends MobBrain {
     }
 
     /** Scattered impacts, half of them aimed at players so standing still is never the answer. */
-    private void rain(int color, int count, double radius, int delay) {
+    protected void rain(int color, int count, double radius, int delay) {
         windup = 40;
         for (int i = 0; i < count; i++) {
             double x, z;
@@ -473,11 +513,11 @@ public class BossBrain extends MobBrain {
                 z = fight.centerZ() + (rand.nextDouble() * 2 - 1) * r;
             }
             strikeLater(i * 4, Shape.circle(x, z, radius), delay, color, 1f, .4);
-            soundAt(i * 4 + delay, x, z, mob.kind == MobKind.GRAVEWARDEN ? "boss.chef.pan" : "boss.drop", 1.2f, .8f + rand.nextFloat() * .5f);
+            soundAt(i * 4 + delay, x, z, drop(), 1.2f, .8f + rand.nextFloat() * .5f);
         }
     }
 
-    private void soundAt(int wait, final double x, final double z, final String s, final float volume, final float pitch) {
+    protected void soundAt(int wait, final double x, final double z, final String s, final float volume, final float pitch) {
         run.later(wait, new Runnable() {
             @Override
             public void run() {
@@ -486,7 +526,7 @@ public class BossBrain extends MobBrain {
         });
     }
 
-    private double[] clampToArena(double x, double z) {
+    protected double[] clampToArena(double x, double z) {
         double r = fight.arenaRadius() - 1;
         return new double[]{
                 Math.max(fight.centerX() - r, Math.min(fight.centerX() + r, x)),

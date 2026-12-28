@@ -16,7 +16,9 @@ public enum RoomShape {
     // The Sun Terraces
     SUNNING_COURT(16, 16), PARADE(16, 11), ARRAY(16, 16), HANGING_STEPS(16, 16), OLD_ONE(16, 16), CISTERN(16, 16),
     // and its quiet rooms
-    LANDING(8, 8), LOCKERS(8, 7), FOUNTAIN(10, 10), KIOSK(8, 7), POTTING_SHED(7, 6), HELP_POINT(8, 8), KNOTHOLE(6, 6);
+    LANDING(8, 8), LOCKERS(8, 7), FOUNTAIN(10, 10), KIOSK(8, 7), POTTING_SHED(7, 6), HELP_POINT(8, 8), KNOTHOLE(6, 6),
+    // and what is at the bottom of them
+    BOWLING_GREEN(17, 17);
 
     public final int length, width;
 
@@ -45,6 +47,11 @@ public enum RoomShape {
             case SECRET: return KNOTHOLE;
             default: return HELP_POINT;
         }
+    }
+
+    /** Where the boss of a floor is met. */
+    static RoomShape arena(int floor) {
+        return floor == 0 ? BOWLING_GREEN : values()[GRAVE_BOWL.ordinal() + Scaling.act(floor)];
     }
 
     static RoomShape[] fights(int act) {

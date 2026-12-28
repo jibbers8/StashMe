@@ -165,7 +165,7 @@ public final class FloorGenerator {
             r.variant = rand.nextInt(8);
             r.turn = rand.nextInt(4);
             r.decorSeed = rand.nextLong();
-            if (r.type == RoomType.BOSS) r.shape = RoomShape.values()[RoomShape.GRAVE_BOWL.ordinal() + act];
+            if (r.type == RoomType.BOSS) r.shape = RoomShape.arena(floor);
             else if (!r.type.fight) r.shape = floor == 0 ? RoomShape.terrace(r.type) : RoomShape.quiet(r.type);
             else {
                 if (bag.isEmpty()) {

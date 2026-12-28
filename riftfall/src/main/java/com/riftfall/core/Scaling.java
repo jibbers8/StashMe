@@ -13,7 +13,7 @@ public final class Scaling {
     }
 
     public static boolean isBossFloor(int floor) {
-        return floor % FLOORS_PER_ACT == FLOORS_PER_ACT - 1;
+        return true;
     }
 
     public static float mobHealth(int floor, int partySize, int[] pacts) {

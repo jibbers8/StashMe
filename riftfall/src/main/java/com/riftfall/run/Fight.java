@@ -296,7 +296,7 @@ public final class Fight {
             p.fx.fightStarted(); // hook: Effects
         }
         if (room.type == RoomType.BOSS) {
-            MobKind k = MobKind.bossOf(run.act());
+            MobKind k = MobKind.bossOf(run.floor());
             key = create(k, centerX(), centerZ() - 6, null, true);
             if (run.pacts[Pact.EXTREMITY.ordinal()] > 0) ((com.riftfall.entity.BossBrain) key.brain).enrage();
             run.announce(k.label.split(", ")[0], k.label.contains(", ") ? k.label.split(", ")[1] : "", 0xD8432F);

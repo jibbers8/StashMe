@@ -17,7 +17,7 @@ import java.util.List;
 
 public class CommandRift extends CommandBase {
     private static final String[] PLAYER = {"invite", "accept", "leave", "abandon", "help"};
-    private static final String[] ADMIN = {"boon", "relic", "gold", "shards", "floor", "win"};
+    private static final String[] ADMIN = {"boon", "relic", "gold", "shards", "floor", "boss", "win"};
 
     @Override
     public String getCommandName() {
@@ -73,6 +73,7 @@ public class CommandRift extends CommandBase {
         else if (c.equals("relic") && a.length == 2 && Relics.get(a[1]) != null) rp.gainRelic(a[1]);
         else if (c.equals("gold") && a.length == 2) rp.gold = Math.max(0, rp.gold + parseInt(a[1]));
         else if (c.equals("floor") && a.length == 2) rp.run.enterFloor(parseInt(a[1], 1, 99) - 1);
+        else if (c.equals("boss")) rp.run.toBoss();
         else if (c.equals("win") && rp.run.fight() != null) rp.run.fight().forceWin();
         else return false;
         return true;

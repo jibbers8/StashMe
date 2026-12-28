@@ -535,6 +535,13 @@ public final class Run {
         else if (fight != null && r != fight.room && !p.downed) pullIn(p);
     }
 
+    /** For testing: puts everybody at the door of the last room. */
+    void toBoss() {
+        if (fight != null || !toBuild.isEmpty()) return;
+        double[] at = entrance(layout.last());
+        for (RunPlayer p : present()) RiftTeleporter.move(p.entity(), at[0], floorY(), at[1], yawTo(at[0], at[1], centerOf(layout.last())), 0);
+    }
+
     private void begin(Room r, RunPlayer first) {
         fight = new Fight(this, r);
         for (RunPlayer p : present()) if (p != first && !fight.inside(p.entity().posX, p.entity().posZ, 1)) pullIn(p);
