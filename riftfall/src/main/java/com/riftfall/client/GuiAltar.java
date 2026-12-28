@@ -42,7 +42,10 @@ final class GuiAltar extends Page {
     /** With somebody already in the light. */
     GuiAltar(PlayerClass who) {
         super(null, "Who is on shift?", out(null));
-        if (who != null) viewed = who;
+        if (who == null || who == viewed) return;
+        viewed = who;
+        // Asking for somebody by name is choosing them, as it is when they are picked out here.
+        if (Menu.now.owned(who)) Flow.act("class", 0, 0, who.name());
     }
 
     @Override
@@ -169,7 +172,7 @@ final class GuiAltar extends Page {
             Flow.descend(how, seed);
             return;
         }
-        on.ask(new Ask("Still down there", "Your " + m.savedCls.label + " is waiting on " + Menu.floor(m.savedFloor) + ". Starting again leaves them there" + (m.savedWorth > 0 ? ", for " + m.savedWorth + " seeds." : "."),
+        on.ask(new Ask("Still down there", "Your " + m.savedCls.label + " is waiting on " + Menu.floor(m.savedFloor) + ". Starting again ends that shift" + (m.savedWorth > 0 ? ", for " + m.savedWorth + " seeds." : "."),
                 new Answer(0, 3, "Continue", Draw.BRASS) {
                     @Override
                     void press() {
@@ -295,7 +298,7 @@ final class GuiAltar extends Page {
             super(146, what == 0 ? DESK + 5 : DESK + 14.5f + what * 18.5f, 154, what == 0 ? 11 : 18.5f, "", Draw.BRASS);
             this.what = what;
             Menu.Kit k = Menu.now.kit(viewed);
-            tip = new ArrayList<String>(what == 0 ? Arrays.asList(k.tool.label, k.tool.trait, "Attack: " + k.tool.primary, "Use: " + k.tool.secondary) : told(k.skills[what - 1]));
+            tip = new ArrayList<String>(what == 0 ? Arrays.asList(k.tool.label, k.tool.trait, Keys.hands(k.tool)[0], Keys.hands(k.tool)[1]) : told(k.skills[what - 1]));
             tip.add("\u00a77Click to change it.");
         }
 
@@ -449,8 +452,8 @@ final class GuiAltar extends Page {
             y = Draw.paragraph(tool != null ? tool.trait : skill.text, 10, y + 11, 288, .85f, can ? Draw.TALLOW : Draw.ASH);
             if (can) {
                 if (tool == null) return;
-                Draw.fitted("Attack: " + tool.primary, 10, y, 288, .8f, Draw.ASH);
-                Draw.fitted("Use: " + tool.secondary, 10, y + 8, 288, .8f, Draw.ASH);
+                Draw.fitted(Keys.hands(tool)[0], 10, y, 288, .8f, Draw.ASH);
+                Draw.fitted(Keys.hands(tool)[1], 10, y + 8, 288, .8f, Draw.ASH);
                 return;
             }
             Icons.named("hud/lock", 9, y + 3, 8);

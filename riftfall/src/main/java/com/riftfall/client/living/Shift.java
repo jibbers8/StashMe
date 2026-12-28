@@ -900,7 +900,8 @@ final class Shift {
             return 13;
         }
 
-        private static final double[][] WAY = {{-10.4, .05, -9.55}, {-10.4, .05, 9.55}, {10.4, .05, 9.55}, {10.4, .05, -9.55}};
+        /** Behind the signs at the lift's end, which have to be read. */
+        private static final double[][] WAY = {{-10.4, .05, -10.3}, {-10.4, .05, 9.55}, {10.4, .05, 9.55}, {10.4, .05, -10.3}};
         private static final Maker TUBE = new Maker() {
             @Override
             public void make(Geo g, Random q) {

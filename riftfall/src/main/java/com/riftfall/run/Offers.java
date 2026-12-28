@@ -327,6 +327,7 @@ final class Offers {
             } else if (s.kind.equals("weapon")) card = weaponCard(c, p, s.weapon, buy);
             else if (s.kind.equals("whetstone")) card = c.card("Plant Food", STEEL, buy).icon("choice/feed").line("One weapon level, for whatever you are holding.");
             else card = c.card("Carton of Juice", HEAL, buy).icon("choice/wine").line("Restore 40% of your health. Best before: yes.");
+            if (s.sold && !s.kind.equals("heal") && !s.kind.equals("whetstone")) card.taken();
             if (s.sold || owned) card.cost(s.sold ? "Sold" : "Owned", false);
             else card.cost(s.price + PRICE, p.gold >= s.price);
         }
@@ -449,7 +450,7 @@ final class Offers {
                 w.level++;
                 forged(p, room, w);
             }
-        }).icon("choice/harden").line(full ? "It is full." : better(w, 1, w.rarity) + " damage. One weapon level.").cost(full ? "" : free ? "Free once" : temper + PRICE, !full && p.gold >= temper);
+        }).tag("One level up").icon("choice/harden").line(full ? "It is full." : better(w, 1, w.rarity) + " damage.").cost(full ? "" : free ? "Free once" : temper + PRICE, !full && p.gold >= temper);
         c.card("Let It Chew", LEAF, new Runnable() {
             @Override
             public void run() {
@@ -458,7 +459,7 @@ final class Offers {
                 Affix.fill(p.rand, w);
                 forged(p, room, w);
             }
-        }).icon("choice/melt").line(w.affixes.isEmpty() ? "It has no properties to lose." : "Trade " + properties(w) + " for others.").cost(reforge + PRICE, p.gold >= reforge).enabled(!w.affixes.isEmpty());
+        }).tag("Different properties").icon("choice/melt").line(w.affixes.isEmpty() ? "It has no properties to lose." : "Trade " + properties(w) + " for others.").cost(reforge + PRICE, p.gold >= reforge).enabled(!w.affixes.isEmpty());
         c.card("Let It Swallow", Rarity.LEGENDARY.color, new Runnable() {
             @Override
             public void run() {
@@ -467,7 +468,7 @@ final class Offers {
                 Affix.fill(p.rand, w);
                 forged(p, room, w);
             }
-        }).icon("choice/recast").line(w.rarity == Rarity.LEGENDARY ? "It cannot be made any better." : w.rarity.label + ">" + next.label + ": " + better(w, 0, next) + " damage, and another property.").cost(ascend + PRICE, p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
+        }).tag("One rarity up").icon("choice/recast").line(w.rarity == Rarity.LEGENDARY ? "It cannot be made any better." : w.rarity.label + ">" + next.label + ": " + better(w, 0, next) + " damage, and another property.").cost(ascend + PRICE, p.gold >= ascend).enabled(w.rarity.ordinal() < Rarity.LEGENDARY.ordinal());
         return c;
     }
 

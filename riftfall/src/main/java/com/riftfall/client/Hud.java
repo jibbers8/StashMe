@@ -334,6 +334,14 @@ final class Hud {
         if (s.pending > 1) Draw.right(Integer.toString(s.pending), left - 4, y + 4, 1, Draw.TALLOW);
     }
 
+    /** How far the chat has to go up to be clear of the skills, which reach further left than the hotbar did, and of any sign over the health. */
+    static float lift(int h) {
+        State s = ClientState.state;
+        if (s == null) return 24;
+        float sign = Math.max(Hints.tall(), Prompt.showing() || titled() || s.fight || s.pending <= 0 ? 0 : 26 * Hints.size(Minecraft.getMinecraft(), new ScaledResolution(Minecraft.getMinecraft())));
+        return Math.max(24, sign <= 0 ? 0 : h - above(h) + sign - 24);
+    }
+
     /** Where there is room again over the health and whatever is on the player. */
     static float above(int h) {
         State s = ClientState.state;
@@ -781,6 +789,8 @@ final class Hud {
         float ka = a.isEmpty() ? 0 : Draw.fit(a, max, 1.6f), kb = b.isEmpty() ? 0 : Draw.fit(b, max, 1);
         float half = Math.max(a.isEmpty() ? 0 : Draw.width(a, ka), b.isEmpty() ? 0 : Draw.width(b, kb)) / 2 + 6, tall = (a.isEmpty() ? 0 : 10 * ka + 3) + (b.isEmpty() ? 0 : 10 * kb);
         int soot = Draw.argb(Draw.SOOT, .72f * alpha), clear = Draw.argb(Draw.SOOT, 0);
+        // Over whatever is being said about buttons, and not behind it.
+        y = Math.min(y, above(h) - 2 - Hints.tall() - tall - 6);
         Draw.rect(cx - half, y - 4, half * 2, tall + 7, soot);
         Draw.gradient(cx - half - 24, y - 4, 24, tall + 7, clear, soot, soot, clear);
         Draw.gradient(cx + half, y - 4, 24, tall + 7, soot, clear, clear, soot);

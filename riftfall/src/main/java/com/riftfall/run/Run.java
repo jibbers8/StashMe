@@ -489,6 +489,8 @@ public final class Run {
         // It replaces whatever stood there, which must not be swept away after.
         toClear.remove(c);
         RoomBuilder.build(world(), c, r, plan(r), palette);
+        // Its other doors lead nowhere yet, and open they would show the sky at the end of every passage.
+        for (int d = 0; d < 4; d++) if (d != r.entry && r.doors[d] && !r.hidden[d]) RoomBuilder.fillDoor(world(), c, r, d, palette.gate);
     }
 
     /** Has whatever is behind the doors of this room put there, and anything taken away that a crash left beside it. */

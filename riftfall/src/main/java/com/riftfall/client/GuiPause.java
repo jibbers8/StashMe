@@ -5,8 +5,6 @@ import com.riftfall.core.PlayerClass;
 import com.riftfall.core.Scaling;
 import com.riftfall.core.Words;
 
-import net.minecraft.client.gui.GuiOptions;
-
 /** Escape, during a run. */
 final class GuiPause extends Page {
     private static final float X = 14, WIDE = 150;
@@ -40,7 +38,7 @@ final class GuiPause extends Page {
         btns.add(new Btn(X, 76 + 2 * 21, 72, 18, "Options", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
-                mc.displayGuiScreen(new GuiOptions(GuiPause.this, mc.gameSettings));
+                mc.displayGuiScreen(new GuiSettings(GuiPause.this));
             }
         });
         // How much of all this the camera takes part in goes with the options, though Minecraft has nowhere to put it.

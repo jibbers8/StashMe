@@ -49,7 +49,8 @@ final class GuiChoice extends RiftScreen {
 
         // Laid out. The plate is what the text sits on; the rest is above it.
         float x, y, w, h, plateY, scale;
-        boolean untold;
+        /** Its tag has been left out, and whether its story has. */
+        boolean bare, untold;
         List<String> titleLines;
         Rich text, tale, terms;
         int textLines, notesShown;
@@ -271,8 +272,12 @@ final class GuiChoice extends RiftScreen {
         return compact ? 8 : c.patron != null ? 11 : c.art + 15;
     }
 
+    private static boolean tagless(Card c) {
+        return c.bare || c.tag.isEmpty();
+    }
+
     private float titleHeight(Card c) {
-        return c.titleLines.size() * 10 + (c.tag.isEmpty() ? 0 : 9) + (c.levels > 1 && !compact ? 9 : 0);
+        return c.titleLines.size() * 10 + (tagless(c) ? 0 : 9) + (c.levels > 1 && !compact ? 9 : 0);
     }
 
     private float textTop(Card c) {
@@ -280,7 +285,17 @@ final class GuiChoice extends RiftScreen {
         return compact ? Math.max(8 + c.art, y) + 5 : y + 6;
     }
 
-    /** Picks the largest text size at which the card's text fits. */
+    /** The largest text at which these lines fit, or the smallest there is and false. */
+    private static boolean fill(Card c, List<String> lines, float inner, float room) {
+        for (float k : TEXT_SCALES) {
+            c.scale = k;
+            c.text = new Rich(lines, inner, k);
+            if (c.text.height(k) <= room) return true;
+        }
+        return false;
+    }
+
+    /** Lays out what is on a card. */
     private void flow(Card c) {
         c.art = Icons.snap(!compact && c.patron == null ? 48 : 24, scale());
         float inner = c.w - 16, plate = c.y + c.h - c.plateY, price = compact && !c.cost.isEmpty() ? 29 : 0;
@@ -291,15 +306,27 @@ final class GuiChoice extends RiftScreen {
         // Where height is short, a name that nearly fits on one line does.
         if (compact) c.titleScale = Math.min(c.titleScale, Math.max(Draw.fit(c.title, line, 1f), .85f));
         c.titleLines = Draw.wrap(c.title, line + .5f, c.titleScale);
+        // The last word of a long name is what it is.
+        while (c.titleLines.size() > 2 && c.titleScale > .65f) c.titleLines = Draw.wrap(c.title, line + .5f, c.titleScale -= .05f);
         if (c.titleLines.size() > 2) c.titleLines = new ArrayList<String>(c.titleLines.subList(0, 2));
         c.notesShown = compact ? Math.min(1, c.notes.size()) : c.notes.size();
-        float room = plate - textTop(c) - (compact || c.cost.isEmpty() ? 6 : 19) - (c.notesShown == 0 ? 0 : c.notesShown * NOTE_LINE + 3);
-        boolean cut = false;
-        for (float k : TEXT_SCALES) {
-            c.scale = k;
-            c.text = new Rich(c.lines, inner, k);
-            cut = c.text.height(k) > room;
-            if (!cut) break;
+        float under = (compact || c.cost.isEmpty() ? 6 : 19) + (c.notesShown == 0 ? 0 : c.notesShown * NOTE_LINE + 3);
+        c.bare = false;
+        float room = plate - textTop(c) - under;
+        boolean cut = !fill(c, c.lines, inner, room);
+        // Under a long name on a small card, what it does is worth more than what sort of thing it is.
+        if (compact && c.titleLines.size() > 1 && c.levels <= 1 && !c.tag.isEmpty() && c.scale < .8f) {
+            c.bare = true;
+            room = plate - textTop(c) - under;
+            cut = !fill(c, c.lines, inner, room);
+        }
+        // Rather than stop in the middle of a sentence, the longest of them is left for whoever asks. Never the first, which is what it is about.
+        List<String> less = new ArrayList<String>(c.lines);
+        while (less.size() > 1 && c.text.height(c.scale) > room) {
+            int most = 1;
+            for (int i = 2; i < less.size(); i++) if (less.get(i).length() > less.get(most).length()) most = i;
+            less.remove(most);
+            fill(c, less, inner, room);
         }
         c.textLines = Math.max(1, Math.min(c.text.lines(), (int) (room / (Rich.LINE * c.scale))));
         float left = room - c.text.height(c.scale) - 5;
@@ -342,7 +369,7 @@ final class GuiChoice extends RiftScreen {
             Draw.sound("grow", 1f, .8f);
             crossed = false;
         }
-        Draw.titleFit(title, vw / 2f, 1, vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
+        Draw.titleFit(title, vw / 2f, 1, closable ? vw - 2 * (Draw.keyWidth("Esc") + Draw.width(shut, 1) + 18) : vw - 12, 1.15f, color == 0 ? Draw.TALLOW : color, Math.min(1, age() / 4), age() / 12);
         Card told = hovered < 0 || hovered >= cards.size() || !cards.get(hovered).untold || cards.get(hovered).tooltip != null ? null : cards.get(hovered);
         if (told == null) Draw.fittedCentered(sub, vw / 2f, 22, vw - 16, 1f, Draw.ASH);
         else Draw.fittedCentered(told.story.get(0), vw / 2f, 22, vw - 16, 1f, Draw.mix(told.color, Draw.TALLOW, .5f));
@@ -415,7 +442,7 @@ final class GuiChoice extends RiftScreen {
             if (compact) Draw.text(c.titleLines.get(i), tx, ty, c.titleScale, titleColor, 1f);
             else Draw.centered(c.titleLines.get(i), cx, ty, c.titleScale, titleColor, 1f);
         }
-        if (!c.tag.isEmpty()) {
+        if (!tagless(c)) {
             if (compact) Draw.fitted(c.tag, tx, ty, c.levels > 1 ? wide - c.levels * 7 - 2 : wide, .8f, tagColor);
             else Draw.fittedCentered(c.tag, cx, ty, c.w - 16, .8f, tagColor);
             ty += 9;

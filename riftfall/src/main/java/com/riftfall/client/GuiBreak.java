@@ -2,8 +2,6 @@ package com.riftfall.client;
 
 import com.riftfall.core.PlayerClass;
 
-import net.minecraft.client.gui.GuiOptions;
-
 /** Escape, in the Staff Room. Every way out of it that is not the lift. */
 final class GuiBreak extends Page {
     private static final float X = 14, WIDE = 150;
@@ -30,7 +28,7 @@ final class GuiBreak extends Page {
         btns.add(new Line(1, "Options", Draw.BRONZE_LIGHT) {
             @Override
             void press() {
-                mc.displayGuiScreen(new GuiOptions(GuiBreak.this, mc.gameSettings));
+                mc.displayGuiScreen(new GuiSettings(GuiBreak.this));
             }
         });
         Btn b = new Line(2, Flow.address == null ? "Bring friends" : age() - copied < 30 ? "Copied" : "Copy the address", Flow.address == null ? Draw.BRONZE_LIGHT : Draw.BRASS) {

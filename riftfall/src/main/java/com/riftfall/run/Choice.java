@@ -47,6 +47,15 @@ final class Choice {
             return this;
         }
 
+        /** It has been bought. What it would do if it were bought again is nobody's business. */
+        Card taken() {
+            lines.clear();
+            with.clear();
+            missing = opens = story = swap = tag = "";
+            level = levels = 0;
+            return line("Yours now.");
+        }
+
         /** Not rules: something to read. */
         Card story(String s) {
             story = s;
