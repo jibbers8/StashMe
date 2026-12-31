@@ -114,6 +114,8 @@ final class Seen implements EntityFoe.Glimpse {
     public void jolt(String part, double wayX, double wayZ, float strength) {
         String bone = part;
         if (role instanceof Part.Has) for (Part p : ((Part.Has) role).parts()) if (p.name.equals(part)) bone = p.bone;
+        // Everything hangs from the hip, and its feet would leave the ground.
+        if ("hip".equals(bone)) bone = "chest";
         if (bone == null || !pose.model.has(bone)) return;
         jolted = bone;
         jolt = 0;
@@ -210,8 +212,8 @@ final class Seen implements EntityFoe.Glimpse {
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
         if (foe.kind.id.equals("vesper")) Sunward.swim(this);
-        // A swarm has fewer lights in it for every blow.
-        if (foe.kind.id.equals("will o wisps")) motion.bare = 1 - foe.health01();
+        // A swarm has fewer lights in it for every blow, and a troll less stone on him.
+        if (foe.kind.id.equals("will o wisps") || foe.kind.id.equals("stone troll")) motion.bare = 1 - foe.health01();
         role.pose(pose, motion);
         jolted();
         felt(s);

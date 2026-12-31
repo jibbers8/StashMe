@@ -249,6 +249,7 @@ final class Flying {
             COINS.add(c);
         }
         Noises.at("coin.spill", x, y, z, .7f, 1);
+        Pup.I.coins(x, y, z);
     }
 
     static void told(Told.News n) {

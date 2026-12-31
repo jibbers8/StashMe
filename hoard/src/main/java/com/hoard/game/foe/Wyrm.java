@@ -39,6 +39,8 @@ abstract class Wyrm extends Mind {
     private Part[] parts;
     private Floor floor;
     int rest;
+    /** Blows since it last stopped to get its breath. */
+    private int tired;
     private int alone;
     private float waking;
     private final Map<String, Integer> again = new HashMap<String, Integer>();
@@ -213,6 +215,7 @@ abstract class Wyrm extends Mind {
             return;
         }
         rest(m.act, m.rest);
+        tired++;
         rest = Math.max(rest, (int) (14 - act * 3 + r.nextInt(10)));
     }
 
@@ -360,6 +363,14 @@ abstract class Wyrm extends Mind {
             return;
         }
         across = 0;
+        if (tired >= 3 + act && rest > 0 && d < stands() + 5 && has("pant")) {
+            // Even they have to breathe. This is when to have been standing in the right place.
+            tired = 0;
+            rest = 6;
+            me.begin("pant");
+            go();
+            return;
+        }
         fight(d, side);
         go();
     }

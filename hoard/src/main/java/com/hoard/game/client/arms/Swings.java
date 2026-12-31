@@ -97,7 +97,7 @@ public final class Swings {
             case BOW:
                 return right ? new Hand(.36, -.36, -.58, -60, 30, 0) : new Hand(-.08, -.24, -.66, 90, 30, -90);
             default:
-                return right ? new Hand(.56, -.36, -.62, 24, 52, 40) : new Hand(-.38, -.35, -.78, 4, 84, 0);
+                return right ? new Hand(.60, -.49, -.80, 42, 42, 36) : new Hand(-.38, -.35, -.78, 4, 84, 0);
         }
     }
 
@@ -218,7 +218,7 @@ public final class Swings {
     private static void knives() {
         Hand r = rest(Family.KNIVES, true), l = rest(Family.KNIVES, false), d = drawn(Family.KNIVES, true), dl = drawn(Family.KNIVES, false);
         double[][] over = {at(0, r), k(.025, .54, -.12, -.70, 56, 54), k(.05, .44, -.14, -.84, 36, 44), k(.075, .16, -.22, -1.0, -6, 28), k(.10, -.12, -.31, -.98, -50, 12), k(.13, -.34, -.38, -.86, -88, 0), k(.20, -.38, -.41, -.80, -96, -4), at(.40, r)};
-        double[][] under = {at(0, r), k(.025, .50, -.50, -.72, 48, -14), k(.05, .38, -.44, -.88, 30, 0), k(.075, .10, -.28, -1.02, -8, 24), k(.10, -.16, -.12, -.96, -46, 44), k(.13, -.32, -.02, -.82, -76, 56), k(.20, -.34, .0, -.76, -82, 58), at(.40, r)};
+        double[][] under = {at(0, r), k(.025, .50, -.50, -.72, 48, -14), k(.05, .38, -.44, -.88, 30, 0), k(.075, .10, -.28, -1.02, -8, 24), k(.10, -.18, -.18, -.98, -46, 40), k(.13, -.40, -.18, -.90, -78, 42), k(.20, -.46, -.22, -.86, -88, 36), at(.40, r)};
         add("knives.1", -.8, .3, .9, over, null);
         add("knives.2", .8, .3, -.9, still(r, .40), mirror(over)).lead(-1);
         add("knives.3", -.8, -.4, .9, under, null);
