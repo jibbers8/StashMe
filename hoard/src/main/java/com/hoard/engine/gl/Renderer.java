@@ -235,7 +235,43 @@ public final class Renderer {
     /** Where the hearths and chimneys are. Without this none of them burns. */
     public Renderer burn(Places places) {
         fires = new Fires(land, places);
+        forge = places.one("lair kiln");
         return this;
+    }
+
+    private Places.Place forge;
+    private float beams;
+    private final java.nio.FloatBuffer beam = org.lwjgl.BufferUtils.createFloatBuffer(12), beamWay = org.lwjgl.BufferUtils.createFloatBuffer(12), beamLight = org.lwjgl.BufferUtils.createFloatBuffer(9);
+
+    /** The forge the giants left is dark, but it has a hole in its roof for the smoke and flues that lie along the evening, and what comes in there shows how big it is. */
+    private void hall(Stage s) {
+        beams = 0;
+        if (forge == null) return;
+        double e = s.x - forge.x, n = s.z - forge.z;
+        // It comes up as one walks in at the door in the south.
+        if (Math.abs(e) > 34 || n < -30 || n > 44 || s.y < forge.y - 6 || s.y > forge.y + 34) return;
+        beams = (float) Math.min(1, (44 - n) / 12);
+        beam.clear();
+        beamWay.clear();
+        beamLight.clear();
+        put(s, 0, 0, 3, 5.4f, 0, 1, 0, .8f, .034f, .05f, .078f);
+        // Two of the four flues. The mouth of each is 32 blocks west of the middle and 11 up; the light meets the floor where the sun's height says.
+        float[] sun = com.hoard.engine.land.Light.EVENING;
+        for (int i = 0; i < 2; i++) {
+            float k = 11 / sun[1];
+            put(s, -32 - sun[0] * k, 0, (i == 0 ? -4 : 8) - sun[2] * k, 3.6f, sun[0], sun[1], sun[2], .55f, .07f, .048f, .034f);
+        }
+        beam.flip();
+        beamWay.flip();
+        beamLight.flip();
+        // What is thrown back from the snow under the hole: just enough to find the walls by.
+        s.lamps.add(new Stage.Lamp(forge.x, forge.y + 13, forge.z + 3, .52f * beams, .7f * beams, 1.05f * beams, 50));
+    }
+
+    private void put(Stage s, double east, double up, double south, float wide, float x, float y, float z, float much, float r, float g, float b) {
+        beam.put((float) (forge.x + east - s.x)).put((float) (forge.y + up - s.y)).put((float) (forge.z + south - s.z)).put(wide);
+        beamWay.put(x).put(y).put(z).put(much * beams);
+        beamLight.put(r).put(g).put(b);
     }
 
     /** See {@link Stage.Mood}. */
@@ -243,6 +279,8 @@ public final class Renderer {
         Stage.Mood m = t.mood;
         s.set("uShaftWay", way[0], way[1], way[2], m.shaft).set("uBankHigh", m.mistHigh, 6 * m.mist / Math.max(1, m.mistWide)).set("uPassing", (float) (m.shadowX - t.x), (float) (m.shadowZ - t.z), m.shadowWide, m.shadow).set("uGustMuch", m.gust)
                 .set("uWindow", (float) (panes[0] - t.x), (float) (panes[1] - t.y), (float) (panes[2] - t.z), panes[3] > 0 ? m.window : 0).set("uAirTime", t.time % 6283).set("uOutside", air.outside);
+        s.set("uBeams", beams);
+        if (beams > 0) s.vectors("uBeam", beam).vectors("uBeamWay", beamWay).threes("uBeamLight", beamLight);
         if (m.window > 0) s.set("uPanes", (float) panes[3], (float) panes[4], (float) panes[5], (float) panes[6]);
         if (m.shaft > 0) s.set("uShaft", (float) (m.shaftX - t.x), (float) (m.shaftY - t.y), (float) (m.shaftZ - t.z), m.shaftWide).set("uShaftLight", shaftLight);
         if (m.mist > 0) s.set("uBank", (float) (m.mistX - t.x), (float) (m.mistY - t.y), (float) (m.mistZ - t.z), m.mistWide).set("uPale", pale);
@@ -463,6 +501,7 @@ public final class Renderer {
         int motes = s.motes.size(), others = s.lamps.size();
         if (fires != null) {
             fires.put(s);
+            hall(s);
             fires.spray(s, waters.feet);
             fires.gust(s);
         }
