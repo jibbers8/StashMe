@@ -221,6 +221,7 @@ public final class Glass {
         n.foes.clear();
         n.words.clear();
         n.tips.clear();
+        n.heard = null;
         n.shapes = Choices.marks;
         n.wide = w.wide;
         n.high = w.high;

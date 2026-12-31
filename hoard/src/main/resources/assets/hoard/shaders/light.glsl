@@ -21,7 +21,7 @@ vec3 lamps(vec3 at, vec3 facing) {
         if (float(i) >= uLamps) break;
         vec3 d = uLampAt[i].xyz - at;
         float l = length(d), near = clamp(1.0 - l / uLampAt[i].w, 0.0, 1.0);
-        if (near > 0.0) sum += uLampColour[i] * near * near * (.35 + .65 * max(0.0, dot(facing, d / max(l, .01))));
+        if (near > 0.0) sum += uLampColour[i] * near * near * (.35 + .65 * near) * (.35 + .65 * max(0.0, dot(facing, d / max(l, .01))));
     }
     return sum;
 }

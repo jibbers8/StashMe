@@ -61,6 +61,37 @@ public final class Studio {
             }
             System.exit(0);
         }
+        if (a[4].equals("measure")) {
+            // How much of the picture each takes at rest, in hundredths: from how far left, from how far up, and how wide where it is widest above the hand.
+            s.quality.shadows = 0;
+            for (com.hoard.rpg.Weapon x : com.hoard.rpg.Weapons.all()) {
+                s.hands.clear();
+                r.draw(s);
+                BufferedImage bare = read(w, h);
+                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                java.util.Iterator<Stage.Actor> i = s.hands.iterator();
+                while (i.hasNext()) if (!i.next().pose.model.name.equals(x.id)) i.remove();
+                r.draw(s);
+                BufferedImage held = read(w, h);
+                int left = w, top = h;
+                for (int q = 0; q < h; q++) for (int c = 0; c < w; c++) if (other(bare.getRGB(c, q), held.getRGB(c, q))) {
+                    left = Math.min(left, c);
+                    top = Math.min(top, q);
+                }
+                StringBuilder wide = new StringBuilder();
+                for (int q = top; q < h; q += h / 20) {
+                    int n = 0;
+                    for (int c = 0; c < w; c++) if (other(bare.getRGB(c, q), held.getRGB(c, q))) n++;
+                    wide.append(" ").append(n * 1000 / w / 10f);
+                }
+                System.out.println(x.id + " " + x.family + " left " + left * 100 / w + " top " + top * 100 / h + " wide" + wide);
+                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                r.draw(s);
+                new File(a[1], "measure").mkdirs();
+                ImageIO.write(read(w, h), "jpg", new File(a[1], "measure/" + x.id + ".jpg"));
+            }
+            System.exit(0);
+        }
         for (int m = 4; m < a.length - 1; m++) {
             File out = new File(a[1], a[m]);
             out.mkdirs();
@@ -89,6 +120,11 @@ public final class Studio {
             System.out.println(a[m] + " " + n);
         }
         System.exit(0);
+    }
+
+    /** The clouds go on moving, which does not count. */
+    private static boolean other(int a, int b) {
+        return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 110;
     }
 
     private static BufferedImage read(int w, int h) {

@@ -273,7 +273,8 @@ class Mind {
             return;
         }
         double d = p.getDistanceToEntity(me);
-        if (d > me.kind.sight + 8) {
+        // Whoever has only just come into the game is let alone until they can see it.
+        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).settling()) {
             notice = Math.max(0, notice - .01f);
             return;
         }

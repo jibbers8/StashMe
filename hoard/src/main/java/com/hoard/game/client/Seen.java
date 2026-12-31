@@ -46,6 +46,10 @@ final class Seen implements EntityFoe.Glimpse {
     private double behind;
     private float stopped;
     private int blows;
+    /** Seconds it is white for: two frames. */
+    private static final float WHITE = .034f;
+    private String jolted;
+    private float jolt, joltHard, joltYaw;
     private float sinceFelt = 9, sinceStruck = 99, flash, steps, glint, lead;
 
     Seen(EntityFoe foe) {
@@ -106,10 +110,33 @@ final class Seen implements EntityFoe.Glimpse {
         struck(strength, MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
     }
 
+    @Override
+    public void jolt(String part, double wayX, double wayZ, float strength) {
+        String bone = part;
+        if (role instanceof Part.Has) for (Part p : ((Part.Has) role).parts()) if (p.name.equals(part)) bone = p.bone;
+        if (bone == null || !pose.model.has(bone)) return;
+        jolted = bone;
+        jolt = 0;
+        joltHard = Math.min(1, .35f + strength * .65f);
+        joltYaw = (float) Math.toRadians(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
+    }
+
+    /** The part that was hit is knocked the way the blow went, and shivers back. By the clock on the wall, or a stopped world would hide it. */
+    private void jolted() {
+        if (jolted == null) return;
+        jolt += Feel.real;
+        if (jolt > .4f) {
+            jolted = null;
+            return;
+        }
+        float k = joltHard * (float) (Math.exp(-jolt * 11) * Math.cos(jolt * 34)) * (role instanceof Part.Has ? 5 : 8);
+        pose.turn(jolted, -Math.cos(joltYaw) * k, 0, Math.sin(joltYaw) * k).settle();
+    }
+
     private void struck(float hard, float way) {
         motion.struck = Math.min(1, Math.max(motion.struck * .5f, hard));
         motion.struckYaw = way;
-        flash = Math.min(1, .45f + .3f * hard);
+        flash = WHITE;
     }
 
     /** A blow that cannot be parried is coming. */
@@ -118,7 +145,7 @@ final class Seen implements EntityFoe.Glimpse {
     }
 
     void broke() {
-        flash = 1;
+        flash = WHITE;
     }
 
     // ---- every frame
@@ -186,6 +213,7 @@ final class Seen implements EntityFoe.Glimpse {
         // A swarm has fewer lights in it for every blow, and a troll less stone on him.
         if (foe.kind.id.equals("will o wisps") || foe.kind.id.equals("stone troll")) motion.bare = 1 - foe.health01();
         role.pose(pose, motion);
+        jolted();
         felt(s);
         dress(s, dt);
         if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
@@ -243,7 +271,8 @@ final class Seen implements EntityFoe.Glimpse {
             }
         }
         m.struck = Math.max(0, m.struck - dt * 2.6f);
-        flash = Math.max(0, flash - dt * 8);
+        // By the clock on the wall: while the blow holds the world still, what it hit should be seen.
+        flash = Math.max(0, flash - Math.max(dt, Feel.real));
         glint = Math.max(0, glint - dt);
         // Thrown open by a parry it reels, but keeps its feet.
         float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
@@ -282,10 +311,14 @@ final class Seen implements EntityFoe.Glimpse {
         Blow.Prime p = now.prime;
         float pulse = .5f + .5f * MathHelper.sin(motion.time * 9);
         actor.flash = 0;
-        // The great ones fill the screen. All of one going white at every blow is all there would be to see.
-        boolean great = role instanceof Part.Has;
-        if (flash > 0) colour(1, 1, 1, Math.min(great ? .1f : .85f, flash));
-        else if (now.broken > 0 && !great) colour(1, .78f, .35f, .16f + .2f * pulse);
+        actor.rim = 0;
+        // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
+        if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(1, 1, 1, foe.kind.weight < 4 ? .55f : .3f);
+        else if (now.broken > 0) {
+            // Light along its edges, coming and going, rather than a coat of gold.
+            colour(1, .72f, .26f, .45f + .45f * pulse);
+            actor.rim = 1;
+        }
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
         else if (p == Blow.Prime.CHARGED) colour(.8f, .7f, 1, Dust.R.nextInt(7) == 0 ? .55f : .1f);
@@ -338,7 +371,7 @@ final class Seen implements EntityFoe.Glimpse {
 
     /** One of its parts has come off, and goes that way. */
     void partOff(String name, double[] way) {
-        flash = 1;
+        flash = WHITE;
         if (!(role instanceof Part.Has)) return;
         for (Part p : ((Part.Has) role).parts()) if (p.name.equals(name)) {
             Bits.off(actor, p.bone, way, foe.kind.made, 40);

@@ -117,11 +117,23 @@ public final class Hands {
                 right.set(Swings.drawn(family, true));
                 left.set(Swings.drawn(family, false));
                 over = .13f;
-                // It wants to go.
-                float k = f.drawn();
-                right.x += (float) Math.sin(breath * 61) * .004f * k + .03f * k;
-                right.y += (float) Math.sin(breath * 47) * .004f * k;
-                right.az += 6 * k;
+                // Further and further back the longer we hold on, and once it is all there the arm shakes with it.
+                float k = f.drawn(), k2 = smooth(k), full = Math.max(0, Math.min(1, (f.draw - .56f) * 9)), great = family == Family.GREAT ? 1.5f : 1;
+                float shiver = (.0015f * k + .0075f * full) * great;
+                right.x += (float) Math.sin(breath * 83) * shiver + .10f * k2;
+                right.y += (float) Math.sin(breath * 67) * shiver + (family == Family.GREAT ? .16f : .09f) * k2;
+                right.z += .16f * k2;
+                right.az += 26 * k2 + (float) Math.sin(breath * 71) * 130 * shiver;
+                right.el += 16 * k2;
+                if (family == Family.KNIVES) {
+                    left.x -= .08f * k2;
+                    left.z += .14f * k2;
+                    left.y += (float) Math.sin(breath * 73) * shiver + .06f * k2;
+                } else if (family == Family.SWORD) {
+                    // The other arm comes up in front, as one does to take aim.
+                    left.x += .05f * k2;
+                    left.y -= .06f * k2;
+                }
                 loose = .4f;
             }
             float g = f.guarded;
@@ -179,7 +191,7 @@ public final class Hands {
         for (Edge e : trail) e.age += f.stuck > 0 ? dt * .25f : dt;
         while (!trail.isEmpty() && trail.peekFirst().age > .1f) trail.removeFirst();
 
-        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0) return;
+        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty()) return;
         arms.time = breath;
         if (family == Family.BOW) {
             boolean reckon = f.move != null && f.move.id.equals("bow.reckon.1");

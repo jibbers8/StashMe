@@ -9,15 +9,15 @@ varying vec2 vPlace;
 void main() {
     float k = clamp((uRise - aCorner.z) / .55, 0.0, 1.0), up = k * k * (3.0 - 2.0 * k);
     vec3 p = aAt + uOrigin;
-    p.y += k * 60.0 + k * k * 520.0;
+    p.y += k * 45.0 + k * k * 420.0;
     p.x += sin(uTime * .4 + aAt.z) * 1.6 * min(1.0, k * 8.0);
     p.z += cos(uTime * .33 + aAt.x) * 1.6 * min(1.0, k * 8.0);
-    float far = smoothstep(.3, 1.0, k), d;
+    float far = smoothstep(.42, 1.0, k), d;
     // On its way it leaves the place where it began for a place in the sky.
     vec3 dir = normalize(mix(normalize(p), aStar, far * far * (3.0 - 2.0 * far)));
     d = mix(length(p), 5500.0, far);
     p = dir * d;
-    float size = max(mix(.22, 0.0, far) + .1 * aCorner.w * (1.0 - far), d * uPixel * (.7 + 1.1 * aCorner.w));
+    float size = max(mix(.34, 0.0, far) + .2 * aCorner.w * (1.0 - far), d * uPixel * (.7 + 1.1 * aCorner.w) * (1.0 + 1.5 * (1.0 - far)));
     size *= smoothstep(0.0, .03, k);
     p += (uBack[0].xyz * aCorner.x + uBack[1].xyz * aCorner.y) * size;
     float flicker = .85 + .15 * sin(uTime * (2.0 + 3.0 * aCorner.w) + aAt.x * 3.0);

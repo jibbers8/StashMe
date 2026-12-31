@@ -48,9 +48,13 @@ final class Shadows {
     private final Planes planes = new Planes();
     private final float[] shift = new float[16];
 
+    /**
+     * The wide one is made only if asked for: past the near one the land remembers its own shade corner by corner, which costs nothing,
+     * and at that distance the eye cannot tell.
+     */
     Shadows(int level) {
-        near = new Map(level > 1 ? 2048 : 1024, level > 1 ? 52 : 40, 10);
-        wide = level > 1 ? new Map(2048, 184, 40) : null;
+        near = level > 1 ? new Map(2048, 64, 12) : new Map(1024, 44, 9);
+        wide = level > 2 ? new Map(2048, 184, 40) : null;
         moving = new Map(level > 1 ? 1024 : 512, 28, 0);
     }
 

@@ -137,11 +137,21 @@ final class Mesher {
         return cell != 0 && cell >> 8 == 0 && HIDES[cell & 255];
     }
 
-    private void floors() {
+    /** Whether any of its sides looks out into the open, as in the face of a cliff. */
+    private boolean bare(int x, int y, int z) {
+        for (int f = 2; f < 6; f++) {
+            int nx = x + WAY[f][0], nz = z + WAY[f][2];
+            if (y >= floor[(nz + 1) * 18 + nx + 1] && !hides(cell(nx, y, nz))) return true;
+        }
+        return false;
+    }
+
+    /** @param any whether leaves will do for ground, as they do in the hills beyond the edge */
+    private void floors(boolean any) {
         for (int z = -1; z < 17; z++)
             for (int x = -1; x < 17; x++) {
                 int y = 0;
-                while (y < high && !HIDES[cell(x, y, z) & 255]) y++;
+                while (y < high && (any ? cell(x, y, z) == 0 : !HIDES[cell(x, y, z) & 255])) y++;
                 floor[(z + 1) * 18 + x + 1] = y;
             }
     }
@@ -154,7 +164,7 @@ final class Mesher {
     // ---- block for block
 
     private void fine() {
-        floors();
+        floors(false);
         for (int sy = 0; sy < grid.high; sy++) {
             if (!grid.any(sx, sy, sz)) continue;
             for (int k = 0; k < 4096; k++) {
@@ -188,7 +198,7 @@ final class Mesher {
                 if (edge) {
                     if (hides(next)) {
                         // Where one piece meets another of a different size there may be a step between them: the side goes on down behind it.
-                        if (cell >> 8 != 0 || f < 2 || (nx & ~15 | nz & ~15) == 0 || hides(cell(x, y + 1, z))) continue;
+                        if (cell >> 8 != 0 || f < 2 || (nx & ~15 | nz & ~15) == 0 || hides(cell(x, y + 1, z)) && !bare(x, y, z)) continue;
                     } else {
                         int axis = f < 2 ? 1 : f < 4 ? 2 : 0;
                         if (next == cell && b[i + axis] == 0 && b[i + axis + 3] == 8) continue;
@@ -386,7 +396,7 @@ final class Mesher {
     }
 
     private void coarse() {
-        floors();
+        floors(true);
         for (int sy = 0; sy < grid.high; sy++) {
             if (!grid.any(sx, sy, sz)) continue;
             for (int k = 0; k < 4096; k++) {
@@ -414,7 +424,10 @@ final class Mesher {
                         if (n == 0 && y < floor[(nz + 1) * 18 + nx + 1]) continue;
                         far(cell, x, y, z, f, n, d);
                         any = true;
-                    } else if (open && (nx & ~15 | nz & ~15) != 0) far(cell, x, y, z, f, d - 8, d);
+                    } else if ((nx & ~15 | nz & ~15) != 0) {
+                        if (open) far(cell, x, y, z, f, d - 8, d);
+                        else if (bare(x, y, z)) far(cell, x, y, z, f, 0, d);
+                    }
                 }
                 if (any) seen(y);
             }
