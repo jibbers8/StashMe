@@ -302,7 +302,7 @@ public final class Pup implements Eyes.Prop {
 
     private void call(EntityPlayerSP p) {
         for (Entity e : mc.theWorld.loadedEntityList)
-            if (e instanceof EntityFoe && ((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON && ((EntityFoe) e).glimpse != null && motionOf((EntityFoe) e) > .5f && e.getDistanceSqToEntity(p) < 60 * 60) {
+            if (!Sunward.there() && e instanceof EntityFoe && ((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON && ((EntityFoe) e).glimpse != null && motionOf((EntityFoe) e) > .5f && e.getDistanceSqToEntity(p) < 60 * 60) {
                 Glass.note("dragon." + age, "It will not be ridden at one of its own kind");
                 return;
             }

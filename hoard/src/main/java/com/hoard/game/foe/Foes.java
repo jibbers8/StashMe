@@ -186,7 +186,7 @@ public final class Foes {
                 b.part = t.getString("part");
                 if (f.kind.id.equals("vesper")) {
                     // It has been waiting for this as long as we have.
-                    b.harm *= 1.6f;
+                    b.harm *= 2.4f;
                     b.prime = Blow.Prime.NONE;
                 }
                 b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
