@@ -1,0 +1,130 @@
+package com.hoard.game.client.ui;
+
+import com.hoard.engine.glass.Board;
+import com.hoard.game.client.Noises;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import java.io.IOException;
+
+/** Puts a {@link Board} in front of the player and passes it the mouse and the keys. */
+public class Show extends GuiScreen implements Board.Host {
+    public final Board board;
+    private long last;
+
+    public Show(Board board) {
+        this.board = board;
+        board.host = this;
+        allowUserInput = false;
+    }
+
+    public static void open(Board b) {
+        Minecraft.getMinecraft().displayGuiScreen(b == null ? null : new Show(b));
+    }
+
+    /** The page that is up, or null. */
+    public static Board now() {
+        GuiScreen s = Minecraft.getMinecraft().currentScreen;
+        return s instanceof Show ? ((Show) s).board : null;
+    }
+
+    private float x() {
+        return Mouse.getX() * (float) width / mc.displayWidth;
+    }
+
+    private float y() {
+        return height - Mouse.getY() * (float) height / mc.displayHeight;
+    }
+
+    @Override
+    public void initGui() {
+        Keyboard.enableRepeatEvents(true);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        Keyboard.enableRepeatEvents(false);
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partial) {
+        long t = System.nanoTime();
+        float step = last == 0 ? 0 : (t - last) / 1e9f;
+        last = t;
+        behind(Glass.steady(step));
+        Window w = Window.GLASS.begin();
+        try {
+            board.frame(w, x(), y(), Glass.steady(step));
+        } finally {
+            w.end();
+        }
+    }
+
+    /** Whatever is to be seen behind the page. */
+    protected void behind(float step) {
+    }
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        // Told whole pixels, but the mouse knows better, if this is where it is.
+        boolean here = Math.abs(x() - mouseX) < 2 && Math.abs(y() - mouseY) < 2;
+        board.click(here ? x() : mouseX + .5f, here ? y() : mouseY + .5f, button);
+    }
+
+    @Override
+    protected void mouseReleased(int mouseX, int mouseY, int button) {
+        board.drop();
+    }
+
+    @Override
+    protected void mouseClickMove(int mouseX, int mouseY, int button, long since) {
+        board.drag(x(), y());
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int d = Mouse.getEventDWheel();
+        if (d != 0) board.wheel(d > 0 ? 1 : -1);
+    }
+
+    @Override
+    protected void keyTyped(char letter, int code) throws IOException {
+        if (board.key(letter, code)) return;
+        switch (code) {
+            case Keyboard.KEY_ESCAPE:
+                if (!board.back()) close();
+                break;
+            case Keyboard.KEY_UP: case Keyboard.KEY_W: board.go(Board.UP); break;
+            case Keyboard.KEY_DOWN: case Keyboard.KEY_S: board.go(Board.DOWN); break;
+            case Keyboard.KEY_LEFT: case Keyboard.KEY_A: board.go(Board.LEFT); break;
+            case Keyboard.KEY_RIGHT: case Keyboard.KEY_D: board.go(Board.RIGHT); break;
+            case Keyboard.KEY_RETURN: case Keyboard.KEY_NUMPADENTER: case Keyboard.KEY_SPACE: board.use(); break;
+            default: break;
+        }
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() {
+        return board.stops();
+    }
+
+    @Override
+    public void noise(String name, float volume, float pitch) {
+        Noises.near(name, volume, pitch);
+    }
+
+    @Override
+    public void close() {
+        mc.displayGuiScreen(null);
+        if (mc.currentScreen == null) mc.setIngameFocus();
+    }
+
+    @Override
+    public String key(String control) {
+        return Controls.name(control);
+    }
+}

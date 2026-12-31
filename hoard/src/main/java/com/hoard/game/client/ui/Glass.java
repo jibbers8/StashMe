@@ -1,0 +1,325 @@
+package com.hoard.game.client.ui;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.Hud;
+import com.hoard.engine.glass.Inks;
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.Eyes;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Lands;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiGameOver;
+import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiMultiplayer;
+import net.minecraft.client.gui.GuiSelectWorld;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraftforge.client.GuiIngameForge;
+import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Everything on the glass while one plays, and the one place the rest of the client tells it things. In the country Minecraft's own is
+ * never drawn at all.
+ */
+public final class Glass {
+    /** What fills in the {@link Hud.Now} each frame. Each part of the game that has something to show adds its own. */
+    public interface Teller {
+        void tell(Hud.Now now, float partial);
+    }
+
+    public static final List<Teller> TELLERS = new ArrayList<Teller>();
+    /** If not 0, the time each frame is to take, for films made on a slow machine. */
+    public static float frame;
+    static Hud hud = new Hud();
+    private static final List<Said> SAID = new ArrayList<Said>();
+    private static String here = "", hint, hintKey;
+    private static int hintLeft;
+    private static boolean was;
+
+    private static final class Said {
+        final Hud.Word word = new Hud.Word();
+        double x, y, z;
+    }
+
+    private Glass() {
+    }
+
+    public static void register() {
+        Controls.register();
+        MinecraftForge.EVENT_BUS.register(new Glass());
+    }
+
+    public static void ready() {
+        Minecraft mc = Minecraft.getMinecraft();
+        Choices.load();
+        mc.gameSettings.showInventoryAchievementHint = false;
+    }
+
+    /** The same for every picture of our country: what the player has chosen about how it looks. */
+    public static void dress(Stage s) {
+        s.rich = Choices.rich;
+        s.far = Choices.sight == 0 ? 224 : Choices.sight == 1 ? 512 : 1024;
+    }
+
+    public static float steady(float step) {
+        return frame > 0 ? frame : Math.min(.25f, step);
+    }
+
+    // ---- told by the rest of the game
+
+    /** Something has come to us: "weapon", "spell", "charm", "armour", "item"; n of them. */
+    public static void took(String kind, String id, String name, int n) {
+        hud.note(kind + "." + id, n > 1 ? name + " × " + n : name);
+    }
+
+    public static void note(String icon, String words) {
+        hud.note(icon, words);
+    }
+
+    /** A blow of ours has landed somewhere in the world. Shown if it is worth knowing. */
+    public static void hurt(double x, double y, double z, float amount, boolean critical, Blow.Prime prime) {
+        if (!critical && prime == Blow.Prime.NONE && !Choices.numbers) return;
+        int c = prime == Blow.Prime.BURNING ? 0xFFFFB04A : prime == Blow.Prime.CHILLED ? 0xFFA8E4F4 : prime == Blow.Prime.CHARGED ? 0xFFFFF27A : critical ? Inks.FLAME : Inks.PALE;
+        word("" + Math.max(1, Math.round(amount)), x, y, z, c, critical || prime != Blow.Prime.NONE);
+    }
+
+    /** A word in the world, rising. */
+    public static void word(String text, double x, double y, double z, int colour, boolean large) {
+        Said s = new Said();
+        s.word.text = text;
+        s.word.colour = colour;
+        s.word.large = large;
+        s.word.life = large ? 1 : .7f;
+        s.x = x + (Math.random() - .5) * .5;
+        s.y = y;
+        s.z = z + (Math.random() - .5) * .5;
+        SAID.add(s);
+        if (SAID.size() > 24) SAID.remove(0);
+    }
+
+    /** Arriving somewhere. */
+    public static void place(String name, String says) {
+        hud.place(name, says);
+    }
+
+    /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
+    public static void hint(String words) {
+        hint = words;
+        hintLeft = 3;
+    }
+
+    /** Whether something on the glass has the mouse and the keys, so that nothing else should listen to them. */
+    public static boolean busy() {
+        return Minecraft.getMinecraft().currentScreen != null || Hold.on();
+    }
+
+    static Stage stage() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc.entityRenderer instanceof Eyes ? ((Eyes) mc.entityRenderer).stage : null;
+    }
+
+    /** Where a place in the world is on the glass: x, y and how far in front, which is less than 0 for behind us. */
+    public static float[] see(double x, double y, double z) {
+        Stage s = stage();
+        ScaledResolution r = new ScaledResolution(Minecraft.getMinecraft());
+        double w = r.getScaledWidth_double(), h = r.getScaledHeight_double();
+        double dx = x - s.x, dy = y - s.y, dz = z - s.z, yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), roll = Math.toRadians(s.roll);
+        double ahead = -dx * Math.sin(yaw) + dz * Math.cos(yaw), side = -dx * Math.cos(yaw) - dz * Math.sin(yaw);
+        double far = ahead * Math.cos(pitch) - dy * Math.sin(pitch), up = ahead * Math.sin(pitch) + dy * Math.cos(pitch);
+        double k = h / 2 / Math.tan(Math.toRadians(s.fov) / 2) / Math.max(.05, Math.abs(far)), a = side * k, b = -up * k;
+        return new float[]{(float) (w / 2 + a * Math.cos(roll) - b * Math.sin(roll)), (float) (h / 2 + b * Math.cos(roll) + a * Math.sin(roll)), (float) far};
+    }
+
+    private static Runnable later;
+
+    /** Done at the start of the next tick, because nobody may change worlds in the middle of drawing one. */
+    static void later(Runnable r) {
+        later = r;
+    }
+
+    static void leave() {
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.theWorld.sendQuittingDisconnectingPacket();
+        mc.loadWorld(null);
+        mc.displayGuiScreen(new Title());
+    }
+
+    // ---- drawing
+
+    /** Stands where Minecraft's own hearts and hunger were. */
+    private static final class Over extends GuiIngameForge {
+        private final Minecraft mc;
+        private long last;
+
+        Over(Minecraft mc) {
+            super(mc);
+            this.mc = mc;
+        }
+
+        @Override
+        public void renderGameOverlay(float partial) {
+            if (!HoardWorld.is(mc.theWorld)) {
+                super.renderGameOverlay(partial);
+                return;
+            }
+            long t = System.nanoTime();
+            float step = steady(last == 0 ? 0 : (t - last) / 1e9f);
+            last = t;
+            mc.entityRenderer.setupOverlayRendering();
+            Window w = Window.GLASS.begin();
+            try {
+                if (!mc.isGamePaused() && mc.thePlayer != null) fill(w, partial, step);
+                boolean hidden = mc.gameSettings.hideGUI || mc.currentScreen instanceof Show && ((Show) mc.currentScreen).board.stops() || Hold.on();
+                hud.now.seen += ((hidden ? 0 : 1) - hud.now.seen) * Math.min(1, step * 10);
+                if (!mc.gameSettings.hideGUI) {
+                    if (!mc.isGamePaused()) hud.draw(w, step);
+                    Hold.draw(w, step);
+                }
+                Curtain.over(w, step);
+            } finally {
+                w.end();
+            }
+        }
+    }
+
+    private static void fill(Window w, float partial, float step) {
+        Hud.Now n = hud.now;
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        n.foes.clear();
+        n.words.clear();
+        n.health = p.getHealth();
+        n.most = p.getMaxHealth();
+        n.aim = 0;
+        n.draw = 0;
+        n.hint = hintLeft > 0 && hint != null ? Controls.words(hint) : null;
+        n.spellKeys[0] = Controls.name("key.hoard.spell1");
+        n.spellKeys[1] = Controls.name("key.hoard.spell2");
+        n.spellKeys[2] = Controls.name("key.hoard.spell3");
+        n.drink = Controls.name("key.hoard.drink");
+        n.dragonKey = Controls.name("key.hoard.dragon");
+        for (Iterator<Said> i = SAID.iterator(); i.hasNext(); ) {
+            Said s = i.next();
+            s.word.age += step;
+            if (s.word.age >= s.word.life) {
+                i.remove();
+                continue;
+            }
+            float[] at = see(s.x, s.y, s.z);
+            if (at[2] < .3f) continue;
+            s.word.x = at[0];
+            s.word.y = at[1];
+            n.words.add(s.word);
+        }
+        for (Teller t : TELLERS) t.tell(n, partial);
+    }
+
+    // ---- Minecraft's own screens
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public void open(GuiOpenEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.gui instanceof GuiMainMenu && !Title.minecrafts) {
+            e.gui = new Title();
+            return;
+        }
+        if (e.gui instanceof Show) Title.minecrafts = false;
+        if (e.gui instanceof GuiSelectWorld || e.gui instanceof GuiMultiplayer) Title.minecrafts = true;
+        if (e.gui instanceof GuiDownloadTerrain && HoardWorld.is(mc.theWorld)) e.gui = new Dark();
+        if (!HoardWorld.is(mc.theWorld) || mc.thePlayer == null) return;
+        if (e.gui instanceof GuiGameOver) e.gui = new Show(new DeathBoard());
+        else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(new PauseBoard());
+        else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
+    }
+
+    /** Between asking for the country and standing in it. */
+    static final class Dark extends net.minecraft.client.gui.GuiScreen {
+        @Override
+        public void drawScreen(int x, int y, float partial) {
+            Window w = Window.GLASS.begin();
+            Curtain.paint(w);
+            w.end();
+            Curtain.drop();
+        }
+
+        @Override
+        protected void keyTyped(char c, int code) {
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    // ---- where we are
+
+    @SubscribeEvent
+    public void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        if (later != null) {
+            Runnable r = later;
+            later = null;
+            r.run();
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        // Minecraft makes these two after every mod has had its say.
+        if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);
+        if (!(mc.loadingScreen instanceof Curtain)) mc.loadingScreen = new Curtain(mc);
+        boolean in = HoardWorld.is(mc.theWorld) && mc.thePlayer != null;
+        Controls.in(in);
+        if (in != was) {
+            was = in;
+            hud = new Hud();
+            here = "";
+            SAID.clear();
+            Hold.let();
+        }
+        if (!in || mc.isGamePaused()) return;
+        if (hintLeft > 0) hintLeft--;
+        if (mc.thePlayer.ticksExisted % 10 == 0) whereabouts(mc.thePlayer);
+        Hold.tick();
+    }
+
+    private static void whereabouts(EntityPlayerSP p) {
+        Places.Place best = null;
+        float nearest = Float.MAX_VALUE;
+        for (Places.Place o : Hoard.places().all) {
+            Lands.Land l = Lands.of(o.name);
+            if (l == null) continue;
+            // Where circles overlap, the one we are deepest in; and a small place before the region it is in.
+            double far = Math.hypot(p.posX - o.x, p.posZ - o.z) / Math.max(1, o.size);
+            boolean same = o.name.equals(here);
+            if (far > (same ? 1.15 : 1)) continue;
+            float score = (float) far + (l.small ? 0 : 2) - (same ? .15f : 0);
+            if (score < nearest) {
+                nearest = score;
+                best = o;
+            }
+        }
+        if (best == null || best.name.equals(here)) return;
+        here = best.name;
+        Lands.Land l = Lands.of(best.name);
+        place(l.name, l.says);
+    }
+
+    /** What the place we are in is marked as, or "". */
+    public static String here() {
+        return here;
+    }
+}

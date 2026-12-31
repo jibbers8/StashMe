@@ -4,10 +4,7 @@ import com.hoard.game.Common;
 import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.world.WorldSettings;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
@@ -54,13 +51,16 @@ public final class Client extends Common {
     @Override
     public void during() {
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(new Hands());
+        Fight.register();
+        com.hoard.game.client.ui.Glass.register();
+        Cast.register();
     }
 
     @Override
     public void after() {
         Minecraft mc = Minecraft.getMinecraft();
         mc.entityRenderer = new Eyes(mc);
+        com.hoard.game.client.ui.Glass.ready();
     }
 
     /** Goes into the country, making it first if this is the first time. */
@@ -69,10 +69,5 @@ public final class Client extends Common {
         WorldSettings s = new WorldSettings(11, WorldSettings.GameType.ADVENTURE, false, false, HoardWorld.TYPE);
         s.enableCommands();
         mc.launchIntegratedServer(folder, "Hoard", s);
-    }
-
-    @SubscribeEvent
-    public void overlay(RenderGameOverlayEvent.Pre e) {
-        if (HoardWorld.is(Minecraft.getMinecraft().theWorld) && e.type == RenderGameOverlayEvent.ElementType.CROSSHAIRS) return;
     }
 }

@@ -1,0 +1,433 @@
+package com.hoard.engine.glass;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What is on the glass while one plays. The game fills in the {@link #now} of things every frame and this draws it, easing whatever
+ * jumped. Health is a bar of sealing wax; Focus is a candle lying beside it, longer as it fills and always burning at the end.
+ */
+public final class Hud {
+    /** Somebody who can be hurt, where they are on the glass. */
+    public static final class Foe {
+        public String name = "";
+        public float x, y, health = 1, poise = 1, alpha = 1;
+        /** 0 nothing, 1 burning, 2 chilled, 3 charged. */
+        public int prime;
+        public boolean broken, boss;
+    }
+
+    /** A number or a word that rises out of a blow. */
+    public static final class Word {
+        public String text;
+        public float x, y, age, life = .8f;
+        public int colour;
+        public boolean large;
+    }
+
+    public static final class Now {
+        public float health = 20, most = 20, focus, stamina = 1;
+        public int flasks, flasksMost = 5, coins;
+        public final String[] spells = new String[3], spellKeys = {"Q", "R", "F"}, weapons = new String[2];
+        /** How far each has got to being ready again, and whether there is Focus for it. */
+        public final float[] ready = {1, 1, 1}, cost = new float[3];
+        public int held;
+        public String drink = "C", dragonKey = "G";
+        /** Its icon, or null while there is none; and how nearly it is ready to do what it does. */
+        public String dragon;
+        public float dragonReady = 1;
+        public String quest = "", questStep = "", questIcon = "quest.road";
+        /** Where to go, on the glass, and how far it is in blocks; less than 0 for nowhere. */
+        public float wayX, wayY, wayFar = -1;
+        public boolean wayInside;
+        public final List<Foe> foes = new ArrayList<Foe>();
+        public final List<Word> words = new ArrayList<Word>();
+        /** What the crosshair is on: 0 nothing, 1 somebody, 2 a weak point or someone to reckon with. */
+        public int aim;
+        public float draw;
+        public boolean calm = true, shapes;
+        public String hint, hintKey;
+        /** 0 to 1: how much of all this there is to see. */
+        public float seen = 1;
+    }
+
+    private static final class Note {
+        final String icon, text;
+        float age;
+
+        Note(String icon, String text) {
+            this.icon = icon;
+            this.text = text;
+        }
+    }
+
+    public final Now now = new Now();
+    private final List<Note> notes = new ArrayList<Note>();
+    private String place = "", under = "", oldHint;
+    private float placeAge = 99, hintSeen, health = 1, lost = 1, lostWait, focus, stamina = 1, staminaSeen, questAge, coinsAge = 99, time, bossSeen, bossHealth = 1, bossLost = 1, wasHealth = 1, jolt, drunk;
+    private int coins = -1, wasFlasks = -1;
+    private float coinsShown;
+    private String questWas = "", bossName = "";
+    private final float[] wasReady = {1, 1, 1}, flash = new float[3];
+    private float held = 0;
+
+    public void note(String icon, String text) {
+        for (Note n : notes) if (n.text.equals(text) && n.age < 1) return;
+        notes.add(0, new Note(icon, text));
+        while (notes.size() > 5) notes.remove(notes.size() - 1);
+    }
+
+    public void place(String name, String line) {
+        place = name;
+        under = line == null ? "" : line;
+        placeAge = 0;
+    }
+
+    private static float ease(float t) {
+        t = Math.max(0, Math.min(1, t));
+        return 1 - (1 - t) * (1 - t) * (1 - t);
+    }
+
+    public void draw(Canvas c, float step) {
+        time += step;
+        Now n = now;
+        int w = c.wide, h = c.high;
+        for (Foe f : n.foes) if (!f.boss) foe(c, f);
+        for (Word d : n.words) word(c, d);
+        c.push(0, 0, n.seen);
+        way(c);
+        aim(c, w / 2, h / 2);
+        ours(c, 8, h - 9, step);
+        hands(c, w - 8, h - 8, step);
+        quest(c, step);
+        boss(c, w, step);
+        notes(c, w, h, step);
+        hint(c, w, h, step);
+        c.pop();
+        place(c, w, h, step);
+    }
+
+    // ---- ours
+
+    private void ours(Canvas c, int x, int bottom, float step) {
+        Now n = now;
+        float share = n.most <= 0 ? 0 : Math.max(0, Math.min(1, n.health / n.most));
+        if (share < wasHealth - .001f) {
+            lostWait = .55f;
+            jolt = 1;
+        }
+        wasHealth = share;
+        health += (share - health) * Math.min(1, step * 22);
+        jolt = Math.max(0, jolt - step * 4);
+        if ((lostWait -= step) < 0) lost += (share - lost) * Math.min(1, step * 6);
+        lost = Math.max(lost, health);
+        focus += (n.focus - focus) * Math.min(1, step * 12);
+        stamina += (n.stamina - stamina) * Math.min(1, step * 20);
+        staminaSeen += ((n.stamina < .995f ? 1 : 0) - staminaSeen) * Math.min(1, step * (n.stamina < .995f ? 16 : 3));
+
+        int len = Math.max(70, Math.min(150, Math.round(n.most * 4.4f))), y = bottom - 24;
+        int sx = jolt > .5f ? 1 : 0;
+        x += sx;
+        channel(c, x, y, len, 11);
+        int in = len - 6;
+        float full = health * in, was = lost * in;
+        c.fill(x + 3, y + 2, was, 7, Inks.TALLOW);
+        c.fill(x + 3, y + 8, was, 1, Inks.TALLOW_SHADE);
+        boolean low = share < .3f;
+        int red = low ? Inks.mix(Inks.WAX, Inks.RED, .5f + .5f * (float) Math.sin(time * 7)) : Inks.WAX;
+        c.fill(x + 3, y + 2, full, 7, red);
+        c.fill(x + 3, y + 2, full, 2, Inks.WAX_LIGHT);
+        c.fill(x + 3, y + 8, full, 1, Inks.WAX_DARK);
+        // Beads of wax that have run down over the iron, as far as there is wax to run.
+        for (int i = 0; i < in / 9; i++) {
+            int bx = 5 + i * 9 + (int) (Sheets.at(i, 3, 5) * 5), far = Sheets.at(i, 4, 5) > .72f ? 3 : Sheets.at(i, 4, 5) > .45f ? 1 : 0;
+            if (far == 0 || bx + 2 > full) continue;
+            c.fill(x + bx, y + 9, 2, far, Inks.WAX);
+            c.fill(x + bx + 1, y + 9 + far - 1, 1, 1, Inks.WAX_LIGHT);
+        }
+        if (full > 2) c.fill(x + 2 + full, y + 2, 1, 7, Inks.WAX_LIGHT);
+
+        // Stamina: a green rush under the wax, there only while it is wanted.
+        if (staminaSeen > .02f) {
+            c.push(0, 0, staminaSeen);
+            c.fill(x + 1, y - 5, 62, 4, 0xC0120D16);
+            c.fill(x + 2, y - 4, 60 * stamina, 2, n.stamina < .22f ? Inks.RED : Inks.MOSS);
+            c.fill(x + 2, y - 4, 60 * stamina, 1, n.stamina < .22f ? 0xFFF39A78 : 0xFFC4CF78);
+            c.pop();
+        }
+
+        // Focus: a candle on its side in an iron holder.
+        int fy = y + 16, flen = Math.round(8 + focus * (len - 26));
+        c.fill(x, fy - 1, 5, 9, 0xFF0F0C13);
+        c.fill(x + 1, fy, 3, 7, Inks.IRON_LIGHT);
+        c.fill(x + 1, fy, 3, 1, Inks.IRON_EDGE);
+        c.fill(x + 5, fy + 1, len - 10, 1, 0x70120D16);
+        c.fill(x + 5, fy + 6, len - 10, 1, 0x70120D16);
+        c.fill(x + 5, fy + 2, len - 10, 4, 0x50120D16);
+        for (int i = 0; i < 3; i++) if (n.spells[i] != null && n.cost[i] > 0 && n.cost[i] > focus) c.fill(x + 5 + 8 + n.cost[i] * (len - 26), fy + 2, 1, 4, 0x80F3E9D2);
+        c.fill(x + 5, fy + 1, flen + 1, 6, 0xFF17111A);
+        c.fill(x + 5, fy + 2, flen, 4, Inks.TALLOW);
+        c.fill(x + 5, fy + 2, flen, 1, 0xFFFFF9E6);
+        c.fill(x + 5, fy + 5, flen, 1, Inks.TALLOW_SHADE);
+        for (int i = 0; i < flen / 14; i++) c.fill(x + 12 + i * 14 + (i & 1) * 3, fy + 5, 2, i % 3 == 0 ? 3 : 2, Inks.TALLOW_SHADE);
+        float full01 = focus > .985f ? 1 : 0;
+        if (full01 > 0) c.fill(x + 5, fy + 2, flen, 1, Inks.FLAME);
+        c.pic(Sheets.flame(time, 1), x + 5 + flen - 3, fy - 5);
+
+        // Flasks stand on the bar.
+        if (wasFlasks >= 0 && n.flasks < wasFlasks) drunk = 1;
+        wasFlasks = n.flasks;
+        drunk = Math.max(0, drunk - step * 2.5f);
+        int at = x + len + 6;
+        for (int i = 0; i < n.flasksMost; i++) {
+            boolean there = i < n.flasks;
+            c.pic(Marks.of(there ? "flask" : "flask.empty"), at + i * 9, y - (i == n.flasks && drunk > 0 ? Math.round(drunk * 3) : 0));
+        }
+        if (low && n.flasks > 0) Keys.draw(c, n.drink, at + n.flasksMost * 9 + 2, y, .6f + .4f * (float) Math.sin(time * 6), false);
+
+        if (coins < 0) {
+            coins = n.coins;
+            coinsShown = n.coins;
+        }
+        if (coins != n.coins) {
+            coins = n.coins;
+            coinsAge = 0;
+        }
+        coinsAge += step;
+        float d = n.coins - coinsShown;
+        coinsShown = Math.abs(d) < .6f ? n.coins : coinsShown + d * Math.min(1, step * 9);
+        float a = Math.min(1, coinsAge * 8) * Math.max(0, Math.min(1, 4.5f - coinsAge));
+        if (a > .02f) {
+            c.pic(Marks.of("coin"), at, fy - 2, Inks.alpha(-1, a));
+            Letters.PLAIN.rimmed(c, "" + Math.round(coinsShown), at + 11, fy, Inks.alpha(Inks.PALE, a));
+        }
+    }
+
+    /** An iron trough for a bar to run in. */
+    private static void channel(Canvas c, int x, int y, int len, int high) {
+        c.fill(x + 1, y, len - 2, high, 0xFF0F0C13);
+        c.fill(x, y + 1, len, high - 2, 0xFF0F0C13);
+        c.fill(x + 1, y + 1, len - 2, 1, Inks.IRON_LIGHT);
+        c.fill(x + 3, y + 2, len - 6, high - 4, 0xFF241A22);
+        for (int i = 0; i < 2; i++) {
+            int e = i == 0 ? x + 1 : x + len - 3;
+            c.fill(e, y + 1, 2, high - 2, Inks.IRON_LIGHT);
+            c.fill(e, y + 1, 1, high - 3, Inks.IRON_EDGE);
+            c.fill(e, y + high - 2, 2, 1, Inks.IRON);
+        }
+    }
+
+    // ---- what is in our hands and what we can cast
+
+    private void hands(Canvas c, int right, int bottom, float step) {
+        Now n = now;
+        held += (n.held - held) * Math.min(1, step * 16);
+        // The one in hand in front, the other behind its shoulder.
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? 1 - n.held : n.held;
+            if (n.weapons[i] == null) continue;
+            boolean front = i == n.held;
+            int x = right - 26 - (front ? 0 : 8) + (front ? Math.round(Math.abs(held - n.held) * 6) : 0), y = bottom - 26 - (front ? 0 : 9);
+            slot(c, x, y, 26, front ? Inks.FLAME_DEEP : 0);
+            Pic p = Icons.of("weapon." + n.weapons[i]);
+            c.pic(p, x + 5, y + 5, front ? -1 : 0xFF6A6070);
+        }
+        int x = right - 26 - 14 - 3 * 25;
+        for (int i = 0; i < 3; i++) {
+            if (n.spells[i] == null) continue;
+            int sx = x + i * 25, y = bottom - 22;
+            boolean enough = n.focus + .001f >= n.cost[i], ready = n.ready[i] >= 1 && enough;
+            if (ready && wasReady[i] < 1) flash[i] = 1;
+            wasReady[i] = ready ? 1 : 0;
+            flash[i] = Math.max(0, flash[i] - step * 2.6f);
+            slot(c, sx, y, 22, ready ? Inks.mix(0xFFB98A3A, 0xFFFFF6D0, flash[i]) : 0);
+            Pic p = Icons.of("spell." + n.spells[i]);
+            if (ready) c.pic(p, sx + 3, y + 3);
+            else {
+                c.pic(p, sx + 3, y + 3, 0xFF4A4454);
+                int up = Math.round(16 * Math.min(n.ready[i], enough ? 1 : n.focus / Math.max(.01f, n.cost[i])));
+                c.part(p, sx + 3, y + 3 + 16 - up, 16, up, 0, 16 - up, 16, up, 0xFFA79DA6);
+                if (up > 0 && up < 16) c.fill(sx + 3, y + 3 + 16 - up, 16, 1, 0x90FFE28A);
+            }
+            if (flash[i] > 0) c.fill(sx + 2, y + 2, 18, 18, Inks.alpha(0xFFFFF0C0, flash[i] * .6f));
+            Keys.draw(c, n.spellKeys[i], sx + 11 - Keys.width(n.spellKeys[i]) / 2, y - 7, ready ? 1 : .55f, false);
+        }
+        if (n.dragon != null) {
+            int sx = right - 26, y = bottom - 26 - 9 - 26;
+            slot(c, sx + 2, y, 22, n.dragonReady >= 1 ? 0xFF6E9A4A : 0);
+            c.pic(Icons.of(n.dragon), sx + 5, y + 3, n.dragonReady >= 1 ? -1 : 0xFF6A6070);
+            Keys.draw(c, n.dragonKey, sx - 9, y + 5, n.dragonReady >= 1 ? 1 : .55f, false);
+        }
+    }
+
+    public static void slot(Canvas c, int x, int y, int size, int rim) {
+        c.pic(Sheets.iron(size, size, false), x, y);
+        c.pic(Sheets.well(size - 4, size - 4), x + 2, y + 2);
+        if (rim != 0) {
+            c.fill(x + 1, y, size - 2, 1, rim);
+            c.fill(x + 1, y + size - 1, size - 2, 1, rim);
+            c.fill(x, y + 1, 1, size - 2, rim);
+            c.fill(x + size - 1, y + 1, 1, size - 2, rim);
+        }
+    }
+
+    // ---- theirs
+
+    private void foe(Canvas c, Foe f) {
+        if (f.alpha <= .02f) return;
+        c.push(0, 0, f.alpha);
+        int x = Math.round(f.x) - 17, y = Math.round(f.y);
+        c.fill(x - 1, y - 1, 36, 7, 0xD0120D16);
+        c.fill(x, y, 34, 3, 0xFF33222A);
+        c.fill(x, y, 34 * f.health, 3, Inks.WAX);
+        c.fill(x, y, 34 * f.health, 1, Inks.WAX_LIGHT);
+        if (f.broken) {
+            boolean on = (int) (time * 8) % 2 == 0;
+            c.fill(x, y + 4, 34, 1, on ? 0xFFFFFFFF : Inks.FLAME_DEEP);
+            c.fill(x - 2, y - 2, 38, 1, Inks.FLAME);
+            c.fill(x - 2, y + 6, 38, 1, Inks.FLAME);
+            c.fill(x - 2, y - 1, 1, 7, Inks.FLAME);
+            c.fill(x + 35, y - 1, 1, 7, Inks.FLAME);
+        } else c.fill(x, y + 4, 34 * f.poise, 1, 0xFFE9DDBE);
+        if (f.prime > 0) c.pic(Marks.of("prime" + f.prime), x + 13, y - 11 - ((int) (time * 5) & 1));
+        c.pop();
+    }
+
+    private void word(Canvas c, Word d) {
+        float a = Math.min(1, (d.life - d.age) * 4), up = ease(d.age / d.life) * 14;
+        Letters l = d.large ? Letters.QUILL : Letters.PLAIN;
+        l.draw(c, d.text, Math.round(d.x - l.width(d.text) / 2f), d.y - up, Inks.alpha(d.colour, a), -1, Inks.alpha(0xFF120D16, a * .85f));
+    }
+
+    private void boss(Canvas c, int w, float step) {
+        Foe b = null;
+        for (Foe f : now.foes) if (f.boss) b = f;
+        bossSeen += ((b != null ? 1 : 0) - bossSeen) * Math.min(1, step * 3);
+        if (b != null) {
+            if (!b.name.equals(bossName)) {
+                bossName = b.name;
+                bossHealth = bossLost = b.health;
+            }
+            bossHealth += (b.health - bossHealth) * Math.min(1, step * 18);
+            bossLost = Math.max(bossHealth, bossLost + (b.health - bossLost) * Math.min(1, step * 1.6f));
+        }
+        if (bossSeen < .02f) return;
+        int len = Math.min(260, w - 130), x = (w - len) / 2, y = 24;
+        c.push(0, -6 * (1 - bossSeen), bossSeen);
+        Letters.QUILL.rimmed(c, bossName, x + (len - Letters.QUILL.width(bossName)) / 2, y - 17, Inks.PALE);
+        channel(c, x, y, len, 9);
+        c.fill(x + 3, y + 2, (len - 6) * bossLost, 5, Inks.TALLOW);
+        c.fill(x + 3, y + 2, (len - 6) * bossHealth, 5, Inks.WAX);
+        c.fill(x + 3, y + 2, (len - 6) * bossHealth, 1, Inks.WAX_LIGHT);
+        c.fill(x + 3, y + 6, (len - 6) * bossHealth, 1, Inks.WAX_DARK);
+        if (b != null) {
+            int pl = len / 2;
+            c.fill(x + (len - pl) / 2 - 1, y + 10, pl + 2, 4, 0xD0120D16);
+            boolean on = b.broken && (int) (time * 8) % 2 == 0;
+            float far = b.broken ? pl : pl * b.poise;
+            c.fill(x + (len - far) / 2, y + 11, far, 2, b.broken ? on ? 0xFFFFFFFF : Inks.FLAME_DEEP : Inks.TALLOW);
+            if (b.prime > 0) c.pic(Marks.of("prime" + b.prime), x + len + 3, y);
+        }
+        c.pop();
+    }
+
+    // ---- words
+
+    private void aim(Canvas c, int x, int y) {
+        int k = now.aim == 2 ? Inks.FLAME : now.aim == 1 ? 0xFFF08A6A : Inks.PALE;
+        int open = now.draw > 0 ? Math.round(6 - 4 * now.draw) : 0;
+        c.fill(x - 1, y - 1, 3, 3, 0x90120D16);
+        c.fill(x, y, 1, 1, k);
+        if (now.draw > 0 || now.aim == 2) for (int i = 0; i < 4; i++) {
+            int dx = i == 0 ? -1 : i == 1 ? 1 : 0, dy = i == 2 ? -1 : i == 3 ? 1 : 0, far = 3 + open;
+            c.fill(x + dx * far - 1 + Math.min(0, dx), y + dy * far - 1 + Math.min(0, dy), 3 + Math.abs(dx), 3 + Math.abs(dy), 0x90120D16);
+            c.fill(x + dx * far + Math.min(0, dx), y + dy * far + Math.min(0, dy), 1 + Math.abs(dx), 1 + Math.abs(dy), now.draw >= 1 ? Inks.FLAME : k);
+        }
+    }
+
+    private void way(Canvas c) {
+        Now n = now;
+        if (n.wayFar < 0) return;
+        float a = n.wayInside ? Math.min(1, (n.wayFar - 5) / 8) * (Math.hypot(n.wayX - c.wide / 2f, n.wayY - c.high / 2f) < 24 ? .45f : 1) : .9f;
+        if (a <= .02f) return;
+        c.push(0, 0, a);
+        Pic p = Marks.of("way");
+        c.pic(p, n.wayX - p.w / 2f, n.wayY - p.h / 2f);
+        if (n.wayInside && n.wayFar > 12) {
+            String far = Math.round(n.wayFar) + "";
+            Letters.PLAIN.rimmed(c, far, n.wayX - Letters.PLAIN.width(far) / 2, n.wayY + p.h / 2f + 1, Inks.PALE);
+        }
+        c.pop();
+    }
+
+    private void quest(Canvas c, float step) {
+        if (now.questStep.isEmpty()) return;
+        if (!now.questStep.equals(questWas)) {
+            questWas = now.questStep;
+            questAge = 0;
+        }
+        questAge += step;
+        float in = ease(questAge * 2.2f), calm = Math.max(0, Math.min(1, (questAge - 9) / 2)), out = 1 - bossSeen;
+        c.push(-20 * (1 - in), 0, in * out);
+        c.pic(Icons.of(now.questIcon), 7, 7, Inks.alpha(-1, 1 - calm * .35f));
+        int at = 27;
+        if (calm < 1) Letters.PLAIN.rimmed(c, now.quest, at, 7, Inks.alpha(Inks.FLAME, 1 - calm));
+        float y = 18 - calm * 7;
+        for (String s : Letters.PLAIN.wrap(now.questStep, Math.min(170, c.wide / 3))) {
+            Letters.PLAIN.rimmed(c, s, at, y, Inks.alpha(Inks.PALE, 1 - calm * .3f));
+            y += 11;
+        }
+        c.pop();
+    }
+
+    private void notes(Canvas c, int w, int h, float step) {
+        float y = h - 96;
+        for (int i = 0; i < notes.size(); i++) {
+            Note n = notes.get(i);
+            n.age += step;
+            if (n.age > 5) {
+                notes.remove(i--);
+                continue;
+            }
+            float in = ease(n.age * 4), a = Math.min(in, (5 - n.age) * 2);
+            int len = Letters.PLAIN.width(n.text);
+            c.push(24 * (1 - in), 0, a);
+            c.fill(w - 8 - len - 24, y - 1, len + 26, 18, 0x70120D16);
+            c.fill(w - 8 - len - 24, y - 1, 2, 18, Inks.FLAME_DEEP);
+            c.pic(Icons.of(n.icon), w - 8 - len - 21, y);
+            Letters.PLAIN.rimmed(c, n.text, w - 8 - len - 2, y + 5, Inks.PALE);
+            c.pop();
+            y -= 20 * in;
+        }
+    }
+
+    private void hint(Canvas c, int w, int h, float step) {
+        if (now.hint != null) oldHint = now.hint;
+        hintSeen += ((now.hint != null ? 1 : 0) - hintSeen) * Math.min(1, step * (now.hint != null ? 9 : 7));
+        if (hintSeen < .02f || oldHint == null) return;
+        int len = Letters.PLAIN.width(oldHint), x = (w - len) / 2, y = h * 2 / 3 + 8;
+        c.push(0, 5 * (1 - hintSeen), hintSeen);
+        for (int i = 0; i < 6; i++) {
+            c.fill(x - 14 + i * 2, y - 5 + 0, len + 28 - i * 4, 19, 0x24120D16);
+        }
+        Letters.PLAIN.rimmed(c, oldHint, x, y, Inks.PALE);
+        c.pop();
+    }
+
+    private void place(Canvas c, int w, int h, float step) {
+        placeAge += step;
+        if (placeAge > 5 || place.isEmpty()) return;
+        float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
+        int len = Letters.QUILL.width(place) * 2, y = h / 5;
+        c.push(0, 0, a);
+        Big.rimmed(c, place, (w - len) / 2f, y, Inks.PALE);
+        int far = Math.round((len + 30) * ease(placeAge * .9f)) / 2 * 2 + 1;
+        Sheets.rule(c, (w - far) / 2, y + 34, far, 0xFF120D16);
+        Sheets.rule(c, (w - far) / 2, y + 33, far, Inks.PALE);
+        if (!under.isEmpty()) {
+            float b = Math.max(0, Math.min(1, (placeAge - .5f) * 2));
+            Letters.PLAIN.rimmed(c, under, (w - Letters.PLAIN.width(under)) / 2, y + 41, Inks.alpha(Inks.DIM, b));
+        }
+        c.pop();
+    }
+}
