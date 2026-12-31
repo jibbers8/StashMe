@@ -144,7 +144,7 @@ def flame(r, sec, big=1., lick=9, crack=16):
     return mix((br, 2), (hi, -16), (grains(r, sec, crack, spit), 5))
 
 
-@sound('hearth', 1, -15, 'both')
+@sound('hearth', 1, -15, 'world')
 def hearth(r, i):
     """A cold hearth catching: a breath, a whoomph, warmth; and a slow chord that says sit down."""
     s = 3.2
@@ -155,7 +155,7 @@ def hearth(r, i):
     return hall(mix(pan(w, 0), (pan(thump(100, 45, .5, .06, 2.), 0), 2, .16), (pan(flame(r, s, 1.4, crack=30) * env((0, 0), (.25, .4), (.7, 1), (s, 0)), 0), -4), (pan(p, 0), -12)), -12, sec=2., seed=9)
 
 
-@sound('stones', 1, -14, 'both')
+@sound('stones', 1, -14, 'world')
 def stones(r, i):
     """The ring wakes: a low hum in the ground, then each stone answering in turn, climbing."""
     s = 4.2
@@ -220,7 +220,7 @@ def glint(r, i):
     return hall(mix((drive(y / 3, 1.6), 0), (knock(r, .7, 7500), -3), (high(white(r, s), 6500) * e ** 2, -20)), -11, sec=1.3, bright=8000, seed=9)
 
 
-@sound('anvil', 3, -11, 'both', 'player')
+@sound('anvil', 3, -11, 'world', 'player')
 def _(r, i):
     """The hammer comes down on your own blade: the blow, the anvil's low answer, the blade's high one a fifth over it and in tune, both hanging; the hammer hopping once; sparks."""
     j = (1, 1.004, .997)[i]
