@@ -157,6 +157,8 @@ public final class Doors {
         private final LanServerDetector.LanServerList found = new LanServerDetector.LanServerList();
         private Thread ear;
         private String typed;
+        /** What stands there is from last time, and gives way to the first letter. */
+        private boolean old = true;
 
         Join() {
             typed = Minecraft.getMinecraft().gameSettings.lastServer;
@@ -226,6 +228,7 @@ public final class Doors {
         @Override
         public boolean key(char letter, int code) {
             if (code == Keyboard.KEY_BACK) {
+                old = false;
                 if (!typed.isEmpty()) typed = typed.substring(0, typed.length() - 1);
                 return true;
             }
@@ -237,8 +240,9 @@ public final class Doors {
         }
 
         private boolean write(char k) {
-            if (k <= ' ' || k > '~' || typed.length() > 60) return false;
-            typed += k;
+            if (k <= ' ' || k > '~' || !old && typed.length() > 60) return false;
+            typed = old ? "" + k : typed + k;
+            old = false;
             look("line");
             return true;
         }

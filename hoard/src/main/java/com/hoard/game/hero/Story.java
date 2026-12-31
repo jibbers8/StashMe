@@ -217,7 +217,17 @@ public final class Story implements Tale.Hands {
         if (stage() == 0 && o.stage() > 0) d.setString("name", "Ember");
         if (stage() < o.stage()) d.setInteger("stage", o.stage());
         if (!fresh || tale.step("road") == 1) return;
-        p.playerNetServerHandler.setPlayerLocation(o.p.posX, o.p.posY, o.p.posZ, o.p.rotationYaw, 0);
+        // Beside them, where there is room, and turned to them.
+        double x = o.p.posX, y = o.p.posY, z = o.p.posZ;
+        for (int i = 0; i < 8; i++) {
+            double a = Math.toRadians(o.p.rotationYaw + 90 + i * 45), px = x - Math.sin(a) * 1.8, pz = z + Math.cos(a) * 1.8, py = floor(px, y, pz);
+            if (Math.abs(py - y) > 1.2 || com.hoard.game.foe.Ways.solid(p.worldObj, px, py + .5, pz) || com.hoard.game.foe.Ways.solid(p.worldObj, px, py + 1.5, pz)) continue;
+            x = px;
+            y = py;
+            z = pz;
+            break;
+        }
+        p.playerNetServerHandler.setPlayerLocation(x, y, z, (float) Math.toDegrees(Math.atan2(-(o.p.posX - x), o.p.posZ - z)), 0);
         page().setInteger("seconds", 1);
         NBTTagCompound bed = Hero.of(o.p).page("fight");
         if (bed.hasKey("x")) Fighter.of(p).camp(bed.getDouble("x"), bed.getDouble("y"), bed.getDouble("z"), bed.getFloat("yaw"));

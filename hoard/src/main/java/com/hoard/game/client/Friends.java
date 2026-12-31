@@ -138,7 +138,7 @@ final class Friends implements Eyes.Prop {
             Friend o = f.getValue();
             Entity e = mc.theWorld.getEntityByID(f.getKey());
             if (!o.placed || !(e instanceof EntityPlayer) || e == mc.thePlayer) continue;
-            float[] at = Glass.see(o.x, o.y + (o.down ? .9 : 2.15), o.z);
+            float[] at = Glass.see(o.x, o.y + (o.down ? 1.9 : 2.15), o.z);
             if (at[2] < 1.2f) continue;
             o.word.text = o.down ? e.getName() + " is down" : e.getName();
             o.word.colour = o.down || o.health < .3f ? 0xFFF08A6A : 0xFFFFE6B8;
