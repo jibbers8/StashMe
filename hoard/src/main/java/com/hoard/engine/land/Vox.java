@@ -58,6 +58,9 @@ public enum Vox {
     OAK_WOOD(skin(Look.SOLID, "oak_top", "oak_bark", "oak_top")),
     OAK_BARK(skin(Look.SOLID, "oak_bark")),
     OAK_MOSS(skin(Look.SOLID, "oak_moss_top", "oak_moss", "oak_bark")),
+    /** Trunks lying down, east to west and north to south, with moss along the top. */
+    FALLEN_X(skin(Look.SOLID, "fallen_x_top", "fallen_side", "fallen_side")),
+    FALLEN_Z(skin(Look.SOLID, "fallen_z_top", "fallen_side", "fallen_side")),
     BEECH_BARK(skin(Look.SOLID, "beech_bark")),
     BIRCH_BARK(skin(Look.SOLID, "birch_bark")),
     PINE_BARK(skin(Look.SOLID, "pine_bark")),
@@ -80,6 +83,8 @@ public enum Vox {
     PINE_LEAF(skin(Look.LEAF, "leaf_pine").sway(.6f)),
     PINE_SNOW(skin(Look.LEAF, "leaf_pine_snow").sway(.4f)),
     COAST_LEAF(skin(Look.LEAF, "leaf_coast").sway(.8f)),
+    /** Holly and yew: what stays dark in the wood when the rest has turned. */
+    YEW_LEAF(skin(Look.LEAF, "leaf_yew").sway(.4f)),
     WILLOW_LEAF(skin(Look.LEAF, "leaf_willow").sway(1)),
     BUSH(skin(Look.LEAF, "leaf_bush").spring("leaf_spring").sway(.7f)),
     IVY(skin(Look.CLING, "ivy").sway(.3f)),

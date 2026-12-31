@@ -10,9 +10,9 @@ final class Shape {
     /** What the lie of the land is like in general: x, z, height. Everything between is drawn smoothly through these. */
     private static final int[] HILLS = {
             // the vale and the slope down from the start
-            590, 545, 80, 560, 600, 79, 632, 548, 81, 618, 505, 82, 642, 500, 87, 660, 480, 95, 680, 474, 101, 620, 430, 91, 700, 470, 108, 722, 446, 115, 700, 500, 107, 712, 530, 103, 676, 560, 89, 655, 610, 84,
+            590, 545, 80, 560, 600, 79, 632, 548, 81, 618, 505, 82, 642, 500, 87, 660, 480, 95, 680, 474, 101, 620, 430, 83, 650, 446, 87, 680, 450, 97, 690, 430, 101, 648, 420, 87, 600, 425, 79, 700, 470, 108, 722, 446, 112, 700, 500, 107, 712, 530, 103, 676, 560, 89, 655, 610, 84,
             // north of the lake, up to the mountains' feet
-            600, 385, 82, 648, 380, 91, 570, 420, 79, 585, 450, 81, 700, 390, 109, 545, 375, 81, 540, 332, 90, 480, 366, 84, 420, 385, 81, 420, 300, 97, 660, 330, 100, 760, 345, 118, 350, 380, 87,
+            600, 385, 82, 648, 380, 90, 570, 420, 79, 585, 450, 81, 700, 390, 109, 545, 375, 81, 540, 332, 90, 480, 366, 84, 420, 385, 81, 420, 300, 97, 660, 330, 100, 760, 345, 118, 350, 380, 87,
             // the Rustwood
             760, 480, 101, 800, 430, 99, 850, 380, 119, 880, 440, 106, 900, 440, 109, 880, 520, 97, 790, 520, 95, 760, 560, 93, 820, 600, 92, 890, 595, 95, 860, 650, 94, 950, 640, 100, 905, 690, 96,
             955, 540, 113, 780, 690, 84, 840, 730, 90, 720, 660, 89, 730, 760, 76, 900, 770, 94, 980, 770, 112, 1000, 500, 132, 1015, 650, 128, 1015, 820, 118, 985, 380, 136, 820, 820, 78, 680, 730, 79,
@@ -204,8 +204,23 @@ final class Shape {
                 double round = Math.max(0, Noise.far(Math.max(0, Math.abs(x - 520) - 40), Math.max(0, Math.abs(z - 905) - 12)) - 12) + (Noise.layers(x / 18.0, z / 18.0, 3, 83) - .5) * 26;
                 h = Terrain.mix(60.4f, h, Terrain.smooth(5, 22, round));
             }
-            // The yard before the doors of Kilnhall
-            if (Math.abs(x - 565) < 26 && z > 152 && z < 186) h = Terrain.mix(h, 168.4f, Terrain.smooth(26, 14, Math.abs(x - 565)) * Terrain.smooth(152, 158, z) * Terrain.smooth(186, 172, z));
+            // Kiln's mountain comes down in one face behind his yard, with room inside it for a hall. Beside the yard it stands forward in buttresses
+            if (x > 470 && x < 660 && z > 60 && z < 186) {
+                double beside = Math.max(0, Math.abs(x - 565) - 23), out = Math.max(0, Math.max(Math.abs(x - 565) - 46, 84 - z)) + (Noise.layers(x / 17.0, z / 17.0, 3, 84) - .5) * 12;
+                double front = 158.6 + Math.min(13, beside * .9) + (beside > 0 ? (Noise.layers(x / 11.0, 7.3, 2, 86) - .4) * Math.min(16, beside * 1.6) : 0) - Math.max(0, beside - 26) * .5;
+                float crag = (float) (222 + 22 * (Noise.ridges(x / 38.0, z / 38.0, 3, 85) - .4) + Math.max(0, 120 - z) * .3 - Math.pow(Math.max(0, out), 1.1) * 1.5);
+                if (x > 522 && x < 608 && z > 88 && z < 157) crag = Math.max(crag, 215 + 2 * Noise.value(x / 6.0, z / 6.0, 87));
+                // Three ledges, each broken in its own places
+                double back = front - z, cut = 0;
+                if (back < 0) cut = 400;
+                else {
+                    if (back < 2.2 + 2 * Noise.value(x / 7.0, 1.5, 88)) cut += crag - 196 - 9 * Noise.value(x / 9.0, 2.5, 88);
+                    else if (back < 5 + 4 * Noise.value(x / 9.0, 3.5, 88)) cut += Math.max(0, crag - 215);
+                }
+                h = Math.max(h, (float) (crag - Math.max(0, cut)));
+            }
+            // The yard before its doors
+            if (Math.abs(x - 565) < 44 && z > 158 && z < 190 && h < 190) h = Terrain.mix(h, 168.4f, Terrain.smooth(44, 24, Math.abs(x - 565)) * Terrain.smooth(190, 174, z));
             t.high[i] = h;
         });
     }
