@@ -57,6 +57,18 @@ public final class Motion {
     /** What its body has just done to the world, for whoever makes the dust and the noise: read them, then clear it. */
     public final List<Felt> felt = new ArrayList<Felt>();
 
+    /** For something long that swims: the way it has come, so that the rest of it goes where its front went. Null, and it remembers for itself. */
+    public Way way;
+
+    public interface Way {
+        /**
+         * Where its front was, so many blocks ago (less than 0 is where it is going), from where it is now: blocks to its right, up, and
+         * ahead of it into the first three of these; and into the next three which way is up for its back there, or nothing but noughts
+         * for the ordinary up.
+         */
+        void at(float back, float[] out);
+    }
+
     public interface Footing {
         /** How high the ground is above its own feet, in blocks, so far to its right and so far ahead of it. */
         float height(float right, float ahead);
