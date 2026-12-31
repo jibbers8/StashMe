@@ -80,6 +80,16 @@ class Mind {
     }
 
     void guarded(Blow b) {
+        if (!b.heavy && has("parry") && !me.acting()) {
+            // Turned aside, and it does not mean to leave it at that.
+            guardFor = 0;
+            me.guard = false;
+            me.begin("parry");
+            Foe.Move m = me.kind.move("swipe");
+            if (m != null) rest.remove(m);
+            waited = 99;
+            return;
+        }
         if (++guardedNow >= 2 && !b.heavy) {
             // It has had enough of being hammered on, and answers.
             guardedNow = 0;
@@ -374,6 +384,7 @@ class Mind {
     }
 
     protected void acting() {
+        if (charge == 1 && target != null) me.turn(me.yawTo(target.posX, target.posZ), 200);
         if (me.move != null && me.move.shot != null && me.move.shot.contains("arrow")) me.aim = Math.max(0, Math.min(1, me.actTime < me.act.strike ? me.actTime / (me.act.strike * .7f) : 1 - (me.actTime - me.act.strike) * 5));
         if (beat > 0 && me.act != null && me.act.name.equals("drum") && --beat % 11 == 0) {
             me.band.drum();
@@ -404,6 +415,24 @@ class Mind {
     // ---- when all is quiet
 
     protected void idle() {
+        if (ambush > 0 && me.kind.id.equals("drowned")) {
+            // Down where nobody can see it. It comes up when there is somebody to come up for.
+            EntityPlayer p = nearest();
+            me.away = me.safe = true;
+            me.motionY = 0;
+            if (p == null || Math.sqrt(Legs.sq(p.posX - me.homeX, p.posZ - me.homeZ)) > ambush || Math.abs(p.posY - me.homeY) > 5) {
+                me.setPosition(me.homeX, me.homeY - 40, me.homeZ);
+                return;
+            }
+            me.setPosition(me.homeX, me.homeY, me.homeZ);
+            me.away = me.safe = false;
+            me.rotationYaw = me.yawTo(p.posX, p.posZ);
+            me.mood = Motion.STAND;
+            if (has("rise")) me.begin("rise");
+            Foes.noise(me.worldObj, "splash", me.posX, me.posY + .5, me.posZ, 1.2f, .7f);
+            rouse(p, 2);
+            return;
+        }
         if (ambush > 0) {
             EntityPlayer p = nearest();
             me.mood = Motion.SLEEP;
@@ -806,7 +835,7 @@ class Mind {
     }
 
     private void duel(double g) {
-        boolean guards = !me.kind.id.equals("hollow armour") && !me.kind.id.equals("candle wight");
+        boolean guards = !me.kind.id.equals("hollow armour");
         if (guards) {
             if (--guardFor < -26 - r.nextInt(30)) {
                 guardFor = 26 + r.nextInt(36);
@@ -905,6 +934,11 @@ class Mind {
                 me.sound("attack", 1);
                 Foes.tell(me, "glint", null);
                 me.legs.stop();
+                if (has("paw")) {
+                    // Its whole body says so. When it has done, it comes.
+                    me.begin("paw");
+                    chargeFor = 18;
+                }
                 return;
             }
             if (g < 4.5) {
