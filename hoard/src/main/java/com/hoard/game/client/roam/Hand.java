@@ -81,6 +81,7 @@ public final class Hand implements Eyes.Prop {
         gap = 15;
         LEAVING.clear();
         Asides.clear();
+        Town.clear();
         last = -1;
         sincePlay = BETWEEN - 40;
         sinceFight = sinceTalk = 99;
@@ -95,6 +96,7 @@ public final class Hand implements Eyes.Prop {
         if (now != null) l.addAll(now.cast);
         for (Play a : Asides.here()) l.addAll(a.cast);
         for (Play a : notes) l.addAll(a.cast);
+        l.addAll(Town.everybody());
         return l;
     }
 
@@ -114,6 +116,7 @@ public final class Hand implements Eyes.Prop {
         if (now == null) seek(s, p, dt);
         else direct(s, p, dt);
         Asides.frame(s, p, dt);
+        Town.frame(s, p, dt);
         little(s, p, dt);
         for (Iterator<Object[]> i = LEAVING.iterator(); i.hasNext(); ) {
             Object[] o = i.next();
