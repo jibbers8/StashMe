@@ -121,9 +121,9 @@ final class Stuff {
             r.bone("flame", 0, 1, 0).box(-1, 0, -1, 2, 2, 2, Coat.flat(WAX)).box(-1, 2, -1, 2, 3, 2, Coat.glow(0xFFC46A, 255));
         } else if (what.equals("boat")) {
             Coat hull = Coat.wood(ramp(0x4A5A5E)), in = Coat.wood(ramp(0x7A6A4C));
-            r.box(-8, 0, -18, 16, 1, 36, in).box(-9, 1, -18, 1, 6, 36, hull).box(8, 1, -18, 1, 6, 36, hull).box(-8, 1, 18, 16, 6, 1, hull);
-            r.box(-7, 1, -21, 14, 6, 3, hull).box(-4, 1, -25, 8, 7, 4, hull).box(-1, 2, -28, 2, 8, 3, hull).box(-8, 4, 6, 16, 1, 5, in).box(-8, 4, -9, 16, 1, 5, in).box(-9.5, 7, -18, 2, 1, 36, ash).box(7.5, 7, -18, 2, 1, 36, ash);
-            for (int i = -1; i <= 1; i += 2) r.side(i, "oar", 9, 8, 0).box(-6, -.5, -.5, 28, 1, 1, ash).box(22, -1.5, -.5, 8, 3, 1, ash);
+            r.box(-8, 0, -18, 16, 6, 36, in).box(-9, 1, -18, 1, 9, 36, hull).box(8, 1, -18, 1, 9, 36, hull).box(-8, 1, 18, 16, 9, 1, hull);
+            r.box(-7, 1, -21, 14, 9, 3, hull).box(-4, 1, -25, 8, 10, 4, hull).box(-1, 2, -28, 2, 8, 3, hull).box(-8, 8, 6, 16, 1, 5, in).box(-8, 8, -9, 16, 1, 5, in).box(-9.5, 10, -18, 2, 1, 36, ash).box(7.5, 10, -18, 2, 1, 36, ash);
+            for (int i = -1; i <= 1; i += 2) r.side(i, "oar", 9, 11, 0).box(-6, -.5, -.5, 28, 1, 1, ash).box(22, -1.5, -.5, 8, 3, 1, ash);
         } else if (what.equals("ice")) {
             Paint cold = (f, x, y, z, u, v, w, h) -> {
                 int k = Coat.pick(x >> 1, y >> 1, z >> 1, 9);
