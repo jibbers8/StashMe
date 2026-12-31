@@ -15,7 +15,7 @@ import java.util.Random;
 /** Looks for the right note and the right place for it: somewhere on our way, with something to come out from behind of. A little every frame, so that nobody notices. */
 final class Finder {
     private static final Random R = new Random();
-    private static final int TRIES = 90;
+    private static final int TRIES = 130;
     private final List<Note> list = new ArrayList<Note>();
     private int tried;
     private String lately = "";
@@ -76,7 +76,14 @@ final class Finder {
             n.yaw = heading + 180;
             return n.fits();
         }
-        double a = Math.toRadians(heading + Math.max(-42, Math.min(42, R.nextGaussian() * 20))), least = far ? Math.max(n.least, n.most * .6) : n.least, d = least + (n.most - least) * R.nextDouble();
+        // In the left and the middle of the picture: our weapon is in front of the rest.
+        double side = Math.max(-42, Math.min(choosy ? 9 : 42, R.nextGaussian() * 20 - 8)), least = far ? Math.max(n.least, n.most * .6) : n.least, most = n.most;
+        // Between houses it is dusk already, and nobody makes out a hen at thirty blocks.
+        if (n.how != Note.AIR && n.most < 60 && region(p.posX, p.posZ).contains("wick")) {
+            most = Math.min(most, 16);
+            least = Math.min(least, 8);
+        }
+        double a = Math.toRadians(heading + side), d = least + (most - least) * R.nextDouble();
         double on = n.how == Note.WAITS ? 6 + R.nextDouble() * 10 : 0, h = Math.toRadians(heading);
         // Where our eyes are now, and where they will be in a moment if we go on as we do.
         double ex = p.posX - Math.sin(h) * on, ez = p.posZ + Math.cos(h) * on, ey = s.y;
@@ -99,15 +106,8 @@ final class Finder {
         double see = smoke ? 13 : .9;
         if (!Sight.clear(ex, ey, ez, x, y + see, z)) return false;
         if (n.how == Note.WAITS && Sight.seen(s, x, y + (smoke ? 1 : see), z)) return false;
-        if (n.sky && choosy) {
-            // Behind it there must be nothing but air.
-            double up = (y + 1 - ey) / d;
-            for (int k = 6; k < 70; k += 8) {
-                double bx = x - Math.sin(a) * k, bz = z + Math.cos(a) * k;
-                if (bx < 4 || bz < 4 || bx > 1019 || bz > 1019) break;
-                if (Haunts.ground(Hoard.land(), (int) bx, (int) bz) > y + 1 + up * k) return false;
-            }
-        }
+        // Dark on dark is nothing at all: it stands against the sky, or the sun is on it.
+        if (choosy && !smoke && n.how != Note.WATER && !against(x, y, z, a, (y + 1 - ey) / d) && (n.sky || !sunny(x, y, z))) return false;
         // Not where the goblins live, and not among houses unless that is where it belongs.
         for (Haunts.Camp c : Haunts.all()) if (c.x > 1 && !c.name.startsWith("wild") && Math.hypot(c.x - x, c.z - z) < 20) return false;
         if (town(x, z) && !n.where.contains("wick")) return false;
@@ -123,6 +123,22 @@ final class Finder {
         n.outX = x - Math.cos(r) * 10;
         n.outZ = z - Math.sin(r) * 10;
         return true;
+    }
+
+    /** Behind it there is nothing but air. */
+    private static boolean against(double x, double y, double z, double a, double up) {
+        for (int k = 6; k < 70; k += 8) {
+            double bx = x - Math.sin(a) * k, bz = z + Math.cos(a) * k;
+            if (bx < 4 || bz < 4 || bx > 1019 || bz > 1019) return true;
+            if (Haunts.ground(Hoard.land(), (int) bx, (int) bz) > y + 1 + up * k) return false;
+        }
+        return true;
+    }
+
+    /** From here one can see the sun, or as much of the way there as matters. */
+    private static boolean sunny(double x, double y, double z) {
+        double r = Math.toRadians(Notes.SUN);
+        return Sight.clear(x, y + 1, z, x - Math.sin(r) * 42, y + 1 + 42 * .345, z + Math.cos(r) * 42);
     }
 
     /** Something to come out from behind of, on one side, and somewhere to go on the other. */

@@ -41,7 +41,7 @@ final class Stuff {
     }
 
     private static Model make(String what) {
-        Model m = new Model(what, 16);
+        Model m = new Model(what, what.startsWith("stone:") ? 40 : 16);
         Model.Bone r = m.root("root", 0, 0, 0);
         Coat oak = Coat.wood(OAK), ash = Coat.wood(ASH), iron = Coat.plate(IRON), dark = Coat.flat(DARK);
         if (what.equals("cart")) {
@@ -115,8 +115,50 @@ final class Stuff {
         else if (what.equals("candle")) r.box(-1, 0, -1, 2, 5, 2, Coat.flat(WAX)).box(-2, 0, -2, 4, 1, 4, iron).bone("flame", 0, 5, 0).box(-.5, 0, -.5, 1, 2, 1, Coat.glow(0xFFD070, 255));
         else if (what.equals("sack")) r.box(-5, 0, -4, 10, 11, 8, 0, 0, 0, Coat.cloth(SACK)).box(-3, 11, -2, 6, 3, 4, Coat.cloth(SACK)).box(-2, 13, -5, 1, 7, 2, 24, 0, 20, iron).box(3, 9, 0, 2, 6, 2, -10, 0, -24, Coat.flat(BONE)).over(-3, 10, -2, 6, 1, 4, .4, Coat.leather(RED));
         else if (what.equals("nut")) r.box(-1, 0, -1, 2, 2, 2, Coat.flat(ramp(0x8A5428))).box(-1, 2, -1, 2, 1, 2, Coat.flat(ramp(0x5A4430)));
-        else r.box(-2, 0, -2, 4, 1, 3, Coat.flat(LINEN));
+        else if (what.equals("chalk")) r.box(-8, 0, -8, 16, 1, 16, Coat.flat(ramp(0xDDD8C8)).ink("g", 0xB9B49E));
+        else if (what.equals("drum")) {
+            r.box(-6, 0, -5, 12, 11, 10, oak).box(-5, 0, -6, 10, 11, 12, oak).over(-6, 1, -6, 12, 1, 12, .2, iron).over(-6, 8, -6, 12, 1, 12, .2, iron).box(-6, 11, -5, 12, 1, 10, Coat.leather(ramp(0xC8A878))).box(-5, 11, -6, 10, 1, 12, Coat.leather(ramp(0xC8A878)));
+        } else if (what.startsWith("stone:")) {
+            String[] w = what.split(":");
+            int row = 5;
+            for (int i = 1; i < w.length; i++) for (String l : wrap(w[i])) {
+                carve(r, l, row);
+                row -= 7;
+            }
+        } else r.box(-2, 0, -2, 4, 1, 3, Coat.flat(LINEN));
         return m;
+    }
+
+    // ---- cut into stone
+
+    private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+    /** Three wide and five high, a row in every three bits. */
+    private static final int[] CUT = {
+            0b010101111101101, 0b110101110101110, 0b011100100100011, 0b110101101101110, 0b111100110100111, 0b111100110100100, 0b011100101101011, 0b101101111101101, 0b111010010010111, 0b001001001101010, 0b101101110101101, 0b100100100100111, 0b101111111101101,
+            0b110101101101101, 0b010101101101010, 0b110101110100100, 0b010101101111011, 0b110101110101101, 0b011100010001110, 0b111010010010010, 0b101101101101111, 0b101101101101010, 0b101101111111101, 0b101101010101101, 0b101101010010010, 0b111001010100111,
+            0b010101101101010, 0b010110010010111, 0b110001010100111, 0b110001010001110, 0b101101111001001, 0b111100110001110, 0b011100110101010, 0b111001010010010, 0b010101010101010, 0b010101011001110, 0b000000000000111};
+
+    /** No line longer than the stone is wide. */
+    private static java.util.List<String> wrap(String s) {
+        java.util.List<String> l = new java.util.ArrayList<String>();
+        while (s.length() > 9) {
+            int at = s.lastIndexOf(' ', 9);
+            if (at < 1) at = 9;
+            l.add(s.substring(0, at).trim());
+            s = s.substring(at).trim();
+        }
+        l.add(s);
+        return l;
+    }
+
+    private static void carve(Model.Bone r, String s, int top) {
+        Coat dark = Coat.flat(ramp(0x24222A));
+        int from = -(s.length() * 4 - 1) / 2;
+        for (int i = 0; i < s.length(); i++) {
+            int n = LETTERS.indexOf(s.charAt(i));
+            if (n < 0) continue;
+            for (int k = 0; k < 15; k++) if ((CUT[n] >> 14 - k & 1) == 1) r.box(-(from + i * 4 + k % 3) - 1, top - k / 3, -.5, 1, 1, 1, dark);
+        }
     }
 
     private static void wheel(Model.Bone w, Coat ash, Coat iron) {

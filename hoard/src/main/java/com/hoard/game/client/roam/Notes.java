@@ -114,8 +114,7 @@ final class Notes {
                 @Override
                 void play(float dt, EntityPlayerSP p) {
                     if (beat == 0 && (inView > .8f || b.far(p) < 18)) {
-                        b.mood(Motion.STAND).act("start");
-                        b.watches = true;
+                        b.mood(Motion.STAND).act("back");
                         beat(1);
                     }
                     if (beat == 1 && t > (b.far(p) < 18 ? .6 : 4)) {
@@ -441,12 +440,12 @@ final class Notes {
             },
 
             // ---- people, on their way home
-            new Note("guard with a lantern", Note.COMES, FIELDS + " " + TOWNS, 24, 60) {
+            new Note("guard with a lantern", Note.COMES, FIELDS + " " + TOWNS, 24, 60, "lantern", "sentry") {
                 private Walker w;
 
                 @Override
                 void set() {
-                    w = new Walker(this, "townsman 3", true);
+                    w = new Walker(this, Math.random() < .6 ? "lantern" : "sentry");
                 }
 
                 @Override
@@ -464,7 +463,7 @@ final class Notes {
 
                 @Override
                 void set() {
-                    w = new Walker(this, Math.random() < .5 ? "townswoman 2" : "townsman 2", Math.random() < .5);
+                    w = new Walker(this, Math.random() < .5 ? "townswoman 2" : "townsman 2");
                 }
 
                 @Override
@@ -615,6 +614,31 @@ final class Notes {
                     sack.yaw = b.yaw;
                     sack.pitch = 14;
                     sack.show(s);
+                }
+            },
+
+            new Note("one goblin on another", Note.COMES, "rustwood sallows westering downs", 24, 46, "pickaback") {
+                private Body b;
+
+                @Override
+                void set() {
+                    b = come("pickaback", 0, 0).go(x, z, 1.3);
+                    high = 2;
+                }
+
+                @Override
+                void play(float dt, EntityPlayerSP p) {
+                    // The upper one knows the way. The lower one has the legs.
+                    if (beat == 0 && b.there()) {
+                        b.act("argue");
+                        b.noise("goblin.idle", 1.2, 1);
+                        beat(1);
+                    }
+                    if (beat == 1 && t > 4 && !b.busy()) {
+                        on(b, 1.3);
+                        beat(2);
+                    }
+                    if (beat == 2) further(b, b.far(p) < 14 ? 5 : 1.3);
                 }
             },
 
@@ -927,7 +951,7 @@ final class Notes {
                     return leaps < 4 || !cast.isEmpty() ? new double[]{x, y + .8, z} : null;
                 }
             },
-            new Note("fisherman", Note.WAITS, "mirrormere sallows vale", 20, 52) {
+            new Note("fisherman", Note.WAITS, "mirrormere sallows vale", 20, 52, "fisher") {
                 private Body b;
                 private double wx, wz;
 
@@ -944,16 +968,16 @@ final class Notes {
 
                 @Override
                 void set() {
-                    b = put("townsman 7", 0, 0, 0);
+                    b = put("fisher", 0, 0, 0);
                     b.toward(wx, wz);
                     b.yaw = b.face;
                 }
 
                 @Override
                 void play(float dt, EntityPlayerSP p) {
-                    if (t > 11) {
+                    if (t > 16) {
                         t = 0;
-                        b.act("work");
+                        b.act("bite");
                         double w = Sight.water(wx, y, wz);
                         if (!Double.isNaN(w)) Passing.ring(wx, w + .02, wz, .1, .8, 1.4);
                     }
@@ -1238,17 +1262,13 @@ final class Notes {
     static final class Walker {
         final Body b;
         private final Note note;
-        private final boolean lantern;
-        private final Stuff lamp;
         private Places.Place door;
         boolean waved;
         private float stopped = 5;
 
-        Walker(Note n, String who, boolean lantern) {
+        Walker(Note n, String who) {
             b = n.come(who, 0, 0);
             note = n;
-            this.lantern = lantern;
-            lamp = new Stuff("lantern", b.x, b.y, b.z, 0);
             double best = 95;
             for (Places.Place p : Hoard.places().like("door ")) {
                 double d = b.far(p.x, p.z);
@@ -1284,18 +1304,13 @@ final class Notes {
             }
         }
 
+        /** His light, if he has one. */
         void show(Stage s) {
-            if (b.hidden || !lantern) return;
-            double[] h = b.at("handL", 0, -2, 0);
-            lamp.x = h[0];
-            lamp.y = h[1] - .72;
-            lamp.z = h[2];
-            lamp.yaw = b.yaw;
-            lamp.roll = (float) Math.sin(b.m.walked * 3.2) * 7;
-            lamp.actor.gone = b.actor.gone;
-            lamp.show(s);
+            if (b.hidden || !b.pose.model.marks.containsKey("light")) return;
+            float[] h = b.pose.mark("light");
+            double r = Math.toRadians(180 - b.yaw), c = Math.cos(r), n = Math.sin(r);
             float f = (1 - b.actor.gone) * (.94f + .06f * (float) Math.sin(b.m.time * 9));
-            s.lamps.add(new Stage.Lamp(h[0], h[1] - .35, h[2], 1.25f * f, .8f * f, .38f * f, 8));
+            s.lamps.add(new Stage.Lamp(b.x + h[0] * c + h[2] * n, b.y + h[1], b.z - h[0] * n + h[2] * c, 1.25f * f, .8f * f, .38f * f, 8));
         }
     }
 }
