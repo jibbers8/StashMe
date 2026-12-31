@@ -558,6 +558,7 @@ public final class Fight {
             Hands.I.hold(right, left);
             Hands.I.fresh();
             drawing = true;
+            Wire.toServer("wind", null);
             draw = 0;
             full = false;
             defied = 1;

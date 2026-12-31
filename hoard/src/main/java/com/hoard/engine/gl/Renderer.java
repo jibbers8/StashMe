@@ -157,7 +157,7 @@ public final class Renderer {
 
     /** For counting: how much land has been built since the start, and how much work it was. */
     String landWork() {
-        return ground.pieces + " pieces of land in " + ground.work + " ms of work";
+        return ground.pieces + " pieces of land in " + ground.work.get() / 1000 + " ms of work";
     }
 
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
@@ -325,7 +325,10 @@ public final class Renderer {
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
         if (under) air.drown(fine);
         int motes = s.motes.size(), others = s.lamps.size();
-        if (fires != null) fires.put(s);
+        if (fires != null) {
+            fires.put(s);
+            fires.spray(s, waters.feet);
+        }
         lamps(s);
 
         GL11.glDepthMask(true);
@@ -576,7 +579,7 @@ public final class Renderer {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
         }
         Shader w = light(look.water, s).matrix("uSee", both).set("uEye", (float) s.x, (float) s.y, (float) s.z).sampler("uTiles", 0)
-                .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, tiles.layer(Vox.WATERFALL.ordinal(), 2, false, 0, 0, 0) & 4095)
+                .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, 0)
                 .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uBackRight", back[0], back[2]);
         if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
                 .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);

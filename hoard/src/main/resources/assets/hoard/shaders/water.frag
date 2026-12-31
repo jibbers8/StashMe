@@ -5,7 +5,7 @@ varying vec4 vFlow, vSeen;
 uniform vec3 uEye;
 uniform float uTime;
 uniform sampler2DArray uTiles;
-uniform vec2 uLayers; // where still water and falling water begin among the tiles
+uniform vec2 uLayers; // where still water begins among the tiles
 uniform vec4 uRings[12]; // where one began (from the eye), how old it is, how hard it was
 uniform float uRingCount;
 
@@ -14,6 +14,27 @@ float value(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+// What of a falling sheet is there, at this pixel of it: how white it is, or less than 0 where it has torn. It goes by the time each bit has been
+// falling, so that it streams faster and is drawn out longer the further down it is.
+float strand(float along, float down, float sheet, float high, float px) {
+    // Its pixels are those of the land, and bigger once those are too small to be seen.
+    float grain = 16.0 / exp2(floor(max(0.0, log2(px * 18.0 + .001)) + .5));
+    float cell = floor(along * grain + .001) * 16.0 / grain, row = (floor(down * grain) + .5) / grain, seed = sheet * 37.0;
+    // Strands wander a little on their way.
+    float col = cell + floor(3.0 * value(vec2(floor(cell / 6.0) * 1.7 + seed, row * .45)) + .5);
+    float gush = value(vec2(col / 9.0 + seed, row * .06 + uTime * .13)), thread = value(vec2(col / 2.3 + seed * 1.3, row * .1 - uTime * .4));
+    float pace = hash(vec2(floor(col / 4.0), seed)), quick = pace < .34 ? .8 : pace < .67 ? 1.0 : 1.3;
+    float fell = uTime * quick - sqrt(row + .06) * .45;
+    float streak = value(vec2(col * .73 + seed, fell * 7.0)) * .62 + value(vec2(floor(col / 3.0) * 1.9 + seed, fell * 3.1)) * .38;
+    float torn = row / max(high, 3.0), there = gush * .6 + thread * .4 + (streak - .5) * (.25 + .5 * torn);
+    // The hindmost sheet holds together best; those in front are only what flies off.
+    float need = (sheet < .5 ? .17 : .33 + .07 * sheet) + .24 * torn;
+    float lip = 1.0 - smoothstep(0.0, .35, row);
+    if (there + lip * (sheet < .5 ? .6 : .1) < need) return -1.0;
+    float foot = smoothstep(1.3, .1, high - row);
+    return clamp((1.0 - lip * .85) * (smoothstep(.3, .72, streak) * .75 + .25 * thread + .16 * sheet) + foot * (.4 + .6 * streak), 0.0, 1.0);
 }
 
 #ifdef RICH
@@ -38,6 +59,9 @@ vec3 ripples(vec2 p, float rough, float px) {
     return vec3(s.xy * rough, s.z * rough * rough);
 }
 
+// What broken water, which is white, takes from a blue sky: not all of its blue.
+vec3 pale() { return mix(vec3(dot(uSkyColour, vec3(.3, .5, .2))), uSkyColour, .55); }
+
 float ahead(float z) { return uClip.x * uClip.y / (uClip.y - z * (uClip.y - uClip.x)); }
 
 void main() {
@@ -46,36 +70,36 @@ void main() {
     vec2 on = gl_FragCoord.xy * uMirrored.zw;
     vec3 w = vAt + uEye;
 
+    if (vFlow.z > .5) {
+        // Falling water.
+        vec3 out1 = vec3(vFlow.x, 0.0, vFlow.y);
+        float sheet = floor(vFlow.z + .001) - 1.0, high = fract(vFlow.z + .001) * 256.0;
+        float white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, max(px, length(dFdy(vAt))));
+        if (white < 0.0) discard;
+        float sun = shade(vAt + out1 * .1, .6), through1 = max(0.0, dot(dir, uSun));
+        vec3 light = uSunColour * sun * (.2 + .6 * max(0.0, dot(out1, uSun)) + .6 * through1 * through1) + pale() * 1.9 + uGroundColour * .4;
+        vec3 c = mix(vec3(.03, .085, .1), vec3(.74, .79, .8), white * white) * (light + lamps(vAt, out1));
+        vec3 seen = texture2D(uBehind, on).rgb;
+        gl_FragColor = vec4(mix(seen, squeeze(through(c, vAt)), .6 + .4 * white), 1.0);
+        return;
+    }
+
     if (dir.y > 0.0) {
         // From below it is a dim, moving ceiling.
         float move = value(w.xz * 1.3 + uTime * .4) * .5 + value(w.xz * 2.9 - uTime * .5) * .5;
         gl_FragColor = vec4(squeeze(through(vec3(.09, .2, .2) * (uSkyColour * 3.0 + uSunColour * .5) * (.5 + move), vAt)), 1.0);
         return;
     }
-    if (vFlow.z > .5) {
-        // Falling water: strands of whole pixels, each at its own speed, whiter at the lip and the foot.
-        float along = (abs(vFlow.x) > .5 ? w.z : w.x) * 16.0, cell = floor(along + .001), down = w.y * 16.0;
-        float a = hash(vec2(cell, 3.0)), b = hash(vec2(floor(cell / 3.0), 7.0));
-        float s1 = value(vec2(cell * 1.7, floor(down + uTime * (90.0 + 40.0 * a)) / (9.0 + 9.0 * b))), s2 = value(vec2(floor(cell / 4.0) * 3.1, floor(down + uTime * 70.0) / 26.0));
-        float white = smoothstep(.38, .75, s1 * .6 + s2 * .55), far = smoothstep(.06, .3, px);
-        white = mix(white, .5, far);
-        float sun = shade(vAt + vec3(vFlow.x, 0, vFlow.y) * .1, .6);
-        vec3 light = uSunColour * sun * (.25 + .5 * max(0.0, dot(vec3(vFlow.x, 0, vFlow.y), uSun))) + uSkyColour * 1.1 + uGroundColour * .4;
-        vec3 c = mix(vec3(.05, .12, .15), vec3(.75, .8, .82), white) * (light + lamps(vAt, vec3(vFlow.x, 0, vFlow.y)));
-        vec3 seen = texture2D(uBehind, on).rgb;
-        gl_FragColor = vec4(mix(seen, squeeze(through(c, vAt)), .72 + .28 * white), 1.0);
-        return;
-    }
-
     // The surface is made of the same pixels as the land, until they are too small to tell.
-    float blocky = 1.0 - smoothstep(.02, .06, px);
+    float blocky = 1.0 - smoothstep(.04, .11, px);
     vec2 p = mix(w.xz, (floor(w.xz * 8.0 + .001) + .5) / 8.0, blocky);
     float speed = length(vFlow.xy), open = clamp(vFlow.w / 14.0, 0.0, 1.0);
     vec4 land = texture2D(uCountry, w.xz / 1024.0);
     float sea = step(uEye.y + vAt.y, 63.5) * max(smoothstep(330.0, 230.0, w.x), step(1040.0, w.z));
     // Wind comes over it in patches: glass here, ruffled there.
     float breeze = smoothstep(.25, .8, value(w.xz * .017 + uTime * vec2(.035, .02)) * .65 + value(w.xz * .06 - uTime * .05) * .35);
-    float rough = mix(.35 + .8 * breeze, 2.6, sea) * (.45 + .55 * open);
+    float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0);
+    float rough = mix(.35 + .8 * breeze, 2.6, sea) * (.45 + .55 * open) + 2.2 * troubled;
     vec3 s;
     if (speed > .05) {
         // Carried along: two copies that take turns, so that neither is ever stretched far.
@@ -83,6 +107,13 @@ void main() {
         vec2 f = vFlow.xy * 2.5;
         s = mix(ripples((floor((p - f * (a - .5)) * 16.0) + .5) / 16.0, 1.0 + speed * .55, px), ripples((floor((p - f * (b - .5) + 13.7) * 16.0) + .5) / 16.0, 1.0 + speed * .55, px), abs(a * 2.0 - 1.0));
     } else s = ripples(p, rough, px);
+    if (troubled > .01) {
+        // Rings go out from where a fall comes down: how near that is rises towards it, so the slope of that is the way there.
+        vec2 ax = dFdx(vAt.xz), ay = dFdy(vAt.xz);
+        float tx = dFdx(troubled), ty = dFdy(troubled), det = ax.x * ay.y - ax.y * ay.x;
+        vec2 rise = abs(det) < 1e-9 ? vec2(0.0) : vec2(tx * ay.y - ty * ax.y, ty * ax.x - tx * ay.x) / det;
+        s.xy += rise / max(length(rise), .05) * sin(troubled * 26.0 + uTime * 9.0) * .22 * troubled * clamp(1.4 - px * 6.0, 0.0, 1.0);
+    }
     for (int i = 0; i < 12; i++) {
         if (float(i) >= uRingCount) break;
         vec2 d = p - uEye.xz - uRings[i].xy;
@@ -138,20 +169,33 @@ void main() {
     float cells = mix(hash(floor(w.xz * 8.0)), .5, smoothstep(.06, .16, px)), tall1 = thick * max(-dir.y, .12);
     float lap = sea * smoothstep(.34 + .2 * sin(uTime * .7 + value(w.xz * .3) * 9.0), .04, tall1);
     float churn = smoothstep(2.2, 5.0, speed) * smoothstep(.52, .8, value((floor((w.xz - vFlow.xy * (fract(uTime * .4) - .5) * 2.5) * 8.0) + .5) / 8.0 * 1.3) * .7 + cells * .4);
+    // Below a fall it boils: thick right under it, in flecks that come and go further out.
+    float boil = value((floor(w.xz * 8.0) + .5) / 8.0 * 1.6 + vec2(uTime * .9, -uTime * .7)) * .6 + value((floor(w.xz * 8.0) + .5) / 8.0 * 3.7 - uTime * 1.3) * .4;
+    churn = max(churn, smoothstep(.62, .34, boil + .5 * (1.0 - troubled) - .3 * troubled * troubled) * step(.02, troubled));
     float foam = clamp(lap * step(.35, cells + .25 * lap) + churn, 0.0, 1.0);
-    c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + uSkyColour * 1.1 + uGroundColour * .5), foam * .8);
+    c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + pale() * 1.7 + uGroundColour * .5), foam * .9);
     gl_FragColor = vec4(squeeze(through(c, vAt)), 1.0);
 }
 #else
 void main() {
     vec3 w = vAt + uEye;
-    bool falls = vFlow.z > .5;
-    vec2 at = falls ? vec2(abs(vFlow.x) > .5 ? w.z : w.x, -w.y - uTime * 1.6) : w.xz - (length(vFlow.xy) > .05 ? vFlow.xy * uTime * .5 : vec2(0.0));
-    vec4 t = texture2DArray(uTiles, vec3(at, falls ? uLayers.y : uLayers.x));
     vec3 dir = normalize(vAt);
-    float across = pow(1.0 - max(0.0, -dir.y), 3.0);
+    float across = pow(1.0 - max(0.0, -dir.y), 3.0), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+    if (vFlow.z > .5) {
+        float sheet = floor(vFlow.z + .001) - 1.0, high = fract(vFlow.z + .001) * 256.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, px);
+        if (white < 0.0) discard;
+        // Four shades and no more, as if it were painted.
+        white = floor(white * 3.0 + .5) / 3.0;
+        vec3 c = mix(texture2DArray(uTiles, vec3(w.xz, uLayers.x)).rgb, vec3(.93, .97, 1.0), .25 + .7 * white) * (uSkyColour * .9 + uSunColour * .45);
+        gl_FragColor = vec4(through(c, vAt), .8 + .2 * white);
+        return;
+    }
+    vec4 t = texture2DArray(uTiles, vec3(w.xz - (length(vFlow.xy) > .05 ? vFlow.xy * uTime * .5 : vec2(0.0)), uLayers.x));
     vec3 c = t.rgb * (uSkyColour * .9 + uSunColour * .45);
-    if (!falls) c = mix(c, heaven(vec3(dir.x, max(.05, -dir.y), dir.z)), .15 + .45 * across);
-    gl_FragColor = vec4(through(c, vAt), falls ? .85 : .72 + .25 * across);
+    c = mix(c, heaven(vec3(dir.x, max(.05, -dir.y), dir.z)), .15 + .45 * across);
+    // Under a fall there is foam on it.
+    float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), boil = value((floor(w.xz * 16.0) + .5) / 16.0 * 2.2 + vec2(uTime * .9, -uTime * .7));
+    if (troubled > .02 && boil < troubled * 1.1 - .15) c = vec3(.93, .97, 1.0) * (uSkyColour * .9 + uSunColour * .45);
+    gl_FragColor = vec4(through(c, vAt), .72 + .25 * across);
 }
 #endif

@@ -257,6 +257,7 @@ final class Heights extends Home {
             p.box(s * 10, F, near + 6, s * 10, F + 24, near + 6, trim);
         }
         p.box(-14, F + 23, near + 6, 14, F + 26, near + 7, trim);
+        p.box(-10, F + 12, near + 6, 10, F + 22, near + 7, stone);
         p.arch(-8, F, near + 1, 8, near + 7, 20, true, trim, true);
         p.clear(-8, F, near + 1, 8, F + 11, near + 7);
         p.box(-9, F - 1, near + 1, 9, F - 1, near + 12, Mix.of(Vox.FORGE, Vox.FORGE_TRIM));

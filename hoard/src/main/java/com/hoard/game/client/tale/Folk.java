@@ -8,6 +8,7 @@ import com.hoard.engine.cast.Roster;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Pose;
+import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.Hoard;
 import com.hoard.game.client.Eyes;
 import com.hoard.game.client.Noises;
@@ -374,6 +375,10 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.dying()) return;
         push(p);
+        if (beset(p)) {
+            Lessons.tick(p);
+            return;
+        }
         float yaw = (float) Math.toRadians(p.rotationYaw);
         double lx = -Math.sin(yaw), lz = Math.cos(yaw), best = 9;
         for (One o : HERE) {
@@ -405,6 +410,16 @@ public final class Folk implements Eyes.Prop {
             Glass.hint("{key.hoard.talk}  Talk to " + near.who.called);
             if (pressed) talk(near);
         } else Lessons.tick(p);
+    }
+
+    /** With somebody awake and this close there is one thing to do, and none of ours is it. */
+    private static boolean beset(EntityPlayerSP p) {
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            if (!e.isDead && e.knowsUs() && e.health01() > 0 && e.getDistanceToEntity(p) < 8 + e.width / 2) return true;
+        }
+        return false;
     }
 
     private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
