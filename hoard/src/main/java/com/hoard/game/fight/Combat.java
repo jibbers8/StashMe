@@ -69,6 +69,11 @@ public final class Combat {
         Weapon w = f.kit.weapon();
         float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = w.harm(m, f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
         Blow b = new Blow(f.p, harm, poise, m.shove);
+        com.hoard.rpg.Rhythm.Beat beat = com.hoard.rpg.Rhythm.of(w);
+        if (beat != null && t.hasKey("ring")) {
+            b.harm *= 1 + beat.more(t.getByte("ring"));
+            b.poise *= 1 + beat.more(t.getByte("ring"));
+        }
         b.at = vec(t, "a");
         b.way = vec(t, "w");
         b.part = t.getString("part");
@@ -118,6 +123,7 @@ public final class Combat {
             f.owed -= back;
             f.heal(back);
         }
+        if (o == Blow.Outcome.KILLED && f.kit.knows(Skill.FOLLOW)) f.ration.cut();
         if (o == Blow.Outcome.KILLED) f.magpie = true;
         else if (o != Blow.Outcome.GUARDED) {
             if (t.getFloat("up") > 0) to.throwUp(t.getFloat("up"));
@@ -294,6 +300,7 @@ public final class Combat {
             if (perfect || family == Family.SWORD && up <= Fighter.PARRY) {
                 b.critical = perfect;
                 f.parried = f.now;
+                f.ration.cut();
                 f.fill(perfect ? 20 : 10);
                 f.stamina = Math.min(100, f.stamina + 15);
                 if (perfect && f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;

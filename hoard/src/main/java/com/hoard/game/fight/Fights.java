@@ -1,5 +1,6 @@
 package com.hoard.game.fight;
 
+import com.hoard.game.Hoard;
 import com.hoard.game.hero.Hero;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.hero.Kit;
@@ -32,7 +33,10 @@ public final class Fights {
             Fighter f = Fighter.of(p);
             EntityFoe e = foe(p, t);
             Move m = Moves.of(t.getString("move"));
-            if (e != null && m != null && !f.isDying()) Combat.touched(f, e, m, t);
+            if (e == null || m == null || f.isDying()) return;
+            double now = System.nanoTime() / 1e9;
+            if (t.hasKey("n") && m.family.melee() ? f.ration.swing(e.getEntityId(), t.getInteger("n"), t.getFloat("at"), f.kit.weapon(), m, now) : f.ration.flies(e.getEntityId(), m, now)) Combat.touched(f, e, m, t);
+            else Hoard.LOG.debug("refused " + m.id);
         });
         Wire.onServer("reckon", (p, t) -> {
             Fighter f = Fighter.of(p);
@@ -86,6 +90,7 @@ public final class Fights {
             if (f.kit.held == to || f.kit.hand[to].isEmpty()) return;
             f.kit.held = to;
             f.swapped = true;
+            f.ration.cut();
             f.kit.changed();
         });
         Wire.onServer("land", (p, t) -> Combat.around(Fighter.of(p), p.posX, p.posY, p.posZ, 4, "bootnail", 8, 30, 8, null));
