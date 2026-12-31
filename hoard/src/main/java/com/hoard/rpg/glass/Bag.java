@@ -37,6 +37,9 @@ public final class Bag {
     /** Where we are and which way we face, for the map. */
     public double x, z;
     public float yaw;
+    /** What our dragon is called, and how far it has grown; 0 while there is none. */
+    public String dragon = "";
+    public int stage;
     /** Where the quest is, or null. */
     public double[] way;
     public Asks asks;

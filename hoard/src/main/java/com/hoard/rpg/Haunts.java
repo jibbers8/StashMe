@@ -143,7 +143,7 @@ public final class Haunts {
         wild("wild wolves 2", 938, 588, one("wolf", SLEEP, 0, 0), one("wolf", SLEEP, 1.6, 1), one("wolf", EAT, -2, 2), one("wolf", STAND, 3, 4).walks(3, 4, -5, 6, -4, -5));
         wild("wild boar 1", 752, 604, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
-        wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 11, 13, 23, 5));
+        wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 15, 8, 23, 5));
         wild("wild patrol 2", 770, 640, one("goblin cutter", TALK, 0, 0).with(1), one("goblin cutter", TALK, 1.4, .6).with(0), one("goblin lobber", SIT, -2, 2));
         // Two of them digging where there is nothing to dig for, and a third who has gone to look.
         wild("wild miners", 838, 704, one("goblin miner", TALK, 0, 0).with(1), one("goblin miner", TALK, 1.6, .5).with(0), one("goblin miner", STAND, 6, 5).walks(6, 5, 9, -3, 3, -4));

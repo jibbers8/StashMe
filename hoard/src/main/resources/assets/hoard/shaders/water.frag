@@ -183,7 +183,7 @@ void main() {
     vec3 off = reflect(dir, n) - uSunSeen * dot(reflect(dir, n), uSunSeen);
     float r2 = dot(off.xz, off.xz) * .8 + off.y * off.y * .25, wide = .0065 + s.z * 1.5;
     float path = exp(-r2 / wide) * .0065 / wide * step(0.0, dot(reflect(dir, n), uSunSeen));
-    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0) * (1.0 - uOther);
+    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0) * (1.0 - uOther) * (.2 + .8 * uOutside);
     glance = mix(glance, max(glance, .88), uOther);
     vec3 c = mix(below, in1, glance * smoothstep(-.02, .12, thick));
     c += lamps(vAt, vec3(0, 1, 0)) * .02;

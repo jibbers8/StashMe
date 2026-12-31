@@ -7,6 +7,7 @@ import com.hoard.engine.glass.Keys;
 import com.hoard.engine.glass.Letters;
 import com.hoard.engine.glass.Marks;
 import com.hoard.engine.glass.Sheets;
+import com.hoard.engine.glass.Sketches;
 import com.hoard.engine.land.Places;
 import com.hoard.rpg.Armour;
 import com.hoard.rpg.Charm;
@@ -445,6 +446,15 @@ public final class PackBoard extends Board {
             else if (over) c.pic(Marks.of("done"), x - 1, at + each / 2 - 4);
             Letters.PLAIN.draw(c, q.name, x + 11 + Math.round(m * 2), at + each / 2 - 4, over ? Inks.INK_FAINT : q.main ? Inks.INK : Inks.INK_SOFT);
             at += each;
+        }
+        // In the margin, if there is any left: ours, drawn from life.
+        Sketches.Sketch d = bag.stage > 0 ? Sketches.of("dragon " + bag.stage) : null;
+        if (d != null && y + ph - at > 72) {
+            int foot = y + ph - 2;
+            List<String> words = Letters.PLAIN.wrap(d.words, half() - 46);
+            c.big(d.pic, x + 2, foot - 30, 2, -1);
+            Letters.PLAIN.draw(c, bag.dragon, x + 42, foot - 19 - words.size() * 5, Inks.WAX);
+            for (int i = 0; i < words.size(); i++) Letters.PLAIN.draw(c, words.get(i), x + 42, foot - 8 - words.size() * 5 + i * 11, Inks.INK_FAINT);
         }
         String show = hovering("q:");
         Quests.Quest q = Quests.has(show == null ? read : show) ? Quests.of(show == null ? read : show) : null;

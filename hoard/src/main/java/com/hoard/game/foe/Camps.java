@@ -168,6 +168,9 @@ public final class Camps {
                     r[k * 3] = mx + o.walks[k * 2];
                     r[k * 3 + 2] = mz + o.walks[k * 2 + 1];
                     r[k * 3 + 1] = open ? ground((int) Math.floor(r[k * 3]), (int) Math.floor(r[k * 3 + 2])) : y;
+                    // Wherever the land has moved to since, they walk on it and not in it. No room there at all, and they stay where they are.
+                    double[] to = room(w, r[k * 3], r[k * 3 + 1], r[k * 3 + 2], f);
+                    System.arraycopy(to == null ? at : to, 0, r, k * 3, 3);
                 }
                 f.mind.round = r;
             }

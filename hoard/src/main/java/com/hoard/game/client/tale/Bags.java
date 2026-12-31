@@ -78,6 +78,8 @@ public final class Bags {
         BAG.skills.clear();
         BAG.skills.addAll(k.skills);
         BAG.points = k.points;
+        BAG.dragon = Ours.dragon;
+        BAG.stage = Ours.stage;
         BAG.ends = k.ends;
         BAG.flasks = k.flasks;
         BAG.flasksMost = k.flasksMost;

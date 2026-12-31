@@ -43,7 +43,7 @@ public final class Bees extends Swarm {
             turn(p, each[i], wave(t * .6) * 8, 0, wave(t * 1.3) * 12);
         }
         move(p, each[i], x + .4f * wave(t * 2.9), y + .5f * wave(t * 3.7), z + .4f * wave(t * 3.1));
-        scale(p, each[i], .75f);
+        scale(p, each[i], .5f);
         float w = 20 + 34 * wave(m.time * 17 + i * .3f);
         turn(p, right[i], 0, -14, w);
         turn(p, left[i], 0, 14, -w);
