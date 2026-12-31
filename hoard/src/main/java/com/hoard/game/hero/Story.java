@@ -123,7 +123,7 @@ public final class Story implements Tale.Hands {
 
         @SubscribeEvent
         public void out(PlayerEvent.PlayerLoggedOutEvent e) {
-            ALL.clear();
+            ALL.remove(e.player.getName());
         }
     }
 
