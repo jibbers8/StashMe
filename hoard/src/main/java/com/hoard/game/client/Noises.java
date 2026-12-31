@@ -151,6 +151,17 @@ public final class Noises {
         s.since = now;
         PLAYING.add(s);
         h.playSound(s);
+        room(s.name.startsWith("near.") ? s.name.substring(5) : s.name);
+    }
+
+    /** Music and air make way: a hair for a cut, a breath for a parry, and before a reckoning there is nothing at all. */
+    private static void room(String n) {
+        if (n.equals("reckoning.start")) Music.duck(.62, 0);
+        else if (n.equals("parry.perfect") || n.equals("break")) Music.duck(.32, .25);
+        else if (n.equals("parry")) Music.duck(.15, .4);
+        else if (n.equals("reckoning.end") || n.equals("kill") || n.equals("hit.critical")) Music.dip(.4f);
+        else if (n.endsWith(".heavy") || n.equals("hurt") || n.endsWith(".roar")) Music.dip(.55f);
+        else if (n.startsWith("hit.") || n.equals("guard")) Music.dip(.8f);
     }
 
     private static final class One extends PositionedSound {
