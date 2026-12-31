@@ -242,10 +242,75 @@ public final class Renderer {
     private void mood(Shader s, Stage t) {
         Stage.Mood m = t.mood;
         s.set("uShaftWay", way[0], way[1], way[2], m.shaft).set("uBankHigh", m.mistHigh, 6 * m.mist / Math.max(1, m.mistWide)).set("uPassing", (float) (m.shadowX - t.x), (float) (m.shadowZ - t.z), m.shadowWide, m.shadow).set("uGustMuch", m.gust)
-                .set("uWindow", (float) (m.windowX - t.x), (float) (m.windowY - t.y), (float) (m.windowZ - t.z), m.window).set("uAirTime", t.time % 6283).set("uOutside", air.outside);
+                .set("uWindow", (float) (panes[0] - t.x), (float) (panes[1] - t.y), (float) (panes[2] - t.z), panes[3] > 0 ? m.window : 0).set("uAirTime", t.time % 6283).set("uOutside", air.outside);
+        if (m.window > 0) s.set("uPanes", (float) panes[3], (float) panes[4], (float) panes[5], (float) panes[6]);
         if (m.shaft > 0) s.set("uShaft", (float) (m.shaftX - t.x), (float) (m.shaftY - t.y), (float) (m.shaftZ - t.z), m.shaftWide).set("uShaftLight", shaftLight);
         if (m.mist > 0) s.set("uBank", (float) (m.mistX - t.x), (float) (m.mistY - t.y), (float) (m.mistZ - t.z), m.mistWide).set("uPale", pale);
         if (m.gust > 0) s.set("uGust", (float) (m.gustX - t.x), (float) (m.gustZ - t.z), m.gustEast, m.gustSouth);
+    }
+
+    /** The lit window: its middle, half its size (0 if there is no glass there), the tile of lit glass and the way out into the open. */
+    private final double[] panes = new double[9];
+    private double paneX, paneY = -1, paneZ;
+
+    /** All the glass that belongs to the pane somebody named, or to the nearest one within two blocks. */
+    private void window(Stage.Mood m) {
+        if (m.windowX == paneX && m.windowY == paneY && m.windowZ == paneZ) return;
+        paneX = m.windowX;
+        paneY = m.windowY;
+        paneZ = m.windowZ;
+        java.util.Arrays.fill(panes, 0);
+        panes[0] = paneX;
+        panes[1] = paneY;
+        panes[2] = paneZ;
+        int x = (int) Math.floor(paneX), y = (int) Math.floor(paneY), z = (int) Math.floor(paneZ), near = 99, bx = 0, by = 0, bz = 0;
+        for (int i = -2; i < 3; i++) for (int j = -2; j < 3; j++) for (int k = -2; k < 3; k++) {
+            int d = i * i + j * j + k * k;
+            if (d < near && glass(x + i, y + j, z + k)) {
+                near = d;
+                bx = x + i;
+                by = y + j;
+                bz = z + k;
+            }
+        }
+        if (near == 99) return;
+        // Along the wall it is in, and up.
+        boolean east = glass(bx + 1, by, bz) || glass(bx - 1, by, bz) || !glass(bx, by, bz + 1) && !glass(bx, by, bz - 1) && open(bx, by, bz - 1) + open(bx, by, bz + 1) > open(bx - 1, by, bz) + open(bx + 1, by, bz);
+        int u = east ? 1 : 0, w = 1 - u, a0 = 0, a1 = 0, y0 = by, y1 = by;
+        while (a1 < 3 && glass(bx + u * (a1 + 1), by, bz + w * (a1 + 1))) a1++;
+        while (a0 > -3 && glass(bx + u * (a0 - 1), by, bz + w * (a0 - 1))) a0--;
+        while (y1 < by + 4 && glass(bx, y1 + 1, bz)) y1++;
+        while (y0 > by - 4 && glass(bx, y0 - 1, bz)) y0--;
+        panes[0] = bx + .5 + u * (a0 + a1) / 2.0;
+        panes[1] = (y0 + y1 + 1) / 2.0;
+        panes[2] = bz + .5 + w * (a0 + a1) / 2.0;
+        panes[3] = .5 + u * (a1 - a0) / 2.0;
+        panes[4] = (y1 - y0 + 1) / 2.0;
+        panes[5] = .5 + w * (a1 - a0) / 2.0;
+        panes[6] = tiles.layer(Vox.PANE_LIT.ordinal(), 2, false, bx, by, bz) & 4095;
+        // The side with more sky over it is outside.
+        int out = 0;
+        for (int side = -1; side < 2; side += 2) {
+            int free = 0;
+            for (int d = 1; d < 6 && open(bx + w * side * d, by, bz + u * side * d) > 0; d++) {
+                int up = by;
+                while (up < by + 24 && open(bx + w * side * d, up, bz + u * side * d) > 0) up++;
+                free += up - by;
+            }
+            out += side * free;
+        }
+        panes[7] = w * Math.signum(out) * 1.2;
+        panes[8] = u * Math.signum(out) * 1.2;
+    }
+
+    private boolean glass(int x, int y, int z) {
+        if (y < 0 || y > 255) return false;
+        Vox v = Vox.of(land.cell(x, y, z));
+        return v == Vox.PANE_DARK || v == Vox.PANE_LIT;
+    }
+
+    private int open(int x, int y, int z) {
+        return y >= 0 && y < 256 && Vox.of(land.cell(x, y, z)) == Vox.AIR ? 1 : 0;
     }
 
     private final float[] way = new float[3], shaftLight = new float[3], pale = new float[3];
@@ -361,9 +426,10 @@ public final class Renderer {
         }
         shaft();
         if (s.mood.window > 0) {
-            Stage.Mood m = s.mood;
-            s.lamps.add(new Stage.Lamp(m.windowX, m.windowY, m.windowZ, 1.1f * m.window, .75f * m.window, .35f * m.window, 6));
-            s.motes.add(new Stage.Mote("glow", m.windowX, m.windowY, m.windowZ, 3.2f, 0, 1, .66f, .3f, .4f * m.window, 1.4f));
+            window(s.mood);
+            float k = s.mood.window * (.93f + .07f * (float) (Math.sin(s.time * 7) * Math.sin(s.time * 3.1)));
+            s.lamps.add(new Stage.Lamp(panes[0] + panes[7], panes[1], panes[2] + panes[8], 1.1f * k, .75f * k, .35f * k, 7));
+            s.motes.add(new Stage.Mote("glow", panes[0] + panes[7] * .5, panes[1], panes[2] + panes[8] * .5, 3.2f, 0, 1, .55f, .22f, .14f * k, 1.4f));
         }
         lamps(s);
 
