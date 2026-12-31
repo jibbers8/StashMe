@@ -22,6 +22,14 @@ public final class Crowd {
         return 1 + .3f * more(friends);
     }
 
+    /**
+     * How little one of us is worth going for, for somebody who can choose: the least of these is the one. Near counts most, then who has
+     * just hurt it, then who has nobody on him yet; and it does not change its mind for the sake of a step.
+     */
+    public static double pull(double blocks, boolean hurtIt, int onHim, boolean already) {
+        return blocks - (hurtIt ? 4 : 0) + onHim * 2.5 - (already ? 3 : 0);
+    }
+
     /** How many may come in at once, when that many would against one alone. */
     public static int attackers(int alone, int friends) {
         return alone + more(friends);
