@@ -509,7 +509,7 @@ public final class Hud {
 
     private final List<Find> finds = new ArrayList<Find>();
 
-    /** Something that is not just picked up but found: shown large, one at a time, with what it does. */
+    /** Something that is not just picked up but found: shown large, one at a time, with what it does. What stands before a bar in that is how to use it, and large. */
     public void found(String icon, String name, String says, String kind) {
         Find f = new Find();
         f.icon = icon;
@@ -524,7 +524,7 @@ public final class Hud {
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
         if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
-        float life = 3.5f;
+        float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
         if (now.fight && f.age < life - .3f) f.age = life - .3f;
         f.age += step;
         if (f.age > life) {
@@ -534,10 +534,13 @@ public final class Hud {
         int text = Math.min(190, w / 2 - 80), tall = 0;
         Letters head = Letters.QUILL.width(f.name) > text ? Letters.PLAIN : Letters.QUILL;
         // On a very narrow glass the name has to do; the rest is in the pack.
-        List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(f.says, text);
+        int bar = f.says.indexOf('|');
+        List<String> how = bar < 0 ? new ArrayList<String>() : (text < 110 ? Letters.PLAIN : Letters.QUILL).wrap(f.says.substring(0, bar), text);
+        List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(bar < 0 ? f.says : first(f.says.substring(bar + 1)), text);
         int len = Math.max(head.width(f.name), Letters.PLAIN.width(f.kind));
+        for (String s : how) len = Math.max(len, (text < 110 ? Letters.PLAIN : Letters.QUILL).width(s));
         for (String s : says) len = Math.max(len, Letters.PLAIN.width(s));
-        tall = 30 + says.size() * 11;
+        tall = 30 + says.size() * 11 + how.size() * 15 + (how.isEmpty() ? 0 : 3);
         float in = ease(f.age * 2.6f), a = Math.min(in, (life - f.age) * 2.5f);
         int wide = 46 + len + 12, x = Math.max(w / 2 + 12, w - wide - 14), y = Math.min(h / 2 - 20, h - 104 - Math.max(44, tall) - 20 * Math.min(3, notes.size()));
         y = Math.max(44, y);
@@ -554,8 +557,23 @@ public final class Hud {
         }
         Letters.PLAIN.rimmed(c, f.kind, x + 46, y, Inks.FLAME_DEEP);
         head.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
-        for (int i = 0; i < says.size(); i++) Letters.PLAIN.rimmed(c, says.get(i), x + 46, y + 28 + i * 11, Inks.DIM);
+        int at = y + 28;
+        // How it is used, in as many words as there is time for, before anything else about it.
+        for (String s : how) {
+            (text < 110 ? Letters.PLAIN : Letters.QUILL).rimmed(c, s, x + 46, at, Inks.FLAME);
+            at += 15;
+        }
+        if (!how.isEmpty()) at += 3;
+        for (String s : says) {
+            Letters.PLAIN.rimmed(c, s, x + 46, at, Inks.DIM);
+            at += 11;
+        }
         c.pop();
+    }
+
+    private static String first(String s) {
+        int stop = s.indexOf(". ");
+        return stop < 0 ? s : s.substring(0, stop + 1);
     }
 
     private static final String[] FELL = {"That was the wrong end of it.", "It had looked slower from further off.", "Nobody saw. That is something.", "The ground here is softer than it looks. Slightly.", "Again, then.",
