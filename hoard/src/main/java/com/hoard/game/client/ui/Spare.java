@@ -32,7 +32,7 @@ public final class Spare {
     private static final int HELD_UP = Integer.getInteger("hoard.slow", 0);
     private static final boolean TRIED = System.getProperty("hoard.net") != null;
     private static int texture;
-    private static boolean kept;
+    private static boolean kept, halves;
 
     private Spare() {
     }
@@ -142,17 +142,18 @@ public final class Spare {
 
     // ---- the picture that stands still
 
-    /** Lays down the picture that was kept, if things have come to that, and says whether it did. */
-    static boolean still() {
-        if (level < 2 || !kept) return false;
+    /** Lays down the picture that was kept, if things have come to that, and says whether it did. The two looks side by side are only for the page that asks. */
+    static boolean still(boolean both) {
+        if (level < 2 || !kept || halves != both) return false;
         Minecraft mc = Minecraft.getMinecraft();
         Halves.lay(texture, 0, mc.displayWidth, mc.displayHeight);
         return true;
     }
 
     /** What has just been drawn is what will be seen from now on. */
-    static void keep() {
+    static void keep(boolean both) {
         if (level < 2) return;
+        halves = both;
         Minecraft mc = Minecraft.getMinecraft();
         if (texture == 0) texture = GL11.glGenTextures();
         GlStateManager.bindTexture(texture);
