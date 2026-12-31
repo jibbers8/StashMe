@@ -1,5 +1,8 @@
 package com.hoard.engine.land;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Makes the whole country, in order: the ground, then what people built on it, then what grew over that. */
 public final class Country {
     public final Volume v = new Volume();
@@ -57,8 +60,8 @@ public final class Country {
         stones.lay(x0, z0, x1, z1);
         Woods woods = new Woods(this, stones);
         woods.plant(x0, z0, x1, z1);
-        fill(x0, z0, x1, z1);
         new Plants(this, woods).grow(x0, z0, x1, z1);
+        fill(x0, z0, x1, z1);
         return this;
     }
 
@@ -70,27 +73,40 @@ public final class Country {
                 if (wet == 0 || v.vox(x, wet, z) != Vox.WATER) continue;
                 for (int k = 0; k < 4; k++) {
                     int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                    if (terrain.wet(nx, nz) != 0 || claimed(nx, nz)) continue;
+                    if (claimed(nx, nz)) continue;
                     for (int y = wet; y > wet - 8 && v.cell(nx, y, nz) == 0; y--) v.set(nx, y, nz, y == wet && terrain.kind(nx, nz) == Terrain.SALLOWS ? Vox.SEDGE : Vox.MUD);
                 }
             }
     }
 
-    /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled. */
+    /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled, a block at a time. */
     private void fill(int x0, int z0, int x1, int z1) {
-        int[] feet = new int[Land.SIZE * Land.SIZE];
-        for (int z = 0; z < Land.SIZE; z++)
-            for (int x = 0; x < Land.SIZE; x++) {
-                int y = terrain.top(x, z);
-                if (x >= x0 && z >= z0 && x <= x1 && z <= z1) while (y < Land.HEIGHT - 2 && v.vox(x, y + 1, z).look == Vox.Look.SOLID) y++;
-                feet[z * Land.SIZE + x] = Math.max(y, Math.max(terrain.wet(x, z) - 1, roads.deck[z * Land.SIZE + x] & 255));
+        final Afoot foot = new Afoot(v);
+        for (int again = 0; again < 6; again++) {
+            java.util.Set<Integer> holes = new java.util.TreeSet<Integer>(java.util.stream.IntStream.rangeClosed(z0, z1).parallel().mapToObj(z -> {
+                List<Integer> l = new ArrayList<Integer>();
+                for (int x = x0; x <= x1; x++) {
+                    if (claimed(x, z)) continue;
+                    int top = terrain.top(x, z);
+                    for (int y = top + 1; y < top + 9; y++) {
+                        if (foot.stand(x, y, z) < 0) continue;
+                        int ways = 0;
+                        for (int k = 0; k < 4; k++) if (foot.go(x, y, z, k) >= 0) ways++;
+                        int[] hole = ways > 2 ? null : foot.hole(x, y, z);
+                        if (hole != null) for (int h : hole) l.add(h);
+                    }
+                }
+                return l;
+            }).flatMap(List::stream).collect(java.util.stream.Collectors.toList()));
+            if (holes.isEmpty()) return;
+            for (int h : holes) {
+                int x = h % Land.SIZE, z = h / Land.SIZE % Land.SIZE, y = h / Land.SIZE / Land.SIZE;
+                if (claimed(x, z)) continue;
+                Vox under = v.vox(x, terrain.top(x, z), z), over = v.vox(x, y + 1, z);
+                v.set(x, y, z, under.look == Vox.Look.SOLID ? under : Vox.DIRT);
+                if (over.look == Vox.Look.PLANT || over.look == Vox.Look.CLING) v.set(x, y + 1, z, 0);
             }
-        Terrain.open(feet, i -> {
-            int x = i % Land.SIZE, z = i / Land.SIZE;
-            if (claimed(x, z) || x < x0 || z < z0 || x > x1 || z > z1) return;
-            Vox with = v.vox(x, terrain.top(x, z), z);
-            for (int y = feet[i]; y > 0 && (v.cell(x, y, z) == 0 || v.vox(x, y, z).look != Vox.Look.SOLID); y--) v.set(x, y, z, with);
-        });
+        }
     }
 
     /** Nothing in the way of growing here: no road, no water, no house, no cliff. */

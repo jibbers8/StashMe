@@ -2,7 +2,6 @@ package com.hoard.game.client.ui;
 
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
-import com.hoard.engine.glass.SettingsBoard;
 import com.hoard.game.client.Noises;
 
 import net.minecraft.client.Minecraft;
@@ -57,7 +56,7 @@ public class Show extends GuiScreen implements Board.Host {
         float step = last == 0 ? 0 : (t - last) / 1e9f;
         last = t;
         behind(Glass.steady(step));
-        if (board instanceof SettingsBoard && ((SettingsBoard) board).comparing() && stage() != null) Halves.draw(stage());
+        if (board.halves() && stage() != null) Halves.draw(stage());
         Window w = Window.GLASS.begin();
         try {
             board.frame(w, x(), y(), Glass.steady(step));

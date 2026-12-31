@@ -120,10 +120,10 @@ public final class Hands {
                 // Further and further back the longer we hold on, and once it is all there the arm shakes with it.
                 float k = f.drawn(), k2 = smooth(k), full = Math.max(0, Math.min(1, (f.draw - .56f) * 9)), great = family == Family.GREAT ? 1.5f : 1;
                 float shiver = (.0015f * k + .0075f * full) * great;
-                right.x += (float) Math.sin(breath * 83) * shiver + .10f * k2;
-                right.y += (float) Math.sin(breath * 67) * shiver + (family == Family.GREAT ? .16f : .09f) * k2;
-                right.z += .16f * k2;
-                right.az += 26 * k2 + (float) Math.sin(breath * 71) * 130 * shiver;
+                right.x += (float) Math.sin(breath * 83) * shiver + .03f * k2;
+                right.y += (float) Math.sin(breath * 67) * shiver + (family == Family.GREAT ? .08f : .07f) * k2;
+                right.z += .09f * k2;
+                right.az += 15 * k2 + (float) Math.sin(breath * 71) * 130 * shiver;
                 right.el += 16 * k2;
                 if (family == Family.KNIVES) {
                     left.x -= .08f * k2;
