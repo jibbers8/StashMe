@@ -30,6 +30,12 @@ abstract class Aside extends Play {
         return m == null ? 1e9 : Math.sqrt((p.posX - m.x) * (p.posX - m.x) + (p.posY - m.y) * (p.posY - m.y) + (p.posZ - m.z) * (p.posZ - m.z));
     }
 
+    /** How far off it is, or the nearest part of it. */
+    double away(EntityPlayerSP p) {
+        Places.Place m = spot(mark);
+        return Math.hypot(m.x - p.posX, m.z - p.posZ);
+    }
+
     /** Everything that has to be there is there. */
     boolean built() {
         return spot(mark) != null;

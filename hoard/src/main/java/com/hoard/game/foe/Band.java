@@ -143,7 +143,7 @@ final class Band {
 
     /** Whether a blow that takes this many ticks to come down leaves us time to answer the one before it. If it does, it is reckoned in. */
     boolean room(int ticks) {
-        int now = clock + ticks, apart = drummed() ? 8 : 11 - nerve;
+        int now = clock + ticks, apart = drummed() ? 7 : 10 - nerve;
         if (now < falls + apart && now > falls - apart) return false;
         falls = Math.max(falls, now);
         return true;
