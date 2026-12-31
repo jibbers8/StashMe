@@ -169,6 +169,11 @@ public final class Foe {
         return ALL.values();
     }
 
+    /** Big or grand enough that its end is a scene of its own. Everybody else just falls. */
+    public boolean grand() {
+        return weight >= 4;
+    }
+
     private static Foe add(String id, String name, Way way, double health, double poise, int weight) {
         Foe f = new Foe(id, name, way);
         f.health = (float) health;

@@ -161,6 +161,7 @@ final class Spells {
             double a = Fx.R.nextDouble() * 6.283, r = .3 + Fx.R.nextDouble() * .25, u = Fx.spread(.3);
             Fx.mote("spark").at(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 6 + p.motionX * 20, -u * 6, -Math.sin(a) * r * 6 + p.motionZ * 20).size(.05, -.1).colour(c).glow(2, 1).life(.16);
         }
+        if (spell == Spell.LANCE && Fx.R.nextFloat() < dt * 70) Fx.mote("fire_0").film(Fx.FIRE).at(h[0] + Fx.spread(.07), h[1] + .03, h[2] + Fx.spread(.07)).going(p.motionX * 20 + Fx.spread(.3), .7 + Fx.R.nextDouble() * .7, p.motionZ * 20 + Fx.spread(.3)).size(.12 + .16 * k * grown, -.35).glow(1.5, 1).life(.2 + Fx.R.nextDouble() * .12);
         if (t < spell.windup) return;
         boolean held = Fight.I.knows(Skill.HELD) && Keys.down(Keys.SPELLS[slot]);
         if (held) {
@@ -382,8 +383,22 @@ final class Spells {
         Flights.aim(70, .25, to);
         double dx = to[0] - at[0], dy = to[1] - at[1], dz = to[2] - at[2], l = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
         final double wx = dx / l, wy = dy / l, wz = dz / l;
+        // Two ways across it, for what winds round it.
+        double flat = Math.max(.05, Math.sqrt(wx * wx + wz * wz));
+        final double rx = -wz / flat, rz = wx / flat, ux = -wy * rz, uy = wx * rz * -1 + wz * rx, uz = wy * rx;
+        // It kicks as it goes.
+        Feel.punch = Math.max(Feel.punch, .22f + .1f * much);
+        Feel.nudge(0, 0, .09f);
+        Feel.rattle(.16f * much);
+        Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + wx * .35, at[1] + wy * .35, at[2] + wz * .35).turn(Fx.R.nextInt(4) * 90, 0).size(.35, 2.2).glow(1.6, .95).life(.16).fade(.3);
+        Fx.lamp(at[0], at[1], at[2], 0xFF8A30, 4 * much, 13, .28);
+        for (int i = 0; i < 18; i++) {
+            double k = 5 + Fx.R.nextDouble() * 12;
+            Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * k + Fx.spread(3), wy * k + Fx.spread(3) + .6, wz * k + Fx.spread(3)).size(.07, -.08).air(9, 2.4).colour(i % 3 == 0 ? 0xFFF0B0 : 0xFFA030).glow(2, 1).life(.25 + Fx.R.nextDouble() * .3);
+        }
         add(new Live() {
             int left = much > 1.6f ? 3 : 1;
+            double gone, scorched;
 
             @Override
             boolean run(Stage s, float dt) {
@@ -403,52 +418,126 @@ final class Spells {
                     double[] h = {q.x, q.y, q.z};
                     touch(Spell.LANCE, e, h, q.part, wx, wy, wz, much, 1);
                     Fx.hit(q.x, q.y, q.z, wx, wy, wz, e.kind.made, 1, q.part.toLowerCase(java.util.Locale.ROOT).contains("head"));
-                    burst(h, wx, wy, wz, .7f * much);
-                    Fx.arc(from, h, .14 * much, 0, 0xFF7A24, 1.6, .2);
-                    Feel.stop(.05f);
-                    Feel.rattle(.3f);
+                    trail(a, h);
+                    burst(h, wx, wy, wz, much);
+                    Feel.stop(.07f);
                     if (--left <= 0) return false;
                 }
                 System.arraycopy(b, 0, at, 0, 3);
+                trail(a, b);
                 if (wall != null) {
                     burst(at, -wx * .3, .4, -wz * .3, much);
-                    Fx.arc(from, at.clone(), .14 * much, 0, 0xFF7A24, 1.6, .2);
-                    Fx.splinter(wall, 10, false);
-                    Fx.mark("scorch", at[0], at[1], at[2], 1.7 * much, 0, Fx.R.nextInt(4) * 90, 0x140C08, .85, .8, 12);
+                    Fx.splinter(wall, 18, false);
                     if (tinder(at)) fire(at[0], at[1], at[2], 2.2f * much);
                     return false;
                 }
-                double long_ = Math.min(3.4 * much, age * 44);
-                double[] line = new double[15];
-                float[] w = new float[5], al = {0, .5f, .85f, 1, 1}, thin = new float[5];
-                for (int i = 0; i < 5; i++) {
-                    double k = (1 - i / 4.0) * long_;
-                    line[i * 3] = at[0] - wx * k;
-                    line[i * 3 + 1] = at[1] - wy * k;
-                    line[i * 3 + 2] = at[2] - wz * k;
-                    w[i] = (i == 4 ? .05f : .16f + .05f * i) * much;
-                    thin[i] = w[i] * .4f;
+                // A white heart, fire about it, and dark red outside that.
+                double length = Math.min(5.5 * much, gone);
+                int n = 9;
+                double[] line = new double[n * 3], one = new double[n * 3], two = new double[n * 3];
+                float[] skin = new float[n], body = new float[n], heart = new float[n], string = new float[n], al = new float[n], faint = new float[n];
+                for (int i = 0; i < n; i++) {
+                    double k = i / (n - 1.0), back = (1 - k) * length, x = at[0] - wx * back, y = at[1] - wy * back, z = at[2] - wz * back;
+                    line[i * 3] = x;
+                    line[i * 3 + 1] = y;
+                    line[i * 3 + 2] = z;
+                    double turn = (gone - back) * 1.9, wide = .34 * much * Math.sin(Math.PI * Math.min(1, .12 + k * .86)), c = Math.cos(turn) * wide, q = Math.sin(turn) * wide;
+                    for (int j = 0; j < 2; j++) {
+                        double[] o = j == 0 ? one : two;
+                        double sign = j == 0 ? 1 : -1;
+                        o[i * 3] = x + (rx * c + ux * q) * sign;
+                        o[i * 3 + 1] = y + uy * q * sign;
+                        o[i * 3 + 2] = z + (rz * c + uz * q) * sign;
+                    }
+                    // Narrow behind, full near the head, and a point.
+                    float fat = (float) (i == n - 1 ? .08 : Math.pow(k, .8) * (k > .8 ? .8 : 1));
+                    // By our own hand it is a thread, or there would be nothing else to see.
+                    fat *= (float) Math.min(1, .15 + Math.max(0, gone - back) / 5);
+                    skin[i] = .82f * fat * much;
+                    body[i] = .46f * fat * much;
+                    heart[i] = .2f * fat * much;
+                    string[i] = .09f * fat * much + .01f;
+                    al[i] = (float) Math.min(1, k * 1.8);
+                    faint[i] = al[i] * .5f;
                 }
-                s.ribbons.add(new Stage.Ribbon(line, w, al, 1, .5f, .16f, 2.4f));
-                s.ribbons.add(new Stage.Ribbon(line, thin, al, 1, .95f, .75f, 3));
-                s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], .9f * much, 0, 1, .6f, .25f, .8f, 2));
-                light(s, at, 0xFF9A38, 2.4f * much, 11);
-                for (double k = 0; k < far; k += .35) {
-                    Fx.mote("flame").at(a[0] + wx * k + Fx.spread(.12), a[1] + wy * k + Fx.spread(.12), a[2] + wz * k + Fx.spread(.12)).going(Fx.spread(.7), .4 + Fx.R.nextDouble() * .8, Fx.spread(.7)).size(.22 * much, -.6).colour(Fx.R.nextInt(3) == 0 ? 0xFFE080 : 0xFF7A24).glow(2.2, 1).life(.2 + Fx.R.nextDouble() * .2);
-                    if (Fx.R.nextInt(3) == 0) Fx.mote("ember").at(a[0] + wx * k, a[1] + wy * k, a[2] + wz * k).going(Fx.spread(1.2), Fx.spread(1), Fx.spread(1.2)).size(.08, -.05).air(3, .6).colour(0xFFB040).glow(2, 1).life(.5 + Fx.R.nextDouble() * .4);
+                s.ribbons.add(new Stage.Ribbon(line, skin, faint, .82f, .2f, .07f, 1.5f));
+                s.ribbons.add(new Stage.Ribbon(line, body, al, 1, .5f, .13f, 2));
+                s.ribbons.add(new Stage.Ribbon(line, heart, al, 1, .95f, .74f, 2.8f));
+                s.ribbons.add(new Stage.Ribbon(one, string, al, 1, .74f, .28f, 2.2f));
+                s.ribbons.add(new Stage.Ribbon(two, string, al, 1, .42f, .12f, 2.2f));
+                float near = (float) Math.min(1, .2 + gone / 6);
+                s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], 2.1f * much * near, 0, 1, .55f, .2f, .7f, 1.6f));
+                s.motes.add(new Stage.Mote("blast_1", at[0] - wx * .2, at[1] - wy * .2, at[2] - wz * .2, 1.15f * much * near, (float) (gone * 70), 1, 1, 1, 1, 1.6f));
+                light(s, at, 0xFF8A30, 3.8f * much, 15);
+                return age < 1.6f;
+            }
+
+            /** What it leaves in the air, and what it does to the ground it goes low over. */
+            private void trail(double[] a, double[] b) {
+                double x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], far = Math.sqrt(x * x + y * y + z * z);
+                for (double k = 0; k < far; k += .28) {
+                    double d = gone + k, near = Math.min(1, d / 6);
+                    if (d < 1.2) continue;
+                    double px = a[0] + wx * k, py = a[1] + wy * k, pz = a[2] + wz * k;
+                    int i = Fx.R.nextInt(6);
+                    Fx.mote("fire_" + (i & 3)).at(px + Fx.spread(.2), py + Fx.spread(.2), pz + Fx.spread(.2)).going(wx * 3 + Fx.spread(.9), wy * 3 + .5 + Fx.R.nextDouble(), wz * 3 + Fx.spread(.9)).turn(Fx.spread(24), 0).size((.3 + Fx.R.nextDouble() * .34) * near * much, -.7).air(0, 3).glow(1.35, .95).life(.22 + Fx.R.nextDouble() * .3);
+                    if (i == 0) Fx.mote("ember").at(px, py, pz).going(Fx.spread(1.6), Fx.spread(1.4) + .5, Fx.spread(1.6)).size(.08, -.04).air(3, .6).colour(0xFFB040).glow(2.2, 1).life(.5 + Fx.R.nextDouble() * .6);
+                    if (i == 1) Fx.mote("smoke_" + Fx.R.nextInt(3)).at(px, py, pz).going(Fx.spread(.4), .5 + Fx.R.nextDouble() * .5, Fx.spread(.4)).size(.3 * near, .7).colour(0x3A2C30).glow(.1, .5).life(.6 + Fx.R.nextDouble() * .5).later(.12);
+                    if (d - scorched > 1.3) {
+                        scorched = d;
+                        double g = Fx.ground(px, py, pz, 3);
+                        if (py - g < 1.9 && py > g) {
+                            Fx.mark("scorch", px, g, pz, .8 * much, 0, Fx.R.nextInt(4) * 90, 0x140C08, .6, .8, 7);
+                            for (int q = 0; q < 2; q++) Fx.mote("fire_" + Fx.R.nextInt(4)).at(px + Fx.spread(.35), g + .16, pz + Fx.spread(.35)).going(0, .5, 0).size(.34, -.4).glow(1.3, 1).life(.3 + Fx.R.nextDouble() * .4).later(.05 * q);
+                        }
+                    }
                 }
-                return age < 1.3f;
+                gone += far;
             }
         });
     }
 
-    private static void burst(double[] at, double wx, double wy, double wz, float much) {
-        Fx.lamp(at[0], at[1], at[2], 0xFF9A40, 3 * much, 10, .35);
-        Fx.mote("glow").at(at[0], at[1], at[2]).size(1.2 * much, 9).colour(0xFFB050).glow(2.6, 1).life(.11);
-        Fx.mote("ring").at(at[0], at[1], at[2]).size(.3, 9 * much).colour(0xFFC060).glow(2, .8).life(.18);
-        for (int i = 0; i < 26 * much; i++) Fx.mote(i % 3 == 0 ? "ember" : "flame").at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(5), wy * 4 + 1 + Fx.spread(4), wz * 4 + Fx.spread(5)).size(i % 3 == 0 ? .1 : .42, i % 3 == 0 ? -.05 : -.8).air(i % 3 == 0 ? 12 : -2, 3).colour(i % 4 == 0 ? 0xFFE890 : 0xFF7A24).glow(2.4, 1).life(.25 + Fx.R.nextDouble() * .4);
-        for (int i = 0; i < 6 * much; i++) Fx.mote("smoke_" + i % 3).at(at[0], at[1], at[2]).going(Fx.spread(1.6), 1 + Fx.R.nextDouble() * 1.5, Fx.spread(1.6)).size(.4, .9).air(-.4, 2).colour(0x40343A).glow(0, .55).life(.8).fade(.8);
+    private static void burst(final double[] where, double wx, double wy, double wz, final float much) {
+        final double[] at = where.clone();
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        double off = Math.sqrt(p.getDistanceSq(at[0], at[1] - p.getEyeHeight(), at[2]));
+        // Right in front of us it would hide whoever it hit.
+        float big = much * (float) Math.max(.42, Math.min(1, off / 7));
+        Feel.rattle((float) Math.min(.6, 3.4 * much / (3 + off)));
+        Feel.punch = Math.max(Feel.punch, (float) Math.min(.4, 2.4 * much / (4 + off)));
+        Fx.lamp(at[0], at[1], at[2], 0xFF9038, 6 * much, 18, .6);
+        Fx.mote("star").at(at[0], at[1], at[2]).size(2.4 * big, -9).turn(Fx.R.nextFloat() * 90, 0).colour(0xFFF4D0).glow(2.8, 1).life(.09).fade(0);
+        Fx.mote("glow").at(at[0], at[1], at[2]).size(2.6 * big, 12).colour(0xFF9A40).glow(2, .9).life(.16);
+        Fx.mote("ring").at(at[0], at[1], at[2]).size(.6, 15 * big).colour(0xFFC468).glow(1.8, .8).life(.2);
+        // The burst itself, and smaller ones it throws off a moment later.
+        Fx.mote("blast_0").film(Fx.BLAST).at(at[0], at[1], at[2]).turn(Fx.R.nextInt(4) * 90, Fx.spread(20)).size(1.9 * big, 3.6 * big).glow(1.5, 1).life(.46).fade(.15);
+        for (int i = 0; i < 6; i++) {
+            double a = i * 1.047 + Fx.spread(.5), r = (.5 + Fx.R.nextDouble() * .7) * big, up = Fx.spread(.7) * big + .25;
+            Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + Math.cos(a) * r, at[1] + up, at[2] + Math.sin(a) * r).going(Math.cos(a) * 2 + wx * 1.5, 1.2 + up, Math.sin(a) * 2 + wz * 1.5).air(0, 3).turn(Fx.R.nextInt(4) * 90, Fx.spread(40)).size((.7 + Fx.R.nextDouble() * .7) * big, 1.6 * big).glow(1.4, 1).life(.34 + Fx.R.nextDouble() * .24).fade(.15).later(.03 + i * .025);
+        }
+        // Fire that flies out and falls, sparks that bounce, smoke that stays.
+        for (int i = 0; i < 16 * much; i++) Fx.mote("fire_" + (i & 3)).at(at[0], at[1], at[2]).going(wx * 3 + Fx.spread(9), wy * 2 + 2 + Fx.R.nextDouble() * 5, wz * 3 + Fx.spread(9)).size(.46 * Math.max(.6, big), -.55).air(11, 1.4).glow(1.5, 1).life(.4 + Fx.R.nextDouble() * .4);
+        for (int i = 0; i < 40 * much; i++) Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(15), wy * 3 + 2 + Fx.R.nextDouble() * 8, wz * 4 + Fx.spread(15)).size(.06 + Fx.R.nextDouble() * .07, -.03).air(15, .7).colour(i % 4 == 0 ? 0xFFF4C0 : 0xFFA030).glow(2.4, 1).life(.6 + Fx.R.nextDouble() * .9).bounce();
+        for (int i = 0; i < 11 * much; i++) Fx.mote("smoke_" + i % 3).at(at[0] + Fx.spread(.5), at[1] + Fx.spread(.4), at[2] + Fx.spread(.5)).going(Fx.spread(1.6), 1.2 + Fx.R.nextDouble() * 1.8, Fx.spread(1.6)).size(.7 * big, 1.1).air(-.3, 1.4).turn(0, Fx.spread(30)).colour(i % 2 == 0 ? 0x2E2428 : 0x4A3A3C).glow(0, .7).life(1 + Fx.R.nextDouble() * .9).later(.14 + Fx.R.nextDouble() * .12);
+        final double g = Fx.ground(at[0], at[1] + .2, at[2], 4);
+        if (at[1] - g < 2.6) {
+            Fx.mark("scorch", at[0], g, at[2], 2.8 * much, 0, Fx.R.nextInt(4) * 90, 0x120A08, .9, 1, 14);
+            // What fell of it burns out where it lies.
+            add(new Live() {
+                @Override
+                boolean run(Stage s, float dt) {
+                    float k = 1 - age / 1.7f;
+                    for (float n = dt * 34 * k; n > Fx.R.nextFloat(); n--) {
+                        double a = Fx.R.nextDouble() * 6.283, r = Math.sqrt(Fx.R.nextDouble()) * 1.15 * much;
+                        Fx.mote("fire_" + Fx.R.nextInt(4)).at(at[0] + Math.cos(a) * r, g + .18, at[2] + Math.sin(a) * r).going(0, .6 + Fx.R.nextDouble() * .7, 0).size(.3 + .3 * k, -.5).glow(1.3, 1).life(.3 + Fx.R.nextDouble() * .3);
+                    }
+                    light(s, new double[]{at[0], g + .6, at[2]}, 0xFF7A28, 1.6f * k, 8);
+                    return k > .05f;
+                }
+            });
+        }
         Noises.at("spell.lance.hit", at[0], at[1], at[2], 1, 1);
+        Noises.at("spell.lance.hit", at[0], at[1], at[2], .8f, .68f);
     }
 
     /** Whether it would catch. */

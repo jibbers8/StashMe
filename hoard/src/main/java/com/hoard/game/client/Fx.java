@@ -13,8 +13,13 @@ public final class Fx {
     static final Random R = new Random();
 
     /** One little thing in the air. Set what it needs and leave the rest. */
+    /** A burst of fire from first to last, and tongues of flame. */
+    static final String[] BLAST = {"blast_0", "blast_1", "blast_2", "blast_3", "blast_4", "blast_5"}, FIRE = {"fire_0", "fire_1", "fire_2", "fire_3"};
+
     static final class Bit {
         String picture;
+        /** If set, these one after the other over its life. */
+        String[] film;
         double x, y, z;
         float vx, vy, vz, fall, drag, size, grow, turn, spin, pitch, tumble, red = 1, green = 1, blue = 1, alpha = 1, glow, life = 1, age;
         /** Fades over the last part of its life; 0 goes out all at once. */
@@ -75,6 +80,17 @@ public final class Fx {
 
         Bit fade(double part) {
             fade = (float) part;
+            return this;
+        }
+
+        Bit film(String[] f) {
+            film = f;
+            return this;
+        }
+
+        /** Not yet, but so many seconds from now. */
+        Bit later(double seconds) {
+            age = (float) -seconds;
             return this;
         }
 
@@ -211,6 +227,7 @@ public final class Fx {
             Bit b = BITS.get(i);
             // What is only a blink is over in a blink, however long the blow holds the world.
             b.age += b.life <= .16f ? Math.max(dt, Feel.real) : dt;
+            if (b.age < 0) continue;
             if (b.age >= b.life || b.size <= 0) {
                 BITS.set(i, BITS.get(BITS.size() - 1));
                 BITS.remove(BITS.size() - 1);
@@ -263,6 +280,8 @@ public final class Fx {
 
     static void set(Stage s) {
         for (Bit b : BITS) {
+            if (b.age < 0) continue;
+            if (b.film != null) b.picture = b.film[Math.min(b.film.length - 1, (int) (b.age / b.life * b.film.length))];
             float left = 1 - b.age / b.life, a = b.fade > 0 && left < b.fade ? left / b.fade : 1;
             if (b.solid) s.chips.add(new Stage.Chip(b.x, b.y, b.z, b.size * a, b.turn, b.pitch, 0, b.red, b.green, b.blue, b.glow));
             else s.motes.add(new Stage.Mote(b.picture, b.x, b.y, b.z, b.size, b.turn, b.red, b.green, b.blue, b.alpha * a, b.glow));

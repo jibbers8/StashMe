@@ -73,7 +73,7 @@ final class Tells implements Glass.Teller {
             f.name = e.title();
             f.health = e.health01();
             f.poise = e.poise01();
-            f.broken = e.broken();
+            f.broken = e.broken() && e.kind.grand();
             f.prime = e.prime() == null ? 0 : e.prime().ordinal();
             f.boss = boss;
             f.alpha = a * (float) Math.min(1, (34 - far) / 6);
