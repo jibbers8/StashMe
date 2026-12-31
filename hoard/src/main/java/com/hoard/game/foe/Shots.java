@@ -1,0 +1,357 @@
+package com.hoard.game.foe;
+
+import com.hoard.game.fight.Blow;
+import com.hoard.game.fight.Combat;
+import com.hoard.game.net.Wire;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.WorldServer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+/** What they let fly at us, what it leaves burning, and the shock that runs along the ground when something heavy comes down. */
+public final class Shots {
+    /** One thing in the air. Where it is goes to the client along with everybody else. */
+    static final class Shot {
+        final int id;
+        final String kind;
+        final EntityFoe from;
+        Blow blow;
+        double x, y, z, vx, vy, vz;
+        /** Blocks a second each second downwards; how far round it bursts, or 0; degrees a second it can turn after us. */
+        double drop, burst, homing;
+        int age, most = 120;
+        /** Sent back by a parry: it hurts them now. */
+        boolean ours;
+
+        Shot(String kind, EntityFoe from, Blow blow) {
+            id = ++last;
+            this.kind = kind;
+            this.from = from;
+            this.blow = blow;
+        }
+    }
+
+    /** What the client sees of one. */
+    public static final class Seen {
+        public final int id;
+        public final String kind;
+        public final double x, y, z, vx, vy, vz;
+
+        Seen(Shot s) {
+            id = s.id;
+            kind = s.kind;
+            x = s.x;
+            y = s.y;
+            z = s.z;
+            vx = s.vx;
+            vy = s.vy;
+            vz = s.vz;
+        }
+    }
+
+    private static final class Ring {
+        double x, y, z, far, at = 1;
+        Blow blow;
+        EntityFoe from;
+        final List<Entity> had = new ArrayList<Entity>();
+    }
+
+    private static final class Fire {
+        double x, y, z, wide;
+        int left, all;
+        EntityFoe from;
+        float harm;
+    }
+
+    public static final double RING_SPEED = 11;
+    private static int last;
+    private static final List<Shot> ALL = new ArrayList<Shot>();
+    private static final List<Ring> RINGS = new ArrayList<Ring>();
+    private static final List<Fire> FIRES = new ArrayList<Fire>();
+    /** For everybody who plays: where they were, and how fast they are going. */
+    private static final Map<Integer, double[]> MOVING = new HashMap<Integer, double[]>();
+
+    private Shots() {
+    }
+
+    static void clear() {
+        ALL.clear();
+        RINGS.clear();
+        FIRES.clear();
+        MOVING.clear();
+    }
+
+    static Seen[] seen() {
+        Seen[] s = new Seen[ALL.size()];
+        for (int i = 0; i < s.length; i++) s[i] = new Seen(ALL.get(i));
+        return s;
+    }
+
+    /** How fast somebody is going along x, in blocks a second, smoothed. */
+    static double goingX(Entity e) {
+        double[] m = MOVING.get(e.getEntityId());
+        return m == null ? 0 : m[2];
+    }
+
+    static double goingZ(Entity e) {
+        double[] m = MOVING.get(e.getEntityId());
+        return m == null ? 0 : m[3];
+    }
+
+    /**
+     * Lets something fly from a place at somebody.
+     *
+     * @param skill 0 aims at where they are, 1 at where they will be
+     */
+    static void loose(EntityFoe from, String kind, double x, double y, double z, Entity at, Blow blow, double skill) {
+        Shot s = new Shot(kind, from, blow);
+        s.x = x;
+        s.y = y;
+        s.z = z;
+        double speed = 26;
+        boolean lob = false;
+        if (kind.equals("arrow")) s.drop = 7;
+        else if (kind.equals("gold arrow")) {
+            speed = 34;
+            s.drop = 5;
+        } else if (kind.equals("ice")) {
+            speed = 18;
+            s.drop = 6;
+        } else if (kind.equals("firepot")) {
+            lob = true;
+            s.drop = 16;
+            s.burst = 2.3;
+        } else if (kind.equals("boulder") || kind.equals("tree")) {
+            lob = true;
+            s.drop = 20;
+            s.burst = 2.8;
+        } else if (kind.equals("stone")) {
+            lob = true;
+            s.drop = 18;
+        } else if (kind.equals("candle")) {
+            speed = 8.5;
+            s.homing = 75;
+            s.most = 90;
+        } else if (kind.equals("slag")) {
+            lob = true;
+            s.drop = 18;
+            s.burst = 2.4;
+        }
+        double dx = at.posX - x, dz = at.posZ - z, dy = at.posY + 1.05 - y, d = Math.sqrt(dx * dx + dz * dz);
+        double flight = lob ? Math.max(.7, Math.min(1.5, .45 + d * .06)) : Math.max(.05, Math.sqrt(d * d + dy * dy) / speed);
+        dx += goingX(at) * flight * skill;
+        dz += goingZ(at) * flight * skill;
+        if (lob) dy = at.posY + .1 - y;
+        double off = lob ? .25 : Math.min(.35, d * .014);
+        dx += (from.getRNG().nextDouble() - .5) * 2 * off;
+        dz += (from.getRNG().nextDouble() - .5) * 2 * off;
+        s.vx = dx / flight;
+        s.vz = dz / flight;
+        s.vy = dy / flight + s.drop * flight / 2;
+        ALL.add(s);
+    }
+
+    /** The ground shakes outwards from here. */
+    static void ring(EntityFoe from, double x, double y, double z, double far, Blow b) {
+        Ring r = new Ring();
+        r.x = x;
+        r.y = y;
+        r.z = z;
+        r.far = far;
+        r.blow = b;
+        r.from = from;
+        RINGS.add(r);
+        NBTTagCompound t = event("ring", "", x, y, z);
+        t.setFloat("far", (float) far);
+        Wire.toAll((WorldServer) from.worldObj, "shot", t);
+    }
+
+    /** Leaves the ground burning. */
+    static void fire(EntityFoe from, double x, double y, double z, double wide, double seconds, float harm) {
+        Fire f = new Fire();
+        f.x = x;
+        f.y = y;
+        f.z = z;
+        f.wide = wide;
+        f.left = f.all = (int) (seconds * 20);
+        f.from = from;
+        f.harm = harm;
+        FIRES.add(f);
+        NBTTagCompound t = event("fire", "", x, y, z);
+        t.setFloat("far", (float) wide);
+        t.setFloat("for", (float) seconds);
+        Wire.toAll((WorldServer) from.worldObj, "shot", t);
+    }
+
+    static NBTTagCompound event(String what, String kind, double x, double y, double z) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("what", what);
+        t.setString("kind", kind);
+        t.setDouble("x", x);
+        t.setDouble("y", y);
+        t.setDouble("z", z);
+        return t;
+    }
+
+    static void tick(WorldServer w) {
+        for (EntityPlayer p : w.playerEntities) {
+            double[] m = MOVING.get(p.getEntityId());
+            if (m == null) MOVING.put(p.getEntityId(), m = new double[]{p.posX, p.posZ, 0, 0});
+            double dx = (p.posX - m[0]) * 20, dz = (p.posZ - m[1]) * 20;
+            // Being put somewhere else is not running.
+            if (dx * dx + dz * dz < 900) {
+                m[2] += (dx - m[2]) * .3;
+                m[3] += (dz - m[3]) * .3;
+            }
+            m[0] = p.posX;
+            m[1] = p.posZ;
+        }
+        for (Iterator<Shot> i = ALL.iterator(); i.hasNext(); ) if (!fly(w, i.next())) i.remove();
+        for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next())) i.remove();
+        for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(w, i.next())) i.remove();
+    }
+
+    private static boolean spread(WorldServer w, Ring r) {
+        double was = r.at;
+        r.at += RING_SPEED / 20;
+        for (EntityPlayer p : w.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || r.had.contains(p)) continue;
+            double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
+            if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
+            // Off the ground is out of its way.
+            if (p.posY - Ways.floor(w, p.posX, p.posY, p.posZ, 2) > .3) continue;
+            r.had.add(p);
+            r.blow.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
+            r.blow.at = new Vec3(p.posX, p.posY + .3, p.posZ);
+            Blow.Outcome o = Combat.strike((EntityPlayerMP) p, r.blow);
+            if (!r.from.isDead) r.from.mind.landed(o, r.blow, (EntityPlayerMP) p);
+        }
+        return r.at < r.far;
+    }
+
+    private static boolean burn(WorldServer w, Fire f) {
+        if (--f.left <= 0) return false;
+        // It gives anybody it lands beside a moment to get out before it bites.
+        if (f.all - f.left < 14 || f.left % 10 != 0) return true;
+        for (EntityPlayer p : w.playerEntities) {
+            double dx = p.posX - f.x, dz = p.posZ - f.z;
+            if (!(p instanceof EntityPlayerMP) || dx * dx + dz * dz > f.wide * f.wide || Math.abs(p.posY - f.y) > 1.3) continue;
+            Blow b = new Blow(f.from, f.harm, 0, 0);
+            b.by = "fire";
+            b.unstoppable = true;
+            b.way = new Vec3(0, 0, 0);
+            b.at = new Vec3(p.posX, p.posY + .3, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+        }
+        return true;
+    }
+
+    /** One tick of one of them. False when it is spent. */
+    private static boolean fly(WorldServer w, Shot s) {
+        if (++s.age > s.most) return end(w, s, "gone");
+        if (s.homing > 0 && !s.ours && s.from.mind.target != null) {
+            Entity t = s.from.mind.target;
+            double dx = t.posX - s.x, dy = t.posY + 1 - s.y, dz = t.posZ - s.z, l = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz)), v = Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz);
+            double k = Math.min(1, s.homing / 20 / 57 * 1.4);
+            // It cannot turn round once it has gone by.
+            if (s.vx * dx + s.vy * dy + s.vz * dz > 0) {
+                s.vx += (dx / l * v - s.vx) * k;
+                s.vy += (dy / l * v - s.vy) * k;
+                s.vz += (dz / l * v - s.vz) * k;
+            }
+        }
+        s.vy -= s.drop / 20;
+        int steps = 1 + (int) (Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz) / 20 / .3);
+        for (int i = 0; i < steps; i++) {
+            s.x += s.vx / 20 / steps;
+            s.y += s.vy / 20 / steps;
+            s.z += s.vz / 20 / steps;
+            if (s.y < 1 || Ways.solid(w, s.x, s.y, s.z)) return end(w, s, "land");
+            if (s.ours) {
+                for (EntityFoe f : Foes.all()) {
+                    if (f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                    s.blow.way = way(s);
+                    s.blow.at = new Vec3(s.x, s.y, s.z);
+                    Combat.strike(f, s.blow);
+                    return end(w, s, "hit");
+                }
+                continue;
+            }
+            for (EntityPlayer p : w.playerEntities) {
+                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
+                if (Math.abs(s.x - p.posX) > .42 || Math.abs(s.z - p.posZ) > .42 || s.y < p.posY - .05 || s.y > p.posY + p.height + .05) continue;
+                if (s.burst > 0) return end(w, s, "hit");
+                s.blow.way = way(s);
+                s.blow.at = new Vec3(s.x, s.y, s.z);
+                Blow.Outcome o = Combat.strike((EntityPlayerMP) p, s.blow);
+                if (o == Blow.Outcome.DODGED || o == Blow.Outcome.MISSED) continue;
+                if (!s.from.isDead) s.from.mind.landed(o, s.blow, (EntityPlayerMP) p);
+                if (o == Blow.Outcome.PARRIED) {
+                    back(s, p);
+                    return true;
+                }
+                return end(w, s, o == Blow.Outcome.GUARDED ? "guard" : "hit");
+            }
+        }
+        return true;
+    }
+
+    private static Vec3 way(Shot s) {
+        double l = Math.max(.1, Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz));
+        return new Vec3(s.vx / l, s.vy / l, s.vz / l);
+    }
+
+    /** Struck out of the air: it goes back to whoever sent it. */
+    private static void back(Shot s, EntityPlayer p) {
+        EntityFoe f = s.from;
+        double dx = f.posX - s.x, dy = f.posY + f.height * .6 - s.y, dz = f.posZ - s.z, l = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz)), v = 34;
+        if (f.isDead) {
+            Vec3 look = p.getLookVec();
+            dx = look.xCoord;
+            dy = look.yCoord;
+            dz = look.zCoord;
+            l = 1;
+        }
+        s.vx = dx / l * v;
+        s.vy = dy / l * v + s.drop * l / v / 2;
+        s.vz = dz / l * v;
+        s.homing = 0;
+        s.age = 0;
+        s.ours = true;
+        Blow n = new Blow(p, Math.max(18, s.blow.harm * 1.6f), Math.max(24, s.blow.poise * 2), 7);
+        n.heavy = true;
+        n.by = "parried " + s.kind;
+        s.blow = n;
+    }
+
+    private static boolean end(WorldServer w, Shot s, String how) {
+        NBTTagCompound t = event(how, s.kind, s.x, s.y, s.z);
+        t.setInteger("id", s.id);
+        t.setFloat("vx", (float) s.vx);
+        t.setFloat("vy", (float) s.vy);
+        t.setFloat("vz", (float) s.vz);
+        t.setFloat("far", (float) s.burst);
+        Wire.toAll(w, "shot", t);
+        if (s.burst <= 0) return false;
+        for (EntityPlayer p : w.playerEntities) {
+            double dx = p.posX - s.x, dz = p.posZ - s.z, dy = p.posY + .5 - s.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.sees(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
+            double f = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+            s.blow.way = new Vec3(dx / f, 0, dz / f);
+            s.blow.at = new Vec3(p.posX, p.posY + .8, p.posZ);
+            Blow.Outcome o = Combat.strike((EntityPlayerMP) p, s.blow);
+            if (!s.from.isDead) s.from.mind.landed(o, s.blow, (EntityPlayerMP) p);
+        }
+        if (s.kind.equals("firepot") || s.kind.equals("slag")) fire(s.from, s.x, Ways.floor(w, s.x, s.y + .3, s.z, 3), s.z, s.burst * .8, s.kind.equals("slag") ? 6 : 3.5, 5);
+        return false;
+    }
+}

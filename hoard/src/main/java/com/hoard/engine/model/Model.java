@@ -333,4 +333,31 @@ public final class Model {
         corners[n++] = bone;
         return n;
     }
+
+    private float[][] bounds;
+
+    /** The smallest box round all the boxes of one bone, in pixels in its own space: x0 y0 z0 x1 y1 z1. Null if it has none. */
+    public synchronized float[] bounds(int bone) {
+        if (bounds != null) return bounds[bone];
+        float[][] to = new float[bones.size()][];
+        float[] m = new float[16], c = new float[3];
+        for (Box b : boxes) {
+            float[] t = to[b.bone];
+            if (t == null) to[b.bone] = t = new float[]{1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+            com.hoard.engine.M4.identity(m);
+            com.hoard.engine.M4.move(m, b.x + b.w / 2f, b.y + b.h / 2f, b.z + b.d / 2f);
+            com.hoard.engine.M4.turn(m, 2, b.rz);
+            com.hoard.engine.M4.turn(m, 1, b.ry);
+            com.hoard.engine.M4.turn(m, 0, b.rx);
+            for (int i = 0; i < 8; i++) {
+                com.hoard.engine.M4.point(m, (i & 1) == 0 ? -b.w / 2f : b.w / 2f, (i & 2) == 0 ? -b.h / 2f : b.h / 2f, (i & 4) == 0 ? -b.d / 2f : b.d / 2f, c);
+                for (int k = 0; k < 3; k++) {
+                    t[k] = Math.min(t[k], c[k]);
+                    t[3 + k] = Math.max(t[3 + k], c[k]);
+                }
+            }
+        }
+        bounds = to;
+        return to[bone];
+    }
 }
