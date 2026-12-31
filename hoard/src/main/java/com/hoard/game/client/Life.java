@@ -1,0 +1,396 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.cast.Act;
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Role;
+import com.hoard.engine.cast.Roles;
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.land.Land;
+import com.hoard.engine.land.Places;
+import com.hoard.engine.model.Pose;
+import com.hoard.game.Hoard;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Ways;
+import com.hoard.rpg.Haunts;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Everything that lives here and wants nothing from us: deer, sheep, crows, hens, cats, fish and moths. Nobody can touch them and they
+ * touch nobody, so they are only ever on this side of the wire. They are there before we look, and go before we are near.
+ */
+final class Life implements Eyes.Prop {
+    static final Life I = new Life();
+    private static final Random R = new Random();
+    /** How many there are at once, how near they may turn up, and how far off they are forgotten. */
+    private static final int MOST = 16, NEAR = 26, FAR = 54, GONE = 74;
+    private static final int STANDS = 0, WALKS = 1, LOOKS = 2, BOLTS = 3, FLIES = 4;
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private final List<Beast> all = new ArrayList<Beast>();
+    private final Map<String, List<Places.Place>> places = new HashMap<String, List<Places.Place>>();
+    private World world;
+    private float last = -1, next, leap = 4;
+
+    private Life() {
+    }
+
+    void clear() {
+        all.clear();
+        last = -1;
+    }
+
+    // ---- who lives where
+
+    /** For a part of the country: a kind, how many at least and at most, and how often it is that one. */
+    private static final Object[][] WHERE = {
+            {"vale", "sheep", 3, 5, 5}, {"vale", "crow", 2, 4, 3}, {"vale", "deer", 2, 3, 1},
+            {"highwick", "chicken", 2, 4, 4}, {"highwick", "crow", 1, 3, 2}, {"highwick", "cat", 1, 1, 3},
+            {"underwick", "chicken", 3, 5, 5}, {"underwick", "cat", 1, 1, 3}, {"underwick", "crow", 1, 2, 1},
+            {"mirrormere", "sheep", 2, 4, 2}, {"mirrormere", "crow", 2, 3, 2}, {"mirrormere", "deer", 1, 2, 1},
+            {"rustwood", "deer", 2, 4, 5}, {"rustwood", "stag", 1, 1, 2}, {"rustwood", "crow", 1, 3, 2},
+            {"sorrow", "crow", 1, 3, 1}, {"sallows", "crow", 2, 5, 1}, {"cold", "stag", 1, 1, 1}, {"cold", "crow", 1, 2, 2},
+            {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2},
+    };
+
+    private List<Places.Place> like(String name) {
+        List<Places.Place> l = places.get(name);
+        if (l == null) places.put(name, l = Hoard.places().like(name));
+        return l;
+    }
+
+    /** The smallest named part of the country round here, or null. */
+    private String region(double x, double z) {
+        Places.Place best = null;
+        for (Places.Place p : like("region ")) if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < p.size * p.size && (best == null || p.size < best.size)) best = p;
+        return best == null ? null : best.name.substring(7);
+    }
+
+    private void more(World w, EntityPlayerSP p, Stage s) {
+        for (Places.Place f : like("fire")) if (Math.abs(f.x - p.posX) < 40 && Math.abs(f.z - p.posZ) < 40 && Math.abs(f.y - p.posY) < 14 && none("moths", f.x, f.z, 3)) {
+            Beast m = new Beast("moths", null, f.x, f.y + .9, f.z);
+            all.add(m);
+        }
+        if (all.size() >= MOST) return;
+        double a = R.nextDouble() * Math.PI * 2, far = NEAR + R.nextDouble() * (FAR - NEAR), x = p.posX + Math.cos(a) * far, z = p.posZ + Math.sin(a) * far;
+        // Where nobody is looking, or so far off that it makes no odds.
+        double ahead = Math.cos(Math.toRadians(s.yaw)) * (z - p.posZ) - Math.sin(Math.toRadians(s.yaw)) * (x - p.posX);
+        if (far < 44 && ahead > far * .45) return;
+        String region = region(x, z);
+        if (region == null) return;
+        int sum = 0;
+        for (Object[] o : WHERE) if (o[0].equals(region)) sum += (Integer) o[4];
+        if (sum == 0) return;
+        int pick = R.nextInt(sum);
+        Object[] what = null;
+        for (Object[] o : WHERE) if (o[0].equals(region) && what == null && (pick -= (Integer) o[4]) < 0) what = o;
+        String kind = (String) what[1];
+        // They keep away from their own kind's other families, from hearths unless they live there, and from anywhere with goblins in it.
+        if (!none(kind, x, z, kind.equals("cat") ? 60 : 34)) return;
+        boolean tame = kind.equals("cat") || kind.equals("chicken");
+        boolean home = false;
+        for (Places.Place h : like("hearth")) if (Math.hypot(h.x - x, h.z - z) < 26) home = true;
+        if (home != tame) return;
+        for (Haunts.Camp c : Haunts.all()) if (c.x > 1 && Math.hypot(c.x - x, c.z - z) < 24 && !c.name.startsWith("wild")) return;
+        Flock flock = new Flock();
+        int many = (Integer) what[2] + R.nextInt((Integer) what[3] - (Integer) what[2] + 1);
+        for (int i = 0; i < many; i++) {
+            double bx = x + (i == 0 ? 0 : R.nextGaussian() * 3.2), bz = z + (i == 0 ? 0 : R.nextGaussian() * 3.2);
+            int feet = feet(w, bx, tame ? p.posY : Double.NaN, bz, kind);
+            if (feet == Ways.NO) continue;
+            Beast b = new Beast(kind, flock, bx, feet / 8.0, bz);
+            flock.x = x;
+            flock.z = z;
+            all.add(b);
+        }
+    }
+
+    /** Where feet could be in this column: on the ground itself, or near this height if that is a number. */
+    private static int feet(World w, double x, double near, double z, String kind) {
+        int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+        if (cx < 2 || cz < 2 || cx > Land.SIZE - 3 || cz > Land.SIZE - 3) return Ways.NO;
+        double at = Double.isNaN(near) ? Haunts.ground(Hoard.land(), cx, cz) : near;
+        int s = Ways.stand(w, cx, cz, (int) (at * 8), Double.isNaN(near) ? 1 : 6, Double.isNaN(near) ? 2 : 9, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
+        if (s == Ways.NO || Ways.water(cx, (s >> 3), cz) || Ways.water(cx, (s >> 3) - 1, cz)) return Ways.NO;
+        return s;
+    }
+
+    private boolean none(String kind, double x, double z, double within) {
+        for (Beast b : all) if (b.kind.equals(kind) && Math.abs(b.x - x) < within && Math.abs(b.z - z) < within) return false;
+        return true;
+    }
+
+    @Override
+    public void set(Stage s, float partial) {
+        EntityPlayerSP p = mc.thePlayer;
+        if (p == null || Hoard.land() == null) return;
+        if (mc.theWorld != world) {
+            world = mc.theWorld;
+            clear();
+        }
+        float dt = last < 0 ? 0 : Math.max(0, Math.min(.1f, s.time - last));
+        last = s.time;
+        if ((next -= dt) < 0) {
+            next = .7f;
+            more(world, p, s);
+        }
+        if ((leap -= dt) < 0) {
+            leap = 3 + R.nextFloat() * 7;
+            fish(p);
+        }
+        for (Iterator<Beast> i = all.iterator(); i.hasNext(); ) if (!i.next().live(s, p, dt)) i.remove();
+    }
+
+    /** One comes out of the water somewhere in front of us, and is gone again. */
+    private void fish(EntityPlayerSP p) {
+        for (int i = 0; i < 12; i++) {
+            double a = Math.toRadians(p.rotationYaw + (R.nextDouble() - .5) * 110), far = 7 + R.nextDouble() * 20;
+            int x = (int) Math.floor(p.posX - Math.sin(a) * far), z = (int) Math.floor(p.posZ + Math.cos(a) * far);
+            if (x < 3 || z < 3 || x > Land.SIZE - 4 || z > Land.SIZE - 4) continue;
+            for (int y = (int) p.posY + 3; y > p.posY - 9; y--) {
+                if (!Ways.water(x, y, z)) continue;
+                boolean deep = Ways.water(x, y - 1, z);
+                for (int k = 0; k < 4 && deep; k++) deep = Ways.water(x + (k - 1) % 2 * 2, y, z + (k - 2) % 2 * 2) && !Ways.water(x, y + 1, z);
+                if (!deep) break;
+                Beast f = new Beast("fish", null, x + .5, y + .86, z + .5);
+                f.act("leap");
+                f.ring();
+                all.add(f);
+                return;
+            }
+        }
+    }
+
+    /** Those that came together know what the others know. */
+    private static final class Flock {
+        double x, z;
+        float fright;
+        double fromX, fromZ;
+    }
+
+    private final class Beast {
+        final String kind;
+        final Flock flock;
+        final Role role;
+        final Pose pose;
+        final Motion m = new Motion();
+        final Stage.Actor actor;
+        final double homeX, homeY, homeZ;
+        double x, y, z, toX, toZ, rise;
+        /** What it does, for how much longer; how fast it goes; and when it will next say something. */
+        int does = STANDS;
+        float left, speed, yaw, turn, says, born;
+        final boolean bird, shy;
+
+        Beast(String kind, Flock flock, double x, double y, double z) {
+            this.kind = kind;
+            this.flock = flock;
+            role = Roles.of(kind);
+            pose = new Pose(role.model());
+            actor = new Stage.Actor(pose);
+            homeX = this.x = x;
+            homeY = this.y = y;
+            homeZ = this.z = z;
+            yaw = R.nextFloat() * 360;
+            m.seed = R.nextInt(9999);
+            m.time = R.nextFloat() * 20;
+            m.mood = Motion.EAT;
+            m.moodIn = 1;
+            left = R.nextFloat() * 6;
+            says = 3 + R.nextFloat() * 30;
+            bird = kind.equals("crow");
+            shy = kind.equals("deer") || kind.equals("stag") || bird;
+            actor.gone = 1;
+        }
+
+        void act(String name) {
+            for (Act a : role.acts()) if (a.name.equals(name)) {
+                m.act = a;
+                m.actTime = 0;
+            }
+        }
+
+        void ring() {
+            Noises.at("life.splash", x, y, z, .7f, .9f + R.nextFloat() * .3f);
+            for (int i = 0; i < 9; i++) Dust.chip(x + Dust.off(.2), y, z + Dust.off(.2), Dust.off(1.4), 1.2 + R.nextDouble() * 1.6, Dust.off(1.4), .05, 0xD8E8EC, .15, .6);
+            Fx.mark("ring", x, y + .04, z, .3, 2, 0, 0xCFE0E6, .5, .3, .9);
+            Fx.mark("ring", x, y + .04, z, .1, 1.1, 0, 0xCFE0E6, .4, .3, 1.3);
+        }
+
+        /** How near we can come before it goes. Creeping up on it helps. */
+        double nerve(EntityPlayerSP p) {
+            double n = kind.equals("stag") ? 17 : kind.equals("deer") ? 14 : bird ? 7 : kind.equals("sheep") ? 3.2 : kind.equals("chicken") ? 2.4 : 1.3;
+            return p.isSneaking() ? n * .45 : p.isSprinting() ? n * 1.35 : n;
+        }
+
+        /** Where somebody is that it does not like, into flock.from, and whether it is that near. */
+        boolean feared(EntityPlayerSP p, double near) {
+            if (Math.abs(p.posY - y) < 8 && Math.hypot(p.posX - x, p.posZ - z) < near * (Fight.I.move != null ? 1.6 : 1)) {
+                flock.fromX = p.posX;
+                flock.fromZ = p.posZ;
+                return true;
+            }
+            for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && Math.abs(((EntityFoe) o).posX - x) + Math.abs(((EntityFoe) o).posZ - z) < 8 + ((EntityFoe) o).width) {
+                flock.fromX = ((EntityFoe) o).posX;
+                flock.fromZ = ((EntityFoe) o).posZ;
+                return true;
+            }
+            return false;
+        }
+
+        void bolt() {
+            if (does == BOLTS || does == FLIES) return;
+            double a = Math.atan2(z - flock.fromZ, x - flock.fromX) + (R.nextDouble() - .5) * .9;
+            does = bird ? FLIES : BOLTS;
+            boolean far = shy;
+            left = bird ? 9 : far ? 5 + R.nextFloat() * 3 : 1.2f + R.nextFloat();
+            toX = x + Math.cos(a) * (far ? 60 : 7);
+            toZ = z + Math.sin(a) * (far ? 60 : 7);
+            says = .1f;
+            rise = 0;
+        }
+
+        /** False once it can be forgotten. */
+        boolean live(Stage s, EntityPlayerSP p, float dt) {
+            m.time += dt;
+            born += dt;
+            double dx = x - p.posX, dz = z - p.posZ, far = Math.sqrt(dx * dx + dz * dz);
+            if (far > GONE) return false;
+            if (m.act != null && (m.actTime += dt) > m.act.end) {
+                m.act = null;
+                if (kind.equals("fish")) {
+                    ring();
+                    return false;
+                }
+            }
+            if (kind.equals("fish")) {
+                float t = m.actTime / 1.05f;
+                actor.gone = 0;
+                m.grounded = false;
+                show(s, x - Math.sin(Math.toRadians(yaw)) * 1.5 * t, y + 1.35 * 4 * t * (1 - t), z + Math.cos(Math.toRadians(yaw)) * 1.5 * t);
+                return true;
+            }
+            actor.gone = Math.max(0, 1 - born * 1.5f);
+            if (kind.equals("moths")) {
+                if (far < 30) show(s, x, y, z);
+                return true;
+            }
+            think(p, far, dt);
+            if (does == FLIES) {
+                if (y > homeY + 34) return false;
+            } else if (does == BOLTS && far > 46 && shy) return false;
+            step(dt);
+            show(s, x, y, z);
+            return true;
+        }
+
+        private void think(EntityPlayerSP p, double far, float dt) {
+            left -= dt;
+            if (flock.fright > 0) flock.fright -= dt / 4;
+            double nerve = nerve(p);
+            if (does != BOLTS && does != FLIES) {
+                if (feared(p, nerve)) flock.fright = 1;
+                if (flock.fright > .1f && R.nextFloat() < dt * 9) {
+                    bolt();
+                    return;
+                }
+                // It has seen us. It has not made up its mind.
+                if (shy && does != LOOKS && far < nerve * 1.7 && R.nextFloat() < dt * 2) {
+                    does = LOOKS;
+                    left = 2 + R.nextFloat() * 3;
+                    if (!bird) act("start");
+                }
+            }
+            if ((says -= dt) < 0) {
+                says = 9 + R.nextFloat() * 40;
+                if (kind.equals("sheep")) {
+                    act("bleat");
+                    Noises.at("life.bleat", x, y + 1, z, 1, .85f + (m.seed % 7) * .06f);
+                } else if (bird) {
+                    if (does != FLIES) act("caw");
+                    Noises.at("life.caw", x, y + .5, z, 1.4f, .9f + (m.seed % 5) * .05f);
+                } else if (kind.equals("chicken")) {
+                    if (does == BOLTS) act("flap");
+                    Noises.at("life.cluck", x, y + .4, z, .8f, .9f + (m.seed % 5) * .06f);
+                } else if (kind.equals("cat")) {
+                    act(does == BOLTS || far < 2.4 ? "arch" : "wash");
+                    if (far < 6) Noises.at("life.mew", x, y + .3, z, .6f, 1);
+                }
+            }
+            if (left > 0) return;
+            if (does == STANDS || does == LOOKS) {
+                does = WALKS;
+                double a = R.nextDouble() * Math.PI * 2, r = 2 + R.nextDouble() * 5;
+                toX = (x + flock.x) / 2 + Math.cos(a) * r;
+                toZ = (z + flock.z) / 2 + Math.sin(a) * r;
+                left = 8;
+            } else {
+                does = STANDS;
+                left = 4 + R.nextFloat() * 9;
+                m.mood = kind.equals("cat") ? R.nextInt(3) == 0 ? Motion.SLEEP : Motion.SIT : Motion.EAT;
+            }
+        }
+
+        private void step(float dt) {
+            boolean run = does == BOLTS, fly = does == FLIES;
+            float want = run ? kind.equals("sheep") ? 4.2f : kind.equals("chicken") ? 3 : kind.equals("cat") ? 5 : 7 : fly ? 7 : does == WALKS ? kind.equals("chicken") || bird ? .5f : kind.equals("cat") ? 1.1f : .8f : 0;
+            double wx = toX - x, wz = toZ - z;
+            if (does == WALKS && wx * wx + wz * wz < .3) left = 0;
+            float from = yaw;
+            if (want > 0) {
+                float to = (float) Math.toDegrees(Math.atan2(-wx, wz)), most = (run || fly ? 420 : 110) * dt;
+                yaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to - yaw), -most, most);
+            }
+            speed += (want - speed) * Math.min(1, dt * (run ? 7 : 4));
+            if (speed < .02f) speed = 0;
+            double r = Math.toRadians(yaw), nx = x - Math.sin(r) * speed * dt, nz = z + Math.cos(r) * speed * dt;
+            m.up = 0;
+            if (fly) {
+                rise = Math.min(4.4, rise + dt * 9);
+                x = nx;
+                z = nz;
+                y += rise * dt;
+                m.up = (float) rise;
+            } else if (speed > 0) {
+                int s = Ways.stand(world, (int) Math.floor(nx), (int) Math.floor(nz), (int) Math.round(y * 8), 1, 2, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
+                if (s == Ways.NO || Ways.water((int) Math.floor(nx), s >> 3, (int) Math.floor(nz))) {
+                    // Not that way. Try to one side of it, and if it was only strolling, let it be.
+                    if (run) {
+                        double a = Math.atan2(wz, wx) + (m.seed % 2 == 0 ? .7 : -.7);
+                        toX = x + Math.cos(a) * 30;
+                        toZ = z + Math.sin(a) * 30;
+                    } else left = 0;
+                    speed *= .5f;
+                } else {
+                    x = nx;
+                    z = nz;
+                    y += (s / 8.0 - y) * Math.min(1, dt * 11);
+                }
+            }
+            m.grounded = !fly;
+            m.forward = speed;
+            m.walked += speed * dt;
+            m.turning = dt > 0 ? MathHelper.wrapAngleTo180_float(yaw - from) / dt : 0;
+            m.alert += ((does == LOOKS || run ? 1 : 0) - m.alert) * Math.min(1, dt * 6);
+            m.moodIn += ((does == STANDS && speed == 0 && m.act == null ? 1 : 0) - m.moodIn) * Math.min(1, dt * 3);
+            // Whoever is worried looks at what worries it.
+            float look = does == LOOKS ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(x - mc.thePlayer.posX, mc.thePlayer.posZ - z)) - yaw), -80, 80) : 0;
+            m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 7);
+        }
+
+        private void show(Stage s, double x, double y, double z) {
+            actor.at(x, y, z, yaw);
+            role.pose(pose, m);
+            s.actors.add(actor);
+        }
+    }
+}
