@@ -327,6 +327,17 @@ public final class Glass {
         }
     }
 
+    /** Minecraft draws nothing over the world while the marks are hidden, but the dark has to come down all the same. */
+    @SubscribeEvent
+    public void hidden(TickEvent.RenderTickEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.phase != TickEvent.Phase.END || !mc.gameSettings.hideGUI || mc.currentScreen != null || !Curtain.down() || !HoardWorld.is(mc.theWorld)) return;
+        mc.entityRenderer.setupOverlayRendering();
+        Window w = Window.GLASS.begin();
+        Curtain.over(w, .016f);
+        w.end();
+    }
+
     // ---- where we are
 
     @SubscribeEvent
