@@ -62,6 +62,7 @@ public final class Country {
         Cliffs cliffs = new Cliffs(this, soil);
         cliffs.weather(x0, z0, x1, z1);
         s = Terrain.took("cliffs", s);
+        new Causeway(this).lay(x0, z0, x1, z1);
         banks(x0, z0, x1, z1);
         Stones stones = new Stones(this);
         stones.lay(x0, z0, x1, z1);
