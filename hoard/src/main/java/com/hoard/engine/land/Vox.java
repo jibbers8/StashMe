@@ -69,7 +69,7 @@ public enum Vox {
     /** Dead, with the bark gone. */
     DEAD_WOOD(skin(Look.SOLID, "dead_wood")),
     SORROW_BARK(skin(Look.SOLID, "sorrow_bark")),
-    HEARTWOOD(skin(Look.SOLID, "heartwood")),
+    HEARTWOOD(skin(Look.SOLID, "heartwood", "heart_side", "heartwood")),
 
     // ---- leaves
     OAK_LEAF(skin(Look.LEAF, "leaf_rust").spring("leaf_spring").sway(1)),
