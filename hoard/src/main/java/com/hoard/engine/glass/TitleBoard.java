@@ -76,7 +76,9 @@ public class TitleBoard extends Board {
         c.pic(Logo.HOARD, x, y);
         // Whoever goes on looking at it is told once more.
         boolean still = time > 60;
-        Letters.PLAIN.rimmed(c, still ? "It still is." : "It has been evening for eleven years.", x + 2, y + Logo.HOARD.h + 5, Inks.alpha(0xFFE8CFA4, Math.min(1, Math.abs(time - 60) / 1.5f)));
+        boolean over = acts.last() >= 0 && acts.last() < books.size() && books.get(acts.last()).freed[3];
+        String day = still ? "It still is." : over ? "It is Wednesday." : "It has been evening for eleven years.";
+        Letters.PLAIN.rimmed(c, day, x + 2, y + Logo.HOARD.h + 5, Inks.alpha(0xFFE8CFA4, Math.min(1, Math.abs(time - 60) / 1.5f)));
         c.pop();
         final int last = acts.last();
         y = Math.max(y + Logo.HOARD.h + 30, h * 5 / 11);
