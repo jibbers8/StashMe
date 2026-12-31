@@ -112,6 +112,8 @@ final class Seen implements EntityFoe.Glimpse {
     public void jolt(String part, double wayX, double wayZ, float strength) {
         String bone = part;
         if (role instanceof Part.Has) for (Part p : ((Part.Has) role).parts()) if (p.name.equals(part)) bone = p.bone;
+        // Everything hangs from the hip, and its feet would leave the ground.
+        if ("hip".equals(bone)) bone = "chest";
         if (bone == null || !pose.model.has(bone)) return;
         jolted = bone;
         jolt = 0;
