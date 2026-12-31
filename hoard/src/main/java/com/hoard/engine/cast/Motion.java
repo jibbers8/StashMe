@@ -45,6 +45,9 @@ public final class Motion {
     /** 0 to 1: how open its mouth is. -1 to 1: cross to surprised. */
     public float mouth, brow;
 
+    /** 0 to 1: how much of what it wears has been knocked off it: a troll's rock, a knight's plate. */
+    public float bare;
+
     /** What the body remembers between one moment and the next: where its feet are in their step, how its cloth is swinging. Its own business. */
     Object own;
 

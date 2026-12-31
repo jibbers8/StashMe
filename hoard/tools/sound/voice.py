@@ -49,7 +49,7 @@ def tube(x, vowels, size, wide=1., step=96):
     return y
 
 
-def say(r, sec, pitch, vowels, loudness, size=1., rough=0., sub=0., breath=.1, press=.6, jitter=.012, wide=1., flutter=0., push=1.4, bright=0.):
+def say(r, sec, pitch, vowels, loudness, size=1., rough=0., sub=0., breath=.1, press=.6, jitter=.012, wide=1., flutter=0., push=1.4, bright=0., tear=0.):
     """A voice. pitch and loudness are (fraction, value) points; vowels (fraction, letter)."""
     f = curve(sec, *pitch) if len(pitch) > 2 else np.linspace(pitch[0][1], pitch[-1][1], n(sec))
     a = np.interp(np.linspace(0, 1, n(sec)), *zip(*loudness))
@@ -63,7 +63,11 @@ def say(r, sec, pitch, vowels, loudness, size=1., rough=0., sub=0., breath=.1, p
     y /= np.abs(y).max() + 1e-9
     if bright:
         y = shelf(y, 2500, bright)
-    return drive(y, push)
+    y = drive(y, push)
+    if tear:  # wind torn by the folds: noise let out only while the voice is loud, beat for beat, which is the rasp in a roar
+        z = band(white(r, sec), 1300 / size ** .35, 9000, 1) * np.abs(y) ** .7 * (.4 + .6 * wander(r, sec, 60))
+        y = y + tear * 1.6 * z / (z.std() + 1e-9) * y.std()
+    return y
 
 
 def hiss(r, sec, vowel, loudness, size=1., wide=1.6):

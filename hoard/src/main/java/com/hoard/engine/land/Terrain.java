@@ -103,6 +103,14 @@ public final class Terrain {
         s = took("measure();", s);
     }
 
+    /** Flat, for trying things out on. */
+    Terrain(float high) {
+        java.util.Arrays.fill(this.high, high);
+        java.util.Arrays.fill(off, (byte) 60);
+        java.util.Arrays.fill(shore, (byte) 60);
+        damp = new float[N * N];
+    }
+
     private static long took(String what, long since) {
         if (Boolean.getBoolean("times")) System.out.println(what + " " + (System.nanoTime() - since) / 1000000 + " ms");
         return System.nanoTime();

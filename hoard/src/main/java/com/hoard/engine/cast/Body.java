@@ -32,6 +32,8 @@ public abstract class Body implements Role {
     /** How much of the cycle a foot is down, walking and running, and how high it is lifted, in pixels. */
     protected float walkDown = .62f, runDown = .4f, walkLift = 2, runLift = 4;
     protected float grain = 16;
+    /** Hands' pitch and roll are from level ground; if not, from wherever the chest has leant to. */
+    protected boolean level = true;
 
     protected Body(String name) {
         this(name, 16);
@@ -66,6 +68,19 @@ public abstract class Body implements Role {
         model.done();
         still = new Pose(model);
         for (Model.Bone b : model.bones) if (b.parent == null) hip = b.index;
+    }
+
+    private final List<Integer> flames = new ArrayList<Integer>();
+
+    /** A small fire: square tongues inside each other, the hottest in the middle. It gutters by itself, and leans away from where it is going. */
+    protected Model.Bone flame(Model.Bone on, String name, double x, double y, double z, int size, int outer, int inner) {
+        Model.Bone f = on.bone(name, x, y, z);
+        com.hoard.engine.model.Paint a = com.hoard.engine.model.Coat.glow(outer, 170), b = com.hoard.engine.model.Coat.glow(inner, 235);
+        double h = size / 2.0;
+        if (size > 1) f.box(-h, 0, -h, size, size, size, a).over(-h, 0, -h, size, size - 1, size, .15, b).box(-h + .5, size, -h + .5, size - 1, size - 1, size - 1, 0, 45, 0, a);
+        else f.box(-.5, 0, -.5, 1, 1, 1, b).box(-.5, 1, -.5, 1, 1, 1, a);
+        flames.add(f.index);
+        return f;
     }
 
     protected Limb leg(String a, String b, String c, double toe, double heel, double walkBeat, double runBeat) {
@@ -226,6 +241,14 @@ public abstract class Body implements Role {
         finish(p, m, s);
         for (int i = 0; i < limbs.size(); i++) solve(p, s, i);
         after(p, m, s);
+        for (int i = 0; i < flames.size(); i++) {
+            int f = flames.get(i);
+            float t = m.time + i * .37f + m.seed * .11f, up = .85f + .22f * wave(t * 5.3) + .14f * wave(t * 8.9 + .3), on = p.set[f * 9 + 7];
+            p.set[f * 9 + 7] = on * up;
+            p.set[f * 9 + 6] = on * (1.12f - .12f * up);
+            p.set[f * 9 + 8] = on * (1.12f - .12f * up);
+            turn(p, f, wave(t * 1.7) * 6 + Math.min(40, m.forward * 8), 0, wave(t * 2.3) * 7);
+        }
         p.settle();
         if (!dangles.isEmpty()) {
             float turning = -(float) Math.toRadians(m.turning), going = m.act == null || s.dt <= 0 ? 0 : (m.act.moved(m.actTime) - m.act.moved(m.actTime - s.dt)) / s.dt;
@@ -326,12 +349,17 @@ public abstract class Body implements Role {
         if (l.foot) {
             M4.turn(s.turn, 1, s.aim[a + 3]);
             M4.turn(s.turn, 0, s.aim[a + 4]);
+            if (s.aim[a + 5] != 0) M4.turn(s.turn, 2, s.aim[a + 5]);
             l.reach(p, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.aim[a + 6], s.turn, s.room);
             return;
         }
         float[] chest = p.at[l.above];
         M4.point(chest, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.point);
-        Limb.turns(chest, s.end);
+        if (level && s.dead == 0) {
+            // What a hand holds turns with the chest but does not lean with it, so that level is level however it bends.
+            M4.identity(s.end);
+            M4.turn(s.end, 1, (float) Math.atan2(chest[8], chest[10]));
+        } else Limb.turns(chest, s.end);
         s.end[3] = s.end[7] = s.end[11] = 0;
         M4.turn(s.end, 1, s.aim[a + 3]);
         M4.turn(s.end, 0, s.aim[a + 4]);

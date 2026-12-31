@@ -56,7 +56,7 @@ final class Crooked extends Home {
         for (int i = 0; i < 6; i++) for (int s = 0; s < 4; s++) {
             if (i == 0 && s == E || Noise.at(i, s, 77) < .25) continue;
             int R = (int) r[i], u = at[i][0] + DU[s] * R, w = at[i][1] + DW[s] * R, h = y + Math.min(from[i] + 2 + pick(4, i, s, 3), from[i + 1] - 4);
-            for (int d = 0; d < 3; d++) for (int k = 0; k < (i > 3 ? 2 : 3); k++) set(u - DU[s] * d, h + k, w - DW[s] * d, d == 1 ? Vox.PANE_LIT : AIR, d == 1 ? (s % 2 == 0 ? Form.PANE_X : Form.PANE_Z) : Form.FULL);
+            for (int d = 0; d < 2; d++) for (int k = 0; k < (i > 3 ? 2 : 3); k++) set(u - DU[s] * d, h + k, w - DW[s] * d, d == 1 ? Vox.PANE_LIT : AIR, d == 1 ? (s % 2 == 0 ? Form.PANE_X : Form.PANE_Z) : Form.FULL);
             add(u + DU[s], h - 1, w + DW[s], Vox.HEW_TRIM, SHELF[s ^ 2]);
         }
         // the roof leans as if it had heard something
@@ -115,6 +115,6 @@ final class Crooked extends Home {
         set(4, f + 1, 2, Vox.BRASS, Form.POT);
         candles(3, f, 3);
         spot("chest 3", -2, f, 3, N);
-        spot("sight tower", 3, f, 0, E);
+        spot("sight study", 3, f, 0, E);
     }
 }

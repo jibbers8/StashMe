@@ -1,0 +1,376 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.M4;
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Part;
+import com.hoard.engine.cast.Role;
+import com.hoard.engine.cast.Roles;
+import com.hoard.engine.cast.Size;
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.model.Pose;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Told;
+import com.hoard.game.foe.Ways;
+
+import net.minecraft.util.MathHelper;
+
+/**
+ * One foe as we see it. The server says twenty times a second how it is; this fills in what lies between, keeps its {@link Motion}, and
+ * lets our own blows show the very frame they land. Seen a little late, as anything smoothed must be, except for what it is about to do to
+ * us: that runs on time, so that what looks like the moment to dodge is the moment to dodge.
+ */
+final class Seen implements EntityFoe.Glimpse {
+    private static final int KEPT = 32;
+    final EntityFoe foe;
+    final Role role;
+    final Pose pose;
+    final Motion motion = new Motion();
+    final Stage.Actor actor;
+    /** Frames since it was taken out of the world. */
+    int gone;
+    private final Told.State[] past = new Told.State[KEPT];
+    private int first, count;
+    private Told.State now;
+    double x, y, z;
+    float yaw;
+    private double lastX, lastY, lastZ, goX, goY, goZ;
+    private boolean placed;
+    /** Ticks it is behind everybody else because a blow of ours has stopped it. */
+    private double behind;
+    private float stopped;
+    private int blows;
+    private float sinceFelt = 9, sinceStruck = 99, flash, steps, glint, lead;
+
+    Seen(EntityFoe foe) {
+        this.foe = foe;
+        role = Roles.of(foe.kind.id);
+        pose = new Pose(role.model());
+        actor = new Stage.Actor(pose);
+        actor.scale = foe.kind.scale;
+        motion.seed = foe.getEntityId() * 7919;
+        motion.moodIn = 0;
+        if (role instanceof Part.Has) motion.ground = (right, ahead) -> {
+            double a = Math.toRadians(yaw), px = x - Math.sin(a) * ahead - Math.cos(a) * right, pz = z + Math.cos(a) * ahead - Math.sin(a) * right;
+            return (float) MathHelper.clamp_double(Ways.floor(foe.worldObj, px, y + .6, pz, 2) - y, -1.5, 1.5);
+        };
+        foe.glimpse = this;
+    }
+
+    void told(Told.State s) {
+        if (count == KEPT) {
+            first = (first + 1) % KEPT;
+            count--;
+        }
+        past[(first + count++) % KEPT] = s;
+        now = s;
+    }
+
+    private Told.State at(int i) {
+        return past[(first + i) % KEPT];
+    }
+
+    boolean ready() {
+        return count > 0;
+    }
+
+    @Override
+    public Told.State now() {
+        return now;
+    }
+
+    @Override
+    public float hurtAgo() {
+        return sinceStruck;
+    }
+
+    // ---- what our own hands do to it
+
+    @Override
+    public void hold(float seconds) {
+        stopped = Math.max(stopped, seconds);
+    }
+
+    @Override
+    public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
+        hold(holdSeconds);
+        sinceFelt = 0;
+        sinceStruck = 0;
+        struck(strength, MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
+    }
+
+    private void struck(float hard, float way) {
+        motion.struck = Math.min(1, Math.max(motion.struck * .5f, hard));
+        motion.struckYaw = way;
+        flash = Math.min(1, .55f + .45f * hard);
+    }
+
+    /** A blow that cannot be parried is coming. */
+    void glint() {
+        glint = .45f;
+    }
+
+    void broke() {
+        flash = 1;
+    }
+
+    // ---- every frame
+
+    /** @param clock in ticks of the server; dt in seconds */
+    void show(Stage s, double clock, float dt, float farther) {
+        double back = dt * 20;
+        if (stopped > 0) {
+            stopped -= dt;
+            behind += back;
+            back = 0;
+        }
+        double t = clock - behind;
+        while (count > 2 && at(1).tick <= t) {
+            first = (first + 1) % KEPT;
+            count--;
+        }
+        Told.State a = at(0), b = count > 1 ? at(1) : a;
+        // The server stopped it as well. We have had that already.
+        if (behind > 0 && back > 0) behind = Math.max(0, behind - (a.held && b.held ? 1 : back * .22));
+        float k = b == a ? 0 : (float) MathHelper.clamp_double((t - a.tick) / Math.max(1, b.tick - a.tick), 0, 1.25);
+        double ty = a.y + (b.y - a.y) * k;
+        x = a.x + (b.x - a.x) * k;
+        z = a.z + (b.z - a.z) * k;
+        // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
+            x = s.x + ex / e * room;
+            z = s.z + ez / e * room;
+        }
+        yaw = a.yaw + MathHelper.wrapAngleTo180_float(b.yaw - a.yaw) * k;
+        boolean leapt = placed && (Math.abs(x - lastX) > 4 || Math.abs(ty - lastY) > 6 || Math.abs(z - lastZ) > 4);
+        // Up a step is a stride, not a jump.
+        if (!placed || leapt || !a.ground && !b.ground) y = ty;
+        else {
+            y += (ty - y) * (1 - Math.exp(-dt * 16));
+            if (Math.abs(ty - y) > 1.1) y = ty - Math.signum(ty - y) * 1.1;
+        }
+        if (dt > 0) {
+            float ease = (float) (1 - Math.exp(-dt * 14));
+            if (placed && !leapt) {
+                goX += ((x - lastX) / dt - goX) * ease;
+                goY += ((ty - lastY) / dt - goY) * ease;
+                goZ += ((z - lastZ) / dt - goZ) * ease;
+            } else goX = goY = goZ = 0;
+            motion.turning += (MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(b.yaw - a.yaw) * 20, -720, 720) - motion.turning) * ease;
+        }
+        lastX = x;
+        lastY = ty;
+        lastZ = z;
+        placed = true;
+        fill(a, b, k, stopped > 0 ? 0 : dt);
+        foe.setPosition(x, y, z);
+        foe.lastTickPosX = foe.prevPosX = x;
+        foe.lastTickPosY = foe.prevPosY = y;
+        foe.lastTickPosZ = foe.prevPosZ = z;
+        foe.rotationYaw = foe.prevRotationYaw = foe.renderYawOffset = foe.prevRenderYawOffset = yaw;
+        foe.setHealth(Math.max(.5f, now.health * foe.kind.health));
+
+        if (farther > 120) return;
+        // Shaking on the spot while it is stopped is what sells a heavy blow.
+        double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
+        actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
+        role.pose(pose, motion);
+        felt();
+        dress(s, dt);
+        s.actors.add(actor);
+    }
+
+    private void fill(Told.State a, Told.State b, float k, float dt) {
+        Motion m = motion;
+        m.time += dt;
+        sinceFelt += dt;
+        sinceStruck += dt;
+        double r = Math.toRadians(yaw), fx = -Math.sin(r), fz = Math.cos(r);
+        // While a move carries it along, the move says where its feet are.
+        boolean carried = b.act != null && b.act.moved(b.act.end) != 0;
+        m.forward = carried ? 0 : (float) (goX * fx + goZ * fz);
+        m.left = carried ? 0 : (float) (goX * fz - goZ * fx);
+        m.up = (float) goY;
+        m.walked += Math.sqrt(goX * goX + goZ * goZ) * dt;
+        m.grounded = b.ground || !b.wet && Math.abs(goY) < 2.5;
+        m.swimming = b.wet && !b.ground;
+        m.lookYaw = a.lookYaw + (b.lookYaw - a.lookYaw) * k;
+        m.lookPitch = a.lookPitch + (b.lookPitch - a.lookPitch) * k;
+        // What it is doing.
+        if (b.act != m.act || b.act != null && b.actTime < m.actTime - .35f) {
+            if (m.act != null) {
+                m.was = m.act;
+                m.wasTime = m.actTime;
+                m.wasLeft = 1;
+            }
+            m.act = b.act;
+            m.actTime = 0;
+            lead = 0;
+        }
+        if (m.act != null && dt > 0) {
+            // Caught up with the server over the first part of it, so that the blow falls when it falls.
+            float to = b.act == a.act && a.actTime <= b.actTime ? a.actTime + (b.actTime - a.actTime) * k : b.actTime * k;
+            lead = Math.min(.085f, lead + dt * .3f);
+            m.actTime = Math.max(m.actTime, Math.min(m.act.end, to + lead * b.rate));
+        }
+        if (m.was != null) {
+            m.wasTime += dt;
+            m.wasLeft -= dt * 6;
+            if (m.wasLeft <= 0) {
+                m.was = null;
+                m.wasLeft = 0;
+            }
+        }
+        // Being struck: what we did ourselves has been shown already.
+        if (b.blows != blows) {
+            blows = b.blows;
+            if (sinceFelt > .45f) {
+                struck(b.blowHard, b.blowYaw);
+                sinceStruck = 0;
+            }
+        }
+        m.struck = Math.max(0, m.struck - dt * 2.6f);
+        flash = Math.max(0, flash - dt * 8);
+        glint = Math.max(0, glint - dt);
+        // Thrown open by a parry it reels, but keeps its feet.
+        float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
+        m.broken += (down - m.broken) * Math.min(1, dt * 18);
+        m.alert += (b.alert - m.alert) * Math.min(1, dt * 7);
+        m.guard += ((b.guard ? 1 : 0) - m.guard) * Math.min(1, dt * 13);
+        m.aim += (b.aim - m.aim) * Math.min(1, dt * 20);
+        m.extra = b.extra;
+        m.lost = b.lost;
+        m.dead = b.dying < 0 ? -1 : a.dying < 0 ? b.dying : a.dying + (b.dying - a.dying) * k;
+        if (m.mood != b.mood) {
+            m.moodIn -= dt * (b.alert > .9f ? 7 : 3);
+            if (m.moodIn <= 0) {
+                m.moodIn = 0;
+                m.mood = b.mood;
+            }
+        } else m.moodIn = Math.min(1, m.moodIn + dt * 2);
+    }
+
+    /** What its body has just done to the world: a great foot put down, a tail across the ground. */
+    private void felt() {
+        for (int i = 0; i < motion.felt.size(); i++) {
+            Motion.Felt f = motion.felt.get(i);
+            double[] at = world(new float[]{f.right, f.up, -f.ahead});
+            double g = Ways.floor(foe.worldObj, at[0], at[1] + .5, at[2], 3);
+            if (at[1] - g > 1.5) continue;
+            Dust.puff(at[0], g, at[2], f.strength * 1.3, Dust.ground(at[0], g, at[2]));
+            Noises.at(foe.kind.voice + (f.what.contains("land") || f.strength > 1.8f ? ".land" : ".step"), at[0], g, at[2], Math.min(2, .5f + f.strength), .95f + Dust.R.nextFloat() * .1f);
+        }
+        motion.felt.clear();
+    }
+
+    /** What is on it besides its own paint: the flash of a blow, what a spell has left, the shine of being open, the glint before a blow that cannot be parried. */
+    private void dress(Stage s, float dt) {
+        Blow.Prime p = now.prime;
+        float pulse = .5f + .5f * MathHelper.sin(motion.time * 9);
+        actor.flash = 0;
+        if (flash > 0) colour(1, 1, 1, Math.min(.85f, flash));
+        else if (now.broken > 0) colour(1, .78f, .35f, .16f + .2f * pulse);
+        else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
+        else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
+        else if (p == Blow.Prime.CHARGED) colour(.8f, .7f, 1, Dust.R.nextInt(7) == 0 ? .55f : .1f);
+        double w = foe.width * .55, h = foe.height;
+        if (p != Blow.Prime.NONE && Dust.R.nextFloat() < dt * 26) {
+            double px = x + Dust.off(w), py = y + Dust.R.nextDouble() * h, pz = z + Dust.off(w);
+            if (p == Blow.Prime.BURNING) Dust.mote("flame", px, py, pz, Dust.off(.2), 1 + Dust.R.nextDouble(), Dust.off(.2), .34, -.35, 0xFF9A3C, .95, 1.6, -1, .2, .5);
+            else if (p == Blow.Prime.CHILLED) Dust.mote("flake", px, py, pz, Dust.off(.3), -.4, Dust.off(.3), .14, 0, 0xCFF2FF, .9, .8, .5, .2, .8);
+            else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
+        }
+        if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + h * .6, z, 1.1f, .5f, .15f, 4.5f));
+        if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
+            double a = motion.time * 4 + Dust.R.nextDouble();
+            Dust.mote("star", x + Math.cos(a) * w, y + h + .15, z + Math.sin(a) * w, 0, .2, 0, .2, -.1, 0xFFD36A, 1, 1.4, 0, 0, .4);
+        }
+        if (glint > 0) {
+            float[] at = pose.mark("tip");
+            if (at == null) at = pose.mark("eyes");
+            double[] g = at == null ? new double[]{x, y + h * .85, z} : world(at);
+            float k = glint > .33f ? (.45f - glint) / .12f : glint / .33f;
+            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
+            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k, 0, 1, .1f, .06f, .8f, 1.6f));
+            s.lamps.add(new Stage.Lamp(g[0], g[1], g[2], 1.4f * k, .1f, .05f, 5));
+        }
+        if (!now.ground || role instanceof Part.Has) return;
+        boolean big = foe.kind.weight >= 4;
+        steps += Math.sqrt(goX * goX + goZ * goZ) * dt;
+        if (steps < (big ? foe.height * .55 : .95)) return;
+        steps = 0;
+        Noises.at(foe.kind.voice + ".step", x, y, z, big ? 1 : .35f, .95f + Dust.R.nextFloat() * .12f);
+        if (big) Dust.puff(x, y, z, .5 + foe.width * .4, Dust.ground(x, y, z));
+    }
+
+    private void colour(float r, float g, float b, float much) {
+        actor.flashRed = r;
+        actor.flashGreen = g;
+        actor.flashBlue = b;
+        actor.flash = much;
+    }
+
+    /** Where a place in its own space, in blocks, is in the world. */
+    double[] world(float[] at) {
+        float[] m = M4.turn(M4.identity(), 1, (float) Math.toRadians(180 - yaw)), o = M4.point(m, at[0] * actor.scale, at[1] * actor.scale, at[2] * actor.scale, new float[3]);
+        return new double[]{x + o[0], y + o[1], z + o[2]};
+    }
+
+    private float[] own(double wx, double wy, double wz) {
+        float[] m = M4.turn(M4.identity(), 1, (float) -Math.toRadians(180 - yaw)), o = M4.point(m, (float) (wx - x), (float) (wy - y), (float) (wz - z), new float[3]);
+        for (int i = 0; i < 3; i++) o[i] /= actor.scale;
+        return o;
+    }
+
+    @Override
+    public EntityFoe.Touch touch(double ax, double ay, double az, double bx, double by, double bz, double thick) {
+        if (!placed || motion.dead >= 0) return null;
+        // Nowhere near?
+        double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.max(1e-9, dx * dx + dy * dy + dz * dz), k = MathHelper.clamp_double(((x - ax) * dx + (y + foe.height / 2 - ay) * dy + (z - az) * dz) / l, 0, 1);
+        double ox = ax + dx * k - x, oy = ay + dy * k - y - foe.height / 2, oz = az + dz * k - z, r = Math.max(foe.width, foe.height) * (role instanceof Part.Has ? 3 : 1.1) + thick + 1;
+        if (ox * ox + oy * oy + oz * oz > r * r) return null;
+        float[] a = own(ax, ay, az), b = own(bx, by, bz);
+        String part = null;
+        float along = 2;
+        Size size = role.size();
+        if (role instanceof Part.Has) {
+            Part[] all = ((Part.Has) role).parts();
+            for (int i = 0; i < all.length; i++) {
+                if (all[i].breaks > 0 && (motion.lost >> i & 1) != 0) continue;
+                float t = all[i].touch(pose, a[0], a[1], a[2], b[0], b[1], b[2], (float) thick);
+                if (t < along) {
+                    along = t;
+                    part = all[i].name;
+                }
+            }
+        } else if (!size.parts.isEmpty()) {
+            float[] how = {2};
+            Size.Part p = size.hit(pose, a, b, (float) thick, how);
+            if (p != null) {
+                part = p.bone;
+                along = how[0];
+            }
+        } else {
+            // No boxes of its own to say: the box it stands in.
+            float w = foe.width / 2 + (float) thick, in = 0, out = 1;
+            float[] low = {-w, (float) -thick, -w}, high = {w, foe.height + (float) thick, w};
+            for (int i = 0; i < 3 && in <= out; i++) {
+                float d = b[i] - a[i];
+                if (Math.abs(d) < 1e-6f) {
+                    if (a[i] < low[i] || a[i] > high[i]) in = 2;
+                    continue;
+                }
+                float t = (low[i] - a[i]) / d, u = (high[i] - a[i]) / d;
+                in = Math.max(in, Math.min(t, u));
+                out = Math.min(out, Math.max(t, u));
+            }
+            if (in <= out) {
+                along = in;
+                part = a[1] + (b[1] - a[1]) * in > foe.height * .7 ? "head" : "body";
+            }
+        }
+        if (part == null || along > 1) return null;
+        return new EntityFoe.Touch(part, ax + dx * along, ay + dy * along, az + dz * along, along);
+    }
+}

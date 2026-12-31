@@ -47,7 +47,7 @@ def boards(r, i):
     """A plank with nothing beneath it: two or three low notes, dead in a tenth of a second. Sometimes it answers with a creak."""
     f = r.uniform(118, 160)
     m = np.array([1, 1.9, 2.7, 4.1, 5.8]) * f
-    b = lambda g: mix((ring(.16, m, [.12, .09, .07, .04, .025], [1, .9, .6, .45, .3], r, .0012), 3 + g), (knock(r, 1.4, 1500), -3 + g), (thump(120, 70, .08), g))
+    b = lambda g: mix((ring(.16, m, [.11, .09, .07, .05, .03], [.6, 1, .9, .7, .5], r, .0008), 3 + g), (knock(r, 1.4, 1500), 4 + g), (thump(120, 70, .08), -4 + g))
     y = two(r, b(0), b(-2), .08)
     if i % 5 in (2, 4):
         g = r.uniform(300, 420)
@@ -120,17 +120,17 @@ def creak(r, sec, f, u0=22, u1=60, warp=.25):
 @sound('door', 3, -17, kind='block')
 def door(r, i):
     """A latch, a heavy hinge that wants oil, the leaf coming to rest."""
-    y = mix((ring(.1, [1450, 2300, 3900], [.05, .04, .02], [1, .7, .4], r, .0003), -7), (knock(r, 1, 3000), -4), (thump(140, 85, .08), -3), (creak(r, .75, r.uniform(260, 330), 26, 52), -1, .08),
-            (thump(95, 48, .28, .03, 2.), 2, .84), (ring(.2, [130, 236, 372], [.16, .1, .06], [1, .7, .4], r, .001), -1, .84))
+    y = mix((ring(.1, [1450, 2300, 3900], [.05, .04, .02], [1, .7, .4], r, .0003), -7), (knock(r, 1, 3000), -4), (thump(140, 85, .08), -5), (creak(r, .75, r.uniform(260, 330), 26, 52), 8, .08),
+            (thump(95, 48, .28, .03, 2.), -1, .84), (knock(r, 2.4, 900), 3, .84), (ring(.2, [130, 236, 372, 610], [.16, .1, .08, .05], [.7, 1, .8, .5], r, .0008), 2, .84))
     return hall(y, -13, sec=1.1, bright=3000, seed=6)
 
 
 @sound('chest', 2, -15, kind='block')
 def chest(r, i):
     """Iron hasp, a long oak lid, and from inside, small and warm, the theme's first two notes."""
-    y = [(ring(.16, [980, 1710, 2650, 4100], [.1, .07, .05, .03], [1, .8, .6, .4], r, .0003), -5), (knock(r, 1.2, 2600), -3), (thump(150, 80, .09), -3), (creak(r, .6, 340, 30, 70), -3, .1), (thump(110, 55, .2, .03, 2.), 1, .68)]
+    y = [(ring(.16, [980, 1710, 2650, 4100], [.1, .07, .05, .03], [1, .8, .6, .4], r, .0003), -5), (knock(r, 1.2, 2600), -3), (thump(150, 80, .09), -6), (creak(r, .6, 340, 30, 70), 5, .1), (thump(110, 55, .2, .03, 2.), -4, .68), (knock(r, 2, 1000), 1, .68)]
     for f, at in ((880, .74), (1174.7, .88), (1760, 1.0)):
-        y.append((ring(1.5, [f, f * 2, f * 3.01], [1.3, .7, .35], [1, .3, .15], r, .0006, .0008), -10, at))
+        y.append((ring(1.5, [f, f * 2, f * 3.01], [1.3, .7, .35], [1, .3, .15], r, .0006, .0008), -4, at))
     return hall(mix(*y), -11, sec=1.7, seed=9)
 
 
@@ -160,7 +160,7 @@ def stones(r, i):
     """The ring wakes: a low hum in the ground, then each stone answering in turn, climbing."""
     s = 4.2
     x = t(s)
-    hum = sum(np.sin(2 * np.pi * 73.4 * k * x * (1 + .0007 * k) + k) / k ** .8 for k in range(1, 7)) * np.sin(np.pi * np.minimum(1, x / s) ** .5) ** 2
+    hum = sum(np.sin(2 * np.pi * 73.4 * k * x * (1 + .0007 * k) + k) / k ** .4 for k in range(1, 9)) * np.sin(np.pi * np.minimum(1, x / s) ** .5) ** 2
     y = [(pan(hum, 0), -4), (pan(low(tilt(r, s, -6), 160) * np.sin(np.pi * x / s), 0), 0)]
     for k, (f, at) in enumerate(((293.7, .5), (440, .85), (587.3, 1.2), (698.5, 1.55), (659.3, 1.95), (880, 2.0))):
         b = ring(2.4, np.array([1, 2.03, 3.07, 4.4]) * f, [2., 1.2, .7, .4], [1, .45, .25, .12], r, .002, .0015)
@@ -199,7 +199,7 @@ def drum(r, i):
     f = r.uniform(66, 70)
     # a tight skin divides at 1, 1.59, 2.14, 2.30, 2.65, 2.92
     m = ring(1.0, np.array([1, 1.59, 2.14, 2.3, 2.65, 2.92, 3.6]) * f, [.8, .45, .33, .28, .22, .18, .12], [1, .75, .5, .4, .35, .3, .2], r, .0014)
-    return hall(mix((drive(m / np.abs(m).max(), 2.4), 3), (thump(170, f, .35, .02, 2.), 2), (knock(r, 2.2, 1300), -1), (tick(r, 1900, 9), -8)), -10, sec=1.8, bright=2600, dark=200, seed=14)
+    return hall(mix((drive(m / np.abs(m).max(), 2.4), 0), (felt(m, 130, 700, 6), 0), (thump(170, f, .35, .02, 2.), 0), (knock(r, 2.2, 1300), 9), (band(white(r, .07), 250, 1500, 1) * decay(.07, .05), 4), (tick(r, 1900, 9), 0)), -10, sec=1.8, bright=2600, dark=200, seed=14)
 
 
 @sound('drum.stop', 1, -13, kind='hostile')

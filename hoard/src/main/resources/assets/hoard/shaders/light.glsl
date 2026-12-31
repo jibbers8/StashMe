@@ -1,4 +1,5 @@
 // What everything in the world shares: how light falls on it, and what goes into the picture.
+#include air.glsl
 uniform vec3 uSun, uSunColour, uSkyColour, uGroundColour, uGlowColour;
 // Lights that come and go: place and reach, then colour. As many as uLamps of them are in use.
 uniform float uLamps;

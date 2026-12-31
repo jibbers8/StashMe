@@ -181,10 +181,10 @@ public final class Noises {
 
     // ---- our own feet
 
-    private static double walked, lastX, lastZ, fell;
+    private static double lastX, lastZ, fell;
     private static boolean wasUp, wasWet;
 
-    /** Once a tick: our own steps, landings and splashes, which Minecraft would make for blocks it does not know. */
+    /** Once a tick: our own landings and splashes, which Minecraft would make for blocks it does not know. Steps come from Fight, with the sway of the view. */
     static void tick() {
         EntityPlayer p = Minecraft.getMinecraft().thePlayer;
         if (p == null || !HoardWorld.is(p.worldObj) || p.isDead) return;
@@ -204,18 +204,9 @@ public final class Noises {
         else if (!up && wasUp && fell > .9) {
             near("land", (float) Math.min(1, .35 + fell * .12), (float) (1.1 - Math.min(.25, fell * .02)));
             step(p, .9f, .9f);
-            walked = 0;
         }
         if (!up) fell = 0;
         wasUp = up;
         wasWet = wet;
-        if (up || p.ridingEntity != null) return;
-        walked += went;
-        // Slow feet are nearer together: 1.35 blocks at a walk, 2 at a run.
-        double stride = Math.min(2.05, 1.05 + went * 3.6);
-        if (walked > stride) {
-            walked = 0;
-            step(p, (float) Math.min(1, .55 + went * 1.7), .94f + p.worldObj.rand.nextFloat() * .12f);
-        }
     }
 }

@@ -23,7 +23,7 @@ public final class Told {
         public boolean ground, wet, held, guard;
         public Act act;
         public float actTime, rate = 1;
-        public float health = 1, poise = 1, broken, alert, aim, extra;
+        public float health = 1, poise = 1, broken, open, alert, aim, extra;
         public Blow.Prime prime = Blow.Prime.NONE;
         public int mood, lost;
         /** How many blows it has taken, and what the last was like. */

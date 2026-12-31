@@ -39,11 +39,7 @@ public final class Studio {
         String weapon = a[2], armour = a[3];
         Family f = com.hoard.rpg.Weapons.of(weapon).family;
         r.draw(s);
-        r.ground.follow(s.x, s.z, 64, 1000);
-        while (r.ground.waiting() > 0) {
-            Thread.sleep(5);
-            r.ground.follow(s.x, s.z, 64, 1000);
-        }
+        while (!r.ready(s)) Thread.sleep(5);
         Rig rig = new Rig();
         for (int m = 4; m < a.length - 1; m++) {
             File out = new File(a[1], a[m]);

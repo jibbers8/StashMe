@@ -221,12 +221,20 @@ def tick(r, f, ms, sharp=1.):
     return ring(s * 3, [f * r.uniform(.9, 1.1), f * r.uniform(1.5, 2.2)], [s * 2, s], [1, .5 * sharp], r, hit=.0001)
 
 
-def thump(f0, f1, sec, drop=.03, hard=1.6):
-    """The body of a blow: a low note that falls as it dies."""
+def thump(f0, f1, sec, drop=.03, hard=1.6, skin=.4):
+    """The body of a blow: a low note that falls as it dies. skin: how much of it there is for small speakers."""
     x = t(sec)
     f = f1 + (f0 - f1) * np.exp(-x / drop)
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(sec, sec * 1.05, .0012)
-    return fade(drive(y, hard), 0, sec * .2)
+    y = drive(y, hard)
+    return fade(y * (1 - skin * .3) + skin * felt(y, 140, 900, 5) if skin else y, 0, sec * .2)
+
+
+def felt(x, lo=130, hi=1100, much=9):
+    """The overtones a low blow would have on something small: a laptop has no 40 Hz, but the ear puts it back if it is given 120, 160, 200."""
+    y = x / (np.abs(x).max() + 1e-9)
+    y = band(np.tanh(y * much + .5), lo, hi, 2)
+    return y / (np.abs(y).max() + 1e-9)
 
 
 def whoosh(r, sec, f, amp, width=.35, body=0.):
@@ -289,6 +297,7 @@ def hall(x, wet=-12, sec=1.2, before=.0, two=None, **k):
     two = x.ndim == 2 if two is None else two
     X = x if x.ndim == 2 else np.stack([x, x], 1)
     w = np.stack([signal.fftconvolve(X[:, i], ir[:, i]) for i in (0, 1)], 1)
+    w = high(w, 150, 2)  # a room that booms makes every blow the same blow
     if before:
         w = np.concatenate([np.zeros((n(before), 2)), w])
     y = mix(X, (w, wet))
@@ -371,4 +380,11 @@ def finish(x, level, ceil=-1., lowest=28, tail=None, punch=0.):
     for _ in range(3):
         x = x * db(level - loud(x))
         x = limit(x, ceil)
+    # A knock can be all peak and no loudness: then its very top is rounded off, a little at a time, as tape would.
+    for k in (1.3, 1.8, 2.4, 3.):
+        if loud(x) > level - .7:
+            break
+        x = drive(x / np.abs(x).max(), k)
+        for _ in range(2):
+            x = limit(x * db(level - loud(x)), ceil)
     return x

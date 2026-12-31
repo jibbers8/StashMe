@@ -86,6 +86,7 @@ class Works extends Plot {
 
     /** Something gilt at the top of a roof, and perhaps a flag. The wind is from the sun. */
     void finial(int u, int y, int w, int pole, Vox flag) {
+        for (int k = 1; k < 5 && !solid(u, y - k, w); k++) set(u, y - k, w, Vox.IRON, Form.PILLAR);
         for (int k = 0; k < pole; k++) set(u, y + k, w, k < 1 ? Vox.BRASS : Vox.IRON, k < 1 ? Form.PILLAR : Form.ROD);
         set(u, y + pole, w, Vox.BRASS, Form.POT);
         if (flag != null) for (int i = 1; i <= 3; i++) for (int k = 0; k < (i == 3 ? 1 : 2); k++) v.set(x(u, w) + i, y + pole - 1 - k, z(u, w), flag, Form.PANE_X);
@@ -222,5 +223,21 @@ class Works extends Plot {
         set(u, top, w, Vox.BRICK, Form.THICK);
         set(u, top + 1, w, Vox.BRICK, Form.POT);
         mark("smoke", u + .5, top + 1.7, w + .5, S, 1);
+    }
+
+    /** A bundled column with a base and a spreading head: its foot on y, its head finishing at top. */
+    void column(int u, int y, int w, int top, Mix m, Mix trim) {
+        for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {
+            boolean corner = a != 0 && b != 0;
+            for (int h = y; h <= top; h++) if (!corner) set(u + a, h, w + b, m);
+            else set(u + a, h, w + b, trim, h < y + 3 || h > top - 1 ? Form.FULL : a > 0 ? (b > 0 ? Form.CORNER_NW : Form.CORNER_SW) : b > 0 ? Form.CORNER_NE : Form.CORNER_SE);
+            if (corner) for (int h = y + 3; h < top; h++) set(u + a, h, w + b, trim, Form.POST);
+        }
+        for (int s = 0; s < 4; s++) for (int k = -1; k <= 1; k++) {
+            int a = u + DU[s] * 2 + DU[(s + 1) & 3] * k, b = w + DW[s] * 2 + DW[(s + 1) & 3] * k;
+            set(a, y + 1, b, trim, STAIR[s ^ 2]);
+            set(a, y, b, trim);
+            set(a, top, b, trim, OVER[s ^ 2]);
+        }
     }
 }
