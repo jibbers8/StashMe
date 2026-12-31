@@ -7,7 +7,7 @@ import com.hoard.engine.land.Vox;
 /** The castle on its rock. Seen first from the east with the sun behind it, so what counts is how it stands against the sky from there. */
 final class Highwick extends Home {
     /** What one stands on in the bailey, and on the wall walks. */
-    static final int G = 112, WALK = G + 9;
+    static final int G = 112, WALK = G + 9, KEEP = G + 43;
     private final Mix stone = Mix.HEW.damp(Vox.HEW_MOSS, 70, 46), trim = Mix.HEW_TRIM, floor = Mix.FLAGS;
 
     Highwick(Country c) {
@@ -27,6 +27,11 @@ final class Highwick extends Home {
         bailey();
         new Crooked(at(-29, -23, 0), G + 6).build();
         mark("sight castle", 32.5, WALK, 12.5, S, 0);
+        // two places where the merlons have been taken down by somebody who liked the view: over the town, and over the water
+        clear(0, KEEP + 1, -20, 3, KEEP + 5, -14);
+        c.places.mark("sight keep", x(-1, -17) + .5, KEEP, z(-1, -17) + .5, -62, 0);
+        clear(-40, WALK + 1, 10, -35, WALK + 4, 18);
+        c.places.mark("sight lake", x(-34, 14) + .5, WALK, z(-34, 14) + .5, 100, 0);
     }
 
     // ---- the walls
@@ -37,12 +42,13 @@ final class Highwick extends Home {
         curtain(-30, 32, 28, 32, S, WALK, stone, trim);
         curtain(-36, -20, -36, 27, W, WALK, stone, trim);
         wallTower(32, -26, 5.5, WALK + 13, 13, S, W);
-        wallTower(32, 30, 6.5, WALK + 6, 0, N, W);
-        wallTower(-34, 30, 5.5, WALK + 17, 15, N, E);
+        // three of them have a wall across the foot, and are solid as high as the walk: a roof below nothing says so, and -1 is no roof
+        wallTower(32, 30, 6.5, WALK + 6, -1, N, W);
+        wallTower(-34, 30, 5.5, WALK + 17, -15, N, E);
         wallTower(-35, 5, 4.5, WALK + 7, 9, N, S);
         // the beacon stands over the north wall
-        wallTower(5, -29, 4.5, WALK + 9, 0, E, W);
-        beacon(5, WALK + 9, -29, 1);
+        wallTower(14, -29, 5.5, WALK + 9, -1, E, W);
+        beacon(14, WALK + 8, -29, 1);
         // stairs up to the walk
         for (int side = -1; side <= 1; side += 2) {
             int w = side < 0 ? -10 : 12, way = side < 0 ? N : S;
@@ -68,18 +74,28 @@ final class Highwick extends Home {
 
     /** A round tower on the wall with the walk going through it. */
     private void wallTower(int u, int w, double r, int top, int roof, int... doors) {
+        boolean solid = roof < 0;
+        roof = roof == -1 ? 0 : Math.abs(roof);
         tower(u, w, r, 2, G, top, stone, trim);
         disc(u, WALK - 1, w, r - 1.6, Mix.PLANK);
         boolean high = top - WALK > 9;
         if (high) disc(u, WALK + 6, w, r - 1.6, Mix.PLANK);
         // a way in from the bailey, and a stair to every floor and, where there is no roof, out on top
         int in = Math.abs(u) > Math.abs(w) ? u > 0 ? W : E : w > 0 ? N : S, R0 = (int) r;
-        winding(u - 1, w - 1, u + 1, w + 1, 1, G, high ? WALK + 7 : roof > 0 ? WALK : top, trim);
-        box(u, G, w, u, (high ? WALK + 7 : roof > 0 ? WALK : top) - 1, w, trim);
-        for (int k = 2; k <= R0 + 1; k++) clear(u + DU[in] * k, G, w + DW[in] * k, u + DU[in] * k, G + 1, w + DW[in] * k);
-        torch(u + DU[in] * (R0 + 1) + DW[in], G + 2, w + DW[in] * (R0 + 1) + DU[in], in ^ 2);
+        if (solid) {
+            int out = roof > 0 ? WALK + 7 : top;
+            drum(u, G, WALK - 1, w, r - 1, -1, stone);
+            // the stair goes round a thick middle, so that one comes out beside whatever stands on it
+            box(u - 1, WALK, w - 1, u + 1, out - 1, w + 1, stone);
+            winding(u - 2, w - 2, u + 2, w + 2, 1, WALK, out, trim);
+        } else {
+            winding(u - 1, w - 1, u + 1, w + 1, 1, G, high ? WALK + 7 : roof > 0 ? WALK : top, trim);
+            box(u, G, w, u, (high ? WALK + 7 : roof > 0 ? WALK : top) - 1, w, trim);
+            for (int k = 2; k <= R0 + 1; k++) clear(u + DU[in] * k, G, w + DW[in] * k, u + DU[in] * k, G + 1, w + DW[in] * k);
+            torch(u + DU[in] * (R0 + 1) + DW[in], G + 2, w + DW[in] * (R0 + 1) + DU[in], in ^ 2);
+        }
         for (int d : doors)
-            for (int k = (int) (r - 3); k <= r + 1; k++)
+            for (int k = solid ? 3 : (int) (r - 3); k <= r + 1; k++)
                 for (int h = 0; h < 3; h++) for (int s = -1; s <= 1; s++) if (s == 0 || h < 2) set(u + DU[d] * k + DW[d] * s, WALK + h, w + DW[d] * k + DU[d] * s, AIR);
         for (int s = 0; s < 4; s++) {
             boolean door = false;
@@ -87,14 +103,15 @@ final class Highwick extends Home {
             if (door) continue;
             int R = (int) r;
             for (int h : new int[]{WALK + 1, top - 6}) slit(u + DU[s] * R, h, w + DW[s] * R, s, 2, 2, h != WALK + 1 || s == E);
-            slit(u + DU[s] * R, G + 4, w + DW[s] * R, s, 2, 2, false);
+            if (!solid) slit(u + DU[s] * R, G + 4, w + DW[s] * R, s, 2, 2, false);
         }
-        lantern(u, top - 4, w);
+        if (!solid || roof > 0) lantern(u, top - 4, w);
+        else for (int s = 0; s < 4; s++) torch(u + DU[s] * 2, WALK + 5, w + DW[s] * 2, s ^ 2);
         if (roof > 0) {
             spire(u, top, w, r + .2, roof, false, Mix.SLATE);
             finial(u, top + roof, w, 4, Vox.CLOTH_RED);
         }
-        if (r > 5) {
+        if (r > 5 && !solid) {
             candles(u + 2, WALK, w + 2);
             barrel(u - 2, WALK, w + 2);
         }
@@ -178,7 +195,7 @@ final class Highwick extends Home {
     // ---- the keep
 
     private void keep() {
-        int u0 = -14, w0 = -26, u1 = 0, w1 = -12, top = G + 43;
+        int u0 = -14, w0 = -26, u1 = 0, w1 = -12, top = KEEP;
         block(u0, w0, u1, w1, G, top, 3, stone, trim);
         int[] floors = {G, G + 11, G + 19, G + 27, G + 35};
         for (int i = 1; i < floors.length; i++) {
@@ -282,7 +299,6 @@ final class Highwick extends Home {
         candles(-8, floors[4] + 1, -20);
         candles(-6, floors[4] + 1, -18);
         chandelier(-7, floors[4] + 5, -19, 2);
-        spot("sight keep", -1, top, -13, E);
     }
 
     // ---- the great hall
@@ -490,7 +506,6 @@ final class Highwick extends Home {
         set(-23, G + 1, 14, Vox.PALE_TRIM, Form.PILLAR);
         candles(-23, G + 2, 14);
         bench(-25, G, 27, -21, 27);
-        spot("sight lake", -33, WALK, 14, W);
         for (int i = 0; i < 4; i++) spot("person guard " + (i + 1), new int[]{29, 43, -9, 20}[i], G, new int[]{3, 2, -8, 9}[i], new int[]{W, E, S, W}[i]);
     }
 }

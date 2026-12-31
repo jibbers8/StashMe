@@ -304,7 +304,8 @@ final class Film {
 
     private void ready() throws InterruptedException {
         r.draw(s);
-        for (int i = 0; i < 12000 && !r.ready(s); i++) Thread.sleep(5);
+        for (int i = 0; i < 60000 && !r.ready(s); i++) Thread.sleep(5);
+        System.out.println(r.landWork());
         r.settle();
         // Once for whether there is any water in view, and once with what that tells.
         for (int i = 0; i < 2; i++) {

@@ -113,7 +113,7 @@ public final class Terrain {
         damp = new float[N * N];
     }
 
-    private static long took(String what, long since) {
+    static long took(String what, long since) {
         if (Boolean.getBoolean("times")) System.out.println(what + " " + (System.nanoTime() - since) / 1000000 + " ms");
         return System.nanoTime();
     }

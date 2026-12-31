@@ -155,6 +155,11 @@ public final class Renderer {
         return ground.built();
     }
 
+    /** For counting: how much land has been built since the start, and how much work it was. */
+    String landWork() {
+        return ground.pieces + " pieces of land in " + ground.work + " ms of work";
+    }
+
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
         ground.follow(s.x, s.z, s.quality.far, s.quality.detail, 0, Integer.MAX_VALUE);

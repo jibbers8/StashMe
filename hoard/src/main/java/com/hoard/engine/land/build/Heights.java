@@ -113,6 +113,9 @@ final class Heights extends Home {
         // the axe across his knees
         for (int u = -13; u <= 11; u++) p.set(u, y + 9, 7, Vox.DEAD_WOOD);
         for (int u = 8; u <= 11; u++) for (int w = 3; w <= 11; w++) if (Math.abs(w - 7) <= (u - 6)) p.set(u, y + 9, w, Vox.IRON, u == 11 ? Form.SLAB : Form.FULL);
+        // scree has filled in either side of him, so that whoever comes over the edge behind can climb down again
+        for (int w = -2; w <= 8; w++) for (int u = -12; u <= 12; u++) for (int h = 1; h <= 9 - w; h++) if (p.empty(u, y + h, w)) p.set(u, y + h, w, h == 9 - w ? Mix.of(Vox.SNOWROCK) : Mix.of(Vox.GRANITE));
+        p.settle(-16, y - 2, -10, 15, y + 70, 18);
         // and the snow has settled on him
         for (int w = -8; w <= 16; w++) for (int u = -14; u <= 13; u++) for (int h = 26; h > 1; h--) if (p.solid(u, y + h, w)) {
             if (p.empty(u, y + h + 1, w) && p.luck(u, h, w) < .75) p.set(u, y + h + 1, w, Vox.SNOW, Form.layer(1 + p.pick(4, u, h, w)));
