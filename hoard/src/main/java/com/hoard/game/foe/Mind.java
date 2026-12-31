@@ -724,8 +724,7 @@ class Mind {
                 me.legs.stop();
                 return true;
             }
-            float fall = Roles.act(me.kind.id, m.act, m.lunge).strike;
-            if (!me.band.room(Math.round(fall * 20))) {
+            if (!roomFor(m)) {
                 // Somebody else's is on its way. Not both at once: it would only get in his way.
                 turnFor--;
                 me.legs.drift(-orbit * (target.posZ - me.posZ), orbit * (target.posX - me.posX), 1.6);
@@ -741,6 +740,11 @@ class Mind {
         me.legs.go(target.posX, target.posY, target.posZ, speed, Math.max(.3, arm() * .5) + me.width / 2 + .3);
         face(g > 5);
         return true;
+    }
+
+    /** Whether a blow like this would fall long enough after everybody else's. */
+    private boolean roomFor(Foe.Move m) {
+        return me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
     }
 
     private void face(boolean ahead) {
@@ -926,7 +930,7 @@ class Mind {
                 me.sound("attack", .9f);
             }
             if (called > 1) called--;
-            else {
+            else if (roomFor(m)) {
                 called = 0;
                 me.legs.stop();
                 me.begin(m);
@@ -1055,7 +1059,7 @@ class Mind {
 
     private void shamble(double g) {
         Foe.Move m = choose(g);
-        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14)) {
+        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14) && roomFor(m)) {
             called = 0;
             me.legs.stop();
             me.begin(m);

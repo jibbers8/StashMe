@@ -44,6 +44,8 @@ final class Cast {
                 else if (what.equals("glint")) {
                     s.glint();
                     Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);
+                } else if (what.equals("buffet")) {
+                    s.buffet(t.getFloat("reach"));
                 } else if (what.equals("part")) {
                     Noises.at("break", s.x, s.y + 3, s.z, 1.4f, .8f);
                     s.partOff(t.getString("part"), new double[]{t.getFloat("wx"), 3, t.getFloat("wz")});
