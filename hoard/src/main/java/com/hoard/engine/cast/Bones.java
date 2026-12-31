@@ -1,0 +1,115 @@
+package com.hoard.engine.cast;
+
+import com.hoard.engine.model.Coat;
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
+
+/** A knight who went after Dirge and is still on duty. Half his plate, none of his flesh, all of his training. */
+public class Bones extends Human {
+    static final int[] RUSTED = Coat.ramp(0x6E7276), RED_RUST = Coat.ramp(0x74503E, .8), MUD = Coat.ramp(0x4E4A3A), WEED = Coat.ramp(0x4E6A44), PALE = Coat.ramp(0x6A8A94);
+
+    public Bones() {
+        this("bones");
+        sword("handR", 17, plate(), Coat.plate(BRASS).patches(4, true, Coat.flat(RED_RUST)), Coat.leather(DARK), true);
+        finish();
+    }
+
+    protected Coat plate() {
+        return Coat.plate(RUSTED).patches(5, true, Coat.flat(RED_RUST));
+    }
+
+    protected Bones(String name) {
+        super(name);
+        restless = .35f;
+        breath = 0;
+        hunch = 7;
+        readyHunch = 9;
+        runHunch = 20;
+        Coat bone = Coat.bone(OLD_BONE), low = bone.patches(4, true, Coat.bone(MUD)), plate = plate();
+        joints(12.5, 2.4, 2, 5.4, 8, 5, 5, 10, -1);
+        hipBone.box(-3, -1, -2, 6, 3, 4, bone.shade(-1)).box(-4, 1, -1.5, 8, 1, 3, bone);
+        both("leg", b -> b.box(-1, -5.5, -1, 2, 6, 2, bone).box(-1.5, -6, -1.5, 3, 1, 3, bone));
+        both("shin", b -> b.box(-1, -5, -1, 2, 5, 2, low));
+        both("foot", b -> b.box(-1.5, -1.5, -3.5, 3, 2, 5, low));
+        ribs(bone, 8, 2, 4, 5);
+        both("arm", b -> b.box(-1, -5, -1, 2, 6, 2, bone));
+        both("fore", b -> b.box(-1, -4, -.5, 1, 4, 1, bone).box(.2, -4, -.5, 1, 4, 1, bone.shade(-1)));
+        both("hand", b -> b.box(-1.5, -1.5, -1.5, 3, 3, 3, bone.on(Paint.NORTH, 0, 0, "...", "1.1", "...")));
+        chestBone.box(-1, 9, -1, 2, 2, 2, bone.shade(-1));
+        skull(Coat.bone(BONE), 0x9BE8D8, true);
+        // What he still has on: half a breastplate, one shoulder, a helm with the visor torn away, a greave.
+        chestBone.over(-4, 4, -2.5, 8, 6, 5, .55, plate.on(Paint.NORTH, 4, 2, "...1", "__0_", "____", "____").on(Paint.EAST, 0, 3, "1_1__", "_____", "_____").on(Paint.DOWN, 0, 0, "________", "________", "________", "________", "________"));
+        chestBone.over(-3.5, 9.3, -2, 7, 1, 4, .7, Coat.mail(RUSTED));
+        model.get("armR").over(-2, -.5, -2.5, 5, 3, 5, .3, 0, 0, -10, plate).over(-1.5, -2, -2, 4, 2, 4, .3, 0, 0, -6, plate.shade(-1));
+        model.get("foreR").over(-1, -4, -1, 2, 4, 2, .7, plate.band(1, 1, plate.shade(-2)));
+        model.get("shinL").over(-1, -4, -1, 2, 5, 2, .6, plate).over(-1.5, -.6, -2, 3, 2, 3, .2, plate.shade(1));
+        Coat helm = plate.on(Paint.NORTH, 0, 0, "5444443.", "3______2", "________", "________", "________");
+        headBone.over(-4, 3, -5, 8, 5, 8, .5, helm.side(Paint.DOWN, NOTHING)).over(-3, 7.7, -4, 6, 1, 6, .4, plate).over(-.5, 8.4, -4.5, 1, 1, 7, .2, plate.shade(1));
+        headBone.over(-4, .5, -1, 8, 3, 4, .5, plate.shade(-1).side(Paint.DOWN, NOTHING).side(Paint.NORTH, NOTHING).torn(1));
+        // His colours, eleven years under water.
+        Coat surcoat = Coat.cloth(PALE).ink("w", 0xB8B49C);
+        hipBone.over(-3.5, 1, -2, 7, 2, 4, .5, Coat.leather(DARK).ink("b", 0xBC8C3A).on(Paint.NORTH, 3, 0, "bb"));
+        Model.Bone tab = hipBone.bone("tab", 0, 1, -2.7), tail = hipBone.bone("tabard", 0, 1, 2.7);
+        tab.over(-3, -8, -.5, 6, 9, 1, .05, surcoat.on(Paint.NORTH, 1, 1, ".ww.", "wwww", ".ww.", ".ww.").torn(3));
+        tail.over(-3.5, -9, -.5, 7, 10, 1, .05, surcoat.shade(-1).torn(4));
+        // Weed where the current left it.
+        Coat weed = Coat.fur(WEED);
+        chestBone.box(-4.8, 4, -3.4, 1, 6, 1, 0, 0, 6, weed).box(-3.6, 6, -3.5, 1, 4, 1, weed.shade(-1));
+        headBone.box(2.4, 2, -5.8, 1, 5, 1, weed);
+        model.mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5);
+    }
+
+    protected void finish() {
+        ready();
+        legs(3.5, 1.5);
+        limbs.get(footR).readyOut = 1;
+        limbs.get(footL).readyOut = .4f;
+        limbs.get(footL).readyFront = 3;
+        limbs.get(footR).readyFront = -2.5f;
+        readyTurn = -12;
+        arms(hand(6.5, -1.5, -2, 6, -34, 0), hand(5.5, 4, -6.5, 14, 34, 0), hand(7, 1, -1, -10, 0, 0), hand(-6, -1.5, -1.5, 0, 0, 0), hand(-6, 3.5, -4.5, 10, 20, 0), hand(-6.5, 1, -1, 0, 0, 0));
+        dangle("tab", 0, -8, 0, 40, 4, 280, 56);
+        dangle("tabard", 0, -9, 0, 40, 4, 280, 60);
+        behind(.03, "head");
+        size = new Size(.7, 1.9, 1.65).part("head", -4, -1, -5.5, 8, 10, 9, 1.6).part("chest", -4.5, 0, -3, 9, 11, 6, 1).part("hip", -3.5, -12, -2.5, 7, 15, 5, .8);
+        moves();
+        rise();
+    }
+
+    /** Up out of the mud: a hand, then the rest of him. */
+    protected void rise() {
+        act(new Act("rise", 9, 9, 2, 0, 0)).holds(.001, .3)
+                .key(.001, 'l', "hip+ 0 -30 0 | hip -10 0 0 | chest -14 0 0 | head 20 0 0 | footR@ 0 -28 0 | footL@ 0 -28 0 | handR@ 4 17 -2 0 80 0 | handL@ -5 6 -3 0 40 0")
+                .key(.45, 'o', "hip+ 0 -23 0 | footR@ 0 -23 0 | footL@ 0 -23 0 | handR@ 4 18 -3 0 60 0 | handL@ -5 15 -3 0 60 0")
+                .key(.62, 's', "handR@ 7 13 -8 10 -10 0 | hip+ 0 -21 0 | chest -6 0 4 | head 10 0 -10")
+                .key(1.05, 's', "hip+ 0 -11 1 | hip -16 0 0 | chest -26 0 6 | head 30 20 0 | footR@ 0 -8 0 | footL@ 0 0 -6 0 0 | handR@ 7 4 -7 10 -20 0 | handL@ -6 6 -8 0 0 0")
+                .key(1.45, 's', "hip+ 0 -4 1 | hip -10 0 0 | chest -20 0 0 | head 16 -10 0 | footR@ 0 0 0 | footL@ 0 0 -4 | handR@ 6 1 -5 10 -20 0 | handL@ -6 1 -5 0 0 0")
+                .key(1.7, "hip+ 0 -1 0 | hip 0 0 0 | chest 4 0 0 | head -4 0 8");
+    }
+
+    protected void moves() {
+        // By the book: point to the sky, step, and through.
+        act(new Act("cut", .6, .74, 1.25, 2.5, 90).going(.48, .7, .6))
+                .key(.25, "chest 6 -26 -4 | hip 0 -12 0 | hip+ .5 -.6 1.6 | head -4 24 0 | handR@ 8 11 1 -10 96 -20 | handL@ -5 6 -6 10 20 0")
+                .key(.48, "chest 10 -34 -6 | hip 2 -16 0 | hip+ .8 -.8 2.4 | head -6 32 0 | handR@ 7.5 13.5 3 -4 126 -28 | handL@ -5 7 -7 0 20 0 | footL@ 0 .6 -1 | jaw -8 0 0")
+                .key(.62, 'i', "chest -8 16 5 | hip -4 8 0 | hip+ 0 -1.4 -2.4 | head 6 -14 0 | handR@ 2.5 6 -9.5 14 4 -40 | handL@ -7 3 1 20 10 0 | footL@ 0 0 -11.4 | footR@ 0 0 0 | jaw -20 0 0")
+                .key(.74, 'o', "chest -14 38 8 | hip -5 18 0 | hip+ -.4 -2 -3 | head 10 -32 0 | handR@ -5.5 .5 -6.5 70 -34 -50 | handL@ -8 3 3 30 0 0 | footR@ 0 0 -3 0 -24")
+                .key(.95, 's', "chest -12 34 7 | hip -4 16 0 | hip+ -.4 -1.8 -2.4 | head 8 -28 0 | handR@ -5 .5 -6 66 -36 -50 | handL@ -7.5 3 2 30 0 0 | footR@ 0 0 -8 0 0 | jaw -6 0 0");
+        // Sword laid back along the ribs, then a long step behind the point.
+        act(new Act("lunge", .72, .86, 1.5, 3.3, 24).going(.58, .8, 1.7))
+                .key(.3, "chest 2 -44 0 | hip 0 -20 0 | hip+ .5 -2 2.4 | head -2 40 0 | handR@ 7.5 6 4 46 4 60 | handL@ -5.5 7 -8 40 10 0")
+                .key(.56, "chest 2 -52 0 | hip 0 -24 0 | hip+ .8 -2.8 3.4 | head -2 48 0 | handR@ 7.5 6 6 54 4 80 | handL@ -5 7.5 -8 50 10 0 | footL@ 0 1 -2 | jaw -10 0 0")
+                .key(.73, 'i', "chest -14 26 0 | hip -8 14 0 | hip+ 0 -3.4 -5 | head 14 -24 0 | handR@ 2 8 -10 -34 2 90 | handL@ -8 5 4 0 0 0 | footL@ 0 0 -30 | footR@ 0 0 -3 0 -30 | jaw -24 0 0")
+                .key(.86, 'o', "chest -16 30 0 | hip -8 16 0 | hip+ 0 -3.8 -5.6 | head 16 -28 0 | handR@ 1.5 8 -10.5 -40 1 90 | footR@ 0 0 -10 0 -30")
+                .key(1.12, 's', "chest -12 22 0 | hip -6 12 0 | hip+ 0 -3 -3 | head 12 -20 0 | handR@ 3 4 -8 -20 -16 60 | footR@ 0 0 -23 0 0 | footL@ 0 0 -30 | jaw -8 0 0");
+    }
+
+    @Override
+    protected void live(com.hoard.engine.model.Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        // Now and then something is not quite where it was left.
+        float slip = Ease.sometimes(m.time, m.seed + 3, 4.2f, .5f);
+        if (slip >= 0 && s.dead == 0) turn(p, head, 0, 0, wave(slip * 1.5) * 9 * (1 - slip));
+        turn(p, jaw, -4 - 3 * wave(m.time * .4 + m.seed), 0, 0);
+    }
+}
