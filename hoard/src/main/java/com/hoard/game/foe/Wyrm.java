@@ -374,7 +374,7 @@ abstract class Wyrm extends Mind {
             return;
         }
         across = 0;
-        if (tired >= 3 + act && rest > 0 && d < stands() + 5 && has("pant")) {
+        if (tired >= 1 + act && rest > 0 && d < stands() + 5 && has("pant")) {
             // Even they have to breathe. This is when to have been standing in the right place.
             tired = 0;
             rest = 6;
