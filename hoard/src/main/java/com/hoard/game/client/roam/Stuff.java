@@ -134,6 +134,7 @@ final class Stuff {
         } else if (what.equals("notch")) r.box(-.5, -3, -.4, 1, 6, 1, Coat.flat(ramp(0xD8B27C))).box(-.5, -5, -.4, 1, 1, 1, Coat.flat(ramp(0xA8743A)));
         else if (what.equals("candle")) r.box(-1, 0, -1, 2, 5, 2, Coat.flat(WAX)).box(-2, 0, -2, 4, 1, 4, iron).bone("flame", 0, 5, 0).box(-.5, 0, -.5, 1, 2, 1, Coat.glow(0xFFD070, 255));
         else if (what.equals("sack")) r.box(-5, 0, -4, 10, 11, 8, 0, 0, 0, Coat.cloth(SACK)).box(-3, 11, -2, 6, 3, 4, Coat.cloth(SACK)).box(-2, 13, -5, 1, 7, 2, 24, 0, 20, iron).box(3, 9, 0, 2, 6, 2, -10, 0, -24, Coat.flat(BONE)).over(-3, 10, -2, 6, 1, 4, .4, Coat.leather(RED));
+        else if (what.equals("button")) r.box(-1, 0, -1, 2, 1, 2, Coat.flat(ramp(0xD9B45A, 1.1)).ink("k", 0x3A2A14).on(Paint.UP, 0, 0, "k.", ".k"));
         else if (what.equals("nut")) r.box(-1, 0, -1, 2, 2, 2, Coat.flat(ramp(0x8A5428))).box(-1, 2, -1, 2, 1, 2, Coat.flat(ramp(0x5A4430)));
         else if (what.equals("drum")) {
             r.box(-6, 0, -5, 12, 11, 10, oak).box(-5, 0, -6, 10, 11, 12, oak).over(-6, 1, -6, 12, 1, 12, .2, iron).over(-6, 8, -6, 12, 1, 12, .2, iron).box(-6, 11, -5, 12, 1, 10, Coat.leather(ramp(0xC8A878))).box(-5, 11, -6, 10, 1, 12, Coat.leather(ramp(0xC8A878)));

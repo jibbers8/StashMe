@@ -82,6 +82,7 @@ public final class Hand implements Eyes.Prop {
         LEAVING.clear();
         Asides.clear();
         Town.clear();
+        Trust.clear();
         last = -1;
         sincePlay = BETWEEN - 40;
         sinceFight = sinceTalk = 99;
@@ -117,6 +118,7 @@ public final class Hand implements Eyes.Prop {
         else direct(s, p, dt);
         Asides.frame(s, p, dt);
         Town.frame(s, p, dt);
+        Trust.frame(s, p, dt);
         little(s, p, dt);
         for (Iterator<Object[]> i = LEAVING.iterator(); i.hasNext(); ) {
             Object[] o = i.next();
@@ -375,6 +377,7 @@ public final class Hand implements Eyes.Prop {
         if (Hold.on() || mc.currentScreen != null || Passing.fallen()) return;
         Play on = now != null && now.hint(p) != null ? now : null;
         if (on == null) for (Play a : Asides.here()) if (a.hint(p) != null) on = a;
+        if (on == null && Trust.here() != null && Trust.here().hint(p) != null) on = Trust.here();
         if (on == null) return;
         Glass.hint("{key.hoard.talk}  " + on.hint(p));
         if (press) {
