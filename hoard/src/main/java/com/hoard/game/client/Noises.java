@@ -67,6 +67,17 @@ public final class Noises {
     }
 
     /** A swing of ours that goes from ear to ear. kind is light, heavy, knife or staff; side is -1 when it goes to the left, 1 to the right, 0 for down the middle. */
+    /** What one weapon alone sounds like. What it has no sound of its own for is the family's. */
+    public static void arm(String weapon, String what, int side, float volume, float pitch) {
+        String n = "arm." + weapon + "." + what;
+        if (known(n) || known("near." + n)) near(n, volume, pitch);
+        else if (what.equals("swing") || what.equals("heavy")) {
+            com.hoard.rpg.Family f = com.hoard.rpg.Weapons.of(weapon).family;
+            if (!f.melee()) return;
+            swing(f == com.hoard.rpg.Family.KNIVES ? "knife" : what.equals("heavy") || f == com.hoard.rpg.Family.GREAT ? "heavy" : "light", side, volume, (f == com.hoard.rpg.Family.GREAT ? .88f : 1) * pitch);
+        }
+    }
+
     public static void swing(String kind, int side, float volume, float pitch) {
         near("swing." + kind + (side < 0 ? ".left" : side > 0 ? ".right" : ""), volume, pitch);
     }

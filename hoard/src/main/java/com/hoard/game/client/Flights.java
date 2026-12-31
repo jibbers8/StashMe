@@ -34,7 +34,9 @@ final class Flights {
         double x, y, z, vx, vy, vz;
         float fall, thick, much = 1, age, most = 4, spin;
         boolean best, big, sure, back;
-        int through, colour;
+        int through, colour, hand;
+        /** Turning where it is for so much longer; until it next touches everybody near. */
+        float stays, again;
         EntityFoe after;
         final Set<Integer> had = new HashSet<Integer>();
         Stage.Actor actor;
@@ -66,8 +68,11 @@ final class Flights {
     private static final List<Pin> PINS = new ArrayList<Pin>();
     private static final List<Crack> CRACKS = new ArrayList<Crack>();
     private static Pin wasp;
+    /** Which of the two is out of the hand. */
+    private static final boolean[] OUT = new boolean[2];
+    private static int darts;
     private static float beamHit, releases, snuffIn = -1;
-    private static boolean beaming;
+    private static boolean beaming, seven;
     private static final double[] END = new double[3], CORE = new double[3];
 
     private Flights() {
@@ -78,6 +83,7 @@ final class Flights {
         PINS.clear();
         CRACKS.clear();
         wasp = null;
+        OUT[0] = OUT[1] = false;
         beaming = false;
         snuffIn = -1;
         releases = 0;
@@ -91,6 +97,15 @@ final class Flights {
     static boolean out(String kind) {
         for (Shot o : SHOTS) if (o.kind.equals(kind)) return true;
         return kind.equals("wasp") && wasp != null;
+    }
+
+    /** Whether that hand has thrown what it had, 0 the right one. */
+    static boolean away(int hand) {
+        return OUT[hand] || hand == 1 && out("wasp");
+    }
+
+    static boolean releasing() {
+        return releases > 0;
     }
 
     // ---- where from and where to
@@ -163,15 +178,105 @@ final class Flights {
         double[] from = Fight.look(s, .7, .1, -.09, new double[3]), to = new double[3];
         aim(80, .1, to);
         Move m = Moves.of(best ? "bow.perfect" : "bow.loose");
-        int n = best && w.is("threestring") ? 3 : 1;
-        for (int i = 0; i < n; i++) {
-            Shot o = shot("arrow", m, from, to, best ? 78 : 36 + 30 * k, n == 1 ? 0 : (i - 1) * 4.5);
-            o.fall = best ? 4 : 11;
-            o.much = best ? 1 : .5f + 1.1f * k;
+        if (w.is("longwait")) {
+            // Through everybody, and a good way into the hill behind.
+            Shot o = shot("arrow", Moves.of("longwait.1"), from, to, best ? 120 : 60 + 30 * k, 0);
+            o.fall = best ? 1 : 8;
+            o.much = best ? 1 : .3f + .4f * k * k;
             o.best = best;
-            o.through = best && w.is("poacher") ? 3 : 0;
-            o.actor = thing("arrow", 1);
+            o.big = best;
+            o.through = best ? 99 : 0;
+            o.actor = thing("arrow", 1.7f);
+            if (best) {
+                Fx.mote("ring").at(from[0], from[1], from[2]).size(.3, 14).colour(0xFFE8B0).glow(1.8, .9).life(.2);
+                Fx.lamp(from[0], from[1], from[2], 0xFFE0A0, 2, 8, .2);
+                Fx.dust(p.posX, p.posY, p.posZ, 1, 3);
+            }
+            return;
         }
+        Shot o = shot("arrow", m, from, to, best ? 78 : 36 + 30 * k, 0);
+        o.fall = best ? 4 : 11;
+        o.much = best ? 1 : .5f + 1.1f * k;
+        o.best = best;
+        o.through = best ? 3 : 0;
+        o.actor = thing("arrow", 1);
+    }
+
+    /** Five at once, and none of them for long. */
+    static void fan(EntityPlayerSP p) {
+        double[] from = Fight.look(s, .7, .05, -.12, new double[3]), to = new double[3];
+        aim(9, .2, to);
+        for (int i = 0; i < 5; i++) {
+            Shot o = shot("arrow", Moves.of("threestring.1"), from, to, 58 + Fx.spread(4), (i - 2) * 6.5 + Fx.spread(1));
+            o.vy += Fx.spread(1.6);
+            o.fall = 9;
+            o.most = .17f;
+            o.actor = thing("arrow", .8f);
+        }
+        for (int i = 0; i < 10; i++) Fx.mote("feather").at(from[0], from[1], from[2]).going(Fx.spread(3), Fx.spread(2), Fx.spread(3)).size(.12, 0).air(3, 3).colour(0xE8DCC0).glow(.3, .9).turn(Fx.R.nextInt(360), Fx.spread(400)).life(.5);
+    }
+
+    /** One stitch. */
+    static void dart(EntityPlayerSP p) {
+        double[] to = new double[3];
+        aim(40, .1, to);
+        Shot o = shot("arrow", Moves.of("kitestring.1"), Fight.look(s, .7, .04, -.10, new double[3]), to, 60, Fx.spread(.9));
+        o.vy += Fx.spread(.6);
+        o.fall = 5;
+        o.hand = 1;
+        o.actor = thing("arrow", .55f);
+        flare(o.x, o.y, o.z, 0xA898FF, .35f);
+    }
+
+    /** One of The Wasps, out and home. */
+    static void bee(EntityPlayerSP p, Move m) {
+        int hand = m.id.equals("wasps.2") ? 1 : 0;
+        double[] to = new double[3];
+        EntityFoe e = aim(m.reach, .4, to);
+        Shot o = shot("bee", m, Fight.look(s, .7, hand == 0 ? .14 : -.14, -.12, new double[3]), to, 34, 0);
+        o.after = e == null ? Fight.I.ahead(p, m.reach, .95) : e;
+        o.hand = hand;
+        o.most = m.reach / 34;
+        o.actor = thing("wasps", .9f);
+        OUT[hand] = true;
+        Noises.arm("wasps", "throw", hand == 0 ? 1 : -1, 1, 1);
+        if (!Noises.known("arm.wasps.throw")) Noises.near("swing.knife", 1, 1.1f);
+    }
+
+    /** All that burnt on Candlewright, in one go. */
+    static void wave(EntityPlayerSP p, Move m, float much, float flame) {
+        double[] to = Fight.look(s, 10, 0, 0, new double[3]);
+        Shot o = shot("wave", m, Fight.look(s, 1.2, 0, -.35, new double[3]), to, 19, 0);
+        o.much = much;
+        o.thick = .5f + .08f * flame;
+        o.through = 99;
+        o.most = .22f + .035f * flame;
+        o.colour = 0xFFA040;
+        Feel.punch = Math.max(Feel.punch, .1f + .03f * flame);
+        Feel.rattle(.03f * flame);
+        Fx.lamp(o.x, o.y, o.z, 0xFF9A40, .4 * flame, 10, .4);
+    }
+
+    /** One more of them is burning. */
+    static void kindled(int i) {
+        double[] at = place(i);
+        flare(at[0], at[1], at[2], 0xFFC468, .5f + (i == 6 ? 1 : 0));
+    }
+
+    /** The Snuffer draws in its breath: everybody within a few steps of the place in front of us comes along. */
+    static void breathe(EntityPlayerSP p, float seconds) {
+        double[] to = new double[3];
+        EntityFoe e = aim(4.6, .8, to);
+        if (e == null) e = Fight.I.ahead(p, 5, .8);
+        if (e != null) {
+            to[0] = e.posX;
+            to[1] = e.posY + e.height * .5;
+            to[2] = e.posZ;
+        }
+        System.arraycopy(to, 0, CORE, 0, 3);
+        snuffIn = seconds;
+        snuff(true);
+        if (!Noises.known("arm.snuffer.breath")) Noises.at("spell.hook", CORE[0], CORE[1], CORE[2], .7f, 1.1f);
     }
 
     /** A bolt out of a staff. It leans a little towards whoever is meant. */
@@ -198,13 +303,20 @@ final class Flights {
         for (int i = 0; i < 6 * much; i++) Fx.mote("spark").at(x, y, z).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.09, -.15).air(2, 3).colour(rgb).glow(2, 1).life(.2 + Fx.R.nextDouble() * .2);
     }
 
-    static void shield(Stage s, EntityPlayerSP p) {
+    static void shield(Stage s, EntityPlayerSP p, Move m, float much, int catches) {
         double[] to = new double[3];
-        EntityFoe e = aim(18, .6, to);
-        Shot o = shot("shield", Moves.of("sword.throw"), Fight.look(s, .8, -.1, -.2, new double[3]), to, 27, 0);
+        EntityFoe e = aim(m.reach, .6, to);
+        Shot o = shot("shield", m, Fight.look(s, .8, -.1, -.2, new double[3]), to, 27 + 2.5 * catches, 0);
+        o.much = much;
+        if (m.heavy) {
+            // Told to stay.
+            o.stays = 1.5f;
+            o.much = 1;
+        }
+        o.best = catches > 1;
         o.after = e == null ? Fight.I.ahead(p, 16, .94) : e;
-        o.through = 4;
-        o.most = .75f;
+        o.through = 3 + catches;
+        o.most = m.heavy ? .45f : .75f;
         o.actor = new Stage.Actor(new Pose(Arsenal.of("fetch.shield")).settle());
         o.actor.scale = .9f;
         Noises.near("swing.heavy", 1, 1.2f);
@@ -255,13 +367,9 @@ final class Flights {
 
     /** Everything that was waiting goes, one after another; or the beam ends. */
     static void release(EntityPlayerSP p) {
-        Weapon w = Fight.I.weapon();
-        if (w.is("chandelier")) releases = .001f;
-        if (beaming && w.is("snuffer") && Fight.I.draw > .35f) {
-            System.arraycopy(END, 0, CORE, 0, 3);
-            snuffIn = .34f;
-            snuff(true);
-            Noises.at("spell.hook", CORE[0], CORE[1], CORE[2], 1, .7f);
+        if (Fight.I.weapon().is("chandelier")) {
+            releases = .001f;
+            seven = Fight.I.waiting >= 7;
         }
         beaming = false;
     }
@@ -278,7 +386,7 @@ final class Flights {
     static void beam(Stage s, EntityPlayerSP p, float dt) {
         Weapon w = Fight.I.weapon();
         int c = colour(w);
-        Move m = Moves.of("staff.beam");
+        Move m = Moves.of("dowser.1");
         double[] from = tip(), to = new double[3];
         if (!beaming) {
             beaming = true;
@@ -300,7 +408,7 @@ final class Flights {
         List<EntityFoe> hit = new ArrayList<EntityFoe>();
         if (e != null) {
             hit.add(e);
-            if (w.is("dowser")) for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 3; i++) {
                 EntityFoe n = next(hit.get(hit.size() - 1), hit, 6.5);
                 if (n == null) break;
                 double[] a = i == 0 ? to : links.get(links.size() - 1), b = {n.posX, n.posY + n.height * .6, n.posZ};
@@ -309,7 +417,7 @@ final class Flights {
                 hit.add(n);
             }
         }
-        if ((beamHit -= dt * w.pace) > 0) return;
+        if ((beamHit -= dt) > 0) return;
         beamHit += .1f;
         if (beamHit < 0) beamHit = 0;
         Noises.near("staff.hit", .25f, 1.3f + Fx.R.nextFloat() * .2f);
@@ -416,15 +524,16 @@ final class Flights {
                 double[] from = place(Fight.I.waiting), to = new double[3];
                 EntityFoe e = aim(40, .5, to);
                 if (e == null) e = Fight.I.ahead(Minecraft.getMinecraft().thePlayer, 26, .9);
-                Shot o = shot("bolt", Moves.of("staff.1"), from, to, 32, 0);
+                Shot o = shot("bolt", Moves.of("chandelier.1"), from, to, 32, 0);
                 o.after = e;
-                o.much = 1.15f;
+                o.much = seven ? 1.35f : 1;
+                o.big = seven && Fight.I.waiting == 0;
                 o.most = 1.6f;
                 o.colour = 0xFFC468;
                 flare(from[0], from[1], from[2], o.colour, .8f);
                 Noises.near("staff.bolt", 1, 1.05f + Fight.I.waiting * .05f);
                 Feel.kick(0, -.3f, 0);
-                releases = .06f;
+                releases = .045f;
             } else releases = 0;
         }
         if (snuffIn > 0) {
@@ -456,17 +565,45 @@ final class Flights {
         o.age += dt;
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
         if (o.kind.equals("shield")) {
+            if (o.stays > 0 && o.age > o.most || o.stays < 0) return stay(o, dt);
             if (!o.back && o.age > o.most) turnBack(o);
             if (o.back) {
                 double dx = s.x - o.x, dy = s.y - .3 - o.y, dz = s.z - o.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (l < Math.max(1, 34 * dt * 1.5) || o.age > 4) {
                     Noises.near("guard", .5f, 1.3f);
                     Feel.kick(-.6f, -.5f, 1);
+                    Fight f = Fight.I;
+                    f.homeAt = Feel.now();
+                    // Asked for just as it arrives, it hardly touches the hand.
+                    if (Feel.now() - f.pressedAt < .24f && !o.move.heavy) {
+                        f.catches = Math.min(5, f.catches + 1);
+                        f.play(Moves.of("fetch.1"), 1 + .28f * f.catches);
+                        Noises.arm("fetch", "back", 0, 1, 1 + .12f * f.catches);
+                        Fx.mote("star").at(o.x, o.y, o.z).size(1.1, -5).colour(0xFFE8A0).glow(2.6, 1).life(.14).fade(0);
+                    } else Noises.arm("fetch", "back", 0, .7f, 1);
                     return false;
                 }
                 o.vx = dx / l * 34;
                 o.vy = dy / l * 34;
                 o.vz = dz / l * 34;
+            }
+        } else if (o.kind.equals("bee")) {
+            if (!o.back && o.age > o.most) turnBack(o);
+            if (o.back) {
+                double[] at = Fight.look(s, .5, o.hand == 0 ? .35 : -.35, -.35, new double[3]);
+                double dx = at[0] - o.x, dy = at[1] - o.y, dz = at[2] - o.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz), v = 24, k = Math.min(1, dt * 11);
+                if (l < Math.max(.7, v * dt * 1.5) || o.age > 3) {
+                    OUT[o.hand] = false;
+                    Noises.arm("wasps", "back", o.hand == 0 ? 1 : -1, .8f, 1);
+                    if (!Noises.known("arm.wasps.back")) Noises.near("ui.equip", .5f, 1.4f);
+                    Hands.I.glint();
+                    return false;
+                }
+                // Not straight home. They are wasps.
+                double wob = Math.sin(o.age * 26 + o.hand * 3) * 5 * Math.min(1, l / 3);
+                o.vx += (dx / l * v - dz / l * wob - o.vx) * k;
+                o.vy += (dy / l * v + Math.cos(o.age * 19) * 3 * Math.min(1, l / 3) - o.vy) * k;
+                o.vz += (dz / l * v + dx / l * wob - o.vz) * k;
             }
         } else if (o.age > o.most) {
             if (o.kind.equals("bolt")) fizzle(o);
@@ -523,6 +660,32 @@ final class Flights {
         return true;
     }
 
+    /** Round and round in one place, until it is called. */
+    private static boolean stay(Shot o, float dt) {
+        if (o.stays > 0) {
+            if ((o.stays -= dt) <= 0) {
+                o.stays = 0;
+                o.age = 0;
+                turnBack(o);
+                return true;
+            }
+        }
+        o.vx *= .5;
+        o.vy *= .5;
+        o.vz *= .5;
+        o.spin += dt * 1900;
+        if ((o.again -= dt) > 0) return true;
+        o.again = .21f;
+        Fx.mote("ring").at(o.x, o.y, o.z).size(.8, 6).colour(0xF0DCA8).glow(.9, .6).life(.16);
+        Noises.at("swing.light", o.x, o.y, o.z, .5f, 1.4f);
+        for (EntityFoe e : Fight.I.foes(Minecraft.getMinecraft().thePlayer, 30)) {
+            double dx = e.posX - o.x, dy = e.posY + e.height * .5 - o.y, dz = e.posZ - o.z, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+            if (l > 1.7 + e.width / 2 || Math.abs(dy) > 1.4 + e.height / 2) continue;
+            Fight.I.hit(o.move, e, new EntityFoe.Touch("chest", e.posX - dx / l * e.width / 2, o.y, e.posZ - dz / l * e.width / 2, 0), -dz / l, 0, dx / l, .75f, 0, false, Blow.Prime.NONE, false);
+        }
+        return true;
+    }
+
     private static void turnBack(Shot o) {
         o.back = true;
         o.had.clear();
@@ -533,11 +696,23 @@ final class Flights {
     /** False when it goes no further. */
     private static boolean struck(Shot o, EntityFoe e, EntityFoe.Touch q) {
         double v = Math.max(.01, o.speed()), wx = o.vx / v, wy = o.vy / v, wz = o.vz / v;
-        Fight.I.hit(o.move, e, q, wx, wy, wz, o.much, 0, false, Blow.Prime.NONE, o.sure);
+        // Three String's are spent after a few steps.
+        float much = o.move.id.equals("threestring.1") && o.age > .13f ? o.much * .4f : o.much;
+        Fight.I.hit(o.move, e, q, wx, wy, wz, much, 0, false, o.kind.equals("wave") ? Blow.Prime.BURNING : Blow.Prime.NONE, o.sure);
+        if (o.kind.equals("wave")) return true;
+        if (o.kind.equals("bee")) {
+            Feel.stop(.02f);
+            o.vx = Fx.spread(9);
+            o.vy = 5;
+            o.vz = Fx.spread(9);
+            turnBack(o);
+            return true;
+        }
         if (o.kind.equals("bolt")) {
             Noises.at("staff.hit", o.x, o.y, o.z, 1, o.big ? .8f : 1);
             splash(o);
-            if (o.big && Fight.I.weapon().is("crook")) {
+            if (o.big && o.move.id.equals("crook.hook")) {
+                Noises.arm("crook", "fetch", 0, 1, 1);
                 NBTTagCompound t = new NBTTagCompound();
                 t.setInteger("foe", e.getEntityId());
                 Wire.toServer("herd", t);
@@ -550,7 +725,12 @@ final class Flights {
         }
         if (o.kind.equals("shield")) {
             Noises.at("guard", o.x, o.y, o.z, .8f, 1.15f);
+            Noises.arm("fetch", "bounce", 0, .8f, 1 + .08f * (o.much - 1));
             Feel.stop(.03f);
+            if (o.stays > 0) {
+                o.age = 99;
+                return true;
+            }
             EntityFoe n = null;
             double near = 9;
             for (EntityFoe f : Fight.I.foes(e, 9)) if (!o.had.contains(f.getEntityId()) && f.getDistanceToEntity(e) < near && Fight.I.clear(new Vec3(o.x, o.y, o.z), new Vec3(f.posX, f.posY + f.height * .6, f.posZ))) {
@@ -563,7 +743,13 @@ final class Flights {
         }
         Noises.at("arrow.hit", o.x, o.y, o.z, 1, 1);
         Pin p = pin(o, e, 7);
-        if (Fight.I.weapon().is("kitestring")) string(p);
+        if (Fight.I.weapon().is("kitestring") && ++darts % 4 == 0) string(p);
+        else p.live = o.hand == 1;
+        if (o.big && o.through-- > 0) {
+            Feel.punch = Math.max(Feel.punch, .3f);
+            o.actor = thing("arrow", 1.7f);
+            return true;
+        }
         if (o.best) {
             Feel.punch = Math.max(Feel.punch, .2f);
             if (o.through-- > 0) {
@@ -596,6 +782,15 @@ final class Flights {
     }
 
     private static boolean land(Shot o, MovingObjectPosition m) {
+        if (o.kind.equals("wave")) {
+            Fx.mark("scorch", o.x, o.y, o.z, 2.2, 0, Fx.R.nextInt(4) * 90, 0x140C08, .8, 0, 8);
+            return false;
+        }
+        if (o.kind.equals("bee")) {
+            Fx.splinter(m, 3, true);
+            turnBack(o);
+            return true;
+        }
         Fx.splinter(m, o.kind.equals("shield") ? 10 : 5, !o.kind.equals("bolt"));
         if (o.kind.equals("bolt")) {
             splash(o);
@@ -604,13 +799,18 @@ final class Flights {
         }
         if (o.kind.equals("shield")) {
             Noises.at("guard", o.x, o.y, o.z, .7f, 1.2f);
-            turnBack(o);
+            if (o.stays > 0) o.age = 99;
+            else turnBack(o);
             return true;
         }
-        Noises.at("arrow.hit", o.x, o.y, o.z, 1, 1);
+        Noises.at("arrow.hit", o.x, o.y, o.z, o.hand == 1 ? .4f : 1, o.hand == 1 ? 1.5f : 1);
         Pin p = pin(o, null, o.kind.equals("wasp") ? 1.2f : 12);
         if (o.kind.equals("wasp")) wasp = p;
-        else if (Fight.I.weapon().is("kitestring")) string(p);
+        else if (Fight.I.weapon().is("kitestring")) {
+            p.live = true;
+            p.left = 5;
+            if (++darts % 4 == 0) string(p);
+        }
         return false;
     }
 
@@ -658,6 +858,7 @@ final class Flights {
 
     /** Lightning, from the arrow that has just struck to every other, through whoever is between. */
     private static void string(Pin from) {
+        Noises.arm("kitestring", "sew", 0, .8f, 1);
         from.live = true;
         double[] a = now(from);
         Set<Integer> had = new HashSet<Integer>();
@@ -667,7 +868,7 @@ final class Flights {
             if (p == from || !p.live) continue;
             double[] b = now(p);
             double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (l > 13 || n++ > 6) continue;
+            if (l > 13 || l < .4 || n++ > 4) continue;
             Fx.arc(a, b, .16, .6, 0xA898FF, 2.4, .3);
             Fx.lamp(b[0], b[1], b[2], 0xB0A0FF, 1.2, 5, .25);
             for (EntityFoe e : Fight.I.foes(Minecraft.getMinecraft().thePlayer, 60)) {
@@ -675,7 +876,7 @@ final class Flights {
                 EntityFoe.Touch q = p.in == e ? new EntityFoe.Touch("chest", b[0], b[1], b[2], 1) : Fight.touch(e, a, b, .5);
                 if (q == null) continue;
                 had.add(e.getEntityId());
-                Fight.I.hit(Moves.of("bow.loose"), e, new EntityFoe.Touch("chest", q.x, q.y, q.z, 0), dx / Math.max(.1, l), 0, dz / Math.max(.1, l), .7f, 0, false, Blow.Prime.NONE, false);
+                Fight.I.hit(Moves.of("kitestring.1"), e, new EntityFoe.Touch("chest", q.x, q.y, q.z, 0), dx / Math.max(.1, l), 0, dz / Math.max(.1, l), 1.8f, 0, false, Blow.Prime.NONE, false);
             }
         }
         if (n > 0) Noises.at("arc", a[0], a[1], a[2], .8f, 1.15f);
@@ -693,6 +894,39 @@ final class Flights {
         for (int i = 0; i < 5; i++) Fx.mote("spark").at(o.x, o.y, o.z).going(Fx.spread(2), Fx.spread(2), Fx.spread(2)).size(.1, -.15).colour(o.colour).glow(1.6, 1).life(.3);
     }
 
+    /** A sickle of fire, standing at a slant across the way it goes, in three hard steps. */
+    private static void crescent(Stage s, Shot o) {
+        double v = Math.max(.01, Math.sqrt(o.vx * o.vx + o.vz * o.vz)), fx = o.vx / v, fz = o.vz / v, half = 1.1 + o.thick * 1.5;
+        float gone = Math.min(1, (o.most - o.age) / .1f);
+        int[] c = {0xFFF4C8, 0xFFB040, 0xE8541C};
+        for (int step = 0; step < 3; step++) {
+            int n = 13;
+            double[] at = new double[n * 3];
+            float[] w = new float[n], a = new float[n], up = new float[n * 3];
+            for (int i = 0; i < n; i++) {
+                double k = i / 6.0 - 1, back = k * k * .95 + step * .26;
+                at[i * 3] = o.x - fz * k * half - fx * back;
+                at[i * 3 + 1] = o.y + k * half * .28;
+                at[i * 3 + 2] = o.z + fx * k * half - fz * back;
+                w[i] = (float) ((.55 + o.thick * .5) * (1 - k * k * .85) * (1 - step * .2));
+                a[i] = gone * (step == 0 ? .95f : step == 1 ? .8f : .55f);
+                up[i * 3 + 1] = 1;
+                up[i * 3] = (float) (-fx * .5);
+                up[i * 3 + 2] = (float) (-fz * .5);
+            }
+            Stage.Ribbon r = new Stage.Ribbon(at, w, a, (c[step] >> 16 & 255) / 255f, (c[step] >> 8 & 255) / 255f, (c[step] & 255) / 255f, 2.4f - step * .4f);
+            r.across = up;
+            s.ribbons.add(r);
+        }
+        s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 2.2f * gone, 1.1f * gone, .35f * gone, 8));
+        for (int i = 0; i < 2; i++) {
+            double k = Fx.spread(1) * half;
+            Fx.mote("flame").at(o.x - fz * k, o.y + k * .28, o.z + fx * k).going(Fx.spread(1), 1 + Fx.R.nextDouble(), Fx.spread(1)).size(.36, -.6).air(-2, 2).colour(i == 0 ? 0xFFC050 : 0xF0701C).glow(2.2, 1).life(.35);
+        }
+        double g = Fx.ground(o.x, o.y + .4, o.z, 4);
+        if (!Double.isNaN(g) && Fx.R.nextInt(2) == 0) Fx.mark("scorch", o.x, g, o.z, 1.6, 0, Fx.R.nextInt(4) * 90, 0x140C08, .6, 0, 6);
+    }
+
     // ---- to be seen
 
     static void set(Stage s) {
@@ -705,10 +939,14 @@ final class Flights {
                     // Flat, and round and round.
                     o.actor.yaw = o.spin;
                     o.actor.pitch = 82;
-                } else if (o.kind.equals("wasp")) o.actor.pitch += o.spin;
+                } else if (o.kind.equals("wasp") || o.kind.equals("bee")) o.actor.pitch += o.spin;
                 s.actors.add(o.actor);
             }
-            int c = bolt ? o.colour : o.kind.equals("wasp") ? 0xFFD060 : o.best ? 0xFFE8A0 : 0xFFFFFF;
+            if (o.kind.equals("wave")) {
+                crescent(s, o);
+                continue;
+            }
+            int c = bolt ? o.colour : o.kind.equals("wasp") || o.kind.equals("bee") ? 0xFFD060 : o.big ? 0xFFD890 : o.best ? 0xFFE8A0 : 0xFFFFFF;
             float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, big = o.big ? 1.8f : bolt && o.move.heavy ? 1.35f : 1;
             if (o.tails > 1) {
                 double[] at = new double[o.tails * 3];
@@ -717,7 +955,7 @@ final class Flights {
                     int j = o.tails - 1 - i;
                     System.arraycopy(o.tail, i * 3, at, j * 3, 3);
                     float k = 1 - i / (float) o.tails;
-                    w[j] = (bolt ? .30f * big : o.kind.equals("shield") ? .5f : o.best ? .16f : .06f) * k;
+                    w[j] = (bolt ? .30f * big : o.big ? .34f : o.kind.equals("shield") ? .5f : o.best ? .16f : .06f) * k;
                     al[j] = (bolt || o.best ? .85f : .4f) * k;
                 }
                 s.ribbons.add(new Stage.Ribbon(at, w, al, r, g, b, bolt || o.best ? 1.8f : .9f));
@@ -745,6 +983,7 @@ final class Flights {
             s.motes.add(new Stage.Mote("spark", at[0], at[1], at[2], .17f * k, Feel.now() * 200 + i * 40, 1, .95f, .8f, 1, 2.6f));
         }
         if (Fight.I.waiting > 0) s.lamps.add(new Stage.Lamp(s.x, s.y + .8, s.z, .16f * Fight.I.waiting, .11f * Fight.I.waiting, .06f * Fight.I.waiting, 7));
-        Hands.I.arms.thrown = out("shield") || out("wasp");
+        Hands.I.arms.thrown = out("shield") || away(1);
+        Hands.I.arms.gone = away(0);
     }
 }

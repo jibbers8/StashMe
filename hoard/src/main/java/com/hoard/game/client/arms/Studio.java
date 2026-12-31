@@ -3,7 +3,6 @@ package com.hoard.game.client.arms;
 import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.land.LandFile;
-import com.hoard.rpg.Family;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.Display;
@@ -37,7 +36,7 @@ public final class Studio {
         s.z = Double.parseDouble(System.getProperty("z", "470"));
         s.yaw = Float.parseFloat(System.getProperty("yaw", "90"));
         String weapon = a[2], armour = a[3];
-        Family f = com.hoard.rpg.Weapons.of(weapon).family;
+        com.hoard.rpg.Weapon f = com.hoard.rpg.Weapons.of(weapon);
         r.draw(s);
         while (!r.ready(s)) Thread.sleep(5);
         Hands hands = new Hands();
@@ -68,7 +67,7 @@ public final class Studio {
                 s.hands.clear();
                 r.draw(s);
                 BufferedImage bare = read(w, h);
-                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                hands.fill(s.hands, x, armour, Swings.rest(x, true), Swings.rest(x, false));
                 java.util.Iterator<Stage.Actor> i = s.hands.iterator();
                 while (i.hasNext()) if (!i.next().pose.model.name.equals(x.id)) i.remove();
                 r.draw(s);
@@ -85,7 +84,7 @@ public final class Studio {
                     wide.append(" ").append(n * 1000 / w / 10f);
                 }
                 System.out.println(x.id + " " + x.family + " left " + left * 100 / w + " top " + top * 100 / h + " wide" + wide);
-                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                hands.fill(s.hands, x, armour, Swings.rest(x, true), Swings.rest(x, false));
                 r.draw(s);
                 new File(a[1], "measure").mkdirs();
                 ImageIO.write(read(w, h), "jpg", new File(a[1], "measure/" + x.id + ".jpg"));
@@ -111,6 +110,7 @@ public final class Studio {
                 }
                 s.hands.clear();
                 hands.time = i / (float) fps;
+                hands.taut = Float.parseFloat(System.getProperty("taut", g == null ? "0" : "1"));
                 hands.draw = Float.parseFloat(System.getProperty("draw", "0"));
                 hands.arrow = hands.draw > 0;
                 hands.fill(s.hands, com.hoard.rpg.Weapons.of(weapon), armour, right, left);
