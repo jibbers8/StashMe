@@ -188,6 +188,8 @@ public final class Story implements Tale.Hands {
     public void found(String mark) {
         if (tale.flag("found." + mark)) return;
         tale.raise("found." + mark);
+        // What people in the town go by: "been.oak".
+        tale.raise("been." + mark.split(":")[0].replace("aside ", ""));
         tell();
     }
 

@@ -694,6 +694,10 @@ Forty years married, and I'd forgotten she had freckles.
 Toast! Actual *toast*!
 ~ freed.hawthorn
 The apple tree's doing something. The wife says it's flowers. I said, is it *safe*?
+~ been.lodger
+You've been *up* it? (sorry) Was Dace all right? Does he... does he know?
+~ !been.lodger
+There used to be a mill on that hill. (shrug) There's a hole now. A *round* one.
 ~
 We go to bed when the short candle's out. We get up when we're bored.
 Goblins had my wheelbarrow. I saw it go by. They were *in* it.
@@ -708,6 +712,10 @@ Goblins had my wheelbarrow. I saw it go by. They were *in* it.
 Everything needs a *wash*. I never knew! I never could *see* it!
 ~ freed.hawthorn
 (glad) I've had the window open. Just to have it open.
+~ been.supper
+(sorry) Was there a little one, at the end, with his elbows on the table? (sigh) I always told him.
+~ !been.supper
+They still lay the table, down in Low Sallow. You can hear the spoons, if you put your things away and *hush*.
 ~
 My two were born after. They think *shadows* only go the one way.
 
@@ -721,6 +729,10 @@ My two were born after. They think *shadows* only go the one way.
 (sigh) The butler. It was the *butler*.
 ~ freed.hawthorn
 Pollen. I'd forgotten *pollen*. (sorry) I had it in my mind as a good thing.
+~ been.oak
+You slept in the oak? So did I, once. With Mrs Dunmore. (laugh) She wasn't Mrs Dunmore *then*.
+~ !been.oak
+Best bed I ever had was up a tree. Nobody believes me. There were *sheets*.
 ~
 In my day we had days.
 
@@ -732,6 +744,10 @@ In my day we had days.
 My gran used to come and stand at the end of the bed. She'd tut. It's so quiet now. I tut for her.
 ~ freed.hawthorn
 (glad) Strawberries! I ate all of them! I was going to *sell* them!
+~ been.door
+(laugh) You wiped your feet? He'd have liked that.
+~ !been.door
+My dad put up a door once. In a field. He said the rest of the house could wait.
 ~
 A boy said he'd meet me in the morning. That was a good one. I've had to say it *twice*, since.
 They say the wood goes on forever. It doesn't. It goes on to the *Downs*, and there's nothing there.
@@ -744,6 +760,10 @@ They say the wood goes on forever. It doesn't. It goes on to the *Downs*, and th
 (glad) I had a hot pie. Standing here. On *duty*.
 ~ freed.dirge
 Who goes there? (sorry) Nobody. It used to be somebody, at least. They'd say sorry.
+~ been.choir
+(laugh) You *clapped*? Oh, now they'll never stop.
+~ !been.choir
+There's singing in the wood, some nights. (cross) It's all one night. It's all one *song*.
 ~
 (sigh) I'm on till sundown.
 Halt! (sorry) I just like to say it.
@@ -762,6 +782,8 @@ Halt! (sorry) I just like to say it.
 (glad) They're all lying down in the sun. Horses. *Lying down.* I thought they'd died.
 ~ freed.hawthorn
 I turned them out on the bank. They didn't know what it was. Then they *did*.
+~ been.chalk
+(sorry) The giant's got his back to us now. What did you *say* to him?
 ~
 Hay's eleven years old. They look at me like I did it.
 
@@ -778,6 +800,10 @@ Hay's eleven years old. They look at me like I did it.
 (sorry) Coll came by, before he went up. He said, "You didn't miss much." (laugh) *Liar.*
 ~ dawn
 I'm teaching Pip to ride. He's better on the goose.
+~ been.duel
+So it's over, then. (sigh) I had money on it.
+~ !been.duel
+My brother went up to the Cold to fight a wolf. He was winning. He's been winning for *years*.
 ~
 When it's broken, hit it *hard*. Don't stand there admiring.
 They'll look right at you before they swing. Everybody does. It's only polite.
@@ -789,6 +815,10 @@ You can't hold a big one off with a shield all day. *Move.*
 (glad) They're *jumping*! Look at them! They've gone *mad*!
 ~ freed.dirge
 Caught a boot. An ordinary boot. Nobody in it. I was *that* pleased.
+~ been.boat
+She took you out, did she? (glad) She doesn't do that for everybody. She did it to *me*.
+~ !been.boat
+My boat goes out on her own. I don't say anything. She comes back *tidier*.
 ~
 Good fishing here. They can't tell when it's supper.
 (sorry) One of them looked at me, once. I put it back. We don't discuss it.
@@ -801,6 +831,10 @@ Good fishing here. They can't tell when it's supper.
 (glad) Buns. *Hot* ones. Take one. Take two. Take one for the dragon.
 ~ freed.hawthorn
 I put a chair out. I've had it eleven years, that chair. It's *for* outside.
+~ been.notches
+(sorry) Wet? What, *wet* wet?
+~ !been.notches
+My cousin cuts wood. A notch on the wall for every night, he says. (cross) How would he *know*?
 ~
 I bake on the candle. It's a bun a day. We take turns.
 
