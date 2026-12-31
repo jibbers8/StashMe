@@ -18,13 +18,13 @@ For the lead (Claude). The person says **execute** (or "execute the 20 minute pl
 
    If the message is too long for one go, two of thirty; no waiting between them.
 5. In the background: `sleep 240; python3 $P/bin/pace.py` and again at 8, 12 and 16 minutes.
-6. At 4 to 8 minutes: "after 20 min" under 90% → start the reserve S01 to S10 as well (as many as stay under 64). Over 130% → start nothing more. An agent refused at the start: once more, singly.
-7. Notices of finished agents: a line at most, no reading of the reports now. One who finishes before SAVE gets the next reserve job. The lead's own time goes into reading `out/*.md` marked S1.
+6. One job is about 0.9 M units (measured twice), 0.75% of a window; 55 jobs alone are only 40%. So whoever finishes asks `next.sh` for more: the reserve, then checking somebody else's findings, then patches of what holds. If "after 20 min" is still under 90% at 4 to 8 minutes and fewer than 64 are at work, start more agents with this prompt: "You are X01 in the second pass of Hoard. Read RULES.md (path as above), run `bash $P/bin/next.sh X01`, do what it says, and ask again until it says STOP." Over 130%: start nothing more. An agent refused at the start: once more, singly.
+7. Notices of finished agents: a line at most, no reading of the reports now. The lead's own time goes into reading `out/*.md` marked S1.
 8. Limit messages mean it worked. Everything is on disk.
 
 ## After (when there is limit again)
 1. `python3 $P/bin/pace.py`, `bash $P/bin/collect.sh`.
-2. Read `burst/ALL.md`: check every S1 in the code oneself before mending it. Fifty people in a hurry are sometimes wrong. Throw away what is not so.
+2. Read `burst/ALL.md`: with the `.check.md` beside each; look at every S1 in the code oneself before mending it. Patches (`out/*.patch`) one by one: `git apply --check`, compile, test. Fifty people in a hurry are sometimes wrong. Throw away what is not so.
 3. The c trees one at a time: read the diff, compile, merge, tests; then the game and pictures for everything nobody has seen. Reject what looks worse than before.
 4. Hand the S2 list out by area, then film again. Tell the person what came of it, honestly: how much of the window was used, how many findings held.
 
