@@ -47,7 +47,7 @@ What stage 1 has left as it was, by whose it is. Nothing here breaks when two pl
 **light** (Eyes and renderer)
 - `Eyes` still draws the hands of one. Friends come in as a `Prop` (`client/Friends`): their spells are simple ones made there, not the ones `Spells` makes for our own hands, and arrows of theirs are not seen flying.
 - A friend's dragon has its place, its way and its acts, but not its breath.
-- Four people with four dragons have not been measured.
+- Two with their dragons have been seen, at the lowest quality and on a busy machine; what three or four cost has not been measured.
 
 ## Order
 1. **Together at all**: two games on this machine, one lets the other in; both see each other move and strike, fight one camp, walk, talk, nobody crashes, the lone game is unchanged, all tests pass.

@@ -133,7 +133,7 @@ final class Friends implements Eyes.Prop {
     // ---- over their heads
 
     private void names(Hud.Now n) {
-        if (mc.thePlayer == null || !about()) return;
+        if (mc.thePlayer == null || !about() || com.hoard.game.client.ui.Hold.on()) return;
         for (Map.Entry<Integer, Friend> f : all.entrySet()) {
             Friend o = f.getValue();
             Entity e = mc.theWorld.getEntityByID(f.getKey());
