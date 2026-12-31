@@ -77,7 +77,7 @@ final class Water {
         float[] near = new float[N * N];
         int[] which = new int[N * N];
         for (River r : RIVERS) cut(t, r, near, which);
-        lip(t);
+        falls(t);
         Terrain.each((x, z, i) -> {
             if (t.wet[i] == 0 && t.high[i] < 62) t.wet[i] = 62;
         });
@@ -179,17 +179,143 @@ final class Water {
             }
     }
 
-    /** Rocks standing in the lip of the falls out of the lake, so that they come down in several strands. */
-    private static void lip(Terrain t) {
-        for (int z = 600; z < 660; z++)
-            for (int x = 420; x < 500; x++) {
-                int c = Terrain.at(x, z);
-                if ((t.wet[c] & 255) != 76) continue;
-                boolean edge = false;
-                for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) edge |= (t.wet(x + dx, z + dz) & 255) > 0 && t.wet(x + dx, z + dz) < 75;
-                if (!edge || Noise.value(x / 2.6, z / 4.5, 103) < .7) continue;
-                t.high[c] = 76.5f + 2 * Noise.at(x, 104, z);
-                t.wet[c] = 0;
+    /**
+     * What makes a fall out of a drop: a lip worn unevenly, so that neighbouring strands leave it at other heights and farther out; ledges on the
+     * way down that stand out and split it; buttresses of dry rock between the arms; a deep pool with boulders in it; and wet dark stone all round.
+     */
+    private static void falls(Terrain t) {
+        boolean[] lip = new boolean[N * N];
+        Terrain.each((x, z, i) -> {
+            int w = t.wet[i] & 255;
+            if (w == 0) return;
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) lip[i] |= t.wet(x + dx, z + dz) > 0 && t.wet(x + dx, z + dz) <= w - 5;
+        });
+        for (int i = 0; i < N * N; i++) {
+            if (!lip[i]) continue;
+            // Every part of this lip, across gaps of a block or two
+            java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<Integer>();
+            java.util.ArrayList<Integer> all = new java.util.ArrayList<Integer>();
+            todo.add(i);
+            lip[i] = false;
+            while (!todo.isEmpty()) {
+                int c = todo.poll(), x = c % N, z = c / N;
+                all.add(c);
+                for (int dz = -3; dz <= 3; dz++)
+                    for (int dx = -3; dx <= 3; dx++) {
+                        if (!Terrain.in(x + dx, z + dz) || !lip[Terrain.at(x + dx, z + dz)]) continue;
+                        lip[Terrain.at(x + dx, z + dz)] = false;
+                        todo.add(Terrain.at(x + dx, z + dz));
+                    }
+            }
+            fall(t, all);
+        }
+    }
+
+    private static void fall(Terrain t, java.util.List<Integer> lip) {
+        int x0 = N, z0 = N, x1 = 0, z1 = 0, top = 0, seed = lip.get(0);
+        double mx = 0, mz = 0;
+        for (int c : lip) {
+            int x = c % N, z = c / N;
+            x0 = Math.min(x0, x);
+            x1 = Math.max(x1, x);
+            z0 = Math.min(z0, z);
+            z1 = Math.max(z1, z);
+            top = Math.max(top, t.wet[c] & 255);
+            mx += x / (double) lip.size();
+            mz += z / (double) lip.size();
+        }
+        x0 = Math.max(1, x0 - 13);
+        z0 = Math.max(1, z0 - 13);
+        x1 = Math.min(N - 2, x1 + 13);
+        z1 = Math.min(N - 2, z1 + 13);
+        // Which way it falls: towards the low water
+        double ox = 0, oz = 0;
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                int w = t.wet(x, z);
+                if (w == 0 || w > top - 5 || Noise.far(x - mx, z - mz) > 9) continue;
+                ox += x - mx;
+                oz += z - mz;
+            }
+        double l = Math.max(.01, Noise.far(ox, oz));
+        ox /= l;
+        oz /= l;
+        int wide = x1 - x0 + 1;
+        int[] wet = new int[wide * (z1 - z0 + 1)];
+        float[] high = new float[wet.length];
+        java.util.Arrays.fill(wet, -1);
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                int c = Terrain.at(x, z), w = t.wet[c] & 255, k = (z - z0) * wide + x - x0;
+                double s = 99;
+                for (int o : lip) s = Math.min(s, Noise.far(x - o % N, z - o / N));
+                if (s < 3.7) t.spray[c] = 1;
+                if (w == 0) continue;
+                // Across the fall
+                double u = (x - mx) * -oz + (z - mz) * ox;
+                int strand = (int) Math.floor(u);
+                boolean dry = Noise.value(u / 2.1, seed * .37, 103) < .39;
+                int notch = (int) (3 * Noise.at(strand / 2, seed, 105) * Noise.at(strand, seed, 106) * 1.5), out = (int) (2.99 * Noise.value(u / 1.7, seed * .37, 107));
+                if (s == 0) {
+                    if (dry) {
+                        wet[k] = 0;
+                        high[k] = top + .5f + 1.9f * Noise.at(x, 104, z);
+                    } else {
+                        wet[k] = w - Math.min(2, notch);
+                        high[k] = Math.min(t.high[c], wet[k] - 1.4f);
+                    }
+                    continue;
+                }
+                if (w > top - 5) continue;
+                int drop = top - w;
+                if (dry && s < 1.5 + out * .5) {
+                    wet[k] = 0;
+                    high[k] = top - .5f - (float) s * (1 + 2 * Noise.at(x, 108, z));
+                    continue;
+                }
+                if (s <= out) {
+                    wet[k] = top - Math.min(2, notch) - (Noise.at(strand, seed, 109) > .6 ? 1 : 0);
+                    high[k] = wet[k] - 1.4f;
+                    continue;
+                }
+                double edge = out;
+                for (int ledge = 0; ledge < (drop >= 9 ? 2 : 1); ledge++) {
+                    double here = Noise.value(u / 2.9, seed * .37 + ledge * 9, 110);
+                    if (here < .48) continue;
+                    edge += 1 + 1.6 * Noise.value(u / 1.6, seed * .37 + ledge * 9, 111);
+                    if (s > edge) continue;
+                    int y = w + (int) Math.round(drop * (drop < 9 ? .5 : ledge == 0 ? .64 : .3) + 5 * (Noise.at((int) Math.floor(u / 3), seed, 112 + ledge) - .5));
+                    wet[k] = Math.max(w + 1, y);
+                    high[k] = wet[k] - 1.4f;
+                    // A tooth of rock on the edge of it
+                    if (s > edge - 1.2 && Noise.at(x, 114, z) > .74) {
+                        wet[k] = 0;
+                        high[k] = y + .5f + Noise.at(x, 115, z);
+                    }
+                    break;
+                }
+                if (wet[k] >= 0) continue;
+                if (s < edge + 7) {
+                    wet[k] = w;
+                    high[k] = Math.min(t.high[c], w - 2.6f);
+                }
+                // Boulders that came down with it, some of them breaking the surface
+                if (s > edge + 2 && s < 12 && Noise.value(x / 2.3, z / 2.3, 116) > .74) {
+                    wet[k] = 0;
+                    high[k] = w + .4f + 1.2f * Noise.at(x, 117, z);
+                }
+            }
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                int c = Terrain.at(x, z), k = (z - z0) * wide + x - x0;
+                if (wet[k] < 0) continue;
+                boolean moved = wet[k] != (t.wet[c] & 255);
+                t.wet[c] = (byte) wet[k];
+                t.high[c] = high[k];
+                if (!moved) continue;
+                for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) if (Terrain.in(x + dx, z + dz)) t.spray[Terrain.at(x + dx, z + dz)] = 1;
+                t.flow[c * 2] = (byte) (wet[k] == 0 ? 0 : ox * 100);
+                t.flow[c * 2 + 1] = (byte) (wet[k] == 0 ? 0 : oz * 100);
             }
     }
 
