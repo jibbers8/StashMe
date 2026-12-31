@@ -32,6 +32,7 @@ public final class Vesper extends Beast {
 
     public Vesper() {
         super(new Model("vesper", 8));
+        model.fine = 2;
         build();
         base[OPEN] = base[OPEN + WING] = 1;
         base[NAPE] = 26;
@@ -307,35 +308,51 @@ public final class Vesper extends Beast {
 
     // ---- paint
 
+    /** Black glass from close by: a bevel down each scale and a point of light where it is roundest. */
+    private static final Grain JET = (f, a, b, i, v, h) -> {
+        int row = Math.floorDiv(b, 12), in = wrap(a + (row & 1) * 8, 16), up = wrap(b, 12), kind = pick(Math.floorDiv(a + (row & 1) * 8, 16), row, 63) % 9;
+        if (i == 0 && open(a, b, 64, 2)) return CRACK;
+        if (kind == 0 && in + up == 14 && up > 3 && up < 10) return -2;
+        if (in == 4 && up == 8 || in == 5 && up == 8 || in == 4 && up == 7) return 3;
+        return in == 8 ? 1 : in > 11 ? -1 : 0;
+    };
+    /** Beaten gold: small dimples, and engraving round the edge. */
+    private static final Grain LEAF = (f, a, b, i, v, h) -> {
+        int x = wrap(a + (Math.floorDiv(b, 4) & 1) * 2, 4), y = wrap(b, 4);
+        if (v == 2 && h > 8) return wrap(a, 6) < 4 ? -3 : 0;
+        if (i == 0 && open(a, b, 65, 2)) return CRACK;
+        return x == 1 && y == 2 ? 2 : x == 2 && y == 1 ? -1 : v == 0 ? 2 : 0;
+    };
+
     /** Black scales, each with a thread of gold under it where the light gets out; and here and there a star. */
     private static Paint night(int gold) {
-        return (f, x, y, z, u, v, w, h) -> {
+        return near((f, x, y, z, u, v, w, h) -> {
             int a = along(f, x, z), b = f == Paint.UP || f == Paint.DOWN ? x : y, row = Math.floorDiv(b, 6), s = scale(a, b, 8, 6), kind = pick(Math.floorDiv(a + (row & 1) * 4, 8), row, 61) % 16;
             if (s < 0 && kind < gold) return s == -2 ? glow(NOON, 190) : glow(SUN, 130);
             int i = 1 + (s == 1 ? 2 : s < 0 ? -1 : 0) + (kind == 12 ? 1 : 0) + (f == Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 1 : 0);
             return of(NIGHT, i);
-        };
+        }, JET, NIGHT);
     }
 
-    private static final Paint GILT = (f, x, y, z, u, v, w, h) -> {
+    private static final Paint GILT = near((f, x, y, z, u, v, w, h) -> {
         int a = along(f, x, z), i = 2 + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 && f != Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 1 : 0), k = pick(Math.floorDiv(a, 3), Math.floorDiv(y, 3), f + 7) % 9;
         return of(GOLD, k == 0 ? i + 1 : k == 1 ? i - 1 : i);
-    };
+    }, LEAF, GOLD);
     /** Belly: broad plates of old gold, light in the joints. */
-    private static final Paint SCUTE = (f, x, y, z, u, v, w, h) -> {
+    private static final Paint SCUTE = near((f, x, y, z, u, v, w, h) -> {
         int a = wrap(f == Paint.UP || f == Paint.DOWN || f == Paint.EAST || f == Paint.WEST ? z : x, 8);
         if (a == 0) return glow(SUN, 200);
         return of(GOLD, a == 7 ? 3 : a > 4 ? 2 : a == 1 ? 0 : 1);
-    };
+    }, LEAF, GOLD);
     /** The way along her back: black slabs let into gold. */
-    private static final Paint ROAD = (f, x, y, z, u, v, w, h) -> {
+    private static final Paint ROAD = near((f, x, y, z, u, v, w, h) -> {
         if (f != Paint.UP) return GILT.at(f, x, y, z, u, v, w, h);
         int a = wrap(z, 12), c = Math.abs(2 * u - w + 1) / 2;
         if (u < 2 || u > w - 3) return of(GOLD, a == 0 ? 1 : 3);
         if (a == 0) return glow(SUN, 150);
         if (c + a / 2 == 6 || c + a / 2 == 7) return of(GOLD, 2);
         return of(NIGHT, a == 11 ? 3 : a == 1 ? 1 : 2);
-    };
+    }, JET, NIGHT, GOLD);
     private static final Paint RAY = (f, x, y, z, u, v, w, h) -> {
         int up = h - 1 - v;
         return up > h * 3 / 4 ? glow(NOON, 235) : up > h / 2 ? glow(SUN, 160) : of(GOLD, 1 + up * 5 / h);
@@ -435,6 +452,7 @@ public final class Vesper extends Beast {
     /** One by itself, as it falls. */
     private static Model shed(int i) {
         Model m = new Model("vesper_crest" + (i + 1), 8);
+        m.fine = 2;
         crest(m.root("crest", 0, 2, 0), i);
         return m.done();
     }

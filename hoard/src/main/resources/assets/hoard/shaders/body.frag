@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uShine, uUnder;
+uniform float uGone, uShine, uUnder, uSeam;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -32,6 +32,8 @@ void main() {
 #endif
     // Paint that is not quite solid shines by itself, more the more solid it is.
     vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
+    // The cracks in something that is broken.
+    if (c.a < .006) col = mix(col, vec3(2.6, 1.25, .28), uSeam);
     col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a);
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;

@@ -57,7 +57,15 @@ public final class Bodies {
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, m.pictureWidth, m.pictureHeight, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        if (m.fine > 1) {
+            // Something painted twice as fine has a coarser picture for far away, or it would crawl.
+            b.clear();
+            for (int c : m.half()) b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
+            b.flip();
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 1, GL11.GL_RGBA8, m.pictureWidth / 2, m.pictureHeight / 2, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 1);
+        }
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, m.fine > 1 ? GL11.GL_NEAREST_MIPMAP_NEAREST : GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
@@ -101,7 +109,7 @@ public final class Bodies {
         }
         bones.flip();
         s.vectors("uBones", bones);
-        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone).set("uShine", a.pose.shine);
+        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone).set("uShine", a.pose.shine).set("uSeam", a.pose.seam);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, t.buffer);
         for (int i = 0; i < 4; i++) GL20.glEnableVertexAttribArray(i);
