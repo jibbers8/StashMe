@@ -19,8 +19,8 @@ void main() {
     vTile = aTile / 16.0;
     vLayer = aLayer;
     vLight = aLight;
-    vGlow = aGlow.rgb / 255.0;
-    float f = aGlow.a;
+    vGlow = aGlow.rgb;
+    float f = aGlow.a * 255.0;
     vFacing = f < .5 ? vec3(0, 1, 0) : f < 1.5 ? vec3(0, -1, 0) : f < 2.5 ? vec3(0, 0, -1) : f < 3.5 ? vec3(0, 0, 1) : f < 4.5 ? vec3(-1, 0, 0) : vec3(1, 0, 0);
     gl_Position = uSee * vec4(p, 1.0);
 }

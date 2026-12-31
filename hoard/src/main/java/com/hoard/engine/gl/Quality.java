@@ -1,0 +1,34 @@
+package com.hoard.engine.gl;
+
+/** How much work the picture may be, for the options menu. Everything here can be changed while playing; what the card cannot do is left out by itself. */
+public final class Quality {
+    /** 0 none but what is baked into the land, 1 near and soft, 2 near and far, fine enough for single pixels. Rich only. */
+    public int shadows = 2;
+    /** 0 sky only, 1 the land is mirrored in still water. Rich only. */
+    public int water = 1;
+    /** Mist lying in the low ground, with the sun coming through it. Rich only. */
+    public boolean mist = true;
+    /** Light spilling from what is bright. Rich only. */
+    public boolean bloom = true;
+    /** 0 jagged, 1 smoothed after drawing, 2 or 4 that many samples a pixel as well. */
+    public int smooth = 4;
+    /** How big the picture is before it is stretched to fit, .5 to 1. Rich only. */
+    public float scale = 1;
+    /** Blocks we can see across at full height: 1536 is everything. */
+    public float far = 1536;
+    /** How far things keep all their blocks, 1 is usual. */
+    public float detail = 1;
+
+    /** All of it at once: 0 low, 1 middle, 2 high. */
+    public Quality all(int level) {
+        shadows = level;
+        water = level > 0 ? 1 : 0;
+        mist = level > 0;
+        bloom = true;
+        smooth = level == 0 ? 1 : level == 1 ? 2 : 4;
+        scale = level == 0 ? .75f : 1;
+        far = level == 0 ? 768 : 1536;
+        detail = level == 0 ? .6f : level == 1 ? .85f : 1;
+        return this;
+    }
+}

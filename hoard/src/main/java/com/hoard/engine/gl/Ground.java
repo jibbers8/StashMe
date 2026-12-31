@@ -130,7 +130,7 @@ public final class Ground {
             GL20.glVertexAttribPointer(1, 2, GL11.GL_UNSIGNED_SHORT, false, STRIDE, 12);
             GL20.glVertexAttribPointer(2, 2, GL11.GL_UNSIGNED_SHORT, false, STRIDE, 16);
             GL20.glVertexAttribPointer(3, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 20);
-            GL20.glVertexAttribPointer(4, 4, GL11.GL_UNSIGNED_BYTE, false, STRIDE, 24);
+            GL20.glVertexAttribPointer(4, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 24);
             GL11.glDrawArrays(GL11.GL_QUADS, what == 0 ? 0 : what == 1 ? p.solid : p.solid + p.cut, many);
         }
         for (int i = 0; i < 5; i++) GL20.glDisableVertexAttribArray(i);
