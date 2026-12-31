@@ -36,7 +36,7 @@ public final class Pup implements Eyes.Prop {
     static final Pup I = new Pup();
     private static final String[] KIND = {"", "hatchling", "hound", "mount", "skyborn"};
     /** By age: how high its back is, how fast it runs, how near it keeps, and how long its big one takes to come back. */
-    private static final double[] HIGH = {0, .5, 1.1, 1.75, 3.25}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};
+    private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};
     private static final double[] TURNS = {0, 720, 520, 300, 190};
 
     enum Way {SHOULDER, GROUND, AIR, RIDDEN}
@@ -415,6 +415,8 @@ public final class Pup implements Eyes.Prop {
             motion.wasTime = t;
             motion.wasLeft = 1;
             motion.act = null;
+            // Now and then there was something there.
+            if (a.name.equals("sniff") && prey == null && Dust.R.nextInt(3) == 0) begin("proud");
             if (a.name.equals("pounce") && prey != null && prey.kind.weight < 4) begin("pin");
             return;
         }
@@ -765,6 +767,8 @@ public final class Pup implements Eyes.Prop {
         walk(prey.posX + Math.cos(a) * far, prey.posZ + Math.sin(a) * far, RUN[age] * .5, w, p);
     }
 
+    private float fowl;
+
     /** Nobody wants anything of it. */
     private void idle(EntityPlayerSP p, double d) {
         if (motion.act != null) return;
@@ -778,10 +782,23 @@ public final class Pup implements Eyes.Prop {
         int mood = still > (hearth != null ? 9 : 26) ? Motion.SLEEP : still > (hearth != null ? 3.5 : 8) ? Motion.SIT : Motion.STAND;
         mood(mood);
         if (motion.mood == Motion.SLEEP) {
+            // By a fire there is sometimes a helmet, and nobody saw it brought.
+            if (motion.moodIn < .1f) motion.guard = age == 1 && hearth != null && ((int) hearth.x + (int) (mc.theWorld.getWorldTime() / 6000) & 1) == 0 ? 1 : 0;
             if (Dust.R.nextFloat() < dt * .18f) Noises.at("pup.sleep", x, y, z, .5f, pitch());
             return;
         }
         if (motion.mood == Motion.STAND && Math.abs(want) > 70) face(to(p.posX, p.posZ), 150);
+        // It has faced the dead. It has not faced this.
+        if (age == 1 && (fowl -= dt) < 0 && motion.mood == Motion.STAND) {
+            fowl = .5f;
+            double[] hen = Life.near("chicken", x, y, z, 3.2);
+            if (hen != null) {
+                fowl = 14 + Dust.R.nextFloat() * 20;
+                yaw = to(hen[0], hen[1]);
+                begin("hen");
+                return;
+            }
+        }
         if ((bored -= dt) > 0) return;
         bored = 5 + Dust.R.nextFloat() * 9;
         List<String> l = new ArrayList<String>();
@@ -791,6 +808,8 @@ public final class Pup implements Eyes.Prop {
         if (motion.mood == Motion.STAND) l.add("shake");
         if (age == 1) {
             l.add("beg");
+            l.add("sniff");
+            if (motion.mood == Motion.STAND) l.add("sniff");
             l.add("pounce");
         }
         if (age == 1 || motion.mood == Motion.STAND) l.add("fetch");
@@ -944,6 +963,10 @@ public final class Pup implements Eyes.Prop {
         String w = f.what;
         if (w.equals("chirp") || w.equals("roar")) {
             Noises.at("pup." + w, at[0], at[1], at[2], .5f + age * .25f, pitch());
+            return;
+        }
+        if (w.equals("sniff")) {
+            Noises.at("pup.sleep", at[0], at[1], at[2], .3f, pitch() * 1.6f);
             return;
         }
         if (w.equals("snap")) {

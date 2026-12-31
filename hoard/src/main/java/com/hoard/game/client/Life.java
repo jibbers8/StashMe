@@ -124,6 +124,18 @@ final class Life implements Eyes.Prop {
         return s;
     }
 
+    /** Where the nearest one of a kind is, east and south, or null if there is none within so many blocks. */
+    static double[] near(String kind, double x, double y, double z, double within) {
+        double[] at = null;
+        for (Beast b : I.all) {
+            double d = Math.hypot(b.x - x, b.z - z);
+            if (!b.kind.equals(kind) || d > within || Math.abs(b.y - y) > 2) continue;
+            within = d;
+            at = new double[]{b.x, b.z};
+        }
+        return at;
+    }
+
     private boolean none(String kind, double x, double z, double within) {
         for (Beast b : all) if (b.kind.equals(kind) && Math.abs(b.x - x) < within && Math.abs(b.z - z) < within) return false;
         return true;
