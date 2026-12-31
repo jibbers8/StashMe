@@ -90,6 +90,8 @@ public final class Doors {
             super(new Title(), mc, new ServerData("Hoard", address, false));
         }
 
+        private final long since = System.nanoTime();
+
         @Override
         public void initGui() {
         }
@@ -103,6 +105,7 @@ public final class Doors {
         public void drawScreen(int x, int y, float partial) {
             Window w = Window.GLASS.begin();
             Curtain.paint(w);
+            w.fill(0, 0, w.wide, w.high, Inks.alpha(Inks.NIGHT, Math.max(0, 1 - (System.nanoTime() - since) / 3e8f)));
             w.end();
         }
 
@@ -136,7 +139,11 @@ public final class Doors {
         @Override
         protected void draw() {
             int pw = 210, ph = 104, x = (w - pw) / 2, y = (h - ph) / 2;
-            c.fill(0, 0, w, h, Inks.alpha(0xFF150D16, .5f));
+            float in = in();
+            // We come out of the dark.
+            if (!leaving()) c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, Math.max(0, 1 - time * 2.5f)));
+            c.fill(0, 0, w, h, Inks.alpha(0xFF150D16, .5f * in));
+            c.push(0, 8 * (1 - in), in);
             c.pic(Sheets.vellum(pw, ph, 33), x, y);
             Letters.QUILL.middle(c, "The door is shut", w / 2, y + 12, Inks.WAX);
             Sheets.rule(c, x + 14, y + 31, pw - 29, Inks.INK_FAINT);
@@ -148,6 +155,7 @@ public final class Doors {
             }
             boolean hot = spot("back", w / 2 - 40, y + ph - 26, 80, 18, () -> host.close());
             Letters.QUILL.middle(c, "Very well", w / 2, y + ph - 24, hot ? Inks.INK : Inks.INK_SOFT);
+            c.pop();
             if (on == null) look("back");
         }
     }
@@ -156,7 +164,9 @@ public final class Doors {
     static final class Join extends Board {
         private final LanServerDetector.LanServerList found = new LanServerDetector.LanServerList();
         private Thread ear;
-        private String typed;
+        private String typed, to;
+        /** Into the dark, and then we knock. */
+        private float out = -1;
         /** What stands there is from last time, and gives way to the first letter. */
         private boolean old = true;
 
@@ -183,12 +193,14 @@ public final class Doors {
             }
             deaf();
             host.noise("ui.open", .8f, 1);
-            Glass.later(() -> knock(address.trim()));
+            if (out >= 0) return;
+            to = address.trim();
+            out = 0;
         }
 
         @Override
         protected void draw() {
-            float in = 1 - (float) Math.pow(1 - Math.min(1, time * 6), 3);
+            float in = in();
             c.fill(0, 0, w, h, Inks.alpha(0xFF150D16, .5f * in));
             int pw = 230, ph = 172, x = (w - pw) / 2, y = (h - ph) / 2;
             c.push(0, 8 * (1 - in), in);
@@ -223,6 +235,19 @@ public final class Doors {
             Letters.QUILL.middle(c, "Back", x + pw - 65, y + ph - 27, back ? Inks.INK : Inks.INK_SOFT);
             c.pop();
             if (on == null && time > .1f) look(l.isEmpty() ? "line" : "found0");
+            if (out < 0) return;
+            out += step * 4;
+            c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, Math.min(1, out)));
+            if (out > 1.1f && to != null) {
+                final String there = to;
+                to = null;
+                Glass.later(() -> knock(there));
+            }
+        }
+
+        @Override
+        protected boolean bows() {
+            return out < 0;
         }
 
         @Override
