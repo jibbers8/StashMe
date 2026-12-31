@@ -1,0 +1,371 @@
+package com.hoard.engine.cast;
+
+import com.hoard.engine.M4;
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Pose;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What every creature that walks has in common: feet that stay where they are put, hands that go where they are told, acts written as
+ * {@link Clip}s, things that swing by themselves. A kind of creature makes its model in its constructor, calls {@link #ready()}, names its
+ * limbs and writes its acts; {@link Biped} and {@link Beast} know how two and four legs go.
+ */
+public abstract class Body implements Role {
+    protected final Model model;
+    protected final List<Limb> limbs = new ArrayList<Limb>();
+    private final List<Act> acts = new ArrayList<Act>();
+    private final Map<String, Clip> clips = new HashMap<String, Clip>();
+    private final List<Dangle> dangles = new ArrayList<Dangle>();
+    private final List<String> dials = new ArrayList<String>();
+    private final Map<Integer, Float> behind = new HashMap<Integer, Float>();
+    /** For each limb that is an arm: where its hand is held when it hangs, when it is ready to fight, and when it runs. x y z yaw pitch roll elbow. */
+    private final List<float[][]> held = new ArrayList<float[][]>();
+    /** The one bone everything hangs from. */
+    protected int hip;
+    protected Size size = Size.PERSON;
+    /** Blocks a second at an easy walk and flat out, and how far a whole cycle of steps goes at each. */
+    protected float walkSpeed = 1.4f, runSpeed = 5, walkStride = 1.2f, runStride = 2.6f;
+    /** How much of the cycle a foot is down, walking and running, and how high it is lifted, in pixels. */
+    protected float walkDown = .62f, runDown = .4f, walkLift = 2, runLift = 4;
+    protected float grain = 16;
+
+    protected Body(String name) {
+        this(name, 16);
+    }
+
+    protected Body(String name, float grain) {
+        model = new Model(name, grain);
+        this.grain = grain;
+    }
+
+    @Override
+    public final Model model() {
+        return model;
+    }
+
+    @Override
+    public final Act[] acts() {
+        return acts.toArray(new Act[0]);
+    }
+
+    @Override
+    public Size size() {
+        return size;
+    }
+
+    // ---- telling it what it is
+
+    private Pose still;
+
+    /** After the last box: paints it and finds where everything is at rest. */
+    protected void ready() {
+        model.done();
+        still = new Pose(model);
+        for (Model.Bone b : model.bones) if (b.parent == null) hip = b.index;
+    }
+
+    protected Limb leg(String a, String b, String c, double toe, double heel, double walkBeat, double runBeat) {
+        Limb l = new Limb(c, true, still, a, b, c);
+        l.toe = (float) toe;
+        l.heel = (float) heel;
+        l.ankle = l.rest[1];
+        l.walkBeat = (float) walkBeat;
+        l.runBeat = (float) runBeat;
+        limbs.add(l);
+        held.add(null);
+        return l;
+    }
+
+    /** An arm, and where its hand is held: seven numbers each, in the space of what the shoulder hangs from. See {@link Clip}. */
+    protected Limb arm(String a, String b, String c, float[] hanging, float[] ready, float[] running) {
+        Limb l = new Limb(c, false, still, a, b, c);
+        l.bends(model.get(a).side * .55, -.35, .75);
+        limbs.add(l);
+        held.add(new float[][]{hanging, ready, running == null ? ready : running});
+        return l;
+    }
+
+    protected static float[] hand(double... v) {
+        float[] f = new float[7];
+        for (int i = 0; i < v.length; i++) f[i] = (float) v[i];
+        return f;
+    }
+
+    protected void dangle(String bone, double x, double y, double z, double stiff, double drag, double weight, double most) {
+        dangles.add(new Dangle(model, bone, x, y, z, stiff, drag, weight, most));
+    }
+
+    /** This bone keeps up with an act so many seconds late, so that the body leads and the rest follows. */
+    protected void behind(double seconds, String... bones) {
+        for (String b : bones) behind.put(model.get(b).index, (float) seconds);
+    }
+
+    protected Clip act(Act a) {
+        Clip c = new Clip(this, a);
+        acts.add(a);
+        clips.put(a.name, c);
+        return c;
+    }
+
+    final int limb(String name) {
+        for (int i = 0; i < limbs.size(); i++) if (limbs.get(i).name.equals(name)) return i;
+        throw new IllegalArgumentException(model.name + " has no limb that ends in " + name);
+    }
+
+    final int dial(String name) {
+        int i = dials.indexOf(name);
+        if (i < 0) {
+            dials.add(name);
+            i = dials.size() - 1;
+            if (i >= 12) throw new IllegalStateException("too many dials");
+        }
+        return i;
+    }
+
+    final float[] ready(int limb) {
+        return held.get(limb)[1];
+    }
+
+    final float[] hanging(int limb) {
+        return held.get(limb)[0];
+    }
+
+    final float late(int track) {
+        if (track >= Clip.LIMBS) return 0;
+        Float f = behind.get(track / 9);
+        return f == null ? 0 : f;
+    }
+
+    // ---- moving
+
+    /** What one of them remembers, and room to work in. */
+    protected static final class State {
+        Body of;
+        float time = Float.NaN, dt;
+        boolean fresh;
+        /** Where in its steps it is, 0 to 1 and round again; blocks a second over the ground; how much of a walk and how much of a run that is. */
+        protected float cycle, pace, going, running, ready;
+        final float[] aim, lift, dial = new float[12], springs, weight;
+        final Limb.Room room = new Limb.Room();
+        final float[] end = new float[16], turn = new float[16], point = new float[3];
+        /** 0 to 1: how much an act has hold of its feet, and blocks the act has gone forward. */
+        protected float rooted, moved;
+        protected float dead;
+
+        State(Body b) {
+            of = b;
+            aim = new float[b.limbs.size() * 8];
+            lift = new float[b.limbs.size()];
+            weight = new float[b.limbs.size()];
+            springs = new float[b.dangles.size() * 6];
+        }
+
+        protected float dial(int i) {
+            return dial[i];
+        }
+    }
+
+    /** The step it takes at this many blocks a second. */
+    private float stride(float pace) {
+        if (pace < walkSpeed) return walkStride * Math.max(.35f, pace / walkSpeed);
+        return Ease.mix(walkStride, runStride, Ease.clamp((pace - walkSpeed) / (runSpeed - walkSpeed)));
+    }
+
+    @Override
+    public final synchronized void pose(Pose p, Motion m) {
+        State s = m.own instanceof State && ((State) m.own).of == this ? (State) m.own : null;
+        if (s == null) m.own = s = new State(this);
+        s.dt = m.time - s.time;
+        s.fresh = !(s.dt >= 0 && s.dt < .3f);
+        if (s.fresh) s.dt = 0;
+        s.time = m.time;
+        float wide = 0;
+        for (Limb l : limbs) if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
+        s.pace = (float) Math.sqrt(m.forward * m.forward + m.left * m.left) + (float) Math.toRadians(Math.abs(m.turning)) * wide / grain;
+        if (m.dead >= 0 || !m.grounded && !m.swimming) s.pace *= .3f;
+        s.cycle += s.pace * s.dt / stride(s.pace);
+        s.cycle -= Math.floor(s.cycle);
+        s.going = Ease.soft(s.pace / (walkSpeed * .45f)) * (1 - m.broken * .5f);
+        s.running = Ease.soft((s.pace - walkSpeed * 1.15f) / (runSpeed * .8f - walkSpeed * 1.15f));
+        java.util.Arrays.fill(s.aim, 0);
+        java.util.Arrays.fill(s.lift, 0);
+        java.util.Arrays.fill(s.dial, 0);
+        s.rooted = s.moved = 0;
+        s.dead = m.dead < 0 ? 0 : 1;
+        p.clear();
+
+        Clip now = m.act == null ? null : clips.get(m.act.name), before = m.was == null || m.wasLeft <= 0 ? null : clips.get(m.was.name);
+        float hold = 0;
+        if (now != null) {
+            hold = now.hold(m.actTime);
+            if (!now.walking) s.rooted = hold;
+            if (!m.act.flies()) s.moved = m.act.moved(m.actTime);
+        }
+        if (before != null) {
+            hold = Math.max(hold, before.hold(m.wasTime) * m.wasLeft);
+            if (!m.was.flies()) s.moved += m.was.moved(m.wasTime) * Ease.soft(m.wasLeft);
+        }
+        s.ready = Math.max(Math.max(m.alert, m.guard), Math.max(hold, m.aim)) * (1 - m.broken) * (1 - s.dead);
+
+        hold(m, s);
+        live(p, m, s);
+        if (now != null) {
+            now.add(s, p.set, m.actTime, 1);
+            p.set[hip * 9 + 4] += m.act.raised(m.actTime) * grain;
+            if (m.act.raised(m.actTime) > 0) for (int i = 0; i < limbs.size(); i++) if (limbs.get(i).foot) s.aim[i * 8 + 1] += m.act.raised(m.actTime) * grain;
+        }
+        if (before != null) before.add(s, p.set, m.wasTime, Ease.soft(m.wasLeft));
+        react(p, m, s);
+        step(p, m, s);
+        p.settle();
+        support(p, s);
+        finish(p, m, s);
+        for (int i = 0; i < limbs.size(); i++) solve(p, s, i);
+        after(p, m, s);
+        p.settle();
+        if (!dangles.isEmpty()) {
+            float turning = -(float) Math.toRadians(m.turning), going = m.act == null || s.dt <= 0 ? 0 : (m.act.moved(m.actTime) - m.act.moved(m.actTime - s.dt)) / s.dt;
+            float ahead = going == 0 ? m.forward : Math.max(m.forward, going);
+            for (int i = 0; i < dangles.size(); i++) dangles.get(i).swing(p, s.springs, i * 6, s.dt, s.fresh, -m.left * grain, m.up * grain, -ahead * grain, turning, s.room);
+            p.settle();
+        }
+    }
+
+    /** Hands to where they hang, or are held ready, or go when running. */
+    private void hold(Motion m, State s) {
+        for (int i = 0; i < limbs.size(); i++) {
+            float[][] h = held.get(i);
+            if (h == null) continue;
+            float run = s.running * (1 - s.rooted);
+            for (int j = 0; j < 7; j++) {
+                float v = Ease.mix(h[0][j], h[1][j], s.ready);
+                v = Ease.mix(v, h[2][j], run);
+                s.aim[i * 8 + j] = j > 2 ? (float) Math.toRadians(v) : v;
+            }
+        }
+    }
+
+    /** Breathing, looking about, how its back and arms go as it walks. */
+    protected abstract void live(Pose p, Motion m, State s);
+
+    /** Being hit, reeling, dying. */
+    protected abstract void react(Pose p, Motion m, State s);
+
+    /** Its feet are where they will be; anything to be done before its arms and legs are bent to reach. */
+    protected void finish(Pose p, Motion m, State s) {
+    }
+
+    /** Its limbs are where they will be; the last chance, before cloth and tails swing: faces, a second hand on a shaft. */
+    protected void after(Pose p, Motion m, State s) {
+    }
+
+    /** Where each foot goes: the ground slides back under the body, and a foot that is down goes with it. */
+    private void step(Pose p, Motion m, State s) {
+        float turn = (float) Math.toRadians(m.turning), stride = stride(s.pace), down = Ease.mix(walkDown, runDown, s.running), lift = Ease.mix(walkLift, runLift, s.running);
+        float stand = s.pace < .01f ? 0 : down * stride / s.pace;
+        float air = m.grounded || m.swimming ? 0 : 1;
+        for (int i = 0; i < limbs.size(); i++) {
+            Limb l = limbs.get(i);
+            if (!l.foot) continue;
+            float out = Math.signum(l.rest[0]) * l.readyOut * s.ready * (1 - s.running), front = -l.readyFront * s.ready * (1 - s.running);
+            float gx = (m.left * grain + l.rest[2] * turn) * stand, gz = (m.forward * grain - l.rest[0] * turn) * stand;
+            float beat = l.walkBeat + (l.runBeat - l.walkBeat) * s.running, f = s.cycle + beat;
+            f -= Math.floor(f);
+            float along, up = 0, pitch, weight = 1, quick = Ease.clamp(s.pace / runSpeed);
+            if (f < down) {
+                float k = f / down;
+                along = .5f - k;
+                pitch = (1 - Ease.soft(k / .22f)) * 16 - Ease.soft((k - .62f) / .38f) * (22 + 22 * quick);
+            } else {
+                float k = (f - down) / (1 - down), slope = -(1 - down) / down, k2 = k * k, k3 = k2 * k;
+                along = (2 * k3 - 3 * k2 + 1) * -.5f + (k3 - 2 * k2 + k) * slope + (-2 * k3 + 3 * k2) * .5f + (k3 - k2) * slope;
+                up = lift * (float) Math.sin(Math.PI * Math.pow(k, .85));
+                pitch = Ease.mix(-22 - 22 * quick, 16, Ease.soft(k * 1.15f));
+                weight = 1 - (float) Math.sin(Math.PI * k);
+            }
+            float going = s.going * (1 - s.rooted), forwards = m.forward < -.1f ? -.5f : 1;
+            int a = i * 8;
+            // Standing for an act: over the ground as it was when the act began.
+            s.aim[a] += (-gx * along) * going + l.rest[0] + out;
+            s.aim[a + 1] += up * going * (1 - air) + s.lift[i] + l.rest[1];
+            s.aim[a + 2] += (-gz * along) * going + l.rest[2] + front + s.moved * grain;
+            s.aim[a + 4] += (float) Math.toRadians(pitch * going * forwards);
+            s.weight[i] = Ease.mix(1, weight, going) * (1 - air) * (1 - Ease.clamp((s.aim[a + 1] - l.rest[1]) / 3));
+            // Turned about the ankle, the toe or the heel would go into the ground: lift the ankle by as much.
+            float pt = s.aim[a + 4], reach = pt > 0 ? l.heel : l.toe;
+            s.aim[a + 1] += Math.abs((float) Math.sin(pt)) * reach - l.ankle * (1 - (float) Math.cos(pt));
+        }
+    }
+
+    /** Lets the hips down far enough for every foot that has weight on it to reach the ground. */
+    private void support(Pose p, State s) {
+        float sink = 0;
+        for (int i = 0; i < limbs.size(); i++) {
+            Limb l = limbs.get(i);
+            if (!l.foot || s.weight[i] <= 0) continue;
+            Model.Bone b = model.bones.get(l.a);
+            M4.point(p.at[l.above], b.x + p.set[l.a * 9 + 3], b.y + p.set[l.a * 9 + 4], b.z + p.set[l.a * 9 + 5], s.point);
+            float dx = s.aim[i * 8] - s.point[0], dz = s.aim[i * 8 + 2] - s.point[2], long_ = (l.upper + l.lower) * .995f;
+            float tall = (float) Math.sqrt(Math.max(long_ * long_ * .42f, long_ * long_ - dx * dx - dz * dz));
+            sink = Math.max(sink, (s.point[1] - s.aim[i * 8 + 1] - tall) * s.weight[i]);
+        }
+        if (sink > 0) {
+            p.set[hip * 9 + 4] -= sink;
+            p.settle();
+        }
+    }
+
+    private void solve(Pose p, State s, int i) {
+        Limb l = limbs.get(i);
+        int a = i * 8;
+        M4.identity(s.turn);
+        if (l.foot) {
+            M4.turn(s.turn, 1, s.aim[a + 3]);
+            M4.turn(s.turn, 0, s.aim[a + 4]);
+            l.reach(p, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.aim[a + 6], s.turn, s.room);
+            return;
+        }
+        float[] chest = p.at[l.above];
+        M4.point(chest, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.point);
+        Limb.turns(chest, s.end);
+        s.end[3] = s.end[7] = s.end[11] = 0;
+        M4.turn(s.end, 1, s.aim[a + 3]);
+        M4.turn(s.end, 0, s.aim[a + 4]);
+        M4.turn(s.end, 2, s.aim[a + 5]);
+        l.reach(p, s.point[0], s.point[1], s.point[2], s.aim[a + 6], s.end, s.room);
+    }
+
+    /** Puts a hand on a place on another bone: the far end of a shaft, the rim of a drum. much: 0 leaves the hand where it was. */
+    protected void hold(Pose p, State s, int limb, int bone, float x, float y, float z, float much) {
+        if (much <= 0) return;
+        Limb l = limbs.get(limb);
+        M4.point(p.at[bone], x, y, z, s.point);
+        float[] was = p.at[l.c];
+        Limb.turns(p.at[bone], s.end);
+        l.reach(p, Ease.mix(was[12], s.point[0], much), Ease.mix(was[13], s.point[1], much), Ease.mix(was[14], s.point[2], much), s.aim[limb * 8 + 6], much > .5f ? s.end : null, s.room);
+    }
+
+    // ---- small things for whoever moves it
+
+    protected static void turn(Pose p, int bone, double x, double y, double z) {
+        int i = bone * 9;
+        p.set[i] += (float) Math.toRadians(x);
+        p.set[i + 1] += (float) Math.toRadians(y);
+        p.set[i + 2] += (float) Math.toRadians(z);
+    }
+
+    protected static void move(Pose p, int bone, double x, double y, double z) {
+        int i = bone * 9 + 3;
+        p.set[i] += (float) x;
+        p.set[i + 1] += (float) y;
+        p.set[i + 2] += (float) z;
+    }
+
+    protected static float wave(double turns) {
+        return (float) Math.sin(turns * 2 * Math.PI);
+    }
+}

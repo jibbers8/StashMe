@@ -1,0 +1,467 @@
+package com.hoard.engine.cast.wyrm;
+
+import static com.hoard.engine.cast.wyrm.Hide.*;
+import static com.hoard.engine.cast.wyrm.Pull.*;
+
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Part;
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
+
+/**
+ * She keeps the spring. Bark for scales, thorns for spines, a winter tree on her head and, down her back, the only green thing left in the
+ * wood. Eight pixels to a block; about twenty blocks from her nose to the end of her tail.
+ */
+public final class Hawthorn extends Beast {
+    static final int[] BARK = ramp(0x1E1714, 0x33271F, 0x4C3A2B, 0x67503A, 0x846B4C, 0xA58C66);
+    static final int[] MOSS = ramp(0x22300F, 0x364A16, 0x506B1E, 0x71902B, 0x9AB53F, 0xC6D868);
+    static final int[] BIRCH = ramp(0x5C4C3F, 0x7F6C57, 0xA38E72, 0xC6B18F, 0xDFCFB0);
+    static final int[] WOOD = ramp(0x4A3A31, 0x6E5949, 0x958069, 0xBCA98C, 0xDCCDB0);
+    static final int[] THORN = ramp(0x2A1A1C, 0x4B2A2A, 0x7A4438, 0xB57A54, 0xE6BE8C);
+    static final int[] MAY = ramp(0xB8607E, 0xE08FA6, 0xF6C3CE, 0xFFE9E8, 0xFFFFFF);
+    static final int[] SPROUT = ramp(0x2C5A1C, 0x468A26, 0x6CB534, 0x9BD94E, 0xD4F589);
+    static final int HAW = 0xFFB3202A, EYE = 0xE0C8FF5A, PUPIL = 0xFF101408;
+
+    private final Model.Bone[] lids = new Model.Bone[2], antlers = new Model.Bone[2], blooms = new Model.Bone[9];
+
+    public Hawthorn() {
+        super(new Model("hawthorn", 8));
+        build();
+        base[NAPE] = 30;
+        base[THROAT] = 22;
+        base[HP] = -6;
+        base[TP] = -14;
+        base[TCP] = 30;
+        gaits = new Gait[]{
+                new Gait(.8, 2.6, .26, .5, .10, 2.4, 4, .25, .75, 0, .5),
+                new Gait(3.2, 4.4, .34, .8, .16, 3, 5, .22, .72, 0, .5),
+                new Gait(7, 6.5, .5, 1.1, .3, 2, 4, 0, .5, .5, 0),
+                new Gait(14, 9.5, .62, 1.5, .6, 1.5, 2, .5, .62, 0, .12)};
+        slack = 5;
+        stepTime = .55f;
+        tailQuick = 5.5f;
+        tailDamp = .5f;
+        chin = 8;
+        nose = 27;
+        made();
+        acting();
+    }
+
+    /** Asleep, curled round herself with her chin on the ground: the same strings at the start of waking. */
+    private static final double[] CURLED = {BY, -1.95, BEND, 26, YAW, 8, ROLL, 5, PITCH, -2, HX, -3.6, HY, -4.7, HZ, 1.6, HW, 62, HP, 4, HR, 9, NAPE, -34, THROAT, -26, LID, 1, TP, -6, TCP, -16, TCW, 175, OPEN2, .3, LIFT2, -34, foot(FL, FW), 1, foot(FL, FX), -.5, foot(FL, FZ), -1.2,
+            foot(FR, FW), 1, foot(FR, FX), -.6, foot(FR, FZ), -1.4, foot(BL, FW), 1, foot(BL, FZ), -1, foot(BR, FW), 1, foot(BR, FZ), -1};
+
+    private void acting() {
+        sleep = new Track(null).key(0, CURLED);
+        // One eye. Then the head, with half the wood hanging off it. Then all the rest of her, back end first.
+        act("wake", 5.6, 7.4, 8.6, 0, 0).key(0, CURLED).key(.9, LID, 1).key(1.5, LID, .55).key(2.0, LID, .5, HW, 62, HX, -3.6, HY, -4.7, HP, 4, HR, 9).ease(2.2, LID, 0).key(2.9, HW, 30, HY, -4.3, HR, -4, HX, -3.2, TCW, 175)
+                .key(3.7, HY, -1.6, HX, -1.6, HW, 6, HP, -8, HR, 10, BY, -1.95, BEND, 26, HZ, 1.4, NAPE, 0, THROAT, 0, OPEN2, .3, LIFT2, -34, PITCH, -2, ROLL, 5).key(4.2, HR, -7).key(4.6, BY, -1.5, PITCH, -9, BEND, 12, HR, 3, OPEN2, .45, LIFT2, 6, foot(BL, FZ), -.4, foot(BR, FZ), -.4)
+                .key(5.2, BY, -.5, PITCH, -13, YAW, 2, TCW, 60, HY, -.8, HP, -4, foot(FL, FX), 0, foot(FL, FZ), -.6, foot(FR, FX), 0, foot(FR, FZ), -.6).key(5.7, BY, .35, PITCH, 7, BEND, 0, YAW, 0, ROLL, 0, HY, 2.6, HZ, 1.8, HP, 24, HX, 0, HW, 0, HR, 0, LUNG, 3, OPEN2, .8, LIFT2, 26, JAW, 8, TCW, 0, TP, 12, TCP, 20)
+                .slam(6.0, HP, -4, HY, .4, HZ, -1.4, JAW, 52, PITCH, -3, BY, -.2, LIFT2, 12, LUNG, 2).key(6.4, HR, 7, JAW, 48).key(6.8, HR, -7, JAW, 54).key(7.2, HR, 5, JAW, 44, LUNG, 0).rest(8.4).cue(2.2, "eye", "head", 1).cue(4.6, "rise", "body", 1.5).cue(5.7, "breathe", "mouth", 2).cue(6.0, "roar", "mouth", 3);
+        act("bite", .9, 1.04, 2.0, 9.6, 40).key(.35, BZ, .5, HZ, 1.2, HY, .5, HP, 4, JAW, 6, PITCH, 1).key(.72, BZ, 1.1, HZ, 2.0, HY, 1.0, HP, 9, JAW, 30, ARCH, 7, HR, 8, LID, -.1).key(.8, JAW, 40, HZ, 2.1).slam(.95, BZ, -1.8, HZ, -1.0, HY, -2.5, HP, -9, JAW, 46, ARCH, -9, PITCH, -5, HR, -6, BY, -.4)
+                .slam(1.02, JAW, 0).key(1.2, HR, 16, HZ, -.6, JAW, 0).key(1.32, HR, -14).key(1.45, HR, 8, HY, -2.2, JAW, 3).rest(1.95).cue(1.02, "snap", "mouth", 1.5);
+        Track claw = act("clawL", .82, 1.0, 1.75, 6.5, 120).key(.34, BX, .5, ROLL, -4, BY, -.2).key(.66, foot(FL, FW), 1, foot(FL, FX), -1.6, foot(FL, FY), 3.3, foot(FL, FZ), .6, foot(FL, FP), 35, YAW, 13, BEND, 8, ROLL, -9, BX, .8, PITCH, 5, HY, .3, HX, -.9, HR, 9, HZ, .8, JAW, 12, TCW, -60)
+                .key(.78, foot(FL, FY), 3.6, foot(FL, FX), -1.9, YAW, 15).slam(.92, foot(FL, FX), .4, foot(FL, FY), .9, foot(FL, FZ), -2.9, foot(FL, FP), -10, YAW, -6, ROLL, 5, PITCH, -4, BX, 0, HY, -1.0, HZ, .3, JAW, 24).ease(1.12, foot(FL, FX), 2.4, foot(FL, FY), .5, foot(FL, FZ), -2.0, YAW, -17, BEND, -9, BY, -.5, TCW, 70, foot(FL, FP), 20)
+                .key(1.35, foot(FL, FX), 1.8, foot(FL, FY), .9, foot(FL, FZ), -1.4, JAW, 0).key(1.6, foot(FL, FX), .2, foot(FL, FY), 0, foot(FL, FZ), -.3, foot(FL, FP), 0, YAW, -3).rest(1.74).cue(.9, "swipe", "footFL", 1.5).cue(1.6, "step", "footFL", 1.3);
+        act("clawR", .82, 1.0, 1.75, 6.5, 120).mirror(claw);
+        act("tail", .95, 1.35, 2.2, 9.5, 200).key(.4, HW, 60, HX, -1.8, HZ, 1.6, HY, .3, BEND, 16, LID, 0).key(.85, TW, -58, TCW, -70, TP, 6, YAW, 14, BEND, 20, HW, 105, HX, -3.0, HZ, 2.6, BY, -.5, ROLL, 5, QUICK, 3, HR, -8, JAW, 10).slam(1.12, TW, 60, TCW, 110, YAW, -20, BEND, -6, QUICK, 9, ROLL, -6, TP, -4)
+                .ease(1.4, TW, 84, TCW, 170, YAW, -26, HW, 70, HX, -1.4, HZ, 1.2).key(1.65, QUICK, 3, HW, 30).rest(2.15).cue(1.1, "sweep", "tail8", 2);
+        act("stomp", 1.12, 1.3, 2.5, 8, 360).key(.3, BY, -.6, PITCH, -5, HY, -1.2, HZ, .4, HP, -6, OPEN2, .1).key(.95, PITCH, 44, BY, .55, BZ, .7, ARCH, 8, HP, -22, HY, -.7, HZ, .9, JAW, 34, OPEN2, 1, LIFT2, 40, BENT2, 14, TP, 22, TCP, 40, foot(FL, FW), 1, foot(FL, FY), 3.9, foot(FL, FZ), -.8, foot(FL, FP), 45,
+                foot(FR, FW), 1, foot(FR, FY), 3.3, foot(FR, FZ), -.5, foot(FR, FP), 55, LUNG, 2).key(1.0, PITCH, 45).slam(1.16, PITCH, -8, BY, -.9, BZ, -.5, ARCH, -8, HP, -14, HY, -2.4, HZ, -.2, JAW, 20, LIFT2, -18, foot(FL, FY), 0, foot(FL, FZ), -.7, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -.7, foot(FR, FP), 0, LUNG, 0, TP, 0)
+                .key(1.35, BY, -.5, PITCH, -4, LIFT2, 4, OPEN2, .9).key(1.8, HY, -2.0, HP, -10, JAW, 4, BY, -.6, OPEN2, .4).rest(2.45).cue(1.14, "slam", "footFL", 4).cue(1.14, "slam", "footFR", 4).cue(.95, "roar", "mouth", 1.5);
+        // Down for it, a wrench each way until the roots let go, and round.
+        act("uproot", 1.62, 1.75, 2.6, 30, 30).key(.4, HX, -2.2, HY, -3.4, HZ, .6, HW, 48, HP, -14, JAW, 46, BEND, 14, BY, -.5).slam(.56, JAW, 14, HX, -2.4, HP, -18).key(.72, HR, 14, HY, -3.2).key(.86, HR, -12, HY, -2.9, BY, -.2).key(1.0, HR, 12, HY, -2.7).ease(1.14, HY, -.2, HR, -6, BY, .2, PITCH, 5, HP, 6)
+                .key(1.42, HX, -3.0, HW, 74, HY, .4, HZ, 2.0, BEND, 24, YAW, 10, HR, 14, HP, 12, foot(FL, FW), 0).slam(1.64, HX, 1.4, HW, -30, HY, .2, HZ, -.6, BEND, -14, YAW, -10, HR, -16, JAW, 40, HP, 8, PITCH, -3).key(1.95, HX, 1.8, HW, -36, JAW, 8).rest(2.55)
+                .cue(.56, "crunch", "mouth", 1.5).cue(1.14, "uproot", "mouth", 2.5).cue(1.62, "throw", "mouth", 2);
+        // Both front feet driven into the ground, and held there while the thorns come up somewhere else.
+        Track roots = act("roots", 1.1, 2.6, 3.5, 24, 360).key(.5, PITCH, 24, BY, .2, HY, -.3, HP, -14, JAW, 14, foot(FL, FW), 1, foot(FL, FY), 2.6, foot(FL, FZ), -.6, foot(FL, FP), 40, foot(FR, FW), 1, foot(FR, FY), 2.4, foot(FR, FZ), -.6, foot(FR, FP), 40, OPEN2, .5, LIFT2, 24)
+                .slam(.78, PITCH, -12, BY, -.9, foot(FL, FY), -.5, foot(FR, FY), -.5, foot(FL, FP), 20, foot(FR, FP), 20, HY, -3.6, HP, -20, HZ, .6, OPEN2, .2, LIFT2, -6).key(1.1, BY, -1.2, JAW, 30, LUNG, 1.5, SHINE, .8);
+        for (int i = 0; i < 14; i++) roots.key(1.2 + i * .1, HR, i % 2 == 0 ? 3 : -3, BX, i % 2 == 0 ? .04 : -.04);
+        roots.key(2.7, BY, -1.1, HY, -3.4, SHINE, .6).key(3.0, foot(FL, FY), .8, foot(FR, FY), 0).rest(3.45).cue(.77, "slam", "footFL", 2.5).cue(.77, "slam", "footFR", 2.5).cue(1.1, "roots", "body", 2);
+        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
+        for (int i = 0; i < 9; i++) roar.key(1.05 + i * .13, HR, i % 2 == 0 ? 6 : -6, JAW, i % 2 == 0 ? 50 : 56, LIFT2, i % 2 == 0 ? 20 : 15);
+        roar.key(2.3, LUNG, 0, JAW, 30).rest(3.05).cue(.92, "roar", "mouth", 3);
+        act("breath", 1.0, 2.7, 3.5, 11, 50).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
+                .key(2.65, HW, -26, HX, 1.3, HY, -2.2, JAW, 40, LUNG, 0).rest(3.4).cue(1.05, "breath", "mouth", 2);
+        act("gore", .3, .48, 1.3, 9.5, 60).key(.2, HP, -44, HY, -3.4, HZ, .6, BY, -.7, ARCH, -8, PITCH, -4).slam(.4, HP, 34, HY, 1.6, HZ, -.6, BY, .4, ARCH, 9, PITCH, 8, JAW, 18, HR, 10).key(.62, HR, -8, HP, 38).rest(1.25).cue(.38, "toss", "head", 2);
+        act("skid", .1, .6, 1.4, 5, 90).ease(.18, BZ, .9, PITCH, 7, BY, -.8, HP, 12, HY, 1.4, HZ, 1.0, YAW, -16, BEND, -12, OPEN2, .9, LIFT2, 30, foot(FL, FW), 1, foot(FL, FZ), -1.6, foot(FR, FW), 1, foot(FR, FZ), -1.4, TP, 14, TCW, 90, HW, 20).key(.6, YAW, 12, BEND, 10, TCW, -110, BY, -.6, PITCH, 3, HW, 0).rest(1.35).cue(.12, "skid", "footFL", 2.5).cue(.3, "skid", "footFR", 2.5);
+        act("reel", .1, .9, 2.0, 0, 0).ease(.16, HR, 46, HX, 1.8, HY, .6, HP, 14, ROLL, -9, BX, .7, JAW, 40, HW, -30, BEND, -12, LID, .7).key(.55, HR, 30, HY, -2.4, HX, 2.2, BY, -.8, ROLL, -12, OPEN2, .7, LIFT2, 24).key(.95, HR, -24, HX, -.8, HY, -1.6, ROLL, 5, JAW, 14).key(1.3, HR, 14, HX, .3, LID, .2).rest(1.95).cue(.05, "crack", "head", 2.5);
+        act("stare", .5, 2.5, 3, 0, 0).key(.8, HY, -2.0, HZ, -.4, HP, -4, HR, 10, BY, -.4, LID, .25, TCW, 60).key(2.0, HR, 12, HY, -2.1, HZ, -.5).rest(2.9);
+        act("jump", .3, .4, 1, 0, 0).key(.2, BY, -.9, PITCH, 4).ease(.4, BY, .5, PITCH, 14).rest(.95);
+
+        broken = new Track(null).key(0, BY, -1.75, PITCH, -8, ROLL, -5, HY, -4.6, HZ, .3, HX, .7, HP, -3, HR, -13, JAW, 16, LID, .55, OPEN2, .75, LIFT2, -34, BENT2, -14, TP, -16, TCP, -10, NAPE, -20, foot(FL, FW), 1, foot(FL, FX), -.9, foot(FL, FZ), -.7, foot(FR, FW), 1, foot(FR, FX), .9, foot(FR, FZ), .5)
+                .key(.8, JAW, 24, HR, -11, BY, -1.62, HY, -4.5).key(1.6, JAW, 16, HR, -13, BY, -1.75, HY, -4.6).loop(0, 1.6);
+        // Up, as far up as she has ever been. Then her front goes, then all of her, and she looks at the wood once more and puts her head down.
+        dying = new Track(null).ease(.3, HY, 1.4, HP, 34, JAW, 50, HR, 14, OPEN2, 1, LIFT2, 44, PITCH, 12, LID, .1).key(.9, PITCH, 30, BY, .3, BZ, .6, HY, 1.0, HP, 40, HR, -12, LIFT2, 56, foot(FL, FW), 1, foot(FL, FY), 2.6, foot(FL, FP), 40, foot(FR, FW), 1, foot(FR, FY), 1.9, foot(FR, FP), 50)
+                .key(1.5, HR, 10, PITCH, 28, JAW, 40).slam(2.0, PITCH, -13, BY, -1.2, foot(FL, FY), 0, foot(FL, FP), 0, foot(FL, FX), -.8, foot(FR, FY), 0, foot(FR, FP), 0, foot(FR, FX), .8, foot(FR, FZ), .8, HY, -2.4, HP, -20, JAW, 24, LIFT2, 6, BZ, -.2)
+                .key(2.35, BY, -.95, HY, -1.6, HP, -4).key(2.9, BY, -1.2, ROLL, -3, HR, -8, HX, .6).key(3.6, BY, -1.95, PITCH, -2, ROLL, 9, OPEN2, .8, LIFT2, -36, BENT2, -10, HY, -2.0, HP, 6, HX, -.8, JAW, 10, LID, .45, TP, -20, TCP, -20)
+                .key(4.5, HY, .2, HP, 26, HW, 22, HR, 4, LID, .1, JAW, 14, LUNG, 2).key(5.3, HY, -.2, HP, 22, HW, 24, LUNG, -1, JAW, 6).key(6.6, HY, -4.75, HP, 0, HW, 30, HX, -1.8, HZ, -.1, HR, 11, LID, 1, JAW, 3, NAPE, -26, THROAT, -10, TCW, 60, SHINE, -1).key(7.0, HY, -4.7, OWN, 0).key(8.6, OWN, 1)
+                .cue(.1, "roar", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
+    }
+
+    private Track sleep;
+
+    @Override
+    protected float lookFar() {
+        return 75;
+    }
+
+    @Override
+    protected void living(Kept k, Motion m, float[] c) {
+        if (m.mood == Motion.SLEEP) {
+            sleep.add(0, m.moodIn, c);
+            float slow = (float) Math.sin(m.time * .8);
+            c[LUNG] += slow * 1.6f;
+            c[BY] += slow * .07f;
+            c[HY] += slow * .03f;
+            return;
+        }
+        if (m.dead > 6.5f) return;
+        float t = m.time, still = 1 - k.going, idle = still * (m.act == null && m.dead < 0 ? 1 : 0) * (1 - m.broken);
+        double breath = Math.sin(t * 1.5);
+        c[LUNG] += (float) breath * .5f;
+        c[BY] += (float) breath * .06f;
+        c[HY] += (float) Math.sin(t * 1.5 - .7) * .12f * still;
+        c[HX] += (float) Math.sin(t * .61 + 1) * .35f * idle;
+        c[HR] += (float) Math.sin(t * .47) * 3 * idle;
+        c[TCW] += (float) Math.sin(t * .7) * 40 + (float) Math.sin(t * .33 + 2) * 20;
+        c[LID] += blink(t * .6f, m.seed);
+        // When she means it she goes low, and the head hangs still while the rest of her moves.
+        float hunt = m.alert * idle;
+        c[HY] -= 1.1f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
+        c[HR] += (float) Math.sin(t * .8) * 7 * hunt;
+        c[BY] -= .25f * hunt;
+        c[LIFT] += (float) Math.sin(t * 1.5 - .4) * 1.2f;
+        c[LIFT + WING] += (float) Math.sin(t * 1.5 - .4) * 1.2f;
+    }
+
+    @Override
+    protected void going(Kept k, Motion m, float[] c) {
+        super.going(k, m, c);
+        // The charge: antlers first.
+        float run = Math.max(0, Math.min(1, (k.speed - 7) / 4)) * (1 - k.air);
+        if (run <= 0 || m.act != null) return;
+        c[HP] -= 34 * run;
+        c[HY] -= 2.5f * run;
+        c[HZ] -= .3f * run;
+        c[BY] -= .3f * run;
+        c[TP] += 16 * run;
+        c[PITCH] += (float) Math.sin(k.gait * Math.PI * 2 + 1.2) * 7 * run;
+        c[JAW] += 10 * run;
+    }
+
+    @Override
+    protected void finish(Pose p, Kept k, Motion m) {
+        float shut = Math.max(.001f, Math.min(1, k.c[LID]));
+        for (int i = 0; i < 2; i++) {
+            p.set[lids[i].index * 9 + 7] = shut;
+            if ((m.lost & 1 << i) != 0) p.grow(antlers[i].name, .001, .001, .001);
+        }
+        for (int i = 0; i < blooms.length; i++) {
+            // One after another, up and past its size and back.
+            float u = Math.max(0, Math.min(1, k.c[OWN] * 2.4f - i * .16f)), size = u <= 0 ? .001f : 1 + (u - 1) * (u - 1) * (2.7f * (u - 1) + 1.7f);
+            int at = blooms[i].index * 9 + 6;
+            p.set[at] = p.set[at + 1] = p.set[at + 2] = Math.max(.001f, size);
+        }
+    }
+
+    // ---- paint
+
+    /** Bark in overlapping scales, moss creeping down from the top, and pale smooth birch along the bottom. */
+    private static Paint bark(int moss, int belly) {
+        return (f, x, y, z, u, v, w, h) -> {
+            if (f == Paint.DOWN) return of(BIRCH, wrap(z, 4) == 0 ? 0 : 1 + (pick(x / 3, z / 4, 5) & 1));
+            int a = along(f, x, z), b = f == Paint.UP ? x : y;
+            if (f == Paint.UP && moss > 0) return moss(x, z);
+            if (moss > 0) {
+                int drip = moss + pick(Math.floorDiv(a, 2), 3, 7) % 5 - 2;
+                if (v < drip) return v == drip - 1 ? of(MOSS, 1) : moss(a, y);
+                if (v == drip) return of(BARK, 0);
+            }
+            if (v >= h - belly) {
+                int r = v - h + belly;
+                return r == 0 ? of(BIRCH, 1) : of(BIRCH, wrap(a, 5) == 0 ? 1 : 2 + (r == 1 ? 1 : 0));
+            }
+            int s = scale(a, b, 6, 5), row = Math.floorDiv(b, 5), shade = pick(Math.floorDiv(a + (row & 1) * 3, 6), row, 1) % 5;
+            int i = 2 + s + (shade == 0 ? 1 : shade == 1 ? -1 : 0);
+            if (v == 0) i++;
+            if (v == h - 1) i--;
+            return of(BARK, i);
+        };
+    }
+
+    private static int moss(int a, int b) {
+        // Small round clumps, lit from above.
+        int row = Math.floorDiv(b, 3), u = wrap(a + (row & 1) * 2, 4), v = 2 - wrap(b, 3), kind = pick(Math.floorDiv(a + (row & 1) * 2, 4), row, 3) % 7;
+        int i = v == 0 ? u == 0 ? 2 : 3 : v == 1 ? u == 3 ? 1 : 2 : 1;
+        if (kind == 0 && v < 2) i++;
+        if (kind == 1) i--;
+        if (kind == 2 && v == 0 && u == 1) return MAY[3];
+        return of(MOSS, i);
+    }
+
+    private static final Paint THORNS = (f, x, y, z, u, v, w, h) -> of(THORN, h - 1 - v >= h * 3 / 4 ? 4 : h - 1 - v >= h / 2 ? 3 : h - 1 - v >= h / 4 ? 2 : 1);
+    private static final Paint BLOSSOM = (f, x, y, z, u, v, w, h) -> {
+        // Five petals and a red eye, over and over, with holes at the corners so that a box of it looks like a bunch.
+        boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
+        if (corner) return 0;
+        int a = wrap(u + (v / 3 & 1), 3), b = v % 3;
+        if (a == 1 && b == 1) return 0xFFC24A5E;
+        if (a != 1 && b != 1) return pick(u / 3, v / 3, f) % 3 == 0 ? MOSS[3] : MAY[f == Paint.DOWN ? 0 : 1];
+        return MAY[f == Paint.DOWN ? 1 : pick(u / 3, v / 3, f + 9) % 4 == 0 ? 2 : 3];
+    };
+    private static final Paint PLATE = (f, x, y, z, u, v, w, h) -> {
+        if (f == Paint.DOWN) return BARK[0];
+        boolean edge = u == 0 || u == w - 1 || v == h - 1;
+        int i = edge ? 1 : v == 0 ? 5 : wrap(u + pick(v / 2, 1, 4) % 2, 3) == 0 ? 2 : 3 + pick(u / 3, v / 3, 8) % 2;
+        return of(BARK, i);
+    };
+
+    private static Paint wood(int[] r) {
+        return (f, x, y, z, u, v, w, h) -> of(r, (wrap(v + u * 2, 5) == 0 ? 1 : 2) + (v < h / 2 ? 1 : 0) + (u == 0 ? 1 : 0));
+    }
+
+    // ---- boxes
+
+    private void thorn(Model.Bone b, double x, double y, double z, double lean, double out, double length, int thick) {
+        double[] way = v(out, 1, lean), at = stick(b, v(x, y - 1, z), way, length * .6, thick, THORNS);
+        if (thick > 1) stick(b, at, v(out, 1, lean * 1.5), length * .5, thick - 1, plain(THORN[4]));
+    }
+
+    private void bunch(Model.Bone b, double x, double y, double z, int size) {
+        b.box(x - size / 2.0, y - 1, z - size / 2.0, size, size - 1, size, BLOSSOM);
+    }
+
+    private void build() {
+        Paint flank = bark(5, 5), back = bark(7, 0), limb = bark(0, 0), knee = bark(2, 0), low = bark(3, 4);
+        hips = model.root("hips", 0, 30, 15);
+        hips.box(-9, -9, -9, 18, 19, 19, flank).box(-11, -6, -5, 22, 13, 13, back).box(-6, 9, -9, 12, 3, 18, bark(3, 0));
+        waist = hips.bone("waist", 0, 1, -8);
+        waist.box(-8, -9, -13, 16, 17, 15, flank).box(-5, 7, -13, 10, 3, 14, bark(3, 0));
+        chest = waist.bone("body", 0, 0, -12);
+        chest.box(-10, -11, -21, 20, 22, 23, flank).box(-7, -15, -19, 14, 5, 17, bark(0, 3)).box(-13, -5, -17, 26, 14, 14, back).box(-7, 10, -20, 14, 4, 22, bark(3, 0));
+        ribs = new Model.Bone[]{chest.bone("ribs", 0, -1, -4).box(-10.5, -9, -7, 21, 15, 12, flank)};
+        // Thorns down the ridge, longest over the shoulders, may blossom at their feet.
+        double[][] ridge = {{-17, 13, 9}, {-10, 14, 12}, {-3, 14, 11}};
+        for (double[] r : ridge) {
+            thorn(chest, 3.5, r[1], r[0], .55, .35, r[2], 3);
+            thorn(chest, -3.5, r[1], r[0] + 2, .6, -.35, r[2] - 1, 3);
+        }
+        bunch(chest, 0, 14, -13, 7);
+        bunch(chest, -6, 12, -6, 6);
+        bunch(chest, 7, 11, -16, 6);
+        bunch(chest, 5, 13, -1, 5);
+        thorn(waist, 2.5, 9, -7, .7, .3, 9, 2);
+        thorn(waist, -2.5, 9, -4, .7, -.3, 8, 2);
+        bunch(waist, 1, 10, -10, 6);
+        bunch(waist, -4, 9, -1, 5);
+        thorn(hips, 3, 11, -4, .8, .35, 9, 3);
+        thorn(hips, -3, 11, 1, .8, -.35, 9, 3);
+        thorn(hips, 2, 11, 6, .9, .3, 7, 2);
+        bunch(hips, 0, 12, -7, 6);
+        bunch(hips, 6, 9, 2, 6);
+        bunch(hips, -5, 11, 7, 5);
+        // The skirts of moss that hang off her flanks.
+        Paint skirt = (f, x, y, z, u, v, w, h) -> {
+            int a = along(f, x, z), hang = h - 2 - pick(Math.floorDiv(a, 2), 1, 21) % Math.max(1, h - 3);
+            return v > hang ? 0 : v == hang ? of(MOSS, 1) : moss(a, y);
+        };
+        for (int s = -1; s <= 1; s += 2) {
+            chest.box(s < 0 ? -13.6 : 12.6, -6, -17, 1, 12, 14, skirt);
+            chest.box(s < 0 ? -10.8 : 9.8, -5, -3, 1, 14, 6, skirt);
+            waist.box(s < 0 ? -8.8 : 7.8, -4, -10, 1, 12, 12, skirt);
+            hips.box(s < 0 ? -11.6 : 10.6, -4, -5, 1, 11, 13, skirt);
+        }
+        neck = new Model.Bone[8];
+        Model.Bone at = chest;
+        for (int i = 0; i < 8; i++) {
+            at = i == 0 ? chest.bone("neck1", 0, 3, -18) : at.bone("neck" + (i + 1), 0, 0, -5);
+            int w = 15 - i * 5 / 7, h = 17 - i * 6 / 7;
+            neck[i] = at.box(-w / 2.0, -h / 2.0, -6, w, h, 7, bark(3, 3)).box(-w / 2.0 + 2, h / 2.0 - 1, -5, w - 4, 2, 5, PLATE);
+            if (i % 2 == 0) thorn(at, i % 4 == 0 ? 1.5 : -1.5, h / 2.0, -2, .8, i % 4 == 0 ? .2 : -.2, 8 - i / 2, 2);
+            else bunch(at, i % 4 == 1 ? -3 : 3, h / 2.0, -3, 5);
+            // The dewlap of moss under her throat.
+            if (i > 2) at.box(-.5, -h / 2.0 - 5, -5, 1, 6, 5, skirt);
+        }
+        head();
+        tail = new Model.Bone[11];
+        tailThick = new float[11];
+        tailRest = new float[]{-6, -4, -2, 0, 2, 3, 4, 4, 4, 4, 4};
+        for (int i = 0; i < 11; i++) {
+            at = i == 0 ? hips.bone("tail1", 0, 2, 8) : at.bone("tail" + (i + 1), 0, 0, i < 3 ? 7 : 6.5);
+            int w = Math.max(3, 14 - i * 11 / 9), h = Math.max(3, 15 - i * 12 / 9);
+            tail[i] = at.box(-w / 2.0, -h / 2.0, -1, w, h, 9, i < 8 ? bark(Math.max(1, 3 - i / 3), i < 6 ? 3 : 1) : limb);
+            if (i < 9) at.box(-w / 2.0 + 1.5, h / 2.0 - 1, 0, w - 3, 2, 6, PLATE);
+            if (i < 10) thorn(at, i % 2 == 0 ? 1 : -1, h / 2.0, 3, .9, i % 2 == 0 ? .25 : -.25, 9 - i / 2.0, i < 6 ? 2 : 1);
+            if (i % 3 == 1) bunch(at, i % 2 == 0 ? 3 : -3, h / 2.0 - 1, 5, 5);
+            tailThick[i] = h / 2f;
+        }
+        // A root ball bristling with thorns.
+        at.box(-4, -4, 5, 8, 8, 8, bark(2, 0));
+        for (double[] d : new double[][]{{1, .2, .3}, {-1, .3, .2}, {.2, 1, .4}, {-.3, -.8, .5}, {.6, .6, 1}, {-.7, .5, 1}, {0, -.2, 1}, {.9, -.5, .6}, {-.8, -.4, .8}}) stick(at, stick(at, v(0, 0, 9), d, 8, 2, THORNS), d, 4, 1, plain(THORN[4]));
+        for (int i = 0; i < 4; i++) leg(i, limb, knee, low);
+        for (int i = 0; i < 2; i++) wing(i);
+        chest.bone("saddle", 0, 14, -10);
+        spring();
+    }
+
+    /** What comes up out of her when she dies: hidden until then. */
+    private void spring() {
+        Paint grass = (f, x, y, z, u, v, w, h) -> v < pick(u, f, 31) % 4 ? 0 : of(SPROUT, 1 + (h - v) * 3 / h), leaf = (f, x, y, z, u, v, w, h) -> {
+            boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
+            int k = pick(u / 2, v / 2, f + 40) % 6;
+            return corner || k == 0 && (u < 2 || v < 2 || u > w - 3 || v > h - 3) ? 0 : k == 1 ? MAY[3] : of(SPROUT, (f == Paint.UP ? 3 : f == Paint.DOWN ? 0 : 1 + (h - v) * 2 / h) + (k == 2 ? 1 : 0));
+        };
+        // A young tree from between her shoulders.
+        Model.Bone t = blooms[0] = chest.bone("bloom1", 0, 10, -8);
+        double[] a = stick(t, v(0, 0, 0), v(.15, 1, .1), 14, 3, wood(WOOD)), b = stick(t, a, v(.6, 1, -.1), 9, 2, wood(WOOD)), c = stick(t, a, v(-.7, .9, .3), 9, 2, wood(WOOD));
+        t.box(b[0] - 6, b[1] - 3, b[2] - 6, 12, 9, 12, leaf).box(c[0] - 5, c[1] - 3, c[2] - 5, 11, 8, 10, leaf).box(a[0] - 4, a[1] + 8, a[2] - 5, 10, 8, 10, leaf);
+        Object[][] at = {{hips, 3, 9, 0, 9}, {waist, -4, 8, -6, 8}, {chest, 9, 6, -14, 9}, {chest, -10, 5, -4, 9}, {neck[3], 0, 5, -2, 7}, {tail[3], 0, 4, 3, 7}};
+        for (int i = 0; i < at.length; i++) {
+            int size = (Integer) at[i][4];
+            Model.Bone q = blooms[i + 1] = ((Model.Bone) at[i][0]).bone("bloom" + (i + 2), (Integer) at[i][1], (Integer) at[i][2], (Integer) at[i][3]);
+            q.box(-size / 2.0, 0, -size / 2.0, size, size - 1, size, i % 2 == 0 ? BLOSSOM : leaf).box(-size / 2.0 - 2, -1, -size / 2.0 - 2, size + 4, 5, size + 4, grass);
+        }
+        for (int i = 0; i < 2; i++) {
+            double s = i == 0 ? -1 : 1;
+            Model.Bone q = blooms[7 + i] = antlers[i].bone(i == 0 ? "bloom8" : "bloom9", s * 8, 14, 3);
+            q.box(-6, 8, -5, 12, 8, 10, leaf).box(s > 0 ? 3 : -12, 2, -4, 9, 7, 8, leaf).box(s > 0 ? -9 : -1, 2, 2, 10, 7, 8, BLOSSOM).box(-4, 0, -12, 8, 6, 8, leaf);
+        }
+    }
+
+    private void leg(int i, Paint limb, Paint knee, Paint low) {
+        boolean front = i < 2;
+        int s = i % 2 == 0 ? -1 : 1;
+        String n = (front ? "F" : "B") + (s < 0 ? "L" : "R");
+        Model.Bone up = (front ? chest : hips).bone("thigh" + n, s * (front ? 11 : 9), front ? -3 : -1, front ? -11 : 1);
+        double a = front ? 15 : 15, b = front ? 13 : 14, c = front ? 5 : 8;
+        up.box(-5, -a, -6, 10, (int) a + 5, front ? 11 : 13, knee).box(s < 0 ? -6 : 4, -9, -4, 2, 11, 8, PLATE);
+        Model.Bone low2 = up.bone("shin" + n, 0, -a, 0).box(-4, -b - 1, -4, 8, (int) b + 4, 8, limb).box(-3, -7, front ? 3 : -5, 6, 8, 2, PLATE);
+        if (front) stick(low2, v(0, -1, 3), v(0, .5, 1), 7, 2, THORNS);
+        Model.Bone heel = low2.bone("heel" + n, 0, -b, 0).box(-3.5, -c, -3.5, 7, (int) c + 3, 7, limb);
+        if (!front) stick(heel, v(0, 0, 2), v(0, .4, 1), 6, 2, THORNS);
+        Model.Bone toe = heel.bone("foot" + n, 0, -c, 0);
+        toe.box(-5, 0, -4, 10, 5, 9, limb);
+        for (int t = -1; t <= 1; t++) {
+            toe.box(t * 4 - 2, 0, -10 - (t == 0 ? 1 : 0), 4, 4, 7, 0, -t * 10, 0, limb);
+            toe.box(t * 5 - 1, 0, -14 - (t == 0 ? 1 : 0), 2, 3, 5, 14, -t * 10, 0, horn(THORN, 2, -3, 5, false));
+        }
+        toe.box(-1.5, 0, 4, 3, 3, 4, limb);
+        legs[i] = new Limb(up, low2, heel, toe, s * (front ? 12f : 11f), front ? -14 : 15, front ? 1 : -1, .22f, front ? 8 : 30);
+    }
+
+    private void head() {
+        head = neck[7].bone("head", 0, 0, -5);
+        headX = 0;
+        headY = 43;
+        headZ = -50;
+        Paint skin = bark(0, 0), top = bark(2, 0);
+        // A wedge: broad behind, stepped down to the nose.
+        head.box(-7, -4, -11, 14, 10, 13, top);
+        head.box(-5.5, -3, -19, 11, 7, 9, skin).box(-4.5, -3, -26, 9, 5, 8, skin).box(-3.5, -3, -28, 7, 4, 3, skin);
+        head.box(-3, 3, -20, 6, 2, 10, PLATE).box(-2, 1.4, -26, 4, 2, 7, PLATE);
+        head.box(-8, -3, -6, 16, 6, 7, skin);
+        for (int s = -1; s <= 1; s += 2) {
+            // Brow over the eye, cheek under it, a nostril.
+            head.box(s < 0 ? -8.2 : 4.2, 3.6, -14, 4, 3, 10, 7, s * 6, s * -8, PLATE);
+            head.box(s < 0 ? -7.4 : 2.4, 0, -13.4, 5, 4, 3, drawn(plain(BARK[0]), "ep", new int[]{EYE, PUPIL}, Paint.NORTH, ".....", s < 0 ? "..pe." : ".ep..", s < 0 ? "..pe." : ".ep.."));
+            head.box(s < 0 ? -7.6 : 6.6, .8, -13, 1, 3, 4, drawn(plain(BARK[0]), "ep", new int[]{EYE, PUPIL}, Paint.WEST, ".ep.", ".ee."));
+            lids[s < 0 ? 0 : 1] = head.bone(s < 0 ? "lidL" : "lidR", s * 5.2, 4.2, -11.5).box(-2.8, -4, -2.2, 6, 4, 5, skin);
+            head.box(s < 0 ? -3.9 : 1.9, 1.2, -28.4, 2, 2, 2, drawn(skin, "n", new int[]{BARK[0]}, Paint.NORTH, "..", "nn"));
+            thorn(head, s * 7, 1, -1, .9, s * 1.1, 7, 2);
+            thorn(head, s * 7, -2, 0, .9, s * 1.3, 5, 2);
+            // Teeth: uneven, two of them long.
+            double[] z = {-27, -25, -22, -20, -17, -15};
+            int[] l = {2, 4, 2, 3, 2, 2};
+            for (int i = 0; i < z.length; i++) {
+                double x = i < 2 ? 3.2 : i < 4 ? 4 : 4.6;
+                head.box(s < 0 ? -x - .5 : x - .5, -3 - l[i] + .5, z[i], 1, l[i], 1, plain(i % 2 == 0 ? BIRCH[4] : BIRCH[3]));
+            }
+        }
+        jaw = head.bone("jaw", 0, -3, -3);
+        Paint gum = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? (u == 0 || u == w - 1 ? 0xFF5A2430 : 0xFF7E3440) : bark(0, 2).at(f, x, y, z, u, v, w, h);
+        jaw.box(-6, -4, -9, 12, 4, 11, gum).box(-4.5, -3.6, -20, 9, 3, 12, gum).box(-3.5, -4, -24, 7, 3, 5, gum);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5; i++) jaw.box(s * (i < 2 ? 2.6 : 3.7) - .5, i < 2 ? -1.4 : -.8, -23.4 + i * 3.2, 1, i == 1 ? 4 : 2, 1, plain(BIRCH[3]));
+        Paint beard = (f, x, y, z, u, v, w, h) -> v > h - 2 - pick(u / 2, f, 6) % (h - 2) ? 0 : moss(along(f, x, z), y);
+        jaw.box(-3, -12, -22, 1, 9, 7, beard).box(2, -11, -21, 1, 8, 7, beard).box(-3, -13, -22, 6, 10, 1, beard);
+        jaw.bone("tongue", 0, 0, -4).box(-2, 0, -13, 4, 1, 13, plain(0xFFA84452));
+        head.bone("mouth", 0, -3, -27);
+        for (int i = 0; i < 2; i++) antler(i);
+    }
+
+    /** A winter tree in miniature: a beam that sweeps out, back and up, and boughs that fork twice. */
+    private void antler(int i) {
+        double s = i == 0 ? -1 : 1;
+        Model.Bone b = antlers[i] = head.bone(i == 0 ? "antlerL" : "antlerR", s * 4, 5, -3);
+        Paint bough = wood(WOOD);
+        b.box(-3, -1, -3, 6, 3, 6, wood(BARK));
+        double[] a = stick(b, v(0, 0, 0), v(s * .75, 1, .5), 10, 4, bough), c = stick(b, a, v(s * .9, 1, .15), 10, 3, bough), d = stick(b, c, v(s * .35, 1, -.15), 10, 3, bough), e = stick(b, d, v(s * -.1, 1, -.35), 8, 2, bough);
+        // Forward from the first bend, over the brow.
+        double[] f = stick(b, a, v(s * .35, .55, -1), 9, 2, bough);
+        stick(b, f, v(s * .1, 1, -.7), 6, 1, bough);
+        stick(b, f, v(s * .7, .5, -.6), 5, 1, bough);
+        double[] g = stick(b, c, v(s * 1, .5, .5), 9, 2, bough);
+        stick(b, g, v(s * .7, 1, .2), 7, 1, bough);
+        stick(b, g, v(s * 1, .3, 1), 6, 1, bough);
+        double[] h = stick(b, c, v(s * .2, .8, .9), 8, 2, bough);
+        stick(b, h, v(s * .1, 1, .3), 6, 1, bough);
+        stick(b, h, v(s * -.4, .7, 1), 5, 1, bough);
+        double[] j = stick(b, d, v(s * .95, .9, -.1), 8, 2, bough);
+        stick(b, j, v(s * .4, 1, -.5), 6, 1, bough);
+        stick(b, j, v(s * 1, .5, .4), 5, 1, bough);
+        stick(b, e, v(s * .5, 1, .1), 5, 1, bough);
+        stick(b, e, v(s * -.6, 1, -.3), 6, 1, bough);
+        stick(b, d, v(s * -.7, .8, .2), 6, 1, bough);
+        // A little lichen and a few haws still hanging.
+        b.box(g[0] - 1.5, g[1] - 4, g[2] - .5, 3, 4, 1, (q, x, y, z, u, v, w, hh) -> v == 3 && u != 1 ? 0 : of(MOSS, 4 - v));
+        b.box(j[0] - 1, j[1] - 3, j[2] - .5, 2, 3, 1, (q, x, y, z, u, v, w, hh) -> v == 2 && u == 0 ? 0 : of(MOSS, 4 - v));
+        b.box(f[0] - .5, f[1] - 2, f[2] - .5, 1, 2, 1, plain(HAW)).box(h[0] - .5, h[1] - 2, h[2] - .5, 1, 2, 1, plain(HAW));
+    }
+
+    private void wing(int i) {
+        int s = i == 0 ? -1 : 1;
+        Wing w = wings[i] = new Wing(s, chest, hips, 9, 9, -10, 20, 24, new double[]{30, 28, 25, 22}, new double[]{30, 26, 20, 14}, new double[]{-28, 24, 0, -26, -52, -82}, new double[]{-58, 118, -74, -82, -92, -104});
+        w.foldLift = 62;
+        w.foldSweep = -7;
+        w.seam(10.5, 4, 0, 9.5, 5, 4);
+        // A torn leaf: a rib down the middle of each bay, side veins off it, brown and ragged at the edge.
+        final int[] leaf = ramp(0x2E2A12, 0x4A4A18, 0x6B6A22, 0x8F8A2E, 0xB6A23C, 0xC77E2E, 0x8E4A22);
+        w.skin(model, (bay, across, along, u, v) -> {
+            double edge = 1 - .17 * Math.sin(across * Math.PI) - (pick((int) (across * 7), bay, 2) % 4) * .035;
+            if (along > edge) return 0;
+            int hole = pick((int) (across * 5), (int) (along * 9), bay + 12) % 23;
+            if (hole == 0 && along > .35 && across > .15 && across < .85) return 0;
+            double mid = Math.abs(across - .5), rib = Math.abs(((along * 9 - mid * 4) % 1 + 1) % 1);
+            if (mid < .05 + (1 - along) * .06) return leaf[4];
+            if (along > edge - .06) return leaf[6];
+            if (rib < .14) return leaf[3];
+            return along > edge - .15 ? leaf[5] : leaf[along < .3 ? 1 : 2 - (pick(u / 4, v / 5, bay) % 5 == 0 ? 1 : 0)];
+        });
+        Paint limb = bark(2, 0), bone = wood(BARK);
+        w.arm.box(s < 0 ? -21 : -2, -3.5, -3.5, 23, 7, 7, limb);
+        w.fore.box(s < 0 ? -25 : -1, -2.5, -2.5, 26, 5, 5, limb);
+        w.fore.box(s < 0 ? -26 : 21, -3, -3, 5, 6, 6, PLATE);
+        stick(w.fore, v(s * 23, 1, -2), v(s * .3, .5, -1), 8, 2, THORNS);
+        int[] near = {30, 28, 25, 22}, far = {30, 26, 20, 14};
+        for (int f = 0; f < 4; f++) {
+            w.near[f].box(s < 0 ? -near[f] : 0, -1.5, -1.5, near[f], 3, 3, bone);
+            w.far[f].box(s < 0 ? -far[f] : 0, -1, -1, far[f], 2, 2, bone);
+        }
+        bunch(w.arm, s * 8, 3, 0, 6);
+        bunch(w.fore, s * 9, 2, 0, 5);
+    }
+
+    private static final Part[] PARTS = {
+            new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, null), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, null),
+            new Part("head", "head", -8, -7, -28, 8, 7, 2, 1.5, 0, null), new Part("neck", "neck3", -7, -8, -12, 7, 8, 6, 1.1, 0, null), new Part("neck", "neck6", -6, -7, -12, 6, 7, 6, 1.1, 0, null),
+            new Part("body", "body", -13, -15, -21, 13, 14, 2, 1, 0, null), new Part("waist", "waist", -9, -9, -13, 9, 10, 2, 1, 0, null), new Part("hips", "hips", -11, -9, -9, 11, 12, 10, 1, 0, null),
+            new Part("leg", "thighFL", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "thighFR", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "shinFL", -4, -20, -4, 4, 3, 5, .8, 0, null), new Part("leg", "shinFR", -4, -20, -4, 4, 3, 5, .8, 0, null),
+            new Part("leg", "thighBL", -5, -16, -6, 5, 5, 7, .8, 0, null), new Part("leg", "thighBR", -5, -16, -6, 5, 5, 7, .8, 0, null), new Part("leg", "shinBL", -4, -20, -4, 4, 3, 4, .8, 0, null), new Part("leg", "shinBR", -4, -20, -4, 4, 3, 4, .8, 0, null),
+            new Part("tail", "tail2", -7, -7, -1, 7, 8, 15, .8, 0, null), new Part("tail", "tail5", -5, -5, -1, 5, 6, 14, .7, 0, null), new Part("tail", "tail8", -3, -3, -1, 3, 4, 20, .7, 0, null)};
+
+    @Override
+    public Part[] parts() {
+        return PARTS;
+    }
+}

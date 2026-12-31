@@ -2,7 +2,7 @@ package com.hoard.engine.gl;
 
 import com.hoard.engine.M4;
 import com.hoard.engine.land.Land;
-import com.hoard.engine.land.Light;
+import com.hoard.engine.land.LandFile;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -18,26 +18,35 @@ import java.nio.FloatBuffer;
 public final class Renderer {
     /** The programs for one of the two looks. */
     private static final class Look {
-        final Shader land, body, bits, end;
+        final Shader land, cut, landFade, cutFade, body, bits, water, sky, end;
 
         Look(boolean rich) {
             String d = rich ? "RICH" : "";
-            land = new Shader("land", d, Ground.ATTRIBUTES);
+            land = new Shader("land", d, Mesher.ATTRIBUTES);
+            cut = new Shader("land", d + " CUT", Mesher.ATTRIBUTES);
+            landFade = new Shader("land", d + " FADE", Mesher.ATTRIBUTES);
+            cutFade = new Shader("land", d + " CUT FADE", Mesher.ATTRIBUTES);
+            water = new Shader("water", d, Waters.ATTRIBUTES);
+            sky = new Shader("sky", d);
             body = new Shader("body", d, Bodies.ATTRIBUTES);
             bits = new Shader("bits", d, Effects.ATTRIBUTES);
             end = new Shader("end", d);
         }
 
         void close() {
-            for (Shader s : new Shader[]{land, body, bits, end}) s.close();
+            for (Shader s : new Shader[]{land, cut, landFade, cutFade, body, bits, water, sky, end}) s.close();
         }
     }
 
-    private final Land land;
+    private final LandFile land;
     private final Tiles tiles = new Tiles();
     public final Ground ground;
     public final Bodies bodies = new Bodies();
+    private final Waters waters;
     private final Shine shine;
+    private final Air air = new Air();
+    private final Planes seen = new Planes();
+    private float lastTime = Float.NaN;
     private final Effects effects;
     private Look rich, classic;
     private boolean canRich = Target.canFloat();
@@ -49,15 +58,18 @@ public final class Renderer {
     private Target scene;
     private int copied, copiedWidth, copiedHeight;
 
-    public Renderer(Land land) {
+    public Renderer(LandFile land) {
         this.land = land;
         ground = new Ground(land, tiles);
+        waters = new Waters(land.surface);
         shine = new Shine(land);
         effects = new Effects(land, shine);
     }
 
     public void close() {
         ground.close();
+        waters.close();
+        tiles.close();
         bodies.close();
         effects.close();
         if (rich != null) rich.close();
@@ -68,13 +80,13 @@ public final class Renderer {
 
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
-        ground.follow(s.x, s.z, Math.min(s.far, 192), 1000);
-        return ground.waiting() == 0;
+        ground.follow(s.x, s.z, s.quality.far, s.quality.detail, 0, Integer.MAX_VALUE);
+        return ground.settled();
     }
 
     /** What the last picture took. */
     public String count() {
-        return "";
+        return ground.draws + waters.draws + " draws, " + (ground.quads + waters.quads) * 2 / 1000 + "k triangles";
     }
 
     /** What is worth lighting with, when there are more than we can afford: the bright, the near, the far-reaching. */
@@ -101,12 +113,13 @@ public final class Renderer {
         lampColour.position(24).flip();
     }
 
-    private Shader light(Shader s) {
-        s.use().set("uSun", Light.EVENING);
-        if (fine) s.set("uSunColour", 2.6f, 1.3f, .55f).set("uSkyColour", .3f, .33f, .6f).set("uGroundColour", .24f, .16f, .15f).set("uGlowColour", 3.4f, 1.9f, .9f).set("uHaze", 1.2f, .5f, .25f);
-        else s.set("uSunColour", .75f, .55f, .36f).set("uSkyColour", .5f, .48f, .6f).set("uGroundColour", .3f, .27f, .33f).set("uGlowColour", 1, .85f, .6f).set("uHaze", .93f, .58f, .36f);
-        s.set("uFar", Math.min(192, far));
-        return s.set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
+    private Shader light(Shader s, Stage t) {
+        return air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
+    }
+
+    private Shader land(Shader s, Stage t) {
+        return light(s, t).matrix("uSee", both).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar)
+                .set("uEye", (float) (t.x % 4096), (float) t.y, (float) (t.z % 4096)).set("uDawn", 0);
     }
 
     private float far;
@@ -115,12 +128,16 @@ public final class Renderer {
     public void draw(Stage s) {
         int to = Target.bound();
         if (s.width < 1 || s.height < 1) return;
-        far = s.far;
+        far = s.quality.far;
         fine = s.rich && canRich;
         if (fine && rich == null) rich = new Look(true);
         if (!fine && classic == null) classic = new Look(false);
         Look look = fine ? rich : classic;
-        ground.follow(s.x, s.z, Math.min(s.far, 192), 8);
+        float dt = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(.1f, s.time - lastTime));
+        lastTime = s.time;
+        ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
+        ground.draws = ground.quads = waters.draws = waters.quads = 0;
+        air.set(s, fine);
         shine.frame();
         lamps(s);
         if (fine) {
@@ -131,7 +148,7 @@ public final class Renderer {
             scene.into();
         } else GL11.glViewport(0, 0, s.width, s.height);
 
-        GL11.glClearColor(fine ? .55f : .93f, fine ? .23f : .58f, fine ? .11f : .36f, 1);
+        GL11.glClearColor(0, 0, 0, 1);
         GL11.glDepthMask(true);
         GL11.glColorMask(true, true, true, true);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -142,7 +159,7 @@ public final class Renderer {
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
 
-        M4.perspective(projection, (float) Math.toRadians(s.fov), s.width / (float) s.height, .06f, s.far * 1.5f);
+        M4.perspective(projection, (float) Math.toRadians(s.fov), s.width / (float) s.height, .1f, 7000);
         M4.identity(view);
         M4.turn(view, 2, (float) Math.toRadians(s.roll));
         M4.turn(view, 0, (float) Math.toRadians(s.pitch));
@@ -150,23 +167,28 @@ public final class Renderer {
         M4.times(projection, view, both);
         for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) back[c * 4 + r] = view[r * 4 + c];
 
-        light(look.land).matrix("uSee", both).sampler("uTiles", 0).set("uTime", s.time);
-        look.land.set("uSpring", (float) (s.springX - s.x), (float) (s.springZ - s.z), s.springFar).set("uEye", (float) (s.x % 4096), (float) s.y, (float) (s.z % 4096));
+        seen.of(both);
+
+        for (Shader l : new Shader[]{look.landFade, look.cutFade, look.cut, look.land}) land(l, s);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
-        ground.draw(0, look.land, s.x, s.y, s.z);
+        ground.draw(Ground.SOLID, look.land, look.landFade, seen, s.x, s.y, s.z, 1e9f);
         GL11.glDisable(GL11.GL_CULL_FACE);
-        ground.draw(1, look.land, s.x, s.y, s.z);
-        ground.draw(2, look.land, s.x, s.y, s.z);
+        ground.draw(Ground.CUT, look.cut, look.cutFade, seen, s.x, s.y, s.z, 1e9f);
+        if (fine) ground.draw(Ground.BUSH, look.cut, look.cutFade, seen, s.x, s.y, s.z, 80);
         GL11.glBindTexture(Tiles.KIND, 0);
 
-        light(look.body).matrix("uSee", both).sampler("uPicture", 0);
+        light(look.body, s).matrix("uSee", both).sampler("uPicture", 0);
         for (Stage.Actor a : s.actors) {
             shine.at(a.x, a.y + .9 * a.scale, a.z, lit);
             look.body.set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
             bodies.draw(look.body, a, s.x, s.y, s.z);
         }
-        light(look.bits).matrix("uSee", both).sampler("uPicture", 0);
+        light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
+        light(look.sky, s).matrix("uBack", back).set("uWide", (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, (float) Math.tan(Math.toRadians(s.fov) / 2));
+        sheet();
+        waters.draw(light(look.water, s).matrix("uSee", both), seen, s.x, s.y, s.z);
+        light(look.bits, s);
         GL11.glEnable(GL11.GL_BLEND);
         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         GL11.glDepthMask(false);
@@ -183,7 +205,7 @@ public final class Renderer {
             M4.perspective(projection, (float) Math.toRadians(62), s.width / (float) s.height, .02f, 20);
             M4.times(projection, view, both);
             shine.at(s.x, s.y, s.z, lit);
-            light(look.body).matrix("uSee", both).set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
+            light(look.body, s).matrix("uSee", both).set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
             for (Stage.Actor a : s.hands) bodies.hold(look.body, a, back);
         }
         end(s, look, fine, to);
