@@ -26,6 +26,8 @@ final class Pull {
     static final int FW = 35, FX = 36, FY = 37, FZ = 38, FP = 39, FOOT = 5;
     /** Breath in and out, 0 to 1 on top of its own; how brightly it shines, on top of 1; and four for each kind to use as it likes. */
     static final int LUNG = 55, SHINE = 56, OWN = 57;
+    /** How much quicker than usual the tail follows: for when it is used. */
+    static final int QUICK = 61;
     static final int MANY = 64;
 
     /** Wing strings for both sides at once, when given to {@link Track#key}. */

@@ -43,6 +43,8 @@ public final class Hatchling extends Beast {
         beatLift = .09f;
         tuckFront = new float[]{0, 1.5f, 1.5f};
         tuckBack = new float[]{0, 1, 3};
+        chin = 3.4f;
+        nose = 8;
         made();
 
         sit = new Track(null).key(0, PITCH, 34, ARCH, 4, BY, -2.6 * B, BZ, 1.2 * B, HP, 0, HY, 1.2 * B, TP, -34, TCP, 28, TCW, 70, foot(BL, FW), 1, foot(BL, FZ), -2.2 * B, foot(BL, FX), -.6 * B, foot(BR, FW), 1, foot(BR, FZ), -2.2 * B,

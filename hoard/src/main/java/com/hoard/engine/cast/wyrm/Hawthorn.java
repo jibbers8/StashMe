@@ -20,9 +20,10 @@ public final class Hawthorn extends Beast {
     static final int[] WOOD = ramp(0x4A3A31, 0x6E5949, 0x958069, 0xBCA98C, 0xDCCDB0);
     static final int[] THORN = ramp(0x2A1A1C, 0x4B2A2A, 0x7A4438, 0xB57A54, 0xE6BE8C);
     static final int[] MAY = ramp(0xB8607E, 0xE08FA6, 0xF6C3CE, 0xFFE9E8, 0xFFFFFF);
+    static final int[] SPROUT = ramp(0x2C5A1C, 0x468A26, 0x6CB534, 0x9BD94E, 0xD4F589);
     static final int HAW = 0xFFB3202A, EYE = 0xE0C8FF5A, PUPIL = 0xFF101408;
 
-    private final Model.Bone[] lids = new Model.Bone[2], antlers = new Model.Bone[2];
+    private final Model.Bone[] lids = new Model.Bone[2], antlers = new Model.Bone[2], blooms = new Model.Bone[9];
 
     public Hawthorn() {
         super(new Model("hawthorn", 8));
@@ -41,12 +42,65 @@ public final class Hawthorn extends Beast {
         stepTime = .55f;
         tailQuick = 5.5f;
         tailDamp = .5f;
+        chin = 8;
+        nose = 27;
         made();
         acting();
     }
 
+    /** Asleep, curled round herself with her chin on the ground: the same strings at the start of waking. */
+    private static final double[] CURLED = {BY, -1.95, BEND, 26, YAW, 8, ROLL, 5, PITCH, -2, HX, -3.6, HY, -4.7, HZ, 1.6, HW, 62, HP, 4, HR, 9, NAPE, -34, THROAT, -26, LID, 1, TP, -6, TCP, -16, TCW, 175, OPEN2, .3, LIFT2, -34, foot(FL, FW), 1, foot(FL, FX), -.5, foot(FL, FZ), -1.2,
+            foot(FR, FW), 1, foot(FR, FX), -.6, foot(FR, FZ), -1.4, foot(BL, FW), 1, foot(BL, FZ), -1, foot(BR, FW), 1, foot(BR, FZ), -1};
+
     private void acting() {
+        sleep = new Track(null).key(0, CURLED);
+        // One eye. Then the head, with half the wood hanging off it. Then all the rest of her, back end first.
+        act("wake", 5.6, 7.4, 8.6, 0, 0).key(0, CURLED).key(.9, LID, 1).key(1.5, LID, .55).key(2.0, LID, .5, HW, 62, HX, -3.6, HY, -4.7, HP, 4, HR, 9).ease(2.2, LID, 0).key(2.9, HW, 30, HY, -4.3, HR, -4, HX, -3.2, TCW, 175)
+                .key(3.7, HY, -1.6, HX, -1.6, HW, 6, HP, -8, HR, 10, BY, -1.95, BEND, 26, HZ, 1.4, NAPE, 0, THROAT, 0, OPEN2, .3, LIFT2, -34, PITCH, -2, ROLL, 5).key(4.2, HR, -7).key(4.6, BY, -1.5, PITCH, -9, BEND, 12, HR, 3, OPEN2, .45, LIFT2, 6, foot(BL, FZ), -.4, foot(BR, FZ), -.4)
+                .key(5.2, BY, -.5, PITCH, -13, YAW, 2, TCW, 60, HY, -.8, HP, -4, foot(FL, FX), 0, foot(FL, FZ), -.6, foot(FR, FX), 0, foot(FR, FZ), -.6).key(5.7, BY, .35, PITCH, 7, BEND, 0, YAW, 0, ROLL, 0, HY, 2.6, HZ, 1.8, HP, 24, HX, 0, HW, 0, HR, 0, LUNG, 3, OPEN2, .8, LIFT2, 26, JAW, 8, TCW, 0, TP, 12, TCP, 20)
+                .slam(6.0, HP, -4, HY, .4, HZ, -1.4, JAW, 52, PITCH, -3, BY, -.2, LIFT2, 12, LUNG, 2).key(6.4, HR, 7, JAW, 48).key(6.8, HR, -7, JAW, 54).key(7.2, HR, 5, JAW, 44, LUNG, 0).rest(8.4).cue(2.2, "eye", "head", 1).cue(4.6, "rise", "body", 1.5).cue(5.7, "breathe", "mouth", 2).cue(6.0, "roar", "mouth", 3);
+        act("bite", .9, 1.04, 2.0, 9.6, 40).key(.35, BZ, .5, HZ, 1.2, HY, .5, HP, 4, JAW, 6, PITCH, 1).key(.72, BZ, 1.1, HZ, 2.0, HY, 1.0, HP, 9, JAW, 30, ARCH, 7, HR, 8, LID, -.1).key(.8, JAW, 40, HZ, 2.1).slam(.95, BZ, -1.8, HZ, -1.0, HY, -2.5, HP, -9, JAW, 46, ARCH, -9, PITCH, -5, HR, -6, BY, -.4)
+                .slam(1.02, JAW, 0).key(1.2, HR, 16, HZ, -.6, JAW, 0).key(1.32, HR, -14).key(1.45, HR, 8, HY, -2.2, JAW, 3).rest(1.95).cue(1.02, "snap", "mouth", 1.5);
+        Track claw = act("clawL", .82, 1.0, 1.75, 6.5, 120).key(.34, BX, .5, ROLL, -4, BY, -.2).key(.66, foot(FL, FW), 1, foot(FL, FX), -1.6, foot(FL, FY), 3.3, foot(FL, FZ), .6, foot(FL, FP), 35, YAW, 13, BEND, 8, ROLL, -9, BX, .8, PITCH, 5, HY, .3, HX, -.9, HR, 9, HZ, .8, JAW, 12, TCW, -60)
+                .key(.78, foot(FL, FY), 3.6, foot(FL, FX), -1.9, YAW, 15).slam(.92, foot(FL, FX), .4, foot(FL, FY), .9, foot(FL, FZ), -2.9, foot(FL, FP), -10, YAW, -6, ROLL, 5, PITCH, -4, BX, 0, HY, -1.0, HZ, .3, JAW, 24).ease(1.12, foot(FL, FX), 2.4, foot(FL, FY), .5, foot(FL, FZ), -2.0, YAW, -17, BEND, -9, BY, -.5, TCW, 70, foot(FL, FP), 20)
+                .key(1.35, foot(FL, FX), 1.8, foot(FL, FY), .9, foot(FL, FZ), -1.4, JAW, 0).key(1.6, foot(FL, FX), .2, foot(FL, FY), 0, foot(FL, FZ), -.3, foot(FL, FP), 0, YAW, -3).rest(1.74).cue(.9, "swipe", "footFL", 1.5).cue(1.6, "step", "footFL", 1.3);
+        act("clawR", .82, 1.0, 1.75, 6.5, 120).mirror(claw);
+        act("tail", .95, 1.35, 2.2, 9.5, 200).key(.4, HW, 60, HX, -1.8, HZ, 1.6, HY, .3, BEND, 16, LID, 0).key(.85, TW, -58, TCW, -70, TP, 6, YAW, 14, BEND, 20, HW, 105, HX, -3.0, HZ, 2.6, BY, -.5, ROLL, 5, QUICK, 3, HR, -8, JAW, 10).slam(1.12, TW, 60, TCW, 110, YAW, -20, BEND, -6, QUICK, 9, ROLL, -6, TP, -4)
+                .ease(1.4, TW, 84, TCW, 170, YAW, -26, HW, 70, HX, -1.4, HZ, 1.2).key(1.65, QUICK, 3, HW, 30).rest(2.15).cue(1.1, "sweep", "tail8", 2);
+        act("stomp", 1.12, 1.3, 2.5, 8, 360).key(.3, BY, -.6, PITCH, -5, HY, -1.2, HZ, .4, HP, -6, OPEN2, .1).key(.95, PITCH, 44, BY, .55, BZ, .7, ARCH, 8, HP, -22, HY, -.7, HZ, .9, JAW, 34, OPEN2, 1, LIFT2, 40, BENT2, 14, TP, 22, TCP, 40, foot(FL, FW), 1, foot(FL, FY), 3.9, foot(FL, FZ), -.8, foot(FL, FP), 45,
+                foot(FR, FW), 1, foot(FR, FY), 3.3, foot(FR, FZ), -.5, foot(FR, FP), 55, LUNG, 2).key(1.0, PITCH, 45).slam(1.16, PITCH, -8, BY, -.9, BZ, -.5, ARCH, -8, HP, -14, HY, -2.4, HZ, -.2, JAW, 20, LIFT2, -18, foot(FL, FY), 0, foot(FL, FZ), -.7, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -.7, foot(FR, FP), 0, LUNG, 0, TP, 0)
+                .key(1.35, BY, -.5, PITCH, -4, LIFT2, 4, OPEN2, .9).key(1.8, HY, -2.0, HP, -10, JAW, 4, BY, -.6, OPEN2, .4).rest(2.45).cue(1.14, "slam", "footFL", 4).cue(1.14, "slam", "footFR", 4).cue(.95, "roar", "mouth", 1.5);
+        // Down for it, a wrench each way until the roots let go, and round.
+        act("uproot", 1.62, 1.75, 2.6, 30, 30).key(.4, HX, -2.2, HY, -3.4, HZ, .6, HW, 48, HP, -14, JAW, 46, BEND, 14, BY, -.5).slam(.56, JAW, 14, HX, -2.4, HP, -18).key(.72, HR, 14, HY, -3.2).key(.86, HR, -12, HY, -2.9, BY, -.2).key(1.0, HR, 12, HY, -2.7).ease(1.14, HY, -.2, HR, -6, BY, .2, PITCH, 5, HP, 6)
+                .key(1.42, HX, -3.0, HW, 74, HY, .4, HZ, 2.0, BEND, 24, YAW, 10, HR, 14, HP, 12, foot(FL, FW), 0).slam(1.64, HX, 1.4, HW, -30, HY, .2, HZ, -.6, BEND, -14, YAW, -10, HR, -16, JAW, 40, HP, 8, PITCH, -3).key(1.95, HX, 1.8, HW, -36, JAW, 8).rest(2.55)
+                .cue(.56, "crunch", "mouth", 1.5).cue(1.14, "uproot", "mouth", 2.5).cue(1.62, "throw", "mouth", 2);
+        // Both front feet driven into the ground, and held there while the thorns come up somewhere else.
+        Track roots = act("roots", 1.1, 2.6, 3.5, 24, 360).key(.5, PITCH, 24, BY, .2, HY, -.3, HP, -14, JAW, 14, foot(FL, FW), 1, foot(FL, FY), 2.6, foot(FL, FZ), -.6, foot(FL, FP), 40, foot(FR, FW), 1, foot(FR, FY), 2.4, foot(FR, FZ), -.6, foot(FR, FP), 40, OPEN2, .5, LIFT2, 24)
+                .slam(.78, PITCH, -12, BY, -.9, foot(FL, FY), -.5, foot(FR, FY), -.5, foot(FL, FP), 20, foot(FR, FP), 20, HY, -3.6, HP, -20, HZ, .6, OPEN2, .2, LIFT2, -6).key(1.1, BY, -1.2, JAW, 30, LUNG, 1.5, SHINE, .8);
+        for (int i = 0; i < 14; i++) roots.key(1.2 + i * .1, HR, i % 2 == 0 ? 3 : -3, BX, i % 2 == 0 ? .04 : -.04);
+        roots.key(2.7, BY, -1.1, HY, -3.4, SHINE, .6).key(3.0, foot(FL, FY), .8, foot(FR, FY), 0).rest(3.45).cue(.77, "slam", "footFL", 2.5).cue(.77, "slam", "footFR", 2.5).cue(1.1, "roots", "body", 2);
+        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
+        for (int i = 0; i < 9; i++) roar.key(1.05 + i * .13, HR, i % 2 == 0 ? 6 : -6, JAW, i % 2 == 0 ? 50 : 56, LIFT2, i % 2 == 0 ? 20 : 15);
+        roar.key(2.3, LUNG, 0, JAW, 30).rest(3.05).cue(.92, "roar", "mouth", 3);
+        act("breath", 1.0, 2.7, 3.5, 11, 50).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
+                .key(2.65, HW, -26, HX, 1.3, HY, -2.2, JAW, 40, LUNG, 0).rest(3.4).cue(1.05, "breath", "mouth", 2);
+        act("gore", .3, .48, 1.3, 9.5, 60).key(.2, HP, -44, HY, -3.4, HZ, .6, BY, -.7, ARCH, -8, PITCH, -4).slam(.4, HP, 34, HY, 1.6, HZ, -.6, BY, .4, ARCH, 9, PITCH, 8, JAW, 18, HR, 10).key(.62, HR, -8, HP, 38).rest(1.25).cue(.38, "toss", "head", 2);
+        act("skid", .1, .6, 1.4, 5, 90).ease(.18, BZ, .9, PITCH, 7, BY, -.8, HP, 12, HY, 1.4, HZ, 1.0, YAW, -16, BEND, -12, OPEN2, .9, LIFT2, 30, foot(FL, FW), 1, foot(FL, FZ), -1.6, foot(FR, FW), 1, foot(FR, FZ), -1.4, TP, 14, TCW, 90, HW, 20).key(.6, YAW, 12, BEND, 10, TCW, -110, BY, -.6, PITCH, 3, HW, 0).rest(1.35).cue(.12, "skid", "footFL", 2.5).cue(.3, "skid", "footFR", 2.5);
+        act("reel", .1, .9, 2.0, 0, 0).ease(.16, HR, 46, HX, 1.8, HY, .6, HP, 14, ROLL, -9, BX, .7, JAW, 40, HW, -30, BEND, -12, LID, .7).key(.55, HR, 30, HY, -2.4, HX, 2.2, BY, -.8, ROLL, -12, OPEN2, .7, LIFT2, 24).key(.95, HR, -24, HX, -.8, HY, -1.6, ROLL, 5, JAW, 14).key(1.3, HR, 14, HX, .3, LID, .2).rest(1.95).cue(.05, "crack", "head", 2.5);
+        act("stare", .5, 2.5, 3, 0, 0).key(.8, HY, -2.0, HZ, -.4, HP, -4, HR, 10, BY, -.4, LID, .25, TCW, 60).key(2.0, HR, 12, HY, -2.1, HZ, -.5).rest(2.9);
+        act("jump", .3, .4, 1, 0, 0).key(.2, BY, -.9, PITCH, 4).ease(.4, BY, .5, PITCH, 14).rest(.95);
+
+        broken = new Track(null).key(0, BY, -1.75, PITCH, -8, ROLL, -5, HY, -4.6, HZ, .3, HX, .7, HP, -3, HR, -13, JAW, 16, LID, .55, OPEN2, .75, LIFT2, -34, BENT2, -14, TP, -16, TCP, -10, NAPE, -20, foot(FL, FW), 1, foot(FL, FX), -.9, foot(FL, FZ), -.7, foot(FR, FW), 1, foot(FR, FX), .9, foot(FR, FZ), .5)
+                .key(.8, JAW, 24, HR, -11, BY, -1.62, HY, -4.5).key(1.6, JAW, 16, HR, -13, BY, -1.75, HY, -4.6).loop(0, 1.6);
+        // Up, as far up as she has ever been. Then her front goes, then all of her, and she looks at the wood once more and puts her head down.
+        dying = new Track(null).ease(.3, HY, 1.4, HP, 34, JAW, 50, HR, 14, OPEN2, 1, LIFT2, 44, PITCH, 12, LID, .1).key(.9, PITCH, 30, BY, .3, BZ, .6, HY, 1.0, HP, 40, HR, -12, LIFT2, 56, foot(FL, FW), 1, foot(FL, FY), 2.6, foot(FL, FP), 40, foot(FR, FW), 1, foot(FR, FY), 1.9, foot(FR, FP), 50)
+                .key(1.5, HR, 10, PITCH, 28, JAW, 40).slam(2.0, PITCH, -13, BY, -1.2, foot(FL, FY), 0, foot(FL, FP), 0, foot(FL, FX), -.8, foot(FR, FY), 0, foot(FR, FP), 0, foot(FR, FX), .8, foot(FR, FZ), .8, HY, -2.4, HP, -20, JAW, 24, LIFT2, 6, BZ, -.2)
+                .key(2.35, BY, -.95, HY, -1.6, HP, -4).key(2.9, BY, -1.2, ROLL, -3, HR, -8, HX, .6).key(3.6, BY, -1.95, PITCH, -2, ROLL, 9, OPEN2, .8, LIFT2, -36, BENT2, -10, HY, -2.0, HP, 6, HX, -.8, JAW, 10, LID, .45, TP, -20, TCP, -20)
+                .key(4.5, HY, .2, HP, 26, HW, 22, HR, 4, LID, .1, JAW, 14, LUNG, 2).key(5.3, HY, -.2, HP, 22, HW, 24, LUNG, -1, JAW, 6).key(6.6, HY, -4.75, HP, 0, HW, 30, HX, -1.8, HZ, -.1, HR, 11, LID, 1, JAW, 3, NAPE, -26, THROAT, -10, TCW, 60, SHINE, -1).key(7.0, HY, -4.7, OWN, 0).key(8.6, OWN, 1)
+                .cue(.1, "roar", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
     }
+
+    private Track sleep;
 
     @Override
     protected float lookFar() {
@@ -55,6 +109,15 @@ public final class Hawthorn extends Beast {
 
     @Override
     protected void living(Kept k, Motion m, float[] c) {
+        if (m.mood == Motion.SLEEP) {
+            sleep.add(0, m.moodIn, c);
+            float slow = (float) Math.sin(m.time * .8);
+            c[LUNG] += slow * 1.6f;
+            c[BY] += slow * .07f;
+            c[HY] += slow * .03f;
+            return;
+        }
+        if (m.dead > 6.5f) return;
         float t = m.time, still = 1 - k.going, idle = still * (m.act == null && m.dead < 0 ? 1 : 0) * (1 - m.broken);
         double breath = Math.sin(t * 1.5);
         c[LUNG] += (float) breath * .5f;
@@ -64,8 +127,28 @@ public final class Hawthorn extends Beast {
         c[HR] += (float) Math.sin(t * .47) * 3 * idle;
         c[TCW] += (float) Math.sin(t * .7) * 40 + (float) Math.sin(t * .33 + 2) * 20;
         c[LID] += blink(t * .6f, m.seed);
+        // When she means it she goes low, and the head hangs still while the rest of her moves.
+        float hunt = m.alert * idle;
+        c[HY] -= 1.1f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
+        c[HR] += (float) Math.sin(t * .8) * 7 * hunt;
+        c[BY] -= .25f * hunt;
         c[LIFT] += (float) Math.sin(t * 1.5 - .4) * 1.2f;
         c[LIFT + WING] += (float) Math.sin(t * 1.5 - .4) * 1.2f;
+    }
+
+    @Override
+    protected void going(Kept k, Motion m, float[] c) {
+        super.going(k, m, c);
+        // The charge: antlers first.
+        float run = Math.max(0, Math.min(1, (k.speed - 7) / 4)) * (1 - k.air);
+        if (run <= 0 || m.act != null) return;
+        c[HP] -= 34 * run;
+        c[HY] -= 2.5f * run;
+        c[HZ] -= .3f * run;
+        c[BY] -= .3f * run;
+        c[TP] += 16 * run;
+        c[PITCH] += (float) Math.sin(k.gait * Math.PI * 2 + 1.2) * 7 * run;
+        c[JAW] += 10 * run;
     }
 
     @Override
@@ -74,6 +157,12 @@ public final class Hawthorn extends Beast {
         for (int i = 0; i < 2; i++) {
             p.set[lids[i].index * 9 + 7] = shut;
             if ((m.lost & 1 << i) != 0) p.grow(antlers[i].name, .001, .001, .001);
+        }
+        for (int i = 0; i < blooms.length; i++) {
+            // One after another, up and past its size and back.
+            float u = Math.max(0, Math.min(1, k.c[OWN] * 2.4f - i * .16f)), size = u <= 0 ? .001f : 1 + (u - 1) * (u - 1) * (2.7f * (u - 1) + 1.7f);
+            int at = blooms[i].index * 9 + 6;
+            p.set[at] = p.set[at + 1] = p.set[at + 2] = Math.max(.001f, size);
         }
     }
 
@@ -214,6 +303,31 @@ public final class Hawthorn extends Beast {
         for (int i = 0; i < 4; i++) leg(i, limb, knee, low);
         for (int i = 0; i < 2; i++) wing(i);
         chest.bone("saddle", 0, 14, -10);
+        spring();
+    }
+
+    /** What comes up out of her when she dies: hidden until then. */
+    private void spring() {
+        Paint grass = (f, x, y, z, u, v, w, h) -> v < pick(u, f, 31) % 4 ? 0 : of(SPROUT, 1 + (h - v) * 3 / h), leaf = (f, x, y, z, u, v, w, h) -> {
+            boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
+            int k = pick(u / 2, v / 2, f + 40) % 6;
+            return corner || k == 0 && (u < 2 || v < 2 || u > w - 3 || v > h - 3) ? 0 : k == 1 ? MAY[3] : of(SPROUT, (f == Paint.UP ? 3 : f == Paint.DOWN ? 0 : 1 + (h - v) * 2 / h) + (k == 2 ? 1 : 0));
+        };
+        // A young tree from between her shoulders.
+        Model.Bone t = blooms[0] = chest.bone("bloom1", 0, 10, -8);
+        double[] a = stick(t, v(0, 0, 0), v(.15, 1, .1), 14, 3, wood(WOOD)), b = stick(t, a, v(.6, 1, -.1), 9, 2, wood(WOOD)), c = stick(t, a, v(-.7, .9, .3), 9, 2, wood(WOOD));
+        t.box(b[0] - 6, b[1] - 3, b[2] - 6, 12, 9, 12, leaf).box(c[0] - 5, c[1] - 3, c[2] - 5, 11, 8, 10, leaf).box(a[0] - 4, a[1] + 8, a[2] - 5, 10, 8, 10, leaf);
+        Object[][] at = {{hips, 3, 9, 0, 9}, {waist, -4, 8, -6, 8}, {chest, 9, 6, -14, 9}, {chest, -10, 5, -4, 9}, {neck[3], 0, 5, -2, 7}, {tail[3], 0, 4, 3, 7}};
+        for (int i = 0; i < at.length; i++) {
+            int size = (Integer) at[i][4];
+            Model.Bone q = blooms[i + 1] = ((Model.Bone) at[i][0]).bone("bloom" + (i + 2), (Integer) at[i][1], (Integer) at[i][2], (Integer) at[i][3]);
+            q.box(-size / 2.0, 0, -size / 2.0, size, size - 1, size, i % 2 == 0 ? BLOSSOM : leaf).box(-size / 2.0 - 2, -1, -size / 2.0 - 2, size + 4, 5, size + 4, grass);
+        }
+        for (int i = 0; i < 2; i++) {
+            double s = i == 0 ? -1 : 1;
+            Model.Bone q = blooms[7 + i] = antlers[i].bone(i == 0 ? "bloom8" : "bloom9", s * 8, 14, 3);
+            q.box(-6, 8, -5, 12, 8, 10, leaf).box(s > 0 ? 3 : -12, 2, -4, 9, 7, 8, leaf).box(s > 0 ? -9 : -1, 2, 2, 10, 7, 8, BLOSSOM).box(-4, 0, -12, 8, 6, 8, leaf);
+        }
     }
 
     private void leg(int i, Paint limb, Paint knee, Paint low) {
@@ -307,7 +421,7 @@ public final class Hawthorn extends Beast {
 
     private void wing(int i) {
         int s = i == 0 ? -1 : 1;
-        Wing w = wings[i] = new Wing(s, chest, hips, 9, 9, -10, 20, 24, new double[]{30, 28, 25, 22}, new double[]{30, 26, 20, 14}, new double[]{-28, 24, 0, -26, -52, -82}, new double[]{-58, 118, -80, -84, -90, -98});
+        Wing w = wings[i] = new Wing(s, chest, hips, 9, 9, -10, 20, 24, new double[]{30, 28, 25, 22}, new double[]{30, 26, 20, 14}, new double[]{-28, 24, 0, -26, -52, -82}, new double[]{-58, 118, -74, -82, -92, -104});
         w.foldLift = 62;
         w.foldSweep = -7;
         w.seam(10.5, 4, 0, 9.5, 5, 4);
