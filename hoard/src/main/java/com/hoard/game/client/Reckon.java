@@ -54,6 +54,11 @@ final class Reckon {
         return who(p) != null;
     }
 
+    /** Whether it is this one. */
+    static boolean near(EntityPlayerSP p, EntityFoe e) {
+        return on == null && p != null && p.getDistanceSqToEntity(e) < 40 && who(p) == e;
+    }
+
     private static EntityFoe who(EntityPlayerSP p) {
         EntityFoe best = null;
         double most = .55;
@@ -239,7 +244,7 @@ final class Reckon {
         s.y += oy * b;
         s.z += oz * b;
         double g = Fx.ground(s.x, s.y + 1, s.z, 4);
-        if (!Double.isNaN(g)) s.y = Math.max(s.y, g + .45);
+        if (!Double.isNaN(g)) s.y = Math.max(s.y, g + .95);
         s.yaw += net.minecraft.util.MathHelper.wrapAngleTo180_float(to - s.yaw) * b;
         s.pitch += (pitch - s.pitch) * b;
         s.roll += eased(EYES, LEAN, t) * b;
