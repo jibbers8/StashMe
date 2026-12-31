@@ -16,6 +16,7 @@ final class Door extends Aside {
 
     Door() {
         super("door");
+        shared = true;
     }
 
     /** It stands in two places. */

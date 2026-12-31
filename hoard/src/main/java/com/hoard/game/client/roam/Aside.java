@@ -20,6 +20,7 @@ abstract class Aside extends Play {
     Aside(String id) {
         super(id);
         mark = "aside " + id;
+        shared = false;
     }
 
     static Places.Place spot(String name) {
