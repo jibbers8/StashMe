@@ -97,6 +97,8 @@ public final class Heron extends Bird {
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
+        // In the air the wind lays them along it.
+        if (!m.grounded) p.set[model.get("bib").index * 9 + 7] = .3f;
         // Only there while there is something on its way down.
         float y = p.set[lump * 9 + 4], k = y < -.05f && y > -10.8f ? 1 : .001f;
         for (int i = 6; i < 9; i++) p.set[lump * 9 + i] = k;
