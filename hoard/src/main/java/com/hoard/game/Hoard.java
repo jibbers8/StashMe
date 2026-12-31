@@ -59,6 +59,8 @@ public final class Hoard {
         com.hoard.game.net.Wire.register();
         com.hoard.game.fight.Fights.register();
         com.hoard.game.foe.Foes.register();
+        com.hoard.game.hero.Story.register();
+        Hardness.register();
         proxy.before();
     }
 

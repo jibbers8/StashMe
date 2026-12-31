@@ -218,3 +218,18 @@ def glint(r, i):
     e = env((0, 0), (.02, .75), (.09, 1), (.3, .6), (s, 0)) ** 1.4
     y = sum(a * np.sin(2 * np.pi * f * x * (1 + .012 * x)) for f, a in ((1174.7, .8), (1661.2, 1), (1669, .7), (2349.3, .5), (3322.4, .55), (3340, .4), (4983, .2))) * e
     return hall(mix((drive(y / 3, 1.6), 0), (knock(r, .7, 7500), -3), (high(white(r, s), 6500) * e ** 2, -20)), -11, sec=1.3, bright=8000, seed=9)
+
+
+@sound('anvil', 3, -11, 'both', 'player')
+def _(r, i):
+    """The hammer comes down on your own blade: the blow, the anvil's low answer, the blade's high one a fifth over it and in tune, both hanging; the hammer hopping once; sparks."""
+    j = (1, 1.004, .997)[i]
+    blow = mix((knock(r, 2.2, 2600), 4), (knock(r, 5, 700), 4), (thump(190, 78, .16, .012, 2.6), 2))
+    deep = ring(3.2, np.array([1, 1.51, 2.41, 3.02, 4.57, 5.93]) * 587.3 * j, [2.6, 1.6, 1.4, .8, .5, .3], [.8, .35, .7, .4, .35, .25], r, .0003, .0011)
+    blade = ring(3.4, np.array([1, 2., 2.76, 5.4]) * 1760 * j, [2.9, 1.8, 1., .4], [.6, .35, .3, .2], r, .0002, .0009)
+    hop = mix((knock(r, 1.2, 3000), -4), (ring(1., np.array([1, 2.41, 3.02]) * 587.3 * j, [.8, .5, .3], [.5, .6, .4], r, .0003), -7))
+    s = 1.1
+    sparks = grains(r, s, lambda u: 130 * (1 - u) ** 2.2, lambda: ring(.012, [r.uniform(4200, 9500), r.uniform(9000, 14000)], [.006, .003], [1, .5], r, .0001) * r.uniform(.05, 1) ** 1.7)
+    sizz = high(white(r, .7), 5200, 1) * decay(.7, .5, .012)
+    side = lambda x, p: pan(x, p)
+    return hall(mix((side(blow, 0), 0), (side(deep, -.15), 3), (side(blade, .2), 2), (side(sizz, 0), -19, .01), (side(sparks, -.35), -9, .02), (side(np.roll(sparks, 700), .4), -11, .03), (side(hop, .1), -9, .19 + .01 * i)), -15, sec=1.3, bright=5200, early=.012, seed=4)

@@ -98,18 +98,18 @@ public class StoryTest {
     private void play(int choice, boolean late) {
         tale.begin("road");
         for (int round = 0; round < 60; round++) {
-            String before = tale.write() + bag;
             for (People.Person p : People.all())
                 for (int i = 0; i < 6 && p.where(tale) != null; i++) {
                     People.Say s = p.news(tale);
                     if (s == null) break;
-                    say(s, choice);
+                    say(s, (choice + round / 4) % 2);
                 }
             for (Things.Thing t : Things.all(places)) if (t.when.holds(tale) && t.open.holds(tale)) {
                 tale.run(t.effects);
                 if (t.id.startsWith("hearth")) tale.heard("opened", t.spot.mark);
                 if (t.id.startsWith("hearth")) tale.heard("reached", t.spot.mark);
             }
+            if (late && tale.step("tuesday") == 2) tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
             for (int i = 0; i < 3; i++) tale.heard("killed", "goblin cutter/road");
             if (round > 3 || !late) for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp rustwood " + i);
             for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp sallows " + i);
@@ -117,7 +117,6 @@ public class StoryTest {
             for (String[] d : new String[][]{{"spring", "4", "hawthorn"}, {"dead", "5", "dirge"}, {"fire", "5", "kiln"}, {"sun", "3", "vesper"}})
                 if (tale.step(d[0]) == Integer.parseInt(d[1]) && (round % 7 == 6 || !late)) tale.heard("freed", d[2]);
             if (tale.step("sun") < 0) tale.raise("dawn");
-            if ((tale.write() + bag).equals(before) && round > 20) break;
         }
         for (Quests.Quest q : Quests.all()) assertEquals(q.id + " is stuck at " + tale.step(q.id), -1, tale.step(q.id));
     }
@@ -134,7 +133,13 @@ public class StoryTest {
     @Test
     public void everythingThereIsCanBeHad() {
         play(0, true);
-        List<String> shops = java.util.Arrays.asList("weapon.heron", "weapon.briar", "weapon.candlewright", "weapon.snuffer", "charm.bootnail", "charm.thimble", "charm.tallow", "charm.mothwing", "charm.fork");
+        java.util.Set<String> shops = new java.util.HashSet<String>();
+        for (Shops.Ware w : Shops.all()) {
+            if (!w.id.equals("rest")) tale.hands.give(w.id, 1);
+            shops.add(w.id);
+            assertEquals(w.says, 1, Letters.PLAIN.wrap(w.says, 330).size());
+            letters(w.says);
+        }
         for (Weapon w : Weapons.all()) assertTrue(w.id, bag.containsKey("got weapon." + w.id) || shops.contains("weapon." + w.id));
         for (Charm c : Charm.values()) assertTrue(c.id, bag.containsKey("got charm." + c.id) || shops.contains("charm." + c.id));
         for (Spell s : Spell.values()) assertTrue(s.id, bag.containsKey("got spell." + s.id));
@@ -220,5 +225,48 @@ public class StoryTest {
         }
         for (When w : all) for (String[] n : w.names()) if ("=<>".contains(n[1]) || n[1].equals("done")) assertTrue(w.words, Quests.has(n[2]));
         for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) if (s.where.startsWith("who:")) assertNotNull(s.where, People.of(s.where.substring(4)));
+    }
+
+    /** Everything there is has its picture, and nothing is drawn as a question mark. */
+    @Test
+    public void everythingIsDrawn() {
+        java.util.List<String> l = new java.util.ArrayList<String>();
+        for (Weapon w : Weapons.all()) l.add("weapon." + w.id);
+        for (Spell o : Spell.values()) l.add("spell." + o.id);
+        for (Charm o : Charm.values()) l.add("charm." + o.id);
+        for (Armour o : Armour.values()) l.add("armour." + o.id);
+        for (Skill o : Skill.values()) l.add("skill." + o.id);
+        for (Items.Item o : Items.all()) l.add("item." + o.id);
+        for (Quests.Quest q : Quests.all()) l.add("quest." + q.id);
+        for (int i = 0; i < 5; i++) l.add("dragon." + i);
+        for (String o : l) org.junit.Assert.assertTrue("nobody drew " + o, com.hoard.engine.glass.Icons.has(o));
+    }
+
+    /** What becomes of everybody: once each, short enough to read, whatever was done. */
+    @Test
+    public void everybodyComesToSomething() {
+        for (int k = 0; k < 2; k++) {
+            final boolean all = k == 1;
+            com.hoard.rpg.story.Facts f = new com.hoard.rpg.story.Facts() {
+                public int step(String quest) {
+                    return all ? -1 : 0;
+                }
+
+                public boolean flag(String name) {
+                    return all;
+                }
+
+                public int items(String id) {
+                    return 0;
+                }
+            };
+            java.util.List<String[]> l = com.hoard.rpg.story.After.of(f, "Ember");
+            java.util.Set<String> names = new java.util.HashSet<String>();
+            for (String[] a : l) {
+                org.junit.Assert.assertTrue(a[0] + " twice", names.add(a[0]));
+                org.junit.Assert.assertTrue(a[1], com.hoard.engine.glass.Letters.PLAIN.wrap(a[1], 280).size() < 3);
+            }
+            org.junit.Assert.assertTrue(l.size() > 14);
+        }
     }
 }

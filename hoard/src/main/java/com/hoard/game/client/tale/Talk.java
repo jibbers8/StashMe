@@ -1,0 +1,151 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.game.client.Noises;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.game.client.ui.Show;
+import com.hoard.game.client.ui.Window;
+import com.hoard.rpg.glass.TalkBoard;
+import com.hoard.rpg.story.People;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+
+import java.util.List;
+
+/** Talking to somebody, where they stand: the eye comes in to them, their face does the rest, and it all goes on around us. */
+final class Talk implements Hold.Scene, TalkBoard.Acts {
+    private static Talk now;
+    final TalkBoard board;
+    private final Folk.One who;
+    private final String id;
+    private final List<People.Node> nodes;
+    private float t, out = -1, mouth, brow, brows;
+    private Camera to;
+    private boolean begun, over;
+    private int letters;
+    private String after = "";
+
+    Talk(Folk.One who, String id, List<People.Node> nodes) {
+        this.who = who;
+        this.id = id;
+        this.nodes = nodes;
+        board = new TalkBoard(who.who.name, nodes, Ours.TALE, this);
+        now = this;
+    }
+
+    /** The talk that somebody is in, or null. */
+    static Talk with(Folk.One o) {
+        return now != null && now.who == o && Hold.now() == now && now.out < 0 ? now : null;
+    }
+
+    // ---- what is being said
+
+    @Override
+    public void said(int node, int answer) {
+        if (id.equals("small")) {
+            if (node < nodes.size() && nodes.get(node).effects != null) does(nodes.get(node).effects);
+            return;
+        }
+        net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
+        n.setString("who", who.who.id);
+        n.setString("say", id);
+        n.setInteger("node", node);
+        n.setInteger("answer", answer);
+        com.hoard.game.net.Wire.toServer("talk", n);
+        if (node < nodes.size() && answer < 0) does(nodes.get(node).effects);
+    }
+
+    private void does(String[] effects) {
+        if (effects != null) for (String e : effects) if (e.startsWith("do:shop.")) after = e.substring(8);
+    }
+
+    @Override
+    public void how(String how) {
+        if (how.equals("glad")) brows = .55f;
+        else if (how.equals("sorry")) brows = .25f;
+        else if (how.equals("cross")) brows = -1;
+        else {
+            if (how.equals("laugh")) brows = .8f;
+            who.act(how);
+        }
+        if (how.equals("sorry")) who.act("sigh");
+    }
+
+    @Override
+    public void letter(char c) {
+        mouth = "aeiouAEIOU".indexOf(c) >= 0 ? .9f : "mbpMBP .,".indexOf(c) >= 0 ? 0 : .35f;
+        if (Character.isLetter(c) && letters++ % 3 == 0) Noises.at("talk." + Voices.of(who.who.id), who.x, who.y + 1.5, who.z, 1, Voices.pitch(who.who.id) * (.94f + .12f * ((c * 7919 & 15) / 15f)));
+    }
+
+    @Override
+    public void done() {
+        over = true;
+        if (after.isEmpty()) Show.open(null);
+        else Bags.shop(after, who);
+    }
+
+    // ---- what is seen
+
+    /** Before them, a little to one side, wherever there is most room. */
+    private void place(Stage s) {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        dx /= d;
+        dz /= d;
+        double best = -1;
+        for (int side = -1; side <= 1; side += 2) {
+            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = 2.15;
+            double free = Camera.clear(who.x + cx * .4, ey, who.z + cz * .4, who.x + cx * far, ey + .06, who.z + cz * far) + .4;
+            if (free <= best + .1) continue;
+            best = free;
+            far = Math.max(1.1, Math.min(far, free));
+            Camera c = new Camera().at(who.x + cx * far, ey + .06, who.z + cz * far);
+            // They stand to one side of the picture and a little above its middle; the words are below.
+            double off = .3 * side;
+            c.towards(who.x + cz * off, ey - .2, who.z - cx * off);
+            c.fov = 48;
+            to = c;
+        }
+    }
+
+    @Override
+    public void look(Stage s, float step) {
+        if (to == null || t < .05f) place(s);
+        if (out < 0) t += step;
+        else out += step;
+        if (!begun && t > .3f) {
+            begun = true;
+            board.start();
+        }
+        float k = out < 0 ? Camera.smooth(t / .55f) : 1 - Camera.smooth(out / .4f);
+        Camera c = new Camera().at(to.x, to.y, to.z);
+        c.yaw = to.yaw + (float) Math.sin(t * .5) * .5f;
+        c.pitch = to.pitch + (float) Math.sin(t * .37) * .35f;
+        c.fov = to.fov - Math.min(2.5f, t * .12f);
+        c.ease(s, k);
+        s.hands.clear();
+        s.bars = Math.max(s.bars, k * .5f);
+        float ease = Math.min(1, step * 22);
+        if (!board.speaking()) mouth = 0;
+        who.motion.mouth += (mouth - who.motion.mouth) * ease;
+        brow += (brows - brow) * Math.min(1, step * 7);
+        who.motion.brow = brow;
+    }
+
+    @Override
+    public void draw(Window w, float step) {
+    }
+
+    @Override
+    public void tick() {
+        // Left in the middle of it.
+        if (begun && out < 0 && (over || Show.now() != board) && Minecraft.getMinecraft().currentScreen == null) out = 0;
+        if (over && out < 0 && Show.now() != board && !(Show.now() instanceof com.hoard.rpg.glass.ShopPage)) out = 0;
+    }
+
+    @Override
+    public boolean over() {
+        return out > .4f;
+    }
+}
