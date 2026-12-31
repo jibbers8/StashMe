@@ -133,6 +133,18 @@ public final class Fighter {
         if (dying < 0) p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + much));
     }
 
+    /** Just come in, or not in yet: nothing touches us, nothing notices us, and it is never with one foot in the grave. */
+    public void settle(int ticks) {
+        mercyUntil = settledAt = now + ticks;
+        if (dying < 0 && p.getHealth() < p.getMaxHealth() * .4f) p.setHealth(p.getMaxHealth() * .4f);
+    }
+
+    private int settledAt;
+
+    public boolean settling() {
+        return now < settledAt;
+    }
+
     boolean dodging() {
         return now - dodgeSince < DODGE || now < safeUntil;
     }

@@ -191,6 +191,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return isBroken();
     }
 
+    /** Has been told where somebody is, and goes there. */
+    public void hunt(Entity who) {
+        mind.rouse(who, 2);
+    }
+
     public boolean knowsUs() {
         return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
     }

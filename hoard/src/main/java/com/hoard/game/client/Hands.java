@@ -127,7 +127,7 @@ public final class Hands {
         for (Edge e : trail) e.age += Feel.real > 0 && f.stuck > 0 ? dt * .25f : dt;
         while (!trail.isEmpty() && trail.peekFirst().age > .1f) trail.removeFirst();
 
-        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0) return;
+        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty()) return;
         arms.time = breath;
         arms.fill(s.hands, w, Mine.KIT.armour, right, left);
         ribbon(s, f, w);

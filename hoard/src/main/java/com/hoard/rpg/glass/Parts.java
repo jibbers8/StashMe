@@ -29,7 +29,7 @@ final class Parts {
             Letters.QUILL.draw(c, l, x, y + h, ink);
             h += 15;
         }
-        return h;
+        return h + 3;
     }
 
     /** A dimple in the vellum with a thing in it. Null for nothing there, and dim for one we have only heard of. */

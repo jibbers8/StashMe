@@ -111,7 +111,12 @@ public final class Title extends Show {
         Places.Place p = l.get(which % l.size());
         float t = at / EACH, dark = Math.max(0, Math.max(1 - at / FADE, 1 - (EACH - at) / FADE));
         if (l.size() == 1) dark = 0;
-        double side = Math.toRadians(p.yaw), along = (t - .5) * 7;
+        if (freeAt != p) {
+            freeAt = p;
+            freeLeft = free(p, -1);
+            freeRight = free(p, 1);
+        }
+        double side = Math.toRadians(p.yaw), along = freeLeft + (freeRight - freeLeft) * t;
         Stage s = STAGE;
         s.clear();
         s.width = mc.displayWidth;
@@ -133,6 +138,26 @@ public final class Title extends Show {
         Window w = Window.GLASS.begin();
         if (dark > 0) w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));
         w.end();
+    }
+
+    private Places.Place freeAt;
+    private double freeLeft, freeRight;
+
+    /** How far one can slide that way from there, with nothing in one's face. */
+    private static double free(Places.Place p, int way) {
+        LandFile f = Hoard.land();
+        double a = Math.toRadians(p.yaw), cos = Math.cos(a), sin = Math.sin(a), far = 0;
+        for (double d = 0; d <= 4; d += .25) {
+            for (double side = -.6; side <= .61; side += .3) for (double ahead = -.3; ahead < 2.4; ahead += .45) {
+                double x = p.x + cos * (d * way + side) - sin * ahead, z = p.z + sin * (d * way + side) + cos * ahead, y = p.y + 1.9;
+                for (int up = 0; up < 2; up++) {
+                    Vox v = Vox.of(f.cell((int) Math.floor(x), (int) Math.floor(y + up * .9), (int) Math.floor(z)));
+                    if (v != Vox.AIR) return Math.max(0, far - .5) * way;
+                }
+            }
+            far = d;
+        }
+        return 3 * way;
     }
 
     private static double floor(double x, double z, double near) {

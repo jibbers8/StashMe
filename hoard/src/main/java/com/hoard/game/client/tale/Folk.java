@@ -51,6 +51,9 @@ public final class Folk implements Eyes.Prop {
         /** Until when they are busy with something of their own. */
         float actEnds, next = 4;
         boolean placed;
+        /** Where they were put, where they are strolling to, and how long they stay where they are. */
+        double hx, hz, gx, gz;
+        float pace, stay = 3 + (float) Math.random() * 12;
 
         One(People.Person who) {
             this.who = who;
@@ -79,11 +82,44 @@ public final class Folk implements Eyes.Prop {
             motion.actTime = 0;
         }
 
+        /** The townsfolk have somewhere to be, though it is never far and never matters. */
+        private void stroll(float dt, World w, boolean held) {
+            boolean going = !held && stay <= 0;
+            double dx = gx - x, dz = gz - z, far = Math.sqrt(dx * dx + dz * dz);
+            if (going && far < .3) {
+                stay = 5 + (float) Math.random() * 16;
+                going = false;
+            }
+            if (going) home = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            // They turn first, and then they walk.
+            boolean facing = Math.abs(MathHelper.wrapAngleTo180_float(home - yaw)) < 40;
+            pace += ((going && facing ? 1.15f : 0) - pace) * Math.min(1, dt * 4);
+            if (pace > .02f && far > .05) {
+                double step = Math.min(far, pace * dt);
+                x += dx / far * step;
+                z += dz / far * step;
+                motion.walked += step;
+                y += (ground(w, x, y, z) - y) * Math.min(1, dt * 12);
+            }
+            motion.forward = pace < .02f ? 0 : pace;
+            if (going || held || (stay -= dt) > 0) return;
+            for (int i = 0; i < 6; i++) {
+                double a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6, tx = hx + Math.cos(a) * r, tz = hz + Math.sin(a) * r;
+                if (!Ways.straight(w, x, y, z, tx, tz, 1, 2, false)) continue;
+                gx = tx;
+                gz = tz;
+                stay = 0;
+                return;
+            }
+            stay = 6;
+        }
+
         void frame(float dt, EntityPlayerSP p) {
             Motion m = motion;
             m.time += dt;
             double dx = p.posX - x, dz = p.posZ - z, far = Math.sqrt(dx * dx + dz * dz);
             Talk t = Talk.with(this);
+            if (placed && who.id.startsWith("folk") && motion.mood == Motion.STAND) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
             float to = home;
             if (t != null || far < 3.4) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
             float turn = MathHelper.wrapAngleTo180_float(to - yaw), most = dt * 200;
@@ -107,12 +143,12 @@ public final class Folk implements Eyes.Prop {
                 m.wasLeft = 0;
             }
             if (t == null) {
-                m.mouth += (0 - m.mouth) * Math.min(1, dt * 12);
+                m.mouth += ((Mutter.saying(this) ? .45f + .45f * (float) Math.sin(m.time * 23) : 0) - m.mouth) * Math.min(1, dt * 16);
                 m.brow += (0 - m.brow) * Math.min(1, dt * 4);
                 // Left to themselves they get on with something.
                 if ((next -= dt) < 0) {
                     next = 5 + (float) Math.random() * 9;
-                    act(far > 4 ? "work" : "nod");
+                    if (pace < .1f) act(far > 4 ? "work" : "nod");
                 }
             }
             actor.at(x, y, z, yaw);
@@ -168,9 +204,9 @@ public final class Folk implements Eyes.Prop {
             One one = ALL.get(o.id);
             if (one == null) ALL.put(o.id, one = new One(o));
             double x = at.x + s.dx, z = at.z + s.dz;
-            if (one.x != x || one.z != z || !one.placed) {
-                one.x = x;
-                one.z = z;
+            if (one.hx != x || one.hz != z || !one.placed) {
+                one.x = one.hx = one.gx = x;
+                one.z = one.hz = one.gz = z;
                 one.y = at.y;
                 one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
                 one.placed = false;
@@ -193,6 +229,11 @@ public final class Folk implements Eyes.Prop {
             if (p == null) p = new Piece(t);
             p.x = at.x + t.spot.dx;
             p.z = at.z + t.spot.dz;
+            if (t.look.equals("item.ring")) {
+                // On the altar, which is a pace ahead of where one stands.
+                p.x = at.x - Math.sin(Math.toRadians(at.yaw));
+                p.z = at.z + Math.cos(Math.toRadians(at.yaw));
+            }
             if (p.actor == null) {
                 p.y = at.y;
                 p.yaw = t.spot.mark.startsWith("kit") ? 35 : at.yaw;
@@ -208,7 +249,10 @@ public final class Folk implements Eyes.Prop {
 
     /** The ground may not have come yet when we first ask for it. */
     private static double ground(World w, double x, double y, double z) {
-        return Ways.floor(w, x, y + .6, z, 5);
+        double from = y + .6;
+        // The mark may be a step or an altar: then it is the top of that which is meant.
+        for (int i = 0; i < 2 && Ways.solid(w, x, from, z); i++) from = Math.floor(from) + 1.1;
+        return Ways.floor(w, x, from, z, 5);
     }
 
     @Override
@@ -221,6 +265,7 @@ public final class Folk implements Eyes.Prop {
             last = s.time;
             ALL.clear();
             THINGS.clear();
+            Mutter.clear();
         }
         if (turn != Ours.turn) {
             turn = Ours.turn;
@@ -256,7 +301,7 @@ public final class Folk implements Eyes.Prop {
         String look = p.thing.look;
         float t = s.time;
         double y = p.y;
-        boolean glint = p.opened < 0;
+        boolean glint = p.opened < 0 && !p.thing.words.equals("-");
         if (look.equals("chest")) {
             if (p.opened >= 0 && p.opened < 2) p.opened += dt;
             if (p.opened >= 0) {
@@ -275,6 +320,16 @@ public final class Folk implements Eyes.Prop {
             double k = Math.sin(t * 1.3) > .93 ? Math.sin(t * 34) * 5 : 0;
             p.pose.clear().turn("egg", 0, 0, k).settle();
             s.lamps.add(new Stage.Lamp(p.x, p.y + .8, p.z, 1.1f + .2f * (float) Math.sin(t * 2.1), .62f, .25f, 4.5f));
+        } else if (look.equals("candles")) {
+            s.lamps.add(new Stage.Lamp(p.x, p.y + .7, p.z, 1.1f + .1f * (float) Math.sin(t * 9 + p.x), .72f, .34f, 5));
+        } else if (look.equals("brazier")) {
+            float f = .9f + .1f * (float) Math.sin(t * 13 + p.x) + .08f * (float) Math.sin(t * 7.3 + p.z);
+            s.lamps.add(new Stage.Lamp(p.x, p.y + 1.3, p.z, 2.2f * f, 1.15f * f, .42f * f, 9));
+            for (int i = 0; i < 5; i++) {
+                float k = (t * .9f + i * .2f + (float) (p.x * .37 % 1)) % 1, a = Math.min(1, k * 6) * (1 - k);
+                int turn = (int) (t * .9f + i * .2f + (float) (p.x * .37 % 1)) * 7 + i * 3;
+                s.motes.add(new Stage.Mote("flame", p.x + Math.sin(turn) * .2, p.y + .95 + k * .8, p.z + Math.cos(turn * 1.7) * .2, .42f * (1 - k * .6f), turn * 40, 1, .62f, .25f, a, 2));
+            }
         }
         p.actor.at(p.x, y, p.z, p.yaw);
         if (look.equals("item.ring")) {
@@ -312,6 +367,7 @@ public final class Folk implements Eyes.Prop {
             opened = true;
             if (Ours.TALE.step("road") == 1) Opening.begin();
         }
+        Mutter.tick(p, HERE);
         near = null;
         touch = null;
         boolean pressed = false;
@@ -328,7 +384,7 @@ public final class Folk implements Eyes.Prop {
             }
         }
         for (Piece o : THINGS) {
-            if (o.opened >= 0) continue;
+            if (o.opened >= 0 || o.thing.words.equals("-")) continue;
             boolean wide = o.thing.look.equals("none");
             double s = score(p, o.x, o.y, o.z, lx, lz, wide ? o.thing.id.startsWith("stones") ? 3.2 : 4.2 : 2.6) + .3;
             // Standing among the stones is enough; there is nothing to look at.
