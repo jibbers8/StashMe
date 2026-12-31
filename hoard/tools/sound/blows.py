@@ -208,10 +208,10 @@ def reckoned(r, i):
     """The blow itself. The heaviest thing in the game: four knocks inside a twentieth of a second, a drum the size of a barn at the low D, and a long dark hall."""
     s = 1.3
     sub = np.sin(2 * np.pi * np.cumsum(36.7 + 210 * np.exp(-t(s) / .032)) / SR) * decay(s, 1.15, .0008)
-    y = [(drive(sub, 3.2), 3, .002), (felt(sub), 1, .002), (knock(r, 2.4, 2200), 13), (knock(r, 1.8, 3800), 10, .011), (knock(r, 1.6, 5200), 8, .024), (knock(r, 1.4, 3000), 6, .043)]
+    y = [(knock(r, 2.4, 2200), 13), (knock(r, 1.8, 3800), 10, .011), (knock(r, 1.6, 5200), 8, .024), (knock(r, 1.4, 3000), 6, .043)]
     y += [(band(white(r, .3), 260, 1500) * decay(.3, .22, .001), 11), (wet(r, .3, 220, 1500, 420), 1, .02), (crunch(r, .4, 800, 5200, 260, 5), 6, .012)]
     y += [(blade(r, 33, (5, 24), 1.0, 1.4), -3, .004), (ring(1.6, [146.8, 293.7, 440, 587.3], [1.3, 1.1, .9, .7], [.7, .8, .7, .5], r, .002, .002), -4)]
-    return hall(pan(struck(drive(mix(*y) * .22, 1.5), 6, .07), 0), -13, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
+    return hall(pan(mix(struck(drive(mix(*y) * .22, 1.5), 7, .06), (drive(sub, 3.2), -9, .002), (felt(sub), -9, .002)), 0), -13, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
 
 
 @sound('kill', 4, -11, 'near')

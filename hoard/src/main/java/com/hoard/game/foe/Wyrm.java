@@ -1,5 +1,6 @@
 package com.hoard.game.foe;
 
+import com.hoard.engine.cast.Bulk;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Part;
 import com.hoard.engine.cast.Role;
@@ -38,9 +39,20 @@ abstract class Wyrm extends Mind {
     private Part[] parts;
     private Floor floor;
     int rest;
+    /** Blows since it last stopped to get its breath. */
+    private int tired;
     private int alone;
     private float waking;
     private final Map<String, Integer> again = new HashMap<String, Integer>();
+    /** Its solid mass, worked out here without a picture, and whether that is as of this tick. */
+    private Role self;
+    private float[][] bulk;
+    private int bulkAt = -1;
+    private final Motion motion = new Motion();
+    /** Ticks somebody has been in under it, and ticks left of springing back from that. */
+    private int crowded, springs;
+    /** To its right, blocks a second. */
+    double across;
     /** Seconds until it gives up on somebody who only stands outside and shoots. */
     private int outside;
 
@@ -151,6 +163,8 @@ abstract class Wyrm extends Mind {
         me.setPosition(me.homeX, me.homeY, me.homeZ);
         me.rotationYaw = me.homeYaw;
         me.mood = Motion.SLEEP;
+        crowded = springs = 0;
+        across = 0;
         Shots.clear();
     }
 
@@ -201,6 +215,7 @@ abstract class Wyrm extends Mind {
             return;
         }
         rest(m.act, m.rest);
+        tired++;
         rest = Math.max(rest, (int) (14 - act * 3 + r.nextInt(10)));
     }
 
@@ -311,6 +326,7 @@ abstract class Wyrm extends Mind {
         if (me.acting()) {
             if (waking > 0 && me.actTime > waking) me.safe = false;
             if (me.move == null) wants = 0;
+            across = 0;
             during(me.act.name, me.actTime);
             go();
             return;
@@ -329,8 +345,141 @@ abstract class Wyrm extends Mind {
         }
         double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
         outside = out > far - 1 && out < far + 6 ? outside + 1 : 0;
+        if (springs > 0) {
+            springs--;
+            me.turn(me.yawTo(target.posX, target.posZ), 220);
+            wants = springs > 2 ? -15 : -3;
+            going = Math.min(going, wants * .8);
+            across = 0;
+            go();
+            if (springs == 0) Foes.noise(me.worldObj, me.kind.voice + ".land", me.posX, me.posY, me.posZ, 1.4f, 1);
+            return;
+        }
+        // It does not have people under its belly. It is not a barn.
+        crowded = d < stands() - 3.6 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
+        if (crowded > 5 && getsClear()) {
+            crowded = 0;
+            go();
+            return;
+        }
+        across = 0;
+        if (tired >= 3 + act && rest > 0 && d < stands() + 5 && has("pant")) {
+            // Even they have to breathe. This is when to have been standing in the right place.
+            tired = 0;
+            rest = 6;
+            me.begin("pant");
+            go();
+            return;
+        }
         fight(d, side);
         go();
+    }
+
+    /** From its middle to whoever it is after. */
+    double dist() {
+        return target == null ? 99 : Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ));
+    }
+
+    /** How far in front of its middle it likes us: where it can see us, and we it. */
+    double stands() {
+        return 11;
+    }
+
+    /** Somebody is in too close. Either something comes down on them, or it goes back a length. */
+    boolean getsClear() {
+        double a = Math.toRadians(me.rotationYaw);
+        boolean room = floor.wide(me.posX + Math.sin(a) * 6, me.posZ - Math.cos(a) * 6) && floor.wide(me.posX + Math.sin(a) * 9, me.posZ - Math.cos(a) * 9);
+        String heavy = has("stomp") ? "stomp" : has("stamp") ? "stamp" : null;
+        if (heavy != null && ready(heavy) && (!room || r.nextInt(3) == 0)) {
+            does(heavy);
+            return true;
+        }
+        if (!room) return false;
+        springs = 9;
+        Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .7f);
+        return true;
+    }
+
+    // ---- how much room it takes up
+
+    /** x0 y0 z0 x1 y1 z1 of each solid piece of it as it is now, in its own space; null if nobody has said. */
+    float[][] bulk() {
+        if (self == null) {
+            // One of our own: it has scratch paper of its own, and the one that is drawn is using that.
+            Role said = Roles.of(me.kind.id);
+            self = said;
+            try {
+                java.lang.reflect.Constructor<?> c = said.getClass().getDeclaredConstructor();
+                c.setAccessible(true);
+                self = (Role) c.newInstance();
+            } catch (Exception e) {
+                com.hoard.game.Hoard.LOG.warn("no second " + me.kind.id + ": " + e);
+            }
+        }
+        if (!(self instanceof Bulk)) return null;
+        if (bulkAt == me.ticksExisted) return bulk;
+        bulkAt = me.ticksExisted;
+        motion.time = me.ticksExisted / 20f;
+        motion.act = me.act;
+        motion.actTime = me.actTime;
+        motion.dead = me.dying;
+        motion.broken = me.isBroken() ? 1 : 0;
+        motion.lookYaw = me.lookYaw;
+        motion.lookPitch = me.lookPitch;
+        motion.mood = me.mood;
+        motion.lost = me.lost;
+        motion.extra = me.extra;
+        return bulk = ((Bulk) self).bulk(motion, bulk);
+    }
+
+    /** How far somebody is from that piece of it, along the ground and up or down: 0 is touching. */
+    double from(String piece, Entity p) {
+        float[][] all = bulk();
+        if (all == null) return 99;
+        String[] names = ((Bulk) self).bulks();
+        double a = Math.toRadians(me.rotationYaw), dx = p.posX - me.posX, dz = p.posZ - me.posZ, x = -dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) - dz * Math.cos(a), y = p.posY - me.posY, best = 99;
+        for (int i = 0; i < names.length; i++) {
+            if (!names[i].startsWith(piece)) continue;
+            float[] b = all[i];
+            double ox = Math.max(0, Math.max(b[0] - x, x - b[3])), oz = Math.max(0, Math.max(b[2] - z, z - b[5])), oy = Math.max(0, Math.max(b[1] - y - 1.8, y - b[4]));
+            best = Math.min(best, Math.sqrt(ox * ox + oz * oz + oy * oy));
+        }
+        return best;
+    }
+
+    private boolean under(Entity p) {
+        float[][] all = bulk();
+        if (all == null || p.posY > me.posY + 4) return false;
+        String[] names = ((Bulk) self).bulks();
+        double a = Math.toRadians(me.rotationYaw), dx = p.posX - me.posX, dz = p.posZ - me.posZ, x = -dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) - dz * Math.cos(a);
+        for (int i = 0; i < names.length; i++) {
+            float[] b = all[i];
+            if ((names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches")) && x > b[0] - 1.3 && x < b[3] + 1.3 && z > b[2] - 1.3 && z < b[5] + 1.3) return true;
+        }
+        return false;
+    }
+
+    @Override
+    boolean touches(EntityPlayer p) {
+        if (me.act == null) return false;
+        String n = me.act.name;
+        if (n.equals("bite") || n.equals("gore")) return from("head", p) < .8;
+        if (n.equals("clawL") || n.equals("clawR")) return from("forefoot" + n.substring(4), p) < 1.5;
+        if (n.equals("stomp") || n.equals("stamp") || n.equals("hammer")) return from("forefoot", p) < 1.9;
+        return false;
+    }
+
+    /** While it draws back it also finds the distance it wants to strike from, so that it is its head that arrives and not its chest. */
+    void measures(double d, double best) {
+        wants = me.actTime < me.act.strike ? MathHelper.clamp_double((d - best) * 2.6, -7, 6.5) : 0;
+    }
+
+    /** All of it goes forward this many blocks with the blow, and back again after. */
+    void throwsItself(float t, double blocks) {
+        float s = me.act.strike;
+        if (t > s - .22 && t <= s + .03) going = wants = blocks * 4;
+        else if (t > me.act.spent + .5) wants = -blocks * 1.2;
+        else wants = 0;
     }
 
     /** Its eyes follow whoever it is after. */
@@ -359,8 +508,10 @@ abstract class Wyrm extends Mind {
             circleFor = 40 + r.nextInt(60);
             circling = r.nextBoolean() ? 1 : -1;
         }
-        me.turn(me.yawTo(target.posX, target.posZ) + (d < to && d > from ? 35 * circling : 0), 95);
-        wants = d > to ? speed * 2 : d < from - 1 ? -speed : speed;
+        // Always with its face to us. It goes round us sideways, as anything does that is thinking about it.
+        me.turn(me.yawTo(target.posX, target.posZ), 130);
+        wants = d > to ? speed * 2 : d < from ? -speed * 2.2 : 0;
+        across = d < to + 2 ? speed * circling : 0;
         return true;
     }
 
@@ -454,6 +605,11 @@ abstract class Wyrm extends Mind {
     void go() {
         going += MathHelper.clamp_double(wants - going, -1.4, .9);
         blocked = false;
+        if (Math.abs(across) > .05) {
+            double a = Math.toRadians(me.rotationYaw), nx = me.posX - Math.cos(a) * across / 20, nz = me.posZ - Math.sin(a) * across / 20, s = Math.signum(across) * 2.4;
+            if (floor.wide(nx - Math.cos(a) * s, nz - Math.sin(a) * s) && floor.open(nx, nz)) me.setPosition(nx, me.posY, nz);
+            else circling = -circling;
+        }
         if (Math.abs(going) > .05) {
             double a = Math.toRadians(me.rotationYaw), dx = -Math.sin(a) * going / 20, dz = Math.cos(a) * going / 20, ahead = Math.signum(going) * (Math.abs(going) > 7 ? 3.6 : 2.4);
             double nx = me.posX + dx, nz = me.posZ + dz;

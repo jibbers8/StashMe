@@ -36,6 +36,49 @@ final class Air {
             if (now >= hushed) alive(region, e, roofed);
         }
         for (Spot s : SPOTS) s.tick(region == null ? null : e, loud);
+        rush(region == null ? null : e);
+    }
+
+    private static Rush rush;
+    private static double lastX, lastY, lastZ;
+    private static float quick;
+
+    /** The air going past our own ears, by how fast we go through it: a gallop is a breath of it, a dive is nothing else. */
+    private static void rush(Entity e) {
+        double v = e == null ? 0 : Math.sqrt(e.getDistanceSq(lastX, lastY, lastZ)) * 20;
+        if (e != null) {
+            lastX = e.posX;
+            lastY = e.posY;
+            lastZ = e.posZ;
+        }
+        if (v > 90) v = 0; // carried there, not gone there
+        quick += ((float) Math.max(0, Math.min(1, (v - 11) / 27)) - quick) * .14f;
+        if (quick > .02f && (rush == null || rush.gone()) && Noises.known("near.wind")) Minecraft.getMinecraft().getSoundHandler().playSound(rush = new Rush());
+    }
+
+    private static final class Rush extends MovingSound {
+        private final int began = Client.ticks();
+        private int still;
+
+        Rush() {
+            super(new ResourceLocation(Hoard.ID, "near.wind"));
+            repeat = true;
+            repeatDelay = 0;
+            attenuationType = AttenuationType.NONE;
+            volume = .002f;
+        }
+
+        boolean gone() {
+            return donePlaying || Client.ticks() - began > 40 && !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(this);
+        }
+
+        @Override
+        public void update() {
+            volume = Math.max(.001f, quick * (1.25f - .25f * quick));
+            pitch = .7f + .55f * quick;
+            still = quick < .02f ? still + 1 : 0;
+            if (still > 60 || rush != this) donePlaying = true;
+        }
     }
 
     private static int gap(String region) {

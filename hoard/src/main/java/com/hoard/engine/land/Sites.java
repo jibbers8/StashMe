@@ -6,14 +6,14 @@ final class Sites {
     }
 
     /** Fine views: name, x, z, which way. Nothing tall grows in front of them. */
-    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 460, 676, 186}, {"sorrow", 899, 672, 188}, {"cold", 440, 264, 170}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 836, 400, 62}};
+    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 462, 657, 166}, {"sorrow", 899, 672, 188}, {"cold", 480, 208, 239}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 906, 462, 146}};
 
-    /** Whether something this high would stand in one of them. */
+    /** Whether something would stand in one of them that is this high and reaches as far to each side. */
     static boolean blocks(int x, int z, double tall) {
         if (Noise.far(x + .5 - 700, z + .5 - 470) < 4) return true;
         for (Object[] v : VIEWS) {
             double dx = x + .5 - (Integer) v[1], dz = z + .5 - (Integer) v[2], d = Noise.far(dx, dz), a = Math.toRadians((Integer) v[3]);
-            if (d < 7 && tall > 2 || d < 4) return true;
+            if (d < 7 && tall > 2 || d < 4 || d < tall) return true;
             if (tall > 2 && d < 34 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .74) return true;
         }
         return false;

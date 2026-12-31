@@ -2,6 +2,7 @@ package com.hoard.game.client.ui;
 
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.LookBoard;
 import com.hoard.engine.glass.TitleBoard;
 import com.hoard.engine.land.LandFile;
 import com.hoard.engine.land.Places;
@@ -29,8 +30,19 @@ public final class Title extends Show {
     private static com.hoard.rpg.story.Tale sky;
 
     public Title() {
-        super(new TitleBoard(Books.all(), new Acts()));
+        super(Choices.strange() ? both() : new TitleBoard(Books.all(), new Acts()));
         sky = null;
+    }
+
+    /** Before anything else, the first time. */
+    private static Board both() {
+        return new LookBoard("Rich", "Soft light, mist, water like glass.", "Classic", "Hard pixels and flat light, as it always was.", new LookBoard.Pick() {
+            @Override
+            public void pick(int side) {
+                Choices.first(side);
+                Minecraft.getMinecraft().displayGuiScreen(new Title());
+            }
+        });
     }
 
     /** For a page that belongs to the title, like the settings. */
@@ -103,7 +115,8 @@ public final class Title extends Show {
     protected void behind(float step) {
         List<Places.Place> l = sights();
         if (l.isEmpty()) return;
-        at += step;
+        // While the two are being compared the picture keeps nearly still.
+        at = board instanceof LookBoard ? EACH * .5f : at + step;
         if (at > EACH) {
             at = 0;
             which = (which + 1) % l.size();
@@ -111,7 +124,12 @@ public final class Title extends Show {
         Places.Place p = l.get(which % l.size());
         float t = at / EACH, dark = Math.max(0, Math.max(1 - at / FADE, 1 - (EACH - at) / FADE));
         if (l.size() == 1) dark = 0;
-        double side = Math.toRadians(p.yaw), along = (t - .5) * 7;
+        if (freeAt != p) {
+            freeAt = p;
+            freeLeft = free(p, -1);
+            freeRight = free(p, 1);
+        }
+        double side = Math.toRadians(p.yaw), along = freeLeft + (freeRight - freeLeft) * t;
         Stage s = STAGE;
         s.clear();
         s.width = mc.displayWidth;
@@ -127,12 +145,33 @@ public final class Title extends Show {
         s.dark = 0;
         if (sky == null) sky = Books.tale();
         com.hoard.game.client.tale.Sky.set(s, sky);
-        Choices.judge(step);
+        if (board instanceof TitleBoard) Choices.judge(step);
+        else Choices.settle(3);
         Glass.dress(s);
         Eyes.look(s);
         Window w = Window.GLASS.begin();
         if (dark > 0) w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));
         w.end();
+    }
+
+    private Places.Place freeAt;
+    private double freeLeft, freeRight;
+
+    /** How far one can slide that way from there, with nothing in one's face. */
+    private static double free(Places.Place p, int way) {
+        LandFile f = Hoard.land();
+        double a = Math.toRadians(p.yaw), cos = Math.cos(a), sin = Math.sin(a), far = 0;
+        for (double d = 0; d <= 4; d += .25) {
+            for (double side = -.6; side <= .61; side += .3) for (double ahead = -.3; ahead < 2.4; ahead += .45) {
+                double x = p.x + cos * (d * way + side) - sin * ahead, z = p.z + sin * (d * way + side) + cos * ahead, y = p.y + 1.9;
+                for (int up = 0; up < 2; up++) {
+                    Vox v = Vox.of(f.cell((int) Math.floor(x), (int) Math.floor(y + up * .9), (int) Math.floor(z)));
+                    if (v != Vox.AIR) return Math.max(0, far - .5) * way;
+                }
+            }
+            far = d;
+        }
+        return 3 * way;
     }
 
     private static double floor(double x, double z, double near) {
@@ -144,7 +183,7 @@ public final class Title extends Show {
 
     @Override
     public void close() {
-        if (board instanceof TitleBoard) return;
+        if (board instanceof TitleBoard || board instanceof LookBoard) return;
         mc.displayGuiScreen(new Title());
     }
 }

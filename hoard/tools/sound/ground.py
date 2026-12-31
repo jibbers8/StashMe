@@ -233,3 +233,20 @@ def _(r, i):
     sizz = high(white(r, .7), 5200, 1) * decay(.7, .5, .012)
     side = lambda x, p: pan(x, p)
     return hall(mix((side(blow, 0), 0), (side(deep, -.15), 3), (side(blade, .2), 2), (side(sizz, 0), -19, .01), (side(sparks, -.35), -9, .02), (side(np.roll(sparks, 700), .4), -11, .03), (side(hop, .1), -9, .19 + .01 * i)), -15, sec=1.3, bright=5200, early=.012, seed=4)
+
+
+@sound('cloth', 3, -21, 'both')
+def _(r, i):
+    """Up into the saddle, or down out of it: a cloak thrown over, leather taking the weight, a buckle."""
+    s = .45
+    c = band(white(r, s), 350, 3200, 1) * env((0, 0), (.07, 1), (.16, .35), (.24, .8), (s, 0)) ** 1.4 * (1 + .6 * wander(r, s, 45, -1, 1))
+    b = ring(.12, np.array([2100, 3350, 5200]) * r.uniform(.95, 1.05), [.05, .035, .02], [1, .7, .4], r, .0003)
+    return mix((c, 0), (creak(r, .3, r.uniform(210, 260), 40, 16), -9, .12), (thump(120, 58, .16, .02, 2.), -1, .2), (low(white(r, .1), 600) * decay(.1, .07, .003), 0, .2), (b, -17, .27))
+
+
+@sound('jump', 3, -15, 'both')
+def _(r, i):
+    """Something the weight of a cart-horse leaving the ground: the earth shoved away, harness, its breath knocked out through its nose, and air under it at once."""
+    s = .5
+    huff = band(white(r, .26), 260, 1500, 2) * env((0, 0), (.03, 1), (.26, 0)) ** 1.5
+    return mix((thump(125, 42, .26, .025, 2.6), 5), (crunch(r, .2, 300, 2600, 170, 4), 1), (creak(r, .22, 240, 50, 20), -9, .02), (huff, 1, .05), (whoosh(r, s, 260 * (.5 + np.linspace(0, 1, n(s))), np.sin(np.pi * np.linspace(0, 1, n(s)) ** .7) ** 1.6, .8), 1, .04))

@@ -247,7 +247,18 @@ public final class Foe {
         f.does("pounce", 17, 30, 6).at(2.6, 5.5).often(2, 6).lunge(4.6).track(260);
         f = add("boar", "Boar", Way.CHARGE, 62, 56, 3).body(1.1, 1.2, "boar", "flesh").pace(1.3, 8.6, 200, 8).worth(0, 7).fear(.1);
         f.does("gore", 22, 40, 11).at(0, 1.5).often(1, 0).lunge(1.2).track(60).steady(40).red();
+        f = add("goblin miner", "Goblin Miner", Way.SKIRMISH, 46, 34, 2).body(.75, 1.35, "goblin", "flesh").pace(1.5, 4.8, 420, 5).worth(6, 9).fear(.3);
+        f.does("pick", 21, 26, 4).at(0, 1.8).often(3, 0).lunge(.9);
+        f.does("swing", 15, 18, 5).at(0, 1.7).often(2, 0).lunge(.6);
+        f.does("erupt", 19, 34, 9).often(0, 9);
         // ---- the Sallows
+        f = add("leech hound", "Leech Hound", Way.PACK, 42, 26, 2).body(.95, 1.1, "wolf", "flesh").pace(1.6, 6.4, 420, 5).worth(0, 8).fear(.15);
+        f.does("latch", 15, 16, 1).at(0, 1.5).often(3, 0).lunge(1.6);
+        f.does("rear", 19, 32, 6).at(0, 1.9).often(1.4, 5).lunge(.9).track(160).steady(18);
+        f.does("spit", 11, 14, 2).at(4, 11).often(1.6, 6).track(300).shot("ooze");
+        f = add("will o wisps", "Will-o'-Wisps", Way.IMP, 34, 200, 0).body(.9, 1.7, "imp", "stone").pace(1.8, 5.2, 600, 7).worth(3, 8);
+        f.does("dart", 14, 10, 1).at(0, 3).often(3, 0).lunge(2.6).track(260);
+        f.does("flare", 21, 26, 6).at(0, 2.4).often(1.5, 7).red();
         f = add("bones", "Drowned Knight's Bones", Way.DUEL, 56, 44, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
         f.does("cut", 17, 20, 4).at(0, 2).often(3, 0).lunge(.9).then("lunge", .35);
         f.does("lunge", 22, 26, 6).at(1.6, 4.6).often(2, 4).lunge(3).track(140);
@@ -280,7 +291,19 @@ public final class Foe {
         f.does("punch", 31, 44, 11).at(0, 3).often(3, 0).lunge(1.4).track(100).steady(120).then("punch", .3);
         f.does("slam", 40, 60, 9).at(0, 3.6).often(2, 5).lunge(1).track(80).steady(200).red().ring(7);
         f.does("throw", 33, 50, 10).at(7, 26).often(3, 4).track(160).steady(120).shot("boulder");
+        f = add("ice wolf", "Hearth-Eater", Way.PACK, 46, 28, 2).body(1, 1.2, "wolf", "flesh").pace(1.8, 7.2, 460, 6).worth(0, 9).fear(.2);
+        f.does("bite", 17, 16, 2).at(0, 1.4).often(3, 0).lunge(1.2);
+        f.does("pounce", 21, 34, 7).at(2.6, 5.6).often(2, 6).lunge(4.8).track(260);
+        f.does("breath", 18, 24, 3).at(1, 3.4).often(1.8, 7).track(110).red();
+        f = add("hedge mage", "Hedge-Mage", Way.RANGED, 74, 34, 2).body(.7, 1.9, "human", "cloth").pace(1.4, 3.8, 360, 12).worth(18, 20).fear(.2);
+        f.sight = 30;
+        f.does("bolt", 17, 14, 2).at(3, 24).often(3, 1.8).track(420).shot("bolt");
+        f.does("fan", 14, 14, 3).at(2, 14).often(1.6, 6).track(260).shot("bolt");
         // ---- the Westering
+        f = add("sun cultist", "Sun-Cultist", Way.DUEL, 104, 62, 2).body(.8, 1.9, "human", "cloth").pace(1.4, 5, 340, 3.6).worth(10, 15).fear(.05);
+        f.does("thrust", 23, 26, 5).at(.6, 3.2).often(3, 0).lunge(1.6).track(200).steady(8).then("sweep", .45);
+        f.does("sweep", 20, 26, 8).at(0, 2.6).often(2, 0).lunge(.8).track(170).steady(8);
+        f.does("charge", 28, 44, 11).at(4, 9).often(2, 7).lunge(6).track(90).steady(60).red();
         f = add("gilded knight", "Gilded Knight", Way.DUEL, 150, 90, 3).body(.8, 1.95, "gilded", "armour").pace(1.4, 4.8, 320, 3.2).worth(14, 18);
         f.does("cut", 23, 26, 5).at(0, 2.2).often(3, 0).lunge(1.1).track(200).steady(16).then("backcut", .6);
         f.does("backcut", 21, 24, 5).at(0, 2.2).often(0, 0).lunge(.9).track(160).steady(16).then("thrust", .4);
@@ -326,5 +349,11 @@ public final class Foe {
         f.does("spit", 24, 40, 8).at(8, 40).often(1, 5).track(120).shot("own");
         f.does("vent", 45, 80, 16).at(0, 9).often(1, 12).track(0).shot("own").red();
         f.does("drum", 0, 0, 0).at(0, 60).often(1, 24).track(20).shot("own");
+        f = add("vesper", "Vesper, Who Keeps the Sun", Way.DRAGON, 5200, 400, 5).body(3.2, 4.4, "vesper", "armour").pace(10, 16, 160, 6).worth(900, 0).boss(5, 200);
+        f.does("bite", 32, 50, 14).at(0, 21).often(3, 3).track(0).shot("own");
+        f.does("breath", 14, 20, 4).at(0, 60).often(1, 9).track(0).shot("own").red();
+        f.does("gust", 12, 30, 22).at(0, 28).often(1, 8).track(0).shot("own").red();
+        f.does("flares", 20, 30, 6).at(0, 60).often(1, 8).track(0).shot("own");
+        f.does("shake", 0, 0, 0).at(0, 60).often(1, 11).track(0).shot("own").red();
     }
 }
