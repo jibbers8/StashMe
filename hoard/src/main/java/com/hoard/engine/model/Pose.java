@@ -11,6 +11,7 @@ public final class Pose {
     public final float[][] at;
     /** How brightly whatever shines by itself is shining: 1 as painted, 0 gone out. */
     public float shine = 1;
+    private final float[] spare = new float[16];
 
     public Pose(Model model) {
         this.model = model;

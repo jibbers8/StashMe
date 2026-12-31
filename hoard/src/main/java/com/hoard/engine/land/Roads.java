@@ -45,10 +45,12 @@ public final class Roads {
     public final byte[] deck = new byte[N * N];
 
     private final Terrain t;
-    private final float[] walk = new float[N * N];
+    private final float[] walk = new float[N * N], near = new float[N * N];
+    private final int[] which = new int[N * N];
 
     private Roads(Terrain t) {
         this.t = t;
+        Arrays.fill(near, 1e9f);
     }
 
     static Roads last;
@@ -103,7 +105,7 @@ public final class Roads {
         List<double[]> fine = new ArrayList<double[]>();
         for (int i = 0; i + 1 < way.size(); i++) {
             double[] a = way.get(i), b = way.get(i + 1);
-            int s = Math.max(1, (int) Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+            int s = Math.max(1, (int) Math.ceil(Noise.far(b[0] - a[0], b[1] - a[1])));
             for (int k = 0; k < s; k++) fine.add(new double[]{a[0] + (b[0] - a[0]) * k / s, a[1] + (b[1] - a[1]) * k / s});
         }
         fine.add(way.get(way.size() - 1));
@@ -171,23 +173,28 @@ public final class Roads {
     /** Presses a road into the ground, and the ground on both sides towards it. */
     private void dig(byte sort, double half, double[] s) {
         int far = 14, n = s.length / 3;
-        java.util.HashMap<Integer, float[]> near = new java.util.HashMap<Integer, float[]>();
+        int x0 = N, z0 = N, x1 = 0, z1 = 0;
         for (int i = 0; i < n; i++) {
-            int cx = (int) s[i * 3], cz = (int) s[i * 3 + 2];
-            for (int z = Math.max(0, cz - far); z <= Math.min(N - 1, cz + far); z++)
-                for (int x = Math.max(0, cx - far); x <= Math.min(N - 1, cx + far); x++) {
-                    float d = (float) Math.hypot(x + .5 - s[i * 3], z + .5 - s[i * 3 + 2]);
-                    float[] was = near.get(Terrain.at(x, z));
-                    if (was == null) near.put(Terrain.at(x, z), new float[]{d, i});
-                    else if (d < was[0]) {
-                        was[0] = d;
-                        was[1] = i;
-                    }
+            int cx = (int) s[i * 3], cz = (int) s[i * 3 + 2], ax = Math.max(0, cx - far), az = Math.max(0, cz - far), bx = Math.min(N - 1, cx + far), bz = Math.min(N - 1, cz + far);
+            x0 = Math.min(x0, ax);
+            z0 = Math.min(z0, az);
+            x1 = Math.max(x1, bx);
+            z1 = Math.max(z1, bz);
+            for (int z = az; z <= bz; z++)
+                for (int x = ax; x <= bx; x++) {
+                    int c = Terrain.at(x, z);
+                    float ex = (float) (x + .5 - s[i * 3]), ez = (float) (z + .5 - s[i * 3 + 2]), d = ex * ex + ez * ez;
+                    if (near[c] <= d) continue;
+                    near[c] = d;
+                    which[c] = i;
                 }
         }
-        for (java.util.Map.Entry<Integer, float[]> e : near.entrySet()) {
-            int c = e.getKey(), x = c % N, z = c / N, i = (int) e.getValue()[1];
-            double edge = sort == PLANKS || sort == BRIDGE ? 0 : (Noise.value(x / 5.0, z / 5.0, 112) - .5) * 1.6, d = e.getValue()[0] - half - edge;
+        for (int c = Terrain.at(x0, z0); c <= Terrain.at(x1, z1); c++) {
+            if (near[c] > 1e8f) continue;
+            float away = (float) Math.sqrt(near[c]);
+            near[c] = 1e9f;
+            int x = c % N, z = c / N, i = which[c];
+            double edge = sort == PLANKS || sort == BRIDGE ? 0 : (Noise.value(x / 5.0, z / 5.0, 112) - .5) * 1.6, d = away - half - edge;
             float y = (float) s[i * 3 + 1], h = t.high[c];
             boolean water = t.wet[c] != 0;
             if (d < 0) {
@@ -264,7 +271,7 @@ public final class Roads {
                     if (base + price < cost[b] - 1e-4f) {
                         cost[b] = base + price;
                         back[b] = a;
-                        heap.push(b, cost[b] + .5f * (float) Math.hypot(nx - tx, nz - tz));
+                        heap.push(b, cost[b] + .5f * (float) Noise.far(nx - tx, nz - tz));
                     }
                 }
         }

@@ -1,23 +1,340 @@
 package com.hoard.game.fight;
 
+import com.hoard.game.Deeds;
 import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Armour;
+import com.hoard.rpg.Charm;
+import com.hoard.rpg.Family;
+import com.hoard.rpg.Move;
+import com.hoard.rpg.Skill;
+import com.hoard.rpg.Weapon;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
 
-/** Where every blow in the game is settled, on the server. (A stand-in: STEEL owns it.) */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Where every blow in the game is settled, on the server. Our own hands say what they touched ("blow"); what that costs whoever was
+ * touched is worked out here, and so is what theirs cost us.
+ */
 public final class Combat {
+    /** With "Both at Once", the second spell somebody is carrying. */
+    private static final Map<Integer, Blow.Prime> SECOND = new HashMap<Integer, Blow.Prime>();
+
     private Combat() {
     }
 
-    /** Somebody of ours strikes a foe. */
-    public static Blow.Outcome strike(EntityFoe to, Blow b) {
-        return to.take(b);
+    public static boolean isDodging(EntityPlayerMP p) {
+        Fighter f = Fighter.of(p);
+        return f.dodging() || f.dying >= 0;
     }
+
+    public static boolean isGuarding(EntityPlayerMP p) {
+        return Fighter.of(p).guard;
+    }
+
+    public static int weight(EntityFoe e) {
+        return e.kind.weight;
+    }
+
+    public static boolean boss(EntityFoe e) {
+        return e.boss();
+    }
+
+    // ---- what our weapon touched
+
+    /** One blow of the weapon in our hand, as the client says it fell. */
+    static Blow.Outcome touched(Fighter f, EntityFoe to, Move m, NBTTagCompound t) {
+        Weapon w = f.kit.weapon();
+        float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = m.harm * w.at(f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
+        Blow b = new Blow(f.p, harm, poise, m.shove);
+        b.at = vec(t, "a");
+        b.way = vec(t, "w");
+        b.part = t.getString("part");
+        b.by = m.id;
+        b.melee = true;
+        b.heavy = m.heavy;
+        boolean weak = b.part.toLowerCase(java.util.Locale.ROOT).contains("head") || t.getBoolean("weak");
+        if (weak && !m.family.melee()) b.critical = true;
+        if (to.isBroken() && m.heavy || t.getBoolean("crit")) b.critical = true;
+        if (++f.blows % 7 == 0 && f.kit.wears(Charm.DICE)) b.critical = true;
+        if (f.magpie) {
+            f.magpie = false;
+            if (f.kit.wears(Charm.MAGPIE)) b.critical = true;
+        }
+        if (f.kit.knows(Skill.DEEPER)) {
+            if (f.now - f.fresh > 50) f.streak = 0;
+            b.harm *= 1 + .08f * Math.min(8, f.streak++);
+            f.fresh = f.now;
+        }
+        if (f.swapped && f.kit.wears(Charm.WHETSTONE)) {
+            b.heavy = true;
+            b.poise = Math.max(b.poise, 30);
+            b.harm *= 1.5f;
+        }
+        f.swapped = false;
+        if (f.now < f.tasteUntil && f.taste != Blow.Prime.NONE) {
+            b.prime = f.taste;
+            f.taste = Blow.Prime.NONE;
+        }
+        if (f.kit.wears(Armour.DROWNED) && f.now < f.soakedUntil && !f.p.isInWater()) {
+            b.prime = Blow.Prime.CHILLED;
+            f.soakedUntil = 0;
+        }
+        if (t.hasKey("prime")) b.prime = Blow.Prime.values()[t.getByte("prime") & 3];
+        if (b.critical) b.harm *= 1.6f;
+        Blow.Outcome o = strike(to, b);
+        if (o == Blow.Outcome.MISSED) return o;
+        float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
+        if (m.id.equals("staff.beam")) focus = .9f;
+        if (m.id.equals("great.whirl")) focus = 6;
+        f.fill((m.heavy ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
+        if (f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
+            float back = Math.min(f.owed, b.harm * .45f);
+            f.owed -= back;
+            f.heal(back);
+        }
+        if (o == Blow.Outcome.KILLED) f.magpie = true;
+        f.vigour();
+        return o;
+    }
+
+    /** The end of a finisher. */
+    static void reckon(Fighter f, EntityFoe to, Vec3 at, Vec3 way) {
+        Weapon w = f.kit.weapon();
+        int weight = weight(to);
+        float harm = weight <= 2 ? to.getMaxHealth() * 4 : to.getMaxHealth() * (boss(to) ? .07f : .16f) + 40 * w.at(f.kit.level());
+        Blow b = new Blow(f.p, harm, 0, 12);
+        b.at = at;
+        b.way = way;
+        b.melee = b.heavy = b.critical = b.reckoning = true;
+        b.by = "reckoning";
+        Blow.Outcome o = strike(to, b);
+        f.heal(20);
+        f.fill(25);
+        if (f.kit.knows(Skill.FORAGER) && ++f.foraged % 3 == 0 && f.kit.flasks < f.kit.flasksMost) {
+            f.kit.flasks++;
+            f.kit.changed();
+        }
+        if (f.kit.knows(Skill.RECKONER)) around(f, to.posX, to.posY + 1, to.posZ, 9, "reckoner", 0, 40, 3, to);
+        if (o == Blow.Outcome.KILLED) f.magpie = true;
+        Deeds.tell(f.p, Deeds.RECKONED, to.getName());
+        f.vigour();
+    }
+
+    // ---- anybody of ours strikes a foe
+
+    /** Somebody of ours strikes a foe: us, our dragon, or a spell. The blow says how hard; what is primed goes off here. */
+    public static Blow.Outcome strike(EntityFoe to, Blow b) {
+        if (to.isDead || to.worldObj.isRemote) return Blow.Outcome.MISSED;
+        Fighter f = b.from instanceof EntityPlayerMP ? Fighter.of((EntityPlayerMP) b.from) : null;
+        if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
+        Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
+        if (had != Blow.Prime.NONE) {
+            to.prime(Blow.Prime.NONE, 0);
+            if (had == Blow.Prime.CHILLED) {
+                b.harm += b.heavy ? 34 : 14;
+                b.poise += b.heavy ? 60 : 30;
+            } else {
+                b.harm += 14;
+                b.poise += 24;
+            }
+        }
+        Vec3 at = b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ);
+        boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
+        Blow.Outcome o = to.take(b);
+        if (had != Blow.Prime.NONE) goOff(f, to, had, at, "dragon".equals(b.by));
+        if (other != null && other != had) goOff(f, to, other, at, true);
+        if (o == Blow.Outcome.KILLED && f != null) {
+            if (wasBurning && f.kit.wears(Charm.TALLOW)) {
+                tell(f, "tallow", at, to);
+                for (EntityFoe e : near(to.worldObj, at.xCoord, at.yCoord, at.zCoord, 4, to)) {
+                    hurtBy(f, e, "tallow", 12, 14, 5, at);
+                    prime(f, e, Blow.Prime.BURNING);
+                }
+            }
+        } else if (b.prime != Blow.Prime.NONE && o != Blow.Outcome.MISSED) prime(f, to, b.prime);
+        return o;
+    }
+
+    /** Leaves a spell on them, for the next blow to set off. */
+    public static void prime(Fighter f, EntityFoe to, Blow.Prime p) {
+        float seconds = f != null && f.kit.knows(Skill.LINGER) ? 14 : 7;
+        if (f != null && f.kit.knows(Skill.BOTH) && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
+        to.prime(p, seconds);
+        if (p == Blow.Prime.CHILLED) to.chill(.45f, 3.5f);
+    }
+
+    /** What was on them goes off. The one who struck has been shown it already, unless told. */
+    private static void goOff(Fighter f, EntityFoe on, Blow.Prime p, Vec3 at, boolean told) {
+        World w = on.worldObj;
+        if (told && f != null) tell(f, p.name().toLowerCase(java.util.Locale.ROOT), at, on);
+        List<EntityFoe> near = near(w, at.xCoord, at.yCoord, at.zCoord, p == Blow.Prime.CHARGED ? 8 : p == Blow.Prime.BURNING ? 3.6 : 3, on);
+        switch (p) {
+            case BURNING:
+                for (EntityFoe e : near) hurtBy(f, e, "erupt", 16, 26, 7, at);
+                break;
+            case CHILLED:
+                if (f != null && f.kit.wears(Charm.SALT)) for (EntityFoe e : near) {
+                    hurtBy(f, e, "shatter", 6, 10, 2, at);
+                    prime(f, e, Blow.Prime.CHILLED);
+                }
+                break;
+            default:
+                int n = 0;
+                for (EntityFoe e : near) if (n++ < 5) {
+                    hurtBy(f, e, "arc", 12, 16, 2, at);
+                    e.hold(.35f);
+                }
+        }
+        if (f == null) return;
+        if (f.kit.knows(Skill.THIEF)) f.fill(12);
+        if (f.kit.knows(Skill.LINGER) && !near.isEmpty() && near.get(0).prime() == Blow.Prime.NONE) prime(f, near.get(0), p);
+    }
+
+    private static void hurtBy(Fighter f, EntityFoe e, String by, float harm, float poise, float shove, Vec3 from) {
+        Blow b = new Blow(f == null ? null : f.p, harm, poise, shove);
+        b.by = by;
+        b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
+        b.way = new Vec3(e.posX - from.xCoord, .3, e.posZ - from.zCoord).normalize();
+        strike(e, b);
+    }
+
+    /** Everybody around a place is struck, away from it. */
+    static void around(Fighter f, double x, double y, double z, double reach, String by, float harm, float poise, float shove, EntityFoe but) {
+        for (EntityFoe e : near(f.p.worldObj, x, y, z, reach, but)) hurtBy(f, e, by, harm, poise, shove, new Vec3(x, y, z));
+    }
+
+    /** The nearest first. */
+    static List<EntityFoe> near(World w, final double x, final double y, final double z, double reach, EntityFoe but) {
+        List<EntityFoe> l = new ArrayList<EntityFoe>();
+        for (Entity e : w.loadedEntityList)
+            if (e instanceof EntityFoe && e != but && !e.isDead && e.getDistanceSq(x, y - e.height / 2, z) < (reach + e.width / 2) * (reach + e.width / 2)) l.add((EntityFoe) e);
+        l.sort((a, b) -> Double.compare(a.getDistanceSq(x, y, z), b.getDistanceSq(x, y, z)));
+        return l;
+    }
+
+    private static void tell(Fighter f, String what, Vec3 at, Entity on) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("what", what);
+        t.setInteger("on", on == null ? -1 : on.getEntityId());
+        put(t, "a", at);
+        Wire.to(f.p, "off", t);
+    }
+
+    // ---- a foe strikes us
 
     /** A foe strikes us. Dodging, guarding and parrying are settled here, and whoever struck finds out how it went. */
     public static Blow.Outcome strike(EntityPlayerMP to, Blow b) {
-        to.hurtResistantTime = 0;
-        to.attackEntityFrom(net.minecraft.util.DamageSource.generic, b.harm / 5);
+        if (!HoardWorld.is(to.worldObj) || to.capabilities.isCreativeMode) return Blow.Outcome.MISSED;
+        Fighter f = Fighter.of(to);
+        if (f.dying >= 0) return Blow.Outcome.MISSED;
+        Vec3 way = b.way != null ? b.way : b.from != null ? new Vec3(to.posX - b.from.posX, 0, to.posZ - b.from.posZ).normalize() : new Vec3(0, 0, 0);
+        NBTTagCompound t = new NBTTagCompound();
+        put(t, "w", way);
+        if (b.at != null) put(t, "a", b.at);
+        t.setInteger("by", b.from == null ? -1 : b.from.getEntityId());
+        t.setBoolean("heavy", b.heavy || b.harm >= 28);
+        t.setString("with", b.by);
+        if (f.dodging()) {
+            // The later the better: a dodge that began just before the blow.
+            boolean last = f.now >= f.safeUntil && f.now - f.dodgeSince <= 4;
+            t.setString("how", last ? "last" : "dodged");
+            if (last) {
+                f.fill(f.kit.knows(Skill.NOTTHERE) ? 30 : 10);
+                if (f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;
+            }
+            Wire.to(to, "struck", t);
+            return Blow.Outcome.DODGED;
+        }
+        double yaw = Math.toRadians(to.rotationYaw), front = Math.sin(yaw) * way.xCoord - Math.cos(yaw) * way.zCoord;
+        int up = f.now - f.guardSince;
+        if (f.guard && f.now > f.winded && front > .15 && !b.unstoppable) {
+            Family family = f.kit.weapon().family;
+            boolean perfect = up <= Fighter.PERFECT;
+            if (perfect || family == Family.SWORD && up <= Fighter.PARRY) {
+                b.critical = perfect;
+                f.parried = f.now;
+                f.fill(perfect ? 20 : 10);
+                f.stamina = Math.min(100, f.stamina + 15);
+                if (perfect && f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;
+                if (perfect && f.kit.wears(Charm.HOURGLASS)) for (EntityFoe e : near(to.worldObj, to.posX, to.posY + 1, to.posZ, 14, null)) e.hold(1.1f);
+                t.setString("how", perfect ? "perfect" : "parried");
+                Wire.to(to, "struck", t);
+                Deeds.tell(to, Deeds.PARRIED, b.from == null ? "" : b.from.getName());
+                // What the Gatekeeper sends on through the ground.
+                if (perfect && f.kit.weapon().is("gatekeeper")) {
+                    tell(f, "gate", new Vec3(to.posX, to.posY, to.posZ), to);
+                    Vec3 look = to.getLookVec();
+                    for (EntityFoe e : near(to.worldObj, to.posX + look.xCoord * 4, to.posY + 1, to.posZ + look.zCoord * 4, 5, null)) {
+                        hurtBy(f, e, "gate", 8, 45, 9, new Vec3(to.posX, to.posY, to.posZ));
+                        e.throwUp(5);
+                    }
+                }
+                f.vigour();
+                return Blow.Outcome.PARRIED;
+            }
+            float costs = b.poise * (family == Family.SWORD ? 1.05f : 1.6f);
+            if (f.kit.wears(Armour.PLATE) && b.poise <= 14) costs = 0;
+            if (f.kit.wears(Charm.THIMBLE)) {
+                f.fill(b.poise);
+                costs *= .3f;
+            }
+            f.stamina -= costs;
+            f.lastDodge = f.now;
+            if (f.stamina > 0) {
+                float through = family == Family.SWORD ? 0 : b.harm * .25f;
+                if (through > 0) f.p.setHealth(Math.max(1, f.p.getHealth() - through));
+                t.setString("how", "guarded");
+                Wire.to(to, "struck", t);
+                f.vigour();
+                return Blow.Outcome.GUARDED;
+            }
+            f.stamina = 0;
+            f.winded = f.now + 26;
+            f.guard = false;
+            b.harm *= .5f;
+            t.setBoolean("open", true);
+        }
+        if (f.now < f.mercyUntil) return Blow.Outcome.MISSED;
+        float harm = b.harm * (1 - f.kit.armour().keeps);
+        f.mercyUntil = f.now + (f.kit.wears(Armour.QUILT) ? Fighter.MERCY + 4 : Fighter.MERCY);
+        f.streak = 0;
+        f.owed = Math.min(60, (f.now < f.owedUntil ? f.owed : 0) + harm * .6f);
+        f.owedUntil = f.now + 70;
+        to.setHealth(Math.max(0, to.getHealth() - harm));
+        t.setString("how", "hurt");
+        t.setFloat("harm", harm);
+        t.setFloat("shove", b.shove);
+        Wire.to(to, "struck", t);
+        f.vigour();
+        if (f.kit.wears(Armour.SLAG) && b.from instanceof EntityFoe && b.from.getDistanceToEntity(to) < 4.5) prime(f, (EntityFoe) b.from, Blow.Prime.BURNING);
+        if (to.getHealth() <= 0) {
+            f.fell(b.from);
+            return Blow.Outcome.KILLED;
+        }
+        if (to.getHealth() < 26 && f.kit.wears(Charm.CUCKOO)) Magic.cuckoo(f);
         return Blow.Outcome.HURT;
+    }
+
+    // ---- places in tags
+
+    static void put(NBTTagCompound t, String key, Vec3 v) {
+        t.setDouble(key + "x", v.xCoord);
+        t.setDouble(key + "y", v.yCoord);
+        t.setDouble(key + "z", v.zCoord);
+    }
+
+    static Vec3 vec(NBTTagCompound t, String key) {
+        return new Vec3(t.getDouble(key + "x"), t.getDouble(key + "y"), t.getDouble(key + "z"));
     }
 }

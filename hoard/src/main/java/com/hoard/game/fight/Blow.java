@@ -27,10 +27,10 @@ public final class Blow {
     public boolean heavy, critical, reckoning;
     /** Cannot be parried or guarded, only dodged. It is shown by a red glint as it starts. */
     public boolean unstoppable;
+    /** Which part of the body it touched, by the name of its bone, or "". */
+    public String part = "";
     /** What did it, for the sound and for whoever counts: "longsword", "cinder lance", "bite". */
     public String by = "";
-    /** The bone it landed on, if that is known: "head" is where it hurts. */
-    public String part = "";
 
     public Blow(Entity from, float harm, float poise, float shove) {
         this.from = from;

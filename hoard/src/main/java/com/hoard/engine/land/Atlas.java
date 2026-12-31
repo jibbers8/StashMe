@@ -15,7 +15,14 @@ public final class Atlas {
         Terrain t = new Terrain();
         System.out.println("shaped in " + (System.currentTimeMillis() - s) + " ms");
         ImageIO.write(draw(t), "png", new File(a[0]));
-        float[] want = {112, 80, 108};
+        if (a.length > 1) {
+            java.io.DataOutputStream o = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(a[1])));
+            for (int i = 0; i < Terrain.N * Terrain.N; i++) o.writeFloat(t.high[i]);
+            o.write(t.wet);
+            o.write(t.kind);
+            o.write(t.road);
+            o.close();
+        }
         for (int[] p : new int[][]{{500, 500}, {590, 545}, {700, 470}, {850, 380}, {905, 640}, {565, 165}, {440, 250}, {105, 520}, {70, 560}})
             System.out.println(p[0] + "," + p[1] + " stand at " + (t.top(p[0], p[1]) + 1) + " wet " + t.wet(p[0], p[1]));
         for (Roads.Bridge b : Roads.last.bridges) System.out.println("bridge " + b.x0 + "," + b.z0 + " " + b.x1 + "," + b.z1 + " y " + b.y);

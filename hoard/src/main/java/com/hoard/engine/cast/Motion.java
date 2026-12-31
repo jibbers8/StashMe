@@ -47,6 +47,7 @@ public final class Motion {
 
     /** What the body remembers between one moment and the next: where its feet are in their step, how its cloth is swinging. Its own business. */
     Object own;
+
     /** The parts that have been broken off it: a bit for each, in the order of {@link Role}'s own list of them. */
     public int lost;
     /** The ground round its feet, or null for flat. */

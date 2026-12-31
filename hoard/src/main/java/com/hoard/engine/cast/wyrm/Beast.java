@@ -34,6 +34,8 @@ abstract class Beast implements Role, Part.Has {
     protected final float[] base = new float[MANY];
     /** The head's ordinary place, in pixels, in the space of the whole, and where the neck leaves the chest. */
     protected float headX, headY, headZ;
+    /** How far its chin hangs below where the head is held, and how far ahead of that its nose is: so that neither goes into the ground. */
+    protected float chin = 3, nose = 8;
     private final float[] root = new float[3];
     private float neckLong;
 
@@ -151,13 +153,21 @@ abstract class Beast implements Role, Part.Has {
         p.clear();
         p.shine = Math.max(0, 1 + c[SHINE]);
         body(p, k);
-        if (neck.length > 0) head(p, k);
+        if (neck.length > 0) head(p, k, m);
         if (tail.length > 0) tail(p, k, m);
         feet(k, m);
         for (int i = 0; i < 4; i++) if (legs[i] != null) leg(p, k, m, i);
-        for (int i = 0; i < 2; i++) if (wings[i] != null) wing(p, k, wings[i], i);
+        for (int i = 0; i < 2; i++) if (wings[i] != null) wing(p, k, m, wings[i], i);
         finish(p, k, m);
         p.settle();
+        if (k.cues != null && !k.fresh) {
+            Track t = k.cues;
+            for (int i = 0; i < t.cueAt.length; i++) {
+                if (t.cueAt[i] <= k.cuesFrom || t.cueAt[i] > k.cuesTo) continue;
+                float[] at = p.at[model.get(t.cueBone[i]).index];
+                felt(m, t.cueWhat[i], at[12], at[13], at[14], t.cueHard[i]);
+            }
+        }
         k.fresh = false;
     }
 
@@ -262,15 +272,25 @@ abstract class Beast implements Role, Part.Has {
     }
 
     private void acting(Kept k, Motion m, float[] c) {
-        float pop = 0;
+        float pop = 0, before = k.actTime;
+        k.cues = null;
         if (m.dead >= 0) {
-            if (!k.dying) pop = .3f;
+            if (!k.dying) {
+                pop = .3f;
+                before = -1;
+            }
+            k.cues = dying;
+            k.cuesFrom = before;
+            k.cuesTo = k.actTime = m.dead;
             k.dying = true;
             k.act = null;
             if (dying != null) dying.add(m.dead, 1, c);
         } else {
             k.dying = false;
-            if (m.act != k.act || m.act != null && m.actTime < k.actTime - .05f) pop = .22f;
+            if (m.act != k.act || m.act != null && m.actTime < k.actTime - .05f) {
+                pop = .22f;
+                before = -1;
+            }
             if (m.mood != k.mood) pop = .45f;
             k.act = m.act;
             k.actTime = m.actTime;
@@ -278,6 +298,9 @@ abstract class Beast implements Role, Part.Has {
             if (m.act != null) {
                 Track t = tracks.get(m.act.name);
                 if (t != null) t.add(m.actTime, 1 - m.broken, c);
+                k.cues = t;
+                k.cuesFrom = before;
+                k.cuesTo = m.actTime;
             }
             if (m.broken > 0 && broken != null) broken.add(m.time, m.broken, c);
         }
@@ -351,7 +374,7 @@ abstract class Beast implements Role, Part.Has {
     }
 
     /** The head goes where it is wanted, and the neck is a curve of just its own length from the chest to the back of the skull. */
-    private void head(Pose p, Kept k) {
+    private void head(Pose p, Kept k, Motion m) {
         float[] c = k.c, body = p.at[chest.index], a = k.p, d = k.q, e = k.r, up = k.s, right = k.t, top = k.u;
         com.hoard.engine.M4.point(body, neck[0].x, neck[0].y, neck[0].z, a);
         float x = headX + c[HX] * g + a[0] - root[0], y = headY + c[HY] * g + a[1] - root[1], z = headZ + c[HZ] * g + a[2] - root[2];
@@ -367,6 +390,8 @@ abstract class Beast implements Role, Part.Has {
         Joint.about(top, 0, 1, 0, hw);
         Joint.about(top, e, -hr);
         float ex = e[0], ey = e[1], ez = e[2], tx = top[0], ty = top[1], tz = top[2];
+        float least = Math.max(under(m, x, z), under(m, x + ex * nose, z + ez * nose)) + chin * Math.abs(ty) + Math.max(0, -ey) * nose;
+        if (y < least) y = least;
         // Out of the chest ahead and up, and into the skull from behind and below.
         column(body, 2, -1, d);
         column(body, 0, 1, right);
@@ -530,7 +555,7 @@ abstract class Beast implements Role, Part.Has {
                     k.tail[j + 2] = want[2];
                     k.tailGoes[j] = k.tailGoes[j + 1] = k.tailGoes[j + 2] = 0;
                 } else {
-                    float w = tailQuick * (1.5f - .7f * i / n), stiff = w * w, loss = 2 * tailDamp * w;
+                    float w = (tailQuick + c[QUICK]) * (1.5f - .7f * i / n), stiff = w * w, loss = 2 * tailDamp * w;
                     for (int x = 0; x < 3; x++) {
                         k.tailGoes[j + x] += ((want[x] - k.tail[j + x]) * stiff - k.tailGoes[j + x] * loss) * h;
                         k.tail[j + x] += k.tailGoes[j + x] * h;
@@ -743,15 +768,27 @@ abstract class Beast implements Role, Part.Has {
         Joint.aim(p, l.toes, Joint.AHEAD, x, y, z, -sy * cp, sp, -cy * cp, sy * sp, cp, cy * sp, k.m);
     }
 
-    private void wing(Pose p, Kept k, Wing w, int i) {
+    private void wing(Pose p, Kept k, Motion m, Wing w, int i) {
+        // If the tips would go into the ground, the arm is held higher, until they do not.
+        float held = 0, long_ = w.a + w.b + w.c[0] + w.d[0];
+        for (int go = 0; go < 4; go++) {
+            float deep = wing(p, k, m, w, i, held, go == 0);
+            if (deep <= .2f || k.air > .6f) break;
+            held += Math.toDegrees(Math.atan2(deep, long_ * .7f));
+        }
+    }
+
+    /** Returns how far its lowest finger is under the ground. */
+    private float wing(Pose p, Kept k, Motion m, Wing w, int i, float held, boolean first) {
         float[] c = k.c, body = p.at[w.body.index], out = k.w[0], up = k.w[1], ahead = k.w[2], d = k.w[3], at = k.w[4];
         int s = i * WING;
-        float open = Math.max(0, Math.min(1.1f, c[OPEN + s])), lift = c[LIFT + s], shut = 1 - open;
+        float open = Math.max(0, Math.min(1.1f, c[OPEN + s])), lift = c[LIFT + s], shut = 1 - open, deep = 0;
         // The tips come after the arm: how fast it goes up or down bends them the other way.
-        float speed = k.fresh || k.dt <= 0 ? 0 : (lift - k.lift[i]) / k.dt;
+        float speed = k.fresh || k.dt <= 0 || !first ? 0 : (lift - k.lift[i]) / k.dt;
         k.lift[i] = lift;
+        lift += held;
         int steps = Math.max(1, (int) Math.ceil(k.dt * 100));
-        for (int q = 0; q < steps && !k.fresh; q++) {
+        for (int q = 0; q < steps && !k.fresh && first; q++) {
             float h = k.dt / steps;
             k.lagGoes[i] += ((Math.max(-60, Math.min(60, -speed * .16f)) - k.lag[i]) * 260 - k.lagGoes[i] * 20) * h;
             k.lag[i] += k.lagGoes[i] * h;
@@ -809,6 +846,8 @@ abstract class Beast implements Role, Part.Has {
             Joint.about(n, ahead, -by);
             plane(d, o, ahead, angle - 7 * open);
             Joint.aim(p, w.far[f], w.side > 0 ? Joint.RIGHT : Joint.LEFT, x, y, z, d[0], d[1], d[2], n[0], n[1], n[2], k.m);
+            float tx = x + d[0] * w.d[f], ty = y + d[1] * w.d[f], tz = z + d[2] * w.d[f];
+            deep = Math.max(deep, Math.max(under(m, tx, tz) - ty, under(m, x, z) - y) + 1);
             if (f == count - 1) {
                 mx = x;
                 my = y;
@@ -825,6 +864,7 @@ abstract class Beast implements Role, Part.Has {
         float sag = -lag / 60 * .25f * (w.c[count - 1] + w.d[count - 1]);
         slack(p, w.web, k, (mx + a[0]) / 2 * .8f + ex * .2f, (my + a[1]) / 2 * .8f + ey * .2f + sag * .5f, (mz + a[2]) / 2 * .8f + ez * .2f, w);
         slack(p, w.hem, k, (lx + b[0]) / 2 * .72f + ex * .28f, (ly + b[1]) / 2 * .72f + ey * .28f + sag, (lz + b[2]) / 2 * .72f + ez * .28f, w);
+        return deep;
     }
 
     private static void slack(Pose p, Model.Bone b, Kept k, float x, float y, float z, Wing w) {
