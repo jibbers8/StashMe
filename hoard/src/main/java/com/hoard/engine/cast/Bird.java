@@ -90,10 +90,14 @@ abstract class Bird extends Body {
         }
         move(p, hip, 0, -wave(t + .1) * 1.2 * work * air, 0);
         if (air > 0) for (int i = 0; i < limbs.size(); i++) {
-            // Legs folded away behind.
-            s.aim[i * 8 + 1] += 1.5f * air;
-            s.aim[i * 8 + 2] += 3 * air;
-            s.aim[i * 8 + 4] -= air;
+            // Legs folded away, straight out behind.
+            Limb l = limbs.get(i);
+            Model.Bone h = model.bones.get(hip), leg = model.bones.get(l.a);
+            int at = i * 8;
+            s.aim[at] = Ease.mix(s.aim[at], leg.x, air);
+            s.aim[at + 1] = Ease.mix(s.aim[at + 1], h.y + leg.y - .4f, air);
+            s.aim[at + 2] = Ease.mix(s.aim[at + 2], h.z + leg.z + (l.upper + l.lower) * .92f, air);
+            s.aim[at + 4] = Ease.mix(s.aim[at + 4], -1.35f, air);
         }
     }
 

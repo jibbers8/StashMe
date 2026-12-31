@@ -67,7 +67,10 @@ public abstract class Body implements Role {
     protected void ready() {
         model.done();
         still = new Pose(model);
-        for (Model.Bone b : model.bones) if (b.parent == null) hip = b.index;
+        for (Model.Bone b : model.bones) if (b.parent == null) {
+            hip = b.index;
+            break;
+        }
     }
 
     private final List<Integer> flames = new ArrayList<Integer>();
