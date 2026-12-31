@@ -95,6 +95,11 @@ public final class Title extends Show {
     }
 
     @Override
+    protected Stage stage() {
+        return STAGE;
+    }
+
+    @Override
     protected void behind(float step) {
         List<Places.Place> l = sights();
         if (l.isEmpty()) return;

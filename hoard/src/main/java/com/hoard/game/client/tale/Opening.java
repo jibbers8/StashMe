@@ -23,15 +23,21 @@ final class Opening implements Hold.Scene {
     @Override
     public void look(Stage s, float step) {
         t += step;
-        double yaw = Math.toRadians(s.yaw);
         float k = Math.max(0, Math.min(1, (t - DARK) / LOOK)), e = Camera.smooth(k);
+        // Sir Osric first; and then what there is instead of him.
+        com.hoard.engine.land.Places.Place knight = com.hoard.game.Hoard.places().one("kit knight");
+        if (knight != null) {
+            float to = (float) Math.toDegrees(Math.atan2(-(knight.x - s.x), knight.z - s.z));
+            s.yaw += net.minecraft.util.MathHelper.wrapAngleTo180_float(to - s.yaw) * (1 - Camera.smooth((k - .32f) / .6f)) * .85f;
+        }
+        double yaw = Math.toRadians(s.yaw);
         // On our back in the road, the sky first; then up, and the vale comes over the edge of the hill.
         double back = Camera.clear(s.x, s.y, s.z, s.x + Math.sin(yaw) * 2.4, s.y - .6, s.z - Math.cos(yaw) * 2.4);
         double away = Math.min(back, 2.2) * (1 - e);
         s.x += Math.sin(yaw) * away;
         s.z -= Math.cos(yaw) * away;
         s.y -= 1.12 * (1 - Camera.smooth((k - .3f) / .7f));
-        s.pitch += -38 * (1 - Camera.smooth(k / .8f));
+        s.pitch += -24 * (1 - Camera.smooth(k / .45f)) + 9 * (float) Math.sin(Math.min(1, k / .7f) * Math.PI);
         s.roll += 13 * (1 - e) + (float) Math.sin(k * Math.PI * 3) * 1.4f * (1 - k);
         s.fov += 8 * (1 - e);
         // Eyes: open a crack, shut again, open.

@@ -49,8 +49,11 @@ public class SettingsBoard extends Board {
 
     /** Whether the way the world looks is what is being chosen, so that it can be shown both ways at once. */
     public boolean comparing() {
-        return on != null && on.startsWith("look/");
+        return peek > .02f;
     }
+
+    /** How far the leaf has got out of the way of the picture, and how long the choice has been looked at. */
+    private float peek, looked;
 
     private float left;
 
@@ -59,7 +62,10 @@ public class SettingsBoard extends Board {
         int pw = Math.min(w - 16, 330), ph = Math.min(h - 16, 218), x = (w - pw) / 2, y = (h - ph) / 2;
         left = x;
         float in = 1 - (float) Math.pow(1 - Math.min(1, time * 5), 3);
-        c.push(0, 10 * (1 - in), in);
+        boolean look = on != null && on.startsWith("look/") && group < groups.size();
+        looked = look ? looked + step : 0;
+        peek += ((looked > .3f ? 1 : 0) - peek) * Math.min(1, step * 9);
+        c.push(0, 10 * (1 - in), in * (1 - peek));
         c.pic(Sheets.vellum(pw, ph, 11), x, y);
         int tx = x + 14;
         for (int i = 0; i < tabs(); i++) {
@@ -81,6 +87,21 @@ public class SettingsBoard extends Board {
         c.pic(Sheets.wax(ow, 20, 5), x + pw - ow - 10, y + ph - 27, hot ? -1 : 0xFFE0D4D4);
         Letters.QUILL.draw(c, out, x + pw - ow + 2, y + ph - 23, hot ? 0xFFFFF3DC : 0xFFF0D8BC);
         c.pop();
+        if (comparing()) {
+            // Only the row itself stays, and the same place twice over: as it is on one side, as it could be on the other.
+            c.push(0, 0, peek);
+            c.fill(w / 2 - 1, 0, 1, h, 0xFF17111A);
+            c.fill(w / 2, 0, 1, h, Inks.PALE);
+            Option o = null;
+            for (Option q : groups.get(group).options) if (q.id.equals("look")) o = q;
+            if (o != null) {
+                Letters.QUILL.rimmed(c, o.names[0], w / 2 - 12 - Letters.QUILL.width(o.names[0]), 12, Math.round(o.get()) == 0 ? Inks.FLAME : Inks.PALE);
+                Letters.QUILL.rimmed(c, o.names[1], w / 2 + 12, 12, Math.round(o.get()) == 1 ? Inks.FLAME : Inks.PALE);
+                c.pic(Sheets.vellum(pw, 30, 12), x, rowAt - 10);
+                row(o, x + 14, rowAt, pw - 28, 22, true);
+            }
+            c.pop();
+        }
     }
 
     private void turn(int k) {
@@ -95,44 +116,49 @@ public class SettingsBoard extends Board {
         String says = "";
         int each = Math.min(22, ph / Math.max(1, l.size()));
         for (final Option o : l) {
-            int cw = 150, cx = x + pw - cw;
-            boolean any = on != null && on.startsWith(o.id + "/");
-            if (any) {
-                c.fill(x - 4, y - 3, pw + 8, each - 3, 0x28A07F54);
-                says = o.says;
-            }
-            Letters.PLAIN.draw(c, o.label, x, y + 3, any ? Inks.INK : Inks.INK_SOFT);
-            if (o.names != null) {
-                int now = Math.round(o.get()), bw = (cw - 2 * (o.names.length - 1)) / o.names.length;
-                for (int i = 0; i < o.names.length; i++) {
-                    final int k = i;
-                    int bx = cx + i * (bw + 2);
-                    boolean hot = spot(o.id + "/" + i, bx, y - 2, bw, 16, () -> {
-                        o.set(k);
-                        host.noise("ui.click", .6f, 1);
-                    });
-                    c.fill(bx, y - 1, bw, 13, i == now ? Inks.INK : hot ? 0x50836A54 : 0x24836A54);
-                    if (i == now) c.fill(bx, y + 11, bw, 1, Inks.WAX);
-                    if (hot && i != now) c.fill(bx, y + 11, bw, 1, Inks.INK_SOFT);
-                    Letters.PLAIN.middle(c, o.names[i], bx + bw / 2, y + 2, i == now ? Inks.VELLUM_LIGHT : Inks.INK_SOFT);
-                }
-            } else {
-                final int sx = cx, sw = cw - 30;
-                boolean hot = spot(o.id + "/s", sx - 3, y - 2, sw + 6, 16, () -> {
-                    dragging = o.id;
-                    slide(o, sx, sw);
-                });
-                if (o.id.equals(dragging)) slide(o, sx, sw);
-                float v = o.get();
-                c.fill(sx, y + 5, sw, 3, Inks.INK);
-                c.fill(sx + 1, y + 6, (sw - 2) * v, 1, Inks.WAX_LIGHT);
-                int k = sx + Math.round((sw - 7) * v);
-                c.pic(Sheets.wax(9, 11, 3), k - 1, y + 1, hot || o.id.equals(dragging) ? -1 : 0xFFDCCCCC);
-                Letters.PLAIN.draw(c, o.shown(), cx + cw - Letters.PLAIN.width(o.shown()), y + 3, Inks.INK_SOFT);
-            }
+            if (on != null && on.startsWith(o.id + "/")) says = o.says;
+            if (o.id.equals("look")) rowAt = y;
+            row(o, x, y, pw, each, false);
             y += each;
         }
         return says;
+    }
+
+    private int rowAt;
+
+    private void row(final Option o, int x, int y, int pw, int each, boolean only) {
+        int cw = 150, cx = x + pw - cw;
+        boolean any = on != null && on.startsWith(o.id + "/");
+        if (any && !only) c.fill(x - 4, y - 3, pw + 8, each - 3, 0x28A07F54);
+        Letters.PLAIN.draw(c, o.label, x, y + 3, any ? Inks.INK : Inks.INK_SOFT);
+        if (o.names != null) {
+            int now = Math.round(o.get()), bw = (cw - 2 * (o.names.length - 1)) / o.names.length;
+            for (int i = 0; i < o.names.length; i++) {
+                final int k = i;
+                int bx = cx + i * (bw + 2);
+                boolean hot = spot(o.id + "/" + i, bx, y - 2, bw, 16, () -> {
+                    o.set(k);
+                    host.noise("ui.click", .6f, 1);
+                });
+                c.fill(bx, y - 1, bw, 13, i == now ? Inks.INK : hot ? 0x50836A54 : 0x24836A54);
+                if (i == now) c.fill(bx, y + 11, bw, 1, Inks.WAX);
+                if (hot && i != now) c.fill(bx, y + 11, bw, 1, Inks.INK_SOFT);
+                Letters.PLAIN.middle(c, o.names[i], bx + bw / 2, y + 2, i == now ? Inks.VELLUM_LIGHT : Inks.INK_SOFT);
+            }
+        } else {
+            final int sx = cx, sw = cw - 30;
+            boolean hot = spot(o.id + "/s", sx - 3, y - 2, sw + 6, 16, () -> {
+                dragging = o.id;
+                slide(o, sx, sw);
+            });
+            if (o.id.equals(dragging)) slide(o, sx, sw);
+            float v = o.get();
+            c.fill(sx, y + 5, sw, 3, Inks.INK);
+            c.fill(sx + 1, y + 6, (sw - 2) * v, 1, Inks.WAX_LIGHT);
+            int k = sx + Math.round((sw - 7) * v);
+            c.pic(Sheets.wax(9, 11, 3), k - 1, y + 1, hot || o.id.equals(dragging) ? -1 : 0xFFDCCCCC);
+            Letters.PLAIN.draw(c, o.shown(), cx + cw - Letters.PLAIN.width(o.shown()), y + 3, Inks.INK_SOFT);
+        }
     }
 
     private void slide(Option o, int sx, int sw) {
