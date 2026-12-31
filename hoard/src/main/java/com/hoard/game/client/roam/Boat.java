@@ -80,7 +80,7 @@ final class Boat extends Aside {
         if (!in) return;
         sat += dt;
         double r = Math.toRadians(boat.yaw), px = boat.x + Math.sin(r) * .5, pz = boat.z - Math.cos(r) * .5;
-        p.setPosition(px, boat.y + .32 + Math.sin(sat * 1.1) * .03, pz);
+        p.setPosition(px, boat.y + .4 + Math.sin(sat * 1.1) * .03, pz);
         p.motionX = p.motionY = p.motionZ = 0;
         p.fallDistance = 0;
         if (p.movementInput.sneak && sat > 1 || beat == 0 && sat > 2) out(p);

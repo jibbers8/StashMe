@@ -60,11 +60,11 @@ final class Supper extends Aside {
             Body b = cast.get(i);
             b.actor.gone = Math.max(0, Math.min(1, 1.3f - here * 1.6f + i * .04f));
             // You can see the wall through them, if you are rude enough to look.
-            if (here > .5f) b.actor.gone = Math.max(b.actor.gone, .3f);
+            if (here > .5f) b.actor.gone = Math.max(b.actor.gone, .42f);
             b.watches = i == 4 || sat && t < 8;
-            b.actor.flash = .3f;
-            b.actor.flashRed = .55f;
-            b.actor.flashGreen = .85f;
+            b.actor.flash = .09f;
+            b.actor.flashRed = .35f;
+            b.actor.flashGreen = .7f;
             b.actor.flashBlue = 1;
             if (here > .9f && !b.busy() && Math.random() < dt * .12) b.act(i % 3 == 0 ? "laugh" : "nod");
         }

@@ -762,9 +762,9 @@ final class Notes {
                     double r = Math.toRadians(SUN);
                     ax = -Math.cos(r);
                     az = -Math.sin(r);
-                    bx = x - Math.sin(r) * 74 - ax * 62;
-                    bz = z + Math.cos(r) * 74 - az * 62;
-                    by = y + 27;
+                    bx = x - Math.sin(r) * 48 - ax * 42;
+                    bz = z + Math.cos(r) * 48 - az * 42;
+                    by = y + 19;
                     for (int i = 0; i < 7; i++) {
                         Body b = new Body(Roles.has("goose") ? "goose" : "crow", bx, by, bz, 0);
                         b.actor.scale = 1.5f;
@@ -777,7 +777,7 @@ final class Notes {
                     int i = 0;
                     for (Body b : cast) {
                         int row = (i + 1) / 2, side = i % 2 == 0 ? 1 : -1;
-                        double go = t * 6.2 - row * 1.9, out = side * row * 1.5 + Math.sin(t * .7 + i) * .3;
+                        double go = t * 6.6 - row * 1.8, out = side * row * 1.5 + Math.sin(t * .7 + i) * .3;
                         double nx = bx + ax * go - az * out, nz = bz + az * go + ax * out, ny = by + Math.sin(t * .5 + i * .8) * .5;
                         if (age <= dt * 1.5) {
                             b.x = nx;
@@ -787,7 +787,7 @@ final class Notes {
                         i++;
                     }
                     if (when(5, dt)) Noises.at("life.geese", p.posX + (bx - p.posX) * .3, p.posY + 10, p.posZ + (bz - p.posZ) * .3, 1.4f, 1);
-                    if (t > 26) cast.clear();
+                    if (t > 24) cast.clear();
                 }
             },
             new Note("swallows", Note.AIR, FIELDS + " " + TOWNS + " sallows", 0, 60, "swallow") {

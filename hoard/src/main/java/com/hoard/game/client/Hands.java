@@ -208,6 +208,13 @@ public final class Hands {
         }
         arms.fill(s.hands, w, Mine.KIT.armour, right, left);
         if (w.is("candlewright")) burn(s, f);
+        if (family == Family.STAFF) {
+            // What glows at the head of a staff lights the grass and the faces near it, a little more when it is at work.
+            int c = Flights.colour(w);
+            float k = (f.move != null || f.drawing ? .75f : .45f) * (1 + .06f * (float) Math.sin(breath * 2.3)) / 255;
+            double[] at = Fight.turn(s, arms.tip[0] * wide(s), arms.tip[1] * wide(s), arms.tip[2], new double[3]);
+            s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], (c >> 16 & 255) * k, (c >> 8 & 255) * k, (c & 255) * k, 6));
+        }
         if (f.move != null && swing != null && cuts(w, f.move)) {
             for (int i = 0; i < 2; i++) slash.draw(s, w, f.move, swing, i, f.t, (float) wide(s), arms.flame);
             if (f.stuck <= 0) scatter(s, w, f.move, f.t);
