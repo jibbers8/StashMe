@@ -68,8 +68,8 @@ public final class Fights {
         Wire.onServer("snuff", (p, t) -> {
             net.minecraft.util.Vec3 at = Combat.vec(t, "a");
             Fighter f = Fighter.of(p);
-            if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 7, null)) e.pull(at);
-            else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 4.5, "snuffer", 26 * f.kit.weapon().at(f.kit.level()), 45, 11, null);
+            if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 5, null)) e.pull(at);
+            else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 3.4, "snuffer", com.hoard.rpg.Moves.of("snuffer.1").harm * f.kit.weapon().at(f.kit.level()), 45, 11, null);
         });
         Wire.onServer("dodge", (p, t) -> Fighter.of(p).dodged());
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));

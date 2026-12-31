@@ -23,7 +23,7 @@ final class Soil {
     /** How far down it has to be solid so that nobody can see under it, whatever is cut into it. */
     private int floor(int x, int z, int top) {
         int low = top;
-        for (int dz = -3; dz <= 3; dz += 3) for (int dx = -3; dx <= 3; dx += 3) low = Math.min(low, t.top(x + dx, z + dz));
+        for (int dz = -6; dz <= 6; dz += 3) for (int dx = -6; dx <= 6; dx += 3) low = Math.min(low, t.top(x + dx, z + dz));
         low -= 7;
         if (Noise.far(x - 500, z - 500) < 60) low = Math.min(low, 66);
         if (x > 500 && x < 632 && z > 60 && z < 178) low = Math.min(low, 140);
@@ -62,7 +62,7 @@ final class Soil {
         return false;
     }
 
-    private Vox rock(int x, int y, int z, int kind, int top) {
+    Vox rock(int x, int y, int z, int kind, int top) {
         double d = x - 500, e = z - 500;
         if (d * d + e * e < 64 * 64) return Vox.CLIFF;
         switch (kind) {

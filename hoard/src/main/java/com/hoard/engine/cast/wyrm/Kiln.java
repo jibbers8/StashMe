@@ -428,9 +428,9 @@ public final class Kiln extends Beast {
         Litter.arrow(legs[1].upper, v(8, 0, -3), v(1, .7, -.2), 7, 0xB23A34);
         Litter.arrow(neck[2], v(6, 7, -2), v(.4, 1, .1), 6, 0xD8D2C0);
         Litter.arrow(hips, v(11, 6, 6), v(1, .7, .5), 7, 0xD8D2C0);
-        // A kettle. Somebody has to use the heat.
+        // His door had a lock on it once.
         Litter.chain(chest, -8.6, 9.4, -24.4, 2, 0, IRON);
-        Litter.bell(chest, -8.6, 5, -26.4, 5, IRON);
+        Litter.lock(chest, -8.6, 4.6, -26.4, 6, IRON);
         Paint drop = plain(glow(FIRE, 210));
         leak(jaw, -4, -7, -23, drop);
         leak(jaw, 5, -7, -20, drop);

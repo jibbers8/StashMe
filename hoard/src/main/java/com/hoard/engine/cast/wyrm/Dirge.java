@@ -317,9 +317,9 @@ public final class Dirge extends Beast {
             for (int i = 0; i < 4; i++) Litter.plate(fore, Paint.NORTH, s * (7 + i * 6), .5 + i % 2, -3, 6, 5, 1, 12, i * 5 - 8, slab(i * 3 + 1));
             fore.box(s * 21 - 3, -9, -3.4, 7, 9, 1, tatters(HIDE, 90 + s)).box(s * 13 - 2, -3, -3.6, 3, 6, 7, tatters(WEED, 94 + s));
         }
-        // The bell that was to ring if he moved, on a collar, as for a cat. It rang.
+        // They put a collar on him, and locked it, and dropped the key in the sea. He went after the key.
         neck[1].box(-5, -5, -5, 10, 10, 2, near((f, x, y, z, u, v, w, h) -> f == Paint.UP || v == 0 ? CHAIN[3] : (u + v) % 3 == 0 ? CHAIN[4] : CHAIN[1], WORN, CHAIN));
-        Litter.bell(neck[1], 0, -6, -4, 6, BRONZE);
+        Litter.lock(neck[1], 0, -5.6, -4, 7, BRONZE);
         Litter.chain(chest, -9.5, -2, -21, 5, .3, CHAIN);
         Litter.chain(chest, 10.5, -1, -8, 4, -.2, CHAIN);
         Litter.chain(neck[5], 3, -2, -3, 3, .2, CHAIN);

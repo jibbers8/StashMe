@@ -24,6 +24,13 @@ public final class Hands {
     public boolean free;
     /** Nothing in the left hand though there might be: the shield is out there somewhere. */
     public boolean thrown;
+    /** The same for the right one. */
+    public boolean gone;
+    /** How big the flame on Candlewright is, 1 as it was made; how hard the whips are pulled out straight, 0 to 1. */
+    public float flame = 1;
+    /** How hard either whip is pulled, the right one first. */
+    public final float[] taut = new float[2];
+    private final Whip rightWhip = new Whip(1), leftWhip = new Whip(-1);
     /** The off hand has a flask in it. The bow keeps its own hand, and drinks with the other. */
     public boolean flask;
     /** A shield stays on the arm of a hand that is busy with something else. */
@@ -44,7 +51,13 @@ public final class Hands {
                 if (!free) along(left, right, -BELOW);
                 break;
             case KNIVES:
-                rig.held(out, 0, mine, right, Rig.SIZE);
+                if (w.is("briar")) {
+                    lash(out, 0, mine, right, rightWhip);
+                    rig.arm(out, Sleeves.of(armour, 1), right, 1);
+                    if (!flask && !free) lash(out, 1, mine, left, leftWhip);
+                    break;
+                }
+                if (!gone) rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
                 if (!flask && !thrown) rig.held(out, 1, Arsenal.of(w.id + ".off"), left, Rig.SIZE);
                 break;
@@ -65,9 +78,27 @@ public final class Hands {
                 bow(out, mine, armour, right, left);
                 return;
             default:
-                rig.held(out, 0, mine, right, Rig.SIZE);
+                if (w.is("candlewright")) {
+                    Pose p = rig.posed(0, mine);
+                    // It never stands still.
+                    double lick = Math.sin(time * 23) * .06 + Math.sin(time * 37) * .04;
+                    p.grow("flame", (.8 + .2 * flame) * (1 - lick), flame * (1 + lick), 1).turn("flame", 0, 0, Math.sin(time * 9) * 3);
+                    rig.held(out, p, right, Rig.SIZE);
+                } else rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
-                if (!thrown) {
+                if (w.is("gatekeeper") && !free) {
+                    // The other hand flat against the back of it.
+                    float[] y = right.along(), x = right.edge(), z = Rig.cross(x, y);
+                    left.set(right);
+                    for (int i = 0; i < 3; i++) {
+                        float to = -.25f * x[i] - .10f * y[i] + .12f * z[i];
+                        if (i == 0) left.x += to;
+                        else if (i == 1) left.y += to;
+                        else left.z += to;
+                    }
+                    left.open = 1;
+                }
+                if (!thrown && w.shield()) {
                     strap.set(left);
                     if (free) {
                         strap.x -= .13f;
@@ -81,6 +112,64 @@ public final class Hands {
                 }
         }
         rig.arm(out, Sleeves.of(armour, -1), left, -1);
+    }
+
+    /** A whip: every length of it lies the way the hand pointed a moment before the length before it did, and hangs when nobody pulls. */
+    private static final class Whip {
+        static final int MANY = 13;
+        final int side;
+        final float[] az = new float[40], el = new float[40], when = new float[40];
+        final Pose[] poses = new Pose[MANY];
+        int next, had;
+
+        Whip(int side) {
+            this.side = side;
+        }
+
+        float[] ago(float time, float t) {
+            for (int i = 1; i <= had; i++) {
+                int j = (next - i + 40) % 40;
+                if (when[j] <= time - t || i == had) {
+                    int l = (j + 1) % 40;
+                    if (i == 1 || when[l] <= when[j]) return new float[]{az[j], el[j]};
+                    float k = Math.max(0, Math.min(1, (time - t - when[j]) / (when[l] - when[j])));
+                    return new float[]{az[j] + (az[l] - az[j]) * k, el[j] + (el[l] - el[j]) * k};
+                }
+            }
+            return new float[]{0, 0};
+        }
+    }
+
+    private void lash(List<Stage.Actor> out, int slot, Model mine, Hand h, Whip w) {
+        Pose p = rig.posed(slot, mine);
+        p.grow("coil0", 0, 0, 0);
+        rig.held(out, p, h, Rig.SIZE);
+        if (w.had > 0 && time < w.when[(w.next + 39) % 40]) w.had = 0;
+        w.az[w.next] = h.az;
+        w.el[w.next] = h.el;
+        w.when[w.next] = time;
+        w.next = (w.next + 1) % 40;
+        w.had = Math.min(40, w.had + 1);
+        float[] y = h.along();
+        two.set(h);
+        two.x += y[0] * 5 / 16f * Rig.SIZE;
+        two.y += y[1] * 5 / 16f * Rig.SIZE;
+        two.z += y[2] * 5 / 16f * Rig.SIZE;
+        for (int i = 0; i < Whip.MANY; i++) {
+            float[] was = w.ago(time, (i + 1) * .0065f);
+            float loose = 1 - taut[w.side > 0 ? 0 : 1], sag = Math.min(1, (i + 1) / 3.5f) * loose, k = i / (float) Whip.MANY;
+            two.az = was[0] + loose * w.side * (float) (18 + 14 * Math.sin(time * 1.7 + i * .5));
+            two.el = was[1] + (-84 - was[1]) * sag + (1 - loose) * -6 * k + loose * (float) Math.sin(time * 2.3 - i * .7) * 5;
+            two.roll = i * 40;
+            Model m = Arsenal.of(i == Whip.MANY - 1 ? "thong.end" : "thong");
+            if (w.poses[i] == null) w.poses[i] = new Pose(m);
+            float size = Rig.SIZE * (1.25f - .35f * k);
+            rig.held(out, w.poses[i].clear(), two, size);
+            y = two.along();
+            two.x += y[0] * 7 / 16f * size;
+            two.y += y[1] * 7 / 16f * size;
+            two.z += y[2] * 7 / 16f * size;
+        }
     }
 
     /** Where a mark is, once what it is on has been put in a hand. */

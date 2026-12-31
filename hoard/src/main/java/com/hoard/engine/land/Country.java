@@ -53,11 +53,14 @@ public final class Country {
         roads = Roads.last;
         flow = terrain.flow;
         long s = System.nanoTime();
-        new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
+        Soil soil = new Soil(terrain, v, roads);
+        soil.lay(x0, z0, x1, z1);
         s = Terrain.took("soil", s);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
         s = Terrain.took("everything built", s);
+        new Cliffs(this, soil).weather(x0, z0, x1, z1);
+        s = Terrain.took("cliffs", s);
         banks(x0, z0, x1, z1);
         Stones stones = new Stones(this);
         stones.lay(x0, z0, x1, z1);

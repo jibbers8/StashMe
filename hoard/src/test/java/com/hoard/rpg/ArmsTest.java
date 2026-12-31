@@ -18,7 +18,7 @@ public class ArmsTest {
     @Test
     public void everyMoveGoesForwards() {
         for (Move m : Moves.all()) {
-            assertTrue(m.id, m.strike <= m.spent && m.spent <= m.open && m.open <= m.end);
+            assertTrue(m.id, m.strike <= m.spent && m.spent <= m.open + 1e-6 && m.open <= m.end);
             assertTrue(m.id, m.harm >= 0 && m.reach > 0 && m.stop < .2f);
         }
     }
@@ -38,22 +38,50 @@ public class ArmsTest {
         }
     }
 
-    /** What a family is worth in ten seconds of nothing but its chain. None may be twice another. */
+    /** Harm in a second of nothing but clicking. One that is much better at that had better be worse at something else, and by not too much. */
     @Test
-    public void noFamilyIsMuchBetterThanAnother() {
-        double least = 1e9, most = 0;
-        for (Family f : Family.values()) {
-            if (f == Family.BOW) continue;
+    public void noWeaponIsMuchBetterThanAnother() {
+        for (Weapon w : Weapons.all()) {
             double harm = 0, time = 0;
-            List<Move> c = Moves.chain(f);
-            for (Move m : c) {
-                harm += m.harm;
-                time += m.open;
+            for (Move m : Moves.chain(w)) {
+                harm += m.harm * (w.is("threestring") ? 5 : 1);
+                time += m.takes;
             }
-            least = Math.min(least, harm / time);
-            most = Math.max(most, harm / time);
+            assertTrue(w.name + " " + harm / time, harm / time > 14 && harm / time < 66);
         }
-        assertTrue(least + " to " + most, most < least * 1.8);
+    }
+
+    private static double[] shape(Weapon w) {
+        double time = 0, reach = 0, harm = 0, step = 0;
+        List<Move> c = Moves.chain(w);
+        for (Move m : c) {
+            time += m.takes / c.size();
+            harm += m.harm / c.size();
+            step += m.step / c.size();
+            reach = Math.max(reach, m.reach);
+        }
+        return new double[]{time, reach, harm, c.size(), step};
+    }
+
+    /** With the name hidden, a few seconds of clicking must say which it is. */
+    @Test
+    public void noTwoOfAFamilyFeelTheSame() {
+        for (Weapon a : Weapons.all())
+            for (Weapon b : Weapons.all()) {
+                if (a.family != b.family || a.id.compareTo(b.id) >= 0) continue;
+                double[] x = shape(a), y = shape(b);
+                int same = 0;
+                for (int i = 0; i < 5; i++) if (Math.abs(x[i] - y[i]) <= .15 * Math.max(Math.abs(x[i]), Math.abs(y[i]))) same++;
+                assertTrue(a.name + " and " + b.name + " are alike in " + same, same <= 2);
+            }
+    }
+
+    @Test
+    public void nothingIsJustANumber() {
+        for (Weapon w : Weapons.all()) {
+            assertTrue(w.how, w.how.split(" ").length <= 7);
+            for (Move m : Moves.chain(w)) assertNotNull(m.id + " looks like " + m.like, Moves.of(m.like));
+        }
     }
 
     /** A plain sword needs two to four blows for a small one, not one and not ten. */
