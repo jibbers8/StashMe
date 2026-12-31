@@ -3,10 +3,27 @@
 uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
-uniform vec4 uFlash;
+uniform vec4 uFlash, uStruck;
 uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
+#ifndef DEPTH
+float grit(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+// Which of two lands of a soft random map this pixel of it is in.
+float side(vec3 p) {
+    p = (p + .5) / vec3(5.3, 4.1, 5.3);
+    vec3 i = floor(p), f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mix(mix(grit(i), grit(i + vec3(1, 0, 0)), f.x), mix(grit(i + vec3(0, 1, 0)), grit(i + vec3(1, 1, 0)), f.x), f.y);
+    float b = mix(mix(grit(i + vec3(0, 0, 1)), grit(i + vec3(1, 0, 1)), f.x), mix(grit(i + vec3(0, 1, 1)), grit(i + vec3(1, 1, 1)), f.x), f.y);
+    return step(.5, mix(a, b, f.z));
+}
+// Where the two meet: a line one pixel wide that wanders over a body as a crack does, with gaps in it.
+float crack(vec3 q) {
+    float s = side(q), t = abs(s - side(q + vec3(1, 0, 0))) + abs(s - side(q + vec3(0, 1, 0))) + abs(s - side(q + vec3(0, 0, 1)));
+    return min(t, 1.0) * step(grit(floor(q / 4.0) + 7.0), .72);
+}
+#endif
 void main() {
     vec4 c = texture2D(uPicture, vPicture);
     if (c.a < .003) discard;
@@ -46,9 +63,14 @@ void main() {
     // The cracks in something that is broken.
     if (c.a < .006) col = mix(col, vec3(1.9, .82, .13), uSeam);
     float edge = 1.0 - abs(dot(n, dir));
-    // Somebody open to a finisher: a band of light runs up him, a few pixels high, and a little of it stays on his edges. uRim says where it is.
-    float band = step(fract(uRim - floor(vOwn.y + .01) / 30.0), .1);
-    col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * (uRim > 0.0 ? max(band, .5 * pow(edge, 5.0)) : 1.0));
+    if (uFlash.a > 0.0) {
+        float much = 1.0;
+        // Somebody open to a finisher is cracked all over, a pixel wide, and it glows out of him.
+        if (uRim > 0.0) much = max(crack(q) * uRim, .35 * pow(edge, 5.0));
+        // A blow lights up what is round it, with a ragged edge, and a thin line along the outside of the rest.
+        else if (uStruck.w > 0.0) much = max(step(length(vAt - uStruck.xyz) + grit(q) * uStruck.w * .5, uStruck.w), .8 * pow(edge, 4.0));
+        col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * much);
+    }
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;
 #endif

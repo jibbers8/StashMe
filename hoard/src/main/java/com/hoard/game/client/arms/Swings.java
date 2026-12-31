@@ -59,6 +59,17 @@ public final class Swings {
         return v;
     }
 
+    /** Has the right hand do no more than swing out of the way there while the left one works. */
+    static void other(String id, double x, double y, double z, double az, double el, double roll) {
+        Move m = Moves.of(id);
+        Swing s = BY.get(id);
+        double[] r = at(0, rest(Weapons.of(m.weapon), true)), e = r.clone();
+        e[0] = m.end;
+        double[][] rows = {r, k(m.spent, x, y, z, az, el, roll), e};
+        ROWS.get(id)[0] = rows;
+        BY.put(id, new Swing(new Track(rows), s.left, s.yaw, s.pitch, s.roll).lead(s.lead));
+    }
+
     static double[] at(double t, Hand h) {
         return new double[]{t, h.x, h.y, h.z, h.az, h.el, h.roll, h.open};
     }

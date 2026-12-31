@@ -52,7 +52,7 @@ final class Band {
     static Band of(EntityFoe f) {
         if (f.band != null) return f.band;
         for (EntityFoe o : Foes.all())
-            if (o != f && o.band != null && o.getDistanceSqToEntity(f) < 24 * 24 && o.kind.voice.equals(f.kind.voice)) {
+            if (o != f && o.band != null && o.getDistanceSqToEntity(f) < 24 * 24 && o.kind.voice.equals(f.kind.voice) && java.util.Objects.equals(o.side, f.side)) {
                 o.band.join(f);
                 return f.band;
             }
@@ -115,7 +115,7 @@ final class Band {
         for (EntityFoe f : all) if (f.aware) fighting++;
         places();
         // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
-        int most = fighting >= 3 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 4 : 8 - nerve;
+        int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 3 : 5 - nerve;
         if (close < most && sinceMelee >= gap) give(false);
         if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= 26 - nerve * 3) give(true);
         asking.clear();

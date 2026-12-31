@@ -276,20 +276,153 @@ public abstract class Biped extends Body {
         if (jaw >= 0) turn(p, jaw, -16 * k, 0, 0);
     }
 
-    /** Knees go, then over on its back; it lies where it falls. */
-    protected void fall(Pose p, Motion m, State s, float t) {
-        float buckle = Ease.soft(t / .22f), over = Ease.in((t - .1f) / .42f), rest = t > .52f ? (float) (Math.exp(-(t - .52f) * 9) * Math.abs(Math.sin((t - .52f) * 16))) : 0;
-        float tall = model.get("hip").y, leg = limbs.get(footR).upper + limbs.get(footR).lower, side = (m.seed & 1) == 0 ? 1 : -1;
-        move(p, hip, side * 2 * over, -(tall - 3) * Math.max(buckle * .45f, over) + rest * 2, leg * .45f * over);
-        turn(p, hip, (80 - rest * 7) * over - 8 * buckle * (1 - over), side * 14 * over, side * 6 * over);
-        turn(p, chest, -14 * buckle * (1 - over) + 5 * over, 0, 0);
-        turn(p, head, 16 * over - 20 * buckle * (1 - over), side * 24 * over, 0);
-        foot(s, footR, 1.6f * over, rest * 1.5f, -leg * .5f * over, 58 * over);
-        foot(s, footL, -1.8f * over, 0, -leg * .22f * over, 24 * over);
+    /** Small ones go down quicker than big ones, as anything that falls does. */
+    private float quick() {
+        return Math.max(.5f, Math.min(1.25f, (float) Math.sqrt(12 / model.get("hip").y)));
+    }
+
+    /** At which moment, for somebody of our own size. */
+    private static float down(int how) {
+        return how == Motion.THROWN ? .55f : how == Motion.FOLDED ? .78f : how == Motion.SPUN ? .64f : how == Motion.CUT_DOWN ? .56f : how == Motion.TRIPPED ? .3f : .95f;
+    }
+
+    @Override
+    public float lands(int how) {
+        return down(how) / quick();
+    }
+
+    private static float bump(float t, float a, float b, float c) {
+        return Ease.over(t, a, b) * (1 - Ease.over(t, b, c));
+    }
+
+    /**
+     * Six ways to go, by what killed it. In all of them the part that was struck leads, and the head and the hands come after; then nobody is
+     * holding it up any more. Where the body goes over the ground is for whoever draws it; here it is only how it goes down.
+     */
+    protected void fall(Pose p, Motion m, State s, float time) {
+        float t = time * quick(), land = down(m.fell), since = t - land;
+        float tall = model.get("hip").y, up = limbs.get(footR).upper, low = limbs.get(footR).lower, leg = up + low, side = (m.seed & 1) == 0 ? 1 : -1;
         float[] a = held(handR), b = held(handL);
-        aim(s, handR, new float[]{a[0] + leg * .55f, a[1] + leg * .55f, 2.6f}, over, -70, 0, 90);
-        aim(s, handL, new float[]{b[0] - leg * .45f, b[1] + leg * .15f, 2.6f}, over, 40, 0, -90);
-        if (jaw >= 0) turn(p, jaw, -20 * over, 0, 0);
+        float out = Math.max(3, Math.abs(model.get("armR").x)), high = model.get("armR").y, arm = limbs.get(handR).upper + limbs.get(handR).lower;
+        s.bounce = since < 0 ? 0 : (float) (Math.exp(-since * 9) * Math.abs(Math.sin(since * 15)));
+        for (int i = 0; i < 2; i++) s.slack[i == 0 ? handR : handL] = 1;
+        switch (m.fell) {
+            case Motion.THROWN: {
+                // Its middle goes and the rest is left behind, reaching for where it was.
+                float hit = Ease.soft(t / .06f), go = Ease.out(t / .42f), d = -m.fellTo, whip = Ease.over(t, .12f, .4f);
+                s.flat = Ease.soft((since + .03f) / .08f);
+                turn(p, hip, d * (86 * go + 12 * Ease.clamp(t / land)) * (d < 0 ? .93f : .95f), side * 16 * go * (1 - s.flat), side * 12 * go * (1 - s.flat));
+                turn(p, chest, d * (-40 * hit + 34 * whip), side * -8 * hit, 0);
+                turn(p, head, d * (-36 * hit + 60 * whip * (1 - s.flat * .8f)), side * 10 * whip, 0);
+                move(p, hip, 0, -(tall - 3) * s.flat, d * 2.5f * hit);
+                reach(s, handR, out + 2 + 3 * whip, high + 1 + 3 * whip, -d * arm * .8f * (1 - whip * .5f), hit, 0, d > 0 ? 10 : -120, 40);
+                reach(s, handL, -out - 1 - 4 * whip, high - 2 + 4 * whip, -d * arm * .7f * (1 - whip * .7f), hit, 0, d > 0 ? 10 : -120, -40);
+                float kick = d * .62f * (1 - .7f * whip);
+                slack(s, footR, hit, 1.5, -leg * (.78 + .14 * whip), -leg * kick, 20 * d);
+                slack(s, footL, hit, -2, -leg * (.62 + .3 * whip), -leg * (kick + .14 * (1 - whip)), 30 * d);
+                break;
+            }
+            case Motion.FOLDED: {
+                // Shut like a knife over whatever went in, both hands on it; a step back; then the knees, and over on one side.
+                float hit = Ease.soft(t / .07f), knees = Ease.over(t, .3f, .52f), over = Ease.in((t - .46f) / .32f), back = Ease.over(t, .1f, .24f);
+                s.flat = Ease.soft((since + .1f) / .1f);
+                float held = hit * (1 - over * .35f);
+                turn(p, hip, -16 * hit * (1 - over) - 6 * over, side * 14 * over, -side * 86 * over);
+                turn(p, chest, -44 * held + 5 * bump(t, .1f, .2f, .34f), side * 8 * hit, side * 5 * over);
+                turn(p, head, -34 * Ease.over(t, .05f, .16f) + 12 * bump(t, .22f, .34f, .5f) + 14 * over, 0, -side * 14 * over);
+                move(p, hip, side * tall * .5f * over, -1.5f * hit - (tall - up * .62f - 2) * knees * (1 - over) - (tall - 3) * over, 4 * hit);
+                reach(s, handR, 1.4f, 1.6f, -belly() - 2.2f, hit, 62, 0, 0);
+                reach(s, handL, -1.2f, 3, -belly() - 2.6f, hit * (1 - over * .5f), -62, 0, 0);
+                s.slack[handR] = s.slack[handL] = over;
+                // It gives ground, one foot and then the other.
+                foot(s, footR, 1.2f * hit, 2.4f * bump(t, .06f, .15f, .24f), 6.5f * back, 10 * knees);
+                foot(s, footL, -1 * hit, 0, 1.5f * hit + low * .5f * knees, -34 * knees);
+                slack(s, footR, over, .6, -leg * .6, -leg * (side > 0 ? .62 : .4), 25);
+                slack(s, footL, over, -.6, -leg * .6, -leg * (side > 0 ? .36 : .62), 25);
+                break;
+            }
+            case Motion.SPUN: {
+                // Right round, arms out, on one heel; and down on its face while it is still going.
+                float way = m.struckYaw < 0 ? -1 : 1, hit = Ease.soft(t / .05f), go = Ease.out(Ease.clamp(t / .66f)), fling = bump(t, 0, .14f, .56f), over = Ease.in((t - .3f) / .34f);
+                s.flat = Ease.soft((since + .06f) / .1f);
+                turn(p, hip, -87 * over, -way * 430 * go, way * 12 * fling);
+                turn(p, chest, -8 * hit * (1 - over) + 4 * over, -way * 38 * bump(t, 0, .07f, .4f), way * 8 * fling);
+                turn(p, head, -10 * fling + 8 * over, way * 50 * bump(t, 0, .08f, .3f) + way * 42 * over, 0);
+                move(p, hip, 0, -1.2f * fling - (tall - 3) * over, -tall * .5f * over);
+                reach(s, handR, out + arm * .66f * fling + 2.5f * over, a[1] + (high - 1 - a[1]) * fling + (high + arm * .5f - a[1]) * over, a[2] * (1 - fling) + 2 * fling - over, hit, -60 * fling, -20, 40);
+                reach(s, handL, -out - arm * .6f * fling - 1.5f * over, b[1] + (high - 3 - b[1]) * fling, b[2] * (1 - fling) + 2 * fling, hit, 60 * fling, -20, -40);
+                slack(s, footR, hit, 1 + 2 * over, -leg * (.985 - .3 * fling * (way > 0 ? 1 : 0)), way > 0 ? leg * .5 * fling : 0, -10 - 50 * over);
+                slack(s, footL, hit, -1 - 1.2 * over, -leg * (.985 - .3 * fling * (way < 0 ? 1 : 0)) + leg * .12 * over, way < 0 ? leg * .5 * fling : 0, -10 - 50 * over);
+                break;
+            }
+            case Motion.CUT_DOWN: {
+                // Bent back over the blow, a stride to catch itself that does not, and full length with a hand out in front.
+                float hit = Ease.soft(t / .06f), stride = Ease.over(t, .03f, .2f), over = Ease.in((t - .16f) / .4f);
+                s.flat = Ease.soft((since + .06f) / .1f);
+                turn(p, hip, 6 * hit * (1 - over) - 87 * over, side * -9 * over, side * 5 * over);
+                turn(p, chest, 34 * hit * (1 - over) + 5 * over, side * 14 * hit * (1 - over), 0);
+                turn(p, head, 36 * hit * (1 - Ease.over(t, .2f, .5f)) + 10 * over, side * 34 * over, 0);
+                move(p, hip, 0, -1.8f * stride - (tall - 3) * over, -3.5f * hit - tall * .55f * over);
+                float fling = hit * (1 - over);
+                reach(s, handR, out + arm * .5f * fling + 1.5f * over, high * fling + (high + arm * (side > 0 ? .85f : .1f)) * over, 5 * fling - over, hit, -30, 40 - 40 * over, 30);
+                reach(s, handL, -out - arm * .6f * fling - 1.5f * over, (high + 3) * fling + (high + arm * (side > 0 ? -.35f : .8f)) * over, 5 * fling - over, hit, 30, 40 - 40 * over, -30);
+                int first = side > 0 ? footR : footL;
+                foot(s, first, 0, 2.5f * bump(t, .02f, .1f, .2f), -leg * .5f * stride, 0);
+                slack(s, footR, Ease.over(t, .22f, .46f), 1.4, -leg * .97, 1, -62);
+                slack(s, footL, Ease.over(t, .22f, .46f), -1.8, -leg * .92, 1, -62);
+                break;
+            }
+            case Motion.TRIPPED: {
+                // It was running, and all of it but its legs still is.
+                float over = Ease.in(t / land), heels = bump(t, .1f, .36f, .8f), hit = Ease.soft(t / .06f);
+                s.flat = Ease.soft((since + .04f) / .08f);
+                turn(p, hip, -88 * over, side * 14 * Ease.over(t, .4f, .9f), side * 7 * bump(t, .3f, .5f, .9f));
+                turn(p, chest, 22 * bump(t, .2f, .36f, .8f) + 4 * over, side * 7 * over, 0);
+                turn(p, head, 30 * bump(t, 0, .2f, .5f) + 6 * over, -side * 38 * Ease.over(t, .3f, .7f), 0);
+                move(p, hip, 0, -(tall - 3) * over, -tall * .4f * over);
+                reach(s, handR, out + 1.5f, high + arm * (.75f - .3f * Ease.over(t, .3f, .8f)), -3 * (1 - over), hit, 0, 60, 20);
+                reach(s, handL, -out - 2, high + arm * (.6f - .7f * Ease.over(t, .3f, .8f)), -3 * (1 - over), hit, 0, 60, -20);
+                slack(s, footR, Ease.soft(t / .14f), 1.4, -leg * (.97 - .4 * heels), leg * .66 * heels, -40);
+                slack(s, footL, Ease.soft(t / .14f), -1.8, -leg * (.95 - .22 * heels), leg * .45 * heels, -40);
+                break;
+            }
+            default: {
+                // The strings are cut. Down on its knees; a moment there, when one might think it will stay up; and then forwards.
+                float knees = Ease.in(t / .25f), jar = t < .25f ? 0 : (float) (Math.exp(-(t - .25f) * 10) * Math.cos((t - .25f) * 17)), lift = bump(t, .3f, .55f, .72f), over = Ease.in((t - .6f) / .35f);
+                s.flat = Ease.soft((since + .06f) / .1f);
+                double lean = Math.toRadians(88 * over);
+                turn(p, hip, -4 * knees * (1 - over) - 88 * over, side * 5 * over, side * (4 * lift + 4 * over));
+                turn(p, chest, (-20 * knees - 14 * jar) * (1 - over) + 24 * lift + 4 * over, side * 6 * lift, side * -5 * lift);
+                turn(p, head, (-26 * knees - 22 * jar) * (1 - over) + 34 * lift + 9 * over, side * 44 * Ease.over(t, .7f, .94f), side * 8 * lift);
+                // Over its knees, which stay where they are.
+                move(p, hip, 0, -(tall - up - 1.8f) * knees - (up - 1) * (1 - (float) Math.cos(lean)) * .95f, -1.5f * knees - up * (float) Math.sin(lean));
+                reach(s, handR, out + .8f + 1.6f * over, high - arm * (.97f - .3f * over), 1.2f - 3 * lift, knees, 0, -50, 30 * over);
+                reach(s, handL, -out - .8f - 2.4f * over, high - arm * (.97f - .5f * over), 1.2f - 2 * lift, knees, 0, -50, -30 * over);
+                foot(s, footR, .5f, 0, (low * .93f - 1.5f) * knees, -76 * knees);
+                foot(s, footL, -.8f, 0, (low * .88f - 1.5f) * knees, -76 * knees);
+                slack(s, footR, over, 1.3, -leg * .97, 1.2, -66);
+                slack(s, footL, over, -2, -leg * .95, 1.2, -66);
+            }
+        }
+        if (jaw >= 0) turn(p, jaw, -20 * Ease.soft(t / .1f), 0, 0);
+    }
+
+    /** How far out in front of its spine it is, by its chest. */
+    private float belly() {
+        float[] c = model.bounds(chest);
+        return c == null ? 2 : Math.min(7, -c[2]);
+    }
+
+    /** {@link #aim} for the dead, who are too many to make a list of numbers each time. */
+    private static void reach(State s, int hand, float x, float y, float z, float much, double yaw, double pitch, double roll) {
+        int a = hand * 8;
+        s.aim[a] = Ease.mix(s.aim[a], x, much);
+        s.aim[a + 1] = Ease.mix(s.aim[a + 1], y, much);
+        s.aim[a + 2] = Ease.mix(s.aim[a + 2], z, much);
+        s.aim[a + 3] = Ease.mix(s.aim[a + 3], (float) Math.toRadians(yaw), much);
+        s.aim[a + 4] = Ease.mix(s.aim[a + 4], (float) Math.toRadians(pitch), much);
+        s.aim[a + 5] = Ease.mix(s.aim[a + 5], (float) Math.toRadians(roll), much);
+        s.aim[a + 6] *= 1 - much;
     }
 
     /** Where this hand hangs. */

@@ -35,6 +35,11 @@ public final class LeechHound extends Beast {
         // Every bone in its back.
         for (int k = 0; k < 4; k++) chestB.box(-.5, 3.2, -7.4 + k * 2, 1, 1, 1, Coat.flat(wet).shade(1));
         for (int k = 0; k < 3; k++) hipB.box(-.5, 2.7, -6.6 + k * 2, 1, 1, 1, Coat.flat(wet).shade(1));
+        // And along them a torn sail: it is all that shows of the thing over the grass, going this way and that.
+        int[] high = {4, 7, 8, 6}, less = {6, 4, 2};
+        Coat sail = Coat.flat(raw).ink("dt", raw[1], 0xFFE4CFA8);
+        for (int k = 0; k < 4; k++) chestB.box(-.5, 3.4, -7.9 + k * 2, 1, high[k], 1, 14, 0, 0, Coat.flat(wet).shade(1).top(1, Coat.flat(Coat.ramp(0xE4CFA8)))).box(-.5, 3.4, -6.9 + k * 2, 1, high[k] - 2, 1, 14, 0, 0, sail);
+        for (int k = 0; k < 3; k++) hipB.box(-.5, 3, -5.9 + k * 2, 1, less[k], 1, 20, 0, 0, Coat.flat(wet).shade(1).top(1, Coat.flat(Coat.ramp(0xE4CFA8)))).box(-.5, 3, -4.9 + k * 2, 1, Math.max(1, less[k] - 2), 1, 20, 0, 0, sail);
         Model.Bone neckB = chestB.bone("neck", 0, 1.5, -7).turned(46, 0, 0);
         neckB.box(-1.5, -2, -7, 3, 4, 9, skin.bottom(1, belly));
         // Somebody's, once.

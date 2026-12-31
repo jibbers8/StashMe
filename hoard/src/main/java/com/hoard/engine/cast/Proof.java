@@ -256,7 +256,8 @@ public final class Proof {
             rows(out, a);
             return;
         }
-        Role r = Roster.role(a[2]);
+        // "^goose" is one in the air, "~duck" one on the water.
+        Role r = Roster.role(a[2].replaceAll("[\\^~]", ""));
         if (r == null) throw new IllegalArgumentException("nobody is called " + a[2]);
         List<BufferedImage> all;
         int across;
@@ -317,6 +318,8 @@ public final class Proof {
             if (kind.equals("dead")) to = 1;
             float step = 1 / 60f, time = -1;
             int n = 0;
+            if (a[2].startsWith("^")) m.grounded = false;
+            if (a[2].startsWith("~")) m.swimming = true;
             m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
@@ -340,7 +343,9 @@ public final class Proof {
                     m.struck = time < 0 ? 0 : Math.max(0, 1 - time / .4f);
                 }
                 if (kind.equals("dead")) m.dead = time < 0 ? -1 : time;
+                if (kind.equals("dead") && what > 0) kill(m, (int) what);
                 r.pose(p, m);
+                if (m.dead >= 0) for (int b : ((Body) r).inHand()) p.hide(b);
                 if (time < 0) {
                     tall = Math.max(tall, height(p));
                     mid = middle(p) * .7f;
@@ -363,6 +368,13 @@ public final class Proof {
             g.drawString("" + i, i % across * w + 6, i / across * h + 14);
         }
         ImageIO.write(o, "png", out);
+    }
+
+    /** 1 to 6 as in {@link Motion}; 11 is thrown forwards. */
+    private static void kill(Motion m, int how) {
+        m.fell = how % 10;
+        m.fellTo = how == 1 || how == 2 ? -1 : 1;
+        m.struckYaw = 40;
     }
 
     /** rows "a,b,c" "struck 90 .1,broken 1 .6,dead 0 .4,mood 1 2,walk 1.5 .4,act slash .3" [view]: a line for each of them, a picture for each moment. */
@@ -393,13 +405,19 @@ public final class Proof {
                         m.struckYaw = n;
                         m.struck = t < 0 ? 0 : Math.max(0, 1 - t / .4f);
                     } else if (w[0].equals("broken")) m.broken = n;
-                    else if (w[0].equals("dead")) m.dead = t < 0 ? -1 : t;
+                    else if (w[0].equals("dead")) {
+                        m.dead = t < 0 ? -1 : t;
+                        kill(m, (int) n);
+                    }
                     else if (w[0].equals("mood")) {
                         m.mood = (int) n;
                         m.moodIn = 1;
-                    } else if (w[0].equals("walk")) {
+                    } else if (w[0].equals("walk") || w[0].equals("fly") || w[0].equals("swim")) {
+                        m.grounded = w[0].equals("walk");
+                        m.swimming = w[0].equals("swim");
                         m.forward = n;
                         gone += n / 60;
+                        m.walked = gone;
                     } else if (w[0].equals("bare")) m.bare = n;
                     else if (act != null && t >= 0) {
                         m.act = act;
@@ -407,6 +425,7 @@ public final class Proof {
                         gone = act.moved(t);
                     }
                     r.pose(p, m);
+                    if (m.dead >= 0) for (int b : ((Body) r).inHand()) p.hide(b);
                     if (k == -1) {
                         tall = Math.max(tall, height(p));
                         mid = middle(p) * .7f;

@@ -47,7 +47,7 @@ final class Seen implements EntityFoe.Glimpse {
     private float stopped;
     private int blows;
     /** Seconds it is white for: two frames. */
-    private static final float WHITE = .034f;
+    private static final float WHITE = .05f;
     private String jolted;
     private float jolt, joltHard, joltYaw;
     private float sinceFelt = 9, sinceStruck = 99, flash, steps, glint, lead;
@@ -124,6 +124,8 @@ final class Seen implements EntityFoe.Glimpse {
         Pup.I.hit(foe);
         sinceFelt = 0;
         sinceStruck = 0;
+        if (!spotted) spot(x, y + foe.height * .6, z);
+        spotted = false;
         struck(strength, MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
     }
 
@@ -167,6 +169,17 @@ final class Seen implements EntityFoe.Glimpse {
 
     void broke() {
         flash = WHITE;
+    }
+
+    private double spotX, spotY, spotZ;
+    private boolean spotted;
+
+    /** Where the blow went in. */
+    void spot(double x, double y, double z) {
+        spotX = x;
+        spotY = y;
+        spotZ = z;
+        spotted = true;
     }
 
     // ---- every frame
@@ -333,15 +346,21 @@ final class Seen implements EntityFoe.Glimpse {
         float pulse = .5f + .5f * MathHelper.sin(motion.time * 9);
         actor.flash = 0;
         actor.rim = 0;
-        // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
-        if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(.66f, .65f, .62f, foe.kind.weight < 4 ? .5f : .3f);
+        actor.struckWide = 0;
+        // A warm light where it was hit, for three frames. Its own picture is never lost.
+        if (flash > 0 && !(role instanceof Part.Has) && sinceStruck < 1) {
+            colour(.74f, .67f, .56f, .45f);
+            actor.struckX = spotX;
+            actor.struckY = spotY;
+            actor.struckZ = spotZ;
+            actor.struckWide = .30f + .05f * foe.kind.weight;
+        }
         // A dragon that is broken shows it by itself, in its cracks and its eyes.
         else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
         else if (now.broken > 0) {
-            // A band of light running up over it, rather than a coat of gold.
-            colour(1, .72f, .26f, .85f);
-            actor.rim = 1 + motion.time * 1.1f % 1;
-            if (role instanceof Part.Has) actor.flash *= .35f;
+            // It glows out of the seams of it, rather than over all of it.
+            colour(1, .68f, .20f, 1);
+            actor.rim = .62f + .38f * pulse;
         }
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
