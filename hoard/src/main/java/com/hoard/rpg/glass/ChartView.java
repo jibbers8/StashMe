@@ -6,6 +6,7 @@ import com.hoard.engine.glass.Letters;
 import com.hoard.engine.glass.Marks;
 import com.hoard.engine.glass.Pic;
 import com.hoard.engine.glass.Sheets;
+import com.hoard.engine.glass.Sketches;
 import com.hoard.engine.land.Places;
 import com.hoard.rpg.Lands;
 
@@ -84,6 +85,27 @@ final class ChartView {
             f.draw(c, l.name, lx, ly, lair ? Inks.WAX : 0xFF2A1C1E, -1, 0xC0E8D4A4);
         }
         for (Places.Place p : places.like("stones ")) if (chart.saw((int) p.x / Chart.CELL, (int) p.z / Chart.CELL)) c.pic(STONES, Math.round(glassX(x, w, p.x)) - 4, Math.round(glassY(y, h, p.z)) - 4);
+        // His own drawings, of what he has found; and what he put to them, if there is room.
+        for (String f : bag.tale.flags("found.")) {
+            String[] at = f.split(":");
+            Sketches.Sketch d = Sketches.of(at[0]);
+            if (d == null) continue;
+            Places.Place p = places.one(at[0]);
+            if (at.length < 3 && p == null) continue;
+            float gx = glassX(x, w, at.length < 3 ? p.x : Integer.parseInt(at[1])), gy = glassY(y, h, at.length < 3 ? p.z : Integer.parseInt(at[2]));
+            c.pic(d.pic, Math.round(gx) - 8, Math.round(gy) - 9);
+            if (times < 1) continue;
+            int line = Math.round(gy) + 7;
+            java.util.List<String> words = Letters.PLAIN.wrap(d.words, 82);
+            boolean clash = false;
+            for (int[] o : taken) if (gx - 41 < o[2] && gx + 41 > o[0] && line < o[3] && line + words.size() * 10 > o[1]) clash = true;
+            if (clash) continue;
+            taken.add(new int[]{Math.round(gx) - 42, line - 1, Math.round(gx) + 42, line + words.size() * 10 + 1});
+            for (String s : words) {
+                Letters.PLAIN.draw(c, s, Math.round(gx - Letters.PLAIN.width(s) / 2f), line, 0xFF5A3A34, -1, 0xA0E8D4A4);
+                line += 10;
+            }
+        }
         if (bag.way != null) {
             float gx = Math.max(x + 6, Math.min(x + w - 6, glassX(x, w, bag.way[0]))), gy = Math.max(y + 6, Math.min(y + h - 6, glassY(y, h, bag.way[2])));
             Pic m = Marks.of("seal");

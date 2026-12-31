@@ -64,6 +64,7 @@ public final class Studio {
         if (a[4].equals("measure")) {
             // How much of the picture each takes at rest, in hundredths: from how far left, from how far up, and how wide where it is widest above the hand.
             s.quality.shadows = 0;
+            Slash slash = new Slash();
             for (com.hoard.rpg.Weapon x : com.hoard.rpg.Weapons.all()) {
                 s.hands.clear();
                 r.draw(s);
@@ -98,6 +99,7 @@ public final class Studio {
             for (int i = 5; i < a.length; i++) if (com.hoard.rpg.Weapons.has(a[i])) all.add(com.hoard.rpg.Weapons.of(a[i]));
             if (all.isEmpty()) all.addAll(com.hoard.rpg.Weapons.all());
             s.quality.shadows = 0;
+            Slash slash = new Slash();
             new File(a[1], "book").mkdirs();
             for (com.hoard.rpg.Weapon x : all) {
                 java.util.Set<String> ids = new java.util.LinkedHashSet<String>();
@@ -137,9 +139,12 @@ public final class Studio {
                             hands.fill(s.hands, x, armour, right, left);
                             if (last) break;
                         }
+                        s.ribbons.clear();
+                        for (int q = 0; q < 2; q++) slash.draw(s, x, m, g, q, at[i], 1, 1);
                         r.draw(s);
                         page.getGraphics().drawImage(read(w, h), i * w, row * h, null);
                     }
+                    s.ribbons.clear();
                     row++;
                 }
                 ImageIO.write(page, "jpg", new File(a[1], "book/" + x.id + ".jpg"));

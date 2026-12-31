@@ -87,7 +87,7 @@ final class Kiln extends Wyrm {
             does("roll");
             return;
         }
-        if (d > 12.5 && front < 25 && ready("slide") && r.nextInt(3) == 0) {
+        if (d > 12.5 && front < 25 && ready("slide") && (bored() || r.nextInt(3) == 0)) {
             hitUs = false;
             does("slide");
             return;

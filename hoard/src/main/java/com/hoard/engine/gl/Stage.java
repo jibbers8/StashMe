@@ -119,8 +119,11 @@ public final class Stage {
         public float yaw, pitch, roll, scale = 1;
         /** Shines this colour this much over its own paint: for the moment after a blow. */
         public float flashRed = 1, flashGreen = 1, flashBlue = 1, flash;
-        /** 1: that colour only runs along what is turned away from us, like a light from behind, and leaves the rest as it is. */
+        /** Above 0: that colour lies in fine cracks all over it and nowhere else, and this is by how much they glow. */
         public float rim;
+        /** Where in the world it was struck and how wide a patch round that takes the colour. With no width, all of it does. */
+        public double struckX, struckY, struckZ;
+        public float struckWide;
         /** 0 is all there, 1 is gone: eaten away pixel by pixel. */
         public float gone;
 

@@ -393,7 +393,7 @@ final class Flights {
         }
         EntityFoe e = aim(m.reach, m.thick, to);
         System.arraycopy(to, 0, END, 0, 3);
-        ribbon(s, from, to, .13f, .9f, c);
+        ribbon(s, from, to, .19f, .95f, c);
         s.lamps.add(new Stage.Lamp(to[0], to[1], to[2], (c >> 16 & 255) / 170f, (c >> 8 & 255) / 170f, (c & 255) / 170f, 6));
         if (Fx.R.nextFloat() < dt * 70) Fx.mote("spark").at(to[0], to[1], to[2]).going(Fx.spread(4), Fx.R.nextDouble() * 3, Fx.spread(4)).size(.1, -.15).air(7, 1).colour(c).glow(2.2, 1).life(.3);
         if (Fx.R.nextFloat() < dt * 30) {
@@ -409,7 +409,7 @@ final class Flights {
                 EntityFoe n = next(hit.get(hit.size() - 1), hit, 6.5);
                 if (n == null) break;
                 double[] a = i == 0 ? to : links.get(links.size() - 1), b = {n.posX, n.posY + n.height * .6, n.posZ};
-                ribbon(s, a, b, .10f, .8f, c);
+                ribbon(s, a, b, .14f, .85f, c);
                 links.add(b);
                 hit.add(n);
             }

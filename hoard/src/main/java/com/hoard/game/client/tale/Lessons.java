@@ -44,9 +44,10 @@ final class Lessons {
             new Lesson("swap", 1, 0, "{key.hoard.first} {key.hoard.second}  Change weapons", "key.hoard.first", "key.hoard.second"),
             new Lesson("dragon", 1, 0, "{key.hoard.dragon}  Ask your dragon", "key.hoard.dragon"),
             new Lesson("pack", 1, 0, "{key.hoard.pack}  See what you have", "key.hoard.pack"),
+            new Lesson("still", 1, 0, "Lost? Stand still a moment"),
             new Lesson("map", 1, 0, "{key.hoard.map}  The map", "key.hoard.map"),
     };
-    private static int still, wait;
+    private static int still, wait, road = -1, since;
     private static Lesson now;
     private static float lastHealth;
     private static int hurt = 999, fought = 999;
@@ -72,6 +73,10 @@ final class Lessons {
         hurt++;
         fought = near != null && far < 24 ? 0 : fought + 1;
         if (wait > 0) wait--;
+        if (road != Ours.TALE.step("road")) {
+            road = Ours.TALE.step("road");
+            since = 0;
+        } else since++;
         Lesson best = null;
         for (Lesson l : ALL) {
             if (Choices.knows(l.id)) continue;
@@ -86,6 +91,7 @@ final class Lessons {
         }
         if (now == null || wait > 0) return;
         now.shown++;
+        if (now.id.equals("still") && now.shown > 90) Choices.learned("still");
         String w = now.words;
         if (now.id.equals("spell")) for (int i = 2; i >= 0; i--) if (Mine.canCast(i)) w = "{key.hoard.spell" + (i + 1) + "}  " + Mine.KIT.ready(i).name;
         Glass.hint(w);
@@ -133,6 +139,7 @@ final class Lessons {
             case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("dodge");
             case "dragon": return fight && Ours.stage > 0;
             case "pack": return fought > 100 && Ours.TALE.step("road") > 2 && (Mine.KIT.weapons.size() > 1 || Mine.KIT.points > 0 || !Mine.KIT.charms.isEmpty());
+            case "still": return fought > 200 && Ours.TALE.step("road") > 3 && since > 380;
             case "map": return fought > 200 && Ours.TALE.step("road") > 5 && Choices.knows("pack");
             default: return false;
         }

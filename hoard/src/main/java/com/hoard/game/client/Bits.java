@@ -188,7 +188,14 @@ final class Bits {
             for (Piece p : b.pieces) for (int k = 0; k < steps && !p.asleep; k++) b.step(w, p, dt / steps);
             b.show();
             b.actor.gone = b.left > 0 ? 0 : Math.min(1, -b.left / .9f);
-            b.actor.flash = b.stained > 0 ? b.stained : b.fresh ? Math.max(0, .75f - b.age * 9) : 0;
+            // Burnt or frozen ones keep the colour of it. The others still glow a little from the blow, and one can see what they were.
+            if (b.stained > 0) b.actor.flash = b.stained;
+            else {
+                b.actor.flashRed = .72f;
+                b.actor.flashGreen = .64f;
+                b.actor.flashBlue = .52f;
+                b.actor.flash = b.fresh ? Math.max(0, .26f - b.age * 5) : 0;
+            }
             s.actors.add(b.actor);
         }
     }

@@ -259,6 +259,8 @@ public final class Glass {
         n.high = w.high;
         n.health = p.getHealth();
         n.most = p.getMaxHealth();
+        boolean stands = p.motionX * p.motionX + p.motionZ * p.motionZ < 4e-4 && !p.isSwingInProgress;
+        n.still = stands ? n.still + step : 0;
         n.aim = 0;
         n.draw = 0;
         n.hint = hintLeft > 0 && hint != null ? Controls.words(hint) : null;

@@ -125,7 +125,7 @@ final class Dirge extends Wyrm {
             me.begin("takeoff");
             return;
         }
-        if (ready("dive") && (d > 18 || teased() || r.nextInt(4) == 0)) {
+        if (ready("dive") && (d > 18 || teased() || bored() || r.nextInt(4) == 0)) {
             bursts = act == 1 ? 1 : act == 2 ? 2 : 3;
             does("dive");
             return;
@@ -151,7 +151,7 @@ final class Dirge extends Wyrm {
             me.rotationYaw = me.yawTo(target.posX, target.posZ);
             double v = Math.min(9.5, 3 + underFor * .3), k = Math.min(1, v / 20 / Math.max(.01, d)), x = me.posX + (target.posX - me.posX) * k, z = me.posZ + (target.posZ - me.posZ) * k;
             // Under the floor there are no pillars.
-            if (open(x, z) || !open(me.posX, me.posZ)) me.setPosition(x, me.posY, z);
+            me.setPosition(x, me.posY, z);
             if (d < 1.4 && underFor > 24 || underFor > 80) {
                 under = 2;
                 underFor = 0;
@@ -160,10 +160,23 @@ final class Dirge extends Wyrm {
             return;
         }
         if (underFor < 2) return;
+        clear();
         me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
         under = 0;
         me.safe = false;
         me.begin("burst");
+    }
+
+    /** Between two pillars is no place to come up in. The nearest where she has room is, and what she broke through on the way is behind her. */
+    private void clear() {
+        if (open(me.posX, me.posZ)) return;
+        for (double far = 1; far < 14; far++) for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8, x = me.posX + Math.cos(a) * far, z = me.posZ + Math.sin(a) * far;
+            if (!open(x, z)) continue;
+            me.setPosition(x, me.posY, z);
+            me.rotationYaw = me.yawTo(target.posX, target.posZ);
+            return;
+        }
     }
 
     private void flies(double d) {

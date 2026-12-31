@@ -54,6 +54,11 @@ public final class Foes {
         return e;
     }
 
+    /** Something loud: whoever is asleep within this many blocks of it wakes, and if one of us is near, knows why. */
+    public static void racket(World w, double x, double y, double z, double far) {
+        for (EntityFoe f : all) if (f.worldObj == w && f.getDistanceSq(x, y, z) < far * far) f.mind.startled();
+    }
+
     /** Everybody alive, as of the start of this tick. */
     public static List<EntityFoe> all() {
         return all;
@@ -152,6 +157,7 @@ public final class Foes {
             public void got(EntityPlayerMP from, NBTTagCompound t) {
                 Entity e = from.worldObj.getEntityByID(t.getInteger("on"));
                 int age = Hero.of(from).page("dragon").getInteger("stage");
+                if (e instanceof EntityFoe && ((EntityFoe) e).kind.id.equals("vesper")) age = 4;
                 if (!(e instanceof EntityFoe) || age < 1 || e.getDistanceSqToEntity(from) > 60 * 60) return;
                 EntityFoe f = (EntityFoe) e;
                 String what = t.getString("what");
