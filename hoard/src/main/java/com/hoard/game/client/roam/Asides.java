@@ -35,7 +35,7 @@ final class Asides {
             looks = .7f;
             for (Aside a : ALL) {
                 if (!a.built()) continue;
-                double d = Math.hypot(Aside.spot(a.mark).x - p.posX, Aside.spot(a.mark).z - p.posZ);
+                double d = a.away(p);
                 if (d < a.shows && !HERE.contains(a)) {
                     a.here();
                     HERE.add(a);

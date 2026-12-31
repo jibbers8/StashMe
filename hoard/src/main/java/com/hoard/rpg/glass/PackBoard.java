@@ -58,6 +58,9 @@ public final class PackBoard extends Board {
         host.noise("ui.page", .7f, 1);
     }
 
+    private boolean wasMap;
+    private float sized = 9;
+
     @Override
     protected void draw() {
         last = page;
@@ -65,10 +68,19 @@ public final class PackBoard extends Board {
         learned += step;
         boolean map = page == MAP;
         int sw = map ? w - 12 : Math.min(w - 12, 372), sh = map ? h - 12 : Math.min(h - 12, 228), sx = (w - sw) / 2, sy = (h - sh) / 2;
-        float in = 1 - (float) Math.pow(1 - Math.min(1, time * 6), 3);
+        float in = in();
         c.fill(0, 0, w, h, Inks.alpha(0xFF120C14, .45f * in));
         c.push(0, 14 * (1 - in), in);
-        c.pic(Sheets.vellum(sw, sh, 40 + (map ? 1 : 0)), sx, sy);
+        // The map wants a larger leaf than the rest: one is laid over the other.
+        if (time <= step) wasMap = map;
+        if (map != wasMap) sized = 0;
+        wasMap = map;
+        sized += step;
+        if (fall(sized) > 0) {
+            int ow = map ? Math.min(w - 12, 372) : w - 12, oh = map ? Math.min(h - 12, 228) : h - 12;
+            c.pic(Sheets.vellum(ow, oh, 40 + (map ? 0 : 1)), (w - ow) / 2, (h - oh) / 2, Inks.alpha(-1, fall(sized)));
+        }
+        c.pic(Sheets.vellum(sw, sh, 40 + (map ? 1 : 0)), sx, sy, Inks.alpha(-1, rise(sized)));
         tabs(sx, sy, sw);
         x = sx + 14;
         y = sy + 36;

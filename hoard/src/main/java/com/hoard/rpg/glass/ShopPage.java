@@ -56,7 +56,7 @@ public final class ShopPage extends Board {
         no += step;
         bought += step;
         int pw = Math.min(w - 14, 336), ph = Math.min(h - 14, 206), x = (w - pw) / 2, y = (h - ph) / 2;
-        float in = 1 - (float) Math.pow(1 - Math.min(1, time * 6), 3), jolt = struck < .12f ? 2 : 0;
+        float in = in(), jolt = struck < .12f ? 2 : 0;
         c.push(0, 12 * (1 - in) + jolt, in);
         c.pic(Sheets.vellum(pw, ph, 70), x, y);
         Letters.QUILL.draw(c, title(shop), x + 14, y + 10, Inks.WAX);

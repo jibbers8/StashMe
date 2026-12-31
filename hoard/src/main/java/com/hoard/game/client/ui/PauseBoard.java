@@ -15,7 +15,7 @@ final class PauseBoard extends Board {
 
     @Override
     protected void draw() {
-        float in = 1 - (float) Math.pow(1 - Math.min(1, time * 6), 3);
+        float in = in();
         c.fill(0, 0, w, h, Inks.alpha(0xFF150D16, .5f * in));
         int pw = 150, ph = 118, x = (w - pw) / 2, y = (h - ph) / 2;
         c.push(0, 8 * (1 - in), in);
@@ -42,6 +42,11 @@ final class PauseBoard extends Board {
                 Glass.later(Glass::leave);
             }
         }
+    }
+
+    @Override
+    protected boolean bows() {
+        return leaving < 0;
     }
 
     private void act(int k) {

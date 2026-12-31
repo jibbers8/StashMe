@@ -136,12 +136,12 @@ public class TalkBoard extends Board {
 
     @Override
     protected void draw() {
-        in = Math.min(1, in + step * 4);
-        if (line != null && in > .5f) {
+        in = in();
+        if (!leaving() && line != null && in > .5f) {
             said += step * 44;
             speak();
         }
-        if (line != null && full()) {
+        if (!leaving() && line != null && full()) {
             wait += step;
             if (open == null && wait > .12f && ours()) {
                 at++;

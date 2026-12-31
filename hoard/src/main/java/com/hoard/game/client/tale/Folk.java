@@ -499,7 +499,16 @@ public final class Folk implements Eyes.Prop {
         for (Piece o : THINGS) {
             if (o.opened >= 0 || o.thing.words.equals("-")) continue;
             boolean wide = o.thing.look.equals("none");
-            double s = score(p, o.x, o.y, o.z, lx, lz, wide ? o.thing.id.startsWith("stones") ? 3.2 : 4.2 : 2.6) + .3;
+            double px = o.x, pz = o.z;
+            if (o.thing.id.startsWith("hearth.")) {
+                // A hearth is as broad as its stones: the nearest of them is what we stand at.
+                double dx = p.posX - px, dz = p.posZ - pz, far = Math.sqrt(dx * dx + dz * dz), out = Math.min(far * .7, o.thing.id.equals("hearth.3") ? 2.4 : .8);
+                if (far > .1) {
+                    px += dx / far * out;
+                    pz += dz / far * out;
+                }
+            }
+            double s = score(p, px, o.y, pz, lx, lz, wide ? o.thing.id.startsWith("stones") ? 3.2 : 3.6 : 2.6) + .3;
             // Standing among the stones is enough; there is nothing to look at.
             if (o.thing.id.startsWith("stones") && Math.hypot(p.posX - o.x, p.posZ - o.z) < 3.4 && Math.abs(p.posY - o.y) < 4) s = Math.min(s, 2);
             // What we have been sent for comes before whatever else is there.
@@ -535,9 +544,11 @@ public final class Folk implements Eyes.Prop {
     private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
         double dx = x - p.posX, dz = z - p.posZ, far = Math.sqrt(dx * dx + dz * dz);
         if (far > reach || Math.abs(y - p.posY) > 2.6) return 99;
-        double off = far < .7 ? 0 : 1 - (dx * lx + dz * lz) / far;
+        double off = far < .01 ? 0 : 1 - (dx * lx + dz * lz) / far;
+        // At our very feet it need not be looked at; but if we are looking at another one, it is that one we mean.
+        if (far < .7) return far * .6 + off * 1.6;
         // How far it is to the side of where we look counts, and not the angle: what lies at our feet comes before what lies behind it.
-        return off > .5 ? 99 : far * .6 + (far < .7 ? 0 : Math.abs(dx * lz - dz * lx)) * 1.3;
+        return off > .5 ? 99 : far * .6 + Math.abs(dx * lz - dz * lx) * 1.3;
     }
 
     /** Nobody is walked through. */
@@ -545,10 +556,25 @@ public final class Folk implements Eyes.Prop {
         for (One o : HERE) {
             double dx = p.posX - o.x, dz = p.posZ - o.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > .75 || d < .01 || Math.abs(p.posY - o.y) > 1.8) continue;
-            p.motionX += dx / d * (.75 - d) * .25;
-            p.motionZ += dz / d * (.75 - d) * .25;
+            double out = (.75 - d) * .25, sx = 0, sz = 0, go = Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ);
+            // Walked into straight, they are gone round, and in a narrow place squeezed by: nobody bars a door by standing in it.
+            if (p.moveForward > 0 && p.isCollidedHorizontally | ++leant > 12) out *= .2;
+            if (p.moveForward > 0 && go > .001) {
+                double fx = p.motionX / go, fz = p.motionZ / go, side = fx * dz - fz * dx >= 0 ? 1 : -1;
+                if (fx * dx + fz * dz < 0) {
+                    sx = -fz * side * .05;
+                    sz = fx * side * .05;
+                }
+            }
+            p.motionX += dx / d * out + sx;
+            p.motionZ += dz / d * out + sz;
+            return;
         }
+        leant = 0;
     }
+
+    /** Ticks we have been up against somebody. */
+    private static int leant;
 
     static void talk(One o) {
         People.Say s = o.who.news(Ours.TALE);

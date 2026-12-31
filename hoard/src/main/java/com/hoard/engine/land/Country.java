@@ -74,6 +74,8 @@ public final class Country {
         Walks.prints(this, x0, z0, x1, z1);
         s = Terrain.took("plants", s);
         fill(x0, z0, x1, z1, cliffs.from);
+        settle(x0, z0, x1, z1);
+        sweep(x0, z0, x1, z1);
         Terrain.took("holes", s);
         return this;
     }
@@ -90,6 +92,66 @@ public final class Country {
                     for (int y = wet; y > wet - 8 && v.cell(nx, y, nz) == 0; y--) v.set(nx, y, nz, y == wet && terrain.kind(nx, nz) == Terrain.SALLOWS ? Vox.SEDGE : Vox.MUD);
                 }
             }
+    }
+
+    /** Whatever grew where the ground was dug away afterwards comes down with it, and what hung from something that is gone goes too. */
+    private void settle(int x0, int z0, int x1, int z1) {
+        for (int z = Math.max(0, z0); z <= Math.min(Land.SIZE - 1, z1); z++)
+            for (int x = Math.max(0, x0); x <= Math.min(Land.SIZE - 1, x1); x++) {
+                for (int y = Land.HEIGHT - 2; y > 0; y--) if (hangs(v.vox(x, y, z)) && v.cell(x, y + 1, z) == 0) v.set(x, y, z, 0);
+                int fell = 0;
+                for (int y = 1; y < Land.HEIGHT; y++) {
+                    int cell = v.cell(x, y, z);
+                    Vox it = Vox.of(cell);
+                    if (cell == 0 || it.look != Vox.Look.PLANT || hangs(it)) {
+                        fell = 0;
+                        continue;
+                    }
+                    Vox under = v.vox(x, y - 1, z);
+                    if (v.cell(x, y - 1, z) != 0 && (under.look == Vox.Look.SOLID || under.look == Vox.Look.PLANT && fell == 0)) continue;
+                    v.set(x, y, z, 0);
+                    if (fell == 0) while (fell < 6 && y - fell > 1 && v.cell(x, y - fell - 1, z) == 0) fell++;
+                    Vox on = v.vox(x, y - fell - 1, z);
+                    if (fell > 0 && v.cell(x, y - fell - 1, z) != 0 && (on.look == Vox.Look.SOLID || on.look == Vox.Look.PLANT)) v.set(x, y - fell, z, cell);
+                }
+            }
+    }
+
+    /** A leaf, a tuft or a pebble that touches nothing with any of its faces, nor a few of them together, is swept up. */
+    private void sweep(int x0, int z0, int x1, int z1) {
+        final int n = Land.SIZE, all = n * n;
+        int[] crumb = new int[13];
+        for (int y = 1; y < Land.HEIGHT - 1; y++)
+            for (int z = Math.max(1, z0); z <= Math.min(n - 2, z1); z++)
+                for (int x = Math.max(1, x0); x <= Math.min(n - 2, x1); x++) {
+                    if (!light(v.cell(x, y, z)) || claimed(x, z)) continue;
+                    int many = 1;
+                    crumb[0] = (y * n + z) * n + x;
+                    boolean held = false;
+                    for (int i = 0; i < many && !held; i++) {
+                        for (int k = 0; k < 6 && !held; k++) {
+                            int j = crumb[i] + (k == 0 ? 1 : k == 1 ? -1 : k == 2 ? n : k == 3 ? -n : k == 4 ? all : -all);
+                            if (j < 0 || j >= all * Land.HEIGHT) continue;
+                            int cell = v.cell(j % n, j / all, j / n % n);
+                            if (cell == 0) continue;
+                            boolean known = false;
+                            for (int q = 0; q < many; q++) known |= crumb[q] == j;
+                            if (known) continue;
+                            if (!light(cell) || many == crumb.length) held = true;
+                            else crumb[many++] = j;
+                        }
+                    }
+                    if (!held) for (int i = 0; i < many; i++) v.set(crumb[i] % n, crumb[i] / all, crumb[i] / n % n, 0);
+                }
+    }
+
+    private static boolean light(int cell) {
+        Vox.Look l = Vox.of(cell).look;
+        return cell != 0 && (l == Vox.Look.LEAF || l == Vox.Look.PLANT || l == Vox.Look.FLAT || l == Vox.Look.CLING);
+    }
+
+    static boolean hangs(Vox v) {
+        return v == Vox.WILLOW_HANG || v == Vox.ICICLE;
     }
 
     /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled, a block at a time. */

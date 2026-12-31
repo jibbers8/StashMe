@@ -16,7 +16,10 @@ import com.hoard.game.world.HoardWorld;
 import com.hoard.rpg.Haunts;
 
 import net.minecraft.client.Minecraft;
+import com.hoard.game.net.Wire;
+
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -71,6 +74,7 @@ public final class Hand implements Eyes.Prop {
         FMLCommonHandler.instance().bus().register(I);
         Passing.struck = I::swung;
         Mill.register();
+        Wire.onClient("roam", I::joined);
     }
 
     private void clear() {
@@ -282,6 +286,25 @@ public final class Hand implements Eyes.Prop {
         best.z = where[2];
         best.yaw = (float) where[3];
         start(best);
+        Passing.together(best.id, best.x, best.y, best.z, best.yaw, false);
+    }
+
+    /** What a friend of ours has come upon. We see the same one, in the same place, and it begins for both of us when it begins for either. */
+    private void joined(NBTTagCompound t) {
+        String id = t.getString("id");
+        if (now == null || !now.begun && !now.id.equals(id)) {
+            now = null;
+            for (Play o : Plays.all()) if (o.id.equals(id)) {
+                o.x = t.getDouble("x");
+                o.y = t.getDouble("y");
+                o.z = t.getDouble("z");
+                o.yaw = t.getFloat("yaw");
+                start(o);
+            }
+        }
+        if (now == null || !now.id.equals(id) || now.begun || !t.getBoolean("begun")) return;
+        now.begun = true;
+        now.beat(1);
     }
 
     private void start(Play o) {
@@ -323,6 +346,7 @@ public final class Hand implements Eyes.Prop {
             if (framed > .45f || far < o.least && peace()) {
                 o.begun = true;
                 o.beat(1);
+                Passing.together(o.id, o.x, o.y, o.z, o.yaw, true);
             } else if (far > 128) {
                 now = null;
                 return;
