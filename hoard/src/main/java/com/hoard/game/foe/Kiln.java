@@ -27,6 +27,11 @@ final class Kiln extends Wyrm {
     }
 
     @Override
+    double stands() {
+        return 9.5;
+    }
+
+    @Override
     void calm() {
         heat = .1f;
         super.calm();
@@ -60,7 +65,7 @@ final class Kiln extends Wyrm {
         me.extra = heat;
         // From the second act on the channels in the floor run again, and he is not careful where he treads them out.
         if (act >= 2 && me.ticksExisted % (act == 2 ? 90 : 55) == 0) floods();
-        if (prowls(d, 5, 11, 1.9)) return;
+        if (prowls(d, 8.8, 12, 2.1)) return;
         double front = Math.abs(side);
         if (heat > .97f && ready("vent")) {
             vented = false;
@@ -72,39 +77,39 @@ final class Kiln extends Wyrm {
             does("drum");
             return;
         }
-        if (front > 115 && d < 8.5 && ready("tail")) {
+        if (front > 115 && d < 9.5 && ready("tail")) {
             does("tail");
             return;
         }
-        if (act >= 2 && d > 8 && front < 25 && ready("roll")) {
+        if (act >= 2 && d > 11 && front < 25 && ready("roll")) {
             rolls = act - 1;
             hitUs = false;
             does("roll");
             return;
         }
-        if (d > 7 && front < 25 && ready("slide") && r.nextInt(3) == 0) {
+        if (d > 10 && front < 25 && ready("slide") && r.nextInt(3) == 0) {
             hitUs = false;
             does("slide");
             return;
         }
-        if ((d > 9 || teased()) && front < 25 && ready("spit") && r.nextInt(2) == 0) {
+        if ((d > 12 || teased()) && front < 25 && ready("spit") && r.nextInt(2) == 0) {
             spat = 0;
             does("spit");
             return;
         }
-        if (d > 3 && d < 12 && front < 30 && heat > .35f && ready("breath") && r.nextInt(4) == 0) {
+        if (d > 6 && d < 13 && front < 30 && heat > .35f && ready("breath") && r.nextInt(4) == 0) {
             does("breath");
             return;
         }
-        if (d < 5.5 && ready("stamp") && r.nextInt(3) == 0) {
+        if (d < 8 && ready("stamp") && r.nextInt(3) == 0) {
             does("stamp");
             return;
         }
-        if (d < 7.4 && front < 55) {
+        if (d < 12 && front < 45) {
             does(ready("hammer") && r.nextInt(2) == 0 ? "hammer" : "bite");
             return;
         }
-        face(front > 60 ? .8 : d > 12 ? 5.5 : d < 3.5 ? -2 : 2.4, 105);
+        face(front > 60 ? 0 : d > 11 ? 5.5 : d < 7.5 ? -4 : 0, 125);
     }
 
     /** One of the channels near us fills to the brim, and over. */
@@ -132,7 +137,11 @@ final class Kiln extends Wyrm {
         wants = 0;
         me.extra = heat;
         if (a.equals("tail")) tail(t, .85, .34, 8.6);
-        else if (a.equals("bite") || a.equals("hammer")) wants = t < me.act.strike ? 1.6 : 0;
+        else if (a.equals("bite")) measures(dist(), 9.4);
+        else if (a.equals("hammer") || a.equals("stamp")) {
+            if (t < me.act.strike - .22) measures(dist(), 8.6);
+            else throwsItself(t, 2.6);
+        }
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 18);
             if (t > 1.45 && t < 3.8 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 13, MathHelper.clamp_double(-28 + (t - 1.45) / 2.3 * 56, -28, 28), 14);
@@ -190,7 +199,7 @@ final class Kiln extends Wyrm {
             does("roll");
         } else if ((m.act.equals("bite") || m.act.equals("stamp")) && r.nextInt(4) < act) {
             double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ));
-            if (d < 7) {
+            if (d < 11) {
                 rest = 0;
                 does(m.act.equals("bite") ? "hammer" : "bite");
             }

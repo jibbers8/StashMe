@@ -114,6 +114,11 @@ class Mind {
     void struck(Blow b) {
     }
 
+    /** For the great ones, whose heads and feet are where they are and not where their middles are: whether one of them is on somebody. */
+    boolean touches(EntityPlayer p) {
+        return false;
+    }
+
     /** Which way from its nose this move goes, in degrees to its right. */
     float toward(Foe.Move m) {
         return 0;

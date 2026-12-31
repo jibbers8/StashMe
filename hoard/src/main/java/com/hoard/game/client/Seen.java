@@ -1,6 +1,7 @@
 package com.hoard.game.client;
 
 import com.hoard.engine.M4;
+import com.hoard.engine.cast.Bulk;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Part;
 import com.hoard.engine.cast.Role;
@@ -279,8 +280,10 @@ final class Seen implements EntityFoe.Glimpse {
         Blow.Prime p = now.prime;
         float pulse = .5f + .5f * MathHelper.sin(motion.time * 9);
         actor.flash = 0;
-        if (flash > 0) colour(1, 1, 1, Math.min(.85f, flash));
-        else if (now.broken > 0) colour(1, .78f, .35f, .16f + .2f * pulse);
+        // The great ones fill the screen. All of one going white at every blow is all there would be to see.
+        boolean great = role instanceof Part.Has;
+        if (flash > 0) colour(1, 1, 1, Math.min(great ? .1f : .85f, flash));
+        else if (now.broken > 0 && !great) colour(1, .78f, .35f, .16f + .2f * pulse);
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
         else if (p == Blow.Prime.CHARGED) colour(.8f, .7f, 1, Dust.R.nextInt(7) == 0 ? .55f : .1f);
@@ -343,26 +346,34 @@ final class Seen implements EntityFoe.Glimpse {
         }
     }
 
-    /** Out from inside it, the short way, for somebody who has walked into it or been walked into. */
+    private float[][] bulk;
+
+    /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
-        if (!placed || !(role instanceof Part.Has) || foe.kind.id.equals("vesper") || p.noClip) return;
+        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || motion.dead >= 0 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
-        if (dx * dx + dz * dz > 400) return;
-        double ox = 0, oz = 0;
-        for (Part a : ((Part.Has) role).parts()) {
-            if (a.breaks > 0 || a.name.equals("leg") || a.name.equals("head") || a.name.contains("wing")) continue;
-            float g = pose.model.grain;
-            float[] c = M4.point(pose.at[pose.model.get(a.bone).index], (a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2, (a.z0 + a.z1) / 2, new float[3]);
-            double[] w = world(new float[]{c[0] / g, c[1] / g, c[2] / g});
-            double wide = (Math.min(a.x1 - a.x0, a.z1 - a.z0) / 2 + 1) / g + .3, half = (a.y1 - a.y0) / 2 / g;
-            if (p.posY > w[1] + half + .2 || p.posY + 1.8 < w[1] - half) continue;
-            double ax = p.posX - w[0], az = p.posZ - w[2], d = Math.sqrt(ax * ax + az * az);
-            if (d > wide || d < 1e-4) continue;
-            ox += ax / d * (wide - d);
-            oz += az / d * (wide - d);
+        if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
+        String[] names = ((Bulk) role).bulks();
+        bulk = ((Bulk) role).bulk(pose, bulk);
+        float[] me = own(p.posX, p.posY, p.posZ);
+        // Our eyes want more room than our elbows, or all there is to see is scales.
+        float room = .85f, ox = 0, oz = 0;
+        for (int i = 0; i < names.length; i++) {
+            float[] b = bulk[i];
+            boolean trunk = names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches"), foot = names[i].contains("foot"), tail = names[i].startsWith("tail");
+            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : room;
+            if (me[1] + 1.8f < low || me[1] > b[4] - (tail ? .3f : 0)) continue;
+            float left = me[0] - b[0] + margin, right = b[3] + margin - me[0], front = me[2] - b[2] + margin, back = b[5] + margin - me[2];
+            if (left <= 0 || right <= 0 || front <= 0 || back <= 0) continue;
+            // Out by the nearest side of it. Nobody is let out of a trunk by way of the rest of the trunk.
+            float side = left < right ? -left : right, end = front < back ? -front : back;
+            if (trunk && (!names[i].equals("chest") || end > 0) || Math.abs(side) < Math.abs(end)) ox = Math.abs(side) > Math.abs(ox) ? side : ox;
+            else oz = Math.abs(end) > Math.abs(oz) ? end : oz;
         }
         double l = Math.sqrt(ox * ox + oz * oz);
-        if (l > .005) p.moveEntity(ox / l * Math.min(.34, l), 0, oz / l * Math.min(.34, l));
+        if (l < .01) return;
+        double much = Math.min(l, .16 + l * .3) / l * actor.scale, a = Math.toRadians(yaw), rx = ox * much, rz = oz * much;
+        p.moveEntity(-Math.cos(a) * rx + Math.sin(a) * rz, 0, -Math.sin(a) * rx - Math.cos(a) * rz);
     }
 
     /** Where a place in its own space, in blocks, is in the world. */
