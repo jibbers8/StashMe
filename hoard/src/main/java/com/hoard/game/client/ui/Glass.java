@@ -25,10 +25,13 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraftforge.client.GuiIngameForge;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -69,6 +72,7 @@ public final class Glass {
     public static void ready() {
         Minecraft mc = Minecraft.getMinecraft();
         Choices.load();
+        Pane.ready();
         Spare.ready();
         mc.gameSettings.showInventoryAchievementHint = false;
     }
@@ -235,10 +239,14 @@ public final class Glass {
                     small = null;
                 }
                 boolean hidden = mc.gameSettings.hideGUI || mc.currentScreen instanceof Show && ((Show) mc.currentScreen).board.stops() || Hold.on();
-                hud.now.seen += ((hidden ? 0 : 1) - hud.now.seen) * Math.min(1, step * 10);
+                float part = Math.min(.05f, step);
+                hud.now.seen = hidden ? Math.max(0, hud.now.seen - part / .15f) : Math.min(1, hud.now.seen + part / .2f);
                 if (!mc.gameSettings.hideGUI) {
+                    // Nothing on it moves while the world stands still, but it does not vanish either.
                     if (!mc.isGamePaused()) hud.draw(w, step);
+                    else if (hud.now.seen > 0) hud.draw(w, 0);
                     Hold.draw(w, step);
+                    if (!(mc.currentScreen instanceof Show)) Show.parting(w, step);
                 }
                 Curtain.over(w, step);
             } finally {
@@ -328,6 +336,16 @@ public final class Glass {
         }
     }
 
+    @SubscribeEvent
+    public void pressed(InputEvent.KeyInputEvent e) {
+        if (Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) Pane.key(Keyboard.getEventKey());
+    }
+
+    @SubscribeEvent
+    public void pressed(GuiScreenEvent.KeyboardInputEvent.Pre e) {
+        if (!(e.gui instanceof net.minecraft.client.gui.GuiControls) && Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent() && Pane.key(Keyboard.getEventKey())) e.setCanceled(true);
+    }
+
     private long hiddenLast;
 
     /** Minecraft draws nothing over the world while the marks are hidden, but the dark has to come down all the same. */
@@ -356,6 +374,7 @@ public final class Glass {
             r.run();
         }
         Minecraft mc = Minecraft.getMinecraft();
+        Pane.tick();
         // Minecraft makes these two after every mod has had its say.
         if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);
         if (!(mc.loadingScreen instanceof Curtain)) mc.loadingScreen = new Curtain(mc);

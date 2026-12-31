@@ -24,6 +24,12 @@ public final class LookBoard extends Board {
         return true;
     }
 
+    /** It goes into the dark by itself. */
+    @Override
+    protected boolean bows() {
+        return false;
+    }
+
     @Override
     protected void draw() {
         if (time <= step) look("0");

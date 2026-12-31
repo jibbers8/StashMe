@@ -585,10 +585,24 @@ public final class People {
         }
         if (fisher) {
             Model.Bone rod = r.bone("rod", 0, 0, 0);
-            rod.box(-.5, -.5, -20, 1, 1, 26, Coat.shaft(ramp(0x9A7A4E))).box(-.5, -.5, -34, 1, 1, 14, Coat.shaft(ramp(0xB89A64))).box(-1, -2, 1, 2, 2, 2, BRASS);
-            p.model.mark("line", rod, 0, 0, -34);
+            // A cork grip, a reel under it, and a cane that thins and bows towards its end.
+            rod.over(-.5, -.5, -1, 1, 1, 8, .12, cloth(ramp(0xC09A6A))).over(-.5, -.5, -14, 1, 1, 13, -.14, Coat.shaft(ramp(0x7A5A38)));
+            rod.box(-1, -2.6, -3, 2, 2, 2, BRASS).over(.9, -2.1, -2.5, 1, 1, 1, -.2, Coat.shaft(ramp(0x3A2C24)));
+            Model.Bone mid = rod.bone("rodMid", 0, 0, -13.8).turned(-5, 0, 0);
+            mid.over(-.5, -.5, -11, 1, 1, 11, -.24, Coat.shaft(ramp(0x9A7A4E))).over(-.5, -.5, -11, 1, 1, 1, -.1, BRASS);
+            Model.Bone tip = mid.bone("rodTip", 0, 0, -10.8).turned(-9, 0, 0);
+            tip.over(-.5, -.5, -10, 1, 1, 10, -.33, Coat.shaft(ramp(0xD8C08A)));
+            // The line hangs from the end, with its float and its hook.
+            Model.Bone line = tip.bone("line", 0, 0, -9.7);
+            line.over(-.5, -17, -.5, 1, 17, 1, -.42, Coat.flat(ramp(0xE8E4D8)));
+            line.bone("float", 0, -12, 0).box(-1, 0, -1, 2, 1, 2, Coat.flat(ramp(0xE8E4D8))).box(-1, 1, -1, 2, 1, 2, Coat.flat(ramp(0xC8402E)));
+            line.bone("hook", 0, -17, 0).over(-.5, -1, -.5, 1, 1, 1, -.2, BRASS);
+            p.model.mark("line", line, 0, -17, 0);
             p.stand(p.at(5, 4, -6, 0, 58, 0, 0), p.hang(-1), 1);
             p.twoHands("rodR", 0, 0, 4, 0);
+            p.line = p.model.get("lineR").index;
+            p.rodR = p.model.get("rodR").index;
+            p.slack = (float) Math.toRadians(14);
             return p.works(4, .8, "handR@ 4 6 -6 0 50 0 | #grip 1", 1.4, "handR@ 4 8 -5 0 80 0 | chest 6 0 0 | #grip 1", 1.9, "handR@ 4 5 -7 0 40 0 | chest -4 0 0 | #grip 1", 3, "handR@ 4 5 -6 0 50 0 | head -6 10 4 | #grip 1");
         }
         p.stand(stout ? p.at(3.2, 7, -5, 40, 30, 0, 0) : p.hang(1), stout ? p.at(-3.2, 7, -5, -40, 30, 0, 0) : p.onHip(-1), 0);

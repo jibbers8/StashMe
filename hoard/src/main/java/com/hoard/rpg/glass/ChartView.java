@@ -15,7 +15,7 @@ final class ChartView {
     final Chart chart;
     final Places places;
     float atX, atZ, times = 1;
-    private boolean placed;
+    private boolean placed, pulled;
     private float dragX, dragY;
     boolean dragging;
 
@@ -45,6 +45,7 @@ final class ChartView {
 
     void move(float mx, float my) {
         if (!dragging) return;
+        if (Math.abs(mx - dragX) + Math.abs(my - dragY) > .5f) pulled = true;
         atX -= (mx - dragX) / times;
         atZ -= (my - dragY) / times;
         dragX = mx;
@@ -64,8 +65,38 @@ final class ChartView {
         c.clip(x, y, w, h);
         float g = c.grain(), px = Math.round((x + w / 2f - atX * times) * g) / g, py = Math.round((y + h / 2f - atZ * times) * g) / g;
         c.big(chart.shown(), px, py, times, -1);
+        // The marks lie where they lie; words go wherever there is room beside them.
+        java.util.List<int[]> marks = new java.util.ArrayList<int[]>(), names = new java.util.ArrayList<int[]>();
+        for (Places.Place p : places.like("stones ")) {
+            if (!chart.saw((int) p.x / Chart.CELL, (int) p.z / Chart.CELL)) continue;
+            int gx = Math.round(glassX(x, w, p.x)), gy = Math.round(glassY(y, h, p.z));
+            c.pic(STONES, gx - 4, gy - 4);
+            marks.add(new int[]{gx - 5, gy - 5, gx + 6, gy + 5});
+        }
+        for (Places.Place p : places.like("hearth ")) {
+            if (!bag.tale.flag("hearth." + p.name.substring(7))) continue;
+            int gx = Math.round(glassX(x, w, p.x)), gy = Math.round(glassY(y, h, p.z));
+            marks.add(new int[]{gx - 5, gy - 9, gx + 6, gy + 5});
+        }
+        int ux = Math.round(glassX(x, w, bag.x)), uy = Math.round(glassY(y, h, bag.z));
+        marks.add(new int[]{ux - 6, uy - 6, ux + 7, uy + 7});
+        // His own drawings, of what he has found.
+        java.util.List<Object[]> drawn = new java.util.ArrayList<Object[]>();
+        for (String f : bag.tale.flags("found.")) {
+            String[] at = f.split(":");
+            Sketches.Sketch d = Sketches.of(at[0]);
+            if (d == null) continue;
+            Places.Place p = places.one(at[0]);
+            if (at.length < 3 && p == null) continue;
+            int gx = Math.round(glassX(x, w, at.length < 3 ? p.x : Integer.parseInt(at[1]))), gy = Math.round(glassY(y, h, at.length < 3 ? p.z : Integer.parseInt(at[2])));
+            c.pic(d.pic, gx - 8, gy - 9);
+            int[] box = {gx - 8, gy - 9, gx + 9, gy + 7};
+            marks.add(box);
+            if (gx > x && gy > y && gx < x + w && gy < y + h) drawn.add(new Object[]{d, box});
+        }
+        // Nothing runs off the leaf; but once it is pulled about, the words stay where they are and go with it.
+        if (!pulled) for (int[] e : new int[][]{{x - 400, y - 400, x + 2, y + h + 400}, {x + w - 2, y - 400, x + w + 400, y + h + 400}, {x - 400, y - 400, x + w + 400, y + 2}, {x - 400, y + h - 2, x + w + 400, y + h + 400}}) marks.add(e);
         java.util.Set<String> written = new java.util.HashSet<String>();
-        java.util.List<int[]> taken = new java.util.ArrayList<int[]>();
         for (int pass = 0; pass < 2; pass++) for (Places.Place p : places.all) {
             Lands.Land l = Lands.of(p.name);
             if (l == null || l.small != (pass == 1) || written.contains(p.name) || p.name.equals("lair vesper") || !chart.saw((int) p.x / Chart.CELL, (int) p.z / Chart.CELL)) continue;
@@ -75,36 +106,25 @@ final class ChartView {
             if (gx < x || gy < y || gx > x + w || gy > y + h) continue;
             Letters f = l.small ? Letters.PLAIN : Letters.QUILL;
             boolean lair = p.name.startsWith("lair");
-            int len = f.width(l.name), lx = Math.round(gx - len / 2f), ly = Math.round(gy + (lair ? 8 : l.small ? -14 : -6));
-            // Two names never lie on top of each other; the large ones come first in the list.
-            boolean clash = false;
-            for (int[] o : taken) if (lx < o[2] && lx + len > o[0] && ly < o[3] && ly + f.tall > o[1]) clash = true;
-            if (clash) continue;
+            int len = f.width(l.name), a = Math.round(gx), b = Math.round(gy), m = a - len / 2;
+            int[][] ways = l.small ? new int[][]{{m, b + (lair ? 8 : -14)}, {m, b + (lair ? -17 : 6)}, {a + 11, b - 5}, {a - 11 - len, b - 5}, {m, b - 24}, {m, b + 16}, {a - len, b - 14}, {a - len, b + 6}}
+                : new int[][]{{m, b - 6}, {m, b + 8}, {m, b - 22}, {m, b + 22}, {m, b - 36}, {m, b + 40}, {m + len / 2, b + 24}, {m + len / 2, b + 8}, {m, b + 56}, {m - len / 2, b + 8}, {m + len / 2, b - 22}, {m - len / 2, b - 22}};
+            int[] at = room(ways, len, f.tall, marks, names, true);
+            if (at == null) continue;
             written.add(p.name);
-            taken.add(new int[]{lx - 2, ly - 1, lx + len + 2, ly + f.tall + 1});
-            f.draw(c, l.name, lx, ly, lair ? Inks.WAX : 0xFF2A1C1E, -1, 0xC0E8D4A4);
+            names.add(new int[]{at[0] - 2, at[1] - 1, at[0] + len + 2, at[1] + f.tall + 1});
+            f.draw(c, l.name, at[0], at[1], lair ? Inks.WAX : 0xFF2A1C1E, -1, 0xC0E8D4A4);
         }
-        for (Places.Place p : places.like("stones ")) if (chart.saw((int) p.x / Chart.CELL, (int) p.z / Chart.CELL)) c.pic(STONES, Math.round(glassX(x, w, p.x)) - 4, Math.round(glassY(y, h, p.z)) - 4);
-        // His own drawings, of what he has found; and what he put to them, if there is room.
-        for (String f : bag.tale.flags("found.")) {
-            String[] at = f.split(":");
-            Sketches.Sketch d = Sketches.of(at[0]);
-            if (d == null) continue;
-            Places.Place p = places.one(at[0]);
-            if (at.length < 3 && p == null) continue;
-            float gx = glassX(x, w, at.length < 3 ? p.x : Integer.parseInt(at[1])), gy = glassY(y, h, at.length < 3 ? p.z : Integer.parseInt(at[2]));
-            c.pic(d.pic, Math.round(gx) - 8, Math.round(gy) - 9);
-            if (times < 1) continue;
-            int line = Math.round(gy) + 7;
-            java.util.List<String> words = Letters.PLAIN.wrap(d.words, 82);
-            boolean clash = false;
-            for (int[] o : taken) if (gx - 41 < o[2] && gx + 41 > o[0] && line < o[3] && line + words.size() * 10 > o[1]) clash = true;
-            if (clash) continue;
-            taken.add(new int[]{Math.round(gx) - 42, line - 1, Math.round(gx) + 42, line + words.size() * 10 + 1});
-            for (String s : words) {
-                Letters.PLAIN.draw(c, s, Math.round(gx - Letters.PLAIN.width(s) / 2f), line, 0xFF5A3A34, -1, 0xA0E8D4A4);
-                line += 10;
-            }
+        // And what he put to his drawings, where nothing else is.
+        if (times >= 1) for (Object[] o : drawn) {
+            int[] box = (int[]) o[1];
+            java.util.List<String> words = Letters.PLAIN.wrap(((Sketches.Sketch) o[0]).words, 82);
+            int wide = 0, high = words.size() * 10, a = (box[0] + box[2]) / 2;
+            for (String t : words) wide = Math.max(wide, Letters.PLAIN.width(t));
+            int[] at = room(new int[][]{{a - wide / 2, box[3] + 1}, {box[2] + 3, box[1] + 3}, {box[0] - 3 - wide, box[1] + 3}, {a - wide / 2, box[1] - high - 1}}, wide, high, marks, names, false);
+            if (at == null) continue;
+            names.add(new int[]{at[0] - 9, at[1] - 2, at[0] + wide + 9, at[1] + high + 2});
+            for (int i = 0; i < words.size(); i++) Letters.PLAIN.draw(c, words.get(i), at[0] + (wide - Letters.PLAIN.width(words.get(i))) / 2, at[1] + i * 10, 0xFF5A3A34, -1, 0xD0E8D4A4);
         }
         if (bag.way != null) {
             float gx = Math.max(x + 6, Math.min(x + w - 6, glassX(x, w, bag.way[0]))), gy = Math.max(y + 6, Math.min(y + h - 6, glassY(y, h, bag.way[2])));
@@ -112,6 +132,28 @@ final class ChartView {
             c.pic(m, gx - m.w / 2f, gy - m.h / 2f + (float) Math.sin(time * 3));
         }
         c.unclip();
+    }
+
+    /** The first of these places where the words cover nothing; or, if they must be said, the one where they cover least of the marks. Never other words. */
+    private static int[] room(int[][] ways, int len, int tall, java.util.List<int[]> marks, java.util.List<int[]> names, boolean must) {
+        int[] best = null;
+        int least = Integer.MAX_VALUE;
+        for (int[] q : ways) {
+            if (over(q, len, tall, names) > 0) continue;
+            int n = over(q, len, tall, marks);
+            if (n == 0) return q;
+            if (must && n < least) {
+                least = n;
+                best = q;
+            }
+        }
+        return best;
+    }
+
+    private static int over(int[] q, int len, int tall, java.util.List<int[]> of) {
+        int n = 0;
+        for (int[] o : of) n += Math.max(0, Math.min(q[0] + len, o[2]) - Math.max(q[0], o[0])) * Math.max(0, Math.min(q[1] + tall, o[3]) - Math.max(q[1], o[1]));
+        return n;
     }
 
     /** Us: a bead of wax with a point on it. */

@@ -25,7 +25,7 @@ public final class HearthPage extends Board {
     private final ChartView chart;
     private final Acts acts;
     private final int here;
-    private boolean going;
+    private boolean going, crossed;
     private float went = -1, since;
     private int to;
     private int cx0, cy0, cw, ch;
@@ -43,16 +43,28 @@ public final class HearthPage extends Board {
         return n;
     }
 
+    /** Not when it went into the dark, on the way to another hearth. */
+    @Override
+    protected boolean bows() {
+        return went < 1;
+    }
+
     @Override
     protected void draw() {
         since += step;
-        float in = 1 - (float) Math.pow(1 - Math.min(1, since * 6), 3);
+        float in = crossed ? rise(since) * in() : in();
+        // The one we came from is still there while the other comes.
+        if (crossed && fall(since) > 0) ghost(() -> {
+            if (going) menu(fall(since));
+            else map(fall(since));
+        });
         if (going) map(in);
         else menu(in);
         if (went >= 0) {
             went += step * 2.6f;
             c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, went));
             if (went > 1.1f && to > 0) {
+                went = 2;
                 bag.asks.go(to);
                 to = 0;
                 host.close();
@@ -88,7 +100,7 @@ public final class HearthPage extends Board {
         host.noise("ui.click", .6f, 1);
         if (s.equals("Go on")) host.close();
         else if (s.equals("To another hearth")) {
-            going = true;
+            going = crossed = true;
             since = 0;
             host.noise("ui.page", .7f, 1);
             on = null;

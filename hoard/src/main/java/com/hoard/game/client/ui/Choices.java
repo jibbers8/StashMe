@@ -224,6 +224,17 @@ public final class Choices {
         save();
     }
 
+    /** What is written down under this name, or null. */
+    static String kept(String name) {
+        return KEPT.getProperty(name);
+    }
+
+    static void keep(String name, String value) {
+        if (value == null) KEPT.remove(name);
+        else KEPT.setProperty(name, value);
+        save();
+    }
+
     /** Whether nobody has ever been asked which of the two looks they want. */
     static boolean strange() {
         return !KEPT.containsKey("asked") && !KEPT.containsKey("look");
@@ -388,7 +399,16 @@ public final class Choices {
                 g.fovSetting = Math.round(30 + 80 * v);
             }
         }, ""));
-        look.add(plain("full", "The window", "", new Dial() {
+        if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and other programs are still a moment away. F11.", new Dial() {
+            public float get() {
+                return Pane.asked() || mc.isFullScreen() ? 1 : 0;
+            }
+
+            public void set(float v) {
+                Pane.ask(v > .5f);
+            }
+        }, null, "Window", "Borderless"));
+        else look.add(plain("full", "The window", "", new Dial() {
             public float get() {
                 return mc.isFullScreen() ? 1 : 0;
             }

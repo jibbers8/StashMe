@@ -77,6 +77,8 @@ final class Magic {
                 if (!w.isAirBlock(p)) continue;
                 w.setBlockState(p, Hoard.LAND.getDefaultState().withProperty(LandBlock.SORT, 1), 2);
                 r.at.add(p);
+                // Should the world end while it stands, the block itself still knows when it was to go.
+                w.scheduleUpdate(p, Hoard.LAND, ticks + 2);
             }
         RISEN.add(r);
     }
