@@ -24,6 +24,8 @@ public final class Eyes extends EntityRenderer {
     public static final java.util.List<Prop> PROPS = new java.util.ArrayList<Prop>();
     private final Minecraft mc;
     private static Renderer renderer;
+    /** Everything happens, but nothing is drawn: so that a fight can be tried out faster than it could be watched. */
+    public static boolean shut;
     private long last;
     public final Stage stage = new Stage();
 
@@ -75,6 +77,7 @@ public final class Eyes extends EntityRenderer {
 
     /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
     public static void look(Stage stage) {
+        if (shut) return;
         if (renderer == null) renderer = new Renderer(Hoard.land());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);

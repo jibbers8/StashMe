@@ -71,6 +71,7 @@ final class Flying {
         FIRES.clear();
         COINS.clear();
         Rising.clear();
+        WATER.clear();
         purse = 0;
     }
 
@@ -150,6 +151,15 @@ final class Flying {
         RINGS.add(r);
         Dust.stain("crack", x, y + .05, z, 3.4, 0x241A18, .85, 0, 7);
         burst(x, y, z, 26, 4, 5, .09, .12, Dust.ground(x, y, z));
+    }
+
+    private static final List<Stage.Ring> WATER = new ArrayList<Stage.Ring>();
+    private static float now;
+
+    /** A ring on the water, going outwards. */
+    static void water(double x, double z, float hard) {
+        if (WATER.size() > 14) WATER.remove(0);
+        WATER.add(new Stage.Ring(x, z, now, hard));
     }
 
     private static void fire(double x, double y, double z, float wide, float seconds) {
@@ -267,6 +277,9 @@ final class Flying {
         for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next(), dt)) i.remove();
         for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(s, w, i.next(), dt)) i.remove();
         Rising.set(s, dt);
+        now = s.time;
+        for (Iterator<Stage.Ring> i = WATER.iterator(); i.hasNext(); ) if (s.time - i.next().began > 4) i.remove();
+        s.rings.addAll(WATER);
         coins(s, w, dt);
     }
 

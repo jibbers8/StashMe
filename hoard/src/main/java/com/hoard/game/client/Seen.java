@@ -38,6 +38,8 @@ final class Seen implements EntityFoe.Glimpse {
     private boolean placed;
     /** Whatever it has between its teeth. */
     Stage.Actor held;
+    float sinceRing;
+    java.util.List<com.hoard.engine.land.Places.Place> channels;
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
     private float stopped;
@@ -96,6 +98,7 @@ final class Seen implements EntityFoe.Glimpse {
     @Override
     public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
         hold(holdSeconds);
+        Pup.I.hit(foe);
         sinceFelt = 0;
         sinceStruck = 0;
         struck(strength, MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
@@ -228,6 +231,7 @@ final class Seen implements EntityFoe.Glimpse {
         // Being struck: what we did ourselves has been shown already.
         if (b.blows != blows) {
             blows = b.blows;
+            Pup.I.hit(foe);
             if (sinceFelt > .45f) {
                 struck(b.blowHard, b.blowYaw);
                 sinceStruck = 0;

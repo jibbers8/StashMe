@@ -29,6 +29,8 @@ final class Cast {
     }
 
     static void register() {
+        Eyes.PROPS.add(Pup.I);
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);
         Wire.onClient("foe", new Wire.ToClient() {
             @Override
             public void got(NBTTagCompound t) {
@@ -102,6 +104,7 @@ final class Cast {
         Dust.clear();
         Flying.clear();
         Homecoming.clear();
+        Pup.I.clear();
         if (theme != null) Music.boss(theme = null);
         clock = newest = -1;
         last = -1;

@@ -114,8 +114,13 @@ public final class Music {
             airLoud = roofed ? .45f : 1;
             if ("cave".equals(air) || "cathedral".equals(air)) airLoud = 1;
             if (boss != null) airLoud *= .5f;
-        } else if (mc.theWorld == null && forced == null) music = "title";
-        else music = forced;
+        } else if (mc.theWorld == null) {
+            // Whoever left in the middle of a dragon does not want it at the front door, nor waiting for him when he comes back.
+            if (!"title".equals(forced)) forced = null;
+            boss = given = null;
+            wanted = seen = fight = 0;
+            music = "title";
+        } else music = forced;
 
         Line m = music == null ? null : line("music." + music, !once);
         if (m != null && m.ended) {
@@ -124,8 +129,9 @@ public final class Music {
             LINES.remove(m);
             m = null;
             if (forced != null) forced = null;
-            restUntil = now + 900 + mc.theWorld.rand.nextInt(1500);
+            restUntil = now + 900 + (int) (Math.random() * 1500);
         }
+        Echo.tick(here);
         Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1));
         Line high = "fight".equals(music) && Noises.known("music.fight.high") ? line("music.fight.high", true) : null;
         if (high != null && m != null && high.began > 0 && m.began > 0 && high.began != m.began) high = null; // out of step: the small one does alone

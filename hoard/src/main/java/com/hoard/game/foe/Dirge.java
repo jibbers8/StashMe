@@ -1,0 +1,253 @@
+package com.hoard.game.foe;
+
+import com.hoard.rpg.Foe;
+
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * He has the longest reach of any of them and hardly any weight behind it, so he is a matter of lines: do not stand on one. In between he
+ * goes under, where all there is to see of him is the light in his ribs. From the second act he does not mean to do it alone, and in the
+ * third he remembers what wings are for.
+ */
+final class Dirge extends Wyrm {
+    /** 0 on his elbows, 1 under the water on his way, 2 there, and about to come up. */
+    private int under, underFor, bursts;
+    /** 0 on the ground, 1 going up, 2 over us, 3 coming down. */
+    private int air, airFor;
+    private boolean called;
+    private final List<EntityFoe> knights = new ArrayList<EntityFoe>();
+
+    Dirge(EntityFoe me, double x, double y, double z, double far) {
+        super(me, x, y, z, far);
+    }
+
+    @Override
+    double dies() {
+        return 6.6;
+    }
+
+    @Override
+    double wakesAt() {
+        return 17;
+    }
+
+    @Override
+    float toward(Foe.Move m) {
+        return m.act.equals("wingL") ? -32 : m.act.equals("wingR") ? 32 : 0;
+    }
+
+    @Override
+    void turned(int act) {
+        rest("wail", 0);
+        rest("fly", 9);
+    }
+
+    @Override
+    void brokenUp() {
+        super.brokenUp();
+        surface();
+        air = 0;
+        lift = 0;
+    }
+
+    @Override
+    void calm() {
+        surface();
+        air = 0;
+        lift = 0;
+        let();
+        super.calm();
+    }
+
+    @Override
+    boolean lastGasp(com.hoard.game.fight.Blow b) {
+        surface();
+        air = 0;
+        lift = 0;
+        let();
+        return super.lastGasp(b);
+    }
+
+    /** Whoever he had up for it lies down again. */
+    private void let() {
+        for (EntityFoe k : knights) if (!k.isDead) {
+            Foes.tell(k, "fell", null);
+            k.setDead();
+        }
+        knights.clear();
+    }
+
+    private void surface() {
+        if (under > 0) me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
+        under = 0;
+        me.safe = false;
+    }
+
+    private boolean wings() {
+        return (me.lost & 6) != 6;
+    }
+
+    @Override
+    void fight(double d, double side) {
+        for (int i = knights.size() - 1; i >= 0; i--) if (knights.get(i).isDead) knights.remove(i);
+        if (under > 0) {
+            swims(d);
+            return;
+        }
+        if (air > 0) {
+            flies(d);
+            return;
+        }
+        if (prowls(d, 7, 12, 2.4)) return;
+        double front = Math.abs(side);
+        if (front > 115 && d < 10.5 && ready("tail")) {
+            does("tail");
+            return;
+        }
+        if (act >= 2 && ready("wail") && knights.isEmpty()) {
+            called = false;
+            does("wail");
+            return;
+        }
+        if (act == 3 && wings() && ready("fly") && r.nextInt(3) == 0) {
+            rest("fly", 16);
+            air = 1;
+            airFor = 0;
+            me.begin("takeoff");
+            return;
+        }
+        if (ready("dive") && (d > 13 || teased() || r.nextInt(4) == 0)) {
+            bursts = act == 1 ? 1 : act == 2 ? 2 : 3;
+            does("dive");
+            return;
+        }
+        if (act >= 2 && d > 4 && d < 13 && front < 30 && ready("breath") && r.nextInt(3) == 0) {
+            does("breath");
+            return;
+        }
+        if (d > 4 && d < 12.2 && front < 12) {
+            does("bite");
+            return;
+        }
+        if (d < 10.5 && front > 14 && front < 85) {
+            does(side < 0 ? "wingL" : "wingR");
+            return;
+        }
+        face(front > 70 ? 1.5 : d > 13 ? 7 : d < 4.5 ? -3.5 : 2, 140);
+    }
+
+    private void swims(double d) {
+        underFor++;
+        if (under == 1) {
+            me.rotationYaw = me.yawTo(target.posX, target.posZ);
+            double v = Math.min(9.5, 3 + underFor * .3), k = Math.min(1, v / 20 / Math.max(.01, d)), x = me.posX + (target.posX - me.posX) * k, z = me.posZ + (target.posZ - me.posZ) * k;
+            // Under the floor there are no pillars.
+            if (open(x, z) || !open(me.posX, me.posZ)) me.setPosition(x, me.posY, z);
+            if (d < 1.4 && underFor > 24 || underFor > 80) {
+                under = 2;
+                underFor = 0;
+                Shots.erupt(me, "spout", me.posX, ground(me.posX, me.posZ), me.posZ, .85, 5.2, me.blow(me.kind.move("burst"), 1));
+            }
+            return;
+        }
+        if (underFor < 2) return;
+        me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
+        under = 0;
+        me.safe = false;
+        me.begin("burst");
+    }
+
+    private void flies(double d) {
+        airFor++;
+        if (air <= 2) {
+            lift = 10;
+            face(d > 2.5 ? 7.5 : 0, 200);
+            if (airFor > 44 + r.nextInt(12) && (d < 5 || airFor > 90)) {
+                air = 3;
+                airFor = 0;
+                wants = 0;
+                double x = target.posX + Shots.goingX(target) * .35, z = target.posZ + Shots.goingZ(target) * .35;
+                if (!open(x, z)) {
+                    x = me.posX;
+                    z = me.posZ;
+                }
+                tx = x;
+                tz = z;
+                Shots.erupt(me, "spout", x, ground(x, z), z, .95, 5, me.blow(me.kind.move("burst"), 1));
+            }
+            return;
+        }
+        wants = 0;
+        me.setPosition(me.posX + (tx - me.posX) * .2, me.posY, me.posZ + (tz - me.posZ) * .2);
+        if (airFor == 8) lift = 0;
+        if (airFor == 11) me.begin("land");
+    }
+
+    private double tx, tz;
+
+    @Override
+    void during(String a, float t) {
+        wants = 0;
+        if (a.equals("tail")) tail(t, .84, .34, 11);
+        else if (a.equals("bite") || a.startsWith("wing")) wants = t < me.act.strike ? 1.5 : 0;
+        else if (a.equals("breath")) {
+            me.turn(me.yawTo(target.posX, target.posZ), 20);
+            if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 14, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
+        } else if (a.equals("takeoff")) lift = t > .75 ? 10 : 0;
+        else if (a.equals("wail") && t > 1.3 && !called) {
+            called = true;
+            for (int i = 0; i < act; i++) {
+                double[] p = about(target.posX, target.posZ, 9);
+                EntityFoe k = Foes.put(me.worldObj, "bones", p[0], p[1] + .5, p[2], null);
+                if (me.band != null) me.band.join(k);
+                k.kind = Foe.of("bones");
+                k.setHealth(k.kind.health * .6f);
+                k.mind.rouse(target, 0);
+                k.begin("rise");
+                knights.add(k);
+            }
+        }
+    }
+
+    @Override
+    void finished(Foe.Move m) {
+        String was = m == null ? "" : m.act;
+        if (was.equals("dive")) {
+            rest("dive", m.rest);
+            under = 1;
+            underFor = 0;
+            me.safe = true;
+            me.setPosition(me.posX, me.posY - 8, me.posZ);
+            return;
+        }
+        super.finished(m);
+        if (target == null) return;
+        if (air == 1 && m == null) air = 2;
+        else if (air == 3 && m == null) {
+            air = 0;
+            rest = 16;
+        } else if (m == null && --bursts > 0) {
+            // Down again, and up again.
+            does("dive");
+        } else if (m != null && (was.startsWith("wing") || was.equals("bite")) && r.nextInt(4) < act) {
+            double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
+            if (d > 11 || Math.abs(side) > 85) return;
+            rest = 0;
+            does(was.equals("bite") || Math.abs(side) > 25 ? side < 0 ? "wingL" : "wingR" : "bite");
+        }
+    }
+
+    @Override
+    void settle() {
+        // Below, he keeps to his own depth.
+        if (under > 0) {
+            me.onGround = true;
+            return;
+        }
+        super.settle();
+    }
+}

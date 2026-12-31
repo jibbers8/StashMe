@@ -8,7 +8,7 @@ from folk import many, grind, clank, tread, bowl, out
 from ground import flame, creak, bubble, splashing
 
 CAVE = dict(sec=3.2, bright=3200, dark=160, early=.035, seed=21)
-LV = dict(inhale=-17, roar=-7, breath=-10, wing=-15, step=-15, hurt=-11, die=-7, land=-7)
+LV = dict(inhale=-17, roar=-8.5, breath=-10, wing=-15, step=-15, hurt=-11, die=-8.5, land=-8.5)
 
 
 def wyrm(name, what, takes=2, more=0.):
@@ -120,7 +120,7 @@ def chirrup(r, f):
 @wyrm('hawthorn', 'land', 2)
 def _(r, i):
     """She comes down on all four and the hollow rings."""
-    return out(mix((tread(r, 6, 6), 6), (thump(80, 26, 1.1, .07, 3., .8), 5), (band(white(r, .5), 150, 1600, 1) * decay(.5, .4, .004), 5), (tread(r, 4, 4), 2, .11), (rustle(r, .9, 520) * np.linspace(1, 0, n(.9)), 6, .05), (timber(r, .6, 40, 12), 2, .1)), -10, sec=2.)
+    return out(mix((knock(r, 4, 900), 14), (struck(mix((tread(r, 6, 6), 6), (thump(80, 26, 1.1, .07, 3., .8), 5), (band(white(r, .5), 150, 1600, 1) * decay(.5, .4, .004), 5)), 6, .08), 0), (tread(r, 4, 4), 0, .13), (rustle(r, .9, 520) * np.linspace(1, 0, n(.9)), 6, .05), (timber(r, .6, 40, 12), 2, .1)), -10, sec=2.)
 
 
 # ---------------------------------------------------------------- Dirge: a drowned choir
@@ -191,7 +191,7 @@ def _(r, i):
 @wyrm('dirge', 'land', 2)
 def _(r, i):
     """Into the nave: water thrown up to the windows, and falling back."""
-    return hall(mix((splashing(r, 1.7, 5), 3), (thump(95, 30, .9, .06, 2.8), 8), (splashing(r, 1.6, 2), -3, .5)), -8, **NAVE)
+    return hall(mix((knock(r, 4, 1000), 13), (splashing(r, 1.7, 5), 3), (struck(thump(95, 30, .9, .06, 2.8), 6, .08), 9), (splashing(r, 1.6, 2), -3, .5)), -8, **NAVE)
 
 
 # ---------------------------------------------------------------- Kiln: a furnace with a gong in it
@@ -216,11 +216,12 @@ def _(r, i):
     """Bellows drawn, then the doors thrown open: a voice inside a boiler, the plates of him ringing with it."""
     s = [2.2, 1.9, 2.5][i]
     d = .4
-    l = [(0, 0), (.06, 1), (.5, .9), (.8, .8), (1, 0)]
-    v = throat(r, s, [(0, 62), (.12, 96), (.5, 88), (1, 48)], [(0, 'O'), (.15, 'a'), (.7, 'A'), (1, 'O')], l, 4.8, rough=.7)
-    e = np.interp(np.linspace(0, 1, n(s)), *zip(*l))
+    l = [(0, 0), (.03, 1), (.14, .7), (.24, .42), (.4, .95), (.52, .8), (.72, .4), (.86, .16), (1, 0)]
+    v = throat(r, s, [(0, 62), (.08, 98), (.24, 72), (.42, 104), (.7, 74), (1, 42)], [(0, 'O'), (.15, 'a'), (.7, 'A'), (1, 'O')], l, 4.8, rough=.7)
+    e = np.interp(np.linspace(0, 1, n(s)), *zip(*l)) ** 1.25 * (.62 + .38 * wander(r, s, 17))  # it catches, chokes, and catches again
+    v, boiler = v * (.35 + .65 * e), iron(r, v * (.3 + .7 * e))
     draw = whoosh(r, d, np.linspace(250, 700, n(d)), np.linspace(0, 1, n(d)) ** 1.5, .5)
-    return hall(mix((draw, -9), (iron(r, v), 2, d), (v, -2, d), (furnace(r, s, e), -1, d), (clank(r, 120, 1.2, 26), -5, d), (thump(110, 32, .7, .06, 3.), 5, d)), -10, **FORGE)
+    return hall(mix((draw, -9), (boiler, 2, d), (v, -2, d), (furnace(r, s, e), -1, d), (clank(r, 120, 1.2, 26), -5, d), (struck(thump(110, 32, .7, .06, 3.), 5, .08), 6, d), (knock(r, 4, 1300), 6, d)), -11, **FORGE)
 
 
 @wyrm('kiln', 'breath', 2, 1)
@@ -277,7 +278,7 @@ def _(r, i):
 @wyrm('kiln', 'land', 2)
 def _(r, i):
     """Forty tons of slag arriving."""
-    return hall(mix((tread(r, 7, 5), 6), (thump(85, 24, 1.3, .08, 3.2, .8), 5), (clank(r, 110, 1.4, 30), 5), (grind(r, .8), 3, .1), (knock(r, 4, 1100), 11)), -10, **FORGE)
+    return hall(mix((struck(mix((tread(r, 7, 5), 6), (thump(85, 24, 1.3, .08, 3.2, .8), 5), (clank(r, 110, 1.4, 30), 5)), 6, .08), 0), (grind(r, .8), 0, .1), (knock(r, 4, 1100), 15)), -13, **FORGE)
 
 
 # ---------------------------------------------------------------- Vesper: the sun has a voice
@@ -303,7 +304,7 @@ def sing(r, s, pitch, loud_, bright=9, beats=.004):
 def _(r, i):
     """A whale's glide and a wall of horns: up from the bottom of hearing through D and A to the high D, and it does not hurry. Under everything, the sun."""
     s = [4., 3.4, 4.4][i]
-    l = [(0, 0), (.2, .55), (.45, 1), (.8, .85), (1, 0)]
+    l = [(0, 0), (.12, .3), (.3, .5), (.36, .42), (.5, 1), (.62, .8), (.72, .85), (.86, .35), (1, 0)]
     a = sing(r, s, [(0, 36.7), (.18, 73.4), (.3, 76), (.48, 110), (.55, 146.8), (.8, 143), (1, 73.4)], l)
     b = throat(r, s, [(0, 40), (.5, 78), (.8, 74), (1, 38)], [(0, 'u'), (.45, 'a'), (.8, 'o'), (1, 'u')], l, 6.5, rough=.5)
     c = say(r, s, [(0, 293), (.45, 587), (.6, 880), (.8, 830), (1, 440)], [(0, 'u'), (.5, 'i'), (1, 'u')], [(0, 0), (.4, .3), (.6, 1), (.8, .7), (1, 0)], size=2.2, breath=.1, press=.75, rough=.1, push=1.2)
@@ -358,7 +359,7 @@ def _(r, i):
 @wyrm('vesper', 'land', 2, 1)
 def _(r, i):
     """An island, late."""
-    return hall(mix((tread(r, 8, 4), 6), (thump(70, 23, 1.8, .1, 3.2, .8), 6), (sing(r, 1.6, [(0, 55), (.5, 40), (1, 36.7)], [(0, 0), (.1, 1), (1, 0)]), 4), (splashing(r, 1.6, 6), 4, .1), (knock(r, 4, 1100), 8)), -8, **SKY)
+    return hall(mix((struck(mix((tread(r, 8, 4), 6), (thump(70, 23, 1.8, .1, 3.2, .8), 6)), 6, .09), 0), (sing(r, 1.6, [(0, 55), (.5, 40), (1, 36.7)], [(0, 0), (.15, 1), (1, 0)]), -3, .05), (splashing(r, 1.6, 6), -1, .1), (knock(r, 4, 1100), 14)), -11, **SKY)
 
 
 # ---------------------------------------------------------------- ours
@@ -498,11 +499,11 @@ def _(r, i):
     return hall(mix((mix(*teeth), 3), (knock(r, 2.5, 1500), 3), (thump(170, 58, .2, .015, 2.6), 5), (band(white(r, .09), 500, 3800, 1) * decay(.09, .06, .002), -3), (whoosh(r, .16, np.linspace(300, 900, n(.16)), np.linspace(0, 1, n(.16)) ** 2, .6), -8)), -13, **CAVE)
 
 
-@sound('clang', 4, -9, 'world', 'hostile')
+@sound('clang', 4, -10, 'world', 'hostile')
 def _(r, i):
     """Kiln, hammering on himself: a plate the size of a door, struck with another."""
     f = (118, 104, 131, 97)[i]
-    return hall(mix((ring(2., plate(f, 22, r), 1.7 / (1 + plate(f, 22, np.random.default_rng(3)) / 900) + .06, 1 / (1 + np.arange(22) / 9), r, .0005, .0012), 0), (knock(r, 4, 1700), 9), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
+    return hall(mix((struck(ring(2., plate(f, 70, r), 1.7 / (1 + plate(f, 70, np.random.default_rng(3)) / 1100) + .06, 1 / (1 + np.arange(70) / 16) ** .7, r, .0005, .0012), 7, .06), 0), (knock(r, 4, 1700), 13), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
 
 
 @sound('tree.creak', 3, -17, 'world', 'block')

@@ -530,7 +530,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     Blow blow(Foe.Move m, float much) {
-        Blow b = new Blow(this, m.harm * much, m.poise, m.shove);
+        int hard = com.hoard.game.Hardness.now();
+        Blow b = new Blow(this, m.harm * much * (hard == 0 ? .6f : hard == 1 ? 1 : 1.35f), m.poise, m.shove);
         b.unstoppable = m.red;
         b.heavy = m.harm >= 25;
         b.by = kind.id + " " + m.act;

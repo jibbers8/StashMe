@@ -173,7 +173,8 @@ public final class Model {
 
     static final class Box {
         final int bone, w, h, d;
-        final float x, y, z, rx, ry, rz, grow;
+        final float x, y, z, rx, ry, rz;
+        float grow;
         final boolean mirrored;
         final Paint paint;
 
@@ -239,14 +240,53 @@ public final class Model {
                 (float) cx, (float) cy, (float) cz, (float) dx, (float) dy, (float) dz}, w, h, paint));
     }
 
+    /** Two sides in one plane flicker through each other. The later box is made a hair bigger until it has a plane of its own, so what was put on last is what one sees. */
+    private void part() {
+        for (int j = 1; j < boxes.size(); j++) {
+            Box b = boxes.get(j);
+            for (int again = 0; again < 8; again++) {
+                boolean fights = false;
+                for (int i = 0; i < j && !fights; i++) fights = fights(boxes.get(i), b);
+                if (!fights) break;
+                b.grow += .045f;
+            }
+        }
+    }
+
+    /** Only boxes that keep their places against each other: on one bone, or on two of which one hangs straight from the other. */
+    private boolean fights(Box a, Box b) {
+        if (a.rx != b.rx || a.ry != b.ry || a.rz != b.rz) return false;
+        boolean turned = a.rx != 0 || a.ry != 0 || a.rz != 0;
+        float ox = 0, oy = 0, oz = 0;
+        if (turned && (a.x != b.x || a.y != b.y || a.z != b.z || a.bone != b.bone)) return false;
+        if (a.bone != b.bone) {
+            Bone p = bones.get(a.bone), q = bones.get(b.bone);
+            int way = q.parent == p ? 1 : p.parent == q ? -1 : 0;
+            Bone low = way > 0 ? q : p;
+            if (way == 0 || low.rx != 0 || low.ry != 0 || low.rz != 0) return false;
+            ox = low.x * way;
+            oy = low.y * way;
+            oz = low.z * way;
+        }
+        float[] l = {a.x - a.grow, a.y - a.grow, a.z - a.grow, b.x + ox - b.grow, b.y + oy - b.grow, b.z + oz - b.grow};
+        float[] h = {a.x + a.w + a.grow, a.y + a.h + a.grow, a.z + a.d + a.grow, b.x + ox + b.w + b.grow, b.y + oy + b.h + b.grow, b.z + oz + b.d + b.grow};
+        for (int k = 0; k < 3; k++) {
+            if (Math.abs(l[k] - l[k + 3]) > .035f && Math.abs(h[k] - h[k + 3]) > .035f) continue;
+            int u = (k + 1) % 3, v = (k + 2) % 3;
+            if (Math.min(h[u], h[u + 3]) - Math.max(l[u], l[u + 3]) > .3f && Math.min(h[v], h[v + 3]) - Math.max(l[v], l[v + 3]) > .3f) return true;
+        }
+        return false;
+    }
+
     /** Paints it and lays it out. */
     public Model done() {
         if (corners != null) return this;
+        part();
         if (bones.size() > 100) throw new IllegalStateException(name + " has " + bones.size() + " bones, and only 100 fit");
         List<int[]> faces = new ArrayList<int[]>();
         long area = 0;
-        for (Box b : boxes) area += 2L * ((b.w + 1) * (b.h + 1) + (b.w + 1) * (b.d + 1) + (b.d + 1) * (b.h + 1));
-        for (Sheet s : sheets) area += (s.w + 1) * (s.h + 1);
+        for (Box b : boxes) area += 2L * ((b.w + 2) * (b.h + 2) + (b.w + 2) * (b.d + 2) + (b.d + 2) * (b.h + 2));
+        for (Sheet s : sheets) area += (s.w + 2) * (s.h + 2);
         int width = 64;
         while (width * (long) width < area * 1.25) width *= 2;
         for (int i = 0; i < boxes.size(); i++) {
@@ -258,30 +298,32 @@ public final class Model {
         order.sort((p, q) -> q[3] - p[3]);
         int px = 0, py = 0, row = 0;
         for (int[] f : order) {
-            if (f[2] > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
-            if (px + f[2] > width) {
+            if (f[2] + 2 > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
+            if (px + f[2] + 2 > width) {
                 px = 0;
-                py += row + 1;
+                py += row + 2;
                 row = 0;
             }
-            f[4] = px;
-            f[5] = py;
-            px += f[2] + 1;
+            f[4] = px + 1;
+            f[5] = py + 1;
+            px += f[2] + 2;
             row = Math.max(row, f[3]);
         }
         int height = 16;
-        while (height < py + row + 1) height *= 2;
+        while (height < py + row + 2) height *= 2;
         pictureWidth = width;
         pictureHeight = height;
         picture = new int[width * height];
         corners = new float[faces.size() * 36];
         int n = 0;
         for (int[] f : faces) n = f[1] == 6 ? sheet(sheets.get(f[0]), f, n) : face(boxes.get(f[0]), f, n);
-        // A pixel of the same colour all round, so that nothing bleeds in from next door when it is far away.
-        for (int[] f : faces) {
-            for (int v = 0; v < f[3]; v++) if (f[4] + f[2] < width) picture[f[4] + f[2] + (f[5] + v) * width] = picture[f[4] + f[2] - 1 + (f[5] + v) * width];
-            for (int u = 0; u <= f[2] && f[4] + u < width; u++) if (f[5] + f[3] < height) picture[f[4] + u + (f[5] + f[3]) * width] = picture[f[4] + u + (f[5] + f[3] - 1) * width];
-        }
+        // A pixel of the same colour all round, so that nothing bleeds in from next door at an edge or when it is far away.
+        for (int[] f : faces)
+            for (int v = -1; v <= f[3]; v++)
+                for (int u = -1; u <= f[2]; u++) {
+                    if (u >= 0 && u < f[2] && v >= 0 && v < f[3]) continue;
+                    picture[f[4] + u + (f[5] + v) * width] = picture[f[4] + Math.max(0, Math.min(f[2] - 1, u)) + (f[5] + Math.max(0, Math.min(f[3] - 1, v))) * width];
+                }
         if (wash != null) for (int i = 0; i < picture.length; i++) if (picture[i] != 0) picture[i] = wash.applyAsInt(picture[i]);
         rest = new float[bones.size()][];
         return this;

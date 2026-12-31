@@ -113,9 +113,22 @@ final class Rising {
         boolean green = o.kind.equals("thorn"), falls = o.kind.equals("bough");
         if (left > 0) {
             // The mark on the ground: its size is exactly where not to be, and it fills as the time runs out.
-            float r = green ? .75f : falls ? .1f : 1, g = green ? 1 : falls ? .05f : .45f, b = green ? .25f : falls ? .04f : .12f;
-            s.marks.add(new Stage.Mark("ring", o.x, o.y + .06, o.z, o.wide * 2.25f, o.turn, falls ? .9f : r, falls ? .3f : g, falls ? .1f : b, .35f + .55f * k, falls ? .7f : .9f));
-            s.marks.add(new Stage.Mark("glow", o.x, o.y + .05, o.z, o.wide * 2.6f * (.3f + .7f * k), 0, falls ? .05f : .1f, falls ? .03f : .06f, .03f, falls ? .75f * k : .5f, 0));
+            boolean spout = o.kind.equals("spout"), hot = o.kind.equals("vent");
+            float r = green ? .75f : falls ? .9f : spout ? .45f : 1, g = green ? 1 : falls ? .3f : spout ? .9f : .45f, b = green ? .25f : falls ? .1f : spout ? 1 : .12f;
+            double top = spout ? o.y + 1.02 : o.y + .06;
+            s.marks.add(new Stage.Mark("ring", o.x, top, o.z, o.wide * 2.25f, o.turn, r, g, b, .35f + .55f * k, falls ? .7f : .9f));
+            s.marks.add(new Stage.Mark("glow", o.x, top - .01, o.z, o.wide * 2.6f * (.3f + .7f * k), 0, falls ? .05f : hot ? 1 : spout ? .3f : .1f, falls ? .03f : hot ? .35f : spout ? .8f : .06f, spout ? 1 : hot ? .06f : .03f, falls ? .75f * k : spout || hot ? .8f * k : .5f, spout || hot ? 1.2f * k : 0));
+            if (spout || hot) {
+                s.lamps.add(new Stage.Lamp(o.x, o.y + .8, o.z, (hot ? 1.5f : .3f) * k, (hot ? .6f : 1) * k, (hot ? .15f : 1.3f) * k, o.wide + 4));
+                o.told += dt * (14 + 60 * k);
+                while (o.told > 1) {
+                    o.told--;
+                    double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * o.wide * .9, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d;
+                    if (hot) Dust.mote("ember", x, o.y + .1, z, Dust.off(.4), 1.5 + 2 * k, Dust.off(.4), .13, 0, 0xFFB050, 1, 2, -1, .3, .6);
+                    else Dust.mote("bubble", x, o.y + 1.05, z, Dust.off(.4), .5 + k, Dust.off(.4), .16, .1, 0xBFF4FF, .9, .6, 0, .3, .45);
+                }
+                return true;
+            }
             o.told += dt * (10 + 40 * k);
             while (o.told > 1) {
                 o.told--;
@@ -148,7 +161,30 @@ final class Rising {
                 for (int i = 0; i < 26; i++) Dust.mote("leaf", o.x + Dust.off(1.5), o.y + .4, o.z + Dust.off(1.5), Dust.off(5), 2 + Dust.R.nextDouble() * 4, Dust.off(5), .3, 0, i % 2 == 0 ? 0xD88838 : 0xB8521F, 1, 0, 5, .75, 1.6);
                 Flying.burst(o.x, o.y, o.z, 18, 4, 4, .07, .14, 0x67503A, 0xA84C20, 0x846B4C);
             }
-            Dust.stain("crack", o.x, o.y + .05, o.z, o.wide * 2, 0x241A18, .8, 0, 6);
+            if (o.kind.equals("spout")) {
+                Noises.at("splash", o.x, o.y + 1, o.z, 2, .6f);
+                Feel.rattle((float) (.5 * Math.max(0, 1 - near / 20)));
+                Flying.water(o.x, o.z, 1);
+                for (int i = 0; i < 150; i++) {
+                    double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * o.wide * .75, v = 7 + Dust.R.nextDouble() * 9 * (1 - d / o.wide);
+                    Dust.mote("drop", o.x + Math.cos(a) * d, o.y + 1, o.z + Math.sin(a) * d, Math.cos(a) * 2.6, v, Math.sin(a) * 2.6, .3 + Dust.R.nextDouble() * .3, 0, i % 3 == 0 ? 0xFFFFFF : 0x9FDCEB, .9, .25, 19, .1, 1.5);
+                    if (i % 5 == 0) Dust.mote("smoke", o.x + Math.cos(a) * d, o.y + 1.3, o.z + Math.sin(a) * d, Math.cos(a) * 3, v * .4, Math.sin(a) * 3, .9, 1.6, 0xBFE4EE, .5, .1, 2, .6, 1.1);
+                }
+            } else if (o.kind.equals("vent")) {
+                Noises.at("erupt", o.x, o.y + 1, o.z, 1.3f, .8f + Dust.R.nextFloat() * .1f);
+                Feel.rattle((float) (.4 * Math.max(0, 1 - near / 16)));
+                Flying.burst(o.x, o.y, o.z, 16, 4, 8, .07, .14, 0x3A2620, 0xFF8A2A, 0xFFC050);
+                Dust.stain("scorch", o.x, o.y + .05, o.z, o.wide * 2.2, 0x140E0C, .85, 0, 9);
+            } else Dust.stain("crack", o.x, o.y + .05, o.z, o.wide * 2, 0x241A18, .8, 0, 6);
+        }
+        if (o.kind.equals("vent") && t < .55f) {
+            // A pillar of it, for half a second.
+            for (float n = dt * 420; n > Dust.R.nextFloat(); n--) {
+                double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * o.wide * .7;
+                Dust.mote("flame", o.x + Math.cos(a) * d, o.y + .2, o.z + Math.sin(a) * d, Math.cos(a), 8 + Dust.R.nextDouble() * 6, Math.sin(a), .7, -.5, Dust.R.nextInt(3) == 0 ? 0xFFE08A : 0xFF7A1E, 1, 2, 0, .5, .55);
+            }
+            s.lamps.add(new Stage.Lamp(o.x, o.y + 2, o.z, 3 * (1 - t), 1.3f * (1 - t), .3f, 14));
+            return true;
         }
         float stays = falls ? 5 : .95f, goes = falls ? .8f : .3f;
         if (o.actor == null || t > stays + goes) return false;

@@ -9,7 +9,7 @@ import com.hoard.engine.model.Paint;
  * colour of cream, and a mask, because after a while the face is not the part of you that is looking.
  */
 abstract class Gilded extends Plated {
-    static final int[] GOLD = Coat.ramp(0xD69A34, 1.1), CREAM = Coat.ramp(0xD8C6A2, .85), WINE = Coat.ramp(0x7C2A38, .95), BURNT = Coat.ramp(0x6E4636);
+    static final int[] GOLD = Coat.ramp(0xDC8F38, 1.05), CREAM = Coat.ramp(0xD8C6A2, .85), WINE = Coat.ramp(0x7C2A38, .95), BURNT = Coat.ramp(0x6E4636);
     static final int SUN = 0xFFFF9A2E;
     protected final Coat gold = Coat.plate(GOLD), cream = Coat.cloth(CREAM), wine = Coat.cloth(WINE), lacquer = Coat.plate(Coat.ramp(0x43262E)), burnt = Coat.skin(BURNT);
 
@@ -56,7 +56,7 @@ abstract class Gilded extends Plated {
         headBone.box(-4, 0, -4, 8, 8, 8, hood);
         headBone.over(-4, 4, -4, 8, 4, 8, .4, hood.shade(1).bottom(1, gold).side(Paint.DOWN, NOTHING));
         Coat face = gold.ink("elk", 0xF0FFB648, GOLD[1], 0x2A1410);
-        headBone.box(-3.5, .5, -5, 7, 7, 1, face.on(Paint.NORTH, 0, 0, "55...55", "l.l.l.l", "kkl.lkk", ".ek5ke.", "5..5..5", ".lkkkl.", "..555.."));
+        headBone.box(-3.5, .5, -5, 7, 7, 1, face.on(Paint.NORTH, 0, 0, "5.....5", "1.....1", "kkl.lkk", ".ek5ke.", "5..5..5", "..lkl..", "..555.."));
         headBone.box(-.5, 2.6, -5.7, 1, 3, 1, gold.shade(1));
         headBone.box(-3, -.4, -4.8, 6, 1, 1, gold.shade(-1));
         // The rays.

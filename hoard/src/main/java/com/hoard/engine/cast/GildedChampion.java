@@ -19,7 +19,7 @@ public final class GildedChampion extends Gilded {
         both("leg", b -> b.box(-2, -7, -2, 4, 7, 4, lacquer).over(-2, -4.5, -2, 4, 4, 4, .5, gold));
         both("shin", b -> b.box(-2, -6.5, -2, 4, 8, 4, lacquer).over(-2, -6, -2, 4, 6, 4, .5, gold.band(0, 1, lacquer).on(Paint.NORTH, 1, 1, "55", "55", "55", "55")).box(-2, -1, -3.4, 4, 4, 1, gold.shade(1)));
         both("foot", b -> b.box(-2.5, -1.5, -5, 5, 3, 8, gold.shade(-1).on(Paint.UP, 0, 0, "11111", ".....", "11111")).box(-1.5, -1.5, -6, 3, 2, 1, gold));
-        skirts(cream.bottom(2, gold).ink("w", WINE[3]).on(Paint.NORTH, 1, 3, "ww......ww", ".w......w.", ".w......w.", ".w......w.", ".w......w.", ".w......w.", ".w......w."), 12, 7, 12);
+        skirts(cream.bottom(2, gold).ink("w", WINE[3]).on(Paint.NORTH, 1, 3, ".w..ww..w.", ".w..ww..w.", ".w..ww..w.", ".w..ww..w.", "....ww....", "....ww....", "....ww...."), 12, 7, 12);
         tassets(gold.band(5, 1, lacquer), 5, 6);
         chestBone.box(-6, 0, -3.5, 12, 13, 7, lacquer);
         chestBone.over(-6, 4, -3.5, 12, 9, 7, .7, gold.on(Paint.NORTH, 0, 0, "4....55....4", "...55..55...", "..5......5..", "..5......5..", "..5......5..", "...55..55...", ".....55.....", "1....11....1"));
@@ -38,7 +38,7 @@ public final class GildedChampion extends Gilded {
         cloak(wine.ink("g", GOLD[4]).on(Paint.SOUTH, 0, 0, "g..g..g..g..g"), 13, 12.5, 4.4, 8, 3);
         Coat face = gold.ink("elk", 0xF0FFB648, GOLD[1], 0x2A1410);
         headBone.box(-4, 0, -4, 8, 9, 8, wine).over(-4, 5, -4, 8, 4, 8, .5, gold.side(Paint.DOWN, NOTHING).on(Paint.NORTH, 0, 1, "", "1.1..1.1"));
-        headBone.box(-4, .4, -5, 8, 8, 1, face.on(Paint.NORTH, 0, 0, "555..555", "l.l..l.l", ".kkl.kk.", ".ek55ke.", ".55..55.", "5..55..5", ".lkkkkl.", "..5555.."));
+        headBone.box(-4, .4, -5, 8, 8, 1, face.on(Paint.NORTH, 0, 0, "5......5", "1......1", ".kkl.kk.", ".ek55ke.", ".55..55.", "5..55..5", "..lkkl..", "..5555.."));
         headBone.box(-.5, 2.8, -5.8, 1, 4, 1, gold.shade(1)).box(-2, -1.6, -4.8, 4, 2, 2, gold.shade(-1)).box(-1, -3.4, -4.6, 2, 2, 1, gold);
         headBone.front(-11, -1, 2, 1, gold.ink("w", WINE[3]).ink("s", 0xC0FFB648),
                 "          ..          ",

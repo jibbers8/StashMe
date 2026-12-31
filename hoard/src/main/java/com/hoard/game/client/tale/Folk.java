@@ -268,7 +268,8 @@ public final class Folk implements Eyes.Prop {
             // Stuck in the ground by its point, near enough.
             p.actor.pitch = 0;
             p.pose.clear();
-            y += 1.42;
+            p.actor.scale = .78f;
+            y += 1.12;
             p.actor.roll = 180 + 9;
         } else if (look.equals("egg")) {
             double k = Math.sin(t * 1.3) > .93 ? Math.sin(t * 34) * 5 : 0;

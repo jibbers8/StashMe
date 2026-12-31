@@ -18,7 +18,7 @@ void main() {
     // Those between us and the sun are burning at the edges.
     c += uSunColour * vLight.x * .55 * pow(max(0.0, dot(dir, uSunSeen)), 10.0);
 #else
-    vec3 c = mix(vec3(.5, .44, .54), vec3(1.0, .82, .66), .25 + .5 * vLight.x * (.4 + facing)) * (.9 + .1 * vFacing.y) * (uSkyColour + uSunColour * .6);
+    vec3 c = mix(vec3(.62, .54, .66), vec3(1.0, .86, .74), clamp(.35 + .6 * vLight.x * (.3 + facing) - .25 * vFacing.y * .5, 0.0, 1.0)) * min(vec3(1.0), uSkyColour * .8 + uSunColour * .7);
 #endif
     float lost = max(1.0 - exp(-d * .00021), smoothstep(1900.0, 3000.0, d));
     gl_FragColor = vec4(squeeze(mix(c, heaven(vec3(dir.x, max(dir.y, 0.0), dir.z)), lost)), 1.0);
