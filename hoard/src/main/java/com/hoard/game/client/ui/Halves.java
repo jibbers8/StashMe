@@ -44,10 +44,16 @@ final class Halves {
             s.rich = rich;
         }
         // Over the half that is the wrong way round goes the one that was kept.
+        lay(texture, rich ? 0 : w - half, half, h);
+    }
+
+    /** A texture as it is, on a part of the window: from x on, so wide and so high, in real pixels. */
+    static void lay(int texture, int x, int wide, int high) {
+        Minecraft mc = Minecraft.getMinecraft();
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
-        GlStateManager.ortho(0, w, 0, h, -1, 1);
+        GlStateManager.ortho(0, mc.displayWidth, 0, mc.displayHeight, -1, 1);
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
@@ -61,14 +67,13 @@ final class Halves {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GlStateManager.bindTexture(texture);
         GlStateManager.color(1, 1, 1, 1);
-        int x = rich ? 0 : w - half;
         Tessellator t = Tessellator.getInstance();
         WorldRenderer r = t.getWorldRenderer();
         r.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         r.pos(x, 0, 0).tex(0, 0).endVertex();
-        r.pos(x + half, 0, 0).tex(1, 0).endVertex();
-        r.pos(x + half, h, 0).tex(1, 1).endVertex();
-        r.pos(x, h, 0).tex(0, 1).endVertex();
+        r.pos(x + wide, 0, 0).tex(1, 0).endVertex();
+        r.pos(x + wide, high, 0).tex(1, 1).endVertex();
+        r.pos(x, high, 0).tex(0, 1).endVertex();
         t.draw();
         GlStateManager.enableCull();
         GlStateManager.enableDepth();

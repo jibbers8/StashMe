@@ -47,9 +47,10 @@ void main() {
     light += uSunColour * sun * .5 * pow(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
     if (skin) light += uSunColour * sun * tint * 1.3 * max(0.0, -facing);
 #else
-    vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
+    vec3 light = lit(n, uLight.x * passing(vAt), uLight.y, uGlow) + lamps(vAt, n);
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
 #endif
+    light += shaft(vAt, n);
     // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
 #ifdef RICH

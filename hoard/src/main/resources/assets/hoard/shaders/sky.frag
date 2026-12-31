@@ -61,5 +61,5 @@ void main() {
         else if (r < 1.0) c = mix(c, uDisc, .55);
 #endif
     }
-    gl_FragColor = vec4(squeeze(c), 1.0);
+    gl_FragColor = vec4(squeeze(mood(c, dir * 3000.0)), 1.0);
 }

@@ -14,7 +14,7 @@ public final class Quality {
     public boolean bloom = true;
     /** 0 jagged, 1 smoothed after drawing, 2 or 4 that many samples a pixel as well. */
     public int smooth = 4;
-    /** How big the picture is before it is stretched to fit, .5 to 1. Rich only. */
+    /** How big the picture is before it is stretched to fit, .5 to 1. Rich only, unless it is as small as that. */
     public float scale = 1;
     /** Blocks we can see across at full height: 1536 is everything. */
     public float far = 1536;
@@ -32,6 +32,16 @@ public final class Quality {
         scale = level == 0 ? .75f : 1;
         far = level == 0 ? 768 : 1536;
         detail = level == 0 ? .6f : level == 1 ? .85f : 1;
+        return this;
+    }
+
+    /** Next to nothing: for a machine that cannot even do the least of {@link #all}. */
+    public Quality bare() {
+        shadows = water = smooth = 0;
+        mist = bloom = false;
+        scale = .5f;
+        far = 48;
+        detail = .4f;
         return this;
     }
 
