@@ -132,7 +132,7 @@ public final class Studio {
                             boolean last = t >= at[i];
                             s.hands.clear();
                             hands.time = clock += .008f;
-                            hands.taut = t > str - .07f && t < sp + .11f ? 1 : 0;
+                            for (int q = 0; q < 2; q++) hands.taut[q] = t > str - .07f && t < sp + .11f && !id.endsWith(q == 0 ? ".2" : ".1") ? 1 : 0;
                             Hand right = g.right.at(last ? at[i] : t, new Hand()), left = g.left != null ? g.left.at(last ? at[i] : t, new Hand()) : Swings.rest(x, false);
                             hands.fill(s.hands, x, armour, right, left);
                             if (last) break;
@@ -166,7 +166,7 @@ public final class Studio {
                 }
                 s.hands.clear();
                 hands.time = i / (float) fps;
-                hands.taut = Float.parseFloat(System.getProperty("taut", g == null ? "0" : "1"));
+                hands.taut[0] = hands.taut[1] = Float.parseFloat(System.getProperty("taut", g == null ? "0" : "1"));
                 hands.draw = Float.parseFloat(System.getProperty("draw", "0"));
                 hands.arrow = hands.draw > 0;
                 hands.fill(s.hands, com.hoard.rpg.Weapons.of(weapon), armour, right, left);

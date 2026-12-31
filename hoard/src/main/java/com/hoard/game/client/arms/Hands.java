@@ -27,7 +27,9 @@ public final class Hands {
     /** The same for the right one. */
     public boolean gone;
     /** How big the flame on Candlewright is, 1 as it was made; how hard the whips are pulled out straight, 0 to 1. */
-    public float flame = 1, taut;
+    public float flame = 1;
+    /** How hard either whip is pulled, the right one first. */
+    public final float[] taut = new float[2];
     private final Whip rightWhip = new Whip(1), leftWhip = new Whip(-1);
     /** The off hand has a flask in it. The bow keeps its own hand, and drinks with the other. */
     public boolean flask;
@@ -155,9 +157,9 @@ public final class Hands {
         two.z += y[2] * 5 / 16f * Rig.SIZE;
         for (int i = 0; i < Whip.MANY; i++) {
             float[] was = w.ago(time, (i + 1) * .0065f);
-            float loose = (1 - taut), sag = Math.min(1, (i + 1) / 3.5f) * loose, k = i / (float) Whip.MANY;
+            float loose = 1 - taut[w.side > 0 ? 0 : 1], sag = Math.min(1, (i + 1) / 3.5f) * loose, k = i / (float) Whip.MANY;
             two.az = was[0] + loose * w.side * (float) (18 + 14 * Math.sin(time * 1.7 + i * .5));
-            two.el = was[1] + (-84 - was[1]) * sag + taut * -6 * k + loose * (float) Math.sin(time * 2.3 - i * .7) * 5;
+            two.el = was[1] + (-84 - was[1]) * sag + (1 - loose) * -6 * k + loose * (float) Math.sin(time * 2.3 - i * .7) * 5;
             two.roll = i * 40;
             Model m = Arsenal.of(i == Whip.MANY - 1 ? "thong.end" : "thong");
             if (w.poses[i] == null) w.poses[i] = new Pose(m);
