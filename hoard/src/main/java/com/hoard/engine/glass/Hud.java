@@ -414,7 +414,26 @@ public final class Hud {
         c.pop();
     }
 
+    private String small;
+    private float smallAge;
+
+    public void small(String words) {
+        small = words;
+        smallAge = 0;
+    }
+
     private void notes(Canvas c, int w, int h, float step) {
+        if (small != null) {
+            smallAge += step;
+            if (smallAge > 11) small = null;
+            else {
+                int line = 8;
+                for (String s : Letters.PLAIN.wrap(small, Math.min(190, w / 2 - 20))) {
+                    Letters.PLAIN.rimmed(c, s, w - 8 - Letters.PLAIN.width(s), line, Inks.alpha(Inks.DIM, Math.min(1, Math.min(smallAge * 2, 11 - smallAge))));
+                    line += 11;
+                }
+            }
+        }
         float y = h - 96;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);

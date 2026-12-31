@@ -68,6 +68,11 @@ public final class Choices {
             public void set(float v) {
                 d.set(v);
                 KEPT.setProperty(id, "" + v);
+                if (id.equals("work") || id.equals("look") || id.equals("sight")) {
+                    // From here on it is theirs, and nobody argues with it.
+                    KEPT.setProperty("chose", "yes");
+                    unsure = false;
+                }
             }
         };
     }
@@ -90,6 +95,7 @@ public final class Choices {
         } catch (IOException e) {
             Hoard.LOG.warn("cannot read " + file, e);
         }
+        unsure = !KEPT.containsKey("chose");
         final GameSettings g = Minecraft.getMinecraft().gameSettings;
         look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {
             public float get() {
@@ -197,7 +203,6 @@ public final class Choices {
             g.fovSetting = 75;
             g.viewBobbing = true;
             g.limitFramerate = 120;
-            unsure = true;
             save();
             g.saveOptions();
         }
@@ -213,31 +218,60 @@ public final class Choices {
         save();
     }
 
-    /** How long the last few frames of the title took, the first time the game is ever run: too long, and it asks for less. */
-    static void judge(float seconds) {
-        if (!unsure || System.getProperty("drive.dir") != null) return;
-        if (watched < 0) {
-            // The first of them have all the land to fetch.
-            watched += seconds;
-            return;
-        }
-        watched += seconds;
-        frames++;
-        if (watched < 4) return;
-        float each = watched / frames;
-        if (work < 0) work = com.hoard.engine.gl.Renderer.usual();
-        watched = -1.5f;
-        frames = 0;
-        if (each < .021f || work == 0 && !rich) unsure = false;
-        else if (work > 0) work--;
-        else rich = false;
-        KEPT.setProperty("work", "" + work);
-        KEPT.setProperty("look", rich ? "0" : "1");
-        if (!unsure) save();
+    /** Whether nobody has ever been asked which of the two looks they want. */
+    static boolean strange() {
+        return !KEPT.containsKey("asked") && !KEPT.containsKey("look");
     }
 
-    private static float watched = -3;
-    private static int frames;
+    static void first(int look) {
+        rich = look == 0;
+        KEPT.setProperty("asked", "yes");
+        KEPT.setProperty("look", "" + look);
+        settle(6);
+        save();
+    }
+
+    // ---- as much as the machine can do, and no more
+
+    private static final float[] TOOK = new float[160];
+    private static int took;
+    private static float quiet = 10;
+
+    /** Nothing that is measured in the next so many seconds says anything: the country is being built, or a page is open. */
+    static void settle(float seconds) {
+        quiet = Math.max(quiet, seconds);
+        took = 0;
+    }
+
+    /**
+     * Until somebody chooses for themselves how much work the picture may be: when the middle one of a hundred and sixty frames took
+     * too long, one step less. Which of the two looks it is changes last of all, and only if it is truly slow.
+     */
+    static void judge(float seconds) {
+        if (!unsure || Boolean.getBoolean("hoard.steady") || System.getProperty("drive.dir") != null || Minecraft.getMinecraft().gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive()) return;
+        if (quiet > 0) {
+            quiet -= Math.min(.25f, seconds);
+            return;
+        }
+        TOOK[took++] = seconds;
+        // A machine that slow does not need to be asked a hundred and sixty times.
+        if (took < TOOK.length && !(took >= 24 && seconds > .12f)) return;
+        float[] l = java.util.Arrays.copyOf(TOOK, took);
+        java.util.Arrays.sort(l);
+        float middle = l[l.length / 2];
+        took = 0;
+        if (work < 0) work = Renderer.usual();
+        if (middle < .024f || work == 0 && sight == 0 && (!rich || middle < .066f)) return;
+        if (work > 0) work--;
+        else if (sight > 0) sight--;
+        else rich = false;
+        settle(4);
+        KEPT.setProperty("work", "" + work);
+        KEPT.setProperty("look", rich ? "0" : "1");
+        KEPT.setProperty("sight", "" + sight);
+        save();
+        Glass.small("Drawing more simply, to keep it smooth. Settings can change it back.");
+    }
 
     public static void save() {
         try {

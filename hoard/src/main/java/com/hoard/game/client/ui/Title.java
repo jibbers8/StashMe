@@ -2,6 +2,7 @@ package com.hoard.game.client.ui;
 
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.LookBoard;
 import com.hoard.engine.glass.TitleBoard;
 import com.hoard.engine.land.LandFile;
 import com.hoard.engine.land.Places;
@@ -29,8 +30,19 @@ public final class Title extends Show {
     private static com.hoard.rpg.story.Tale sky;
 
     public Title() {
-        super(new TitleBoard(Books.all(), new Acts()));
+        super(Choices.strange() ? both() : new TitleBoard(Books.all(), new Acts()));
         sky = null;
+    }
+
+    /** Before anything else, the first time. */
+    private static Board both() {
+        return new LookBoard("Rich", "Soft light, mist, water like glass.", "Classic", "Hard pixels and flat light, as it always was.", new LookBoard.Pick() {
+            @Override
+            public void pick(int side) {
+                Choices.first(side);
+                Minecraft.getMinecraft().displayGuiScreen(new Title());
+            }
+        });
     }
 
     /** For a page that belongs to the title, like the settings. */
@@ -103,7 +115,8 @@ public final class Title extends Show {
     protected void behind(float step) {
         List<Places.Place> l = sights();
         if (l.isEmpty()) return;
-        at += step;
+        // While the two are being compared the picture keeps nearly still.
+        at = board instanceof LookBoard ? EACH * .5f : at + step;
         if (at > EACH) {
             at = 0;
             which = (which + 1) % l.size();
@@ -132,7 +145,8 @@ public final class Title extends Show {
         s.dark = 0;
         if (sky == null) sky = Books.tale();
         com.hoard.game.client.tale.Sky.set(s, sky);
-        Choices.judge(step);
+        if (board instanceof TitleBoard) Choices.judge(step);
+        else Choices.settle(3);
         Glass.dress(s);
         Eyes.look(s);
         Window w = Window.GLASS.begin();
@@ -169,7 +183,7 @@ public final class Title extends Show {
 
     @Override
     public void close() {
-        if (board instanceof TitleBoard) return;
+        if (board instanceof TitleBoard || board instanceof LookBoard) return;
         mc.displayGuiScreen(new Title());
     }
 }

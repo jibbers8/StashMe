@@ -126,7 +126,7 @@ public final class Story implements Tale.Hands {
                 break;
             }
         }
-        if (!coming.isEmpty()) next();
+        if (!coming.isEmpty() || !ambushers.isEmpty()) next();
         if (ticks % 5 == 0) tell();
         if (ticks % 40 == 0 && tale.step("road") == 2 && !Fighter.of(p).settling()) ambush(true);
         if (ticks % 20 == 0) {
@@ -340,18 +340,31 @@ public final class Story implements Tale.Hands {
      * One, and then when that has been thought about, two more: out of the trees, behind the wagon. And as many again as there ought
      * still to be, should they have been lost: by leaving the game in the middle of it, or by our dying of it.
      */
-    private final java.util.List<EntityFoe> coming = new java.util.ArrayList<EntityFoe>();
+    private final java.util.List<EntityFoe> coming = new java.util.ArrayList<EntityFoe>(), ambushers = new java.util.ArrayList<EntityFoe>();
     private int comeIn;
 
-    /** The next of them, if it is time or there is nobody left to wait for. */
+    /** The next of them, if it is time or there is nobody left to wait for. None of them gives up and goes home: they have seen the wagon. */
     private void next() {
         boolean fighting = false;
-        for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && ((EntityFoe) o).tag.equals("road") && ((EntityFoe) o).knowsUs() && ((EntityFoe) o).health() > 0) fighting = true;
-        comeIn = Math.min(comeIn - 1, fighting || coming.size() == 3 ? 400 : 24);
+        for (java.util.Iterator<EntityFoe> i = ambushers.iterator(); i.hasNext(); ) {
+            EntityFoe f = i.next();
+            if (f.isDead || f.health() <= 0) i.remove();
+            else {
+                fighting = true;
+                if (ticks % 40 == 0 && !f.knowsUs()) f.hunt(p);
+            }
+        }
+        if (coming.isEmpty()) return;
+        boolean first = tale.count("road") == 0;
+        comeIn = Math.min(comeIn - 1, fighting && first ? 400 : fighting ? 60 : 24);
         if (comeIn > 0) return;
-        comeIn = coming.size() == 3 ? 400 : 60;
+        comeIn = first ? 400 : 60;
         EntityFoe f = coming.remove(0);
-        if (f != null && !f.isDead && !f.knowsUs()) f.hunt(p);
+        if (f == null || f.isDead) return;
+        Places.Place s = Hoard.places().one("start");
+        f.home(s.x + 4, s.y, s.z, 90);
+        f.hunt(p);
+        ambushers.add(f);
     }
 
     private void ambush(boolean lost) {
@@ -359,11 +372,15 @@ public final class Story implements Tale.Hands {
         for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && ((EntityFoe) o).tag.equals("road") && !((EntityFoe) o).isDead) here++;
         if (lost && here > 0) return;
         coming.clear();
+        ambushers.clear();
         Places.Place s = Hoard.places().one("start");
         int[][] at = {{15, -4}, {24, 5}, {27, -7}};
         for (int i = tale.count("road"); i < at.length; i++) {
             double x = s.x + at[i][0], z = s.z + at[i][1];
-            coming.add(Foes.put(p.worldObj, "goblin cutter", x, floor(x, s.y, z), z, "road"));
+            // The wood lies higher than the road does.
+            double y = s.y - 3;
+            while (y < s.y + 9 && !(com.hoard.game.foe.Ways.solid(p.worldObj, x, y - .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + 1.5, z))) y++;
+            coming.add(Foes.put(p.worldObj, "goblin cutter", x, y + .1, z, "road"));
         }
         comeIn = 30;
     }
