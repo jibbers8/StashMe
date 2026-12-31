@@ -21,7 +21,112 @@ final class Notes {
     private Notes() {
     }
 
+    private static EntityPlayerSP p() {
+        return net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+    }
+
+    /** One of the places off the way that we have not come to yet, more or less in front of us, or null. */
+    private static double[] unfound(EntityPlayerSP p, float heading, double least, double most, double aside) {
+        double[] best = null;
+        double near = most;
+        for (com.hoard.engine.land.Places.Place a : Hoard.places().like("aside ")) {
+            double dx = a.x - p.posX, dz = a.z - p.posZ, d = Math.hypot(dx, dz);
+            float off = net.minecraft.util.MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - heading);
+            if (d < least || d > near || Math.abs(off) > aside || a.y < 64 || Passing.flag("found." + a.name)) continue;
+            near = d;
+            best = new double[]{a.x, a.y, a.z};
+        }
+        return best;
+    }
+
     static final Note[] ALL = {
+            // ---- the weather, which has been shown where to go
+            new Note("a gust comes over the field", Note.AIR, FIELDS + " rustwood", 0, 60) {
+                private double fx, fz;
+                private float much;
+
+                @Override
+                void set() {
+                    // From in front of us and to one side, so that one sees it coming a long way.
+                    double r = Math.toRadians(heading + 180 + 34);
+                    fx = -Math.sin(r);
+                    fz = Math.cos(r);
+                }
+
+                @Override
+                void play(float dt, EntityPlayerSP p) {
+                    if (when(.2, dt)) Passing.gust();
+                    much = (float) Math.max(0, Math.min(1, Math.min(t / 1.5, (11 - t) / 2.5)));
+                }
+
+                @Override
+                void show(Stage s, float dt) {
+                    double far = t * 11 - 62, gx = x + fx * far, gz = z + fz * far;
+                    if (much > 0) s.mood.gust(gx, gz, gx + fx, gz + fz, much);
+                }
+
+                @Override
+                double[] eye() {
+                    double far = Math.min(-8, t * 11 - 62);
+                    return t < 11 ? new double[]{x + fx * far, y + 2, z + fz * far} : null;
+                }
+            },
+            new Note("light through a gap in the cloud", Note.AIR, FIELDS + " mirrormere rustwood sallows cold", 0, 200) {
+                private double[] at;
+
+                @Override
+                boolean fits() {
+                    return (at = unfound(p(), heading, 45, 170, 34)) != null;
+                }
+
+                @Override
+                void set() {
+                }
+
+                @Override
+                void play(float dt, EntityPlayerSP p) {
+                }
+
+                @Override
+                void show(Stage s, float dt) {
+                    // It rests there for a while on something we have not been to. Nobody says anything.
+                    s.mood.shaft(at[0], at[1], at[2], 12, (float) Math.max(0, Math.min(1, Math.min(t / 4, (18 - t) / 4))));
+                }
+
+                @Override
+                double[] eye() {
+                    return t < 18 ? new double[]{at[0], at[1] + 9, at[2]} : null;
+                }
+            },
+            new Note("a star comes down behind something", Note.AIR, FIELDS + " mirrormere rustwood sallows cold", 0, 400) {
+                private double[] at;
+
+                @Override
+                boolean fits() {
+                    // Near the sun nobody would see it.
+                    float a = ((heading % 360) + 360) % 360;
+                    return a > 190 && a < 350 && (at = unfound(p(), heading, 60, 420, 30)) != null;
+                }
+
+                @Override
+                void set() {
+                }
+
+                @Override
+                void play(float dt, EntityPlayerSP p) {
+                }
+
+                @Override
+                void show(Stage s, float dt) {
+                    if (t < 3.2f) s.mood.star(at[0], at[2], t / 3.2f);
+                }
+
+                @Override
+                double[] eye() {
+                    double dx = at[0] - x, dz = at[2] - z, l = Math.max(1, Math.hypot(dx, dz));
+                    return t < 3.2f ? new double[]{x + dx / l * 30, y + 24, z + dz / l * 30} : null;
+                }
+            },
             // ---- beasts, on their own business
             new Note("hare", Note.COMES, FIELDS + " rustwood", 13, 30, "hare") {
                 private Body b;

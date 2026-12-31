@@ -57,7 +57,7 @@ final class Asides {
         double near = 60;
         for (Play a : HERE) {
             double d = a.far(p);
-            if (d < near && !Passing.flag("found." + a.mark)) {
+            if (d < near && !Passing.flag("found.aside " + ((Aside) a).id)) {
                 near = d;
                 best = (Aside) a;
             }

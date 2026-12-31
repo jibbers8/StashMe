@@ -92,6 +92,8 @@ final class Duel extends Aside {
         if (when(9.4, dt)) knight.say("No. Let her finish.").act("sorry");
         if (when(12, dt)) {
             Passing.ask("flag", "aside.duel.knight first");
+            // He will not be needing it.
+            gift("duel knight");
             finish();
             done = false;
         }
