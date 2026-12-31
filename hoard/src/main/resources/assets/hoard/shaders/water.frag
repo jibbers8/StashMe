@@ -113,7 +113,7 @@ vec4 seen(vec3 from, vec3 way) {
     // Towards the sides, and the steeper one looks down, the plain colour of the sky comes in, so that nothing is ever cut off.
     float side = min(at.x, 1.0 - at.x), down = -normalize(from).y;
     sure *= 1.0 - smoothstep(.8, .985, at.y);
-    return vec4(min(c, vec3(6.0)), sure * mix(.8, 1.0, smoothstep(0.0, .16, side)) * (1.0 - .8 * smoothstep(.35, .8, down)));
+    return vec4(min(c, vec3(6.0)), sure * mix(.2, 1.0, smoothstep(0.0, .18, side)) * (1.0 - .8 * smoothstep(.35, .8, down)));
 }
 
 #ifdef MIRROR
