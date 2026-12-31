@@ -57,6 +57,8 @@ public final class Hand implements Eyes.Prop {
     static String asked;
     /** What there was to notice, and when, for whoever wants to check how a walk has been. */
     public static final List<String> LOG = new ArrayList<String>();
+    /** Whoever else can say something, and is not in a play. */
+    static final List<java.util.function.Supplier<Body>> OTHERS = new ArrayList<java.util.function.Supplier<Body>>();
 
     private Hand() {
     }
@@ -66,13 +68,14 @@ public final class Hand implements Eyes.Prop {
         Glass.TELLERS.add((n, partial) -> I.tell(n));
         FMLCommonHandler.instance().bus().register(I);
         Passing.struck = I::swung;
+        Mill.register();
     }
 
     private void clear() {
         now = null;
         notes.clear();
         finder.again();
-        gap = 4;
+        gap = 15;
         LEAVING.clear();
         Asides.clear();
         last = -1;
@@ -132,6 +135,8 @@ public final class Hand implements Eyes.Prop {
         if (Passing.fallen() || Passing.beset(34)) {
             if (sinceFight > 8) hurt = 0;
             sinceFight = 0;
+            // Nothing at all at first. One has to hear one's own breath.
+            gap = Math.max(gap, 16);
             leave = Passing.fallen() || hurt > p.getMaxHealth() * .4f ? AFTER_HARD : AFTER;
         }
     }
@@ -170,7 +175,7 @@ public final class Hand implements Eyes.Prop {
         if (Hold.on() || Passing.fallen() || mc.currentScreen != null) return;
         gap -= dt;
         boolean tired = sinceFight < leave && leave >= AFTER_HARD;
-        if (asked == null && (gap > 0 || sinceFight < 14 || notes.size() > 3 || now != null && now.begun && !now.over)) return;
+        if (asked == null && (gap > 0 || sinceFight < 15 || notes.size() > 3 || now != null && now.begun && !now.over)) return;
         // Under a roof or under the ground there is nothing passing by.
         if (Math.abs(com.hoard.rpg.Haunts.ground(Hoard.land(), (int) p.posX, (int) p.posZ) - p.posY) > 5 && p.onGround) return;
         Note n = finder.look(s, p, clock, heading, tired, asked);
@@ -378,7 +383,9 @@ public final class Hand implements Eyes.Prop {
         EntityPlayerSP p = mc.thePlayer;
         if (p == null || n.heard != null && n.heardSeen > .1f) return;
         Body best = null;
-        for (Body b : everybody()) if (b.says != null && b.far(p) < 30 && (best == null || b.said < best.said)) best = b;
+        List<Body> all = everybody();
+        for (java.util.function.Supplier<Body> o : OTHERS) if (o.get() != null) all.add(o.get());
+        for (Body b : all) if (b.says != null && b.far(p) < 30 && (best == null || b.said < best.said)) best = b;
         if (best == null) return;
         float[] at = Glass.see(best.x, best.eyes() + .6, best.z);
         if (at[2] < .5f) return;

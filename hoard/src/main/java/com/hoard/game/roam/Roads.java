@@ -33,6 +33,8 @@ public final class Roads {
         Story s = Story.of(p);
         if (what.equals("flag")) s.tale.raise(id);
         else if (what.equals("found")) s.found(id);
+        else if (what.equals("aboard")) p.fallDistance = 0;
+        else if (what.equals("lodger")) s.found("lodger", p.posX, p.posZ);
         else if (what.equals("gift")) {
             String[] e = com.hoard.rpg.story.Gifts.of(id);
             if (e == null || s.tale.flag("got." + id)) return;
