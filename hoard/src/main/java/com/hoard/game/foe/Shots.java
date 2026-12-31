@@ -346,6 +346,14 @@ public final class Shots {
                 }
                 continue;
             }
+            if (s.from.side != null) for (EntityFoe f : Foes.all()) {
+                if (!f.against(s.from) || f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                if (s.burst > 0) return end(w, s, "hit");
+                s.blow.way = way(s);
+                s.blow.at = new Vec3(s.x, s.y, s.z);
+                f.take(s.blow);
+                return end(w, s, "hit");
+            }
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
                 // The ones out at the sun are as big as a cart, and so is what we sit on.
