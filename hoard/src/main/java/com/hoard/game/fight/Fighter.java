@@ -1,6 +1,7 @@
 package com.hoard.game.fight;
 
 import com.hoard.game.Deeds;
+import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.hero.Hero;
 import com.hoard.game.hero.Kit;
 import com.hoard.game.net.Wire;
@@ -48,6 +49,12 @@ public final class Fighter {
     boolean rabbitGone;
     int foraged;
     final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
+    /** When the guard last went up, whether or not that was in time for anything. */
+    private int raised = -99;
+    final com.hoard.rpg.Ration ration = new com.hoard.rpg.Ration();
+    /** Whom we have begun to finish, and until when that holds. */
+    EntityFoe finishing;
+    int finishingUntil;
     /** Ticks since we fell, or -1. */
     int dying = -1;
     private float sentFocus = -1, sentStamina = -1;
@@ -77,6 +84,12 @@ public final class Fighter {
 
     static void forget() {
         ALL.clear();
+    }
+
+    /** Whether no friend is finishing that one already. */
+    static boolean free(EntityFoe e, Fighter but) {
+        for (Fighter f : ALL.values()) if (f != but && f.finishing == e && f.now < f.finishingUntil && !f.isDying()) return false;
+        return true;
     }
 
     static void forget(net.minecraft.entity.player.EntityPlayer p) {
@@ -161,11 +174,16 @@ public final class Fighter {
         boolean free = kit.wears(Charm.MOTHWING) && now - lastDodge < 14;
         if (!free) stamina = Math.max(0, stamina - DODGE_COSTS);
         dodgeSince = lastDodge = now;
+        ration.cut();
         guard = false;
     }
 
     void guard(boolean up) {
-        if (up && !guard) guardSince = now;
+        if (up && !guard) {
+            // Up and down as fast as one can is not a parry every time: only one that had time to come down, or has just turned something.
+            guardSince = now - raised >= 9 || parried >= raised ? now : -99;
+            raised = now;
+        }
         guard = up;
     }
 

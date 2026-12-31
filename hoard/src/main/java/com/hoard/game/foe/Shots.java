@@ -45,6 +45,17 @@ public final class Shots {
         public final String kind;
         public final double x, y, z, vx, vy, vz;
 
+        public Seen(int id, String kind, double x, double y, double z, double vx, double vy, double vz) {
+            this.id = id;
+            this.kind = kind;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+        }
+
         Seen(Shot s) {
             id = s.id;
             kind = s.kind;
@@ -287,7 +298,7 @@ public final class Shots {
             double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
             // Off the ground is out of its way.
-            if (p.posY - Ways.floor(w, p.posX, p.posY, p.posZ, 2) > .3) continue;
+            if (p.posY - Ways.under(w, p.posX, p.posY + .05, p.posZ, 2) > .3) continue;
             r.had.add(p);
             r.blow.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
             r.blow.at = new Vec3(p.posX, p.posY + .3, p.posZ);

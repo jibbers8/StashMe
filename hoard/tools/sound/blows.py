@@ -127,6 +127,15 @@ def critical(r, i):
     return hall(mix((knock(r, 1.2, 5000), 11), (high(white(r, .1), 1800) * decay(.1, .06, .0001), 4), (band(white(r, .12), 350, 1700) * decay(.12, .09), 9), (r1, -4), (struck(body, 4, .05), 0, .001), (struck(felt(body), 4, .05), -2, .001), (crunch(r, .16, 1500, 6500, 220, 3), 5, .004)), -15, **HALL)
 
 
+@sound('true', 3, -15, 'near')
+def true_(r, i):
+    """A blow begun exactly in time: the edge sings. One thin clean note (A, and its octave and twelfth) that swells for a blink and is gone, with a breath of air on it. Played a tone and a fourth higher for the next two."""
+    f = 880 * [1, 1.002, .998][i]
+    note = ring(.42, np.array([1, 2, 3.01, 4.98]) * f, [.24, .19, .13, .07], [1, .8, .45, .3], r, .004, .002)
+    air = high(white(r, .09), 3500) * decay(.09, .04, .004)
+    return hall(mix((note, 0), (air, -9)), -17, **HALL)
+
+
 # ---------------------------------------------------------------- guard, parry, break
 
 def blade(r, f1, k, long, sec):

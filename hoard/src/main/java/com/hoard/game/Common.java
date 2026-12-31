@@ -10,4 +10,8 @@ public class Common {
 
     public void after() {
     }
+
+    /** On the client: done on the game's own thread, as soon as it can be. Nobody sends a server what is meant for a client. */
+    public void soon(Runnable r) {
+    }
 }

@@ -64,6 +64,7 @@ public final class Hoard {
         com.hoard.game.foe.Foes.register();
         com.hoard.game.hero.Story.register();
         com.hoard.game.roam.Roads.register();
+        com.hoard.game.coop.Near.register();
         Hardness.register();
         proxy.before();
     }

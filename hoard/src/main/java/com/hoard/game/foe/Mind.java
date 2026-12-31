@@ -259,7 +259,7 @@ class Mind {
                 pause = (me.getHealth() < me.kind.health * .4f ? 3 : 6) + r.nextInt(10);
                 break;
             case DUEL:
-                pause = 4 + r.nextInt(me.kind.boss ? 10 : 14);
+                pause = 3 + r.nextInt(9);
                 backing = r.nextInt(3) == 0 ? 10 : 0;
                 break;
             case SHAMBLE:
@@ -1079,7 +1079,7 @@ class Mind {
             return;
         }
         if (answers > 0) answers--;
-        if (answers > 0 && g < 3 || me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
+        if (answers > 0 && g < 3 || me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1.2 : .85));
         else circle(me.kind.stand, me.kind.walk * 1.2);
     }
 

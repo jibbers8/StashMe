@@ -76,7 +76,7 @@ public final class Ride {
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && !Sunward.I.under(p, 7) && p.posY - Ways.floor(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
@@ -302,7 +302,7 @@ public final class Ride {
             Feel.rattle(.16f * hard);
             Noises.near("land", Math.min(1, .5f + hard * .5f), .7f);
             Dust.puff(p.posX, p.posY, p.posZ, 1.5 + 2 * hard, Dust.ground(p.posX, p.posY, p.posZ));
-        } else if (!air && !p.onGround && p.posY - Ways.floor(p.worldObj, p.posX, p.posY + .5, p.posZ, 3) > 1.7) {
+        } else if (!air && !p.onGround && p.posY - Ways.under(p.worldObj, p.posX, p.posY + .5, p.posZ, 3) > 1.7) {
             // Over an edge.
             air = true;
             vy = 0;

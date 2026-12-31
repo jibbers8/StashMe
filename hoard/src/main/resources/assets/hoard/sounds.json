@@ -387,6 +387,7 @@
   "near.spell.ward": {"category": "player", "sounds": ["hoard:near/spell/ward_1", "hoard:near/spell/ward_2"]},
   "near.spring": {"category": "player", "sounds": ["hoard:near/spring"]},
   "near.staff.bolt": {"category": "player", "sounds": ["hoard:near/staff/bolt_1", "hoard:near/staff/bolt_2", "hoard:near/staff/bolt_3", "hoard:near/staff/bolt_4"]},
+  "near.true": {"category": "player", "sounds": ["hoard:near/true_1", "hoard:near/true_2", "hoard:near/true_3"]},
   "near.ui.buy": {"category": "master", "sounds": ["hoard:near/ui/buy_1", "hoard:near/ui/buy_2"]},
   "near.ui.click": {"category": "master", "sounds": ["hoard:near/ui/click_1", "hoard:near/ui/click_2", "hoard:near/ui/click_3"]},
   "near.ui.close": {"category": "master", "sounds": ["hoard:near/ui/close_1", "hoard:near/ui/close_2"]},

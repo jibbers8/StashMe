@@ -292,6 +292,13 @@ public final class Hand implements Eyes.Prop {
     /** What a friend of ours has come upon. We see the same one, in the same place, and it begins for both of us when it begins for either. */
     private void joined(NBTTagCompound t) {
         String id = t.getString("id");
+        if (t.getString("do").equals("press")) {
+            // A friend's hand on it is as good as ours.
+            Play on = now != null && now.id.equals(id) ? now : null;
+            for (Play a : Asides.here()) if (a.id.equals(id)) on = a;
+            if (on != null && on.shared && mc.thePlayer != null) on.pressed(mc.thePlayer);
+            return;
+        }
         if (now == null || !now.begun && !now.id.equals(id)) {
             now = null;
             for (Play o : Plays.all()) if (o.id.equals(id)) {
@@ -407,6 +414,7 @@ public final class Hand implements Eyes.Prop {
         if (press) {
             p.swingItem();
             on.pressed(p);
+            if (on.shared) Passing.ask("press", on.id);
         }
     }
 
