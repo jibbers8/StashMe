@@ -51,6 +51,8 @@ abstract class Wyrm extends Mind {
     private final Motion motion = new Motion();
     /** Ticks somebody has been in under it, and ticks left of springing back from that. */
     private int crowded, springs, cleared;
+    /** For how many ticks somebody has been right up against its body. */
+    private int pressed;
     /** How long it has not struck at anybody. */
     int idle;
     /** To its right, blocks a second. */
@@ -367,8 +369,10 @@ abstract class Wyrm extends Mind {
         // But not every other moment either: whoever has come in close has earned a blow or two for it.
         cleared--;
         crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
-        if (crowded > 3 && cleared <= 0 && getsClear()) {
-            crowded = 0;
+        // And nobody gets to stand with his face in its side for longer than a breath or two, whatever it did last.
+        pressed = Math.min(from("chest", target), Math.min(from("belly", target), from("haunches", target))) < 1.5 ? pressed + 1 : Math.max(0, pressed - 2);
+        if ((crowded > 3 && cleared <= 0 || pressed > 30) && getsClear()) {
+            crowded = pressed = 0;
             cleared = 60;
             go();
             return;
