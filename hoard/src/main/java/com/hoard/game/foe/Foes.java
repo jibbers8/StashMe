@@ -29,6 +29,7 @@ public final class Foes {
     public static void register() {
         MinecraftForge.EVENT_BUS.register(ONE);
         Camps.register();
+        Lairs.register();
     }
 
     /**
@@ -64,6 +65,7 @@ public final class Foes {
             for (Entity o : e.world.loadedEntityList) if (o instanceof EntityFoe && !o.isDead) l.add((EntityFoe) o);
             all = l;
             Camps.tick(e.world);
+            Lairs.tick(e.world);
             Band.tick(e.world);
         } else {
             Shots.tick((WorldServer) e.world);
@@ -79,6 +81,7 @@ public final class Foes {
         Band.clear();
         Shots.clear();
         Camps.clear();
+        Lairs.clear();
         Told.NEWS.clear();
     }
 

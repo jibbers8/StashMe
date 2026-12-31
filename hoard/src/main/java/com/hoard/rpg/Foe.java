@@ -58,7 +58,7 @@ public final class Foe {
         /** Hits all round itself this far out, along the ground: jump or roll through it. 0 if it is an ordinary blow. */
         public float ring;
 
-        Move(String act, double harm, double poise, double shove) {
+        public Move(String act, double harm, double poise, double shove) {
             this.act = act;
             this.harm = (float) harm;
             this.poise = (float) poise;
@@ -87,7 +87,7 @@ public final class Foe {
             return this;
         }
 
-        Move red() {
+        public Move red() {
             red = true;
             return this;
         }
@@ -295,5 +295,16 @@ public final class Foe {
         f.does("thrust", 33, 36, 8).at(2.4, 7).often(2, 3).lunge(5).track(160).steady(90);
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
+        // ---- the four who keep things. What they do with these is their own affair: see game.foe.Wyrm. A shot called "own" is one they see to themselves.
+        f = add("hawthorn", "Hawthorn, Who Keeps the Spring", Way.DRAGON, 3000, 260, 5).body(3.2, 4.4, "hawthorn", "wood").pace(2, 9, 95, 6).worth(400, 400).boss(5.5, 90);
+        f.does("bite", 28, 40, 8).at(3, 10).often(3, 0).track(70);
+        f.does("clawL", 24, 32, 9).at(0, 7).often(3, 0).track(40);
+        f.does("clawR", 24, 32, 9).at(0, 7).often(3, 0).track(40);
+        f.does("tail", 24, 44, 11).at(0, 10).often(2, 3).track(0).shot("own");
+        f.does("stomp", 30, 50, 10).at(0, 8).often(1, 8).track(30).red().ring(11);
+        f.does("uproot", 32, 50, 10).at(9, 40).often(1, 7).track(150).shot("own");
+        f.does("roots", 20, 34, 4).at(8, 30).often(1, 10).track(60).shot("own").red();
+        f.does("breath", 14, 20, 4).at(4, 11).often(1, 10).track(60).shot("own").red();
+        f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red();
     }
 }

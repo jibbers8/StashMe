@@ -70,6 +70,7 @@ final class Flying {
         RINGS.clear();
         FIRES.clear();
         COINS.clear();
+        Rising.clear();
         purse = 0;
     }
 
@@ -114,7 +115,7 @@ final class Flying {
         return m;
     }
 
-    private static Stage.Actor actor(String kind) {
+    static Stage.Actor actor(String kind) {
         return new Stage.Actor(new Pose(model(kind)).settle());
     }
 
@@ -126,7 +127,8 @@ final class Flying {
             public void got(NBTTagCompound t) {
                 String what = t.getString("what");
                 double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
-                if (what.equals("ring")) ring(x, y, z, t.getFloat("far"));
+                if (what.equals("erupt")) Rising.come(t.getString("kind"), x, y, z, t.getFloat("for"), t.getFloat("far"));
+                else if (what.equals("ring")) ring(x, y, z, t.getFloat("far"));
                 else if (what.equals("fire")) fire(x, y, z, t.getFloat("far"), t.getFloat("for"));
                 else ended(SHOTS.remove(t.getInteger("id")), what, t.getString("kind"), x, y, z, t.getFloat("vx"), t.getFloat("vy"), t.getFloat("vz"));
             }
@@ -162,7 +164,7 @@ final class Flying {
     }
 
     /** Solid crumbs thrown up and out. */
-    private static void burst(double x, double y, double z, int many, double out, double up, double size, double more, int... colours) {
+    static void burst(double x, double y, double z, int many, double out, double up, double size, double more, int... colours) {
         for (int i = 0; i < many; i++) {
             double a = Dust.R.nextDouble() * 6.283, v = out * (.3 + Dust.R.nextDouble() * .9);
             Dust.chip(x + Math.cos(a) * .3, y + .25, z + Math.sin(a) * .3, Math.cos(a) * v, up * (.4 + Dust.R.nextDouble()), Math.sin(a) * v, size + Dust.R.nextDouble() * more, pick(i, colours) & 0xFFFFFF, 0, 1.4);
@@ -264,6 +266,7 @@ final class Flying {
         }
         for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next(), dt)) i.remove();
         for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(s, w, i.next(), dt)) i.remove();
+        Rising.set(s, dt);
         coins(s, w, dt);
     }
 
