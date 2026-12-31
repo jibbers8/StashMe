@@ -6,7 +6,7 @@ final class Sites {
     }
 
     /** Fine views: name, x, z, which way. Nothing tall grows in front of them. */
-    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 462, 657, 166}, {"sorrow", 899, 672, 188}, {"cold", 480, 208, 239}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 906, 462, 146}};
+    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 462, 657, 166}, {"sorrow", 899, 672, 188}, {"cold", 480, 208, 239}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 900, 402, 114}};
 
     /** Whether something would stand in one of them that is this high and reaches as far to each side. */
     static boolean blocks(int x, int z, double tall) {
@@ -21,6 +21,10 @@ final class Sites {
 
     static void mark(Country c) {
         put(c, "start", 700, 470, 95, 5);
+        // Where the first ambush waits, on the road coming down out of the trees, looking at the wagon
+        put(c, "start foe 1", 715, 467, 90, 1);
+        put(c, "start foe 2", 722, 466, 90, 1);
+        put(c, "start foe 3", 725, 465, 90, 1);
         int n = 0;
         // Those in the town and the castle, 2 and 3, are marked with the houses round them
         for (int[] h : new int[][]{{1, 660, 480, 90}, {4, 790, 520, 90}, {5, 890, 600, 0}, {6, 480, 790, 180}, {7, 560, 940, 180}, {8, 530, 300, 0}, {9, 520, 190, 0}, {10, 150, 500, 90}}) put(c, "hearth " + h[0], h[1], h[2], h[3], 3);

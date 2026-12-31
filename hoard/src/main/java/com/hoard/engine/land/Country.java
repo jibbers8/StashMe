@@ -52,16 +52,23 @@ public final class Country {
         terrain = last = new Terrain();
         roads = Roads.last;
         flow = terrain.flow;
+        long s = System.nanoTime();
         new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
+        s = Terrain.took("soil", s);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
+        s = Terrain.took("everything built", s);
         banks(x0, z0, x1, z1);
         Stones stones = new Stones(this);
         stones.lay(x0, z0, x1, z1);
         Woods woods = new Woods(this, stones);
+        s = Terrain.took("stones", s);
         woods.plant(x0, z0, x1, z1);
+        s = Terrain.took("trees", s);
         new Plants(this, woods).grow(x0, z0, x1, z1);
+        s = Terrain.took("plants", s);
         fill(x0, z0, x1, z1);
+        Terrain.took("holes", s);
         return this;
     }
 
@@ -82,16 +89,19 @@ public final class Country {
     /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled, a block at a time. */
     private void fill(int x0, int z0, int x1, int z1) {
         final Afoot foot = new Afoot(v);
+        // After the first time, only round what was filled
+        java.util.BitSet look = new java.util.BitSet();
         for (int again = 0; again < 6; again++) {
+            final java.util.BitSet only = again == 0 ? null : look;
             java.util.Set<Integer> holes = new java.util.TreeSet<Integer>(java.util.stream.IntStream.rangeClosed(z0, z1).parallel().mapToObj(z -> {
                 List<Integer> l = new ArrayList<Integer>();
                 for (int x = x0; x <= x1; x++) {
-                    if (claimed(x, z)) continue;
+                    if (claimed(x, z) || only != null && !only.get(z * Land.SIZE + x)) continue;
                     int top = terrain.top(x, z);
                     for (int y = top + 1; y < top + 9; y++) {
                         if (foot.stand(x, y, z) < 0) continue;
                         int ways = 0;
-                        for (int k = 0; k < 4; k++) if (foot.go(x, y, z, k) >= 0) ways++;
+                        for (int k = 0; k < 4 && ways < 3; k++) if (foot.go(x, y, z, k) >= 0) ways++;
                         int[] hole = ways > 2 ? null : foot.hole(x, y, z);
                         if (hole != null) for (int h : hole) l.add(h);
                     }
@@ -99,10 +109,12 @@ public final class Country {
                 return l;
             }).flatMap(List::stream).collect(java.util.stream.Collectors.toList()));
             if (holes.isEmpty()) return;
+            look = new java.util.BitSet();
             for (int h : holes) {
                 int x = h % Land.SIZE, z = h / Land.SIZE % Land.SIZE, y = h / Land.SIZE / Land.SIZE;
                 if (claimed(x, z)) continue;
                 Vox under = v.vox(x, terrain.top(x, z), z), over = v.vox(x, y + 1, z);
+                for (int dz = -3; dz <= 3; dz++) look.set(Math.max(0, (z + dz) * Land.SIZE + x - 3), Math.max(0, (z + dz) * Land.SIZE + x + 4));
                 v.set(x, y, z, under.look == Vox.Look.SOLID ? under : Vox.DIRT);
                 if (over.look == Vox.Look.PLANT || over.look == Vox.Look.CLING) v.set(x, y + 1, z, 0);
             }

@@ -234,7 +234,9 @@ final class Woods {
     }
 
     private void put(Tree.Grown g, int x0, int z0, int x1, int z1, boolean anyway) {
+        java.util.BitSet whole = anyway ? null : whole(g);
         for (int i = 0; i < g.at.length; i++) {
+            if (whole != null && !whole.get(i)) continue;
             int x = g.x + (g.at[i] & 255), z = g.z + (g.at[i] >> 8 & 255), y = g.y + (g.at[i] >> 16), what = g.what[i] & 0xFFFF;
             if (x < x0 || z < z0 || x > x1 || z > z1) continue;
             Vox v = Vox.of(what);
@@ -249,5 +251,35 @@ final class Woods {
                 whose[k] = (byte) v.ordinal();
             }
         }
+    }
+
+    /** A tree that reaches over something built loses what is in the way, and then all that hung from it. @return what is left, or null for the whole of it */
+    private java.util.BitSet whole(Tree.Grown g) {
+        boolean cut = false;
+        for (int i = 0; i < g.at.length && !cut; i++) cut = Vox.of(g.what[i] & 0xFFFF).look == Vox.Look.SOLID && c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255));
+        if (!cut) return null;
+        java.util.Map<Integer, Integer> at = new java.util.HashMap<Integer, Integer>();
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<Integer>();
+        java.util.BitSet left = new java.util.BitSet();
+        for (int i = 0; i < g.at.length; i++) {
+            if (Vox.of(g.what[i] & 0xFFFF).look == Vox.Look.SOLID && c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255))) continue;
+            at.put(g.at[i], i);
+            if (g.at[i] >> 16 > 0) continue;
+            left.set(i);
+            todo.add(g.at[i]);
+        }
+        while (!todo.isEmpty()) {
+            int a = todo.poll();
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++) {
+                        
+                        Integer b = at.get(a + dx + (dz << 8) + (dy << 16));
+                        if (b == null || left.get(b)) continue;
+                        left.set(b);
+                        todo.add(g.at[b]);
+                    }
+        }
+        return left;
     }
 }
