@@ -1020,6 +1020,7 @@ public final class Fight {
                         (hand == 0 || swing.left == null ? swing.right : swing.left).at(at, h);
                         line(s, h, reach, a, b);
                     }
+                    if (Passing.struck != null) Passing.struck.swung(a, b, thick);
                     for (EntityFoe e : all) {
                         if (touched.contains(e.getEntityId()) || reached.containsKey(e)) continue;
                         EntityFoe.Touch q = touch(e, a, b, thick);

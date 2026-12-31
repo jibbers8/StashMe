@@ -175,6 +175,9 @@ final class Life implements Eyes.Prop {
         double x, z;
         float fright;
         double fromX, fromZ;
+        /** Whether we have noticed them, and when to look again whether we have. */
+        boolean met;
+        float look = 1;
     }
 
     private final class Beast {
@@ -283,6 +286,10 @@ final class Life implements Eyes.Prop {
             if (kind.equals("moths")) {
                 if (far < 30) show(s, x, y, z);
                 return true;
+            }
+            if (!flock.met && far < 44 && (flock.look -= dt) < 0) {
+                flock.look = .4f;
+                flock.met = com.hoard.game.client.roam.Hand.met(s, kind, x, y, z);
             }
             think(p, far, dt);
             if (does == FLIES) {
