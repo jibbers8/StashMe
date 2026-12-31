@@ -1369,7 +1369,8 @@ final class Notes {
         private final Note note;
         private Places.Place door;
         boolean waved;
-        private float stopped = 5;
+        private float stopped = 5, home;
+        private double[] pane;
 
         Walker(Note n, String who) {
             b = n.come(who, 0, 0);
@@ -1409,8 +1410,27 @@ final class Notes {
             }
         }
 
-        /** His light, if he has one. */
+        /** The dark window nearest to his door: middle of the pane, or null. */
+        private double[] window() {
+            double[] best = null;
+            double near = 7;
+            for (int x = -6; x <= 6; x++) for (int y = 0; y < 5; y++) for (int z = -6; z <= 6; z++) {
+                double d = Math.sqrt(x * x + y * y + z * z);
+                if (d >= near || !Sight.dark(door.x + x, door.y + y, door.z + z)) continue;
+                near = d;
+                best = new double[]{Math.floor(door.x + x) + .5, Math.floor(door.y + y) + .5, Math.floor(door.z + z) + .5};
+            }
+            return best;
+        }
+
+        /** His light, if he has one; and once he is in, the one in his window. */
         void show(Stage s) {
+            if (b.hidden && door != null) {
+                if (home == 0) pane = window();
+                home += Passing.dt();
+                if (pane != null && home > 2) s.mood.window(pane[0], pane[1], pane[2], Math.min(1, (home - 2) / .6f));
+                return;
+            }
             if (b.hidden || !b.pose.model.marks.containsKey("light")) return;
             float[] h = b.pose.mark("light");
             double r = Math.toRadians(180 - b.yaw), c = Math.cos(r), n = Math.sin(r);

@@ -42,8 +42,7 @@ final class Supper extends Aside {
 
     @Override
     void play(float dt, EntityPlayerSP p) {
-        // Not with what is walking about outside. Once it is gone they come back in.
-        boolean welcome = far(p) < 13 && Passing.sheathed() && Passing.flag("cleared.sallows.4");
+        boolean welcome = far(p) < 6.4 && Passing.sheathed();
         float was = here;
         here = Math.max(0, Math.min(1, here + (welcome ? dt / 2.2f : -dt * 2)));
         if (welcome && was == 0) {

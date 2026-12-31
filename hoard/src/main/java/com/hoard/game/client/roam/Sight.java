@@ -18,6 +18,11 @@ public final class Sight {
         return Hoard.land().cell(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z));
     }
 
+    /** Whether there is a window here with nobody at home. */
+    static boolean dark(double x, double y, double z) {
+        return Vox.of(cell(x, y, z)) == Vox.PANE_DARK;
+    }
+
     /** Whether nothing is in between. Two leaves, one behind the other, are as good as a wall. */
     static boolean clear(double ax, double ay, double az, double bx, double by, double bz) {
         double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.sqrt(dx * dx + dy * dy + dz * dz);

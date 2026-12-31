@@ -36,6 +36,9 @@ final class Choir extends Aside {
             Places.Place m = spot("aside.choir." + (i + 1));
             four[i] = new Body(i == 3 ? "goblin drummer" : "goblin cutter", m.x, m.y, m.z, m.yaw);
             four[i].mood(i == 3 ? Motion.LEAD : Motion.SING);
+            // They all began together. One of them is late all the same.
+            four[i].m.time = 0;
+            four[i].m.seed = i == 2 ? 3 : i;
             cast.add(four[i]);
         }
         Passing.aside("choir", true);
@@ -50,9 +53,6 @@ final class Choir extends Aside {
                 for (int i = 0; i < 4; i++) {
                     Body b = four[i];
                     b.watches = d < 14;
-                    // Each a little later than the one before, and none of them where the tune is.
-                    b.m.mouth = (float) Math.max(0, Math.sin(b.m.time * (3.1 + i * .23) + i)) * .9f;
-                    b.m.brow = (float) Math.sin(b.m.time * 1.3 + i);
                 }
                 // Heard out, by somebody who did not hit any of them. They could hardly believe it.
                 if (d < 15 && !Passing.swinging()) heard += dt;
@@ -65,8 +65,9 @@ final class Choir extends Aside {
                 if (when(.8, dt)) four[1].say("He's still here.");
                 if (when(2.6, dt)) {
                     four[0].noise("aside.choir.clap", 1.4, 1);
-                    for (Body b : four) b.mood(Motion.DANCE);
+                    for (Body b : four) b.act("clap");
                 }
+                if (when(4.8, dt)) for (Body b : four) b.act("clap");
                 if (when(5.8, dt)) four[3].say("We've never had one of those.");
                 if (when(8.2, dt)) {
                     for (int i = 0; i < 4; i++) four[i].mood(Motion.STAND).go(x + Math.cos(i + 1) * 60, z + Math.sin(i + 1) * 60, 3 + i * .3);
