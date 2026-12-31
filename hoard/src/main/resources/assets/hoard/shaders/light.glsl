@@ -1,4 +1,5 @@
 // What everything in the world shares: how light falls on it, and what goes into the picture.
+#include air.glsl
 uniform vec3 uSun, uSunColour, uSkyColour, uGroundColour, uGlowColour;
 // Lights that come and go: place and reach, then colour. As many as uLamps of them are in use.
 uniform float uLamps;
@@ -7,7 +8,7 @@ uniform vec3 uLampColour[8];
 
 #ifdef RICH
 // The picture is kept in straight light, squeezed so that sun and shade both fit and edges between them stay smooth. end.frag undoes it.
-vec3 paint(vec3 c) { return c * c * (.35 + .65 * c); }
+vec3 paint(vec3 c) { return c * c * (.42 + .58 * c); }
 vec3 squeeze(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 #else
 vec3 paint(vec3 c) { return c; }

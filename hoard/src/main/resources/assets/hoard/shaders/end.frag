@@ -1,7 +1,8 @@
 // The last thing done to the picture: back from light to colours, and whatever a blow or a spell does to all of it.
-uniform sampler2D uPicture;
+uniform sampler2D uPicture, uGlow;
 uniform vec4 uFlash;
-uniform float uHurt, uGrey, uPunch, uBars, uDark, uWide;
+uniform vec3 uTintDark, uTintLight;
+uniform float uHurt, uGrey, uPunch, uBars, uDark, uWide, uBloom;
 varying vec2 vAt;
 
 vec3 look(vec2 at) {
@@ -22,9 +23,14 @@ void main() {
         c /= 8.0;
     } else c = look(vAt);
 #ifdef RICH
-    // Bright things roll off to a warm white, dark ones keep their depth.
-    c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
-    c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+    c += texture2D(uGlow, vAt).rgb * uBloom;
+    // Bright things roll off to a warm white, dark ones keep their depth. Some of it goes by brightness alone, so that strong colours stay themselves.
+    float b = max(c.r, max(c.g, c.b)) + 1e-4;
+    vec3 each = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), whole = c / b * (b * (2.51 * b + .03) / (b * (2.43 * b + .59) + .14));
+    c = pow(clamp(mix(whole, each, .62), 0.0, 1.0), vec3(1.0 / 2.2));
+    float l = dot(c, vec3(.3, .55, .15));
+    c *= mix(uTintDark, uTintLight, smoothstep(.05, .7, l));
+    c *= 1.0 - .22 * smoothstep(.25, .75, dot(out1, out1) * 1.6);
 #endif
     float grey = dot(c, vec3(.3, .55, .15));
     c = mix(c, vec3(grey * .96, grey * .98, grey * 1.04), uGrey);

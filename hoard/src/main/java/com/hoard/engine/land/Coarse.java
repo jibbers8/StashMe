@@ -4,7 +4,7 @@ import java.util.stream.IntStream;
 
 /**
  * The country in bigger cells, for the distance, reaching past its edges so that it has none. The ground keeps its true height: a cell
- * that is partly full from the bottom is a layer that deep. Water is left out, because it is drawn by itself at every distance.
+ * that is partly full from the bottom is a layer that deep, and a trunk too thin to fill one is a post. Water is left out, because it is drawn by itself at every distance.
  */
 public final class Coarse {
     public final int cell, across, high, origin;
@@ -171,6 +171,15 @@ public final class Coarse {
                         for (int j = 0; j < n && fill[j] >= .45f; j++) part += 1;
                         deep = Math.max(1, Math.round(part * 8 / n));
                     } else if (all >= .4f) deep = 8;
+                    if (deep == 0 && all > 0 && leaves == 0) {
+                        // A trunk, a post, a chimney: too thin to fill the cell, but the thing on top of it must not hang in the air.
+                        float least = 1;
+                        for (int j = 0; j < n; j++) least = Math.min(least, fill[j]);
+                        if (least >= .9f / (n * n)) {
+                            put(sx, sz, x, y, z, best | (least > .16f ? Form.PILLAR : Form.POST).ordinal() << 8, light);
+                            continue;
+                        }
+                    }
                     put(sx, sz, x, y, z, deep == 0 ? 0 : best | Form.layer(deep).ordinal() << 8, light);
                 }
         }
