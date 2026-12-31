@@ -406,7 +406,7 @@ public final class Shots {
         if (s.burst <= 0) return false;
         for (EntityPlayer p : w.playerEntities) {
             double dx = p.posX - s.x, dz = p.posZ - s.z, dy = p.posY + .5 - s.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.sees(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
+            if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.blow(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
             double f = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             s.blow.way = new Vec3(dx / f, 0, dz / f);
             s.blow.at = new Vec3(p.posX, p.posY + .8, p.posZ);

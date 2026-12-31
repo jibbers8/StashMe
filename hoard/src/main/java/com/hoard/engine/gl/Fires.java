@@ -7,7 +7,7 @@ import com.hoard.engine.land.Terrain;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The flames in every hearth and brazier and the smoke over every chimney, wherever a builder marked "fire" or "smoke". Each is worked out afresh from the time, so nothing has to be kept going while we are away. */
+/** The flames in every hearth and brazier, the smoke over every chimney, wherever a builder marked "fire" or "smoke", and the spray under every fall. Each is worked out afresh from the time, so nothing has to be kept going while we are away. */
 final class Fires {
     private static final class Fire {
         final double x, y, z;
@@ -62,6 +62,35 @@ final class Fires {
             lit.remove(best);
             float t = s.time * 1.0f + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (26 - (float) best.far) / 8)) * still * (.5f + .5f * best.size);
             s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, 1.5f * k2, .72f * k2, .26f * k2, 5 + 4 * best.size));
+        }
+    }
+
+    /** The cloud that hangs under a fall, and drops that jump out of it. */
+    void spray(Stage s, List<float[]> feet) {
+        for (int n = 0; n < feet.size(); n++) {
+            float[] f = feet.get(n);
+            double dx = f[0] - s.x, dy = f[1] - s.y, dz = f[2] - s.z, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (far > 170) continue;
+            float strong = Math.min(1, f[5] / 7), near = (float) Math.min(1, (170 - far) / 50);
+            int seed = 5000 + n * 13, many = far > 70 ? 5 : 9;
+            for (int i = 0; i < many; i++) {
+                float life = 2.6f + 1.8f * chance(seed, i, 1), t = s.time / life + (i + chance(seed, i, 2)) / many;
+                int round = (int) Math.floor(t);
+                float k = t - round, a = chance(seed + round, i, 3) - .5f, b = chance(seed + round, i, 4);
+                double along = a * (2 + f[6] * .6), out = .3 + k * (1.2 + 2.4 * b) * (.5 + strong);
+                float size = (.8f + 2.6f * k) * (.5f + .7f * strong);
+                s.motes.add(new Stage.Mote(PUFFS[(i + round & 0x7fffffff) % 3], f[0] + f[3] * out + f[4] * along, f[1] + (.2 + (1.1 + 1.6 * b) * Math.sin(k * 2.2)) * (.4 + strong), f[2] + f[4] * out + f[3] * along, size,
+                        90 * (i * 7 + round & 3), 1.5f, 1.5f, 1.5f, .5f * near * strong * Math.min(1, k * 5) * (1 - k), 0));
+            }
+            if (far > 45) continue;
+            for (int i = 0; i < 9; i++) {
+                float life = .5f + .35f * chance(seed, i, 11), t = s.time / life + chance(seed, i, 12);
+                int round = (int) Math.floor(t);
+                float k = (t - round) * life, a = chance(seed + round, i, 13) - .5f, b = chance(seed + round, i, 14);
+                double along = a * (1.5 + f[6] * .6), out = .2 + k * (.8 + 2.5 * b), up = k * (2.2 + 2.4 * chance(seed + round, i, 15)) * (.6 + .4 * strong) - 5 * k * k;
+                if (up < 0) continue;
+                s.motes.add(new Stage.Mote("dot", f[0] + f[3] * out + f[4] * along, f[1] + up, f[2] + f[4] * out + f[3] * along, i % 3 == 0 ? .1f : .06f, 0, 1.1f, 1.2f, 1.25f, .9f, 0));
+            }
         }
     }
 

@@ -61,7 +61,7 @@ final class Hawthorn extends Wyrm {
             charging(d, side);
             return;
         }
-        if (prowls(d, 10, 13.5, 2.6)) return;
+        if (prowls(d, 12, 15, 2.6)) return;
         boolean antlers = (me.lost & 3) != 3;
         double front = Math.abs(side);
         if (teased() && ready("tease")) {
@@ -74,25 +74,25 @@ final class Hawthorn extends Wyrm {
             does("tail");
             return;
         }
-        if (d < 11 && ready("stomp") && r.nextInt(act == 3 ? 4 : 6) == 0) {
+        if (d < 13 && ready("stomp") && r.nextInt(act == 3 ? 4 : 6) == 0) {
             does("stomp");
             return;
         }
-        if (act >= 2 && d > 9 && front < 60 && ready("roots") && r.nextInt(3) == 0) {
+        if (act >= 2 && d > 11 && front < 60 && ready("roots") && r.nextInt(3) == 0) {
             sprouted = 0;
             does("roots");
             return;
         }
-        if (act >= 2 && d > 10 && front < 50 && ready("uproot") && r.nextInt(2) == 0) {
+        if (act >= 2 && d > 13 && front < 50 && ready("uproot") && r.nextInt(2) == 0) {
             threw = false;
             does("uproot");
             return;
         }
-        if (act >= 2 && d > 7 && d < 13.5 && front < 35 && ready("breath") && r.nextInt(3) == 0) {
+        if (act >= 2 && d > 7 && d < 15 && front < 35 && ready("breath") && r.nextInt(3) == 0) {
             does("breath");
             return;
         }
-        if (d > 14 && front < 30 && ready("charge") && antlers) {
+        if (d > 17 && front < 30 && ready("charge") && antlers) {
             charge = 1;
             chargeFor = 0;
             charges = act == 3 ? 2 : 1;
@@ -100,15 +100,15 @@ final class Hawthorn extends Wyrm {
             me.sound("breath", 1.25f);
             return;
         }
-        if (d < 12.5 && front > 16 && front < 100) {
+        if (d < 14 && front > 16 && front < 100) {
             does(side < 0 ? "clawL" : "clawR");
             return;
         }
-        if (d < 14 && front < 22) {
+        if (d < 16.5 && front < 22) {
             does(r.nextInt(3) == 0 ? r.nextBoolean() ? "clawL" : "clawR" : "bite");
             return;
         }
-        face(front > 70 ? 0 : d > 19 ? 9 : d > 13 ? 5 : d < 9 ? -5 : 0, 150);
+        face(front > 70 ? 0 : d > 19 ? 9 : d > 15 ? 5 : d < 12 ? -6 : 0, 150);
     }
 
     private void charging(double d, double side) {
@@ -175,12 +175,12 @@ final class Hawthorn extends Wyrm {
             wants = t < .5 ? 11 : 0;
             if (t > .5 && charge > 0) again();
         } else if (a.equals("skid")) wants = t < .5 ? 5 : 0;
-        else if (a.equals("bite")) measures(dist(), 11.2);
+        else if (a.equals("bite")) measures(dist(), 12.6);
         else if (a.startsWith("claw")) {
-            if (t < me.act.strike - .22) measures(dist(), 9.2);
+            if (t < me.act.strike - .22) measures(dist(), 11.2);
             else throwsItself(t, 1.2);
         } else if (a.equals("stomp")) {
-            if (t < me.act.strike - .22) measures(dist(), 9);
+            if (t < me.act.strike - .22) measures(dist(), 10.6);
             else throwsItself(t, 2);
         } else wants = 0;
         if (a.equals("uproot") && t >= 1.62 && !threw) {
@@ -191,7 +191,7 @@ final class Hawthorn extends Wyrm {
         if (a.equals("uproot") && t < 1) threw = false;
         if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 22);
-            if (t > 1.1 && t < 2.65 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 12, MathHelper.clamp_double(-26 + (t - 1.1) / 1.5 * 54, -26, 28), 15);
+            if (t > 1.1 && t < 2.65 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 15, MathHelper.clamp_double(-26 + (t - 1.1) / 1.5 * 54, -26, 28), 15);
         }
         if (a.equals("roots") && t > 1.1 && t < 2.7) {
             int due = (int) ((t - 1.1) / (act == 3 ? .26 : .36));
@@ -213,10 +213,10 @@ final class Hawthorn extends Wyrm {
         if (m == null || target == null) return;
         double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
         // One paw and then the other, and in the end her teeth.
-        if (m.act.startsWith("claw") && d < 13 && r.nextInt(4) < act) {
+        if (m.act.startsWith("claw") && d < 14.5 && r.nextInt(4) < act) {
             rest = 0;
             if (Math.abs(side) < 80) does(r.nextInt(3) == 0 ? "bite" : m.act.equals("clawL") ? "clawR" : "clawL");
-        } else if (m.act.equals("bite") && act >= 2 && d < 12 && r.nextInt(3) == 0) {
+        } else if (m.act.equals("bite") && act >= 2 && d < 14 && r.nextInt(3) == 0) {
             rest = 0;
             does(side < 0 ? "clawL" : "clawR");
         } else if (m.act.equals("uproot") && act == 3 && r.nextBoolean()) {

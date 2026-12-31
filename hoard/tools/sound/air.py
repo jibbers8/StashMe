@@ -210,7 +210,7 @@ def _(r, s):
     return rms(band(tilt(r, s, -2.5), 120, 9000, 1) * (.8 + .2 * wander(r, s, 6))) + .8 * rms(low(tilt(r, s, -5), 150) * (.6 + .4 * wander(r, s, 4))) + .25 * rms(grains(r, s, 200, lambda: bubble(r, 10 ** r.uniform(2.4, 3.1), .03) * r.uniform(.1, 1) ** 2))
 
 
-@sound('wind', 1, -20, 'near', 'ambient', loop=True)
+@sound('wind', 1, -17, 'near', 'ambient', loop=True)
 def _(r, i):
     """The air going past two ears at a gallop's three times the pace: a low roar that is not quite the same on either side, a flutter of collar, a thin edge over the top.
     The game turns it up and pitches it by how fast we go."""

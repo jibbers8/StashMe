@@ -78,6 +78,9 @@ public final class Lairs {
     static void tick(World w) {
         if (w.getTotalWorldTime() % 10 != 0) return;
         for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && TOLD.add(p.getEntityId())) tell((EntityPlayerMP) p, "");
+        // With every dragon that is gone the rest of them have more to be afraid of, and it does not make them kinder.
+        Band.nerve = 0;
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP) Band.nerve = Math.max(Band.nerve, dead((EntityPlayerMP) p));
         for (String id : ALL) {
             Places.Place at = Hoard.places().one("lair " + id);
             if (at == null || !com.hoard.rpg.Foe.known(id)) continue;

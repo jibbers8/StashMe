@@ -2,6 +2,7 @@ package com.hoard.game.fight;
 
 import com.hoard.game.Deeds;
 import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Ways;
 import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 import com.hoard.rpg.Armour;
@@ -61,6 +62,10 @@ public final class Combat {
 
     /** One blow of the weapon in our hand, as the client says it fell. */
     static Blow.Outcome touched(Fighter f, EntityFoe to, Move m, NBTTagCompound t) {
+        // Not through a wall or up through the floor, from the chest or, over something low, from the eye.
+        Vec3 at = vec(t, "a");
+        if (!Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.2, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && !Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.62, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && m.family.melee())
+            return Blow.Outcome.MISSED;
         Weapon w = f.kit.weapon();
         float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = m.harm * w.at(f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
         Blow b = new Blow(f.p, harm, poise, m.shove);
@@ -239,7 +244,9 @@ public final class Combat {
     static List<EntityFoe> near(World w, final double x, final double y, final double z, double reach, EntityFoe but) {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
         for (Entity e : w.loadedEntityList)
-            if (e instanceof EntityFoe && e != but && !e.isDead && e.getDistanceSq(x, y - e.height / 2, z) < (reach + e.width / 2) * (reach + e.width / 2)) l.add((EntityFoe) e);
+            if (e instanceof EntityFoe && e != but && !e.isDead && e.getDistanceSq(x, y - e.height / 2, z) < (reach + e.width / 2) * (reach + e.width / 2)
+                    // What bursts does not burst through walls.
+                    && (reach > 10 || Ways.blow(w, x, y + .4, z, e.posX, e.posY + e.height * .6, e.posZ))) l.add((EntityFoe) e);
         l.sort((a, b) -> Double.compare(a.getDistanceSq(x, y, z), b.getDistanceSq(x, y, z)));
         return l;
     }
