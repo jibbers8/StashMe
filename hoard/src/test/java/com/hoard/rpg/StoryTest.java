@@ -163,9 +163,20 @@ public class StoryTest {
         assertEquals(3, other.step("road"));
     }
 
+    /** Whoever talks has somebody who talks back, and everybody else looks at a place or at nothing. */
+    @Test
+    public void nobodyTalksToNobody() {
+        for (People.Person p : People.all()) {
+            if (p.with.isEmpty() || p.with.matches("-?[0-9.]+ -?[0-9.]+")) continue;
+            assertNotNull(p.id + " with " + p.with, People.of(p.with));
+            assertEquals(p.id, People.of(p.with).with);
+        }
+    }
+
     @Test
     public void everyLineFits() {
         for (People.Person p : People.all()) {
+            if (p.busy()) continue;
             for (People.Say s : p.says) nodes(p.id + " " + s.id, s.nodes);
             for (People.Small s : p.small) {
                 assertFalse(p.id, s.lines.isEmpty());

@@ -57,6 +57,7 @@ final class Woods {
         if (SORROW_X > x0 - 60 && SORROW_X < x1 + 60 && SORROW_Z > z0 - 60 && SORROW_Z < z1 + 60) put(new Tree(t, 128, 104).sorrow(SORROW_X, 74, SORROW_Z), x0, z0, x1, z1, true);
         for (Tree.Grown g : grown) put(g, x0, z0, x1, z1);
         Walks.hedges(c, x0, z0, x1, z1);
+        Walks.lamp(c, x0, z0, x1, z1);
     }
 
     private static double room(int kind, double age) {
