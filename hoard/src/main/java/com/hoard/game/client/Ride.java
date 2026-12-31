@@ -1,0 +1,346 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.model.Model;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.game.client.ui.Controls;
+import com.hoard.game.client.ui.Glass;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Ways;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/**
+ * On its back. We steer by looking. On the ground it has a horse's weight: it takes a moment to get going and a wide turn at full stretch.
+ * At the third age it can only hold what height it has, and trade it for speed; at the fourth height and speed are the same money, spent and
+ * earned with the nose, and the wings pay the interest.
+ */
+final class Ride {
+    static final Ride I = new Ride();
+    /** Of the country: it is no use going further. */
+    private static final double EDGE = 10, HIGHEST = 235;
+    private final Minecraft mc = Minecraft.getMinecraft();
+    /** Blocks a second. */
+    double vx, vy, vz;
+    private double speed, pitch, wasX, wasY, wasZ, eyeX, eyeY, eyeZ;
+    private float yaw, wasYaw, seated, roll, bite, trample, wide, wind, beat;
+    private boolean air, jumpWas, spreads, attackWas, useWas, flapped, on;
+
+    private Ride() {
+    }
+
+    void clear() {
+        on = air = false;
+        speed = vx = vy = vz = 0;
+    }
+
+    boolean airborne() {
+        return air;
+    }
+
+    /** Whether there is a roof too near for something this size. */
+    static boolean low(World w, EntityPlayerSP p) {
+        double top = p.posY + (Pup.I.age > 3 ? 7 : 4);
+        for (double h = p.posY + 1.9; h < top; h++) if (Ways.solid(w, p.posX, h, p.posZ)) return true;
+        return false;
+    }
+
+    void on(EntityPlayerSP p) {
+        Pup d = Pup.I;
+        on = true;
+        air = !p.onGround;
+        speed = Math.sqrt(d.vx * d.vx + d.vz * d.vz) * .7;
+        yaw = wasYaw = d.yaw;
+        pitch = 0;
+        vy = 0;
+        seated = 0;
+        jumpWas = attackWas = useWas = true;
+        wasX = p.posX;
+        wasY = p.posY;
+        wasZ = p.posZ;
+        eyeX = eyeZ = 0;
+        eyeY = 0;
+        Noises.near("cloth", .8f, .9f);
+        Feel.nudge(0, -.15f, 0);
+        Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
+    }
+
+    /** @param thrown it had no say in it */
+    void off(boolean thrown) {
+        EntityPlayerSP p = mc.thePlayer;
+        if (!thrown && air && p.posY - Ways.floor(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+            Glass.note("dragon." + Pup.I.age, "Not from up here");
+            return;
+        }
+        clear();
+        Pup.I.letDown();
+        p.motionY = Math.min(0, p.motionY);
+        p.fallDistance = 0;
+        Fight.I.stands();
+        Noises.near("land", .5f, 1);
+    }
+
+    // ---- twenty times a second, because that is how we are moved
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void walk(TickEvent.PlayerTickEvent e) {
+        if (!(e.player instanceof EntityPlayerSP) || !HoardWorld.is(e.player.worldObj) || !on) return;
+        EntityPlayerSP p = (EntityPlayerSP) e.player;
+        if (e.phase == TickEvent.Phase.END) {
+            moved(p);
+            return;
+        }
+        p.stepHeight = air ? .6f : 1.6f;
+        p.fallDistance = 0;
+        wasX = p.posX;
+        wasY = p.posY;
+        wasZ = p.posZ;
+        wasYaw = yaw;
+        if (!air && low(mc.theWorld, p) || Fight.I.fallen()) {
+            off(true);
+            return;
+        }
+        boolean held = Hold.on() || !Keys.free();
+        double go = held ? 0 : (Keys.down(mc.gameSettings.keyBindForward) ? 1 : 0) - (Keys.down(mc.gameSettings.keyBindBack) ? 1 : 0);
+        boolean jump = !held && Keys.down(mc.gameSettings.keyBindJump), pressed = jump && !jumpWas;
+        jumpWas = jump;
+        if (!air) ground(p, go, pressed);
+        else if (Pup.I.age > 3) flies(p, go, jump, pressed);
+        else glides(p, jump, pressed);
+        // The edge of the country, and the top of the sky, push back.
+        double k = .5;
+        if (p.posX < EDGE) vx += (EDGE - p.posX) * k;
+        if (p.posZ < EDGE) vz += (EDGE - p.posZ) * k;
+        if (p.posX > 1024 - EDGE) vx -= (p.posX - 1024 + EDGE) * k;
+        if (p.posZ > 1024 - EDGE) vz -= (p.posZ - 1024 + EDGE) * k;
+        if (p.posY > HIGHEST) vy -= (p.posY - HIGHEST) * .4;
+        p.motionX = vx / 20;
+        p.motionY = vy / 20;
+        p.motionZ = vz / 20;
+    }
+
+    private void turn(float want, double rate) {
+        float d = MathHelper.wrapAngleTo180_float(want - yaw);
+        yaw = MathHelper.wrapAngleTo180_float(yaw + MathHelper.clamp_float(d * .22f, (float) -rate, (float) rate));
+    }
+
+    private void ground(EntityPlayerSP p, double go, boolean jump) {
+        double top = Pup.I.age > 3 ? 15 : 13;
+        if (go > 0) speed += Math.max(0, top - speed) > 0 ? (speed < 4 ? .55 : .34) : -.2;
+        else if (go < 0) speed = speed > .5 ? speed - 1.1 : Math.max(-2.2, speed - .2);
+        else speed -= Math.signum(speed) * Math.min(Math.abs(speed), .42);
+        speed = Math.min(speed, top);
+        turn(p.rotationYaw, 15 - 9 * Math.min(1, Math.abs(speed) / top));
+        double r = Math.toRadians(yaw);
+        vx = -Math.sin(r) * speed;
+        vz = Math.cos(r) * speed;
+        vy = -9;
+        if (jump) {
+            air = true;
+            spreads = flapped = false;
+            vy = Pup.I.age > 3 ? 13 : 12;
+            pitch = -20;
+            if (Pup.I.age > 3) speed = Math.max(speed, 7);
+            Pup.I.begin(Pup.I.age > 3 ? "takeoff" : "jump");
+            Noises.near("jump", .8f, .7f);
+            beat();
+            Feel.kick(0, -1.2f, 0);
+        }
+    }
+
+    private void beat() {
+        Noises.near("hawthorn.wing", .5f, Pup.I.age > 3 ? 1.1f : 1.5f);
+        beat = 1;
+    }
+
+    /** The third age: what goes up comes down, but it may take its time about it. */
+    private void glides(EntityPlayerSP p, boolean jump, boolean pressed) {
+        turn(p.rotationYaw, 5.5);
+        if (pressed && !flapped && vy < 6) {
+            // One good beat of them, each time it has left the ground.
+            flapped = true;
+            vy = 9;
+            speed = Math.max(speed, 9);
+            beat();
+        }
+        double down = Math.sin(Math.toRadians(MathHelper.clamp_float(p.rotationPitch, -20, 70)));
+        if (jump && vy < 1) {
+            if (!spreads) beat();
+            spreads = true;
+            double fall = -1.9 - 13 * Math.max(0, down) - Math.max(0, 9 - speed) * .4;
+            vy += (fall - vy) * .16;
+            speed += (13 + 17 * Math.max(0, down) - speed) * .035;
+        } else {
+            spreads = false;
+            vy = Math.max(-34, vy - 1.35);
+            speed *= .996;
+        }
+        double r = Math.toRadians(yaw);
+        vx = -Math.sin(r) * speed;
+        vz = Math.cos(r) * speed;
+        pitch = 0;
+    }
+
+    /** The fourth. */
+    private void flies(EntityPlayerSP p, double go, boolean jump, boolean pressed) {
+        double quick = Math.min(1, speed / 34);
+        turn(p.rotationYaw, 6.2 - 2.6 * quick);
+        double want = MathHelper.clamp_float(p.rotationPitch, -75, 86);
+        pitch += MathHelper.clamp_double((want - pitch) * .16, -5 + 1.5 * quick, 5 - 1.5 * quick);
+        double r = Math.toRadians(yaw), q = Math.toRadians(pitch);
+        // Down is speed, up is the price of it, and the air wants its share of both.
+        double gain = 17 * Math.sin(q) - .0125 * speed * speed;
+        if (go > 0) gain += 5 + Math.max(0, 15 - speed) * 1.3;
+        else if (go < 0) gain -= 13;
+        speed = Math.max(go < 0 ? 1.5 : 4, speed + gain / 20);
+        // What it owes to the air it is not moving through. It sinks when it is slow, and when it turns hard.
+        double sink = Math.max(0, 9 - speed) * (go > 0 ? .25 : .7) + Math.abs(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw)) * .02;
+        lift += ((jump ? 7 : 0) - lift) * .12;
+        if (pressed && beat < .4f) {
+            lift = Math.max(lift, 6);
+            beat();
+        }
+        double h = Math.cos(q) * speed, up = -Math.sin(q) * speed - sink + lift;
+        vx += (-Math.sin(r) * h - vx) * .5;
+        vz += (Math.cos(r) * h - vz) * .5;
+        vy += (up - vy) * .5;
+    }
+
+    private double lift;
+
+    /** What came of it. */
+    private void moved(EntityPlayerSP p) {
+        double gone = Math.sqrt(Pup.sq(p.posX - wasX, p.posZ - wasZ)) * 20, meant = Math.sqrt(vx * vx + vz * vz);
+        if (p.isCollidedHorizontally && meant > 1) {
+            if (air && meant > 18 && gone < meant * .5) {
+                Feel.rattle(.5f);
+                Feel.kick(0, 4, 3);
+                Noises.near("hit.wood", 1, .7f);
+            }
+            speed = Math.min(speed, Math.max(gone * 1.05, speed * .82));
+        }
+        if (air && p.onGround && vy <= 0) {
+            float hard = (float) MathHelper.clamp_double(-vy / 16, .15, 1.3);
+            air = false;
+            speed = Math.min(Math.sqrt(vx * vx + vz * vz), 16);
+            lift = 0;
+            if (hard > .3f) Pup.I.begin("land");
+            Feel.kick(0, 2.4f * hard, 0);
+            Feel.nudge(0, -.3f * hard, 0);
+            Feel.rattle(.16f * hard);
+            Noises.near("land", Math.min(1, .5f + hard * .5f), .7f);
+            Dust.puff(p.posX, p.posY, p.posZ, 1.5 + 2 * hard, Dust.ground(p.posX, p.posY, p.posZ));
+        } else if (!air && !p.onGround && p.posY - Ways.floor(p.worldObj, p.posX, p.posY + .5, p.posZ, 3) > 1.7) {
+            // Over an edge.
+            air = true;
+            vy = 0;
+            spreads = flapped = false;
+            pitch = 0;
+        }
+    }
+
+    // ---- every frame
+
+    void frame(Stage s, EntityPlayerSP p, float partial) {
+        Pup d = Pup.I;
+        float dt = d.dt;
+        d.x = wasX + (p.posX - wasX) * partial;
+        d.y = wasY + (p.posY - wasY) * partial;
+        d.z = wasZ + (p.posZ - wasZ) * partial;
+        d.yaw = wasYaw + MathHelper.wrapAngleTo180_float(yaw - wasYaw) * partial;
+        d.vx = vx;
+        d.vy = vy;
+        d.vz = vz;
+        beat = Math.max(0, beat - dt * 1.4f);
+        bite -= dt;
+        trample -= dt;
+        boolean attack = Keys.down(mc.gameSettings.keyBindAttack), use = Keys.down(mc.gameSettings.keyBindUseItem);
+        if (attack && !attackWas && !d.busy()) {
+            d.begin("bite");
+            bite = .9f;
+            bitten = false;
+        }
+        if (use && !useWas && Pup.ready() >= 1) d.breathe();
+        attackWas = attack;
+        useWas = use;
+        if (d.motion.act != null && d.motion.act.name.equals("bite") && d.motion.actTime > d.motion.act.strike && !bitten) {
+            bitten = true;
+            strike("bite", 3 + d.age, 60);
+        }
+        if (!air && speed > 8.5 && trample <= 0 && strike("trample", 2.4 + d.age * .3, 70)) {
+            trample = .7f;
+            Feel.rattle(.2f);
+            speed *= .86;
+        }
+        air(s, dt);
+    }
+
+    private boolean bitten;
+
+    private boolean strike(String what, double reach, double wide) {
+        boolean any = false;
+        for (Entity e : mc.theWorld.loadedEntityList) {
+            if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
+            double dx = e.posX - Pup.I.x, dz = e.posZ - Pup.I.z, l = Math.sqrt(dx * dx + dz * dz);
+            if (l > reach + e.width / 2 || Math.abs(e.posY - Pup.I.y) > 3 || Math.abs(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - Pup.I.yaw)) > wide) continue;
+            Pup.tell(what, (EntityFoe) e);
+            any = true;
+        }
+        return any;
+    }
+
+    /** The air going past: the only thing up there that says how fast it is. */
+    private void air(Stage s, float dt) {
+        double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        wind += (Math.max(0, v - 14) / 28 - wind) * Math.min(1, dt * 3);
+        for (float n = dt * wind * 60; n > Dust.R.nextFloat(); n--) {
+            double k = 14 + Dust.R.nextDouble() * 10;
+            Dust.mote("dot", s.x + vx / v * k + Dust.off(9), s.y + vy / v * k + Dust.off(6), s.z + vz / v * k + Dust.off(9), 0, 0, 0, .05, 0, 0xFFFFFF, .55, .3, 0, 0, 1);
+        }
+        if ((windWait -= dt) < 0 && wind > .12f) {
+            windWait = .7f;
+            Noises.near("arrow.loose", Math.min(.5f, wind * .5f), .5f + wind * .3f);
+        }
+    }
+
+    private float windWait;
+
+    /** Our eyes, now that its body has been put where it is: over the saddle, with only some of the shaking. */
+    void sit(Stage s, EntityPlayerSP p) {
+        Pup d = Pup.I;
+        float dt = d.dt;
+        Model.Bone b = d.pose.model.get("saddle");
+        float[] m = d.pose.at[b.index];
+        double[] at = d.world(m[12], m[13], m[14]);
+        double tx = at[0] - d.x, ty = at[1] - d.y + (d.age > 3 ? 1.35 : .95), tz = at[2] - d.z;
+        double e = 1 - Math.exp(-dt * 9);
+        if (seated == 0) {
+            eyeX = 0;
+            eyeZ = 0;
+            eyeY = p.getEyeHeight();
+        }
+        seated = Math.min(1, seated + dt * 2.6f);
+        double turnE = 1 - Math.exp(-dt * 24);
+        eyeX += (tx - eyeX) * (seated < 1 ? e : turnE);
+        eyeZ += (tz - eyeZ) * (seated < 1 ? e : turnE);
+        eyeY += (ty - eyeY) * e;
+        s.x = d.x + eyeX;
+        s.y = d.y + eyeY;
+        s.z = d.z + eyeZ;
+        float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .55f, -24, 24) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
+        roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
+        s.roll += roll;
+        double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        wide += ((float) MathHelper.clamp_double((v - 9) * .75, 0, 20) - wide) * (1 - (float) Math.exp(-dt * 3));
+        s.fov += wide;
+        s.hands.clear();
+    }
+}

@@ -5,6 +5,20 @@ final class Sites {
     private Sites() {
     }
 
+    /** Fine views: name, x, z, which way. Nothing tall grows in front of them. */
+    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 460, 676, 186}, {"sorrow", 899, 672, 188}, {"cold", 440, 264, 170}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 836, 400, 62}};
+
+    /** Whether something this high would stand in one of them. */
+    static boolean blocks(int x, int z, double tall) {
+        if (Noise.far(x + .5 - 700, z + .5 - 470) < 4) return true;
+        for (Object[] v : VIEWS) {
+            double dx = x + .5 - (Integer) v[1], dz = z + .5 - (Integer) v[2], d = Noise.far(dx, dz), a = Math.toRadians((Integer) v[3]);
+            if (d < 7 && tall > 2 || d < 4) return true;
+            if (tall > 2 && d < 34 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .74) return true;
+        }
+        return false;
+    }
+
     static void mark(Country c) {
         put(c, "start", 700, 470, 95, 5);
         int n = 0;
@@ -22,14 +36,7 @@ final class Sites {
                 {"rustwood", 800, 450, 110}, {"rustwood", 930, 470, 100}, {"rustwood", 820, 640, 110}, {"rustwood", 940, 700, 100}, {"sorrow", 905, 640, 45}, {"sallows", 380, 850, 110}, {"sallows", 520, 880, 120}, {"sallows", 670, 880, 110},
                 {"cold", 330, 170, 110}, {"cold", 480, 170, 120}, {"cold", 640, 150, 130}, {"cold", 820, 180, 130}, {"cold", 960, 200, 90}, {"westering", 150, 400, 110}, {"westering", 150, 560, 110}, {"westering", 180, 720, 90}, {"downs", 900, 930, 110}})
             put(c, "region " + r[0], (Integer) r[1], (Integer) r[2], 0, (Integer) r[3]);
-        put(c, "sight vale", 694, 470, 92, 0);
-        put(c, "sight mere", 372, 610, 230, 0);
-        put(c, "sight falls", 478, 706, 60, 0);
-        put(c, "sight sorrow", 905, 672, 180, 0);
-        put(c, "sight cold", 536, 320, 180, 0);
-        put(c, "sight sea", 128, 508, 85, 0);
-        put(c, "sight sallows", 470, 800, 160, 0);
-        put(c, "sight tower", 850, 392, 95, 0);
+        for (Object[] v : VIEWS) put(c, "sight " + v[0], (Integer) v[1], (Integer) v[2], (Integer) v[3], 0);
     }
 
     private static void put(Country c, String name, int x, int z, float yaw, float size) {

@@ -68,22 +68,49 @@ def seeded(name, pal, head, seed):
         save(name[0] + s, c.i[16:]); save(name[1] + s, c.i[:16])
 
 
-def fern(name, pal, seed, fronds=6):
-    for v in range(2):
-        c = Card(seed + v)
-        for k in range(fronds):
-            side = -1 if k % 2 else 1
-            reach, rise = c.r.uniform(3.5, 7.4) * side, c.r.uniform(7, 14) * (1 - k * .05)
-            for t in range(26):
-                f = t / 25
-                x, y = 7.5 + reach * f, 15 - rise * math.sin(f * 2.1) / math.sin(1.57)
-                c.dot(x, y, pal[1])
-                l = 2.6 * (1 - f) ** .7 * (f > .12)
-                if t % 2 == 0:
-                    for s in range(1, int(l) + 2):
-                        c.dot(x + side * s * .3, y + s, pal[min(4, 2 + (k + s) % 2)])
-                        c.dot(x + side * s * .5, y - s, pal[min(4, 3 + (s == 1))])
-        save(name + ('' if v == 0 else '_1'), c.i)
+# Drawn by hand: a frond is a line with a leaflet on every other pixel, and what makes it a fern is the gaps
+FERNS = ['''
+.......3........
+......234.......
+.3.....3....3...
+234...234..234..
+.23....2....32..
+..23..123..23...
+4..2...2..12..4.
+.3..2.122.2..34.
+2323.2.1.1..23.2
+.1.2321.1.12323.
+.....12.1121.1..
+..2...1111.....2
+.232322112232323
+2.1.1.1111.1.1..
+......0110......
+.......00.......''', '''
+................
+....3......3....
+...234....34....
+....23...232....
+.3...2...23.....
+234..12..2...33.
+.23...2.12..3432
+..23.121.1.232..
+...2..1.12.2.1..
+.3.12..11.12....
+34321.1.112..33.
+.2.1221.11.23232
+2.1..211111221.2
+.....1.111.1.1..
+.......101......
+.......00.......''']
+
+
+def fern(name, pal, seed):
+    for v, rows in enumerate(FERNS):
+        img = rgba()
+        for y, row in enumerate(rows.strip('\n').split('\n')):
+            for x, c in enumerate(row):
+                if c != '.': dot(img, x, y, pal[int(c)])
+        save(name + ('' if v == 0 else '_1'), img)
 
 
 def flower(name, stem, leaf, head, pal, seed, many=3, low=5, high=11, variants=2):
@@ -100,8 +127,8 @@ def flower(name, stem, leaf, head, pal, seed, many=3, low=5, high=11, variants=2
 
 
 def reeds():
-    P = ramp('4a4428 6b6236 8f8348 b3a45e d0c37e')
-    H = ramp('4a3226 6e4d38 957056 bd9a78')
+    P = ramp('34362b 4b4c39 686850 88866a a8a486')
+    H = ramp('3a2a2e 57404a 785c62 9c8082')
     for v in range(2):
         c = Card(300 + v, 32)
         for k in range(11):
@@ -120,7 +147,7 @@ def reeds():
     for v in range(2):
         c = Card(320 + v)
         for k in range(8):
-            c.blade(1.5 + 13 * (k + c.r.rand() * .8) / 8, c.r.uniform(7, 14), c.r.uniform(-3, 3), ramp('3d432a 565d36 747a48 98995f'), 2)
+            c.blade(1.5 + 13 * (k + c.r.rand() * .8) / 8, c.r.uniform(7, 14), c.r.uniform(-3, 3), ramp('2c3528 41503a 5e6c4c 7f8a64'), 2)
         for k in range(3):
             x = 3 + k * 4.5 + c.r.rand()
             px, py = c.stem(x, c.r.uniform(10, 12.5), c.r.uniform(-1, 1), P[1])
@@ -146,20 +173,21 @@ def shrub(name, wood, leaf, seed, bloom=None, many=40, dense=.5):
         save(name + ('' if v == 0 else '_1'), c.i)
 
 
-def mushrooms(name, cap, stalk, seed, spots=False, many=4):
+def mushrooms(name, cap, stalk, seed, spots=False, many=3):
     c = Card(seed)
-    for k in sorted(range(many), key=lambda k: -k):
-        x, t = 1 + k * 13 // many + c.r.randint(0, 2), [7, 4, 5, 3, 6][k % 5]
+    for k in range(many):
+        x, t, w = [(5, 8, 3), (11, 5, 2), (1, 3, 1)][k % 3]
+        x += c.r.randint(0, 2)
         for y in range(t):
-            c.dot(x + 1, 15 - y, stalk[1]); c.dot(x + 2, 15 - y, stalk[0]) if t > 4 else None
-        w = 5 if t > 4 else 3
-        o = x - (1 if t > 4 else 0)
-        for a in range(w):
-            c.dot(o + a, 15 - t, cap[1 if a < w - 1 else 0])
-            if 0 < a < w - 1 or w == 3 and a == 1:
-                c.dot(o + a, 14 - t, cap[2 if a < w - 2 else 1])
-        if spots and w == 5:
-            c.dot(o + 1, 15 - t, (245, 240, 225)); c.dot(o + 3, 14 - t, (245, 240, 225))
+            c.dot(x, 15 - y, stalk[1])
+            if w > 1: c.dot(x + 1, 15 - y, stalk[0])
+        # A cap with a round top, light on the left, its rim dark
+        rows = {3: ['..2221..', '.222211.', '22111110', '0......0'], 2: ['.221.', '22110', '0...0'], 1: ['.2.', '211']}[w]
+        for b, row in enumerate(rows):
+            for a, q in enumerate(row):
+                if q != '.': c.dot(x - len(row) // 2 + 1 + a - (w == 1), 15 - t - len(rows) + 2 + b, cap[int(q)])
+        if spots and w > 1:
+            c.dot(x - 1, 15 - t - w + 3, (245, 240, 225)); c.dot(x + 2, 15 - t - w + 3, (245, 240, 225)) if w == 3 else None
     save(name, c.i)
 
 
@@ -229,13 +257,13 @@ def icicles():
 
 
 if __name__ == '__main__':
-    rust, green = ramp('5a3d1f 80581f a87a2c cb9c42 e6c069'), ramp('24481f 356b28 4f9234 77b548 a5d468')
-    gold, mead = ramp('4d4720 6f6829 958c3a b9ad50 d8cd76'), ramp('275223 3a7a2c 57a139 82c44e b3e076')
-    tuft('tall_grass', rust, 1, 11, 7, 14); tuft('tall_grass_spring', green, 1, 11, 7, 14)
-    tuft('short_grass', rust, 2, 10, 3, 7, 2); tuft('short_grass_spring', green, 2, 10, 3, 7, 2)
-    tuft('meadow_tall', gold, 3, 11, 8, 15); tuft('meadow_tall_spring', mead, 3, 11, 8, 15)
-    tuft('meadow_short', gold, 4, 10, 3, 7, 2); tuft('meadow_short_spring', mead, 4, 10, 3, 7, 2)
-    seeded(('seed_low', 'seed_high'), gold, ramp('8a6a35 bd9a55 e8cf92'), 50); seeded(('seed_low_spring', 'seed_high_spring'), mead, ramp('6d8a3c a5bd62 dfe8a4'), 50)
+    rust, green = ramp('3c3a24 575230 756a3a 968248 b59a5c'), ramp('24481f 356b28 4f9234 77b548 a5d468')
+    gold, mead = ramp('34401f 4a5729 667038 88894a aaa062'), ramp('275223 3a7a2c 57a139 82c44e b3e076')
+    tuft('tall_grass', rust, 1, 10, 5, 12); tuft('tall_grass_spring', green, 1, 10, 5, 12)
+    tuft('short_grass', rust, 2, 9, 2, 5, 2, thick=.1); tuft('short_grass_spring', green, 2, 9, 2, 5, 2, thick=.1)
+    tuft('meadow_tall', gold, 3, 10, 6, 12); tuft('meadow_tall_spring', mead, 3, 10, 6, 12)
+    tuft('meadow_short', gold, 4, 9, 2, 5, 2, thick=.1); tuft('meadow_short_spring', mead, 4, 9, 2, 5, 2, thick=.1)
+    seeded(('seed_low', 'seed_high'), gold, ramp('6e5a38 988050 c4ab76'), 50); seeded(('seed_low_spring', 'seed_high_spring'), mead, ramp('6d8a3c a5bd62 dfe8a4'), 50)
     fern('fern', ramp('343a1c 4f5526 757431 9b933f c0b45a'), 60); fern('fern_spring', ramp('1c3f1f 2c6127 418a33 66b045 98d066'), 60)
     fern('bracken', ramp('43211a 6b3519 98501e c2742f e2a052'), 70)
     shrub('bramble', (70, 44, 46), ramp('2c2a1c 47412a 6d5a34 8f5a34 a8482f'), 80, ramp('2a1830 47223f'), 44, .16)
@@ -247,10 +275,10 @@ if __name__ == '__main__':
     flower('thrift', (110, 112, 70), ramp('4a5230 6c7440 8f9455'), [['.3.', '323', '.1.'], ['32', '21']], ramp('7a3a5a a85580 d582a6 f2b3c8'), 110, 4, 4, 8)
     tuft('marram', ramp('5f5a38 867e4c b0a566 d3c88a ece2ac'), 12, 12, 8, 15, 5)
     reeds()
-    tuft('sedge_tuft', ramp('33382a 4b5236 6d7044 948f58 b8ac74'), 13, 13, 6, 13, 5, tip=(92, 66, 48))
+    tuft('sedge_tuft', ramp('262e29 3a4637 56634c 767f60 989c7a'), 13, 13, 6, 13, 5, tip=(92, 66, 48))
     mushrooms('glowcap', ramp('2f7f86 5fd0cc c4fff0'), ramp('7fb0ac c0e6dc'), 140)
     mushrooms('mushroom', ramp('6b4632 9a6b48 c79a6c'), ramp('b8a288 e0cfb4'), 141)
-    mushrooms('toadstool', ramp('8a1f22 c23a2c e8694a'), ramp('c0b49e ece4d0'), 142, True, 3)
+    mushrooms('toadstool', ramp('8a1f22 c23a2c e8694a'), ramp('c0b49e ece4d0'), 142, True)
     flower('daisy', (96, 104, 54), gold, [['.3.', '313', '.3.'], ['3.3', '.1.', '3.3']], ramp('000000 f0c040 d8d4c8 fbf8ee'), 150, 4, 4, 9)
     flower('poppy', (90, 100, 50), gold, [['.32.', '3221', '.11.'], ['32', '21']], ramp('4a1418 9c2822 cc4030 ee7050'), 160, 3, 6, 11)
     flower('bellflower', (84, 100, 66), ramp('3a4a2c 566a3a 788a50'), [['12.', '223', '1.2'], ['.2', '23', '.1']], ramp('3a3a80 5a5cb4 8088dc b4bcf4'), 170, 4, 6, 11)

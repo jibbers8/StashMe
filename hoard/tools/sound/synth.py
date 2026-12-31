@@ -31,6 +31,8 @@ def mix(*parts):
         x, g, at = (p + (0,))[:3]
         x = np.asarray(x, float)
         two |= x.ndim == 2
+        if len(x) > 400 and np.abs(x[-1]).max() > .004 * np.abs(x).max():
+            x = fade(x, 0, .003)  # nothing may simply stop: that is a click
         out.append((x * db(g), n(at) if at > 0 else 0))
     y = np.zeros((max(len(x) + a for x, a in out),) + ((2,) if two else ()))
     for x, a in out:
@@ -88,7 +90,9 @@ def wander(r, sec, rate, lo=0., hi=1.):
     k = max(4, int(sec * rate) + 4)
     y = np.interp(np.linspace(0, k - 1, n(sec)), np.arange(k), r.uniform(0, 1, k))
     w = max(1, int(SR / rate / 2))
-    y = np.convolve(np.pad(y, (w // 2, w - w // 2 - 1), mode='edge'), np.ones(w) / w, 'valid') if w > 1 else y
+    if w > 1:
+        c = np.cumsum(np.concatenate([[0], np.pad(y, (w // 2, w - w // 2 - 1), mode='edge')]))
+        y = (c[w:] - c[:-w]) / w
     return lo + (hi - lo) * y[:n(sec)]
 
 
@@ -228,6 +232,13 @@ def thump(f0, f1, sec, drop=.03, hard=1.6, skin=.4):
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(sec, sec * 1.05, .0012)
     y = drive(y, hard)
     return fade(y * (1 - skin * .3) + skin * felt(y, 140, 900, 5) if skin else y, 0, sec * .2)
+
+
+def struck(x, much=7., sec=.045, at=0.):
+    """Lets the blow stand clear of its own body: what comes after the first moment steps back by so many dB. A big sound that is all body is a wall, not a hit."""
+    k = np.maximum(0, np.arange(len(x)) / SR - at)
+    g = db(-much) + (1 - db(-much)) * np.exp(-(k / sec) ** 1.3)
+    return x * (g[:, None] if x.ndim == 2 else g)
 
 
 def felt(x, lo=130, hi=1100, much=9):
@@ -370,11 +381,11 @@ def finish(x, level, ceil=-1., lowest=28, tail=None, punch=0.):
     if top <= 0:
         return x
     i = max(0, int(np.argmax(p > top * .004)) - 8)
-    rest = np.nonzero(p > top * db(-62))[0]
+    rest = np.nonzero(p > top * db(-54))[0]
     x = x[i:rest[-1] + 1]
     if tail:
         x = fit(x, min(len(x) / SR, tail))
-    x = fade(x, .0004, min(.08, len(x) / SR * .3))
+    x = fade(x, .0004, min(.15, len(x) / SR * .3))
     if punch:
         x = drive(x / np.abs(x).max(), punch)
     for _ in range(3):

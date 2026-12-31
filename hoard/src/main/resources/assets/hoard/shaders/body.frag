@@ -27,7 +27,7 @@ void main() {
     // In the shade of a wood somebody dark would be gone: the sides that turn away from us catch the sky, and all of them a little.
     light += uSkyColour * (.25 + .75 * uLight.y) * (1.0 - sun) * (.28 + 1.3 * pow(1.0 - max(0.0, -dot(n, dir)), 2.0));
 #else
-    vec3 light = lit(n, uLight.x, uLight.y, uGlow * uGlow) + lamps(vAt, n);
+    vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
 #endif
     // Paint that is not quite solid shines by itself, more the more solid it is.

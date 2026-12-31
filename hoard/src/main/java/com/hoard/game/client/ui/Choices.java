@@ -1,5 +1,6 @@
 package com.hoard.game.client.ui;
 
+import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.glass.Option;
 import com.hoard.engine.glass.SettingsBoard;
 import com.hoard.game.Hoard;
@@ -29,6 +30,12 @@ public final class Choices {
     public static boolean numbers;
     /** 0 near, 1 far, 2 as far as there is. */
     public static int sight = 1;
+    /** How much the machine is asked to do for a picture, 0 to 2, or -1 to leave it to the renderer. */
+    public static int work = -1;
+    /** Large marks over whoever is burning, chilled or charged, for eyes that do not tell the colours apart. */
+    public static boolean marks;
+    /** Nobody has chosen how much work yet, so the first minute decides. */
+    static boolean unsure;
     /** Everything any part of the game has added to the settings, by the name of its page. */
     private static final List<Option> LOOK = new ArrayList<Option>(), FEEL = new ArrayList<Option>();
     private static final Properties KEPT = new Properties();
@@ -102,6 +109,15 @@ public final class Choices {
                 sight = Math.round(v);
             }
         }, "Near", "Far", "Furthest");
+        look("work", "How fine it is drawn", "Soft shadows, still water, mist. Less if it stutters.", new Dial() {
+            public float get() {
+                return work < 0 ? Renderer.usual() : work;
+            }
+
+            public void set(float v) {
+                work = Math.round(v);
+            }
+        }, "Plain", "Fine", "Finest");
         feel("hard", "How hard it is", "Squire is kinder. Knight is how it was meant. Dragon is unkind.", new Dial() {
             public float get() {
                 return hard;
@@ -109,6 +125,7 @@ public final class Choices {
 
             public void set(float v) {
                 hard = Math.round(v);
+                if (Minecraft.getMinecraft().thePlayer != null) com.hoard.game.Hardness.say(hard);
             }
         }, "Squire", "Knight", "Dragon");
         feel("hints", "Show me the keys", "Only when one is of use, and only until you know it.", new Dial() {
@@ -129,16 +146,80 @@ public final class Choices {
                 numbers = v > .5f;
             }
         }, "Few", "All");
+        feel("marks", "Marks on enemies", "Large ones differ in shape as well as in colour.", new Dial() {
+            public float get() {
+                return marks ? 1 : 0;
+            }
+
+            public void set(float v) {
+                marks = v > .5f;
+            }
+        }, "Small", "Large");
+        feel("shake", "Shaking", "How much a blow shakes what you see.", new Dial() {
+            public float get() {
+                return com.hoard.game.client.Feel.shake;
+            }
+
+            public void set(float v) {
+                com.hoard.game.client.Feel.shake = v;
+            }
+        });
+        feel("slow", "Slow time", "Whether time holds its breath for the best blows.", new Dial() {
+            public float get() {
+                return com.hoard.game.client.Feel.slow;
+            }
+
+            public void set(float v) {
+                com.hoard.game.client.Feel.slow = v;
+            }
+        }, "No", "Yes");
         if (first) {
             // What a stranger to all this would want, set once and never argued with again.
             g.guiScale = 0;
             g.fovSetting = 75;
             g.viewBobbing = true;
             g.limitFramerate = 120;
+            unsure = true;
             save();
             g.saveOptions();
         }
     }
+
+    /** Whether the player has shown that they know this key by now. */
+    public static boolean knows(String lesson) {
+        return KEPT.containsKey("knows." + lesson);
+    }
+
+    public static void learned(String lesson) {
+        KEPT.setProperty("knows." + lesson, "yes");
+        save();
+    }
+
+    /** How long the last few frames of the title took, the first time the game is ever run: too long, and it asks for less. */
+    static void judge(float seconds) {
+        if (!unsure || System.getProperty("drive.dir") != null) return;
+        if (watched < 0) {
+            // The first of them have all the land to fetch.
+            watched += seconds;
+            return;
+        }
+        watched += seconds;
+        frames++;
+        if (watched < 4) return;
+        float each = watched / frames;
+        if (work < 0) work = com.hoard.engine.gl.Renderer.usual();
+        watched = -1.5f;
+        frames = 0;
+        if (each < .021f || work == 0 && !rich) unsure = false;
+        else if (work > 0) work--;
+        else rich = false;
+        KEPT.setProperty("work", "" + work);
+        KEPT.setProperty("look", rich ? "0" : "1");
+        if (!unsure) save();
+    }
+
+    private static float watched = -3;
+    private static int frames;
 
     public static void save() {
         try {

@@ -52,8 +52,45 @@ public final class Country {
         new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
-        new Woods(this).plant(x0, z0, x1, z1);
+        banks(x0, z0, x1, z1);
+        Stones stones = new Stones(this);
+        stones.lay(x0, z0, x1, z1);
+        Woods woods = new Woods(this, stones);
+        woods.plant(x0, z0, x1, z1);
+        fill(x0, z0, x1, z1);
+        new Plants(this, woods).grow(x0, z0, x1, z1);
         return this;
+    }
+
+    /** Where ground was cut away beside water when something was built, it is put back up to the water. */
+    private void banks(int x0, int z0, int x1, int z1) {
+        for (int z = Math.max(1, z0); z <= Math.min(Land.SIZE - 2, z1); z++)
+            for (int x = Math.max(1, x0); x <= Math.min(Land.SIZE - 2, x1); x++) {
+                int wet = terrain.wet(x, z);
+                if (wet == 0 || v.vox(x, wet, z) != Vox.WATER) continue;
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (terrain.wet(nx, nz) != 0 || claimed(nx, nz)) continue;
+                    for (int y = wet; y > wet - 8 && v.cell(nx, y, nz) == 0; y--) v.set(nx, y, nz, y == wet && terrain.kind(nx, nz) == Terrain.SALLOWS ? Vox.SEDGE : Vox.MUD);
+                }
+            }
+    }
+
+    /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled. */
+    private void fill(int x0, int z0, int x1, int z1) {
+        int[] feet = new int[Land.SIZE * Land.SIZE];
+        for (int z = 0; z < Land.SIZE; z++)
+            for (int x = 0; x < Land.SIZE; x++) {
+                int y = terrain.top(x, z);
+                if (x >= x0 && z >= z0 && x <= x1 && z <= z1) while (y < Land.HEIGHT - 2 && v.vox(x, y + 1, z).look == Vox.Look.SOLID) y++;
+                feet[z * Land.SIZE + x] = Math.max(y, Math.max(terrain.wet(x, z) - 1, roads.deck[z * Land.SIZE + x] & 255));
+            }
+        Terrain.open(feet, i -> {
+            int x = i % Land.SIZE, z = i / Land.SIZE;
+            if (claimed(x, z) || x < x0 || z < z0 || x > x1 || z > z1) return;
+            Vox with = v.vox(x, terrain.top(x, z), z);
+            for (int y = feet[i]; y > 0 && (v.cell(x, y, z) == 0 || v.vox(x, y, z).look != Vox.Look.SOLID); y--) v.set(x, y, z, with);
+        });
     }
 
     /** Nothing in the way of growing here: no road, no water, no house, no cliff. */

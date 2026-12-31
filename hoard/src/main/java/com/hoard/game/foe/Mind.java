@@ -110,6 +110,15 @@ class Mind {
         backing = me.kind.weight <= 2 ? 16 : 0;
     }
 
+    /** Before a blow here is counted: what this part of it is worth. */
+    void struck(Blow b) {
+    }
+
+    /** Which way from its nose this move goes, in degrees to its right. */
+    float toward(Foe.Move m) {
+        return 0;
+    }
+
     /** The one move has just come down. */
     void strikes(Foe.Move m) {
         if (m.shot != null && target != null) {

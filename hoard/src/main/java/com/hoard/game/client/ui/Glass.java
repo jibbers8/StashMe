@@ -1,5 +1,6 @@
 package com.hoard.game.client.ui;
 
+import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
 import com.hoard.engine.glass.Hud;
@@ -74,6 +75,7 @@ public final class Glass {
     /** The same for every picture of our country: what the player has chosen about how it looks. */
     public static void dress(Stage s) {
         s.rich = Choices.rich;
+        s.quality.all(Choices.work < 0 ? Renderer.usual() : Choices.work);
         s.quality.far = Choices.sight == 0 ? 448 : Choices.sight == 1 ? 960 : 1536;
     }
 
@@ -90,6 +92,11 @@ public final class Glass {
 
     public static void note(String icon, String words) {
         hud.note(icon, words);
+    }
+
+    /** Something found that changes how one plays: shown large for a moment. */
+    public static void found(String icon, String name, String says, String kind) {
+        hud.found(icon, name, says, kind);
     }
 
     /** A blow of ours has landed somewhere in the world. Shown if it is worth knowing. */
@@ -116,6 +123,16 @@ public final class Glass {
     /** Arriving somewhere. */
     public static void place(String name, String says) {
         hud.place(name, says);
+    }
+
+    /** A line of the squire's own, at the foot of the picture. */
+    public static void say(String words) {
+        hud.say(words);
+    }
+
+    /** Whether anybody has already said this tick what a key would do. */
+    public static boolean hinted() {
+        return hintLeft > 2;
     }
 
     /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
@@ -203,6 +220,10 @@ public final class Glass {
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
         n.foes.clear();
         n.words.clear();
+        n.tips.clear();
+        n.shapes = Choices.marks;
+        n.wide = w.wide;
+        n.high = w.high;
         n.health = p.getHealth();
         n.most = p.getMaxHealth();
         n.aim = 0;
@@ -213,6 +234,7 @@ public final class Glass {
         n.spellKeys[2] = Controls.name("key.hoard.spell3");
         n.drink = Controls.name("key.hoard.drink");
         n.dragonKey = Controls.name("key.hoard.dragon");
+        n.dragonReady = com.hoard.game.client.Pup.ready();
         for (Iterator<Said> i = SAID.iterator(); i.hasNext(); ) {
             Said s = i.next();
             s.word.age += step;
@@ -242,8 +264,11 @@ public final class Glass {
         if (e.gui instanceof GuiSelectWorld || e.gui instanceof GuiMultiplayer) Title.minecrafts = true;
         if (e.gui instanceof GuiDownloadTerrain && HoardWorld.is(mc.theWorld)) e.gui = new Dark();
         if (!HoardWorld.is(mc.theWorld) || mc.thePlayer == null) return;
-        if (e.gui instanceof GuiGameOver) e.gui = new Show(new DeathBoard());
-        else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(new PauseBoard());
+        // Falling in a fight never comes to this; anything else that kills us puts us straight back.
+        if (e.gui instanceof GuiGameOver) {
+            e.gui = new Dark();
+            later(() -> mc.thePlayer.respawnPlayer());
+        } else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(new PauseBoard());
         else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
     }
 
@@ -285,6 +310,7 @@ public final class Glass {
         Controls.in(in);
         if (in != was) {
             was = in;
+            if (in) com.hoard.game.Hardness.say(Choices.hard);
             hud = new Hud();
             here = "";
             SAID.clear();
@@ -316,6 +342,9 @@ public final class Glass {
         here = best.name;
         Lands.Land l = Lands.of(best.name);
         place(l.name, l.says);
+        net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+        t.setString("name", l.name);
+        com.hoard.game.net.Wire.toServer("here", t);
     }
 
     /** What the place we are in is marked as, or "". */

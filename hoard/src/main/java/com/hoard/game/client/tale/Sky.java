@@ -1,0 +1,50 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
+import com.hoard.rpg.story.Facts;
+
+/** How the country looks for what we have done to it: green, starry, burning, dark, light. */
+public final class Sky {
+    /** What a scene is showing just now of the one that is coming home, 0 to 1, and which that is. */
+    static String coming = "";
+    static float come;
+    static float night, dawn;
+
+    private Sky() {
+    }
+
+    /** Every frame, for the game. */
+    public static void set(Stage s) {
+        set(s, Ours.TALE);
+        if (coming.equals("hawthorn")) {
+            Places.Place l = Hoard.places().one("lair hawthorn");
+            s.spring = 0;
+            s.springX = (float) l.x;
+            s.springZ = (float) l.z;
+            // Slowly over the first leaves, then as fast as wind.
+            s.springFar = 1300 * come * come;
+        } else if (coming.equals("dirge")) {
+            s.lanterns = come;
+            s.stars = .18f + .52f * come;
+        } else if (coming.equals("kiln")) s.fires = come;
+        else if (coming.equals("vesper")) {
+            s.vesper = 0;
+            s.night = night;
+            s.dawn = dawn;
+            s.stars = Math.max(s.stars, night);
+        }
+    }
+
+    /** For a story that stands like this, whoever's it is: the title screen shows the last one played. */
+    public static void set(Stage s, Facts f) {
+        s.spring = f.flag("freed.hawthorn") ? 1 : 0;
+        s.springFar = 0;
+        s.lanterns = f.flag("freed.dirge") ? 1 : 0;
+        s.stars = f.flag("freed.dirge") ? .7f : .18f;
+        s.fires = f.flag("freed.kiln") ? 1 : 0;
+        s.vesper = f.flag("freed.vesper") ? 0 : 1;
+        s.night = s.dawn = f.flag("dawn") ? 1 : 0;
+    }
+}

@@ -10,7 +10,7 @@ import com.hoard.engine.model.Pose;
 /** Our own dragon, new out of the egg: mostly head, feet and opinions. {@link Motion#extra} is how happy it is. */
 public final class Hatchling extends Beast {
     private static final double B = 1 / 16.0;
-    static final int[] HIDE = Hide.ramp(0x231E4A, 0x37326F, 0x4D4B96, 0x6568B8, 0x8790D6, 0xB4C3F0);
+    static final int[] HIDE = Hide.ramp(0x261D48, 0x3D326E, 0x584A97, 0x7367B8, 0x9890D6, 0xC4C2F0);
     static final int[] BELLY = Hide.ramp(0x8A6470, 0xB58E88, 0xD8B8A2, 0xEFDABF, 0xFFF3DF);
     static final int[] SKIN = Hide.ramp(0x7A2D4A, 0xA8425A, 0xD0626A, 0xEE8F80);
     static final int[] HORN = Hide.ramp(0x8A6A52, 0xBFA07A, 0xE6D2A8, 0xFFF3D6);
@@ -287,6 +287,7 @@ public final class Hatchling extends Beast {
             Wing w = wings[i] = new Wing(s, chest, hips, 2.6, 2.1, -1.6, 3, 3.4, new double[]{4.2, 4, 3.6}, new double[]{4.4, 3.6, 2.6}, new double[]{-30, 26, -6, -44, -80}, new double[]{-64, 122, -78, -88, -100});
             w.foldLift = 66;
             w.foldSweep = -8;
+            w.foldRise = 18;
             w.seam(3, 1.2, 1, 2.6, 1, 1.4).skin(model, skin);
             w.arm.box(s < 0 ? -3.4 : -.4, -1, -1, 4, 2, 2, hide);
             w.fore.box(s < 0 ? -3.6 : 0, -.5, -.5, 4, 1, 1, hide);

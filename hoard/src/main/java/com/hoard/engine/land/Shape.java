@@ -100,7 +100,12 @@ final class Shape {
                 h = Terrain.mix(h, soft(h, m, 10), cold);
             }
             // Barely above water, in hummocks, with black pools between
-            if (marsh > 0) h = Terrain.mix(h, h + 5.5f * (Noise.layers(x / 34.0, z / 34.0, 4, 44) - .5f), marsh);
+            if (marsh > 0) {
+                h = Terrain.mix(h, h + 5.5f * (Noise.layers(x / 34.0, z / 34.0, 4, 44) - .5f), marsh);
+                // Open water, black and broad, but not among the houses
+                float pool = Noise.layers(x / 52.0, z / 40.0, 3, 47) + (float) (.25 * Terrain.smooth(62, 34, Noise.far(x - 415, z - 765)));
+                h = Terrain.mix(h, Math.min(h, 59.2f), Terrain.smooth(.45, .4, pool) * Terrain.smooth(.6, 1, marsh) * Terrain.smooth(67.4, 65.4, h));
+            }
             t.high[i] = h;
         });
         // The coast goes on before the wearing down, so that streams find the sea
@@ -158,7 +163,8 @@ final class Shape {
             float cold = Terrain.smooth(330, 270, z);
             float much = Terrain.smooth(.45, 1.1, slope) * (.35f + .5f * cold) * Terrain.smooth(.3, .6, Noise.value(x / 55.0, z / 55.0, 71));
             if (much > 0) {
-                double thick = 9, w = v / thick + (Noise.value(x / 80.0, z / 80.0, 72) - .5) * 1.4, f = w - Math.floor(w);
+                // Beds of every thickness from 4 to 20, a little tilted
+                double thick = 9, w = v / thick + .27 * Math.sin(v * .31) + x * .011 - z * .007 + (Noise.value(x / 80.0, z / 80.0, 72) - .5) * 2.2, f = w - Math.floor(w);
                 v = Terrain.mix(v, (float) (v + (Terrain.smooth(.62, .95, f) - f) * thick), much);
             }
             t.high[i] = v;
@@ -175,7 +181,7 @@ final class Shape {
 
     /** x, z, how far it is level, how far beyond that it takes to meet the land, the height one stands at. */
     private static final double[][] LEVEL = {
-            {700, 470, 5, 14, 108}, {620, 430, 9, 14, 95}, {660, 480, 4, 9, 95}, {800, 430, 15, 14, 99}, {880, 520, 17, 12, 97}, {780, 690, 13, 12, 84}, {850, 380, 10, 12, 122}, {760, 560, 8, 10, 94}, {900, 440, 8, 10, 110},
+            {700, 470, 5, 7, 108}, {620, 430, 9, 14, 95}, {660, 480, 4, 9, 95}, {800, 430, 15, 14, 99}, {880, 520, 17, 12, 97}, {780, 690, 13, 12, 84}, {850, 380, 10, 12, 122}, {760, 560, 8, 10, 94}, {900, 440, 8, 10, 110},
             {790, 520, 5, 9, 96}, {890, 600, 4, 8, 93}, {590, 545, 34, 24, 80}, {440, 250, 17, 16, 140}, {420, 300, 8, 12, 98}, {530, 300, 5, 10, 99}, {520, 190, 6, 10, 150}, {150, 500, 5, 9, 96}, {105, 520, 9, 7, 96}, {190, 430, 8, 12, 95},
             {380, 820, 14, 12, 66}, {640, 790, 14, 12, 66}, {700, 900, 14, 12, 66}, {460, 850, 8, 8, 65}, {600, 960, 8, 8, 65}, {480, 790, 5, 7, 65}, {560, 940, 5, 7, 65}, {70, 560, 5, 6, 64},
     };
@@ -197,6 +203,9 @@ final class Shape {
             if (d < 82) {
                 d += (Noise.value(x / 11.0, z / 11.0, 82) - .5) * 9;
                 float bowl = (float) (73.4 + Math.pow(Math.max(0, d - 34) / 15, 1.6) * 9);
+                // Its sides go up in ledges
+                double ledge = 3.6 + 2 * Noise.value(x / 30.0, z / 30.0, 89), w = (bowl - 73.4) / ledge, f = w - Math.floor(w);
+                bowl += (Terrain.smooth(.55, .95, (float) f) - f) * ledge * .9;
                 h = Terrain.mix(Math.min(h, bowl), h, Terrain.smooth(54, 74, d));
             }
             // The nave of Saint Orrin's stands in water to its sills

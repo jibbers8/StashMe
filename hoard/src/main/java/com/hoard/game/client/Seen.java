@@ -36,6 +36,10 @@ final class Seen implements EntityFoe.Glimpse {
     float yaw;
     private double lastX, lastY, lastZ, goX, goY, goZ;
     private boolean placed;
+    /** Whatever it has between its teeth. */
+    Stage.Actor held;
+    float sinceRing;
+    java.util.List<com.hoard.engine.land.Places.Place> channels;
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
     private float stopped;
@@ -94,6 +98,7 @@ final class Seen implements EntityFoe.Glimpse {
     @Override
     public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
         hold(holdSeconds);
+        Pup.I.hit(foe);
         sinceFelt = 0;
         sinceStruck = 0;
         struck(strength, MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wayX, wayZ)) - yaw));
@@ -102,7 +107,7 @@ final class Seen implements EntityFoe.Glimpse {
     private void struck(float hard, float way) {
         motion.struck = Math.min(1, Math.max(motion.struck * .5f, hard));
         motion.struckYaw = way;
-        flash = Math.min(1, .55f + .45f * hard);
+        flash = Math.min(1, .45f + .3f * hard);
     }
 
     /** A blow that cannot be parried is coming. */
@@ -176,8 +181,9 @@ final class Seen implements EntityFoe.Glimpse {
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
         role.pose(pose, motion);
-        felt();
+        felt(s);
         dress(s, dt);
+        if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
         s.actors.add(actor);
     }
 
@@ -225,6 +231,7 @@ final class Seen implements EntityFoe.Glimpse {
         // Being struck: what we did ourselves has been shown already.
         if (b.blows != blows) {
             blows = b.blows;
+            Pup.I.hit(foe);
             if (sinceFelt > .45f) {
                 struck(b.blowHard, b.blowYaw);
                 sinceStruck = 0;
@@ -252,10 +259,11 @@ final class Seen implements EntityFoe.Glimpse {
     }
 
     /** What its body has just done to the world: a great foot put down, a tail across the ground. */
-    private void felt() {
+    private void felt(Stage s) {
         for (int i = 0; i < motion.felt.size(); i++) {
             Motion.Felt f = motion.felt.get(i);
             double[] at = world(new float[]{f.right, f.up, -f.ahead});
+            if (role instanceof Part.Has && Wyrms.felt(this, s, f, at)) continue;
             double g = Ways.floor(foe.worldObj, at[0], at[1] + .5, at[2], 3);
             if (at[1] - g > 1.5) continue;
             Dust.puff(at[0], g, at[2], f.strength * 1.3, Dust.ground(at[0], g, at[2]));
@@ -309,6 +317,50 @@ final class Seen implements EntityFoe.Glimpse {
         actor.flashGreen = g;
         actor.flashBlue = b;
         actor.flash = much;
+    }
+
+    /** Where one of its bones is now, in the world, and which way it points: x y z of each. Null if there is none called that. */
+    double[] bone(String name) {
+        com.hoard.engine.model.Model.Bone b = pose.model.get(name);
+        if (b == null) return null;
+        float[] m = pose.at[b.index];
+        float g = pose.model.grain, l = (float) Math.max(1e-6, Math.sqrt(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
+        double[] a = world(new float[]{m[12] / g, m[13] / g, m[14] / g}), c = world(new float[]{m[12] / g - m[8] / l, m[13] / g - m[9] / l, m[14] / g - m[10] / l});
+        return new double[]{a[0], a[1], a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+    }
+
+    /** One of its parts has come off, and goes that way. */
+    void partOff(String name, double[] way) {
+        flash = 1;
+        if (!(role instanceof Part.Has)) return;
+        for (Part p : ((Part.Has) role).parts()) if (p.name.equals(name)) {
+            Bits.off(actor, p.bone, way, foe.kind.made, 40);
+            double[] at = bone(p.bone);
+            if (at != null) Flying.burst(at[0], at[1], at[2], 40, 6, 6, .08, .16, 0x5C4634, 0xBCA98C, 0xE08FA6, 0x9BD94E);
+            return;
+        }
+    }
+
+    /** Out from inside it, the short way, for somebody who has walked into it or been walked into. */
+    void push(net.minecraft.entity.player.EntityPlayer p) {
+        if (!placed || !(role instanceof Part.Has) || foe.kind.id.equals("vesper") || p.noClip) return;
+        double dx = p.posX - x, dz = p.posZ - z;
+        if (dx * dx + dz * dz > 400) return;
+        double ox = 0, oz = 0;
+        for (Part a : ((Part.Has) role).parts()) {
+            if (a.breaks > 0 || a.name.equals("leg") || a.name.equals("head") || a.name.contains("wing")) continue;
+            float g = pose.model.grain;
+            float[] c = M4.point(pose.at[pose.model.get(a.bone).index], (a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2, (a.z0 + a.z1) / 2, new float[3]);
+            double[] w = world(new float[]{c[0] / g, c[1] / g, c[2] / g});
+            double wide = (Math.min(a.x1 - a.x0, a.z1 - a.z0) / 2 + 1) / g + .3, half = (a.y1 - a.y0) / 2 / g;
+            if (p.posY > w[1] + half + .2 || p.posY + 1.8 < w[1] - half) continue;
+            double ax = p.posX - w[0], az = p.posZ - w[2], d = Math.sqrt(ax * ax + az * az);
+            if (d > wide || d < 1e-4) continue;
+            ox += ax / d * (wide - d);
+            oz += az / d * (wide - d);
+        }
+        double l = Math.sqrt(ox * ox + oz * oz);
+        if (l > .005) p.moveEntity(ox / l * Math.min(.34, l), 0, oz / l * Math.min(.34, l));
     }
 
     /** Where a place in its own space, in blocks, is in the world. */

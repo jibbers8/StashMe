@@ -1,6 +1,5 @@
 package com.hoard.game.client;
 
-import com.hoard.engine.arms.Arsenal;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.client.arms.Hand;
 import com.hoard.game.client.arms.Rig;
@@ -17,8 +16,9 @@ import java.util.Deque;
 /** Where our own two hands are at this moment, and what they hold. {@link Fight} says what they are doing; everything loose about them is here. */
 public final class Hands {
     static final Hands I = new Hands();
-    private final Rig rig = new Rig();
-    private final Hand right = new Hand(), left = new Hand(), to = new Hand();
+    final com.hoard.game.client.arms.Hands arms = new com.hoard.game.client.arms.Hands();
+    final Hand right = new Hand(), left = new Hand();
+    private final Hand to = new Hand(), spare = new Hand();
     /** Where they were when something new began, and how long ago that was. */
     private final Hand wasRight = new Hand(), wasLeft = new Hand();
     private float since = 9, over = .1f, glint = 9;
@@ -28,8 +28,11 @@ public final class Hands {
     private static final class Edge {
         final float[] heel, tip;
         float age;
+        /** 0 the right hand, 1 the left. */
+        final int hand;
 
-        Edge(float[] heel, float[] tip) {
+        Edge(int hand, float[] heel, float[] tip) {
+            this.hand = hand;
             this.heel = heel;
             this.tip = tip;
         }
@@ -82,7 +85,35 @@ public final class Hands {
             right.set(Swings.rest(family, true));
             left.set(Swings.rest(family, false));
             over = .16f;
-            if (f.drawing) {
+            boolean bow = family == Family.BOW, staff = family == Family.STAFF;
+            if (f.drawing && (bow || staff)) {
+                // Up, and there it stays.
+                float k = bow ? smooth(f.draw / .22f) : 1, shake = (bow ? Math.max(0, f.drawn() - .8f) * 5 : .6f) * .0022f;
+                left.towards(Swings.drawn(family, false), k);
+                right.towards(Swings.drawn(family, true), staff ? 1 : k);
+                over = .12f;
+                left.x += (float) Math.sin(breath * 53) * shake;
+                left.y += (float) Math.sin(breath * 41) * shake;
+                if (staff) {
+                    left.set(Swings.rest(family, false));
+                    left.x += .22f;
+                    left.y += .24f;
+                    left.z -= .12f;
+                    right.x += (float) Math.sin(breath * 37) * .004f;
+                    right.y += (float) Math.sin(breath * 43) * .004f;
+                }
+                loose = .3f;
+            } else if (bow && f.loosed < .34f) {
+                // It jumps in the hand as the string goes, and sinks.
+                float k = 1 - smooth((f.loosed - .08f) / .26f), jump = (float) Math.exp(-f.loosed * 26);
+                left.towards(Swings.drawn(family, false), k);
+                left.z += .06f * jump;
+                left.el += 12 * jump;
+                right.towards(Swings.drawn(family, true), k * .7f);
+                right.z += .10f * smooth(f.loosed / .07f) * k;
+                right.x += .12f * k;
+                over = .02f;
+            } else if (f.drawing) {
                 right.set(Swings.drawn(family, true));
                 left.set(Swings.drawn(family, false));
                 over = .13f;
@@ -102,6 +133,26 @@ public final class Hands {
                 float push = Math.max(0, 1 - f.guardFor / .22f);
                 left.z -= .16f * push * push * g;
             }
+        }
+        boolean cast = Spells.pose(family == Family.BOW ? right : left, spare);
+        if (cast) over = .06f;
+        arms.free = cast && family != Family.BOW;
+        if (cast && family == Family.KNIVES) left.open = 0;
+        arms.flask = f.drink >= 0;
+        if (f.drink >= 0) {
+            // Up from the belt, tipped back, and gone.
+            Hand h = family == Family.BOW ? right : left;
+            int side = family == Family.BOW ? 1 : -1;
+            float up = smooth(f.drink / .2f), tip = smooth((f.drink - .2f) / .16f) * (1 - smooth((f.drink - .56f) / .1f)), away = smooth((f.drink - .6f) / .22f);
+            h.x = side * (.34f - .20f * up);
+            h.y = -.86f + .54f * up + .12f * tip - .7f * away;
+            h.z = -.56f + .06f * tip;
+            h.az = side * -12;
+            h.el = 78 + 62 * tip;
+            h.roll = 0;
+            h.open = 0;
+            arms.free = family != Family.BOW;
+            over = 0;
         }
         if (since < over) {
             float k = smooth(since / over);
@@ -125,15 +176,24 @@ public final class Hands {
 
         if (f.move != null) trail(f, swing);
         else trail.clear();
-        for (Edge e : trail) e.age += Feel.real > 0 && f.stuck > 0 ? dt * .25f : dt;
+        for (Edge e : trail) e.age += f.stuck > 0 ? dt * .25f : dt;
         while (!trail.isEmpty() && trail.peekFirst().age > .1f) trail.removeFirst();
 
         if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0) return;
-        com.hoard.game.client.arms.Hands.fill(s.hands, rig, w, Mine.KIT.armour, right, left, f.drawn());
-        ribbon(s, f, w);
+        arms.time = breath;
+        if (family == Family.BOW) {
+            boolean reckon = f.move != null && f.move.id.equals("bow.reckon.1");
+            float d = f.drawing ? f.drawn() : reckon ? smooth((f.t - .34f) / .2f) * (f.t < .605f ? 1 : 0) : 0;
+            arms.draw = d * (1.6f - .6f * d) * .97f;
+            arms.arrow = f.drawing || reckon && f.t > .34f && f.t < .605f || f.loosed > .2f && f.move == null && !cast;
+            arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
+        }
+        arms.fill(s.hands, w, Mine.KIT.armour, right, left);
+        ribbon(s, f, 0);
+        ribbon(s, f, 1);
         if (glint < .22f) {
             float[] d = right.along();
-            double[] at = Fight.turn(s, (right.x + d[0] * .9) * wide(s), (right.y + d[1] * .9) * wide(s), right.z + d[2] * .9, new double[3]);
+            double[] at = family == Family.BOW ? Flights.tip() : Fight.turn(s, (right.x + d[0] * .9) * wide(s), (right.y + d[1] * .9) * wide(s), right.z + d[2] * .9, new double[3]);
             s.motes.add(new Stage.Mote("star", at[0], at[1], at[2], .5f * (1 - glint / .22f) + .1f, glint * 300, 1, .95f, .8f, 1, 2.6f));
         }
     }
@@ -195,14 +255,17 @@ public final class Hands {
 
     private void trail(Fight f, Swings.Swing swing) {
         Move m = f.move;
-        if (swing == null || !m.family.melee()) return;
+        if (swing == null || !m.family.melee() && !m.id.contains("reckon") && !m.id.endsWith("stave") && !m.id.endsWith("shove")) return;
         float from = Math.max(trailTo, m.strike * .82f), end = Math.min(f.t, m.spent + .035f);
         while (from < end) {
             from = Math.min(end, from + .006f);
-            swing.right.at(from, to);
-            float[] d = to.along();
-            float a = .35f, b = 1.3f;
-            trail.addLast(new Edge(new float[]{to.x + d[0] * a, to.y + d[1] * a, to.z + d[2] * a}, new float[]{to.x + d[0] * b, to.y + d[1] * b, to.z + d[2] * b}));
+            for (int hand = 0; hand < 2; hand++) {
+                if (swing.lead != 0 && (swing.lead < 0) != (hand == 1) || hand == 1 && swing.left == null) continue;
+                (hand == 0 ? swing.right : swing.left).at(from, to);
+                float[] d = to.along();
+                float a = .30f * Rig.SIZE / .8f, b = (m.family == Family.GREAT ? 1.5f : m.family == Family.KNIVES ? .72f : 1.3f) * Rig.SIZE / .8f;
+                trail.addLast(new Edge(hand, new float[]{to.x + d[0] * a, to.y + d[1] * a, to.z + d[2] * a}, new float[]{to.x + d[0] * b, to.y + d[1] * b, to.z + d[2] * b}));
+            }
         }
         trailTo = Math.max(trailTo, from);
     }
@@ -211,8 +274,9 @@ public final class Hands {
         return Math.tan(Math.toRadians(s.fov / 2)) / Math.tan(Math.toRadians(31));
     }
 
-    private void ribbon(Stage s, Fight f, Weapon w) {
-        int n = trail.size();
+    private void ribbon(Stage s, Fight f, int hand) {
+        int n = 0;
+        for (Edge e : trail) if (e.hand == hand) n++;
         if (n < 3) return;
         boolean heavy = f.move != null && f.move.heavy;
         double k = wide(s);
@@ -220,6 +284,7 @@ public final class Hands {
         float[] across = new float[n * 3], width = new float[n], alpha = new float[n];
         int i = 0;
         for (Edge e : trail) {
+            if (e.hand != hand) continue;
             Fight.turn(s, e.heel[0] * k, e.heel[1] * k, e.heel[2], one);
             Fight.turn(s, e.tip[0] * k, e.tip[1] * k, e.tip[2], two);
             double l = 0;

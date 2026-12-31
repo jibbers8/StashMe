@@ -20,7 +20,7 @@ final class Mesher {
     static final int STRIDE = 24;
     static final String[] ATTRIBUTES = {"aAt", "aKind", "aTile", "aLayer", "aLight", "aGlow"};
     /** What sort of thing: nothing special, a plant that sinks away in the distance, a leaf card that only the rich look draws. Shining kinds add 4 for each step. */
-    static final int PLAIN = 0, PLANT = 1, BUSH = 2;
+    static final int PLAIN = 0, PLANT = 1, BUSH = 2, LEAF = 3;
     static final int[][] WAY = {{0, 1, 0}, {0, -1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
     /** Deeper than this the bottom cannot be seen. */
     private static final int MURKY = 11;
@@ -206,7 +206,7 @@ final class Mesher {
     }
 
     private void face(Pen pen, Vox v, int x, int y, int z, int[] b, int i, int f, boolean edge) {
-        int kind = v.ordinal(), layer = tiles.layer(kind, f, false, ox + x, y, oz + z), spring = tiles.layer(kind, f, true, ox + x, y, oz + z), what = PLAIN | SHINE[kind] << 2;
+        int kind = v.ordinal(), layer = tiles.layer(kind, f, false, ox + x, y, oz + z), spring = tiles.layer(kind, f, true, ox + x, y, oz + z), what = (LEAFY[kind] ? LEAF : PLAIN) | SHINE[kind] << 2;
         int x0 = b[i], y0 = b[i + 1], z0 = b[i + 2], x1 = b[i + 3], y1 = b[i + 4], z1 = b[i + 5];
         pen.room();
         for (int c = 0; c < 4; c++) {

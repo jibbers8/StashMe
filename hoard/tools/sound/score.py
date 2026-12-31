@@ -7,7 +7,7 @@ everybody is put somewhere in one room.
 Written music:  "A4 | D5:2 C5 | A4:2 F4 | E4:3 |"     a note and how many units it lasts, 1 if not said; r is a rest; + stacks; bars are checked.
     after a note:  ' short   > leaned on   ~ with a turn on it   ^ from a step above   , breath after
 """
-import os, re, struct, subprocess, tempfile, zlib
+import json, os, re, struct, subprocess, tempfile, zlib
 import numpy as np
 from synth import *
 import soundfile
@@ -246,12 +246,28 @@ def struck(name, take):
 
 #   program, how late it speaks (s), how it holds a note: (at the start, at its fullest, where that is, at the end), dullness Hz, soften around 2.5 kHz
 SOUND = dict(
-    viol=(42, .05, (.6, 1, .45, .62), 6500, -3), viola=(41, .05, (.6, 1, .45, .6), 7000, -3), fiddle=(110, .025, (.8, 1, .25, .6), 7500, -4), violin=(40, .045, (.6, 1, .45, .6), 7500, -4), bassviol=(43, .06, (.65, 1, .4, .6), 4000, 0),
-    strings=(48, .07, (.55, 1, .5, .6), 7000, -2), slow=(49, .12, (.5, 1, .5, .55), 5500, -2), trem=(44, .03, (.6, 1, .6, .6), 7000, 0), pizz=(45, .0, None, 7000, 0), whistle=(78, .03, (.7, 1, .4, .6), 7000, -3), recorder=(74, .03, (.7, 1, .4, .6), 6500, -2),
-    flute=(73, .04, (.6, 1, .45, .6), 7000, -2), reed=(69, .04, (.6, 1, .45, .6), 6500, -3), oboe=(68, .03, (.65, 1, .4, .6), 6500, -3), clarinet=(71, .04, (.6, 1, .45, .6), 6000, -2), bassoon=(70, .03, (.7, 1, .4, .6), 5000, 0),
-    horn=(60, .05, (.6, 1, .4, .6), 4500, -1), trombone=(57, .03, (.7, 1, .4, .65), 5000, -1), trumpet=(56, .03, (.7, 1, .4, .65), 6500, -2), brass=(61, .03, (.7, 1, .3, .7), 6000, -2), tuba=(58, .03, (.75, 1, .4, .65), 3000, 0),
-    aah=(52, .09, (.5, 1, .5, .55), 6000, -2), ooh=(53, .06, (.55, 1, .5, .55), 5000, -1), organ=(19, .01, (.95, 1, .5, .95), 6000, -2), box=(20, .02, (.8, 1, .4, .8), 4500, -2), squeeze=(21, .02, (.65, 1, .4, .65), 5500, -4),
+    viol=(42, 0.12, (.6, 1, .45, .62), 6500, -3), viola=(41, 0.06, (.6, 1, .45, .6), 7000, -3), fiddle=(110, 0.055, (.8, 1, .25, .6), 7500, -4), violin=(40, 0.11, (.6, 1, .45, .6), 7500, -4), bassviol=(43, .06, (.65, 1, .4, .6), 4000, 0),
+    strings=(48, 0.06, (.55, 1, .5, .6), 9500, -2), slow=(49, 0.13, (.5, 1, .5, .55), 5500, -2), trem=(44, 0.06, (.6, 1, .6, .6), 7000, 0), pizz=(45, .0, None, 7000, 0), whistle=(78, .03, (.7, 1, .4, .6), 7000, -3), recorder=(74, .03, (.7, 1, .4, .6), 6500, -2),
+    flute=(73, .04, (.6, 1, .45, .6), 7000, -2), reed=(69, 0.17, (.6, 1, .45, .6), 6500, -3), oboe=(68, 0.08, (.65, 1, .4, .6), 6500, -3), clarinet=(71, .04, (.6, 1, .45, .6), 6000, -2), bassoon=(70, .03, (.7, 1, .4, .6), 5000, 0),
+    horn=(60, .065, (.6, 1, .4, .6), 7000, -1), trombone=(57, .03, (.7, 1, .4, .65), 7500, -1), trumpet=(56, .03, (.7, 1, .4, .65), 9500, -2), brass=(61, 0.05, (.7, 1, .3, .7), 6000, -2), tuba=(58, .03, (.75, 1, .4, .65), 3000, 0),
+    aah=(52, 0.1, (.5, 1, .5, .55), 8500, -2), ooh=(53, .06, (.55, 1, .5, .55), 5000, -1), organ=(19, .01, (.95, 1, .5, .95), 6000, -2), box=(20, .02, (.8, 1, .4, .8), 4500, -2), squeeze=(21, .02, (.65, 1, .4, .65), 5500, -4),
     timpani=(47, .0, None, 5000, 0), glock=(9, 0., None, 9000, 0), celesta=(8, 0., None, 8000, 0))
+
+
+# program: how many samples of its beginning may be left out, and the fade in its place
+LAZY = {42: (8100, 5500), 40: (8000, 5500), 110: (6800, 5000), 41: (3000, 5000), 48: (4500, 5500), 69: (8100, 5500), 52: (5000, 5500), 44: (3500, 5000), 61: (2200, 4500), 73: (1800, 4500), 60: (2400, 4500), 68: (2400, 4500), 43: (1600, 5000),
+        57: (1200, 4000), 49: (2500, -3500)}
+
+
+def _tuned():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned.json')) as f:
+            return {SOUND[w][0]: {int(p): c for p, c in d.items()} for w, d in json.load(f).items()}
+    except IOError:
+        return {}
+
+
+TUNED = _tuned()
 
 
 def _var(v):
@@ -262,7 +278,7 @@ def _var(v):
     return bytes(reversed(b))
 
 
-def soundfont(program, notes, sec, shape, r, late):
+def soundfont(program, notes, sec, shape, r, late, plain=False):
     """notes: (start s, end s, pitch, velocity 1..127). Gives (n, 2)."""
     ev = []
     busy = [0.] * 16
@@ -272,10 +288,18 @@ def soundfont(program, notes, sec, shape, r, late):
             ev.append((0, 0, bytes([0xB0 | c, 91, 0])))
             ev.append((0, 0, bytes([0xB0 | c, 93, 0])))
     for a, b, p, v in sorted(notes):
-        a = max(0, a - late)
+        a = max(.01, a - late * np.interp(b - a, [.2, .7], [.4, 1]))
         c = min((c for c in range(16) if c != 9), key=lambda c: busy[c])
         busy[c] = b + .6
-        k = int(8192 + r.normal(0, 4.5) / 200 * 8192)  # cents out, of two semitones
+        # They were recorded taking their time to speak, up to a third of a second, which is a slow movement and never a jig: the shorter the note, the further
+        # into the stroke we come in (generator 0, in samples), with a fade of a fortieth of a second instead of the edge (generator 34, in timecents).
+        skip, fade_ = LAZY.get(program, (0, 0))
+        for gen, v_ in ((0, int(skip * np.interp(b - a, [.2, .5, 1.2], [1, .75, .4]))), (34, fade_ / 2)):
+            q = 8192 + int(v_)
+            ev += [(a - .004, 0, bytes([0xB0 | c, 99, 120])), (a - .004, 0, bytes([0xB0 | c, 98, gen])), (a - .004, 0, bytes([0xB0 | c, 38, q & 127])), (a - .004, 0, bytes([0xB0 | c, 6, q >> 7]))]
+        tuned = (0, 0) if plain else TUNED.get(program, {}).get(p, (0, 0))
+        ev.append((a - .004, 0, bytes([0xB0 | c, 7, int(np.clip(90 * 10 ** (-np.clip(tuned[1], -5, 7) * .75 / 40), 20, 127))])))
+        k = int(8192 + (r.normal(0, 3.5) - tuned[0]) / 200 * 8192)  # cents out, of two semitones
         ev.append((a, 1, bytes([0xE0 | c, k & 127, k >> 7])))
         if shape:
             s0, s1, w, s2 = shape
@@ -450,7 +474,10 @@ class Piece:
                 continue
             y, g, far = got
             y = fit(y, N / SR)
+            # A player's gain is said against the others and not against how loud somebody once recorded a trombone:
+            # everybody is first brought to one loudness, and how hard they were asked to play is given back to them.
             l = lufs(y)
+            g += 14 * np.log10(q[5] / 80) + (4 if q[0] == "trem" else 0) - 24 - l
             weigh.setdefault(q[0], []).append(round(l + g, 1))
             y = y * db(g)
             dry += y * (1 - .55 * far)
@@ -460,7 +487,7 @@ class Piece:
         x = dry + w * .85
         # Everybody through the same old machine: a little round at the top, a little less in the mud.
         x = bell(x, 320, -1.5, .8)
-        x = shelf(x, 9000, -1.5)
+        x = shelf(x, 3000, 3.5)
         x = high(x, 32, 2)
         x = x / (np.percentile(np.abs(x), 99.9) + 1e-9) * .7
         x = np.tanh(x * 1.1) / 1.1

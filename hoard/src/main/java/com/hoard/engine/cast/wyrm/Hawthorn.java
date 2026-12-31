@@ -14,7 +14,7 @@ import com.hoard.engine.model.Pose;
  * wood. Eight pixels to a block; about twenty blocks from her nose to the end of her tail.
  */
 public final class Hawthorn extends Beast {
-    static final int[] BARK = ramp(0x1E1714, 0x33271F, 0x4C3A2B, 0x67503A, 0x846B4C, 0xA58C66);
+    static final int[] BARK = ramp(0x261D19, 0x43342A, 0x65503C, 0x89704F, 0xAC9167, 0xD0B88B);
     static final int[] MOSS = ramp(0x22300F, 0x364A16, 0x506B1E, 0x71902B, 0x9AB53F, 0xC6D868);
     static final int[] BIRCH = ramp(0x5C4C3F, 0x7F6C57, 0xA38E72, 0xC6B18F, 0xDFCFB0);
     static final int[] WOOD = ramp(0x4A3A31, 0x6E5949, 0x958069, 0xBCA98C, 0xDCCDB0);
@@ -52,6 +52,14 @@ public final class Hawthorn extends Beast {
     private static final double[] CURLED = {BY, -1.95, BEND, 26, YAW, 8, ROLL, 5, PITCH, -2, HX, -3.6, HY, -4.7, HZ, 1.6, HW, 62, HP, 4, HR, 9, NAPE, -34, THROAT, -26, LID, 1, TP, -6, TCP, -16, TCW, 175, OPEN2, .3, LIFT2, -34, foot(FL, FW), 1, foot(FL, FX), -.5, foot(FL, FZ), -1.2,
             foot(FR, FW), 1, foot(FR, FX), -.6, foot(FR, FZ), -1.4, foot(BL, FW), 1, foot(BL, FZ), -1, foot(BR, FW), 1, foot(BR, FZ), -1};
 
+    /**
+     * What she does, and how to be somewhere else.
+     * bite: a step to either side while her head is drawn back; stay close to her shoulder. clawL, clawR: go in under it, towards the
+     * lifted foot, or back out of six blocks. tail: jump it as it comes round, or be in front of her. stomp: get out of eight blocks while
+     * she is up, or jump as she lands. uproot: the tree goes where her head points at 1.6; walk across it. roots: keep moving. breath:
+     * it goes from her left to her right, so go in at her left once it has gone by, or get behind her. gore after the charge: go sideways late, and
+     * hit her while she skids.
+     */
     private void acting() {
         sleep = new Track(null).key(0, CURLED);
         // One eye. Then the head, with half the wood hanging off it. Then all the rest of her, back end first.
@@ -79,10 +87,10 @@ public final class Hawthorn extends Beast {
                 .slam(.78, PITCH, -12, BY, -.9, foot(FL, FY), -.5, foot(FR, FY), -.5, foot(FL, FP), 20, foot(FR, FP), 20, HY, -3.6, HP, -20, HZ, .6, OPEN2, .2, LIFT2, -6).key(1.1, BY, -1.2, JAW, 30, LUNG, 1.5, SHINE, .8);
         for (int i = 0; i < 14; i++) roots.key(1.2 + i * .1, HR, i % 2 == 0 ? 3 : -3, BX, i % 2 == 0 ? .04 : -.04);
         roots.key(2.7, BY, -1.1, HY, -3.4, SHINE, .6).key(3.0, foot(FL, FY), .8, foot(FR, FY), 0).rest(3.45).cue(.77, "slam", "footFL", 2.5).cue(.77, "slam", "footFR", 2.5).cue(1.1, "roots", "body", 2);
-        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
+        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).cue(.12, "inhale", "mouth", 1).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
         for (int i = 0; i < 9; i++) roar.key(1.05 + i * .13, HR, i % 2 == 0 ? 6 : -6, JAW, i % 2 == 0 ? 50 : 56, LIFT2, i % 2 == 0 ? 20 : 15);
         roar.key(2.3, LUNG, 0, JAW, 30).rest(3.05).cue(.92, "roar", "mouth", 3);
-        act("breath", 1.0, 2.7, 3.5, 11, 50).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
+        act("breath", 1.0, 2.7, 3.5, 11, 50).cue(.25, "inhale", "mouth", 1).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
                 .key(2.65, HW, -26, HX, 1.3, HY, -2.2, JAW, 40, LUNG, 0).rest(3.4).cue(1.05, "breath", "mouth", 2);
         act("gore", .3, .48, 1.3, 9.5, 60).key(.2, HP, -44, HY, -3.4, HZ, .6, BY, -.7, ARCH, -8, PITCH, -4).slam(.4, HP, 34, HY, 1.6, HZ, -.6, BY, .4, ARCH, 9, PITCH, 8, JAW, 18, HR, 10).key(.62, HR, -8, HP, 38).rest(1.25).cue(.38, "toss", "head", 2);
         act("skid", .1, .6, 1.4, 5, 90).ease(.18, BZ, .9, PITCH, 7, BY, -.8, HP, 12, HY, 1.4, HZ, 1.0, YAW, -16, BEND, -12, OPEN2, .9, LIFT2, 30, foot(FL, FW), 1, foot(FL, FZ), -1.6, foot(FR, FW), 1, foot(FR, FZ), -1.4, TP, 14, TCW, 90, HW, 20).key(.6, YAW, 12, BEND, 10, TCW, -110, BY, -.6, PITCH, 3, HW, 0).rest(1.35).cue(.12, "skid", "footFL", 2.5).cue(.3, "skid", "footFR", 2.5);
@@ -97,7 +105,7 @@ public final class Hawthorn extends Beast {
                 .key(1.5, HR, 10, PITCH, 28, JAW, 40).slam(2.0, PITCH, -13, BY, -1.2, foot(FL, FY), 0, foot(FL, FP), 0, foot(FL, FX), -.8, foot(FR, FY), 0, foot(FR, FP), 0, foot(FR, FX), .8, foot(FR, FZ), .8, HY, -2.4, HP, -20, JAW, 24, LIFT2, 6, BZ, -.2)
                 .key(2.35, BY, -.95, HY, -1.6, HP, -4).key(2.9, BY, -1.2, ROLL, -3, HR, -8, HX, .6).key(3.6, BY, -1.95, PITCH, -2, ROLL, 9, OPEN2, .8, LIFT2, -36, BENT2, -10, HY, -2.0, HP, 6, HX, -.8, JAW, 10, LID, .45, TP, -20, TCP, -20)
                 .key(4.5, HY, .2, HP, 26, HW, 22, HR, 4, LID, .1, JAW, 14, LUNG, 2).key(5.3, HY, -.2, HP, 22, HW, 24, LUNG, -1, JAW, 6).key(6.6, HY, -4.75, HP, 0, HW, 30, HX, -1.8, HZ, -.1, HR, 11, LID, 1, JAW, 3, NAPE, -26, THROAT, -10, TCW, 60, SHINE, -1).key(7.0, HY, -4.7, OWN, 0).key(8.6, OWN, 1)
-                .cue(.1, "roar", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
+                .cue(.1, "cry", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
     }
 
     private Track sleep;
@@ -197,7 +205,7 @@ public final class Hawthorn extends Beast {
         int i = v == 0 ? u == 0 ? 2 : 3 : v == 1 ? u == 3 ? 1 : 2 : 1;
         if (kind == 0 && v < 2) i++;
         if (kind == 1) i--;
-        if (kind == 2 && v == 0 && u == 1) return MAY[3];
+        if (kind == 2 && v == 0 && u == 1) return glow(MAY[2], 90);
         return of(MOSS, i);
     }
 
@@ -207,9 +215,10 @@ public final class Hawthorn extends Beast {
         boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
         if (corner) return 0;
         int a = wrap(u + (v / 3 & 1), 3), b = v % 3;
-        if (a == 1 && b == 1) return 0xFFC24A5E;
+        // The spring she keeps has its own light.
+        if (a == 1 && b == 1) return glow(0xFFD070, 210);
         if (a != 1 && b != 1) return pick(u / 3, v / 3, f) % 3 == 0 ? MOSS[3] : MAY[f == Paint.DOWN ? 0 : 1];
-        return MAY[f == Paint.DOWN ? 1 : pick(u / 3, v / 3, f + 9) % 4 == 0 ? 2 : 3];
+        return glow(MAY[f == Paint.DOWN ? 1 : pick(u / 3, v / 3, f + 9) % 4 == 0 ? 1 : 2], 60);
     };
     private static final Paint PLATE = (f, x, y, z, u, v, w, h) -> {
         if (f == Paint.DOWN) return BARK[0];
@@ -387,13 +396,11 @@ public final class Hawthorn extends Beast {
         jaw.box(-3, -12, -22, 1, 9, 7, beard).box(2, -11, -21, 1, 8, 7, beard).box(-3, -13, -22, 6, 10, 1, beard);
         jaw.bone("tongue", 0, 0, -4).box(-2, 0, -13, 4, 1, 13, plain(0xFFA84452));
         head.bone("mouth", 0, -3, -27);
-        for (int i = 0; i < 2; i++) antler(i);
+        for (int i = 0; i < 2; i++) antler(antlers[i] = head.bone(i == 0 ? "antlerL" : "antlerR", i == 0 ? -4 : 4, 5, -3), i == 0 ? -1 : 1);
     }
 
     /** A winter tree in miniature: a beam that sweeps out, back and up, and boughs that fork twice. */
-    private void antler(int i) {
-        double s = i == 0 ? -1 : 1;
-        Model.Bone b = antlers[i] = head.bone(i == 0 ? "antlerL" : "antlerR", s * 4, 5, -3);
+    private static void antler(Model.Bone b, double s) {
         Paint bough = wood(WOOD);
         b.box(-3, -1, -3, 6, 3, 6, wood(BARK));
         double[] a = stick(b, v(0, 0, 0), v(s * .75, 1, .5), 10, 4, bough), c = stick(b, a, v(s * .9, 1, .15), 10, 3, bough), d = stick(b, c, v(s * .35, 1, -.15), 10, 3, bough), e = stick(b, d, v(s * -.1, 1, -.35), 8, 2, bough);
@@ -419,11 +426,47 @@ public final class Hawthorn extends Beast {
         b.box(f[0] - .5, f[1] - 2, f[2] - .5, 1, 2, 1, plain(HAW)).box(h[0] - .5, h[1] - 2, h[2] - .5, 1, 2, 1, plain(HAW));
     }
 
+    /** An antler by itself, as it lies when it has come off. */
+    private static Model fallen(int s) {
+        Model m = new Model(s < 0 ? "hawthorn_antlerL" : "hawthorn_antlerR", 8);
+        antler(m.root("antler", 0, 0, 0), s);
+        return m.done();
+    }
+
+    /**
+     * The tree she pulls up and throws: nine blocks of it, lying across, its roots to her left and still holding their earth. It is gripped at its
+     * origin, so it goes at her bone "mouth" from the crunch until the throw.
+     */
+    public static Model uprooted() {
+        Model m = new Model("hawthorn_tree", 8);
+        Model.Bone b = m.root("tree", 0, 0, 0);
+        Paint trunk = wood(BARK), leaves = (f, x, y, z, u, v, w, h) -> {
+            int k = pick(x / 2, y / 2, z / 2 + 3) % 7;
+            return k == 0 && (u == 0 || v == 0 || u == w - 1 || v == h - 1) ? 0 : of(MOSS, 1 + k % 4);
+        }, earth = (f, x, y, z, u, v, w, h) -> of(BARK, 1 + (pick(x / 2, y / 2, z / 2) % 5 == 0 ? 1 : 0) - (f == Paint.DOWN ? 1 : 0));
+        b.box(-24, -4, -4, 26, 8, 8, trunk).box(0, -3, -3, 22, 6, 6, trunk);
+        b.box(-32, -7, -7, 9, 14, 14, earth).box(-29, -9, -4, 5, 18, 8, earth).box(-30, -4, -9, 5, 8, 18, earth);
+        double[][] root = {{-1, .5, .3}, {-1, -.4, .7}, {-.8, -.9, -.2}, {-.9, .3, -.9}, {-.6, 1, -.4}, {-.7, -.2, 1}};
+        for (int i = 0; i < root.length; i++) {
+            double[] e = stick(b, v(-29, root[i][1] * 5, root[i][2] * 5), v(root[i][0], root[i][1], root[i][2]), 9, 3, trunk);
+            stick(b, e, v(root[i][0] * .4, root[i][1] - .5, root[i][2]), 6, 1, trunk);
+        }
+        double[][] arm = {{.7, 1, .2}, {.9, -.8, .5}, {.8, .1, -1}, {1, .3, .8}, {1, -.3, -.5}, {1, .9, -.6}};
+        for (int i = 0; i < arm.length; i++) {
+            double[] e = stick(b, v(6 + i * 3, 0, 0), v(arm[i][0], arm[i][1], arm[i][2]), 15, 3, trunk);
+            int q = 13 - i % 3 * 2;
+            b.box(e[0] - q / 2.0, e[1] - q / 2.0, e[2] - q / 2.0, q, q - 2, q, i % 3 == 1 ? BLOSSOM : leaves).box(e[0] - q / 2.0 + 4, e[1] - q / 2.0 - 3, e[2] - q / 2.0 + 2, q - 3, q, q - 4, leaves);
+        }
+        b.box(20, -7, -7, 15, 14, 14, leaves);
+        return m.done();
+    }
+
     private void wing(int i) {
         int s = i == 0 ? -1 : 1;
         Wing w = wings[i] = new Wing(s, chest, hips, 9, 9, -10, 20, 24, new double[]{30, 28, 25, 22}, new double[]{30, 26, 20, 14}, new double[]{-28, 24, 0, -26, -52, -82}, new double[]{-58, 118, -74, -82, -92, -104});
         w.foldLift = 62;
         w.foldSweep = -7;
+        w.foldRise = 26;
         w.seam(10.5, 4, 0, 9.5, 5, 4);
         // A torn leaf: a rib down the middle of each bay, side veins off it, brown and ragged at the edge.
         final int[] leaf = ramp(0x2E2A12, 0x4A4A18, 0x6B6A22, 0x8F8A2E, 0xB6A23C, 0xC77E2E, 0x8E4A22);
@@ -453,7 +496,7 @@ public final class Hawthorn extends Beast {
     }
 
     private static final Part[] PARTS = {
-            new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, null), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, null),
+            new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, fallen(-1)), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, fallen(1)),
             new Part("head", "head", -8, -7, -28, 8, 7, 2, 1.5, 0, null), new Part("neck", "neck3", -7, -8, -12, 7, 8, 6, 1.1, 0, null), new Part("neck", "neck6", -6, -7, -12, 6, 7, 6, 1.1, 0, null),
             new Part("body", "body", -13, -15, -21, 13, 14, 2, 1, 0, null), new Part("waist", "waist", -9, -9, -13, 9, 10, 2, 1, 0, null), new Part("hips", "hips", -11, -9, -9, 11, 12, 10, 1, 0, null),
             new Part("leg", "thighFL", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "thighFR", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "shinFL", -4, -20, -4, 4, 3, 5, .8, 0, null), new Part("leg", "shinFR", -4, -20, -4, 4, 3, 5, .8, 0, null),

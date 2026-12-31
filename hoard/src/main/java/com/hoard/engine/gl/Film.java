@@ -54,6 +54,7 @@ final class Film {
         this.h = h;
         out.mkdirs();
         r = new Renderer(land);
+        s.quality.all(2);
         s.width = w;
         s.height = h;
     }

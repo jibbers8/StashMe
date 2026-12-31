@@ -641,6 +641,16 @@ abstract class Beast implements Role, Part.Has {
                 k.gw[i] += turned;
             }
             k.heel[i] = 0;
+            if (k.air >= .5f) {
+                // Nothing to stand on: they wait where they will be wanted.
+                float quick = Math.min(1, k.dt * 14);
+                k.fx[i] += (l.homeX - k.fx[i]) * quick;
+                k.fz[i] += (l.homeZ - k.fz[i]) * quick;
+                k.fy[i] += (under(m, l.homeX, l.homeZ) - k.fy[i]) * quick;
+                k.fw[i] -= k.fw[i] * quick;
+                k.step[i] = -1;
+                continue;
+            }
             float phase = k.gait + way.when[i];
             phase -= (float) Math.floor(phase);
             float off = (float) Math.hypot(k.fx[i] - l.homeX, k.fz[i] - l.homeZ), limit = (l.a + l.b) * .75f;
@@ -810,6 +820,12 @@ abstract class Beast implements Role, Part.Has {
         column(body, 0, w.side, out);
         column(body, 1, 1, up);
         column(body, 2, -1, ahead);
+        if (shut > 0 && w.foldRise != 0) {
+            // Folded, the points of them are carried up clear of the back, for as long as it is up itself.
+            float rise = w.foldRise * shut * (m.dead >= 0 ? Math.max(0, 1 - m.dead / 2) : 1) * (m.mood == Motion.SLEEP ? 1 - Math.min(1, m.moodIn) : 1);
+            Joint.about(ahead, out, -rad(rise) * w.side);
+            Joint.about(up, out, -rad(rise) * w.side);
+        }
         // Right-handed turns on the right side are left-handed ones on the left.
         float hand = w.side;
         float sweep = rad((c[SWEEP + s] * open + w.foldSweep * shut)) * hand, raise = rad(lift + w.foldLift * shut) * hand, twirl = rad(c[TWIRL + s] * open) * hand;
@@ -892,8 +908,10 @@ abstract class Beast implements Role, Part.Has {
         com.hoard.engine.M4.point(body, w.seam[0], w.seam[1], w.seam[2], a);
         com.hoard.engine.M4.point(p.at[w.hips.index], w.seam[3], w.seam[4], w.seam[5], b);
         float sag = -lag / 60 * .25f * (w.c[count - 1] + w.d[count - 1]);
-        slack(p, w.web, k, (mx + a[0]) / 2 * .8f + ex * .2f, (my + a[1]) / 2 * .8f + ey * .2f + sag * .5f, (mz + a[2]) / 2 * .8f + ez * .2f, w);
-        slack(p, w.hem, k, (lx + b[0]) / 2 * .72f + ex * .28f, (ly + b[1]) / 2 * .72f + ey * .28f + sag, (lz + b[2]) / 2 * .72f + ez * .28f, w);
+        // Folded, there is too much of it, and it hangs down over the flank.
+        float hang = Math.max(0, shut) * w.drape * (w.c[count - 1] + w.d[count - 1]), wide = hang * .35f * w.side;
+        slack(p, w.web, k, (mx + a[0]) / 2 * .8f + ex * .2f + wide, (my + a[1]) / 2 * .8f + ey * .2f + sag * .5f - hang * .6f, (mz + a[2]) / 2 * .8f + ez * .2f, w);
+        slack(p, w.hem, k, (lx + b[0]) / 2 * .72f + ex * .28f + wide, (ly + b[1]) / 2 * .72f + ey * .28f + sag - hang, (lz + b[2]) / 2 * .72f + ez * .28f, w);
         return deep;
     }
 

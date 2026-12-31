@@ -247,6 +247,8 @@ final class Tree {
     private static final class Habit {
         /** How much limbs wander, how much they turn up to the light, how often they fork, how flat leaves lie, how big the clumps are. */
         final double wander, light, fork, flat, leaf;
+        /** How much of a limb is bare before it divides. */
+        double bare = .16;
 
         Habit(double wander, double light, double fork, double flat, double leaf) {
             this.wander = wander;
@@ -257,7 +259,7 @@ final class Tree {
         }
     }
 
-    private static final Habit OAK = new Habit(.42, .15, .62, .82, 1.12), BEECH = new Habit(.2, .1, .6, .6, 1.1), APPLE = new Habit(.55, .1, .6, .85, .9);
+    private static final Habit OAK = new Habit(.42, .05, .7, .86, 1.12), BEECH = new Habit(.2, .1, .6, .74, 1.1), APPLE = new Habit(.55, .1, .6, .85, .9);
 
     private void branch(double x, double y, double z, double dx, double dy, double dz, double length, double thick, Habit h, int depth) {
         double gone = 0, step = 1.5, side = r.nextBoolean() ? 1 : -1, since = 0;
@@ -276,14 +278,14 @@ final class Tree {
             dx /= l;
             dy /= l;
             dz /= l;
-            if (depth > 0 && f > .16 && since > 2 && r.nextDouble() < h.fork + .2 * (since - 2)) {
-                double a = Math.atan2(dz, dx) + side * rand(.6, 1.15), up = rand(0, .65), o = Math.sqrt(1 - up * up);
+            if (depth > 0 && f > (depth == 3 ? h.bare : .16) && since > 2 && r.nextDouble() < h.fork + .2 * (since - 2)) {
+                double a = Math.atan2(dz, dx) + side * rand(.6, 1.15), up = rand(0, .65) + (h == SORROW ? .15 : 0), o = Math.sqrt(1 - up * up);
                 branch(x, y, z, Math.cos(a) * o, up, Math.sin(a) * o, (length - gone) * rand(.55, .85) + 1.5, q * .68, h, depth - 1);
                 side = -side;
                 since = 0;
             }
         }
-        bunch(x, y + .4, z, Math.min(5, (1.5 + .13 * length + .5 * r.nextDouble()) * h.leaf + (depth > 1 ? .7 : 0)), h.flat);
+        bunch(x, y + .4, z, Math.min(h.leaf > 1.3 ? 7 : 5, (1.5 + .13 * length + .5 * r.nextDouble()) * h.leaf + (depth > 1 ? .7 : 0)), h.flat);
     }
 
     /** A limb with nothing on it any more. */
@@ -332,12 +334,13 @@ final class Tree {
             px = nx;
             pz = nz;
         }
-        int limbs = 4 + (int) (age * 2.6) + r.nextInt(2);
-        double turn = rand(0, 6.28);
+        // Limbs from nearly level to nearly upright, each as long as it takes to reach the outside of a dome, so that the crown is round from every side
+        int limbs = 6 + (int) (age * 3) + r.nextInt(2);
+        double turn = rand(0, 6.28), tall = high - fork, wide = reach * rand(.95, 1.15), deep = tall * .62, mid = tall * .4;
         for (int k = 0; k < limbs; k++) {
-            double a = turn + (k + rand(-.28, .28)) * 6.2832 / limbs, up = k == 0 ? rand(.86, .96) : k == 1 ? rand(.7, .85) : rand(.2, .68), o = Math.sqrt(1 - up * up);
-            double from = fork * rand(.82, 1.02), l = k == 0 ? high - fork : reach * rand(.75, 1.15) + (high - fork) * up * .4;
-            branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, l, thick * rand(.5, .66), OAK, age > .35 ? 2 : 1);
+            double a = turn + k * 2.4 + rand(-.3, .3), up = Math.min(.97, .16 + .84 * (k + rand(.1, .7)) / limbs), o = Math.sqrt(1 - up * up);
+            double A = o * o / (wide * wide) + up * up / (deep * deep), B = -up * mid / (deep * deep), C = mid * mid / (deep * deep) - 1, l = (-B + Math.sqrt(B * B - A * C)) / A * rand(.8, 1);
+            branch(px, fork * rand(.82, 1.02) + tall * .12 * k / limbs, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), thick * rand(.42, .6), OAK, age > .35 ? 2 : 1);
         }
         if (age > .5) for (int k = r.nextInt(3); k > 0; k--) dead(px, fork * rand(.6, .95), pz, rand(0, 6.28), rand(4, 7), .5);
         return end();
@@ -539,6 +542,84 @@ final class Tree {
             clump(.5 + Math.cos(turn) * w * .4, q, .5 + Math.sin(turn) * w * .4, w * rand(.8, 1.1), 1.7, 0);
         }
         clump(.5, high, .5, 1.1, 1.8, 0);
+        return end();
+    }
+
+    private static final Habit SORROW = new Habit(.4, .075, .6, .74, 1.36);
+
+    static {
+        SORROW.bare = .36;
+    }
+
+    /**
+     * The greatest oak in the world. Its trunk is five that grew into one and turn round each other as they go up; the middle one was
+     * struck and stands dead among the rest. It is hollow at the foot, with a door to the south and a hole high on the side the evening comes in at.
+     */
+    Grown sorrow(int x, int y, int z) {
+        begin(x, y, z, 70, Vox.SORROW_BARK, Vox.SORROW_BARK, Vox.SORROW_LEAF, Vox.OAK_GOLD, Vox.SORROW_LEAF, Vox.SORROW_LEAF);
+        fx = fz = .5;
+        // Roots first, so that the trunk covers where they begin: some along the ground, some coming down to it like legs
+        for (int k = 0; k < 11; k++) {
+            double a = 2.05 + (k + rand(-.25, .25)) * 6.2832 / 11, door = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+            if (door < .42) continue;
+            boolean leg = k % 3 == 1;
+            double l = rand(15, 25), out = 6, high = leg ? rand(7, 10) : rand(3, 5), thick = rand(1.7, 2.5), bend = rand(-.06, .06), px = Math.cos(a) * out, pz = Math.sin(a) * out, py = high;
+            for (double s = out; s < l; s += 1.5) {
+                double f = (s - out) / (l - out);
+                a += bend + rand(-.09, .09);
+                double nx = px + Math.cos(a) * 1.5, nz = pz + Math.sin(a) * 1.5, g = ground(floor(nx), floor(nz));
+                if (g > high + 6 || g < -6) break;
+                double ny = g - .6 + (high + .6) * (leg ? Math.pow(1 - f, .8) * (1 - f * f) : Math.pow(1 - f, 2.2));
+                limb(px, py, pz, nx, ny, nz, thick * (1 - .6 * f), thick * (1 - .6 * f) - .05);
+                if (r.nextInt(5) == 0 && f > .2) {
+                    double b = a + (r.nextBoolean() ? .8 : -.8);
+                    double ex = nx + Math.cos(b) * 5, ez = nz + Math.sin(b) * 5;
+                    limb(nx, ny, nz, ex, ground(floor(ex), floor(ez)) - .7, ez, thick * (1 - .6 * f) * .6, .75);
+                }
+                px = nx;
+                py = ny;
+                pz = nz;
+            }
+        }
+        for (int b = -8; b <= 31; b++) {
+            double t = Math.max(0, b), big = 6.1 - .045 * t + 5.2 * Math.exp(-t / 3.6), lobe = .09 + .2 * Math.exp(-t / 7), mx = Math.sin(t / 13) * 1.5, mz = Math.cos(t / 17) * 1.2 - 1.2;
+            // The hollow: a room 9 across that closes to a chimney
+            double room = b < 0 ? 0 : b < 13 ? 4.7 * Math.sqrt(1 - t * t / 176) + .5 * Noise.value(b / 2.0, 7, 409) : 0;
+            for (int c = -15; c <= 15; c++)
+                for (int a = -15; a <= 15; a++) {
+                    double ex = a - mx, ez = c - mz, d = Noise.far(ex, ez), way = Math.atan2(ez, ex);
+                    double edge = big * (1 + lobe * Math.cos(5 * (way - t * .055)) + lobe * .5 * Math.cos(8 * way + t * .05 + 1)) + (Noise.value(a / 2.6, b / 5.0, c / 2.6, 410) - .5) * 1.3;
+                    if (d > edge) continue;
+                    if (b < 0 && b < ground(a, c) - 3) continue;
+                    if (d < room) continue;
+                    // A pointed way in, wider at the foot
+                    if (ez > 0 && b >= 0 && b < 8 && Math.abs(a + .3 * Math.sin(b)) < 2.7 - .036 * b * b) continue;
+                    // Where a limb came off, long ago, to the west and north
+                    double hy = b - 9.5 - d * .2, hw = ez * .958 - ex * -.287;
+                    if (ex < -2 && hy * hy + Math.pow(ex * .287 * -1 + ez * .958 + .2, 2) < 2.4) continue;
+                    set(a, b, c, (d < room + 1.2 ? Vox.HEARTWOOD : b < 9 && Noise.value((ox + a) / 3.0, b / 3.0, (oz + c) / 3.0, 411) + (ez < 0 ? .12 : -.1) > .64 ? Vox.OAK_MOSS : Vox.SORROW_BARK).cell());
+                }
+        }
+        // Limbs, each as big as an oak
+        double[][] arms = {{.35, .42, 33, 3}, {1.45, .3, 31, 2.6}, {2.65, .5, 34, 3.1}, {3.75, .3, 32, 2.8}, {4.75, .55, 31, 2.9}, {5.6, .34, 30, 2.6}, {.95, .84, 36, 2.7}, {3.2, .86, 39, 2.9}, {5.15, .88, 38, 2.6}};
+        for (double[] q : arms) {
+            double o = Math.sqrt(1 - q[1] * q[1]), from = q[1] > .7 ? 30 : rand(22, 28);
+            branch(Math.sin(from / 13) * 1.5 + Math.cos(q[0]) * 3.4, from, Math.cos(from / 17) * 1.2 - 1.2 + Math.sin(q[0]) * 3.4, Math.cos(q[0]) * o, q[1], Math.sin(q[0]) * o, q[2], q[3], SORROW, 3);
+        }
+        // The one that was struck
+        bark = moss = Vox.DEAD_WOOD;
+        limb(1, 28, -1, 2.5, 47, -2.5, 3.2, 1.7);
+        limb(2.5, 47, -2.5, 3.4, 58, -3, 1.4, .5);
+        limb(2.5, 45, -2.5, -.5, 53, -5, .9, .45);
+        bark = moss = Vox.SORROW_BARK;
+        // What it keeps lit inside
+        for (int c = -5; c <= 5; c++) for (int a = -5; a <= 5; a++) {
+            if (get(a, 0, c) != 0 || Noise.far(a, c) > 5) continue;
+            set(a, -1, c, (Noise.at(ox + a, 412, oz + c) < .6 ? Vox.MOSS : Vox.ROOTS).cell());
+            if (Noise.at(ox + a, 413, oz + c) < (Noise.far(a, c) > 3 ? .5 : .1)) set(a, 0, c, Vox.GLOWCAP.cell());
+        }
+        dead(6, 17, 2, .5, 11, 1.1);
+        dead(-3.6, 16, -1.5, 3.4, 11, .9);
         return end();
     }
 

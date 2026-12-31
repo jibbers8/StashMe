@@ -120,6 +120,14 @@ public final class Renderer {
         if (copied != 0) GL11.glDeleteTextures(copied);
     }
 
+    /** Which of the three levels of {@link Quality} suits this machine. */
+    public static int usual() {
+        if (usual < 0) usual = Quality.usual();
+        return usual;
+    }
+
+    private static int usual = -1;
+
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
         ground.follow(s.x, s.z, s.quality.far, s.quality.detail, 0, Integer.MAX_VALUE);
@@ -172,12 +180,16 @@ public final class Renderer {
     }
 
     private float far;
-    private boolean fine;
+    private boolean fine, under;
     private static final float CLOSE = .15f, DISTANT = 7000;
 
     /** Gets everything that depends on the settings ready. What the card turns out not to be able to do is left out from then on. */
     private Look prepare(Stage s) {
         Quality q = s.quality;
+        if (q.level < 0) {
+            float far = q.far;
+            q.all(usual()).far = Math.min(q.far, far);
+        }
         far = q.far;
         fine = s.rich && canRich;
         if (!fine) {
@@ -229,6 +241,9 @@ public final class Renderer {
         ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
         ground.draws = ground.quads = waters.draws = waters.quads = clouds.draws = clouds.quads = 0;
         air.set(s, fine);
+        int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
+        under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
+        if (under) air.drown(fine);
         shine.frame();
         lamps(s);
 
@@ -282,11 +297,11 @@ public final class Renderer {
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
         float wide = (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, high = (float) Math.tan(Math.toRadians(s.fov) / 2);
-        light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", s.stars).set("uSunSize", SUN * s.sun);
+        light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", under ? 0 : s.stars).set("uSunSize", SUN * s.sun);
         Picture.sheet();
-        above(s, look, both, seen);
+        if (!under) above(s, look, both, seen);
         water(s, look);
-        if (fine && picture.mist != null) mist(s, look, wide, high);
+        if (fine && picture.mist != null && !under) mist(s, look, wide, high);
 
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         GL11.glEnable(GL11.GL_BLEND);

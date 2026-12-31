@@ -678,3 +678,61 @@ def _(r, i):
 def _(r, i):
     """Gold is soft and very heavy: a dull foot, and a hum left behind it."""
     return hall(mix((thump(115, 50, .16), 0), (bowl(r, r.uniform(280, 310), .5, .4), 0), (knock(r, 1.6, 1500), 4)), -16, **HALL)
+
+
+for who, f in (('goblin', 100), ('ogre', 46)):
+    @sound(who + '.snore', 2, -24 if who == 'goblin' else -21, 'world', 'hostile')
+    def _(r, i, who=who, f=f):
+        """In through the nose with everything loose; out through the lips with a small flutter."""
+        v = gob if who == 'goblin' else big
+        k = 1. if who == 'goblin' else 1.5
+        a = v(r, .8 * k, [(0, f * .9), (.5, f * 1.15), (1, f * .85)], [(0, 'n'), (1, 'r')], [(0, 0), (.6, 1), (1, 0)], rough=.85, sub=.5, flutter=.9, breath=.45)
+        s = .8 * k
+        o = hiss(r, s, 'u', [(0, 0), (.25, 1), (1, 0)], .64 if who == 'goblin' else 1.75) * (1 - .7 * (np.sin(2 * np.pi * 17 * t(s)) > .3))
+        return out(mix((a, 0), (o, -9, .8 * k + .15)))
+
+
+@sound('snuff', 3, -20, 'world', 'hostile')
+def _(r, i):
+    """A cold flame put out against a wall: a breath, a last small word."""
+    return hall(mix((band(white(r, .22), 600, 5000, 1) * decay(.22, .16, .004), 0), (whoosh(r, .3, np.linspace(1400, 300, n(.3)), decay(.3, .25, .004), .5), 0), (hiss(r, .3, 'O', [(0, 0), (.3, 1), (1, 0)]), -8, .08)), -9, **COLD)
+
+
+# ---------------------------------------------------------------- talk: a murmur under the letters, two hundred of them to a conversation
+
+def syllable(r, i, f, size, **k):
+    """One vowel turning into its neighbour and shut off by the lips. Six ways, none of them a word; soft at the front so that they do not tap."""
+    a, b = (('a', 'O'), ('e', 'r'), ('O', 'u'), ('A', 'e'), ('o', 'a'), ('r', 'A'))[i]
+    s = .068 + .004 * i
+    o = dict(rough=.05, sub=0., breath=.16, press=.7, jitter=.01, push=1.)
+    o.update(k)
+    return low(say(r, s, [(0, f * r.uniform(1., 1.06)), (1, f * r.uniform(.9, .98))], [(0, a), (1, b)], [(0, 0), (.22, 1), (.6, .8), (1, 0)], size=size, **o), 3400, 1)
+
+
+ROOMLET = dict(sec=.35, bright=2600, early=.008, seed=4)
+
+
+@sound('talk.low', 6, -29, 'world', 'player')
+def _(r, i):
+    """From the chest."""
+    return hall(syllable(r, i, 112, 1.1), -20, **ROOMLET)
+
+
+@sound('talk.high', 6, -29, 'world', 'player')
+def _(r, i):
+    """Nearer the nose, and warm."""
+    return hall(syllable(r, i, 205, .9, press=.75), -20, **ROOMLET)
+
+
+@sound('talk.ghost', 6, -30, 'world', 'player')
+def _(r, i):
+    """Most of it breath, and a room behind it that is not the room you are in."""
+    v = 'aOeuoA'[i]
+    s = .085
+    return hall(mix((syllable(r, i, 150, 1., breath=.55, press=.9), -5), (low(hiss(r, s, v, [(0, 0), (.3, 1), (1, 0)], 1.05), 3800, 1), 0)), -7, sec=1.1, bright=2400, dark=300, early=.03, seed=17)
+
+
+@sound('talk.goblin', 6, -28, 'world', 'player')
+def _(r, i):
+    """Grit in it."""
+    return hall(syllable(r, i, 165, .72, rough=.75, sub=.4, press=.45, flutter=.4, tear=.25), -20, **ROOMLET)

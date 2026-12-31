@@ -178,7 +178,7 @@ public final class LandFile implements Land {
     }
 
     private static byte[] deflate(byte[] flat) {
-        Deflater deflater = new Deflater(9, true);
+        Deflater deflater = new Deflater(6, true);
         deflater.setInput(flat);
         deflater.finish();
         ByteArrayOutputStream b = new ByteArrayOutputStream();
