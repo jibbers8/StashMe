@@ -18,6 +18,8 @@ public final class Model {
     private final Map<String, Bone> byName = new HashMap<String, Bone>();
     final List<Box> boxes = new ArrayList<Box>();
     final List<Sheet> sheets = new ArrayList<Sheet>();
+    /** If there is one, every pixel goes through it once it is painted: for a ghost, or something seen in another light. */
+    public java.util.function.IntUnaryOperator wash;
     /** Filled in by {@link #done()}: the painted picture everything is cut from, and what to draw. */
     public int[] picture;
     public int pictureWidth, pictureHeight;
@@ -108,6 +110,29 @@ public final class Model {
         /** The same seen from the front: the first letter is furthest to the right hand (+x). */
         public Bone front(double x, double y, double z, int thick, Coat coat, String... rows) {
             return cut(false, x, y, z, thick, coat, rows);
+        }
+
+        /** All of another model, hung here by its root: a sword in a hand. Its bones and marks are called what they were, with this in front. */
+        public Bone hang(String before, Model other) {
+            Bone[] now = new Bone[other.bones.size()];
+            for (Bone b : other.bones) {
+                Bone n = now[b.index] = new Bone(before + b.name, b.parent == null ? this : now[b.parent.index], b.x, b.y, b.z, 0);
+                n.rx = b.rx;
+                n.ry = b.ry;
+                n.rz = b.rz;
+            }
+            for (Box b : other.boxes) boxes.add(new Box(now[b.bone].index, b.x, b.y, b.z, b.w, b.h, b.d, b.rx, b.ry, b.rz, b.grow, b.mirrored, b.paint));
+            for (Sheet s : other.sheets) {
+                int[] on = new int[s.bone.length];
+                for (int i = 0; i < on.length; i++) on[i] = now[s.bone[i]].index;
+                sheets.add(new Sheet(on, s.at, s.w, s.h, s.paint));
+            }
+            for (Map.Entry<String, float[]> m : other.marks.entrySet()) {
+                float[] at = m.getValue().clone();
+                at[0] = now[(int) at[0]].index;
+                marks.put(before + m.getKey(), at);
+            }
+            return this;
         }
 
         private Bone cut(boolean flank, double x, double y, double z, int thick, Coat coat, String... rows) {
@@ -257,6 +282,7 @@ public final class Model {
             for (int v = 0; v < f[3]; v++) if (f[4] + f[2] < width) picture[f[4] + f[2] + (f[5] + v) * width] = picture[f[4] + f[2] - 1 + (f[5] + v) * width];
             for (int u = 0; u <= f[2] && f[4] + u < width; u++) if (f[5] + f[3] < height) picture[f[4] + u + (f[5] + f[3]) * width] = picture[f[4] + u + (f[5] + f[3] - 1) * width];
         }
+        if (wash != null) for (int i = 0; i < picture.length; i++) if (picture[i] != 0) picture[i] = wash.applyAsInt(picture[i]);
         rest = new float[bones.size()][];
         return this;
     }
