@@ -173,7 +173,7 @@ final class Seen implements EntityFoe.Glimpse {
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
-        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
         if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
             x = s.x + ex / e * room;
             z = s.z + ez / e * room;
