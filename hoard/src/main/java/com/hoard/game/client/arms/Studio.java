@@ -23,7 +23,7 @@ public final class Studio {
     }
 
     public static void main(String[] a) throws Exception {
-        int w = 640, h = 360;
+        int w = Integer.getInteger("wide", 640), h = w * 9 / 16;
         Display.setDisplayMode(new DisplayMode(w, h));
         Display.create();
         FileInputStream in = new FileInputStream(new File(a[0], "country.land"));
@@ -40,7 +40,27 @@ public final class Studio {
         Family f = com.hoard.rpg.Weapons.of(weapon).family;
         r.draw(s);
         while (!r.ready(s)) Thread.sleep(5);
-        Rig rig = new Rig();
+        Hands hands = new Hands();
+        if (a[4].equals("rack")) {
+            // Every one of them side by side, to see whether they can be told apart.
+            java.util.List<String> all = new java.util.ArrayList<String>();
+            for (com.hoard.rpg.Weapon x : com.hoard.rpg.Weapons.all()) all.add(x.id);
+            all.addAll(java.util.Arrays.asList("shield", "fetch.shield", "flintsteel.off", "arrow"));
+            for (int turn = 0; turn < 2; turn++) {
+                s.hands.clear();
+                for (int i = 0; i < all.size(); i++) {
+                    com.hoard.engine.model.Pose p = new com.hoard.engine.model.Pose(com.hoard.engine.arms.Arsenal.of(all.get(i))).settle();
+                    int c = i % 13, row = i / 13;
+                    Stage.Actor one = new Stage.Actor(p).at(-1.95 + c * .325, row == 0 ? .35 : -.95, -2.1, 180 + (turn == 0 ? 0 : 50));
+                    one.scale = .36f;
+                    s.hands.add(one);
+                }
+                r.draw(s);
+                new File(a[1], "rack").mkdirs();
+                ImageIO.write(read(w, h), "png", new File(a[1], "rack/" + turn + ".png"));
+            }
+            System.exit(0);
+        }
         for (int m = 4; m < a.length - 1; m++) {
             File out = new File(a[1], a[m]);
             out.mkdirs();
@@ -59,7 +79,10 @@ public final class Studio {
                     left = guard ? Swings.guard(f, false) : drawn ? Swings.drawn(f, false) : Swings.rest(f, false);
                 }
                 s.hands.clear();
-                Hands.fill(s.hands, rig, com.hoard.rpg.Weapons.of(weapon), armour, right, left, 0);
+                hands.time = i / (float) fps;
+                hands.draw = Float.parseFloat(System.getProperty("draw", "0"));
+                hands.arrow = hands.draw > 0;
+                hands.fill(s.hands, com.hoard.rpg.Weapons.of(weapon), armour, right, left);
                 r.draw(s);
                 ImageIO.write(read(w, h), "jpg", new File(out, String.format("%04d.jpg", i)));
             }
