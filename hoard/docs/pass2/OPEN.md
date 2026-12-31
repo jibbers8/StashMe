@@ -28,3 +28,11 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 ## Foes (BRAIN)
 - Bows and staves: no foe began a blow in 47 bouts (STEEL). Ogres now leap at whoever shoots, foes who are shot at run; not tried in the game.
 - First camp, novice: 0 deaths of 10 at 841dcbd, too tame; mended since (they notice sooner, cuts reach), not measured.
+
+## Seen by the lead, tour of ffcd202 (Rich, quality 0)
+- Drowned village: the water reads as dry sand (LIGHT at it). The great forge is a black sheet (LIGHT at it).
+- The giant's gorge (t_giant): murky and cluttered; thin plates of snow seem to hang in the air; the frozen fall reads as a block figure, not as ice.
+- The crypt: the stair fills the picture as a dark wall, only the candles at its foot read.
+
+## Asides in the game (ROAM, 07314eb): chalk 8, table 9, supper 8, door 8, oak 9 at the bed, field 8
+- Oak: a bough blocked the climb at y 121 to 124, mended, not climbed since. Door: the way back mended, not seen. Table: gift card not seen. Lanterns: lights hardly seen. Duel: the knight's side not seen. The giant turning over not seen.
