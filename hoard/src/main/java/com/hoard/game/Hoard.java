@@ -39,6 +39,9 @@ public final class Hoard {
         if (land == null) try {
             land = LandFile.read(Hoard.class.getResourceAsStream("/assets/hoard/land/country.land"));
             places = Places.read(Hoard.class.getResourceAsStream("/assets/hoard/land/places.txt"));
+            // The nave will do, in a country that has no organ in it yet.
+            Places.Place nave = places.one("lair dirge");
+            if (places.one("organ") == null && nave != null) places.mark("organ", nave.x, nave.y, nave.z, nave.yaw, 0);
         } catch (IOException e) {
             throw new IllegalStateException("The country is missing from the mod", e);
         }

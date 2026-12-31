@@ -94,6 +94,16 @@ final class Props {
         } else if (look.equals("item.longcandle")) {
             // Lying across the sill until it is lit.
             r.box(-4, 0, -4, 8, 2, 8, Coat.plate(IRON)).box(-2.5, 2, -2.5, 5, 3, 5, Coat.flat(WAX));
+        } else if (look.equals("item.pipe")) {
+            // Spotted metal, as wide as a man's leg: a foot, a mouth with two lips, and then a long way of nothing but pipe.
+            Paint tin = (f, x, y, z, u, v, w, h) -> {
+                int i = Coat.pick(x, y / 2, z, 9);
+                boolean seam = y % 16 == 0;
+                return seam ? 0xFF5C5F6B : i < 2 ? 0xFF767C8A : i < 5 ? 0xFF8F96A3 : i < 8 ? 0xFFA6ADB8 : 0xFFC3CAD0;
+            };
+            r.box(-1.5, 0, -1.5, 3, 4, 3, tin).box(-3, 4, -3, 6, 4, 6, tin).box(-4, 8, -3, 8, 44, 6, tin).box(-3, 8, -4, 6, 44, 8, tin);
+            r.box(-2.5, 9, 3.6, 5, 3, 1, Coat.flat(SOOT)).box(-3, 12, 3.8, 6, 1, 1, tin).box(-3, 8, 3.8, 6, 1, 1, tin);
+            r.box(-4.5, 50, -3, 9, 2, 6, tin).box(-3, 50, -4.5, 6, 2, 9, tin);
         } else if (look.equals("item.oil")) {
             Coat wood = Coat.wood(OAK), hoop = Coat.plate(IRON);
             r.box(-4, 0, -4, 8, 11, 8, wood).over(-4, 2, -4, 8, 1, 8, .5, hoop).over(-4, 8, -4, 8, 1, 8, .5, hoop);
