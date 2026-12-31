@@ -326,5 +326,11 @@ public final class Foe {
         f.does("spit", 24, 40, 8).at(8, 40).often(1, 5).track(120).shot("own");
         f.does("vent", 45, 80, 16).at(0, 9).often(1, 12).track(0).shot("own").red();
         f.does("drum", 0, 0, 0).at(0, 60).often(1, 24).track(20).shot("own");
+        f = add("vesper", "Vesper, Who Keeps the Sun", Way.DRAGON, 5200, 400, 5).body(3.2, 4.4, "vesper", "armour").pace(10, 16, 160, 6).worth(900, 0).boss(5, 200);
+        f.does("bite", 32, 50, 14).at(0, 21).often(3, 3).track(0).shot("own");
+        f.does("breath", 14, 20, 4).at(0, 60).often(1, 9).track(0).shot("own").red();
+        f.does("gust", 12, 30, 22).at(0, 28).often(1, 8).track(0).shot("own").red();
+        f.does("flares", 20, 30, 6).at(0, 60).often(1, 8).track(0).shot("own");
+        f.does("shake", 0, 0, 0).at(0, 60).often(1, 11).track(0).shot("own").red();
     }
 }

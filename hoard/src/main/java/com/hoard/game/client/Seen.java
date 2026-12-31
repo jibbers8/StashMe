@@ -39,6 +39,7 @@ final class Seen implements EntityFoe.Glimpse {
     /** Whatever it has between its teeth. */
     Stage.Actor held;
     float sinceRing;
+    com.hoard.engine.cast.wyrm.Course course;
     java.util.List<com.hoard.engine.land.Places.Place> channels;
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
@@ -176,10 +177,11 @@ final class Seen implements EntityFoe.Glimpse {
         foe.rotationYaw = foe.prevRotationYaw = foe.renderYawOffset = foe.prevRenderYawOffset = yaw;
         foe.setHealth(Math.max(.5f, now.health * foe.kind.health));
 
-        if (farther > 120) return;
+        if (farther > (foe.kind.id.equals("vesper") ? 260 : 120)) return;
         // Shaking on the spot while it is stopped is what sells a heavy blow.
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
+        if (foe.kind.id.equals("vesper")) Sunward.swim(this);
         role.pose(pose, motion);
         felt(s);
         dress(s, dt);
@@ -380,7 +382,7 @@ final class Seen implements EntityFoe.Glimpse {
         if (!placed || motion.dead >= 0) return null;
         // Nowhere near?
         double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.max(1e-9, dx * dx + dy * dy + dz * dz), k = MathHelper.clamp_double(((x - ax) * dx + (y + foe.height / 2 - ay) * dy + (z - az) * dz) / l, 0, 1);
-        double ox = ax + dx * k - x, oy = ay + dy * k - y - foe.height / 2, oz = az + dz * k - z, r = Math.max(foe.width, foe.height) * (role instanceof Part.Has ? 3 : 1.1) + thick + 1;
+        double ox = ax + dx * k - x, oy = ay + dy * k - y - foe.height / 2, oz = az + dz * k - z, r = Math.max(foe.width, foe.height) * (role instanceof Part.Has ? 3 : 1.1) + thick + (course != null ? 80 : 1);
         if (ox * ox + oy * oy + oz * oz > r * r) return null;
         float[] a = own(ax, ay, az), b = own(bx, by, bz);
         String part = null;

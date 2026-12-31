@@ -25,6 +25,7 @@ final class Homecoming {
                     left = 150;
                     passed = false;
                 }
+                Sunward.I.open(t.getBoolean("west"));
                 Music.spring(t.getBoolean(Lairs.ALL[0]));
             }
         });

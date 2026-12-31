@@ -729,6 +729,10 @@ public final class Fight {
 
     /** Carries us so many blocks. */
     void push(double x, double z) {
+        if (Pup.riding()) {
+            Ride.I.shoved(x, z);
+            return;
+        }
         pushX += x;
         pushZ += z;
     }

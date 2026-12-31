@@ -235,6 +235,12 @@ class Mind {
     }
 
     private void watch() {
+        // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
+        if (at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
+            hearing = -1;
+            notice = 0;
+            return;
+        }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
         EntityPlayer p = nearest();
         if (p == null) {
@@ -281,7 +287,7 @@ class Mind {
         notice = 1;
         Band b = Band.of(me);
         b.saw(who);
-        boolean first = at != At.SEARCH && at != At.FLEE;
+        boolean first = at != At.SEARCH && at != At.FLEE && at != At.HOME;
         go(At.FIGHT);
         me.aware = true;
         ambush = 0;

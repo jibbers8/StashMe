@@ -151,6 +151,10 @@ public final class Shots {
             speed = 8.5;
             s.homing = 75;
             s.most = 90;
+        } else if (kind.equals("sunlet")) {
+            speed = 13;
+            s.homing = 60;
+            s.most = 110;
         } else if (kind.equals("slag")) {
             lob = true;
             s.drop = 18;
@@ -334,7 +338,9 @@ public final class Shots {
             }
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
-                if (Math.abs(s.x - p.posX) > .42 || Math.abs(s.z - p.posZ) > .42 || s.y < p.posY - .05 || s.y > p.posY + p.height + .05) continue;
+                // The ones out at the sun are as big as a cart, and so is what we sit on.
+                double fat = s.kind.equals("sunlet") ? 1.2 : 0;
+                if (Math.abs(s.x - p.posX) > .42 + fat || Math.abs(s.z - p.posZ) > .42 + fat || s.y < p.posY - .05 - fat || s.y > p.posY + p.height + .05 + fat) continue;
                 if (s.burst > 0) return end(w, s, "hit");
                 s.blow.way = way(s);
                 s.blow.at = new Vec3(s.x, s.y, s.z);
