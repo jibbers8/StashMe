@@ -693,6 +693,8 @@ final class Asides extends Home {
         for (int b = -2; b <= 2; b++) for (int d = -2; d <= 2; d++) if (Math.hypot(d, b) < 2.6) p.set(d, p.ground(d, b) + 1, b, Vox.BRASS, p.luck(d, 1, b) < .5 ? Form.LAYER3 : Form.SLAB);
         for (int h = 1; h < 5; h++) for (int b = -1; b <= 1; b++) for (int d = -1; d <= 1; d++) if (h == 2 || h == 3 && (d == 0 || b == 0) || d == 0 && b == 0) p.set(d, bed + h, b, d == 0 && b == 0 || h == 3 ? Vox.LANTERN : Vox.EMBERS);
         p.settle(-26, bed - 4, -26, 26, wet, 26);
+        // What was taken away again leaves water behind and not a hole
+        for (int w = -26; w <= 26; w++) for (int u = -26; u <= 26; u++) for (int h = p.ground(u, w) + 1; h <= wet; h++) if (p.empty(u, h, w)) p.set(u, h, w, Vox.WATER);
     }
 
     private static void put(Home p, double u, double y, double w, int top, Form f) {

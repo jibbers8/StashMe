@@ -127,7 +127,7 @@ final class Wayside extends Home {
 
     // ---- shrines: somebody still puts the candles out
 
-    private static final int[][] SHRINES = {{668, 486}, {640, 536}, {720, 578}, {800, 676}, {568, 640}, {548, 780}, {346, 380}, {240, 430}, {590, 380}, {332, 560}, {900, 560}, {760, 470}};
+    private static final int[][] SHRINES = {{668, 486}, {645, 536}, {720, 578}, {800, 676}, {568, 640}, {548, 780}, {346, 380}, {240, 430}, {590, 380}, {332, 560}, {900, 560}, {760, 470}};
 
     private void shrines(int x0, int z0, int x1, int z1) {
         for (int i = 0; i < SHRINES.length; i++) {
