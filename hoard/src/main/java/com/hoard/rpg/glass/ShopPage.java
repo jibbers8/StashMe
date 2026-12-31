@@ -177,6 +177,7 @@ public final class ShopPage extends Board {
 
     private void foot(int rx, int rw, int bottom, String s, int cost) {
         boolean can = bag.ends >= cost;
+        Parts.price(c, cost, rx + (rw - Parts.priceWide(cost)) / 2, bottom - 42, can);
         // It says what a click or Enter does; the thing itself is what one clicks.
         Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, true, can);
     }

@@ -129,7 +129,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         s.hands.clear();
         // A candle's worth of light on whoever is talking, from beside the eye, so that nobody has to be guessed at.
         double lx = to.x - who.x, lz = to.z - who.z;
-        s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .62f * k, .44f * k, .27f * k, 3.6f));
+        s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .36f * k, .26f * k, .17f * k, 3.6f));
         s.bars = Math.max(s.bars, k * .5f);
         float ease = Math.min(1, step * 22);
         if (!board.speaking()) mouth = 0;
