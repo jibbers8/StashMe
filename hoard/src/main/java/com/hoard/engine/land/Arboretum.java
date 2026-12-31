@@ -31,7 +31,7 @@ public final class Arboretum {
         Light.bake(c.v, 0, 0, 330, 330);
         File out = new File(a[0]);
         out.mkdirs();
-        LandFile.write(c.v, Coarse.of(c.v), Surface.of(c.v, new byte[Land.SIZE * Land.SIZE * 2]), new FileOutputStream(new File(out, "country.land")));
+        LandFile.write(c.v, Coarse.of(c.v), Surface.of(c.v, new byte[Land.SIZE * Land.SIZE * 2], t), new FileOutputStream(new File(out, "country.land")));
         c.places.write(new PrintWriter(new File(out, "places.txt"), "UTF-8"));
     }
 }

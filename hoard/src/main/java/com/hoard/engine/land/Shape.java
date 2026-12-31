@@ -204,8 +204,23 @@ final class Shape {
                 double round = Math.max(0, Noise.far(Math.max(0, Math.abs(x - 520) - 40), Math.max(0, Math.abs(z - 905) - 12)) - 12) + (Noise.layers(x / 18.0, z / 18.0, 3, 83) - .5) * 26;
                 h = Terrain.mix(60.4f, h, Terrain.smooth(5, 22, round));
             }
-            // The yard before the doors of Kilnhall
-            if (Math.abs(x - 565) < 26 && z > 152 && z < 186) h = Terrain.mix(h, 168.4f, Terrain.smooth(26, 14, Math.abs(x - 565)) * Terrain.smooth(152, 158, z) * Terrain.smooth(186, 172, z));
+            // Kiln's mountain comes down in one face behind his yard, with room inside it for a hall. Beside the yard it stands forward in buttresses
+            if (x > 470 && x < 660 && z > 60 && z < 186) {
+                double beside = Math.max(0, Math.abs(x - 565) - 23), out = Math.max(0, Math.max(Math.abs(x - 565) - 46, 84 - z)) + (Noise.layers(x / 17.0, z / 17.0, 3, 84) - .5) * 12;
+                double front = 158.6 + Math.min(13, beside * .9) + (beside > 0 ? (Noise.layers(x / 11.0, 7.3, 2, 86) - .4) * Math.min(16, beside * 1.6) : 0) - Math.max(0, beside - 26) * .5;
+                float crag = (float) (222 + 22 * (Noise.ridges(x / 38.0, z / 38.0, 3, 85) - .4) + Math.max(0, 120 - z) * .3 - Math.pow(Math.max(0, out), 1.1) * 1.5);
+                if (x > 522 && x < 608 && z > 88 && z < 157) crag = Math.max(crag, 215 + 2 * Noise.value(x / 6.0, z / 6.0, 87));
+                // Three ledges, each broken in its own places
+                double back = front - z, cut = 0;
+                if (back < 0) cut = 400;
+                else {
+                    if (back < 2.2 + 2 * Noise.value(x / 7.0, 1.5, 88)) cut += crag - 196 - 9 * Noise.value(x / 9.0, 2.5, 88);
+                    else if (back < 5 + 4 * Noise.value(x / 9.0, 3.5, 88)) cut += Math.max(0, crag - 215);
+                }
+                h = Math.max(h, (float) (crag - Math.max(0, cut)));
+            }
+            // The yard before its doors
+            if (Math.abs(x - 565) < 44 && z > 158 && z < 190 && h < 190) h = Terrain.mix(h, 168.4f, Terrain.smooth(44, 24, Math.abs(x - 565)) * Terrain.smooth(190, 174, z));
             t.high[i] = h;
         });
     }
