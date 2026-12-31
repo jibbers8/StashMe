@@ -50,7 +50,9 @@ abstract class Wyrm extends Mind {
     private int bulkAt = -1;
     private final Motion motion = new Motion();
     /** Ticks somebody has been in under it, and ticks left of springing back from that. */
-    private int crowded, springs;
+    private int crowded, springs, cleared;
+    /** How long it has not struck at anybody. */
+    int idle;
     /** To its right, blocks a second. */
     double across;
     /** Seconds until it gives up on somebody who only stands outside and shoots. */
@@ -325,6 +327,9 @@ abstract class Wyrm extends Mind {
             return;
         }
         int now = me.getHealth() > me.kind.health * .66f ? 1 : me.getHealth() > me.kind.health * .33f ? 2 : 3;
+        idle = me.move != null ? 0 : idle + 1;
+        // Nothing has been in reach for a long while: then it does not matter what it did last.
+        if (idle == 70) again.clear();
         if (me.acting()) {
             if (waking > 0 && me.actTime > waking) me.safe = false;
             if (me.move == null) wants = 0;
@@ -359,9 +364,12 @@ abstract class Wyrm extends Mind {
             return;
         }
         // It does not have people under its belly. It is not a barn.
-        crowded = d < stands() - 3.5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
-        if (crowded > 3 && getsClear()) {
+        // But not every other moment either: whoever has come in close has earned a blow or two for it.
+        cleared--;
+        crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
+        if (crowded > 3 && cleared <= 0 && getsClear()) {
             crowded = 0;
+            cleared = 60;
             go();
             return;
         }
@@ -521,6 +529,11 @@ abstract class Wyrm extends Mind {
         }
         me.lookYaw += MathHelper.clamp_float((yaw - me.lookYaw) * .25f, -14, 14);
         me.lookPitch += MathHelper.clamp_float((pitch - me.lookPitch) * .25f, -10, 10);
+    }
+
+    /** It has been waiting for us to come out for long enough. */
+    boolean bored() {
+        return idle > 70;
     }
 
     /** Somebody has been standing out of its lair for this many ticks. */

@@ -237,6 +237,12 @@ public final class Folk implements Eyes.Prop {
             if (p == null) p = new Piece(t);
             p.x = at.x + t.spot.dx;
             p.z = at.z + t.spot.dz;
+            if (t.id.startsWith("hearth.")) {
+                // The mark is where one sits, looking at the fire; it is the fire one goes up to.
+                double on = t.id.equals("hearth.3") ? 3.3 : 2;
+                p.x = at.x - Math.sin(Math.toRadians(at.yaw)) * on;
+                p.z = at.z + Math.cos(Math.toRadians(at.yaw)) * on;
+            }
             if (t.look.equals("item.ring")) {
                 // On the altar, which is a pace ahead of where one stands.
                 p.x = at.x - Math.sin(Math.toRadians(at.yaw));
@@ -414,7 +420,7 @@ public final class Folk implements Eyes.Prop {
             near = null;
             if (!touch.thing.open.holds(Ours.TALE)) Glass.hint("It will keep, until they are gone");
             else {
-                Glass.hint("{key.hoard.talk}  " + touch.thing.words);
+                Glass.hint("{key.hoard.talk}  " + (touch.thing.id.equals("hearth.3") && Ours.TALE.step("road") == 7 ? "Put the egg in the fire" : touch.thing.words));
                 if (pressed) touch(p, touch);
             }
         } else if (near != null) {
@@ -500,7 +506,7 @@ public final class Folk implements Eyes.Prop {
         Ours.send("touch", "id", id);
         if (id.startsWith("hearth.")) {
             if (id.equals("hearth.3") && Ours.TALE.step("road") == 7) {
-                Hatch.begin(o.x, o.y, o.z);
+                Hatch.begin(o.x, o.y, o.z, o.yaw);
                 return;
             }
             Noises.at("hearth", o.x, o.y + .5, o.z, 1, 1);

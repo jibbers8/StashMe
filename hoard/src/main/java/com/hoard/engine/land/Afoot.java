@@ -77,9 +77,9 @@ public final class Afoot {
         return (climb(x, y, z) || climb(x, ny, z) || wet(x, y, z)) && stand(x, ny, z) >= 0;
     }
 
-    /** Every place one can get to from here, if there are no more than twelve; or null. */
+    /** Every place one can get to from here, if there are no more than forty; or null. */
     int[] hole(int x, int y, int z) {
-        int[] at = new int[13];
+        int[] at = new int[41];
         int n = 1;
         at[0] = x + N * (z + N * y);
         for (int i = 0; i < n; i++) {
@@ -91,10 +91,10 @@ public final class Afoot {
                 boolean was = false;
                 for (int j = 0; j < n; j++) was |= at[j] == b;
                 if (was) continue;
-                if (n == 13) return null;
+                if (n == 41) return null;
                 at[n++] = b;
             }
         }
-        return n == 13 ? null : java.util.Arrays.copyOf(at, n);
+        return n == 41 ? null : java.util.Arrays.copyOf(at, n);
     }
 }

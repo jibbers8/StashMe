@@ -503,8 +503,8 @@ cloth('awning_red', RED, 'cab795 e6d8b6'); cloth('awning_blue', BLUE, 'cab795 e6
 t = Tile('leather', '4a372c 6a5040 7d6350 8f7460 9f8570 b09780', 3)
 for x, y, w, h, v in ((0, 0, 9, 7, 3), (9, 0, 7, 10, 2), (0, 7, 9, 9, 4), (9, 10, 7, 6, 3)):
     t.rect(x, y, w, h, v)
-    for i in range(w): t.put(x + i, y, 1 if (x + i) % 4 else 5)
-    for j in range(1, h): t.put(x, y + j, 1 if (y + j) % 4 else 5)
+    for i in range(w): t.put(x + i, y, 2 if (x + i) % 4 else 1)
+    for j in range(1, h): t.put(x, y + j, 2 if (y + j) % 4 else 1)
 for _ in range(16):    # blotches, as on a cow, not lines, as on a board
     x, y = t.r.randrange(16), t.r.randrange(16); d = t.r.choice([-1, 1])
     for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)):

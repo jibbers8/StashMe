@@ -90,6 +90,7 @@ public final class Bodies {
     /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone. */
     public void draw(Shader s, Stage.Actor a, double ex, double ey, double ez) {
         place(a, ex, ey, ez, whole);
+        s.set("uStruck", (float) (a.struckX - ex), (float) (a.struckY - ey), (float) (a.struckZ - ez), a.struckWide);
         s.set("uPlain", 0);
         put(s, a);
     }
@@ -98,7 +99,7 @@ public final class Bodies {
     public void hold(Shader s, Stage.Actor a, float[] eye) {
         place(a, 0, 0, 0, own);
         M4.times(eye, own, whole);
-        s.set("uPlain", .55f);
+        s.set("uPlain", .55f).set("uStruck", 0, 0, 0, 0);
         put(s, a);
     }
 
