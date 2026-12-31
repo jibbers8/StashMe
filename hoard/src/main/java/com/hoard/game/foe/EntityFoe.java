@@ -707,13 +707,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** How fast a great body is turning, in degrees a tick, and when it last wanted to. */
     private float spin;
-    /** Somebody is up against its side: it goes round no faster than he can walk out of its way. */
-    boolean hemmed;
+    /** Degrees a tick it may turn at most: less while somebody is up against it, so that what he stands beside goes by no faster than he can walk. */
+    float mayTurn = 99;
     private int spun;
 
     /** It gathers way and loses it again: tons do not start round, or stop, in a twentieth of a second. */
     private void heave(float d, float most) {
-        if (hemmed) most = Math.min(most, 2.8f);
+        most = Math.min(most, mayTurn);
         // Right behind it, left and right are as good as each other: it goes on the way it was going.
         if (Math.abs(d) > 130 && Math.abs(spin) > .6f && d * spin < 0) d = -d;
         float brakes = MathHelper.sqrt_float(1.5f * Math.abs(d)), wants = Math.signum(d) * Math.min(Math.min(most, brakes), Math.abs(d) * .4f);

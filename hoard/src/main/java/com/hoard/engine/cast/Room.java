@@ -11,6 +11,10 @@ public final class Room {
 
     /** Which way is out, x and z, one long; and how far, 0 for not in it at all. */
     public float outX, outZ, deep;
+    /** Where to move him, and what is left of any speed of his: all of it, or less if it was taking him further in. */
+    public float moveX, moveZ;
+    private boolean deeper;
+    private float stop;
     private float keptX, keptZ;
     private int held;
     private final float[] x0, z0, x1, z1;
@@ -32,8 +36,13 @@ public final class Room {
         return s.contains("foot") || s.startsWith("tail") ? .4f : s.equals("head") || s.startsWith("neck") ? 1.25f : 1.2f;
     }
 
-    /** Looks round somebody whose feet are here. */
-    public void look(String[] names, float[][] bulk, float x, float y, float z) {
+    /**
+     * Looks round somebody whose feet are here, and works out where he should be so many seconds on.
+     *
+     * @param fromX where he was before his last step, in its space as it is now, so that its own turning is not taken for his walking
+     */
+    public void look(String[] names, float[][] bulk, float x, float y, float z, float fromX, float fromZ, float seconds) {
+        moveX = moveZ = 0;
         n = 0;
         for (int i = 0; i < names.length && n < x0.length; i++) {
             float[] b = bulk[i];
@@ -50,16 +59,19 @@ public final class Room {
             held = 0;
             return;
         }
-        float best = 1e9f, bx = 1, bz = 0;
+        // Whatever way is out, a step of his own that takes him further from every way out is one too many: there are corners in a dragon.
+        float before = 1e9f, best = 1e9f, bx = 1, bz = 0;
         for (int i = 0; i < WAYS; i++) {
             double a = i * Math.PI * 2 / WAYS;
             float dx = (float) Math.cos(a), dz = (float) Math.sin(a), d = free(x, z, dx, dz);
+            before = Math.min(before, free(fromX, fromZ, dx, dz));
             if (d < best) {
                 best = d;
                 bx = dx;
                 bz = dz;
             }
         }
+        deeper = best > before + .02f;
         // It keeps to the way it had chosen unless another is a good deal shorter, or we would be shaken between the two.
         if (held > 0) {
             float d = free(x, z, keptX, keptZ);
@@ -85,6 +97,11 @@ public final class Room {
             outZ /= l;
         }
         deep = best;
+        stop = Math.min(1, deep / .3f);
+        float push = Math.min(deep, Math.min(WALK, .4f + deep * 9) * seconds), hisX = x - fromX, hisZ = z - fromZ, in = Math.min(0, hisX * outX + hisZ * outZ);
+        // He is given back what he has just gone further in by himself, for that is not being pushed, only stopped.
+        moveX = outX * push - (deeper ? hisX : outX * in) * stop;
+        moveZ = outZ * push - (deeper ? hisZ : outZ * in) * stop;
     }
 
     /** How far to go this way until none of them is round us any more. */
@@ -103,18 +120,10 @@ public final class Room {
         return t;
     }
 
-    /**
-     * How far to be moved in so many seconds: nothing at the edge of it, and at most a walk. Whatever somebody has just gone further in by his own
-     * steps he is given back besides, for that is not being pushed, only stopped.
-     *
-     * @param went how far he went that way in that time: less than nothing is inwards
-     */
-    public float step(float seconds, float went) {
-        return Math.min(deep, Math.min(WALK, .4f + deep * 9) * seconds + Math.max(0, -went) * Math.min(1, deep / .3f));
-    }
-
-    /** What is left of a speed into it: at the edge all of it, a hand's breadth in, none. */
-    public float into(float speed) {
-        return speed >= 0 ? speed : speed * Math.max(0, 1 - deep / .3f);
+    /** What of a speed, x and z in its space, has to be taken off it: nothing at the edge of it, and a hand's breadth in, all that goes inwards. */
+    public float less(float x, float z, boolean wantX) {
+        if (deep <= 0) return 0;
+        float in = Math.min(0, x * outX + z * outZ);
+        return (deeper ? wantX ? x : z : in * (wantX ? outX : outZ)) * stop;
     }
 }

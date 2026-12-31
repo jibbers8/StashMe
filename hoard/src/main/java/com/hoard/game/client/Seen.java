@@ -58,6 +58,7 @@ final class Seen implements EntityFoe.Glimpse {
         pose = new Pose(role.model());
         actor = new Stage.Actor(pose);
         actor.scale = foe.kind.scale;
+        if (role instanceof Bulk) actor.near = 1.5f;
         motion.seed = foe.getEntityId() * 7919;
         motion.moodIn = 0;
         boolean great = role instanceof Part.Has;
@@ -448,18 +449,19 @@ final class Seen implements EntityFoe.Glimpse {
         if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
-        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2]);
+        float[] was = own(p.prevPosX, p.posY, p.prevPosZ);
+        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2], was[0], was[2], .05f);
         if (room.deep <= 0) return;
-        double a = Math.toRadians(yaw), nx = -Math.cos(a) * room.outX + Math.sin(a) * room.outZ, nz = -Math.sin(a) * room.outX - Math.cos(a) * room.outZ;
+        double a = Math.toRadians(yaw), cos = Math.cos(a), sin = Math.sin(a);
         // We cannot go further in,
-        double in = p.motionX * nx + p.motionZ * nz, left = room.into((float) in);
-        p.motionX += nx * (left - in);
-        p.motionZ += nz * (left - in);
+        float right = (float) (-p.motionX * cos - p.motionZ * sin), back = (float) (p.motionX * sin - p.motionZ * cos), lessX = room.less(right, back, true), lessZ = room.less(right, back, false);
+        p.motionX -= -cos * lessX + sin * lessZ;
+        p.motionZ -= -sin * lessX - cos * lessZ;
         // and are eased out, with our feet still on the ground: to move something along the flat tells it that it is in the air.
-        double much = room.step(.05f, (float) ((p.posX - p.prevPosX) * nx + (p.posZ - p.prevPosZ) * nz)) * actor.scale;
+        double mx = room.moveX * actor.scale, mz = room.moveZ * actor.scale;
         boolean ground = p.onGround, down = p.isCollidedVertically;
         float fell = p.fallDistance;
-        p.moveEntity(nx * much, 0, nz * much);
+        p.moveEntity(-cos * mx + sin * mz, 0, -sin * mx - cos * mz);
         p.onGround = ground;
         p.isCollidedVertically = down;
         p.fallDistance = fell;

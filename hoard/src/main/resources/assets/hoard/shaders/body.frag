@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash, uStruck;
-uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim, uReads;
+uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim, uReads, uNear;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 #ifndef DEPTH
@@ -32,6 +32,8 @@ void main() {
     vec3 q = floor(vOwn + .01);
     if (fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uGone) discard;
 #ifndef DEPTH
+    // What is right in front of our eyes goes to pieces, a pixel at a time, rather than be all there is to see.
+    if (grit(q) * .6 + .4 > length(vAt) / max(uNear, .001)) discard;
     // Cloth and skin have no facing of their own: they are lit on whichever side we see, and the sun comes through a little.
     bool skin = dot(vFacing, vFacing) < 1e-9;
     vec3 n = skin ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);

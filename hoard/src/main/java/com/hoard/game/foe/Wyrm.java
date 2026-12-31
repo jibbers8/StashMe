@@ -323,7 +323,7 @@ abstract class Wyrm extends Mind {
         since++;
         if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
         eyes();
-        me.hemmed = act > 0 && hemmed();
+        me.mayTurn = act > 0 ? hemmed() : 99;
         if (act == 0) {
             me.mood = Motion.SLEEP;
             EntityPlayer p = nearest();
@@ -450,10 +450,14 @@ abstract class Wyrm extends Mind {
 
     private boolean buffets;
 
-    /** Anybody against its trunk, not only the one it is after. */
-    private boolean hemmed() {
-        for (EntityPlayer p : me.worldObj.playerEntities) if (Legs.sq(p.posX - me.posX, p.posZ - me.posZ) < 196 && fair(p) && Math.min(from("chest", p), Math.min(from("belly", p), from("haunches", p))) < 2.2) return true;
-        return false;
+    /** Anybody against any of it, not only the one it is after: how fast it may turn for them, in degrees a tick. */
+    private float hemmed() {
+        double most = 99;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ));
+            if (d < 16 && Math.abs(p.posY - me.posY) < 6 && fair(p) && from("", p) < 1.7) most = Math.min(most, Math.max(1.1, 14 / Math.max(3, d)));
+        }
+        return (float) most;
     }
 
     /** Somebody is where it would come down if it sprang back. It has a tail for those. */
