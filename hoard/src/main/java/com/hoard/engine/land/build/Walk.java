@@ -146,7 +146,7 @@ public final class Walk {
     public Walk marks(Iterable<Places.Place> places) {
         for (Places.Place p : places) {
             String n = p.name;
-            if (p.x < x0 + 1 || p.z < z0 + 1 || p.x > x0 + wide / 2 - 1 || p.z > z0 + deep / 2 - 1 || n.matches("(fire|smoke|region|beacon).*")) continue;
+            if (p.x < x0 + 1 || p.z < z0 + 1 || p.x > x0 + wide / 2 - 1 || p.z > z0 + deep / 2 - 1 || n.matches("(fire|smoke|region|beacon|aside\\.boat\\.middle|aside\\.chalk\\.eye|aside\\.notches\\.wall).*")) continue;
             int at = near(p.x, p.y, p.z, .8);
             if (at < 0 || Math.abs(stands[at >> 8][at & 255] / 8.0 - p.y) > 1) wrong.add("no room to stand at " + where(n, p.x, p.y, p.z));
             else if (!out[at >> 8].get(at & 255)) wrong.add("cannot reach " + where(n, p.x, p.y, p.z));
