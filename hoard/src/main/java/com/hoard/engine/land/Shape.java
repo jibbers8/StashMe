@@ -10,9 +10,9 @@ final class Shape {
     /** What the lie of the land is like in general: x, z, height. Everything between is drawn smoothly through these. */
     private static final int[] HILLS = {
             // the vale and the slope down from the start
-            590, 545, 80, 560, 600, 79, 632, 548, 83, 618, 505, 86, 645, 500, 92, 660, 480, 98, 620, 430, 93, 700, 470, 108, 722, 446, 115, 700, 500, 107, 712, 530, 103, 676, 560, 92, 655, 610, 87,
+            590, 545, 80, 560, 600, 79, 632, 548, 81, 618, 505, 82, 642, 500, 87, 660, 480, 95, 680, 474, 101, 620, 430, 91, 700, 470, 108, 722, 446, 115, 700, 500, 107, 712, 530, 103, 676, 560, 89, 655, 610, 84,
             // north of the lake, up to the mountains' feet
-            600, 380, 86, 650, 370, 98, 700, 390, 110, 545, 372, 83, 540, 332, 91, 480, 362, 86, 420, 385, 82, 420, 300, 97, 760, 345, 118, 350, 380, 87,
+            600, 385, 82, 648, 380, 91, 570, 420, 79, 585, 450, 81, 700, 390, 109, 545, 375, 81, 540, 332, 90, 480, 366, 84, 420, 385, 81, 420, 300, 97, 660, 330, 100, 760, 345, 118, 350, 380, 87,
             // the Rustwood
             760, 480, 101, 800, 430, 99, 850, 380, 119, 880, 440, 106, 900, 440, 109, 880, 520, 97, 790, 520, 95, 760, 560, 93, 820, 600, 92, 890, 595, 95, 860, 650, 94, 950, 640, 100, 905, 690, 96,
             955, 540, 113, 780, 690, 84, 840, 730, 90, 720, 660, 89, 730, 760, 76, 900, 770, 94, 980, 770, 112, 1000, 500, 132, 1015, 650, 128, 1015, 820, 118, 985, 380, 136, 820, 820, 78, 680, 730, 79,
@@ -25,30 +25,47 @@ final class Shape {
             // west of the lake and the Westering
             335, 540, 84, 330, 450, 86, 280, 570, 95, 245, 480, 92, 190, 430, 94, 150, 500, 95, 105, 520, 95, 130, 600, 93, 185, 640, 102, 210, 560, 104, 175, 730, 90, 210, 800, 72,
             150, 390, 82, 120, 330, 72, 185, 318, 74, 260, 330, 80, 190, 250, 84, 240, 190, 96, 230, 90, 100, 230, 10, 100,
-            // under the mountains
-            440, 250, 136, 530, 300, 97, 530, 250, 120, 520, 190, 146, 560, 170, 162, 565, 125, 166, 330, 200, 152, 330, 260, 116, 640, 90, 176, 700, 240, 136, 640, 270, 124, 800, 250, 134, 900, 260, 146,
-            300, 90, 128, 400, 140, 166, 480, 90, 172, 720, 100, 172, 860, 90, 156, 1010, 180, 158, 1010, 20, 158, 700, 5, 170, 500, 5, 166, 330, 5, 130, 800, 330, 122, 900, 340, 128, 600, 200, 160, 480, 200, 158,
+            // under the mountains: the floors of their valleys
+            440, 250, 137, 530, 300, 97, 527, 262, 113, 520, 226, 130, 520, 190, 147, 560, 170, 164, 565, 125, 166, 330, 200, 152, 330, 260, 112, 640, 90, 176, 690, 260, 118, 720, 190, 140, 640, 290, 108, 740, 290, 118, 800, 260, 128, 860, 270, 130, 900, 270, 138,
+            270, 220, 100, 290, 110, 122, 360, 190, 142, 400, 200, 140, 410, 270, 108, 470, 130, 158, 660, 150, 158, 830, 200, 142, 760, 170, 150, 720, 60, 170, 860, 90, 156, 1010, 180, 150, 1010, 20, 158, 700, 5, 170, 500, 5, 166, 330, 5, 130,
+            800, 330, 116, 900, 340, 126, 610, 240, 126, 490, 215, 150, 470, 300, 100,
     };
 
     /** Crests of the mountains: x, z, height, along each. */
     private static final double[][] RIDGES = {
-            {255, 170, 118, 300, 178, 150, 330, 200, 168, 352, 158, 192, 380, 118, 206, 430, 88, 214, 480, 60, 226, 530, 44, 236, 600, 48, 244, 640, 86, 214, 690, 96, 232, 742, 128, 220, 800, 150, 196, 870, 160, 186, 940, 210, 172, 1023, 240, 170},
-            {430, 88, 214, 452, 150, 196, 478, 196, 178, 492, 246, 152, 500, 290, 124},
-            {640, 86, 214, 634, 140, 200, 620, 190, 188, 600, 236, 164, 560, 262, 138, 556, 300, 112},
-            {690, 96, 232, 706, 170, 192, 690, 230, 166, 664, 290, 134},
-            {380, 118, 206, 392, 176, 182, 396, 232, 158, 384, 290, 118},
-            {800, 150, 196, 806, 220, 164, 790, 290, 138},
-            {530, 44, 236, 540, 0, 226}, {742, 128, 220, 770, 60, 206, 800, 0, 196}, {870, 160, 186, 900, 80, 184, 930, 0, 180}, {380, 118, 206, 350, 60, 180, 330, 0, 160}, {940, 210, 172, 960, 300, 150, 990, 380, 140},
+            // the wall behind everything, peak and saddle by turns
+            {250, 176, 108, 296, 172, 158, 318, 176, 150, 356, 150, 206, 372, 128, 178, 408, 92, 226, 430, 84, 190, 470, 62, 212, 494, 52, 190, 548, 50, 249, 596, 60, 206, 640, 84, 214, 662, 92, 192, 700, 92, 240, 736, 122, 186, 776, 140, 222, 822, 160, 172, 872, 156, 204, 920, 196, 160, 970, 216, 186, 1023, 236, 172},
+            // and the arms it puts out towards the vale
+            {408, 92, 226, 440, 140, 178, 470, 172, 204, 484, 214, 168, 482, 250, 132, 492, 286, 104},
+            {640, 84, 214, 628, 130, 178, 606, 178, 208, 592, 216, 158, 572, 250, 140, 566, 290, 104},
+            {700, 92, 240, 700, 140, 196, 672, 186, 188, 664, 230, 150, 650, 276, 118},
+            {356, 150, 206, 378, 196, 168, 382, 236, 170, 372, 280, 112},
+            {776, 140, 222, 790, 190, 176, 770, 230, 160, 772, 276, 124},
+            {872, 156, 204, 880, 214, 164, 850, 250, 146, 846, 300, 124},
+            {548, 50, 249, 546, 0, 200}, {776, 140, 222, 780, 60, 190, 800, 0, 206}, {872, 156, 204, 900, 80, 180, 930, 0, 190}, {356, 150, 206, 340, 70, 170, 330, 0, 164}, {970, 216, 186, 966, 290, 148, 990, 380, 140},
     };
 
     /** The edge of the sea, north to south. Land is to its east. */
     private static final double[] COAST = {214, -40, 206, 60, 186, 150, 150, 230, 112, 300, 104, 352, 118, 400, 92, 450, 76, 508, 84, 536, 52, 552, 56, 584, 92, 600, 104, 660, 132, 730, 176, 782, 232, 830, 262, 900, 250, 980, 240, 1070};
 
+    /** The faces of the castle's rock: which way each looks, in degrees from east towards south, and how far out it stands. */
+    private static final double[] FACES = {0, 58, 32, 55, 61, 50, 98, 53, 128, 48, 163, 52, 196, 48, 224, 53, 259, 47, 290, 52, 326, 50};
+
+    /** Blocks out from the edge of the rock's flat top, less than nothing on it. */
     static double rockAt(int x, int z) {
-        double a = Math.atan2(z - 500, x - 500);
-        double d = Math.hypot(x - 500, (z - 500) * 1.04);
-        double buttress = Math.abs(Noise.value(a * 5 + 40, 3.3, 611) * 2 - 1) * 5 + (Noise.value(x / 7.0, z / 7.0, 612) - .5) * 3;
-        return d - 45 - buttress;
+        double dx = x - 500, dz = z - 500, d = -99;
+        for (int i = 0; i < FACES.length; i += 2) d = Math.max(d, dx * Math.cos(Math.toRadians(FACES[i])) + dz * Math.sin(Math.toRadians(FACES[i])) - FACES[i + 1]);
+        return d + (Noise.layers(x / 13.0, z / 13.0, 3, 612) - .5) * 9;
+    }
+
+    /** How high the rock is there: a wall in up to three lifts, with ledges between them that come and go, and blocks fallen at its foot. */
+    private static float rock(int x, int z) {
+        double d = rockAt(x, z);
+        if (d < 0) return 111.4f;
+        double lean = Noise.value(x / 31.0, z / 31.0, 613), first = 5 * Math.max(0, lean * 2 - .75), second = first + 1 + 7 * Math.max(0, Noise.value(x / 27.0, z / 27.0, 614) * 2 - .8);
+        if (d < first) return (float) (97 + 9 * Noise.value(x / 9.0, z / 9.0, 615) - d);
+        if (d < second) return (float) (82 + 9 * Noise.value(x / 8.0, z / 8.0, 616) - (d - first) * .8);
+        return (float) (73 - (d - second) * 1.7 + 13 * Math.max(0, Noise.value(x / 7.0, z / 7.0, 617) - .5) * Math.max(0, 1 - (d - second) / 16));
     }
 
     /** What sort of country each part is, with ragged edges. */
@@ -70,16 +87,16 @@ final class Shape {
         Terrain.each((x, z, i) -> {
             double bx = x + (Noise.layers(x / 60.0, z / 60.0, 3, 31) - .5) * 34, bz = z + (Noise.layers(x / 60.0, z / 60.0, 3, 32) - .5) * 34;
             float h = pick(base, bx, bz);
-            float cold = Terrain.smooth(345, 270, bz) * Terrain.smooth(200, 290, bx);
+            float cold = Terrain.smooth(338, 262, bz) * Terrain.smooth(200, 290, bx);
             float marsh = Terrain.smooth(720, 770, bz) * Terrain.smooth(250, 300, bx) * (1 - Terrain.smooth(740, 830, bx - Math.max(0, bz - 850)));
             float rough = (1 - marsh) * (.45f + .55f * cold);
-            h += rough * 22 * (Noise.layers(x / 90.0, z / 90.0, 5, 41) - .5f);
-            h += (1 - marsh) * 5 * (Noise.layers(x / 24.0, z / 24.0, 3, 42) - .5f);
+            h += rough * 20 * (Noise.layers(x / 105.0, z / 105.0, 3, 41) - .5f);
+            h += (1 - marsh) * (2.4f + 3 * cold) * (Noise.layers(x / 26.0, z / 26.0, 2, 42) - .5f);
             // Mountains: the ground falls away from each crest, faster near the top
             if (cold > 0) {
                 float m = 0;
                 for (double[] r : RIDGES) m = Math.max(m, crest(r, bx, bz));
-                m *= 1 + .16f * (Noise.ridges(x / 46.0, z / 46.0, 4, 43) - .45f);
+                m *= 1 + .09f * (Noise.ridges(x / 52.0, z / 52.0, 3, 43) - .45f);
                 h = Terrain.mix(h, soft(h, m, 10), cold);
             }
             // Barely above water, in hummocks, with black pools between
@@ -88,6 +105,7 @@ final class Shape {
         });
         // The coast goes on before the wearing down, so that streams find the sea
         Terrain.each((x, z, i) -> {
+            if (x > 380) return;
             double c = coast(x, z);
             if (c > 70) return;
             float land = t.high[i];
@@ -103,7 +121,7 @@ final class Shape {
     static double coast(int x, int z) {
         double wx = x + (Noise.layers(x / 38.0, z / 38.0, 4, 61) - .5) * 40, wz = z + (Noise.layers(x / 38.0, z / 38.0, 4, 62) - .5) * 40;
         // The lighthouse head and the last beach are where they were drawn
-        double keep = Terrain.smooth(70, 44, Math.hypot(x - 90, z - 545));
+        double keep = Terrain.smooth(70, 44, Noise.far(x - 90, z - 545));
         wx += (x - wx) * keep * .8;
         wz += (z - wz) * keep * .8;
         double d = Terrain.line(wx, wz, COAST)[0];
@@ -120,8 +138,8 @@ final class Shape {
         float best = 0;
         for (int i = 0; i + 5 < r.length; i += 3) {
             double ax = r[i], az = r[i + 1], bx = r[i + 3] - ax, bz = r[i + 4] - az, k = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)));
-            double d = Math.min(110, Math.hypot(x - ax - k * bx, z - az - k * bz)), top = r[i + 2] + (r[i + 5] - r[i + 2]) * k;
-            best = Math.max(best, (float) (top - 1.25 * d + .0052 * d * d));
+            double d = Math.min(110, Noise.far(x - ax - k * bx, z - az - k * bz)), top = r[i + 2] + (r[i + 5] - r[i + 2]) * k;
+            best = Math.max(best, (float) (top - 1.55 * d + .0068 * d * d));
         }
         return best;
     }
@@ -136,7 +154,7 @@ final class Shape {
         final float[] h = t.high.clone();
         Terrain.each((x, z, i) -> {
             float a = h[Terrain.at(Math.min(N - 1, x + 3), z)] - h[Terrain.at(Math.max(0, x - 3), z)], b = h[Terrain.at(x, Math.min(N - 1, z + 3))] - h[Terrain.at(x, Math.max(0, z - 3))];
-            float slope = (float) Math.hypot(a, b) / 6, v = h[i];
+            float slope = (float) Noise.far(a, b) / 6, v = h[i];
             float cold = Terrain.smooth(330, 270, z);
             float much = Terrain.smooth(.45, 1.1, slope) * (.35f + .5f * cold) * Terrain.smooth(.3, .6, Noise.value(x / 55.0, z / 55.0, 71));
             if (much > 0) {
@@ -147,38 +165,45 @@ final class Shape {
         });
         Terrain.each((x, z, i) -> {
             if (Math.abs(x - 520) > 130 || Math.abs(z - 500) > 90) return;
-            double d = rockAt(x, z);
-            // Sheer over the water, with a broken foot; on the east a long shoulder comes up from the town
-            float top = 111.4f, sheer = (float) (d < 0 ? top : d < 4 ? top - d * d * 1.6 : top - 26 - (d - 4) * 5);
+            // Sheer over the water; on the east a long shoulder comes up from the town
             double[] spur = Terrain.line(x, z, 540, 500, 566, 492, 592, 476, 612, 462);
-            float along = (float) (spur[1] / 3), shoulder = 111.4f - 21 * along - (float) Math.pow(Math.max(0, spur[0] - 5 - 5 * along), 1.25) * .95f;
-            float v = Math.max(t.high[i], Math.max(sheer, shoulder + 2 * (Noise.value(x / 9.0, z / 9.0, 73) - .5f)));
-            t.high[i] = d < -2 ? top : v;
+            float along = (float) (spur[1] / 3), side = (float) Math.max(0, spur[0] - 6 - 7 * along - 5 * (Noise.value(x / 15.0, z / 15.0, 73) - .5));
+            float shoulder = 111.4f - 22 * along - (float) Math.pow(side, 1.2) * 1.05f + 2.5f * (Noise.value(x / 9.0, z / 9.0, 74) - .5f) * Math.min(1, side / 3);
+            t.high[i] = Math.max(soft(t.high[i], shoulder, 7), rock(x, z));
         });
     }
 
     /** x, z, how far it is level, how far beyond that it takes to meet the land, the height one stands at. */
     private static final double[][] LEVEL = {
-            {700, 470, 5, 14, 108}, {620, 430, 9, 14, 95}, {660, 480, 4, 8, 98}, {800, 430, 15, 14, 99}, {880, 520, 17, 12, 97}, {780, 690, 13, 12, 84}, {850, 380, 10, 12, 122}, {760, 560, 8, 10, 94}, {900, 440, 8, 10, 110},
+            {700, 470, 5, 14, 108}, {620, 430, 9, 14, 95}, {660, 480, 4, 9, 95}, {800, 430, 15, 14, 99}, {880, 520, 17, 12, 97}, {780, 690, 13, 12, 84}, {850, 380, 10, 12, 122}, {760, 560, 8, 10, 94}, {900, 440, 8, 10, 110},
             {790, 520, 5, 9, 96}, {890, 600, 4, 8, 93}, {590, 545, 34, 24, 80}, {440, 250, 17, 16, 140}, {420, 300, 8, 12, 98}, {530, 300, 5, 10, 99}, {520, 190, 6, 10, 150}, {150, 500, 5, 9, 96}, {105, 520, 9, 7, 96}, {190, 430, 8, 12, 95},
             {380, 820, 14, 12, 66}, {640, 790, 14, 12, 66}, {700, 900, 14, 12, 66}, {460, 850, 8, 8, 65}, {600, 960, 8, 8, 65}, {480, 790, 5, 7, 65}, {560, 940, 5, 7, 65}, {70, 560, 5, 6, 64},
     };
 
     static void sites(final Terrain t) {
+        for (double[] s : LEVEL) {
+            int r = (int) (s[2] + s[3]) + 3;
+            for (int z = (int) s[1] - r; z <= s[1] + r; z++)
+                for (int x = (int) s[0] - r; x <= s[0] + r; x++) {
+                    if (!Terrain.in(x, z)) continue;
+                    double d = Noise.far(x - s[0], z - s[1]) + (Noise.value(x / 6.0, z / 6.0, 81) - .5) * 3;
+                    if (d < s[2] + s[3]) t.high[Terrain.at(x, z)] = Terrain.mix(t.high(x, z), (float) s[4] - .6f, Terrain.smooth(s[2] + s[3], s[2], d));
+                }
+        }
         Terrain.each((x, z, i) -> {
             float h = t.high[i];
-            for (double[] s : LEVEL) {
-                double d = Math.hypot(x - s[0], z - s[1]) + (Noise.value(x / 6.0, z / 6.0, 81) - .5) * 3;
-                if (d < s[2] + s[3]) h = Terrain.mix(h, (float) s[4] - .6f, Terrain.smooth(s[2] + s[3], s[2], d));
-            }
             // Under Old Sorrow the ground is a bowl, open to the south where the water leaves
-            double d = Math.hypot(x - 905, z - 640) + (Noise.value(x / 11.0, z / 11.0, 82) - .5) * 9;
-            if (d < 74) {
+            double d = Noise.far(x - 905, z - 640);
+            if (d < 82) {
+                d += (Noise.value(x / 11.0, z / 11.0, 82) - .5) * 9;
                 float bowl = (float) (73.4 + Math.pow(Math.max(0, d - 34) / 15, 1.6) * 9);
                 h = Terrain.mix(Math.min(h, bowl), h, Terrain.smooth(54, 74, d));
             }
             // The nave of Saint Orrin's stands in water to its sills
-            if (Math.abs(x - 520) < 66 && Math.abs(z - 905) < 38) h = Terrain.mix(h, 60.5f, Terrain.smooth(66, 54, Math.abs(x - 520)) * Terrain.smooth(38, 28, Math.abs(z - 905)));
+            if (Math.abs(x - 520) < 100 && Math.abs(z - 905) < 70) {
+                double round = Math.max(0, Noise.far(Math.max(0, Math.abs(x - 520) - 40), Math.max(0, Math.abs(z - 905) - 12)) - 12) + (Noise.layers(x / 18.0, z / 18.0, 3, 83) - .5) * 26;
+                h = Terrain.mix(60.4f, h, Terrain.smooth(5, 22, round));
+            }
             // The yard before the doors of Kilnhall
             if (Math.abs(x - 565) < 26 && z > 152 && z < 186) h = Terrain.mix(h, 168.4f, Terrain.smooth(26, 14, Math.abs(x - 565)) * Terrain.smooth(152, 158, z) * Terrain.smooth(186, 172, z));
             t.high[i] = h;

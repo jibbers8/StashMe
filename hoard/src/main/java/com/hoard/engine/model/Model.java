@@ -360,4 +360,25 @@ public final class Model {
         bounds = to;
         return to[bone];
     }
+
+    private int[] pieces;
+
+    /**
+     * For each bone, the bone whose piece it belongs to when the whole comes apart: itself, unless it is {@link Bone#joined} to what it
+     * hangs from, or skin or cloth ties the two together.
+     */
+    public synchronized int[] pieces() {
+        if (pieces != null) return pieces;
+        int[] p = new int[bones.size()];
+        for (Bone b : bones) p[b.index] = b.joined && b.parent != null ? p[b.parent.index] : b.index;
+        for (Sheet s : sheets) {
+            int low = Integer.MAX_VALUE;
+            for (int b : s.bone) low = Math.min(low, p[b]);
+            for (int b : s.bone) {
+                int was = p[b];
+                for (int i = 0; i < p.length; i++) if (p[i] == was) p[i] = low;
+            }
+        }
+        return pieces = p;
+    }
 }

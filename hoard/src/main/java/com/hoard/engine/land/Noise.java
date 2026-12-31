@@ -5,6 +5,11 @@ public final class Noise {
     private Noise() {
     }
 
+    /** How far away that is. Java's own is ten times slower. */
+    public static double far(double x, double z) {
+        return Math.sqrt(x * x + z * z);
+    }
+
     public static int hash(int x, int y, int z) {
         int h = x * 374761393 + y * 668265263 + z * 1274126177;
         h = (h ^ h >>> 13) * 1274126177;

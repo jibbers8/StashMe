@@ -153,7 +153,7 @@ public final class Terrain {
         double best = 1e9, along = 0;
         for (int i = 0; i + 3 < p.length; i += 2) {
             double ax = p[i], az = p[i + 1], bx = p[i + 2] - ax, bz = p[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)));
-            double d = Math.hypot(x - ax - t * bx, z - az - t * bz);
+            double d = Noise.far(x - ax - t * bx, z - az - t * bz);
             if (d < best) {
                 best = d;
                 along = i / 2 + t;
