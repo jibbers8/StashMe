@@ -169,7 +169,7 @@ public final class Ground {
         lastX = x;
         lastZ = z;
         lacking = Double.MAX_VALUE;
-        if (arriving) upload *= 4;
+        if (arriving) upload = (int) Math.min(Integer.MAX_VALUE, upload * 4L);
         for (Done d; upload > 0 && (d = done.poll()) != null; ) {
             Node n = d.n;
             int size = d.made.data.remaining();

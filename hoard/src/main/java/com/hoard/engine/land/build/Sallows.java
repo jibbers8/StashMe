@@ -190,6 +190,7 @@ final class Sallows extends Home {
         westWindow(p, west, high, stone, trim);
         eastEnd(p, east, high, stone, trim);
         p.settle(west - 3, WET, -half - 5, east + 12, WET + 80, half + 5);
+        organ(p, west);
         fittings(p, west, east);
         Home q = new Home(c, 585, 905, 0);
         q.spot("person quill", -2, q.stand(-2, -4), -4, W);
@@ -221,12 +222,54 @@ final class Sallows extends Home {
                 }
             }
         }
-        // steps up to where the altar was
-        for (int k = 0; k < 4; k++) {
-            p.box(west + 2, WET + k / 2, -9 + k, west + 11 - k * 2, WET + k / 2, 9 - k, Mix.PALE_TRIM, k % 2 == 0 ? Form.SLAB : Form.FULL);
+    }
+
+    /** How long the pipes are from the outside in, on either side. The first two stand on the floor, in the water; the rest on the case. */
+    private static final int[] PIPES = {20, 19, 14, 11, 9, 6, 4};
+
+    /**
+     * The organ stands under the great window in two halves, so that whoever built it could have the sun between them. Twenty-two pipes in three
+     * widths, and a gap at the south end where the lowest was. One can walk round behind.
+     */
+    private void organ(Home p, int west) {
+        int u = west + 5;
+        for (int s = -1; s <= 1; s += 2) {
+            // the case, up to its shoulders in weed
+            p.box(u - 1, WET, s * 7, u, WET + 3, s * 3, Mix.of(Vox.PLANK_DARK));
+            for (int k = 3; k <= 7; k += 2) for (int h = 0; h < 4; h++) p.set(u, WET + h, s * k, Vox.TIMBER);
+            for (int k = 3; k <= 7; k++) {
+                p.set(u + 1, WET + 3, s * k, Vox.TIMBER_LIE, OVER[W]);
+                if (p.luck(k, s, 71) < .7) p.set(u, WET, s * k, Vox.PALE_MOSS);
+            }
+            for (int i = 0; i < 7; i++) {
+                int w = s * (9 - i), foot = i < 2 ? WET : WET + 4;
+                Form wide = i < 4 ? Form.THICK : i < 6 ? Form.PILLAR : Form.POST;
+                if (i == 0 && s > 0) continue;
+                for (int h = 0; h < PIPES[i]; h++) p.set(u, foot + h, w, h == (i < 2 ? 4 : 1) ? Vox.PIPE_MOUTH : foot + h < WET + 2 + p.pick(3, i, s, 72) ? Vox.PIPE_WEED : Vox.PIPE, wide);
+            }
+            // the thin ones behind, which only show over the tops of the others
+            for (int i = 0; i < 4; i++) for (int h = 0, w = s * (7 - i); h < 17 - i * 3; h++) p.set(u - 1, WET + 4 + h, w, Vox.PIPE, i < 2 ? Form.PILLAR : Form.POST);
+            // a rail holds the tall ones to the case
+            for (int w = 8; w <= 9; w++) p.set(u - 1, WET + 8, s * w, Vox.TIMBER_LIE, Form.BEAM_Z);
+            p.set(u - 1, WET + 8, s * 7, Vox.TIMBER);
+            p.candles(u + 1, WET + 4, s * 5);
+            p.candles(u + 1, WET + 4, s * 3);
         }
-        p.box(west + 3, DRY, -2, west + 4, DRY, 2, Mix.PALE_TRIM);
-        for (int w = -2; w <= 2; w++) p.candles(west + 3, DRY + 1, w);
+        // low in the middle: two rows of keys, a desk for the music, and a step to stand on, which is wet
+        p.box(u - 1, WET, -2, u, WET + 1, 2, Mix.of(Vox.PLANK_DARK));
+        p.box(u - 1, WET + 2, -2, u - 1, WET + 2, 2, Vox.PLANK_DARK, Form.WALL_E);
+        for (int w = -2; w <= 2; w++) {
+            boolean end = Math.abs(w) == 2;
+            p.set(u, WET + 2, w, end ? Vox.PLANK_DARK : Vox.KEYS, Form.LAYER2);
+            p.set(u + 1, WET, w, end ? Vox.TIMBER : Vox.PLANK_DARK, end ? Form.FULL : Form.WALL_W);
+            p.set(u + 1, WET + 1, w, end ? Vox.PLANK_DARK : Vox.KEYS, Form.LAYER6);
+            p.set(u + 3, WET, w, Mix.PALE_TRIM, Form.SLAB);
+            p.set(u + 2, WET, w, Mix.PALE_TRIM, Form.SLAB);
+        }
+        p.candles(u + 1, WET + 2, -2);
+        p.candles(u + 1, WET + 2, 2);
+        p.mark("organ", u + 2.5, WET + .5, .5, W, 0);
+        p.mark("organ pipe", u + .5, WET, 9.5, E, 0);
     }
 
     /** Two towers, one of them short of its top, with the way in between them. */
