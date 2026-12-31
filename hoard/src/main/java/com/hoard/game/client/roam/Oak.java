@@ -25,8 +25,24 @@ final class Oak extends Aside {
     void play(float dt, EntityPlayerSP p) {
         if (lies < 0) return;
         lies += dt;
+        // Something has taken us somewhere else in the meantime.
+        if (p.getDistance(sx, sy, sz) > 6) lies = -1;
+        if (lies < 0) return;
         if (lies < 9 && (p.movementInput.moveForward != 0 || p.movementInput.moveStrafe != 0 || p.movementInput.jump) && lies > 1.5f) lies = 9;
         if (lies < 9) {
+            Places.Place m = spot("aside.oak.bed");
+            if (lies > .5f) {
+                sx = m.x;
+                sy = m.y;
+                sz = m.z;
+            }
+            if (lies > .5f && lies < 6) {
+                // On our back at first, with nothing but sky; then we lift our head a little, and there is the whole country.
+                float k = Math.max(0, Math.min(1, (lies - 1.4f) / 3.4f));
+                k = k * k * (3 - 2 * k);
+                p.rotationYaw = p.prevRotationYaw = (float) Notes.SUN;
+                p.rotationPitch = p.prevRotationPitch = -58 + 60 * k;
+            }
             p.setPosition(sx, sy, sz);
             p.motionX = p.motionY = p.motionZ = 0;
         }
@@ -61,5 +77,10 @@ final class Oak extends Aside {
         sz = p.posZ;
         Passing.ask("rest", "");
         Noises.at("cloth", m.x, m.y, m.z, 1, .8f);
+    }
+
+    @Override
+    void left() {
+        lies = -1;
     }
 }

@@ -114,10 +114,13 @@ final class Band {
         int fighting = 0;
         for (EntityFoe f : all) if (f.aware) fighting++;
         places();
+        // Somebody who stands about, or stops for a drink, is what an archer has been waiting for.
+        Entity mark = all.isEmpty() ? null : all.get(0).mind.target;
+        still = mark != null && Math.abs(Shots.goingX(mark)) + Math.abs(Shots.goingZ(mark)) < 1 ? still + 1 : 0;
         // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
         int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 3 : 5 - nerve;
         if (close < most && sinceMelee >= gap) give(false);
-        if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= 26 - nerve * 3) give(true);
+        if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= (still > 9 ? 12 : 26 - nerve * 3)) give(true);
         asking.clear();
     }
 
@@ -133,6 +136,8 @@ final class Band {
     }
 
     private int clock;
+    /** For how many ticks the one they are fighting has not moved from the spot. */
+    private int still;
     /** Which way the one they fight is facing, as they have taken it in: they are not all that quick. In degrees, as {@link #post} has them. */
     private double front;
     private static final double[][] ROUND = {{0}, {15, 160}, {0, 122, -122}, {-28, 38, 140, -140}, {0, 62, -62, 145, -145}};

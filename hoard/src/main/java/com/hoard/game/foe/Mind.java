@@ -244,14 +244,14 @@ class Mind {
                 backing = 16 + r.nextInt(12);
                 break;
             case BRUTE:
-                pause = (me.getHealth() < me.kind.health * .4f ? 8 : 14) + r.nextInt(16);
+                pause = (me.getHealth() < me.kind.health * .4f ? 3 : 6) + r.nextInt(10);
                 break;
             case DUEL:
-                pause = 6 + r.nextInt(me.kind.boss ? 14 : 22);
+                pause = 4 + r.nextInt(me.kind.boss ? 10 : 14);
                 backing = r.nextInt(3) == 0 ? 10 : 0;
                 break;
             case SHAMBLE:
-                pause = 14 + r.nextInt(16);
+                pause = 8 + r.nextInt(12);
                 break;
             default:
                 pause = 6 + r.nextInt(8);
@@ -1055,7 +1055,8 @@ class Mind {
         if (now > stage) {
             stage = now;
             me.sound("alert", .9f);
-            if (has("roar")) me.begin("roar");
+            // Once is enough. The second time it is past caring who hears it.
+            if (now == 1 && has("roar")) me.begin("roar");
         }
     }
 
