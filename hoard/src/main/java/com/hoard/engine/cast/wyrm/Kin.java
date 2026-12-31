@@ -33,7 +33,7 @@ abstract class Kin extends Beast {
     }
 
     // By moonlight, and by firelight: what it has grown into by the third age and the fourth.
-    private static final int[] MOON = ramp(0x181A3E, 0x272F66, 0x3C4C90, 0x5A74B4, 0x8CA8DC, 0xCBE2F8), PEARL = ramp(0x5A5E78, 0x878EA8, 0xB4BCCC, 0xDCE4EA, 0xFAFCF8), DUSK = ramp(0x34285C, 0x5E3C80, 0x9A5A9C, 0xDC8CB4);
+    private static final int[] MOON = ramp(0x181A38, 0x282E58, 0x3E4A7C, 0x5C6C9E, 0x8C9CC4, 0xCAD8EC), PEARL = ramp(0x5A5E78, 0x878EA8, 0xB4BCCC, 0xDCE4EA, 0xFAFCF8), DUSK = ramp(0x34285C, 0x5E3C80, 0x9A5A9C, 0xDC8CB4);
     private static final int[] NIGHT = ramp(0x100A1E, 0x1F1438, 0x342156, 0x4E3176, 0x764A9A, 0xB684C2), BRASS = ramp(0x3A1E18, 0x6E3E22, 0xA46A30, 0xD49C4A, 0xF6D88C), FLAME = ramp(0x481022, 0x86202C, 0xC4442A, 0xEE8A36);
     private static final int[] BLACK = ramp(0x1C1218, 0x3C2A2A, 0x6E503E, 0xB08A58, 0xF0D8A0), PLATE = ramp(0x0E0A14, 0x1E1622, 0x342632, 0x563E42, 0x8C6850);
 
@@ -352,7 +352,7 @@ abstract class Kin extends Beast {
             int w = Math.round(a.thick + (a.thin - a.thick) * i / (float) (a.necks - 1));
             neck[i] = put(at, 0, -a.link - 1, w, w + 1, a.link + 2, hide(Math.max(1, w / 4)));
             // The fire he swallowed shows at the bottom of its throat.
-            if (a.age == 4 && i < 6) at.box(-1.5, -w / 2.0 - 1.4, -a.link, 3, 2, a.link - 1, (f, x, y, z, u, v, ww2, h) -> pick(u, z, 9) % 3 == 0 ? glow(SPARK, 230) : glow(EMBER, 200));
+            if (a.age == 4 && i < 6) at.box(-1.5, -w / 2.0 - 1.4, -a.link, 3, 2, a.link - 1, (f, x, y, z, u, v, ww2, h) -> f != Paint.DOWN ? 0 : u != 1 && pick(u, z, 9) % 5 < 2 ? 0 : u == 1 && pick(u, z, 9) % 3 > 0 ? glow(SPARK, 225) : glow(EMBER, 190));
             if (a.age == 3) mane(at, w, i);
             crest(at, w * .5, -a.link * .6, i < 2 ? .9 : .8 - (a.age == 4 ? .03 * i : 0));
         }
@@ -415,7 +415,7 @@ abstract class Kin extends Beast {
             b.box(s * (w * .5 + (k < 2 ? 1.1 : .5)) - .5, w * .5 - l + (k < 2 ? 3 : 4), -a.link + (k < 2 ? 0 : 2.4) - 1, 1, l, 4, -20, 0, s * (k < 2 ? 16 : 9), (f, x, y, z, u, v, ww, h) -> {
                 boolean flank = f == Paint.EAST || f == Paint.WEST;
                 if (flank && v > h - 2 - pick(u, i, one) % 4 || !flank && f != Paint.UP && v > h - 5) return 0;
-                return of(LEAF, (v < 2 ? 1 : v < h / 2 ? 2 : 3) + (u % 2 == 0 ? 0 : shade) + (v > h - 5 ? 1 : 0) - (f == Paint.UP ? 1 : 0));
+                return of(LEAF, (v < 3 ? 0 : v < h * 2 / 3 ? 1 : 2) + (u % 2 == 0 ? 0 : shade) + (v > h - 3 ? 1 : 0));
             });
         }
     }
