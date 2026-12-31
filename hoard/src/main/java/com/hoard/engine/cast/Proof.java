@@ -34,12 +34,18 @@ public final class Proof {
     static final class Still {
         final Model m;
         final float[] at, facing;
-        final float shift;
+        final float shift, oz;
 
         /** along: blocks it has gone north, so that the ground slides under it. */
         Still(Pose p, float along) {
+            this(p, along, 0, 0);
+        }
+
+        /** ox, oz: what is to be in the middle of the picture. */
+        Still(Pose p, float along, float ox, float oz) {
             m = p.model;
             shift = along;
+            this.oz = oz;
             int n = m.corners.length / 9;
             at = new float[n * 3];
             facing = new float[n * 3];
@@ -47,7 +53,7 @@ public final class Proof {
             for (int i = 0; i < n; i++) {
                 float[] b = p.at[(int) m.corners[i * 9 + 8]];
                 M4.point(b, m.corners[i * 9], m.corners[i * 9 + 1], m.corners[i * 9 + 2], o);
-                for (int k = 0; k < 3; k++) at[i * 3 + k] = o[k] / m.grain;
+                for (int k = 0; k < 3; k++) at[i * 3 + k] = o[k] / m.grain - (k == 0 ? ox : k == 2 ? oz : 0);
                 float nx = m.corners[i * 9 + 5], ny = m.corners[i * 9 + 6], nz = m.corners[i * 9 + 7];
                 for (int k = 0; k < 3; k++) facing[i * 3 + k] = b[k] * nx + b[4 + k] * ny + b[8 + k] * nz;
             }
@@ -106,7 +112,7 @@ public final class Proof {
                     continue;
                 }
                 float t = -eye[1] / ry, gx = eye[0] + rx * t, gz = eye[2] + rz * t;
-                boolean odd = (Math.floorMod((int) Math.floor(gx * 2), 2) ^ Math.floorMod((int) Math.floor((gz - s.shift) * 2), 2)) == 1;
+                boolean odd = (Math.floorMod((int) Math.floor(gx * 2), 2) ^ Math.floorMod((int) Math.floor((gz - s.shift + s.oz) * 2), 2)) == 1;
                 int base = odd ? mix(ground, 0, .1f) : ground;
                 out[i] = lit(base, 0, 1, 0, shadow(shade, gx, 0, gz, sr, fsu, k) ? 0 : 1);
                 if (t > 26) out[i] = mix(out[i], 0x8A6258, Math.min(1, (t - 26) / 30));
@@ -193,6 +199,17 @@ public final class Proof {
 
     // ----
 
+    /** Its middle, front to back. */
+    private static float middle(Pose p) {
+        float lo = 9, hi = -9;
+        for (int i = 0; i < p.model.corners.length; i += 9) {
+            float z = M4.point(p.at[(int) p.model.corners[i + 8]], p.model.corners[i], p.model.corners[i + 1], p.model.corners[i + 2], new float[3])[2] / p.model.grain;
+            lo = Math.min(lo, z);
+            hi = Math.max(hi, z);
+        }
+        return (lo + hi) / 2;
+    }
+
     private static float height(Pose p) {
         float h = .5f;
         for (int i = 0; i < p.model.corners.length; i += 9) h = Math.max(h, M4.point(p.at[(int) p.model.corners[i + 8]], p.model.corners[i], p.model.corners[i + 1], p.model.corners[i + 2], new float[3])[1] / p.model.grain);
@@ -214,16 +231,17 @@ public final class Proof {
                 m.time = i / 30f;
                 r.pose(p, m);
             }
-            Still calm = new Still(p, 0);
-            float tall = height(p);
+            float mid = middle(p) * .8f, tall = Math.max(height(p), Math.abs(mid) + .8f);
+            Still calm = new Still(p, 0, 0, mid);
             m.alert = 1;
             for (int i = 40; i < 80; i++) {
                 m.time = i / 30f;
                 r.pose(p, m);
             }
-            Still ready = new Still(p, 0);
+            Still ready = new Still(p, 0, 0, mid);
             float[] hd = p.at[r.model().get("head").index];
             float hy = hd[13] / r.model().grain;
+            Still near = new Still(p, 0, hd[12] / r.model().grain, hd[14] / r.model().grain);
             int g = 0x6E6A3E;
             float far = tall * 3.1f + .4f;
             final BufferedImage[] v = new BufferedImage[8];
@@ -235,7 +253,7 @@ public final class Proof {
                     case 3: v[i] = draw(calm, 480, 480, -150, 14, tall * .5f, far, 26, g); break;
                     case 4: v[i] = draw(ready, 480, 480, -28, 10, tall * .47f, far, 26, g); break;
                     case 5: v[i] = draw(ready, 480, 480, 45, 10, tall * .47f, far, 26, g); break;
-                    case 6: v[i] = draw(ready, 480, 480, -30, 8, hy + .1f, tall * 1.35f + .2f, 26, g); break;
+                    case 6: v[i] = draw(near, 480, 480, -32, 6, hy + .15f, tall * 1.25f + .6f, 26, g); break;
                     default: v[i] = draw(ready, 480, 480, -20, 12, 1.1f, 5.5f, 60, g);
                 }
             });
@@ -250,9 +268,9 @@ public final class Proof {
             int frames = a.length > 4 ? Integer.parseInt(a[4]) : 12;
             float from = act != null && a.length > 5 ? Float.parseFloat(a[5]) : 0, to = act != null ? a.length > 6 ? Float.parseFloat(a[6]) : act.end : 0;
             int at = act != null ? 7 : 5;
-            float view = a.length > at ? Float.parseFloat(a[at]) : -50, zoom = a.length > at + 1 ? Float.parseFloat(a[at + 1]) : 1;
+            float view = a.length > at ? Float.parseFloat(a[at]) : -50, zoom = a.length > at + 1 ? Float.parseFloat(a[at + 1]) : 1.35f;
             Pose p = new Pose(r.model());
-            float tall = 0, gone = 0;
+            float tall = 0, gone = 0, mid = 0;
             List<Still> stills = new ArrayList<Still>();
             String kind = a[1];
             if (kind.equals("walk")) to = 2.2f / Math.max(1, what * .8f);
@@ -286,9 +304,12 @@ public final class Proof {
                 }
                 if (kind.equals("dead")) m.dead = time < 0 ? -1 : time;
                 r.pose(p, m);
-                if (time < 0) tall = Math.max(tall, height(p));
+                if (time < 0) {
+                    tall = Math.max(tall, height(p));
+                    mid = middle(p) * .7f;
+                }
                 if (time >= from - 1e-4f && time + 1e-4f >= from + (to - from) * n / Math.max(1, frames - 1)) {
-                    stills.add(new Still(p, gone));
+                    stills.add(new Still(p, gone, 0, mid));
                     n++;
                 }
             }
