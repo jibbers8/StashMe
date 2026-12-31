@@ -235,6 +235,7 @@ public final class Glass {
         n.spellKeys[2] = Controls.name("key.hoard.spell3");
         n.drink = Controls.name("key.hoard.drink");
         n.dragonKey = Controls.name("key.hoard.dragon");
+        n.dragonReady = com.hoard.game.client.Pup.ready();
         for (Iterator<Said> i = SAID.iterator(); i.hasNext(); ) {
             Said s = i.next();
             s.word.age += step;

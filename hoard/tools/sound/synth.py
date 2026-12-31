@@ -31,6 +31,8 @@ def mix(*parts):
         x, g, at = (p + (0,))[:3]
         x = np.asarray(x, float)
         two |= x.ndim == 2
+        if len(x) > 400 and np.abs(x[-1]).max() > .004 * np.abs(x).max():
+            x = fade(x, 0, .003)  # nothing may simply stop: that is a click
         out.append((x * db(g), n(at) if at > 0 else 0))
     y = np.zeros((max(len(x) + a for x, a in out),) + ((2,) if two else ()))
     for x, a in out:
@@ -230,6 +232,13 @@ def thump(f0, f1, sec, drop=.03, hard=1.6, skin=.4):
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(sec, sec * 1.05, .0012)
     y = drive(y, hard)
     return fade(y * (1 - skin * .3) + skin * felt(y, 140, 900, 5) if skin else y, 0, sec * .2)
+
+
+def struck(x, much=7., sec=.045, at=0.):
+    """Lets the blow stand clear of its own body: what comes after the first moment steps back by so many dB. A big sound that is all body is a wall, not a hit."""
+    k = np.maximum(0, np.arange(len(x)) / SR - at)
+    g = db(-much) + (1 - db(-much)) * np.exp(-(k / sec) ** 1.3)
+    return x * (g[:, None] if x.ndim == 2 else g)
 
 
 def felt(x, lo=130, hi=1100, much=9):

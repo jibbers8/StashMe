@@ -466,9 +466,23 @@ GREEN = '16281f 22402e 31573b 456f49 5f895b'
 CREAM = '8b7a68 b09c80 cab795 dfcfad efe3c6'
 cloth('cloth_red', RED); cloth('cloth_blue', BLUE); cloth('cloth_green', GREEN); cloth('cloth_cream', CREAM)
 cloth('awning_red', RED, 'cab795 e6d8b6'); cloth('awning_blue', BLUE, 'cab795 e6d8b6'); cloth('rug', RED, None, True)
-t = Tile('leather', '2a1814 45261c 603727 7b4a33 966044', 3); t.dash(12, -1, (2, 5)); t.dash(6, 1, (2, 4))
-for y in range(0, 16, 5):
-    for x in range(16): t.put(x, y, 1)
+# hides: odd pieces sewn together with big stitches
+t = Tile('leather', '4a372c 6a5040 7d6350 8f7460 9f8570 b09780', 3)
+for x, y, w, h, v in ((0, 0, 9, 7, 3), (9, 0, 7, 10, 2), (0, 7, 9, 9, 4), (9, 10, 7, 6, 3)):
+    t.rect(x, y, w, h, v)
+    for i in range(w): t.put(x + i, y, 1 if (x + i) % 4 else 5)
+    for j in range(1, h): t.put(x, y + j, 1 if (y + j) % 4 else 5)
+for _ in range(16):    # blotches, as on a cow, not lines, as on a board
+    x, y = t.r.randrange(16), t.r.randrange(16); d = t.r.choice([-1, 1])
+    for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        if 1 < t.get(x + i, y + j) < 5: t.add(x + i, y + j, d, 2)
+t.save()
+t = Tile('skull', '2a2228 6b5d58 9a8877 bba98f d3c5a8 e6dcc2', 4)
+t.dash(9, -1, (1, 3), 2)
+# the same face to every side, in the middle eight, where Form.POT shows it
+t.rect(4, 6, 8, 10, 4); t.rect(4, 6, 8, 1, 5)
+t.rect(5, 9, 2, 3, 0); t.rect(9, 9, 2, 3, 0); t.put(7, 12, 1); t.put(8, 12, 1)
+for x in range(4, 12): t.put(x, 13, 2); t.put(x, 14, 0 if x % 2 else 5); t.put(x, 15, 1)
 t.save()
 
 # A banner is three tiles, top, middle and end: a lit candle on red, which is what is left of the king's arms
@@ -529,7 +543,7 @@ for _ in range(15):
     x, y, l, v, h = t.r.randrange(16), t.r.randrange(16), t.r.randint(4, 8), t.r.choice([3, 4, 5]), t.r.random() < .5
     for i in range(l): t.put(x + (i if h else 0), y + (0 if h else i), v); t.put(x + (i if h else 1), y + (1 if h else i), v - 2)
 t.save()
-t = Tile('blossom', '8a4a68 b86e8c d892a8 efb6c2 fbd8d8 fff2ea', 2)
+t = Tile('blossom', 'a8586c c97e8e e2a0a6 f3bfbd fcdcd4 fff3ea', 2)
 for _ in range(24):
     x, y, v = t.r.randrange(16), t.r.randrange(16), t.r.choice([3, 3, 4, 4, 5])
     for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)): t.put(x + i, y + j, v if i + j < 2 else v - 1)

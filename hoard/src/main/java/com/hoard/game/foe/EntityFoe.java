@@ -124,6 +124,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(kind.health);
         setHealth(kind.health);
         poise = kind.poise;
+        if (kind.way == Foe.Way.DRAGON && !worldObj.isRemote) mind = Lairs.mind(this);
         return this;
     }
 
@@ -303,6 +304,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double wx = b.way == null ? b.from == null ? 0 : posX - b.from.posX : b.way.xCoord, wz = b.way == null ? b.from == null ? 1 : posZ - b.from.posZ : b.way.zCoord, l = Math.max(1e-4, Math.sqrt(wx * wx + wz * wz));
         wx /= l;
         wz /= l;
+        mind.struck(b);
         double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
@@ -379,15 +381,18 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Knocked back from its own blow, by a parry. */
     void recoil(boolean perfect, EntityPlayer from) {
         double dx = posX - from.posX, dz = posZ - from.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), v = (perfect ? 8 : 5) / (1 + kind.weight * .4);
-        drop();
-        poise -= kind.poise * (perfect ? .6f : .33f);
+        boolean dragon = kind.way == Foe.Way.DRAGON;
+        if (!dragon || perfect) drop();
+        // Turning one of her blows aside is a thing to be proud of, but there is a great deal more of her behind it.
+        poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
         poiseWait = 60;
         blows++;
         blowHard = perfect ? 1 : .7f;
         blowYaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - rotationYaw);
         legs.shove(dx / l * v, dz / l * v);
-        flinch = perfect ? 26 : 15;
+        flinch = dragon ? 0 : perfect ? 26 : 15;
         open = perfect ? 25 : 0;
+        if (dragon && perfect && poise > 0) begin("reel");
         if (poise <= 0) {
             if (from instanceof EntityPlayerMP) by = (EntityPlayerMP) from;
             shatter();
@@ -430,6 +435,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     void sound(String what, float pitch) {
+        if (kind.way == Foe.Way.DRAGON) {
+            // They are not chatty. Nobody that size cries out at every scratch.
+            if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
+            quiet = ticksExisted + 45;
+        }
         Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
     }
 
@@ -506,7 +516,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
         if (p.posY > posY + height + .5 || p.posY + p.height < posY - .6) return false;
-        double a = Math.abs(MathHelper.wrapAngleTo180_float(yawTo(p.posX, p.posZ) - rotationYaw));
+        double a = Math.abs(MathHelper.wrapAngleTo180_float(yawTo(p.posX, p.posZ) - rotationYaw - mind.toward(move)));
         // Close to, a body is a wide thing to swing at.
         double more = Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)));
         if (a > act.wide / 2 + more) return false;
@@ -525,12 +535,15 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     Blow blow(Foe.Move m, float much) {
-        Blow b = new Blow(this, m.harm * much, m.poise, m.shove);
+        int hard = com.hoard.game.Hardness.now();
+        Blow b = new Blow(this, m.harm * much * (hard == 0 ? .6f : hard == 1 ? 1 : 1.35f), m.poise, m.shove);
         b.unstoppable = m.red;
         b.heavy = m.harm >= 25;
         b.by = kind.id + " " + m.act;
         return b;
     }
+
+    private int quiet;
 
     float yawTo(double x, double z) {
         return (float) Math.toDegrees(Math.atan2(-(x - posX), z - posZ));
@@ -563,7 +576,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (dying >= 0) {
             dying += .05f;
             legs.stop();
-            legs.tick();
+            if (kind.way != Foe.Way.DRAGON) legs.tick();
             mind.dying();
             return;
         }
@@ -591,7 +604,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (open > 0) open--;
         if (act != null) act();
         mind.tick();
-        if (isDead) return;
+        if (isDead || kind.way == Foe.Way.DRAGON) return;
         legs.tick();
     }
 

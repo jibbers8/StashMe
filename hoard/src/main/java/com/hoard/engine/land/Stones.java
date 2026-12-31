@@ -38,7 +38,7 @@ final class Stones {
         int over = 0;
         for (int k = 0; k < 8; k++) over = Math.max(over, t.top(x + (int) (Math.cos(k * .7854) * 9), z + (int) (Math.sin(k * .7854) * 9)) - top);
         // The first sight of the vale is kept open
-        if (x > 640 && x < 700 && z > 420 && z < 486) return;
+        if (x > 640 && x < 700 && z > 420 && z < 486 || Sites.blocks(x, z, 3)) return;
         double many = over > 9 ? .8 : field > .6 ? .3 : .035;
         if (kind == Terrain.SALLOWS) many *= .3;
         if (kind == Terrain.WESTERING) many *= 1.5;
@@ -109,18 +109,26 @@ final class Stones {
     private static final int[][] STACKS = {{62, 388, 99, 6}, {48, 404, 84, 4}, {74, 372, 79, 4}, {52, 470, 93, 7}, {40, 486, 76, 3}, {66, 640, 96, 7}, {50, 660, 82, 4}, {84, 690, 88, 5}, {96, 730, 77, 4}, {36, 590, 73, 3}, {104, 300, 85, 5}, {30, 430, 70, 3}, {130, 780, 80, 5}};
 
     private void stacks() {
-        for (int[] s : STACKS) {
-            int m = s[3] + 5;
+        for (int n = 0; n < STACKS.length; n++) {
+            int[] s = STACKS[n];
+            int m = s[3] * 2 + 4, high = s[2] - 62;
+            double turn = n * 1.7, lean = .6 + .5 * Noise.at(n, 554, 0);
             for (int z = s[1] - m; z <= s[1] + m; z++)
                 for (int x = s[0] - m; x <= s[0] + m; x++) {
                     if (x < x0 || z < z0 || x > x1 || z > z1 || x < 0 || z < 0) continue;
-                    double a = Math.atan2(z - s[1], x - s[0]), d = Noise.far(x - s[0], z - s[1]) + (Noise.value(x / 3.2, z / 3.2, 551) - .5) * 3.4;
-                    for (int y = 40; y <= s[2]; y++) {
-                        // Undercut at the water, broad above it, and broken into columns
-                        double f = (y - 62) / (double) (s[2] - 62), r = s[3] * (y < 62 ? 1.25 : f < .1 ? .74 + f * 2 : f < .75 ? 1 - .1 * f : 1.6 - .95 * f) + 1.1 * (Noise.value(x / 2.5, y / 9.0 + a, z / 2.5, 552) - .5);
-                        if (d > r) continue;
-                        if (y > 62 && c.v.cell(x, y - 1, z) == 0 && f > .12) continue;
-                        c.v.set(x, y, z, y > s[2] - 1 - 3 * Noise.at(x, 553, z) && c.v.cell(x, y, z) == 0 ? Vox.ALP : Vox.BASALT);
+                    // Longer one way than the other, and cut into columns two or three across, each broken off at its own height
+                    double dx = x - s[0], dz = z - s[1], u = dx * Math.cos(turn) + dz * Math.sin(turn), w = (dz * Math.cos(turn) - dx * Math.sin(turn)) * 1.5;
+                    double d = (Noise.far(u, w) + (Noise.value(x / 4.0, z / 4.0, 551) - .5) * 5) / s[3];
+                    float column = Noise.at((x + z / 3) / 2, 552 + n, (z + x / 4) / 3), broad = Noise.value(x / 5.0, z / 5.0, 555);
+                    // A crown to one side, a shoulder round it, and rubble at the foot
+                    double off = Noise.far(u - s[3] * .25, w), top = off < s[3] * .55 * lean + 1 ? 1 - .1 * column : d < .95 ? .62 * lean + .22 * column : d < 1.35 ? .22 * broad + .16 * column : d < 1.8 ? -.05 - .2 * d + .3 * broad : -1;
+                    int y1 = (int) Math.round(62 + high * top);
+                    if (top <= -1 || y1 < 50) continue;
+                    // The sea has gone right through the broadest
+                    int arch = s[3] >= 7 && Math.abs(u + s[3] * .55) < 2.6 ? 62 + (int) (9 - (u + s[3] * .55) * (u + s[3] * .55) * .9) : 0;
+                    for (int y = 40; y <= y1; y++) {
+                        if (y > 60 && y < arch) continue;
+                        c.v.set(x, y, z, y == y1 && y1 > 66 && column > .4 && top > .5 ? Vox.ALP : Vox.BASALT);
                     }
                 }
         }

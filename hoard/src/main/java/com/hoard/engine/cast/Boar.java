@@ -21,10 +21,10 @@ public final class Boar extends Beast {
         stretch = 9;
         crouch = 1;
         stalk = 10;
-        int[] brown = Coat.ramp(0x5E4030, .85), black = Coat.ramp(0x32282A, .8), snout = Coat.ramp(0x9A6A58, .8);
+        int[] brown = Coat.ramp(0x7E5640, .85), black = Coat.ramp(0x4C3C42, .8), snout = Coat.ramp(0x9A6A58, .8);
         Coat hide = Coat.fur(brown), dark = Coat.fur(black), leg = hide.bottom(3, dark);
         Model.Bone hip = model.root("hip", 0, 9.5, 5);
-        hip.box(-4, -3, -4, 8, 8, 8, hide.top(2, dark)).box(-4.5, -3.5, -9, 9, 9, 6, hide.top(2, dark).bottom(2, Coat.fur(Coat.ramp(0x7A5A44, .8))));
+        hip.box(-4, -3, -4, 8, 8, 8, hide.top(2, dark)).box(-4.5, -3.5, -9, 9, 9, 6, hide.top(2, dark).bottom(2, Coat.fur(Coat.ramp(0x967056, .8))));
         Model.Bone chest = hip.bone("chest", 0, 1.5, -5.5);
         chest.box(-5.5, -5.5, -9, 11, 11, 10, hide.top(4, dark)).box(-4.5, 5.5, -8, 9, 2, 8, dark);
         chest.cut(-1, 6.5, -9, 2, dark.shade(1), "    . .     ", "  . .... .  ", " .......... ", "............");

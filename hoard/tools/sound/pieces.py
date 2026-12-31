@@ -47,7 +47,7 @@ def title():
 def vale():
     """Walking weather. A whistle, a lute, somebody's old viola; it knows the tune and is in no hurry about it."""
     A = 'A4 | D5:1.5 E5:.5 D5 C5 | A4:1.5 G4:.5 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:3 A4 |'
-    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5~ E5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
+    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
     B = 'C5 | F5:2 E5 D5 | C5:2 A4 C5 | Bb4:1.5 C5:.5 D5 Bb4 | C5:3 C5 | F5:2 E5 D5 | C5:1.5 D5:.5 C5 A4 | G4:1.5 A4:.5 Bb4 G4 | A4:3 A4 |'
     LOW = 'F4 | F4:2 A4:2 | F4:2 C4:2 | E4:2 C4:2 | r:2 E4:2 | D4:2 F4:2 | F4:2 C4:2 | D4:2 Bb3:2 | A3:3 r |'
     a, b = 'Dm F C Am Bb F Gm Asus ', 'F F/A Bb C F F/A Gm Am '
@@ -106,7 +106,6 @@ def wood():
     a = 'Am Fx Em Em/D F Am/C C/E Esus '
     g = 'Am:2 Em:2 Am:2 F E5 '
     p = Piece('wood', [(0, 68), (12, 68), (13, 76), (20, 76), (21, 66), (33, 66), (36, 54)], 4, 36, level=-21)
-    p.pick()
     cs = chords('Am F Am Fx ' + a + g + a + 'F Am/C F Esus Am C/G Fx Esus')
     leaf = chords('Am F Am F ' + a), chords(a + 'F Am/C F Esus Am C/G F Esus')
     p.part('harp', picked(leaf[0], 4, '6 5 4 3 5 4 3 2', .5, 45, vel=(.8, .8)), -1, -.3, .35, 64)
@@ -116,13 +115,13 @@ def wood():
     p.part('viola', seq(M, at=80, bar=4), 1, .1, .3, 72)
     p.part('clarinet', seq('r:4 | r:2 A4:2 | G4:4 | G4:2 F#4:2 | F4:4 | E4:4 | E4:3 D4 | B3:4 |', at=80, bar=4), -5, .4, .45, 60)
     p.part('reed', seq('A4:2 C5 A4 | E4:4 | A4:2 G4 F4 | E4:4 | r:4 | r:3 E4 | A4:2 G4 E4 | B3:4 |', at=112, bar=4), -1, .15, .4, 64)
-    p.part('slow', pads(cs, 4, (52, 57, 60, 64)), -8, 0, .8, 56, [(0, .5), (4, .8), (12, .5), (13, .15), (19, .15), (20, .8), (28, 1), (36, .4)], wide=.8)
+    p.part('slow', pads(cs, 4, (52, 57, 60, 64)), -8, 0, .8, 56, [(0, .5), (4, .8), (12, .55), (13, .4), (19, .4), (20, .8), (28, 1), (36, .4)], wide=.8)
     p.part('bassviol', basses(cs, 4, '4', 36), -5, .3, .5, 58, [(0, 0), (3.9, 0), (4, .9), (12, .6), (12.1, 0), (19.9, 0), (20, 1), (36, .6)])
     # goblins, behind something
-    p.part('pizz', seq("A2 r C3 r | r B2 r A2 | G2 r B2 r | r E3 r:2 | A2 r C3 r | r D#3 r E3 | F3 r C3 r | r E3 r:2 |", at=48, bar=4), 2, -.35, .3, 78)
+    p.part('pizz', seq("A2 r C3 r | r B2 r A2 | G2 r B2 r | r E3 r:2 | A2 r C3 r | r D#3 r E3 | F3 r C3 r | r E3 r:2 |", at=48, bar=4), -2, -.35, .4, 72)
     p.part('bassoon', seq("r:4 | r:2.5 E3:.5' F3:.5' E3:.5' | r:4 | r:2 B3:.5' A3:.5' G3:.5' F#3:.5' | r:4 | r:2 D#4:.5' E4:.5' C4' | r:4 | r:4 |", at=48, bar=4), -2, .35, .4, 74)
     p.part('clarinet', seq("r:4 | r:4 | r:3 G4:.25' F#4:.25' G4:.5' | r:4 | r:4 | r:4 | r A4:.5' G#4:.5' A4' r | r:4 |", at=48, bar=4), -4, .5, .5, 70)
-    p.drums({'S': 'stick', 'L': 'log'}, 'l.....s. ..s...ls', -14, -.2, .45, bars=8, at=12)
+    p.drums({'S': 'stick', 'L': 'log'}, 'l.....s. ..s...ls', -17, -.2, .45, bars=8, at=12)
     p.part('celesta', seq('E6:.5 D6:.5 C6:.5 A5:.5 r:2 | r:4 | r:2 C6:.5 B5:.5 G5:.5 E5:.5 | r:4 |', at=0, bar=4), -12, .5, .7, 50)
     return p
 

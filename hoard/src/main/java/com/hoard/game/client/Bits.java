@@ -50,6 +50,23 @@ final class Bits {
         ALL.add(new Bits(a, way, hit, made, lies));
     }
 
+    /** Only this bone of it, and whatever hangs from that. The rest of it goes on as before. */
+    static void off(Stage.Actor a, String bone, double[] way, String made, float lies) {
+        com.hoard.engine.model.Pose p = new com.hoard.engine.model.Pose(a.pose.model);
+        Model.Bone root = a.pose.model.get(bone);
+        for (int i = 0; i < p.at.length; i++) {
+            Model.Bone b = a.pose.model.bones.get(i);
+            while (b != null && b != root) b = b.parent;
+            if (b == null) java.util.Arrays.fill(p.at[i], 0);
+            else System.arraycopy(a.pose.at[i], 0, p.at[i], 0, 16);
+        }
+        Stage.Actor o = new Stage.Actor(p).at(a.x, a.y, a.z, a.yaw);
+        o.scale = a.scale;
+        o.pitch = a.pitch;
+        o.roll = a.roll;
+        burst(o, way, null, made, lies);
+    }
+
     static void clear() {
         ALL.clear();
     }

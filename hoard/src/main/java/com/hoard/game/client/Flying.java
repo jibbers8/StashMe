@@ -70,6 +70,8 @@ final class Flying {
         RINGS.clear();
         FIRES.clear();
         COINS.clear();
+        Rising.clear();
+        WATER.clear();
         purse = 0;
     }
 
@@ -82,6 +84,10 @@ final class Flying {
     private static Model model(String kind) {
         Model m = MODELS.get(kind);
         if (m != null) return m;
+        if (kind.equals("tree")) {
+            MODELS.put(kind, m = com.hoard.engine.cast.wyrm.Hawthorn.uprooted());
+            return m;
+        }
         m = new Model(kind, 16);
         Model.Bone r = m.root("all", 0, 0, 0);
         if (kind.endsWith("arrow")) {
@@ -102,10 +108,6 @@ final class Flying {
         } else if (kind.equals("slag")) {
             Paint hot = (f, x, y, z, u, v, w, h) -> Math.floorMod(x * 5 + y * 3 + z * 7, 5) < 2 ? 0xE0FFB040 : Math.floorMod(x + y * 2 + z, 3) == 0 ? 0xC0E85018 : 0xFF3A2620;
             r.box(-4, -4, -4, 8, 8, 8, hot).box(-3, -5, -3, 6, 10, 6, hot);
-        } else if (kind.equals("tree")) {
-            Paint bark = (f, x, y, z, u, v, w, h) -> f == Paint.NORTH || f == Paint.SOUTH ? pick(x * x + y * y >> 2, 0xB88A58, 0x9C7040) : pick(z / 2 + x * 3, 0x5C4634, 0x4C382A, 0x6C5440),
-                    leaf = (f, x, y, z, u, v, w, h) -> Math.floorMod(x * 7 + y * 5 + z * 3, 4) == 0 ? 0 : pick(x + y * 3 + z, 0xC8662A, 0xA84C20, 0xD88838);
-            r.box(-4, -4, -26, 8, 8, 44, bark).box(-10, -9, 14, 20, 18, 14, leaf).box(-7, -13, 18, 15, 24, 9, leaf).box(-6, 0, -30, 5, 5, 6, bark).box(2, -5, -31, 4, 4, 7, bark);
         } else if (kind.equals("coin")) {
             Paint gold = (f, x, y, z, u, v, w, h) -> 0xD0000000 | pick(x * 3 + y * 5 + z, 0xFFD65A, 0xF0B838, 0xFFE68A) & 0xFFFFFF;
             r.box(-1, -1.5, -.5, 2, 3, 1, gold).box(-1.5, -1, -.5, 3, 2, 1, gold);
@@ -114,7 +116,7 @@ final class Flying {
         return m;
     }
 
-    private static Stage.Actor actor(String kind) {
+    static Stage.Actor actor(String kind) {
         return new Stage.Actor(new Pose(model(kind)).settle());
     }
 
@@ -126,7 +128,8 @@ final class Flying {
             public void got(NBTTagCompound t) {
                 String what = t.getString("what");
                 double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
-                if (what.equals("ring")) ring(x, y, z, t.getFloat("far"));
+                if (what.equals("erupt")) Rising.come(t.getString("kind"), x, y, z, t.getFloat("for"), t.getFloat("far"));
+                else if (what.equals("ring")) ring(x, y, z, t.getFloat("far"));
                 else if (what.equals("fire")) fire(x, y, z, t.getFloat("far"), t.getFloat("for"));
                 else ended(SHOTS.remove(t.getInteger("id")), what, t.getString("kind"), x, y, z, t.getFloat("vx"), t.getFloat("vy"), t.getFloat("vz"));
             }
@@ -150,6 +153,15 @@ final class Flying {
         burst(x, y, z, 26, 4, 5, .09, .12, Dust.ground(x, y, z));
     }
 
+    private static final List<Stage.Ring> WATER = new ArrayList<Stage.Ring>();
+    private static float now;
+
+    /** A ring on the water, going outwards. */
+    static void water(double x, double z, float hard) {
+        if (WATER.size() > 14) WATER.remove(0);
+        WATER.add(new Stage.Ring(x, z, now, hard));
+    }
+
     private static void fire(double x, double y, double z, float wide, float seconds) {
         Fire f = new Fire();
         f.x = x;
@@ -162,7 +174,7 @@ final class Flying {
     }
 
     /** Solid crumbs thrown up and out. */
-    private static void burst(double x, double y, double z, int many, double out, double up, double size, double more, int... colours) {
+    static void burst(double x, double y, double z, int many, double out, double up, double size, double more, int... colours) {
         for (int i = 0; i < many; i++) {
             double a = Dust.R.nextDouble() * 6.283, v = out * (.3 + Dust.R.nextDouble() * .9);
             Dust.chip(x + Math.cos(a) * .3, y + .25, z + Math.sin(a) * .3, Math.cos(a) * v, up * (.4 + Dust.R.nextDouble()), Math.sin(a) * v, size + Dust.R.nextDouble() * more, pick(i, colours) & 0xFFFFFF, 0, 1.4);
@@ -264,6 +276,10 @@ final class Flying {
         }
         for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next(), dt)) i.remove();
         for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(s, w, i.next(), dt)) i.remove();
+        Rising.set(s, dt);
+        now = s.time;
+        for (Iterator<Stage.Ring> i = WATER.iterator(); i.hasNext(); ) if (s.time - i.next().began > 4) i.remove();
+        s.rings.addAll(WATER);
         coins(s, w, dt);
     }
 

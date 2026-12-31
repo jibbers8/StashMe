@@ -11,12 +11,14 @@ Volume 1 is already as loud as the thing should be beside its fellows (a footste
 **Spells** `spell.lance|rime|chain|upthrust|hook|ward|starfall|double`, `.hit` for lance, hook, ward (something stopped by it), starfall (each star), double (he pops), and `spell.ward.burst`
 **Foes** `.alert|attack|hurt|die|idle|step` for `goblin ogre wolf boar bones drowned wight imp armour troll gilded`, and `goblin.laugh|flee`, `wolf.howl`, `wight.wail`, `foe.glint` (cannot be parried), `foe.call`, `drum.beat|stop`, `pot.throw|break`
 **Dragons** `.inhale|roar|breath|wing|step|hurt|die|land` for `hawthorn dirge kiln vesper`; `inhale` (.6 to .9 s, ends with the mouth opening) goes before a roar or a breath, those two begin at once, breath is about 2.5 s; `die` is one sound cut to the whole death
+**Hawthorn's hollow** `jaws` (a dragon's teeth meeting on nothing), `tree.creak` (.6 s, wood about to go), `tree.fall` (a bough or a trunk comes down or is torn out), `thorn.stir` (.7 s, something under the earth), `thorn.rise`, `spring` (3 s: everything opening at once, birds at the end of it)
 **Ours** `pup.chirp|purr|spark|growl|roar|fetch|sleep`
-**Menus** `ui.hover|click|open|close|coin|take|equip|page|quest|quest.done|deny|buy`, `coin.spill` **World** `door`, `chest`, `hearth`, `stones`, `beacon`
+**Menus** `ui.hover|click|open|close|coin|take|equip|page|quest|quest.done|deny|buy`, `coin.spill` **World** `door`, `chest`, `hearth`, `stones`, `beacon`, `anvil`, `bird` (the first morning)
+**Talk** `talk.low|high|ghost|goblin`, one syllable under every third letter
 
 `Noises.near` is for our own hands and menus (two channels, no place), `Noises.at` for everything out there.
 
-**Music and air** look after themselves by where we are (`region ...` in Places). What the game has to say: `Music.fight(0..1)` while something is after us, `Music.boss("hawthorn")` and `null` after, `Music.only("freed"|"dawn"|"dead")`,
-`Music.duck(seconds, how low)` for a held breath, `Music.region(name)` only to overrule the map.
-Loops `air.vale|town|wood|marsh|mountain|coast|cave|cathedral`, `fire`, `river`, `fall`; music `music.title|vale|town|wood|marsh|mountain|coast|fight|dragon.hawthorn|dragon.dirge|dragon.kiln|dragon.vesper|freed|dawn|dead`.
-How each is made, and how to make it again: `tools/sound`.
+**Music and air** look after themselves by where we are (`region ...` in Places) and by who is after us (foes that know we are there). What the game has to say: `Music.boss("hawthorn")` and `null` after, `Music.only("freed"|"dawn"|"dead"|"title")` (the first three
+end by themselves, `null` cuts them short), `Music.spring(true)` once Hawthorn is free, `Music.fight(0..1)` when there is danger that is not a foe, `Music.duck(seconds, how low)` for a held breath (parries, breaks and reckonings do it themselves), `Music.region(name)` only to overrule the map.
+Loops `air.vale|town|wood|marsh|mountain|coast|cave|cathedral` with `life.<region>|spring` now and then over them, `fire` (wherever there are embers), `river` (wherever water has somewhere lower to go), `fall`; music `music.title|vale|town|wood|marsh|mountain|coast|fight|fight.high|dragon.hawthorn|dragon.dirge|dragon.kiln|dragon.vesper|freed|dawn|dead`.
+How each is made, and how to make it again: `tools/sound` (`python3 make.py [names]`, `python3 pieces.py [names]`, `python3 tuning.py` if the soundfont changes).

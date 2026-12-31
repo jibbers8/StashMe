@@ -180,7 +180,7 @@ public final class Renderer {
     }
 
     private float far;
-    private boolean fine;
+    private boolean fine, under;
     private static final float CLOSE = .15f, DISTANT = 7000;
 
     /** Gets everything that depends on the settings ready. What the card turns out not to be able to do is left out from then on. */
@@ -241,6 +241,9 @@ public final class Renderer {
         ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
         ground.draws = ground.quads = waters.draws = waters.quads = clouds.draws = clouds.quads = 0;
         air.set(s, fine);
+        int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
+        under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
+        if (under) air.drown(fine);
         shine.frame();
         lamps(s);
 
@@ -294,11 +297,11 @@ public final class Renderer {
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
         float wide = (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, high = (float) Math.tan(Math.toRadians(s.fov) / 2);
-        light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", s.stars).set("uSunSize", SUN * s.sun);
+        light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", under ? 0 : s.stars).set("uSunSize", SUN * s.sun);
         Picture.sheet();
-        above(s, look, both, seen);
+        if (!under) above(s, look, both, seen);
         water(s, look);
-        if (fine && picture.mist != null) mist(s, look, wide, high);
+        if (fine && picture.mist != null && !under) mist(s, look, wide, high);
 
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         GL11.glEnable(GL11.GL_BLEND);

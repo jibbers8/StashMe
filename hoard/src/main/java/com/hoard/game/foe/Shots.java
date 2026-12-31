@@ -65,6 +65,14 @@ public final class Shots {
         final List<Entity> had = new ArrayList<Entity>();
     }
 
+    /** Something on its way up out of the ground, or down out of a tree, at a place that has been marked beforehand. */
+    private static final class Rise {
+        double x, y, z, wide;
+        int left;
+        EntityFoe from;
+        Blow blow;
+    }
+
     private static final class Fire {
         double x, y, z, wide;
         int left, all;
@@ -77,6 +85,7 @@ public final class Shots {
     private static final List<Shot> ALL = new ArrayList<Shot>();
     private static final List<Ring> RINGS = new ArrayList<Ring>();
     private static final List<Fire> FIRES = new ArrayList<Fire>();
+    private static final List<Rise> RISES = new ArrayList<Rise>();
     /** For everybody who plays: where they were, and how fast they are going. */
     private static final Map<Integer, double[]> MOVING = new HashMap<Integer, double[]>();
 
@@ -87,6 +96,7 @@ public final class Shots {
         ALL.clear();
         RINGS.clear();
         FIRES.clear();
+        RISES.clear();
         MOVING.clear();
     }
 
@@ -175,6 +185,40 @@ public final class Shots {
         Wire.toAll((WorldServer) from.worldObj, "shot", t);
     }
 
+    /**
+     * Something comes up here, or down here, once this many seconds are over. Until then the ground says so.
+     *
+     * @param kind "thorn", "bough", "vent" or "spout"
+     */
+    static void erupt(EntityFoe from, String kind, double x, double y, double z, double wait, double wide, Blow b) {
+        Rise r = new Rise();
+        r.x = x;
+        r.y = y;
+        r.z = z;
+        r.wide = wide;
+        r.left = (int) Math.round(wait * 20);
+        r.from = from;
+        r.blow = b;
+        b.unstoppable = true;
+        RISES.add(r);
+        NBTTagCompound t = event("erupt", kind, x, y, z);
+        t.setFloat("far", (float) wide);
+        t.setFloat("for", (float) wait);
+        Wire.toAll((WorldServer) from.worldObj, "shot", t);
+    }
+
+    private static boolean rise(WorldServer w, Rise r) {
+        if (--r.left > 0) return true;
+        for (EntityPlayer p : w.playerEntities) {
+            double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
+            if (!(p instanceof EntityPlayerMP) || d > r.wide || p.posY < r.y - 1.5 || p.posY > r.y + 3) continue;
+            r.blow.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
+            r.blow.at = new Vec3(p.posX, p.posY + .6, p.posZ);
+            Combat.strike((EntityPlayerMP) p, r.blow);
+        }
+        return false;
+    }
+
     /** Leaves the ground burning. */
     static void fire(EntityFoe from, double x, double y, double z, double wide, double seconds, float harm) {
         Fire f = new Fire();
@@ -218,6 +262,7 @@ public final class Shots {
         for (Iterator<Shot> i = ALL.iterator(); i.hasNext(); ) if (!fly(w, i.next())) i.remove();
         for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next())) i.remove();
         for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(w, i.next())) i.remove();
+        for (Iterator<Rise> i = RISES.iterator(); i.hasNext(); ) if (!rise(w, i.next())) i.remove();
     }
 
     private static boolean spread(WorldServer w, Ring r) {
@@ -276,6 +321,7 @@ public final class Shots {
             s.y += s.vy / 20 / steps;
             s.z += s.vz / 20 / steps;
             if (s.y < 1 || Ways.solid(w, s.x, s.y, s.z)) return end(w, s, "land");
+            if (!s.ours && Combat.warded(w, s.x, s.y, s.z)) return end(w, s, "gone");
             if (s.ours) {
                 for (EntityFoe f : Foes.all()) {
                     if (f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
