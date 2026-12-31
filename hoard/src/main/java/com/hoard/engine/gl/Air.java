@@ -97,6 +97,8 @@ final class Air {
             skyColour[c] *= here[6 + c];
             tintDark[c] = here[9 + c];
             tintLight[c] = here[12 + c];
+            // Every flame low and blue.
+            glowColour[c] += ((c == 0 ? .1f : c == 1 ? .2f : .55f) - glowColour[c]) * s.hush;
         }
         haze = (rich ? .0008f : .0009f) * here[15];
         thin = 1 / 160f;
