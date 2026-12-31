@@ -76,12 +76,13 @@ float ahead(float z) { return uClip.x * uClip.y / (uClip.y - z * (uClip.y - uCli
 uniform mat4 uSee;
 vec4 seen(vec3 from, vec3 way) {
     vec4 a = uSee * vec4(from, 1.0), b = uSee * vec4(way, 0.0), p;
-    float t = .12, was = 0.0, hit = 0.0;
-    vec2 at = vec2(0.0);
+    float t = .12, was = 0.0, hit = 0.0, sure = 1.0;
+    vec2 at = vec2(.5);
     for (int i = 0; i < 20; i++) {
         p = a + b * t;
-        if (p.w < .05 || max(abs(p.x), abs(p.y)) > p.w) break;
+        if (p.w < .05) return vec4(0.0);
         at = p.xy / p.w * .5 + .5;
+        if (max(abs(p.x), abs(p.y)) > p.w) { hit = -1.0; break; }
         float over = p.w - ahead(texture2D(uDeep, at).r);
         if (over > .03 && over < (t - was) * 1.3 + .4) { hit = 1.0; break; }
         was = t;
@@ -95,16 +96,24 @@ vec4 seen(vec3 from, vec3 way) {
             at = p.xy / p.w * .5 + .5;
             if (p.w > ahead(texture2D(uDeep, at).r) + .02) hi = m; else lo = m;
         }
+    } else if (hit < 0.0) {
+        // Out of the picture. What stands at its left and right border goes on beyond it, as far as anybody can tell.
+        vec4 q = a + b * was;
+        vec2 in1 = q.xy / q.w * .5 + .5, d = at - in1, k = (step(vec2(0.0), d) - in1) / (d + sign(d) * 1e-5 + step(abs(d), vec2(0.0)) * 1e-5);
+        at = clamp(in1 + d * clamp(min(k.x > 0.0 ? k.x : 1.0, k.y > 0.0 ? k.y : 1.0), 0.0, 1.0), .003, .997);
+        sure = .85 * (1.0 - smoothstep(.1, .3, -normalize(from).y));
     } else {
-        // Nothing in the way: the sky, with its clouds, if that part of it is in the picture.
+        // Nothing in the way: the sky with its clouds, or what is too far off to be met.
         if (b.w <= .01) return vec4(0.0);
         at = b.xy / b.w * .5 + .5;
-        if (min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0 || texture2D(uDeep, at).r < .9999) return vec4(0.0);
+        if (min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0) { at = clamp(at, .003, .997); sure = .85 * (1.0 - smoothstep(.1, .3, -normalize(from).y)); }
     }
     vec3 c = texture2D(uBehind, at).rgb;
     c /= max(1.0 - max(c.r, max(c.g, c.b)), .004);
-    vec2 e = min(at, 1.0 - at);
-    return vec4(min(c, vec3(6.0)), smoothstep(0.0, .07, min(e.x, e.y * 1.4)));
+    // Towards the sides, and the steeper one looks down, the plain colour of the sky comes in, so that nothing is ever cut off.
+    float side = min(at.x, 1.0 - at.x), down = -normalize(from).y;
+    sure *= 1.0 - smoothstep(.8, .985, at.y);
+    return vec4(min(c, vec3(6.0)), sure * mix(.8, 1.0, smoothstep(0.0, .16, side)) * (1.0 - .8 * smoothstep(.35, .8, down)));
 }
 
 #ifdef MIRROR
@@ -227,6 +236,9 @@ void main() {
     glance = mix(glance, max(glance, .88), uOther);
     vec3 c = mix(below, in1, glance * smoothstep(-.02, .12, thick));
     c += lamps(vAt, vec3(0, 1, 0)) * .02;
+    // Water climbs a little up whatever stands in it, and that lip holds the light: a line round every post.
+    float lip = smoothstep(.085, .05, thick * max(-dir.y, .2) / .35) * smoothstep(-.02, .015, thick) * smoothstep(40.0, 14.0, dist);
+    c = mix(c, heaven(vec3(0.0, 1.0, 0.0)) * .55 + in1 * .35 + c * .4, lip * (.3 + .35 * marsh));
 
     // Foam: where it breaks on the shore, and where it runs hard.
     float cells = mix(hash(floor(w.xz * 8.0)), .5, smoothstep(.06, .16, px)), tall1 = thick * max(-dir.y, .12);
