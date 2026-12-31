@@ -276,7 +276,8 @@ public final class Pup implements Eyes.Prop {
         boolean key = Keys.down(Keys.DRAGON) && !Hold.on() && !Fight.I.fallen();
         if (key) keyHeld += dt;
         if (way == Way.RIDDEN) {
-            if (key && !keyWas) Ride.I.off(false);
+            // Asked for more than once in our hurry, it does not throw us off again at once.
+            if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
             if (age > 2 && prey == null) call(p);
             else if (age < 3 || prey != null) asked(p);
@@ -320,7 +321,10 @@ public final class Pup implements Eyes.Prop {
         return f.glimpse.now() == null || f.glimpse.now().dying >= 0 ? 0 : f.glimpse.now().alert;
     }
 
+    private float upAt = -9;
+
     private void up(EntityPlayerSP p) {
+        upAt = Feel.now();
         calling = false;
         way = Way.RIDDEN;
         motion.act = null;

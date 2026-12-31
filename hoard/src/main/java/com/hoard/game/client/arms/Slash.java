@@ -16,6 +16,9 @@ public final class Slash {
     /** Half as many of them across as there can be. */
     private static final int ACROSS = 96, UP = 56, MANY = 64;
 
+    /** How well it rings, from 0 to 3. */
+    public int ring;
+
     private final byte[] cells = new byte[(ACROSS * 2 + 1) * (UP * 2 + 1)];
     private final Hand hand = new Hand();
     private final float[] was = new float[2], along = new float[MANY + 1], xs = new float[MANY + 1], ys = new float[MANY + 1];
@@ -104,7 +107,7 @@ public final class Slash {
         // Once the blade has stopped the rest runs after it.
         if (t > end) tail = Math.max(tail, Math.min(1, (t - end) / lag));
         if (lead - tail < .04f) return;
-        float most = (great ? .46f : whip ? .09f : small ? .17f : burns ? .17f + .05f * flame : .30f) * (last ? 1.3f : 1) * Math.min(1, chord / .8f);
+        float most = (great ? .46f : whip ? .09f : small ? .17f : burns ? .17f + .05f * flame : .30f) * (last ? 1.3f : 1) * (1 + .12f * ring) * Math.min(1, chord / .8f);
         java.util.Arrays.fill(cells, (byte) 0);
         int n = (int) Math.max(24, chord * 2.4f / CELL * AWAY);
         for (int i = 0; i <= n; i++) {
@@ -128,7 +131,9 @@ public final class Slash {
                 if (cells[o] < band) cells[o] = (byte) band;
             }
         }
-        paint(s, air(w), wide, burns ? 1.5f : w.is("floe") ? 1.1f : great ? .72f : .8f, last ? 1 : .88f);
+        int[] air = air(w);
+        if (ring > 1) air = new int[]{0xFFFFFF, ring > 2 ? 0xFFE9B0 : air[1], air[1]};
+        paint(s, air, wide, (burns ? 1.5f : w.is("floe") ? 1.1f : great ? .72f : .8f) * (1 + .4f * ring), last || ring > 0 ? 1 : .88f);
     }
 
     /** How far along it is, by how much of the straight way there it has done. */

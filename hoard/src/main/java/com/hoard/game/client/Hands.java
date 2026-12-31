@@ -216,6 +216,7 @@ public final class Hands {
             s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], (c >> 16 & 255) * k, (c >> 8 & 255) * k, (c & 255) * k, 6));
         }
         if (f.move != null && swing != null && cuts(w, f.move)) {
+            slash.ring = f.ring;
             for (int i = 0; i < 2; i++) slash.draw(s, w, f.move, swing, i, f.t, (float) wide(s), arms.flame);
             if (f.stuck <= 0) scatter(s, w, f.move, f.t);
         }
