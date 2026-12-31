@@ -230,13 +230,18 @@ public final class Fighter {
         vigour();
     }
 
-    /** Sits down at a hearth: whole again, flasks filled, and this is where we wake next time. */
-    public void rest(double x, double y, double z, float yaw) {
+    /** This is where we wake next time. */
+    public void camp(double x, double y, double z, float yaw) {
         NBTTagCompound t = Hero.of(p).page("fight");
         t.setDouble("x", x);
         t.setDouble("y", y);
         t.setDouble("z", z);
         t.setFloat("yaw", yaw);
+    }
+
+    /** Sits down at a hearth: whole again, flasks filled, and this is where we wake next time. */
+    public void rest(double x, double y, double z, float yaw) {
+        camp(x, y, z, yaw);
         restore();
     }
 

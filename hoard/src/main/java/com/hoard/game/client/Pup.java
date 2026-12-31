@@ -499,7 +499,7 @@ public final class Pup implements Eyes.Prop {
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
         // Just where it can be seen if it leans forward, and it does.
-        double side = .47, on = .16 + lean, up = -.36;
+        double side = .58, on = .01 + lean, up = -.47;
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
