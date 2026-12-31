@@ -10,6 +10,9 @@ import com.hoard.engine.model.Pose;
  * which. Faces are read from a pace away, so the eyes shut, the brows go up and down and the chin moves.
  */
 public class Person extends Human {
+    /** A line on the end of a rod, the rod, and how far the rod bows before the line begins. */
+    int line = -1, rodR = -1;
+    float slack;
     static final int PALE = 0xDDA883, FAIR = 0xCF9670, TAN = 0xB57C54, BROWN = 0xA06C4A, DARK_SKIN = 0x80543A;
     protected Coat skin;
     protected int[] flesh;
@@ -273,6 +276,8 @@ public class Person extends Human {
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
+        // Whatever a rod does, its line hangs down.
+        if (line >= 0) p.set[line * 9] = slack + .05f * wave(m.time * .33) - s.aim[handR * 8 + 4] - p.set[rodR * 9];
         if (stowed < 0) return;
         boolean out = s.dial(tool) > .4f;
         for (int i = 6; i < 9; i++) p.set[(out ? stowed : taken) * 9 + i] = .001f;
