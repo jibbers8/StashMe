@@ -58,6 +58,8 @@ abstract class Wyrm extends Mind {
     int idle;
     /** To its right, blocks a second. */
     double across;
+    /** How fast it really goes sideways: it leans into it and out of it again. */
+    private double aside;
     /** Seconds until it gives up on somebody who only stands outside and shoots. */
     private int outside;
 
@@ -170,7 +172,7 @@ abstract class Wyrm extends Mind {
         me.mood = Motion.SLEEP;
         crowded = springs = 0;
         buffets = false;
-        across = 0;
+        across = aside = 0;
         Shots.clear();
     }
 
@@ -323,6 +325,7 @@ abstract class Wyrm extends Mind {
         since++;
         if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
         eyes();
+        me.mayTurn = act > 0 ? hemmed() : 99;
         if (act == 0) {
             me.mood = Motion.SLEEP;
             EntityPlayer p = nearest();
@@ -384,7 +387,7 @@ abstract class Wyrm extends Mind {
             springs--;
             me.turn(me.yawTo(target.posX, target.posZ), 220);
             wants = springs > 2 ? -15 : -3;
-            going = Math.min(going, wants * .8);
+            going = Math.min(going, wants * (springs > 7 ? .4 : .8));
             across = 0;
             go();
             if (springs == 0) Foes.noise(me.worldObj, me.kind.voice + ".land", me.posX, me.posY, me.posZ, 1.4f, 1);
@@ -395,7 +398,7 @@ abstract class Wyrm extends Mind {
         cleared--;
         crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
         // And nobody gets to stand with his face in its side for longer than a breath or two, whatever it did last.
-        pressed = Math.min(from("chest", target), Math.min(from("belly", target), from("haunches", target))) < 1.5 ? pressed + 1 : Math.max(0, pressed - 2);
+        pressed = Math.min(from("chest", target), Math.min(from("belly", target), from("haunches", target))) < 2.1 ? pressed + 1 : Math.max(0, pressed - 2);
         if ((crowded > 3 && cleared <= 0 || pressed > 30) && getsClear()) {
             crowded = pressed = 0;
             cleared = 60;
@@ -441,13 +444,29 @@ abstract class Wyrm extends Mind {
             me.sound("alert", 1.1f);
             return true;
         }
-        if (!room) return false;
+        if (!room || behind()) return false;
         springs = 9;
         Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .7f);
         return true;
     }
 
     private boolean buffets;
+
+    /** Anybody against any of it, not only the one it is after: how fast it may turn for them, in degrees a tick. */
+    private float hemmed() {
+        double most = 99;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ));
+            if (d < 16 && Math.abs(p.posY - me.posY) < 6 && fair(p) && from("", p) < 1.7) most = Math.min(most, Math.max(1.1, 14 / Math.max(3, d)));
+        }
+        return (float) most;
+    }
+
+    /** Somebody is where it would come down if it sprang back. It has a tail for those. */
+    private boolean behind() {
+        for (EntityPlayer p : me.worldObj.playerEntities) if (Legs.sq(p.posX - me.posX, p.posZ - me.posZ) < 260 && fair(p) && Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw)) > 100) return true;
+        return false;
+    }
 
     /** Wind, and nothing worse: whoever is in front of it or under it is carried back to where it can see them. */
     private void buffet() {
@@ -521,7 +540,7 @@ abstract class Wyrm extends Mind {
         double a = Math.toRadians(me.rotationYaw), dx = p.posX - me.posX, dz = p.posZ - me.posZ, x = -dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) - dz * Math.cos(a);
         for (int i = 0; i < names.length; i++) {
             float[] b = all[i];
-            if ((names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches")) && x > b[0] - 1.3 && x < b[3] + 1.3 && z > b[2] - 1.3 && z < b[5] + 1.3) return true;
+            if ((names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches")) && x > b[0] - 1.25 && x < b[3] + 1.25 && z > b[2] - 1.25 && z < b[5] + 1.25) return true;
         }
         return false;
     }
@@ -677,10 +696,15 @@ abstract class Wyrm extends Mind {
     void go() {
         going += MathHelper.clamp_double(wants - going, -1.4, .9);
         blocked = false;
-        if (Math.abs(across) > .05) {
-            double a = Math.toRadians(me.rotationYaw), nx = me.posX - Math.cos(a) * across / 20, nz = me.posZ - Math.sin(a) * across / 20, s = Math.signum(across) * 2.4;
+        aside += MathHelper.clamp_double(across - aside, -.35, .35);
+        if (Math.abs(aside) > .05) {
+            double a = Math.toRadians(me.rotationYaw), nx = me.posX - Math.cos(a) * aside / 20, nz = me.posZ - Math.sin(a) * aside / 20, s = Math.signum(aside) * 2.4;
             if (floor.wide(nx - Math.cos(a) * s, nz - Math.sin(a) * s) && floor.open(nx, nz)) me.setPosition(nx, me.posY, nz);
-            else circling = -circling;
+            else {
+                // Only if it still wants that way: what is left of the last step must not turn it round a second time.
+                if (across * aside > 0) circling = -circling;
+                aside = 0;
+            }
         }
         if (Math.abs(going) > .05) {
             double a = Math.toRadians(me.rotationYaw), dx = -Math.sin(a) * going / 20, dz = Math.cos(a) * going / 20, ahead = Math.signum(going) * (Math.abs(going) > 7 ? 3.6 : 2.4);
@@ -707,6 +731,7 @@ abstract class Wyrm extends Mind {
 
     /** Down onto the ground it is standing on, as four feet would have it. */
     void settle() {
+        me.coast();
         double a = Math.toRadians(me.rotationYaw), fx = -Math.sin(a) * 2, fz = Math.cos(a) * 2;
         if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
         double y = (floor.high(me.posX, me.posZ) * 2 + floor.high(me.posX + fx, me.posZ + fz) + floor.high(me.posX - fx, me.posZ - fz)) / 4;
