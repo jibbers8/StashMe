@@ -2,7 +2,10 @@
 #include shade.glsl
 uniform sampler2DArray uTiles;
 uniform vec3 uSpring, uEye;
+uniform sampler2D uCountry;
+uniform float uTurned, uFires;
 uniform float uThere, uTime;
+uniform float uUnder;
 uniform vec2 uThin; // plants and leaf cards are gone at this distance, and begin to go at that
 varying vec3 vAt, vStill;
 varying vec2 vTile;
@@ -19,7 +22,10 @@ void main() {
     float s = scatter(gl_FragCoord.xy);
     if (uThere > 0.0 ? s >= uThere : s < 1.0 + uThere) discard;
 #endif
-    float layer = length(vStill.xz - uSpring.xy) < uSpring.z ? vLayer.y : vLayer.x;
+    vec3 ground = vStill + uEye;
+    vec2 patch1 = floor((ground.xz - vFacing.xz * .5) / 2.0);
+    bool spring = length(vStill.xz - uSpring.xy) < uSpring.z || uTurned > .001 && fract(sin(dot(patch1, vec2(12.9898, 78.233))) * 43758.5453) < uTurned * 1.01;
+    float layer = spring ? vLayer.y : vLayer.x;
     if (vLayer.z > .5) layer += floor(mod(uTime * 6.0, floor(vLayer.z + .5) + 1.0));
     vec4 c = texture2DArray(uTiles, vec3(vTile, floor(layer + .5)));
     float alpha = 1.0;
@@ -28,8 +34,12 @@ void main() {
     if (vKind > .5 && vKind < 2.5) {
         // Small things sink into what they stand on, or shrink into their crown, before the piece they are in gives way to a coarser one.
         float left = clamp((uThin.x - d) / (uThin.x - uThin.y), 0.0, 1.0);
-        vec2 q = floor(vTile * 16.0) + .5 - 8.0;
-        if (vKind > 1.5 ? dot(q, q) > 78.0 * left - 6.0 * fract(q.x * .37 + q.y * .71 + layer * .3) : vTile.y < 1.0 - left) discard;
+        if (vKind > 1.5) {
+            // Two pixels in five of the outer skin are there, in twos and threes rather than singly.
+            vec2 q = floor(vTile * 16.0) + dot(floor(ground - vFacing * .3), vec3(3.0, 7.0, 13.0));
+            float h = fract(sin(dot(floor(q / 2.0), vec2(12.9898, 78.233))) * 43758.5453) * .7 + fract(sin(dot(q, vec2(39.346, 11.135))) * 43758.5453) * .3;
+            if (h > .42 * left) discard;
+        } else if (vTile.y < 1.0 - left) discard;
     }
 #if defined(SAMPLES) && !defined(DEPTH)
     // How much of the pixel it covers, so that its edges are smoothed like any other.
@@ -40,7 +50,9 @@ void main() {
 #endif
 #endif
 #ifndef DEPTH
-    vec3 tint = paint(c.rgb), n = vFacing, light;
+    // Nothing burns in the cold north until it may.
+    float burn = mix(uFires, 1.0, smoothstep(.1, .4, texture2D(uCountry, ground.xz / 1024.0).a));
+    vec3 lampLight = vGlow * burn, tint = paint(c.rgb), n = vFacing, light;
     bool loose = dot(n, n) < .1;
     // Plants have no side of their own: they are lit from above and from where the sun is.
     n = loose ? normalize(vec3(0.0, .7, 0.0) + uSun) : normalize(n);
@@ -52,27 +64,30 @@ void main() {
     float sun = shade(spot + n * .06 + uSun * .05, vLight.x), sky = vLight.y * vLight.z;
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
-    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + vGlow * uGlowColour * (.45 + .55 * vLight.z) + lamps(spot, n) + .008;
+    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * vLight.z) + lamps(spot, n) + .008;
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
         sun = mix(sun, vLight.x, .35);
         vec3 dir = normalize(vAt);
         float behind = max(0.0, dot(dir, uSun));
-        light += uSunColour * sun * (loose ? .5 : .16 + .66 * max(facing, 0.0));
-        light += uSunColour * sun * tint * (.7 * max(0.0, -facing) + 1.5 * behind * behind * behind);
+        light += uSunColour * sun * (loose ? .3 : .1 + .7 * max(facing, 0.0));
+        light += uSunColour * sun * tint * ((loose ? .55 : .8 * max(0.0, -facing) + .25) + .8 * behind * behind * behind);
     } else if (vKind > .5) {
         float behind = max(0.0, dot(normalize(vAt), uSun));
         light += uSunColour * sun * (.42 + tint * 1.2 * behind * behind * behind);
     } else light += uSunColour * sun * max(facing, 0.0);
 #else
-    light = lit(n, vLight.x, vLight.y * vLight.z, vGlow) + lamps(vAt, n);
+    light = lit(n, vLight.x, vLight.y * vLight.z, lampLight) + lamps(vAt, n);
 #endif
     vec3 col = tint * light;
-    if (vLight.w > 0.0) {
+    if (vLight.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
-        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, vLight.w * 1.4);
+        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, vLight.w * 1.4) * burn;
         col = mix(col, tint * (1.5 + 3.0 * vLight.w), own);
     }
+#ifdef MIRROR
+    if (vAt.y < uUnder) discard;
+#endif
     gl_FragColor = vec4(squeeze(through(col, vAt)), alpha);
 #endif
 }

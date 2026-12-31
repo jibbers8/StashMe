@@ -23,7 +23,7 @@ void main() {
         c /= 8.0;
     } else c = look(vAt);
 #ifdef RICH
-    c += texture2D(uGlow, vAt).rgb * uBloom;
+    c += texture2D(uGlow, vAt).rgb * uBloom * .22;
     // Bright things roll off to a warm white, dark ones keep their depth. Some of it goes by brightness alone, so that strong colours stay themselves.
     float b = max(c.r, max(c.g, c.b)) + 1e-4;
     vec3 each = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), whole = c / b * (b * (2.51 * b + .03) / (b * (2.43 * b + .59) + .14));

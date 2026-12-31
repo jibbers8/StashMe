@@ -31,7 +31,7 @@ public final class Studio {
         Stage s = new Stage();
         s.width = w;
         s.height = h;
-        s.far = 64;
+        s.quality.far = 64;
         s.x = Double.parseDouble(System.getProperty("x", "700"));
         s.y = Double.parseDouble(System.getProperty("y", "110"));
         s.z = Double.parseDouble(System.getProperty("z", "470"));
@@ -39,11 +39,7 @@ public final class Studio {
         String weapon = a[2], armour = a[3];
         Family f = com.hoard.rpg.Weapons.of(weapon).family;
         r.draw(s);
-        r.ground.follow(s.x, s.z, 64, 1000);
-        while (r.ground.waiting() > 0) {
-            Thread.sleep(5);
-            r.ground.follow(s.x, s.z, 64, 1000);
-        }
+        while (!r.ready(s)) Thread.sleep(5);
         Rig rig = new Rig();
         for (int m = 4; m < a.length - 1; m++) {
             File out = new File(a[1], a[m]);

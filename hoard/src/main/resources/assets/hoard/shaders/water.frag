@@ -90,7 +90,7 @@ void main() {
     vec3 behind = texture2D(uBehind, bent).rgb;
     behind = behind / max(1.0 - max(behind.r, max(behind.g, behind.b)), .004);
     float sun = shade(vec3(p.x - uEye.x, vAt.y, p.y - uEye.z) + vec3(0, .06, 0), land.b);
-    float marsh = land.a;
+    float marsh = max(0.0, land.a * 2.0 - 1.0);
     vec3 murk = mix(vec3(.62, .3, .24), vec3(1.1, .85, .95), marsh), body = mix(vec3(.012, .04, .042), vec3(.02, .022, .012), marsh) * (uSkyColour * 2.2 + uSunColour * sun * .16);
     vec3 below = mix(body, behind, exp(-thick * murk));
 
@@ -109,8 +109,9 @@ void main() {
         float tall = spread * .22 + .001;
         vec4 m = vec4(0.0);
         for (int i = -2; i <= 2; i++) m += texture2D(uMirror, at + vec2(0.0, tall * float(i))) * (i == 0 ? .3 : abs(float(i)) < 1.5 ? .22 : .13);
-        vec3 c = m.rgb / max(1.0 - max(m.r, max(m.g, m.b)), .004);
-        in1 = mix(in1, c, same);
+        vec3 c = m.rgb / max(m.a, .01);
+        c /= max(1.0 - max(c.r, max(c.g, c.b)), .004);
+        in1 = mix(in1, c, m.a * same);
         open1 = 1.0 - m.a * same;
     }
     // The sun itself, broken up by the waves: each pixel of water that leans the right way holds a piece of it.

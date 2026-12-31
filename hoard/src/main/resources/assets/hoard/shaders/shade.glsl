@@ -1,8 +1,8 @@
 // Whether the sun gets here. Needs land.vert's or body.vert's vAt.
 #ifdef SHADOW
-uniform sampler2DShadow uNear, uWide, uMoving;
+uniform sampler2DShadow uNear, uMiddle, uMoving;
 uniform mat4 uShadeNear, uShadeWide, uShadeMoving;
-uniform vec4 uShades; // how far each reaches: near, wide, moving; and how wide one texel of the near one is
+uniform vec4 uShades; // near and wide: how much further each reaches than it is used; 0 if there is none. Then whether there is one of what moves
 
 float tap(sampler2DShadow m, vec3 p, float t) {
     return (shadow2D(m, p + vec3(-t, -t * .4, 0)).r + shadow2D(m, p + vec3(t * .4, -t, 0)).r + shadow2D(m, p + vec3(t, t * .4, 0)).r + shadow2D(m, p + vec3(-t * .4, t, 0)).r) * .25;
@@ -11,14 +11,17 @@ float tap(sampler2DShadow m, vec3 p, float t) {
 // at: the place, already nudged off its surface. baked: what the land itself remembers, for where the pictures end.
 float shade(vec3 at, float baked) {
     vec3 n = (uShadeNear * vec4(at, 1.0)).xyz;
-    float edge = max(abs(n.x - .5), abs(n.y - .5)) * 2.0, far = smoothstep(.86, .98, edge), s = 0.0;
+    // Each gives way to the next at a fixed distance from us, not from its own middle, which jumps when it is made again.
+    vec2 o = abs((uShadeNear * vec4(at, 0.0)).xy) * 2.0;
+    float edge = max(o.x, o.y) * uShades.x, far = smoothstep(.86, .98, edge), s = 0.0;
     if (far < 1.0) s = tap(uNear, vec3(n.xy, n.z - .00012), .9 / 2048.0) * (1.0 - far);
     if (far > 0.0) {
         float w = baked;
         if (uShades.y > 0.0) {
             vec3 q = (uShadeWide * vec4(at, 1.0)).xyz;
-            float out1 = smoothstep(.85, .98, max(abs(q.x - .5), abs(q.y - .5)) * 2.0);
-            w = out1 < 1.0 ? mix(tap(uWide, vec3(q.xy, q.z - .0005), .9 / 2048.0), baked, out1) : baked;
+            o = abs((uShadeWide * vec4(at, 0.0)).xy) * 2.0;
+            float out1 = smoothstep(.8, .98, max(o.x, o.y) * uShades.y);
+            w = out1 < 1.0 ? mix(tap(uMiddle, vec3(q.xy, q.z - .0005), .9 / 2048.0), baked, out1) : baked;
         }
         s += w * far;
     }

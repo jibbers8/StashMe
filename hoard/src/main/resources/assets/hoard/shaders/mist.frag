@@ -31,7 +31,7 @@ void main() {
         vec3 p = dir * t, w = p + uEye;
         vec4 land = texture2D(uCountry, w.xz / 1024.0);
         float over = w.y - land.g * 255.0;
-        float thick = land.r * .035 * exp(-max(over, 0.0) / (3.0 + 7.0 * land.r)) * (.35 + 1.3 * lump(w)) + .0011;
+        float thick = land.r * .024 * exp(-max(over, 0.0) / (3.0 + 7.0 * land.r)) * (.35 + 1.3 * lump(w)) + .0005;
         thick *= uMist;
         float step1 = t - was, lost = 1.0 - exp(-thick * step1);
         was = t;

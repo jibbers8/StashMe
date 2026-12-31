@@ -9,7 +9,7 @@ vec3 heaven(vec3 dir) {
     vec3 c = mix(low, uZenith, 1.0 - exp(-up * (3.2 + 2.6 * west)));
 #ifdef RICH
     float near = max(dot(dir, uSunSeen), 0.0);
-    c += uSunGlow * (.22 * pow(near, 6.0) + .5 * pow(near, 48.0));
+    c += uSunGlow * (.16 * pow(near, 6.0) + .34 * pow(near, 40.0));
 #endif
     return c;
 }

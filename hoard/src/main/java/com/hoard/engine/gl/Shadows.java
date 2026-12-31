@@ -60,6 +60,11 @@ final class Shadows {
         if (wide != null) wide.target.close();
     }
 
+    void again() {
+        near.made = false;
+        if (wide != null) wide.made = false;
+    }
+
     private void aim(float[] to) {
         if (to[0] == sun[0] && to[1] == sun[1] && to[2] == sun[2]) return;
         System.arraycopy(to, 0, sun, 0, 3);
@@ -137,7 +142,7 @@ final class Shadows {
         give(s, near, "uShadeNear", x, y, z);
         give(s, moving, "uShadeMoving", x, y, z);
         if (wide != null) give(s, wide, "uShadeWide", x, y, z);
-        return s.sampler("uNear", 4).sampler("uWide", 5).sampler("uMoving", 6).set("uShades", near.reach, wide == null ? 0 : wide.reach, moving.made ? moving.reach : 0, near.reach * 2 / near.size);
+        return s.sampler("uNear", 4).sampler("uMiddle", 5).sampler("uMoving", 6).set("uShades", near.reach / (near.reach - near.slack), wide == null ? 0 : wide.reach / (wide.reach - wide.slack), moving.made ? 1 : 0, 0);
     }
 
     void bind() {
