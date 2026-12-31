@@ -67,6 +67,11 @@ public final class Passing {
         return Fight.sheathed();
     }
 
+    /** Whatever lives here lies down flat, for so long. */
+    public static void hide(double seconds) {
+        Life.hide((float) seconds);
+    }
+
     public static void gust() {
         Air.gust();
     }
