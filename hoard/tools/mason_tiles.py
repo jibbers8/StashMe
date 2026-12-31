@@ -191,7 +191,7 @@ t = Tile('rune', '2d2f38 44464c 5a5a5a 706e67 878373 9d9880 4b86a8 8fd6e6 dffcff
 t.art(4, 1, ['   7   ', '  787  ', ' 7 8 7 ', '7  8  7', '   8   ', ' 77877 ', '   8   ', '7  8  7', ' 7 8 7 ', '  787  ', '   7   ', '   7   ', '  7 7  ']); t.save()
 
 # ---- brick, plaster
-t = Tile('brick', '45302f 6b3a33 83473a 9a5843 ad6b4e c08260', 1)
+t = Tile('brick', '403538 5f433e 745047 8a6153 9f7562 b58d76', 1)
 for j in range(4):
     for i in range(2): t.stones([(i * 8 + (4 if j % 2 else 0), j * 4, 7, 3)], 3, 1, 0)
 for x in range(16):
@@ -222,20 +222,21 @@ plaster('sage', '56604f 727c66 838d74 929b81 a2aa90 b3b99f')
 
 # ---- wood
 OAK = '33221f 4c3329 664633 7f5a3e 966e4a ae855a c49c6e'
-OLD = '2f2d33 47434a 5d5757 736b66 8a8178 a1978a b6ac9c'
-DARK = '1f1618 32221f 442f27 573d30 6b4d3a 805f47 957257'
+OLD = '34353e 4c4d55 5f6066 717174 838280 97958f aba79d'
+DARK = '1e1a1f 2f2829 403735 514541 63554d 776658 8c7967'
 
 
-def grain(name, p, base=3, joints=((3, 5), (7, 12), (11, 2), (15, 9)), marks=12):
-    """Boards lying flat, four to a tile, each with its own end joint."""
+def grain(name, p, base=3, joints=((3, 5), (11, 12)), marks=14):
+    """Boards lying flat, four to a tile. Few of them end within it, and the gaps are only a little darker than the wood, or it looks like brick."""
     t = Tile(name, p, base)
+    tones = [base + d for d in t.r.choice([(0, 1, 0, -1), (0, -1, 1, 0), (1, 0, -1, 0)])]
     for j in range(4):
-        t.rect(0, j * 4, 16, 4, base + t.r.choice([-1, 0, 0, 1]))
-        for x in range(16): t.put(x, j * 4 + 3, 1 if t.r.random() < .85 else 0); t.add(x, j * 4, 1 if t.r.random() < .7 else 0)
-    t.dash(marks, -1, (2, 6), 1); t.dash(marks // 2, 1, (2, 5), 1)
+        t.rect(0, j * 4, 16, 4, tones[j])
+        t.dash(3, -1, (4, 9), 1, (0, j * 4, 16, 3)); t.dash(2, 1, (3, 7), 1, (0, j * 4, 16, 3))
+        for x in range(16): t.put(x, j * 4 + 3, max(0, tones[j] - 2) if t.r.random() < .8 else tones[j] - 1)
     for y, x in joints:
-        for k in range(3): t.put(x, y - 1 - k, 1)
-        t.put(x + 1, y - 2, 1 if y % 2 else 2); t.put(x - 2, y - 2, 1)
+        for k in range(3): t.put(x, y - 1 - k, tones[y // 4] - 1)
+        t.put(x + 1, y - 2, max(0, tones[y // 4] - 2)); t.put(x - 1, y - 2, max(0, tones[y // 4] - 2))
     return t
 
 
@@ -292,7 +293,7 @@ SLATE = '1f2230 2f3444 3e4557 4e5668 5f687a 737c8c 8a929e'
 tiled('slates', SLATE, 4, 4); tiled('slates_b', SLATE, 4, 4); tiled('slates_moss', SLATE, 4, 4, moss=4)
 SHIN = '2b2526 423834 574a41 6d5d4e 83715d 99866d ad9a80'
 tiled('shake', SHIN, 4, 8); tiled('shake_b', SHIN, 4, 8)
-STRAW = '4b3823 6e5430 8c6e3b a68647 bf9f57 d5b96e e6d18e'
+STRAW = '423a33 5e5446 766a55 8c7f64 a19475 b7ab88 cbc09c'
 for n, m in (('thatch', 0), ('thatch_moss', 5)):
     t = Tile(n, STRAW, 3)
     for x in range(16):
@@ -573,6 +574,21 @@ for y in range(16):
         elif d < 2.2: t.put(x, y, 4 if d < 1.2 else 2)
         elif d < 6 and (abs(x - 7.5) < 1 or abs(y - 7.5) < 1 or abs(abs(x - 7.5) - abs(y - 7.5)) < .6): t.put(x, y, 4)
 t.save()
+
+# ---- signs over doors: a board in a frame, and what is sold
+def sign(name, rows, colours):
+    t = grain(name, DARK); at = len(t.p); t.p = t.p + pal(colours)
+    for i in range(16):
+        for a, b in ((i, 0), (i, 15), (0, i), (15, i)): t.put(a, b, 5 if a == 0 or b == 0 else 1)
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != ' ': t.put(2 + i, 2 + j, at + int(ch))
+    t.save()
+
+
+sign('sign_inn', ['  3     3   ', '  4     4   ', '  3     3   ', '  1     1   ', '  2     2   ', '  22    2   ', '  2     22  ', '  2     2   ', ' 222    2   ', '55555  555  ', ' 555  55555 ', '            '], '8a7050 cfc09a f0e4c0 e88a2c ffe28a b8862e')
+sign('sign_smith', ['            ', '     222    ', '     111    ', '      3     ', ' 2222222222 ', '  111111111 ', '    1111    ', '     11     ', '     11     ', '   222222   ', '   111111   ', '            '], '16161c 484a53 979aa0 8a5a34')
+sign('sign_wax', ['     4      ', '    343     ', '     3      ', '     1      ', '    2221    ', '    2221    ', '    2221    ', '    2221    ', ' 5  2221  5 ', ' 55555555555', '   555555   ', '            '], '8a7050 cfc09a f0e4c0 e88a2c ffe28a b8862e')
 
 if __name__ == '__main__' and len(sys.argv) > 1:
     n, k = 14, 5
