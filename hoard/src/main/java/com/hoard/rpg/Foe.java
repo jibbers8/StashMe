@@ -241,6 +241,8 @@ public final class Foe {
         f.does("swipe", 26, 34, 9).at(0, 2.6).often(3, 0).lunge(1).track(110).steady(60).then("club", .35);
         f.does("club", 38, 50, 8).at(0, 3.4).often(2, 4).lunge(1.6).track(120).steady(90);
         f.does("stomp", 22, 40, 10).at(0, 3).often(1.4, 9).track(60).steady(120).red().ring(6.5);
+        // The same club at a run, for whoever thinks that six blocks off is far enough.
+        f.does("pound", 34, 50, 10).at(4, 8).often(3, 5).lunge(6).track(150).steady(120).ring(3);
         f.does("grab", 34, 60, 4).at(0, 2.4).often(1, 12).lunge(1.8).track(160).steady(60).red();
         f = add("wolf", "Rust Wolf", Way.PACK, 38, 30, 1).body(.9, 1.1, "wolf", "flesh").pace(1.8, 7.4, 480, 5.5).worth(0, 5).fear(.35);
         f.does("bite", 13, 12, 2).at(0, 1.3).often(3, 0).lunge(1.2);

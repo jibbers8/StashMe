@@ -144,7 +144,7 @@ class Mind {
      */
     boolean slips(Blow b, double wx, double wz) {
         if (b.heavy || b.reckoning || b.unstoppable || nimble > 0 || at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH || me.band == null || me.acting() || me.isBroken() || me.flinching() || !me.onGround) return false;
-        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.6f, .04f + .09f * me.band.hammering)) return false;
+        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > (b.from != null && b.from.getDistanceSqToEntity(me) > 30 ? .45f : Math.min(.6f, .04f + .09f * me.band.hammering))) return false;
         nimble = 40;
         double side = r.nextBoolean() ? 6 : -6;
         me.legs.shove(wx * 8 - wz * side, wz * 8 + wx * side);
@@ -179,12 +179,16 @@ class Mind {
 
     /** Before a blow here is counted: what this part of it is worth. */
     void struck(Blow b) {
+        // Shot at from over there: there is only one thing to be done about that, and it is not to stroll.
+        if (b.from != null && b.from.getDistanceSqToEntity(me) > 30) shotAt = 90;
         // Hit, and still on its feet: it hits back now, and does not wait to be asked.
         if (at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH && me.kind.way != Foe.Way.DUEL) return;
         answers = 26;
         if (!b.heavy) backing = 0;
     }
 
+    /** For so many ticks it remembers being shot at, and runs. */
+    private int shotAt;
     /** For so many ticks it may strike whether or not it is its turn. */
     private int answers;
 
@@ -473,6 +477,7 @@ class Mind {
     void tick() {
         since++;
         if (nimble > 0) nimble--;
+        if (shotAt > 0) shotAt--;
         if (riposte > 0 && --riposte == 0 && at == At.FIGHT && target != null && !me.acting() && !me.isBroken() && !me.flinching() && has("leap") && gap() < 6) {
             backing = 0;
             me.begin(me.kind.move("leap"));
@@ -865,7 +870,7 @@ class Mind {
     }
 
     private double pace() {
-        return (mad ? 1.18 : 1) * (me.band != null && me.band.drummed() ? 1.12 : 1) * me.slow();
+        return (shotAt > 0 && target != null && gap() > 4 ? me.kind.way == Foe.Way.BRUTE ? 1.75 : 1.3 : mad ? 1.18 : 1) * (me.band != null && me.band.drummed() ? 1.12 : 1) * me.slow();
     }
 
     /** Stands about in a ring with the others, never quite still, until it is its turn. */
