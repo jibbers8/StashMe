@@ -195,7 +195,8 @@ final class Asides extends Home {
     private void boughs(Home p, int y) {
         double[][] all = {{.2, 23, 12, .5}, {1.15, 29, 11, .45}, {2.35, 21, 9, .1}, {4.0, 22, 9, .15}, {4.95, 27, 12, .5}, {5.7, 32, 10, .7}, {.75, 34, 8, .75}};
         for (int i = 0; i < all.length; i++) {
-            double a = all[i][0], u = Math.cos(a) * 4, w = Math.sin(a) * 4, h = all[i][1], rise = all[i][3], n = all[i][2];
+            // from the thick of the trunk, and not from inside the hollow, where people are going up the stairs
+            double a = all[i][0], u = Math.cos(a) * 5.9, w = Math.sin(a) * 5.9, h = all[i][1], rise = all[i][3], n = all[i][2];
             for (int s = 0; s < n * 1.4; s++) {
                 double thick = 1.75 - s / (n * 1.4) * 1.1;
                 p.lump(u, y + h, w, thick, thick, thick, Mix.of(Vox.OAK_BARK));

@@ -17,3 +17,22 @@ Gathered from the agents' last reports. At the lock each goes into the job that 
 
 ## Light (LIGHT)
 - Land after a jump, and the curtain with the HUD hidden: mended, not seen in the game. Water in Saint Orrin's nave: seen in the viewer only. Kiln's new lamps not seen in the game.
+
+## Story (WORD)
+- Proved in the game: leaving during the hatching and during the ending, then loading. (Vesper's fall itself was a command.)
+- Hawthorn: beaten once by the average bot (134 s, 221 health lost, all three flasks; BRAIN). More bouts running. Camera in or against her 33% of the time (aim under 20%). Dirge, Kiln and Vesper: no real win yet.
+
+## Co-op (asked for 31 Dec 22:45 UTC; docs/COOP.md)
+At the final lock the reading and changing jobs must take it in: one reader per package looks for every place that assumes one player (statics, first player found, pages that belong to the world, time, pauses, scenes, client classes a server would load), with patches; the changing jobs make their own files hold for four. Whatever the PAIR branch has working is merged first, and only if the lone game's tests stay green.
+
+## Foes (BRAIN)
+- Bows and staves: no foe began a blow in 47 bouts (STEEL). Ogres now leap at whoever shoots, foes who are shot at run; not tried in the game.
+- First camp, novice: 0 deaths of 10 at 841dcbd, too tame; mended since (they notice sooner, cuts reach), not measured.
+
+## Seen by the lead, tour of ffcd202 (Rich, quality 0)
+- Drowned village: the water reads as dry sand (LIGHT at it). The great forge is a black sheet (LIGHT at it).
+- The giant's gorge (t_giant): murky and cluttered; thin plates of snow seem to hang in the air; the frozen fall reads as a block figure, not as ice.
+- The crypt: the stair fills the picture as a dark wall, only the candles at its foot read.
+
+## Asides in the game (ROAM, 07314eb): chalk 8, table 9, supper 8, door 8, oak 9 at the bed, field 8
+- Oak: a bough blocked the climb at y 121 to 124, mended, not climbed since. Door: the way back mended, not seen. Table: gift card not seen. Lanterns: lights hardly seen. Duel: the knight's side not seen. The giant turning over not seen.

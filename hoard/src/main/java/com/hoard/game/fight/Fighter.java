@@ -79,6 +79,10 @@ public final class Fighter {
         ALL.clear();
     }
 
+    static void forget(net.minecraft.entity.player.EntityPlayer p) {
+        ALL.remove(p.getName());
+    }
+
     // ---- every tick
 
     void tick() {
