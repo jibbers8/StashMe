@@ -104,6 +104,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         super(w);
         become("goblin cutter");
         preventEntitySpawning = true;
+        // Up a whole block in its stride: the country is made of them.
+        stepHeight = 1.05f;
         if (!w.isRemote) {
             legs = new Legs(this);
             mind = new Mind(this);
