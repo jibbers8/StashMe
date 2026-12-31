@@ -33,8 +33,11 @@ final class Woods {
     /** How many leaves are over each column, and whose. */
     final byte[] cover = new byte[N * N], whose = new byte[N * N];
 
-    Woods(Country c) {
+    private final Stones stones;
+
+    Woods(Country c, Stones stones) {
         this.c = c;
+        this.stones = stones;
         t = c.terrain;
     }
 
@@ -112,6 +115,7 @@ final class Woods {
                 if (s == null) continue;
                 int road = s.kind == BUSH ? 3 : s.kind == FALLEN || s.kind == STUMP || s.kind == SNAG ? 5 : 2 + (int) (s.room * .34);
                 if (!c.free(x, z, road) && !(s.kind == WILLOW && t.wet(x, z) == 62 && t.top(x, z) >= 60)) continue;
+                if (stones.taken.get(Terrain.at(x, z))) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
                 if (inTheWay(x, z, tall(s))) continue;
                 keep(s);
