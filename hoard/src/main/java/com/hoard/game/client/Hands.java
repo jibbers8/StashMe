@@ -3,7 +3,6 @@ package com.hoard.game.client;
 import com.hoard.engine.arms.Arsenal;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.client.arms.Hand;
-import com.hoard.game.client.arms.Rig;
 import com.hoard.game.client.arms.Swings;
 import com.hoard.rpg.Family;
 import com.hoard.rpg.Move;
@@ -17,7 +16,7 @@ import java.util.Deque;
 /** Where our own two hands are at this moment, and what they hold. {@link Fight} says what they are doing; everything loose about them is here. */
 public final class Hands {
     static final Hands I = new Hands();
-    private final Rig rig = new Rig();
+    final com.hoard.game.client.arms.Hands arms = new com.hoard.game.client.arms.Hands();
     private final Hand right = new Hand(), left = new Hand(), to = new Hand();
     /** Where they were when something new began, and how long ago that was. */
     private final Hand wasRight = new Hand(), wasLeft = new Hand();
@@ -129,7 +128,8 @@ public final class Hands {
         while (!trail.isEmpty() && trail.peekFirst().age > .1f) trail.removeFirst();
 
         if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0) return;
-        com.hoard.game.client.arms.Hands.fill(s.hands, rig, w, Mine.KIT.armour, right, left, f.drawn());
+        arms.time = breath;
+        arms.fill(s.hands, w, Mine.KIT.armour, right, left);
         ribbon(s, f, w);
         if (glint < .22f) {
             float[] d = right.along();

@@ -120,12 +120,16 @@ public final class Coarse {
             }
             for (int z = 0; z < 16; z++)
                 for (int x = 0; x < 16; x++) {
-                    int bx = x0 + x * n, by = y * n, bz = z0 + z * n, kinds = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
+                    int bx = x0 + x * n, by = y * n, bz = z0 + z * n;
+                    // One cell lies within one section
+                    short[] here = v.cells[Volume.section(bx, by, bz)];
+                    if (here == null && v.lights[Volume.section(bx, by, bz)] == null) continue;
+                    int kinds = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
                     float all = 0, leaves = 0;
                     for (int j = 0; j < n; j++) {
                         fill[j] = leaf[j] = 0;
                         for (int q = 0; q < n * n; q++) {
-                            int cx = bx + q % n, cz = bz + q / n, cy = by + j, c = v.cell(cx, cy, cz);
+                            int cx = bx + q % n, cz = bz + q / n, cy = by + j, c = here == null ? 0 : here[Volume.within(cx, cy, cz)] & 0xFFFF;
                             Vox k = Vox.of(c);
                             float much = k.look == Vox.Look.SOLID ? size(c) : k.look == Vox.Look.LEAF && c >> 8 == 0 ? 1 : 0;
                             if (much > 0) {
@@ -155,7 +159,8 @@ public final class Coarse {
                     int light = DARK;
                     if (lit > 0) {
                         float k = 1f / lit;
-                        light = Math.round(sun * k) | Math.round(sky * k) << 4 | Math.round(r * k) << 8 | Math.round(g * k) << 12 | Math.round(b * k) << 16 | Math.round(m * k) << 20;
+                        // In steps, because nobody can tell from there and it packs smaller
+                        light = Math.round(sun * k / 3) * 3 | Math.min(15, Math.round(sky * k / 2) * 2) << 4 | step(r * k) << 8 | step(g * k) << 12 | step(b * k) << 16 | Math.round(m * k / 5) * 5 << 20;
                     }
                     int best = 0;
                     for (int i = 0; i < kinds; i++) {
@@ -183,6 +188,10 @@ public final class Coarse {
                     put(sx, sz, x, y, z, deep == 0 ? 0 : best | Form.layer(deep).ordinal() << 8, light);
                 }
         }
+    }
+
+    private static int step(float lamp) {
+        return lamp < 1.5f ? 0 : Math.min(14, Math.round(lamp / 2) * 2);
     }
 
     private static final float[] SIZES = new float[256];

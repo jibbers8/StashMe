@@ -54,6 +54,7 @@ final class Film {
         this.h = h;
         out.mkdirs();
         r = new Renderer(land);
+        s.quality.all(2);
         s.width = w;
         s.height = h;
     }
@@ -270,7 +271,7 @@ final class Film {
     private void ready() throws InterruptedException {
         r.draw(s);
         for (int i = 0; i < 12000 && !r.ready(s); i++) Thread.sleep(5);
-        r.ground.settle();
+        r.settle();
     }
 
     private void film(String name, int frames, float fps, int every) throws Exception {

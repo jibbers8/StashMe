@@ -188,7 +188,7 @@ def coast():
     return p
 
 
-FIGHT = 'Dm:4 Dm:4 Bb:2 C:2 Dm:2 Am:2 Dm:4 Gm:2 Bb:2 F:2 C:2 Bb Bb C C Dm:2 Am:2 '
+FIGHT = 'Dm:8 Dm F Am:2 Bb F C:2 Dm:4 Gm:2 Bb:2 F:2 C:2 Bb:2 C:2 Dm:2 Am:2 Bb:2 Am:2 '
 
 
 @piece
@@ -206,14 +206,14 @@ def fight():
                 gn.append(o)
         x += int(bars)
     p.part('viol', gn, 2, -.35, .2, 88, loose=.7)
-    p.part('viola', move(gn, 0, 12, .8), -4, .3, .25, 78, [(0, 0), (7.9, 0), (8, .9), (16, 1), (16.1, 0), (19.9, 0), (20, 1), (40, 1)], loose=.7)
+    p.part('viola', move(gn, 0, 12, .8), -4, .3, .25, 78, [(0, 0), (3.9, 0), (4, .85), (8, .9), (15.9, 1), (16, 0), (19.9, 0), (20, 1), (40, 1)], loose=.7)
     p.part('bassviol', basses(cs, 4, '1.5 1.5 1', 36, long=.6), 0, .1, .3, 88)
     H = 'r:16 | r:12 | r:3 A3 | D4:3 C4 | A3:3 F3 | E3:4 | r:3 A3 | D4:2 E4:2 | F4:3 E4 | C4:3 A3 | E4:4 | r:16 | r:3 D4 | G4:2 F4:2 | D4:3 Bb3 | D4:4 | C4:3 A3 | C4:2 F4:2 | E4:4 | C4:4 | r:4 | D4:4 | E4:4 | E4:4 | r:12 |'
     p.part('horn', seq(H), -2, .35, .45, 86)
     p.part('trem', pads(cs, 4, (62, 65, 69, 74)), -13, 0, .55, 60, [(0, 0), (15.9, 0), (16, .7), (20, 1), (32, 1.2), (36, .8), (40, .3)], wide=.8)
     p.drums({'D': 'tom', 'T': 'tak'}, 'D.tD.tDt D.tDt.DD', -2, -.05, .3)
     p.drums({'B': 'big'}, 'B......B ........', -4, 0, .5)
-    p.drums({'S': 'stick', 'L': 'log'}, 's.ss.ss. s.ssl.sl', -13, .4, .3)
+    p.drums({'S': 'stick', 'L': 'log'}, 's.ss.ss. s.ssl.sl', -8, .4, .3)
     return p
 
 
@@ -233,9 +233,9 @@ def fight_high():
                     st.append(Note((x + b) * 4 + k, d, q, '>' if k == 0 else ''))
         x += int(bars)
     p.part('trombone', st, -4, .3, .5, 92, wide=.5)
-    p.part('trumpet', seq('r:28 | r:3 A4 | D5:3 C5 | A4:3 F4 | E4:4 | r:3 A4 | D5:2 E5:2 | F5:3 E5 | C5:4 | r:20 | D5:2 F5:2 | G5:4 | F5:2 D5:2 | Bb4:4 | C5:2 A4:2 | F4:2 A4:2 | G4:4 | C5:4 | D5:4 | F5:4 | E5:4 | G5:4 | A5:4 | F5:4 | E5:4 | r:4 |'), -6, -.3, .55, 84)
+    p.part('trumpet', seq('r:28 | r:3 A4 | D5:3 C5 | A4:3 F4 | E4:4 | r:3 A4 | D5:2 E5:2 | F5:3 E5 | C5:4 | r:20 | D5:2 G5:2 | F5:2 D5:2 | Bb4:4 | C5:2 A4:2 | F4:2 A4:2 | G4:4 | C5:4 | D5:4 | F5:4 | E5:4 | G5:4 | A5:4 | F5:4 | E5:4 | E5:4 | D5:2 F5:2 | D5:4 | C5:4 | A4:4 |'), -6, -.3, .55, 84)
     p.part('tuba', basses(cs, 4, '4', 26), -4, .1, .5, 84)
-    p.part('strings', seq('r:128 | ' + ' '.join('D5:.5 F5:.5 Bb5:.5 F5:.5' for _ in range(4)) + ' ' + ' '.join('E5:.5 G5:.5 C6:.5 G5:.5' for _ in range(4)) + ' | r:16 |'), -8, -.2, .5, 78, wide=.7)
+    p.part('strings', seq('r:112 | ' + ' '.join('D5:.5 F5:.5 Bb5:.5 F5:.5' for _ in range(4)) + ' ' + ' '.join('E5:.5 G5:.5 C6:.5 G5:.5' for _ in range(4)) + ' | r:32 |'), -8, -.2, .5, 78, wide=.7)
     p.drums({'B': 'big'}, 'B..B..B. B..B.BBB', -2, 0, .5)
     p.drums({'A': 'anvil'}, '....A... ....A.a.', -15, .5, .55)
     p.drums({'C': 'crash'}, 'C' + '.' * 63, -13, -.3, .6)
@@ -348,7 +348,7 @@ def dragon_kiln():
 @piece
 def dragon_vesper():
     """The tune itself, at last the size it always was. Three in a bar and it does not stop for breath; except once, when somebody small whistles it. Loops."""
-    p = Piece('dragon.vesper', 150, 3, 88, loop=True, level=-17, room_=dict(sec=3.8, bright=4600, dark=200, early=.035, seed=33))
+    p = Piece('dragon.vesper', 150, 3, 80, loop=True, level=-17, room_=dict(sec=3.8, bright=4600, dark=200, early=.035, seed=33))
     intro = 'Dm:2 Am/C:2 Bb:2 Asus:2 '
     mid = 'Bb C Dm F/A Bb C Am Dm Gm F/A Bb C Dm Bb Gm Asus '
     small = 'Dm F Am Am/G Bb F/A C C/E Dm:2 Bb:2 Gm:2 Asus:2 '
@@ -383,10 +383,10 @@ def dragon_vesper():
     p.part('aah', pads(b, 3, (60, 65, 69, 74), at=168), 0, 0, .7, 94, wide=.8)
     p.part('organ', pads(b, 3, (45, 50, 57, 62), at=168), -9, 0, .75, 74, wide=.8)
     p.part('trumpet', seq('D5:2 F5 | E5:2 G5 | F5:3 | A5:2 F5 | G5:2 D5 | F5:2 D5 | E5:3 | E5:3 |', at=216, bar=3), -2, -.25, .5, 92)
-    for at, bars in ((0, 8), (8, 32), (56, 32)):
+    for at, bars in ((0, 8), (8, 32), (56, 24)):
         p.drums({'B': 'big', 'D': 'tom'}, 'B..... d.D.dd' if at == 0 else 'B...D. B.d.Dd', -4 if at == 0 else -1, 0, .45, bars=bars, at=at)
     p.drums({'C': 'crash'}, 'C' + '.' * 47, -12, .3, .6, bars=32, at=8)
-    p.drums({'C': 'crash'}, 'C' + '.' * 23, -10, .3, .6, bars=32, at=56)
+    p.drums({'C': 'crash'}, 'C' + '.' * 23, -10, .3, .6, bars=24, at=56)
     p.part('timpani', [o for o in basses(b, 3, '2 1', 36, 168) if o.p % 12 in (2, 9)], 0, .15, .6, 88)
     return p
 

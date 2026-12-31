@@ -3,6 +3,7 @@ package com.hoard.engine.gl;
 import com.hoard.engine.M4;
 import com.hoard.engine.land.Land;
 import com.hoard.engine.land.LandFile;
+import com.hoard.engine.land.Vox;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -10,31 +11,54 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Draws a {@link Stage}. It leaves the framebuffer that was bound when it was called holding the finished picture, and touches nothing
  * of Minecraft's: whoever calls it saves and restores what the game had set.
  */
 public final class Renderer {
-    /** The programs for one of the two looks. */
-    private static final class Look {
-        final Shader land, cut, landFade, cutFade, body, bits, water, sky, end;
+    /** The programs for one of the two looks, for a card and settings like these. */
+    private final class Look {
+        final String key;
+        final Shader land, cut, landFade, cutFade, body, bits, water, sky, cloud, vesper, lantern, end;
+        /** Only for the rich one. */
+        final Shader landShade, cutShade, bodyShade, landMirror, cutMirror, bodyMirror, mist, blur, veil, glow, soft;
+        final Shader[] all;
 
-        Look(boolean rich) {
-            String d = rich ? "RICH" : "";
-            land = new Shader("land", d, Mesher.ATTRIBUTES);
-            cut = new Shader("land", d + " CUT", Mesher.ATTRIBUTES);
-            landFade = new Shader("land", d + " FADE", Mesher.ATTRIBUTES);
-            cutFade = new Shader("land", d + " CUT FADE", Mesher.ATTRIBUTES);
-            water = new Shader("water", d, Waters.ATTRIBUTES);
-            sky = new Shader("sky", d);
-            body = new Shader("body", d, Bodies.ATTRIBUTES);
-            bits = new Shader("bits", d, Effects.ATTRIBUTES);
-            end = new Shader("end", d);
+        Look(boolean rich, boolean shadow, boolean samples) {
+            key = rich + " " + shadow + " " + samples;
+            String d = rich ? "RICH" + (shadow ? " SHADOW" : "") : "", c = d + (samples ? " SAMPLES" : "");
+            List<Shader> l = new ArrayList<Shader>();
+            l.add(land = new Shader("land", d, Mesher.ATTRIBUTES));
+            l.add(cut = new Shader("land", c + " CUT", Mesher.ATTRIBUTES));
+            l.add(landFade = new Shader("land", d + " FADE", Mesher.ATTRIBUTES));
+            l.add(cutFade = new Shader("land", c + " CUT FADE", Mesher.ATTRIBUTES));
+            l.add(water = new Shader("water", d, Waters.ATTRIBUTES));
+            l.add(sky = new Shader("sky", d));
+            l.add(cloud = new Shader("cloud", d, Clouds.ATTRIBUTES));
+            l.add(vesper = new Shader("vesper", d, Vesper.ATTRIBUTES));
+            l.add(lantern = new Shader("lantern", d, Lanterns.ATTRIBUTES));
+            l.add(body = new Shader("body", d, Bodies.ATTRIBUTES));
+            l.add(bits = new Shader("bits", d, Effects.ATTRIBUTES));
+            l.add(end = new Shader("end", d));
+            l.add(landShade = shadow ? new Shader("land", "DEPTH", Mesher.ATTRIBUTES) : null);
+            l.add(cutShade = shadow ? new Shader("land", "DEPTH CUT", Mesher.ATTRIBUTES) : null);
+            l.add(bodyShade = shadow ? new Shader("body", "DEPTH", Bodies.ATTRIBUTES) : null);
+            l.add(landMirror = rich ? new Shader("land", "RICH MIRROR", Mesher.ATTRIBUTES) : null);
+            l.add(cutMirror = rich ? new Shader("land", "RICH MIRROR CUT", Mesher.ATTRIBUTES) : null);
+            l.add(bodyMirror = rich ? new Shader("body", "RICH MIRROR", Bodies.ATTRIBUTES) : null);
+            l.add(mist = rich ? new Shader("mist", d) : null);
+            l.add(blur = rich ? new Shader("blur", d) : null);
+            l.add(veil = rich ? new Shader("veil", d) : null);
+            l.add(glow = rich ? new Shader("glow", d) : null);
+            l.add(soft = rich ? new Shader("soft", d) : null);
+            all = l.toArray(new Shader[0]);
         }
 
         void close() {
-            for (Shader s : new Shader[]{land, cut, landFade, cutFade, body, bits, water, sky, end}) s.close();
+            for (Shader s : all) if (s != null) s.close();
         }
     }
 
@@ -54,14 +78,27 @@ public final class Renderer {
     private final float[] lit = new float[5];
     private final FloatBuffer lampAt = BufferUtils.createFloatBuffer(32), lampColour = BufferUtils.createFloatBuffer(24);
     private int lamps;
-    /** Where the picture is made before it goes to the screen. */
-    private Target scene;
+    /** Where the picture is made before it goes to the screen, and what that was made for. */
+    private Picture picture;
+    private String pictureKey;
+    private Shadows shadows;
+    private int shadowLevel;
+    private boolean canShadow = true;
+    private final Lowlands lowlands;
+    private final Clouds clouds = new Clouds();
+    private final Vesper vesper = new Vesper();
+    private final Lanterns lanterns;
+    /** The height of the water that is mirrored, and how much of the mirror is there: it fades while it changes from one to another. */
+    private float mirrored, mirrorThere;
+    private final FloatBuffer rings = BufferUtils.createFloatBuffer(48);
     private int copied, copiedWidth, copiedHeight;
 
     public Renderer(LandFile land) {
         this.land = land;
         ground = new Ground(land, tiles);
         waters = new Waters(land.surface);
+        lowlands = new Lowlands(land.surface);
+        lanterns = new Lanterns(land.surface);
         shine = new Shine(land);
         effects = new Effects(land, shine);
     }
@@ -74,9 +111,22 @@ public final class Renderer {
         effects.close();
         if (rich != null) rich.close();
         if (classic != null) classic.close();
-        if (scene != null) scene.close();
+        if (picture != null) picture.close();
+        if (shadows != null) shadows.close();
+        lowlands.close();
+        clouds.close();
+        vesper.close();
+        lanterns.close();
         if (copied != 0) GL11.glDeleteTextures(copied);
     }
+
+    /** Which of the three levels of {@link Quality} suits this machine. */
+    public static int usual() {
+        if (usual < 0) usual = Quality.usual();
+        return usual;
+    }
+
+    private static int usual = -1;
 
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
@@ -84,9 +134,15 @@ public final class Renderer {
         return ground.settled();
     }
 
+    /** Everything on its way in or out is there or gone, shadows too. For pictures that are not part of a film. */
+    void settle() {
+        ground.settle();
+        if (shadows != null) shadows.again();
+    }
+
     /** What the last picture took. */
     public String count() {
-        return ground.draws + waters.draws + " draws, " + (ground.quads + waters.quads) * 2 / 1000 + "k triangles";
+        return ground.draws + waters.draws + clouds.draws + " draws, " + (ground.quads + waters.quads + clouds.quads) * 2 / 1000 + "k triangles";
     }
 
     /** What is worth lighting with, when there are more than we can afford: the bright, the near, the far-reaching. */
@@ -114,81 +170,137 @@ public final class Renderer {
     }
 
     private Shader light(Shader s, Stage t) {
-        return air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
+        air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
+        return shadows == null ? s : shadows.give(s, t.x, t.y, t.z);
     }
 
-    private Shader land(Shader s, Stage t) {
-        return light(s, t).matrix("uSee", both).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar)
-                .set("uEye", (float) (t.x % 4096), (float) t.y, (float) (t.z % 4096)).set("uDawn", 0);
+    private Shader land(Shader s, Stage t, float[] see) {
+        return light(s, t).set("uThin", thin(t), thin(t) * .6f).matrix("uSee", see).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar).set("uTurned", t.spring).set("uFires", t.fires).sampler("uCountry", 3)
+                .set("uEye", (float) (t.x % 4096), (float) t.y, (float) (t.z % 4096));
     }
 
     private float far;
     private boolean fine;
+    private static final float CLOSE = .15f, DISTANT = 7000;
 
-    public void draw(Stage s) {
+    /** Gets everything that depends on the settings ready. What the card turns out not to be able to do is left out from then on. */
+    private Look prepare(Stage s) {
+        Quality q = s.quality;
+        if (q.level < 0) {
+            float far = q.far;
+            q.all(usual()).far = Math.min(q.far, far);
+        }
+        far = q.far;
+        fine = s.rich && canRich;
+        if (!fine) {
+            if (classic == null) classic = new Look(false, false, false);
+            return classic;
+        }
+        int level = canShadow ? q.shadows : 0;
+        if (level != shadowLevel) {
+            if (shadows != null) shadows.close();
+            shadows = null;
+            shadowLevel = level;
+            if (level > 0)
+                try {
+                    shadows = new Shadows(level);
+                } catch (IllegalStateException e) {
+                    System.err.println("[hoard] no shadows: " + e.getMessage());
+                    canShadow = false;
+                    shadowLevel = 0;
+                }
+        }
+        int w = Math.max(16, Math.round(s.width * q.scale)), h = Math.max(16, Math.round(s.height * q.scale));
+        String key = w + " " + h + " " + q.smooth + " " + q.water + " " + q.mist + " " + q.bloom;
+        if (!key.equals(pictureKey)) {
+            if (picture != null) picture.close();
+            picture = null;
+            pictureKey = key;
+            try {
+                picture = new Picture(w, h, q);
+            } catch (IllegalStateException e) {
+                System.err.println("[hoard] no rich look: " + e.getMessage());
+                pictureKey = null;
+                canRich = false;
+                return prepare(s);
+            }
+        }
+        if (rich == null || !rich.key.equals("true " + (shadows != null) + " " + (picture.samples > 0))) {
+            if (rich != null) rich.close();
+            rich = new Look(true, shadows != null, picture.samples > 0);
+        }
+        return rich;
+    }
+
+    public void draw(final Stage s) {
         int to = Target.bound();
         if (s.width < 1 || s.height < 1) return;
-        far = s.quality.far;
-        fine = s.rich && canRich;
-        if (fine && rich == null) rich = new Look(true);
-        if (!fine && classic == null) classic = new Look(false);
-        Look look = fine ? rich : classic;
+        final Look look = prepare(s);
         float dt = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(.1f, s.time - lastTime));
         lastTime = s.time;
         ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
-        ground.draws = ground.quads = waters.draws = waters.quads = 0;
+        ground.draws = ground.quads = waters.draws = waters.quads = clouds.draws = clouds.quads = 0;
         air.set(s, fine);
         shine.frame();
         lamps(s);
-        if (fine) {
-            if (scene == null || scene.width != s.width || scene.height != s.height) {
-                if (scene != null) scene.close();
-                scene = new Target(s.width, s.height, Target.Colour.HALVES, true);
-            }
-            scene.into();
-        } else GL11.glViewport(0, 0, s.width, s.height);
 
-        GL11.glClearColor(0, 0, 0, 1);
         GL11.glDepthMask(true);
         GL11.glColorMask(true, true, true, true);
-        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
         GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glFrontFace(GL11.GL_CCW);
+        GL11.glClearColor(0, 0, 0, 0);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
 
-        M4.perspective(projection, (float) Math.toRadians(s.fov), s.width / (float) s.height, .1f, 7000);
+        M4.perspective(projection, (float) Math.toRadians(s.fov), s.width / (float) s.height, CLOSE, DISTANT);
         M4.identity(view);
         M4.turn(view, 2, (float) Math.toRadians(s.roll));
         M4.turn(view, 0, (float) Math.toRadians(s.pitch));
         M4.turn(view, 1, (float) Math.toRadians(s.yaw + 180));
         M4.times(projection, view, both);
         for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) back[c * 4 + r] = view[r * 4 + c];
-
         seen.of(both);
 
-        for (Shader l : new Shader[]{look.landFade, look.cutFade, look.cut, look.land}) land(l, s);
+        if (fine) {
+            if (shadows != null) shade(s, look, dt);
+            mirror(s, look, dt);
+            picture.drawn.into();
+        } else {
+            Target.bind(to);
+            GL11.glViewport(0, 0, s.width, s.height);
+        }
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        if (shadows != null && fine) shadows.bind();
+
+        texture(3, lowlands.texture);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        for (Shader l : new Shader[]{look.landFade, look.cutFade, look.cut, look.land}) land(l, s, both);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
         ground.draw(Ground.SOLID, look.land, look.landFade, seen, s.x, s.y, s.z, 1e9f);
         GL11.glDisable(GL11.GL_CULL_FACE);
+        boolean cover = fine && picture.samples > 0;
+        if (cover) GL11.glEnable(GL13.GL_SAMPLE_ALPHA_TO_COVERAGE);
+        look.cut.use();
         ground.draw(Ground.CUT, look.cut, look.cutFade, seen, s.x, s.y, s.z, 1e9f);
-        if (fine) ground.draw(Ground.BUSH, look.cut, look.cutFade, seen, s.x, s.y, s.z, 80);
+        look.cut.use();
+        if (fine) ground.draw(Ground.BUSH, look.cut, look.cutFade, seen, s.x, s.y, s.z, thin(s));
+        if (cover) GL11.glDisable(GL13.GL_SAMPLE_ALPHA_TO_COVERAGE);
         GL11.glBindTexture(Tiles.KIND, 0);
 
-        light(look.body, s).matrix("uSee", both).sampler("uPicture", 0);
-        for (Stage.Actor a : s.actors) {
-            shine.at(a.x, a.y + .9 * a.scale, a.z, lit);
-            look.body.set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
-            bodies.draw(look.body, a, s.x, s.y, s.z);
-        }
+        bodies(light(look.body, s).matrix("uSee", both), s);
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
-        light(look.sky, s).matrix("uBack", back).set("uWide", (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, (float) Math.tan(Math.toRadians(s.fov) / 2));
-        sheet();
-        waters.draw(light(look.water, s).matrix("uSee", both), seen, s.x, s.y, s.z);
-        light(look.bits, s);
+        float wide = (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, high = (float) Math.tan(Math.toRadians(s.fov) / 2);
+        light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", s.stars).set("uSunSize", SUN * s.sun);
+        Picture.sheet();
+        above(s, look, both, seen);
+        water(s, look);
+        if (fine && picture.mist != null) mist(s, look, wide, high);
+
+        light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         GL11.glEnable(GL11.GL_BLEND);
         GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         GL11.glDepthMask(false);
@@ -208,27 +320,266 @@ public final class Renderer {
             light(look.body, s).matrix("uSee", both).set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
             for (Stage.Actor a : s.hands) bodies.hold(look.body, a, back);
         }
-        end(s, look, fine, to);
+        if (shadows != null && fine) Shadows.unbind();
+        end(s, look, to);
         Shader.none();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         Shader.check("drawing");
     }
 
+    /** Half as wide as the sun is, as far away as it is. */
+    private static final float SUN = .125f;
+
+    /** What is in the sky and has a shape. */
+    private void above(Stage s, Look look, float[] see, Planes planes) {
+        if (s.vesper > 0 && s.night < 1) {
+            light(look.vesper, s).matrix("uSee", see).set("uSunSize", SUN * s.sun).set("uThere", s.vesper);
+            vesper.draw(s.time);
+        }
+        clouds.draw(light(look.cloud, s).matrix("uSee", see).set("uCell", Clouds.WIDE, Clouds.HIGH, Clouds.WIDE), planes, s.x, s.y, s.z, s.time);
+        if (s.lanterns > 0) {
+            light(look.lantern, s).matrix("uSee", see).matrix("uBack", back).set("uOrigin", (float) -s.x, (float) -s.y, (float) -s.z).set("uRise", s.lanterns)
+                    .set("uPixel", (float) Math.tan(Math.toRadians(s.fov) / 2) / s.height);
+            lanterns.draw();
+        }
+    }
+
+    /** Leaf cards and grass are gone at this distance: just before the pieces they are in give way to coarser ones. */
+    private static float thin(Stage s) {
+        return 120 * s.quality.detail;
+    }
+
+    /** Everybody, with a shader that is in use. */
+    private void bodies(Shader b, Stage s) {
+        b.sampler("uPicture", 0);
+        for (Stage.Actor a : s.actors) {
+            shine.at(a.x, a.y + .9 * a.scale, a.z, lit);
+            b.set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
+            bodies.draw(b, a, s.x, s.y, s.z);
+        }
+    }
+
+    private void shade(final Stage s, final Look look, float dt) {
+        shadows.keep(air.sun, s.x, s.y, s.z, ground.changes, dt, new Shadows.Drawer() {
+            @Override
+            public void draw(float[] see, Planes planes, double x, double y, double z) {
+                GL11.glBindTexture(Tiles.KIND, tiles.texture);
+                look.landShade.use().matrix("uSee", see);
+                ground.draw(Ground.SOLID, look.landShade, null, planes, x, y, z, 1e9f);
+                GL11.glDisable(GL11.GL_CULL_FACE);
+                look.cutShade.use().matrix("uSee", see).sampler("uTiles", 0).set("uThin", 1e6f, 9e5f).set("uSpring", 0, 0, 0);
+                ground.draw(Ground.CUT, look.cutShade, null, planes, x, y, z, 1e9f);
+                GL11.glEnable(GL11.GL_CULL_FACE);
+                GL11.glBindTexture(Tiles.KIND, 0);
+            }
+        }, s.actors.isEmpty() ? null : new Shadows.Drawer() {
+            @Override
+            public void draw(float[] see, Planes planes, double x, double y, double z) {
+                look.bodyShade.use().matrix("uSee", see).sampler("uPicture", 0);
+                GL11.glDisable(GL11.GL_CULL_FACE);
+                for (Stage.Actor a : s.actors)
+                    if (planes.ball((float) (a.x - x), (float) (a.y - y), (float) (a.z - z), 12 * a.scale)) bodies.draw(look.bodyShade, a, x, y, z);
+                GL11.glEnable(GL11.GL_CULL_FACE);
+            }
+        });
+    }
+
+    /** The height of the water that fills most of the view, or 0. */
+    private float level(Stage s) {
+        int[] at = new int[24];
+        float[] worth = new float[24];
+        int n = 0;
+        for (int a = -4; a <= 4; a++) {
+            double t = Math.toRadians(s.yaw + a * 11), dx = -Math.sin(t), dz = Math.cos(t);
+            for (float d = 2; d < 420; d *= 1.3f) {
+                int w = land.surface.water((int) (s.x + dx * d), (int) (s.z + dz * d));
+                double x = s.x + dx * d, z = s.z + dz * d;
+                if (x < 0 || z < 0 || x >= Land.SIZE || z >= Land.SIZE) w = Land.SEA;
+                if (w == 0 || w + 1 > s.y) continue;
+                int i = 0;
+                while (i < n && at[i] != w) i++;
+                if (i == at.length) continue;
+                if (i == n) at[n++] = w;
+                worth[i] += 1 / (1 + d * .02f);
+            }
+        }
+        int best = -1;
+        for (int i = 0; i < n; i++) {
+            if (Math.abs(at[i] + 1 - Waters.SINK - mirrored) < .1f) worth[i] *= 1.6f;
+            if (best < 0 || worth[i] > worth[best]) best = i;
+        }
+        return best < 0 ? 0 : at[best] + 1 - Waters.SINK;
+    }
+
+    private final float[] over = new float[16];
+    private final Planes mirrorSeen = new Planes();
+
+    private void mirror(Stage s, Look look, float dt) {
+        if (picture.mirror == null) return;
+        float want = level(s);
+        if (want == 0 && mirrorThere <= 0) return;
+        if (want != 0 && Math.abs(want - mirrored) > .01f && (mirrorThere -= dt * 4) <= 0 || mirrored == 0) {
+            mirrored = want;
+            mirrorThere = 0;
+        } else if (want == 0) mirrorThere = Math.max(0, mirrorThere - dt * 4);
+        else if (Math.abs(want - mirrored) < .01f) mirrorThere = dt == 0 ? 1 : Math.min(1, mirrorThere + dt * 4);
+        float h = (float) (mirrored - s.y);
+        if (h > -.02f) return;
+        System.arraycopy(both, 0, over, 0, 16);
+        M4.move(over, 0, 2 * h, 0);
+        M4.scale(over, 1, -1, 1);
+        mirrorSeen.of(over);
+        picture.mirror.into();
+        texture(3, lowlands.texture);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glFrontFace(GL11.GL_CW);
+        land(look.cutMirror, s, over).set("uUnder", h);
+        land(look.landMirror, s, over).set("uUnder", h);
+        GL11.glBindTexture(Tiles.KIND, tiles.texture);
+        ground.draw(Ground.SOLID, look.landMirror, null, mirrorSeen, s.x, s.y, s.z, 700);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        look.cutMirror.use();
+        ground.draw(Ground.CUT, look.cutMirror, null, mirrorSeen, s.x, s.y, s.z, 400);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glBindTexture(Tiles.KIND, 0);
+        bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s);
+        above(s, look, over, mirrorSeen);
+        GL11.glFrontFace(GL11.GL_CCW);
+    }
+
+    private static void texture(int unit, int texture) {
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + unit);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+    }
+
+    private void water(Stage s, Look look) {
+        rings.clear();
+        int many = 0;
+        for (int i = s.rings.size() - 1; i >= 0 && many < 12; i--) {
+            Stage.Ring r = s.rings.get(i);
+            float age = s.time - r.began;
+            if (age < 0 || age > 5) continue;
+            rings.put((float) (r.x - s.x)).put((float) (r.z - s.z)).put(age).put(r.hard);
+            many++;
+        }
+        rings.position(48).flip();
+        if (fine) {
+            picture.drawn.give(picture.kept, true, true);
+            texture(1, picture.kept.colour);
+            texture(2, picture.kept.depth);
+            texture(3, lowlands.texture);
+            // Unit 0 is where the tiles are, so what is mirrored goes last.
+            texture(7, picture.mirror == null ? 0 : picture.mirror.colour);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        }
+        Shader w = light(look.water, s).matrix("uSee", both).set("uEye", (float) s.x, (float) s.y, (float) s.z).sampler("uTiles", 0)
+                .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, tiles.layer(Vox.WATERFALL.ordinal(), 2, false, 0, 0, 0) & 4095)
+                .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uBackRight", back[0], back[2]);
+        if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
+                .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);
+        else {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        }
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glBindTexture(Tiles.KIND, tiles.texture);
+        waters.draw(w, seen, s.x, s.y, s.z);
+        GL11.glBindTexture(Tiles.KIND, 0);
+        GL11.glDisable(GL11.GL_BLEND);
+        if (fine) for (int i : new int[]{7, 3, 2, 1, 0}) texture(i, 0);
+    }
+
+    /** What lies between us and everything there is so far. */
+    private void mist(Stage s, Look look, float wide, float high) {
+        picture.drawn.give(picture.kept, false, true);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(false);
+        Target a = picture.mist[0], b = picture.mist[1];
+        a.into();
+        texture(1, lowlands.texture);
+        texture(0, picture.kept.depth);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        Shader m = light(look.mist, s).sampler("uDeep", 0).sampler("uCountry", 1).matrix("uBack", back).set("uWide", wide, high).set("uEye", (float) s.x, (float) s.y, (float) s.z)
+                .set("uClip", CLOSE, DISTANT).set("uMist", air.mist);
+        if (shadows != null) shadows.give(m, s.x, s.y, s.z);
+        Picture.sheet();
+        look.blur.use().sampler("uPicture", 0).sampler("uDeep", 1).set("uClip", CLOSE, DISTANT);
+        texture(1, picture.kept.depth);
+        for (int i = 0; i < 2; i++) {
+            (i == 0 ? b : a).into();
+            texture(0, (i == 0 ? a : b).colour);
+            look.blur.set("uStep", i == 0 ? 1f / a.width : 0, i == 0 ? 0 : 1f / a.height);
+            Picture.sheet();
+        }
+        picture.drawn.into();
+        texture(0, a.colour);
+        look.veil.use().sampler("uPicture", 0).sampler("uDeep", 1).set("uClip", CLOSE, DISTANT).set("uSize", (float) a.width, (float) a.height);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        Picture.sheet();
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glDepthMask(true);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        texture(1, 0);
+        texture(0, 0);
+    }
+
     /** From our own picture, or what is already on the screen, to the screen. */
-    private void end(Stage s, Look look, boolean fine, int to) {
+    private void end(Stage s, Look look, int to) {
         if (!fine && s.hurt + s.grey + s.punch + s.flash + s.bars + s.dark <= 0) return;
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDepthMask(false);
         if (fine) {
+            picture.drawn.give(picture.kept, true, false);
+            glow(look.glow);
+            if (picture.last != null) picture.last.into();
+            else {
+                Target.bind(to);
+                GL11.glViewport(0, 0, s.width, s.height);
+            }
+            texture(1, picture.glow.length > 0 ? picture.glow[0].colour : 0);
+            texture(0, picture.kept.colour);
+        } else copy(s.width, s.height);
+        look.end.use().sampler("uPicture", 0).sampler("uGlow", 1).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uGrey", Math.min(1, s.grey))
+                .set("uPunch", s.punch).set("uBars", s.bars).set("uDark", Math.min(1, s.dark)).set("uWide", s.width / (float) s.height)
+                .set("uBloom", fine && picture.glow.length > 0 ? 1 : 0).set("uTintDark", air.tintDark).set("uTintLight", air.tintLight);
+        Picture.sheet();
+        if (fine && picture.last != null) {
             Target.bind(to);
             GL11.glViewport(0, 0, s.width, s.height);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, scene.colour);
-        } else copy(s.width, s.height);
-        look.end.use().sampler("uPicture", 0).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uGrey", Math.min(1, s.grey))
-                .set("uPunch", s.punch).set("uBars", s.bars).set("uDark", Math.min(1, s.dark)).set("uWide", s.width / (float) s.height);
-        sheet();
+            texture(0, picture.last.colour);
+            look.soft.use().sampler("uPicture", 0).set("uStep", 1f / picture.width, 1f / picture.height);
+            Picture.sheet();
+        }
+        if (fine) texture(1, 0);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
         GL11.glDepthMask(true);
+    }
+
+    /** What spills from bright things: halved again and again, then laid back over itself, so that it reaches far and costs little. */
+    private void glow(Shader g) {
+        Target[] t = picture.glow;
+        if (t.length == 0) return;
+        g.use().sampler("uPicture", 0);
+        for (int i = 0; i < t.length; i++) {
+            Target from = i == 0 ? picture.kept : t[i - 1];
+            t[i].into();
+            texture(0, from.colour);
+            g.set("uFirst", i == 0 ? 1 : 0).set("uStep", 1f / from.width, 1f / from.height).set("uMuch", 1);
+            Picture.sheet();
+        }
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        g.set("uFirst", 0);
+        for (int i = t.length - 2; i >= 0; i--) {
+            t[i].into();
+            texture(0, t[i + 1].colour);
+            g.set("uStep", 1f / t[i + 1].width, 1f / t[i + 1].height).set("uMuch", .85f);
+            Picture.sheet();
+        }
+        GL11.glDisable(GL11.GL_BLEND);
     }
 
     /** What is on the screen now, as a texture. For the plain look, which draws straight to it. */
@@ -244,14 +595,5 @@ public final class Renderer {
             copiedWidth = w;
             copiedHeight = h;
         } else GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-    }
-
-    /** One triangle over the whole picture. */
-    private static void sheet() {
-        GL11.glBegin(GL11.GL_TRIANGLES);
-        GL11.glVertex2f(-1, -1);
-        GL11.glVertex2f(3, -1);
-        GL11.glVertex2f(-1, 3);
-        GL11.glEnd();
     }
 }

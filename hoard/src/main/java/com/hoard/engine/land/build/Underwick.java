@@ -71,7 +71,8 @@ final class Underwick extends Home {
         h.door = 0;
         h.stack = W;
         h.build();
-        h.sign(3, G + 3, 1, S, Vox.CANDLES);
+        h.sign(3, G + 2, 1, S, Vox.SIGN_INN);
+        h.sign(-3, G + 2, 1, S, Vox.SIGN_INN);
         // a bar at the back, barrels behind it
         int b = h.B;
         for (int u = 2; u <= 6; u++) h.set(u, G, b + 4, Vox.PLANK_DARK, Form.FULL);
@@ -92,7 +93,8 @@ final class Underwick extends Home {
         h.table(-4, G, -3, -3, -3);
         h.candles(-3, G + 1, -3);
         h.chair(-5, G, -3, W);
-        h.chandelier(0, G + 2, -5, 1);
+        h.lantern(0, G + 2, -6);
+        h.lantern(-4, G + 2, -6);
         h.rug(-6, G, -7, -4, -5, Vox.RUG);
         for (int k = 1; k < 3; k++) {
             int f = h.floor(k);
@@ -141,6 +143,7 @@ final class Underwick extends Home {
         h.box(4, G, -3, 4, G, -2, Vox.COAL, Form.SLAB);
         h.lantern(0, G + 2, -2);
         h.lantern(-3, G + 2, -4);
+        h.sign(-2, G + 2, 0, S, Vox.SIGN_SMITH);
         h.spot("person marrow", 1, G, -3, S);
         h.spot("door smithy", 1, G, 1, S);
         h.set(6, G, 1, Vox.WHEEL, Form.FLAT_W);
@@ -159,7 +162,7 @@ final class Underwick extends Home {
         h.door = 2;
         h.bay = true;
         h.build();
-        h.sign(-1, G + 3, 1, S, Vox.LANTERN);
+        h.sign(0, G + 2, 1, S, Vox.SIGN_WAX);
         for (int w = h.B + 5; w <= -2; w++) for (int k = 0; k < 3; k++) h.set(h.L + 1, G + k, w, k == 1 ? Vox.WAX : Vox.JARS);
         h.box(-1, G, -5, -1, G, -3, Mix.PLANK_DARK);
         for (int w = -5; w <= -3; w++) h.candles(-1, G + 1, w);
@@ -184,10 +187,10 @@ final class Underwick extends Home {
         // x, z, faces, wide, deep, storeys, fill, roof, gable to the street, half pitches up, jetty, door, chimney, other things
         Object[][] all = {
                 {577, 553, E, 8, 9, 2, 0, 0, 1, 3, 1, 1, W, ""}, {591, 557, N, 9, 8, 2, 3, 2, 0, 2, 1, -2, E, "sag"}, {606, 531, W, 9, 9, 2, 1, 0, 0, 2, 1, 1, E, "dormer"},
-                {606, 520, W, 8, 8, 1, 0, 2, 0, 2, 0, -1, W, "porch"}, {596, 517, E, 9, 8, 2, 2, 1, 1, 4, 1, 1, E, ""}, {613, 540, S, 9, 9, 2, 0, 3, 1, 3, 1, 1, W, "board"},
-                {623, 540, S, 8, 7, 1, 1, 2, 0, 2, 0, -1, E, "hip"}, {620, 549, N, 11, 8, 2, 2, 0, 0, 2, 1, 2, W, "sag dormer"}, {580, 564, E, 7, 9, 3, 0, 0, 1, 3, 1, 0, W, ""},
+                {606, 520, W, 8, 8, 1, 0, 2, 0, 2, 0, -1, W, "porch"}, {595, 512, E, 9, 8, 2, 2, 1, 1, 4, 1, 1, E, ""}, {622, 540, S, 9, 9, 2, 0, 3, 1, 3, 1, 1, W, "board"},
+                {632, 539, S, 8, 7, 1, 1, 2, 0, 2, 0, -1, E, "hip"}, {620, 549, N, 11, 8, 2, 2, 0, 0, 2, 1, 2, W, "sag dormer"}, {580, 564, E, 7, 9, 3, 0, 0, 1, 3, 1, 0, W, ""},
                 {580, 574, E, 9, 7, 1, 3, 3, 0, 2, 0, 1, E, "porch"}, {590, 572, W, 9, 7, 2, 1, 1, 0, 2, 1, -2, W, ""}, {605, 567, W, 9, 9, 2, 2, 2, 1, 2, 1, 1, W, "board"},
-                {564, 541, S, 9, 9, 2, 3, 0, 0, 2, 1, 1, W, "bay"}, {567, 549, N, 9, 8, 1, 0, 3, 0, 3, 0, -1, W, "hip"}, {554, 541, S, 8, 8, 2, 0, 1, 1, 4, 1, -1, E, "board"}};
+                {562, 540, S, 9, 9, 2, 3, 0, 0, 2, 1, 1, W, "bay"}, {563, 549, N, 9, 8, 1, 0, 3, 0, 3, 0, -1, W, "hip"}, {552, 541, S, 8, 8, 2, 0, 1, 1, 4, 1, -1, E, "board"}};
         int n = 0;
         for (Object[] a : all) {
             House h = house((Integer) a[0], (Integer) a[1], (Integer) a[2], (Integer) a[3], (Integer) a[4], (Integer) a[5]);
@@ -220,6 +223,10 @@ final class Underwick extends Home {
         p.stall(-1, G, 0, Vox.AWNING_BLUE, Vox.CABBAGE);
         cart(582, G, 537, E, Vox.SACK);
         for (int[] q : new int[][]{{592, 537, S}, {600, 547, W}, {580, 545, E}, {589, 550, N}, {603, 527, W}, {610, 547, N}, {587, 566, W}, {570, 543, S}, {556, 548, N}, {550, 560, W}, {600, 562, W}}) lampPost(q[0], G, q[1], q[2]);
+        festoon(588, G + 6, 534, 588, 556, 2);
+        festoon(594, G + 6, 534, 594, 556, 2);
+        festoon(597, G + 5, 516, 605, 516, 0);
+        festoon(580, G + 6, 572, 589, 572, 1);
         mark("sight square", 600.5, G, 546.5, W, 0);
         for (int[] q : new int[][]{{584, 546, N}, {591, 540, S}, {596, 551, W}, {552, 562, W}}) spot("person folk " + (16 + (q[0] == 584 ? 0 : q[0] == 591 ? 1 : q[0] == 596 ? 2 : 3)), q[0], G, q[1], q[2]);
     }

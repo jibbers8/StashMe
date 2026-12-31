@@ -1,9 +1,10 @@
 #include light.glsl
+#include shade.glsl
 uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uShine;
+uniform float uGone, uShine, uUnder;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -11,11 +12,28 @@ void main() {
     if (c.a < .003) discard;
     vec3 q = floor(vOwn + .01);
     if (fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uGone) discard;
-    // Cloth and skin have no facing of their own.
-    vec3 n = dot(vFacing, vFacing) < 1e-9 ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);
-    vec3 light = lit(n, uLight.x, uLight.y, uGlow * uGlow) + lamps(vAt, n);
+#ifndef DEPTH
+    // Cloth and skin have no facing of their own: they are lit on whichever side we see, and the sun comes through a little.
+    bool skin = dot(vFacing, vFacing) < 1e-9;
+    vec3 n = skin ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);
+    if (skin && dot(n, vAt) > 0.0) n = -n;
+    vec3 tint = paint(c.rgb), dir = normalize(vAt);
+#ifdef RICH
+    float sun = shade(vAt + n * .07 + uSun * .04, uLight.x), sky = uLight.y * (.35 + .65 * uLight.y), facing = dot(n, uSun);
+    vec3 light = uSunColour * sun * max(facing, 0.0) + mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + uGlow * uGlow * uGlowColour * (.7 + .3 * n.y) + lamps(vAt, n) + .008;
+    // A thin line of light on whatever stands between us and the sun, which is what tells it from the shade behind it.
+    light += uSunColour * sun * .5 * pow(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
+    if (skin) light += uSunColour * sun * tint * 1.3 * max(0.0, -facing);
+#else
+    vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
+    if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
+#endif
     // Paint that is not quite solid shines by itself, more the more solid it is.
-    vec3 col = paint(c.rgb) * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
+    vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
     col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a);
+#ifdef MIRROR
+    if (vAt.y < uUnder) discard;
+#endif
     gl_FragColor = vec4(squeeze(through(col, vAt)), 1.0);
+#endif
 }

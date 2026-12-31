@@ -21,10 +21,28 @@ public final class Stage {
     public boolean rich = true;
     /** How much work the picture may be. The options menu sets it and it stays. */
     public Quality quality = new Quality();
-    /** Blocks we can see across. */
-    public float far = 512;
     /** Spring, running outwards: from where, and how far it has got. */
     public float springX, springZ, springFar;
+
+    /** The same change coming up everywhere at once, patch by patch: 0 autumn, 1 spring. */
+    public float spring;
+    /** Whether anything will burn in the cold north: 0 until Kiln is dead, then up to 1. */
+    public float fires;
+
+    // ---- the sky. All of these go from 0 to 1 and may be moved as slowly or quickly as the story wants.
+
+    /** 0 is the evening that never ends, 1 the sun gone and the sky dark. */
+    public float night;
+    /** From the dark to a morning with the sun in the east. Only means something once night is 1. */
+    public float dawn;
+    /** How many of the stars there ever will be are out. A few are from the start, low in the east. */
+    public float stars = .18f;
+    /** The ghosts of the country rising as lanterns, 0 on the ground, 1 all in their places among the stars, where they stay. Give it about forty seconds. */
+    public float lanterns;
+    /** Whether the dragon is round the sun: 0 when she is somewhere nearer. */
+    public float vesper = 1;
+    /** How big the sun is, 1 as usual: it grows as we fly to it. */
+    public float sun = 1;
 
     public final List<Actor> actors = new ArrayList<Actor>();
     /** In our own hands: placed in the space of the eye (x right, y up, z behind us), drawn over everything else. */
@@ -166,6 +184,20 @@ public final class Stage {
         }
     }
 
+    /** A ring running out over water, from a foot, a fish, a stone, a drop: where and when it began, and how hard, .2 for a drop to 1 for a body. Keep one here for about four seconds. */
+    public static final class Ring {
+        public final double x, z;
+        public final float began, hard;
+
+        public Ring(double x, double z, float began, float hard) {
+            this.x = x;
+            this.z = z;
+            this.began = began;
+            this.hard = hard;
+        }
+    }
+
+    public final List<Ring> rings = new ArrayList<Ring>();
     public final List<Mote> motes = new ArrayList<Mote>();
     public final List<Chip> chips = new ArrayList<Chip>();
     public final List<Ribbon> ribbons = new ArrayList<Ribbon>();
@@ -193,5 +225,6 @@ public final class Stage {
         ribbons.clear();
         marks.clear();
         chips.clear();
+        rings.clear();
     }
 }
