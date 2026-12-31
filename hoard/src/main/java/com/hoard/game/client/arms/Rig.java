@@ -10,7 +10,7 @@ import java.util.List;
 /** Turns two {@link Hand}s into arms, and what they hold into something to draw. */
 public final class Rig {
     /** Models are a pixel to a sixteenth of a block; in front of our own nose that is a little big. */
-    public static final float SIZE = .78f;
+    public static final float SIZE = .72f;
     private final Pose[] poses = new Pose[8];
     private final float[] turn = new float[16], one = new float[16];
     /** Where the elbows are, near enough. */
