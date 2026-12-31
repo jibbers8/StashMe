@@ -154,12 +154,12 @@ public final class Hud {
     private float sinceBody, sinceArms;
     private String hadArms = "";
 
-    /** Nobody after us, nothing broken, nothing changed: then the glass is empty and there is only the country. */
+    /** Nobody after us, nothing broken, nothing changed: then the glass is empty and there is only the country. Running does not count. */
     private void quiet(float step) {
         Now n = now;
         sinceBody += step;
         sinceArms += step;
-        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && n.focus > .98f && n.stamina > .995f;
+        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && n.focus > .98f && n.stamina > .4f;
         if (n.fight || !n.foes.isEmpty() || !whole || coinsAge < 4.5f || n.flasks != wasFlasks) sinceBody = 0;
         String have = n.held + n.weapons[0] + n.weapons[1] + n.spells[0] + n.spells[1] + n.spells[2] + n.dragon;
         boolean again = n.dragonReady < 1 && n.dragon != null;
@@ -521,6 +521,10 @@ public final class Hud {
         if (now.seen < .9f) {
             // Told again afterwards, if there was not time to read it.
             if (placeAge < 3) placeAge = 0;
+            return;
+        }
+        if (now.dying) {
+            placeAge = 99;
             return;
         }
         if (placeAge == 0 && now.fight) return;
