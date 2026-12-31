@@ -33,7 +33,7 @@ final class Lowlands {
             // It lies where the ground is lower than what is round it.
             float low = Math.max(0, Math.min(1, .45f + (wide[i] - near[i]) / 14));
             int x = i % N * 2, z = i / N * 2;
-            float sun = (s.sun(x, z) + s.sun(x + 1, z) + s.sun(x, z + 1) + s.sun(x + 1, z + 1)) / 60f;
+            float sun = (sun(s, x, z) + sun(s, x + 1, z) + sun(s, x, z + 1) + sun(s, x + 1, z + 1)) / 60f;
             b.put(to(mist[i] * (.25f + 1.1f * low))).put(to(near[i] / 255)).put(to(sun)).put(to(marsh[i]));
         }
         b.flip();
@@ -50,6 +50,12 @@ final class Lowlands {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, N, N, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+    }
+
+    /** What is known of the sun is where it falls on the highest thing there is. Water with a roof over it has none of that. */
+    private static int sun(Surface s, int x, int z) {
+        int w = s.water(x, z);
+        return w > 0 && s.ground(x, z) > w + 2 ? 0 : s.sun(x, z);
     }
 
     void close() {
