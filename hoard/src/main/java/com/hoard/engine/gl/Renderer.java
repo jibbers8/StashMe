@@ -150,6 +150,11 @@ public final class Renderer {
         System.out.println("[hoard] frames are slow, drawing at " + usual + " of 2 from now on");
     }
 
+    /** After a jump, whether everything within 160 blocks is there and as fine as it will be. It only comes nearer to that while pictures are drawn. */
+    public boolean built() {
+        return ground.built();
+    }
+
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
         ground.follow(s.x, s.z, s.quality.far, s.quality.detail, 0, Integer.MAX_VALUE);
@@ -302,9 +307,9 @@ public final class Renderer {
         int to = Target.bound();
         if (s.width < 1 || s.height < 1) return;
         final Look look = prepare(s);
-        float dt = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(.1f, s.time - lastTime));
+        float passed = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(1, s.time - lastTime)), dt = Math.min(.1f, passed);
         lastTime = s.time;
-        ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
+        ground.follow(s.x, s.z, far, s.quality.detail, passed, 3 << 20);
         ground.draws = ground.quads = waters.draws = waters.quads = clouds.draws = clouds.quads = 0;
         shine.frame();
         boolean arrived = air.where(land.surface, s, dt);

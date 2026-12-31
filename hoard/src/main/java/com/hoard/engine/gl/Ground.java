@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class Ground {
     /** How near a piece of each size has to be before it is drawn finer, in blocks. The first is never. */
     private static final float[] NEAR = {0, 144, 288, 576};
-    private static final float DISSOLVE = .5f;
+    private static final float DISSOLVE = .35f, AT_ONCE = 64, ROUND_US = 160;
 
     private static final class Node {
         final int level, x, z;
@@ -80,6 +80,11 @@ public final class Ground {
     private final AtomicInteger busy = new AtomicInteger();
     private final ThreadPoolExecutor hands = threads();
     private long frame;
+    /** How near the nearest piece is that ought to be here, or finer, and is not yet. */
+    private double lacking;
+    /** Since we came here out of nowhere: until all is built round us nothing dissolves, it is just there. */
+    private boolean arriving = true;
+    private double lastX = Double.NaN, lastZ;
     /** Goes up whenever what is drawn near us has changed, so that whoever keeps a picture of it knows to make it again. */
     int changes;
     /** What the last frame drew. */
@@ -155,6 +160,11 @@ public final class Ground {
      */
     void follow(double x, double z, float far, float detail, float dt, int upload) {
         frame++;
+        if (!(Math.abs(x - lastX) + Math.abs(z - lastZ) < 40)) arriving = true;
+        lastX = x;
+        lastZ = z;
+        lacking = Double.MAX_VALUE;
+        if (arriving) upload *= 4;
         for (Done d; upload > 0 && (d = done.poll()) != null; ) {
             Node n = d.n;
             int size = d.made.data.remaining();
@@ -173,9 +183,11 @@ public final class Ground {
         for (Node n : shown) n.on = false;
         int top = land.grids.length - 1, across = land.grids[top].across;
         for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) visit(node(top, i, j), x, z, far, detail);
-        float step = dt / DISSOLVE;
+        if (lacking > ROUND_US) arriving = false;
+        for (Node n : shown) n.far = n.distance(x, z);
         for (Iterator<Node> it = shown.iterator(); it.hasNext(); ) {
             Node n = it.next();
+            float step = arriving || n.far < AT_ONCE ? 1 : dt / DISSOLVE;
             if (n.on) n.there = Math.min(1, n.there + step);
             else if ((n.there -= step) <= 0) {
                 n.there = 0;
@@ -183,7 +195,6 @@ public final class Ground {
                 if (n.far < 130) changes++;
             }
         }
-        for (Node n : shown) n.far = n.distance(x, z);
         Collections.sort(shown, new Comparator<Node>() {
             @Override
             public int compare(Node a, Node b) {
@@ -220,9 +231,13 @@ public final class Ground {
                     for (int i = 0; i < 4; i++) visit(node(n.level - 1, cx + (i & 1), cz + (i >> 1)), x, z, far, detail);
                     return true;
                 }
+                lacking = Math.min(lacking, d);
             }
         }
-        if (!n.ready) return false;
+        if (!n.ready) {
+            lacking = Math.min(lacking, d);
+            return false;
+        }
         n.on = true;
         if (n.there <= 0) {
             n.there = 1e-3f;
@@ -230,6 +245,11 @@ public final class Ground {
             shown.add(n);
         }
         return true;
+    }
+
+    /** Whether all there is to see within 160 blocks is built, and as fine as it will be. */
+    boolean built() {
+        return !arriving;
     }
 
     /** Everything that is dissolving is all there or gone at once. For pictures that are not part of a film. */

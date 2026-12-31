@@ -421,6 +421,38 @@ class Plot {
             }
     }
 
+    /** Lets fall whatever the crumbling has left hanging: anything in this box that no longer touches the floor of it, or its sides. */
+    void settle(int u0, int y0, int w0, int u1, int y1, int w1) {
+        int x0 = Math.min(x(u0, w0), x(u1, w1)), x1 = Math.max(x(u0, w0), x(u1, w1)), z0 = Math.min(z(u0, w0), z(u1, w1)), z1 = Math.max(z(u0, w0), z(u1, w1));
+        int a = x1 - x0 + 1, b = z1 - z0 + 1, h = y1 - y0 + 1;
+        java.util.BitSet held = new java.util.BitSet(a * b * h);
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<Integer>();
+        for (int pass = 0; pass < 2; pass++)
+            for (int y = 0; y < h; y++) for (int z = 0; z < b; z++) for (int x = 0; x < a; x++) {
+                int i = (y * b + z) * a + x;
+                boolean there = v.vox(x0 + x, y0 + y, z0 + z) != AIR && v.vox(x0 + x, y0 + y, z0 + z) != Vox.WATER;
+                if (pass == 1) {
+                    if (there && !held.get(i)) v.set(x0 + x, y0 + y, z0 + z, 0);
+                    continue;
+                }
+                if (!there || held.get(i) || y > 0 && x > 0 && z > 0 && x < a - 1 && z < b - 1) continue;
+                held.set(i);
+                todo.add(i);
+                while (!todo.isEmpty()) {
+                    int c = todo.poll(), p = c % a, q = c / a % b, r = c / a / b;
+                    for (int s = 0; s < 6; s++) {
+                        int p2 = p + (s == 0 ? 1 : s == 1 ? -1 : 0), q2 = q + (s == 2 ? 1 : s == 3 ? -1 : 0), r2 = r + (s == 4 ? 1 : s == 5 ? -1 : 0);
+                        if (p2 < 0 || q2 < 0 || r2 < 0 || p2 >= a || q2 >= b || r2 >= h) continue;
+                        Vox o = v.vox(x0 + p2, y0 + r2, z0 + q2);
+                        int n = (r2 * b + q2) * a + p2;
+                        if (o == AIR || o == Vox.WATER || held.get(n)) continue;
+                        held.set(n);
+                        todo.add(n);
+                    }
+                }
+            }
+    }
+
     /** Blocks lying about where they fell. */
     void rubble(int u0, int w0, int u1, int w1, int y, double much, Mix m) {
         for (int w = w0; w <= w1; w++)

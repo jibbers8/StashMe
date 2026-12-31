@@ -25,9 +25,12 @@ public final class Title extends Show {
     private static final Stage STAGE = new Stage();
     private static List<Places.Place> sights;
     static boolean minecrafts;
+    /** How the last game played stands: the country behind the title is that one. */
+    private static com.hoard.rpg.story.Tale sky;
 
     public Title() {
         super(new TitleBoard(Books.all(), new Acts()));
+        sky = null;
     }
 
     /** For a page that belongs to the title, like the settings. */
@@ -92,6 +95,11 @@ public final class Title extends Show {
     }
 
     @Override
+    protected Stage stage() {
+        return STAGE;
+    }
+
+    @Override
     protected void behind(float step) {
         List<Places.Place> l = sights();
         if (l.isEmpty()) return;
@@ -117,6 +125,9 @@ public final class Title extends Show {
         s.roll = 0;
         s.fov = 62;
         s.dark = 0;
+        if (sky == null) sky = Books.tale();
+        com.hoard.game.client.tale.Sky.set(s, sky);
+        Choices.judge(step);
         Glass.dress(s);
         Eyes.look(s);
         Window w = Window.GLASS.begin();
