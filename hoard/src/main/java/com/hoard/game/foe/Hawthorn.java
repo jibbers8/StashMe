@@ -108,7 +108,7 @@ final class Hawthorn extends Wyrm {
             does(r.nextInt(3) == 0 ? r.nextBoolean() ? "clawL" : "clawR" : "bite");
             return;
         }
-        face(front > 70 ? 0 : d > 19 ? 9 : d > 15 ? 5 : d < 11 ? -5 : 0, 150);
+        face(front > 70 ? 0 : d > 19 ? 9 : d > 15 ? 5 : d < 12 ? -6 : 0, 150);
     }
 
     private void charging(double d, double side) {
@@ -177,10 +177,10 @@ final class Hawthorn extends Wyrm {
         } else if (a.equals("skid")) wants = t < .5 ? 5 : 0;
         else if (a.equals("bite")) measures(dist(), 12.6);
         else if (a.startsWith("claw")) {
-            if (t < me.act.strike - .22) measures(dist(), 9.2);
+            if (t < me.act.strike - .22) measures(dist(), 11.2);
             else throwsItself(t, 1.2);
         } else if (a.equals("stomp")) {
-            if (t < me.act.strike - .22) measures(dist(), 9);
+            if (t < me.act.strike - .22) measures(dist(), 10.6);
             else throwsItself(t, 2);
         } else wants = 0;
         if (a.equals("uproot") && t >= 1.62 && !threw) {

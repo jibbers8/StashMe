@@ -89,6 +89,23 @@ final class Seen implements EntityFoe.Glimpse {
         return now;
     }
 
+    /** The beat of its wings: we are blown out from under it, off our feet and no worse. */
+    void buffet(float reach) {
+        net.minecraft.client.entity.EntityPlayerSP p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (p == null || p.noClip) return;
+        double dx = p.posX - x, dz = p.posZ - z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), a = Math.toRadians(yaw);
+        for (int i = 0; i < 26; i++) {
+            double b = Math.toRadians(yaw + Dust.off(65)), r = 5 + Dust.R.nextDouble() * 5, px = x - Math.sin(b) * r, pz = z + Math.cos(b) * r;
+            Dust.mote("smoke", px, y + .2 + Dust.R.nextDouble() * .5, pz, -Math.sin(b) * 9, .5 + Dust.R.nextDouble(), Math.cos(b) * 9, .5, 1.1, Dust.ground(px, y, pz), .4, 0, -.2, 2.2, .8);
+        }
+        if (d > reach) return;
+        // Forwards of it, whichever side we were on: that is where it wants us, and where we want to be.
+        double wx = dx / d * .6 - Math.sin(a), wz = dz / d * .6 + Math.cos(a), l = Math.max(.1, Math.sqrt(wx * wx + wz * wz)), far = Math.min(8, Math.max(2.5, reach + 1 - d));
+        Fight.I.push(wx / l * far, wz / l * far);
+        p.motionY = Math.max(p.motionY, .24);
+        Feel.rattle(.35f);
+    }
+
     @Override
     public float hurtAgo() {
         return sinceStruck;
@@ -175,7 +192,7 @@ final class Seen implements EntityFoe.Glimpse {
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
-        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
         if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
             x = s.x + ex / e * room;
             z = s.z + ez / e * room;
