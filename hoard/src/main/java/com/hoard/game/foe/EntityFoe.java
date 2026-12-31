@@ -425,6 +425,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     private void die(Blow b, double wx, double wz) {
         drop();
+        // What it dies of, for how it goes down.
+        Blow.Prime of = b.had != Blow.Prime.NONE ? b.had : b.prime != Blow.Prime.NONE ? b.prime : prime;
         prime = Blow.Prime.NONE;
         if (band != null) band.fell(this);
         if (mind.lastGasp(b)) return;
@@ -435,6 +437,10 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         t.setFloat("wy", (float) (b.way == null ? 0 : b.way.yCoord * force) + 2.6f);
         t.setFloat("wz", (float) (wz * force));
         t.setBoolean("heavy", b.heavy || b.reckoning);
+        t.setBoolean("reckoning", b.reckoning);
+        t.setString("by", b.by);
+        t.setString("part", b.part == null ? "" : b.part);
+        t.setByte("prime", (byte) of.ordinal());
         if (b.at != null) {
             t.setDouble("ax", b.at.xCoord);
             t.setDouble("ay", b.at.yCoord);
