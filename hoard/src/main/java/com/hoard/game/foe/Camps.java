@@ -79,6 +79,15 @@ public final class Camps {
         Deeds.tell(who, Deeds.CLEARED, c.name);
     }
 
+    private static Places.Place supper;
+
+    /** Whether somebody stands where nobody is set upon: at the table in the drowned village, where one is asked to put one's weapon away. */
+    static boolean quiet(net.minecraft.entity.Entity e) {
+        if (supper == null) supper = Hoard.places().one("aside supper");
+        double x = supper == null ? 1e9 : supper.x - e.posX, z = supper == null ? 1e9 : supper.z - e.posZ;
+        return x * x + z * z < 6.5 * 6.5 && Math.abs(supper.y - e.posY) < 5;
+    }
+
     static void clear() {
         HERE.clear();
     }
