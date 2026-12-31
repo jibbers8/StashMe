@@ -29,7 +29,7 @@ final class Thief extends Play {
     @Override
     void set() {
         // He is behind something, and only his ears show.
-        b = put("goblin cutter", 0, 0, 0).mood(Motion.COWER);
+        b = put("thief", 0, 0, 0).mood(Motion.COWER);
         purse = new Stuff("purse", x, y, z, 0);
         purse.gone = true;
         Places.Place tree = Hoard.places().one("play.thief.tree");
@@ -51,7 +51,7 @@ final class Thief extends Play {
                     purse.gone = false;
                     b.act("slash");
                     Noises.at("ui.coin", b.x, b.y + .8, b.z, 1.4f, .9f);
-                    b.noise("goblin.laugh", 1.4, 1.1);
+                    b.noise("goblin.laugh", .5, 1.1);
                     b.say("Thank you very much!");
                     b.go(tx, tz, 6.4);
                     beat(2);

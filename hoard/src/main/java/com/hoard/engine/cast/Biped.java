@@ -224,8 +224,8 @@ public abstract class Biped extends Body {
                 break;
             }
             case Motion.SING: {
-                // Long notes, all of them together and none of them the same, with a hand on its heart.
-                float bar = m.time * .5f + (m.seed % 4) * .04f, note = bar - (float) Math.floor(bar), open = Ease.over(note, .04f, .14f) * (1 - Ease.over(note, .74f, .9f)), side = wave(m.time * .25);
+                // Long notes, with a hand on its heart. All of them together, but for the one who is always a little early and the one who is late.
+                float bar = m.time * .5f + LATE[m.seed & 3], note = bar - (float) Math.floor(bar), open = Ease.over(note, .04f, .14f) * (1 - Ease.over(note, .74f, .9f)), side = wave(m.time * .25);
                 turn(p, hip, 0, 0, side * 4 * k);
                 turn(p, chest, (5 + open * 5) * k, 0, side * 5 * k);
                 move(p, chest, 0, open * .5 * k, 0);
@@ -294,6 +294,7 @@ public abstract class Biped extends Body {
         }
     }
 
+    private static final float[] LATE = {0, .02f, .07f, -.22f};
     private static final float[][] BEATS = {{1, -4}, {-3.4f, -.6f}, {4, 0}, {1.4f, 5}};
 
     /** A place as seen from between its shoulders, so many pixels out, up and back, for somebody with a chest of the ordinary size. */
@@ -319,7 +320,7 @@ public abstract class Biped extends Body {
     }
 
     /**
-     * What all of them can say without words: "wave", "point", "shrug", "laugh". With the hand they have, whatever is in it. Not for those who
+     * What all of them can say without words: "wave", "point", "shrug", "laugh", "clap". With the hand they have, whatever is in it. Not for those who
      * have a better way of their own.
      */
     @Override
@@ -341,6 +342,13 @@ public abstract class Biped extends Body {
         if (!has("laugh")) {
             Clip c = act(new Act("laugh", 9, 9, 1.9, 0, 0)).walking().holds(.12, .35).key(.2, 'o', "chest 12 0 0 | head 16 0 0 | jaw -26 0 0 | handL@ -1 " + (u - 6 * k) + " " + -4.6 * k + " -60 0 0");
             for (int i = 0; i < 6; i++) c.key(.36 + i * .19, "chest " + (i % 2 == 0 ? 2 : 12 - i * 2) + " 0 " + (i % 4 - 1.5) * 2 + " | hip+ 0 " + (i % 2 == 0 ? -1 : .4) + " 0 | head " + (i % 2 == 0 ? 6 : 18 - i) + " 0 " + (i - 2.5) * 2 + " | jaw " + (i % 2 == 0 ? -14 : -32) + " 0 0");
+        }
+        if (!has("clap")) {
+            Clip c = act(new Act("clap", 9, 9, 2.1, 0, 0)).walking().holds(.1, .3);
+            for (int i = 0; i < 6; i++) {
+                c.key(.2 + i * .27, both(3.6 * k, u - 1.5 * k, -5.4 * k, 30, 40, 40) + " | chest -2 0 0 | head -4 0 " + (i - 3) * 2);
+                c.key(.3 + i * .27, 'i', both(1.1 * k, u - 2.4 * k, -6.4 * k, 14, 44, 60) + " | chest 4 0 0 | head 6 0 " + (i - 3) * 2 + " | hip+ 0 " + (i % 2 == 0 ? .5 : 0) + " 0");
+            }
         }
     }
 

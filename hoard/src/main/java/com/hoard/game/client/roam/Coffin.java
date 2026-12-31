@@ -27,6 +27,10 @@ final class Coffin extends Play {
         for (int i = 0; i < 4; i++) {
             four[i] = put("bones", i % 2 == 0 ? -.55 : .55, i < 2 ? -.75 : .75, 0);
             four[i].held = true;
+            // Two of them have it on the other shoulder.
+            four[i].mood(Motion.CARRY);
+            four[i].m.mood = Motion.CARRY;
+            four[i].m.moodIn = 1;
             four[i].girth = .5;
         }
         him = put("bones", 0, 0, 0);

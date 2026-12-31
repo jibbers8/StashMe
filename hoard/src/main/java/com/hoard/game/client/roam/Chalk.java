@@ -47,12 +47,15 @@ final class Chalk extends Aside {
             for (int i = 0; i <= n; i++) {
                 double u = l[0] + (l[2] - l[0]) * i / n - 1.3, v = l[1] + (l[3] - l[1]) * i / n - 14;
                 int cx = (int) Math.floor(eye.x + v * STAND[0] + u * STAND[1]), cz = (int) Math.floor(eye.z - v * STAND[1] + u * STAND[0]);
-                for (int k = 0; k < 2; k++) {
-                    int bx = cx + (k == 1 ? 1 : 0), bz = cz;
+                for (int k = 0; k < 4; k++) {
+                    int bx = cx + k % 2, bz = cz + k / 2;
                     if (!been.add((long) bx << 32 ^ bz)) continue;
                     double g = Sight.ground(bx + .5, bz + .5, 1);
                     if (Double.isNaN(g)) continue;
-                    white.add(new Stuff("chalk", bx + .5, g - .06, bz + .5, 0));
+                    Stuff w = new Stuff("chalk", bx + .5, g - .04, bz + .5, 0);
+                    // A little out of the ground on every side.
+                    w.actor.scale = 1.03f;
+                    white.add(w);
                 }
             }
         }

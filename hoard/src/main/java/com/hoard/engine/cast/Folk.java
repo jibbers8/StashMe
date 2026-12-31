@@ -125,13 +125,15 @@ final class Folk extends Person {
     private static Role washer() {
         Folk p = new Folk("washer", FAIR);
         p.at = WASHES;
-        Coat dress = cloth(ramp(0x4E6478)), apron = LINEN.shade(1);
+        Coat dress = cloth(ramp(0x4E6478)), apron = LINEN.shade(1), red = cloth(ramp(0xB0443A)).ink("w", 0xE8DCC0);
+        Coat scarf = red.on(Paint.UP, 0, 0, "w...w...", "........", "..w...w.", "........", "w...w...", "........", "..w...w.").on(Paint.NORTH, 0, 1, "..w...w.");
+        for (int side : new int[]{Paint.EAST, Paint.WEST, Paint.SOUTH}) scarf = scarf.on(side, 0, 1, "..w...w.", "........", "w...w...");
         p.hunch = 14;
         p.restless = .4f;
         p.shape(12, 8, 10, 6, 4, .6).legs(3, LINEN, DARK, 2).top(LINEN, dress).sleeves(LINEN, true);
         p.chestBone.over(-4, 0, -3, 8, 8, 6, .35, cloth(ramp(0x8A4A38)).on(Paint.NORTH, 3, 0, "11", "", "11", "", "11"));
         p.gown(dress, 7).apron(apron, 7, 7, 0);
-        p.face(0x4A5E3A, 0x7C6650, 2, 1, 2).headBone.over(-4, 5, -4.5, 8, 4, 8, .5, LINEN.shade(1)).over(-4, 1, 0, 8, 4, 4, .45, LINEN).box(-1, 1, 3.8, 3, 4, 2, 0, 0, 16, LINEN.torn(1));
+        p.face(0x4A5E3A, 0x7C6650, 2, 1, 2).headBone.over(-4, 6.2, -4.5, 8, 3, 8, .5, scarf).over(-4, 1, -.4, 8, 5, 4, .45, scarf.shade(-1)).box(-1, 1, 3.8, 3, 4, 2, 0, 0, 16, scarf.torn(1));
         Model.Bone stone = p.model.root("stone", 0, 0, -15);
         stone.box(-5, 0, -3, 10, 3, 6, Coat.rock(ramp(0x7E7C78))).over(-4, 2.4, -3.4, 8, 1, 7, .2, LINEN.shade(1)).box(-3.4, -1, -4, 7, 4, 1, LINEN.torn(1));
         // The clean ones on one side, and what there is still to do on the other.
