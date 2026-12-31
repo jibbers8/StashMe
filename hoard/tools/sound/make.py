@@ -65,9 +65,9 @@ def one(job):
         take = '_%d' % (i + 1) if s.takes > 1 else ''
         to = os.path.join(OUT, p + take + '.ogg')
         if s.stream:
-            slim(y, 1.5, to)
+            slim(y, .8, to)
         else:
-            ogg(y, to, 2 if s.loop else 3 if two else 2.5)
+            ogg(y, to, 2 if s.loop else 2.5)
         if wavs:
             os.makedirs(wavs, exist_ok=True)
             soundfile.write(os.path.join(wavs, as_ + take + '.wav'), y, synth.SR)

@@ -404,7 +404,7 @@ def freed():
     p.part('horn', seq(M, at=12, bar=4, up=-12), 1, .3, .5, 86)
     p.part('whistle', seq(M, at=12, bar=4, up=12), -7, .3, .55, 70)
     p.part('aah', pads(cs, 4, (57, 62, 66, 69)), -3, 0, .8, 80, [(0, .0), (2, .4), (3, 1), (10, 1), (13, .5), (15, 0)], wide=.8)
-    p.part('bassviol', basses(cs, 4, '4', 36), -1, .15, .5, 78)
+    p.part('bassviol', [Note(0, 12.1, 38)] + basses(cs[2:], 4, '4', 36, at=12), -1, .15, .5, 78, [(0, .5), (3, 1), (12, .9), (15, .5)])  # one bow, growing, until the drum
     p.drums({'B': 'big'}, 'B.......', -5, 0, .7, bars=9, at=3)
     p.drums({'C': 'cym'}, '...C............', -9, 0, .6, bars=2, at=1)
     p.part('celesta', seq('r:44 | A5:.5 B5:.5 D6:.5 E6:.5 r:2 | r:2 E6:.5 D6:.5 B5:.5 A5:.5 | E6:4 |'), -10, .4, .7, 54)
@@ -470,7 +470,7 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
-Q = 1.3
+Q = .4
 
 
 def again(name, wavs):
