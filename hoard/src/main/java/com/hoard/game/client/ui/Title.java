@@ -39,9 +39,13 @@ public final class Title extends Show {
         private final int last = Books.last();
 
         @Override
-        public void play(int book) {
-            Curtain.words = "";
-            Client.begin(Books.FOLDERS[book]);
+        public void play(final int book) {
+            Glass.later(new Runnable() {
+                @Override
+                public void run() {
+                    Client.begin(Books.FOLDERS[book]);
+                }
+            });
         }
 
         @Override

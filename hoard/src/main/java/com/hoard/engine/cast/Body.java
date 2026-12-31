@@ -32,6 +32,8 @@ public abstract class Body implements Role {
     /** How much of the cycle a foot is down, walking and running, and how high it is lifted, in pixels. */
     protected float walkDown = .62f, runDown = .4f, walkLift = 2, runLift = 4;
     protected float grain = 16;
+    /** Hands' pitch and roll are from level ground; if not, from wherever the chest has leant to. */
+    protected boolean level = true;
 
     protected Body(String name) {
         this(name, 16);
@@ -353,7 +355,11 @@ public abstract class Body implements Role {
         }
         float[] chest = p.at[l.above];
         M4.point(chest, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.point);
-        Limb.turns(chest, s.end);
+        if (level && s.dead == 0) {
+            // What a hand holds turns with the chest but does not lean with it, so that level is level however it bends.
+            M4.identity(s.end);
+            M4.turn(s.end, 1, (float) Math.atan2(chest[8], chest[10]));
+        } else Limb.turns(chest, s.end);
         s.end[3] = s.end[7] = s.end[11] = 0;
         M4.turn(s.end, 1, s.aim[a + 3]);
         M4.turn(s.end, 0, s.aim[a + 4]);

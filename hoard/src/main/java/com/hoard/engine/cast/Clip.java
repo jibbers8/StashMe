@@ -56,6 +56,14 @@ final class Clip {
         return this;
     }
 
+    private float size = 1;
+
+    /** Hands and bones are moved this many times as far as written: the same act for a bigger body. Feet are over the ground, and stay as written. */
+    Clip big(double k) {
+        size = (float) k;
+        return this;
+    }
+
     Clip holds(double in, double out) {
         this.in = (float) in;
         this.out = (float) out;
@@ -97,7 +105,8 @@ final class Clip {
             if (all.get(i).pose == null) continue;
             for (String part : all.get(i).pose.split("\\|")) {
                 String[] w = part.trim().split("\\s+");
-                if (w[0].isEmpty()) continue;
+                // One act may be shared by faces that have a jaw and helms that have not.
+                if (w[0].isEmpty() || w[0].equals("jaw") && !body.model.has("jaw")) continue;
                 String name = w[0];
                 float[] num = new float[w.length - 1];
                 for (int j = 0; j < num.length; j++) num[j] = Float.parseFloat(w[j + 1]);
@@ -110,11 +119,11 @@ final class Clip {
                     float[] ready = last == '@' && !body.limbs.get(limb).foot ? body.ready(limb) : null;
                     for (int j = 0; j < num.length; j++) {
                         // A foot's two are yaw and pitch, a hand's three yaw, pitch and roll, then the elbow.
-                        float v = num[j] - (ready == null ? 0 : ready[j]);
+                        float v = num[j] * (j < 3 && !body.limbs.get(limb).foot ? size : 1) - (ready == null ? 0 : ready[j]);
                         set(found, LIMBS + limb * 8 + j, n, i, j > 2 ? (float) Math.toRadians(v) : v);
                     }
                 } else if (last == '+') {
-                    for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 3 + j, n, i, num[j]);
+                    for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 3 + j, n, i, num[j] * size);
                 } else if (last == '*') {
                     for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 6 + j, n, i, num[j] - 1);
                 } else {

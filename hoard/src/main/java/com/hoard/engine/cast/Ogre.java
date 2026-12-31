@@ -111,7 +111,7 @@ public final class Ogre extends Biped {
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 2.5f;
         limbs.get(footL).readyFront = 4;
         limbs.get(footR).readyFront = -3;
-        arms(hand(17, -5, -4, 0, -26, 0), hand(16, 3, -10, 20, 40, 0), hand(18, 0, -2, 0, 20, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
+        arms(hand(17, -5, -4, 0, -24, 0), hand(16, 3, -10, 16, 24, 0), hand(18, 0, -2, 0, 4, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
         twoHands("clubR", 0, 0, 8, 0);
         dangle("flap", 0, -11, 0, 26, 3.5, 300, 50);
         dangle("tails", 0, -12, 0, 26, 3.5, 300, 60);
@@ -122,22 +122,23 @@ public final class Ogre extends Biped {
 
         // Up behind his head with both hands, a breath, and down.
         act(new Act("club", 1.15, 1.3, 2.3, 3.6, 40).going(1, 1.2, .8))
-                .key(.35, "chest 6 -14 0 | hip+ 0 -2 3 | head -4 10 0 | handR@ 10 14 -10 0 80 0 | #grip .6")
-                .key(.75, "chest 22 -8 0 | hip 6 0 0 | hip+ 0 1 6 | head -16 6 0 | handR@ 8 28 6 0 140 0 | #grip 1 | jaw -10 0 0 | footL@ 0 1 -3")
-                .key(1.02, "chest 26 -8 0 | hip 8 0 0 | hip+ 0 1.6 7 | head -20 6 0 | handR@ 8 29 8 0 152 0 | #grip 1 | jaw -26 0 0 | footL@ 0 3 -6 0 10")
-                .key(1.17, 'i', "chest -30 4 0 | hip -12 0 0 | hip+ 0 -5 -5 | head 30 0 0 | handR@ 4 2 -20 0 6 0 | #grip 1 | jaw -30 0 0 | footL@ 0 0 -17 0 0 | footR@ 0 0 0")
-                .key(1.22, 'l', "chest -33 4 0 | hip+ 0 -6.5 -5.5 | handR@ 4 1 -20 0 -2 0")
-                .key(1.32, 'o', "chest -30 4 0 | hip+ 0 -5.4 -5 | handR@ 4 2 -20 0 8 0")
-                .key(1.75, 's', "chest -31 4 0 | hip+ 0 -6 -5 | head 24 0 0 | handR@ 4 1.4 -20 0 0 0 | #grip 1 | jaw -14 0 0 | footR@ 0 0 -1")
-                .key(2.02, "chest -14 0 0 | hip -4 0 0 | hip+ 0 -3 -1 | head 14 0 0 | handR@ 10 3 -14 10 20 0 | #grip .5 | footR@ 0 0 -9.8 | footL@ 0 0 -12.8");
+                .key(.35, "chest 6 -14 0 | hip+ 0 -2 3 | head -4 10 0 | handR@ 10 14 -10 0 70 0 | #grip .6")
+                .key(.75, "chest 26 -8 0 | hip 6 0 0 | hip+ 0 1 6 | head -16 6 0 | handR@ 8 27 0 0 125 0 | #grip 1 | jaw -10 0 0 | footL@ 0 1 -3")
+                .key(1.02, "chest 30 -8 0 | hip 8 0 0 | hip+ 0 1.6 7 | head -20 6 0 | handR@ 8 28 2 0 146 0 | #grip 1 | jaw -26 0 0 | footL@ 0 3 -6 0 10")
+                .key(1.16, 'i', "chest -10 4 0 | hip -5 0 0 | hip+ 0 -4 -6 | head 14 0 0 | handR@ 4 -2 -20 0 -8 0 | #grip 1 | jaw -30 0 0 | footL@ 0 0 -17 0 0 | footR@ 0 0 0")
+                .key(1.2, 'l', "chest -14 4 0 | hip+ 0 -6 -6.5 | handR@ 4 -3.5 -20 0 -11 0")
+                .key(1.29, 'o', "chest -11 4 0 | hip+ 0 -4.6 -6 | handR@ 4 -1 -20 0 -3 0")
+                .key(1.4, 's', "chest -13 4 0 | hip+ 0 -5.4 -6 | handR@ 4 -3 -20 0 -10 0")
+                .key(1.8, 's', "chest -12 4 0 | hip+ 0 -5 -5.6 | head 8 0 0 | handR@ 4 -3 -20 0 -10 0 | #grip 1 | jaw -14 0 0 | footR@ 0 0 -1")
+                .key(2.05, "chest -6 0 0 | hip -2 0 0 | hip+ 0 -3 -1 | head 6 0 0 | handR@ 10 1 -14 10 10 0 | #grip .5 | footR@ 0 0 -9.8 | footL@ 0 0 -12.8");
         // All the way round, at the height of a chest. There is nowhere to stand but under it or behind.
         act(new Act("swipe", .85, 1.08, 1.9, 3.5, 170).going(.72, .98, .5))
-                .key(.3, "chest 4 -34 -6 | hip 0 -16 0 | hip+ 2 -2 3 | head 0 40 0 | handR@ 20 8 6 -60 24 40")
-                .key(.7, "chest 6 -56 -10 | hip 0 -26 0 | hip+ 3 -3 4 | head 0 64 0 | handR@ 19 8 12 -95 20 60 | handL@ -10 6 -14 0 40 0 | footL@ 0 1 -2 | jaw -20 0 0")
-                .key(.88, 'i', "chest -6 -4 4 | hip -4 0 0 | hip+ 0 -3 -2 | head 6 6 0 | handR@ 14 4 -16 0 -6 85 | handL@ -20 4 2 0 20 0 | footL@ 0 0 -10 | jaw -30 0 0")
-                .key(1.0, 'l', "chest -10 42 10 | hip -4 22 0 | hip+ -2 -3.4 -3 | head 8 -34 0 | handR@ 0 3 -20 62 -10 90 | footR@ 0 0 -2")
-                .key(1.12, 'o', "chest -10 66 12 | hip -4 32 0 | hip+ -3 -3 -3 | head 8 -56 0 | handR@ -8 4 -14 105 -8 90 | handL@ -20 6 8 40 20 0 | footR@ 0 0 -4 0 -20")
-                .key(1.42, 's', "chest -8 58 10 | hip -4 28 0 | hip+ -2.6 -3 -2 | head 6 -50 0 | handR@ -7 3 -14 100 -14 80 | jaw -10 0 0 | footR@ 0 0 -8 0 0 | footL@ 0 0 -8");
+                .key(.3, "chest 6 -34 -4 | hip 0 -16 0 | hip+ 2 -2 3 | head 0 40 0 | handR@ 20 8 6 -60 10 40")
+                .key(.7, "chest 10 -56 -6 | hip 0 -26 0 | hip+ 3 -3 4 | head 0 64 0 | handR@ 19 8 12 -95 8 60 | handL@ -10 6 -14 0 40 0 | footL@ 0 1 -2 | jaw -20 0 0")
+                .key(.88, 'i', "chest 4 -4 2 | hip -2 0 0 | hip+ 0 -2 -2 | head 2 6 0 | handR@ 14 5 -16 0 0 85 | handL@ -20 4 2 0 20 0 | footL@ 0 0 -9 | jaw -30 0 0")
+                .key(1.0, 'l', "chest 2 42 4 | hip -2 22 0 | hip+ -2 -2.4 -2 | head 2 -34 0 | handR@ 2 5 -20 50 0 90 | footR@ 0 0 -3")
+                .key(1.12, 'o', "chest 2 64 5 | hip -2 32 0 | hip+ -3 -2 -2 | head 2 -56 0 | handR@ -6 7 -15 92 4 90 | handL@ -20 6 8 40 20 0 | footR@ 0 0 -4 0 -20")
+                .key(1.42, 's', "chest 0 56 4 | hip -2 28 0 | hip+ -2.6 -2 -1 | head 2 -50 0 | handR@ -6 5 -15 88 -6 80 | jaw -10 0 0 | footR@ 0 0 -8 0 0 | footL@ 0 0 -8");
         // One foot up, as high as the belly allows.
         act(new Act("stomp", .95, 1.05, 1.8, 2.6, 360))
                 .key(.35, "hip+ -4 -1 1 | hip 0 0 8 | chest 4 0 -10 | head -4 0 4 | footR@ 1 6 -3 0 10 | handR@ 22 6 -4 -40 30 0 | handL@ -22 6 -4 0 40 0")
@@ -151,8 +152,8 @@ public final class Ogre extends Biped {
         act(new Act("grab", .8, .95, 1.8, 2.7, 50).going(.66, .88, 1))
                 .key(.3, "chest 4 28 0 | hip 0 12 0 | hip+ 0 -2 3 | head -4 -24 0 | handL@ -22 10 2 40 30 0")
                 .key(.64, "chest 8 40 4 | hip 0 18 0 | hip+ 0 -3 5 | head -6 -36 0 | handL@ -22 13 8 60 60 0 | jaw -24 0 0 | footL@ 0 2 -3 0 12")
-                .key(.82, 'i', "chest -26 -24 0 | hip -10 -12 0 | hip+ 0 -6 -5 | head 26 20 0 | handL@ -4 0 -26 0 0 0 | handR@ 20 6 6 -40 40 0 | footL@ 0 0 -20 0 0 | footR@ 0 0 0 | jaw -36 0 0")
-                .key(.95, 'o', "chest -30 -32 0 | hip -12 -16 0 | hip+ 0 -7 -6 | head 30 28 0 | handL@ 0 -1 -25 -20 0 0 | footR@ 0 0 -4 0 -20")
+                .key(.82, 'i', "chest -12 -24 0 | hip -5 -12 0 | hip+ 0 -5 -5 | head 14 20 0 | handL@ -4 0 -26 0 0 0 | handR@ 20 6 6 -40 40 0 | footL@ 0 0 -20 0 0 | footR@ 0 0 0 | jaw -36 0 0")
+                .key(.95, 'o', "chest -16 -32 0 | hip -6 -16 0 | hip+ 0 -6 -6 | head 18 28 0 | handL@ 0 -1 -25 -20 0 0 | footR@ 0 0 -4 0 -20")
                 .key(1.3, 's', "chest -10 -10 0 | hip -4 -6 0 | hip+ 0 -3 -2 | head 10 8 0 | handL@ -5 8 -18 -20 50 0 | jaw -16 0 0 | footR@ 0 0 -13 0 0");
         act(new Act("roar", 9, 9, 2, 0, 0)).holds(.2, .4)
                 .key(.4, "chest -14 0 0 | hip+ 0 -4 2 | head 6 0 0 | handR@ 14 0 -12 0 -10 0 | handL@ -14 0 -12 0 0 0 | jaw -4 0 0")

@@ -19,6 +19,7 @@ abstract class Goblin extends Biped {
         super(name);
         this.tone = tone;
         skin = Coat.skin(tone);
+        level = false;
         restless = 2.4f;
         breath = 1.3f;
         hunch = 16;

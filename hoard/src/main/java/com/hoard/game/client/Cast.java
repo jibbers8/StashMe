@@ -105,9 +105,20 @@ final class Cast {
             double dx = o.foe.posX - s.x, dz = o.foe.posZ - s.z;
             o.show(s, clock, dt, (float) Math.sqrt(dx * dx + dz * dz));
         }
+        danger(s);
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
         Dust.set(s, dt);
+    }
+
+    /** How much trouble we are in, for the music. */
+    private static void danger(Stage s) {
+        float much = 0;
+        for (Seen o : SEEN.values()) {
+            double dx = o.x - s.x, dz = o.z - s.z;
+            if (o.ready() && o.now().alert > .9f && dx * dx + dz * dz < 32 * 32) much += o.foe.kind.boss ? .7f : .12f + o.foe.kind.weight * .06f;
+        }
+        Music.fight(much == 0 ? 0 : Math.min(1, .28f + much));
     }
 
     private static void hear() {

@@ -7,6 +7,7 @@ import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.entity.Entity;
 
@@ -84,6 +85,12 @@ public final class Eyes extends EntityRenderer {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             GL11.glPopClientAttrib();
             GL11.glPopAttrib();
+            // Minecraft remembers what it has switched on and does not ask again. Forge's loading screen leaves textures off behind its back,
+            // and with a title screen of our own nothing puts that right, so we do: off and on, which it cannot take for done already.
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.disableTexture2D();
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GlStateManager.enableTexture2D();
         }
     }
 }
