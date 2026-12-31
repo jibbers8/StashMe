@@ -690,7 +690,8 @@ final class Life implements Eyes.Prop {
                     int b = Ways.stand(world, (int) Math.floor(x + Math.sin(a) * l), (int) Math.floor(z - Math.cos(a) * l), feet, 1, 2, 0, 1);
                     to = ((f == Ways.NO ? feet : f) + (b == Ways.NO ? feet : b) + 2 * feet) / 32.0;
                 }
-                y += (to - y) * Math.min(1, dt * (speed > 3 ? 14 : 11));
+                // And off a ledge it jumps down. It is not simply at the bottom.
+                y += MathHelper.clamp_double((to - y) * Math.min(1, dt * (speed > 3 ? 14 : 11)), -9 * dt, 9 * dt);
             }
             m.grounded = !fly;
             m.forward = speed;
