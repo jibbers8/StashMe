@@ -25,7 +25,7 @@ final class Soil {
         int low = top;
         for (int dz = -3; dz <= 3; dz += 3) for (int dx = -3; dx <= 3; dx += 3) low = Math.min(low, t.top(x + dx, z + dz));
         low -= 7;
-        if (Math.hypot(x - 500, z - 500) < 60) low = Math.min(low, 66);
+        if (Noise.far(x - 500, z - 500) < 60) low = Math.min(low, 66);
         if (x > 500 && x < 632 && z > 60 && z < 178) low = Math.min(low, 140);
         for (int[] b : BARROWS) if (Math.abs(x - b[0]) < 24 && Math.abs(z - b[1]) < 24) low = Math.min(low, 44);
         return Math.max(1, low);
@@ -81,7 +81,7 @@ final class Soil {
             if (wet == 62) return patch > .5 ? Vox.SAND : Vox.SHINGLE;
             return patch > .56 ? Vox.GRAVEL : patch > .4 ? Vox.MUD : Vox.SAND;
         }
-        if (Math.hypot(x - 500, z - 500) < 50) return Vox.MEADOW;
+        if (Noise.far(x - 500, z - 500) < 50) return Vox.MEADOW;
         if (kind != Terrain.SALLOWS && kind != Terrain.COLD && top <= 65 && shore < 40) return patch > .62 ? Vox.SHINGLE : Vox.SAND;
         switch (kind) {
             case Terrain.COLD: {
