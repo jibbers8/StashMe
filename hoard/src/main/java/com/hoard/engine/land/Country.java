@@ -70,6 +70,7 @@ public final class Country {
         woods.plant(x0, z0, x1, z1);
         s = Terrain.took("trees", s);
         new Plants(this, woods).grow(x0, z0, x1, z1);
+        Walks.prints(this, x0, z0, x1, z1);
         s = Terrain.took("plants", s);
         fill(x0, z0, x1, z1, cliffs.from);
         Terrain.took("holes", s);
