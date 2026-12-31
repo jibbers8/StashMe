@@ -6,6 +6,16 @@ import java.util.stream.IntStream;
 public final class Country {
     public final Volume v = new Volume();
     public final Places places = new Places();
+    private final java.util.BitSet claimed = new java.util.BitSet(Land.SIZE * Land.SIZE);
+
+    /** Nothing grows here. */
+    public void claim(int x0, int z0, int x1, int z1) {
+        for (int z = Math.max(0, z0); z <= Math.min(Land.SIZE - 1, z1); z++) claimed.set(z * Land.SIZE + Math.max(0, x0), z * Land.SIZE + Math.min(Land.SIZE - 1, x1) + 1);
+    }
+
+    public boolean claimed(int x, int z) {
+        return Volume.inside(x, 0, z) && claimed.get(z * Land.SIZE + x);
+    }
 
     /** How high the ground is before anybody touches it. */
     public static float height(int x, int z) {
@@ -42,10 +52,11 @@ public final class Country {
                     if (h >= 64 && !cold && slope <= 4 && Noise.at(x, 1, z) < .3f) v.set(x, h + 1, z, Vox.TALL_GRASS);
                 }
         });
+        new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
         for (int z = z0 + 8; z < z1 - 8; z += 9)
             for (int x = x0 + 8; x < x1 - 8; x += 9) {
                 int tx = x + (int) (Noise.at(x, 7, z) * 7), tz = z + (int) (Noise.at(x, 8, z) * 7), h = (int) height(tx, tz);
-                if (h > 64 && h < 112 && Noise.value(tx / 60.0, tz / 60.0, 77) > (tx > 640 ? .3 : .62) && Math.hypot(tx - 512, tz - 512) > 75) tree(tx, h + 1, tz);
+                if (!claimed(tx, tz) && h > 64 && h < 112 && Noise.value(tx / 60.0, tz / 60.0, 77) > (tx > 640 ? .3 : .62) && Math.hypot(tx - 512, tz - 512) > 75) tree(tx, h + 1, tz);
             }
         for (int a = 0; a < 40; a++) {
             int x = 512 + (int) (22 * Math.cos(a * Math.PI / 20)), z = 512 + (int) (22 * Math.sin(a * Math.PI / 20));
