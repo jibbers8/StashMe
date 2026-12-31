@@ -57,7 +57,7 @@ final class Fires {
         float there = (float) Math.min(1, Math.min((far - 50) / 30, (420 - far) / 80)), still = .9f + .1f * (float) (Math.sin(s.time * 2.1) * Math.sin(s.time * .73));
         // A block nearer to us than the lantern, so that its own glass does not hide it.
         double k = (far - 1.2) / far;
-        s.motes.add(new Stage.Mote("dot", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .012f : .008f), 0, 1, .62f, .16f, there, 6 * still));
+        s.motes.add(new Stage.Mote("dot", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .015f : .009f), 0, 1, .62f, .16f, there, 6 * still));
         s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .075f : .045f), 0, 1, .5f, .12f, (s.rich ? .75f : .4f) * there * still, 2.4f));
     }
 

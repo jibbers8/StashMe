@@ -29,6 +29,12 @@ float passing(vec3 at) {
 
 // What falls on a face that looks this way from the shaft of light.
 vec3 shaft(vec3 at, vec3 facing) {
+    if (uBeams > 0.0) {
+        // The one down the smoke hole. The others are the sun, and that is known already.
+        vec3 b = at - uBeam[0].xyz;
+        b -= uBeamWay[0].xyz * dot(b, uBeamWay[0].xyz);
+        return uBeamLight[0] * uBeamWay[0].w * 9.0 * smoothstep(1.15, .5, length(b) / uBeam[0].w) * max(0.0, dot(facing, uBeamWay[0].xyz));
+    }
     if (uShaftWay.w <= 0.0) return vec3(0.0);
     vec3 d = at - uShaft.xyz;
     d -= uShaftWay.xyz * dot(d, uShaftWay.xyz);
