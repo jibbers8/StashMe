@@ -445,7 +445,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return (-Math.sin(a) * x + Math.cos(a) * z) / l;
     }
 
-    void sound(String what, float pitch) {
+    public void sound(String what, float pitch) {
         if (kind.way == Foe.Way.DRAGON) {
             // They are not chatty. Nobody that size cries out at every scratch.
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
