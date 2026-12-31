@@ -3,6 +3,7 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /** A lord of the barrows, buried with every candle in the parish. They are still lit. He carries the snuffer, and he takes it personally. */
 public final class CandleWight extends Human {
@@ -69,7 +70,8 @@ public final class CandleWight extends Human {
         s.box(-.5, -.5, -20, 1, 1, 36, pole).over(-.5, -.5, -4, 1, 1, 8, .35, Coat.leather(DARK)).box(-1, -1, 15, 2, 2, 2, gold).box(-1, -1, -21, 2, 2, 3, gold).box(-.5, 1, -23, 1, 2, 5, gold).box(-.5, -1, -24, 1, 3, 1, gold);
         Model.Bone b = s.bone("bell", 0, -1, -23.5);
         b.box(-1, -1, -1, 2, 1, 2, gold).box(-1.5, -3, -1.5, 3, 2, 3, gold).box(-2.5, -5, -2.5, 5, 2, 5, gold).box(-3.5, -7, -3.5, 7, 2, 7, gold.side(Paint.DOWN, Coat.flat(Coat.ramp(0x1C1512))));
-        model.mark("tip", b, 0, -5, 0).mark("root", s, 0, 0, -12).mark("bell", b, 0, -7, 0).mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5).mark("crown", headBone, 0, 13, 0);
+        model.mark("tip", b, 0, -5, 0).mark("root", s, 0, 0, -12).mark("bell", b, 0, -7, 0).mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5).mark("crown", headBone, 0, 13, 0).mark("weak", chestBone, 0, 8, -3.2);
+        for (int i = 0; i < OUT.length; i++) lights[i] = model.get(OUT[i]).index;
         ready();
         legs(4, 1.5);
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = .8f;
@@ -121,5 +123,23 @@ public final class CandleWight extends Human {
                 .key(.12, 'o', "chest 2 -16 0 | hip+ 0 -.8 1 | handR@ 2 8 -9 60 30 0 | #grip 0")
                 .key(.4, 's', "chest 2 -14 0 | hip+ 0 -.8 1.2 | handR@ 2 8.4 -9 64 34 0")
                 .key(.55, 'o', "chest -4 14 0 | hip+ 0 -.6 -1 | handR@ 4 7 -9 10 30 0");
+        ended(1.15);
+    }
+
+    private static final String[] OUT = {"flameA", "flame6", "flame3", "flame5", "flame0", "flameB", "flame4", "flame2", "flame1"};
+    private final int[] lights = new int[OUT.length];
+
+    /** One after the other his candles go out while we are in him, and with the last of them so does he. Three are out already when he goes down on his knees. */
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        float t = ending(m);
+        if (t < 0 && m.broken <= 0) return;
+        for (int i = 0; i < lights.length; i++) {
+            float at = i < 3 ? 0 : .42f + (i - 3) * .2f, out = t < 0 ? i < 3 ? m.broken : 0 : Ease.over(t, at, at + .07f);
+            if (i < 3 && t >= 0) out = 1;
+            if (t > 2.3f) out *= 1 - Ease.over(t, 2.35f + i * .05f, 2.5f + i * .05f);
+            for (int j = 6; j < 9; j++) p.set[lights[i] * 9 + j] *= Math.max(.001f, 1 - out);
+        }
     }
 }

@@ -160,6 +160,7 @@ public final class Combat {
         }
         if (f.kit.knows(Skill.RECKONER)) around(f, to.posX, to.posY + 1, to.posZ, 9, "reckoner", 0, 40, 3, to);
         if (o == Blow.Outcome.KILLED) f.magpie = true;
+        else to.outlived();
         Deeds.tell(f.p, Deeds.RECKONED, to.getName());
         f.vigour();
     }
