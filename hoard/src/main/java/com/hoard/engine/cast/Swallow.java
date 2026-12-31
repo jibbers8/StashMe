@@ -16,6 +16,7 @@ public final class Swallow extends Bird {
         sweep = 44;
         upright = 40;
         level = 0;
+        rake = 26;
         int[] blue = Coat.ramp(0x2E3E74, 1.1), cream = Coat.ramp(0xE8D8BC, .5), rust = Coat.ramp(0xB4502E);
         Coat gloss = Coat.plate(blue), belly = Coat.flat(cream), throat = Coat.flat(rust);
         Model.Bone hip = model.root("hip", 0, 2.2, 0);
