@@ -70,6 +70,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     float extra;
     float dying = -1;
     boolean safe;
+    /** Not here at all for the moment: under the ground, or nowhere. */
+    boolean away;
     /** The one who last hurt it. */
     EntityPlayerMP by;
     /** Set on the client by whoever draws it. */
@@ -522,6 +524,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
         if (p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        if (mind.touches(p)) return true;
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
         if (p.posY > posY + height + .5 || p.posY + p.height < posY - .6) return false;
@@ -585,7 +588,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (dying >= 0) {
             dying += .05f;
             legs.stop();
-            if (kind.way != Foe.Way.DRAGON) legs.tick();
+            if (kind.way != Foe.Way.DRAGON && !away) legs.tick();
             mind.dying();
             return;
         }

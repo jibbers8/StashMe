@@ -153,17 +153,32 @@ public final class Camps {
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
         wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 11, 13, 23, 5));
         wild("wild patrol 2", 770, 640, one("goblin cutter", TALK, 0, 0).with(1), one("goblin cutter", TALK, 1.4, .6).with(0), one("goblin lobber", SIT, -2, 2));
+        // Two of them digging where there is nothing to dig for, and a third who has gone to look.
+        wild("wild miners", 858, 660, one("goblin miner", TALK, 0, 0).with(1), one("goblin miner", TALK, 1.6, .5).with(0), one("goblin miner", STAND, 6, 5).walks(6, 5, 9, -3, 3, -4));
+        wild("wild miners 2", 926, 506, one("goblin miner", SLEEP, 0, 0), one("goblin miner", EAT, 2, 1), one("goblin cutter", STAND, -3, 3).walks(-3, 3, 5, 6, 6, -4));
+        // Somebody lives out here on purpose, and has asked not to be visited.
+        wild("wild hermit", 742, 520, one("hedge mage", STAND, 0, 0).walks(0, 0, 4, 2, -2, 5));
+        // Lights, a little way off the planks. They would like us to come and see.
+        wild("wild lights 1", 452, 834, one("will o wisps", DANCE, 0, 0), one("will o wisps", DANCE, 4, 3), one("drowned", STILL, 2, 1).hides(4));
+        wild("wild lights 2", 602, 906, one("will o wisps", DANCE, 0, 0), one("will o wisps", DANCE, -4, 2), one("will o wisps", DANCE, 2, -4));
+        wild("wild hounds 1", 540, 806, one("leech hound", EAT, 0, 0), one("leech hound", EAT, 1.4, 1), one("leech hound", STAND, -3, 2).walks(-3, 2, 6, 5, 4, -5));
+        wild("wild hounds 2", 668, 868, one("leech hound", SLEEP, 0, 0), one("leech hound", SLEEP, 1.5, .8), one("leech hound", STAND, 4, -2).walks(4, -2, -5, -3, -2, 6));
         // Hands out of the black water on both sides of the planks.
         wild("wild reeds 1", 498, 812, one("drowned", STILL, 0, 0).hides(5), one("drowned", STILL, 5, 3).hides(5.5), one("drowned", STILL, -4, 5).hides(5.5));
         wild("wild reeds 2", 570, 852, one("drowned", STILL, 0, 0).hides(5), one("drowned", STILL, 4, -4).hides(5.5));
         wild("wild march", 612, 838, one("bones", STAND, 0, 0).walks(0, 0, 18, 8, 32, 2), one("bones", STAND, -1.5, 1).walks(-1.5, 1, 16, 9, 30, 3), one("bones archer", STAND, -3, 2).walks(-3, 2, 14, 10, 28, 4));
         wild("wild march 2", 440, 806, one("bones", STAND, 0, 0).walks(0, 0, -14, 6), one("drowned", STAND, 3, 3).walks(3, 3, -9, 9));
         wild("wild imps 1", 534, 276, one("frost imp", DANCE, 0, 0), one("frost imp", TALK, 3, 2).with(2), one("frost imp", TALK, 4.2, 2.6).with(1), one("frost imp", STAND, -3, 3));
+        wild("wild ice wolves 1", 432, 196, one("ice wolf", STAND, 0, 0).walks(0, 0, 14, 5, 4, 15), one("ice wolf", STAND, 2, 1).walks(2, 1, 16, 7, 5, 17), one("ice wolf", STAND, -2, 2).walks(-2, 2, 12, 7, 2, 17));
+        wild("wild ice wolves 2", 612, 172, one("ice wolf", SLEEP, 0, 0), one("ice wolf", EAT, 2, 1), one("ice wolf", STAND, -3, -3).walks(-3, -3, 5, -4, 4, 6));
+        wild("wild scholar", 384, 214, one("hedge mage", SIT, 0, 0), one("hollow armour", STILL, 2.5, 1).hides(6), one("hollow armour", STILL, -2.5, 1).hides(6));
         // There is a boulder beside the way up. It breathes.
         wild("wild troll", 548, 232, one("stone troll", SLEEP, 0, 0).hides(6.5));
         wild("wild imps 2", 470, 226, one("frost imp", STAND, 0, 0), one("frost imp", STAND, 3, 3), one("frost imp", EAT, -2, 3));
         wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5), one("hollow armour", STILL, -5, 9).by("door forge").hides(5));
         wild("wild gilded 1", 204, 470, one("gilded knight", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded knight", STAND, 2, 2).walks(2, 2, -18, 8), one("gilded archer", STAND, 4, 0).walks(4, 0, -16, 4));
+        wild("wild cult 1", 172, 436, one("sun cultist", DANCE, 0, 0), one("sun cultist", DANCE, 2.4, 0), one("sun cultist", DANCE, 1.2, 2.2), one("hedge mage", STAND, 1.2, -4).out());
+        wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("gilded archer", STAND, 6, 6).out());
         // Statues along the way to the light. Not all of them.
         wild("wild statues", 142, 486, one("gilded knight", STILL, 0, 0).hides(3.2), one("gilded knight", STILL, -9, 5).hides(3.2), one("gilded archer", STILL, -16, 11).hides(9));
         wild("wild champion", 92, 548, one("gilded champion", STILL, 0, 0).hides(9), one("gilded archer", STAND, 7, -3), one("gilded archer", STAND, 5, 7));

@@ -86,7 +86,6 @@ public final class Pup implements Eyes.Prop {
 
     /** We have just hit this one. So will it. */
     void hit(EntityFoe f) {
-        if (f.kind.id.equals("vesper")) return;
         prey = f;
         preyFor = 9;
     }
@@ -151,6 +150,16 @@ public final class Pup implements Eyes.Prop {
             default: Ride.I.frame(s, p, partial);
         }
         body(s, p, ox, oy, oz);
+        Sunward.I.set(s, dt);
+    }
+
+    /** It has us, whatever we were doing: out of the sky, or off the end of the world. */
+    void carry(EntityPlayerSP p, float yaw, double speed) {
+        if (age < 3) return;
+        here = true;
+        this.yaw = p.rotationYaw = p.prevRotationYaw = yaw;
+        up(p);
+        Ride.I.flying(yaw, speed);
     }
 
     private double far(EntityPlayerSP p) {
@@ -186,7 +195,7 @@ public final class Pup implements Eyes.Prop {
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (!(e instanceof EntityFoe)) continue;
             EntityFoe f = (EntityFoe) e;
-            if (f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0 || f.kind.id.equals("vesper")) continue;
+            if (f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0) continue;
             double d = f.getDistanceSqToEntity(p);
             if (f.glimpse.now().alert > .9f && d < near) {
                 near = d;
@@ -383,9 +392,14 @@ public final class Pup implements Eyes.Prop {
     }
 
     static void tell(String what, EntityFoe on) {
+        tell(what, on, "");
+    }
+
+    static void tell(String what, EntityFoe on, String part) {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("what", what);
         t.setInteger("on", on.getEntityId());
+        t.setString("part", part);
         Wire.toServer("pup", t);
         if (on.glimpse != null) {
             double dx = on.posX - I.x, dz = on.posZ - I.z, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz));
@@ -465,6 +479,11 @@ public final class Pup implements Eyes.Prop {
             sweepWait = .35f;
             for (Entity e : mc.theWorld.loadedEntityList) {
                 if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
+                if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
+                    EntityFoe.Touch q = ((EntityFoe) e).glimpse.touch(j[0], j[1], j[2], j[0] + dx * reach * 1.4, j[1] + dy * reach * 1.4, j[2] + dz * reach * 1.4, 1.2);
+                    if (q != null) tell("breath", (EntityFoe) e, q.part);
+                    continue;
+                }
                 double ex = e.posX - j[0], ey = e.posY + e.height * .5 - j[1], ez = e.posZ - j[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez);
                 if (l < reach + e.width / 2 && (ex * dx + ey * dy + ez * dz) / Math.max(.1, l) > (l < 3 ? .3 : .82)) tell("breath", (EntityFoe) e);
             }
