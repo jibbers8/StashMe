@@ -39,7 +39,8 @@ public final class Stage {
      */
     public static final class Mood {
         double shaftX, shaftY, shaftZ, shadowX, shadowZ, gustX, gustZ, mistX, mistY, mistZ, windowX, windowY, windowZ;
-        float shaftWide, shaft, shadowWide, shadow, gustEast, gustSouth, gust, mistWide, mistHigh, mist, window;
+        double starX, starZ;
+        float night, star, shaftWide, shaft, shadowWide, shadow, gustEast, gustSouth, gust, mistWide, mistHigh, mist, window;
 
         /** Light through a gap in the cloud onto this spot of ground, from the side the sun is on. Wide is its radius: 6 for a grave, 30 for a hill. */
         public void shaft(double x, double y, double z, float wide, float much) {
@@ -78,6 +79,18 @@ public final class Stage {
             mist = much;
         }
 
+        /** In all the water round us it is night: the stars are in it and the lamps along the shore, and it lies still. Whatever stands on the shore stands in it too. */
+        public void night(float much) {
+            night = much;
+        }
+
+        /** A star that falls slowly down the sky and is lost behind this place, however far that is. How far it has got goes from 0 to 1, in about three seconds. */
+        public void star(double x, double z, float fallen) {
+            starX = x;
+            starZ = z;
+            star = fallen;
+        }
+
         /** One lit window: the middle of the block of glass, shutter or lattice that is to shine. */
         public void window(double x, double y, double z, float much) {
             windowX = x;
@@ -87,7 +100,7 @@ public final class Stage {
         }
 
         void clear() {
-            shaft = shadow = gust = mist = window = 0;
+            night = star = shaft = shadow = gust = mist = window = 0;
         }
     }
 
