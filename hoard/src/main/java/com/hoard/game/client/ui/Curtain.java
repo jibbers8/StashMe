@@ -24,9 +24,13 @@ public final class Curtain extends LoadingScreenRenderer {
     }
 
     /** Down at once. */
-    static void drop() {
+    public static void drop() {
         dark = 1.35f;
         told = false;
+    }
+
+    static boolean down() {
+        return dark > 0;
     }
 
     /** Over the world, lifting. */

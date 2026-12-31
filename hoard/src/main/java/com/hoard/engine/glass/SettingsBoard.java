@@ -48,6 +48,11 @@ public class SettingsBoard extends Board {
     }
 
     /** Whether the way the world looks is what is being chosen, so that it can be shown both ways at once. */
+    @Override
+    public boolean halves() {
+        return comparing();
+    }
+
     public boolean comparing() {
         return peek > .02f;
     }
