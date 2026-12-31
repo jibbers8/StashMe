@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uShine, uUnder;
+uniform float uGone, uShine, uUnder, uPlain;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -28,6 +28,8 @@ void main() {
     vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
 #endif
+    // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
+    light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
     // Paint that is not quite solid shines by itself, more the more solid it is.
     vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
     col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a);

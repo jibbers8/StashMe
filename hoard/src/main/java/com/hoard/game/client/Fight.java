@@ -612,6 +612,7 @@ public final class Fight {
     private void hold(Stage s, EntityPlayerSP p, float dt) {
         Weapon w = weapon();
         draw += dt * pace();
+        if (w.family.melee() && draw > TAP) Feel.wide = Math.min(Feel.wide, -4 * drawn());
         if (!w.family.melee() && w.family == Family.STAFF) {
             if (w.is("chandelier")) {
                 if ((nextWaits -= dt * pace()) <= 0 && waiting < 7) {

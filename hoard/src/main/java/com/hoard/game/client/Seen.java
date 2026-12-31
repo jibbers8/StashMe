@@ -104,7 +104,7 @@ final class Seen implements EntityFoe.Glimpse {
     private void struck(float hard, float way) {
         motion.struck = Math.min(1, Math.max(motion.struck * .5f, hard));
         motion.struckYaw = way;
-        flash = Math.min(1, .45f + .3f * hard);
+        flash = Math.min(1, .4f + .3f * hard);
     }
 
     /** A blow that cannot be parried is coming. */
@@ -234,7 +234,8 @@ final class Seen implements EntityFoe.Glimpse {
             }
         }
         m.struck = Math.max(0, m.struck - dt * 2.6f);
-        flash = Math.max(0, flash - dt * 8);
+        // By the clock on the wall: while the blow holds the world still, what it hit should be seen.
+        flash = Math.max(0, flash - Math.max(dt, Feel.real) * 9);
         glint = Math.max(0, glint - dt);
         // Thrown open by a parry it reels, but keeps its feet.
         float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
@@ -273,8 +274,8 @@ final class Seen implements EntityFoe.Glimpse {
         Blow.Prime p = now.prime;
         float pulse = .5f + .5f * MathHelper.sin(motion.time * 9);
         actor.flash = 0;
-        if (flash > 0) colour(1, 1, 1, Math.min(.85f, flash));
-        else if (now.broken > 0) colour(1, .78f, .35f, .16f + .2f * pulse);
+        if (flash > 0) colour(1, 1, 1, Math.min(.7f, flash));
+        else if (now.broken > 0) colour(1, .78f, .35f, .05f + .15f * pulse);
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
         else if (p == Blow.Prime.CHARGED) colour(.8f, .7f, 1, Dust.R.nextInt(7) == 0 ? .55f : .1f);
