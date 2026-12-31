@@ -232,6 +232,15 @@ public final class Kit {
         flasks = t.getInteger("flasks");
         flasksMost = t.getInteger("flasksMost");
         counts(t.getCompoundTag("items"), items);
+        // What a later version has done away with leaves our hands empty, and nothing worse.
+        for (java.util.Iterator<String> i = weapons.keySet().iterator(); i.hasNext(); ) if (!Weapons.has(i.next())) i.remove();
+        for (int i = 0; i < 2; i++) if (!weapons.containsKey(hand[i])) hand[i] = "";
+        for (int i = 0; i < 3; i++) {
+            if (Charm.of(worn[i]) == null) worn[i] = "";
+            if (Spell.of(ready[i]) == null) ready[i] = "";
+        }
+        if (!armours.isEmpty() && !armours.contains(armour)) armour = armours.iterator().next();
+        if (hand[held].isEmpty()) held = 1 - held;
     }
 
     private static void three(NBTTagCompound t, String key, String[] into) {

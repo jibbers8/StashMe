@@ -114,6 +114,7 @@ public class StuckTest {
                 if (t.effects.length > 0 && t.when.holds(tale) && t.open.holds(tale)) l.add(() -> {
                     run(t.id, t.effects);
                     if (t.id.startsWith("chest.") || t.id.startsWith("hearth.")) tale.heard("opened", t.spot.mark);
+                    if (t.id.equals("hearth.3") && tale.step("road") == 7) tale.heard("hatched", "Ember");
                 });
             // No camp and no dragon before there is a sword to do it with.
             if (tale.step("road") == 0 || tale.step("road") == 1) return l;
