@@ -66,21 +66,21 @@ public final class GoblinCutter extends Goblin {
         size = new Size(.7, 1.45, 1.2).part("head", -4.5, 0, -7, 9, 9, 9, 1.6).part("chest", -4, 0, -3, 8, 8, 6, 1).part("hip", -3, -7, -2.5, 6, 10, 5, .9);
 
         // Over its shoulder and down across.
-        act(new Act("slash", .5, .62, 1.05, 2.1, 100).going(.4, .6, .4))
+        act(new Act("slash", .5, .66, 1.05, 2.1, 100).going(.3, .58, 1.4))
                 .key(.2, "chest 8 -34 -8 | hip 0 -14 0 | hip+ .5 -1 2 | head -4 30 4 | handR@ 8.5 9 3 -40 95 -30 | handL@ -4.5 4 -7 -10 10 20 | footR@ 0 0 1.5")
                 .key(.4, "chest 12 -42 -10 | hip 2 -18 0 | hip+ .8 -1.6 3 | head -6 38 5 | handR@ 8 10.5 4.5 -30 125 -40 | handL@ -4 5 -7.5 -10 0 20 | footL@ 0 1 -2")
                 .key(.52, 'i', "chest -16 20 6 | hip -6 10 0 | hip+ 0 -1.2 -2 | head 14 -18 -4 | handR@ 1.5 4 -9.5 25 0 -50 | handL@ -6 3 0 30 10 20 | footL@ 0 0 -8.5 | footR@ 0 0 -1")
                 .key(.62, 'o', "chest -17 44 10 | hip -5 20 0 | hip+ -.5 -1.6 -2.5 | head 20 -36 -6 | handR@ -6 -1 -5.5 95 -35 -60 | handL@ -7.5 2 3 60 20 20 | footR@ 0 0 -3.4 -25")
                 .key(.78, 's', "chest -15 40 9 | hip -4 18 0 | hip+ -.4 -1.4 -2 | head 16 -32 -6 | handR@ -5.5 -1.5 -4.5 100 -40 -60 | handL@ -7 2 2 50 20 20 | footR@ 0 0 -5 0");
         // The hook, back the other way, low to high.
-        act(new Act("backslash", .45, .57, 1, 2, 110).going(.36, .55, .45))
+        act(new Act("backslash", .45, .6, 1, 2, 110).going(.26, .53, 1.3))
                 .key(.18, "chest -6 34 8 | hip 0 14 0 | hip+ -.5 -1.4 1 | head 4 -28 -4 | handL@ -8 -1 2.5 70 -30 60 | handR@ 5 3 -7 0 40 0")
                 .key(.35, "chest -8 42 10 | hip 0 18 0 | hip+ -.8 -2 1.6 | head 6 -36 -5 | handL@ -8 -2 4.5 100 -40 70 | handR@ 5 3.5 -7.5 0 40 0 | footR@ 0 1 -1")
                 .key(.47, 'i', "chest -8 -18 -4 | hip -4 -10 0 | hip+ 0 -1.2 -2.5 | head 8 14 3 | handL@ -1.5 3 -9.5 -10 5 85 | handR@ 7 2 0 -40 30 0 | footR@ 0 0 -9 | footL@ 0 0 0")
                 .key(.57, 'o', "chest 6 -42 -8 | hip -2 -20 0 | hip+ .4 0 -3 | head -4 34 5 | handL@ 5.5 8 -5 -85 40 100 | handR@ 7.5 1 3 -70 20 0 | footL@ 0 0 -2 -25")
                 .key(.72, 's', "chest 5 -38 -7 | hip -2 -18 0 | hip+ .4 -.2 -2.6 | head -3 30 5 | handL@ 5 7.5 -5 -80 45 100 | handR@ 7.5 1 2 -60 20 0 | footL@ 0 0 -6 0");
         // Down on its haunches, up with both over its head, and down with everything.
-        act(new Act("leap", .8, .92, 1.5, 2.2, 80).leaping(.42, .8, 4, 1.1))
+        act(new Act("leap", .8, 1.02, 1.5, 2.2, 80).leaping(.42, .8, 4, 1.1))
                 .key(.22, "chest -26 0 0 | hip -8 0 0 | hip+ 0 -3.5 1 | head 28 0 0 | handR@ 7 0 5 -20 -20 0 | handL@ -7 0 5 20 -20 0")
                 .key(.4, "chest -34 0 0 | hip -10 0 0 | hip+ 0 -4.4 1.5 | head 34 0 0 | handR@ 7.5 -1 6.5 -30 -30 0 | handL@ -7.5 -1 6.5 30 -30 0")
                 .key(.52, 'o', "chest 14 0 0 | hip -10 0 0 | hip+ 0 0 0 | head -4 0 0 | handR@ 6 11 1 -10 110 0 | handL@ -6 11 1 10 110 0 | footR@ 0 2 6 0 -40 | footL@ 0 2 4 0 -40")

@@ -1,5 +1,6 @@
 package com.hoard.game.foe;
 
+import com.hoard.rpg.Crowd;
 import com.hoard.engine.cast.Act;
 import com.hoard.engine.cast.Roles;
 import com.hoard.game.Deeds;
@@ -404,7 +405,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
             if (!b.heavy) {
-                poise -= b.poise * .35f;
+                poise -= b.poise * .35f / Crowd.poise(friends());
                 poiseWait = 50;
                 legs.shove(wx * push * .5, wz * push * .5);
                 if (poise > 0) {
@@ -418,7 +419,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 drop();
             }
         }
-        setHealth(Math.max(0, getHealth() - b.harm));
+        // The more of us there are, the less of it each blow is worth. What we read over its head stays what we struck.
+        setHealth(Math.max(0, getHealth() - b.harm / Crowd.health(friends())));
         hurtTime = 6;
         mark(b, wx, wz, Math.min(1, (b.heavy ? .8f : .45f) + b.harm / kind.health * .6f));
         mind.hurt(b);
@@ -431,7 +433,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
-            poise -= b.poise;
+            poise -= b.poise / Crowd.poise(friends());
             poiseWait = 50;
             if (poise <= 0) shatter();
             else if (stubborn == 0 && (b.heavy || steady == 0) && gives(b)) {
@@ -449,6 +451,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             sound("hurt", 1);
         } else sound("hurt", 1);
         return Blow.Outcome.HURT;
+    }
+
+    /** How many of us are near enough to be in this fight. */
+    int friends() {
+        int n = 0;
+        for (EntityPlayer p : worldObj.playerEntities) if (!p.isDead && p.getHealth() > 0 && p.getDistanceSqToEntity(this) < 40 * 40) n++;
+        return n;
     }
 
     private void mark(Blow b, double wx, double wz, float hard) {

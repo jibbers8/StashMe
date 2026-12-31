@@ -141,9 +141,14 @@ public final class Fights {
 
     @SubscribeEvent
     public void out(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.player instanceof EntityPlayerMP) Fighter.forget((EntityPlayerMP) e.player);
-        // What is left lying about belongs to the others as well.
-        if (e.player.worldObj.playerEntities.size() > 1) return;
+        // Friends who stay keep what they were at: only what was this one's goes.
+        for (EntityPlayerMP p : FMLCommonHandler.instance().getMinecraftServerInstance().getConfigurationManager().playerEntityList)
+            if (p != e.player) {
+                Fighter.forget(e.player);
+                Magic.forget(e.player);
+                return;
+            }
+        Fighter.forget();
         Magic.forget();
         Combat.forget();
     }

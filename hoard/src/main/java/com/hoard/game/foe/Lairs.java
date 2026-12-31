@@ -38,8 +38,11 @@ public final class Lairs {
             @Override
             public void heard(EntityPlayerMP who, String what, String which) {
                 if (what.equals(Deeds.OPENED) && which.startsWith("lair ")) {
-                    page(who).setBoolean(which.substring(5) + " open", true);
-                    tell(who, "");
+                    // A way that is open is open to everybody.
+                    for (EntityPlayer o : who.worldObj.playerEntities) if (o instanceof EntityPlayerMP) {
+                        page((EntityPlayerMP) o).setBoolean(which.substring(5) + " open", true);
+                        tell((EntityPlayerMP) o, "");
+                    }
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();

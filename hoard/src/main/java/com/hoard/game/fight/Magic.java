@@ -92,7 +92,15 @@ final class Magic {
         }
     }
 
+    /** One of several has left. The ground he raised lies down by itself in its time. */
+    static void forget(net.minecraft.entity.player.EntityPlayer p) {
+        for (Iterator<Dome> i = DOMES.iterator(); i.hasNext(); ) if (i.next().f.p == p) i.remove();
+        for (Iterator<Patch> i = PATCHES.iterator(); i.hasNext(); ) if (i.next().f.p == p) i.remove();
+    }
+
     static void forget() {
+        // Or it would stand there for ever.
+        for (Risen r : RISEN) for (BlockPos p : r.at) if (r.w.getBlockState(p).getBlock() == Hoard.LAND) r.w.setBlockToAir(p);
         RISEN.clear();
         DOMES.clear();
         PATCHES.clear();

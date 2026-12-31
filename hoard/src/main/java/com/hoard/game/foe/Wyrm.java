@@ -19,9 +19,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -274,7 +272,7 @@ abstract class Wyrm extends Mind {
         me.dying = 0;
         EntityPlayerMP who = winner();
         // From here on it is beaten, whether or not anybody stays to watch.
-        if (who != null) for (EntityPlayerMP p : everybody(who)) page(p).setBoolean(Beaten.beaten(me.kind.id), true);
+        for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) page((EntityPlayerMP) p).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
         going = wants = 0;
         Shots.clear();
@@ -301,28 +299,21 @@ abstract class Wyrm extends Mind {
         return null;
     }
 
-    private List<EntityPlayerMP> everybody(EntityPlayerMP who) {
-        List<EntityPlayerMP> l = new ArrayList<EntityPlayerMP>();
-        l.add(who);
-        for (EntityPlayer p : me.worldObj.playerEntities) if (p != who && p instanceof EntityPlayerMP) l.add((EntityPlayerMP) p);
-        return l;
-    }
-
     /** It is over, and everybody is told, once: when it has finished dying, or sooner if nobody is there any more to see that. */
     void won() {
         if (gone) return;
         EntityPlayerMP who = winner();
         if (who == null) return;
         gone = true;
-        // Whoever did it, it is done for everybody there is.
-        List<EntityPlayerMP> all = everybody(who);
-        for (EntityPlayerMP p : all) {
+        // Whoever was there has won, and it is dead for everybody else as well.
+        for (EntityPlayer o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP) {
+            EntityPlayerMP p = (EntityPlayerMP) o;
             page(p).setBoolean(Beaten.dead(me.kind.id), true);
             Foes.reward(p, me);
+            Deeds.tell(p, Deeds.KILLED, me.kind.id);
+            Lairs.tell(p, me.kind.id);
+            Deeds.tell(p, Deeds.FREED, me.kind.id);
         }
-        Deeds.tell(who, Deeds.KILLED, me.kind.id);
-        for (EntityPlayerMP p : all) Lairs.tell(p, me.kind.id);
-        Deeds.tell(who, Deeds.FREED, me.kind.id);
     }
 
     // ---- every tick

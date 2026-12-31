@@ -73,11 +73,7 @@ public final class Story implements Tale.Hands {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.register(new Ears());
-        Deeds.listen((who, what, which) -> {
-            of(who).heard(what, which);
-            // A dragon freed is freed for everybody there is, and everybody's own grows by it.
-            if (what.equals(Deeds.FREED)) for (Story o : of(who).others()) o.freed(which);
-        });
+        Deeds.listen((who, what, which) -> of(who).heard(what, which));
         Wire.onServer("talk", (p, t) -> of(p).said(t.getString("who"), t.getString("say"), t.getInteger("node"), t.getInteger("answer")));
         Wire.onServer("touch", (p, t) -> of(p).touched(t.getString("id")));
         Wire.onServer("follow", (p, t) -> {

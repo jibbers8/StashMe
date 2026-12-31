@@ -20,7 +20,19 @@ Gathered from the agents' last reports. At the lock each goes into the job that 
 
 ## Story (WORD)
 - Proved in the game: leaving during the hatching and during the ending, then loading. (Vesper's fall itself was a command.)
-- Hawthorn has never been beaten by the bot: once dead after 56 s with her at about four fifths, once in the water hole (land since mended, not tried again). No real win of any dragon fight stands behind the story yet.
+- Hawthorn at road 7, four valid bouts (BRAIN): average won in 134 s and died after 118 s; good won in 123 s and died after 52 s. Right as she is. In or against her 27 to 33% of the time (aim under 20%); her stomp does over half of all the harm. Dirge, Kiln and Vesper: no real win yet.
 
 ## Co-op (asked for 31 Dec 22:45 UTC; docs/COOP.md)
 At the final lock the reading and changing jobs must take it in: one reader per package looks for every place that assumes one player (statics, first player found, pages that belong to the world, time, pauses, scenes, client classes a server would load), with patches; the changing jobs make their own files hold for four. Whatever the PAIR branch has working is merged first, and only if the lone game's tests stay green.
+
+## Foes (BRAIN, e45bec4)
+- Bow and staff, average: ogre 3.3 blows begun a bout, 0 deaths of 3, with either; first camp with the staff 8 begun, 1 death of 5; first camp with the bow about 1 begun, nothing lost: still wrong (one perfect arrow took the whole camp; STEEL has changed it, not measured).
+- First camp, novice, sword: 54 lost, 16 s, 0 deaths of 10: tame. Leaps and the archer mended since, not measured. The bot never misses and never loses its bearings, so people will find it harder than these numbers.
+
+## Seen by the lead, tour of ffcd202 (Rich, quality 0)
+- Drowned village: the water reads as dry sand (LIGHT at it). The great forge is a black sheet (LIGHT at it).
+- The giant's gorge (t_giant): murky and cluttered; thin plates of snow seem to hang in the air; the frozen fall reads as a block figure, not as ice.
+- The crypt: the stair fills the picture as a dark wall, only the candles at its foot read.
+
+## Asides in the game (ROAM, 07314eb): chalk 8, table 9, supper 8, door 8, oak 9 at the bed, field 8
+- Oak: a bough blocked the climb at y 121 to 124, mended, not climbed since. Door: the way back mended, not seen. Table: gift card not seen. Lanterns: lights hardly seen. Duel: the knight's side not seen. The giant turning over not seen.

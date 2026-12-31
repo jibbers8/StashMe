@@ -327,6 +327,8 @@ public final class Fight {
         } else if (use && !guard && may) guard(true, true);
         else if (guard && (!use || dodge >= 0 || winded > 0)) guard(false, true);
 
+        // What is worked by holding goes on when a blow or a dodge has broken it off, without being asked again.
+        if (attack && !use && !guard && move == null && !drawing && winded <= 0 && lasts(weapon())) queued = Math.max(queued, .12f);
         if (queued > 0) {
             queued -= dt;
             if (Reckon.ready(p) && dodge < 0 && swap < 0 && (move == null || t >= move.strike)) {
@@ -346,6 +348,10 @@ public final class Fight {
         firstWas = first;
         secondWas = second;
         inspectWas = look;
+    }
+
+    private static boolean lasts(Weapon w) {
+        return w.is("miller") || w.is("snuffer") || w.is("chandelier") || w.is("dowser") || w.is("kitestring");
     }
 
     /** Whether the hands may begin something new. */

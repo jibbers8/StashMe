@@ -11,7 +11,7 @@ varying vec3 vFacing, vAt, vOwn;
 float grit(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 // Which of two lands of a soft random map this pixel of it is in.
 float side(vec3 p) {
-    p = (p + .5) / vec3(5.3, 4.1, 5.3);
+    p = (p + .5) / vec3(8.1, 6.3, 8.1);
     vec3 i = floor(p), f = p - i;
     f = f * f * (3.0 - 2.0 * f);
     float a = mix(mix(grit(i), grit(i + vec3(1, 0, 0)), f.x), mix(grit(i + vec3(0, 1, 0)), grit(i + vec3(1, 1, 0)), f.x), f.y);
@@ -19,9 +19,11 @@ float side(vec3 p) {
     return step(.5, mix(a, b, f.z));
 }
 // Where the two meet: a line one pixel wide that wanders over a body as a crack does, with gaps in it.
+// Only along the face we see: where the two lie one under the other all of it would be crack.
 float crack(vec3 q) {
-    float s = side(q), t = abs(s - side(q + vec3(1, 0, 0))) + abs(s - side(q + vec3(0, 1, 0))) + abs(s - side(q + vec3(0, 0, 1)));
-    return min(t, 1.0) * step(grit(floor(q / 4.0) + 7.0), .72);
+    vec3 face = abs(cross(dFdx(vOwn), dFdy(vOwn))), on = vec3(1.0) - step(max(face.x, max(face.y, face.z)) * .999, face);
+    float s = side(q), t = on.x * abs(s - side(q + vec3(1, 0, 0))) + on.y * abs(s - side(q + vec3(0, 1, 0))) + on.z * abs(s - side(q + vec3(0, 0, 1)));
+    return min(t, 1.0) * step(grit(floor(q / 4.0) + 7.0), .68);
 }
 #endif
 void main() {

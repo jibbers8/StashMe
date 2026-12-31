@@ -75,7 +75,11 @@ public final class Fighter {
         return f;
     }
 
-    static void forget(EntityPlayerMP p) {
+    static void forget() {
+        ALL.clear();
+    }
+
+    static void forget(net.minecraft.entity.player.EntityPlayer p) {
         ALL.remove(p.getName());
     }
 
