@@ -71,7 +71,7 @@ final class Wyrms {
             Noises.at("spring", at[0], at[1], at[2], 2, .75f);
             for (int i = 0; i < 90; i++) Dust.mote("flame", o.x + Dust.off(5), at[1] + Dust.off(1.5), o.z + Dust.off(5), Dust.off(1), 1 + Dust.R.nextDouble() * 3, Dust.off(1), .4, 0, i % 3 == 0 ? 0xFFF2B8 : 0x8FE6FF, 1, 2, -.8, .2, 5);
         } else if (f.what.equals("crack")) Noises.at("tree.fall", at[0], at[1], at[2], 1.5f, 1.15f);
-        else if (f.what.equals("inhale") || f.what.equals("breath")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
+        else if (f.what.equals("inhale") || f.what.equals("breath") || f.what.equals("pant")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
         else if (f.what.equals("roar")) {
             Noises.at(voice + ".roar", at[0], at[1], at[2], 4, p);
             Feel.rattle((float) (.55 * near));
