@@ -20,7 +20,11 @@ Gathered from the agents' last reports. At the lock each goes into the job that 
 
 ## Story (WORD)
 - Proved in the game: leaving during the hatching and during the ending, then loading. (Vesper's fall itself was a command.)
-- Hawthorn has never been beaten by the bot: once dead after 56 s with her at about four fifths, once in the water hole (land since mended, not tried again). No real win of any dragon fight stands behind the story yet.
+- Hawthorn: beaten once by the average bot (134 s, 221 health lost, all three flasks; BRAIN). More bouts running. Camera in or against her 33% of the time (aim under 20%). Dirge, Kiln and Vesper: no real win yet.
 
 ## Co-op (asked for 31 Dec 22:45 UTC; docs/COOP.md)
 At the final lock the reading and changing jobs must take it in: one reader per package looks for every place that assumes one player (statics, first player found, pages that belong to the world, time, pauses, scenes, client classes a server would load), with patches; the changing jobs make their own files hold for four. Whatever the PAIR branch has working is merged first, and only if the lone game's tests stay green.
+
+## Foes (BRAIN)
+- Bows and staves: no foe began a blow in 47 bouts (STEEL). Ogres now leap at whoever shoots, foes who are shot at run; not tried in the game.
+- First camp, novice: 0 deaths of 10 at 841dcbd, too tame; mended since (they notice sooner, cuts reach), not measured.
