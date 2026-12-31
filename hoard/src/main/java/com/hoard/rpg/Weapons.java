@@ -13,11 +13,11 @@ public final class Weapons {
     static {
         add("squire", "The Squire's Sword", Family.SWORD, "Three cuts. Block. Repeat.", "Two cuts, and a third that carries you a step in. Issued to people who are not expected to need it.", 1, 1, 1);
         add("candlewright", "Candlewright", Family.SWORD, "Keep hitting. Never be hit.", "Every cut that lands feeds the flame, and the flame is the blade. Being hit blows it out. So does the heavy blow, which throws all of it.", .9, 1.1, 1);
-        add("gatekeeper", "The Gatekeeper", Family.SWORD, "Walk in behind it. Slam.", "It was on its hinges when it was found. Push with it, then bring it down. Nothing in front of you comes through.", 1.2, .8, .9);
+        add("gatekeeper", "The Gatekeeper", Family.SWORD, "Walk in behind it. Slam.", "Push with it, then bring it down. Nothing in front of you comes through.", 1.2, .8, .9);
         add("heron", "Heron", Family.SWORD, "Stab with the last inch.", "Only ever the point, and you are a step back before they look down. The last of the blade hurts twice as much as the rest.", .9, 1.1, 1.25);
         add("fetch", "Fetch", Family.SWORD, "Throw it. Catch it. Throw.", "The shield goes from one to the next and comes home. Press again just as it does, and it goes harder.", .8, 1.1, .85);
         add("woodsplitter", "Woodsplitter", Family.GREAT, "Two chops, straight down. Aim.", "It does one thing. The second time it does it, the ground opens for some way behind them.", 1.1, 1, 1);
-        add("miller", "The Miller's Arm", Family.GREAT, "Do not stop.", "One arm of a windmill. Each time round is quicker than the last, and it takes you with it. Starting is slow. Stopping is worse.", .85, 1.05, 1.2);
+        add("miller", "The Miller's Arm", Family.GREAT, "Do not stop.", "Each time round is quicker than the last, and it takes you with it. Starting is slow. Stopping is worse.", .85, 1.05, 1.2);
         add("patience", "Patience", Family.GREAT, "Wait. Be hit. Once.", "One blow, and nothing in the world will stop it. Whatever they do to you while it is on its way up, it remembers.", 1.4, .8, 1.1);
         add("floe", "Floe", Family.GREAT, "Skate through. The third freezes.", "It lays its own ice. Go where you like on it, and cut whatever you pass.", .9, 1.1, .95);
         add("longdrop", "The Long Drop", Family.GREAT, "Up with it. Then down.", "The first blow throws you up after it. The second is the way down. The further, the wider.", 1.2, .9, 1);

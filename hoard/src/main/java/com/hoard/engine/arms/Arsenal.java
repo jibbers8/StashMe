@@ -49,12 +49,12 @@ public final class Arsenal {
         Model.Bone g = m.root("grip", 0, 0, 0);
         switch (id) {
             case "squire": {
+                // Nothing on it that is not needed. Whoever made it had made a great many.
                 Coat wrap = Coat.leather(HIDE).on(Coat.ROUND, 0, 0, "5.", ".5", "..", "5.", ".5", "..", "5.");
                 g.box(-1, -3, -1, 2, 7, 2, wrap);
-                g.box(-1.5, -5, -1.5, 3, 2, 3, Coat.plate(IRON)).box(-.5, -5.5, -.5, 1, 1, 1, Coat.flat(IRON));
-                g.box(-4, 4, -1, 8, 2, 2, Coat.plate(IRON)).box(-5, 3.5, -1, 1, 2, 2, Coat.plate(IRON)).box(4, 3.5, -1, 1, 2, 2, Coat.plate(IRON));
-                Coat b = blade(STEEL);
-                g.box(-2, 6, -.5, 4, 17, 1, b).box(-1.5, 23, -.5, 3, 2, 1, b).box(-1, 25, -.5, 2, 1, 1, b).box(-.5, 26, -.5, 1, 1, 1, b);
+                g.box(-1.5, -6, -1, 3, 3, 2, Coat.plate(IRON)).box(-2, -5, -1, 4, 1, 2, Coat.plate(IRON)).box(-.5, -5, -1.5, 1, 1, 3, Coat.plate(BRASS));
+                g.box(-5, 4, -1, 10, 1, 2, Coat.plate(IRON)).box(-1.5, 3.5, -1.5, 3, 2, 3, Coat.plate(IRON)).box(-7, 4.5, -1, 2, 1, 2, Coat.plate(IRON)).box(5, 4.5, -1, 2, 1, 2, Coat.plate(IRON));
+                More.blade(g, 5, 1, STEEL, 1, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
                 m.mark("heel", g, 0, 7, 0).mark("tip", g, 0, 27, 0);
                 break;
             }
