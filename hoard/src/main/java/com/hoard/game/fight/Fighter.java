@@ -1,0 +1,257 @@
+package com.hoard.game.fight;
+
+import com.hoard.game.Deeds;
+import com.hoard.game.hero.Hero;
+import com.hoard.game.hero.Kit;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Armour;
+import com.hoard.rpg.Charm;
+import com.hoard.rpg.Skill;
+import com.hoard.rpg.Spell;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.BlockPos;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** One of us in the middle of a fight, as the server has it: what is left in the arm and in the head, and what cannot touch us just now. */
+public final class Fighter {
+    public static final int HEALTH = 100;
+    /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long a dodge keeps us out of harm; how long we are let alone after a blow. */
+    static final int PERFECT = 4, PARRY = 7, DODGE = 7, MERCY = 12;
+    /** Out of a hundred: what a dodge takes, and what comes back in a tick. */
+    public static final float DODGE_COSTS = 27, REST = 2.1f;
+    private static final Map<String, Fighter> ALL = new HashMap<String, Fighter>();
+
+    public final EntityPlayerMP p;
+    public final Kit kit;
+    public float focus, stamina = 100;
+    /** Ticks since it began to count; everything below is measured by it. */
+    int now;
+    boolean guard;
+    int guardSince = -99, dodgeSince = -99, mercyUntil, winded, safeUntil, parried = -99, lastDodge = -99;
+    int freeUntil, lastCast = -999, stillFor, soakedUntil;
+    /** Health lately lost that can still be won back, and until when. */
+    float owed;
+    int owedUntil;
+    int blows, streak, fresh;
+    boolean magpie, swapped;
+    Blow.Prime taste = Blow.Prime.NONE;
+    int tasteUntil;
+    boolean rabbitGone;
+    int foraged;
+    final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
+    /** Ticks since we fell, or -1. */
+    int dying = -1;
+    private float sentFocus = -1, sentStamina = -1;
+    private double lastX, lastZ;
+
+    private Fighter(EntityPlayerMP p) {
+        this.p = p;
+        kit = Kit.load(p);
+        NBTTagCompound t = Hero.of(p).page("fight");
+        focus = t.getFloat("focus");
+        p.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(HEALTH);
+        if (!t.getBoolean("begun")) {
+            t.setBoolean("begun", true);
+            p.setHealth(HEALTH);
+        }
+    }
+
+    public static Fighter of(EntityPlayerMP p) {
+        Fighter f = ALL.get(p.getName());
+        if (f == null || f.p != p) {
+            ALL.put(p.getName(), f = new Fighter(p));
+            f.kit.changed();
+        }
+        return f;
+    }
+
+    static void forget() {
+        ALL.clear();
+    }
+
+    // ---- every tick
+
+    void tick() {
+        now++;
+        p.getFoodStats().setFoodLevel(18);
+        p.stepHeight = 1.05f;
+        p.extinguish();
+        p.setAir(300);
+        if (dying >= 0) {
+            if (++dying == 64) wake();
+            return;
+        }
+        boolean moved = Math.abs(p.posX - lastX) + Math.abs(p.posZ - lastZ) > .02;
+        lastX = p.posX;
+        lastZ = p.posZ;
+        stillFor = moved ? 0 : stillFor + 1;
+        if (p.isInWater()) soakedUntil = now + 80;
+        if (now - lastDodge > 9 && now > winded) {
+            float back = !guard ? REST : kit.wears(Charm.SNAIL) ? REST * .8f : 0;
+            stamina = Math.min(100, stamina + back);
+        }
+        if (kit.wears(Armour.CHANDLER) && stillFor > 20) fill(.6f);
+        if (now > owedUntil) owed = 0;
+        if (p.posY < -10) fell(null);
+        if (Math.abs(sentFocus - focus) > .4f || Math.abs(sentStamina - stamina) > .9f || now % 40 == 0) vigour();
+    }
+
+    void vigour() {
+        sentFocus = focus;
+        sentStamina = stamina;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("f", focus);
+        t.setFloat("s", stamina);
+        t.setFloat("o", now > owedUntil ? 0 : owed);
+        t.setInteger("free", Math.max(0, freeFor()));
+        t.setBoolean("rabbit", rabbitGone);
+        Wire.to(p, "vigour", t);
+        Hero.of(p).page("fight").setFloat("focus", focus);
+    }
+
+    /** Ticks for which the next spell costs nothing. */
+    int freeFor() {
+        if (kit.wears(Charm.BUTTON) && now - lastCast > 160) return 20;
+        return freeUntil - now;
+    }
+
+    // ---- what fills and empties
+
+    public void fill(float much) {
+        focus = Math.max(0, Math.min(100, focus + much));
+    }
+
+    public void heal(float much) {
+        if (dying < 0) p.setHealth(Math.min(p.getMaxHealth(), p.getHealth() + much));
+    }
+
+    boolean dodging() {
+        return now - dodgeSince < DODGE || now < safeUntil;
+    }
+
+    void dodged() {
+        boolean free = kit.wears(Charm.MOTHWING) && now - lastDodge < 14;
+        if (!free) stamina = Math.max(0, stamina - DODGE_COSTS);
+        dodgeSince = lastDodge = now;
+        guard = false;
+    }
+
+    void guard(boolean up) {
+        if (up && !guard) guardSince = now;
+        guard = up;
+    }
+
+    void drink() {
+        if (kit.flasks <= 0 || dying >= 0) return;
+        kit.flasks--;
+        kit.changed();
+        heal(45);
+        if (kit.wears(Charm.KETTLE)) Combat.around(this, p.posX, p.posY + 1, p.posZ, 4.5, "kettle", 6, 34, 12, null);
+    }
+
+    // ---- falling, and getting up
+
+    /** Our health is gone. */
+    void fell(Entity by) {
+        if (dying >= 0) return;
+        if (kit.wears(Charm.RABBIT) && !rabbitGone && p.posY > 0) {
+            rabbitGone = true;
+            p.setHealth(1);
+            mercyUntil = now + 40;
+            NBTTagCompound t = new NBTTagCompound();
+            t.setString("what", "rabbit");
+            Wire.to(p, "luck", t);
+            return;
+        }
+        p.setHealth(1);
+        dying = 0;
+        guard = false;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("by", by == null ? "" : by.getName());
+        Wire.to(p, "die", t);
+        Deeds.tell(p, Deeds.DIED, by == null ? "" : by.getName());
+    }
+
+    /** At the last hearth, with everything but our pride. */
+    private void wake() {
+        dying = -1;
+        NBTTagCompound t = Hero.of(p).page("fight");
+        double x, y, z;
+        float yaw = t.getFloat("yaw");
+        if (t.hasKey("x")) {
+            x = t.getDouble("x");
+            y = t.getDouble("y");
+            z = t.getDouble("z");
+        } else {
+            BlockPos s = HoardWorld.start();
+            x = s.getX() + .5;
+            y = s.getY() + .1;
+            z = s.getZ() + .5;
+            yaw = com.hoard.game.Hoard.places().one("start").yaw;
+        }
+        p.playerNetServerHandler.setPlayerLocation(x, y, z, yaw, 0);
+        p.fallDistance = 0;
+        p.motionX = p.motionY = p.motionZ = 0;
+        restore();
+        mercyUntil = now + 60;
+        Wire.to(p, "wake", null);
+    }
+
+    private void restore() {
+        p.setHealth(p.getMaxHealth());
+        stamina = 100;
+        owed = 0;
+        rabbitGone = false;
+        kit.flasks = kit.flasksMost;
+        kit.changed();
+        vigour();
+    }
+
+    /** Sits down at a hearth: whole again, flasks filled, and this is where we wake next time. */
+    public void rest(double x, double y, double z, float yaw) {
+        NBTTagCompound t = Hero.of(p).page("fight");
+        t.setDouble("x", x);
+        t.setDouble("y", y);
+        t.setDouble("z", z);
+        t.setFloat("yaw", yaw);
+        restore();
+    }
+
+    public boolean isDying() {
+        return dying >= 0;
+    }
+
+    /** What a spell costs us now, or less than 0 if there is not that much Focus. */
+    int cost(Spell s, float grown) {
+        if (freeFor() > 0) return 0;
+        if (kit.knows(Skill.WEAVE) && lately.size() == 2 && !lately.contains(s) && lately.peekFirst() != lately.peekLast()) return 0;
+        int c = Math.round(s.cost * grown);
+        return focus + .5f >= c ? c : -1;
+    }
+
+    boolean cast(Spell s, float grown) {
+        int c = cost(s, Math.max(1, Math.min(2, grown)));
+        if (c < 0) return false;
+        if (c == 0 && lately.size() == 2) lately.clear();
+        else {
+            lately.addLast(s);
+            if (lately.size() > 2) lately.removeFirst();
+        }
+        focus = Math.max(0, focus - c);
+        freeUntil = 0;
+        lastCast = now;
+        if (kit.knows(Skill.AFTERTASTE)) {
+            taste = s == Spell.LANCE || s == Spell.STARFALL ? Blow.Prime.BURNING : s == Spell.RIME || s == Spell.WARD ? Blow.Prime.CHILLED : s == Spell.CHAIN || s == Spell.HOOK ? Blow.Prime.CHARGED : Blow.Prime.NONE;
+            tasteUntil = now + 100;
+        }
+        vigour();
+        return true;
+    }
+}

@@ -13,13 +13,13 @@ final class Water {
     }
 
     /** x, z, how far across. Together they make Mirrormere, which holds the castle's rock in its arms. */
-    private static final double[][] MERE = {{448, 548, 74}, {418, 505, 58}, {452, 452, 44}, {498, 436, 30}, {526, 434, 17}, {498, 582, 46}, {530, 572, 18}, {452, 610, 24}, {395, 560, 40}};
+    private static final double[][] MERE = {{448, 548, 74}, {418, 505, 58}, {452, 452, 44}, {498, 436, 30}, {528, 428, 20}, {552, 414, 13}, {498, 582, 46}, {530, 572, 18}, {452, 610, 24}, {395, 560, 40}};
 
     /** Below nothing in the water, blocks to the shore otherwise. */
     static double mere(int x, int z) {
         double wx = x + (Noise.layers(x / 32.0, z / 32.0, 3, 91) - .5) * 26, wz = z + (Noise.layers(x / 32.0, z / 32.0, 3, 92) - .5) * 26, d = 1e9;
         for (double[] c : MERE) {
-            double e = Math.hypot(wx - c[0], wz - c[1]) - c[2], h = Math.max(12 - Math.abs(d - e), 0) / 12;
+            double e = Noise.far(wx - c[0], wz - c[1]) - c[2], h = Math.max(12 - Math.abs(d - e), 0) / 12;
             d = Math.min(d, e) - h * h * 3;
         }
         return d;
@@ -47,7 +47,7 @@ final class Water {
             // out of the mere, over the falls, to the marsh and through it to the sea
             new River(9, 9, 3, 11, 76, 62, 452, 618, 455, 645, 462, 672, 454, 698, 440, 720, 436, 742, 452, 765, 470, 790, 452, 815, 430, 845, 442, 880, 425, 920, 410, 960, 430, 1000, 425, 1060),
             // the brook from the mountains into the north arm
-            new River(3, 5, 1.6, 4, 0, 76, 604, 262, 598, 300, 584, 330, 594, 362, 580, 392, 560, 416, 534, 430, 520, 434),
+            new River(3, 5, 1.6, 4, 0, 76, 604, 262, 598, 300, 584, 330, 594, 362, 584, 392, 572, 408, 552, 414, 540, 420),
             // through the Rustwood, past the mill
             new River(3, 6, 1.8, 4, 0, 62, 968, 392, 936, 410, 918, 470, 850, 462, 838, 505, 822, 548, 846, 580, 822, 622, 806, 660, 797, 694, 780, 722, 742, 744, 716, 776, 730, 820, 742, 868, 738, 920, 720, 960, 726, 1060),
             // out of Old Sorrow's bowl
@@ -58,9 +58,9 @@ final class Water {
 
     static void fill(final Terrain t) {
         Terrain.each((x, z, i) -> {
-            double d = mere(x, z);
+            double d = Math.abs(x - 455) > 160 || Math.abs(z - 520) > 170 ? 99 : mere(x, z);
             if (d > 26) return;
-            double rock = Shape.rockAt(x, z);
+            double rock = Math.abs(x - 500) > 90 || Math.abs(z - 500) > 90 ? 99 : Shape.rockAt(x, z);
             float h = t.high[i];
             if (d < 0) {
                 float bed = (float) (76.4 + Math.max(-13, d * .42) + 2.4 * (Noise.layers(x / 14.0, z / 14.0, 2, 93) - .5));
@@ -74,7 +74,9 @@ final class Water {
             t.high[i] = h;
             if (d < 1.5 && h < 76) t.wet[i] = 76;
         });
-        for (River r : RIVERS) cut(t, r);
+        float[] near = new float[N * N];
+        int[] which = new int[N * N];
+        for (River r : RIVERS) cut(t, r, near, which);
         Terrain.each((x, z, i) -> {
             if (t.wet[i] == 0 && t.high[i] < 62) t.wet[i] = 62;
         });
@@ -86,7 +88,7 @@ final class Water {
         double[] out = new double[4096 * 4];
         for (int i = 0; i + 1 < n; i++) {
             int a = Math.max(0, i - 1), b = i, c = i + 1, d = Math.min(n - 1, i + 2);
-            int steps = (int) Math.ceil(Math.hypot(p[c * 2] - p[b * 2], p[c * 2 + 1] - p[b * 2 + 1]) * 1.5);
+            int steps = (int) Math.ceil(Noise.far(p[c * 2] - p[b * 2], p[c * 2 + 1] - p[b * 2 + 1]) * 1.5);
             for (int k = 0; k < steps; k++) {
                 double f = k / (double) steps;
                 double[] q = new double[2];
@@ -102,7 +104,7 @@ final class Water {
         return Arrays.copyOf(out, m);
     }
 
-    private static void cut(Terrain t, River r) {
+    private static void cut(Terrain t, River r, float[] near, int[] which) {
         double[] p = wind(r.line, 7, 95);
         int n = p.length / 2;
         int[] level = new int[n];
@@ -124,15 +126,14 @@ final class Water {
             else base = level[i];
         }
         int far = 26;
-        float[] near = new float[N * N];
-        int[] which = new int[N * N];
         Arrays.fill(near, 1e9f);
         for (int i = 0; i < n; i++) {
             int cx = (int) p[i * 2], cz = (int) p[i * 2 + 1];
             for (int z = Math.max(0, cz - far); z <= Math.min(N - 1, cz + far); z++)
                 for (int x = Math.max(0, cx - far); x <= Math.min(N - 1, cx + far); x++) {
+                    if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > near[Terrain.at(x, z)] * near[Terrain.at(x, z)] + 60) continue;
                     int c = Terrain.at(x, z);
-                    float d = (float) Math.hypot(x + .5 - p[i * 2], z + .5 - p[i * 2 + 1]);
+                    float d = (float) Noise.far(x + .5 - p[i * 2], z + .5 - p[i * 2 + 1]);
                     if (d < near[c]) {
                         near[c] = d;
                         which[c] = i;
@@ -153,7 +154,7 @@ final class Water {
                     if (t.high[c] >= l) t.high[c] = l - .5f;
                     t.wet[c] = (byte) l;
                     int ahead = Math.min(n - 1, i + 4), behind = Math.max(0, i - 4);
-                    double fx = p[ahead * 2] - p[behind * 2], fz = p[ahead * 2 + 1] - p[behind * 2 + 1], fl = Math.max(.01, Math.hypot(fx, fz));
+                    double fx = p[ahead * 2] - p[behind * 2], fz = p[ahead * 2 + 1] - p[behind * 2 + 1], fl = Math.max(.01, Noise.far(fx, fz));
                     int fall = level[Math.max(0, i - 24)] - level[Math.min(n - 1, i + 24)];
                     double fast = (l <= 62 ? 10 : 22 + Math.min(60, fall * 14)) * (.55 + .45 * Math.min(1, -d));
                     t.flow[c * 2] = (byte) Math.round(fx / fl * fast);

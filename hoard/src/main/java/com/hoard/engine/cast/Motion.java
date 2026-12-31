@@ -1,6 +1,12 @@
 package com.hoard.engine.cast;
 
-/** What one of them is up to at this moment, already smoothed between ticks. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What one of them is up to at this moment, already smoothed between ticks. One of these belongs to one creature for its whole life:
+ * never share or copy it. Angles go as Minecraft has them: to the right and down are more than 0.
+ */
 public final class Motion {
     /** Seconds it has been here, for breathing and fidgeting; and a number that is its own, so that no two do it together. */
     public float time;
@@ -29,4 +35,47 @@ public final class Motion {
     public float dead = -1;
     /** 0 to 1: how grown, how hot, how open. Each kind says what it means by it. */
     public float extra;
+
+    /** What it does when nobody is troubling it, and 0 to 1: how far it has got into that. */
+    public int mood;
+    public float moodIn;
+    public static final int STAND = 0, SIT = 1, SLEEP = 2, EAT = 3, TALK = 4, DANCE = 5, COWER = 6, DEAD_STILL = 7;
+    /** 0 to 1: a shield held up; a bow drawn, or whatever is about to be thrown held ready. */
+    public float guard, aim;
+    /** 0 to 1: how open its mouth is. -1 to 1: cross to surprised. */
+    public float mouth, brow;
+
+    /** What the body remembers between one moment and the next: where its feet are in their step, how its cloth is swinging. Its own business. */
+    Object own;
+
+    /** The parts that have been broken off it: a bit for each, in the order of {@link Role}'s own list of them. */
+    public int lost;
+    /** The ground round its feet, or null for flat. */
+    public Footing ground;
+    /** Belongs to the role: what it has to remember from one frame to the next so that a neck swings and a foot stays where it was put. */
+    public Object kept;
+    /** What its body has just done to the world, for whoever makes the dust and the noise: read them, then clear it. */
+    public final List<Felt> felt = new ArrayList<Felt>();
+
+    public interface Footing {
+        /** How high the ground is above its own feet, in blocks, so far to its right and so far ahead of it. */
+        float height(float right, float ahead);
+    }
+
+    /** A foot put down, a tail across the ground, a jaw shut. */
+    public static final class Felt {
+        public final String what;
+        /** In blocks: to its right, above its own feet, and ahead. */
+        public final float right, up, ahead;
+        /** 1 is an ordinary step of one its size. */
+        public final float strength;
+
+        public Felt(String what, float right, float up, float ahead, float strength) {
+            this.what = what;
+            this.right = right;
+            this.up = up;
+            this.ahead = ahead;
+            this.strength = strength;
+        }
+    }
 }

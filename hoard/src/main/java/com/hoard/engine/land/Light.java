@@ -40,10 +40,26 @@ public final class Light {
             if (c == 0) continue;
             Vox v = Vox.of(c);
             if (v.look == Vox.Look.SOLID && c >> 8 == 0) return 0;
-            if (v.look == Vox.Look.SOLID) left *= .5f;
+            if (v.look == Vox.Look.SOLID) {
+                if (stops(Form.of(c).boxes, x - ix, y - iy, z - iz, way)) return 0;
+            }
             else if (v.look == Vox.Look.LEAF && (left *= .62f) < .04f) return 0;
         }
         return left;
+    }
+
+    /** Whether a line from here (within or beside a cell) going that way meets one of these boxes. */
+    private static boolean stops(int[] b, double x, double y, double z, float[] way) {
+        for (int i = 0; i < b.length; i += 6) {
+            double in = 0, out = 1e9;
+            for (int a = 0; a < 3 && in < out; a++) {
+                double from = a == 0 ? x : a == 1 ? y : z, t0 = (b[i + a] / 8.0 - from) / way[a], t1 = (b[i + 3 + a] / 8.0 - from) / way[a];
+                in = Math.max(in, Math.min(t0, t1));
+                out = Math.min(out, Math.max(t0, t1));
+            }
+            if (in < out) return true;
+        }
+        return false;
     }
 
     private static final float[][] SKY = new float[14][];

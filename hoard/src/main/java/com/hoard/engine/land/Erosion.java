@@ -21,7 +21,7 @@ final class Erosion {
                 int i = Terrain.at(x * 2, z * 2);
                 want[z * M + x] = (t.high[i] + t.high[i + 1] + t.high[i + N] + t.high[i + N + 1]) / 4 + Noise.at(x, 5, z) * .3f;
                 int k = t.kind[i];
-                hard[z * M + x] = k == Terrain.COLD ? 1 : k == Terrain.SALLOWS ? .04f : k == Terrain.RUSTWOOD ? .42f : .3f;
+                hard[z * M + x] = k == Terrain.COLD ? .8f : k == Terrain.SALLOWS ? .02f : k == Terrain.RUSTWOOD ? .24f : k == Terrain.WESTERING ? .16f : .09f;
             }
         final float[] h = want.clone();
         int[] order = new int[M * M], to = new int[M * M];
@@ -105,7 +105,7 @@ final class Erosion {
         for (int z = 1; z < M - 1; z++)
             for (int x = 1; x < M - 1; x++) {
                 int i = z * M + x;
-                float most = hard[i] > .9f ? 3.4f : 2.2f;
+                float most = hard[i] > .7f ? 2.5f : 1.7f;
                 for (int k = 0; k < 4; k++) {
                     int j = i + (k == 0 ? 1 : k == 1 ? -1 : k == 2 ? M : -M);
                     float over = h[i] - h[j] - most;

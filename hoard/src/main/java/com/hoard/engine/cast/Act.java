@@ -20,4 +20,39 @@ public final class Act {
         this.reach = (float) reach;
         this.wide = (float) wide;
     }
+
+    private float from, until, blocks, high;
+
+    /** The body goes this far forward (less than 0: back) between these two moments. Whoever moves it must use {@link #moved}, or its feet will slide. */
+    public Act going(double from, double until, double blocks) {
+        return leaping(from, until, blocks, 0);
+    }
+
+    /** The same through the air, so many blocks high at the top. The pose shows the height; only the way forward is for whoever moves it. */
+    public Act leaping(double from, double until, double blocks, double high) {
+        this.from = (float) from;
+        this.until = (float) until;
+        this.blocks = (float) blocks;
+        this.high = (float) high;
+        return this;
+    }
+
+    /** Blocks it has gone forward, so many seconds in. */
+    public float moved(float time) {
+        if (blocks == 0) return 0;
+        float k = Math.max(0, Math.min(1, (time - from) / (until - from)));
+        return blocks * (high > 0 ? k : k * k * (3 - 2 * k));
+    }
+
+    /** Its feet leave the ground, and go with it. */
+    public boolean flies() {
+        return high > 0;
+    }
+
+    /** Blocks it is off the ground, so many seconds in. */
+    public float raised(float time) {
+        if (high == 0 || time <= from || time >= until) return 0;
+        float k = (time - from) / (until - from);
+        return high * 4 * k * (1 - k);
+    }
 }

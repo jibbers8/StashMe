@@ -65,18 +65,31 @@ public final class Pose {
     }
 
     public Pose settle() {
-        for (Model.Bone b : model.bones) {
-            float[] m = at[b.index];
-            if (b.parent == null) M4.identity(m);
-            else System.arraycopy(at[b.parent.index], 0, m, 0, 16);
-            int i = b.index * 9;
-            M4.move(m, b.x + set[i + 3], b.y + set[i + 4], b.z + set[i + 5]);
-            M4.turn(m, 2, b.rz + set[i + 2]);
-            M4.turn(m, 1, b.ry + set[i + 1]);
-            M4.turn(m, 0, b.rx + set[i]);
-            if (set[i + 6] != 1 || set[i + 7] != 1 || set[i + 8] != 1) M4.scale(m, set[i + 6], set[i + 7], set[i + 8]);
-        }
+        for (int i = 0; i < at.length; i++) settle(i);
         return this;
+    }
+
+    /** Only this bone; what it hangs from must be settled already. */
+    public void settle(int bone) {
+        Model.Bone b = model.bones.get(bone);
+        float[] m = at[bone];
+        if (b.parent == null) M4.identity(m);
+        else System.arraycopy(at[b.parent.index], 0, m, 0, 16);
+        int i = bone * 9;
+        M4.move(m, b.x + set[i + 3], b.y + set[i + 4], b.z + set[i + 5]);
+        M4.turn(m, 2, b.rz + set[i + 2]);
+        M4.turn(m, 1, b.ry + set[i + 1]);
+        M4.turn(m, 0, b.rx + set[i]);
+        if (set[i + 6] != 1 || set[i + 7] != 1 || set[i + 8] != 1) M4.scale(m, set[i + 6], set[i + 7], set[i + 8]);
+    }
+
+    /** Where one of the model's marks is, in blocks, in the model's space, or null if it has none of that name. */
+    public float[] mark(String name) {
+        float[] k = model.marks.get(name);
+        if (k == null) return null;
+        float[] p = M4.point(at[(int) k[0]], k[1], k[2], k[3], new float[3]);
+        for (int i = 0; i < 3; i++) p[i] /= model.grain;
+        return p;
     }
 
     /** Where a point in a bone's space is, in blocks, in the model's space. */

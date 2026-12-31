@@ -30,7 +30,7 @@ public final class Country {
     /** The ground past the edges of the country, good for a whole country's width each way and joined to the real ground at the edge. */
     static int beyondHeight(int x, int z) {
         float in = last.high(x, z);
-        double out = Math.hypot(Math.max(0, Math.max(-x, x - 1023)), Math.max(0, Math.max(-z, z - 1023)));
+        double out = Noise.far(Math.max(0, Math.max(-x, x - 1023)), Math.max(0, Math.max(-z, z - 1023)));
         float hills = 118 + 60 * (Noise.layers(x / 190.0, z / 190.0, 4, 301) - .35f), peaks = 150 + 130 * Noise.ridges(x / 260.0, z / 260.0, 5, 302), far;
         far = Terrain.mix(hills, peaks, Terrain.smooth(320, 80, z));
         far = Terrain.mix(far, 40, Math.max(Terrain.smooth(300, 200, x + 40 * (Noise.value(x / 80.0, z / 80.0, 303) - .5)), Terrain.smooth(1010, 1130, z - Math.max(0, x - 1023) * .35)));
@@ -67,7 +67,7 @@ public final class Country {
         int i = Terrain.at(x, z);
         if (terrain.off[i] < room || terrain.wet[i] != 0 || terrain.steep[i] > 1) return false;
         for (int dz = -room; dz <= room; dz++) for (int dx = -room; dx <= room; dx++) if (claimed(x + dx, z + dz)) return false;
-        return Math.hypot(x - 500, z - 500) > 52 && Math.hypot(x - 700, z - 470) > 12;
+        return Noise.far(x - 500, z - 500) > 52 && Noise.far(x - 700, z - 470) > 12;
     }
 
     private void tree(int x, int y, int z, boolean pine) {
@@ -77,7 +77,7 @@ public final class Country {
             double cx = x + (Noise.at(x, 20 + k, z) - .5) * 7, cy = y + tall - 1 + Noise.at(x, 30 + k, z) * 3, cz = z + (Noise.at(x, 40 + k, z) - .5) * 7, r = 2 + Noise.at(x, 50 + k, z) * 1.6;
             for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) for (int c = -4; c <= 4; c++) {
                 int px = (int) cx + a, py = (int) cy + b, pz = (int) cz + c;
-                double d = Math.hypot(Math.hypot(px - cx, pz - cz), (py - cy) * 1.4);
+                double d = Noise.far(Noise.far(px - cx, pz - cz), (py - cy) * 1.4);
                 if (d < r + Noise.at(px, py, pz) * .8 - .4 && v.cell(px, py, pz) == 0) v.set(px, py, pz, pine ? Vox.PINE_LEAF : Vox.OAK_LEAF);
             }
         }
