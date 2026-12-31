@@ -15,7 +15,7 @@ import com.hoard.engine.model.Pose;
  * {@link Motion#extra} is how hot he is. Eight pixels to a block.
  */
 public final class Kiln extends Beast {
-    static final int[] SLAG = ramp(0x121013, 0x201C20, 0x322C30, 0x494043, 0x645859, 0x8A7C76);
+    static final int[] SLAG = ramp(0x19161A, 0x2C272C, 0x433B3F, 0x5E5254, 0x7C6D6C, 0xA3938B);
     static final int[] BRICK = ramp(0x1E1210, 0x371D18, 0x522C23, 0x6C3E30, 0x885443, 0xA3705A);
     static final int[] IRON = ramp(0x1D2026, 0x33383F, 0x505860, 0x747E86, 0xA3ADB2, 0xDDE4E4);
     static final int[] RUST = ramp(0x241714, 0x3E2821, 0x5A3A2C, 0x77513A);

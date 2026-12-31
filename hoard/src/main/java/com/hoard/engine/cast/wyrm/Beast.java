@@ -641,6 +641,16 @@ abstract class Beast implements Role, Part.Has {
                 k.gw[i] += turned;
             }
             k.heel[i] = 0;
+            if (k.air >= .5f) {
+                // Nothing to stand on: they wait where they will be wanted.
+                float quick = Math.min(1, k.dt * 14);
+                k.fx[i] += (l.homeX - k.fx[i]) * quick;
+                k.fz[i] += (l.homeZ - k.fz[i]) * quick;
+                k.fy[i] += (under(m, l.homeX, l.homeZ) - k.fy[i]) * quick;
+                k.fw[i] -= k.fw[i] * quick;
+                k.step[i] = -1;
+                continue;
+            }
             float phase = k.gait + way.when[i];
             phase -= (float) Math.floor(phase);
             float off = (float) Math.hypot(k.fx[i] - l.homeX, k.fz[i] - l.homeZ), limit = (l.a + l.b) * .75f;
