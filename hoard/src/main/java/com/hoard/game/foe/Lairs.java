@@ -42,7 +42,7 @@ public final class Lairs {
                     tell(who, "");
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
-                if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).calm();
+                if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
             }
         });
     }

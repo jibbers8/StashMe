@@ -45,6 +45,17 @@ public final class Shots {
         public final String kind;
         public final double x, y, z, vx, vy, vz;
 
+        public Seen(int id, String kind, double x, double y, double z, double vx, double vy, double vz) {
+            this.id = id;
+            this.kind = kind;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+        }
+
         Seen(Shot s) {
             id = s.id;
             kind = s.kind;

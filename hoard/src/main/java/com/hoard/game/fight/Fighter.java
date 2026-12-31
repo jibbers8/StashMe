@@ -75,8 +75,8 @@ public final class Fighter {
         return f;
     }
 
-    static void forget() {
-        ALL.clear();
+    static void forget(EntityPlayerMP p) {
+        ALL.remove(p.getName());
     }
 
     // ---- every tick

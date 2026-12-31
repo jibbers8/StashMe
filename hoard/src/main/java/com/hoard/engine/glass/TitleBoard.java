@@ -18,6 +18,10 @@ public class TitleBoard extends Board {
 
         void settings();
 
+        /** Into the country of a friend. */
+        default void join() {
+        }
+
         void minecraft();
 
         void quit();
@@ -95,6 +99,7 @@ public class TitleBoard extends Board {
                 host.noise("ui.page", .7f, 1);
             }
         });
+        line(i++, "join", "Join a friend", x, y, acts::join);
         line(i++, "settings", "Settings", x, y, acts::settings);
         line(i, "quit", "Quit", x, y, () -> leave(acts::quit));
         if (on == null) look(last >= 0 ? "continue" : "new");

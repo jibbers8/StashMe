@@ -73,7 +73,12 @@ public final class Story implements Tale.Hands {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.register(new Ears());
-        Deeds.listen((who, what, which) -> of(who).heard(what, which));
+        Deeds.listen((who, what, which) -> {
+            of(who).heard(what, which);
+            // What is done to the country is done for everybody in it.
+            if (what.equals(Deeds.KILLED) || what.equals(Deeds.CLEARED) || what.equals(Deeds.FREED) || what.equals(Deeds.OPENED))
+                for (net.minecraft.entity.player.EntityPlayer o : new java.util.ArrayList<net.minecraft.entity.player.EntityPlayer>(who.worldObj.playerEntities)) if (o != who && o instanceof EntityPlayerMP) of((EntityPlayerMP) o).heard(what, which);
+        });
         Wire.onServer("talk", (p, t) -> of(p).said(t.getString("who"), t.getString("say"), t.getInteger("node"), t.getInteger("answer")));
         Wire.onServer("touch", (p, t) -> of(p).touched(t.getString("id")));
         Wire.onServer("follow", (p, t) -> {
@@ -123,7 +128,7 @@ public final class Story implements Tale.Hands {
 
         @SubscribeEvent
         public void out(PlayerEvent.PlayerLoggedOutEvent e) {
-            ALL.clear();
+            ALL.remove(e.player.getName());
         }
     }
 

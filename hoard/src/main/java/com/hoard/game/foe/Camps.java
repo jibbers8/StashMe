@@ -60,6 +60,7 @@ public final class Camps {
     /** Night has passed, as far as anybody can tell: the dead are back, and whoever was after us has gone home. */
     private static void rested(EntityPlayerMP p) {
         for (Haunts.Camp c : Haunts.all()) {
+            if (kept(p, c.x, c.z)) continue;
             byte[] s = states(p, c);
             for (int i = 0; i < s.length; i++) if (s[i] == DEAD && !cleared(p, c.name)) s[i] = ALIVE;
             away(c);
@@ -67,16 +68,29 @@ public final class Camps {
         Shots.clear();
     }
 
-    /** Haunts.One of them has died. */
+    /** Whether a friend of his is still there, so that nothing goes away or begins again before that one's eyes. */
+    static boolean kept(EntityPlayerMP p, double x, double z) {
+        for (EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) o).isDying() && Legs.sq(o.posX - x, o.posZ - z) < FAR * FAR) return true;
+        return false;
+    }
+
+    /** Haunts.One of them has died, and is dead for everybody. */
     static void fell(EntityFoe f, EntityPlayerMP who) {
         Haunts.Camp c = Haunts.of(f.camp);
         if (c == null || who == null) return;
+        boolean cleared = fell(f, c, who);
+        for (EntityPlayer o : who.worldObj.playerEntities) if (o != who && o instanceof EntityPlayerMP) cleared |= fell(f, c, (EntityPlayerMP) o);
+        if (cleared) Deeds.tell(who, Deeds.CLEARED, c.name);
+    }
+
+    /** Written down for one of us. True if that was the last of them. */
+    private static boolean fell(EntityFoe f, Haunts.Camp c, EntityPlayerMP who) {
         byte[] s = states(who, c);
         s[f.seat] = (byte) (f.kind.boss ? DEAD_FOR_GOOD : DEAD);
-        for (byte b : s) if (b == ALIVE) return;
-        if (!c.named || cleared(who, c.name)) return;
+        for (byte b : s) if (b == ALIVE) return false;
+        if (!c.named || cleared(who, c.name)) return false;
         page(who).setBoolean(c.name + " cleared", true);
-        Deeds.tell(who, Deeds.CLEARED, c.name);
+        return true;
     }
 
     private static Places.Place supper;

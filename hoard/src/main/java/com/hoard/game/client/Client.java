@@ -64,6 +64,11 @@ public final class Client extends Common {
         com.hoard.game.client.ui.Glass.ready();
     }
 
+    @Override
+    public void soon(Runnable r) {
+        Minecraft.getMinecraft().addScheduledTask(r);
+    }
+
     /** Goes into the country, making it first if this is the first time. */
     public static void begin(String folder) {
         Minecraft mc = Minecraft.getMinecraft();

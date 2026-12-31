@@ -81,6 +81,11 @@ public final class Title extends Show {
         }
 
         @Override
+        public void join() {
+            Minecraft.getMinecraft().displayGuiScreen(new Title(new Doors.Join()));
+        }
+
+        @Override
         public void minecraft() {
             minecrafts = true;
             Minecraft.getMinecraft().displayGuiScreen(new GuiMainMenu());
