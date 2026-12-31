@@ -156,7 +156,7 @@ def _(r, i):
 def _(r, i):
     """1. Inside a tree. It leans on itself, slowly; the wind is only something the leaves are told about, a long way up; behind the wood something small is eating."""
     sec = 15.
-    y = [(creak(r, r.uniform(1.2, 2.2), r.uniform(75, 130), 4, r.uniform(9, 16), .1) * 1., g, at) for g, at in ((0, .8), (-4, 5.2), (-1, 9.6), (-6, 12.4))]
+    y = [(np.tanh(1.5 * low(creak(r, r.uniform(1.2, 2.2), r.uniform(75, 130), 4, r.uniform(9, 16), .1), 900, 1)), g, at) for g, at in ((0, .8), (-4, 5.2), (-1, 9.6), (-6, 12.4))]
     up_ = round_(lambda s: low(whoosh(r, s, 900, .5 + .5 * wander(r, s, .35), .9), 1400, 1), sec, 3.)
     gnaw = mix(*[(tick(r, r.uniform(1500, 2100), 7), -14 + r.uniform(-3, 0), at + .085 * k * r.uniform(.85, 1.15)) for at in (3.4, 4.1, 8.3, 13.6) for k in range(r.integers(4, 8))])
     return wrap(mix((hall(mix(*y), -12, sec=.8, bright=1800, dark=160, seed=5), 0), (.035 * rms(up_), 0), (gnaw, 0)), sec)
@@ -213,7 +213,7 @@ def _(r, i):
     return wrap(hall(mix(*y, (lap, -8)), -18, **OUT), 4 * beat)
 
 
-@loop('aside.grave', -24)
+@loop('aside.grave', -26)
 def _(r, i):
     """8. Somebody is cutting letters in stone, three taps to a stroke, and blows the dust away. He is not in a hurry; he has until tomorrow."""
     y, at = [], .1
