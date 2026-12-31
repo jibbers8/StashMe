@@ -269,21 +269,19 @@ def beam(name, p):
 
 b = beam('timber_lie', DARK); b.save(); b.turned('timber').save()
 # Notches cut in the lying one: four and a stroke through, two rows of them. The last piece stops in the middle
-def tally(name, marks):
+def tally(name, groups):
     t = b.copy(name)
-    for y0 in (2, 9):
-        for g in range(3):
-            x0 = 1 + g * 5
-            for k in range(4):
-                if (y0 > 2) * 12 + g * 4 + k >= marks: break
-                t.rect(x0 + k, y0 + (k * 7 + g) % 2, 1, 4, 0 if k % 2 == 0 else 4)
-            else:
-                for i in range(4): t.put(x0 + i, y0 + 4 - i, 5)
+    for n, many in enumerate(groups):
+        x0, y0 = n % 2 * 8, 2 + n // 2 * 6
+        for k in range(min(many, 4)):
+            for y in range(5): t.put(x0 + 1 + k * 2, y0 + y, 0); t.put(x0 + 2 + k * 2, y0 + y, 5 if y < 4 else 4)
+        if many == 5:
+            for i in range(8): t.put(x0 + i, y0 + 4 - (i + 1) // 2, 0)
     t.save()
 
 
-tally('tally', 24)
-tally('tally_end', 6)
+tally('tally', (5, 5, 5, 5))
+tally('tally_end', (5, 2))
 t = Tile('timber_top', DARK, 4)
 for r, v in ((8, 1), (7, 4), (5, 3), (4, 5), (2, 3), (1, 4)):
     for y in range(16):
@@ -399,6 +397,10 @@ t = Tile('bracket_side', '3b2418 6b3d22 9a5a2c c4833d dfae63 f3dca0', 1)
 for x in range(16):
     for y in range(8): t.put(x, y, (3, 2, 4, 5, 5, 4, 1, 0)[y])
     if x % 3 == 0: t.put(x, 5, 3)
+t.save()
+# Geraniums in a clay pot
+t = Tile('potted', '4a2018 7c3a26 a8583a c97a52 1f3a22 35602c 5a8a38 7a1420 c22a2c ee6a4a', None)
+t.art(2, 0, ['     89     ', '  8 88  87  ', ' 8987  899  ', '  78 5 878  ', '  5 6589 6  ', '  56 5 5665 ', ' 5665655 5  ', '  45655565  ', '   455654   ', '  32222221  ', '  32222211  ', '   211110   ', '   322211   ', '   322211   ', '   322210   ', '    2110    '])
 t.save()
 t = Tile('bars', IRON, None)
 for x in (2, 7, 12):

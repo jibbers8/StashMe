@@ -229,7 +229,7 @@ final class Asides extends Home {
         p.chair(DU[side] * 2, y, DW[side] * 2, side ^ 2);
         int t = side + 1 & 3;
         p.set(DU[side] * 2 + DU[t] * 2, y, DW[side] * 2 + DW[t] * 2, Vox.PLANK, Form.STOOL);
-        p.set(DU[side] * 3 + DU[t] * 2, y, DW[side] * 3 + DW[t] * 2, Vox.BRASS, Form.POT);
+        p.set(DU[side] * 2 + DU[t] * 2, y + 1, DW[side] * 2 + DW[t] * 2, AIR);
         hang(p, DU[side] * 2 - DU[t], y, DW[side] * 2 - DW[t], 5);
     }
 
@@ -284,12 +284,13 @@ final class Asides extends Home {
         p.set(3, y, 4, Vox.CRATE);
         p.candles(3, y + 1, 4);
         p.set(2, y, 4, Vox.BOOKS, Form.LAYER3);
-        p.set(-1, y, 2, Vox.LEATHER, Form.LAYER1);
-        p.set(-1, y, 3, Vox.RUG, Form.LAYER1);
+        p.set(0, y, 1, Vox.LEATHER, Form.BOOTS);
+        p.set(0, y, 2, Vox.RUG, Form.LAYER1);
+        p.set(0, y, 3, Vox.RUG, Form.LAYER1);
         p.set(-3, y, -3, Vox.PLANK_DARK, Form.TABLE);
-        p.set(-3, y + 1, -3, Vox.LOAVES, Form.LOW);
+        p.set(-3, y + 1, -3, Vox.LIME, Form.PLACE);
         p.chair(-3, y, -2, S);
-        p.set(-4, y, -2, Vox.BRASS, Form.POT);
+        p.set(-4, y, -2, Vox.POTTED);
         // a line for the washing, with one sock's worth of linen on it
         for (int h = 0; h < 3; h++) {
             p.set(1, y + h, -5, Vox.TIMBER, Form.POST);
@@ -297,7 +298,7 @@ final class Asides extends Home {
         }
         for (int u = -2; u <= 0; u++) p.set(u, y + 2, -5, u == -1 ? Vox.LINEN_BLUE : Vox.ROPE, u == -1 ? Form.PANE_X : Form.ROD_X);
         p.lampPost(-4, y, 3, W);
-        p.spot("aside.oak.bed", 0, y, 2, W);
+        p.spot("aside.oak.bed", -1, y, 2, W);
         p.settle(-25, y - CROWN + 8, -25, 25, y + 14, 25);
     }
 
@@ -346,7 +347,7 @@ final class Asides extends Home {
         p.bench(2, b, -15, 3, -15);
         p.set(4, b, -15, Vox.BARREL, Form.THICK);
         p.set(4, b + 1, -15, Vox.LOAVES, Form.LOW);
-        p.set(1, b, -15, Vox.OCHRE, Form.POT);
+        p.set(1, b, -15, Vox.OCHRE, Form.JUG);
         p.mark("aside scarecrow", .5, p.stand(0, 2), 2.5, S, 13);
         p.mark("aside.scarecrow.prize", px + .5, p.stand(px, pz), pz + .5, N, 0);
     }
@@ -375,8 +376,8 @@ final class Asides extends Home {
         // the mat that the key is under
         p.set(0, y, w + 1, Vox.RUG, Form.LAYER1);
         // somebody waters these
-        p.set(-1, y, w + 1, Vox.ROSE, Form.POT);
-        p.set(1, y, w + 1, Vox.ROSE, Form.POT);
+        p.set(-1, y, w + 1, Vox.POTTED);
+        p.set(1, y, w + 1, Vox.POTTED);
         p.set(1, y + 2, w + 1, Vox.LANTERN, Form.LAMP_HUNG);
         p.set(1, y + 3, w + 1, Vox.IRON, Form.SLAB);
         p.set(1, y + 3, w, Vox.IRON, Form.SLAB);
@@ -418,8 +419,8 @@ final class Asides extends Home {
         p.table(-1, y, 0, 0, 0);
         p.chair(-1, y, 1, S);
         p.chair(0, y, -1, N);
-        p.set(-1, y + 1, 0, Vox.OCHRE, Form.POT);
-        p.set(0, y + 1, 0, Vox.WAX, Form.POT);
+        p.set(-1, y + 1, 0, Vox.LIME, Form.PLACE);
+        p.set(0, y + 1, 0, Vox.LIME, Form.PLACE);
         p.bed(-3, y, -2, N, Vox.CLOTH_GREEN);
         p.set(-2, y, -2, Vox.CLOTH_CREAM, Form.LAYER5);
         p.set(-2, y, -1, Vox.CLOTH_BLUE, Form.SLAB);
@@ -489,8 +490,7 @@ final class Asides extends Home {
         for (int h = p.ground(0, -7); h < y; h++) p.set(1, h, -7, Vox.TIMBER, Form.PILLAR);
         // the table, with a cloth down the middle of it
         p.table(-3, y, 0, 3, 0);
-        // west to east along the north side, then the south: what each of them always has
-        Vox[] own = {Vox.WAX, Vox.OCHRE, Vox.LOAVES, null, Vox.BRASS, Vox.JARS};
+        // west to east along the north side, then the south, then the ends
         int[][] seats = {{-2, -1, N}, {0, -1, N}, {2, -1, N}, {-2, 1, S}, {0, 1, S}, {2, 1, S}, {-4, 0, W}, {4, 0, E}};
         for (int i = 0; i < 8; i++) {
             int u = seats[i][0], w = seats[i][1];
@@ -500,10 +500,9 @@ final class Asides extends Home {
             else p.chair(yours ? 5 : u, y, w, seats[i][2]);
             p.mark(yours ? "aside.supper.yours" : "aside.supper." + (i + 1), (yours ? 5 : u) + .5, y + .5, w + .5, seats[i][2] ^ 2, 0);
         }
-        for (int u = -3; u <= 3; u++) {
-            if (u == -1 || u == 2) p.candles(u, y + 1, 0);
-            else p.set(u, y + 1, 0, u == 0 ? Vox.LOAVES : u == -3 ? Vox.BRASS : u == 3 ? Vox.CLOTH_CREAM : u == 1 ? Vox.OCHRE : Vox.JARS, u == 0 ? Form.LOW : u == 3 ? Form.LAYER1 : u == -3 ? Form.CAULDRON : Form.POT);
-        }
+        for (int u = -3; u <= 3; u++) p.set(u, y + 1, 0, u == 0 ? Vox.LOAVES : u == -1 || u == 1 ? Vox.WAX : Vox.LIME, u == 0 ? Form.LOW : Form.PLACE);
+        p.candles(-1, y + 1, 0);
+        p.candles(1, y + 1, 0);
         // against the wall: a dresser with the good plates, coats on their pegs, and a cat's dish that is always full
         for (int w = -3; w <= -2; w++) {
             p.set(-5, y, w, Vox.PLANK_DARK);
@@ -534,15 +533,16 @@ final class Asides extends Home {
             // snow thrown out by their feet into a low bank, open to the west
             else if (d < 11 && !(u < 0 && Math.abs(w) < 4)) p.set(u, y, w, Vox.SNOW, d < 10 ? Form.LAYER3 : Form.LAYER5);
         }
-        // scars in the ice where they went round each other
-        for (int i = 0; i < 40; i++) {
-            double a = i * .19, r = 3.2 + i * .06;
-            p.set((int) Math.round(Math.cos(a) * r), y - 1, (int) Math.round(Math.sin(a) * r), i % 5 == 0 ? Vox.SNOW : Vox.GRANITE);
+        // where they went round each other: a broken ring of snow, thinner and thinner towards the middle
+        for (int i = 0; i < 46; i++) {
+            double a = i * .37, r = 6.6 - i * .085;
+            int u = (int) Math.round(Math.cos(a) * r), w = (int) Math.round(Math.sin(a) * r);
+            if (i % 7 < 4) p.set(u, y, w, Vox.SNOW, i % 7 == 1 ? Form.LAYER2 : Form.LAYER1);
         }
         // the breath that caught them both came from above and behind: a frozen wave, leaning out over the ring
         for (int i = -9; i <= 9; i++) {
             double a = -.2 + i * .075;
-            int high = (int) Math.round(9 - Math.abs(i) * .75 + p.luck(i, 2, 2) * 2);
+            int high = (int) Math.round(9.5 - Math.abs(i) * .7 - (i & 1) * 2.4 + p.luck(i, 2, 2) * 2);
             for (int h = 0; h < high; h++) {
                 double r = 10.5 - h * h * .045 * (1.2 - Math.abs(i) * .06);
                 int u = (int) Math.round(Math.cos(a) * r), w = (int) Math.round(Math.sin(a) * r);
@@ -560,13 +560,14 @@ final class Asides extends Home {
         p.set(-5, y + 1, 8, Vox.CLOTH_CREAM, Form.POST);
         p.set(-4, y + 1, 8, Vox.CLOTH_CREAM, Form.POST);
         // hers, to the north: a den under a slab, a hollow lined with what she pulled out of her own coat, and something small to chew
-        p.clear(1, y, -10, 5, y + 1, -6);
-        for (int u = 0; u <= 6; u++) for (int w = -11; w <= -7; w++) {
-            boolean side = u == 0 || u == 6 || w == -11, mouth = w == -7 && u > 1 && u < 5;
-            for (int h = 0; h < 3; h++) if (h == 2 || side || w == -7 && !mouth) p.set(u, y + h, w, h == 2 && (u + w & 3) > 0 ? Vox.SNOWROCK : Vox.GRANITE);
-            if (!side && w > -11) p.set(u, y - 1, w, Vox.DIRT);
-        }
-        for (int u = 1; u <= 4; u++) p.set(u, y + 3, -10, Vox.SNOW, Form.SLAB);
+        p.lump(3, y, -10.5, 5, 4.2, 4, Mix.of(Vox.GRANITE));
+        p.lump(7, y, -9, 2.4, 2.2, 2.4, Mix.of(Vox.GRANITE));
+        p.lump(-1.5, y, -11, 2.6, 2.6, 2, Mix.of(Vox.GRANITE));
+        p.lump(3, y - 1, -9.4, 2.6, 3.1, 2.6, Mix.of(AIR));
+        p.clear(2, y, -8, 4, y + 1, -6);
+        for (int u = 0; u <= 6; u++) for (int w = -13; w <= -6; w++) if (p.empty(u, y, w) || p.empty(u, y - 1, w)) p.set(u, y - 1, w, w > -8 ? Vox.SNOW : Vox.DIRT);
+        for (int u = -5; u <= 10; u++) for (int w = -15; w <= -5; w++) for (int h = 1; h < 6; h++)
+            if (p.get(u, y + h - 1, w) == Vox.GRANITE && p.empty(u, y + h, w) && p.empty(u, y + h + 2, w)) p.set(u, y + h, w, Vox.SNOW, p.luck(u, h, w) < .5 ? Form.LAYER2 : Form.LAYER5);
         for (int u = 2; u <= 4; u++) p.set(u, y, -10, u == 3 ? Vox.CLOTH_CREAM : Vox.HAY, u == 3 ? Form.LAYER1 : Form.LAYER2);
         p.set(5, y, -9, Vox.BONES, Form.LAYER1);
         p.set(1, y, -8, Vox.SKULL, Form.POT);
@@ -634,7 +635,7 @@ final class Asides extends Home {
         p.set(-1, y + 2, end, Vox.ROPE, Form.LOW);
         p.set(2, y + 2, end, Vox.LANTERN, Form.LAMP);
         // the boots, side by side, toes to the water
-        p.set(0, y + 1, end - 1, Vox.LEATHER, Form.POT);
+        p.set(0, y + 1, end, Vox.LEATHER, Form.BOOTS);
         // on the bank: a drying net, a creel, a stool that looks out
         int g = p.stand(-3, from + 2);
         p.claim(-6, from + 1, 3, from + 5);
@@ -654,7 +655,12 @@ final class Asides extends Home {
         int wet = c.terrain.wet(p.x(0, 0), p.z(0, 0));
         if (wet == 0) return;
         p.mark("aside.boat.middle", .5, wet + 1, .5, N, 0);
-        int top = wet - 3;
+        // on a bank of silt, so that the light gets down to her
+        for (int w = -24; w <= 24; w++) for (int u = -24; u <= 24; u++) {
+            int to = wet - 8 - (int) Math.round(Math.max(0, Math.hypot(u, w) - 17) * .8);
+            for (int h = p.ground(u, w) + 1; h <= to; h++) p.set(u, h, w, h == to ? Vox.SAND : Vox.MUD);
+        }
+        int top = wet - 2;
         int steps = 230;
         for (int i = 0; i < steps; i++) {
             // nose to tail, in one turn and a half, from the inside out
@@ -767,7 +773,7 @@ final class Asides extends Home {
         p.lump(.5, y - .6, 2.6, 2, 1.3, 1.1, Mix.of(Vox.SOIL, Vox.DIRT));
         p.set(1, y + 1, 2, Vox.TIMBER, Form.ROD);
         p.set(1, y + 2, 2, Vox.TIMBER, Form.ROD_Z);
-        p.set(2, y, -1, Vox.ROSE, Form.POT);
+        p.set(2, y, -1, Vox.POTTED);
         p.set(1, y, -1, Vox.PETALS);
         p.set(-1, y, -1, Vox.LANTERN, Form.LAMP);
         // his dinner, on the stone that is meant for somebody else, face down
@@ -815,7 +821,7 @@ final class Asides extends Home {
         for (int h = 0; h < 4; h++) q.set(0, y + h, -3, Vox.TIMBER, h == 3 ? Form.ROD_X : Form.ROD);
         q.set(1, y, -2, Vox.CRATE);
         q.set(1, y + 1, -2, Vox.IRON, Form.LAMP);
-        q.set(0, y, 0, Vox.BRASS, Form.POT);
+        q.set(0, y, 0, Vox.BRASS, Form.JUG);
         q.set(-1, y, -2, Vox.PLANK_DARK, Form.STOOL);
         q.claim(-5, -5, 5, 5);
         q.mark("aside.lanterns.end", .5, y, 1.5, S, 4);
@@ -858,14 +864,13 @@ final class Asides extends Home {
         p.set(-2, y + 1, 1, Vox.BRASS, Form.LAYER2);
         p.set(-2, y + 1, 0, Vox.BRASS, Form.CAULDRON);
         // a small plate and a small cup
-        p.set(1, y + 1, 1, Vox.LIME, Form.LAYER2);
-        p.set(1, y + 1, 2, Vox.OCHRE, Form.POT);
+        p.set(1, y + 1, 2, Vox.LIME, Form.PLACE);
         // supper, one slice gone. Four candles have been let burn down and a fifth has been lit from the last of them
         p.set(0, y + 1, 1, Vox.LOAVES, Form.LOW);
         p.candles(-1, y + 1, 0);
         p.set(-1, y + 1, 2, Vox.WAX, Form.LAYER2);
         p.set(0, y + 1, 0, Vox.WAX, Form.LAYER2);
-        p.set(0, y + 1, 2, Vox.JARS, Form.POT);
+        p.set(0, y + 1, 2, Vox.BRASS, Form.JUG);
         p.chair(2, y, 2, E);
         p.set(3, y, 3, Vox.PLANK_DARK, Form.STOOL);
         p.set(3, y, 0, Vox.SACK, Form.LOW);
