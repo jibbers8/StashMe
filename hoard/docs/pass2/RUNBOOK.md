@@ -32,3 +32,11 @@ For the lead (Claude). The person says **execute** (or "execute the 20 minute pl
 - Fifty at once has not been tried here; two have. Whether the service lets all start in the same minute shows at step 6.
 - 121.3 M units for a whole window is measured from one window (31 December, 15:46 to 19:55 UTC) with a guessed weighting. The person's page Settings > Usage is right where the two differ.
 - If the weekly limit runs out first, it ends earlier.
+
+## Locking in (asked for by the user, 31 Dec 22:36 UTC: "when the current session is at 90 or 95% lock in the execute tasks/update em")
+
+The true percentage cannot be read from here; `pace.py` estimates it (window from 20:40, reset 01:40 UTC). `alarm.sh` rings twice.
+
+1. **At about 80%, the safety lock.** Tell the agents to commit what works. Merge, compile, full tests. If green: `ready.sh <commit>`, write `burst/tested`, push.
+2. **At about 90%, the final lock.** Agents commit and stop, no new work. Merge only what is finished; full tests; if they fail, stay on the safety lock. Then bring the jobs up to date in `bin/jobs.py`: take out what is mended, add what is still weak or unchecked (from the agents' last reports), generate `jobs/*.md` anew, `ready.sh <commit>`, `stock.sh`, push. Tell the user which commit is locked and what changed in the jobs.
+3. After that nothing changes until the user says "execute". Do not start the pass by yourself.
