@@ -2,7 +2,7 @@
 
     python3 make.py [-j n] [-w folder] [name ...]     a name can end in * ; none means all; -w also leaves wavs there
 """
-import fnmatch, json, os, subprocess, sys, tempfile
+import fnmatch, json, os, shutil, subprocess, sys, tempfile
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -19,11 +19,22 @@ ASSETS = os.path.normpath(os.path.join(HERE, '../../src/main/resources/assets/ho
 OUT = os.path.join(ASSETS, 'sounds')
 
 
-def ogg(x, to, q):
+def slim(x, q, to):
+    """Music and air have nothing in them over 15 kHz and are most of the weight: they go at 32 kHz. Turned over in one piece, as if it went round for ever,
+    so that what looped still loops."""
+    from scipy import signal
+    m = int(round(len(x) * 32000 / synth.SR))
+    y = signal.resample(x, m)
+    ogg(y, to, q, 32000)
+
+
+def ogg(x, to, q, rate=synth.SR):
     os.makedirs(os.path.dirname(to), exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix='.wav', dir=os.environ.get('TMPDIR')) as f:
-        soundfile.write(f.name, np.clip(x, -1, 1), synth.SR, subtype='FLOAT', format='WAV')
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', str(q), to], check=True)
+        soundfile.write(f.name, np.clip(x, -1, 1), rate, subtype='FLOAT', format='WAV')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', str(q), '-f', 'ogg', f.name + '.new'], check=True)
+        # All at once, never half: the game's decoder goes round for ever, and the game with it, on a file that has lost its end.
+        shutil.move(f.name + '.new', to)
 
 
 def files(s):
@@ -53,7 +64,10 @@ def one(job):
             y = synth.finish(y, s.level, s.ceil)
         take = '_%d' % (i + 1) if s.takes > 1 else ''
         to = os.path.join(OUT, p + take + '.ogg')
-        ogg(y, to, 2.5 if s.loop else 4 if two else 3)
+        if s.stream:
+            slim(y, 1.5, to)
+        else:
+            ogg(y, to, 2 if s.loop else 3 if two else 2.5)
         if wavs:
             os.makedirs(wavs, exist_ok=True)
             soundfile.write(os.path.join(wavs, as_ + take + '.wav'), y, synth.SR)

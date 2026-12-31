@@ -10,7 +10,7 @@ Volume 1 is already as loud as the thing should be beside its fellows (a footste
 **Primed** `burning|chilled|charged` **set off** `erupt|shatter|arc`
 **Spells** `spell.lance|rime|chain|upthrust|hook|ward|starfall|double`, `.hit` for lance, hook, ward (something stopped by it), starfall (each star), double (he pops), and `spell.ward.burst`
 **Foes** `.alert|attack|hurt|die|idle|step` for `goblin ogre wolf boar bones drowned wight imp armour troll gilded`, and `goblin.laugh|flee`, `wolf.howl`, `wight.wail`, `foe.glint` (cannot be parried), `foe.call`, `drum.beat|stop`, `pot.throw|break`
-**Dragons** `.roar|breath|wing|step|hurt|die|land` for `hawthorn dirge kiln vesper`; breath is about 2.5 s
+**Dragons** `.inhale|roar|breath|wing|step|hurt|die|land` for `hawthorn dirge kiln vesper`; `inhale` (.6 to .9 s, ends with the mouth opening) goes before a roar or a breath, those two begin at once, breath is about 2.5 s; `die` is one sound cut to the whole death
 **Ours** `pup.chirp|purr|spark|growl|roar|fetch|sleep`
 **Menus** `ui.hover|click|open|close|coin|take|equip|page|quest|quest.done|deny|buy`, `coin.spill` **World** `door`, `chest`, `hearth`, `stones`, `beacon`
 
