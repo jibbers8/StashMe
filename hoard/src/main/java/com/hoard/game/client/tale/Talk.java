@@ -21,7 +21,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     private final String id;
     private final List<People.Node> nodes;
     private float t, out = -1, mouth, brow, brows;
-    private Camera to;
+    /** Where we are being looked at from: whoever talks to us, talks to this. */
+    Camera to;
     private boolean begun, over;
     private int letters;
     private String after = "";
