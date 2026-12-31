@@ -1,5 +1,6 @@
 // The colour of the sky, and of everything seen through enough air.
 uniform vec3 uZenith, uWest, uEast, uSunSeen, uSunGlow;
+uniform vec3 uVeil; // what hangs between the trees, lit by the sky alone
 uniform vec4 uHaze; // how thick at sea level, one over how fast it thins with height, height of the eye above the sea, how far at most
 
 vec3 heaven(vec3 dir) {
@@ -24,5 +25,8 @@ float haze(vec3 at) {
 vec3 through(vec3 c, vec3 at) {
     vec3 dir = normalize(at);
     dir.y = max(dir.y, 0.0);
+#ifdef RICH
+    c += uVeil * (1.0 - exp(-length(at) * .03));
+#endif
     return mix(c, heaven(dir), haze(at));
 }

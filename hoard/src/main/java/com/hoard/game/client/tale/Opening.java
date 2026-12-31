@@ -16,13 +16,18 @@ final class Opening implements Hold.Scene {
     private float t;
     private boolean told;
 
+    private final long began = System.nanoTime();
+
     static void begin() {
+        com.hoard.game.client.ui.Curtain.lift();
         Hold.take(new Opening());
     }
 
     @Override
     public void look(Stage s, float step) {
         t += step;
+        // The line stays until there is something to open one's eyes to.
+        if (t > 1.4f && t - step <= 1.4f && !com.hoard.game.client.Eyes.shut && !com.hoard.game.client.Eyes.built() && System.nanoTime() - began < 15e9) t = 1.4f;
         float k = Math.max(0, Math.min(1, (t - DARK) / LOOK)), e = Camera.smooth(k);
         // Sir Osric first; and then what there is instead of him.
         com.hoard.engine.land.Places.Place knight = com.hoard.game.Hoard.places().one("kit knight");

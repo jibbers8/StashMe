@@ -79,7 +79,7 @@ final class Lessons {
             if (best == null && wants(l, p, near, far)) best = l;
         }
         // One that has been shown stays a moment, so that nothing flickers from one to the next.
-        if (now != null && best != now && !Choices.knows(now.id) && now.shown < 30 && now.shown > 0) best = now;
+        if (now != null && best != now && !Choices.knows(now.id) && now.shown < 30 && now.shown > 0 && (near == null || far > 5)) best = now;
         if (best != now) {
             now = best;
             if (now != null) now.shown = 0;
@@ -116,18 +116,20 @@ final class Lessons {
     private static boolean wants(Lesson l, EntityPlayerSP p, EntityFoe near, double far) {
         boolean armed = !Mine.KIT.bare(), fight = near != null && far < 24;
         Family f = armed ? Mine.KIT.weapon().family : null;
+        // With somebody in our face there is no time to read. Except for that one word.
+        if (near != null && far < 5 && !l.id.equals("drink")) return false;
         switch (l.id) {
             case "walk":
                 still = p.motionX * p.motionX + p.motionZ * p.motionZ < 1e-4 ? still + 1 : 0;
                 return still > 24;
-            case "finish": return armed && near != null && near.broken() && far < 5;
+            case "finish": return armed && near != null && near.broken() && far < 9;
             case "drink": return p.getHealth() < p.getMaxHealth() * .45f && Mine.KIT.flasks > 0;
-            case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 6);
+            case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 13);
             case "shoot": return f == Family.BOW && near != null && far < 30;
-            case "guard": return f == Family.SWORD && near != null && far < 5 && Choices.knows("strike");
-            case "dodge": return armed && near != null && far < 7 && (hurt < 60 || Choices.knows("strike") && Choices.knows("guard") || f != Family.SWORD && Choices.knows("strike"));
+            case "guard": return f == Family.SWORD && near != null && far < 11 && Choices.knows("strike");
+            case "dodge": return armed && near != null && far < 12 && (hurt < 160 || Choices.knows("strike") && Choices.knows("guard") || f != Family.SWORD && Choices.knows("strike"));
             case "spell": return near != null && far < 16 && (Mine.canCast(0) || Mine.canCast(1) || Mine.canCast(2));
-            case "heavy": return armed && f.melee() && near != null && far < 5 && Choices.knows("strike") && Choices.knows("dodge") && Mine.stamina() > .4f;
+            case "heavy": return armed && f.melee() && near != null && far < 11 && Choices.knows("strike") && Choices.knows("dodge") && Mine.stamina() > .4f;
             case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("dodge");
             case "dragon": return fight && Ours.stage > 0;
             case "pack": return fought > 100 && Ours.TALE.step("road") > 2 && (Mine.KIT.weapons.size() > 1 || Mine.KIT.points > 0 || !Mine.KIT.charms.isEmpty());

@@ -123,12 +123,22 @@ public final class Shots {
      * @param skill 0 aims at where they are, 1 at where they will be
      */
     static void loose(EntityFoe from, String kind, double x, double y, double z, Entity at, Blow blow, double skill) {
+        loose(from, kind, x, y, z, at.posX, at.posY + 1.05, at.posZ, goingX(at) * skill, goingZ(at) * skill, blow);
+    }
+
+    /** At a place, and further on if whatever is there is going somewhere. */
+    static void loose(EntityFoe from, String kind, double x, double y, double z, double atX, double atY, double atZ, double goX, double goZ, Blow blow) {
         Shot s = new Shot(kind, from, blow);
         s.x = x;
         s.y = y;
         s.z = z;
         double speed = 26;
         boolean lob = false;
+        if (kind.equals("bolt")) speed = 15;
+        else if (kind.equals("ooze")) {
+            speed = 14;
+            s.drop = 7;
+        }
         if (kind.equals("arrow")) s.drop = 7;
         else if (kind.equals("gold arrow")) {
             speed = 34;
@@ -151,16 +161,20 @@ public final class Shots {
             speed = 8.5;
             s.homing = 75;
             s.most = 90;
+        } else if (kind.equals("sunlet")) {
+            speed = 13;
+            s.homing = 60;
+            s.most = 110;
         } else if (kind.equals("slag")) {
             lob = true;
             s.drop = 18;
             s.burst = 2.4;
         }
-        double dx = at.posX - x, dz = at.posZ - z, dy = at.posY + 1.05 - y, d = Math.sqrt(dx * dx + dz * dz);
+        double dx = atX - x, dz = atZ - z, dy = atY - y, d = Math.sqrt(dx * dx + dz * dz);
         double flight = lob ? Math.max(.7, Math.min(1.5, .45 + d * .06)) : Math.max(.05, Math.sqrt(d * d + dy * dy) / speed);
-        dx += goingX(at) * flight * skill;
-        dz += goingZ(at) * flight * skill;
-        if (lob) dy = at.posY + .1 - y;
+        dx += goX * flight;
+        dz += goZ * flight;
+        if (lob) dy = atY - .95 - y;
         double off = lob ? .25 : Math.min(.35, d * .014);
         dx += (from.getRNG().nextDouble() - .5) * 2 * off;
         dz += (from.getRNG().nextDouble() - .5) * 2 * off;
@@ -334,7 +348,9 @@ public final class Shots {
             }
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
-                if (Math.abs(s.x - p.posX) > .42 || Math.abs(s.z - p.posZ) > .42 || s.y < p.posY - .05 || s.y > p.posY + p.height + .05) continue;
+                // The ones out at the sun are as big as a cart, and so is what we sit on.
+                double fat = s.kind.equals("sunlet") ? 1.2 : 0;
+                if (Math.abs(s.x - p.posX) > .42 + fat || Math.abs(s.z - p.posZ) > .42 + fat || s.y < p.posY - .05 - fat || s.y > p.posY + p.height + .05 + fat) continue;
                 if (s.burst > 0) return end(w, s, "hit");
                 s.blow.way = way(s);
                 s.blow.at = new Vec3(s.x, s.y, s.z);
@@ -390,7 +406,7 @@ public final class Shots {
         if (s.burst <= 0) return false;
         for (EntityPlayer p : w.playerEntities) {
             double dx = p.posX - s.x, dz = p.posZ - s.z, dy = p.posY + .5 - s.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.sees(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
+            if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.blow(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
             double f = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             s.blow.way = new Vec3(dx / f, 0, dz / f);
             s.blow.at = new Vec3(p.posX, p.posY + .8, p.posZ);

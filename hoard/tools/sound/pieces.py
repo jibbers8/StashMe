@@ -395,16 +395,16 @@ def dragon_vesper():
 def freed():
     """What was hoarded goes home. The tune in the major for the first time, let out of a small room into a large one; and still it stops a step short, because she is still out there."""
     p = Piece('freed', [(0, 60), (3, 66), (12, 66), (15, 52)], 4, 15, tail=7, level=-17.5, room_=dict(sec=4.2, bright=5200, early=.04, seed=33))
-    cs = chords('D5 D5 G/D D D/F# A A/G D/F# Bm G Em Asus Asus A D5')
+    cs = chords('D5:2 G/D D D/F# A A/G D/F# Bm G Em Asus Asus A D5')
     p.part('slow', pads(cs, 4, (50, 57, 62, 66)), 0, 0, .7, 72, [(0, .35), (3, .9), (4, 1.1), (9, 1.15), (12, .8), (15, .4)], wide=.8)
     p.part('harp', [Note(8 + k * .19, 4, p_, '', .6 + .02 * k) for k, p_ in enumerate((50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90))], -1, -.3, .4, 74)
-    p.part('harp', picked(cs[3:], 4, '0 2 3 4 5 4 3 2', .5, 45, at=12), -2, -.3, .4, 72, [(3, 1), (12, .8), (15, .5)])
+    p.part('harp', picked(cs[2:], 4, '0 2 3 4 5 4 3 2', .5, 45, at=12), -2, -.3, .4, 72, [(3, 1), (12, .8), (15, .5)])
     M = 'A4:2 | D5:3 C#5 | A4:3 F#4 | E4:4 | r:3 A4 | D5:2 E5:2 | F#5:3 E5 | D5:2 B4:2 | E5:8 | r:4 |'
     p.part('strings', seq(M, at=12, bar=4), 2, -.15, .5, 88, [(3, 1), (9, 1.1), (12, .8)], wide=.7)
     p.part('horn', seq(M, at=12, bar=4, up=-12), 1, .3, .5, 86)
     p.part('whistle', seq(M, at=12, bar=4, up=12), -7, .3, .55, 70)
     p.part('aah', pads(cs, 4, (57, 62, 66, 69)), -3, 0, .8, 80, [(0, .0), (2, .4), (3, 1), (10, 1), (13, .5), (15, 0)], wide=.8)
-    p.part('bassviol', basses(cs, 4, '4', 36), -1, .15, .5, 78)
+    p.part('bassviol', [Note(0, 12.1, 38)] + basses(cs[2:], 4, '4', 36, at=12), -1, .15, .5, 78, [(0, .5), (3, 1), (12, .9), (15, .5)])  # one bow, growing, until the drum
     p.drums({'B': 'big'}, 'B.......', -5, 0, .7, bars=9, at=3)
     p.drums({'C': 'cym'}, '...C............', -9, 0, .6, bars=2, at=1)
     p.part('celesta', seq('r:44 | A5:.5 B5:.5 D6:.5 E6:.5 r:2 | r:2 E6:.5 D6:.5 B5:.5 A5:.5 | E6:4 |'), -10, .4, .7, 54)
@@ -470,7 +470,7 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
-Q = 1.3
+Q = .2
 
 
 def again(name, wavs):

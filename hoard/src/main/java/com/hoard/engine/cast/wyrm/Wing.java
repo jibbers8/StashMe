@@ -10,7 +10,7 @@ import com.hoard.engine.model.Paint;
 final class Wing {
     /** Colours one pixel of the skin: which bay (0 is the foremost; the one against the body is -1), 0 to 1 across it and out along it. */
     interface Skin {
-        int at(int bay, float across, float along, int u, int v);
+        int at(int bay, double across, double along, int u, int v);
     }
 
     /** 1 for the right, -1 for the left. */
@@ -81,6 +81,26 @@ final class Wing {
         return this;
     }
 
+    /** One piece of the skin: across and down it, from the middle of the pixel, whatever size pixels are. */
+    private interface Piece {
+        int at(double u, double v, double w, double h);
+    }
+
+    private static Paint sewn(Piece p) {
+        return new Paint() {
+            @Override
+            public int at(int f, int x, int y, int z, int u, int v, int w, int h) {
+                return p.at(u + .5, v + .5, w, h);
+            }
+
+            @Override
+            public int close(int q, int f, int x, int y, int z, int u, int v, int w, int h) {
+                double k = 1.0 / q;
+                return p.at((u + .5) * k, (v + .5) * k, w * k, h * k);
+            }
+        };
+    }
+
     /** Sews the skin on. */
     Wing skin(Model m, Skin skin) {
         int n = near.length;
@@ -90,24 +110,24 @@ final class Wing {
             final int bay = i;
             final float whole = (c[i] + d[i] + c[i + 1] + d[i + 1]) / 2, inner = (c[i] + c[i + 1]) / 2 / whole;
             // The bay comes to a point at the wrist, so only half of this picture is ever seen: the half below the slope from top left to bottom right.
-            m.sheet(mid, Math.round(inner * whole), (f, x, y, z, u, v, w, h) -> {
-                        float down = (v + 1f) / h, over = Math.min(1, (u + .5f) / w / down);
-                        return skin.at(bay, over, down * inner, u, v);
-                    },
+            m.sheet(mid, Math.round(inner * whole), sewn((u, v, w, h) -> {
+                        double down = Math.min(1, (v + .5) / h), over = Math.min(1, u / w / down);
+                        return skin.at(bay, over, down * inner, (int) u, (int) v);
+                    }),
                     near[i], 0, 0, 0, far[i], 0, 0, 0, far[i + 1], 0, 0, 0, near[i + 1], 0, 0, 0);
-            m.sheet((mid + end) / 2, Math.round((1 - inner) * whole), (f, x, y, z, u, v, w, h) -> skin.at(bay, (u + .5f) / w, inner + (1 - inner) * (v + .5f) / h, u, v + Math.round(inner * whole)),
+            m.sheet((mid + end) / 2, Math.round((1 - inner) * whole), sewn((u, v, w, h) -> skin.at(bay, u / w, inner + (1 - inner) * v / h, (int) u, (int) v + Math.round(inner * whole))),
                     far[i], 0, 0, 0, far[i], d[i] * side, 0, 0, far[i + 1], d[i + 1] * side, 0, 0, far[i + 1], 0, 0, 0);
         }
         // From the last finger in to the body: two bones float between them and keep it slack.
         int l = n - 1;
         int wide = Math.max(3, Math.round(b * .7f)), in = Math.max(3, Math.round(a * .8f)), tall = Math.max(3, Math.round(c[l])), low = Math.max(3, Math.round(d[l]));
-        m.sheet(wide, tall, (f, x, y, z, u, v, w, h) -> skin.at(-1, (u + .5f) / w * .5f, (v + .5f) / h * c[l] / (c[l] + d[l]), u, v),
+        m.sheet(wide, tall, sewn((u, v, w, h) -> skin.at(-1, u / w * .5, v / h * c[l] / (c[l] + d[l]), (int) u, (int) v)),
                 near[l], 0, 0, 0, far[l], 0, 0, 0, web, 0, 0, 0, fore, 0, 0, 0);
-        m.sheet(wide, low, (f, x, y, z, u, v, w, h) -> skin.at(-1, (u + .5f) / w * .5f, (c[l] + (v + .5f) / h * d[l]) / (c[l] + d[l]), u, v + tall),
+        m.sheet(wide, low, sewn((u, v, w, h) -> skin.at(-1, u / w * .5, (c[l] + v / h * d[l]) / (c[l] + d[l]), (int) u, (int) v + tall)),
                 far[l], 0, 0, 0, far[l], d[l] * side, 0, 0, hem, 0, 0, 0, web, 0, 0, 0);
-        m.sheet(in, tall, (f, x, y, z, u, v, w, h) -> skin.at(-1, .5f + (u + .5f) / w * .5f, (v + .5f) / h * c[l] / (c[l] + d[l]), u + wide, v),
+        m.sheet(in, tall, sewn((u, v, w, h) -> skin.at(-1, .5 + u / w * .5, v / h * c[l] / (c[l] + d[l]), (int) u + wide, (int) v)),
                 fore, 0, 0, 0, web, 0, 0, 0, body, seam[0], seam[1], seam[2], arm, 0, 0, 0);
-        m.sheet(in, low, (f, x, y, z, u, v, w, h) -> skin.at(-1, .5f + (u + .5f) / w * .5f, (c[l] + (v + .5f) / h * d[l]) / (c[l] + d[l]), u + wide, v + tall),
+        m.sheet(in, low, sewn((u, v, w, h) -> skin.at(-1, .5 + u / w * .5, (c[l] + v / h * d[l]) / (c[l] + d[l]), (int) u + wide, (int) v + tall)),
                 web, 0, 0, 0, hem, 0, 0, 0, hips, seam[3], seam[4], seam[5], body, seam[0], seam[1], seam[2]);
         return this;
     }

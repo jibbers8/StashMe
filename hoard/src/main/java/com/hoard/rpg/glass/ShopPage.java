@@ -159,6 +159,7 @@ public final class ShopPage extends Board {
             Letters.QUILL.middle(c, s, rx + rw / 2, py, Inks.INK);
             py += 15;
         }
+        py += 3;
         py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
         String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks.";
         for (String s : Letters.PLAIN.wrap(about, rw)) {

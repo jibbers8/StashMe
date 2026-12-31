@@ -75,10 +75,15 @@ public final class Eyes extends EntityRenderer {
         look(stage);
     }
 
+    /** Whether the country round us is built, so that a curtain may lift. After a jump it is not until some pictures have been drawn from the new place. */
+    public static boolean built() {
+        return renderer != null && renderer.built();
+    }
+
     /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
     public static void look(Stage stage) {
         if (shut) return;
-        if (renderer == null) renderer = new Renderer(Hoard.land());
+        if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
         try {

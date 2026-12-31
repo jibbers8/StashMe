@@ -80,7 +80,7 @@ public class CountryTest {
                 for (int dx = -r; dx <= r; dx++) {
                     int x = (int) p.x + dx, z = (int) p.z + dz;
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r || x < 0 || z < 0 || x >= N || z >= N) continue;
-                    for (int y = (int) p.y + 6; y > p.y - 50 && y > 0; y--) {
+                    for (int y = (int) p.y + 6; y > p.y - 70 && y > 0; y--) {
                         if (!been.get(at(x, y, z)) || !home.get(at(x, y, z)) || foot.wet(x, y, z)) continue;
                         com.hoard.engine.land.build.Walk w = new com.hoard.engine.land.build.Walk(v, Math.max(0, (int) p.x - 48), Math.max(0, (int) p.z - 48), Math.min(N - 1, (int) p.x + 48), Math.min(N - 1, (int) p.z + 48));
                         w.from(x + .5, y, z + .5).marks(java.util.Collections.singletonList(p));

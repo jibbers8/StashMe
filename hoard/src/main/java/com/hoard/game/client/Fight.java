@@ -614,6 +614,7 @@ public final class Fight {
     private void hold(Stage s, EntityPlayerSP p, float dt) {
         Weapon w = weapon();
         draw += dt * pace();
+        if (w.family.melee() && draw > TAP) Feel.wide = Math.min(Feel.wide, -4 * drawn());
         if (!w.family.melee() && w.family == Family.STAFF) {
             if (w.is("chandelier")) {
                 if ((nextWaits -= dt * pace()) <= 0 && waiting < 7) {
@@ -729,6 +730,10 @@ public final class Fight {
 
     /** Carries us so many blocks. */
     void push(double x, double z) {
+        if (Pup.riding()) {
+            Ride.I.shoved(x, z);
+            return;
+        }
         pushX += x;
         pushZ += z;
     }
@@ -884,8 +889,7 @@ public final class Fight {
     }
 
     boolean clear(Vec3 a, Vec3 b) {
-        MovingObjectPosition m = mc.theWorld.rayTraceBlocks(a, b, false, true, false);
-        return m == null || m.hitVec.squareDistanceTo(b) < .3;
+        return com.hoard.game.foe.Ways.blow(mc.theWorld, a.xCoord, a.yCoord, a.zCoord, b.xCoord, b.yCoord, b.zCoord);
     }
 
     /**
@@ -917,7 +921,7 @@ public final class Fight {
         put(tag, "w", wx, wy, wz);
         Wire.toServer("blow", tag);
 
-        if (!beam || Fx.R.nextInt(3) == 0) e.feel(wx, wz, Math.min(1, weight), hold);
+        if (!beam || Fx.R.nextInt(3) == 0) e.feel(q.part, wx, wz, Math.min(1, weight), hold);
         if (hold > 0) e.hold(hold);
         String flesh = e.kind.made;
         if (beam) return;
@@ -1255,8 +1259,13 @@ public final class Fight {
     /** A foot comes down. */
     void footfall(EntityPlayerSP p, float speed) {
         Noises.step(p, Math.min(1, .5f + speed * .09f), .94f + Fx.R.nextFloat() * .12f);
-        if (p.isInWater()) Fx.mote("ripple").at(p.posX, Math.floor(p.posY) + 1.02, p.posZ).size(.4, 2).colour(0xCFE4EA).glow(.2, .5).life(.5);
-        else if (runs > 3 && knows(Skill.STRIDE)) Fx.dust(p.posX, p.posY, p.posZ, .4, .8);
+        if (p.isInWater()) {
+            double top = Math.floor(p.posY) + 1.02, l = Math.max(.01, Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ)), x = p.motionX / l, z = p.motionZ / l;
+            Fx.mote("ripple").at(p.posX, top, p.posZ).size(.4, 2.4).colour(0xCFE4EA).glow(.2, .5).life(.6);
+            // Thrown up in front of the shin.
+            for (int i = 0; i < 4 + speed * 2; i++)
+                Fx.mote("drop").at(p.posX + x * .5 + Fx.spread(.3), top, p.posZ + z * .5 + Fx.spread(.3)).going(x * (1 + speed * .35) + Fx.spread(1.4), 1 + Fx.R.nextDouble() * (.8 + speed * .4), z * (1 + speed * .35) + Fx.spread(1.4)).size(.07 + Fx.R.nextDouble() * .09, 0).air(17, .1).colour(i % 3 == 0 ? 0xFFFFFF : 0x9FDCEB).glow(.2, .9).life(.6);
+        } else if (runs > 3 && knows(Skill.STRIDE)) Fx.dust(p.posX, p.posY, p.posZ, .4, .8);
     }
 
     static double floor(EntityPlayerSP p) {
@@ -1348,6 +1357,11 @@ public final class Fight {
             double yaw = Math.toRadians(p.rotationYaw);
             p.motionX -= Math.sin(yaw) * .0062;
             p.motionZ += Math.cos(yaw) * .0062;
+        }
+        if (p.isInWater() && p.onGround && !p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
+            // Wading is heavy going, but it is not swimming.
+            p.motionX *= 1.075;
+            p.motionZ *= 1.075;
         }
         if (p.isInWater() && Mine.KIT.wears(Armour.DROWNED)) {
             p.motionX *= 1.22;

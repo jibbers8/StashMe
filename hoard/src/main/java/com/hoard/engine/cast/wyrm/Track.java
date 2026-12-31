@@ -43,6 +43,13 @@ final class Track {
 
     /** Everything it has touched back to nothing. */
     Track rest(double at) {
+        // A foot that has been told where to stand is kept to it until the last thing that happens, and not let go of little by little from the start.
+        float last = 0;
+        for (int c : used) last = Math.max(last, time[c][time[c].length - 1]);
+        for (int c : used) {
+            int n = time[c].length;
+            if (c >= Pull.FW && c < Pull.LUNG && (c - Pull.FW) % Pull.FOOT == 0 && value[c][n - 1] != 0 && time[c][n - 1] < last) add(c, last, value[c][n - 1], HOLD);
+        }
         return rest(at, used.clone());
     }
 

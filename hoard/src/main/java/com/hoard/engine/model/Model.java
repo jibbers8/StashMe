@@ -20,6 +20,8 @@ public final class Model {
     final List<Sheet> sheets = new ArrayList<Sheet>();
     /** If there is one, every pixel goes through it once it is painted: for a ghost, or something seen in another light. */
     public java.util.function.IntUnaryOperator wash;
+    /** Pixels of paint along each pixel of a box: 2 for something so big that one stands against it. See {@link Paint#close}. */
+    public int fine = 1;
     /** Filled in by {@link #done()}: the painted picture everything is cut from, and what to draw. */
     public int[] picture;
     public int pictureWidth, pictureHeight;
@@ -278,6 +280,26 @@ public final class Model {
         return false;
     }
 
+    /** The picture at half its size, for when it is far away: what it was painted with keeps its kind (a hole, a light) and the colours are mixed. */
+    public int[] half() {
+        int w = pictureWidth / 2, h = pictureHeight / 2;
+        int[] out = new int[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int like = picture[x * 2 + y * 2 * pictureWidth] >>> 24, red = 0, green = 0, blue = 0, n = 0;
+                for (int i = 0; i < 4; i++) {
+                    int c = picture[x * 2 + (i & 1) + (y * 2 + (i >> 1)) * pictureWidth];
+                    if (c >>> 24 != like) continue;
+                    red += c >> 16 & 255;
+                    green += c >> 8 & 255;
+                    blue += c & 255;
+                    n++;
+                }
+                out[x + y * w] = like << 24 | red / n << 16 | green / n << 8 | blue / n;
+            }
+        return out;
+    }
+
     /** Paints it and lays it out. */
     public Model done() {
         if (corners != null) return this;
@@ -285,32 +307,34 @@ public final class Model {
         if (bones.size() > 100) throw new IllegalStateException(name + " has " + bones.size() + " bones, and only 100 fit");
         List<int[]> faces = new ArrayList<int[]>();
         long area = 0;
-        for (Box b : boxes) area += 2L * ((b.w + 2) * (b.h + 2) + (b.w + 2) * (b.d + 2) + (b.d + 2) * (b.h + 2));
-        for (Sheet s : sheets) area += (s.w + 2) * (s.h + 2);
+        // Twice as fine, there are two pixels round each face, and all of them begin on an even one: so half of it is a good picture too.
+        final int r = fine;
+        for (Box b : boxes) area += 2L * ((b.w * r + 2 * r) * (b.h * r + 2 * r) + (b.w * r + 2 * r) * (b.d * r + 2 * r) + (b.d * r + 2 * r) * (b.h * r + 2 * r));
+        for (Sheet s : sheets) area += (s.w * r + 2 * r) * (s.h * r + 2 * r);
         int width = 64;
         while (width * (long) width < area * 1.25) width *= 2;
         for (int i = 0; i < boxes.size(); i++) {
             Box b = boxes.get(i);
-            for (int f = 0; f < 6; f++) faces.add(new int[]{i, f, f < 2 ? b.w : f < 4 ? b.w : b.d, f < 2 ? b.d : b.h, 0, 0});
+            for (int f = 0; f < 6; f++) faces.add(new int[]{i, f, r * (f < 4 ? b.w : b.d), r * (f < 2 ? b.d : b.h), 0, 0});
         }
-        for (int i = 0; i < sheets.size(); i++) faces.add(new int[]{i, 6, sheets.get(i).w, sheets.get(i).h, 0, 0});
+        for (int i = 0; i < sheets.size(); i++) faces.add(new int[]{i, 6, r * sheets.get(i).w, r * sheets.get(i).h, 0, 0});
         List<int[]> order = new ArrayList<int[]>(faces);
-        order.sort((p, q) -> q[3] - p[3]);
+        order.sort((p, o) -> o[3] - p[3]);
         int px = 0, py = 0, row = 0;
         for (int[] f : order) {
-            if (f[2] + 2 > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
-            if (px + f[2] + 2 > width) {
+            if (f[2] + 2 * r > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
+            if (px + f[2] + 2 * r > width) {
                 px = 0;
-                py += row + 2;
+                py += row + 2 * r;
                 row = 0;
             }
-            f[4] = px + 1;
-            f[5] = py + 1;
-            px += f[2] + 2;
+            f[4] = px + r;
+            f[5] = py + r;
+            px += f[2] + 2 * r;
             row = Math.max(row, f[3]);
         }
         int height = 16;
-        while (height < py + row + 2) height *= 2;
+        while (height < py + row + 2 * r) height *= 2;
         pictureWidth = width;
         pictureHeight = height;
         picture = new int[width * height];
@@ -319,8 +343,8 @@ public final class Model {
         for (int[] f : faces) n = f[1] == 6 ? sheet(sheets.get(f[0]), f, n) : face(boxes.get(f[0]), f, n);
         // A pixel of the same colour all round, so that nothing bleeds in from next door at an edge or when it is far away.
         for (int[] f : faces)
-            for (int v = -1; v <= f[3]; v++)
-                for (int u = -1; u <= f[2]; u++) {
+            for (int v = -r; v < f[3] + r; v++)
+                for (int u = -r; u < f[2] + r; u++) {
                     if (u >= 0 && u < f[2] && v >= 0 && v < f[3]) continue;
                     picture[f[4] + u + (f[5] + v) * width] = picture[f[4] + Math.max(0, Math.min(f[2] - 1, u)) + (f[5] + Math.max(0, Math.min(f[3] - 1, v))) * width];
                 }
@@ -330,25 +354,25 @@ public final class Model {
     }
 
     private int face(Box b, int[] f, int n) {
-        int w = f[2], h = f[3];
+        int w = f[2], h = f[3], q = fine, bw = b.w * q, bh = b.h * q, bd = b.d * q;
         for (int v = 0; v < h; v++)
             for (int u = 0; u < w; u++) {
                 int x = 0, y = 0, z = 0;
                 switch (f[1]) {
-                    case Paint.UP: x = b.w - 1 - u; y = b.h - 1; z = b.d - 1 - v; break;
-                    case Paint.DOWN: x = b.w - 1 - u; y = 0; z = v; break;
-                    case Paint.NORTH: x = b.w - 1 - u; y = b.h - 1 - v; z = 0; break;
-                    case Paint.SOUTH: x = u; y = b.h - 1 - v; z = b.d - 1; break;
-                    case Paint.WEST: x = 0; y = b.h - 1 - v; z = u; break;
-                    default: x = b.w - 1; y = b.h - 1 - v; z = b.d - 1 - u;
+                    case Paint.UP: x = bw - 1 - u; y = bh - 1; z = bd - 1 - v; break;
+                    case Paint.DOWN: x = bw - 1 - u; y = 0; z = v; break;
+                    case Paint.NORTH: x = bw - 1 - u; y = bh - 1 - v; z = 0; break;
+                    case Paint.SOUTH: x = u; y = bh - 1 - v; z = bd - 1; break;
+                    case Paint.WEST: x = 0; y = bh - 1 - v; z = u; break;
+                    default: x = bw - 1; y = bh - 1 - v; z = bd - 1 - u;
                 }
-                int face = f[1], px = (int) Math.floor(b.x) + x, pu = u;
+                int face = f[1], px = (int) Math.floor(b.x) * q + x, pu = u;
                 if (b.mirrored) {
                     face = face == Paint.WEST ? Paint.EAST : face == Paint.EAST ? Paint.WEST : face;
-                    px = (int) Math.floor(-b.x - b.w) + b.w - 1 - x;
+                    px = (int) Math.floor(-b.x - b.w) * q + bw - 1 - x;
                     pu = w - 1 - u;
                 }
-                picture[f[4] + u + (f[5] + v) * pictureWidth] = b.paint.at(face, px, (int) Math.floor(b.y) + y, (int) Math.floor(b.z) + z, pu, v, w, h);
+                picture[f[4] + u + (f[5] + v) * pictureWidth] = b.paint.close(q, face, px, (int) Math.floor(b.y) * q + y, (int) Math.floor(b.z) * q + z, pu, v, w, h);
             }
         float x0 = b.x - b.grow, y0 = b.y - b.grow, z0 = b.z - b.grow, x1 = b.x + b.w + b.grow, y1 = b.y + b.h + b.grow, z1 = b.z + b.d + b.grow;
         float[][] c;
@@ -383,8 +407,8 @@ public final class Model {
     }
 
     private int sheet(Sheet s, int[] f, int n) {
-        for (int v = 0; v < s.h; v++)
-            for (int u = 0; u < s.w; u++) picture[f[4] + u + (f[5] + v) * pictureWidth] = s.paint.at(Paint.NORTH, u, s.h - 1 - v, 0, u, v, s.w, s.h);
+        for (int v = 0; v < f[3]; v++)
+            for (int u = 0; u < f[2]; u++) picture[f[4] + u + (f[5] + v) * pictureWidth] = s.paint.close(fine, Paint.NORTH, u, f[3] - 1 - v, 0, u, v, f[2], f[3]);
         for (int i = 0; i < 4; i++) n = corner(n, new float[]{s.at[i * 3], s.at[i * 3 + 1], s.at[i * 3 + 2]}, f, i, new float[]{0, 0, 0}, s.bone[i]);
         return n;
     }
