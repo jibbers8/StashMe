@@ -2,13 +2,14 @@ package com.hoard.game.client.arms;
 
 /**
  * The way one hand goes through a move: where it is at certain moments, and smoothly from one to the next. Rows are
- * {seconds, x, y, z, az, el, roll}; a roll left out is worked out so that the edge leads.
+ * {seconds, x, y, z, az, el, roll}; a roll left out is worked out so that the edge leads. An eighth
+ * number is how far the hand is open.
  */
 public final class Track {
     private final float[][] k;
 
     public Track(double[]... rows) {
-        k = new float[rows.length][7];
+        k = new float[rows.length][8];
         for (int i = 0; i < rows.length; i++) for (int j = 0; j < rows[i].length; j++) k[i][j] = (float) rows[i][j];
         for (int i = 0; i < k.length; i++) {
             if (rows[i].length > 6) continue;
@@ -30,14 +31,14 @@ public final class Track {
         while (t > k[i + 1][0]) i++;
         float[] a = k[i], b = k[i + 1], v = SPARE.get();
         float d = b[0] - a[0], s = (t - a[0]) / d, s2 = s * s, s3 = s2 * s;
-        for (int j = 1; j < 7; j++) v[j] = (2 * s3 - 3 * s2 + 1) * a[j] + (s3 - 2 * s2 + s) * d * slope(i, j) + (3 * s2 - 2 * s3) * b[j] + (s3 - s2) * d * slope(i + 1, j);
+        for (int j = 1; j < 8; j++) v[j] = (2 * s3 - 3 * s2 + 1) * a[j] + (s3 - 2 * s2 + s) * d * slope(i, j) + (3 * s2 - 2 * s3) * b[j] + (s3 - s2) * d * slope(i + 1, j);
         return fill(v, out);
     }
 
     private static final ThreadLocal<float[]> SPARE = new ThreadLocal<float[]>() {
         @Override
         protected float[] initialValue() {
-            return new float[7];
+            return new float[8];
         }
     };
 
@@ -57,7 +58,7 @@ public final class Track {
         h.az = v[4];
         h.el = v[5];
         h.roll = v[6];
-        h.open = 0;
+        h.open = v[7];
         return h;
     }
 }

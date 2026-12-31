@@ -26,6 +26,10 @@ final class Wing {
     final float[] opened, folded;
     /** How far the arm is raised and swept when folded, on top of the strings. */
     float foldLift = 72, foldSweep = 0;
+    /** How far the ends of the folded fingers are tipped up behind. */
+    float foldRise = 0;
+    /** How far the loose skin between the last finger and the flank hangs down when it is folded, as a share of that finger. */
+    float drape = .34f;
     /** More than 0 if it is walked on: how far its wrist is above the ground then. */
     float knuckle;
     /** Where the skin is sewn to the flank: x y z on the chest, then on the hips. */
@@ -33,7 +37,12 @@ final class Wing {
 
     /** opened and folded: arm, forearm, then each finger. */
     Wing(int side, Model.Bone body, Model.Bone hips, double x, double y, double z, double a, double b, double[] near, double[] far, double[] opened, double[] folded) {
-        String s = side < 0 ? "L" : "R";
+        this("", side, body, hips, x, y, z, a, b, near, far, opened, folded);
+    }
+
+    /** For more than two of them: this goes before the L or the R in the names of its bones. */
+    Wing(String which, int side, Model.Bone body, Model.Bone hips, double x, double y, double z, double a, double b, double[] near, double[] far, double[] opened, double[] folded) {
+        String s = which + (side < 0 ? "L" : "R");
         this.side = side;
         this.body = body;
         this.hips = hips;

@@ -37,30 +37,58 @@ final class Wayside extends Home {
     // ---- where it begins
 
     private void start() {
-        int x = 694, z = 474, y = stand(x, z);
-        // the wagon on its side: its bed stands up, one wheel in the air
-        for (int a = 0; a < 5; a++) for (int h = 0; h < 2; h++) {
-            int g = stand(x + a, z);
-            set(x + a, g + h, z, a == 0 || a == 4 ? Vox.TIMBER_LIE : Vox.PLANK_OLD, Form.WALL_N);
-            if (h == 1 && a < 4) set(x + a, g + 1, z + 1, Vox.CLOTH_CREAM, a % 2 == 0 ? Form.SLAB_TOP : Form.LAYER6);
-            if (h == 0) set(x + a, g, z + 1, a == 0 || a == 4 ? Vox.CLOTH_CREAM : AIR, a == 0 ? Form.WALL_W : a == 4 ? Form.WALL_E : Form.FULL);
+        int x = 691, z = 476, y = stand(698, 472);
+        grade(x - 3, z - 4, x + 9, z + 5, y - 1, 4);
+        // It stands left of the way west, so that the first thing one sees past it is the castle.
+        // It has gone over on the side with no wheel. The bed climbs away from the road half a block at a time
+        for (int a = 0; a < 7; a++) {
+            set(x + a, y, z, Vox.PLANK_OLD, Form.LAYER1);
+            set(x + a, y, z + 1, Vox.PLANK_OLD, Form.SLAB);
+            set(x + a, y, z + 2, Vox.PLANK_OLD, Form.SLAB_TOP);
+            set(x + a, y + 1, z + 3, Vox.PLANK_OLD, Form.SLAB);
+            set(x + a, y + 1, z + 4, a == 0 || a == 6 ? Vox.TIMBER_LIE : Vox.PLANK_OLD, Form.FLAT_N);
+            set(x + a, y + 2, z + 3, a == 0 || a == 6 ? Vox.TIMBER_LIE : Vox.PLANK_OLD, Form.SHELF_S);
+            // the near side has come away and lies in the road
+            if (a > 1) set(x + a + 1, y, z - 1, Vox.PLANK_OLD, luck(a, 1, 1) < .3 ? Form.LAYER2 : Form.LAYER1);
         }
-        set(x, y, z - 1, Vox.WHEEL, Form.FLAT_S);
-        set(x + 4, stand(x + 4, z - 1), z - 1, Vox.WHEEL, Form.FLAT_S);
-        set(x + 6, stand(x + 6, z + 2), z + 2, Vox.WHEEL, Form.LAYER1);
-        for (int k = 1; k < 4; k++) add(x + 4 + k, stand(x + 4 + k, z), z, Vox.TIMBER_LIE, Form.ROD_X);
-        int[][] spill = {{-1, 2}, {2, 3}, {3, 4}, {5, 3}, {1, 5}, {6, 4}, {-2, 1}};
-        for (int i = 0; i < spill.length; i++) {
-            int a = x + spill[i][0], b = z + spill[i][1];
-            set(a, stand(a, b), b, i % 3 == 0 ? Vox.CRATE : i % 3 == 1 ? Vox.SACK : Vox.BARREL, i % 3 == 0 ? Form.FULL : i % 3 == 1 ? Form.LOW : Form.THICK);
+        set(x, y, z + 3, Vox.TIMBER, Form.POST);
+        set(x + 6, y, z + 3, Vox.TIMBER, Form.POST);
+        wheel(x + 1, y, z + 5, true);
+        wheel(x + 5, y, z + 5, true);
+        // hoops lean with it. The cloth has held on to three of them
+        int[][] arc = {{3, 2}, {3, 3}, {2, 4}, {1, 4}, {0, 3}, {-1, 2}};
+        Form[] skin = {Form.WALL_S, Form.STAIR_N, Form.SLAB, Form.SLAB, Form.STAIR_S, Form.STAIR_S};
+        for (int a = 0; a < 7; a++) for (int k = 0; k < arc.length; k++) {
+            boolean cloth = a < 4 && !(k == 5 && a > 1) || a == 4 && k < 3;
+            if (cloth) set(x + a, y + arc[k][1], z + arc[k][0], Vox.CLOTH_CREAM, skin[k]);
         }
-        lamp(x + 3, stand(x + 3, z - 2), z - 2);
-        claim(x - 3, z - 3, x + 8, z + 6);
+        for (int a = 5; a < 7; a++) {
+            for (int h = 2; h < 5; h++) set(x + a, y + h, z + 3, Vox.TIMBER, Form.POST);
+            for (int b = 1; b < 3; b++) set(x + a, y + 4, z + b, Vox.TIMBER_LIE, Form.BEAM_Z);
+            for (int h = a == 5 ? 1 : 3; h < 5; h++) set(x + a, y + h, z, Vox.TIMBER, Form.POST);
+        }
+        set(x + 1, y + 1, z - 1, Vox.CLOTH_CREAM, Form.WALL_N);
+        set(x, y + 1, z - 1, Vox.CLOTH_CREAM, Form.WALL_N);
+        for (int[] p : new int[][]{{5, 0}, {6, 0}, {7, 1}, {7, 0}}) add(x + p[0], y + (p[0] < 7 ? 1 : 0), z + p[1] + (p[0] < 7 ? 1 : 0), Vox.CLOTH_CREAM, Form.LAYER1);
+        // the wheel that did it, on its own at last
+        wheel(x + 1, y, z - 3, false);
+        for (int a = 1; a < 4; a++) set(x - a, y, z + 1, Vox.TIMBER_LIE, Form.ROD_X);
+        set(x - 3, y, z + 2, Vox.ROPE, Form.LAYER1);
+        lantern(x + 6, y + 3, z + 1);
+        // what it carried
+        Object[][] load = {{1, 2, Vox.CRATE, Form.FULL}, {3, 2, Vox.BARREL, Form.THICK}, {4, 2, Vox.SACK, Form.LOW}, {5, -2, Vox.CRATE, Form.FULL}, {7, -3, Vox.SACK, Form.LOW}, {4, -2, Vox.SACK, Form.LOW},
+            {8, 1, Vox.CRATE, Form.FULL}, {9, 2, Vox.BARREL, Form.THICK}, {6, -4, Vox.CABBAGE, Form.FULL}, {3, -3, Vox.CABBAGE, Form.FULL}, {10, 2, Vox.CABBAGE, Form.FULL}, {2, -2, Vox.CLOTH_BLUE, Form.LAYER2}};
+        for (Object[] l : load) {
+            int a = x + (Integer) l[0], b = z + (Integer) l[1];
+            for (int h = 0; h < 3; h++) if (empty(a, y + h, b) && solid(a, y + h - 1, b)) {
+                set(a, y + h, b, (Vox) l[2], (Form) l[3]);
+                break;
+            }
+        }
         // what the dead knight carried, laid out by nobody
         String[] kit = {"sword", "staff", "bow"};
-        for (int i = 0; i < 3; i++) mark("kit " + kit[i], x + .5 + i * 1.6, stand(x + i * 2, z - 4), z - 3.5, W, 0);
-        mark("kit knight", x + 7.5, stand(x + 7, z - 2), z - 1.5, N, 0);
-        lampPost(704, stand(704, 473), 473, N);
+        for (int i = 0; i < 3; i++) mark("kit " + kit[i], x + 4.5 + i * 1.6, y, z - 3.5, W, 0);
+        mark("kit knight", x + 9.5, y, z - .5, W, 0);
     }
 
     // ---- rings of leaning stones

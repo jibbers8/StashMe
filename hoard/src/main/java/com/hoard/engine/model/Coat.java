@@ -17,7 +17,7 @@ public final class Coat implements Paint {
 
     /** What lies over a coat: gives back what was there if it has nothing to say. */
     private interface Layer {
-        int over(int was, int f, int x, int y, int z, int u, int v, int w, int h);
+        int over(Map<Character, Integer> inks, int was, int f, int x, int y, int z, int u, int v, int w, int h);
     }
 
     /** For {@link #on}: every side but the top and bottom, and every side at all. */
@@ -49,7 +49,7 @@ public final class Coat implements Paint {
     @Override
     public int at(int f, int x, int y, int z, int u, int v, int w, int h) {
         int c = tone(tones.length / 2 + grain.tone(f, x, y, z, u, v, w, h));
-        for (Layer l : layers) c = l.over(c, f, x, y, z, u, v, w, h);
+        for (Layer l : layers) c = l.over(inks, c, f, x, y, z, u, v, w, h);
         return c;
     }
 
@@ -252,7 +252,7 @@ public final class Coat implements Paint {
 
     // ---- things put over it
 
-    /** Names colours for {@link #on}: one letter each. */
+    /** Names colours for {@link #on}, before it or after: one letter each. */
     public Coat ink(String letters, int... colours) {
         Map<Character, Integer> m = new HashMap<Character, Integer>(inks);
         for (int i = 0; i < letters.length(); i++) m.put(letters.charAt(i), colours[i] >>> 24 == 0 ? colours[i] | 0xFF000000 : colours[i]);
@@ -265,8 +265,7 @@ public final class Coat implements Paint {
      * whatever is on the left has it mirrored.
      */
     public Coat on(int face, int u0, int v0, String... rows) {
-        Map<Character, Integer> m = inks;
-        return with((was, f, x, y, z, u, v, w, h) -> {
+        return with((named, was, f, x, y, z, u, v, w, h) -> {
             if (face == ROUND ? f < 2 : face != ALL && f != face) return was;
             int i = u - (u0 < 0 ? w + u0 : u0), j = v - (v0 < 0 ? h + v0 : v0);
             if (j < 0 || j >= rows.length || i < 0 || i >= rows[j].length()) return was;
@@ -274,7 +273,7 @@ public final class Coat implements Paint {
             if (c == '.') return was;
             if (c == '_') return HOLE;
             if (c >= '0' && c <= '9') return tone(c - '0');
-            Integer n = m.get(c);
+            Integer n = named.get(c);
             if (n == null) throw new IllegalArgumentException("no ink '" + c + "'");
             return n;
         });
@@ -293,36 +292,36 @@ public final class Coat implements Paint {
         final int wide = w;
         Coat east = on(EAST, 0, v0, back), west = on(WEST, u0, v0, rows);
         Layer e = east.layers[east.layers.length - 1], l = west.layers[west.layers.length - 1];
-        return with((was, f, x, y, z, u, v, fw, h) -> f == EAST ? e.over(was, f, x, y, z, u - (fw - wide - u0), v, fw, h) : l.over(was, f, x, y, z, u, v, fw, h));
+        return with((named, was, f, x, y, z, u, v, fw, h) -> f == EAST ? e.over(named, was, f, x, y, z, u - (fw - wide - u0), v, fw, h) : l.over(named, was, f, x, y, z, u, v, fw, h));
     }
 
     /** So many rows at the top of every upright side, and the top itself, are this instead. */
     public Coat top(int rows, Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> f == UP || f > 1 && v < rows ? p.at(f, x, y, z, u, v, w, f == UP ? h : rows) : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> f == UP || f > 1 && v < rows ? p.at(f, x, y, z, u, v, w, f == UP ? h : rows) : was);
     }
 
     public Coat bottom(int rows, Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> f == DOWN || f > 1 && v >= h - rows ? p.at(f, x, y, z, u, f == DOWN ? v : v - h + rows, w, f == DOWN ? h : rows) : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> f == DOWN || f > 1 && v >= h - rows ? p.at(f, x, y, z, u, f == DOWN ? v : v - h + rows, w, f == DOWN ? h : rows) : was);
     }
 
     /** A band round it: from this row, so many. */
     public Coat band(int from, int rows, Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> f > 1 && v >= from && v < from + rows ? p.at(f, x, y, z, u, v - from, w, rows) : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> f > 1 && v >= from && v < from + rows ? p.at(f, x, y, z, u, v - from, w, rows) : was);
     }
 
     /** The outermost pixels of every side: a rim of another metal, a hem all round. */
     public Coat edge(Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> u == 0 || v == 0 || u == w - 1 || v == h - 1 ? p.at(f, x, y, z, u, v, w, h) : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> u == 0 || v == 0 || u == w - 1 || v == h - 1 ? p.at(f, x, y, z, u, v, w, h) : was);
     }
 
     /** Only these sides. */
     public Coat side(int face, Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> face == ROUND ? f > 1 ? p.at(f, x, y, z, u, v, w, h) : was : f == face ? p.at(f, x, y, z, u, v, w, h) : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> face == ALL || f == face || face == ROUND && f > 1 ? p.at(f, x, y, z, u, v, w, h) : was);
     }
 
     /** Torn along the bottom, up to so many pixels. The bottom itself is open. */
     public Coat torn(int most) {
-        return with((was, f, x, y, z, u, v, w, h) -> {
+        return with((named, was, f, x, y, z, u, v, w, h) -> {
             if (f == DOWN) return HOLE;
             if (f == UP) return was;
             int c = column(f, x, z), long_ = most - pick(c, 41, most, most + 1);
@@ -332,12 +331,12 @@ public final class Coat implements Paint {
 
     /** No top and no bottom: a skirt, a sleeve, a collar. */
     public Coat open() {
-        return with((was, f, x, y, z, u, v, w, h) -> f < 2 ? HOLE : was);
+        return with((named, was, f, x, y, z, u, v, w, h) -> f < 2 ? HOLE : was);
     }
 
     /** Patches of something else, a few pixels across, one in so many: rust, moss, frost, wax. They gather towards the bottom, or the top. */
     public Coat patches(int oneIn, boolean low, Paint p) {
-        return with((was, f, x, y, z, u, v, w, h) -> {
+        return with((named, was, f, x, y, z, u, v, w, h) -> {
             int c = f < 2 ? x : column(f, x, z), r = f < 2 ? z : y;
             int near = f < 2 ? 0 : low ? h - 1 - v : v, n = Math.max(2, oneIn * (3 + near) / 4);
             boolean here = pick(Math.floorDiv(c + (r >> 1), 3), r >> 1, 77, n) == 0;

@@ -62,7 +62,7 @@ public final class Light {
         return false;
     }
 
-    private static final float[][] SKY = new float[14][];
+    private static final float[][] SKY = new float[12][];
 
     static {
         for (int i = 0; i < SKY.length; i++) {
@@ -72,28 +72,92 @@ public final class Light {
         }
     }
 
+    /** For each kind: 0 lets light by, 1 is solid, 2 is leaves. */
+    private static final byte[] STOPS = new byte[256];
+
+    static {
+        for (Vox v : Vox.values()) STOPS[v.ordinal()] = (byte) (v.look == Vox.Look.SOLID ? 1 : v.look == Vox.Look.LEAF ? 2 : 0);
+    }
+
+    /** The same as {@link #reach} from the middle of a cell, but goes past empty sections in one step. */
+    private static float quick(short[][] cells, int ix, int iy, int iz, float[] way, int far) {
+        int sx = way[0] < 0 ? -1 : 1, sy = way[1] < 0 ? -1 : 1, sz = way[2] < 0 ? -1 : 1;
+        int x0 = ix, y0 = iy, z0 = iz;
+        float dx = Math.abs(1 / way[0]), dy = Math.abs(1 / way[1]), dz = Math.abs(1 / way[2]);
+        float tx = dx * .5f, ty = dy * .5f, tz = dz * .5f, left = 1;
+        int at = -1;
+        short[] s = null;
+        for (int i = 0; i < far; i++) {
+            if (tx < ty && tx < tz) {
+                ix += sx;
+                tx += dx;
+            } else if (ty < tz) {
+                iy += sy;
+                ty += dy;
+            } else {
+                iz += sz;
+                tz += dz;
+            }
+            if (iy >= Land.HEIGHT || iy < 0 || (ix | iz) < 0 || ix >= Land.SIZE || iz >= Land.SIZE) return left;
+            int n = Volume.section(ix, iy, iz);
+            if (n != at) {
+                at = n;
+                s = cells[n];
+            }
+            if (s == null) {
+                // As many steps each way as fit before the first side of the section is reached; the loop takes the step over it
+                float ex = tx + (sx > 0 ? 15 - (ix & 15) : ix & 15) * dx, ey = ty + (sy > 0 ? 15 - (iy & 15) : iy & 15) * dy, ez = tz + (sz > 0 ? 15 - (iz & 15) : iz & 15) * dz, e = Math.min(ex, Math.min(ey, ez)) - 1e-3f;
+                if (e > tx) {
+                    int k = (int) ((e - tx) / dx) + 1;
+                    ix += k * sx;
+                    tx += k * dx;
+                }
+                if (e > ty) {
+                    int k = (int) ((e - ty) / dy) + 1;
+                    iy += k * sy;
+                    ty += k * dy;
+                }
+                if (e > tz) {
+                    int k = (int) ((e - tz) / dz) + 1;
+                    iz += k * sz;
+                    tz += k * dz;
+                }
+                continue;
+            }
+            int c = s[ix & 15 | (iz & 15) << 4 | (iy & 15) << 8];
+            if (c == 0) continue;
+            int stops = STOPS[c & 255];
+            if (stops == 1) {
+                if ((c & 0xFF00) == 0 || stops(Form.of(c & 0xFFFF).boxes, x0 + .5 - ix, y0 + .5 - iy, z0 + .5 - iz, way)) return 0;
+            } else if (stops == 2 && (left *= .62f) < .04f) return 0;
+        }
+        return left;
+    }
+
     /** Lights everything between these corners, and as far round them as light travels. */
     public static void bake(final Volume v, final int x0, final int z0, final int x1, final int z1) {
-        final Tops tops = new Tops(v);
+        final ThreadLocal<boolean[]> room = ThreadLocal.withInitial(() -> new boolean[18 * 18 * 18]);
         IntStream.range(0, Volume.S * Volume.S).parallel().forEach(col -> {
             int cx = col % Volume.S * 16, cz = col / Volume.S * 16;
             if (cx + 15 < x0 || cx > x1 || cz + 15 < z0 || cz > z1) return;
+            boolean[] near = room.get();
             for (int sy = 0; sy < Volume.H; sy++) {
+                if (!beside(v, cx, sy * 16, cz, near)) continue;
+                short[] s = v.cells[Volume.section(cx, sy * 16, cz)];
                 int[] out = null;
                 for (int k = 0; k < 4096; k++) {
+                    int c = s == null ? 0 : s[k] & 0xFFFF;
+                    if (c >> 8 == 0 && STOPS[c] == 1 || !near[(k & 15) + 1 + 18 * ((k >> 4 & 15) + 1 + 18 * ((k >> 8) + 1))] && !(c != 0 && small(c))) continue;
                     int x = cx + (k & 15), z = cz + (k >> 4 & 15), y = sy * 16 + (k >> 8);
-                    int c = v.cell(x, y, z);
-                    if (c >> 8 == 0 && Vox.of(c).look == Vox.Look.SOLID || !beside(v, x, y, z)) continue;
-                    if (c != 0 && Vox.of(c).look == Vox.Look.WATER && drowned(v, x, y, z)) continue;
                     if (out == null) {
                         out = new int[4096];
                         java.util.Arrays.fill(out, 0xF000FF);
                     }
                     float sky = 0;
-                    if (tops.clear(x, y, z)) sky = SKY.length;
-                    else for (float[] w : SKY) sky += reach(v, x + .5, y + .5, z + .5, w, 40);
-                    out[k] = Math.round(15 * (tops.clear(x, y, z, EVENING, 420) ? 1 : reach(v, x + .5, y + .5, z + .5, EVENING, 420))) | Math.round(15 * sky / SKY.length) << 4
-                            | Math.round(15 * (tops.clear(x, y, z, MORNING, 300) ? 1 : reach(v, x + .5, y + .5, z + .5, MORNING, 300))) << 20;
+                    for (float[] w : SKY) sky += quick(v.cells, x, y, z, w, 28);
+                    // Sky goes in steps of two and morning in steps of five: they are smoothed between cells when drawn, and pack far smaller
+                    int open = Math.round(7.5f * sky / SKY.length) * 2;
+                    out[k] = Math.round(15 * quick(v.cells, x, y, z, EVENING, 420)) | Math.min(15, open) << 4 | Math.round(3 * quick(v.cells, x, y, z, MORNING, 300)) * 5 << 20;
                 }
                 if (out != null) v.lights[Volume.section(cx, sy * 16, cz)] = out;
             }
@@ -101,72 +165,62 @@ public final class Light {
         glow(v, x0, z0, x1, z1);
     }
 
-    /** The highest thing in each 16 x 16 columns and those round them, so that a line through nothing but air need not be followed block by block. */
-    private static final class Tops {
-        private final int[] near = new int[Volume.S * Volume.S], wide = new int[Volume.S * Volume.S];
+    private static boolean small(int c) {
+        Vox.Look l = Vox.of(c).look;
+        return l == Vox.Look.PLANT || l == Vox.Look.FLAT || l == Vox.Look.CLING;
+    }
 
-        Tops(final Volume v) {
-            final int[] own = new int[Volume.S * Volume.S];
-            IntStream.range(0, own.length).parallel().forEach(i -> {
-                for (int sy = Volume.H - 1; sy >= 0; sy--) {
-                    short[] s = v.cells[i + Volume.S * Volume.S * sy];
-                    if (s == null) continue;
-                    for (int k = 4095; k >= 0; k--)
-                        if (s[k] != 0) {
-                            own[i] = sy * 16 + (k >> 8);
-                            return;
-                        }
+    /** Fills in which cells of a section, with a rim of one, have anything in them or in the 26 round them. False if none has. */
+    private static boolean beside(Volume v, int cx, int cy, int cz, boolean[] near) {
+        boolean any = false;
+        for (int dy = -1; dy <= 1 && !any; dy++)
+            for (int dz = -1; dz <= 1 && !any; dz++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    int x = cx + dx * 16, y = cy + dy * 16, z = cz + dz * 16;
+                    if (Volume.inside(x, y, z) && v.cells[Volume.section(x, y, z)] != null) any = true;
                 }
-            });
-            for (int i = 0; i < own.length; i++)
-                for (int dz = -3; dz <= 3; dz++)
-                    for (int dx = -3; dx <= 3; dx++) {
-                        int x = i % Volume.S + dx, z = i / Volume.S + dz;
-                        if (x < 0 || z < 0 || x >= Volume.S || z >= Volume.S) continue;
-                        int h = own[z * Volume.S + x];
-                        wide[i] = Math.max(wide[i], h);
-                        if (Math.abs(dx) < 2 && Math.abs(dz) < 2) near[i] = Math.max(near[i], h);
-                    }
-        }
-
-        boolean clear(int x, int y, int z) {
-            return y > wide[(z >> 4) * Volume.S + (x >> 4)];
-        }
-
-        boolean clear(int x, int y, int z, float[] way, int far) {
-            // What goes that many cells has come less than this far in a straight line.
-            for (float d = 0; d < far; d += 14) {
-                int cx = (int) Math.floor(x + way[0] * d) >> 4, cz = (int) Math.floor(z + way[2] * d) >> 4;
-                if (cx < 0 || cz < 0 || cx >= Volume.S || cz >= Volume.S || y + way[1] * d > Land.HEIGHT) return true;
-                if (y + way[1] * d <= near[cz * Volume.S + cx]) return false;
+        if (!any) return false;
+        java.util.Arrays.fill(near, false);
+        any = false;
+        for (int y = -1; y <= 16; y++)
+            for (int z = -1; z <= 16; z++)
+                for (int x = -1; x <= 16; x++) {
+                    int c = v.cell(cx + x, cy + y, cz + z);
+                    if (c == 0) continue;
+                    any = true;
+                    // A plant is lit by its own cell only
+                    near[x + 1 + 18 * (z + 1 + 18 * (y + 1))] = !small(c);
+                }
+        if (!any) return false;
+        for (int step = 1; step <= 324; step *= 18) {
+            // Each way in turn, spreading by one to both sides
+            for (int a = 0; a < near.length; a++) {
+                int along = a / step % 18;
+                if (along != 0) continue;
+                boolean last = false, here = near[a];
+                for (int i = 0; i < 18; i++) {
+                    boolean next = i < 17 && near[a + (i + 1) * step];
+                    near[a + i * step] = last | here | next;
+                    last = here;
+                    here = next;
+                }
             }
-            return true;
         }
-    }
-
-    private static boolean drowned(Volume v, int x, int y, int z) {
-        for (int i = 0; i < 6; i++) if (Vox.of(v.cell(x + (i == 0 ? 1 : i == 1 ? -1 : 0), y + (i == 2 ? 1 : i == 3 ? -1 : 0), z + (i == 4 ? 1 : i == 5 ? -1 : 0))).look != Vox.Look.WATER) return false;
         return true;
-    }
-
-    private static boolean beside(Volume v, int x, int y, int z) {
-        for (int dy = -1; dy <= 1; dy++)
-            for (int dz = -1; dz <= 1; dz++)
-                for (int dx = -1; dx <= 1; dx++) if (v.cell(x + dx, y + dy, z + dz) != 0) return true;
-        return false;
     }
 
     /** Lamps and fires. Light from each goes round corners and gets weaker a step at a time. */
     private static void glow(Volume v, int x0, int z0, int x1, int z1) {
-        int[] queue = new int[40000];
-        boolean[] lamp = new boolean[256];
-        for (Vox k : Vox.values()) lamp[k.ordinal()] = k.red + k.green + k.blue > 0;
+        final int[] queue = new int[40000];
         for (int cz = Math.max(0, z0 - 16); cz <= Math.min(Land.SIZE - 1, z1 + 16); cz++)
             for (int cx = Math.max(0, x0 - 16); cx <= Math.min(Land.SIZE - 1, x1 + 16); cx++)
                 for (int cy = 0; cy < Land.HEIGHT; cy++) {
-                    int own = v.cell(cx, cy, cz) & 255;
-                    if (!lamp[own]) continue;
-                    Vox g = Vox.of(own);
+                    if (v.cells[Volume.section(cx, cy, cz)] == null) {
+                        cy |= 15;
+                        continue;
+                    }
+                    Vox g = v.vox(cx, cy, cz);
+                    if (g.red + g.green + g.blue == 0) continue;
                     int far = Math.max(g.red, Math.max(g.green, g.blue)), side = far * 2 + 1;
                     byte[] seen = new byte[side * side * side];
                     int head = 0, tail = 0;

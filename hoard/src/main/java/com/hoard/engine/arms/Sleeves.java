@@ -71,7 +71,7 @@ public final class Sleeves {
         // Knuckles run up and down the far side, and the fingers come back along the inside.
         Coat shut = hand.on(NORTH, 0, 0, "4554", "1111", "4554", "1111", "3443").on(WEST, 0, 0, "4443.", "1111.", "4443.", "1111.").on(EAST, 0, 0, "..443", "...21", "..443", "...21");
         fist.box(-2, -2, -2, 4, 4, 5, shut);
-        fist.box(-2.4, 0, -2.4, 2, 2, 4, finger.on(NORTH, 0, 0, "65", "43").on(WEST, 0, 0, "6543"));
+        fist.box(-2.4, .3, -2.4, 2, 2, 4, finger.on(NORTH, 0, 0, "65", "43").on(WEST, 0, 0, "6543"));
         Model.Bone flat = arm.bone("flat", 0, 0, 0);
         flat.box(-1, -2, -1, 2, 4, 4, hand);
         for (int i = 0; i < 4; i++) flat.box(-.5, 1.1 - i * 1.05, i == 0 || i == 3 ? -4 : -5, 1, 1, i == 0 || i == 3 ? 3 : 4, 0, 0, 0, finger.shade(i % 2 == 0 ? 0 : -1));
@@ -96,8 +96,8 @@ public final class Sleeves {
             case "chandler":
                 // A wide sleeve that hangs, a lining, and wax on the cuff.
                 arm.box(-1.5, -1.5, 5, 3, 3, 2, Coat.cloth(LINEN));
-                arm.box(-3, -4, 7, 6, 7, 4, sleeve.on(NORTH, 0, 0, "012210", "1bbbb1", "1bbbb1", "1bbbb1", "1bbbb1", "1bbbb1", "012210").ink("b", 0x17152B)
-                        .on(UP, 0, 0, "gggggg").on(UP, 0, 3, "gggggg").on(EAST, 3, 0, "g", "g", "g", "g", "g", "g", "g").on(WEST, 0, 0, "g", "g", "g", "g", "g", "g", "g").ink("bg", 0x17152B, BRASS[4]));
+                arm.box(-3, -4, 7, 6, 7, 4, sleeve.ink("bg", 0x17152B, BRASS[4]).on(NORTH, 0, 0, "012210", "1bbbb1", "1bbbb1", "1bbbb1", "1bbbb1", "1bbbb1", "012210")
+                        .on(UP, 0, 0, "gggggg").on(UP, 0, 3, "gggggg").on(EAST, 3, 0, "g", "g", "g", "g", "g", "g", "g").on(WEST, 0, 0, "g", "g", "g", "g", "g", "g", "g"));
                 arm.box(-2.5, -5, 7.5, 5, 1, 4, sleeve.shade(-2));
                 arm.box(-2.5, -3, 11, 5, 5.5 > 5 ? 6 : 5, 9, sleeve.patches(9, false, Coat.flat(WAX[2], WAX[4], WAX[5])));
                 break;
@@ -109,9 +109,9 @@ public final class Sleeves {
                 break;
             case "slag": {
                 Paint hot = Coat.glow(0xFF6A20, 200);
-                arm.over(-2.5, -2.5, 4.5, 5, 5, 4, .4, sleeve.on(UP, 1, 0, "h..", ".h.", ".hh").on(EAST, 1, 1, ".h", "h.").ink("h", 0xB8FF6A20));
+                arm.over(-2.5, -2.5, 4.5, 5, 5, 4, .4, sleeve.ink("h", 0xB8FF6A20).on(UP, 1, 0, "h..", ".h.", ".hh").on(EAST, 1, 1, ".h", "h."));
                 arm.box(-2, -2, 8, 4, 4, 1, hot);
-                arm.over(-2.5, -2.5, 9, 5, 5, 5, .3, sleeve.shade(1).on(UP, 2, 1, ".h", "h.", "h.").ink("h", 0xB8FF6A20));
+                arm.over(-2.5, -2.5, 9, 5, 5, 5, .3, sleeve.ink("h", 0xB8FF6A20).shade(1).on(UP, 2, 1, ".h", "h.", "h."));
                 arm.box(-2, -2, 14, 4, 4, 1, hot);
                 arm.over(-3, -3, 15, 6, 6, 6, .3, sleeve);
                 break;

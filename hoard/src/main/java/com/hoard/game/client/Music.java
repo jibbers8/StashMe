@@ -1,9 +1,9 @@
 package com.hoard.game.client;
 
-import com.hoard.engine.land.Form;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.land.Vox;
 import com.hoard.game.Hoard;
+import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.client.Minecraft;
@@ -22,13 +22,12 @@ import java.util.Map;
 
 /**
  * Music and air. Knows by itself where we are and plays that place's piece, once through, then leaves the place to its own sounds for a
- * minute or two. Whoever starts a fight says so with {@link #fight}, whoever wakes a dragon with {@link #boss}.
+ * minute or two. It sees for itself when somebody is after us ({@link #fight} can say more), and is told of dragons with {@link #boss}.
  */
 public final class Music {
     private static final List<Line> LINES = new ArrayList<Line>();
-    /** How long each piece is, in ticks, for those that are played once and followed by quiet. */
     private static String region, given, boss, forced;
-    private static float fight, wanted;
+    private static float fight, wanted, seen;
     private static int calmSince, restUntil = 60, bossGone = -10000;
     private static float duck = 1, duckTo = 1;
     private static int duckUntil;
@@ -52,6 +51,11 @@ public final class Music {
     public static void boss(String dragon) {
         if (dragon == null && boss != null) bossGone = Client.ticks();
         boss = dragon;
+    }
+
+    /** The Rustwood and the vale have their birds back. */
+    public static void spring(boolean come) {
+        Air.spring = come;
     }
 
     /** Plays this above all else ("freed", "dawn", "dead", "title") until null, or for the ones that end, until they do. */
@@ -81,8 +85,10 @@ public final class Music {
         float airLoud = 1;
         if (here) {
             if (now % 20 == 0 || region == null) look(mc.getRenderViewEntity());
-            if (wanted > 0) {
-                fight = Math.max(fight, wanted);
+            if (now % 10 == 0) seen = danger(mc.getRenderViewEntity());
+            float d = Math.max(wanted, seen);
+            if (d > 0) {
+                fight = Math.max(d, fight - .004f);
                 calmSince = now;
             } else if (now - calmSince > 50) fight = 0; // three breaths before we believe it
             if (forced != null) {
@@ -114,6 +120,7 @@ public final class Music {
             if (forced != null) forced = null;
             restUntil = now + 900 + mc.theWorld.rand.nextInt(1500);
         }
+        Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1));
         Line high = "fight".equals(music) && Noises.known("music.fight.high") ? line("music.fight.high", true) : null;
         Line a = air == null ? null : line("air." + air, true);
         for (Iterator<Line> i = LINES.iterator(); i.hasNext(); ) {
@@ -121,7 +128,7 @@ public final class Music {
             boolean on = l == m || l == a || l == high;
             l.aim = on ? l == a ? airLoud : l == high ? MathHelper.clamp_float(fight * 2 - 1, 0, 1) : 1 : 0;
             // A fight comes in at once and leaves slowly; places melt into one another.
-            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .12f : l == high ? .04f : l.name.startsWith("air.") ? .012f : on ? .02f : music != null && music.startsWith("fight") | "dead".equals(music) | boss != null ? .07f : .016f;
+            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .12f : l == high ? .04f : l.name.startsWith("air.") ? .012f : on ? .02f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
             l.keep(mc.getSoundHandler(), now);
             if (l.over(now)) i.remove();
         }
@@ -161,6 +168,19 @@ public final class Music {
     private static String piece(String r) {
         if (r.equals("sorrow") || r.equals("cave") || r.equals("cathedral")) return null; // the lairs keep quiet until they are woken
         return AIR.containsKey(r) ? AIR.get(r) : r;
+    }
+
+    /** Everybody near who knows we are here, by how much there is of him. One goblin is a scrap; four, or one with a name, is a battle. */
+    private static float danger(Entity me) {
+        float all = 0;
+        for (Object o : me.worldObj.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe f = (EntityFoe) o;
+            if (f.isDead || f.health() <= 0 || !f.knowsUs() || f.getDistanceSqToEntity(me) > 26 * 26) continue;
+            if (f.boss()) return 1;
+            all += .22f + Math.min(.5f, f.healthMost() / 500);
+        }
+        return Math.min(1, all);
     }
 
     /** The region whose circle we are deepest in; small ones win inside big ones. */

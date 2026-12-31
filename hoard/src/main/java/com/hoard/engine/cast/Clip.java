@@ -21,6 +21,8 @@ final class Clip {
     /** Numbers from here on are not bones: eight for each limb, and then the dials. */
     static final int LIMBS = 100000, DIALS = 200000;
 
+    private static final float TURN = (float) (Math.PI * 2);
+
     private static final class Key {
         float time;
         char ease;
@@ -53,6 +55,14 @@ final class Clip {
 
     Clip walking() {
         walking = true;
+        return this;
+    }
+
+    private float size = 1;
+
+    /** Hands and bones are moved this many times as far as written: the same act for a bigger body. Feet are over the ground, and stay as written. */
+    Clip big(double k) {
+        size = (float) k;
         return this;
     }
 
@@ -97,7 +107,8 @@ final class Clip {
             if (all.get(i).pose == null) continue;
             for (String part : all.get(i).pose.split("\\|")) {
                 String[] w = part.trim().split("\\s+");
-                if (w[0].isEmpty()) continue;
+                // One act may be shared by faces that have a jaw and helms that have not.
+                if (w[0].isEmpty() || w[0].equals("jaw") && !body.model.has("jaw")) continue;
                 String name = w[0];
                 float[] num = new float[w.length - 1];
                 for (int j = 0; j < num.length; j++) num[j] = Float.parseFloat(w[j + 1]);
@@ -110,11 +121,11 @@ final class Clip {
                     float[] ready = last == '@' && !body.limbs.get(limb).foot ? body.ready(limb) : null;
                     for (int j = 0; j < num.length; j++) {
                         // A foot's two are yaw and pitch, a hand's three yaw, pitch and roll, then the elbow.
-                        float v = num[j] - (ready == null ? 0 : ready[j]);
+                        float v = num[j] * (j < 3 && !body.limbs.get(limb).foot ? size : 1) - (ready == null ? 0 : ready[j]);
                         set(found, LIMBS + limb * 8 + j, n, i, j > 2 ? (float) Math.toRadians(v) : v);
                     }
                 } else if (last == '+') {
-                    for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 3 + j, n, i, num[j]);
+                    for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 3 + j, n, i, num[j] * size);
                 } else if (last == '*') {
                     for (int j = 0; j < 3; j++) set(found, body.model.get(of).index * 9 + 6 + j, n, i, num[j] - 1);
                 } else {
@@ -190,8 +201,10 @@ final class Clip {
                     float u2 = u * u, u3 = u2 * u, ma = i > 1 && eases[i - 1] != ' ' ? 0 : slope[k][i - 1], mb = i < n - 1 && eases[i + 1] != ' ' ? 0 : slope[k][i];
                     v = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * span * ma + (-2 * u3 + 3 * u2) * b + (u3 - u2) * span * mb;
             }
-            v *= much;
             int track = tracks[k];
+            // Somebody who has gone right round and is letting go of it does not unwind.
+            if (much < 1 && (track < LIMBS ? track % 9 < 3 : track < DIALS && (track - LIMBS & 7) == 3)) v -= TURN * Math.round(v / TURN);
+            v *= much;
             if (track >= DIALS) s.dial[track - DIALS] += v;
             else if (track >= LIMBS) {
                 int j = track - LIMBS;

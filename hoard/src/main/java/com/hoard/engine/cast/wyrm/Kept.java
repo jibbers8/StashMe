@@ -34,12 +34,15 @@ final class Kept {
     /** Which way each bone of the tail points and how fast that is changing. */
     float[] tail, tailGoes;
     /** How far the wing tips trail behind the wings, and how fast that is changing; left and right. */
-    final float[] lag = new float[2], lagGoes = new float[2], lift = new float[2];
+    final float[] lag = new float[6], lagGoes = new float[6], lift = new float[6];
+    /** For one that swims: where its front has been, a block apart, x y z in pixels, the newest first; and how long ago the newest was put there, in pixels. */
+    float[] trail;
+    float trailAge;
     /** Room for anything one kind wants. */
     final float[] own = new float[16];
 
     // Workings, so that nothing is made each frame.
     final float[] m = new float[16], n = new float[16], p = new float[3], q = new float[3], r = new float[3], s = new float[3], t = new float[3], u = new float[3], v = new float[3];
     final float[] curve = new float[33 * 3], joints = new float[14 * 3];
-    final float[][] w = new float[24][3];
+    final float[][] w = new float[24][6];
 }

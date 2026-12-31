@@ -20,7 +20,7 @@ public final class Country {
     public Roads roads;
     /** For each column with water at the top, which way it goes: east and south, in sixteenths of a block a second. At (z * 1024 + x) * 2. */
     public byte[] flow;
-    private static Terrain last;
+    static Terrain last;
 
     /** How high the ground is before anybody touches it. */
     public float height(int x, int z) {
@@ -52,34 +52,19 @@ public final class Country {
         new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
-        for (int z = 4; z < Land.SIZE; z += 9)
-            for (int x = 4; x < Land.SIZE; x += 9) {
-                int tx = x + (int) (Noise.at(x, 7, z) * 7), tz = z + (int) (Noise.at(x, 8, z) * 7);
-                if (tx < x0 || tz < z0 || tx > x1 || tz > z1 || !free(tx, tz, 2)) continue;
-                int k = terrain.kind(tx, tz);
-                if (Noise.at(tx, 9, tz) < (k == Terrain.RUSTWOOD ? .75 : k == Terrain.COLD ? .25 : k == Terrain.VALE ? .12 : .04) && terrain.top(tx, tz) < 150) tree(tx, terrain.top(tx, tz) + 1, tz, k == Terrain.COLD);
-            }
+        Stones stones = new Stones(this);
+        stones.lay(x0, z0, x1, z1);
+        Woods woods = new Woods(this, stones);
+        woods.plant(x0, z0, x1, z1);
+        new Plants(this, woods).grow(x0, z0, x1, z1);
         return this;
     }
 
     /** Nothing in the way of growing here: no road, no water, no house, no cliff. */
     boolean free(int x, int z, int room) {
         int i = Terrain.at(x, z);
-        if (terrain.off[i] < room || terrain.wet[i] != 0 || terrain.steep[i] > 1) return false;
+        if (terrain.off[i] < room || terrain.wet[i] != 0 || terrain.steep[i] > 1.1) return false;
         for (int dz = -room; dz <= room; dz++) for (int dx = -room; dx <= room; dx++) if (claimed(x + dx, z + dz)) return false;
-        return Noise.far(x - 500, z - 500) > 52 && Noise.far(x - 700, z - 470) > 12;
-    }
-
-    private void tree(int x, int y, int z, boolean pine) {
-        int tall = 6 + (int) (Noise.at(x, 2, z) * 6);
-        for (int i = -1; i < tall; i++) v.set(x, y + i, z, pine ? Vox.PINE_BARK : Vox.OAK_BARK);
-        for (int k = 0; k < 4; k++) {
-            double cx = x + (Noise.at(x, 20 + k, z) - .5) * 7, cy = y + tall - 1 + Noise.at(x, 30 + k, z) * 3, cz = z + (Noise.at(x, 40 + k, z) - .5) * 7, r = 2 + Noise.at(x, 50 + k, z) * 1.6;
-            for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) for (int c = -4; c <= 4; c++) {
-                int px = (int) cx + a, py = (int) cy + b, pz = (int) cz + c;
-                double d = Noise.far(Noise.far(px - cx, pz - cz), (py - cy) * 1.4);
-                if (d < r + Noise.at(px, py, pz) * .8 - .4 && v.cell(px, py, pz) == 0) v.set(px, py, pz, pine ? Vox.PINE_LEAF : Vox.OAK_LEAF);
-            }
-        }
+        return Noise.far(x - 500, z - 500) > 52;
     }
 }

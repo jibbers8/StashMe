@@ -287,6 +287,7 @@ public final class Hatchling extends Beast {
             Wing w = wings[i] = new Wing(s, chest, hips, 2.6, 2.1, -1.6, 3, 3.4, new double[]{4.2, 4, 3.6}, new double[]{4.4, 3.6, 2.6}, new double[]{-30, 26, -6, -44, -80}, new double[]{-64, 122, -78, -88, -100});
             w.foldLift = 66;
             w.foldSweep = -8;
+            w.foldRise = 18;
             w.seam(3, 1.2, 1, 2.6, 1, 1.4).skin(model, skin);
             w.arm.box(s < 0 ? -3.4 : -.4, -1, -1, 4, 2, 2, hide);
             w.fore.box(s < 0 ? -3.6 : 0, -.5, -.5, 4, 1, 1, hide);

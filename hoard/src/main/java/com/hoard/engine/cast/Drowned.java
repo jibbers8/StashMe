@@ -42,7 +42,7 @@ public final class Drowned extends Human {
         // The net, over one shoulder and trailing, with what it has caught.
         Coat net = Coat.mail(Coat.ramp(0x8A7C5A)).ink("_", 0).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> {
             int a = f == Paint.WEST || f == Paint.EAST ? z : x, b = f < 2 ? z : y;
-            return Math.floorMod(a + b, 3) == 0 || Math.floorMod(a - b, 3) == 0 ? Coat.ramp(0x8A7C5A)[Math.floorMod(a, 2) + 2] : 0;
+            return Math.floorMod(a + b, 4) == 0 || Math.floorMod(a - b, 4) == 0 ? Coat.ramp(0x8A7C5A)[Math.floorMod(a, 2) + 2] : 0;
         });
         chestBone.over(-5.5, 2, -4, 11, 9, 8, 1.1, 0, 0, 10, net);
         Model.Bone drag = chestBone.bone("drag", -3, 5, 5);
@@ -87,7 +87,7 @@ public final class Drowned extends Human {
         limbs.get(footL).readyFront = 2.5f;
         limbs.get(footR).readyFront = -2;
         arms(hand(8.5, -3, -3, 0, -36, 90), hand(8.5, 0, -6, 10, -14, 90), hand(9, -1, -3, 6, -28, 90), hand(-8, -3, -3, 0, -30, 0), hand(-6, 6, -9, 0, 20, 0), hand(-6, 6, -9, 0, 10, 0));
-        dangle("drag", 0, -10, 0, 20, 5, 300, 60);
+        dangle("drag", 0, -10, 0, 40, 6, 340, 38);
         dangle("lockR", 0, -9, 0, 30, 5, 260, 60);
         dangle("lockL", 0, -9, 0, 30, 5, 260, 60);
         behind(.05, "head");
