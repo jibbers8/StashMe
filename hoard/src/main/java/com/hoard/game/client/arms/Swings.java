@@ -89,15 +89,15 @@ public final class Swings {
         switch (f) {
             case GREAT:
                 // Laid across, one hand at each end of it.
-                return right ? new Hand(.40, -.20, -.70, -84, 14, 90) : new Hand(.05, -.18, -.70, -84, 14, 90);
+                return right ? new Hand(.44, -.37, -.82, -84, 12, 60) : new Hand(.05, -.35, -.82, -84, 12, 60);
             case KNIVES:
-                return right ? new Hand(.13, -.22, -.62, -48, 52, 60) : new Hand(-.13, -.24, -.66, 48, 52, -60);
+                return right ? new Hand(.15, -.36, -.68, -48, 48, 60) : new Hand(-.15, -.38, -.72, 48, 48, -60);
             case STAFF:
                 return right ? new Hand(.26, -.24, -.66, -66, 24, 0) : new Hand(-.24, -.40, -.62, -66, 24, 0);
             case BOW:
                 return right ? new Hand(.36, -.36, -.58, -60, 30, 0) : new Hand(-.08, -.24, -.66, 90, 30, -90);
             default:
-                return right ? new Hand(.56, -.36, -.62, 24, 52, 40) : new Hand(-.36, -.31, -.76, 4, 84, 0);
+                return right ? new Hand(.56, -.36, -.62, 24, 52, 40) : new Hand(-.38, -.35, -.78, 4, 84, 0);
         }
     }
 

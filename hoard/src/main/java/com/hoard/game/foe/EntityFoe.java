@@ -85,6 +85,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
         void hold(float seconds);
 
+        /** Which part of it the blow met, by the name {@link Touch} gave: that part gives a jolt of its own. */
+        void jolt(String part, double wayX, double wayZ, float strength);
+
         float hurtAgo();
     }
 
@@ -213,6 +216,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** On the client, at the moment our own blow meets it: it gives way at once, before the server has said a word. */
     public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
         if (glimpse != null) glimpse.feel(wayX, wayZ, strength, holdSeconds);
+    }
+
+    /** The same, and it is known where. */
+    public void feel(String part, double wayX, double wayZ, float strength, float holdSeconds) {
+        feel(wayX, wayZ, strength, holdSeconds);
+        if (glimpse != null) glimpse.jolt(part, wayX, wayZ, strength);
     }
 
     // ---- what a fight may do to it, on the server (hold: on either side)

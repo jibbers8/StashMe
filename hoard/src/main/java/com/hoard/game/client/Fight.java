@@ -918,7 +918,7 @@ public final class Fight {
         put(tag, "w", wx, wy, wz);
         Wire.toServer("blow", tag);
 
-        if (!beam || Fx.R.nextInt(3) == 0) e.feel(wx, wz, Math.min(1, weight), hold);
+        if (!beam || Fx.R.nextInt(3) == 0) e.feel(q.part, wx, wz, Math.min(1, weight), hold);
         if (hold > 0) e.hold(hold);
         String flesh = e.kind.made;
         if (beam) return;

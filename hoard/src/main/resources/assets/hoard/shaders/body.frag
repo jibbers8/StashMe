@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uShine, uUnder, uPlain;
+uniform float uGone, uShine, uUnder, uPlain, uRim;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -34,7 +34,8 @@ void main() {
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
     // Paint that is not quite solid shines by itself, more the more solid it is.
     vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
-    col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a);
+    float edge = 1.0 - abs(dot(n, dir));
+    col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * mix(1.0, edge * edge * edge * 2.2, uRim));
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;
 #endif
