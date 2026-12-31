@@ -33,7 +33,12 @@ final class Wing {
 
     /** opened and folded: arm, forearm, then each finger. */
     Wing(int side, Model.Bone body, Model.Bone hips, double x, double y, double z, double a, double b, double[] near, double[] far, double[] opened, double[] folded) {
-        String s = side < 0 ? "L" : "R";
+        this("", side, body, hips, x, y, z, a, b, near, far, opened, folded);
+    }
+
+    /** For more than two of them: this goes before the L or the R in the names of its bones. */
+    Wing(String which, int side, Model.Bone body, Model.Bone hips, double x, double y, double z, double a, double b, double[] near, double[] far, double[] opened, double[] folded) {
+        String s = which + (side < 0 ? "L" : "R");
         this.side = side;
         this.body = body;
         this.hips = hips;

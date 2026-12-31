@@ -136,6 +136,12 @@ final class Seen implements EntityFoe.Glimpse {
         double ty = a.y + (b.y - a.y) * k;
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
+        // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
+            x = s.x + ex / e * room;
+            z = s.z + ez / e * room;
+        }
         yaw = a.yaw + MathHelper.wrapAngleTo180_float(b.yaw - a.yaw) * k;
         boolean leapt = placed && (Math.abs(x - lastX) > 4 || Math.abs(ty - lastY) > 6 || Math.abs(z - lastZ) > 4);
         // Up a step is a stride, not a jump.
@@ -227,7 +233,9 @@ final class Seen implements EntityFoe.Glimpse {
         m.struck = Math.max(0, m.struck - dt * 2.6f);
         flash = Math.max(0, flash - dt * 8);
         glint = Math.max(0, glint - dt);
-        m.broken += (a.broken + (b.broken - a.broken) * k - m.broken) * Math.min(1, dt * 18);
+        // Thrown open by a parry it reels, but keeps its feet.
+        float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
+        m.broken += (down - m.broken) * Math.min(1, dt * 18);
         m.alert += (b.alert - m.alert) * Math.min(1, dt * 7);
         m.guard += ((b.guard ? 1 : 0) - m.guard) * Math.min(1, dt * 13);
         m.aim += (b.aim - m.aim) * Math.min(1, dt * 20);

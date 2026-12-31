@@ -361,7 +361,7 @@ class Plot {
                 Form top = pitch < .75 ? ((int) Math.floor(d * pitch * 2) % 2 == 0 ? Form.SLAB : Form.FULL) : STAIR[up];
                 if (hip && i == j && !middle && pitch >= .75) top = corner(ridgeU ? l - l0 < l1 - l : a - a0 < a1 - a, ridgeU ? a - a0 < a1 - a : l - l0 < l1 - l);
                 if (middle) top = Form.SLAB;
-                for (int h = before + 1; h < t; h++) set(u, h, w, k);
+                for (int h = middle ? before : before + 1; h < t; h++) set(u, h, w, k);
                 set(u, t, w, k, top);
                 if (d > 0 && pitch >= .75 && !middle) set(u, before, w, end && verge != null ? verge : under, OVER[up ^ 2]);
                 else if (middle) set(u, t - 1, w, k);
@@ -398,8 +398,8 @@ class Plot {
                 double d = square ? Math.max(Math.abs(a - u), Math.abs(b - w)) : Math.hypot(a - u, b - w);
                 if (d > r + .3) continue;
                 double h = spireAt(d, r, high);
-                int top = (int) Math.floor(h), from = d + 1 > r + .3 ? 0 : Math.max(0, (int) Math.floor(spireAt(d + 1, r, high)) - 1);
-                for (int k = from; k < top; k++) set(a, y + k, b, m);
+                int top = (int) Math.floor(h);
+                for (int k = 0; k < top; k++) set(a, y + k, b, m);
                 set(a, y + top, b, m, h - top > .5 ? Form.FULL : Form.SLAB);
             }
     }

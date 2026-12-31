@@ -157,7 +157,7 @@ abstract class Beast implements Role, Part.Has {
         if (tail.length > 0) tail(p, k, m);
         feet(k, m);
         for (int i = 0; i < 4; i++) if (legs[i] != null) leg(p, k, m, i);
-        for (int i = 0; i < 2; i++) if (wings[i] != null) wing(p, k, m, wings[i], i);
+        for (int i = 0; i < 2; i++) if (wings[i] != null) wing(p, k, m, wings[i], i, i);
         finish(p, k, m);
         p.settle();
         if (k.cues != null && !k.fresh) {
@@ -367,7 +367,7 @@ abstract class Beast implements Role, Part.Has {
         return degrees * .017453292f;
     }
 
-    private static void column(float[] m, int c, float by, float[] out) {
+    static void column(float[] m, int c, float by, float[] out) {
         out[0] = m[c * 4] * by;
         out[1] = m[c * 4 + 1] * by;
         out[2] = m[c * 4 + 2] * by;
@@ -391,7 +391,7 @@ abstract class Beast implements Role, Part.Has {
         Joint.about(top, e, -hr);
         float ex = e[0], ey = e[1], ez = e[2], tx = top[0], ty = top[1], tz = top[2];
         float least = Math.max(under(m, x, z), under(m, x + ex * nose, z + ez * nose)) + chin * Math.abs(ty) + Math.max(0, -ey) * nose;
-        if (y < least) y = least;
+        if (y < least) y += (least - y) * (1 - k.air);
         // Out of the chest ahead and up, and into the skull from behind and below.
         column(body, 2, -1, d);
         column(body, 0, 1, right);
@@ -513,7 +513,7 @@ abstract class Beast implements Role, Part.Has {
     }
 
     /** Each bone wants to carry on from the one before it, bent a little, and gets there late and goes past: so a turn of the hips runs down it like a whip. */
-    private void tail(Pose p, Kept k, Motion m) {
+    protected void tail(Pose p, Kept k, Motion m) {
         float[] c = k.c;
         int n = tail.length;
         if (k.tail == null) {
@@ -780,20 +780,21 @@ abstract class Beast implements Role, Part.Has {
         Joint.aim(p, l.toes, Joint.AHEAD, x, y, z, -sy * cp, sp, -cy * cp, sy * sp, cp, cy * sp, k.m);
     }
 
-    private void wing(Pose p, Kept k, Motion m, Wing w, int i) {
+    /** One wing: moved by the strings for this side, and remembered in this place. */
+    protected final void wing(Pose p, Kept k, Motion m, Wing w, int side, int i) {
         // If the tips would go into the ground, the arm is held higher, until they do not.
         float held = 0, long_ = w.a + w.b + w.c[0] + w.d[0];
         for (int go = 0; go < 4; go++) {
-            float deep = wing(p, k, m, w, i, held, go == 0);
+            float deep = wing(p, k, m, w, side, i, held, go == 0);
             if (deep <= .2f || k.air > .6f) break;
             held += Math.toDegrees(Math.atan2(deep, long_ * .7f));
         }
     }
 
     /** Returns how far its lowest finger is under the ground. */
-    private float wing(Pose p, Kept k, Motion m, Wing w, int i, float held, boolean first) {
+    private float wing(Pose p, Kept k, Motion m, Wing w, int side, int i, float held, boolean first) {
         float[] c = k.c, body = p.at[w.body.index], out = k.w[0], up = k.w[1], ahead = k.w[2], d = k.w[3], at = k.w[4];
-        int s = i * WING;
+        int s = side * WING;
         float open = Math.max(0, Math.min(1.1f, c[OPEN + s])), lift = c[LIFT + s], shut = 1 - open, deep = 0;
         // The tips come after the arm: how fast it goes up or down bends them the other way.
         float speed = k.fresh || k.dt <= 0 || !first ? 0 : (lift - k.lift[i]) / k.dt;
@@ -822,10 +823,10 @@ abstract class Beast implements Role, Part.Has {
         com.hoard.engine.M4.point(body, w.arm.x, w.arm.y, w.arm.z, at);
         float bent = c[BENT + s] * open;
         // Walking on it: the wrist is a foot, and the fingers lie back and up out of the way.
-        float stand = w.knuckle > 0 && legs[i] != null ? Math.max(0, Math.min(1, 1 - open * 1.5f)) * (1 - k.air) : 0;
+        float stand = w.knuckle > 0 && legs[side] != null ? Math.max(0, Math.min(1, 1 - open * 1.5f)) * (1 - k.air) : 0;
         stand = stand * stand * (3 - 2 * stand);
         float[] sa = k.w[9], sb = k.w[10], so = k.w[11], sf = k.w[12], su = k.w[13];
-        if (stand > 0) propped(p, k, w, i, at, sa, sb, so, sf, su);
+        if (stand > 0) propped(p, k, w, side, at, sa, sb, so, sf, su);
         plane(d, out, ahead, w.folded[0] + (w.opened[0] - w.folded[0]) * open);
         lean(d, sa, stand);
         lean(up, su, stand);
@@ -848,7 +849,7 @@ abstract class Beast implements Role, Part.Has {
         Joint.about(up, ahead, -by);
         lean(out, so, stand);
         lean(ahead, sf, stand);
-        if (w.knuckle > 0 && legs[i] != null && stand < .5f && !k.fresh) {
+        if (w.knuckle > 0 && legs[side] != null && stand < .5f && !k.fresh) {
             // Wherever it comes down is where it will stand.
             k.fx[i] = at[0];
             k.fz[i] = at[2];

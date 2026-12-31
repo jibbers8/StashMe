@@ -74,7 +74,7 @@ public final class Glass {
     /** The same for every picture of our country: what the player has chosen about how it looks. */
     public static void dress(Stage s) {
         s.rich = Choices.rich;
-        s.far = Choices.sight == 0 ? 224 : Choices.sight == 1 ? 512 : 1024;
+        s.quality.far = Choices.sight == 0 ? 448 : Choices.sight == 1 ? 960 : 1536;
     }
 
     public static float steady(float step) {

@@ -1,7 +1,7 @@
 // One step of the light that spills from bright things: halves the picture, or lays a small one over the next bigger.
 uniform sampler2D uPicture;
 uniform vec2 uStep;
-uniform float uFirst;
+uniform float uFirst, uMuch;
 varying vec2 vAt;
 void main() {
     vec3 c = vec3(0.0);
@@ -11,7 +11,7 @@ void main() {
         // Only what is brighter than sunlit ground. Averaged while still squeezed, so that one bright pixel cannot flash.
         c = c / max(1.0 - max(c.r, max(c.g, c.b)), .02);
         float b = max(c.r, max(c.g, c.b));
-        c *= smoothstep(.9, 2.6, b) * min(1.0, 7.0 / b);
+        c *= smoothstep(1.5, 4.0, b) * min(1.0, 5.0 / b);
     }
-    gl_FragColor = vec4(c, 1.0);
+    gl_FragColor = vec4(c * uMuch, 1.0);
 }

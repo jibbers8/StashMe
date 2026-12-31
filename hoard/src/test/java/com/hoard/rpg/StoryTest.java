@@ -1,0 +1,224 @@
+package com.hoard.rpg;
+
+import com.hoard.engine.glass.Letters;
+import com.hoard.engine.land.Places;
+import com.hoard.rpg.story.People;
+import com.hoard.rpg.story.Quests;
+import com.hoard.rpg.story.Tale;
+import com.hoard.rpg.story.Things;
+import com.hoard.rpg.story.When;
+
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/** The whole story, played through without a game round it. */
+public class StoryTest {
+    /** The narrowest a talk ever is, in the glass's own pixels, and the most lines there is room for. */
+    private static final int WIDE = 262, LINES = 3;
+    private final Places places = new Places();
+    private final Map<String, Integer> bag = new HashMap<String, Integer>();
+    private Tale tale;
+
+    @Before
+    public void set() {
+        for (int i = 1; i <= 10; i++) places.mark("hearth " + i, 0, 0, 0, 0, 0);
+        for (int i = 1; i <= 7; i++) places.mark("stones " + i, 0, 0, 0, 0, 0);
+        for (int i = 1; i <= 11; i++) places.mark("shrine " + i, 0, 0, 0, 0, 0);
+        tale = tale();
+    }
+
+    private Tale tale() {
+        final Tale t = new Tale();
+        bag.clear();
+        t.hands = new Tale.Hands() {
+            @Override
+            public void give(String id, int n) {
+                String[] w = id.split("\\.");
+                if (w[0].equals("item")) bag.put(w[1], items(w[1]) + n);
+                else if (w[0].equals("weapon")) assertTrue(id, Weapons.has(w[1]));
+                else if (w[0].equals("charm")) assertNotNull(id, Charm.of(w[1]));
+                else if (w[0].equals("spell")) assertNotNull(id, Spell.of(w[1]));
+                else if (w[0].equals("armour")) assertEquals(id, Armour.of(w[1]).id, w[1]);
+                else assertTrue(id, w[0].equals("ends") || w[0].equals("point") || w[0].equals("flask"));
+                bag.put("got " + id, 1);
+            }
+
+            @Override
+            public void take(String id) {
+                String w = id.substring(id.indexOf('.') + 1);
+                assertTrue("nothing to take: " + id, items(w) > 0);
+                bag.put(w, items(w) - 1);
+            }
+
+            @Override
+            public void act(String what, String which) {
+                assertTrue(what + ":" + which, what.equals("do") || what.equals("spawn"));
+                if (which.equals("learn")) t.heard("learned", "x");
+                if (which.equals("bell")) t.heard("opened", "lair dirge");
+                if (which.equals("forge")) t.heard("opened", "lair kiln");
+                if (which.equals("west")) t.heard("opened", "lair vesper");
+            }
+
+            @Override
+            public void moved(Quests.Quest q, int step) {
+            }
+
+            @Override
+            public int items(String id) {
+                Integer n = bag.get(id);
+                return n == null ? 0 : n;
+            }
+        };
+        return t;
+    }
+
+    private void say(People.Say s, int choice) {
+        for (People.Node n : s.nodes) {
+            if (n.effects != null) tale.run(n.effects);
+            if (n.answers == null) continue;
+            List<People.Answer> open = new ArrayList<People.Answer>();
+            for (People.Answer a : n.answers) if (a.when.holds(tale)) open.add(a);
+            assertFalse("nothing to answer in " + s.id, open.isEmpty());
+            tale.run(open.get(Math.min(choice, open.size() - 1)).effects);
+        }
+        if (s.when.once) tale.raise("said." + s.id);
+    }
+
+    /** Somebody who talks to everyone, touches everything and wins every fight, and always gives the same answer. */
+    private void play(int choice, boolean late) {
+        tale.begin("road");
+        for (int round = 0; round < 60; round++) {
+            String before = tale.write() + bag;
+            for (People.Person p : People.all())
+                for (int i = 0; i < 6 && p.where(tale) != null; i++) {
+                    People.Say s = p.news(tale);
+                    if (s == null) break;
+                    say(s, choice);
+                }
+            for (Things.Thing t : Things.all(places)) if (t.when.holds(tale) && t.open.holds(tale)) {
+                tale.run(t.effects);
+                if (t.id.startsWith("hearth")) tale.heard("opened", t.spot.mark);
+                if (t.id.startsWith("hearth")) tale.heard("reached", t.spot.mark);
+            }
+            for (int i = 0; i < 3; i++) tale.heard("killed", "goblin cutter/road");
+            if (round > 3 || !late) for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp rustwood " + i);
+            for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp sallows " + i);
+            tale.heard("cleared", "camp cold 1");
+            for (String[] d : new String[][]{{"spring", "4", "hawthorn"}, {"dead", "5", "dirge"}, {"fire", "5", "kiln"}, {"sun", "3", "vesper"}})
+                if (tale.step(d[0]) == Integer.parseInt(d[1]) && (round % 7 == 6 || !late)) tale.heard("freed", d[2]);
+            if (tale.step("sun") < 0) tale.raise("dawn");
+            if ((tale.write() + bag).equals(before) && round > 20) break;
+        }
+        for (Quests.Quest q : Quests.all()) assertEquals(q.id + " is stuck at " + tale.step(q.id), -1, tale.step(q.id));
+    }
+
+    @Test
+    public void everyQuestCanBeFinishedWhateverOneAnswers() {
+        for (int choice = 0; choice < 2; choice++)
+            for (int late = 0; late < 2; late++) {
+                tale = tale();
+                play(choice, late == 1);
+            }
+    }
+
+    @Test
+    public void everythingThereIsCanBeHad() {
+        play(0, true);
+        List<String> shops = java.util.Arrays.asList("weapon.heron", "weapon.briar", "weapon.candlewright", "weapon.snuffer", "charm.bootnail", "charm.thimble", "charm.tallow", "charm.mothwing", "charm.fork");
+        for (Weapon w : Weapons.all()) assertTrue(w.id, bag.containsKey("got weapon." + w.id) || shops.contains("weapon." + w.id));
+        for (Charm c : Charm.values()) assertTrue(c.id, bag.containsKey("got charm." + c.id) || shops.contains("charm." + c.id));
+        for (Spell s : Spell.values()) assertTrue(s.id, bag.containsKey("got spell." + s.id));
+        for (Armour a : Armour.values()) assertTrue(a.id, a == Armour.QUILT || bag.containsKey("got armour." + a.id));
+    }
+
+    @Test
+    public void aDragonKilledEarlyIsStillKilled() {
+        tale.begin("road");
+        tale.heard("freed", "hawthorn");
+        assertEquals(5, tale.step("spring"));
+    }
+
+    @Test
+    public void itIsKept() {
+        play(0, false);
+        Tale other = tale();
+        other.read(tale.write());
+        assertEquals(tale.write(), other.write());
+        other.read("s road\nj\ns nonsense 4\nrubbish\ns road 3");
+        assertEquals(3, other.step("road"));
+    }
+
+    @Test
+    public void everyLineFits() {
+        for (People.Person p : People.all()) {
+            for (People.Say s : p.says) nodes(p.id + " " + s.id, s.nodes);
+            for (People.Small s : p.small) {
+                assertFalse(p.id, s.lines.isEmpty());
+                nodes(p.id, s.lines);
+            }
+            assertFalse(p.id + " has nothing for an ordinary evening", p.small.isEmpty() && p.says.isEmpty());
+            assertFalse(p.id + " stands nowhere", p.stands.isEmpty());
+        }
+        for (Quests.Quest q : Quests.all()) {
+            assertTrue(q.name, Letters.QUILL.width(q.name) <= 200);
+            for (Quests.Step s : q.steps) {
+                assertTrue(s.words, Letters.PLAIN.wrap(s.words, 130).size() <= 3);
+                assertFalse(s.words, s.journal.isEmpty());
+                letters(s.words);
+                letters(s.journal);
+            }
+        }
+    }
+
+    private void nodes(String who, List<People.Node> l) {
+        for (People.Node n : l) {
+            if (n.line != null) {
+                assertTrue(who + ": " + n.line, Letters.PLAIN.wrap(n.line, WIDE).size() <= LINES);
+                assertEquals(who + ": a star too many in " + n.line, 0, n.line.replaceAll("[^*]", "").length() % 2);
+                assertFalse(who + ": " + n.line, n.line.contains("(") || n.line.trim().isEmpty());
+                letters(n.line);
+            }
+            if (n.answers != null) {
+                assertTrue(who, n.answers.size() <= 3);
+                for (People.Answer a : n.answers) {
+                    assertEquals(who + ": " + a.words, 1, Letters.PLAIN.wrap(a.words, WIDE - 24).size());
+                    letters(a.words);
+                    nodes(who, a.back);
+                }
+            }
+        }
+    }
+
+    private static void letters(String s) {
+        for (char c : s.toCharArray()) assertTrue("no letter for " + c + " in " + s, c == ' ' || c == '*' || Letters.PLAIN.has(c));
+    }
+
+    @Test
+    public void nothingRefersToWhatIsNotThere() {
+        List<When> all = new ArrayList<When>();
+        for (People.Person p : People.all()) {
+            for (People.Stand s : p.stands) all.add(s.when);
+            for (People.Say s : p.says) {
+                all.add(s.when);
+                for (People.Node n : s.nodes) if (n.answers != null) for (People.Answer a : n.answers) all.add(a.when);
+            }
+            for (People.Small s : p.small) all.add(s.when);
+        }
+        for (Things.Thing t : Things.all(places)) {
+            all.add(t.when);
+            all.add(t.open);
+        }
+        for (When w : all) for (String[] n : w.names()) if ("=<>".contains(n[1]) || n[1].equals("done")) assertTrue(w.words, Quests.has(n[2]));
+        for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) if (s.where.startsWith("who:")) assertNotNull(s.where, People.of(s.where.substring(4)));
+    }
+}
