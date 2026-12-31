@@ -163,6 +163,29 @@ public final class Tale implements Facts {
         return any;
     }
 
+    /**
+     * One country, one story: whatever a friend's tale knows and this one does not is written into this one. Nothing is handed over for it and
+     * nothing happens, for it has happened already. What was bought was bought by one of us. The quests that are further on now come back.
+     */
+    public List<String> join(Tale o) {
+        List<String> on = new ArrayList<String>();
+        for (Map.Entry<String, Integer> e : o.steps.entrySet()) {
+            String q = e.getKey();
+            int mine = step(q), theirs = e.getValue();
+            if (mine < 0) continue;
+            if (theirs < 0 || theirs > mine) {
+                steps.put(q, theirs);
+                counts.remove(q);
+                if (theirs < 0 && followed.equals(q)) followed = "";
+                on.add(q);
+            }
+            if (theirs == step(q) && o.count(q) > count(q)) counts.put(q, o.count(q));
+        }
+        for (String f : o.flags) if (!f.startsWith("bought.")) flags.add(f);
+        for (String j : o.journal) if (!journal.contains(j)) journal.add(j);
+        return on;
+    }
+
     /** Whatever people and things do: see the top of people.txt. */
     public void run(String[] effects) {
         for (String e : effects) {

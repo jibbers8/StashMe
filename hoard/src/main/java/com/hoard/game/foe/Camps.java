@@ -57,15 +57,19 @@ public final class Camps {
         return page(p).getBoolean(name + " cleared");
     }
 
+    private static void again(EntityPlayerMP p, Haunts.Camp c) {
+        byte[] s = states(p, c);
+        for (int i = 0; i < s.length; i++) if (s[i] == DEAD && !cleared(p, c.name)) s[i] = ALIVE;
+    }
+
     /** Night has passed, as far as anybody can tell: the dead are back, and whoever was after us has gone home. */
     private static void rested(EntityPlayerMP p) {
         for (Haunts.Camp c : Haunts.all()) {
             if (kept(p, c.x, c.z)) continue;
-            byte[] s = states(p, c);
-            for (int i = 0; i < s.length; i++) if (s[i] == DEAD && !cleared(p, c.name)) s[i] = ALIVE;
+            for (EntityPlayer o : p.worldObj.playerEntities) if (o instanceof EntityPlayerMP) again((EntityPlayerMP) o, c);
             away(c);
         }
-        Shots.clear();
+        if (p.worldObj.playerEntities.size() < 2) Shots.clear();
     }
 
     /** Whether a friend of his is still there, so that nothing goes away or begins again before that one's eyes. */

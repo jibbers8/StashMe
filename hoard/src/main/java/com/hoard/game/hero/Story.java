@@ -75,9 +75,8 @@ public final class Story implements Tale.Hands {
         MinecraftForge.EVENT_BUS.register(new Ears());
         Deeds.listen((who, what, which) -> {
             of(who).heard(what, which);
-            // What is done to the country is done for everybody in it.
-            if (what.equals(Deeds.KILLED) || what.equals(Deeds.CLEARED) || what.equals(Deeds.FREED) || what.equals(Deeds.OPENED))
-                for (net.minecraft.entity.player.EntityPlayer o : new java.util.ArrayList<net.minecraft.entity.player.EntityPlayer>(who.worldObj.playerEntities)) if (o != who && o instanceof EntityPlayerMP) of((EntityPlayerMP) o).heard(what, which);
+            // A dragon freed is freed for everybody there is, and everybody's own grows by it.
+            if (what.equals(Deeds.FREED)) for (Story o : of(who).others()) o.freed(which);
         });
         Wire.onServer("talk", (p, t) -> of(p).said(t.getString("who"), t.getString("say"), t.getInteger("node"), t.getInteger("answer")));
         Wire.onServer("touch", (p, t) -> of(p).touched(t.getString("id")));
@@ -118,6 +117,8 @@ public final class Story implements Tale.Hands {
                 g.setInteger("air", 0);
                 s.kit = true;
             }
+            java.util.List<Story> others = s.others();
+            if (!others.isEmpty()) s.late(others.get(0));
             if (s.tale.lostEgg(s.stage())) s.hatched("");
             s.tell();
             Fighter.of(s.p).settle(1200);
@@ -182,6 +183,50 @@ public final class Story implements Tale.Hands {
         tell();
     }
 
+    /** Whoever else plays in this country. */
+    private java.util.List<Story> others() {
+        java.util.List<Story> l = new java.util.ArrayList<Story>();
+        for (net.minecraft.entity.player.EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP) l.add(of((EntityPlayerMP) o));
+        return l;
+    }
+
+    /**
+     * Comes into a country where others are already. The story stands where it stands for them, and all that has been found in it so far has been
+     * found for him too, for the chests are open. Who has never been here before begins beside them.
+     */
+    private void late(Story o) {
+        boolean fresh = page().getInteger("seconds") == 0;
+        tale.join(o.tale);
+        Kit k = kit(), all = o.kit();
+        if (fresh && k.weapons.isEmpty() && !all.weapons.isEmpty()) k.gain("squire");
+        int best = 0;
+        for (Map.Entry<String, Integer> w : all.weapons.entrySet()) {
+            best = Math.max(best, w.getValue());
+            if (!k.weapons.containsKey(w.getKey())) k.gain(w.getKey());
+        }
+        if (fresh && !k.bare()) k.weapons.put(k.hand[0], Math.max(best, k.level(k.hand[0])));
+        for (com.hoard.rpg.Charm c : all.charms) if (!k.charms.contains(c)) k.gain(c.id);
+        for (Spell s : all.spells) if (!k.spells.contains(s)) k.gain(s.id);
+        k.armours.addAll(all.armours);
+        for (Map.Entry<String, Integer> i : all.items.entrySet()) if (k.items(i.getKey()) < i.getValue()) k.items.put(i.getKey(), i.getValue());
+        k.points += Math.max(0, all.points + all.skills.size() - k.points - k.skills.size());
+        k.flasksMost = Math.max(k.flasksMost, all.flasksMost);
+        kit = true;
+        // What of the country is written down with each of us: who is dead in it.
+        for (String page : new String[]{"camps", "dragons"}) {
+            NBTTagCompound mine = Hero.of(p).page(page), theirs = Hero.of(o.p).page(page);
+            for (Object key : theirs.getKeySet()) mine.setTag((String) key, theirs.getTag((String) key).copy());
+        }
+        NBTTagCompound d = Hero.of(p).page("dragon");
+        if (stage() == 0 && o.stage() > 0) d.setString("name", "Ember");
+        if (stage() < o.stage()) d.setInteger("stage", o.stage());
+        if (!fresh || tale.step("road") == 1) return;
+        p.playerNetServerHandler.setPlayerLocation(o.p.posX, o.p.posY, o.p.posZ, o.p.rotationYaw, 0);
+        page().setInteger("seconds", 1);
+        NBTTagCompound bed = Hero.of(o.p).page("fight");
+        if (bed.hasKey("x")) Fighter.of(p).camp(bed.getDouble("x"), bed.getDouble("y"), bed.getDouble("z"), bed.getFloat("yaw"));
+    }
+
     /** Keeps it and sends it, if there is anything new in it. */
     private void tell() {
         if (kit) {
@@ -192,6 +237,8 @@ public final class Story implements Tale.Hands {
         if (s.equals(sent)) return;
         sent = s;
         page().setString("tale", s);
+        // One country, one story: the others have it from here, and each tells his own client in his own time.
+        for (Story o : others()) for (String q : o.tale.join(tale)) o.moved(Quests.of(q), o.tale.step(q));
         StringBuilder f = new StringBuilder();
         for (String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"}) if (tale.flag("freed." + d)) f.append(d).append(' ');
         page().setString("freed", f.toString().trim());
@@ -304,7 +351,7 @@ public final class Story implements Tale.Hands {
         k.ends -= w.cost;
         if (w.once()) tale.raise("bought." + shop + "." + id);
         if (id.equals("rest")) Fighter.of(p).rest(p.posX, p.posY, p.posZ, p.rotationYaw);
-        else give(id, 1);
+        else given(id, 1);
         k.changed();
         tell();
     }
@@ -353,13 +400,19 @@ public final class Story implements Tale.Hands {
 
     // ---- what the tale does to the world
 
+    /** Nobody has to race for anything: whatever the story hands one of us, it hands to each of us. */
     @Override
     public void give(String id, int n) {
+        for (Story o : others()) o.given(id, n);
+        given(id, n);
+    }
+
+    private void given(String id, int n) {
         Kit k = kit();
         String kind = id.contains(".") ? id.substring(0, id.indexOf('.')) : id, what = id.substring(id.indexOf('.') + 1);
         // Bought already, and then found: somebody will want the second one.
         if (kind.equals("weapon") && k.weapons.containsKey(what) || kind.equals("charm") && k.charms.contains(com.hoard.rpg.Charm.of(what))) {
-            give("ends", 120);
+            given("ends", 120);
             return;
         }
         if (kind.equals("ends")) {
@@ -380,6 +433,11 @@ public final class Story implements Tale.Hands {
 
     @Override
     public void take(String id) {
+        for (Story o : others()) o.taken(id);
+        taken(id);
+    }
+
+    private void taken(String id) {
         kit().spend(id.substring(id.indexOf('.') + 1), 1);
         kit = true;
     }
@@ -434,6 +492,8 @@ public final class Story implements Tale.Hands {
     }
 
     private void ambush(boolean lost) {
+        // They come once, however many of us there are.
+        for (Story o : others()) if (!o.coming.isEmpty() || !o.ambushers.isEmpty()) return;
         int here = 0;
         for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && ((EntityFoe) o).tag.equals("road") && !((EntityFoe) o).isDead) here++;
         if (lost && here > 0) return;
