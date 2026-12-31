@@ -28,7 +28,10 @@ public final class Baker {
         Coarse[] coarse = Coarse.of(c.v);
         Surface surface = Surface.of(c.v, c.flow, c.terrain);
         if (Boolean.getBoolean("times")) System.out.println("coarse copies and surface " + (System.currentTimeMillis() - l));
-        LandFile.write(c.v, coarse, surface, new FileOutputStream(file));
+        // Whoever reads it meanwhile gets the old one whole
+        File half = new File(out, "country.half");
+        LandFile.write(c.v, coarse, surface, new FileOutputStream(half));
+        java.nio.file.Files.move(half.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         c.places.write(new PrintWriter(new File(out, "places.txt"), "UTF-8"));
         System.out.println("built " + (b - t) + " ms, lit " + (l - b) + " ms, packed " + (System.currentTimeMillis() - l) + " ms, " + file.length() / 1024 + " KB, " + c.places.all.size() + " places");
     }

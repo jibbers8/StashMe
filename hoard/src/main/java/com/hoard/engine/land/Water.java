@@ -77,6 +77,7 @@ final class Water {
         float[] near = new float[N * N];
         int[] which = new int[N * N];
         for (River r : RIVERS) cut(t, r, near, which);
+        lip(t);
         Terrain.each((x, z, i) -> {
             if (t.wet[i] == 0 && t.high[i] < 62) t.wet[i] = 62;
         });
@@ -125,6 +126,12 @@ final class Water {
             if (level[i] - base < most) level[i] = base;
             else base = level[i];
         }
+        // How near below a big fall each part is: 1 at its foot, 0 when it is some way behind
+        float[] foot = new float[n];
+        for (int i = 1, since = 999; i < n; i++) {
+            since = level[i - 1] - level[i] >= 5 && level[i - 1] < 1000 ? 0 : since + 1;
+            foot[i] = Math.max(0, 1 - since / 75f);
+        }
         int far = 26;
         Arrays.fill(near, 1e9f);
         for (int i = 0; i < n; i++) {
@@ -144,12 +151,12 @@ final class Water {
             for (int x = 0; x < N; x++) {
                 int c = Terrain.at(x, z), i = which[c];
                 if (near[c] > far) continue;
-                double wide = Terrain.mix((float) r.from, (float) r.to, i / (float) n) / 2 * (.8 + .5 * Noise.value(x / 13.0, z / 13.0, 98)), d = near[c] - wide;
+                double wide = Terrain.mix((float) r.from, (float) r.to, i / (float) n) / 2 * (.8 + .5 * Noise.value(x / 13.0, z / 13.0, 98)) + 4.5 * Terrain.smooth(.78, .95, foot[i]), d = near[c] - wide;
                 if (r.start == 0) wide *= Math.min(1, .4 + i / 60.0);
                 int l = level[i], here = t.wet[c] & 255;
-                if (here == 76 && l >= 75) continue;
+                if (here == 76) continue;
                 if (d < 0) {
-                    float bed = (float) (l - .4 - Math.min(r.deep, -d * 1.1 + .3) - Noise.value(x / 4.0, z / 4.0, 99) * .8);
+                    float bed = (float) (l - .4 - Math.min(r.deep + 2 * foot[i], -d * 1.1 + .3) - Noise.value(x / 4.0, z / 4.0, 99) * .8);
                     t.high[c] = Math.min(t.high[c], bed);
                     if (t.high[c] >= l) t.high[c] = l - .5f;
                     t.wet[c] = (byte) l;
@@ -161,11 +168,28 @@ final class Water {
                     t.flow[c * 2 + 1] = (byte) Math.round(fz / fl * fast);
                 } else if (here == 0) {
                     float rough = .8f + 2.2f * Noise.value(x / 16.0, z / 16.0, 100);
-                    float bank = (float) (l + 1.2 + Math.max(0, d - 1.5) * rough);
+                    // Under a fall the walls are sheer, with a strand of stones along one side
+                    double strand = 1.5 + foot[i] * (x > p[i * 2] ? 4.5 * Noise.value(x / 9.0, z / 9.0, 102) + 1.5 : 0);
+                    rough += 5 * foot[i];
+                    float bank = (float) (l + 1.2 + Math.max(0, d - strand) * rough);
                     if (l <= 62) bank = Math.max(bank, 60 + (float) d);
                     if (l > 62 || t.high[c] > 63) t.high[c] = Math.min(t.high[c], bank);
                     if (d < 2.2 && l > 62) t.high[c] = Math.max(t.high[c], l + .3f + .7f * Noise.value(x / 5.0, z / 5.0, 101));
                 }
+            }
+    }
+
+    /** Rocks standing in the lip of the falls out of the lake, so that they come down in several strands. */
+    private static void lip(Terrain t) {
+        for (int z = 600; z < 660; z++)
+            for (int x = 420; x < 500; x++) {
+                int c = Terrain.at(x, z);
+                if ((t.wet[c] & 255) != 76) continue;
+                boolean edge = false;
+                for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) edge |= (t.wet(x + dx, z + dz) & 255) > 0 && t.wet(x + dx, z + dz) < 75;
+                if (!edge || Noise.value(x / 2.6, z / 4.5, 103) < .7) continue;
+                t.high[c] = 76.5f + 2 * Noise.at(x, 104, z);
+                t.wet[c] = 0;
             }
     }
 
