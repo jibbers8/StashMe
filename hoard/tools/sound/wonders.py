@@ -131,7 +131,10 @@ def supper(r, i):
     plates = grains(r, sec, 3.4, lambda: low(ring(.16, np.array([1, 2.3, 3.6]) * r.uniform(900, 2300), [.1, .05, .03], [1, .5, .25], r, .0006), 2600, 1) * r.uniform(.1, 1) ** 1.4)
     scrape = band(white(r, .5), 180, 700, 1) * np.hanning(n(.5)) * (1 + wander(r, .5, 40, -1, 1))
     bub = grains(r, sec, 5, lambda: bubble(r, r.uniform(160, 520), r.uniform(.05, .12), .5) * r.uniform(.1, 1) ** 2)
-    x = mix(*[(a, g, b) for a, g, b in y], (plates, 7), (scrape * .3, 3, 11.3), (bub, -9))
+    # and once in the evening somebody begins it, and they all hum four notes with their mouths full
+    toast = many(r, 3.6, [(0, 108), (.24, 110), (.27, 147), (.52, 147), (.55, 131), (.72, 131), (.75, 110), (1, 109)], [(0, 'n'), (.5, 'u'), (1, 'n')], [(0, 0), (.08, 1), (.85, .8), (1, 0)], voices=6, wide=.012, rough=.04)
+    y.append((low(toast, 800, 2), -2.5, 12.6))
+    x = mix(*[(a, g, b) for a, g, b in y], (plates, 7), (low(scrape, 1100, 2) * .3, 4, 11.3), (bub, -9))
     return wrap(mix((hall(x, -5, **DEEP), 0), (.09 * rms(low(tilt(r, sec, -5), 240)) * .4, -10)), sec)
 
 
