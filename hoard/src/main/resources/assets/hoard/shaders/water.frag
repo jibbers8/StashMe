@@ -43,6 +43,12 @@ void main() {
     vec2 on = gl_FragCoord.xy * uMirrored.zw;
     vec3 w = vAt + uEye;
 
+    if (dir.y > 0.0) {
+        // From below it is a dim, moving ceiling.
+        float move = value(w.xz * 1.3 + uTime * .4) * .5 + value(w.xz * 2.9 - uTime * .5) * .5;
+        gl_FragColor = vec4(squeeze(through(vec3(.09, .2, .2) * (uSkyColour * 3.0 + uSunColour * .5) * (.5 + move), vAt)), 1.0);
+        return;
+    }
     if (vFlow.z > .5) {
         // Falling water: strands of whole pixels, each at its own speed, whiter at the lip and the foot.
         float along = (abs(vFlow.x) > .5 ? w.z : w.x) * 16.0, cell = floor(along + .001), down = w.y * 16.0;

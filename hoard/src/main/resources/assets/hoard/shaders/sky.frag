@@ -31,7 +31,7 @@ void main() {
 
 #ifdef RICH
     // High thin cloud, a painted ceiling far above the heaps: long streaks of whole pixels, brightest towards the sun.
-    if (dir.y > .015) {
+    if (dir.y > .015 && uHaze.x < .05) {
         vec2 p = dir.xz / (dir.y + .06) * 34.0 + uTime * vec2(.035, .012);
         p = vec2(p.x * .82 + p.y * .57, p.y * .82 - p.x * .57);
         vec2 q = floor(p) + .5;
@@ -48,7 +48,7 @@ void main() {
     vec3 right = normalize(cross(vec3(0, 1, 0), uSunSeen)), up = cross(uSunSeen, right);
     float ahead = dot(dir, uSunSeen);
     vec2 p = vec2(dot(dir, right), dot(dir, up)) / max(ahead, .001) / uSunSize;
-    if (ahead > 0.0 && dir.y > -.02) {
+    if (ahead > 0.0 && dir.y > -.02 && uHaze.x < .05) {
 #ifdef RICH
         vec2 q = (floor(p * 13.0) + .5) / 13.0;
         float r = length(q);

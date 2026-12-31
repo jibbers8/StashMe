@@ -52,7 +52,9 @@ void main() {
 #ifndef DEPTH
     // Nothing burns in the cold north until it may.
     float burn = mix(uFires, 1.0, smoothstep(.1, .4, texture2D(uCountry, ground.xz / 1024.0).a));
-    vec3 lampLight = vGlow * burn, tint = paint(c.rgb), n = vFacing, light;
+    // Where a face only just touches a pixel these run past their ends.
+    vec4 share = clamp(vLight, 0.0, 1.0);
+    vec3 lampLight = max(vGlow, 0.0) * burn, tint = paint(c.rgb), n = vFacing, light;
     bool loose = dot(n, n) < .1;
     // Plants have no side of their own: they are lit from above and from where the sun is.
     n = loose ? normalize(vec3(0.0, .7, 0.0) + uSun) : normalize(n);
@@ -61,13 +63,13 @@ void main() {
     vec3 g = vStill + uEye, spot = (floor(g * 16.0 + .001) + .5) / 16.0 - uEye;
     float fine1 = max(length(dFdx(vStill)), length(dFdy(vStill))) * 16.0;
     spot = mix(loose ? spot : mix(spot, vStill, abs(n)), vStill, smoothstep(.55, 1.3, fine1));
-    float sun = shade(spot + n * .06 + uSun * .05, vLight.x), sky = vLight.y * vLight.z;
+    float sun = shade(spot + n * .06 + uSun * .05, share.x), sky = share.y * share.z;
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
-    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * vLight.z) + lamps(spot, n) + .008;
+    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + .008;
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
-        sun = mix(sun, vLight.x, .35);
+        sun = mix(sun, share.x, .35);
         vec3 dir = normalize(vAt);
         float behind = max(0.0, dot(dir, uSun));
         light += uSunColour * sun * (loose ? .3 : .1 + .7 * max(facing, 0.0));
@@ -77,13 +79,18 @@ void main() {
         light += uSunColour * sun * (.42 + tint * 1.2 * behind * behind * behind);
     } else light += uSunColour * sun * max(facing, 0.0);
 #else
-    light = lit(n, vLight.x, vLight.y * vLight.z, lampLight) + lamps(vAt, n);
+    light = lit(n, share.x, share.y * share.z, lampLight) + lamps(vAt, n);
 #endif
     vec3 col = tint * light;
-    if (vLight.w * burn > 0.01) {
+    if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
-        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, vLight.w * 1.4) * burn;
-        col = mix(col, tint * (1.5 + 3.0 * vLight.w), own);
+        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * burn;
+        
+#ifdef RICH
+        col = mix(col, tint * (1.5 + 3.0 * share.w), own);
+#else
+        col = mix(col, tint * 1.12, own);
+#endif
     }
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;
