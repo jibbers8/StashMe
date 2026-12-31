@@ -233,7 +233,7 @@ final class Band {
             if (f == by || f.aware) continue;
             double d = f.getDistanceToEntity(by);
             if (d > 30) continue;
-            f.mind.hearOf(who, 6 + (int) (d * .8) + 5 * i++);
+            f.mind.hearOf(who, 3 + (int) (d * .5) + 3 * i++);
         }
     }
 
