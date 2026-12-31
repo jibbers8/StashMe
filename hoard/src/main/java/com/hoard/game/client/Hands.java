@@ -191,7 +191,7 @@ public final class Hands {
         sway(right, 1, loose, f);
         sway(left, -1, loose, f);
 
-        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty()) return;
+        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty() || Fight.sheathed() && f.down >= 1) return;
         arms.time = breath;
         if (family == Family.BOW) {
             boolean reckon = f.move != null && f.move.id.equals("bow.reckon.1");
@@ -264,6 +264,11 @@ public final class Hands {
             h.x -= f.dodgeSide * .06f * k;
             h.z += .06f * k;
             h.roll += side * f.dodgeSide * 8 * k;
+        }
+        if (f.down > 0) {
+            float k = smooth(f.down);
+            h.y -= .95f * k;
+            h.el -= 40 * k;
         }
         if (f.swap >= 0) {
             float k = f.swap < .13f ? smooth(f.swap / .13f) : 1 - smooth((f.swap - .13f) / .21f);

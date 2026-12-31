@@ -225,7 +225,8 @@ public final class Fight {
         pushX = pushZ = 0;
         towed = null;
         waiting = turns = beats = catches = glideFor = 0;
-        flame = stored = 0;
+        flame = stored = down = 0;
+        put = false;
         shown = "";
         marked.clear();
         cut.clear();
@@ -641,6 +642,8 @@ public final class Fight {
             }
             if (drink > .85f || dodge >= 0 && !drunk) drink = -1;
         }
+        if (move != null || drawing || guard || attack || Spells.busy()) drawn(true);
+        down = put ? Math.min(1, down + dt * 4) : Math.max(0, down - dt * 9);
         if (swap >= 0) {
             swap += dt;
             if (swap > .13f && !shown.equals(Mine.KIT.hand[swapTo])) {
@@ -1373,8 +1376,35 @@ public final class Fight {
         Feel.kick(0, 1.2f, 0);
     }
 
+    /** Put away: asked for by the number of what we hold already, and how far down it is by now. */
+    private boolean put;
+    float down;
+
+    /** Whether our hands are empty because we wanted them to be. */
+    public static boolean sheathed() {
+        return I.put && I.down > .7f;
+    }
+
+    /** Whatever begins with the weapon draws it, and loses no time by that. */
+    private void drawn(boolean aloud) {
+        if (!put) return;
+        put = false;
+        if (aloud) Noises.arm(weapon().id, "draw", 0, .8f, 1);
+    }
+
     void swap(int to) {
-        if (Mine.KIT.hand[to].isEmpty() || Mine.KIT.held == to || dying >= 0 || Reckon.on()) return;
+        if (Mine.KIT.hand[to].isEmpty() || dying >= 0 || Reckon.on()) return;
+        if (Mine.KIT.held == to) {
+            if (swap >= 0) return;
+            if (put) drawn(true);
+            else if (move == null && !drawing && !guard) {
+                put = true;
+                inspect = -1;
+                Noises.near("ui.equip", .5f, .8f);
+            }
+            return;
+        }
+        put = false;
         if (move != null && t < move.spent && t > move.strike) return;
         stop();
         if (guard) guard(false, false);
