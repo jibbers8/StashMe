@@ -82,7 +82,15 @@ public final class Noises {
     public static String under(Entity e) {
         if (e.isInWater()) return "water";
         Vox v = LandBlock.under(e);
-        if (v == null) return null;
+        return v == null ? null : ground(v);
+    }
+
+    /** Whether a room of this rings. */
+    static boolean hard(Vox v) {
+        return "stone".equals(ground(v));
+    }
+
+    private static String ground(Vox v) {
         String n = v.name();
         switch (v) {
             case AIR: return null;
@@ -93,8 +101,8 @@ public final class Noises {
             default:
         }
         if (has(n, "SNOW")) return "snow";
-        if (has(n, "PLANK", "WOOD", "BARK", "TIMBER", "OAK", "PALE", "BARREL", "ROOF", "BEAM", "FLOOR", "BOARD")) return "wood";
-        if (has(n, "LEAF", "BUSH", "THATCH", "HAY", "STRAW")) return "leaf";
+        if (has(n, "LEAF", "BUSH", "THATCH", "HAY", "STRAW", "SACK", "BLOSSOM", "WILLOW_HANG")) return "leaf";
+        if (has(n, "PLANK", "WOOD", "BARK", "TIMBER", "OAK", "BARREL", "ROOF", "BEAM", "FLOOR", "BOARD", "CRATE", "BOOKS", "SHAKE", "LADDER", "WHEEL", "CHART", "LOAVES")) return "wood";
         if (has(n, "RUBBLE", "ASH", "CINDER", "BONE")) return "gravel";
         if (has(n, "GRASS", "MEADOW", "SEDGE", "HEATH", "ALP", "DOWN", "MOSS", "DIRT", "ROOTS", "CLOTH", "LINEN", "RUG", "SOIL")) return n.equals("MOSSTONE") ? "stone" : "grass";
         return "stone";

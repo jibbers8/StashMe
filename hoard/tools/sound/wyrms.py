@@ -502,7 +502,7 @@ def _(r, i):
 def _(r, i):
     """Kiln, hammering on himself: a plate the size of a door, struck with another."""
     f = (118, 104, 131, 97)[i]
-    return hall(mix((ring(2., plate(f, 22, r), 1.7 / (1 + plate(f, 22, np.random.default_rng(3)) / 900) + .06, 1 / (1 + np.arange(22) / 9), r, .0005, .0012), 0), (knock(r, 4, 1700), 9), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
+    return hall(mix((ring(2., plate(f, 70, r), 1.7 / (1 + plate(f, 70, np.random.default_rng(3)) / 1100) + .06, 1 / (1 + np.arange(70) / 16) ** .7, r, .0005, .0012), 0), (knock(r, 4, 1700), 9), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
 
 
 @sound('tree.creak', 3, -17, 'world', 'block')
