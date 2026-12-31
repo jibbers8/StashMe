@@ -73,7 +73,7 @@ public final class Swings {
     public static Hand rest(Family f, boolean right) {
         switch (f) {
             case GREAT:
-                return right ? new Hand(.51, -.59, -.84, 40, 24, 46) : new Hand(-.1, -.7, -.7, 40, 24, 46);
+                return right ? new Hand(.45, -.64, -.86, 34, 24, 46) : new Hand(-.1, -.75, -.7, 34, 24, 46);
             case KNIVES:
                 return right ? new Hand(.55, -.45, -.84, 22, 34, 40) : new Hand(-.55, -.47, -.84, -22, 34, -40);
             case STAFF:

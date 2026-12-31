@@ -127,18 +127,18 @@ final class More {
             }
             case "miller": {
                 // One arm of a windmill, with the canvas still on it.
-                g.box(-1, -12, -1, 2, 50, 2, Coat.shaft(OAK).band(34, 14, wrap(HIDE)));
+                g.box(-1, -12, -1, 2, 64, 2, Coat.shaft(OAK).band(34, 14, wrap(HIDE)));
                 g.box(-1.5, -14, -1.5, 3, 3, 3, Coat.plate(IRON)).box(-2.5, 5, -1.5, 5, 2, 3, Coat.plate(IRON));
                 Coat l = Coat.wood(OAK).ink("cde", CANVAS[4], CANVAS[3], CANVAS[5]);
                 String full = "3cde33", bar = "333333", rib = "2dcd34";
-                String[] r = new String[27];
+                String[] r = new String[41];
                 for (int i = 0; i < r.length; i++) r[i] = i % 6 == 0 ? bar : i % 6 == 3 ? rib : full;
                 g.front(1, 9, -.5, 1, l, r);
-                for (int i = 0; i < r.length; i++) r[i] = i > 17 ? i % 6 == 0 ? bar : "3    3" : i % 6 == 0 ? bar : i % 5 == 2 ? "3ed cd" : "3ecdc3";
+                for (int i = 0; i < r.length; i++) r[i] = i > 29 ? i % 6 == 0 ? bar : "3    3" : i % 6 == 0 ? bar : i % 5 == 2 ? "3ed cd" : "3ecdc3";
                 g.front(-7, 9, -.5, 1, l, r);
                 // The edges are iron, and those are new.
-                g.box(7, 8, -.5, 1, 29, 1, Coat.flat(STEEL)).box(-8, 8, -.5, 1, 29, 1, Coat.flat(STEEL)).box(-7, 36, -1, 14, 2, 2, Coat.plate(IRON)).box(-2, 38, -1, 4, 2, 2, Coat.plate(IRON));
-                ends(m, g, 10, 40);
+                g.box(7, 8, -.5, 1, 43, 1, Coat.flat(STEEL)).box(-8, 8, -.5, 1, 43, 1, Coat.flat(STEEL)).box(-7, 50, -1, 14, 2, 2, Coat.plate(IRON)).box(-2, 52, -1, 4, 2, 2, Coat.plate(IRON));
+                ends(m, g, 10, 54);
                 return true;
             }
             case "patience": {
@@ -146,10 +146,10 @@ final class More {
                 g.box(-1, -11, -1, 2, 16, 2, wrap(ramp(0x4C4A44))).box(-2, -14, -2, 4, 3, 4, Coat.rock(GRANITE));
                 g.box(-6, 5, -2, 12, 3, 4, Coat.rock(GRANITE)).box(-7, 6, -1.5, 14, 1, 3, Coat.plate(DARK));
                 Coat b = Coat.rock(GRANITE).patches(13, true, Coat.flat(MOSS[2], MOSS[3], MOSS[4]));
-                g.box(-4, 8, -1, 8, 25, 2, b.on(NORTH, 1, 3, "111111", "......", ".0.11.", "0.0.0.", "......", "110.0.", "......", ".1111.").on(SOUTH, 1, 3, "111111", "......", ".0.11.", "0.0.0.", "......", "110.0.", "......", ".1111."));
-                g.box(-3, 33, -1, 6, 2, 2, b).box(-2, 35, -1, 4, 1, 2, b);
-                g.box(4, 9, -.5, 1, 11, 1, Coat.flat(STEEL)).box(4, 22, -.5, 1, 11, 1, Coat.flat(STEEL)).box(-5, 9, -.5, 1, 16, 1, Coat.flat(STEEL)).box(-5, 27, -.5, 1, 6, 1, Coat.flat(STEEL));
-                ends(m, g, 9, 37);
+                g.box(-4, 8, -1, 8, 37, 2, b.on(NORTH, 1, 3, "111111", "......", ".0.11.", "0.0.0.", "......", "110.0.", "......", ".1111.").on(SOUTH, 1, 3, "111111", "......", ".0.11.", "0.0.0.", "......", "110.0.", "......", ".1111."));
+                g.box(-3, 45, -1, 6, 2, 2, b).box(-2, 47, -1, 4, 1, 2, b);
+                g.box(4, 9, -.5, 1, 11, 1, Coat.flat(STEEL)).box(4, 22, -.5, 1, 9, 1, Coat.flat(STEEL)).box(4, 33, -.5, 1, 12, 1, Coat.flat(STEEL)).box(-5, 9, -.5, 1, 16, 1, Coat.flat(STEEL)).box(-5, 27, -.5, 1, 18, 1, Coat.flat(STEEL));
+                ends(m, g, 9, 49);
                 return true;
             }
             case "floe": {
@@ -165,15 +165,15 @@ final class More {
             }
             case "longdrop": {
                 // It was the weight of the town clock.
-                g.box(-1, -14, -1, 2, 40, 2, Coat.shaft(ramp(0x55433A)).band(26, 14, wrap(ramp(0x2F2C34)))).box(-1.5, -16, -1.5, 3, 2, 3, Coat.plate(BRASS));
+                g.box(-1, -14, -1, 2, 50, 2, Coat.shaft(ramp(0x55433A)).band(26, 14, wrap(ramp(0x2F2C34)))).box(-1.5, -16, -1.5, 3, 2, 3, Coat.plate(BRASS));
                 Coat h = Coat.plate(DARK).ink("b", BRASS[4]).on(NORTH, 0, 1, "bbbbbbbbbbbbbbbbbb").on(NORTH, 0, -2, "bbbbbbbbbbbbbbbbbb").on(SOUTH, 0, 1, "bbbbbbbbbbbbbbbbbb").on(SOUTH, 0, -2, "bbbbbbbbbbbbbbbbbb");
-                g.box(-9, 21, -4, 18, 9, 8, h);
-                g.box(-11, 20, -5, 3, 11, 10, Coat.plate(IRON).edge(Coat.flat(STEEL[3], STEEL[5], STEEL[6]))).box(8, 20, -5, 3, 11, 10, Coat.plate(IRON).edge(Coat.flat(STEEL[3], STEEL[5], STEEL[6])));
+                g.box(-9, 31, -4, 18, 9, 8, h);
+                g.box(-11, 30, -5, 3, 11, 10, Coat.plate(IRON).edge(Coat.flat(STEEL[3], STEEL[5], STEEL[6]))).box(8, 30, -5, 3, 11, 10, Coat.plate(IRON).edge(Coat.flat(STEEL[3], STEEL[5], STEEL[6])));
                 // A clock face on each flat, stopped.
                 Coat dial = Coat.flat(BONE).ink("kb", 0x1E1A20, BRASS[4]);
-                g.front(-3, 22, -4.6, 1, dial, " bbbb ", "b5k55b", "b5k55b", "b5kk5b", "b5555b", "b5555b", " bbbb ").front(-3, 22, 3.6, 1, dial, " bbbb ", "b5k55b", "b5k55b", "b5kk5b", "b5555b", "b5555b", " bbbb ");
-                g.box(-2, 30, -2, 4, 2, 4, Coat.plate(BRASS)).box(-1, 18, -1.5, 2, 3, 3, Coat.plate(BRASS));
-                m.mark("heel", g, 0, 16, 0).mark("tip", g, 0, 32, 0);
+                g.front(-3, 32, -4.6, 1, dial, " bbbb ", "b5k55b", "b5k55b", "b5kk5b", "b5555b", "b5555b", " bbbb ").front(-3, 32, 3.6, 1, dial, " bbbb ", "b5k55b", "b5k55b", "b5kk5b", "b5555b", "b5555b", " bbbb ");
+                g.box(-2, 40, -2, 4, 2, 4, Coat.plate(BRASS)).box(-1, 28, -1.5, 2, 3, 3, Coat.plate(BRASS));
+                m.mark("heel", g, 0, 26, 0).mark("tip", g, 0, 42, 0);
                 return true;
             }
 
