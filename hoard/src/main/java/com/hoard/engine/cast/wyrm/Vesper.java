@@ -290,7 +290,9 @@ public final class Vesper extends Beast {
             for (int i = 0; i < LINKS; i++) {
                 float s = Math.max(.001f, Math.min(1, left - i));
                 if (s >= 1) continue;
+                // One smaller, and nothing beyond it.
                 p.grow(tail[i].name, s, s, s);
+                if (i + 1 < LINKS) p.grow(tail[i + 1].name, .001, .001, .001);
                 break;
             }
             if (gone > .985f) p.grow(hips.name, .001, .001, .001);
