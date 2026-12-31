@@ -158,6 +158,10 @@ public final class Renderer {
 
     /** Everything on its way in or out is there or gone, shadows too. For pictures that are not part of a film. */
     void settle() {
+        // Nor does it wait to be told that there is water about.
+        soaked = true;
+        asked = false;
+        mirrorThere = mirrored = 0;
         ground.settle();
         if (shadows != null) shadows.again();
     }
@@ -234,7 +238,32 @@ public final class Renderer {
         return this;
     }
 
+    /** See {@link Stage.Mood}. */
+    private void mood(Shader s, Stage t) {
+        Stage.Mood m = t.mood;
+        s.set("uShaftWay", way[0], way[1], way[2], m.shaft).set("uBankHigh", m.mistHigh, 6 * m.mist / Math.max(1, m.mistWide)).set("uPassing", (float) (m.shadowX - t.x), (float) (m.shadowZ - t.z), m.shadowWide, m.shadow).set("uGustMuch", m.gust)
+                .set("uWindow", (float) (m.windowX - t.x), (float) (m.windowY - t.y), (float) (m.windowZ - t.z), m.window).set("uAirTime", t.time % 6283).set("uOutside", air.outside);
+        if (m.shaft > 0) s.set("uShaft", (float) (m.shaftX - t.x), (float) (m.shaftY - t.y), (float) (m.shaftZ - t.z), m.shaftWide).set("uShaftLight", shaftLight);
+        if (m.mist > 0) s.set("uBank", (float) (m.mistX - t.x), (float) (m.mistY - t.y), (float) (m.mistZ - t.z), m.mistWide).set("uPale", pale);
+        if (m.gust > 0) s.set("uGust", (float) (m.gustX - t.x), (float) (m.gustZ - t.z), m.gustEast, m.gustSouth);
+    }
+
+    private final float[] way = new float[3], shaftLight = new float[3], pale = new float[3];
+
+    /** The sun stands low, but light that comes down through a gap in the clouds comes down. */
+    private void shaft() {
+        float flat = (float) Math.max(.001, Math.sqrt(air.sun[0] * air.sun[0] + air.sun[2] * air.sun[2]));
+        way[0] = air.sun[0] / flat * .72f;
+        way[1] = .694f;
+        way[2] = air.sun[2] / flat * .72f;
+        for (int c = 0; c < 3; c++) {
+            shaftLight[c] = air.sunColour[c];
+            pale[c] = fine ? air.skyColour[c] * .75f + air.sunColour[c] * .05f : air.skyColour[c] * .8f + air.sunColour[c] * .25f;
+        }
+    }
+
     private Shader light(Shader s, Stage t) {
+        mood(s.use(), t);
         air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
         return shadows == null ? s : shadows.give(s, t.x, t.y, t.z);
     }
@@ -328,6 +357,13 @@ public final class Renderer {
         if (fires != null) {
             fires.put(s);
             fires.spray(s, waters.feet);
+            fires.gust(s);
+        }
+        shaft();
+        if (s.mood.window > 0) {
+            Stage.Mood m = s.mood;
+            s.lamps.add(new Stage.Lamp(m.windowX, m.windowY, m.windowZ, 1.1f * m.window, .75f * m.window, .35f * m.window, 6));
+            s.motes.add(new Stage.Mote("glow", m.windowX, m.windowY, m.windowZ, 3.2f, 0, 1, .66f, .3f, .4f * m.window, 1.4f));
         }
         lamps(s);
 
@@ -526,7 +562,7 @@ public final class Renderer {
         if (want == 0 && mirrorThere <= 0) return;
         if (want != 0 && Math.abs(want - mirrored) > .01f && (mirrorThere -= dt * 4) <= 0 || mirrored == 0) {
             mirrored = want;
-            mirrorThere = 0;
+            mirrorThere = dt == 0 ? 1 : 0;
         } else if (want == 0) mirrorThere = Math.max(0, mirrorThere - dt * 4);
         else if (Math.abs(want - mirrored) < .01f) mirrorThere = dt == 0 ? 1 : Math.min(1, mirrorThere + dt * 4);
         float h = (float) (mirrored - s.y);

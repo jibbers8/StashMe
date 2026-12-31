@@ -103,6 +103,16 @@ final class Film {
             case "quality": set(s.quality, c[1], c[2]); break;
             // over name from to: changes evenly during the next film
             case "over": over.add(new Object[]{c[1], f(c[2]), f(c[3])}); break;
+            // mood shaft|shadow|gust|mist|window and its numbers: see Stage.Mood. Stays until "mood none"
+            case "mood": {
+                if (c[1].equals("none")) s.mood.clear();
+                else if (c[1].equals("shaft")) s.mood.shaft(f(c[2]), at(c, 2)[1], f(c[4]), f(c[5]), f(c[6]));
+                else if (c[1].equals("shadow")) s.mood.shadow(f(c[2]), f(c[3]), f(c[4]), f(c[5]));
+                else if (c[1].equals("gust")) s.mood.gust(f(c[2]), f(c[3]), f(c[4]), f(c[5]), f(c[6]));
+                else if (c[1].equals("mist")) s.mood.mist(f(c[2]), at(c, 2)[1], f(c[4]), f(c[5]), f(c[6]), f(c[7]));
+                else s.mood.window(f(c[2]), f(c[3]), f(c[4]), f(c[5]));
+                break;
+            }
             case "level": s.quality = c[1].equals("bare") ? new Quality().all(0).bare() : new Quality().all(Integer.parseInt(c[1])); break;
             // timed what: how long three pictures of this place take, one after another
             case "timed": {
@@ -204,6 +214,7 @@ final class Film {
             case "shot": {
                 play(0);
                 ready();
+                r.settle();
                 long t = System.nanoTime();
                 r.draw(s);
                 GL11.glFinish();
