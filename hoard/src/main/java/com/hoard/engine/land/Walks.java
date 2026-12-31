@@ -67,8 +67,11 @@ final class Walks {
             {-1.5, 5, 6, 612, 520, 618, 526},
     };
 
+    /** Rock on the left hand of the climb to the castle, as far as the landing. */
+    private static final double[] CRAG = {4.6, 1.3, 2.2, 603, 481.4, 592, 480.9, 585, 482.8, 580.5, 487};
+
     /** Level ground: x, z, how wide, how wide the slope round it, how high, or nothing for as high as it is in the middle. */
-    private static final double[][] LEVEL = {{548, 222, 11, 7, 0}, {772, 616, 8, 5, 0}};
+    private static final double[][] LEVEL = {{548, 222, 11, 7, 0}, {772, 616, 8, 5, 0}, {Causeway.LAND_X, Causeway.LAND_Z, Causeway.LAND + .8, 3, Causeway.LAND_Y}};
 
     /** Just under the water, so that one can walk there and nobody can see it. */
     private static final int[] LANTERNS = {567, 866, 574, 866, 581, 867, 588, 866, 595, 863, 601, 859, 607, 855, 613, 851, 618, 846, 622, 840, 624, 833, 624, 826, 622, 819, 618, 811};
@@ -171,6 +174,9 @@ final class Walks {
             if (t.road[i] != 0 || t.wet[i] != 0) return;
             d += (Noise.value(x / 4.0, z / 4.0, 120) - .5) * 1.6;
             t.high[i] += r[0] * Terrain.smooth(r[1] + r[2], r[1], d) * (.85 + .3 * Noise.value(x / 5.0, z / 5.0, 121));
+        });
+        near(CRAG, 3, CRAG[1] + CRAG[2], (x, z, i, d) -> {
+            if (t.road[i] == 0) t.high[i] += CRAG[0] * Terrain.smooth(CRAG[1] + CRAG[2], CRAG[1], d) * (.6 + .8 * Noise.value(x / 3.0, z / 3.0, 127));
         });
         for (double[] l : LEVEL) {
             float y = l[4] > 0 ? (float) l[4] : t.high((int) l[0], (int) l[1]);

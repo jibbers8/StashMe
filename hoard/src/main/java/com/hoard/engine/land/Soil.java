@@ -119,9 +119,9 @@ final class Soil {
             v.set(x, deck, z, Vox.PLANK);
             return;
         }
-        Vox on = road == Roads.HIGH ? patch > .44 ? Vox.GRAVEL : Vox.SNOW : road == Roads.HOLLOW ? patch > .55 ? Vox.LITTER : Vox.PATH : patch > .66 ? Vox.GRAVEL : Vox.PATH;
+        Vox on = road == Roads.HIGH ? patch > .44 ? Vox.SHINGLE : Vox.SNOW : road == Roads.HOLLOW ? patch > .55 ? Vox.LITTER : Vox.PATH : patch > .66 ? Vox.GRAVEL : Vox.PATH;
         v.set(x, top, z, on);
-        v.set(x, top - 1, z, Vox.DIRT);
+        v.set(x, top - 1, z, road == Roads.HIGH ? Vox.GRANITE : Vox.DIRT);
         // Half a step before each step up, so that one can run
         for (int k = 0; k < 4; k++) {
             int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
