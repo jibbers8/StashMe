@@ -74,6 +74,8 @@ public final class Sunward {
         her = null;
         link = -1;
         white = dusk = 0;
+        asked = hinted = false;
+        falling = 0;
     }
 
     void open(boolean yes) {
