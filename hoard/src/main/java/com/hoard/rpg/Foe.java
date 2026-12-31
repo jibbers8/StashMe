@@ -319,7 +319,7 @@ public final class Foe {
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
         // ---- the four who keep things. What they do with these is their own affair: see game.foe.Wyrm. A shot called "own" is one they see to themselves.
-        f = add("hawthorn", "Hawthorn, Who Keeps the Spring", Way.DRAGON, 3000, 260, 5).body(3.2, 4.4, "hawthorn", "wood").pace(2, 9, 95, 6).worth(400, 400).boss(5.5, 90);
+        f = add("hawthorn", "Hawthorn, Who Keeps the Spring", Way.DRAGON, 2500, 260, 5).body(3.2, 4.4, "hawthorn", "wood").pace(2, 9, 95, 6).worth(400, 400).boss(5.5, 90);
         f.does("bite", 28, 40, 8).at(3, 10).often(3, 0).track(70);
         f.does("clawL", 24, 32, 9).at(0, 7).often(3, 0).track(40);
         f.does("clawR", 24, 32, 9).at(0, 7).often(3, 0).track(40);

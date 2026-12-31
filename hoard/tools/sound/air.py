@@ -277,10 +277,10 @@ def blackbird(r):
 
 @life('vale', -31)
 def _():
-    """Rooks going home and never getting there; a blackbird; a pigeon; a sheep's bell."""
+    """Rooks going home and never getting there; a blackbird; a pigeon; a lamb who has lost sight of somebody."""
     dove = lambda r: mix(*[(say(r, d, [(0, f * .95), (.4, f * 1.05), (1, f)], [(0, 'u'), (1, 'u')], [(0, 0), (.3, 1), (1, 0)], size=.7, breath=.25, press=.85, push=1.), g, at) for f, d, g, at in ((410, .2, -3, 0), (430, .42, 0, .26), (420, .36, -1, .74), (400, .17, -4, 1.2), (400, .17, -4, 1.45))])
-    bell = lambda r: mix(*[(ring(.6, np.array([1, 1.52, 2.4, 3.6]) * 1180, [.35, .25, .14, .08], [1, .8, .5, .3], r, .0005) * r.uniform(.3, 1), 0, at) for at in np.cumsum(r.uniform(.12, .6, 5))])
-    return [rooks, lambda r: rooks(r, 5, 480), lambda r: mix((rooks(r, 4, 540), 0), (rooks(r, 4, 470), -5, .5)), blackbird, blackbird, blackbird, dove, bell]
+    lamb = lambda r: mix(*[(say(r, d, [(0, f * .97), (.2, f), (1, f * .86)], [(0, 'e'), (.3, 'a'), (1, 'e')], [(0, 0), (.1, 1), (.7, .7), (1, 0)], size=.62, rough=.12, breath=.2, flutter=2.2, push=1.3), g, at) for d, f, g, at in ((.55, 430, 0, 0), (.42, 415, -3, 1.1))])
+    return [rooks, lambda r: rooks(r, 5, 480), lambda r: mix((rooks(r, 4, 540), 0), (rooks(r, 4, 470), -5, .5)), blackbird, blackbird, blackbird, dove, lamb]
 
 
 @life('town', -33, -6, 3500)
@@ -374,7 +374,7 @@ def _():
     return [drip, drip, chain, stone, word]
 
 
-@sound('bird', 1, -21, 'both', 'ambient')
+@sound('bird', 1, -21, 'near', 'ambient')
 def _(r, i):
     """The first morning in eleven years. One bird asks; the theme's first three notes, near enough, as a bird would have them. From across the water another says them back, and goes on, down to where they never went."""
     up = lambda f, d, g: (f * 4, d, g)

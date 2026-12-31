@@ -122,13 +122,13 @@ def wood():
     p.part('bassoon', seq("r:4 | r:2.5 E3:.5' F3:.5' E3:.5' | r:4 | r:2 B3:.5' A3:.5' G3:.5' F#3:.5' | r:4 | r:2 D#4:.5' E4:.5' C4' | r:4 | r:4 |", at=48, bar=4), -2, .35, .4, 74)
     p.part('clarinet', seq("r:4 | r:4 | r:3 G4:.25' F#4:.25' G4:.5' | r:4 | r:4 | r:4 | r A4:.5' G#4:.5' A4' r | r:4 |", at=48, bar=4), -4, .5, .5, 70)
     p.drums({'S': 'stick', 'L': 'log'}, 'l.....s. ..s...ls', -17, -.2, .45, bars=8, at=12)
-    p.part('celesta', seq('E6:.5 D6:.5 C6:.5 A5:.5 r:2 | r:4 | r:2 C6:.5 B5:.5 G5:.5 E5:.5 | r:4 |', at=0, bar=4), -12, .5, .7, 50)
+    p.part('harp', seq('E6:.5 D6:.5 C6:.5 A5:.5 r:2 | r:4 | r:2 C6:.5 B5:.5 G5:.5 E5:.5 | r:4 |', at=0, bar=4), -12, .5, .7, 50)
     return p
 
 
 @piece
 def marsh():
-    """The Sallows. Low D, held by something that does not breathe; a woman singing on the far side of the water; a bell that nobody is ringing."""
+    """The Sallows. Low D, held by something that does not breathe; a woman singing on the far side of the water; the lowest pipe of a drowned organ, that nobody is playing."""
     p = Piece('marsh', 54, 4, 27, tail=7, level=-22, room_=dict(sec=5.2, bright=3400, dark=220, early=.05, seed=17))
     D = lambda a, b, s: [Note(a * 4, (b - a) * 4, pitch(x)) for x in s.split()]
     p.part('box', D(0, 27, 'D2 A2'), -9, 0, .5, 50, [(0, 1)])
@@ -138,8 +138,8 @@ def marsh():
     p.part('ooh', seq(V), 3, .3, .75, 66, [(0, 1), (9, 1.12), (18, .9), (27, .7)])
     p.part('viola', seq('r:16 | r:4 | A3:4 | Bb3:4 | A3:4 | r:12 | A3:4 | G3:4 | F3:4 | A3:4 | r:4 | r:4 | D3:4 | D3:4 | A3:8 | r:16 |'), -6, -.3, .6, 52)
     for b, g in ((1, 1), (8, .8), (12, .6), (17, .9), (24, .7)):
-        p.part('kit', [Note(b * 4, 4, 0, 'toll', g)], -9, -.55, .95, 80)
-    p.part('celesta', seq('r:14 E6:.5 F6:.5 A5 | r:24 | r:2 D6:.5 C6:.5 A5:.5 E5:.5 | r:28 | r:3 Bb5:.5 A5:.5 | r:28 |'), -13, .6, .85, 44)
+        p.part('kit', [Note(b * 4, 4, 0, 'pipe', g)], -6, -.55, .95, 80)
+    p.part('harp', seq('r:14 E6:.5 F6:.5 A5 | r:24 | r:2 D6:.5 C6:.5 A5:.5 E5:.5 | r:28 | r:3 Bb5:.5 A5:.5 | r:28 |'), -13, .6, .85, 44)
     p.part('low', seq('D2:4 | r:28 | Eb2:4 | r:12 | Bb1:4 | r:12 | D2:4 | r:28 | Eb2:4 | D2:4 |'), -5, 0, .5, 56)
     return p
 
@@ -299,7 +299,7 @@ def dragon_dirge():
     p.drums({'B': 'big'}, 'B..bB..b B..bB.bb', -1, 0, .55, bars=13, at=19, dyn=[(19, .85), (30, 1.1)])
     p.part('viol', [o for k in range(13) for o in seq("D3:.5' D3:.5' Eb3:.5' D3:.5' F3:.5' Eb3:.5' D3:.5' C3:.5'", at=76 + k * 4)], -2, -.3, .35, 78, [(19, .7), (30, 1.05)])
     for b, g in ((0, 1), (6, .8), (15, .9), (18, 1), (26, .8), (32, 1)):
-        p.part('kit', [Note(b * 4, 4, 0, 'toll', g)], -6, -.4, .85, 90)
+        p.part('kit', [Note(b * 4, 4, 0, 'pipe', g)], -3, -.4, .85, 90)
     return p
 
 
@@ -407,7 +407,7 @@ def freed():
     p.part('bassviol', [Note(0, 12.1, 38)] + basses(cs[2:], 4, '4', 36, at=12), -1, .15, .5, 78, [(0, .5), (3, 1), (12, .9), (15, .5)])  # one bow, growing, until the drum
     p.drums({'B': 'big'}, 'B.......', -5, 0, .7, bars=9, at=3)
     p.drums({'C': 'cym'}, '...C............', -9, 0, .6, bars=2, at=1)
-    p.part('celesta', seq('r:44 | A5:.5 B5:.5 D6:.5 E6:.5 r:2 | r:2 E6:.5 D6:.5 B5:.5 A5:.5 | E6:4 |'), -10, .4, .7, 54)
+    p.part('harp', seq('r:44 | A5:.5 B5:.5 D6:.5 E6:.5 r:2 | r:2 E6:.5 D6:.5 B5:.5 A5:.5 | E6:4 |'), -10, .4, .7, 54)
     return p
 
 
@@ -470,7 +470,7 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
-Q = .2
+Q = 0
 
 
 def again(name, wavs):

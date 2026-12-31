@@ -39,6 +39,10 @@ final class More {
         g.front(-most / 2.0, y, -thick / 2.0, thick, Coat.flat(tones), rows);
     }
 
+    private static Paint blade2(int[] t) {
+        return Coat.flat(t).side(Coat.ROUND, (f, x, y, z, u, v, w, h) -> t[u == 0 ? 6 : 3]);
+    }
+
     private static int[] same(int w, int n, int... tip) {
         int[] r = new int[n + tip.length];
         System.arraycopy(tip, 0, r, 0, tip.length);
@@ -64,20 +68,40 @@ final class More {
                 g.box(-3.5, 4, -2.5, 7, 1, 5, Coat.plate(BRASS)).box(-2.5, 3, -1.5, 5, 1, 3, Coat.plate(BRASS));
                 g.box(-4.5, 5, -2.5, 1, 1, 5, Coat.plate(BRASS)).box(3.5, 5, -2.5, 1, 1, 5, Coat.plate(BRASS));
                 g.box(-2.5, 5, -1.5, 5, 2, 3, Coat.skin(WAX)).box(-3, 2, -2.6, 1, 3, 1, Coat.flat(WAX)).box(1.5, 1, 1.6, 1, 4, 1, Coat.flat(WAX)).box(2.6, 3, -2, 1, 2, 1, Coat.flat(WAX));
-                Coat b = Coat.flat(PALE_STEEL).ink("yorw", 0xF8FFE9A0, 0xE8FFB040, 0xD8F07020, 0xFFFFF6D8);
-                g.front(-2.5, 7, -.5, 1, b, "  5  ", "  65 ", " 645 ", " 6y45", "664y5", "64yy5", "64yo5", "6yyo5", "64oy5", "64oo5", "6yoo5", "64oy5", "64oo5", "6yor5", "64or5", "64oo5", "6yrr5", "64ro5", "64rr5");
+                // A short iron tongue, and round it the part that does the work. It is on a bone of its own, so that it can grow.
+                blade(g, 6, 1, PALE_STEEL, 0, same(3, 9, 1, 1));
+                Model.Bone f = g.bone("flame", 0, 7, 0);
+                Paint[] hot = {Coat.glow(0xFFFFF2D0, 250), Coat.glow(0xFFFFC04A, 235), Coat.glow(0xFFF0802A, 215), Coat.glow(0xFFC8441C, 180)};
+                String[] row = {"   3   ", "   3   ", "  32   ", "  323  ", "   23  ", "  3223 ", "  3213 ", " 32123 ", " 32112 ", " 321123", "  32113", " 321012", " 321012", "3210123", "3210123", "3210012", " 321012", " 321012", "  32123"};
+                for (int y = 0; y < row.length; y++)
+                    for (int x = 0; x < 7; x++) {
+                        int from = x;
+                        while (x + 1 < 7 && row[y].charAt(x + 1) == row[y].charAt(from)) x++;
+                        if (row[y].charAt(from) != ' ') f.box(from - 3.5, row.length - 1 - y, -.5 - (row[y].charAt(from) < '2' ? .5 : 0), x - from + 1, 1, row[y].charAt(from) < '2' ? 2 : 1, hot[row[y].charAt(from) - '0']);
+                    }
                 ends(m, g, 8, 26);
                 return true;
             }
             case "gatekeeper": {
-                // The key to somewhere very large.
-                g.box(-1, -4, -1, 2, 8, 2, wrap(ramp(0x3A3A44)));
-                g.front(-3.5, -11, -1, 2, Coat.plate(IRON).ink("b", BRASS[4]), "  666  ", " 65 43 ", "65   43", "6     3", "65   43", " 65 43 ", "  543  ");
-                g.box(-5, 4, -1.5, 10, 2, 3, Coat.plate(DARK).ink("b", BRASS[5]).on(NORTH, 0, 0, "b.b....b.b")).box(-6, 3, -1, 2, 4, 2, Coat.plate(DARK)).box(4, 3, -1, 2, 4, 2, Coat.plate(DARK));
-                blade(g, 6, 1, DARK, 2, same(6, 17, 2, 4));
-                g.front(3, 18, -1, 2, Coat.plate(DARK), "6666", "5  5", "5  5").front(3, 13, -1, 2, Coat.plate(DARK), "666", "5 5", "55 ");
-                g.front(-6, 16, -1, 2, Coat.plate(DARK), "666", "5 5", "5  ");
-                ends(m, g, 7, 25);
+                // One half of the way into somewhere very large, hinges and all. Its face is -z; we are behind it, with a hand through the ring.
+                Coat iron = Coat.plate(DARK), oak = Coat.wood(OAK);
+                g.box(-10, -15, -1.5, 3, 31, 3, iron).box(7, -15, -1.5, 3, 31, 3, iron);
+                g.box(-7, 14, -1.5, 14, 2, 3, iron).box(-7, 1, -1.5, 14, 2, 3, iron).box(-7, -15, -1.5, 14, 2, 3, iron);
+                for (int x = -7; x < 7; x += 3) g.box(x + (x > 0 ? .5 : 0), -13, -1, 3, 14, 2, oak.shade((x + 7) / 3 % 3 - 1));
+                // Bars, to see through.
+                for (int x = -5; x <= 5; x += 5) g.box(x - .5, 3, -.5, 1, 11, 1, iron);
+                g.box(-7, 8, -.5, 14, 1, 1, iron);
+                // Teeth along the top, so that nobody climbs over.
+                for (int x = -9; x <= 8; x += 4) g.box(x, 16, -1, 2, 2, 2, iron).box(x + .5, 18, -.5, 1, 2, 1, Coat.flat(STEEL));
+                // Straps, studs, and where the key went.
+                Coat stud = Coat.plate(DARK).ink("b", BRASS[5]);
+                g.box(-7, -3, -1.8, 14, 2, 1, stud.on(NORTH, 1, 0, "b..b..b..b..b")).box(-7, -10, -1.8, 14, 2, 1, stud.on(NORTH, 1, 0, "b..b..b..b..b"));
+                g.box(-7, -4, .9, 14, 2, 1, stud.on(SOUTH, 1, 0, "b..b..b..b..b")).box(-7, -11, .9, 14, 2, 1, stud.on(SOUTH, 1, 0, "b..b..b..b..b"));
+                g.box(2.5, -8, -2, 4, 5, 1, Coat.plate(BRASS).ink("k", 0x14100C).on(NORTH, 1, 1, "kk", "kk", ".k"));
+                g.box(-12, -11, -1, 2, 5, 2, iron).box(-12, 5, -1, 2, 5, 2, iron);
+                // The ring.
+                g.box(-2.5, -3, 1.5, 1, 6, 2, Coat.plate(BRASS)).box(1.5, -3, 1.5, 1, 6, 2, Coat.plate(BRASS)).box(-2.5, 3, 1.5, 5, 1, 2, Coat.plate(BRASS)).box(-2.5, -4, 1.5, 5, 1, 2, Coat.plate(BRASS));
+                ends(m, g, -10, 18);
                 return true;
             }
             case "heron": {
@@ -86,9 +110,10 @@ final class More {
                 g.box(-1, -7, -1, 2, 2, 2, Coat.plate(PALE_STEEL)).box(-.5, -8, -.5, 1, 1, 1, Coat.glow(0xF0B040, 120));
                 // Wings for a guard, held back.
                 g.front(-7.5, 3, -.5, 1, Coat.flat(PALE_STEEL), "6             6", "66           66", "565    6    565", " 565  666  565 ", "  54456665445  ", "    3344433    ");
-                blade(g, 8, 1, PALE_STEEL, 1, same(3, 21, 1, 1, 1, 1, 1));
-                g.box(-.5, 9, -.8, 1, 14, 1, Coat.flat(BLUE));
-                ends(m, g, 9, 34);
+                g.box(-1, 8, -1, 2, 12, 2, blade2(PALE_STEEL)).box(-.5, 20, -.5, 1, 30, 1, Coat.flat(PALE_STEEL).shade(1)).box(-.5, 9, -1.2, 1, 9, 1, Coat.flat(BLUE));
+                // The last of it is the part that matters.
+                g.box(-.5, 44, -.5, 1, 7, 1, Coat.glow(0xDDF2FF, 120));
+                ends(m, g, 20, 51);
                 return true;
             }
             case "fetch": {
@@ -197,13 +222,27 @@ final class More {
             }
             case "briar": case "briar.off": {
                 Coat v = Coat.shaft(VINE);
-                g.box(-1, -4, -1, 2, 6, 2, v).box(-1.5, -3, -1.5, 3, 1, 3, v.shade(1)).box(-1.5, 0, -1.5, 3, 1, 3, v.shade(1)).box(-1, -6, -1, 2, 2, 2, Coat.flat(ROSE)).box(-1.5, -6, -1.5, 3, 1, 3, Coat.flat(ROSE).shade(-1));
+                g.box(-1, -5, -1, 2, 9, 2, v.band(4, 5, wrap(ramp(0x5A3030)))).box(-1.5, 3, -1.5, 3, 2, 3, v.shade(1)).box(-1, -7, -1, 2, 2, 2, Coat.flat(ROSE)).box(-1.5, -7, -1.5, 3, 1, 3, Coat.flat(ROSE).shade(-1));
                 g.front(-3, 2, -.5, 1, Coat.flat(VINE), "6    5", "56  54", " 5554 ", "  44  ");
-                // Thorn, all of it.
-                g.front(-3, 5, -.5, 1, Coat.flat(ramp(0x7A3A3A)), "   6  ", "  66  ", "  65  ", " 664  ", "  645 ", "  6456", " 6642 ", "66542 ", "  6425", "  6456", " 6642 ", "  642 ");
-                ends(m, g, 5, 17);
+                // For whoever sees it from outside: the rest of it, hanging. From behind it a longer one is put in its place, that moves.
+                Model.Bone at = g.bone("coil0", 0, 5, 0);
+                for (int i = 0; i < 6; i++) {
+                    at.box(-.5, 0, -.5, 1, 6, 1, v).box(i % 2 == 0 ? .5 : -1.5, 3, -.5, 1, 1, 1, Coat.flat(ramp(0x7A3A3A)));
+                    if (i < 5) at = at.bone("coil" + (i + 1), 0, 6, 0);
+                }
+                ends(m, g, 5, 20);
                 return true;
             }
+            case "thong": {
+                Coat v = Coat.shaft(VINE), t = Coat.flat(ramp(0x9A4640));
+                g.box(-.5, 0, -.5, 1, 7, 1, v).box(.5, 1, -.5, 1, 1, 1, t).box(1.5, 2, -.5, 1, 1, 1, t.shade(1)).box(-1.5, 4, -.5, 1, 1, 1, t).box(-2.5, 5, -.5, 1, 1, 1, t.shade(1)).box(-.5, 5.5, .5, 1, 1, 1, t);
+                ends(m, g, 0, 7);
+                return true;
+            }
+            case "thong.end":
+                g.box(-.5, 0, -.5, 1, 5, 1, Coat.shaft(VINE)).box(-1, 4, -1, 2, 2, 2, Coat.flat(ROSE)).box(-.5, 6, -.5, 1, 2, 1, Coat.flat(ramp(0x9A4640))).box(-1.5, 3, -.5, 3, 1, 1, Coat.flat(VINE).shade(1));
+                ends(m, g, 0, 8);
+                return true;
             case "flintsteel":
                 // Struck from the one, and with the other.
                 g.box(-1, -4, -1, 2, 6, 2, wrap(ramp(0x6A5A48))).box(-1.5, 2, -1.5, 3, 1, 3, Coat.leather(HIDE));
@@ -219,9 +258,9 @@ final class More {
 
             // ---- bows
             case "poacher": bow(m, g, YEW, HIDE, 17, 1, 0); return true;
-            case "threestring": bow(m, g, HORN, RED, 16, 3, 1); return true;
-            case "kitestring": bow(m, g, BONE, BLUE, 17, 1, 2); return true;
-            case "longwait": bow(m, g, EBONY, BRASS, 21, 1, 3); return true;
+            case "threestring": bow(m, g, HORN, RED, 11, 3, 1); return true;
+            case "kitestring": bow(m, g, BONE, BLUE, 9, 1, 2); return true;
+            case "longwait": bow(m, g, EBONY, BRASS, 30, 1, 3); return true;
             case "arrow":
                 g.box(-.5, -8, -.5, 1, 17, 1, Coat.shaft(PALE)).box(-1, 9, -1, 2, 1, 2, Coat.plate(IRON)).box(-.5, 10, -.5, 1, 2, 1, Coat.flat(STEEL));
                 g.box(-1.5, -8, -.5, 3, 4, 1, Coat.flat(ramp(0xB8A88E))).box(-.5, -8, -1.5, 1, 4, 3, Coat.flat(RED));

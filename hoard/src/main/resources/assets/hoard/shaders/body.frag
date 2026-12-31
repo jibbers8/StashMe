@@ -45,7 +45,9 @@ void main() {
     // The cracks in something that is broken.
     if (c.a < .006) col = mix(col, vec3(1.9, .82, .13), uSeam);
     float edge = 1.0 - abs(dot(n, dir));
-    col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * mix(1.0, edge * edge * edge * 2.2, uRim));
+    // Somebody open to a finisher: a band of light runs up him, a few pixels high, and a little of it stays on his edges. uRim says where it is.
+    float band = step(fract(uRim - floor(vOwn.y + .01) / 30.0), .1);
+    col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * (uRim > 0.0 ? max(band, .5 * pow(edge, 5.0)) : 1.0));
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;
 #endif

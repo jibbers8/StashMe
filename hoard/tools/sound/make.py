@@ -11,7 +11,7 @@ import synth
 from book import SOUNDS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air'):
+for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air', 'arms'):
     if os.path.exists(os.path.join(HERE, m + '.py')):
         __import__(m)
 
@@ -65,9 +65,9 @@ def one(job):
         take = '_%d' % (i + 1) if s.takes > 1 else ''
         to = os.path.join(OUT, p + take + '.ogg')
         if s.stream:
-            slim(y, .8, to)
+            slim(y, .3, to)
         else:
-            ogg(y, to, 2 if s.loop else 2.5)
+            ogg(y, to, 1.5)
         if wavs:
             os.makedirs(wavs, exist_ok=True)
             soundfile.write(os.path.join(wavs, as_ + take + '.wav'), y, synth.SR)
