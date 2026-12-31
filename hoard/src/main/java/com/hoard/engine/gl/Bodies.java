@@ -82,6 +82,7 @@ public final class Bodies {
     /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone. */
     public void draw(Shader s, Stage.Actor a, double ex, double ey, double ez) {
         place(a, ex, ey, ez, whole);
+        s.set("uPlain", 0);
         put(s, a);
     }
 
@@ -89,6 +90,7 @@ public final class Bodies {
     public void hold(Shader s, Stage.Actor a, float[] eye) {
         place(a, 0, 0, 0, own);
         M4.times(eye, own, whole);
+        s.set("uPlain", .55f);
         put(s, a);
     }
 
@@ -101,7 +103,7 @@ public final class Bodies {
         }
         bones.flip();
         s.vectors("uBones", bones);
-        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone).set("uShine", a.pose.shine);
+        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uRim", a.rim).set("uGone", a.gone).set("uShine", a.pose.shine);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, t.buffer);
         for (int i = 0; i < 4; i++) GL20.glEnableVertexAttribArray(i);

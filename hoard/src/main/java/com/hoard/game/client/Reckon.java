@@ -123,9 +123,9 @@ final class Reckon {
         Wire.toServer("reckon", tag);
         e.feel(wx, wz, 1, .16f);
         Fx.hit(at[0], at[1], at[2], wx, .5, wz, e.kind.made, 1.6f, true);
-        Fx.hit(at[0], at[1] + .1, at[2], 0, 1, 0, e.kind.made, 1.2f, false);
-        Fx.mote("ring").at(at[0], at[1], at[2]).size(.4, 17).colour(0xFFF0C8).glow(2.2, .9).life(.22);
-        Fx.mote("slash").at(at[0], at[1], at[2]).size(3.4, -3).turn(f == Family.GREAT ? 20 : 60, 0).colour(0xFFFFFF).glow(3, 1).life(.13).fade(0);
+        Fx.hit(at[0], at[1] + .1, at[2], 0, 1, 0, e.kind.made, .5f, false);
+        Fx.mote("ring").at(at[0], at[1], at[2]).size(.4, 17).colour(0xFFF0C8).glow(1.5, .7).life(.2);
+        Fx.mote("slash").at(at[0], at[1], at[2]).size(2.6, -3).turn(f == Family.GREAT ? 20 : 60, 0).colour(0xFFFFFF).glow(1.6, .8).life(.09).fade(0);
         Fx.lamp(at[0], at[1], at[2], 0xFFE0B0, 3, 9, .3);
         double g = Fx.ground(e.posX, e.posY + .5, e.posZ, 3);
         if (!Double.isNaN(g)) {
@@ -145,7 +145,7 @@ final class Reckon {
         Feel.slow(.35f, .3f, .2f);
         Feel.punch = 1;
         Feel.wide = 5;
-        Feel.flash(1, .96f, .86f, .5f, .16f);
+        Feel.flash(1, .96f, .86f, .26f, .09f);
         Feel.rattle(.7f);
         Feel.kick(0, 2.4f, 1.6f);
         Fight.I.hitAt = Fight.I.killedAt = Feel.now();

@@ -24,7 +24,13 @@ void main() {
 #endif
     vec3 ground = vStill + uEye;
     vec2 patch1 = floor((ground.xz - vFacing.xz * .5) / 2.0);
-    bool spring = length(vStill.xz - uSpring.xy) < uSpring.z || uTurned > .001 && fract(sin(dot(patch1, vec2(12.9898, 78.233))) * 43758.5453) < uTurned * 1.01;
+    // Spring comes on as a ragged front: whole pixels of it run ahead, and behind it things grow up out of the ground.
+    float turn = -9.0;
+    if (uSpring.z > 0.0) {
+        vec3 px = floor(ground * 8.0 - vFacing * .1);
+        turn = uSpring.z - length(vStill.xz - uSpring.xy) + 2.4 * sin(ground.x * .31 + ground.z * .17) * sin(ground.z * .23 - ground.x * .11 + ground.y * .3) + 1.8 * fract(sin(dot(px, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    }
+    bool spring = turn > 0.0 || uTurned > .001 && fract(sin(dot(patch1, vec2(12.9898, 78.233))) * 43758.5453) < uTurned * 1.01;
     float layer = spring ? vLayer.y : vLayer.x;
     if (vLayer.z > .5) layer += floor(mod(uTime * 6.0, floor(vLayer.z + .5) + 1.0));
     vec4 c = texture2DArray(uTiles, vec3(vTile, floor(layer + .5)));
@@ -39,7 +45,10 @@ void main() {
             vec2 q = floor(vTile * 16.0) + dot(floor(ground - vFacing * .3), vec3(3.0, 7.0, 13.0));
             float h = fract(sin(dot(floor(q / 2.0), vec2(12.9898, 78.233))) * 43758.5453) * .7 + fract(sin(dot(q, vec2(39.346, 11.135))) * 43758.5453) * .3;
             if (h > .42 * left) discard;
-        } else if (vTile.y < 1.0 - left) discard;
+        } else {
+            if (turn > 0.0) left = min(left, clamp(turn * .14, 0.0, 1.0));
+            if (vTile.y < 1.0 - left) discard;
+        }
     }
 #if defined(SAMPLES) && !defined(DEPTH)
     // How much of the pixel it covers, so that its edges are smoothed like any other.
@@ -62,11 +71,17 @@ void main() {
     // Light falls on whole pixels of the tile while they are big enough to be seen, so shadows and lamplight are drawn on the same grid as everything else.
     vec3 g = vStill + uEye, spot = (floor(g * 16.0 + .001) + .5) / 16.0 - uEye;
     float fine1 = max(length(dFdx(vStill)), length(dFdy(vStill))) * 16.0;
-    spot = mix(loose ? spot : mix(spot, vStill, abs(n)), vStill, smoothstep(.55, 1.3, fine1));
+    if (loose) {
+        // A slanting leaf cuts across the grid, so it goes by the pixels painted on it: how far the place moves for a step along the tile.
+        vec2 dx = dFdx(vTile), dy = dFdy(vTile), off = (floor(vTile * 16.0) + .5) / 16.0 - vTile;
+        float det = dx.x * dy.y - dx.y * dy.x;
+        spot = abs(det) < 1e-12 ? vStill : vStill + ((dFdx(vStill) * dy.y - dFdy(vStill) * dx.y) * off.x + (dFdy(vStill) * dx.x - dFdx(vStill) * dy.x) * off.y) / det;
+    } else spot = mix(spot, vStill, abs(n));
+    spot = mix(spot, vStill, smoothstep(.55, 1.3, fine1));
     float sun = shade(spot + n * .06 + uSun * .05, share.x), sky = share.y * share.z;
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
-    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + .008;
+    light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + vec3(.045, .046, .058);
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
         sun = mix(sun, share.x, .35);
@@ -85,12 +100,16 @@ void main() {
     if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
         float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * burn;
-        
 #ifdef RICH
         col = mix(col, tint * (1.5 + 3.0 * share.w), own);
 #else
         col = mix(col, tint * 1.12, own);
 #endif
+    }
+    if (turn > 0.0 && turn < 14.0) {
+        // The front itself shines, gold where it breaks and green behind.
+        float edge = exp(-turn * .5);
+        col += tint * mix(vec3(.45, .7, .2), vec3(3.4, 2.4, .7), edge) * (edge * 3.2 + .08 * exp(-turn * .22));
     }
 #ifdef MIRROR
     if (vAt.y < uUnder) discard;

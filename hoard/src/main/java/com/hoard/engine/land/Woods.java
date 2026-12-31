@@ -121,7 +121,7 @@ final class Woods {
                 if (!c.free(x, z, road) && !(s.kind == WILLOW && t.wet(x, z) == 62 && t.top(x, z) >= 60)) continue;
                 if (stones.taken.get(Terrain.at(x, z))) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
-                if (inTheWay(x, z, tall(s)) || Sites.blocks(x, z, 3 + s.room * .5)) continue;
+                if (inTheWay(x, z, tall(s)) || Sites.blocks(x, z, 3 + s.room * 1.2)) continue;
                 double hollow = Math.min(Noise.far(x - 905, z - 640) - 40, Noise.far(x - SORROW_X, z - SORROW_Z) - 27);
                 if (hollow < s.room || hollow < 14 && s.age > .4 && s.kind <= PINE) continue;
                 keep(s);

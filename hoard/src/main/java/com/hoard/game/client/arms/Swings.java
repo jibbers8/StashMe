@@ -73,15 +73,15 @@ public final class Swings {
     public static Hand rest(Family f, boolean right) {
         switch (f) {
             case GREAT:
-                return right ? new Hand(.36, -.44, -.78, -16, 58, 66) : new Hand(-.2, -.6, -.7, -16, 58, 66);
+                return right ? new Hand(.51, -.59, -.84, 40, 24, 46) : new Hand(-.1, -.7, -.7, 40, 24, 46);
             case KNIVES:
-                return right ? new Hand(.38, -.39, -.78, -30, 46, 58) : new Hand(-.38, -.41, -.78, 30, 46, -58);
+                return right ? new Hand(.55, -.45, -.84, 22, 34, 40) : new Hand(-.55, -.47, -.84, -22, 34, -40);
             case STAFF:
-                return right ? new Hand(.43, -.42, -.78, -12, 68, 0) : new Hand(-.47, -.54, -.74, 14, 62, 20).open(1);
+                return right ? new Hand(.55, -.56, -.84, 44, 34, 0) : new Hand(-.47, -.54, -.74, 14, 62, 20).open(1);
             case BOW:
-                return right ? new Hand(.42, -.56, -.62, -30, 30, 0) : new Hand(-.30, -.34, -.88, 90, 66, -90);
+                return right ? new Hand(.42, -.56, -.62, -30, 30, 0) : new Hand(-.50, -.42, -.88, 90, 124, -90);
             default:
-                return right ? new Hand(.47, -.41, -.80, -18, 60, 62) : new Hand(-.74, -.66, -.74, -34, 70, 0);
+                return right ? new Hand(.57, -.53, -.86, 46, 27, 36) : new Hand(-.74, -.66, -.74, -34, 70, 0);
         }
     }
 
@@ -89,15 +89,15 @@ public final class Swings {
         switch (f) {
             case GREAT:
                 // Laid across, one hand at each end of it.
-                return right ? new Hand(.40, -.20, -.70, -84, 14, 90) : new Hand(.05, -.18, -.70, -84, 14, 90);
+                return right ? new Hand(.44, -.37, -.82, -84, 12, 60) : new Hand(.05, -.35, -.82, -84, 12, 60);
             case KNIVES:
-                return right ? new Hand(.13, -.22, -.62, -48, 52, 60) : new Hand(-.13, -.24, -.66, 48, 52, -60);
+                return right ? new Hand(.15, -.36, -.68, -48, 48, 60) : new Hand(-.15, -.38, -.72, 48, 48, -60);
             case STAFF:
                 return right ? new Hand(.26, -.24, -.66, -66, 24, 0) : new Hand(-.24, -.40, -.62, -66, 24, 0);
             case BOW:
                 return right ? new Hand(.36, -.36, -.58, -60, 30, 0) : new Hand(-.08, -.24, -.66, 90, 30, -90);
             default:
-                return right ? new Hand(.56, -.36, -.62, 24, 52, 40) : new Hand(-.17, -.27, -.66, 8, 84, 0);
+                return right ? new Hand(.56, -.36, -.62, 24, 52, 40) : new Hand(-.38, -.35, -.78, 4, 84, 0);
         }
     }
 
@@ -105,15 +105,15 @@ public final class Swings {
     public static Hand drawn(Family f, boolean right) {
         switch (f) {
             case GREAT:
-                return right ? new Hand(.54, .0, -.60, 42, 88, 60) : new Hand(.4, -.3, -.6, 42, 88, 60);
+                return right ? new Hand(.50, -.32, -.86, 58, 60, 64) : new Hand(.4, -.5, -.6, 58, 60, 64);
             case KNIVES:
-                return right ? new Hand(.56, -.22, -.46, -24, 14, 80) : new Hand(-.56, -.24, -.46, 24, 14, -80);
+                return right ? new Hand(.52, -.17, -.64, -10, 40, 80) : new Hand(-.52, -.19, -.64, 10, 40, -80);
             case STAFF:
                 return right ? new Hand(.40, -.37, -.70, -9, 22, 0) : new Hand(.30, -.52, -.46, -9, 22, 0);
             case BOW:
                 return right ? new Hand(.115, -.27, -.53, -10, 86, 0) : new Hand(-.085, -.20, -1.06, 90, 94, -90);
             default:
-                return right ? new Hand(.67, -.15, -.72, 82, 38, 20) : new Hand(-.34, -.34, -.80, -14, 80, 0);
+                return right ? new Hand(.57, -.27, -.84, 62, 60, 34) : new Hand(-.34, -.34, -.80, -14, 80, 0);
         }
     }
 
@@ -202,9 +202,9 @@ public final class Swings {
         Hand r = rest(Family.GREAT, true), d = drawn(Family.GREAT, true);
         // The left hand always has hold of the same weapon: Hands puts it there.
         add("great.1", -3.4, .7, 3, new double[][]{at(0, r), k(.12, .58, -.22, -.66, 70, 40), k(.20, .68, -.16, -.58, 104, 32), k(.25, .64, -.18, -.66, 92, 30), k(.29, .46, -.24, -.86, 52, 26), k(.33, .12, -.31, -1.02, 2, 21),
-                k(.37, -.22, -.37, -.98, -48, 13), k(.42, -.48, -.42, -.84, -94, 4), k(.52, -.62, -.46, -.68, -124, -4), k(.68, -.60, -.48, -.66, -126, -4), at(1.12, r)}, null);
+                k(.37, -.22, -.37, -.98, -48, 13), k(.42, -.48, -.42, -.84, -94, 4), k(.52, -.62, -.46, -.68, -124, -4), k(.60, -.61, -.47, -.67, -126, -4), k(.84, -.22, -.50, -.84, -58, 26), at(1.12, r)}, null);
         add("great.2", 3.4, .5, -3, new double[][]{at(0, r), k(.10, -.56, -.42, -.70, -104, 0), k(.17, -.62, -.40, -.62, -122, 4), k(.21, -.54, -.40, -.74, -100, 8), k(.25, -.32, -.38, -.92, -58, 15), k(.29, .04, -.33, -1.02, -6, 22),
-                k(.33, .36, -.27, -.92, 46, 25), k(.38, .56, -.22, -.78, 88, 26), k(.48, .68, -.19, -.62, 118, 26), k(.64, .66, -.21, -.62, 116, 28), at(1.10, r)}, null);
+                k(.33, .36, -.27, -.92, 46, 25), k(.38, .56, -.22, -.78, 88, 26), k(.48, .68, -.19, -.62, 118, 26), k(.56, .67, -.20, -.62, 118, 27), k(.82, .52, -.36, -.72, 62, 48), at(1.10, r)}, null);
         add("great.3", -.3, 4, .6, new double[][]{at(0, r), k(.14, .46, -.06, -.62, 14, 92, 82), k(.24, .50, .20, -.50, 12, 126, 82), k(.31, .50, .23, -.50, 12, 134, 82), k(.345, .36, .16, -.74, 9, 98, 82), k(.375, .24, .02, -.98, 5, 56, 82),
                 k(.40, .15, -.20, -1.06, 1, 24, 82), k(.43, .09, -.42, -1.04, -3, 5, 82), k(.47, .06, -.60, -1.0, -5, -5, 82), k(.84, .06, -.60, -.98, -5, -4, 82), at(1.30, r)}, null);
         add("great.heavy", -1, 5, 2.2, new double[][]{at(0, d), k(.05, .54, .16, -.54, 38, 118, 70), k(.085, .44, .12, -.76, 28, 92, 72), k(.115, .30, -.02, -1.0, 14, 54, 76), k(.145, .15, -.26, -1.06, 1, 20, 80), k(.18, .04, -.50, -1.02, -10, 0, 82),

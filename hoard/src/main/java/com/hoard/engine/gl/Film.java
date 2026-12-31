@@ -59,6 +59,10 @@ final class Film {
         s.height = h;
     }
 
+    void burn(com.hoard.engine.land.Places places) {
+        r.burn(places);
+    }
+
     private static float f(String s) {
         return Float.parseFloat(s);
     }
@@ -108,6 +112,8 @@ final class Film {
                 s.springFar = f(c[3]);
                 break;
             // lamp x y z red green blue reach
+            // ring x z how long ago how hard
+            case "ring": s.rings.add(new Stage.Ring(f(c[1]), f(c[2]), s.time - f(c[3]), f(c[4]))); break;
             case "lamp": {
                 double[] p = at(c, 1);
                 s.lamps.add(new Stage.Lamp(p[0], p[1], p[2], f(c[4]), f(c[5]), f(c[6]), f(c[7])));
@@ -147,7 +153,7 @@ final class Film {
             }
             // burst x y z [many]: some of everything, to see that it all works
             case "burst": burst(at(c, 1), c.length > 4 ? Integer.parseInt(c[4]) : 60); break;
-            case "clear": s.clear(); players.clear(); still.clear(); break;
+            case "clear": s.clear(); s.rings.clear(); players.clear(); still.clear(); break;
             // model a.b.Class x y z yaw [scale]: calls its public static Model model(), or takes a Role's
             case "model": {
                 double[] p = at(c, 2);
@@ -191,6 +197,31 @@ final class Film {
                 t = (System.nanoTime() - t) / 1000000;
                 ImageIO.write(read(w, h), "png", new File(out, c[1] + ".png"));
                 System.out.println("shot " + c[1] + " " + t + " ms " + r.count());
+                break;
+            }
+            // cost: what each part of the picture from here takes, at each level and in the plain look
+            case "cost": {
+                Quality was = s.quality;
+                boolean rich = s.rich;
+                play(0);
+                for (int i = 0; i < 4; i++) {
+                    s.rich = i < 3;
+                    s.quality = new Quality().all(Math.min(i, 2));
+                    ready();
+                    r.draw(s);
+                    Target.passes = 0;
+                    r.draw(s);
+                    int still = Target.passes;
+                    r.settle();
+                    r.cost = new StringBuilder();
+                    Target.passes = 0;
+                    r.draw(s);
+                    System.out.println((i == 3 ? "plain" : "fine " + i) + ": " + still + " passes standing still, " + Target.passes + " when all shadows are made again; " + r.count());
+                    System.out.print(r.cost);
+                    r.cost = null;
+                }
+                s.rich = rich;
+                s.quality = was;
                 break;
             }
             // film name frames fps [every]
@@ -275,6 +306,11 @@ final class Film {
         r.draw(s);
         for (int i = 0; i < 12000 && !r.ready(s); i++) Thread.sleep(5);
         r.settle();
+        // Once for whether there is any water in view, and once with what that tells.
+        for (int i = 0; i < 2; i++) {
+            r.draw(s);
+            GL11.glFinish();
+        }
     }
 
     private void film(String name, int frames, float fps, int every) throws Exception {

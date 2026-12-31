@@ -209,7 +209,8 @@ public final class Fx {
     static void step(float dt) {
         for (int i = BITS.size() - 1; i >= 0; i--) {
             Bit b = BITS.get(i);
-            b.age += dt;
+            // What is only a blink is over in a blink, however long the blow holds the world.
+            b.age += b.life <= .16f ? Math.max(dt, Feel.real) : dt;
             if (b.age >= b.life || b.size <= 0) {
                 BITS.set(i, BITS.get(BITS.size() - 1));
                 BITS.remove(BITS.size() - 1);

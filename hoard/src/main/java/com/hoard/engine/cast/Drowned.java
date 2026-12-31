@@ -25,7 +25,7 @@ public final class Drowned extends Human {
         sway = 1.8f;
         bob = 1;
         twist = 11;
-        int[] flesh = Coat.ramp(0x6F8E8C, .8), sick = Coat.ramp(0x93A88E, .8), oil = Coat.ramp(0x4A4A3A, .8), weedy = Coat.ramp(0x486040), shell = Coat.ramp(0xB9AE98);
+        int[] flesh = Coat.ramp(0x8DB0A6, .8), sick = Coat.ramp(0xB4C2A0, .7), oil = Coat.ramp(0x2C4350, .95), weedy = Coat.ramp(0x5C8038), shell = Coat.ramp(0xB9AE98);
         Coat skin = Coat.skin(flesh), coat = Coat.cloth(oil), weed = Coat.fur(weedy), limpet = Coat.bone(shell), rope = Coat.mail(Coat.ramp(0x8A7C5A));
         joints(12.5, 2.8, 2, 7, 8, 6, 6, 8.5, -3);
         hipBone.box(-4.5, -1, -3, 9, 4, 6, coat.shade(-1));
@@ -35,19 +35,24 @@ public final class Drowned extends Human {
         // A belly full of the Sallows, under a coat that no longer meets.
         chestBone.box(-5, -2, -4.5, 10, 8, 8, Coat.skin(sick).ink("n", flesh[1]).on(Paint.NORTH, 4, 4, "nn"));
         chestBone.box(-5.5, 5, -3.5, 11, 6, 7, skin.shade(0).on(Paint.NORTH, 3, 2, "1...1", ".111."));
-        chestBone.over(-5.5, -2, -3.5, 11, 13, 7, .55, coat.on(Paint.NORTH, 3, 0, "0___0", "0___0", "0____", "0____", "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____").torn(2));
+        chestBone.over(-5.5, -2, -3.5, 11, 13, 7, .55, coat.ink("b", 0xD0A040).on(Paint.NORTH, 1, 3, "b", ".", ".", ".", "b", ".", ".", ".", "b").on(Paint.NORTH, 3, 0, "0___0", "0___0", "0____", "0____", "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____").torn(2));
         both("arm", b -> b.box(-2, -6, -2, 4, 7, 4, coat).over(-2, -1, -2, 4, 2, 4, .5, coat.shade(1)));
         both("fore", b -> b.box(-1.5, -5, -1.5, 3, 6, 3, skin).over(-1.5, -3, -1.5, 3, 4, 3, .5, coat.torn(2)));
         both("hand", b -> b.box(-2, -2, -2, 4, 4, 4, skin.ink("n", 0xB9AE98).on(Paint.NORTH, 0, 1, "0.0.", "n.n.")));
         // The net, over one shoulder and trailing, with what it has caught.
-        Coat net = Coat.mail(Coat.ramp(0x8A7C5A)).ink("_", 0).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> {
+        // Wide meshes, so that he is still there behind it; and the floats, which go on doing their best.
+        int[] twine = Coat.ramp(0xB9A67A, .8);
+        Coat net = Coat.flat(twine).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> {
             int a = f == Paint.WEST || f == Paint.EAST ? z : x, b = f < 2 ? z : y;
-            return Math.floorMod(a + b, 4) == 0 || Math.floorMod(a - b, 4) == 0 ? Coat.ramp(0x8A7C5A)[Math.floorMod(a, 2) + 2] : 0;
+            boolean one = Math.floorMod(a + b, 6) == 0, two = Math.floorMod(a - b, 6) == 0;
+            return one && two ? twine[5] : one || two ? twine[2] : 0;
         });
+        Coat cork = Coat.flat(Coat.ramp(0xD8602C));
         chestBone.over(-5.5, 2, -4, 11, 9, 8, 1.1, 0, 0, 10, net);
+        chestBone.box(-6.4, 3.4, -5.6, 2, 2, 2, cork).box(-.6, 6.2, -5.8, 2, 2, 2, cork.shade(-1)).box(4, 9.4, -5, 2, 2, 2, cork);
         Model.Bone drag = chestBone.bone("drag", -3, 5, 5);
-        drag.over(-4, -11, -.5, 8, 11, 1, 0, net).box(-2, -10, -.8, 3, 2, 1, Coat.plate(Coat.ramp(0x8FA2A8)).ink("k", 0x14100F).on(Paint.SOUTH, 2, 0, "k")).box(1, -8, -.7, 2, 2, 2, limpet);
-        both("arm", b -> { if (b.side > 0) b.box(-2.6, -1, -2.6, 2, 2, 2, limpet).box(.6, 1, -1, 2, 1, 2, limpet).box(-1, .8, -2.8, 1, 1, 1, limpet); });
+        drag.over(-4, -11, -.5, 8, 11, 1, 0, net).box(-2, -10, -.8, 3, 2, 1, Coat.plate(Coat.ramp(0x8FA2A8)).ink("k", 0x14100F).on(Paint.SOUTH, 2, 0, "k")).box(1, -8, -.7, 2, 2, 2, limpet).box(-4.6, -5, -1, 2, 2, 2, cork).box(2.4, -12, -1, 2, 2, 2, cork.shade(-1));
+        both("arm", b -> { if (b.side > 0) b.box(-2.6, -1, -2.6, 2, 2, 2, limpet).box(.6, 1, -1, 2, 1, 2, limpet); });
         chestBone.box(2, 10.6, 0, 3, 2, 3, limpet).box(-1, 10.8, 1.5, 2, 1, 2, limpet.shade(-1));
         // A face that has been under for some time, with weed for hair.
         Coat face = skin.ink("ekmw", 0xD0D8F0E0, 0x10201F, 0x1E2C2C, 0xDDE8DC);
@@ -62,7 +67,7 @@ public final class Drowned extends Human {
         }
         // The anchor. One arm of it is broken off, and not by accident.
         Model.Bone anchor = model.get("handR").bone("anchor", 0, 0, 0);
-        Coat iron = Coat.plate(Coat.ramp(0x5A6066)).patches(4, true, Coat.flat(Bones.RED_RUST)).patches(8, true, limpet);
+        Coat iron = Coat.plate(Coat.ramp(0x59636E)).patches(5, true, Coat.flat(Coat.ramp(0xA8562E)));
         anchor.box(-1, -1, -17, 2, 2, 22, iron).box(-1, -3, 1, 2, 6, 2, Coat.wood(Coat.ramp(0x5E4A38)));
         anchor.cut(-1, -8, -22, 2, iron,
                 "     ....  ",

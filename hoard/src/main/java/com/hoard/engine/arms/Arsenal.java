@@ -17,7 +17,7 @@ import static com.hoard.engine.model.Paint.*;
  */
 public final class Arsenal {
     private static final Map<String, Model> MADE = new HashMap<String, Model>();
-    static final int[] STEEL = ramp(0xA3ADB8, 1.1), DARK = ramp(0x4C525E), BRASS = ramp(0xC0913F, 1.1), HIDE = ramp(0x5A3A28), RED = ramp(0x8A2B27), OAK = ramp(0x7A5532), PALE = ramp(0xC9A877), IRON = ramp(0x6B6F78);
+    static final int[] STEEL = ramp(0xA8A8A6, 1.15), DARK = ramp(0x4E5056), BRASS = ramp(0xC0913F, 1.1), HIDE = ramp(0x5A3A28), RED = ramp(0x8A2B27), OAK = ramp(0x7A5532), PALE = ramp(0xC9A877), IRON = ramp(0x6E6D6C);
 
     private Arsenal() {
     }
