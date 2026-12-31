@@ -224,6 +224,7 @@ final class Flights {
         o.vy += Fx.spread(.6);
         o.fall = 5;
         o.hand = 1;
+        o.colour = 0xB8A0FF;
         o.actor = thing("arrow", .55f);
         flare(o.x, o.y, o.z, 0xA898FF, .35f);
     }
@@ -941,8 +942,10 @@ final class Flights {
                 crescent(s, o);
                 continue;
             }
-            int c = bolt ? o.colour : o.kind.equals("wasp") || o.kind.equals("bee") ? 0xFFD060 : o.big ? 0xFFD890 : o.best ? 0xFFE8A0 : 0xFFFFFF;
+            int c = bolt ? o.colour : o.kind.equals("wasp") || o.kind.equals("bee") ? 0xFFD060 : o.big ? 0xFFD890 : o.best ? 0xFFE8A0 : o.colour != 0 ? o.colour : 0xFFFFFF;
             float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, big = o.big ? 1.8f : bolt && o.move.heavy ? 1.35f : 1;
+            // What the Kite String shoots drags the thread it sews with.
+            boolean thread = o.kind.equals("arrow") && o.colour != 0;
             if (o.tails > 1) {
                 double[] at = new double[o.tails * 3];
                 float[] w = new float[o.tails], al = new float[o.tails];
@@ -950,10 +953,10 @@ final class Flights {
                     int j = o.tails - 1 - i;
                     System.arraycopy(o.tail, i * 3, at, j * 3, 3);
                     float k = 1 - i / (float) o.tails;
-                    w[j] = (bolt ? .30f * big : o.big ? .34f : o.kind.equals("shield") ? .5f : o.best ? .16f : .06f) * k;
-                    al[j] = (bolt || o.best ? .85f : .4f) * k;
+                    w[j] = (bolt ? .30f * big : o.big ? .34f : o.kind.equals("shield") ? .5f : o.best ? .16f : thread ? .12f : .06f) * k;
+                    al[j] = (bolt || o.best || thread ? .85f : .4f) * k;
                 }
-                s.ribbons.add(new Stage.Ribbon(at, w, al, r, g, b, bolt || o.best ? 1.8f : .9f));
+                s.ribbons.add(new Stage.Ribbon(at, w, al, r, g, b, bolt || o.best || thread ? 1.8f : .9f));
             }
             if (bolt) {
                 float t = o.age * 900;
