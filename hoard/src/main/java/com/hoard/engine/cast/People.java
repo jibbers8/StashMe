@@ -92,7 +92,7 @@ public final class People {
         q.shape(10, 7, 9, 5, 3, .4).legs(2, LINEN, cloth(ramp(0x8A5A6A)), 2).top(red, red).sleeves(red, false);
         q.gown(red.bottom(1, cloth(ramp(0xD8C27A))), 9);
         // Three blankets, one over the next, each a little further out than she is.
-        q.chestBone.over(-5, -3, -3.5, 10, 9, 7, .3, check.torn(1)).over(-5.5, 3, -4, 11, 5, 8, .2, blue.bottom(1, cloth(ramp(0xD8C27A))).on(NORTH, 5, 0, "3", "3", "3", "3", "3")).over(-4.5, 7, -3.5, 9, 3, 7, .7, fur(ramp(0xD8CDB4, .7)));
+        q.chestBone.over(-5, -3, -3.5, 10, 9, 7, .3, check.torn(1)).over(-5.5, 3, -4, 11, 5, 8, .2, blue.bottom(1, cloth(ramp(0xD8C27A))).on(NORTH, 5, 0, "3", "3", "3", "3", "3")).over(-4.5, 7, -3.5, 9, 3, 7, .85, fur(ramp(0xD8CDB4, .7)));
         q.chestBone.over(-4, 9, 0, 8, 3, 4, .5, fur(ramp(0xD8CDB4, .7)));
         q.face(0x3E6A8A, 0xB8B0A6, 3, 1, 2);
         q.hair(WHITE, 4, "........", ".3____3.", "3______3").headBone.box(-3, 5, 3, 6, 5, 4, WHITE).box(-2, 9, 2.6, 4, 2, 4, WHITE.shade(1));
