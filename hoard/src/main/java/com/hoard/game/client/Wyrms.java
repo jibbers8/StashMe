@@ -114,8 +114,9 @@ final class Wyrms {
             }
             return;
         }
-        double[] c = o.bone("core");
-        if (c != null && m.dead < 3) s.lamps.add(new Stage.Lamp(c[0], c[1], c[2], .45f, 1.1f, 1.4f, 8));
+        float left = m.dead < 3 ? 1 : Math.max(0, 1 - (m.dead - 3) / 2);
+        lamp(o, s, "core", 0, .5f, .9f, 1.2f, 12, left);
+        if ((m.lost & 1) == 0) lamp(o, s, "candles", 0, 1.2f, .8f, .35f, 7, left * (.92f + .08f * (float) Math.sin(m.time * 9)));
         if (act.equals("breath") && t > 1.12f && t < 3.6f) {
             double[] j = o.bone("mouth");
             if (j == null) return;
@@ -130,14 +131,24 @@ final class Wyrms {
         }
     }
 
+    /** A light at one of its bones, or so many blocks ahead of it. */
+    private static void lamp(Seen o, Stage s, String bone, double ahead, float r, float g, float b, float reach, float much) {
+        double[] at = o.bone(bone);
+        if (at == null || much <= 0) return;
+        double y = Math.toRadians(o.yaw);
+        s.lamps.add(new Stage.Lamp(at[0] - Math.sin(y) * ahead, at[1], at[2] + Math.cos(y) * ahead, r * much, g * much, b * much, reach));
+    }
+
     private static void kiln(Seen o, Stage s, float dt) {
         Motion m = o.motion;
         float t = m.actTime, heat = m.extra;
         String act = m.act == null || m.dead >= 0 ? "" : m.act.name;
         double[] b = o.bone("body"), j = o.bone("mouth");
-        if (b != null && m.dead < 5) {
-            float k = (.35f + heat * 1.6f) * (.9f + .1f * (float) Math.sin(m.time * 11));
-            s.lamps.add(new Stage.Lamp(b[0], b[1] + .5, b[2], 1.7f * k, .72f * k, .2f * k, 9 + heat * 8));
+        if (b != null && m.dead < 6.2f + 1.5f) {
+            // There is no other light in there to see him by.
+            float hard = act.equals("breath") || act.equals("vent") || act.equals("roll") ? 1.6f : 1, k = (.5f + heat) * hard * (.94f + .06f * (float) Math.sin(m.time * 11)) * (m.dead < 6.2f ? 1 : Math.max(0, 1 - (m.dead - 6.2f) / 1.5f));
+            lamp(o, s, "core", 0, 1.6f, .75f, .25f, 16, k);
+            lamp(o, s, "core", 3.5, 1.2f, .5f, .15f, 9, k);
             for (float n = dt * heat * 26; n > Dust.R.nextFloat(); n--) Dust.mote(Dust.R.nextInt(3) == 0 ? "smoke" : "ember", b[0] + Dust.off(2), b[1] + 1.4, b[2] + Dust.off(2), Dust.off(.6), 1.5 + Dust.R.nextDouble() * 2, Dust.off(.6), .2, .5, 0xFF9A40, .8, 1.6, -1, .3, 1);
         }
         if (act.equals("breath") && t > 1.38f && t < 3.85f && j != null) {
@@ -201,6 +212,17 @@ final class Wyrms {
         } else if (act.equals("roots") && t > .78f && t < 2.8f && Dust.R.nextFloat() < dt * 30) {
             double a = Dust.R.nextDouble() * 6.283;
             Dust.mote("leaf", o.x + Math.cos(a) * 3, o.y + .2, o.z + Math.sin(a) * 3, Dust.off(1), 2, Dust.off(1), .2, 0, 0x9BD94E, 1, 1.2, 1, .3, .8);
+        }
+        // What she keeps gives a little light, and so do the small lost pieces of it that drift about her hollow.
+        lamp(o, s, "bloom3", 0, 1.1f, .72f, .62f, 13, m.dead < 0 ? .9f + .1f * (float) Math.sin(m.time * 1.3) : Math.max(0, 1 - m.dead / 7));
+        com.hoard.engine.land.Places.Place home = com.hoard.game.Hoard.places().one("lair hawthorn");
+        if (home != null) for (int i = 0; i < 5 && m.dead < 7; i++) {
+            double a = i * 1.2566 + s.time * .045, r = 9 + 5 * Math.sin(i * 2.1 + s.time * .11), wx = home.x + Math.cos(a) * r, wz = home.z + Math.sin(a) * r, wy = home.y + 3.2 + Math.sin(s.time * .5 + i) * .7;
+            float k = .8f + .2f * (float) Math.sin(s.time * 2 + i * 1.9);
+            s.lamps.add(new Stage.Lamp(wx, wy, wz, .85f * k, 1.05f * k, .5f * k, 13));
+            s.motes.add(new Stage.Mote("glow", wx, wy, wz, .9f * k, 0, .8f, 1, .45f, .8f, 1.5f));
+            s.motes.add(new Stage.Mote("star", wx, wy, wz, .34f * k, s.time * 20, 1, 1, .8f, 1, 2.4f));
+            if (Dust.R.nextFloat() < dt * 5) Dust.mote("petal", wx, wy, wz, Dust.off(.5), -.2, Dust.off(.5), .12, 0, Dust.R.nextBoolean() ? 0xF6C3CE : 0xD9F29A, 1, .8, .15, .5, 3);
         }
         // Blossom comes off her as she goes, and there is always more.
         if (m.dead < 0 && Dust.R.nextFloat() < dt * (2 + (float) Math.abs(m.forward) * 1.3f)) {

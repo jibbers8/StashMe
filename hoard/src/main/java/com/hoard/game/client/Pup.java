@@ -843,7 +843,7 @@ public final class Pup implements Eyes.Prop {
         m.felt.clear();
         if (breathLamp > 0) {
             double[] j = mouth();
-            s.lamps.add(new Stage.Lamp(j[0] + j[3] * 2, j[1] + j[4] * 2, j[2] + j[5] * 2, breathLamp == 1 ? .5f : 2, breathLamp == 1 ? 1.1f : .9f, breathLamp == 1 ? 1.4f : .25f, 5 + age * 2));
+            s.lamps.add(new Stage.Lamp(j[0] + j[3] * 2, j[1] + j[4] * 2, j[2] + j[5] * 2, breathLamp == 1 ? .4f : 1.2f, breathLamp == 1 ? .9f : .6f, breathLamp == 1 ? 1.2f : .2f, 4 + age));
             breathLamp = 0;
         }
         s.actors.add(actor);

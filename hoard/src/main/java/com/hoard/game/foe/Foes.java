@@ -32,6 +32,8 @@ public final class Foes {
     /** Once, when the mod starts. */
     public static void register() {
         MinecraftForge.EVENT_BUS.register(ONE);
+        // Minecraft lets nothing have more than 1024 of it. It never met a dragon.
+        net.minecraftforge.fml.relauncher.ReflectionHelper.setPrivateValue(net.minecraft.entity.ai.attributes.RangedAttribute.class, (net.minecraft.entity.ai.attributes.RangedAttribute) net.minecraft.entity.SharedMonsterAttributes.maxHealth, 100000d, "maximumValue", "field_111118_b");
         Camps.register();
         Lairs.register();
     }
