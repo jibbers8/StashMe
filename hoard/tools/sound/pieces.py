@@ -395,10 +395,10 @@ def dragon_vesper():
 def freed():
     """What was hoarded goes home. The tune in the major for the first time, let out of a small room into a large one; and still it stops a step short, because she is still out there."""
     p = Piece('freed', [(0, 60), (3, 66), (12, 66), (15, 52)], 4, 15, tail=7, level=-17.5, room_=dict(sec=4.2, bright=5200, early=.04, seed=33))
-    cs = chords('D5 D5 G/D D D/F# A A/G D/F# Bm G Em Asus Asus A D5')
+    cs = chords('D5:2 G/D D D/F# A A/G D/F# Bm G Em Asus Asus A D5')
     p.part('slow', pads(cs, 4, (50, 57, 62, 66)), 0, 0, .7, 72, [(0, .35), (3, .9), (4, 1.1), (9, 1.15), (12, .8), (15, .4)], wide=.8)
     p.part('harp', [Note(8 + k * .19, 4, p_, '', .6 + .02 * k) for k, p_ in enumerate((50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90))], -1, -.3, .4, 74)
-    p.part('harp', picked(cs[3:], 4, '0 2 3 4 5 4 3 2', .5, 45, at=12), -2, -.3, .4, 72, [(3, 1), (12, .8), (15, .5)])
+    p.part('harp', picked(cs[2:], 4, '0 2 3 4 5 4 3 2', .5, 45, at=12), -2, -.3, .4, 72, [(3, 1), (12, .8), (15, .5)])
     M = 'A4:2 | D5:3 C#5 | A4:3 F#4 | E4:4 | r:3 A4 | D5:2 E5:2 | F#5:3 E5 | D5:2 B4:2 | E5:8 | r:4 |'
     p.part('strings', seq(M, at=12, bar=4), 2, -.15, .5, 88, [(3, 1), (9, 1.1), (12, .8)], wide=.7)
     p.part('horn', seq(M, at=12, bar=4, up=-12), 1, .3, .5, 86)
