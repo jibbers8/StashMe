@@ -47,6 +47,11 @@ public final class Music {
         wanted = MathHelper.clamp_float(level, 0, 1);
     }
 
+    /** What it makes of that itself, or was told: 0 is peace. */
+    static float danger() {
+        return boss != null ? 1 : Math.max(wanted, seen);
+    }
+
     /** hawthorn, dirge, kiln, vesper; null when it is over. */
     public static void boss(String dragon) {
         if (dragon == null && boss != null) bossGone = Client.ticks();

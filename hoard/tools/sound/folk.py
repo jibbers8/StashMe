@@ -625,8 +625,9 @@ def _(r, i):
 
 
 def bowl(r, f, s, long=1.6):
-    """Gilded: a man all one bell. Struck soft, it hums, and the hum beats."""
-    return ring(s, np.array([1, 2.71, 5.1, 8.1]) * f, np.array([1, .6, .35, .2]) * long, [1, .45, .2, .08], r, .0025, .0022)
+    """Gilded: a man of soft gold, who hums as the rim of a cup does under a wet finger. It swells, and it beats; nothing strikes it."""
+    x = ring(s, np.array([1, 2, 3.01, 4.02]) * f, np.array([1, .5, .3, .2]) * long, [1, .3, .12, .05], r, .0025, .0022)
+    return x * np.minimum(1, t(s) / .07) ** 1.5
 
 
 @foe('gilded', 'alert', 3)
@@ -736,3 +737,55 @@ def _(r, i):
 def _(r, i):
     """Grit in it."""
     return hall(syllable(r, i, 165, .72, rough=.75, sub=.4, press=.45, flutter=.4, tear=.25), -20, **ROOMLET)
+
+
+# ---------------------------------------------------------------- the animals of the place, near to
+
+def beast(name, takes, level):
+    def put(f):
+        sound('life.' + name, takes, level, 'world', 'ambient', note=f.__doc__)(lambda r, i: hall(f(r, i), -19, **OUT))
+        return f
+    return put
+
+
+@beast('bleat', 3, -23)
+def _(r, i):
+    """A sheep, chewing. The voice shakes nine times a second because the chest does."""
+    s = r.uniform(.5, .75)
+    f = r.uniform(205, 250)
+    v = say(r, s, [(0, f * .96), (.12, f * 1.04), (.8, f), (1, f * .84)], [(0, 'n'), (.12, 'e'), (.6, 'a'), (1, 'e')], [(0, 0), (.1, .9), (.7, .8), (1, 0)], size=.85, rough=.2, breath=.18, press=.45, push=2.)
+    return v * (.62 + .38 * np.sin(2 * np.pi * np.cumsum(r.uniform(8.5, 10) * (1 + .1 * wander(r, s, 3, -1, 1))) / SR))
+
+
+@beast('caw', 3, -22)
+def _(r, i):
+    """A crow with a point to make: two or three, evenly, the last one longest."""
+    k = (2, 3, 1)[i]
+    f = r.uniform(430, 500)
+    return mix(*[(say(r, .3 + .1 * (j == k - 1), [(0, f * .82), (.2, f * 1.1), (1, f * .78)], [(0, 'O'), (.25, 'a'), (1, 'A')], [(0, 0), (.08, 1), (.75, .75), (1, 0)], size=.56, rough=.8, sub=.45, breath=.35, press=.5, flutter=.3, push=2.6, tear=.4), 0, .46 * j) for j in range(k)])
+
+
+@beast('cluck', 3, -24)
+def _(r, i):
+    """A hen who had been thinking about something else: buk, buk, buk-AWK."""
+    y, at = [], 0.
+    for j in range((3, 2, 4)[i]):
+        f = r.uniform(430, 520)
+        y.append((say(r, .07, [(0, f * 1.2), (1, f * .8)], [(0, 'u'), (1, 'O')], [(0, 0), (.15, 1), (1, 0)], size=.42, rough=.3, breath=.2, press=.4, push=2.), -5, at))
+        at += r.uniform(.12, .19)
+    y.append((say(r, .3, [(0, 520), (.25, 940), (.6, 880), (1, 600)], [(0, 'O'), (.3, 'a'), (1, 'A')], [(0, 0), (.2, 1), (.6, .8), (1, 0)], size=.42, rough=.6, breath=.25, press=.45, flutter=.3, push=2.6, tear=.3), 0, at))
+    return mix(*y)
+
+
+@beast('mew', 3, -27)
+def _(r, i):
+    """A cat, once, to nobody in particular."""
+    s = (.42, .3, .55)[i]
+    f = r.uniform(520, 640)
+    return say(r, s, [(0, f * .9), (.3, f * 1.22), (1, f * .8)], [(0, 'n'), (.12, 'i'), (.45, 'a'), (1, 'u')], [(0, 0), (.15, .7), (.45, 1), (1, 0)], size=.46, rough=.04, breath=.14, press=.55, push=1.3)
+
+
+@beast('splash', 3, -25)
+def _(r, i):
+    """A fish the length of a hand, out and in again."""
+    return mix((bubble(r, r.uniform(420, 620), .05, .6), 0, .02), (band(white(r, .09), 1400, 8000, 1) * decay(.09, .07, .003), -4), (grains(r, .3, lambda u: 50 * (1 - u), lambda: bubble(r, r.uniform(900, 2600), .02, .5) * r.uniform(.1, 1)), -3, .05))
