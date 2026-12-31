@@ -357,6 +357,7 @@ public final class Hand implements Eyes.Prop {
     private void swung(double[] a, double[] b, double thick) {
         List<Play> all = new ArrayList<Play>(Asides.here());
         if (now != null) all.add(now);
+        for (Play o : all) o.swept(a, b);
         for (Play o : all) for (Body w : new ArrayList<Body>(o.cast)) {
             if (w.mercy > 0 || w.hidden) continue;
             double g = Math.max(.35, w.role.size().width / 2) + thick;

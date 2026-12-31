@@ -56,6 +56,10 @@ abstract class Play {
     void struck(Body b) {
     }
 
+    /** Our blade has gone from here to there, whatever was in between. */
+    void swept(double[] a, double[] b) {
+    }
+
     /** Things that are not anybody. */
     void show(Stage s, float dt) {
     }
