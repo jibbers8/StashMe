@@ -16,7 +16,7 @@ import static com.hoard.engine.model.Paint.*;
  */
 public final class Sleeves {
     private static final Map<String, Model> MADE = new HashMap<String, Model>();
-    private static final int[] SKIN = ramp(0xC98F68, .8), GLOVE = ramp(0x6B4A33), QUILT = ramp(0x7D6A4C), WOOL = ramp(0x7A2F2A), STEEL = ramp(0x8E97A3, 1.15), IRON = ramp(0x565D68),
+    private static final int[] SKIN = ramp(0xC98F68, .8), GLOVE = ramp(0x6B4A33), QUILT = ramp(0x7D6A4C), WOOL = ramp(0x7A2F2A), STEEL = ramp(0x949594, 1.15), IRON = ramp(0x5A5B5E),
             LEAF = ramp(0x8A4A22), BARK = ramp(0x4A3626), VELVET = ramp(0x3C3A66), LINEN = ramp(0xB8A98A), WAX = ramp(0xE8D9A8, .7), WEED = ramp(0x3F5148), TEAL = ramp(0x48636B), SLAG = ramp(0x3A3436),
             BRASS = ramp(0xB98A3A, 1.1);
 

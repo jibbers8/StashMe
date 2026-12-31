@@ -614,6 +614,7 @@ public final class Fight {
     private void hold(Stage s, EntityPlayerSP p, float dt) {
         Weapon w = weapon();
         draw += dt * pace();
+        if (w.family.melee() && draw > TAP) Feel.wide = Math.min(Feel.wide, -4 * drawn());
         if (!w.family.melee() && w.family == Family.STAFF) {
             if (w.is("chandelier")) {
                 if ((nextWaits -= dt * pace()) <= 0 && waiting < 7) {
@@ -917,7 +918,7 @@ public final class Fight {
         put(tag, "w", wx, wy, wz);
         Wire.toServer("blow", tag);
 
-        if (!beam || Fx.R.nextInt(3) == 0) e.feel(wx, wz, Math.min(1, weight), hold);
+        if (!beam || Fx.R.nextInt(3) == 0) e.feel(q.part, wx, wz, Math.min(1, weight), hold);
         if (hold > 0) e.hold(hold);
         String flesh = e.kind.made;
         if (beam) return;
