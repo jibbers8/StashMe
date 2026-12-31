@@ -29,7 +29,7 @@ What stage 1 has left as it was, by whose it is. Nothing here breaks when two pl
 - `Combat.strike(EntityPlayerMP, ..)`: a charm or skill that slows or stops foes does so for everybody near; to be tried with two.
 
 **brain** (foe)
-- Rule 6: health and poise are for one (`EntityFoe.become`); `Band` lets as many dare as for one, and they may all go at one of us.
+- Rule 6 is in (`rpg.Crowd`), but has not been fought through with two.
 - `Camps`, `Lairs`, `Wyrm`: who is dead is written into the page of everybody there, and copied from there to whoever comes in later (`Story.late`), not kept once for the world. `lastGasp` looks at one of us only.
 - `Vesper.us` is one player, and the fight looks for that one's dragon.
 
@@ -41,7 +41,7 @@ What stage 1 has left as it was, by whose it is. Nothing here breaks when two pl
 - `Hardness` is the host's; the board still lets a guest choose, and it does nothing there. It ought to say so.
 
 **roam**
-- What wanders the roads is put there for each client that asks, so two together meet more than one would.
+- What happens by the road is the same for all who are near (`Passing.together`), but it has not been seen with two. Foes roused by it are put there by each client that asks (`Roads` "rouse"), so there may be twice as many.
 - `client/roam`: what hands do in the world (levers, doors, picking up) is seen only by whoever does it.
 
 **light** (Eyes and renderer)
