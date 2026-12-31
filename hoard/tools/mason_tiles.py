@@ -543,7 +543,7 @@ for _ in range(15):
     x, y, l, v, h = t.r.randrange(16), t.r.randrange(16), t.r.randint(4, 8), t.r.choice([3, 4, 5]), t.r.random() < .5
     for i in range(l): t.put(x + (i if h else 0), y + (0 if h else i), v); t.put(x + (i if h else 1), y + (1 if h else i), v - 2)
 t.save()
-t = Tile('blossom', '8a4a68 b86e8c d892a8 efb6c2 fbd8d8 fff2ea', 2)
+t = Tile('blossom', 'a8586c c97e8e e2a0a6 f3bfbd fcdcd4 fff3ea', 2)
 for _ in range(24):
     x, y, v = t.r.randrange(16), t.r.randrange(16), t.r.choice([3, 3, 4, 4, 5])
     for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)): t.put(x + i, y + j, v if i + j < 2 else v - 1)

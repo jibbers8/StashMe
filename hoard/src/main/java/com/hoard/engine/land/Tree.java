@@ -259,7 +259,7 @@ final class Tree {
         }
     }
 
-    private static final Habit OAK = new Habit(.42, .15, .62, .82, 1.12), BEECH = new Habit(.2, .1, .6, .74, 1.1), APPLE = new Habit(.55, .1, .6, .85, .9);
+    private static final Habit OAK = new Habit(.42, .05, .7, .86, 1.12), BEECH = new Habit(.2, .1, .6, .74, 1.1), APPLE = new Habit(.55, .1, .6, .85, .9);
 
     private void branch(double x, double y, double z, double dx, double dy, double dz, double length, double thick, Habit h, int depth) {
         double gone = 0, step = 1.5, side = r.nextBoolean() ? 1 : -1, since = 0;
@@ -334,12 +334,13 @@ final class Tree {
             px = nx;
             pz = nz;
         }
-        int limbs = 4 + (int) (age * 2.6) + r.nextInt(2);
-        double turn = rand(0, 6.28);
+        // Limbs from nearly level to nearly upright, each as long as it takes to reach the outside of a dome, so that the crown is round from every side
+        int limbs = 6 + (int) (age * 3) + r.nextInt(2);
+        double turn = rand(0, 6.28), tall = high - fork, wide = reach * rand(.95, 1.15), deep = tall * .62, mid = tall * .4;
         for (int k = 0; k < limbs; k++) {
-            double a = turn + (k + rand(-.28, .28)) * 6.2832 / limbs, up = k == 0 ? rand(.86, .96) : k == 1 ? rand(.7, .85) : rand(.2, .68), o = Math.sqrt(1 - up * up);
-            double from = fork * rand(.82, 1.02), l = k == 0 ? high - fork : reach * rand(.75, 1.15) + (high - fork) * up * .4;
-            branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, l, thick * rand(.5, .66), OAK, age > .35 ? 2 : 1);
+            double a = turn + k * 2.4 + rand(-.3, .3), up = Math.min(.97, .16 + .84 * (k + rand(.1, .7)) / limbs), o = Math.sqrt(1 - up * up);
+            double A = o * o / (wide * wide) + up * up / (deep * deep), B = -up * mid / (deep * deep), C = mid * mid / (deep * deep) - 1, l = (-B + Math.sqrt(B * B - A * C)) / A * rand(.8, 1);
+            branch(px, fork * rand(.82, 1.02) + tall * .12 * k / limbs, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), thick * rand(.42, .6), OAK, age > .35 ? 2 : 1);
         }
         if (age > .5) for (int k = r.nextInt(3); k > 0; k--) dead(px, fork * rand(.6, .95), pz, rand(0, 6.28), rand(4, 7), .5);
         return end();
@@ -618,7 +619,7 @@ final class Tree {
             if (Noise.at(ox + a, 413, oz + c) < (Noise.far(a, c) > 3 ? .5 : .1)) set(a, 0, c, Vox.GLOWCAP.cell());
         }
         dead(6, 17, 2, .5, 11, 1.1);
-        dead(-6, 15, -1, 3.4, 9, .9);
+        dead(-3.6, 16, -1.5, 3.4, 11, .9);
         return end();
     }
 

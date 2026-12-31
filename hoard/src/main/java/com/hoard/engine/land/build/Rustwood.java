@@ -71,7 +71,8 @@ final class Rustwood extends Home {
     }
 
     void mill() {
-        Home p = at(780, 690, 0);
+        // a road goes by to the south, and the camp is there because of the road
+        Home p = at(780, 676, 0);
         int y = p.stand(0, 0);
         p.round(0, 0, 13, y - 1, 5);
         // the stump of a windmill, and its sails where they fell
@@ -97,14 +98,16 @@ final class Rustwood extends Home {
         }
         for (int s = 0; s < 4; s++) for (int k = 1; k < 8; k++) {
             int u = 6 + (s == 0 ? k : s == 2 ? -k : 0), w = 6 + (s == 1 ? k : s == 3 ? -k : 0);
-            if (p.solid(u, y, w) || dist(u, w) > 13) continue;
+            if (p.solid(u, y, w) || dist(u, w) > 13 || w > 9) continue;
             p.set(u, y, w, Vox.TIMBER_LIE, s % 2 == 0 ? Form.BEAM_X : Form.BEAM_Z);
             if (k > 2 && s != 3) p.add(u + (s % 2), y, w + 1 - s % 2, Vox.PLANK_OLD, Form.LAYER1);
         }
-        p.hides(-8, y, 5, 1);
-        p.hides(-3, y, 9, 3);
+        p.hides(-8, y, 7, 1);
+        p.hides(-7, y, 0, 3);
         p.bonfire(-2, y, 4);
         p.stores(5, y, -4, 7, -1, .6);
+        p.instead("camp rustwood 3");
+        p.spot("camp rustwood 3", 1, y, 7, S);
         p.spot("chest 12", -1, y + 6, -7, S);
         p.pole(5, y, 3);
         p.lampPost(-6, y, 2, E);
@@ -167,6 +170,14 @@ final class Rustwood extends Home {
             int u = (int) (Math.cos(a) * r), w = (int) (Math.sin(a) * r), y = p.stand(u, w);
             if (i % 3 == 0) p.ribs(u, y, w, i);
             else p.heap(u, y, w, 2.2 + p.luck(i, 2, 1) * 2, Vox.BLOSSOM);
+        }
+        // petals have blown about, thickest where he lies; and he is not a tidy eater
+        for (int i = 0; i < 900; i++) {
+            double a = p.luck(i, 5, 1) * Math.PI * 2, r = 4 + p.luck(i, 6, 1) * 32;
+            int u = (int) (Math.cos(a) * r), w = (int) (Math.sin(a) * r), y = p.stand(u, w);
+            if (!p.empty(u, y, w) || !p.solid(u, y - 1, w)) continue;
+            if (Noise.value(u / 5.0, w / 5.0, 88) > .52) p.set(u, y, w, Vox.BLOSSOM, Form.LAYER1);
+            else if (i % 18 == 0) p.set(u, y, w, i % 36 == 0 ? Vox.SKULL : Vox.BONES, i % 36 == 0 ? Form.POT : Form.LAYER1);
         }
     }
 }

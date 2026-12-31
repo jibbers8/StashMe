@@ -234,6 +234,13 @@ def thump(f0, f1, sec, drop=.03, hard=1.6, skin=.4):
     return fade(y * (1 - skin * .3) + skin * felt(y, 140, 900, 5) if skin else y, 0, sec * .2)
 
 
+def struck(x, much=7., sec=.045, at=0.):
+    """Lets the blow stand clear of its own body: what comes after the first moment steps back by so many dB. A big sound that is all body is a wall, not a hit."""
+    k = np.maximum(0, np.arange(len(x)) / SR - at)
+    g = db(-much) + (1 - db(-much)) * np.exp(-(k / sec) ** 1.3)
+    return x * (g[:, None] if x.ndim == 2 else g)
+
+
 def felt(x, lo=130, hi=1100, much=9):
     """The overtones a low blow would have on something small: a laptop has no 40 Hz, but the ear puts it back if it is given 120, 160, 200."""
     y = x / (np.abs(x).max() + 1e-9)
