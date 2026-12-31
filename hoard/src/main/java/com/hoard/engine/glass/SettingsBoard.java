@@ -66,7 +66,7 @@ public class SettingsBoard extends Board {
     protected void draw() {
         int pw = Math.min(w - 16, 330), ph = Math.min(h - 16, 218), x = (w - pw) / 2, y = (h - ph) / 2;
         left = x;
-        float in = 1 - (float) Math.pow(1 - Math.min(1, time * 5), 3);
+        float in = in();
         boolean look = on != null && on.startsWith("look/") && group < groups.size();
         looked = look ? looked + step : 0;
         peek += ((looked > .3f ? 1 : 0) - peek) * Math.min(1, step * 9);

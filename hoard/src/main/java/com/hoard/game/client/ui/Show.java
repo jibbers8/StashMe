@@ -32,6 +32,17 @@ public class Show extends GuiScreen implements Board.Host {
         return s instanceof Show ? ((Show) s).board : null;
     }
 
+    private float was = -1;
+
+    /** With friends in the country it does not wait for us: whoever is struck while reading has the page out of the way at once. */
+    @Override
+    public void updateScreen() {
+        if (mc.thePlayer == null || board instanceof com.hoard.rpg.glass.NameBoard) return;
+        float now = mc.thePlayer.getHealth();
+        if (was >= 0 && now < was - .4f && !mc.isGamePaused()) close();
+        was = now;
+    }
+
     private float x() {
         return Mouse.getX() * (float) width / mc.displayWidth;
     }
@@ -45,9 +56,28 @@ public class Show extends GuiScreen implements Board.Host {
         Keyboard.enableRepeatEvents(true);
     }
 
+    /** The page before this one, on its way out, and when it was last drawn. */
+    private static Board parting;
+    private static long drawn;
+
+    /** What has just been closed goes on being seen for a moment: over the game, which is the player's again already, or under the page that has come instead. */
+    static void parting(Window w, float step) {
+        if (parting == null) return;
+        long t = System.nanoTime();
+        // Forgotten somewhere, where nobody drew it: then it has been gone for a long time.
+        boolean late = t - drawn > 3e9;
+        drawn = t;
+        if (!late) parting.frame(w, -1, -1, step);
+        if (late || parting.gone()) parting = null;
+    }
+
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        if (board.bow()) {
+            parting = board;
+            drawn = System.nanoTime();
+        }
     }
 
     @Override
@@ -62,6 +92,7 @@ public class Show extends GuiScreen implements Board.Host {
         }
         Window w = Window.GLASS.begin();
         try {
+            parting(w, Glass.steady(step));
             board.frame(w, x(), y(), Glass.steady(step));
             if (board instanceof com.hoard.engine.glass.TitleBoard) Glass.aside(w, step);
         } finally {
