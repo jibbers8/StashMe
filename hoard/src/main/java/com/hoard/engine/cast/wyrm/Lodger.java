@@ -33,7 +33,7 @@ public final class Lodger implements Role {
 
     // ---- colours
 
-    private static final int[] SHELL = ramp(0x2A0F14, 0x54201C, 0x883421, 0xB5502B, 0xD97C3F, 0xF2B46C), PALE = ramp(0x4A3A34, 0x7D6450, 0xAE9270, 0xD6C096, 0xF1E6C2),
+    private static final int[] SHELL = ramp(0x1E0C12, 0x40181C, 0x6A2822, 0x96402A, 0xBE6338, 0xDF9C60), PALE = ramp(0x4A3A34, 0x7D6450, 0xAE9270, 0xD6C096, 0xF1E6C2),
             STONE = ramp(0x2B2830, 0x46424C, 0x696367, 0x7A736F, 0x8C8478, 0xA8A08F), MOSS = ramp(0x28331F, 0x384726, 0x4B5D2E, 0x617439, 0x7B8C47, 0x99A45C),
             GRASS = ramp(0x3C3422, 0x554A29, 0x726133, 0x8F783D, 0xAB904B, 0xC4A962), SOIL = ramp(0x241712, 0x35231F, 0x4A3027, 0x5E3F2E, 0x71503A),
             WOOD = ramp(0x211915, 0x362820, 0x4E3A2C, 0x69503A, 0x86694B, 0xA48660), CREAM = ramp(0x4F463D, 0x746957, 0x9A8D73, 0xBDB092, 0xD8CDAD, 0xEFE7CB),
@@ -157,13 +157,20 @@ public final class Lodger implements Role {
     private static Paint shell(int seed, int length) {
         return small((f, x, y, z, u, v, w, h) -> {
             int a = flat(f) ? x : f == Paint.NORTH || f == Paint.SOUTH ? x : z, b = flat(f) ? z : y;
-            int light = f == Paint.NORTH || f == Paint.UP ? 4 : f == Paint.SOUTH || f == Paint.DOWN ? 1 : 3;
+            int light = f == Paint.NORTH || f == Paint.UP ? 3 : f == Paint.SOUTH || f == Paint.DOWN ? 1 : 2;
             if (!flat(f) && length > 0 && (v < 2 || v > h - 3)) return of(PALE, light - (v == 0 || v == h - 1 ? 2 : 0));
             if (light < 2) return of(PALE, 1 + (wrap(b, 6) == 0 ? -1 : pick(a / 3, b / 5, seed) % 2));
-            int cu = Math.floorDiv(a, 6), cv = Math.floorDiv(b + (cu & 1) * 3, 6), p = wrap(a, 6), q = wrap(b + (cu & 1) * 3, 6);
-            if (pick(cu, cv, seed) % 3 == 0 && p > 0 && p < 4 && q > 1 && q < 5 && !((p == 1 || p == 3) && (q == 2 || q == 4) && pick(cu, cv, seed + 1) % 2 == 0)) return of(PALE, light - (q == 2 ? 1 : 0));
-            boolean edge = u == 0 || u == w - 1 || v == h - 1;
-            return of(SHELL, light - (edge ? 2 : 0) + (v == 1 && !edge ? 1 : 0) - (pick(a, b, seed + 3) % 7 == 0 ? 1 : 0));
+            // It grew a ring at a time, thicker and paler in the good years; between the rings it is pitted, and here and there spotted.
+            int year = Math.floorDiv(b + pick(a / 5, 1, seed) % 2, 9), q = wrap(b + pick(a / 5, 1, seed) % 2, 9), good = pick(year, seed, 171) % 4;
+            boolean edge = u == 0 || u == w - 1;
+            if (q == 0) return of(SHELL, 0);
+            if (q == 8) return of(SHELL, light + (edge ? 0 : 2));
+            int cu = Math.floorDiv(a, 5), p = wrap(a, 5);
+            if (good < 2 && !edge && pick(cu, year, seed + 5) % 3 == 0 && p > 0 && p < 4 && q > 2 && q < 6 && (p == 2 || q == 4)) return of(PALE, p == 2 && q == 4 ? light + 1 : light);
+            if (pick(a, b, seed + 3) % 13 == 0) return of(SHELL, light - 2);
+            // Green in the wet places, where the water runs down to.
+            if (q < 4 && pick(a / 2, year, seed + 7) % 7 == 0) return of(MOSS, light);
+            return of(SHELL, light - (edge ? 1 : 0) + (good == 0 ? 1 : 0) - (q < 3 ? 1 : 0) + (pick(a, b / 2, seed + 9) % 5 == 0 ? 1 : 0));
         });
     }
 
@@ -381,7 +388,7 @@ public final class Lodger implements Role {
         // The weathercock is a crab. Dace thinks it came with the place.
         back.box(-.5, 100, 14, 1, 7, 1, plain(IRON[1]));
         vane = back.bone("vane", 0, 106, 14.5);
-        vane.box(-.5, 0, -6, 1, 8, 13, picture("#o.", new int[]{0xFF2D332F, 0xFF55695E, 0xFF89A08A}, "##.......##..", "#.#.....#.#..", ".##.o.o.##...", "..#.#.#.#....", "...#####.....", "..#######....", ".#.#####.#...", "#.#.#.#.#.#.."));
+        vane.box(-.5, 0, -6, 1, 8, 13, picture("#o", new int[]{0xFF2D332F, 0xFF89A08A}, "##.......##..", "#.#.....#.#..", ".##.o.o.##...", "..#.#.#.#....", "...#####.....", "..#######....", ".#.#####.#...", "#.#.#.#.#.#.."));
         lamp(-19, 23, -44);
     }
 
@@ -469,7 +476,8 @@ public final class Lodger implements Role {
         arm[i].box(-t / 2.0, -ARM, -t / 2.0, t, (int) ARM + 2, t, shell(120 + i, 1));
         fore[i] = crab.side(s, "fore", 13, -4, -26);
         t = big ? 11 : 7;
-        fore[i].box(-t / 2.0, -FORE, -t / 2.0, t, (int) FORE + 3, t, shell(122 + i, 1)).box(-2, -10, -t / 2.0 - 2, 4, 4, 4, 0, 45, 0, plain(PALE[3]));
+        fore[i].box(-t / 2.0, -FORE, -t / 2.0, t, (int) FORE + 3, t, shell(122 + i, 1));
+        for (int j = 0; j < (big ? 3 : 2); j++) spike(fore[i], j % 2 * 4 - 2, -4 - j * 4.5, -t / 2.0, big ? 3 : 2);
         palm[i] = crab.side(s, "palm", 13, -4, -40);
         if (big) {
             palm[i].box(-6, -8, -22, 13, 16, 24, CLAW).box(-5, -9, -19, 11, 18, 17, CLAW).box(-4, -8, -34, 9, 7, 13, CLAW).box(-3, -6, -40, 6, 4, 7, CLAW);
@@ -489,13 +497,20 @@ public final class Lodger implements Role {
         }
     }
 
+    /** A thorn on its shell, pointing out of the front of a bone and down it: thick, then thin, then sharp. */
+    private static void spike(Model.Bone b, double x, double y, double z, int thick) {
+        double[] way = v(0, -.4, -1), at = stick(b, v(x, y, z + 1), way, 3, thick, plain(SHELL[4]));
+        at = stick(b, at, way, 2, thick - 1, plain(PALE[3]));
+        if (thick > 2) stick(b, at, way, 2, 1, plain(PALE[4]));
+    }
+
     private void leg(int i) {
         int row = i % 3, s = i < 3 ? -1 : 1;
         // Hung from the frame, but each is put where it has to be: only its shape is given here, running down from its joint with its top to the front.
         thigh[i] = frame.side(s, "thigh" + row, HIP_X, HIP_Y, HIP_Z[row]);
         int l = (int) THIGH;
         thigh[i].box(-5, -l, -4, 10, l, 9, shell(130 + i, 1)).box(-4, -l + 3, -6, 8, l - 8, 3, shell(136 + i, 0)).box(-4, -l - 3, -4, 8, 6, 8, plain(PALE[1]));
-        for (int k = 0; k < 4; k++) thigh[i].box(-1.5, -l + 5 + k * 7, -8.4, 3, 3, 4, 28, 0, 0, plain(PALE[3 + k % 2]));
+        for (int k = 0; k < 4; k++) spike(thigh[i], (k % 2) * 3 - 1.5, -l + 6 + k * 7, -6, 3);
         barnacle(thigh[i], 3, -l + 13 + row * 3, -6, 4);
         barnacle(thigh[i], -3, -l + 20 - row * 2, -5.6, 5);
         Litter.fungus(thigh[i], Paint.NORTH, 1, -12, -6.4, 4);
@@ -506,7 +521,7 @@ public final class Lodger implements Role {
         shin[i] = frame.side(s, "shin" + row, HIP_X + 38, HIP_Y, HIP_Z[row]);
         l = (int) SHIN;
         shin[i].box(-4, -l, -4, 8, l + 2, 8, shell(150 + i, 1)).box(-3, -l + 3, -5.4, 6, l - 5, 2, shell(156 + i, 0)).box(-3, -l - 2, -3, 6, 4, 6, plain(PALE[1]));
-        for (int k = 0; k < 3; k++) shin[i].box(-1, -l + 5 + k * 7, -7, 2, 3, 3, 30, 0, 0, plain(PALE[4]));
+        for (int k = 0; k < 3; k++) spike(shin[i], 1 - (k % 2) * 2, -l + 6 + k * 7, -5, 2);
         barnacle(shin[i], 3.4, -9 - row * 2, -2, 4);
         Paint fringe = small((f, x, y, z, u, v, w, h) -> flat(f) || (along(f, x, z) & 1) == 0 || v > h - 1 - pick(along(f, x, z), i, 149) % 6 ? 0 : of(PALE, 1 + v / 4 % 2));
         shin[i].box(-4.6, -l, -4, 1, 9, 8, fringe).box(3.6, -l, -4, 1, 9, 8, fringe);
@@ -547,7 +562,7 @@ public final class Lodger implements Role {
 
     /** What one of them remembers. Lengths in pixels, in the space of the model. */
     private static final class Own {
-        float time, walked, fold, gait, spin = .4f, turn, dip, dipping, pitch, pitching, roll, rolling, high, slope, lean, wake;
+        float time, walked, fold, gait, spin = .4f, turn, dip, dipping, pitch, pitching, roll, rolling, high, slope, lean, still;
         boolean fresh = true;
         final float[] x = new float[LEGS], y = new float[LEGS], z = new float[LEGS], fromX = new float[LEGS], fromY = new float[LEGS], fromZ = new float[LEGS], step = new float[LEGS], quick = new float[LEGS], phase = new float[LEGS];
         final float[] m = new float[16], a = new float[3], b = new float[3], c = new float[3];
@@ -590,9 +605,9 @@ public final class Lodger implements Role {
         k.time = m.time;
         if (k.fresh) k.turn = m.seed * .7f;
         p.clear();
-        // Down with it: the body first, then the legs into the ground, itself into its house, and the door shut.
-        float down = when(s, .1f, .5f), hidden = when(s, .42f, .72f), shut = when(s, .62f, .92f);
-        if (!k.fresh && k.fold < .5f && s >= .5f) {
+        // Itself into its house, down with the house, the legs into the ground, and the door shut.
+        float hidden = when(s, .06f, .4f), down = when(s, .2f, .56f), shut = when(s, .64f, .95f);
+        if (!k.fresh && k.fold < .54f && s >= .54f) {
             tell(m, "settle", 0, 0, 0, 2.5f);
             k.dipping -= 26;
         }
@@ -600,12 +615,12 @@ public final class Lodger implements Role {
         float listen = m.act == LISTEN ? when(m.actTime, 0, .6f) * (1 - when(m.actTime, 3.3f, 4)) : m.was == LISTEN ? m.wasLeft * .2f : 0, peep = m.act == PEEP ? when(m.actTime, .2f, 1.1f) * (1 - when(m.actTime, 2, 2.6f)) : 0;
         walk(k, m, dt, s, listen);
         // Everything heavy comes to rest a little after it should.
-        k.dip = spring(k.dip, k.dipping, dt, 30, 4.4f);
-        k.dipping = still;
-        k.pitch = spring(k.pitch, k.pitching, dt, 16, 2.6f);
-        k.pitching = still;
-        k.roll = spring(k.roll, k.rolling, dt, 16, 2.6f);
-        k.rolling = still;
+        k.dip = spring(k, k.dip, k.dipping, dt, 30, 4.4f);
+        k.dipping = k.still;
+        k.pitch = spring(k, k.pitch, k.pitching, dt, 16, 2.6f);
+        k.pitching = k.still;
+        k.roll = spring(k, k.roll, k.rolling, dt, 16, 2.6f);
+        k.rolling = k.still;
         float breath = (float) Math.sin(m.time * .9f) * (1 - s), up = HIGH * (1 - down);
         int f = frame.index * 9, b = back.index * 9, c = crab.index * 9;
         p.set[f + 4] = up + k.high * (1 - down) + k.dip * (.25f + .75f * (1 - down)) + breath * .5f;
@@ -614,7 +629,7 @@ public final class Lodger implements Role {
         // The house rocks on its back, a little more than it and a little later.
         p.set[b] = k.pitch * .8f;
         p.set[b + 2] = k.roll * .8f;
-        p.set[c + 5] = hidden * 25 - peep * 3;
+        p.set[c + 5] = hidden * 25 - peep * 9;
         p.set[c + 4] = breath * .5f - hidden * 1.5f;
         // Wind: always from the same side, never quite the same.
         float gust = .75f + .35f * (float) Math.sin(m.time * .31f + 1) + .2f * (float) Math.sin(m.time * .83f);
@@ -635,16 +650,13 @@ public final class Lodger implements Role {
         k.fresh = false;
     }
 
-    /** The speed that goes with what {@link #spring} has just returned: two answers, and no garbage. Only ever read on the next line, by whoever holds this. */
-    private float still;
-
-    /** One step of something heavy on something soft that wants to go back to nothing. */
-    private float spring(float at, float speed, float dt, float stiff, float drag) {
+    /** One step of something heavy on something soft that wants to go back to nothing. Leaves its speed in {@link Own#still}. */
+    private static float spring(Own k, float at, float speed, float dt, float stiff, float drag) {
         for (int i = 0; i < 4; i++) {
             speed += (-at * stiff - speed * drag) * dt / 4;
             at += speed * dt / 4;
         }
-        still = speed;
+        k.still = speed;
         return at;
     }
 
@@ -697,8 +709,10 @@ public final class Lodger implements Role {
                 float tx = hx + vx * far * walkShare, tz = hz + vz * far * walkShare, cs = (float) Math.cos(-spin), sn = (float) Math.sin(-spin), rx = tx * cs + tz * sn, rz = tz * cs - tx * sn, ry = under(m, rx, rz);
                 // Up, over, feel for the ground, and then the weight.
                 float over = when(u, .12f, .78f), lift = u < .45f ? when(u, 0, .45f) : 1 - .8f * when(u, .45f, .78f) - .2f * when(u, .84f, 1);
-                k.x[i] = k.fromX[i] + (rx - k.fromX[i]) * over;
-                k.z[i] = k.fromZ[i] + (rz - k.fromZ[i]) * over;
+                if (u < .78f) {
+                    k.x[i] = k.fromX[i] + (rx - k.fromX[i]) * over;
+                    k.z[i] = k.fromZ[i] + (rz - k.fromZ[i]) * over;
+                } else ry = under(m, k.x[i], k.z[i]);
                 k.y[i] = k.fromY[i] + (ry - k.fromY[i]) * over + lift * 15;
                 if (k.step[i] >= 1) {
                     k.step[i] = -1;
@@ -733,7 +747,7 @@ public final class Lodger implements Role {
             p.set[a] = -.18f + .16f * dart * lazy + listen * .16f + (1 - out) * 1.5f - (float) Math.toRadians(m.lookPitch) * -.2f;
             p.set[a + 1] = -yaw * .5f;
             p.set[a + 2] = -w * (.22f + .12f * own * lazy) * (1 - .7f * listen);
-            p.set[a + 4] = -5 * (1 - out) + listen * 2 - blink * 2.5f * lazy;
+            p.set[a + 4] = -5 * (1 - out) + listen * 2 + (i == 0 ? peep * 4 : 0) - blink * 2.5f * lazy;
             p.set[b] = .1f + .22f * own * lazy - listen * .1f;
             p.set[b + 1] = -yaw * .5f;
             p.set[b + 2] = -w * .1f + .15f * dart * lazy;
@@ -773,20 +787,28 @@ public final class Lodger implements Role {
         for (int i = 0; i < 2; i++) {
             boolean big = i == 1;
             int w = big ? 1 : -1;
-            M4.point(body, 13 * w, -4, -10, k.a);
+            // From where the big one hangs when it is indoors it can reach round and pull the door to.
+            M4.point(body, big ? 13 - 6 * hidden : -13, big ? -4 + 13 * hidden : -4, big ? -10 + 9 * peep : -10, k.a);
             // Held in front of it, where it can be thought about.
             float x = big ? 25 : -21, y = big ? -14 + slow * 1.2f + go * 1.3f : -16 - slow * 1.5f + go * 1.6f + listen * 9, z = big ? -62 : -60 - listen * 3, nx = big ? -.62f : .55f, ny = big ? -.22f : -.42f + listen * .5f, nz = -.75f;
             // Shut, the big one lies across the hole with its weathered side out, and the small one is indoors.
             float sx = big ? 10 : -9, sy = big ? 10 : -12, sz = big ? -29.5f : -18, u = big ? shut : hidden, arc = (float) Math.sin(u * Math.PI);
-            x += (sx - x) * u + (big ? peep * 7 : 0);
-            y += (sy - y) * u + arc * (big ? 7 : 0);
-            z += (sz - z) * u - arc * (big ? 6 : 0) - (big ? peep * 2 : 0);
+            x += (sx - x) * u;
+            // To look out it lets the door down a hand's breadth.
+            y += (sy - y) * u - (big ? peep * 8 : 0) + arc * (big ? 7 : 0);
+            z += (sz - z) * u - arc * (big ? 6 : 0) - (big ? peep * 1.5f : 0);
             nx += ((big ? -1 : .6f) - nx) * u;
-            ny += ((big ? -.02f - peep * .12f : -.3f) - ny) * u;
+            ny += ((big ? -.02f - peep * .06f : -.3f) - ny) * u;
             nz += ((big ? 0 : -.7f) - nz) * u;
             M4.point(house, x, y, z, k.b);
+            // Never into the ground, unless it is indoors.
+            float room = (under(m, k.b[0], k.b[2]) + (big ? 9.5f : 6) - k.b[1]) * (1 - (big ? u : hidden));
+            if (room > 0) {
+                k.b[1] += room;
+                ny *= Math.max(0, 1 - room / 8);
+            }
             float ux = house[4], uy = house[5], uz = house[6], qx = house[0] * nx + house[4] * ny + house[8] * nz, qy = house[1] * nx + house[5] * ny + house[9] * nz, qz = house[2] * nx + house[6] * ny + house[10] * nz, l = (float) Math.sqrt(qx * qx + qy * qy + qz * qz);
-            bend(p, k, arm[i], fore[i], ARM, FORE, k.a, k.b, w * (.8f - 1.6f * u), .7f - .9f * u, .1f);
+            bend(p, k, arm[i], fore[i], ARM, FORE, k.a, k.b, w * (.8f - 1.6f * u), .7f - .9f * u, .1f + 1.3f * u);
             Joint.aim(p, palm[i], Joint.AHEAD, k.b[0], k.b[1], k.b[2], qx / l, qy / l, qz / l, ux, uy, uz, k.m);
             float snap = Beast.glance(t, m.seed + 50 + i, 3.7f);
             p.set[thumb[i].index * 9] = (.16f + .16f * snap * (1 - listen) + listen * .2f) * (1 - u);
@@ -798,17 +820,16 @@ public final class Lodger implements Role {
         for (int i = 0; i < LEGS; i++) {
             int row = i % 3, w = i < 3 ? -1 : 1;
             // One after another they go into the ground beside it, and it closes over them.
-            float dig = when(s, .5f + row * .05f + (w < 0 ? .06f : 0), .8f + row * .05f), in = 1 - dig * .42f;
-            float x = k.x[i] * in, z = k.z[i] + (HIP_Z[row] - k.z[i]) * dig, y = k.y[i] - dig * 34;
+            float dig = when(s, .46f + row * .05f + (w < 0 ? .06f : 0), .74f + row * .05f + (w < 0 ? .06f : 0)), in = 1 - dig * .42f;
+            float x = k.x[i] * in, z = k.z[i] + (HIP_Z[row] - k.z[i]) * dig, y = k.y[i] - dig * 44;
             // The last joint stands nearly straight, leaning in a little at the bottom when the foot is far out.
             float ox = x - w * 20, oz = z - HIP_Z[row], l = (float) Math.sqrt(ox * ox + oz * oz) + .01f, lean = .3f + .2f * dig, n = (float) Math.sqrt(1 + lean * lean);
             float tx = ox / l * lean / n, ty = -1 / n, tz = oz / l * lean / n;
-            M4.point(body, HIP_X * w, HIP_Y, HIP_Z[row], k.a);
+            M4.point(body, HIP_X * w, HIP_Y - dig * 38, HIP_Z[row], k.a);
             k.b[0] = x - tx * TIP;
             k.b[1] = y - ty * TIP;
             k.b[2] = z - tz * TIP;
-            float flat = dig * 1.5f;
-            bend(p, k, thigh[i], shin[i], THIGH, SHIN, k.a, k.b, ox / l * (.2f + flat), 1 - dig * 1.9f, oz / l * (.2f + flat));
+            bend(p, k, thigh[i], shin[i], THIGH, SHIN, k.a, k.b, ox / l * .2f, 1, oz / l * .2f);
             Joint.aim(p, tip[i], Joint.DOWN, k.b[0], k.b[1], k.b[2], tx, ty, tz, ox / l, .3f, oz / l, k.m);
         }
     }

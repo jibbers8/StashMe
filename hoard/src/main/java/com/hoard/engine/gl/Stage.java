@@ -30,6 +30,79 @@ public final class Stage {
     public float fires;
     /** How far every flame in the land is held down, 0 to 1: at 1 they lie low and blue and give next to no light. Back to 0 with every frame. */
     public float hush;
+    /** What somebody who arranges this evening may do to the light and the air of a place. */
+    public final Mood mood = new Mood();
+
+    /**
+     * A few smooth handles on the light and the air. Each is gone with every frame unless it is set again, so ease it in and out yourself:
+     * how much goes from 0 to 1 and over three or four seconds nobody will see it begin. One of each at a time. The same in both looks.
+     */
+    public static final class Mood {
+        double shaftX, shaftY, shaftZ, shadowX, shadowZ, gustX, gustZ, mistX, mistY, mistZ, windowX, windowY, windowZ;
+        double starX, starZ;
+        float night, star, shaftWide, shaft, shadowWide, shadow, gustEast, gustSouth, gust, mistWide, mistHigh, mist, window;
+
+        /** Light through a gap in the cloud onto this spot of ground, from the side the sun is on. Wide is its radius: 6 for a grave, 30 for a hill. */
+        public void shaft(double x, double y, double z, float wide, float much) {
+            shaftX = x;
+            shaftY = y;
+            shaftZ = z;
+            shaftWide = Math.max(1, wide);
+            shaft = much;
+        }
+
+        /** The shadow of a cloud on the land, 40 to 150 blocks in radius. It is for you to move, 4 to 8 blocks a second. */
+        public void shadow(double x, double z, float wide, float much) {
+            shadowX = x;
+            shadowZ = z;
+            shadowWide = Math.max(8, wide);
+            shadow = much;
+        }
+
+        /** A gust, with the middle of its front here, going towards there. It is 50 blocks across; move it 9 to 14 blocks a second. Grass and leaves go down before it and some fly with it. */
+        public void gust(double x, double z, double toX, double toZ, float much) {
+            double l = Math.max(1e-6, Math.sqrt((toX - x) * (toX - x) + (toZ - z) * (toZ - z)));
+            gustX = x;
+            gustZ = z;
+            gustEast = (float) ((toX - x) / l);
+            gustSouth = (float) ((toZ - z) / l);
+            gust = much;
+        }
+
+        /** Mist lying in a hollow: its middle, on the ground, how far it reaches and how high it lies. 1 is so thick that one cannot see across it. */
+        public void mist(double x, double y, double z, float wide, float high, float much) {
+            mistX = x;
+            mistY = y;
+            mistZ = z;
+            mistWide = Math.max(1, wide);
+            mistHigh = Math.max(.5f, high);
+            mist = much;
+        }
+
+        /** In all the water round us it is night: the stars are in it and the lamps along the shore, and it lies still. Whatever stands on the shore stands in it too. */
+        public void night(float much) {
+            night = much;
+        }
+
+        /** A star that falls slowly down the sky and is lost behind this place, however far that is. How far it has got goes from 0 to 1, in about three seconds. */
+        public void star(double x, double z, float fallen) {
+            starX = x;
+            starZ = z;
+            star = fallen;
+        }
+
+        /** One lit window: the middle of the block of glass, shutter or lattice that is to shine. */
+        public void window(double x, double y, double z, float much) {
+            windowX = x;
+            windowY = y;
+            windowZ = z;
+            window = much;
+        }
+
+        void clear() {
+            night = star = shaft = shadow = gust = mist = window = 0;
+        }
+    }
 
     // ---- the sky. All of these go from 0 to 1 and may be moved as slowly or quickly as the story wants.
 
@@ -59,8 +132,11 @@ public final class Stage {
         public float yaw, pitch, roll, scale = 1;
         /** Shines this colour this much over its own paint: for the moment after a blow. */
         public float flashRed = 1, flashGreen = 1, flashBlue = 1, flash;
-        /** 1: that colour only runs along what is turned away from us, like a light from behind, and leaves the rest as it is. */
+        /** Above 0: that colour lies in fine cracks all over it and nowhere else, and this is by how much they glow. */
         public float rim;
+        /** Where in the world it was struck and how wide a patch round that takes the colour. With no width, all of it does. */
+        public double struckX, struckY, struckZ;
+        public float struckWide;
         /** 0 is all there, 1 is gone: eaten away pixel by pixel. */
         public float gone;
 
@@ -223,6 +299,7 @@ public final class Stage {
 
     public void clear() {
         hush = 0;
+        mood.clear();
         actors.clear();
         hands.clear();
         lamps.clear();

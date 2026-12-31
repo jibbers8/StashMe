@@ -3,11 +3,18 @@
 varying vec3 vAt;
 varying vec4 vFlow, vSeen;
 uniform vec3 uEye;
-uniform float uTime;
+#include stars.glsl
+uniform float uOther; // how much it is night in it: see Renderer.other
 uniform sampler2DArray uTiles;
 uniform vec2 uLayers; // where still water begins among the tiles
 uniform vec4 uRings[12]; // where one began (from the eye), how old it is, how hard it was
 uniform float uRingCount;
+
+// The sky in it, or the one that is not there yet.
+vec3 other(vec3 c, vec3 up) {
+    if (uOther <= 0.0) return c;
+    return mix(c, stars(mix(vec3(.035, .05, .11), vec3(.006, .011, .036), smoothstep(0.0, .6, up.y)), up, uOther), uOther);
+}
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float value(vec2 p) {
@@ -38,6 +45,7 @@ float strand(float along, float down, float sheet, float high, float px) {
 }
 
 #ifdef RICH
+uniform float uOutside; // how much of the sky there is over us
 uniform sampler2D uBehind, uDeep, uMirror, uCountry;
 uniform vec4 uMirrored; // height of the mirrored water from the eye, how much of it is there, one over the picture's size
 uniform vec2 uClip, uBackRight; // near and far; which way is right, seen from above
@@ -133,6 +141,8 @@ void main() {
     }
     // Near by each pixel leans one of a few ways, so that light moves over it in patches with edges and not as a smear.
     s.xy = mix(s.xy, floor(s.xy / .03 + .5) * .03, blocky);
+    // While it shows the other evening it lies still.
+    s *= 1.0 - .93 * uOther;
     vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
 
     // What is under it: bent a little, and lost in the dark the deeper it lies.
@@ -155,7 +165,8 @@ void main() {
     vec3 up = reflect(dir, n);
     up.y = abs(up.y) + spread * .35;
     up = normalize(up);
-    vec3 in1 = heaven(up);
+    // Under a roof there is no sky to be seen in it, where there is no picture of the roof either.
+    vec3 in1 = other(heaven(up), up) * (.12 + .88 * uOutside);
     float open1 = 1.0;
     float same = uMirrored.y * (1.0 - smoothstep(.2, .7, abs(vAt.y - uMirrored.x)));
     if (same > 0.0) {
@@ -172,7 +183,8 @@ void main() {
     vec3 off = reflect(dir, n) - uSunSeen * dot(reflect(dir, n), uSunSeen);
     float r2 = dot(off.xz, off.xz) * .8 + off.y * off.y * .25, wide = .0065 + s.z * 1.5;
     float path = exp(-r2 / wide) * .0065 / wide * step(0.0, dot(reflect(dir, n), uSunSeen));
-    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0);
+    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0) * (1.0 - uOther);
+    glance = mix(glance, max(glance, .88), uOther);
     vec3 c = mix(below, in1, glance * smoothstep(-.02, .12, thick));
     c += lamps(vAt, vec3(0, 1, 0)) * .02;
 
@@ -205,6 +217,7 @@ void main() {
     vec4 t = texture2DArray(uTiles, vec3(w.xz - (length(vFlow.xy) > .05 ? vFlow.xy * uTime * .5 : vec2(0.0)), uLayers.x));
     vec3 c = t.rgb * (uSkyColour * .9 + uSunColour * .45);
     c = mix(c, heaven(vec3(dir.x, max(.05, -dir.y), dir.z)), .15 + .45 * across);
+    c = mix(c, other(c, vec3(dir.x, -dir.y, dir.z)), .85);
     // Under a fall there is foam on it.
     float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), boil = value((floor(w.xz * 16.0) + .5) / 16.0 * 2.2 + vec2(uTime * .9, -uTime * .7));
     if (troubled > .02 && boil < troubled * 1.1 - .15) c = vec3(.93, .97, 1.0) * (uSkyColour * .9 + uSunColour * .45);

@@ -224,6 +224,7 @@ final class Flights {
         o.vy += Fx.spread(.6);
         o.fall = 5;
         o.hand = 1;
+        o.colour = 0xB8A0FF;
         o.actor = thing("arrow", .55f);
         flare(o.x, o.y, o.z, 0xA898FF, .35f);
     }
@@ -393,7 +394,7 @@ final class Flights {
         }
         EntityFoe e = aim(m.reach, m.thick, to);
         System.arraycopy(to, 0, END, 0, 3);
-        ribbon(s, from, to, .13f, .9f, c);
+        ribbon(s, from, to, .19f, .95f, c);
         s.lamps.add(new Stage.Lamp(to[0], to[1], to[2], (c >> 16 & 255) / 170f, (c >> 8 & 255) / 170f, (c & 255) / 170f, 6));
         if (Fx.R.nextFloat() < dt * 70) Fx.mote("spark").at(to[0], to[1], to[2]).going(Fx.spread(4), Fx.R.nextDouble() * 3, Fx.spread(4)).size(.1, -.15).air(7, 1).colour(c).glow(2.2, 1).life(.3);
         if (Fx.R.nextFloat() < dt * 30) {
@@ -409,7 +410,7 @@ final class Flights {
                 EntityFoe n = next(hit.get(hit.size() - 1), hit, 6.5);
                 if (n == null) break;
                 double[] a = i == 0 ? to : links.get(links.size() - 1), b = {n.posX, n.posY + n.height * .6, n.posZ};
-                ribbon(s, a, b, .10f, .8f, c);
+                ribbon(s, a, b, .14f, .85f, c);
                 links.add(b);
                 hit.add(n);
             }
@@ -565,7 +566,9 @@ final class Flights {
             if (!o.back && o.age > o.most) turnBack(o);
             if (o.back) {
                 double dx = s.x - o.x, dy = s.y - .3 - o.y, dz = s.z - o.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                if (l < Math.max(1, 34 * dt * 1.5) || o.age > 4) {
+                // Off somebody at arm's length it still goes up and comes down: catching it is a matter of time, not of clicking.
+                double v = Math.min(34, l / Math.max(dt, .46 - o.age));
+                if (l < Math.max(1, 34 * dt * 1.5) && o.age > .44f || o.age > 4) {
                     Noises.near("guard", .5f, 1.3f);
                     Feel.kick(-.6f, -.5f, 1);
                     Fight f = Fight.I;
@@ -573,15 +576,16 @@ final class Flights {
                     // Asked for just as it arrives, it hardly touches the hand.
                     if (Feel.now() - f.pressedAt < .24f && !o.move.heavy) {
                         f.catches = Math.min(5, f.catches + 1);
-                        f.play(Moves.of("fetch.1"), 1 + .28f * f.catches);
+                        f.play(Moves.of("fetch.1"), 1 + .18f * f.catches);
                         Noises.arm("fetch", "back", 0, 1, 1 + .12f * f.catches);
                         Fx.mote("star").at(o.x, o.y, o.z).size(1.1, -5).colour(0xFFE8A0).glow(2.6, 1).life(.14).fade(0);
                     } else Noises.arm("fetch", "back", 0, .7f, 1);
                     return false;
                 }
-                o.vx = dx / l * 34;
-                o.vy = dy / l * 34;
-                o.vz = dz / l * 34;
+                l = Math.max(.01, l);
+                o.vx = dx / l * v;
+                o.vy = dy / l * v + Math.max(0, .40 - o.age) * 22;
+                o.vz = dz / l * v;
             }
         } else if (o.kind.equals("bee")) {
             if (!o.back && o.age > o.most) turnBack(o);
@@ -941,8 +945,10 @@ final class Flights {
                 crescent(s, o);
                 continue;
             }
-            int c = bolt ? o.colour : o.kind.equals("wasp") || o.kind.equals("bee") ? 0xFFD060 : o.big ? 0xFFD890 : o.best ? 0xFFE8A0 : 0xFFFFFF;
+            int c = bolt ? o.colour : o.kind.equals("wasp") || o.kind.equals("bee") ? 0xFFD060 : o.big ? 0xFFD890 : o.best ? 0xFFE8A0 : o.colour != 0 ? o.colour : 0xFFFFFF;
             float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, big = o.big ? 1.8f : bolt && o.move.heavy ? 1.35f : 1;
+            // What the Kite String shoots drags the thread it sews with.
+            boolean thread = o.kind.equals("arrow") && o.colour != 0;
             if (o.tails > 1) {
                 double[] at = new double[o.tails * 3];
                 float[] w = new float[o.tails], al = new float[o.tails];
@@ -950,10 +956,10 @@ final class Flights {
                     int j = o.tails - 1 - i;
                     System.arraycopy(o.tail, i * 3, at, j * 3, 3);
                     float k = 1 - i / (float) o.tails;
-                    w[j] = (bolt ? .30f * big : o.big ? .34f : o.kind.equals("shield") ? .5f : o.best ? .16f : .06f) * k;
-                    al[j] = (bolt || o.best ? .85f : .4f) * k;
+                    w[j] = (bolt ? .30f * big : o.big ? .34f : o.kind.equals("shield") ? .5f : o.best ? .16f : thread ? .12f : .06f) * k;
+                    al[j] = (bolt || o.best || thread ? .85f : .4f) * k;
                 }
-                s.ribbons.add(new Stage.Ribbon(at, w, al, r, g, b, bolt || o.best ? 1.8f : .9f));
+                s.ribbons.add(new Stage.Ribbon(at, w, al, r, g, b, bolt || o.best || thread ? 1.8f : .9f));
             }
             if (bolt) {
                 float t = o.age * 900;

@@ -10,6 +10,8 @@ abstract class Bird extends Body {
     protected int neck, head, jaw, tail, wingR, wingL, tipR, tipL;
     /** Beats a second in the air, and degrees up and down. */
     protected float beat = 3.2f, sweep = 46;
+    /** Degrees its wings are swept back. */
+    protected float rake = 8;
     /** Degrees its body is up at rest, and in the air. */
     protected float upright = 0, level = -4;
     private final int wings = dial("wings"), flap = dial("flap");
@@ -61,11 +63,19 @@ abstract class Bird extends Body {
             turn(p, neck, -62 * d, 0, 0);
             turn(p, head, 20 * d, 0, 0);
         }
-        if (m.mood == Motion.SLEEP) {
-            move(p, hip, 0, -model.get("hip").y * .4 * m.moodIn, 0);
-            turn(p, neck, 10 * m.moodIn, 150 * m.moodIn, 0);
-        }
+        if (m.mood == Motion.SLEEP && alive > 0) roost(p, s, Ease.soft(m.moodIn));
         turn(p, tail, wave(t * .7 + m.seed) * 3 * alive + air * 6, 0, 0);
+    }
+
+    /** Asleep: down on its feet, its bill in its back. */
+    protected void roost(Pose p, State s, float k) {
+        move(p, hip, 0, -model.get("hip").y * .4 * k, 0);
+        turn(p, neck, 10 * k, 150 * k, 0);
+    }
+
+    /** 0 to 1: how hard its wings are working. Falling, it holds them out; climbing, it works. */
+    protected float works(Motion m) {
+        return Ease.clamp(1 + m.up * .4f);
     }
 
     @Override
@@ -73,20 +83,23 @@ abstract class Bird extends Body {
         float air = m.grounded || m.swimming ? 0 : 1 - s.dead, open = Math.max(air, s.dial(wings)), t = m.time * beat + m.seed * .1f;
         if (m.broken > 0) open = Math.max(open, m.broken * .7f);
         if (open <= 0) return;
-        // Falling, it holds them out; climbing, it works.
-        float work = Math.max(s.dial(flap), air * Ease.clamp(1 + m.up * .4f)), up = wave(t) * sweep * work + 8, bend = wave(t - .2) * sweep * .8f * work;
+        float work = Math.max(s.dial(flap), air * works(m)), up = wave(t) * sweep * work + 7, bend = wave(t - .2) * sweep * .8f * work - 4;
         for (int i = -1; i <= 1; i += 2) {
             int w = i > 0 ? wingR : wingL, tip = i > 0 ? tipR : tipL;
-            // Out sideways, laid flat, then up and down.
-            turn(p, w, up * open, i * 88 * open, i * -90 * open);
-            turn(p, tip, bend * open, i * -14 * open, 0);
+            // Laid flat with its trailing edge behind, out sideways, and then up and down from there; the tip a little late.
+            turn(p, w, (rake - 90) * open, 0, i * (up - 90) * open);
+            turn(p, tip, rake * 1.6 * open, -i * bend * open, 0);
         }
         move(p, hip, 0, -wave(t + .1) * 1.2 * work * air, 0);
         if (air > 0) for (int i = 0; i < limbs.size(); i++) {
-            // Legs folded away behind.
-            s.aim[i * 8 + 1] += 1.5f * air;
-            s.aim[i * 8 + 2] += 3 * air;
-            s.aim[i * 8 + 4] -= air;
+            // Legs folded away, straight out behind.
+            Limb l = limbs.get(i);
+            Model.Bone h = model.bones.get(hip), leg = model.bones.get(l.a);
+            int at = i * 8;
+            s.aim[at] = Ease.mix(s.aim[at], leg.x, air);
+            s.aim[at + 1] = Ease.mix(s.aim[at + 1], h.y + leg.y - .4f, air);
+            s.aim[at + 2] = Ease.mix(s.aim[at + 2], h.z + leg.z + (l.upper + l.lower) * .92f, air);
+            s.aim[at + 4] = Ease.mix(s.aim[at + 4], -1.35f, air);
         }
     }
 

@@ -1,0 +1,144 @@
+package com.hoard.game.client;
+
+import com.hoard.game.client.tale.Ours;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.net.Wire;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
+
+/** The door between what goes on by itself in the country ({@link com.hoard.game.client.roam.Hand}) and the rest of the client. */
+public final class Passing {
+    /** Whoever can be met by a swing of ours and is not a foe. */
+    public interface Struck {
+        /** From a to b, this thick, at this moment of the swing. */
+        void swung(double[] a, double[] b, double thick);
+    }
+
+    public static Struck struck;
+
+    private Passing() {
+    }
+
+    // ---- made of dust
+
+    public static void mote(String picture, double x, double y, double z, double vx, double vy, double vz, double size, double grow, int colour, double alpha, double glow, double drop, double drag, double life) {
+        Dust.mote(picture, x, y, z, vx, vy, vz, size, grow, colour, alpha, glow, drop, drag, life);
+    }
+
+    public static void chip(double x, double y, double z, double vx, double vy, double vz, double size, int colour, double life) {
+        Dust.chip(x, y, z, vx, vy, vz, size, colour, 0, life);
+    }
+
+    public static void puff(double x, double y, double z, double much) {
+        Dust.puff(x, y, z, much, Dust.ground(x, y, z));
+    }
+
+    public static void ring(double x, double y, double z, double size, double grow, double life) {
+        Fx.mark("ring", x, y, z, size, grow, 0, 0xCFE0E6, .4, .3, life);
+    }
+
+    public static double off(double much) {
+        return Dust.off(much);
+    }
+
+    public static void rattle(double much) {
+        Feel.rattle((float) much);
+    }
+
+    /** The wind and the birds hold their breath for so long. */
+    public static void still(double seconds) {
+        Air.still((float) seconds);
+    }
+
+    /** The sound that belongs to one of the places off the way. */
+    public static void aside(String name, boolean on) {
+        Air.aside(name, on);
+    }
+
+    public static void aside(String name, double x, double y, double z) {
+        Air.aside(name, x, y, z);
+    }
+
+    /** Whether we have put our weapon away. */
+    public static boolean sheathed() {
+        return Fight.sheathed();
+    }
+
+    public static void gust() {
+        Air.gust();
+    }
+
+    /** A few notes, if it is a moment for them. */
+    public static boolean cue(String name) {
+        return Music.cue(name);
+    }
+
+    /** From far off: its own direction, and fainter evenly over so many blocks. */
+    public static void far(String name, double x, double y, double z, float volume, double reach) {
+        Noises.far(name, x, y, z, volume, (float) reach);
+    }
+
+    public static float dt() {
+        return Feel.dt;
+    }
+
+    // ---- how things stand
+
+    /** Whether our weapon is moving. */
+    public static boolean swinging() {
+        return Fight.I.move != null;
+    }
+
+    public static boolean fallen() {
+        return Fight.I.fallen();
+    }
+
+    /** Whether somebody awake who means us harm is this near. */
+    public static boolean beset(double within) {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            if (!e.isDead && e.knowsUs() && e.health01() > 0 && e.getDistanceToEntity(p) < within) return true;
+        }
+        return false;
+    }
+
+    // ---- our dragon
+
+    /** Something is worth a look over there: it shows us, in its own way. True if it did. */
+    public static boolean nose(double x, double z) {
+        return Pup.I.nose(x, z);
+    }
+
+    /** Lets whoever is asking be ignored for a while. */
+    public static void ask(String what, String id) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("do", what);
+        t.setString("id", id);
+        Wire.toServer("roam", t);
+    }
+
+    /** Foes in the place of what we have been looking at: kind, x y z and which way it faces, one after another. */
+    public static void rouse(String kind, double x, double y, double z, float yaw) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("do", "rouse");
+        t.setString("id", kind);
+        t.setDouble("x", x);
+        t.setDouble("y", y);
+        t.setDouble("z", z);
+        t.setFloat("yaw", yaw);
+        Wire.toServer("roam", t);
+    }
+
+    public static boolean flag(String name) {
+        return Ours.TALE.flag(name);
+    }
+
+    static float turned(float a) {
+        return MathHelper.wrapAngleTo180_float(a);
+    }
+}

@@ -53,7 +53,7 @@ final class Air {
 
     /** How far the eye has opened: less light, wider. It takes a second or two over it. */
     float open = 1;
-    private float outside = 1;
+    float outside = 1;
     private final float[] veil = new float[3];
 
     void adapt(float sky, float glow, float dt, boolean arrived) {

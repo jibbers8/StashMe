@@ -186,8 +186,11 @@ final class Wyrms {
         if (b != null && m.dead < 6.2f + 1.5f) {
             // There is no other light in there to see him by.
             float hard = act.equals("breath") || act.equals("vent") || act.equals("roll") ? 1.6f : 1, k = (.5f + heat) * hard * (.94f + .06f * (float) Math.sin(m.time * 11)) * (m.dead < 6.2f ? 1 : Math.max(0, 1 - (m.dead - 6.2f) / 1.5f));
-            lamp(o, s, "core", 0, 1.6f, .75f, .25f, 16, k);
-            lamp(o, s, "core", 3.5, 1.2f, .5f, .15f, 9, k);
+            lamp(o, s, "core", 0, 2.2f, 1, .33f, 18, k);
+            // What the floor before him throws back, so that he is not only an outline from where one stands.
+            lamp(o, s, "core", 6, 3.4f, 1.6f, .5f, 15, k);
+            double y = Math.toRadians(o.yaw), gx = b[0] - Math.sin(y) * 4.5, gz = b[2] + Math.cos(y) * 4.5;
+            if (m.dead < 0) s.marks.add(new Stage.Mark("glow", gx, Ways.floor(o.foe.worldObj, gx, b[1] + 1, gz, 6) + .03, gz, 9, 0, 1, .45f, .12f, .45f * k, 1.6f));
             for (float n = dt * heat * 26; n > Dust.R.nextFloat(); n--) Dust.mote(Dust.R.nextInt(3) == 0 ? "smoke" : "ember", b[0] + Dust.off(2), b[1] + 1.4, b[2] + Dust.off(2), Dust.off(.6), 1.5 + Dust.R.nextDouble() * 2, Dust.off(.6), .2, .5, 0xFF9A40, .8, 1.6, -1, .3, 1);
         }
         if (act.equals("breath") && t > 1.38f && t < 3.85f && j != null) {

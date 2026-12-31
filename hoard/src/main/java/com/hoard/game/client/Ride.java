@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * At the third age it can only hold what height it has, and trade it for speed; at the fourth height and speed are the same money, spent and
  * earned with the nose, and the wings pay the interest.
  */
-final class Ride {
+public final class Ride {
     static final Ride I = new Ride();
     /** Of the country: it is no use going further. */
     private static final double EDGE = 10, HIGHEST = 235;
@@ -406,7 +406,7 @@ final class Ride {
         s.x = d.x + eyeX;
         s.y = d.y + eyeY;
         s.z = d.z + eyeZ;
-        float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .55f, -24, 24) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
+        float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll;
         if (rolled < .55f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);

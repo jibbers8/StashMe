@@ -148,6 +148,76 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
     }
 
+    // ---- for whoever has something for it to do, on the server. Each gives it back, so that they can be said one after another
+
+    /** Who it stands with: two who stand with different ones go for each other, as well as for us. Null, and nobody but us is any trouble to it. */
+    String side;
+    /** It is off duty: it has seen us and does not care. */
+    boolean peace;
+
+    public EntityFoe side(String with) {
+        side = with;
+        return this;
+    }
+
+    /** It does not mind us until it is struck, or one of its friends near by is. With a side it may still have others to fight. */
+    public EntityFoe atPeace() {
+        peace = true;
+        return this;
+    }
+
+    public boolean peaceful() {
+        return peace;
+    }
+
+    /** That is over: for it, and for everybody of its kind who is near. */
+    public void provoke(Entity who) {
+        for (EntityFoe f : Foes.all())
+            if (f.peace && (f == this || f.getDistanceSqToEntity(this) < 20 * 20 && (side != null ? side.equals(f.side) : f.kind.voice.equals(kind.voice)))) {
+                f.peace = false;
+                if (who != null) f.mind.rouse(who, f == this ? 0 : 1);
+            }
+    }
+
+    /** What it does while nobody is about: one of the moods in {@link com.hoard.engine.cast.Motion}, such as SLEEP, SIT, EAT, TALK, DANCE. */
+    public EntityFoe job(int mood) {
+        this.mood = mind.job = mood;
+        return this;
+    }
+
+    /**
+     * Lies asleep. Feet near by wake it, and so does a {@link Foes#racket}.
+     *
+     * @param deep 1 as anybody sleeps, more and it takes more to wake it
+     */
+    public EntityFoe asleep(double deep) {
+        mind.deep = Math.max(.2, deep);
+        return job(com.hoard.engine.cast.Motion.SLEEP);
+    }
+
+    /** Walks from one of these to the next and round again: x y z each. */
+    public EntityFoe walks(double... round) {
+        mind.round = round.length < 3 ? null : round;
+        return this;
+    }
+
+    /** Stands and talks to that one. */
+    public EntityFoe with(EntityFoe friend) {
+        mind.friend = friend;
+        return job(com.hoard.engine.cast.Motion.TALK);
+    }
+
+    /** Off with something, to there, with whoever that is after it. When it has got away that is run, once; if it is killed first, never. */
+    public EntityFoe runOff(Entity from, double x, double y, double z, Runnable away) {
+        mind.runOff(from, x, y, z, away);
+        return this;
+    }
+
+    /** What it is after at the moment, or null. */
+    public Entity after() {
+        return mind.target;
+    }
+
     // ---- what anybody may ask
 
     public String kind() {
@@ -325,7 +395,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         wx /= l;
         wz /= l;
         mind.struck(b);
-        if (band != null) band.hammered(b);
+        if (band != null && b.from instanceof EntityPlayer) band.hammered(b);
+        if (peace && b.from instanceof EntityPlayer) provoke(b.from);
         if (mind.slips(b, wx, wz)) return Blow.Outcome.MISSED;
         double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
@@ -349,11 +420,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         hurtTime = 6;
         mark(b, wx, wz, Math.min(1, (b.heavy ? .8f : .45f) + b.harm / kind.health * .6f));
         mind.hurt(b);
+        if (b.heavy) Foes.racket(worldObj, posX, posY, posZ, 9);
         if (getHealth() <= 0) {
             die(b, wx, wz);
             return Blow.Outcome.KILLED;
         }
-        legs.shove(wx * push, wz * push);
+        // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
+        double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
+        legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
             poise -= b.poise;
             poiseWait = 50;
@@ -382,7 +456,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Whether this blow knocks it out of what it is doing. */
     private boolean gives(Blow b) {
         // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
-        if (move != null && actTime > act.strike * .42f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
+        if (move != null && actTime > act.strike * .2f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
@@ -501,10 +575,18 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             Entity at = mind.target;
             // It follows us round while it draws back, and is committed just before it lets go.
             float commit = act.strike - Math.min(.16f, act.strike * .3f);
-            if (at != null && actTime < commit) turn(yawTo(at.posX, at.posZ), move.track * slow());
+            if (at != null && actTime < commit) {
+                // At where we shall be if we simply go on walking. Whoever stops, turns or throws himself aside is not there.
+                double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;
+                turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
+            }
             if (before < act.strike && actTime >= act.strike) mind.strikes(move);
             if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
                 for (EntityPlayer p : worldObj.playerEntities) if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
+                if (!struckUs && at instanceof EntityFoe && ((EntityFoe) at).against(this) && reaches((EntityFoe) at)) {
+                    struckUs = true;
+                    ((EntityFoe) at).take(towards((EntityFoe) at));
+                }
                 if (lure != null && lureLeft > 0 && getDistanceToEntity(lure) < act.reach + 1) {
                     struckUs = true;
                     lure.attackEntityFrom(DamageSource.causeMobDamage(this), move.harm);
@@ -552,6 +634,25 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double more = Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)));
         if (a > act.wide / 2 + more) return false;
         return Ways.blow(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
+    }
+
+    /** Whether these two have a quarrel. */
+    boolean against(EntityFoe o) {
+        return o != this && side != null && o.side != null && !side.equals(o.side);
+    }
+
+    private boolean reaches(EntityFoe o) {
+        double dx = o.posX - posX, dz = o.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - o.width / 2;
+        if (o.isDead || o.dying >= 0 || o.away || d > act.reach * kind.scale || o.posY > posY + height + .5 || o.posY + o.height < posY - .6) return false;
+        return facing(dx, dz) > .4 && Ways.blow(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, o.posX, o.posY + o.height * .5, o.posZ);
+    }
+
+    private Blow towards(EntityFoe o) {
+        Blow b = blow(move, 1);
+        double dx = o.posX - posX, dz = o.posZ - posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        b.way = new Vec3(dx / l, 0, dz / l);
+        b.at = new Vec3(o.posX - dx / l * o.width / 2, o.posY + o.height * .6, o.posZ - dz / l * o.width / 2);
+        return b;
     }
 
     private void hit(EntityPlayerMP p) {

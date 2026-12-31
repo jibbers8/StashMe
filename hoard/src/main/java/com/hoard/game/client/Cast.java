@@ -31,6 +31,7 @@ final class Cast {
     static void register() {
         Eyes.PROPS.add(Pup.I);
         Eyes.PROPS.add(Life.I);
+        com.hoard.game.client.roam.Hand.register();
         Sunward.register();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);

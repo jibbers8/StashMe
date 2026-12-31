@@ -51,6 +51,9 @@ final class Walks {
     private Walks() {
     }
 
+    /** Where the evening sun stands. */
+    private static final double SUN_X = .958, SUN_Z = .287;
+
     /** Ground raised, or lowered, along a line: how much, how wide the top of it, how wide each slope, then x and z of its points. */
     private static final double[][] RISE = {
             // The banks of the first road. The higher one is uphill, and both let go at the gap
@@ -85,6 +88,9 @@ final class Walks {
             {647, 507, 541, 500, 4, 26}, {647, 507, 612, 538, 5, 14}, {851, 589, 804, 574, 14, 11}, {594, 372, 600, 306, 6, 10}, {772, 616, 742, 610, 3, 5},
             {568, 850, 540, 905, 6, 22}, {740, 786, 762, 806, 2, 6}, {700, 905, 800, 905, 0, 22}, {648, 560, 706, 578, 6, 14},
     };
+
+    /** Where the evening sun comes through the wood and lies across the road, just before a bend: x and z. Dark on both sides of it. */
+    private static final int[][] SUNNY = {{722, 573}, {768, 541}, {874, 556}, {836, 600}, {566, 350}};
 
     /** Trees by the walks: kind, x, z, age in hundredths. */
     static final int[][] TREES = {
@@ -224,6 +230,10 @@ final class Walks {
             double eye = t.top(s[0], s[1]) + 2.6, aim = t.top(s[2], s[3]) + s[4];
             if (t.top(x, z) + tall > eye + (aim - eye) * f / d) return true;
         }
+        for (int[] s : SUNNY) {
+            double f = (s[0] - x) * SUN_X + (s[1] - z) * SUN_Z, side = Math.abs((s[0] - x) * SUN_Z - (s[1] - z) * SUN_X);
+            if (f > -2 && f < 80 && side < wide * .7 + 4 && t.top(x, z) + tall > t.top(s[0], s[1]) + 2 + f * .33) return true;
+        }
         // Round the hollow oak nothing comes up to its crown
         return Noise.far(x - 804, z - 574) < 60 && t.top(x, z) + tall > t.top(804, 574) + 31;
     }
@@ -238,6 +248,14 @@ final class Walks {
             int up = (int) h[0] + (long1 > .72 ? 1 : 0) - (d > 1 ? 1 : 0), y = t.top(x, z) + 1;
             for (int k = 0; k < up; k++) if (c.v.cell(x, y + k, z) == 0) c.v.set(x, y + k, z, own < .06 ? Vox.OAK_GOLD : Vox.BUSH);
         });
+    }
+
+    /** A lamp on a post at the bend before the giant, to climb towards. */
+    static void lamp(Country c, int x0, int z0, int x1, int z1) {
+        int x = 505, z = 319, y = c.terrain.top(x, z) + 1;
+        if (x < x0 || z < z0 || x > x1 || z > z1) return;
+        for (int k = 0; k < 3; k++) c.v.set(x, y + k, z, Vox.PINE_BARK, Form.POST);
+        c.v.set(x, y + 3, z, Vox.LANTERN, Form.LAMP);
     }
 
     static boolean reeds(int x, int z) {

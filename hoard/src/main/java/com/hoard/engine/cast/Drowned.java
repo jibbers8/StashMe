@@ -85,6 +85,11 @@ public final class Drowned extends Human {
                 "     ..... ");
         anchor.front(-1.5, -1.5, 5, 1, iron, "...", ". .", "...");
         anchor.over(-1, -1, -4, 2, 2, 7, .5, rope);
+        // For when it is asked to dinner: a napkin that has been in the lake as long as it has, and a fish fork.
+        napkin = chestBone.bone("napkin", 0, 8.4, -4.4).joined().turned(8, 0, 0);
+        napkin.box(-3, -7, -.6, 6, 7, 1, Coat.cloth(Coat.ramp(0xC8D0BC)).ink("r", 0x7A3A34).on(Paint.NORTH, 0, 0, "", "r.r.r.", "", "").torn(2)).box(-4, -1, -.4, 8, 1, 1, Coat.cloth(Coat.ramp(0xC8D0BC)).shade(1));
+        fork = model.get("handR").bone("fork", 0, 0, 0).joined();
+        fork.box(-.5, -.5, -5, 1, 1, 7, Coat.plate(Coat.ramp(0xA8AEB0))).front(-1.5, -.5, -6, 1, Coat.plate(Coat.ramp(0xA8AEB0)), "...").box(-1.5, -.5, -9, 1, 1, 3, Coat.plate(Coat.ramp(0xA8AEB0))).box(.5, -.5, -9, 1, 1, 3, Coat.plate(Coat.ramp(0xA8AEB0))).box(-.5, -.5, -8, 1, 1, 2, Coat.plate(Coat.ramp(0xA8AEB0)));
         model.mark("tip", anchor, 0, -4, -20).mark("root", anchor, 0, 0, -10).mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5).mark("hand", model.get("handL"), 0, 0, -2);
         ready();
         legs(4, 2);
@@ -130,5 +135,14 @@ public final class Drowned extends Human {
         turn(p, jaw, -8 - 4 * wave(m.time * .31), 0, 0);
         move(p, hip, 0, -Math.max(0, wave(s.cycle + .1)) * 1.4 * s.going * (1 - s.rooted), 0);
         turn(p, chest, 0, 0, wave(s.cycle) * 6 * s.going * (1 - s.rooted));
+    }
+
+    private final Model.Bone napkin, fork;
+
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        if (m.mood == Motion.TABLE && m.moodIn > .3f && s.dead == 0) return;
+        for (int i = 6; i < 9; i++) p.set[napkin.index * 9 + i] = p.set[fork.index * 9 + i] = .001f;
     }
 }
