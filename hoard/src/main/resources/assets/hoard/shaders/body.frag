@@ -20,12 +20,15 @@ void main() {
     vec3 tint = paint(c.rgb), dir = normalize(vAt);
 #ifdef RICH
     float sun = shade(vAt + n * .07 + uSun * .04, uLight.x), sky = uLight.y * (.35 + .65 * uLight.y), facing = dot(n, uSun);
-    vec3 light = uSunColour * sun * max(facing, 0.0) + mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + uGlow * uGlow * uGlowColour * (.7 + .3 * n.y) + lamps(vAt, n) + .008;
+    vec3 shadow = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + vec3(.024, .026, .038);
+    // In the shade of a wood somebody dark would be gone: the sides that turn away from us catch the sky, and all of them a little.
+    shadow += uSkyColour * (.25 + .75 * uLight.y) * (1.0 - sun) * (.28 + 1.3 * pow(1.0 - max(0.0, -dot(n, dir)), 2.0));
+    // The land's shade is blue. On steel and white cloth that much of it would look like paint, so here it is mostly grey.
+    shadow = mix(vec3(dot(shadow, vec3(.3, .5, .2))), shadow, .33);
+    vec3 light = uSunColour * sun * max(facing, 0.0) + shadow + uGlow * uGlow * uGlowColour * (.7 + .3 * n.y) + lamps(vAt, n);
     // A thin line of light on whatever stands between us and the sun, which is what tells it from the shade behind it.
     light += uSunColour * sun * .5 * pow(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
     if (skin) light += uSunColour * sun * tint * 1.3 * max(0.0, -facing);
-    // In the shade of a wood somebody dark would be gone: the sides that turn away from us catch the sky, and all of them a little.
-    light += uSkyColour * (.25 + .75 * uLight.y) * (1.0 - sun) * (.28 + 1.3 * pow(1.0 - max(0.0, -dot(n, dir)), 2.0));
 #else
     vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
