@@ -52,6 +52,54 @@ final class Track {
         return this;
     }
 
+    // ---- what it does to the world, and when
+
+    float[] cueAt = {}, cueHard = {};
+    String[] cueWhat = {}, cueBone = {};
+
+    /** At this moment the world feels this, at the place of this bone. */
+    Track cue(double at, String what, String bone, double strength) {
+        int n = cueAt.length;
+        cueAt = Arrays.copyOf(cueAt, n + 1);
+        cueHard = Arrays.copyOf(cueHard, n + 1);
+        cueWhat = Arrays.copyOf(cueWhat, n + 1);
+        cueBone = Arrays.copyOf(cueBone, n + 1);
+        cueAt[n] = (float) at;
+        cueHard[n] = (float) strength;
+        cueWhat[n] = what;
+        cueBone[n] = bone;
+        return this;
+    }
+
+    /** The same thing with left and right changed over. */
+    Track mirror(Track from) {
+        for (int c : from.used) {
+            int to = c;
+            float sign = 1;
+            if (c == Pull.BX || c == Pull.YAW || c == Pull.ROLL || c == Pull.BEND || c == Pull.TWIST || c == Pull.HX || c == Pull.HW || c == Pull.HR || c == Pull.TW || c == Pull.TCW) sign = -1;
+            else if (c >= Pull.OPEN && c < Pull.OPEN + Pull.WING) to = c + Pull.WING;
+            else if (c >= Pull.OPEN + Pull.WING && c < Pull.FW) to = c - Pull.WING;
+            else if (c >= Pull.FW && c < Pull.LUNG) {
+                int foot = (c - Pull.FW) / Pull.FOOT, part = (c - Pull.FW) % Pull.FOOT;
+                to = Pull.FW + (foot ^ 1) * Pull.FOOT + part;
+                if (Pull.FW + part == Pull.FX) sign = -1;
+            }
+            time[to] = from.time[c];
+            how[to] = from.how[c];
+            value[to] = from.value[c].clone();
+            for (int i = 0; i < value[to].length; i++) value[to][i] *= sign;
+            used = Arrays.copyOf(used, used.length + 1);
+            used[used.length - 1] = to;
+        }
+        for (int i = 0; i < from.cueAt.length; i++) {
+            String b = from.cueBone[i];
+            cue(from.cueAt[i], from.cueWhat[i], b.endsWith("L") ? b.substring(0, b.length() - 1) + "R" : b.endsWith("R") ? b.substring(0, b.length() - 1) + "L" : b, from.cueHard[i]);
+        }
+        loopFrom = from.loopFrom;
+        loopTo = from.loopTo;
+        return this;
+    }
+
     Track loop(double from, double to) {
         loopFrom = (float) from;
         loopTo = (float) to;

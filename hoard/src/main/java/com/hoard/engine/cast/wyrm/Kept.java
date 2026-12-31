@@ -13,6 +13,9 @@ final class Kept {
     float actTime;
     int mood;
     boolean dying;
+    /** What it is doing that has something to tell the world, and how far in it was the frame before. */
+    Track cues;
+    float cuesFrom, cuesTo;
 
     /** Blocks walked when last seen, how far round the gait has come, blocks a second, and how much it is moving at all. */
     float walked, gait, speed, going, turn;
