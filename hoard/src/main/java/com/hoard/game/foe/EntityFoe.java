@@ -325,6 +325,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         wx /= l;
         wz /= l;
         mind.struck(b);
+        if (band != null) band.hammered(b);
+        if (mind.slips(b, wx, wz)) return Blow.Outcome.MISSED;
         double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
@@ -406,6 +408,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (!dragon || perfect) drop();
         // Turning one of her blows aside is a thing to be proud of, but there is a great deal more of her behind it.
         poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
+        if (band != null) band.hammering = 0;
         poiseWait = 60;
         blows++;
         blowHard = perfect ? 1 : .7f;

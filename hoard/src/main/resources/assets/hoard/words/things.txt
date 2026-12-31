@@ -8,6 +8,7 @@ kit.bow      | weapon.poacher    | Take the poacher's bow        | kit bow      
 kit.staff    | weapon.crook      | Take the shepherd's crook     | kit staff       | road=1 | give:weapon.crook step:road=2 spawn:road
 osric        | osric             | Say a few words               | kit knight      | !osric !done:road | +osric do:osric
 egg          | egg               | Look in the box               | start -3 1      | road=3 | give:item.egg
+box          | box               | -                             | start -3 1      | road>3 |
 hearth.*     | none              | Rest                          | hearth *        |        | do:hearth
 stones.1     | none              | Stand and listen              | stones 1        | !stones.1 | +stones.1 give:spell.hook do:learn
 stones.2     | none              | Stand and listen              | stones 2        | !stones.2 | +stones.2 give:spell.lance do:learn

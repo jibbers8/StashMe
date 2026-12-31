@@ -132,7 +132,8 @@ final class Tells implements Glass.Teller {
             if (at != null) return at;
             return null;
         }
-        Places.Place m = Hoard.places().one(Spot.of(where).mark);
-        return m == null ? null : new double[]{m.x, m.y, m.z};
+        Spot at = Spot.of(where);
+        Places.Place m = Hoard.places().one(at.mark);
+        return m == null ? null : new double[]{m.x + at.dx, m.y, m.z + at.dz};
     }
 }

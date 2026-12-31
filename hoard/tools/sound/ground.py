@@ -168,7 +168,7 @@ def stones(r, i):
     return hall(mix(*y), -8, sec=3., dark=160, seed=11)
 
 
-@sound('beacon', 1, -10, 'both')
+@sound('beacon', 1, -10, 'world')
 def beacon(r, i):
     """A basket of pitch the size of a cart, eleven years dry, going up all at once."""
     s = 3.6

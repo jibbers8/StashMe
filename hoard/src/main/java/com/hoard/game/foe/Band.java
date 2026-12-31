@@ -24,10 +24,22 @@ final class Band {
     private final List<EntityFoe> asking = new ArrayList<EntityFoe>();
     private int sinceMelee = 99, sinceShot = 99, drummed;
     int fallen, began;
+    /** How many quick blows in a row somebody has rained on them without trying anything else. */
+    int hammering;
+    private long hammeredAt;
     double seenX, seenY, seenZ;
     int seenAgo = 999;
 
     private Band() {
+    }
+
+    void hammered(com.hoard.game.fight.Blow b) {
+        if (b.from == null) return;
+        long now = b.from.worldObj.getTotalWorldTime();
+        if (b.heavy || b.reckoning || now - hammeredAt > 34) hammering = 0;
+        // Three of them caught in one sweep are still one blow.
+        if (!b.heavy && now != hammeredAt) hammering++;
+        hammeredAt = now;
     }
 
     static Band start() {
