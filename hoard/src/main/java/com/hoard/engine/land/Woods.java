@@ -121,7 +121,7 @@ final class Woods {
                 if (!c.free(x, z, road) && !(s.kind == WILLOW && t.wet(x, z) == 62 && t.top(x, z) >= 60)) continue;
                 if (stones.taken.get(Terrain.at(x, z))) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
-                if (inTheWay(x, z, tall(s))) continue;
+                if (inTheWay(x, z, tall(s)) || Sites.blocks(x, z, 3 + s.room * .5)) continue;
                 double hollow = Math.min(Noise.far(x - 905, z - 640) - 40, Noise.far(x - SORROW_X, z - SORROW_Z) - 27);
                 if (hollow < s.room || hollow < 14 && s.age > .4 && s.kind <= PINE) continue;
                 keep(s);
@@ -218,7 +218,7 @@ final class Woods {
             case BIRCH: return k.birch(x, y, z, seed, Vox.BIRCH_LEAF);
             case PINE: return k.pine(x, y, z, seed, s.age, Terrain.smooth(104, 128, y) * .9);
             case COAST: return k.coast(x, y, z, seed, s.age);
-            case WILLOW: return k.willow(x, y, z, seed, s.age, where == Terrain.SALLOWS ? own < .3 ? .6 : 0 : .95);
+            case WILLOW: return k.willow(x, y, z, seed, s.age, where == Terrain.SALLOWS ? own < .2 ? .5 : 0 : .95);
             case APPLE: return k.apple(x, y, z, seed, Vox.APPLE_LEAF);
             case SNAG: return k.snag(x, y, z, seed, s.age, where == Terrain.COLD);
             case FALLEN: return k.fallen(x, y, z, seed, s.age > .75 ? 1.5 : s.age > .45 ? 1 : .5, 6 + 9 * s.age);
