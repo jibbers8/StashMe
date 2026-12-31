@@ -2,6 +2,7 @@ package com.hoard.game.client;
 
 import com.hoard.engine.cast.wyrm.Course;
 import com.hoard.engine.gl.Stage;
+import com.hoard.game.client.tale.Sky;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
@@ -24,7 +25,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /** Out at the sun: the thing itself, the way there, and the dragon round it that can be walked on. */
-final class Sunward {
+public final class Sunward {
     static final Sunward I = new Sunward();
     private static final int[] WIDE = {28, 28, 28, 27, 27, 26, 26, 25, 24, 23, 22, 21, 20, 18, 17};
     private static final int LONG = 24;
@@ -120,16 +121,18 @@ final class Sunward {
             there = false;
             falling = 0;
         }
-        if (!there) return;
+        if (!there) {
+            Sky.dusk = -1;
+            return;
+        }
         s.sun = 0;
         s.vesper = 0;
         her = find();
         boolean dying = her != null && her.motion.dead >= 0;
         // She is what kept it up there. The looser she holds it, the lower it burns, and the darker it gets.
-        float left = her == null ? 1 : her.foe.health01(), want = dying ? .9f : left < .33f ? .68f : left < .66f ? .3f : 0;
+        float left = her == null ? 1 : her.foe.health01(), want = dying ? .72f : left < .33f ? .6f : left < .66f ? .3f : 0;
         dusk += (want - dusk) * Math.min(1, dt * .35f);
-        s.night = Math.max(s.night, dusk);
-        s.stars = Math.max(s.stars, dusk);
+        Sky.dusk = dusk;
         hot += ((dying ? .25f : 1 - dusk * .55f) - hot) * Math.min(1, dt * .5f);
         if (sun == null) sun = new Stage.Actor(new Pose(sphere()).settle());
         sun.at(Vesper.X, Vesper.Y, Vesper.Z, s.time * 3);
@@ -142,6 +145,16 @@ final class Sunward {
             Dust.mote("flame", Vesper.X + x * r, Vesper.Y + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
         }
         double d = Math.sqrt(p.getDistanceSq(Vesper.X, Vesper.Y, Vesper.Z));
+        if (dying && her.motion.dead < 5) {
+            // Whoever did this ought to see it. Our dragon looks round, and we with it.
+            double hx = her.x * .6 + Vesper.X * .4 - p.posX, hy = her.y * .6 + Vesper.Y * .4 - p.posY - p.getEyeHeight(), hz = her.z * .6 + Vesper.Z * .4 - p.posZ;
+            float e = 1 - (float) Math.exp(-dt * 2.2f);
+            float dy = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-hx, hz)) - p.rotationYaw) * e, dp = ((float) -Math.toDegrees(Math.atan2(hy, Math.sqrt(hx * hx + hz * hz))) - p.rotationPitch) * e;
+            p.rotationYaw += dy;
+            p.prevRotationYaw += dy;
+            p.rotationPitch += dp;
+            p.prevRotationPitch += dp;
+        }
         if (d > Vesper.FAR && Pup.riding() && !asked && !Hold.on()) {
             // That is far enough.
             asked = true;
