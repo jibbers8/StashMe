@@ -7,7 +7,8 @@ import java.util.Map;
 
 /**
  * A creature, a person, a sword or a cart: bones with boxes on them, painted a pixel at a time, as Minecraft's own are. Everything is
- * in pixels, {@link #grain} of them to a block. A model faces north (-z), stands on y = 0, and its own left is west... of itself: +x.
+ * in pixels, {@link #grain} of them to a block. A model faces north (-z), stands on y = 0, and its own right hand is at +x.
+ * Things that come in pairs are made once, for the right, and {@link Bone#side} makes the left one from the same lines.
  * Build it once, call {@link #done()}, and share it.
  */
 public final class Model {
@@ -36,9 +37,14 @@ public final class Model {
         /** Where it hangs from its parent, and how it is turned when nothing moves it, in radians. */
         public final float x, y, z;
         public float rx, ry, rz;
+        /** 1 on the right, -1 on the left, 0 in the middle. Whatever is put on a left one is turned round as in a mirror. */
+        public final int side;
+        /** When the body comes to pieces it stays with what it hangs from: an ear, an eyelid, a jaw. */
+        public boolean joined;
 
-        Bone(String name, Bone parent, float x, float y, float z) {
+        Bone(String name, Bone parent, float x, float y, float z, int side) {
             this.name = name;
+            this.side = side;
             this.parent = parent;
             this.x = x;
             this.y = y;
@@ -50,14 +56,24 @@ public final class Model {
 
         /** A bone on the end of this one, hung at x y z from this one's own joint. */
         public Bone bone(String name, double x, double y, double z) {
-            return new Bone(name, this, (float) x, (float) y, (float) z);
+            return side == 0 ? new Bone(name, this, (float) x, (float) y, (float) z, 0) : new Bone(name + (side > 0 ? "R" : "L"), this, (float) x * side, (float) y, (float) z, side);
+        }
+
+        /** One of a pair: 1 the right, -1 the left. Say where the right one goes; "R" or "L" is put on the end of its name and of everything hung from it. */
+        public Bone side(int side, String name, double x, double y, double z) {
+            return new Bone(name + (side > 0 ? "R" : "L"), this, (float) x * side, (float) y, (float) z, side);
+        }
+
+        public Bone joined() {
+            joined = true;
+            return this;
         }
 
         /** How it is turned at rest, in degrees. */
         public Bone turned(double rx, double ry, double rz) {
             this.rx = (float) Math.toRadians(rx);
-            this.ry = (float) Math.toRadians(ry);
-            this.rz = (float) Math.toRadians(rz);
+            this.ry = (float) Math.toRadians(side < 0 ? -ry : ry);
+            this.rz = (float) Math.toRadians(side < 0 ? -rz : rz);
             return this;
         }
 
@@ -68,17 +84,35 @@ public final class Model {
 
         /** The same, turned by so many degrees about its own middle: for spikes, horns and leaning plates that never move by themselves. */
         public Bone box(double x, double y, double z, int w, int h, int d, double rx, double ry, double rz, Paint paint) {
-            boxes.add(new Box(index, (float) x, (float) y, (float) z, w, h, d, (float) Math.toRadians(rx), (float) Math.toRadians(ry), (float) Math.toRadians(rz), paint));
+            return add(x, y, z, w, h, d, 0, rx, ry, rz, paint);
+        }
+
+        /** A box that is so many pixels bigger all round than its picture: cloth and plate worn over something else. */
+        public Bone over(double x, double y, double z, int w, int h, int d, double grow, Paint paint) {
+            return add(x, y, z, w, h, d, grow, 0, 0, 0, paint);
+        }
+
+        public Bone over(double x, double y, double z, int w, int h, int d, double grow, double rx, double ry, double rz, Paint paint) {
+            return add(x, y, z, w, h, d, grow, rx, ry, rz, paint);
+        }
+
+        private Bone add(double x, double y, double z, int w, int h, int d, double grow, double rx, double ry, double rz, Paint paint) {
+            boolean left = side < 0;
+            boxes.add(new Box(index, (float) (left ? -x - w : x), (float) y, (float) z, w, h, d, (float) Math.toRadians(rx), (float) Math.toRadians(left ? -ry : ry),
+                    (float) Math.toRadians(left ? -rz : rz), (float) grow, left, paint));
             return this;
         }
     }
 
     static final class Box {
         final int bone, w, h, d;
-        final float x, y, z, rx, ry, rz;
+        final float x, y, z, rx, ry, rz, grow;
+        final boolean mirrored;
         final Paint paint;
 
-        Box(int bone, float x, float y, float z, int w, int h, int d, float rx, float ry, float rz, Paint paint) {
+        Box(int bone, float x, float y, float z, int w, int h, int d, float rx, float ry, float rz, float grow, boolean mirrored, Paint paint) {
+            this.grow = grow;
+            this.mirrored = mirrored;
             this.bone = bone;
             this.x = x;
             this.y = y;
@@ -110,7 +144,7 @@ public final class Model {
     }
 
     public Bone root(String name, double x, double y, double z) {
-        return new Bone(name, null, (float) x, (float) y, (float) z);
+        return new Bone(name, null, (float) x, (float) y, (float) z, 0);
     }
 
     public Bone get(String name) {
@@ -122,6 +156,14 @@ public final class Model {
     public boolean has(String name) {
         return byName.containsKey(name);
     }
+
+    /** A place worth knowing on somebody: "tip" of a blade, "mouth", "eyes". Ask a {@link Pose} where it is now. */
+    public Model mark(String name, Bone on, double x, double y, double z) {
+        marks.put(name, new float[]{on.index, (float) (on.side < 0 ? -x : x), (float) y, (float) z});
+        return this;
+    }
+
+    public final Map<String, float[]> marks = new HashMap<String, float[]>();
 
     /** Corners go round: top left, bottom left, bottom right, top right of its picture, each x y z in the space of its own bone. */
     public void sheet(int w, int h, Paint paint, Bone a, double ax, double ay, double az, Bone b, double bx, double by, double bz,
@@ -190,9 +232,15 @@ public final class Model {
                     case Paint.WEST: x = 0; y = b.h - 1 - v; z = u; break;
                     default: x = b.w - 1; y = b.h - 1 - v; z = b.d - 1 - u;
                 }
-                picture[f[4] + u + (f[5] + v) * pictureWidth] = b.paint.at(f[1], (int) Math.floor(b.x) + x, (int) Math.floor(b.y) + y, (int) Math.floor(b.z) + z, u, v, w, h);
+                int face = f[1], px = (int) Math.floor(b.x) + x, pu = u;
+                if (b.mirrored) {
+                    face = face == Paint.WEST ? Paint.EAST : face == Paint.EAST ? Paint.WEST : face;
+                    px = (int) Math.floor(-b.x - b.w) + b.w - 1 - x;
+                    pu = w - 1 - u;
+                }
+                picture[f[4] + u + (f[5] + v) * pictureWidth] = b.paint.at(face, px, (int) Math.floor(b.y) + y, (int) Math.floor(b.z) + z, pu, v, w, h);
             }
-        float x0 = b.x, y0 = b.y, z0 = b.z, x1 = x0 + b.w, y1 = y0 + b.h, z1 = z0 + b.d;
+        float x0 = b.x - b.grow, y0 = b.y - b.grow, z0 = b.z - b.grow, x1 = b.x + b.w + b.grow, y1 = b.y + b.h + b.grow, z1 = b.z + b.d + b.grow;
         float[][] c;
         float[] normal;
         // Top left, bottom left, bottom right, top right, as seen from outside.
