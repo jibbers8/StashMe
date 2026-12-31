@@ -45,7 +45,7 @@ public abstract class Board {
         c = canvas;
         w = canvas.wide;
         h = canvas.high;
-        step = Math.min(.1f, seconds);
+        step = Math.min(.25f, seconds);
         time += step;
         if (Math.abs(mouseX - lastX) + Math.abs(mouseY - lastY) > .6f) {
             byMouse = lastX >= 0;
