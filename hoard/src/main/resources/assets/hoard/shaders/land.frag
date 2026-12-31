@@ -83,6 +83,8 @@ void main() {
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
     light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + vec3(.045, .046, .058);
+    // What the sunlit ground before it throws at a side that turns its back on the sun.
+    if (!loose) light += uSunColour * (.05 * sky * max(0.0, -facing) * (1.0 - abs(n.y)));
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
         sun = mix(sun, share.x, .35);
@@ -102,7 +104,7 @@ void main() {
     if (uGustMuch > 0.0 && (vKind > .5 || n.y > .5 && abs(vLayer.x - vLayer.y) > .5)) {
         // Whatever grows shows its paler side as the wind goes over it, in streaks along the way it blows.
         float hard = gusting(vStill.xz), streak = fract(sin(dot(floor(vec2(dot(ground.xz, vec2(-uGust.w, uGust.z)) * 2.0, dot(ground.xz, uGust.zw) * .6 - uTime * 7.0)), vec2(12.9898, 78.233))) * 43758.5453);
-        col *= 1.0 + hard * (vKind > .5 ? .55 : .7 * step(.45, streak));
+        col *= 1.0 + hard * (vKind > .5 ? .8 : 1.1 * step(.45, streak));
     }
     if (uWindow.w > 0.0) {
         vec3 off = abs(vStill - n * .5 - uWindow.xyz);
