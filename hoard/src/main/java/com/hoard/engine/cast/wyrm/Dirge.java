@@ -133,7 +133,7 @@ public final class Dirge extends Beast {
         c[HY] += (float) Math.sin(t * .74 + 1) * .35f * idle;
         c[HR] += glance(t, m.seed, 2.6f) * 24 * idle;
         c[TCW] += (float) Math.sin(t * .6) * 50 + (float) Math.sin(t * 1.3 + 1) * 12;
-        c[HY] -= 2.5f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
+        c[HY] -= 3.6f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
         c[HZ] -= .6f * m.alert * idle;
         if (m.swimming) {
             float s = (float) Math.sin(t * 2.6);
@@ -279,7 +279,74 @@ public final class Dirge extends Beast {
         }
         for (int i = 2; i < 4; i++) leg(i);
         for (int i = 0; i < 2; i++) wing(i);
+        buried();
         chest.bone("saddle", 0, 8, -10);
+    }
+
+    /** A flat piece of old bone. */
+    private static Paint slab(int which) {
+        return near((f, x, y, z, u, v, w, h) -> f == Paint.DOWN ? PALE[0] : of(PALE, 3 + which % 2 + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 || u == w - 1 ? 1 : 0) - (v > h / 2 ? 1 : 0)), WORN, PALE);
+    }
+
+    private static final int[] BRONZE = ramp(0x1E2A22, 0x3A4A36, 0x5E6B42, 0x86874E, 0xB9AC68), CHAIN = ramp(0x22262B, 0x3A4147, 0x59626A, 0x7D878E, 0xAAB3B6);
+
+    /** What they put in with him, what they tried to hold him down with, and what he has been hit with since. */
+    private void buried() {
+        for (int s = -1; s <= 1; s += 2) {
+            int out = s < 0 ? Paint.WEST : Paint.EAST;
+            // Shoulder blades, lapping over the first ribs, and the wings of the hips.
+            Litter.plate(chest, out, s * 9.4, 2.4, -16, 11, 9, 2, 16, s * 10, slab(1));
+            Litter.plate(chest, out, s * 10.8, .4, -14, 6, 6, 2, 20, s * 14, slab(2));
+            Litter.plate(chest, out, s * 8.6, 4, -6, 8, 6, 2, 14, s * -8, slab(4));
+            Litter.plate(hips, out, s * 7.6, 2, 1, 10, 9, 2, 14, s * -12, slab(3));
+            Litter.plate(hips, out, s * 8.8, 1, 3, 6, 5, 2, 18, s * -6, slab(6));
+            Litter.plate(waist, out, s * 5, 1, -8, 7, 6, 2, 18, s * 6, slab(5));
+            // Every joint of the neck has its own little pair of wings.
+            for (int i = 0; i < 10; i++) {
+                double w = (i < 3 ? 7 : i < 7 ? 6 : 5) / 2.0;
+                Litter.plate(neck[i], out, s * (w + 1), .4, -1.6, 4, i < 5 ? 5 : 4, 1, 24, s * 14, slab(i));
+            }
+            for (int i = 0; i < 7; i++) Litter.plate(tail[i], out, s * ((i < 2 ? 6 : i < 5 ? 5 : 4) / 2.0 + 1), .4, 2, 4, 4 - i / 3, 1, 22, s * -14, slab(i));
+            // Knuckles and shin plates.
+            Model.Bone thigh = legs[s < 0 ? 2 : 3].upper, shin = legs[s < 0 ? 2 : 3].lower;
+            Litter.shingles(thigh, out, 0, 1, s * 3, 8, 2, 3, 4.4, 6, 11 + s, Dirge::slab);
+            Litter.shingles(thigh, Paint.NORTH, 0, 0, -5, 6, 1, 3, 4.6, 6, 15 + s, Dirge::slab);
+            Litter.shingles(shin, Paint.NORTH, 0, 1, -2.4, 5, 1, 3, 4.4, 6, 19 + s, Dirge::slab);
+            // On his wings, where he leans on them: more plates, and rags.
+            Model.Bone fore = wings[s < 0 ? 0 : 1].fore;
+            for (int i = 0; i < 4; i++) Litter.plate(fore, Paint.NORTH, s * (7 + i * 6), .5 + i % 2, -3, 6, 5, 1, 12, i * 5 - 8, slab(i * 3 + 1));
+            fore.box(s * 21 - 3, -9, -3.4, 7, 9, 1, tatters(HIDE, 90 + s)).box(s * 13 - 2, -3, -3.6, 3, 6, 7, tatters(WEED, 94 + s));
+        }
+        // The bell that was to ring if he moved, on a collar, as for a cat. It rang.
+        neck[1].box(-5, -5, -5, 10, 10, 2, near((f, x, y, z, u, v, w, h) -> f == Paint.UP || v == 0 ? CHAIN[3] : (u + v) % 3 == 0 ? CHAIN[4] : CHAIN[1], WORN, CHAIN));
+        Litter.bell(neck[1], 0, -6, -4, 6, BRONZE);
+        Litter.chain(chest, -9.5, -2, -21, 5, .3, CHAIN);
+        Litter.chain(chest, 10.5, -1, -8, 4, -.2, CHAIN);
+        Litter.chain(neck[5], 3, -2, -3, 3, .2, CHAIN);
+        Litter.sword(chest, v(9, -8, -18), v(1, .5, -.55), 7, 0x3A4F78);
+        Litter.sword(chest, v(-10, -5, -11), v(-1, .7, .2), 6, 0x2E5A3A);
+        Litter.sword(hips, v(3, 5, 4), v(.4, 1, .2), 7, 0x7A2430);
+        Litter.spear(chest, v(-4, 6, -10), v(-.5, 1, .3), 11, 0x3A4A6A);
+        Litter.arrow(neck[2], v(3, 1, -3), v(1, .6, .2), 7, 0xCFC8B4);
+        Litter.arrow(neck[6], v(-3, 1, -3), v(-1, .5, -.2), 6, 0xCFC8B4);
+        Litter.arrow(waist, v(3, 2, -9), v(.8, 1, .3), 7, 0x6B7FA8);
+        Litter.arrow(legs[2].upper, v(-3, -4, -2), v(-1, .4, -.3), 6, 0xCFC8B4);
+        // Somebody has been lighting candles for him. On him.
+        double[][] stubs = {{-6, 5, -18, 3}, {6.6, 5, -15, 4}, {4.4, 6, -11, 2}, {-5, 6.4, -9, 3}};
+        for (double[] c : stubs) Litter.stub(chest, c[0], c[1], c[2], (int) c[3], WAX);
+        Litter.stub(hips, -4.6, 5, 0, 3, WAX);
+        for (int i = 0; i < 4; i++) Litter.sprig(i < 2 ? chest : hips, i % 2 == 0 ? 3.6 : -3.4, 5.6, i < 2 ? -20 + i * 13 : i * 3 - 6, 5, 4, WEED, i);
+        Litter.flower(head, Paint.UP, 4.6, 6.4, 0, 0xDDE4EC);
+        Paint drop = plain(glow(0xFFB02E, 150));
+        leak(jaw, 2.4, -2.6, -20, drop);
+        leak(jaw, -2.6, -2.6, -12, drop);
+        leak(head, -2, -4, -27, drop);
+        leak(chest, 0, -19, -20, drop);
+        leak(chest, 7, -14, -14, drop);
+        leak(chest, -7, -14, -18, drop);
+        leak(neck[4], 0, -3, -3, drop);
+        gilt = head.bone("gilt", 0, 0, 0);
+        for (int s = -1; s <= 1; s += 2) gilt.over(s < 0 ? -5.8 : 3.8, 1.9, -14.9, 2, 2, 1, .2, plain(glow(0xFFB02E, 240))).over(s < 0 ? -4.8 : 3.8, 1.9, -15.1, 1, 1, 1, .2, plain(glow(0xFFE9A0, 254))).over(s < 0 ? -7 : 6, 2, -12.6, 1, 2, 2, .2, plain(glow(0xFFB02E, 240)));
     }
 
     private void spine(Model.Bone b, double z, double y, int high, int long_) {
@@ -303,14 +370,19 @@ public final class Dirge extends Beast {
         head = neck[9].bone("head", 0, 0, -6);
         headY = 47;
         headZ = -52;
+        jawLong = 26;
+        jawDeep = 6;
         Paint socket = plain(0xFF0B0F13);
-        head.box(-5, -3, -11, 10, 9, 12, BONE).box(-4, -2, -18, 8, 6, 8, BONE).box(-3, -2, -26, 6, 4, 9, BONE).box(-2.5, -4, -29, 5, 6, 4, BONE);
+        head.box(-5, -3, -11, 10, 9, 12, BONE).box(-3.5, -2, -18, 7, 4, 8, BONE).box(-3, -2, -26, 6, 3, 9, BONE).box(-2.5, -4, -29, 5, 5, 4, BONE);
         // Cheekbones standing clear of the skull, and a ridge down the nose.
-        head.box(-7, -3, -12, 3, 3, 10, BONE).box(4, -3, -12, 3, 3, 10, BONE).box(-1, 2, -25, 2, 2, 12, BONE);
+        head.box(-7, -3, -12, 3, 3, 10, BONE).box(4, -3, -12, 3, 3, 10, BONE).box(-1, .4, -26, 2, 2, 14, BONE);
+        // The hole where his nose was, split down the middle.
+        head.box(-2, -1.6, -29.4, 4, 2, 2, socket).box(-1.4, .4, -29.3, 1, 1, 2, socket).box(.4, .4, -29.3, 1, 1, 2, socket).box(-.5, -2, -29.7, 1, 3, 1, BONE);
         for (int s = -1; s <= 1; s += 2) {
-            head.box(s < 0 ? -5.4 : 2.4, .5, -14.4, 3, 4, 7, socket).box(s < 0 ? -5.8 : 1.8, 4, -15, 4, 2, 8, 8, 0, s * -10, BONE);
-            head.box(s < 0 ? -5.6 : 3.6, 1.5, -13.6, 2, 2, 2, plain(glow(COLD, 235))).box(s < 0 ? -5.8 : 4.8, 2, -13.8, 1, 1, 1, plain(glow(WHITE, 254)));
-            head.box(s < 0 ? -3.2 : 2.2, .4, -25.5, 1, 1, 3, socket);
+            head.box(s < 0 ? -6.6 : 2.6, 1, -14.4, 4, 4, 7, socket).box(s < 0 ? -7.8 : 1.8, 4.6, -15.6, 6, 2, 9, 9, 0, s * 14, BONE);
+            head.box(s < 0 ? -5.8 : 3.8, 1.9, -14.9, 2, 2, 1, plain(glow(COLD, 235))).box(s < 0 ? -4.8 : 3.8, 1.9, -15.1, 1, 1, 1, plain(glow(WHITE, 254)));
+            head.box(s < 0 ? -7 : 6, 2, -12.6, 1, 2, 2, plain(glow(COLD, 235)));
+            head.box(s < 0 ? -3.2 : 2.2, -.8, -25.5, 1, 1, 3, socket);
             double[] a = stick(head, v(s * 4, 4, -1), v(s * .5, .35, 1), 10, 3, horn(PALE, 1, -5, 10, true));
             stick(head, a, v(s * .3, .9, 1), 7, 2, horn(PALE, 1, -4, 7, true));
             stick(head, v(s * 5, -1, 0), v(s * .7, -.1, 1), 7, 2, horn(PALE, 1, -4, 7, true));
@@ -330,8 +402,8 @@ public final class Dirge extends Beast {
 
     private static void candles(Model.Bone candles, Model.Bone[] flames) {
         Paint run = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? of(WAX, 2 + (pick(x, z, 4) & 1)) : v >= h - pick(along(f, x, z), 2, 5) % (h + 1) ? 0 : of(WAX, v == 0 ? 3 : 1 + (wrap(along(f, x, z), 2)));
-        candles.box(-5.2, -4, -6.2, 10, 5, 11, run).box(-4.2, -4, -13, 6, 3, 8, run).box(-1.5, -4.2, -19, 3, 3, 7, run);
-        double[][] at = {{-3, -3, 8, 2}, {1, 1, 11, 2}, {3.4, -4, 6, 2}, {-.6, -7, 5, 2}, {-4, 2, 5, 2}, {-2.6, -11, 4, 2}, {.4, -16, 3, 1}};
+        candles.box(-5.2, -4, -6.2, 10, 5, 11, run).box(-2.6, -4, -13, 5, 3, 8, run).box(-1.5, -5.2, -19, 3, 2, 7, run);
+        double[][] at = {{-3, -3, 8, 2}, {1, 1, 11, 2}, {3.4, -4, 6, 2}, {-.6, -7, 5, 2}, {-4, 2, 5, 2}, {-1.4, -11, 4, 2}, {.4, -16, 3, 1}};
         for (int i = 0; i < at.length; i++) {
             int high = (int) at[i][2], thick = (int) at[i][3];
             double x = at[i][0], z = at[i][1];
