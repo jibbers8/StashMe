@@ -76,6 +76,8 @@ public final class Fight {
     
     private float defied = 1;
     private boolean attack, attackWas, fresh;
+    /** The very press that began this blow is still down. Any other press waits for its turn and never holds back a blow that is under way. */
+    private boolean ours;
     private float queued;
     float hitAt = -99, killedAt = -99;
     /** Where the moves start from. */
@@ -274,10 +276,30 @@ public final class Fight {
         Feel.view(s);
     }
 
+    /** How often the button went down and up by Minecraft's own count, and how often we noticed. */
+    private int downs, ups, sawDown, sawUp;
+    private float restful;
+
+    /**
+     * Where a frame takes longer than a click, looking at the button once a frame sees one long press where there were three short ones, or
+     * nothing at all. What was missed is made up for, one a frame.
+     */
+    private boolean clicked(boolean down, float dt) {
+        restful = down || attackWas ? 0 : restful + dt;
+        if (!Keys.free() || restful > .4f) {
+            sawDown = downs;
+            sawUp = ups;
+        } else if (down && attackWas && ups > sawUp) down = false;
+        else if (!down && !attackWas && downs > sawDown) down = true;
+        if (down && !attackWas) sawDown++;
+        if (!down && attackWas) sawUp++;
+        return down;
+    }
+
     private void keys(Stage s, EntityPlayerSP p, float dt) {
         // On our dragon's back its teeth and its breath are what the hands command.
         boolean rides = Pup.riding();
-        attack = !rides && Keys.down(mc.gameSettings.keyBindAttack);
+        attack = !rides && clicked(Keys.down(mc.gameSettings.keyBindAttack), dt);
         boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = !rides && Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
         boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT), jump = !rides && Keys.down(mc.gameSettings.keyBindJump);
         if (dying >= 0) {
@@ -290,7 +312,7 @@ public final class Fight {
             fresh = true;
             pressedAt = Feel.now();
         }
-        if (!attack) fresh = false;
+        if (!attack) fresh = ours = false;
         if (dodgeKey && !dodgeWas) dodgeQueued = .25f;
         if (first && !firstWas) swap(0);
         if (second && !secondWas) swap(1);
@@ -480,6 +502,7 @@ public final class Fight {
             much = onBeat ? 1.7f : 1;
         }
         play(chain.get(step), much);
+        ours = attack;
         if (w.is("candlewright")) this.much = 1 + .08f * flame;
         if (w.is("flintsteel") && onBeat && step == 2) carry = Blow.Prime.BURNING;
         if (w.is("floe") && step == 2) carry = Blow.Prime.CHILLED;
@@ -547,7 +570,7 @@ public final class Fight {
         further = 1;
         touched.clear();
         reached.clear();
-        drawing = false;
+        drawing = ours = false;
         idle = 0;
         drink = inspect = -1;
         Hands.I.fresh();
@@ -608,7 +631,7 @@ public final class Fight {
         if (draw < TAP) {
             Move m = meant;
             play(m, 1);
-            t = lastT = m.strike * .9f;
+            t = lastT = m.strike * .8f;
             return;
         }
         if (w.is("candlewright")) more *= .8f + .06f * flame;
@@ -693,7 +716,7 @@ public final class Fight {
         boolean chain = step >= 0 && step < own.size() && m == own.get(step), again = mine.is("miller") || mine.is("chandelier") || mine.is("snuffer");
         // Held down, these go on by themselves.
         if (again && chain && attack && t >= m.open - .05f) queued = Math.max(queued, .12f);
-        if (fresh && attack && !landed && chain && !again && !m.falls && !(mine.is("wasps") && Flights.away(1)) && m.family.melee() && t >= m.strike * .9f) {
+        if (ours && attack && !landed && chain && !again && !m.falls && !(mine.is("wasps") && Flights.away(1)) && m.family.melee() && t >= m.strike * .8f) {
             // Still held: this was never going to be a light one.
             Hands.I.hold(right, left);
             Hands.I.fresh();
@@ -1580,6 +1603,10 @@ public final class Fight {
 
     @SubscribeEvent
     public void wheel(MouseEvent e) {
+        if (e.button >= 0 && e.button - 100 == mc.gameSettings.keyBindAttack.getKeyCode()) {
+            if (e.buttonstate) downs++;
+            else ups++;
+        }
         if (!HoardWorld.is(mc.theWorld) || e.dwheel == 0 || !Keys.free()) return;
         e.setCanceled(true);
         swap(1 - Mine.KIT.held);

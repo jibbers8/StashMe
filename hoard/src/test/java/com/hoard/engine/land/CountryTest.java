@@ -233,6 +233,25 @@ public class CountryTest {
         return false;
     }
 
+    /** A tuft of grass in the air is the first thing anybody sees. What grows stands on something firm, what hangs hangs from something. */
+    @Test
+    public void whatGrowsStandsOnSomething() {
+        List<String> wrong = new ArrayList<String>();
+        for (int y = 1; y < H - 1; y++)
+            for (int z = 0; z < N; z++)
+                for (int x = 0; x < N; x++) {
+                    int cell = v.cell(x, y, z);
+                    if (cell == 0 || Vox.of(cell).look != Vox.Look.PLANT) continue;
+                    if (Country.hangs(Vox.of(cell))) {
+                        if (v.cell(x, y + 1, z) == 0) wrong.add(Vox.of(cell) + " hangs from nothing " + x + " " + y + " " + z);
+                        continue;
+                    }
+                    Vox.Look on = Vox.of(v.cell(x, y - 1, z)).look;
+                    if (v.cell(x, y - 1, z) == 0 || on != Vox.Look.SOLID && on != Vox.Look.PLANT) wrong.add(Vox.of(cell) + " on nothing " + x + " " + y + " " + z);
+                }
+        none("plants in the air", wrong, 0);
+    }
+
     @Test
     public void waterIsHeld() {
         List<String> wrong = new ArrayList<String>();
