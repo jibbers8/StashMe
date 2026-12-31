@@ -23,7 +23,7 @@ def out(x, wet=-15, **k):
 # ---------------------------------------------------------------- goblins: two thirds of a man, all nose
 
 def gob(r, sec, pitch, vowels, loud_, **k):
-    o = dict(size=.64, rough=.3, sub=.12, breath=.1, press=.52, jitter=.02, flutter=.25, push=1.8, bright=2)
+    o = dict(size=.64, rough=.45, sub=.25, breath=.12, press=.5, jitter=.03, flutter=.4, push=2., bright=2, tear=.22)
     o.update(k)
     p = r.uniform(.9, 1.15)
     return say(r, sec, [(a, b * p) for a, b in pitch], vowels, loud_, **o)
@@ -116,7 +116,7 @@ def _(r, i):
 @foe('goblin', 'step', 4)
 def _(r, i):
     """Bare feet, too big for him."""
-    return mix((band(white(r, .03), 400, 2600, 1) * decay(.03, .02), 0), (thump(170, 95, .05), 0), (tick(r, 3000, 3), -14, .02))
+    return mix((band(white(r, .03), 400, 2600, 1) * decay(.03, .02), 6), (thump(170, 95, .05), -3), (tick(r, 3000, 3), -14, .02))
 
 
 @sound('foe.call', 2, -13, kind='hostile')
@@ -133,11 +133,11 @@ def call(r, i):
 # ---------------------------------------------------------------- the ogre: twice our height, half our wits
 
 def big(r, sec, pitch, vowels, loud_, **k):
-    o = dict(size=1.75, rough=.45, sub=.35, breath=.12, press=.55, jitter=.02, flutter=.35, push=2.4, bright=5)
+    o = dict(size=1.75, rough=.45, sub=.35, breath=.12, press=.55, jitter=.02, flutter=.35, push=2.4, bright=5, tear=.35)
     o.update(k)
     a = say(r, sec, pitch, vowels, loud_, **o)
     # a chest that size is heard as well as the throat
-    return mix((a, 0), (low(drive(a, 3), 170), 1), (hiss(r, sec, vowels[0][1], loud_, o['size'] * .8), -17))
+    return mix((a, 0), (low(drive(a, 3), 170), -6), (band(drive(a, 5), 350, 2600, 1), -3), (hiss(r, sec, vowels[0][1], loud_, o['size'] * .8), -14))
 
 
 @foe('ogre', 'alert', 3, 2)
@@ -176,7 +176,7 @@ def _(r, i):
 
 
 def tread(r, w, hard=0.):
-    return mix((thump(95 / w ** .3, 38 / w ** .15, .28 * w ** .3, .03, 2.4), 6), (low(white(r, .14), 420) * decay(.14, .1, .003), 1), (crunch(r, .16, 700, 4000, 120, 5), -9 + hard, .01))
+    return mix((thump(95 / w ** .3, 38 / w ** .15, .28 * w ** .3, .03, 2.4, .7), 3), (band(white(r, .14), 160, 1300, 1) * decay(.14, .1, .002), 3), (knock(r, 3, 900), 3), (crunch(r, .2, 500, 3600, 150, 6), 1 + hard, .01))
 
 
 @foe('ogre', 'step', 4, 9)
@@ -191,14 +191,14 @@ def _(r, i):
 def _(r, i):
     """Lips off the teeth: a growl at 85 a second, rising."""
     s = r.uniform(.9, 1.2)
-    return out(say(r, s, [(0, 74), (.6, 96), (1, 108)], [(0, 'n'), (.4, 'r'), (1, 'e')], [(0, 0), (.25, .7), (.8, 1), (1, 0)], size=.95, rough=.75, sub=.4, breath=.3, flutter=.6, push=2.2, bright=5))
+    return out(say(r, s, [(0, 74), (.6, 96), (1, 108)], [(0, 'n'), (.4, 'r'), (1, 'e')], [(0, 0), (.25, .7), (.8, 1), (1, 0)], size=.95, rough=.75, sub=.4, breath=.3, flutter=.6, push=2.2, bright=5, tear=.3))
 
 
 @foe('wolf', 'attack', 4)
 def _(r, i):
     """A bark with a snap on the end of it."""
     s = r.uniform(.2, .27)
-    a = say(r, s, [(0, 190), (.25, 420), (1, 170)], [(0, 'O'), (.35, 'A'), (1, 'e')], [(0, 0), (.12, 1), (.5, .7), (1, 0)], size=.9, rough=.75, sub=.4, breath=.25, flutter=.5, push=3., bright=4)
+    a = say(r, s, [(0, 190), (.25, 420), (1, 170)], [(0, 'O'), (.35, 'A'), (1, 'e')], [(0, 0), (.12, 1), (.5, .7), (1, 0)], size=.9, rough=.75, sub=.4, breath=.25, flutter=.5, push=3., bright=4, tear=.35)
     return out(mix((a, 0), (tick(r, 2400, 6), 0, s * .8), (knock(r, .8, 3400), -4, s * .8)))
 
 
@@ -239,11 +239,11 @@ def _(r, i):
 @foe('wolf', 'step', 4, -3)
 def _(r, i):
     """Pads, and the nails after."""
-    return mix((thump(130, 80, .04), 0), (band(white(r, .03), 500, 2600, 1) * decay(.03, .02), -5), (tick(r, 3300, 2), -10, .012), (tick(r, 3900, 2), -12, .02))
+    return mix((thump(130, 80, .04), -5), (band(white(r, .03), 500, 2600, 1) * decay(.03, .02), 3), (tick(r, 3300, 2), -10, .012), (tick(r, 3900, 2), -12, .02))
 
 
 def boar(r, s, f, loud_=((0, 0), (.15, 1), (.7, .8), (1, 0)), **k):
-    o = dict(size=1.15, rough=.95, sub=.5, breath=.45, press=.5, flutter=.8, push=2.6, bright=2)
+    o = dict(size=1.15, rough=.95, sub=.5, breath=.45, press=.5, flutter=.8, push=2.6, bright=2, tear=.35)
     o.update(k)
     return say(r, s, [(0, f), (.4, f * 1.25), (1, f * .8)], [(0, 'n'), (.4, 'r'), (1, 'O')], loud_, **o)
 
@@ -258,7 +258,7 @@ def _(r, i):
 def _(r, i):
     """The squeal it charges on: seven hundred a second and torn down the middle."""
     s = r.uniform(.5, .7)
-    a = say(r, s, [(0, 420), (.2, 900), (.7, 980), (1, 600)], [(0, 'A'), (.5, 'i'), (1, 'e')], [(0, 0), (.1, 1), (.85, .9), (1, 0)], size=1., rough=.8, sub=.45, breath=.2, flutter=.45, push=3., bright=2)
+    a = say(r, s, [(0, 420), (.2, 900), (.7, 980), (1, 600)], [(0, 'A'), (.5, 'i'), (1, 'e')], [(0, 0), (.1, 1), (.85, .9), (1, 0)], size=1., rough=.8, sub=.45, breath=.2, flutter=.45, push=3., bright=2, tear=.3)
     return out(mix((a, 0), (boar(r, s, 110), -3)))
 
 
@@ -286,7 +286,7 @@ def _(r, i):
 @foe('boar', 'step', 4, 2)
 def _(r, i):
     """Trotters: small, hard, heavy."""
-    return mix((thump(140, 65, .08, .015), 3), (ring(.03, [900, 1500], [.012, .008], [1, .6], r, .0004), -5), (crunch(r, .06, 1200, 4000, 90, 4), -9))
+    return mix((thump(140, 65, .08, .015), -1), (ring(.03, [900, 1500], [.012, .008], [1, .6], r, .0004), 2), (knock(r, 1.4, 1300), 2), (crunch(r, .06, 1200, 4000, 90, 4), -2))
 
 
 # ---------------------------------------------------------------- the dead
@@ -567,20 +567,20 @@ def _(r, i):
 @foe('armour', 'step', 4, 5)
 def _(r, i):
     """Iron shoes, and all that hangs from them."""
-    return hall(mix((thump(120, 58, .12), 2), (clank(r, 560, .1), -3), (knock(r, 1.2, 2200), -3), (clank(r, 900, .08, 9), -10, .07)), -18, **HALL)
+    return hall(mix((thump(120, 58, .12), -3), (clank(r, 560, .1), 1), (knock(r, 1.2, 2200), 3), (clank(r, 900, .08, 9), -4, .07)), -18, **HALL)
 
 
 def grind(r, s, big_=1., f=170):
     """Rock on rock: slips at chance times, each ringing a boulder, with the powder between them."""
     a = grains(r, s, 85, lambda: ring(.08, np.array([1, 1.7, 2.9, 4.6]) * f * r.uniform(.6, 1.7) / big_, [.05, .035, .02, .01], [1, .8, .6, .4], r, .0008) * r.uniform(.1, 1) ** 1.5)
-    return mix((a, 0), (band(white(r, s), 250, 2200, 1) * wander(r, s, 28) ** 2, -10), (low(tilt(r, s, -6), 110) * wander(r, s, 9), 3))
+    return mix((a, 0), (band(white(r, s), 300, 2600, 1) * wander(r, s, 28) ** 2, -4), (low(tilt(r, s, -6), 110) * wander(r, s, 9), -7))
 
 
 def rock(r, s, pitch, loud_, **k):
     v = big(r, s, pitch, [(0, 'u'), (.4, 'O'), (1, 'u')], loud_, size=2.5, rough=.75, sub=.5, flutter=.7, push=3., bright=8, **k)
     e = np.interp(np.linspace(0, 1, n(s)), *zip(*loud_))
     g = grind(r, s, 1.2)
-    return mix((v, 0), (g / np.abs(g).max() * e, -2))
+    return mix((v, 0), (g / np.abs(g).max() * e, 1))
 
 
 @foe('troll', 'alert', 3, 3)
@@ -677,4 +677,4 @@ def _(r, i):
 @foe('gilded', 'step', 4, 5)
 def _(r, i):
     """Gold is soft and very heavy: a dull foot, and a hum left behind it."""
-    return hall(mix((thump(115, 50, .16), 4), (bowl(r, r.uniform(280, 310), .5, .4), -7), (knock(r, 1.6, 1500), -3)), -16, **HALL)
+    return hall(mix((thump(115, 50, .16), 0), (bowl(r, r.uniform(280, 310), .5, .4), 0), (knock(r, 1.6, 1500), 4)), -16, **HALL)
