@@ -52,7 +52,11 @@ public final class Country {
         new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
-        new Woods(this).plant(x0, z0, x1, z1);
+        Stones stones = new Stones(this);
+        stones.lay(x0, z0, x1, z1);
+        Woods woods = new Woods(this, stones);
+        woods.plant(x0, z0, x1, z1);
+        new Plants(this, woods).grow(x0, z0, x1, z1);
         return this;
     }
 
