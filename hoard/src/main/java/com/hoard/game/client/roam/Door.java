@@ -51,7 +51,16 @@ final class Door extends Aside {
         leaf.yaw = 180 - open * 104;
         other.yaw = 180 - open * 104;
         if (through > 0) through -= dt;
-        if (open < .6f) return;
+        if (open < .6f) {
+            // Shut is shut, though there is nothing on the other side of it but the other side.
+            Places.Place m = spot(mark);
+            double off = p.posZ - (Math.floor(m.z) - .5);
+            if (Math.abs(p.posX - (Math.floor(m.x) + .5)) < .8 && Math.abs(p.posY - m.y) < 1.8 && Math.abs(off) < .42) {
+                p.setPosition(p.posX, p.posY, Math.floor(m.z) - .5 + (off < 0 ? -.43 : .43));
+                p.motionZ = 0;
+            }
+            return;
+        }
         // Through one of them, whichever way, is out of the other.
         for (int i = 0; i < 2; i++) {
             Places.Place m = spot(i == 0 ? mark : "aside.door.out"), to = spot(i == 0 ? "aside.door.out" : mark);
@@ -86,7 +95,7 @@ final class Door extends Aside {
 
     @Override
     String hint(EntityPlayerSP p) {
-        if (done || beat > 1 || far(p, spot(mark)) > 2.6) return null;
+        if (done || beat > 1 || far(p, spot(mark)) > 3.4) return null;
         return has ? "Unlock the door" : "Look under the mat";
     }
 
