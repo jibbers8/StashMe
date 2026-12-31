@@ -86,7 +86,7 @@ public final class Hare extends Critter {
 
     @Override
     protected void finish(Pose p, Motion m, State s) {
-        float k = Math.max(s.dial(flat), m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead);
+        float k = Math.max(s.dial(flat), m.mood == Motion.FLAT || m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead);
         if (k <= 0) return;
         move(p, hip, 0, -2.2 * k, 0);
         turn(p, neck, -34 * k, 0, 0);

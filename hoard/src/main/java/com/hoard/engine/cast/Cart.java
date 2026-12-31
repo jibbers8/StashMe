@@ -9,7 +9,7 @@ import com.hoard.engine.model.Pose;
  * Two wheels, a pair of shafts and a painted cover. It rolls by how far it has been pulled ({@link Motion#walked}). With {@link Motion#extra}
  * from 0 to 1 its right wheel comes off: that side goes down in the road and the wheel lies next to it.
  */
-public final class Cart extends Body {
+public final class Cart extends Thing {
     private final int left, right, loose, cover;
 
     public Cart() {
@@ -74,11 +74,5 @@ public final class Cart extends Body {
         move(p, hip, 0, Math.abs(wave(t)) * .3 * jolt - 2.7 * k, 0);
         if (off > .5f) for (int i = 6; i < 9; i++) p.set[right * 9 + i] = .001f;
         else for (int i = 6; i < 9; i++) p.set[loose * 9 + i] = .001f;
-    }
-
-    /** Kick it as hard as you like. */
-    @Override
-    protected void react(Pose p, Motion m, State s) {
-        turn(p, hip, 0, 0, wave(m.struck * 2) * 2 * m.struck);
     }
 }

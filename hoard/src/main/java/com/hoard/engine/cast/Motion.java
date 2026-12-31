@@ -44,6 +44,12 @@ public final class Motion {
     public int mood;
     public float moodIn;
     public static final int STAND = 0, SIT = 1, SLEEP = 2, EAT = 3, TALK = 4, DANCE = 5, COWER = 6, DEAD_STILL = 7;
+    /**
+     * Flat on the ground until it has gone over (one eye comes up now and then); singing, and telling others how to sing; hauling on a
+     * rope that goes off to its side; carrying a corner of something on its shoulder; sitting at a table with manners. The last five are
+     * for whoever goes on two legs.
+     */
+    public static final int FLAT = 8, SING = 9, LEAD = 10, HAUL = 11, CARRY = 12, TABLE = 13;
     /** 0 to 1: a shield held up; a bow drawn, or whatever is about to be thrown held ready. */
     public float guard, aim;
     /** 0 to 1: how open its mouth is. -1 to 1: cross to surprised. */

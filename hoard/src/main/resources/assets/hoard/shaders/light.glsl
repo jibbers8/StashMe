@@ -56,6 +56,9 @@ vec3 lamps(vec3 at, vec3 facing) {
 }
 
 // sun: how much of it gets here. sky: how open it is above. glow: the lamps that are part of the land.
+uniform vec3 uLeast; // so much light there is even in the dark, or nobody would find his way
 vec3 lit(vec3 facing, float sun, float sky, vec3 glow) {
-    return uSunColour * sun * max(0.0, dot(facing, uSun)) + mix(uGroundColour, uSkyColour, .5 + .5 * facing.y) * sky + glow * uGlowColour + .012;
+    // Shade under trees and eaves is lighter than so little sky would make it.
+    sky = sqrt(sky);
+    return uSunColour * sun * max(0.0, dot(facing, uSun)) + mix(uGroundColour, uSkyColour, .5 + .5 * facing.y) * sky + glow * uGlowColour + uLeast * (.8 + .2 * facing.y + .12 * facing.x);
 }

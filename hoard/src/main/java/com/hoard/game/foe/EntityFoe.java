@@ -425,7 +425,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             die(b, wx, wz);
             return Blow.Outcome.KILLED;
         }
-        legs.shove(wx * push, wz * push);
+        // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
+        double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
+        legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
             poise -= b.poise;
             poiseWait = 50;
@@ -573,7 +575,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             Entity at = mind.target;
             // It follows us round while it draws back, and is committed just before it lets go.
             float commit = act.strike - Math.min(.16f, act.strike * .3f);
-            if (at != null && actTime < commit) turn(yawTo(at.posX, at.posZ), move.track * slow());
+            if (at != null && actTime < commit) {
+                // At where we shall be if we simply go on walking. Whoever stops, turns or throws himself aside is not there.
+                double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;
+                turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
+            }
             if (before < act.strike && actTime >= act.strike) mind.strikes(move);
             if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
                 for (EntityPlayer p : worldObj.playerEntities) if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
