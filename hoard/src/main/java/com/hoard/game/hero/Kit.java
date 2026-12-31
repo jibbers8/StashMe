@@ -44,8 +44,12 @@ public final class Kit {
     public final Map<String, Integer> items = new LinkedHashMap<String, Integer>();
     private EntityPlayerMP owner;
 
+    private static final Map<EntityPlayerMP, Kit> ALL = new java.util.WeakHashMap<EntityPlayerMP, Kit>();
+
     public static Kit of(EntityPlayerMP p) {
-        return com.hoard.game.fight.Fighter.of(p).kit;
+        Kit k = ALL.get(p);
+        if (k == null) ALL.put(p, k = load(p));
+        return k;
     }
 
     public static Kit load(EntityPlayerMP p) {
