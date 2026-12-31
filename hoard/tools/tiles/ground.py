@@ -22,7 +22,8 @@ def dirt(seed=1, pal=DIRT, stones=5, name=None):
     v = .5 + (tone - .5) * .5 - oy * .055 + (layers(32, 32, 5, 5, seed + 3) - .5) * .7
     v[e < .9] -= .28
     idx = tidy(steps(v, [.14, .34, .58, .82]), 1)
-    img = paint(idx, pal)
+    img = paint(idx, quiet(pal, .62, 2.3))
+    pal = quiet(pal, .8, 2.3)
     for k in range(stones):
         x, y = r.randint(32), r.randint(32)
         big = r.rand() < .5
@@ -186,7 +187,7 @@ def path():
             l = 2 + (r.rand() < .4)
             for y in range(l):
                 dot(side, x, row * 16 + y, P[4 if y == 0 else 3])
-            dot(side, x, row * 16 + l, P[0])
+            dot(side, x, row * 16 + l, P[1])
     save('path_side', side)
     M = ramp('3b2b26 4e3a30 644b3b 7b5f49 92765b')
     n = layers(32, 32, 3, 3, 15, 3)
@@ -199,7 +200,7 @@ def path():
 
 
 def moss():
-    P = ramp('28331f 384726 4b5d2e 617439 7b8c47 99a45c')
+    P = quiet(ramp('28331f 384726 4b5d2e 617439 7b8c47 99a45c'), .6, 2.6)
     e, i, ox, oy = cells(32, 32, 34, 21, 1.1)
     v = .55 - oy * .075 - ox * .03 + (layers(32, 32, 8, 8, 22, 2) - .5) * .9
     v[e < .8] -= .3

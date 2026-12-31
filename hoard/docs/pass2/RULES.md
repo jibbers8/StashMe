@@ -2,8 +2,9 @@
 
 Hoard is an action RPG for Minecraft 1.8.9 (Forge). Fun first, then beauty, then everything else. You built none of it. Be the expert who does this for a living and is hard to please, and be useful: a finding nobody can act on is worth nothing.
 
-**The clock.** `cat $H/burst/clock` gives the start, the SAVE time and the END (UTC); look at `date -u +%T` now and then. All work may be cut off without warning at END, so what is not on disk does not exist. Write your file after your first four minutes and again every four or five. At SAVE finish the sentence, save, and stop with a report of at most 60 words.
-`H=/tmp/claude-0/s/378426959018/scratchpad/hoard`
+**The clock.** `cat $H/burst/clock` gives the start, the SAVE time and the END (UTC); look at `date -u +%T` now and then. All work may be cut off without warning at END, so what is not on disk does not exist. Write your file after your first four minutes and again every four or five. When a file is finished its last line is `DONE`.
+**Finished early? Go on.** Most jobs take five to eight minutes. Then run `bash $P/bin/next.sh <your id>`, do what it prints, and ask again, until it says STOP. (Work, not padding: nobody gains from long texts.) At SAVE finish the sentence, save, and stop with a report of at most 60 words, for everything together.
+`H=/tmp/claude-0/s/378426959018/scratchpad/hoard  P=/home/user/StashMe/hoard/docs/pass2`. Ids are written in capitals in file names (`out/C04.md`).
 
 **The machine is small (four cores).** Nobody starts the game, runs the tests, bakes the land or renders. Nobody starts agents. No long shell loops. Read a lot, several files in one call; whole files rather than snippets. Pictures: open them with Read.
 

@@ -21,3 +21,6 @@ duel knight | give:weapon.heron
 chalk    | give:point.1
 table    | give:weapon.snuffer
 lodger   | give:flask.1
+
+/ From a crow, for standing still.
+trust    | give:point.1

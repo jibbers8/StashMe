@@ -13,13 +13,14 @@ final class Chalk extends Aside {
     private static final double[][][] LIES = {
             {{-1.5, 15, 1.4, 16.6}, {1.4, 16.6, 4, 15}, {4, 15, 4, 12.4}, {4, 12.4, 1.4, 10.8}, {1.4, 10.8, -1.4, 12.4}, {-1.4, 12.4, -1.5, 15}, {1.3, 10.8, 1, 3}, {.6, 9.4, -6, 7}, {-6, 7, -9, 1}, {1.6, 9.4, 7, 6}, {7, 6, 7.4, -1}, {1, 3, -3.4, -5}, {-3.4, -5, -3, -13}, {-3, -13, -5, -13.4}, {1, 3, 5, -5}, {5, -5, 4.4, -13}, {4.4, -13, 6.6, -13.4}},
             {{-1.5, 15, 1.4, 16.6}, {1.4, 16.6, 4, 15}, {4, 15, 4, 12.4}, {4, 12.4, 1.4, 10.8}, {1.4, 10.8, -1.4, 12.4}, {-1.4, 12.4, -1.5, 15}, {1.3, 10.8, 0, 3}, {1, 9.6, -5, 11}, {-5, 11, -13, 13.4}, {-13, 13.4, -14.4, 14.6}, {-13, 13.4, -14.6, 12.8}, {1.4, 9.4, 6, 4}, {6, 4, 2.4, 0}, {0, 3, 5.6, -2}, {5.6, -2, .4, -7}, {.4, -7, -1.6, -6.4}, {0, 3, 3.4, -5}, {3.4, -5, -2, -10.6}, {-2, -10.6, -4, -9.8}}};
-    private final java.util.List<Stuff> white = new java.util.ArrayList<Stuff>();
+    private Stuff white;
     private boolean lit;
     private int pose = -1;
 
     Chalk() {
         super("chalk");
         finds = 34;
+        shows = 230;
     }
 
     @Override
@@ -35,9 +36,9 @@ final class Chalk extends Aside {
 
     /** Lays him on the grass, a clod of chalk at a time. */
     private void draw(int which) {
-        if (pose == which && !white.isEmpty()) return;
+        if (pose == which && white != null) return;
         pose = which;
-        white.clear();
+        java.util.List<double[]> clods = new java.util.ArrayList<double[]>();
         Places.Place eye = spot("aside.chalk.eye");
         // Uphill is east here, so his head is that way; and his eye is where the lamp is.
         java.util.Set<Long> been = new java.util.HashSet<Long>();
@@ -52,13 +53,11 @@ final class Chalk extends Aside {
                     if (!been.add((long) bx << 32 ^ bz)) continue;
                     double g = Sight.ground(bx + .5, bz + .5, 1);
                     if (Double.isNaN(g)) continue;
-                    Stuff w = new Stuff("chalk", bx + .5, g - .04, bz + .5, 0);
-                    // A little out of the ground on every side.
-                    w.actor.scale = 1.03f;
-                    white.add(w);
+                    clods.add(new double[]{bx + .5 - x, g - y, bz + .5 - z});
                 }
             }
         }
+        white = new Stuff(Stuff.chalk("chalk." + which, clods), x, y, z, 180);
     }
 
     /** Which way his head points: mostly north, and a little uphill to the east. */
@@ -81,7 +80,7 @@ final class Chalk extends Aside {
     @Override
     void show(Stage s, float dt) {
         double d = Math.hypot(s.x - x, s.z - z);
-        if (d < 120) for (Stuff w : white) w.show(s);
+        if (d < 200) white.show(s);
         if (!lit) return;
         Places.Place e = spot("aside.chalk.eye");
         float f = .9f + .1f * (float) Math.sin(s.time * 11) * (float) Math.sin(s.time * 7.3);

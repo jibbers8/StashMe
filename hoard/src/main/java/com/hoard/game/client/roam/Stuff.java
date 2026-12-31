@@ -32,12 +32,31 @@ final class Stuff {
         this.yaw = yaw;
     }
 
+    /** Something made on the spot. With yaw 180 its x and z are those of the world. */
+    Stuff(Model made, double x, double y, double z, float yaw) {
+        pose = new Pose(made).clear().settle();
+        actor = new Stage.Actor(pose);
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.yaw = yaw;
+    }
+
     void show(Stage s) {
         if (gone) return;
         actor.at(x, y, z, yaw);
         actor.pitch = pitch;
         actor.roll = roll;
         s.actors.add(actor);
+    }
+
+    /** A clod of chalk for every one of these blocks, x y z from the middle, eight pixels to a block. */
+    static Model chalk(String name, java.util.List<double[]> at) {
+        Model m = new Model(name, 8);
+        Model.Bone r = m.root("root", 0, 0, 0);
+        Coat white = Coat.flat(ramp(0xDDD8C8));
+        for (double[] a : at) r.over(a[0] * 8 - 4, a[1] * 8 - 7, a[2] * 8 - 4, 8, 8, 8, .15, white);
+        return m.done();
     }
 
     private static Model make(String what) {
@@ -102,9 +121,9 @@ final class Stuff {
             r.bone("flame", 0, 1, 0).box(-1, 0, -1, 2, 2, 2, Coat.flat(WAX)).box(-1, 2, -1, 2, 3, 2, Coat.glow(0xFFC46A, 255));
         } else if (what.equals("boat")) {
             Coat hull = Coat.wood(ramp(0x4A5A5E)), in = Coat.wood(ramp(0x7A6A4C));
-            r.box(-8, 0, -18, 16, 1, 36, in).box(-9, 1, -18, 1, 6, 36, hull).box(8, 1, -18, 1, 6, 36, hull).box(-8, 1, 18, 16, 6, 1, hull);
-            r.box(-7, 1, -21, 14, 6, 3, hull).box(-4, 1, -25, 8, 7, 4, hull).box(-1, 2, -28, 2, 8, 3, hull).box(-8, 4, 6, 16, 1, 5, in).box(-8, 4, -9, 16, 1, 5, in).box(-9.5, 7, -18, 2, 1, 36, ash).box(7.5, 7, -18, 2, 1, 36, ash);
-            for (int i = -1; i <= 1; i += 2) r.side(i, "oar", 9, 8, 0).box(-6, -.5, -.5, 28, 1, 1, ash).box(22, -1.5, -.5, 8, 3, 1, ash);
+            r.box(-8, 0, -18, 16, 6, 36, in).box(-9, 1, -18, 1, 9, 36, hull).box(8, 1, -18, 1, 9, 36, hull).box(-8, 1, 18, 16, 9, 1, hull);
+            r.box(-7, 1, -21, 14, 9, 3, hull).box(-4, 1, -25, 8, 10, 4, hull).box(-1, 2, -28, 2, 8, 3, hull).box(-8, 8, 6, 16, 1, 5, in).box(-8, 8, -9, 16, 1, 5, in).box(-9.5, 10, -18, 2, 1, 36, ash).box(7.5, 10, -18, 2, 1, 36, ash);
+            for (int i = -1; i <= 1; i += 2) r.side(i, "oar", 9, 11, 0).box(-6, -.5, -.5, 28, 1, 1, ash).box(22, -1.5, -.5, 8, 3, 1, ash);
         } else if (what.equals("ice")) {
             Paint cold = (f, x, y, z, u, v, w, h) -> {
                 int k = Coat.pick(x >> 1, y >> 1, z >> 1, 9);
@@ -115,8 +134,8 @@ final class Stuff {
         } else if (what.equals("notch")) r.box(-.5, -3, -.4, 1, 6, 1, Coat.flat(ramp(0xD8B27C))).box(-.5, -5, -.4, 1, 1, 1, Coat.flat(ramp(0xA8743A)));
         else if (what.equals("candle")) r.box(-1, 0, -1, 2, 5, 2, Coat.flat(WAX)).box(-2, 0, -2, 4, 1, 4, iron).bone("flame", 0, 5, 0).box(-.5, 0, -.5, 1, 2, 1, Coat.glow(0xFFD070, 255));
         else if (what.equals("sack")) r.box(-5, 0, -4, 10, 11, 8, 0, 0, 0, Coat.cloth(SACK)).box(-3, 11, -2, 6, 3, 4, Coat.cloth(SACK)).box(-2, 13, -5, 1, 7, 2, 24, 0, 20, iron).box(3, 9, 0, 2, 6, 2, -10, 0, -24, Coat.flat(BONE)).over(-3, 10, -2, 6, 1, 4, .4, Coat.leather(RED));
+        else if (what.equals("button")) r.box(-1, 0, -1, 2, 1, 2, Coat.flat(ramp(0xD9B45A, 1.1)).ink("k", 0x3A2A14).on(Paint.UP, 0, 0, "k.", ".k"));
         else if (what.equals("nut")) r.box(-1, 0, -1, 2, 2, 2, Coat.flat(ramp(0x8A5428))).box(-1, 2, -1, 2, 1, 2, Coat.flat(ramp(0x5A4430)));
-        else if (what.equals("chalk")) r.box(-8, -15, -8, 16, 16, 16, Coat.flat(ramp(0xDDD8C8)).ink("g", 0xB9B49E));
         else if (what.equals("drum")) {
             r.box(-6, 0, -5, 12, 11, 10, oak).box(-5, 0, -6, 10, 11, 12, oak).over(-6, 1, -6, 12, 1, 12, .2, iron).over(-6, 8, -6, 12, 1, 12, .2, iron).box(-6, 11, -5, 12, 1, 10, Coat.leather(ramp(0xC8A878))).box(-5, 11, -6, 10, 1, 12, Coat.leather(ramp(0xC8A878)));
         } else if (what.startsWith("stone:")) {

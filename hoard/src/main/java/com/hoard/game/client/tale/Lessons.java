@@ -89,7 +89,8 @@ final class Lessons {
             now = best;
             if (now != null) now.shown = 0;
         }
-        if (now == null || wait > 0) return;
+        // Whatever is within reach comes before anything we might teach.
+        if (now == null || wait > 0 || Glass.hinted()) return;
         now.shown++;
         if (now.id.equals("still") && now.shown > 90) Choices.learned("still");
         String w = now.words;

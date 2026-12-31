@@ -40,7 +40,7 @@ final class Soil {
         int soil = cliff ? 0 : scree ? 1 : earth ? 7 : 3 + (int) (patch * 2);
         for (int y = floor(x, z, top); y <= top; y++) v.set(x, y, z, y <= top - soil || cliff ? spray ? Noise.value(x / 3.0, y / 3.0, z / 3.0, 213) > .57 && kind != Terrain.COLD ? Vox.MOSSTONE : Vox.BASALT : rock(x, y, z, kind, top) : earth && y > top - 4 && Noise.value(x / 3.0, y / 2.0, z / 3.0, 214) > .4 ? Vox.ROOTS : Vox.DIRT);
         if (!cliff) {
-            Vox cap = cap(x, z, top, wet, kind, steep, wild, patch, broad, scree);
+            Vox cap = Walks.lawn(x, z) ? Vox.MOSS : Walks.spring(x, z) ? Vox.MEADOW : cap(x, z, top, wet, kind, steep, wild, patch, broad, scree);
             v.set(x, top, z, cap);
             Vox under = cap == Vox.SEDGE || cap == Vox.MUD ? Vox.MUD : cap == Vox.HEATH || cap == Vox.PEAT ? Vox.PEAT : cap == Vox.SAND || cap == Vox.SHINGLE || cap == Vox.GRAVEL ? cap : cap == Vox.SNOWROCK ? Vox.GRANITE : cap == Vox.DOWN ? Vox.CHALK : null;
             if (under != null) for (int y = top - soil + 1; y < top; y++) v.set(x, y, z, under);
@@ -119,9 +119,9 @@ final class Soil {
             v.set(x, deck, z, Vox.PLANK);
             return;
         }
-        Vox on = road == Roads.HIGH ? patch > .5 ? Vox.GRAVEL : Vox.SNOWY : road == Roads.HOLLOW ? patch > .55 ? Vox.LITTER : Vox.PATH : patch > .66 ? Vox.GRAVEL : Vox.PATH;
+        Vox on = road == Roads.HIGH ? patch > .44 ? Vox.SHINGLE : Vox.SNOW : road == Roads.HOLLOW ? patch > .55 ? Vox.LITTER : Vox.PATH : patch > .66 ? Vox.GRAVEL : Vox.PATH;
         v.set(x, top, z, on);
-        v.set(x, top - 1, z, Vox.DIRT);
+        v.set(x, top - 1, z, road == Roads.HIGH ? Vox.GRANITE : Vox.DIRT);
         // Half a step before each step up, so that one can run
         for (int k = 0; k < 4; k++) {
             int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);

@@ -111,7 +111,9 @@ public final class Ours {
     }
 
     static void clear() {
-        Bags.trod = new byte[0];
+        Bags.forget();
+        Sky.clear();
+        Freed.after = false;
         TALE.read("");
         dragon = "";
         stage = 0;

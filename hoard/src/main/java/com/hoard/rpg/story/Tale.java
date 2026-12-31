@@ -79,6 +79,17 @@ public final class Tale implements Facts {
 
     // ---- moving on
 
+    /** Past the great hearth without anything having hatched in it: such a save was left at the wrong moment, and is given its dragon. */
+    public boolean lostEgg(int stage) {
+        int r = step("road");
+        return stage == 0 && (r < 0 || r > 7);
+    }
+
+    /** She is beaten, and the morning has not come. */
+    public boolean owesMorning() {
+        return flag("freed.vesper") && !flag("dawn");
+    }
+
     public void raise(String flag) {
         flags.add(flag);
     }

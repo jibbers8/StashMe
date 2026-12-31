@@ -49,7 +49,7 @@ final class Thief extends Play {
                 if (d < 1.5) {
                     Passing.ask("purse", "");
                     purse.gone = false;
-                    b.act("slash");
+                    b.act("laugh");
                     Noises.at("ui.coin", b.x, b.y + .8, b.z, 1.4f, .9f);
                     b.noise("goblin.laugh", .5, 1.1);
                     b.say("Thank you very much!");
@@ -69,7 +69,7 @@ final class Thief extends Play {
                     b.stop().toward(p.posX, p.posZ);
                     b.watches = true;
                     if ((int) (lag / 3.6f) >= jeer - 3 && lag % 3.6f < dt && jeer < JEERS.length) {
-                        b.say(JEERS[jeer++]).act("taunt");
+                        b.say(JEERS[jeer++]).act("laugh");
                         b.noise("goblin.laugh", 1.4, 1);
                     }
                 } else {

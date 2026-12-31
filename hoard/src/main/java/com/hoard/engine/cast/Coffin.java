@@ -22,8 +22,8 @@ public final class Coffin extends Thing {
         b.box(-4, 1, -17, 8, 5, 1, oak).box(-3, 1, 16, 6, 5, 1, oak).box(-4, 1, -16, 8, 1, 26, red);
         // Who it is all about.
         Model.Bone h = b.bone("head", 0, 3, -12);
-        h.box(-3, -1, -3, 6, 5, 5, bone.ink("k", 0x1B1712).on(Paint.UP, 0, 0, "......", ".kk.kk", ".kk.kk", "...k..", ".k.k.k"));
-        Model.Bone a = b.bone("arm", 3.6, 3, -7);
+        h.box(-3, -1, -3, 6, 5, 5, bone.ink("k", 0x1B1712).on(Paint.UP, 0, 0, ".k.k.k", "...k..", ".kk.kk", ".kk.kk", "......"));
+        Model.Bone a = b.bone("arm", -3, 3, -7);
         arm = a.index;
         a.box(-.5, -.5, -.5, 1, 1, 6, bone).box(-1, -1, 5, 2, 2, 3, bone.shade(1)).box(-.5, -.5, 8, 1, 1, 2, bone);
         Model.Bone l = b.bone("lid", 5.5, 6, 0);
@@ -31,8 +31,11 @@ public final class Coffin extends Thing {
         ready();
         size = new Size(1, .5, .3);
         act(new Act("peep", 9, 9, 4.2, 0, 0)).walking().holds(.1, .1)
-                .key(.4, "lid 0 0 -7").key(.7, 'l', "lid 0 0 -7").key(1, 'o', "lid 0 0 -52 | head 62 0 0 | head+ 0 4 2").key(1.4, "head 66 50 0 | head+ 0 4.6 2").key(1.9, "head 66 -40 0 | head+ 0 4.6 2 | arm 0 0 0")
-                .key(2.2, 'o', "lid 0 0 -56 | arm 70 0 0 | arm+ 0 2 0 | head 66 20 0 | head+ 0 4.6 2").key(2.4, "arm 34 0 0 | arm+ 0 4 0").key(2.6, "arm 44 0 0 | arm+ 0 4 0").key(2.8, "arm 30 0 0 | arm+ 0 4 0").key(3.2, "lid 0 0 -50 | arm 34 0 0 | arm+ 0 4 0 | head 62 0 0 | head+ 0 4 2")
+                .key(.4, "lid 0 0 -7").key(.7, 'l', "lid 0 0 -7")
+                // Up; which way are we going; and who is that.
+                .key(1, 'o', "lid 0 0 -58 | head 76 -40 0 | head+ 0 6.6 2").key(1.3, 'o', "head 82 -150 0 | head+ 0 7 1").key(1.65, 'l', "head 82 -150 0").key(1.85, 'o', "head 80 -84 0 | head+ 0 7 2 | arm 0 0 0")
+                // The other way. That way.
+                .key(2.15, 'o', "lid 0 0 -62 | arm -30 -16 0 | arm+ 0 6 0 | head 80 -84 8").key(2.32, "arm -14 -16 0 | arm+ 0 6 1").key(2.5, "arm -30 -16 0 | arm+ 0 6 3").key(2.68, "arm -14 -16 0 | arm+ 0 6 1 | head 80 -60 0").key(2.86, "arm -28 -16 0 | arm+ 0 6 3").key(3.2, 'l', "lid 0 0 -56 | arm -24 -16 0 | arm+ 0 6 2 | head 80 -84 0 | head+ 0 6.6 2")
                 .key(3.6, "arm 0 0 0 | arm+ 0 0 0 | head 0 0 0 | head+ 0 0 0 | lid 0 0 -30").key(3.85, 'i', "lid 0 0 0").key(3.95, "lid 0 0 -4").key(4.05, 'i', "lid 0 0 0");
     }
 
