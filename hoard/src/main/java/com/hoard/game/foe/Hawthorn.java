@@ -78,12 +78,12 @@ final class Hawthorn extends Wyrm {
             does("stomp");
             return;
         }
-        if (act >= 2 && d > 11 && front < 60 && ready("roots") && r.nextInt(3) == 0) {
+        if ((act >= 2 || bored()) && d > 11 && front < 60 && ready("roots") && r.nextInt(3) == 0) {
             sprouted = 0;
             does("roots");
             return;
         }
-        if (act >= 2 && d > 13 && front < 50 && ready("uproot") && r.nextInt(2) == 0) {
+        if ((act >= 2 || bored()) && d > 13 && front < 50 && ready("uproot") && r.nextInt(2) == 0) {
             threw = false;
             does("uproot");
             return;

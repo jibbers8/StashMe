@@ -50,6 +50,8 @@ class Mind {
     /** Draws back for a blow and thinks better of it. And how long until it may get out of the way of ours again. */
     private boolean feint;
     private int nimble;
+    /** It has just been missed, and will be back in this many ticks. */
+    private int riposte;
     private int charge, chargeFor;
     private double chargeYaw;
     private int beat, spoke;
@@ -131,13 +133,14 @@ class Mind {
      */
     boolean slips(Blow b, double wx, double wz) {
         if (b.heavy || b.reckoning || b.unstoppable || nimble > 0 || at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH || me.band == null || me.acting() || me.isBroken() || me.flinching() || !me.onGround) return false;
-        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.8f, .06f + .14f * me.band.hammering)) return false;
+        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.6f, .04f + .09f * me.band.hammering)) return false;
         nimble = 40;
         double side = r.nextBoolean() ? 6 : -6;
         me.legs.shove(wx * 8 - wz * side, wz * 8 + wx * side);
         me.legs.vy = 3.6;
         backing = 5;
         waited += 60;
+        riposte = 9;
         me.sound("alert", 1.25f);
         return true;
     }
@@ -403,6 +406,10 @@ class Mind {
     void tick() {
         since++;
         if (nimble > 0) nimble--;
+        if (riposte > 0 && --riposte == 0 && at == At.FIGHT && target != null && !me.acting() && !me.isBroken() && !me.flinching() && has("leap") && gap() < 6) {
+            backing = 0;
+            me.begin(me.kind.move("leap"));
+        }
         if (at != At.FIGHT && at != At.FLEE) watch();
         look();
         if (me.isBroken() || me.flinching()) {
