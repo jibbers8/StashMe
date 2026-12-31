@@ -139,6 +139,19 @@ public final class Passing {
         Wire.toServer("roam", t);
     }
 
+    /** Something is about to happen there, or has just begun: whoever walks with us is to see the same. */
+    public static void together(String id, double x, double y, double z, float yaw, boolean begun) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("do", "play");
+        t.setString("id", id);
+        t.setDouble("x", x);
+        t.setDouble("y", y);
+        t.setDouble("z", z);
+        t.setFloat("yaw", yaw);
+        t.setBoolean("begun", begun);
+        Wire.toServer("roam", t);
+    }
+
     public static boolean flag(String name) {
         return Ours.TALE.flag(name);
     }
