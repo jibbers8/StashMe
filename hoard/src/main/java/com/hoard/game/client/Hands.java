@@ -3,6 +3,7 @@ package com.hoard.game.client;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.client.arms.Hand;
 import com.hoard.game.client.arms.Rig;
+import com.hoard.game.client.arms.Slash;
 import com.hoard.game.client.arms.Swings;
 import com.hoard.rpg.Family;
 import com.hoard.rpg.Move;
@@ -10,8 +11,6 @@ import com.hoard.rpg.Weapon;
 
 import net.minecraft.client.Minecraft;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 /** Where our own two hands are at this moment, and what they hold. {@link Fight} says what they are doing; everything loose about them is here. */
 public final class Hands {
@@ -23,25 +22,8 @@ public final class Hands {
     private final Hand wasRight = new Hand(), wasLeft = new Hand();
     private float since = 9, over = .1f, glint = 9;
     private float heft, sink, paceWas;
-    private final float[][] off = new float[2][3];
     private float breath;
 
-    /** One moment of the blade's path: from its heel to its tip, in the space of the eye. */
-    private static final class Edge {
-        final float[] heel, tip;
-        float age;
-        /** 0 the right hand, 1 the left. */
-        final int hand;
-
-        Edge(int hand, float[] heel, float[] tip) {
-            this.hand = hand;
-            this.heel = heel;
-            this.tip = tip;
-        }
-    }
-
-    private final Deque<Edge> trail = new ArrayDeque<Edge>();
-    private float trailTo;
 
     private Hands() {
     }
@@ -57,7 +39,6 @@ public final class Hands {
         wasRight.set(right);
         wasLeft.set(left);
         since = 0;
-        trailTo = 0;
     }
 
     /** The end of what the right hand holds, in the world. */
@@ -207,28 +188,8 @@ public final class Hands {
         paceWas = Feel.pace;
         sink -= (heft * 80 + sink * 6) * real;
         heft += sink * real;
-        // Where the hand is beside where the blow alone would have it: what trails behind the blade has to start from the blade.
-        if (swing != null) for (int i = 0; i < 2; i++) {
-            Hand h = i == 0 ? right : left;
-            if (i == 0 || swing.left != null) (i == 0 ? swing.right : swing.left).at(f.t, to);
-            else to.set(h);
-            off[i][0] = -to.x;
-            off[i][1] = -to.y;
-            off[i][2] = -to.z;
-        }
         sway(right, 1, loose, f);
         sway(left, -1, loose, f);
-
-        if (swing != null) for (int i = 0; i < 2; i++) {
-            Hand h = i == 0 ? right : left;
-            off[i][0] += h.x;
-            off[i][1] += h.y;
-            off[i][2] += h.z;
-        }
-        if (f.move != null) trail(f, swing);
-        else trail.clear();
-        for (Edge e : trail) e.age += f.stuck > 0 ? Feel.real * .4f : Math.max(dt, Feel.real * .5f);
-        while (!trail.isEmpty() && trail.peekFirst().age > LASTS) trail.removeFirst();
 
         if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty()) return;
         arms.time = breath;
@@ -247,8 +208,10 @@ public final class Hands {
         }
         arms.fill(s.hands, w, Mine.KIT.armour, right, left);
         if (w.is("candlewright")) burn(s, f);
-        ribbon(s, f, 0);
-        ribbon(s, f, 1);
+        if (f.move != null && swing != null && cuts(w, f.move)) {
+            for (int i = 0; i < 2; i++) slash.draw(s, w, f.move, swing, i, f.t, (float) wide(s), arms.flame);
+            if (f.stuck <= 0) scatter(s, w, f.move, f.t);
+        }
         if (glint < .22f) {
             float[] d = right.along();
             double[] at = family == Family.BOW ? Flights.tip() : Fight.turn(s, (right.x + d[0] * .9) * wide(s), (right.y + d[1] * .9) * wide(s), right.z + d[2] * .9, new double[3]);
@@ -328,132 +291,36 @@ public final class Hands {
 
     // ---- the path of the blade
 
-    private void trail(Fight f, Swings.Swing swing) {
-        Move m = f.move;
-        if (swing == null || f.weapon().is("gatekeeper") || f.weapon().is("heron") && m.weapon != null || m.reach > 8 || !m.family.melee() && !m.id.contains("reckon") && !m.id.endsWith("stave") && !m.id.endsWith("shove")) return;
-        float from = Math.max(trailTo, m.strike * .82f), end = Math.min(f.t, m.spent + (f.weapon().is("briar") ? .1f : .035f));
-        while (from < end) {
-            from = Math.min(end, from + .003f);
-            for (int hand = 0; hand < 2; hand++) {
-                if (swing.lead != 0 && (swing.lead < 0) != (hand == 1) || hand == 1 && swing.left == null) continue;
-                // The end of a whip is where the hand was a while ago.
-                (hand == 0 ? swing.right : swing.left).at(f.weapon().is("briar") ? from - .07f : from, to);
-                float[] d = to.along();
-                float a = heel(f.weapon()) * Rig.SIZE, b = tip(f.weapon()) * Rig.SIZE;
-                trail.addLast(new Edge(hand, new float[]{to.x + d[0] * a, to.y + d[1] * a, to.z + d[2] * a}, new float[]{to.x + d[0] * b, to.y + d[1] * b, to.z + d[2] * b}));
-            }
-        }
-        trailTo = Math.max(trailTo, from);
+    /** Which blows cut the air: not those that push, throw or prick. */
+    private static boolean cuts(Weapon w, Move m) {
+        return !w.is("gatekeeper") && !(w.is("heron") && m.weapon != null) && m.reach <= 8 && (m.family.melee() || m.id.contains("reckon") || m.id.endsWith("stave") || m.id.endsWith("shove"));
     }
 
     static double wide(Stage s) {
         return Math.tan(Math.toRadians(s.fov / 2)) / Math.tan(Math.toRadians(31));
     }
 
-    /** Seconds until the last of it is gone. */
-    private static final float LASTS = .12f;
-
-    /** From where to where the blade is, in blocks from the hand. */
-    private static float mark(Weapon w, String name, float or) {
-        float[] m = com.hoard.engine.arms.Arsenal.of(w.id).marks.get(name);
-        return m == null ? or : m[2] / 16;
-    }
-
-    private static float heel(Weapon w) {
-        if (w.is("briar")) return 3.4f;
-        return mark(w, "heel", .4f);
-    }
-
     private static float tip(Weapon w) {
         if (w.is("briar")) return 4.8f;
         if (w.is("candlewright")) return .45f + 1.2f * I.arms.flame;
-        return mark(w, "tip", 1.6f);
+        return Slash.mark(w, "tip", 1.6f);
     }
 
-    /** What the air behind it looks like: first where the blade is, then where it was. */
-    private static int[] air(Weapon w) {
-        switch (w.id) {
-            case "floe": return new int[]{0xF2FDFF, 0x9FE2FF, 0x4E9AD8};
-            case "candlewright": return new int[]{0xFFF6D8, 0xFFB548, 0xE0561C};
-            case "flintsteel": return new int[]{0xFFF0D0, 0xFFC060, 0x9A5A30};
-            case "gatekeeper": return new int[]{0xF0F0F4, 0xA8AAB8, 0x5C5E70};
-            case "briar": return new int[]{0xF4FFE0, 0xA8D070, 0x4E7A38};
-            case "wasps": return new int[]{0xFFFFF0, 0xF0E6B0, 0xB0A070};
-            case "miller": return new int[]{0xFFF8E6, 0xDCCAA2, 0x8E7650};
-            case "longdrop": return new int[]{0xFFF4DC, 0xCDB182, 0x7A6244};
-            case "patience": return new int[]{0xF6F4EC, 0xB8B2A2, 0x6E6A60};
-            case "woodsplitter": return new int[]{0xFFF6E8, 0xCDBCA0, 0x7C6A54};
-            default: return new int[]{0xFFFFFF, 0xDCE2EA, 0x8E98A8};
-        }
-    }
+    private final Slash slash = new Slash();
 
-    /**
-     * A crescent of hard steps, brightest at the blade and narrower the further back, until only a line along the outside is left. Each step is
-     * so many pixels wide, as if somebody had painted it.
-     */
-    private void ribbon(Stage s, Fight f, int hand) {
-        int n = 0;
-        for (Edge e : trail) if (e.hand == hand) n++;
-        if (n < 3) return;
-        Weapon w = f.weapon();
-        boolean heavy = f.move != null && f.move.heavy, great = w.family == Family.GREAT, small = w.family == Family.KNIVES, burns = w.is("candlewright") || w.is("floe");
-        int[] air = air(w);
-        double k = wide(s);
-        Edge[] all = new Edge[n];
-        int i = 0;
-        for (Edge e : trail) if (e.hand == hand) all[i++] = e;
-        // How much of the length each step takes, the newest first: from the outside in.
-        float[][] deep = small ? new float[][]{{.62f, .20f}, {.34f, .10f}, {.14f, 0}} : great ? new float[][]{{.92f, .50f}, {.62f, .26f}, {.32f, .08f}, {.14f, 0}} : new float[][]{{.78f, .34f}, {.46f, .16f}, {.22f, .06f}, {.10f, 0}};
-        float strong = (heavy ? 1 : .8f) * (great ? .9f : 1), glow = burns ? 1.8f : great ? .55f : heavy ? 1.25f : .95f;
-        int steps = deep.length, from = n - 1;
-        for (int step = 0; step < steps && from > 0; step++) {
-            float until = LASTS * (step + 1) / steps * (step == 0 ? .8f : 1);
-            int to = from;
-            while (to > 0 && all[to].age < until) to--;
-            if (to == from) continue;
-            int c = step == 0 ? air[0] : step == 1 ? air[1] : air[2];
-            float a = strong * (step == 0 ? .74f : step == 1 ? .52f : step == 2 ? .36f : .22f);
-            // The outer part of the step, and a fainter one inside it.
-            band(s, all, to, from, hand, k, 1 - deep[step][0] * .5f, 1, c, a, glow);
-            band(s, all, to, from, hand, k, 1 - deep[step][0], 1 - deep[step][0] * .5f, step == 0 ? air[1] : c, a * .45f, glow);
-            from = to;
-        }
-        // And what comes off it as it goes.
-        if (!great && !burns || f.stuck > 0 || all[n - 1].age > .02f) return;
-        for (int j = Math.max(0, n - 8); j < n; j += 2) {
-            Edge e = all[j];
-            float along = .55f + Fx.R.nextFloat() * .45f;
-            double[] at = Fight.turn(s, (e.heel[0] + (e.tip[0] - e.heel[0]) * along) * k, (e.heel[1] + (e.tip[1] - e.heel[1]) * along) * k, e.heel[2] + (e.tip[2] - e.heel[2]) * along, new double[3]);
-            Fx.Bit b = Fx.mote(burns ? w.is("floe") ? "flake" : "ember" : "dot").at(at[0], at[1], at[2]).going(Fx.spread(1.6), Fx.spread(1.2), Fx.spread(1.6)).colour(air[Fx.R.nextInt(3)]).life(.18 + Fx.R.nextDouble() * .25);
+    /** And what comes off it as it goes. */
+    private void scatter(Stage s, Weapon w, Move m, float t) {
+        boolean burns = w.is("candlewright") || w.is("floe");
+        if (w.family != Family.GREAT && !burns || t < m.strike || t > m.spent) return;
+        int[] air = Slash.air(w);
+        float[] d = right.along();
+        double k = wide(s), l = tip(w) * Rig.SIZE;
+        for (int j = 0; j < 3; j++) {
+            double at = l * (.5 + Fx.R.nextFloat() * .5);
+            double[] p = Fight.turn(s, (right.x + d[0] * at) * k, (right.y + d[1] * at) * k, right.z + d[2] * at, new double[3]);
+            Fx.Bit b = Fx.mote(burns ? w.is("floe") ? "flake" : "ember" : "dot").at(p[0], p[1], p[2]).going(Fx.spread(1.6), Fx.spread(1.2), Fx.spread(1.6)).colour(air[Fx.R.nextInt(3)]).life(.18 + Fx.R.nextDouble() * .25);
             if (burns) b.size(.09, -.1).glow(1.8, 1).air(2, 2);
             else b.size(.045 + Fx.R.nextDouble() * .04, 0).glow(.3, .8).air(5, 3);
         }
-    }
-
-    private void band(Stage s, Edge[] all, int from, int to, int hand, double k, float in, float out, int colour, float much, float glow) {
-        int n = to - from + 1;
-        double[] at = new double[n * 3], one = new double[3], two = new double[3];
-        float[] across = new float[n * 3], width = new float[n], alpha = new float[n];
-        for (int i = 0; i < n; i++) {
-            Edge e = all[from + i];
-            float[] a = new float[3], b = new float[3];
-            for (int j = 0; j < 3; j++) {
-                a[j] = e.heel[j] + (e.tip[j] - e.heel[j]) * in + off[hand][j];
-                b[j] = e.heel[j] + (e.tip[j] - e.heel[j]) * out + off[hand][j];
-            }
-            Fight.turn(s, a[0] * k, a[1] * k, a[2], one);
-            Fight.turn(s, b[0] * k, b[1] * k, b[2], two);
-            double l = 0;
-            for (int j = 0; j < 3; j++) {
-                at[i * 3 + j] = (one[j] + two[j]) / 2;
-                across[i * 3 + j] = (float) (two[j] - one[j]);
-                l += (two[j] - one[j]) * (two[j] - one[j]);
-            }
-            width[i] = (float) Math.sqrt(l);
-            alpha[i] = much;
-        }
-        Stage.Ribbon r = new Stage.Ribbon(at, width, alpha, (colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, glow);
-        r.across = across;
-        s.ribbons.add(r);
     }
 }

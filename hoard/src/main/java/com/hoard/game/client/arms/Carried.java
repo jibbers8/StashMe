@@ -7,6 +7,7 @@ import static com.hoard.game.client.arms.Swings.at;
 import static com.hoard.game.client.arms.Swings.k;
 import static com.hoard.game.client.arms.Swings.like;
 import static com.hoard.game.client.arms.Swings.mirror;
+import static com.hoard.game.client.arms.Swings.other;
 import static com.hoard.game.client.arms.Swings.still;
 
 /** What every weapon has of its own to show: how it is carried, held up and drawn back, and the moves nobody else makes. */
@@ -126,7 +127,9 @@ final class Carried {
         add("heron.heavy", .8, 2.4, -2.2, new double[][]{at(0, drawn("heron", true)), k(.06, .54, -.30, -.40, 6, 12, 40), k(.10, .20, -.36, -1.10, -7, 13, 15), k(.13, .12, -.33, -1.46, -4.5, 10.5, 0), k(.26, .12, -.33, -1.46, -4.5, 10.5, 0), k(.42, .42, -.42, -.80, 8, 20, 0), at(.85, r)}, flung);
 
         like("fetch.1", "sword.throw", 0, 0, 0, 0, 0, 1);
+        other("fetch.1", .70, -.76, -.78, 52, 14, 40);
         like("fetch.heavy", "sword.throw", 0, 0, 0, 0, 0, 1.2);
+        other("fetch.heavy", .70, -.76, -.78, 52, 14, 40);
         like("fetch.jab.1", "sword.1", .02, -.08, 0, 0, 0, .8);
         like("fetch.jab.2", "sword.2", .02, -.08, 0, 0, 0, .8);
     }
