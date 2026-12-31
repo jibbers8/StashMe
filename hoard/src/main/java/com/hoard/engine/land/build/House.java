@@ -47,7 +47,13 @@ final class House extends Home {
         box(L + 1, y - 1, B + 1, R - 1, y - 1, -1, storeys > 2 ? Mix.FLAGS : Mix.PLANK_OLD);
         for (int s = 0; s < storeys; s++) storey(s);
         roof();
-        for (int s = 1; s < storeys; s++) up(s);
+        if (storeys == 2) up(1);
+        else if (storeys > 2) {
+            int u = stack == E ? L + 2 : R - 2;
+            for (int s = 1; s < storeys; s++) for (int b = B + 1; b <= B + 4; b++) for (int a = u - 2; a <= u + 2; a++) if (a > L && a < R && floor(s) - 2 >= y && get(a, floor(s) - 2, b) == Vox.TIMBER_LIE) set(a, floor(s) - 2, b, AIR);
+            at(u, B + 2, stack == E ? 2 : 3).winding(-1, -1, 1, 1, 1, y, floor(storeys - 1), Mix.PLANK);
+            box(u, y, B + 2, u, floor(storeys - 1), B + 2, Mix.TIMBER);
+        }
         if (stack >= 0) {
             int u = stack == W ? L + 1 : R - 1, w = B / 2;
             hearth(u, y, w, stack, ridge(u, w) + 3, foot == Mix.RUBBLE ? Mix.RUBBLE : Mix.BRICK);
@@ -117,10 +123,10 @@ final class House extends Home {
         return y;
     }
 
-    /** Stairs along the back wall, each flight the other way from the one under it. */
+    /** Stairs along the back wall, starting at the end away from the fire. */
     private void up(int s) {
         int f = floor(s - 1);
-        boolean east = s % 2 == 1 ^ stack == E;
+        boolean east = stack == E;
         int u = east ? L + 1 : R - 1;
         flight(u, f, B + 1, east ? E : W, 4, 1, Mix.PLANK, s == 1);
         int a = Math.min(u, u + (east ? 3 : -3));
@@ -173,8 +179,8 @@ final class House extends Home {
         }
         if (l > .4) for (int h = 1; h < (f == y ? 2 : 3); h++) {
             Vox x = l > .8 ? Vox.CLOTH_GREEN : l > .6 ? Vox.BOARD_OLD : Vox.BOARD;
-            add(u - 1, f + h, w1 + 1, x, Form.FLAT_N);
-            add(u + wide, f + h, w1 + 1, x, Form.FLAT_N);
+            if (solid(u - 1, f + h, w1)) add(u - 1, f + h, w1 + 1, x, Form.FLAT_N);
+            if (solid(u + wide, f + h, w1)) add(u + wide, f + h, w1 + 1, x, Form.FLAT_N);
         }
     }
 
