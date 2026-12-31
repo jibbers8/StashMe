@@ -152,6 +152,19 @@ public class ListsTest {
         check(!s.mark.isEmpty() && !s.mark.matches(".*( [-+.]|\\.\\d| \\S+ -?\\d+ -?\\d+$).*"), who + " is at \"" + s.mark + "\"");
     }
 
+    /** Whoever can be fought can be heard coming, and every sound that is promised is in the mod. A name that is missing is only silence. */
+    @Test
+    public void everybodyCanBeHeard() throws java.io.IOException {
+        java.io.InputStream in = ListsTest.class.getResourceAsStream("/assets/hoard/sounds.json");
+        java.util.Scanner r = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A");
+        String all = r.next();
+        r.close();
+        for (Foe f : Foe.all())
+            for (String s : (f.way == Foe.Way.DRAGON ? "hurt die step land wing inhale" : "alert attack hurt die idle step").split(" ")) check(all.contains("\"" + f.voice + "." + s + "\""), f.id + " makes no sound: " + f.voice + "." + s);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"hoard:([^\"]+)\"").matcher(all);
+        while (m.find()) check(ListsTest.class.getResource("/assets/hoard/sounds/" + m.group(1) + ".ogg") != null, "no such file: " + m.group(1));
+    }
+
     private static Places places() {
         Places p = new Places();
         for (int i = 1; i <= 10; i++) p.mark("hearth " + i, 0, 0, 0, 0, 0);
