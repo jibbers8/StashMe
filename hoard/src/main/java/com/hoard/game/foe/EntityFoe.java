@@ -518,7 +518,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether a finisher may begin: it is down, and has not had one yet. */
     public boolean open() {
-        return broken > Footing.RISES;
+        return kind.grand() && broken > Footing.RISES;
     }
 
     /** Knocked back from its own blow, by a parry. */
