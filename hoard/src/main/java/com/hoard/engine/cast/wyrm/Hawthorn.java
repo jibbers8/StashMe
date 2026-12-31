@@ -306,7 +306,7 @@ public final class Hawthorn extends Beast {
                         double dz = g[2] - g[0], dy = g[3] - g[1], l = Math.sqrt(dz * dz + dy * dy), t = ((z - g[0]) * dz + (y - g[1]) * dy) / l, off = ((y - g[1]) * dz - (z - g[0]) * dy) / l;
                         if (t < 0 || t > l) continue;
                         // Widest a third of the way along, where it went deepest, with splinters at the lip.
-                        double wide = 2.6 * Math.sin(Math.PI * Math.pow(t / l, .7)) + .4, lip = wide + 1.2 + (pick((int) t / 3, g[0], 71) % 3 == 0 ? 1 : 0);
+                        double wide = 1.7 * Math.sin(Math.PI * Math.pow(t / l, .7)) + .4, lip = wide + 1.2 + (pick((int) t / 3, g[0], 71) % 3 == 0 ? 1 : 0);
                         if (Math.abs(off) < wide) return off > wide - 1 ? of(WOOD, 0) : of(WOOD, off < -wide + 1.1 ? 4 : pick((int) t / 4, (int) off, 72) % 3 == 0 ? 2 : 3);
                         if (Math.abs(off) < lip) return BARK[off > 0 ? 5 : 0];
                     }
@@ -472,7 +472,7 @@ public final class Hawthorn extends Beast {
         String n = (front ? "F" : "B") + (s < 0 ? "L" : "R");
         Model.Bone up = (front ? chest : hips).bone("thigh" + n, s * (front ? 11 : 9), front ? -3 : -1, front ? -11 : 1);
         double a = front ? 15 : 15, b = front ? 13 : 14, c = front ? 5 : 8;
-        up.box(-5, -a, -6, 10, (int) a + 5, front ? 11 : 13, i == 0 ? scarred(scarred(knee, Paint.WEST, new int[]{-12, 4, 6, -20}), Paint.WEST, new int[]{-5, 6, 9, -14}) : i == 3 ? scarred(knee, Paint.EAST, new int[]{-10, -4, 12, -22}, new int[]{-6, 3, 13, -14}) : knee).box(s < 0 ? -6 : 4, -9, -4, 2, 11, 8, PLATE);
+        up.box(-5, -a, -6, 10, (int) a + 5, front ? 11 : 13, i == 0 ? scarred(scarred(knee, Paint.WEST, new int[]{-12, 4, 6, -20}), Paint.WEST, new int[]{-5, 6, 9, -14}) : i == 3 ? scarred(knee, Paint.EAST, new int[]{-10, -4, 12, -22}, new int[]{-6, 3, 13, -14}) : knee).box(s < 0 ? -6 : 4, -9, -4, 2, 11, 8, i == 0 ? scarred(PLATE, Paint.WEST, new int[]{-9, 2, 6, -11}, new int[]{-9, -5, 4, -17}) : i == 1 ? scarred(PLATE, Paint.EAST, new int[]{-7, -15, 7, 2}) : i == 3 ? scarred(PLATE, Paint.EAST, new int[]{-9, -3, 8, -12}) : PLATE);
         Model.Bone low2 = up.bone("shin" + n, 0, -a, 0).box(-4, -b - 1, -4, 8, (int) b + 4, 8, limb).box(-3, -7, front ? 3 : -5, 6, 8, 2, PLATE);
         if (front) stick(low2, v(0, -1, 3), v(0, .5, 1), 7, 2, THORNS);
         Model.Bone heel = low2.bone("heel" + n, 0, -b, 0).box(-3.5, -c, -3.5, 7, (int) c + 3, 7, limb);
