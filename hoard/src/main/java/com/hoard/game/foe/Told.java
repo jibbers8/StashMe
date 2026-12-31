@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * What the server tells the client about everybody who is near, twenty times a second. This game is always played with both halves in one
- * machine, so it is handed across rather than sent: nothing is rounded and nothing waits for the next tick. Once handed over it is never
- * written to again.
+ * What the server tells the client about everybody who is near, twenty times a second. Whoever plays at the machine the country is on is
+ * handed it rather than sent it: nothing is rounded and nothing waits for the next tick. Once handed over it is never written to again.
+ * Friends at other machines get the same by {@link com.hoard.game.coop.Post}.
  */
 public final class Told {
     public static final class State {
@@ -40,7 +40,7 @@ public final class Told {
         /** And everything that is in the air. */
         public final Shots.Seen[] shots;
 
-        News(int tick, int[] who, State[] how, Shots.Seen[] shots) {
+        public News(int tick, int[] who, State[] how, Shots.Seen[] shots) {
             this.shots = shots;
             this.tick = tick;
             this.who = who;
@@ -67,6 +67,8 @@ public final class Told {
         }
         // Nobody is looking: the menu is up, or the world is being left.
         if (NEWS.size() > 200) NEWS.clear();
-        NEWS.add(new News(tick, who, how, Shots.seen()));
+        News n = new News(tick, who, how, Shots.seen());
+        if (com.hoard.game.coop.Post.here(w)) NEWS.add(n);
+        com.hoard.game.coop.Post.send(w, l, n);
     }
 }

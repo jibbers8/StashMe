@@ -192,6 +192,7 @@ final class Magic {
         t.setInteger("on", d.ate);
         Combat.put(t, "a", at);
         com.hoard.game.net.Wire.to(d.f.p, "off", t);
+        com.hoard.game.coop.Near.others(d.f.p, "off", t);
     }
 
     private static void domes() {

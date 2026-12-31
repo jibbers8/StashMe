@@ -30,6 +30,7 @@ final class Cast {
 
     static void register() {
         Eyes.PROPS.add(Pup.I);
+        Friends.register();
         Eyes.PROPS.add(Life.I);
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();

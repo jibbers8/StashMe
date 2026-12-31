@@ -63,7 +63,7 @@ public final class Fights {
         Wire.onServer("cast", (p, t) -> {
             Spell s = Spell.of(t.getString("spell"));
             Fighter f = Fighter.of(p);
-            if (s != null && f.kit.spells.contains(s) && !f.isDying()) f.cast(s, t.getFloat("much"));
+            if (s != null && f.kit.spells.contains(s) && !f.isDying() && f.cast(s, t.getFloat("much"))) com.hoard.game.coop.Near.deed(p, "cast", t);
         });
         Wire.onServer("prime", (p, t) -> {
             EntityFoe e = foe(p, t);
@@ -81,9 +81,15 @@ public final class Fights {
             if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 5, null)) e.pull(at);
             else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 3.4, "snuffer", com.hoard.rpg.Moves.of("snuffer.1").harm * f.kit.weapon().at(f.kit.level()), 45, 11, null);
         });
-        Wire.onServer("dodge", (p, t) -> Fighter.of(p).dodged());
+        Wire.onServer("dodge", (p, t) -> {
+            Fighter.of(p).dodged();
+            com.hoard.game.coop.Near.deed(p, "dodge", null);
+        });
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
-        Wire.onServer("drink", (p, t) -> Fighter.of(p).drink());
+        Wire.onServer("drink", (p, t) -> {
+            Fighter.of(p).drink();
+            com.hoard.game.coop.Near.deed(p, "drink", null);
+        });
         Wire.onServer("swap", (p, t) -> {
             Fighter f = Fighter.of(p);
             int to = t.getInteger("to") & 1;
