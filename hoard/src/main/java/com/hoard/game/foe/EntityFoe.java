@@ -454,7 +454,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Whether this blow knocks it out of what it is doing. */
     private boolean gives(Blow b) {
         // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
-        if (move != null && actTime > act.strike * .42f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
+        if (move != null && actTime > act.strike * .2f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;

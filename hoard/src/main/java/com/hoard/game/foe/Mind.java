@@ -238,7 +238,7 @@ class Mind {
         orbitFor = 0;
         switch (me.kind.way) {
             case SKIRMISH:
-                backing = mad ? 0 : 12 + r.nextInt(14);
+                backing = mad ? 0 : 6 + r.nextInt(10);
                 break;
             case PACK:
                 backing = 16 + r.nextInt(12);
@@ -862,7 +862,7 @@ class Mind {
         if (--orbitFor < 0) {
             orbitFor = 40 + r.nextInt(70);
             if (r.nextInt(3) == 0) orbit = -orbit;
-            if (far < 5 && r.nextInt(3) == 0 && has("taunt") && gap() > 2.4) {
+            if (far < 5 && r.nextInt(6) == 0 && has("taunt") && gap() > 2.4) {
                 me.begin("taunt");
                 me.sound("idle", 1.2f);
                 return;
