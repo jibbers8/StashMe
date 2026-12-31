@@ -17,7 +17,7 @@ public final class GoblinCutter extends Goblin {
         chestBone.over(-3.5, 1, -2.5, 7, 6, 5, .3, hide.ink("s", 0xA88A54, 0x7F9442).ink("n", tone[2]).on(Paint.NORTH, 2, 0, "nnn", "nsn", ".n.", ".s.", ".n.", "nnn"));
         chestBone.over(-3.5, 4, -2.5, 7, 2, 5, .55, 0, 0, 24, belt.open());
         arms(4.3, 6, 4, 4, hide);
-        head(7, -1.5, 1, 6, 3);
+        head(7, -1.5, 2, 6, 3);
         // The hood: over the skull, open at the face, with a point that flops.
         Coat hood = Coat.cloth(Coat.ramp(0x7A3E2A)), lined = hood.on(Paint.NORTH, 0, 0, "445444544", "443333344", "3_______3", "3_______3", "2_______2", "2_______2", "1_______1");
         headBone.over(-4.5, 1, -5, 9, 7, 7, .45, lined.side(Paint.DOWN, (f, x, y, z, u, v, w, h) -> 0));
