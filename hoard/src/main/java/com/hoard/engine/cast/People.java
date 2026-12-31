@@ -57,6 +57,8 @@ public final class People {
     }
 
     private static Role make(String who) {
+        Role seen = Folk.seen(who);
+        if (seen != null) return seen;
         switch (who) {
             case "queen": return queen();
             case "wizard": return wizard();
