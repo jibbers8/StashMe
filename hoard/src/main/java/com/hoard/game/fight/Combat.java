@@ -151,6 +151,7 @@ public final class Combat {
         b.melee = b.heavy = b.critical = b.reckoning = true;
         b.by = "reckoning";
         Blow.Outcome o = strike(to, b);
+        to.finished();
         f.heal(20);
         f.fill(25);
         if (f.kit.knows(Skill.FORAGER) && ++f.foraged % 3 == 0 && f.kit.flasks < f.kit.flasksMost) {
