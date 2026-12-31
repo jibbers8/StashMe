@@ -95,6 +95,8 @@ public final class Renderer {
     private float mirrored, mirrorThere;
     private final FloatBuffer rings = BufferUtils.createFloatBuffer(48);
     private int copied, copiedWidth, copiedHeight;
+    /** What the plain look is drawn into when even that has to be spared most of its pixels, or null. */
+    private Target little;
 
     public Renderer(LandFile land) {
         this.land = land;
@@ -120,6 +122,7 @@ public final class Renderer {
         clouds.close();
         vesper.close();
         lanterns.close();
+        if (little != null) little.close();
         if (copied != 0) GL11.glDeleteTextures(copied);
         for (int q : new int[]{wet, query}) if (q != 0) GL15.glDeleteQueries(q);
     }
@@ -131,24 +134,10 @@ public final class Renderer {
     }
 
     private static int usual = -1;
-    /** Set by the game when the player has capped the frames below what we would wish for, so that slow frames say nothing about the machine. */
-    public static boolean capped;
-    private long lastFrame;
-    private float slow, since;
 
-    /** If what we picked turns out to be too much, one step less: after four seconds in which most frames took more than 24 thousandths. Never on the way back up, or it would swing. */
-    private void watch(Quality q) {
-        long now = System.nanoTime();
-        float took = (now - lastFrame) / 1e9f;
-        lastFrame = now;
-        since += Math.min(took, .1f);
-        // Not while the country is still being made ready, and a pause is not a slow frame.
-        if (capped || usual < 1 || q.level != usual || took > .5f || since < 12) return;
-        slow = Math.max(0, slow + (took > .024f ? took : -took * 2));
-        if (slow < 4) return;
-        usual--;
-        slow = since = 0;
-        System.out.println("[hoard] frames are slow, drawing at " + usual + " of 2 from now on");
+    /** How far up it is worth trying at all: plain Intel may yet do the middle one, and nothing that has no card can. */
+    public static int most() {
+        return usual() > 0 ? 2 : String.valueOf(GL11.glGetString(GL11.GL_RENDERER)).toLowerCase(java.util.Locale.ROOT).contains("intel") ? 1 : 0;
     }
 
     /** After a jump, whether everything within 160 blocks is there and as fine as it will be. It only comes nearer to that while pictures are drawn. */
@@ -169,6 +158,10 @@ public final class Renderer {
 
     /** Everything on its way in or out is there or gone, shadows too. For pictures that are not part of a film. */
     void settle() {
+        // Nor does it wait to be told that there is water about.
+        soaked = true;
+        asked = false;
+        mirrorThere = mirrored = 0;
         ground.settle();
         if (shadows != null) shadows.again();
     }
@@ -245,7 +238,32 @@ public final class Renderer {
         return this;
     }
 
+    /** See {@link Stage.Mood}. */
+    private void mood(Shader s, Stage t) {
+        Stage.Mood m = t.mood;
+        s.set("uShaftWay", way[0], way[1], way[2], m.shaft).set("uBankHigh", m.mistHigh, 6 * m.mist / Math.max(1, m.mistWide)).set("uPassing", (float) (m.shadowX - t.x), (float) (m.shadowZ - t.z), m.shadowWide, m.shadow).set("uGustMuch", m.gust)
+                .set("uWindow", (float) (m.windowX - t.x), (float) (m.windowY - t.y), (float) (m.windowZ - t.z), m.window).set("uAirTime", t.time % 6283).set("uOutside", air.outside);
+        if (m.shaft > 0) s.set("uShaft", (float) (m.shaftX - t.x), (float) (m.shaftY - t.y), (float) (m.shaftZ - t.z), m.shaftWide).set("uShaftLight", shaftLight);
+        if (m.mist > 0) s.set("uBank", (float) (m.mistX - t.x), (float) (m.mistY - t.y), (float) (m.mistZ - t.z), m.mistWide).set("uPale", pale);
+        if (m.gust > 0) s.set("uGust", (float) (m.gustX - t.x), (float) (m.gustZ - t.z), m.gustEast, m.gustSouth);
+    }
+
+    private final float[] way = new float[3], shaftLight = new float[3], pale = new float[3];
+
+    /** The sun stands low, but light that comes down through a gap in the clouds comes down. */
+    private void shaft() {
+        float flat = (float) Math.max(.001, Math.sqrt(air.sun[0] * air.sun[0] + air.sun[2] * air.sun[2]));
+        way[0] = air.sun[0] / flat * .72f;
+        way[1] = .694f;
+        way[2] = air.sun[2] / flat * .72f;
+        for (int c = 0; c < 3; c++) {
+            shaftLight[c] = air.sunColour[c];
+            pale[c] = fine ? air.skyColour[c] * .75f + air.sunColour[c] * .05f : air.skyColour[c] * .8f + air.sunColour[c] * .25f;
+        }
+    }
+
     private Shader light(Shader s, Stage t) {
+        mood(s.use(), t);
         air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
         return shadows == null ? s : shadows.give(s, t.x, t.y, t.z);
     }
@@ -266,9 +284,19 @@ public final class Renderer {
             float far = q.far;
             q.all(usual()).far = Math.min(q.far, far);
         }
-        watch(q);
         far = q.far;
         fine = s.rich && canRich;
+        int tw = Math.max(16, Math.round(s.width * q.scale)), th = Math.max(16, Math.round(s.height * q.scale));
+        boolean tiny = !fine && q.scale < .6f && Target.can();
+        if (little != null && (!tiny || little.width != tw || little.height != th)) {
+            little.close();
+            little = null;
+        }
+        if (tiny && little == null) try {
+            little = new Target(tw, th, Target.Colour.BYTES, true);
+        } catch (IllegalStateException e) {
+            // Then it stays as big as it is.
+        }
         if (!fine) {
             if (classic == null) classic = new Look(false, false, false);
             return classic;
@@ -329,6 +357,13 @@ public final class Renderer {
         if (fires != null) {
             fires.put(s);
             fires.spray(s, waters.feet);
+            fires.gust(s);
+        }
+        shaft();
+        if (s.mood.window > 0) {
+            Stage.Mood m = s.mood;
+            s.lamps.add(new Stage.Lamp(m.windowX, m.windowY, m.windowZ, 1.1f * m.window, .75f * m.window, .35f * m.window, 6));
+            s.motes.add(new Stage.Mote("glow", m.windowX, m.windowY, m.windowZ, 3.2f, 0, 1, .66f, .3f, .4f * m.window, 1.4f));
         }
         lamps(s);
 
@@ -358,7 +393,8 @@ public final class Renderer {
             part("mirror");
             mirror(s, look, dt);
             picture.drawn.into();
-        } else {
+        } else if (little != null) little.into();
+        else {
             Target.bind(to);
             GL11.glViewport(0, 0, s.width, s.height);
         }
@@ -526,7 +562,7 @@ public final class Renderer {
         if (want == 0 && mirrorThere <= 0) return;
         if (want != 0 && Math.abs(want - mirrored) > .01f && (mirrorThere -= dt * 4) <= 0 || mirrored == 0) {
             mirrored = want;
-            mirrorThere = 0;
+            mirrorThere = dt == 0 ? 1 : 0;
         } else if (want == 0) mirrorThere = Math.max(0, mirrorThere - dt * 4);
         else if (Math.abs(want - mirrored) < .01f) mirrorThere = dt == 0 ? 1 : Math.min(1, mirrorThere + dt * 4);
         float h = (float) (mirrored - s.y);
@@ -643,7 +679,7 @@ public final class Renderer {
 
     /** From our own picture, or what is already on the screen, to the screen. */
     private void end(Stage s, Look look, int to) {
-        if (!fine && s.hurt + s.grey + s.punch + s.flash + s.bars + s.dark <= 0) return;
+        if (!fine && little == null && s.hurt + s.grey + s.punch + s.flash + s.bars + s.dark <= 0) return;
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDepthMask(false);
@@ -657,6 +693,10 @@ public final class Renderer {
             }
             texture(1, picture.glow.length > 0 ? picture.glow[0].colour : 0);
             texture(0, picture.kept.colour);
+        } else if (little != null) {
+            Target.bind(to);
+            GL11.glViewport(0, 0, s.width, s.height);
+            texture(0, little.colour);
         } else copy(s.width, s.height);
         look.end.use().sampler("uPicture", 0).sampler("uGlow", 1).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uGrey", Math.min(1, s.grey))
                 .set("uPunch", s.punch).set("uBars", s.bars).set("uDark", Math.min(1, s.dark)).set("uWide", s.width / (float) s.height)
