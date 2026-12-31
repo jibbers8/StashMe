@@ -144,7 +144,7 @@ class Mind {
      */
     boolean slips(Blow b, double wx, double wz) {
         if (b.heavy || b.reckoning || b.unstoppable || nimble > 0 || at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH || me.band == null || me.acting() || me.isBroken() || me.flinching() || !me.onGround) return false;
-        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.6f, .04f + .09f * me.band.hammering)) return false;
+        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > (b.from != null && b.from.getDistanceSqToEntity(me) > 30 ? .45f : Math.min(.6f, .04f + .09f * me.band.hammering))) return false;
         nimble = 40;
         double side = r.nextBoolean() ? 6 : -6;
         me.legs.shove(wx * 8 - wz * side, wz * 8 + wx * side);
@@ -179,7 +179,18 @@ class Mind {
 
     /** Before a blow here is counted: what this part of it is worth. */
     void struck(Blow b) {
+        // Shot at from over there: there is only one thing to be done about that, and it is not to stroll.
+        if (b.from != null && b.from.getDistanceSqToEntity(me) > 30) shotAt = 90;
+        // Hit, and still on its feet: it hits back now, and does not wait to be asked.
+        if (at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH && me.kind.way != Foe.Way.DUEL) return;
+        answers = 26;
+        if (!b.heavy) backing = 0;
     }
+
+    /** For so many ticks it remembers being shot at, and runs. */
+    private int shotAt;
+    /** For so many ticks it may strike whether or not it is its turn. */
+    private int answers;
 
     /** For the great ones, whose heads and feet are where they are and not where their middles are: whether one of them is on somebody. */
     boolean touches(EntityPlayer p) {
@@ -262,7 +273,8 @@ class Mind {
         if (me.kind.fear <= 0 || at != At.FIGHT) return;
         int left = 0;
         for (EntityFoe o : me.band.all) if (o != me && !o.isDead) left++;
-        if (left == 0 && me.band.began >= 3 && r.nextFloat() < me.kind.fear) {
+        // An archer who runs has only to be run after, and nobody enjoys that. He stays and shoots.
+        if (left == 0 && me.band.began >= 3 && me.kind.way != Foe.Way.RANGED && r.nextFloat() < me.kind.fear) {
             me.drop();
             me.sound("flee", 1.1f);
             go(At.FLEE);
@@ -273,8 +285,8 @@ class Mind {
             // It was his brother.
             mad = true;
             backing = 0;
+            answers = 40;
             me.sound("alert", 1.2f);
-            if (!me.acting() && has("taunt")) me.begin("taunt");
         }
     }
 
@@ -389,11 +401,11 @@ class Mind {
         }
         double speed = Math.sqrt(Legs.sq(Shots.goingX(p), Shots.goingZ(p)));
         float more = 0;
-        if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : 1);
+        if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : speed > 5 ? 2.4f : 1);
         // Feet are heard through walls, but not far; and a sleeper needs somebody to tread on him, nearly.
-        double loud = speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
+        double loud = speed > 5 ? 11 : speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
         if (asleep) loud *= .45 / deep;
-        if (d < loud) more = Math.max(more, .05f);
+        if (d < loud) more = Math.max(more, speed > 5 ? .09f : .05f);
         notice = Math.max(0, Math.min(1, more > 0 ? notice + more : notice - .006f));
         if (notice >= 1) rouse(p, 2);
         else if (notice > .4f && (at == At.IDLE || at == At.HOME)) {
@@ -421,8 +433,9 @@ class Mind {
         go(At.FIGHT);
         me.aware = true;
         ambush = 0;
-        pause = how == 0 ? 4 : 8 + r.nextInt(8);
-        if (me.mood == Motion.SLEEP) pause += 14;
+        // Whoever comes running at them with a sword in his hand is not stared at.
+        pause = how == 0 || who.getDistanceSqToEntity(me) < 64 ? 2 + r.nextInt(3) : 6 + r.nextInt(8);
+        if (me.mood == Motion.SLEEP) pause += 12;
         me.mood = Motion.STAND;
         backing = 0;
         waited = r.nextInt(30);
@@ -464,6 +477,7 @@ class Mind {
     void tick() {
         since++;
         if (nimble > 0) nimble--;
+        if (shotAt > 0) shotAt--;
         if (riposte > 0 && --riposte == 0 && at == At.FIGHT && target != null && !me.acting() && !me.isBroken() && !me.flinching() && has("leap") && gap() < 6) {
             backing = 0;
             me.begin(me.kind.move("leap"));
@@ -828,7 +842,9 @@ class Mind {
             if (!roomFor(m)) {
                 // Somebody else's is on its way. Not both at once: it would only get in his way.
                 turnFor--;
-                me.legs.drift(-orbit * (target.posZ - me.posZ), orbit * (target.posX - me.posX), 1.6);
+                // Round him meanwhile, and no further off than he can reach from.
+                double in = g > 3 ? 1.4 : 0;
+                me.legs.drift(-orbit * (target.posZ - me.posZ) + in * (target.posX - me.posX), orbit * (target.posX - me.posX) + in * (target.posZ - me.posZ), g > 3 ? me.kind.run * .8 : 1.6);
                 me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
                 return true;
             }
@@ -854,7 +870,7 @@ class Mind {
     }
 
     private double pace() {
-        return (mad ? 1.18 : 1) * (me.band != null && me.band.drummed() ? 1.12 : 1) * me.slow();
+        return (shotAt > 0 && target != null && gap() > 4 ? me.kind.way == Foe.Way.BRUTE ? 1.75 : 1.3 : mad ? 1.18 : 1) * (me.band != null && me.band.drummed() ? 1.12 : 1) * me.slow();
     }
 
     /** Stands about in a ring with the others, never quite still, until it is its turn. */
@@ -862,7 +878,7 @@ class Mind {
         if (--orbitFor < 0) {
             orbitFor = 40 + r.nextInt(70);
             if (r.nextInt(3) == 0) orbit = -orbit;
-            if (far < 5 && r.nextInt(6) == 0 && has("taunt") && gap() > 2.4) {
+            if (far < 5 && r.nextInt(7) == 0 && has("taunt") && gap() > 4) {
                 me.begin("taunt");
                 me.sound("idle", 1.2f);
                 return;
@@ -988,7 +1004,13 @@ class Mind {
             come();
             return;
         }
-        if (mad || me.band.may(me)) strike(me.kind.run * pace());
+        if (answers > 0) answers--;
+        // The first to get there does not run into it alone. It keeps its distance and makes a noise until the others have come.
+        if (answers == 0 && !mad && g > 2.6 && me.band.gathers(me)) {
+            circle(me.kind.stand + 2, me.kind.walk * 1.6);
+            return;
+        }
+        if (mad || answers > 0 || me.band.may(me)) strike(me.kind.run * pace());
         else circle(me.kind.stand, 2.3 * pace());
     }
 
@@ -1023,7 +1045,8 @@ class Mind {
             come();
             return;
         }
-        if (me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
+        if (answers > 0) answers--;
+        if (answers > 0 && g < 3 || me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
         else circle(me.kind.stand, me.kind.walk * 1.2);
     }
 

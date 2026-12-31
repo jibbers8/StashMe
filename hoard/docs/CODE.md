@@ -16,7 +16,7 @@ Minecraft 1.8.9, Forge 11.15.1.2318, MCP stable_22, **Java 8**, no new dependenc
 - **A frame**: `client.Eyes` takes the place of Minecraft's `EntityRenderer`. It clears the `Stage`, everybody puts on it what should be seen (`Cast` the creatures, `Hands` the weapon, effects their motes, ribbons,
   marks, lamps, chips), and `Renderer.draw` draws it. Nobody else calls GL in the world. For a new source of things to draw, implement `client.Eyes.Prop` and add yourself to `Eyes.PROPS`.
 - **Timing**: `Act` holds when a move hurts. The pose and the damage both read it.
-- **Sides**: singleplayer only, but the server decides health, loot and deaths, and the client decides what our own weapon touched, at once, and tells the server. `net.Wire` carries it. Rendering code is only
+- **Sides**: one to four players (`COOP.md`): never "the" player on the server. The server decides health, loot and deaths, and the client decides what our own weapon touched, at once, and tells the server. `net.Wire` carries it. Rendering code is only
   ever reached through `client.Client`.
 - **Saving**: `hero.Hero.page("yours")`. **Things that happen**: `Deeds.tell` / `Deeds.listen`. **Sounds**: `client.Noises`, names in `docs/SOUNDS.md`.
 - No allocation storms per frame, no log spam, no reflection by one name only (use `ReflectionHelper` with both the MCP and SRG name, or it breaks outside the workshop).

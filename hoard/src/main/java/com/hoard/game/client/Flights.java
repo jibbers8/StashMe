@@ -744,7 +744,11 @@ final class Flights {
                 n = f;
             }
             if (n == null || --o.through <= 0) turnBack(o);
-            else steer(o, n, 27);
+            else {
+                // Each it goes on to gets less of it than the one before.
+                o.much *= .65f;
+                steer(o, n, 27);
+            }
             return true;
         }
         Noises.at("arrow.hit", o.x, o.y, o.z, 1, 1);
