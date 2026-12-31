@@ -11,7 +11,6 @@ import java.util.List;
 /** The twelve places off the way: which of them we are near, and which our dragon can smell. */
 final class Asides {
     private static final Aside[] ALL = {new Oak(), new Scarecrow(), new Door(), new Choir(), new Notches(), new Boat(), new Supper(), new Grave(), new Lanterns(), new Duel(), new Chalk(), new Table()};
-    private static final int NEAR = 110, GONE = 135;
     private static final List<Play> HERE = new ArrayList<Play>();
     private static float looks, sniffs = 20, leaving, caws = 5;
     private static final List<Body> CROWS = new ArrayList<Body>();
@@ -37,10 +36,10 @@ final class Asides {
             for (Aside a : ALL) {
                 if (!a.built()) continue;
                 double d = Math.hypot(Aside.spot(a.mark).x - p.posX, Aside.spot(a.mark).z - p.posZ);
-                if (d < NEAR && !HERE.contains(a)) {
+                if (d < a.shows && !HERE.contains(a)) {
                     a.here();
                     HERE.add(a);
-                } else if (d > GONE && HERE.remove(a)) a.left();
+                } else if (d > a.shows + 25 && HERE.remove(a)) a.left();
                 if (HERE.contains(a)) a.look(p);
             }
         }
