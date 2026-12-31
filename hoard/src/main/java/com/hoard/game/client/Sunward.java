@@ -32,7 +32,7 @@ final class Sunward {
     private Stage.Actor sun;
     /** Whether she may be gone to, and whether we are there. */
     private boolean open, there;
-    private float white, hot, falling;
+    private float white, hot, falling, dusk;
     private Seen her;
     /** Which link of her we are standing on, or -1, and where on it. */
     private int link = -1;
@@ -72,7 +72,7 @@ final class Sunward {
         open = false;
         her = null;
         link = -1;
-        white = 0;
+        white = dusk = 0;
     }
 
     void open(boolean yes) {
@@ -120,7 +120,12 @@ final class Sunward {
         s.vesper = 0;
         her = find();
         boolean dying = her != null && her.motion.dead >= 0;
-        hot += ((dying ? .25f : 1) - hot) * Math.min(1, dt * .5f);
+        // She is what kept it up there. The looser she holds it, the lower it burns, and the darker it gets.
+        float left = her == null ? 1 : her.foe.health01(), want = dying ? .9f : left < .33f ? .68f : left < .66f ? .3f : 0;
+        dusk += (want - dusk) * Math.min(1, dt * .35f);
+        s.night = Math.max(s.night, dusk);
+        s.stars = Math.max(s.stars, dusk);
+        hot += ((dying ? .25f : 1 - dusk * .55f) - hot) * Math.min(1, dt * .5f);
         if (sun == null) sun = new Stage.Actor(new Pose(sphere()).settle());
         sun.at(Vesper.X, Vesper.Y, Vesper.Z, s.time * 3);
         sun.scale = .92f + .08f * hot + .012f * (float) Math.sin(s.time * 2.1);
