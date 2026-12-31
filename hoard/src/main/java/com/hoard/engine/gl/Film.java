@@ -113,6 +113,7 @@ final class Film {
                 else s.mood.window(f(c[2]), f(c[3]), f(c[4]), f(c[5]));
                 break;
             }
+            case "drift": driftX = f(c[1]); driftZ = f(c[2]); break;
             case "level": s.quality = c[1].equals("bare") ? new Quality().all(0).bare() : new Quality().all(Integer.parseInt(c[1])); break;
             // timed what: how long three pictures of this place take, one after another
             case "timed": {
@@ -295,8 +296,15 @@ final class Film {
     }
 
     /** Everybody moves on by this much and gets on the stage. */
+    /** How the gust and the shadow of the cloud go on, in blocks a second. */
+    private double driftX, driftZ;
+
     private void play(float dt) {
         s.time += dt;
+        s.mood.gustX += driftX * dt;
+        s.mood.gustZ += driftZ * dt;
+        s.mood.shadowX += driftX * dt;
+        s.mood.shadowZ += driftZ * dt;
         s.actors.clear();
         s.actors.addAll(still);
         for (Player y : players) {
