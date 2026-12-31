@@ -1,6 +1,7 @@
 package com.hoard.engine.gl;
 
 import com.hoard.engine.land.LandFile;
+import com.hoard.engine.land.Places;
 
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
@@ -23,6 +24,7 @@ public final class Viewer {
         Display.setDisplayMode(new DisplayMode(w, h));
         Display.create();
         Film film = new Film(LandFile.read(new FileInputStream(new File(a[0], "country.land"))), new File(a[1]), w, h);
+        film.burn(Places.read(new FileInputStream(new File(a[0], "places.txt"))));
         BufferedReader lines = new BufferedReader(new InputStreamReader(System.in));
         for (String l; (l = lines.readLine()) != null; ) {
             String[] c = l.trim().split("\\s+");

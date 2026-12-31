@@ -80,7 +80,7 @@ public final class Ground {
     private final AtomicInteger busy = new AtomicInteger();
     private final ThreadPoolExecutor hands = threads();
     private long frame;
-    /** Goes up whenever what is drawn has changed, so that whoever keeps a picture of it knows to make it again. */
+    /** Goes up whenever what is drawn near us has changed, so that whoever keeps a picture of it knows to make it again. */
     int changes;
     /** What the last frame drew. */
     int draws, quads;
@@ -180,7 +180,7 @@ public final class Ground {
             else if ((n.there -= step) <= 0) {
                 n.there = 0;
                 it.remove();
-                changes++;
+                if (n.far < 130) changes++;
             }
         }
         for (Node n : shown) n.far = n.distance(x, z);
@@ -226,7 +226,7 @@ public final class Ground {
         n.on = true;
         if (n.there <= 0) {
             n.there = 1e-3f;
-            changes++;
+            if (d < 130) changes++;
             shown.add(n);
         }
         return true;
@@ -250,12 +250,17 @@ public final class Ground {
      * @param within nothing further than this
      */
     void draw(int what, Shader s, Shader fading, Planes seen, double x, double y, double z, float within) {
+        draw(what, s, fading, seen, x, y, z, within, -1);
+    }
+
+    /** @param above nothing that lies wholly below this height */
+    void draw(int what, Shader s, Shader fading, Planes seen, double x, double y, double z, float within, float above) {
         for (int pass = 0; pass < (fading == null ? 1 : 2); pass++) {
             Shader use = pass == 0 ? s : fading;
             boolean begun = false;
             for (int k = 0; k < shown.size(); k++) {
                 Node n = shown.get(k);
-                if (n.many[what] == 0 || n.far > within) continue;
+                if (n.many[what] == 0 || n.far > within || n.high < above) continue;
                 if (fading != null && n.there < 1 != (pass == 1)) continue;
                 float ox = (float) (n.left - x), oz = (float) (n.north - z);
                 if (seen != null && !seen.box(ox, (float) (n.low - y), oz, ox + n.wide, (float) (n.high - y), oz + n.wide)) continue;
