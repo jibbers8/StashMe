@@ -7,7 +7,10 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** Our own dragon, new out of the egg: mostly head, feet and opinions. {@link Motion#extra} is how happy it is. */
+/**
+ * Our own dragon, new out of the egg: mostly head, feet and opinions. {@link Motion#extra} is how happy it is, and
+ * {@link Motion#guard}, 0 to 1, that it is in a helmet somebody left the right way up, which is the best place there is to sleep.
+ */
 public final class Hatchling extends Beast {
     private static final double B = 1 / 16.0;
     static final int[] HIDE = Hide.ramp(0x261D48, 0x3D326E, 0x584A97, 0x7367B8, 0x9890D6, 0xC4C2F0);
@@ -17,14 +20,16 @@ public final class Hatchling extends Beast {
     static final int DARK = 0xFF17122E, AMBER = 0xC0FFB02E, GOLD = 0xD0FFE07A, GLINT = 0xF0FFFFFF, RUST = 0xA0C8641A;
 
     private final Model.Bone[] lids = new Model.Bone[2], ears = new Model.Bone[2];
-    private final Model.Bone tongue;
+    private final Model.Bone tongue, helmet, find;
     private final Track[] idles;
-    private final Track sit, sleep, eat, cower, talk, dance, happy;
+    private final Track sit, sleep, nest, eat, cower, talk, dance, happy;
 
     public Hatchling() {
         super(new Model("hatchling", 16));
         build();
         tongue = model.get("tongue");
+        helmet = model.get("helmet");
+        find = model.get("find");
         base[NAPE] = 52;
         base[THROAT] = 34;
         base[TP] = 14;
@@ -51,6 +56,10 @@ public final class Hatchling extends Beast {
                 foot(BR, FX), .6 * B, foot(FL, FW), 1, foot(FL, FZ), .8 * B, foot(FL, FX), .8 * B, foot(FR, FW), 1, foot(FR, FZ), .8 * B, foot(FR, FX), -.8 * B);
         sleep = new Track(null).key(0, BY, -3.1 * B, BEND, 38, YAW, -10, ROLL, 6, HX, -3.4 * B, HY, -5.6 * B, HZ, 4.2 * B, HW, 118, HP, -6, HR, 6, NAPE, -40, THROAT, -30, LID, 1, EAR, -.8, TP, -26, TCP, -26, TCW, 215, foot(FL, FW), 1,
                 foot(FL, FX), 1.4 * B, foot(FL, FZ), -.6 * B, foot(FR, FW), 1, foot(FR, FX), .4 * B, foot(FR, FZ), -.8 * B, foot(BL, FW), 1, foot(BL, FZ), -2.4 * B, foot(BR, FW), 1, foot(BR, FZ), -2.4 * B, foot(BR, FX), .8 * B);
+        // Wound round and round in a helmet, chin on the rim of it, tail over the other side.
+        nest = new Track(null).key(0, BY, -1.9 * B, BEND, 46, YAW, -10, ROLL, 4, HX, -1.6 * B, HY, -2.2 * B, HZ, 1.9 * B, HW, 28, HP, -9, HR, 8, NAPE, -34, THROAT, -24, LID, 1, EAR, -.9, TP, 0, TCP, -30, TCW, 205, OPEN2, -.05, foot(FL, FW), 1,
+                foot(FL, FX), 2.2 * B, foot(FL, FY), 1.6 * B, foot(FL, FZ), 1.6 * B, foot(FR, FW), 1, foot(FR, FX), -2 * B, foot(FR, FY), 1.6 * B, foot(FR, FZ), 1.4 * B, foot(BL, FW), 1, foot(BL, FX), 2 * B, foot(BL, FY), 1.4 * B, foot(BL, FZ), -2.4 * B,
+                foot(BR, FW), 1, foot(BR, FX), -2 * B, foot(BR, FY), 1.4 * B, foot(BR, FZ), -2.4 * B);
         eat = new Track(null).key(0, HY, -6.5 * B, HZ, -1.5 * B, HP, -48, PITCH, -7, BY, -.6 * B, TCP, 20).key(.3, JAW, 6).key(.42, JAW, 34, HP, -40, HY, -5.8 * B).slam(.54, JAW, 0, HP, -52, HY, -6.7 * B)
                 .key(.8, HR, 14, JAW, 0).key(1, JAW, 24, HR, -12).slam(1.1, JAW, 2).key(1.4, JAW, 22, HR, 8).slam(1.5, JAW, 0, HR, 0, HP, -48, HY, -6.5 * B).key(1.9, HR, 0).loop(0, 1.9);
         cower = new Track(null).key(0, BY, -2.4 * B, PITCH, -6, HY, -5 * B, HZ, 2 * B, HP, 8, EAR, -1.2, TP, -40, TCP, -60, LID, .15, OPEN2, .25, LIFT2, -30, BX, .05 * B).key(.05, BX, -.12 * B).key(.1, BX, .05 * B).loop(0, .1);
@@ -121,6 +130,28 @@ public final class Hatchling extends Beast {
         act("breath", .5, 1.3, 1.7, 6, 40).key(.4, HP, 24, HZ, 2 * B, LUNG, 2.6, EAR, -1, PITCH, 8, OPEN2, .7, LIFT2, 30, LID, .3).slam(.5, HP, -6, HZ, -2.4 * B, JAW, 44, PITCH, -4, LIFT2, -8).key(.9, HP, -4, HW, 14, LUNG, 1, JAW, 48).key(1.25, HW, -14, LUNG, 0, JAW, 40).rest(1.65);
         act("fetch", .25, .35, 1.2, 1, 0).key(.22, HY, -6.6 * B, HZ, -2 * B, HP, -45, JAW, 34, PITCH, -8, BY, -.6 * B).slam(.32, JAW, 8).key(.55, HY, 1.6 * B, HZ, 0, HP, 20, EAR, 1, TCP, 60, PITCH, 3).key(.7, TCW, 80).key(.85, TCW, -80).key(1.0, TCW, 80).rest(1.2);
         act("purr", .3, 3.2, 3.6, 0, 0).key(.4, LID, .75, HP, 16, HR, 18, EAR, -.4, HX, 1.4 * B, ROLL, -5).key(1.1, HR, -8, HX, -.8 * B, HP, 20, ROLL, 3).key(1.9, HR, 20, HX, 1.6 * B, HP, 14, ROLL, -6).key(2.7, HR, -6, HX, -.6 * B, ROLL, 3, LID, .9).rest(3.6);
+        // Nose to the ground, this way and that, tail straight up; stops dead at the good bit, and has to be sure.
+        Track sniff = act("sniff", .4, 3, 3.7, 0, 0).key(.4, HY, -6.7 * B, HZ, -1.2 * B, HP, -42, PITCH, -11, BY, -.4 * B, TP, 46, TCP, 34, EAR, -.3);
+        for (int i = 0; i < 9; i++) sniff.key(.5 + i * .17, HX, (i % 4 < 2 ? 1.5 : -1.5) * B, HW, i % 4 < 2 ? -17 : 17, HP, i % 2 == 0 ? -36 : -45, LUNG, i % 2 == 0 ? .8 : 0);
+        sniff.key(2.1, HX, .5 * B, HW, -5, HP, -46, EAR, 1.1, LUNG, .8).key(2.2, HP, -40, LUNG, 0).key(2.3, HP, -47, LUNG, .8).key(2.4, HP, -40, LUNG, 0, LID, -.15).key(2.55, HP, -47, LUNG, 1, HZ, -2 * B).key(3, HP, -46, TCW, 40).key(3.12, TCW, -40).key(3.24, TCW, 40).rest(3.65);
+        sniff.cue(.55, "sniff", "mouth", 1).cue(1.25, "sniff", "mouth", 1).cue(2.2, "sniff", "mouth", 1);
+        // It has found a button. Up on its toes with it, all round the house, and everybody is to look.
+        Track proud = act("proud", .3, 3.2, 3.9, 0, 0).key(.35, HY, 2.2 * B, HZ, 1.2 * B, HP, 21, PITCH, 13, BY, .7 * B, TP, 44, TCP, 40, EAR, .9, LID, .42, OPEN2, .4, LIFT2, 26, JAW, 7);
+        for (int i = 0; i < 11; i++) {
+            int up = i % 2 == 0 ? FL : FR, down = i % 2 == 0 ? FR : FL, back = i % 2 == 0 ? BR : BL, other = i % 2 == 0 ? BL : BR;
+            proud.key(.45 + i * .25, foot(up, FW), 1, foot(up, FY), 3.4 * B, foot(up, FZ), -1.6 * B, foot(up, FP), 40, foot(back, FW), 1, foot(back, FY), 1.4 * B, foot(down, FY), 0, foot(down, FZ), 0, foot(down, FP), 0, foot(other, FY), 0,
+                    BY, 1.2 * B, HW, i % 6 < 3 ? 17 : -17, HR, i % 6 < 3 ? -8 : 8, TCW, i % 2 == 0 ? 50 : -50).key(.57 + i * .25, foot(up, FY), 0, foot(up, FZ), 0, foot(up, FP), 0, foot(back, FY), 0, BY, .3 * B);
+        }
+        proud.rest(3.85);
+        // There is a hen. Off the ground, down flat, behind both its own wings, and then one look out from under to see whether it has gone. It has not.
+        Track hen = act("hen", .05, 3.4, 4.0, 0, 0).ease(.1, BY, 4.8 * B, HY, 1.6 * B, EAR, 1.3, LID, -.2, PITCH, 15, OPEN2, 1, LIFT2, 55, TP, 50, TCP, 90, JAW, 18, BZ, 2 * B, foot(FL, FW), 1, foot(FL, FY), 4.6 * B, foot(FL, FX), -1.4 * B, foot(FR, FW), 1, foot(FR, FY), 4.6 * B, foot(FR, FX), 1.4 * B,
+                foot(BL, FW), 1, foot(BL, FY), 3.6 * B, foot(BR, FW), 1, foot(BR, FY), 3.6 * B).slam(.3, BY, -2.6 * B, BZ, 4 * B, PITCH, -4, JAW, 0, HY, -5.6 * B, HZ, 2.6 * B, HP, -16, EAR, -1.2, LID, 1, TP, -40, TCP, -50, OPEN2, .55, LIFT2, 4, SWEEP2, 60,
+                foot(FL, FY), 0, foot(FR, FY), 0, foot(BL, FY), 0, foot(BR, FY), 0, foot(FL, FZ), 1.6 * B, foot(FR, FZ), 1.6 * B);
+        for (int i = 0; i < 14; i++) hen.key(.4 + i * .09, BX, (i % 2 == 0 ? .14 : -.14) * B);
+        hen.key(1.7, BX, 0, LID, 1, HP, -16).ease(1.95, LID, -.1, HP, 6, HY, -3.6 * B, HR, 14, EAR, .5).key(2.6, HP, 6, HR, 12, LID, -.1).slam(2.72, LID, 1, HP, -16, HY, -5.8 * B, HR, 0, EAR, -1.3);
+        for (int i = 0; i < 7; i++) hen.key(2.8 + i * .08, BX, (i % 2 == 0 ? .14 : -.14) * B);
+        hen.rest(3.95);
+        hen.cue(.05, "chirp", "mouth", 1.4);
         broken = new Track(null).key(0, BY, -2.6 * B, HY, -5 * B, HP, -12, LID, .6, EAR, -1, OPEN2, .4, LIFT2, -34, TP, -30, HR, 10).key(.5, HR, -10).key(1, HR, 10).loop(0, 1);
         // It does not die, but it can be knocked out of a fight.
         dying = new Track(null).ease(.2, HP, 30, JAW, 34, EAR, 1, OPEN2, .8, LIFT2, 40, BY, 1 * B).key(.7, BY, -3.4 * B, ROLL, 74, HP, -10, HY, -7 * B, HR, 60, LID, 1, JAW, 8, EAR, -1, LIFT2, -20, TP, -30, foot(FL, FW), 1, foot(FR, FW), 1, foot(BL, FW), 1, foot(BR, FW), 1,
@@ -135,7 +166,10 @@ public final class Hatchling extends Beast {
         c[BY] += Math.sin(t * slow) * .1f * B;
         c[LID] += blink(t, m.seed) * awake;
         Track mood = m.mood == Motion.SIT ? sit : m.mood == Motion.SLEEP ? sleep : m.mood == Motion.EAT ? eat : m.mood == Motion.COWER ? cower : m.mood == Motion.TALK ? talk : m.mood == Motion.DANCE ? dance : null;
-        if (mood != null) mood.add(t, m.moodIn, c);
+        if (asleep && m.guard > 0) {
+            nest.add(t, m.moodIn * m.guard, c);
+            sleep.add(t, m.moodIn * (1 - m.guard), c);
+        } else if (mood != null) mood.add(t, m.moodIn, c);
         if (asleep) {
             // An ear or the tip of the tail goes now and then: it is dreaming.
             float twitch = blink(t * .7f, m.seed + 40);
@@ -178,6 +212,13 @@ public final class Hatchling extends Beast {
             p.set[e] = rad(up);
             p.set[e + 1] = rad(-s * Math.max(0, up) * .9f);
         }
+        // The helmet does not breathe with it, and stands where it stands.
+        float there = m.mood == Motion.SLEEP ? Math.max(.001f, Math.min(1, m.guard * 1.5f) * Math.min(1, m.moodIn * 2)) : .001f;
+        int g = helmet.index * 9;
+        p.set[g + 6] = p.set[g + 7] = p.set[g + 8] = there;
+        float has = m.act != null && m.act.name.equals("proud") && m.actTime > .05f && m.actTime < 3.6f ? 1 : .001f;
+        int b = find.index * 9;
+        p.set[b + 6] = p.set[b + 7] = p.set[b + 8] = has;
         int t = tongue.index * 9;
         float out = Math.max(0, c[TONGUE]);
         p.set[t + 5] = -out * 2.5f;
@@ -297,5 +338,46 @@ public final class Hatchling extends Beast {
             }
         }
         chest.bone("saddle", 0, 3, -2);
+        // What it has found: a brass button with four holes, held where nobody can miss it.
+        head.bone("find", 0, -1.4, -8).box(-2, -2.2, -1, 4, 4, 1, (f, x, y, z, u, v, w, h) -> {
+            boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
+            return f == Paint.NORTH || f == Paint.SOUTH ? corner ? 0 : u > 0 && u < 3 && v > 0 && v < 3 ? (u + v) % 2 == 0 ? 0xFF5A3A1C : 0xFFB9832F : v == 0 ? 0xFFFFE79A : 0xFFE0AE4A : 0xFFB9832F;
+        });
+        helmet();
+    }
+
+    /** A soldier's helmet lying on its crown, with straw in it. A little wider than it needs to be: it was a big soldier. */
+    private void helmet() {
+        final int[] steel = Hide.ramp(0x23262E, 0x3E444E, 0x636C76, 0x929BA2, 0xCBD2D2);
+        final int[] straw = Hide.ramp(0x6E4E22, 0xA17A34, 0xCDA651, 0xEBCF84);
+        Model.Bone b = model.root("helmet", 0, 0, 0);
+        Paint metal = (f, x, y, z, u, v, w, h) -> {
+            int i = f == Paint.UP ? 3 : f == Paint.DOWN ? 0 : f == Paint.NORTH || f == Paint.WEST ? 3 : 2;
+            if (v == 0 && f != Paint.UP) i++;
+            // Dents, rust along the bottom, and the rivets.
+            if (Hide.pick(u / 2, v / 2, 61) % 9 == 0) i--;
+            if (f != Paint.UP && v == h - 1 && Hide.pick(u, 1, 62) % 5 == 0) return 0xFF5C4038;
+            return Hide.of(steel, i);
+        };
+        Paint band = (f, x, y, z, u, v, w, h) -> f == Paint.UP || f == Paint.DOWN ? 0xFF8C6428 : u % 4 == 1 ? 0xFFFFE08C : v == 0 ? 0xFFC9953F : 0xFF94692B;
+        b.box(-3, 0, -3.5, 6, 1, 7, metal).box(-5, 1, -5, 10, 2, 10, metal);
+        // Round the sides, open above; the corners are cut off, because heads are round.
+        b.box(-5, 3, -6, 10, 3, 1, metal).box(-5, 3, 5, 10, 3, 1, metal).box(-6, 3, -5, 1, 3, 10, metal).box(5, 3, -5, 1, 3, 10, metal);
+        b.box(-5.5, 5.4, -6.5, 11, 1, 1, band).box(-5.5, 5.4, 5.5, 11, 1, 1, band).box(-6.5, 5.4, -5.5, 1, 1, 11, band).box(5.5, 5.4, -5.5, 1, 1, 11, band);
+        // What hung down over the cheeks and the neck stands up now, and the comb it was so proud of is bent flat under it.
+        Paint cheek = (f, x, y, z, u, v, w, h) -> {
+            boolean side = f == Paint.EAST || f == Paint.WEST;
+            if (side && v == 0 && (u == 0 || u == w - 1)) return 0;
+            return side && (v == 0 || v == 1 && (u == 0 || u == w - 1)) ? 0xFFC9953F : side && u == w / 2 && v == 2 ? 0xFFFFE08C : metal.at(f, x, y, z, u, v, w, h);
+        };
+        b.box(-6.3, 5.4, -4.5, 1, 5, 5, 0, 0, 9, cheek).box(5.3, 5.4, -4.5, 1, 5, 5, 0, 0, -9, cheek).box(-3, 5.4, 5.6, 6, 3, 1, 14, 0, 0, metal);
+        Paint comb = (f, x, y, z, u, v, w, h) -> f == Paint.UP || f == Paint.DOWN || f == Paint.EAST || f == Paint.WEST ? Hide.pick(z, 1, 64) % 3 == 0 ? 0xFF6E1826 : z % 2 == 0 ? 0xFF9C2430 : 0xFFC23A36 : 0xFF7E1C28;
+        b.box(2.2, .2, -5.5, 4, 1, 11, 0, 0, 12, comb).box(4.6, .1, 3.5, 3, 1, 5, 0, 24, 8, comb);
+        Paint bed = (f, x, y, z, u, v, w, h) -> Hide.of(straw, (Hide.pick(x + z, x / 3, 63) % 4 + (f == Paint.UP ? 1 : 0)) % 4);
+        b.box(-5, 3, -5, 10, 1, 10, bed);
+        for (int i = 0; i < 9; i++) {
+            double a = i * .7 + .3;
+            b.box(Math.sin(a) * 5 - .5, 5.4, Math.cos(a) * 5 - .5, 1, 1, 3, -20 + i * 7 % 30, Math.toDegrees(a) + i * 23 % 40, 0, Hide.plain(straw[1 + i % 3]));
+        }
     }
 }

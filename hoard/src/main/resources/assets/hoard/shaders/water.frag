@@ -38,6 +38,7 @@ float strand(float along, float down, float sheet, float high, float px) {
 }
 
 #ifdef RICH
+uniform float uOutside; // how much of the sky there is over us
 uniform sampler2D uBehind, uDeep, uMirror, uCountry;
 uniform vec4 uMirrored; // height of the mirrored water from the eye, how much of it is there, one over the picture's size
 uniform vec2 uClip, uBackRight; // near and far; which way is right, seen from above
@@ -155,7 +156,8 @@ void main() {
     vec3 up = reflect(dir, n);
     up.y = abs(up.y) + spread * .35;
     up = normalize(up);
-    vec3 in1 = heaven(up);
+    // Under a roof there is no sky to be seen in it, where there is no picture of the roof either.
+    vec3 in1 = heaven(up) * (.12 + .88 * uOutside);
     float open1 = 1.0;
     float same = uMirrored.y * (1.0 - smoothstep(.2, .7, abs(vAt.y - uMirrored.x)));
     if (same > 0.0) {

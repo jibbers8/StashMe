@@ -115,6 +115,11 @@ final class Sunward {
             white = 1;
             Wire.toServer("west", null);
         }
+        if (there && Math.abs(p.posX - Vesper.X) + Math.abs(p.posZ - Vesper.Z) > 175) {
+            // Not there any more, and nobody took us back: we have woken up beside some fire or other.
+            there = false;
+            falling = 0;
+        }
         if (!there) return;
         s.sun = 0;
         s.vesper = 0;

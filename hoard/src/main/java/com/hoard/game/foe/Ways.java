@@ -299,6 +299,12 @@ public final class Ways {
         return new Path(at);
     }
 
+    /** The same for somebody who is not a foe: every step of it, x y z each, or null. */
+    public static double[] steps(World w, double ax, double ay, double az, double bx, double by, double bz, int high, int dry) {
+        Path p = find(w, ax, ay, az, bx, by, bz, 0, high, dry, 1);
+        return p == null ? null : p.at;
+    }
+
     private static int guess(Node n, int ex, int ez, int ey) {
         int dx = Math.abs(n.x - ex), dz = Math.abs(n.z - ez), dy = Math.abs(n.feet - ey) / 8;
         return 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz) + dy * 6;

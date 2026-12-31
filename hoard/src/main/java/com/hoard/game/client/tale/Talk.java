@@ -94,9 +94,10 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
         dx /= d;
         dz /= d;
-        double best = -1;
+        // Room for a hat, for those who have one that needs it.
+        double best = -1, hat = who.who.id.equals("wizard") ? 1 : 0;
         for (int side = -1; side <= 1; side += 2) {
-            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = 2.15;
+            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = 2.15 + hat * .35;
             double free = Camera.clear(who.x + cx * .4, ey, who.z + cz * .4, who.x + cx * far, ey + .06, who.z + cz * far) + .4;
             if (free <= best + .1) continue;
             best = free;
@@ -104,7 +105,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             Camera c = new Camera().at(who.x + cx * far, ey + .06, who.z + cz * far);
             // They stand to one side of the picture and a little above its middle; the words are below.
             double off = .3 * side;
-            c.towards(who.x + cz * off, ey - .2, who.z - cx * off);
+            c.towards(who.x + cz * off, ey - .2 + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
         }
@@ -126,6 +127,9 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         c.fov = to.fov - Math.min(2.5f, t * .12f);
         c.ease(s, k);
         s.hands.clear();
+        // A candle's worth of light on whoever is talking, from beside the eye, so that nobody has to be guessed at.
+        double lx = to.x - who.x, lz = to.z - who.z;
+        s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .62f * k, .44f * k, .27f * k, 3.6f));
         s.bars = Math.max(s.bars, k * .5f);
         float ease = Math.min(1, step * 22);
         if (!board.speaking()) mouth = 0;

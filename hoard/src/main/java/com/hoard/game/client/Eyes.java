@@ -83,6 +83,7 @@ public final class Eyes extends EntityRenderer {
     /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
     public static void look(Stage stage) {
         if (shut) return;
+        com.hoard.game.client.ui.Spare.drawing();
         if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);

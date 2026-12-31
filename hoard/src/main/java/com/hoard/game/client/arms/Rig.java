@@ -54,6 +54,13 @@ public final class Rig {
         p.grow((h.open < .5f ? "flat" : "fist") + e, 0, 0, 0);
         p.settle();
         float[] y = h.along(), s = elbow[side > 0 ? 1 : 0], z = {s[0] - h.x, s[1] - h.y, s[2] - h.z};
+        // A raised arm would hide what it swings, so it is held out to its own side and further off than anybody's could be.
+        float high = Math.max(0, Math.min(1, (h.y + .40f) / .34f));
+        if (high > 0) {
+            high = high * high * (3 - 2 * high);
+            float[] aside = {side > 0 ? .95f : -.42f, side > 0 ? -.62f : -.95f, .10f};
+            for (int i = 0; i < 3; i++) z[i] += (aside[i] - z[i]) * high;
+        }
         unit(z);
         // A wrist only bends so far, so the elbow comes round to help.
         float k = dot(z, y) * .6f;

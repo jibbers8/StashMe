@@ -222,9 +222,9 @@ public final class Foe {
         Foe f;
         // ---- the Rustwood
         f = add("goblin cutter", "Goblin Cutter", Way.SKIRMISH, 30, 28, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5.4, 540, 3.6).worth(3, 5).fear(.5);
-        f.does("slash", 14, 14, 3).at(0, 1.6).often(3, 0).lunge(1.1).then("backslash", .45);
-        f.does("backslash", 12, 12, 3).at(0, 1.4).often(0, 0).lunge(.8);
-        f.does("leap", 18, 24, 6).at(3, 5.5).often(1.4, 7).lunge(4).track(300);
+        f.does("slash", 14, 14, 3).at(0, 2.3).often(3, 0).lunge(1.7).then("backslash", .5);
+        f.does("backslash", 12, 12, 3).at(0, 1.8).often(0, 0).lunge(1.2);
+        f.does("leap", 18, 24, 6).at(2.6, 5.8).often(1.6, 5).lunge(4).track(300);
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 54, 50, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
         f.does("stab", 16, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
         f.does("bash", 10, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red();
@@ -349,7 +349,7 @@ public final class Foe {
         f.does("spit", 24, 40, 8).at(8, 40).often(1, 5).track(120).shot("own");
         f.does("vent", 45, 80, 16).at(0, 9).often(1, 12).track(0).shot("own").red();
         f.does("drum", 0, 0, 0).at(0, 60).often(1, 24).track(20).shot("own");
-        f = add("vesper", "Vesper, Who Keeps the Sun", Way.DRAGON, 5200, 400, 5).body(3.2, 4.4, "vesper", "armour").pace(10, 16, 160, 6).worth(900, 0).boss(5, 200);
+        f = add("vesper", "Vesper, Who Keeps the Sun", Way.DRAGON, 3600, 400, 5).body(3.2, 4.4, "vesper", "armour").pace(10, 16, 160, 6).worth(900, 0).boss(5, 200);
         f.does("bite", 32, 50, 14).at(0, 21).often(3, 3).track(0).shot("own");
         f.does("breath", 14, 20, 4).at(0, 60).often(1, 9).track(0).shot("own").red();
         f.does("gust", 12, 30, 22).at(0, 28).often(1, 8).track(0).shot("own").red();

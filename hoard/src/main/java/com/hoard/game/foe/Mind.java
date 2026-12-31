@@ -50,6 +50,8 @@ class Mind {
     /** Draws back for a blow and thinks better of it. And how long until it may get out of the way of ours again. */
     private boolean feint;
     private int nimble;
+    /** It has just been missed, and will be back in this many ticks. */
+    private int riposte;
     private int charge, chargeFor;
     private double chargeYaw;
     private int beat, spoke;
@@ -69,6 +71,10 @@ class Mind {
     double ambush;
     /** Where its friends are lying in wait: it runs to them, screaming, instead of fighting. */
     double[] bait;
+    /** How sound it sleeps. */
+    double deep = 1;
+    private double[] runsTo;
+    private Runnable away;
     private int roundAt, strollFor = 60;
     private double strollX, strollZ;
 
@@ -80,6 +86,13 @@ class Mind {
     // ---- told by its body
 
     void hurt(Blow b) {
+        if (runsTo != null) return;
+        if (b.from instanceof EntityFoe && me.against((EntityFoe) b.from)) {
+            if (at != At.FIGHT) rouse(b.from, 0);
+            return;
+        }
+        // Struck by one of us while it had its hands full with somebody else: we are the greater nuisance.
+        if (at == At.FIGHT && target instanceof EntityFoe && b.from instanceof EntityPlayer && !me.peace) target = b.from;
         if (at != At.FIGHT && b.from != null && !(b.from instanceof EntityFoe)) rouse(b.from, 0);
         if (at == At.FLEE && r.nextInt(3) == 0) go(At.FIGHT);
     }
@@ -131,13 +144,14 @@ class Mind {
      */
     boolean slips(Blow b, double wx, double wz) {
         if (b.heavy || b.reckoning || b.unstoppable || nimble > 0 || at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH || me.band == null || me.acting() || me.isBroken() || me.flinching() || !me.onGround) return false;
-        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.8f, .06f + .14f * me.band.hammering)) return false;
+        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.6f, .04f + .09f * me.band.hammering)) return false;
         nimble = 40;
         double side = r.nextBoolean() ? 6 : -6;
         me.legs.shove(wx * 8 - wz * side, wz * 8 + wx * side);
         me.legs.vy = 3.6;
         backing = 5;
         waited += 60;
+        riposte = 9;
         me.sound("alert", 1.25f);
         return true;
     }
@@ -224,7 +238,7 @@ class Mind {
         orbitFor = 0;
         switch (me.kind.way) {
             case SKIRMISH:
-                backing = mad ? 0 : 12 + r.nextInt(14);
+                backing = mad ? 0 : 6 + r.nextInt(10);
                 break;
             case PACK:
                 backing = 16 + r.nextInt(12);
@@ -280,7 +294,47 @@ class Mind {
 
     // ---- noticing
 
+    /** Somebody has made a noise like the end of the world. */
+    void startled() {
+        if (at != At.IDLE || me.peace && me.mood != Motion.SLEEP) return;
+        EntityPlayer p = nearest();
+        if (p != null && p.getDistanceToEntity(me) < me.kind.sight + 6) hearOf(p, 4 + r.nextInt(12));
+        else if (me.mood == Motion.SLEEP) {
+            job = me.mood = Motion.STAND;
+            me.sound("alert", .9f);
+        }
+    }
+
+    void runOff(Entity from, double x, double y, double z, Runnable then) {
+        runsTo = new double[]{x, y, z};
+        away = then;
+        target = from;
+        ambush = 0;
+        me.mood = Motion.STAND;
+        go(At.FLEE);
+        me.aware = true;
+        me.sound("laugh", 1.15f);
+    }
+
+    /** The nearest of those it has a quarrel with who are not us, or null. */
+    private EntityFoe rival() {
+        if (me.side == null) return null;
+        EntityFoe best = null;
+        double d = 17 * 17;
+        for (EntityFoe o : Foes.all()) {
+            if (!me.against(o) || !fair(o)) continue;
+            double k = o.getDistanceSqToEntity(me);
+            if (k < d) {
+                d = k;
+                best = o;
+            }
+        }
+        return best;
+    }
+
     private boolean fair(Entity e) {
+        if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
+        if (me.peace && e instanceof EntityPlayer) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
     }
 
@@ -310,6 +364,13 @@ class Mind {
             return;
         }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
+        if (me.side != null && at != At.HOME && me.mood != Motion.SLEEP && (me.ticksExisted + me.getEntityId()) % 10 == 0) {
+            EntityFoe o = rival();
+            if (o != null && canSee(o)) {
+                rouse(o, 2);
+                return;
+            }
+        }
         EntityPlayer p = nearest();
         if (p == null || Lairs.busy(p)) {
             notice = Math.max(0, notice - .02f);
@@ -331,7 +392,7 @@ class Mind {
         if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : 1);
         // Feet are heard through walls, but not far; and a sleeper needs somebody to tread on him, nearly.
         double loud = speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
-        if (asleep) loud *= .45;
+        if (asleep) loud *= .45 / deep;
         if (d < loud) more = Math.max(more, .05f);
         notice = Math.max(0, Math.min(1, more > 0 ? notice + more : notice - .006f));
         if (notice >= 1) rouse(p, 2);
@@ -403,6 +464,10 @@ class Mind {
     void tick() {
         since++;
         if (nimble > 0) nimble--;
+        if (riposte > 0 && --riposte == 0 && at == At.FIGHT && target != null && !me.acting() && !me.isBroken() && !me.flinching() && has("leap") && gap() < 6) {
+            backing = 0;
+            me.begin(me.kind.move("leap"));
+        }
         if (at != At.FIGHT && at != At.FLEE) watch();
         look();
         if (me.isBroken() || me.flinching()) {
@@ -621,6 +686,24 @@ class Mind {
 
     private void flee() {
         Entity t = target;
+        if (runsTo != null) {
+            me.mood = Motion.STAND;
+            // A little slower than we are at a run: it is carrying something.
+            me.legs.go(runsTo[0], runsTo[1], runsTo[2], me.kind.run * (t != null && t.getDistanceToEntity(me) > 14 ? .8 : .97), 1.2);
+            faceWalk();
+            if (since % 46 == 20) me.sound(r.nextBoolean() ? "laugh" : "flee", 1.15f);
+            if (Legs.sq(runsTo[0] - me.posX, runsTo[2] - me.posZ) < 4 || since > 1200) {
+                Runnable then = away;
+                runsTo = null;
+                away = null;
+                me.homeX = me.posX;
+                me.homeY = me.posY;
+                me.homeZ = me.posZ;
+                go(At.HOME);
+                if (then != null) then.run();
+            }
+            return;
+        }
         if (!fair(t)) {
             go(At.HOME);
             return;
@@ -779,7 +862,7 @@ class Mind {
         if (--orbitFor < 0) {
             orbitFor = 40 + r.nextInt(70);
             if (r.nextInt(3) == 0) orbit = -orbit;
-            if (far < 5 && r.nextInt(3) == 0 && has("taunt") && gap() > 2.4) {
+            if (far < 5 && r.nextInt(6) == 0 && has("taunt") && gap() > 2.4) {
                 me.begin("taunt");
                 me.sound("idle", 1.2f);
                 return;
@@ -818,7 +901,13 @@ class Mind {
 
     private void fight() {
         if (me.lure != null) target = me.lure;
-        else if (!(target instanceof EntityPlayer)) target = nearest();
+        else if (me.side != null && (since % 20 == 0 || !fair(target))) {
+            // Whoever is nearer, but it does not change its mind for the sake of a step.
+            EntityFoe o = rival();
+            EntityPlayer p = nearest();
+            if (o == null || p != null && p.getDistanceToEntity(me) + (target == p ? -3 : 3) < o.getDistanceToEntity(me)) target = p;
+            else target = o;
+        } else if (!(target instanceof EntityPlayer) && !(me.side != null && target instanceof EntityFoe)) target = nearest();
         if (!fair(target)) {
             // Well, that was easy.
             if (since > 40 || target == null) {

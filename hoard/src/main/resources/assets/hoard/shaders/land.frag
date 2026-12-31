@@ -6,6 +6,7 @@ uniform sampler2D uCountry;
 uniform float uTurned, uFires, uHush;
 uniform float uThere, uTime;
 uniform float uUnder;
+uniform vec4 uWindow, uPanes; // one window that somebody has lit: its middle, from the eye, and how bright; half its size and the tile of lit glass
 uniform vec2 uThin; // plants and leaf cards are gone at this distance, and begin to go at that
 varying vec3 vAt, vStill;
 varying vec2 vTile;
@@ -96,6 +97,8 @@ void main() {
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
     light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + vec3(.045, .046, .058);
+    // What the sunlit ground before it throws at a side that turns its back on the sun.
+    if (!loose) light += uSunColour * (.05 * sky * max(0.0, -facing) * (1.0 - abs(n.y)));
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
         sun = mix(sun, share.x, .35);
@@ -108,9 +111,29 @@ void main() {
         light += uSunColour * sun * (.42 + tint * 1.2 * behind * behind * behind);
     } else light += uSunColour * sun * max(facing, 0.0);
 #else
-    light = lit(n, share.x, share.y * share.z, lampLight) + lamps(vAt, n);
+    light = lit(n, share.x * passing(vAt), share.y * share.z, lampLight) + lamps(vAt, n);
 #endif
+    light += shaft(vAt, n);
     vec3 col = tint * light;
+    if (uGustMuch > 0.0 && (vKind > .5 || n.y > .5 && abs(vLayer.x - vLayer.y) > .5)) {
+        // Whatever grows shows its paler side as the wind goes over it, in streaks along the way it blows.
+        float hard = gusting(vStill.xz), streak = fract(sin(dot(floor(vec2(dot(ground.xz, vec2(-uGust.w, uGust.z)) * 2.0, dot(ground.xz, uGust.zw) * .6 - uTime * 7.0)), vec2(12.9898, 78.233))) * 43758.5453);
+        col *= 1.0 + hard * (vKind > .5 ? .8 : 1.1 * step(.45, streak));
+    }
+    if (uWindow.w > 0.0) {
+        vec3 off = abs(vStill - n * .02 - uWindow.xyz) - uPanes.xyz;
+        if (max(off.x, max(off.y, off.z)) < 0.0) {
+            // It comes up behind the glass: the panes in the middle first.
+            vec4 glass = texture2DArray(uTiles, vec3(vTile, uPanes.w));
+            vec3 far1 = (vStill - uWindow.xyz) / uPanes.xyz;
+            float come = clamp(uWindow.w * 1.8 - .8 * min(1.0, length(floor(far1 * 4.0) + .5) * .2), 0.0, 1.0), own = smoothstep(.3, .8, max(glass.r, max(glass.g, glass.b)));
+#ifdef RICH
+            col = mix(col, mix(tint * light, paint(glass.rgb) * 3.1, own), come);
+#else
+            col = mix(col, mix(tint * light, paint(glass.rgb) * 1.12, own), come);
+#endif
+        }
+    }
     if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
         float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * burn;
