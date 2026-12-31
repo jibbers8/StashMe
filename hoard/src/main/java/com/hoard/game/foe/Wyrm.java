@@ -356,7 +356,7 @@ abstract class Wyrm extends Mind {
             return;
         }
         // It does not have people under its belly. It is not a barn.
-        crowded = d < stands() - 3.6 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
+        crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
         if (crowded > 5 && getsClear()) {
             crowded = 0;
             go();
@@ -382,7 +382,7 @@ abstract class Wyrm extends Mind {
 
     /** How far in front of its middle it likes us: where it can see us, and we it. */
     double stands() {
-        return 11;
+        return 13;
     }
 
     /** Somebody is in too close. Either something comes down on them, or it goes back a length. */
@@ -651,7 +651,7 @@ abstract class Wyrm extends Mind {
             if (!(p instanceof EntityPlayerMP) || p.isSpectator() || p.capabilities.isCreativeMode || !p.isEntityAlive()) continue;
             double dx = p.posX - me.posX, dz = p.posZ - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
             if (d > far || d < 1.5 || Math.abs(p.posY - me.posY) > 5 || Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(p.posX, p.posZ) - me.rotationYaw - toward)) > half) continue;
-            if (!Ways.sees(me.worldObj, me.posX, me.posY + 2.5, me.posZ, p.posX, p.posY + 1, p.posZ)) continue;
+            if (!Ways.blow(me.worldObj, me.posX, me.posY + 2.5, me.posZ, p.posX, p.posY + 1, p.posZ)) continue;
             Blow b = me.blow(m, much);
             b.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
             b.at = new Vec3(p.posX, p.posY + 1, p.posZ);

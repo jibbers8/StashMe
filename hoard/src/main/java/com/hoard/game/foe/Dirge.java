@@ -32,7 +32,7 @@ final class Dirge extends Wyrm {
 
     @Override
     double stands() {
-        return 12;
+        return 14;
     }
 
     @Override
@@ -107,7 +107,7 @@ final class Dirge extends Wyrm {
             flies(d);
             return;
         }
-        if (prowls(d, 10.5, 14, 2.8)) return;
+        if (prowls(d, 12.8, 16, 2.8)) return;
         double front = Math.abs(side);
         if (front > 115 && d < 11 && ready("tail")) {
             does("tail");
@@ -125,24 +125,24 @@ final class Dirge extends Wyrm {
             me.begin("takeoff");
             return;
         }
-        if (ready("dive") && (d > 15 || teased() || r.nextInt(4) == 0)) {
+        if (ready("dive") && (d > 18 || teased() || r.nextInt(4) == 0)) {
             bursts = act == 1 ? 1 : act == 2 ? 2 : 3;
             does("dive");
             return;
         }
-        if (act >= 2 && d > 7 && d < 15 && front < 30 && ready("breath") && r.nextInt(3) == 0) {
+        if (act >= 2 && d > 7 && d < 16 && front < 30 && ready("breath") && r.nextInt(3) == 0) {
             does("breath");
             return;
         }
-        if (d < 15 && front < 14) {
+        if (d < 17.5 && front < 14) {
             does("bite");
             return;
         }
-        if (d < 13.5 && front < 85) {
+        if (d < 14.5 && front < 85) {
             does(side < 0 ? "wingL" : "wingR");
             return;
         }
-        face(front > 70 ? 0 : d > 13 ? 7 : d < 9.5 ? -5 : 0, 160);
+        face(front > 70 ? 0 : d > 16 ? 7 : d < 11.5 ? -5 : 0, 160);
     }
 
     private void swims(double d) {
@@ -198,14 +198,14 @@ final class Dirge extends Wyrm {
     void during(String a, float t) {
         wants = 0;
         if (a.equals("tail")) tail(t, .84, .34, 11);
-        else if (a.equals("bite")) measures(dist(), 12.6);
+        else if (a.equals("bite")) measures(dist(), 14.4);
         else if (a.startsWith("wing")) {
             if (t < me.act.strike - .22) measures(dist(), 10.5);
             else throwsItself(t, 1.5);
         }
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 20);
-            if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 14, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
+            if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 16.5, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
         } else if (a.equals("takeoff")) lift = t > .75 ? 10 : 0;
         else if (a.equals("wail") && t > 1.3 && !called) {
             called = true;
@@ -244,7 +244,7 @@ final class Dirge extends Wyrm {
             does("dive");
         } else if (m != null && (was.startsWith("wing") || was.equals("bite")) && r.nextInt(4) < act) {
             double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
-            if (d > 14 || Math.abs(side) > 85) return;
+            if (d > 16 || Math.abs(side) > 85) return;
             rest = 0;
             does(was.equals("bite") || Math.abs(side) > 25 ? side < 0 ? "wingL" : "wingR" : "bite");
         }
