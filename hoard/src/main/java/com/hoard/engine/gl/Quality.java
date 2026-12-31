@@ -2,6 +2,8 @@ package com.hoard.engine.gl;
 
 /** How much work the picture may be, for the options menu. Everything here can be changed while playing; what the card cannot do is left out by itself. */
 public final class Quality {
+    /** What was last asked of {@link #all}, or -1 if nobody has said yet: then the renderer picks what suits the machine. */
+    int level = -1;
     /** 0 none but what is baked into the land, 1 near and soft, 2 near and far, fine enough for single pixels. Rich only. */
     public int shadows = 2;
     /** 0 sky only, 1 the land is mirrored in still water. Rich only. */
@@ -21,6 +23,7 @@ public final class Quality {
 
     /** All of it at once: 0 low, 1 middle, 2 high. */
     public Quality all(int level) {
+        this.level = level;
         shadows = level;
         water = level > 0 ? 1 : 0;
         mist = level > 0;
@@ -30,5 +33,14 @@ public final class Quality {
         far = level == 0 ? 768 : 1536;
         detail = level == 0 ? .6f : level == 1 ? .85f : 1;
         return this;
+    }
+
+    /** Low where there is no graphics card at work at all, high where there is a good one, otherwise the middle. -Dhoard.quality=0, 1 or 2 has the last word. */
+    static int usual() {
+        Integer told = Integer.getInteger("hoard.quality");
+        if (told != null) return Math.max(0, Math.min(2, told));
+        String card = String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)).toLowerCase(java.util.Locale.ROOT);
+        if (card.contains("llvmpipe") || card.contains("softpipe") || card.contains("swiftshader") || card.contains("gdi generic") || card.contains("basic render")) return 0;
+        return card.contains("intel") && !card.contains("arc") ? 1 : 2;
     }
 }
