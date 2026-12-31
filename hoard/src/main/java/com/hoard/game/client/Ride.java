@@ -305,13 +305,7 @@ final class Ride {
             double k = 14 + Dust.R.nextDouble() * 10;
             Dust.mote("dot", s.x + vx / v * k + Dust.off(9), s.y + vy / v * k + Dust.off(6), s.z + vz / v * k + Dust.off(9), 0, 0, 0, .05, 0, 0xFFFFFF, .55, .3, 0, 0, 1);
         }
-        if ((windWait -= dt) < 0 && wind > .12f) {
-            windWait = .7f;
-            Noises.near("arrow.loose", Math.min(.5f, wind * .5f), .5f + wind * .3f);
-        }
     }
-
-    private float windWait;
 
     /** Our eyes, now that its body has been put where it is: over the saddle, with only some of the shaking. */
     void sit(Stage s, EntityPlayerSP p) {
