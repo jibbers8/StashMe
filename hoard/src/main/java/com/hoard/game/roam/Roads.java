@@ -1,0 +1,74 @@
+package com.hoard.game.roam;
+
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Foes;
+import com.hoard.game.hero.Hero;
+import com.hoard.game.hero.Kit;
+import com.hoard.game.hero.Story;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+
+/** What is left, once and for all, of the things one meets on the way: what was given, what was taken, and who got angry about it. */
+public final class Roads {
+    private static final Roads I = new Roads();
+
+    private Roads() {
+    }
+
+    public static void register() {
+        Wire.onServer("roam", I::told);
+        FMLCommonHandler.instance().bus().register(I);
+    }
+
+    private void told(EntityPlayerMP p, NBTTagCompound t) {
+        String what = t.getString("do"), id = t.getString("id");
+        Story s = Story.of(p);
+        if (what.equals("flag")) s.tale.raise(id);
+        else if (what.equals("found")) s.found(id);
+        else if (what.equals("gift")) {
+            String[] e = com.hoard.rpg.story.Gifts.of(id);
+            if (e == null || s.tale.flag("got." + id)) return;
+            s.tale.raise("got." + id);
+            s.tale.run(e);
+        } else if (what.equals("rouse")) {
+            double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
+            if (p.getDistance(x, y, z) > 90) return;
+            EntityFoe f = Foes.put(p.worldObj, id, x, y, z, "road");
+            f.rotationYaw = f.renderYawOffset = f.rotationYawHead = t.getFloat("yaw");
+            f.hunt(p);
+        } else if (what.equals("purse")) take(p);
+        else if (what.equals("purse back")) give(p);
+    }
+
+    /** A third of what we have, on its way across a field. It is written down, so that it cannot be lost. */
+    private static void take(EntityPlayerMP p) {
+        Kit k = Kit.of(p);
+        int n = Math.min(200, k.ends / 3);
+        if (n <= 0) return;
+        k.ends -= n;
+        NBTTagCompound g = Hero.of(p).page("purse");
+        g.setInteger("ends", g.getInteger("ends") + n);
+        k.changed();
+    }
+
+    private static void give(EntityPlayerMP p) {
+        NBTTagCompound g = Hero.of(p).page("purse");
+        int n = g.getInteger("ends");
+        if (n <= 0) return;
+        g.setInteger("ends", 0);
+        Kit k = Kit.of(p);
+        k.ends += n;
+        k.changed();
+    }
+
+    @SubscribeEvent
+    public void in(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.player instanceof EntityPlayerMP && HoardWorld.is(e.player.worldObj)) give((EntityPlayerMP) e.player);
+    }
+}

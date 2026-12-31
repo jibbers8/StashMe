@@ -232,7 +232,8 @@ public final class Hand implements Eyes.Prop {
         for (Play o : Plays.all()) {
             if (Ours.TALE.flag("play." + o.id) || !o.may()) continue;
             List<double[]> at = new ArrayList<double[]>();
-            for (Places.Place m : Hoard.places().like("play " + o.id)) at.add(new double[]{m.x, m.y, m.z, m.yaw});
+            Places.Place m = Hoard.places().one(o.mark);
+            if (m != null) at.add(new double[]{m.x, m.y, m.z, m.yaw});
             double[] own = o.stages();
             if (at.isEmpty()) for (int i = 0; i + 2 < own.length; i += 3) at.add(new double[]{own[i], Haunts.ground(Hoard.land(), (int) own[i], (int) own[i + 1]), own[i + 1], own[i + 2]});
             for (double[] a : at) {
