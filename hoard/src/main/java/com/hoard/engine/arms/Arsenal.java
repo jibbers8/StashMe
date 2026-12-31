@@ -12,7 +12,8 @@ import static com.hoard.engine.model.Paint.*;
 
 /**
  * Every weapon and shield, a pixel at a time. Each is held at 0 0 0 and stands up along +y. Edges are at -x and +x, flats at -z and +z.
- * A bow's string is on the +z side, towards whoever draws it. Marks: "tip", and "heel" where the blade begins.
+ * A bow's string is on the +z side, towards whoever draws it; its limbs are the bones "up" and "down". Marks: "tip", and "heel" where the
+ * blade begins. The second of a pair of knives is its name and ".off".
  */
 public final class Arsenal {
     private static final Map<String, Model> MADE = new HashMap<String, Model>();
@@ -22,6 +23,8 @@ public final class Arsenal {
     }
 
     public static synchronized Model of(String id) {
+        // Most pairs are two of the same.
+        if (id.endsWith(".off") && !id.equals("flintsteel.off")) id = id.substring(0, id.length() - 4);
         Model m = MADE.get(id);
         if (m == null) MADE.put(id, m = make(id).done());
         return m;
@@ -55,6 +58,9 @@ public final class Arsenal {
                 m.mark("heel", g, 0, 7, 0).mark("tip", g, 0, 27, 0);
                 break;
             }
+            case "string":
+                g.box(-.25, 0, -.25, 1, 16, 1, Coat.flat(PALE));
+                break;
             case "shield": {
                 // A heater with a horse on it, somebody else's. Its face is -z.
                 Coat wood = Coat.wood(RED).ink("wdb", 0xD9CDB0, 0x4C1715, 0xF0E8D0);
@@ -71,7 +77,7 @@ public final class Arsenal {
                 break;
             }
             default:
-                return make("squire");
+                if (!More.make(m, g, id)) return make("squire");
         }
         return m;
     }

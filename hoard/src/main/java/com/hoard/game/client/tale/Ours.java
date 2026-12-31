@@ -59,6 +59,7 @@ public final class Ours {
             stage = t.getInteger("stage");
             if (t.hasKey("seen")) Bags.seen(t.getByteArray("seen"));
             turn++;
+            com.hoard.game.client.Music.spring(TALE.flag("freed.hawthorn"));
         });
         Wire.onClient("got", t -> got(t.getString("id"), t.getInteger("n")));
         Wire.onClient("quest", t -> {

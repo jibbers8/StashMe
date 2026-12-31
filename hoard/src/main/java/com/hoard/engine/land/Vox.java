@@ -69,7 +69,7 @@ public enum Vox {
     /** Dead, with the bark gone. */
     DEAD_WOOD(skin(Look.SOLID, "dead_wood")),
     SORROW_BARK(skin(Look.SOLID, "sorrow_bark")),
-    HEARTWOOD(skin(Look.SOLID, "heartwood")),
+    HEARTWOOD(skin(Look.SOLID, "heartwood", "heart_side", "heartwood")),
 
     // ---- leaves
     OAK_LEAF(skin(Look.LEAF, "leaf_rust").spring("leaf_spring").sway(1)),
@@ -131,7 +131,7 @@ public enum Vox {
     CLOVER(skin(Look.FLAT, "clover")),
 
     COBBLE(skin(Look.SOLID, "cobble")), BRICK(skin(Look.SOLID, "brick")), PLANK(skin(Look.SOLID, "plank")), ROOF(skin(Look.SOLID, "roof")),
-    LANTERN(skin(Look.SOLID, "lantern_top", "lantern", "lantern_top").glow(15, 10, 5)),
+    LANTERN(skin(Look.SOLID, "lantern_top", "lantern", "lantern_top").glow(14, 11, 7)),
     // ---- what people build with. Stone comes in fours: two ways of coursing it, cracked, and mossy
     HEW(skin(Look.SOLID, "hew")), HEW_B(skin(Look.SOLID, "hew_b")), HEW_CRACK(skin(Look.SOLID, "hew_crack")), HEW_MOSS(skin(Look.SOLID, "hew_trim", "hew_moss", "hew")), HEW_TRIM(skin(Look.SOLID, "hew_trim")),
     PALE(skin(Look.SOLID, "pale")), PALE_B(skin(Look.SOLID, "pale_b")), PALE_CRACK(skin(Look.SOLID, "pale_crack")), PALE_MOSS(skin(Look.SOLID, "pale_trim", "pale_moss", "pale")), PALE_TRIM(skin(Look.SOLID, "pale_trim")),
@@ -146,10 +146,10 @@ public enum Vox {
     TIMBER(skin(Look.SOLID, "timber_top", "timber", "timber_top")), TIMBER_LIE(skin(Look.SOLID, "timber_lie")),
     ROOF_B(skin(Look.SOLID, "roof_b")), ROOF_MOSS(skin(Look.SOLID, "roof_moss")), SLATES(skin(Look.SOLID, "slates")), SLATES_B(skin(Look.SOLID, "slates_b")), SLATES_MOSS(skin(Look.SOLID, "slates_moss")),
     SHAKE(skin(Look.SOLID, "shake")), SHAKE_B(skin(Look.SOLID, "shake_b")), THATCH(skin(Look.SOLID, "thatch", "thatch", "thatch_end")), THATCH_MOSS(skin(Look.SOLID, "thatch_moss", "thatch_moss", "thatch_end")),
-    PANE_LIT(skin(Look.SOLID, "pane_lit").glow(10, 6, 2)), PANE_DARK(skin(Look.SOLID, "pane_dark")),
+    PANE_LIT(skin(Look.SOLID, "pane_lit").glow(9, 7, 5)), PANE_DARK(skin(Look.SOLID, "pane_dark")),
     STAIN_RED(skin(Look.SOLID, "stain_red").glow(7, 2, 1)), STAIN_BLUE(skin(Look.SOLID, "stain_blue").glow(2, 3, 7)), STAIN_GOLD(skin(Look.SOLID, "stain_gold").glow(8, 5, 2)), STAIN_GREEN(skin(Look.SOLID, "stain_green").glow(2, 5, 3)),
-    IRON(skin(Look.SOLID, "iron")), IRON_COLD(skin(Look.SOLID, "iron_cold")), BRASS(skin(Look.SOLID, "brass")), SLAG(skin(Look.SOLID, "slag")), COAL(skin(Look.SOLID, "coal")), EMBERS(skin(Look.SOLID, "embers").glow(14, 7, 2)),
-    CANDLES(skin(Look.SOLID, "candle_top", "candle", "wax").glow(11, 7, 3).soft()), WAX(skin(Look.SOLID, "wax")), TORCH(skin(Look.SOLID, "torch").glow(14, 8, 3).soft()),
+    IRON(skin(Look.SOLID, "iron")), IRON_COLD(skin(Look.SOLID, "iron_cold")), BRASS(skin(Look.SOLID, "brass")), SLAG(skin(Look.SOLID, "slag")), COAL(skin(Look.SOLID, "coal")), EMBERS(skin(Look.SOLID, "embers").glow(14, 9, 5)),
+    CANDLES(skin(Look.SOLID, "candle_top", "candle", "wax").glow(10, 8, 6).soft()), WAX(skin(Look.SOLID, "wax")), TORCH(skin(Look.SOLID, "torch").glow(13, 10, 6).soft()),
     BARREL(skin(Look.SOLID, "barrel_top", "barrel", "barrel_top")), CRATE(skin(Look.SOLID, "crate")), SACK(skin(Look.SOLID, "sack")), BOOKS(skin(Look.SOLID, "plank_dark", "books", "plank_dark")), JARS(skin(Look.SOLID, "plank_dark", "jars", "plank_dark")),
     LOAVES(skin(Look.SOLID, "plank_dark", "loaves", "plank_dark")), HAY(skin(Look.SOLID, "hay")), SOIL(skin(Look.SOLID, "soil", "dirt", "dirt")), CHART(skin(Look.SOLID, "chart", "plank_dark", "plank_dark")),
     CLOTH_RED(skin(Look.SOLID, "cloth_red")), CLOTH_BLUE(skin(Look.SOLID, "cloth_blue")), CLOTH_GREEN(skin(Look.SOLID, "cloth_green")), CLOTH_CREAM(skin(Look.SOLID, "cloth_cream")),
@@ -159,6 +159,7 @@ public enum Vox {
     BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),
     LINEN(skin(Look.LEAF, "linen").sway(.35f)), LINEN_BLUE(skin(Look.LEAF, "linen_blue").sway(.35f)), LINEN_RED(skin(Look.LEAF, "linen_red").sway(.35f)),
+    SIGN_INN(skin(Look.SOLID, "sign_inn")), SIGN_SMITH(skin(Look.SOLID, "sign_smith")), SIGN_WAX(skin(Look.SOLID, "sign_wax")),
     CABBAGE(skin(Look.PLANT, "cabbage")), WHEAT(skin(Look.PLANT, "wheat").sway(.8f)), HERBS(skin(Look.PLANT, "herbs").sway(.5f)),
     ;
 

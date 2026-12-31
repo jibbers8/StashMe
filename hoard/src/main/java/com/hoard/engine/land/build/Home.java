@@ -29,7 +29,7 @@ class Home extends Works {
     /** A lantern hanging from whatever is above it. */
     void lantern(int u, int y, int w) {
         set(u, y, w, Vox.LANTERN, Form.LAMP_HUNG);
-        for (int k = 1; k < 12 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
+        for (int k = 1; k < 30 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
     }
 
     void lamp(int u, int y, int w) {
@@ -38,7 +38,7 @@ class Home extends Works {
 
     /** A lamp on a post, for streets. */
     void lampPost(int u, int y, int w, int way) {
-        set(u, y, w, Vox.HEW_TRIM, Form.THICK);
+        set(u, y, w, Vox.RUBBLE, Form.PILLAR);
         for (int k = 1; k < 4; k++) set(u, y + k, w, Vox.TIMBER, Form.POST);
         set(u, y + 3, w, Vox.TIMBER, Form.POST);
         set(u, y + 4, w, Vox.TIMBER_LIE, way % 2 == 0 ? Form.BEAM_Z : Form.BEAM_X);
@@ -147,7 +147,13 @@ class Home extends Works {
         set(u, y + 1, w, m, OVER[back]);
         for (int k = -1; k <= 1; k++) add(u + DU[s] * k - DU[back], y + 2, w + DW[s] * k - DW[back], Vox.TIMBER_LIE, SHELF[back]);
         fire(u + .5, y + .3, w + .5, .8);
-        for (int h = y + 3; h < top; h++) set(u, h, w, m);
+        boolean room = true;
+        for (int h = y + 3; h < top; h++) {
+            room &= empty(a, h, b);
+            set(u, h, w, m);
+            // the breast stays as wide as the fireplace as far as the ceiling
+            if (room) for (int k = -1; k <= 1; k++) if (empty(a + DU[s] * k, h, b + DW[s] * k)) set(a + DU[s] * k, h, b + DW[s] * k, m);
+        }
         chimney(u, y + 3, w, top, m);
     }
 
@@ -201,6 +207,14 @@ class Home extends Works {
         }
         set(u + 1, y, w - 2, Vox.CRATE);
         set(u + 2, y, w - 2, Vox.SACK, Form.LOW);
+    }
+
+    /** A big wheel standing up, two blocks across: along u from u, or along w from w. */
+    void wheel(int u, int y, int w, boolean alongU) {
+        int a = u + (alongU ? 1 : 0), b = w + (alongU ? 0 : 1);
+        boolean x = alongU == (turn % 2 == 0);
+        int xa = Math.min(x(u, w), x(a, b)), za = Math.min(z(u, w), z(a, b));
+        for (int k = 0; k < 4; k++) v.set(xa + (x ? k & 1 : 0), y + (k >> 1), za + (x ? 0 : k & 1), Vox.TIMBER_LIE, Form.values()[(x ? Form.QUARTER_X0 : Form.QUARTER_Z0).ordinal() + k]);
     }
 
     /** A cart two wide and three long, standing or tipped on its side. Its shafts point that way. */
@@ -258,6 +272,49 @@ class Home extends Works {
     }
 
     /** A sign on a bracket over a door. */
+    /** Lamps on a line straight across from one place to another, hanging down a little in the middle. */
+    void festoon(int u0, int y, int w0, int u1, int w1, int sag) {
+        int n = Math.max(Math.abs(u1 - u0), Math.abs(w1 - w0)), before = y;
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            int u = u0 + Integer.signum(u1 - u0) * i, w = w0 + Integer.signum(w1 - w0) * i, h = y - (int) Math.round(sag * 4 * t * (1 - t));
+            for (int k = Math.min(h, before) + 1; k <= Math.max(h, before); k++) if (empty(u, k, w)) set(u, k, w, Vox.ROPE, Form.ROD);
+            before = h;
+            if (!empty(u, h, w)) continue;
+            set(u, h, w, Vox.ROPE, u0 != u1 ? Form.ROD_X : Form.ROD_Z);
+            if (i % 4 == 2) add(u, h - 1, w, Vox.LANTERN, Form.LAMP_HUNG);
+        }
+    }
+
+    /** Ivy up a wall: it goes where the wall is to that side, in tongues of different lengths. */
+    void ivy(int u0, int w0, int u1, int w1, int wall, int y, int high, double much) {
+        for (int w = w0; w <= w1; w++) for (int u = u0; u <= u1; u++) {
+            double n = com.hoard.engine.land.Noise.value(x(u, w) / 3.0, z(u, w) / 3.0, 61);
+            if (n > much) continue;
+            int top = (int) (high * (1 - n / much) * (.6 + luck(u, 6, w) * .6)) + 1;
+            for (int h = 0; h < top; h++) if (empty(u, y + h, w) && get(u + DU[wall], y + h, w + DW[wall]).opaque() && v.cell(x(u + DU[wall], w + DW[wall]), y + h, z(u + DU[wall], w + DW[wall])) >> 8 == 0) set(u, y + h, w, Vox.IVY);
+        }
+    }
+
+    /** What collects against the outside of a wall. */
+    void clutter(int u0, int w0, int u1, int w1, int wall, int y, double much) {
+        for (int w = w0; w <= w1; w++) for (int u = u0; u <= u1; u++) {
+            if (luck(u, y + 21, w) > much || !empty(u, y, w) || !empty(u, y + 1, w) || !solid(u, y - 1, w) || !solid(u + DU[wall], y, w + DW[wall])) continue;
+            int k = pick(9, u, y + 22, w);
+            if (k == 0 || k == 1) {
+                set(u, y, w, Vox.OAK_WOOD, wall % 2 == 0 ? Form.BEAM_X : Form.BEAM_Z);
+                set(u, y, w, Vox.OAK_BARK, Form.LAYER7);
+            } else if (k == 2 || k == 3) barrel(u, y, w);
+            else if (k == 4) set(u, y, w, Vox.CRATE);
+            else if (k == 5) set(u, y, w, Vox.SACK, Form.LOW);
+            else if (k == 6) {
+                set(u, y, w, Vox.BRICK, Form.POT);
+                set(u, y + 1, w, Vox.HERBS);
+            } else if (k == 7) set(u, y, w, Vox.PLANK_OLD, wall % 2 == 0 ? Form.BENCH_X : Form.BENCH_Z);
+            else set(u, y, w, Vox.HAY, Form.LAYER6);
+        }
+    }
+
     void sign(int u, int y, int w, int out, Vox picture) {
         set(u + DU[out], y + 1, w + DW[out], Vox.IRON, out % 2 == 0 ? Form.ROD_Z : Form.ROD_X);
         set(u + DU[out], y, w + DW[out], picture, out % 2 == 0 ? Form.PANE_Z : Form.PANE_X);

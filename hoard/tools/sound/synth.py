@@ -88,7 +88,9 @@ def wander(r, sec, rate, lo=0., hi=1.):
     k = max(4, int(sec * rate) + 4)
     y = np.interp(np.linspace(0, k - 1, n(sec)), np.arange(k), r.uniform(0, 1, k))
     w = max(1, int(SR / rate / 2))
-    y = np.convolve(np.pad(y, (w // 2, w - w // 2 - 1), mode='edge'), np.ones(w) / w, 'valid') if w > 1 else y
+    if w > 1:
+        c = np.cumsum(np.concatenate([[0], np.pad(y, (w // 2, w - w // 2 - 1), mode='edge')]))
+        y = (c[w:] - c[:-w]) / w
     return lo + (hi - lo) * y[:n(sec)]
 
 

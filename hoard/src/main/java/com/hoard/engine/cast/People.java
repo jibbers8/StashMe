@@ -34,8 +34,14 @@ public final class People {
     /** Or null. */
     static synchronized Role find(String who) {
         Role r = MADE.get(who);
-        if (r == null && (r = make(who)) != null) MADE.put(who, r);
+        if (r == null && (r = who.startsWith("hero ") ? hero(who) : make(who)) != null) MADE.put(who, r);
         return r;
+    }
+
+    /** "hero plate great squire": what we wear, which family of weapon, and which one. */
+    private static Role hero(String who) {
+        String[] w = (who + " sword squire").split(" ");
+        return Hero.of(w[1], w[2], w[3]);
     }
 
     private static Role make(String who) {

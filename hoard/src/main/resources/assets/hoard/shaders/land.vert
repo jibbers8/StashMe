@@ -30,6 +30,10 @@ void main() {
     float shine = floor(aKind.y / 4.0);
     vKind = aKind.y - shine * 4.0;
     vLight = vec4(mix(aLight.x, aGlow.w, uDawn), aLight.yz, shine / 15.0);
+#ifdef RICH
     vGlow = aGlow.rgb * aGlow.rgb;
+#else
+    vGlow = aGlow.rgb;
+#endif
     gl_Position = uSee * vec4(p, 1.0);
 }

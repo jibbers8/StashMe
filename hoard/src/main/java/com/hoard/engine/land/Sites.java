@@ -25,7 +25,7 @@ final class Sites {
         put(c, "sight vale", 694, 470, 92, 0);
         put(c, "sight mere", 372, 610, 230, 0);
         put(c, "sight falls", 478, 706, 60, 0);
-        put(c, "sight sorrow", 905, 672, 180, 0);
+        put(c, "sight sorrow", 911, 668, 172, 0);
         put(c, "sight cold", 536, 320, 180, 0);
         put(c, "sight sea", 128, 508, 85, 0);
         put(c, "sight sallows", 470, 800, 160, 0);

@@ -21,6 +21,8 @@ final class Clip {
     /** Numbers from here on are not bones: eight for each limb, and then the dials. */
     static final int LIMBS = 100000, DIALS = 200000;
 
+    private static final float TURN = (float) (Math.PI * 2);
+
     private static final class Key {
         float time;
         char ease;
@@ -199,8 +201,10 @@ final class Clip {
                     float u2 = u * u, u3 = u2 * u, ma = i > 1 && eases[i - 1] != ' ' ? 0 : slope[k][i - 1], mb = i < n - 1 && eases[i + 1] != ' ' ? 0 : slope[k][i];
                     v = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * span * ma + (-2 * u3 + 3 * u2) * b + (u3 - u2) * span * mb;
             }
-            v *= much;
             int track = tracks[k];
+            // Somebody who has gone right round and is letting go of it does not unwind.
+            if (much < 1 && (track < LIMBS ? track % 9 < 3 : track < DIALS && (track - LIMBS & 7) == 3)) v -= TURN * Math.round(v / TURN);
+            v *= much;
             if (track >= DIALS) s.dial[track - DIALS] += v;
             else if (track >= LIMBS) {
                 int j = track - LIMBS;

@@ -1,5 +1,6 @@
 package com.hoard.game.client.ui;
 
+import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
 import com.hoard.engine.glass.Hud;
@@ -74,14 +75,9 @@ public final class Glass {
     /** The same for every picture of our country: what the player has chosen about how it looks. */
     public static void dress(Stage s) {
         s.rich = Choices.rich;
-        if (s.quality.far == 0 || worked != Choices.work || s != dressed) s.quality.all(Choices.work);
-        worked = Choices.work;
-        dressed = s;
+        s.quality.all(Choices.work < 0 ? Renderer.usual() : Choices.work);
         s.quality.far = Choices.sight == 0 ? 448 : Choices.sight == 1 ? 960 : 1536;
     }
-
-    private static int worked = -1;
-    private static Stage dressed;
 
     public static float steady(float step) {
         return frame > 0 ? frame : Math.min(.25f, step);

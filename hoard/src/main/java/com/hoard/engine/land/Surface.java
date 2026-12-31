@@ -94,7 +94,17 @@ public final class Surface {
         return new Surface(b);
     }
 
+    private static final boolean[] WOOD = new boolean[256];
+
+    static {
+        for (Vox k : Vox.values()) WOOD[k.ordinal()] = isWood(k);
+    }
+
     static boolean wood(Vox k) {
-        return k == Vox.HEARTWOOD || k == Vox.OAK_MOSS || k.name().endsWith("_WOOD") || k.name().endsWith("_BARK");
+        return WOOD[k.ordinal()];
+    }
+
+    private static boolean isWood(Vox k) {
+        return k == Vox.FALLEN_X || k == Vox.FALLEN_Z || k == Vox.HEARTWOOD || k == Vox.OAK_MOSS || k.name().endsWith("_WOOD") || k.name().endsWith("_BARK");
     }
 }
