@@ -71,21 +71,22 @@ def crunch(r, sec, lo, hi, many, ms=4):
 def flesh(r, i, w=0):
     """Leather and what is under it: a hard slap at 2 kHz, a chest at 150 Hz going down to 55, wet after."""
     s = .16 + .08 * w
+    body = thump(190 - 25 * w, 62 - 12 * w, s + .06, .022, 2.2)
     return hall(mix(
-        (knock(r, 1.6, 2300), 2),
-        (band(white(r, .09), 380, 1500) * decay(.09, .055 + .03 * w, .0006), 1 + w),
-        (thump(190 - 25 * w, 62 - 12 * w, s + .06, .022, 2.2), 4 + 2.5 * w, .001),
-        (wet(r, .1 + .07 * w, 350, 1700, 330), -9 + 2 * w, .012),
-        (low(white(r, .13), 260) * decay(.13, .1), 3 * w)), -17 + w, **OUT)
+        (knock(r, 1.6, 2300), 9),
+        (band(white(r, .09), 380, 1500) * decay(.09, .06 + .03 * w, .0006), 9 + w),
+        (body, -2 + 2.5 * w, .001), (felt(body), -5 + w, .001),
+        (wet(r, .1 + .07 * w, 350, 1700, 330), -2 + 2 * w, .012),
+        (low(white(r, .13), 260) * decay(.13, .1), -3 + 3 * w)), -17 + w, **OUT)
 
 
 def bone(r, i, w=0):
     """Dry bone: a handful of hollow clacks between 700 and 3400, then bits."""
-    y = [(knock(r, 1, 4200), 0)]
+    y = [(knock(r, 1, 4200), 6)]
     for k in range(4 + 3 * w):
         f = r.uniform(620, 1500) * (1 - .12 * w)
-        y.append((ring(.09, [f, f * 2.32, f * 3.9, f * 5.6], [.045, .028, .018, .01], [1, .8, .5, .3], r, .00025), -2 - 1.6 * k, 0 if not k else r.uniform(.004, .055)))
-    y += [(thump(230, 95 - 15 * w, .09 + .05 * w, .015, 1.8), -1 + 4 * w), (crunch(r, .16 + .1 * w, 900, 5000, 110), -5 + 2 * w, .01)]
+        y.append((ring(.09, [f, f * 2.32, f * 3.9, f * 5.6], [.045, .028, .018, .01], [1, .8, .5, .3], r, .00025), 3 - 1.6 * k, 0 if not k else r.uniform(.004, .055)))
+    y += [(thump(230, 95 - 15 * w, .09 + .05 * w, .015, 1.8), -6 + 4 * w), (crunch(r, .16 + .1 * w, 900, 5000, 110), 1 + 2 * w, .01)]
     return hall(mix(*y), -16, **OUT)
 
 
@@ -95,15 +96,15 @@ def armour(r, i, w=0):
     p = plate(f, 26, r)
     clank = ring(.45 + .15 * w, p, .34 / (1 + (p / 1500)) + .035, 1 / (1 + (np.abs(np.log2(p / 1700))) ** 2), r, .0002, .002)
     mail = grains(r, .3, lambda u: 260 * (1 - u) ** 2.2, lambda: tick(r, r.uniform(3300, 8800), r.uniform(4, 13), .7) * r.uniform(.1, 1) ** 2, lambda u: (1 - u) ** 1.4)
-    return hall(mix((knock(r, .9, 5200), 0), (drive(clank / np.abs(clank).max(), 2.2), 1), (mail, -11, .006), (thump(170, 66 - 10 * w, .15 + .07 * w, .02, 2.), 1 + 3.5 * w, .001),
-                    (band(white(r, .07), 500, 2200) * decay(.07, .045), -3)), -14, **OUT)
+    return hall(mix((knock(r, .9, 5200), 5), (drive(clank / np.abs(clank).max(), 2.2), 6), (mail, -4, .006), (thump(170, 66 - 10 * w, .15 + .07 * w, .02, 2.), -3 + 3.5 * w, .001),
+                    (band(white(r, .07), 500, 2200) * decay(.07, .045), 5 + w)), -14, **OUT)
 
 
 def stone(r, i, w=0):
     """Steel on rock: a crack with no note, a spark of ring, grit."""
     c = high(white(r, .06), 900) * decay(.06, .03, .0001)
     f = r.uniform(2300, 3600)
-    return hall(mix((c, 3), (band(white(r, .1), 700, 2600) * decay(.1, .06), 2), (ring(.25, bar(f / 6.3, (3, 9), r), .16, .5, r, .0001), -13), (thump(260, 90, .08 + .07 * w, .012), 1 + 5 * w),
+    return hall(mix((c, 3), (band(white(r, .1), 700, 2600) * decay(.1, .06), 2), (ring(.25, bar(f / 6.3, (3, 9), r), .16, .5, r, .0001), -13), (thump(260, 90, .08 + .07 * w, .012), -2 + 5 * w),
                     (grains(r, .4 + .2 * w, lambda u: 150 * (1 - u) ** 2 + 12, lambda: high(white(r, .007), r.uniform(1200, 5000)) * decay(.007, .005) * r.uniform(.05, 1) ** 2, lambda u: (1 - u)), -7 + 3 * w, .02)), -13, **OUT)
 
 
@@ -111,8 +112,8 @@ def wood(r, i, w=0):
     """A blade biting timber: a few low woody notes, very short, and splinters."""
     f = r.uniform(210, 290) * (1 - .18 * w)
     m = np.array([1, 1.68, 2.51, 3.62, 4.9, 6.7]) * f * (1 + r.normal(0, .04, 6))
-    return hall(mix((knock(r, 1.3, 1900), 0), (ring(.2, m, np.array([.11, .085, .06, .045, .03, .02]) * (1 + .5 * w), [1, .9, .8, .6, .45, .3], r, .0006), 3), (thump(170, 80, .1 + .06 * w, .015), -1 + 5 * w),
-                    (crunch(r, .13 + .1 * w, 1100, 4200, 160, 2.5), -7 + 3 * w, .003)), -15, **OUT)
+    return hall(mix((knock(r, 1.3, 1900), 8), (band(white(r, .07), 300, 1400) * decay(.07, .045), 5 + w), (ring(.2, m, np.array([.11, .085, .06, .045, .03, .02]) * (1 + .5 * w), [.6, .8, 1, .9, .7, .5], r, .0004), 5), (thump(170, 80, .1 + .06 * w, .015), -4 + 4 * w),
+                    (crunch(r, .13 + .1 * w, 1100, 4200, 160, 2.5), 0 + 3 * w, .003)), -15, **OUT)
 
 
 for what, make, lv in (('flesh', flesh, -13), ('bone', bone, -14), ('armour', armour, -13.5), ('stone', stone, -16), ('wood', wood, -16)):
@@ -124,8 +125,9 @@ for what, make, lv in (('flesh', flesh, -13), ('bone', bone, -14), ('armour', ar
 def critical(r, i):
     """Laid over the hit itself: a bright split like an axe through a green log, a ring of steel above it and a drop below."""
     f = r.uniform(.97, 1.03)
+    body = thump(230, 41, .34, .035, 2.6)
     r1 = ring(.7, np.array([1174.7, 1760, 2349, 3520, 4699]) * f, [.5, .42, .34, .26, .2], [.5, 1, .7, .5, .35], r, .0002, .0015)
-    return hall(mix((knock(r, 1.2, 5000), 5), (high(white(r, .1), 1800) * decay(.1, .06, .0001), 2), (r1, -9), (thump(230, 41, .34, .035, 2.6), 6, .001), (crunch(r, .16, 1500, 6500, 220, 3), -2, .004)), -13, **HALL)
+    return hall(mix((knock(r, 1.2, 5000), 11), (high(white(r, .1), 1800) * decay(.1, .06, .0001), 4), (band(white(r, .12), 350, 1700) * decay(.12, .09), 9), (r1, -3), (body, 0, .001), (felt(body), -2, .001), (crunch(r, .16, 1500, 6500, 220, 3), 5, .004)), -13, **HALL)
 
 
 # ---------------------------------------------------------------- guard, parry, break
@@ -151,7 +153,7 @@ def parry(r, i):
 @sound('parry.perfect', 3, -8.5, 'both')
 def perfect(r, i):
     """The parry, grown up: D, A and the high D, struck like a bell with a hammer under it, and the room rings on after the fight has stopped to listen."""
-    y = [(knock(r, 1.2, 5200), 6), (thump(200, 36.7, .55, .04, 2.6), 5), (band(white(r, .12), 3500, 12000) * env((0, 1), (.03, .3), (.12, 0)), -7)]
+    y = [(knock(r, 1.2, 5200), 6), (thump(200, 36.7, .55, .04, 2.6), -2), (band(white(r, .12), 3500, 12000) * env((0, 1), (.03, .3), (.12, 0)), -7)]
     for f, at, g, d in ((1174.7, 0, -7, 1.6), (1760, .05, -5, 2.0), (2349.3, .1, -6, 2.4), (587.3, 0, -11, 1.5)):
         y.append((ring(2.6, np.array([1, 2.0, 2.756, 5.404]) * f * r.uniform(.998, 1.002), np.array([1, .6, .4, .15]) * d, [1, .22, .4, .22], r, .00015, .0009), g, at))
         y.append((knock(r, .6, 7000), 0 if at else -40, at))
@@ -168,8 +170,8 @@ def guard(r, i):
     f = r.uniform(150, 185)
     m = np.array([1, 1.59, 2.14, 2.92, 3.6, 5.1]) * f
     p = plate(r.uniform(620, 760), 16, r)
-    return hall(mix((knock(r, 1.6, 1500), 1), (ring(.25, m, [.17, .13, .1, .07, .05, .03], [1, .9, .7, .5, .4, .3], r, .0009), 4), (ring(.4, p, .26 / (1 + p / 2500), .5, r, .0002, .002), -11), (thump(150, 58, .2, .02, 2.2), 4),
-                    (crunch(r, .1, 2500, 7000, 120, 5), -15, .008)), -14, **OUT)
+    return hall(mix((knock(r, 1.6, 1500), 10), (band(white(r, .08), 280, 1300) * decay(.08, .06), 7), (ring(.25, m, [.15, .13, .1, .08, .06, .04], [.6, .8, 1, .9, .8, .6], r, .0005), 4), (ring(.4, p, .26 / (1 + p / 2500), .5, r, .0002, .002), -5), (thump(150, 58, .2, .02, 2.2), -1),
+                    (crunch(r, .1, 2500, 7000, 120, 5), -7, .008)), -14, **OUT)
 
 
 @sound('break', 3, -7.5, 'both')
@@ -182,7 +184,7 @@ def broken(r, i):
     s = .9
     dive = np.sin(2 * np.pi * np.cumsum(36.7 + 180 * np.exp(-t(s) / .05)) / SR) * decay(s, .85, .001)
     note = ring(1.8, [1174.7, 1174.7 * 2, 1174.7 * 2.756, 1760], [1.5, 1., .5, 1.2], [1, .3, .3, .45], r, .0004, .001)
-    x = mix((crack, 3), (drive(dive, 3), 5, .001), (drive(clang / np.abs(clang).max(), 2.5), 0, .002), (bits, -1, .02), (note, -9, .06), (band(white(r, .35), 200, 1400) * decay(.35, .28), 1))
+    x = mix((crack, 8), (drive(dive, 3), -1, .001), (felt(dive), -3, .001), (drive(clang / np.abs(clang).max(), 2.5), 3, .002), (bits, 6, .02), (note, -4, .06), (band(white(r, .35), 300, 1800) * decay(.35, .28), 7))
     return hall(pan(x, 0), -11, sec=2.1, bright=5000, dark=220, early=.02, seed=12)
 
 
@@ -206,10 +208,10 @@ def reckoned(r, i):
     """The blow itself. The heaviest thing in the game: four knocks inside a twentieth of a second, a drum the size of a barn at the low D, and a long dark hall."""
     s = 1.3
     sub = np.sin(2 * np.pi * np.cumsum(36.7 + 210 * np.exp(-t(s) / .032)) / SR) * decay(s, 1.15, .0008)
-    y = [(drive(sub, 3.2), 8, .002), (knock(r, 2.4, 2200), 8), (knock(r, 1.8, 3800), 5, .011), (knock(r, 1.6, 5200), 3, .024), (knock(r, 1.4, 3000), 1, .043)]
-    y += [(band(white(r, .3), 160, 900) * decay(.3, .2, .001), 6), (wet(r, .3, 220, 1500, 420), -5, .02), (crunch(r, .4, 800, 5200, 260, 5), -1, .012)]
-    y += [(blade(r, 33, (5, 24), 1.0, 1.4), -9, .004), (ring(1.6, [146.8, 293.7, 440, 587.3], [1.3, 1.1, .9, .7], [1, .7, .6, .4], r, .002, .002), -9)]
-    return hall(pan(drive(mix(*y) * .35, 1.5), 0), -10, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
+    y = [(drive(sub, 3.2), 3, .002), (felt(sub), 1, .002), (knock(r, 2.4, 2200), 13), (knock(r, 1.8, 3800), 10, .011), (knock(r, 1.6, 5200), 8, .024), (knock(r, 1.4, 3000), 6, .043)]
+    y += [(band(white(r, .3), 260, 1500) * decay(.3, .22, .001), 11), (wet(r, .3, 220, 1500, 420), 1, .02), (crunch(r, .4, 800, 5200, 260, 5), 6, .012)]
+    y += [(blade(r, 33, (5, 24), 1.0, 1.4), -3, .004), (ring(1.6, [146.8, 293.7, 440, 587.3], [1.3, 1.1, .9, .7], [.7, .8, .7, .5], r, .002, .002), -4)]
+    return hall(pan(drive(mix(*y) * .22, 1.5), 0), -10, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
 
 
 @sound('kill', 4, -11, 'near')
@@ -220,7 +222,7 @@ def kill(r, i):
     f = [146.83, 220, 293.66, 440]
     y = sum(np.sin(2 * np.pi * g * x * (1 + .001 * k) + k) * a for k, (g, a) in enumerate(zip(f, [1, .8, .6, .3]))) * e
     b = band(white(r, 1.1), 500, 3000) * e ** 1.5
-    return hall(mix((thump(160, 44, .42, .03, 2.4), 6), (pan(y, 0), -8), (pan(b, 0), -14), (knock(r, 2, 1800), 0)), -9, **HALL)
+    return hall(mix((thump(160, 44, .42, .03, 2.4), 0), (felt(thump(160, 44, .42, .03, 2.4), 110, 500), -7), (pan(y, 0), -6), (pan(b, 0), -9), (knock(r, 2, 1800), 5)), -9, **HALL)
 
 
 # ---------------------------------------------------------------- ourselves
@@ -238,14 +240,14 @@ def dodge(r, i):
 @sound('land', 4, -20, 'both')
 def land(r, i):
     """Two boots and a pack."""
-    return mix((thump(120, 52, .16, .02), 4), (low(white(r, .09), 1200) * decay(.09, .06), 0), (thump(100, 50, .13, .02), 1, .028), (low(white(r, .08), 1500) * decay(.08, .05), -3, .03), (crunch(r, .12, 2000, 6000, 80, 6), -17, .02))
+    return mix((thump(120, 52, .16, .02), 0), (band(white(r, .09), 180, 1500, 1) * decay(.09, .06), 5), (thump(100, 50, .13, .02), -3, .028), (band(white(r, .08), 200, 1900, 1) * decay(.08, .05), 2, .03), (crunch(r, .12, 2000, 6000, 80, 6), -8, .02))
 
 
 @sound('heartbeat', 2, -17, 'near')
 def heart(r, i):
-    """Two valves shutting, heard from inside: 55 and 70 Hz with nothing above 200."""
-    a, b = thump(75, 48, .2, .02, 2.5), thump(88, 58, .15, .02, 2.5)
-    return low(mix((a, 0), (b, -4, .27), (low(white(r, .05), 160) * decay(.05, .04), -5), (low(white(r, .05), 200) * decay(.05, .03), -9, .27)), 320, 2)
+    """Two valves shutting, heard from inside: 48 and 58 Hz, and as much above that as a small speaker needs."""
+    a, b = thump(75, 48, .2, .02, 2.5, .8), thump(88, 58, .15, .02, 2.5, .8)
+    return low(mix((a, 0), (b, -4, .27), (low(white(r, .05), 160) * decay(.05, .04), -5), (low(white(r, .05), 200) * decay(.05, .03), -9, .27)), 480, 2)
 
 
 @sound('drink', 3, -20, 'near')
@@ -324,7 +326,7 @@ def arrow(r, i):
     x = t(.35)
     f = r.uniform(170, 240)
     q = ring(.35, [f, f * 2.76, f * 5.4], [.2, .1, .05], [1, .7, .35], r, .0008) * (1 + .8 * np.sin(2 * np.pi * r.uniform(38, 52) * x)) / 1.8
-    return hall(mix((knock(r, 1.1, 2700), 4), (thump(220, 80, .09, .012), 3), (q, 1, .002), (crunch(r, .06, 1500, 5000, 200, 2), -8)), -17, **OUT)
+    return hall(mix((knock(r, 1.1, 2700), 10), (band(white(r, .05), 400, 2000, 1) * decay(.05, .035), 6), (thump(220, 80, .09, .012), -3), (q, 2, .002), (crunch(r, .06, 1500, 5000, 200, 2), 0)), -17, **OUT)
 
 
 @sound('arrow.whoosh', 4, -18)
@@ -343,16 +345,16 @@ def hurt(r, i):
     from voice import say, hiss
     v = say(r, .16, [(0, 175), (.3, 190), (1, 120)], [(0, 'r'), (1, 'O')], [(0, 0), (.1, 1), (.5, .6), (1, 0)], breath=.45, rough=.2, press=.7, push=1.4)
     b = hiss(r, .24, 'h', [(0, 0), (.15, 1), (1, 0)])
-    return hall(mix((pan(thump(170, 50, .24, .025, 2.6), 0), 7), (pan(knock(r, 2.2, 1300), 0), 2), (pan(band(white(r, .1), 300, 1300) * decay(.1, .07), 0), 1), (pan(v, .05), -7, .02), (pan(b, -.05), -8, .04), (pan(ring(.3, [2350, 3140], [.2, .15], [1, .6], r, .0006), 0), -17)), -18, sec=.4, seed=2)
+    return hall(mix((pan(thump(170, 50, .24, .025, 2.6), 0), 1), (pan(knock(r, 2.2, 1300), 0), 8), (pan(band(white(r, .1), 300, 1300) * decay(.1, .07), 0), 6), (pan(v, .05), -4, .02), (pan(b, -.05), -5, .04), (pan(ring(.3, [2350, 3140], [.2, .15], [1, .6], r, .0006), 0), -17)), -18, sec=.4, seed=2)
 
 
 @sound('die', 1, -10, 'near')
 def die(r, i):
     """The last one. The blow, the world going under water, two slow hearts, and the theme's falling notes, low, that do not get home."""
     from voice import hiss
-    y = [(pan(thump(150, 34, .8, .05, 3.), 0), 8), (pan(knock(r, 3, 1200), 0), 3), (pan(low(tilt(r, 2.6, -5), 300) * decay(2.6, 2.4, .02), 0), 0)]
+    y = [(pan(thump(150, 34, .8, .05, 3.), 0), 3), (pan(felt(thump(150, 34, .8, .05, 3.)), 0), 0), (pan(knock(r, 3, 1200), 0), 7), (pan(low(tilt(r, 2.6, -5), 300) * decay(2.6, 2.4, .02), 0), 0)]
     y += [(pan(heart(r, 0), 0), 3 - 5 * k, .75 + .95 * k) for k in range(2)]
     y += [(pan(hiss(r, 1.1, 'h', [(0, 0), (.2, 1), (1, 0)], 1.05), 0), -15, .5)]
     for f, at in ((220, .5), (174.6, 1.0), (164.8, 1.55)):
-        y.append((pan(ring(2.6, np.array([1, 2.0, 3.01]) * f, [2.4, 1.2, .6], [1, .35, .12], r, .004, .001), 0), -9, at))
+        y.append((pan(ring(2.6, np.array([1, 2.0, 3.01]) * f, [2.4, 1.2, .6], [1, .35, .12], r, .004, .001), 0), -4, at))
     return hall(mix(*y), -8, sec=3., bright=2400, dark=160, seed=21)

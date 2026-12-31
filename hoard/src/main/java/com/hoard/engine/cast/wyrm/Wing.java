@@ -26,6 +26,8 @@ final class Wing {
     final float[] opened, folded;
     /** How far the arm is raised and swept when folded, on top of the strings. */
     float foldLift = 72, foldSweep = 0;
+    /** More than 0 if it is walked on: how far its wrist is above the ground then. */
+    float knuckle;
     /** Where the skin is sewn to the flank: x y z on the chest, then on the hips. */
     final float[] seam = new float[6];
 

@@ -223,4 +223,20 @@ class Works extends Plot {
         set(u, top + 1, w, Vox.BRICK, Form.POT);
         mark("smoke", u + .5, top + 1.7, w + .5, S, 1);
     }
+
+    /** A bundled column with a base and a spreading head: its foot on y, its head finishing at top. */
+    void column(int u, int y, int w, int top, Mix m, Mix trim) {
+        for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {
+            boolean corner = a != 0 && b != 0;
+            for (int h = y; h <= top; h++) if (!corner) set(u + a, h, w + b, m);
+            else set(u + a, h, w + b, trim, h < y + 3 || h > top - 1 ? Form.FULL : a > 0 ? (b > 0 ? Form.CORNER_NW : Form.CORNER_SW) : b > 0 ? Form.CORNER_NE : Form.CORNER_SE);
+            if (corner) for (int h = y + 3; h < top; h++) set(u + a, h, w + b, trim, Form.POST);
+        }
+        for (int s = 0; s < 4; s++) for (int k = -1; k <= 1; k++) {
+            int a = u + DU[s] * 2 + DU[(s + 1) & 3] * k, b = w + DW[s] * 2 + DW[(s + 1) & 3] * k;
+            set(a, y + 1, b, trim, STAIR[s ^ 2]);
+            set(a, y, b, trim);
+            set(a, top, b, trim, OVER[s ^ 2]);
+        }
+    }
 }

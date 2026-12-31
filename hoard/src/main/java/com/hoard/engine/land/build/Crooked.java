@@ -115,6 +115,6 @@ final class Crooked extends Home {
         set(4, f + 1, 2, Vox.BRASS, Form.POT);
         candles(3, f, 3);
         spot("chest 3", -2, f, 3, N);
-        spot("sight tower", 3, f, 0, E);
+        spot("sight study", 3, f, 0, E);
     }
 }
