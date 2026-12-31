@@ -6,7 +6,7 @@ uniform sampler2D uCountry;
 uniform float uTurned, uFires, uHush;
 uniform float uThere, uTime;
 uniform float uUnder;
-uniform vec4 uWindow; // one window that somebody has lit: where, from the eye, and how bright
+uniform vec4 uWindow, uPanes; // one window that somebody has lit: its middle, from the eye, and how bright; half its size and the tile of lit glass
 uniform vec2 uThin; // plants and leaf cards are gone at this distance, and begin to go at that
 varying vec3 vAt, vStill;
 varying vec2 vTile;
@@ -107,8 +107,18 @@ void main() {
         col *= 1.0 + hard * (vKind > .5 ? .8 : 1.1 * step(.45, streak));
     }
     if (uWindow.w > 0.0) {
-        vec3 off = abs(vStill - n * .5 - uWindow.xyz);
-        if (max(off.x, max(off.y, off.z)) < 1.02) col = mix(col, (.25 + tint) * uGlowColour * (.8 + .2 * sin(uTime * 7.0) * sin(uTime * 3.1)), uWindow.w * (1.0 - .3 * dot(off, off)));
+        vec3 off = abs(vStill - n * .02 - uWindow.xyz) - uPanes.xyz;
+        if (max(off.x, max(off.y, off.z)) < 0.0) {
+            // It comes up behind the glass: the panes in the middle first.
+            vec4 glass = texture2DArray(uTiles, vec3(vTile, uPanes.w));
+            vec3 far1 = (vStill - uWindow.xyz) / uPanes.xyz;
+            float come = clamp(uWindow.w * 1.8 - .8 * min(1.0, length(floor(far1 * 4.0) + .5) * .2), 0.0, 1.0), own = smoothstep(.3, .8, max(glass.r, max(glass.g, glass.b)));
+#ifdef RICH
+            col = mix(col, mix(tint * light, paint(glass.rgb) * 3.1, own), come);
+#else
+            col = mix(col, mix(tint * light, paint(glass.rgb) * 1.12, own), come);
+#endif
+        }
     }
     if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.

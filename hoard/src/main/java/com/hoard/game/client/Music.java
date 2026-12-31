@@ -388,7 +388,7 @@ public final class Music {
             if (now > 0 || always) still = tick;
             if (tune != null && tick - began > 40 && !h.isSoundPlaying(tune)) {
                 // Either it came to its end, or the player had the slider at nothing, or the sound was started afresh.
-                if (!loop && tick - began > 600) ended = true;
+                if (!loop && (tick - began > 100 || Minecraft.getMinecraft().gameSettings.getSoundLevel(net.minecraft.client.audio.SoundCategory.MUSIC) <= 0)) ended = true;
                 tune = null;
             }
             if (tune == null && (aim > 0 || always) && !ended && (began == 0 || tick - began > 40)) {
