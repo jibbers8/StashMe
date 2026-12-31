@@ -112,6 +112,29 @@ public final class Model {
             return cut(false, x, y, z, thick, coat, rows);
         }
 
+        /** All of another model, hung here by its root: a sword in a hand. Its bones and marks are called what they were, with this in front. */
+        public Bone hang(String before, Model other) {
+            Bone[] now = new Bone[other.bones.size()];
+            for (Bone b : other.bones) {
+                Bone n = now[b.index] = new Bone(before + b.name, b.parent == null ? this : now[b.parent.index], b.x, b.y, b.z, 0);
+                n.rx = b.rx;
+                n.ry = b.ry;
+                n.rz = b.rz;
+            }
+            for (Box b : other.boxes) boxes.add(new Box(now[b.bone].index, b.x, b.y, b.z, b.w, b.h, b.d, b.rx, b.ry, b.rz, b.grow, b.mirrored, b.paint));
+            for (Sheet s : other.sheets) {
+                int[] on = new int[s.bone.length];
+                for (int i = 0; i < on.length; i++) on[i] = now[s.bone[i]].index;
+                sheets.add(new Sheet(on, s.at, s.w, s.h, s.paint));
+            }
+            for (Map.Entry<String, float[]> m : other.marks.entrySet()) {
+                float[] at = m.getValue().clone();
+                at[0] = now[(int) at[0]].index;
+                marks.put(before + m.getKey(), at);
+            }
+            return this;
+        }
+
         private Bone cut(boolean flank, double x, double y, double z, int thick, Coat coat, String... rows) {
             int h = rows.length, w = 0;
             for (String r : rows) w = Math.max(w, r.length());
