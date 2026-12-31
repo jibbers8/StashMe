@@ -33,7 +33,7 @@ final class Flights {
         Move move;
         double x, y, z, vx, vy, vz;
         float fall, thick, much = 1, age, most = 4, spin;
-        boolean best, big, sure, back;
+        boolean best, big, sure, back, spent;
         int through, colour, hand;
         /** Turning where it is for so much longer; until it next touches everybody near. */
         float stays, again;
@@ -198,7 +198,7 @@ final class Flights {
         o.fall = best ? 4 : 11;
         o.much = best ? 1 : .5f + 1.1f * k;
         o.best = best;
-        o.through = best ? 3 : 0;
+        o.through = best ? 1 : 0;
         o.actor = thing("arrow", 1);
     }
 
@@ -695,6 +695,7 @@ final class Flights {
     /** False when it goes no further. */
     private static boolean struck(Shot o, EntityFoe e, EntityFoe.Touch q) {
         double v = Math.max(.01, o.speed()), wx = o.vx / v, wy = o.vy / v, wz = o.vz / v;
+        if (o.spent) q = new EntityFoe.Touch("chest", q.x, q.y, q.z, q.along);
         // Three String's are spent after a few steps.
         float much = o.move.id.equals("threestring.1") && o.age > .13f ? o.much * .6f : o.much;
         Fight.I.hit(o.move, e, q, wx, wy, wz, much, 0, false, o.kind.equals("wave") ? Blow.Prime.BURNING : Blow.Prime.NONE, o.sure);
@@ -763,8 +764,12 @@ final class Flights {
         if (o.best) {
             Feel.punch = Math.max(Feel.punch, .2f);
             if (o.through-- > 0) {
-                EntityFoe n = next(e, seen(o), 11);
-                if (n != null) steer(o, n, 78);
+                // On to one more who stands near, tired, and into whatever of him it finds: only the first was aimed at.
+                EntityFoe n = next(e, seen(o), 7);
+                if (n == null) return false;
+                steer(o, n, 78);
+                o.much *= .6f;
+                o.spent = true;
                 o.actor = thing("arrow", 1);
                 o.tails = 0;
                 return true;
