@@ -40,8 +40,20 @@ public final class People {
 
     /** "hero plate great squire": what we wear, which family of weapon, and which one. */
     private static Role hero(String who) {
-        String[] w = (who + " sword squire").split(" ");
-        return Hero.of(w[1], w[2], w[3]);
+        String[] w = who.split(" ");
+        String family = w.length > 2 ? w[2] : "sword";
+        return Hero.of(w[1], family, w.length > 3 ? w[3] : first(family));
+    }
+
+    /** The one of its family that we have first. */
+    private static String first(String family) {
+        switch (family) {
+            case "great": return "woodsplitter";
+            case "knives": return "cutpurses";
+            case "bow": return "poacher";
+            case "staff": return "crook";
+            default: return "squire";
+        }
     }
 
     private static Role make(String who) {
