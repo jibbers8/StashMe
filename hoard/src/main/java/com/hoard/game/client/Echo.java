@@ -98,6 +98,7 @@ final class Echo {
         // Out of doors two thirds of it is sky. Under a roof nearly none is.
         double in = Math.max(0, Math.min(1, (shut - .42) / .45));
         float w = here ? (float) (.035 + .42 * in * in * (.45 + .55 * stone)) : 0;
+        if (size < 2.5) w *= size / 2.5 * size / 2.5; // nose to a wall, or up to it in a pond, is not a room
         float d = (float) (.5 + in * Math.min(4.2, size * .26) * (.4 + .6 * stone) + (1 - in) * .9);
         wet += (w - wet) * .25f;
         decay += (d - decay) * .25f;
