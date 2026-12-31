@@ -165,6 +165,7 @@ public final class Combat {
         if ("dragon".equals(b.by)) HELD.put(to.getEntityId(), to.worldObj.getTotalWorldTime() + 60);
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
         Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
+        b.had = had;
         if (had != Blow.Prime.NONE) {
             to.prime(Blow.Prime.NONE, 0);
             if (had == Blow.Prime.CHILLED) {
