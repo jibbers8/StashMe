@@ -13,7 +13,6 @@ import net.minecraft.world.WorldServer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -273,10 +272,11 @@ public final class Shots {
             m[0] = p.posX;
             m[1] = p.posZ;
         }
-        for (Iterator<Shot> i = ALL.iterator(); i.hasNext(); ) if (!fly(w, i.next())) i.remove();
-        for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next())) i.remove();
-        for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(w, i.next())) i.remove();
-        for (Iterator<Rise> i = RISES.iterator(); i.hasNext(); ) if (!rise(w, i.next())) i.remove();
+        // What one of them does may be to set off another, or to have all of them cleared away.
+        if (!ALL.isEmpty()) for (Object o : ALL.toArray()) if (!fly(w, (Shot) o)) ALL.remove(o);
+        if (!RINGS.isEmpty()) for (Object o : RINGS.toArray()) if (!spread(w, (Ring) o)) RINGS.remove(o);
+        if (!FIRES.isEmpty()) for (Object o : FIRES.toArray()) if (!burn(w, (Fire) o)) FIRES.remove(o);
+        if (!RISES.isEmpty()) for (Object o : RISES.toArray()) if (!rise(w, (Rise) o)) RISES.remove(o);
     }
 
     private static boolean spread(WorldServer w, Ring r) {

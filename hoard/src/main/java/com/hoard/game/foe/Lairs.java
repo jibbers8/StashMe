@@ -109,6 +109,8 @@ public final class Lairs {
 
     private static EntityFoe come(World w, String id, Places.Place at, boolean dead) {
         EntityFoe f = new EntityFoe(w).become(id);
+        // Whether or not the country round it is there yet.
+        f.forceSpawn = true;
         if (id.equals("vesper")) {
             // She is where she says she is, and when she is dead there is nothing left of her at all.
             if (dead) f.setDead();

@@ -125,6 +125,23 @@ class Mind {
         return true;
     }
 
+    /**
+     * The same quick blow again, and again, and it has seen that coming. The first one or two find it; whoever does nothing but hammer away
+     * soon hits nothing but air, until something else is tried. In the middle of its own blow it cannot, so that is the time to hit it.
+     */
+    boolean slips(Blow b, double wx, double wz) {
+        if (b.heavy || b.reckoning || b.unstoppable || nimble > 0 || at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH || me.band == null || me.acting() || me.isBroken() || me.flinching() || !me.onGround) return false;
+        if (me.facing(-wx, -wz) < .2 || r.nextFloat() > Math.min(.8f, .06f + .14f * me.band.hammering)) return false;
+        nimble = 40;
+        double side = r.nextBoolean() ? 6 : -6;
+        me.legs.shove(wx * 8 - wz * side, wz * 8 + wx * side);
+        me.legs.vy = 3.6;
+        backing = 5;
+        waited += 60;
+        me.sound("alert", 1.25f);
+        return true;
+    }
+
     /** Knocked about too often in a row: it gets out from under. */
     void enough() {
         backing = me.kind.weight == 1 ? 8 : 12;
