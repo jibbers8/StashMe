@@ -266,7 +266,7 @@ final class Legs {
     /** Two bodies are never in the same place: the lighter gives way. */
     private void keepOff() {
         for (EntityPlayer p : me.worldObj.playerEntities) {
-            double dx = me.posX - p.posX, dz = me.posZ - p.posZ, r = me.width / 2 + .32, d = sq(dx, dz);
+            double dx = me.posX - p.posX, dz = me.posZ - p.posZ, r = me.width / 2 + .6, d = sq(dx, dz);
             if (d >= r * r || p.posY > me.posY + me.height || p.posY + p.height < me.posY || p.isSpectator()) continue;
             d = Math.max(.01, Math.sqrt(d));
             double k = (r - d) * .6;

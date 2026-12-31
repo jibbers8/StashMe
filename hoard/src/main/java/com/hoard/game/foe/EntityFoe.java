@@ -29,6 +29,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     public Foe kind = Foe.of("goblin cutter");
     /** Given by whoever it matters to, such as a quest; passed on when it dies. */
     public String tag = "";
+    /** The camp it belongs to, if any, and which of them it is there. */
+    String camp;
+    int seat;
     Mind mind;
     Legs legs;
     Band band;
@@ -407,6 +410,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         sound("die", 1);
         Foes.reward(who, this);
         if (who != null) Deeds.tell(who, Deeds.KILLED, which());
+        Camps.fell(this, who);
         setDead();
     }
 
@@ -479,10 +483,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         Entity at = mind.target;
         double much = now - was, a = Math.toRadians(rotationYaw), left = at == null || move == null ? 99 : Math.sqrt(Legs.sq(at.posX - posX, at.posZ - posZ)) - width / 2 - .3;
         if (act.flies()) {
-            if (was == 0) leap = left > 40 ? 1 : Math.max(.45, Math.min(1.4, (left - .25) / Math.max(.5, act.moved(act.end))));
+            if (was == 0) leap = left > 40 ? 1 : Math.max(.45, Math.min(1.4, (left - .5) / Math.max(.5, act.moved(act.end))));
             much *= leap;
+            // It comes down in front of us, not on our shoulders.
+            much = Math.min(much, Math.max(0, left - .5));
         } else if (much > 0) {
-            much = Math.min(much, Math.max(0, left - .3));
+            much = Math.min(much, Math.max(0, left - .4));
             if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
         }
         lungeX = -Math.sin(a) * much * 20;

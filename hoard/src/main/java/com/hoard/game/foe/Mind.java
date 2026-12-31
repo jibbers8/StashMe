@@ -62,6 +62,8 @@ class Mind {
     EntityFoe friend;
     /** Lies in wait and is not seen until somebody comes this near, or 0. */
     double ambush;
+    /** Where its friends are lying in wait: it runs to them, screaming, instead of fighting. */
+    double[] bait;
     private int roundAt, strollFor = 60;
     private double strollX, strollZ;
 
@@ -285,7 +287,10 @@ class Mind {
             if (how == 2 && me.kind.voice.equals("goblin")) Foes.noise(me.worldObj, "foe.call", me.posX, me.posY + 1, me.posZ, 1, 1);
             if (me.kind.boss && has("roar")) me.begin("roar");
         }
-        b.alarm(me, who);
+        if (bait != null) {
+            go(At.FLEE);
+            me.sound("flee", 1.15f);
+        } else b.alarm(me, who);
     }
 
     void go(At to) {
@@ -508,6 +513,26 @@ class Mind {
             return;
         }
         double dx = me.posX - t.posX, dz = me.posZ - t.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        if (bait != null) {
+            me.mood = Motion.STAND;
+            me.legs.go(bait[0], bait[1], bait[2], me.kind.run, 1.4);
+            faceWalk();
+            if (since % 30 == 10) me.sound("flee", 1.2f);
+            // Among friends again. It turns round and laughs. If nobody came after it, it waits there.
+            if (me.legs.there() || me.legs.stuck() && since > 40) {
+                me.legs.stop();
+                me.turn(me.yawTo(t.posX, t.posZ), 500);
+                if (l < 13 || since > 160) {
+                    bait = null;
+                    go(At.FIGHT);
+                    me.aware = true;
+                    me.sound("laugh", 1);
+                    if (has("taunt")) me.begin("taunt");
+                    me.band.alarm(me, t);
+                }
+            }
+            return;
+        }
         if (spotFor-- <= 0 || me.legs.there()) {
             spotFor = 40;
             // Any way that is mostly away.

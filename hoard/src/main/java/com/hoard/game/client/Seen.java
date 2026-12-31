@@ -136,6 +136,12 @@ final class Seen implements EntityFoe.Glimpse {
         double ty = a.y + (b.y - a.y) * k;
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
+        // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
+            x = s.x + ex / e * room;
+            z = s.z + ez / e * room;
+        }
         yaw = a.yaw + MathHelper.wrapAngleTo180_float(b.yaw - a.yaw) * k;
         boolean leapt = placed && (Math.abs(x - lastX) > 4 || Math.abs(ty - lastY) > 6 || Math.abs(z - lastZ) > 4);
         // Up a step is a stride, not a jump.
