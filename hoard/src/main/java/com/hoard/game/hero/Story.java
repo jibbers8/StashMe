@@ -129,6 +129,14 @@ public final class Story implements Tale.Hands {
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
         if (ticks % 5 == 0) tell();
         if (ticks % 40 == 0 && tale.step("road") == 2 && !Fighter.of(p).settling()) ambush(true);
+        if (ticks % 10 == 0 && p.onGround && !Fighter.of(p).settling()) for (Places.Place h : Hoard.places().like("hearth ")) {
+            // Passing one is enough for it to catch, and for us to wake up beside it if the worst should happen.
+            if (tale.flag("hearth." + h.name.substring(7)) || !near(h.x, h.y, h.z, 7) || h.name.equals("hearth 3") && tale.step("road") > 0) continue;
+            Fighter.of(p).camp(h.x, h.y, h.z, h.yaw + 180);
+            tale.raise("hearth." + h.name.substring(7));
+            save();
+            tell();
+        }
         if (ticks % 20 == 0) {
             // What the map remembers. The client works out the same thing for itself as it goes.
             byte[] seen = page().getByteArray("seen");
