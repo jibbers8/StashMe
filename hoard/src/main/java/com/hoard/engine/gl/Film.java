@@ -103,6 +103,19 @@ final class Film {
             case "quality": set(s.quality, c[1], c[2]); break;
             // over name from to: changes evenly during the next film
             case "over": over.add(new Object[]{c[1], f(c[2]), f(c[3])}); break;
+            case "level": s.quality = c[1].equals("bare") ? new Quality().all(0).bare() : new Quality().all(Integer.parseInt(c[1])); break;
+            // timed what: how long three pictures of this place take, one after another
+            case "timed": {
+                play(0);
+                ready();
+                r.draw(s);
+                org.lwjgl.opengl.GL11.glFinish();
+                long t = System.nanoTime();
+                for (int i = 0; i < 3; i++) r.draw(s);
+                org.lwjgl.opengl.GL11.glFinish();
+                System.out.println("timed " + c[1] + " " + (System.nanoTime() - t) / 3000000 + " ms, " + r.count());
+                break;
+            }
             case "far": s.quality.far = f(c[1]); break;
             case "rich": s.rich = c[1].equals("1"); break;
             case "time": s.time = f(c[1]); break;

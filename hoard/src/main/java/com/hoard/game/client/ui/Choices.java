@@ -71,7 +71,8 @@ public final class Choices {
                 if (id.equals("work") || id.equals("look") || id.equals("sight")) {
                     // From here on it is theirs, and nobody argues with it.
                     KEPT.setProperty("chose", "yes");
-                    unsure = false;
+                    unsure = climbing = false;
+                    Spare.again();
                 }
             }
         };
@@ -95,8 +96,6 @@ public final class Choices {
         } catch (IOException e) {
             Hoard.LOG.warn("cannot read " + file, e);
         }
-        // We watch how it goes ourselves, below, and say so when anything is changed.
-        Renderer.capped = true;
         unsure = !KEPT.containsKey("chose");
         final GameSettings g = Minecraft.getMinecraft().gameSettings;
         look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {
@@ -128,6 +127,9 @@ public final class Choices {
                 work = Math.round(v);
             }
         }, "Plain", "Fine", "Finest");
+        // Nobody can tell from its name what a card can do. So the first time we begin with the least, and add to it for as long as it stays quick.
+        climbing = unsure && work < 0 && Spare.on();
+        if (climbing) work = 0;
         feel("hard", "How hard it is", "Squire is kinder. Knight is how it was meant. Dragon is unkind.", new Dial() {
             public float get() {
                 return hard;
@@ -252,7 +254,7 @@ public final class Choices {
      * too long, one step less. Which of the two looks it is changes last of all, and only if it is truly slow.
      */
     static void judge(float seconds) {
-        if (!unsure || Boolean.getBoolean("hoard.steady") || System.getProperty("drive.dir") != null || Minecraft.getMinecraft().gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive()) return;
+        if (!unsure || !Spare.calm() || Boolean.getBoolean("hoard.steady") || !Spare.on() || Minecraft.getMinecraft().gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive()) return;
         if (quiet > 0) {
             quiet -= Math.min(.25f, seconds);
             return;
@@ -269,12 +271,53 @@ public final class Choices {
         if (work > 0) work--;
         else if (sight > 0) sight--;
         else rich = false;
+        // If we had only been trying whether there is room for more, nobody has to be told that there is not.
+        boolean tell = !climbing;
+        climbing = false;
         settle(4);
+        if (tell) Glass.small("Drawing more simply, to keep it smooth. Settings can change it back.");
         KEPT.setProperty("work", "" + work);
         KEPT.setProperty("look", rich ? "0" : "1");
         KEPT.setProperty("sight", "" + sight);
         save();
-        Glass.small("Drawing more simply, to keep it smooth. Settings can change it back.");
+    }
+
+    private static boolean climbing;
+    private static float climbed;
+    private static int quick, all;
+
+    /** The first time on this machine: three seconds of frames that are nearly all quick, and there is room for one step more. */
+    static void climb(float seconds) {
+        if (!climbing) return;
+        int cap = Minecraft.getMinecraft().gameSettings.limitFramerate;
+        climbed += seconds;
+        all++;
+        if (seconds < Math.max(.0205f, 1.15f / cap)) quick++;
+        if (climbed < 3) return;
+        boolean room = quick > all * .85f;
+        climbed = quick = all = 0;
+        if (!room) return;
+        if (work < Renderer.most()) {
+            work++;
+            settle(1);
+        }
+        if (work < Renderer.most()) return;
+        // The last step is still to be judged, but it stands.
+        KEPT.setProperty("work", "" + work);
+        save();
+    }
+
+    /** One step less, at once, if nobody has said that it must be as it is. */
+    static boolean lower() {
+        if (!unsure) return false;
+        if (work < 0) work = Renderer.usual();
+        if (work == 0) return false;
+        work--;
+        climbing = false;
+        settle(4);
+        KEPT.setProperty("work", "" + work);
+        save();
+        return true;
     }
 
     public static void save() {

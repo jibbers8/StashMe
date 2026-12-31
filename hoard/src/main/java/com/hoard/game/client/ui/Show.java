@@ -55,11 +55,15 @@ public class Show extends GuiScreen implements Board.Host {
         long t = System.nanoTime();
         float step = last == 0 ? 0 : (t - last) / 1e9f;
         last = t;
-        behind(Glass.steady(step));
-        if (board.halves() && stage() != null) Halves.draw(stage());
+        if (!(this instanceof Title && Spare.still())) {
+            behind(Glass.steady(step));
+            if (board.halves() && stage() != null) Halves.draw(stage());
+            if (this instanceof Title) Spare.keep();
+        }
         Window w = Window.GLASS.begin();
         try {
             board.frame(w, x(), y(), Glass.steady(step));
+            if (this instanceof Title) Glass.aside(w, step);
         } finally {
             w.end();
         }
