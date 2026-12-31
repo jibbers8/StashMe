@@ -1,49 +1,130 @@
 package com.hoard.game.client;
 
 import com.hoard.engine.gl.Stage;
-import com.hoard.engine.model.Model;
-import com.hoard.engine.model.Paint;
-import com.hoard.engine.model.Pose;
 import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Told;
+import com.hoard.game.net.Wire;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
-/** Puts everybody who is in the world on the stage. (Stand-ins.) */
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/** Puts everybody who fights us on the stage, in the pose of this very moment, and shows what becomes of them. */
 final class Cast {
+    private static final Map<Integer, Seen> SEEN = new HashMap<Integer, Seen>();
+    private static World world;
+    /** The tick of the server that is being shown, smooth, a little behind the newest that is known. */
+    private static double clock = -1;
+    private static int newest = -1;
+    private static float last = -1;
+
     private Cast() {
     }
 
-    private static Model model;
+    static void register() {
+        Wire.onClient("foe", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                Seen s = SEEN.get(t.getInteger("id"));
+                if (s == null) return;
+                String what = t.getString("what");
+                if (what.equals("fell")) fell(s, t);
+                else if (what.equals("glint")) {
+                    s.glint();
+                    Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);
+                } else if (what.equals("broke")) {
+                    s.broke();
+                    Noises.at("break", s.x, s.y + 1, s.z, 1, 1);
+                }
+            }
+        });
+        Wire.onClient("noise", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                Noises.at(t.getString("n"), t.getFloat("x"), t.getFloat("y"), t.getFloat("z"), t.getFloat("v"), t.getFloat("p"));
+            }
+        });
+        Flying.register();
+    }
 
-    static Model stand() {
-        if (model != null) return model;
-        model = new Model("stand-in", 16);
-        Paint skin = (f, x, y, z, u, v, w, h) -> (x * 7 + y * 13 + z * 5 & 7) == 0 ? 0xFF5E7A3A : 0xFF6F8F45, rag = (f, x, y, z, u, v, w, h) -> (y & 3) == 0 ? 0xFF4A3426 : 0xFF5C4230;
-        Model.Bone hip = model.root("hip", 0, 9, 0);
-        Model.Bone chest = hip.box(-4, 0, -3, 8, 3, 6, rag).bone("chest", 0, 3, 0).box(-5, 0, -3, 10, 7, 6, rag);
-        chest.bone("head", 0, 7, -1).box(-4, 0, -5, 8, 7, 8, (f, x, y, z, u, v, w, h) -> f == Paint.NORTH && v == 3 && (u == 1 || u == 6) ? 0x80FFD040 : skin.at(f, x, y, z, u, v, w, h))
-                .box(4, 3, -1, 4, 2, 1, skin).box(-8, 3, -1, 4, 2, 1, skin);
-        for (int i = -1; i <= 1; i += 2) {
-            chest.bone(i < 0 ? "armL" : "armR", i * 6.5, 6, 0).box(-1.5, -9, -1.5, 3, 10, 3, skin);
-            hip.bone(i < 0 ? "legL" : "legR", i * 2.5, 0, 0).box(-1.5, -9, -1.5, 3, 9, 3, rag);
+    private static void fell(Seen s, NBTTagCompound t) {
+        double[] way = {t.getFloat("wx"), t.getFloat("wy"), t.getFloat("wz")}, hit = t.hasKey("ax") ? new double[]{t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az")} : null;
+        SEEN.remove(s.foe.getEntityId());
+        Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
+        // Crumbs of whatever it was painted with.
+        int[] paint = s.pose.model.picture;
+        for (int i = 0, n = (t.getBoolean("heavy") ? 26 : 16) + s.foe.kind.weight * 6; i < n && paint != null; i++) {
+            int c = 0;
+            for (int k = 0; k < 12 && c >>> 24 != 255; k++) c = paint[Dust.R.nextInt(paint.length)];
+            if (c >>> 24 != 255) continue;
+            double w = s.foe.width * .4;
+            Dust.chip(s.x + Dust.off(w), s.y + s.foe.height * (.3 + Dust.R.nextDouble() * .6), s.z + Dust.off(w), way[0] * (.3 + Dust.R.nextDouble() * .8) + Dust.off(2.4), 1.5 + Dust.R.nextDouble() * 4,
+                    way[2] * (.3 + Dust.R.nextDouble() * .8) + Dust.off(2.4), Dust.R.nextInt(3) == 0 ? .125 : .0625, c & 0xFFFFFF, 0, 1.6);
         }
-        return model.done();
+        Dust.puff(s.x, s.y, s.z, .9 + s.foe.width * .5, Dust.ground(s.x, s.y, s.z));
+        Noises.at("kill", s.x, s.y + 1, s.z, 1, 1);
+    }
+
+    private static void clear(World w) {
+        world = w;
+        SEEN.clear();
+        Bits.clear();
+        Dust.clear();
+        Flying.clear();
+        clock = newest = -1;
+        last = -1;
     }
 
     static void fill(Stage s, World w, float partial) {
-        for (Entity e : w.loadedEntityList) {
-            if (!(e instanceof EntityFoe)) continue;
-            EntityFoe f = (EntityFoe) e;
-            Pose p = new Pose(stand());
-            float walk = f.limbSwing - f.limbSwingAmount * (1 - partial), much = Math.min(1, f.limbSwingAmount) * 45;
-            p.turn("legL", Math.sin(walk * .9) * much, 0, 0).turn("legR", -Math.sin(walk * .9) * much, 0, 0).turn("armL", -Math.sin(walk * .9) * much, 0, 0).turn("armR", Math.sin(walk * .9) * much, 0, 0);
-            p.settle();
-            Stage.Actor a = new Stage.Actor(p).at(f.lastTickPosX + (f.posX - f.lastTickPosX) * partial, f.lastTickPosY + (f.posY - f.lastTickPosY) * partial,
-                    f.lastTickPosZ + (f.posZ - f.lastTickPosZ) * partial, f.renderYawOffset);
-            a.flash = f.hurtTime > 5 ? .8f : 0;
-            a.gone = f.deathTime > 0 ? Math.min(1, (f.deathTime + partial) / 18) : 0;
-            s.actors.add(a);
+        if (w != world) clear(w);
+        // Slow time makes this small, and a day that starts again would make it less than nothing.
+        float dt = last < 0 ? 0 : Math.max(0, Math.min(.5f, s.time - last));
+        last = s.time;
+        hear();
+        if (newest >= 0) {
+            clock += dt * 20;
+            double off = newest - 1.15 - clock;
+            if (Math.abs(off) > 6) clock = newest - 1.15;
+            else clock += off * Math.min(1, dt * 2.2);
+            clock = Math.min(clock, newest + .2);
+        }
+        for (Iterator<Seen> i = SEEN.values().iterator(); i.hasNext(); ) {
+            Seen o = i.next();
+            if (o.foe.isDead || w.getEntityByID(o.foe.getEntityId()) != o.foe) {
+                // It is told of its death in the same breath as it is taken away; give that a moment to arrive.
+                if (o.gone++ > 4) i.remove();
+                else s.actors.add(o.actor);
+                continue;
+            }
+            if (!o.ready()) continue;
+            double dx = o.foe.posX - s.x, dz = o.foe.posZ - s.z;
+            o.show(s, clock, dt, (float) Math.sqrt(dx * dx + dz * dz));
+        }
+        Bits.set(s, dt);
+        Flying.set(s, dt, clock);
+        Dust.set(s, dt);
+    }
+
+    private static void hear() {
+        Told.News n;
+        while ((n = Told.NEWS.poll()) != null) {
+            if (n.tick < newest) SEEN.clear();
+            newest = n.tick;
+            for (int i = 0; i < n.who.length; i++) {
+                Seen o = SEEN.get(n.who[i]);
+                if (o == null) {
+                    Entity e = Minecraft.getMinecraft().theWorld.getEntityByID(n.who[i]);
+                    if (!(e instanceof EntityFoe)) continue;
+                    SEEN.put(n.who[i], o = new Seen((EntityFoe) e));
+                }
+                o.told(n.how[i]);
+            }
+            Flying.told(n);
         }
     }
 }
