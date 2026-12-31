@@ -6,7 +6,7 @@ Dragons do not hoard gold. They hoard what a country cannot do without. One took
 and the oldest flew west and wrapped herself round the setting sun, and it has hung there on the horizon ever since. The knights went after them.
 There are no knights now. There is you, a squire who was left behind to mind the horses, an odd warm egg, and a wizard who is mostly sure of things.
 
-A single-player action RPG in one handmade country, for Minecraft 1.8.9. Forty minutes to four hours. Fun first: **if a swing does not feel good, nothing else counts.**
+An action RPG in one handmade country, for Minecraft 1.8.9, alone or with up to three friends (`COOP.md`). Forty minutes to four hours. Fun first: **if a swing does not feel good, nothing else counts.**
 
 ## The three promises
 1. **Every hit lands.** Weapons have weight, enemies come apart, the world answers (light, dust, sound, shove, a held breath of time).
