@@ -228,6 +228,48 @@ public final class Pup implements Eyes.Prop {
         return (float) Math.toDegrees(Math.atan2(-(tx - x), tz - z));
     }
 
+    // ---- its nose
+
+    private double noseX, noseZ;
+    private float nosed;
+    private boolean told;
+
+    /**
+     * There is something over there that we have not found. It knows, and it cannot say so: it looks, makes a small noise, goes a few steps
+     * that way, and comes back to see whether we have understood. False if it has other things to do.
+     */
+    boolean nose(double x, double z) {
+        if (age == 0 || way != Way.SHOULDER && way != Way.GROUND || prey != null || motion.act != null || calling || nosed > 0) return false;
+        noseX = x;
+        noseZ = z;
+        nosed = age == 1 ? 3.2f : 5.5f;
+        told = false;
+        return true;
+    }
+
+    /** Whether it is busy with that. */
+    private boolean smells(EntityPlayerSP p, World w) {
+        if (nosed <= 0) return false;
+        nosed -= dt;
+        if (prey != null || calling) {
+            nosed = 0;
+            return false;
+        }
+        double d = Math.sqrt(sq(noseX - x, noseZ - z)), us = Math.sqrt(sq(p.posX - x, p.posZ - z));
+        motion.lookYaw += (MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(noseX, noseZ) - yaw), -80, 80) - motion.lookYaw) * Math.min(1, dt * 8);
+        if (!told && (way == Way.SHOULDER || us > 3.5 + KEEPS[age] || d < 2 || nosed < 3)) {
+            told = true;
+            begin("chirp");
+            Noises.at("pup.chirp", x, y, z, .9f, pitch() * 1.06f);
+            petals = 1.5f;
+        }
+        if (way == Way.GROUND && age > 1) {
+            if (told || d < 1.6) slow();
+            else walk(noseX, noseZ, RUN[age] * .5, w, p);
+        }
+        return way == Way.GROUND && age > 1;
+    }
+
     // ---- being asked
 
     private void keys(EntityPlayerSP p) {
@@ -499,7 +541,7 @@ public final class Pup implements Eyes.Prop {
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
         // Just where it can be seen if it leans forward, and it does.
-        double side = .47, on = .16 + lean, up = -.36;
+        double side = .58, on = .01 + lean, up = -.47;
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
@@ -513,8 +555,9 @@ public final class Pup implements Eyes.Prop {
                 begin("spark");
             }
         } else {
-            motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
-            if (motion.act == null && (bored -= dt) < 0) {
+            if (nosed > 0) smells(p, p.worldObj);
+            else motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
+            if (nosed <= 0 && motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
                 petals = 2;
                 if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
@@ -615,6 +658,7 @@ public final class Pup implements Eyes.Prop {
             slow();
             return;
         }
+        if (smells(p, w)) return;
         if (age == 1 && (d > 5 || prey != null)) {
             // Back up to where it belongs.
             way = Way.AIR;

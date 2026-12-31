@@ -256,7 +256,8 @@ public final class Proof {
             rows(out, a);
             return;
         }
-        Role r = Roster.role(a[2]);
+        // "^goose" is one in the air, "~duck" one on the water.
+        Role r = Roster.role(a[2].replaceAll("[\\^~]", ""));
         if (r == null) throw new IllegalArgumentException("nobody is called " + a[2]);
         List<BufferedImage> all;
         int across;
@@ -317,6 +318,8 @@ public final class Proof {
             if (kind.equals("dead")) to = 1;
             float step = 1 / 60f, time = -1;
             int n = 0;
+            if (a[2].startsWith("^")) m.grounded = false;
+            if (a[2].startsWith("~")) m.swimming = true;
             m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
@@ -409,9 +412,12 @@ public final class Proof {
                     else if (w[0].equals("mood")) {
                         m.mood = (int) n;
                         m.moodIn = 1;
-                    } else if (w[0].equals("walk")) {
+                    } else if (w[0].equals("walk") || w[0].equals("fly") || w[0].equals("swim")) {
+                        m.grounded = w[0].equals("walk");
+                        m.swimming = w[0].equals("swim");
                         m.forward = n;
                         gone += n / 60;
+                        m.walked = gone;
                     } else if (w[0].equals("bare")) m.bare = n;
                     else if (act != null && t >= 0) {
                         m.act = act;

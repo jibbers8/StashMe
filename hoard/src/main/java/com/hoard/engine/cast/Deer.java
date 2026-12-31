@@ -75,6 +75,8 @@ public class Deer extends Beast {
         behind(.02, "head");
         // Head up. Ears. Everybody stops.
         act(new Act("start", 9, 9, 1.3, 0, 0)).holds(.06, .4).key(.1, 'o', "neck 16 0 0 | head -4 0 0 | hip+ 0 .6 1 | tail 90 0 0").key(.5, "neck 18 20 0 | head -6 24 0 | tail 90 0 0").key(.95, "neck 16 -16 0 | head -4 -22 0 | tail 80 0 0");
+        // Over its own back, at whoever is on the road. For as long as it takes to be sure.
+        act(new Act("back", 9, 9, 3.6, 0, 0)).holds(.1, .5).key(.24, 'o', "neck 10 -52 0 | head -6 0 46 | tail 40 0 0").key(.4, "neck 12 -64 0 | head -8 0 58 | tail 34 0 0").key(2.4, 'l', "neck 12 -64 0 | head -8 0 58 | tail 34 0 0").key(2.6, "neck 12 -60 0 | head -6 14 54 | tail 34 0 0").key(3, 'l', "neck 12 -60 0 | head -6 14 54 | tail 34 0 0");
     }
 
     @Override
