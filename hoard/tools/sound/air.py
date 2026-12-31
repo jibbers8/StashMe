@@ -194,7 +194,7 @@ def spot(name, level, sec, **k):
 @spot('fire', -26, 9.)
 def _(r, s):
     """A hearth: breath, tongues, and oak spitting."""
-    return flame(r, s, 1.3, 9, 13)
+    return high(flame(r, s, 1.3, 9, 13), 90, 1)  # by itself the breath of it lies under everything else in the room and hides it
 
 
 @spot('river', -27, 8.)

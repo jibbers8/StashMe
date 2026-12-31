@@ -17,6 +17,8 @@ import java.util.List;
 abstract class Play {
     /** Its name, which is also the mark it is played at and what is written down when it is over. */
     final String id;
+    /** The mark in the country it is played at. */
+    String mark;
     final List<Body> cast = new ArrayList<Body>();
     /** The middle of the scene, and the way from there to where it is watched from. */
     double x, y, z;
@@ -31,6 +33,7 @@ abstract class Play {
 
     Play(String id) {
         this.id = id;
+        mark = "play " + id;
     }
 
     /** Whether the story allows it. */
@@ -51,6 +54,10 @@ abstract class Play {
 
     /** We have struck one of them. */
     void struck(Body b) {
+    }
+
+    /** Our blade has gone from here to there, whatever was in between. */
+    void swept(double[] a, double[] b) {
     }
 
     /** Things that are not anybody. */

@@ -15,6 +15,9 @@ public final class Sky {
     private Sky() {
     }
 
+    /** How far down the sun is while she is fighting us for it, or less than nothing if we are not there. */
+    public static float dusk = -1;
+
     /** Every frame, for the game. */
     public static void set(Stage s) {
         set(s, Ours.TALE);
@@ -34,6 +37,12 @@ public final class Sky {
             s.night = night;
             s.dawn = dawn;
             s.stars = Math.max(s.stars, night);
+        }
+        if (dusk >= 0) {
+            // Out at the sun itself, while it is being fought over: that one is not in the sky, it is over there.
+            s.vesper = 0;
+            s.night = Math.max(s.night, dusk);
+            s.stars = Math.max(s.stars, dusk);
         }
     }
 

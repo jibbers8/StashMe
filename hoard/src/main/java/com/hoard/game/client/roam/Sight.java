@@ -10,12 +10,17 @@ import com.hoard.rpg.Haunts;
 import net.minecraft.util.MathHelper;
 
 /** What can be seen from where, leaves and all, and what kind of ground is over there. */
-final class Sight {
+public final class Sight {
     private Sight() {
     }
 
     private static int cell(double x, double y, double z) {
         return Hoard.land().cell(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z));
+    }
+
+    /** Whether there is a window here with nobody at home. */
+    static boolean dark(double x, double y, double z) {
+        return Vox.of(cell(x, y, z)) == Vox.PANE_DARK;
     }
 
     /** Whether nothing is in between. Two leaves, one behind the other, are as good as a wall. */
@@ -91,7 +96,7 @@ final class Sight {
     }
 
     /** The lowest leaf over this place that is well out of reach, or not a number. */
-    static double bough(double x, double y, double z) {
+    public static double bough(double x, double y, double z) {
         for (int i = 3; i < 20; i++) {
             Vox v = Vox.of(cell(x, y + i, z));
             if (v.name().endsWith("_LEAF")) return Math.floor(y + i);

@@ -36,9 +36,9 @@ final class Soil {
     private void column(int x, int z) {
         int i = Terrain.at(x, z), top = t.top(x, z), wet = t.wet[i] & 255, kind = t.kind[i], road = t.road[i];
         float steep = t.steep[i], wild = Noise.at(x, 3, z), patch = Noise.layers(x / 19.0, z / 19.0, 3, 201), broad = Noise.layers(x / 70.0, z / 70.0, 2, 202);
-        boolean spray = t.spray[i] != 0, cliff = spray || steep > (kind == Terrain.COLD ? 1.5 : 1.15) + .35 * (patch - .5) * 2, scree = !cliff && steep > .85 + .3 * (patch - .5) * 2;
-        int soil = cliff ? 0 : scree ? 1 : 3 + (int) (patch * 2);
-        for (int y = floor(x, z, top); y <= top; y++) v.set(x, y, z, y <= top - soil || cliff ? spray ? Noise.value(x / 3.0, y / 3.0, z / 3.0, 213) > .57 && kind != Terrain.COLD ? Vox.MOSSTONE : Vox.BASALT : rock(x, y, z, kind, top) : Vox.DIRT);
+        boolean spray = t.spray[i] != 0, earth = t.earth.get(i) && !spray, cliff = spray || !earth && steep > (kind == Terrain.COLD ? 1.5 : 1.15) + .35 * (patch - .5) * 2, scree = !cliff && !earth && steep > .85 + .3 * (patch - .5) * 2;
+        int soil = cliff ? 0 : scree ? 1 : earth ? 7 : 3 + (int) (patch * 2);
+        for (int y = floor(x, z, top); y <= top; y++) v.set(x, y, z, y <= top - soil || cliff ? spray ? Noise.value(x / 3.0, y / 3.0, z / 3.0, 213) > .57 && kind != Terrain.COLD ? Vox.MOSSTONE : Vox.BASALT : rock(x, y, z, kind, top) : earth && y > top - 4 && Noise.value(x / 3.0, y / 2.0, z / 3.0, 214) > .4 ? Vox.ROOTS : Vox.DIRT);
         if (!cliff) {
             Vox cap = cap(x, z, top, wet, kind, steep, wild, patch, broad, scree);
             v.set(x, top, z, cap);

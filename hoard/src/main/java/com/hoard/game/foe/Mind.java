@@ -244,14 +244,14 @@ class Mind {
                 backing = 16 + r.nextInt(12);
                 break;
             case BRUTE:
-                pause = (me.getHealth() < me.kind.health * .4f ? 8 : 14) + r.nextInt(16);
+                pause = (me.getHealth() < me.kind.health * .4f ? 3 : 6) + r.nextInt(10);
                 break;
             case DUEL:
-                pause = 6 + r.nextInt(me.kind.boss ? 14 : 22);
+                pause = 4 + r.nextInt(me.kind.boss ? 10 : 14);
                 backing = r.nextInt(3) == 0 ? 10 : 0;
                 break;
             case SHAMBLE:
-                pause = 14 + r.nextInt(16);
+                pause = 8 + r.nextInt(12);
                 break;
             default:
                 pause = 6 + r.nextInt(8);
@@ -334,7 +334,7 @@ class Mind {
 
     private boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
-        if (me.peace && e instanceof EntityPlayer) return false;
+        if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON)) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
     }
 

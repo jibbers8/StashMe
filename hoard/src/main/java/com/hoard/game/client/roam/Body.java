@@ -54,8 +54,12 @@ class Body {
     boolean wet;
 
     Body(String kind, double x, double y, double z, float yaw) {
+        this(kind, Roles.of(kind), x, y, z, yaw);
+    }
+
+    Body(String kind, Role role, double x, double y, double z, float yaw) {
         this.kind = kind;
-        role = Roles.of(kind);
+        this.role = role;
         pose = new Pose(role.model());
         actor = new Stage.Actor(pose);
         this.x = x;

@@ -1,0 +1,23 @@
+/ What comes of the small things one meets on the way, once each.
+/ what | what one gets for it, written as in people.txt
+
+cart     | give:flask.1
+upset    | give:charm.fork
+hen      | give:point.1
+rope     | give:ends.40
+thief    | give:ends.60
+ogre     | give:ends.90
+
+/ The places off the way. What they give is mostly something else.
+oak      | give:point.1
+scarecrow | give:weapon.briar
+choir    | give:charm.tallow
+notches  | give:point.1
+boat     | give:point.1
+supper   | give:flask.1
+grave    | give:charm.bootnail
+lanterns | give:charm.mothwing
+duel knight | give:weapon.heron
+chalk    | give:point.1
+table    | give:weapon.snuffer
+lodger   | give:flask.1

@@ -315,6 +315,41 @@ public final class Renderer {
 
     private final float[] way = new float[3], shaftLight = new float[3], pale = new float[3];
 
+    /** How much it is night in the water, how long we have stood still, and where. */
+    private float other, stood;
+    private double stoodX, stoodZ;
+
+    /** Whoever stands quite still at the Mirrormere for a while and looks down into it sees the night that has not come. A step, and it is gone. */
+    private void other(Stage s, float dt) {
+        boolean stays = Math.abs(s.x - stoodX) + Math.abs(s.z - stoodZ) < .5;
+        stood = stays ? stood + dt : 0;
+        if (!stays) {
+            stoodX = s.x;
+            stoodZ = s.z;
+        }
+        double down = Math.toRadians(s.pitch), l = down > .06 ? Math.min(40, (s.y - 76) / Math.tan(down)) : 0, a = Math.toRadians(s.yaw);
+        int x = (int) Math.floor(s.x - Math.sin(a) * l), z = (int) Math.floor(s.z + Math.cos(a) * l);
+        boolean mere = l > 0 && x > 340 && x < 570 && z > 390 && z < 660 && s.y > 76 && s.y < 84 && Math.abs(land.surface.water(x, z) - 76) < 3;
+        float want = stood > 9 && mere && s.night == 0 && s.dawn == 0 ? 1 : 0;
+        other += (want - other) * (1 - (float) Math.exp(-dt * (want > other ? .3f : 1.8f)));
+        if (want == 0 && other < .004f) other = 0;
+        if (s.mood.night > 0) other = Math.max(other, Math.min(1, s.mood.night));
+    }
+
+    /** The falling star of {@link Stage.Mood#star}. It is drawn 300 blocks off, so the hills of the horizon hide it. */
+    private static void star(Stage s) {
+        double x = s.mood.starX - s.x, z = s.mood.starZ - s.z, l = Math.max(1, Math.hypot(x, z));
+        x /= l;
+        z /= l;
+        for (int i = 0; i < 44; i++) {
+            float t = s.mood.star - i * .0085f;
+            if (t < 0) break;
+            double to = (1 - t) * 150, up = 40 + (1 - t) * 130;
+            float k = (1 - i / 44f) * Math.min(1, Math.min(t * 8, (1 - s.mood.star) * 6));
+            s.motes.add(new Stage.Mote("glow", s.x + x * 300 - z * to, s.y + up, s.z + z * 300 + x * to, i == 0 ? 10 : 4.5f * k + .7f, 0, 1, .95f, .85f, i == 0 ? k : k * k * .6f, 2.2f));
+        }
+    }
+
     /** The sun stands low, but light that comes down through a gap in the clouds comes down. */
     private void shaft() {
         float flat = (float) Math.max(.001, Math.sqrt(air.sun[0] * air.sun[0] + air.sun[2] * air.sun[2]));
@@ -431,6 +466,8 @@ public final class Renderer {
             s.lamps.add(new Stage.Lamp(panes[0] + panes[7], panes[1], panes[2] + panes[8], 1.1f * k, .75f * k, .35f * k, 7));
             s.motes.add(new Stage.Mote("glow", panes[0] + panes[7] * .5, panes[1], panes[2] + panes[8] * .5, 3.2f, 0, 1, .55f, .22f, .14f * k, 1.4f));
         }
+        if (s.mood.star > 0 && s.mood.star < 1) star(s);
+        other(s, dt);
         lamps(s);
 
         GL11.glDepthMask(true);
@@ -642,6 +679,15 @@ public final class Renderer {
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glFrontFace(GL11.GL_CW);
+        // In the water it may be another hour than out here.
+        float night = s.night, dawn = s.dawn, dragon = s.vesper, many = s.stars;
+        if (other > 0) {
+            s.night = Math.max(night, other);
+            s.dawn = dawn * (1 - other);
+            s.vesper = dragon * (1 - other);
+            s.stars = many + (2 - many) * other;
+            air.set(s, true);
+        }
         land(look.cutMirror, s, over).set("uUnder", h);
         land(look.landMirror, s, over).set("uUnder", h);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
@@ -655,6 +701,13 @@ public final class Renderer {
         bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s);
         above(s, look, over, mirrorSeen);
         GL11.glFrontFace(GL11.GL_CCW);
+        if (other > 0) {
+            s.night = night;
+            s.dawn = dawn;
+            s.vesper = dragon;
+            s.stars = many;
+            air.set(s, true);
+        }
     }
 
     private static void texture(int unit, int texture) {
@@ -684,7 +737,7 @@ public final class Renderer {
         }
         Shader w = light(look.water, s).matrix("uSee", both).set("uEye", (float) s.x, (float) s.y, (float) s.z).sampler("uTiles", 0)
                 .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, 0)
-                .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uBackRight", back[0], back[2]);
+                .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uOther", other).set("uBackRight", back[0], back[2]);
         if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
                 .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);
         else {

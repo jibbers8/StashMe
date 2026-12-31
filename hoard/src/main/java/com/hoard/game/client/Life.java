@@ -9,6 +9,7 @@ import com.hoard.engine.land.Land;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.roam.Sight;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Ways;
 import com.hoard.rpg.Haunts;
@@ -40,6 +41,9 @@ final class Life implements Eyes.Prop {
     private final Map<String, List<Places.Place>> places = new HashMap<String, List<Places.Place>>();
     private World world;
     private float last = -1, next, leap = 4;
+    /** How long we have been standing still. Some take that for an invitation. */
+    private float stood;
+    private float low;
 
     private Life() {
     }
@@ -53,13 +57,14 @@ final class Life implements Eyes.Prop {
 
     /** For a part of the country: a kind, how many at least and at most, and how often it is that one. */
     private static final Object[][] WHERE = {
-            {"vale", "sheep", 3, 5, 5}, {"vale", "crow", 2, 4, 3}, {"vale", "deer", 2, 3, 1},
-            {"highwick", "chicken", 2, 4, 4}, {"highwick", "crow", 1, 3, 2}, {"highwick", "cat", 1, 1, 3},
+            {"vale", "sheep", 3, 5, 5}, {"vale", "crow", 2, 4, 3}, {"vale", "deer", 2, 3, 1}, {"vale", "hare", 1, 2, 2}, {"vale", "fox", 1, 1, 1},
+            {"highwick", "chicken", 2, 4, 4}, {"highwick", "crow", 1, 3, 2}, {"highwick", "cat", 1, 1, 3}, {"highwick", "swallow", 3, 4, 2},
             {"underwick", "chicken", 3, 5, 5}, {"underwick", "cat", 1, 1, 3}, {"underwick", "crow", 1, 2, 1},
             {"mirrormere", "sheep", 2, 4, 2}, {"mirrormere", "crow", 2, 3, 2}, {"mirrormere", "deer", 1, 2, 1},
-            {"rustwood", "deer", 2, 4, 5}, {"rustwood", "stag", 1, 1, 2}, {"rustwood", "crow", 1, 3, 2},
-            {"sorrow", "crow", 1, 3, 1}, {"sallows", "crow", 2, 5, 1}, {"cold", "stag", 1, 1, 1}, {"cold", "crow", 1, 2, 2},
-            {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2},
+            {"mirrormere", "duck", 5, 6, 4}, {"mirrormere", "heron", 1, 1, 3}, {"mirrormere", "goose", 2, 3, 2}, {"mirrormere", "dragonflies", 1, 1, 2},
+            {"rustwood", "deer", 2, 4, 5}, {"rustwood", "stag", 1, 1, 2}, {"rustwood", "crow", 1, 3, 2}, {"rustwood", "owl", 1, 1, 3}, {"rustwood", "fox", 1, 1, 2},
+            {"sorrow", "crow", 1, 3, 1}, {"sorrow", "owl", 1, 1, 1}, {"sallows", "crow", 2, 5, 1}, {"sallows", "heron", 1, 1, 1}, {"sallows", "frog", 2, 4, 3}, {"sallows", "dragonflies", 1, 1, 2}, {"cold", "stag", 1, 1, 1}, {"cold", "crow", 1, 2, 2},
+            {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2}, {"downs", "hare", 2, 3, 4},
     };
 
     private List<Places.Place> like(String name) {
@@ -96,7 +101,8 @@ final class Life implements Eyes.Prop {
         String kind = (String) what[1];
         // They keep away from their own kind's other families, from hearths unless they live there, and from anywhere with goblins in it.
         if (!none(kind, x, z, kind.equals("cat") ? 60 : 34)) return;
-        boolean tame = kind.equals("cat") || kind.equals("chicken");
+        if (!Roles.has(kind)) return;
+        boolean tame = kind.equals("cat") || kind.equals("chicken") || kind.equals("swallow");
         boolean home = false;
         for (Places.Place h : like("hearth")) if (Math.hypot(h.x - x, h.z - z) < 26) home = true;
         if (home != tame) return;
@@ -105,9 +111,19 @@ final class Life implements Eyes.Prop {
         int many = (Integer) what[2] + R.nextInt((Integer) what[3] - (Integer) what[2] + 1);
         for (int i = 0; i < many; i++) {
             double bx = x + (i == 0 ? 0 : R.nextGaussian() * 3.2), bz = z + (i == 0 ? 0 : R.nextGaussian() * 3.2);
-            int feet = feet(w, bx, tame ? p.posY : Double.NaN, bz, kind);
-            if (feet == Ways.NO) continue;
-            Beast b = new Beast(kind, flock, bx, feet / 8.0, bz);
+            double by;
+            if (kind.equals("swallow")) by = p.posY + 11;
+            else if (kind.equals("owl")) by = Sight.bough(bx, Haunts.ground(Hoard.land(), (int) bx, (int) bz), bz);
+            else if (kind.equals("duck") || kind.equals("dragonflies") || kind.equals("heron")) by = water(w, bx, p.posY, bz, kind.equals("heron"));
+            else {
+                int feet = feet(w, bx, tame ? p.posY : Double.NaN, bz, kind);
+                by = feet == Ways.NO ? Double.NaN : feet / 8.0;
+            }
+            if (Double.isNaN(by)) continue;
+            // One mother, and behind her as many as there are, and one that is late.
+            Beast b = new Beast(i > 0 && kind.equals("duck") ? "duckling" : kind, flock, bx, by, bz);
+            b.number = i;
+            if (i > 0 && !all.isEmpty()) b.before = all.get(all.size() - 1).flock == flock ? all.get(all.size() - 1) : null;
             flock.x = x;
             flock.z = z;
             all.add(b);
@@ -122,6 +138,24 @@ final class Life implements Eyes.Prop {
         int s = Ways.stand(w, cx, cz, (int) (at * 8), Double.isNaN(near) ? 1 : 6, Double.isNaN(near) ? 2 : 9, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
         if (s == Ways.NO || Ways.water(cx, (s >> 3), cz) || Ways.water(cx, (s >> 3) - 1, cz)) return Ways.NO;
         return s;
+    }
+
+    /** The top of the water here, or for whoever wades the bottom of it, or NaN. */
+    private static double water(World w, double x, double near, double z, boolean wades) {
+        int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+        if (cx < 3 || cz < 3 || cx > Land.SIZE - 4 || cz > Land.SIZE - 4) return Double.NaN;
+        for (int y = (int) near + 12; y > near - 24 && y > 1; y--) {
+            if (!Ways.water(cx, y, cz)) continue;
+            boolean deep = Ways.water(cx, y - 1, cz);
+            if (wades) return deep ? Double.NaN : y;
+            return deep && Ways.water(cx + 2, y, cz) && Ways.water(cx - 2, y, cz) && Ways.water(cx, y, cz + 2) && Ways.water(cx, y, cz - 2) ? y + .87 : Double.NaN;
+        }
+        return Double.NaN;
+    }
+
+    /** Something goes over that is not to be looked at. For so long everything lies as flat as it can. */
+    static void hide(float seconds) {
+        I.low = seconds;
     }
 
     /** Where the nearest one of a kind is, east and south, or null if there is none within so many blocks. */
@@ -159,6 +193,8 @@ final class Life implements Eyes.Prop {
             leap = 3 + R.nextFloat() * 7;
             fish(p);
         }
+        low = Math.max(0, low - dt);
+        stood = Math.abs(p.motionX) + Math.abs(p.motionZ) < .02 ? stood + dt : 0;
         for (Iterator<Beast> i = all.iterator(); i.hasNext(); ) if (!i.next().live(s, p, dt)) i.remove();
     }
 
@@ -204,7 +240,14 @@ final class Life implements Eyes.Prop {
         /** What it does, for how much longer; how fast it goes; and when it will next say something. */
         int does = STANDS;
         float left, speed, yaw, turn, says, born;
-        final boolean bird, shy;
+        final boolean bird, shy, wet, still;
+        /** Which of its family it is, and the one it goes after. */
+        int number;
+        Beast before;
+        /** On whose back it is sitting. */
+        Beast rides;
+        private float habit = 4 + R.nextFloat() * 6;
+        private boolean bold;
 
         Beast(String kind, Flock flock, double x, double y, double z) {
             this.kind = kind;
@@ -223,7 +266,10 @@ final class Life implements Eyes.Prop {
             left = R.nextFloat() * 6;
             says = 3 + R.nextFloat() * 30;
             bird = kind.equals("crow");
-            shy = kind.equals("deer") || kind.equals("stag") || bird;
+            shy = kind.equals("deer") || kind.equals("stag") || kind.equals("hare") || kind.equals("fox") || kind.equals("heron") || kind.equals("frog") || bird;
+            wet = kind.startsWith("duck");
+            still = kind.equals("heron") || kind.equals("owl") || kind.equals("dragonflies");
+            if (still) m.mood = Motion.STAND;
             actor.gone = 1;
         }
 
@@ -243,7 +289,7 @@ final class Life implements Eyes.Prop {
 
         /** How near we can come before it goes. Creeping up on it helps. */
         double nerve(EntityPlayerSP p) {
-            double n = kind.equals("stag") ? 17 : kind.equals("deer") ? 14 : bird ? 7 : kind.equals("sheep") ? 3.2 : kind.equals("chicken") ? 2.4 : 1.3;
+            double n = kind.equals("stag") ? 17 : kind.equals("deer") ? 14 : bird ? 7 : kind.equals("sheep") ? 3.2 : kind.equals("hare") ? 3.6 : kind.equals("fox") ? 8 : kind.equals("heron") ? 10 : kind.equals("frog") ? 2.6 : kind.equals("goose") ? 0 : wet ? 5 : kind.equals("chicken") ? 2.4 : 1.3;
             return p.isSneaking() ? n * .45 : p.isSprinting() ? n * 1.35 : n;
         }
 
@@ -265,7 +311,8 @@ final class Life implements Eyes.Prop {
         void bolt() {
             if (does == BOLTS || does == FLIES) return;
             double a = Math.atan2(z - flock.fromZ, x - flock.fromX) + (R.nextDouble() - .5) * .9;
-            does = bird ? FLIES : BOLTS;
+            does = bird || kind.equals("heron") ? FLIES : BOLTS;
+            rides = null;
             boolean far = shy;
             left = bird ? 9 : far ? 5 + R.nextFloat() * 3 : 1.2f + R.nextFloat();
             toX = x + Math.cos(a) * (far ? 60 : 7);
@@ -303,12 +350,199 @@ final class Life implements Eyes.Prop {
                 flock.look = .4f;
                 flock.met = com.hoard.game.client.roam.Hand.met(s, kind, x, y, z);
             }
+            if (kind.equals("swallow")) return swoop(s, far, dt);
+            if (low > 0 && does != FLIES) {
+                // Not now.
+                m.mood = Motion.FLAT;
+                m.moodIn = Math.min(1, m.moodIn + dt * 4);
+                m.forward = speed = 0;
+                m.act = null;
+                left = R.nextFloat() * 4;
+                show(s, x, y, z);
+                return true;
+            }
+            if (m.mood == Motion.FLAT) {
+                m.moodIn -= dt * .8f;
+                if (m.moodIn > 0) {
+                    show(s, x, y, z);
+                    return true;
+                }
+                m.mood = still ? Motion.STAND : Motion.EAT;
+            }
             think(p, far, dt);
+            habit(p, far, dt);
             if (does == FLIES) {
                 if (y > homeY + 34) return false;
             } else if (does == BOLTS && far > 46 && shy) return false;
             step(dt);
             show(s, x, y, z);
+            return true;
+        }
+
+        /** Round and round over the roofs, high and low, and never the same way twice. */
+        private boolean swoop(Stage s, double far, float dt) {
+            double t = m.time * .62 + number * 1.7, rx = 13 + 4 * Math.sin(m.time * .13 + number), nx = homeX + Math.cos(t) * rx, nz = homeZ + Math.sin(t * 1.21) * rx, ny = homeY + 3.4 * Math.sin(t * .83 + number * 2);
+            double dx = nx - x, dz = nz - z;
+            float from = yaw;
+            if (dx * dx + dz * dz > 1e-6) yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            m.grounded = false;
+            m.forward = dt > 0 ? (float) (Math.hypot(dx, dz) / dt) : 0;
+            m.up = dt > 0 ? (float) ((ny - y) / dt) : 0;
+            m.turning = dt > 0 ? MathHelper.wrapAngleTo180_float(yaw - from) / dt : 0;
+            actor.roll = MathHelper.clamp_float(m.turning * .25f, -50, 50);
+            x = nx;
+            y = ny;
+            z = nz;
+            if ((says -= dt) < 0) {
+                says = 5 + R.nextFloat() * 14;
+                act(R.nextBoolean() ? "roll" : "chatter");
+                Noises.at("life.swallow", x, y, z, .7f, 1);
+            }
+            show(s, x, y, z);
+            return true;
+        }
+
+        /** The one thing each of them does that is nobody's business but its own. */
+        private void habit(EntityPlayerSP p, double far, float dt) {
+            if (does == BOLTS || does == FLIES) return;
+            float to = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(x - p.posX, p.posZ - z)) - yaw);
+            boolean due = (habit -= dt) < 0;
+            if (kind.equals("sheep")) {
+                // Stand still for a while and they all look at you, one after another, chewing.
+                if (stood > 3 + number * .7f && far < 13 && does == STANDS) m.lookYaw += (MathHelper.clamp_float(to, -80, 80) - m.lookYaw) * Math.min(1, dt * 10);
+            } else if (kind.equals("crow")) {
+                // The best view in the field is from a sheep.
+                if (rides == null && due) {
+                    habit = 6;
+                    for (Beast b : all) if (b.kind.equals("sheep") && b.does == STANDS && Math.hypot(b.x - x, b.z - z) < 7 && free(b)) rides = b;
+                }
+                if (rides != null) {
+                    if (rides.does == BOLTS || !all.contains(rides)) {
+                        flock.fright = 1;
+                        rides = null;
+                        return;
+                    }
+                    double k = Math.min(1, dt * 3), a = Math.toRadians(rides.yaw);
+                    x += (rides.x + Math.sin(a) * .15 - x) * k;
+                    z += (rides.z - Math.cos(a) * .15 - z) * k;
+                    y += (rides.y + 1.02 - y) * k;
+                    yaw = rides.yaw + 20;
+                    does = STANDS;
+                    left = 3;
+                    m.mood = Motion.STAND;
+                }
+            } else if (kind.equals("chicken")) {
+                // Anybody who stands still that long must have corn.
+                if (stood > 5 && far > 2.6 && far < 9 && due) {
+                    habit = 1;
+                    does = WALKS;
+                    left = 5;
+                    toX = p.posX;
+                    toZ = p.posZ;
+                }
+            } else if (kind.equals("cat")) {
+                // It comes with us for a while, by pure chance, and washes whenever we look round.
+                if (due && far > 4 && far < 14 && stood == 0) {
+                    habit = .8f;
+                    does = WALKS;
+                    left = 3;
+                    toX = p.posX;
+                    toZ = p.posZ;
+                } else if (does == WALKS && stood > .3f && far < 9) {
+                    does = STANDS;
+                    left = 6;
+                    m.mood = Motion.SIT;
+                    act("wash");
+                    habit = 5;
+                }
+            } else if (kind.equals("fox")) {
+                // Curious, and does not want it known.
+                if (far > 11 && far < 28 && due) {
+                    habit = 1.2f;
+                    double ahead = Math.cos(Math.toRadians(p.rotationYaw)) * (z - p.posZ) - Math.sin(Math.toRadians(p.rotationYaw)) * (x - p.posX);
+                    if (ahead > far * .8) {
+                        does = STANDS;
+                        left = 5;
+                        m.mood = Motion.SIT;
+                        act("sniff");
+                    } else {
+                        does = WALKS;
+                        left = 4;
+                        toX = p.posX + (x - p.posX) / far * 10;
+                        toZ = p.posZ + (z - p.posZ) / far * 10;
+                    }
+                }
+            } else if (kind.equals("hare")) {
+                if (does == LOOKS && m.act == null) act("freeze");
+                else if (due) {
+                    habit = 7 + R.nextFloat() * 6;
+                    act("wash");
+                }
+            } else if (kind.equals("heron")) {
+                m.lookYaw += (0 - m.lookYaw) * Math.min(1, dt);
+                if (due) {
+                    // Half a minute of nothing, and then very quickly a fish.
+                    habit = 18 + R.nextFloat() * 14;
+                    act("stab");
+                    Noises.at("life.splash", x, y + .5, z, .5f, 1.2f);
+                }
+            } else if (kind.equals("owl")) {
+                // It keeps looking at us, however far round that is.
+                m.lookYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to - m.lookYaw), -90 * dt, 90 * dt);
+                m.lookPitch = (float) Math.toDegrees(Math.atan2(y - p.posY - 1, Math.max(1, far)));
+                if (due) {
+                    habit = 12 + R.nextFloat() * 20;
+                    act(stood > 2 && far < 16 ? "tilt" : "hoot");
+                    if (stood <= 2) Noises.at("life.owl", x, y, z, 1, 1);
+                }
+            } else if (kind.equals("goose")) {
+                // It is not afraid of us. It would like that to be understood.
+                if (far < 7 && far > 1.6) {
+                    does = WALKS;
+                    left = 1;
+                    toX = p.posX;
+                    toZ = p.posZ;
+                    if (due) {
+                        habit = 3;
+                        act("hiss");
+                        Noises.at("life.geese", x, y + 1, z, .5f, 1.3f);
+                    }
+                    bold = true;
+                } else if (bold && far > 9) {
+                    // That told him.
+                    bold = false;
+                    act("honk");
+                    Noises.at("life.geese", x, y + 1, z, .9f, 1);
+                }
+            } else if (kind.equals("duckling")) {
+                if (before != null) {
+                    double lag = number > 3 ? 1.5 : .75, d = Math.hypot(before.x - x, before.z - z);
+                    does = d > lag ? WALKS : STANDS;
+                    left = 1;
+                    toX = before.x;
+                    toZ = before.z;
+                    if (due && number > 3) {
+                        habit = 9 + R.nextFloat() * 8;
+                        act("peep");
+                        Noises.at("life.ducklings", x, y, z, .7f, 1.1f);
+                    }
+                }
+            } else if (kind.equals("duck")) {
+                if (due) {
+                    habit = 8 + R.nextFloat() * 10;
+                    boolean says = R.nextInt(3) == 0;
+                    act(says ? "quack" : "dabble");
+                    if (says) Noises.at("life.duck", x, y, z, .8f, 1);
+                }
+            } else if (kind.equals("frog") && due) {
+                habit = 5 + R.nextFloat() * 9;
+                act(R.nextInt(4) == 0 ? "tongue" : "croak");
+                Noises.at("life.frog", x, y, z, .7f, .9f + number * .08f);
+            }
+        }
+
+        private boolean free(Beast sheep) {
+            for (Beast b : all) if (b.rides == sheep) return false;
             return true;
         }
 
@@ -345,8 +579,11 @@ final class Life implements Eyes.Prop {
                     if (far < 6) Noises.at("life.mew", x, y + .3, z, .6f, 1);
                 }
             }
-            if (left > 0) return;
-            if (does == STANDS || does == LOOKS) {
+            if (left > 0 || rides != null) return;
+            if (still) {
+                does = STANDS;
+                left = 9;
+            } else if (does == STANDS || does == LOOKS) {
                 does = WALKS;
                 double a = R.nextDouble() * Math.PI * 2, r = 2 + R.nextDouble() * 5;
                 toX = (x + flock.x) / 2 + Math.cos(a) * r;
@@ -355,13 +592,13 @@ final class Life implements Eyes.Prop {
             } else {
                 does = STANDS;
                 left = 4 + R.nextFloat() * 9;
-                m.mood = kind.equals("cat") ? R.nextInt(3) == 0 ? Motion.SLEEP : Motion.SIT : Motion.EAT;
+                m.mood = kind.equals("cat") ? R.nextInt(3) == 0 ? Motion.SLEEP : Motion.SIT : kind.equals("fox") ? Motion.SIT : wet ? Motion.STAND : Motion.EAT;
             }
         }
 
         private void step(float dt) {
             boolean run = does == BOLTS, fly = does == FLIES;
-            float want = run ? kind.equals("sheep") ? 4.2f : kind.equals("chicken") ? 3 : kind.equals("cat") ? 5 : 7 : fly ? 7 : does == WALKS ? kind.equals("chicken") || bird ? .5f : kind.equals("cat") ? 1.1f : .8f : 0;
+            float want = run ? wet ? 2.4f : kind.equals("frog") ? 3 : kind.equals("sheep") ? 4.2f : kind.equals("chicken") ? 3 : kind.equals("cat") ? 5 : 7 : fly ? 7 : does == WALKS ? kind.equals("fox") ? 1.9f : kind.equals("goose") ? 1.3f : kind.equals("duckling") ? 1 : kind.equals("chicken") || bird || wet ? .5f : kind.equals("cat") ? 1.1f : .8f : 0;
             double wx = toX - x, wz = toZ - z;
             if (does == WALKS && wx * wx + wz * wz < .3) left = 0;
             float from = yaw;
@@ -379,6 +616,15 @@ final class Life implements Eyes.Prop {
                 z = nz;
                 y += rise * dt;
                 m.up = (float) rise;
+            } else if (wet) {
+                if (speed > 0 && Ways.water((int) Math.floor(nx), (int) Math.floor(y), (int) Math.floor(nz))) {
+                    x = nx;
+                    z = nz;
+                } else if (speed > 0) {
+                    toX = homeX;
+                    toZ = homeZ;
+                }
+                m.swimming = true;
             } else if (speed > 0) {
                 int s = Ways.stand(world, (int) Math.floor(nx), (int) Math.floor(nz), (int) Math.round(y * 8), 1, 2, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
                 if (s == Ways.NO || Ways.water((int) Math.floor(nx), s >> 3, (int) Math.floor(nz))) {
@@ -402,6 +648,7 @@ final class Life implements Eyes.Prop {
             m.alert += ((does == LOOKS || run ? 1 : 0) - m.alert) * Math.min(1, dt * 6);
             m.moodIn += ((does == STANDS && speed == 0 && m.act == null ? 1 : 0) - m.moodIn) * Math.min(1, dt * 3);
             // Whoever is worried looks at what worries it.
+            if (kind.equals("owl") || kind.equals("sheep") && stood > 3) return;
             float look = does == LOOKS ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(x - mc.thePlayer.posX, mc.thePlayer.posZ - z)) - yaw), -80, 80) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 7);
         }
