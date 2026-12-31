@@ -14,7 +14,16 @@ public final class Rig {
     private final Pose[] poses = new Pose[8];
     private final float[] turn = new float[16], one = new float[16];
     /** Where the elbows are, near enough. */
-    private static final float[][] ELBOW = {{-.62f, -1.0f, .22f}, {.62f, -1.0f, .22f}};
+    public final float[][] elbow = {{-.62f, -1.0f, .22f}, {.62f, -1.0f, .22f}};
+
+    public void elbows(double lx, double ly, double lz, double rx, double ry, double rz) {
+        elbow[0][0] = (float) lx;
+        elbow[0][1] = (float) ly;
+        elbow[0][2] = (float) lz;
+        elbow[1][0] = (float) rx;
+        elbow[1][1] = (float) ry;
+        elbow[1][2] = (float) rz;
+    }
 
     private Pose pose(int slot, Model m) {
         Pose p = poses[slot];
@@ -44,7 +53,7 @@ public final class Rig {
         String e = side > 0 ? "R" : "L";
         p.grow((h.open < .5f ? "flat" : "fist") + e, 0, 0, 0);
         p.settle();
-        float[] y = h.along(), s = ELBOW[side > 0 ? 1 : 0], z = {s[0] - h.x, s[1] - h.y, s[2] - h.z};
+        float[] y = h.along(), s = elbow[side > 0 ? 1 : 0], z = {s[0] - h.x, s[1] - h.y, s[2] - h.z};
         unit(z);
         // A wrist only bends so far, so the elbow comes round to help.
         float k = dot(z, y) * .6f;

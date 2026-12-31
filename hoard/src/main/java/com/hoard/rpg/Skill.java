@@ -25,7 +25,7 @@ public enum Skill {
     AIRSTEP(Branch.WILD, 0, "Air Step", "Jump again, where there is nothing to jump from."),
     SHOULDER(Branch.WILD, 0, "Shoulder", "Dodge into somebody small and they are the one who moves."),
     NOTTHERE(Branch.WILD, 1, "Not There", "Dodge at the last instant: time slows, Focus fills."),
-    SLIDE(Branch.WILD, 1, "Slide", "Hold the dodge and you go on sliding, under things if need be, and take their feet with you."),
+    SLIDE(Branch.WILD, 1, "Slide", "Hold the dodge and you go on sliding, and take their feet with you."),
     EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with anything that flies, and the next one is ready at once."),
     FORAGER(Branch.WILD, 2, "Forager", "A Reckoning puts something back in a flask."),
     PACKMATE(Branch.WILD, 3, "Packmate", "Whoever your dragon has hold of, every blow is critical."),

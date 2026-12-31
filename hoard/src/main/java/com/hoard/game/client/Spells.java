@@ -1,10 +1,14 @@
 package com.hoard.game.client;
 
+import com.hoard.engine.cast.Hero;
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Role;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.client.arms.Hand;
+import com.hoard.game.fight.Second;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Family;
@@ -13,6 +17,7 @@ import com.hoard.rpg.Spell;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
@@ -20,9 +25,11 @@ import net.minecraft.util.Vec3;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The off hand: what it does while a spell is wound up, and what every spell is once it has gone. Whom it touches is seen here, and told to the server. */
@@ -264,15 +271,16 @@ final class Spells {
     }
 
     private static void thrown(Hand h, Spell s, int side) {
+        // The flat of the hand to them, out of the way of what goes there.
         switch (s) {
-            case LANCE: put(h, side, .16, -.16, -1.10, -6, 24, 0); break;
-            case RIME: put(h, side, .40, -.18, -1.02, 36, 40, 60); break;
-            case CHAIN: put(h, side, .16, -.10, -1.08, -4, 30, 0); break;
-            case UPTHRUST: put(h, side, .26, .10, -.80, -4, 84, 70); break;
-            case HOOK: put(h, side, .18, -.18, -1.08, -8, 30, 80); break;
-            case WARD: put(h, side, .14, .16, -.76, 0, 110, 90); break;
-            case STARFALL: put(h, side, .20, -.40, -1.0, 0, 14, 60); break;
-            default: put(h, side, .30, -.18, -1.04, 20, 50, 70);
+            case LANCE: put(h, side, .27, -.27, -.98, -8, 80, 0); break;
+            case RIME: put(h, side, .46, -.26, -.94, 26, 66, 24); break;
+            case CHAIN: put(h, side, .25, -.24, -1.0, -10, 72, 0); break;
+            case UPTHRUST: put(h, side, .30, -.04, -.80, -4, 88, 70); break;
+            case HOOK: put(h, side, .24, -.28, -1.02, -8, 50, 80); break;
+            case WARD: put(h, side, .24, .06, -.76, 0, 100, 0); break;
+            case STARFALL: put(h, side, .30, -.40, -.98, 0, 40, 60); break;
+            default: put(h, side, .34, -.26, -.98, 14, 74, 20);
         }
     }
 
@@ -368,7 +376,7 @@ final class Spells {
     // ---- fire
 
     private static void lance(Stage s, final float much) {
-        final double[] at = palm(s), to = new double[3];
+        final double[] at = palm(s), from = at.clone(), to = new double[3];
         Flights.aim(70, .25, to);
         double dx = to[0] - at[0], dy = to[1] - at[1], dz = to[2] - at[2], l = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
         final double wx = dx / l, wy = dy / l, wz = dz / l;
@@ -377,7 +385,7 @@ final class Spells {
 
             @Override
             boolean run(Stage s, float dt) {
-                double far = 58 * dt;
+                double far = 44 * dt;
                 double[] a = at.clone(), b = {at[0] + wx * far, at[1] + wy * far, at[2] + wz * far};
                 MovingObjectPosition wall = Minecraft.getMinecraft().theWorld.rayTraceBlocks(new Vec3(a[0], a[1], a[2]), new Vec3(b[0], b[1], b[2]), false, true, false);
                 if (wall != null) {
@@ -394,6 +402,7 @@ final class Spells {
                     touch(Spell.LANCE, e, h, q.part, wx, wy, wz, much, 1);
                     Fx.hit(q.x, q.y, q.z, wx, wy, wz, e.kind.made, 1, q.part.toLowerCase(java.util.Locale.ROOT).contains("head"));
                     burst(h, wx, wy, wz, .7f * much);
+                    Fx.arc(from, h, .14 * much, 0, 0xFF7A24, 1.6, .2);
                     Feel.stop(.05f);
                     Feel.rattle(.3f);
                     if (--left <= 0) return false;
@@ -401,12 +410,13 @@ final class Spells {
                 System.arraycopy(b, 0, at, 0, 3);
                 if (wall != null) {
                     burst(at, -wx * .3, .4, -wz * .3, much);
+                    Fx.arc(from, at.clone(), .14 * much, 0, 0xFF7A24, 1.6, .2);
                     Fx.splinter(wall, 10, false);
                     Fx.mark("scorch", at[0], at[1], at[2], 1.7 * much, 0, Fx.R.nextInt(4) * 90, 0x140C08, .85, .8, 12);
                     if (tinder(at)) fire(at[0], at[1], at[2], 2.2f * much);
                     return false;
                 }
-                double long_ = Math.min(2.6 * much, age * 58);
+                double long_ = Math.min(3.4 * much, age * 44);
                 double[] line = new double[15];
                 float[] w = new float[5], al = {0, .5f, .85f, 1, 1}, thin = new float[5];
                 for (int i = 0; i < 5; i++) {
@@ -892,6 +902,57 @@ final class Spells {
         });
     }
 
+    // ---- somebody just like us
+
+    private static final class Self {
+        Role role;
+        Stage.Actor actor;
+        final Motion motion = new Motion();
+        float blow = 1.2f;
+        int seen;
+    }
+
+    private static final Map<Integer, Self> SELVES = new HashMap<Integer, Self>();
+
     static void set(Stage s) {
+        for (Entity o : Minecraft.getMinecraft().theWorld.loadedEntityList) if (o instanceof Second && !o.isDead) stand(s, (Second) o);
+        for (Iterator<Self> i = SELVES.values().iterator(); i.hasNext(); ) if (i.next().seen++ > 2) i.remove();
+    }
+
+    private static void stand(Stage s, Second o) {
+        Self b = SELVES.get(o.getEntityId());
+        if (b == null) {
+            SELVES.put(o.getEntityId(), b = new Self());
+            b.role = Hero.of(Mine.KIT.armour, Fight.I.weapon().family.name().toLowerCase(java.util.Locale.ROOT), Fight.I.weapon().id);
+            b.actor = new Stage.Actor(new Pose(b.role.model()));
+        }
+        b.seen = 0;
+        float k = Feel.partial;
+        double x = o.lastTickPosX + (o.posX - o.lastTickPosX) * k, y = o.lastTickPosY + (o.posY - o.lastTickPosY) * k, z = o.lastTickPosZ + (o.posZ - o.lastTickPosZ) * k;
+        Motion m = b.motion;
+        m.time += Feel.dt;
+        m.alert = 1;
+        m.moodIn = 0;
+        // It goes through the motions, which is all it knows.
+        if ((b.blow -= Feel.dt) <= 0) {
+            String n = Fight.I.weapon().family.name().toLowerCase(java.util.Locale.ROOT) + "." + (1 + Fx.R.nextInt(2));
+            for (com.hoard.engine.cast.Act a : b.role.acts()) if (a.name.equals(n)) m.act = a;
+            m.actTime = 0;
+            b.blow = 1.5f;
+        }
+        if (m.act != null && (m.actTime += Feel.dt) > 1.1f) m.act = null;
+        m.struck = o.hurtTime / 6f;
+        b.role.pose(b.actor.pose, m);
+        b.actor.at(x, y, z, o.rotationYaw);
+        b.actor.gone = .16f + .05f * (float) Math.sin(m.time * 9);
+        b.actor.flashRed = .55f;
+        b.actor.flashGreen = .82f;
+        b.actor.flashBlue = 1;
+        // Brighter and brighter before the end.
+        float late = Math.max(0, o.ticksExisted - 95) / 35f;
+        b.actor.flash = .28f + late * (.35f + .25f * (float) Math.sin(m.time * (14 + 20 * late)));
+        s.actors.add(b.actor);
+        light(s, new double[]{x, y + 1.1, z}, 0xB8E0FF, .7f + late, 5);
+        if (Fx.R.nextFloat() < Feel.dt * 14) Fx.mote("spark").at(x + Fx.spread(.4), y + Fx.R.nextDouble() * 1.7, z + Fx.spread(.4)).going(0, .7, 0).size(.1, -.1).colour(0xB8E0FF).glow(1.7, .9).life(.7);
     }
 }

@@ -287,11 +287,14 @@ public final class Fx {
         float[] w = new float[n], al = new float[n], thin = new float[n];
         float left = 1 - a.age / a.life;
         for (int i = 0; i < n; i++) {
-            double k = i / (n - 1.0), j = i == 0 || i == n - 1 ? 0 : a.jag;
+            double k = i / (n - 1.0), px = a.from[0] + dx * k - s.x, py = a.from[1] + dy * k - s.y, pz = a.from[2] + dz * k - s.z;
+            // By our own hand it is a thread, or it would be all there is to see.
+            float near = (float) Math.min(1, .12 + Math.sqrt(px * px + py * py + pz * pz) / 7);
+            double j = i == 0 || i == n - 1 ? 0 : a.jag * near;
             at[i * 3] = a.from[0] + dx * k + (r.nextDouble() - .5) * j;
             at[i * 3 + 1] = a.from[1] + dy * k + (r.nextDouble() - .5) * j;
             at[i * 3 + 2] = a.from[2] + dz * k + (r.nextDouble() - .5) * j;
-            w[i] = a.width * (.5f + .5f * left);
+            w[i] = a.width * near * (.5f + .5f * left);
             thin[i] = w[i] * .35f;
             al[i] = Math.min(1, left * 1.6f);
         }
@@ -312,8 +315,8 @@ public final class Fx {
         int[] c = stuff(of);
         boolean hard = "armour".equals(of) || "stone".equals(of);
         // A cross of light, there for a few frames.
-        mote("star").at(x, y, z).size(.55 + .5 * weight, -2).turn(R.nextFloat() * 90, 0).colour(critical ? 0xFFE08A : 0xFFFFFF).glow(2.4, 1).life(.07 + .03 * weight).fade(0);
-        mote("glow").at(x, y, z).size(.7 + .8 * weight, 3).colour(hard ? 0xFFC070 : 0xFFE6C8).glow(1.5, .5).life(.1);
+        mote("star").at(x, y, z).size((critical ? .5 : .3) + .3 * weight, -1.5).turn(R.nextFloat() * 90, 0).colour(critical ? 0xFFE08A : 0xFFFFFF).glow(2, 1).life(.06 + .025 * weight).fade(0);
+        mote("glow").at(x, y, z).size(.5 + .45 * weight, 3).colour(hard ? 0xFFC070 : 0xFFE6C8).glow(1.1, .35).life(.08);
         lamp(x, y, z, hard ? 0xFFB060 : 0xFFD8B0, .6 + .8 * weight, 3 + 2 * weight, .12);
         int n = (int) (7 + 11 * weight);
         for (int i = 0; i < n; i++) {

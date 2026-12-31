@@ -592,7 +592,7 @@ public final class Fight {
             Noises.swing(m.family == Family.KNIVES ? "knife" : m.family == Family.STAFF ? "staff" : m.heavy || m.family == Family.GREAT ? "heavy" : "light", w == null || Math.abs(w.yaw) < .3f ? 0 : w.yaw < 0 ? -1 : 1, 1,
                     (m.family == Family.GREAT ? .88f : .95f) + Fx.R.nextFloat() * .1f);
         }
-        if (!done && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.strike)) {
+        if (!done && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
             done = true;
             leave(s, p, m);
         }

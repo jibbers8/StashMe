@@ -29,6 +29,8 @@ import java.util.Map;
 public final class Combat {
     /** With "Both at Once", the second spell somebody is carrying. */
     private static final Map<Integer, Blow.Prime> SECOND = new HashMap<Integer, Blow.Prime>();
+    /** Whom our dragon has just had hold of, and until when that counts. */
+    private static final Map<Integer, Long> HELD = new HashMap<Integer, Long>();
 
     private Combat() {
     }
@@ -52,6 +54,11 @@ public final class Combat {
 
     // ---- what our weapon touched
 
+    static void forget() {
+        SECOND.clear();
+        HELD.clear();
+    }
+
     /** One blow of the weapon in our hand, as the client says it fell. */
     static Blow.Outcome touched(Fighter f, EntityFoe to, Move m, NBTTagCompound t) {
         Weapon w = f.kit.weapon();
@@ -66,6 +73,8 @@ public final class Combat {
         boolean weak = b.part.toLowerCase(java.util.Locale.ROOT).contains("head") || t.getBoolean("weak");
         if (weak && !m.family.melee()) b.critical = true;
         if (to.isBroken() && m.heavy || t.getBoolean("crit")) b.critical = true;
+        Long until = HELD.get(to.getEntityId());
+        if (until != null && until > to.worldObj.getTotalWorldTime() && f.kit.knows(Skill.PACKMATE)) b.critical = true;
         if (++f.blows % 7 == 0 && f.kit.wears(Charm.DICE)) b.critical = true;
         if (f.magpie) {
             f.magpie = false;
@@ -148,6 +157,7 @@ public final class Combat {
     public static Blow.Outcome strike(EntityFoe to, Blow b) {
         if (to.isDead || to.worldObj.isRemote) return Blow.Outcome.MISSED;
         Fighter f = b.from instanceof EntityPlayerMP ? Fighter.of((EntityPlayerMP) b.from) : null;
+        if ("dragon".equals(b.by)) HELD.put(to.getEntityId(), to.worldObj.getTotalWorldTime() + 60);
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
         Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
         if (had != Blow.Prime.NONE) {

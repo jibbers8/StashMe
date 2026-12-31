@@ -102,7 +102,7 @@ final class Seen implements EntityFoe.Glimpse {
     private void struck(float hard, float way) {
         motion.struck = Math.min(1, Math.max(motion.struck * .5f, hard));
         motion.struckYaw = way;
-        flash = Math.min(1, .55f + .45f * hard);
+        flash = Math.min(1, .45f + .3f * hard);
     }
 
     /** A blow that cannot be parried is coming. */
