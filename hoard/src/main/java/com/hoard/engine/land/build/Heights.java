@@ -38,18 +38,12 @@ final class Heights extends Home {
 
     // ---- Kilnhall
 
-    static final int F = 170;
+    static final int F = 169;
 
     void kilnhall() {
         Home p = at(565, 125, 0);
-        Mix rock = Mix.of(Vox.GRANITE), stone = Mix.FORGE, trim = Mix.FORGE_TRIM;
+        Mix stone = Mix.FORGE, trim = Mix.FORGE_TRIM;
         int L = 31, near = 27, far = -27, top = F + 34;
-        // the mountain over it, for as long as the land does not have one
-        for (int w = far - 9; w <= near + 4; w++) for (int u = -L - 10; u <= L + 10; u++) {
-            double out = Math.hypot(Math.max(0, Math.abs(u) - L), Math.max(0, Math.max(far - w, w - near)));
-            int g = p.ground(u, w), to = (int) (top + 8 - out * 3 + (Noise.layers((u + 565) / 11.0, (w + 125) / 11.0, 3, 5) - .5) * 22);
-            for (int h = g; h <= to; h++) p.set(u, h, w, h == to ? Mix.of(Vox.SNOWROCK) : rock);
-        }
         p.claim(-L - 10, far - 9, L + 10, near + 10);
         // lining, then the room
         p.box(-L - 2, F - 3, far - 2, L + 2, top + 2, near + 2, stone);
@@ -71,10 +65,24 @@ final class Heights extends Home {
             int h = F + 21 + (int) Math.round(Math.sqrt(Math.max(0, 1 - u * u / (double) (L * L))) * 13);
             for (int y = h; y <= top + 1; y++) if (p.empty(u, y, w)) p.set(u, y, w, stone);
         }
+        // the smoke hole. What comes down it now is evening, and a little snow
+        for (int w = 0; w <= 8; w++) for (int u = -4; u <= 4; u++) {
+            double d = dist(u, w - 4);
+            if (d > 4.3) continue;
+            for (int y = F + 20; y < 255; y++) p.set(u, y, w, d > 3.3 && y > F + 27 ? stone : Mix.of(AIR));
+            if (d < 3.6 && Math.abs(u) > 1) p.set(u, F, w, Vox.SNOW, d < 2.2 && p.luck(u, F, w) < .6 ? Form.LAYER2 : Form.LAYER1);
+        }
         furnace(p, far, stone, trim);
         channels(p, far, near);
         tools(p);
         doors(p, near, stone, trim);
+        // the giants wrote on every pier, and what they wrote has not gone out
+        for (int w = far + 6; w <= near; w += 12) for (int s = -1; s <= 1; s += 2) {
+            for (int h = 5; h < 14; h += 2) p.set(s * (L - 4), F + h, w, Vox.RUNE);
+            p.set(s * (L - 6), F, w + 5, Vox.IRON, Form.CAULDRON);
+        }
+        // somebody came to look, not long ago, and left lamps to find the way out by
+        for (int w = near - 3; w > far + 14; w -= 9) p.lamp(w % 2 == 0 ? 5 : -5, F, w);
         mark("lair kiln", 565.5, F, 126.5, S, 34);
         mark("sight forge", 565.5, F, 150, N, 0);
     }
@@ -140,7 +148,7 @@ final class Heights extends Home {
         }
         // crucibles on chains
         for (int s = -1; s <= 1; s += 2) {
-            for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) if (dist(a, b) < 2.6) for (int h = 0; h < 4; h++) if (h == 0 ? dist(a, b) < 2 : dist(a, b) > 1.5) p.set(s * 10 + a, F + 13 + h, -14 + b, Vox.IRON);
+            for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) if (dist(a, b) < 2.6) for (int h = 0; h < 4; h++) if (h == 0 || dist(a, b) > 1.5) p.set(s * 10 + a, F + 13 + h, -14 + b, Vox.IRON);
             for (int h = F + 17; h < F + 34 && p.empty(s * 10 + 2, h, -14); h++) for (int e = -2; e <= 2; e += 4) p.set(s * 10 + e, h, -14, Vox.CHAIN, Form.PANE_X);
         }
     }
@@ -158,7 +166,7 @@ final class Heights extends Home {
         // one leaf stands open, the other has been open for some time
         for (int k = 0; k < 9; k++) for (int h = 0; h < 18; h++) p.set(-9, F + h, near + 7 + k, h % 6 == 0 || k == 8 ? Vox.IRON : Vox.PLANK_DARK);
         for (int k = 0; k < 9; k++) for (int h = 0; h < 14; h++) p.set(10 + h, F, near + 9 + k, h % 6 == 0 ? Vox.IRON : Vox.PLANK_DARK, Form.SLAB);
-        for (int s = -1; s <= 1; s += 2) p.torch(s * 9, F + 3, near + 8, N);
+        for (int s = -1; s <= 1; s += 2) p.torch(s * 10, F + 4, near + 8, N);
         p.spot("door forge", 0, F, near + 8, S);
     }
 }

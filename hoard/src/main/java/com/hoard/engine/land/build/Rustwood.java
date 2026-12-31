@@ -81,6 +81,7 @@ final class Rustwood extends Home {
         p.clear(-1, y, -2, 1, y + 2, 4);
         p.lantern(3, y + 4, 3);
         p.torch(2, y + 3, 3, N);
+        p.settle(-10, y, -15, 10, y + 20, 5);
         p.disc(0, y + 5, -5, 3.8, Mix.PLANK_OLD);
         p.crumble(1, y + 5, -5, 4, y + 5, -1, .8, 77);
         p.winding(-3, -8, 3, -2, 1, y, y + 6, Mix.PLANK_OLD);
