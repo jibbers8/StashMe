@@ -58,6 +58,9 @@ public enum Vox {
     OAK_WOOD(skin(Look.SOLID, "oak_top", "oak_bark", "oak_top")),
     OAK_BARK(skin(Look.SOLID, "oak_bark")),
     OAK_MOSS(skin(Look.SOLID, "oak_moss_top", "oak_moss", "oak_bark")),
+    /** Trunks lying down, east to west and north to south, with moss along the top. */
+    FALLEN_X(skin(Look.SOLID, "fallen_x_top", "fallen_side", "fallen_side")),
+    FALLEN_Z(skin(Look.SOLID, "fallen_z_top", "fallen_side", "fallen_side")),
     BEECH_BARK(skin(Look.SOLID, "beech_bark")),
     BIRCH_BARK(skin(Look.SOLID, "birch_bark")),
     PINE_BARK(skin(Look.SOLID, "pine_bark")),
