@@ -255,7 +255,7 @@ final class Falls {
             }
             x = nx;
             z = nz;
-            double floor = Ways.floor(w, x, y + .6, z, 3);
+            double floor = Ways.under(w, x, y + .6, z, 24);
             if (ground && y - floor > .7) ground = false;
             if (ground) {
                 y += (floor - y) * (1 - Math.exp(-d * 18));
@@ -280,8 +280,15 @@ final class Falls {
     private void slope(World w, float dt, float much) {
         if (!ground || how == BEAST) return;
         double r = Math.toRadians(s.yaw), to = s.foe.height * .7 * (how == Motion.THROWN && s.motion.fellTo < 0 ? -1 : 1);
+        // More of it over the edge than on it: it goes over.
+        double mx = x - Math.sin(r) * to * .5, mz = z + Math.cos(r) * to * .5;
+        if (s.foe.kind.weight < 4 && y - Ways.under(w, mx, y + .3, mz, 3) > .95 && age > .35f) {
+            double l = Math.max(.01, Math.abs(to) * .5);
+            vx += (mx - x) / l * 9 * dt;
+            vz += (mz - z) / l * 9 * dt;
+        }
         if (how == Motion.FOLDED) return;
-        double there = Ways.floor(w, x - Math.sin(r) * to, y + 1.1, z + Math.cos(r) * to, 2), up = Math.max(-.9, Math.min(.9, there - y));
+        double there = Ways.under(w, x - Math.sin(r) * to, y + 1.1, z + Math.cos(r) * to, 2), up = Math.max(-.9, Math.min(.9, there - y));
         // Spun, it may face anywhere by the end of it.
         if (how == Motion.SPUN) return;
         slope += (-(float) Math.toDegrees(Math.atan2(up, to)) * much * much - slope) * (1 - (float) Math.exp(-dt * 12));

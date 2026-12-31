@@ -248,6 +248,23 @@ final class Life implements Eyes.Prop {
         Beast rides;
         private float habit = 4 + R.nextFloat() * 6;
         private boolean bold;
+        /** How tall it is, in blocks, and the height of the ground it is going over, in eighths of a block. What we see of it is a little behind that. */
+        private final int high;
+        private int feet;
+        /** Degrees out of its way it goes just now to get round something, and for how much longer. */
+        private float round, roundFor;
+
+        /** The ground so far ahead of it in that direction, a step up or two down at most from the last, or NO if it cannot get there. */
+        private int along(double degrees, double far) {
+            double a = Math.toRadians(degrees);
+            int s = feet;
+            for (double d = .5; d <= far + 1e-6; d += .5) {
+                int cx = (int) Math.floor(x - Math.sin(a) * d), cz = (int) Math.floor(z + Math.cos(a) * d);
+                s = Ways.stand(world, cx, cz, s, 1, 2, 0, high);
+                if (s == Ways.NO || Ways.water(cx, s >> 3, cz)) return Ways.NO;
+            }
+            return s;
+        }
 
         Beast(String kind, Flock flock, double x, double y, double z) {
             this.kind = kind;
@@ -271,6 +288,14 @@ final class Life implements Eyes.Prop {
             still = kind.equals("heron") || kind.equals("owl") || kind.equals("dragonflies");
             if (still) m.mood = Motion.STAND;
             actor.gone = 1;
+            high = kind.equals("deer") || kind.equals("stag") ? 2 : 1;
+            feet = (int) Math.round(y * 8);
+            // On a slope each foot stands on its own bit of it, and none of them in the air.
+            if (!wet) m.ground = (right, ahead) -> {
+                if (Math.abs(this.x - mc.thePlayer.posX) + Math.abs(this.z - mc.thePlayer.posZ) > 34) return 0;
+                double a = Math.toRadians(this.yaw), px = this.x - Math.sin(a) * ahead - Math.cos(a) * right, pz = this.z + Math.cos(a) * ahead - Math.sin(a) * right;
+                return Ways.step(world, px, this.y, pz);
+            };
         }
 
         void act(String name) {
@@ -579,7 +604,8 @@ final class Life implements Eyes.Prop {
                     if (far < 6) Noises.at("life.mew", x, y + .3, z, .6f, 1);
                 }
             }
-            if (left > 0 || rides != null) return;
+            // Whatever has taken to the air does not stop up there.
+            if (left > 0 || rides != null || does == FLIES) return;
             if (still) {
                 does = STANDS;
                 left = 9;
@@ -604,6 +630,24 @@ final class Life implements Eyes.Prop {
             float from = yaw;
             if (want > 0) {
                 float to = (float) Math.toDegrees(Math.atan2(-wx, wz)), most = (run || fly ? 420 : 110) * dt;
+                if (run && !wet) {
+                    // It sees the wall before it is at it, picks one side, and keeps to that until it is past.
+                    if ((roundFor -= dt) < 0) {
+                        roundFor = .12f;
+                        if (along(to + round, 3) == Ways.NO || round != 0) {
+                            float was = round;
+                            round = 0;
+                            float side = was != 0 ? Math.signum(was) : m.seed % 2 == 0 ? 1 : -1;
+                            boolean found = along(to, 3) != Ways.NO;
+                            for (int i = 1; i <= 5 && !found; i++) for (int k = 0; k < 2 && !found; k++) {
+                                round = (k == 0 ? side : -side) * i * 32;
+                                found = along(to + round, 3) != Ways.NO;
+                            }
+                            if (round != 0) roundFor = .45f;
+                        }
+                    }
+                    to += round;
+                }
                 yaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to - yaw), -most, most);
             }
             speed += (want - speed) * Math.min(1, dt * (run ? 7 : 4));
@@ -626,20 +670,27 @@ final class Life implements Eyes.Prop {
                 }
                 m.swimming = true;
             } else if (speed > 0) {
-                int s = Ways.stand(world, (int) Math.floor(nx), (int) Math.floor(nz), (int) Math.round(y * 8), 1, 2, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
+                int s = Ways.stand(world, (int) Math.floor(nx), (int) Math.floor(nz), feet, 1, 2, 0, high);
                 if (s == Ways.NO || Ways.water((int) Math.floor(nx), s >> 3, (int) Math.floor(nz))) {
                     // Not that way. Try to one side of it, and if it was only strolling, let it be.
-                    if (run) {
-                        double a = Math.atan2(wz, wx) + (m.seed % 2 == 0 ? .7 : -.7);
-                        toX = x + Math.cos(a) * 30;
-                        toZ = z + Math.sin(a) * 30;
-                    } else left = 0;
-                    speed *= .5f;
+                    if (!run) left = 0;
+                    speed *= Math.max(0, 1 - dt * (run ? 5 : 12));
                 } else {
                     x = nx;
                     z = nz;
-                    y += (s / 8.0 - y) * Math.min(1, dt * 11);
+                    feet = s;
                 }
+            }
+            if (!fly && !wet && rides == null) {
+                // Half of its length is on the next step already, and half on the last: it goes up a hillside and not up a staircase.
+                double to = feet / 8.0;
+                if (speed > 1) {
+                    double a = Math.toRadians(yaw), l = high > 1 ? .8 : .4;
+                    int f = Ways.stand(world, (int) Math.floor(x - Math.sin(a) * l), (int) Math.floor(z + Math.cos(a) * l), feet, 1, 2, 0, 1);
+                    int b = Ways.stand(world, (int) Math.floor(x + Math.sin(a) * l), (int) Math.floor(z - Math.cos(a) * l), feet, 1, 2, 0, 1);
+                    to = ((f == Ways.NO ? feet : f) + (b == Ways.NO ? feet : b) + 2 * feet) / 32.0;
+                }
+                y += (to - y) * Math.min(1, dt * (speed > 3 ? 14 : 11));
             }
             m.grounded = !fly;
             m.forward = speed;

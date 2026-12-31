@@ -64,6 +64,11 @@ public final class Folk implements Eyes.Prop {
             actor = new Stage.Actor(pose);
             motion.seed = who.id.hashCode();
             motion.moodIn = 0;
+            // On steps and slopes each foot stands on its own bit of it.
+            motion.ground = (right, ahead) -> {
+                double a = Math.toRadians(yaw);
+                return motion.mood != Motion.STAND && motion.moodIn > .5f ? 0 : Ways.step(Minecraft.getMinecraft().theWorld, x - Math.sin(a) * ahead - Math.cos(a) * right, y, z + Math.cos(a) * ahead - Math.sin(a) * right);
+            };
             does = mood(who.does);
         }
 
@@ -125,6 +130,9 @@ public final class Folk implements Eyes.Prop {
             motion.actTime = 0;
         }
 
+        /** The ground under it when it last looked, and where it was then. */
+        private double floor = Double.NaN, floorX, floorZ;
+
         /** The townsfolk have somewhere to be, though it is never far and never matters. */
         private void stroll(float dt, World w, boolean held) {
             boolean going = !held && stay <= 0;
@@ -142,8 +150,14 @@ public final class Folk implements Eyes.Prop {
                 x += dx / far * step;
                 z += dz / far * step;
                 motion.walked += step;
-                y += (ground(w, x, y, z) - y) * Math.min(1, dt * 12);
             }
+            // Also when it has just stopped, or it would stay hanging where it was halfway down a step.
+            if (Math.abs(x - floorX) + Math.abs(z - floorZ) > .02 || Double.isNaN(floor)) {
+                floor = ground(w, x, Double.isNaN(floor) ? y : floor, z);
+                floorX = x;
+                floorZ = z;
+            }
+            y += (floor - y) * Math.min(1, dt * 12);
             motion.forward = pace < .02f ? 0 : pace;
             if (going || held || (stay -= dt) > 0) return;
             for (int i = 0; i < 6; i++) {
@@ -317,7 +331,9 @@ public final class Folk implements Eyes.Prop {
         double from = y + .6;
         // The mark may be a step or an altar: then it is the top of that which is meant.
         for (int i = 0; i < 2 && Ways.solid(w, x, from, z); i++) from = Math.floor(from) + 1.1;
-        return Ways.floor(w, x, from, z, 5);
+        double at = Ways.floor(w, x, from, z, 5);
+        // No room to stand there, or nothing to stand on: better where they were than half a block above it.
+        return at == from ? Ways.solid(w, x, y - .05, z) ? y : Ways.under(w, x, from, z, 5) : at;
     }
 
     @Override
