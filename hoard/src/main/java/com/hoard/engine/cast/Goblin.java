@@ -89,25 +89,31 @@ abstract class Goblin extends Biped {
     protected void head(double y, double z, double earOut, double droop, double nose) {
         Model.Bone h = headBone = chestBone.bone("head", 0, y, z);
         chestBone.box(-1.5, y - 1, z - 1, 3, 2, 4, skin.shade(-2));
-        Coat face = skin.ink("ykwmr", EYE & 0xFFFFFF | 0x90000000, 0x1B1712, 0xE8E0B0, 0x4A2A22, 0x9B5A40);
+        Coat face = skin.ink("ykwmr", EYE & 0xFFFFFF | 0xB0000000, 0x1B1712, 0xE8E0B0, 0x3A1F1C, 0x9B5A40);
         // Its skull. The eyes sit under the brow, so they are dark all round and shine.
-        h.box(-4.5, 1, -6, 9, 6, 8, face.on(Paint.NORTH, 0, 0, "..5...5..", "221...122", "1yk0.0ky1", "1yy1.1yy1", ".22...22.", "4..111..4")
+        h.box(-4.5, 1, -6, 9, 6, 8, face.on(Paint.NORTH, 0, 0, "..5...5..", "111...111", "1yk0.0ky1", "1yy1.1yy1", "322...223", "5.1...1.5")
                 .on(Paint.SOUTH, 0, 0, ".1.....1.").on(Paint.UP, 2, 2, "1...1", ".....", "..1.."));
-        h.box(-4, 5, -7, 8, 1, 1, skin.shade(1));
-        h.box(-1, 2 - nose * .1, -6 - nose, 2, 2, (int) nose, skin.shade(1).on(Paint.NORTH, 0, 0, "5.", "00"));
-        h.box(-1, 1, -6 - nose, 2, 1, 1, skin.shade(1));
+        for (int i = -1; i <= 1; i += 2) {
+            Model.Bone brow = h.side(i, "brow", .4, 5.1, -6.2).joined().turned(0, 0, 11);
+            brow.box(0, -.2, -1, 4, 1, 2, skin.shade(1));
+        }
+        // The nose comes straight out and then thinks better of it.
+        int n = (int) nose;
+        h.box(-1, 2, -6 - n, 2, 2, n, skin.shade(1).on(Paint.UP, 0, 0, "5.", ".."));
+        h.box(-1.5, 1, -6 - n, 3, 2, 2, skin.shade(1).on(Paint.NORTH, 0, 0, ".5.", "0.0").on(Paint.DOWN, 0, 0, "0.0"));
+        // The jaw is wider than what it shuts against, and further forward.
         Model.Bone jaw = h.bone("jaw", 0, 1.5, 0).joined();
-        jaw.box(-3.5, -1.5, -5.5, 7, 2, 6, face.on(Paint.UP, 0, 0, "mmmmmmm", "mmmmmmm", "mmmmmmm", "mmrrrmm", "mmrrrmm", "mmmmmmm").on(Paint.NORTH, 0, 0, "mmmmmmm", "5545455"));
+        jaw.box(-4, -1.7, -6.8, 8, 2, 7, face.on(Paint.UP, 0, 0, "........", ".mmmmmm.", ".mmmmmm.", ".mmrrmm.", ".mmrrmm.", ".mmmmmm.", ".mmmmmm.").on(Paint.NORTH, 0, 0, "55....55", "..2..2.."));
         Coat tooth = Coat.flat(TOOTH);
-        jaw.box(-3, .5, -5.6, 1, 2, 1, tooth).box(2, .5, -5.6, 1, 1, 1, tooth).box(-1, .5, -5.6, 1, 1, 1, tooth);
-        Model.Bone lids = h.bone("lids", 0, 4.6, -6.1).joined();
-        lids.over(-4.5, -2.1, 0, 4, 2, 1, .02, skin.shade(-1)).over(.5, -2.1, 0, 4, 2, 1, .02, skin.shade(-1));
+        jaw.box(-3.6, -.1, -6.7, 1, 2, 1, tooth).box(2.6, -.1, -6.7, 1, 2, 1, tooth).box(-2, .3, -6.6, 1, 1, 1, tooth).box(1, .3, -6.6, 1, 1, 1, tooth.shade(-1));
+        Model.Bone lids = h.bone("lids", 0, 5, -6.1).joined();
+        lids.over(-4, -2, 0, 3, 2, 1, .02, skin.shade(-1)).over(1, -2, 0, 3, 2, 1, .02, skin.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone ear = h.side(i, "ear", 4, 4, -1.5).joined().turned(0, -24, droop);
             Coat in = skin.ink("p", Coat.ramp(0xA8705A)[3]).on(Paint.NORTH, 0, 1, ".pp.", ".ppp");
             ear.box(0, -1.5, -.5, 4, 3, 1, in);
             Model.Bone tip = ear.bone("tip", 4, .3, 0).joined().turned(0, 0, -10);
-            tip.box(0, -1, -.5, 3, 2, 1, skin.ink("p", Coat.ramp(0x8E5A48)[2]).on(Paint.NORTH, 1, 1, "pp")).box(3, -.5, -.5, (int) earOut, 1, 1, skin.shade(-1));
+            tip.box(0, -1, -.5, 3, 2, 1, skin.ink("p", Coat.ramp(0x8E5A48)[2]).on(Paint.NORTH, 0, 1, ".pp")).box(3, -.5, -.5, (int) earOut, 1, 1, skin.shade(-1));
         }
     }
 

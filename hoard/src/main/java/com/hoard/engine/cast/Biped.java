@@ -38,6 +38,19 @@ public abstract class Biped extends Body {
         browL = find("browL");
     }
 
+    private int shaft = -1, grip;
+    private float gripX, gripY, gripZ, always;
+
+    /** Its left hand holds this place on something in its right. much: how firmly when no act says otherwise (the dial "grip" adds to it). */
+    protected void twoHands(String bone, double x, double y, double z, double much) {
+        shaft = model.get(bone).index;
+        gripX = (float) x;
+        gripY = (float) y;
+        gripZ = (float) z;
+        always = (float) much;
+        grip = dial("grip");
+    }
+
     protected final int find(String bone) {
         return model.has(bone) ? model.get(bone).index : -1;
     }
@@ -286,6 +299,7 @@ public abstract class Biped extends Body {
 
     @Override
     protected void after(Pose p, Motion m, State s) {
+        if (shaft >= 0) hold(p, s, handL, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
         if (jaw >= 0 && m.mouth > 0) turn(p, jaw, -26 * m.mouth, 0, 0);
         if (lids >= 0) {
             float b = Ease.sometimes(m.time, m.seed, 3.4f, .16f), shut = b < 0 ? 0 : wave(b / 2);

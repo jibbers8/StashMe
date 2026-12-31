@@ -51,6 +51,7 @@ public final class Eyes extends EntityRenderer {
         Fight.I.begin();
         Entity e = mc.getRenderViewEntity();
         stage.clear();
+        stage.roll = stage.hurt = stage.grey = stage.punch = stage.flash = stage.bars = stage.dark = 0;
         stage.width = mc.displayWidth;
         stage.height = mc.displayHeight;
         stage.time = (mc.theWorld.getTotalWorldTime() % 720000 + partial) / 20;

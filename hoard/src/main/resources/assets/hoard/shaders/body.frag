@@ -1,9 +1,9 @@
 #include light.glsl
 uniform sampler2D uPicture;
-uniform vec3 uGlow, uHaze;
+uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uFar;
+uniform float uGone, uShine;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -15,8 +15,7 @@ void main() {
     vec3 n = dot(vFacing, vFacing) < 1e-9 ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);
     vec3 light = lit(n, uLight.x, uLight.y, uGlow * uGlow) + lamps(vAt, n);
     // Paint that is not quite solid shines by itself, more the more solid it is.
-    vec3 col = paint(c.rgb) * (c.a < .999 ? mix(light, vec3(2.5), c.a) : light);
+    vec3 col = paint(c.rgb) * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
     col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a);
-    float far = smoothstep(.35, 1.0, length(vAt) / uFar);
-    gl_FragColor = vec4(squeeze(mix(col, uHaze, far)), 1.0);
+    gl_FragColor = vec4(squeeze(through(col, vAt)), 1.0);
 }
