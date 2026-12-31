@@ -91,14 +91,14 @@ public class Bones extends Human {
 
     protected void moves() {
         // By the book: point to the sky, step, and through.
-        act(new Act("cut", .6, .74, 1.25, 2.5, 90).going(.48, .7, .6))
+        act(new Act("cut", .6, .74, 1.25, 2.5, 90).going(.4, .7, 1.4))
                 .key(.25, "chest 6 -26 -4 | hip 0 -12 0 | hip+ .5 -.6 1.6 | head -4 24 0 | handR@ 8 11 1 -10 96 -20 | handL@ -5 6 -6 10 20 0")
                 .key(.48, "chest 10 -34 -6 | hip 2 -16 0 | hip+ .8 -.8 2.4 | head -6 32 0 | handR@ 7.5 13.5 3 -4 126 -28 | handL@ -5 7 -7 0 20 0 | footL@ 0 .6 -1 | jaw -8 0 0")
                 .key(.62, 'i', "chest -8 16 5 | hip -4 8 0 | hip+ 0 -1.4 -2.4 | head 6 -14 0 | handR@ 2.5 6 -9.5 14 4 -40 | handL@ -7 3 1 20 10 0 | footL@ 0 0 -11.4 | footR@ 0 0 0 | jaw -20 0 0")
                 .key(.74, 'o', "chest -14 38 8 | hip -5 18 0 | hip+ -.4 -2 -3 | head 10 -32 0 | handR@ -5.5 .5 -6.5 70 -34 -50 | handL@ -8 3 3 30 0 0 | footR@ 0 0 -3 0 -24")
                 .key(.95, 's', "chest -12 34 7 | hip -4 16 0 | hip+ -.4 -1.8 -2.4 | head 8 -28 0 | handR@ -5 .5 -6 66 -36 -50 | handL@ -7.5 3 2 30 0 0 | footR@ 0 0 -8 0 0 | jaw -6 0 0");
         // Sword laid back along the ribs, then a long step behind the point.
-        act(new Act("lunge", .72, .86, 1.5, 3.3, 24).going(.58, .8, 1.7))
+        act(new Act("lunge", .72, .86, 1.5, 3.3, 24).going(.54, .8, 2.4))
                 .key(.3, "chest 2 -44 0 | hip 0 -20 0 | hip+ .5 -2 2.4 | head -2 40 0 | handR@ 7.5 6 4 46 4 60 | handL@ -5.5 7 -8 40 10 0")
                 .key(.56, "chest 2 -52 0 | hip 0 -24 0 | hip+ .8 -2.8 3.4 | head -2 48 0 | handR@ 7.5 6 6 54 4 80 | handL@ -5 7.5 -8 50 10 0 | footL@ 0 1 -2 | jaw -10 0 0")
                 .key(.73, 'i', "chest -14 26 0 | hip -8 14 0 | hip+ 0 -3.4 -5 | head 14 -24 0 | handR@ 2 8 -10 -34 2 90 | handL@ -8 5 4 0 0 0 | footL@ 0 0 -30 | footR@ 0 0 -3 0 -30 | jaw -24 0 0")
