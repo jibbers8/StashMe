@@ -135,6 +135,7 @@ public final class Fights {
     public void out(PlayerEvent.PlayerLoggedOutEvent e) {
         Fighter.forget();
         Magic.forget();
+        Combat.forget();
     }
 
     /** Minecraft has no say in what hurts us here. */
