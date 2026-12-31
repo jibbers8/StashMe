@@ -6,6 +6,7 @@ import com.hoard.engine.model.Pose;
 
 /** The same company's bowman, hood and all. Out of arrows eleven years ago; it uses its own ribs. */
 public class BonesArcher extends Bones {
+    private static final float[] DRAWN = {5, 10, -2.6f}, OUT = {-9, 10, -8};
     private Bow bow;
     private int draw, nock;
 
@@ -64,8 +65,8 @@ public class BonesArcher extends Bones {
         float k = m.aim * (1 - s.rooted);
         if (k <= 0) return;
         turn(p, chest, 4 * k, -12 * k, 0);
-        aim(s, handR, new float[]{5, 10, -2.6f}, k, 64, 0, 0);
-        aim(s, handL, new float[]{-9, 10, -8}, k, 64, 0, 0);
+        aim(s, handR, DRAWN, k, 64, 0, 0);
+        aim(s, handL, OUT, k, 64, 0, 0);
     }
 
     @Override
