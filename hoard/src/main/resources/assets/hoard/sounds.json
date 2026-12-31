@@ -124,6 +124,7 @@
   "life.vale": {"category": "ambient", "sounds": ["hoard:life/vale_1", "hoard:life/vale_2", "hoard:life/vale_3", "hoard:life/vale_4", "hoard:life/vale_5", "hoard:life/vale_6", "hoard:life/vale_7", "hoard:life/vale_8"]},
   "life.wood": {"category": "ambient", "sounds": ["hoard:life/wood_1", "hoard:life/wood_2", "hoard:life/wood_3", "hoard:life/wood_4", "hoard:life/wood_5", "hoard:life/wood_6", "hoard:life/wood_7"]},
   "music.coast": {"category": "music", "sounds": [{"name": "hoard:music/coast", "stream": true}]},
+  "music.dawn": {"category": "music", "sounds": [{"name": "hoard:music/dawn", "stream": true}]},
   "music.dead": {"category": "music", "sounds": [{"name": "hoard:music/dead", "stream": true}]},
   "music.dragon.dirge": {"category": "music", "sounds": [{"name": "hoard:music/dragon.dirge", "stream": true}]},
   "music.dragon.hawthorn": {"category": "music", "sounds": [{"name": "hoard:music/dragon.hawthorn", "stream": true}]},

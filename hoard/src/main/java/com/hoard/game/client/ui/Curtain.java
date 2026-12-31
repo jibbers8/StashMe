@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.OpenGlHelper;
 public final class Curtain extends LoadingScreenRenderer {
     private final Minecraft mc;
     private static float dark;
+    /** Whether the game knows that we can see. */
+    private static boolean told;
     private static long shown;
     public static String words = "";
 
@@ -24,12 +26,18 @@ public final class Curtain extends LoadingScreenRenderer {
     /** Down at once. */
     static void drop() {
         dark = 1.35f;
+        told = false;
     }
 
     /** Over the world, lifting. */
     static void over(Window w, float step) {
         if (dark <= 0) return;
-        dark -= step * .8f;
+        // A frame that took a second to come does not take a second of the dark away.
+        dark -= Math.min(step, .06f) * .8f;
+        if (dark <= .35f && !told) {
+            told = true;
+            com.hoard.game.net.Wire.toServer("up", new net.minecraft.nbt.NBTTagCompound());
+        }
         w.fill(0, 0, w.wide, w.high, Inks.alpha(Inks.NIGHT, Math.min(1, dark)));
     }
 

@@ -134,7 +134,7 @@ final class Rising {
                 o.told--;
                 double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * o.wide, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d;
                 if (falls) Dust.mote("leaf", x, o.y + 5 + Dust.R.nextDouble() * 6, z, Dust.off(.6), -2.5, Dust.off(.6), .3, 0, Dust.R.nextBoolean() ? 0xD88838 : 0xB8521F, 1, 0, 3, .1, 1.3);
-                else if (Dust.R.nextInt(3) == 0) Dust.mote("leaf", x, o.y + .1, z, Dust.off(.5), 1.5 + k, Dust.off(.5), .16, 0, 0x9BD94E, .9, .9, 2, .3, .5);
+                else if (green && Dust.R.nextInt(3) == 0) Dust.mote("leaf", x, o.y + .1, z, Dust.off(.5), 1.5 + k, Dust.off(.5), .16, 0, 0x9BD94E, .9, .9, 2, .3, .5);
                 else Dust.chip(x, o.y + .05, z, Dust.off(1), 1 + 2.4 * k * Dust.R.nextDouble(), Dust.off(1), .05 + Dust.R.nextDouble() * .07, Dust.ground(x, o.y, z), 0, .5);
             }
             if (falls && left < .55f) {
@@ -175,6 +175,11 @@ final class Rising {
                 Feel.rattle((float) (.4 * Math.max(0, 1 - near / 16)));
                 Flying.burst(o.x, o.y, o.z, 16, 4, 8, .07, .14, 0x3A2620, 0xFF8A2A, 0xFFC050);
                 Dust.stain("scorch", o.x, o.y + .05, o.z, o.wide * 2.2, 0x140E0C, .85, 0, 9);
+            } else if (o.kind.equals("mound")) {
+                Noises.at("hit.stone.heavy", o.x, o.y, o.z, .9f, 1.2f);
+                Flying.burst(o.x, o.y, o.z, 30, 3.4, 6, .07, .16, Dust.ground(o.x, o.y, o.z), 0x6A5040, 0x4A3830);
+                Dust.puff(o.x, o.y, o.z, 1.4, Dust.ground(o.x, o.y, o.z));
+                Dust.stain("crack", o.x, o.y + .05, o.z, 2.6, 0x241A18, .8, 0, 8);
             } else Dust.stain("crack", o.x, o.y + .05, o.z, o.wide * 2, 0x241A18, .8, 0, 6);
         }
         if (o.kind.equals("vent") && t < .55f) {

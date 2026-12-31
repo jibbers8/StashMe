@@ -3,12 +3,14 @@ package com.hoard.engine.gl;
 import com.hoard.engine.M4;
 import com.hoard.engine.land.Land;
 import com.hoard.engine.land.LandFile;
+import com.hoard.engine.land.Places;
 import com.hoard.engine.land.Vox;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL15;
 
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
@@ -118,6 +120,7 @@ public final class Renderer {
         vesper.close();
         lanterns.close();
         if (copied != 0) GL11.glDeleteTextures(copied);
+        for (int q : new int[]{wet, query}) if (q != 0) GL15.glDeleteQueries(q);
     }
 
     /** Which of the three levels of {@link Quality} suits this machine. */
@@ -127,6 +130,30 @@ public final class Renderer {
     }
 
     private static int usual = -1;
+    /** Set by the game when the player has capped the frames below what we would wish for, so that slow frames say nothing about the machine. */
+    public static boolean capped;
+    private long lastFrame;
+    private float slow, since;
+
+    /** If what we picked turns out to be too much, one step less: after four seconds in which most frames took more than 24 thousandths. Never on the way back up, or it would swing. */
+    private void watch(Quality q) {
+        long now = System.nanoTime();
+        float took = (now - lastFrame) / 1e9f;
+        lastFrame = now;
+        since += Math.min(took, .1f);
+        // Not while the country is still being made ready, and a pause is not a slow frame.
+        if (capped || usual < 1 || q.level != usual || took > .5f || since < 12) return;
+        slow = Math.max(0, slow + (took > .024f ? took : -took * 2));
+        if (slow < 4) return;
+        usual--;
+        slow = since = 0;
+        System.out.println("[hoard] frames are slow, drawing at " + usual + " of 2 from now on");
+    }
+
+    /** After a jump, whether everything within 160 blocks is there and as fine as it will be. It only comes nearer to that while pictures are drawn. */
+    public boolean built() {
+        return ground.built();
+    }
 
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
@@ -138,6 +165,28 @@ public final class Renderer {
     void settle() {
         ground.settle();
         if (shadows != null) shadows.again();
+    }
+
+    /** For the viewer: while this is set each part of the picture is counted by itself. Null in the game. */
+    StringBuilder cost;
+    private int query, costDraws, costQuads;
+    private String costOf;
+
+    /** What was drawn until now goes down to the last part named, and what follows to this one. */
+    private void part(String name) {
+        if (cost == null) return;
+        int d = ground.draws + waters.draws + clouds.draws, q = ground.quads + waters.quads + clouds.quads;
+        if (costOf != null) {
+            GL15.glEndQuery(GL15.GL_SAMPLES_PASSED);
+            int n = GL15.glGetQueryObjecti(query, GL15.GL_QUERY_RESULT);
+            cost.append(String.format("  %-8s %4d draws %5dk triangles %5.2f times each pixel%n", costOf, d - costDraws, (q - costQuads) * 2 / 1000, n / (float) (picture == null ? 1280 * 720 : picture.width * picture.height)));
+        }
+        costOf = name;
+        costDraws = d;
+        costQuads = q;
+        if (name == null) return;
+        if (query == 0) query = GL15.glGenQueries();
+        GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, query);
     }
 
     /** What the last picture took. */
@@ -163,10 +212,31 @@ public final class Renderer {
             worth[best] = -1;
             Stage.Lamp l = s.lamps.get(best);
             lampAt.put((float) (l.x - s.x)).put((float) (l.y - s.y)).put((float) (l.z - s.z)).put(Math.max(.1f, l.reach));
-            lampColour.put(l.red).put(l.green).put(l.blue);
+            // A fire as red as it is painted would turn grey stone pink: what it gives is nearer to yellow. Red and blue magic stays as it is.
+            boolean fire = l.red > l.green && l.green > .25f * l.red;
+            lampColour.put(l.red * (fire ? .85f : 1)).put(fire ? Math.max(l.green, l.red * .68f) : l.green).put(fire ? Math.max(Math.min(l.blue, l.red * .45f), l.red * .36f) : l.blue);
         }
         lampAt.position(32).flip();
         lampColour.position(24).flip();
+    }
+
+    /** How much of the light of whatever burns or flashes gets to where we are. */
+    private static float lampsHere(Stage s) {
+        float sum = 0;
+        for (Stage.Lamp l : s.lamps) {
+            double d = Math.sqrt((l.x - s.x) * (l.x - s.x) + (l.y - s.y) * (l.y - s.y) + (l.z - s.z) * (l.z - s.z));
+            float near = (float) Math.max(0, 1 - d / Math.max(.1f, l.reach));
+            sum += near * near * (l.red + l.green + l.blue) / 3;
+        }
+        return sum;
+    }
+
+    private Fires fires;
+
+    /** Where the hearths and chimneys are. Without this none of them burns. */
+    public Renderer burn(Places places) {
+        fires = new Fires(land, places);
+        return this;
     }
 
     private Shader light(Shader s, Stage t) {
@@ -190,6 +260,7 @@ public final class Renderer {
             float far = q.far;
             q.all(usual()).far = Math.min(q.far, far);
         }
+        watch(q);
         far = q.far;
         fine = s.rich && canRich;
         if (!fine) {
@@ -236,15 +307,20 @@ public final class Renderer {
         int to = Target.bound();
         if (s.width < 1 || s.height < 1) return;
         final Look look = prepare(s);
-        float dt = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(.1f, s.time - lastTime));
+        float passed = Float.isNaN(lastTime) ? 0 : Math.max(0, Math.min(1, s.time - lastTime)), dt = Math.min(.1f, passed);
         lastTime = s.time;
-        ground.follow(s.x, s.z, far, s.quality.detail, dt, 3 << 20);
+        ground.follow(s.x, s.z, far, s.quality.detail, passed, 3 << 20);
         ground.draws = ground.quads = waters.draws = waters.quads = clouds.draws = clouds.quads = 0;
+        shine.frame();
+        boolean arrived = air.where(land.surface, s, dt);
+        shine.at(s.x, s.y, s.z, lit);
+        air.adapt(lit[1], Math.max(lit[2], Math.max(lit[3], lit[4])) + lampsHere(s), dt, arrived);
         air.set(s, fine);
         int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
         if (under) air.drown(fine);
-        shine.frame();
+        int motes = s.motes.size(), others = s.lamps.size();
+        if (fires != null) fires.put(s);
         lamps(s);
 
         GL11.glDepthMask(true);
@@ -268,7 +344,9 @@ public final class Renderer {
         seen.of(both);
 
         if (fine) {
+            part("shadow");
             if (shadows != null) shade(s, look, dt);
+            part("mirror");
             mirror(s, look, dt);
             picture.drawn.into();
         } else {
@@ -280,6 +358,7 @@ public final class Renderer {
 
         texture(3, lowlands.texture);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        part("land");
         for (Shader l : new Shader[]{look.landFade, look.cutFade, look.cut, look.land}) land(l, s, both);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
         ground.draw(Ground.SOLID, look.land, look.landFade, seen, s.x, s.y, s.z, 1e9f);
@@ -293,6 +372,7 @@ public final class Renderer {
         if (cover) GL11.glDisable(GL13.GL_SAMPLE_ALPHA_TO_COVERAGE);
         GL11.glBindTexture(Tiles.KIND, 0);
 
+        part("sky");
         bodies(light(look.body, s).matrix("uSee", both), s);
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
@@ -300,7 +380,9 @@ public final class Renderer {
         light(look.sky, s).matrix("uBack", back).set("uWide", wide, high).set("uStars", under ? 0 : s.stars).set("uSunSize", SUN * s.sun);
         Picture.sheet();
         if (!under) above(s, look, both, seen);
+        part("water");
         water(s, look);
+        part("mist");
         if (fine && picture.mist != null && !under) mist(s, look, wide, high);
 
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
@@ -324,7 +406,12 @@ public final class Renderer {
             for (Stage.Actor a : s.hands) bodies.hold(look.body, a, back);
         }
         if (shadows != null && fine) Shadows.unbind();
+        // What the fires put there goes again: the stage belongs to whoever filled it.
+        s.motes.subList(motes, s.motes.size()).clear();
+        s.lamps.subList(others, s.lamps.size()).clear();
+        part("finish");
         end(s, look, to);
+        part(null);
         Shader.none();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         Shader.check("drawing");
@@ -415,11 +502,18 @@ public final class Renderer {
     }
 
     private final float[] over = new float[16];
+    private int wet;
+    private boolean asked, soaked;
     private final Planes mirrorSeen = new Planes();
 
     private void mirror(Stage s, Look look, float dt) {
         if (picture.mirror == null) return;
-        float want = level(s);
+        // No use in a mirror that a hill stands in front of: how much water was seen a frame or two ago says whether to make one.
+        if (asked && GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
+            soaked = GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT) > 40 * Math.max(1, picture.samples);
+            asked = false;
+        }
+        float want = soaked ? level(s) : 0;
         if (want == 0 && mirrorThere <= 0) return;
         if (want != 0 && Math.abs(want - mirrored) > .01f && (mirrorThere -= dt * 4) <= 0 || mirrored == 0) {
             mirrored = want;
@@ -440,10 +534,10 @@ public final class Renderer {
         land(look.cutMirror, s, over).set("uUnder", h);
         land(look.landMirror, s, over).set("uUnder", h);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
-        ground.draw(Ground.SOLID, look.landMirror, null, mirrorSeen, s.x, s.y, s.z, 700);
+        ground.draw(Ground.SOLID, look.landMirror, null, mirrorSeen, s.x, s.y, s.z, 400, mirrored);
         GL11.glDisable(GL11.GL_CULL_FACE);
         look.cutMirror.use();
-        ground.draw(Ground.CUT, look.cutMirror, null, mirrorSeen, s.x, s.y, s.z, 400);
+        ground.draw(Ground.CUT, look.cutMirror, null, mirrorSeen, s.x, s.y, s.z, 260, mirrored);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, 0);
         bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s);
@@ -487,7 +581,16 @@ public final class Renderer {
         }
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
+        boolean ask = fine && cost == null && picture.mirror != null && !asked;
+        if (ask) {
+            if (wet == 0) wet = GL15.glGenQueries();
+            GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, wet);
+        }
         waters.draw(w, seen, s.x, s.y, s.z);
+        if (ask) {
+            GL15.glEndQuery(GL15.GL_SAMPLES_PASSED);
+            asked = true;
+        }
         GL11.glBindTexture(Tiles.KIND, 0);
         GL11.glDisable(GL11.GL_BLEND);
         if (fine) for (int i : new int[]{7, 3, 2, 1, 0}) texture(i, 0);
@@ -547,7 +650,7 @@ public final class Renderer {
         } else copy(s.width, s.height);
         look.end.use().sampler("uPicture", 0).sampler("uGlow", 1).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uGrey", Math.min(1, s.grey))
                 .set("uPunch", s.punch).set("uBars", s.bars).set("uDark", Math.min(1, s.dark)).set("uWide", s.width / (float) s.height)
-                .set("uBloom", fine && picture.glow.length > 0 ? 1 : 0).set("uTintDark", air.tintDark).set("uTintLight", air.tintLight);
+                .set("uBloom", fine && picture.glow.length > 0 ? 1 : 0).set("uOpen", air.open).set("uTintDark", air.tintDark).set("uTintLight", air.tintLight);
         Picture.sheet();
         if (fine && picture.last != null) {
             Target.bind(to);

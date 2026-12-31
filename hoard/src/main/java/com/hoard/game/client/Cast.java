@@ -30,6 +30,8 @@ final class Cast {
 
     static void register() {
         Eyes.PROPS.add(Pup.I);
+        Sunward.register();
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);
         Wire.onClient("foe", new Wire.ToClient() {
             @Override
@@ -105,6 +107,7 @@ final class Cast {
         Flying.clear();
         Homecoming.clear();
         Pup.I.clear();
+        Sunward.I.clear();
         if (theme != null) Music.boss(theme = null);
         clock = newest = -1;
         last = -1;

@@ -9,19 +9,60 @@ final class Air {
     final float[] sunColour = new float[3], skyColour = new float[3], groundColour = new float[3], glowColour = new float[3];
     final float[] zenith = new float[3], west = new float[3], east = new float[3], sunGlow = new float[3], disc = new float[3];
     /** What the finished picture is tinted with, where it is dark and where it is light. */
-    final float[] tintDark = {.93f, .97f, 1.1f}, tintLight = {1.02f, 1, .96f};
+    final float[] tintDark = new float[3], tintLight = new float[3];
     /** 1 when it is the light of the morning after that falls on the land. */
     float dawn;
     float haze, mist = 1;
 
     /** Sun, sky and ground as the land gets them, lamps, then the sky overhead, towards the sun, away from it, round the sun, and the sun itself. */
-    private static final float[][] EVENING = {{3.3f, 1.85f, .9f}, {.15f, .23f, .56f}, {.1f, .075f, .13f}, {3f, 1.9f, 1.1f}, {.055f, .085f, .25f}, {1.5f, .52f, .17f}, {.3f, .19f, .31f}, {1.7f, .55f, .14f}, {4.6f, 2.05f, .5f}},
-            NIGHT = {{.1f, .15f, .28f}, {.045f, .065f, .14f}, {.02f, .025f, .045f}, {3f, 1.9f, 1.1f}, {.006f, .011f, .035f}, {.02f, .03f, .07f}, {.02f, .03f, .07f}, {0, 0, 0}, {5, 1.4f, .3f}},
-            DAWN = {{3.7f, 2.5f, 1.5f}, {.34f, .44f, .74f}, {.24f, .2f, .15f}, {3f, 1.9f, 1.1f}, {.12f, .27f, .7f}, {1.9f, 1.15f, .62f}, {.46f, .54f, .82f}, {1.9f, 1.05f, .45f}, {11, 7, 3}};
+    private static final float[][] EVENING = {{3.3f, 1.85f, .9f}, {.15f, .23f, .56f}, {.1f, .075f, .13f}, {2.3f, 1.8f, 1.2f}, {.055f, .085f, .25f}, {1.5f, .52f, .17f}, {.3f, .19f, .31f}, {1.7f, .55f, .14f}, {4.6f, 2.05f, .5f}},
+            NIGHT = {{.1f, .15f, .28f}, {.045f, .065f, .14f}, {.02f, .025f, .045f}, {2.3f, 1.8f, 1.2f}, {.006f, .011f, .035f}, {.02f, .03f, .07f}, {.02f, .03f, .07f}, {0, 0, 0}, {5, 1.4f, .3f}},
+            DAWN = {{3.7f, 2.5f, 1.5f}, {.34f, .44f, .74f}, {.24f, .2f, .15f}, {2.3f, 1.8f, 1.2f}, {.12f, .27f, .7f}, {1.9f, 1.15f, .62f}, {.46f, .54f, .82f}, {1.9f, 1.05f, .45f}, {11, 7, 3}};
     /** The same for the plain look, whose numbers are colours and not light. */
     private static final float[][] EVENING_PLAIN = {{.66f, .52f, .34f}, {.68f, .66f, .8f}, {.46f, .42f, .5f}, {1.25f, 1.05f, .78f}, {.42f, .5f, .78f}, {1, .68f, .4f}, {.7f, .58f, .68f}, {0, 0, 0}, {1, .95f, .74f}},
             NIGHT_PLAIN = {{.1f, .12f, .2f}, {.24f, .27f, .4f}, {.13f, .13f, .2f}, {1.25f, 1.05f, .78f}, {.03f, .04f, .1f}, {.06f, .07f, .15f}, {.06f, .07f, .15f}, {0, 0, 0}, {1, .7f, .4f}},
             DAWN_PLAIN = {{.6f, .54f, .42f}, {.72f, .74f, .82f}, {.5f, .5f, .52f}, {1.25f, 1.05f, .78f}, {.45f, .64f, 1}, {1, .84f, .66f}, {.72f, .8f, .96f}, {0, 0, 0}, {1, 1, .9f}};
+
+    /** How each kind of country changes the air over it, in the order of the kinds in Terrain: the sky overhead, the sky low down, what shade is lit by, dark and light parts of the finished picture, three numbers each; then haze and mist. */
+    private static final float[][] PLACES = {
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, .93f, .97f, 1.1f, 1.02f, 1, .96f, 1, 1},
+            {1.02f, .95f, 1.08f, 1.05f, .95f, .95f, .95f, .95f, 1.12f, .92f, .97f, 1.09f, 1.03f, 1, .95f, 1.1f, 1.15f},
+            {.8f, 1.08f, .92f, .78f, .95f, .78f, .8f, 1.12f, .9f, .9f, 1.02f, 1.02f, .98f, 1.02f, .92f, 1.7f, 1.25f},
+            {.9f, 1.08f, 1.16f, .86f, .9f, 1.2f, .95f, 1.05f, .92f, .91f, .99f, 1.08f, 1, 1, 1.02f, .75f, .8f},
+            {1.02f, 1, .98f, 1.12f, 1.02f, .8f, 1, 1, 1, .94f, .97f, 1.08f, 1.04f, 1, .92f, 1.25f, 1.1f},
+            {.97f, 1.02f, 1.02f, .97f, 1.02f, 1, .97f, 1.03f, .98f, .94f, .99f, 1.06f, 1.01f, 1.01f, .96f, .95f, 1}};
+    private final float[] here = new float[17], want = new float[17];
+    private boolean arrived;
+    private double lastX, lastZ;
+
+    /** Whose air we are in: the country round us, changing over a few seconds as we go. */
+    boolean where(com.hoard.engine.land.Surface land, Stage s, float dt) {
+        java.util.Arrays.fill(want, 0);
+        for (int i = 0; i < 25; i++) {
+            float[] p = PLACES[Math.max(0, Math.min(5, land.kind((int) s.x + (i % 5 - 2) * 14, (int) s.z + (i / 5 - 2) * 14)))];
+            for (int k = 0; k < 17; k++) want[k] += p[k] / 25;
+        }
+        boolean far = Math.abs(s.x - lastX) + Math.abs(s.z - lastZ) > 40;
+        float step = arrived && !far ? 1 - (float) Math.exp(-dt * .7) : 1;
+        for (int k = 0; k < 17; k++) here[k] += (want[k] - here[k]) * step;
+        arrived = true;
+        lastX = s.x;
+        lastZ = s.z;
+        return step == 1;
+    }
+
+    /** How far the eye has opened: less light, wider. It takes a second or two over it. */
+    float open = 1;
+    private float outside = 1;
+    private final float[] veil = new float[3];
+
+    void adapt(float sky, float glow, float dt, boolean arrived) {
+        float want = 1 + .95f * (float) Math.pow(1 - Math.min(1, sky + glow * .8f), 1.4);
+        // Under a roof there is no such air.
+        float out = ease(sky * 3.5f);
+        outside += (out - outside) * (arrived ? 1 : 1 - (float) Math.exp(-dt * 1.4));
+        open += (want - open) * (arrived ? 1 : 1 - (float) Math.exp(-dt * 1.4));
+    }
 
     private static float ease(float t) {
         t = Math.max(0, Math.min(1, t));
@@ -48,9 +89,18 @@ final class Air {
         seen[0] = (float) (sun[0] / flat * Math.cos(up));
         seen[1] = (float) Math.sin(up);
         seen[2] = (float) (sun[2] / flat * Math.cos(up));
-        haze = rich ? .0008f : .0009f;
+        for (int c = 0; c < 3; c++) {
+            zenith[c] *= here[c];
+            west[c] *= here[3 + c];
+            east[c] *= here[3 + c];
+            sunGlow[c] *= here[3 + c];
+            skyColour[c] *= here[6 + c];
+            tintDark[c] = here[9 + c];
+            tintLight[c] = here[12 + c];
+        }
+        haze = (rich ? .0008f : .0009f) * here[15];
         thin = 1 / 160f;
-        mist = 1 - .35f * ease(night) * (1 - morning);
+        mist = (1 - .35f * ease(night) * (1 - morning)) * here[16];
     }
 
     private float thin = 1 / 160f;
@@ -71,7 +121,8 @@ final class Air {
     }
 
     Shader give(Shader s, double eyeHeight, float far) {
+        for (int c = 0; c < 3; c++) veil[c] = skyColour[c] * .06f * outside * here[15];
         return s.set("uSun", sun).set("uSunSeen", seen).set("uSunColour", sunColour).set("uSkyColour", skyColour).set("uGroundColour", groundColour).set("uGlowColour", glowColour)
-                .set("uZenith", zenith).set("uWest", west).set("uEast", east).set("uSunGlow", sunGlow).set("uDisc", disc).set("uDawn", dawn).set("uHaze", haze, thin, (float) eyeHeight, far);
+                .set("uZenith", zenith).set("uWest", west).set("uEast", east).set("uSunGlow", sunGlow).set("uDisc", disc).set("uDawn", dawn).set("uVeil", veil).set("uHaze", haze, thin, (float) eyeHeight, far);
     }
 }

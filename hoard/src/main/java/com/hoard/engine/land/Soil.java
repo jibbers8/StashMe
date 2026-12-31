@@ -44,7 +44,7 @@ final class Soil {
             v.set(x, top, z, cap);
             Vox under = cap == Vox.SEDGE || cap == Vox.MUD ? Vox.MUD : cap == Vox.HEATH || cap == Vox.PEAT ? Vox.PEAT : cap == Vox.SAND || cap == Vox.SHINGLE || cap == Vox.GRAVEL ? cap : cap == Vox.SNOWROCK ? Vox.GRANITE : cap == Vox.DOWN ? Vox.CHALK : null;
             if (under != null) for (int y = top - soil + 1; y < top; y++) v.set(x, y, z, under);
-        } else if (kind == Terrain.COLD && top > 126 && steep < 2.6) v.set(x, top, z, Vox.SNOWROCK);
+        } else if (kind == Terrain.COLD && top > 126 && steep < 2.6 && (ledge(x, z, top) || steep < 1.45)) v.set(x, top, z, Vox.SNOWROCK);
         if (road != 0) road(x, z, i, top, road, kind, wild, patch);
         if (wet > 0) {
             for (int y = top + 1; y <= wet; y++) v.set(x, y, z, Vox.WATER);
@@ -54,6 +54,12 @@ final class Soil {
             for (int k = 0; k < 4; k++) over = Math.max(over, t.wet(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0)));
             if (over > wet) for (int y = over > wet + 1 ? wet : over; y <= over; y++) v.set(x, y, z, frozen ? Vox.ICE : Vox.WATERFALL);
         }
+    }
+
+    /** Room for snow to lie: two blocks deep each way. A single step on a slope is blown bare, which is what lets a mountain be read from far off. */
+    private boolean ledge(int x, int z, int top) {
+        for (int dz = -1; dz <= 1; dz += 2) for (int dx = -1; dx <= 1; dx += 2) if (t.top(x + dx, z) == top && t.top(x, z + dz) == top && t.top(x + dx, z + dz) == top) return true;
+        return false;
     }
 
     private Vox rock(int x, int y, int z, int kind, int top) {

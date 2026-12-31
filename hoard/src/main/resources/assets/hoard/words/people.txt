@@ -484,7 +484,7 @@ Mind the edge. I say that to everybody. It's nearly always too late.
 They ask if there's a refund. The dead. There isn't.
 
 # ghost.knight | Sir Osric Vane | Sir Osric
-@ person quill 0 0 | !freed.dirge
+@ door orrin 3 -2 | !freed.dirge
 ? dead=2
 (cross) That's my *job* you're doing.
 > Sir Osric!
@@ -512,7 +512,7 @@ Listen. This Dirge. She comes when the *bell* rings. Only it's got no tongue in 
 Shield up. No. Well... yes, actually. That's better.
 
 # ghost.queue | Edith | the woman in the blue scarf
-@ person quill 2 3 | !freed.dirge
+@ person quill -3 1 | !freed.dirge
 ? laces=1
 (wave) Are you in the queue, dear? The end's back there. About four hundred yards.
 > Are you Edith? Pip says to tell you...

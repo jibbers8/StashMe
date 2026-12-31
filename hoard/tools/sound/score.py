@@ -500,6 +500,8 @@ class Piece:
             x = y
         else:
             x = fade(x, 0, min(2.5, self.tail * .6))
+            i = int(np.argmax(np.abs(x).max(1) > .004)) - n(.02)  # the moment it is for will not wait for an empty bar
+            x = fade(x[max(0, i):], .01, 0)
         for _ in range(2):
             x = limit(x * db(self.level - lufs(x)), -1.5)
         self.weigh = weigh
