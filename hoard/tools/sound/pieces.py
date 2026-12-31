@@ -3,7 +3,7 @@
 One tune: up a fourth, then down, down, down, and stopped one step short.   A | D . C | A . F | E . .
 It wants the D below and never gets it: not in the vale, not in the inn, not when a dragon dies. No tune in the game comes to rest on D until `dawn`.
 
-    python3 pieces.py [-c] [-s part,part] [name ...]      -c only checks the notes; -s plays only those parts
+    python3 pieces.py [-c] [-s part,part] [name ...]      -c only checks the notes; -s plays only those parts; -e writes the oggs again from $WAVS
 """
 import os, sys
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -219,8 +219,9 @@ def fight():
 
 @piece
 def fight_high():
-    """The same forty bars with everybody in them: choir, brass, plate. Played over `fight` when it is going badly, or very well."""
-    p = Piece('fight.high', 152, 4, 40, loop=True, tail=3, level=-18.5, room_=dict(sec=2.4, bright=4500, dark=240, early=.024, seed=12))
+    """The same forty bars with everybody in them: choir, brass, plate. Runs beside `fight`, unheard, and takes over from it when it is going badly, or very well."""
+    p = Piece('fight.high', 152, 4, 40, loop=True, tail=3, level=-17.5, room_=dict(sec=2., bright=4500, dark=240, early=.022, seed=12))
+    p.parts = [w[:2] + (w[2] - (6 if w[0] in ('trem', 'horn') else 1),) + w[3:] for w in fight().parts]
     cs = chords(FIGHT)
     p.part('aah', pads(cs, 4, (57, 62, 65, 69)), -1, 0, .7, 84, [(0, .8), (8, 1), (16, .8), (24, 1), (32, 1.15), (40, .85)], wide=.8)
     st = []
@@ -470,21 +471,34 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
+Q = 1.3
+
+
+def again(name, wavs):
+    """Only written out again, from the wav."""
+    from make import OUT, slim
+    x, _ = soundfile.read(os.path.join(wavs, 'music.' + name + '.wav'))
+    slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
+    return '%-16s %.1f s %d kB' % (name, len(x) / SR, os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024)
+
+
 def make(name, solo=None, wavs=None):
     p = PIECES[name]()
     x = p.mixdown(solo)
-    from make import OUT, ogg
+    from make import OUT, slim
     if wavs:
         soundfile.write(os.path.join(wavs, 'music.' + name + '.wav'), x, SR)
     if not solo:
-        ogg(x, os.path.join(OUT, 'music', name + '.ogg'), 2)
+        slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
     return '%-16s %.1f s  %.1f LUFS  peak %.1f  %s kB   ' % (name, len(x) / SR, lufs(x), 20 * np.log10(np.abs(x).max()), os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024 if not solo else '-') + '  '.join('%s %s' % (k, ','.join('%.0f' % v for v in w)) for k, w in p.weigh.items())
 
 
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     a = sys.argv[1:]
-    only = '-c' in a
+    only, twice = '-c' in a, '-e' in a
+    if twice:
+        a.remove('-e')
     if only:
         a.remove('-c')
     solo = None
@@ -495,6 +509,9 @@ if __name__ == '__main__':
     if only:
         for k in names:
             check(PIECES[k]())
+    elif twice:
+        for k in names:
+            print(again(k, wavs), flush=True)
     else:
         with ProcessPoolExecutor(int(os.environ.get('J', 2))) as pool:
             for l in pool.map(make, names, [solo] * len(names), [wavs] * len(names)):

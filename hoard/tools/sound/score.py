@@ -247,10 +247,10 @@ def struck(name, take):
 #   program, how late it speaks (s), how it holds a note: (at the start, at its fullest, where that is, at the end), dullness Hz, soften around 2.5 kHz
 SOUND = dict(
     viol=(42, .05, (.6, 1, .45, .62), 6500, -3), viola=(41, .05, (.6, 1, .45, .6), 7000, -3), fiddle=(110, .025, (.8, 1, .25, .6), 7500, -4), violin=(40, .045, (.6, 1, .45, .6), 7500, -4), bassviol=(43, .06, (.65, 1, .4, .6), 4000, 0),
-    strings=(48, .07, (.55, 1, .5, .6), 7000, -2), slow=(49, .12, (.5, 1, .5, .55), 5500, -2), trem=(44, .03, (.6, 1, .6, .6), 7000, 0), pizz=(45, .0, None, 7000, 0), whistle=(78, .03, (.7, 1, .4, .6), 7000, -3), recorder=(74, .03, (.7, 1, .4, .6), 6500, -2),
+    strings=(48, .07, (.55, 1, .5, .6), 9500, -2), slow=(49, .12, (.5, 1, .5, .55), 5500, -2), trem=(44, .03, (.6, 1, .6, .6), 7000, 0), pizz=(45, .0, None, 7000, 0), whistle=(78, .03, (.7, 1, .4, .6), 7000, -3), recorder=(74, .03, (.7, 1, .4, .6), 6500, -2),
     flute=(73, .04, (.6, 1, .45, .6), 7000, -2), reed=(69, .04, (.6, 1, .45, .6), 6500, -3), oboe=(68, .03, (.65, 1, .4, .6), 6500, -3), clarinet=(71, .04, (.6, 1, .45, .6), 6000, -2), bassoon=(70, .03, (.7, 1, .4, .6), 5000, 0),
-    horn=(60, .05, (.6, 1, .4, .6), 4500, -1), trombone=(57, .03, (.7, 1, .4, .65), 5000, -1), trumpet=(56, .03, (.7, 1, .4, .65), 6500, -2), brass=(61, .03, (.7, 1, .3, .7), 6000, -2), tuba=(58, .03, (.75, 1, .4, .65), 3000, 0),
-    aah=(52, .09, (.5, 1, .5, .55), 6000, -2), ooh=(53, .06, (.55, 1, .5, .55), 5000, -1), organ=(19, .01, (.95, 1, .5, .95), 6000, -2), box=(20, .02, (.8, 1, .4, .8), 4500, -2), squeeze=(21, .02, (.65, 1, .4, .65), 5500, -4),
+    horn=(60, .05, (.6, 1, .4, .6), 7000, -1), trombone=(57, .03, (.7, 1, .4, .65), 7500, -1), trumpet=(56, .03, (.7, 1, .4, .65), 9500, -2), brass=(61, .03, (.7, 1, .3, .7), 6000, -2), tuba=(58, .03, (.75, 1, .4, .65), 3000, 0),
+    aah=(52, .09, (.5, 1, .5, .55), 8500, -2), ooh=(53, .06, (.55, 1, .5, .55), 5000, -1), organ=(19, .01, (.95, 1, .5, .95), 6000, -2), box=(20, .02, (.8, 1, .4, .8), 4500, -2), squeeze=(21, .02, (.65, 1, .4, .65), 5500, -4),
     timpani=(47, .0, None, 5000, 0), glock=(9, 0., None, 9000, 0), celesta=(8, 0., None, 8000, 0))
 
 
@@ -453,7 +453,7 @@ class Piece:
             # A player's gain is said against the others and not against how loud somebody once recorded a trombone:
             # everybody is first brought to one loudness, and how hard they were asked to play is given back to them.
             l = lufs(y)
-            g += 24 * np.log10(q[5] / 80) - 24 - l
+            g += 14 * np.log10(q[5] / 80) + (4 if q[0] == "trem" else 0) - 24 - l
             weigh.setdefault(q[0], []).append(round(l + g, 1))
             y = y * db(g)
             dry += y * (1 - .55 * far)
@@ -463,7 +463,7 @@ class Piece:
         x = dry + w * .85
         # Everybody through the same old machine: a little round at the top, a little less in the mud.
         x = bell(x, 320, -1.5, .8)
-        x = shelf(x, 9000, -1.5)
+        x = shelf(x, 3000, 3.5)
         x = high(x, 32, 2)
         x = x / (np.percentile(np.abs(x), 99.9) + 1e-9) * .7
         x = np.tanh(x * 1.1) / 1.1
