@@ -177,7 +177,7 @@ public final class Pup implements Eyes.Prop {
             x = p.posX;
             z = p.posZ;
         }
-        y = here ? p.posY + 14 : Ways.floor(mc.theWorld, x, p.posY + 1.2, z, 5);
+        y = here ? p.posY + 14 : Ways.under(mc.theWorld, x, p.posY + 1.2, z, 5);
         vx = vy = vz = 0;
         yaw = p.rotationYaw;
         way = here ? Way.AIR : Way.GROUND;
@@ -609,7 +609,7 @@ public final class Pup implements Eyes.Prop {
             toZ = p.posZ + Math.cos(a) * d;
             if (open(toX, toZ, p.posY, 1.5)) break;
         }
-        toY = Ways.floor(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
+        toY = Ways.under(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
         landing = true;
         flown = 0;
         vx = vz = 0;
@@ -892,7 +892,7 @@ public final class Pup implements Eyes.Prop {
         z += vz * dt;
         y += vy * dt;
         if (q > .4) face(to(x + vx, z + vz), TURNS[age] * .7);
-        double f = Ways.floor(w, x, y + 1, z, 3);
+        double f = Ways.under(w, x, y + 1, z, 3);
         if (landing && l < .8 + age * .4 && y - f < .25 || y < f && landing) {
             y = f;
             way = Way.GROUND;
@@ -919,7 +919,7 @@ public final class Pup implements Eyes.Prop {
             if (!open(px, pz, p.posY, 4)) continue;
             toX = px;
             toZ = pz;
-            toY = Ways.floor(mc.theWorld, px, p.posY + 1.2, pz, 6);
+            toY = Ways.under(mc.theWorld, px, p.posY + 1.2, pz, 6);
             return true;
         }
         return false;

@@ -151,6 +151,7 @@ public final class Combat {
         b.melee = b.heavy = b.critical = b.reckoning = true;
         b.by = "reckoning";
         Blow.Outcome o = strike(to, b);
+        to.finished();
         f.heal(20);
         f.fill(25);
         if (f.kit.knows(Skill.FORAGER) && ++f.foraged % 3 == 0 && f.kit.flasks < f.kit.flasksMost) {
@@ -159,6 +160,7 @@ public final class Combat {
         }
         if (f.kit.knows(Skill.RECKONER)) around(f, to.posX, to.posY + 1, to.posZ, 9, "reckoner", 0, 40, 3, to);
         if (o == Blow.Outcome.KILLED) f.magpie = true;
+        else to.outlived();
         Deeds.tell(f.p, Deeds.RECKONED, to.getName());
         f.vigour();
     }

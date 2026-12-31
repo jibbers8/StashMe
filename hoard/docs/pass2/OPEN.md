@@ -47,3 +47,6 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 7. "Semi-linear but semi-open world rpg": to be settled with them by a few questions.
 8. The first fire spell "visually super underwhelming". Cinder Lance rebuilt (241ba61). Hold all other spells against it.
 9. "Low hp wolves going all golden, what is this": the cue was not understood. No normal foe has a finisher now (Foe.grand()); finishers only for strong foes, mini-bosses and bosses, and "super high quality" (FLESH at it).
+10. "Fighting the dragon/walking around it is very glitchy." WYRM at it (measuring first).
+11. "with the finishing blows you seem to be able to stack them to permastun an enemy": nobody may be broken again until it has had its turn, bosses included.
+12. "Idk how I feel about the quirkyness of the weapon designs so far": asked them whether it is the look, the names or the way they play. No new quirky weapon until they answer.

@@ -61,6 +61,8 @@ final class Cast {
                     Feel.flash(1, .95f, .8f, .5f, .5f);
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
+                } else if (what.equals("ending")) {
+                    s.end(t.getDouble("px"), t.getDouble("pz"));
                 } else if (what.equals("broke")) {
                     s.broke();
                     Noises.at("break", s.x, s.y + 1, s.z, 1, 1);
@@ -84,6 +86,10 @@ final class Cast {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
         for (Seen s : SEEN.values()) s.push(mc.thePlayer);
+    }
+
+    static Seen seen(EntityFoe e) {
+        return SEEN.get(e.getEntityId());
     }
 
     private static void fell(Seen s, NBTTagCompound t) {
