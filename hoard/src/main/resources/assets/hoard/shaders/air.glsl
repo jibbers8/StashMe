@@ -25,6 +25,9 @@ float haze(vec3 at) {
 // What has been done to the air of one place for a while: see Stage.Mood. Places are from the eye.
 uniform vec4 uShaft, uShaftWay; // where a shaft of light comes down and its radius; the way up it, how bright
 uniform vec3 uShaftLight, uPale; // its colour; that of mist under this sky
+uniform float uBeams; // whether we are in the giants' forge, where three more come in: see Renderer.hall
+uniform vec4 uBeam[3], uBeamWay[3];
+uniform vec3 uBeamLight[3];
 uniform vec4 uBank; // the middle of a bank of mist, its radius
 uniform vec2 uBankHigh; // how high it is, how thick
 uniform float uAirTime;
@@ -40,6 +43,24 @@ float crossing(vec3 o, vec3 v, float from, float to) {
     t0 -= m;
     t1 -= m;
     return t1 <= t0 ? 0.0 : max(0.0, (e * t1 - a * t1 * t1 * t1 / 3.0) - (e * t0 - a * t0 * t0 * t0 / 3.0));
+}
+
+// How much light one sees across a shaft on the way to at.
+float ray(vec3 at, vec4 foot, vec4 way, float top) {
+    vec3 a = way.xyz, o = -foot.xyz, side = cross(a, at);
+    // It ends in what it comes from and fades towards there.
+    float h = dot(o, a), v = dot(at, a), t0 = 0.0, t1 = 1.0;
+    if (abs(v) > 1e-3) {
+        float p = (-3.0 - h) / v, q = (top - h) / v;
+        t0 = max(t0, min(p, q));
+        t1 = min(t1, max(p, q));
+    } else if (h > top || h < -3.0) t1 = 0.0;
+    float in1 = crossing((o - a * h) / foot.w, (at - a * v) / foot.w, t0, t1) * length(at) / foot.w;
+    // Some threads of it are brighter than others, and they wander.
+    float u = dot(o, side) / max(length(side), 1e-3) / foot.w * 5.0 + 9.0;
+    float thread = .66 + .22 * sin(u * 2.3 + uAirTime * .21) + .16 * sin(u * 5.1 - uAirTime * .33 + 1.7);
+    float up = clamp((h + v * .5 * (t0 + t1)) / top, 0.0, 1.0);
+    return in1 * thread * (1.0 - up * up) * way.w;
 }
 
 vec3 mood(vec3 c, vec3 at) {
@@ -59,24 +80,19 @@ vec3 mood(vec3 c, vec3 at) {
         c = mix(c, mix(heaven(normalize(vec3(at.x, 0.0, at.z) + 1e-4)), uPale, .6), lost * .92);
     }
     if (uShaftWay.w > 0.0) {
-        vec3 a = uShaftWay.xyz, o = -uShaft.xyz, side = cross(a, at);
-        // It ends in the cloud it comes from and fades towards there.
-        float h = dot(o, a), v = dot(at, a), top = 150.0, t0 = 0.0, t1 = 1.0;
-        if (abs(v) > 1e-3) {
-            float p = (-3.0 - h) / v, q = (top - h) / v;
-            t0 = max(t0, min(p, q));
-            t1 = min(t1, max(p, q));
-        } else if (h > top || h < -3.0) t1 = 0.0;
-        float in1 = crossing((o - a * h) / uShaft.w, (at - a * v) / uShaft.w, t0, t1) * length(at) / uShaft.w;
-        // Some threads of it are brighter than others, and they wander.
-        float u = dot(o, side) / max(length(side), 1e-3) / uShaft.w * 5.0 + 9.0;
-        float thread = .66 + .22 * sin(u * 2.3 + uAirTime * .21) + .16 * sin(u * 5.1 - uAirTime * .33 + 1.7);
-        float up = clamp((h + v * .5 * (t0 + t1)) / top, 0.0, 1.0), much = in1 * thread * (1.0 - up * up) * uShaftWay.w;
+        float much = ray(at, uShaft, uShaftWay, 150.0);
 #ifdef RICH
         c += uShaftLight * much * .11;
 #else
         c += vec3(1.0, .82, .5) * floor(much * 7.0 + .5) / 7.0 * .26;
 #endif
+    }
+    if (uBeams > 0.0) for (int i = 0; i < 3; i++) {
+        float much = ray(at, uBeam[i], uBeamWay[i], 90.0);
+#ifndef RICH
+        much = floor(much * 11.0 + .5) / 7.0;
+#endif
+        c += uBeamLight[i] * much;
     }
     return c;
 }

@@ -843,8 +843,8 @@ class Mind {
                 // Somebody else's is on its way. Not both at once: it would only get in his way.
                 turnFor--;
                 // Round him meanwhile, and no further off than he can reach from.
-                double in = g > 3 ? 1.4 : 0;
-                me.legs.drift(-orbit * (target.posZ - me.posZ) + in * (target.posX - me.posX), orbit * (target.posX - me.posX) + in * (target.posZ - me.posZ), g > 3 ? me.kind.run * .8 : 1.6);
+                double in = g > 3 ? 3 : 0;
+                me.legs.drift(-orbit * (target.posZ - me.posZ) + in * (target.posX - me.posX), orbit * (target.posX - me.posX) + in * (target.posZ - me.posZ), g > 3 ? me.kind.run * pace() : 1.6);
                 me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
                 return true;
             }
@@ -903,6 +903,15 @@ class Mind {
         if (!Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, x, z, 0, 1, me.kind.wet)) {
             x = target.posX;
             z = target.posZ;
+        }
+        if (shotAt > 0) {
+            // Not down the middle, like something set up on a wall to be shot at.
+            double w = 2.6 * Math.sin((me.ticksExisted + me.getEntityId() * 17) * .28), dx = target.posX - me.posX, dz = target.posZ - me.posZ, l = Math.max(1, Math.sqrt(dx * dx + dz * dz));
+            double nx = me.posX + dx / l * 3 - dz / l * w, nz = me.posZ + dz / l * 3 + dx / l * w;
+            if (Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, nx, nz, 0, 1, me.kind.wet)) {
+                x = nx;
+                z = nz;
+            }
         }
         me.legs.go(x, target.posY, z, me.kind.run * pace(), 1);
         face(true);
@@ -1239,7 +1248,8 @@ class Mind {
             seek(near, most);
             moving = true;
         }
-        if (moving && (g < near || !sees || g > most || spotFor > 40)) {
+        // It does not go on walking to the best place there is while it could be shooting from a good one.
+        if (moving && (g < near * .75 || !sees || g > most + 3 || spotFor > 80)) {
             me.legs.go(spotX, spotY, spotZ, me.kind.run * pace(), .7);
             face(g > 5);
             waited++;
