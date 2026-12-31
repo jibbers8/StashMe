@@ -28,6 +28,7 @@ public final class Foes {
     /** Once, when the mod starts. */
     public static void register() {
         MinecraftForge.EVENT_BUS.register(ONE);
+        Camps.register();
     }
 
     /**
@@ -62,11 +63,23 @@ public final class Foes {
             List<EntityFoe> l = new ArrayList<EntityFoe>();
             for (Entity o : e.world.loadedEntityList) if (o instanceof EntityFoe && !o.isDead) l.add((EntityFoe) o);
             all = l;
+            Camps.tick(e.world);
             Band.tick(e.world);
         } else {
             Shots.tick((WorldServer) e.world);
             Told.send(e.world);
         }
+    }
+
+    /** The world has gone, and everybody in it. */
+    @SubscribeEvent
+    public void gone(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (e.world.isRemote || e.world.provider.getDimensionId() != 0) return;
+        all = Collections.emptyList();
+        Band.clear();
+        Shots.clear();
+        Camps.clear();
+        Told.NEWS.clear();
     }
 
     // ---- telling the client
