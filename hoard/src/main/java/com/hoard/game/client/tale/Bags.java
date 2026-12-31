@@ -122,6 +122,7 @@ public final class Bags {
     }
 
     private static byte[] before;
+    static byte[] trod = new byte[0];
 
     static void pack(int page) {
         fill();
@@ -181,7 +182,14 @@ public final class Bags {
                 seen(before);
                 before = null;
             }
-            if (++ticks % 10 == 0 && Chart.walk(c.seen, mc.thePlayer.posX, mc.thePlayer.posZ, 72)) c.stale();
+            if (++ticks % 10 == 0) {
+                if (Chart.walk(c.seen, mc.thePlayer.posX, mc.thePlayer.posZ, 72)) c.stale();
+                if (mc.thePlayer.onGround) trod = Chart.tread(trod, mc.thePlayer.posX, mc.thePlayer.posZ);
+            }
+            if (c.trod != trod) {
+                c.trod = trod;
+                c.stale();
+            }
         }
         boolean pack = false, map = false;
         while (Controls.PACK.isPressed()) pack = true;
