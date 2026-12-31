@@ -83,7 +83,7 @@ final class Fires {
             if (x < 0 || z < 0 || x >= Land.SIZE || z >= Land.SIZE || Math.abs(x - s.x) + Math.abs(z - s.z) > 130 || land.surface.water((int) x, (int) z) != 0) continue;
             double high = .15 + (.5 + 2.6 * chance(round, i, 5)) * Math.abs(Math.sin(k * (3.2 + 3 * chance(round, i, 6)))) * (1 - .4 * k);
             float shade = .7f + .5f * chance(round, i, 7);
-            s.motes.add(new Stage.Mote("leaf", x, land.surface.ground((int) x, (int) z) + 1 + high, z, .16f + .1f * chance(round, i, 8), 400 * k * (chance(round, i, 9) - .3f) + 50 * i, .85f * shade, .46f * shade, .17f * shade, Math.min(1, Math.min(k * 8, (1 - k) * 5)) * m.gust, 0));
+            s.motes.add(new Stage.Mote("leaf", x, land.surface.ground((int) x, (int) z) + 1 + high, z, .16f + .1f * chance(round, i, 8), 400 * k * (chance(round, i, 9) - .3f) + 50 * i, .85f * shade, .6f * shade, .36f * shade, Math.min(1, Math.min(k * 8, (1 - k) * 5)) * m.gust, 0));
         }
     }
 
