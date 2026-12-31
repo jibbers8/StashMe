@@ -64,7 +64,7 @@ final class Falls {
     /** False if there is nothing in between: whoever has it as well as dead already, and whatever has no body to fall with, comes apart where it stands. */
     static boolean begin(Seen s, NBTTagCompound t, double[] way) {
         boolean two = s.role instanceof Biped;
-        if (!two && !(s.role instanceof Beast) || t.getBoolean("reckoning") || !t.hasKey("by")) return false;
+        if (!two && !(s.role instanceof Beast) || t.getBoolean("reckoning") && (!two || !s.open() || s.foe.kind.made.equals("stone") || s.role instanceof com.hoard.engine.cast.HollowArmour || s.role instanceof com.hoard.engine.cast.ArmourCaptain) || !t.hasKey("by")) return false;
         String by = t.getString("by"), part = t.getString("part").toLowerCase(java.util.Locale.ROOT);
         Blow.Prime prime = Blow.Prime.values()[t.getByte("prime") & 3];
         boolean fire = prime == Blow.Prime.BURNING || by.equals("lance") || by.equals("starfall") || by.equals("fire") || by.equals("erupt") || by.equals("tallow") || by.equals("dragon"), ice = !fire && (prime == Blow.Prime.CHILLED || by.equals("rime") || by.equals("shatter"));
@@ -84,6 +84,7 @@ final class Falls {
         // Nobody who weighs that much goes round for anybody; and what hits the legs lets them down.
         else if (across && !big && !part.contains("leg") && !part.contains("shin") && !part.contains("foot")) how = Motion.SPUN;
         else how = Motion.KNEEL;
+        if (t.getBoolean("reckoning")) how = Motion.KNEEL;
         while (ALL.size() >= MOST) ALL.remove(0).crumble(.15);
         Falls f = new Falls(s, how, way, fire, ice);
         double push = how == Motion.THROWN ? .85 : how == Motion.SPUN || how == Motion.CUT_DOWN ? .3 : how == Motion.KNEEL || how == STIFF ? 0 : .42;

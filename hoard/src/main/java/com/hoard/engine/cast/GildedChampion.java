@@ -62,7 +62,7 @@ public final class GildedChampion extends Gilded {
         greatsword(31, 5, Coat.plate(Coat.ramp(0xC2B8A4)).ink("e", 0xF4E6C0), gold, Coat.leather(WINE));
         Model.Bone blade = model.get("bladeR");
         blade.box(-.8, -.5, -28, 2, 1, 22, Coat.glow(SUN & 0xFFFFFF, 130)).box(-1.2, -.5, -28, 2, 1, 22, Coat.glow(SUN & 0xFFFFFF, 130));
-        model.mark("eyes", headBone, 0, 5, -5).mark("mouth", headBone, 0, 1.5, -5).mark("sun", headBone, 0, 7, 2);
+        model.mark("eyes", headBone, 0, 5, -5).mark("mouth", headBone, 0, 1.5, -5).mark("sun", headBone, 0, 7, 2).mark("weak", chestBone, 0, 8.4, -5.4);
         ready();
         legs(5, 3);
         stance(k, 6);
@@ -75,6 +75,7 @@ public final class GildedChampion extends Gilded {
         thrust(.72, 1.5, 4.4, k, 1.7);
         plunge(1, 2.1, 3, k, 4.5, 2.2, 42);
         roar(k);
+        ended(k);
         // Twice round, with the ground passing under him.
         act(new Act("spin", .8, 1.5, 2.3, 3.4, 360).going(.75, 1.45, 2.4)).big(k)
                 .key(.3, "chest 2 -40 0 | hip 0 -18 0 | hip+ .8 -2 2 | head 0 36 0 | handR@ 7 6 0 -40 6 70")

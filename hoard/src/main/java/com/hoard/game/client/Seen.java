@@ -177,6 +177,11 @@ final class Seen implements EntityFoe.Glimpse {
 
     void broke() {
         flash = WHITE;
+        if (!open()) return;
+        // The knees of something that size.
+        Dust.puff(x, y, z, 1.6 + foe.width * .5, Dust.ground(x, y, z));
+        Noises.at("foe.glint", x, y + 1.6, z, 1.2f, .55f);
+        Noises.at(foe.kind.voice + ".hurt", x, y + 2, z, 1.2f, .7f);
     }
 
     private double spotX, spotY, spotZ;
@@ -224,6 +229,8 @@ final class Seen implements EntityFoe.Glimpse {
             z = s.z + ez / e * room;
         }
         yaw = a.yaw + MathHelper.wrapAngleTo180_float(b.yaw - a.yaw) * k;
+        // It turns to whoever is ending it, by the same watch as everything else in that.
+        if (end >= 0) yaw += MathHelper.wrapAngleTo180_float(endYaw - yaw) * com.hoard.engine.cast.Ease.soft(end / .3f) * (1 - com.hoard.engine.cast.Ease.soft((end - 2.6f) / .6f));
         boolean leapt = placed && (Math.abs(x - lastX) > 4 || Math.abs(ty - lastY) > 6 || Math.abs(z - lastZ) > 4);
         // Up a step is a stride, not a jump.
         if (!placed || leapt || !a.ground && !b.ground) y = ty;
@@ -283,8 +290,9 @@ final class Seen implements EntityFoe.Glimpse {
         m.swimming = b.wet && !b.ground;
         m.lookYaw = a.lookYaw + (b.lookYaw - a.lookYaw) * k;
         m.lookPitch = a.lookPitch + (b.lookPitch - a.lookPitch) * k;
+        if (end >= 0) ending();
         // What it is doing.
-        if (b.act != m.act || b.act != null && b.actTime < m.actTime - .35f) {
+        else if (b.act != m.act || b.act != null && b.actTime < m.actTime - .35f) {
             if (m.act != null) {
                 m.was = m.act;
                 m.wasTime = m.actTime;
@@ -294,7 +302,7 @@ final class Seen implements EntityFoe.Glimpse {
             m.actTime = 0;
             lead = 0;
         }
-        if (m.act != null && dt > 0) {
+        if (end < 0 && m.act != null && dt > 0) {
             // Caught up with the server over the first part of it, so that the blow falls when it falls.
             float to = b.act == a.act && a.actTime <= b.actTime ? a.actTime + (b.actTime - a.actTime) * k : b.actTime * k;
             lead = Math.min(.085f, lead + dt * .3f);
@@ -324,6 +332,7 @@ final class Seen implements EntityFoe.Glimpse {
         // Thrown open by a parry it reels, but keeps its feet.
         float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
         m.broken += (down - m.broken) * Math.min(1, dt * 18);
+        if (end >= 0) m.broken *= Math.max(0, 1 - end / .2f);
         m.alert += (b.alert - m.alert) * Math.min(1, dt * 7);
         m.guard += ((b.guard ? 1 : 0) - m.guard) * Math.min(1, dt * 13);
         m.aim += (b.aim - m.aim) * Math.min(1, dt * 20);
@@ -370,6 +379,8 @@ final class Seen implements EntityFoe.Glimpse {
         }
         // A dragon that is broken shows it by itself, in its cracks and its eyes.
         else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
+        // Down on its knees, and one place on it that shines: that says it better than gold all over.
+        else if (now.broken > 0 && open()) actor.flash = 0;
         else if (now.broken > 0 && foe.kind.grand()) {
             // It glows out of the seams of it, rather than over all of it.
             colour(1, .68f, .20f, 1);
@@ -386,7 +397,8 @@ final class Seen implements EntityFoe.Glimpse {
             else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
         }
         if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + h * .6, z, 1.1f, .5f, .15f, 4.5f));
-        if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
+        if (now.broken > 0 && open()) mark(dt);
+        else if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
             double a = motion.time * 4 + Dust.R.nextDouble();
             Dust.mote("star", x + Math.cos(a) * w, y + h + .15, z + Math.sin(a) * w, 0, .2, 0, foe.kind.grand() ? .2 : .13, -.1, foe.kind.grand() ? 0xFFD36A : 0xE8E4DC, foe.kind.grand() ? 1 : .7, foe.kind.grand() ? 1.4 : .5, 0, 0, .4);
         }
@@ -413,6 +425,58 @@ final class Seen implements EntityFoe.Glimpse {
         actor.flashGreen = g;
         actor.flashBlue = b;
         actor.flash = much;
+    }
+
+    /** Seconds into the end of it, or -1. Whoever ends it reads this watch too, so that the two of them can never come apart. */
+    float end = -1;
+    /** Seconds the watch stands still, for the weight of the blow. */
+    float endHeld;
+    private float endYaw, shine;
+    private int weak = -1;
+
+    /** Whether it has an ending of its own, and a place where that goes in. */
+    boolean open() {
+        if (weak < 0) weak = pose.mark("weak") == null ? 0 : 1;
+        return weak > 0;
+    }
+
+    /** Somebody who stands there has taken hold of it. */
+    void end(double px, double pz) {
+        if (end >= 0 || !open()) return;
+        end = endHeld = 0;
+        endYaw = (float) Math.toDegrees(Math.atan2(-(px - x), pz - z));
+    }
+
+    private void ending() {
+        Motion m = motion;
+        com.hoard.engine.cast.Act a = com.hoard.engine.cast.Roles.act(foe.kind.id, "end");
+        if (m.act != a) {
+            if (m.act != null) {
+                m.was = m.act;
+                m.wasTime = m.actTime;
+                m.wasLeft = 1;
+            }
+            m.act = a;
+        }
+        if (endHeld > 0) endHeld -= Feel.real;
+        else end += Math.min(.05f, Feel.real);
+        m.actTime = Math.min(end, a.end);
+        if (end >= a.end) end = -1;
+    }
+
+    /** One clear light at the weak place, and a ring that closes on it. */
+    private void mark(float dt) {
+        float[] at = pose.mark("weak");
+        if (at == null || end >= 0) return;
+        double[] p = world(at);
+        double r = Math.toRadians(yaw), px = p[0] - Math.sin(r) * .16, pz = p[2] + Math.cos(r) * .16;
+        shine += dt;
+        double beat = .5 + .5 * Math.sin(shine * 7);
+        Dust.mote("star", px, p[1], pz, 0, 0, 0, .34 + .16 * beat, 0, 0xFFE9B0, 1, 2.2, 0, 0, Math.max(.02, dt * 1.6));
+        if (shine > .9f) {
+            shine = 0;
+            Dust.mote("ring", px, p[1], pz, 0, 0, 0, 1.3, -2.4, 0xFFC860, .9, 1.6, 0, 0, .5);
+        }
     }
 
     /** Where one of its bones is now, in the world, and which way it points: x y z of each. Null if there is none called that. */

@@ -50,7 +50,7 @@ public final class Fights {
                 f.finishing = e;
                 f.finishingUntil = f.now + 120;
                 f.safeUntil = f.now + Math.round(t.getFloat("for") * 20) + 6;
-                e.hold(t.getFloat("for") + .15f);
+                e.taken(p, t.getFloat("for") + .15f);
             }
         });
         Wire.onServer("spell", (p, t) -> {

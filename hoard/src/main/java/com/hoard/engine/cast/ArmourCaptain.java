@@ -55,7 +55,7 @@ public final class ArmourCaptain extends Plated {
         for (int i = -1; i <= 1; i += 2) headBone.box(i * 5.6 - .5, 3, -2, 1, 6, 5, trim.shade(-1));
         model.get("armL").box(-3.4, 4.2, -3.6, 4, 1, 7, 0, 0, 10, rime).box(-1, 4.6, -1, 2, 1, 3, 0, 0, 10, rime);
         halberd(plate, trim, rime);
-        model.mark("eyes", headBone, 0, 5, -6).mark("mouth", headBone, 0, 2, -6).mark("heart", chestBone, 0, 7, -7);
+        model.mark("eyes", headBone, 0, 5, -6).mark("mouth", headBone, 0, 2, -6).mark("heart", chestBone, 0, 7, -7).mark("weak", chestBone, 0, 7, -7);
         ready();
         legs(6, 3);
         stance(1.32, 11);
@@ -69,6 +69,13 @@ public final class ArmourCaptain extends Plated {
         thrust(.8, 1.65, 4.8, 1.32, 1.5);
         plunge(1.05, 2.2, 3, 1.32, 4, 2, 32);
         roar(1.32);
+        ended(1.32);
+    }
+
+    @Override
+    protected void live(com.hoard.engine.model.Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        opened(p, m, 1.3);
     }
 
     private static Paint bars(int cold) {

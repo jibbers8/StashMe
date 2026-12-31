@@ -282,6 +282,7 @@ public final class Fight {
         Fx.set(s);
         if (dying >= 0) fall(s);
         Feel.view(s);
+        Reckon.view(s);
     }
 
     /** How often the button went down and up by Minecraft's own count, and how often we noticed. */

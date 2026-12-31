@@ -3,6 +3,7 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /** Somebody in full plate with something long in both hands, and how they use it. */
 abstract class Plated extends Human {
@@ -108,5 +109,14 @@ abstract class Plated extends Human {
         s.cut(-.5, -deep / 2.0, -4 - blade, 1, steel.ink("e", steel.tones[5]), rows);
         s.box(-1, -1, -9, 2, 2, 5, steel);
         model.mark("tip", s, 0, 0, -3 - blade).mark("root", s, 0, 0, -6);
+    }
+
+    /** While we are in it, it comes undone at the neck: the helm goes up on the light that was all there ever was inside, and claps shut on the blow. */
+    protected final void opened(Pose p, Motion m, double k) {
+        float t = ending(m);
+        if (t < 0) return;
+        float up = Ease.over(t, .5f, 1.25f) * (1 - Ease.over(t, 1.36f, 1.46f)) + .35f * Ease.over(t, 1.46f, 1.6f) * (1 - Ease.over(t, 2.3f, 2.7f));
+        move(p, head, wave(t * 5) * .4 * up * k, 7 * up * k, 1.5 * up * k);
+        turn(p, head, 10 * up, wave(t * 1.3) * 26 * up, wave(t * 1.9) * 9 * up);
     }
 }

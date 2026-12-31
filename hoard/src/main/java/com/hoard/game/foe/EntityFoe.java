@@ -314,6 +314,24 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         } else held = Math.max(held, Math.round(seconds * 20));
     }
 
+    /** Somebody has taken hold of it to end it: it turns to him and is his, for everybody who is looking. */
+    public void taken(EntityPlayer by, float seconds) {
+        hold(seconds);
+        if (kind.way == Foe.Way.DRAGON) return;
+        rotationYaw = rotationYawHead = renderYawOffset = (float) Math.toDegrees(Math.atan2(-(by.posX - posX), by.posZ - posZ));
+        NBTTagCompound t = new NBTTagCompound();
+        t.setDouble("px", by.posX);
+        t.setDouble("pz", by.posZ);
+        Foes.tell(this, "ending", t);
+    }
+
+    /** It has had that, and is still there: on its feet, and angry. */
+    public void outlived() {
+        if (kind.way == Foe.Way.DRAGON || isDead) return;
+        if (broken > 1) broken = 1;
+        held = 26;
+    }
+
     public boolean held() {
         return held > 0;
     }
