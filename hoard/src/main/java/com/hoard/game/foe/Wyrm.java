@@ -58,6 +58,8 @@ abstract class Wyrm extends Mind {
     int idle;
     /** To its right, blocks a second. */
     double across;
+    /** How fast it really goes sideways: it leans into it and out of it again. */
+    private double aside;
     /** Seconds until it gives up on somebody who only stands outside and shoots. */
     private int outside;
 
@@ -170,7 +172,7 @@ abstract class Wyrm extends Mind {
         me.mood = Motion.SLEEP;
         crowded = springs = 0;
         buffets = false;
-        across = 0;
+        across = aside = 0;
         Shots.clear();
     }
 
@@ -694,10 +696,15 @@ abstract class Wyrm extends Mind {
     void go() {
         going += MathHelper.clamp_double(wants - going, -1.4, .9);
         blocked = false;
-        if (Math.abs(across) > .05) {
-            double a = Math.toRadians(me.rotationYaw), nx = me.posX - Math.cos(a) * across / 20, nz = me.posZ - Math.sin(a) * across / 20, s = Math.signum(across) * 2.4;
+        aside += MathHelper.clamp_double(across - aside, -.35, .35);
+        if (Math.abs(aside) > .05) {
+            double a = Math.toRadians(me.rotationYaw), nx = me.posX - Math.cos(a) * aside / 20, nz = me.posZ - Math.sin(a) * aside / 20, s = Math.signum(aside) * 2.4;
             if (floor.wide(nx - Math.cos(a) * s, nz - Math.sin(a) * s) && floor.open(nx, nz)) me.setPosition(nx, me.posY, nz);
-            else circling = -circling;
+            else {
+                // Only if it still wants that way: what is left of the last step must not turn it round a second time.
+                if (across * aside > 0) circling = -circling;
+                aside = 0;
+            }
         }
         if (Math.abs(going) > .05) {
             double a = Math.toRadians(me.rotationYaw), dx = -Math.sin(a) * going / 20, dz = Math.cos(a) * going / 20, ahead = Math.signum(going) * (Math.abs(going) > 7 ? 3.6 : 2.4);
