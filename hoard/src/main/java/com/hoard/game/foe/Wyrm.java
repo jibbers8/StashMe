@@ -272,7 +272,7 @@ abstract class Wyrm extends Mind {
         me.dying = 0;
         EntityPlayerMP who = winner();
         // From here on it is beaten, whether or not anybody stays to watch.
-        if (who != null) page(who).setBoolean(Beaten.beaten(me.kind.id), true);
+        for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) page((EntityPlayerMP) p).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
         going = wants = 0;
         Shots.clear();
@@ -305,11 +305,15 @@ abstract class Wyrm extends Mind {
         EntityPlayerMP who = winner();
         if (who == null) return;
         gone = true;
-        page(who).setBoolean(Beaten.dead(me.kind.id), true);
-        Foes.reward(who, me);
-        Deeds.tell(who, Deeds.KILLED, me.kind.id);
-        Lairs.tell(who, me.kind.id);
-        Deeds.tell(who, Deeds.FREED, me.kind.id);
+        // Whoever was there has won, and it is dead for everybody else as well.
+        for (EntityPlayer o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP) {
+            EntityPlayerMP p = (EntityPlayerMP) o;
+            page(p).setBoolean(Beaten.dead(me.kind.id), true);
+            Foes.reward(p, me);
+            Deeds.tell(p, Deeds.KILLED, me.kind.id);
+            Lairs.tell(p, me.kind.id);
+            Deeds.tell(p, Deeds.FREED, me.kind.id);
+        }
     }
 
     // ---- every tick

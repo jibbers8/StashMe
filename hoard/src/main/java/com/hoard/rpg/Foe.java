@@ -317,7 +317,7 @@ public final class Foe {
         f = add("gilded champion", "The Gilded Champion", Way.DUEL, 1800, 320, 4).body(1, 2.4, "gilded", "armour").pace(1.7, 5.6, 340, 4).worth(140, 160).boss(4, 60);
         f.does("cut", 28, 32, 6).at(0, 2.8).often(3, 0).lunge(1.4).track(220).steady(90).then("backcut", .75);
         f.does("backcut", 26, 30, 6).at(0, 2.8).often(0, 0).lunge(1.2).track(180).steady(90).then("spin", .5);
-        f.does("thrust", 33, 36, 8).at(2.4, 7).often(2, 3).lunge(5).track(160).steady(90);
+        f.does("thrust", 33, 36, 8).at(2.4, 6).often(2, 3).lunge(5).track(160).steady(90);
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
         // ---- the four who keep things. What they do with these is their own affair: see game.foe.Wyrm. A shot called "own" is one they see to themselves.
