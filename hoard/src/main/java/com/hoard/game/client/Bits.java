@@ -38,6 +38,8 @@ final class Bits {
     private final float grain, scale;
     private final String made;
     private float age, left;
+    /** White for a moment: it was the blow itself that broke it. */
+    private boolean fresh = true;
 
     /**
      * @param a    the body as it was last drawn. Its pose is ours from now on
@@ -66,6 +68,22 @@ final class Bits {
         o.roll = a.roll;
         burst(o, way, null, made, lies);
     }
+
+    /** The one that came apart last keeps this colour over its own. */
+    static void last(float red, float green, float blue, float much) {
+        Bits b = ALL.get(ALL.size() - 1);
+        b.actor.flashRed = red;
+        b.actor.flashGreen = green;
+        b.actor.flashBlue = blue;
+        b.stained = much;
+    }
+
+    /** Nobody struck the one that came apart last just then. */
+    static void quiet() {
+        ALL.get(ALL.size() - 1).fresh = false;
+    }
+
+    private float stained;
 
     static void clear() {
         ALL.clear();
@@ -170,7 +188,14 @@ final class Bits {
             for (Piece p : b.pieces) for (int k = 0; k < steps && !p.asleep; k++) b.step(w, p, dt / steps);
             b.show();
             b.actor.gone = b.left > 0 ? 0 : Math.min(1, -b.left / .9f);
-            b.actor.flash = Math.max(0, .75f - b.age * 9);
+            // Burnt or frozen ones keep the colour of it. The others still glow a little from the blow, and one can see what they were.
+            if (b.stained > 0) b.actor.flash = b.stained;
+            else {
+                b.actor.flashRed = .72f;
+                b.actor.flashGreen = .64f;
+                b.actor.flashBlue = .52f;
+                b.actor.flash = b.fresh ? Math.max(0, .26f - b.age * 5) : 0;
+            }
             s.actors.add(b.actor);
         }
     }

@@ -52,7 +52,7 @@ final class Band {
     static Band of(EntityFoe f) {
         if (f.band != null) return f.band;
         for (EntityFoe o : Foes.all())
-            if (o != f && o.band != null && o.getDistanceSqToEntity(f) < 24 * 24 && o.kind.voice.equals(f.kind.voice)) {
+            if (o != f && o.band != null && o.getDistanceSqToEntity(f) < 24 * 24 && o.kind.voice.equals(f.kind.voice) && java.util.Objects.equals(o.side, f.side)) {
                 o.band.join(f);
                 return f.band;
             }

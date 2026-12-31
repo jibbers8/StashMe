@@ -48,6 +48,16 @@ public final class Noises {
         play(new One(name, volume, pitch, (float) x, (float) y, (float) z, false, weight(name) - far / (16 * Math.max(1, volume))));
     }
 
+    /** Something a long way off: heard from the side it is on, and fainter evenly over `reach` blocks, where the game itself would let go after sixteen. */
+    public static void far(String name, double x, double y, double z, float volume, double reach) {
+        Entity e = Minecraft.getMinecraft().getRenderViewEntity();
+        if (e == null) return;
+        double dx = x - e.posX, dy = y - e.posY - e.getEyeHeight(), dz = z - e.posZ, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (far >= reach) return;
+        double k = 40 / Math.max(.5, far);
+        play(new One(name, (float) (volume * (1 - far / reach)), .97f + (float) Math.random() * .06f, (float) (e.posX + dx * k), (float) (e.posY + e.getEyeHeight() + dy * k), (float) (e.posZ + dz * k), true, weight(name) + .3));
+    }
+
     public static void at(String name, Entity e, float volume, float pitch) {
         at(name, e.posX, e.posY + e.height * .6, e.posZ, volume, pitch);
     }

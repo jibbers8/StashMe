@@ -72,6 +72,15 @@ public final class Pose {
         return this;
     }
 
+    /** Draws nothing of this bone or of what hangs from it, until it is settled again. */
+    public void hide(int bone) {
+        for (int i = bone; i < at.length; i++) {
+            Model.Bone b = model.bones.get(i);
+            while (b != null && b.index != bone) b = b.parent;
+            if (b != null) java.util.Arrays.fill(at[i], 0);
+        }
+    }
+
     /** Only this bone; what it hangs from must be settled already. */
     public void settle(int bone) {
         Model.Bone b = model.bones.get(bone);

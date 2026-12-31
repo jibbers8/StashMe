@@ -29,8 +29,8 @@ float shade(vec3 at, float baked) {
         vec3 m = (uShadeMoving * vec4(at, 1.0)).xyz;
         if (max(abs(m.x - .5), abs(m.y - .5)) < .49) s = min(s, tap(uMoving, vec3(m.xy, m.z - .00015), .8 / 1024.0));
     }
-    return s;
+    return s * passing(at);
 }
 #else
-float shade(vec3 at, float baked) { return baked; }
+float shade(vec3 at, float baked) { return baked * passing(at); }
 #endif
