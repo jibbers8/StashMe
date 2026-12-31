@@ -19,7 +19,7 @@ public final class Masonry {
         Rustwood wood = new Rustwood(c);
         if (near(800, 430, 20, x0, z0, x1, z1)) wood.caravan();
         if (near(880, 520, 20, x0, z0, x1, z1)) wood.palisade();
-        if (near(780, 690, 20, x0, z0, x1, z1)) wood.mill();
+        if (near(780, 676, 20, x0, z0, x1, z1)) wood.mill();
         if (near(850, 380, 16, x0, z0, x1, z1)) wood.watchtower();
         if (near(855, 562, 14, x0, z0, x1, z1)) wood.hermit();
         if (near(905, 640, 45, x0, z0, x1, z1)) wood.sorrow();

@@ -282,6 +282,11 @@ final class Sallows extends Home {
                 break;
             }
         }
+        // and set afloat, down both sides, so that the middle is left clear for whoever comes
+        for (int i = 0; i < 260; i++) {
+            int u = west + 13 + p.pick(east - west - 26, i, 6, 1), w = (4 + p.pick(13, i, 7, 1)) * (i % 2 == 0 ? 1 : -1);
+            if (p.get(u, WET, w) == Vox.WATER && p.empty(u, WET + 1, w)) p.candles(u, WET + 1, w);
+        }
         for (int i = 0; i < 3; i++) {
             int u = west + 22 + i * 24;
             p.box(u, WET + 29, -10, u, WET + 29, 10, Vox.TIMBER_LIE, Form.BEAM_Z);

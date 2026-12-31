@@ -51,7 +51,7 @@ final class Crossing extends Home {
     /** The belly of an arch: thick at the banks, thin in the middle. */
     private void under(int x, int y, int z) {
         int k = bank(x, y + 1, z), deep = k < 2 ? 5 : k < 3 ? 3 : k < 5 ? 2 : 1;
-        for (int h = 0; h < deep; h++) if (y - h > ground(x, z)) set(x, y - h, z, Mix.RUBBLE);
+        for (int h = 0; h < deep && y - h > ground(x, z) && get(x, y - h, z) != Vox.WATER; h++) set(x, y - h, z, Mix.RUBBLE);
     }
 
     private void edge(int x, int d, int z, int side) {
