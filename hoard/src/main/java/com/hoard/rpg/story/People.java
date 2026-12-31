@@ -58,11 +58,18 @@ public final class People {
         public final List<Stand> stands = new ArrayList<Stand>();
         public final List<Say> says = new ArrayList<Say>();
         public final List<Small> small = new ArrayList<Small>();
+        /** What they are at all evening: stand, stroll, work, sit, sleep, eat, dance or talk; and with whom. */
+        public String does = "stand", with = "";
 
         Person(String id, String name, String called) {
             this.id = id;
             this.name = name;
             this.called = called;
+        }
+
+        /** Somebody who has a life of their own and no time for us. */
+        public boolean busy() {
+            return name.isEmpty();
         }
 
         /** Where they are, or null if they are nowhere. */
@@ -106,6 +113,10 @@ public final class People {
             } else if (c == '@') {
                 String[] a = Texts.parts(rest, 2);
                 p.stands.add(new Stand(Spot.of(a[0]), When.of(a[1])));
+            } else if (c == '*') {
+                int gap = rest.indexOf(' ');
+                p.does = gap < 0 ? rest : rest.substring(0, gap);
+                p.with = gap < 0 ? "" : rest.substring(gap + 1).trim();
             } else if (c == '?') {
                 Say s = new Say();
                 s.when = When.of(rest);

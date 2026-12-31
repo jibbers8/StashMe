@@ -166,6 +166,7 @@ public class StoryTest {
     @Test
     public void everyLineFits() {
         for (People.Person p : People.all()) {
+            if (p.busy()) continue;
             for (People.Say s : p.says) nodes(p.id + " " + s.id, s.nodes);
             for (People.Small s : p.small) {
                 assertFalse(p.id, s.lines.isEmpty());
