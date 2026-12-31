@@ -18,6 +18,8 @@ public final class Model {
     private final Map<String, Bone> byName = new HashMap<String, Bone>();
     final List<Box> boxes = new ArrayList<Box>();
     final List<Sheet> sheets = new ArrayList<Sheet>();
+    /** If there is one, every pixel goes through it once it is painted: for a ghost, or something seen in another light. */
+    public java.util.function.IntUnaryOperator wash;
     /** Filled in by {@link #done()}: the painted picture everything is cut from, and what to draw. */
     public int[] picture;
     public int pictureWidth, pictureHeight;
@@ -257,6 +259,7 @@ public final class Model {
             for (int v = 0; v < f[3]; v++) if (f[4] + f[2] < width) picture[f[4] + f[2] + (f[5] + v) * width] = picture[f[4] + f[2] - 1 + (f[5] + v) * width];
             for (int u = 0; u <= f[2] && f[4] + u < width; u++) if (f[5] + f[3] < height) picture[f[4] + u + (f[5] + f[3]) * width] = picture[f[4] + u + (f[5] + f[3] - 1) * width];
         }
+        if (wash != null) for (int i = 0; i < picture.length; i++) if (picture[i] != 0) picture[i] = wash.applyAsInt(picture[i]);
         rest = new float[bones.size()][];
         return this;
     }
