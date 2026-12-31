@@ -16,50 +16,54 @@ public final class Sheep extends Beast {
         crouch = .5f;
         stalk = 0;
         bound = 4;
+        graze = 66;
         restless = .5f;
-        int[] wool = Coat.ramp(0xD9CFB8, .6), black = Coat.ramp(0x463C40, .9);
-        // Curls: each a light pixel with a dark one under it, in rows that do not line up.
-        Coat fleece = Coat.flat(wool).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> {
-            int a = f == Paint.NORTH || f == Paint.SOUTH || f == Paint.UP || f == Paint.DOWN ? x : z, b = f == Paint.UP || f == Paint.DOWN ? z : y;
-            int row = Math.floorDiv(b, 2), k = Math.floorMod(a + (Math.floorMod(row, 2) == 0 ? 0 : 1) + Coat.pick(row, f, 3, 2), 3);
-            boolean top = Math.floorMod(b, 2) == 1;
-            int t = k == 0 ? top ? 5 : 3 : k == 1 ? top ? 4 : 2 : 3;
-            return wool[Math.max(1, t - (f != Paint.UP && v > h - 3 ? 1 : 0))];
-        });
-        Coat face = Coat.fur(black), leg = Coat.fur(black);
-        Model.Bone hip = model.root("hip", 0, 9, 5);
-        hip.box(-4, -3, -6, 8, 8, 9, fleece).box(-3, 4.6, -5, 6, 1, 7, fleece).box(-3, -2, 3, 6, 6, 1, fleece);
+        int[] wool = Coat.ramp(0xE0D6C0, .55), black = Coat.ramp(0x3A3036, .9), pale = Coat.ramp(0xC9BCAE, .6);
+        // A few curls, set down one by one: a hook of shadow with a light pixel in it. The rest is just wool.
+        Coat plain = Coat.flat(wool).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> wool[f == Paint.UP ? 5 : f == Paint.DOWN ? 1 : v == 0 ? 5 : v == h - 1 ? 2 : v == h - 2 ? 3 : 4]);
+        Coat fleece = plain.on(Paint.EAST, 1, 2, ".22...", ".52...", "....2.", "2..52.", "52....").on(Paint.WEST, 1, 2, "...22.", "...25.", ".2....", ".25..2", "....25")
+                .on(Paint.UP, 1, 1, "33...", "3...3", "...33", ".....", ".33..", ".3...").on(Paint.SOUTH, 1, 1, ".22..", ".52..", "...22", "...52");
+        Coat face = Coat.flat(black), leg = Coat.flat(black);
+        Model.Bone hip = model.root("hip", 0, 10, 5);
+        // Lumps, none of them quite where the next one is.
+        hip.box(-4, -3, -5, 8, 8, 8, fleece).box(-4.6, -1.6, -3.6, 9, 5, 5, plain).box(-3, 3.8, -4, 6, 2, 6, plain).box(-3, -2, 2.4, 6, 6, 1, plain.on(Paint.SOUTH, 1, 1, "22..", "52..", "..22", "..52"));
         // The mark.
-        Paint blue = Coat.flat(Coat.ramp(0x4A78A8));
-        hip.over(3, 0, -3, 1, 3, 3, .15, Coat.flat(Coat.ramp(0x4A78A8)).ink("b", 0x6A98C4).on(Paint.EAST, 0, 0, ".b.", "b..", "_.b").side(Paint.UP, blue));
+        hip.over(3.6, 0, -2, 1, 3, 3, .12, Coat.flat(Coat.ramp(0x3E76B4)).ink("b", 0x5E96CC).on(Paint.EAST, 0, 0, ".b.", "b..", "_.b"));
         Model.Bone chest = hip.bone("chest", 0, 0, -6);
-        chest.box(-4.5, -3, -5, 9, 8, 6, fleece).box(-3, 4.6, -4, 6, 1, 5, fleece);
-        Model.Bone neck = chest.bone("neck", 0, 2, -4).turned(30, 0, 0);
-        neck.box(-2.5, -2.5, -3, 5, 5, 4, fleece);
-        Model.Bone h = neck.bone("head", 0, 0, -2.5).turned(-40, 0, 0);
-        h.box(-2, -2.4, -6, 4, 4, 6, face.ink("ek", 0xE8C860, 0x15110F).on(Paint.NORTH, 0, 1, "....", "....", "1..1").on(Paint.EAST, 2, 1, "ek").on(Paint.WEST, 2, 1, "ke")).over(-2.5, .6, -2.6, 5, 2, 4, .3, fleece);
-        h.bone("jaw", 0, -2, -3).joined().box(-1.5, -.8, -2.8, 3, 1, 3, face.shade(-1));
+        chest.box(-4.5, -3.4, -5, 9, 9, 7, fleece).box(-3.5, 4.6, -4, 7, 2, 5, plain).box(-5.1, -1.4, -3.6, 10, 5, 4, plain).box(-3, -3, -6, 6, 6, 1, plain.on(Paint.NORTH, 1, 2, "22..", "52..", "..22", "..52"));
+        Model.Bone neck = chest.bone("neck", 0, 2, -4).turned(34, 0, 0);
+        neck.box(-2.5, -2.5, -4, 5, 5, 5, plain).over(-2.5, -2.5, -2, 5, 5, 2, .6, plain);
+        Model.Bone h = neck.bone("head", 0, .4, -3.4).turned(-44, 0, 0);
+        // Black face, white nose, and a look.
+        h.box(-2, -2, -3, 4, 4, 4, face.ink("yk", 0xF0C850, 0x120C10).flank(0, 1, "ky..").on(Paint.NORTH, 0, 1, "y..y"));
+        h.box(-1.5, -2, -6, 3, 3, 3, Coat.flat(pale).top(1, face).ink("n", 0x241A1E).on(Paint.NORTH, 0, 0, ".n.", "n.n"));
+        h.over(-2, .6, -2, 4, 2, 3, .5, plain);
+        h.bone("jaw", 0, -1.8, -2.6).joined().box(-1, -1, -3, 2, 1, 3, Coat.flat(pale).shade(-1));
+        Coat horn = Coat.flat(Coat.ramp(0xA8906A, .8)).ink("d", 0x6E5A44).on(Coat.ROUND, 0, 0, "d.d.d.", "d.d.d.");
         for (int i = -1; i <= 1; i += 2) {
-            h.side(i, "ear", 2, .4, -1.6).joined().turned(0, 0, -16).box(0, -.6, -.5, 3, 1, 2, face.shade(1));
+            // Once round, forward past the cheek.
+            Model.Bone c = h.side(i, "horn", 2, 1.6, .2).joined().turned(0, 0, -14);
+            c.box(0, -.4, -1, 2, 2, 3, horn).box(.6, -2.6, 1.6, 2, 3, 2, horn).box(.9, -4, -.6, 2, 2, 3, horn).box(1.2, -3.2, -2.4, 1, 1, 2, horn.shade(1));
+            h.side(i, "ear", 2, .2, -1.6).joined().turned(0, 10, -30).box(0, -.6, -.5, 3, 1, 1, face.shade(1));
             Model.Bone arm = chest.side(i, "arm", 2.4, -2.4, -2.4);
-            arm.box(-1, -3, -1, 2, 4, 2, leg).box(-1.5, -1, -1.5, 3, 2, 3, fleece);
-            Model.Bone fore = arm.bone("fore", 0, -2.8, 0);
-            fore.box(-1, -2.4, -1, 2, 3, 2, leg);
-            fore.bone("paw", 0, -2.4, 0).box(-1, -1.4, -1.4, 2, 2, 2, leg.shade(-1));
+            arm.box(-1, -3.4, -1, 2, 4, 2, leg).box(-1.5, -1.4, -1.5, 3, 2, 3, plain);
+            Model.Bone fore = arm.bone("fore", 0, -3.2, 0);
+            fore.box(-1, -2.8, -1, 2, 3, 2, leg.ink("w", pale[4]).on(Paint.NORTH, 0, 1, ".w"));
+            fore.bone("paw", 0, -3, 0).box(-1, -1.4, -1.4, 2, 2, 2, leg.shade(-1));
             Model.Bone l = hip.side(i, "leg", 2.4, -2.4, .6);
-            l.box(-1, -3, -1, 2, 4, 2, leg).box(-1.5, -1, -1.5, 3, 2, 3, fleece);
-            Model.Bone shin = l.bone("shin", 0, -2.8, 0);
-            shin.box(-1, -2.4, -1, 2, 3, 2, leg);
-            shin.bone("foot", 0, -2.4, 0).box(-1, -1.4, -1.4, 2, 2, 2, leg.shade(-1));
+            l.box(-1, -3.4, -1, 2, 4, 2, leg).box(-1.5, -1.4, -1.5, 3, 2, 3, plain);
+            Model.Bone shin = l.bone("shin", 0, -3.2, 0);
+            shin.box(-1, -2.8, -1, 2, 3, 2, leg);
+            shin.bone("foot", 0, -3, 0).box(-1, -1.4, -1.4, 2, 2, 2, leg.shade(-1));
         }
-        hip.bone("tail", 0, 2.6, 3.4).box(-1, -3, 0, 2, 3, 2, fleece);
+        hip.bone("tail", 0, 2.6, 3.4).box(-1, -4, 0, 2, 4, 2, plain);
         model.mark("eyes", h, 0, 0, -5).mark("mouth", h, 0, -2, -6);
         ready();
         legs(1.4, .8);
         dangle("tail", 0, -3, 0, 160, 8, 160, 50);
         dangle("earR", 3, 0, 0, 260, 10, 120, 40);
         dangle("earL", 3, 0, 0, 260, 10, 120, 40);
-        size = new Size(.9, 1.1, .95);
+        size = new Size(.9, 1.2, 1.05);
         act(new Act("bleat", 9, 9, 1, 0, 0)).holds(.12, .3).key(.2, 'o', "neck 10 0 0 | head 10 0 0 | jaw -26 0 0").key(.4, "neck 12 0 4 | jaw -14 0 0").key(.55, "neck 12 0 -4 | jaw -28 0 0").key(.7, "jaw -16 0 0 | neck 10 0 0");
     }
 

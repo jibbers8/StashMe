@@ -1,0 +1,289 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.cast.wyrm.Course;
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.land.Places;
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.ui.Glass;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Vesper;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/** Out at the sun: the thing itself, the way there, and the dragon round it that can be walked on. */
+final class Sunward {
+    static final Sunward I = new Sunward();
+    private static final int[] WIDE = {28, 28, 28, 27, 27, 26, 26, 25, 24, 23, 22, 21, 20, 18, 17};
+    private static final int LONG = 24;
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private Stage.Actor sun;
+    /** Whether she may be gone to, and whether we are there. */
+    private boolean open, there;
+    private float white, hot, falling;
+    private Seen her;
+    /** Which link of her we are standing on, or -1, and where on it. */
+    private int link = -1;
+    private double lx, lz;
+    private boolean hinted, asked;
+
+    private Sunward() {
+    }
+
+    static void register() {
+        Wire.onClient("west", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                I.there = t.getBoolean("there");
+                I.white = 1.6f;
+                I.asked = false;
+                I.link = -1;
+                Noises.near("spring", 1, .6f);
+                EntityPlayerSP p = I.mc.thePlayer;
+                if (p == null) return;
+                if (I.there) {
+                    Pup.I.carry(p, 90, 17);
+                    I.hinted = false;
+                } else if (Pup.riding()) Ride.I.off(true);
+            }
+        });
+        Wire.onClient("thrown", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                I.thrown(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
+            }
+        });
+    }
+
+    void clear() {
+        there = false;
+        open = false;
+        her = null;
+        link = -1;
+        white = 0;
+    }
+
+    void open(boolean yes) {
+        open = yes;
+    }
+
+    static boolean there() {
+        return I.there;
+    }
+
+    private static Model sphere() {
+        // Two blocks to a pixel: a sun has no business being smooth.
+        Model m = new Model("sun", .5f);
+        Model.Bone b = m.root("sun", 0, 0, 0);
+        double r = Vesper.SUN / 2;
+        Paint fire = (f, x, y, z, u, v, w, h) -> {
+            int k = Math.floorMod(x * 7 + y * 13 + z * 5 + (x * y - z) * 3, 11);
+            return 0xFF000000 | (k < 2 ? 0xFFF9D8 : k < 6 ? 0xFFD873 : k < 9 ? 0xFFBE4A : 0xFF9A2E) & 0xFFFFFF;
+        };
+        Paint lit = (f, x, y, z, u, v, w, h) -> 0xFA000000 | fire.at(f, x, y, z, u, v, w, h) & 0xFFFFFF;
+        for (int y = -7; y < 7; y++) {
+            double c = Math.sqrt(Math.max(0, r * r - (y + .5) * (y + .5)));
+            for (int z = -7; z < 7; z++) {
+                int half = (int) Math.round(Math.sqrt(Math.max(0, c * c - (z + .5) * (z + .5))));
+                if (half > 0) b.box(-half, y, z, half * 2, 1, 1, lit);
+            }
+        }
+        return m.done();
+    }
+
+    void set(Stage s, float dt) {
+        EntityPlayerSP p = mc.thePlayer;
+        if (p == null) return;
+        if (white > 0) {
+            white -= dt;
+            Feel.flash(1, .93f, .7f, Math.min(1, white), .2f);
+        }
+        if (open && !there && !asked && Pup.riding() && p.posX < 24 && !Hold.on()) {
+            asked = true;
+            white = 1;
+            Wire.toServer("west", null);
+        }
+        if (!there) return;
+        s.sun = 0;
+        s.vesper = 0;
+        her = find();
+        boolean dying = her != null && her.motion.dead >= 0;
+        hot += ((dying ? .25f : 1) - hot) * Math.min(1, dt * .5f);
+        if (sun == null) sun = new Stage.Actor(new Pose(sphere()).settle());
+        sun.at(Vesper.X, Vesper.Y, Vesper.Z, s.time * 3);
+        sun.scale = .92f + .08f * hot + .012f * (float) Math.sin(s.time * 2.1);
+        s.actors.add(sun);
+        s.lamps.add(new Stage.Lamp(Vesper.X, Vesper.Y, Vesper.Z, 5 * hot, 3 * hot, 1.1f * hot, 60));
+        s.motes.add(new Stage.Mote("glow", Vesper.X, Vesper.Y, Vesper.Z, 62, 0, 1, .62f, .2f, .5f * hot, 1.4f));
+        for (float n = dt * 34; n > Dust.R.nextFloat(); n--) {
+            double a = Dust.R.nextDouble() * 6.283, u = Dust.R.nextDouble() * 2 - 1, q = Math.sqrt(1 - u * u), x = Math.cos(a) * q, z = Math.sin(a) * q, r = Vesper.SUN * .97, v = 1 + Dust.R.nextDouble() * 3;
+            Dust.mote("flame", Vesper.X + x * r, Vesper.Y + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
+        }
+        double d = Math.sqrt(p.getDistanceSq(Vesper.X, Vesper.Y, Vesper.Z));
+        if (d > Vesper.FAR && Pup.riding() && !asked && !Hold.on()) {
+            // That is far enough.
+            asked = true;
+            Wire.toServer("east", null);
+        }
+        caught(p, dt);
+        if (her != null && !hinted && her.motion.extra < .3f && her.foe.health01() < .67f && Pup.riding() && d < 60) {
+            hinted = true;
+            Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+        }
+    }
+
+    private Seen find() {
+        if (her != null && !her.foe.isDead && her.gone < 3) return her;
+        for (Entity e : mc.theWorld.loadedEntityList)
+            if (e instanceof EntityFoe && ((EntityFoe) e).kind.id.equals("vesper") && ((EntityFoe) e).glimpse instanceof Seen) return (Seen) ((EntityFoe) e).glimpse;
+        return null;
+    }
+
+    /** Her way, for her body to lie along. Every frame, before she is posed. */
+    static void swim(Seen o) {
+        if (o.course == null) {
+            o.course = new Course(82).start(o.x, o.y, o.z, o.yaw);
+            Vesper.wind(o.course, o.x, o.y, o.z);
+            o.motion.way = o.course;
+        }
+        o.course.went(o.x, o.y, o.z);
+        o.course.stand(o.x, o.y, o.z, o.yaw);
+        o.course.round(Vesper.X, Vesper.Y, Vesper.Z, Math.max(0, Math.min(1, o.motion.extra)));
+    }
+
+    // ---- on her back
+
+    private void thrown(double x, double y, double z) {
+        EntityPlayerSP p = mc.thePlayer;
+        if (p == null || Pup.riding()) return;
+        link = -1;
+        p.onGround = false;
+        p.motionX = x / 20;
+        p.motionY = y / 20;
+        p.motionZ = z / 20;
+        falling = .01f;
+        Feel.rattle(.7f);
+        Feel.kick(0, -4, 5);
+        Noises.near("hurt", .7f, 1);
+    }
+
+    /** Off her, and nothing under us but the sea. But we have a dragon. */
+    private void caught(EntityPlayerSP p, float dt) {
+        if (Pup.riding() || link >= 0) {
+            falling = 0;
+            return;
+        }
+        falling += dt;
+        if (falling < 1.5f && p.posY > Vesper.Y - 38 || Fight.I.fallen()) return;
+        falling = 0;
+        float yaw = (float) Math.toDegrees(Math.atan2(-(Vesper.X - p.posX), Vesper.Z - p.posZ));
+        Pup.I.carry(p, yaw + 180 > 180 ? yaw - 180 : yaw + 180, 14);
+        Feel.rattle(.5f);
+        Feel.flash(1, .95f, .8f, .5f, .3f);
+        Noises.near("pup.roar", 1, .8f);
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("harm", Math.min(9, Math.max(0, p.getHealth() - 1)));
+        Wire.toServer("fall", t);
+    }
+
+    /** Whether there is some of her under this, near enough to get down onto. */
+    boolean under(EntityPlayerSP p, double within) {
+        if (!there || her == null || her.motion.dead >= 0 || her.motion.extra > .35f) return false;
+        double[] l = new double[4];
+        for (int i = 0; i < WIDE.length; i++) if (local(i, p.posX, p.posY, p.posZ, l) && Math.abs(l[0]) < WIDE[i] / 2.0 + 6 && l[2] > -2 && l[2] < LONG + 2 && l[1] > -4 && l[1] < within * 8) return true;
+        return false;
+    }
+
+    /** Pixels: across her, above the road, and along the link. False if it is steeper than anybody can stand on. */
+    private boolean local(int i, double x, double y, double z, double[] out) {
+        Model.Bone b = her.pose.model.get("link" + (i + 1));
+        float[] m = her.pose.at[b.index];
+        double r = Math.toRadians(180 - her.yaw), c = Math.cos(r), s = Math.sin(r), wx = (x - her.x) * 8, wy = (y - her.y) * 8, wz = (z - her.z) * 8;
+        // Into her own space, and then into the bone's.
+        double px = wx * c - wz * s - m[12], py = wy - m[13], pz = wx * s + wz * c - m[14];
+        out[0] = px * m[0] + py * m[1] + pz * m[2];
+        out[1] = px * m[4] + py * m[5] + pz * m[6] - top(i);
+        out[2] = px * m[8] + py * m[9] + pz * m[10];
+        return m[5] > .45f;
+    }
+
+    private static double top(int i) {
+        return (WIDE[i] + (i < 14 ? 3 : 5)) / 2.0 + 1;
+    }
+
+    private double[] on(int i, double x, double z) {
+        float[] m = her.pose.at[her.pose.model.get("link" + (i + 1)).index];
+        double y = top(i), px = m[0] * x + m[4] * y + m[8] * z + m[12], py = m[1] * x + m[5] * y + m[9] * z + m[13], pz = m[2] * x + m[6] * y + m[10] * z + m[14];
+        double r = Math.toRadians(180 - her.yaw), c = Math.cos(r), s = Math.sin(r);
+        px /= 8;
+        py /= 8;
+        pz /= 8;
+        return new double[]{her.x + px * c + pz * s, her.y + py, her.z - px * s + pz * c};
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void walk(TickEvent.PlayerTickEvent e) {
+        if (!there || !(e.player instanceof EntityPlayerSP) || !HoardWorld.is(e.player.worldObj)) return;
+        EntityPlayerSP p = (EntityPlayerSP) e.player;
+        if (Pup.riding() || her == null || her.motion.dead >= 0) {
+            link = -1;
+            return;
+        }
+        if (e.phase == TickEvent.Phase.START) {
+            if (link < 0) return;
+            // She has moved since, and we with her.
+            double[] at = on(link, lx, lz);
+            double dx = at[0] - p.posX, dy = at[1] - p.posY, dz = at[2] - p.posZ;
+            if (dx * dx + dy * dy + dz * dz < 9) p.setPosition(at[0], at[1], at[2]);
+            p.onGround = true;
+            p.fallDistance = 0;
+            return;
+        }
+        boolean was = link >= 0;
+        link = -1;
+        if (p.motionY > .02 || her.motion.extra > .6f) return;
+        double[] l = new double[3], best = null;
+        for (int i = 0; i < WIDE.length; i++) {
+            double half = WIDE[i] / 2.0 - WIDE[i] / 6;
+            if (!local(i, p.posX, p.posY, p.posZ, l) || l[2] < -1 || l[2] > LONG + 1 || Math.abs(l[0]) > half + (was ? 9 : 4) || l[1] > (was ? 7 : 1) || l[1] < -11) continue;
+            if (best != null && Math.abs(l[2] - LONG / 2.0) >= Math.abs(best[2] - LONG / 2.0)) continue;
+            best = l.clone();
+            link = i;
+        }
+        if (link < 0) return;
+        double half = WIDE[link] / 2.0 - WIDE[link] / 6 - 2;
+        // The rail along the edge of the road is there to be leant on.
+        lx = MathHelper.clamp_double(best[0], -half, half);
+        lz = best[2];
+        for (int i = 0; i < 4; i++) if (link == 1 + i * 4 && (her.motion.lost >> i & 1) == 0 && Math.abs(lx) < 8 && Math.abs(lz - 10) < 6) {
+            // Round a crest, not through it.
+            if (Math.abs(lx) > 5) lx = Math.signum(lx) * 8;
+            else lz = 10 + (lz < 10 ? -6 : 6);
+        }
+        double[] at = on(link, lx, lz);
+        if (!was && p.motionY < -.3) Noises.near("land", .6f, .8f);
+        p.setPosition(at[0], at[1], at[2]);
+        p.motionY = 0;
+        p.onGround = true;
+        p.fallDistance = 0;
+        Fight.I.stands();
+        if (Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ) > .05 && (steps += Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ)) > 1.9) {
+            steps = 0;
+            Noises.near("hit.armour", .12f, .7f);
+        }
+    }
+
+    private double steps;
+}

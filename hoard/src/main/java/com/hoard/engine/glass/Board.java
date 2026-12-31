@@ -40,6 +40,11 @@ public abstract class Board {
 
     protected abstract void draw();
 
+    /** Whether the country behind is to be seen both ways at once, Rich on the left and Classic on the right. */
+    public boolean halves() {
+        return false;
+    }
+
     /** @param seconds since the last frame */
     public final void frame(Canvas canvas, float mouseX, float mouseY, float seconds) {
         c = canvas;

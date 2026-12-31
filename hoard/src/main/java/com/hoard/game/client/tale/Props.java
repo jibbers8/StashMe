@@ -12,7 +12,7 @@ import static com.hoard.engine.model.Coat.ramp;
 
 /** What the things one can touch look like, sixteen pixels to a block. */
 final class Props {
-    private static final int[] OAK = ramp(0x6B4A2C), IRON = ramp(0x5A5E6A), BRASS = ramp(0xB98A3A), WAX = ramp(0xE9DDBE), GREEN = ramp(0x3E5A36), PAGE = ramp(0xDCCB9E), SHELL = ramp(0x6D4B57, 1.15), GOLD = ramp(0xD9A441, 1.1);
+    private static final int[] OAK = ramp(0x6B4A2C), IRON = ramp(0x5A5E6A), SOOT = ramp(0x34323C), BRASS = ramp(0xB98A3A), WAX = ramp(0xE9DDBE), GREEN = ramp(0x3E5A36), PAGE = ramp(0xDCCB9E), SHELL = ramp(0x6D4B57, 1.15), GOLD = ramp(0xD9A441, 1.1);
     private static final Map<String, Model> MADE = new HashMap<String, Model>();
 
     private Props() {
@@ -58,6 +58,30 @@ final class Props {
             }
             r.box(-5, 0, 0, 10, 5, 13, plate).box(-5.5, 5, -1, 11, 1, 14, red).box(-4.5, 6, 0, 9, 1, 12, red.shade(1)).box(-1, 7, 2, 2, 1, 8, Coat.flat(ramp(0xC9A25A))).box(-3, 7, 4, 6, 1, 2, Coat.flat(ramp(0xC9A25A)));
             r.box(-3.5, 0, 14, 7, 7, 7, plate).box(-4, 3, 16, 8, 1, 3, Coat.flat(ramp(0x17111A))).box(-.5, 7, 13, 1, 3, 9, red);
+        } else if (look.equals("tub")) {
+            // Half a barrel, with more in it than anybody meant to plant.
+            Coat wood = Coat.wood(OAK), leaf = Coat.fur(ramp(0x4F7A34));
+            r.box(-5, 0, -5, 10, 7, 10, wood).over(-5, 1, -5, 10, 1, 10, .25, Coat.flat(SOOT)).over(-5, 5, -5, 10, 1, 10, .25, Coat.flat(SOOT)).box(-4, 6.5, -4, 8, 1, 8, Coat.fur(ramp(0x3A2A20)));
+            r.box(-4, 7, -4, 8, 3, 8, leaf).box(-5, 9, -2, 5, 3, 5, leaf).box(0, 9, -4, 5, 4, 5, leaf);
+            int[][] at = {{-5, 12, 0}, {-3, 11, -4}, {1, 13, -3}, {3, 12, 1}, {0, 10, 3}, {-4, 10, 3}, {4, 11, -4}, {-1, 13, 0}};
+            Coat[] kinds = {Coat.flat(ramp(0xE58AA8, 1.05)), Coat.flat(ramp(0xF2E6C4)), Coat.flat(ramp(0xE8B23E, 1.05))};
+            for (int i = 0; i < at.length; i++) r.box(at[i][0], at[i][1], at[i][2], 2, 2, 2, kinds[i % 3]).box(at[i][0] + .5, at[i][1] - 2, at[i][2] + .5, 1, 2, 1, leaf);
+        } else if (look.equals("candles")) {
+            // Set down on the stones for somebody, a few at a time.
+            int[][] at = {{-3, 5, -2}, {1, 8, 0}, {-1, 3, 3}, {4, 4, 3}, {-5, 3, 2}, {3, 2, -4}};
+            Coat wax = Coat.flat(WAX);
+            Paint wick = Coat.glow(0xFFD070, 250);
+            for (int[] a : at) r.box(a[0] - 1, 0, a[2] - 1, 2, a[1], 2, wax).box(a[0] - .5, a[1], a[2] - .5, 1, 2, 1, wick).box(a[0] - 1.5, 0, a[2] - 1.5, 3, 1, 3, wax);
+        } else if (look.equals("brazier")) {
+            Coat iron = Coat.flat(SOOT), edge = Coat.flat(ramp(0x4A4650));
+            for (int i = 0; i < 4; i++) r.box(i % 2 * 9 - 5, 0, i / 2 * 9 - 5, 1, 9, 1, iron).box(i % 2 * 11 - 6, 0, i / 2 * 11 - 6, 1, 1, 1, iron);
+            r.box(-4, 3, -4.5, 8, 1, 1, iron).box(-4, 3, 3.5, 8, 1, 1, iron).box(-5, 8, -5, 10, 2, 10, iron);
+            for (int i = -1; i <= 1; i += 2) r.box(-6, 10, i * 5.5 - .5, 12, 3, 1, iron).box(i * 5.5 - .5, 10, -5, 1, 3, 10, iron).box(-6, 13, i * 5.5 - .5, 12, 1, 1, edge).box(i * 5.5 - .5, 13, -5, 1, 1, 10, edge);
+            Paint coal = (f, x, y, z, u, v, w, h) -> {
+                int k = Coat.pick(x, y, z, 7);
+                return k < 2 ? 0xFF2A1D1C : k < 4 ? 0xD0FF9A3C : k < 6 ? 0x90E2561E : 0xF0FFD884;
+            };
+            r.box(-5, 10, -5, 10, 3, 10, coal).box(-3, 13, -3, 5, 1, 5, coal).box(1, 13, 1, 3, 1, 3, coal);
         } else if (look.equals("item.ring")) {
             Coat gold = Coat.flat(GOLD);
             r.box(-1.5, 0, -.5, 3, 1, 1, gold).box(-2.5, 1, -.5, 1, 3, 1, gold).box(1.5, 1, -.5, 1, 3, 1, gold).box(-1.5, 4, -.5, 3, 1, 1, gold).box(-1, 5, -1, 2, 1, 2, Coat.glow(0xFFE28A, 120));

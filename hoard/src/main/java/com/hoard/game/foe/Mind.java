@@ -80,6 +80,16 @@ class Mind {
     }
 
     void guarded(Blow b) {
+        if (!b.heavy && has("parry") && !me.acting()) {
+            // Turned aside, and it does not mean to leave it at that.
+            guardFor = 0;
+            me.guard = false;
+            me.begin("parry");
+            Foe.Move m = me.kind.move("swipe");
+            if (m != null) rest.remove(m);
+            waited = 99;
+            return;
+        }
         if (++guardedNow >= 2 && !b.heavy) {
             // It has had enough of being hammered on, and answers.
             guardedNow = 0;
@@ -114,6 +124,11 @@ class Mind {
     void struck(Blow b) {
     }
 
+    /** For the great ones, whose heads and feet are where they are and not where their middles are: whether one of them is on somebody. */
+    boolean touches(EntityPlayer p) {
+        return false;
+    }
+
     /** Which way from its nose this move goes, in degrees to its right. */
     float toward(Foe.Move m) {
         return 0;
@@ -121,6 +136,16 @@ class Mind {
 
     /** The one move has just come down. */
     void strikes(Foe.Move m) {
+        if (m.act.equals("fan") && target != null) {
+            // Three, spread so that there is room for somebody between them.
+            double a = Math.toRadians(me.rotationYaw);
+            for (int i = -1; i <= 1; i++) {
+                double b = a + i * .3, d = Math.max(3, me.getDistanceToEntity(target)), x = me.posX - Math.sin(a) * .6, z = me.posZ + Math.cos(a) * .6;
+                Shots.loose(me, "bolt", x, me.posY + me.height * .7, z, me.posX - Math.sin(b) * d, target.posY + 1.05, me.posZ + Math.cos(b) * d, 0, 0, me.blow(m, 1));
+            }
+            me.sound("loose", 1);
+            return;
+        }
         if (m.shot != null && target != null) {
             double a = Math.toRadians(me.rotationYaw), out = me.width / 2 + .25;
             Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
@@ -235,6 +260,12 @@ class Mind {
     }
 
     private void watch() {
+        // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
+        if (at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
+            hearing = -1;
+            notice = 0;
+            return;
+        }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
         EntityPlayer p = nearest();
         if (p == null) {
@@ -242,7 +273,8 @@ class Mind {
             return;
         }
         double d = p.getDistanceToEntity(me);
-        if (d > me.kind.sight + 8) {
+        // Whoever has only just come into the game is let alone until they can see it.
+        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).settling()) {
             notice = Math.max(0, notice - .01f);
             return;
         }
@@ -281,7 +313,7 @@ class Mind {
         notice = 1;
         Band b = Band.of(me);
         b.saw(who);
-        boolean first = at != At.SEARCH && at != At.FLEE;
+        boolean first = at != At.SEARCH && at != At.FLEE && at != At.HOME;
         go(At.FIGHT);
         me.aware = true;
         ambush = 0;
@@ -335,6 +367,7 @@ class Mind {
             me.legs.stop();
             return;
         }
+        if (vanish != null && vanish.tick()) return;
         if (me.acting()) {
             me.guard = false;
             me.legs.stop();
@@ -352,6 +385,7 @@ class Mind {
     }
 
     protected void acting() {
+        if (charge == 1 && target != null) me.turn(me.yawTo(target.posX, target.posZ), 200);
         if (me.move != null && me.move.shot != null && me.move.shot.contains("arrow")) me.aim = Math.max(0, Math.min(1, me.actTime < me.act.strike ? me.actTime / (me.act.strike * .7f) : 1 - (me.actTime - me.act.strike) * 5));
         if (beat > 0 && me.act != null && me.act.name.equals("drum") && --beat % 11 == 0) {
             me.band.drum();
@@ -382,6 +416,24 @@ class Mind {
     // ---- when all is quiet
 
     protected void idle() {
+        if (ambush > 0 && me.kind.id.equals("drowned")) {
+            // Down where nobody can see it. It comes up when there is somebody to come up for.
+            EntityPlayer p = nearest();
+            me.away = me.safe = true;
+            me.motionY = 0;
+            if (p == null || Math.sqrt(Legs.sq(p.posX - me.homeX, p.posZ - me.homeZ)) > ambush || Math.abs(p.posY - me.homeY) > 5) {
+                me.setPosition(me.homeX, me.homeY - 40, me.homeZ);
+                return;
+            }
+            me.setPosition(me.homeX, me.homeY, me.homeZ);
+            me.away = me.safe = false;
+            me.rotationYaw = me.yawTo(p.posX, p.posZ);
+            me.mood = Motion.STAND;
+            if (has("rise")) me.begin("rise");
+            Foes.noise(me.worldObj, "splash", me.posX, me.posY + .5, me.posZ, 1.2f, .7f);
+            rouse(p, 2);
+            return;
+        }
         if (ambush > 0) {
             EntityPlayer p = nearest();
             me.mood = Motion.SLEEP;
@@ -723,8 +775,13 @@ class Mind {
         way(g);
     }
 
+    /** For the ones who can be gone and come back somewhere else. */
+    private Vanish vanish;
+
     /** What it does in a fight, by kind. */
     protected void way(double g) {
+        if (vanish == null && (has("burrow") || has("blink"))) vanish = new Vanish(this);
+        if (vanish != null && vanish.wants(g)) return;
         switch (me.kind.way) {
             case SKIRMISH: skirmish(g); break;
             case SHIELD: shield(g); break;
@@ -779,7 +836,7 @@ class Mind {
     }
 
     private void duel(double g) {
-        boolean guards = !me.kind.id.equals("hollow armour") && !me.kind.id.equals("candle wight");
+        boolean guards = !me.kind.id.equals("hollow armour");
         if (guards) {
             if (--guardFor < -26 - r.nextInt(30)) {
                 guardFor = 26 + r.nextInt(36);
@@ -878,6 +935,11 @@ class Mind {
                 me.sound("attack", 1);
                 Foes.tell(me, "glint", null);
                 me.legs.stop();
+                if (has("paw")) {
+                    // Its whole body says so. When it has done, it comes.
+                    me.begin("paw");
+                    chargeFor = 18;
+                }
                 return;
             }
             if (g < 4.5) {

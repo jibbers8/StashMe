@@ -30,7 +30,7 @@ public final class SunCultist extends Plated {
         // A hood, and in it a brass sun with a man's face, not very well done.
         headBone.over(-4, 0, -3.5, 8, 9, 8, .5, cloth.side(Paint.NORTH, Coat.flat(Coat.ramp(0x2A2020))).side(Paint.DOWN, NOTHING)).box(-3, 9, -1, 6, 1, 5, cloth.shade(1)).box(-3.5, 0, 0, 7, 8, 4, Coat.flat(Coat.ramp(0x2A2020)));
         Coat mask = brass.ink("ek", 0xE0FF8A2A, 0x2A1A14);
-        headBone.box(-3.5, .6, -5, 7, 7, 2, mask.on(Paint.NORTH, 0, 0, ".4...4.", "1144411", "eek.kee", "...4...", "0.040.0", ".kkkkk.", "..444.."));
+        headBone.box(-3.5, .6, -5, 7, 7, 2, mask.on(Paint.NORTH, 0, 0, "4555554", "2114112", "eek4kee", "3335333", "4325234", "4kkkkk4", "2344432"));
         String[] ray = {" . ", " . ", "..."};
         for (int i = 0; i < 8; i++) {
             Model.Bone r = headBone.bone("ray" + i, 0, 4.1, -4).joined().turned(0, 0, i * 45);

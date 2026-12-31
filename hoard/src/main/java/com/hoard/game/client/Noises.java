@@ -29,6 +29,7 @@ public final class Noises {
     private static final int MOST = 22;
     private static final List<One> PLAYING = new ArrayList<One>();
     private static final Map<String, Boolean> KNOWN = new HashMap<String, Boolean>();
+    private static final Map<String, int[]> SAID = new HashMap<String, int[]>();
 
     private Noises() {
     }
@@ -135,6 +136,16 @@ public final class Noises {
         SoundHandler h = Minecraft.getMinecraft().getSoundHandler();
         if (s.getVolume() <= .001f || !known(s.name)) return;
         int now = Client.ticks(), same = 0;
+        if (s.name.endsWith(".alert") || s.name.endsWith(".flee") || s.name.equals("foe.call")) {
+            // A camp that wakes is two or three voices one after another, and then they have said it.
+            int[] said = SAID.get(s.name);
+            if (said == null) SAID.put(s.name, said = new int[]{-1000, 0});
+            if (now - said[0] > 45 || now < said[0]) {
+                said[0] = now;
+                said[1] = 0;
+            }
+            if (++said[1] > 3) return;
+        }
         One least = s;
         int many = 0;
         for (Iterator<One> i = PLAYING.iterator(); i.hasNext(); ) {
