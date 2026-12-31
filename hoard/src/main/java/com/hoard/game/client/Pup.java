@@ -965,6 +965,10 @@ public final class Pup implements Eyes.Prop {
             Noises.at("pup." + w, at[0], at[1], at[2], .5f + age * .25f, pitch());
             return;
         }
+        if (w.equals("sniff")) {
+            Noises.at("pup.sleep", at[0], at[1], at[2], .3f, pitch() * 1.6f);
+            return;
+        }
         if (w.equals("snap")) {
             Noises.at("pup.growl", at[0], at[1], at[2], .5f + age * .1f, pitch() * 1.15f);
             return;

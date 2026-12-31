@@ -12,7 +12,7 @@ import static com.hoard.engine.model.Coat.wood;
 
 /**
  * People seen from the road and not spoken to, at something of their own that was going on before we came: "lantern", "sentry", "fisher",
- * "washer", "pedlar". Each has one line that can be read as a black shape sixty blocks off.
+ * "washer", "pedlar", "thief". Each has one line that can be read as a black shape sixty blocks off.
  */
 final class Folk extends Person {
     private static final int WALKS = 0, FISHES = 1, WASHES = 2;
@@ -32,6 +32,7 @@ final class Folk extends Person {
             case "fisher": return fisher();
             case "washer": return washer();
             case "pedlar": return pedlar();
+            case "thief": return thief();
             default: return null;
         }
     }
@@ -62,7 +63,7 @@ final class Folk extends Person {
         Folk p = new Folk("sentry", TAN);
         Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
         p.restless = .7f;
-        p.shape(12.5, 8, 10, 5, 4, .3).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
+        p.shape(12.5, 8, 10, 5, 4, .7).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
         p.chestBone.over(-4, 0, -2.5, 8, 10, 5, .5, wool.ink("fgw", 0xE8902E, 0xFFE39A, 0xD8C8A0).on(Paint.NORTH, 2, 1, "..f.", ".fgf", "..f.", "..w.", "..w.", ".www"));
         p.gown(wool.bottom(1, BRASS), 7).belt(DARK, 0xBC8C3A);
         p.face(0x4A3A2A, 0xA8562A, 1, 2, 2).beard(cloth(ramp(0xA8562A)), 5, 2, true);
@@ -180,6 +181,29 @@ final class Folk extends Person {
                 .key(1.9, 'o', "hip+ -1.6 1.6 0 | footL@ 0 1.6 0 | footR@ -1 9 -6 0 20 | head 18 0 8 | jaw -14 0 0").key(2.06, 'i', "hip+ -1.4 -.6 0 | footL@ 0 0 0 | footR@ -1 6 -5 0 16 | handR@ 2.4 -1.6 -8 30 -30 0 | handL@ -1 -1.6 -8 -30 -30 0 | jaw -6 0 0")
                 .key(2.5, "hip 0 0 0 | hip+ 0 -.4 0 | chest 2 0 0 | head -10 14 8 | jaw 0 0 0 | footR@ 0 0 -1.4 | handR@ 6 .6 -1 -50 -20 0 | handL@ -6 .6 -1 50 -20 0").key(2.95, 's', "chest -4 0 0 | head -16 14 8");
         return p.works(3.2, .6, "chest 8 0 0 | head 14 0 0 | handR@ 2 14 -6 40 60 0", 1.4, "chest 10 0 0 | head 16 20 0 | handR@ 2 14 -6 40 60 0", 2.4, "chest -6 0 0 | head -10 -14 0 | handR@ 6 1 -1 -50 -20 0");
+    }
+
+    /** Somebody else's purse, in a sack that says so, and his eyes on what is behind him. */
+    private static Role thief() {
+        Folk p = new Folk("thief", PALE);
+        Coat coat = cloth(ramp(0x3E4A44)), hose = cloth(ramp(0x4A3E4E)), sack = cloth(ramp(0xB89A64)), hood = cloth(ramp(0x6E3A34));
+        p.hunch = 10;
+        p.runHunch = 24;
+        p.restless = 2;
+        p.walkSpeed = 1.6f;
+        p.swing = 1.4f;
+        p.runSwing = 2;
+        p.shape(12, 7, 9, 4, 3, .8).legs(3, hose, DARK, 3).top(coat, hose).sleeves(coat, false).belt(DARK, 0xBC8C3A);
+        p.chestBone.over(-3.5, -1, -2, 7, 10, 4, .4, coat.shade(-1).torn(2));
+        p.face(0x2E221A, 0x35302F, 1, 2, 2);
+        // A mask that hides everything but who he is.
+        p.headBone.over(-4, 2.6, -4.6, 8, 3, 1, .1, cloth(ramp(0x2A2630)).ink("we", 0xF2EEE2, 0x14100E).on(Paint.NORTH, 0, 0, ".we..ew.", ".we..ew.", "........")).over(-4, 1, -3.4, 8, 8, 7, .5, hood).box(-1.5, 6, 3.4, 3, 3, 3, -30, 0, 0, hood.shade(-1));
+        Model.Bone b = p.model.get("handR").bone("sack", 0, 0, 0);
+        b.box(-1, -1, -4, 2, 2, 4, sack.shade(-1)).box(-3.5, -5, -12, 7, 8, 8, sack.ink("c", 0x8A5A2A).on(Paint.UP, 1, 1, ".ccc.", "cc...", "cc...", ".ccc.")).box(-2.5, -6, -11, 5, 1, 6, sack.shade(-1)).box(-2.5, 3, -11, 5, 1, 6, sack.shade(1)).over(-1, -1, -4.6, 2, 2, 1, .4, cloth(ramp(0xA8382E)));
+        p.stand(p.at(3.4, 7, -4.4, 190, 6, 0, 24), p.hang(-1), 1);
+        p.dangle("sackR", 0, 0, -8, 90, 5, 260, 24);
+        // Under his arm, behind him, and into the sack, to see if it is still there.
+        return p.works(3, .5, "head 0 70 0 | chest 0 20 0", 1.1, "head 0 70 0 | chest 0 20 0", 1.5, "head -4 -60 0 | chest 0 -18 0", 2, "head -4 -60 0", 2.4, "head -12 0 0 | chest -8 0 0");
     }
 
     /** The end of a roll of cloth: round and round. */
