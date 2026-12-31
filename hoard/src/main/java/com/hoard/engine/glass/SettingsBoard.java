@@ -85,9 +85,10 @@ public class SettingsBoard extends Board {
         }
         c.fill(x + 10, y + 28, pw - 20, 1, Inks.VELLUM_EDGE);
         String says = group < groups.size() ? options(x + 14, y + 36, pw - 28, ph - 72) : keys(x + 14, y + 35, pw - 28, ph - 70);
-        Letters.PLAIN.draw(c, says, x + 14, y + ph - 20, Inks.INK_SOFT);
         String out = "Done";
         int ow = Letters.QUILL.width(out) + 24;
+        List<String> lines = Letters.PLAIN.wrap(says, pw - ow - 34);
+        for (int i = 0; i < lines.size(); i++) Letters.PLAIN.draw(c, lines.get(i), x + 14, y + ph - 14 - lines.size() * 6 + i * 11, Inks.INK_SOFT);
         boolean hot = spot("done", x + pw - ow - 10, y + ph - 27, ow, 20, () -> back());
         c.pic(Sheets.wax(ow, 20, 5), x + pw - ow - 10, y + ph - 27, hot ? -1 : 0xFFE0D4D4);
         Letters.QUILL.draw(c, out, x + pw - ow + 2, y + ph - 23, hot ? 0xFFFFF3DC : 0xFFF0D8BC);

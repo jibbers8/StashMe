@@ -79,6 +79,7 @@ public final class Hud {
     public final Now now = new Now();
     private final List<Note> notes = new ArrayList<Note>();
     private String place = "", under = "", oldHint;
+    private float crafty;
     private float placeAge = 99, hintSeen, health = 1, lost = 1, lostWait, focus, stamina = 1, staminaSeen, questAge, coinsAge = 99, time, bossSeen, bossHealth = 1, bossLost = 1, wasHealth = 1, jolt, drunk;
     private int coins = -1, wasFlasks = -1;
     private float coinsShown;
@@ -154,12 +155,17 @@ public final class Hud {
     private float sinceBody, sinceArms;
     private String hadArms = "";
 
+    /** Whether there is anything to spend the candle on. Before that it would only be one more thing to wonder about. */
+    private boolean craft() {
+        return now.spells[0] != null || now.spells[1] != null || now.spells[2] != null;
+    }
+
     /** Nobody after us, nothing broken, nothing changed: then the glass is empty and there is only the country. Running does not count. */
     private void quiet(float step) {
         Now n = now;
         sinceBody += step;
         sinceArms += step;
-        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && n.focus > .98f && n.stamina > .4f;
+        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && (n.focus > .98f || !craft()) && n.stamina > .4f;
         if (n.fight || !n.foes.isEmpty() || !whole || coinsAge < 4.5f || n.flasks != wasFlasks) sinceBody = 0;
         String have = n.held + n.weapons[0] + n.weapons[1] + n.spells[0] + n.spells[1] + n.spells[2] + n.dragon;
         boolean again = n.dragonReady < 1 && n.dragon != null;
@@ -229,6 +235,8 @@ public final class Hud {
         }
 
         // Focus: a candle on its side in an iron holder.
+        crafty = toward(crafty, craft(), step);
+        c.push(0, 3 * (1 - crafty), crafty);
         int fy = y + 16, flen = Math.round(8 + focus * (len - 26));
         c.fill(x, fy - 1, 5, 9, 0xFF0F0C13);
         c.fill(x + 1, fy, 3, 7, Inks.IRON_LIGHT);
@@ -245,6 +253,7 @@ public final class Hud {
         float full01 = focus > .985f ? 1 : 0;
         if (full01 > 0) c.fill(x + 5, fy + 2, flen, 1, Inks.FLAME);
         c.pic(Sheets.flame(time, 1), x + 5 + flen - 3, fy - 5);
+        c.pop();
 
         // Flasks stand on the bar.
         if (wasFlasks >= 0 && n.flasks < wasFlasks) drunk = 1;

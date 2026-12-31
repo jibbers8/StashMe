@@ -50,6 +50,12 @@ public final class LandBlock extends Block {
         return state.getValue(SORT);
     }
 
+    /** What was only raised for a moment lies down again, even when whoever raised it is long gone. */
+    @Override
+    public void updateTick(World w, BlockPos p, IBlockState state, java.util.Random r) {
+        if (!w.isRemote && state.getValue(SORT) == 1) w.setBlockToAir(p);
+    }
+
     private static int[] boxes(IBlockState state, BlockPos p) {
         return state.getBlock() instanceof LandBlock && state.getValue(SORT) == 0 ? Form.of(Hoard.land().cell(p.getX(), p.getY(), p.getZ())).boxes : Form.FULL.boxes;
     }
