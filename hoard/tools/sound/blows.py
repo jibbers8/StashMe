@@ -127,7 +127,7 @@ def critical(r, i):
     f = r.uniform(.97, 1.03)
     body = thump(230, 41, .34, .035, 2.6)
     r1 = ring(.7, np.array([1174.7, 1760, 2349, 3520, 4699]) * f, [.5, .42, .34, .26, .2], [.5, 1, .7, .5, .35], r, .0002, .0015)
-    return hall(mix((knock(r, 1.2, 5000), 11), (high(white(r, .1), 1800) * decay(.1, .06, .0001), 4), (band(white(r, .12), 350, 1700) * decay(.12, .09), 9), (r1, -3), (body, 0, .001), (felt(body), -2, .001), (crunch(r, .16, 1500, 6500, 220, 3), 5, .004)), -13, **HALL)
+    return hall(mix((knock(r, 1.2, 5000), 11), (high(white(r, .1), 1800) * decay(.1, .06, .0001), 4), (band(white(r, .12), 350, 1700) * decay(.12, .09), 9), (r1, -4), (struck(body, 4, .05), 0, .001), (struck(felt(body), 4, .05), -2, .001), (crunch(r, .16, 1500, 6500, 220, 3), 5, .004)), -15, **HALL)
 
 
 # ---------------------------------------------------------------- guard, parry, break
@@ -174,7 +174,7 @@ def guard(r, i):
                     (crunch(r, .1, 2500, 7000, 120, 5), -7, .008)), -14, **OUT)
 
 
-@sound('break', 3, -7.5, 'both')
+@sound('break', 3, -8.5, 'both')
 def broken(r, i):
     """Something gives. A crack like river ice, a low D knocked out from under it, then everything he was held together by coming loose; one clear high note says: now."""
     crack = mix((knock(r, 2.5, 3000), 6), (knock(r, 1.5, 4500), 3, .018), (knock(r, 1.2, 6000), 2, .031))
@@ -185,7 +185,7 @@ def broken(r, i):
     dive = np.sin(2 * np.pi * np.cumsum(36.7 + 180 * np.exp(-t(s) / .05)) / SR) * decay(s, .85, .001)
     note = ring(1.8, [1174.7, 1174.7 * 2, 1174.7 * 2.756, 1760], [1.5, 1., .5, 1.2], [1, .3, .3, .45], r, .0004, .001)
     x = mix((crack, 8), (drive(dive, 3), -1, .001), (felt(dive), -3, .001), (drive(clang / np.abs(clang).max(), 2.5), 3, .002), (bits, 6, .02), (note, -4, .06), (band(white(r, .35), 300, 1800) * decay(.35, .28), 7))
-    return hall(pan(x, 0), -11, sec=2.1, bright=5000, dark=220, early=.02, seed=12)
+    return hall(pan(struck(x, 7, .05), 0), -13, sec=2.1, bright=5000, dark=220, early=.02, seed=12)
 
 
 @sound('reckoning.start', 2, -11, 'near')
@@ -203,7 +203,7 @@ def reckon(r, i):
     return mix((thump(300, 60, .1, .01), -4), x)
 
 
-@sound('reckoning.end', 3, -5.5, 'both')
+@sound('reckoning.end', 3, -6.5, 'both')
 def reckoned(r, i):
     """The blow itself. The heaviest thing in the game: four knocks inside a twentieth of a second, a drum the size of a barn at the low D, and a long dark hall."""
     s = 1.3
@@ -211,7 +211,7 @@ def reckoned(r, i):
     y = [(drive(sub, 3.2), 3, .002), (felt(sub), 1, .002), (knock(r, 2.4, 2200), 13), (knock(r, 1.8, 3800), 10, .011), (knock(r, 1.6, 5200), 8, .024), (knock(r, 1.4, 3000), 6, .043)]
     y += [(band(white(r, .3), 260, 1500) * decay(.3, .22, .001), 11), (wet(r, .3, 220, 1500, 420), 1, .02), (crunch(r, .4, 800, 5200, 260, 5), 6, .012)]
     y += [(blade(r, 33, (5, 24), 1.0, 1.4), -3, .004), (ring(1.6, [146.8, 293.7, 440, 587.3], [1.3, 1.1, .9, .7], [.7, .8, .7, .5], r, .002, .002), -4)]
-    return hall(pan(drive(mix(*y) * .22, 1.5), 0), -10, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
+    return hall(pan(struck(drive(mix(*y) * .22, 1.5), 6, .07), 0), -13, sec=2.8, bright=3800, dark=180, early=.03, seed=21)
 
 
 @sound('kill', 4, -11, 'near')
