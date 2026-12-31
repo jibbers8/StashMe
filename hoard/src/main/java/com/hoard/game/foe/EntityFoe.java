@@ -697,8 +697,36 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Turns towards that way, no faster than this many degrees a second. */
     void turn(float to, float speed) {
         float d = MathHelper.wrapAngleTo180_float(to - rotationYaw), most = speed / 20;
+        if (kind.way == Foe.Way.DRAGON) {
+            heave(d, most);
+            return;
+        }
         // Eases in, so that heads and shoulders do not snap round.
         rotationYaw += MathHelper.clamp_float(d * .45f, -most, most);
+    }
+
+    /** How fast a great body is turning, in degrees a tick, and when it last wanted to. */
+    private float spin;
+    /** Somebody is up against its side: it goes round no faster than he can walk out of its way. */
+    boolean hemmed;
+    private int spun;
+
+    /** It gathers way and loses it again: tons do not start round, or stop, in a twentieth of a second. */
+    private void heave(float d, float most) {
+        if (hemmed) most = Math.min(most, 2.8f);
+        // Right behind it, left and right are as good as each other: it goes on the way it was going.
+        if (Math.abs(d) > 130 && Math.abs(spin) > .6f && d * spin < 0) d = -d;
+        float brakes = MathHelper.sqrt_float(1.5f * Math.abs(d)), wants = Math.signum(d) * Math.min(Math.min(most, brakes), Math.abs(d) * .4f);
+        spin += MathHelper.clamp_float(wants - spin, -.95f, .95f);
+        rotationYaw += spin;
+        spun = ticksExisted;
+    }
+
+    /** Every tick for a dragon: what is left of its turning runs out by itself. */
+    void coast() {
+        if (spun == ticksExisted || spin == 0) return;
+        spin = Math.abs(spin) < .3f ? 0 : spin * .62f;
+        rotationYaw += spin;
     }
 
     // ---- one tick

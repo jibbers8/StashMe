@@ -218,8 +218,9 @@ final class Seen implements EntityFoe.Glimpse {
             if (off > .1 && off < 1.15) ty -= off;
         }
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
+        // A dragon does not step aside for our eyes: it is we who are kept out of it, see push.
         double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
-        if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
+        if (!(role instanceof Part.Has) && e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
             x = s.x + ex / e * room;
             z = s.z + ez / e * room;
         }
@@ -438,33 +439,30 @@ final class Seen implements EntityFoe.Glimpse {
     }
 
     private float[][] bulk;
+    private final com.hoard.engine.cast.Room room = new com.hoard.engine.cast.Room();
 
     /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
         if (!placed || !(role instanceof Bulk) || course != null || p.noClip || motion.dead >= 0 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
         if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
-        String[] names = ((Bulk) role).bulks();
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
-        // Our eyes want more room than our elbows, or all there is to see is scales.
-        float room = 1.3f, ox = 0, oz = 0;
-        for (int i = 0; i < names.length; i++) {
-            float[] b = bulk[i];
-            boolean trunk = names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches"), foot = names[i].contains("foot"), tail = names[i].startsWith("tail");
-            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : names[i].equals("head") || names[i].startsWith("neck") ? 1.7f : room;
-            if (me[1] + 1.8f < low || me[1] > b[4] - (tail ? .3f : 0)) continue;
-            float left = me[0] - b[0] + margin, right = b[3] + margin - me[0], front = me[2] - b[2] + margin, back = b[5] + margin - me[2];
-            if (left <= 0 || right <= 0 || front <= 0 || back <= 0) continue;
-            // Out by the nearest side of it. Nobody is let out of a trunk by way of the rest of the trunk.
-            float side = left < right ? -left : right, end = front < back ? -front : back;
-            if (trunk && (!names[i].equals("chest") || end > 0) || Math.abs(side) < Math.abs(end)) ox = Math.abs(side) > Math.abs(ox) ? side : ox;
-            else oz = Math.abs(end) > Math.abs(oz) ? end : oz;
-        }
-        double l = Math.sqrt(ox * ox + oz * oz);
-        if (l < .01) return;
-        double much = Math.min(l, .16 + l * .3) / l * actor.scale, a = Math.toRadians(yaw), rx = ox * much, rz = oz * much;
-        p.moveEntity(-Math.cos(a) * rx + Math.sin(a) * rz, 0, -Math.sin(a) * rx - Math.cos(a) * rz);
+        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2]);
+        if (room.deep <= 0) return;
+        double a = Math.toRadians(yaw), nx = -Math.cos(a) * room.outX + Math.sin(a) * room.outZ, nz = -Math.sin(a) * room.outX - Math.cos(a) * room.outZ;
+        // We cannot go further in,
+        double in = p.motionX * nx + p.motionZ * nz, left = room.into((float) in);
+        p.motionX += nx * (left - in);
+        p.motionZ += nz * (left - in);
+        // and are eased out, with our feet still on the ground: to move something along the flat tells it that it is in the air.
+        double much = room.step(.05f, (float) ((p.posX - p.prevPosX) * nx + (p.posZ - p.prevPosZ) * nz)) * actor.scale;
+        boolean ground = p.onGround, down = p.isCollidedVertically;
+        float fell = p.fallDistance;
+        p.moveEntity(nx * much, 0, nz * much);
+        p.onGround = ground;
+        p.isCollidedVertically = down;
+        p.fallDistance = fell;
     }
 
     /** Where a place in its own space, in blocks, is in the world. */
