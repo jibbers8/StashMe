@@ -4,6 +4,7 @@ import com.hoard.engine.land.Land;
 import com.hoard.engine.land.LandFile;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.land.Terrain;
+import com.hoard.engine.land.Vox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,22 @@ final class Fires {
         return ((h ^ h >>> 16) & 0xFFFF) / 65535f;
     }
 
+    /** The lantern on the wagon we came with. */
+    private static final int WAGON_X = 697, WAGON_Y = 111, WAGON_Z = 477;
+
+    /** From far off it is smaller than a pixel, so it is kept as one point of light, always as big to the eye: that is where we came from. */
+    private void wagon(Stage s) {
+        double dx = WAGON_X + .5 - s.x, dy = WAGON_Y + .5 - s.y, dz = WAGON_Z + .5 - s.z, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (far < 50 || far > 420 || Vox.of(land.cell(WAGON_X, WAGON_Y, WAGON_Z)) != Vox.LANTERN) return;
+        float there = (float) Math.min(1, Math.min((far - 50) / 30, (420 - far) / 80)), still = .9f + .1f * (float) (Math.sin(s.time * 2.1) * Math.sin(s.time * .73));
+        // A block nearer to us than the lantern, so that its own glass does not hide it.
+        double k = (far - 1.2) / far;
+        s.motes.add(new Stage.Mote("dot", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .012f : .008f), 0, 1, .62f, .16f, there, 6 * still));
+        s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .075f : .045f), 0, 1, .5f, .12f, (s.rich ? .75f : .4f) * there * still, 2.4f));
+    }
+
     void put(Stage s) {
+        wagon(s);
         List<Fire> lit = new ArrayList<Fire>();
         for (Fire f : all) {
             double dx = f.x - s.x, dy = f.y - s.y, dz = f.z - s.z;
