@@ -45,7 +45,7 @@ public final class Act {
     }
 
     /** Its feet leave the ground, and go with it. */
-    boolean flies() {
+    public boolean flies() {
         return high > 0;
     }
 

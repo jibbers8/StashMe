@@ -5,6 +5,11 @@ public final class Noise {
     private Noise() {
     }
 
+    /** How far away that is. Java's own is ten times slower. */
+    public static double far(double x, double z) {
+        return Math.sqrt(x * x + z * z);
+    }
+
     public static int hash(int x, int y, int z) {
         int h = x * 374761393 + y * 668265263 + z * 1274126177;
         h = (h ^ h >>> 13) * 1274126177;
@@ -18,14 +23,28 @@ public final class Noise {
         return (hash(x, y, z) >>> 8) / 16777216f;
     }
 
-    /** Smooth, 0 to 1. */
+    private static final float[] EAST = new float[64], SOUTH = new float[64];
+
+    static {
+        for (int i = 0; i < 64; i++) {
+            EAST[i] = (float) Math.cos(i * Math.PI / 32);
+            SOUTH[i] = (float) Math.sin(i * Math.PI / 32);
+        }
+    }
+
+    private static double lean(int ix, int iz, int seed, double dx, double dz) {
+        int h = hash(ix, seed, iz) >>> 9 & 63;
+        return EAST[h] * dx + SOUTH[h] * dz;
+    }
+
+    /** Smooth, 0 to 1, half on average, and with no lines running along the axes. */
     public static float value(double x, double z, int seed) {
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
-        double fx = x - ix, fz = z - iz;
-        fx = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
-        fz = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
-        double a = at(ix, seed, iz) * (1 - fx) + at(ix + 1, seed, iz) * fx, b = at(ix, seed, iz + 1) * (1 - fx) + at(ix + 1, seed, iz + 1) * fx;
-        return (float) (a * (1 - fz) + b * fz);
+        double dx = x - ix, dz = z - iz;
+        double fx = dx * dx * dx * (dx * (dx * 6 - 15) + 10), fz = dz * dz * dz * (dz * (dz * 6 - 15) + 10);
+        double a = lean(ix, iz, seed, dx, dz) * (1 - fx) + lean(ix + 1, iz, seed, dx - 1, dz) * fx;
+        double b = lean(ix, iz + 1, seed, dx, dz - 1) * (1 - fx) + lean(ix + 1, iz + 1, seed, dx - 1, dz - 1) * fx;
+        return (float) Math.max(0, Math.min(1, .5 + .85 * (a * (1 - fz) + b * fz)));
     }
 
     public static float value(double x, double y, double z, int seed) {

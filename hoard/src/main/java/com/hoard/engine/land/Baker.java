@@ -25,7 +25,7 @@ public final class Baker {
         File out = new File(a[0]);
         out.mkdirs();
         File file = new File(out, "country.land");
-        LandFile.write(c.v, new FileOutputStream(file));
+        LandFile.write(c.v, Coarse.of(c.v), Surface.of(c.v, c.flow, c.terrain), new FileOutputStream(file));
         c.places.write(new PrintWriter(new File(out, "places.txt"), "UTF-8"));
         System.out.println("built " + (b - t) + " ms, lit " + (l - b) + " ms, packed " + (System.currentTimeMillis() - l) + " ms, " + file.length() / 1024 + " KB, " + c.places.all.size() + " places");
     }

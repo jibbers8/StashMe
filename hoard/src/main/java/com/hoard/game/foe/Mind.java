@@ -1,0 +1,1058 @@
+package com.hoard.game.foe;
+
+import com.hoard.engine.cast.Act;
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Roles;
+import com.hoard.game.fight.Blow;
+import com.hoard.rpg.Foe;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.MathHelper;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * What one of them makes up its mind to do. Until it notices us it has a life: it sits, eats, sleeps, talks and walks its round. Once it
+ * has, how it fights is its {@link Foe.Way}, and whose turn it is to come at us is settled by its {@link Band}. Times are in ticks.
+ */
+class Mind {
+    enum At {
+        IDLE, CURIOUS, FIGHT, SEARCH, HOME, FLEE
+    }
+
+    final EntityFoe me;
+    final Random r;
+    At at = At.IDLE;
+    int since;
+    Entity target;
+    /** 0 to 1: how sure it is that somebody is there. */
+    float notice;
+    /** How long it has been waiting for its turn. */
+    int waited;
+    protected boolean sees;
+    protected int seesAge;
+    private int hearing = -1;
+    private Entity heardOf;
+    protected int pause, backing, turnFor, called;
+    private int orbit = 1, orbitFor;
+    private boolean mad;
+    private double spotX, spotY, spotZ;
+    private int spotFor;
+    private int guardFor, guardedNow;
+    private int unreachable, stoneRest;
+    private int charge, chargeFor;
+    private double chargeYaw;
+    private int beat, spoke;
+    private int stage;
+    private float lookTo, pitchTo;
+    private int lookFor;
+    private final Map<Foe.Move, Integer> rest = new HashMap<Foe.Move, Integer>();
+
+    // ---- what it does with itself when nobody is about: set by whoever puts it there
+    /** One of the moods in {@link Motion}. */
+    int job = Motion.STAND;
+    /** Places it walks between, x y z each, or null to stay about its home. */
+    double[] round;
+    /** Whoever it is talking to. */
+    EntityFoe friend;
+    /** Lies in wait and is not seen until somebody comes this near, or 0. */
+    double ambush;
+    private int roundAt, strollFor = 60;
+    private double strollX, strollZ;
+
+    Mind(EntityFoe me) {
+        this.me = me;
+        r = me.getRNG();
+    }
+
+    // ---- told by its body
+
+    void hurt(Blow b) {
+        if (at != At.FIGHT && b.from != null && !(b.from instanceof EntityFoe)) rouse(b.from, 0);
+        if (at == At.FLEE && r.nextInt(3) == 0) go(At.FIGHT);
+    }
+
+    void guarded(Blow b) {
+        if (++guardedNow >= 2 && !b.heavy) {
+            // It has had enough of being hammered on, and answers.
+            guardedNow = 0;
+            guardFor = 0;
+            me.guard = false;
+            Foe.Move m = choose(gap());
+            if (m != null && !me.acting()) me.begin(m);
+        }
+    }
+
+    /** Knocked about too often in a row: it gets out from under. */
+    void enough() {
+        backing = 12;
+        if (target != null && me.kind.weight <= 2) {
+            double dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+            me.legs.shove(dx / l * 11, dz / l * 11);
+            me.legs.vy = 4;
+        }
+    }
+
+    void brokenUp() {
+        charge = 0;
+        backing = 0;
+    }
+
+    void upAgain() {
+        pause = 6;
+        backing = me.kind.weight <= 2 ? 16 : 0;
+    }
+
+    /** The one move has just come down. */
+    void strikes(Foe.Move m) {
+        if (m.shot != null && target != null) {
+            double a = Math.toRadians(me.rotationYaw), out = me.width / 2 + .25;
+            Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
+            me.sound("loose", 1);
+        }
+        if (m.ring > 0) {
+            double a = Math.toRadians(me.rotationYaw), out = me.act.flies() ? .3 : me.width * .6;
+            Shots.ring(me, me.posX - Math.sin(a) * out, me.posY, me.posZ + Math.cos(a) * out, m.ring, me.blow(m, 1));
+        }
+    }
+
+    /** How one of its blows went. */
+    void landed(Blow.Outcome o, Blow b, EntityPlayerMP p) {
+        if (o == Blow.Outcome.KILLED || !p.isEntityAlive()) {
+            target = null;
+            pause = 20;
+        }
+    }
+
+    /** It has recovered from a move. */
+    void finished(Foe.Move m) {
+        if (m == null) return;
+        rest.put(m, me.ticksExisted + Math.round(m.rest * 20));
+        if (at != At.FIGHT) return;
+        Foe.Move n = m.then == null ? null : me.kind.move(m.then);
+        if (n != null && target != null && r.nextFloat() < m.chance + (mad ? .2f : 0) && gap() < n.to + .8 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .3) {
+            me.begin(n);
+            return;
+        }
+        if (me.band != null) me.band.done(me);
+        turnFor = 0;
+        waited = 0;
+        orbitFor = 0;
+        switch (me.kind.way) {
+            case SKIRMISH:
+                backing = mad ? 0 : 12 + r.nextInt(14);
+                break;
+            case PACK:
+                backing = 16 + r.nextInt(12);
+                break;
+            case BRUTE:
+                pause = (me.getHealth() < me.kind.health * .4f ? 8 : 14) + r.nextInt(16);
+                break;
+            case DUEL:
+                pause = 6 + r.nextInt(me.kind.boss ? 14 : 22);
+                backing = r.nextInt(3) == 0 ? 10 : 0;
+                break;
+            case SHAMBLE:
+                pause = 14 + r.nextInt(16);
+                break;
+            default:
+                pause = 6 + r.nextInt(8);
+        }
+    }
+
+    void friendFell(EntityFoe f) {
+        if (me.kind.fear <= 0 || at != At.FIGHT) return;
+        int left = 0;
+        for (EntityFoe o : me.band.all) if (o != me && !o.isDead) left++;
+        if (left == 0 && me.band.began >= 3 && r.nextFloat() < me.kind.fear) {
+            me.drop();
+            me.sound("flee", 1.1f);
+            go(At.FLEE);
+        } else if (r.nextFloat() < me.kind.fear * .6f) {
+            backing = 24 + r.nextInt(16);
+            if (!me.acting()) me.sound("flee", 1);
+        } else if (r.nextFloat() < .35f && me.kind.way == Foe.Way.SKIRMISH) {
+            // It was his brother.
+            mad = true;
+            backing = 0;
+            me.sound("alert", 1.2f);
+            if (!me.acting() && has("taunt")) me.begin("taunt");
+        }
+    }
+
+    /** True if it is not to die yet, or means to take its time about it. */
+    boolean lastGasp(Blow b) {
+        return false;
+    }
+
+    void dying() {
+    }
+
+    void hearOf(Entity who, int in) {
+        if (hearing >= 0 || at == At.FIGHT) return;
+        hearing = in;
+        heardOf = who;
+    }
+
+    // ---- noticing
+
+    private boolean fair(Entity e) {
+        return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
+    }
+
+    protected EntityPlayer nearest() {
+        EntityPlayer best = null;
+        double d = 1e9;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            double k = p.getDistanceSqToEntity(me);
+            if (fair(p) && k < d) {
+                d = k;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    protected boolean canSee(Entity e) {
+        double ey = me.posY + me.height * .85;
+        return Ways.sees(me.worldObj, me.posX, ey, me.posZ, e.posX, e.posY + e.height * .85, e.posZ) || Ways.sees(me.worldObj, me.posX, ey, me.posZ, e.posX, e.posY + e.height * .4, e.posZ);
+    }
+
+    private void watch() {
+        if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
+        EntityPlayer p = nearest();
+        if (p == null) {
+            notice = Math.max(0, notice - .02f);
+            return;
+        }
+        double d = p.getDistanceToEntity(me);
+        if (d > me.kind.sight + 8) {
+            notice = Math.max(0, notice - .01f);
+            return;
+        }
+        boolean asleep = me.mood == Motion.SLEEP;
+        if (++seesAge >= 4) {
+            seesAge = 0;
+            sees = d < me.kind.sight && !asleep && me.facing(p.posX - me.posX, p.posZ - me.posZ) > (at == At.IDLE ? .1 : -.4) && canSee(p);
+        }
+        double speed = Math.sqrt(Legs.sq(Shots.goingX(p), Shots.goingZ(p)));
+        float more = 0;
+        if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : 1);
+        // Feet are heard through walls, but not far; and a sleeper needs somebody to tread on him, nearly.
+        double loud = speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
+        if (asleep) loud *= .45;
+        if (d < loud) more = Math.max(more, .05f);
+        notice = Math.max(0, Math.min(1, more > 0 ? notice + more : notice - .006f));
+        if (notice >= 1) rouse(p, 2);
+        else if (notice > .4f && (at == At.IDLE || at == At.HOME)) {
+            target = p;
+            spotX = p.posX;
+            spotY = p.posY;
+            spotZ = p.posZ;
+            go(At.CURIOUS);
+            me.sound("idle", 1.2f);
+        }
+    }
+
+    /**
+     * To arms.
+     *
+     * @param how 0 it has been hit, 1 a friend shouted, 2 it saw for itself
+     */
+    void rouse(Entity who, int how) {
+        if (at == At.FIGHT) return;
+        target = who;
+        notice = 1;
+        Band b = Band.of(me);
+        b.saw(who);
+        boolean first = at != At.SEARCH && at != At.FLEE;
+        go(At.FIGHT);
+        me.aware = true;
+        ambush = 0;
+        pause = how == 0 ? 4 : 8 + r.nextInt(8);
+        if (me.mood == Motion.SLEEP) pause += 14;
+        me.mood = Motion.STAND;
+        backing = 0;
+        waited = r.nextInt(30);
+        orbit = r.nextBoolean() ? 1 : -1;
+        if (first) {
+            me.sound("alert", how == 1 ? 1.08f : 1);
+            if (how == 2 && me.kind.voice.equals("goblin")) Foes.noise(me.worldObj, "foe.call", me.posX, me.posY + 1, me.posZ, 1, 1);
+            if (me.kind.boss && has("roar")) me.begin("roar");
+        }
+        b.alarm(me, who);
+    }
+
+    void go(At to) {
+        at = to;
+        since = 0;
+        if (to != At.FIGHT) {
+            me.guard = false;
+            me.aim = 0;
+            if (me.band != null) me.band.done(me);
+        }
+        if (to == At.IDLE || to == At.HOME) {
+            me.aware = false;
+            target = null;
+            mad = false;
+            charge = 0;
+        }
+    }
+
+    boolean has(String act) {
+        for (Act a : Roles.of(me.kind.id).acts()) if (a.name.equals(act)) return true;
+        return false;
+    }
+
+    // ---- every tick
+
+    void tick() {
+        since++;
+        if (at != At.FIGHT && at != At.FLEE) watch();
+        look();
+        if (me.isBroken() || me.flinching()) {
+            me.guard = false;
+            me.aim = 0;
+            me.legs.stop();
+            return;
+        }
+        if (me.acting()) {
+            me.guard = false;
+            me.legs.stop();
+            acting();
+            return;
+        }
+        switch (at) {
+            case IDLE: idle(); break;
+            case CURIOUS: curious(); break;
+            case FIGHT: fight(); break;
+            case SEARCH: search(); break;
+            case HOME: home(); break;
+            case FLEE: flee();
+        }
+    }
+
+    protected void acting() {
+        if (me.move != null && me.move.shot != null && me.move.shot.contains("arrow")) me.aim = Math.max(0, Math.min(1, me.actTime < me.act.strike ? me.actTime / (me.act.strike * .7f) : 1 - (me.actTime - me.act.strike) * 5));
+        if (beat > 0 && me.act != null && me.act.name.equals("drum") && --beat % 11 == 0) {
+            me.band.drum();
+            Foes.noise(me.worldObj, "drum.beat", me.posX, me.posY + .8, me.posZ, 2, beat % 44 == 0 ? .85f : 1);
+        }
+    }
+
+    /** Where its eyes are. */
+    private void look() {
+        Entity t = at == At.IDLE || at == At.HOME ? null : target;
+        if (t != null && !me.isBroken()) {
+            lookTo = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(t.posX, t.posZ) - me.rotationYaw), -75, 75);
+            double dx = t.posX - me.posX, dz = t.posZ - me.posZ;
+            pitchTo = MathHelper.clamp_float((float) -Math.toDegrees(Math.atan2(t.posY + t.getEyeHeight() - me.posY - me.height * .85, Math.max(.5, Math.sqrt(dx * dx + dz * dz)))), -55, 55);
+        } else if (--lookFor < 0) {
+            lookFor = 20 + r.nextInt(110);
+            lookTo = r.nextInt(3) == 0 ? 0 : (r.nextFloat() - .5f) * 100;
+            pitchTo = (r.nextFloat() - .3f) * 20;
+            if (friend != null && !friend.isDead && r.nextInt(4) != 0) {
+                lookTo = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(friend.posX, friend.posZ) - me.rotationYaw), -70, 70);
+                pitchTo = 0;
+            }
+        }
+        me.lookYaw += MathHelper.clamp_float((lookTo - me.lookYaw) * .3f, -22, 22);
+        me.lookPitch += MathHelper.clamp_float((pitchTo - me.lookPitch) * .3f, -14, 14);
+    }
+
+    // ---- when all is quiet
+
+    protected void idle() {
+        if (ambush > 0) {
+            EntityPlayer p = nearest();
+            me.mood = Motion.SLEEP;
+            if (p != null && p.getDistanceToEntity(me) < ambush) {
+                if (has("rise")) me.begin("rise");
+                rouse(p, 2);
+                pause = 0;
+            }
+            return;
+        }
+        if (round != null) {
+            walkRound();
+            return;
+        }
+        double d = Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ);
+        if (job == Motion.STAND) {
+            if (--strollFor < 0) {
+                strollFor = 80 + r.nextInt(220);
+                double a = r.nextDouble() * Math.PI * 2, far = 1.5 + r.nextDouble() * 3.5;
+                strollX = me.homeX + Math.cos(a) * far;
+                strollZ = me.homeZ + Math.sin(a) * far;
+            }
+            if (strollX != 0 && Legs.sq(strollX - me.posX, strollZ - me.posZ) > .6 && strollFor > 30) {
+                me.legs.go(strollX, me.homeY, strollZ, me.kind.walk, .6);
+                faceWalk();
+                if (me.legs.stuck()) strollX = 0;
+            } else me.legs.stop();
+        } else if (d > .7) {
+            me.mood = Motion.STAND;
+            me.legs.go(me.homeX, me.homeY, me.homeZ, me.kind.walk, .5);
+            faceWalk();
+            return;
+        } else {
+            me.legs.stop();
+            if (friend != null && !friend.isDead) me.turn(me.yawTo(friend.posX, friend.posZ), 160);
+            else me.turn(me.homeYaw, 160);
+            me.mood = job;
+        }
+        if (--spoke < 0) {
+            spoke = 90 + r.nextInt(260);
+            me.sound(me.mood == Motion.SLEEP ? "snore" : "idle", 1);
+            // Now and then it comes to blows about something.
+            if (friend != null && friend.mind.at == At.IDLE && job == Motion.TALK && r.nextInt(4) == 0) {
+                me.begin(me.kind.moves.get(0).act);
+                double a = Math.toRadians(me.rotationYaw);
+                friend.legs.shove(-Math.sin(a) * 5, Math.cos(a) * 5);
+                friend.blows++;
+                friend.blowHard = .6f;
+                friend.sound("hurt", 1.15f);
+            }
+        }
+    }
+
+    private void walkRound() {
+        int n = round.length / 3;
+        double x = round[roundAt * 3], y = round[roundAt * 3 + 1], z = round[roundAt * 3 + 2];
+        if (pause > 0) {
+            pause--;
+            me.legs.stop();
+            return;
+        }
+        me.legs.go(x, y, z, me.kind.walk, .8);
+        faceWalk();
+        if (me.legs.there() || me.legs.stuck()) {
+            roundAt = (roundAt + 1) % n;
+            pause = 40 + r.nextInt(80);
+            if (r.nextInt(3) == 0) me.sound("idle", 1);
+        }
+    }
+
+    protected void faceWalk() {
+        if (Legs.sq(me.legs.vx, me.legs.vz) > .2) me.turn((float) Math.toDegrees(Math.atan2(-me.legs.vx, me.legs.vz)), me.kind.turn);
+    }
+
+    private void curious() {
+        me.mood = Motion.STAND;
+        if (notice < .1f && since > 50) {
+            go(At.HOME);
+            me.sound("idle", .95f);
+            return;
+        }
+        me.turn(me.yawTo(spotX, spotZ), me.kind.turn * .5f);
+        // First it stares, then it goes to see.
+        if (since < 24 || me.kind.way == Foe.Way.RANGED || me.kind.way == Foe.Way.DRUM) {
+            me.legs.stop();
+            return;
+        }
+        if (sees && target != null) {
+            spotX = target.posX;
+            spotY = target.posY;
+            spotZ = target.posZ;
+        }
+        me.legs.go(spotX, spotY, spotZ, me.kind.walk * 1.25, 1.5);
+        if (me.legs.there() || me.legs.stuck()) notice = Math.max(0, notice - .02f);
+        if (since > 240) go(At.HOME);
+    }
+
+    private void search() {
+        Band b = me.band;
+        if (sees && since > 6) {
+            rouse(nearest(), 2);
+            return;
+        }
+        if (b == null || since > 200) {
+            go(At.HOME);
+            return;
+        }
+        double a = me.getEntityId() * 2.4;
+        me.legs.go(b.seenX + Math.cos(a) * 2, b.seenY, b.seenZ + Math.sin(a) * 2, me.kind.walk * 1.7, 1.2);
+        if (me.legs.there()) me.turn(me.rotationYaw + (float) Math.sin(since * .06) * 40, 120);
+        else faceWalk();
+    }
+
+    private void home() {
+        double d = Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ);
+        me.legs.go(me.homeX, me.homeY, me.homeZ, me.kind.walk * 1.7, .7);
+        faceWalk();
+        if (d < 1.6) {
+            go(At.IDLE);
+            me.setHealth(me.kind.health);
+            me.poise = me.kind.poise;
+            return;
+        }
+        // Lost, or shut out: nobody need ever know.
+        if (since > 240 && (me.legs.stuck() || me.legs.cannotReach || since > 900)) {
+            EntityPlayer p = nearest();
+            if (p == null || p.getDistanceToEntity(me) > 24 || !canSee(p)) {
+                me.setPosition(me.homeX, me.homeY, me.homeZ);
+                me.legs.still();
+            }
+        }
+    }
+
+    private void flee() {
+        Entity t = target;
+        if (!fair(t)) {
+            go(At.HOME);
+            return;
+        }
+        double dx = me.posX - t.posX, dz = me.posZ - t.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        if (spotFor-- <= 0 || me.legs.there()) {
+            spotFor = 40;
+            // Any way that is mostly away.
+            double best = -1e9;
+            for (int i = 0; i < 9; i++) {
+                double a = Math.atan2(dz, dx) + (r.nextDouble() - .5) * 2.2, far = 8 + r.nextDouble() * 8, x = me.posX + Math.cos(a) * far, z = me.posZ + Math.sin(a) * far;
+                double k = (Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, x, z, 0, 2, false) ? 10 : 0) + Math.sqrt(Legs.sq(x - t.posX, z - t.posZ));
+                if (k > best) {
+                    best = k;
+                    spotX = x;
+                    spotZ = z;
+                    spotY = me.posY;
+                }
+            }
+        }
+        if (l < 2.6 && (me.legs.stuck() || Legs.sq(me.legs.vx, me.legs.vz) < 1) && since > 20) {
+            // Nowhere left to run. It would rather talk about it.
+            me.mood = Motion.COWER;
+            me.legs.stop();
+            me.turn(me.yawTo(t.posX, t.posZ), 300);
+            if (since % 40 == 0) me.sound("flee", 1.2f);
+            if (since > 260) {
+                me.mood = Motion.STAND;
+                mad = true;
+                go(At.FIGHT);
+            }
+            return;
+        }
+        me.mood = Motion.STAND;
+        me.legs.go(spotX, spotY, spotZ, me.kind.run * 1.05, .8);
+        faceWalk();
+        if (l > 26 || since > 400) go(At.HOME);
+    }
+
+    // ---- fighting
+
+    /** Blocks between us, edge to edge. */
+    double gap() {
+        return target == null ? 99 : Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)) - me.width / 2 - .3;
+    }
+
+    /** One of the moves that will do from this far, or null. */
+    Foe.Move choose(double gap) {
+        double all = 0;
+        List<Foe.Move> l = me.kind.moves;
+        for (int i = 0; i < l.size(); i++) if (will(l.get(i), gap)) all += l.get(i).often;
+        if (all <= 0) return null;
+        double k = r.nextDouble() * all;
+        for (int i = 0; i < l.size(); i++) if (will(l.get(i), gap) && (k -= l.get(i).often) < 0) return l.get(i);
+        return null;
+    }
+
+    private boolean will(Foe.Move m, double gap) {
+        Integer until = rest.get(m);
+        if (m.often <= 0 || gap < m.from || gap > m.to || until != null && until > me.ticksExisted) return false;
+        if (target != null && m.shot == null && Math.abs(target.posY - me.posY) > (m.lunge > 3 ? 3 : 1.6)) return false;
+        if (m.lunge > 1.5 && !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, target.posX, target.posZ, 0, 1, me.kind.wet)) return false;
+        return m.shot == null || sees;
+    }
+
+    /** The furthest it can start any blow of its hands from. */
+    private double arm() {
+        double d = .8;
+        for (Foe.Move m : me.kind.moves) if (m.shot == null && m.from <= .5 && m.often > 0) d = Math.max(d, m.to);
+        return d;
+    }
+
+    /** Whether the one it fights could have it in the corner of an eye. */
+    protected boolean inView() {
+        double a = Math.toRadians(target.rotationYaw), dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        return (-Math.sin(a) * dx + Math.cos(a) * dz) / l > .2;
+    }
+
+    /** Goes in and does it, once it is its turn. True as long as it is busy with that. */
+    private boolean strike(double speed) {
+        double g = gap();
+        if (++turnFor > 80) {
+            me.band.done(me);
+            turnFor = 0;
+            waited = 0;
+            backing = 10;
+            return false;
+        }
+        Foe.Move m = choose(g);
+        boolean faces = me.facing(target.posX - me.posX, target.posZ - me.posZ) > .75;
+        if (m != null && faces) {
+            // Nobody is ever struck from behind without having heard it coming.
+            if (!inView() && called == 0) {
+                called = 9;
+                me.sound("attack", 1.1f);
+            }
+            if (called > 1) {
+                called--;
+                me.legs.stop();
+                return true;
+            }
+            called = 0;
+            me.legs.stop();
+            me.begin(m);
+            return true;
+        }
+        me.legs.go(target.posX, target.posY, target.posZ, speed, Math.max(.3, arm() * .5) + me.width / 2 + .3);
+        face(g > 5);
+        return true;
+    }
+
+    private void face(boolean ahead) {
+        if (ahead && Legs.sq(me.legs.vx, me.legs.vz) > 1) faceWalk();
+        else me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+    }
+
+    private double pace() {
+        return (mad ? 1.18 : 1) * (me.band != null && me.band.drummed() ? 1.12 : 1) * me.slow();
+    }
+
+    /** Stands about in a ring with the others, never quite still, until it is its turn. */
+    private void circle(double far, double speed) {
+        if (--orbitFor < 0) {
+            orbitFor = 40 + r.nextInt(70);
+            if (r.nextInt(3) == 0) orbit = -orbit;
+            if (far < 5 && r.nextInt(3) == 0 && has("taunt") && gap() > 2.4) {
+                me.begin("taunt");
+                me.sound("idle", 1.2f);
+                return;
+            }
+        }
+        double a = Math.toRadians(me.band.post(me, target) + orbit * 16), k = far + .5 * Math.sin((me.ticksExisted + me.getEntityId() * 31) * .06) + me.width / 2;
+        double x = target.posX + Math.cos(a) * k, z = target.posZ + Math.sin(a) * k;
+        me.legs.go(x, target.posY, z, speed, .25);
+        if (me.legs.stuck() || !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, x, z, 0, 1, me.kind.wet)) orbit = -orbit;
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        waited++;
+    }
+
+    private void backOff(double speed) {
+        backing--;
+        me.legs.drift(me.posX - target.posX, me.posZ - target.posZ, gap() > me.kind.stand + 1.5 ? .01 : speed);
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+    }
+
+    private void fight() {
+        if (me.lure != null) target = me.lure;
+        else if (!(target instanceof EntityPlayer)) target = nearest();
+        if (!fair(target)) {
+            // Well, that was easy.
+            if (since > 40 || target == null) {
+                me.sound(me.kind.voice.equals("goblin") ? "laugh" : "idle", 1);
+                go(At.HOME);
+            }
+            return;
+        }
+        if (++seesAge >= 3) {
+            seesAge = 0;
+            sees = canSee(target);
+        }
+        if (sees) me.band.saw(target);
+        double g = gap(), far = Math.sqrt(Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ));
+        if (me.band.seenAgo > 110) {
+            go(At.SEARCH);
+            return;
+        }
+        if (far > me.kind.leash && g > 5 || g > me.kind.sight + 24) {
+            go(At.HOME);
+            return;
+        }
+        if (pause > 0) {
+            pause--;
+            me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+            if (me.kind.way != Foe.Way.SHAMBLE) me.legs.stop();
+            return;
+        }
+        if (stoneRest > 0) stoneRest--;
+        if (me.legs.cannotReach && g > 1.5 && me.kind.way != Foe.Way.RANGED && me.kind.way != Foe.Way.DRAGON) {
+            if (++unreachable > 40) {
+                outOfReach();
+                return;
+            }
+        } else unreachable = Math.max(0, unreachable - 2);
+        way(g);
+    }
+
+    /** What it does in a fight, by kind. */
+    protected void way(double g) {
+        switch (me.kind.way) {
+            case SKIRMISH: skirmish(g); break;
+            case SHIELD: shield(g); break;
+            case RANGED: ranged(g); break;
+            case DRUM: drum(g); break;
+            case BRUTE: brute(g); break;
+            case PACK: pack(g); break;
+            case CHARGE: charge(g); break;
+            case SHAMBLE: shamble(g); break;
+            case DUEL: duel(g); break;
+            case IMP: imp(g); break;
+            default: brute(g);
+        }
+    }
+
+    /** We are up something it cannot climb. It throws things. */
+    private void outOfReach() {
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        me.legs.stop();
+        if (sees && stoneRest == 0) {
+            stoneRest = 46 + r.nextInt(30);
+            unreachable = 20;
+            me.begin(me.kind.weight >= 4 ? Foe.BOULDER : Foe.STONE);
+        } else if (!sees) me.legs.go(target.posX, target.posY, target.posZ, me.kind.walk * 1.4, 3);
+    }
+
+    private void skirmish(double g) {
+        if (backing > 0) {
+            backOff(3.4);
+            return;
+        }
+        if (g > 8 && !me.band.hasTurn(me)) {
+            me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace(), 5);
+            face(true);
+            waited++;
+            return;
+        }
+        if (mad || me.band.may(me)) strike(me.kind.run * pace());
+        else circle(me.kind.stand, 2.3 * pace());
+    }
+
+    private void shield(double g) {
+        me.guard = g < 9;
+        if (backing > 0) backing = 0;
+        if (g < 5 && me.band.may(me)) strike(me.kind.run * .8 * pace());
+        else {
+            // On it comes, one step at a time, with the others behind it.
+            me.legs.go(target.posX, target.posY, target.posZ, g > 7 ? me.kind.run * pace() : me.kind.walk * 1.1, 2.4 + me.width / 2);
+            me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+            waited++;
+        }
+    }
+
+    private void duel(double g) {
+        boolean guards = !me.kind.id.equals("hollow armour") && !me.kind.id.equals("candle wight");
+        if (guards) {
+            if (--guardFor < -26 - r.nextInt(30)) {
+                guardFor = 26 + r.nextInt(36);
+                guardedNow = 0;
+            }
+            me.guard = guardFor > 0 && g < 5 && !me.band.hasTurn(me);
+        }
+        if (me.kind.boss) stages();
+        if (me.acting()) return;
+        if (backing > 0) {
+            backOff(2.6);
+            return;
+        }
+        if (g > 9 && !me.band.hasTurn(me)) {
+            me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace(), 5);
+            face(true);
+            waited++;
+            return;
+        }
+        if (me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
+        else circle(me.kind.stand, me.kind.walk * 1.2);
+    }
+
+    private void brute(double g) {
+        stages();
+        if (me.acting()) return;
+        Foe.Move m = choose(g);
+        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8) {
+            if (!inView() && called == 0) {
+                called = 10;
+                me.sound("attack", .9f);
+            }
+            if (called > 1) called--;
+            else {
+                called = 0;
+                me.legs.stop();
+                me.begin(m);
+                return;
+            }
+        }
+        me.legs.go(target.posX, target.posY, target.posZ, (g > 6 ? me.kind.run : me.kind.walk * 1.4) * pace(), 1.1 + me.width / 2);
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+    }
+
+    /** The big ones say so when they have had about enough, and mean it more from then on. */
+    private void stages() {
+        float h = me.getHealth() / me.kind.health;
+        int now = h > .66f ? 0 : h > .33f ? 1 : 2;
+        if (now > stage) {
+            stage = now;
+            me.sound("alert", .9f);
+            if (has("roar")) me.begin("roar");
+        }
+    }
+
+    private void pack(double g) {
+        if (backing > 0) {
+            // Straight through and out the other side.
+            backing--;
+            double dx = me.posX - target.posX, dz = me.posZ - target.posZ;
+            me.legs.drift(dx - dz * orbit * .6, dz + dx * orbit * .6, me.kind.run * .8 * pace());
+            faceWalk();
+            return;
+        }
+        if (g > 12 && !me.band.hasTurn(me)) {
+            me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace(), 6);
+            faceWalk();
+            return;
+        }
+        if (waited > 20 && me.band.may(me) && strike(me.kind.run * pace())) return;
+        waited++;
+        if (--orbitFor < 0) {
+            orbitFor = 50 + r.nextInt(80);
+            if (r.nextInt(3) == 0) orbit = -orbit;
+            if (r.nextInt(5) == 0 && has("howl") && g > 5) {
+                me.begin("howl");
+                me.sound("howl", 1);
+                return;
+            }
+        }
+        double a = Math.atan2(me.posZ - target.posZ, me.posX - target.posX) + orbit * .55, k = me.kind.stand + (me.getEntityId() % 3) * .7;
+        me.legs.go(target.posX + Math.cos(a) * k, target.posY, target.posZ + Math.sin(a) * k, (g > me.kind.stand + 2 ? me.kind.run : 3.6) * pace(), .3);
+        if (me.legs.stuck()) orbit = -orbit;
+        faceWalk();
+    }
+
+    private void charge(double g) {
+        Foe.Move m = me.kind.moves.get(0);
+        if (charge == 0) {
+            waited++;
+            me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+            boolean clear = g > 4.5 && g < 15 && sees && Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, target.posX, target.posZ, 0, 1, false);
+            if (clear && waited > 16 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95 && me.band.may(me)) {
+                charge = 1;
+                chargeFor = 0;
+                me.sound("attack", 1);
+                Foes.tell(me, "glint", null);
+                me.legs.stop();
+                return;
+            }
+            if (g < 4.5) {
+                me.legs.drift(me.posX - target.posX, me.posZ - target.posZ, 3.6);
+                faceWalk();
+                if (g < 1.4 && waited > 24) {
+                    waited = 0;
+                    me.begin(m);
+                }
+            } else if (!clear) me.legs.go(target.posX, target.posY, target.posZ, 3.4, 7);
+            else me.legs.stop();
+            return;
+        }
+        chargeFor++;
+        if (charge == 1) {
+            // Paws the ground: this is the time to think about where to be.
+            me.legs.stop();
+            me.extra = Math.min(1, chargeFor / 16f);
+            me.turn(me.yawTo(target.posX, target.posZ), 260);
+            if (chargeFor > 17) {
+                charge = 2;
+                chargeFor = 0;
+                chargeYaw = me.rotationYaw;
+            }
+            return;
+        }
+        me.extra = 1;
+        boolean ahead = me.facing(target.posX - me.posX, target.posZ - me.posZ) > .3;
+        if (ahead) chargeYaw += MathHelper.clamp_double(MathHelper.wrapAngleTo180_double(me.yawTo(target.posX, target.posZ) - chargeYaw), -2.6, 2.6);
+        me.rotationYaw = (float) chargeYaw;
+        double a = Math.toRadians(chargeYaw), x = -Math.sin(a), z = Math.cos(a), v = Math.min(me.kind.run, 3 + chargeFor * .8);
+        // Straight into a tree, if there is one: it does not look where it is going.
+        boolean wall = chargeFor > 5 && !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, me.posX + x * (.7 + me.width / 2), me.posZ + z * (.7 + me.width / 2), 0, 1, true);
+        me.legs.vx = x * v;
+        me.legs.vz = z * v;
+        me.legs.drift(x, z, v);
+        if (wall && Ways.solid(me.worldObj, me.posX + x * (.9 + me.width / 2), me.posY + 1.2, me.posZ + z * (.9 + me.width / 2))) {
+            charge = 0;
+            waited = 0;
+            me.legs.shove(-x * 5, -z * 5);
+            me.shatter();
+            return;
+        }
+        if (ahead && g < .55) {
+            me.begin(m);
+            me.actTime = me.act.strike - .05f;
+            charge = 0;
+            waited = 0;
+        } else if (chargeFor > 46 || !ahead && chargeFor > 8 && g > 3.5 || wall) {
+            charge = 0;
+            waited = 0;
+            pause = 14;
+            me.band.done(me);
+        }
+        if (charge == 0) me.extra = 0;
+    }
+
+    private void shamble(double g) {
+        Foe.Move m = choose(g);
+        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14)) {
+            called = 0;
+            me.legs.stop();
+            me.begin(m);
+            return;
+        }
+        me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace() * (1 + .2 * Math.sin(me.ticksExisted * .23)), .5 + me.width / 2);
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+    }
+
+    /** Looks for somewhere better to stand: with a line to us, not too near, not too far to go. */
+    private void seek(double near, double most) {
+        double best = -1e9, hx = me.posX - target.posX, hz = me.posZ - target.posZ, here = Math.atan2(hz, hx);
+        for (int i = 0; i < 14; i++) {
+            double a = here + (r.nextDouble() - .5) * (i < 8 ? 1.8 : 5), k = near + r.nextDouble() * (most - near), x = target.posX + Math.cos(a) * k, z = target.posZ + Math.sin(a) * k;
+            int s = Ways.stand(me.worldObj, MathHelper.floor_double(x), MathHelper.floor_double(z), (int) Math.round(me.posY * 8), 5, 6, 0, 2);
+            if (s == Ways.NO) continue;
+            double y = s / 8.0;
+            if (Ways.water(MathHelper.floor_double(x), MathHelper.floor_double(y + .6), MathHelper.floor_double(z))) continue;
+            double way = Math.sqrt(Legs.sq(x - me.posX, z - me.posZ));
+            double score = -way * .5 + Math.min(3, y - target.posY) * .8 - Math.sqrt(Legs.sq(x - me.homeX, z - me.homeZ)) * .08;
+            if (Ways.sees(me.worldObj, x, y + me.height * .8, z, target.posX, target.posY + 1.2, target.posZ)) score += 14;
+            for (EntityFoe o : me.band.all) if (o != me && Legs.sq(o.posX - x, o.posZ - z) < 6) score -= 4;
+            if (score > best) {
+                best = score;
+                spotX = x;
+                spotY = y;
+                spotZ = z;
+            }
+        }
+        spotFor = 60 + r.nextInt(60);
+    }
+
+    private void ranged(double g) {
+        double near = me.kind.stand * .65, most = me.kind.stand * 1.35;
+        spotFor--;
+        if (g < 1.4) {
+            Foe.Move m = choose(g);
+            if (m != null) {
+                me.begin(m);
+                spotFor = 0;
+                return;
+            }
+        }
+        boolean moving = spotX != 0 && Legs.sq(spotX - me.posX, spotZ - me.posZ) > 1;
+        if (spotFor <= 0 || !moving && (g < near * .7 || g > most + 6 || !sees && spotFor < 40) || moving && me.legs.stuck()) {
+            seek(near, most);
+            moving = true;
+        }
+        if (moving && (g < near || !sees || g > most || spotFor > 40)) {
+            me.legs.go(spotX, spotY, spotZ, me.kind.run * pace(), .7);
+            face(g > 5);
+            waited++;
+            return;
+        }
+        // Little steps from side to side: it is not a target.
+        if (--orbitFor < 0) {
+            orbitFor = 16 + r.nextInt(30);
+            orbit = r.nextInt(3) - 1;
+        }
+        if (orbit == 0) me.legs.stop();
+        else me.legs.drift(-(target.posZ - me.posZ) * orbit, (target.posX - me.posX) * orbit, 1.7);
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        waited++;
+        if (sees && me.band.may(me)) {
+            Foe.Move m = choose(g);
+            if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95) {
+                me.legs.stop();
+                me.begin(m);
+            } else if (++turnFor > 60) {
+                turnFor = 0;
+                me.band.done(me);
+            }
+        }
+    }
+
+    private void imp(double g) {
+        if (g < 1.3 || g < 3 && waited > 40) {
+            Foe.Move m = choose(g);
+            if (m != null && me.band.may(me)) {
+                me.begin(m);
+                spotFor = 0;
+                return;
+            }
+        }
+        if (spotX == 0 || me.legs.there() || spotFor-- <= 0 || me.legs.stuck()) {
+            if (sees && waited > 14 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .9 && me.band.may(me)) {
+                Foe.Move m = choose(g);
+                if (m != null) {
+                    me.legs.stop();
+                    me.begin(m);
+                    waited = 0;
+                    spotFor = 0;
+                    return;
+                }
+            }
+            if (spotFor <= 0 || me.legs.stuck()) {
+                seek(5, 10);
+                spotFor = 26 + r.nextInt(20);
+            }
+        }
+        waited++;
+        me.legs.go(spotX, spotY, spotZ, me.kind.run * pace(), .4);
+        if (me.legs.there()) me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        else faceWalk();
+    }
+
+    private void drum(double g) {
+        int friends = 0;
+        double fx = 0, fz = 0;
+        for (EntityFoe o : me.band.all)
+            if (o != me && o.aware && !o.isDead) {
+                friends++;
+                fx += o.posX;
+                fz += o.posZ;
+            }
+        if (friends == 0) {
+            // Nobody left to drum for. He puts up his hands, more or less.
+            if (since > 10) {
+                me.sound("flee", 1);
+                Foes.noise(me.worldObj, "drum.stop", me.posX, me.posY + 1, me.posZ, 1, 1);
+                go(At.FLEE);
+            }
+            return;
+        }
+        if (g < 1.5) {
+            Foe.Move m = choose(g);
+            if (m != null) {
+                me.begin(m);
+                return;
+            }
+        }
+        if (g < 7) {
+            if (spotFor-- <= 0 || me.legs.there()) seek(11, 17);
+            me.legs.go(spotX, spotY, spotZ, me.kind.run, .7);
+            faceWalk();
+            return;
+        }
+        double x = fx / friends - target.posX, z = fz / friends - target.posZ, l = Math.max(.5, Math.sqrt(x * x + z * z)), far = me.kind.stand;
+        if (g < far - 4 || g > far + 6 || !sees) {
+            me.legs.go(target.posX + x / l * far, target.posY, target.posZ + z / l * far, me.kind.run * .8, 2.5);
+            if (!me.legs.there() && !me.legs.stuck()) {
+                faceWalk();
+                return;
+            }
+        }
+        me.legs.stop();
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        me.begin("drum");
+        if (beat <= 1) beat = 880;
+        me.band.drum();
+    }
+}

@@ -7,6 +7,7 @@ import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.entity.Entity;
 
@@ -22,12 +23,24 @@ public final class Eyes extends EntityRenderer {
 
     public static final java.util.List<Prop> PROPS = new java.util.ArrayList<Prop>();
     private final Minecraft mc;
-    private Renderer renderer;
+    private static Renderer renderer;
+    private long last;
     public final Stage stage = new Stage();
 
     public Eyes(Minecraft mc) {
         super(mc, mc.getResourceManager());
         this.mc = mc;
+    }
+
+    /** In the country Minecraft never knows what we look at, or its own hands would hit it. */
+    @Override
+    public void getMouseOver(float partial) {
+        if (!HoardWorld.is(mc.theWorld) || mc.thePlayer == null) {
+            super.getMouseOver(partial);
+            return;
+        }
+        mc.pointedEntity = null;
+        mc.objectMouseOver = new net.minecraft.util.MovingObjectPosition(net.minecraft.util.MovingObjectPosition.MovingObjectType.MISS, mc.thePlayer.getLook(1), net.minecraft.util.EnumFacing.UP, new net.minecraft.util.BlockPos(mc.thePlayer));
     }
 
     @Override
@@ -36,8 +49,7 @@ public final class Eyes extends EntityRenderer {
             super.renderWorld(partial, until);
             return;
         }
-        getMouseOver(partial);
-        if (renderer == null) renderer = new Renderer(Hoard.land());
+        Fight.I.begin();
         Entity e = mc.getRenderViewEntity();
         stage.clear();
         stage.width = mc.displayWidth;
@@ -50,9 +62,19 @@ public final class Eyes extends EntityRenderer {
         stage.pitch = e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * partial;
         stage.fov = mc.gameSettings.fovSetting;
         Cast.fill(stage, mc.theWorld, partial);
-        if (mc.gameSettings.thirdPersonView == 0) Hands.fill(stage, partial);
+        Fight.I.frame(stage);
         for (Prop p : PROPS) p.set(stage, partial);
 
+        com.hoard.game.client.ui.Glass.dress(stage);
+        long t = System.nanoTime();
+        com.hoard.game.client.ui.Hold.look(stage, com.hoard.game.client.ui.Glass.steady(last == 0 ? 0 : (t - last) / 1e9f));
+        last = t;
+        look(stage);
+    }
+
+    /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
+    public static void look(Stage stage) {
+        if (renderer == null) renderer = new Renderer(Hoard.land());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
         try {
@@ -62,6 +84,12 @@ public final class Eyes extends EntityRenderer {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             GL11.glPopClientAttrib();
             GL11.glPopAttrib();
+            // Minecraft remembers what it has switched on and does not ask again. Forge's loading screen leaves textures off behind its back,
+            // and with a title screen of our own nothing puts that right, so we do: off and on, which it cannot take for done already.
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.disableTexture2D();
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GlStateManager.enableTexture2D();
         }
     }
 }
