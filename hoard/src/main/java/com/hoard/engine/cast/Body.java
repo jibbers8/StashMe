@@ -35,6 +35,12 @@ public abstract class Body implements Role {
     /** Hands' pitch and roll are from level ground; if not, from wherever the chest has leant to. */
     protected boolean level = true;
 
+    private boolean finished;
+
+    /** Asked once, after all of its own: what everybody of its kind can do as well. */
+    protected void others() {
+    }
+
     protected Body(String name) {
         this(name, 16);
     }
@@ -50,7 +56,11 @@ public abstract class Body implements Role {
     }
 
     @Override
-    public final Act[] acts() {
+    public final synchronized Act[] acts() {
+        if (!finished) {
+            finished = true;
+            others();
+        }
         return acts.toArray(new Act[0]);
     }
 
