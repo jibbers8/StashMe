@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * At the third age it can only hold what height it has, and trade it for speed; at the fourth height and speed are the same money, spent and
  * earned with the nose, and the wings pay the interest.
  */
-final class Ride {
+public final class Ride {
     static final Ride I = new Ride();
     /** Of the country: it is no use going further. */
     private static final double EDGE = 10, HIGHEST = 235;

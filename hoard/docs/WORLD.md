@@ -61,6 +61,18 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `lair dirge` `lair kiln` `lair vesper` | Middle of each floor; the size covers the whole arena |
 | `organ` | In Saint Orrin's, under the west window: where the player stands, in water to the shin, facing the keys |
 | `organ pipe` | The foot of the gap in the organ's south half, facing out. The missing pipe is 20 high and `Form.THICK` (three quarters of a block) across |
+| `aside <name>` | The twelve of LIFE.md, where one comes to each: `oak scarecrow door choir notches boat supper grave lanterns duel chalk table` |
+| `aside.oak.bed` `aside.door.out` | Beside the bed at the top of the tree; the other side of the door, inside Highwick by the south-west tower |
+| `aside.scarecrow.1..5` `.prize` | Where he may stand, in the wheat; the bare patch he ends by pointing at |
+| `aside.choir.1..4` `.log` `.drum` | Each on his stump, by size; the one who beats time; the drum |
+| `aside.notches.wall` | On the wall, where the row of notches stops |
+| `aside.boat.middle` | On the water over the bones of a dragon nobody remembers, who lies round an egg that is still alight |
+| `aside.supper.1..7` `.yours` | Seats, at the height of the seat; the free one has been pulled out |
+| `aside.grave.stone` | Middle of the headstone's bare face |
+| `aside.lanterns.1..12` `.end` | Under each hook, in the order one walks away; the island |
+| `aside.duel.knight` `.wolf` `.den` | The two in the ice; the den she stood in front of |
+| `aside.chalk.eye` | The flame in the giant's eye |
+| `aside.table.sun` | The seat of the chair the sun is about to sit down in |
 | `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |

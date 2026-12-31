@@ -70,5 +70,34 @@ final class Shore extends Home {
         for (int i = 0; i < 5; i++) heap(x + 6 + i * 2, stand(x + 6 + i * 2, z - 6 + i), z - 6 + i, 1.5, Vox.SAND);
         ribs(x - 2, y, z + 12, 1);
         lampPost(x + 3, stand(x + 3, z + 3), z + 3, W);
+        sandcastle(at(68, 578, 0));
+    }
+
+    /** Highwick, by somebody small, who got the crooked tower right. */
+    private void sandcastle(Home p) {
+        int y = p.stand(0, 0);
+        p.round(0, 0, 5, y - 1, 2);
+        for (int w = -4; w <= 4; w++) for (int u = -5; u <= 5; u++) {
+            double d = Math.hypot(u / 1.2, w);
+            // a moat, dug as far as the wet sand
+            if (d > 3.3 && d < 4.3 && !(u == 0 && w > 0)) p.set(u, y - 1, w, Vox.MUD);
+            else if (d <= 3.3) p.set(u, y, w, Vox.SAND, Form.LAYER1);
+        }
+        for (int u = -2; u <= 2; u++) for (int w = -2; w <= 2; w++) if (Math.abs(u) == 2 || Math.abs(w) == 2) {
+            boolean corner = Math.abs(u) == 2 && Math.abs(w) == 2;
+            p.set(u, y, w, Vox.SAND, corner ? Form.FULL : u == 0 && w == 2 ? Form.LAYER2 : Form.SLAB);
+            if (corner) p.set(u, y + 1, w, Vox.SAND, u < 0 ? Form.CUP : Form.JUG);
+        }
+        p.set(0, y, -1, Vox.SAND);
+        p.set(0, y + 1, -1, Vox.SAND, Form.THICK);
+        p.set(0, y + 2, -1, Vox.SAND, Form.CUP);
+        p.set(1, y, -1, Vox.SAND, Form.LAYER6);
+        p.set(-1, y, 0, Vox.SAND, Form.THICK);
+        p.set(-1, y + 1, 0, Vox.SAND, Form.JUG);
+        p.set(1, y, 0, Vox.SAND, Form.POT);
+        // the spade and the pail
+        p.set(4, y, 3, Vox.TIMBER, Form.POST);
+        p.set(4, y + 1, 3, Vox.TIMBER, Form.ROD);
+        p.set(5, y, 1, Vox.BARREL, Form.POT);
     }
 }

@@ -6,6 +6,14 @@ MUD = ramp('231c1f 30282a 3f3532 50433a 635547')
 PEAT = ramp('1b1518 281f20 362a28 463630 5a463a')
 
 
+def quiet(pal, much=.5, about=2.4):
+    """The same colours drawn in towards one of them. Ground is a mass: what changes in it changes from place to place, and hardly from pixel to pixel."""
+    p = pal.astype(float)
+    i = int(about)
+    mid = p[i] + (p[min(i + 1, len(p) - 1)] - p[i]) * (about - i)
+    return np.clip(mid + (p - mid) * much, 0, 255).astype(np.uint8)
+
+
 def dirt(seed=1, pal=DIRT, stones=5, name=None):
     """32 x 32. Clods with a lit top and a dark underside, a few small stones."""
     e, i, ox, oy = cells(32, 32, 30, seed, 1.25)
@@ -28,8 +36,8 @@ def dirt(seed=1, pal=DIRT, stones=5, name=None):
 def turf(name, pal, seed, tufts=26, flecks=(), many=0, bare=0., under=None, blades=3, fringe=(3, 6)):
     """Grass from above, 32 x 32: matted shadow, then tufts that all lean a little one way, lit at the tip; and its edge over whatever is under it."""
     r = np.random.RandomState(seed)
-    n = layers(32, 32, 6, 6, seed, 2) * .7 + layers(32, 32, 3, 3, seed + 9, 1) * .3
-    idx = tidy(steps(n, [.36, .5, .66]), 1) + 1
+    bright, pal = pal, quiet(pal)
+    idx = tidy(steps(layers(32, 32, 4, 4, seed, 2), [.34, .52, .68]), 3) + 1
     img = paint(idx, pal)
     soil = dirt(3, DIRT if under is None else under, 4)
     if bare:
@@ -43,14 +51,14 @@ def turf(name, pal, seed, tufts=26, flecks=(), many=0, bare=0., under=None, blad
             bx = x + j * 2 - 2
             tall = r.randint(2, 4)
             dot(img, bx, y, pal[1])
-            dot(img, bx, y + 1, pal[0])
             for t in range(1, tall + 1):
                 dot(img, bx + (lean if t == tall else 0), y - t, pal[min(top, 2 + t)])
     for k in range(many):
         c = flecks[r.randint(len(flecks))]
         x, y = r.randint(32), r.randint(32)
+        c = (np.array(c, float) * .6 + bright[3] * .4).astype(np.uint8)
         dot(img, x, y, c)
-        if r.rand() < .5:
+        if r.rand() < .7:
             dot(img, x + 1, y, shift(np.array([c]), much=.8)[0])
     save(name + '_top', img)
     side = soil.copy()
@@ -69,17 +77,19 @@ def turf(name, pal, seed, tufts=26, flecks=(), many=0, bare=0., under=None, blad
     save(name + '_side', side)
 
 
-def leaves_on_ground(name, leaf, seed, under=DIRT, many=92):
-    """Fallen leaves lying over one another, 32 x 32."""
+def leaves_on_ground(name, leaf, seed, under=DIRT, many=38):
+    """Fallen leaves, 32 x 32: a mat of them in soft patches, and a few on top whose shape one can see."""
     r = np.random.RandomState(seed)
-    img = paint(tidy(steps(layers(32, 32, 7, 7, seed), [.45, .6])), leaf[:3])
+    deep = leaf[0]
+    leaf = quiet(leaf, .55, 2.3)
+    img = paint(tidy(steps(layers(32, 32, 4, 4, seed, 2), [.32, .5, .68]), 3) + 1, leaf)
     S = [[(0, 0, 2), (1, 0, 3), (2, 0, 2), (0, 1, 1), (1, 1, 2), (1, 2, 1)], [(0, 0, 3), (1, 0, 2), (0, 1, 2), (1, 1, 1), (2, 1, 1)], [(1, 0, 3), (0, 1, 3), (1, 1, 2), (2, 1, 1), (1, 2, 1)], [(0, 0, 2), (1, 0, 3), (2, 0, 3), (3, 0, 1), (1, 1, 1), (2, 1, 2)], [(0, 0, 3), (0, 1, 2), (1, 1, 2), (0, 2, 1)]]
     for k in range(many):
         x, y = r.randint(32), r.randint(32)
-        up = r.randint(0, len(leaf) - 3)
+        up = r.randint(0, len(leaf) - 2)
         for a, b, c in S[r.randint(len(S))]:
             dot(img, x + a, y + b, leaf[min(len(leaf) - 1, c + up)])
-        dot(img, x + 1, y + 3, leaf[0])
+        dot(img, x + 1, y + 3, leaf[1])
     save(name + '_top', img)
     side = dirt(3, under, 4).copy()
     for row in range(2):
@@ -87,7 +97,7 @@ def leaves_on_ground(name, leaf, seed, under=DIRT, many=92):
         for x in range(32):
             for y in range(long[x]):
                 side[row * 16 + y, x] = img[y + 5, x]
-            dot(side, x, row * 16 + long[x], leaf[0])
+            dot(side, x, row * 16 + long[x], deep)
         for k in range(5):
             x, y = r.randint(32), row * 16 + r.randint(6, 12)
             dot(side, x, y, leaf[3]); dot(side, x + 1, y, leaf[2])
@@ -152,13 +162,13 @@ def snow_over(name, body, seed):
 
 
 def path():
-    """Trodden earth, paler than what is beside it, with flat stones pressed into it."""
-    P = ramp('5a4232 755841 8d6d50 a38262 b89876 cbb08e')
-    n = layers(32, 32, 4, 4, 11, 3)
-    img = paint(tidy(steps(n, [.36, .5, .64]), 2) + 1, P)
+    """Trodden earth, paler than what is beside it, with a few flat stones pressed into it."""
+    P = quiet(ramp('5a4232 755841 8d6d50 a38262 b89876 cbb08e'), .5, 2.8)
+    n = layers(32, 32, 3, 3, 11, 2)
+    img = paint(tidy(steps(n, [.32, .5, .68]), 3) + 1, P)
     r = np.random.RandomState(12)
-    G = ramp('5b5450 7c746c 978e83 aba295')
-    for k in range(13):
+    G = quiet(ramp('75675a 8b7b69 9c8b76 ab9a83'), .8, 1.5)
+    for k in range(6):
         x, y, w, h = r.randint(32), r.randint(32), r.randint(2, 5), r.randint(2, 4)
         for b in range(h):
             for a in range(w):
@@ -168,6 +178,7 @@ def path():
         for a in range(w):
             dot(img, x + a, y + h, P[0] if k % 3 else P[1])
     save('path_top', img)
+    P = ramp('5a4232 755841 8d6d50 a38262 b89876 cbb08e')
     side = dirt(3)
     r = np.random.RandomState(3)
     for row in range(2):
@@ -188,7 +199,7 @@ def path():
 
 
 def moss():
-    P = ramp('28331f 384726 4b5d2e 617439 7b8c47 99a45c')
+    P = quiet(ramp('28331f 384726 4b5d2e 617439 7b8c47 99a45c'), .6, 2.6)
     e, i, ox, oy = cells(32, 32, 34, 21, 1.1)
     v = .55 - oy * .075 - ox * .03 + (layers(32, 32, 8, 8, 22, 2) - .5) * .9
     v[e < .8] -= .3
@@ -227,19 +238,19 @@ if __name__ == '__main__':
     dirt(3, name='dirt')
     dirt(5, MUD, 2, 'mud')
     dirt(7, PEAT, 1, 'peat')
-    turf('grass', ramp('3c3422 554a29 726133 8f783d ab904b c4a962'), 101, 30, [(178, 84, 34), (205, 122, 40), (150, 60, 30)], 26)
-    turf('grass_spring', ramp('24421f 336027 48812f 639f3a 86bb4c acd46c'), 101, 30, [(240, 235, 215), (245, 205, 90), (235, 170, 200)], 16)
-    turf('meadow', ramp('333a20 49512a 636935 7f8142 9b9752 b8ae6c'), 102, 34, [(205, 170, 80), (225, 215, 160)], 10)
-    turf('meadow_spring', ramp('1f4422 2d6429 408632 5ca63d 80c04e a8d86e'), 102, 34, [(250, 250, 235), (250, 215, 80), (170, 140, 230)], 18)
-    turf('sedge', ramp('20261f 2e362a 434c37 5a6344 717852 8c8f69'), 103, 30, [(120, 90, 60)], 8, under=MUD, fringe=(4, 8))
-    turf('heath', ramp('2c2028 44303a 5d4349 75594f 8d6f58 a2546f'), 104, 24, [(168, 84, 128), (196, 112, 154), (140, 62, 110)], 60, under=PEAT)
-    turf('alp', ramp('3b3a2c 545239 706c48 8b865a a5a071 beb98c'), 105, 26, [(150, 148, 145), (120, 118, 118)], 14, bare=.3)
-    turf('down', ramp('3f4a24 56632f 707b3d 8b924d a5a65f c0bc7c'), 106, 20, [(235, 230, 210), (190, 90, 120)], 12, under=ramp('9c9483 b4ad9a cbc5b2 ddd8c8 ebe8dc f5f3ea'), fringe=(3, 5))
+    turf('grass', ramp('3c3422 554a29 726133 8f783d ab904b c4a962'), 101, 13, [(178, 84, 34), (205, 122, 40), (150, 60, 30)], 8)
+    turf('grass_spring', ramp('24421f 336027 48812f 639f3a 86bb4c acd46c'), 101, 14, [(240, 235, 215), (245, 205, 90), (235, 170, 200)], 8)
+    turf('meadow', ramp('333a20 49512a 636935 7f8142 9b9752 b8ae6c'), 102, 14, [(205, 170, 80), (225, 215, 160)], 4)
+    turf('meadow_spring', ramp('1f4422 2d6429 408632 5ca63d 80c04e a8d86e'), 102, 16, [(250, 250, 235), (250, 215, 80), (170, 140, 230)], 9)
+    turf('sedge', ramp('20261f 2e362a 434c37 5a6344 717852 8c8f69'), 103, 13, [(120, 90, 60)], 3, under=MUD, fringe=(4, 8))
+    turf('heath', ramp('2c2028 44303a 5d4349 75594f 8d6f58 a2546f'), 104, 12, [(168, 84, 128), (196, 112, 154), (140, 62, 110)], 26, under=PEAT)
+    turf('alp', ramp('3b3a2c 545239 706c48 8b865a a5a071 beb98c'), 105, 12, [(150, 148, 145), (120, 118, 118)], 5, bare=.3)
+    turf('down', ramp('3f4a24 56632f 707b3d 8b924d a5a65f c0bc7c'), 106, 10, [(235, 230, 210), (190, 90, 120)], 5, under=ramp('9c9483 b4ad9a cbc5b2 ddd8c8 ebe8dc f5f3ea'), fringe=(3, 5))
     leaves_on_ground('litter', ramp('4a2618 6d3719 924b1c b4641f d08530 e6a94e'), 111)
     leaves_on_ground('copper', ramp('482a22 653a28 854e2e a4663a c0824c d8a36a'), 112)
     leaves_on_ground('litter_spring', ramp('2c3a20 3f5428 577033 71893f 93a350 b8bd72'), 113)
-    leaves_on_ground('needles', ramp('33211c 472e22 5f3f2b 785337 906a48 a88560'), 114, many=60)
-    small_stones('gravel', ramp('4b4543 6b645f 857d75 9f968b b9b0a3'), 60, 121)
-    small_stones('shingle', ramp('3a3b45 575a66 747884 9295a0 b4b7be'), 42, 122)
+    leaves_on_ground('needles', ramp('33211c 472e22 5f3f2b 785337 906a48 a88560'), 114, many=16)
+    small_stones('gravel', quiet(ramp('5b4d42 746556 8b7a68 a08e79 b5a38c'), .62, 2.3), 46, 121)
+    small_stones('shingle', quiet(ramp('3a3b45 575a66 747884 9295a0 b4b7be'), .7), 42, 122)
     sand(); s = snow(); path(); moss(); roots(); ice()
     snow_over('snowy_side', dirt(3), 131)

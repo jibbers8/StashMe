@@ -9,6 +9,7 @@ import com.hoard.game.Deeds;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.game.hero.Hero;
+import com.hoard.rpg.Beaten;
 import com.hoard.rpg.Foe;
 
 import net.minecraft.entity.Entity;
@@ -51,6 +52,8 @@ abstract class Wyrm extends Mind {
     private final Motion motion = new Motion();
     /** Ticks somebody has been in under it, and ticks left of springing back from that. */
     private int crowded, springs, cleared;
+    /** For how many ticks somebody has been right up against its body. */
+    private int pressed;
     /** How long it has not struck at anybody. */
     int idle;
     /** To its right, blocks a second. */
@@ -267,6 +270,9 @@ abstract class Wyrm extends Mind {
     @Override
     boolean lastGasp(Blow b) {
         me.dying = 0;
+        EntityPlayerMP who = winner();
+        // From here on it is beaten, whether or not anybody stays to watch.
+        if (who != null) page(who).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
         going = wants = 0;
         Shots.clear();
@@ -283,11 +289,23 @@ abstract class Wyrm extends Mind {
     @Override
     void dying() {
         settle();
-        if (gone || me.dying < dies()) return;
-        gone = true;
-        EntityPlayerMP who = me.by != null ? me.by : nearest() instanceof EntityPlayerMP ? (EntityPlayerMP) nearest() : null;
+        if (me.dying >= dies()) won();
+    }
+
+    /** Whoever struck it last, and failing that whoever is there, even lying down. */
+    private EntityPlayerMP winner() {
+        if (me.by != null) return me.by;
+        for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) return (EntityPlayerMP) p;
+        return null;
+    }
+
+    /** It is over, and everybody is told, once: when it has finished dying, or sooner if nobody is there any more to see that. */
+    void won() {
+        if (gone) return;
+        EntityPlayerMP who = winner();
         if (who == null) return;
-        page(who).setBoolean(me.kind.id + " dead", true);
+        gone = true;
+        page(who).setBoolean(Beaten.dead(me.kind.id), true);
         Foes.reward(who, me);
         Deeds.tell(who, Deeds.KILLED, me.kind.id);
         Lairs.tell(who, me.kind.id);
@@ -367,14 +385,16 @@ abstract class Wyrm extends Mind {
         // But not every other moment either: whoever has come in close has earned a blow or two for it.
         cleared--;
         crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
-        if (crowded > 3 && cleared <= 0 && getsClear()) {
-            crowded = 0;
+        // And nobody gets to stand with his face in its side for longer than a breath or two, whatever it did last.
+        pressed = Math.min(from("chest", target), Math.min(from("belly", target), from("haunches", target))) < 1.5 ? pressed + 1 : Math.max(0, pressed - 2);
+        if ((crowded > 3 && cleared <= 0 || pressed > 30) && getsClear()) {
+            crowded = pressed = 0;
             cleared = 60;
             go();
             return;
         }
         across = 0;
-        if (tired >= 3 + act && rest > 0 && d < stands() + 5 && has("pant")) {
+        if (tired >= 1 + act && rest > 0 && d < stands() + 5 && has("pant")) {
             // Even they have to breathe. This is when to have been standing in the right place.
             tired = 0;
             rest = 6;

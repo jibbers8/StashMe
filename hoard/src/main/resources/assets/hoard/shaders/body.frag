@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash, uStruck;
-uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim;
+uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim, uReads;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 #ifndef DEPTH
@@ -51,6 +51,10 @@ void main() {
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
 #endif
     light += shaft(vAt, n);
+    // Dark places stay dark, but whoever is in them must be read: who he is and where his arm is. So nobody is ever darker than this, a little cool,
+    // least of all near by, and the sides that turn away from us catch some of what sky there is.
+    float close1 = mix(1.0, .5, smoothstep(12.0, 34.0, length(vAt))), least = uReads * close1 * (.8 + .22 * n.y + .1 * n.x), dim = max(0.0, 1.0 - dot(light, vec3(.3, .55, .15)) / least);
+    light += vec3(.86, 1.0, 1.25) * least * dim * (1.0 + .9 * pow(1.0 - abs(dot(n, dir)), 3.0));
     // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
 #ifdef RICH

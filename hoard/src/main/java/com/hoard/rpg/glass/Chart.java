@@ -198,7 +198,7 @@ public final class Chart {
         for (int i = 0; i + 3 < trod.length; i += 4) {
             int x = ((trod[i] & 255) << 8 | trod[i + 1] & 255) / 2, z = ((trod[i + 2] & 255) << 8 | trod[i + 3] & 255) / 2 + (i >> 2 & 1);
             int k = Math.min(SIZE - 1, z) * SIZE + Math.min(SIZE - 1, x);
-            if (pic.px[k] != 0) pic.px[k] = Inks.mix(pic.px[k], 0xFF6A2A26, .62f);
+            for (int j = 0; j < 2 && k + j < pic.px.length; j++) if (pic.px[k + j] != 0) pic.px[k + j] = Inks.mix(pic.px[k + j], 0xFF5A1A20, j == 0 ? .9f : .5f);
         }
         pic.turn++;
         return pic;

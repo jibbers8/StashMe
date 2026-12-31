@@ -741,9 +741,9 @@ public final class Hawthorn extends Beast {
     private static final Part[] PARTS = {
             new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, fallen(-1)), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, fallen(1)),
             new Part("head", "head", -8, -7, -28, 8, 7, 2, 1.5, 0, null), new Part("neck", "neck3", -7, -8, -12, 7, 8, 6, 1.1, 0, null), new Part("neck", "neck6", -6, -7, -12, 6, 7, 6, 1.1, 0, null),
-            new Part("body", "body", -13, -15, -21, 13, 14, 2, 1, 0, null), new Part("waist", "waist", -9, -9, -13, 9, 10, 2, 1, 0, null), new Part("hips", "hips", -11, -9, -9, 11, 12, 10, 1, 0, null),
-            new Part("leg", "thighFL", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "thighFR", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "shinFL", -4, -20, -4, 4, 3, 5, .8, 0, null), new Part("leg", "shinFR", -4, -20, -4, 4, 3, 5, .8, 0, null),
-            new Part("leg", "thighBL", -5, -16, -6, 5, 5, 7, .8, 0, null), new Part("leg", "thighBR", -5, -16, -6, 5, 5, 7, .8, 0, null), new Part("leg", "shinBL", -4, -20, -4, 4, 3, 4, .8, 0, null), new Part("leg", "shinBR", -4, -20, -4, 4, 3, 4, .8, 0, null),
+            new Part("body", "body", -13, -15, -21, 13, 14, 2, 1.1, 0, null), new Part("waist", "waist", -9, -9, -13, 9, 10, 2, 1.1, 0, null), new Part("hips", "hips", -11, -9, -9, 11, 12, 10, 1.1, 0, null),
+            new Part("leg", "thighFL", -5, -16, -6, 5, 5, 6, 1.15, 0, null), new Part("leg", "thighFR", -5, -16, -6, 5, 5, 6, 1.15, 0, null), new Part("leg", "shinFL", -4, -20, -4, 4, 3, 5, 1.15, 0, null), new Part("leg", "shinFR", -4, -20, -4, 4, 3, 5, 1.15, 0, null),
+            new Part("leg", "thighBL", -5, -16, -6, 5, 5, 7, 1.15, 0, null), new Part("leg", "thighBR", -5, -16, -6, 5, 5, 7, 1.15, 0, null), new Part("leg", "shinBL", -4, -20, -4, 4, 3, 4, 1.15, 0, null), new Part("leg", "shinBR", -4, -20, -4, 4, 3, 4, 1.15, 0, null),
             new Part("tail", "tail2", -7, -7, -1, 7, 8, 15, .8, 0, null), new Part("tail", "tail5", -5, -5, -1, 5, 6, 14, .7, 0, null), new Part("tail", "tail8", -3, -3, -1, 3, 4, 20, .7, 0, null)};
 
     @Override

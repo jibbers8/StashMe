@@ -64,9 +64,9 @@ final class Fires {
             Fire best = lit.get(0);
             for (Fire f : lit) if (f.far < best.far) best = f;
             lit.remove(best);
-            float t = s.time + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (26 - (float) best.far) / 8)) * still * (.5f + .5f * best.size);
+            float t = s.time + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (34 - (float) best.far) / 10)) * still * (.5f + .5f * best.size);
             float h = s.hush;
-            s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 5 + 4 * best.size));
+            s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 8 + 5 * best.size));
         }
     }
 

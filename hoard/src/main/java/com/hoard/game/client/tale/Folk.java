@@ -58,11 +58,38 @@ public final class Folk implements Eyes.Prop {
 
         One(People.Person who) {
             this.who = who;
-            role = Roles.of(who.id);
+            // More than one may look alike: "townsman 3/2" is another guard.
+            role = Roles.of(who.id.split("/")[0]);
             pose = new Pose(role.model());
             actor = new Stage.Actor(pose);
             motion.seed = who.id.hashCode();
             motion.moodIn = 0;
+            does = who.does.equals("sit") ? Motion.SIT : who.does.equals("sleep") ? Motion.SLEEP : who.does.equals("eat") ? Motion.EAT : who.does.equals("dance") ? Motion.DANCE : who.does.equals("talk") ? Motion.TALK : Motion.STAND;
+        }
+
+        /** The mood they are in when left alone, whom they are with, and the time that has not been drawn. */
+        final int does;
+        One with;
+        float owed;
+        boolean hushed;
+
+        /** Two who talk stop when we come by, and watch us go. */
+        private void live(float dt, double far) {
+            hushed = does == Motion.TALK && far < (hushed ? 6.5 : 4.5);
+            // One speaks and the other listens, turn about.
+            boolean mine = with == null || ((int) Math.floor((motion.time + 40) / 3.4f) & 1) == (who.id.compareTo(with.who.id) > 0 ? 0 : 1);
+            int want = hushed || does == Motion.TALK && !mine ? Motion.STAND : does;
+            if (motion.mood != want) {
+                if ((motion.moodIn -= dt * 3) <= 0) {
+                    motion.mood = want;
+                    motion.moodIn = 0;
+                }
+            } else motion.moodIn = Math.min(1, motion.moodIn + dt * 2.5f);
+        }
+
+        /** Not one who gets up for us. */
+        boolean down() {
+            return does == Motion.SIT || does == Motion.SLEEP || does == Motion.EAT || does == Motion.DANCE;
         }
 
         double eyes() {
@@ -127,15 +154,17 @@ public final class Folk implements Eyes.Prop {
                 up = t.to.y;
                 far = Math.sqrt(dx * dx + dz * dz);
             }
-            if (placed && who.id.startsWith("folk") && motion.mood == Motion.STAND) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
+            if (placed && who.does.equals("stroll")) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
+            if (who.busy()) live(dt, far);
             float to = home;
-            if (t != null || far < 3.4) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            if (with != null && !hushed) to = (float) Math.toDegrees(Math.atan2(x - with.x, with.z - z));
+            else if ((t != null || far < (hushed ? 6.5 : 3.4)) && !down()) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
             float turn = MathHelper.wrapAngleTo180_float(to - yaw), most = dt * 200;
             float was = yaw;
             // Eased, so that nobody spins round like a weathercock.
             yaw += MathHelper.clamp_float(turn * Math.min(1, dt * 5), -most, most);
             m.turning = dt > 0 ? (yaw - was) / dt : 0;
-            float look = far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
+            float look = does == Motion.SLEEP || who.busy() && far > 5 && far < 9 || with != null && !hushed ? 0 : far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
             if (Math.abs(look) > 75) look = 0;
             float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
@@ -155,8 +184,9 @@ public final class Folk implements Eyes.Prop {
                 m.brow += (0 - m.brow) * Math.min(1, dt * 4);
                 // Left to themselves they get on with something.
                 if ((next -= dt) < 0) {
-                    next = 5 + (float) Math.random() * 9;
-                    if (pace < .1f) act(far > 4 ? "work" : "nod");
+                    boolean at = who.does.equals("work");
+                    next = at ? 2.5f + (float) Math.random() * 2 : 5 + (float) Math.random() * 9;
+                    if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far > (at ? 2.5 : 4) ? "work" : "nod");
                 }
             }
             actor.at(x, y, z, yaw);
@@ -185,6 +215,7 @@ public final class Folk implements Eyes.Prop {
     private static final Map<String, Integer> SMALL = new HashMap<String, Integer>();
     private static int turn = -1;
     private static World world;
+    private static int beat;
     private static float last, began;
     private static boolean opened;
     private static One near;
@@ -218,10 +249,14 @@ public final class Folk implements Eyes.Prop {
                 one.z = one.hz = one.gz = z;
                 one.y = at.y;
                 one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
+                String[] to = o.with.split(" ");
+                // "sit 0 -2": looking at what is there, counted from the same mark.
+                if (o.with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
                 one.placed = false;
             }
             HERE.add(one);
         }
+        for (One o : HERE) o.with = o.who.with.isEmpty() ? null : ALL.get(o.who.with);
         List<Piece> was = new ArrayList<Piece>(THINGS);
         THINGS.clear();
         for (Things.Thing t : Things.all(Hoard.places())) {
@@ -297,7 +332,12 @@ public final class Folk implements Eyes.Prop {
                 o.y = ground(w, o.x, o.y, o.z);
                 o.placed = true;
             }
-            o.frame(dt, mc.thePlayer);
+            // Far off nobody can tell whether they move sixty times a second or fifteen.
+            o.owed += dt;
+            if (far < 26 * 26 || (++beat & 3) == 0) {
+                o.frame(o.owed, mc.thePlayer);
+                o.owed = 0;
+            }
             s.actors.add(o.actor);
         }
         for (Piece p : THINGS) {
@@ -418,6 +458,7 @@ public final class Folk implements Eyes.Prop {
         com.hoard.rpg.story.Quests.Quest q = Ours.TALE.now();
         String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
+            if (o.who.busy()) continue;
             double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.equals("who:" + o.who.id) ? 1.2 : 0);
             if (s < best) {
                 best = s;
