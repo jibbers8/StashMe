@@ -38,6 +38,7 @@ public final class Ways {
     }
 
     private static boolean gate(World w, int x, int y, int z) {
+        if (w == null) return false;
         // Only what has been put there since: the country's own blocks have been asked already.
         net.minecraft.world.chunk.Chunk c = w.getChunkFromChunkCoords(x >> 4, z >> 4);
         net.minecraft.world.chunk.storage.ExtendedBlockStorage s = c.getBlockStorageArray()[y >> 4];
