@@ -133,6 +133,18 @@ public final class Ogre extends Biped {
                 .key(1.4, 's', "chest -13 4 0 | hip+ 0 -5.4 -6 | handR@ 4 -3 -20 0 -10 0")
                 .key(1.8, 's', "chest -12 4 0 | hip+ 0 -5 -5.6 | head 8 0 0 | handR@ 4 -3 -20 0 -10 0 | #grip 1 | jaw -14 0 0 | footR@ 0 0 -1")
                 .key(2.05, "chest -6 0 0 | hip -2 0 0 | hip+ 0 -3 -1 | head 6 0 0 | handR@ 10 1 -14 10 10 0 | #grip .5 | footR@ 0 0 -9.8 | footL@ 0 0 -12.8");
+        // The same from six blocks off. Nobody expects him to leave the ground, and the ground does not either.
+        act(new Act("pound", 1.2, 1.34, 2.5, 3.6, 70).leaping(.68, 1.18, 6, 1.5))
+                .key(.35, "chest 12 -10 0 | hip 4 0 0 | hip+ 0 -4 3 | head -8 6 0 | handR@ 10 12 -8 0 66 0 | #grip .6")
+                .key(.62, "chest 20 -8 0 | hip 4 0 0 | hip+ 0 -7 4 | head -18 6 0 | handR@ 9 18 2 0 96 0 | #grip 1 | jaw -14 0 0")
+                .key(.86, 'o', "chest 28 -8 0 | hip 8 0 0 | hip+ 0 1 2 | head -14 6 0 | handR@ 8 28 2 0 140 0 | #grip 1 | jaw -30 0 0 | footL@ 0 3 -6 0 10 | footR@ 0 2 5 0 -30")
+                .key(1.06, "chest 32 -8 0 | hip 10 0 0 | hip+ 0 1.6 2 | head -10 6 0 | handR@ 8 28 3 0 150 0 | #grip 1 | jaw -30 0 0 | footL@ 0 2 -10 0 14 | footR@ 0 1 2 0 -10")
+                .key(1.21, 'i', "chest -12 4 0 | hip -6 0 0 | hip+ 0 -6 -6 | head 14 0 0 | handR@ 4 -2 -20 0 -8 0 | #grip 1 | jaw -30 0 0 | footL@ 0 0 -14 | footR@ 0 0 0")
+                .key(1.27, 'l', "chest -18 4 0 | hip+ 0 -9 -7 | handR@ 4 -3.5 -20 0 -11 0")
+                .key(1.4, 'o', "chest -12 4 0 | hip+ 0 -5 -6 | handR@ 4 -1 -20 0 -3 0")
+                .key(1.55, 's', "chest -15 4 0 | hip+ 0 -6.6 -6 | handR@ 4 -3 -20 0 -10 0")
+                .key(2, 's', "chest -13 4 0 | hip+ 0 -6 -5.6 | head 8 0 0 | handR@ 4 -3 -20 0 -10 0 | #grip 1 | jaw -14 0 0")
+                .key(2.25, "chest -6 0 0 | hip -2 0 0 | hip+ 0 -3 -1 | head 6 0 0 | handR@ 10 1 -14 10 10 0 | #grip .5 | footR@ 0 0 -6 | footL@ 0 0 -8");
         // All the way round, at the height of a chest. There is nowhere to stand but under it or behind.
         act(new Act("swipe", .85, 1.08, 1.9, 3.5, 170).going(.72, .98, .5))
                 .key(.3, "chest 6 -34 -4 | hip 0 -16 0 | hip+ 2 -2 3 | head 0 40 0 | handR@ 20 8 6 -60 10 40")

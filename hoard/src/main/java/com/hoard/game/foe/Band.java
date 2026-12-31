@@ -1,5 +1,6 @@
 package com.hoard.game.foe;
 
+import com.hoard.rpg.Crowd;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
 
@@ -119,8 +120,10 @@ final class Band {
         Entity mark = all.isEmpty() ? null : all.get(0).mind.target;
         still = mark != null && Math.abs(Shots.goingX(mark)) + Math.abs(Shots.goingZ(mark)) < 1 ? still + 1 : 0;
         // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
-        int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 3 : 5 - nerve;
-        if (close < most && sinceMelee >= gap) give(false);
+        int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, friends = all.isEmpty() ? 1 : all.get(0).friends(), gap = drummed() ? 3 : 5 - nerve;
+        // One of them more for each of us, but never more at the same one than he would have on him alone.
+        onOne = most;
+        if (close < Crowd.attackers(most, friends) && sinceMelee >= gap) give(false);
         if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= (still > 9 ? 12 : 22 - nerve * 3)) give(true);
         asking.clear();
     }
@@ -186,12 +189,22 @@ final class Band {
         }
     }
 
+    private int onOne = 1;
+
+    /** How many of them are going for this one of us now. */
+    private int on(Entity t) {
+        int n = 0;
+        for (EntityFoe f : turn) if (!shoots(f) && f.mind.target == t && (f.act == null || f.move == null || f.actTime < f.act.strike)) n++;
+        return n;
+    }
+
     private void give(boolean shot) {
         EntityFoe best = null;
         double most = -1e9;
         for (EntityFoe f : asking) {
             if (shoots(f) != shot || turn.contains(f) || f.mind.target == null) continue;
             Entity t = f.mind.target;
+            if (!shot && on(t) >= onOne) continue;
             double a = Math.toRadians(t.rotationYaw), dx = f.posX - t.posX, dz = f.posZ - t.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             boolean inView = (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .35;
             double k = f.mind.waited / 20.0 + (inView ? .6 : 0) - d * .22;
@@ -233,7 +246,7 @@ final class Band {
             if (f == by || f.aware) continue;
             double d = f.getDistanceToEntity(by);
             if (d > 30) continue;
-            f.mind.hearOf(who, 6 + (int) (d * .8) + 5 * i++);
+            f.mind.hearOf(who, 3 + (int) (d * .5) + 3 * i++);
         }
     }
 
