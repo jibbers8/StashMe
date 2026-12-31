@@ -133,8 +133,9 @@ def ashlar(stem, p, courses=(FULL, OTHER), moss=MOSS, base=3):
 ashlar('hew', HEW)
 PALE = '4a4a52 6d6a68 8c867c a59d8c bbb29b cec6ac ded8c2'
 ashlar('pale', PALE)
-FORGE = '141319 25232b 34313a 45414a 57525a 6b656a 80797a'
-ashlar('forge', FORGE, moss='2a2426 3a3030 4d3d38 5e4a40')
+# Ash has settled on all of it, which is as well: in there anything darker cannot be made out
+FORGE = '1f1d25 3a3740 524d55 6a646a 80787b 988f8d b3a9a0'
+ashlar('forge', FORGE, moss='3a3236 54474a 6b5a55 82705f')
 
 
 def trim(name, p, tone=4):
