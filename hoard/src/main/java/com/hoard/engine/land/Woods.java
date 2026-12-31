@@ -234,15 +234,14 @@ final class Woods {
     }
 
     private void put(Tree.Grown g, int x0, int z0, int x1, int z1, boolean anyway) {
-        java.util.BitSet whole = anyway ? null : whole(g);
+        java.util.Set<Integer> holds = anyway ? null : holding(g);
         for (int i = 0; i < g.at.length; i++) {
-            if (whole != null && !whole.get(i)) continue;
             int x = g.x + (g.at[i] & 255), z = g.z + (g.at[i] >> 8 & 255), y = g.y + (g.at[i] >> 16), what = g.what[i] & 0xFFFF;
             if (x < x0 || z < z0 || x > x1 || z > z1) continue;
             Vox v = Vox.of(what);
             int was = c.v.cell(x, y, z);
             if (v.look == Vox.Look.SOLID) {
-                if (c.claimed(x, z) && !anyway || was != 0 && what >> 8 != 0) continue;
+                if (c.claimed(x, z) && !anyway || was != 0 && what >> 8 != 0 || holds != null && !holds.contains(g.at[i])) continue;
                 c.v.set(x, y, z, what);
             } else if (was == 0) {
                 c.v.set(x, y, z, what);
@@ -253,33 +252,31 @@ final class Woods {
         }
     }
 
-    /** A tree that reaches over something built loses what is in the way, and then all that hung from it. @return what is left, or null for the whole of it */
-    private java.util.BitSet whole(Tree.Grown g) {
-        boolean cut = false;
-        for (int i = 0; i < g.at.length && !cut; i++) cut = Vox.of(g.what[i] & 0xFFFF).look == Vox.Look.SOLID && c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255));
-        if (!cut) return null;
-        java.util.Map<Integer, Integer> at = new java.util.HashMap<Integer, Integer>();
-        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<Integer>();
-        java.util.BitSet left = new java.util.BitSet();
+    /** Where a tree reaches over something built it is lopped, and what hung on beyond that is lopped with it: the wood that still holds. Null for all of it. */
+    private java.util.Set<Integer> holding(Tree.Grown g) {
+        java.util.Set<Integer> wood = new java.util.HashSet<Integer>(), holds = new java.util.HashSet<Integer>();
+        boolean lopped = false;
+        int foot = Integer.MAX_VALUE;
         for (int i = 0; i < g.at.length; i++) {
-            if (Vox.of(g.what[i] & 0xFFFF).look == Vox.Look.SOLID && c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255))) continue;
-            at.put(g.at[i], i);
-            if (g.at[i] >> 16 > 0) continue;
-            left.set(i);
-            todo.add(g.at[i]);
+            if (Vox.of(g.what[i] & 0xFFFF).look != Vox.Look.SOLID) continue;
+            if (c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255))) lopped = true;
+            else {
+                wood.add(g.at[i]);
+                foot = Math.min(foot, g.at[i] >> 16);
+            }
         }
-        while (!todo.isEmpty()) {
-            int a = todo.poll();
-            for (int dy = -1; dy <= 1; dy++)
-                for (int dz = -1; dz <= 1; dz++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        
-                        Integer b = at.get(a + dx + (dz << 8) + (dy << 16));
-                        if (b == null || left.get(b)) continue;
-                        left.set(b);
-                        todo.add(g.at[b]);
-                    }
+        if (!lopped) return null;
+        java.util.ArrayDeque<Integer> next = new java.util.ArrayDeque<Integer>();
+        // what is as low as the ground is held by it, whether or not the trunk is
+        for (int k : wood) if (k >> 16 <= foot || c.v.cell(g.x + (k & 255), g.y + (k >> 16) - 1, g.z + (k >> 8 & 255)) != 0) next.add(k);
+        holds.addAll(next);
+        while (!next.isEmpty()) {
+            int k = next.poll();
+            for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                int n = k + dx + (dz << 8) + (dy << 16);
+                if (wood.contains(n) && holds.add(n)) next.add(n);
+            }
         }
-        return left;
+        return holds;
     }
 }

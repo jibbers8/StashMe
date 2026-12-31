@@ -72,7 +72,6 @@ public final class Eyes extends EntityRenderer {
         long t = System.nanoTime();
         com.hoard.game.client.ui.Hold.look(stage, com.hoard.game.client.ui.Glass.steady(last == 0 ? 0 : (t - last) / 1e9f));
         last = t;
-        Renderer.capped = mc.gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive();
         look(stage);
     }
 

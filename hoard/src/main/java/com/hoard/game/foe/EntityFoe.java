@@ -3,6 +3,7 @@ package com.hoard.game.foe;
 import com.hoard.engine.cast.Act;
 import com.hoard.engine.cast.Roles;
 import com.hoard.game.Deeds;
+import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.rpg.Foe;
@@ -296,6 +297,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return chillLeft > 0 ? chill : 1;
     }
 
+    /** Leaves off in the middle, and is still the one whose turn it is. */
+    void breakOff() {
+        act = null;
+        move = null;
+        lunging = false;
+        aim = 0;
+    }
+
     /** Stops whatever it is doing. */
     void drop() {
         act = null;
@@ -370,7 +379,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether this blow knocks it out of what it is doing. */
     private boolean gives(Blow b) {
-        if (move != null && actTime > act.strike * .55f && b.poise < move.steady) return false;
+        // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
+        if (move != null && actTime > act.strike * .5f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
@@ -445,7 +455,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return (-Math.sin(a) * x + Math.cos(a) * z) / l;
     }
 
-    void sound(String what, float pitch) {
+    public void sound(String what, float pitch) {
         if (kind.way == Foe.Way.DRAGON) {
             // They are not chatty. Nobody that size cries out at every scratch.
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
@@ -524,7 +534,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
         if (p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
-        if (mind.touches(p)) return true;
+        if (mind.touches(p)) return Ways.blow(worldObj, posX, posY + 2.5, posZ, p.posX, p.posY + 1, p.posZ);
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
         if (p.posY > posY + height + .5 || p.posY + p.height < posY - .6) return false;
@@ -532,7 +542,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         // Close to, a body is a wide thing to swing at.
         double more = Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)));
         if (a > act.wide / 2 + more) return false;
-        return Ways.sees(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
+        return Ways.blow(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
     }
 
     private void hit(EntityPlayerMP p) {
@@ -619,6 +629,33 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.tick();
         if (isDead || kind.way == Foe.Way.DRAGON) return;
         legs.tick();
+        if (!away) unbury();
+    }
+
+    /** Ticks its middle has been inside something. */
+    private int buried;
+
+    /** Nobody lives inside a hill. If somebody has been put there all the same, up he comes, and we want to hear about it. */
+    private void unbury() {
+        if (!Ways.solid(worldObj, posX, posY + height * .5, posZ)) {
+            buried = 0;
+            return;
+        }
+        if (++buried < 10) return;
+        buried = 0;
+        String was = which() + " was inside something at " + (int) Math.floor(posX) + " " + String.format("%.1f", posY) + " " + (int) Math.floor(posZ);
+        int x = (int) Math.floor(posX), z = (int) Math.floor(posZ);
+        for (int y = 1; y <= 24; y++) {
+            int s = Ways.stand(worldObj, x, z, (int) Math.round(posY * 8) + y * 8, 1, 1, width > 1 ? 1 : 0, (int) Math.ceil(height));
+            if (s == Ways.NO) continue;
+            Hoard.LOG.warn("fault: " + was + ", lifted to " + s / 8.0);
+            setPosition(x + .5, s / 8.0, z + .5);
+            legs.still();
+            return;
+        }
+        Hoard.LOG.warn("fault: " + was + ", with no way up; sent home");
+        setPosition(homeX, homeY, homeZ);
+        legs.still();
     }
 
     /** 0 to 1: how far down it still is. It gets up in the last third of a second. */

@@ -8,7 +8,7 @@ from folk import many, grind, clank, tread, bowl, out
 from ground import flame, creak, bubble, splashing
 
 CAVE = dict(sec=3.2, bright=3200, dark=160, early=.035, seed=21)
-LV = dict(inhale=-17, roar=-8.5, breath=-10, wing=-15, step=-15, hurt=-11, die=-8.5, land=-8.5)
+LV = dict(wail=-10, shed=-15, inhale=-17, pant=-17, roar=-8.5, breath=-10, wing=-15, step=-15, hurt=-11, die=-8.5, land=-8.5)
 
 
 def wyrm(name, what, takes=2, more=0.):
@@ -551,3 +551,52 @@ def _(r, i):
     for k in range(22):
         y.append((pan(chirrup(r, r.uniform(2500, 5200)), r.uniform(-.9, .9)), -15 + r.uniform(-5, 2), .8 + 3.6 * r.uniform() ** 1.3))
     return hall(mix(*y), -8, sec=3., bright=5600, dark=240, early=.035, seed=33)
+
+
+# ---------------------------------------------------------------- spent: now is the time
+
+def spent(r, s, size, f, lo, hi):
+    """A great breath let go: wide open at first, then only what is left, with a groan in the bottom of it that nobody meant to make."""
+    e = env((0, 0), (.07, 1), (.2, .6), (s, 0)) ** 1.4
+    w = whoosh(r, s, np.interp(np.linspace(0, 1, n(s)), [0, .15, 1], [lo, hi, lo * .8]), e, .8, .4)
+    g = say(r, s, [(0, f * 1.12), (.25, f), (1, f * .72)], [(0, 'a'), (1, 'u')], [(0, 0), (.15, 1), (.5, .5), (1, 0)], size=size, breath=.6, press=.35, rough=.35, sub=.3)
+    return mix((w / np.abs(w).max(), 0), (g / np.abs(g).max(), -7))
+
+
+@wyrm('hawthorn', 'pant', 3)
+def _(r, i):
+    """Warm, and leaves in it."""
+    s = [.62, .56, .66][i]
+    return hall(mix((spent(r, s, 3.4, 62, 240, 620), 0), (rustle(r, s, 420) * np.linspace(1, .1, n(s)), -6), (timber(r, s, 26, 9), -13)), -14, **CAVE)
+
+
+@wyrm('dirge', 'pant', 3)
+def _(r, i):
+    """Half of it goes out between his ribs, through water."""
+    s = [.6, .54, .64][i]
+    return hall(mix((spent(r, s, 2., 98, 420, 1300), 0), (grains(r, s, 90, lambda: bubble(r, r.uniform(160, 520), .06, .5) * r.uniform(.2, 1)), -4, .04)), -9, **NAVE)
+
+
+@wyrm('kiln', 'pant', 3)
+def _(r, i):
+    """The bellows sagging, and cinders shaken down."""
+    s = [.62, .56, .66][i]
+    e = env((0, 0), (.06, 1), (s, 0)) ** 1.5
+    return hall(mix((spent(r, s, 4., 52, 190, 520), 0), (furnace(r, s, e), -6), (grains(r, s, 34, lambda: tick(r, 10 ** r.uniform(3., 3.6), r.uniform(8, 22)) * r.uniform(.1, 1) ** 2), -13, .1), (creak(r, s, 190, 30, 10, .4), -13)), -12, **FORGE)
+
+
+@wyrm('dirge', 'wail', 2)
+def _(r, i):
+    """He calls, and they get up. One long falling cry, a minor third and then a tritone, answered from under the floor by men who have been there for some time."""
+    s = [3.0, 2.7][i]
+    a = say(r, s, [(0, 330), (.12, 698), (.45, 659), (.55, 554), (.8, 494), (1, 311)], [(0, 'u'), (.15, 'a'), (.6, 'o'), (1, 'u')], [(0, 0), (.1, 1), (.5, .9), (.8, .6), (1, 0)], size=1.7, rough=.3, sub=.25, breath=.3, press=.5, flutter=.3, push=2., wide=1.3, tear=.2)
+    b = choir(r, s * .9, ((146.8, 0), (174.6, -2), (207.7, -4)), [(0, 'u'), (.5, 'o'), (1, 'u')], [(0, 0), (.4, .8), (.7, 1), (1, 0)])
+    return hall(mix((a, 0), (b, -4, .7), (grains(r, s, 40, lambda: bubble(r, r.uniform(150, 480), .07, .5) * r.uniform(.2, 1)), -8, .5)), -4, **NAVE)
+
+
+@wyrm('vesper', 'shed', 4)
+def _(r, i):
+    """A plate of daylight coming away and going out: gold leaf, struck once, and a small roar where it was."""
+    f = np.array([587.3, 880, 1174.7, 1318.5, 1760, 2349.3])
+    y = [(ring(1.8, np.array([1, 2.01, 2.98, 5.1]) * q, [1.4, .8, .4, .2], [1, .4, .25, .12], r, .0005), -2 * k, .045 * k * r.uniform(.6, 1.4)) for k, q in enumerate(r.permutation(f)[:4])]
+    return hall(mix(*y, (flame(r, .8, 2., 13, 50) * env((0, 0), (.03, 1), (.8, 0)) ** 1.5, 0), (knock(r, 1.5, 2600), 0), (thump(130, 50, .3, .03, 2.4), 0)), -9, **SKY)

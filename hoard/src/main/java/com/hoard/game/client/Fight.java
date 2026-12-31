@@ -558,6 +558,7 @@ public final class Fight {
             Hands.I.hold(right, left);
             Hands.I.fresh();
             drawing = true;
+            Wire.toServer("wind", null);
             draw = 0;
             full = false;
             defied = 1;
@@ -889,8 +890,7 @@ public final class Fight {
     }
 
     boolean clear(Vec3 a, Vec3 b) {
-        MovingObjectPosition m = mc.theWorld.rayTraceBlocks(a, b, false, true, false);
-        return m == null || m.hitVec.squareDistanceTo(b) < .3;
+        return com.hoard.game.foe.Ways.blow(mc.theWorld, a.xCoord, a.yCoord, a.zCoord, b.xCoord, b.yCoord, b.zCoord);
     }
 
     /**

@@ -43,7 +43,7 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 |---|---|
 | `person tull` `person orla` `person groom` `person guard 1..4` | Highwick: the crooked tower's workroom, the chapel, the stables, gate and walls |
 | `person hob` `person wenna` `person marrow` `person pim` `person osric` | Underwick: behind the bar, between the tables, his anvil, her counter, the jetty |
-| `person quill` `person bracken` `person tam` | Saint Orrin's edge, the hermit's hut (838, 566), the lighthouse door |
+| `person quill` `person bracken` `person tam` | Saint Orrin's edge, the hermit's hut (855, 562), the lighthouse door |
 | `person folk 1..15` | On the doorstep of each house of the town. `16..19` stand about the square and the quay |
 | `kit sword` `kit staff` `kit bow` `kit knight` | At the start, beside the wagon: three weapons laid out, and whoever carried them |
 | `chest 1..3` | Highwick: two in the keep, one at the top of the crooked tower |
@@ -54,10 +54,12 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `camp rustwood 4` | The top of the watchtower: whatever lives there |
 | `camp sallows 1..3` `crypt 1..3` | Upper and lower rooms of the barrows. `camp sallows 4` is the drowned village |
 | `camp cold 1` | The miners' yard |
+| `camp rustwood 3` | The mill (780, 676), north of the road |
+| `giants stair` | The foot of the small stair people cut beside the giants' (554, 310), up to about (550, 250) |
 | `door gate|keep|hall|chapel|tower` `door inn|smithy|chandler|ferry` `door barrow 1..3` `door orrin` `door forge` `door light` `door west` | Ways in. `door west` is where one leaves the last beach |
 | `squire's bed` | The stables |
 | `lair dirge` `lair kiln` `lair vesper` | Middle of each floor; the size covers the whole arena |
 | `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |
-| `sight castle|keep|lake|study|square|village|nave|forge|watch|light` | Fine views |
+| `sight castle|keep|lake|study|square|village|nave|forge|watch|light|giant` | Fine views |

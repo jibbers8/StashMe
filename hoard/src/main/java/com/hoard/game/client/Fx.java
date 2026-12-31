@@ -121,7 +121,7 @@ public final class Fx {
 
     static Bit mote(String picture) {
         Bit b = new Bit();
-        b.picture = picture;
+        b.picture = picture.equals("smoke_0") ? "smoke" : picture;
         if (BITS.size() < 3000) BITS.add(b);
         return b;
     }

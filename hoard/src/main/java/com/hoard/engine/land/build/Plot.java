@@ -211,6 +211,8 @@ class Plot {
     }
 
     void level(int u, int w, int from, int to) {
+        // a bank that holds water back stays as high as the water
+        if (to < from) for (int k = 0; k < 4; k++) for (int y = from; y > to; y--) if (v.vox(x(u, w) + DU[k], y, z(u, w) + DW[k]) == Vox.WATER) to = y;
         if (from == to) {
             for (int y = to + 1; y < to + 4; y++) if (get(u, y, w).look == Vox.Look.PLANT) set(u, y, w, AIR);
             return;
@@ -221,7 +223,7 @@ class Plot {
         else for (int y = from; y < to; y++) v.set(x, y, z, y < to - 3 ? Vox.STONE : next);
         v.set(x, to, z, top);
         v.set(x, to - 1, z, next);
-        if (to > from) for (int y = to + 1; y <= to + 2; y++) if (v.vox(x, y, z).look != Vox.Look.NONE) v.set(x, y, z, AIR);
+        if (to > from) for (int y = to + 1; y <= to + 2; y++) if (v.vox(x, y, z).look != Vox.Look.NONE && v.vox(x, y, z) != Vox.WATER) v.set(x, y, z, y <= com.hoard.engine.land.Land.SEA ? Vox.WATER : AIR);
     }
 
     void claim(int u0, int w0, int u1, int w1) {
