@@ -121,7 +121,8 @@ public final class Pup implements Eyes.Prop {
         EntityPlayerSP p = mc.thePlayer;
         dt = Feel.dt;
         if (p == null) return;
-        int a = MathHelper.clamp_int(Ours.stage, 0, 4);
+        // Whoever has got as far as the sun has got there on something that can fly.
+        int a = Sunward.there() ? 4 : MathHelper.clamp_int(Ours.stage, 0, 4);
         if (a != age) become(a);
         if (age == 0) return;
         World w = mc.theWorld;
@@ -155,8 +156,7 @@ public final class Pup implements Eyes.Prop {
 
     /** It has us, whatever we were doing: out of the sky, or off the end of the world. */
     void carry(EntityPlayerSP p, float yaw, double speed) {
-        // Whoever has got as far as the sun has got there on something that can fly.
-        age = 4;
+        if (age != 4) become(4);
         here = true;
         this.yaw = p.rotationYaw = p.prevRotationYaw = yaw;
         up(p);

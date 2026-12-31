@@ -48,6 +48,8 @@ public final class Hud {
         public boolean calm = true, shapes;
         /** Somebody awake and near means us harm. */
         public boolean fight;
+        /** For how many seconds we have stood still: one who does not know where to go stops, and then is told. */
+        public float still;
         /** Going down, or down: then there is only the dark and a line of words. */
         public boolean dying;
         /** Health just lost that can still be won back, 0 to 1. */
@@ -121,10 +123,19 @@ public final class Hud {
         }
         for (Word d : n.words) word(c, d);
         c.push(0, 0, n.seen);
-        way(c);
+        quiet(step);
+        if (told > .02f) {
+            c.push(0, 0, told);
+            way(c);
+            c.pop();
+        }
         aim(c, w / 2, h / 2);
+        c.push(0, 0, body);
         ours(c, 8, h - 9, step);
+        c.pop();
+        c.push(0, 0, arms);
         hands(c, w - 8, h - 8, step);
+        c.pop();
         quest(c, step);
         boss(c, w, step);
         notes(c, w, h, step);
@@ -134,6 +145,36 @@ public final class Hud {
         found(c, w, h, step);
         said(c, w, h, step);
         dying(c, w, h, step);
+    }
+
+    // ---- when there is nothing to say
+
+    /** How much there is to see of our wax and candle, of what is in our hands, and of where we were going. */
+    private float body = 1, arms = 1, told = 1;
+    private float sinceBody, sinceArms;
+    private String hadArms = "";
+
+    /** Nobody after us, nothing broken, nothing changed: then the glass is empty and there is only the country. */
+    private void quiet(float step) {
+        Now n = now;
+        sinceBody += step;
+        sinceArms += step;
+        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && n.focus > .98f && n.stamina > .995f;
+        if (n.fight || !n.foes.isEmpty() || !whole || coinsAge < 4.5f || n.flasks != wasFlasks) sinceBody = 0;
+        String have = n.held + n.weapons[0] + n.weapons[1] + n.spells[0] + n.spells[1] + n.spells[2] + n.dragon;
+        boolean again = n.dragonReady < 1 && n.dragon != null;
+        for (int i = 0; i < 3; i++) if (n.spells[i] != null && n.ready[i] < 1) again = true;
+        if (n.fight || again || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
+        hadArms = have;
+        body = toward(body, sinceBody < 5, step);
+        arms = toward(arms, sinceArms < 6, step);
+        // Where to go: for a while after it is new, and to whoever stops.
+        told = toward(told, questAge < 16 || n.still > 2.5f && !n.fight, step);
+    }
+
+    /** Quickly there, and slowly gone. */
+    private static float toward(float now, boolean seen, float step) {
+        return seen ? Math.min(1, now + step * 5) : Math.max(0, now - step * .8f);
     }
 
     // ---- ours
@@ -371,8 +412,9 @@ public final class Hud {
     private void aim(Canvas c, int x, int y) {
         int k = now.aim == 2 ? Inks.FLAME : now.aim == 1 ? 0xFFF08A6A : Inks.PALE;
         int open = now.draw > 0 ? Math.round(6 - 4 * now.draw) : 0;
-        c.fill(x - 1, y - 1, 3, 3, 0x90120D16);
-        c.fill(x, y, 1, 1, k);
+        float a = now.aim > 0 || now.draw > 0 ? 1 : .35f + .65f * arms;
+        c.fill(x - 1, y - 1, 3, 3, Inks.alpha(0xFF120D16, .56f * a));
+        c.fill(x, y, 1, 1, Inks.alpha(k, a));
         if (now.draw > 0 || now.aim == 2) for (int i = 0; i < 4; i++) {
             int dx = i == 0 ? -1 : i == 1 ? 1 : 0, dy = i == 2 ? -1 : i == 3 ? 1 : 0, far = 3 + open;
             c.fill(x + dx * far - 1 + Math.min(0, dx), y + dy * far - 1 + Math.min(0, dy), 3 + Math.abs(dx), 3 + Math.abs(dy), 0x90120D16);
@@ -407,7 +449,7 @@ public final class Hud {
         float in = ease(questAge * 2.2f), calm = Math.max(0, Math.min(1, (questAge - 9) / 2)), out = 1 - bossSeen;
         // The name of a place has the top of the picture to itself.
         named += ((placeAge > 0 && placeAge < 4.6f && !place.isEmpty() ? 1 : 0) - named) * Math.min(1, step * 6);
-        out *= 1 - named;
+        out *= (1 - named) * told;
         if (out < .02f) return;
         c.push(-20 * (1 - in), 0, in * out);
         c.pic(Icons.of(now.questIcon), 7, 7, Inks.alpha(-1, 1 - calm * .35f));
@@ -509,7 +551,7 @@ public final class Hud {
 
     private final List<Find> finds = new ArrayList<Find>();
 
-    /** Something that is not just picked up but found: shown large, one at a time, with what it does. */
+    /** Something that is not just picked up but found: shown large, one at a time, with what it does. What stands before a bar in that is how to use it, and large. */
     public void found(String icon, String name, String says, String kind) {
         Find f = new Find();
         f.icon = icon;
@@ -524,7 +566,7 @@ public final class Hud {
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
         if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
-        float life = 3.5f;
+        float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
         if (now.fight && f.age < life - .3f) f.age = life - .3f;
         f.age += step;
         if (f.age > life) {
@@ -534,10 +576,13 @@ public final class Hud {
         int text = Math.min(190, w / 2 - 80), tall = 0;
         Letters head = Letters.QUILL.width(f.name) > text ? Letters.PLAIN : Letters.QUILL;
         // On a very narrow glass the name has to do; the rest is in the pack.
-        List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(f.says, text);
+        int bar = f.says.indexOf('|');
+        List<String> how = bar < 0 ? new ArrayList<String>() : (text < 110 ? Letters.PLAIN : Letters.QUILL).wrap(f.says.substring(0, bar), text);
+        List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(bar < 0 ? f.says : first(f.says.substring(bar + 1)), text);
         int len = Math.max(head.width(f.name), Letters.PLAIN.width(f.kind));
+        for (String s : how) len = Math.max(len, (text < 110 ? Letters.PLAIN : Letters.QUILL).width(s));
         for (String s : says) len = Math.max(len, Letters.PLAIN.width(s));
-        tall = 30 + says.size() * 11;
+        tall = 30 + says.size() * 11 + how.size() * 15 + (how.isEmpty() ? 0 : 3);
         float in = ease(f.age * 2.6f), a = Math.min(in, (life - f.age) * 2.5f);
         int wide = 46 + len + 12, x = Math.max(w / 2 + 12, w - wide - 14), y = Math.min(h / 2 - 20, h - 104 - Math.max(44, tall) - 20 * Math.min(3, notes.size()));
         y = Math.max(44, y);
@@ -554,8 +599,23 @@ public final class Hud {
         }
         Letters.PLAIN.rimmed(c, f.kind, x + 46, y, Inks.FLAME_DEEP);
         head.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
-        for (int i = 0; i < says.size(); i++) Letters.PLAIN.rimmed(c, says.get(i), x + 46, y + 28 + i * 11, Inks.DIM);
+        int at = y + 28;
+        // How it is used, in as many words as there is time for, before anything else about it.
+        for (String s : how) {
+            (text < 110 ? Letters.PLAIN : Letters.QUILL).rimmed(c, s, x + 46, at, Inks.FLAME);
+            at += 15;
+        }
+        if (!how.isEmpty()) at += 3;
+        for (String s : says) {
+            Letters.PLAIN.rimmed(c, s, x + 46, at, Inks.DIM);
+            at += 11;
+        }
         c.pop();
+    }
+
+    private static String first(String s) {
+        int stop = s.indexOf(". ");
+        return stop < 0 ? s : s.substring(0, stop + 1);
     }
 
     private static final String[] FELL = {"That was the wrong end of it.", "It had looked slower from further off.", "Nobody saw. That is something.", "The ground here is softer than it looks. Slightly.", "Again, then.",

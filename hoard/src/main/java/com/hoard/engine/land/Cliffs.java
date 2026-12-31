@@ -117,7 +117,11 @@ final class Cliffs {
         if (l < .01) return;
         gx /= l;
         gz /= l;
-        double much = Terrain.smooth(7, 14, hi - lo), crack = Math.abs(Noise.value(x / 11.0, z / 11.0, 642) - .5), worn = Noise.value(x / 6.0, z / 6.0, 643);
+        // Only what is too steep to climb: slopes are left for walking on
+        int sheer = 0;
+        for (int k = -2; k <= 2; k++) sheer = Math.max(sheer, was[Terrain.at((int) Math.round(x + gx * (k + 2)), (int) Math.round(z + gz * (k + 2)))] - was[Terrain.at((int) Math.round(x + gx * (k - 2)), (int) Math.round(z + gz * (k - 2)))]);
+        if (sheer < 7) return;
+        double much = Terrain.smooth(5, 9, sheer), crack = Math.abs(Noise.value(x / 11.0, z / 11.0, 642) - .5), worn = Noise.value(x / 6.0, z / 6.0, 643);
         int wet = 0;
         for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) wet = Math.max(wet, t.wet[i + dz * N + dx] & 255);
         int own = t.wet[i] & 255, highest = top;

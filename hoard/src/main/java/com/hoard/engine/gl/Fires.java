@@ -1,5 +1,6 @@
 package com.hoard.engine.gl;
 
+import com.hoard.engine.land.Land;
 import com.hoard.engine.land.LandFile;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.land.Terrain;
@@ -29,7 +30,10 @@ final class Fires {
 
     private final List<Fire> all = new ArrayList<Fire>();
 
+    private final LandFile land;
+
     Fires(LandFile land, Places places) {
+        this.land = land;
         for (Places.Place p : places.all)
             if (p.name.equals("fire") || p.name.equals("smoke") || p.name.startsWith("fire ") || p.name.startsWith("smoke "))
                 all.add(new Fire(p, p.name.startsWith("smoke"), land.surface.kind((int) p.x, (int) p.z) == Terrain.COLD, all.size()));
@@ -63,6 +67,23 @@ final class Fires {
             float t = s.time + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (26 - (float) best.far) / 8)) * still * (.5f + .5f * best.size);
             float h = s.hush;
             s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 5 + 4 * best.size));
+        }
+    }
+
+    /** What a gust carries: leaves, in hops, close behind its front. */
+    void gust(Stage s) {
+        Stage.Mood m = s.mood;
+        if (m.gust <= .02f) return;
+        for (int i = 0; i < 46; i++) {
+            float life = 1.3f + 1.2f * chance(71, i, 1), t = s.time / life + chance(71, i, 2), k = t - (float) Math.floor(t);
+            int round = (int) Math.floor(t);
+            // Each falls back through the gust while it flies, and comes down when it has been left behind.
+            double across = (chance(round, i, 3) - .5) * 44 + 1.5 * Math.sin(k * 9 + i), back = -1 - (1 + 9 * chance(round, i, 4)) * k;
+            double x = m.gustX + m.gustEast * back - m.gustSouth * across, z = m.gustZ + m.gustSouth * back + m.gustEast * across;
+            if (x < 0 || z < 0 || x >= Land.SIZE || z >= Land.SIZE || Math.abs(x - s.x) + Math.abs(z - s.z) > 130 || land.surface.water((int) x, (int) z) != 0) continue;
+            double high = .15 + (.5 + 2.6 * chance(round, i, 5)) * Math.abs(Math.sin(k * (3.2 + 3 * chance(round, i, 6)))) * (1 - .4 * k);
+            float shade = .7f + .5f * chance(round, i, 7);
+            s.motes.add(new Stage.Mote("leaf", x, land.surface.ground((int) x, (int) z) + 1 + high, z, .16f + .1f * chance(round, i, 8), 400 * k * (chance(round, i, 9) - .3f) + 50 * i, .85f * shade, .46f * shade, .17f * shade, Math.min(1, Math.min(k * 8, (1 - k) * 5)) * m.gust, 0));
         }
     }
 

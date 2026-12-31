@@ -324,7 +324,11 @@ public final class Hero extends Person {
                     .key(.5, 'i', "chest -16 0 0 | hip -10 0 0 | hip+ 0 -4 0 | head 16 0 0 | handR@ 1 7 -8 0 -66 0 | footR@ 0 0 5 0 -20 | footL@ 0 0 -4 0 0").key(.58, 'l', "chest -22 0 0 | hip+ 0 -6 0 | handR@ 1 5.6 -8 0 -68 0").key(.95, 's', "chest -18 0 0 | hip+ 0 -5 0");
         }
         // Low and quick, with the scarf after us.
-        act(new Act("dodge", 9, 9, .42, 0, 0)).holds(.04, .16).key(.07, 'o', "chest -26 0 0 | hip -14 0 0 | hip+ 0 -4.6 -2 | head 26 0 0 | footL@ 0 1 -8 0 10 | footR@ 0 2 8 0 -50").key(.26, 's', "chest -18 0 0 | hip -8 0 0 | hip+ 0 -4 0 | head 18 0 0 | footL@ 0 0 -4 0 0 | footR@ 0 0 4 0 -20");
+// Off the back foot and flat over the ground; gathered up small, one hand down; and out of it on the other foot, sliding, already looking up.
+        act(new Act("dodge", 9, 9, .46, 0, 0)).holds(.03, .14)
+                .key(.06, 'o', "chest -34 0 0 | hip -22 0 0 | hip+ 0 -4.4 -3.4 | head 40 0 0 | footL@ 0 2.4 -9 0 16 | footR@ 0 1 11 0 -58 | handL@ -5 7 -8 10 20 0 | handR@ 8 4 5 -20 -30 0")
+                .key(.18, "chest -46 0 8 | hip -20 0 6 | hip+ 1 -6.8 -1 | head 30 0 -8 | footL@ 0 1.2 -3 0 0 | footR@ 0 2.6 2 0 -40 | handL@ -5 -3 -7 0 -40 0 | handR@ 7 3 2 -30 -10 0")
+                .key(.31, 's', "chest -16 14 -4 | hip -4 10 -3 | hip+ -.6 -4.8 2.4 | head 18 -18 4 | footL@ -1 0 -9 0 14 | footR@ 1 0 7 0 -34 | handL@ -7 4 -5 10 10 0 | handR@ 7 4 -3 10 20 0");
         act(new Act("cast", .12, .2, .6, 20, 10)).walking().holds(.05, .2).key(.12, 'o', "chest 4 26 0 | hip+ 0 0 1 | head 0 -22 0 | handL@ -6 8 1 -30 60 0").key(.2, 'i', "chest -8 -14 0 | hip+ 0 -1.4 -2.4 | head 6 12 0 | handL@ -3.6 9 -10.6 0 30 0").key(.38, 's', "handL@ -3.8 8.8 -10 0 40 0 | chest -6 -10 0");
         act(new Act("starfall", 1.4, 1.7, 2.3, 20, 360)).holds(.12, .3).key(.5, 's', "chest -10 0 0 | hip+ 0 -3 0 | head -6 0 0 | handL@ -2 2 -7 -30 0 0 | handR@ 3 3 -7 20 30 0").key(1.2, "chest 14 0 0 | hip 4 0 0 | hip+ 0 1.6 0 | head 24 0 0 | handL@ -5 17 -2 0 90 0 | handR@ 5 17 -2 0 90 0").key(1.4, "chest 18 0 0 | hip+ 0 2 0 | head 28 0 0").key(1.52, 'i', "chest -18 0 0 | hip -8 0 0 | hip+ 0 -4.6 -1 | head 14 0 0 | handL@ -5 4 -9 0 -30 0 | handR@ 5 4 -9 0 -30 0").key(1.9, 's', "chest -14 0 0 | hip+ 0 -4 -1");
     }
