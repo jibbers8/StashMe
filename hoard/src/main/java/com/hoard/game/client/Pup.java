@@ -155,7 +155,8 @@ public final class Pup implements Eyes.Prop {
 
     /** It has us, whatever we were doing: out of the sky, or off the end of the world. */
     void carry(EntityPlayerSP p, float yaw, double speed) {
-        if (age < 3) return;
+        // Whoever has got as far as the sun has got there on something that can fly.
+        age = 4;
         here = true;
         this.yaw = p.rotationYaw = p.prevRotationYaw = yaw;
         up(p);

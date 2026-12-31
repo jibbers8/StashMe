@@ -335,6 +335,8 @@ final class Seen implements EntityFoe.Glimpse {
         actor.rim = 0;
         // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
         if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(1, 1, 1, foe.kind.weight < 4 ? .55f : .3f);
+        // A dragon that is broken shows it by itself, in its cracks and its eyes.
+        else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
         else if (now.broken > 0) {
             // Light along its edges, coming and going, rather than a coat of gold.
             colour(1, .72f, .26f, .45f + .45f * pulse);
@@ -414,11 +416,11 @@ final class Seen implements EntityFoe.Glimpse {
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
         // Our eyes want more room than our elbows, or all there is to see is scales.
-        float room = .85f, ox = 0, oz = 0;
+        float room = 1.3f, ox = 0, oz = 0;
         for (int i = 0; i < names.length; i++) {
             float[] b = bulk[i];
             boolean trunk = names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches"), foot = names[i].contains("foot"), tail = names[i].startsWith("tail");
-            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : room;
+            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : names[i].equals("head") || names[i].startsWith("neck") ? 1.7f : room;
             if (me[1] + 1.8f < low || me[1] > b[4] - (tail ? .3f : 0)) continue;
             float left = me[0] - b[0] + margin, right = b[3] + margin - me[0], front = me[2] - b[2] + margin, back = b[5] + margin - me[2];
             if (left <= 0 || right <= 0 || front <= 0 || back <= 0) continue;
