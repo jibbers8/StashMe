@@ -116,20 +116,24 @@ final class Stones {
             for (int z = s[1] - m; z <= s[1] + m; z++)
                 for (int x = s[0] - m; x <= s[0] + m; x++) {
                     if (x < x0 || z < z0 || x > x1 || z > z1 || x < 0 || z < 0) continue;
-                    // Longer one way than the other, and cut into columns two or three across, each broken off at its own height
-                    double dx = x - s[0], dz = z - s[1], u = dx * Math.cos(turn) + dz * Math.sin(turn), w = (dz * Math.cos(turn) - dx * Math.sin(turn)) * 1.5;
-                    double d = (Noise.far(u, w) + (Noise.value(x / 4.0, z / 4.0, 551) - .5) * 5) / s[3];
+                    // Longer one way than the other, broken into columns two or three across, eaten in at the waterline and thinner towards the top,
+                    // which stands to one side. Every bed of rock keeps its own outline
+                    double dx = x - s[0], dz = z - s[1], u = dx * Math.cos(turn) + dz * Math.sin(turn), w = (dz * Math.cos(turn) - dx * Math.sin(turn)) * 1.4;
                     float column = Noise.at((x + z / 3) / 2, 552 + n, (z + x / 4) / 3), broad = Noise.value(x / 5.0, z / 5.0, 555);
-                    // A crown to one side, a shoulder round it, and rubble at the foot
-                    double off = Noise.far(u - s[3] * .25, w), top = off < s[3] * .55 * lean + 1 ? 1 - .1 * column : d < .95 ? .62 * lean + .22 * column : d < 1.35 ? .22 * broad + .16 * column : d < 1.8 ? -.05 - .2 * d + .3 * broad : -1;
-                    int y1 = (int) Math.round(62 + high * top);
-                    if (top <= -1 || y1 < 50) continue;
+                    double rough = (broad - .5) * .5 + (column - .5) * .16;
                     // The sea has gone right through the broadest
-                    int arch = s[3] >= 7 && Math.abs(u + s[3] * .55) < 2.6 ? 62 + (int) (9 - (u + s[3] * .55) * (u + s[3] * .55) * .9) : 0;
-                    for (int y = 40; y <= y1; y++) {
+                    int arch = s[3] >= 7 && Math.abs(u + s[3] * .5) < 2.6 ? 62 + (int) (9 - (u + s[3] * .5) * (u + s[3] * .5) * .9) : 0;
+                    int last = 0;
+                    for (int y = 40; y <= 62 + high; y++) {
                         if (y > 60 && y < arch) continue;
-                        c.v.set(x, y, z, y == y1 && y1 > 66 && column > .4 && top > .5 ? Vox.ALP : Vox.BASALT);
+                        double f = Math.max(0, (y - 62.0) / high), way = s[3] * .5 * f * lean;
+                        double d = Noise.far(u - way, w) / s[3] + rough + (Noise.at((int) ((y + column * 2) / 4.5), 556 + n, 3) - .5) * .16;
+                        double wide = y < 61 ? 1.45 - (y < 58 ? 0 : (y - 57) * .12) : y < 65 ? .84 : 1.02 - .3 * f - .55 * f * f * f;
+                        if (d > wide) continue;
+                        c.v.set(x, y, z, Vox.BASALT);
+                        last = y;
                     }
+                    if (last > 70 && column > .5) c.v.set(x, last, z, Vox.ALP);
                 }
         }
     }
