@@ -179,7 +179,14 @@ class Mind {
 
     /** Before a blow here is counted: what this part of it is worth. */
     void struck(Blow b) {
+        // Hit, and still on its feet: it hits back now, and does not wait to be asked.
+        if (at != At.FIGHT || me.kind.way != Foe.Way.SKIRMISH && me.kind.way != Foe.Way.DUEL) return;
+        answers = 26;
+        if (!b.heavy) backing = 0;
     }
+
+    /** For so many ticks it may strike whether or not it is its turn. */
+    private int answers;
 
     /** For the great ones, whose heads and feet are where they are and not where their middles are: whether one of them is on somebody. */
     boolean touches(EntityPlayer p) {
@@ -988,7 +995,13 @@ class Mind {
             come();
             return;
         }
-        if (mad || me.band.may(me)) strike(me.kind.run * pace());
+        if (answers > 0) answers--;
+        // The first to get there does not run into it alone. It keeps its distance and makes a noise until the others have come.
+        if (answers == 0 && !mad && g > 2.6 && me.band.gathers(me)) {
+            circle(me.kind.stand + 2, me.kind.walk * 1.6);
+            return;
+        }
+        if (mad || answers > 0 || me.band.may(me)) strike(me.kind.run * pace());
         else circle(me.kind.stand, 2.3 * pace());
     }
 
@@ -1023,7 +1036,8 @@ class Mind {
             come();
             return;
         }
-        if (me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
+        if (answers > 0) answers--;
+        if (answers > 0 && g < 3 || me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
         else circle(me.kind.stand, me.kind.walk * 1.2);
     }
 

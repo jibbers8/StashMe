@@ -113,6 +113,7 @@ final class Band {
         else if (f.act == null || f.move == null || f.actTime < f.act.strike) close++;
         int fighting = 0;
         for (EntityFoe f : all) if (f.aware) fighting++;
+        roused = fighting > 0 ? roused + 1 : 0;
         places();
         // Somebody who stands about, or stops for a drink, is what an archer has been waiting for.
         Entity mark = all.isEmpty() ? null : all.get(0).mind.target;
@@ -122,6 +123,16 @@ final class Band {
         if (close < most && sinceMelee >= gap) give(false);
         if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= (still > 9 ? 12 : 22 - nerve * 3)) give(true);
         asking.clear();
+    }
+
+    /** For how many ticks they have been at it. */
+    private int roused;
+
+    /** Whether somebody is still on his way, so that it is worth waiting for him. Not for long: whoever stands about too long gives it away. */
+    boolean gathers(EntityFoe f) {
+        if (roused > 70) return false;
+        for (EntityFoe o : all) if (o != f && !shoots(o) && (!o.aware && o.getDistanceSqToEntity(f) < 900 || o.aware && o.mind.target != null && o.getDistanceSqToEntity(o.mind.target) > 49)) return true;
+        return false;
     }
 
     /** The tick the last blow of theirs falls on. */
