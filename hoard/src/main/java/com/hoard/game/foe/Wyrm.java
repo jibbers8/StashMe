@@ -9,6 +9,7 @@ import com.hoard.game.Deeds;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.game.hero.Hero;
+import com.hoard.rpg.Beaten;
 import com.hoard.rpg.Foe;
 
 import net.minecraft.entity.Entity;
@@ -269,6 +270,9 @@ abstract class Wyrm extends Mind {
     @Override
     boolean lastGasp(Blow b) {
         me.dying = 0;
+        EntityPlayerMP who = winner();
+        // From here on it is beaten, whether or not anybody stays to watch.
+        if (who != null) page(who).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
         going = wants = 0;
         Shots.clear();
@@ -285,11 +289,23 @@ abstract class Wyrm extends Mind {
     @Override
     void dying() {
         settle();
-        if (gone || me.dying < dies()) return;
-        gone = true;
-        EntityPlayerMP who = me.by != null ? me.by : nearest() instanceof EntityPlayerMP ? (EntityPlayerMP) nearest() : null;
+        if (me.dying >= dies()) won();
+    }
+
+    /** Whoever struck it last, and failing that whoever is there, even lying down. */
+    private EntityPlayerMP winner() {
+        if (me.by != null) return me.by;
+        for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) return (EntityPlayerMP) p;
+        return null;
+    }
+
+    /** It is over, and everybody is told, once: when it has finished dying, or sooner if nobody is there any more to see that. */
+    void won() {
+        if (gone) return;
+        EntityPlayerMP who = winner();
         if (who == null) return;
-        page(who).setBoolean(me.kind.id + " dead", true);
+        gone = true;
+        page(who).setBoolean(Beaten.dead(me.kind.id), true);
         Foes.reward(who, me);
         Deeds.tell(who, Deeds.KILLED, me.kind.id);
         Lairs.tell(who, me.kind.id);

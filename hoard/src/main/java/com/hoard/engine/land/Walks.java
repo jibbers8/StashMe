@@ -79,7 +79,7 @@ final class Walks {
             {16, 652, 556, 672, 560, 690, 566}, {6, 640, 556, 664, 575, 698, 578}, {13, 764, 556}, {5, 764, 546, 786, 526}, {9, 790, 521}, {8, 850, 588, 846, 586},
             {20, 804, 574}, {13, 742, 640}, {10, 772, 616}, {26, 640, 398}, {12, 502, 634}, {15, 762, 806}, {9, 95, 464}, {24, 806, 893, 806, 917},
             {8, 542, 798, 560, 838}, {7, 484, 796, 536, 798}, {7, 402, 762, 420, 772, 456, 792},
-            {13, 510, 262, 519, 236, 517, 206}, {19, 540, 222}, {15, 620, 430}, {8, 594, 398, 594, 366},
+            {13, 510, 262, 519, 236, 517, 206}, {5, 517, 206, 518, 194, 540, 182, 565, 172}, {19, 540, 222}, {15, 620, 430}, {8, 594, 398, 594, 366},
             {8, 592, 598, 576, 620, 572, 640},
     };
 
@@ -116,6 +116,8 @@ final class Walks {
             {Woods.OAK, 578, 628, 86},
             // Eleven years of wood
             {Woods.STUMP, 780, 609, 80}, {Woods.STUMP, 783, 618, 40}, {Woods.STUMP, 779, 625, 80}, {Woods.STUMP, 770, 626, 40}, {Woods.STUMP, 763, 622, 80}, {Woods.STUMP, 764, 608, 40}, {Woods.STUMP, 773, 605, 80},
+            // The one he never cut, which has not heard that it is autumn
+            {Woods.GREEN, 757, 604, 84},
             // Somewhere to crouch
             {Woods.BUSH, 731, 641, 100}, {Woods.BUSH, 730, 643, 90}, {Woods.BUSH, 731, 646, 80},
     };
@@ -182,7 +184,10 @@ final class Walks {
             for (int x = 782; x <= 836; x++) {
                 int i = Terrain.at(x, z);
                 double out = Math.max(Math.max(Math.max(792 - x, x - 822), Math.max(882 - z, z - 928)), 0);
-                if (t.road[i] == 0 && t.wet[i] == 0) t.high[i] = Terrain.mix(t.high[i], (float) (foot + 1 + (x - 792) * .5), Terrain.smooth(10, 0, out));
+                if (t.road[i] == 0 && t.wet[i] == 0) {
+                    t.high[i] = Terrain.mix(t.high[i], (float) (foot + 1 + (x - 792) * .5), Terrain.smooth(10, 0, out));
+                    t.earth.set(i);
+                }
             }
         double[] way = new double[LANTERNS.length];
         for (int i = 0; i < way.length; i++) way[i] = LANTERNS[i];
@@ -248,6 +253,41 @@ final class Walks {
             int up = (int) h[0] + (long1 > .72 ? 1 : 0) - (d > 1 ? 1 : 0), y = t.top(x, z) + 1;
             for (int k = 0; k < up; k++) if (c.v.cell(x, y + k, z) == 0) c.v.set(x, y + k, z, own < .06 ? Vox.OAK_GOLD : Vox.BUSH);
         });
+    }
+
+    /** The hillside the giant lies on is green on every side, so that he can be read from below. */
+    static boolean lawn(int x, int z) {
+        double out = Math.max(Math.max(790 - x, x - 824), Math.max(880 - z, z - 930)) + (Noise.value(x / 4.0, z / 4.0, 125) - .5) * 6;
+        return out < 0;
+    }
+
+    /** The willows over the planks are the ones that still have their hair. */
+    static boolean curtain(int x, int z) {
+        return x > 530 && x < 572 && z > 795 && z < 840;
+    }
+
+    /** Round one tree in the red wood it is still spring. */
+    static boolean spring(int x, int z) {
+        return Noise.far(x - 757, z - 604) + (Noise.value(x / 3.0, z / 3.0, 126) - .5) * 4 < 11;
+    }
+
+    /** Whether a ring of toadstools goes through here, in the long meadow. */
+    static boolean ring(int x, int z) {
+        return Math.abs(Noise.far(x - 670, z - 550) - 3.6) < .5;
+    }
+
+    /** Footprints in the snow, from the lone fir out into the open. They stop. */
+    static void prints(Country c, int x0, int z0, int x1, int z1) {
+        double x = 511, z = 230;
+        for (int i = 0; i < 17; i++) {
+            double a = -.35 + .5 * Math.sin(i * .35);
+            x += Math.cos(a) * 1.7;
+            z += Math.sin(a) * 1.7;
+            int px = (int) (x + (i % 2 == 0 ? 0 : -Math.sin(a) * 1.2)), pz = (int) (z + (i % 2 == 0 ? 0 : Math.cos(a) * 1.2)), y = c.terrain.top(px, pz);
+            if (px < x0 || pz < z0 || px > x1 || pz > z1 || c.terrain.road(px, pz) != 0 || c.claimed(px, pz) || c.v.vox(px, y, pz) != Vox.SNOW && c.v.vox(px, y, pz) != Vox.SNOWY) continue;
+            c.v.set(px, y, pz, Vox.SNOW, Form.LAYER5);
+            c.v.set(px, y + 1, pz, 0);
+        }
     }
 
     /** A lamp on a post at the bend before the giant, to climb towards. */

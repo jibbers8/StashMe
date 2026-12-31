@@ -6,6 +6,7 @@ import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
 import com.hoard.game.hero.Hero;
 import com.hoard.game.net.Wire;
+import com.hoard.rpg.Beaten;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -19,7 +20,7 @@ import java.util.Set;
 
 /** The places the four dragons keep, who is in them, and what the country has been given back so far. */
 public final class Lairs {
-    public static final String[] ALL = {"hawthorn", "dirge", "kiln", "vesper"};
+    public static final String[] ALL = Beaten.ALL;
     private static final double NEAR = 100, FAR = 150;
     private static final Map<String, EntityFoe> HERE = new HashMap<String, EntityFoe>();
     /** Those who have been told how the country stands. */
@@ -83,7 +84,7 @@ public final class Lairs {
 
     static void tick(World w) {
         if (w.getTotalWorldTime() % 10 != 0) return;
-        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && TOLD.add(p.getEntityId())) tell((EntityPlayerMP) p, "");
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && TOLD.add(p.getEntityId())) back((EntityPlayerMP) p);
         // With every dragon that is gone the rest of them have more to be afraid of, and it does not make them kinder.
         Band.nerve = 0;
         for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP) Band.nerve = Math.max(Band.nerve, dead((EntityPlayerMP) p));
@@ -101,9 +102,25 @@ public final class Lairs {
             }
             EntityFoe f = HERE.get(id);
             if (f != null && (f.isDead || d > FAR)) {
+                // We went down in the same moment as it did, and have woken up a long way off. It is still dead.
+                if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();
                 HERE.remove(id);
             } else if (f == null && near != null && d < NEAR + 60 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id)));
+        }
+    }
+
+    /** Somebody has just come into this country, for the first time or again. */
+    private static void back(EntityPlayerMP p) {
+        // Left in the middle of the last fight: there is nothing out there to stand on, and no dragon under us.
+        if (Beaten.outAtSea(p.posX)) Vesper.home(p);
+        tell(p, "");
+        for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {
+            page(p).setBoolean(Beaten.dead(id), true);
+            Foes.spill(p, p.posX, p.posY + 2, p.posZ, com.hoard.rpg.Foe.of(id).coins);
+            Deeds.tell(p, Deeds.KILLED, id);
+            tell(p, id);
+            Deeds.tell(p, Deeds.FREED, id);
         }
     }
 

@@ -188,6 +188,8 @@ public final class Ground {
         for (Node n : shown) n.on = false;
         int top = land.grids.length - 1, across = land.grids[top].across;
         for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) visit(node(top, i, j), x, z, far, detail);
+        // The coarsest of the whole country, last of all and then for good: wherever we are carried there is ground to stand in for what is not built.
+        if (frame == 1) for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) ask(node(top, i, j), 1e6);
         if (lacking > ROUND_US) arriving = false;
         for (Node n : shown) n.far = n.distance(x, z);
         for (Iterator<Node> it = shown.iterator(); it.hasNext(); ) {

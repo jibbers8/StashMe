@@ -338,10 +338,9 @@ final class Asides extends Home {
             p.mark("aside.scarecrow." + (i + 1), stands[i][0] + .5, y, stands[i][1] + .5, i & 3, 0);
         }
         // the hedge round it is the land's; in the gap there is what is left of a gate
-        int y = p.stand(7, -16);
-        for (int k = -1; k <= 1; k += 2) for (int h = 0; h < 2; h++) p.set(7 + k * 2, y + h, -16, Vox.TIMBER, Form.POST);
-        p.set(9, y, -15, Vox.PLANK_OLD, Form.RAIL_Z);
-        p.set(9, y, -14, Vox.PLANK_OLD, Form.RAIL_Z);
+        int y = Math.max(p.stand(5, -16), p.stand(9, -16));
+        for (int k = -1; k <= 1; k += 2) for (int h = p.stand(7 + k * 2, -16); h < y + 2; h++) p.set(7 + k * 2, h, -16, Vox.TIMBER, Form.POST);
+        for (int w = -15; w < -13; w++) p.set(9, p.stand(9, w), w, Vox.PLANK_OLD, Form.RAIL_Z);
         // where he sat: a bench with its back to the hedge, a jug, half a loaf
         int b = p.stand(3, -15);
         p.bench(2, b, -15, 3, -15);
@@ -467,12 +466,21 @@ final class Asides extends Home {
         for (int u = -6; u <= 0; u += 3) {
             int cut = u == 0 ? 2 : 0;
             for (int k = 0; k <= 5; k++) {
-                if (k < 5 - cut) p.set(u, y + 4 + k, -5 + k, Vox.TIMBER_LIE, u == -6 ? Form.FULL : Form.PILLAR);
-                p.set(u, y + 4 + k, 5 - k, Vox.TIMBER_LIE, u == -6 ? Form.FULL : Form.PILLAR);
+                // a rafter goes up in joints: in from the wall and up, then on towards the ridge
+                for (int side = -1; side <= 1; side += 2) {
+                    if (side < 0 && k >= 5 - cut) continue;
+                    int w = side * (5 - k), out = side < 0 ? 4 : 8;
+                    if (u == -6) p.set(u, y + 4 + k, w, Vox.TIMBER_LIE);
+                    else if (k == 5) p.set(u, y + 9, 0, Vox.TIMBER_LIE, Form.limb(cut > 0 ? 8 : 12));
+                    else {
+                        p.set(u, y + 4 + k, w, Vox.TIMBER_LIE, Form.limb(k == 0 ? 3 : out | 1));
+                        p.set(u, y + 5 + k, w, Vox.TIMBER_LIE, Form.limb(2 | 12 - out));
+                    }
+                }
             }
             if (u > -6) for (int s = -1; s <= 1; s += 2) for (int h = 0; h < 4; h++) p.set(u, y + h, s * 5, oak);
         }
-        for (int u = -5; u <= 0; u++) p.set(u, y + 9, 0, Vox.TIMBER_LIE, Form.BEAM_X);
+        for (int u = -5; u <= -1; u++) if (u != -3) p.set(u, y + 9, 0, Vox.TIMBER_LIE, Form.BEAM_X);
         // over the middle of the table, from the last whole tie
         for (int w = -4; w <= 4; w++) p.set(-3, y + 4, w, Vox.TIMBER_LIE, Form.BEAM_Z);
         p.set(-3, y + 3, 0, Vox.LANTERN, Form.LAMP_HUNG);
@@ -533,11 +541,10 @@ final class Asides extends Home {
             // snow thrown out by their feet into a low bank, open to the west
             else if (d < 11 && !(u < 0 && Math.abs(w) < 4)) p.set(u, y, w, Vox.SNOW, d < 10 ? Form.LAYER3 : Form.LAYER5);
         }
-        // where they went round each other: a broken ring of snow, thinner and thinner towards the middle
-        for (int i = 0; i < 46; i++) {
-            double a = i * .37, r = 6.6 - i * .085;
-            int u = (int) Math.round(Math.cos(a) * r), w = (int) Math.round(Math.sin(a) * r);
-            if (i % 7 < 4) p.set(u, y, w, Vox.SNOW, i % 7 == 1 ? Form.LAYER2 : Form.LAYER1);
+        // where they went round each other the ice is bare; what was there before lies about in drifts
+        for (int w = -8; w <= 8; w++) for (int u = -8; u <= 8; u++) {
+            double d = Math.hypot(u, w), n = Noise.value((u + 50) / 3.4, (w + 50) / 2.2, 879);
+            if (d > 3.4 && d < 8 && n > .66) p.set(u, y - 1, w, Vox.SNOW);
         }
         // the breath that caught them both came from above and behind: a frozen wave, leaning out over the ring
         for (int i = -9; i <= 9; i++) {
@@ -566,8 +573,8 @@ final class Asides extends Home {
         p.lump(3, y - 1, -9.4, 2.6, 3.1, 2.6, Mix.of(AIR));
         p.clear(2, y, -8, 4, y + 1, -6);
         for (int u = 0; u <= 6; u++) for (int w = -13; w <= -6; w++) if (p.empty(u, y, w) || p.empty(u, y - 1, w)) p.set(u, y - 1, w, w > -8 ? Vox.SNOW : Vox.DIRT);
-        for (int u = -5; u <= 10; u++) for (int w = -15; w <= -5; w++) for (int h = 1; h < 6; h++)
-            if (p.get(u, y + h - 1, w) == Vox.GRANITE && p.empty(u, y + h, w) && p.empty(u, y + h + 2, w)) p.set(u, y + h, w, Vox.SNOW, p.luck(u, h, w) < .5 ? Form.LAYER2 : Form.LAYER5);
+        for (int u = -5; u <= 10; u++) for (int w = -15; w <= -5; w++) for (int h = 1; h < 7; h++)
+            if (p.get(u, y + h - 1, w) == Vox.GRANITE && p.empty(u, y + h, w) && p.empty(u, y + h + 2, w)) p.set(u, y + h, w, Vox.SNOW, Form.LAYER3);
         for (int u = 2; u <= 4; u++) p.set(u, y, -10, u == 3 ? Vox.CLOTH_CREAM : Vox.HAY, u == 3 ? Form.LAYER1 : Form.LAYER2);
         p.set(5, y, -9, Vox.BONES, Form.LAYER1);
         p.set(1, y, -8, Vox.SKULL, Form.POT);
@@ -660,6 +667,7 @@ final class Asides extends Home {
             int to = wet - 8 - (int) Math.round(Math.max(0, Math.hypot(u, w) - 17) * .8);
             for (int h = p.ground(u, w) + 1; h <= to; h++) p.set(u, h, w, h == to ? Vox.SAND : Vox.MUD);
         }
+        p.claim(-24, -24, 24, 24);
         int top = wet - 2;
         int steps = 230;
         for (int i = 0; i < steps; i++) {
@@ -691,7 +699,7 @@ final class Asides extends Home {
         // an egg, on a nest of the town's own silver
         int bed = p.ground(0, 0);
         for (int b = -2; b <= 2; b++) for (int d = -2; d <= 2; d++) if (Math.hypot(d, b) < 2.6) p.set(d, p.ground(d, b) + 1, b, Vox.BRASS, p.luck(d, 1, b) < .5 ? Form.LAYER3 : Form.SLAB);
-        for (int h = 1; h < 5; h++) for (int b = -1; b <= 1; b++) for (int d = -1; d <= 1; d++) if (h == 2 || h == 3 && (d == 0 || b == 0) || d == 0 && b == 0) p.set(d, bed + h, b, d == 0 && b == 0 || h == 3 ? Vox.LANTERN : Vox.EMBERS);
+        for (int h = 1; h < 5; h++) for (int b = -1; b <= 1; b++) for (int d = -1; d <= 1; d++) if (h == 2 || h == 3 && (d == 0 || b == 0) || d == 0 && b == 0) p.set(d, bed + h, b, d == 0 && b == 0 && h < 4 ? Vox.LANTERN : Vox.STAIN_GOLD);
         p.settle(-26, bed - 4, -26, 26, wet, 26);
     }
 
@@ -735,14 +743,14 @@ final class Asides extends Home {
         p.set(1, y, 5, Vox.BARREL, Form.THICK);
         p.set(1, y + 1, 5, Vox.CLOTH_CREAM, Form.LAYER1);
         p.mark("aside.choir.drum", 1.5, y + 1, 5.5, W, 0);
-        // the public. One of them has dressed for it
+        // the public
         for (int i = 0; i < 5; i++) {
             int w = -4 + i * 2, u = i % 4 == 0 ? -5 : -6;
-            p.set(u, y, w, Vox.OAK_WOOD, Form.SLAB);
+            // the one in the middle has a season ticket
+            p.set(u, y, w, i == 2 ? Vox.CLOTH_RED : Vox.OAK_WOOD, i == 2 ? Form.FULL : Form.THICK);
             if (i == 3) p.set(u, y, w, Vox.PLANK_OLD, Form.STOOL);
             else p.set(u, y + 1, w, Vox.SKULL, Form.POT);
         }
-        p.set(-6, y + 2, 0, Vox.CLOTH_RED, Form.LAYER1);
         // where one listens from, up behind the bush
         int u = -11, w = 5;
         p.mark("aside choir", u + .5, p.stand(u, w), w + .5, E, 4);
@@ -800,14 +808,19 @@ final class Asides extends Home {
             o.claim(x, z, x, z);
             // the seventh was put up on a bad day
             int high = 3 + i % 2, off = i == 6 ? 1 : 0;
-            for (int h = o.ground(x, z) + 1; h < y + high; h++) o.set(x + (h > y ? off : 0), h, z, Vox.TIMBER, Form.POST);
-            o.set(x + off, y + high, z, Vox.IRON, Form.SLAB);
+            for (int h = o.ground(x, z) + 1; h <= y + high; h++) o.set(x + (h > y ? off : 0), h, z, Vox.TIMBER, Form.POST);
+            if (off > 0) {
+                o.set(x, y, z, Vox.TIMBER, Form.twig(34));
+                o.set(x + 1, y, z, Vox.TIMBER, Form.twig(17));
+            }
             int back = i < 7 ? W : S;
-            o.set(x + off + DU[back], y + high, z + DW[back], Vox.IRON, Form.SLAB);
-            o.mark("aside.lanterns." + (i + 1), x + off + DU[back] + .5, y + high - .75, z + DW[back] + .5, back, 0);
+            // arms of a branch: 1 up, 2 down, 4 north, 8 south, 16 west, 32 east
+            o.set(x + off, y + high, z, Vox.TIMBER, Form.twig(back == W ? 18 : 10));
+            o.set(x + off + DU[back], y + high, z + DW[back], Vox.TIMBER, Form.twig(back == W ? 32 : 4));
+            o.mark("aside.lanterns." + (i + 1), x + off + DU[back] + .5, y + high + .375, z + DW[back] + .5, back, 0);
         }
         // the island
-        Home q = new Home(c, 618, 811, 0);
+        Home q = new Home(c, 618, 811, 1);
         int y = q.stand(0, 0);
         // half a boat, up on end, is a roof if one is not particular
         for (int h = 0; h < 4; h++) for (int w = -1; w <= 1; w++) for (int u = 0; u < 3; u++) {
@@ -815,16 +828,18 @@ final class Asides extends Home {
             if (!shell || h == 3 && (Math.abs(w) == 1 || u == 0)) continue;
             q.set(-3 + (2 - u), y + h, w - 1, h == 2 ? Vox.CLOTH_BLUE : Vox.PLANK_OLD);
         }
-        q.set(-2, y + 3, -1, Vox.TIMBER_LIE, Form.SLAB);
+        q.set(-2, y + 3, -1, Vox.PLANK_OLD);
+        q.set(-2, y + 4, -1, Vox.TIMBER, Form.POST);
         q.chair(-2, y, -1, W);
         // his pole with the hook, a can of oil, a cup, the box where they all used to hang, with one still in it that will not light
-        for (int h = 0; h < 4; h++) q.set(0, y + h, -3, Vox.TIMBER, h == 3 ? Form.ROD_X : Form.ROD);
+        for (int h = 0; h < 4; h++) q.set(0, y + h, -3, Vox.TIMBER, h == 3 ? Form.twig(34) : Form.POST);
+        q.set(0, y + 3, -4, Vox.TIMBER, Form.twig(18));
         q.set(1, y, -2, Vox.CRATE);
         q.set(1, y + 1, -2, Vox.IRON, Form.LAMP);
         q.set(0, y, 0, Vox.BRASS, Form.JUG);
         q.set(-1, y, -2, Vox.PLANK_DARK, Form.STOOL);
         q.claim(-5, -5, 5, 5);
-        q.mark("aside.lanterns.end", .5, y, 1.5, S, 4);
+        q.mark("aside.lanterns.end", 1.5, y, .5, E, 4);
         o.mark("aside lanterns", 571.5, Math.max(c.terrain.wet(571, 866), c.terrain.top(571, 866)) + 1, 866.5, E, 5);
     }
 

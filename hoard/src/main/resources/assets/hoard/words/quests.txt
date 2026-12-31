@@ -9,7 +9,7 @@
 4 | Follow the road down | start | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
 5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
 6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
-7 | Put the egg in the great hearth | hearth 3 | opened hearth 3 | She says to put it in the fire. She's the Queen, so it's probably not a crime.
+7 | Put the egg in the great hearth | hearth 3 | hatched * | She says to put it in the fire. She's the Queen, so it's probably not a crime.
 8 | Speak to the Queen | who:queen | | It hatched. It looked at me. I think I've been chosen, or possibly mistaken for lunch.
 9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
 

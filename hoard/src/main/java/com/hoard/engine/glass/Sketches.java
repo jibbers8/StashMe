@@ -55,6 +55,7 @@ public final class Sketches {
             case 'r': return 0xFFA8332C;
             case 'y': return 0xFFE8A83C;
             case 'o': return (x + y) % 3 == 0 ? 0xFFCC8A3A : 0xFFB4602C;
+            case 'v': return (x * 3 + y) % 5 == 0 ? 0xFF8A6AA8 : 0xFFA584BC;
             case 'b': return 0xC05E8A96;
             case 'g': return (x + y * 2) % 5 == 0 ? 0xFF7E8A48 : 0xFF98A05C;
             default: return 0;

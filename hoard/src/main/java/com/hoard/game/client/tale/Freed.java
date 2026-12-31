@@ -156,7 +156,7 @@ class Freed implements Hold.Scene {
     }
 
     /** The lanterns are still on their way up when we have our own eyes back. */
-    private static boolean after;
+    static boolean after;
 
     static void late(float step) {
         if (!after) return;

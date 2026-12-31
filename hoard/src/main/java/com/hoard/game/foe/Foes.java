@@ -133,6 +133,9 @@ public final class Foes {
         t.setDouble("y", y);
         t.setDouble("z", z);
         t.setInteger("coins", coins);
+        // Ours from this moment, whether or not they have reached us when we leave.
+        NBTTagCompound g = com.hoard.game.hero.Hero.of(who).page("purse");
+        g.setInteger("air", g.getInteger("air") + coins);
         Wire.to(who, "coins", t);
     }
 

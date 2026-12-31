@@ -449,7 +449,7 @@ public final class Fight {
             }
             catches = Feel.now() - homeAt < .2f ? Math.min(5, catches + 1) : 0;
             step = 0;
-            much = 1 + .28f * catches;
+            much = 1 + .18f * catches;
         } else if (w.is("wasps")) {
             step = !Flights.away(0) && (step != 1 || Flights.away(1)) ? 0 : !Flights.away(1) ? 1 : -1;
             if (step < 0) {

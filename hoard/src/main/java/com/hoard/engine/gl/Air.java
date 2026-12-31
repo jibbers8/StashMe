@@ -54,12 +54,15 @@ final class Air {
     /** How far the eye has opened: less light, wider. It takes a second or two over it. */
     float open = 1;
     float outside = 1;
-    private final float[] veil = new float[3];
+    private final float[] veil = new float[3], least = new float[3];
+    /** In the plain look nothing is ever darker than this, once our eyes are used to it. */
+    private static final float[] LEAST = {.19f, .21f, .29f};
 
-    void adapt(float sky, float glow, float dt, boolean arrived) {
+    /** @param roof how much of what is over us and round us has a roof on it, 0 to 1 */
+    void adapt(float sky, float roof, float glow, float dt, boolean arrived) {
         float want = 1 + .95f * (float) Math.pow(1 - Math.min(1, sky + glow * .8f), 1.4);
         // Under a roof there is no such air.
-        float out = ease(sky * 3.5f);
+        float out = ease(sky * 3.5f) * (1 - .8f * roof * roof);
         outside += (out - outside) * (arrived ? 1 : 1 - (float) Math.exp(-dt * 1.4));
         open += (want - open) * (arrived ? 1 : 1 - (float) Math.exp(-dt * 1.4));
     }
@@ -69,7 +72,11 @@ final class Air {
         return t * t * (3 - 2 * t);
     }
 
+    /** How light somebody in the dark is at least. */
+    private float reads;
+
     void set(Stage s, boolean rich) {
+        reads = rich ? .34f : .42f;
         float night = Math.max(0, Math.min(1, s.night)), morning = Math.max(0, Math.min(1, s.dawn));
         float[][] a = rich ? EVENING : EVENING_PLAIN, n = rich ? NIGHT : NIGHT_PLAIN, d = rich ? DAWN : DAWN_PLAIN;
         float[][] to = {sunColour, skyColour, groundColour, glowColour, zenith, west, east, sunGlow, disc};
@@ -124,7 +131,8 @@ final class Air {
 
     Shader give(Shader s, double eyeHeight, float far) {
         for (int c = 0; c < 3; c++) veil[c] = skyColour[c] * .06f * outside * here[15];
-        return s.set("uSun", sun).set("uSunSeen", seen).set("uSunColour", sunColour).set("uSkyColour", skyColour).set("uGroundColour", groundColour).set("uGlowColour", glowColour)
+        for (int c = 0; c < 3; c++) least[c] = LEAST[c] * (.6f + .5f * (open - 1));
+        return s.set("uSun", sun).set("uLeast", least).set("uReads", reads).set("uSunSeen", seen).set("uSunColour", sunColour).set("uSkyColour", skyColour).set("uGroundColour", groundColour).set("uGlowColour", glowColour)
                 .set("uZenith", zenith).set("uWest", west).set("uEast", east).set("uSunGlow", sunGlow).set("uDisc", disc).set("uDawn", dawn).set("uVeil", veil).set("uHaze", haze, thin, (float) eyeHeight, far);
     }
 }

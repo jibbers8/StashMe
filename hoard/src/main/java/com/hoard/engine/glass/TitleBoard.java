@@ -74,7 +74,9 @@ public class TitleBoard extends Board {
         float in = Math.max(0, Math.min(1, time * .9f - .5f));
         c.push(0, 0, in);
         c.pic(Logo.HOARD, x, y);
-        Letters.PLAIN.rimmed(c, "It has been evening for eleven years.", x + 2, y + Logo.HOARD.h + 5, 0xFFE8CFA4);
+        // Whoever goes on looking at it is told once more.
+        boolean still = time > 60;
+        Letters.PLAIN.rimmed(c, still ? "It still is." : "It has been evening for eleven years.", x + 2, y + Logo.HOARD.h + 5, Inks.alpha(0xFFE8CFA4, Math.min(1, Math.abs(time - 60) / 1.5f)));
         c.pop();
         final int last = acts.last();
         y = Math.max(y + Logo.HOARD.h + 30, h * 5 / 11);
@@ -93,7 +95,7 @@ public class TitleBoard extends Board {
         });
         line(i++, "settings", "Settings", x, y, acts::settings);
         line(i, "quit", "Quit", x, y, () -> leave(acts::quit));
-        if (on == null && time > 1) look(last >= 0 ? "continue" : "new");
+        if (on == null) look(last >= 0 ? "continue" : "new");
         String mc = "Minecraft's own menu";
         int mw = Letters.PLAIN.width(mc);
         boolean hot = spot("minecraft", w - mw - 12, h - 18, mw + 8, 14, acts::minecraft);

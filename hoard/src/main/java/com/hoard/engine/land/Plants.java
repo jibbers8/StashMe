@@ -45,7 +45,7 @@ final class Plants {
     /** Leaves lie thickest near the trunk and thin out in patches past the edge of the crown. */
     private void ground(int x, int z) {
         int i = Terrain.at(x, z), top = t.top(x, z), kind = t.kind[i];
-        if (t.road[i] != 0 || t.wet[i] != 0) return;
+        if (t.road[i] != 0 || t.wet[i] != 0 || Walks.spring(x, z)) return;
         Vox g = v.vox(x, top, z);
         if (!soft(g)) return;
         int over = woods.cover[i];
@@ -130,6 +130,7 @@ final class Plants {
 
     private Vox wood(int x, int z, Vox g, int over, int shore, boolean verge, float dice, float pick, float low, float wide, float other) {
         boolean leafy = g == Vox.LITTER || g == Vox.COPPER;
+        if (g == Vox.MEADOW) return dice < .3 ? Vox.MEADOW_SHORT : dice > .8 ? pick < .6 ? Vox.DAISY : Vox.BELLFLOWER : dice > .77 ? Vox.CLOVER : null;
         if (g == Vox.MUD || g == Vox.ROOTS || g == Vox.DIRT) return dice < .1 ? Vox.TWIGS : null;
         // Under beeches there is nothing but leaves
         if (g == Vox.COPPER) return dice < .26 ? Vox.LEAVES : dice < .3 ? Vox.TWIGS : dice > .992 ? Vox.MUSHROOM : null;
@@ -155,6 +156,7 @@ final class Plants {
         if (!verge && Walks.reeds(x, z)) return dice < .7 ? Vox.REED_LOW : null;
         if (g == Vox.LITTER) return dice < .22 ? Vox.LEAVES : dice < .27 ? Vox.SHORT_GRASS : dice > .985 ? Vox.MUSHROOM : null;
         if (g != Vox.MEADOW) return null;
+        if (Walks.ring(x, z)) return Vox.TOADSTOOL;
         if (verge) return dice < .34 ? Vox.MEADOW_SHORT : dice > .95 ? pick < .4 ? Vox.DAISY : Vox.CLOVER : null;
         if (shore < 5 && low > .5 && dice < .4) return pick < .5 ? Vox.SEDGE_TUFT : pick < .56 ? Vox.BELLFLOWER : pick < .75 ? Vox.MEADOW_TALL : Vox.MEADOW_SHORT;
         if (over > 2) return dice < .26 ? Vox.MEADOW_SHORT : dice > .97 ? Vox.FERN : null;

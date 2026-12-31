@@ -224,13 +224,21 @@ I've a cousin who lives by the cathedral. Under it, now. She still writes. The i
   So the sun goes *up*? By *itself*? (laugh) That's stupid. I want to see it.
 > It's cold, and everyone's cross, and there's toast.
   (glad) Toast! Nobody said about *toast*!
-? laces=0 dead
+? laces=0 dead !freed.dirge
 (sorry) Are you going to the Sallows? There's a queue there. Of dead people. My mum's in it.
 If you see her, will you tell her I can do my own laces now? She was worried about it.
 > What does she look like? | | begin:laces
   She's got a blue scarf. She hums. She's called Mum. But you'd better call her Edith.
 > I'll tell her. | | begin:laces
   She's got a blue scarf, and she hums. She's called Edith. (sorry) Tell her *both feet*.
+? laces=1 freed.dirge
+(sorry) They all went up. I wanted to wave, but I didn't know which one to wave at.
+> She'd have been the one that hummed.
+  (glad) I *heard* that one! It went right over our chimney!
+> I was too late to tell her.
+  That's all right. I lay down and put my feet up. (point) *Both*. You can see laces from ages away.
+You can have this. It's lucky. The rabbit said I could.
+! give:charm.rabbit give:point.1 finish:laces
 ? laces=2
 (glad) Did you see her? Did you tell her?
 > She said you tie the left one first.
@@ -565,7 +573,7 @@ Eleven years I've been putting them back. We were on first-name terms. I kept sa
   (point) Up. I never looked up. I've always been in the other line.
 Go and tell Her Majesty. She'll be counting.
 ! step:dead=7
-? stove>1 freed.dirge
+? stove>1 !done:stove freed.dirge
 (sorry) Wilf's gone up with the rest. He went *quietly*. First time in his life, and it wasn't in his life.
 This came up with one of the old ones. It never rusts, and it never dries. Go on. It's no use to a gardener.
 ! give:armour.drowned give:point.1 finish:stove
@@ -853,7 +861,7 @@ I bake on the candle. It's a bun a day. We take turns.
 * sit 0 -2
 
 # townsman 7 | |
-@ hearth 2 .2 -4.2
+@ hearth 2 0.2 -4.2
 * eat 0 -2
 
 # townswoman 6 | |
