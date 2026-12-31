@@ -51,8 +51,9 @@ public final class Client extends Common {
     @Override
     public void during() {
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(new Hands());
+        Fight.register();
         com.hoard.game.client.ui.Glass.register();
+        Cast.register();
     }
 
     @Override

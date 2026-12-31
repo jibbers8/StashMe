@@ -140,8 +140,8 @@ public final class Coat implements Paint {
         return start(t, (f, x, y, z, u, v, w, h) -> {
             boolean flat = f < 2;
             int c = flat ? x : column(f, x, z), along = flat ? z : -y, off = pick(c, 5, 1, 5), lock = Math.floorDiv(along + off, 4), in = Math.floorMod(along + off, 4);
-            int k = face(f) + pick(c, lock, 7, 3) - 1;
-            if (in == 3) k--;
+            int lot = pick(c, lock, 7, 7), k = face(f) + (lot == 0 ? 1 : lot == 1 ? -1 : 0);
+            if (in == 3 && lot > 3) k--;
             if (!flat && v == 0) k++;
             if (!flat && v >= h - 2 && h > 3) k -= 1;
             return k;
@@ -339,8 +339,8 @@ public final class Coat implements Paint {
     public Coat patches(int oneIn, boolean low, Paint p) {
         return with((was, f, x, y, z, u, v, w, h) -> {
             int c = f < 2 ? x : column(f, x, z), r = f < 2 ? z : y;
-            int near = f < 2 ? 0 : low ? h - 1 - v : v, n = Math.max(2, oneIn * (2 + near) / 4);
-            boolean here = pick(c >> 1, r >> 1, 77, n) == 0 || pick(c + 1 >> 1, r >> 1, 78, n) == 0;
+            int near = f < 2 ? 0 : low ? h - 1 - v : v, n = Math.max(2, oneIn * (3 + near) / 4);
+            boolean here = pick(Math.floorDiv(c + (r >> 1), 3), r >> 1, 77, n) == 0;
             return here ? p.at(f, x, y, z, u, v, w, h) : was;
         });
     }

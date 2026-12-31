@@ -68,8 +68,6 @@ public final class Glass {
     public static void ready() {
         Minecraft mc = Minecraft.getMinecraft();
         Choices.load();
-        mc.ingameGUI = new Over(mc);
-        mc.loadingScreen = new Curtain(mc);
         mc.gameSettings.showInventoryAchievementHint = false;
     }
 
@@ -80,7 +78,7 @@ public final class Glass {
     }
 
     public static float steady(float step) {
-        return frame > 0 ? frame : Math.min(.1f, step);
+        return frame > 0 ? frame : Math.min(.25f, step);
     }
 
     // ---- told by the rest of the game
@@ -146,6 +144,13 @@ public final class Glass {
         double far = ahead * Math.cos(pitch) - dy * Math.sin(pitch), up = ahead * Math.sin(pitch) + dy * Math.cos(pitch);
         double k = h / 2 / Math.tan(Math.toRadians(s.fov) / 2) / Math.max(.05, Math.abs(far)), a = side * k, b = -up * k;
         return new float[]{(float) (w / 2 + a * Math.cos(roll) - b * Math.sin(roll)), (float) (h / 2 + b * Math.cos(roll) + a * Math.sin(roll)), (float) far};
+    }
+
+    private static Runnable later;
+
+    /** Done at the start of the next tick, because nobody may change worlds in the middle of drawing one. */
+    static void later(Runnable r) {
+        later = r;
     }
 
     static void leave() {
@@ -267,7 +272,15 @@ public final class Glass {
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        if (later != null) {
+            Runnable r = later;
+            later = null;
+            r.run();
+        }
         Minecraft mc = Minecraft.getMinecraft();
+        // Minecraft makes these two after every mod has had its say.
+        if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);
+        if (!(mc.loadingScreen instanceof Curtain)) mc.loadingScreen = new Curtain(mc);
         boolean in = HoardWorld.is(mc.theWorld) && mc.thePlayer != null;
         Controls.in(in);
         if (in != was) {

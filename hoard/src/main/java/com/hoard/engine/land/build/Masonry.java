@@ -12,7 +12,28 @@ public final class Masonry {
 
     /** Builds only what touches the piece of country that is being made, so that trying one building out is quick. */
     public void build(int x0, int z0, int x1, int z1) {
+        new Wayside(c).build(x0, z0, x1, z1);
         if (near(500, 500, 70, x0, z0, x1, z1)) new Highwick(c).build();
+        if (near(588, 545, 65, x0, z0, x1, z1)) new Underwick(c).build();
+        Rustwood wood = new Rustwood(c);
+        if (near(800, 430, 20, x0, z0, x1, z1)) wood.caravan();
+        if (near(880, 520, 20, x0, z0, x1, z1)) wood.palisade();
+        if (near(780, 690, 20, x0, z0, x1, z1)) wood.mill();
+        if (near(850, 380, 16, x0, z0, x1, z1)) wood.watchtower();
+        if (near(838, 566, 14, x0, z0, x1, z1)) wood.hermit();
+        if (near(905, 640, 45, x0, z0, x1, z1)) wood.sorrow();
+        Sallows south = new Sallows(c);
+        if (near(380, 820, 20, x0, z0, x1, z1)) south.barrow(380, 820, 1, 1);
+        if (near(640, 790, 20, x0, z0, x1, z1)) south.barrow(640, 790, 1, 2);
+        if (near(700, 900, 20, x0, z0, x1, z1)) south.barrow(700, 900, 0, 3);
+        if (near(415, 760, 30, x0, z0, x1, z1)) south.village();
+        if (near(520, 905, 75, x0, z0, x1, z1)) south.cathedral();
+        Heights north = new Heights(c);
+        if (near(440, 250, 24, x0, z0, x1, z1)) north.miners();
+        if (near(565, 125, 60, x0, z0, x1, z1)) north.kilnhall();
+        Shore west = new Shore(c);
+        if (near(105, 520, 24, x0, z0, x1, z1)) west.lighthouse();
+        if (near(66, 560, 30, x0, z0, x1, z1)) west.beach();
     }
 
     private static boolean near(int x, int z, int r, int x0, int z0, int x1, int z1) {

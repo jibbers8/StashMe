@@ -80,6 +80,7 @@ class Home extends Works {
         set(u - 1, y + 8, w, Vox.BARS, Form.FLAT_W);
         set(u + 1, y + 8, w, Vox.BARS, Form.FLAT_E);
         set(u, y + 8, w, Vox.COAL, Form.LAYER6);
+        instead("beacon " + n);
         mark("beacon " + n, u + .5, y + 9, w + .5, S, 1);
     }
 
@@ -150,6 +151,16 @@ class Home extends Works {
         chimney(u, y + 3, w, top, m);
     }
 
+    /** Forgets what the land called by this name, because here comes the thing itself. */
+    void instead(final String name) {
+        for (java.util.Iterator<com.hoard.engine.land.Places.Place> i = c.places.all.iterator(); i.hasNext(); ) if (i.next().name.equals(name)) i.remove();
+    }
+
+    /** What the lamps in a place shine on: feet stand on this. */
+    int stand(int u, int w) {
+        return ground(u, w) + 1;
+    }
+
     /** Where one rests: a ring of stone with a fire in it and a bench to look at it from. */
     void rest(int u, int y, int w, int n, int seat) {
         claim(u - 3, w - 3, u + 3, w + 3);
@@ -166,6 +177,7 @@ class Home extends Works {
             int a = u + DU[seat] * 3 + DU[s] * k, b = w + DW[seat] * 3 + DW[s] * k;
             set(a, y, b, Vox.PLANK_OLD, seat % 2 == 0 ? Form.BENCH_X : Form.BENCH_Z);
         }
+        instead("hearth " + n);
         mark("hearth " + n, u + .5 + DU[seat] * 2, y, w + .5 + DW[seat] * 2, seat ^ 2, 3);
     }
 
@@ -249,5 +261,68 @@ class Home extends Works {
     void sign(int u, int y, int w, int out, Vox picture) {
         set(u + DU[out], y + 1, w + DW[out], Vox.IRON, out % 2 == 0 ? Form.ROD_Z : Form.ROD_X);
         set(u + DU[out], y, w + DW[out], picture, out % 2 == 0 ? Form.PANE_Z : Form.PANE_X);
+    }
+
+    // ---- what goblins and dragons leave about
+
+    /** A low tent of hides over poles, open at both ends. */
+    void hides(int u, int y, int w, int n) {
+        boolean x = n % 2 == 0;
+        for (int l = -1; l <= 1; l++)
+            for (int a = -2; a <= 2; a++) {
+                int p = x ? u + l : u + a, q = x ? w + a : w + l, h = y + 2 - Math.abs(a);
+                Vox k = luck(p, h, q) < .3 ? Vox.CLOTH_GREEN : Vox.LEATHER;
+                if (a == 0) set(p, y + 2, q, k, Form.SLAB);
+                else set(p, h, q, k, STAIR[x ? (a < 0 ? S : N) : (a < 0 ? E : W)]);
+                if (Math.abs(a) == 1) set(p, y, q, AIR);
+            }
+        set(u, y, w, Vox.HAY, Form.LAYER2);
+        claim(u - 2, w - 2, u + 2, w + 2);
+    }
+
+    /** A fire big enough to be proud of. */
+    void bonfire(int u, int y, int w) {
+        for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) {
+            double d = dist(a, b);
+            if (d < 1.5) set(u + a, y, w + b, d < 1 ? Vox.EMBERS : Vox.COAL, d < 1 ? Form.LAYER5 : Form.LAYER2);
+            else if (d > 1.9 && d < 2.6) set(u + a, y, w + b, Vox.RUBBLE, luck(u + a, y, w + b) < .5 ? Form.LAYER3 : Form.LOW);
+        }
+        for (int s = 0; s < 4; s++) set(u + DU[s], y, w + DW[s], Vox.OAK_WOOD, STAIR[s ^ 2]);
+        fire(u + .5, y + .6, w + .5, 2);
+    }
+
+    /** A pole with something nasty at the top. */
+    void pole(int u, int y, int w) {
+        for (int h = 0; h < 4; h++) set(u, y + h, w, Vox.TIMBER, Form.POST);
+        set(u, y + 4, w, Vox.BONE, Form.POT);
+        set(u, y + 3, w + 1, Vox.CLOTH_RED, Form.PANE_Z);
+    }
+
+    /** Whatever a dragon has scraped together. */
+    void heap(int u, int y, int w, double r, Vox x) {
+        for (int b = (int) -r - 1; b <= r + 1; b++) for (int a = (int) -r - 1; a <= r + 1; a++) {
+            double h = (1 - dist(a, b) / r) * r * .75 + luck(u + a, 3, w + b) * .7 - .3;
+            int g = stand(u + a, w + b);
+            if (h <= 0 || Math.abs(g - y) > 2) continue;
+            for (int k = 0; k < (int) h; k++) set(u + a, g + k, w + b, x);
+            int e = (int) ((h - (int) h) * 8);
+            if (e > 0) set(u + a, g + (int) h, w + b, x, Form.layer(e));
+        }
+    }
+
+    /** What is left of something large. */
+    void ribs(int u, int y, int w, int n) {
+        for (int k = 0; k < 5; k++) {
+            set(u + k * 2 - 4, y, w, Vox.BONE, Form.BEAM_X);
+            set(u + k * 2 - 3, y, w, Vox.BONE, Form.BEAM_X);
+            int tall = k == 0 || k == 4 ? 2 : 3;
+            for (int s = -1; s <= 1; s += 2) {
+                set(u + k * 2 - 4, y, w + s, Vox.BONE, Form.BEAM_Z);
+                for (int h = 0; h < tall; h++) if (n != k) set(u + k * 2 - 4, y + h, w + s * 2, Vox.BONE, Form.POST);
+                if (n != k) set(u + k * 2 - 4, y + tall, w + s * 2, Vox.BONE, s < 0 ? Form.STAIR_S : Form.STAIR_N);
+            }
+        }
+        set(u + 6, y, w, Vox.BONE, Form.THICK);
+        set(u + 7, y, w, Vox.BONE, Form.LOW);
     }
 }
