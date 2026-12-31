@@ -215,6 +215,34 @@ public class DragonsTest {
         assertTrue(bad.toString(), bad.length() == 0);
     }
 
+    /** Gold eyes and drops of it are only there when it is broken, and then they are. */
+    @Test
+    public void goldIsForWhenItIsBroken() {
+        for (Beast b : new Beast[]{new Hawthorn(), new Dirge(), new Kiln(), new Vesper()}) {
+            boolean dripped = false;
+            for (int broken = 0; broken < 2; broken++) {
+                Pose p = new Pose(b.model());
+                Motion m = new Motion();
+                m.moodIn = 1;
+                m.broken = broken;
+                for (int i = 0; i < 90; i++) {
+                    m.time += DT;
+                    b.pose(p, m);
+                    for (com.hoard.engine.model.Model.Bone q : b.model().bones) {
+                        boolean sap = q.name.startsWith("sap");
+                        if (!sap && !q.name.equals("gilt")) continue;
+                        float[] a = p.at[q.index];
+                        float size = (float) Math.sqrt(a[4] * a[4] + a[5] * a[5] + a[6] * a[6]);
+                        if (broken == 0) assertTrue(b.model().name + " shows " + q.name, size < .01f);
+                        else if (sap) dripped |= size > .5f;
+                        else assertTrue(b.model().name + " has no gold in its eyes", size > .5f);
+                    }
+                }
+            }
+            assertTrue(b.model().name + " does not drip", dripped);
+        }
+    }
+
     private static boolean has(Beast b, String bone) {
         for (com.hoard.engine.model.Model.Bone q : b.model().bones) if (q.name.equals(bone)) return true;
         return false;

@@ -470,7 +470,7 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
-Q = .4
+Q = .2
 
 
 def again(name, wavs):

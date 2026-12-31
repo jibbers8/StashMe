@@ -19,7 +19,7 @@ final class Sallows extends Home {
         p.round(0, 0, 13, y - 1, 5);
         for (int w = -14; w <= 14; w++) for (int u = -14; u <= 14; u++) {
             double d = Math.hypot(u, w * 1.0), h = 9.5 * Math.sqrt(Math.max(0, 1 - d * d / 196)) + (Noise.value(u / 4.0 + n * 9, w / 4.0, 3) - .5) * 1.6;
-            for (int k = 0; k < (int) h; k++) p.set(u, y + k, w, k == (int) h - 1 ? Vox.SEDGE : Vox.DIRT);
+            for (int k = 0; k < (int) h; k++) p.set(u, y + k, w, k < (int) h - 1 ? Vox.DIRT : p.z(u, w) - z < -3 - 5 * p.luck(u, 5, w) ? Vox.MOSS : Vox.SEDGE);
         }
         Mix s = Mix.TOMB, m = Mix.of(Vox.TOMB, Vox.TOMB, Vox.TOMB_MARK);
         // kerb stones, and two great ones with a lintel for the door
@@ -116,6 +116,7 @@ final class Sallows extends Home {
             }
             if (i % 5 == 0) for (int y = by + 1; y > ground(x, z) - 1; y--) set(x, y, z - 1, Vox.TIMBER, Form.PILLAR);
         }
+        settle(392, bed - 3, 734, 442, 90, 786);
         lampPost(414, by + 1, 762, N);
         for (int y = by; y > bed - 1; y--) set(414, y, 762, Vox.TIMBER, Form.PILLAR);
         mark("camp sallows 4", 415.5, by + 2, 757.5, W, 14);

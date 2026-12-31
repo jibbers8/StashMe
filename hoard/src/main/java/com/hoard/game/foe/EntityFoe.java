@@ -297,6 +297,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return chillLeft > 0 ? chill : 1;
     }
 
+    /** Leaves off in the middle, and is still the one whose turn it is. */
+    void breakOff() {
+        act = null;
+        move = null;
+        lunging = false;
+        aim = 0;
+    }
+
     /** Stops whatever it is doing. */
     void drop() {
         act = null;
@@ -352,7 +360,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 flinch = Math.max(flinch, b.heavy ? 12 : 6);
                 drop();
                 temperWait = 50;
-                if (++temper >= 4 && kind.weight > 0) {
+                if (++temper >= (kind.weight == 1 ? 2 : 4) && kind.weight > 0) {
                     temper = 0;
                     stubborn = 34;
                     mind.enough();
@@ -371,7 +379,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether this blow knocks it out of what it is doing. */
     private boolean gives(Blow b) {
-        if (move != null && actTime > act.strike * .55f && b.poise < move.steady) return false;
+        // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
+        if (move != null && actTime > act.strike * .42f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
@@ -446,7 +455,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return (-Math.sin(a) * x + Math.cos(a) * z) / l;
     }
 
-    void sound(String what, float pitch) {
+    public void sound(String what, float pitch) {
         if (kind.way == Foe.Way.DRAGON) {
             // They are not chatty. Nobody that size cries out at every scratch.
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;

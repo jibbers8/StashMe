@@ -78,6 +78,8 @@ public final class Ground {
     private final List<Node> shown = new ArrayList<Node>();
     private final ConcurrentLinkedQueue<Done> done = new ConcurrentLinkedQueue<Done>();
     private final AtomicInteger busy = new AtomicInteger();
+    /** How many pieces have been built and how much work that was, in millionths of a second. For counting. */
+    final AtomicInteger pieces = new AtomicInteger(), work = new AtomicInteger();
     private final ThreadPoolExecutor hands = threads();
     private long frame;
     /** How near the nearest piece is that ought to be here, or finer, and is not yet. */
@@ -136,10 +138,13 @@ public final class Ground {
             @Override
             public void run() {
                 try {
+                    long t = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
                     Done d = new Done();
                     d.n = n;
                     d.made = Mesher.make(land.grids[n.level], tiles, n.x, n.z);
                     done.add(d);
+                    pieces.incrementAndGet();
+                    work.addAndGet((int) ((java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - t) / 1000));
                 } catch (Throwable t) {
                     t.printStackTrace();
                 } finally {
@@ -164,7 +169,7 @@ public final class Ground {
         lastX = x;
         lastZ = z;
         lacking = Double.MAX_VALUE;
-        if (arriving) upload *= 4;
+        if (arriving) upload = (int) Math.min(Integer.MAX_VALUE, upload * 4L);
         for (Done d; upload > 0 && (d = done.poll()) != null; ) {
             Node n = d.n;
             int size = d.made.data.remaining();

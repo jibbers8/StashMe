@@ -24,8 +24,8 @@
 1 | Find Osk, the ferryman, in the Sallows | who:ferryman | | The dead can't leave. The Queen says it as if they were late for something.
 2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
 3 | Find the sexton, on the barrows | who:sexton | | Sir Osric says hello. In his way. He says I'm holding it wrong.
-4 | Ring the bell at Saint Orrin's | lair dirge | opened lair dirge | I've got the tongue of a bell in my bag. It hums when I walk past the water.
-5 | Lay Dirge to rest | lair dirge | freed dirge | I rang it.
+4 | Put the lowest pipe back at Saint Orrin's | organ | opened lair dirge | I've got an organ pipe in my bag. It hums when I walk past water. I can feel it in my teeth.
+5 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
 6 | Tell the sexton | who:sexton | | They all went up. All of them, all at once, like somebody had opened a window.
 7 | Tell the Queen | who:queen | | There are stars. I'd only heard about them.
 

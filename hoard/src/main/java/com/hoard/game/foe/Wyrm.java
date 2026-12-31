@@ -164,6 +164,7 @@ abstract class Wyrm extends Mind {
         me.rotationYaw = me.homeYaw;
         me.mood = Motion.SLEEP;
         crowded = springs = 0;
+        buffets = false;
         across = 0;
         Shots.clear();
     }
@@ -185,6 +186,7 @@ abstract class Wyrm extends Mind {
 
     @Override
     void brokenUp() {
+        buffets = false;
         going = wants = 0;
         rest = 10;
     }
@@ -327,7 +329,8 @@ abstract class Wyrm extends Mind {
             if (waking > 0 && me.actTime > waking) me.safe = false;
             if (me.move == null) wants = 0;
             across = 0;
-            during(me.act.name, me.actTime);
+            if (buffets) buffet();
+            else during(me.act.name, me.actTime);
             go();
             return;
         }
@@ -356,8 +359,8 @@ abstract class Wyrm extends Mind {
             return;
         }
         // It does not have people under its belly. It is not a barn.
-        crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
-        if (crowded > 5 && getsClear()) {
+        crowded = d < stands() - 3.5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
+        if (crowded > 3 && getsClear()) {
             crowded = 0;
             go();
             return;
@@ -390,14 +393,39 @@ abstract class Wyrm extends Mind {
         double a = Math.toRadians(me.rotationYaw);
         boolean room = floor.wide(me.posX + Math.sin(a) * 6, me.posZ - Math.cos(a) * 6) && floor.wide(me.posX + Math.sin(a) * 9, me.posZ - Math.cos(a) * 9);
         String heavy = has("stomp") ? "stomp" : has("stamp") ? "stamp" : null;
-        if (heavy != null && ready(heavy) && (!room || r.nextInt(3) == 0)) {
+        if (heavy != null && ready(heavy) && r.nextInt(4) == 0) {
             does(heavy);
+            return true;
+        }
+        if (has("takeoff") && (!room || r.nextInt(2) == 0)) {
+            // One great beat of both wings, and it is not the dragon that has moved.
+            buffets = true;
+            me.begin("takeoff");
+            me.sound("alert", 1.1f);
             return true;
         }
         if (!room) return false;
         springs = 9;
         Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .7f);
         return true;
+    }
+
+    private boolean buffets;
+
+    /** Wind, and nothing worse: whoever is in front of it or under it is carried back to where it can see them. */
+    private void buffet() {
+        float s = me.act.strike;
+        me.turn(me.yawTo(target.posX, target.posZ), 160);
+        wants = me.actTime < s ? 0 : -7;
+        if (me.actTime < s || me.actTime >= s + .05f) return;
+        buffets = false;
+        Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .7f);
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("reach", (float) stands());
+        Foes.tell(me, "buffet", t);
+        going = -8;
+        springs = 6;
+        me.drop();
     }
 
     // ---- how much room it takes up
@@ -429,7 +457,6 @@ abstract class Wyrm extends Mind {
         motion.lookYaw = me.lookYaw;
         motion.lookPitch = me.lookPitch;
         motion.mood = me.mood;
-        motion.alert = me.aware ? 1 : 0;
         motion.lost = me.lost;
         motion.extra = me.extra;
         return bulk = ((Bulk) self).bulk(motion, bulk);
