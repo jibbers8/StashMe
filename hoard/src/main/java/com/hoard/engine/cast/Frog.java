@@ -27,7 +27,7 @@ public final class Frog extends Body {
         for (int i = -1; i <= 1; i += 2) h.box(i > 0 ? 1.7 : -2.7, 1, -2, 1, 2, 2, eye.on(Paint.EAST, 0, 0, "kg", "gg").on(Paint.WEST, 0, 0, "gk", "gg").on(Paint.NORTH, 0, 0, "k", "g"));
         h.bone("lids", 0, 3.05, -1).joined().over(1.7, -2, -1, 1, 2, 2, .08, skin.shade(1)).over(-2.7, -2, -1, 1, 2, 2, .08, skin.shade(1));
         h.bone("jaw", 0, -1, .4).joined().box(-2.4, -.8, -3.2, 5, 1, 4, pale);
-        h.bone("throat", 0, -1.2, -1).box(-1.5, -2, -2, 3, 3, 3, pale.shade(1));
+        h.bone("throat", 0, -1.3, -.6).box(-1.5, -2, -2, 3, 3, 3, pale);
         h.bone("tongue", 0, -.9, -2.6).box(-.5, -.5, -8, 1, 1, 8, pink).box(-1, -.6, -9, 2, 1, 1, pink.shade(1));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone t = hip.side(i, "thigh", 1.8, -.4, 1.4).turned(0, i * -38, 0);
@@ -92,7 +92,7 @@ public final class Frog extends Body {
             turn(p, arm[i], -44 * a, 0, 0);
         }
         for (int i = 6; i < 9; i++) {
-            p.set[throat * 9 + i] += b * .95f;
+            p.set[throat * 9 + i] += b * .68f;
             p.set[tongue * 9 + i] = out <= .02f ? .001f : i == 8 ? out : 1;
         }
         float c = Ease.sometimes(m.time, m.seed, 3.7f, .24f), shut = c < 0 ? 0 : (float) Math.sin(c * Math.PI);

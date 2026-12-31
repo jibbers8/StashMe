@@ -275,8 +275,10 @@ public abstract class Biped extends Body {
                 float c = t * .16f % 1, cut = Ease.over(c, .04f, .1f) * (1 - Ease.over(c, .26f, .32f)), up = Ease.over(c, .32f, .4f) * (1 - Ease.over(c, .46f, .54f)), dab = Ease.over(c, .56f, .61f) * (1 - Ease.over(c, .68f, .74f)), toast = Ease.over(c, .78f, .84f) * (1 - Ease.over(c, .93f, 1));
                 move(p, hip, 0, -(tall - 9.6f) * k, 1.5 * k);
                 turn(p, chest, (hunch * .5f - 3 * cut) * k, 0, 0);
-                foot(s, footR, .4f * k, 0, -leg * .5f * k, 0);
-                foot(s, footL, -.4f * k, 0, -leg * .5f * k, 0);
+                // Whoever is shorter than the chair was meant for lets its feet swing.
+                float off = Math.max(0, 8.6f - leg * .5f);
+                foot(s, footR, .4f * k, (off + .3f) * k, (-leg * .5f - 1 + wave(t * .7) * .8f) * k, 0);
+                foot(s, footL, -.4f * k, off * k, (-leg * .5f - 1 - wave(t * .7) * .8f) * k, 0);
                 float saw = wave(t * 1.6) * cut;
                 aim(s, handR, spot(s, -1.4f, -5, -7 + saw * 1.4f), k * (1 - up) * (1 - toast), 14, -20, 0);
                 aim(s, handL, spot(s, -1.4f, -5, -6.6f), k * (1 - dab), -14, -20, 0);
@@ -574,7 +576,7 @@ public abstract class Biped extends Body {
     protected void after(Pose p, Motion m, State s) {
         if (shaft >= 0) hold(p, s, handL, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
         // To do any of these it has put down what it had in its hands. The one who leads the others needs something to wave.
-        if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood >= Motion.SING && m.mood != Motion.LEAD)) for (int b : inHand()) p.hide(b);
+        if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood >= Motion.SING && m.mood != Motion.LEAD)) for (int b : inHand()) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
         if (jaw >= 0 && m.mouth > 0) turn(p, jaw, -26 * m.mouth, 0, 0);
         if (lids >= 0) {
             float b = Ease.sometimes(m.time, m.seed, 3.4f, .16f), shut = b < 0 ? 0 : wave(b / 2);

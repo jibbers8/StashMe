@@ -32,9 +32,9 @@ public final class Dragonflies extends Swarm {
         t = t * .8f - i * .45f;
         int n = (int) Math.floor(t);
         float k = Ease.soft(Math.min(1, (t - n) * 4.6f));
-        at[0] = Ease.mix(Ease.noise(n, 5) - .5f, Ease.noise(n + 1, 5) - .5f, k) * 34;
-        at[1] = Ease.mix(Ease.noise(n, 12), Ease.noise(n + 1, 12), k) * 8 + i * 1.5f;
-        at[2] = Ease.mix(Ease.noise(n, 18) - .5f, Ease.noise(n + 1, 18) - .5f, k) * 34;
+        at[0] = Ease.mix(Ease.noise(n, 5), Ease.noise(n + 1, 5), k) * 18;
+        at[1] = Ease.mix(Ease.noise(n, 12), Ease.noise(n + 1, 12), k) * 4 + i * 1.5f;
+        at[2] = Ease.mix(Ease.noise(n, 18), Ease.noise(n + 1, 18), k) * 18;
     }
 
     @Override
