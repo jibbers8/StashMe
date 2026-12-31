@@ -1,7 +1,5 @@
 package com.hoard.engine.land;
 
-import java.util.stream.IntStream;
-
 /** Makes the whole country, in order: the ground, then what people built on it, then what grew over that. */
 public final class Country {
     public final Volume v = new Volume();
@@ -17,65 +15,70 @@ public final class Country {
         return Volume.inside(x, 0, z) && claimed.get(z * Land.SIZE + x);
     }
 
+    /** The lie of the land under it all. */
+    public Terrain terrain;
+    public Roads roads;
+    /** For each column with water at the top, which way it goes: east and south, in sixteenths of a block a second. At (z * 1024 + x) * 2. */
+    public byte[] flow;
+    private static Terrain last;
+
     /** How high the ground is before anybody touches it. */
-    public static float height(int x, int z) {
-        double dx = x - 512, dz = z - 512, d = Math.sqrt(dx * dx + dz * dz);
-        float h = 66 + 14 * Noise.layers(x / 130.0, z / 130.0, 5, 3);
-        h += smooth(380, 120, z) * (30 + 90 * Noise.ridges(x / 170.0, z / 170.0, 6, 9));
-        h = mix(h, 60, smooth(640, 900, z) * .8f);
-        h = mix(h, 40, smooth(230, 110, x));
-        h = mix(h, 88, smooth(70, 34, d));
-        h = mix(h, 54, smooth(60, 80, d) * smooth(130, 100, d) * smooth(20, -60, -dz));
-        return h;
+    public float height(int x, int z) {
+        return terrain.high(x, z);
     }
 
-    static float mix(float a, float b, float t) {
-        return a + (b - a) * t;
+    /** The ground past the edges of the country, good for a whole country's width each way and joined to the real ground at the edge. */
+    static int beyondHeight(int x, int z) {
+        float in = last.high(x, z);
+        double out = Noise.far(Math.max(0, Math.max(-x, x - 1023)), Math.max(0, Math.max(-z, z - 1023)));
+        float hills = 118 + 60 * (Noise.layers(x / 190.0, z / 190.0, 4, 301) - .35f), peaks = 150 + 130 * Noise.ridges(x / 260.0, z / 260.0, 5, 302), far;
+        far = Terrain.mix(hills, peaks, Terrain.smooth(320, 80, z));
+        far = Terrain.mix(far, 40, Math.max(Terrain.smooth(300, 200, x + 40 * (Noise.value(x / 80.0, z / 80.0, 303) - .5)), Terrain.smooth(1010, 1130, z - Math.max(0, x - 1023) * .35)));
+        return (int) Terrain.mix(in, far, Terrain.smooth(0, 90, out));
     }
 
-    static float smooth(float from, float to, double x) {
-        double t = Math.max(0, Math.min(1, (x - from) / (to - from)));
-        return (float) (t * t * (3 - 2 * t));
+    static Vox beyondVox(int x, int z, int height) {
+        if (height < 62) return Vox.SAND;
+        float n = Noise.layers(x / 60.0, z / 60.0, 3, 304);
+        if (z < 330) return height > 132 + 24 * n ? Vox.SNOW : height > 118 ? Vox.GRANITE : Vox.PINE_LEAF;
+        return n > .58 ? Vox.OAK_GOLD : n > .38 ? Vox.OAK_LEAF : n > .3 ? Vox.BEECH_LEAF : Vox.GRASS;
     }
 
     /** Everything between these corners, which is all of it unless somebody is only trying something out. */
     public Country build(final int x0, final int z0, final int x1, final int z1) {
-        IntStream.rangeClosed(z0 >> 4, z1 >> 4).parallel().forEach(cz -> {
-            for (int z = Math.max(z0, cz * 16); z <= Math.min(z1, cz * 16 + 15); z++)
-                for (int x = x0; x <= x1; x++) {
-                    int h = (int) height(x, z);
-                    boolean cold = h > 118 + 12 * Noise.value(x / 20.0, z / 20.0, 5), beach = h < 64;
-                    float slope = Math.max(Math.abs(height(x + 2, z) - height(x - 2, z)), Math.abs(height(x, z + 2) - height(x, z - 2)));
-                    for (int y = Math.max(0, h - 24); y <= h; y++)
-                        v.set(x, y, z, slope > 6 ? Vox.CLIFF : y < h - 3 ? Vox.STONE : cold ? Vox.SNOW : beach ? Vox.SAND : y == h ? Vox.GRASS : Vox.DIRT);
-                    for (int y = h + 1; y <= Land.SEA; y++) v.set(x, y, z, Vox.WATER);
-                    if (h >= 64 && !cold && slope <= 4 && Noise.at(x, 1, z) < .3f) v.set(x, h + 1, z, Vox.TALL_GRASS);
-                }
-        });
+        terrain = last = new Terrain();
+        roads = Roads.last;
+        flow = terrain.flow;
+        new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
+        Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
-        for (int z = z0 + 8; z < z1 - 8; z += 9)
-            for (int x = x0 + 8; x < x1 - 8; x += 9) {
-                int tx = x + (int) (Noise.at(x, 7, z) * 7), tz = z + (int) (Noise.at(x, 8, z) * 7), h = (int) height(tx, tz);
-                if (!claimed(tx, tz) && h > 64 && h < 112 && Noise.value(tx / 60.0, tz / 60.0, 77) > (tx > 640 ? .3 : .62) && Math.hypot(tx - 512, tz - 512) > 75) tree(tx, h + 1, tz);
+        for (int z = 4; z < Land.SIZE; z += 9)
+            for (int x = 4; x < Land.SIZE; x += 9) {
+                int tx = x + (int) (Noise.at(x, 7, z) * 7), tz = z + (int) (Noise.at(x, 8, z) * 7);
+                if (tx < x0 || tz < z0 || tx > x1 || tz > z1 || !free(tx, tz, 2)) continue;
+                int k = terrain.kind(tx, tz);
+                if (Noise.at(tx, 9, tz) < (k == Terrain.RUSTWOOD ? .75 : k == Terrain.COLD ? .25 : k == Terrain.VALE ? .12 : .04) && terrain.top(tx, tz) < 150) tree(tx, terrain.top(tx, tz) + 1, tz, k == Terrain.COLD);
             }
-        for (int a = 0; a < 40; a++) {
-            int x = 512 + (int) (22 * Math.cos(a * Math.PI / 20)), z = 512 + (int) (22 * Math.sin(a * Math.PI / 20));
-            v.fill(x, 80, z, x + 2, 100 + a % 2, z + 2, Vox.BRICK.cell());
-            if (a % 5 == 0) v.set(x + 1, 101 + a % 2, z + 1, Vox.LANTERN);
-        }
-        places.mark("start", 512.5, height(512, 440) + 2, 440.5, 0, 0);
         return this;
     }
 
-    private void tree(int x, int y, int z) {
+    /** Nothing in the way of growing here: no road, no water, no house, no cliff. */
+    boolean free(int x, int z, int room) {
+        int i = Terrain.at(x, z);
+        if (terrain.off[i] < room || terrain.wet[i] != 0 || terrain.steep[i] > 1) return false;
+        for (int dz = -room; dz <= room; dz++) for (int dx = -room; dx <= room; dx++) if (claimed(x + dx, z + dz)) return false;
+        return Noise.far(x - 500, z - 500) > 52 && Noise.far(x - 700, z - 470) > 12;
+    }
+
+    private void tree(int x, int y, int z, boolean pine) {
         int tall = 6 + (int) (Noise.at(x, 2, z) * 6);
-        for (int i = -1; i < tall; i++) v.set(x, y + i, z, Vox.OAK_WOOD);
+        for (int i = -1; i < tall; i++) v.set(x, y + i, z, pine ? Vox.PINE_BARK : Vox.OAK_BARK);
         for (int k = 0; k < 4; k++) {
             double cx = x + (Noise.at(x, 20 + k, z) - .5) * 7, cy = y + tall - 1 + Noise.at(x, 30 + k, z) * 3, cz = z + (Noise.at(x, 40 + k, z) - .5) * 7, r = 2 + Noise.at(x, 50 + k, z) * 1.6;
             for (int a = -4; a <= 4; a++) for (int b = -3; b <= 3; b++) for (int c = -4; c <= 4; c++) {
                 int px = (int) cx + a, py = (int) cy + b, pz = (int) cz + c;
-                double d = Math.hypot(Math.hypot(px - cx, pz - cz), (py - cy) * 1.4);
-                if (d < r + Noise.at(px, py, pz) * .8 - .4 && v.cell(px, py, pz) == 0) v.set(px, py, pz, Vox.OAK_LEAF);
+                double d = Noise.far(Noise.far(px - cx, pz - cz), (py - cy) * 1.4);
+                if (d < r + Noise.at(px, py, pz) * .8 - .4 && v.cell(px, py, pz) == 0) v.set(px, py, pz, pine ? Vox.PINE_LEAF : Vox.OAK_LEAF);
             }
         }
     }

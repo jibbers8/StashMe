@@ -1,0 +1,37 @@
+// The last thing done to the picture: back from light to colours, and whatever a blow or a spell does to all of it.
+uniform sampler2D uPicture;
+uniform vec4 uFlash;
+uniform float uHurt, uGrey, uPunch, uBars, uDark, uWide;
+varying vec2 vAt;
+
+vec3 look(vec2 at) {
+    vec3 c = texture2D(uPicture, at).rgb;
+#ifdef RICH
+    c = c / max(1.0 - max(c.r, max(c.g, c.b)), .004);
+#endif
+    return c;
+}
+
+void main() {
+    vec2 out1 = vAt - .5;
+    vec3 c;
+    if (uPunch > .002) {
+        c = vec3(0.0);
+        float k = uPunch * .12 * smoothstep(.05, .7, length(out1));
+        for (int i = 0; i < 8; i++) c += look(.5 + out1 * (1.0 - k * float(i) / 7.0));
+        c /= 8.0;
+    } else c = look(vAt);
+#ifdef RICH
+    // Bright things roll off to a warm white, dark ones keep their depth.
+    c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
+    c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+#endif
+    float grey = dot(c, vec3(.3, .55, .15));
+    c = mix(c, vec3(grey * .96, grey * .98, grey * 1.04), uGrey);
+    float edge = dot(out1, out1) * 2.0;
+    c = mix(c, vec3(.42, .02, .01) * (.4 + grey), clamp(uHurt * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
+    c = mix(c, uFlash.rgb, uFlash.a);
+    c *= 1.0 - uDark;
+    if (abs(out1.y) > .5 - uBars * .11) c = vec3(0.0);
+    gl_FragColor = vec4(c, 1.0);
+}

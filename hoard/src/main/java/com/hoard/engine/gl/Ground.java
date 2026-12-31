@@ -130,7 +130,7 @@ public final class Ground {
             GL20.glVertexAttribPointer(1, 2, GL11.GL_UNSIGNED_SHORT, false, STRIDE, 12);
             GL20.glVertexAttribPointer(2, 2, GL11.GL_UNSIGNED_SHORT, false, STRIDE, 16);
             GL20.glVertexAttribPointer(3, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 20);
-            GL20.glVertexAttribPointer(4, 4, GL11.GL_UNSIGNED_BYTE, false, STRIDE, 24);
+            GL20.glVertexAttribPointer(4, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 24);
             GL11.glDrawArrays(GL11.GL_QUADS, what == 0 ? 0 : what == 1 ? p.solid : p.solid + p.cut, many);
         }
         for (int i = 0; i < 5; i++) GL20.glDisableVertexAttribArray(i);
@@ -168,6 +168,10 @@ public final class Ground {
                 if (cell == 0) continue;
                 Vox v = Vox.of(cell);
                 if (v.look == Vox.Look.NONE) continue;
+                if (v.look == Vox.Look.FLAT || v.look == Vox.Look.CLING) {
+                    card(cut, v, ox, oz, x, y, z);
+                    continue;
+                }
                 if (v.look == Vox.Look.PLANT) {
                     plant(cut, v, ox, oz, x, y, z, lit);
                     continue;
@@ -260,6 +264,27 @@ public final class Ground {
         out[3] = r * k;
         out[4] = g * k;
         out[5] = bl * k;
+    }
+
+    /** Leaves lying about, and ivy on whatever it is beside. */
+    private void card(Pen pen, Vox v, int ox, int oz, int x, int y, int z) {
+        int l = land.light(ox + x, y, oz + z), turn = com.hoard.engine.land.Noise.hash(ox + x, y, oz + z) & 3, layer = tiles.layer(v.side), other = tiles.layer(v.springSide);
+        for (int f = v.look == Vox.Look.FLAT ? 1 : 0; f < (v.look == Vox.Look.FLAT ? 2 : 6); f++) {
+            int n = land.cell(ox + x + WAY[f][0], y + WAY[f][1], oz + z + WAY[f][2]);
+            if (v.look == Vox.Look.CLING && (f == 1 || n == 0 || n >> 8 != 0 || Vox.of(n).look != Vox.Look.SOLID)) continue;
+            pen.room();
+            for (int c = 0; c < 4; c++) {
+                float p = c < 2 ? 0 : 1, q = c == 0 || c == 3 ? 1 : 0, e = .03f;
+                float ax = f < 2 ? p : f == 4 ? e : f == 5 ? 1 - e : p, ay = f == 0 ? 1 - e : f == 1 ? e : q, az = f < 2 ? 1 - q : f == 2 ? e : f == 3 ? 1 - e : p;
+                float u = p, w = 1 - q;
+                if (f == 1) for (int k = 0; k < turn; k++) {
+                    float s = u;
+                    u = 1 - w;
+                    w = s;
+                }
+                pen.corner(x + ax, y + ay, z + az, (int) (u * 16), (int) (w * 16), layer, other, (l & 15) * 17, (l >> 4 & 15) * 17, 230, 0, (l >> 8 & 15) * 17, (l >> 12 & 15) * 17, (l >> 16 & 15) * 17, f < 2 ? 0 : f == 2 ? 3 : f == 3 ? 2 : f == 4 ? 5 : 4);
+            }
+        }
     }
 
     private void plant(Pen pen, Vox v, int ox, int oz, int x, int y, int z, float[] lit) {
