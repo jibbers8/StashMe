@@ -14,7 +14,7 @@ import com.hoard.engine.model.Pose;
  * wood. Eight pixels to a block; about twenty blocks from her nose to the end of her tail.
  */
 public final class Hawthorn extends Beast {
-    static final int[] BARK = ramp(0x1E1714, 0x33271F, 0x4C3A2B, 0x67503A, 0x846B4C, 0xA58C66);
+    static final int[] BARK = ramp(0x261D19, 0x43342A, 0x65503C, 0x89704F, 0xAC9167, 0xD0B88B);
     static final int[] MOSS = ramp(0x22300F, 0x364A16, 0x506B1E, 0x71902B, 0x9AB53F, 0xC6D868);
     static final int[] BIRCH = ramp(0x5C4C3F, 0x7F6C57, 0xA38E72, 0xC6B18F, 0xDFCFB0);
     static final int[] WOOD = ramp(0x4A3A31, 0x6E5949, 0x958069, 0xBCA98C, 0xDCCDB0);
@@ -205,7 +205,7 @@ public final class Hawthorn extends Beast {
         int i = v == 0 ? u == 0 ? 2 : 3 : v == 1 ? u == 3 ? 1 : 2 : 1;
         if (kind == 0 && v < 2) i++;
         if (kind == 1) i--;
-        if (kind == 2 && v == 0 && u == 1) return MAY[3];
+        if (kind == 2 && v == 0 && u == 1) return glow(MAY[2], 90);
         return of(MOSS, i);
     }
 
@@ -215,9 +215,10 @@ public final class Hawthorn extends Beast {
         boolean corner = (u == 0 || u == w - 1) && (v == 0 || v == h - 1);
         if (corner) return 0;
         int a = wrap(u + (v / 3 & 1), 3), b = v % 3;
-        if (a == 1 && b == 1) return 0xFFC24A5E;
+        // The spring she keeps has its own light.
+        if (a == 1 && b == 1) return glow(0xFFD070, 210);
         if (a != 1 && b != 1) return pick(u / 3, v / 3, f) % 3 == 0 ? MOSS[3] : MAY[f == Paint.DOWN ? 0 : 1];
-        return MAY[f == Paint.DOWN ? 1 : pick(u / 3, v / 3, f + 9) % 4 == 0 ? 2 : 3];
+        return glow(MAY[f == Paint.DOWN ? 1 : pick(u / 3, v / 3, f + 9) % 4 == 0 ? 1 : 2], 60);
     };
     private static final Paint PLATE = (f, x, y, z, u, v, w, h) -> {
         if (f == Paint.DOWN) return BARK[0];
@@ -432,6 +433,7 @@ public final class Hawthorn extends Beast {
         Wing w = wings[i] = new Wing(s, chest, hips, 9, 9, -10, 20, 24, new double[]{30, 28, 25, 22}, new double[]{30, 26, 20, 14}, new double[]{-28, 24, 0, -26, -52, -82}, new double[]{-58, 118, -74, -82, -92, -104});
         w.foldLift = 62;
         w.foldSweep = -7;
+        w.foldRise = 26;
         w.seam(10.5, 4, 0, 9.5, 5, 4);
         // A torn leaf: a rib down the middle of each bay, side veins off it, brown and ragged at the edge.
         final int[] leaf = ramp(0x2E2A12, 0x4A4A18, 0x6B6A22, 0x8F8A2E, 0xB6A23C, 0xC77E2E, 0x8E4A22);
