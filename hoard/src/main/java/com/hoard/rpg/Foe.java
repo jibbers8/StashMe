@@ -222,15 +222,15 @@ public final class Foe {
         Foe f;
         // ---- the Rustwood
         f = add("goblin cutter", "Goblin Cutter", Way.SKIRMISH, 45, 42, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5.4, 540, 3.6).worth(3, 5).fear(.5);
-        f.does("slash", 17, 16, 3).at(0, 3).often(3, 0).lunge(2.3).then("backslash", .55);
-        f.does("backslash", 15, 14, 3).at(0, 1.8).often(0, 0).lunge(1.2);
-        f.does("leap", 21, 26, 6).at(2.6, 5.8).often(1.6, 5).lunge(4).track(300);
+        f.does("slash", 20, 18, 3).at(0, 3).often(3, 0).lunge(2.9).then("backslash", .55);
+        f.does("backslash", 18, 16, 3).at(0, 1.8).often(0, 0).lunge(2);
+        f.does("leap", 25, 28, 6).at(2.6, 5.8).often(1.6, 5).lunge(4.7).track(300).then("slash", .4);
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 78, 72, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
         f.does("stab", 16, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
         f.does("bash", 10, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red();
         f = add("goblin archer", "Goblin Archer", Way.RANGED, 32, 24, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5, 540, 13).worth(3, 6).fear(.7);
         f.sight = 30;
-        f.does("shoot", 17, 10, 2).at(4, 26).often(3, 2.2).track(400).shot("arrow");
+        f.does("shoot", 19, 10, 2).at(4, 26).often(3, 2.2).track(400).shot("arrow");
         f.does("kick", 6, 20, 8).at(0, 1.2).often(5, 4);
         f = add("goblin drummer", "Goblin Drummer", Way.DRUM, 54, 38, 2).body(.9, 1.4, "goblin", "flesh").pace(1.5, 4.4, 420, 15).worth(8, 10).fear(.9);
         f.does("bonk", 9, 26, 7).at(0, 1.4).often(1, 4);
@@ -259,7 +259,7 @@ public final class Foe {
         f = add("will o wisps", "Will-o'-Wisps", Way.IMP, 48, 200, 0).body(.9, 1.7, "imp", "stone").pace(1.8, 5.2, 600, 7).worth(3, 8);
         f.does("dart", 14, 10, 1).at(0, 3).often(3, 0).lunge(2.6).track(260);
         f.does("flare", 21, 26, 6).at(0, 2.4).often(1.5, 7).red();
-        f = add("bones", "Drowned Knight's Bones", Way.DUEL, 84, 64, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
+        f = add("bones", "Drowned Knight's Bones", Way.DUEL, 60, 60, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
         f.does("cut", 17, 20, 4).at(0, 2).often(3, 0).lunge(.9).then("lunge", .35);
         f.does("lunge", 22, 26, 6).at(1.6, 4.6).often(2, 4).lunge(3).track(140);
         f = add("bones archer", "Barrow Archer", Way.RANGED, 54, 32, 1).body(.7, 1.9, "bones", "bone").pace(1.3, 3.8, 320, 14).worth(4, 9);

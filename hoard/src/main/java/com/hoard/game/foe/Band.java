@@ -120,7 +120,7 @@ final class Band {
         // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
         int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 3 : 5 - nerve;
         if (close < most && sinceMelee >= gap) give(false);
-        if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= (still > 9 ? 12 : 26 - nerve * 3)) give(true);
+        if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= (still > 9 ? 12 : 22 - nerve * 3)) give(true);
         asking.clear();
     }
 
@@ -129,7 +129,7 @@ final class Band {
 
     /** Whether a blow that takes this many ticks to come down leaves us time to answer the one before it. If it does, it is reckoned in. */
     boolean room(int ticks) {
-        int now = clock + ticks, apart = drummed() ? 9 : 13 - nerve;
+        int now = clock + ticks, apart = drummed() ? 8 : 11 - nerve;
         if (now < falls + apart && now > falls - apart) return false;
         falls = Math.max(falls, now);
         return true;
