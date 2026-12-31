@@ -86,7 +86,7 @@ final class Round {
             for (int k = -14; k <= 14; k++) y += raw[(i + k + many) % many] / 29;
             way[i * 3 + 1] = y;
             // It looks where it will be in a while, and so goes round corners like something long.
-            int a = (i + many - 10) % many, b = (i + 14) % many;
+            int a = (i + many - 15) % many, b = (i + 22) % many;
             faces[i] = (float) Math.toDegrees(Math.atan2(-(way[b * 3] - way[a * 3]), way[b * 3 + 2] - way[a * 3 + 2]));
         }
         int k = rests.size();

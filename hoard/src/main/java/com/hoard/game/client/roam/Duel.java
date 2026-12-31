@@ -87,9 +87,9 @@ final class Duel extends Aside {
         // He looks at his sword, and at her. It would be very easy now. He finds that it is not.
         if (when(7, dt)) {
             knight.watches = false;
-            knight.toward(wolf).act("sigh");
+            knight.toward(wolf).act("shrug");
         }
-        if (when(9.4, dt)) knight.say("No. Let her finish.").act("sorry");
+        if (when(9.4, dt)) knight.say("No. Let her finish.");
         if (when(12, dt)) {
             Passing.ask("flag", "aside.duel.knight first");
             // He will not be needing it.
