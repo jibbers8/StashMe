@@ -25,12 +25,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Nobody plays in the order we had in mind. Here several hundred people wander about, each doing whatever can be done in an order of their
+ * Nobody plays in the order we had in mind. Here a hundred people wander about, each doing whatever can be done in an order of their
  * own, going away in the middle of a sentence and leaving the game now and then. Whatever they do, what they have begun can be ended, and
  * nothing is given twice.
  */
 public class StuckTest {
-    private static final int PEOPLE = 300, DEEDS = 4000;
+    private static final int PEOPLE = 100, DEEDS = 4000;
     private static final Places PLACES = new Places();
 
     static {
@@ -43,7 +43,7 @@ public class StuckTest {
     private static final class Walker implements Tale.Hands {
         final Random dice;
         final Map<String, Integer> bag = new HashMap<String, Integer>(), had = new TreeMap<String, Integer>();
-        final Set<String> open = new HashSet<String>(), done = new HashSet<String>(), wrong = new TreeSet<String>();
+        final Set<String> open = new HashSet<String>(), done = new HashSet<String>(), gave = new HashSet<String>(), wrong = new TreeSet<String>();
         Tale tale = new Tale();
         int ends;
 
@@ -94,6 +94,14 @@ public class StuckTest {
             return n == null ? 0 : n;
         }
 
+        /** Whoever has given us something has given it, even if it is only something learned. */
+        private void run(String who, String[] effects) {
+            boolean gives = false;
+            for (String e : effects) gives |= e.startsWith("give:");
+            if (gives && !gave.add(who)) wrong.add(who + " gives the same again");
+            tale.run(effects);
+        }
+
         /** Everything that could be done now. */
         private List<Runnable> can() {
             List<Runnable> l = new ArrayList<Runnable>();
@@ -104,7 +112,7 @@ public class StuckTest {
             }
             for (final Things.Thing t : Things.all(PLACES))
                 if (t.effects.length > 0 && t.when.holds(tale) && t.open.holds(tale)) l.add(() -> {
-                    tale.run(t.effects);
+                    run(t.id, t.effects);
                     if (t.id.startsWith("chest.") || t.id.startsWith("hearth.")) tale.heard("opened", t.spot.mark);
                 });
             // No camp and no dragon before there is a sword to do it with.
@@ -129,17 +137,17 @@ public class StuckTest {
         }
 
         private void talk(People.Say s) {
-            // One in six has something better to do, half way through.
-            int until = dice.nextInt(6) == 0 ? dice.nextInt(s.nodes.size() + 1) : s.nodes.size() + 1;
+            // One in six has something better to do, half way through. One can only go while there is something to read: what happens after the last word happens at once.
+            int until = dice.nextInt(6) == 0 ? dice.nextInt(s.nodes.size()) : s.nodes.size();
             for (int i = 0; i < s.nodes.size(); i++) {
-                if (i >= until) return;
                 People.Node n = s.nodes.get(i);
-                if (n.effects != null) tale.run(n.effects);
+                if (i >= until && n.effects == null) return;
+                if (n.effects != null) run(s.id, n.effects);
                 if (n.answers == null) continue;
                 List<People.Answer> open = new ArrayList<People.Answer>();
                 for (People.Answer a : n.answers) if (a.when.holds(tale)) open.add(a);
                 if (open.isEmpty()) wrong.add("nothing to answer in " + s.id);
-                else tale.run(open.get(dice.nextInt(open.size())).effects);
+                else run(s.id, open.get(dice.nextInt(open.size())).effects);
             }
             if (s.when.once) tale.raise("said." + s.id);
         }

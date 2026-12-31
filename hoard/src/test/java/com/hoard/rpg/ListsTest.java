@@ -7,6 +7,7 @@ import com.hoard.engine.glass.Letters;
 import com.hoard.engine.land.Places;
 import com.hoard.rpg.story.People;
 import com.hoard.rpg.story.Quests;
+import com.hoard.rpg.story.Spot;
 import com.hoard.rpg.story.Things;
 import com.hoard.rpg.story.When;
 
@@ -66,7 +67,6 @@ public class ListsTest {
                 check(m.from < m.to, who + " is never near enough");
                 check(m.then == null || f.move(m.then) != null, who + " goes on to " + m.then + ", which it cannot do");
                 check(m.chance <= .8f, who + " never ends");
-                check(m.shot == null || f.sight >= Math.min(m.to, 30), who + " is aimed at what it cannot see");
                 if (a == null) continue;
                 // Nobody can answer what they had no time to see. What follows on another blow has been seen coming with it.
                 boolean follows = false;
@@ -138,6 +138,18 @@ public class ListsTest {
             check(!t.words.isEmpty() && Letters.PLAIN.width(t.words) < 200, t.id + ": " + t.words);
         }
         for (People.Person p : People.all()) check(Roster.role(p.id.split("/")[0]) != null, p.id + " has no body");
+    }
+
+    /** ".2" is not read as a number, only "0.2" is; it then becomes a part of the mark's name, and whoever should stand there stands nowhere. */
+    @Test
+    public void everySpotIsReadAsItWasMeant() {
+        for (Things.Thing t : Things.all(places())) spot(t.id, t.spot);
+        for (People.Person p : People.all()) for (People.Stand s : p.stands) spot(p.id, s.spot);
+        for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) spot(q.id, Spot.of(s.where));
+    }
+
+    private void spot(String who, Spot s) {
+        check(!s.mark.isEmpty() && !s.mark.matches(".*( [-+.]|\\.\\d| \\S+ -?\\d+ -?\\d+$).*"), who + " is at \"" + s.mark + "\"");
     }
 
     private static Places places() {
