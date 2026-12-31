@@ -1,0 +1,138 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.game.client.Mine;
+import com.hoard.game.client.ui.Choices;
+import com.hoard.game.client.ui.Controls;
+import com.hoard.game.client.ui.Glass;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.rpg.Family;
+import com.hoard.rpg.Spell;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.settings.KeyBinding;
+
+/** Tells what a key does at the moment it would help, one at a time, and never again once it has been used a few times. */
+final class Lessons {
+    private static final class Lesson {
+        final String id, words;
+        final String[] keys;
+        /** Presses until it is known; how long it must be held for one to count, in ticks. */
+        final int times, held;
+        int done, down, shown;
+
+        Lesson(String id, int times, int held, String words, String... keys) {
+            this.id = id;
+            this.times = times;
+            this.held = held;
+            this.words = words;
+            this.keys = keys;
+        }
+    }
+
+    private static final Lesson[] ALL = {
+            new Lesson("walk", 1, 16, "{key.forward} {key.left} {key.back} {key.right}  Walk", "key.forward", "key.left", "key.back", "key.right"),
+            new Lesson("finish", 2, 0, "{key.attack}  Finish it", "key.attack"),
+            new Lesson("drink", 1, 0, "{key.hoard.drink}  Drink", "key.hoard.drink"),
+            new Lesson("strike", 3, 0, "{key.attack}  Strike", "key.attack"),
+            new Lesson("shoot", 2, 8, "Hold {key.attack}  Draw, and let go", "key.attack"),
+            new Lesson("guard", 1, 6, "Hold {key.use}  Raise the shield", "key.use"),
+            new Lesson("dodge", 2, 0, "{key.hoard.dodge}  Dodge", "key.hoard.dodge"),
+            new Lesson("spell", 2, 0, "{SPELL}  Cast", "key.hoard.spell1", "key.hoard.spell2", "key.hoard.spell3"),
+            new Lesson("heavy", 2, 11, "Hold {key.attack}  A heavy blow", "key.attack"),
+            new Lesson("swap", 1, 0, "{key.hoard.first} {key.hoard.second}  Change weapons", "key.hoard.first", "key.hoard.second"),
+            new Lesson("dragon", 1, 0, "{key.hoard.dragon}  Ask your dragon", "key.hoard.dragon"),
+            new Lesson("pack", 1, 0, "{key.hoard.pack}  See what you have", "key.hoard.pack"),
+            new Lesson("map", 1, 0, "{key.hoard.map}  The map", "key.hoard.map"),
+    };
+    private static int still, wait;
+    private static Lesson now;
+    private static float lastHealth;
+    private static int hurt = 999, fought = 999;
+
+    private Lessons() {
+    }
+
+    static void tick(EntityPlayerSP p) {
+        if (!Choices.hints) return;
+        EntityFoe near = null;
+        double far = 99;
+        for (Object o : p.worldObj.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            double d = p.getDistanceToEntity(e);
+            if (!e.isDead && e.health01() > 0 && e.knowsUs() && d < far) {
+                near = e;
+                far = d;
+            }
+        }
+        if (p.getHealth() < lastHealth - .5f) hurt = 0;
+        lastHealth = p.getHealth();
+        hurt++;
+        fought = near != null && far < 24 ? 0 : fought + 1;
+        if (wait > 0) wait--;
+        Lesson best = null;
+        for (Lesson l : ALL) {
+            if (Choices.knows(l.id)) continue;
+            if (count(l)) continue;
+            if (best == null && wants(l, p, near, far)) best = l;
+        }
+        // One that has been shown stays a moment, so that nothing flickers from one to the next.
+        if (now != null && best != now && !Choices.knows(now.id) && now.shown < 30 && now.shown > 0) best = now;
+        if (best != now) {
+            now = best;
+            if (now != null) now.shown = 0;
+        }
+        if (now == null || wait > 0) return;
+        now.shown++;
+        String w = now.words;
+        if (now.id.equals("spell")) for (int i = 2; i >= 0; i--) if (Mine.canCast(i)) w = "{key.hoard.spell" + (i + 1) + "}  " + Mine.KIT.ready(i).name;
+        Glass.hint(w);
+    }
+
+    /** Whether they have just shown that they know it. Only counts while it is being shown or would have been. */
+    private static boolean count(Lesson l) {
+        boolean down = false;
+        for (String k : l.keys) {
+            KeyBinding b = key(k);
+            if (b != null && b.isKeyDown()) down = true;
+        }
+        if (down) l.down++;
+        boolean full = l.held == 0 ? l.down == 1 && down : l.down == l.held && down;
+        if (!down) l.down = 0;
+        if (!full || l != now && !l.id.equals("walk") && !l.id.equals("pack") && !l.id.equals("map")) return false;
+        if (++l.done < l.times) return false;
+        Choices.learned(l.id);
+        wait = 14;
+        return true;
+    }
+
+    private static KeyBinding key(String name) {
+        for (KeyBinding k : Minecraft.getMinecraft().gameSettings.keyBindings) if (k.getKeyDescription().equals(name)) return k;
+        return null;
+    }
+
+    private static boolean wants(Lesson l, EntityPlayerSP p, EntityFoe near, double far) {
+        boolean armed = !Mine.KIT.bare(), fight = near != null && far < 24;
+        Family f = armed ? Mine.KIT.weapon().family : null;
+        switch (l.id) {
+            case "walk":
+                still = p.motionX * p.motionX + p.motionZ * p.motionZ < 1e-4 ? still + 1 : 0;
+                return still > 24;
+            case "finish": return armed && near != null && near.broken() && far < 5;
+            case "drink": return p.getHealth() < p.getMaxHealth() * .45f && Mine.KIT.flasks > 0;
+            case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 6);
+            case "shoot": return f == Family.BOW && near != null && far < 30;
+            case "guard": return f == Family.SWORD && near != null && far < 5 && Choices.knows("strike");
+            case "dodge": return armed && near != null && far < 7 && (hurt < 60 || Choices.knows("strike") && Choices.knows("guard") || f != Family.SWORD && Choices.knows("strike"));
+            case "spell": return near != null && far < 16 && (Mine.canCast(0) || Mine.canCast(1) || Mine.canCast(2));
+            case "heavy": return armed && f.melee() && near != null && far < 5 && Choices.knows("strike") && Choices.knows("dodge") && Mine.stamina() > .4f;
+            case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("dodge");
+            case "dragon": return fight && Ours.stage > 0;
+            case "pack": return fought > 100 && Ours.TALE.step("road") > 2 && (Mine.KIT.weapons.size() > 1 || Mine.KIT.points > 0 || !Mine.KIT.charms.isEmpty());
+            case "map": return fought > 200 && Ours.TALE.step("road") > 5 && Choices.knows("pack");
+            default: return false;
+        }
+    }
+}

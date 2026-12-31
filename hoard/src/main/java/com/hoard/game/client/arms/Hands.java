@@ -23,6 +23,10 @@ public final class Hands {
     public boolean free;
     /** Nothing in the left hand though there might be: the shield is out there somewhere. */
     public boolean thrown;
+    /** The off hand has a flask in it. The bow keeps its own hand, and drinks with the other. */
+    public boolean flask;
+    /** A shield stays on the arm of a hand that is busy with something else. */
+    private final Hand strap = new Hand();
     /** Seconds, for what hangs and swings. */
     public float time;
     /** Where the lit end of a staff is, or the head of an arrow, in the space of the eye. */
@@ -30,6 +34,7 @@ public final class Hands {
 
     public void fill(List<Stage.Actor> out, Weapon w, String armour, Hand right, Hand left) {
         Model mine = Arsenal.of(w.id);
+        if (flask) rig.held(out, 4, Arsenal.of("flask"), w.family == com.hoard.rpg.Family.BOW ? right : left, Rig.SIZE);
         switch (w.family) {
             case GREAT:
                 rig.held(out, 0, mine, right, Rig.SIZE);
@@ -39,7 +44,7 @@ public final class Hands {
             case KNIVES:
                 rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
-                if (!free && !thrown) rig.held(out, 1, Arsenal.of(w.id + ".off"), left, Rig.SIZE);
+                if (!flask && !thrown) rig.held(out, 1, Arsenal.of(w.id + ".off"), left, Rig.SIZE);
                 break;
             case STAFF: {
                 along(one, right, -UP);
@@ -60,7 +65,18 @@ public final class Hands {
             default:
                 rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
-                if (!free && !thrown) rig.held(out, 1, Arsenal.of(w.is("fetch") ? "fetch.shield" : "shield"), left, Rig.SIZE);
+                if (!thrown) {
+                    strap.set(left);
+                    if (free) {
+                        strap.x -= .13f;
+                        strap.y -= .20f;
+                        strap.z += .30f;
+                        strap.az = -40;
+                        strap.el = 66;
+                        strap.roll = 0;
+                    }
+                    rig.held(out, 1, Arsenal.of(w.is("fetch") ? "fetch.shield" : "shield"), strap, Rig.SIZE);
+                }
         }
         rig.arm(out, Sleeves.of(armour, -1), left, -1);
     }
@@ -92,14 +108,14 @@ public final class Hands {
         float[] y = left.along(), x = left.edge(), z = Rig.cross(x, y);
         float[] top = place(new float[3], left, p.mark("up")), low = place(new float[3], left, p.mark("down")), nock = new float[3];
         // Where the string is held: straight between its ends, or as far back as the hand has it.
-        float back = .46f * draw + (draw < .02f ? (float) (Math.sin(twang * 90) * .03 * Math.exp(-twang * 11)) : 0);
+        float back = .36f * draw + (draw < .02f ? (float) (Math.sin(twang * 90) * .03 * Math.exp(-twang * 11)) : 0);
         for (int i = 0; i < 3; i++) nock[i] = (top[i] + low[i]) / 2 + z[i] * back;
         // To the cheek, not between the eyes.
         nock[0] += .13f * draw;
         nock[1] -= .05f * draw;
         line(out, 1, nock, top);
         line(out, 2, nock, low);
-        if (arrow) {
+        if (arrow && !flask) {
             // Laid from the string to the side of the grip.
             aim(one, nock, new float[]{left.x + x[0] * .06f - z[0] * .1f, left.y + x[1] * .06f - z[1] * .1f, left.z + x[2] * .06f - z[2] * .1f});
             along(two, one, .5f * Rig.SIZE);
@@ -122,7 +138,7 @@ public final class Hands {
     private void line(List<Stage.Actor> out, int slot, float[] a, float[] b) {
         float l = aim(one, a, b);
         Pose p = rig.posed(slot, Arsenal.of("string"));
-        p.grow("grip", .34, l / Rig.SIZE, .34);
+        p.grow("grip", .22, l / Rig.SIZE, .22);
         rig.held(out, p, one, Rig.SIZE);
     }
 

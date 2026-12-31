@@ -228,6 +228,13 @@ final class More {
                 ends(m, g, -8, 12);
                 return true;
 
+            case "flask":
+                // Round, corked, and half full of something that glows.
+                g.box(-2.5, -3, -2.5, 5, 2, 5, Coat.glow(0xC8283A, 120)).box(-3, -1, -3, 6, 2, 6, Coat.glow(0xE0384A, 140)).box(-2.5, 1, -2.5, 5, 1, 5, Coat.flat(ramp(0xA8C4C8))).box(-1.5, 2, -1.5, 3, 1, 3, Coat.flat(ramp(0x9AB8BE)));
+                g.box(-1, 3, -1, 2, 3, 2, Coat.flat(ramp(0xB4D0D4))).box(-1.5, 5, -1.5, 3, 1, 3, Coat.plate(BRASS)).box(-1, 3.4, -1, 2, 1, 2, Coat.leather(HIDE));
+                ends(m, g, -3, 6);
+                return true;
+
             // ---- staves
             case "crook": {
                 g.box(-1, -22, -1, 2, 44, 2, Coat.shaft(HAZEL).band(20, 7, wrap(HIDE))).box(-1.5, -24, -1.5, 3, 2, 3, Coat.plate(IRON));

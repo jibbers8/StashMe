@@ -70,7 +70,7 @@ public final class Mine {
 
     public static boolean canCast(int slot) {
         Spell s = KIT.ready(slot);
-        return s != null && REST[s.ordinal()] <= 0 && (focus + .5f >= s.cost || free > 0);
+        return s != null && REST[s.ordinal()] <= 0 && (focus + .5f >= s.cost || free > 0 || Spells.third(s));
     }
 
     /** The next spell costs nothing. */

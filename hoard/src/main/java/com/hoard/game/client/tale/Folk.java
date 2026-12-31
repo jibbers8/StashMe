@@ -1,0 +1,433 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.cast.Act;
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Role;
+import com.hoard.engine.cast.Roles;
+import com.hoard.engine.cast.Roster;
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.land.Places;
+import com.hoard.engine.model.Pose;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.Eyes;
+import com.hoard.game.client.Noises;
+import com.hoard.game.client.ui.Controls;
+import com.hoard.game.client.ui.Glass;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.game.client.ui.Show;
+import com.hoard.game.foe.Ways;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.story.People;
+import com.hoard.rpg.story.Spot;
+import com.hoard.rpg.story.Things;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Everybody who lives here, and everything one can put a hand to. They are not Minecraft's creatures at all: where each stands follows
+ * from how the story stands, so nobody can be lost, pushed into a river or saved twice.
+ */
+public final class Folk implements Eyes.Prop {
+    /** Somebody, standing somewhere. */
+    static final class One {
+        final People.Person who;
+        final Role role;
+        final Pose pose;
+        final Stage.Actor actor;
+        final Motion motion = new Motion();
+        double x, y, z;
+        float home, yaw;
+        /** Until when they are busy with something of their own. */
+        float actEnds, next = 4;
+        boolean placed;
+
+        One(People.Person who) {
+            this.who = who;
+            role = Roles.of(who.id);
+            pose = new Pose(role.model());
+            actor = new Stage.Actor(pose);
+            motion.seed = who.id.hashCode();
+            motion.moodIn = 0;
+        }
+
+        double eyes() {
+            float[] m = pose.model.marks.containsKey("eyes") ? pose.mark("eyes") : null;
+            return y + (m == null ? pose.model.has("head") ? pose.point("head", 0, 4, 0)[1] : 1.5 : m[1]) * actor.scale;
+        }
+
+        /** Does something they know how to do. */
+        void act(String name) {
+            Act a = Roster.act(role, name);
+            if (a == null || motion.act == a) return;
+            if (motion.act != null) {
+                motion.was = motion.act;
+                motion.wasTime = motion.actTime;
+                motion.wasLeft = 1;
+            }
+            motion.act = a;
+            motion.actTime = 0;
+        }
+
+        void frame(float dt, EntityPlayerSP p) {
+            Motion m = motion;
+            m.time += dt;
+            double dx = p.posX - x, dz = p.posZ - z, far = Math.sqrt(dx * dx + dz * dz);
+            Talk t = Talk.with(this);
+            float to = home;
+            if (t != null || far < 3.4) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float turn = MathHelper.wrapAngleTo180_float(to - yaw), most = dt * 200;
+            float was = yaw;
+            // Eased, so that nobody spins round like a weathercock.
+            yaw += MathHelper.clamp_float(turn * Math.min(1, dt * 5), -most, most);
+            m.turning = dt > 0 ? (yaw - was) / dt : 0;
+            float look = far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
+            if (Math.abs(look) > 75) look = 0;
+            float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(p.posY + p.getEyeHeight() - eyes(), Math.max(.6, far))) : 0;
+            m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
+            m.lookPitch += (MathHelper.clamp_float(down, -35, 35) - m.lookPitch) * Math.min(1, dt * 5);
+            if (m.act != null && (m.actTime += dt) >= m.act.end) {
+                m.was = m.act;
+                m.wasTime = m.act.end;
+                m.wasLeft = 1;
+                m.act = null;
+            }
+            if (m.was != null && (m.wasLeft -= dt * 5) <= 0) {
+                m.was = null;
+                m.wasLeft = 0;
+            }
+            if (t == null) {
+                m.mouth += (0 - m.mouth) * Math.min(1, dt * 12);
+                m.brow += (0 - m.brow) * Math.min(1, dt * 4);
+                // Left to themselves they get on with something.
+                if ((next -= dt) < 0) {
+                    next = 5 + (float) Math.random() * 9;
+                    act(far > 4 ? "work" : "nod");
+                }
+            }
+            actor.at(x, y, z, yaw);
+            role.pose(pose, m);
+        }
+    }
+
+    /** Something one can touch. */
+    static final class Piece {
+        final Things.Thing thing;
+        double x, y, z;
+        float yaw, opened = -1;
+        Pose pose;
+        Stage.Actor actor;
+        boolean gone;
+
+        Piece(Things.Thing t) {
+            thing = t;
+        }
+    }
+
+    private static final Map<String, One> ALL = new HashMap<String, One>();
+    private static final List<One> HERE = new ArrayList<One>();
+    private static final List<Piece> THINGS = new ArrayList<Piece>(), OPENED = new ArrayList<Piece>();
+    private static final Map<String, Integer> SMALL = new HashMap<String, Integer>();
+    private static int turn = -1;
+    private static World world;
+    private static float last;
+    private static boolean opened;
+    private static One near;
+    private static Piece touch;
+
+    private Folk() {
+    }
+
+    public static void register() {
+        Folk f = new Folk();
+        Ours.listen();
+        Eyes.PROPS.add(f);
+        Glass.TELLERS.add(new Tells());
+        MinecraftForge.EVENT_BUS.register(f);
+        MinecraftForge.EVENT_BUS.register(new Bags());
+    }
+
+    // ---- who is where
+
+    private static void arrange(World w) {
+        HERE.clear();
+        for (People.Person o : People.all()) {
+            Spot s = o.where(Ours.TALE);
+            Places.Place at = s == null ? null : Hoard.places().one(s.mark);
+            if (at == null) continue;
+            One one = ALL.get(o.id);
+            if (one == null) ALL.put(o.id, one = new One(o));
+            double x = at.x + s.dx, z = at.z + s.dz;
+            if (one.x != x || one.z != z || !one.placed) {
+                one.x = x;
+                one.z = z;
+                one.y = at.y;
+                one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
+                one.placed = false;
+            }
+            HERE.add(one);
+        }
+        List<Piece> was = new ArrayList<Piece>(THINGS);
+        THINGS.clear();
+        for (Things.Thing t : Things.all(Hoard.places())) {
+            Piece p = null;
+            for (Piece o : was) if (o.thing == t) p = o;
+            if (!t.when.holds(Ours.TALE)) {
+                // A chest stays where it is, open.
+                if (!(t.look.equals("chest") || t.look.equals("osric") && Ours.TALE.step("road") > 0) || !Ours.TALE.flag(t.id)) continue;
+                if (p == null) p = new Piece(t);
+                if (p.opened < 0) p.opened = was.contains(p) ? 0 : 9;
+            }
+            Places.Place at = Hoard.places().one(t.spot.mark);
+            if (at == null) continue;
+            if (p == null) p = new Piece(t);
+            p.x = at.x + t.spot.dx;
+            p.z = at.z + t.spot.dz;
+            if (p.actor == null) {
+                p.y = at.y;
+                p.yaw = t.spot.mark.startsWith("kit") ? 35 : at.yaw;
+                if (!t.look.equals("none")) {
+                    p.pose = new Pose(Props.of(t.look)).clear().settle();
+                    p.actor = new Stage.Actor(p.pose);
+                }
+                p.gone = true;
+            }
+            THINGS.add(p);
+        }
+    }
+
+    /** The ground may not have come yet when we first ask for it. */
+    private static double ground(World w, double x, double y, double z) {
+        return Ways.floor(w, x, y + .6, z, 5);
+    }
+
+    @Override
+    public void set(Stage s, float partial) {
+        Minecraft mc = Minecraft.getMinecraft();
+        World w = mc.theWorld;
+        if (w != world) {
+            world = w;
+            turn = -1;
+            last = s.time;
+            ALL.clear();
+            THINGS.clear();
+        }
+        if (turn != Ours.turn) {
+            turn = Ours.turn;
+            arrange(w);
+        }
+        float dt = Math.max(0, Math.min(.25f, s.time - last));
+        last = s.time;
+        Freed.late(dt);
+        Sky.set(s);
+        for (One o : HERE) {
+            double dx = o.x - s.x, dz = o.z - s.z, far = dx * dx + dz * dz;
+            if (far > 90 * 90) continue;
+            if (!o.placed && far < 60 * 60) {
+                o.y = ground(w, o.x, o.y, o.z);
+                o.placed = true;
+            }
+            o.frame(dt, mc.thePlayer);
+            s.actors.add(o.actor);
+        }
+        for (Piece p : THINGS) {
+            if (p.actor == null) continue;
+            double dx = p.x - s.x, dz = p.z - s.z, far = dx * dx + dz * dz;
+            if (far > 70 * 70) continue;
+            if (p.gone && far < 50 * 50) {
+                p.y = ground(w, p.x, p.y, p.z);
+                p.gone = false;
+            }
+            piece(s, p, dt, Math.sqrt(far));
+        }
+    }
+
+    private static void piece(Stage s, Piece p, float dt, double far) {
+        String look = p.thing.look;
+        float t = s.time;
+        double y = p.y;
+        boolean glint = p.opened < 0;
+        if (look.equals("chest")) {
+            if (p.opened >= 0 && p.opened < 2) p.opened += dt;
+            if (p.opened >= 0) {
+                float k = Math.min(1, p.opened * 3.2f), over = (float) (Math.sin(Math.min(1, p.opened * 2.2f) * Math.PI) * 9);
+                p.pose.clear().turn("lid", 108 * k * k * (3 - 2 * k) + over, 0, 0).settle();
+                if (p.opened < 1.6f) s.lamps.add(new Stage.Lamp(p.x, p.y + 1, p.z, 1.6f * (1.6f - p.opened), 1.1f * (1.6f - p.opened), .5f * (1.6f - p.opened), 5));
+            }
+        } else if (look.startsWith("weapon.")) {
+            // Stuck in the ground by its point, near enough.
+            p.actor.pitch = 0;
+            p.pose.clear();
+            y += 1.42;
+            p.actor.roll = 180 + 9;
+        } else if (look.equals("egg")) {
+            double k = Math.sin(t * 1.3) > .93 ? Math.sin(t * 34) * 5 : 0;
+            p.pose.clear().turn("egg", 0, 0, k).settle();
+            s.lamps.add(new Stage.Lamp(p.x, p.y + .8, p.z, 1.1f + .2f * (float) Math.sin(t * 2.1), .62f, .25f, 4.5f));
+        }
+        p.actor.at(p.x, y, p.z, p.yaw);
+        if (look.equals("item.ring")) {
+            p.actor.yaw = t * 50;
+            p.actor.y += .9 + Math.sin(t * 1.7) * .04;
+        }
+        s.actors.add(p.actor);
+        // A spark on it now and then, so that nobody walks past.
+        if (glint && far < 26) {
+            float k = (t * .55f + p.thing.id.hashCode() % 7 * .13f) % 1;
+            if (k < .35f) {
+                float a = (float) Math.sin(k / .35 * Math.PI);
+                double up = look.startsWith("weapon.") ? 1.35 : look.equals("chest") ? .75 : look.equals("item.ring") ? 1.2 : .55;
+                s.motes.add(new Stage.Mote("star", p.x + .1, p.y + up, p.z + .1, .1f + .3f * a, k * 120, 1, .86f, .55f, a, 1.6f));
+            }
+        }
+    }
+
+    // ---- putting a hand to them
+
+    @SubscribeEvent
+    public void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityPlayerSP p = mc.thePlayer;
+        if (p == null || !HoardWorld.is(mc.theWorld)) {
+            if (p == null && opened) {
+                opened = false;
+                Ours.clear();
+            }
+            return;
+        }
+        if (mc.isGamePaused()) return;
+        if (!opened && Ours.TALE.step("road") != 0 && p.ticksExisted > 1) {
+            opened = true;
+            if (Ours.TALE.step("road") == 1) Opening.begin();
+        }
+        near = null;
+        touch = null;
+        boolean pressed = false;
+        while (Controls.TALK.isPressed()) pressed = true;
+        if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.dying()) return;
+        push(p);
+        float yaw = (float) Math.toRadians(p.rotationYaw);
+        double lx = -Math.sin(yaw), lz = Math.cos(yaw), best = 9;
+        for (One o : HERE) {
+            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4);
+            if (s < best) {
+                best = s;
+                near = o;
+            }
+        }
+        for (Piece o : THINGS) {
+            if (o.opened >= 0) continue;
+            boolean wide = o.thing.look.equals("none");
+            double s = score(p, o.x, o.y, o.z, lx, lz, wide ? o.thing.id.startsWith("stones") ? 3.2 : 4.2 : 2.6) + .3;
+            // Standing among the stones is enough; there is nothing to look at.
+            if (o.thing.id.startsWith("stones") && Math.hypot(p.posX - o.x, p.posZ - o.z) < 3.4 && Math.abs(p.posY - o.y) < 4) s = Math.min(s, 2);
+            if (s < best) {
+                best = s;
+                touch = o;
+            }
+        }
+        if (touch != null) {
+            near = null;
+            if (!touch.thing.open.holds(Ours.TALE)) Glass.hint("It will keep, until they are gone");
+            else {
+                Glass.hint("{key.hoard.talk}  " + touch.thing.words);
+                if (pressed) touch(p, touch);
+            }
+        } else if (near != null) {
+            Glass.hint("{key.hoard.talk}  Talk to " + near.who.called);
+            if (pressed) talk(near);
+        } else Lessons.tick(p);
+    }
+
+    private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
+        double dx = x - p.posX, dz = z - p.posZ, far = Math.sqrt(dx * dx + dz * dz);
+        if (far > reach || Math.abs(y - p.posY) > 2.6) return 99;
+        double off = far < .7 ? 0 : 1 - (dx * lx + dz * lz) / far;
+        return off > .5 ? 99 : far * .5 + off * 5;
+    }
+
+    /** Nobody is walked through. */
+    private static void push(EntityPlayerSP p) {
+        for (One o : HERE) {
+            double dx = p.posX - o.x, dz = p.posZ - o.z, d = Math.sqrt(dx * dx + dz * dz);
+            if (d > .75 || d < .01 || Math.abs(p.posY - o.y) > 1.8) continue;
+            p.motionX += dx / d * (.75 - d) * .25;
+            p.motionZ += dz / d * (.75 - d) * .25;
+        }
+    }
+
+    static void talk(One o) {
+        People.Say s = o.who.news(Ours.TALE);
+        List<People.Node> l;
+        String id = "small";
+        if (s != null) {
+            l = s.nodes;
+            id = s.id;
+        } else {
+            // One line, and the next one the next time.
+            List<People.Node> all = new ArrayList<People.Node>();
+            List<String[]> after = new ArrayList<String[]>();
+            for (People.Small m : o.who.small(Ours.TALE)) for (People.Node n : m.lines) {
+                all.add(n);
+                after.add(m.after);
+            }
+            if (all.isEmpty()) return;
+            Integer was = SMALL.get(o.who.id);
+            int i = (was == null ? 0 : was + 1) % all.size();
+            SMALL.put(o.who.id, i);
+            l = new ArrayList<People.Node>();
+            l.add(all.get(i));
+            if (after.get(i).length > 0) {
+                People.Node n = new People.Node();
+                n.effects = after.get(i);
+                l.add(n);
+            }
+        }
+        Talk t = new Talk(o, id, l);
+        Hold.take(t);
+        Show.open(t.board);
+    }
+
+    private static void touch(EntityPlayerSP p, Piece o) {
+        String id = o.thing.id;
+        p.swingItem();
+        if (id.startsWith("chest.")) {
+            Noises.at("chest", o.x, o.y + .5, o.z, 1, 1);
+            o.opened = 0;
+        } else if (id.equals("osric")) {
+            Glass.say("\"He was very loud,\" I said. It didn't seem like enough. \"He was hardly ever wrong for long.\"");
+        } else if (id.startsWith("stones.")) Noises.at("stones", o.x, o.y + 1, o.z, 1, 1);
+        Ours.send("touch", "id", id);
+        if (id.startsWith("hearth.")) {
+            if (id.equals("hearth.3") && Ours.TALE.step("road") == 7) {
+                Hatch.begin(o.x, o.y, o.z);
+                return;
+            }
+            Noises.at("hearth", o.x, o.y + .5, o.z, 1, 1);
+            Bags.hearth(Integer.parseInt(id.substring(7)));
+        }
+    }
+
+    // ---- asked by others
+
+    /** Where somebody is now, x y z, or null if they are nowhere. */
+    static double[] where(String who) {
+        for (One o : HERE) if (o.who.id.equals(who)) return new double[]{o.x, o.y, o.z};
+        return null;
+    }
+
+    static List<One> here() {
+        return HERE;
+    }
+}

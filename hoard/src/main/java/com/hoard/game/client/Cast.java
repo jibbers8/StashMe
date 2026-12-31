@@ -22,6 +22,8 @@ final class Cast {
     private static double clock = -1;
     private static int newest = -1;
     private static float last = -1;
+    /** The dragon whose music is playing. */
+    private static String theme;
 
     private Cast() {
     }
@@ -37,6 +39,19 @@ final class Cast {
                 else if (what.equals("glint")) {
                     s.glint();
                     Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);
+                } else if (what.equals("part")) {
+                    Noises.at("break", s.x, s.y + 3, s.z, 1.4f, .8f);
+                    s.partOff(t.getString("part"), new double[]{t.getFloat("wx"), 3, t.getFloat("wz")});
+                    Feel.stop(.12f);
+                    Feel.rattle(.5f);
+                } else if (what.equals("slain")) {
+                    // The whole of it stops, so that nobody can be in any doubt which blow that was.
+                    Feel.stop(.22f);
+                    Feel.slow(.22f, 1.3f, 1.1f);
+                    Feel.rattle(.8f);
+                    Feel.flash(1, .95f, .8f, .5f, .5f);
+                    Music.duck(3.5, .15);
+                    Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
                 } else if (what.equals("broke")) {
                     s.broke();
                     Noises.at("break", s.x, s.y + 1, s.z, 1, 1);
@@ -50,6 +65,16 @@ final class Cast {
             }
         });
         Flying.register();
+        Homecoming.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Cast());
+    }
+
+    /** Nobody walks through a dragon. */
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+    public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
+        for (Seen s : SEEN.values()) s.push(mc.thePlayer);
     }
 
     private static void fell(Seen s, NBTTagCompound t) {
@@ -76,6 +101,8 @@ final class Cast {
         Bits.clear();
         Dust.clear();
         Flying.clear();
+        Homecoming.clear();
+        if (theme != null) Music.boss(theme = null);
         clock = newest = -1;
         last = -1;
     }
@@ -109,15 +136,19 @@ final class Cast {
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
         Dust.set(s, dt);
+        Homecoming.set(s, dt);
     }
 
     /** How much trouble we are in, for the music. */
     private static void danger(Stage s) {
         float much = 0;
+        String boss = null;
         for (Seen o : SEEN.values()) {
             double dx = o.x - s.x, dz = o.z - s.z;
+            if (o.ready() && o.foe.kind.way == com.hoard.rpg.Foe.Way.DRAGON && o.now().alert > .9f && o.now().dying < 0) boss = o.foe.kind.id;
             if (o.ready() && o.now().alert > .9f && dx * dx + dz * dz < 32 * 32) much += o.foe.kind.boss ? .7f : .12f + o.foe.kind.weight * .06f;
         }
+        if (boss == null ? theme != null : !boss.equals(theme)) Music.boss(theme = boss);
         Music.fight(much == 0 ? 0 : Math.min(1, .28f + much));
     }
 

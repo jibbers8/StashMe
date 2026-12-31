@@ -1,0 +1,155 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.glass.Big;
+import com.hoard.engine.glass.Inks;
+import com.hoard.engine.glass.Letters;
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.Music;
+import com.hoard.game.client.Noises;
+import com.hoard.game.client.ui.Window;
+import com.hoard.rpg.story.After;
+
+import org.lwjgl.input.Keyboard;
+
+import java.util.List;
+
+/** The sun goes down. Then there is a night, the first there has been; and then the other thing. */
+final class Ending extends Freed {
+    /** The sun going; the dark; the light coming; everybody, one after another. */
+    private static final float SUNSET = 11, NIGHT = 10, DAWN = 14, EACH = 3.6f;
+    private final List<String[]> after = After.of(Ours.TALE, Ours.dragon);
+    private final Shot sea, sky, east;
+    private final Shot[] morning;
+    private final float all;
+    private boolean out, birds;
+    private float skip;
+
+    Ending() {
+        super("vesper");
+        sea = shot("sight sea", 90, 3, .5f);
+        sky = shot("sight vale", 60, -34, 3);
+        east = shot("sight vale", 262, 2, 2);
+        String[] m = {"sight village", "sight castle", "sight falls", "sight sorrow", "sight sallows", "sight lake", "sight light", "sight cold"};
+        java.util.List<Shot> l = new java.util.ArrayList<Shot>();
+        for (String s : m) if (Hoard.places().one(s) != null) l.add(shot(s, Float.NaN, -1, 1.2f));
+        if (l.isEmpty()) l.add(east);
+        morning = l.toArray(new Shot[l.size()]);
+        all = SUNSET + NIGHT + DAWN + after.size() * EACH + 7;
+        shots.clear();
+    }
+
+    private static Shot shot(String mark, float yaw, float pitch, float up) {
+        Places.Place p = Hoard.places().one(mark);
+        if (p == null) p = Hoard.places().one("start");
+        return new Shot(p.x, p.y + 1.7 + up, p.z, p.x, p.y + 1.7 + up, p.z, Float.isNaN(yaw) ? p.yaw : yaw, pitch, 0, 0, 62, 1);
+    }
+
+    private void from(Stage s, Shot o, float k, float turn, float rise) {
+        double side = Math.toRadians(o.yaw);
+        s.x = o.x + Math.cos(side) * (k - .5) * 5;
+        s.z = o.z + Math.sin(side) * (k - .5) * 5;
+        s.y = o.y + rise * k;
+        s.yaw = o.yaw + turn * (k - .5f);
+        s.pitch = o.pitch;
+        s.fov = o.fov;
+    }
+
+    @Override
+    public void look(Stage s, float step) {
+        t += step * (skip > .4f ? 9 : 1);
+        skip = Keyboard.isKeyDown(Keyboard.KEY_SPACE) ? skip + step : 0;
+        s.hands.clear();
+        s.roll = s.hurt = s.grey = 0;
+        s.bars = 1;
+        float dark = 0, n = SUNSET + NIGHT, d = n + DAWN;
+        if (t < SUNSET) {
+            Sky.night = Camera.smooth(t / (SUNSET + 2)) * .8f;
+            from(s, sea, t / SUNSET, 3, 1);
+            dark = Math.max(1 - t * .7f, (t - SUNSET + 1.2f) / 1.2f);
+        } else if (t < n) {
+            float k = (t - SUNSET) / NIGHT;
+            Sky.night = .8f + .2f * Camera.smooth(k * 2);
+            from(s, sky, k, 16, .5f);
+            dark = Math.max(1 - (t - SUNSET) / 1.6f, (t - n + 1.4f) / 1.4f);
+        } else if (t < d) {
+            float k = (t - n) / DAWN;
+            Sky.night = 1;
+            Sky.dawn = Camera.smooth(k * 1.05f);
+            from(s, east, k, 6, 2.5f);
+            dark = Math.max(1 - (t - n) / 1.6f, (t - d + .8f) / .8f);
+            if (!birds && k > .5f) {
+                birds = true;
+                Noises.near("bird", 1, 1);
+            }
+        } else {
+            Sky.night = Sky.dawn = 1;
+            float at = (t - d) / (EACH * 3);
+            Shot o = morning[(int) at % morning.length];
+            float k = at % 1;
+            from(s, o, k, 4, .8f);
+            float edge = Math.min(k, 1 - k) * EACH * 3;
+            dark = Math.max(0, 1 - edge * 1.6f);
+        }
+        if (t > all - 2.5f) dark = Math.max(dark, (t - all + 2.5f) / 2);
+        s.dark = Math.max(0, Math.min(1, dark));
+    }
+
+    private static float about(float t, float from, float to) {
+        return Math.max(0, Math.min(1, Math.min((t - from) * 1.3f, (to - t) * 1.3f)));
+    }
+
+    private static void line(Window w, String s, float a, int y) {
+        if (a > 0) Letters.PLAIN.rimmed(w, s, (w.wide - Letters.PLAIN.width(s)) / 2, y, Inks.alpha(Inks.PALE, a));
+    }
+
+    @Override
+    public void draw(Window w, float step) {
+        int y = w.high - w.high / 5;
+        float n = SUNSET + NIGHT, d = n + DAWN;
+        line(w, "She let go of it, and it went down, the way it used to.", about(t, 3, 8.5f), y);
+        line(w, "It was dark for nine hours. Nobody slept.", about(t, SUNSET + 2.4f, n - 1), y);
+        line(w, "And then", about(t, n + 1.5f, n + 5), y);
+        if (t > d) {
+            float at = t - d;
+            int i = (int) (at / EACH);
+            float in = at - i * EACH;
+            if (i < after.size()) {
+                String[] a = after.get(i);
+                float k = about(in, .15f, EACH - .1f);
+                w.push(0, 4 * (1 - Math.min(1, in * 3)), k);
+                Letters.QUILL.rimmed(w, a[0], (w.wide - Letters.QUILL.width(a[0])) / 2, y - 14, Inks.PALE);
+                int r = 0;
+                for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.DIM);
+                w.pop();
+            } else {
+                float k = about(at, after.size() * EACH + .4f, all - d - .6f);
+                w.push(0, 0, k);
+                Big.rimmed(w, "Hoard", (w.wide - Letters.QUILL.width("Hoard") * 2) / 2f, w.high / 2 - 24, Inks.PALE);
+                line(w, "Good morning.", 1, w.high / 2 + 14);
+                w.pop();
+            }
+        }
+        if (skip > .05f || t > d + 1 && t < d + 6) {
+            String s = "Hold Space to hurry";
+            Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
+        }
+    }
+
+    @Override
+    protected void end() {
+        if (out) return;
+        out = true;
+        Sky.coming = "";
+        Ours.TALE.raise("dawn");
+        Ours.turn++;
+        Ours.send("dawn");
+        Music.only(null);
+    }
+
+    @Override
+    public boolean over() {
+        return t > all;
+    }
+}
