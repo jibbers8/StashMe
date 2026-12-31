@@ -26,6 +26,8 @@ abstract class Play {
     /** What is going on, and for how long. */
     int beat;
     float t;
+    /** Whether what one of us does to it is done for the friends beside us as well. */
+    boolean shared = true;
     /** It has begun, for the eye; it is over and only waits to be forgotten. */
     boolean begun, over;
     /** How near and how far we may be when it begins, and how far it lets us go before it takes itself away. */

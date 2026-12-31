@@ -45,7 +45,7 @@ public class HollowArmour extends Plated {
         model.get("armL").box(-1.6, 2.6, -2.6, 3, 1, 5, 0, 0, 10, rime).box(-2.6, 2.2, -1, 1, 1, 3, 0, 0, 10, rime);
         chestBone.box(2, 10.6, 1.4, 3, 1, 2, rime);
         greatsword(24, 5, Coat.plate(STEEL).patches(6, true, rime), trim, Coat.leather(DARK));
-        model.mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 2, -5);
+        model.mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 2, -5).mark("weak", chestBone, 0, 6, -4.6);
         ready();
         legs(4.5, 2);
         stance(1, 6);
@@ -56,6 +56,7 @@ public class HollowArmour extends Plated {
         chop(.8, 1.6, 2.9, 1, 14, .6);
         sweep(.7, 1.5, 3, 1, .5);
         thrust(.72, 1.45, 3.7, 1, 1.3);
+        ended(1);
     }
 
     private void helm(Coat plate, Coat trim) {
@@ -74,5 +75,6 @@ public class HollowArmour extends Plated {
         float loose = (1 - s.dead) * (1 + 2 * m.broken);
         move(p, head, Ease.drift(m.time * .3f, m.seed) * .3 * loose, wave(m.time * .19 + m.seed * .3) * .5 * loose + 3 * m.broken, 0);
         turn(p, head, 0, m.broken * wave(m.time * .7) * 60, 0);
+        opened(p, m, 1);
     }
 }

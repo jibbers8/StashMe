@@ -26,21 +26,21 @@ public final class GildedKnight extends Gilded {
         dressed();
         size = new Size(.75, 2.05, 1.7).part("head", -4.5, 0, -5, 9, 9, 9, 1.6).part("chest", -5, 0, -3.5, 10, 11, 6.5, 1).part("hip", -4.5, -13, -3, 9, 15, 6, .8);
         // Down from the shoulder, the shield never moving.
-        act(new Act("cut", .55, .69, 1.15, 2.6, 90).going(.43, .65, .6))
+        act(new Act("cut", .55, .69, 1.15, 2.6, 90).going(.35, .64, 1.4))
                 .key(.22, "chest 4 -20 -3 | hip 0 -10 0 | hip+ .5 -.6 1.4 | head -4 20 0 | handR@ 7.5 12 1 -10 92 -20 | handL@ -3.5 6 -8 20 0 0")
                 .key(.43, "chest 8 -30 -5 | hip 2 -14 0 | hip+ .8 -.8 2.2 | head -6 30 0 | handR@ 7 14.4 3 -4 124 -26 | handL@ -3 7 -8 24 0 0 | footL@ 0 .8 -1")
                 .key(.57, 'i', "chest -8 20 4 | hip -5 10 0 | hip+ 0 -1.6 -2.6 | head 6 -18 0 | handR@ 2 6 -10 14 2 -40 | handL@ -7 5 -4 60 0 0 | footL@ 0 0 -11.4 | footR@ 0 0 0")
                 .key(.69, 'o', "chest -12 40 7 | hip -6 18 0 | hip+ -.4 -2.2 -3 | head 9 -34 0 | handR@ -5.4 1 -6.6 72 -34 -50 | handL@ -8 5 0 80 0 0 | footR@ 0 0 -3 0 -24")
                 .key(.9, 's', "chest -9 32 5 | hip -4 14 0 | hip+ -.3 -1.8 -2.2 | head 6 -28 0 | handR@ -5 1 -6 66 -34 -50 | handL@ -7 5 -3 60 0 0 | footR@ 0 0 -8.6 0 0");
         // And back the way it came, from under the shield.
-        act(new Act("backcut", .5, .64, 1.1, 2.6, 100).going(.38, .6, .5))
+        act(new Act("backcut", .5, .64, 1.1, 2.6, 100).going(.3, .58, 1.3))
                 .key(.2, "chest -2 26 4 | hip 0 12 0 | hip+ -.6 -1.6 1 | head 2 -24 0 | handR@ -4.5 4 -6.4 84 -14 96 | handL@ -7 6 -4 50 0 0")
                 .key(.38, "chest 0 38 5 | hip 0 18 0 | hip+ -1 -2 1.6 | head 2 -36 0 | handR@ -5.4 4.6 -5.6 104 -10 100 | handL@ -7.5 6 -2 60 0 0 | footL@ 0 .6 -1")
                 .key(.52, 'i', "chest -2 -8 -3 | hip -2 -4 0 | hip+ .4 -1.4 -2 | head 2 6 0 | handR@ 4 7 -10 -4 8 84 | handL@ -5 5 -7 20 0 0 | footL@ 0 0 -9 | footR@ 0 0 0")
                 .key(.64, 'o', "chest 5 -34 -6 | hip 1 -14 0 | hip+ 1 -1 -2 | head -3 30 0 | handR@ 10 10 -2.4 -78 30 80 | handL@ -3 5 -8 10 0 0 | footR@ 0 0 -2 0 -20")
                 .key(.86, 's', "chest 4 -30 -4 | hip 1 -12 0 | hip+ .8 -1 -1.6 | head -2 26 0 | handR@ 9.6 8 -2.4 -66 30 60 | footR@ 0 0 -8 0 0");
         // Over the rim of the shield.
-        act(new Act("thrust", .65, .78, 1.35, 3.5, 22).going(.51, .72, 1.4))
+        act(new Act("thrust", .65, .78, 1.35, 3.5, 22).going(.45, .72, 2.2))
                 .key(.28, "chest 2 -34 0 | hip 0 -16 0 | hip+ .5 -1.8 2.2 | head -2 32 0 | handR@ 7 9 3 34 2 60 | handL@ -3 6 -8 30 0 0")
                 .key(.52, "chest 2 -44 0 | hip 0 -20 0 | hip+ .8 -2.6 3.4 | head -2 42 0 | handR@ 7 9.4 5.4 42 2 80 | handL@ -3 6.4 -8 36 0 0 | footL@ 0 1 -2")
                 .key(.66, 'i', "chest -10 22 0 | hip -7 12 0 | hip+ 0 -3.2 -4.8 | head 11 -20 0 | handR@ 2 9 -10.4 -30 2 90 | handL@ -8 5 0 70 0 0 | footL@ 0 0 -25 | footR@ 0 0 -3 0 -30")

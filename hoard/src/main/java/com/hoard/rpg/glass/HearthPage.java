@@ -25,7 +25,7 @@ public final class HearthPage extends Board {
     private final ChartView chart;
     private final Acts acts;
     private final int here;
-    private boolean going;
+    private boolean going, crossed;
     private float went = -1, since;
     private int to;
     private int cx0, cy0, cw, ch;
@@ -43,16 +43,28 @@ public final class HearthPage extends Board {
         return n;
     }
 
+    /** Not when it went into the dark, on the way to another hearth. */
+    @Override
+    protected boolean bows() {
+        return went < 1;
+    }
+
     @Override
     protected void draw() {
         since += step;
-        float in = 1 - (float) Math.pow(1 - Math.min(1, since * 6), 3);
+        float in = crossed ? rise(since) * in() : in();
+        // The one we came from is still there while the other comes.
+        if (crossed && fall(since) > 0) ghost(() -> {
+            if (going) menu(fall(since));
+            else map(fall(since));
+        });
         if (going) map(in);
         else menu(in);
         if (went >= 0) {
             went += step * 2.6f;
             c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, went));
             if (went > 1.1f && to > 0) {
+                went = 2;
                 bag.asks.go(to);
                 to = 0;
                 host.close();
@@ -88,7 +100,7 @@ public final class HearthPage extends Board {
         host.noise("ui.click", .6f, 1);
         if (s.equals("Go on")) host.close();
         else if (s.equals("To another hearth")) {
-            going = true;
+            going = crossed = true;
             since = 0;
             host.noise("ui.page", .7f, 1);
             on = null;
@@ -113,6 +125,8 @@ public final class HearthPage extends Board {
         String name = "Where to?";
         chart.draw(c, bag, cx0, cy0, cw, ch, time);
         c.clip(cx0, cy0, cw, ch);
+        String[] tag = new String[2];
+        float[] tx = new float[2], ty = new float[2];
         for (int i = 1; i < NAMES.length; i++) {
             Places.Place p = chart.places.one("hearth " + i);
             if (p == null || !bag.tale.flag("hearth." + i)) continue;
@@ -135,9 +149,19 @@ public final class HearthPage extends Board {
             }
             ChartView.hearth(c, gx, gy, time, i, hot);
             if (hot || i == here) {
-                String s = i == here ? "Here" : NAMES[i];
-                Letters.PLAIN.draw(c, s, Math.round(gx - Letters.PLAIN.width(s) / 2f), Math.round(gy + 10), hot ? Inks.WAX : 0xFF2A1C1E, -1, 0xC0E8D4A4);
+                tag[hot ? 1 : 0] = i == here ? "Here" : NAMES[i];
+                tx[hot ? 1 : 0] = gx;
+                ty[hot ? 1 : 0] = gy;
             }
+        }
+        // On slips of paper of their own, over whatever else is written there.
+        for (int i = 0; i < 2; i++) {
+            if (tag[i] == null) continue;
+            int len = Letters.PLAIN.width(tag[i]), px = Math.round(Math.max(cx0 + 3, Math.min(cx0 + cw - len - 3, tx[i] - len / 2f))), py = Math.round(ty[i] + 11);
+            if (py > cy0 + ch - 10) py = Math.round(ty[i] - 24);
+            c.fill(px - 4, py - 3, len + 7, 13, 0xFF5A4030);
+            c.fill(px - 3, py - 2, len + 5, 11, 0xFFEBD8AA);
+            Letters.PLAIN.draw(c, tag[i], px, py, i == 1 ? Inks.WAX : 0xFF2A1C1E);
         }
         c.unclip();
         Letters.QUILL.middle(c, name, w / 2, y + 9, Inks.WAX);

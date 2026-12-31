@@ -18,6 +18,10 @@ public class TitleBoard extends Board {
 
         void settings();
 
+        /** Into the country of a friend. */
+        default void join() {
+        }
+
         void minecraft();
 
         void quit();
@@ -30,6 +34,7 @@ public class TitleBoard extends Board {
     private final Acts acts;
     private boolean choosing;
     private int burning = -1;
+    private float crossing = 9;
     private float leaving = -1, turned;
     private Runnable then;
     private int hop;
@@ -37,6 +42,18 @@ public class TitleBoard extends Board {
     public TitleBoard(List<Book> books, Acts acts) {
         this.books = books;
         this.acts = acts;
+    }
+
+    /** We have only been in the settings, or burnt a book: nothing has to come out of the dark. */
+    public TitleBoard awake(boolean books) {
+        time = 2.5f;
+        choosing = books;
+        return this;
+    }
+
+    @Override
+    protected boolean bows() {
+        return leaving < 0;
     }
 
     /** Fades to the dark, then does this. */
@@ -50,11 +67,20 @@ public class TitleBoard extends Board {
     @Override
     protected void draw() {
         // The left side is dark enough to read by, in stripes that thin out.
-        float in = Math.min(1, time * .7f);
+        float in = Math.min(1, time * .7f) * in();
         for (int i = 0; i < 110; i++) c.fill(i * 2, 0, 2, h, Inks.alpha(0xFF150D16, in * .6f * (1 - i / 110f) * (1 - i / 110f)));
         turned += step;
+        crossing += step;
+        if (fall(crossing) > 0) ghost(() -> {
+            c.push(0, 0, fall(crossing));
+            if (choosing) menu();
+            else books();
+            c.pop();
+        });
+        c.push(0, 0, rise(crossing) * in());
         if (choosing) books();
         else menu();
+        c.pop();
         float dark = Math.max(0, 1 - time * .55f);
         if (leaving >= 0) {
             leaving += step * 1.7f;
@@ -91,10 +117,12 @@ public class TitleBoard extends Board {
             if (!any) leave(() -> acts.play(0));
             else {
                 choosing = true;
-                turned = 0;
+                turned = crossing = 0;
+                on = null;
                 host.noise("ui.page", .7f, 1);
             }
         });
+        line(i++, "join", "Join a friend", x, y, acts::join);
         line(i++, "settings", "Settings", x, y, acts::settings);
         line(i, "quit", "Quit", x, y, () -> leave(acts::quit));
         if (on == null) look(last >= 0 ? "continue" : "new");
@@ -198,7 +226,7 @@ public class TitleBoard extends Board {
         if (burning >= 0) burning = -1;
         else if (choosing) {
             choosing = false;
-            time = 2.5f;
+            crossing = 0;
             on = null;
             host.noise("ui.page", .7f, 1);
         }

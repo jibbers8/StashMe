@@ -64,7 +64,7 @@ final class Falls {
     /** False if there is nothing in between: whoever has it as well as dead already, and whatever has no body to fall with, comes apart where it stands. */
     static boolean begin(Seen s, NBTTagCompound t, double[] way) {
         boolean two = s.role instanceof Biped;
-        if (!two && !(s.role instanceof Beast) || t.getBoolean("reckoning") || !t.hasKey("by")) return false;
+        if (!two && !(s.role instanceof Beast) || t.getBoolean("reckoning") && (!two || !s.open() || s.foe.kind.made.equals("stone") || s.role instanceof com.hoard.engine.cast.HollowArmour || s.role instanceof com.hoard.engine.cast.ArmourCaptain) || !t.hasKey("by")) return false;
         String by = t.getString("by"), part = t.getString("part").toLowerCase(java.util.Locale.ROOT);
         Blow.Prime prime = Blow.Prime.values()[t.getByte("prime") & 3];
         boolean fire = prime == Blow.Prime.BURNING || by.equals("lance") || by.equals("starfall") || by.equals("fire") || by.equals("erupt") || by.equals("tallow") || by.equals("dragon"), ice = !fire && (prime == Blow.Prime.CHILLED || by.equals("rime") || by.equals("shatter"));
@@ -84,6 +84,7 @@ final class Falls {
         // Nobody who weighs that much goes round for anybody; and what hits the legs lets them down.
         else if (across && !big && !part.contains("leg") && !part.contains("shin") && !part.contains("foot")) how = Motion.SPUN;
         else how = Motion.KNEEL;
+        if (t.getBoolean("reckoning")) how = Motion.KNEEL;
         while (ALL.size() >= MOST) ALL.remove(0).crumble(.15);
         Falls f = new Falls(s, how, way, fire, ice);
         double push = how == Motion.THROWN ? .85 : how == Motion.SPUN || how == Motion.CUT_DOWN ? .3 : how == Motion.KNEEL || how == STIFF ? 0 : .42;
@@ -255,7 +256,7 @@ final class Falls {
             }
             x = nx;
             z = nz;
-            double floor = Ways.floor(w, x, y + .6, z, 3);
+            double floor = Ways.under(w, x, y + .6, z, 24);
             if (ground && y - floor > .7) ground = false;
             if (ground) {
                 y += (floor - y) * (1 - Math.exp(-d * 18));
@@ -280,8 +281,15 @@ final class Falls {
     private void slope(World w, float dt, float much) {
         if (!ground || how == BEAST) return;
         double r = Math.toRadians(s.yaw), to = s.foe.height * .7 * (how == Motion.THROWN && s.motion.fellTo < 0 ? -1 : 1);
+        // More of it over the edge than on it: it goes over.
+        double mx = x - Math.sin(r) * to * .5, mz = z + Math.cos(r) * to * .5;
+        if (s.foe.kind.weight < 4 && y - Ways.under(w, mx, y + .3, mz, 3) > .95 && age > .35f) {
+            double l = Math.max(.01, Math.abs(to) * .5);
+            vx += (mx - x) / l * 9 * dt;
+            vz += (mz - z) / l * 9 * dt;
+        }
         if (how == Motion.FOLDED) return;
-        double there = Ways.floor(w, x - Math.sin(r) * to, y + 1.1, z + Math.cos(r) * to, 2), up = Math.max(-.9, Math.min(.9, there - y));
+        double there = Ways.under(w, x - Math.sin(r) * to, y + 1.1, z + Math.cos(r) * to, 2), up = Math.max(-.9, Math.min(.9, there - y));
         // Spun, it may face anywhere by the end of it.
         if (how == Motion.SPUN) return;
         slope += (-(float) Math.toDegrees(Math.atan2(up, to)) * much * much - slope) * (1 - (float) Math.exp(-dt * 12));

@@ -36,3 +36,17 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 
 ## Asides in the game (ROAM, 07314eb): chalk 8, table 9, supper 8, door 8, oak 9 at the bed, field 8
 - Oak: a bough blocked the climb at y 121 to 124, mended, not climbed since. Door: the way back mended, not seen. Table: gift card not seen. Lanterns: lights hardly seen. Duel: the knight's side not seen. The giant turning over not seen.
+
+## What the user said while playing the first preview (31 Dec 23:10 to 23:40 UTC): goes before everything else here
+1. Sword could be spam-clicked and never did its three hits. Mended (01d9509, steel ac5b16e, 3a26928): three click speeds with real mouse clicks give 1-2-3. No bot of ours clicks like a person: every new thing one can press must be mashed, tapped and held in a test.
+2. "A lot of stuff seems to float." Plants dug from under (test whatGrowsStandsOnSomething), bodies, feet on slabs, folk on steps (BRAIN 9add6ea). Look for more with one's own eyes, everywhere.
+3. Menus did not fade. WORD 0882004.
+4. Deer glitch, stick, stutter. ROAM 0052ff7. Look at every beast on slopes.
+5. Borderless full screen by default. WORD 0882004. Not checkable here on Windows.
+6. The fisherman held "a giant stick". Mended. Look at what every other person holds: would one know it at a glance?
+7. "Semi-linear but semi-open world rpg": to be settled with them by a few questions.
+8. The first fire spell "visually super underwhelming". Cinder Lance rebuilt (241ba61). Hold all other spells against it.
+9. "Low hp wolves going all golden, what is this": the cue was not understood. No normal foe has a finisher now (Foe.grand()); finishers only for strong foes, mini-bosses and bosses, and "super high quality" (FLESH at it).
+10. "Fighting the dragon/walking around it is very glitchy." WYRM at it (measuring first).
+11. "with the finishing blows you seem to be able to stack them to permastun an enemy": nobody may be broken again until it has had its turn, bosses included.
+12. "Idk how I feel about the quirkyness of the weapon designs so far": asked them whether it is the look, the names or the way they play. No new quirky weapon until they answer.

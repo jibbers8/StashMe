@@ -9,6 +9,7 @@ import com.hoard.engine.land.Land;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.roam.Legs;
 import com.hoard.game.client.roam.Sight;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Ways;
@@ -248,6 +249,7 @@ final class Life implements Eyes.Prop {
         Beast rides;
         private float habit = 4 + R.nextFloat() * 6;
         private boolean bold;
+        private final Legs legs = new Legs();
 
         Beast(String kind, Flock flock, double x, double y, double z) {
             this.kind = kind;
@@ -315,8 +317,8 @@ final class Life implements Eyes.Prop {
             rides = null;
             boolean far = shy;
             left = bird ? 9 : far ? 5 + R.nextFloat() * 3 : 1.2f + R.nextFloat();
-            toX = x + Math.cos(a) * (far ? 60 : 7);
-            toZ = z + Math.sin(a) * (far ? 60 : 7);
+            toX = x + Math.cos(a) * (far ? 60 : 16);
+            toZ = z + Math.sin(a) * (far ? 60 : 16);
             says = .1f;
             rise = 0;
         }
@@ -602,6 +604,11 @@ final class Life implements Eyes.Prop {
             double wx = toX - x, wz = toZ - z;
             if (does == WALKS && wx * wx + wz * wz < .3) left = 0;
             float from = yaw;
+            if (!fly && !wet && !still && rides == null) {
+                walk(want, wx, wz, run, dt);
+                feel(from, run, false, dt);
+                return;
+            }
             if (want > 0) {
                 float to = (float) Math.toDegrees(Math.atan2(-wx, wz)), most = (run || fly ? 420 : 110) * dt;
                 yaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to - yaw), -most, most);
@@ -625,25 +632,38 @@ final class Life implements Eyes.Prop {
                     toZ = homeZ;
                 }
                 m.swimming = true;
-            } else if (speed > 0) {
-                int s = Ways.stand(world, (int) Math.floor(nx), (int) Math.floor(nz), (int) Math.round(y * 8), 1, 2, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
-                if (s == Ways.NO || Ways.water((int) Math.floor(nx), s >> 3, (int) Math.floor(nz))) {
-                    // Not that way. Try to one side of it, and if it was only strolling, let it be.
-                    if (run) {
-                        double a = Math.atan2(wz, wx) + (m.seed % 2 == 0 ? .7 : -.7);
-                        toX = x + Math.cos(a) * 30;
-                        toZ = z + Math.sin(a) * 30;
-                    } else left = 0;
-                    speed *= .5f;
-                } else {
-                    x = nx;
-                    z = nz;
-                    y += (s / 8.0 - y) * Math.min(1, dt * 11);
-                }
             }
-            m.grounded = !fly;
             m.forward = speed;
             m.walked += speed * dt;
+            feel(from, run, fly, dt);
+        }
+
+        /** Over the ground. Whoever runs away goes round what is in the way; whoever strolls and meets something lets it be. */
+        private void walk(float want, double wx, double wz, boolean run, float dt) {
+            legs.x = x;
+            legs.y = y;
+            legs.z = z;
+            legs.yaw = yaw;
+            legs.speed = speed;
+            legs.high = kind.equals("deer") || kind.equals("stag") ? 2 : 1;
+            legs.up = run && (legs.high == 2 || kind.equals("hare") || kind.equals("fox") || kind.equals("cat")) ? 2 : 1;
+            legs.nimble = run ? 250 : 130;
+            legs.go(world, want > 0 ? (float) Math.toDegrees(Math.atan2(-wx, wz)) : yaw, want, want > 0, dt);
+            if (!run && legs.stuck > .3f) left = 0;
+            x = legs.x;
+            y = legs.y;
+            z = legs.z;
+            yaw = legs.yaw;
+            speed = legs.speed;
+            actor.pitch = legs.pitch;
+            m.up = 0;
+            m.forward = legs.made;
+            m.walked += legs.made * dt;
+        }
+
+        private void feel(float from, boolean run, boolean fly, float dt) {
+            m.grounded = !fly;
+            if (fly || rides != null) actor.pitch = 0;
             m.turning = dt > 0 ? MathHelper.wrapAngleTo180_float(yaw - from) / dt : 0;
             m.alert += ((does == LOOKS || run ? 1 : 0) - m.alert) * Math.min(1, dt * 6);
             m.moodIn += ((does == STANDS && speed == 0 && m.act == null ? 1 : 0) - m.moodIn) * Math.min(1, dt * 3);

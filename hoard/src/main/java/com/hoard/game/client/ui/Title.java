@@ -34,6 +34,13 @@ public final class Title extends Show {
         sky = null;
     }
 
+    /** Back from a page that belongs to it. */
+    private static void again(boolean books) {
+        Title t = new Title();
+        if (t.board instanceof TitleBoard) ((TitleBoard) t.board).awake(books);
+        Minecraft.getMinecraft().displayGuiScreen(t);
+    }
+
     /** Before anything else, the first time. */
     private static Board both() {
         return new LookBoard("Rich", "Soft light, mist, water like glass.", "Classic", "Hard pixels and flat light, as it always was.", new LookBoard.Pick() {
@@ -66,7 +73,7 @@ public final class Title extends Show {
         @Override
         public void burn(int book) {
             Books.burn(book);
-            Minecraft.getMinecraft().displayGuiScreen(new Title());
+            again(true);
         }
 
         @Override
@@ -75,9 +82,14 @@ public final class Title extends Show {
             mc.displayGuiScreen(new Title(Choices.board(new Runnable() {
                 @Override
                 public void run() {
-                    mc.displayGuiScreen(new Title());
+                    again(false);
                 }
             })));
+        }
+
+        @Override
+        public void join() {
+            Minecraft.getMinecraft().displayGuiScreen(new Title(new Doors.Join()));
         }
 
         @Override
@@ -184,6 +196,6 @@ public final class Title extends Show {
     @Override
     public void close() {
         if (board instanceof TitleBoard || board instanceof LookBoard) return;
-        mc.displayGuiScreen(new Title());
+        again(false);
     }
 }

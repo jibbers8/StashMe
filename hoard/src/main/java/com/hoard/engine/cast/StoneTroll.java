@@ -90,7 +90,7 @@ public final class StoneTroll extends Biped {
         // Something he keeps for throwing.
         Model.Bone b = model.get("handR").bone("boulder", 0, -9, 0);
         b.box(-7, -7, -7, 14, 13, 14, Coat.rock(slate)).box(-5, 5.5, -5, 10, 2, 9, rock.shade(1)).box(-8.4, -4, -4, 2, 8, 8, low).box(-4, -4, -8.6, 8, 8, 2, rock).box(-4, 7, -3, 7, 1, 6, snow);
-        model.mark("tip", model.get("handR"), 0, -4, -4).mark("tip 2", model.get("handL"), 0, -4, -4).mark("ball", b, 0, 0, 0).mark("mouth", h, 0, -2, -10).mark("eyes", h, 0, 2, -9);
+        model.mark("tip", model.get("handR"), 0, -4, -4).mark("tip 2", model.get("handL"), 0, -4, -4).mark("ball", b, 0, 0, 0).mark("mouth", h, 0, -2, -10).mark("eyes", h, 0, 2, -9).mark("weak", h, 0, 4, -10);
         ready();
         boulder = b.index;
         held = dial("boulder");
@@ -104,6 +104,7 @@ public final class StoneTroll extends Biped {
         behind(.06, "head");
         size = new Size(1.9, 3, 2.2).part("head", -6, -6, -10, 12, 15, 11, 1.8).part("chest", -12, -1, -9, 24, 27, 19, .8).part("hip", -8, -14, -6, 16, 19, 13, .8);
 
+        heaved(.76);
         act(new Act("punch", .85, 1, 1.75, 3.4, 40).going(.7, .92, 1))
                 .key(.35, "chest 6 -30 0 | hip 0 -12 0 | hip+ 1 -2 3 | head -4 28 0 | handR@ 19 6 2 0 10 0")
                 .key(.7, "chest 12 -46 0 | hip 2 -20 0 | hip+ 2 -3 5 | head -8 42 0 | handR@ 19 11 8 0 20 0 | handL@ -13 4 -17 -20 20 0 | footL@ 0 2 -3 0 10 | jaw -14 0 0")
@@ -145,8 +146,15 @@ public final class StoneTroll extends Biped {
         // It comes off him a piece at a time, the front of him first.
         for (int i = 0; i < ORDER.length; i++) {
             boolean gone = m.bare * ORDER.length > i + .5f;
+            float t = ending(m);
+            // While we are in him he comes apart along every seam, and shuts again on the blow.
+            if (t > .35f) move(p, shell[ORDER[i]], (i % 3 - 1) * 1.6 * seams(t), (i & 1) * 1.4 * seams(t), -1.8 * seams(t));
             if (gone) for (int j = 6; j < 9; j++) p.set[shell[ORDER[i]] * 9 + j] = .001f;
         }
+    }
+
+    private static float seams(float t) {
+        return Ease.over(t, .35f, 1.27f) * (1 - Ease.over(t, 1.38f, 1.46f)) * (1 + .15f * wave(t * 9));
     }
 
     private static final int[] ORDER = {3, 6, 5, 7, 4, 1, 2};

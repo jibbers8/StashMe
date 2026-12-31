@@ -109,6 +109,12 @@ public final class Feel {
         real = fixed > 0 ? fixed : Math.min(.1f, (t - last) / 1e9f);
         last = t;
         if (mc.isGamePaused()) real = 0;
+        // With friends about time is not ours to slow. A blow still stops, but only in our own picture and never for long.
+        boolean alone = !Friends.about();
+        if (!alone) {
+            slowFor = 0;
+            stopFor = Math.min(stopFor, .1f);
+        }
         float to = 1;
         if (slowFor > 0) {
             to = slowFor > slowEase ? slowTo : slowTo + (1 - slowTo) * (1 - slowFor / slowEase);
@@ -122,10 +128,10 @@ public final class Feel {
             stopFor -= real;
             now = .04f;
         }
-        timer().timerSpeed = now;
+        timer().timerSpeed = alone ? now : 1;
         partial = timer().renderPartialTicks;
         Pace.led = fixed > 0;
-        Pace.speed = now;
+        Pace.speed = alone ? now : 1;
         dt = real * now;
         clock += dt;
     }

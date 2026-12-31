@@ -1,5 +1,6 @@
 package com.hoard.game.client;
 
+import com.hoard.engine.cast.Ease;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.net.Wire;
@@ -12,14 +13,28 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import java.util.Locale;
 
-/** The end of somebody who has nothing left to stand on. It takes a little over a second, nothing can touch us in it, and our feet stay on the ground they were on. */
+/**
+ * The end of somebody grand who has nothing left to stand on. We step in and what we hold goes into the one place that is open; they come
+ * up with us on them; and down it goes, with all of us behind it. Both sides read the same watch, and while it is in them our eyes hang
+ * on that place on their body, so that hands, steel and body stay together whatever they do. Nothing can touch us meanwhile, and our feet
+ * stay on the ground they were on. A dragon has its own way of lying there, and gets the short one.
+ */
 final class Reckon {
-    /** Seconds: something takes hold of them, and something ends it. */
+    /** Seconds: it goes in, it is driven home, we have our eyes back, we have our hands back. */
+    static final float IN = .35f, HOME = 1.42f, FREE = 1.98f;
+    /** The same for somebody who has no ending of his own. */
     private static final float HOLD = .27f, ENDS = .64f, OVER = 1.02f;
+    /** Our watch, and where in the swing of our hands that is. */
+    private static final float[] WATCH = {0, IN, 1.27f, HOME, 2.3f}, SWING = {0, HOLD, .565f, ENDS, 1.15f};
+    /** The same watch, and how far down we look: level, down at it, up at him as he comes up, and down over him. */
+    private static final float[] EYES = {0, .35f, .55f, .95f, 1.27f, 1.44f, 1.6f, 2}, PITCH = {8, 11, 4, -13, -16, 24, 21, 12}, LEAN = {0, -3, 2, -5, -7, 5, 3, 0};
     private static EntityFoe on;
-    private static float t;
-    private static boolean held, ended;
+    private static Seen seen;
+    private static float t, swungTo;
+    private static boolean held, ended, pushed;
     private static int turns;
+    private static float ox, oy, oz;
+    private static boolean hung;
 
     private Reckon() {
     }
@@ -30,6 +45,7 @@ final class Reckon {
 
     static void clear() {
         on = null;
+        seen = null;
         Feel.barsTo = 0;
     }
 
@@ -43,7 +59,7 @@ final class Reckon {
         double most = .55;
         net.minecraft.util.Vec3 look = p.getLook(1);
         for (EntityFoe e : Fight.I.foes(p, 5)) {
-            if (!e.isBroken()) continue;
+            if (!e.isBroken() || !e.kind.grand()) continue;
             double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
             double reach = Fight.I.weapon().family.melee() ? 3.6 : 4.4;
             if (l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;
@@ -58,8 +74,11 @@ final class Reckon {
     static void begin(Stage s, EntityPlayerSP p) {
         on = who(p);
         if (on == null) return;
-        t = 0;
-        held = ended = false;
+        t = swungTo = 0;
+        held = ended = pushed = hung = false;
+        seen = Cast.seen(on);
+        if (seen != null && !seen.open()) seen = null;
+        if (seen != null) seen.end(p.posX, p.posZ);
         Fight f = Fight.I;
         if (f.guard) f.lower();
         f.slide = f.dodge = -1;
@@ -67,11 +86,11 @@ final class Reckon {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("foe", on.getEntityId());
         // In the world's own time, which is slow meanwhile, so this is more than enough.
-        tag.setFloat("for", OVER);
+        tag.setFloat("for", seen == null ? OVER : FREE);
         Wire.toServer("reckon", tag);
-        on.hold(ENDS);
+        if (seen == null) on.hold(ENDS);
         Mine.target = on;
-        Feel.slow(.22f, .62f, .1f);
+        Feel.slow(.22f, seen == null ? .62f : HOME, .1f);
         Feel.barsTo = .7f;
         Feel.kick(0, -.8f, 0);
         Noises.near("reckoning.start", 1, 1);
@@ -81,6 +100,10 @@ final class Reckon {
     static void frame(Stage s, EntityPlayerSP p, float dt) {
         EntityFoe e = on;
         // It runs by our own watch: the world is what is slow.
+        if (seen != null) {
+            grand(s, p, dt);
+            return;
+        }
         float was = t;
         t += Feel.real;
         Fight f = Fight.I;
@@ -111,6 +134,115 @@ final class Reckon {
             clear();
             f.stop();
         }
+    }
+
+    private static float along(float[] at, float[] v, float x) {
+        int i = 1;
+        while (i < at.length - 1 && x > at[i]) i++;
+        return v[i - 1] + (v[i] - v[i - 1]) * Ease.clamp((x - at[i - 1]) / (at[i] - at[i - 1]));
+    }
+
+    private static float eased(float[] at, float[] v, float x) {
+        int i = 1;
+        while (i < at.length - 1 && x > at[i]) i++;
+        return v[i - 1] + (v[i] - v[i - 1]) * Ease.soft(Ease.clamp((x - at[i - 1]) / (at[i] - at[i - 1])));
+    }
+
+    private static void grand(Stage s, EntityPlayerSP p, float dt) {
+        EntityFoe e = on;
+        Fight f = Fight.I;
+        // Its watch is ours; it is a watch that has stopped when it is gone, and then we go on alone.
+        if (!e.isDead && seen.end >= t) t = seen.end;
+        else if (ended) t += Math.min(.05f, Feel.real);
+        else {
+            // Gone from under our hands before we were done.
+            clear();
+            f.stop();
+            return;
+        }
+        f.t = along(WATCH, SWING, t);
+        double[] at = place();
+        double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), wx = dx / l, wz = dz / l;
+        if (!ended) {
+            Fight.face(p, e, .22f);
+            Feel.wide = -9 * Ease.soft(t / .3f);
+        }
+        if (!held && t >= IN) {
+            held = true;
+            Fx.hit(at[0], at[1], at[2], wx, .2, wz, e.kind.made, 1.1f, false);
+            Noises.at("hit." + e.kind.made + ".heavy", at[0], at[1], at[2], 1, 1.1f);
+            Noises.at(e.kind.voice + ".hurt", at[0], at[1], at[2], 1.4f, .8f);
+            Feel.kick(0, -2.4f, 1.4f);
+            Feel.rattle(.36f);
+            Feel.nudge(0, 0, -.1f);
+            seen.endHeld = .05f;
+            if (f.weapon().family == Family.STAFF) Flights.flare(at[0], at[1], at[2], Flights.colour(f.weapon()), .8f);
+        }
+        // Up he comes: what is in him works, a little at a time.
+        if (held && !ended && (int) (t * 7) != (int) (swungTo * 7)) {
+            Fx.hit(at[0], at[1], at[2], wx * .3, .8, wz * .3, e.kind.made, .22f, false);
+            Feel.rattle(.13f);
+        }
+        if (swungTo < HOME - .07f && t >= HOME - .07f) Noises.swing(f.weapon().family == Family.KNIVES ? "knife" : f.weapon().family == Family.STAFF ? "staff" : "heavy", 0, 1, .8f);
+        if (!ended && t >= HOME) {
+            ended = true;
+            seen.endHeld = .13f;
+            end(s, p, e, at, wx, wz);
+            Fx.dust(e.posX, e.posY, e.posZ, 2 + e.width * .4, 6);
+            Music.duck(.7, .02);
+        }
+        if (ended && !pushed && t >= 1.62f) {
+            // Off him, with a hand on his shoulder.
+            pushed = true;
+            p.motionX = -wx * .42;
+            p.motionZ = -wz * .42;
+            Feel.kick(0, -1.2f, 0);
+        }
+        if (ended) Feel.barsTo = 0;
+        swungTo = t;
+        if (t >= FREE) {
+            clear();
+            f.stop();
+        }
+    }
+
+    private static double[] place() {
+        float[] m = seen.pose.mark("weak");
+        return seen.world(m);
+    }
+
+    /** How far in front of our eyes that place is when what we hold is in it. */
+    private static double deep() {
+        Family f = Fight.I.weapon().family;
+        return f == Family.GREAT ? 2.05 : f == Family.SWORD ? 1.8 : f == Family.KNIVES ? 1.5 : 1.35;
+    }
+
+    /** Last of all, when everything else has had its say: our eyes hang on that place, and look where the weight goes. */
+    static void view(Stage s) {
+        if (on == null || seen == null) return;
+        float b = Ease.soft(t / .32f) * (1 - Ease.soft((t - 1.52f) / (FREE - 1.52f)));
+        if (b <= 0) return;
+        double[] at = place();
+        double dx = on.posX - s.x, dz = on.posZ - s.z;
+        float to = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = eased(EYES, PITCH, t);
+        double yaw = Math.toRadians(to), down = Math.toRadians(pitch), deep = deep();
+        // The place sits a hand under the middle of the glass, which is where the steel points.
+        double fx = -Math.sin(yaw) * Math.cos(down), fy = -Math.sin(down), fz = Math.cos(yaw) * Math.cos(down);
+        float wx = (float) (at[0] - fx * deep - s.x), wy = (float) (at[1] - fy * deep + .2 * Math.cos(down) - s.y), wz = (float) (at[2] - fz * deep - s.z);
+        // Nobody's neck does what his body does in the tenth of a second after the blow.
+        float k = !hung ? 1 : 1 - (float) Math.exp(-Math.max(.001f, Feel.real) * (t > 1.27f ? 16 : 40));
+        hung = true;
+        ox += (wx - ox) * k;
+        oy += (wy - oy) * k;
+        oz += (wz - oz) * k;
+        s.x += ox * b;
+        s.y += oy * b;
+        s.z += oz * b;
+        double g = Fx.ground(s.x, s.y + 1, s.z, 4);
+        if (!Double.isNaN(g)) s.y = Math.max(s.y, g + .45);
+        s.yaw += net.minecraft.util.MathHelper.wrapAngleTo180_float(to - s.yaw) * b;
+        s.pitch += (pitch - s.pitch) * b;
+        s.roll += eased(EYES, LEAN, t) * b;
     }
 
     private static void end(Stage s, EntityPlayerSP p, EntityFoe e, double[] at, double wx, double wz) {
@@ -156,6 +288,10 @@ final class Reckon {
         EntityFoe e = on;
         double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), off = l - e.width / 2 - (Fight.I.weapon().family == Family.KNIVES ? 1.05 : 1.45);
         double v = ended ? 0 : Math.max(-.3, Math.min(1.1, off * .55));
+        if (seen != null) {
+            if (pushed) return;
+            v = ended ? 0 : Math.max(-.2, Math.min(.5, off * .4));
+        }
         p.motionX = dx / l * v;
         p.motionZ = dz / l * v;
         p.motionY = Math.min(p.motionY, 0);

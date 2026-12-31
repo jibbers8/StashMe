@@ -111,7 +111,7 @@ public final class Pup implements Eyes.Prop {
         motion.alert = 0;
         motion.ground = (right, ahead) -> {
             double r = Math.toRadians(yaw), px = x - Math.sin(r) * ahead - Math.cos(r) * right, pz = z + Math.cos(r) * ahead - Math.sin(r) * right;
-            return (float) MathHelper.clamp_double(Ways.floor(mc.theWorld, px, y + .6, pz, 2) - y, -1.2, 1.2);
+            return (float) MathHelper.clamp_double(Ways.under(mc.theWorld, px, y + .6, pz, 2) - y, -1.2, 1.2);
         };
         happy = 1;
     }
@@ -177,7 +177,7 @@ public final class Pup implements Eyes.Prop {
             x = p.posX;
             z = p.posZ;
         }
-        y = here ? p.posY + 14 : Ways.floor(mc.theWorld, x, p.posY + 1.2, z, 5);
+        y = here ? p.posY + 14 : Ways.under(mc.theWorld, x, p.posY + 1.2, z, 5);
         vx = vy = vz = 0;
         yaw = p.rotationYaw;
         way = here ? Way.AIR : Way.GROUND;
@@ -609,7 +609,7 @@ public final class Pup implements Eyes.Prop {
             toZ = p.posZ + Math.cos(a) * d;
             if (open(toX, toZ, p.posY, 1.5)) break;
         }
-        toY = Ways.floor(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
+        toY = Ways.under(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
         landing = true;
         flown = 0;
         vx = vz = 0;
@@ -618,14 +618,14 @@ public final class Pup implements Eyes.Prop {
     }
 
     private boolean open(double px, double pz, double at, double fall) {
-        double f = Ways.floor(mc.theWorld, px, at + 1.2, pz, 6);
+        double f = Ways.under(mc.theWorld, px, at + 1.2, pz, 6);
         return at - f < fall && !Ways.solid(mc.theWorld, px, f + .4, pz) && !Ways.solid(mc.theWorld, px, f + 1.4, pz);
     }
 
     // ---- on its own feet
 
     private void ground(Stage s, EntityPlayerSP p, World w) {
-        double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.floor(w, x, y + 1.1, z, 4);
+        double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.under(w, x, y + 1.1, z, 4);
         String doing = motion.act == null ? "" : motion.act.name;
         vy = 0;
         if (y - floor > 2.2) {
@@ -641,7 +641,7 @@ public final class Pup implements Eyes.Prop {
                 double ex = prey.posX - fromX, ez = prey.posZ - fromZ, l = Math.max(.1, Math.sqrt(ex * ex + ez * ez)), stop = Math.max(0, l - .8 - prey.width / 2);
                 x = fromX + ex / l * stop * k;
                 z = fromZ + ez / l * stop * k;
-                y = fromY + (Ways.floor(w, x, Math.max(fromY, prey.posY) + 1.2, z, 6) - fromY) * k + Math.sin(k * Math.PI) * 1.1;
+                y = fromY + (Ways.under(w, x, Math.max(fromY, prey.posY) + 1.2, z, 6) - fromY) * k + Math.sin(k * Math.PI) * 1.1;
             }
             return;
         }
@@ -892,7 +892,7 @@ public final class Pup implements Eyes.Prop {
         z += vz * dt;
         y += vy * dt;
         if (q > .4) face(to(x + vx, z + vz), TURNS[age] * .7);
-        double f = Ways.floor(w, x, y + 1, z, 3);
+        double f = Ways.under(w, x, y + 1, z, 3);
         if (landing && l < .8 + age * .4 && y - f < .25 || y < f && landing) {
             y = f;
             way = Way.GROUND;
@@ -919,7 +919,7 @@ public final class Pup implements Eyes.Prop {
             if (!open(px, pz, p.posY, 4)) continue;
             toX = px;
             toZ = pz;
-            toY = Ways.floor(mc.theWorld, px, p.posY + 1.2, pz, 6);
+            toY = Ways.under(mc.theWorld, px, p.posY + 1.2, pz, 6);
             return true;
         }
         return false;

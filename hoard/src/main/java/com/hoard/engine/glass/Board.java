@@ -38,7 +38,70 @@ public abstract class Board {
     private boolean byMouse = true;
     private float lastX = -1, lastY = -1;
 
+    /** How long a page takes to come and to go. */
+    private static final float COMES = .2f, GOES = .15f;
+    private float age, going = -1, from = 1;
+    private boolean asleep;
+
     protected abstract void draw();
+
+    /** 0 to 1 and back: how much of the page is there. It should be drawn with this. */
+    protected final float in() {
+        return going >= 0 ? from * fall(going) : rise(age);
+    }
+
+    protected static float rise(float t) {
+        float k = 1 - Math.min(1, t / COMES);
+        return 1 - k * k;
+    }
+
+    protected static float fall(float t) {
+        float k = Math.min(1, t / GOES);
+        return 1 - k * k;
+    }
+
+    /** Whether it is to be seen going. Not if it has already put out the light itself. */
+    protected boolean bows() {
+        return true;
+    }
+
+    /** It has been closed, or another has come: from here on it is a picture of itself, and nothing on it can be used. */
+    public final boolean bow() {
+        if (going >= 0 || age <= 0 || !bows()) return false;
+        from = in();
+        going = 0;
+        final Host was = host;
+        host = new Host() {
+            @Override
+            public void noise(String name, float volume, float pitch) {
+            }
+
+            @Override
+            public void close() {
+            }
+
+            @Override
+            public String key(String control) {
+                return was.key(control);
+            }
+        };
+        return true;
+    }
+
+    protected final boolean leaving() {
+        return going >= 0;
+    }
+
+    public final boolean gone() {
+        return going >= GOES;
+    }
+
+    /** Draws what is only there because it has not quite gone. */
+    protected final void ghost(Runnable r) {
+        asleep = true;
+        r.run();
+        asleep = false;
+    }
 
     /** Whether the country behind is to be seen both ways at once, Rich on the left and Classic on the right. */
     public boolean halves() {
@@ -51,7 +114,18 @@ public abstract class Board {
         w = canvas.wide;
         h = canvas.high;
         step = Math.min(.25f, seconds);
+        // One slow picture, the first, must not swallow the whole of it.
+        float part = Math.min(.05f, step);
+        if (going >= 0) {
+            going += part;
+            step = 0;
+            if (gone()) return;
+            spots.clear();
+            draw();
+            return;
+        }
         time += step;
+        age += part;
         if (Math.abs(mouseX - lastX) + Math.abs(mouseY - lastY) > .6f) {
             byMouse = lastX >= 0;
             lastX = mouseX;
@@ -94,6 +168,7 @@ public abstract class Board {
     }
 
     protected final boolean spot(String id, float x, float y, float w, float h, Runnable act, Runnable second) {
+        if (asleep) return false;
         Spot s = new Spot();
         s.id = id;
         s.x = x;
@@ -115,6 +190,7 @@ public abstract class Board {
 
     /** Puts the choice here, as if by the keys. */
     protected final void look(String id) {
+        if (asleep || going >= 0) return;
         on = id;
         byMouse = false;
     }

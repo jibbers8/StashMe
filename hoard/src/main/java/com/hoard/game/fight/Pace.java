@@ -18,7 +18,7 @@ public final class Pace {
 
     static void keep(MinecraftServer s) {
         float now = speed;
-        if (s == null || !s.isSinglePlayer() || led || now > .97f) return;
+        if (s == null || !s.isSinglePlayer() || s.getCurrentPlayerCount() > 1 || led || now > .97f) return;
         long wait = (long) Math.min(250, 50 / Math.max(.05f, now) - 50);
         try {
             Thread.sleep(wait);
