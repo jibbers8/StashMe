@@ -47,7 +47,7 @@ def title():
 def vale():
     """Walking weather. A whistle, a lute, somebody's old viola; it knows the tune and is in no hurry about it."""
     A = 'A4 | D5:1.5 E5:.5 D5 C5 | A4:1.5 G4:.5 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:3 A4 |'
-    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5~ E5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
+    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
     B = 'C5 | F5:2 E5 D5 | C5:2 A4 C5 | Bb4:1.5 C5:.5 D5 Bb4 | C5:3 C5 | F5:2 E5 D5 | C5:1.5 D5:.5 C5 A4 | G4:1.5 A4:.5 Bb4 G4 | A4:3 A4 |'
     LOW = 'F4 | F4:2 A4:2 | F4:2 C4:2 | E4:2 C4:2 | r:2 E4:2 | D4:2 F4:2 | F4:2 C4:2 | D4:2 Bb3:2 | A3:3 r |'
     a, b = 'Dm F C Am Bb F Gm Asus ', 'F F/A Bb C F F/A Gm Am '

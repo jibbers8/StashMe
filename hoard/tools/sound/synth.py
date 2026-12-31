@@ -31,6 +31,8 @@ def mix(*parts):
         x, g, at = (p + (0,))[:3]
         x = np.asarray(x, float)
         two |= x.ndim == 2
+        if len(x) > 400 and np.abs(x[-1]).max() > .004 * np.abs(x).max():
+            x = fade(x, 0, .003)  # nothing may simply stop: that is a click
         out.append((x * db(g), n(at) if at > 0 else 0))
     y = np.zeros((max(len(x) + a for x, a in out),) + ((2,) if two else ()))
     for x, a in out:

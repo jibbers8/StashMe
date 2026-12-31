@@ -126,6 +126,7 @@ public final class Music {
             if (forced != null) forced = null;
             restUntil = now + 900 + mc.theWorld.rand.nextInt(1500);
         }
+        Echo.tick(here);
         Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1));
         Line high = "fight".equals(music) && Noises.known("music.fight.high") ? line("music.fight.high", true) : null;
         if (high != null && m != null && high.began > 0 && m.began > 0 && high.began != m.began) high = null; // out of step: the small one does alone
