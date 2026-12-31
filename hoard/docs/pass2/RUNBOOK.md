@@ -6,12 +6,12 @@ For the lead (Claude). The person says **execute** (or "execute the 20 minute pl
 
 ## Before (whenever the base gets better; must be done by the time the word comes)
 1. Merge the agents, full tests green (`h/g main test`), write commit and result into `$H/burst/tested`.
-2. Film what `stock.sh` calls missing or old. Pictures of the frozen commit are best; `index.txt` gives their age.
+2. `h/g main build`, `h/g main start`, `bash $P/bin/film.sh` (all pictures from the frozen commit, 20 to 40 minutes; parts can be named). `index.txt` gives their age.
 3. `bash $P/bin/ready.sh [commit]`: freezes the commit in `$H/burst/base`, lays out trees c01 to c15, makes the pictures.
 
 ## On the word
 1. `bash $P/bin/ready.sh $(cat $H/burst/commit)` only if something is missing (`ls $H/burst`); do not start filming now. If the container was replaced and the scratchpad is empty: `ready.sh` makes base, trees and nothing else; go without pictures, leave out R24 to R33, R37, R40 and start S01 to S10 instead.
-2. Stop running games (`h/g <tree> stop`). Agents still at work go on; they count too. No more than 64 at once altogether.
+2. Stop running games (`h/g <tree> stop`). Agents still at work go on; they count too. No more than 64 at once altogether (55 jobs + the nine who may still be there = 64): the reserve only when some of them have finished.
 3. `bash $P/bin/go.sh 20`. It prints clock, jobs and reserve.
 4. **Launch all R and C jobs in one message**, one Agent call each: `subagent_type` general-purpose, `run_in_background` true, description = the job's title, no model given, prompt:
    > You are R01 in the second pass of Hoard, a Minecraft 1.8.9 mod. Read /home/user/StashMe/hoard/docs/pass2/RULES.md and /home/user/StashMe/hoard/docs/pass2/jobs/R01.md, then do that job by those rules, at once and without asking anything.
