@@ -231,7 +231,7 @@ final class Folk extends Person {
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
         // Whatever the rod does, a line hangs down.
-        if (rod >= 0) p.set[line * 9] = .05f * wave(m.time * .33) + (float) Math.asin(Math.max(-1, Math.min(1, p.at[rod][9])));
+        if (rod >= 0) p.set[line * 9] = .05f * wave(m.time * .33) - s.aim[handR * 8 + 4] - p.set[rod * 9];
         if (boot >= 0 && s.dial(bites) < .5f) for (int i = 6; i < 9; i++) p.set[boot * 9 + i] = .001f;
     }
 }
