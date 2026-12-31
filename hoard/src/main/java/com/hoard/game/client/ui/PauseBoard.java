@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 final class PauseBoard extends Board {
     private final String[] ids = {"on", "settings", "leave"}, words = {"Carry on", "Settings", "Save and leave"};
     private float leaving = -1;
+    private boolean gone;
 
     @Override
     protected void draw() {
@@ -35,9 +36,10 @@ final class PauseBoard extends Board {
         if (leaving >= 0) {
             leaving += step * 2.4f;
             c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, leaving));
-            if (leaving > 1.1f) {
-                leaving = -1;
-                Glass.leave();
+            if (leaving > 1.1f && !gone) {
+                gone = true;
+                leaving = 1.05f;
+                Glass.later(Glass::leave);
             }
         }
     }

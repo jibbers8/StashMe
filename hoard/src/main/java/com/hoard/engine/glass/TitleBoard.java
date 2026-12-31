@@ -51,7 +51,7 @@ public class TitleBoard extends Board {
     protected void draw() {
         // The left side is dark enough to read by, in stripes that thin out.
         float in = Math.min(1, time * .7f);
-        for (int i = 0; i < 28; i++) c.fill(i * 8, 0, 8, h, Inks.alpha(0xFF150D16, in * .6f * (1 - i / 28f) * (1 - i / 28f)));
+        for (int i = 0; i < 110; i++) c.fill(i * 2, 0, 2, h, Inks.alpha(0xFF150D16, in * .6f * (1 - i / 110f) * (1 - i / 110f)));
         turned += step;
         if (choosing) books();
         else menu();

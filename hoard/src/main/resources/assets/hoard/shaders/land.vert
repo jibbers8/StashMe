@@ -6,18 +6,21 @@ uniform mat4 uSee;
 uniform vec4 uOrigin; // where the piece begins, and how many blocks to one of its units
 uniform vec3 uEye;
 uniform float uTime, uDawn;
-varying vec3 vAt;
+varying vec3 vAt, vStill; // where it is, and where it would be without the wind
 varying vec2 vTile;
 varying vec4 vLight; // sun, sky, how open, shine
 varying vec3 vGlow, vFacing;
 varying vec3 vLayer; // now, in spring, steps of its animation
-varying float vKind;
+varying float vKind; // 0 plain, 1 plant, 2 leaf card, 3 leaf
 void main() {
     vec3 p = aAt * uOrigin.w + uOrigin.xyz, w = p + uEye;
+    vStill = p;
+#ifndef DEPTH
     // The wind: slow gusts that cross the country, and a quick shiver on top.
     float gust = .55 + .45 * sin(uTime * .5 + w.x * .045 + w.z * .03), blow = aLight.w * gust;
     p.x += blow * (.075 * sin(uTime * 1.7 + w.x * .7 + w.z * .5 + w.y * .8) + .05);
     p.z += blow * .06 * sin(uTime * 1.3 + w.z * .8 + w.y * .6 + w.x * .2);
+#endif
     vAt = p;
     vTile = aTile / 16.0;
     float steps = floor(aLayer.x / 4096.0);

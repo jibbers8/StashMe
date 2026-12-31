@@ -339,8 +339,8 @@ public final class Coat implements Paint {
     public Coat patches(int oneIn, boolean low, Paint p) {
         return with((was, f, x, y, z, u, v, w, h) -> {
             int c = f < 2 ? x : column(f, x, z), r = f < 2 ? z : y;
-            int near = f < 2 ? 0 : low ? h - 1 - v : v, n = Math.max(2, oneIn * (2 + near) / 4);
-            boolean here = pick(c >> 1, r >> 1, 77, n) == 0 || pick(c + 1 >> 1, r >> 1, 78, n) == 0;
+            int near = f < 2 ? 0 : low ? h - 1 - v : v, n = Math.max(2, oneIn * (3 + near) / 4);
+            boolean here = pick(Math.floorDiv(c + (r >> 1), 3), r >> 1, 77, n) == 0;
             return here ? p.at(f, x, y, z, u, v, w, h) : was;
         });
     }
