@@ -1,0 +1,42 @@
+/ Things one can put a hand to.
+/ # thing | what it looks like | what the key would do | where, and so many blocks from it | when | what it does
+/ A chest with "cleared:camp" is there, but stays shut until that camp is.
+/ A name with a star is one for each mark of that name, and * in the rest is its number.
+
+kit.sword    | weapon.squire     | Take the squire's sword       | kit sword       | road=1 | give:weapon.squire step:road=2 spawn:road
+kit.bow      | weapon.poacher    | Take the poacher's bow        | kit bow         | road=1 | give:weapon.poacher step:road=2 spawn:road
+kit.staff    | weapon.crook      | Take the shepherd's crook     | kit staff       | road=1 | give:weapon.crook step:road=2 spawn:road
+egg          | egg               | Look in the box               | start -3 1      | road=3 | give:item.egg
+hearth.*     | none              | Rest                          | hearth *        |        | do:hearth
+stones.1     | none              | Stand and listen              | stones 1        | !stones.1 | +stones.1 give:spell.hook do:learn
+stones.2     | none              | Stand and listen              | stones 2        | !stones.2 | +stones.2 give:spell.lance do:learn
+stones.3     | none              | Stand and listen              | stones 3        | !stones.3 | +stones.3 give:spell.upthrust do:learn
+stones.4     | none              | Stand and listen              | stones 4        | !stones.4 | +stones.4 give:spell.chain do:learn
+stones.5     | none              | Stand and listen              | stones 5        | !stones.5 | +stones.5 give:spell.ward do:learn
+stones.6     | none              | Stand and listen              | stones 6        | !stones.6 | +stones.6 give:spell.rime do:learn
+stones.7     | none              | Stand and listen              | stones 7        | !stones.7 | +stones.7 give:spell.starfall do:learn
+chest.1      | chest             | Open                          | chest 1         | !chest.1  | +chest.1 give:weapon.gatekeeper give:ends.20
+chest.2      | chest             | Open                          | chest 2         | !chest.2  | +chest.2 give:charm.whetstone give:ends.30
+chest.3      | chest             | Open                          | chest 3         | !chest.3  | +chest.3 give:weapon.chandelier
+chest.4      | chest             | Open                          | chest 4         | !chest.4  | +chest.4 give:charm.kettle give:ends.25
+chest.10     | chest             | Open                          | chest 10        | !chest.10 cleared:rustwood.1 | +chest.10 give:weapon.woodsplitter give:ends.30
+chest.11     | chest             | Open                          | chest 11        | !chest.11 cleared:rustwood.2 | +chest.11 give:weapon.cutpurses give:armour.rustleaf
+chest.12     | chest             | Open                          | chest 12        | !chest.12 cleared:rustwood.3 | +chest.12 give:weapon.miller give:ends.40
+chest.13     | chest             | Open                          | chest 13        | !chest.13 cleared:rustwood.4 | +chest.13 give:weapon.threestring give:point.1
+chest.14     | chest             | Open                          | chest 14        | !chest.14 | +chest.14 give:charm.pebble give:ends.20
+chest.20     | chest             | Open                          | chest 20        | !chest.20 cleared:sallows.1 | +chest.20 give:weapon.fetch give:ends.40
+chest.21     | chest             | Open                          | chest 21        | !chest.21 cleared:sallows.2 | +chest.21 give:weapon.dowser give:ends.40
+chest.22     | chest             | Open                          | chest 22        | !chest.22 cleared:sallows.3 | +chest.22 give:weapon.longdrop give:point.1
+chest.23     | chest             | Open                          | chest 23        | !chest.23 cleared:sallows.4 | +chest.23 give:weapon.kitestring give:charm.snail
+chest.30     | chest             | Open                          | chest 30        | !chest.30 cleared:cold.1 | +chest.30 give:weapon.floe give:ends.50
+chest.31     | chest             | Open                          | chest 31        | !chest.31 cleared:cold.1 | +chest.31 give:weapon.flintsteel
+chest.32     | chest             | Open                          | chest 32        | !chest.32 cleared:cold.1 | +chest.32 give:charm.salt give:ends.60
+chest.40     | chest             | Open                          | chest 40        | !chest.40 | +chest.40 give:weapon.longwait give:charm.cuckoo
+ring.*       | item.ring         | Take the ring                 | shrine * 0 1    | !ring.* !done:forty | +ring.* give:item.ring begin:forty
+letter       | item.letter       | Take the letter               | chest 13 1 1    | letter=1  | give:item.letter
+ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday=1 | give:item.ledger
+stove        | none              | Look at the stove             | chest 23 -1 1   | stove=1   | tell:opened,stove
+bell         | none              | Ring the bell                 | lair dirge      | dead=4 has:item.clapper | take:item.clapper do:bell
+forge        | item.longcandle   | Light the Long Candle         | door forge      | fire=4 has:item.longcandle | take:item.longcandle do:forge
+oil          | item.oil          | Take the oil                  | door west 3 3   | lamp=1    | give:item.oil
+west         | none              | Fly into the sun              | door west       | sun=2 freed.kiln | do:west

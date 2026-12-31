@@ -1,0 +1,89 @@
+/ = quest | title | main or side | when it can be offered at all, for the test
+/ step | what to do, on the glass | where: a mark, or who:somebody | what moves it on: a deed and what it is done to, and how many | what we write in the journal when it is begun | what it does then
+/ What people say moves it on as well: "step:road=7" in people.txt.
+
+= road | The Evening Road | main
+1 | Take something to fight with | kit sword | | Sir Osric is dead. So is the wagon. The horses have used their own judgement.
+2 | See them off | start | killed */road 3 | Goblins. Sir Osric always said they were more scared of us. He said it quite loudly.
+3 | See what was in the box | start | took item.egg | There was a box in the wagon he wouldn't let me touch. It's open now.
+4 | Follow the road down | start | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
+5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
+6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
+7 | Put the egg in the great hearth | hearth 3 | opened hearth 3 | She says to put it in the fire. She's the Queen, so it's probably not a crime.
+8 | Speak to the Queen | who:queen | | It hatched. It looked at me. I think I've been chosen, or possibly mistaken for lunch.
+9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
+
+= spring | What Hawthorn Took | main
+1 | Stand among the stones on the wood road | stones 2 | learned * | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
+2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
+3 | Find whoever lives out in the wood | who:beekeeper | | Somebody keeps bees out here. There aren't any bees.
+4 | Go down into the hollow under Old Sorrow | lair hawthorn | freed hawthorn | Hawthorn is under the big oak. I'm to stand in front of a tree, and then not.
+5 | Tell the Queen | who:queen | | It's green. It went past me like a wave. I sat down in it. | give:charm.slipper
+
+= dead | What Dirge Keeps | main
+1 | Find Osk, the ferryman, in the Sallows | who:ferryman | | The dead can't leave. The Queen says it as if they were late for something.
+2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
+3 | Find the sexton, on the barrows | who:sexton | | Sir Osric says hello. In his way. He says I'm holding it wrong.
+4 | Ring the bell at Saint Orrin's | lair dirge | opened lair dirge | I've got the tongue of a bell in my bag. It hums when I walk past the water.
+5 | Lay Dirge to rest | lair dirge | freed dirge | I rang it.
+6 | Tell the sexton | who:sexton | | They all went up. All of them, all at once, like somebody had opened a window.
+7 | Tell the Queen | who:queen | | There are stars. I'd only heard about them.
+
+= fire | The Fire Under the Mountain | main
+1 | Speak to Marrow, the smith | who:smith | | Kiln has the fire. Marrow has a face like somebody who's been cold for eleven years.
+2 | Climb the Giants' Stair and find Garrick | who:miner | | Whoever cut these steps didn't have me in mind.
+3 | Ask Tansy Wick for a very large candle | who:chandler | | I have to ask Tansy for something for nothing. I'd rather have the dragon.
+4 | Set the Long Candle at the doors of Kilnhall | door forge | opened lair kiln | It's four feet long and I'm not to breathe on it.
+5 | Put Kiln out | lair kiln | freed kiln | The doors are open. It's warm in there. That isn't good.
+6 | Tell Marrow | who:smith | | One after another, all the way down the mountain, like someone running with the news.
+7 | Tell the Queen | who:queen | | Marrow laughed. I didn't know what the noise was.
+
+= sun | As Far West As There Is | main
+1 | Find Hob, at the lighthouse | who:keeper | | There's only the sun left. I've never been told to go and get the sun before.
+2 | Fly from the last beach | door west | opened lair vesper | You can feel it on your face from here. We looked at it for a while, the two of us.
+3 | Bring down the evening | lair vesper | freed vesper | We went.
+
+= letter | A Small Private Letter | side
+1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.
+2 | Take it to Ambrose | who:wizard | | I read it. I wasn't going to. He thinks the whole evening is his fault.
+3 | Take it to the Queen | who:queen | | He can't do the stairs. It isn't his knees.
+4 | Tell Ambrose what she said | who:wizard | | She's known for eleven years. She was waiting for him to stop.
+
+= tuesday | It Is Still Tuesday | side
+1 | Find the reeve's ledger at the caravan | camp rustwood 1 | took item.ledger | The reeve has lost a book. It's got what everyone owes in it, for eleven years.
+2 | Take the ledger back, or do not | who:reeve | | I looked. My mum's in it. It'd fit on a hearth, if somebody was clumsy.
+3 | Tell the reeve | who:reeve | | It burned very well, for a boring book.
+
+= laces | Both Feet | side
+1 | Find Edith in the queue | who:ghost.queue | | Pip's mum is in the queue. I'm to say it's both feet now.
+2 | Tell Pip | who:child | | The left one first. I mustn't forget. The left one.
+
+= samples | A Promotion | side
+1 | Give three candles to three dark houses | who:townsman 1 | samples 3 | Tansy is giving candles away. I'm not to say she's giving candles away.
+2 | Tell Tansy | who:chandler | | Mr Arkwright held it like a baby.
+
+= soup | Notice of Resignation | side
+1 | Get the ladle back from the mill | camp rustwood 3 | cleared camp rustwood 3 | I met a goblin who would like to be doing something else. I know the feeling.
+2 | Give Nub his ladle | who:goblin.cook | | It's a ladle. I've been hit with it. It's a good ladle. | give:item.ladle
+3 | Have a word with Bodkin at the inn | who:innkeep | | I'm to be a reference. I don't know what I'll say. He can't be worse.
+4 | See how Nub is getting on | who:goblin.cook | | The inn smells of onions. People are standing outside it with their eyes shut.
+
+= bees | Telling the Bees | side
+1 | Look for the bees where Hawthorn sleeps | lair hawthorn | freed hawthorn | Fennel's lost her bees. She doesn't say it like that. She says they're out.
+2 | Tell Fennel | who:beekeeper | | They were on the dragon the whole time. They'd kept her garden for her.
+
+= stove | Did I Leave It On | side
+1 | Look at the stove in the drowned village | chest 23 | opened stove | There's a dead man who can't rest because of his stove. I checked mine twice when I got home.
+2 | Tell Wilf | who:ghost.wilf | | It's off. There's an eel in it.
+3 | Tell Mother Lull | who:sexton | | He said thank you to me, and to the grave, and then he got in.
+
+= cards | Four Behind the Door | side
+1 | See who was left inside Kilnhall | who:penn | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
+2 | Tell Garrick | who:miner | | They're fine. They're all in debt to a woman called Mab.
+
+= lamp | Leave It On for Me | side
+1 | Fetch oil from the wreck on the last beach | door west | took item.oil | There's a lighthouse that shines on the sun. He knows. He does it anyway.
+2 | Take the oil to Hob | who:keeper | | I carried it up. I counted the steps. He's right about the steps.
+
+= forty | Forty Names | side
+1 | Find the knights' rings and take them to the Queen | who:queen | forty 10 | It's a knight's ring. Somebody left it at a shrine. I think there'll be more.
