@@ -72,7 +72,17 @@ final class Wyrms {
             for (int i = 0; i < 90; i++) Dust.mote("flame", o.x + Dust.off(5), at[1] + Dust.off(1.5), o.z + Dust.off(5), Dust.off(1), 1 + Dust.R.nextDouble() * 3, Dust.off(1), .4, 0, i % 3 == 0 ? 0xFFF2B8 : 0x8FE6FF, 1, 2, -.8, .2, 5);
         } else if (f.what.equals("crack")) Noises.at("tree.fall", at[0], at[1], at[2], 1.5f, 1.15f);
         else if (f.what.equals("inhale") || f.what.equals("breath") || f.what.equals("pant")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
-        else if (f.what.equals("roar")) {
+        else if (f.what.equals("breathe") || f.what.equals("bellows")) Noises.at(voice + ".inhale", at[0], at[1], at[2], 1.4f + f.strength * .5f, p);
+        else if (f.what.equals("gust")) Noises.at(voice + ".wing", at[0], at[1], at[2], 3, .85f * p);
+        else if (f.what.equals("rise")) {
+            Noises.at("tree.creak", at[0], at[1], at[2], 2.5f, .7f * p);
+            Feel.rattle((float) (.12 * near));
+        } else if (f.what.equals("spit")) Noises.at("erupt", at[0], at[1], at[2], 1.6f, 1.5f * p);
+        else if (f.what.equals("wail")) Noises.at("dirge.wail", at[0], at[1], at[2], 4, p);
+        else if (f.what.equals("shed") || f.what.equals("light")) {
+            // Its last cry has these in it already.
+            if (o.motion.dead < 0) Noises.at("vesper.shed", at[0], at[1], at[2], 2, f.what.equals("light") ? .5f : p);
+        } else if (f.what.equals("roar")) {
             Noises.at(voice + ".roar", at[0], at[1], at[2], 4, p);
             Feel.rattle((float) (.55 * near));
             for (int i = 0; i < 40; i++) {
