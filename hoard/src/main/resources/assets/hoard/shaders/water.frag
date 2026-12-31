@@ -77,7 +77,7 @@ void main() {
         float white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, max(px, length(dFdy(vAt))));
         if (white < 0.0) discard;
         float sun = shade(vAt + out1 * .1, .6), through1 = max(0.0, dot(dir, uSun));
-        vec3 light = uSunColour * sun * (.2 + .6 * max(0.0, dot(out1, uSun)) + .6 * through1 * through1) + pale() * 1.9 + uGroundColour * .4;
+        vec3 light = uSunColour * sun * (.2 + .6 * max(0.0, dot(out1, uSun)) + .6 * through1 * through1) + pale() * 1.35 + uGroundColour * .4;
         vec3 c = mix(vec3(.03, .085, .1), vec3(.74, .79, .8), white * white) * (light + lamps(vAt, out1));
         vec3 seen = texture2D(uBehind, on).rgb;
         gl_FragColor = vec4(mix(seen, squeeze(through(c, vAt)), .6 + .4 * white), 1.0);
@@ -173,7 +173,7 @@ void main() {
     float boil = value((floor(w.xz * 8.0) + .5) / 8.0 * 1.6 + vec2(uTime * .9, -uTime * .7)) * .6 + value((floor(w.xz * 8.0) + .5) / 8.0 * 3.7 - uTime * 1.3) * .4;
     churn = max(churn, smoothstep(.62, .34, boil + .5 * (1.0 - troubled) - .3 * troubled * troubled) * step(.02, troubled));
     float foam = clamp(lap * step(.35, cells + .25 * lap) + churn, 0.0, 1.0);
-    c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + pale() * 1.7 + uGroundColour * .5), foam * .9);
+    c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + pale() * 1.3 + uGroundColour * .5), foam * .9);
     gl_FragColor = vec4(squeeze(through(c, vAt)), 1.0);
 }
 #else
@@ -186,7 +186,7 @@ void main() {
         if (white < 0.0) discard;
         // Four shades and no more, as if it were painted.
         white = floor(white * 3.0 + .5) / 3.0;
-        vec3 c = mix(texture2DArray(uTiles, vec3(w.xz, uLayers.x)).rgb, vec3(.93, .97, 1.0), .25 + .7 * white) * (uSkyColour * .9 + uSunColour * .45);
+        vec3 c = mix(texture2DArray(uTiles, vec3(w.xz, uLayers.x)).rgb, vec3(.86, .92, 1.0), .2 + .7 * white) * (uSkyColour * .9 + uSunColour * .45);
         gl_FragColor = vec4(through(c, vAt), .8 + .2 * white);
         return;
     }
@@ -196,6 +196,9 @@ void main() {
     // Under a fall there is foam on it.
     float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), boil = value((floor(w.xz * 16.0) + .5) / 16.0 * 2.2 + vec2(uTime * .9, -uTime * .7));
     if (troubled > .02 && boil < troubled * 1.1 - .15) c = vec3(.93, .97, 1.0) * (uSkyColour * .9 + uSunColour * .45);
-    gl_FragColor = vec4(through(c, vAt), .72 + .25 * across);
+    // The bottom is not drawn where it lies deep, so there nothing may show through.
+    float hidden = smoothstep(2.0, 7.0, vFlow.w);
+    c *= 1.0 - .22 * hidden;
+    gl_FragColor = vec4(through(c, vAt), mix(.7 + .25 * across, 1.0, hidden));
 }
 #endif
