@@ -46,15 +46,14 @@ final class Sallows extends Home {
         // down
         p.box(-3, y - 9, -13, 3, y - 1, -2, s);
         p.box(-8, y - 10, -14, 8, y - 3, -1, m);
-        for (int i = 0; i < 7; i++) for (int u = -1; u <= 1; u++) {
-            p.set(u, y - 1 - i, -4 - i, s, Form.STAIR_S);
-            for (int h = 0; h < 4; h++) p.set(u, y - i + h, -4 - i, AIR);
-        }
         p.clear(-7, y - 8, -13, 7, y - 5, -11);
         p.clear(-7, y - 8, -10, -2, y - 5, -2);
         p.clear(2, y - 8, -10, 7, y - 5, -2);
         p.box(-7, y - 9, -13, 7, y - 9, -2, s);
-        p.box(-1, y - 8, -10, 1, y - 8, -10, s, Form.STAIR_S);
+        for (int i = 0; i < 8; i++) for (int u = -1; u <= 1; u++) {
+            p.set(u, y - 1 - i, -3 - i, s, Form.STAIR_S);
+            for (int h = 0; h < 4; h++) if (i > 1 || h < 3) p.set(u, y - i + h, -3 - i, AIR);
+        }
         p.box(-1, y - 8, -13, 1, y - 8, -12, Vox.TOMB_MARK, Form.LAYER7);
         for (int e = -1; e <= 1; e += 2) for (int w = -12; w <= -3; w += 3) {
             p.set(e * 7, y - 8, w, Vox.TOMB, Form.SLAB);
@@ -108,8 +107,9 @@ final class Sallows extends Home {
             }
         }
         // planks from the shore to the one lamp that is lit
-        for (int i = 0; i <= 26; i++) {
-            int x = 430 - i, z = 757 - (i > 14 ? (i - 14) / 3 : 0);
+        for (int i = -20; i <= 26; i++) {
+            int x = 430 - i, z = i < 0 ? Math.max(751, 757 + i / 2) : 757 - (i > 14 ? (i - 14) / 3 : 0);
+            if (i < -10 && ground(x, z) > by) continue;
             for (int b = 0; b < 2; b++) {
                 set(x, by + 1, z + b, Vox.PLANK_OLD, luck(x, 2, z + b) < .08 ? Form.LAYER2 : Form.SLAB);
                 clear(x, by + 2, z + b, x, by + 4, z + b);
@@ -119,7 +119,7 @@ final class Sallows extends Home {
         lampPost(414, by + 1, 762, N);
         for (int y = by; y > bed - 1; y--) set(414, y, 762, Vox.TIMBER, Form.PILLAR);
         mark("camp sallows 4", 415.5, by + 2, 757.5, W, 14);
-        mark("sight village", 432.5, by + 3, 757.5, W, 0);
+        mark("sight village", 434.5, by + 2, 755.5, W, 0);
     }
 
     // ---- Saint Orrin's
@@ -188,6 +188,7 @@ final class Sallows extends Home {
         }
         westWindow(p, west, high, stone, trim);
         eastEnd(p, east, high, stone, trim);
+        p.settle(west - 3, WET, -half - 5, east + 12, WET + 80, half + 5);
         fittings(p, west, east);
         Home q = new Home(c, 585, 905, 0);
         q.spot("person quill", -2, q.stand(-2, -4), -4, W);
@@ -252,11 +253,13 @@ final class Sallows extends Home {
         p.box(east - 7, WET, -9, east - 7, WET, 9, trim);
         p.box(east - 8, WET, -9, east - 8, WET, 9, trim, Form.SLAB);
         p.box(east - 7, WET + 1, -9, east - 7, WET + 1, 9, trim, Form.SLAB);
-        p.arch(east - 1, DRY, -3, east, 3, 11, false, trim, true);
+        p.arch(east - 1, DRY, -3, east + 1, 3, 11, false, trim, true);
         for (int k = 1; k < 4; k++) for (int y = DRY; y < DRY + 13 + k; y++) for (int s = -1; s <= 1; s += 2) p.set(east + k, y, s * (3 + k), k % 2 == 0 ? trim : stone);
         // and planks out to the road
-        for (int u = east + 14; u <= 66; u++) for (int w = -1; w <= 1; w++) if (p.ground(u, w) < DRY - 1) {
-            p.set(u, DRY - 1, w, Vox.PLANK_OLD, Form.SLAB_TOP);
+        for (int u = east + 14; u <= 78; u++) for (int w = -1; w <= 1; w++) if (p.ground(u, w) < DRY - 1) {
+            boolean ashore = p.ground(u, w) == DRY - 2 && p.ground(u + 2, w) >= DRY - 2;
+            p.set(u, DRY - 1, w, Vox.PLANK_OLD, ashore ? Form.SLAB : Form.SLAB_TOP);
+            if (ashore) continue;
             if (u % 4 == 0 && w != 0) for (int y = DRY; y > p.ground(u, w); y--) p.set(u, y, w * 2, Vox.TIMBER, Form.PILLAR);
         }
         p.spot("door orrin", east + 2, DRY, 0, E);

@@ -36,6 +36,7 @@ public final class Client extends Common {
         // As many as Minecraft asks for, 32, but six of them for music and air instead of four.
         paulscode.sound.SoundSystemConfig.setNumberStreamingChannels(6);
         paulscode.sound.SoundSystemConfig.setNumberNormalChannels(26);
+        Round.use();
         // Neither is ever drawn by Minecraft, so there is no model for it to look for.
         net.minecraft.client.renderer.block.statemap.StateMapperBase none = new net.minecraft.client.renderer.block.statemap.StateMapperBase() {
             @Override
@@ -53,6 +54,7 @@ public final class Client extends Common {
         Fight.register();
         com.hoard.game.client.ui.Glass.register();
         Cast.register();
+        com.hoard.game.client.tale.Folk.register();
     }
 
     @Override

@@ -69,12 +69,6 @@ Tansy will be furious. I am going to give her a medal.
 (sorry) That is the tenth ring. The other thirty came home in Osk's boat, a few at a time, years ago. I have them in a drawer.
 (sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. All forty. Will you have this? It was to go to whoever finished the job.
 ! give:weapon.patience give:point.1
-? forty has:item.ring
-(sigh) That is one of theirs. Let me see it in the light.
-> Give her the ring. | | take:item.ring count:forty
-  (sigh) Thank you. I remember. I remember every one of them. There. That is one more who is home.
-> Not yet.
-  (sigh) No. I know. It is easier while there is still one to look for.
 ? letter=3
 (laugh) Is that Ambrose's letter? The one saying it was his fault?
 > You knew?
@@ -83,6 +77,12 @@ Tansy will be furious. I am going to give her a medal.
   It is not. He talks in his sleep, and he sleeps in the chapel, and it echoes.
 He made the afternoon a little longer once, for my birthday. That was a kindness, and it lasted ten minutes. Tell him I said so.
 ! step:letter=4
+? forty has:item.ring
+(sigh) That is one of theirs. Let me see it in the light.
+> Give her the ring. | | take:item.ring count:forty
+  (sigh) Thank you. I remember. I remember every one of them. There. That is one more who is home.
+> Not yet.
+  (sigh) No. I know. It is easier while there is still one to look for.
 ? dawn
 Shh. I'm asleep.
 ~ dawn

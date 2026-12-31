@@ -372,11 +372,11 @@ def finish(x, level, ceil=-1., lowest=28, tail=None, punch=0.):
     if top <= 0:
         return x
     i = max(0, int(np.argmax(p > top * .004)) - 8)
-    rest = np.nonzero(p > top * db(-62))[0]
+    rest = np.nonzero(p > top * db(-54))[0]
     x = x[i:rest[-1] + 1]
     if tail:
         x = fit(x, min(len(x) / SR, tail))
-    x = fade(x, .0004, min(.08, len(x) / SR * .3))
+    x = fade(x, .0004, min(.15, len(x) / SR * .3))
     if punch:
         x = drive(x / np.abs(x).max(), punch)
     for _ in range(3):

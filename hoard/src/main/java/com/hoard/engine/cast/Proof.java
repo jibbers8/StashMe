@@ -229,7 +229,7 @@ public final class Proof {
                 m.time = 1 + t / 30f;
                 r.pose(p, m);
             }
-            float[] h = p.at[r.model().get("head").index];
+            float[] h = p.at[r.model().get(r.model().has("head") ? "head" : "hip").index];
             float g = r.model().grain;
             v[i] = draw(new Still(p, 0), 330, 420, view, 6, 1.15f, 6.6f, 26, 0x6E6A3E);
             v[i + who.length] = draw(new Still(p, 0, h[12] / g, h[14] / g), 330, 330, view * .8f, 2, h[13] / g + .3f, 2.6f, 26, 0x6E6A3E);
@@ -272,7 +272,7 @@ public final class Proof {
                 r.pose(p, m);
             }
             Still ready = new Still(p, 0, 0, mid);
-            float[] hd = p.at[r.model().get("head").index];
+            float[] hd = p.at[r.model().get(r.model().has("head") ? "head" : "hip").index];
             float hy = hd[13] / r.model().grain;
             Still near = new Still(p, 0, hd[12] / r.model().grain, hd[14] / r.model().grain);
             int g = 0x6E6A3E;

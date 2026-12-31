@@ -355,3 +355,13 @@ def _():
     stone = lambda r: creak(r, 1.3, 92, 12, 26, .4)
     word = lambda r: mix((hiss(r, .3, 'O', [(0, 0), (.4, 1), (1, 0)]), 0), (hiss(r, .4, 'e', [(0, 0), (.3, 1), (1, 0)]), -2, .34))
     return [drip, drip, chain, stone, word]
+
+
+@sound('bird', 1, -21, 'both', 'ambient')
+def _(r, i):
+    """The first morning in eleven years. One bird asks; the theme's first three notes, near enough, as a bird would have them. From across the water another says them back, and goes on, down to where they never went."""
+    up = lambda f, d, g: (f * 4, d, g)
+    one = flute_(r, [up(440, .16, .05), up(587.3, .3, .06), up(554.4, .14, .03), up(440, .26, .0)])
+    two_ = flute_(r, [up(440, .13, .04), up(587.3, .22, .05), up(554.4, .1, .03), up(440, .16, .05), up(370, .13, .04), up(329.6, .13, .05), up(293.7, .42, 0)])
+    tail = flute_(r, [(r.uniform(3800, 5200), .03, .02) for _ in range(5)])
+    return mix((hall(pan(mix((one, 0), (tail, -14, .95)), -.35), -9, sec=1.6, bright=5200, dark=300, early=.04, seed=33), 0), (hall(pan(two_, .5), -2, sec=2.2, bright=3600, dark=300, early=.07, seed=33), -5, 1.75))

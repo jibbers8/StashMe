@@ -15,7 +15,7 @@ import com.hoard.engine.model.Pose;
  * {@link Motion#extra} is how hot he is. Eight pixels to a block.
  */
 public final class Kiln extends Beast {
-    static final int[] SLAG = ramp(0x121013, 0x201C20, 0x322C30, 0x494043, 0x645859, 0x8A7C76);
+    static final int[] SLAG = ramp(0x19161A, 0x2C272C, 0x433B3F, 0x5E5254, 0x7C6D6C, 0xA3938B);
     static final int[] BRICK = ramp(0x1E1210, 0x371D18, 0x522C23, 0x6C3E30, 0x885443, 0xA3705A);
     static final int[] IRON = ramp(0x1D2026, 0x33383F, 0x505860, 0x747E86, 0xA3ADB2, 0xDDE4E4);
     static final int[] RUST = ramp(0x241714, 0x3E2821, 0x5A3A2C, 0x77513A);
@@ -50,10 +50,14 @@ public final class Kiln extends Beast {
 
     private static final double[] BANKED = {BY, -1.45, PITCH, -1, HY, -2.4, HZ, .8, HX, .5, HW, -8, HP, 2, HR, -5, LID, 1, TCW, 90, TP, -14, SHINE, -.75};
 
+    /** How far shut up into a ball he is; and how far it is from the middle of that to the ground, in pixels. */
+    private static final int CURL = OWN + 1;
+    private static final float ROUND = 24;
+
     /**
      * What he does, and how to be somewhere else.
      * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: seven blocks and a ring; back, or roll through his legs while he is up, where
-     * the grate is. stamp: jump. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
+     * the grate is. stamp: jump. roll: he cannot turn once he has started; sideways, late, and he sits dazed for a second after. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
      * from his left to his right; go in at his left once it has gone by. spit: it is thrown where you were. vent: he curls up and rattles for a second; seven
      * blocks, or behind something. tail: slow and low; jump. drum: free hits, and he is hotter after it.
      */
@@ -69,14 +73,20 @@ public final class Kiln extends Beast {
         act("hammer", 1.2, 1.4, 2.7, 7.5, 140).key(.3, BY, -.5, PITCH, -5, HY, -.5).key(1.02, PITCH, 40, BY, .5, BZ, .8, HP, -26, HY, -.4, HZ, 1.0, JAW, 24, TP, 26, SHINE, .5, OWN, .3, foot(FL, FW), 1, foot(FL, FX), .5, foot(FL, FY), 6.1, foot(FL, FZ), -1.0, foot(FL, FP), 70, foot(FR, FW), 1, foot(FR, FX), -.5, foot(FR, FY), 6.1, foot(FR, FZ), -1.0, foot(FR, FP), 70)
                 .key(1.08, PITCH, 42, foot(FL, FY), 6.3, foot(FR, FY), 6.3).slam(1.24, PITCH, -13, BY, -.9, BZ, -.7, HP, -8, HY, -1.7, HZ, .3, JAW, 10, TP, -6, SHINE, 1.4, OWN, .9, foot(FL, FY), 0, foot(FL, FZ), -1.9, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -1.9, foot(FR, FP), 0)
                 .key(1.36, BY, -.6, PITCH, -10).key(1.9, BY, -.75, SHINE, .2, OWN, .2, HP, -4, HY, -1.5).key(2.2, foot(FL, FY), .5, foot(FL, FZ), -.9).rest(2.65).cue(1.22, "slam", "footFL", 5).cue(1.22, "slam", "footFR", 5);
-        act("stamp", .7, .85, 1.5, 5, 360).key(.5, ROLL, -9, BX, .5, foot(FL, FW), 1, foot(FL, FY), 2.6, foot(FL, FZ), -.6, foot(FL, FP), 40, HR, 6, HY, .3).slam(.74, ROLL, 5, BX, -.3, BY, -.5, foot(FL, FY), 0, foot(FL, FZ), -.8, foot(FL, FP), 0, HR, -5, HY, -.7, OWN, .4, SHINE, .5).rest(1.45).cue(.72, "slam", "footFL", 3.5);
+        act("stamp", .8, .95, 1.7, 5.5, 360).key(.6, ROLL, -15, BX, .9, BY, .2, PITCH, 7, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FY), 4.2, foot(FL, FZ), -1.0, foot(FL, FP), 45, HR, 16, HY, 1.1, HX, .5, OPEN2, .5, LIFT2, 30, TW, -20)
+                .slam(.82, ROLL, 9, BX, -.7, BY, -.8, PITCH, -6, foot(FL, FY), 0, foot(FL, FX), -.4, foot(FL, FZ), -1.2, foot(FL, FP), 0, HR, -11, HY, -1.2, HX, -.5, JAW, 20, OPEN2, 0, LIFT2, -6, OWN, .8, SHINE, .8, TW, 16).key(1.05, BY, -.6, ROLL, 7, JAW, 8).rest(1.65).cue(.81, "slam", "footFL", 4);
+        // Head under, tail over, and he comes across the floor like something that has got away from a mill. How fast he turns is how fast he is going.
+        act("roll", 1.0, 3.2, 4.4, 24, 60).key(.35, PITCH, 8, HY, .5, HP, 12, SHINE, .4, OPEN2, .7, LIFT2, 40).slam(.7, PITCH, 0, BY, -1.1, HY, -2.3, HZ, 3.0, HP, -95, NAPE, -40, ARCH, -26, TP, 34, TCP, 170, OPEN2, 0, LIFT2, 0, OWN, -.6, SHINE, .8, CURL, 1, QUICK, 9,
+                foot(FL, FW), 1, foot(FL, FY), 1.5, foot(FL, FZ), 1.4, foot(FL, FP), 50, foot(FR, FW), 1, foot(FR, FY), 1.5, foot(FR, FZ), 1.4, foot(FR, FP), 50, foot(BL, FW), 1, foot(BL, FY), 1.3, foot(BL, FZ), -1.4, foot(BL, FP), 50, foot(BR, FW), 1, foot(BR, FY), 1.3, foot(BR, FZ), -1.4, foot(BR, FP), 50).key(1.0, SHINE, 1.2).hold(3.2)
+                .ease(3.5, CURL, 0, ARCH, 0, NAPE, 0, HP, -14, HY, -1.5, HZ, .4, TP, 0, TCP, 0, JAW, 30, OWN, 1.6, SHINE, .2, BY, -1.2, foot(FL, FY), 0, foot(FR, FY), 0, foot(BL, FY), 0, foot(BR, FY), 0, foot(FL, FZ), -.6, foot(FR, FZ), -.6, foot(BL, FZ), .3, foot(BR, FZ), .3, foot(FL, FP), 0, foot(FR, FP), 0, foot(BL, FP), 0, foot(BR, FP), 0)
+                .key(3.8, HR, 14, HX, .5).key(4.05, HR, -10, HX, -.4).rest(4.35).cue(.7, "slam", "body", 2).cue(1.0, "slide", "body", 3).cue(1.7, "slide", "body", 3).cue(2.4, "slide", "body", 3).cue(3.4, "slam", "body", 3);
         // Down on his belly and across the floor with sparks coming off him.
         Track slide = act("slide", .9, 2.3, 3.4, 13, 60).key(.6, BZ, 1.2, BY, -.4, PITCH, 5, HY, -.6, HZ, .9, HP, -4, OPEN2, .8, LIFT2, 40, foot(FL, FW), 1, foot(FL, FZ), .6).slam(.92, BZ, -.6, BY, -2.15, PITCH, -2, HY, -1.2, HZ, -.6, HP, 5, JAW, 26, OPEN2, 0, SHINE, .9, TP, 16, foot(FL, FX), -1.2, foot(FL, FZ), .9, foot(FL, FY), .3, foot(FL, FP), 60,
                 foot(FR, FW), 1, foot(FR, FX), 1.2, foot(FR, FZ), .9, foot(FR, FY), .3, foot(FR, FP), 60, foot(BL, FW), 1, foot(BL, FX), -.9, foot(BL, FZ), 1.3, foot(BL, FP), 60, foot(BR, FW), 1, foot(BR, FX), .9, foot(BR, FZ), 1.3, foot(BR, FP), 60);
         for (int i = 0; i < 9; i++) slide.key(1.0 + i * .14, ROLL, i % 2 == 0 ? 3 : -3, HR, i % 2 == 0 ? -5 : 5, TCW, i % 2 == 0 ? 50 : -50);
         slide.key(2.3, BY, -2.1, YAW, 10, SHINE, .5, JAW, 10).key(2.8, BY, -1.4, foot(FL, FZ), 0, foot(FR, FZ), 0, foot(FL, FY), 0, foot(FR, FY), 0, HY, -.6).rest(3.35).cue(.92, "slam", "body", 2.5).cue(1.0, "slide", "body", 3).cue(1.5, "slide", "body", 3).cue(2.0, "slide", "body", 2);
         // Two pulls of the bellows, and then the door is opened.
-        act("breath", 1.35, 3.85, 4.9, 13, 50).key(.2, OPEN2, 1, LIFT2, 42).key(.42, HZ, .6, HY, .3, HP, 6, LUNG, 1).slam(.6, OPEN2, .1, LIFT2, -8, LUNG, 2, SHINE, .5).key(.95, OPEN2, 1, LIFT2, 50, HZ, 1.0, HY, .8, HP, 16, PITCH, 7, BZ, .5, HW, 28, SHINE, .3).slam(1.2, OPEN2, .1, LIFT2, -8, LUNG, 4, SHINE, 1.6, OWN, .7, JAW, 6)
+        act("breath", 1.35, 3.85, 4.9, 13, 50).cue(.02, "inhale", "mouth", 1).cue(.6, "inhale", "mouth", 1).key(.2, OPEN2, 1, LIFT2, 42).key(.42, HZ, .6, HY, .3, HP, 6, LUNG, 1).slam(.6, OPEN2, .1, LIFT2, -8, LUNG, 2, SHINE, .5).key(.95, OPEN2, 1, LIFT2, 50, HZ, 1.0, HY, .8, HP, 16, PITCH, 7, BZ, .5, HW, 28, SHINE, .3).slam(1.2, OPEN2, .1, LIFT2, -8, LUNG, 4, SHINE, 1.6, OWN, .7, JAW, 6)
                 .slam(1.4, HP, -12, HY, -1.2, HZ, -.6, JAW, 44, PITCH, -5, BZ, -.3, HX, -.9).key(2.6, HW, 0, HX, 0, JAW, 48, SHINE, 1.4).key(3.75, HW, -28, HX, .9, JAW, 40, LUNG, 0, OWN, .4, SHINE, .5).key(4.1, JAW, 6, OWN, 0, SHINE, -.3).rest(4.8).cue(.55, "bellows", "body", 1).cue(1.15, "bellows", "body", 1.5).cue(1.36, "breath", "mouth", 3);
         // Something comes up from a long way down.
         act("spit", .95, 1.1, 1.9, 24, 30).key(.3, HY, -.8, HP, -20, HZ, .7, LUNG, 2, ARCH, -8).key(.6, HY, .2, HP, 8, HZ, 1.0, ARCH, 6, LUNG, 0, JAW, 10, SHINE, .5).key(.8, HY, .9, HP, 32, HZ, 1.1, PITCH, 6, SHINE, .9).slam(.98, HY, .2, HP, 12, HZ, -1.0, JAW, 48, PITCH, -4, BZ, -.4).key(1.15, HZ, -.7, JAW, 40, HP, 2).key(1.4, JAW, 5, HR, 12).rest(1.85).cue(.95, "spit", "mouth", 2.5);
@@ -91,7 +101,7 @@ public final class Kiln extends Beast {
                 .slam(.55, foot(FL, FX), 1.1, foot(FL, FZ), -.9, SHINE, .7, OWN, .5, HR, 5).key(.72, foot(FL, FX), -.8, foot(FL, FZ), -1.7, SHINE, .1).slam(.8, foot(FR, FX), -1.1, foot(FR, FZ), -.9, SHINE, .9, OWN, .7, HR, -5).key(.97, foot(FR, FX), .8, foot(FR, FZ), -1.7, SHINE, .2).slam(1.05, foot(FL, FX), 1.1, foot(FL, FZ), -.9, SHINE, 1.1, OWN, .9, HR, 5)
                 .key(1.22, foot(FL, FX), -.8, foot(FL, FZ), -1.7, SHINE, .3).slam(1.3, foot(FR, FX), -1.1, foot(FR, FZ), -.9, SHINE, 1.4, OWN, 1.1, HR, -5).key(1.5, HP, 26, JAW, 46, HY, .6, SHINE, 1.6, OWN, 1.4).key(1.9, JAW, 40, PITCH, 30, foot(FL, FX), -.4, foot(FR, FX), .4).slam(2.15, PITCH, -5, BY, -.5, HP, -6, HY, -.9, JAW, 6, foot(FL, FY), 0, foot(FR, FY), 0, foot(FL, FZ), -.6, foot(FR, FZ), -.6, foot(FL, FX), 0, foot(FR, FX), 0, foot(FL, FP), 0, foot(FR, FP), 0, SHINE, .4, OWN, .2).rest(2.75)
                 .cue(.55, "clang", "body", 1.5).cue(.8, "clang", "body", 1.7).cue(1.05, "clang", "body", 2).cue(1.3, "clang", "body", 2.2).cue(1.45, "roar", "mouth", 2.5).cue(2.13, "slam", "footFL", 3);
-        Track roar = act("roar", .8, 2.1, 2.9, 0, 0).key(.4, HY, -.5, HZ, .7, HP, -14, OPEN2, .9, LIFT2, 40, LUNG, 1).key(.72, HY, .9, HZ, .9, HP, 24, PITCH, 7, LUNG, 3, OPEN2, 1, LIFT2, 48).slam(.92, HP, 2, HY, -.2, HZ, -.8, JAW, 46, PITCH, -3, OPEN2, .1, LIFT2, 0, SHINE, 1.3, OWN, 1.1);
+        Track roar = act("roar", .8, 2.1, 2.9, 0, 0).cue(.33, "inhale", "mouth", 1).key(.4, HY, -.5, HZ, .7, HP, -14, OPEN2, .9, LIFT2, 40, LUNG, 1).key(.72, HY, .9, HZ, .9, HP, 24, PITCH, 7, LUNG, 3, OPEN2, 1, LIFT2, 48).slam(.92, HP, 2, HY, -.2, HZ, -.8, JAW, 46, PITCH, -3, OPEN2, .1, LIFT2, 0, SHINE, 1.3, OWN, 1.1);
         for (int i = 0; i < 8; i++) roar.key(1.03 + i * .13, HR, i % 2 == 0 ? 5 : -5, JAW, i % 2 == 0 ? 42 : 48);
         roar.key(2.1, JAW, 14, SHINE, .3, OWN, .2, LUNG, 0).rest(2.85).cue(.88, "roar", "mouth", 3.5);
         act("reel", .1, .9, 2.0, 0, 0).ease(.18, ROLL, 11, BX, .6, HR, -24, HX, -.8, HP, 16, JAW, 40, OWN, .8, SHINE, .8, BY, .1).key(.55, ROLL, -5, BY, -.8, HR, 14, HY, -1.3, SHINE, -.3, OWN, .3).key(.95, ROLL, 3, HR, -7).key(1.35, ROLL, 0, HR, 0).rest(1.95).cue(.03, "crack", "body", 3);
@@ -104,7 +114,7 @@ public final class Kiln extends Beast {
         for (int i = 0; i < 16; i++) end.key(.9 + i * .1, BX, (i % 2 == 0 ? .012 : -.012) * (i + 2), SHINE, 1.2 + i * .16, OWN, 1.4 + i * .1);
         end.key(2.45, PITCH, 6, HP, 20, HY, -.2, LUNG, 4, BY, -.5).ease(2.7, OWN, 4, SHINE, 4, HP, 74, HY, 2.0, HZ, .8, JAW, 54, PITCH, 16, BY, .4, OPEN2, 1, LIFT2, 54, HR, 0, BX, 0, ROLL, 0).key(4.2, SHINE, 2.6, HP, 70, HY, 1.8, PITCH, 14, BY, .1).key(4.8, SHINE, .3, OWN, 2, HP, 40, JAW, 36, LUNG, 0)
                 .slam(5.5, BY, -1.7, PITCH, -5, HY, -1.5, HP, -8, HZ, -.4, JAW, 14, OPEN2, .6, LIFT2, -20, OWN, .6, SHINE, -.6, TP, -18, TCP, -20, foot(FL, FW), 1, foot(FL, FX), -1.0, foot(FL, FZ), -.8, foot(FR, FW), 1, foot(FR, FX), 1.0, foot(FR, FZ), -.6).key(5.8, BY, -1.55).key(6.3, BY, -1.75, HY, -2.0, HP, 0, HR, 8, JAW, 8, LID, 1, SHINE, -.85, OWN, .3).key(7.4, SHINE, -1, OWN, 0)
-                .cue(.1, "roar", "mouth", 3).cue(1.0, "rattle", "body", 2).cue(2.6, "erupt", "body", 7).cue(3.2, "erupt", "body", 6).cue(3.8, "erupt", "body", 5).cue(5.45, "slam", "body", 5).cue(6.2, "crack", "body", 2).cue(7.0, "crack", "body", 1.5);
+                .cue(.1, "cry", "mouth", 3).cue(1.0, "rattle", "body", 2).cue(2.6, "erupt", "body", 7).cue(3.2, "erupt", "body", 6).cue(3.8, "erupt", "body", 5).cue(5.45, "slam", "body", 5).cue(6.2, "crack", "body", 2).cue(7.0, "crack", "body", 1.5);
     }
 
     @Override
@@ -147,8 +157,30 @@ public final class Kiln extends Beast {
         c[HP] -= 6 * m.alert * idle;
     }
 
+    /** Shut up into a ball, he goes over and over about the middle of it, as far as the ground has gone by under him; and always comes out of it the right way up. */
+    private void over(Pose p, Kept k) {
+        float curl = Math.max(0, Math.min(1, k.c[CURL])), whole = 360;
+        if (k.fresh) k.own[0] = 0;
+        else if (curl > .95f) k.own[0] -= k.speed * k.dt * g / ROUND * 57.3f;
+        else if (k.own[0] != 0) {
+            float left = whole + k.own[0] % whole;
+            k.own[0] = left <= 0 || left >= whole ? 0 : -(whole - Math.max(0, left - k.dt * Math.max(420, left * 5)));
+            if (k.own[0] <= -whole + .01f) k.own[0] = 0;
+        }
+        k.own[0] %= whole;
+        if (curl < .01f && k.own[0] == 0) return;
+        float a = rad(k.own[0]), sin = (float) Math.sin(a), cos = (float) Math.cos(a), y = -2, z = -14;
+        int i = hips.index * 9;
+        p.set[i] += a;
+        p.set[i + 5] += z - (y * sin + z * cos);
+        // It is longer than it is high, so it lopes.
+        float middle = hips.y + p.set[i + 4] + y, high = 21 + 6 * Math.abs(sin), in = Math.max(curl, Math.min(1, Math.abs(sin) * 2));
+        p.set[i + 4] += y - (y * cos - z * sin) + (high - middle) * in;
+    }
+
     @Override
     protected void finish(Pose p, Kept k, Motion m) {
+        over(p, k);
         float shake = k.speed * .25f + Math.max(0, k.c[SHINE] - .5f) * 1.4f, open = k.c[OWN], t = m.time;
         for (int i = 0; i < 6; i++) {
             int j = plates[i].index * 9, s = i % 2 == 0 ? -1 : 1;

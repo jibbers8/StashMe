@@ -15,20 +15,31 @@ final class Shore extends Home {
         int y = p.stand(0, 0), top = y + 33;
         p.round(0, 0, 8, y - 1, 5);
         Mix stone = Mix.LIME.damp(Vox.RUBBLE_MOSS, y - 2, 6), band = Mix.of(Vox.CLOTH_RED), trim = Mix.HEW_TRIM;
+        // his cottage leans on the tower, so it comes first and the tower has its way
+        House cottage = new House(p.at(9, 10, 0), y, 9, 7, 1);
+        cottage.foot = Mix.LIME;
+        cottage.fill = Mix.LIME;
+        cottage.jetty = 0;
+        cottage.top = Mix.SLATE;
+        p.grade(3, 2, 15, 13, y - 1, 3);
+        cottage.build().lived();
+        cottage.bed(2, y, -4, E, Vox.CLOTH_BLUE);
         for (int h = y - 4; h < top; h++) {
-            double r = 6.4 - (h - y) * 1.6 / 33;
+            double r = 6.6 - (h - y) * 1.2 / 33;
             for (int b = -8; b <= 8; b++) for (int a = -8; a <= 8; a++) {
                 double d = dist(a, b);
                 if (d <= r) p.set(a, h, b, h < y || d > r - 1.7 ? ((h - y) / 6 % 2 == 1 ? Mix.ROSE : stone) : Mix.of(AIR));
             }
         }
+        // square inside, or the stair has no headroom where the wall leans in
+        p.clear(-3, y, -3, 3, top - 1, 3);
         p.disc(0, y - 1, 0, 4.6, Mix.FLAGS);
         p.winding(-3, -3, 3, 3, 1, y, top, trim);
-        p.crown(0, 0, 4.8, top, stone, trim);
-        for (int h = 0; h < 6; h++) for (int b = -6; b <= 6; b++) for (int a = -6; a <= 6; a++) if (p.get(a, top + h, b).solid && h > 0) p.set(a, top + h, b, AIR);
-        for (int b = -6; b <= 6; b++) for (int a = -6; a <= 6; a++) {
+        p.crown(0, 0, 5.4, top, stone, trim);
+        for (int h = 0; h < 6; h++) for (int b = -7; b <= 7; b++) for (int a = -7; a <= 7; a++) if (p.get(a, top + h, b).solid && h > 0) p.set(a, top + h, b, AIR);
+        for (int b = -7; b <= 7; b++) for (int a = -7; a <= 7; a++) {
             double d = dist(a, b);
-            if (d > 4.9 && d <= 5.9) p.set(a, top, b, Vox.IRON, side(a, b) % 2 == 0 ? Form.RAIL_X : Form.RAIL_Z);
+            if (d > 5.5 && d <= 6.5) p.set(a, top, b, Vox.IRON, side(a, b) % 2 == 0 ? Form.RAIL_X : Form.RAIL_Z);
         }
         p.claim(-8, -8, 8, 8);
         // the way the stair comes out is left open in the floor; the lamp stands over the middle of it
@@ -39,18 +50,13 @@ final class Shore extends Home {
         for (int h = 1; h < 4; h++) for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (a == 0 || b == 0) p.set(a, top + h, b, h == 1 ? Vox.BRASS : Vox.LANTERN, h == 1 ? Form.SLAB : Form.FULL);
         p.spire(0, top + 5, 0, 3.6, 6, false, Mix.SLATE);
         p.finial(0, top + 11, 0, 3, null);
-        for (int h = y + 5; h < top - 3; h += 7) for (int s = 0; s < 4; s++) p.window(DU[s] * 5, h + s, DW[s] * 5, 1, 2, s, true, null);
-        // the door, and his cottage leaning on the tower
+        for (int h = y + 5; h < top - 5; h += 7) for (int s = 0; s < 4; s++) {
+            int r = p.solid(DU[s] * 6, h + s, DW[s] * 6) ? 6 : 5;
+            p.clear(DU[s] * 4, h + s, DW[s] * 4, DU[s] * r, h + s + 1, DW[s] * r);
+            p.box(DU[s] * 5, h + s, DW[s] * 5, DU[s] * 5, h + s + 1, DW[s] * 5, Vox.PANE_LIT, s % 2 == 0 ? Form.PANE_X : Form.PANE_Z);
+        }
         p.clear(4, y, 0, 7, y + 1, 0);
         p.spot("door light", 7, y, 0, E);
-        House h = new House(p.at(8, 9, 0), y, 9, 7, 1);
-        h.foot = Mix.LIME;
-        h.fill = Mix.LIME;
-        h.jetty = 0;
-        h.top = Mix.SLATE;
-        p.grade(2, 1, 14, 12, y - 1, 3);
-        h.build().lived();
-        h.bed(2, y, -4, E, Vox.CLOTH_BLUE);
         p.spot("person tam", 9, y, 0, W);
         p.spot("chest 40", 0, top, 3, N);
         p.mark("sight light", -3.5, top, .5, W, 0);
