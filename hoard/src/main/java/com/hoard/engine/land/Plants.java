@@ -117,7 +117,7 @@ final class Plants {
             default:
                 p = vale(x, z, g, over, shore, verge, dice, pick, low, wide, other, y);
         }
-        if (p != null) put(x, y, z, p);
+        if (p != null && !(p.look == Vox.Look.PLANT && Sites.blocks(x, z, 1))) put(x, y, z, p);
     }
 
     private void put(int x, int y, int z, Vox p) {
@@ -142,7 +142,7 @@ final class Plants {
         if (leafy) return dice < .3 ? Vox.LEAVES : dice < .36 ? Vox.TWIGS : dice > .985 ? pick < .5 ? Vox.TOADSTOOL : Vox.MUSHROOM : dice > .96 ? Vox.FERN : null;
         if (over == 0) {
             if (wide > .56 && dice < .06) return Vox.FOXGLOVE_LOW;
-            return dice < .16 ? Vox.TALL_GRASS : dice < .5 ? Vox.SHORT_GRASS : dice > .985 ? Vox.SAPLING : null;
+            return dice < .06 ? Vox.TALL_GRASS : dice < .46 ? Vox.SHORT_GRASS : dice > .985 ? Vox.SAPLING : null;
         }
         return dice < .18 ? Vox.SHORT_GRASS : dice > .93 ? Vox.LEAVES : null;
     }
@@ -155,11 +155,11 @@ final class Plants {
         if (g == Vox.LITTER) return dice < .22 ? Vox.LEAVES : dice < .27 ? Vox.SHORT_GRASS : dice > .985 ? Vox.MUSHROOM : null;
         if (g != Vox.MEADOW) return null;
         if (verge) return dice < .34 ? Vox.MEADOW_SHORT : dice > .95 ? pick < .4 ? Vox.DAISY : Vox.CLOVER : null;
-        if (shore < 5 && low > .5 && dice < .4) return pick < .5 ? Vox.SEDGE_TUFT : pick < .56 ? Vox.BELLFLOWER : Vox.MEADOW_TALL;
+        if (shore < 5 && low > .5 && dice < .4) return pick < .5 ? Vox.SEDGE_TUFT : pick < .56 ? Vox.BELLFLOWER : pick < .75 ? Vox.MEADOW_TALL : Vox.MEADOW_SHORT;
         if (over > 2) return dice < .26 ? Vox.MEADOW_SHORT : dice > .97 ? Vox.FERN : null;
         // Uncut hay stands in swathes; between them the grass is grazed short, with flowers where the soil is thin
-        if (wide > .58 && low > .4) return dice < .62 ? Vox.SEED_LOW : dice < .8 ? Vox.MEADOW_TALL : dice > .97 ? Vox.POPPY : null;
-        if (wide > .53) return dice < .3 ? Vox.MEADOW_TALL : dice < .5 ? Vox.MEADOW_SHORT : dice > .95 ? Vox.POPPY : null;
+        if (wide > .67 && low > .47) return dice < .4 ? Vox.SEED_LOW : dice < .7 ? Vox.MEADOW_TALL : dice > .97 ? Vox.POPPY : null;
+        if (wide > .6) return dice < .1 ? Vox.MEADOW_TALL : dice < .5 ? Vox.MEADOW_SHORT : dice > .95 ? Vox.POPPY : null;
         if (other > .63) return dice < .24 ? Vox.DAISY : dice < .5 ? Vox.MEADOW_SHORT : null;
         if (other < .32) return dice < .12 ? Vox.BELLFLOWER : dice < .4 ? Vox.MEADOW_SHORT : dice > .9 ? Vox.CLOVER : null;
         return dice < (low > .5 ? .34 : .12) ? Vox.MEADOW_SHORT : dice > .992 ? Vox.THISTLE : dice > .98 ? Vox.CLOVER : null;
@@ -169,12 +169,12 @@ final class Plants {
         if (verge) return dice < .2 ? Vox.SEDGE_TUFT : null;
         // Lights in the dark places
         if (other > .665 && dice < .16) return Vox.GLOWCAP;
-        if (shore <= 3 && low > .46 && dice < .62) return pick < .22 ? Vox.CATTAIL : Vox.REED_LOW;
+        if (shore <= 3 && low > .46 && dice < (low > .56 ? .5 : .12)) return pick < .4 ? Vox.CATTAIL : pick < .7 ? Vox.SEDGE_TUFT : Vox.REED_LOW;
         if (g == Vox.MUD) return dice < .08 ? Vox.SEDGE_TUFT : dice > .97 ? Vox.TWIGS : null;
         if (g == Vox.PEAT) return dice < .16 ? Vox.SEDGE_TUFT : dice > .96 ? Vox.TWIGS : dice > .94 ? Vox.MUSHROOM : null;
         if (g == Vox.MOSS) return dice < .1 ? Vox.FERN : dice > .95 ? Vox.MUSHROOM : null;
-        if (wide > .58 && low > .44) return dice < .5 ? Vox.REED_LOW : dice < .66 ? Vox.SEDGE_TUFT : null;
-        return dice < (low > .5 ? .5 : .2) ? Vox.SEDGE_TUFT : null;
+        if (wide > .66 && low > .5) return dice < .34 ? Vox.REED_LOW : dice < .5 ? Vox.SEDGE_TUFT : null;
+        return dice < (low > .56 ? .36 : .09) ? Vox.SEDGE_TUFT : null;
     }
 
     /** Reed beds on mud just under the surface, and lilies where the water stands still. */
@@ -183,7 +183,7 @@ final class Plants {
         boolean still = Math.abs(t.flow[i * 2]) + Math.abs(t.flow[i * 2 + 1]) < 14;
         if (!still || v.cell(x, wet + 1, z) != 0 || v.vox(x, wet, z) != Vox.WATER) return;
         int deep = wet - top;
-        if (deep == 1 && low > .5 && dice < .8) {
+        if (deep == 1 && low > .56 && dice < .7) {
             v.set(x, wet, z, Vox.MUD);
             if (dice < .56) put(x, wet + 1, z, pick < .2 ? Vox.CATTAIL : Vox.REED_LOW);
         } else if (deep >= 1 && deep < 6 && other > .56 && dice < .34) v.set(x, wet + 1, z, Vox.LILY);
@@ -193,7 +193,7 @@ final class Plants {
     private void drifted(int x, int y, int z) {
         int higher = 0;
         for (int k = 0; k < 4; k++) if (t.top(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0)) >= y) higher++;
-        if (higher > 0 && Noise.at(x, 607, z) < .75) v.set(x, y, z, Vox.SNOW, higher > 1 ? Form.SLAB : Noise.at(x, 608, z) < .5 ? Form.LAYER3 : Form.LAYER2);
+        if (higher > 0 && Noise.at(x, 607, z) < .75) v.set(x, y, z, Vox.SNOW, higher > 1 ? Form.LAYER2 : Form.LAYER1);
     }
 
     /** What clings to upright faces and hangs from branches: ivy on trunks and old rock, moss from the undersides of limbs. */

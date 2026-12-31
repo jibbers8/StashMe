@@ -100,7 +100,12 @@ final class Shape {
                 h = Terrain.mix(h, soft(h, m, 10), cold);
             }
             // Barely above water, in hummocks, with black pools between
-            if (marsh > 0) h = Terrain.mix(h, h + 5.5f * (Noise.layers(x / 34.0, z / 34.0, 4, 44) - .5f), marsh);
+            if (marsh > 0) {
+                h = Terrain.mix(h, h + 5.5f * (Noise.layers(x / 34.0, z / 34.0, 4, 44) - .5f), marsh);
+                // Open water, black and broad, but not among the houses
+                float pool = Noise.layers(x / 52.0, z / 40.0, 3, 47) + (float) (.25 * Terrain.smooth(62, 34, Noise.far(x - 415, z - 765)));
+                h = Terrain.mix(h, Math.min(h, 59.2f), Terrain.smooth(.45, .4, pool) * Terrain.smooth(.6, 1, marsh) * Terrain.smooth(67.4, 65.4, h));
+            }
             t.high[i] = h;
         });
         // The coast goes on before the wearing down, so that streams find the sea

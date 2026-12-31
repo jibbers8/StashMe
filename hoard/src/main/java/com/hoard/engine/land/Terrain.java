@@ -99,6 +99,8 @@ public final class Terrain {
         s = took("Roads.lay(th", s);
         Water.settle(this);
         s = took("Water.settle", s);
+        open();
+        s = took("open", s);
         measure();
         s = took("measure();", s);
     }
@@ -114,6 +116,58 @@ public final class Terrain {
     private static long took(String what, long since) {
         if (Boolean.getBoolean("times")) System.out.println(what + " " + (System.nanoTime() - since) / 1000000 + " ms");
         return System.nanoTime();
+    }
+
+    /**
+     * Wherever one can get to, one can get away from again: the lowest place in the wall round any hole is given steps, a block or two of fallen rock at a time.
+     */
+    private void open() {
+        int[] feet = new int[N * N];
+        byte[] deck = Roads.last.deck;
+        // Somebody swimming has their feet a block lower than somebody standing on the bank
+        for (int i = 0; i < N * N; i++) feet[i] = Math.max((int) high[i], Math.max((wet[i] & 255) - 1, deck[i] & 255));
+        open(feet, i -> {
+            // Nor lower than any water beside it
+            int x = i % N, z = i / N;
+            feet[i] = Math.max(feet[i], Math.max(Math.max(wet(x - 1, z), wet(x + 1, z)), Math.max(wet(x, z - 1), wet(x, z + 1))));
+            high[i] = feet[i] + .5f;
+            wet[i] = 0;
+            flow[i * 2] = flow[i * 2 + 1] = 0;
+        });
+    }
+
+    interface Raised {
+        void at(int i);
+    }
+
+    /** @param feet how high the ground is, and is made @param raised told of every column that has been made higher */
+    static void open(int[] feet, Raised raised) {
+        boolean[] home = new boolean[N * N];
+        int[] todo = new int[N * N];
+        int head = 0, tail = 0;
+        Erosion.Heap heap = new Erosion.Heap(1 << 16);
+        home[todo[tail++] = at(700, 470)] = true;
+        while (true) {
+            while (head < tail) {
+                int a = todo[head++], x = a % N, z = a / N;
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0), b = at(nx, nz);
+                    if (!in(nx, nz) || home[b]) continue;
+                    if (feet[a] - feet[b] <= 1) home[todo[tail++] = b] = true;
+                    else heap.push(b, feet[a] - feet[b]);
+                }
+            }
+            if (heap.size == 0) return;
+            int b = heap.pop(), x = b % N, z = b / N, up = 1 << 9;
+            if (home[b]) continue;
+            for (int k = 0; k < 4; k++) {
+                int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                if (in(nx, nz) && home[at(nx, nz)]) up = Math.min(up, feet[at(nx, nz)]);
+            }
+            feet[b] = up - 1;
+            raised.at(b);
+            home[todo[tail++] = b] = true;
+        }
     }
 
     private void measure() {

@@ -52,7 +52,7 @@ final class Soil {
             if (frozen) v.set(x, wet, z, Vox.ICE);
             int over = 0;
             for (int k = 0; k < 4; k++) over = Math.max(over, t.wet(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0)));
-            if (over > wet + 1) for (int y = wet; y <= over; y++) v.set(x, y, z, frozen ? Vox.ICE : Vox.WATERFALL);
+            if (over > wet) for (int y = over > wet + 1 ? wet : over; y <= over; y++) v.set(x, y, z, frozen ? Vox.ICE : Vox.WATERFALL);
         }
     }
 
