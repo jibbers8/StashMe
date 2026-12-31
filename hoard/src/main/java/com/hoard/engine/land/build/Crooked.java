@@ -142,7 +142,7 @@ final class Crooked extends Home {
         set(-3, f + 1, 0, Vox.CHART, Form.LAYER1);
         candles(-4, f + 1, -1);
         candles(-3, f + 1, 1);
-        set(-4, f + 1, 1, Vox.BRASS, Form.POT);
+        set(-4, f + 1, 2, Vox.BRASS, Form.POT);
         chair(-2, f, 0, E);
         // a twig of what this is all about, under glass
         set(3, f, -3, Vox.PALE_TRIM, Form.PILLAR);
@@ -165,9 +165,9 @@ final class Crooked extends Home {
         set(-2, f, -4, Vox.CRATE);
         candles(-2, f + 1, -4);
         // the glass: it points at the window in the west, on three legs
-        set(-3, f, 0, Vox.TIMBER, Form.POST);
-        set(-3, f + 1, 0, Vox.BRASS, Form.BEAM_X);
-        set(-4, f + 1, 0, Vox.BRASS, Form.THICK);
+        set(-3, f, 2, Vox.TIMBER, Form.POST);
+        set(-3, f + 1, 2, Vox.BRASS, Form.BEAM_X);
+        set(-4, f + 1, 1, Vox.BRASS, Form.THICK);
         table(4, f, 2, 5, 2);
         set(4, f + 1, 2, Vox.CHART, Form.LAYER1);
         candles(5, f + 1, 2);
@@ -184,6 +184,8 @@ final class Crooked extends Home {
         lantern(-1, f + 5, 3);
         lantern(2, f + 6, 3);
         spot("chest 3", 0, f, 4, N);
-        spot("sight study", 4, f, 0, E);
+        // some panes have been taken out to look through, at the height of his eye. It is very cold in here
+        for (int u = -4; u >= -9; u--) for (int w = -1; w <= 1; w++) for (int k = 1; k < 4; k++) set(u, f + k, w, AIR);
+        spot("sight study", -4, f, 0, W);
     }
 }
