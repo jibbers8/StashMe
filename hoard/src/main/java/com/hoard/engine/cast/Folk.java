@@ -63,7 +63,7 @@ final class Folk extends Person {
         Folk p = new Folk("sentry", TAN);
         Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
         p.restless = .7f;
-        p.shape(12.5, 8, 10, 5, 4, .3).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
+        p.shape(12.5, 8, 10, 5, 4, .7).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
         p.chestBone.over(-4, 0, -2.5, 8, 10, 5, .5, wool.ink("fgw", 0xE8902E, 0xFFE39A, 0xD8C8A0).on(Paint.NORTH, 2, 1, "..f.", ".fgf", "..f.", "..w.", "..w.", ".www"));
         p.gown(wool.bottom(1, BRASS), 7).belt(DARK, 0xBC8C3A);
         p.face(0x4A3A2A, 0xA8562A, 1, 2, 2).beard(cloth(ramp(0xA8562A)), 5, 2, true);
