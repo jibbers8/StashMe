@@ -32,8 +32,8 @@ final class Supper extends Aside {
             Body b = new Body(i == 5 ? "child" : i % 2 == 0 ? "townswoman " + i : "townsman " + (i + 3), m.x, m.y - (i == 5 ? .3 : .45), m.z, m.yaw);
             b.held = true;
             b.girth = 0;
-            b.mood(Motion.SIT);
-            b.m.mood = Motion.SIT;
+            b.mood(Motion.TABLE);
+            b.m.mood = Motion.TABLE;
             b.m.moodIn = 1;
             b.actor.gone = 1;
             cast.add(b);

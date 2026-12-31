@@ -28,8 +28,8 @@ final class Duel extends Aside {
     void set() {
         Places.Place k = spot("aside.duel.knight"), w = spot("aside.duel.wolf");
         first = Passing.flag("aside.duel.knight first") ? 1 : done ? 2 : 0;
-        knight = new Body("ghost.knight", k.x, k.y, k.z, k.yaw);
-        wolf = new Body("ice wolf", w.x, w.y + .9, w.z, w.yaw);
+        knight = new Body("gilded knight", k.x, k.y, k.z, k.yaw);
+        wolf = new Body("ice wolf", w.x, w.y, w.z, w.yaw);
         iceK = new Stuff("ice", k.x, k.y, k.z, k.yaw);
         iceW = new Stuff("ice", w.x, w.y, w.z, w.yaw);
         freeK = freeW = 0;
@@ -38,8 +38,8 @@ final class Duel extends Aside {
             b.girth = .9;
             // Whatever they were about to do, they still are.
             b.m.alert = 1;
-            b.act(b == wolf ? "pounce" : "slash");
-            b.m.actTime = b.m.act == null ? 0 : b.m.act.strike * .8f;
+            b.act(b == wolf ? "pounce" : "thrust");
+            b.m.actTime = b == wolf ? .62f : .6f;
         }
         cub = null;
         // Whoever was let out went home. The other one is still waiting for the end of it.
@@ -77,7 +77,7 @@ final class Duel extends Aside {
         }
         if (when(1.85, dt)) {
             knight.held = false;
-            knight.act("slash");
+            knight.act("thrust");
             knight.m.actTime = knight.m.act == null ? 0 : knight.m.act.strike;
         }
         if (when(3.4, dt)) {

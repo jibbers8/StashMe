@@ -35,7 +35,7 @@ final class Choir extends Aside {
         for (int i = 0; i < 4; i++) {
             Places.Place m = spot("aside.choir." + (i + 1));
             four[i] = new Body(i == 3 ? "goblin drummer" : "goblin cutter", m.x, m.y, m.z, m.yaw);
-            four[i].mood(i == 3 ? Motion.STAND : Motion.TALK);
+            four[i].mood(i == 3 ? Motion.LEAD : Motion.SING);
             cast.add(four[i]);
         }
         Passing.aside("choir", true);

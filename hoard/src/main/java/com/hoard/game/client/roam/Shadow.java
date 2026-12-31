@@ -42,7 +42,7 @@ final class Shadow extends Play {
             }
             if (when(1.4, dt)) Passing.cue("shadow");
             // They have it before we do.
-            for (int i = 0; i < cast.size(); i++) if (when(1.8 + i * .13, dt)) cast.get(i).stop().mood(Motion.DEAD_STILL);
+            for (int i = 0; i < cast.size(); i++) if (when(1.8 + i * .13, dt)) cast.get(i).stop().mood(Motion.FLAT);
             if (when(3.6, dt)) Passing.far("vesper.wing", p.posX, p.posY + 40, p.posZ, .8f, 160);
             if (when(4.6, dt)) Passing.rattle(.12);
             if (when(5.2, dt)) Passing.far("vesper.wing", x, y + 40, z, .8f, 160);
