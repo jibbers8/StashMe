@@ -487,3 +487,66 @@ def _(r, i):
     e[-n(.03):] *= np.linspace(1, 0, n(.03))
     glow = sum(np.sin(2 * np.pi * f * t(s) * (1 + .03 * np.linspace(0, 1, n(s)))) * a for f, a in ((293.7, 1), (440, .7), (587.3, .6), (880, .4), (1174.7, .25))) * e
     return hall(mix((drawn(r, s, 4.6, 120, 760), 0), (glow * .3, -4)), -9, **SKY)
+
+
+# ---------------------------------------------------------------- what they do to things
+
+@sound('jaws', 3, -10, 'world', 'hostile')
+def _(r, i):
+    """Two rows of teeth, each as long as a knife, meeting where you were: ivory on ivory, a wet clap of cheek, and the air shut out between them."""
+    teeth = [(ring(.09, np.array([1, 2.3, 4.1]) * r.uniform(700, 1700), [.05, .025, .012], [1, .7, .4], r, .0002), r.uniform(-7, 0), abs(r.normal(0, .009))) for _ in range(9)]
+    return hall(mix((mix(*teeth), 3), (knock(r, 2.5, 1500), 3), (thump(170, 58, .2, .015, 2.6), 5), (band(white(r, .09), 500, 3800, 1) * decay(.09, .06, .002), -3), (whoosh(r, .16, np.linspace(300, 900, n(.16)), np.linspace(0, 1, n(.16)) ** 2, .6), -8)), -13, **CAVE)
+
+
+@sound('clang', 4, -9, 'world', 'hostile')
+def _(r, i):
+    """Kiln, hammering on himself: a plate the size of a door, struck with another."""
+    f = (118, 104, 131, 97)[i]
+    return hall(mix((ring(2., plate(f, 22, r), 1.7 / (1 + plate(f, 22, np.random.default_rng(3)) / 900) + .06, 1 / (1 + np.arange(22) / 9), r, .0005, .0012), 0), (knock(r, 4, 1700), 9), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
+
+
+@sound('tree.creak', 3, -17, 'world', 'block')
+def _(r, i):
+    """Something a hundred years old has begun to lean."""
+    s = [1.3, 1.6, 1.1][i]
+    snap = [(knock(r, 1.2, r.uniform(1400, 2600)), r.uniform(-19, -11), r.uniform(.3, s)) for _ in range(5)]
+    return hall(mix((timber(r, s, 9, 34, r.uniform(105, 150)), 2), *snap), -12, **CAVE)
+
+
+@sound('tree.fall', 3, -9, 'world', 'block')
+def _(r, i):
+    """The crack, the long rush of its own leaves, the ground, and bits of it coming down after."""
+    at = [.75, .65, .85][i]
+    crack = mix((knock(r, 3, 2200), 8), (crunch(r, .3, 900, 6000, 260, 5), 4), (thump(210, 90, .12, .01, 2.6), 0))
+    rush = rustle(r, at + .5, 900) * np.interp(np.linspace(0, 1, n(at + .5)), [0, .6, 1], [.05, 1, 0]) ** 1.5
+    hit = mix((thump(105, 32, .8, .05, 3., .7), 6), (knock(r, 4, 900), 9), (crunch(r, .7, 500, 4500, 170, 7), 5))
+    bits = grains(r, 1.2, lambda u: 22 * (1 - u) ** 2, lambda: ring(.06, np.array([1, 1.9, 3.1]) * r.uniform(500, 1500), [.03, .02, .01], [1, .6, .4], r, .0004) * r.uniform(.1, 1))
+    return hall(mix((crack, -3), (timber(r, at, 18, 60, 130), -3, .05), (rush, 1, .05), (hit, 0, at), (bits, -9, at + .12)), -11, **CAVE)
+
+
+@sound('thorn.stir', 3, -20, 'world', 'hostile')
+def _(r, i):
+    """Roots moving under your feet: the warning. Earth lifting, a tight wooden twist that gets tighter."""
+    s = [.7, .62, .78][i]
+    return hall(mix((creak(r, s, r.uniform(300, 380), 14, 70, .15), 0), (crunch(r, s, 180, 1500, 90, 3) * np.linspace(.2, 1, n(s)), 2), (low(tilt(r, s, -5), 130) * np.linspace(0, 1, n(s)) ** 2 * 2, 0)), -16, **CAVE)
+
+
+@sound('thorn.rise', 4, -11, 'world', 'hostile')
+def _(r, i):
+    """And up: the ground splits, green wood thrusts through it, a whip of thorns."""
+    return hall(mix((thump(140, 48, .3, .02, 2.8), 4), (crunch(r, .3, 400, 4500, 260, 5), 4), (knock(r, 2.4, 1400), 5), (whoosh(r, .28, np.linspace(500, 1900, n(.28)), env((0, 0), (.06, 1), (.28, 0)) ** 1.3, .3), 1), (creak(r, .3, 420, 60, 120), -1, .04),
+                    (rustle(r, .45, 240) * np.linspace(1, 0, n(.45)), -5, .06)), -13, **CAVE)
+
+
+@sound('spring', 1, -12, 'both', 'player')
+def _(r, i):
+    """Eleven years of it, let go at once: a warm chord opening from low to high, a wind with petals in it, water starting to run, and every bird there is."""
+    y = [(pan(sum(ring(5., np.array([1, 2, 3.01]) * f * c, [4.2, 2.4, 1.2], [1, .35, .12], r, .05) for c in (1, 1.003)), p), g, a) for f, p, g, a in ((146.8, 0, -4, 0), (220, -.3, -6, .1), (293.7, .3, -7, .2), (370, -.5, -8, .32), (440, .5, -9, .45), (587.3, -.2, -11, .6), (740, .35, -13, .78), (880, 0, -15, .98), (1174.7, .6, -18, 1.2))]
+    y.append((pan(thump(98, 36.7, 1.4, .1, 2.2, .6), 0), 0))
+    e = env((0, 0), (.25, 1), (3.2, 0)) ** 1.6
+    y.append((np.stack([whoosh(r, 3.2, 300 + 900 * e, e, .8, .4) for _ in (0, 1)], 1), -5))
+    y.append((np.stack([rustle(r, 3.2, 500) * e for _ in (0, 1)], 1), -6))
+    y.append((np.stack([grains(r, 3.4, 60, lambda: bubble(r, 10 ** r.uniform(2.7, 3.4), .03) * r.uniform(.05, 1) ** 2) * np.interp(np.linspace(0, 1, n(3.4)), [0, .4, 1], [0, 1, 0]) for _ in (0, 1)], 1), -14, .9))
+    for k in range(22):
+        y.append((pan(chirrup(r, r.uniform(2500, 5200)), r.uniform(-.9, .9)), -15 + r.uniform(-5, 2), .8 + 3.6 * r.uniform() ** 1.3))
+    return hall(mix(*y), -8, sec=3., bright=5600, dark=240, early=.035, seed=33)

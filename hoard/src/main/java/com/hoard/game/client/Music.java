@@ -29,7 +29,7 @@ public final class Music {
     private static String region, given, boss, forced;
     private static float fight, wanted, seen;
     private static int calmSince, restUntil = 60, bossGone = -10000;
-    private static float eased, duck = 1, duckTo = 1;
+    private static float eased, dip = 1, duck = 1, duckTo = 1;
     private static int duckUntil;
 
     private Music() {
@@ -71,6 +71,11 @@ public final class Music {
         duckUntil = Client.ticks() + (int) Math.round(seconds * 20);
     }
 
+    /** A blow has landed: everything else steps back from it for a moment. how: .85 for a cut, .5 for something that breaks. */
+    static void dip(float how) {
+        dip = Math.min(dip, how);
+    }
+
     // ---- every tick
 
     static void tick() {
@@ -79,6 +84,7 @@ public final class Music {
         if (now < duckUntil) duck = Math.max(duckTo, duck - .5f);
         else duck = Math.min(1, duck + .035f);
 
+        dip = Math.min(1, dip + .055f);
         boolean here = HoardWorld.is(mc.theWorld) && mc.getRenderViewEntity() != null;
         String music = null, air = null;
         boolean once = false;
@@ -229,6 +235,8 @@ public final class Music {
         final String name;
         final boolean loop;
         Tune tune;
+        /** Music sits this far under what it accompanies. */
+        final float level;
         float now, aim, rate = .02f;
         int began, still;
         /** Goes on although nobody hears it, to stay in step. */
@@ -237,6 +245,7 @@ public final class Music {
         Line(String name, boolean loop) {
             this.name = name;
             this.loop = loop;
+            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") ? .68f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : .75f;
         }
 
         void keep(SoundHandler h, int tick) {
@@ -285,7 +294,7 @@ public final class Music {
         public void update() {
             if (line.tune != this) donePlaying = true;
             float v = line.now * duck;
-            volume = v * v * (3 - 2 * v);
+            volume = v * v * (3 - 2 * v) * line.level * dip;
         }
     }
 }
