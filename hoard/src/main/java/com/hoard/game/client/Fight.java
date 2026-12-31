@@ -377,8 +377,8 @@ public final class Fight {
             Hands.I.hold(right, left);
             Hands.I.fresh();
             if (f == Family.BOW && !w.is("kitestring")) {
-                Noises.near("bow.draw", 1, w.is("threestring") ? 1.5f : w.pace);
-                Noises.arm(w.id, w.is("longwait") ? "wind" : "draw", 0, 1, 1);
+                if (w.is("longwait")) Noises.arm(w.id, "wind", 0, 1, pace());
+                else Noises.near("bow.draw", 1, w.is("threestring") ? 1.5f : w.pace);
             }
             return;
         }
@@ -581,7 +581,6 @@ public final class Fight {
             } else Feel.kick(0, -.5f * k, 0);
             play(Moves.of(best ? "bow.perfect" : "bow.loose"), 1);
             stepped = true;
-            Noises.near(best ? "bow.perfect" : "bow.loose", 1, best ? 1 : .9f + .15f * k);
             Noises.arm(w.id, best && w.is("poacher") ? "perfect" : "loose", 0, 1, 1);
             return;
         }
@@ -650,7 +649,8 @@ public final class Fight {
                 tag.setInteger("to", swapTo);
                 Wire.toServer("swap", tag);
                 Mine.KIT.held = swapTo;
-                Noises.near("ui.equip", 1, 1.1f);
+                Noises.near("ui.equip", .5f, 1.1f);
+                Noises.arm(shown, "draw", 0, 1, 1);
             }
             if (swap > .34f) swap = -1;
         } else if (!shown.equals(Mine.KIT.hand[Mine.KIT.held])) {
@@ -757,7 +757,6 @@ public final class Fight {
             nextWaits += .1f;
             Flights.dart(p);
             Noises.arm(w.id, "loose", 0, .8f, .96f + Fx.R.nextFloat() * .1f);
-            if (!Noises.known("arm.kitestring.loose")) Noises.near("bow.loose", .35f, 1.7f);
             Feel.kick(Fx.R.nextBoolean() ? .16f : -.16f, -.16f, 0);
             return;
         }
@@ -768,7 +767,6 @@ public final class Fight {
             loosed = 0;
             play(Moves.of("threestring.1"), 1);
             stepped = true;
-            Noises.near("bow.perfect", 1, .8f);
             Noises.arm(w.id, "loose", 0, 1, 1);
             Feel.kick(0, -2.4f, 1.2f);
             Feel.nudge(0, 0, .14f);
@@ -778,9 +776,9 @@ public final class Fight {
         }
         if (!this.full && draw >= full) {
             this.full = true;
-            if (w.family == Family.BOW) Noises.near("bow.ready", 1, 1);
+            if (w.is("longwait")) Noises.arm(w.id, "ready", 0, 1, 1);
+            else if (w.family == Family.BOW) Noises.near("bow.ready", 1, 1);
             else Noises.near("focus.full", .5f, 1.5f);
-            Noises.arm(w.id, "ready", 0, 1, 1);
             Hands.I.glint();
         }
         // Time holds its breath with us.
@@ -847,7 +845,6 @@ public final class Fight {
         if (m.id.equals("knives.heavy") && w.is("wasps")) Flights.wasp(s, p);
         if (w.is("crook") && m.weapon != null) Flights.bolt(p, m, m.id.equals("crook.hook"));
         if (w.is("chandelier") && m.weapon != null && waiting < 7) {
-            Noises.near("staff.bolt", .45f, 1 + waiting * .1f);
             Noises.arm(w.id, "light", waiting, 1, 1);
             waiting++;
             lit = 0;
@@ -901,6 +898,10 @@ public final class Fight {
             hit(m, e, new EntityFoe.Touch("chest", e.posX - dx / l * e.width / 2, e.posY + e.height * .5, e.posZ - dz / l * e.width / 2, 0), dx / l, .5, dz / l, more * (float) Math.max(.5, 1 - l / reach * .5), 5, true);
         }
         plungedFrom = -999;
+        if (weapon().is("longdrop")) {
+            Noises.hush("longdrop");
+            Noises.arm("longdrop", "slam", 0, 1, 1);
+        }
     }
 
     private double plungedFrom = -999;
@@ -1171,7 +1172,7 @@ public final class Fight {
         String flesh = e.kind.made;
         if (beam) return;
         Fx.hit(q.x, q.y, q.z, wx, wy, wz, flesh, weight, good);
-        Noises.at("hit." + flesh + (m.heavy ? ".heavy" : ""), q.x, q.y, q.z, 1, (m.heavy ? .92f : 1) + Fx.R.nextFloat() * .1f);
+        Noises.at("hit." + flesh + (m.heavy ? ".heavy" : ""), q.x, q.y, q.z, .8f, (m.heavy ? .92f : 1) + Fx.R.nextFloat() * .1f);
         if (!m.id.equals("shoulder")) Noises.arm(w.id, m.heavy ? "hit.heavy" : "hit", 0, 1, .96f + Fx.R.nextFloat() * .08f);
         if (good) Noises.at("hit.critical", q.x, q.y, q.z, 1, 1);
         if (w.is("candlewright") && hand && !landed && !m.id.equals("candlewright.heavy")) {

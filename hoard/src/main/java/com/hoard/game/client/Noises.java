@@ -78,6 +78,10 @@ public final class Noises {
         }
     }
 
+    /** Whatever that weapon is still in the middle of saying. */
+    public static void hush(String weapon) {
+    }
+
     public static void swing(String kind, int side, float volume, float pitch) {
         near("swing." + kind + (side < 0 ? ".left" : side > 0 ? ".right" : ""), volume, pitch);
     }

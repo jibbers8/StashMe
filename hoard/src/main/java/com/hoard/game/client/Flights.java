@@ -240,7 +240,6 @@ final class Flights {
         o.actor = thing("wasps", .9f);
         OUT[hand] = true;
         Noises.arm("wasps", "throw", hand == 0 ? 1 : -1, 1, 1);
-        if (!Noises.known("arm.wasps.throw")) Noises.near("swing.knife", 1, 1.1f);
     }
 
     /** All that burnt on Candlewright, in one go. */
@@ -276,7 +275,6 @@ final class Flights {
         System.arraycopy(to, 0, CORE, 0, 3);
         snuffIn = seconds;
         snuff(true);
-        if (!Noises.known("arm.snuffer.breath")) Noises.at("spell.hook", CORE[0], CORE[1], CORE[2], .7f, 1.1f);
     }
 
     /** A bolt out of a staff. It leans a little towards whoever is meant. */
@@ -292,7 +290,7 @@ final class Flights {
         o.colour = colour(Fight.I.weapon());
         o.most = 1.6f;
         flare(o.x, o.y, o.z, o.colour, big || m.heavy ? 1.5f : 1);
-        Noises.near("staff.bolt", 1, big ? .72f : m.heavy ? .85f : .96f + Fx.R.nextFloat() * .1f);
+        Noises.arm("crook", "bolt", 0, 1, big ? .72f : m.heavy ? .85f : .96f + Fx.R.nextFloat() * .1f);
         Feel.kick(0, big ? -1.4f : m.heavy ? -1 : -.45f, 0);
     }
 
@@ -319,7 +317,7 @@ final class Flights {
         o.most = m.heavy ? .45f : .75f;
         o.actor = new Stage.Actor(new Pose(Arsenal.of("fetch.shield")).settle());
         o.actor.scale = .9f;
-        Noises.near("swing.heavy", 1, 1.2f);
+        Noises.arm("fetch", m.heavy ? "heavy" : "swing", -1, 1, 1 + .05f * catches);
         Feel.kick(1, -1, -1.4f);
     }
 
@@ -392,7 +390,6 @@ final class Flights {
             beaming = true;
             beamHit = .05f;
             flare(from[0], from[1], from[2], c, 1.4f);
-            Noises.near("staff.bolt", 1, .7f);
         }
         EntityFoe e = aim(m.reach, m.thick, to);
         System.arraycopy(to, 0, END, 0, 3);
@@ -531,7 +528,6 @@ final class Flights {
                 o.most = 1.6f;
                 o.colour = 0xFFC468;
                 flare(from[0], from[1], from[2], o.colour, .8f);
-                Noises.near("staff.bolt", 1, 1.05f + Fight.I.waiting * .05f);
                 Feel.kick(0, -.3f, 0);
                 releases = .045f;
             } else releases = 0;
@@ -548,7 +544,7 @@ final class Flights {
                 Fx.mote("ring").at(CORE[0], CORE[1], CORE[2]).size(.5, 24).colour(0xE0C0FF).glow(2.4, 1).life(.24);
                 Fx.lamp(CORE[0], CORE[1], CORE[2], 0xB070FF, 4, 12, .4);
                 for (int i = 0; i < 40; i++) Fx.mote("ember").at(CORE[0], CORE[1], CORE[2]).going(Fx.spread(13), Fx.spread(8) + 2, Fx.spread(13)).size(.16, -.2).air(6, 2).colour(i % 3 == 0 ? 0xFFFFFF : 0xB878FF).glow(2.4, 1).life(.35 + Fx.R.nextDouble() * .4);
-                Noises.at("spell.ward.burst", CORE[0], CORE[1], CORE[2], 1.2f, .85f);
+                Noises.arm("snuffer", "clap", 0, 1, 1);
                 Feel.rattle(.55f);
                 Feel.stop(.05f);
             }
@@ -595,7 +591,6 @@ final class Flights {
                 if (l < Math.max(.7, v * dt * 1.5) || o.age > 3) {
                     OUT[o.hand] = false;
                     Noises.arm("wasps", "back", o.hand == 0 ? 1 : -1, .8f, 1);
-                    if (!Noises.known("arm.wasps.back")) Noises.near("ui.equip", .5f, 1.4f);
                     Hands.I.glint();
                     return false;
                 }
