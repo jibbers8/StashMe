@@ -270,6 +270,7 @@ final class Film {
     private void ready() throws InterruptedException {
         r.draw(s);
         for (int i = 0; i < 12000 && !r.ready(s); i++) Thread.sleep(5);
+        r.ground.settle();
     }
 
     private void film(String name, int frames, float fps, int every) throws Exception {

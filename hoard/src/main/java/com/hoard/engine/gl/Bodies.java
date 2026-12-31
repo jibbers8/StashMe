@@ -101,7 +101,7 @@ public final class Bodies {
         }
         bones.flip();
         s.vectors("uBones", bones);
-        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone);
+        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone).set("uShine", a.pose.shine);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, t.buffer);
         for (int i = 0; i < 4; i++) GL20.glEnableVertexAttribArray(i);

@@ -1,26 +1,32 @@
+#include light.glsl
 attribute vec3 aAt;
-attribute vec2 aTile;
-attribute vec2 aLayer;
-attribute vec4 aLight;
-attribute vec4 aGlow;
+attribute vec2 aKind, aTile, aLayer;
+attribute vec4 aLight, aGlow;
 uniform mat4 uSee;
-uniform vec3 uOrigin, uEye;
-uniform float uTime;
+uniform vec4 uOrigin; // where the piece begins, and how many blocks to one of its units
+uniform vec3 uEye;
+uniform float uTime, uDawn;
 varying vec3 vAt;
-varying vec2 vTile, vLayer;
-varying vec4 vLight;
+varying vec2 vTile;
+varying vec4 vLight; // sun, sky, how open, shine
 varying vec3 vGlow, vFacing;
+varying vec3 vLayer; // now, in spring, steps of its animation
+varying float vKind;
 void main() {
-    vec3 p = aAt + uOrigin;
-    vec3 w = p + uEye;
-    p.x += aLight.w * .06 * sin(uTime * 1.7 + w.x * .7 + w.z * .5 + w.y);
-    p.z += aLight.w * .05 * sin(uTime * 1.3 + w.z * .8 + w.y * .6);
+    vec3 p = aAt * uOrigin.w + uOrigin.xyz, w = p + uEye;
+    // The wind: slow gusts that cross the country, and a quick shiver on top.
+    float gust = .55 + .45 * sin(uTime * .5 + w.x * .045 + w.z * .03), blow = aLight.w * gust;
+    p.x += blow * (.075 * sin(uTime * 1.7 + w.x * .7 + w.z * .5 + w.y * .8) + .05);
+    p.z += blow * .06 * sin(uTime * 1.3 + w.z * .8 + w.y * .6 + w.x * .2);
     vAt = p;
     vTile = aTile / 16.0;
-    vLayer = aLayer;
-    vLight = aLight;
-    vGlow = aGlow.rgb;
-    float f = aGlow.a * 255.0;
-    vFacing = f < .5 ? vec3(0, 1, 0) : f < 1.5 ? vec3(0, -1, 0) : f < 2.5 ? vec3(0, 0, -1) : f < 3.5 ? vec3(0, 0, 1) : f < 4.5 ? vec3(-1, 0, 0) : vec3(1, 0, 0);
+    float steps = floor(aLayer.x / 4096.0);
+    vLayer = vec3(aLayer.x - steps * 4096.0, aLayer.y - floor(aLayer.y / 4096.0) * 4096.0, steps);
+    float f = aKind.x;
+    vFacing = f < .5 ? vec3(0, 1, 0) : f < 1.5 ? vec3(0, -1, 0) : f < 2.5 ? vec3(0, 0, -1) : f < 3.5 ? vec3(0, 0, 1) : f < 4.5 ? vec3(-1, 0, 0) : f < 5.5 ? vec3(1, 0, 0) : vec3(0.0);
+    float shine = floor(aKind.y / 4.0);
+    vKind = aKind.y - shine * 4.0;
+    vLight = vec4(mix(aLight.x, aGlow.w, uDawn), aLight.yz, shine / 15.0);
+    vGlow = aGlow.rgb * aGlow.rgb;
     gl_Position = uSee * vec4(p, 1.0);
 }

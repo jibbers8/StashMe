@@ -4,8 +4,8 @@ import java.util.stream.IntStream;
 
 /** The country seen from above: for each column, what the water, the mist and the map need to know without looking through the cells. */
 public final class Surface {
-    static final int EACH = 6;
-    /** z * 1024 + x, times six: ground height, water level (0 for none), evening sun and open sky at the top (4 bits each), water depth, flow east, flow south. */
+    static final int EACH = 7;
+    /** z * 1024 + x, times seven: ground height, water level (0 for none), evening sun and open sky at the top (4 bits each), water depth, flow east, flow south, kind of country. */
     public final byte[] bytes;
 
     Surface(byte[] bytes) {
@@ -48,8 +48,13 @@ public final class Surface {
         return bytes[at(x, z) + 5];
     }
 
+    /** Whose air it is: one of the kinds in {@link Terrain}. */
+    public int kind(int x, int z) {
+        return bytes[at(x, z) + 6];
+    }
+
     /** @param flow two bytes a column, east and south, or null if everything stands still */
-    static Surface of(final Volume v, final byte[] flow) {
+    static Surface of(final Volume v, final byte[] flow, final Terrain t) {
         final byte[] b = new byte[Land.SIZE * Land.SIZE * EACH];
         IntStream.range(0, Land.SIZE).parallel().forEach(z -> {
             for (int x = 0; x < Land.SIZE; x++) {
@@ -79,6 +84,7 @@ public final class Surface {
                 b[i + 1] = (byte) water;
                 b[i + 2] = (byte) (l & 255);
                 b[i + 3] = (byte) Math.min(255, depth);
+                b[i + 6] = (byte) t.kind(x, z);
                 if (flow != null && water != 0) {
                     b[i + 4] = flow[(z * Land.SIZE + x) * 2];
                     b[i + 5] = flow[(z * Land.SIZE + x) * 2 + 1];
@@ -89,6 +95,6 @@ public final class Surface {
     }
 
     static boolean wood(Vox k) {
-        return k.name().endsWith("_WOOD") || k.name().endsWith("_LOG") || k.name().endsWith("_BARK");
+        return k == Vox.HEARTWOOD || k == Vox.OAK_MOSS || k.name().endsWith("_WOOD") || k.name().endsWith("_BARK");
     }
 }
