@@ -17,3 +17,10 @@ Gathered from the agents' last reports. At the lock each goes into the job that 
 
 ## Light (LIGHT)
 - Land after a jump, and the curtain with the HUD hidden: mended, not seen in the game. Water in Saint Orrin's nave: seen in the viewer only. Kiln's new lamps not seen in the game.
+
+## Story (WORD)
+- Proved in the game: leaving during the hatching and during the ending, then loading. (Vesper's fall itself was a command.)
+- Hawthorn has never been beaten by the bot: once dead after 56 s with her at about four fifths, once in the water hole (land since mended, not tried again). No real win of any dragon fight stands behind the story yet.
+
+## Co-op (asked for 31 Dec 22:45 UTC; docs/COOP.md)
+At the final lock the reading and changing jobs must take it in: one reader per package looks for every place that assumes one player (statics, first player found, pages that belong to the world, time, pauses, scenes, client classes a server would load), with patches; the changing jobs make their own files hold for four. Whatever the PAIR branch has working is merged first, and only if the lone game's tests stay green.
