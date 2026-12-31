@@ -1,5 +1,6 @@
 package com.hoard.game.fight;
 
+import com.hoard.game.hero.Hero;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.hero.Kit;
 import com.hoard.game.net.Wire;
@@ -129,6 +130,7 @@ public final class Fights {
         Fighter f = Fighter.of((EntityPlayerMP) e.player);
         f.kit.changed();
         f.vigour();
+        if (Hero.of(f.p).page("fight").getBoolean("fell")) f.wake();
     }
 
     @SubscribeEvent

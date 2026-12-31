@@ -58,6 +58,7 @@ public final class Fighter {
         kit = Kit.load(p);
         NBTTagCompound t = Hero.of(p).page("fight");
         focus = t.getFloat("focus");
+        rabbitGone = t.getBoolean("rabbit");
         p.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(HEALTH);
         if (!t.getBoolean("begun")) {
             t.setBoolean("begun", true);
@@ -179,6 +180,7 @@ public final class Fighter {
         if (dying >= 0) return;
         if (kit.wears(Charm.RABBIT) && !rabbitGone && p.posY > 0) {
             rabbitGone = true;
+            Hero.of(p).page("fight").setBoolean("rabbit", true);
             p.setHealth(1);
             mercyUntil = now + 40;
             NBTTagCompound t = new NBTTagCompound();
@@ -188,6 +190,8 @@ public final class Fighter {
         }
         p.setHealth(1);
         dying = 0;
+        // Written down, or leaving the game while we lie there would undo it.
+        Hero.of(p).page("fight").setBoolean("fell", true);
         guard = false;
         NBTTagCompound t = new NBTTagCompound();
         t.setString("by", by == null ? "" : by.getName());
@@ -196,9 +200,10 @@ public final class Fighter {
     }
 
     /** At the last hearth, with everything but our pride. */
-    private void wake() {
+    void wake() {
         dying = -1;
         NBTTagCompound t = Hero.of(p).page("fight");
+        t.removeTag("fell");
         double x, y, z;
         float yaw = t.getFloat("yaw");
         if (t.hasKey("x")) {
@@ -225,6 +230,7 @@ public final class Fighter {
         stamina = 100;
         owed = 0;
         rabbitGone = false;
+        Hero.of(p).page("fight").removeTag("rabbit");
         kit.flasks = kit.flasksMost;
         kit.changed();
         vigour();

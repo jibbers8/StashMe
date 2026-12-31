@@ -85,7 +85,7 @@ public final class Moves {
         own("heron", s, "sword.thrust", false, .09, .16, .34, .62, 12, 10, 2, 6.2, .13, .05, .8);
         heavy("heron", s, "sword.thrust", .07, .22, .50, .84, 32, 34, 5, 7.6, .26, .12, 2.6);
         // It goes, and it comes back.
-        own("fetch", s, "sword.throw", false, .10, .14, .34, .62, 15, 16, 6, 18, .45, .06, 0).takes = 1.05f;
+        own("fetch", s, "sword.throw", false, .10, .14, .34, .62, 11, 16, 6, 18, .45, .06, 0).takes = .72f;
         heavy("fetch", s, "sword.throw", .06, .10, .34, .62, 9, 14, 3, 14, .60, .05, 0);
         extra("fetch.jab.1", "fetch", s, "sword.1", .05, .12, .24, .48, 4, 5, 2, 2.5, .30, .03, .3);
         extra("fetch.jab.2", "fetch", s, "sword.2", .05, .12, .24, .48, 4, 5, 2, 2.5, .30, .03, .3);
@@ -94,7 +94,7 @@ public final class Moves {
         own("woodsplitter", g, "great.3", false, .28, .38, .70, 1.14, 30, 36, 4, 4.0, .34, .12, .6);
         own("woodsplitter", g, "great.3", true, .36, .48, .94, 1.40, 46, 58, 6, 4.2, .36, .16, .9);
         // Round, and round, each quicker than the one before: at its slowest they take nearly twice as long as this, at its quickest little more than half.
-        for (int i = 0; i < 6; i++) own("miller", g, i % 2 == 0 ? "great.1" : "great.2", i == 5, .20, .38, .50, 1.05, 13, 14, 8, 5.4, .50, i == 5 ? .07 : .035, 1.0);
+        for (int i = 0; i < 6; i++) own("miller", g, i % 2 == 0 ? "great.1" : "great.2", i == 5, .20, .38, .50, 1.05, 18, 20, 8, 5.4, .50, i == 5 ? .07 : .035, 1.0);
         // One.
         own("patience", g, "great.3", true, .92, 1.06, 1.56, 2.10, 90, 130, 16, 4.8, .60, .19, 1.4);
         heavy("patience", g, "great.heavy", .09, .22, .90, 1.45, 95, 130, 16, 4.8, .60, .19, 1.0);
@@ -109,7 +109,7 @@ public final class Moves {
         down.takes = .80f;
 
         // As quick as fingers.
-        for (int i = 1; i <= 4; i++) own("cutpurses", k, "knives." + i, false, .035, .09, .125, .34, 4, 3, 1, 2.3, .30, .022, .15);
+        for (int i = 1; i <= 4; i++) own("cutpurses", k, "knives." + i, false, .035, .09, .125, .34, 5, 5, 1, 2.3, .30, .022, .15);
         own("cutpurses", k, "knives.5", true, .07, .15, .25, .52, 9, 10, 4, 2.5, .36, .05, .7);
         // Out of the hand. They know the way back.
         own("wasps", k, "knives.1", false, .05, .07, .16, .42, 9, 5, 1.5, 9, .28, .025, 0).takes = .40f;
@@ -126,11 +126,11 @@ public final class Moves {
 
         own("poacher", b, "bow.perfect", true, .02, .06, .20, .52, 26, 30, 7, 90, .20, .07, 0).takes = 1.05f;
         // Everything in front, near, and we go the other way. Each of the five is this much.
-        own("threestring", b, "bow.perfect", false, .02, .06, .34, .60, 6, 7, 3, 9, .22, .03, -1.3).takes = .52f;
+        own("threestring", b, "bow.perfect", false, .02, .06, .34, .60, 6.8, 12, 3, 9, .22, .03, -1.3).takes = .52f;
         // As fast as it will go.
         own("kitestring", b, "bow.loose", false, .01, .03, .09, .34, 2.8, 2, .4, 36, .20, 0, 0).takes = .10f;
         // Once.
-        own("longwait", b, "bow.perfect", true, .02, .08, .80, 1.30, 84, 100, 14, 140, .32, .16, -.9).takes = 2.4f;
+        own("longwait", b, "bow.perfect", true, .02, .08, .80, 1.30, 102, 100, 14, 140, .32, .16, -.9).takes = 2.4f;
 
         for (int i = 1; i <= 3; i++) {
             Move m = BY.get("staff." + i);
@@ -142,7 +142,7 @@ public final class Moves {
         for (int i = 0; i < 7; i++) own("chandelier", w, i % 2 == 0 ? "staff.1" : "staff.2", false, .04, .06, .17, .44, 8, 6, 2, 30, .32, .02, 0).takes = .24f;
         own("dowser", w, "staff.beam", false, .10, .12, .12, .40, 2.6, 1.8, .6, 17, .35, 0, 0).takes = .10f;
         // In, and out.
-        own("snuffer", w, "staff.shove", true, .16, .42, .86, 1.24, 27, 45, 11, 5.0, 1.2, .10, 0);
+        own("snuffer", w, "staff.shove", true, .16, .42, .86, 1.24, 38, 64, 11, 5.0, 1.2, .10, 0);
     }
 
     private static Move of(Move m, String weapon, String like) {
