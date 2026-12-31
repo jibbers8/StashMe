@@ -437,6 +437,13 @@ public final class Renderer {
         return rich;
     }
 
+    /** How much of the ground round us has something solid high over our heads, 0 to 1. A hall with holes in its roof is still a hall. */
+    private float roof(Stage s) {
+        int over = 0;
+        for (int i = 0; i < 25; i++) if (land.surface.ground((int) s.x + (i % 5 - 2) * 3, (int) s.z + (i / 5 - 2) * 3) > s.y + 3) over++;
+        return over / 25f;
+    }
+
     public void draw(final Stage s) {
         int to = Target.bound();
         if (s.width < 1 || s.height < 1) return;
@@ -448,7 +455,7 @@ public final class Renderer {
         shine.frame();
         boolean arrived = air.where(land.surface, s, dt);
         shine.at(s.x, s.y, s.z, lit);
-        air.adapt(lit[1], Math.max(lit[2], Math.max(lit[3], lit[4])) + lampsHere(s), dt, arrived);
+        air.adapt(lit[1], roof(s), Math.max(lit[2], Math.max(lit[3], lit[4])) + lampsHere(s), dt, arrived);
         air.set(s, fine);
         int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
