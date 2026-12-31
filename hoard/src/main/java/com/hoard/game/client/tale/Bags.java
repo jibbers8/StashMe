@@ -89,6 +89,7 @@ public final class Bags {
             BAG.z = p.posZ;
             BAG.yaw = p.rotationYaw;
         }
+        if (chart != null) chart.green(Ours.TALE.flag("freed.hawthorn"));
         Quests.Quest q = Ours.TALE.now();
         BAG.way = q == null ? null : Tells.where(q.step(Ours.TALE.step(q.id)).where);
         return BAG;
