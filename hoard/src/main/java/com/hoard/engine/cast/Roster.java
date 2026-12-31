@@ -29,6 +29,7 @@ public final class Roster {
                 throw new IllegalStateException(name, e);
             }
         }
+        if (r == null) r = People.find(name);
         MADE.put(name, r);
         return r;
     }

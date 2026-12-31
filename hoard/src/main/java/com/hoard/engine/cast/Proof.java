@@ -216,9 +216,42 @@ public final class Proof {
         return h;
     }
 
+    /** crowd "queen,wizard,..." [view]: each of them whole, all to one scale, and their faces under them. */
+    private static void crowd(File out, String[] a) throws Exception {
+        String[] who = a[2].split(",");
+        float view = a.length > 3 ? Float.parseFloat(a[3]) : -26;
+        final BufferedImage[] v = new BufferedImage[who.length * 2];
+        IntStream.range(0, who.length).parallel().forEach(i -> {
+            Role r = Roster.role(who[i].trim());
+            Motion m = new Motion();
+            Pose p = new Pose(r.model());
+            for (int t = 0; t < 40; t++) {
+                m.time = 1 + t / 30f;
+                r.pose(p, m);
+            }
+            float[] h = p.at[r.model().get("head").index];
+            float g = r.model().grain;
+            v[i] = draw(new Still(p, 0), 330, 420, view, 6, 1.15f, 6.6f, 26, 0x6E6A3E);
+            v[i + who.length] = draw(new Still(p, 0, h[12] / g, h[14] / g), 330, 330, view * .8f, 2, h[13] / g + .3f, 2.6f, 26, 0x6E6A3E);
+        });
+        BufferedImage o = new BufferedImage(330 * who.length, 750, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = o.createGraphics();
+        for (int i = 0; i < who.length; i++) {
+            g.drawImage(v[i], i * 330, 0, null);
+            g.drawImage(v[i + who.length], i * 330, 420, null);
+            g.setColor(Color.WHITE);
+            g.drawString(who[i], i * 330 + 6, 14);
+        }
+        ImageIO.write(o, "png", out);
+    }
+
     public static void main(String[] a) throws Exception {
         System.setProperty("java.awt.headless", "true");
         File out = new File(a[0]);
+        if (a[1].equals("crowd")) {
+            crowd(out, a);
+            return;
+        }
         Role r = Roster.role(a[2]);
         if (r == null) throw new IllegalArgumentException("nobody is called " + a[2]);
         List<BufferedImage> all;
@@ -280,7 +313,7 @@ public final class Proof {
             if (kind.equals("dead")) to = 1;
             float step = 1 / 60f, time = -1;
             int n = 0;
-            m.alert = act != null || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
+            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
                 if (kind.equals("walk")) {
