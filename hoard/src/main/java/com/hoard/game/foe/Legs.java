@@ -117,7 +117,7 @@ final class Legs {
         if (me.held()) return;
         boolean wet = me.isInWater();
         if (wet && !me.kind.wet) vy += (me.posY < 62.2 - me.height * .6 ? 2.2 - vy : -vy) * .25;
-        else vy = Math.max(-40, vy - (me.lunging && me.move != null && me.move.air > 0 ? 24 : 28) / 20.0);
+        else vy = Math.max(-40, vy - 28 / 20.0);
         double x = me.posX, z = me.posZ;
         double mx = (vx + thrownX) / 20, mz = (vz + thrownZ) / 20;
         // Nobody walks off a cliff by himself, or is shoved off one that the player cannot follow him down.

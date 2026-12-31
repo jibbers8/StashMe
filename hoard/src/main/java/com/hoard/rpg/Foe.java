@@ -46,7 +46,7 @@ public final class Foe {
         public float from, to = 2;
         /** How often, against its other moves, and seconds before it can do it again. */
         public float often = 1, rest = 2;
-        /** Blocks it goes forward as it strikes, and degrees a second it can still turn after us while it draws back. */
+        /** About how many blocks it goes forward as it strikes (its Act says exactly), and degrees a second it can still turn after us while it draws back. */
         public float lunge, track = 220;
         /** Can only be dodged. */
         public boolean red;
@@ -57,8 +57,6 @@ public final class Foe {
         public float steady;
         /** Hits all round itself this far out, along the ground: jump or roll through it. 0 if it is an ordinary blow. */
         public float ring;
-        /** Seconds it is in the air before it strikes, or 0 if it stays on its feet. */
-        public float air;
 
         Move(String act, double harm, double poise, double shove) {
             this.act = act;
@@ -107,11 +105,6 @@ public final class Foe {
 
         Move steady(double poise) {
             steady = (float) poise;
-            return this;
-        }
-
-        Move air(double seconds) {
-            air = (float) seconds;
             return this;
         }
 
@@ -231,7 +224,7 @@ public final class Foe {
         f = add("goblin cutter", "Goblin Cutter", Way.SKIRMISH, 30, 28, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5.4, 540, 3.6).worth(3, 5).fear(.5);
         f.does("slash", 14, 14, 3).at(0, 1.6).often(3, 0).lunge(1.1).then("backslash", .45);
         f.does("backslash", 12, 12, 3).at(0, 1.4).often(0, 0).lunge(.8);
-        f.does("leap", 18, 24, 6).at(3, 5.5).often(1.4, 7).lunge(4).track(300).air(0.42);
+        f.does("leap", 18, 24, 6).at(3, 5.5).often(1.4, 7).lunge(4).track(300);
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 54, 50, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
         f.does("stab", 16, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
         f.does("bash", 10, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red();
@@ -251,7 +244,7 @@ public final class Foe {
         f.does("grab", 34, 60, 4).at(0, 2.4).often(1, 12).lunge(1.8).track(160).steady(60).red();
         f = add("wolf", "Rust Wolf", Way.PACK, 26, 20, 1).body(.9, 1.1, "wolf", "flesh").pace(1.8, 7.4, 480, 5.5).worth(0, 5).fear(.35);
         f.does("bite", 13, 12, 2).at(0, 1.3).often(3, 0).lunge(1.2);
-        f.does("pounce", 17, 30, 6).at(2.6, 5.5).often(2, 6).lunge(4.6).track(260).air(0.38);
+        f.does("pounce", 17, 30, 6).at(2.6, 5.5).often(2, 6).lunge(4.6).track(260);
         f = add("boar", "Boar", Way.CHARGE, 62, 56, 3).body(1.1, 1.2, "boar", "flesh").pace(1.3, 8.6, 200, 8).worth(0, 7).fear(.1);
         f.does("gore", 22, 40, 11).at(0, 1.5).often(1, 0).lunge(1.2).track(60).steady(40).red();
         // ---- the Sallows
@@ -282,7 +275,7 @@ public final class Foe {
         f.does("chop", 33, 44, 8).at(0, 3).often(3, 0).lunge(1.2).track(160).steady(90).then("sweep", .5);
         f.does("sweep", 28, 34, 10).at(0, 3.2).often(2, 0).lunge(1).track(150).steady(90).then("thrust", .3);
         f.does("thrust", 32, 36, 8).at(2, 6).often(2, 4).lunge(4).track(140).steady(90);
-        f.does("plunge", 38, 60, 10).at(4, 9).often(1.5, 9).lunge(7).track(200).steady(200).red().ring(4).air(0.6);
+        f.does("plunge", 38, 60, 10).at(4, 9).often(1.5, 9).lunge(7).track(200).steady(200).red().ring(4);
         f = add("stone troll", "Stone Troll", Way.BRUTE, 1050, 230, 5).body(2.2, 4, "troll", "stone").pace(1.5, 3.8, 110, 5).worth(80, 100).boss(5, 60);
         f.does("punch", 31, 44, 11).at(0, 3).often(3, 0).lunge(1.4).track(100).steady(120).then("punch", .3);
         f.does("slam", 40, 60, 9).at(0, 3.6).often(2, 5).lunge(1).track(80).steady(200).red().ring(7);
@@ -301,6 +294,6 @@ public final class Foe {
         f.does("backcut", 26, 30, 6).at(0, 2.8).often(0, 0).lunge(1.2).track(180).steady(90).then("spin", .5);
         f.does("thrust", 33, 36, 8).at(2.4, 7).often(2, 3).lunge(5).track(160).steady(90);
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
-        f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5).air(0.6);
+        f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
     }
 }

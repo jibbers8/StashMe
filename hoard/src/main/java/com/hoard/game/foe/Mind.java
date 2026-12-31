@@ -116,7 +116,7 @@ class Mind {
             me.sound("loose", 1);
         }
         if (m.ring > 0) {
-            double a = Math.toRadians(me.rotationYaw), out = m.air > 0 ? .3 : me.width * .6;
+            double a = Math.toRadians(me.rotationYaw), out = me.act.flies() ? .3 : me.width * .6;
             Shots.ring(me, me.posX - Math.sin(a) * out, me.posY, me.posZ + Math.cos(a) * out, m.ring, me.blow(m, 1));
         }
     }
@@ -563,7 +563,7 @@ class Mind {
     private boolean will(Foe.Move m, double gap) {
         Integer until = rest.get(m);
         if (m.often <= 0 || gap < m.from || gap > m.to || until != null && until > me.ticksExisted) return false;
-        if (target != null && m.shot == null && Math.abs(target.posY - me.posY) > (m.air > 0 ? 3.5 : 1.6)) return false;
+        if (target != null && m.shot == null && Math.abs(target.posY - me.posY) > (m.lunge > 3 ? 3 : 1.6)) return false;
         if (m.lunge > 1.5 && !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, target.posX, target.posZ, 0, 1, me.kind.wet)) return false;
         return m.shot == null || sees;
     }

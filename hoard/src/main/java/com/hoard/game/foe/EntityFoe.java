@@ -41,6 +41,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     float actTime;
     boolean lunging;
     double lungeX, lungeZ;
+    private double leap = 1;
     private boolean struckUs;
     float poise;
     private int poiseWait;
@@ -422,6 +423,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Starts one of its moves. What it is aimed at is wherever the one it is fighting is. */
     void begin(Foe.Move m) {
         begin(m.act);
+        act = Roles.act(kind.id, m.act, m.lunge);
         move = m;
         if (m.red) Foes.tell(this, "glint", null);
         sound("attack", 1);
@@ -439,27 +441,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     private void act() {
         float before = actTime;
         actTime += .05f * slow();
+        lunge(before);
         if (move != null) {
             Entity at = mind.target;
             // It follows us round while it draws back, and is committed just before it lets go.
             float commit = act.strike - Math.min(.16f, act.strike * .3f);
             if (at != null && actTime < commit) turn(yawTo(at.posX, at.posZ), move.track * slow());
-            float leave = move.air > 0 ? act.strike - move.air : act.strike - .14f;
-            if (move.lunge > 0 && actTime >= leave && actTime < Math.max(act.spent, act.strike + .05f)) {
-                if (!lunging) {
-                    double much = move.lunge, over = move.air > 0 ? move.air : Math.max(.1, act.spent - leave);
-                    if (at != null) {
-                        double d = Math.sqrt(getDistanceSq(at.posX, posY, at.posZ)) - width / 2 - .3;
-                        much = move.air > 0 ? Math.max(.5, Math.min(move.lunge + 1.5, d - .2)) : Math.min(move.lunge, Math.max(0, d - .35));
-                    }
-                    double a = Math.toRadians(rotationYaw), v = much / over * slow();
-                    lungeX = -Math.sin(a) * v;
-                    lungeZ = Math.cos(a) * v;
-                    if (move.air > 0) legs.vy = 24 * move.air / 2;
-                    else if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * (much + .4), posZ + Math.cos(a) * (much + .4), 0, 1, true)) lungeX = lungeZ = 0;
-                    lunging = true;
-                }
-            } else lunging = false;
             if (before < act.strike && actTime >= act.strike) mind.strikes(move);
             if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
                 for (EntityPlayer p : worldObj.playerEntities) if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
@@ -476,6 +463,24 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             lunging = false;
             mind.finished(was);
         }
+    }
+
+    /** Goes forward as far as its body does in the time that has just gone by: through the air as far as it has to, on foot no further than up to us. */
+    private void lunge(float before) {
+        float now = act.moved(actTime), was = act.moved(before);
+        lunging = Math.abs(now - was) > 1e-4f;
+        if (!lunging) return;
+        Entity at = mind.target;
+        double much = now - was, a = Math.toRadians(rotationYaw), left = at == null || move == null ? 99 : Math.sqrt(Legs.sq(at.posX - posX, at.posZ - posZ)) - width / 2 - .3;
+        if (act.flies()) {
+            if (was == 0) leap = left > 40 ? 1 : Math.max(.45, Math.min(1.4, (left - .25) / Math.max(.5, act.moved(act.end))));
+            much *= leap;
+        } else if (much > 0) {
+            much = Math.min(much, Math.max(0, left - .3));
+            if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
+        }
+        lungeX = -Math.sin(a) * much * 20;
+        lungeZ = Math.cos(a) * much * 20;
     }
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
