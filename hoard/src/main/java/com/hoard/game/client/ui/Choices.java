@@ -1,0 +1,284 @@
+package com.hoard.game.client.ui;
+
+import com.hoard.engine.glass.Option;
+import com.hoard.engine.glass.SettingsBoard;
+import com.hoard.game.Hoard;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.SoundCategory;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.KeyBinding;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+
+/** Everything the player has set for themselves, kept in config/hoard.properties. Minecraft's own are left in Minecraft's own place. */
+public final class Choices {
+    /** Real light, or what Minecraft would draw. */
+    public static boolean rich = true;
+    /** 0 gentle, 1 as it was meant, 2 cruel. */
+    public static int hard = 1;
+    /** Whether a word tells what each key does the first times it is of use. */
+    public static boolean hints = true;
+    /** Whether every number is shown, or only the ones worth knowing. */
+    public static boolean numbers;
+    /** 0 near, 1 far, 2 as far as there is. */
+    public static int sight = 1;
+    /** Everything any part of the game has added to the settings, by the name of its page. */
+    private static final List<Option> LOOK = new ArrayList<Option>(), FEEL = new ArrayList<Option>();
+    private static final Properties KEPT = new Properties();
+    private static File file;
+
+    private Choices() {
+    }
+
+    /** A setting that is simply a number of somebody's, with what it is at first. */
+    public interface Dial {
+        float get();
+
+        void set(float v);
+    }
+
+    static Option kept(final String id, String label, String says, final Dial d, String... names) {
+        String v = KEPT.getProperty(id);
+        if (v != null) try {
+            d.set(Float.parseFloat(v));
+        } catch (NumberFormatException e) {
+            Hoard.LOG.warn("config/hoard.properties: " + id + " is not a number");
+        }
+        return new Option(id, label, says, names) {
+            @Override
+            public float get() {
+                return d.get();
+            }
+
+            @Override
+            public void set(float v) {
+                d.set(v);
+                KEPT.setProperty(id, "" + v);
+            }
+        };
+    }
+
+    /** For whoever owns the picture: a choice of names on the first page. */
+    public static void look(String id, String label, String says, Dial d, String... names) {
+        LOOK.add(kept(id, label, says, d, names));
+    }
+
+    /** For whoever owns how things feel: a slider, 0 to 1, on the second page. */
+    public static void feel(String id, String label, String says, Dial d, String... names) {
+        FEEL.add(kept(id, label, says, d, names));
+    }
+
+    static void load() {
+        file = new File(Minecraft.getMinecraft().mcDataDir, "config/hoard.properties");
+        boolean first = !file.exists();
+        if (!first) try (FileInputStream in = new FileInputStream(file)) {
+            KEPT.load(in);
+        } catch (IOException e) {
+            Hoard.LOG.warn("cannot read " + file, e);
+        }
+        final GameSettings g = Minecraft.getMinecraft().gameSettings;
+        look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {
+            public float get() {
+                return rich ? 0 : 1;
+            }
+
+            public void set(float v) {
+                rich = v < .5f;
+            }
+        }, "Rich", "Classic");
+        look("sight", "How far you see", "Further is finer, and harder work.", new Dial() {
+            public float get() {
+                return sight;
+            }
+
+            public void set(float v) {
+                sight = Math.round(v);
+            }
+        }, "Near", "Far", "Furthest");
+        feel("hard", "How hard it is", "Squire is kinder. Knight is how it was meant. Dragon is unkind.", new Dial() {
+            public float get() {
+                return hard;
+            }
+
+            public void set(float v) {
+                hard = Math.round(v);
+            }
+        }, "Squire", "Knight", "Dragon");
+        feel("hints", "Show me the keys", "Only when one is of use, and only until you know it.", new Dial() {
+            public float get() {
+                return hints ? 1 : 0;
+            }
+
+            public void set(float v) {
+                hints = v > .5f;
+            }
+        }, "No", "Yes");
+        feel("numbers", "Numbers on blows", "The ones worth knowing, or all of them.", new Dial() {
+            public float get() {
+                return numbers ? 1 : 0;
+            }
+
+            public void set(float v) {
+                numbers = v > .5f;
+            }
+        }, "Few", "All");
+        if (first) {
+            // What a stranger to all this would want, set once and never argued with again.
+            g.guiScale = 0;
+            g.fovSetting = 75;
+            g.viewBobbing = true;
+            g.limitFramerate = 120;
+            save();
+            g.saveOptions();
+        }
+    }
+
+    public static void save() {
+        try {
+            file.getParentFile().mkdirs();
+            File t = new File(file.getPath() + ".new");
+            try (FileOutputStream out = new FileOutputStream(t)) {
+                KEPT.store(out, "Hoard");
+            }
+            if (file.exists() && !file.delete() || !t.renameTo(file)) throw new IOException("cannot replace it");
+        } catch (IOException e) {
+            Hoard.LOG.warn("cannot write " + file, e);
+        }
+    }
+
+    private static Option plain(String id, String label, String says, final Dial d, final String unit, String... names) {
+        return new Option(id, label, says, names) {
+            @Override
+            public float get() {
+                return d.get();
+            }
+
+            @Override
+            public void set(float v) {
+                d.set(v);
+            }
+
+            @Override
+            public String shown() {
+                return unit == null ? super.shown() : unit.isEmpty() ? "" + Math.round(30 + 80 * get()) : unit;
+            }
+        };
+    }
+
+    private static Option sound(final SoundCategory c, String label, String says) {
+        final GameSettings g = Minecraft.getMinecraft().gameSettings;
+        return plain("sound." + c.getCategoryName(), label, says, new Dial() {
+            public float get() {
+                return g.getSoundLevel(c);
+            }
+
+            public void set(float v) {
+                g.setSoundLevel(c, v);
+            }
+        }, null);
+    }
+
+    static SettingsBoard board(final Runnable after) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        final GameSettings g = mc.gameSettings;
+        List<Option> look = new ArrayList<Option>(LOOK), feel = new ArrayList<Option>(FEEL), sound = new ArrayList<Option>();
+        look.add(plain("text", "Size of words", "How big everything on the glass is. Fit chooses for you.", new Dial() {
+            public float get() {
+                return Math.min(4, g.guiScale);
+            }
+
+            public void set(float v) {
+                g.guiScale = Math.round(v);
+                Resize.soon();
+            }
+        }, null, "Fit", "1", "2", "3", "4"));
+        look.add(plain("fov", "How wide you see", "In degrees, up and down.", new Dial() {
+            public float get() {
+                return (g.fovSetting - 30) / 80;
+            }
+
+            public void set(float v) {
+                g.fovSetting = Math.round(30 + 80 * v);
+            }
+        }, ""));
+        look.add(plain("full", "The window", "", new Dial() {
+            public float get() {
+                return mc.isFullScreen() ? 1 : 0;
+            }
+
+            public void set(float v) {
+                if (v > .5f != mc.isFullScreen()) mc.toggleFullscreen();
+            }
+        }, null, "Window", "Whole screen"));
+        feel.add(plain("mouse", "Mouse", "How quickly you look round.", new Dial() {
+            public float get() {
+                return g.mouseSensitivity;
+            }
+
+            public void set(float v) {
+                g.mouseSensitivity = v;
+            }
+        }, null));
+        sound.add(sound(SoundCategory.MASTER, "Everything", ""));
+        sound.add(sound(SoundCategory.MUSIC, "Music", ""));
+        sound.add(sound(SoundCategory.PLAYERS, "Blows and spells", ""));
+        sound.add(sound(SoundCategory.MOBS, "Creatures", ""));
+        sound.add(sound(SoundCategory.AMBIENT, "Wind, water, birds", "There are not many birds."));
+        List<SettingsBoard.Group> groups = new ArrayList<SettingsBoard.Group>();
+        groups.add(new SettingsBoard.Group("Look", look));
+        groups.add(new SettingsBoard.Group("Feel", feel));
+        groups.add(new SettingsBoard.Group("Sound", sound));
+        List<SettingsBoard.KeyLine> keys = new ArrayList<SettingsBoard.KeyLine>();
+        for (String[] k : KEYS) if (Controls.find(k[0]) != null) keys.add(line(k[0], k[1]));
+        return new SettingsBoard(groups, keys, new Runnable() {
+            @Override
+            public void run() {
+                save();
+                Controls.save();
+                after.run();
+            }
+        });
+    }
+
+    private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.dodge", "Dodge"},
+            {"key.attack", "Strike"}, {"key.use", "Guard or aim"}, {"key.hoard.spell1", "First spell"}, {"key.hoard.spell2", "Second spell"}, {"key.hoard.spell3", "Third spell"},
+            {"key.hoard.dragon", "Your dragon"}, {"key.hoard.drink", "Drink"}, {"key.hoard.first", "First weapon"}, {"key.hoard.second", "Second weapon"}, {"key.hoard.inspect", "Look at weapon"},
+            {"key.hoard.talk", "Talk, take, open"}, {"key.hoard.pack", "Pack"}, {"key.hoard.map", "Map"}, {"key.screenshot", "Take a picture"}, {"key.togglePerspective", "See yourself"}};
+
+    private static SettingsBoard.KeyLine line(final String id, final String label) {
+        final KeyBinding k = Controls.find(id);
+        return new SettingsBoard.KeyLine() {
+            @Override
+            public String label() {
+                return label;
+            }
+
+            @Override
+            public String key() {
+                return Controls.name(k.getKeyCode());
+            }
+
+            @Override
+            public void set(int code) {
+                k.setKeyCode(code);
+                KeyBinding.resetKeyBindingArrayAndHash();
+            }
+
+            @Override
+            public String clash() {
+                if (k.getKeyCode() != 0) for (String[] o : KEYS) {
+                    KeyBinding b = Controls.find(o[0]);
+                    if (b != null && b != k && b.getKeyCode() == k.getKeyCode()) return o[1];
+                }
+                return null;
+            }
+        };
+    }
+}

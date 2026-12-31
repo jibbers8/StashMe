@@ -54,15 +54,15 @@ public final class Sheets {
                     continue;
                 }
                 double corner = Math.hypot(Math.max(0, 26 - Math.min(x, w - 1 - x)), Math.max(0, 22 - Math.min(y, h - 1 - y)));
-                float dirt = Math.max(0, 5 - near) * .16f + (float) corner * .012f + (cloud(x / 23f, y / 17f, seed + 9) - .5f) * .9f;
+                float dirt = Math.max(0, 5 - near) * .16f + (float) corner * .012f + (cloud(x / 31f, y / 23f, seed + 9) - .5f) * .52f;
                 // Two colours meet in a scatter of pixels, never in a blur.
-                float grit = (at(x / 2, y, seed + 5) - .5f) * .34f;
+                float grit = (at(x / 2, y, seed + 5) - .5f) * .3f;
                 int c = Inks.VELLUM;
                 if (dirt + grit > .62f) c = Inks.VELLUM_STAIN;
                 else if (dirt + grit > .3f) c = Inks.VELLUM_SHADE;
-                else if (dirt + grit < -.27f) c = Inks.VELLUM_LIGHT;
+                else if (dirt + grit < -.24f) c = Inks.VELLUM_LIGHT;
                 if (c == Inks.VELLUM && at(x / 3, y, seed + 6) > .985f) c = Inks.VELLUM_SHADE;
-                if (!in[x + (y - 2) * w]) c = Inks.VELLUM_LIGHT;
+                if (y < 2 || !in[x + (y - 2) * w]) c = Inks.VELLUM_LIGHT;
                 p.set(x, y, c);
             }
         KEPT.put(key, p);
