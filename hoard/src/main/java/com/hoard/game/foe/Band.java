@@ -143,7 +143,7 @@ final class Band {
 
     /** Whether a blow that takes this many ticks to come down leaves us time to answer the one before it. If it does, it is reckoned in. */
     boolean room(int ticks) {
-        int now = clock + ticks, apart = drummed() ? 8 : 11 - nerve;
+        int now = clock + ticks, apart = drummed() ? 7 : 10 - nerve;
         if (now < falls + apart && now > falls - apart) return false;
         falls = Math.max(falls, now);
         return true;
@@ -152,23 +152,33 @@ final class Band {
     private int clock;
     /** For how many ticks the one they are fighting has not moved from the spot. */
     private int still;
-    /** Which way the one they fight is facing, as they have taken it in: they are not all that quick. In degrees, as {@link #post} has them. */
-    private double front;
+    /** Which way each one they fight is facing, as they have taken it in: they are not all that quick. In degrees, as {@link #post} has them. */
+    private final java.util.Map<Entity, Double> fronts = new java.util.HashMap<Entity, Double>();
+
+    private double front(Entity t) {
+        Double d = fronts.get(t);
+        return d == null ? 0 : d;
+    }
+
     private static final double[][] ROUND = {{0}, {15, 160}, {0, 122, -122}, {-28, 38, 140, -140}, {0, 62, -62, 145, -145}};
 
     /** Shares out the places round the one they are fighting. There is always somebody he cannot see. */
     private void places() {
         clock++;
-        Entity t = null;
+        List<Entity> us = new ArrayList<Entity>();
+        for (EntityFoe f : all) if (f.aware && !shoots(f) && f.mind.target != null && !us.contains(f.mind.target)) us.add(f.mind.target);
+        fronts.keySet().retainAll(us);
+        for (Entity t : us) places(t);
+    }
+
+    private void places(Entity t) {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
-        for (EntityFoe f : all) if (f.aware && !shoots(f) && f.mind.target != null) {
-            t = f.mind.target;
-            if (f.kind.way != com.hoard.rpg.Foe.Way.DRUM) l.add(f);
-        }
-        if (t == null) return;
+        for (EntityFoe f : all) if (f.aware && !shoots(f) && f.mind.target == t && f.kind.way != com.hoard.rpg.Foe.Way.DRUM) l.add(f);
+        double front = front(t);
         double turn = net.minecraft.util.MathHelper.wrapAngleTo180_double(t.rotationYaw + 90 - front);
         front += Math.max(-1.8, Math.min(1.8, turn));
         if (Math.abs(turn) > 150 && l.size() < 2) front += turn;
+        fronts.put(t, front);
         if (clock % 8 != 0) return;
         int n = l.size();
         for (int i = 0; i < n; i++) {
@@ -236,7 +246,7 @@ final class Band {
 
     /** Which place round the one they are fighting is this one's, in degrees. */
     double post(EntityFoe me) {
-        return front + me.mind.post;
+        return front(me.mind.target) + me.mind.post;
     }
 
     /** One of them has seen us. The rest hear of it one after another, not all in the same instant. */

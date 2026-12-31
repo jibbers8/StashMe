@@ -20,7 +20,7 @@ public final class NameBoard extends Board {
 
     @Override
     protected void draw() {
-        float in = 1 - (float) Math.pow(1 - Math.min(1, time * 3), 3);
+        float in = in();
         int pw = 252, ph = 98, x = (w - pw) / 2, y = h - ph - 12;
         c.push(0, 12 * (1 - in), in);
         c.pic(Sheets.vellum(pw, ph, 23), x, y);

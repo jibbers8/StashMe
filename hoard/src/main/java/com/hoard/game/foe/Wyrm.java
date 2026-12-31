@@ -342,7 +342,12 @@ abstract class Wyrm extends Mind {
                 return;
             }
         } else alone = 0;
-        if (p != null) target = me.lure != null && me.lureLeft > 0 ? me.lure : p;
+        if (p != null) {
+            if (me.lure != null && me.lureLeft > 0) target = me.lure;
+            else if (me.worldObj.playerEntities.size() < 2 || !(target instanceof EntityPlayer) || !fair(target)) target = p;
+            // It turns to somebody else between two blows and not in the middle of one, and not at every step anybody takes.
+            else if (me.ticksExisted % 40 == 0 && !me.acting()) target = pick() == null ? p : pick();
+        }
         if (me.isBroken() || target == null) {
             wants = 0;
             go();
