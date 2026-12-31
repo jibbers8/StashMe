@@ -61,11 +61,19 @@ abstract class Bird extends Body {
             turn(p, neck, -62 * d, 0, 0);
             turn(p, head, 20 * d, 0, 0);
         }
-        if (m.mood == Motion.SLEEP) {
-            move(p, hip, 0, -model.get("hip").y * .4 * m.moodIn, 0);
-            turn(p, neck, 10 * m.moodIn, 150 * m.moodIn, 0);
-        }
+        if (m.mood == Motion.SLEEP && alive > 0) roost(p, s, Ease.soft(m.moodIn));
         turn(p, tail, wave(t * .7 + m.seed) * 3 * alive + air * 6, 0, 0);
+    }
+
+    /** Asleep: down on its feet, its bill in its back. */
+    protected void roost(Pose p, State s, float k) {
+        move(p, hip, 0, -model.get("hip").y * .4 * k, 0);
+        turn(p, neck, 10 * k, 150 * k, 0);
+    }
+
+    /** 0 to 1: how hard its wings are working. Falling, it holds them out; climbing, it works. */
+    protected float works(Motion m) {
+        return Ease.clamp(1 + m.up * .4f);
     }
 
     @Override
@@ -73,8 +81,7 @@ abstract class Bird extends Body {
         float air = m.grounded || m.swimming ? 0 : 1 - s.dead, open = Math.max(air, s.dial(wings)), t = m.time * beat + m.seed * .1f;
         if (m.broken > 0) open = Math.max(open, m.broken * .7f);
         if (open <= 0) return;
-        // Falling, it holds them out; climbing, it works.
-        float work = Math.max(s.dial(flap), air * Ease.clamp(1 + m.up * .4f)), up = wave(t) * sweep * work + 8, bend = wave(t - .2) * sweep * .8f * work;
+        float work = Math.max(s.dial(flap), air * works(m)), up = wave(t) * sweep * work + 8, bend = wave(t - .2) * sweep * .8f * work;
         for (int i = -1; i <= 1; i += 2) {
             int w = i > 0 ? wingR : wingL, tip = i > 0 ? tipR : tipL;
             // Out sideways, laid flat, then up and down.
