@@ -566,7 +566,9 @@ final class Flights {
             if (!o.back && o.age > o.most) turnBack(o);
             if (o.back) {
                 double dx = s.x - o.x, dy = s.y - .3 - o.y, dz = s.z - o.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                if (l < Math.max(1, 34 * dt * 1.5) || o.age > 4) {
+                // Off somebody at arm's length it still goes up and comes down: catching it is a matter of time, not of clicking.
+                double v = Math.min(34, l / Math.max(dt, .46 - o.age));
+                if (l < Math.max(1, 34 * dt * 1.5) && o.age > .44f || o.age > 4) {
                     Noises.near("guard", .5f, 1.3f);
                     Feel.kick(-.6f, -.5f, 1);
                     Fight f = Fight.I;
@@ -574,15 +576,16 @@ final class Flights {
                     // Asked for just as it arrives, it hardly touches the hand.
                     if (Feel.now() - f.pressedAt < .24f && !o.move.heavy) {
                         f.catches = Math.min(5, f.catches + 1);
-                        f.play(Moves.of("fetch.1"), 1 + .28f * f.catches);
+                        f.play(Moves.of("fetch.1"), 1 + .18f * f.catches);
                         Noises.arm("fetch", "back", 0, 1, 1 + .12f * f.catches);
                         Fx.mote("star").at(o.x, o.y, o.z).size(1.1, -5).colour(0xFFE8A0).glow(2.6, 1).life(.14).fade(0);
                     } else Noises.arm("fetch", "back", 0, .7f, 1);
                     return false;
                 }
-                o.vx = dx / l * 34;
-                o.vy = dy / l * 34;
-                o.vz = dz / l * 34;
+                l = Math.max(.01, l);
+                o.vx = dx / l * v;
+                o.vy = dy / l * v + Math.max(0, .40 - o.age) * 22;
+                o.vz = dz / l * v;
             }
         } else if (o.kind.equals("bee")) {
             if (!o.back && o.age > o.most) turnBack(o);
