@@ -72,6 +72,41 @@ vec3 pale() { return mix(vec3(dot(uSkyColour, vec3(.3, .5, .2))), uSkyColour, .5
 
 float ahead(float z) { return uClip.x * uClip.y / (uClip.y - z * (uClip.y - uClip.x)); }
 
+// Where there is no mirror: what stands over the water is mostly in the picture already, so the ray is followed through that. Alpha is how much was found.
+uniform mat4 uSee;
+vec4 seen(vec3 from, vec3 way) {
+    vec4 a = uSee * vec4(from, 1.0), b = uSee * vec4(way, 0.0), p;
+    float t = .12, was = 0.0, hit = 0.0;
+    vec2 at = vec2(0.0);
+    for (int i = 0; i < 20; i++) {
+        p = a + b * t;
+        if (p.w < .05 || max(abs(p.x), abs(p.y)) > p.w) break;
+        at = p.xy / p.w * .5 + .5;
+        float over = p.w - ahead(texture2D(uDeep, at).r);
+        if (over > .03 && over < (t - was) * 1.3 + .4) { hit = 1.0; break; }
+        was = t;
+        t = t * 1.44 + .05;
+    }
+    if (hit > 0.0) {
+        float lo = was, hi = t;
+        for (int i = 0; i < 5; i++) {
+            float m = (lo + hi) * .5;
+            p = a + b * m;
+            at = p.xy / p.w * .5 + .5;
+            if (p.w > ahead(texture2D(uDeep, at).r) + .02) hi = m; else lo = m;
+        }
+    } else {
+        // Nothing in the way: the sky, with its clouds, if that part of it is in the picture.
+        if (b.w <= .01) return vec4(0.0);
+        at = b.xy / b.w * .5 + .5;
+        if (min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0 || texture2D(uDeep, at).r < .9999) return vec4(0.0);
+    }
+    vec3 c = texture2D(uBehind, at).rgb;
+    c /= max(1.0 - max(c.r, max(c.g, c.b)), .004);
+    vec2 e = min(at, 1.0 - at);
+    return vec4(min(c, vec3(6.0)), smoothstep(0.0, .07, min(e.x, e.y * 1.4)));
+}
+
 #ifdef MIRROR
 uniform float uUnder;
 void main() {
@@ -155,7 +190,7 @@ void main() {
     behind = behind / max(1.0 - max(behind.r, max(behind.g, behind.b)), .004);
     float sun = shade(vec3(p.x - uEye.x, vAt.y, p.y - uEye.z) + vec3(0, .06, 0), land.b);
     float marsh = max(0.0, land.a * 2.0 - 1.0);
-    vec3 murk = mix(vec3(.62, .3, .24), vec3(1.1, .85, .95), marsh), body = mix(vec3(.012, .04, .042), vec3(.02, .022, .012), marsh) * (uSkyColour * 2.2 + uSunColour * sun * .16);
+    vec3 murk = mix(vec3(.62, .3, .24), vec3(3.4, 2.7, 3.1), marsh), body = mix(vec3(.012, .04, .042), vec3(.02, .022, .012), marsh) * (uSkyColour * 2.2 + uSunColour * sun * .16);
     vec3 below = mix(body, behind, exp(-thick * murk));
 
     // What is in it: the land the other way up where there is a picture of it, the sky everywhere else.
@@ -168,6 +203,11 @@ void main() {
     // Under a roof there is no sky to be seen in it, where there is no picture of the roof either.
     vec3 in1 = other(heaven(up), up) * (.12 + .88 * uOutside);
     float open1 = 1.0;
+    if (uMirrored.y <= 0.0 && uOther <= 0.0) {
+        vec4 m = seen(vAt + vec3(0.0, .02, 0.0), up);
+        in1 = mix(in1, m.rgb, m.a);
+        open1 = 1.0 - m.a;
+    }
     float same = uMirrored.y * (1.0 - smoothstep(.2, .7, abs(vAt.y - uMirrored.x)));
     if (same > 0.0) {
         vec2 at = on + vec2(s.x * uBackRight.x + s.y * uBackRight.y, -(s.x * dir.x + s.y * dir.z) * 1.6) * .42 * clamp(8.0 / here + .25, 0.0, 1.0);
