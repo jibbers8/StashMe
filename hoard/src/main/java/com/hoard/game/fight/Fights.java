@@ -38,8 +38,13 @@ public final class Fights {
             Fighter f = Fighter.of(p);
             EntityFoe e = foe(p, t);
             if (e == null || f.isDying()) return;
-            if (t.getBoolean("end")) Combat.reckon(f, e, Combat.vec(t, "a"), Combat.vec(t, "w"));
-            else {
+            if (t.getBoolean("end")) {
+                // Once for each time it was begun, and not by a friend who came second.
+                if (f.finishing == e) Combat.reckon(f, e, Combat.vec(t, "a"), Combat.vec(t, "w"));
+                f.finishing = null;
+            } else if (Fighter.free(e, f)) {
+                f.finishing = e;
+                f.finishingUntil = f.now + 120;
                 f.safeUntil = f.now + Math.round(t.getFloat("for") * 20) + 6;
                 e.hold(t.getFloat("for") + .15f);
             }

@@ -1,6 +1,7 @@
 package com.hoard.game.fight;
 
 import com.hoard.game.Deeds;
+import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.hero.Hero;
 import com.hoard.game.hero.Kit;
 import com.hoard.game.net.Wire;
@@ -48,6 +49,9 @@ public final class Fighter {
     boolean rabbitGone;
     int foraged;
     final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
+    /** Whom we have begun to finish, and until when that holds. */
+    EntityFoe finishing;
+    int finishingUntil;
     /** Ticks since we fell, or -1. */
     int dying = -1;
     private float sentFocus = -1, sentStamina = -1;
@@ -77,6 +81,12 @@ public final class Fighter {
 
     static void forget() {
         ALL.clear();
+    }
+
+    /** Whether no friend is finishing that one already. */
+    static boolean free(EntityFoe e, Fighter but) {
+        for (Fighter f : ALL.values()) if (f != but && f.finishing == e && f.now < f.finishingUntil && !f.isDying()) return false;
+        return true;
     }
 
     static void forget(net.minecraft.entity.player.EntityPlayer p) {
