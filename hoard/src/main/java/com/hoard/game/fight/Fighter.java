@@ -80,7 +80,8 @@ public final class Fighter {
 
     void tick() {
         now++;
-        p.getFoodStats().setFoodLevel(18);
+        p.getFoodStats().setFoodLevel(6);
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301);
         p.stepHeight = 1.05f;
         p.extinguish();
         p.setAir(300);

@@ -5,7 +5,6 @@ import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.WorldSettings;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 public final class Client extends Common {
@@ -50,8 +49,8 @@ public final class Client extends Common {
 
     @Override
     public void during() {
-        MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(new Hands());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
+        Fight.register();
         com.hoard.game.client.ui.Glass.register();
         Cast.register();
     }
