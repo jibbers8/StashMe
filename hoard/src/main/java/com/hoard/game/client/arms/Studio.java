@@ -31,7 +31,7 @@ public final class Studio {
         Stage s = new Stage();
         s.width = w;
         s.height = h;
-        s.far = 64;
+        s.quality.far = 64;
         s.x = Double.parseDouble(System.getProperty("x", "700"));
         s.y = Double.parseDouble(System.getProperty("y", "110"));
         s.z = Double.parseDouble(System.getProperty("z", "470"));

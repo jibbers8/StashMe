@@ -294,18 +294,26 @@ final class Mesher {
             face(pens[1], v, x, y, z, WHOLE, 0, f, true);
         }
         if (!out || v.sway == 0) return;
-        // Two cards through the middle, bigger than the cell, at odd angles: what makes a crown bushy instead of a stack of boxes.
-        int h = Noise.hash(ox + x, y, oz + z), kind = v.ordinal(), layer = tiles.layer(kind, 2, false, ox + x, y, oz + z), spring = tiles.layer(kind, 2, true, ox + x, y, oz + z);
-        lit(light(x, y, z));
-        float cx = x + .5f + ((h & 15) - 7.5f) / 60, cy = y + .5f + ((h >> 4 & 15) - 7.5f) / 60, cz = z + .5f + ((h >> 8 & 15) - 7.5f) / 60;
-        for (int i = 0; i < 2; i++) {
-            double t = (i * 90 + 45 + ((h >> 12 & 15) - 7.5) * 3) * Math.PI / 180, lean = ((h >> 16 + i * 4 & 15) - 7.5) * .055;
-            float ax = (float) Math.cos(t) * .8f, az = (float) Math.sin(t) * .8f, ux = (float) (-Math.sin(t) * Math.sin(lean)) * .8f, uy = (float) Math.cos(lean) * .8f, uz = (float) (Math.cos(t) * Math.sin(lean)) * .8f;
-            pens[2].room();
-            for (int c = 0; c < 4; c++) {
-                int s = c < 2 ? -1 : 1, u = c == 0 || c == 3 ? 1 : -1;
-                pens[2].corner(cx + ax * s + ux * u, cy + uy * u, cz + az * s + uz * u, 6, BUSH, s < 0 ? 0 : 16, u > 0 ? 0 : 16, layer, spring, lit, 1, v.sway);
+        // A second, ragged skin just outside each face, one pixel bigger all round: the block stays a block, and its edge comes loose.
+        for (int f = 0; f < 6; f++) if (cell(x + WAY[f][0], y + WAY[f][1], z + WAY[f][2]) == 0) skin(v, x, y, z, f);
+    }
+
+    private void skin(Vox v, int x, int y, int z, int f) {
+        int kind = v.ordinal(), layer = tiles.layer(kind, f, false, ox + x, y, oz + z), spring = tiles.layer(kind, f, true, ox + x, y, oz + z);
+        pens[2].room();
+        for (int c = 0; c < 4; c++) {
+            boolean left = c < 2, up = c == 0 || c == 3;
+            int dx, dy, dz;
+            switch (f) {
+                case 0: dx = left ? 0 : 1; dy = 1; dz = up ? 0 : 1; break;
+                case 1: dx = left ? 0 : 1; dy = 0; dz = up ? 1 : 0; break;
+                case 2: dx = left ? 1 : 0; dy = up ? 1 : 0; dz = 0; break;
+                case 3: dx = left ? 0 : 1; dy = up ? 1 : 0; dz = 1; break;
+                case 4: dx = 0; dy = up ? 1 : 0; dz = left ? 0 : 1; break;
+                default: dx = 1; dy = up ? 1 : 0; dz = left ? 1 : 0;
             }
+            float open = corner(x, y, z, dx * 8, dy * 8, dz * 8, f, true);
+            pens[2].corner(x + dx * 1.125f - .0625f, y + dy * 1.125f - .0625f, z + dz * 1.125f - .0625f, f, BUSH, left ? -1 : 17, up ? -1 : 17, layer, spring, lit, open, v.sway);
         }
     }
 
