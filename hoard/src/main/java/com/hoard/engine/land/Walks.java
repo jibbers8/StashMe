@@ -79,7 +79,7 @@ final class Walks {
             {16, 652, 556, 672, 560, 690, 566}, {6, 640, 556, 664, 575, 698, 578}, {13, 764, 556}, {5, 764, 546, 786, 526}, {9, 790, 521}, {8, 850, 588, 846, 586},
             {20, 804, 574}, {13, 742, 640}, {10, 772, 616}, {26, 640, 398}, {12, 502, 634}, {15, 762, 806}, {9, 95, 464}, {24, 806, 893, 806, 917},
             {8, 542, 798, 560, 838}, {7, 484, 796, 536, 798}, {7, 402, 762, 420, 772, 456, 792},
-            {13, 510, 262, 519, 236, 517, 206}, {19, 540, 222}, {15, 620, 430}, {8, 594, 398, 594, 366},
+            {13, 510, 262, 519, 236, 517, 206}, {5, 517, 206, 518, 194, 540, 182, 565, 172}, {19, 540, 222}, {15, 620, 430}, {8, 594, 398, 594, 366},
             {8, 592, 598, 576, 620, 572, 640},
     };
 
@@ -182,7 +182,10 @@ final class Walks {
             for (int x = 782; x <= 836; x++) {
                 int i = Terrain.at(x, z);
                 double out = Math.max(Math.max(Math.max(792 - x, x - 822), Math.max(882 - z, z - 928)), 0);
-                if (t.road[i] == 0 && t.wet[i] == 0) t.high[i] = Terrain.mix(t.high[i], (float) (foot + 1 + (x - 792) * .5), Terrain.smooth(10, 0, out));
+                if (t.road[i] == 0 && t.wet[i] == 0) {
+                    t.high[i] = Terrain.mix(t.high[i], (float) (foot + 1 + (x - 792) * .5), Terrain.smooth(10, 0, out));
+                    t.earth.set(i);
+                }
             }
         double[] way = new double[LANTERNS.length];
         for (int i = 0; i < way.length; i++) way[i] = LANTERNS[i];
@@ -248,6 +251,12 @@ final class Walks {
             int up = (int) h[0] + (long1 > .72 ? 1 : 0) - (d > 1 ? 1 : 0), y = t.top(x, z) + 1;
             for (int k = 0; k < up; k++) if (c.v.cell(x, y + k, z) == 0) c.v.set(x, y + k, z, own < .06 ? Vox.OAK_GOLD : Vox.BUSH);
         });
+    }
+
+    /** The hillside the giant lies on is green on every side, so that he can be read from below. */
+    static boolean lawn(int x, int z) {
+        double out = Math.max(Math.max(790 - x, x - 824), Math.max(880 - z, z - 930)) + (Noise.value(x / 4.0, z / 4.0, 125) - .5) * 6;
+        return out < 0;
     }
 
     /** A lamp on a post at the bend before the giant, to climb towards. */
