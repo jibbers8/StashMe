@@ -28,6 +28,8 @@ public final class Terrain {
     public final byte[] off = new byte[N * N];
     /** Blocks to the nearest water, up to 60. */
     public final byte[] shore = new byte[N * N];
+    /** Not nothing where a fall keeps the stone wet and dark. */
+    final byte[] spray = new byte[N * N];
     /** Steepness: blocks up for one along, over four blocks. */
     public final float[] steep = new float[N * N];
     /** Where water would gather if it rained: big in hollows and stream beds, small on ridges. */
