@@ -1,0 +1,174 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.glass.Big;
+import com.hoard.engine.glass.Inks;
+import com.hoard.engine.glass.Letters;
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.Music;
+import com.hoard.game.client.Noises;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.game.client.ui.Window;
+
+import java.util.List;
+
+/** What a dragon took goes home, and we watch it go: a few looks at the country while it happens to all of it at once. */
+class Freed implements Hold.Scene {
+    /** One look: from a mark, so far above it and to the side, turning and moving slowly, for so many seconds. */
+    static final class Shot {
+        final double x, y, z, toX, toY, toZ;
+        final float yaw, pitch, turn, tilt, fov, long_;
+
+        Shot(double x, double y, double z, double toX, double toY, double toZ, double yaw, double pitch, double turn, double tilt, double fov, double seconds) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.toX = toX;
+            this.toY = toY;
+            this.toZ = toZ;
+            this.yaw = (float) yaw;
+            this.pitch = (float) pitch;
+            this.turn = (float) turn;
+            this.tilt = (float) tilt;
+            this.fov = (float) fov;
+            long_ = (float) seconds;
+        }
+    }
+
+    protected final String who;
+    protected final List<Shot> shots = new java.util.ArrayList<Shot>();
+    protected float t;
+    private float all;
+    private String word = "", under = "";
+    private int beacons;
+
+    Freed(String who) {
+        this.who = who;
+        Sky.coming = who;
+        Sky.come = 0;
+        Music.only(who.equals("vesper") ? "dawn" : "freed");
+        if (who.equals("hawthorn")) {
+            word = "Spring";
+            under = "It had been under a dragon";
+            Places.Place l = Hoard.places().one("lair hawthorn");
+            add(l.x + 26, l.y + 24, l.z + 20, 0, 9, 0, 135, 28, 14, -10, 62, 5.5);
+            add(l.x - 60, l.y + 72, l.z - 10, -70, 14, -8, 95, 26, 4, -6, 66, 6);
+            add("sight vale", -2, 5, 0, -5, 3, 0, 94, 5, 4, 0, 60, 5.5);
+        } else if (who.equals("dirge")) {
+            word = "The Dead";
+            under = "One at a time, please. There is room";
+            add("sight sallows", 0, 5, 0, 0, 3, 8, 172, -2, 8, -12, 66, 6);
+            Places.Place l = Hoard.places().one("lair dirge");
+            add(l.x + 70, l.y + 34, l.z + 30, -6, 12, 0, 110, 0, -8, -20, 68, 6);
+            add("sight vale", 0, 6, 0, 0, 2, 0, 120, -10, 14, -18, 70, 6);
+        } else if (who.equals("kiln")) {
+            word = "Fire";
+            under = "Somebody put the kettle on";
+            // Up on the mountain, and then down from one to the next, to the castle.
+            for (String[] s : new String[][]{{"beacon 3", "3"}, {"beacon 4", "3"}, {"beacon 2", "3"}, {"beacon 6", "2.6"}, {"beacon 5", "2.6"}, {"beacon 1", "5"}}) {
+                Places.Place b = Hoard.places().one(s[0]);
+                Places.Place c = Hoard.places().one("hearth 3");
+                if (b == null) continue;
+                // From behind it, looking over it towards the castle; the castle's own from the east, against the sun.
+                double dx = c.x - b.x, dz = c.z - b.z, d = Math.sqrt(dx * dx + dz * dz);
+                if (s[0].equals("beacon 1")) {
+                    dx = -1;
+                    dz = .25;
+                    d = 1;
+                }
+                double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+                add(b.x - dx / d * 13 + dz / d * 4, b.y + 5, b.z - dz / d * 13 - dx / d * 4, 0, 1.2, 0, yaw + 12, 9, -5, 1, 60, Double.parseDouble(s[1]));
+            }
+        }
+        for (Shot s : shots) all += s.long_;
+    }
+
+    protected void add(double x, double y, double z, double dx, double dy, double dz, double yaw, double pitch, double turn, double tilt, double fov, double seconds) {
+        shots.add(new Shot(x, y, z, x + dx, y + dy, z + dz, yaw, pitch, turn, tilt, fov, seconds));
+    }
+
+    protected void add(String mark, double x, double y, double z, double dx, double dy, double dz, double yaw, double pitch, double turn, double tilt, double fov, double seconds) {
+        Places.Place p = Hoard.places().one(mark);
+        if (p != null) add(p.x + x, p.y + 1.6 + y, p.z + z, dx, dy, dz, yaw, pitch, turn, tilt, fov, seconds);
+    }
+
+    /** How far the country has got with it, so many seconds in. */
+    protected float come(float t) {
+        if (who.equals("hawthorn")) return Math.min(1, t / 15);
+        if (who.equals("dirge")) return Math.min(1, t / 26);
+        // Each beacon as we come to it.
+        return Camera.smooth(t / 6);
+    }
+
+    @Override
+    public void look(Stage s, float step) {
+        t += step;
+        Sky.come = Math.max(Sky.come, come(t));
+        float at = t;
+        for (int i = 0; i < shots.size(); i++) {
+            Shot o = shots.get(i);
+            if (at > o.long_ && i < shots.size() - 1) {
+                at -= o.long_;
+                continue;
+            }
+            float k = Math.min(1.2f, at / o.long_), e = k;
+            s.x = o.x + (o.toX - o.x) * e;
+            s.y = o.y + (o.toY - o.y) * e;
+            s.z = o.z + (o.toZ - o.z) * e;
+            s.yaw = o.yaw + o.turn * e;
+            s.pitch = o.pitch + o.tilt * e;
+            s.fov = o.fov;
+            // A blink between one look and the next.
+            s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
+            if (who.equals("kiln") && beacons <= i && at > .8f) {
+                beacons = i + 1;
+                Noises.near("beacon", 1, .9f + i * .04f);
+            }
+            break;
+        }
+        s.hands.clear();
+        s.roll = s.hurt = s.grey = 0;
+        s.bars = 1;
+        if (t > all - .7f) s.dark = Math.max(s.dark, Math.min(1, (t - all + .7f) / .6f));
+    }
+
+    @Override
+    public void draw(Window w, float step) {
+        float a = Math.max(0, Math.min(1, Math.min((t - 1.6f) * .8f, (all - 1.2f - t) * 1.2f)));
+        if (a <= 0 || word.isEmpty()) return;
+        int len = Letters.QUILL.width(word) * 2, y = w.high - w.high / 5 - 34;
+        w.push(0, 0, a);
+        Big.rimmed(w, word, (w.wide - len) / 2f, y, Inks.PALE);
+        Letters.PLAIN.rimmed(w, under, (w.wide - Letters.PLAIN.width(under)) / 2, y + 32, Inks.alpha(Inks.DIM, Math.max(0, Math.min(1, t - 2.8f))));
+        w.pop();
+    }
+
+    @Override
+    public void tick() {
+        if (over()) end();
+    }
+
+    protected void end() {
+        Music.only(null);
+        if (Sky.coming.equals(who) && !who.equals("dirge")) Sky.coming = "";
+        else after = true;
+    }
+
+    /** The lanterns are still on their way up when we have our own eyes back. */
+    private static boolean after;
+
+    static void late(float step) {
+        if (!after) return;
+        Sky.come = Math.min(1, Sky.come + step / 26);
+        if (Sky.come >= 1) {
+            Sky.coming = "";
+            after = false;
+        }
+    }
+
+    @Override
+    public boolean over() {
+        return t > all;
+    }
+}

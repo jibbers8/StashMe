@@ -98,18 +98,18 @@ public class StoryTest {
     private void play(int choice, boolean late) {
         tale.begin("road");
         for (int round = 0; round < 60; round++) {
-            String before = tale.write() + bag;
             for (People.Person p : People.all())
                 for (int i = 0; i < 6 && p.where(tale) != null; i++) {
                     People.Say s = p.news(tale);
                     if (s == null) break;
-                    say(s, choice);
+                    say(s, (choice + round / 4) % 2);
                 }
             for (Things.Thing t : Things.all(places)) if (t.when.holds(tale) && t.open.holds(tale)) {
                 tale.run(t.effects);
                 if (t.id.startsWith("hearth")) tale.heard("opened", t.spot.mark);
                 if (t.id.startsWith("hearth")) tale.heard("reached", t.spot.mark);
             }
+            if (late && tale.step("tuesday") == 2) tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
             for (int i = 0; i < 3; i++) tale.heard("killed", "goblin cutter/road");
             if (round > 3 || !late) for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp rustwood " + i);
             for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp sallows " + i);
@@ -117,7 +117,6 @@ public class StoryTest {
             for (String[] d : new String[][]{{"spring", "4", "hawthorn"}, {"dead", "5", "dirge"}, {"fire", "5", "kiln"}, {"sun", "3", "vesper"}})
                 if (tale.step(d[0]) == Integer.parseInt(d[1]) && (round % 7 == 6 || !late)) tale.heard("freed", d[2]);
             if (tale.step("sun") < 0) tale.raise("dawn");
-            if ((tale.write() + bag).equals(before) && round > 20) break;
         }
         for (Quests.Quest q : Quests.all()) assertEquals(q.id + " is stuck at " + tale.step(q.id), -1, tale.step(q.id));
     }
@@ -134,7 +133,13 @@ public class StoryTest {
     @Test
     public void everythingThereIsCanBeHad() {
         play(0, true);
-        List<String> shops = java.util.Arrays.asList("weapon.heron", "weapon.briar", "weapon.candlewright", "weapon.snuffer", "charm.bootnail", "charm.thimble", "charm.tallow", "charm.mothwing", "charm.fork");
+        java.util.Set<String> shops = new java.util.HashSet<String>();
+        for (Shops.Ware w : Shops.all()) {
+            if (!w.id.equals("rest")) tale.hands.give(w.id, 1);
+            shops.add(w.id);
+            assertEquals(w.says, 1, Letters.PLAIN.wrap(w.says, 330).size());
+            letters(w.says);
+        }
         for (Weapon w : Weapons.all()) assertTrue(w.id, bag.containsKey("got weapon." + w.id) || shops.contains("weapon." + w.id));
         for (Charm c : Charm.values()) assertTrue(c.id, bag.containsKey("got charm." + c.id) || shops.contains("charm." + c.id));
         for (Spell s : Spell.values()) assertTrue(s.id, bag.containsKey("got spell." + s.id));

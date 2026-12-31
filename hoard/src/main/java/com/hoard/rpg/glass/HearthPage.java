@@ -1,0 +1,182 @@
+package com.hoard.rpg.glass;
+
+import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.Inks;
+import com.hoard.engine.glass.Letters;
+import com.hoard.engine.glass.Marks;
+import com.hoard.engine.glass.Sheets;
+import com.hoard.engine.land.Places;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Sitting by a fire. We are mended already; what else would one like to do here? */
+public final class HearthPage extends Board {
+    /** What each of them is called on the map, from one. */
+    public static final String[] NAMES = {"", "The wood road", "Underwick square", "The castle hall", "The deep wood", "Old Sorrow", "The Sallows", "The barrows", "The Giants' Stair", "Kilnhall doors", "The last beach"};
+
+    public interface Acts {
+        void pack(int page);
+
+        void burn();
+    }
+
+    private final Bag bag;
+    private final ChartView chart;
+    private final Acts acts;
+    private final int here;
+    private boolean going;
+    private float went = -1, since;
+    private int to;
+    private int cx0, cy0, cw, ch;
+
+    public HearthPage(Bag bag, Chart chart, Places places, int here, Acts acts) {
+        this.bag = bag;
+        this.chart = chart == null ? null : new ChartView(chart, places);
+        this.here = here;
+        this.acts = acts;
+    }
+
+    private int lit() {
+        int n = 0;
+        for (int i = 1; i < NAMES.length; i++) if (i != here && bag.tale.flag("hearth." + i)) n++;
+        return n;
+    }
+
+    @Override
+    protected void draw() {
+        since += step;
+        float in = 1 - (float) Math.pow(1 - Math.min(1, since * 6), 3);
+        if (going) map(in);
+        else menu(in);
+        if (went >= 0) {
+            went += step * 2.6f;
+            c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, went));
+            if (went > 1.1f && to > 0) {
+                bag.asks.go(to);
+                to = 0;
+                host.close();
+            }
+        }
+    }
+
+    private void menu(float in) {
+        final List<String> l = new ArrayList<String>();
+        l.add("Go on");
+        if (lit() > 0 && chart != null) l.add("To another hearth");
+        if (bag.points > 0) l.add("Learn something");
+        l.add("See to your things");
+        if (bag.tale.step("tuesday") == 2 && bag.tale.items("ledger") > 0) l.add("Drop the ledger in");
+        int pw = 176, ph = 52 + l.size() * 20, x = (w - pw) / 2, y = Math.max(8, h * 11 / 20 - ph / 2);
+        c.push(0, 8 * (1 - in), in);
+        c.pic(Sheets.vellum(pw, ph, 60 + l.size()), x, y);
+        Letters.QUILL.middle(c, NAMES[here], w / 2, y + 11, Inks.WAX);
+        Sheets.rule(c, x + 14, y + 29, pw - 29, Inks.INK_FAINT);
+        for (int i = 0; i < l.size(); i++) {
+            final String s = l.get(i);
+            int ly = y + 38 + i * 20, lw = Letters.QUILL.width(s);
+            boolean hot = spot(s, x + 10, ly - 3, pw - 20, 19, () -> act(s));
+            float m = warm(s);
+            if (m > .05f) c.pic(Sheets.flame(time, i), (w - lw) / 2 - 13, ly, Inks.alpha(-1, m));
+            Letters.QUILL.draw(c, s, (w - lw) / 2, ly, hot ? Inks.INK : Inks.INK_SOFT);
+        }
+        c.pop();
+        if (on == null && since > .1f) look("Go on");
+    }
+
+    private void act(String s) {
+        host.noise("ui.click", .6f, 1);
+        if (s.equals("Go on")) host.close();
+        else if (s.equals("To another hearth")) {
+            going = true;
+            since = 0;
+            host.noise("ui.page", .7f, 1);
+            on = null;
+        } else if (s.equals("Learn something")) acts.pack(PackBoard.SKILLS);
+        else if (s.equals("See to your things")) acts.pack(PackBoard.ARMS);
+        else {
+            host.noise("cast.lance", .5f, .7f);
+            acts.burn();
+            since = .2f;
+        }
+    }
+
+    private void map(float in) {
+        int sw = w - 12, sh = h - 12, x = 6, y = 6;
+        c.fill(0, 0, w, h, Inks.alpha(0xFF120C14, .45f * in));
+        c.push(0, 12 * (1 - in), in);
+        c.pic(Sheets.vellum(sw, sh, 41), x, y);
+        cx0 = x + 10;
+        cy0 = y + 28;
+        cw = sw - 20;
+        ch = sh - 38;
+        String name = "Where to?";
+        chart.draw(c, bag, cx0, cy0, cw, ch, time);
+        c.clip(cx0, cy0, cw, ch);
+        for (int i = 1; i < NAMES.length; i++) {
+            Places.Place p = chart.places.one("hearth " + i);
+            if (p == null || !bag.tale.flag("hearth." + i)) continue;
+            final int k = i;
+            float gx = chart.glassX(cx0, cw, p.x), gy = chart.glassY(cy0, ch, p.z);
+            // One that lies off the leaf waits at its edge.
+            gx = Math.max(cx0 + 8, Math.min(cx0 + cw - 8, gx));
+            gy = Math.max(cy0 + 12, Math.min(cy0 + ch - 8, gy));
+            String id = "h" + i;
+            boolean hot = i != here && spot(id, gx - 11, gy - 13, 22, 22, () -> {
+                if (went >= 0) return;
+                to = k;
+                went = 0;
+                host.noise("hearth", 1, 1);
+            });
+            if (hot) {
+                name = NAMES[i];
+                c.fill(gx - 8, gy + 5, 17, 1, Inks.WAX);
+                c.fill(gx - 6, gy + 7, 13, 1, Inks.WAX);
+            }
+            ChartView.hearth(c, gx, gy, time, i, hot);
+            if (hot || i == here) {
+                String s = i == here ? "Here" : NAMES[i];
+                Letters.PLAIN.draw(c, s, Math.round(gx - Letters.PLAIN.width(s) / 2f), Math.round(gy + 10), hot ? Inks.WAX : 0xFF2A1C1E, -1, 0xC0E8D4A4);
+            }
+        }
+        c.unclip();
+        Letters.QUILL.middle(c, name, w / 2, y + 9, Inks.WAX);
+        c.pop();
+    }
+
+    @Override
+    public boolean click(float x, float y, int button) {
+        if (super.click(x, y, button)) return true;
+        if (going) chart.take(x, y);
+        return true;
+    }
+
+    @Override
+    public void drag(float x, float y) {
+        if (chart != null) chart.move(x, y);
+    }
+
+    @Override
+    public void drop() {
+        if (chart != null) chart.dragging = false;
+    }
+
+    @Override
+    public void wheel(int up) {
+        if (going) chart.wheel(up, c);
+    }
+
+    @Override
+    public boolean back() {
+        if (!going || went >= 0) return went >= 0;
+        going = false;
+        since = 0;
+        on = null;
+        return true;
+    }
+
+    @Override
+    public boolean stops() {
+        return false;
+    }
+}
