@@ -46,6 +46,14 @@ public final class Hud {
         public int aim;
         public float draw;
         public boolean calm = true, shapes;
+        /** Going down, or down: then there is only the dark and a line of words. */
+        public boolean dying;
+        /** Health just lost that can still be won back, 0 to 1. */
+        public float owed;
+        /** Over whose heads there is a light, because they have something to say: x, y, how much of it. */
+        public final List<float[]> tips = new ArrayList<float[]>();
+        /** How large the glass is, for whoever fills this in. */
+        public int wide, high;
         public String hint, hintKey;
         /** 0 to 1: how much of all this there is to see. */
         public float seen = 1;
@@ -93,6 +101,10 @@ public final class Hud {
         Now n = now;
         int w = c.wide, h = c.high;
         for (Foe f : n.foes) if (!f.boss) foe(c, f);
+        for (float[] t : n.tips) {
+            Pic f = Sheets.flame(time, (int) t[0] & 3);
+            c.pic(f, t[0] - f.w / 2f, t[1] - f.h + (float) Math.sin(time * 2.2f) * 1.5f, Inks.alpha(-1, t[2]));
+        }
         for (Word d : n.words) word(c, d);
         c.push(0, 0, n.seen);
         way(c);
@@ -105,6 +117,8 @@ public final class Hud {
         hint(c, w, h, step);
         c.pop();
         place(c, w, h, step);
+        found(c, w, h, step);
+        dying(c, w, h, step);
     }
 
     // ---- ours
@@ -133,6 +147,8 @@ public final class Hud {
         float full = health * in, was = lost * in;
         c.fill(x + 3, y + 2, was, 7, Inks.TALLOW);
         c.fill(x + 3, y + 8, was, 1, Inks.TALLOW_SHADE);
+        // What could still be won back glows.
+        if (n.owed > .001f) c.fill(x + 3 + full, y + 2, Math.min(in - full, n.owed * in), 7, Inks.mix(0xFFE08A5A, 0xFFF7C08A, .5f + .5f * (float) Math.sin(time * 9)));
         boolean low = share < .3f;
         int red = low ? Inks.mix(Inks.WAX, Inks.RED, .5f + .5f * (float) Math.sin(time * 7)) : Inks.WAX;
         c.fill(x + 3, y + 2, full, 7, red);
@@ -289,7 +305,11 @@ public final class Hud {
             c.fill(x - 2, y - 1, 1, 7, Inks.FLAME);
             c.fill(x + 35, y - 1, 1, 7, Inks.FLAME);
         } else c.fill(x, y + 4, 34 * f.poise, 1, 0xFFE9DDBE);
-        if (f.prime > 0) c.pic(Marks.of("prime" + f.prime), x + 13, y - 11 - ((int) (time * 5) & 1));
+        if (f.prime > 0) {
+            Pic m = Marks.of("prime" + f.prime);
+            if (now.shapes) c.big(m, x + 17 - m.w, y - 22 - ((int) (time * 5) & 1), 2, -1);
+            else c.pic(m, x + 13, y - 11 - ((int) (time * 5) & 1));
+        }
         c.pop();
     }
 
@@ -428,6 +448,79 @@ public final class Hud {
             float b = Math.max(0, Math.min(1, (placeAge - .5f) * 2));
             Letters.PLAIN.rimmed(c, under, (w - Letters.PLAIN.width(under)) / 2, y + 41, Inks.alpha(Inks.DIM, b));
         }
+        c.pop();
+    }
+
+    // ---- something worth stopping for
+
+    private static final class Find {
+        String icon, name, says, kind;
+        float age;
+    }
+
+    private final List<Find> finds = new ArrayList<Find>();
+
+    /** Something that is not just picked up but found: shown large, one at a time, with what it does. */
+    public void found(String icon, String name, String says, String kind) {
+        Find f = new Find();
+        f.icon = icon;
+        f.name = name;
+        f.says = says;
+        f.kind = kind;
+        finds.add(f);
+    }
+
+    private void found(Canvas c, int w, int h, float step) {
+        if (finds.isEmpty()) return;
+        Find f = finds.get(0);
+        // It waits its turn: not over the name of a place, nor over a talk.
+        if (f.age == 0 && (now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        f.age += step;
+        float life = 3.4f + f.says.length() * .035f;
+        if (f.age > life) {
+            finds.remove(0);
+            return;
+        }
+        int text = Math.min(210, w / 2), tall = 0;
+        List<String> says = Letters.PLAIN.wrap(f.says, text);
+        int len = Math.max(Letters.QUILL.width(f.name), Letters.PLAIN.width(f.kind));
+        for (String s : says) len = Math.max(len, Letters.PLAIN.width(s));
+        tall = 30 + says.size() * 11;
+        float in = ease(f.age * 2.6f), a = Math.min(in, (life - f.age) * 2.5f);
+        int wide = 46 + len + 12, x = (w - wide) / 2, y = h - 74 - Math.max(44, tall);
+        c.push(0, 10 * (1 - in), a);
+        for (int i = 0; i < 5; i++) c.fill(x - 10 + i * 4, y - 4, wide + 20 - i * 8, Math.max(44, tall) + 6, 0x30120D16);
+        float pop = f.age < .3f ? 1 - f.age / .3f : 0;
+        c.big(Icons.of(f.icon), x + 4, y + 2 - Math.round(pop * 6), 2, -1);
+        if (f.age < .5f) c.big(Icons.of(f.icon), x + 4, y + 2 - Math.round(pop * 6), 2, Inks.alpha(0xFFFFF0B0, 1 - f.age * 2));
+        // Light turning behind it for a moment.
+        for (int i = 0; i < 8; i++) {
+            double t = i * Math.PI / 4 + f.age * .7;
+            float far = 20 + ease(f.age * 2) * 6, k = Math.max(0, 1 - f.age / 1.6f);
+            c.fill(Math.round(x + 20 + (float) Math.cos(t) * far), Math.round(y + 18 + (float) Math.sin(t) * far), 2, 2, Inks.alpha(Inks.FLAME, k));
+        }
+        Letters.PLAIN.rimmed(c, f.kind, x + 46, y, Inks.FLAME_DEEP);
+        Letters.QUILL.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
+        for (int i = 0; i < says.size(); i++) Letters.PLAIN.rimmed(c, says.get(i), x + 46, y + 28 + i * 11, Inks.DIM);
+        c.pop();
+    }
+
+    private static final String[] FELL = {"That was the wrong end of it.", "It had looked slower from further off.", "Nobody saw. That is something.", "The ground here is softer than it looks. Slightly.", "Again, then.",
+            "You have been outlived by your boots.", "One learns. One lies down, and one learns.", "Sir Osric did it louder."};
+    private float down;
+    private int fell = (int) (System.nanoTime() >> 20 & 7);
+    private boolean wasDown;
+
+    private void dying(Canvas c, int w, int h, float step) {
+        if (now.dying && !wasDown) fell = (fell + 1) % FELL.length;
+        wasDown = now.dying;
+        down = now.dying ? down + step : Math.max(0, Math.min(3, down) - step * 6);
+        float a = Math.max(0, Math.min(1, (down - .9f) * 1.4f));
+        if (a <= 0) return;
+        c.push(0, 0, a);
+        String t = "You fell";
+        Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 34, 0xFFE8C4A8);
+        Letters.PLAIN.rimmed(c, FELL[fell], (w - Letters.PLAIN.width(FELL[fell])) / 2, h / 2 + 2, Inks.DIM);
         c.pop();
     }
 }

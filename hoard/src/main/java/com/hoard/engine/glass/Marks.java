@@ -16,6 +16,7 @@ public final class Marks {
         add("prime2", "...k...", "..kck..", ".kCcck.", "kCCcccb", "kCcccbk", ".kccbk.", ".kcbk..", "..kk...", ".......");
         add("prime3", "...kkkk", "..kyyk.", ".kyyk..", "kyyykk.", "kkyyyyk", ".kyyyk.", ".kyyk..", "kyyk...", "kkk....");
         add("way", "....k....", "...kfk...", "..kfyfk..", ".kfykyfk.", "kfyk.kyfk", ".kfykyfk.", "..kfyfk..", "...kfk...", "....k....");
+        add("seal", "..kkkkk..", ".krRrrrk.", "krRrrrrrk", "kRrkrkrrk", "krrrkrrdk", "krrkrkrdk", "krrrrrddk", ".krrrddk.", "..kkkkk..");
         add("done", "......kk", ".....krk", "kk..krrk", "krkkrrk.", "krrrrk..", ".krrk...", "..kk....");
         add("lock", "..kkkk..", ".kiiiik.", ".kikkik.", "kkkkkkkk", "kggggggk", "kgGkkggk", "kgggkggk", "kggggggk", "kkkkkkkk");
         add("up", "...k...", "..kfk..", ".kfffk.", "kfffffk", "kkkfkkk", "..kfk..", "..kkk..");

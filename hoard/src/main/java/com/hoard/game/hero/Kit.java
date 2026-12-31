@@ -44,12 +44,9 @@ public final class Kit {
     public final Map<String, Integer> items = new LinkedHashMap<String, Integer>();
     private EntityPlayerMP owner;
 
-    private static final Map<EntityPlayerMP, Kit> ALL = new java.util.WeakHashMap<EntityPlayerMP, Kit>();
-
+    /** The one the fight goes by: there is only ever one. */
     public static Kit of(EntityPlayerMP p) {
-        Kit k = ALL.get(p);
-        if (k == null) ALL.put(p, k = load(p));
-        return k;
+        return com.hoard.game.fight.Fighter.of(p).kit;
     }
 
     public static Kit load(EntityPlayerMP p) {
@@ -58,7 +55,6 @@ public final class Kit {
         if (t.hasKey("hand")) k.read(t);
         else {
             k.armours.add("quilt");
-            k.gain("squire");
         }
         k.owner = p;
         return k;

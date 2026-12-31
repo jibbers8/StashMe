@@ -53,6 +53,7 @@ public final class Client extends Common {
         Fight.register();
         com.hoard.game.client.ui.Glass.register();
         Cast.register();
+        com.hoard.game.client.tale.Folk.register();
     }
 
     @Override
