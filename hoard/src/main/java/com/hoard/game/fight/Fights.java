@@ -1,0 +1,142 @@
+package com.hoard.game.fight;
+
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.hero.Kit;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Move;
+import com.hoard.rpg.Moves;
+import com.hoard.rpg.Spell;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/** The server's end of a fight: what the client says its hands have done, and the ticks that go by. */
+public final class Fights {
+    private Fights() {
+    }
+
+    public static void register() {
+        MinecraftForge.EVENT_BUS.register(new Fights());
+        Wire.onServer("blow", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            EntityFoe e = foe(p, t);
+            Move m = Moves.of(t.getString("move"));
+            if (e != null && m != null && !f.isDying()) Combat.touched(f, e, m, t);
+        });
+        Wire.onServer("reckon", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            EntityFoe e = foe(p, t);
+            if (e == null || f.isDying()) return;
+            if (t.getBoolean("end")) Combat.reckon(f, e, Combat.vec(t, "a"), Combat.vec(t, "w"));
+            else {
+                f.safeUntil = f.now + Math.round(t.getFloat("for") * 20) + 6;
+                e.hold(t.getFloat("for") + .15f);
+            }
+        });
+        Wire.onServer("spell", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            EntityFoe e = foe(p, t);
+            Spell s = Spell.of(t.getString("spell"));
+            if (e != null && s != null && !f.isDying()) Magic.touched(f, s, e, t);
+        });
+        Wire.onServer("rise", (p, t) -> Magic.rise(p.worldObj, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 3, 90));
+        Wire.onServer("cast", (p, t) -> {
+            Spell s = Spell.of(t.getString("spell"));
+            Fighter f = Fighter.of(p);
+            if (s != null && f.kit.spells.contains(s) && !f.isDying()) f.cast(s, t.getFloat("much"));
+        });
+        Wire.onServer("dodge", (p, t) -> Fighter.of(p).dodged());
+        Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
+        Wire.onServer("drink", (p, t) -> Fighter.of(p).drink());
+        Wire.onServer("swap", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            int to = t.getInteger("to") & 1;
+            if (f.kit.held == to || f.kit.hand[to].isEmpty()) return;
+            f.kit.held = to;
+            f.swapped = true;
+            f.kit.changed();
+        });
+        Wire.onServer("land", (p, t) -> Combat.around(Fighter.of(p), p.posX, p.posY, p.posZ, 4, "bootnail", 8, 30, 8, null));
+        Wire.onServer("fall", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            p.setHealth(Math.max(0, p.getHealth() - t.getFloat("harm")));
+            if (p.getHealth() <= 0) f.fell(null);
+        });
+        Wire.onServer("kit.do", (p, t) -> {
+            Kit k = Kit.of(p);
+            String what = t.getString("do"), id = t.getString("id");
+            int slot = t.getInteger("slot");
+            if (what.equals("equip")) k.equip(slot, id);
+            else if (what.equals("wear")) k.wear(id);
+            else if (what.equals("charm")) k.charm(slot, id);
+            else if (what.equals("ready")) k.ready(slot, id);
+            else if (what.equals("learn")) {
+                if (k.learn(id)) com.hoard.game.Deeds.tell(p, com.hoard.game.Deeds.LEARNED, id);
+            } else if (what.equals("upgrade")) k.upgrade(id);
+            else if (what.equals("buy") && k.ends >= t.getInteger("cost")) {
+                k.ends -= t.getInteger("cost");
+                k.gain(id);
+            }
+            k.changed();
+        });
+    }
+
+    private static EntityFoe foe(EntityPlayerMP p, NBTTagCompound t) {
+        Entity e = p.worldObj.getEntityByID(t.getInteger("foe"));
+        return e instanceof EntityFoe ? (EntityFoe) e : null;
+    }
+
+    @SubscribeEvent
+    public void tick(TickEvent.PlayerTickEvent e) {
+        if (e.phase == TickEvent.Phase.END && e.player instanceof EntityPlayerMP && HoardWorld.is(e.player.worldObj)) Fighter.of((EntityPlayerMP) e.player).tick();
+    }
+
+    @SubscribeEvent
+    public void tick(TickEvent.ServerTickEvent e) {
+        if (e.phase == TickEvent.Phase.START) Pace.keep(FMLCommonHandler.instance().getMinecraftServerInstance());
+        else Magic.tick();
+    }
+
+    @SubscribeEvent
+    public void in(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.player instanceof EntityPlayerMP) || !HoardWorld.is(e.player.worldObj)) return;
+        Fighter f = Fighter.of((EntityPlayerMP) e.player);
+        f.kit.changed();
+        f.vigour();
+    }
+
+    @SubscribeEvent
+    public void out(PlayerEvent.PlayerLoggedOutEvent e) {
+        Fighter.forget();
+        Magic.forget();
+    }
+
+    /** Minecraft has no say in what hurts us here. */
+    @SubscribeEvent
+    public void hurt(LivingAttackEvent e) {
+        if (e.entityLiving instanceof EntityPlayerMP && HoardWorld.is(e.entityLiving.worldObj)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void die(LivingDeathEvent e) {
+        if (!(e.entityLiving instanceof EntityPlayerMP) || !HoardWorld.is(e.entityLiving.worldObj)) return;
+        e.setCanceled(true);
+        e.entityLiving.setHealth(1);
+        Fighter.of((EntityPlayerMP) e.entityLiving).fell(e.source.getEntity());
+    }
+
+    @SubscribeEvent
+    public void fall(LivingFallEvent e) {
+        if (e.entityLiving instanceof net.minecraft.entity.player.EntityPlayer && HoardWorld.is(e.entityLiving.worldObj)) e.setCanceled(true);
+    }
+}
