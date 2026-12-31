@@ -1,0 +1,199 @@
+package com.hoard.game.foe;
+
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
+import com.hoard.game.fight.Blow;
+import com.hoard.rpg.Foe;
+
+import net.minecraft.util.MathHelper;
+
+/**
+ * Armour over a furnace. Cold, there is no getting through him; he has to be let grow hot, when his plates go soft, and somebody has to be
+ * standing near enough to make use of it. When he can hold no more he lets it all go at once, and that is where not to be.
+ */
+final class Kiln extends Wyrm {
+    /** 0 cold iron, 1 about to burst. */
+    private float heat = .1f;
+    private int spat, clanged, rolls;
+    private boolean vented, hitUs;
+
+    Kiln(EntityFoe me, double x, double y, double z, double far) {
+        super(me, x, y, z, far);
+    }
+
+    @Override
+    double dies() {
+        return 7.4;
+    }
+
+    @Override
+    void calm() {
+        heat = .1f;
+        super.calm();
+    }
+
+    @Override
+    void struck(Blow b) {
+        if (b.part.startsWith("plate")) {
+            // Hot, it comes away like wax. Cold, it rings, and so does our arm.
+            b.harm *= heat > .5f ? 1.6f + heat : .6f;
+            b.poise *= heat > .5f ? 1.5f : .5f;
+        } else if (b.prime == Blow.Prime.CHILLED && heat > .5f) {
+            // Anybody who has worked iron could have told us what happens next.
+            b.poise += 60;
+            heat -= .25f;
+            Foes.noise(me.worldObj, "shatter", me.posX, me.posY + 2, me.posZ, 1.5f, .7f);
+        }
+        super.struck(b);
+    }
+
+    @Override
+    void turned(int act) {
+        heat = Math.max(heat, .55f);
+        rest("drum", 0);
+        rest("vent", 6);
+    }
+
+    @Override
+    void fight(double d, double side) {
+        heat = Math.min(1, heat + (act == 1 ? .0009f : .0015f));
+        me.extra = heat;
+        // From the second act on the channels in the floor run again, and he is not careful where he treads them out.
+        if (act >= 2 && me.ticksExisted % (act == 2 ? 90 : 55) == 0) floods();
+        if (prowls(d, 5, 11, 1.9)) return;
+        double front = Math.abs(side);
+        if (heat > .97f && ready("vent")) {
+            vented = false;
+            does("vent");
+            return;
+        }
+        if (heat < .6f && ready("drum") && (d > 9 || act > 1)) {
+            clanged = 0;
+            does("drum");
+            return;
+        }
+        if (front > 115 && d < 8.5 && ready("tail")) {
+            does("tail");
+            return;
+        }
+        if (act >= 2 && d > 8 && front < 25 && ready("roll")) {
+            rolls = act - 1;
+            hitUs = false;
+            does("roll");
+            return;
+        }
+        if (d > 7 && front < 25 && ready("slide") && r.nextInt(3) == 0) {
+            hitUs = false;
+            does("slide");
+            return;
+        }
+        if ((d > 9 || teased()) && front < 25 && ready("spit") && r.nextInt(2) == 0) {
+            spat = 0;
+            does("spit");
+            return;
+        }
+        if (d > 3 && d < 12 && front < 30 && heat > .35f && ready("breath") && r.nextInt(4) == 0) {
+            does("breath");
+            return;
+        }
+        if (d < 5.5 && ready("stamp") && r.nextInt(3) == 0) {
+            does("stamp");
+            return;
+        }
+        if (d < 7.4 && front < 55) {
+            does(ready("hammer") && r.nextInt(2) == 0 ? "hammer" : "bite");
+            return;
+        }
+        face(front > 60 ? .8 : d > 12 ? 5.5 : d < 3.5 ? -2 : 2.4, 105);
+    }
+
+    /** One of the channels near us fills to the brim, and over. */
+    private void floods() {
+        Places p = Hoard.places();
+        Places.Place best = null;
+        double near = 1e9;
+        for (int i = 1; i <= 28; i++) {
+            Places.Place c = p.one("channel " + i);
+            if (c == null) continue;
+            double k = Legs.sq(c.x - target.posX, c.z - target.posZ) * (.4 + r.nextDouble());
+            if (k < near) {
+                near = k;
+                best = c;
+            }
+        }
+        if (best != null) Shots.erupt(me, "vent", best.x, ground(best.x, best.z), best.z, 1.3, 2.3, me.blow(FLOOD, 1));
+        else under("vent", 4, 0, 1.3, 2.3, FLOOD);
+    }
+
+    private static final Foe.Move FLOOD = new Foe.Move("flood", 26, 40, 6).red();
+
+    @Override
+    void during(String a, float t) {
+        wants = 0;
+        me.extra = heat;
+        if (a.equals("tail")) tail(t, .85, .34, 8.6);
+        else if (a.equals("bite") || a.equals("hammer")) wants = t < me.act.strike ? 1.6 : 0;
+        else if (a.equals("breath")) {
+            me.turn(me.yawTo(target.posX, target.posZ), 18);
+            if (t > 1.45 && t < 3.8 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 13, MathHelper.clamp_double(-28 + (t - 1.45) / 2.3 * 56, -28, 28), 14);
+        } else if (a.equals("roll")) {
+            if (t > 1 && t < 3.2) {
+                wants = going = Math.min(13, 9 + (t - 1) * 5);
+                if (t < 1.5) me.turn(me.yawTo(target.posX, target.posZ), 40);
+                if (!hitUs) hitUs = runsInto(me.kind.move("roll"), .6, 2.9);
+                if (blocked) {
+                    // Into the wall, and it is the wall that wins.
+                    Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY + 2, me.posZ, 3, .6f);
+                    me.poise -= me.kind.poise * .3f;
+                    going = 0;
+                    rest("roll", 9);
+                    if (me.poise <= 0) me.shatter();
+                    else me.begin("reel");
+                    for (int i = 0; i < act; i++) under("vent", 5, 0, 1.1 + i * .3, 2, FLOOD);
+                }
+            }
+        } else if (a.equals("slide")) {
+            if (t > .9 && t < 2.3) {
+                wants = 10;
+                if (!hitUs) hitUs = runsInto(me.kind.move("slide"), 2.4, 2.8);
+            }
+        } else if (a.equals("spit")) {
+            int due = t < .95 ? 0 : act;
+            while (spat < due) {
+                double y = Math.toRadians(me.rotationYaw);
+                Shots.loose(me, "slag", me.posX - Math.sin(y) * 4, me.posY + 3, me.posZ + Math.cos(y) * 4, target, me.blow(me.kind.move("spit"), 1), spat * .6);
+                spat++;
+            }
+        } else if (a.equals("vent") && t >= 1.7 && !vented) {
+            vented = true;
+            sweep(me.kind.move("vent"), 1, 7.2, 0, 180);
+            double y = me.posY;
+            Shots.ring(me, me.posX, y, me.posZ, 16, me.blow(me.kind.move("vent"), .5f));
+            heat = .15f;
+        } else if (a.equals("drum")) {
+            // Four strokes on his own chest, each hotter than the last, and the roof hears them too.
+            double[] at = {.55, .8, 1.05, 1.3};
+            if (clanged < 4 && t > at[clanged]) {
+                clanged++;
+                heat = Math.min(1, heat + .1f);
+                if (act > 1 || clanged % 2 == 0) under("vent", 7, 0, 1.2, 1.9, FLOOD);
+            }
+        }
+    }
+
+    @Override
+    void finished(Foe.Move m) {
+        super.finished(m);
+        if (m == null || target == null) return;
+        if (m.act.equals("roll") && --rolls > 0) {
+            hitUs = false;
+            does("roll");
+        } else if ((m.act.equals("bite") || m.act.equals("stamp")) && r.nextInt(4) < act) {
+            double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ));
+            if (d < 7) {
+                rest = 0;
+                does(m.act.equals("bite") ? "hammer" : "bite");
+            }
+        }
+    }
+}

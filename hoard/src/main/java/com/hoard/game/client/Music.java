@@ -29,7 +29,7 @@ public final class Music {
     private static String region, given, boss, forced;
     private static float fight, wanted, seen;
     private static int calmSince, restUntil = 60, bossGone = -10000;
-    private static float duck = 1, duckTo = 1;
+    private static float eased, dip = 1, duck = 1, duckTo = 1;
     private static int duckUntil;
 
     private Music() {
@@ -71,6 +71,11 @@ public final class Music {
         duckUntil = Client.ticks() + (int) Math.round(seconds * 20);
     }
 
+    /** A blow has landed: everything else steps back from it for a moment. how: .85 for a cut, .5 for something that breaks. */
+    static void dip(float how) {
+        dip = Math.min(dip, how);
+    }
+
     // ---- every tick
 
     static void tick() {
@@ -79,6 +84,7 @@ public final class Music {
         if (now < duckUntil) duck = Math.max(duckTo, duck - .5f);
         else duck = Math.min(1, duck + .035f);
 
+        dip = Math.min(1, dip + .055f);
         boolean here = HoardWorld.is(mc.theWorld) && mc.getRenderViewEntity() != null;
         String music = null, air = null;
         boolean once = false;
@@ -108,8 +114,13 @@ public final class Music {
             airLoud = roofed ? .45f : 1;
             if ("cave".equals(air) || "cathedral".equals(air)) airLoud = 1;
             if (boss != null) airLoud *= .5f;
-        } else if (mc.theWorld == null && forced == null) music = "title";
-        else music = forced;
+        } else if (mc.theWorld == null) {
+            // Whoever left in the middle of a dragon does not want it at the front door, nor waiting for him when he comes back.
+            if (!"title".equals(forced)) forced = null;
+            boss = given = null;
+            wanted = seen = fight = 0;
+            music = "title";
+        } else music = forced;
 
         Line m = music == null ? null : line("music." + music, !once);
         if (m != null && m.ended) {
@@ -118,20 +129,30 @@ public final class Music {
             LINES.remove(m);
             m = null;
             if (forced != null) forced = null;
-            restUntil = now + 900 + mc.theWorld.rand.nextInt(1500);
+            restUntil = now + 900 + (int) (Math.random() * 1500);
         }
+        Echo.tick(here);
         Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1));
         Line high = "fight".equals(music) && Noises.known("music.fight.high") ? line("music.fight.high", true) : null;
+        if (high != null && m != null && high.began > 0 && m.began > 0 && high.began != m.began) high = null; // out of step: the small one does alone
         Line a = air == null ? null : line("air." + air, true);
         for (Iterator<Line> i = LINES.iterator(); i.hasNext(); ) {
             Line l = i.next();
             boolean on = l == m || l == a || l == high;
-            l.aim = on ? l == a ? airLoud : l == high ? MathHelper.clamp_float(fight * 2 - 1, 0, 1) : 1 : 0;
+            // The same bars with everybody in them run beside the small fight all the time, so that either can take over from the other in the middle of a note.
+            float full = high == null ? 0 : ease(fight * 2.5f - 1.2f);
+            l.aim = !on ? 0 : l == a ? airLoud : l == high ? full : high != null ? 1 - full : 1;
+            l.always = l == high || l == m && high != null;
             // A fight comes in at once and leaves slowly; places melt into one another.
-            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .12f : l == high ? .04f : l.name.startsWith("air.") ? .012f : on ? .02f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
+            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .1f : l == high ? .1f : l.name.startsWith("air.") ? .012f : on ? .02f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
             l.keep(mc.getSoundHandler(), now);
             if (l.over(now)) i.remove();
         }
+    }
+
+    private static float ease(float to) {
+        eased += MathHelper.clamp_float(MathHelper.clamp_float(to, 0, 1) - eased, -.02f, .04f);
+        return eased;
     }
 
     private static boolean ends(String piece) {
@@ -220,24 +241,28 @@ public final class Music {
         final String name;
         final boolean loop;
         Tune tune;
+        /** Music sits this far under what it accompanies. */
+        final float level;
         float now, aim, rate = .02f;
         int began, still;
-        boolean ended;
+        /** Goes on although nobody hears it, to stay in step. */
+        boolean ended, always;
 
         Line(String name, boolean loop) {
             this.name = name;
             this.loop = loop;
+            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") ? .68f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : .75f;
         }
 
         void keep(SoundHandler h, int tick) {
             now += MathHelper.clamp_float(aim - now, -rate, rate);
-            if (now > 0) still = tick;
+            if (now > 0 || always) still = tick;
             if (tune != null && tick - began > 40 && !h.isSoundPlaying(tune)) {
                 // Either it came to its end, or the player had the slider at nothing, or the sound was started afresh.
                 if (!loop && tick - began > 600) ended = true;
                 tune = null;
             }
-            if (tune == null && aim > 0 && !ended && (began == 0 || tick - began > 40)) {
+            if (tune == null && (aim > 0 || always) && !ended && (began == 0 || tick - began > 40)) {
                 tune = new Tune(name, loop, this);
                 began = tick;
                 h.playSound(tune);
@@ -246,7 +271,7 @@ public final class Music {
 
         /** Silent for forty seconds: a scrap is not worth starting a tune again for, a journey is. */
         boolean over(int tick) {
-            if (aim > 0 || now > 0) return false;
+            if (aim > 0 || now > 0 || always) return false;
             if (tune != null && tick - still < 800) return false;
             stop();
             return true;
@@ -275,7 +300,7 @@ public final class Music {
         public void update() {
             if (line.tune != this) donePlaying = true;
             float v = line.now * duck;
-            volume = v * v * (3 - 2 * v);
+            volume = v * v * (3 - 2 * v) * line.level * dip;
         }
     }
 }

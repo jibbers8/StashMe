@@ -59,6 +59,15 @@ public final class Books {
         return l;
     }
 
+    /** The story of the one played last, or an empty one. */
+    static com.hoard.rpg.story.Tale tale() {
+        com.hoard.rpg.story.Tale t = new com.hoard.rpg.story.Tale();
+        int i = last();
+        NBTTagCompound d = i < 0 ? null : read(i);
+        if (d != null) t.read(d.getCompoundTag("Player").getCompoundTag("ForgeData").getCompoundTag("PlayerPersisted").getCompoundTag("Hoard").getCompoundTag("journal").getString("tale"));
+        return t;
+    }
+
     /** The one played last, or -1. */
     static int last() {
         int best = -1;

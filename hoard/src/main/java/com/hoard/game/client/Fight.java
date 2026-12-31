@@ -3,6 +3,7 @@ package com.hoard.game.client;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.client.arms.Hand;
 import com.hoard.game.client.arms.Swings;
+import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Fighter;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.net.Wire;
@@ -30,8 +31,12 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -42,9 +47,11 @@ public final class Fight {
     static final Fight I = new Fight();
     /** How long a press waits for its turn, and how long a press may last and still be a light blow. */
     private static final float WAITS = .38f, TAP = .13f, FULL = .62f, DODGE = .3f;
+    /** For how long after a bow is full it is a perfect shot. */
+    static final float PERFECT = .24f;
     private static final float[] DODGES = {.78f, .74f, .62f, .46f, .30f, .20f};
 
-    private final Minecraft mc = Minecraft.getMinecraft();
+    final Minecraft mc = Minecraft.getMinecraft();
 
     // ---- the weapon
     Move move;
@@ -53,18 +60,38 @@ public final class Fight {
     private float lastT;
     int step = -1;
     private float idle = 9;
-    private boolean landed, stepped, scraped;
+    private boolean landed, stepped, scraped, done;
     private final Set<Integer> touched = new HashSet<Integer>();
+    /** Whom the blade has just reached, and when in the move it will be deep enough to feel it. */
+    private final Map<EntityFoe, Float> reached = new HashMap<EntityFoe, Float>();
+    /** This blow is a critical one whatever it meets; leaves this on whoever it meets; reaches so much further. */
+    boolean sure;
+    private Blow.Prime carry = Blow.Prime.NONE;
+    private float further = 1;
     /** Drawn back for the heavy one, and for how long; what it was going to be if let go at once. */
     boolean drawing;
     float draw;
     private Move meant;
     private boolean full;
+    private int rounds, bolts;
+    private float defied = 1;
     private boolean attack, attackWas, fresh;
     private float queued;
-    float hitAt = -99;
+    float hitAt = -99, killedAt = -99;
     /** Where the moves start from. */
     final Hand right = new Hand(), left = new Hand();
+    /** The bow: since the string was let go, and whether the next arrow is on it. */
+    float loosed = 9;
+    private boolean quick;
+    /** Seconds for which everything is quicker. */
+    float haste;
+    /** Bolts waiting round our head, and until the next one. */
+    int waiting;
+    private float nextWaits;
+    /** Who has been marked by going through them, and until when. */
+    final Map<Integer, Float> marked = new HashMap<Integer, Float>();
+    private final Map<Integer, Float> cut = new HashMap<Integer, Float>();
+    private int cuts;
 
     // ---- the guard
     boolean guard;
@@ -75,16 +102,26 @@ public final class Fight {
     float winded;
 
     // ---- our feet
-    float dodge = -1;
+    float dodge = -1, slide = -1;
     private int dodgeTick = 9;
     private double dodgeX, dodgeZ;
     float dodgeSide, dodgeAhead;
-    private boolean dodgeWas;
-    private float dodgeQueued;
-    private double pushX, pushZ;
+    private boolean dodgeWas, jumpWas, stepped2;
+    private float dodgeQueued, dodgedAt = -9;
+    private final Set<Integer> through = new HashSet<Integer>();
+    private double pushX, pushZ, feetX, feetZ;
     private double fell;
     private boolean grounded = true;
-    float landedAgo = 9, landedHard;
+    float landedAgo = 9, landedHard, jumpedAt = -9, runs, low;
+    /** Where we are being carried, or null. */
+    double[] towed;
+    /** Faster than the eye. */
+    private boolean leaps;
+    /** Whom the view is being brought round to, and for how long still. */
+    private EntityFoe turnTo;
+    private float turning;
+    private int towedFor;
+    double lift;
 
     // ---- the rest
     float dying = -1;
@@ -96,6 +133,7 @@ public final class Fight {
     private boolean drinkWas, firstWas, secondWas, inspectWas, drunk;
     float inspect = -1;
     float hurtAgo = 9, hurtSide;
+    float last;
 
     private Fight() {
     }
@@ -115,8 +153,26 @@ public final class Fight {
         return Mine.KIT.weapon();
     }
 
+    /** How fast the hands are. */
+    float pace() {
+        return weapon().pace * (haste > 0 ? 1.28f : 1);
+    }
+
+    boolean knows(Skill s) {
+        return Mine.KIT.knows(s);
+    }
+
+    boolean wears(Charm c) {
+        return Mine.KIT.wears(c);
+    }
+
     float drawn() {
-        return drawing ? Math.min(1, draw / FULL) : 0;
+        return !drawing ? 0 : weapon().family == Family.BOW ? Math.min(1, draw / FULL) : Math.min(1, draw / FULL);
+    }
+
+    /** A bow held at its best moment. */
+    boolean perfect() {
+        return drawing && weapon().family == Family.BOW && full && (weapon().is("longwait") || draw < FULL + PERFECT);
     }
 
     boolean dodging() {
@@ -127,13 +183,21 @@ public final class Fight {
         move = null;
         drawing = guard = false;
         step = -1;
-        dodge = swap = drink = inspect = -1;
+        dodge = slide = swap = drink = inspect = -1;
         dying = -1;
-        winded = queued = dodgeQueued = 0;
+        winded = queued = dodgeQueued = haste = 0;
         pushX = pushZ = 0;
+        towed = null;
+        waiting = 0;
         shown = "";
+        marked.clear();
+        cut.clear();
+        reached.clear();
         Feel.clear();
         Fx.clear();
+        Flights.clear();
+        Spells.clear();
+        Reckon.clear();
         Mine.clear();
     }
 
@@ -148,25 +212,41 @@ public final class Fight {
     void frame(Stage s) {
         EntityPlayerSP p = mc.thePlayer;
         if (p == null) return;
+        Flights.s = s;
         Feel.walk(s, p);
         float dt = Feel.dt;
-        keys(p, dt);
+        low += ((slide >= 0 ? .75f : 0) - low) * (1 - (float) Math.exp(-Feel.real * 16));
+        s.y -= low;
+        if (turning > 0 && turnTo != null) {
+            turning -= Feel.real;
+            face(p, turnTo, .3f);
+        }
+        if (Reckon.on()) Reckon.frame(s, p, dt);
+        else keys(s, p, dt);
         advance(s, p, dt);
+        Spells.frame(s, p, dt);
+        Flights.step(dt);
         Fx.step(dt);
         Hands.I.frame(s, this, dt);
+        marks(s);
+        Flights.set(s);
+        Spells.set(s);
         Fx.set(s);
         if (dying >= 0) fall(s);
         Feel.view(s);
     }
 
-    private void keys(EntityPlayerSP p, float dt) {
-        attack = Keys.down(mc.gameSettings.keyBindAttack);
-        boolean use = Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
-        boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT);
+    private void keys(Stage s, EntityPlayerSP p, float dt) {
+        // On our dragon's back its teeth and its breath are what the hands command.
+        boolean rides = Pup.riding();
+        attack = !rides && Keys.down(mc.gameSettings.keyBindAttack);
+        boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = !rides && Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
+        boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT), jump = !rides && Keys.down(mc.gameSettings.keyBindJump);
         if (dying >= 0) {
             attackWas = attack;
             return;
         }
+        Family family = weapon().family;
         if (attack && !attackWas) {
             queued = WAITS;
             fresh = true;
@@ -181,26 +261,47 @@ public final class Fight {
             Noises.near("drink", 1, 1);
         }
         if (look && !inspectWas && move == null && !drawing && !guard) inspect = 0;
+        if (jump && !jumpWas) {
+            if (p.onGround) jumpedAt = Feel.now();
+            else if (knows(Skill.AIRSTEP) && !stepped2 && !p.isInWater()) airstep(p);
+        }
 
         // The feet come first: a dodge gets out of anything.
         if (dodgeQueued > 0) {
             dodgeQueued -= dt;
-            if (dodge < 0 && Mine.stamina >= 14 || dodge > DODGE * .7f && Mine.stamina >= 14) dodge(p);
+            boolean free = wears(Charm.MOTHWING) && Feel.now() - dodgedAt < .7f;
+            if ((dodge < 0 || dodge > DODGE * .7f) && (Mine.stamina >= 14 || free)) dodge(p, free);
         }
-        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && dodge < 0 && drink < 0;
-        if (use && !guard && may) guard(true);
-        else if (guard && (!use || dodge >= 0 || winded > 0)) guard(false);
-        if (use && !useWas && move != null && !may) queued = 0;
+        if (dodge < 0 && slide < 0 && dodgeKey && knows(Skill.SLIDE) && Feel.now() - dodgedAt < DODGE + .08f && p.onGround) {
+            slide = 0;
+            through.clear();
+        }
+        if (slide >= 0 && (!dodgeKey || slide > .75f || !p.onGround)) slide = -1;
+
+        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && dodge < 0 && drink < 0 && !Spells.busy();
+        if (family == Family.BOW || family == Family.STAFF) {
+            // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time.
+            if (use && !useWas && may) {
+                play(Moves.of(family == Family.BOW ? "bow.stave" : "staff.shove"), 1);
+                guard(true, false);
+            } else if (guard && (move == null || t > move.spent)) guard(false, false);
+        } else if (use && !guard && may) guard(true, true);
+        else if (guard && (!use || dodge >= 0 || winded > 0)) guard(false, true);
 
         if (queued > 0) {
             queued -= dt;
-            if (ready()) strike(p);
+            if (Reckon.ready(p) && dodge < 0 && swap < 0 && (move == null || t >= move.strike)) {
+                queued = 0;
+                fresh = false;
+                Reckon.begin(s, p);
+            } else if (ready()) strike(p);
         }
         if (drawing && !attack) let(p);
 
         attackWas = attack;
         useWas = use;
         dodgeWas = dodgeKey;
+        jumpWas = jump;
         drinkWas = drinkKey;
         firstWas = first;
         secondWas = second;
@@ -209,17 +310,123 @@ public final class Fight {
 
     /** Whether the hands may begin something new. */
     private boolean ready() {
-        return !drawing && (move == null || t >= move.open) && (dodge < 0 || dodge > .1f) && swap < 0 && (drink < 0 || drink > .55f);
+        boolean air = dodge < 0 || dodge > .1f || knows(Skill.DASHCUT) && weapon().family.melee() && dodge > .03f;
+        return !drawing && (move == null || t >= move.open || killed() && t >= move.spent) && air && swap < 0 && (drink < 0 || drink > .55f) && !Spells.busy();
     }
 
-    /** What a light press does just now. */
+    /** With "And Another Thing", just after a kill. */
+    private boolean killed() {
+        return knows(Skill.FOLLOW) && Feel.now() - killedAt < 1.1f;
+    }
+
+    private static String named(Family f) {
+        return f.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** What a press means just now. */
     private void strike(EntityPlayerSP p) {
         queued = 0;
         Weapon w = weapon();
-        List<Move> chain = Moves.chain(w.family);
+        Family f = w.family;
+        boolean wasGuard = guard;
+        if (guard) guard(false, true);
+        if (f == Family.BOW) {
+            drawing = true;
+            draw = quick ? FULL - .1f : 0;
+            quick = full = false;
+            inspect = drink = -1;
+            Hands.I.hold(right, left);
+            Hands.I.fresh();
+            Noises.near("bow.draw", 1, w.pace);
+            return;
+        }
+        if (f == Family.STAFF) {
+            List<Move> chain = Moves.chain(f);
+            step = idle < .6f || move != null ? (step + 1) % chain.size() : 0;
+            play(chain.get(step), 1);
+            return;
+        }
+        String n = named(f);
+        double height = p.posY - floor(p);
+        if (wasGuard && w.is("fetch") && !Flights.out("shield")) {
+            play(Moves.of("sword.throw"), 1);
+            return;
+        }
+        if (parried < .75f && knows(Skill.RIPOSTE)) {
+            parried = 9;
+            play(Moves.of(f == Family.SWORD ? "sword.riposte" : n + ".heavy"), 1.15f);
+            sure = true;
+            return;
+        }
+        if (dodge >= 0 && knows(Skill.DASHCUT)) {
+            play(Moves.of(n + ".dashcut"), 1);
+            return;
+        }
+        if (!p.onGround && !p.isInWater()) {
+            if (Feel.now() - jumpedAt < .22f && knows(Skill.LAUNCH)) {
+                play(Moves.of(n + ".launch"), 1);
+                p.motionY = Math.max(p.motionY, .58);
+                return;
+            }
+            if (w.is("longdrop") && height > 1 || knows(Skill.PLUNGE) && p.rotationPitch > 25 && height > 1.2) {
+                play(Moves.of(n + ".plunge"), 1);
+                p.motionY = Math.min(p.motionY, w.is("longdrop") ? -.5 : -.85);
+                Noises.near("swing.heavy", 1, .8f);
+                return;
+            }
+        }
+        if (runs > 3 && knows(Skill.STRIDE)) {
+            runs = 0;
+            play(Moves.of(n + ".dashcut"), 1.5f);
+            push(-Math.sin(Math.toRadians(p.rotationYaw)) * 2.4, Math.cos(Math.toRadians(p.rotationYaw)) * 2.4);
+            return;
+        }
+        if (f == Family.KNIVES) {
+            EntityFoe e = ahead(p, 3.4);
+            if (e != null && marked.containsKey(e.getEntityId()) && behind(p, e)) {
+                marked.remove(e.getEntityId());
+                play(Moves.of("knives.open"), 1);
+                sure = true;
+                return;
+            }
+        }
+        List<Move> chain = Moves.chain(f);
+        boolean on = killed();
         step = idle < .55f || move != null ? (step + 1) % chain.size() : 0;
-        if (guard) guard(false);
         play(chain.get(step), 1);
+        if (on) {
+            killedAt = -99;
+            further = 1.35f;
+            t = lastT = move.strike * .45f;
+            push(-Math.sin(Math.toRadians(p.rotationYaw)) * .8, Math.cos(Math.toRadians(p.rotationYaw)) * .8);
+        }
+        if (w.is("candlewright") && step == 2) carry = Blow.Prime.BURNING;
+        if (w.is("squire") && step == 2) push(-Math.sin(Math.toRadians(p.rotationYaw)) * .7, Math.cos(Math.toRadians(p.rotationYaw)) * .7);
+    }
+
+    /** Whether we stand where it cannot see us. */
+    static boolean behind(Entity p, EntityFoe e) {
+        double yaw = Math.toRadians(e.renderYawOffset), dx = p.posX - e.posX, dz = p.posZ - e.posZ, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz));
+        return (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / l < .1;
+    }
+
+    /** Whom this blow has touched already. */
+    Set<Integer> met() {
+        return touched;
+    }
+
+    /** There, at once, facing them. */
+    void leap(double x, double y, double z, EntityFoe to) {
+        tow(x, y + .8, z);
+        leaps = true;
+        dodgedAt = Feel.now();
+        turnTo = to;
+        turning = .16f;
+    }
+
+    /** The guard goes down because the hand is wanted elsewhere. */
+    void lower() {
+        guard(false, false);
     }
 
     void play(Move m, float much) {
@@ -228,32 +435,72 @@ public final class Fight {
         this.much = much;
         t = lastT = 0;
         stuck = 0;
-        landed = stepped = scraped = false;
+        landed = stepped = scraped = done = sure = false;
+        carry = Blow.Prime.NONE;
+        further = 1;
         touched.clear();
+        reached.clear();
         drawing = false;
         idle = 0;
         drink = inspect = -1;
         Hands.I.fresh();
     }
 
+    void stop() {
+        if (move == null && !drawing) return;
+        Hands.I.hold(right, left);
+        Hands.I.fresh();
+        move = null;
+        drawing = false;
+    }
+
     /** The button is up, and what was drawn back goes. */
     private void let(EntityPlayerSP p) {
+        Family f = weapon().family;
+        float k = Math.min(1, draw / FULL);
+        if (f == Family.BOW) {
+            if (draw < .08f) return;
+            boolean best = perfect();
+            drawing = false;
+            Flights.arrow(p, k, best);
+            loosed = 0;
+            if (best) {
+                Feel.kick(0, -1.1f, .8f);
+                Feel.nudge(0, 0, .05f);
+                Feel.punch = Math.max(Feel.punch, .25f);
+            } else Feel.kick(0, -.5f * k, 0);
+            play(Moves.of(best ? "bow.perfect" : "bow.loose"), 1);
+            stepped = true;
+            Noises.near(best ? "bow.perfect" : "bow.loose", 1, best ? 1 : .9f + .15f * k);
+            return;
+        }
+        if (f == Family.STAFF) {
+            drawing = false;
+            Flights.release(p);
+            Hands.I.hold(right, left);
+            Hands.I.fresh();
+            return;
+        }
         drawing = false;
+        float more = defied * (1 + (full ? .1f : 0));
+        defied = 1;
         if (draw < TAP) {
             Move m = meant;
             play(m, 1);
             t = lastT = m.strike * .9f;
-        } else {
-            float k = Math.min(1, draw / FULL);
-            play(Moves.of(weapon().family.name().toLowerCase(java.util.Locale.ROOT) + ".heavy"), .72f + .38f * k + (full ? .15f : 0));
-            step = -1;
+            return;
         }
+        String n = named(f);
+        play(Moves.of(weapon().is("heron") ? "sword.thrust" : n + ".heavy"), (.72f + .38f * k) * more);
+        step = -1;
     }
 
     private void advance(Stage s, EntityPlayerSP p, float dt) {
         float real = Feel.real;
         idle = move == null && !drawing ? idle + dt : 0;
         winded = Math.max(0, winded - dt);
+        haste = Math.max(0, haste - dt);
+        loosed += dt;
         guarded += ((guard ? 1 : 0) - guarded) * (1 - (float) Math.exp(-dt * (guard ? 26 : 13)));
         guardFor = guard ? guardFor + dt : 0;
         knocked += dt;
@@ -261,7 +508,14 @@ public final class Fight {
         hurtAgo += dt;
         landedAgo += dt;
         for (int i = 0; i < Mine.REST.length; i++) Mine.REST[i] = Math.max(0, Mine.REST[i] - dt);
+        for (Iterator<Float> i = marked.values().iterator(); i.hasNext(); ) if (i.next() < Feel.now()) i.remove();
+        boolean running = p.onGround && p.movementInput != null && p.movementInput.moveForward > .7f && move == null && !guard && !drawing;
+        runs = running ? runs + dt : p.onGround ? Math.max(0, runs - dt * 4) : runs;
+        if (slide >= 0) slide += dt;
         if (dodge >= 0 && (dodge += dt) > DODGE) dodge = -1;
+        if (dodge >= 0 || slide >= 0) brush(p);
+        feetX = p.posX;
+        feetZ = p.posZ;
         if (inspect >= 0 && ((inspect += dt) > 3.2f || move != null || drawing || guard || swap >= 0)) inspect = -1;
         if (drink >= 0) {
             drink += dt;
@@ -269,6 +523,7 @@ public final class Fight {
                 drunk = true;
                 Wire.toServer("drink", null);
                 Feel.flash(.5f, 1, .6f, .12f, .25f);
+                if (wears(Charm.KETTLE)) Offs.off("kettle", p.posX, p.posY + 1, p.posZ, -1);
             }
             if (drink > .85f || dodge >= 0 && !drunk) drink = -1;
         }
@@ -283,16 +538,12 @@ public final class Fight {
                 Noises.near("ui.equip", 1, 1.1f);
             }
             if (swap > .34f) swap = -1;
-        } else if (!shown.equals(Mine.KIT.hand[Mine.KIT.held])) shown = Mine.KIT.hand[Mine.KIT.held];
-        if (drawing) {
-            draw += dt * weapon().pace;
-            if (!full && draw >= FULL) {
-                full = true;
-                Noises.near("focus.full", 1, 1.5f);
-                Hands.I.glint();
-            }
+        } else if (!shown.equals(Mine.KIT.hand[Mine.KIT.held])) {
+            shown = Mine.KIT.hand[Mine.KIT.held];
+            stop();
         }
-        if (move == null) return;
+        if (drawing) hold(s, p, dt);
+        if (move == null || Reckon.on()) return;
         // Stuck in somebody: the hand stays while the world goes on, then drags itself through.
         if (stuck > 0) {
             stuck -= real;
@@ -300,30 +551,166 @@ public final class Fight {
         }
         Move m = move;
         lastT = t;
-        t += dt * weapon().pace;
-        if (fresh && attack && !landed && t >= m.strike * .9f && step >= 0 && m == Moves.chain(m.family).get(step)) {
+        t += dt * pace();
+        boolean chain = step >= 0 && step < Moves.chain(m.family).size() && m == Moves.chain(m.family).get(step);
+        if (fresh && attack && !landed && chain && m.family.melee() && t >= m.strike * .9f) {
             // Still held: this was never going to be a light one.
             Hands.I.hold(right, left);
             Hands.I.fresh();
             drawing = true;
             draw = 0;
             full = false;
+            defied = 1;
+            rounds = 0;
             meant = m;
             move = null;
             return;
+        }
+        if (m.family == Family.STAFF && chain && attack && t >= m.open) {
+            Hands.I.hold(right, left);
+            Hands.I.fresh();
+            drawing = true;
+            draw = 0;
+            full = false;
+            move = null;
+            return;
+        }
+        if (m.id.endsWith(".plunge")) {
+            if (t < 8) {
+                p.motionY = Math.max(-1.6, p.motionY - dt * 2.2);
+                if (t > .3f) t = .3f;
+                if (!p.onGround && !p.isInWater()) {
+                    if (t > .1f) sweep(s, p, m);
+                    return;
+                }
+                t = lastT = 9;
+                arrive(p, m);
+            }
         }
         if (!stepped && t >= m.strike * .8f) {
             stepped = true;
             stepIn(p, m);
             Swings.Swing w = Swings.of(m.id);
-            Noises.swing(m.family == Family.KNIVES ? "knife" : m.family == Family.STAFF ? "staff" : m.heavy || m.family == Family.GREAT ? "heavy" : "light", w == null || Math.abs(w.yaw) < .3f ? 0 : w.yaw < 0 ? -1 : 1, 1, .95f + Fx.R.nextFloat() * .1f);
+            Noises.swing(m.family == Family.KNIVES ? "knife" : m.family == Family.STAFF ? "staff" : m.heavy || m.family == Family.GREAT ? "heavy" : "light", w == null || Math.abs(w.yaw) < .3f ? 0 : w.yaw < 0 ? -1 : 1, 1,
+                    (m.family == Family.GREAT ? .88f : .95f) + Fx.R.nextFloat() * .1f);
         }
-        if (t >= m.strike && lastT < m.spent) sweep(s, p, m);
+        if (!done && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
+            done = true;
+            leave(s, p, m);
+        }
+        boolean flies = m.family == Family.BOW && !m.id.endsWith("stave") || m.family == Family.STAFF && !m.id.endsWith("shove") || m.id.equals("sword.throw") || m.id.equals("knives.heavy") && weapon().is("wasps");
+        if (!flies && t >= m.strike && lastT < m.spent + .03f) sweep(s, p, m);
+        if (m.id.equals("great.whirl") && t >= m.open && attack && ++rounds < 6 && Mine.stamina > 8) {
+            play(m, 1);
+            return;
+        }
         if (t >= m.end) {
             move = null;
             idle = 0;
         }
     }
+
+    /** With the button still down: a heavy blow drawn back, a bow drawn, a staff burning. */
+    private void hold(Stage s, EntityPlayerSP p, float dt) {
+        Weapon w = weapon();
+        draw += dt * pace();
+        if (!w.family.melee() && w.family == Family.STAFF) {
+            if (w.is("chandelier")) {
+                if ((nextWaits -= dt * pace()) <= 0 && waiting < 7) {
+                    waiting++;
+                    nextWaits = .24f;
+                    Noises.near("staff.bolt", .5f, 1 + waiting * .08f);
+                }
+            } else Flights.beam(s, p, dt);
+            return;
+        }
+        if (!full && draw >= FULL) {
+            full = true;
+            if (w.family == Family.BOW) Noises.near("bow.ready", 1, 1);
+            else Noises.near("focus.full", .5f, 1.5f);
+            Hands.I.glint();
+        }
+        // Time holds its breath with us.
+        if (w.is("longwait") && full && draw > FULL + .1f) Feel.slow(.4f, .12f, .1f);
+        if (w.is("miller") && full && draw > FULL + .12f) {
+            rounds = 0;
+            play(Moves.of("great.whirl"), 1);
+        }
+    }
+
+    /** Brings our eyes round to somebody. */
+    static void face(EntityPlayerSP p, EntityFoe e, float much) {
+        double dx = e.posX - p.posX, dy = e.posY + e.height * .62 - p.posY - p.getEyeHeight(), dz = e.posZ - p.posZ;
+        float yaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - p.rotationYaw), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))) - p.rotationPitch;
+        float k = 1 - (float) Math.exp(-Feel.real * 60 * much);
+        p.rotationYaw += yaw * k;
+        p.rotationPitch += pitch * k;
+        p.prevRotationYaw += yaw * k;
+        p.prevRotationPitch += pitch * k;
+    }
+
+    // ---- what a move does besides cutting
+
+    private void leave(Stage s, EntityPlayerSP p, Move m) {
+        Weapon w = weapon();
+        double yaw = Math.toRadians(p.rotationYaw), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        if (m.id.equals("sword.throw")) Flights.shield(s, p);
+        if (m.id.equals("knives.heavy") && w.is("wasps")) Flights.wasp(s, p);
+        if (m.family == Family.STAFF && !m.id.endsWith("shove")) {
+            boolean big = w.is("crook") && ++bolts % 5 == 0;
+            Flights.bolt(p, m, big);
+        }
+        if (m.id.equals("great.heavy") && p.onGround) {
+            // It goes into the ground, and the ground passes it on.
+            double g = Fx.ground(p.posX + ax * 2.3, p.posY + 1, p.posZ + az * 2.3, 4);
+            if (!Double.isNaN(g)) {
+                slam(p.posX + ax * 2.3, g, p.posZ + az * 2.3, much);
+                Flights.crack(p.posX + ax * 2.3, g, p.posZ + az * 2.3, ax, az, w.is("woodsplitter") ? 13 : 4.5, much, w.is("woodsplitter"));
+                if (w.is("floe")) {
+                    Offs.frost(p.posX + ax * 2.3, g, p.posZ + az * 2.3, 4.2);
+                    for (EntityFoe e : foes(p, 6)) if (e.getDistance(p.posX + ax * 2.3, g + .5, p.posZ + az * 2.3) < 4.2 + e.width / 2 && !touched.contains(e.getEntityId())) prime(e, Blow.Prime.CHILLED);
+                    carry = Blow.Prime.CHILLED;
+                }
+            }
+        }
+    }
+
+    static void prime(EntityFoe e, Blow.Prime p) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("foe", e.getEntityId());
+        t.setByte("prime", (byte) p.ordinal());
+        Wire.toServer("prime", t);
+    }
+
+    /** Something very heavy meets the ground. */
+    static void slam(double x, double g, double z, float much) {
+        Fx.mark("crack", x, g, z, 2.6 + much, 0, Fx.R.nextInt(4) * 90, 0x140E0A, .85, 0, 14);
+        Fx.mark("ring", x, g, z, .8, 20 * much, 0, 0xE8D0A8, .5, .4, .3);
+        Fx.dust(x, g, z, 1.4 * much, 3.4);
+        Fx.crumbs(x, g, z, (int) (22 * much), 5.5, 2.6);
+        Noises.at("land", x, g, z, 1.3f, .7f);
+        Feel.rattle(.55f * much);
+        Feel.kick(0, 1.4f * much, .4f);
+    }
+
+    /** Blade first, out of the air. */
+    private void arrive(EntityPlayerSP p, Move m) {
+        float from = (float) Math.min(14, Math.max(0, plungedFrom - p.posY)), more = 1 + from * (weapon().is("longdrop") ? .11f : .05f);
+        fell = 0;
+        double yaw = Math.toRadians(p.rotationYaw), x = p.posX - Math.sin(yaw) * 1.2, z = p.posZ + Math.cos(yaw) * 1.2, reach = 2.6 + (weapon().is("longdrop") ? from * .38 : from * .12);
+        double g = Fx.ground(x, p.posY + 1, z, 3);
+        slam(x, Double.isNaN(g) ? p.posY : g, z, Math.min(1.9f, more));
+        Feel.stop(.07f);
+        for (EntityFoe e : foes(p, reach + 3)) {
+            double dx = e.posX - x, dz = e.posZ - z, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+            if (touched.contains(e.getEntityId()) || l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2.5) continue;
+            touched.add(e.getEntityId());
+            hit(m, e, new EntityFoe.Touch("chest", e.posX - dx / l * e.width / 2, e.posY + e.height * .5, e.posZ - dz / l * e.width / 2, 0), dx / l, .5, dz / l, more * (float) Math.max(.5, 1 - l / reach * .5), 5, true);
+        }
+        plungedFrom = -999;
+    }
+
+    private double plungedFrom = -999;
 
     // ---- the blade and what it meets
 
@@ -333,7 +720,7 @@ public final class Fight {
         EntityFoe near = ahead(p, m.reach + 1.6);
         if (near != null) far = Math.min(m.step * 1.7 + .3, Math.max(0, near.getDistanceToEntity(p) - near.width / 2 - 1.5));
         else if (ahead <= 0) far *= .3;
-        if (ahead < 0) far = 0;
+        if (ahead < 0 || m.step == 0 || !p.onGround) far = 0;
         double yaw = Math.toRadians(p.rotationYaw);
         push(-Math.sin(yaw) * far, Math.cos(yaw) * far);
         Swings.Swing w = Swings.of(m.id);
@@ -348,13 +735,17 @@ public final class Fight {
 
     /** Whoever is most in front of us, no further than this. */
     EntityFoe ahead(EntityPlayerSP p, double reach) {
+        return ahead(p, reach, .72);
+    }
+
+    EntityFoe ahead(EntityPlayerSP p, double reach, double narrow) {
         Vec3 look = p.getLook(1);
         EntityFoe best = null;
-        double most = .72;
+        double most = narrow;
         for (EntityFoe e : foes(p, reach + 1)) {
             double dx = e.posX - p.posX, dy = e.posY + e.height * .5 - p.posY - p.getEyeHeight(), dz = e.posZ - p.posZ, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (l - e.width / 2 > reach) continue;
-            double k = (dx * look.xCoord + dy * look.yCoord + dz * look.zCoord) / Math.max(.01, l) + .2 / (1 + l);
+            double k = (dx * look.xCoord + dy * look.yCoord + dz * look.zCoord) / Math.max(.01, l) + (narrow < .8 ? .2 / (1 + l) : 0);
             if (k > most) {
                 most = k;
                 best = e;
@@ -380,40 +771,82 @@ public final class Fight {
         return m == null ? null : new EntityFoe.Touch(m.hitVec.yCoord > e.posY + e.height * .72 ? "head" : "chest", m.hitVec.xCoord, m.hitVec.yCoord, m.hitVec.zCoord, m.hitVec.distanceTo(from) / Math.max(1e-6, from.distanceTo(to)));
     }
 
-    /** Follows the blade from where it was last frame to where it is now. What is tested is the line on the screen the blade covers, out as far as it reaches. */
+    /**
+     * Follows the blade from where it was last frame to where it is now. What is tested is the line on the screen the blade covers, out as far
+     * as it reaches. It is felt a moment after it is touched, when the blade is well into them: a cut that stops at the skin is no cut.
+     */
     private void sweep(Stage s, EntityPlayerSP p, Move m) {
         Weapon w = weapon();
-        double reach = m.reach * w.length, thick = m.thick;
-        List<EntityFoe> all = foes(p, reach + 2);
+        double reach = m.reach * w.length * further, thick = m.thick;
         Swings.Swing swing = Swings.of(m.id);
         float from = Math.max(m.strike, lastT), to = Math.min(m.spent, t);
-        int n = Math.max(1, (int) Math.ceil((to - from) / .007f));
-        Hand h = new Hand();
-        double[] a = new double[3], b = new double[3], was = null;
-        float middle = (m.strike + m.spent) / 2;
-        for (int i = 1; i <= n; i++) {
-            float at = from + (to - from) * i / n;
-            if (swing != null) {
-                swing.right.at(at, h);
-                line(s, h, reach, a, b);
-            } else {
-                look(s, .3, 0, 0, a);
-                look(s, reach, 0, 0, b);
+        double[] a = new double[3], b = new double[3];
+        if (from < to || m.id.endsWith(".plunge") && t < 8) {
+            List<EntityFoe> all = foes(p, reach + 2);
+            int n = Math.max(1, (int) Math.ceil((to - from) / .007f));
+            Hand h = new Hand();
+            float middle = (m.strike + m.spent) / 2;
+            for (int i = 1; i <= n; i++) {
+                float at = from + (to - from) * i / n;
+                for (int hand = 0; hand < 2; hand++) {
+                    if (swing == null || m.id.endsWith(".plunge")) {
+                        if (hand == 1) break;
+                        look(s, .3, 0, -.2, a);
+                        look(s, reach, 0, -.5, b);
+                    } else {
+                        if (swing.lead != 0 && (swing.lead < 0) != (hand == 1)) continue;
+                        (hand == 0 || swing.left == null ? swing.right : swing.left).at(at, h);
+                        line(s, h, reach, a, b);
+                    }
+                    for (EntityFoe e : all) {
+                        if (touched.contains(e.getEntityId()) || reached.containsKey(e)) continue;
+                        EntityFoe.Touch q = touch(e, a, b, thick);
+                        // Whoever is right in the middle of the view as the blade goes through it is struck, wherever the blade is to a finger's breadth.
+                        if (q == null && at >= middle && at - (to - from) / n < middle + .01f) q = touch(e, look(s, .2, 0, 0, new double[3]), look(s, reach, 0, 0, new double[3]), thick * 1.3);
+                        if (q == null || !clear(s, q)) continue;
+                        reached.put(e, Math.min(m.spent, at + (m.heavy ? .024f : .017f)));
+                    }
+                }
             }
-            for (EntityFoe e : all) {
-                if (touched.contains(e.getEntityId())) continue;
-                EntityFoe.Touch q = touch(e, a, b, thick);
-                // Whoever is right in the middle of the view as the blade goes through it is struck, wherever the blade is to a finger's breadth.
-                if (q == null && at >= middle && at - (to - from) / n < middle + .01f) q = touch(e, look(s, .2, 0, 0, new double[3]), look(s, reach, 0, 0, new double[3]), thick * 1.3);
-                if (q == null || !clear(s, q)) continue;
-                double[] way = was == null ? new double[]{b[0] - a[0], 0, b[2] - a[2]} : new double[]{b[0] - was[0], b[1] - was[1], b[2] - was[2]};
-                touched.add(e.getEntityId());
-                land(s, p, m, e, q, way);
-            }
-            if (was == null) was = new double[3];
-            System.arraycopy(b, 0, was, 0, 3);
         }
-        if (!landed && !scraped && t >= middle) scrape(s, m);
+        for (Iterator<Map.Entry<EntityFoe, Float>> i = reached.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<EntityFoe, Float> e = i.next();
+            if (t < e.getValue() && t < m.spent && t < 8) continue;
+            i.remove();
+            touched.add(e.getKey().getEntityId());
+            meet(s, p, m, e.getKey(), swing, reach, thick);
+        }
+        if (!landed && !scraped && t >= (m.strike + m.spent) / 2 && reached.isEmpty()) scrape(s, m);
+    }
+
+    /** Where exactly, and which way it was going. */
+    private void meet(Stage s, EntityPlayerSP p, Move m, EntityFoe e, Swings.Swing swing, double reach, double thick) {
+        double[] a = new double[3], b = new double[3], wasA = new double[3], was = new double[3];
+        double yaw = Math.toRadians(p.rotationYaw), wx = -Math.sin(yaw), wy = -.1, wz = Math.cos(yaw);
+        EntityFoe.Touch q = null;
+        if (swing != null && t < 8 && !m.id.endsWith(".plunge")) {
+            Hand h = new Hand();
+            com.hoard.game.client.arms.Track k = swing.lead < 0 && swing.left != null ? swing.left : swing.right;
+            float now = Math.min(t, m.spent);
+            k.at(now, h);
+            line(s, h, reach, a, b);
+            k.at(now - .02f, h);
+            line(s, h, reach, wasA, was);
+            q = touch(e, a, b, thick);
+            double x = b[0] - was[0], y = b[1] - was[1], z = b[2] - was[2], l = Math.max(1e-6, Math.sqrt(x * x + z * z));
+            double out = .85, over = l < .05 ? 0 : .75;
+            wx = x / l * over - Math.sin(yaw) * out;
+            wz = z / l * over + Math.cos(yaw) * out;
+            wy = MathHelper.clamp_double(y / l * .5, -.6, .7);
+            l = Math.sqrt(wx * wx + wz * wz);
+            wx /= l;
+            wz /= l;
+        }
+        if (q == null) q = touch(e, new double[]{s.x, s.y, s.z}, new double[]{e.posX, e.posY + e.height * .55, e.posZ}, .2);
+        if (q == null) q = new EntityFoe.Touch("chest", e.posX - wx * e.width / 2, e.posY + e.height * .6, e.posZ - wz * e.width / 2, 0);
+        float up = m.id.endsWith(".launch") && e.kind.weight <= 3 ? 8.5f : 0;
+        hit(m, e, q, wx, wy, wz, much, up, true);
+        if (m.id.endsWith("shove") || m.id.endsWith("stave")) Feel.kick(0, -.8f, 0);
     }
 
     /** The line in the world that lies under the blade in the view: from the hand out to as far as it reaches. */
@@ -447,56 +880,105 @@ public final class Fight {
     }
 
     private boolean clear(Stage s, EntityFoe.Touch q) {
-        MovingObjectPosition m = mc.theWorld.rayTraceBlocks(new Vec3(s.x, s.y, s.z), new Vec3(q.x, q.y, q.z), false, true, false);
-        return m == null || m.hitVec.squareDistanceTo(new Vec3(q.x, q.y, q.z)) < .3;
+        return clear(new Vec3(s.x, s.y, s.z), new Vec3(q.x, q.y, q.z));
     }
 
-    /** It lands. Everything that makes it feel like something happens here, in this frame. */
-    private void land(Stage s, EntityPlayerSP p, Move m, EntityFoe e, EntityFoe.Touch q, double[] way) {
-        double l = Math.max(1e-6, Math.sqrt(way[0] * way[0] + way[2] * way[2])), yaw = Math.toRadians(p.rotationYaw), out = .85, over = .75;
-        double wx = way[0] / l * over - Math.sin(yaw) * out, wz = way[2] / l * over + Math.cos(yaw) * out, wy = MathHelper.clamp_double(way[1] / l * .5, -.6, .6);
-        l = Math.sqrt(wx * wx + wz * wz);
-        wx /= l;
-        wz /= l;
-        boolean head = q.part.toLowerCase(java.util.Locale.ROOT).contains("head"), broken = e.isBroken();
-        com.hoard.game.fight.Blow.Prime prime = e.prime();
+    boolean clear(Vec3 a, Vec3 b) {
+        MovingObjectPosition m = mc.theWorld.rayTraceBlocks(a, b, false, true, false);
+        return m == null || m.hitVec.squareDistanceTo(b) < .3;
+    }
+
+    /**
+     * It lands. Everything that makes it feel like something happens here, in this frame. hand: the blade itself is in them, so the hand is
+     * held as well.
+     */
+    void hit(Move m, EntityFoe e, EntityFoe.Touch q, double wx, double wy, double wz, float much, float up, boolean hand) {
+        hit(m, e, q, wx, wy, wz, much, up, hand, carry, sure);
+    }
+
+    void hit(Move m, EntityFoe e, EntityFoe.Touch q, double wx, double wy, double wz, float much, float up, boolean hand, Blow.Prime leaves, boolean sure) {
+        Weapon w = weapon();
+        boolean head = q.part.toLowerCase(Locale.ROOT).contains("head"), broken = e.isBroken(), beam = m.id.equals("staff.beam"), melee = m.family.melee();
+        Blow.Prime prime = e.prime();
         float weight = (m.heavy ? 1 : .45f) * much * (m.family == Family.GREAT ? 1.35f : m.family == Family.KNIVES ? .75f : 1);
-        boolean kills = e.health() <= m.harm * weapon().at(Mine.KIT.level()) * much;
-        float hold = m.stop * (kills ? 1.5f : 1) * (prime != com.hoard.game.fight.Blow.Prime.NONE ? 1.5f : 1);
+        if (beam) weight = .12f;
+        boolean good = sure || broken && m.heavy || head && !melee, kills = e.health() <= m.harm * w.at(Mine.KIT.level()) * much * (good ? 1.6f : 1);
+        float hold = m.stop * (kills ? 1.6f : 1) * (prime != Blow.Prime.NONE ? 1.5f : 1);
 
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("foe", e.getEntityId());
         tag.setString("move", m.id);
         tag.setString("part", q.part);
         tag.setFloat("much", much);
+        if (up > 0) tag.setFloat("up", up);
+        if (sure) tag.setBoolean("crit", true);
+        if (leaves != Blow.Prime.NONE) tag.setByte("prime", (byte) leaves.ordinal());
         put(tag, "a", q.x, q.y, q.z);
         put(tag, "w", wx, wy, wz);
         Wire.toServer("blow", tag);
 
-        e.feel(wx, wz, Math.min(1, weight), hold);
-        e.hold(hold);
+        if (!beam || Fx.R.nextInt(3) == 0) e.feel(wx, wz, Math.min(1, weight), hold);
+        if (hold > 0) e.hold(hold);
         String flesh = e.kind.made;
-        Fx.hit(q.x, q.y, q.z, wx, wy, wz, flesh, weight, head || broken);
+        if (beam) return;
+        Fx.hit(q.x, q.y, q.z, wx, wy, wz, flesh, weight, good);
         Noises.at("hit." + flesh + (m.heavy ? ".heavy" : ""), q.x, q.y, q.z, 1, (m.heavy ? .92f : 1) + Fx.R.nextFloat() * .1f);
-        if (head || broken) Noises.at("hit.critical", q.x, q.y, q.z, 1, 1);
-        if (kills) Noises.at("kill", q.x, q.y, q.z, 1, 1);
-        if (prime != com.hoard.game.fight.Blow.Prime.NONE) Offs.off(prime.name().toLowerCase(java.util.Locale.ROOT), q.x, q.y, q.z, e.getEntityId());
-        if (!landed) {
-            // The hand sticks for the first of them; the rest go by in the same breath.
-            stuck = hold;
-            if (m.heavy || kills) {
-                Feel.stop(hold * .8f);
-                Feel.punch = Math.max(Feel.punch, .35f * weight);
-                Feel.rattle(.28f * weight);
-            }
-            Swings.Swing w = Swings.of(m.id);
-            float side = w == null ? 0 : Math.signum(w.yaw);
-            Feel.kick(side * -1.1f * weight, -.7f * weight, side * 1.4f * weight);
-            Feel.nudge(0, 0, .035f * weight);
-        } else stuck = Math.min(.12f, stuck + .018f);
-        landed = true;
+        if (good) Noises.at("hit.critical", q.x, q.y, q.z, 1, 1);
+        if (kills) {
+            killedAt = Feel.now();
+        }
+        if (prime != Blow.Prime.NONE && melee) {
+            Offs.off(prime.name().toLowerCase(Locale.ROOT), q.x, q.y, q.z, e.getEntityId());
+            if (prime == Blow.Prime.CHARGED && wears(Charm.FORK)) haste = 4;
+        }
+        if (hand) {
+            if (!landed) {
+                // The hand sticks for the first of them; the rest go by in the same breath.
+                stuck = hold;
+                if (m.heavy || kills) {
+                    Feel.stop(hold * .8f);
+                    Feel.punch = Math.max(Feel.punch, .35f * weight);
+                    Feel.rattle(.28f * weight);
+                }
+                Swings.Swing v = Swings.of(m.id);
+                float side = v == null ? 0 : Math.signum(v.yaw);
+                Feel.kick(side * -1.1f * weight, -.7f * weight, side * 1.4f * weight);
+                Feel.nudge(0, 0, .035f * weight);
+            } else stuck = Math.min(.12f, stuck + .018f);
+            landed = true;
+        } else if (good && !melee) {
+            Feel.stop(.035f);
+            if (knows(Skill.EYE)) quick = true;
+        }
+        if (w.is("briar") && m.family == Family.KNIVES) briar(e);
         hitAt = Feel.now();
         Mine.target = e;
+    }
+
+    /** Eight without an answer, and the ninth opens all of them again. */
+    private void briar(EntityFoe e) {
+        cut.put(e.getEntityId(), Feel.now() + 12);
+        if (++cuts < 9) return;
+        cuts = 0;
+        Move m = Moves.of("knives.open");
+        for (Map.Entry<Integer, Float> c : new HashMap<Integer, Float>(cut).entrySet()) {
+            Entity o = mc.theWorld.getEntityByID(c.getKey());
+            if (!(o instanceof EntityFoe) || o.isDead || c.getValue() < Feel.now()) continue;
+            EntityFoe f = (EntityFoe) o;
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("foe", f.getEntityId());
+            tag.setString("move", m.id);
+            tag.setFloat("much", .6f);
+            tag.setBoolean("crit", true);
+            put(tag, "a", f.posX, f.posY + f.height * .6, f.posZ);
+            put(tag, "w", 0, .4, 0);
+            Wire.toServer("blow", tag);
+            f.feel(Fx.spread(1), Fx.spread(1), .8f, .1f);
+            for (int i = 0; i < 6; i++) Fx.mote("slash").at(f.posX + Fx.spread(f.width * .6), f.posY + f.height * (.2 + Fx.R.nextDouble() * .7), f.posZ + Fx.spread(f.width * .6)).size(1.1, -2).turn(Fx.R.nextInt(360), 0).colour(0xE0304A).glow(1.6, 1).life(.16 + i * .02);
+            Fx.hit(f.posX, f.posY + f.height * .6, f.posZ, 0, .5, 0, f.kind.made, 1, true);
+        }
+        Noises.near("hit.critical", 1, .8f);
+        cut.clear();
     }
 
     static void put(NBTTagCompound t, String key, double x, double y, double z) {
@@ -513,39 +995,49 @@ public final class Fight {
         MovingObjectPosition q = mc.theWorld.rayTraceBlocks(new Vec3(s.x, s.y, s.z), new Vec3(b[0], b[1], b[2]), false, true, false);
         if (q == null || q.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return;
         double x = q.hitVec.xCoord, y = q.hitVec.yCoord, z = q.hitVec.zCoord;
-        int c = Fx.ground(Fx.cell(q.getBlockPos().getX() + .5, q.getBlockPos().getY() + .5, q.getBlockPos().getZ() + .5));
-        boolean stone = c == 0x77726C;
-        for (int i = 0; i < (m.heavy ? 14 : 7); i++)
-            Fx.chip(Fx.shade(c, .8 + Fx.R.nextDouble() * .5), .0625 + Fx.R.nextInt(2) * .05).at(x, y, z).going(q.sideHit.getFrontOffsetX() * 2 + Fx.spread(2.5), q.sideHit.getFrontOffsetY() * 2 + Fx.R.nextDouble() * 3, q.sideHit.getFrontOffsetZ() * 2 + Fx.spread(2.5));
-        if (stone) for (int i = 0; i < 9; i++)
-            Fx.mote("ember").at(x, y, z).going(q.sideHit.getFrontOffsetX() * 3 + Fx.spread(5), q.sideHit.getFrontOffsetY() * 3 + Fx.spread(4), q.sideHit.getFrontOffsetZ() * 3 + Fx.spread(5)).size(.09, -.1).air(14, 1).colour(0xFFC050).glow(2, 1).life(.15 + Fx.R.nextDouble() * .2).bounce();
-        Noises.at("hit." + (stone ? "stone" : "wood"), x, y, z, .6f, 1.1f);
+        Fx.splinter(q, m.heavy ? 14 : 7, true);
+        Noises.at("hit." + (Fx.ground(Fx.cell(q.getBlockPos().getX() + .5, q.getBlockPos().getY() + .5, q.getBlockPos().getZ() + .5)) == 0x77726C ? "stone" : "wood"), x, y, z, .7f, 1.1f);
         Feel.kick(0, -.5f, .5f);
         Feel.rattle(m.heavy ? .3f : .12f);
         stuck = .03f;
     }
 
+    /** What shows over somebody we have gone through. */
+    private void marks(Stage s) {
+        for (Map.Entry<Integer, Float> m : marked.entrySet()) {
+            Entity e = mc.theWorld.getEntityByID(m.getKey());
+            if (!(e instanceof EntityFoe) || e.isDead) continue;
+            double yaw = Math.toRadians(((EntityFoe) e).renderYawOffset), x = e.lastTickPosX + (e.posX - e.lastTickPosX) * part(), z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * part();
+            boolean open = behind(mc.thePlayer, (EntityFoe) e);
+            float beat = (float) Math.sin(Feel.now() * 9) * .06f;
+            // On its back, where it counts.
+            s.motes.add(new Stage.Mote("slash", x + Math.sin(yaw) * (e.width / 2 + .12), e.posY + e.height * .62, z - Math.cos(yaw) * (e.width / 2 + .12), (open ? .75f : .5f) + beat, 45, 1, open ? .25f : .5f, .25f, open ? 1 : .6f, open ? 2.4f : 1.2f));
+        }
+    }
+
+    private static float part() {
+        return Feel.partial;
+    }
+
     // ---- guard, dodge, change
 
-    private void guard(boolean up) {
+    private void guard(boolean up, boolean hands) {
         guard = up;
         if (up) {
-            if (move != null) {
-                Hands.I.hold(right, left);
-                Hands.I.fresh();
-                move = null;
+            if (hands) {
+                stop();
+                queued = 0;
+                Noises.near("ui.equip", .4f, .8f);
             }
-            queued = 0;
             inspect = -1;
             guardFor = 0;
-            Noises.near("ui.equip", 1, .8f);
         }
         NBTTagCompound tag = new NBTTagCompound();
         tag.setBoolean("up", up);
         Wire.toServer("guard", tag);
     }
 
-    private void dodge(EntityPlayerSP p) {
+    private void dodge(EntityPlayerSP p, boolean free) {
         dodgeQueued = 0;
         float f = 0, r = 0;
         if (Keys.down(mc.gameSettings.keyBindForward)) f++;
@@ -561,14 +1053,16 @@ public final class Fight {
         dodgeZ = Math.cos(yaw) * dodgeAhead - Math.sin(yaw) * dodgeSide;
         dodge = 0;
         dodgeTick = 0;
-        if (move != null || drawing) {
-            Hands.I.hold(right, left);
-            Hands.I.fresh();
-            move = null;
-            drawing = false;
+        dodgedAt = Feel.now();
+        through.clear();
+        stop();
+        Spells.stop();
+        if (guard) guard(false, false);
+        if (weapon().is("wasps") && Flights.fetch(p)) {
+            dodge = -1;
+            dodgeTick = 9;
         }
-        if (guard) guard(false);
-        Mine.stamina = Math.max(0, Mine.stamina - Fighter.DODGE_COSTS);
+        if (!free) Mine.stamina = Math.max(0, Mine.stamina - Fighter.DODGE_COSTS);
         Wire.toServer("dodge", null);
         Noises.near("dodge", 1, .95f + Fx.R.nextFloat() * .1f);
         Feel.kick(0, .8f, dodgeSide * 2.6f);
@@ -577,16 +1071,62 @@ public final class Fight {
         if (p.onGround) Fx.dust(p.posX, p.posY, p.posZ, .7, 1.6);
     }
 
-    void swap(int to) {
-        if (Mine.KIT.hand[to].isEmpty() || Mine.KIT.held == to || dying >= 0) return;
-        if (move != null && t < move.spent && t > move.strike) return;
-        if (move != null || drawing) {
-            Hands.I.hold(right, left);
-            Hands.I.fresh();
+    /** Whoever we go through, or into, on our way. */
+    private void brush(EntityPlayerSP p) {
+        double bx = p.posX - feetX, bz = p.posZ - feetZ, l2 = bx * bx + bz * bz;
+        if (l2 > 4) return;
+        for (EntityFoe e : foes(p, 3)) {
+            if (through.contains(e.getEntityId()) || Math.abs(e.posY - p.posY) > 1.6) continue;
+            double k = l2 < 1e-6 ? 0 : MathHelper.clamp_double(((e.posX - feetX) * bx + (e.posZ - feetZ) * bz) / l2, 0, 1), dx = feetX + bx * k - e.posX, dz = feetZ + bz * k - e.posZ;
+            double near = e.width / 2 + (weapon().family == Family.KNIVES ? .75 : .45);
+            if (dx * dx + dz * dz > near * near) continue;
+            through.add(e.getEntityId());
+            double wx = dodgeX, wz = dodgeZ;
+            if (slide >= 0 && e.kind.weight <= 3) {
+                hit(Moves.of("shoulder"), e, new EntityFoe.Touch("legR", e.posX, e.posY + .3, e.posZ, 0), wx, .3, wz, .9f, 4.5f, false, Blow.Prime.NONE, false);
+                Feel.rattle(.25f);
+            } else if (knows(Skill.SHOULDER) && e.kind.weight <= 2) {
+                hit(Moves.of("shoulder"), e, new EntityFoe.Touch("chest", e.posX - wx * e.width / 2, e.posY + e.height * .6, e.posZ - wz * e.width / 2, 0), wx, .2, wz, 1.2f, 0, false, Blow.Prime.NONE, false);
+                Feel.stop(.04f);
+                Feel.kick(0, 1.4f, 1);
+                Feel.rattle(.3f);
+            }
+            if (weapon().family == Family.KNIVES) {
+                marked.put(e.getEntityId(), Feel.now() + 6);
+                Noises.at("hit.critical", e, .5f, 1.5f);
+                Fx.mote("slash").at(e.posX, e.posY + e.height * .6, e.posZ).size(1.6, -4).turn(45, 0).colour(0xFF4050).glow(2, 1).life(.18);
+                if (weapon().is("flintsteel")) {
+                    prime(e, Blow.Prime.BURNING);
+                    for (int i = 0; i < 16; i++) Fx.mote("ember").at(e.posX, e.posY + e.height * .5, e.posZ).going(Fx.spread(6), 1 + Fx.R.nextDouble() * 4, Fx.spread(6)).size(.13, -.1).air(12, 1).colour(0xFFB040).glow(2.4, 1).life(.4).bounce();
+                    Noises.at("burning", e, 1, 1.2f);
+                }
+            }
         }
-        move = null;
-        drawing = false;
-        if (guard) guard(false);
+    }
+
+    private void airstep(EntityPlayerSP p) {
+        stepped2 = true;
+        p.motionY = .5;
+        p.fallDistance = 0;
+        fell = 0;
+        double yaw = Math.toRadians(p.rotationYaw);
+        if (p.movementInput != null) {
+            p.motionX += -Math.sin(yaw) * p.movementInput.moveForward * .1 + Math.cos(yaw) * p.movementInput.moveStrafe * .1;
+            p.motionZ += Math.cos(yaw) * p.movementInput.moveForward * .1 + Math.sin(yaw) * p.movementInput.moveStrafe * .1;
+        }
+        jumpedAt = Feel.now();
+        Fx.mark("ring", p.posX, p.posY, p.posZ, .5, 14, 0, 0xCFE8FF, .8, 1.2, .3);
+        for (int i = 0; i < 10; i++) Fx.mote("feather").at(p.posX + Fx.spread(.5), p.posY, p.posZ + Fx.spread(.5)).going(Fx.spread(2), -1.5 - Fx.R.nextDouble() * 2, Fx.spread(2)).size(.2, 0).air(2, 2).colour(0xF0F6FF).glow(.7, .9).turn(Fx.R.nextInt(360), Fx.spread(300)).life(.6);
+        Noises.near("dodge", .8f, 1.35f);
+        Feel.kick(0, 1.2f, 0);
+    }
+
+    void swap(int to) {
+        if (Mine.KIT.hand[to].isEmpty() || Mine.KIT.held == to || dying >= 0 || Reckon.on()) return;
+        if (move != null && t < move.spent && t > move.strike) return;
+        stop();
+        if (guard) guard(false, false);
+        waiting = 0;
         swap = 0;
         swapTo = to;
         step = -1;
@@ -615,6 +1155,7 @@ public final class Fight {
                 Feel.slow(.28f, .55f, .3f);
                 Feel.flash(1, .95f, .8f, .28f, .12f);
                 Feel.punch = .7f;
+                Music.duck(.4, .2);
             }
             if (by instanceof EntityFoe) Mine.target = (EntityFoe) by;
         } else if (how.equals("guarded")) {
@@ -626,31 +1167,42 @@ public final class Fight {
             Feel.rattle(heavy ? .5f : .25f);
             push(wx * (heavy ? .8 : .3), wz * (heavy ? .8 : .3));
         } else if (how.equals("last")) {
-            Feel.slow(Mine.KIT.knows(Skill.NOTTHERE) ? .25f : .5f, Mine.KIT.knows(Skill.NOTTHERE) ? 1 : .35f, .25f);
+            boolean not = knows(Skill.NOTTHERE);
+            Feel.slow(not ? .25f : .5f, not ? 1 : .35f, .25f);
             Feel.flash(.7f, .85f, 1, .16f, .15f);
             Noises.near("dodge", 1, 1.4f);
         } else if (how.equals("hurt")) {
             float harm = tag.getFloat("harm"), w = Math.min(1.5f, .45f + harm / 28);
             hurtAgo = 0;
             hurtSide = (float) side;
+            cuts = 0;
             Feel.hurt = Math.min(1, Feel.hurt + .35f + harm / 60);
             // Thrown the way the blow went, and turned by it.
             Feel.kick((float) side * 3.4f * w, (float) (-ahead * 2.6) * w, (float) side * 5 * w);
             Feel.nudge((float) side * .12f * w, -.05f * w, (float) ahead * -.12f * w);
             Feel.rattle(.32f + harm / 70);
             Feel.stop(.03f + harm / 900);
-            float shove = tag.getFloat("shove") * .13f;
+            float shove = tag.getFloat("shove") * .13f * (weapon().family == Family.GREAT && (move != null || drawing) ? .3f : 1);
             push(wx * shove, wz * shove);
             Noises.near("hurt", 1, .95f + Fx.R.nextFloat() * .1f);
             if (tag.getBoolean("open")) {
                 winded = 1.3f;
                 Noises.near("break", 1, 1);
             }
-            if (drawing && harm > 9 && weapon().family != Family.GREAT && !Mine.KIT.wears(Charm.PEBBLE)) {
-                drawing = false;
-                Hands.I.hold(right, left);
-                Hands.I.fresh();
+            Family f = weapon().family;
+            if (drawing && weapon().is("patience")) {
+                defied = 2;
+                full = true;
+                draw = Math.max(draw, FULL);
+                Hands.I.glint();
+                Noises.near("focus.full", 1, .8f);
             }
+            boolean keeps = f == Family.GREAT || wears(Charm.PEBBLE);
+            if (!keeps && (drawing || f == Family.STAFF && move != null) && (harm > 9 || f == Family.STAFF)) {
+                stop();
+                waiting = 0;
+            }
+            if (harm > 14 && !wears(Charm.PEBBLE)) Spells.stop();
         }
     }
 
@@ -658,11 +1210,15 @@ public final class Fight {
         dying = 0;
         move = null;
         drawing = guard = false;
+        waiting = 0;
+        Reckon.clear();
+        Spells.stop();
         Feel.slow(.3f, 1.2f, .5f);
         Feel.greyTo = 1;
         Feel.hurt = 1;
         Feel.rattle(.6f);
         Noises.near("die", 1, 1);
+        Music.duck(2.2, 0);
     }
 
     /** On our side, in the grass, and it gets dark. */
@@ -700,6 +1256,18 @@ public final class Fight {
     void footfall(EntityPlayerSP p, float speed) {
         Noises.step(p, Math.min(1, .5f + speed * .09f), .94f + Fx.R.nextFloat() * .12f);
         if (p.isInWater()) Fx.mote("ripple").at(p.posX, Math.floor(p.posY) + 1.02, p.posZ).size(.4, 2).colour(0xCFE4EA).glow(.2, .5).life(.5);
+        else if (runs > 3 && knows(Skill.STRIDE)) Fx.dust(p.posX, p.posY, p.posZ, .4, .8);
+    }
+
+    static double floor(EntityPlayerSP p) {
+        double g = Fx.ground(p.posX, p.posY + .5, p.posZ, 24);
+        return Double.isNaN(g) ? p.posY - 24 : g;
+    }
+
+    /** Pulled along a line to there, and let go just short of it. */
+    void tow(double x, double y, double z) {
+        towed = new double[]{x, y, z};
+        towedFor = 14;
     }
 
     @SubscribeEvent
@@ -711,13 +1279,11 @@ public final class Fight {
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.START) return;
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (dying >= 0 || Feel.slowed()) {
-                clear();
-                Feel.release();
-            }
-            return;
+        if (e.phase != TickEvent.Phase.START || mc.theWorld != null && mc.thePlayer != null) return;
+        if (last > 0) {
+            last = 0;
+            clear();
+            Feel.release();
         }
     }
 
@@ -725,6 +1291,7 @@ public final class Fight {
     public void walk(TickEvent.PlayerTickEvent e) {
         if (!(e.player instanceof EntityPlayerSP) || !HoardWorld.is(e.player.worldObj)) return;
         EntityPlayerSP p = (EntityPlayerSP) e.player;
+        last = 1;
         if (e.phase == TickEvent.Phase.END) {
             landing(p);
             return;
@@ -732,9 +1299,37 @@ public final class Fight {
         if (!(p.movementInput instanceof Steps)) p.movementInput = new Steps();
         p.stepHeight = 1.05f;
         p.setSprinting(false);
-        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301);
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(runs > 3 && knows(Skill.STRIDE) ? .168 : .1301);
         if (dying >= 0) {
             p.motionX = p.motionZ = 0;
+            return;
+        }
+        if (p.ridingEntity != null) return;
+        if (move != null && move.id.endsWith(".plunge") && plungedFrom < -900) plungedFrom = p.posY;
+        if (lift > 0) {
+            p.motionY = lift;
+            p.onGround = false;
+            lift = 0;
+        }
+        if (towed != null) {
+            double dx = towed[0] - p.posX, dy = towed[1] - p.posY - .8, dz = towed[2] - p.posZ, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (--towedFor <= 0 || l < (leaps ? .5 : 1.7)) {
+                towed = null;
+                leaps = false;
+                p.motionX *= .35;
+                p.motionZ *= .35;
+                p.motionY = Math.max(.12, Math.min(.42, p.motionY));
+            } else {
+                double v = leaps ? Math.min(6, l) : Math.min(1.35, l * .4);
+                p.motionX = dx / l * v;
+                p.motionY = dy / l * v + (leaps ? 0 : .04);
+                p.motionZ = dz / l * v;
+            }
+            fell = 0;
+            return;
+        }
+        if (Reckon.on()) {
+            Reckon.walk(p);
             return;
         }
         if (dodgeTick < DODGES.length) {
@@ -743,11 +1338,20 @@ public final class Fight {
             p.motionZ = dodgeZ * k;
             if (p.onGround) p.motionY = Math.min(p.motionY, 0);
             else p.motionY *= .6;
+        } else if (slide >= 0) {
+            double k = .56 - slide * .42;
+            p.motionX = dodgeX * k;
+            p.motionZ = dodgeZ * k;
+            Fx.dust(p.posX, p.posY, p.posZ, .35, .8);
         } else if (!p.onGround && !p.isInWater() && p.movementInput.moveForward > 0) {
             // As fast through the air as over the ground.
             double yaw = Math.toRadians(p.rotationYaw);
             p.motionX -= Math.sin(yaw) * .0062;
             p.motionZ += Math.cos(yaw) * .0062;
+        }
+        if (p.isInWater() && Mine.KIT.wears(Armour.DROWNED)) {
+            p.motionX *= 1.22;
+            p.motionZ *= 1.22;
         }
         if (pushX != 0 || pushZ != 0) {
             // What is left after each tick is a little over half, so this much now comes to the whole of it.
@@ -758,7 +1362,21 @@ public final class Fight {
         }
     }
 
+    boolean fallen() {
+        return dying >= 0;
+    }
+
+    /** Whatever we were falling from, it does not count. */
+    void stands() {
+        fell = 0;
+        grounded = true;
+    }
+
     private void landing(EntityPlayerSP p) {
+        if (Pup.riding()) {
+            stands();
+            return;
+        }
         if (p.onGround && !grounded) {
             float v = (float) fell;
             if (v > .35f) {
@@ -767,10 +1385,10 @@ public final class Fight {
                 Feel.kick(0, 1.5f * landedHard, 0);
                 Feel.nudge(0, -.16f * landedHard, 0);
                 Fx.dust(p.posX, p.posY, p.posZ, Math.min(1.5, v), 1.2 + v);
-                if (v > .9f && Mine.KIT.wears(Charm.BOOTNAIL)) {
+                if (v > .8f && wears(Charm.BOOTNAIL)) {
                     Wire.toServer("land", null);
                     Offs.off("bootnail", p.posX, p.posY, p.posZ, -1);
-                } else if (v > 1.15f) {
+                } else if (v > 1.15f && !(move != null && move.id.endsWith(".plunge"))) {
                     NBTTagCompound tag = new NBTTagCompound();
                     tag.setFloat("harm", (v - 1.15f) * 75);
                     Wire.toServer("fall", tag);
@@ -780,6 +1398,7 @@ public final class Fight {
                 }
             }
         }
+        if (p.onGround || p.isInWater()) stepped2 = false;
         grounded = p.onGround;
         fell = p.onGround || p.isInWater() ? 0 : Math.max(0, -p.motionY);
     }
@@ -793,19 +1412,20 @@ public final class Fight {
         @Override
         public void updatePlayerMoveState() {
             super.updatePlayerMoveState();
-            if (sneak) {
+            if (sneak && mc.thePlayer.ridingEntity == null) {
                 moveForward /= .3f;
                 moveStrafe /= .3f;
                 sneak = false;
             }
             float k = 1;
-            if (dying >= 0) {
+            if (dying >= 0 || Reckon.on() || Pup.riding()) {
                 k = 0;
                 jump = false;
-            } else if (guard) k = .55f;
-            else if (drawing) k = .6f;
-            else if (move != null && t < move.spent + .05f) k = move.family == Family.GREAT ? .55f : .78f;
+            } else if (guard && weapon().family.melee()) k = .55f;
+            else if (drawing) k = weapon().family == Family.GREAT ? .5f : weapon().family == Family.STAFF ? .5f : .6f;
+            else if (move != null && t < move.spent + .05f) k = move.id.equals("great.whirl") ? .8f : move.family == Family.GREAT ? .55f : move.family == Family.KNIVES ? .92f : .78f;
             else if (drink >= 0) k = .7f;
+            else if (Spells.busy()) k = .8f;
             if (moveForward < 0) k *= .82f;
             moveForward *= k;
             moveStrafe *= k;

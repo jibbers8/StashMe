@@ -1,0 +1,234 @@
+package com.hoard.rpg.glass;
+
+import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.Inks;
+import com.hoard.engine.glass.Letters;
+import com.hoard.engine.glass.Marks;
+import com.hoard.engine.glass.Sheets;
+import com.hoard.rpg.story.Facts;
+import com.hoard.rpg.story.People;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** What somebody is saying to us, a line at a time, and what we may say back. It stands under their face, on nothing but the dusk. */
+public class TalkBoard extends Board {
+    public interface Acts {
+        /** We have come to something that happens, or given an answer. */
+        void said(int node, int answer);
+
+        /** How it is being said now: "glad", "nod". */
+        void how(String how);
+
+        /** A letter has just been spoken. */
+        void letter(char c);
+
+        void done();
+    }
+
+    private final String name;
+    private final List<People.Node> nodes;
+    private final Facts facts;
+    private final Acts acts;
+    private int at = -1, row;
+    private List<People.Node> back;
+    private People.Node line;
+    private List<People.Answer> open;
+    private float said, wait;
+    private int told, hows;
+    private boolean over;
+    private float in, asked;
+
+    public TalkBoard(String name, List<People.Node> nodes, Facts facts, Acts acts) {
+        this.name = name;
+        this.nodes = nodes;
+        this.facts = facts;
+        this.acts = acts;
+    }
+
+    /** Begins. Not done by itself, so that whoever shows it can be ready first. */
+    public void start() {
+        next();
+    }
+
+    private void next() {
+        if (over) return;
+        open = null;
+        if (back != null && ++row < back.size()) {
+            say(back.get(row));
+            return;
+        }
+        back = null;
+        while (++at < nodes.size()) {
+            People.Node n = nodes.get(at);
+            if (n.effects != null) acts.said(at, -1);
+            else if (n.line != null) {
+                say(n);
+                return;
+            } else {
+                ask(n);
+                return;
+            }
+        }
+        over = true;
+        acts.said(nodes.size(), -1);
+        acts.done();
+    }
+
+    private void say(People.Node n) {
+        line = n;
+        said = 0;
+        wait = 0;
+        told = 0;
+        hows = 0;
+    }
+
+    private void ask(People.Node n) {
+        open = new ArrayList<People.Answer>();
+        for (People.Answer a : n.answers) if (a.when.holds(facts)) open.add(a);
+        asked = 0;
+        if (open.isEmpty()) next();
+        else look("answer0");
+    }
+
+    private void answer(int i) {
+        if (open == null || i >= open.size() || asked < .15f) return;
+        People.Answer a = open.get(i);
+        host.noise("ui.click", 1, 1);
+        acts.said(at, nodes.get(at).answers.indexOf(a));
+        open = null;
+        back = a.back;
+        row = -1;
+        next();
+    }
+
+    private boolean full() {
+        return line == null || told >= line.line.length();
+    }
+
+    /** Whether the next thing is ours to say. */
+    private boolean ours() {
+        return (back == null || row + 1 >= back.size()) && at + 1 < nodes.size() && nodes.get(at + 1).answers != null;
+    }
+
+    /** On with it: first to the end of the line, then to the next one. */
+    private void on() {
+        if (open != null) use();
+        else if (!full()) {
+            said = 9999;
+            speak();
+        } else next();
+    }
+
+    private void speak() {
+        while (line != null && told < line.line.length() && told < said) {
+            while (hows < line.how.size() && line.at.get(hows) <= told) acts.how(line.how.get(hows++));
+            char c = line.line.charAt(told++);
+            if (said < 9999) {
+                acts.letter(c);
+                // A breath where there is a stop.
+                boolean end = told < line.line.length() && line.line.charAt(told) == ' ';
+                if (end && (c == '.' || c == '?' || c == '!')) said -= 9;
+                else if (end && c == ',') said -= 4;
+            }
+        }
+    }
+
+    @Override
+    protected void draw() {
+        in = Math.min(1, in + step * 4);
+        if (line != null && in > .5f) {
+            said += step * 44;
+            speak();
+        }
+        if (line != null && full()) {
+            wait += step;
+            if (open == null && wait > .12f && ours()) {
+                at++;
+                ask(nodes.get(at));
+            }
+        }
+        int wide = Math.min(300, w - 58), x = Math.max(20, (w - wide) / 2 - w / 14), top = h - 74;
+        // Dusk gathers at the foot of the picture, enough to read against.
+        for (int i = 0; i < 32; i++) c.fill(0, h - 126 + i * 4, w, 4, Inks.alpha(0xFF0E0A12, in * Math.min(.84f, i * .036f)));
+        c.push(0, 6 * (1 - in), in);
+        Letters.QUILL.rimmed(c, name, x, top - 20, Inks.FLAME);
+        Sheets.rule(c, x, top - 4, Math.min(wide, Letters.QUILL.width(name) + 40), Inks.alpha(Inks.PALE, .5f));
+        float y = top + 3;
+        if (line != null) {
+            // Laid out whole, then shown as far as it has got, so that no word jumps to the next line while it is being said.
+            int left = full() ? 9999 : told;
+            for (String s : Letters.PLAIN.wrap(line.line, wide)) {
+                String part = part(s, left);
+                Letters.PLAIN.draw(c, part, x, y, Inks.PALE, Inks.FLAME, 0xFF120D16);
+                left -= s.length() + 1;
+                y += 12;
+                if (left <= 0) break;
+            }
+        }
+        if (open != null) {
+            asked += step;
+            y = top + 3 + 12 * Math.max(1, line == null ? 0 : Letters.PLAIN.wrap(line.line, wide).size()) + 3;
+            // Up as far as it takes for all of them to be on the glass.
+            float over = Math.max(0, y + open.size() * 13 - (h - 6));
+            y -= over;
+            if (over > 0) c.fill(x - 14, y - 2, wide + 20, open.size() * 13 + 4, 0xB0100B14);
+            for (int i = 0; i < open.size(); i++) {
+                final int n = i;
+                float a = Math.max(0, Math.min(1, asked * 6 - i * .5f));
+                String id = "answer" + i;
+                boolean on = spot(id, x - 14, y - 2, wide + 20, 13, () -> answer(n));
+                float k = warm(id);
+                c.push(6 * (1 - a) + 3 * k, 0, a);
+                if (on) c.pic(Sheets.flame(time, 3), x - 13, y - 5);
+                Letters.PLAIN.draw(c, open.get(i).words, x, y, Inks.mix(Inks.DIM, 0xFFFFFFFF, k), Inks.FLAME, 0xFF120D16);
+                c.pop();
+                y += 13;
+            }
+        } else if (full() && wait > .3f) {
+            String key = host.key("key.hoard.talk");
+            c.push(0, 0, Math.min(1, (wait - .3f) * 4));
+            com.hoard.engine.glass.Keys.draw(c, key, x + wide + 6, h - 24 + (int) (time * 2.4f) % 2, 1, false);
+            c.pop();
+        }
+        c.pop();
+    }
+
+    /** The first so many letters, with a star put back if that leaves one open. */
+    private static String part(String s, int n) {
+        if (n >= s.length()) return s;
+        String p = s.substring(0, Math.max(0, n));
+        return p.replaceAll("[^*]", "").length() % 2 == 1 ? p + "*" : p;
+    }
+
+    @Override
+    public boolean click(float x, float y, int button) {
+        if (open != null) return super.click(x, y, button);
+        on();
+        return true;
+    }
+
+    @Override
+    public boolean key(char letter, int code) {
+        if (open != null && letter >= '1' && letter <= '9') {
+            answer(letter - '1');
+            return true;
+        }
+        // E, space or enter.
+        if (code == 57 || code == 28 || String.valueOf(letter).equalsIgnoreCase(host.key("key.hoard.talk"))) {
+            on();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean stops() {
+        return false;
+    }
+
+    /** Whether somebody's mouth ought to be moving. */
+    public boolean speaking() {
+        return !over && open == null && !full();
+    }
+}

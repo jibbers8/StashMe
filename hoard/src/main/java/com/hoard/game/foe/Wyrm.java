@@ -1,0 +1,585 @@
+package com.hoard.game.foe;
+
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.cast.Part;
+import com.hoard.engine.cast.Role;
+import com.hoard.engine.cast.Roles;
+import com.hoard.game.Deeds;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.fight.Combat;
+import com.hoard.game.hero.Hero;
+import com.hoard.rpg.Foe;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * What the four great dragons have in common. A dragon is too big for paths and too heavy to be shoved: it goes where its nose points, over
+ * the floor of its own lair, which it knows by heart. It wakes, fights through three acts that begin at two thirds and one third of its
+ * health, loses pieces of itself, lies down when its poise is gone, and takes its time about dying.
+ */
+abstract class Wyrm extends Mind {
+    /** The lair: its middle and how far it goes. */
+    final double cx, cy, cz, far;
+    /** 0 asleep, then 1 to 3; -1 on its way back to where it sleeps. */
+    int act;
+    /** How fast it goes forward now, and wants to. */
+    double going, wants;
+    private double slide;
+    /** For each part of it that can come off, the harm it has taken. */
+    private float[] beaten;
+    private Part[] parts;
+    private Floor floor;
+    int rest;
+    private int alone;
+    private float waking;
+    private final Map<String, Integer> again = new HashMap<String, Integer>();
+    /** Seconds until it gives up on somebody who only stands outside and shoots. */
+    private int outside;
+
+    Wyrm(EntityFoe me, double cx, double cy, double cz, double far) {
+        super(me);
+        this.cx = cx;
+        this.cy = cy;
+        this.cz = cz;
+        this.far = far;
+        me.noClip = true;
+        me.setEntityBoundingBox(me.getEntityBoundingBox());
+    }
+
+    // ---- what each of them says for itself
+
+    /** What to do now that it is free to. Begin a move, or set {@link #wants} and turn. */
+    abstract void fight(double d, double side);
+
+    /** During one of its moves, every tick. */
+    abstract void during(String act, float time);
+
+    /** An act begins: 2 or 3. */
+    abstract void turned(int act);
+
+    /** One of its parts has just come off. */
+    void lostPart(String name) {
+    }
+
+    /** Seconds its dying takes, by its body's own clock. */
+    abstract double dies();
+
+    // ---- asleep and awake
+
+    /** How near somebody can come before it opens an eye. */
+    double wakesAt() {
+        return 15;
+    }
+
+    void wake(Entity who) {
+        if (act != 0) return;
+        act = 1;
+        target = who;
+        at = At.FIGHT;
+        me.aware = true;
+        me.mood = Motion.STAND;
+        NBTTagCompound page = who instanceof EntityPlayerMP ? page((EntityPlayerMP) who) : new NBTTagCompound();
+        // The whole of it only once. Whoever comes back wants to get on with it.
+        boolean met = page.getBoolean(me.kind.id + " met");
+        page.setBoolean(me.kind.id + " met", true);
+        me.begin(met || !has("wake") ? "roar" : "wake");
+        waking = met ? 0 : me.act.strike;
+        me.safe = !met;
+        me.sound("roar", 1);
+        rest = 8;
+    }
+
+    static NBTTagCompound page(EntityPlayerMP p) {
+        return Hero.of(p).page("dragons");
+    }
+
+    /** Whoever was here has gone. It goes back to where it was lying, and is itself again by the time it gets there. */
+    private void homeward() {
+        act = -1;
+        me.aware = false;
+        me.drop();
+        me.safe = true;
+        going = wants = 0;
+        alone = 0;
+        Shots.clear();
+    }
+
+    private void walkHome() {
+        me.setHealth(Math.min(me.kind.health, me.getHealth() + me.kind.health / 90));
+        EntityPlayer p = nearest();
+        if (p != null && Math.sqrt(Legs.sq(p.posX - cx, p.posZ - cz)) < far - 5) {
+            act = 0;
+            me.safe = false;
+            wake(p);
+            return;
+        }
+        double d = Math.sqrt(Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ));
+        if (d < 1.6 || ++alone > 400) {
+            wants = 0;
+            me.turn(me.homeYaw, 90);
+            if (Math.abs(MathHelper.wrapAngleTo180_float(me.homeYaw - me.rotationYaw)) < 6 || alone > 400) calm();
+        } else {
+            me.turn(me.yawTo(me.homeX, me.homeZ), 90);
+            wants = 3.5;
+        }
+        go();
+    }
+
+    /** It curls up again as if nothing had been. */
+    void calm() {
+        act = 0;
+        at = At.IDLE;
+        me.aware = false;
+        target = null;
+        me.drop();
+        me.setHealth(me.kind.health);
+        me.poise = me.kind.poise;
+        me.safe = false;
+        alone = 0;
+        me.lost = 0;
+        beaten = null;
+        going = wants = 0;
+        again.clear();
+        me.setPosition(me.homeX, me.homeY, me.homeZ);
+        me.rotationYaw = me.homeYaw;
+        me.mood = Motion.SLEEP;
+        Shots.clear();
+    }
+
+    // ---- told by its body
+
+    @Override
+    void hurt(Blow b) {
+        if (act == 0 && b.from != null) wake(b.from);
+    }
+
+    @Override
+    void guarded(Blow b) {
+    }
+
+    @Override
+    void enough() {
+    }
+
+    @Override
+    void brokenUp() {
+        going = wants = 0;
+        rest = 10;
+    }
+
+    @Override
+    void upAgain() {
+        rest = 6;
+    }
+
+    @Override
+    void strikes(Foe.Move m) {
+        // What a move lets go of is each dragon's own business: see during.
+        if (m.ring > 0) {
+            double a = Math.toRadians(me.rotationYaw);
+            Shots.ring(me, me.posX - Math.sin(a) * 2.6, me.posY, me.posZ + Math.cos(a) * 2.6, m.ring, me.blow(m, .8f));
+        }
+    }
+
+    @Override
+    void landed(Blow.Outcome o, Blow b, EntityPlayerMP p) {
+    }
+
+    @Override
+    void finished(Foe.Move m) {
+        if (m == null) {
+            me.safe = false;
+            waking = 0;
+            return;
+        }
+        rest(m.act, m.rest);
+        rest = Math.max(rest, (int) (14 - act * 3 + r.nextInt(10)));
+    }
+
+    @Override
+    void friendFell(EntityFoe f) {
+    }
+
+    @Override
+    void hearOf(Entity who, int in) {
+    }
+
+    /** What a blow here is worth, and whether anything has come off. */
+    void struck(Blow b) {
+        if (parts == null) {
+            Role role = Roles.of(me.kind.id);
+            parts = role instanceof Part.Has ? ((Part.Has) role).parts() : new Part[0];
+        }
+        if (beaten == null) beaten = new float[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            Part p = parts[i];
+            if (!p.name.equals(b.part) || p.breaks > 0 && (me.lost >> i & 1) != 0) continue;
+            b.harm *= p.worth;
+            b.poise *= Math.max(.6f, p.worth);
+            if (p.breaks <= 0) return;
+            beaten[i] += b.harm;
+            if (beaten[i] < p.breaks * me.kind.health) return;
+            me.lost |= 1 << i;
+            NBTTagCompound t = new NBTTagCompound();
+            t.setString("part", p.name);
+            Vec3 w = b.way == null ? new Vec3(0, 0, 1) : b.way;
+            t.setFloat("wx", (float) w.xCoord * 6);
+            t.setFloat("wz", (float) w.zCoord * 6);
+            Foes.tell(me, "part", t);
+            me.sound("hurt", .8f);
+            me.poise -= me.kind.poise * .5f;
+            if (me.poise > 0 && !me.isBroken()) {
+                me.drop();
+                if (has("reel")) me.begin("reel");
+            }
+            lostPart(p.name);
+            return;
+        }
+    }
+
+    @Override
+    boolean lastGasp(Blow b) {
+        me.dying = 0;
+        me.aware = false;
+        going = wants = 0;
+        Shots.clear();
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("kind", me.kind.id);
+        Foes.tell(me, "slain", t);
+        me.sound("die", 1);
+        return true;
+    }
+
+    /** It has been dead for a while already. */
+    boolean gone;
+
+    @Override
+    void dying() {
+        settle();
+        if (gone || me.dying < dies()) return;
+        gone = true;
+        EntityPlayerMP who = me.by != null ? me.by : nearest() instanceof EntityPlayerMP ? (EntityPlayerMP) nearest() : null;
+        if (who == null) return;
+        page(who).setBoolean(me.kind.id + " dead", true);
+        Foes.reward(who, me);
+        Deeds.tell(who, Deeds.KILLED, me.kind.id);
+        Lairs.tell(who, me.kind.id);
+        Deeds.tell(who, Deeds.FREED, me.kind.id);
+    }
+
+    // ---- every tick
+
+    @Override
+    void tick() {
+        since++;
+        if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
+        eyes();
+        if (act == 0) {
+            me.mood = Motion.SLEEP;
+            EntityPlayer p = nearest();
+            if (p != null && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 9) wake(p);
+            settle();
+            return;
+        }
+        if (act < 0) {
+            walkHome();
+            return;
+        }
+        EntityPlayer p = nearest();
+        double out = p == null ? 999 : Math.sqrt(Legs.sq(p.posX - cx, p.posZ - cz));
+        if (out > far + 5) {
+            if (++alone > 110) {
+                homeward();
+                return;
+            }
+        } else alone = 0;
+        if (p != null) target = me.lure != null && me.lureLeft > 0 ? me.lure : p;
+        if (me.isBroken() || target == null) {
+            wants = 0;
+            go();
+            return;
+        }
+        int now = me.getHealth() > me.kind.health * .66f ? 1 : me.getHealth() > me.kind.health * .33f ? 2 : 3;
+        if (me.acting()) {
+            if (waking > 0 && me.actTime > waking) me.safe = false;
+            if (me.move == null) wants = 0;
+            during(me.act.name, me.actTime);
+            go();
+            return;
+        }
+        me.safe = false;
+        if (now > act) {
+            act = now;
+            again.clear();
+            rest = 10;
+            me.drop();
+            me.begin("roar");
+            me.sound("roar", 1 - .05f * act);
+            turned(act);
+            go();
+            return;
+        }
+        double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
+        outside = out > far - 1 && out < far + 6 ? outside + 1 : 0;
+        fight(d, side);
+        go();
+    }
+
+    /** Its eyes follow whoever it is after. */
+    private void eyes() {
+        float yaw = 0, pitch = 0;
+        if (target != null && act > 0) {
+            yaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw), -80, 80);
+            pitch = MathHelper.clamp_float((float) -Math.toDegrees(Math.atan2(target.posY + 1.2 - me.posY - me.height * .8, Math.max(1, me.getDistanceToEntity(target)))), -50, 60);
+        }
+        me.lookYaw += MathHelper.clamp_float((yaw - me.lookYaw) * .25f, -14, 14);
+        me.lookPitch += MathHelper.clamp_float((pitch - me.lookPitch) * .25f, -10, 10);
+    }
+
+    /** Somebody has been standing out of its lair for this many ticks. */
+    boolean teased() {
+        return outside > 50;
+    }
+
+    private int circling = 1, circleFor;
+
+    /** Between blows it walks round us, looking for the soft side. True while it is still getting its breath. */
+    boolean prowls(double d, double from, double to, double speed) {
+        if (rest <= 0) return false;
+        rest--;
+        if (--circleFor < 0) {
+            circleFor = 40 + r.nextInt(60);
+            circling = r.nextBoolean() ? 1 : -1;
+        }
+        me.turn(me.yawTo(target.posX, target.posZ) + (d < to && d > from ? 35 * circling : 0), 95);
+        wants = d > to ? speed * 2 : d < from - 1 ? -speed : speed;
+        return true;
+    }
+
+    /**
+     * Its tail comes round behind it, from its left to its right. Whoever is off the ground as it goes by never knew it was there.
+     *
+     * @param starts seconds at which it passes its left hind leg; takes: until it is past the right one
+     */
+    void tail(float t, double starts, double takes, double reach) {
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
+            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw);
+            if (d > reach || Math.abs(side) < 80) continue;
+            double when = starts + takes * (side < 0 ? (-side - 80) / 200 : .5 + (180 - side) / 200);
+            if (t < when || t - .05 >= when || p.posY - ground(p.posX, p.posZ) > .45) continue;
+            Blow b = me.blow(me.kind.move("tail"), 1);
+            double a = Math.toRadians(me.yawTo(p.posX, p.posZ));
+            // The way it was going, and away from it.
+            b.way = new Vec3(-Math.cos(a) * .8 - Math.sin(a) * .6, 0, -Math.sin(a) * .8 + Math.cos(a) * .6).normalize();
+            b.at = new Vec3(p.posX, p.posY + .8, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+        }
+    }
+
+    /** All of it runs into somebody, at this place in front of its middle. */
+    boolean runsInto(Foe.Move m, double ahead, double wide) {
+        double a = Math.toRadians(me.rotationYaw), x = me.posX - Math.sin(a) * ahead, z = me.posZ + Math.cos(a) * ahead;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive() || p.posY > me.posY + 3.5 || p.posY < me.posY - 2 || Legs.sq(p.posX - x, p.posZ - z) > wide * wide) continue;
+            Blow b = me.blow(m, 1);
+            // Out of its way to one side, not along in front of it to be hit again.
+            double s = MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw) < 0 ? -1 : 1;
+            b.way = new Vec3(-Math.sin(a) * .5 - Math.cos(a) * .85 * s, 0, Math.cos(a) * .5 - Math.sin(a) * .85 * s).normalize();
+            b.at = new Vec3(p.posX, p.posY + .9, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+            return true;
+        }
+        return false;
+    }
+
+    /** Something comes up, or down, near whoever it is after: where they will be in a moment, or anywhere round about. */
+    void under(String kind, double within, double lead, double wait, double wide, Foe.Move m) {
+        double x = target.posX + Shots.goingX(target) * lead, z = target.posZ + Shots.goingZ(target) * lead;
+        double[] p = within <= 0 && open(x, z) ? new double[]{x, ground(x, z), z} : about(target.posX, target.posZ, Math.max(1, within));
+        Shots.erupt(me, kind, p[0], p[1], p[2], wait, wide, me.blow(m, 1));
+    }
+
+    boolean ready(String move) {
+        Integer a = again.get(move);
+        return a == null || me.ticksExisted >= a;
+    }
+
+    void rest(String move, double seconds) {
+        again.put(move, me.ticksExisted + (int) (seconds * 20));
+    }
+
+    void does(String move) {
+        Foe.Move m = me.kind.move(move);
+        if (m == null) return;
+        me.begin(m);
+    }
+
+    /** Turns towards somebody, and walks if it is told to. */
+    void face(double speed, float turn) {
+        me.turn(me.yawTo(target.posX, target.posZ), turn);
+        wants = speed;
+    }
+
+    /** Whether it could stand there. */
+    boolean open(double x, double z) {
+        return floor.open(x, z);
+    }
+
+    double ground(double x, double z) {
+        return floor.high(x, z);
+    }
+
+    /** Somewhere in the lair within so far of there, or there. */
+    double[] about(double x, double z, double within) {
+        for (int i = 0; i < 12; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * within, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+            if (floor.open(px, pz)) return new double[]{px, floor.high(px, pz), pz};
+        }
+        return new double[]{x, floor.high(x, z), z};
+    }
+
+    /** True if something was in the way last time it moved. */
+    boolean blocked;
+
+    /** Forward, as fast as it has got to, and round whatever stands there. */
+    void go() {
+        going += MathHelper.clamp_double(wants - going, -1.4, .9);
+        blocked = false;
+        if (Math.abs(going) > .05) {
+            double a = Math.toRadians(me.rotationYaw), dx = -Math.sin(a) * going / 20, dz = Math.cos(a) * going / 20, ahead = Math.signum(going) * (Math.abs(going) > 7 ? 3.6 : 2.4);
+            double nx = me.posX + dx, nz = me.posZ + dz;
+            if (floor.wide(nx - Math.sin(a) * ahead, nz + Math.cos(a) * ahead) && floor.open(nx, nz)) me.setPosition(nx, me.posY, nz);
+            else {
+                blocked = true;
+                // Sideways along it, whichever way is free.
+                for (int s = -1; s <= 1; s += 2) {
+                    double b = a + s * (slide >= 0 ? .9 : -.9), sx = me.posX - Math.sin(b) * Math.abs(going) / 26, sz = me.posZ + Math.cos(b) * Math.abs(going) / 26;
+                    if (floor.wide(sx - Math.sin(b) * 2, sz + Math.cos(b) * 2) || !floor.open(me.posX, me.posZ)) {
+                        me.setPosition(sx, me.posY, sz);
+                        slide = s * (slide >= 0 ? 1 : -1);
+                        break;
+                    }
+                }
+            }
+        }
+        settle();
+    }
+
+    /** How far over the floor it wants to be, or under it. */
+    double lift;
+
+    /** Down onto the ground it is standing on, as four feet would have it. */
+    void settle() {
+        double a = Math.toRadians(me.rotationYaw), fx = -Math.sin(a) * 2, fz = Math.cos(a) * 2;
+        if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
+        double y = (floor.high(me.posX, me.posZ) * 2 + floor.high(me.posX + fx, me.posZ + fz) + floor.high(me.posX - fx, me.posZ - fz)) / 4;
+        y += lift;
+        boolean air = lift > .5 || me.posY - y > 1.5;
+        me.setPosition(me.posX, me.posY + MathHelper.clamp_double((y - me.posY) * .35, air ? -.95 : -.5, air ? .55 : .4), me.posZ);
+        me.onGround = !air;
+    }
+
+    /** A blow on everybody in a slice of the air in front of it: how far, which way in degrees from its nose (to its right is more), and how wide to each side. */
+    boolean sweep(Foe.Move m, float much, double far, double toward, double half) {
+        boolean any = false;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || p.capabilities.isCreativeMode || !p.isEntityAlive()) continue;
+            double dx = p.posX - me.posX, dz = p.posZ - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
+            if (d > far || d < 1.5 || Math.abs(p.posY - me.posY) > 5 || Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(p.posX, p.posZ) - me.rotationYaw - toward)) > half) continue;
+            if (!Ways.sees(me.worldObj, me.posX, me.posY + 2.5, me.posZ, p.posX, p.posY + 1, p.posZ)) continue;
+            Blow b = me.blow(m, much);
+            b.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
+            b.at = new Vec3(p.posX, p.posY + 1, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+            any = true;
+        }
+        return any;
+    }
+
+    /** The floor of a lair, worked out once: how high it is, and where something this size can stand. */
+    static final class Floor {
+        private final int x0, z0, n;
+        private final float[] high;
+        private final boolean[] open;
+        private final double cx, cz, far, cy;
+
+        Floor(EntityFoe me, double cx, double cy, double cz, double far) {
+            this.cx = cx;
+            this.cy = cy;
+            this.cz = cz;
+            this.far = far;
+            int r = (int) far + 4;
+            n = r * 2 + 1;
+            x0 = (int) Math.floor(cx) - r;
+            z0 = (int) Math.floor(cz) - r;
+            high = new float[n * n];
+            open = new boolean[n * n];
+            java.util.Arrays.fill(high, (float) cy);
+            // From the middle outwards, never up more than one step at a time.
+            int[] line = new int[n * n];
+            boolean[] seen = new boolean[n * n];
+            int from = 0, to = 0, mid = -1;
+            for (int d = 0; d < 6 && mid < 0; d++) for (int i = -d; i <= d && mid < 0; i++) for (int k = -d; k <= d && mid < 0; k++) if (Ways.stand(me.worldObj, x0 + r + i, z0 + r + k, (int) Math.round(cy * 8), 2, 3, 0, 3) != Ways.NO) mid = r + i + (r + k) * n;
+            if (mid < 0) return;
+            line[to++] = mid;
+            seen[mid] = true;
+            high[mid] = Ways.stand(me.worldObj, x0 + mid % n, z0 + mid / n, (int) Math.round(cy * 8), 2, 3, 0, 3) / 8f;
+            open[mid] = true;
+            while (from < to) {
+                int c = line[from++], x = c % n, z = c / n;
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0), i = nx + nz * n;
+                    if (nx < 0 || nz < 0 || nx >= n || nz >= n || seen[i] || Legs.sq(nx - r, nz - r) > far * far) continue;
+                    int s = Ways.stand(me.worldObj, x0 + nx, z0 + nz, Math.round(high[c] * 8), 1, 2, 0, 3);
+                    if (s == Ways.NO) {
+                        high[i] = high[c];
+                        continue;
+                    }
+                    seen[i] = true;
+                    open[i] = true;
+                    high[i] = s / 8f;
+                    line[to++] = i;
+                }
+            }
+        }
+
+        private int at(double x, double z) {
+            int i = (int) Math.floor(x) - x0, k = (int) Math.floor(z) - z0;
+            return i < 0 || k < 0 || i >= n || k >= n ? -1 : i + k * n;
+        }
+
+        boolean open(double x, double z) {
+            int i = at(x, z);
+            return i >= 0 && open[i];
+        }
+
+        /** Open, and mostly open round about: a stone it can step over is no wall. */
+        boolean wide(double x, double z) {
+            int no = 0;
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (!open(x + i, z + k)) no++;
+            return no < 5;
+        }
+
+        double high(double x, double z) {
+            double fx = x - .5, fz = z - .5;
+            int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
+            fx -= ix;
+            fz -= iz;
+            return (one(ix, iz) * (1 - fx) + one(ix + 1, iz) * fx) * (1 - fz) + (one(ix, iz + 1) * (1 - fx) + one(ix + 1, iz + 1) * fx) * fz;
+        }
+
+        private double one(int x, int z) {
+            int i = at(x + .5, z + .5);
+            return i < 0 ? cy : high[i];
+        }
+    }
+}

@@ -641,6 +641,16 @@ abstract class Beast implements Role, Part.Has {
                 k.gw[i] += turned;
             }
             k.heel[i] = 0;
+            if (k.air >= .5f) {
+                // Nothing to stand on: they wait where they will be wanted.
+                float quick = Math.min(1, k.dt * 14);
+                k.fx[i] += (l.homeX - k.fx[i]) * quick;
+                k.fz[i] += (l.homeZ - k.fz[i]) * quick;
+                k.fy[i] += (under(m, l.homeX, l.homeZ) - k.fy[i]) * quick;
+                k.fw[i] -= k.fw[i] * quick;
+                k.step[i] = -1;
+                continue;
+            }
             float phase = k.gait + way.when[i];
             phase -= (float) Math.floor(phase);
             float off = (float) Math.hypot(k.fx[i] - l.homeX, k.fz[i] - l.homeZ), limit = (l.a + l.b) * .75f;
@@ -811,9 +821,10 @@ abstract class Beast implements Role, Part.Has {
         column(body, 1, 1, up);
         column(body, 2, -1, ahead);
         if (shut > 0 && w.foldRise != 0) {
-            // Folded, the points of them are carried up clear of the back.
-            Joint.about(ahead, out, -rad(w.foldRise * shut) * w.side);
-            Joint.about(up, out, -rad(w.foldRise * shut) * w.side);
+            // Folded, the points of them are carried up clear of the back, for as long as it is up itself.
+            float rise = w.foldRise * shut * (m.dead >= 0 ? Math.max(0, 1 - m.dead / 2) : 1) * (m.mood == Motion.SLEEP ? 1 - Math.min(1, m.moodIn) : 1);
+            Joint.about(ahead, out, -rad(rise) * w.side);
+            Joint.about(up, out, -rad(rise) * w.side);
         }
         // Right-handed turns on the right side are left-handed ones on the left.
         float hand = w.side;

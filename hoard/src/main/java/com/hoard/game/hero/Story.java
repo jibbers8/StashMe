@@ -1,0 +1,353 @@
+package com.hoard.game.hero;
+
+import com.hoard.engine.land.Places;
+import com.hoard.game.Deeds;
+import com.hoard.game.Hoard;
+import com.hoard.game.fight.Fighter;
+import com.hoard.game.foe.Foes;
+import com.hoard.game.net.Wire;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Shops;
+import com.hoard.rpg.Spell;
+import com.hoard.rpg.story.People;
+import com.hoard.rpg.story.Quests;
+import com.hoard.rpg.story.Spot;
+import com.hoard.rpg.story.Tale;
+import com.hoard.rpg.story.Things;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * One player's story, on the server: it hears what is done and what is said, moves the {@link Tale} on, hands things over, and keeps the
+ * page "journal". The client is sent the whole tale whenever it is any different.
+ */
+public final class Story implements Tale.Hands {
+    private static final Map<String, Story> ALL = new HashMap<String, Story>();
+    private final EntityPlayerMP p;
+    public final Tale tale = new Tale();
+    private String sent = "";
+    private boolean kit;
+    private int ticks;
+
+    private Story(EntityPlayerMP p) {
+        this.p = p;
+        NBTTagCompound t = page();
+        tale.read(t.getString("tale"));
+        tale.hands = this;
+        if (tale.step("road") == 0) tale.begin("road");
+        // A game begun for trying something out starts with a sword in it, and no story in the way.
+        if (System.getProperty("drive.dir") != null && !Boolean.getBoolean("hoard.story") && tale.step("road") == 1) {
+            tale.go("road", 5);
+            kit().gain("squire");
+            kit = true;
+        }
+    }
+
+    public static Story of(EntityPlayerMP p) {
+        Story s = ALL.get(p.getName());
+        if (s == null || s.p != p) ALL.put(p.getName(), s = new Story(p));
+        return s;
+    }
+
+    private NBTTagCompound page() {
+        return Hero.of(p).page("journal");
+    }
+
+    private Kit kit() {
+        return Kit.of(p);
+    }
+
+    // ---- what goes on
+
+    public static void register() {
+        MinecraftForge.EVENT_BUS.register(new Ears());
+        Deeds.listen((who, what, which) -> of(who).heard(what, which));
+        Wire.onServer("talk", (p, t) -> of(p).said(t.getString("who"), t.getString("say"), t.getInteger("node"), t.getInteger("answer")));
+        Wire.onServer("touch", (p, t) -> of(p).touched(t.getString("id")));
+        Wire.onServer("follow", (p, t) -> {
+            of(p).tale.followed = t.getString("id");
+            of(p).tell();
+        });
+        Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));
+        Wire.onServer("name", (p, t) -> of(p).hatched(t.getString("name")));
+        Wire.onServer("dawn", (p, t) -> {
+            of(p).tale.raise("dawn");
+            of(p).tell();
+        });
+        Wire.onServer("hearth", (p, t) -> of(p).hearth(t.getInteger("n"), t.getString("do")));
+        Wire.onServer("shop", (p, t) -> of(p).buy(t.getString("shop"), t.getString("id")));
+    }
+
+    public static final class Ears {
+        @SubscribeEvent
+        public void tick(TickEvent.PlayerTickEvent e) {
+            if (e.phase == TickEvent.Phase.END && e.player instanceof EntityPlayerMP && HoardWorld.is(e.player.worldObj)) of((EntityPlayerMP) e.player).tick();
+        }
+
+        @SubscribeEvent
+        public void in(PlayerEvent.PlayerLoggedInEvent e) {
+            if (!(e.player instanceof EntityPlayerMP) || !HoardWorld.is(e.player.worldObj)) return;
+            Story s = of((EntityPlayerMP) e.player);
+            s.sent = "";
+            s.tell();
+            Places.Place at = Hoard.places().one("start");
+            // The first thing there is to see is the wagon, and what is behind it.
+            if (at != null && s.tale.step("road") == 1 && s.page().getInteger("seconds") == 0) s.p.playerNetServerHandler.setPlayerLocation(at.x, s.p.posY, at.z, at.yaw, 4);
+        }
+
+        @SubscribeEvent
+        public void out(PlayerEvent.PlayerLoggedOutEvent e) {
+            ALL.clear();
+        }
+    }
+
+    private void tick() {
+        ticks++;
+        if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
+        if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
+            Quests.Step s = q.step(tale.step(q.id));
+            if (!s.deed.equals(Deeds.REACHED)) continue;
+            Places.Place at = Hoard.places().one(s.to);
+            if (at == null || near(at.x, at.y, at.z, 9)) {
+                Deeds.tell(p, Deeds.REACHED, s.to);
+                break;
+            }
+        }
+        if (ticks % 5 == 0) tell();
+        if (ticks % 20 == 0) {
+            // What the map remembers. The client works out the same thing for itself as it goes.
+            byte[] seen = page().getByteArray("seen");
+            if (seen.length == 0) seen = new byte[com.hoard.rpg.glass.Chart.ACROSS * com.hoard.rpg.glass.Chart.ACROSS / 8];
+            if (com.hoard.rpg.glass.Chart.walk(seen, p.posX, p.posZ, 72)) page().setByteArray("seen", seen);
+        }
+    }
+
+    private boolean near(double x, double y, double z, double far) {
+        return Math.abs(p.posY - y) < 6 && (p.posX - x) * (p.posX - x) + (p.posZ - z) * (p.posZ - z) < far * far;
+    }
+
+    private void heard(String what, String which) {
+        if (what.equals(Foes.COINS)) {
+            kit().ends += Integer.parseInt(which);
+            kit().changed();
+            return;
+        }
+        tale.heard(what, which);
+        if (what.equals(Deeds.FREED)) freed(which);
+        tell();
+    }
+
+    /** Keeps it and sends it, if there is anything new in it. */
+    private void tell() {
+        if (kit) {
+            kit = false;
+            kit().changed();
+        }
+        String s = tale.write();
+        if (s.equals(sent)) return;
+        sent = s;
+        page().setString("tale", s);
+        StringBuilder f = new StringBuilder();
+        for (String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"}) if (tale.flag("freed." + d)) f.append(d).append(' ');
+        page().setString("freed", f.toString().trim());
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("tale", s);
+        t.setString("name", Hero.of(p).page("dragon").getString("name"));
+        t.setInteger("stage", stage());
+        if (page().hasKey("seen")) t.setByteArray("seen", page().getByteArray("seen"));
+        Wire.to(p, "tale", t);
+    }
+
+    // ---- talking and touching
+
+    private void said(String who, String say, int node, int answer) {
+        People.Person o = People.of(who);
+        if (o == null) return;
+        if (say.equals("small")) {
+            tell();
+            return;
+        }
+        for (People.Say s : o.says) {
+            if (!s.id.equals(say)) continue;
+            if (node >= s.nodes.size()) {
+                if (s.when.once) tale.raise("said." + s.id);
+                Deeds.tell(p, Deeds.TALKED, who);
+            } else {
+                People.Node n = s.nodes.get(node);
+                if (n.effects != null) tale.run(n.effects);
+                if (n.answers != null && answer >= 0 && answer < n.answers.size()) tale.run(n.answers.get(answer).effects);
+            }
+            tell();
+            return;
+        }
+    }
+
+    private void touched(String id) {
+        Things.Thing t = Things.of(Hoard.places(), id);
+        if (t == null || !t.when.holds(tale) || !t.open.holds(tale)) return;
+        Places.Place at = Hoard.places().one(t.spot.mark);
+        if (at != null && !near(at.x + t.spot.dx, at.y, at.z + t.spot.dz, 12)) return;
+        if (t.id.startsWith("hearth.")) rest(t.spot);
+        tale.run(t.effects);
+        if (t.id.startsWith("chest.") || t.id.startsWith("hearth.")) Deeds.tell(p, Deeds.OPENED, t.spot.mark);
+        tell();
+    }
+
+    // ---- hearths
+
+    private void rest(Spot s) {
+        Places.Place h = Hoard.places().one(s.mark);
+        if (h == null) return;
+        // On the near side of it, looking into it.
+        double yaw = Math.toDegrees(Math.atan2(-(h.x - p.posX), h.z - p.posZ));
+        Fighter.of(p).rest(p.posX, p.posY, p.posZ, (float) yaw);
+        tale.raise("hearth." + s.mark.substring(7));
+        Deeds.tell(p, Deeds.RESTED, s.mark);
+        save();
+    }
+
+    private void hearth(int n, String what) {
+        if (what.equals("burn") && tale.items("ledger") > 0) {
+            tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
+            tell();
+        }
+        if (!what.equals("go") || !tale.flag("hearth." + n)) return;
+        Places.Place h = Hoard.places().one("hearth " + n);
+        if (h == null) return;
+        double a = Math.toRadians(h.yaw);
+        double x = h.x - Math.sin(a) * 2.4, z = h.z + Math.cos(a) * 2.4;
+        p.playerNetServerHandler.setPlayerLocation(x, floor(x, h.y, z), z, h.yaw + 180, 0);
+        rest(Spot.of("hearth " + n));
+        tell();
+    }
+
+    /** The nearest thing to stand on here, looking up a little and then down. */
+    private double floor(double x, double y, double z) {
+        return com.hoard.game.foe.Ways.floor(p.worldObj, x, y + 1, z, 6) + .05;
+    }
+
+    /** Written down now, not when Minecraft next thinks of it. */
+    private void save() {
+        page().setString("tale", tale.write());
+        WorldServer w = p.getServerForPlayer();
+        w.getMinecraftServer().getConfigurationManager().saveAllPlayerData();
+        w.getSaveHandler().saveWorldInfoWithPlayer(w.getWorldInfo(), w.getMinecraftServer().getConfigurationManager().getHostPlayerData());
+    }
+
+    // ---- shops
+
+    private void buy(String shop, String id) {
+        Shops.Ware w = Shops.of(shop, id);
+        Kit k = kit();
+        if (w == null || k.ends < w.cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
+        k.ends -= w.cost;
+        if (w.once()) tale.raise("bought." + shop + "." + id);
+        if (id.equals("rest")) Fighter.of(p).rest(p.posX, p.posY, p.posZ, p.rotationYaw);
+        else give(id, 1);
+        k.changed();
+        tell();
+    }
+
+    // ---- the dragon
+
+    private int stage() {
+        return Hero.of(p).page("dragon").getInteger("stage");
+    }
+
+    private void hatched(String name) {
+        name = name.trim();
+        NBTTagCompound d = Hero.of(p).page("dragon");
+        d.setString("name", name.isEmpty() ? "Ember" : name.substring(0, Math.min(14, name.length())));
+        if (stage() == 0) {
+            d.setInteger("stage", 1);
+            Deeds.tell(p, "hatched", d.getString("name"));
+        }
+        sent = "";
+        save();
+        tell();
+    }
+
+    private void freed(String who) {
+        int s = stage();
+        if (!who.equals("vesper") && s > 0 && s < 4) {
+            Hero.of(p).page("dragon").setInteger("stage", s + 1);
+            Deeds.tell(p, Deeds.GREW, String.valueOf(s + 1));
+        }
+        sent = "";
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("who", who);
+        Wire.to(p, "freed", t);
+        save();
+    }
+
+    // ---- what the tale does to the world
+
+    @Override
+    public void give(String id, int n) {
+        Kit k = kit();
+        String kind = id.contains(".") ? id.substring(0, id.indexOf('.')) : id, what = id.substring(id.indexOf('.') + 1);
+        if (kind.equals("ends")) {
+            Foes.spill(p, p.posX - Math.sin(Math.toRadians(p.rotationYaw)) * 1.5, p.posY + .8, p.posZ + Math.cos(Math.toRadians(p.rotationYaw)) * 1.5, n);
+            return;
+        }
+        if (kind.equals("point")) k.points += n;
+        else if (kind.equals("flask")) {
+            k.flasksMost += n;
+            k.flasks += n;
+        } else for (int i = 0; i < n; i++) k.gain(what);
+        kit = true;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("id", id);
+        t.setInteger("n", n);
+        Wire.to(p, "got", t);
+    }
+
+    @Override
+    public void take(String id) {
+        kit().spend(id.substring(id.indexOf('.') + 1), 1);
+        kit = true;
+    }
+
+    @Override
+    public int items(String id) {
+        return kit().items(id);
+    }
+
+    @Override
+    public void moved(Quests.Quest q, int step) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("quest", q.id);
+        t.setInteger("step", step);
+        Wire.to(p, "quest", t);
+    }
+
+    @Override
+    public void act(String what, String which) {
+        if (what.equals("spawn") && which.equals("road")) {
+            // One, and then when that has been thought about, two more: out of the trees, behind the wagon.
+            Places.Place s = Hoard.places().one("start");
+            int[][] at = {{15, -4}, {24, 5}, {27, -7}};
+            for (int[] a : at) {
+                double x = s.x + a[0], z = s.z + a[1];
+                Foes.put(p.worldObj, "goblin cutter", x, floor(x, s.y, z), z, "road");
+            }
+        }
+        if (which.equals("learn")) {
+            Spell last = null;
+            for (Spell s : kit().spells) last = s;
+            Deeds.tell(p, Deeds.LEARNED, last == null ? "" : last.id);
+        }
+        if (which.equals("bell")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
+        if (which.equals("forge")) Deeds.tell(p, Deeds.OPENED, "lair kiln");
+        if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
+    }
+}
