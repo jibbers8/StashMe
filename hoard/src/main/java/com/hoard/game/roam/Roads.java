@@ -1,5 +1,7 @@
 package com.hoard.game.roam;
 
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Foes;
 import com.hoard.game.hero.Hero;
@@ -42,6 +44,11 @@ public final class Roads {
             EntityFoe f = Foes.put(p.worldObj, id, x, y, z, "road");
             f.rotationYaw = f.renderYawOffset = f.rotationYawHead = t.getFloat("yaw");
             f.hunt(p);
+        } else if (what.equals("rest")) p.heal(p.getMaxHealth());
+        else if (what.equals("door")) {
+            Places.Place to = Hoard.places().one(id);
+            // Out of the opening and one step on, the way it looks.
+            if (to != null && id.startsWith("aside")) p.playerNetServerHandler.setPlayerLocation(Math.floor(to.x) + .5, to.y, Math.floor(to.z) + .9, 0, 0);
         } else if (what.equals("purse")) take(p);
         else if (what.equals("purse back")) give(p);
     }

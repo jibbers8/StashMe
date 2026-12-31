@@ -53,6 +53,20 @@ public final class Passing {
         Air.still((float) seconds);
     }
 
+    /** The sound that belongs to one of the places off the way. */
+    public static void aside(String name, boolean on) {
+        Air.aside(name, on);
+    }
+
+    public static void aside(String name, double x, double y, double z) {
+        Air.aside(name, x, y, z);
+    }
+
+    /** Whether we have put our weapon away. */
+    public static boolean sheathed() {
+        return Fight.sheathed();
+    }
+
     public static void gust() {
         Air.gust();
     }
