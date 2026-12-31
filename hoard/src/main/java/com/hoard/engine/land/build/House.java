@@ -1,0 +1,221 @@
+package com.hoard.engine.land.build;
+
+import com.hoard.engine.land.Form;
+import com.hoard.engine.land.Vox;
+
+/**
+ * One house of the town. The plot's middle is the middle of its front wall, and it goes back from there. Say how it differs from its
+ * neighbours before calling build.
+ */
+final class House extends Home {
+    final int y, L, R, B, storeys;
+    /** The foot of the walls, what fills the frame above, and the roof. */
+    Mix foot = Mix.RUBBLE, fill = Mix.LIME, top = Mix.TILE;
+    /** Whether the ridge runs along the street, or the gable faces it. */
+    boolean along = true, hip, framedBelow;
+    double pitch = 1;
+    /** How far each storey stands out over the one below, and how far the ridge has sunk. */
+    int jetty = 1, sag;
+    /** Where the door is, and which end the chimney is at: W, E, or -1 for none. */
+    int door, stack = W;
+    boolean dormer, bay, porch, lit = true;
+    /** Boards on the gable instead of plaster. */
+    boolean boarded;
+
+    House(Home p, int y, int wide, int deep, int storeys) {
+        super(p.c, p.ox, p.oz, p.turn);
+        this.y = y;
+        L = -(wide / 2);
+        R = L + wide - 1;
+        B = -(deep - 1);
+        this.storeys = storeys;
+    }
+
+    int front(int storey) {
+        return storey == 0 ? 0 : jetty > 0 ? 1 : 0;
+    }
+
+    int floor(int storey) {
+        return y + storey * 4;
+    }
+
+    House build() {
+        claim(L - 1, B - 1, R + 1, 2);
+        footing(L, B, R, 0, y - 1, foot);
+        for (int u = L - 1; u <= R + 1; u++) for (int w = B - 1; w <= 2; w++) if (empty(u, y - 1, w)) footing(u, y - 1, w, Mix.COBBLE);
+        clear(L - 1, y, B - 1, R + 1, y + storeys * 4 + 10, 2);
+        box(L + 1, y - 1, B + 1, R - 1, y - 1, -1, storeys > 2 ? Mix.FLAGS : Mix.PLANK_OLD);
+        for (int s = 0; s < storeys; s++) storey(s);
+        roof();
+        for (int s = 1; s < storeys; s++) up(s);
+        if (stack >= 0) {
+            int u = stack == W ? L + 1 : R - 1, w = B / 2;
+            hearth(u, y, w, stack, ridge(u, w) + 3, foot == Mix.RUBBLE ? Mix.RUBBLE : Mix.BRICK);
+        }
+        openings();
+        return this;
+    }
+
+    private void storey(int s) {
+        int f = floor(s), w1 = front(s);
+        boolean framed = s > 0 || framedBelow;
+        Mix wall = framed ? fill : foot;
+        walls(L, f, B, R, f + 2, w1, wall);
+        if (s == 0 && framed) walls(L, f, B, R, f, w1, foot);
+        // the sill, the plate, and posts between
+        walls(L, f + 3, B, R, f + 3, front(Math.min(s + 1, storeys - 1)), Mix.BEAM);
+        if (framed) for (int h = f; h < f + 3; h++) {
+            for (int u = L; u <= R; u++) if (u == L || u == R || (u - L) % 3 == 0 && R - u > 1) {
+                set(u, h, w1, Vox.TIMBER);
+                set(u, h, B, Vox.TIMBER);
+            }
+            for (int w = B; w <= w1; w += 3) {
+                set(L, h, w, Vox.TIMBER);
+                set(R, h, w, Vox.TIMBER);
+            }
+        }
+        if (s + 1 < storeys) {
+            int over = front(s + 1);
+            box(L + 1, f + 3, B + 1, R - 1, f + 3, over - 1, Mix.PLANK);
+            for (int w = B + 2; w < 0; w += 3) box(L + 1, f + 2, w, R - 1, f + 2, w, Vox.TIMBER_LIE, Form.BEAM_X);
+            if (over > w1) for (int u = L; u <= R; u++) if (u == L || u == R || (u - L) % 3 == 0) set(u, f + 2, over, Vox.TIMBER_LIE, OVER[N]);
+        }
+    }
+
+    private void roof() {
+        int f = floor(storeys), w1 = front(storeys - 1);
+        clear(L + 1, f - 1, B + 1, R - 1, f - 1, w1 - 1);
+        roof(L, B, R, w1, f, along, pitch, 1, hip, sag, top, Mix.PLANK_DARK, hip ? null : Mix.BEAM);
+        if (!hip) gable(L, B, R, w1, f, along, pitch, 1, sag, boarded ? Mix.BOARD : fill);
+        // a tie beam or two across, to hang things from
+        if (along) for (int u = L + 3; u < R - 1; u += 4) box(u, f - 1, B, u, f - 1, w1, Mix.BEAM);
+        else for (int w = B + 3; w < w1 - 1; w += 4) box(L, f - 1, w, R, f - 1, w, Mix.BEAM);
+        if (!hip && !along) window(-1, f + 1, w1, 2, 2, S, lit, null);
+        if (dormer && along) for (int u : R - L > 9 ? new int[]{L + 3, R - 3} : new int[]{(L + R) / 2}) dormer(u, f, w1);
+    }
+
+    private void dormer(int u, int f, int w1) {
+        clear(u, f, w1 - 3, u, f + 2, w1 - 1);
+        for (int k = -1; k <= 1; k++) for (int w = w1 - 3; w <= w1; w++) for (int h = 0; h < 3; h++)
+            if (k != 0) set(u + k, f + h, w, w == w1 ? Mix.TIMBER : fill);
+        set(u, f, w1, fill);
+        set(u, f + 1, w1, lit ? Vox.PANE_LIT : Vox.PANE_DARK, Form.PANE_X);
+        set(u, f + 2, w1, fill);
+        for (int w = w1 - 4; w <= w1 + 1; w++) {
+            for (int k = -2; k <= 2; k++) {
+                int h = f + 4 - Math.abs(k);
+                if (w < w1 - 2 && !empty(u + k, h, w) && k != 0) continue;
+                set(u + k, h, w, top, k == 0 ? Form.SLAB : STAIR[k < 0 ? E : W]);
+                if (k == 0) set(u, h - 1, w, w == w1 + 1 ? Mix.BEAM : fill);
+            }
+        }
+    }
+
+    /** The roof's height here, near enough. */
+    private int ridge(int u, int w) {
+        for (int h = floor(storeys) + 30; h > y; h--) if (!empty(u, h, w)) return h;
+        return y;
+    }
+
+    /** Stairs along the back wall, each flight the other way from the one under it. */
+    private void up(int s) {
+        int f = floor(s - 1);
+        boolean east = s % 2 == 1 ^ stack == E;
+        int u = east ? L + 1 : R - 1;
+        flight(u, f, B + 1, east ? E : W, 4, 1, Mix.PLANK, s == 1);
+        int a = Math.min(u, u + (east ? 3 : -3));
+        for (int k = 0; k < 4; k++) add(a + k, f + 4, B + 2, Vox.TIMBER_LIE, Form.RAIL_X);
+    }
+
+    private void openings() {
+        door(door, y, 0, S, 1, Vox.BOARD);
+        set(door - 1, y, 0, Vox.TIMBER);
+        set(door - 1, y + 1, 0, Vox.TIMBER);
+        set(door + 1, y, 0, Vox.TIMBER);
+        set(door + 1, y + 1, 0, Vox.TIMBER);
+        box(door - 1, y + 2, 0, door + 1, y + 2, 0, Mix.BEAM);
+        set(door, y - 1, 1, Vox.HEW_TRIM);
+        for (int s = 0; s < storeys; s++) {
+            int f = floor(s), w1 = front(s);
+            for (int u = L + 1; u < R; u++) {
+                boolean post = (u - L) % 3 == 0;
+                if (s == 0 && Math.abs(u - door) < 2 || post || u + 1 >= R && (u - L) % 3 == 2) continue;
+                if ((u - L) % 3 == 1 && luck(u, f, 3) < .8) {
+                    int wide = u + 1 < R && !(s == 0 && u + 1 == door - 1) ? 2 : 1;
+                    window(u + wide - 1, f + 1, w1, wide, s == 0 ? 1 : 2, S, lit && luck(u, f, 4) < .8, null);
+                    sill(u, f, w1, wide, S);
+                }
+            }
+            for (int w = B + 2; w < w1 - 1; w += 3) for (int k = 0; k < 2; k++) {
+                int u = k == 0 ? L : R, out = k == 0 ? W : E;
+                if (stack == out && Math.abs(w - B / 2) < 3 || luck(u, f, w) < .3) continue;
+                window(u, f + 1, w, 1, 1, out, lit && luck(u, f + 1, w) < .7, null);
+            }
+            for (int u = L + 2; u < R - 1; u += 3) if (s > 0 && luck(u, f, B) < .55 && empty(u, f + 1, B + 1)) window(u, f + 1, B, 1, 1, N, lit, null);
+        }
+        if (bay) bay();
+        if (porch) {
+            for (int k = -1; k <= 1; k += 2) for (int h = 0; h < 2; h++) set(door + k, y + h, 2, Vox.TIMBER, Form.POST);
+            for (int k = -2; k <= 2; k++) for (int w = 1; w <= 2; w++) if (jetty == 0 || w == 2) set(door + k, y + 2, w, top, w == 2 ? Form.STAIR_N : Form.SLAB_TOP);
+        }
+        torch(door + 1, y + 1, 1, N);
+    }
+
+    /** A sill, sometimes with flowers, sometimes shutters. */
+    private void sill(int u, int f, int w1, int wide, int out) {
+        float l = luck(u, f + 7, w1);
+        for (int k = 0; k < wide; k++) {
+            if (!empty(u + k, f, w1 + 1)) continue;
+            if (l < .45) {
+                set(u + k, f, w1 + 1, Vox.PLANK_DARK, Form.SHELF_N);
+                if (l < .25 && empty(u + k, f + 1, w1 + 1)) set(u + k, f + 1, w1 + 1, Vox.HERBS);
+            } else set(u + k, f, w1 + 1, Vox.TIMBER_LIE, Form.SHELF_N);
+        }
+        if (l > .4) for (int h = 1; h < (f == y ? 2 : 3); h++) {
+            Vox x = l > .8 ? Vox.CLOTH_GREEN : l > .6 ? Vox.BOARD_OLD : Vox.BOARD;
+            add(u - 1, f + h, w1 + 1, x, Form.FLAT_N);
+            add(u + wide, f + h, w1 + 1, x, Form.FLAT_N);
+        }
+    }
+
+    /** A window that stands out into the street. */
+    private void bay() {
+        int u = door > 0 ? L + 2 : R - 3;
+        for (int k = 0; k < 3; k++) {
+            set(u + k - 1, y, 1, foot);
+            set(u + k - 1, y + 1, 1, k == 1 ? Vox.PANE_LIT : Vox.TIMBER, k == 1 ? Form.PANE_X : Form.THICK);
+            set(u + k - 1, y + 2, 1, top, Form.STAIR_N);
+            set(u + k - 1, y + 1, 0, AIR);
+        }
+    }
+
+    // ---- insides
+
+    /** What an ordinary family has. */
+    House lived() {
+        int s = stack == E ? -1 : 1, near = stack == E ? R - 3 : L + 3;
+        table(near + s, y, B / 2, near + s * 2, B / 2);
+        candles(near + s, y + 1, B / 2);
+        chair(near, y, B / 2, s > 0 ? W : E);
+        chair(near + s * 3, y, B / 2, s > 0 ? E : W);
+        int far = stack == E ? L + 1 : R - 1;
+        for (int w = -1; w >= B + 3; w--) {
+            float l = luck(far, y, w);
+            if (!empty(far, y, w) || Math.abs(far - door) < 2 && w == -1) continue;
+            if (l < .3) for (int h = 0; h < 3; h++) set(far, y + h, w, h == 1 ? Vox.LOAVES : Vox.JARS);
+            else if (l < .55) barrel(far, y, w);
+            else if (l < .7) set(far, y, w, Vox.SACK, Form.LOW);
+        }
+        rug(near + s, y, B / 2 + 1, near + s * 2, B / 2 + 1, luck(1, y, 1) < .5 ? Vox.CLOTH_GREEN : Vox.CLOTH_BLUE);
+        lantern(0, y + 1, B / 2 + 1);
+        for (int k = 1; k < storeys; k++) {
+            int f = floor(k), w1 = front(k);
+            for (int i = 0, u = L + 1; u < R - 1 && i < 3; u += 3, i++) if (empty(u, f, w1 - 2)) bed(u, f, w1 - 1, S, new Vox[]{Vox.CLOTH_RED, Vox.CLOTH_BLUE, Vox.CLOTH_GREEN}[pick(3, u, f, i)]);
+            for (int u = L + 2; u < R; u += 3) if (empty(u, f, w1 - 1)) {
+                set(u, f, w1 - 1, Vox.CRATE);
+                candles(u, f + 1, w1 - 1);
+            }
+        }
+        return this;
+    }
+}
