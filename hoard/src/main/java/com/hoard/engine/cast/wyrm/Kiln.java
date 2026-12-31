@@ -348,7 +348,99 @@ public final class Kiln extends Beast {
         tailThick[7] = 7;
         for (int i = 0; i < 4; i++) leg(i);
         for (int i = 0; i < 2; i++) wing(i);
+        patched();
         chest.bone("saddle", 0, 14, -14);
+    }
+
+    /** Sheets of iron, no two from the same place. */
+    private static Paint sheet(int which) {
+        return near((f, x, y, z, u, v, w, h) -> {
+            if (f == Paint.DOWN) return IRON[0];
+            boolean nail = (u == 0 || u == w - 1) && v == 1 && w > 3;
+            int i = 2 + which % 2 + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 || u == w - 1 ? 1 : 0);
+            return nail ? IRON[4] : which % 5 == 0 && v > h / 2 - pick(u, which, 83) % 2 ? of(RUST, i) : of(IRON, i);
+        }, BEATEN, IRON, RUST);
+    }
+
+    private static Paint brickbat(int which) {
+        return near((f, x, y, z, u, v, w, h) -> of(BRICK, 2 + which % 3 + (f == Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 2 : 0) - (u == w - 1 ? 1 : 0)), FIRED, BRICK);
+    }
+
+    /** Slag that ran down and stopped. */
+    private static void icicle(Model.Bone b, double x, double y, double z, int long_) {
+        b.box(x - 1, y - long_ / 2, z - 1, 2, long_ / 2 + 1, 2, slag(0, false)).over(x - .5, y - long_, z - .5, 1, long_ - long_ / 2 + 1, 1, -.05, plain(SLAG[1]));
+    }
+
+    /** He mends himself with whatever he is hit with. */
+    private void patched() {
+        for (int s = -1; s <= 1; s += 2) {
+            int out = s < 0 ? Paint.WEST : Paint.EAST;
+            // The walls: bricks that have worked loose, some hanging out by half.
+            for (int i = 0; i < 11; i++) {
+                int k = pick(i, s, 97);
+                chest.box(s * (15 + k % 3 * .4) - 2, -10.4 + i % 5 * 2.6, -21.5 + i * 7 % 19, 4, 2, 4, 0, k % 11 - 5, 0, brickbat(k));
+            }
+            Litter.plate(chest, out, s * 16.6, -4, -6, 8, 7, 1, 6, s * 7, sheet(1));
+            Litter.plate(chest, out, s * 16.8, 4.4, -13, 9, 5, 1, 12, s * -5, sheet(5));
+            Litter.shingles(waist, out, -6, 7, s * 14, 11, 2, 3, 4.4, 6, 21 + s, Kiln::sheet);
+            Litter.shingles(hips, out, 1, 7, s * 12, 15, 3, 3, 4.4, 6, 25 + s, Kiln::sheet);
+            for (int i = 0; i < 4; i++) {
+                icicle(chest, s * 13.4, -13, -18 + i * 5.2, 3 + pick(i, s, 101) % 4);
+                icicle(waist, s * 11, -12, -11 + i * 3.6, 3 + pick(i, s, 103) % 4);
+            }
+            for (int i = 0; i < 3; i++) Litter.rivet(chest, Paint.NORTH, s * 10, -7 + i * 4.4, -25.4, IRON);
+            Litter.rivet(chest, Paint.NORTH, s * 5, 5, -25.8, IRON);
+            Litter.rivet(chest, Paint.NORTH, s * 7, -12, -26.4, IRON);
+            Litter.chain(chest, s * 13, 4, -23.4, 6, s * .1, IRON);
+            for (int i = 0; i < 5; i++) {
+                double w = (18 - i) / 2.0;
+                Litter.plate(neck[i], out, s * (w + .4), i % 2 == 0 ? .5 : -1, -1.6, 5, 9, 1, 10, s * (i % 2 == 0 ? 6 : -5), sheet(i * 3 + s + 1));
+                Litter.rivet(neck[i], out, s * (w + 1.4), 3, -1.6, IRON);
+            }
+            for (int i = 0; i < 7; i++) Litter.plate(tail[i], out, s * ((15 - i) / 2.0 + .4), 0, 2.4, 5, Math.max(4, 9 - i), 1, 10, s * (i % 2 == 0 ? 5 : -6), sheet(i * 2 + s + 1));
+        }
+        for (int i = 0; i < 4; i++) {
+            boolean front = i < 2;
+            int s = i % 2 == 0 ? -1 : 1, out = s < 0 ? Paint.WEST : Paint.EAST;
+            double w = front ? 6 : 5.5;
+            Model.Bone up = legs[i].upper, low = legs[i].lower, toe = legs[i].toes;
+            Litter.shingles(up, Paint.NORTH, 0, 4, -6, w * 2 - 1, 2, 4, 4, 6, 41 + i, Kiln::sheet);
+            Litter.shingles(low, out, 0, 0, s * (w - .4), 9, 2, 2, 4.4, 6, 47 + i, Kiln::sheet);
+            for (int j = 0; j < 4; j++) {
+                int k = pick(i, j, 107);
+                low.box(-w + 1 + j * 2.6, -10 + j % 2 * 2.4, -6.4, 4, 2, 2, 0, k % 9 - 4, 0, brickbat(k));
+            }
+            for (int j = -1; j <= 1; j++) Litter.rivet(low, Paint.NORTH, j * (w - 1.6), -3.6, -7.2, IRON);
+            if (!front) continue;
+            // Round each fist a chain has melted on, and there are rivets in the band.
+            for (int j = 0; j < 5; j++) {
+                Litter.rivet(toe, out, s * 8.8, 4, -3.2 + j * .8 * (j % 2 == 0 ? 1 : -1), IRON);
+                if (j < 4) toe.over(-7 + j * 3.8, 7.4, -8.6 + j % 2, 3, 1, 3, -.1, 0, j * 20, 0, (f, x, y, z, u, v, ww, h) -> ww == 3 && h == 3 && u == 1 && v == 1 ? 0 : IRON[f == Paint.UP ? 4 : 2]);
+            }
+            Litter.plate(toe, out, s * 8.6, 4.6, -7, 5, 6, 1, 4, s * 8, sheet(i * 5));
+        }
+        // Old customers.
+        Litter.sword(waist, v(12, 6, -6), v(.8, 1, .1), 7, 0x3A4F78);
+        Litter.sword(chest, v(-15, 1, -4), v(-1, .5, .4), 7, 0x7A2430);
+        Litter.sword(hips, v(-9, 9, 4), v(-.4, 1, .3), 8, 0x2E5A3A);
+        Litter.spear(chest, v(15, 5, -17), v(1, .8, -.1), 11, 0x8E2F3A);
+        Litter.arrow(legs[0].upper, v(-7, -2, 2), v(-1, .5, .2), 7, 0xD8D2C0);
+        Litter.arrow(legs[1].upper, v(8, 0, -3), v(1, .7, -.2), 7, 0xB23A34);
+        Litter.arrow(neck[2], v(6, 7, -2), v(.4, 1, .1), 6, 0xD8D2C0);
+        Litter.arrow(hips, v(11, 6, 6), v(1, .7, .5), 7, 0xD8D2C0);
+        // A kettle. Somebody has to use the heat.
+        Litter.chain(chest, -8.6, 9.4, -24.4, 2, 0, IRON);
+        Litter.bell(chest, -8.6, 5, -26.4, 5, IRON);
+        Paint drop = plain(glow(FIRE, 210));
+        leak(jaw, -4, -7, -23, drop);
+        leak(jaw, 5, -7, -20, drop);
+        leak(jaw, 0, -7, -14, drop);
+        leak(chest, -4, -13, -24, drop);
+        leak(chest, 5, -13, -23, drop);
+        leak(chest, 15, -10, -10, drop);
+        leak(neck[2], 3, -6, -4, drop);
+        leak(legs[0].upper, -3, -12, -6, drop);
+        leak(legs[1].upper, 3, -12, -6, drop);
     }
 
     private static void spike(Model.Bone b, double x, double y, double z, double dx, double dy, double dz, int long_, int thick) {
@@ -399,6 +491,8 @@ public final class Kiln extends Beast {
         headX = 0;
         headY = 33;
         headZ = -50;
+        jawLong = 25;
+        jawDeep = 11;
         Paint hide = slag(2, true), black = plain(SLAG[0]);
         // An anvil: a waist of slag, a broad flat iron face, and the horn of it out over his nose.
         head.box(-7, -5, -11, 14, 9, 13, hide).box(-6, -4, -19, 12, 6, 9, hide).box(-9, 3, -13, 18, 4, 15, FACE).box(-7, 2, -21, 14, 4, 9, FACE).box(-4.5, 2.5, -26, 9, 3, 6, METAL).box(-2.5, 3, -30, 5, 2, 5, METAL);

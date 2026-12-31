@@ -325,6 +325,114 @@ public final class Hawthorn extends Beast {
         return of(MOSS, i);
     }
 
+    /** One loose plate of bark: which one says how dark it is and whether anything grows on it. */
+    private static Paint board(int which) {
+        int shade = which % 7 == 0 ? 3 : which % 3, green = which / 7 % 4;
+        return near((f, x, y, z, u, v, w, h) -> {
+            if (f == Paint.DOWN) return BARK[0];
+            if (f == Paint.UP) return green < 2 ? moss(x, z) : BARK[Math.min(5, shade + 2)];
+            if (green == 0 && v < 1 + pick(u, which, 137) % 3) return moss(u, v + which);
+            int crack = 1 + pick(which, 1, 139) % Math.max(1, w - 2);
+            if (w > 3 && u == crack && v > h / 3 && v < h - 1) return BARK[0];
+            return of(BARK, 1 + shade + (v == 0 ? 1 : 0) - (v == h - 1 ? 1 : 0) - (u == w - 1 ? 1 : 0));
+        }, RIDGED, BARK, MOSS);
+    }
+
+    /** Pale boards for where she is birch. */
+    private static Paint pale(int which) {
+        return near((f, x, y, z, u, v, w, h) -> f == Paint.DOWN ? BIRCH[0] : of(BIRCH, (which % 3 == 0 ? 2 : 3) + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 ? 2 : 0) - (wrap(u + which, 5) == 0 && v == 1 + which % 3 ? 3 : 0)), RIDGED, BIRCH);
+    }
+
+    /** Roots grow over her as over a stone. */
+    private static void root(Model.Bone b, int thick, double... path) {
+        Paint p = wood(BARK);
+        for (int i = 0; i + 5 < path.length; i += 3) {
+            double[] from = v(path[i], path[i + 1], path[i + 2]), way = v(path[i + 3] - path[i], path[i + 4] - path[i + 1], path[i + 5] - path[i + 2]);
+            double l = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+            stick(b, from, way, l + thick * .4, Math.max(1, thick - i / 6), p);
+        }
+    }
+
+    private static final int WHITE = 0xF4F0E6, BLUE = 0x8FA4F0, PINK = 0xF2A5B8, YELLOW = 0xF3D25A;
+
+    /** Everything that has settled on her in all this time, and everything that was stuck into her. */
+    private void overgrown() {
+        // Her front: pale boards across the breast, with roots hanging down over them from the neck.
+        Litter.shingles(chest, Paint.NORTH, 0, -1, -21, 19, 2, 3, 3.6, 5, 11, Hawthorn::pale);
+        Litter.plate(chest, Paint.NORTH, 0, -13.4, -19.5, 10, 4, 2, 10, 2, pale(4));
+        root(chest, 2, -6, 0, -21.5, -7.5, -5, -23, -5, -10, -22.4, -6.5, -14, -20.5);
+        root(chest, 2, 5.5, 1, -21.5, 4, -4, -23, 7, -8, -23, 6, -12.5, -21);
+        Litter.flower(chest, Paint.NORTH, -2, -6, -23.4, WHITE);
+        Litter.flower(chest, Paint.NORTH, .6, -8.4, -23.4, WHITE);
+        Litter.flower(chest, Paint.NORTH, 8.6, -5, -23, BLUE);
+        for (int s = -1; s <= 1; s += 2) {
+            int out = s < 0 ? Paint.WEST : Paint.EAST;
+            // Over her ribs the roots go down like ribs themselves.
+            for (int i = 0; i < 3; i++) root(waist, 2, s * 6, 8, -11 + i * 4.6, s * 9.4, 4, -10.4 + i * 4.6, s * 10, -3, -10 + i * 4.8, s * 8.6, -9, -9 + i * 4.6, s * 4, -11, -8.6 + i * 4.4);
+            Litter.shingles(chest, out, -1, -1, s * 10.4, 7, 2, 3, 3.6, 5, 23 + s, Hawthorn::board);
+            Litter.shingles(hips, out, 5.5, 3, s * 9.4, 7, 2, 3, 4, 5, 31 + s, Hawthorn::board);
+        }
+        // From when there were still knights who tried.
+        Litter.sword(waist, v(9, 1, -5), v(1, .55, .25), 6, 0x7A2430);
+        Litter.arrow(chest, v(-13, 6, -9), v(-1, .5, .3), 8, 0xD8D2C0);
+        Litter.arrow(chest, v(-12.6, 8, -13), v(-1, .75, -.25), 7, 0xD8D2C0);
+        Litter.arrow(hips, v(-10, 5, 3), v(-1, .6, .5), 8, 0xB23A34);
+        Litter.arrow(hips, v(10, 6, -2), v(1, .7, .4), 7, 0xB23A34);
+        Litter.spear(hips, v(6, 9, 5), v(.5, 1, .35), 12, 0x8E2F3A);
+        Litter.fungus(waist, Paint.WEST, -10, -5, -2, 6);
+        Litter.fungus(hips, Paint.EAST, 11, -5, 8, 6);
+        for (int i = 0; i < 6; i++) Litter.sprig(i < 3 ? chest : hips, (i % 2 == 0 ? 1 : -1) * (5 + i % 3), i < 3 ? 9.4 : 7.6, -15 + i * 4 - (i < 3 ? 0 : 14), 6, 5, SPROUT, i);
+        for (int i = 0; i < 5; i++) Litter.flower(i < 2 ? waist : chest, Paint.UP, (i % 2 == 0 ? -1 : 1) * (8.5 + i % 3), i < 2 ? 8.2 : 9.6, i < 2 ? -4 - i * 5 : -4 - i * 3, i % 3 == 0 ? YELLOW : i % 3 == 1 ? WHITE : BLUE);
+        // Two eyes are not the only things that look at you: there are three eggs up there, and somebody's helmet.
+        Litter.nest(head, 0, 6, -2.5, 7, 3);
+        Litter.helmet(antlers[1], 13.4, 21, 3);
+        Litter.arrow(neck[6], v(-4, 3, -3), v(-.8, 1, .35), 6, 0xD8D2C0);
+        Litter.flower(head, Paint.UP, 5.6, 6.8, -3, YELLOW);
+        Litter.sprig(head, -5.5, 5.6, 1, 5, 4, SPROUT, 5);
+        for (int i = 1; i < 8; i++) {
+            double w = (15 - i * 5 / 7) / 2.0;
+            for (int s = -1; s <= 1; s += 2) Litter.plate(neck[i], s < 0 ? Paint.WEST : Paint.EAST, s * (w + .3), i % 2 == 0 ? 0 : 1.2, -2.6, 5, 7 - i / 3, 2, 12, s * 4 - i % 3 * 3, board(i * 5 + s));
+            if (i % 3 == 0) Litter.flower(neck[i], Paint.EAST, w + 1.8, -1, -2, PINK);
+        }
+        for (int i = 0; i < 7; i++) {
+            double w = Math.max(3, 14 - i * 11 / 9) / 2.0;
+            for (int s = -1; s <= 1; s += 2) Litter.plate(tail[i], s < 0 ? Paint.WEST : Paint.EAST, s * (w + .3), .6, 4, 6, Math.max(3, 8 - i), 2, 11, s * 3 + i % 3 * 3, board(i * 11 + s + 1));
+        }
+        Paint drop = plain(glow(0xFFB02E, 150));
+        leak(jaw, -2, -4, -22, drop);
+        leak(jaw, 3, -3.6, -12, drop);
+        leak(head, 4, -3, -24, drop);
+        leak(neck[4], 0, -7, -3, drop);
+        leak(neck[1], 5, -6, -3, drop);
+        leak(chest, 6, -11, -20, drop);
+        leak(chest, -7, -9, -21, drop);
+        leak(legs[1].upper, 4, -9, -6, drop);
+        leak(waist, -7, -9, -6, drop);
+        gilt = head.bone("gilt", 0, 0, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            gilt.box(s < 0 ? -8.2 : 3.2, 1.6, -13.6, 5, 4, 1, drawn((f, x, y, z, u, v, w, h) -> 0, "ep", new int[]{glow(0xFFB02E, 235), glow(0xFFE9A0, 250)}, Paint.NORTH, ".....", ".eee.", s < 0 ? ".eep." : ".pee."));
+            gilt.box(s < 0 ? -8.6 : 7.6, 2.4, -13, 1, 3, 4, drawn((f, x, y, z, u, v, w, h) -> 0, "ep", new int[]{glow(0xFFB02E, 235), glow(0xFFE9A0, 250)}, Paint.WEST, ".ep.", ".ee."));
+        }
+    }
+
+    /** The bark on her legs stands off in plates, bigger over the joints. */
+    private static void barked(Model.Bone up, Model.Bone low, Model.Bone toe, boolean front, int s, int i) {
+        int out = s < 0 ? Paint.WEST : Paint.EAST, back = front ? 5 : 7;
+        Litter.shingles(up, Paint.NORTH, 0, 4, -6, 9.5, 2, 4, 4.2, 6, 41 + i, Hawthorn::board);
+        Litter.shingles(up, out, front ? -.5 : .5, -7, s * 5, back + 5, 2, 2, 3.8, 5, 47 + i, Hawthorn::board);
+        Litter.shingles(low, Paint.NORTH, 0, 2, -4.2, 7, 1, 4, 3.7, 6, 53 + i, Hawthorn::board);
+        Litter.shingles(low, out, 0, 0, s * 4, 7, 2, 3, 3.8, 5, 59 + i, Hawthorn::board);
+        if (!front) Litter.shingles(up, Paint.SOUTH, 0, 0, back, 9, 2, 3, 4.4, 6, 67 + i, Hawthorn::board);
+        // Roots come down over the foot and go in between the toes.
+        root(toe, 2, s * 3, 9, -2.6, s * 4.2, 5.6, -4.6, s * 3, 4.6, -8, s * 2.6, 1, -10);
+        root(toe, 2, -s * 2, 9, -3, -s * 1.4, 5.8, -5, -s * 2.8, 4.4, -8.4, -s * 2.2, 1, -10);
+        Litter.sprig(toe, s * 4.4, 4.6, 1, 5, 4, SPROUT, i);
+        Litter.flower(toe, Paint.UP, -s * 3.6, 5.6, -1.5, i % 2 == 0 ? WHITE : BLUE);
+        if (i % 3 == 0) Litter.fungus(low, out, s * 5, -10, 1.5, 5);
+        if (i == 1) Litter.arrow(up, v(6, -11, 1), v(1, .35, .2), 7, 0xB23A34);
+        if (i == 0) Litter.arrow(low, v(-3, -5, -4.5), v(-.35, .4, -1), 6, 0xD8D2C0);
+    }
+
     /** Horn from close by: long streaks. */
     private static final Grain STREAKS = (f, a, b, i, v, h) -> pick(a, Math.floorDiv(b, 6), 85) % 5 == 0 ? -1 : pick(a, Math.floorDiv(b, 8), 86) % 6 == 0 ? 2 : 0;
     private static final Paint THORNS = near((f, x, y, z, u, v, w, h) -> of(THORN, h - 1 - v >= h * 3 / 4 ? 4 : h - 1 - v >= h / 2 ? 3 : h - 1 - v >= h / 4 ? 2 : 1), STREAKS, THORN);
@@ -343,7 +451,7 @@ public final class Hawthorn extends Beast {
     /** Ridges and hairs on anything that is a single plate or a stick of wood. */
     private static final Grain RIDGED = (f, a, b, i, v, h) -> {
         int k = pick(Math.floorDiv(a, 2), Math.floorDiv(b, 9), 81) % 7;
-        return v == 0 ? 2 : k == 0 ? -2 : k == 1 ? 1 : pick(a, b / 2, 82) % 19 == 0 ? -3 : i == 0 && open(a, b, 77, 2) ? CRACK : 0;
+        return v == 0 ? 2 : k == 0 ? -2 : k == 1 ? 1 : pick(a, b / 2, 82) % 19 == 0 ? -3 : i == 0 && f != Paint.DOWN && open(a, b, 77, 2) ? CRACK : 0;
     };
     private static final Paint PLATE = near((f, x, y, z, u, v, w, h) -> {
         if (f == Paint.DOWN) return BARK[0];
@@ -437,6 +545,7 @@ public final class Hawthorn extends Beast {
         at.box(-4, -4, 5, 8, 8, 8, bark(2, 0));
         for (double[] d : new double[][]{{1, .2, .3}, {-1, .3, .2}, {.2, 1, .4}, {-.3, -.8, .5}, {.6, .6, 1}, {-.7, .5, 1}, {0, -.2, 1}, {.9, -.5, .6}, {-.8, -.4, .8}}) stick(at, stick(at, v(0, 0, 9), d, 8, 2, THORNS), d, 4, 1, plain(THORN[4]));
         for (int i = 0; i < 4; i++) leg(i, limb, knee, low);
+        overgrown();
         for (int i = 0; i < 2; i++) wing(i);
         chest.bone("saddle", 0, 14, -10);
         spring();
@@ -485,6 +594,7 @@ public final class Hawthorn extends Beast {
             toe.box(t * 5 - 1, 0, -14 - (t == 0 ? 1 : 0), 2, 3, 5, 14, -t * 10, 0, claw);
         }
         toe.box(-1.5, 0, 4, 3, 3, 4, limb);
+        barked(up, low2, toe, front, s, i);
         legs[i] = new Limb(up, low2, heel, toe, s * (front ? 12f : 11f), front ? -14 : 15, front ? 1 : -1, .22f, front ? 8 : 30);
     }
 
@@ -493,6 +603,8 @@ public final class Hawthorn extends Beast {
         headX = 0;
         headY = 43;
         headZ = -50;
+        jawLong = 25;
+        jawDeep = 7;
         Paint skin = bark(0, 0), top = bark(2, 0);
         // A wedge: broad behind, stepped down to the nose.
         head.box(-7, -4, -11, 14, 10, 13, top);

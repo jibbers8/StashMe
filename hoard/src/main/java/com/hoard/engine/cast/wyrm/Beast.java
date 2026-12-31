@@ -8,6 +8,7 @@ import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Part;
 import com.hoard.engine.cast.Role;
 import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
 import java.util.ArrayList;
@@ -35,6 +36,8 @@ abstract class Beast implements Role, Part.Has, Bulk {
     protected final float[] base = new float[MANY];
     /** The head's ordinary place, in pixels, in the space of the whole, and where the neck leaves the chest. */
     protected float headX, headY, headZ;
+    /** How far its lower jaw reaches ahead of where the head turns, and how far below that it is when shut, in pixels. 0 for one whose jaw nobody minds. */
+    protected float jawLong, jawDeep;
     /** How far its chin hangs below where the head is held, and how far ahead of that its nose is: so that neither goes into the ground. */
     protected float chin = 3, nose = 8;
     private final float[] root = new float[3];
@@ -239,8 +242,8 @@ abstract class Beast implements Role, Part.Has, Bulk {
         smooth(k, m);
         p.clear();
         p.shine = Math.max(0, 1 + c[SHINE]);
-        // Broken open, the light shows in the cracks, and it goes and comes as it gets its breath.
-        p.seam = m.dead >= 0 ? 0 : m.broken * (.72f + .28f * (float) Math.sin(m.time * 5));
+        // Broken open, the light shows in the cracks, and it goes and comes slowly, as breath does.
+        p.seam = m.dead >= 0 ? 0 : m.broken * (.7f + .3f * (float) Math.sin(m.time * 2.4f));
         body(p, k);
         if (neck.length > 0) head(p, k, m);
         if (tail.length > 0) tail(p, k, m);
@@ -248,7 +251,10 @@ abstract class Beast implements Role, Part.Has, Bulk {
         for (int i = 0; i < 4; i++) if (legs[i] != null) leg(p, k, m, i);
         for (int i = 0; i < 2; i++) if (wings[i] != null) wing(p, k, m, wings[i], i, i);
         finish(p, k, m);
+        boolean open = m.broken > .3f && m.dead < 0;
+        if (gilt != null && !open) p.grow(gilt.name, .001, .001, .001);
         p.settle();
+        run(p, m, open);
         if (k.cues != null && !k.fresh) {
             Track t = k.cues;
             for (int i = 0; i < t.cueAt.length; i++) {
@@ -467,8 +473,16 @@ abstract class Beast implements Role, Part.Has, Bulk {
         float[] c = k.c, body = p.at[chest.index], a = k.p, d = k.q, e = k.r, up = k.s, right = k.t, top = k.u;
         com.hoard.engine.M4.point(body, neck[0].x, neck[0].y, neck[0].z, a);
         float x = headX + c[HX] * g + a[0] - root[0], y = headY + c[HY] * g + a[1] - root[1], z = headZ + c[HZ] * g + a[2] - root[2];
+        float gape = Math.max(0, c[JAW]), hang = 0;
+        if (jawLong > 0 && k.air < 1) {
+            // Low down there is a floor under the jaw: it lies on that, opens as far as there is room, and lifts the head by the rest.
+            float room = y - Math.max(under(m, x, z), under(m, x, z - jawLong)) - jawDeep + .45f * g, fits = (float) Math.toDegrees(Math.asin(Math.max(-.2f, Math.min(1, room / jawLong))));
+            float most = Math.max(9, (fits + c[HP]) / .7f);
+            if (gape > most) gape += (most - gape) * (1 - k.air);
+            hang = jawDeep + jawLong * Math.max(0, (float) Math.sin(rad(gape * .7f - c[HP]))) + 4 * Math.abs((float) Math.sin(rad(c[HR])));
+        }
         // Which way the head faces.
-        float hp = rad(c[HP] + c[JAW] * .3f), hw = rad(c[HW]), hr = rad(c[HR]);
+        float hp = rad(c[HP] + gape * .3f), hw = rad(c[HW]), hr = rad(c[HR]);
         e[0] = 0;
         e[1] = (float) Math.sin(hp);
         e[2] = -(float) Math.cos(hp);
@@ -479,7 +493,7 @@ abstract class Beast implements Role, Part.Has, Bulk {
         Joint.about(top, 0, 1, 0, hw);
         Joint.about(top, e, -hr);
         float ex = e[0], ey = e[1], ez = e[2], tx = top[0], ty = top[1], tz = top[2];
-        float least = Math.max(under(m, x, z), under(m, x + ex * nose, z + ez * nose)) + chin * Math.abs(ty) + Math.max(0, -ey) * nose;
+        float least = Math.max(under(m, x, z), under(m, x + ex * nose, z + ez * nose)) + Math.max(hang, chin * Math.abs(ty) + Math.max(0, -ey) * nose);
         if (y < least) y += (least - y) * (1 - k.air);
         // Out of the chest ahead and up, and into the skull from behind and below.
         column(body, 2, -1, d);
@@ -579,7 +593,7 @@ abstract class Beast implements Role, Part.Has, Bulk {
         }
         Joint.aim(p, head, Joint.AHEAD, px, py, pz, ex, ey, ez, tx, ty, tz, k.m);
         if (jaw != null) {
-            p.set[jaw.index * 9] = -rad(Math.max(0, c[JAW]));
+            p.set[jaw.index * 9] = -rad(gape);
             Joint.place(p, jaw);
         }
     }
@@ -1097,6 +1111,38 @@ abstract class Beast implements Role, Part.Has, Bulk {
     private static void plane(float[] d, float[] out, float[] ahead, float degrees) {
         float c = (float) Math.cos(rad(degrees)), s = (float) Math.sin(rad(degrees));
         for (int i = 0; i < 3; i++) d[i] = out[i] * c + ahead[i] * s;
+    }
+
+    // ---- what runs out of it when it is broken
+
+    /** The same eyes in gold, a hair in front of the others. */
+    protected Model.Bone gilt;
+    private Model.Bone[] sap = {};
+
+    /** Out of a crack here, in pixels in that bone's space, it runs when it is broken. */
+    protected final void leak(Model.Bone from, double x, double y, double z, Paint drop) {
+        sap = java.util.Arrays.copyOf(sap, sap.length + 1);
+        sap[sap.length - 1] = from.bone("sap" + sap.length, x, y, z).box(-.5, -2, -.5, 1, 2, 1, drop);
+    }
+
+    /** A drop swells and draws out, lets go, and falls to the ground; whichever way what it hangs from is turned, down is down. */
+    private void run(Pose p, Motion m, boolean open) {
+        for (int i = 0; i < sap.length; i++) {
+            float[] a = p.at[sap[i].index];
+            float every = 1.7f + i % 3 * .45f, u = m.time / every + i * .37f, wide = .001f, long_ = .001f, down = 0;
+            u -= (float) Math.floor(u);
+            if (open) {
+                float full = Math.min(1, u / .62f), fell = Math.max(0, u - .62f) * every;
+                wide = .5f + full * .7f;
+                long_ = fell > 0 ? 1.1f : .3f + full * full * 1.5f;
+                down = 9 * g * fell * fell;
+                if (a[13] - down < 1) wide = long_ = .001f;
+            }
+            for (int j = 0; j < 12; j++) a[j] = 0;
+            a[0] = a[10] = wide;
+            a[5] = long_;
+            a[13] -= down;
+        }
     }
 
     /** Eyes, ears and anything else of its own, once the rest is in its place. */

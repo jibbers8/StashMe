@@ -432,7 +432,69 @@ public final class Vesper extends Beast {
             more[s] = wing("2", s, tail[2], tail[3], 11, 28, 36, new double[]{48, 36}, new double[]{66, 34}, open2, shut2, 17);
             more[2 + s] = wing("3", s, tail[5], tail[6], 10, 22, 28, new double[]{38, 28}, new double[]{50, 27}, open2, shut2, 31);
         }
+        offered();
         chest.bone("saddle", 0, 15, 0);
+    }
+
+    /** One great scale: black, with the gold of the one below it along its edge. */
+    private static Paint door(int which) {
+        return near((f, x, y, z, u, v, w, h) -> {
+            if (f == Paint.DOWN) return glow(SUN, 190);
+            if (f == Paint.UP) return NIGHT[4];
+            return v == h - 1 ? of(GOLD, u == 0 || u == w - 1 ? 1 : 3) : of(NIGHT, 1 + which % 2 + (v == 0 ? 2 : v == 1 ? 1 : 0) + (u == 0 ? 1 : 0) - (u == w - 1 ? 1 : 0));
+        }, JET, NIGHT, GOLD);
+    }
+
+    private static final int[] SILVER = ramp(0x2B3037, 0x4D565E, 0x7F8B93, 0xB9C4C8, 0xEAF2F2);
+
+    /** A little sun on a string, such as they sell to pilgrims. */
+    private static void charm(Model.Bone b, double x, double y, double z, int s) {
+        b.over(x - .5, y - 5, z - .5, 1, 5, 1, -.28, plain(GOLD[1]));
+        Paint sun = (f, x0, y0, z0, u, v, w, h) -> w < 3 || h < 3 ? GOLD[3] : (u == 0 || u == w - 1) && (v == 0 || v == h - 1) ? 0 : u > 0 && v > 0 && u < w - 1 && v < h - 1 ? glow(NOON, 210) : GOLD[4];
+        b.over(x - .5, y - 9, z - 2, 1, 4, 4, -.15, 0, 0, s * 4, sun);
+    }
+
+    /** She has been prayed to for a long time, and been shot at for some of it. */
+    private void offered() {
+        for (int s = -1; s <= 1; s += 2) {
+            int out = s < 0 ? Paint.WEST : Paint.EAST;
+            // Scales as big as doors, standing off her sides above and below the line of light.
+            for (int i = 0; i < 7; i++) {
+                double w = (23 - i) / 2.0;
+                for (int j = 0; j < 2; j++) Litter.plate(neck[i], out, s * (w + .3), 5 - i * .3, -3 - j * 6.5, 7, 6, 1, 13, s * 5, door(i * 3 + j));
+                Litter.plate(neck[i], out, s * (w + .2), -5, -6, 8, 5, 1, 9, s * -4, door(i * 3 + 7));
+            }
+            for (int j = 0; j < 4; j++) Litter.plate(chest, out, s * 13.4, 6, -15 + j * 7, 8, 8, 2, 13, s * 5, door(j)); 
+            for (int j = 0; j < 3; j++) Litter.plate(chest, out, s * 13.3, -6, -13 + j * 9, 9, 6, 2, 9, s * -4, door(j + 5));
+            for (int i = 0; i < 16; i++) {
+                double w = WIDE[i] / 2.0;
+                for (int j = 0; j < 3; j++) Litter.plate(tail[i], out, s * (w + .3), w * .42, 3 + j * 8, 9, Math.max(3, (int) (w * .55)), i < 10 ? 2 : 1, 13, s * -5, door(i * 5 + j));
+                for (int j = 0; j < 2; j++) Litter.plate(tail[i], out, s * (w + .2), -w * .42, 6 + j * 12, 10, Math.max(3, (int) (w * .45)), 1, 9, s * 4, door(i * 5 + j + 3));
+                if (i % 2 == (s < 0 ? 0 : 1) && i < 12) charm(tail[i], s * (w + 2.4), 1, 13, s);
+            }
+            for (int i = 1; i < 7; i += 2) charm(neck[i], s * ((23 - i) / 2.0 + 1.8), 1, -6, s);
+            // Studs down the edge of her jaw.
+            for (int i = 0; i < 6; i++) Litter.rivet(head, out, s * (i < 2 ? 4.4 : i < 4 ? 5.4 : 7), 2.4, -44 + i * 6.4, GOLD);
+        }
+        Litter.spear(chest, v(11, 9, -6), v(.9, 1, .4), 14, 0x3A4F78);
+        Litter.spear(tail[1], v(-11, 10, 8), v(-.8, 1, .3), 13, 0x8E2F3A);
+        Litter.spear(tail[4], v(10, 10, 12), v(.7, 1, .5), 12, 0x2E5A3A);
+        Litter.sword(neck[3], v(-9, 6, -6), v(-.8, 1, .2), 8, 0x7A2430);
+        Litter.sword(tail[2], v(12, 7, 16), v(1, .8, .3), 8, 0x3A4F78);
+        for (int i = 0; i < 6; i++) {
+            int s = i % 2 == 0 ? -1 : 1;
+            Litter.arrow(i < 2 ? neck[2 + i * 2] : tail[i - 1], v(s * 10.5, 7, i < 2 ? -5 : 9), v(s, .8, i % 3 * .3 - .2), 8, i % 3 == 0 ? 0xD8D2C0 : i % 3 == 1 ? 0xB23A34 : 0x6B7FA8);
+        }
+        Litter.chain(neck[0], 0, -13, -6, 3, 0, GOLD);
+        Litter.bell(neck[0], 0, -19.6, -6, 7, SILVER);
+        Paint drop = plain(glow(SUN, 230));
+        // She has nearly as many bones as there can be, so there are only four of these.
+        leak(jaw, 3, -6, -40, drop);
+        leak(jaw, -4, -6, -26, drop);
+        leak(neck[4], 0, -10, -6, drop);
+        leak(tail[1], -10, -10, 8, drop);
+        gilt = head.bone("gilt", 0, 0, 0);
+        for (int s = -1; s <= 1; s += 2) gilt.over(s < 0 ? -8 : 7, 1, -20, 1, 2, 5, .2, plain(glow(0xFF9A1E, 250))).over(s < 0 ? -7.4 : 5.4, .6, -26.4, 2, 2, 1, .2, plain(glow(0xFF9A1E, 250)));
     }
 
     /** A length of her: eight-sided as near as boxes come to it, black, gold below, a line of light down each flank, and a way to walk on top. */

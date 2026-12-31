@@ -318,6 +318,8 @@ final class Seen implements EntityFoe.Glimpse {
         actor.rim = 0;
         // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
         if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(1, 1, 1, foe.kind.weight < 4 ? .55f : .3f);
+        // A dragon that is broken shows it by itself, in its cracks and its eyes.
+        else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
         else if (now.broken > 0) {
             // Light along its edges, coming and going, rather than a coat of gold.
             colour(1, .72f, .26f, .45f + .45f * pulse);
