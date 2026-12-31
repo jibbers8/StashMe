@@ -28,6 +28,8 @@ public final class Stage {
     public float spring;
     /** Whether anything will burn in the cold north: 0 until Kiln is dead, then up to 1. */
     public float fires;
+    /** How far every flame in the land is held down, 0 to 1: at 1 they lie low and blue and give next to no light. Back to 0 with every frame. */
+    public float hush;
 
     // ---- the sky. All of these go from 0 to 1 and may be moved as slowly or quickly as the story wants.
 
@@ -220,6 +222,7 @@ public final class Stage {
     public float dark;
 
     public void clear() {
+        hush = 0;
         actors.clear();
         hands.clear();
         lamps.clear();

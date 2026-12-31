@@ -23,7 +23,7 @@ final class Soil {
     /** How far down it has to be solid so that nobody can see under it, whatever is cut into it. */
     private int floor(int x, int z, int top) {
         int low = top;
-        for (int dz = -3; dz <= 3; dz += 3) for (int dx = -3; dx <= 3; dx += 3) low = Math.min(low, t.top(x + dx, z + dz));
+        for (int dz = -6; dz <= 6; dz += 3) for (int dx = -6; dx <= 6; dx += 3) low = Math.min(low, t.top(x + dx, z + dz));
         low -= 7;
         if (Noise.far(x - 500, z - 500) < 60) low = Math.min(low, 66);
         if (x > 500 && x < 632 && z > 60 && z < 178) low = Math.min(low, 140);
@@ -36,9 +36,9 @@ final class Soil {
     private void column(int x, int z) {
         int i = Terrain.at(x, z), top = t.top(x, z), wet = t.wet[i] & 255, kind = t.kind[i], road = t.road[i];
         float steep = t.steep[i], wild = Noise.at(x, 3, z), patch = Noise.layers(x / 19.0, z / 19.0, 3, 201), broad = Noise.layers(x / 70.0, z / 70.0, 2, 202);
-        boolean cliff = steep > (kind == Terrain.COLD ? 1.5 : 1.15) + .35 * (patch - .5) * 2, scree = !cliff && steep > .85 + .3 * (patch - .5) * 2;
+        boolean spray = t.spray[i] != 0, cliff = spray || steep > (kind == Terrain.COLD ? 1.5 : 1.15) + .35 * (patch - .5) * 2, scree = !cliff && steep > .85 + .3 * (patch - .5) * 2;
         int soil = cliff ? 0 : scree ? 1 : 3 + (int) (patch * 2);
-        for (int y = floor(x, z, top); y <= top; y++) v.set(x, y, z, y <= top - soil || cliff ? rock(x, y, z, kind, top) : Vox.DIRT);
+        for (int y = floor(x, z, top); y <= top; y++) v.set(x, y, z, y <= top - soil || cliff ? spray ? Noise.value(x / 3.0, y / 3.0, z / 3.0, 213) > .57 && kind != Terrain.COLD ? Vox.MOSSTONE : Vox.BASALT : rock(x, y, z, kind, top) : Vox.DIRT);
         if (!cliff) {
             Vox cap = cap(x, z, top, wet, kind, steep, wild, patch, broad, scree);
             v.set(x, top, z, cap);
@@ -62,7 +62,7 @@ final class Soil {
         return false;
     }
 
-    private Vox rock(int x, int y, int z, int kind, int top) {
+    Vox rock(int x, int y, int z, int kind, int top) {
         double d = x - 500, e = z - 500;
         if (d * d + e * e < 64 * 64) return Vox.CLIFF;
         switch (kind) {

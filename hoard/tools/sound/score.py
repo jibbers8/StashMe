@@ -1,7 +1,7 @@
 """Players, and a hall for them to play in.
 
 Bowed, blown and sung parts are played by FluidSynth from the FluidR3 soundfont (MIT, see assets/hoard/sounds/NOTICE.txt), one stream to a player, every note
-on its own channel so that it can swell, be a hair out of tune and early or late by itself. Lute, harp, dulcimer, drums, bells and anvils are made here. Then
+on its own channel so that it can swell, be a hair out of tune and early or late by itself. Lute, harp, dulcimer, drums, anvils and one organ pipe are made here. Then
 everybody is put somewhere in one room.
 
 Written music:  "A4 | D5:2 C5 | A4:2 F4 | E4:3 |"     a note and how many units it lasts, 1 if not said; r is a rest; + stacks; bars are checked.
@@ -226,8 +226,9 @@ def struck(name, take):
         y = mix((ring(1.6, np.array([1, 2.41, 3.02, 4.57, 5.93, 8.2]) * 880 * r.uniform(.998, 1.002), [1.2, .9, .6, .45, .3, .15], [.7, 1, .5, .6, .4, .3], r, .0002, .0012), 0), (kn(1.4, 4200), 3), (thump(260, 120, .07), -4))
     elif name == 'hammer':  # the big one, on something the size of a house
         y = mix((ring(2.6, plate(97, 24, np.random.default_rng(5)), 2.2 / (1 + plate(97, 24, np.random.default_rng(5)) / 400) + .05, 1 / (1 + plate(97, 24, np.random.default_rng(5)) / 900), r, .0006, .0015), 0), (thump(140, 45, .5, .03, 2.6), 3), (kn(3.5, 1400), 9))
-    elif name == 'toll':  # a church bell: hum, prime, tierce, quint, nominal
-        y = ring(6.5, np.array([.5, 1, 1.19, 1.5, 2, 2.66, 3.01, 4.1]) * 146.8, [6, 4.6, 3.6, 2.6, 2.2, 1.3, .9, .5], [.7, 1, .8, .4, .8, .4, .35, .2], r, .0012, .0012)
+    elif name == 'pipe':  # the organ under the Sallows, the same one that is played there
+        from ground import pipe
+        y = pipe(r, 4.2)
     elif name == 'cym':  # a big thin plate, swelling
         s = 2.2
         y = band(white(r, s), 2500, 14000, 1) * env((0, 0), (1.35, 1), (s, 0)) ** 2.5
@@ -251,7 +252,7 @@ SOUND = dict(
     flute=(73, .04, (.6, 1, .45, .6), 7000, -2), reed=(69, 0.17, (.6, 1, .45, .6), 6500, -3), oboe=(68, 0.08, (.65, 1, .4, .6), 6500, -3), clarinet=(71, .04, (.6, 1, .45, .6), 6000, -2), bassoon=(70, .03, (.7, 1, .4, .6), 5000, 0),
     horn=(60, .065, (.6, 1, .4, .6), 7000, -1), trombone=(57, .03, (.7, 1, .4, .65), 7500, -1), trumpet=(56, .03, (.7, 1, .4, .65), 9500, -2), brass=(61, 0.05, (.7, 1, .3, .7), 6000, -2), tuba=(58, .03, (.75, 1, .4, .65), 3000, 0),
     aah=(52, 0.1, (.5, 1, .5, .55), 8500, -2), ooh=(53, .06, (.55, 1, .5, .55), 5000, -1), organ=(19, .01, (.95, 1, .5, .95), 6000, -2), box=(20, .02, (.8, 1, .4, .8), 4500, -2), squeeze=(21, .02, (.65, 1, .4, .65), 5500, -4),
-    timpani=(47, .0, None, 5000, 0), glock=(9, 0., None, 9000, 0), celesta=(8, 0., None, 8000, 0))
+    timpani=(47, .0, None, 5000, 0))
 
 
 # program: how many samples of its beginning may be left out, and the fade in its place
@@ -266,7 +267,7 @@ LIVES = {53: (17, 5.1), 41: (13, 5.5), 69: (9, 5.), 68: (9, 5.2), 73: (9, 5.), 7
 def _tuned():
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned.json')) as f:
-            return {SOUND[w][0]: {int(p): c for p, c in d.items()} for w, d in json.load(f).items()}
+            return {SOUND[w][0]: {int(p): c for p, c in d.items()} for w, d in json.load(f).items() if w in SOUND}
     except IOError:
         return {}
 

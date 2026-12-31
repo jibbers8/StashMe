@@ -66,6 +66,12 @@ public final class Lairs {
         return n;
     }
 
+    /** Whether one of the great ones is having it out with somebody here. Everybody else has the sense to stay out of it. */
+    static boolean busy(net.minecraft.entity.Entity e) {
+        for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && ((Wyrm) f.mind).act > 0 && f.getDistanceToEntity(e) < 60) return true;
+        return false;
+    }
+
     static Mind mind(EntityFoe f) {
         Places.Place at = Hoard.places().one("lair " + f.kind.id);
         double x = at == null ? f.posX : at.x, y = at == null ? f.posY : at.y, z = at == null ? f.posZ : at.z, far = at == null ? 30 : at.size;
@@ -78,6 +84,9 @@ public final class Lairs {
     static void tick(World w) {
         if (w.getTotalWorldTime() % 10 != 0) return;
         for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && TOLD.add(p.getEntityId())) tell((EntityPlayerMP) p, "");
+        // With every dragon that is gone the rest of them have more to be afraid of, and it does not make them kinder.
+        Band.nerve = 0;
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP) Band.nerve = Math.max(Band.nerve, dead((EntityPlayerMP) p));
         for (String id : ALL) {
             Places.Place at = Hoard.places().one("lair " + id);
             if (at == null || !com.hoard.rpg.Foe.known(id)) continue;
@@ -100,6 +109,8 @@ public final class Lairs {
 
     private static EntityFoe come(World w, String id, Places.Place at, boolean dead) {
         EntityFoe f = new EntityFoe(w).become(id);
+        // Whether or not the country round it is there yet.
+        f.forceSpawn = true;
         if (id.equals("vesper")) {
             // She is where she says she is, and when she is dead there is nothing left of her at all.
             if (dead) f.setDead();

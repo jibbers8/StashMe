@@ -26,7 +26,7 @@ public final class Renderer {
         final String key;
         final Shader land, cut, landFade, cutFade, body, bits, water, sky, cloud, vesper, lantern, end;
         /** Only for the rich one. */
-        final Shader landShade, cutShade, bodyShade, landMirror, cutMirror, bodyMirror, mist, blur, veil, glow, soft;
+        final Shader landShade, cutShade, bodyShade, landMirror, cutMirror, bodyMirror, waterMirror, mist, blur, veil, glow, soft;
         final Shader[] all;
 
         Look(boolean rich, boolean shadow, boolean samples) {
@@ -51,6 +51,7 @@ public final class Renderer {
             l.add(landMirror = rich ? new Shader("land", "RICH MIRROR", Mesher.ATTRIBUTES) : null);
             l.add(cutMirror = rich ? new Shader("land", "RICH MIRROR CUT", Mesher.ATTRIBUTES) : null);
             l.add(bodyMirror = rich ? new Shader("body", "RICH MIRROR", Bodies.ATTRIBUTES) : null);
+            l.add(waterMirror = rich ? new Shader("water", "RICH MIRROR", Waters.ATTRIBUTES) : null);
             l.add(mist = rich ? new Shader("mist", d) : null);
             l.add(blur = rich ? new Shader("blur", d) : null);
             l.add(veil = rich ? new Shader("veil", d) : null);
@@ -157,7 +158,7 @@ public final class Renderer {
 
     /** For counting: how much land has been built since the start, and how much work it was. */
     String landWork() {
-        return ground.pieces + " pieces of land in " + ground.work + " ms of work";
+        return ground.pieces + " pieces of land in " + ground.work.get() / 1000 + " ms of work";
     }
 
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
@@ -250,7 +251,7 @@ public final class Renderer {
     }
 
     private Shader land(Shader s, Stage t, float[] see) {
-        return light(s, t).set("uThin", thin(t), thin(t) * .6f).matrix("uSee", see).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar).set("uTurned", t.spring).set("uFires", t.fires).sampler("uCountry", 3)
+        return light(s, t).set("uThin", thin(t), thin(t) * .6f).matrix("uSee", see).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar).set("uTurned", t.spring).set("uFires", t.fires).set("uHush", t.hush).sampler("uCountry", 3)
                 .set("uEye", (float) (t.x % 4096), (float) t.y, (float) (t.z % 4096));
     }
 
@@ -325,7 +326,10 @@ public final class Renderer {
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
         if (under) air.drown(fine);
         int motes = s.motes.size(), others = s.lamps.size();
-        if (fires != null) fires.put(s);
+        if (fires != null) {
+            fires.put(s);
+            fires.spray(s, waters.feet);
+        }
         lamps(s);
 
         GL11.glDepthMask(true);
@@ -543,6 +547,7 @@ public final class Renderer {
         GL11.glDisable(GL11.GL_CULL_FACE);
         look.cutMirror.use();
         ground.draw(Ground.CUT, look.cutMirror, null, mirrorSeen, s.x, s.y, s.z, 260, mirrored);
+        waters.draw(light(look.waterMirror, s).matrix("uSee", over).set("uEye", (float) s.x, (float) s.y, (float) s.z).set("uUnder", h), mirrorSeen, s.x, s.y, s.z, true);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, 0);
         bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s);
@@ -576,7 +581,7 @@ public final class Renderer {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
         }
         Shader w = light(look.water, s).matrix("uSee", both).set("uEye", (float) s.x, (float) s.y, (float) s.z).sampler("uTiles", 0)
-                .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, tiles.layer(Vox.WATERFALL.ordinal(), 2, false, 0, 0, 0) & 4095)
+                .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, 0)
                 .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uBackRight", back[0], back[2]);
         if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
                 .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);
@@ -591,7 +596,7 @@ public final class Renderer {
             if (wet == 0) wet = GL15.glGenQueries();
             GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, wet);
         }
-        waters.draw(w, seen, s.x, s.y, s.z);
+        waters.draw(w, seen, s.x, s.y, s.z, false);
         if (ask) {
             GL15.glEndQuery(GL15.GL_SAMPLES_PASSED);
             asked = true;

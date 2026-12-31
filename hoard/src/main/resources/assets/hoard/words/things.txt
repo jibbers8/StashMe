@@ -8,6 +8,7 @@ kit.bow      | weapon.poacher    | Take the poacher's bow        | kit bow      
 kit.staff    | weapon.crook      | Take the shepherd's crook     | kit staff       | road=1 | give:weapon.crook step:road=2 spawn:road
 osric        | osric             | Say a few words               | kit knight      | !osric !done:road | +osric do:osric
 egg          | egg               | Look in the box               | start -3 1      | road=3 | give:item.egg
+box          | box               | -                             | start -3 1      | road>3 |
 hearth.*     | none              | Rest                          | hearth *        |        | do:hearth
 stones.1     | none              | Stand and listen              | stones 1        | !stones.1 | +stones.1 give:spell.hook do:learn
 stones.2     | none              | Stand and listen              | stones 2        | !stones.2 | +stones.2 give:spell.lance do:learn
@@ -37,7 +38,7 @@ ring.*       | item.ring         | Take the ring                 | shrine * 0 1 
 letter       | item.letter       | Take the letter               | chest 13 1 1    | letter=1  | give:item.letter
 ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday=1 | give:item.ledger
 stove        | none              | Look at the stove             | chest 23 -1 1   | stove=1   | tell:opened,stove
-bell         | none              | Ring the bell                 | lair dirge      | dead=4 has:item.clapper | take:item.clapper do:bell
+organ        | none              | Put the pipe back and play it | organ           | dead=4 has:item.pipe | take:item.pipe do:organ
 forge        | item.longcandle   | Light the Long Candle         | door forge      | fire=4 has:item.longcandle | take:item.longcandle do:forge
 oil          | item.oil          | Take the oil                  | door west 3 3   | lamp=1    | give:item.oil
 west         | none              | Fly into the sun              | door west       | sun=2 freed.kiln | do:west

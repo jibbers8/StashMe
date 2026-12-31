@@ -24,10 +24,22 @@ final class Band {
     private final List<EntityFoe> asking = new ArrayList<EntityFoe>();
     private int sinceMelee = 99, sinceShot = 99, drummed;
     int fallen, began;
+    /** How many quick blows in a row somebody has rained on them without trying anything else. */
+    int hammering;
+    private long hammeredAt;
     double seenX, seenY, seenZ;
     int seenAgo = 999;
 
     private Band() {
+    }
+
+    void hammered(com.hoard.game.fight.Blow b) {
+        if (b.from == null) return;
+        long now = b.from.worldObj.getTotalWorldTime();
+        if (b.heavy || b.reckoning || now - hammeredAt > 34) hammering = 0;
+        // Three of them caught in one sweep are still one blow.
+        if (!b.heavy && now != hammeredAt) hammering++;
+        hammeredAt = now;
     }
 
     static Band start() {
@@ -96,16 +108,66 @@ final class Band {
         seenAgo++;
         if (drummed > 0) drummed--;
         int close = 0, far = 0;
+        // Whoever has already struck is no longer in the way of the next.
         for (EntityFoe f : turn) if (shoots(f)) far++;
-        else close++;
+        else if (f.act == null || f.move == null || f.actTime < f.act.strike) close++;
         int fighting = 0;
         for (EntityFoe f : all) if (f.aware) fighting++;
-        int most = 1 + (nerve >= 1 && fighting >= 3 ? 1 : 0) + (nerve >= 3 && fighting >= 4 ? 1 : 0) + (drummed() ? 1 : 0), gap = Math.max(8, (20 - nerve * 2) * (drummed() ? 6 : 10) / 10);
-        // The big fights of the first hour are with three or four at once, and one of them is always about to do something.
-        if (fighting >= 5) most++;
+        places();
+        // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
+        int most = fighting >= 3 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, gap = drummed() ? 4 : 8 - nerve;
         if (close < most && sinceMelee >= gap) give(false);
-        if (far < 1 + (nerve >= 2 ? 1 : 0) && sinceShot >= gap + 8) give(true);
+        if (far < 1 + (nerve >= 2 || fighting >= 6 ? 1 : 0) && sinceShot >= 26 - nerve * 3) give(true);
         asking.clear();
+    }
+
+    /** The tick the last blow of theirs falls on. */
+    private int falls;
+
+    /** Whether a blow that takes this many ticks to come down leaves us time to answer the one before it. If it does, it is reckoned in. */
+    boolean room(int ticks) {
+        int now = clock + ticks, apart = drummed() ? 9 : 13 - nerve;
+        if (now < falls + apart && now > falls - apart) return false;
+        falls = Math.max(falls, now);
+        return true;
+    }
+
+    private int clock;
+    /** Which way the one they fight is facing, as they have taken it in: they are not all that quick. In degrees, as {@link #post} has them. */
+    private double front;
+    private static final double[][] ROUND = {{0}, {15, 160}, {0, 122, -122}, {-28, 38, 140, -140}, {0, 62, -62, 145, -145}};
+
+    /** Shares out the places round the one they are fighting. There is always somebody he cannot see. */
+    private void places() {
+        clock++;
+        Entity t = null;
+        List<EntityFoe> l = new ArrayList<EntityFoe>();
+        for (EntityFoe f : all) if (f.aware && !shoots(f) && f.mind.target != null) {
+            t = f.mind.target;
+            if (f.kind.way != com.hoard.rpg.Foe.Way.DRUM) l.add(f);
+        }
+        if (t == null) return;
+        double turn = net.minecraft.util.MathHelper.wrapAngleTo180_double(t.rotationYaw + 90 - front);
+        front += Math.max(-1.8, Math.min(1.8, turn));
+        if (Math.abs(turn) > 150 && l.size() < 2) front += turn;
+        if (clock % 8 != 0) return;
+        int n = l.size();
+        for (int i = 0; i < n; i++) {
+            double at = n <= ROUND.length ? ROUND[n - 1][i] : i * 360.0 / n;
+            EntityFoe best = null;
+            double least = 1e9;
+            for (EntityFoe f : l) {
+                double d = Math.abs(net.minecraft.util.MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(f.posZ - t.posZ, f.posX - t.posX)) - front - at));
+                // A shield belongs in front.
+                if (i == 0 && f.kind.way == com.hoard.rpg.Foe.Way.SHIELD) d -= 400;
+                if (d < least) {
+                    least = d;
+                    best = f;
+                }
+            }
+            l.remove(best);
+            best.mind.post = at;
+        }
     }
 
     private void give(boolean shot) {
@@ -116,7 +178,7 @@ final class Band {
             Entity t = f.mind.target;
             double a = Math.toRadians(t.rotationYaw), dx = f.posX - t.posX, dz = f.posZ - t.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             boolean inView = (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .35;
-            double k = f.mind.waited / 20.0 + (inView ? 1.8 : 0) - d * .22;
+            double k = f.mind.waited / 20.0 + (inView ? .6 : 0) - d * .22;
             if (k > most) {
                 most = k;
                 best = f;
@@ -140,18 +202,12 @@ final class Band {
     }
 
     void done(EntityFoe f) {
-        if (turn.remove(f) && !shoots(f)) sinceMelee = Math.min(sinceMelee, 4);
+        turn.remove(f);
     }
 
-    /** Which place round the one they are fighting is this one's, in degrees: spread out, each going to the nearest free one. */
-    double post(EntityFoe me, Entity at) {
-        double mine = Math.toDegrees(Math.atan2(me.posZ - at.posZ, me.posX - at.posX)), push = 0;
-        for (EntityFoe o : all) {
-            if (o == me || !o.aware || shoots(o) || o.getDistanceSqToEntity(at) > 100) continue;
-            double his = Math.toDegrees(Math.atan2(o.posZ - at.posZ, o.posX - at.posX)), d = net.minecraft.util.MathHelper.wrapAngleTo180_double(mine - his), room = Math.min(75, 300.0 / Math.max(1, all.size()));
-            if (Math.abs(d) < room) push += (d == 0 ? (me.getEntityId() > o.getEntityId() ? 1 : -1) : Math.signum(d)) * (room - Math.abs(d));
-        }
-        return mine + Math.max(-50, Math.min(50, push));
+    /** Which place round the one they are fighting is this one's, in degrees. */
+    double post(EntityFoe me) {
+        return front + me.mind.post;
     }
 
     /** One of them has seen us. The rest hear of it one after another, not all in the same instant. */

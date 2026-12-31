@@ -8,6 +8,7 @@ import com.hoard.engine.cast.Roster;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Pose;
+import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.Hoard;
 import com.hoard.game.client.Eyes;
 import com.hoard.game.client.Noises;
@@ -119,6 +120,13 @@ public final class Folk implements Eyes.Prop {
             m.time += dt;
             double dx = p.posX - x, dz = p.posZ - z, far = Math.sqrt(dx * dx + dz * dz);
             Talk t = Talk.with(this);
+            double up = p.posY + p.getEyeHeight();
+            if (t != null && t.to != null) {
+                dx = t.to.x - x;
+                dz = t.to.z - z;
+                up = t.to.y;
+                far = Math.sqrt(dx * dx + dz * dz);
+            }
             if (placed && who.id.startsWith("folk") && motion.mood == Motion.STAND) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
             float to = home;
             if (t != null || far < 3.4) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -129,7 +137,7 @@ public final class Folk implements Eyes.Prop {
             m.turning = dt > 0 ? (yaw - was) / dt : 0;
             float look = far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
             if (Math.abs(look) > 75) look = 0;
-            float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(p.posY + p.getEyeHeight() - eyes(), Math.max(.6, far))) : 0;
+            float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
             m.lookPitch += (MathHelper.clamp_float(down, -35, 35) - m.lookPitch) * Math.min(1, dt * 5);
             if (m.act != null && (m.actTime += dt) >= m.act.end) {
@@ -374,10 +382,16 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.dying()) return;
         push(p);
+        if (beset(p)) {
+            Lessons.tick(p);
+            return;
+        }
         float yaw = (float) Math.toRadians(p.rotationYaw);
         double lx = -Math.sin(yaw), lz = Math.cos(yaw), best = 9;
+        com.hoard.rpg.story.Quests.Quest q = Ours.TALE.now();
+        String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
-            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4);
+            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.equals("who:" + o.who.id) ? 1.2 : 0);
             if (s < best) {
                 best = s;
                 near = o;
@@ -389,6 +403,8 @@ public final class Folk implements Eyes.Prop {
             double s = score(p, o.x, o.y, o.z, lx, lz, wide ? o.thing.id.startsWith("stones") ? 3.2 : 4.2 : 2.6) + .3;
             // Standing among the stones is enough; there is nothing to look at.
             if (o.thing.id.startsWith("stones") && Math.hypot(p.posX - o.x, p.posZ - o.z) < 3.4 && Math.abs(p.posY - o.y) < 4) s = Math.min(s, 2);
+            // What we have been sent for comes before whatever else is there.
+            if (wanted.equals(o.thing.spot.mark)) s -= 1.2;
             if (s < best) {
                 best = s;
                 touch = o;
@@ -407,11 +423,22 @@ public final class Folk implements Eyes.Prop {
         } else Lessons.tick(p);
     }
 
+    /** With somebody awake and this close there is one thing to do, and none of ours is it. */
+    private static boolean beset(EntityPlayerSP p) {
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            if (!e.isDead && e.knowsUs() && e.health01() > 0 && e.getDistanceToEntity(p) < 8 + e.width / 2) return true;
+        }
+        return false;
+    }
+
     private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
         double dx = x - p.posX, dz = z - p.posZ, far = Math.sqrt(dx * dx + dz * dz);
         if (far > reach || Math.abs(y - p.posY) > 2.6) return 99;
         double off = far < .7 ? 0 : 1 - (dx * lx + dz * lz) / far;
-        return off > .5 ? 99 : far * .5 + off * 5;
+        // How far it is to the side of where we look counts, and not the angle: what lies at our feet comes before what lies behind it.
+        return off > .5 ? 99 : far * .6 + (far < .7 ? 0 : Math.abs(dx * lz - dz * lx)) * 1.3;
     }
 
     /** Nobody is walked through. */
@@ -464,6 +491,11 @@ public final class Folk implements Eyes.Prop {
             o.opened = 0;
         } else if (id.equals("osric")) {
             Glass.say("\"He was very loud,\" I said. It didn't seem like enough. \"He was hardly ever wrong for long.\"");
+        } else if (id.equals("egg")) {
+            Glass.say("It's an egg. It's warm. I don't know what I expected.");
+        } else if (id.equals("organ")) {
+            Organ.begin();
+            return;
         } else if (id.startsWith("stones.")) Noises.at("stones", o.x, o.y + 1, o.z, 1, 1);
         Ours.send("touch", "id", id);
         if (id.startsWith("hearth.")) {

@@ -154,7 +154,7 @@ public class TalkBoard extends Board {
         c.push(0, 6 * (1 - in), in);
         Letters.QUILL.rimmed(c, name, x, top - 20, Inks.FLAME);
         Sheets.rule(c, x, top - 4, Math.min(wide, Letters.QUILL.width(name) + 40), Inks.alpha(Inks.PALE, .5f));
-        float y = top + 3;
+        float y = top + 3, end = 0;
         if (line != null) {
             // Laid out whole, then shown as far as it has got, so that no word jumps to the next line while it is being said.
             int left = full() ? 9999 : told;
@@ -162,6 +162,7 @@ public class TalkBoard extends Board {
                 String part = part(s, left);
                 Letters.PLAIN.draw(c, part, x, y, Inks.PALE, Inks.FLAME, 0xFF120D16);
                 left -= s.length() + 1;
+                end = Letters.PLAIN.width(part);
                 y += 12;
                 if (left <= 0) break;
             }
@@ -188,7 +189,7 @@ public class TalkBoard extends Board {
         } else if (full() && wait > .3f) {
             String key = host.key("key.hoard.talk");
             c.push(0, 0, Math.min(1, (wait - .3f) * 4));
-            com.hoard.engine.glass.Keys.draw(c, key, x + wide + 6, h - 24 + (int) (time * 2.4f) % 2, 1, false);
+            com.hoard.engine.glass.Keys.draw(c, key, Math.round(x + end + 8), Math.round(y - 14) + (int) (time * 2.4f) % 2, 1, false);
             c.pop();
         }
         c.pop();

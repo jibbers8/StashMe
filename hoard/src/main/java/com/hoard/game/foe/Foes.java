@@ -135,6 +135,17 @@ public final class Foes {
     public static final String COINS = "coins";
 
     static {
+        // We are drawing back for something heavy. The quick ones have seen that before.
+        Wire.onServer("wind", new Wire.ToServer() {
+            @Override
+            public void got(EntityPlayerMP p, NBTTagCompound t) {
+                double a = Math.toRadians(p.rotationYaw);
+                for (EntityFoe f : all()) {
+                    double dx = f.posX - p.posX, dz = f.posZ - p.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+                    if (f.worldObj == p.worldObj && d < 4.6 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .8 && f.mind.wary()) return;
+                }
+            }
+        });
         // Our dragon's teeth, its breath and its feet. It lives with whoever it belongs to, and says what it has got hold of.
         Wire.onServer("pup", new Wire.ToServer() {
             @Override

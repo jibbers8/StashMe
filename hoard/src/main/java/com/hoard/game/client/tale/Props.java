@@ -36,9 +36,10 @@ final class Props {
             lid.box(-7, 0, -10, 14, 3, 10, wood).box(-6, 3, -9, 12, 1, 8, wood);
             lid.box(-7.5, 0, -10.5, 2, 4, 11, iron).box(5.5, 0, -10.5, 2, 4, 11, iron);
             lid.box(-1.5, -2, -11, 3, 4, 1, Coat.plate(BRASS));
+        } else if (look.equals("box")) {
+            box(r);
         } else if (look.equals("egg")) {
             // Standing in what is left of its box, in straw.
-            Coat wood = Coat.wood(OAK);
             Paint shell = (f, x, y, z, u, v, w, h) -> {
                 int k = 2 + Coat.pick(x >> 1, y >> 1, z >> 1, 3) + (y > 4 ? 1 : 0);
                 // Cracks of light in it.
@@ -46,9 +47,7 @@ final class Props {
             };
             Model.Bone e = r.bone("egg", 0, 1.5, 0);
             e.box(-3, 0, -3, 6, 1, 6, shell).box(-4, 1, -4, 8, 4, 8, shell).box(-3.5, 5, -3.5, 7, 2, 7, shell).box(-2.5, 7, -2.5, 5, 1, 5, shell).box(-1.5, 8, -1.5, 3, 1, 3, shell);
-            r.box(-8, 0, -6, 16, 1, 12, wood).box(-8, 1, 5, 16, 4, 1, wood).box(-8, 1, -6, 1, 3, 11, wood).box(7, 1, -6, 1, 5, 11, wood).box(-7, 1, -6, 9, 2, 1, wood);
-            Coat straw = Coat.fur(ramp(0xC2A250));
-            r.box(-7, 1, -5, 14, 1, 10, straw).box(-6, 2, 1, 4, 1, 3, straw).box(3, 2, -4, 3, 1, 4, straw);
+            box(r);
         } else if (look.equals("osric")) {
             // All there is to see of Sir Osric: his boots, his shield laid over the rest, and what is left of the plume.
             Coat plate = Coat.plate(ramp(0x7C8590)), dark = Coat.plate(IRON), red = Coat.cloth(ramp(0x8E2A2C));
@@ -94,10 +93,28 @@ final class Props {
         } else if (look.equals("item.longcandle")) {
             // Lying across the sill until it is lit.
             r.box(-4, 0, -4, 8, 2, 8, Coat.plate(IRON)).box(-2.5, 2, -2.5, 5, 3, 5, Coat.flat(WAX));
+        } else if (look.equals("item.pipe")) {
+            // Spotted metal, as wide as a man: a foot, a mouth with two lips, and then a long way of nothing but pipe.
+            Paint tin = (f, x, y, z, u, v, w, h) -> {
+                int i = Coat.pick(x, y / 2, z, 9);
+                boolean seam = y % 16 == 0;
+                return seam ? 0xFF5C5F6B : i < 2 ? 0xFF767C8A : i < 5 ? 0xFF8F96A3 : i < 8 ? 0xFFA6ADB8 : 0xFFC3CAD0;
+            };
+            // Twenty blocks of it, to stand with the rest of them.
+            r.box(-3, 0, -3, 6, 3, 6, tin).box(-6, 3, -4, 12, 317, 8, tin).box(-4, 3, -6, 8, 317, 12, tin);
+            r.box(-3.5, 70, 5.4, 7, 4, 1, Coat.flat(SOOT)).box(-4, 74, 5.8, 8, 1, 1, tin).box(-4, 69, 5.8, 8, 1, 1, tin);
         } else if (look.equals("item.oil")) {
             Coat wood = Coat.wood(OAK), hoop = Coat.plate(IRON);
             r.box(-4, 0, -4, 8, 11, 8, wood).over(-4, 2, -4, 8, 1, 8, .5, hoop).over(-4, 8, -4, 8, 1, 8, .5, hoop);
         } else r.box(-2, 0, -2, 4, 4, 4, Coat.flat(PAGE));
         return m;
+    }
+
+    /** What it came in, and where it was. */
+    private static void box(Model.Bone r) {
+        Coat wood = Coat.wood(OAK);
+        r.box(-8, 0, -6, 16, 1, 12, wood).box(-8, 1, 5, 16, 4, 1, wood).box(-8, 1, -6, 1, 3, 11, wood).box(7, 1, -6, 1, 5, 11, wood).box(-7, 1, -6, 9, 2, 1, wood);
+        Coat straw = Coat.fur(ramp(0xC2A250));
+        r.box(-7, 1, -5, 14, 1, 10, straw).box(-6, 2, 1, 4, 1, 3, straw).box(3, 2, -4, 3, 1, 4, straw);
     }
 }

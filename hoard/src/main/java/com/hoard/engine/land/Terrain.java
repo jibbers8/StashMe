@@ -28,6 +28,10 @@ public final class Terrain {
     public final byte[] off = new byte[N * N];
     /** Blocks to the nearest water, up to 60. */
     public final byte[] shore = new byte[N * N];
+    /** Not nothing where a fall keeps the stone wet and dark. */
+    final byte[] spray = new byte[N * N];
+    /** The columns that are somebody's only way out of somewhere. */
+    final java.util.BitSet stepped = new java.util.BitSet(N * N);
     /** Steepness: blocks up for one along, over four blocks. */
     public final float[] steep = new float[N * N];
     /** Where water would gather if it rained: big in hollows and stream beds, small on ridges. */
@@ -131,6 +135,7 @@ public final class Terrain {
             int x = i % N, z = i / N;
             feet[i] = Math.max(feet[i], Math.max(Math.max(wet(x - 1, z), wet(x + 1, z)), Math.max(wet(x, z - 1), wet(x, z + 1))));
             high[i] = feet[i] + .5f;
+            stepped.set(i);
             wet[i] = 0;
             flow[i * 2] = flow[i * 2 + 1] = 0;
         });

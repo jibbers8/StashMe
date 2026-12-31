@@ -9,4 +9,8 @@ void main() {
     vAt = aAt + uOrigin;
     vFlow = aFlow;
     vSeen = gl_Position = uSee * vec4(vAt, 1.0);
+#ifdef MIRROR
+    // Only what falls is seen in a mirror.
+    if (aFlow.z < .5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
 }

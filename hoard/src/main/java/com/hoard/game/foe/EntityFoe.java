@@ -297,6 +297,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return chillLeft > 0 ? chill : 1;
     }
 
+    /** Leaves off in the middle, and is still the one whose turn it is. */
+    void breakOff() {
+        act = null;
+        move = null;
+        lunging = false;
+        aim = 0;
+    }
+
     /** Stops whatever it is doing. */
     void drop() {
         act = null;
@@ -317,6 +325,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         wx /= l;
         wz /= l;
         mind.struck(b);
+        if (band != null) band.hammered(b);
+        if (mind.slips(b, wx, wz)) return Blow.Outcome.MISSED;
         double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
@@ -352,7 +362,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 flinch = Math.max(flinch, b.heavy ? 12 : 6);
                 drop();
                 temperWait = 50;
-                if (++temper >= 4 && kind.weight > 0) {
+                if (++temper >= (kind.weight == 1 ? 2 : 4) && kind.weight > 0) {
                     temper = 0;
                     stubborn = 34;
                     mind.enough();
@@ -371,7 +381,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether this blow knocks it out of what it is doing. */
     private boolean gives(Blow b) {
-        if (move != null && actTime > act.strike * .55f && b.poise < move.steady) return false;
+        // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
+        if (move != null && actTime > act.strike * .42f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
@@ -397,6 +408,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (!dragon || perfect) drop();
         // Turning one of her blows aside is a thing to be proud of, but there is a great deal more of her behind it.
         poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
+        if (band != null) band.hammering = 0;
         poiseWait = 60;
         blows++;
         blowHard = perfect ? 1 : .7f;

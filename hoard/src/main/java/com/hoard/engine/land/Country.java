@@ -53,11 +53,15 @@ public final class Country {
         roads = Roads.last;
         flow = terrain.flow;
         long s = System.nanoTime();
-        new Soil(terrain, v, roads).lay(x0, z0, x1, z1);
+        Soil soil = new Soil(terrain, v, roads);
+        soil.lay(x0, z0, x1, z1);
         s = Terrain.took("soil", s);
         Sites.mark(this);
         new com.hoard.engine.land.build.Masonry(this).build(x0, z0, x1, z1);
         s = Terrain.took("everything built", s);
+        Cliffs cliffs = new Cliffs(this, soil);
+        cliffs.weather(x0, z0, x1, z1);
+        s = Terrain.took("cliffs", s);
         banks(x0, z0, x1, z1);
         Stones stones = new Stones(this);
         stones.lay(x0, z0, x1, z1);
@@ -67,7 +71,7 @@ public final class Country {
         s = Terrain.took("trees", s);
         new Plants(this, woods).grow(x0, z0, x1, z1);
         s = Terrain.took("plants", s);
-        fill(x0, z0, x1, z1);
+        fill(x0, z0, x1, z1, cliffs.from);
         Terrain.took("holes", s);
         return this;
     }
@@ -87,18 +91,21 @@ public final class Country {
     }
 
     /** Between boulders, roots and trunks there are holes a person could drop into and not climb out of. They are filled, a block at a time. */
-    private void fill(int x0, int z0, int x1, int z1) {
+    private void fill(int x0, int z0, int x1, int z1, final int[] face) {
         final Afoot foot = new Afoot(v);
         // After the first time, only round what was filled
         java.util.BitSet look = new java.util.BitSet();
-        for (int again = 0; again < 6; again++) {
+        for (int again = 0; again < 24; again++) {
             final java.util.BitSet only = again == 0 ? null : look;
             java.util.Set<Integer> holes = new java.util.TreeSet<Integer>(java.util.stream.IntStream.rangeClosed(z0, z1).parallel().mapToObj(z -> {
                 List<Integer> l = new ArrayList<Integer>();
                 for (int x = x0; x <= x1; x++) {
                     if (claimed(x, z) || only != null && !only.get(z * Land.SIZE + x)) continue;
-                    int top = terrain.top(x, z);
-                    for (int y = top + 1; y < top + 9; y++) {
+                    // Under what overhangs as well
+                    int top = terrain.top(x, z), low = top;
+                    for (int o = -4; o <= 4; o += 2) low = Math.min(low, Math.min(terrain.top(x + o, z), terrain.top(x, z + o)));
+                    if (face[z * Land.SIZE + x] > 0) low = Math.min(low, face[z * Land.SIZE + x]);
+                    for (int y = Math.max(low, top - 90) + 1; y < top + 30; y++) {
                         if (foot.stand(x, y, z) < 0) continue;
                         int ways = 0;
                         for (int k = 0; k < 4 && ways < 3; k++) if (foot.go(x, y, z, k) >= 0) ways++;

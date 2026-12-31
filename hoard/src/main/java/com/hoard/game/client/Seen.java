@@ -89,6 +89,23 @@ final class Seen implements EntityFoe.Glimpse {
         return now;
     }
 
+    /** The beat of its wings: we are blown out from under it, off our feet and no worse. */
+    void buffet(float reach) {
+        net.minecraft.client.entity.EntityPlayerSP p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (p == null || p.noClip) return;
+        double dx = p.posX - x, dz = p.posZ - z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), a = Math.toRadians(yaw);
+        for (int i = 0; i < 26; i++) {
+            double b = Math.toRadians(yaw + Dust.off(65)), r = 5 + Dust.R.nextDouble() * 5, px = x - Math.sin(b) * r, pz = z + Math.cos(b) * r;
+            Dust.mote("smoke", px, y + .2 + Dust.R.nextDouble() * .5, pz, -Math.sin(b) * 9, .5 + Dust.R.nextDouble(), Math.cos(b) * 9, .5, 1.1, Dust.ground(px, y, pz), .4, 0, -.2, 2.2, .8);
+        }
+        if (d > reach) return;
+        // Forwards of it, whichever side we were on: that is where it wants us, and where we want to be.
+        double wx = dx / d * .6 - Math.sin(a), wz = dz / d * .6 + Math.cos(a), l = Math.max(.1, Math.sqrt(wx * wx + wz * wz)), far = Math.min(8, Math.max(2.5, reach + 1 - d));
+        Fight.I.push(wx / l * far, wz / l * far);
+        p.motionY = Math.max(p.motionY, .24);
+        Feel.rattle(.35f);
+    }
+
     @Override
     public float hurtAgo() {
         return sinceStruck;
@@ -175,7 +192,7 @@ final class Seen implements EntityFoe.Glimpse {
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
-        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
         if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
             x = s.x + ex / e * room;
             z = s.z + ez / e * room;
@@ -317,11 +334,13 @@ final class Seen implements EntityFoe.Glimpse {
         actor.flash = 0;
         actor.rim = 0;
         // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
-        if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(1, 1, 1, foe.kind.weight < 4 ? .55f : .3f);
+        if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(.66f, .65f, .62f, foe.kind.weight < 4 ? .5f : .3f);
+        // A dragon that is broken shows it by itself, in its cracks and its eyes.
+        else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
         else if (now.broken > 0) {
-            // Light along its edges, coming and going, rather than a coat of gold.
-            colour(1, .72f, .26f, .45f + .45f * pulse);
-            actor.rim = 1;
+            // A band of light running up over it, rather than a coat of gold.
+            colour(1, .72f, .26f, .85f);
+            actor.rim = 1 + motion.time * 1.1f % 1;
             if (role instanceof Part.Has) actor.flash *= .35f;
         }
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
@@ -397,11 +416,11 @@ final class Seen implements EntityFoe.Glimpse {
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
         // Our eyes want more room than our elbows, or all there is to see is scales.
-        float room = .85f, ox = 0, oz = 0;
+        float room = 1.3f, ox = 0, oz = 0;
         for (int i = 0; i < names.length; i++) {
             float[] b = bulk[i];
             boolean trunk = names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches"), foot = names[i].contains("foot"), tail = names[i].startsWith("tail");
-            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : room;
+            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : names[i].equals("head") || names[i].startsWith("neck") ? 1.7f : room;
             if (me[1] + 1.8f < low || me[1] > b[4] - (tail ? .3f : 0)) continue;
             float left = me[0] - b[0] + margin, right = b[3] + margin - me[0], front = me[2] - b[2] + margin, back = b[5] + margin - me[2];
             if (left <= 0 || right <= 0 || front <= 0 || back <= 0) continue;

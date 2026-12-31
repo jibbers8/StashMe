@@ -67,7 +67,7 @@ public final class Combat {
         if (!Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.2, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && !Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.62, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && m.family.melee())
             return Blow.Outcome.MISSED;
         Weapon w = f.kit.weapon();
-        float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = m.harm * w.at(f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
+        float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = w.harm(m, f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
         Blow b = new Blow(f.p, harm, poise, m.shove);
         b.at = vec(t, "a");
         b.way = vec(t, "w");
@@ -109,8 +109,8 @@ public final class Combat {
         Blow.Outcome o = strike(to, b);
         if (o == Blow.Outcome.MISSED) return o;
         float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
-        if (m.id.equals("staff.beam")) focus = .9f;
-        if (m.id.equals("great.whirl")) focus = 6;
+        // What strikes often brings a little each time, and what strikes seldom a lot.
+        if (m.weapon != null) focus = Math.max(.9f, Math.min(20, m.takes * (m.family == Family.GREAT ? 15 : 18)));
         if (m.id.equals("shoulder")) focus = 2;
         f.fill((m.heavy && m.family != Family.BOW ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
         if (f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
@@ -284,9 +284,10 @@ public final class Combat {
             Wire.to(to, "struck", t);
             return Blow.Outcome.DODGED;
         }
+        boolean gate = f.kit.weapon().is("gatekeeper");
         double yaw = Math.toRadians(to.rotationYaw), front = Math.sin(yaw) * way.xCoord - Math.cos(yaw) * way.zCoord;
         int up = f.now - f.guardSince;
-        if (f.guard && f.now > f.winded && front > .15 && !b.unstoppable) {
+        if (f.guard && f.now > f.winded && front > (gate ? -.25 : .15) && !b.unstoppable) {
             Family family = f.kit.weapon().family;
             boolean perfect = up <= Fighter.PERFECT;
             if (perfect || family == Family.SWORD && up <= Fighter.PARRY) {
@@ -312,6 +313,7 @@ public final class Combat {
                 return Blow.Outcome.PARRIED;
             }
             float costs = b.poise * (family == Family.SWORD ? 1.05f : 1.6f);
+            if (gate) costs *= .5f;
             if (f.kit.wears(Armour.PLATE) && b.poise <= 14) costs = 0;
             if (f.kit.wears(Charm.THIMBLE)) {
                 f.fill(b.poise);

@@ -3,7 +3,6 @@ package com.hoard.game.client.arms;
 import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.land.LandFile;
-import com.hoard.rpg.Family;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.Display;
@@ -31,15 +30,16 @@ public final class Studio {
         Stage s = new Stage();
         s.width = w;
         s.height = h;
-        s.quality.far = 64;
+        s.quality.far = a[4].equals("book") ? 12 : 64;
         s.x = Double.parseDouble(System.getProperty("x", "700"));
         s.y = Double.parseDouble(System.getProperty("y", "110"));
         s.z = Double.parseDouble(System.getProperty("z", "470"));
         s.yaw = Float.parseFloat(System.getProperty("yaw", "90"));
         String weapon = a[2], armour = a[3];
-        Family f = com.hoard.rpg.Weapons.of(weapon).family;
+        com.hoard.rpg.Weapon f = com.hoard.rpg.Weapons.of(weapon);
         r.draw(s);
-        while (!r.ready(s)) Thread.sleep(5);
+        // For the book, what lies behind them does not matter, and it takes long.
+        for (int i = 0; !r.ready(s) && (i < 400 || !a[4].equals("book")); i++) Thread.sleep(5);
         Hands hands = new Hands();
         if (a[4].equals("rack")) {
             // Every one of them side by side, to see whether they can be told apart.
@@ -68,7 +68,7 @@ public final class Studio {
                 s.hands.clear();
                 r.draw(s);
                 BufferedImage bare = read(w, h);
-                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                hands.fill(s.hands, x, armour, Swings.rest(x, true), Swings.rest(x, false));
                 java.util.Iterator<Stage.Actor> i = s.hands.iterator();
                 while (i.hasNext()) if (!i.next().pose.model.name.equals(x.id)) i.remove();
                 r.draw(s);
@@ -85,10 +85,65 @@ public final class Studio {
                     wide.append(" ").append(n * 1000 / w / 10f);
                 }
                 System.out.println(x.id + " " + x.family + " left " + left * 100 / w + " top " + top * 100 / h + " wide" + wide);
-                hands.fill(s.hands, x, armour, Swings.rest(x.family, true), Swings.rest(x.family, false));
+                hands.fill(s.hands, x, armour, Swings.rest(x, true), Swings.rest(x, false));
                 r.draw(s);
                 new File(a[1], "measure").mkdirs();
                 ImageIO.write(read(w, h), "jpg", new File(a[1], "measure/" + x.id + ".jpg"));
+            }
+            System.exit(0);
+        }
+        if (a[4].equals("book")) {
+            // A page for each of the weapons named after it, or for all: at rest, guarding, drawn, and then a row for every move of its own.
+            java.util.List<com.hoard.rpg.Weapon> all = new java.util.ArrayList<com.hoard.rpg.Weapon>();
+            for (int i = 5; i < a.length; i++) if (com.hoard.rpg.Weapons.has(a[i])) all.add(com.hoard.rpg.Weapons.of(a[i]));
+            if (all.isEmpty()) all.addAll(com.hoard.rpg.Weapons.all());
+            s.quality.shadows = 0;
+            new File(a[1], "book").mkdirs();
+            for (com.hoard.rpg.Weapon x : all) {
+                java.util.Set<String> ids = new java.util.LinkedHashSet<String>();
+                for (com.hoard.rpg.Move m : com.hoard.rpg.Moves.chain(x)) ids.add(m.id);
+                if (x.family.melee()) ids.add(com.hoard.rpg.Moves.heavy(x).id);
+                for (String id : new java.util.ArrayList<String>(ids)) if (Swings.of(id) == null || x.is("chandelier") && ids.size() > 2 || x.is("miller") && ids.size() > 3) ids.remove(id);
+                final int cols = 8;
+                BufferedImage page = new BufferedImage(w * cols, h * (1 + ids.size()), BufferedImage.TYPE_INT_RGB);
+                hands = new Hands();
+                float clock = 0;
+                for (int i = 0; i < 3; i++) {
+                    s.hands.clear();
+                    for (int q = 0; q < 30; q++) {
+                        s.hands.clear();
+                        hands.time = clock += .02f;
+                        hands.draw = i == 2 && x.family == com.hoard.rpg.Family.BOW ? .97f : 0;
+                        hands.fill(s.hands, x, armour, i == 0 ? Swings.rest(x, true) : i == 1 ? Swings.guard(x, true) : Swings.drawn(x, true), i == 0 ? Swings.rest(x, false) : i == 1 ? Swings.guard(x, false) : Swings.drawn(x, false));
+                    }
+                    r.draw(s);
+                    page.getGraphics().drawImage(read(w, h), i * w, 0, null);
+                }
+                int row = 1;
+                for (String id : ids) {
+                    com.hoard.rpg.Move m = com.hoard.rpg.Moves.of(id);
+                    float str = m.falls ? .3f : m.strike, sp = m.spent, d = sp - (m.falls ? 9 : str);
+                    float[] at = {str * .5f, str * .92f, m.falls ? 9 : str + d * .25f, m.falls ? 9.03f : str + d * .5f, m.falls ? 9.06f : str + d * .75f, sp + (m.falls ? .1f : 0), sp + .06f, m.open + (m.end - m.open) * .4f};
+                    Swings.Swing g = Swings.of(id);
+                    float t = 0;
+                    for (int i = 0; i < cols; i++) {
+                        // All that is between as well, for what trails behind.
+                        for (t = Math.max(at[i] - .15f, 0); ; t += .008f) {
+                            boolean last = t >= at[i];
+                            s.hands.clear();
+                            hands.time = clock += .008f;
+                            for (int q = 0; q < 2; q++) hands.taut[q] = t > str - .07f && t < sp + .11f && !id.endsWith(q == 0 ? ".2" : ".1") ? 1 : 0;
+                            Hand right = g.right.at(last ? at[i] : t, new Hand()), left = g.left != null ? g.left.at(last ? at[i] : t, new Hand()) : Swings.rest(x, false);
+                            hands.fill(s.hands, x, armour, right, left);
+                            if (last) break;
+                        }
+                        r.draw(s);
+                        page.getGraphics().drawImage(read(w, h), i * w, row * h, null);
+                    }
+                    row++;
+                }
+                ImageIO.write(page, "jpg", new File(a[1], "book/" + x.id + ".jpg"));
+                System.out.println(x.id);
             }
             System.exit(0);
         }
@@ -111,6 +166,7 @@ public final class Studio {
                 }
                 s.hands.clear();
                 hands.time = i / (float) fps;
+                hands.taut[0] = hands.taut[1] = Float.parseFloat(System.getProperty("taut", g == null ? "0" : "1"));
                 hands.draw = Float.parseFloat(System.getProperty("draw", "0"));
                 hands.arrow = hands.draw > 0;
                 hands.fill(s.hands, com.hoard.rpg.Weapons.of(weapon), armour, right, left);

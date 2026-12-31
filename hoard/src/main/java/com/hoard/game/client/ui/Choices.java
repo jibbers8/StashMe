@@ -108,6 +108,8 @@ public final class Choices {
                 rich = v < .5f;
             }
         }, "Rich", "Classic");
+        // A card that has to be spared everything else is spared the distance as well.
+        if (Renderer.usual() == 0) sight = 0;
         look("sight", "How far you see", "Further is finer, and harder work.", new Dial() {
             public float get() {
                 return sight;

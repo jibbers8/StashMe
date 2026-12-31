@@ -64,7 +64,7 @@ public class StoryTest {
             public void act(String what, String which) {
                 assertTrue(what + ":" + which, what.equals("do") || what.equals("spawn"));
                 if (which.equals("learn")) t.heard("learned", "x");
-                if (which.equals("bell")) t.heard("opened", "lair dirge");
+                if (which.equals("organ")) t.heard("opened", "lair dirge");
                 if (which.equals("forge")) t.heard("opened", "lair kiln");
                 if (which.equals("west")) t.heard("opened", "lair vesper");
             }
