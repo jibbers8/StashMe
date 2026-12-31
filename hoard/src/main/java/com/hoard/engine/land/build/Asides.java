@@ -809,9 +809,15 @@ final class Asides extends Home {
             // the seventh was put up on a bad day
             int high = 3 + i % 2, off = i == 6 ? 1 : 0;
             for (int h = o.ground(x, z) + 1; h <= y + high; h++) o.set(x + (h > y ? off : 0), h, z, Vox.TIMBER, Form.POST);
+            if (off > 0) {
+                o.set(x, y, z, Vox.TIMBER, Form.twig(34));
+                o.set(x + 1, y, z, Vox.TIMBER, Form.twig(17));
+            }
             int back = i < 7 ? W : S;
-            o.set(x + off + DU[back], y + high, z + DW[back], Vox.IRON, back == W ? Form.ROD_X : Form.ROD_Z);
-            o.mark("aside.lanterns." + (i + 1), x + off + DU[back] + .5, y + high, z + DW[back] + .5, back, 0);
+            // arms of a branch: 1 up, 2 down, 4 north, 8 south, 16 west, 32 east
+            o.set(x + off, y + high, z, Vox.TIMBER, Form.twig(back == W ? 18 : 10));
+            o.set(x + off + DU[back], y + high, z + DW[back], Vox.TIMBER, Form.twig(back == W ? 32 : 4));
+            o.mark("aside.lanterns." + (i + 1), x + off + DU[back] + .5, y + high + .375, z + DW[back] + .5, back, 0);
         }
         // the island
         Home q = new Home(c, 618, 811, 1);
@@ -826,7 +832,8 @@ final class Asides extends Home {
         q.set(-2, y + 4, -1, Vox.TIMBER, Form.POST);
         q.chair(-2, y, -1, W);
         // his pole with the hook, a can of oil, a cup, the box where they all used to hang, with one still in it that will not light
-        for (int h = 0; h < 4; h++) q.set(0, y + h, -3, Vox.TIMBER, h == 3 ? Form.ROD_X : Form.ROD);
+        for (int h = 0; h < 4; h++) q.set(0, y + h, -3, Vox.TIMBER, h == 3 ? Form.twig(34) : Form.POST);
+        q.set(0, y + 3, -4, Vox.TIMBER, Form.twig(18));
         q.set(1, y, -2, Vox.CRATE);
         q.set(1, y + 1, -2, Vox.IRON, Form.LAMP);
         q.set(0, y, 0, Vox.BRASS, Form.JUG);
