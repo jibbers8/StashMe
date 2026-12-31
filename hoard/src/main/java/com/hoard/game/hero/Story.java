@@ -38,6 +38,8 @@ public final class Story implements Tale.Hands {
     private String sent = "";
     private boolean kit;
     private int ticks;
+    /** The ending has been sent for since we came in: it is not begun a second time while it runs. */
+    private boolean ending;
 
     private Story(EntityPlayerMP p) {
         this.p = p;
@@ -80,7 +82,10 @@ public final class Story implements Tale.Hands {
         });
         Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));
         // The dark has lifted and there is something to see: three seconds from now it is the world as usual.
-        Wire.onServer("up", (p, t) -> Fighter.of(p).settle(60));
+        Wire.onServer("up", (p, t) -> {
+            Fighter.of(p).settle(60);
+            of(p).resume();
+        });
         Wire.onServer("name", (p, t) -> of(p).hatched(t.getString("name")));
         Wire.onServer("dawn", (p, t) -> {
             of(p).tale.raise("dawn");
@@ -101,6 +106,14 @@ public final class Story implements Tale.Hands {
             if (!(e.player instanceof EntityPlayerMP) || !HoardWorld.is(e.player.worldObj)) return;
             Story s = of((EntityPlayerMP) e.player);
             s.sent = "";
+            // Candle-ends that were still in the air when we left have landed.
+            NBTTagCompound g = Hero.of(s.p).page("purse");
+            if (g.getInteger("air") > 0) {
+                s.kit().ends += g.getInteger("air");
+                g.setInteger("air", 0);
+                s.kit = true;
+            }
+            if (s.tale.lostEgg(s.stage())) s.hatched("");
             s.tell();
             Fighter.of(s.p).settle(1200);
             Places.Place at = Hoard.places().one("start");
@@ -154,6 +167,8 @@ public final class Story implements Tale.Hands {
     private void heard(String what, String which) {
         if (what.equals(Foes.COINS)) {
             kit().ends += Integer.parseInt(which);
+            NBTTagCompound g = Hero.of(p).page("purse");
+            g.setInteger("air", Math.max(0, g.getInteger("air") - Integer.parseInt(which)));
             kit().changed();
             return;
         }
@@ -308,7 +323,17 @@ public final class Story implements Tale.Hands {
         tell();
     }
 
+    /** Whoever left before the morning had come has it now. */
+    private void resume() {
+        if (ending || !tale.owesMorning()) return;
+        ending = true;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("who", "vesper");
+        Wire.to(p, "freed", t);
+    }
+
     private void freed(String who) {
+        if (who.equals("vesper")) ending = true;
         int s = stage();
         if (!who.equals("vesper") && s > 0 && s < 4) {
             Hero.of(p).page("dragon").setInteger("stage", s + 1);
@@ -327,6 +352,11 @@ public final class Story implements Tale.Hands {
     public void give(String id, int n) {
         Kit k = kit();
         String kind = id.contains(".") ? id.substring(0, id.indexOf('.')) : id, what = id.substring(id.indexOf('.') + 1);
+        // Bought already, and then found: somebody will want the second one.
+        if (kind.equals("weapon") && k.weapons.containsKey(what) || kind.equals("charm") && k.charms.contains(com.hoard.rpg.Charm.of(what))) {
+            give("ends", 120);
+            return;
+        }
         if (kind.equals("ends")) {
             Foes.spill(p, p.posX - Math.sin(Math.toRadians(p.rotationYaw)) * 1.5, p.posY + .8, p.posZ + Math.cos(Math.toRadians(p.rotationYaw)) * 1.5, n);
             return;

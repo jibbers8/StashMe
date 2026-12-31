@@ -93,7 +93,7 @@ public final class Choices {
         boolean first = !file.exists();
         if (!first) try (FileInputStream in = new FileInputStream(file)) {
             KEPT.load(in);
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             Hoard.LOG.warn("cannot read " + file, e);
         }
         unsure = !KEPT.containsKey("chose");

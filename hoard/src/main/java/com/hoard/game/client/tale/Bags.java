@@ -126,6 +126,15 @@ public final class Bags {
     private static byte[] before;
     static byte[] trod = new byte[0];
 
+    static void forget() {
+        trod = new byte[0];
+        before = null;
+        Chart c = chart;
+        if (c == null) return;
+        java.util.Arrays.fill(c.seen, (byte) 0);
+        c.stale();
+    }
+
     static void pack(int page) {
         fill();
         Noises.near("ui.open", .8f, 1);
