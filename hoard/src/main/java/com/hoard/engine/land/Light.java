@@ -1,0 +1,131 @@
+package com.hoard.engine.land;
+
+import java.util.stream.IntStream;
+
+/** Works out the light once, when the land is baked, because neither the land nor the sun moves. */
+public final class Light {
+    /** Towards the evening sun: low in the west and a little north, so that everything has a long shadow and a lit side. */
+    public static final float[] EVENING = unit(-1, .36f, -.3f);
+    /** Towards the sun of the morning after. */
+    public static final float[] MORNING = unit(1, .62f, -.35f);
+
+    private Light() {
+    }
+
+    private static float[] unit(float x, float y, float z) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return new float[]{x / l, y / l, z / l};
+    }
+
+    /** How much gets here from that way, 0 to 1. Leaves let some through. */
+    public static float reach(Land land, double x, double y, double z, float[] way, int far) {
+        int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
+        int sx = way[0] < 0 ? -1 : 1, sy = way[1] < 0 ? -1 : 1, sz = way[2] < 0 ? -1 : 1;
+        double dx = Math.abs(1 / way[0]), dy = Math.abs(1 / way[1]), dz = Math.abs(1 / way[2]);
+        double tx = (sx > 0 ? ix + 1 - x : x - ix) * dx, ty = (sy > 0 ? iy + 1 - y : y - iy) * dy, tz = (sz > 0 ? iz + 1 - z : z - iz) * dz;
+        float left = 1;
+        for (int i = 0; i < far; i++) {
+            if (tx < ty && tx < tz) {
+                ix += sx;
+                tx += dx;
+            } else if (ty < tz) {
+                iy += sy;
+                ty += dy;
+            } else {
+                iz += sz;
+                tz += dz;
+            }
+            if (iy >= Land.HEIGHT || iy < 0 || ix < 0 || iz < 0 || ix >= Land.SIZE || iz >= Land.SIZE) return left;
+            int c = land.cell(ix, iy, iz);
+            if (c == 0) continue;
+            Vox v = Vox.of(c);
+            if (v.look == Vox.Look.SOLID && c >> 8 == 0) return 0;
+            if (v.look == Vox.Look.SOLID) left *= .5f;
+            else if (v.look == Vox.Look.LEAF && (left *= .62f) < .04f) return 0;
+        }
+        return left;
+    }
+
+    private static final float[][] SKY = new float[14][];
+
+    static {
+        for (int i = 0; i < SKY.length; i++) {
+            double up = Math.sqrt((i + .5) / SKY.length), a = i * 2.399963;
+            double out = Math.sqrt(1 - up * up);
+            SKY[i] = new float[]{(float) (Math.cos(a) * out) + 1e-4f, (float) up, (float) (Math.sin(a) * out) + 1e-4f};
+        }
+    }
+
+    /** Lights everything between these corners, and as far round them as light travels. */
+    public static void bake(final Volume v, final int x0, final int z0, final int x1, final int z1) {
+        IntStream.range(0, Volume.S * Volume.S).parallel().forEach(col -> {
+            int cx = col % Volume.S * 16, cz = col / Volume.S * 16;
+            if (cx + 15 < x0 || cx > x1 || cz + 15 < z0 || cz > z1) return;
+            for (int sy = 0; sy < Volume.H; sy++) {
+                int[] out = null;
+                for (int k = 0; k < 4096; k++) {
+                    int x = cx + (k & 15), z = cz + (k >> 4 & 15), y = sy * 16 + (k >> 8);
+                    int c = v.cell(x, y, z);
+                    if (c >> 8 == 0 && Vox.of(c).look == Vox.Look.SOLID || !beside(v, x, y, z)) continue;
+                    if (out == null) {
+                        out = new int[4096];
+                        java.util.Arrays.fill(out, 0xF000FF);
+                    }
+                    float sky = 0;
+                    for (float[] w : SKY) sky += reach(v, x + .5, y + .5, z + .5, w, 40);
+                    out[k] = Math.round(15 * reach(v, x + .5, y + .5, z + .5, EVENING, 420)) | Math.round(15 * sky / SKY.length) << 4
+                            | Math.round(15 * reach(v, x + .5, y + .5, z + .5, MORNING, 300)) << 20;
+                }
+                if (out != null) v.lights[Volume.section(cx, sy * 16, cz)] = out;
+            }
+        });
+        glow(v, x0, z0, x1, z1);
+    }
+
+    private static boolean beside(Volume v, int x, int y, int z) {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) if (v.cell(x + dx, y + dy, z + dz) != 0) return true;
+        return false;
+    }
+
+    /** Lamps and fires. Light from each goes round corners and gets weaker a step at a time. */
+    private static void glow(Volume v, int x0, int z0, int x1, int z1) {
+        int[] queue = new int[40000];
+        for (int cz = Math.max(0, z0 - 16); cz <= Math.min(Land.SIZE - 1, z1 + 16); cz++)
+            for (int cx = Math.max(0, x0 - 16); cx <= Math.min(Land.SIZE - 1, x1 + 16); cx++)
+                for (int cy = 0; cy < Land.HEIGHT; cy++) {
+                    Vox g = v.vox(cx, cy, cz);
+                    if (g.red + g.green + g.blue == 0) continue;
+                    int far = Math.max(g.red, Math.max(g.green, g.blue)), side = far * 2 + 1;
+                    byte[] seen = new byte[side * side * side];
+                    int head = 0, tail = 0;
+                    queue[tail++] = far + side * (far + side * far);
+                    seen[queue[0]] = (byte) (far + 1);
+                    while (head < tail) {
+                        int q = queue[head++], left = seen[q] - 1;
+                        int x = cx + q % side - far, z = cz + q / side % side - far, y = cy + q / side / side - far;
+                        float k = left / (float) far;
+                        add(v, x, y, z, Math.round(g.red * k * k), Math.round(g.green * k * k), Math.round(g.blue * k * k));
+                        if (left <= 1) continue;
+                        for (int i = 0; i < 6; i++) {
+                            int nx = x + (i == 0 ? 1 : i == 1 ? -1 : 0), ny = y + (i == 2 ? 1 : i == 3 ? -1 : 0), nz = z + (i == 4 ? 1 : i == 5 ? -1 : 0);
+                            int n = nx - cx + far + side * (nz - cz + far + side * (ny - cy + far));
+                            if (seen[n] != 0) continue;
+                            int c = v.cell(nx, ny, nz);
+                            if (c >> 8 == 0 && Vox.of(c).look == Vox.Look.SOLID) continue;
+                            seen[n] = (byte) left;
+                            queue[tail++] = n;
+                        }
+                    }
+                }
+    }
+
+    private static void add(Volume v, int x, int y, int z, int r, int g, int b) {
+        if (!Volume.inside(x, y, z)) return;
+        int[] s = v.lights[Volume.section(x, y, z)];
+        if (s == null) return;
+        int k = Volume.within(x, y, z), l = s[k];
+        s[k] = l & 0xF000FF | Math.max(l >> 8 & 15, r) << 8 | Math.max(l >> 12 & 15, g) << 12 | Math.max(l >> 16 & 15, b) << 16;
+    }
+}

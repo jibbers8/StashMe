@@ -1,0 +1,32 @@
+package com.hoard.engine.land;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+
+/** Builds the country, lights it, and packs it: Baker outputFolder [x0 z0 x1 z1]. With corners, only that much, which is quick. */
+public final class Baker {
+    private Baker() {
+    }
+
+    public static void main(String[] a) throws Exception {
+        long t = System.currentTimeMillis();
+        int x0 = 0, z0 = 0, x1 = Land.SIZE - 1, z1 = Land.SIZE - 1;
+        if (a.length >= 5) {
+            x0 = Integer.parseInt(a[1]);
+            z0 = Integer.parseInt(a[2]);
+            x1 = Integer.parseInt(a[3]);
+            z1 = Integer.parseInt(a[4]);
+        }
+        Country c = new Country().build(x0, z0, x1, z1);
+        long b = System.currentTimeMillis();
+        Light.bake(c.v, x0, z0, x1, z1);
+        long l = System.currentTimeMillis();
+        File out = new File(a[0]);
+        out.mkdirs();
+        File file = new File(out, "country.land");
+        LandFile.write(c.v, new FileOutputStream(file));
+        c.places.write(new PrintWriter(new File(out, "places.txt"), "UTF-8"));
+        System.out.println("built " + (b - t) + " ms, lit " + (l - b) + " ms, packed " + (System.currentTimeMillis() - l) + " ms, " + file.length() / 1024 + " KB, " + c.places.all.size() + " places");
+    }
+}

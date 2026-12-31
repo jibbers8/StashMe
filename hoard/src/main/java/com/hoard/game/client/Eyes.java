@@ -1,0 +1,67 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.gl.Renderer;
+import com.hoard.engine.gl.Stage;
+import com.hoard.game.Hoard;
+import com.hoard.game.world.HoardWorld;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.entity.Entity;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+
+/** Stands in for the part of Minecraft that draws the world. In the country it draws ours; anywhere else it does what it always did. */
+public final class Eyes extends EntityRenderer {
+    /** Something that has things to put on the stage each frame. */
+    public interface Prop {
+        void set(Stage s, float partial);
+    }
+
+    public static final java.util.List<Prop> PROPS = new java.util.ArrayList<Prop>();
+    private final Minecraft mc;
+    private Renderer renderer;
+    public final Stage stage = new Stage();
+
+    public Eyes(Minecraft mc) {
+        super(mc, mc.getResourceManager());
+        this.mc = mc;
+    }
+
+    @Override
+    public void renderWorld(float partial, long until) {
+        if (!HoardWorld.is(mc.theWorld) || mc.getRenderViewEntity() == null) {
+            super.renderWorld(partial, until);
+            return;
+        }
+        getMouseOver(partial);
+        if (renderer == null) renderer = new Renderer(Hoard.land());
+        Entity e = mc.getRenderViewEntity();
+        stage.clear();
+        stage.width = mc.displayWidth;
+        stage.height = mc.displayHeight;
+        stage.time = (mc.theWorld.getTotalWorldTime() % 720000 + partial) / 20;
+        stage.x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partial;
+        stage.y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partial + e.getEyeHeight();
+        stage.z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partial;
+        stage.yaw = e.prevRotationYaw + (e.rotationYaw - e.prevRotationYaw) * partial;
+        stage.pitch = e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * partial;
+        stage.fov = mc.gameSettings.fovSetting;
+        Cast.fill(stage, mc.theWorld, partial);
+        if (mc.gameSettings.thirdPersonView == 0) Hands.fill(stage, partial);
+        for (Prop p : PROPS) p.set(stage, partial);
+
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
+        try {
+            renderer.draw(stage);
+        } finally {
+            OpenGlHelper.glUseProgram(0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+            GL11.glPopClientAttrib();
+            GL11.glPopAttrib();
+        }
+    }
+}

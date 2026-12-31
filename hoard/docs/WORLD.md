@@ -1,0 +1,36 @@
+# The country: where things are
+
+x runs east, z runs south, 0 to 1023 each. The sun is in the west (-x), low, a little north. The open sea is at y 62. **LAND** shapes the ground so that every site below sits level and well placed at the
+height given and can be walked to; **MASON** builds on it. Both can shift a site by up to 12 blocks in agreement with this table (edit the table). Everything the game needs is marked by name
+(`places.mark`), never by number.
+
+| Site | x, z | y | Size | What |
+|---|---|---|---|---|
+| start | 700, 470 | 108 | crest | A road over the shoulder of a hill at the wood's edge. **First sight of the game**: looking west, the whole vale, the lake, the castle black against the sun. An upset wagon |
+| Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, a causeway and gatehouse to the east. Great hall, keep, chapel, wizard's crooked tower, walls to walk |
+| Mirrormere | 450, 540 | 76 | r 90 | Lake round the rock's west and south. Boats. Drains south as a river, over a fall, to the Sallows |
+| Underwick | 590, 545 | 80 | 90 x 80 | Town on the lake's east shore: square, inn (the Second Candle), smithy, chandler's, 14 or so houses, jetties, market, allotments |
+| Rustwood | 700-1010, 340-820 | 84-110 | | Old oak and beech, streams, hollows, sunken paths |
+| goblin camps | 800,430 / 880,520 / 780,690 | | r 16 | Each different: a wrecked caravan, a palisade in a ring of roots, a mill they have ruined |
+| Watchtower | 850, 380 | 122 | r 10 | Broken tower with a view. Something lives in it |
+| Old Sorrow | 905, 640 | 74 | r 40 | The greatest oak in the world, 70 high, over a hollow like a bowl. **Hawthorn's lair** |
+| The Sallows | 280-780, 740-1010 | 63-66 | | Black water, reeds, dead willow, causeways of old planks, barrow mounds |
+| Barrows | 380,820 / 640,790 / 700,900 | 72 | r 14 | Tombs one can go into: two rooms and a stair |
+| Saint Orrin's | 520, 905 | 64 | 100 x 44 | Cathedral, drowned to the sills, roof half gone, long east to west with the great window west to the sun. **Dirge's lair** is the nave |
+| Drowned village | 420, 760 | 64 | r 26 | Roofs above the water, one lamp lit |
+| Cold Hearths | 260-820, 20-330 | 100-235 | | Mountains, snow, pine, frozen falls |
+| Giants' Stair | 540, 330 to 560, 170 | 90-165 | | The way up: steps cut for somebody four times our size, a frozen giant sitting beside them |
+| Miners' camp | 440, 250 | 140 | r 18 | Cold, abandoned, not empty |
+| Kilnhall | 565, 125 | 170 | 70 x 60 | The dead forge inside the mountain: great doors, channels where iron ran, hammers the size of houses. **Kiln's lair** |
+| Beacons | 505,470 / 560,260 / 640,90 / 330,200 / 850,380 / 110,520 | | | Iron baskets on high places. Dark until Kiln dies |
+| The Westering | 60-240, 330-700 | 64-110 | | Black cliffs, wind-bent pine, heather, the sea |
+| Lighthouse | 105, 520 | 96 | r 9 | Its keeper still goes up every evening. It is always evening |
+| Last beach | 70, 560 | 63 | | Where one leaves for the sun |
+| Standing stones | 620,430 / 760,560 / 900,440 / 460,850 / 600,960 / 420,300 / 190,430 | | r 6 | A ring of leaning stones each: a spell is learned here |
+| Hearths | start road 660,480 / Underwick / Highwick / 790,520 / 890,600 / 480,790 / 560,940 / 530,300 / 520,190 / 150,500 | | r 3 | A stone hearth and a bench. One rests here |
+
+Roads join: start - Underwick - Highwick; Underwick - Rustwood (three ways) - Old Sorrow; Underwick - south causeway - Saint Orrin's; Highwick/Underwick - Giants' Stair - Kilnhall; Highwick - west road - Lighthouse.
+At a run (5.6 blocks a second) no walk between two things worth seeing is over 40 seconds.
+
+Names to mark: `start`, `hearth <n>`, `stones <n>`, `beacon <n>`, `camp <region> <n>` (size = radius), `lair hawthorn|dirge|kiln|vesper`, `person <who>` (where they stand, facing), `chest <n>`, `sight <name>` (a fine view, for the
+title and for reviewing), `door <name>`, `region <name>`.

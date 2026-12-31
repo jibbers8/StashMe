@@ -1,0 +1,72 @@
+package com.hoard.game;
+
+import com.hoard.engine.land.LandFile;
+import com.hoard.engine.land.Places;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.world.HoardWorld;
+import com.hoard.game.world.LandBlock;
+import com.hoard.game.world.LandWater;
+
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.SidedProxy;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.registry.EntityRegistry;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.io.IOException;
+
+@Mod(modid = Hoard.ID, name = "Hoard", version = Hoard.VERSION, acceptedMinecraftVersions = "[1.8.9]")
+public final class Hoard {
+    public static final String ID = "hoard", VERSION = "0.1.0";
+    public static final Logger LOG = LogManager.getLogger("Hoard");
+    @Mod.Instance(ID)
+    public static Hoard instance;
+    @SidedProxy(serverSide = "com.hoard.game.Common", clientSide = "com.hoard.game.client.Client")
+    public static Common proxy;
+
+    public static final LandBlock LAND = new LandBlock();
+    public static final LandWater WATER = new LandWater();
+    private static LandFile land;
+    private static Places places;
+
+    /** The country itself, which both sides read and nobody changes. */
+    public static synchronized LandFile land() {
+        if (land == null) try {
+            land = LandFile.read(Hoard.class.getResourceAsStream("/assets/hoard/land/country.land"));
+            places = Places.read(Hoard.class.getResourceAsStream("/assets/hoard/land/places.txt"));
+        } catch (IOException e) {
+            throw new IllegalStateException("The country is missing from the mod", e);
+        }
+        return land;
+    }
+
+    public static Places places() {
+        land();
+        return places;
+    }
+
+    @Mod.EventHandler
+    public void before(FMLPreInitializationEvent e) {
+        GameRegistry.registerBlock(LAND, null, "land");
+        GameRegistry.registerBlock(WATER, null, "water");
+        EntityRegistry.registerModEntity(EntityFoe.class, "foe", 0, this, 96, 1, true);
+        com.hoard.game.net.Wire.register();
+        proxy.before();
+    }
+
+    @Mod.EventHandler
+    public void during(FMLInitializationEvent e) {
+        HoardWorld.register();
+        proxy.during();
+    }
+
+    @Mod.EventHandler
+    public void after(FMLPostInitializationEvent e) {
+        proxy.after();
+    }
+}

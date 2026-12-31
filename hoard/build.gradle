@@ -1,0 +1,62 @@
+buildscript {
+    repositories {
+        maven { url = "https://maven.minecraftforge.net/" }
+        mavenCentral()
+    }
+    dependencies {
+        classpath "net.minecraftforge.gradle:ForgeGradle:2.1-SNAPSHOT"
+    }
+}
+
+apply plugin: "net.minecraftforge.gradle.forge"
+
+version = "0.1.0"
+group = "com.hoard"
+archivesBaseName = "hoard-1.8.9"
+
+sourceCompatibility = targetCompatibility = "1.8"
+
+minecraft {
+    version = "1.8.9-11.15.1.2318-1.8.9"
+    runDir = "run"
+    mappings = "stable_22"
+    makeObfSourceJar = false
+}
+
+repositories {
+    maven { url = "https://maven.minecraftforge.net/" }
+    mavenCentral()
+}
+
+dependencies {
+    testCompile "junit:junit:4.12"
+}
+
+compileJava.options.encoding = "UTF-8"
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mcversion", project.minecraft.version
+    from(sourceSets.main.resources.srcDirs) {
+        include "mcmod.info"
+        expand "version": project.version, "mcversion": "1.8.9"
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude "mcmod.info"
+    }
+}
+
+// The country is built and lit once, here, and travels in the jar. See engine/land/Baker.
+task bake(type: JavaExec, dependsOn: compileJava) {
+    main = "com.hoard.engine.land.Baker"
+    classpath = files(sourceSets.main.output.classesDir)
+    args "$buildDir/land"
+    maxHeapSize = "3G"
+    inputs.files fileTree("src/main/java/com/hoard/engine/land")
+    outputs.dir "$buildDir/land"
+}
+
+jar {
+    dependsOn bake
+    from("$buildDir/land") { into "assets/hoard/land" }
+}

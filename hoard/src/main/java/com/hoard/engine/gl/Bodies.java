@@ -1,0 +1,97 @@
+package com.hoard.engine.gl;
+
+import com.hoard.engine.M4;
+import com.hoard.engine.model.Model;
+
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
+
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Draws models. Each is sent to the card once; after that only where its bones are. */
+public final class Bodies {
+    static final String[] ATTRIBUTES = {"aAt", "aPicture", "aFacing", "aBone"};
+    private static final int STRIDE = 9 * 4;
+
+    private static final class Sent {
+        int buffer, corners, texture;
+    }
+
+    private final Map<Model, Sent> sent = new HashMap<Model, Sent>();
+    /** Three rows of four for each bone. */
+    private final FloatBuffer bones = BufferUtils.createFloatBuffer(100 * 12);
+
+    private Sent send(Model m) {
+        Sent s = sent.get(m);
+        if (s != null) return s;
+        m.done();
+        s = new Sent();
+        FloatBuffer f = BufferUtils.createFloatBuffer(m.corners.length);
+        f.put(m.corners).flip();
+        s.corners = m.corners.length / 9;
+        s.buffer = GL15.glGenBuffers();
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, s.buffer);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, f, GL15.GL_STATIC_DRAW);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        ByteBuffer b = BufferUtils.createByteBuffer(m.picture.length * 4);
+        for (int c : m.picture) b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
+        b.flip();
+        s.texture = GL11.glGenTextures();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, s.texture);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, m.pictureWidth, m.pictureHeight, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        sent.put(m, s);
+        return s;
+    }
+
+    /** Where the whole of it stands, seen from the eye. In pixels before, blocks after. */
+    public static float[] place(Stage.Actor a, double ex, double ey, double ez, float[] m) {
+        M4.identity(m);
+        M4.move(m, (float) (a.x - ex), (float) (a.y - ey), (float) (a.z - ez));
+        // Models face north, and a yaw of 0 is south.
+        M4.turn(m, 1, (float) Math.toRadians(180 - a.yaw));
+        M4.turn(m, 0, (float) Math.toRadians(-a.pitch));
+        M4.turn(m, 2, (float) Math.toRadians(a.roll));
+        float k = a.scale / a.pose.model.grain;
+        return M4.scale(m, k, k, k);
+    }
+
+    private final float[] whole = new float[16], one = new float[16];
+
+    /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone. */
+    public void draw(Shader s, Stage.Actor a, double ex, double ey, double ez) {
+        Sent t = send(a.pose.model);
+        place(a, ex, ey, ez, whole);
+        bones.clear();
+        for (float[] b : a.pose.at) {
+            M4.times(whole, b, one);
+            for (int r = 0; r < 3; r++) bones.put(one[r]).put(one[4 + r]).put(one[8 + r]).put(one[12 + r]);
+        }
+        bones.flip();
+        s.vectors("uBones", bones);
+        s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uGone", a.gone);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, t.buffer);
+        for (int i = 0; i < 4; i++) GL20.glEnableVertexAttribArray(i);
+        GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, STRIDE, 0);
+        GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, STRIDE, 12);
+        GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, STRIDE, 20);
+        GL20.glVertexAttribPointer(3, 1, GL11.GL_FLOAT, false, STRIDE, 32);
+        GL11.glDrawArrays(GL11.GL_QUADS, 0, t.corners);
+        for (int i = 0; i < 4; i++) GL20.glDisableVertexAttribArray(i);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+    }
+}

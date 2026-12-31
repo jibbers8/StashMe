@@ -1,0 +1,246 @@
+package com.hoard.engine.model;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A creature, a person, a sword or a cart: bones with boxes on them, painted a pixel at a time, as Minecraft's own are. Everything is
+ * in pixels, {@link #grain} of them to a block. A model faces north (-z), stands on y = 0, and its own left is west... of itself: +x.
+ * Build it once, call {@link #done()}, and share it.
+ */
+public final class Model {
+    public final String name;
+    public final float grain;
+    public final List<Bone> bones = new ArrayList<Bone>();
+    private final Map<String, Bone> byName = new HashMap<String, Bone>();
+    final List<Box> boxes = new ArrayList<Box>();
+    final List<Sheet> sheets = new ArrayList<Sheet>();
+    /** Filled in by {@link #done()}: the painted picture everything is cut from, and what to draw. */
+    public int[] picture;
+    public int pictureWidth, pictureHeight;
+    /** Nine numbers a corner: x y z u v nx ny nz bone, four corners a face. x y z in pixels, in the space of the bone. */
+    public float[] corners;
+    private float[][] rest;
+
+    public Model(String name, float grain) {
+        this.name = name;
+        this.grain = grain;
+    }
+
+    public final class Bone {
+        public final String name;
+        public final Bone parent;
+        public final int index;
+        /** Where it hangs from its parent, and how it is turned when nothing moves it, in radians. */
+        public final float x, y, z;
+        public float rx, ry, rz;
+
+        Bone(String name, Bone parent, float x, float y, float z) {
+            this.name = name;
+            this.parent = parent;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            index = bones.size();
+            bones.add(this);
+            if (byName.put(name, this) != null) throw new IllegalArgumentException(Model.this.name + " has two bones called " + name);
+        }
+
+        /** A bone on the end of this one, hung at x y z from this one's own joint. */
+        public Bone bone(String name, double x, double y, double z) {
+            return new Bone(name, this, (float) x, (float) y, (float) z);
+        }
+
+        /** How it is turned at rest, in degrees. */
+        public Bone turned(double rx, double ry, double rz) {
+            this.rx = (float) Math.toRadians(rx);
+            this.ry = (float) Math.toRadians(ry);
+            this.rz = (float) Math.toRadians(rz);
+            return this;
+        }
+
+        /** A box from one corner, so big, in whole pixels. */
+        public Bone box(double x, double y, double z, int w, int h, int d, Paint paint) {
+            return box(x, y, z, w, h, d, 0, 0, 0, paint);
+        }
+
+        /** The same, turned by so many degrees about its own middle: for spikes, horns and leaning plates that never move by themselves. */
+        public Bone box(double x, double y, double z, int w, int h, int d, double rx, double ry, double rz, Paint paint) {
+            boxes.add(new Box(index, (float) x, (float) y, (float) z, w, h, d, (float) Math.toRadians(rx), (float) Math.toRadians(ry), (float) Math.toRadians(rz), paint));
+            return this;
+        }
+    }
+
+    static final class Box {
+        final int bone, w, h, d;
+        final float x, y, z, rx, ry, rz;
+        final Paint paint;
+
+        Box(int bone, float x, float y, float z, int w, int h, int d, float rx, float ry, float rz, Paint paint) {
+            this.bone = bone;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.w = w;
+            this.h = h;
+            this.d = d;
+            this.rx = rx;
+            this.ry = ry;
+            this.rz = rz;
+            this.paint = paint;
+        }
+    }
+
+    /** A piece of skin or cloth held at four corners by up to four different bones, so that it stretches as they move. Seen from both sides. */
+    static final class Sheet {
+        final int[] bone;
+        final float[] at;
+        final int w, h;
+        final Paint paint;
+
+        Sheet(int[] bone, float[] at, int w, int h, Paint paint) {
+            this.bone = bone;
+            this.at = at;
+            this.w = w;
+            this.h = h;
+            this.paint = paint;
+        }
+    }
+
+    public Bone root(String name, double x, double y, double z) {
+        return new Bone(name, null, (float) x, (float) y, (float) z);
+    }
+
+    public Bone get(String name) {
+        Bone b = byName.get(name);
+        if (b == null) throw new IllegalArgumentException(this.name + " has no bone called " + name);
+        return b;
+    }
+
+    public boolean has(String name) {
+        return byName.containsKey(name);
+    }
+
+    /** Corners go round: top left, bottom left, bottom right, top right of its picture, each x y z in the space of its own bone. */
+    public void sheet(int w, int h, Paint paint, Bone a, double ax, double ay, double az, Bone b, double bx, double by, double bz,
+                      Bone c, double cx, double cy, double cz, Bone d, double dx, double dy, double dz) {
+        sheets.add(new Sheet(new int[]{a.index, b.index, c.index, d.index}, new float[]{(float) ax, (float) ay, (float) az, (float) bx, (float) by, (float) bz,
+                (float) cx, (float) cy, (float) cz, (float) dx, (float) dy, (float) dz}, w, h, paint));
+    }
+
+    /** Paints it and lays it out. */
+    public Model done() {
+        if (corners != null) return this;
+        if (bones.size() > 100) throw new IllegalStateException(name + " has " + bones.size() + " bones, and only 100 fit");
+        List<int[]> faces = new ArrayList<int[]>();
+        long area = 0;
+        for (Box b : boxes) area += 2L * ((b.w + 1) * (b.h + 1) + (b.w + 1) * (b.d + 1) + (b.d + 1) * (b.h + 1));
+        for (Sheet s : sheets) area += (s.w + 1) * (s.h + 1);
+        int width = 64;
+        while (width * (long) width < area * 1.25) width *= 2;
+        for (int i = 0; i < boxes.size(); i++) {
+            Box b = boxes.get(i);
+            for (int f = 0; f < 6; f++) faces.add(new int[]{i, f, f < 2 ? b.w : f < 4 ? b.w : b.d, f < 2 ? b.d : b.h, 0, 0});
+        }
+        for (int i = 0; i < sheets.size(); i++) faces.add(new int[]{i, 6, sheets.get(i).w, sheets.get(i).h, 0, 0});
+        List<int[]> order = new ArrayList<int[]>(faces);
+        order.sort((p, q) -> q[3] - p[3]);
+        int px = 0, py = 0, row = 0;
+        for (int[] f : order) {
+            if (f[2] > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
+            if (px + f[2] > width) {
+                px = 0;
+                py += row + 1;
+                row = 0;
+            }
+            f[4] = px;
+            f[5] = py;
+            px += f[2] + 1;
+            row = Math.max(row, f[3]);
+        }
+        int height = 16;
+        while (height < py + row + 1) height *= 2;
+        pictureWidth = width;
+        pictureHeight = height;
+        picture = new int[width * height];
+        corners = new float[faces.size() * 36];
+        int n = 0;
+        for (int[] f : faces) n = f[1] == 6 ? sheet(sheets.get(f[0]), f, n) : face(boxes.get(f[0]), f, n);
+        // A pixel of the same colour all round, so that nothing bleeds in from next door when it is far away.
+        for (int[] f : faces) {
+            for (int v = 0; v < f[3]; v++) if (f[4] + f[2] < width) picture[f[4] + f[2] + (f[5] + v) * width] = picture[f[4] + f[2] - 1 + (f[5] + v) * width];
+            for (int u = 0; u <= f[2] && f[4] + u < width; u++) if (f[5] + f[3] < height) picture[f[4] + u + (f[5] + f[3]) * width] = picture[f[4] + u + (f[5] + f[3] - 1) * width];
+        }
+        rest = new float[bones.size()][];
+        return this;
+    }
+
+    private int face(Box b, int[] f, int n) {
+        int w = f[2], h = f[3];
+        for (int v = 0; v < h; v++)
+            for (int u = 0; u < w; u++) {
+                int x = 0, y = 0, z = 0;
+                switch (f[1]) {
+                    case Paint.UP: x = b.w - 1 - u; y = b.h - 1; z = b.d - 1 - v; break;
+                    case Paint.DOWN: x = b.w - 1 - u; y = 0; z = v; break;
+                    case Paint.NORTH: x = b.w - 1 - u; y = b.h - 1 - v; z = 0; break;
+                    case Paint.SOUTH: x = u; y = b.h - 1 - v; z = b.d - 1; break;
+                    case Paint.WEST: x = 0; y = b.h - 1 - v; z = u; break;
+                    default: x = b.w - 1; y = b.h - 1 - v; z = b.d - 1 - u;
+                }
+                picture[f[4] + u + (f[5] + v) * pictureWidth] = b.paint.at(f[1], (int) Math.floor(b.x) + x, (int) Math.floor(b.y) + y, (int) Math.floor(b.z) + z, u, v, w, h);
+            }
+        float x0 = b.x, y0 = b.y, z0 = b.z, x1 = x0 + b.w, y1 = y0 + b.h, z1 = z0 + b.d;
+        float[][] c;
+        float[] normal;
+        // Top left, bottom left, bottom right, top right, as seen from outside.
+        switch (f[1]) {
+            case Paint.UP: c = new float[][]{{x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}, {x0, y1, z1}}; normal = new float[]{0, 1, 0}; break;
+            case Paint.DOWN: c = new float[][]{{x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {x0, y0, z0}}; normal = new float[]{0, -1, 0}; break;
+            case Paint.NORTH: c = new float[][]{{x1, y1, z0}, {x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}}; normal = new float[]{0, 0, -1}; break;
+            case Paint.SOUTH: c = new float[][]{{x0, y1, z1}, {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}}; normal = new float[]{0, 0, 1}; break;
+            case Paint.WEST: c = new float[][]{{x0, y1, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}}; normal = new float[]{-1, 0, 0}; break;
+            default: c = new float[][]{{x1, y1, z1}, {x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}}; normal = new float[]{1, 0, 0};
+        }
+        if (b.rx != 0 || b.ry != 0 || b.rz != 0) {
+            float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2;
+            float[] m = com.hoard.engine.M4.identity();
+            com.hoard.engine.M4.turn(m, 2, b.rz);
+            com.hoard.engine.M4.turn(m, 1, b.ry);
+            com.hoard.engine.M4.turn(m, 0, b.rx);
+            float[] t = new float[3];
+            for (float[] p : c) {
+                com.hoard.engine.M4.point(m, p[0] - mx, p[1] - my, p[2] - mz, t);
+                p[0] = t[0] + mx;
+                p[1] = t[1] + my;
+                p[2] = t[2] + mz;
+            }
+            com.hoard.engine.M4.point(m, normal[0], normal[1], normal[2], t);
+            normal = t;
+        }
+        for (int i = 0; i < 4; i++) n = corner(n, c[i], f, i, normal, b.bone);
+        return n;
+    }
+
+    private int sheet(Sheet s, int[] f, int n) {
+        for (int v = 0; v < s.h; v++)
+            for (int u = 0; u < s.w; u++) picture[f[4] + u + (f[5] + v) * pictureWidth] = s.paint.at(Paint.NORTH, u, s.h - 1 - v, 0, u, v, s.w, s.h);
+        for (int i = 0; i < 4; i++) n = corner(n, new float[]{s.at[i * 3], s.at[i * 3 + 1], s.at[i * 3 + 2]}, f, i, new float[]{0, 0, 0}, s.bone[i]);
+        return n;
+    }
+
+    private int corner(int n, float[] p, int[] f, int i, float[] normal, int bone) {
+        corners[n++] = p[0];
+        corners[n++] = p[1];
+        corners[n++] = p[2];
+        corners[n++] = (f[4] + (i < 2 ? 0 : f[2])) / (float) pictureWidth;
+        corners[n++] = (f[5] + (i == 0 || i == 3 ? 0 : f[3])) / (float) pictureHeight;
+        corners[n++] = normal[0];
+        corners[n++] = normal[1];
+        corners[n++] = normal[2];
+        corners[n++] = bone;
+        return n;
+    }
+}

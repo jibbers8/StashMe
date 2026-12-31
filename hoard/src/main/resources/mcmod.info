@@ -1,0 +1,8 @@
+[{
+  "modid": "hoard",
+  "name": "Hoard",
+  "description": "It has been evening for eleven years. An action RPG in one handmade country.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "authorList": ["jibbers8"]
+}]
