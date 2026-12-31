@@ -450,7 +450,10 @@ class Piece:
                 continue
             y, g, far = got
             y = fit(y, N / SR)
+            # A player's gain is said against the others and not against how loud somebody once recorded a trombone:
+            # everybody is first brought to one loudness, and how hard they were asked to play is given back to them.
             l = lufs(y)
+            g += 24 * np.log10(q[5] / 80) - 24 - l
             weigh.setdefault(q[0], []).append(round(l + g, 1))
             y = y * db(g)
             dry += y * (1 - .55 * far)
