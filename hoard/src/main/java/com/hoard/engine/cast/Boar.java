@@ -23,9 +23,9 @@ public final class Boar extends Beast {
         stalk = 10;
         int[] brown = Coat.ramp(0x5E4030, .85), black = Coat.ramp(0x32282A, .8), snout = Coat.ramp(0x9A6A58, .8);
         Coat hide = Coat.fur(brown), dark = Coat.fur(black), leg = hide.bottom(3, dark);
-        Model.Bone hip = model.root("hip", 0, 9.5, 6);
+        Model.Bone hip = model.root("hip", 0, 9.5, 5);
         hip.box(-4, -3, -4, 8, 8, 8, hide.top(2, dark)).box(-4.5, -3.5, -9, 9, 9, 6, hide.top(2, dark).bottom(2, Coat.fur(Coat.ramp(0x7A5A44, .8))));
-        Model.Bone chest = hip.bone("chest", 0, 1.5, -7);
+        Model.Bone chest = hip.bone("chest", 0, 1.5, -5.5);
         chest.box(-5.5, -5.5, -9, 11, 11, 10, hide.top(4, dark)).box(-4.5, 5.5, -8, 9, 2, 8, dark);
         chest.cut(-1, 6.5, -9, 2, dark.shade(1), "    . .     ", "  . .... .  ", " .......... ", "............");
         hip.cut(-.5, 4.5, -7, 1, dark.shade(1), " . .  .   ", ".........  ");
@@ -33,9 +33,9 @@ public final class Boar extends Beast {
         chest.box(2.2, 4, -4.5, 1, 9, 1, -28, 0, -20, Coat.wood(Coat.ramp(0x8A6A44)));
         Model.Bone rag = chest.bone("rag", 4.6, 11.2, -.6).joined();
         rag.over(-.5, -5, -1, 1, 5, 2, .1, Coat.cloth(Goblin.RUST).torn(2));
-        Model.Bone neck = chest.bone("neck", 0, 0, -8);
+        Model.Bone neck = chest.bone("neck", 0, 0, -7);
         neck.box(-4.5, -4.5, -3, 9, 9, 5, hide.top(3, dark));
-        Model.Bone h = neck.bone("head", 0, 0, -2.5);
+        Model.Bone h = neck.bone("head", 0, 0, -1.5);
         Coat face = hide.ink("ekt", 0xFF6A2A & 0xFFFFFF | 0xB0000000, 0x181210, 0xE8DCB8);
         h.box(-4, -3.5, -5, 8, 7, 5, face.top(2, dark).on(Paint.NORTH, 0, 0, "00....00", "00....00", "ek1..1ke", "k1....1k"));
         h.box(-3, -3.5, -9, 6, 5, 4, hide.shade(-1).top(1, dark)).box(-2.5, -3.5, -12, 5, 4, 3, Coat.skin(snout).top(1, hide));
@@ -78,8 +78,8 @@ public final class Boar extends Beast {
                 .key(.12, "hip+ 0 -.4 1 | neck -14 0 0 | head -8 0 0 | pawR@ 0 3 -2 0 20")
                 .key(.24, "pawR@ 0 0 3 0 -10 | hip+ 0 -.4 1.6 | neck -18 -8 0")
                 .key(.42, "hip+ 0 -1.6 3 | hip -4 0 0 | chest -8 8 0 | neck -26 12 0 | head -14 8 -14 | jaw -10 0 0 | pawR@ 0 0 0 0 0")
-                .key(.58, 'i', "hip+ 0 0 -2.6 | hip 3 0 0 | chest 8 -8 0 | neck 18 -14 0 | head 30 -16 22 | jaw -20 0 0 | pawR@ 0 0 -15 | pawL@ 0 0 -12 | footR@ 0 0 0 | footL@ 0 0 0")
-                .key(.7, 'o', "hip+ 0 .4 -3 | hip 4 0 0 | chest 12 -12 0 | neck 26 -20 0 | head 36 -20 28 | jaw -16 0 0 | footR@ 0 0 -10 0 0 | footL@ 0 0 -6")
+                .key(.58, 'i', "hip+ 0 0 -2.6 | hip 3 0 0 | chest 5 -8 0 | neck 6 -14 0 | head 20 -16 24 | jaw -20 0 0 | pawR@ 0 0 -15 | pawL@ 0 0 -12 | footR@ 0 0 0 | footL@ 0 0 0")
+                .key(.7, 'o', "hip+ 0 .4 -3 | hip 4 0 0 | chest 8 -12 0 | neck 12 -20 0 | head 24 -20 30 | jaw -16 0 0 | footR@ 0 0 -10 0 0 | footL@ 0 0 -6")
                 .key(.88, 's', "hip+ 0 -.4 -1 | hip 0 0 0 | chest 2 -6 0 | neck 6 -10 0 | head 12 -10 10 | jaw -8 0 0 | footL@ 0 0 -14.4 | pawL@ 0 0 -14.4");
         // Tells the ground about it first.
         act(new Act("paw", 9, 9, 1.3, 0, 0)).holds(.12, .3)
