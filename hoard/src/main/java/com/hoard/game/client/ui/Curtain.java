@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 public final class Curtain extends LoadingScreenRenderer {
     private final Minecraft mc;
     private static float dark;
+    private static long fell;
     /** Whether the game knows that we can see. */
     private static boolean told;
     private static long shown;
@@ -26,7 +27,19 @@ public final class Curtain extends LoadingScreenRenderer {
     /** Down at once. */
     public static void drop() {
         dark = 1.35f;
+        fell = System.nanoTime();
         told = false;
+    }
+
+    /** Up at once, for whoever has a dark of their own. */
+    public static void lift() {
+        dark = 0;
+        up();
+    }
+
+    private static void up() {
+        if (!told) com.hoard.game.net.Wire.toServer("up", new net.minecraft.nbt.NBTTagCompound());
+        told = true;
     }
 
     static boolean down() {
@@ -36,12 +49,14 @@ public final class Curtain extends LoadingScreenRenderer {
     /** Over the world, lifting. */
     static void over(Window w, float step) {
         if (dark <= 0) return;
+        // Not before the country is there to be seen; but nor for ever.
+        if (dark > 1 && !com.hoard.game.client.Eyes.built() && !com.hoard.game.client.Eyes.shut && System.nanoTime() - fell < 15e9) {
+            w.fill(0, 0, w.wide, w.high, Inks.NIGHT);
+            return;
+        }
         // A frame that took a second to come does not take a second of the dark away.
         dark -= Math.min(step, .06f) * .8f;
-        if (dark <= .35f && !told) {
-            told = true;
-            com.hoard.game.net.Wire.toServer("up", new net.minecraft.nbt.NBTTagCompound());
-        }
+        if (dark <= .35f) up();
         w.fill(0, 0, w.wide, w.high, Inks.alpha(Inks.NIGHT, Math.min(1, dark)));
     }
 
