@@ -160,8 +160,10 @@ public final class Fight {
     }
 
     private void keys(EntityPlayerSP p, float dt) {
-        attack = Keys.down(mc.gameSettings.keyBindAttack);
-        boolean use = Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
+        // On our dragon's back its teeth and its breath are what the hands command.
+        boolean rides = Pup.riding();
+        attack = !rides && Keys.down(mc.gameSettings.keyBindAttack);
+        boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = !rides && Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
         boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT);
         if (dying >= 0) {
             attackWas = attack;
@@ -758,7 +760,21 @@ public final class Fight {
         }
     }
 
+    boolean fallen() {
+        return dying >= 0;
+    }
+
+    /** Whatever we were falling from, it does not count. */
+    void stands() {
+        fell = 0;
+        grounded = true;
+    }
+
     private void landing(EntityPlayerSP p) {
+        if (Pup.riding()) {
+            stands();
+            return;
+        }
         if (p.onGround && !grounded) {
             float v = (float) fell;
             if (v > .35f) {
@@ -799,7 +815,7 @@ public final class Fight {
                 sneak = false;
             }
             float k = 1;
-            if (dying >= 0) {
+            if (dying >= 0 || Pup.riding()) {
                 k = 0;
                 jump = false;
             } else if (guard) k = .55f;
