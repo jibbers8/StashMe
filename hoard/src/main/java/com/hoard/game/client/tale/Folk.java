@@ -251,7 +251,7 @@ public final class Folk implements Eyes.Prop {
                 one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
                 String[] to = o.with.split(" ");
                 // "sit 0 -2": looking at what is there, counted from the same mark.
-                if (to.length == 2 && to[1].matches("-?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
+                if (o.with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
                 one.placed = false;
             }
             HERE.add(one);
