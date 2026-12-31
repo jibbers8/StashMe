@@ -112,6 +112,8 @@ public final class Vesper extends Beast {
     @Override
     protected void flying(Kept k, Motion m, float[] c) {
         k.air = 1;
+        // Coiled, there are people standing on her back who have to get at her head; out in the air it can hang as it likes.
+        c[HY] += 4.2f * m.broken * (1 - Math.min(1, m.extra));
         remember(k, m);
         // Which way her front is pointing: along where it has just been.
         float[] a = k.p, b = k.q;

@@ -1127,6 +1127,8 @@ abstract class Beast implements Role, Part.Has, Bulk {
 
     /** A drop swells and draws out, lets go, and falls to the ground; whichever way what it hangs from is turned, down is down. */
     private void run(Pose p, Motion m, boolean open) {
+        // One without legs has no floor under it, and what it loses goes on falling.
+        boolean floor = legs[0] != null || legs[2] != null;
         for (int i = 0; i < sap.length; i++) {
             float[] a = p.at[sap[i].index];
             float every = 1.7f + i % 3 * .45f, u = m.time / every + i * .37f, wide = .001f, long_ = .001f, down = 0;
@@ -1136,7 +1138,7 @@ abstract class Beast implements Role, Part.Has, Bulk {
                 wide = .5f + full * .7f;
                 long_ = fell > 0 ? 1.1f : .3f + full * full * 1.5f;
                 down = 9 * g * fell * fell;
-                if (a[13] - down < 1) wide = long_ = .001f;
+                if (floor && a[13] - down < 1) wide = long_ = .001f;
             }
             for (int j = 0; j < 12; j++) a[j] = 0;
             a[0] = a[10] = wide;

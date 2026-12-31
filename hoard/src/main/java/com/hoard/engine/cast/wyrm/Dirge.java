@@ -133,7 +133,7 @@ public final class Dirge extends Beast {
         c[HY] += (float) Math.sin(t * .74 + 1) * .35f * idle;
         c[HR] += glance(t, m.seed, 2.6f) * 24 * idle;
         c[TCW] += (float) Math.sin(t * .6) * 50 + (float) Math.sin(t * 1.3 + 1) * 12;
-        c[HY] -= 2.5f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
+        c[HY] -= 3.6f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
         c[HZ] -= .6f * m.alert * idle;
         if (m.swimming) {
             float s = (float) Math.sin(t * 2.6);
@@ -336,8 +336,6 @@ public final class Dirge extends Beast {
         for (double[] c : stubs) Litter.stub(chest, c[0], c[1], c[2], (int) c[3], WAX);
         Litter.stub(hips, -4.6, 5, 0, 3, WAX);
         for (int i = 0; i < 4; i++) Litter.sprig(i < 2 ? chest : hips, i % 2 == 0 ? 3.6 : -3.4, 5.6, i < 2 ? -20 + i * 13 : i * 3 - 6, 5, 4, WEED, i);
-        Litter.flower(chest, Paint.NORTH, 1.2, -13, -25.6, 0xDDE4EC);
-        Litter.flower(chest, Paint.NORTH, -1.4, -10, -25.6, 0x9FB2D8);
         Litter.flower(head, Paint.UP, 4.6, 6.4, 0, 0xDDE4EC);
         Paint drop = plain(glow(0xFFB02E, 150));
         leak(jaw, 2.4, -2.6, -20, drop);
@@ -348,7 +346,7 @@ public final class Dirge extends Beast {
         leak(chest, -7, -14, -18, drop);
         leak(neck[4], 0, -3, -3, drop);
         gilt = head.bone("gilt", 0, 0, 0);
-        for (int s = -1; s <= 1; s += 2) gilt.over(s < 0 ? -5.6 : 3.6, 1.5, -13.6, 2, 2, 2, .15, plain(glow(0xFFB02E, 240))).over(s < 0 ? -5.8 : 4.8, 2, -13.8, 1, 1, 1, .15, plain(glow(0xFFE9A0, 254)));
+        for (int s = -1; s <= 1; s += 2) gilt.over(s < 0 ? -5.8 : 3.8, 1.9, -14.9, 2, 2, 1, .2, plain(glow(0xFFB02E, 240))).over(s < 0 ? -4.8 : 3.8, 1.9, -15.1, 1, 1, 1, .2, plain(glow(0xFFE9A0, 254))).over(s < 0 ? -7 : 6, 2, -12.6, 1, 2, 2, .2, plain(glow(0xFFB02E, 240)));
     }
 
     private void spine(Model.Bone b, double z, double y, int high, int long_) {
@@ -375,13 +373,16 @@ public final class Dirge extends Beast {
         jawLong = 26;
         jawDeep = 6;
         Paint socket = plain(0xFF0B0F13);
-        head.box(-5, -3, -11, 10, 9, 12, BONE).box(-4, -2, -18, 8, 6, 8, BONE).box(-3, -2, -26, 6, 4, 9, BONE).box(-2.5, -4, -29, 5, 6, 4, BONE);
+        head.box(-5, -3, -11, 10, 9, 12, BONE).box(-3.5, -2, -18, 7, 4, 8, BONE).box(-3, -2, -26, 6, 3, 9, BONE).box(-2.5, -4, -29, 5, 5, 4, BONE);
         // Cheekbones standing clear of the skull, and a ridge down the nose.
-        head.box(-7, -3, -12, 3, 3, 10, BONE).box(4, -3, -12, 3, 3, 10, BONE).box(-1, 2, -25, 2, 2, 12, BONE);
+        head.box(-7, -3, -12, 3, 3, 10, BONE).box(4, -3, -12, 3, 3, 10, BONE).box(-1, .4, -26, 2, 2, 14, BONE);
+        // The hole where his nose was, split down the middle.
+        head.box(-2, -1.6, -29.4, 4, 2, 2, socket).box(-1.4, .4, -29.3, 1, 1, 2, socket).box(.4, .4, -29.3, 1, 1, 2, socket).box(-.5, -2, -29.7, 1, 3, 1, BONE);
         for (int s = -1; s <= 1; s += 2) {
-            head.box(s < 0 ? -5.4 : 2.4, .5, -14.4, 3, 4, 7, socket).box(s < 0 ? -5.8 : 1.8, 4, -15, 4, 2, 8, 8, 0, s * -10, BONE);
-            head.box(s < 0 ? -5.6 : 3.6, 1.5, -13.6, 2, 2, 2, plain(glow(COLD, 235))).box(s < 0 ? -5.8 : 4.8, 2, -13.8, 1, 1, 1, plain(glow(WHITE, 254)));
-            head.box(s < 0 ? -3.2 : 2.2, .4, -25.5, 1, 1, 3, socket);
+            head.box(s < 0 ? -6.6 : 2.6, 1, -14.4, 4, 4, 7, socket).box(s < 0 ? -7.8 : 1.8, 4.6, -15.6, 6, 2, 9, 9, 0, s * 14, BONE);
+            head.box(s < 0 ? -5.8 : 3.8, 1.9, -14.9, 2, 2, 1, plain(glow(COLD, 235))).box(s < 0 ? -4.8 : 3.8, 1.9, -15.1, 1, 1, 1, plain(glow(WHITE, 254)));
+            head.box(s < 0 ? -7 : 6, 2, -12.6, 1, 2, 2, plain(glow(COLD, 235)));
+            head.box(s < 0 ? -3.2 : 2.2, -.8, -25.5, 1, 1, 3, socket);
             double[] a = stick(head, v(s * 4, 4, -1), v(s * .5, .35, 1), 10, 3, horn(PALE, 1, -5, 10, true));
             stick(head, a, v(s * .3, .9, 1), 7, 2, horn(PALE, 1, -4, 7, true));
             stick(head, v(s * 5, -1, 0), v(s * .7, -.1, 1), 7, 2, horn(PALE, 1, -4, 7, true));
@@ -401,8 +402,8 @@ public final class Dirge extends Beast {
 
     private static void candles(Model.Bone candles, Model.Bone[] flames) {
         Paint run = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? of(WAX, 2 + (pick(x, z, 4) & 1)) : v >= h - pick(along(f, x, z), 2, 5) % (h + 1) ? 0 : of(WAX, v == 0 ? 3 : 1 + (wrap(along(f, x, z), 2)));
-        candles.box(-5.2, -4, -6.2, 10, 5, 11, run).box(-4.2, -4, -13, 6, 3, 8, run).box(-1.5, -4.2, -19, 3, 3, 7, run);
-        double[][] at = {{-3, -3, 8, 2}, {1, 1, 11, 2}, {3.4, -4, 6, 2}, {-.6, -7, 5, 2}, {-4, 2, 5, 2}, {-2.6, -11, 4, 2}, {.4, -16, 3, 1}};
+        candles.box(-5.2, -4, -6.2, 10, 5, 11, run).box(-2.6, -4, -13, 5, 3, 8, run).box(-1.5, -5.2, -19, 3, 2, 7, run);
+        double[][] at = {{-3, -3, 8, 2}, {1, 1, 11, 2}, {3.4, -4, 6, 2}, {-.6, -7, 5, 2}, {-4, 2, 5, 2}, {-1.4, -11, 4, 2}, {.4, -16, 3, 1}};
         for (int i = 0; i < at.length; i++) {
             int high = (int) at[i][2], thick = (int) at[i][3];
             double x = at[i][0], z = at[i][1];
