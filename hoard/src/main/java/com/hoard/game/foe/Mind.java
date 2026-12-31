@@ -4,6 +4,7 @@ import com.hoard.engine.cast.Act;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Roles;
 import com.hoard.game.fight.Blow;
+import com.hoard.rpg.Crowd;
 import com.hoard.rpg.Foe;
 
 import net.minecraft.entity.Entity;
@@ -344,7 +345,7 @@ class Mind {
         return best;
     }
 
-    private boolean fair(Entity e) {
+    protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON)) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
@@ -924,7 +925,30 @@ class Mind {
         me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
     }
 
+    /** Which of us to go for, if there are several. The one there is, if there is one. */
+    protected EntityPlayer pick() {
+        EntityPlayer best = null;
+        double least = 1e9;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            double d = p.getDistanceToEntity(me);
+            if (!fair(p) || d > me.kind.sight + 24) continue;
+            int on = 0;
+            if (me.band != null) for (EntityFoe f : me.band.all) if (f != me && f.aware && f.mind.target == p) on++;
+            double k = Crowd.pull(d, p == me.by, on, p == target);
+            if (k < least) {
+                least = k;
+                best = p;
+            }
+        }
+        return best;
+    }
+
     private void fight() {
+        if (me.lure != null) target = me.lure;
+        else if (me.side == null && target instanceof EntityPlayer && since % 30 == 29 && !me.acting() && me.worldObj.playerEntities.size() > 1) {
+            EntityPlayer p = pick();
+            if (p != null) target = p;
+        }
         if (me.lure != null) target = me.lure;
         else if (me.side != null && (since % 20 == 0 || !fair(target))) {
             // Whoever is nearer, but it does not change its mind for the sake of a step.
