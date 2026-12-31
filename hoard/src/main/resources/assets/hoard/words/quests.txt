@@ -5,7 +5,7 @@
 = road | The Evening Road | main
 1 | Take something to fight with | kit sword | | Sir Osric is dead. So is the wagon. The horses have used their own judgement.
 2 | See them off | start | killed */road 3 | Goblins. Sir Osric always said they were more scared of us. He said it quite loudly.
-3 | See what was in the box | start | took item.egg | There was a box in the wagon he wouldn't let me touch. It's open now.
+3 | See what was in the box | start -3 1 | took item.egg | There was a box in the wagon he wouldn't let me touch. It's open now.
 4 | Follow the road down | start | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
 5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
 6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
@@ -24,7 +24,7 @@
 1 | Find Osk, the ferryman, in the Sallows | who:ferryman | | The dead can't leave. The Queen says it as if they were late for something.
 2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
 3 | Find the sexton, on the barrows | who:sexton | | Sir Osric says hello. In his way. He says I'm holding it wrong.
-4 | Put the lowest pipe back at Saint Orrin's | organ | opened lair dirge | I've got an organ pipe in my bag. It hums when I walk past water. I can feel it in my teeth.
+4 | Put the lowest pipe back at Saint Orrin's | organ | opened lair dirge | I've got an organ pipe in my bag. Most of it sticks out. It hums near water, and I can feel it in my teeth.
 5 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
 6 | Tell the sexton | who:sexton | | They all went up. All of them, all at once, like somebody had opened a window.
 7 | Tell the Queen | who:queen | | There are stars. I'd only heard about them.
