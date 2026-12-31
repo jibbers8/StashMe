@@ -1,7 +1,7 @@
 Every sound here was made for HOARD by the programs in tools/sound.
 
-The bowed strings, winds, brass, voices, organ, squeezebox, kettledrums and celesta in music/ were played from the FluidR3 GM soundfont,
-which is used under the licence below. (The lute, harp, dulcimer, bells, anvils and drums are our own.)
+The bowed strings, winds, brass, voices, organ, squeezebox and kettledrums in music/ were played from the FluidR3 GM soundfont,
+which is used under the licence below. (The lute, harp, dulcimer, organ pipe, anvils and drums are our own.)
 
 Fluid (R3) GM SoundFont
 Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>

@@ -55,7 +55,7 @@ def rustle(r, s, much=260):
 
 @wyrm('hawthorn', 'roar', 3)
 def _(r, i):
-    """A stag's bell in a bull's chest: it climbs in three heaves, and the whole tree of her horns groans with it."""
+    """A stag's call in a bull's chest: it climbs in three heaves, and the whole tree of her horns groans with it."""
     s = [2.6, 2.3, 2.9][i]
     l = [(0, 0), (.08, .7), (.2, .5), (.28, .9), (.42, .65), (.52, 1), (.85, .8), (1, 0)]
     a = throat(r, s, [(0, 58), (.1, 84), (.2, 70), (.3, 108), (.42, 88), (.55, 132), (.8, 112), (1, 54)], [(0, 'O'), (.3, 'o'), (.55, 'a'), (1, 'O')], l, 4.2)
@@ -255,7 +255,7 @@ def _(r, i):
 
 @wyrm('kiln', 'die', 1)
 def _(r, i):
-    """The fire goes out of him all at once and into every hearth in the country: he cools, ticking, and one great bell of him cracks."""
+    """The fire goes out of him all at once and into every hearth in the country: he cools, ticking, and one great plate of him cracks."""
     s = 2.8
     l = [(0, 0), (.04, 1), (.5, .8), (1, 0)]
     v = throat(r, s, [(0, 110), (.1, 125), (.6, 62), (1, 30)], [(0, 'a'), (.5, 'O'), (1, 'u')], l, 5., rough=.7)
@@ -600,3 +600,18 @@ def _(r, i):
     f = np.array([587.3, 880, 1174.7, 1318.5, 1760, 2349.3])
     y = [(ring(1.8, np.array([1, 2.01, 2.98, 5.1]) * q, [1.4, .8, .4, .2], [1, .4, .25, .12], r, .0005), -2 * k, .045 * k * r.uniform(.6, 1.4)) for k, q in enumerate(r.permutation(f)[:4])]
     return hall(mix(*y, (flame(r, .8, 2., 13, 50) * env((0, 0), (.03, 1), (.8, 0)) ** 1.5, 0), (knock(r, 1.5, 2600), 0), (thump(130, 50, .3, .03, 2.4), 0)), -9, **SKY)
+
+
+@sound('organ.answer', 1, -14, 'both')
+def _(r, i):
+    """The same low D, from under the water and a long way off, by something with a throat. It feels for the note from below, finds it, and holds it a moment longer than a pipe would."""
+    s = 3.1
+    l = [(0, 0), (.22, .7), (.45, 1), (.8, .85), (1, 0)]
+    v = [(0, 'u'), (.4, 'O'), (.7, 'o'), (1, 'u')]
+    a = throat(r, s, [(0, 58), (.16, 66), (.3, 73.4), (.82, 73.4), (1, 65)], v, l, 5.2, 2, rough=.25, breath=.12, flutter=.25, tear=.1, push=1.6)
+    c = choir(r, s, ((146.8, 0), (155.6, -9), (73.4, 0)), v, [(0, 0), (.4, .4), (.65, 1), (1, 0)])
+    under = low(low(mix((a, 0), (c, -5, .1)), 620, 2), 900, 1)       # what a yard of black water lets through
+    under = bell(bell(under, 210, 5, 2.), 430, 6, 2.5)               # and what the hull of the church does to it
+    e = np.interp(np.linspace(0, 1, n(s)), [0, .5, 1], [.2, 1, .1])
+    air_ = grains(r, s, 26, lambda: bubble(r, r.uniform(90, 330), r.uniform(.06, .14), .45) * r.uniform(.15, 1)) * e
+    return hall(mix((under / np.abs(under).max(), 0), (air_, -13), (low(tilt(r, s, -6), 90) * e, -10)), -2, sec=5.2, bright=1500, dark=300, early=.09, seed=17)
