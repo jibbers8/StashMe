@@ -11,7 +11,7 @@ import static com.hoard.engine.model.Paint.*;
 /** The weapons with names. Each should be known by its outline alone, black on white. */
 final class More {
     private static final int[] WAX = ramp(0xE9DDB4, .8), PALE_STEEL = ramp(0xB9C9D6, 1.2), MOSS = ramp(0x5E7238), GRANITE = ramp(0x77787C, .9), ICE = ramp(0x8CC8E8, 1.1), YEW = ramp(0x9A6236), HORN = ramp(0x3E3230),
-            BONE = ramp(0xCDBF9C), VINE = ramp(0x4A6A34), ROSE = ramp(0xA02C44), EBONY = ramp(0x2C2A36), CANVAS = ramp(0xC8B68E), COPPER = ramp(0xB5673A, 1.1), HAZEL = ramp(0x86613C), VIOLET = ramp(0x4B3A6E), BLUE = ramp(0x3F6C94);
+            BONE = ramp(0xCDBF9C), VINE = ramp(0x4A6A34), ROSE = ramp(0xA02C44), EBONY = ramp(0x2C2A36), CANVAS = ramp(0xC8B68E), HAZEL = ramp(0x86613C), VIOLET = ramp(0x4B3A6E), BLUE = ramp(0x3F6C94);
 
     private More() {
     }
@@ -30,7 +30,7 @@ final class More {
             for (int i = 0; i < (most - w) / 2; i++) b.append(' ');
             for (int i = 0; i < w; i++) {
                 int from = Math.min(i, w - 1 - i), k = i == 0 ? 6 : i == w - 1 ? 5 : i < w / 2 ? 4 : 3;
-                if (w > 3 && from >= w / 2 - (groove > 1 && w > 5 ? 2 : 1) && j > 3) k = groove == 0 ? k : i < w / 2 ? 1 : 2;
+                if (w > 3 && from >= w / 2 - (groove > 1 && w > 5 ? 2 : 1) && j > 3 + wide.length / 5) k = groove == 0 ? k : i < w / 2 ? 2 : 3;
                 // A nick here and there along the edge, and nowhere else.
                 if (i == 0 && Coat.pick(j, 3, w, 9) == 0) k = 4;
                 b.append(w == 1 ? '6' : (char) ('0' + k));
@@ -99,11 +99,11 @@ final class More {
             }
             case "gatekeeper": {
                 // As much shield as one man can lift: oak, bound in iron, with a rib down its face to walk in behind. Its face is -z.
-                Coat iron = Coat.plate(DARK), oak = Coat.wood(OAK);
+                Coat iron = Coat.plate(IRON), oak = Coat.wood(ramp(0xA0764A));
                 for (int x = 0; x < 6; x++) g.box(-9 + x * 3, x == 0 || x == 5 ? -14 : -15, -1, 3, x == 0 || x == 5 ? 23 : x == 1 || x == 4 ? 27 : 29, 2, oak.shade(x % 3 - 1));
                 g.box(-10, -14, -1.5, 1, 24, 3, iron).box(9, -14, -1.5, 1, 24, 3, iron).box(-9, -16, -1.5, 18, 2, 3, iron);
                 g.box(-9, 9, -1.5, 3, 2, 3, iron).box(6, 9, -1.5, 3, 2, 3, iron).box(-6, 11, -1.5, 3, 2, 3, iron).box(3, 11, -1.5, 3, 2, 3, iron).box(-3, 13, -1.5, 6, 2, 3, iron);
-                Coat stud = Coat.plate(DARK).ink("b", STEEL[5]);
+                Coat stud = Coat.plate(IRON).ink("b", STEEL[6]);
                 g.box(-9, -9, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b")).box(-9, 5, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b"));
                 g.box(-1.5, -15, -2.6, 3, 29, 2, Coat.plate(IRON)).box(-2.5, -4, -4, 5, 5, 3, Coat.plate(IRON).edge(Coat.flat(STEEL))).box(-1.5, -3, -5, 3, 3, 1, Coat.plate(IRON));
                 g.box(-9, -9, .7, 18, 2, 1, iron).box(-9, 5, .7, 18, 2, 1, iron).box(-1, -7, .8, 2, 12, 2, Coat.leather(HIDE)).box(-1, -8, 1, 2, 2, 1, iron).box(-1, 4, 1, 2, 2, 1, iron);
@@ -161,8 +161,8 @@ final class More {
                 // The longest sword there is, taller than whoever swings it, with a second guard for the hand that goes up the blade.
                 hilt(g, -12, 6, ramp(0x4A3026), Coat.plate(IRON));
                 g.box(-1.5, -4, -1.5, 3, 1, 3, Coat.plate(BRASS));
-                cross(g, 7, 20, Coat.plate(IRON));
-                g.box(-12, 8, -1, 2, 2, 2, Coat.plate(IRON)).box(10, 8, -1, 2, 2, 2, Coat.plate(IRON));
+                cross(g, 7, 16, Coat.plate(IRON));
+                g.box(-10, 8, -1, 2, 2, 2, Coat.plate(IRON)).box(8, 8, -1, 2, 2, 2, Coat.plate(IRON));
                 g.box(-2, 9, -1, 4, 8, 2, wrap(RED));
                 g.front(-6, 17, -.5, 1, Coat.flat(STEEL), "    3333    ", "6  433334  5", "664433334455", " 6644334455 ", "   643345   ");
                 blade(g, 21, 1, STEEL, 1, same(6, 27, 2, 2, 4, 4, 4, 4));
@@ -171,7 +171,7 @@ final class More {
             }
             case "patience": {
                 // Cut out of one stone by somebody who was in no hurry. There is one line in it for each of the forty, and they are not quite cold.
-                hilt(g, -12, 4, ramp(0x34323A), Coat.rock(GRANITE));
+                hilt(g, -12, 5, ramp(0x34323A), Coat.rock(GRANITE));
                 g.box(-7, 5, -2, 14, 3, 4, Coat.rock(GRANITE).shade(-1)).box(-8, 5.5, -1.5, 2, 4, 3, Coat.rock(GRANITE)).box(6, 5.5, -1.5, 2, 4, 3, Coat.rock(GRANITE));
                 Coat b = Coat.rock(GRANITE);
                 g.box(-4, 8, -1, 8, 34, 2, b).box(-3, 42, -1, 6, 3, 2, b).box(-2, 45, -1, 4, 2, 2, b).box(-1, 47, -1, 2, 2, 2, b);
@@ -209,7 +209,7 @@ final class More {
                 // Thin, bent, sharp on the inside, and a ring to put a finger through.
                 g.box(-1, -3, -1, 2, 5, 2, wrap(ramp(0x33283A))).box(-1.5, 2, -1.5, 3, 1, 3, Coat.plate(BRASS));
                 g.box(-1.5, -4, -.5, 3, 1, 1, Coat.plate(BRASS)).box(-1.5, -7, -.5, 3, 1, 1, Coat.plate(BRASS)).box(-2, -6, -.5, 1, 2, 1, Coat.plate(BRASS)).box(1, -6, -.5, 1, 2, 1, Coat.plate(BRASS));
-                g.front(-3, 3, -.5, 1, Coat.flat(STEEL), "6     ", "66    ", " 65   ", " 664  ", "  654 ", "  6543", "  6543", "  6543", "  6543", "  6543", "  654 ", " 654  ");
+                g.front(-3, 3, -.5, 1, Coat.flat(STEEL), " 6    ", " 65   ", " 654  ", " 654  ", " 6543 ", " 6543 ", " 6543 ", "  6543", "  6543", "  6543", "  6543", " 65433");
                 ends(m, g, 3, 15);
                 return true;
             }
@@ -218,8 +218,9 @@ final class More {
                 Coat stripes = Coat.flat(ramp(0xD9A52C)).side(Coat.ROUND, (f, x, y, z, u, v, w, h) -> y % 3 == 0 ? 0xFF1E1716 : u == 0 ? 0xFFF4CC5C : 0xFFC98C22);
                 g.box(-1, -4, -1, 2, 6, 2, stripes).box(-1.5, -6, -1.5, 3, 2, 3, Coat.flat(DARK)).box(-1, -7, -1, 2, 1, 2, Coat.flat(DARK));
                 g.box(-1.5, 2, -1.5, 3, 2, 3, Coat.plate(DARK));
-                Coat wing = Coat.flat(PALE_STEEL).ink("wv", 0x58FFF0C0, 0xC0E8C870);
-                g.front(1.5, 0, 0, 1, wing, "    vv", "  vvww", "vvwwwv", "vwwvv ", " vv   ").front(-7.5, 0, 0, 1, wing, "vv    ", "wwvv  ", "vwwwvv", " vvwwv", "   vv ");
+                // Only the veins of them are left.
+                Coat vein = Coat.flat(ramp(0xB98636, 1.1));
+                g.front(1.5, 1, -.5, 1, vein, "   55", " 55 5", "5 5 5", "455 4", " 344 ").front(-6.5, 1, -.5, 1, vein, "55   ", "5 55 ", "5 5 5", "4 554", " 443 ");
                 blade(g, 4, 1, DARK, 0, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3);
                 g.box(-.5, 5, -.7, 1, 6, 1, Coat.glow(0xFFB52E, 160)).box(-.5, 13, -.5, 1, 2, 1, Coat.glow(0xFFD060, 200));
                 ends(m, g, 4, 15);
@@ -297,10 +298,10 @@ final class More {
                 // The lamp that goes in front of a procession.
                 Coat brass = Coat.plate(BRASS);
                 g.box(-1, -22, -1, 2, 46, 2, Coat.shaft(EBONY).band(22, 8, wrap(VIOLET))).box(-1.5, -24, -1.5, 3, 3, 3, brass).box(-1.5, 16, -1.5, 3, 1, 3, brass);
-                g.box(-1.5, 21, -1.5, 3, 2, 3, brass).box(-2.5, 23, -2.5, 5, 1, 5, brass).box(-3.5, 24, -3.5, 7, 1, 7, brass);
-                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) g.box(-3.5 + x * 6, 25, -3.5 + z * 6, 1, 7, 1, brass);
-                g.box(-3.5, 32, -3.5, 7, 1, 7, brass).box(-2.5, 33, -2.5, 5, 1, 5, brass).box(-1.5, 34, -1.5, 3, 1, 3, brass).box(-.5, 35, -.5, 1, 3, 1, brass);
-                g.box(-1, 25, -1, 2, 3, 2, Coat.skin(WAX)).box(-1, 28, -1, 2, 2, 2, Coat.glow(0xFFC860, 240)).box(-.5, 30, -.5, 1, 1, 1, Coat.glow(0xFFE8B0, 250));
+                g.box(-1.5, 21, -1.5, 3, 2, 3, brass).box(-2.5, 23, -2.5, 5, 1, 5, brass);
+                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) g.box(-3 + x * 5, 23, -3 + z * 5, 1, 9, 1, brass);
+                g.box(-3, 32, -3, 6, 1, 6, brass).box(-2, 33, -2, 4, 2, 4, brass).box(-1, 35, -1, 2, 1, 2, brass).box(-.5, 36, -.5, 1, 2, 1, brass);
+                g.box(-1, 24, -1, 2, 3, 2, Coat.skin(WAX)).box(-1, 27, -1, 2, 3, 2, Coat.glow(0xFFC860, 240)).box(-.5, 30, -.5, 1, 1, 1, Coat.glow(0xFFE8B0, 250));
                 m.mark("heel", g, 0, 10, 0).mark("tip", g, 0, 29, 0);
                 return true;
             }
@@ -357,10 +358,10 @@ final class More {
                 }
                 if (i == 0 && kind < 2) at.box(-1.5, side > 0 ? 0 : -2, -1.6, 3, 2, 4, Coat.leather(wrap));
                 if (i == 1 && kind == 1) at.box(-1.5, side > 0 ? 0 : -1, .2, 3, 1, 4, Coat.plate(IRON));
-                if (i == 0 && kind == 2) at.box(-1.5, side > 0 ? 0 : -1, -1.6, 3, 1, 4, Coat.plate(COPPER));
+                if (i == 0 && kind == 2) at.box(-1.5, side > 0 ? 0 : -1, -1.6, 3, 1, 4, Coat.plate(PALE_STEEL));
                 if (i == 1 && kind == 3) at.box(-1.5, side > 0 ? 0 : -2, .2, 3, 2, 4, Coat.plate(BRASS));
                 if (i == 2) {
-                    at.box(-1, side > 0 ? l - 1 : -l - 1, out - 1, 2, 2, 2, Coat.plate(kind == 2 ? COPPER : kind == 3 ? BRASS : HORN));
+                    at.box(-1, side > 0 ? l - 1 : -l - 1, out - 1, 2, 2, 2, Coat.plate(kind == 2 ? PALE_STEEL : kind == 3 ? BRASS : HORN));
                     m.mark(name, at, 0, side * l, out + .8);
                     // A strip of silk at each end, for the wind.
                     if (kind == 2) for (int k = 0; k < 3; k++) at.box(-.5, side * l - 3 * k - 3, out - 2 - k * .8, 1, 3, 1, 14, 0, 0, Coat.cloth(BLUE).shade(k));
