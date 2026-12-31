@@ -9,13 +9,19 @@ varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 #ifndef DEPTH
 float grit(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-// Where two lands of a soft random map meet, which wanders over a body as a crack does.
-float crack(vec3 p) {
+// Which of two lands of a soft random map this pixel of it is in.
+float side(vec3 p) {
+    p = (p + .5) / vec3(5.3, 4.1, 5.3);
     vec3 i = floor(p), f = p - i;
     f = f * f * (3.0 - 2.0 * f);
     float a = mix(mix(grit(i), grit(i + vec3(1, 0, 0)), f.x), mix(grit(i + vec3(0, 1, 0)), grit(i + vec3(1, 1, 0)), f.x), f.y);
     float b = mix(mix(grit(i + vec3(0, 0, 1)), grit(i + vec3(1, 0, 1)), f.x), mix(grit(i + vec3(0, 1, 1)), grit(i + vec3(1, 1, 1)), f.x), f.y);
-    return abs(mix(a, b, f.z) - .5);
+    return step(.5, mix(a, b, f.z));
+}
+// Where the two meet: a line one pixel wide that wanders over a body as a crack does, with gaps in it.
+float crack(vec3 q) {
+    float s = side(q), t = abs(s - side(q + vec3(1, 0, 0))) + abs(s - side(q + vec3(0, 1, 0))) + abs(s - side(q + vec3(0, 0, 1)));
+    return min(t, 1.0) * step(grit(floor(q / 4.0) + 7.0), .72);
 }
 #endif
 void main() {
@@ -59,7 +65,7 @@ void main() {
     if (uFlash.a > 0.0) {
         float much = 1.0;
         // Somebody open to a finisher is cracked all over, a pixel wide, and it glows out of him.
-        if (uRim > 0.0) much = max(step(crack((q + .5) / vec3(5.3, 4.1, 5.3)), .045) * uRim, .35 * pow(edge, 5.0));
+        if (uRim > 0.0) much = max(crack(q) * uRim, .35 * pow(edge, 5.0));
         // A blow lights up what is round it, with a ragged edge, and a thin line along the outside of the rest.
         else if (uStruck.w > 0.0) much = max(step(length(vAt - uStruck.xyz) + grit(q) * uStruck.w * .5, uStruck.w), .8 * pow(edge, 4.0));
         col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * much);
