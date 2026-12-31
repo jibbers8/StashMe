@@ -214,7 +214,8 @@ void main() {
     float open1 = 1.0;
     if (uMirrored.y <= 0.0 && uOther <= 0.0) {
         vec4 m = seen(vAt + vec3(0.0, .02, 0.0), up);
-        in1 = mix(in1, m.rgb, m.a);
+        // Round the marsh stand banks, trees and houses: what comes in low from beyond the picture is them and not the bright sky, which made dry sand of the water there.
+        in1 = mix(in1 * mix(1.0, .3, marsh * smoothstep(.75, .3, up.y)), m.rgb, m.a);
         open1 = 1.0 - m.a;
     }
     float same = uMirrored.y * (1.0 - smoothstep(.2, .7, abs(vAt.y - uMirrored.x)));
