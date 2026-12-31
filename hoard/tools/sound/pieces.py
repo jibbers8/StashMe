@@ -452,6 +452,80 @@ def dawn():
 
 # ---------------------------------------------------------------- is it right?
 
+# ---------------------------------------------------------------- a few bars at the right moment, and then nothing
+
+FIRE = dict(sec=1.6, bright=4000, dark=260, early=.014, seed=5)
+
+
+@piece
+def cue_home():
+    """The gate is in sight. One lute, and by the fifth bar somebody else in the house has picked it up too."""
+    p = Piece('cue.home', [(0, 84), (6, 82), (9, 60)], 3, 9, tail=4, level=-21, room_=FIRE).pick()
+    cs = chords('Dm F Am Am/G Bb F/A C F F')
+    p.part('lute', picked(cs, 3, '0 2 3 4 3 2', .5, 45), -3, -.3, .2, 60, [(0, .9), (7, .8), (9, .4)])
+    p.part('viola', seq('A4 | D5:2 C5 | A4:2 F4 | E4:3 | E4:2 A4 | D5:2 E5 | F5:2 E5 | C5:3 | A4:3 | r:3 |', bar=3, up=-12), 2, .1, .2, 72)
+    p.part('viol', seq('r:3 | r:3 | r:3 | r:3 | F3:3 | A3:3 | G3:3 | F3:6 |', bar=3), -3, -.1, .35, 58)
+    p.part('recorder', seq('r:12 | r:2 A5 | D5:2 E5 | C5:3 | A4:3 | r:3 |', bar=3), -9, .4, .5, 54)
+    return p
+
+
+@piece
+def cue_rest():
+    """Sat down, boots off. A squeezebox that cannot be bothered to breathe in all the way, and whoever is humming does not know that he is."""
+    p = Piece('cue.rest', [(0, 66), (6, 64), (8, 50)], 3, 8, tail=4, level=-22, room_=FIRE)
+    cs = chords('Bb F/A Gm Am Bb C Fx F')
+    p.part('lute', picked(cs, 3, '0 . 2 3 . 2', .5, 45), -2, -.3, .2, 56, [(0, .9), (8, .5)])
+    p.part('squeeze', pads(cs, 3, (53, 57, 62, 65), long=.95), -9, .25, .3, 52, [(0, .3), (2, 1), (7, .8), (8, .2)])
+    p.part('ooh', seq('Bb4:2 A4 | A4:3 | G4:2 F4 | E4:3 | F4:2 G4 | E4:3 | A4:3 | A4:3 |', bar=3, up=-12), 0, .15, .3, 60)
+    return p
+
+
+@piece
+def cue_wonder():
+    """What one hears instead of saying anything. It goes up, looks round, and does not come down again."""
+    p = Piece('cue.wonder', [(0, 72), (3, 60)], 4, 3, tail=5, level=-22, room_=dict(sec=5.5, bright=5200, dark=300, early=.05, seed=17))
+    run = (46, 53, 57, 60, 62, 65, 69, 72, 74, 76, 81, 84)
+    p.part('harp', [Note(k * .3, 5, x, '', .55 + .03 * k) for k, x in enumerate(run)] + [Note(4 + k * .34, 4, x, '', .6) for k, x in enumerate((48, 55, 62, 64, 67, 71, 74, 79, 86))], -2, -.25, .5, 60)
+    p.part('aah', seq('r:1 D5+A4:3 | E5+G4:4 | E5+B4:4 |', bar=4), -3, .1, .9, 60, [(0, .2), (1, 1), (2, 1.1), (3, .2)], wide=.9)
+    p.part('trem', seq('A5+D6:4 | B5+E6:8 |', bar=4), -17, -.3, .9, 40, [(0, .2), (1, 1), (3, .3)], wide=.9)
+    p.part('whistle', seq('r:4 | r:1 A5:3 | E5:4 |', bar=4), -8, .35, .8, 50)
+    p.part('bassviol', seq('Bb1:4 | C2:8 |', bar=4), -6, 0, .6, 50)
+    return p
+
+
+@piece
+def cue_odd():
+    """Somebody has a plan. It is not a good one, and the last note knows it."""
+    p = Piece('cue.odd', 104, 4, 3, tail=1.6, level=-22, room_=dict(sec=.9, bright=4200, early=.012, seed=5))
+    p.part('pizz', seq("A2 r E3 r | A2 r E3 r | B2 r r:2 |", bar=4), -1, -.2, .25, 72)
+    p.part('bassoon', seq("r:.5 A3:.5' C4:.5' B3:.5' A3:.5' G#3:.5' A3' | r:.5 E3:.5' A3:.5' C4:.5' E4:.5' D#4:.5' E4' | r:2 G#3:.5' r:1.5 |", bar=4), 1, .2, .2, 78)
+    p.part('clarinet', seq("r:4 | r:3 A4:.25' G#4:.25' A4:.5' | r:1 D#5:.5 r:2.5 |", bar=4), -5, .45, .3, 62)
+    p.drums({'S': 'stick', 'L': 'log'}, 'l..s.s.. l..ss.s. ....L...', -13, -.3, .3, bars=3)
+    return p
+
+
+@piece
+def cue_shadow():
+    """The light goes, everything lies down. A fourth going the wrong way, underneath."""
+    p = Piece('cue.shadow', 60, 4, 2, tail=4, level=-18, room_=dict(sec=5., bright=2600, dark=140, early=.06, seed=33))
+    p.part('tuba', seq('D2:3 Eb2:5 |'), 0, .2, .7, 80, [(0, .1), (.8, 1), (1.3, 1.1), (2, 0)])
+    p.part('trombone', seq('r:.5 A2:2.5 Bb2:5 |'), -3, -.25, .8, 74, [(0, .1), (.9, 1), (2, 0)])
+    p.part('bassviol', seq('D2:8 |'), 0, 0, .6, 70, [(0, .1), (1, 1), (2, .1)])
+    p.part('trem', seq('A4+Bb4:8 |'), -12, -.4, .9, 60, [(0, .1), (1, 1), (2, 0)], wide=.9)
+    p.part('aah', seq('r:1 D4+Eb4:6 |'), -8, .1, 1., 60, [(0, .1), (1, 1), (2, 0)], wide=.9)
+    p.part('kit', [Note(.4, 2, 0, 'big', .5), Note(3.2, 2, 0, 'big', .9)], -4, 0, .8, 84)
+    return p
+
+
+@piece
+def cue_after():
+    """It is over. One bar of the tune, low, by whoever is left; and then listen."""
+    p = Piece('cue.after', [(0, 60), (2, 48)], 3, 2, tail=4, level=-23, room_=dict(sec=3.4, seed=17)).pick()
+    p.part('viol', seq('A3 | D4:2 C4 | A3:3 |', bar=3), 1, .1, .35, 62)
+    p.part('bassviol', seq('F2:6 |', bar=3), -3, -.1, .5, 52, [(0, .3), (1, 1), (2, .3)])
+    return p
+
+
 def check(p):
     """Finds notes a semitone apart that sound together for long enough to be a mistake."""
     ns = [(o.at, o.at + o.long * (.42 if "'" in o.how else 1), o.p, w[0]) for w in p.parts for o in w[1] if w[0] not in ('kit', 'trem', 'lute', 'harp', 'low', 'dulcimer') and o.p]
@@ -471,13 +545,15 @@ def check(p):
 
 
 Q = 0
+# Hardly any of them has anything over eleven thousand; the two that are all morning light keep what they have.
+RATE = dict(dawn=32000, freed=32000)
 
 
 def again(name, wavs):
     """Only written out again, from the wav."""
     from make import OUT, slim
     x, _ = soundfile.read(os.path.join(wavs, 'music.' + name + '.wav'))
-    slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
+    slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'), RATE.get(name, 24000))
     return '%-16s %.1f s %d kB' % (name, len(x) / SR, os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024)
 
 
@@ -488,7 +564,7 @@ def make(name, solo=None, wavs=None):
     if wavs:
         soundfile.write(os.path.join(wavs, 'music.' + name + '.wav'), x, SR)
     if not solo:
-        slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
+        slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'), RATE.get(name, 24000))
     return '%-16s %.1f s  %.1f LUFS  peak %.1f  %s kB   ' % (name, len(x) / SR, lufs(x), 20 * np.log10(np.abs(x).max()), os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024 if not solo else '-') + '  '.join('%s %s' % (k, ','.join('%.0f' % v for v in w)) for k, w in p.weigh.items())
 
 

@@ -171,7 +171,8 @@ public final class Folk implements Eyes.Prop {
         float yaw, opened = -1;
         Pose pose;
         Stage.Actor actor;
-        boolean gone;
+        boolean gone, warm;
+        float caught = 9;
 
         Piece(Things.Thing t) {
             thing = t;
@@ -184,7 +185,7 @@ public final class Folk implements Eyes.Prop {
     private static final Map<String, Integer> SMALL = new HashMap<String, Integer>();
     private static int turn = -1;
     private static World world;
-    private static float last;
+    private static float last, began;
     private static boolean opened;
     private static One near;
     private static Piece touch;
@@ -276,7 +277,7 @@ public final class Folk implements Eyes.Prop {
         if (w != world) {
             world = w;
             turn = -1;
-            last = s.time;
+            last = began = s.time;
             ALL.clear();
             THINGS.clear();
             Mutter.clear();
@@ -300,6 +301,7 @@ public final class Folk implements Eyes.Prop {
             s.actors.add(o.actor);
         }
         for (Piece p : THINGS) {
+            if (p.thing.id.startsWith("hearth.")) catches(s, p, dt);
             if (p.actor == null) continue;
             double dx = p.x - s.x, dz = p.z - s.z, far = dx * dx + dz * dz;
             if (far > 70 * 70) continue;
@@ -308,6 +310,25 @@ public final class Folk implements Eyes.Prop {
                 p.gone = false;
             }
             piece(s, p, dt, Math.sqrt(far));
+        }
+    }
+
+    /** A hearth we have come by for the first time: it knows us from now on, and says so. */
+    private static void catches(Stage s, Piece p, float dt) {
+        boolean warm = Ours.TALE.flag(p.thing.id);
+        if (warm && !p.warm && s.time - began > 4) {
+            p.caught = 0;
+            Noises.at("hearth", p.x, p.y + .5, p.z, 1, 1);
+        }
+        p.warm = warm;
+        if (p.caught >= 3) return;
+        float t = p.caught += dt, k = Math.min(1, t * 5) * (1 - t / 3);
+        s.lamps.add(new Stage.Lamp(p.x, p.y + 1.2, p.z, 2.6f * k, 1.5f * k, .6f * k, 13));
+        for (int i = 0; i < 40; i++) {
+            float u = t * (.6f + i % 5 * .13f) - i * .012f;
+            if (u <= 0 || u >= 1.6f) continue;
+            double a = i * 2.39996 + u * 2.2, out = .25 + u * (.35 + i % 3 * .2);
+            s.motes.add(new Stage.Mote("ember", p.x + Math.cos(a) * out, p.y + .4 + u * 3.2, p.z + Math.sin(a) * out, .11f, i * 40, 1, .62f, .24f, Math.min(1, 1.6f - u), 1.6f));
         }
     }
 

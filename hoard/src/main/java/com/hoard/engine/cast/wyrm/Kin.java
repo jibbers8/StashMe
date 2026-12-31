@@ -32,7 +32,13 @@ abstract class Kin extends Beast {
         String name;
     }
 
+    // By moonlight, and by firelight: what it has grown into by the third age and the fourth.
+    private static final int[] MOON = ramp(0x181A38, 0x282E58, 0x3E4A7C, 0x5C6C9E, 0x8C9CC4, 0xCAD8EC), PEARL = ramp(0x5A5E78, 0x878EA8, 0xB4BCCC, 0xDCE4EA, 0xFAFCF8), DUSK = ramp(0x34285C, 0x5E3C80, 0x9A5A9C, 0xDC8CB4);
+    private static final int[] NIGHT = ramp(0x100A1E, 0x1F1438, 0x342156, 0x4E3176, 0x764A9A, 0xB684C2), BRASS = ramp(0x3A1E18, 0x6E3E22, 0xA46A30, 0xD49C4A, 0xF6D88C), FLAME = ramp(0x481022, 0x86202C, 0xC4442A, 0xEE8A36);
+    private static final int[] BLACK = ramp(0x1C1218, 0x3C2A2A, 0x6E503E, 0xB08A58, 0xF0D8A0), PLATE = ramp(0x0E0A14, 0x1E1622, 0x342632, 0x563E42, 0x8C6850);
+
     private final Age a;
+    private final int[] coat, cream, rose;
     private final Model.Bone[] lids = new Model.Bone[2], ears = new Model.Bone[2];
     private Model.Bone tongue;
     /** Shifts are given in heights of its own hips, so that one piece of acting does for every size. */
@@ -43,6 +49,10 @@ abstract class Kin extends Beast {
     Kin(Age a) {
         super(new Model(a.name, a.grain));
         this.a = a;
+        coat = a.age == 2 ? HIDE : a.age == 3 ? MOON : NIGHT;
+        cream = a.age == 2 ? BELLY : a.age == 3 ? PEARL : BRASS;
+        rose = a.age == 2 ? SKIN : a.age == 3 ? DUSK : FLAME;
+        if (a.age == 4) model.fine = 2;
         u = a.high / a.grain;
         build();
         base[NAPE] = 44;
@@ -250,10 +260,10 @@ abstract class Kin extends Beast {
     /** Its hide: dark along the spine where the leaves come, scales on the flank, cream below, and what the dead gave it. */
     private Paint hide(int belly) {
         final int age = a.age, wide = age == 2 ? 4 : 6, tall = age == 2 ? 3 : 4;
-        return (f, x, y, z, u, v, w, h) -> {
+        Paint far = (f, x, y, z, u, v, w, h) -> {
             int at = along(f, x, z);
-            if (f == Paint.DOWN) return belly < 0 ? of(HIDE, 1) : of(BELLY, wrap(z, tall) == 0 ? 0 : 2);
-            if (f != Paint.UP && belly > 0 && v >= h - belly) return of(BELLY, v == h - belly ? 3 : wrap(at, tall) == 0 ? 1 : 2);
+            if (f == Paint.DOWN) return belly < 0 ? of(coat, 1) : of(cream, wrap(z, tall) == 0 ? 0 : 2);
+            if (f != Paint.UP && belly > 0 && v >= h - belly) return of(cream, v == h - belly ? 3 : wrap(at, tall) == 0 ? 1 : 2);
             int b = f == Paint.UP ? x : y, s = scale(at, b, wide, tall), row = Math.floorDiv(b, tall), one = Math.floorDiv(at + (row & 1) * (wide / 2), wide), kind = pick(one, row, 5) % 9;
             int i = 3 + (s > 0 ? 1 : s < 0 ? -1 : 0);
             if (f == Paint.UP) {
@@ -267,8 +277,31 @@ abstract class Kin extends Beast {
                 if (v == 0) i++;
                 if (belly > 0 && v == h - belly - 1) i--;
             }
-            if (age > 2 && f != Paint.UP && kind == 3 && s == 0 && wrap(at + (row & 1) * (wide / 2), wide) == wide / 2 && wrap(b, tall) == 1 && v > 1) return glow(COLD, 190);
-            return of(HIDE, Math.max(0, i));
+            // The lights of the dead lie along its ribs, a stroke for each of them.
+            if (age == 3 && belly > 0 && h > 9 && (f == Paint.EAST || f == Paint.WEST)) {
+                int q = wrap(at + v / 2, 6), top = h / 4 - pick(Math.floorDiv(at + v / 2, 6), 3, 8) % 2;
+                if (v >= top && v < top + 6 && q < 2) return q == 0 && v > top && v < top + 5 ? glow(COLD, 235) : of(coat, 1);
+            }
+            // The fire he is full of shows between some of the scales.
+            if (age == 4 && s < 0 && f != Paint.UP && v > 1 && pick(Math.floorDiv(at + v, 9), Math.floorDiv(v, 6), 12) % 6 == 0) return glow(kind < 3 ? SPARK : EMBER, 215);
+            if (age == 3 && f != Paint.UP && kind == 3 && s == 0 && wrap(at + (row & 1) * (wide / 2), wide) == wide / 2 && wrap(b, tall) == 1 && v > 1) return glow(COLD, 190);
+            return of(coat, Math.max(0, i));
+        };
+        if (age < 4) return far;
+        // Near by there are creases in the scales, and the light catches the upper edge of each.
+        return near(far, (f, p, q, shade, v, h) -> {
+            int n = pick(p / 2, q, 31) % 11;
+            return n == 0 ? -1 : n == 1 ? 1 : wrap(q, tall * 2) == tall * 2 - 1 && shade > 1 ? 1 : wrap(p + q / 2, 7) == 0 && pick(p / 5, q / 3, 32) % 3 == 0 ? -1 : 0;
+        }, coat, cream);
+    }
+
+    /** One stretch of a horn made of {@link Hide#stick sticks}: ringed, and from this shade at its root to that one at its end. */
+    private static Paint tusk(int[] ramp, int from, int to) {
+        return (f, x, y, z, u, v, w, h) -> {
+            int up = f == Paint.UP ? h : f == Paint.DOWN ? 0 : h - 1 - v;
+            if (f == Paint.UP) return of(ramp, to);
+            if (f == Paint.DOWN) return of(ramp, from);
+            return of(ramp, from + ((to - from) * up * 2 + h) / (h * 2) - (wrap(up, 3) == 0 ? 1 : 0) + (f == Paint.NORTH && u == 0 ? 1 : 0));
         };
     }
 
@@ -277,10 +310,10 @@ abstract class Kin extends Beast {
         return (f, x, y, z, u, v, w, h) -> {
             double t = (z + .5) / long_, off = Math.abs(y + .5) / half, edge = Math.sin(Math.PI * Math.min(1, .28 + t * .72));
             if (off > edge + .12) return 0;
-            if (y == 0 || y == -1 && half > 4) return HIDE[t > .8 ? 4 : 3];
-            if (off > edge - .16 || t > .86) return leaf ? of(LEAF, 2 + pick(y, z, 3) % 3) : SKIN[3];
+            if (y == 0 || y == -1 && half > 4) return coat[t > .8 ? 4 : 3];
+            if (off > edge - .16 || t > .86) return leaf ? of(LEAF, 2 + pick(y, z, 3) % 3) : rose[3];
             boolean spoke = Math.abs(off - t * .62) < .5 / half;
-            return spoke ? HIDE[2] : of(SKIN, 3 - (int) (t * 2.4));
+            return spoke ? coat[2] : of(rose, 3 - (int) (t * 2.4));
         };
     }
 
@@ -319,8 +352,9 @@ abstract class Kin extends Beast {
             int w = Math.round(a.thick + (a.thin - a.thick) * i / (float) (a.necks - 1));
             neck[i] = put(at, 0, -a.link - 1, w, w + 1, a.link + 2, hide(Math.max(1, w / 4)));
             // The fire he swallowed shows at the bottom of its throat.
-            if (a.age == 4 && i < 6) at.box(-1.5, -w / 2.0 - 1.4, -a.link, 3, 2, a.link - 1, (f, x, y, z, u, v, ww2, h) -> pick(u, z, 9) % 3 == 0 ? glow(SPARK, 230) : glow(EMBER, 200));
-            crest(at, w * .5, -a.link * .6, i < 2 ? .9 : .8);
+            if (a.age == 4 && i < 6) at.box(-1.5, -w / 2.0 - 1.4, -a.link, 3, 2, a.link - 1, (f, x, y, z, u, v, ww2, h) -> f != Paint.DOWN ? 0 : u != 1 && pick(u, z, 9) % 5 < 2 ? 0 : u == 1 && pick(u, z, 9) % 3 > 0 ? glow(SPARK, 225) : glow(EMBER, 190));
+            if (a.age == 3) mane(at, w, i);
+            crest(at, w * .5, -a.link * .6, i < 2 ? .9 : .8 - (a.age == 4 ? .03 * i : 0));
         }
         head();
         tail = new Model.Bone[a.tails];
@@ -337,6 +371,7 @@ abstract class Kin extends Beast {
         Paint leaf = blade(long_, half, true);
         // Flat, like an arrow's feather, so that it steers.
         at.box(-half, -.5, a.tailLink - 2, half * 2, 1, long_, (f, x, y, z, u, v, w, h) -> f == Paint.UP || f == Paint.DOWN ? leaf.at(f, 0, x, z - (int) Math.floor(a.tailLink - 2.0), u, v, w, h) : 0);
+        if (a.age == 4) for (int k = 0; k < 6; k++) stick(at, v((k % 2 * 2 - 1) * 1.0, 0, k / 2 * 3 - 2), v((k % 2 * 2 - 1) * 1.0, .15, .8), 9 - k / 2 * 2, 2, tusk(BLACK, 1, 4));
         for (int i = 0; i < 4; i++) leg(i);
         for (int i = 0; i < 2; i++) wing(i);
         Model.Bone seat = chest.bone("saddle", 0, ch * .5 + (a.age == 2 ? 1 : 4), a.age == 4 ? -4 : -1);
@@ -346,14 +381,43 @@ abstract class Kin extends Beast {
 
     /** One blade of the crest: thin, leaning back, rose at the root and leaf at the tip. */
     private void crest(Model.Bone b, double y, double z, double much) {
+        if (a.age == 4) {
+            plates(b, y, z, much);
+            return;
+        }
         int hi = (int) Math.max(2, Math.round((a.age == 2 ? 4 : a.age == 3 ? 6 : 8) * much)), deep = (int) Math.max(2, Math.round((a.age == 2 ? 3 : a.age == 3 ? 5 : 6) * much));
         b.box(-.5, y - 1, z, 1, hi, deep, -26, 0, 0, (f, px, py, pz, u, v, w, h) -> {
             int up = h - 1 - v, in = (f == Paint.EAST || f == Paint.WEST) ? (f == Paint.WEST ? u : w - 1 - u) : 0;
             // Stepped to a point at the back.
             if ((f == Paint.EAST || f == Paint.WEST) && in < up * deep / h) return 0;
             if (f == Paint.NORTH && v < h - 1) return 0;
-            return up > h * 2 / 3 ? LEAF[3] : up > h / 3 ? LEAF[2] : up == 0 ? SKIN[1] : SKIN[2];
+            return up > h * 2 / 3 ? LEAF[3] : up > h / 3 ? LEAF[2] : up == 0 ? rose[1] : rose[2];
         });
+    }
+
+    /** Two slabs of black horn, leaning back and apart, gilt where the wind has worn them. */
+    private void plates(Model.Bone b, double y, double z, double much) {
+        int hi = (int) Math.max(3, Math.round(11 * much)), deep = (int) Math.max(3, Math.round(7 * much)), thick = much > .88 ? 2 : 1;
+        Paint slab = (f, px, py, pz, u, v, w, h) -> {
+            boolean flank = f == Paint.EAST || f == Paint.WEST;
+            int up = h - 1 - v, in = f == Paint.WEST ? u : w - 1 - u, cut = up * (deep - 1) / h;
+            if (flank && in < cut || f == Paint.NORTH && v < h - 2) return 0;
+            if ((flank && in == cut || v == 0 || f == Paint.UP) && up > h / 2) return of(BRASS, up > h * 3 / 4 ? 3 : 2);
+            return up == 0 ? glow(EMBER, 190) : of(PLATE, 1 + (in > cut + 2 ? 0 : 1) + (pick(u / 2, v, 6) % 4 == 0 ? 1 : 0));
+        };
+        for (int s = -1; s <= 1; s += 2) b.box(s * (1 + much) - thick / 2.0, y - 1.2, z + (s < 0 ? 0 : deep * .3), thick, hi, deep, -24, 0, -s * 16, slab);
+    }
+
+    /** Long leaves lying down one side of its neck, combed by the wind: a mane. */
+    private void mane(Model.Bone b, double w, int i) {
+        for (int k = 0; k < 4; k++) {
+            int s = k % 2 * 2 - 1, one = 23 + k, l = 8 + pick(i, k, 21) % 4, shade = pick(i, k, 22) % 2;
+            b.box(s * (w * .5 + (k < 2 ? 1.1 : .5)) - .5, w * .5 - l + (k < 2 ? 3 : 4), -a.link + (k < 2 ? 0 : 2.4) - 1, 1, l, 4, -20, 0, s * (k < 2 ? 16 : 9), (f, x, y, z, u, v, ww, h) -> {
+                boolean flank = f == Paint.EAST || f == Paint.WEST;
+                if (flank && v > h - 2 - pick(u, i, one) % 4 || !flank && f != Paint.UP && v > h - 5) return 0;
+                return of(LEAF, (v < 3 ? 0 : v < h * 2 / 3 ? 1 : 2) + (u % 2 == 0 ? 0 : shade) + (v > h - 3 ? 1 : 0));
+            });
+        }
     }
 
     private void leg(int i) {
@@ -369,6 +433,18 @@ abstract class Kin extends Beast {
         up.box(-w / 2.0, -l[0] * .72, -w * .62, w, (int) (l[0] * .72) + w / 2, (int) (w * (front ? 1.15 : 1.5)), plain).box(-v / 2.0 - .5, -l[0] - .5, -v / 2.0 - .3, v + 1, l[0] / 2 + 1, v + 1, plain);
         Model.Bone low = up.bone("shin" + n, 0, -l[0], 0).box(-v / 2.0, -l[1] - .5, -v / 2.0, v, l[1] + 2, v, plain);
         if (a.age > 2) low.box(-v / 2.0 - .5, -v, front ? v / 2.0 - 1 : -v / 2.0 - 1, v + 1, v + 1, 2, hide(0));
+        if (a.age == 4) {
+            // A plate over the shoulder, like a knight's, and a spur at the elbow.
+            up.box(s < 0 ? -w / 2.0 - 1.2 : w / 2.0 - .8, -l[0] * .5, -w * .62 - .6, 2, (int) (l[0] * .5) + w / 2 + 1, (int) (w * (front ? 1.15 : 1.5)) + 1, 0, 0, 0, (f, px, py, pz, u, v2, ww, h) -> {
+                boolean flank = f == Paint.EAST || f == Paint.WEST;
+                // Cut to a point below, like a shield.
+                int end = flank ? h - 1 - Math.max(0, ww / 2 - 1 - Math.min(u, ww - 1 - u)) : h * 2 / 3, row = v2 + Math.abs(2 * u - ww + 1) / 4;
+                if (f == Paint.DOWN || f != Paint.UP && v2 > end) return 0;
+                if (f == Paint.UP || flank && v2 >= end - 1 && u % 5 != 2) return of(PLATE, 4);
+                return wrap(row, 4) == 0 ? PLATE[0] : of(PLATE, (wrap(row, 4) == 1 ? 3 : 2) - (pick(u / 3, row / 4, 9) % 3 == 0 ? 1 : 0));
+            });
+            stick(low, v(0, -1, front ? v / 2.0 : v / 2.0 - 1), v(0, .35, 1), front ? 6 : 4, 2, horn(HORN, 1, -3, 6, true));
+        }
         Model.Bone heel = low.bone("heel" + n, 0, -l[1], 0).box(-v / 2.0 + .3, -l[2], -v / 2.0 + .3, Math.max(2, v - 1), l[2] + 1, Math.max(2, v - 1), plain);
         Model.Bone toe = heel.bone("foot" + n, 0, -l[2], 0).box(-fw / 2.0, 0, -fl * .55, fw, Math.max(2, fw * 2 / 5), (int) (fl * .8), plain);
         int each = Math.max(1, fw / 4);
@@ -385,13 +461,13 @@ abstract class Kin extends Beast {
         headX = 0;
         headY = (float) a.headY;
         headZ = (float) a.headZ;
-        Paint plain = hide(0), dark = plain(HIDE[0]);
+        Paint plain = hide(0), dark = plain(coat[0]);
         double floor = -sh * .28;
         head.box(-sw / 2.0, floor, -sl, sw, sh, sl + 1, plain).box(-sw / 2.0 + 1, floor + 1, -1, sw - 2, sh - 2, 3, plain);
         head.box(-nw / 2.0, floor, -sl - nl, nw, nh, nl + 1, plain).box(-nw / 2.0 + 1, floor + nh - 1, -sl - nl * .6, nw - 2, 2, (int) (nl * .6) + 2, plain);
         // Nose: a step up at the end of it, with nostrils, and a paler lip.
-        head.box(-nw / 2.0 + .5, floor + nh - 1.4, -sl - nl - .4, nw - 1, 2, 3, drawn(plain, "nl", new int[]{HIDE[0], HIDE[5]}, Paint.NORTH, age == 2 ? "n...n" : "n.....n", age == 2 ? "n...n" : "nn...nn"));
-        head.box(-nw / 2.0 - .3, floor - .3, -sl - nl - .3, nw + 1, 1, nl, plain(HIDE[4]));
+        head.box(-nw / 2.0 + .5, floor + nh - 1.4, -sl - nl - .4, nw - 1, 2, 3, drawn(plain, "nl", new int[]{coat[0], coat[5]}, Paint.NORTH, age == 2 ? "n...n" : "n.....n", age == 2 ? "n...n" : "nn...nn"));
+        head.box(-nw / 2.0 - .3, floor - .3, -sl - nl - .3, nw + 1, 1, nl, plain(coat[4]));
         int e = age == 2 ? 3 : 3;
         double ey = floor + sh * .42, ez = -sl - .4;
         for (int i = 0; i < 2; i++) {
@@ -401,21 +477,33 @@ abstract class Kin extends Beast {
             int[] ink = {DARK, AMBER, GOLD, GLINT, RUST};
             Paint eye = drawn(drawn(dark, "kagwr", ink, Paint.NORTH, s < 0 ? "wgk" : "kgw", s < 0 ? "aak" : "kaa", s < 0 ? "rrk" : "krr"), "kagwr", ink, Paint.WEST, "gwkg", "aaka", "rakr");
             head.box(s < 0 ? -sw / 2.0 - .4 : sw / 2.0 - e + .4, ey, ez, e, 3, 4, eye);
-            head.box(s < 0 ? -sw / 2.0 - .8 : sw / 2.0 - e - .2, ey + 2.7, ez - .6, e + 1, age == 2 ? 1 : 2, age == 2 ? 5 : 7, age == 2 ? 6 : 12, 0, s * (age == 2 ? 0 : -8), plain(HIDE[1]));
-            lids[i] = head.bone("lid" + n, s * (sw / 2.0 - 1), ey + 3, ez + 1.6).box(-2, -3.2, -2.3, 4, 3, 5, plain(HIDE[2]));
+            head.box(s < 0 ? -sw / 2.0 - .8 : sw / 2.0 - e - .2, ey + 2.7, ez - .6, e + 1, age == 2 ? 1 : 2, age == 2 ? 5 : 7, age == 2 ? 6 : 12, 0, s * (age == 2 ? 0 : -8), plain(coat[1]));
+            lids[i] = head.bone("lid" + n, s * (sw / 2.0 - 1), ey + 3, ez + 1.6).box(-2, -3.2, -2.3, 4, 3, 5, plain(coat[2]));
             // Cheek, going back into the ear.
             head.box(s < 0 ? -sw / 2.0 - .7 : sw / 2.0 - 1.3, floor - .4, -sl * .62, 2, sh / 2, sl / 2 + 1, 0, s * -8, 0, plain);
             int el = age == 2 ? 8 : age == 3 ? 11 : 12, eh = age == 2 ? 4 : age == 3 ? 5 : 6;
             Paint fin = blade(el, eh, true);
             ears[i] = head.bone("ear" + n, s * sw * .48, floor + sh * .62, -sl * .22).turned(16, s * 32, 0).box(-.5, -eh, 0, 1, eh * 2, el, (f, x, y, z, u, v, w, h) -> f == Paint.EAST || f == Paint.WEST ? fin.at(f, x, y, z, u, v, w, h) : 0);
             // Horns.
-            double[] q = stick(head, v(s * sw * .28, floor + sh - 1, -sl * .3), v(s * .3, .62, 1), age == 2 ? 6 : age == 3 ? 8 : 10, age == 2 ? 2 : age == 3 ? 3 : 4, horn(HORN, 1, -3, 6, true));
-            if (age > 2) q = stick(head, q, v(s * .18, .2, 1), age == 3 ? 7 : 10, age == 3 ? 2 : 3, horn(HORN, 1, -4, 8, true));
-            if (age > 3) {
-                stick(head, q, v(s * -.1, .55, 1), 7, 2, horn(HORN, 1, -4, 7, true));
-                stick(head, v(s * sw * .42, floor + sh * .3, -1), v(s * .5, -.2, 1), 8, 2, horn(HORN, 1, -4, 8, true));
+            if (age == 2) stick(head, v(s * sw * .28, floor + sh - 1, -sl * .3), v(s * .3, .62, 1), 6, 2, horn(HORN, 1, -3, 6, true));
+            else if (age == 3) {
+                // Long and thin and nearly straight, like those of a thing that lives on hills and runs.
+                double[] q = stick(head, v(s * sw * .26, floor + sh - 1, -sl * .42), v(s * .16, 1, .55), 7, 3, tusk(HORN, 0, 2));
+                q = stick(head, q, v(s * .3, .8, 1), 8, 2, tusk(HORN, 1, 3));
+                stick(head, q, v(s * .1, 1, .8), 6, 1, tusk(HORN, 3, 4));
+            } else {
+                // A crown: the great pair, back, out and up again; a pair under it; and the spring has put a branch on each.
+                double[] q = stick(head, v(s * sw * .3, floor + sh - 1, -sl * .35), v(s * .55, .7, .8), 9, 5, tusk(BLACK, 0, 1)), at;
+                stick(head, q, v(s * .2, 1, -.35), 6, 2, tusk(BLACK, 2, 4));
+                q = stick(head, q, v(s * .5, .3, 1), 11, 4, tusk(BLACK, 1, 2));
+                at = stick(head, q, v(s * .7, .55, .2), 5, 2, tusk(BLACK, 3, 4));
+                for (int k = 0; k < 3; k++) head.box(at[0] - 2, at[1] - 2 - k * 2, at[2] - 2 + k, 4, 1, 4, 20 * k, 40 * k, s * 24, (f, x, y, z, u, v, w, h) -> u == 0 && v == 0 || u == w - 1 && v == h - 1 ? 0 : of(LEAF, 2 + pick(x, z, 4) % 3));
+                q = stick(head, q, v(s * -.15, .9, .8), 10, 3, tusk(BLACK, 2, 3));
+                stick(head, q, v(s * -.45, 1, .1), 6, 2, tusk(BLACK, 3, 4));
+                q = stick(head, v(s * sw * .42, floor + sh * .45, -1), v(s * .8, -.05, .8), 7, 3, tusk(BLACK, 0, 2));
+                stick(head, q, v(s * .2, .35, 1), 7, 2, tusk(BLACK, 2, 4));
             }
-            if (age > 2) stick(head, v(s * sw * .4, floor + 1, -2), v(s * .55, -.3, 1), age == 3 ? 5 : 7, 2, horn(HORN, 1, -2, 5, true));
+            if (age > 2) stick(head, v(s * sw * .4, floor + 1, -2), v(s * .55, -.3, 1), age == 3 ? 4 : 7, age == 3 ? 1 : 2, tusk(HORN, 1, 3));
             // The two teeth it was born with are still the ones you see first.
             int big = age == 2 ? 2 : age == 3 ? 3 : 4;
             head.box(s * (nw / 2.0 - .6) - .5, floor - big + .2, -sl - nl + 1, 1, big, 1, plain(HORN[3]));
@@ -425,11 +513,12 @@ abstract class Kin extends Beast {
         crest(head, floor + sh, -sl * .3, .75);
         int jh = Math.max(2, nh / 2);
         jaw = head.bone("jaw", 0, floor + .3, -sl * .25);
-        jaw.box(-sw / 2.0 + 1, -jh, -sl * .75, sw - 2, jh, sl * 3 / 4 + 1, (f, x, y, z, u, v, w, h) -> f == Paint.UP ? SKIN[0] : of(BELLY, f == Paint.DOWN ? 1 + (wrap(z, 3) == 0 ? 0 : 1) : v == 0 ? 3 : 2));
-        jaw.box(-nw / 2.0 + .4, -jh + .4, -sl * .75 - nl + .6, Math.max(2, nw - 1), Math.max(1, jh - 1), nl, (f, x, y, z, u, v, w, h) -> f == Paint.UP ? SKIN[1] : of(BELLY, f == Paint.DOWN ? 2 : 3));
+        jaw.box(-sw / 2.0 + 1, -jh, -sl * .75, sw - 2, jh, sl * 3 / 4 + 1, (f, x, y, z, u, v, w, h) -> f == Paint.UP ? rose[0] : of(cream, f == Paint.DOWN ? 1 + (wrap(z, 3) == 0 ? 0 : 1) : v == 0 ? 3 : 2));
+        jaw.box(-nw / 2.0 + .4, -jh + .4, -sl * .75 - nl + .6, Math.max(2, nw - 1), Math.max(1, jh - 1), nl, (f, x, y, z, u, v, w, h) -> f == Paint.UP ? rose[1] : of(cream, f == Paint.DOWN ? 2 : 3));
         tongue = jaw.bone("tongue", 0, -.2, -sl * .5);
-        tongue.box(-Math.max(1, nw / 5), 0, -nl - 1, Math.max(2, nw / 5 * 2), 1, nl + 2, plain(SKIN[3]));
+        tongue.box(-Math.max(1, nw / 5), 0, -nl - 1, Math.max(2, nw / 5 * 2), 1, nl + 2, plain(rose[3]));
         if (age == 4) head.bone("furnace", 0, floor, -sl * .4).box(-2, -1, -3, 4, 2, 6, plain(glow(EMBER, 230)));
+        if (age == 4) for (int k = 0; k < 5; k++) stick(jaw, v((k % 2 * 2 - 1) * (k == 0 ? 0 : sw * .28), -jh + .5, -sl * .7 - nl * .55 + k * 3.4), v((k % 2 * 2 - 1) * (k == 0 ? 0 : .2), -1, .9), 5 + k % 3, 2, tusk(BLACK, 1, 4));
         head.bone("mouth", 0, floor - .5, -sl - nl);
     }
 
@@ -460,14 +549,14 @@ abstract class Kin extends Beast {
         w.skin(model, (bay, across, along, u, v) -> {
             double edge = 1 - .15 * Math.sin(across * Math.PI), at = along / edge;
             if (at > 1) return 0;
-            if (at > .955) return LEAF[2 + (u / 2 + bay) % 2];
-            if (at > .9) return LEAF[1];
+            if (at > .955) return age == 4 ? glow(SPARK, 150) : age == 3 ? PEARL[3] : LEAF[2 + (u / 2 + bay) % 2];
+            if (at > .9) return age == 4 ? glow(EMBER, 120) : age == 3 ? of(rose, 3) : LEAF[1];
             double vein = Math.abs((at * 5 - Math.abs(across - .5) * 2.2 + 8) % 1 - .5);
-            if (Math.abs(across - .5) < .03 && at < .8 && age > 2) return age == 4 ? glow(EMBER, 120) : SKIN[0];
-            if (vein > .455 && age > 2 && across > .08 && across < .92) return age == 4 && pick(u / 3, v / 3, bay) % 3 != 0 ? glow(EMBER, 90) : SKIN[0];
-            if (age > 2 && pick(u / 2, v / 2, bay + 40) % 71 == 0) return glow(COLD, 170);
+            if (Math.abs(across - .5) < .03 && at < .8 && age > 2) return age == 4 ? glow(EMBER, 120) : rose[0];
+            if (vein > .455 && age > 2 && across > .08 && across < .92) return age == 4 && pick(u / 3, v / 3, bay) % 3 != 0 ? glow(EMBER, 90) : rose[0];
+            if (age == 3 && pick(u / 2, v / 2, bay + 40) % 43 == 0) return glow(COLD, 190);
             int c = across < .1 || across > .9 ? 0 : at < .35 ? 1 : at < .7 ? 2 : 3;
-            return of(SKIN, c - (at > .3 && at < .34 || at > .66 && at < .7 ? (u & 1) == 0 ? 1 : 0 : 0));
+            return of(rose, c - (at > .3 && at < .34 || at > .66 && at < .7 ? (u & 1) == 0 ? 1 : 0 : 0));
         });
         Paint plain = hide(-1);
         int al = (int) a.arm, fl = (int) a.fore, t = age == 2 ? 3 : age == 3 ? 5 : 6;
@@ -476,8 +565,8 @@ abstract class Kin extends Beast {
         stick(w.fore, v(s * fl, 0, -1), v(s * .5, .1, -1), age * 2, age == 2 ? 1 : 2, horn(HORN, 1, -age, age * 2, true));
         for (int f = 0; f < n; f++) {
             int p = (int) a.near[f], q = (int) a.far[f], g1 = age == 2 ? 1 : 2;
-            w.near[f].box(s < 0 ? -p : 0, -g1 / 2.0, -g1 / 2.0, p, g1, g1, plain(HIDE[2 + f % 2])).box(s < 0 ? -p - 1 : p - 1, -g1 / 2.0 - .5, -g1 / 2.0 - .5, 2, g1 + 1, g1 + 1, plain(HIDE[4]));
-            w.far[f].box(s < 0 ? -q : 0, -.5, -.5, q, 1, 1, plain(HIDE[2]));
+            w.near[f].box(s < 0 ? -p : 0, -g1 / 2.0, -g1 / 2.0, p, g1, g1, plain(coat[2 + f % 2])).box(s < 0 ? -p - 1 : p - 1, -g1 / 2.0 - .5, -g1 / 2.0 - .5, 2, g1 + 1, g1 + 1, plain(coat[4]));
+            w.far[f].box(s < 0 ? -q : 0, -.5, -.5, q, 1, 1, plain(coat[2]));
         }
     }
 
