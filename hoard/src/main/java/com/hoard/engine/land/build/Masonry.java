@@ -14,6 +14,7 @@ public final class Masonry {
     public void build(int x0, int z0, int x1, int z1) {
         new Crossing(c).build(x0, z0, x1, z1);
         new Wayside(c).build(x0, z0, x1, z1);
+        new Asides(c).build(x0, z0, x1, z1);
         if (near(500, 500, 70, x0, z0, x1, z1)) new Highwick(c).build();
         if (near(588, 545, 65, x0, z0, x1, z1)) new Underwick(c).build();
         Rustwood wood = new Rustwood(c);

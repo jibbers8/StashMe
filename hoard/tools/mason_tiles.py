@@ -268,6 +268,22 @@ def beam(name, p):
 
 
 b = beam('timber_lie', DARK); b.save(); b.turned('timber').save()
+# Notches cut in the lying one: four and a stroke through, two rows of them. The last piece stops in the middle
+def tally(name, marks):
+    t = b.copy(name)
+    for y0 in (2, 9):
+        for g in range(3):
+            x0 = 1 + g * 5
+            for k in range(4):
+                if (y0 > 2) * 12 + g * 4 + k >= marks: break
+                t.rect(x0 + k, y0 + (k * 7 + g) % 2, 1, 4, 0 if k % 2 == 0 else 4)
+            else:
+                for i in range(4): t.put(x0 + i, y0 + 4 - i, 5)
+    t.save()
+
+
+tally('tally', 24)
+tally('tally_end', 6)
 t = Tile('timber_top', DARK, 4)
 for r, v in ((8, 1), (7, 4), (5, 3), (4, 5), (2, 3), (1, 4)):
     for y in range(16):
@@ -373,6 +389,16 @@ for y in range(16):
     elif y % 4 == 0: t.rect(0, y, 16, 1, 5)
     t.put(15, y, 3 if y % 4 < 3 else 2)
 for y in (3, 7, 15): t.rect(0, y - 1, 10, 3, 0); t.rect(0, y, 9, 1, 1)
+t.save()
+# A shelf of fungus: rings of growth from above, a pale lip from the side
+t = Tile('bracket', '3b2418 6b3d22 9a5a2c c4833d dfae63 f3dca0', 2)
+for y in range(16):
+    for x in range(16): t.put(x, y, (1, 2, 3, 2, 4, 3, 2)[int(((x - 7.5) ** 2 + (y + 5) ** 2) ** .5 + t.r.random() * .7) % 7])
+t.dash(6, -1); t.save()
+t = Tile('bracket_side', '3b2418 6b3d22 9a5a2c c4833d dfae63 f3dca0', 1)
+for x in range(16):
+    for y in range(8): t.put(x, y, (3, 2, 4, 5, 5, 4, 1, 0)[y])
+    if x % 3 == 0: t.put(x, 5, 3)
 t.save()
 t = Tile('bars', IRON, None)
 for x in (2, 7, 12):
