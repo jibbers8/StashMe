@@ -157,6 +157,32 @@ public final class Ways {
         return s == NO ? y : s / 8.0;
     }
 
+    /**
+     * The first solid thing at or below this height, whether or not there is room on it: for whatever lies, falls or only wants to know how
+     * high it is. If there is nothing so many blocks down, it is taken to be just that far down. Unlike {@link #floor} it never answers with
+     * the place itself, which would let a body lie on nothing.
+     */
+    public static double under(World w, double x, double y, double z, int down) {
+        int cx = MathHelper.floor_double(x), cz = MathHelper.floor_double(z), feet = (int) Math.round(y * 8);
+        for (int cy = feet >> 3; cy >= (feet >> 3) - down; cy--) {
+            int[] b = boxes(w, cx, cy, cz);
+            if (b == null) continue;
+            int t = 0;
+            for (int i = 4; i < b.length; i += 6) if (cy * 8 + b[i] <= feet + 1) t = Math.max(t, b[i]);
+            if (t > 0) return cy + t / 8.0;
+        }
+        return y - down;
+    }
+
+    /**
+     * How much higher or lower the ground is under one foot than under the rest of whoever stands at y: half a block or so either way, and
+     * nothing at all where there is an edge or a wall, since there a foot stays level with the other.
+     */
+    public static float step(World w, double x, double y, double z) {
+        double d = under(w, x, y + .66, z, 2) - y;
+        return d < -.7 ? 0 : (float) d;
+    }
+
     /** Whether somebody can just walk there in a straight line, without a hole, a wall or deep water in the way. */
     public static boolean straight(World w, double ax, double ay, double az, double bx, double bz, int wide, int high, boolean wet) {
         double dx = bx - ax, dz = bz - az, l = Math.sqrt(dx * dx + dz * dz);

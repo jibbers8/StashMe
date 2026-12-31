@@ -111,7 +111,7 @@ public final class Pup implements Eyes.Prop {
         motion.alert = 0;
         motion.ground = (right, ahead) -> {
             double r = Math.toRadians(yaw), px = x - Math.sin(r) * ahead - Math.cos(r) * right, pz = z + Math.cos(r) * ahead - Math.sin(r) * right;
-            return (float) MathHelper.clamp_double(Ways.floor(mc.theWorld, px, y + .6, pz, 2) - y, -1.2, 1.2);
+            return (float) MathHelper.clamp_double(Ways.under(mc.theWorld, px, y + .6, pz, 2) - y, -1.2, 1.2);
         };
         happy = 1;
     }
@@ -614,14 +614,14 @@ public final class Pup implements Eyes.Prop {
     }
 
     private boolean open(double px, double pz, double at, double fall) {
-        double f = Ways.floor(mc.theWorld, px, at + 1.2, pz, 6);
+        double f = Ways.under(mc.theWorld, px, at + 1.2, pz, 6);
         return at - f < fall && !Ways.solid(mc.theWorld, px, f + .4, pz) && !Ways.solid(mc.theWorld, px, f + 1.4, pz);
     }
 
     // ---- on its own feet
 
     private void ground(Stage s, EntityPlayerSP p, World w) {
-        double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.floor(w, x, y + 1.1, z, 4);
+        double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.under(w, x, y + 1.1, z, 4);
         String doing = motion.act == null ? "" : motion.act.name;
         vy = 0;
         if (y - floor > 2.2) {
@@ -637,7 +637,7 @@ public final class Pup implements Eyes.Prop {
                 double ex = prey.posX - fromX, ez = prey.posZ - fromZ, l = Math.max(.1, Math.sqrt(ex * ex + ez * ez)), stop = Math.max(0, l - .8 - prey.width / 2);
                 x = fromX + ex / l * stop * k;
                 z = fromZ + ez / l * stop * k;
-                y = fromY + (Ways.floor(w, x, Math.max(fromY, prey.posY) + 1.2, z, 6) - fromY) * k + Math.sin(k * Math.PI) * 1.1;
+                y = fromY + (Ways.under(w, x, Math.max(fromY, prey.posY) + 1.2, z, 6) - fromY) * k + Math.sin(k * Math.PI) * 1.1;
             }
             return;
         }

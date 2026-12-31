@@ -78,7 +78,7 @@ class Body {
         beast = kind.matches("deer|stag|wolf|boar|hare|fox|sheep|cat");
         m.ground = (right, ahead) -> {
             double a = Math.toRadians(this.yaw), px = this.x - Math.sin(a) * ahead - Math.cos(a) * right, pz = this.z + Math.cos(a) * ahead - Math.sin(a) * right;
-            return (float) MathHelper.clamp_double(Ways.floor(world(), px, this.y + .6, pz, 2) - this.y, -1.2, 1.2);
+            return Ways.step(world(), px, this.y, pz);
         };
     }
 
