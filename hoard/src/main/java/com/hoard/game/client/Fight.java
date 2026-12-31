@@ -741,24 +741,24 @@ public final class Fight {
         // A quick one strikes at once and is drawn back only afterwards; a slower one waits a moment to see whether this is a click at all.
         boolean quickly = chain && own.get(0).strike < .08f;
         if (ours && attack && chain && !again && !m.falls && !(mine.is("wasps") && Flights.away(1)) && m.family.melee() && (quickly ? t >= m.open : !landed && t >= m.strike * .8f)) {
-            if (Feel.now() - pressedAt < (quickly ? CLICK + .04f : CLICK)) {
-                if (!quickly) {
-                    t = m.strike * .8f;
-                    return;
-                }
-            } else {
-            Hands.I.hold(right, left);
-            Hands.I.fresh();
-            drawing = true;
-            Wire.toServer("wind", null);
-            draw = 0;
-            full = false;
-            defied = m.id.equals("patience.1") ? much : 1;
-            move = null;
-            return;
+            boolean click = Feel.now() - pressedAt < (quickly ? CLICK + .04f : CLICK);
+            if (click && !quickly) {
+                t = m.strike * .8f;
+                return;
+            }
+            if (!click) {
+                Hands.I.hold(right, left);
+                Hands.I.fresh();
+                drawing = true;
+                Wire.toServer("wind", null);
+                draw = 0;
+                full = false;
+                defied = m.id.equals("patience.1") ? much : 1;
+                move = null;
+                return;
             }
         }
-        if (mine.is("crook") && chain && attack && t >= m.open) {
+        if (mine.is("crook") && chain && attack && queued <= 0 && t >= m.open && Feel.now() - pressedAt > CLICK) {
             Hands.I.hold(right, left);
             Hands.I.fresh();
             drawing = true;
