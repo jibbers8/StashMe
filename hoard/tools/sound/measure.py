@@ -1,13 +1,13 @@
 """Looks at sounds, since they are made where nobody can hear them.
 
-    python3 measure.py table a.wav ...            attack, crest, brightness, decay, share of weight below 150 Hz
+    python3 measure.py table a.wav ...            attack, crest, brightness, decay, share of weight below 150 Hz, and `small`: what is lost, in dB, on a laptop's speaker, which has nothing under 250 Hz
     python3 measure.py look out.png a.wav ...     spectrogram and envelope of each, stacked
 """
 import sys
 import numpy as np
 import soundfile
 from PIL import Image, ImageDraw
-from synth import SR, loud, lufs, n
+from synth import SR, high, loud, lufs, n
 
 
 def read(f):
@@ -29,7 +29,7 @@ def facts(x):
     pf = np.abs(np.fft.rfft(first, 4096)) ** 2
     ff = np.fft.rfftfreq(4096, 1 / SR)
     return dict(sec=len(m) / SR, peak=20 * np.log10(np.abs(x).max() + 1e-9), loud=loud(x), crest=20 * np.log10(np.abs(m).max() / np.sqrt((m[max(0, top - 2000):top + 4000] ** 2).mean())), attack=attack, fall20=fall,
-                centroid=(p * f).sum() / p.sum(), bright=(pf * ff).sum() / pf.sum(), sub=100 * p[f < 150].sum() / p.sum(), mid=100 * p[(f > 300) & (f < 5000)].sum() / p.sum(), air=100 * p[f > 5000].sum() / p.sum())
+                centroid=(p * f).sum() / p.sum(), bright=(pf * ff).sum() / pf.sum(), sub=100 * p[f < 150].sum() / p.sum(), mid=100 * p[(f > 300) & (f < 5000)].sum() / p.sum(), air=100 * p[f > 5000].sum() / p.sum(), small=loud(high(x, 250, 4)) - loud(x))
 
 
 def picture(x, w=460, h=150):
@@ -50,10 +50,10 @@ def picture(x, w=460, h=150):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'table':
-        print('%-26s %5s %5s %6s %5s %6s %6s %6s %6s %4s %4s %4s' % ('', 'sec', 'peak', 'loud', 'crest', 'rise', 'fall20', 'centr', 'first', 'sub', 'mid', 'air'))
+        print('%-26s %5s %5s %6s %5s %6s %6s %6s %6s %4s %4s %4s %6s' % ('', 'sec', 'peak', 'loud', 'crest', 'rise', 'fall20', 'centr', 'first', 'sub', 'mid', 'air', 'small'))
         for f in sys.argv[2:]:
             d = facts(read(f))
-            print('%-26s %5.2f %5.1f %6.1f %5.1f %6.1f %6.0f %6.0f %6.0f %4.0f %4.0f %4.0f' % (f.split('/')[-1][:-4], d['sec'], d['peak'], d['loud'], d['crest'], d['attack'], d['fall20'], d['centroid'], d['bright'], d['sub'], d['mid'], d['air']))
+            print('%-26s %5.2f %5.1f %6.1f %5.1f %6.1f %6.0f %6.0f %6.0f %4.0f %4.0f %4.0f %6.1f' % (f.split('/')[-1][:-4], d['sec'], d['peak'], d['loud'], d['crest'], d['attack'], d['fall20'], d['centroid'], d['bright'], d['sub'], d['mid'], d['air'], d['small']))
     else:
         fs = sys.argv[3:]
         c = 3

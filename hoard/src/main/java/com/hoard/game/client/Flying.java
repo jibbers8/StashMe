@@ -1,0 +1,398 @@
+package com.hoard.game.client;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
+import com.hoard.game.foe.Shots;
+import com.hoard.game.foe.Told;
+import com.hoard.game.foe.Ways;
+import com.hoard.game.net.Wire;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+/** Everything in the air that is not ours, what it does when it lands, the shock that runs along the ground, fire on it, and coins. */
+final class Flying {
+    private static final class Shot {
+        Shots.Seen now;
+        int at;
+        Stage.Actor actor;
+        double x, y, z;
+        float age;
+        final double[] tail = new double[8 * 3];
+        int tails;
+    }
+
+    private static final class Stuck {
+        Stage.Actor actor;
+        float left = 9;
+    }
+
+    private static final class Ring {
+        double x, y, z, far, at = 1;
+    }
+
+    private static final class Fire {
+        double x, y, z, wide;
+        float left, age;
+    }
+
+    private static final class Coin {
+        double x, y, z, vx, vy, vz;
+        float age, wait, spin, turn;
+        int worth;
+        Stage.Actor actor;
+    }
+
+    private static final Map<Integer, Shot> SHOTS = new HashMap<Integer, Shot>();
+    private static final List<Stuck> STUCK = new ArrayList<Stuck>();
+    private static final List<Ring> RINGS = new ArrayList<Ring>();
+    private static final List<Fire> FIRES = new ArrayList<Fire>();
+    private static final List<Coin> COINS = new ArrayList<Coin>();
+    private static final Map<String, Model> MODELS = new HashMap<String, Model>();
+    private static int purse, chain;
+    private static float purseWait, chainWait;
+
+    private Flying() {
+    }
+
+    static void clear() {
+        SHOTS.clear();
+        STUCK.clear();
+        RINGS.clear();
+        FIRES.clear();
+        COINS.clear();
+        purse = 0;
+    }
+
+    // ---- what they look like
+
+    private static int pick(int seed, int... of) {
+        return 0xFF000000 | of[Math.floorMod(seed * 7919 ^ seed >> 3, of.length)];
+    }
+
+    private static Model model(String kind) {
+        Model m = MODELS.get(kind);
+        if (m != null) return m;
+        m = new Model(kind, 16);
+        Model.Bone r = m.root("all", 0, 0, 0);
+        if (kind.endsWith("arrow")) {
+            final boolean gold = kind.startsWith("gold");
+            Paint wood = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xE8B848, 0xD49A30) : pick(z, 0x8A6238, 0x7A5430), iron = (f, x, y, z, u, v, w, h) -> gold ? 0xA0FFE27A : pick(x + y * 3 + z, 0x9AA2AC, 0x767E88),
+                    fletch = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xFFF0C0, 0xE8C878) : pick(z, 0xC8543A, 0xA83E2C, 0xD8C8A8);
+            r.box(-.5, -.5, -7, 1, 1, 14, wood).box(-1, -1, -10, 2, 2, 3, iron).box(-.5, -.5, -11, 1, 1, 1, iron).box(-1.5, -.5, 4, 3, 1, 4, fletch).box(-.5, -1.5, 4, 1, 3, 4, fletch);
+        } else if (kind.equals("firepot")) {
+            Paint clay = (f, x, y, z, u, v, w, h) -> y == 1 ? pick(x + z, 0xD8A070, 0xC08858) : pick(x * 3 + y + z, 0xA85A34, 0x944C2A, 0x84401F), rag = (f, x, y, z, u, v, w, h) -> 0xD0FF9A30;
+            r.box(-2.5, -3, -2.5, 5, 5, 5, clay).box(-1.5, 2, -1.5, 3, 2, 3, clay).box(-1, 4, -1, 2, 2, 2, rag);
+        } else if (kind.equals("stone") || kind.equals("boulder")) {
+            Paint rock = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? pick(x * 5 + z, 0xA29C98, 0x928C88) : pick(x * 3 + y * 5 + z * 7, 0x7E7876, 0x6E6866, 0x5E5858);
+            if (kind.equals("boulder")) r.box(-8, -7, -7, 16, 14, 14, rock).box(-6, -9, -6, 12, 18, 11, rock).box(-7, -6, -9, 13, 11, 18, rock);
+            else r.box(-2, -2, -2, 4, 4, 4, rock).box(-1, -2.5, -3, 3, 4, 5, rock);
+        } else if (kind.equals("ice")) {
+            Paint ice = (f, x, y, z, u, v, w, h) -> 0x60000000 | pick(x + y + z, 0xBFEFFF, 0x8FD4F4, 0xE4FAFF) & 0xFFFFFF;
+            r.box(-1, -1, -6, 2, 2, 9, ice).box(-1.5, -1.5, -2, 3, 3, 4, ice).box(-.5, -.5, -8, 1, 1, 2, ice);
+        } else if (kind.equals("slag")) {
+            Paint hot = (f, x, y, z, u, v, w, h) -> Math.floorMod(x * 5 + y * 3 + z * 7, 5) < 2 ? 0xE0FFB040 : Math.floorMod(x + y * 2 + z, 3) == 0 ? 0xC0E85018 : 0xFF3A2620;
+            r.box(-4, -4, -4, 8, 8, 8, hot).box(-3, -5, -3, 6, 10, 6, hot);
+        } else if (kind.equals("tree")) {
+            Paint bark = (f, x, y, z, u, v, w, h) -> f == Paint.NORTH || f == Paint.SOUTH ? pick(x * x + y * y >> 2, 0xB88A58, 0x9C7040) : pick(z / 2 + x * 3, 0x5C4634, 0x4C382A, 0x6C5440),
+                    leaf = (f, x, y, z, u, v, w, h) -> Math.floorMod(x * 7 + y * 5 + z * 3, 4) == 0 ? 0 : pick(x + y * 3 + z, 0xC8662A, 0xA84C20, 0xD88838);
+            r.box(-4, -4, -26, 8, 8, 44, bark).box(-10, -9, 14, 20, 18, 14, leaf).box(-7, -13, 18, 15, 24, 9, leaf).box(-6, 0, -30, 5, 5, 6, bark).box(2, -5, -31, 4, 4, 7, bark);
+        } else if (kind.equals("coin")) {
+            Paint gold = (f, x, y, z, u, v, w, h) -> 0xD0000000 | pick(x * 3 + y * 5 + z, 0xFFD65A, 0xF0B838, 0xFFE68A) & 0xFFFFFF;
+            r.box(-1, -1.5, -.5, 2, 3, 1, gold).box(-1.5, -1, -.5, 3, 2, 1, gold);
+        } else r.box(-1, -1, -1, 2, 2, 2, (f, x, y, z, u, v, w, h) -> 0xA0FFE0A0);
+        MODELS.put(kind, m.done());
+        return m;
+    }
+
+    private static Stage.Actor actor(String kind) {
+        return new Stage.Actor(new Pose(model(kind)).settle());
+    }
+
+    // ---- hearing about it
+
+    static void register() {
+        Wire.onClient("shot", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                String what = t.getString("what");
+                double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
+                if (what.equals("ring")) ring(x, y, z, t.getFloat("far"));
+                else if (what.equals("fire")) fire(x, y, z, t.getFloat("far"), t.getFloat("for"));
+                else ended(SHOTS.remove(t.getInteger("id")), what, t.getString("kind"), x, y, z, t.getFloat("vx"), t.getFloat("vy"), t.getFloat("vz"));
+            }
+        });
+        Wire.onClient("coins", new Wire.ToClient() {
+            @Override
+            public void got(NBTTagCompound t) {
+                spill(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getInteger("coins"));
+            }
+        });
+    }
+
+    private static void ring(double x, double y, double z, float far) {
+        Ring r = new Ring();
+        r.x = x;
+        r.y = y;
+        r.z = z;
+        r.far = far;
+        RINGS.add(r);
+        Dust.stain("crack", x, y + .05, z, 3.4, 0x241A18, .85, 0, 7);
+        burst(x, y, z, 26, 4, 5, .09, .12, Dust.ground(x, y, z));
+    }
+
+    private static void fire(double x, double y, double z, float wide, float seconds) {
+        Fire f = new Fire();
+        f.x = x;
+        f.y = y;
+        f.z = z;
+        f.wide = wide;
+        f.left = seconds;
+        FIRES.add(f);
+        Dust.stain("scorch", x, y + .05, z, wide * 2.2, 0x140E0C, .8, 0, seconds + 5);
+    }
+
+    /** Solid crumbs thrown up and out. */
+    private static void burst(double x, double y, double z, int many, double out, double up, double size, double more, int... colours) {
+        for (int i = 0; i < many; i++) {
+            double a = Dust.R.nextDouble() * 6.283, v = out * (.3 + Dust.R.nextDouble() * .9);
+            Dust.chip(x + Math.cos(a) * .3, y + .25, z + Math.sin(a) * .3, Math.cos(a) * v, up * (.4 + Dust.R.nextDouble()), Math.sin(a) * v, size + Dust.R.nextDouble() * more, pick(i, colours) & 0xFFFFFF, 0, 1.4);
+        }
+    }
+
+    private static void ended(Shot s, String what, String kind, double x, double y, double z, double vx, double vy, double vz) {
+        double l = Math.max(.1, Math.sqrt(vx * vx + vy * vy + vz * vz));
+        if (kind.endsWith("arrow")) {
+            if (!what.equals("land") || s == null) return;
+            Stuck k = new Stuck();
+            k.actor = s.actor;
+            // Half its head in.
+            aim(k.actor.at(x - vx / l * .45, y - vy / l * .45, z - vz / l * .45, 0), vx, vy, vz);
+            STUCK.add(k);
+            if (STUCK.size() > 24) STUCK.remove(0);
+            Noises.at("arrow.hit", x, y, z, .7f, 1);
+            burst(x - vx / l * .2, y - vy / l * .2 - .2, z - vz / l * .2, 5, 1.4, 1.6, .04, .03, Dust.ground(x, y, z));
+        } else if (kind.equals("firepot") || kind.equals("slag")) {
+            Noises.at("pot.break", x, y, z, 1.4f, 1);
+            burst(x, y, z, 10, 4, 4, .06, .05, 0x944C2A, 0xA85A34);
+            for (int i = 0; i < 30; i++) {
+                double a = Dust.R.nextDouble() * 6.28, v = 1 + Dust.R.nextDouble() * 5;
+                Dust.mote("flame", x + Dust.off(.3), y + .2, z + Dust.off(.3), Math.cos(a) * v, 1 + Dust.R.nextDouble() * 3.5, Math.sin(a) * v, .7, -.6, i % 3 == 0 ? 0xFFD070 : 0xFF7A24, 1, 1.8, 1, .85, .6);
+                if (i % 4 == 0) Dust.mote("smoke", x + Dust.off(.8), y + .5, z + Dust.off(.8), Dust.off(.6), 1.2, Dust.off(.6), .7, 1, 0x3A302E, .5, 0, -.4, .4, 1.3);
+            }
+        } else if (kind.equals("boulder") || kind.equals("tree")) {
+            Noises.at("hit.stone.heavy", x, y, z, 1.6f, .8f);
+            Dust.stain("crack", x, y + .05, z, 3, 0x241A18, .8, 0, 6);
+            Dust.puff(x, y, z, 2.4, Dust.ground(x, y, z));
+            if (kind.equals("tree")) burst(x, y, z, 40, 5, 6, .08, .22, 0x5C4634, 0xC8662A, 0xB88A58, 0xD88838);
+            else burst(x, y, z, 36, 5, 6, .1, .22, 0x7E7876, 0x6E6866, 0xA29C98);
+        } else if (kind.equals("stone")) {
+            Noises.at("hit.stone", x, y, z, .5f, 1.2f);
+            burst(x, y, z, 7, 2, 2, .05, .05, 0x7E7876, 0xA29C98);
+        } else if (!what.equals("gone")) {
+            Noises.at(kind.equals("ice") ? "shatter" : "snuff", x, y, z, .6f, 1.3f);
+            burst(x, y - .2, z, 12, 2.4, 2.4, .05, .04, kind.equals("ice") ? 0xBFEFFF : 0xBFFFE0);
+        }
+    }
+
+    private static void spill(double x, double y, double z, int coins) {
+        // Few enough to draw, many enough to be a spray.
+        int n = Math.min(22, Math.max(3, coins));
+        for (int i = 0; i < n; i++) {
+            Coin c = new Coin();
+            c.worth = coins / n + (i < coins % n ? 1 : 0);
+            double a = Dust.R.nextDouble() * 6.28, v = 1.2 + Dust.R.nextDouble() * 2.6;
+            c.x = x;
+            c.y = y;
+            c.z = z;
+            c.vx = Math.cos(a) * v;
+            c.vy = 4 + Dust.R.nextDouble() * 3.6;
+            c.vz = Math.sin(a) * v;
+            c.wait = .75f + i * .035f + Dust.R.nextFloat() * .2f;
+            c.spin = 400 + Dust.R.nextInt(700);
+            c.turn = Dust.R.nextInt(360);
+            c.actor = actor("coin");
+            c.actor.scale = .85f;
+            COINS.add(c);
+        }
+        Noises.at("coin.spill", x, y, z, .7f, 1);
+    }
+
+    static void told(Told.News n) {
+        for (Shots.Seen a : n.shots) {
+            Shot s = SHOTS.get(a.id);
+            if (s == null) {
+                SHOTS.put(a.id, s = new Shot());
+                s.actor = actor(a.kind);
+                s.x = a.x - a.vx / 20;
+                s.y = a.y - a.vy / 20;
+                s.z = a.z - a.vz / 20;
+            }
+            s.now = a;
+            s.at = n.tick;
+        }
+    }
+
+    private static void aim(Stage.Actor a, double vx, double vy, double vz) {
+        a.yaw = (float) Math.toDegrees(Math.atan2(-vx, vz));
+        a.pitch = (float) -Math.toDegrees(Math.atan2(vy, Math.sqrt(vx * vx + vz * vz)));
+    }
+
+    // ---- every frame
+
+    static void set(Stage s, float dt, double clock) {
+        World w = Minecraft.getMinecraft().theWorld;
+        for (Iterator<Shot> i = SHOTS.values().iterator(); i.hasNext(); ) if (!fly(s, i.next(), dt, clock)) i.remove();
+        for (Iterator<Stuck> i = STUCK.iterator(); i.hasNext(); ) {
+            Stuck k = i.next();
+            k.left -= dt;
+            if (k.left < -.8f) {
+                i.remove();
+                continue;
+            }
+            k.actor.gone = k.left > 0 ? 0 : Math.min(1, -k.left / .8f);
+            s.actors.add(k.actor);
+        }
+        for (Iterator<Ring> i = RINGS.iterator(); i.hasNext(); ) if (!spread(w, i.next(), dt)) i.remove();
+        for (Iterator<Fire> i = FIRES.iterator(); i.hasNext(); ) if (!burn(s, w, i.next(), dt)) i.remove();
+        coins(s, w, dt);
+    }
+
+    private static boolean spread(World w, Ring r, float dt) {
+        double was = r.at;
+        // Catching up with where the server has it, so that it is under our feet when it is under our feet.
+        r.at += Shots.RING_SPEED * dt * (r.at < 2 ? 1.6 : 1);
+        int n = (int) Math.min(60, r.at * 130 * dt);
+        for (int j = 0; j < n; j++) {
+            double a = Dust.R.nextDouble() * 6.283, d = was + Dust.R.nextDouble() * (r.at - was), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, y = Ways.floor(w, x, r.y + .5, z, 3);
+            if (Math.abs(y - r.y) > 2.2) continue;
+            int c = Dust.ground(x, y, z);
+            if (j % 3 == 0) Dust.chip(x, y + .05, z, Math.cos(a) * 2, 3 + Dust.R.nextDouble() * 2.6, Math.sin(a) * 2, .08 + Dust.R.nextDouble() * .1, c, 0, .7);
+            else Dust.mote("smoke", x, y + .15, z, Math.cos(a) * 3, 1 + Dust.R.nextDouble(), Math.sin(a) * 3, .4, .9, c, .55, 0, 0, .9, .45);
+        }
+        return r.at < r.far;
+    }
+
+    private static boolean burn(Stage s, World w, Fire f, float dt) {
+        f.left -= dt;
+        f.age += dt;
+        if (f.left <= 0) return false;
+        float much = Math.min(1, f.left) * Math.min(1, f.age * 3);
+        for (float n = dt * 34 * (float) f.wide * much; n > Dust.R.nextFloat(); n--) {
+            double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * f.wide, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
+            Dust.mote("flame", x, Ways.floor(w, x, f.y + .5, z, 2) + .12, z, Dust.off(.15), .7 + Dust.R.nextDouble(), Dust.off(.15), .45, -.5, Dust.R.nextInt(3) == 0 ? 0xFFD070 : 0xFF7E28, .95, 1.5, -.8, .2, .55);
+        }
+        float k = much * (.85f + .15f * (float) Math.sin(f.age * 17));
+        s.lamps.add(new Stage.Lamp(f.x, f.y + .6, f.z, 1.6f * k, .75f * k, .22f * k, 7));
+        return true;
+    }
+
+    private static boolean fly(Stage s, Shot o, float dt, double clock) {
+        o.age += dt;
+        // Told nothing of it for a while: whatever ended it went by unheard.
+        if (clock - o.at > 12) return false;
+        Shots.Seen b = o.now;
+        // A little ahead of everybody else, because it is where it is when it hits.
+        double k = (clock + 1.7 - o.at) / 20, e = Math.min(1, dt * 30);
+        o.x += b.vx * dt;
+        o.y += b.vy * dt;
+        o.z += b.vz * dt;
+        o.x += (b.x + b.vx * k - o.x) * e;
+        o.y += (b.y + b.vy * k - o.y) * e;
+        o.z += (b.z + b.vz * k - o.z) * e;
+        o.actor.at(o.x, o.y, o.z, o.actor.yaw);
+        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice");
+        aim(o.actor, b.vx, b.vy, b.vz);
+        if (!dart) o.actor.pitch = o.age * 420;
+        if (!b.kind.equals("candle")) s.actors.add(o.actor);
+        System.arraycopy(o.tail, 0, o.tail, 3, 7 * 3);
+        o.tail[0] = o.x;
+        o.tail[1] = o.y;
+        o.tail[2] = o.z;
+        o.tails = Math.min(8, o.tails + 1);
+        if (dart && o.tails > 2) {
+            double[] at = new double[o.tails * 3];
+            float[] wide = new float[o.tails], much = new float[o.tails];
+            for (int i = 0; i < o.tails; i++) {
+                int j = o.tails - 1 - i;
+                System.arraycopy(o.tail, i * 3, at, j * 3, 3);
+                wide[j] = .07f * (1 - i / 8f);
+                much[j] = .5f * (1 - i / (float) o.tails);
+            }
+            boolean gold = b.kind.startsWith("gold"), ice = b.kind.equals("ice");
+            s.ribbons.add(new Stage.Ribbon(at, wide, much, gold ? 1 : ice ? .7f : .95f, gold ? .8f : .92f, gold ? .35f : ice ? 1 : .85f, gold || ice ? 1.2f : .5f));
+            if (gold) s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, .9f, .65f, .2f, 4));
+        }
+        if (b.kind.equals("firepot") || b.kind.equals("slag")) {
+            Dust.mote("flame", o.x, o.y + .2, o.z, Dust.off(.4), .4, Dust.off(.4), .3, -.4, 0xFF9A3C, .9, 1.6, -.5, .3, .4);
+            s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 1.2f, .6f, .2f, 5));
+        } else if (b.kind.equals("candle")) {
+            float f = .9f + .15f * (float) Math.sin(o.age * 21);
+            s.motes.add(new Stage.Mote("glow", o.x, o.y, o.z, 1.3f * f, 0, .55f, 1, .8f, .6f, 1.3f));
+            s.motes.add(new Stage.Mote("flame", o.x, o.y + .1, o.z, .75f * f, 0, .8f, 1, .9f, 1, 2));
+            s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, .4f, 1, .75f, 6));
+            if (Dust.R.nextFloat() < dt * 40) Dust.mote("flame", o.x, o.y, o.z, Dust.off(.3), .3, Dust.off(.3), .4, -.5, 0x9CFFD8, .8, 1.4, -.3, .2, .6);
+        }
+        return true;
+    }
+
+    private static void coins(Stage s, World w, float dt) {
+        chainWait -= dt;
+        if (chainWait <= 0) chain = 0;
+        for (int i = COINS.size() - 1; i >= 0; i--) {
+            Coin c = COINS.get(i);
+            c.age += dt;
+            c.turn += c.spin * dt;
+            if (c.age > c.wait) {
+                // To the belt, faster and faster.
+                double dx = s.x - c.x, dy = s.y - .75 - c.y, dz = s.z - c.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz), v = 4 + (c.age - c.wait) * 34, e = Math.min(1, dt * 9);
+                if (l < .55 || l < v * dt || c.age > c.wait + 4) {
+                    purse += c.worth;
+                    chain++;
+                    chainWait = .5f;
+                    Noises.near("ui.coin", .35f, Math.min(1.7f, .95f + chain * .035f));
+                    COINS.remove(i);
+                    continue;
+                }
+                c.vx += (dx / l * v - c.vx) * e;
+                c.vy += (dy / l * v - c.vy) * e;
+                c.vz += (dz / l * v - c.vz) * e;
+                c.x += c.vx * dt;
+                c.y += c.vy * dt;
+                c.z += c.vz * dt;
+            } else {
+                c.vy -= 19 * dt;
+                c.x += c.vx * dt;
+                c.z += c.vz * dt;
+                double y = c.y + c.vy * dt;
+                if (Ways.solid(w, c.x, y - .08, c.z)) {
+                    c.vy = c.vy < -1.2 ? -c.vy * .5 : 0;
+                    c.vx *= .6;
+                    c.vz *= .6;
+                    c.spin *= .7f;
+                } else c.y = y;
+            }
+            c.actor.at(c.x, c.y, c.z, c.turn);
+            c.actor.pitch = c.vy == 0 ? 90 : c.turn * .4f;
+            s.actors.add(c.actor);
+            if (Dust.R.nextFloat() < dt * 1.6) s.motes.add(new Stage.Mote("star", c.x, c.y, c.z, .3f, 20, 1, .9f, .5f, 1, 1.6f));
+        }
+        purseWait -= dt;
+        if (purse > 0 && purseWait <= 0) {
+            NBTTagCompound t = new NBTTagCompound();
+            t.setInteger("coins", purse);
+            Wire.toServer("coins", t);
+            purse = 0;
+            purseWait = .12f;
+        }
+    }
+}

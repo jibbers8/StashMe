@@ -43,7 +43,7 @@ def _(r, i):
 def erupt(r, i):
     """The primed one goes up: a lit cellar full of spirits. Hard front, a fat ball of low fire, a hail of sparks."""
     e = env((0, 1), (.2, .7), (1.3, 0)) ** 1.6
-    return hall(mix((knock(r, 3, 1800), 7), (knock(r, 1.5, 4200), 3, .009), (thump(260, 34, .75, .045, 3.2), 9, .002), (whoosh(r, 1.0, np.linspace(1300, 110, n(1.)), decay(1., .8, .003), 1., .8), 7), (flame(r, 1.3, 2.4, 11, 130) * e, 5, .02)), -11, sec=1.9, bright=3400, dark=200, seed=21)
+    return hall(mix((knock(r, 3, 1800), 12), (knock(r, 1.5, 4200), 9, .009), (thump(260, 34, .75, .045, 3.2), 5, .002), (whoosh(r, 1.0, np.linspace(1300, 110, n(1.)), decay(1., .8, .003), 1., .8), 7), (flame(r, 1.3, 2.4, 11, 130) * e, 8, .02)), -11, sec=1.9, bright=3400, dark=200, seed=21)
 
 
 # frost
@@ -116,8 +116,8 @@ def arc(r, i):
     """Struck while charged: it leaps to everybody near. Three cracks, each quicker after the last."""
     y = []
     for k, at in enumerate((0, .07 + r.uniform(-.01, .02), .125 + r.uniform(-.01, .02))):
-        y += [(knock(r, 1.3, 5500), 6 - 2 * k, at), (spark(r, .1, lambda u: 800 * (1 - u) + 40, 1300), 4 - 2 * k, at), (buzz(r, .14, 100 + 40 * k) * decay(.14, .12), -3 - 2 * k, at)]
-    return hall(mix(*y, (thump(260, 44, .34, .025, 3.), 6), (low(tilt(r, .9, -5), 380) * decay(.9, .8, .02) * wander(r, .9, 12, .3, 1), 3, .02)), -11, sec=1.9, bright=5000, dark=220, seed=12)
+        y += [(knock(r, 1.3, 5500), 12 - 2 * k, at), (spark(r, .1, lambda u: 800 * (1 - u) + 40, 1300), 11 - 2 * k, at), (buzz(r, .14, 100 + 40 * k) * decay(.14, .12), 5 - 2 * k, at)]
+    return hall(mix(*y, (thump(260, 44, .34, .025, 3.), 1), (low(tilt(r, .9, -4), 700) * decay(.9, .8, .02) * wander(r, .9, 12, .3, 1), -1, .02)), -11, sec=1.9, bright=5000, dark=220, seed=12)
 
 
 # rock
@@ -127,8 +127,8 @@ def upthrust(r, i):
     s = .55
     g = grind(r, s, .9, 200)
     e = env((0, .3), (.05, 1), (.35, .8), (s, 0))
-    return hall(mix((thump(120, 30, .6, .05, 3.), 8), (knock(r, 3, 900), 4), (g / np.abs(g).max() * e, 5, .015), (knock(r, 2.5, 1400), 3, .3), (thump(150, 48, .25, .02, 2.4), 3, .3),
-                    (grains(r, .9, lambda u: 100 * (1 - u) ** 1.3 + 4, lambda: ring(.03, np.array([1, 1.7, 2.6]) * r.uniform(600, 2600), [.018, .012, .007], [1, .7, .4], r, .0002) * r.uniform(.05, 1) ** 1.6), 0, .28)), -13, **OUT)
+    return hall(mix((thump(120, 30, .6, .05, 3.), 3), (knock(r, 3, 1100), 11), (g / np.abs(g).max() * e, 8, .015), (knock(r, 2.5, 1600), 9, .3), (thump(150, 48, .25, .02, 2.4), 0, .3),
+                    (grains(r, .9, lambda u: 100 * (1 - u) ** 1.3 + 4, lambda: ring(.03, np.array([1, 1.7, 2.6]) * r.uniform(600, 2600), [.018, .012, .007], [1, .7, .4], r, .0002) * r.uniform(.05, 1) ** 1.6), 7, .28)), -13, **OUT)
 
 
 # chain
@@ -203,7 +203,7 @@ def _(r, i):
     s = .2
     u = np.linspace(0, 1, n(s))
     w = np.sin(2 * np.pi * np.cumsum(3000 - 1900 * u ** 1.4) / SR) * u ** 2
-    return hall(mix((w, -8), (knock(r, 3, 2000), 8, s), (knock(r, 1.6, 4600), 3, s + .008), (thump(280, 31, .9, .045, 3.2), 10, s), (whoosh(r, .8, np.linspace(1700, 120, n(.8)), decay(.8, .6, .003), 1., .7), 6, s), (ring(1.2, [587.3, 880, 1174.7, 1760], [1., .9, .7, .5], [1, .8, .6, .4], r, .0004, .001), -8, s),
+    return hall(mix((w, -8), (knock(r, 3, 2000), 13, s), (knock(r, 1.6, 4600), 9, s + .008), (thump(280, 31, .9, .045, 3.2), 5, s), (whoosh(r, .8, np.linspace(1700, 120, n(.8)), decay(.8, .6, .003), 1., .7), 6, s), (ring(1.2, [587.3, 880, 1174.7, 1760], [1., .9, .7, .5], [1, .8, .6, .4], r, .0004, .001), -8, s),
                     (grains(r, .8, lambda v: 120 * (1 - v) ** 2, lambda: ring(.03, np.array([1, 1.7]) * r.uniform(700, 3500), [.018, .01], [1, .6], r, .0002) * r.uniform(.05, 1)), 0, s + .06)), -10, sec=2.2, bright=3800, dark=190, seed=21)
 
 
@@ -220,7 +220,7 @@ def double(r, i):
 @spell('spell.double.hit', 2, -12, 'world')
 def _(r, i):
     """He pops. He was mostly air and feathers."""
-    return hall(mix((knock(r, 2, 1900), 5), (thump(300, 85, .16, .015, 2.4), 5), (ring(.1, [520, 1150], [.05, .03], [1, .5], r, .001), 1), (band(white(r, .6), 1200, 7000, 1) * decay(.6, .5, .01) * wander(r, .6, 30), -13, .02)), -14, **OUT)
+    return hall(mix((knock(r, 2, 1900), 10), (thump(300, 85, .16, .015, 2.4), 1), (ring(.1, [520, 1150], [.05, .03], [1, .5], r, .001), 1), (band(white(r, .6), 1200, 7000, 1) * decay(.6, .5, .01) * wander(r, .6, 30), -13, .02)), -14, **OUT)
 
 
 # the staff
@@ -238,4 +238,4 @@ def bolt(r, i):
 def _(r, i):
     """The thread snaps."""
     f = [587.3, 659.3, 698.5, 880][i]
-    return hall(mix((knock(r, 1.1, 3800), 2), (ring(.35, np.array([1, 2.01, 3.4]) * f, [.25, .15, .08], [1, .5, .3], r, .0003, .002), -2), (thump(210, 75, .12, .015, 2.2), 4), (spark(r, .12, lambda u: 200 * (1 - u), 2500), -5)), -14, **OUT)
+    return hall(mix((knock(r, 1.1, 3800), 8), (ring(.35, np.array([1, 2.01, 3.4]) * f, [.25, .15, .08], [1, .5, .3], r, .0003, .002), 1), (thump(210, 75, .12, .015, 2.2), 0), (spark(r, .12, lambda u: 200 * (1 - u), 2500), -5)), -14, **OUT)

@@ -14,6 +14,16 @@ final class Limb {
     /** How far the long part of the foot leans back from straight up, in degrees. */
     final float lean;
 
+    /** The wrist of a wing that is walked on: only where it goes. The {@link Wing} finds its own way there. */
+    Limb(float homeX, float homeZ, float a, float b) {
+        upper = lower = foot = toes = from = null;
+        this.a = a;
+        this.b = b;
+        c = bends = out = lean = 0;
+        this.homeX = homeX;
+        this.homeZ = homeZ;
+    }
+
     Limb(Model.Bone upper, Model.Bone lower, Model.Bone foot, Model.Bone toes, float homeX, float homeZ, float bends, float out, float lean) {
         this.upper = upper;
         this.lower = lower;

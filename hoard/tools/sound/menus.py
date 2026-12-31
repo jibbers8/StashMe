@@ -41,7 +41,7 @@ def open_(r, i):
 @ui('close', 2, -26)
 def close(r, i):
     """The cover shut again: softer paper, a firmer thud."""
-    return hall(pan(mix((paper(r, .11), -6), (thump(150, 68, .13, .015), 3, .08), (knock(r, 1.8, 900), -3, .08)), 0), -18, sec=.5, seed=4)
+    return hall(pan(mix((paper(r, .11), -6), (thump(150, 68, .13, .015), -4, .08), (knock(r, 1.8, 1100), 5, .08)), 0), -18, sec=.5, seed=4)
 
 
 def coin(r, f, sec=.5):
