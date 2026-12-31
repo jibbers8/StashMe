@@ -301,7 +301,10 @@ public final class Dirge extends Beast {
         jaw.box(-.5, -11, -22, 1, 9, 14, tatters(WEED, 70)).box(-3, -9, -14, 1, 7, 8, tatters(WEED, 71)).box(2, -9, -16, 1, 7, 9, tatters(WEED, 72));
         head.bone("mouth", 0, -3, -28);
         // Candles, their wax run down over his brow and one side of his nose.
-        candles = head.bone("candles", 0, 6, -5);
+        candles(candles = head.bone("candles", 0, 6, -5), flames);
+    }
+
+    private static void candles(Model.Bone candles, Model.Bone[] flames) {
         Paint run = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? of(WAX, 2 + (pick(x, z, 4) & 1)) : v >= h - pick(along(f, x, z), 2, 5) % (h + 1) ? 0 : of(WAX, v == 0 ? 3 : 1 + (wrap(along(f, x, z), 2)));
         candles.box(-5.2, -4, -6.2, 10, 5, 11, run).box(-4.2, -4, -13, 6, 3, 8, run).box(-1.5, -4.2, -19, 3, 3, 7, run);
         double[][] at = {{-3, -3, 8, 2}, {1, 1, 11, 2}, {3.4, -4, 6, 2}, {-.6, -7, 5, 2}, {-4, 2, 5, 2}, {-2.6, -11, 4, 2}, {.4, -16, 3, 1}};
@@ -343,8 +346,27 @@ public final class Dirge extends Beast {
         legs[i] = new Limb(s * 21, -16, 25, 32);
     }
 
+    /** The candles come off all in one, on the wax they stand in, and still alight. */
+    private static Model crown() {
+        Model m = new Model("dirge_candles", 8);
+        candles(m.root("candles", 0, 4, 6), new Model.Bone[7]);
+        return m.done();
+    }
+
+    /** The end of a wing: the long bones with a rag between them. */
+    private static Model tip(int s) {
+        Model m = new Model(s < 0 ? "dirge_wingtipL" : "dirge_wingtipR", 8);
+        Model.Bone b = m.root("tip", 0, 1, 0);
+        for (int f = 0; f < 3; f++) {
+            int l = 40 - f * 7;
+            b.box(s < 0 ? -l : 0, 0, -.5, l, 1, 1, 0, s * f * 16, 0, BONE).box(s < 0 ? -2 : -1, -.5, -1 + f, 3, 3, 3, BONE);
+        }
+        b.box(s < 0 ? -30 : 2, .4, 0, 28, 1, 14, 0, s * 12, 0, tatters(HIDE, 80));
+        return m.done();
+    }
+
     private static final Part[] PARTS = {
-            new Part("candles", "candles", -6, -5, -20, 6, 16, 6, 1.5, .10, null), new Part("wingtipL", "tip1L", -42, -3, -3, 0, 3, 10, 1, .08, null), new Part("wingtipR", "tip1R", 0, -3, -3, 42, 3, 10, 1, .08, null),
+            new Part("candles", "candles", -6, -5, -20, 6, 16, 6, 1.5, .10, crown()), new Part("wingtipL", "tip1L", -42, -3, -3, 0, 3, 10, 1, .08, tip(-1)), new Part("wingtipR", "tip1R", 0, -3, -3, 42, 3, 10, 1, .08, tip(1)),
             new Part("head", "head", -7, -7, -29, 7, 7, 2, 1.4, 0, null), new Part("light", "core", -8, -9, -11, 8, 8, 11, 2, 0, null),
             new Part("body", "body", -11, -20, -27, 11, 9, 3, 1, 0, null), new Part("waist", "waist", -5, -6, -15, 5, 6, 2, 1, 0, null), new Part("hips", "hips", -8, -8, -7, 8, 7, 9, 1, 0, null),
             new Part("neck", "neck2", -4, -4, -12, 4, 5, 6, 1, 0, null), new Part("neck", "neck5", -4, -4, -12, 4, 5, 6, 1, 0, null), new Part("neck", "neck8", -4, -4, -12, 4, 5, 6, 1, 0, null),

@@ -408,7 +408,7 @@ public final class Vesper extends Beast {
             model.sheet(LONG, tall, fin(81 + i), a, 0, ha + p, 4, b, 0, hb + q, z + 4, b, 0, hb, z, a, 0, ha, 0);
             if (i > 15) model.sheet(LONG, Math.max(3, tall * 3 / 4), fin(91 + i), a, 0, -ha - p * .75, 4, b, 0, -hb - q * .75, z + 4, b, 0, -hb, z, a, 0, -ha, 0);
         }
-        for (int i = 0; i < 4; i++) crest(i);
+        for (int i = 0; i < 4; i++) crest(crests[i] = tail[CRESTS[i]].bone("crest" + (i + 1), 0, WIDE[CRESTS[i]] / 2.0 + 1, 10), i);
         double[] open = {8, -8, -18, -36, -58}, shut = {-62, 118, -78, -87, -96}, open2 = {8, -8, -20, -52}, shut2 = {-62, 118, -80, -94};
         for (int s = 0; s < 2; s++) {
             wings[s] = wing("", s, chest, tail[0], 12, 34, 44, new double[]{58, 50, 40}, new double[]{84, 60, 34}, open, shut, 3);
@@ -432,8 +432,14 @@ public final class Vesper extends Beast {
     }
 
     /** A gate of rays across her back, that somebody can stand behind. */
-    private void crest(int i) {
-        Model.Bone b = crests[i] = tail[CRESTS[i]].bone("crest" + (i + 1), 0, WIDE[CRESTS[i]] / 2.0 + 1, 10);
+    /** One by itself, as it falls. */
+    private static Model shed(int i) {
+        Model m = new Model("vesper_crest" + (i + 1), 8);
+        crest(m.root("crest", 0, 2, 0), i);
+        return m.done();
+    }
+
+    private static void crest(Model.Bone b, int i) {
         int big = 30 - i * 3;
         b.box(-6, -2, -4, 12, 7, 8, GILT).box(-3, 4, -3, 6, 6, 6, plain(glow(SUN, 210))).box(-2, 5, -3.5, 4, 4, 7, plain(glow(NOON, 250)));
         for (int r = -3; r <= 3; r++) {
@@ -518,7 +524,7 @@ public final class Vesper extends Beast {
 
     private static Part[] parts0() {
         java.util.List<Part> l = new java.util.ArrayList<Part>();
-        for (int i = 0; i < 4; i++) l.add(new Part("crest" + (i + 1), "crest" + (i + 1), -16, -2, -4, 16, 30 - i * 3, 9, 1.6, .10, null));
+        for (int i = 0; i < 4; i++) l.add(new Part("crest" + (i + 1), "crest" + (i + 1), -16, -2, -4, 16, 30 - i * 3, 9, 1.6, .10, shed(i)));
         l.add(new Part("mouth", "gorge", -5, -4, -30, 5, 4, 5, 2, 0, null));
         l.add(new Part("head", "head", -9, -7, -52, 9, 9, 3, 1.3, 0, null));
         l.add(new Part("jaw", "jaw", -7, -7, -47, 7, 1, 2, 1.1, 0, null));

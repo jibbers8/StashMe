@@ -396,13 +396,11 @@ public final class Hawthorn extends Beast {
         jaw.box(-3, -12, -22, 1, 9, 7, beard).box(2, -11, -21, 1, 8, 7, beard).box(-3, -13, -22, 6, 10, 1, beard);
         jaw.bone("tongue", 0, 0, -4).box(-2, 0, -13, 4, 1, 13, plain(0xFFA84452));
         head.bone("mouth", 0, -3, -27);
-        for (int i = 0; i < 2; i++) antler(i);
+        for (int i = 0; i < 2; i++) antler(antlers[i] = head.bone(i == 0 ? "antlerL" : "antlerR", i == 0 ? -4 : 4, 5, -3), i == 0 ? -1 : 1);
     }
 
     /** A winter tree in miniature: a beam that sweeps out, back and up, and boughs that fork twice. */
-    private void antler(int i) {
-        double s = i == 0 ? -1 : 1;
-        Model.Bone b = antlers[i] = head.bone(i == 0 ? "antlerL" : "antlerR", s * 4, 5, -3);
+    private static void antler(Model.Bone b, double s) {
         Paint bough = wood(WOOD);
         b.box(-3, -1, -3, 6, 3, 6, wood(BARK));
         double[] a = stick(b, v(0, 0, 0), v(s * .75, 1, .5), 10, 4, bough), c = stick(b, a, v(s * .9, 1, .15), 10, 3, bough), d = stick(b, c, v(s * .35, 1, -.15), 10, 3, bough), e = stick(b, d, v(s * -.1, 1, -.35), 8, 2, bough);
@@ -426,6 +424,41 @@ public final class Hawthorn extends Beast {
         b.box(g[0] - 1.5, g[1] - 4, g[2] - .5, 3, 4, 1, (q, x, y, z, u, v, w, hh) -> v == 3 && u != 1 ? 0 : of(MOSS, 4 - v));
         b.box(j[0] - 1, j[1] - 3, j[2] - .5, 2, 3, 1, (q, x, y, z, u, v, w, hh) -> v == 2 && u == 0 ? 0 : of(MOSS, 4 - v));
         b.box(f[0] - .5, f[1] - 2, f[2] - .5, 1, 2, 1, plain(HAW)).box(h[0] - .5, h[1] - 2, h[2] - .5, 1, 2, 1, plain(HAW));
+    }
+
+    /** An antler by itself, as it lies when it has come off. */
+    private static Model fallen(int s) {
+        Model m = new Model(s < 0 ? "hawthorn_antlerL" : "hawthorn_antlerR", 8);
+        antler(m.root("antler", 0, 0, 0), s);
+        return m.done();
+    }
+
+    /**
+     * The tree she pulls up and throws: nine blocks of it, lying across, its roots to her left and still holding their earth. It is gripped at its
+     * origin, so it goes at her bone "mouth" from the crunch until the throw.
+     */
+    public static Model uprooted() {
+        Model m = new Model("hawthorn_tree", 8);
+        Model.Bone b = m.root("tree", 0, 0, 0);
+        Paint trunk = wood(BARK), leaves = (f, x, y, z, u, v, w, h) -> {
+            int k = pick(x / 2, y / 2, z / 2 + 3) % 7;
+            return k == 0 && (u == 0 || v == 0 || u == w - 1 || v == h - 1) ? 0 : of(MOSS, 1 + k % 4);
+        }, earth = (f, x, y, z, u, v, w, h) -> of(BARK, 1 + (pick(x / 2, y / 2, z / 2) % 5 == 0 ? 1 : 0) - (f == Paint.DOWN ? 1 : 0));
+        b.box(-24, -4, -4, 26, 8, 8, trunk).box(0, -3, -3, 22, 6, 6, trunk);
+        b.box(-32, -7, -7, 9, 14, 14, earth).box(-29, -9, -4, 5, 18, 8, earth).box(-30, -4, -9, 5, 8, 18, earth);
+        double[][] root = {{-1, .5, .3}, {-1, -.4, .7}, {-.8, -.9, -.2}, {-.9, .3, -.9}, {-.6, 1, -.4}, {-.7, -.2, 1}};
+        for (int i = 0; i < root.length; i++) {
+            double[] e = stick(b, v(-29, root[i][1] * 5, root[i][2] * 5), v(root[i][0], root[i][1], root[i][2]), 9, 3, trunk);
+            stick(b, e, v(root[i][0] * .4, root[i][1] - .5, root[i][2]), 6, 1, trunk);
+        }
+        double[][] arm = {{.7, 1, .2}, {.9, -.8, .5}, {.8, .1, -1}, {1, .3, .8}, {1, -.3, -.5}, {1, .9, -.6}};
+        for (int i = 0; i < arm.length; i++) {
+            double[] e = stick(b, v(6 + i * 3, 0, 0), v(arm[i][0], arm[i][1], arm[i][2]), 15, 3, trunk);
+            int q = 13 - i % 3 * 2;
+            b.box(e[0] - q / 2.0, e[1] - q / 2.0, e[2] - q / 2.0, q, q - 2, q, i % 3 == 1 ? BLOSSOM : leaves).box(e[0] - q / 2.0 + 4, e[1] - q / 2.0 - 3, e[2] - q / 2.0 + 2, q - 3, q, q - 4, leaves);
+        }
+        b.box(20, -7, -7, 15, 14, 14, leaves);
+        return m.done();
     }
 
     private void wing(int i) {
@@ -463,7 +496,7 @@ public final class Hawthorn extends Beast {
     }
 
     private static final Part[] PARTS = {
-            new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, null), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, null),
+            new Part("antlerL", "antlerL", -26, 0, -12, 4, 40, 18, 1.4, .12, fallen(-1)), new Part("antlerR", "antlerR", -4, 0, -12, 26, 40, 18, 1.4, .12, fallen(1)),
             new Part("head", "head", -8, -7, -28, 8, 7, 2, 1.5, 0, null), new Part("neck", "neck3", -7, -8, -12, 7, 8, 6, 1.1, 0, null), new Part("neck", "neck6", -6, -7, -12, 6, 7, 6, 1.1, 0, null),
             new Part("body", "body", -13, -15, -21, 13, 14, 2, 1, 0, null), new Part("waist", "waist", -9, -9, -13, 9, 10, 2, 1, 0, null), new Part("hips", "hips", -11, -9, -9, 11, 12, 10, 1, 0, null),
             new Part("leg", "thighFL", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "thighFR", -5, -16, -6, 5, 5, 6, .8, 0, null), new Part("leg", "shinFL", -4, -20, -4, 4, 3, 5, .8, 0, null), new Part("leg", "shinFR", -4, -20, -4, 4, 3, 5, .8, 0, null),
