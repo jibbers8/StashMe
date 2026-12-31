@@ -44,6 +44,7 @@ final class Tells implements Glass.Teller {
         if (n.dying != dead) Music.only((dead = n.dying) ? "dead" : null);
         foes(n, p);
         quest(n, p);
+        Mutter.tell(n, partial);
         // Whoever has something to say has a light over their head.
         for (Folk.One o : Folk.here()) {
             double far = p.getDistance(o.x, o.y, o.z);
@@ -55,11 +56,13 @@ final class Tells implements Glass.Teller {
     }
 
     private static void foes(Hud.Now n, EntityPlayerSP p) {
+        n.fight = false;
         for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
             if (e.isDead || e.health01() <= 0) continue;
             double far = p.getDistanceToEntity((Entity) e);
+            if (e.knowsUs() && far < 22) n.fight = true;
             boolean boss = e.boss();
             if (boss ? !e.knowsUs() || far > 120 : far > 34) continue;
             // Only of those we have to do with: hurt lately, being fought, or off balance.

@@ -17,6 +17,8 @@ public final class Target {
     }
 
     private static int way = -1;
+    /** How many times one of them has been drawn into, for counting. */
+    static int passes;
 
     /** 3 for GL 3.0's own calls, 2 for the ARB ones, 1 for the old EXT ones, 0 if this card cannot do it at all. */
     private static int way() {
@@ -128,6 +130,7 @@ public final class Target {
 
     /** Draws go into this from now on. */
     public Target into() {
+        passes++;
         bind(frame);
         GL11.glViewport(0, 0, width, height);
         return this;

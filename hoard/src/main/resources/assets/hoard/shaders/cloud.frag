@@ -14,7 +14,9 @@ void main() {
     // Shade the colour of the sky behind them, sun on the sides that face it, and a red light from under the edge of the world on their bellies.
     vec3 c = (uSkyColour * .75 + uGroundColour * .55) * vLight.y * (.8 + .25 * vFacing.y);
     c += uSunColour * vLight.x * (.05 + .42 * facing);
-    c += uSunColour * vec3(.4, .16, .14) * max(0.0, -vFacing.y) * (.35 + .8 * west);
+    // By a moon or a morning sun, which are not red, there is little of that.
+    float red = clamp((uSunColour.r / max(uSunColour.b, .001) - 1.0) * .6, 0.0, 1.0);
+    c += uSunColour * mix(vec3(.12, .13, .16), vec3(.4, .16, .14), red) * max(0.0, -vFacing.y) * (.35 + .8 * west);
     // Those between us and the sun are burning at the edges.
     c += uSunColour * vLight.x * .55 * pow(max(0.0, dot(dir, uSunSeen)), 10.0);
 #else

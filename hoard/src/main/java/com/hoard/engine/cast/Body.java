@@ -164,6 +164,8 @@ public abstract class Body implements Role {
         boolean fresh;
         /** Where in its steps it is, 0 to 1 and round again; blocks a second over the ground; how much of a walk and how much of a run that is. */
         protected float cycle, pace, going, running, ready;
+        /** Which way each elbow points: by itself, and with its hand put on something. */
+        final float[] elbows;
         final float[] aim, lift, dial = new float[12], springs, weight;
         final Limb.Room room = new Limb.Room();
         final float[] end = new float[16], turn = new float[16], point = new float[3];
@@ -173,6 +175,7 @@ public abstract class Body implements Role {
 
         State(Body b) {
             of = b;
+            elbows = new float[b.limbs.size() * 8];
             aim = new float[b.limbs.size() * 8];
             lift = new float[b.limbs.size()];
             weight = new float[b.limbs.size()];
@@ -196,7 +199,10 @@ public abstract class Body implements Role {
         if (s == null) m.own = s = new State(this);
         s.dt = m.time - s.time;
         s.fresh = !(s.dt >= 0 && s.dt < .3f);
-        if (s.fresh) s.dt = 0;
+        if (s.fresh) {
+            s.dt = 0;
+            java.util.Arrays.fill(s.elbows, 0);
+        }
         s.time = m.time;
         float wide = 0;
         for (Limb l : limbs) if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
@@ -221,7 +227,9 @@ public abstract class Body implements Role {
             if (!m.act.flies()) s.moved = m.act.moved(m.actTime);
         }
         if (before != null) {
-            hold = Math.max(hold, before.hold(m.wasTime) * m.wasLeft);
+            float still = before.hold(m.wasTime) * Ease.soft(m.wasLeft);
+            hold = Math.max(hold, still);
+            if (!before.walking) s.rooted = Math.max(s.rooted, still);
             if (!m.was.flies()) s.moved += m.was.moved(m.wasTime) * Ease.soft(m.wasLeft);
         }
         s.ready = Math.max(Math.max(m.alert, m.guard), Math.max(hold, m.aim)) * (1 - m.broken) * (1 - s.dead);
@@ -230,10 +238,12 @@ public abstract class Body implements Role {
         live(p, m, s);
         if (now != null) {
             now.add(s, p.set, m.actTime, 1);
-            p.set[hip * 9 + 4] += m.act.raised(m.actTime) * grain;
-            if (m.act.raised(m.actTime) > 0) for (int i = 0; i < limbs.size(); i++) if (limbs.get(i).foot) s.aim[i * 8 + 1] += m.act.raised(m.actTime) * grain;
+            raise(p, s, m.act.raised(m.actTime) * grain);
         }
-        if (before != null) before.add(s, p.set, m.wasTime, Ease.soft(m.wasLeft));
+        if (before != null) {
+            before.add(s, p.set, m.wasTime, Ease.soft(m.wasLeft));
+            raise(p, s, m.was.raised(m.wasTime) * grain * Ease.soft(m.wasLeft));
+        }
         react(p, m, s);
         step(p, m, s);
         p.settle();
@@ -256,6 +266,12 @@ public abstract class Body implements Role {
             for (int i = 0; i < dangles.size(); i++) dangles.get(i).swing(p, s.springs, i * 6, s.dt, s.fresh, -m.left * grain, m.up * grain, -ahead * grain, turning, s.room);
             p.settle();
         }
+    }
+
+    private void raise(Pose p, State s, float up) {
+        if (up == 0) return;
+        p.set[hip * 9 + 4] += up;
+        for (int i = 0; i < limbs.size(); i++) if (limbs.get(i).foot) s.aim[i * 8 + 1] += up;
     }
 
     /** Hands to where they hang, or are held ready, or go when running. */
@@ -350,7 +366,7 @@ public abstract class Body implements Role {
             M4.turn(s.turn, 1, s.aim[a + 3]);
             M4.turn(s.turn, 0, s.aim[a + 4]);
             if (s.aim[a + 5] != 0) M4.turn(s.turn, 2, s.aim[a + 5]);
-            l.reach(p, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.aim[a + 6], s.turn, s.room);
+            l.reach(p, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.aim[a + 6], s.turn, s.room, null, 0, 0);
             return;
         }
         float[] chest = p.at[l.above];
@@ -364,7 +380,7 @@ public abstract class Body implements Role {
         M4.turn(s.end, 1, s.aim[a + 3]);
         M4.turn(s.end, 0, s.aim[a + 4]);
         M4.turn(s.end, 2, s.aim[a + 5]);
-        l.reach(p, s.point[0], s.point[1], s.point[2], s.aim[a + 6], s.end, s.room);
+        l.reach(p, s.point[0], s.point[1], s.point[2], s.aim[a + 6], s.end, s.room, s.elbows, i * 8, s.dt * 26);
     }
 
     /** Puts a hand on a place on another bone: the far end of a shaft, the rim of a drum. much: 0 leaves the hand where it was. */
@@ -374,7 +390,7 @@ public abstract class Body implements Role {
         M4.point(p.at[bone], x, y, z, s.point);
         float[] was = p.at[l.c];
         Limb.turns(p.at[bone], s.end);
-        l.reach(p, Ease.mix(was[12], s.point[0], much), Ease.mix(was[13], s.point[1], much), Ease.mix(was[14], s.point[2], much), s.aim[limb * 8 + 6], much > .5f ? s.end : null, s.room);
+        l.reach(p, Ease.mix(was[12], s.point[0], much), Ease.mix(was[13], s.point[1], much), Ease.mix(was[14], s.point[2], much), s.aim[limb * 8 + 6], much > .5f ? s.end : null, s.room, s.elbows, limb * 8 + 4, s.dt * 26);
     }
 
     // ---- small things for whoever moves it

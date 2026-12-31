@@ -123,9 +123,11 @@ public final class Ways {
         return false;
     }
 
-    /** The ground under a place, no higher than a step above it, or this far below; else the place's own height. */
+    /** The ground under a place, no higher than a step above it, or this far below; if the place is inside the ground, the first room above it; else the place's own height. */
     public static double floor(World w, double x, double y, double z, int down) {
-        int s = stand(w, MathHelper.floor_double(x), MathHelper.floor_double(z), (int) Math.round(y * 8), 1, down, 0, 1);
+        int cx = MathHelper.floor_double(x), cz = MathHelper.floor_double(z), s = NO;
+        if (!solid(w, x, y + .5, z)) s = stand(w, cx, cz, (int) Math.round(y * 8), 1, down, 0, 1);
+        for (int up = 0; s == NO && up < 24 && solid(w, x, y + up + .5, z); up++) s = stand(w, cx, cz, (int) Math.round((y + up + 1) * 8), 1, 1, 0, 1);
         return s == NO ? y : s / 8.0;
     }
 

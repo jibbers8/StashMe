@@ -72,13 +72,19 @@ public final class Eyes extends EntityRenderer {
         long t = System.nanoTime();
         com.hoard.game.client.ui.Hold.look(stage, com.hoard.game.client.ui.Glass.steady(last == 0 ? 0 : (t - last) / 1e9f));
         last = t;
+        Renderer.capped = mc.gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive();
         look(stage);
+    }
+
+    /** Whether the country round us is built, so that a curtain may lift. After a jump it is not until some pictures have been drawn from the new place. */
+    public static boolean built() {
+        return renderer != null && renderer.built();
     }
 
     /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
     public static void look(Stage stage) {
         if (shut) return;
-        if (renderer == null) renderer = new Renderer(Hoard.land());
+        if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
         try {

@@ -30,8 +30,11 @@ vec3 wave(vec2 p, vec2 way, float long1, float high, float fast, float px) {
 vec3 ripples(vec2 p, float rough, float px) {
     // Big slow shapes push the small ones about, so that no two stretches are alike.
     vec2 q = p + 2.6 * vec2(value(p * .11 + uTime * .03), value(p * .11 + 40.0 - uTime * .025)) + 7.0 * vec2(value(p * .021), value(p * .021 + 9.0));
-    vec3 s = wave(q, vec2(.83, .56), 8.3, .035, .9, px) + wave(q, vec2(.43, -.9), 5.1, .022, .8, px) + wave(q, vec2(.98, -.2), 2.9, .013, .7, px)
-           + wave(q, vec2(-.25, .97), 1.9, .0085, .6, px) + wave(q, vec2(.7, .71), 1.13, .0052, .55, px) + wave(q, vec2(.88, -.47), .71, .003, .5, px);
+    // And crests are short: each rises and is gone again within a few lengths of itself, or together they would lie like a weave.
+    vec2 r = q + 1.5 * vec2(value(p * .31 - uTime * .06), value(p * .31 + 23.0 + uTime * .05));
+    float one = 1.7 * value(q * vec2(.07, .1) + uTime * .11), two = 1.7 * value(q * vec2(.13, .09) + 31.0 - uTime * .13), three = 1.7 * value(q * .24 + 57.0 + uTime * .17);
+    vec3 s = wave(q, vec2(.83, .56), 8.3, .035 * one, .9, px) + wave(q, vec2(.43, -.9), 5.1, .022 * two, .8, px) + wave(r, vec2(.98, -.2), 2.9, .013 * three, .7, px)
+           + wave(r, vec2(-.25, .97), 1.9, .0085 * one, .6, px) + wave(r, vec2(.7, .71), 1.13, .0052 * two, .55, px) + wave(r, vec2(.88, -.47), .71, .003 * three, .5, px);
     return vec3(s.xy * rough, s.z * rough * rough);
 }
 
@@ -65,7 +68,8 @@ void main() {
     }
 
     // The surface is made of the same pixels as the land, until they are too small to tell.
-    vec2 p = mix((floor(w.xz * 16.0 + .001) + .5) / 16.0, w.xz, smoothstep(.03, .08, px));
+    float blocky = 1.0 - smoothstep(.02, .06, px);
+    vec2 p = mix(w.xz, (floor(w.xz * 8.0 + .001) + .5) / 8.0, blocky);
     float speed = length(vFlow.xy), open = clamp(vFlow.w / 14.0, 0.0, 1.0);
     vec4 land = texture2D(uCountry, w.xz / 1024.0);
     float sea = step(uEye.y + vAt.y, 63.5) * max(smoothstep(330.0, 230.0, w.x), step(1040.0, w.z));
@@ -85,6 +89,8 @@ void main() {
         float l = length(d), r = l - uRings[i].z * 1.9;
         s.xy += d / max(l, .05) * sin(r * 9.0) * exp(-r * r * 5.0) * uRings[i].w * .35 / (1.0 + uRings[i].z * 1.5);
     }
+    // Near by each pixel leans one of a few ways, so that light moves over it in patches with edges and not as a smear.
+    s.xy = mix(s.xy, floor(s.xy / .03 + .5) * .03, blocky);
     vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
 
     // What is under it: bent a little, and lost in the dark the deeper it lies.

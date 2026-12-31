@@ -76,7 +76,7 @@ final class Ride {
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && p.posY - Ways.floor(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !Sunward.I.under(p, 7) && p.posY - Ways.floor(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
@@ -87,6 +87,32 @@ final class Ride {
         Fight.I.stands();
         Noises.near("land", .5f, 1);
     }
+
+    /** In the air already, and going like this. */
+    void flying(float to, double fast) {
+        yaw = wasYaw = to;
+        speed = fast;
+        air = true;
+        pitch = 0;
+        lift = 3;
+        double r = Math.toRadians(to);
+        vx = -Math.sin(r) * fast;
+        vz = Math.cos(r) * fast;
+        vy = 2;
+        beat();
+    }
+
+    /** Something has hit us harder than it could hold its line against. */
+    void shoved(double x, double z) {
+        vx += x * 5;
+        vz += z * 5;
+        kickX = x * 6;
+        kickZ = z * 6;
+    }
+
+    private double kickX, kickZ;
+    private float rolled = 9, side;
+    private boolean rollWas;
 
     // ---- twenty times a second, because that is how we are moved
 
@@ -115,6 +141,35 @@ final class Ride {
         if (!air) ground(p, go, pressed);
         else if (Pup.I.age > 3) flies(p, go, jump, pressed);
         else glides(p, jump, pressed);
+        rolled += .05f;
+        boolean roll = !held && Keys.down(Keys.DODGE);
+        if (roll && !rollWas && air && Pup.I.age > 3 && rolled > 1.1f) {
+            // Over, and out of the way of it.
+            rolled = 0;
+            side = Keys.down(mc.gameSettings.keyBindLeft) ? -1 : Keys.down(mc.gameSettings.keyBindRight) ? 1 : side == 0 ? 1 : -side;
+            com.hoard.game.net.Wire.toServer("dodge", null);
+            beat();
+            Noises.near("dodge", 1, .7f);
+        }
+        rollWas = roll;
+        double over = rolled < .45f ? Math.sin(rolled / .45 * Math.PI) * 24 * side : 0, a = Math.toRadians(yaw);
+        double wasVx = vx, wasVz = vz;
+        vx += -Math.cos(a) * over + kickX;
+        vz += -Math.sin(a) * over + kickZ;
+        kickX *= .8;
+        kickZ *= .8;
+        if (Sunward.there()) {
+            if (p.posY < 70) vy = Math.max(vy, (70 - p.posY) * 1.5);
+            // Not into the sun itself.
+            double sx = p.posX - com.hoard.game.foe.Vesper.X, sy = p.posY - com.hoard.game.foe.Vesper.Y, sz = p.posZ - com.hoard.game.foe.Vesper.Z, sl = Math.max(1, Math.sqrt(sx * sx + sy * sy + sz * sz)), in = com.hoard.game.foe.Vesper.SUN + 5 - sl;
+            if (in > 0) {
+                vx += sx / sl * in * 6;
+                vy += sy / sl * in * 6;
+                vz += sz / sl * in * 6;
+            }
+            go(p, wasVx, wasVz);
+            return;
+        }
         // The edge of the country, and the top of the sky, push back.
         double k = .5;
         if (p.posX < EDGE) vx += (EDGE - p.posX) * k;
@@ -122,9 +177,18 @@ final class Ride {
         if (p.posX > 1024 - EDGE) vx -= (p.posX - 1024 + EDGE) * k;
         if (p.posZ > 1024 - EDGE) vz -= (p.posZ - 1024 + EDGE) * k;
         if (p.posY > HIGHEST) vy -= (p.posY - HIGHEST) * .4;
+        go(p, wasVx, wasVz);
+    }
+
+    private void go(EntityPlayerSP p, double backX, double backZ) {
         p.motionX = vx / 20;
         p.motionY = vy / 20;
         p.motionZ = vz / 20;
+        // A roll does not change where we are going.
+        if (rolled < .5f) {
+            vx = backX;
+            vz = backZ;
+        }
     }
 
     private void turn(float want, double rate) {
@@ -290,6 +354,19 @@ final class Ride {
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
             double dx = e.posX - Pup.I.x, dz = e.posZ - Pup.I.z, l = Math.sqrt(dx * dx + dz * dz);
+            if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
+                // They are long, and it matters which bit of them.
+                double[] j = Pup.I.mouth();
+                net.minecraft.util.Vec3 v = mc.thePlayer.getLookVec();
+                EntityFoe.Touch q = ((EntityFoe) e).glimpse.touch(j[0] - v.xCoord * 4, j[1] - v.yCoord * 4, j[2] - v.zCoord * 4, j[0] + v.xCoord * 3.5, j[1] + v.yCoord * 3.5, j[2] + v.zCoord * 3.5, 1.9);
+                if (q == null || what.equals("trample")) continue;
+                Pup.tell(what, (EntityFoe) e, q.part);
+                for (int i = 0; i < 14; i++) Dust.mote("spark", q.x, q.y, q.z, Dust.off(7), Dust.off(7), Dust.off(7), .3, 0, 0xFFD36A, 1, 2.2, 6, .4, .6);
+                Feel.stop(.05f);
+                Feel.rattle(.3f);
+                any = true;
+                continue;
+            }
             if (l > reach + e.width / 2 || Math.abs(e.posY - Pup.I.y) > 3 || Math.abs(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - Pup.I.yaw)) > wide) continue;
             Pup.tell(what, (EntityFoe) e);
             any = true;
@@ -305,13 +382,7 @@ final class Ride {
             double k = 14 + Dust.R.nextDouble() * 10;
             Dust.mote("dot", s.x + vx / v * k + Dust.off(9), s.y + vy / v * k + Dust.off(6), s.z + vz / v * k + Dust.off(9), 0, 0, 0, .05, 0, 0xFFFFFF, .55, .3, 0, 0, 1);
         }
-        if ((windWait -= dt) < 0 && wind > .12f) {
-            windWait = .7f;
-            Noises.near("arrow.loose", Math.min(.5f, wind * .5f), .5f + wind * .3f);
-        }
     }
-
-    private float windWait;
 
     /** Our eyes, now that its body has been put where it is: over the saddle, with only some of the shaking. */
     void sit(Stage s, EntityPlayerSP p) {
@@ -338,6 +409,7 @@ final class Ride {
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .55f, -24, 24) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll;
+        if (rolled < .55f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);
         double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
         wide += ((float) MathHelper.clamp_double((v - 9) * .75, 0, 20) - wide) * (1 - (float) Math.exp(-dt * 3));
         s.fov += wide;

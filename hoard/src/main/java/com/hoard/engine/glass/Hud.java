@@ -46,12 +46,17 @@ public final class Hud {
         public int aim;
         public float draw;
         public boolean calm = true, shapes;
+        /** Somebody awake and near means us harm. */
+        public boolean fight;
         /** Going down, or down: then there is only the dark and a line of words. */
         public boolean dying;
         /** Health just lost that can still be won back, 0 to 1. */
         public float owed;
         /** Over whose heads there is a light, because they have something to say: x, y, how much of it. */
         public final List<float[]> tips = new ArrayList<float[]>();
+        /** What somebody is saying as we go by, over their head, and how much of it there is to see. */
+        public String heard;
+        public float heardX, heardY, heardSeen;
         /** How large the glass is, for whoever fills this in. */
         public int wide, high;
         public String hint, hintKey;
@@ -104,6 +109,14 @@ public final class Hud {
         for (float[] t : n.tips) {
             Pic f = Sheets.flame(time, (int) t[0] & 3);
             c.pic(f, t[0] - f.w / 2f, t[1] - f.h + (float) Math.sin(time * 2.2f) * 1.5f, Inks.alpha(-1, t[2]));
+        }
+        if (n.heard != null && n.heardSeen > .03f) {
+            List<String> l = Letters.PLAIN.wrap(n.heard, 150);
+            float y = n.heardY - l.size() * 11;
+            for (int i = 0; i < l.size(); i++, y += 11) {
+                float x = Math.round(Math.max(4, Math.min(w - 4 - Letters.PLAIN.width(l.get(i)), n.heardX - Letters.PLAIN.width(l.get(i)) / 2f)));
+                Letters.PLAIN.draw(c, l.get(i), x, Math.round(Math.max(4, y)), Inks.alpha(Inks.PALE, n.heardSeen), Inks.alpha(Inks.FLAME, n.heardSeen), Inks.alpha(0xFF120D16, n.heardSeen * .85f));
+            }
         }
         for (Word d : n.words) word(c, d);
         c.push(0, 0, n.seen);
@@ -401,7 +414,26 @@ public final class Hud {
         c.pop();
     }
 
+    private String small;
+    private float smallAge;
+
+    public void small(String words) {
+        small = words;
+        smallAge = 0;
+    }
+
     private void notes(Canvas c, int w, int h, float step) {
+        if (small != null) {
+            smallAge += step;
+            if (smallAge > 11) small = null;
+            else {
+                int line = 8;
+                for (String s : Letters.PLAIN.wrap(small, Math.min(190, w / 2 - 20))) {
+                    Letters.PLAIN.rimmed(c, s, w - 8 - Letters.PLAIN.width(s), line, Inks.alpha(Inks.DIM, Math.min(1, Math.min(smallAge * 2, 11 - smallAge))));
+                    line += 11;
+                }
+            }
+        }
         float y = h - 96;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
@@ -426,7 +458,7 @@ public final class Hud {
         if (now.hint != null) oldHint = now.hint;
         hintSeen += ((now.hint != null ? 1 : 0) - hintSeen) * Math.min(1, step * (now.hint != null ? 9 : 7));
         if (hintSeen < .02f || oldHint == null) return;
-        int len = Letters.PLAIN.width(oldHint), x = (w - len) / 2, y = h * 2 / 3 + 8;
+        int len = Letters.PLAIN.width(oldHint), x = (w - len) / 2, y = h - 56;
         c.push(0, 5 * (1 - hintSeen), hintSeen);
         for (int i = 0; i < 6; i++) {
             c.fill(x - 14 + i * 2, y - 5 + 0, len + 28 - i * 4, 19, 0x24120D16);
@@ -437,7 +469,9 @@ public final class Hud {
 
     private void place(Canvas c, int w, int h, float step) {
         // Not while somebody else has the picture.
-        if (placeAge == 0 && now.seen < .9f) return;
+        if (placeAge == 0 && (now.seen < .9f || now.fight)) return;
+        // It gets out of the way of whoever is coming.
+        if (now.fight && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
@@ -545,7 +579,7 @@ public final class Hud {
         float a = Math.min(1, Math.min(saidAge * 4, (saidLife - saidAge) * 3));
         List<String> l = Letters.PLAIN.wrap(said, Math.min(260, w - 40));
         c.push(0, 0, a);
-        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - 58 - (l.size() - i) * 12, Inks.PALE);
+        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - (hintSeen > .1f ? 64 : 50) - (l.size() - i) * 12, Inks.PALE);
         c.pop();
     }
 }
