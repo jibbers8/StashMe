@@ -97,14 +97,14 @@ public abstract class Human extends Biped {
         if (!model.has("skirt")) return;
         if (skirt < 0) {
             skirt = model.get("skirt").index;
-            train = model.get("train").index;
+            train = find("train");
             thighR = model.get("legR").index;
             thighL = model.get("legL").index;
         }
         // How far each thigh is swung forward, from which way its bone points.
         float fr = lean(p, thighR), fl = lean(p, thighL), front = Math.max(0, Math.max(fr, fl)), back = Math.min(0, Math.min(fr, fl));
         p.set[skirt * 9] += front * .82f;
-        p.set[train * 9] += back * .82f;
+        if (train >= 0) p.set[train * 9] += back * .82f;
     }
 
     private int skirt = -1, train, thighR, thighL;
