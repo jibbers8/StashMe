@@ -62,12 +62,19 @@ public final class Window extends Canvas {
         wide = s.getScaledWidth();
         high = s.getScaledHeight();
         grain = s.getScaleFactor();
+        // Said twice, because Minecraft only passes on what it believes to be a change, and it is not always right about that.
+        GlStateManager.enableLighting();
         GlStateManager.disableLighting();
         GlStateManager.disableFog();
+        GlStateManager.enableDepth();
         GlStateManager.disableDepth();
         GlStateManager.depthMask(false);
+        GlStateManager.enableCull();
+        GlStateManager.disableCull();
         GlStateManager.disableAlpha();
+        GlStateManager.disableTexture2D();
         GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
         GlStateManager.color(1, 1, 1, 1);
@@ -82,6 +89,7 @@ public final class Window extends Canvas {
         GlStateManager.enableAlpha();
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();
+        GlStateManager.enableCull();
         GlStateManager.color(1, 1, 1, 1);
         for (Iterator<Own> i = own.iterator(); i.hasNext(); ) {
             Own o = i.next();

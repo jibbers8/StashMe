@@ -32,13 +32,24 @@ public final class Eyes extends EntityRenderer {
         this.mc = mc;
     }
 
+    /** In the country Minecraft never knows what we look at, or its own hands would hit it. */
+    @Override
+    public void getMouseOver(float partial) {
+        if (!HoardWorld.is(mc.theWorld) || mc.thePlayer == null) {
+            super.getMouseOver(partial);
+            return;
+        }
+        mc.pointedEntity = null;
+        mc.objectMouseOver = new net.minecraft.util.MovingObjectPosition(net.minecraft.util.MovingObjectPosition.MovingObjectType.MISS, mc.thePlayer.getLook(1), net.minecraft.util.EnumFacing.UP, new net.minecraft.util.BlockPos(mc.thePlayer));
+    }
+
     @Override
     public void renderWorld(float partial, long until) {
         if (!HoardWorld.is(mc.theWorld) || mc.getRenderViewEntity() == null) {
             super.renderWorld(partial, until);
             return;
         }
-        getMouseOver(partial);
+        Fight.I.begin();
         Entity e = mc.getRenderViewEntity();
         stage.clear();
         stage.width = mc.displayWidth;
@@ -51,7 +62,7 @@ public final class Eyes extends EntityRenderer {
         stage.pitch = e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * partial;
         stage.fov = mc.gameSettings.fovSetting;
         Cast.fill(stage, mc.theWorld, partial);
-        if (mc.gameSettings.thirdPersonView == 0) Hands.fill(stage, partial);
+        Fight.I.frame(stage);
         for (Prop p : PROPS) p.set(stage, partial);
 
         com.hoard.game.client.ui.Glass.dress(stage);
