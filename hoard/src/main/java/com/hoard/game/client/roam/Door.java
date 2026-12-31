@@ -18,6 +18,13 @@ final class Door extends Aside {
         super("door");
     }
 
+    /** It stands in two places. */
+    @Override
+    double away(EntityPlayerSP p) {
+        Places.Place m = spot("aside.door.out");
+        return Math.min(super.away(p), Math.hypot(m.x - p.posX, m.z - p.posZ));
+    }
+
     @Override
     boolean built() {
         return spot(mark) != null && spot("aside.door.out") != null;
