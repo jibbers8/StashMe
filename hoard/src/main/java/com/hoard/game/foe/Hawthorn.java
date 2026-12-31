@@ -1,13 +1,8 @@
 package com.hoard.game.foe;
 
-import com.hoard.game.fight.Blow;
-import com.hoard.game.fight.Combat;
 import com.hoard.rpg.Foe;
 
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 
 /**
  * She fights as something her size would: with her front end if we are there, with her tail if we are not, and by coming through us if we
@@ -18,7 +13,7 @@ final class Hawthorn extends Wyrm {
     private int charge, chargeFor, charges;
     private double closest;
     private boolean threw;
-    private int sprouted, circling = 1, circleFor, boughs;
+    private int sprouted, boughs;
 
     Hawthorn(EntityFoe me, double x, double y, double z, double far) {
         super(me, x, y, z, far);
@@ -66,17 +61,7 @@ final class Hawthorn extends Wyrm {
             charging(d, side);
             return;
         }
-        if (rest > 0) {
-            rest--;
-            // Between blows she walks round us, looking for the soft side.
-            if (--circleFor < 0) {
-                circleFor = 40 + r.nextInt(60);
-                circling = r.nextBoolean() ? 1 : -1;
-            }
-            me.turn(me.yawTo(target.posX, target.posZ) + (d < 13 && d > 6 ? 35 * circling : 0), 95);
-            wants = d > 13 ? 4.5 : d < 5 ? -2 : 2;
-            return;
-        }
+        if (prowls(d, 6, 13, 2.2)) return;
         boolean antlers = (me.lost & 3) != 3;
         double front = Math.abs(side);
         if (teased() && ready("tease")) {
@@ -188,26 +173,9 @@ final class Hawthorn extends Wyrm {
         return m.act.equals("clawL") ? -25 : m.act.equals("clawR") ? 25 : 0;
     }
 
-    /** Her tail comes round behind her, from her left to her right. Whoever is off the ground as it goes by never knew it was there. */
-    private void tail(float t) {
-        for (EntityPlayer p : me.worldObj.playerEntities) {
-            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
-            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw);
-            if (d > 10.5 || Math.abs(side) < 80) continue;
-            double when = 1 + .34 * (side < 0 ? (-side - 80) / 200 : .5 + (180 - side) / 200);
-            if (t < when || t - .05 >= when || p.posY - ground(p.posX, p.posZ) > .45) continue;
-            Blow b = me.blow(me.kind.move("tail"), 1);
-            double a = Math.toRadians(me.yawTo(p.posX, p.posZ));
-            // The way it was going, and away from her.
-            b.way = new Vec3(-Math.cos(a) * .8 - Math.sin(a) * .6, 0, -Math.sin(a) * .8 + Math.cos(a) * .6).normalize();
-            b.at = new Vec3(p.posX, p.posY + .8, p.posZ);
-            Combat.strike((EntityPlayerMP) p, b);
-        }
-    }
-
     @Override
     void during(String a, float t) {
-        if (a.equals("tail")) tail(t);
+        if (a.equals("tail")) tail(t, 1, .34, 10.5);
         if (a.equals("gore")) {
             wants = t < .5 ? 11 : 0;
             if (t > .5 && charge > 0) again();

@@ -38,6 +38,8 @@ final class Seen implements EntityFoe.Glimpse {
     private boolean placed;
     /** Whatever it has between its teeth. */
     Stage.Actor held;
+    float sinceRing;
+    java.util.List<com.hoard.engine.land.Places.Place> channels;
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
     private float stopped;

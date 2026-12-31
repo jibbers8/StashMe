@@ -33,8 +33,8 @@ final class Wyrms {
             Flying.burst(at[0], g, at[2], 20, 6, 4, .07, .12, soil);
             Noises.at(voice + ".land", at[0], g, at[2], 1, 1.3f);
             Feel.rattle((float) (.3 * near));
-        } else if (f.what.equals("snap")) {
-            Noises.at("jaws", at[0], at[1], at[2], 1.4f, p);
+        } else if (f.what.equals("snap") || f.what.equals("clang")) {
+            Noises.at(f.what.equals("clang") ? "hit.stone.heavy" : "jaws", at[0], at[1], at[2], 1.4f, p);
             Feel.rattle((float) (.3 * near * near));
         } else if (f.what.equals("swipe") || f.what.equals("sweep") || f.what.equals("toss")) {
             Noises.at("swing.heavy", at[0], at[1], at[2], 1.8f, .55f);
@@ -45,6 +45,31 @@ final class Wyrms {
                 Flying.burst(at[0], g, at[2], 26, 3, 6, .08, .2, soil, 0x4C3A2B, 0x67503A);
                 Dust.puff(at[0], g, at[2], 2, soil);
             }
+        } else if (f.what.equals("splash")) {
+            Noises.at("splash", at[0], g + 1, at[2], 1.6f, .7f * p);
+            Flying.water(at[0], at[2], Math.min(1, f.strength / 3));
+            for (int i = 0; i < 26 * f.strength; i++) {
+                double a = Dust.R.nextDouble() * 6.283, v = 1 + Dust.R.nextDouble() * (2 + f.strength);
+                Dust.mote("drop", at[0] + Math.cos(a) * .6, g + 1, at[2] + Math.sin(a) * .6, Math.cos(a) * v, 2 + Dust.R.nextDouble() * 2.6 * f.strength, Math.sin(a) * v, .16 + Dust.R.nextDouble() * .2, 0, i % 3 == 0 ? 0xFFFFFF : 0x9FDCEB, .9, .2, 17, .1, 1.2);
+            }
+            Feel.rattle((float) (.1 * f.strength * near));
+        } else if (f.what.equals("slide") || f.what.equals("rattle")) {
+            Dust.puff(at[0], g, at[2], 1.8, soil);
+            for (int i = 0; i < 14; i++) Dust.mote("spark", at[0] + Dust.off(1.5), g + .3, at[2] + Dust.off(1.5), Dust.off(6), 1 + Dust.R.nextDouble() * 4, Dust.off(6), .2, 0, 0xFFC060, 1, 2, 12, .2, .6);
+            Noises.at("hit.stone", at[0], g, at[2], 1.2f, .6f);
+            Feel.rattle((float) (.22 * near));
+        } else if (f.what.equals("vent") || f.what.equals("erupt")) {
+            Noises.at("erupt", at[0], at[1], at[2], 2.5f, .7f);
+            Feel.rattle((float) (.16 * f.strength * near));
+            Feel.flash(1, .6f, .2f, (float) (.3 * near), .3f);
+            for (int i = 0; i < 40 * f.strength; i++) {
+                double a = Dust.R.nextDouble() * 6.283, v = 3 + Dust.R.nextDouble() * 12, up = Dust.R.nextDouble();
+                Dust.mote("flame", at[0], at[1], at[2], Math.cos(a) * v, up * 9, Math.sin(a) * v, .9, .6, i % 3 == 0 ? 0xFFE08A : 0xFF7A1E, 1, 1.9, 0, .85, .8);
+            }
+            s.lamps.add(new Stage.Lamp(at[0], at[1] + 1, at[2], 4, 1.8f, .4f, 24));
+        } else if (f.what.equals("souls")) {
+            Noises.at("spring", at[0], at[1], at[2], 2, .75f);
+            for (int i = 0; i < 90; i++) Dust.mote("flame", o.x + Dust.off(5), at[1] + Dust.off(1.5), o.z + Dust.off(5), Dust.off(1), 1 + Dust.R.nextDouble() * 3, Dust.off(1), .4, 0, i % 3 == 0 ? 0xFFF2B8 : 0x8FE6FF, 1, 2, -.8, .2, 5);
         } else if (f.what.equals("crack")) Noises.at("tree.fall", at[0], at[1], at[2], 1.5f, 1.15f);
         else if (f.what.equals("inhale") || f.what.equals("breath")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
         else if (f.what.equals("roar")) {
@@ -65,7 +90,80 @@ final class Wyrms {
     }
 
     static void dress(Seen o, Stage s, float dt) {
-        if (o.foe.kind.id.equals("hawthorn")) hawthorn(o, s, dt);
+        String id = o.foe.kind.id;
+        if (id.equals("hawthorn")) hawthorn(o, s, dt);
+        else if (id.equals("dirge")) dirge(o, s, dt);
+        else if (id.equals("kiln")) kiln(o, s, dt);
+    }
+
+    private static void dirge(Seen o, Stage s, float dt) {
+        Motion m = o.motion;
+        float t = m.actTime;
+        String act = m.act == null || m.dead >= 0 ? "" : m.act.name;
+        double water = Ways.floor(o.foe.worldObj, o.x, 64.5, o.z, 6) + 1;
+        if (o.y < water - 5) {
+            // Under the water there is only the light in his ribs, and what it does to the top of it.
+            float k = .8f + .2f * (float) Math.sin(m.time * 7);
+            s.marks.add(new Stage.Mark("glow", o.x, water + .02, o.z, 7, 0, .35f, .85f, 1, .9f * k, 1.4f));
+            s.lamps.add(new Stage.Lamp(o.x, water + .3, o.z, .5f * k, 1.4f * k, 1.8f * k, 9));
+            o.sinceRing += dt;
+            if (o.sinceRing > .22f) {
+                o.sinceRing = 0;
+                Flying.water(o.x, o.z, .7f);
+                Dust.mote("bubble", o.x + Dust.off(.8), water, o.z + Dust.off(.8), 0, .6, 0, .3, .2, 0xBFF4FF, .9, .8, 0, 0, .6);
+            }
+            return;
+        }
+        double[] c = o.bone("core");
+        if (c != null && m.dead < 3) s.lamps.add(new Stage.Lamp(c[0], c[1], c[2], .45f, 1.1f, 1.4f, 8));
+        if (act.equals("breath") && t > 1.12f && t < 3.6f) {
+            double[] j = o.bone("mouth");
+            if (j == null) return;
+            for (float n = dt * 260; n > Dust.R.nextFloat(); n--) {
+                double v = 11 + Dust.R.nextDouble() * 8, w = 2.4, fx = j[3] * v, fy = Math.min(-.5, j[4] * v) + .6, fz = j[5] * v;
+                int k = Dust.R.nextInt(10);
+                if (k < 6) Dust.mote("smoke", j[0], j[1], j[2], fx + Dust.off(w), fy + Dust.off(1), fz + Dust.off(w), .5, 2.2, k < 3 ? 0xBFE8F4 : 0x6FA8BC, .5, .5, .5, .5, 1);
+                else if (k < 9) Dust.mote("flake", j[0], j[1], j[2], fx * 1.1 + Dust.off(w), fy + Dust.off(1.2), fz * 1.1 + Dust.off(w), .2, 0, 0xE6FCFF, 1, 1.2, 1, .5, 1.1);
+                else Dust.mote("rune_" + (1 + Dust.R.nextInt(3)), j[0], j[1], j[2], fx + Dust.off(w), fy + Dust.off(1), fz + Dust.off(w), .4, 0, 0x8FE6FF, .9, 1.4, 0, .5, 1);
+            }
+            s.lamps.add(new Stage.Lamp(j[0] + j[3] * 4, j[1], j[2] + j[5] * 4, .4f, 1.1f, 1.5f, 10));
+        }
+    }
+
+    private static void kiln(Seen o, Stage s, float dt) {
+        Motion m = o.motion;
+        float t = m.actTime, heat = m.extra;
+        String act = m.act == null || m.dead >= 0 ? "" : m.act.name;
+        double[] b = o.bone("body"), j = o.bone("mouth");
+        if (b != null && m.dead < 5) {
+            float k = (.35f + heat * 1.6f) * (.9f + .1f * (float) Math.sin(m.time * 11));
+            s.lamps.add(new Stage.Lamp(b[0], b[1] + .5, b[2], 1.7f * k, .72f * k, .2f * k, 9 + heat * 8));
+            for (float n = dt * heat * 26; n > Dust.R.nextFloat(); n--) Dust.mote(Dust.R.nextInt(3) == 0 ? "smoke" : "ember", b[0] + Dust.off(2), b[1] + 1.4, b[2] + Dust.off(2), Dust.off(.6), 1.5 + Dust.R.nextDouble() * 2, Dust.off(.6), .2, .5, 0xFF9A40, .8, 1.6, -1, .3, 1);
+        }
+        if (act.equals("breath") && t > 1.38f && t < 3.85f && j != null) {
+            for (float n = dt * 330; n > Dust.R.nextFloat(); n--) {
+                double v = 11 + Dust.R.nextDouble() * 8, w = 2.2, fx = j[3] * v, fy = Math.min(-.5, j[4] * v) + .8, fz = j[5] * v;
+                int k = Dust.R.nextInt(10);
+                if (k < 8) Dust.mote("flame", j[0], j[1], j[2], fx + Dust.off(w), fy + Dust.off(1), fz + Dust.off(w), .45, 1.5, k < 2 ? 0xFFF0A8 : k < 5 ? 0xFFA030 : 0xFF6A18, 1, 1.9, -1.5, .5, .75);
+                else Dust.mote("smoke", j[0], j[1], j[2], fx * .8 + Dust.off(w), fy + 1, fz * .8 + Dust.off(w), .5, 2, 0x3A302E, .6, 0, -2, .5, 1.3);
+            }
+            s.lamps.add(new Stage.Lamp(j[0] + j[3] * 4, j[1] + .5, j[2] + j[5] * 4, 2.6f, 1.1f, .3f, 13));
+        }
+        // The metal in the floor runs brighter the hotter he is.
+        if (o.channels == null) {
+            o.channels = new java.util.ArrayList<com.hoard.engine.land.Places.Place>();
+            for (int i = 1; i <= 28; i++) {
+                com.hoard.engine.land.Places.Place p = com.hoard.game.Hoard.places().one("channel " + i);
+                if (p != null) o.channels.add(p);
+            }
+        }
+        float warm = m.dead >= 0 ? Math.max(0, 1 - m.dead / 8) : m.alert * (.15f + .85f * heat);
+        if (warm > .05f) for (int i = 0; i < o.channels.size(); i++) {
+            com.hoard.engine.land.Places.Place p = o.channels.get(i);
+            float k = warm * (.85f + .15f * (float) Math.sin(m.time * 2.3 + i * 1.7));
+            if (i % 3 == 0) s.lamps.add(new Stage.Lamp(p.x, p.y + .6, p.z, 1.5f * k, .55f * k, .12f * k, 7));
+            if (Dust.R.nextFloat() < dt * 1.4f * warm) Dust.mote("ember", p.x + Dust.off(1), p.y + .5, p.z + Dust.off(1), Dust.off(.3), 1.2, Dust.off(.3), .12, 0, 0xFFA848, 1, 2, -.6, .2, 1.6);
+        }
     }
 
     private static void hawthorn(Seen o, Stage s, float dt) {

@@ -349,6 +349,65 @@ abstract class Wyrm extends Mind {
         return outside > 50;
     }
 
+    private int circling = 1, circleFor;
+
+    /** Between blows it walks round us, looking for the soft side. True while it is still getting its breath. */
+    boolean prowls(double d, double from, double to, double speed) {
+        if (rest <= 0) return false;
+        rest--;
+        if (--circleFor < 0) {
+            circleFor = 40 + r.nextInt(60);
+            circling = r.nextBoolean() ? 1 : -1;
+        }
+        me.turn(me.yawTo(target.posX, target.posZ) + (d < to && d > from ? 35 * circling : 0), 95);
+        wants = d > to ? speed * 2 : d < from - 1 ? -speed : speed;
+        return true;
+    }
+
+    /**
+     * Its tail comes round behind it, from its left to its right. Whoever is off the ground as it goes by never knew it was there.
+     *
+     * @param starts seconds at which it passes its left hind leg; takes: until it is past the right one
+     */
+    void tail(float t, double starts, double takes, double reach) {
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
+            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw);
+            if (d > reach || Math.abs(side) < 80) continue;
+            double when = starts + takes * (side < 0 ? (-side - 80) / 200 : .5 + (180 - side) / 200);
+            if (t < when || t - .05 >= when || p.posY - ground(p.posX, p.posZ) > .45) continue;
+            Blow b = me.blow(me.kind.move("tail"), 1);
+            double a = Math.toRadians(me.yawTo(p.posX, p.posZ));
+            // The way it was going, and away from it.
+            b.way = new Vec3(-Math.cos(a) * .8 - Math.sin(a) * .6, 0, -Math.sin(a) * .8 + Math.cos(a) * .6).normalize();
+            b.at = new Vec3(p.posX, p.posY + .8, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+        }
+    }
+
+    /** All of it runs into somebody, at this place in front of its middle. */
+    boolean runsInto(Foe.Move m, double ahead, double wide) {
+        double a = Math.toRadians(me.rotationYaw), x = me.posX - Math.sin(a) * ahead, z = me.posZ + Math.cos(a) * ahead;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive() || p.posY > me.posY + 3.5 || p.posY < me.posY - 2 || Legs.sq(p.posX - x, p.posZ - z) > wide * wide) continue;
+            Blow b = me.blow(m, 1);
+            // Out of its way to one side, not along in front of it to be hit again.
+            double s = MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw) < 0 ? -1 : 1;
+            b.way = new Vec3(-Math.sin(a) * .5 - Math.cos(a) * .85 * s, 0, Math.cos(a) * .5 - Math.sin(a) * .85 * s).normalize();
+            b.at = new Vec3(p.posX, p.posY + .9, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+            return true;
+        }
+        return false;
+    }
+
+    /** Something comes up, or down, near whoever it is after: where they will be in a moment, or anywhere round about. */
+    void under(String kind, double within, double lead, double wait, double wide, Foe.Move m) {
+        double x = target.posX + Shots.goingX(target) * lead, z = target.posZ + Shots.goingZ(target) * lead;
+        double[] p = within <= 0 && open(x, z) ? new double[]{x, ground(x, z), z} : about(target.posX, target.posZ, Math.max(1, within));
+        Shots.erupt(me, kind, p[0], p[1], p[2], wait, wide, me.blow(m, 1));
+    }
+
     boolean ready(String move) {
         Integer a = again.get(move);
         return a == null || me.ticksExisted >= a;
@@ -415,13 +474,18 @@ abstract class Wyrm extends Mind {
         settle();
     }
 
+    /** How far over the floor it wants to be, or under it. */
+    double lift;
+
     /** Down onto the ground it is standing on, as four feet would have it. */
     void settle() {
         double a = Math.toRadians(me.rotationYaw), fx = -Math.sin(a) * 2, fz = Math.cos(a) * 2;
         if (floor == null) floor = new Floor(me, cx, cy, cz, far + 2);
         double y = (floor.high(me.posX, me.posZ) * 2 + floor.high(me.posX + fx, me.posZ + fz) + floor.high(me.posX - fx, me.posZ - fz)) / 4;
-        me.setPosition(me.posX, me.posY + MathHelper.clamp_double((y - me.posY) * .35, -.5, .4), me.posZ);
-        me.onGround = true;
+        y += lift;
+        boolean air = lift > .5 || me.posY - y > 1.5;
+        me.setPosition(me.posX, me.posY + MathHelper.clamp_double((y - me.posY) * .35, air ? -.95 : -.5, air ? .55 : .4), me.posZ);
+        me.onGround = !air;
     }
 
     /** A blow on everybody in a slice of the air in front of it: how far, which way in degrees from its nose (to its right is more), and how wide to each side. */
