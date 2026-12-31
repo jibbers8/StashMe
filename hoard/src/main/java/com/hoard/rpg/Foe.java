@@ -1,0 +1,306 @@
+package com.hoard.rpg;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One kind of thing that fights us: what it can take, how it moves and what it can do. When each move strikes and how far it reaches are
+ * not here but in its body's own {@link com.hoard.engine.cast.Act}, so that what is seen and what hurts are the same.
+ */
+public final class Foe {
+    /** How it goes about a fight. */
+    public enum Way {
+        /** Circles, darts in, gets out again. */
+        SKIRMISH,
+        /** Walks straight at us behind a shield. */
+        SHIELD,
+        /** Keeps far away with a clear line. */
+        RANGED,
+        /** Hides behind the others and makes them worse. */
+        DRUM,
+        /** Big and patient. Comes on, and does not care what hits it. */
+        BRUTE,
+        /** Runs rings round us and bites from the side. */
+        PACK,
+        /** Lines us up and runs us down. */
+        CHARGE,
+        /** Slow and will not stop. */
+        SHAMBLE,
+        /** A swordsman: guards, waits for the opening, answers our blows. */
+        DUEL,
+        /** Scuttles from cover to cover. */
+        IMP,
+        /** Has a mind of its own; see game.foe. */
+        DRAGON
+    }
+
+    /** One of the things it can do in a fight. */
+    public static final class Move {
+        /** The name of the {@link com.hoard.engine.cast.Act}. */
+        public final String act;
+        public final float harm, poise, shove;
+        /** From how near to how far it will be tried, in blocks between us, edge to edge. */
+        public float from, to = 2;
+        /** How often, against its other moves, and seconds before it can do it again. */
+        public float often = 1, rest = 2;
+        /** Blocks it goes forward as it strikes, and degrees a second it can still turn after us while it draws back. */
+        public float lunge, track = 220;
+        /** Can only be dodged. */
+        public boolean red;
+        /** What it lets fly at the strike, or null; and what may follow at once, and how likely. */
+        public String shot, then;
+        public float chance;
+        /** The poise a single blow must take to knock it out of this. */
+        public float steady;
+        /** Hits all round itself this far out, along the ground: jump or roll through it. 0 if it is an ordinary blow. */
+        public float ring;
+        /** Seconds it is in the air before it strikes, or 0 if it stays on its feet. */
+        public float air;
+
+        Move(String act, double harm, double poise, double shove) {
+            this.act = act;
+            this.harm = (float) harm;
+            this.poise = (float) poise;
+            this.shove = (float) shove;
+        }
+
+        Move at(double from, double to) {
+            this.from = (float) from;
+            this.to = (float) to;
+            return this;
+        }
+
+        Move often(double often, double rest) {
+            this.often = (float) often;
+            this.rest = (float) rest;
+            return this;
+        }
+
+        Move lunge(double blocks) {
+            lunge = (float) blocks;
+            return this;
+        }
+
+        Move track(double degrees) {
+            track = (float) degrees;
+            return this;
+        }
+
+        Move red() {
+            red = true;
+            return this;
+        }
+
+        Move shot(String what) {
+            shot = what;
+            return this;
+        }
+
+        Move then(String act, double chance) {
+            then = act;
+            this.chance = (float) chance;
+            return this;
+        }
+
+        Move steady(double poise) {
+            steady = (float) poise;
+            return this;
+        }
+
+        Move air(double seconds) {
+            air = (float) seconds;
+            return this;
+        }
+
+        Move ring(double far) {
+            ring = (float) far;
+            return this;
+        }
+    }
+
+    public final String id, name;
+    public final Way way;
+    /** What its sounds are called after, and what it is made of: flesh, bone, armour, stone or wood. */
+    public String voice = "goblin", made = "flesh";
+    public float health = 20, poise = 20;
+    /** 0 is thrown about by anything, 5 by nothing. */
+    public int weight = 1;
+    /** Blocks across and high, and how much bigger than its model it is drawn. */
+    public float wide = .7f, tall = 1.4f, scale = 1;
+    /** Blocks a second, strolling and running, and degrees a second it turns. */
+    public float walk = 1.6f, run = 5, turn = 420;
+    /** Blocks it sees, how far from home it will follow, and where it likes to stand while it waits. */
+    public float sight = 22, leash = 46, stand = 4;
+    /** Seconds it is down for once its poise is gone. */
+    public float down = 3;
+    /** Coins it drops, give or take, and what it is worth in learning. */
+    public int coins = 3, learning = 5;
+    /** Has a name along the bottom of the glass. */
+    public boolean boss;
+    /** How soon it runs when things go badly, 0 to 1. Those that feel nothing never do. */
+    public float fear;
+    /** Can wade and swim as it likes. */
+    public boolean wet;
+    public final List<Move> moves = new ArrayList<Move>();
+
+    private Foe(String id, String name, Way way) {
+        this.id = id;
+        this.name = name;
+        this.way = way;
+    }
+
+    public Move move(String act) {
+        for (Move m : moves) if (m.act.equals(act)) return m;
+        return null;
+    }
+
+    /** What anybody will throw at somebody they cannot get at. */
+    public static final Move STONE = new Move("throw", 9, 10, 3).shot("stone"), BOULDER = new Move("throw", 26, 40, 8).shot("boulder");
+
+    private static final Map<String, Foe> ALL = new LinkedHashMap<String, Foe>();
+
+    /** A kind by its id. Never null: an unknown one is a goblin. */
+    public static Foe of(String id) {
+        Foe f = ALL.get(id);
+        return f != null ? f : ALL.get("goblin cutter");
+    }
+
+    public static boolean known(String id) {
+        return ALL.containsKey(id);
+    }
+
+    public static Collection<Foe> all() {
+        return ALL.values();
+    }
+
+    private static Foe add(String id, String name, Way way, double health, double poise, int weight) {
+        Foe f = new Foe(id, name, way);
+        f.health = (float) health;
+        f.poise = (float) poise;
+        f.weight = weight;
+        ALL.put(id, f);
+        return f;
+    }
+
+    private Foe body(double wide, double tall, String voice, String made) {
+        this.wide = (float) wide;
+        this.tall = (float) tall;
+        this.voice = voice;
+        this.made = made;
+        return this;
+    }
+
+    private Foe pace(double walk, double run, double turn, double stand) {
+        this.walk = (float) walk;
+        this.run = (float) run;
+        this.turn = (float) turn;
+        this.stand = (float) stand;
+        return this;
+    }
+
+    private Foe worth(int coins, int learning) {
+        this.coins = coins;
+        this.learning = learning;
+        return this;
+    }
+
+    private Foe fear(double fear) {
+        this.fear = (float) fear;
+        return this;
+    }
+
+    private Foe boss(double down, double leash) {
+        boss = true;
+        this.down = (float) down;
+        this.leash = (float) leash;
+        return this;
+    }
+
+    private Move does(String act, double harm, double poise, double shove) {
+        Move m = new Move(act, harm, poise, shove);
+        moves.add(m);
+        return m;
+    }
+
+    static {
+        Foe f;
+        // ---- the Rustwood
+        f = add("goblin cutter", "Goblin Cutter", Way.SKIRMISH, 30, 28, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5.4, 540, 3.6).worth(3, 5).fear(.5);
+        f.does("slash", 14, 14, 3).at(0, 1.6).often(3, 0).lunge(1.1).then("backslash", .45);
+        f.does("backslash", 12, 12, 3).at(0, 1.4).often(0, 0).lunge(.8);
+        f.does("leap", 18, 24, 6).at(3, 5.5).often(1.4, 7).lunge(4).track(300).air(0.42);
+        f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 54, 50, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
+        f.does("stab", 16, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
+        f.does("bash", 10, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red();
+        f = add("goblin archer", "Goblin Archer", Way.RANGED, 22, 16, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5, 540, 13).worth(3, 6).fear(.7);
+        f.sight = 30;
+        f.does("shoot", 14, 10, 2).at(4, 26).often(3, 2.2).track(400).shot("arrow");
+        f.does("kick", 6, 20, 8).at(0, 1.2).often(5, 4);
+        f = add("goblin drummer", "Goblin Drummer", Way.DRUM, 38, 26, 2).body(.9, 1.4, "goblin", "flesh").pace(1.5, 4.4, 420, 15).worth(8, 10).fear(.9);
+        f.does("bonk", 9, 26, 7).at(0, 1.4).often(1, 4);
+        f = add("goblin lobber", "Goblin Lobber", Way.RANGED, 28, 16, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 4.8, 540, 11).worth(5, 8).fear(.6);
+        f.does("lob", 17, 20, 4).at(5, 17).often(3, 4.2).track(400).shot("firepot");
+        f.does("shove", 5, 20, 9).at(0, 1.2).often(5, 4);
+        f = add("ogre", "Ogre", Way.BRUTE, 480, 160, 5).body(1.8, 3.4, "ogre", "flesh").pace(1.7, 4.4, 130, 4).worth(60, 80).boss(4.5, 60);
+        f.does("swipe", 26, 34, 9).at(0, 2.6).often(3, 0).lunge(1).track(110).steady(60).then("club", .35);
+        f.does("club", 38, 50, 8).at(0, 3.4).often(2, 4).lunge(1.6).track(120).steady(90);
+        f.does("stomp", 22, 40, 10).at(0, 3).often(1.4, 9).track(60).steady(120).red().ring(6.5);
+        f.does("grab", 34, 60, 4).at(0, 2.4).often(1, 12).lunge(1.8).track(160).steady(60).red();
+        f = add("wolf", "Rust Wolf", Way.PACK, 26, 20, 1).body(.9, 1.1, "wolf", "flesh").pace(1.8, 7.4, 480, 5.5).worth(0, 5).fear(.35);
+        f.does("bite", 13, 12, 2).at(0, 1.3).often(3, 0).lunge(1.2);
+        f.does("pounce", 17, 30, 6).at(2.6, 5.5).often(2, 6).lunge(4.6).track(260).air(0.38);
+        f = add("boar", "Boar", Way.CHARGE, 62, 56, 3).body(1.1, 1.2, "boar", "flesh").pace(1.3, 8.6, 200, 8).worth(0, 7).fear(.1);
+        f.does("gore", 22, 40, 11).at(0, 1.5).often(1, 0).lunge(1.2).track(60).steady(40).red();
+        // ---- the Sallows
+        f = add("bones", "Drowned Knight's Bones", Way.DUEL, 56, 44, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
+        f.does("cut", 17, 20, 4).at(0, 2).often(3, 0).lunge(.9).then("lunge", .35);
+        f.does("lunge", 22, 26, 6).at(1.6, 4.6).often(2, 4).lunge(3).track(140);
+        f = add("bones archer", "Barrow Archer", Way.RANGED, 38, 22, 1).body(.7, 1.9, "bones", "bone").pace(1.3, 3.8, 320, 14).worth(4, 9);
+        f.sight = 30;
+        f.does("shoot", 17, 14, 2).at(4, 28).often(3, 2.4).track(300).shot("arrow");
+        f.does("kick", 7, 22, 8).at(0, 1.3).often(5, 4);
+        f = add("drowned", "Drowned", Way.SHAMBLE, 86, 70, 3).body(.8, 1.8, "drowned", "flesh").pace(1.1, 2.4, 180, 1.4).worth(2, 9);
+        f.wet = true;
+        f.does("swing", 18, 26, 6).at(0, 1.7).often(3, 0).lunge(.8).track(130).steady(16);
+        f.does("grab", 14, 40, 1).at(0, 1.8).often(1.4, 7).lunge(1.6).track(120).steady(20).red();
+        f = add("candle wight", "The Candle-Wight", Way.DUEL, 620, 150, 4).body(.9, 2.4, "wight", "bone").pace(1.5, 4.6, 240, 6).worth(70, 90).boss(4, 60);
+        f.does("swipe", 24, 30, 6).at(0, 3).often(3, 0).lunge(1.6).track(180).steady(50).then("swipe", .3);
+        f.does("wail", 14, 50, 12).at(0, 6).often(1.2, 11).steady(200).red().ring(6);
+        f.does("snuff", 18, 20, 3).at(4, 18).often(2, 6).track(300).steady(50).shot("candle");
+        // ---- the Cold Hearths
+        f = add("frost imp", "Frost Imp", Way.IMP, 22, 10, 0).body(.6, .8, "imp", "stone").pace(2.4, 6.6, 700, 8).worth(2, 5).fear(.4);
+        f.does("throw", 10, 8, 2).at(4, 15).often(3, 2.6).track(400).shot("ice");
+        f.does("claw", 9, 6, 1).at(0, 1.2).often(3, 0).lunge(1);
+        f = add("hollow armour", "Hollow Armour", Way.DUEL, 130, 100, 4).body(.9, 2.1, "armour", "armour").pace(1.2, 3.4, 190, 3).worth(8, 15);
+        f.does("chop", 27, 36, 6).at(0, 2.4).often(3, 0).lunge(1).track(130).steady(40).then("sweep", .35);
+        f.does("sweep", 22, 30, 9).at(0, 2.6).often(2, 0).lunge(.6).track(120).steady(40);
+        f.does("thrust", 25, 30, 7).at(1.8, 4.4).often(2, 4).lunge(2.4).track(110).steady(40);
+        f = add("armour captain", "The Captain of Nobody", Way.DUEL, 900, 190, 5).body(1.1, 2.6, "armour", "armour").pace(1.4, 4.2, 220, 4).worth(90, 110).boss(4.5, 60);
+        f.does("chop", 33, 44, 8).at(0, 3).often(3, 0).lunge(1.2).track(160).steady(90).then("sweep", .5);
+        f.does("sweep", 28, 34, 10).at(0, 3.2).often(2, 0).lunge(1).track(150).steady(90).then("thrust", .3);
+        f.does("thrust", 32, 36, 8).at(2, 6).often(2, 4).lunge(4).track(140).steady(90);
+        f.does("plunge", 38, 60, 10).at(4, 9).often(1.5, 9).lunge(7).track(200).steady(200).red().ring(4).air(0.6);
+        f = add("stone troll", "Stone Troll", Way.BRUTE, 1050, 230, 5).body(2.2, 4, "troll", "stone").pace(1.5, 3.8, 110, 5).worth(80, 100).boss(5, 60);
+        f.does("punch", 31, 44, 11).at(0, 3).often(3, 0).lunge(1.4).track(100).steady(120).then("punch", .3);
+        f.does("slam", 40, 60, 9).at(0, 3.6).often(2, 5).lunge(1).track(80).steady(200).red().ring(7);
+        f.does("throw", 33, 50, 10).at(7, 26).often(3, 4).track(160).steady(120).shot("boulder");
+        // ---- the Westering
+        f = add("gilded knight", "Gilded Knight", Way.DUEL, 150, 90, 3).body(.8, 1.95, "gilded", "armour").pace(1.4, 4.8, 320, 3.2).worth(14, 18);
+        f.does("cut", 23, 26, 5).at(0, 2.2).often(3, 0).lunge(1.1).track(200).steady(16).then("backcut", .6);
+        f.does("backcut", 21, 24, 5).at(0, 2.2).often(0, 0).lunge(.9).track(160).steady(16).then("thrust", .4);
+        f.does("thrust", 27, 30, 7).at(1.6, 4.8).often(2, 3).lunge(3).track(140).steady(16);
+        f = add("gilded archer", "Gilded Archer", Way.RANGED, 90, 40, 2).body(.8, 1.95, "gilded", "armour").pace(1.4, 4.6, 360, 16).worth(12, 16);
+        f.sight = 34;
+        f.does("shoot", 22, 18, 3).at(4, 32).often(3, 2).track(340).shot("gold arrow");
+        f.does("kick", 9, 26, 9).at(0, 1.3).often(5, 4);
+        f = add("gilded champion", "The Gilded Champion", Way.DUEL, 1300, 220, 4).body(1, 2.4, "gilded", "armour").pace(1.7, 5.6, 340, 4).worth(140, 160).boss(4, 60);
+        f.does("cut", 28, 32, 6).at(0, 2.8).often(3, 0).lunge(1.4).track(220).steady(90).then("backcut", .75);
+        f.does("backcut", 26, 30, 6).at(0, 2.8).often(0, 0).lunge(1.2).track(180).steady(90).then("spin", .5);
+        f.does("thrust", 33, 36, 8).at(2.4, 7).often(2, 3).lunge(5).track(160).steady(90);
+        f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
+        f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5).air(0.6);
+    }
+}

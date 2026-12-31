@@ -1,31 +1,698 @@
 package com.hoard.game.foe;
 
-import net.minecraft.entity.EntityCreature;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIWander;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.world.World;
+import com.hoard.engine.cast.Act;
+import com.hoard.engine.cast.Roles;
+import com.hoard.game.Deeds;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.fight.Combat;
+import com.hoard.rpg.Foe;
 
-/** Anything that fights. (A stand-in.) */
-public class EntityFoe extends EntityCreature {
+import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
+import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
+
+/**
+ * Anything that fights us: its body, its health and what it is in the middle of. What it makes up its mind to do is {@link Mind}, how it
+ * gets there is {@link Legs}. Only the server knows all this; what the client sees of it comes through {@link Told}.
+ */
+public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnData {
+    public Foe kind = Foe.of("goblin cutter");
+    /** Given by whoever it matters to, such as a quest; passed on when it dies. */
+    public String tag = "";
+    Mind mind;
+    Legs legs;
+    Band band;
+    double homeX, homeY, homeZ;
+    float homeYaw;
+
+    // ---- what it is in the middle of
+    Foe.Move move;
+    Act act;
+    float actTime;
+    boolean lunging;
+    double lungeX, lungeZ;
+    private boolean struckUs;
+    float poise;
+    private int poiseWait;
+    private int broken, brokenFor;
+    private int flinch, held;
+    /** How many times it has been knocked out of what it was doing lately. Enough, and it gets out of the way instead. */
+    private int temper, temperWait, stubborn;
+    private Blow.Prime prime = Blow.Prime.NONE;
+    private int primeLeft, chillLeft;
+    private float chill = 1;
+    Entity lure;
+    int lureLeft;
+    float walked;
+    /** For the client: how it looks. */
+    int mood, blows;
+    float blowHard, blowYaw;
+    boolean guard, aware;
+    float aim;
+    float lookYaw, lookPitch;
+    int lost;
+    float extra;
+    float dying = -1;
+    boolean safe;
+    /** The one who last hurt it. */
+    EntityPlayerMP by;
+    /** Set on the client by whoever draws it. */
+    public Glimpse glimpse;
+
+    /** What the rest of the client may ask of it. */
+    public interface Glimpse {
+        Told.State now();
+
+        Touch touch(double ax, double ay, double az, double bx, double by, double bz, double thick);
+
+        void feel(double wayX, double wayZ, float strength, float holdSeconds);
+
+        void hold(float seconds);
+
+        float hurtAgo();
+    }
+
+    /** Where a blade or an arrow met it. */
+    public static final class Touch {
+        /** The bone. */
+        public final String part;
+        public final double x, y, z;
+        /** 0 to 1 along the line that was asked about. */
+        public final double along;
+
+        public Touch(String part, double x, double y, double z, double along) {
+            this.part = part;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.along = along;
+        }
+    }
+
     public EntityFoe(World w) {
         super(w);
-        setSize(.7f, 1.5f);
-        tasks.addTask(1, new EntityAIAttackOnCollide(this, EntityPlayer.class, 1.1, false));
-        tasks.addTask(2, new EntityAIWander(this, .8));
-        targetTasks.addTask(1, new EntityAINearestAttackableTarget<EntityPlayer>(this, EntityPlayer.class, false));
+        become("goblin cutter");
+        preventEntitySpawning = true;
+        if (!w.isRemote) {
+            legs = new Legs(this);
+            mind = new Mind(this);
+        }
+    }
+
+    /** Makes it this kind. */
+    public EntityFoe become(String id) {
+        kind = Foe.of(id);
+        setSize(kind.wide, kind.tall);
+        getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(kind.health);
+        setHealth(kind.health);
+        poise = kind.poise;
+        return this;
+    }
+
+    public void home(double x, double y, double z, float yaw) {
+        homeX = x;
+        homeY = y;
+        homeZ = z;
+        homeYaw = yaw;
     }
 
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.28);
+        // Its own weight is reckoned in Legs.
+        getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
+    }
+
+    // ---- what anybody may ask
+
+    public String kind() {
+        return kind.id;
+    }
+
+    public String title() {
+        return kind.name;
+    }
+
+    public boolean boss() {
+        return kind.boss;
+    }
+
+    public float health01() {
+        return worldObj.isRemote ? told() == null ? 1 : told().health : getHealth() / kind.health;
+    }
+
+    public float poise01() {
+        return worldObj.isRemote ? told() == null ? 1 : told().poise : Math.max(0, poise / kind.poise);
+    }
+
+    public float health() {
+        return worldObj.isRemote ? health01() * kind.health : getHealth();
+    }
+
+    public float healthMost() {
+        return kind.health;
+    }
+
+    public float poise() {
+        return poise01() * kind.poise;
+    }
+
+    public float poiseMost() {
+        return kind.poise;
+    }
+
+    public Blow.Prime prime() {
+        return worldObj.isRemote ? told() == null ? Blow.Prime.NONE : told().prime : prime;
+    }
+
+    public boolean isBroken() {
+        return worldObj.isRemote ? told() != null && told().broken > 0 : broken > 0;
+    }
+
+    public boolean broken() {
+        return isBroken();
+    }
+
+    public boolean knowsUs() {
+        return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
+    }
+
+    /** Seconds since it was last struck, on the client. */
+    public float hurtAgo() {
+        return glimpse == null ? 999 : glimpse.hurtAgo();
+    }
+
+    private Told.State told() {
+        return glimpse == null ? null : glimpse.now();
+    }
+
+    /** On the client: the first of its boxes that a line this thick runs into, as it is being drawn at this moment, or null. */
+    public Touch touch(double ax, double ay, double az, double bx, double by, double bz, double thick) {
+        return glimpse == null || isDead ? null : glimpse.touch(ax, ay, az, bx, by, bz, thick);
+    }
+
+    /** On the client, at the moment our own blow meets it: it gives way at once, before the server has said a word. */
+    public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
+        if (glimpse != null) glimpse.feel(wayX, wayZ, strength, holdSeconds);
+    }
+
+    // ---- what a fight may do to it, on the server (hold: on either side)
+
+    /** It stops dead for this long, in the middle of whatever it is doing. */
+    public void hold(float seconds) {
+        if (worldObj.isRemote) {
+            if (glimpse != null) glimpse.hold(seconds);
+        } else held = Math.max(held, Math.round(seconds * 20));
+    }
+
+    public boolean held() {
+        return held > 0;
+    }
+
+    public void prime(Blow.Prime p, float seconds) {
+        prime = p;
+        primeLeft = p == Blow.Prime.NONE ? 0 : Math.round(seconds * 20);
+    }
+
+    public void throwUp(float speed) {
+        if (kind.weight >= 5) return;
+        legs.vy = speed / (1 + kind.weight * .22);
+        onGround = false;
+        setPosition(posX, posY + .05, posZ);
+        drop();
+        flinch = Math.max(flinch, 14);
+    }
+
+    /** Dragged towards there. */
+    public void pull(Vec3 to) {
+        double dx = to.xCoord - posX, dz = to.zCoord - posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        // It loses a quarter of its way each tick, or a twentieth in the air.
+        double v = Math.min(26, d * 5.6) / (1 + Math.max(0, kind.weight - 1) * .45);
+        if (kind.weight >= 5) v = 0;
+        legs.shove(dx / d * v, dz / d * v);
+        if (kind.weight < 4) {
+            legs.vy = Math.max(legs.vy, 3);
+            drop();
+            flinch = Math.max(flinch, 12);
+        }
+    }
+
+    /** Everything it does is this much slower, 1 being as usual, for so long. */
+    public void chill(float factor, float seconds) {
+        chill = kind.boss ? (1 + factor) / 2 : factor;
+        chillLeft = Math.round(seconds * 20);
+    }
+
+    /** It goes for that instead of us. */
+    public void distract(Entity to, float seconds) {
+        lure = to;
+        lureLeft = Math.round(seconds * 20);
+    }
+
+    boolean flinching() {
+        return flinch > 0;
+    }
+
+    boolean acting() {
+        return act != null;
+    }
+
+    float slow() {
+        return chillLeft > 0 ? chill : 1;
+    }
+
+    /** Stops whatever it is doing. */
+    void drop() {
+        act = null;
+        move = null;
+        lunging = false;
+        aim = 0;
+        if (band != null) band.done(this);
+    }
+
+    /**
+     * Struck by a blow whose numbers are already settled. It gives way as much as its weight lets it, breaks when its poise is gone, and
+     * dies when its health is.
+     */
+    public Blow.Outcome take(Blow b) {
+        if (isDead || worldObj.isRemote || dying >= 0 || safe) return Blow.Outcome.MISSED;
+        if (b.from instanceof EntityPlayerMP) by = (EntityPlayerMP) b.from;
+        double wx = b.way == null ? b.from == null ? 0 : posX - b.from.posX : b.way.xCoord, wz = b.way == null ? b.from == null ? 1 : posZ - b.from.posZ : b.way.zCoord, l = Math.max(1e-4, Math.sqrt(wx * wx + wz * wz));
+        wx /= l;
+        wz /= l;
+        double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
+        if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
+            mind.guarded(b);
+            if (!b.heavy) {
+                poise -= b.poise * .35f;
+                poiseWait = 50;
+                legs.shove(wx * push * .5, wz * push * .5);
+                if (poise > 0) {
+                    mark(b, wx, wz, .25f);
+                    return Blow.Outcome.GUARDED;
+                }
+            } else {
+                // Knocked aside: the harm is less, but now it is open.
+                b.harm *= .5f;
+                flinch = Math.max(flinch, 22);
+                drop();
+            }
+        }
+        setHealth(Math.max(0, getHealth() - b.harm));
+        hurtTime = 6;
+        mark(b, wx, wz, Math.min(1, (b.heavy ? .8f : .45f) + b.harm / kind.health * .6f));
+        mind.hurt(b);
+        if (getHealth() <= 0) {
+            die(b, wx, wz);
+            return Blow.Outcome.KILLED;
+        }
+        legs.shove(wx * push, wz * push);
+        if (broken == 0) {
+            poise -= b.poise;
+            poiseWait = 50;
+            if (poise <= 0) shatter();
+            else if (stubborn == 0 && gives(b)) {
+                flinch = Math.max(flinch, b.heavy ? 12 : 6);
+                drop();
+                temperWait = 50;
+                if (++temper >= 4 && kind.weight > 0) {
+                    temper = 0;
+                    stubborn = 34;
+                    mind.enough();
+                }
+            }
+            sound("hurt", 1);
+        } else sound("hurt", 1);
+        return Blow.Outcome.HURT;
+    }
+
+    private void mark(Blow b, double wx, double wz, float hard) {
+        blows++;
+        blowHard = hard;
+        blowYaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-wx, wz)) - rotationYaw);
+    }
+
+    /** Whether this blow knocks it out of what it is doing. */
+    private boolean gives(Blow b) {
+        if (move != null && actTime > act.strike * .55f && b.poise < move.steady) return false;
+        if (kind.weight <= 1) return true;
+        if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
+        return kind.weight == 4 && b.heavy && act == null;
+    }
+
+    /** Its poise is gone. */
+    void shatter() {
+        poise = 0;
+        broken = brokenFor = Math.round(kind.down * 20);
+        flinch = 0;
+        drop();
+        sound("hurt", .7f);
+        Foes.tell(this, "broke", null);
+        if (by != null) Deeds.tell(by, Deeds.BROKE, which());
+        mind.brokenUp();
+    }
+
+    /** Knocked back from its own blow, by a parry. */
+    void recoil(boolean perfect, EntityPlayer from) {
+        double dx = posX - from.posX, dz = posZ - from.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), v = (perfect ? 8 : 5) / (1 + kind.weight * .4);
+        drop();
+        poise -= kind.poise * (perfect ? .6f : .33f);
+        poiseWait = 60;
+        blows++;
+        blowHard = perfect ? 1 : .7f;
+        blowYaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - rotationYaw);
+        legs.shove(dx / l * v, dz / l * v);
+        flinch = perfect ? 26 : 15;
+        if (poise <= 0) {
+            if (from instanceof EntityPlayerMP) by = (EntityPlayerMP) from;
+            shatter();
+        }
+    }
+
+    private void die(Blow b, double wx, double wz) {
+        drop();
+        prime = Blow.Prime.NONE;
+        if (band != null) band.fell(this);
+        if (mind.lastGasp(b)) return;
+        EntityPlayerMP who = by != null ? by : b.from instanceof EntityPlayerMP ? (EntityPlayerMP) b.from : null;
+        NBTTagCompound t = new NBTTagCompound();
+        double force = Math.min(16, 3 + b.shove * .7 + (b.heavy ? 3 : 0) + (b.reckoning ? 5 : 0));
+        t.setFloat("wx", (float) (wx * force));
+        t.setFloat("wy", (float) (b.way == null ? 0 : b.way.yCoord * force) + 2.6f);
+        t.setFloat("wz", (float) (wz * force));
+        t.setBoolean("heavy", b.heavy || b.reckoning);
+        if (b.at != null) {
+            t.setDouble("ax", b.at.xCoord);
+            t.setDouble("ay", b.at.yCoord);
+            t.setDouble("az", b.at.zCoord);
+        }
+        Foes.tell(this, "fell", t);
+        sound("die", 1);
+        Foes.reward(who, this);
+        if (who != null) Deeds.tell(who, Deeds.KILLED, which());
+        setDead();
+    }
+
+    String which() {
+        return tag.isEmpty() ? kind.id : kind.id + "/" + tag;
+    }
+
+    /** 1 if it faces that way, -1 if it is behind it. */
+    double facing(double x, double z) {
+        double a = Math.toRadians(rotationYaw), l = Math.max(1e-6, Math.sqrt(x * x + z * z));
+        return (-Math.sin(a) * x + Math.cos(a) * z) / l;
+    }
+
+    void sound(String what, float pitch) {
+        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
+    }
+
+    // ---- doing something
+
+    /** Starts one of its moves. What it is aimed at is wherever the one it is fighting is. */
+    void begin(Foe.Move m) {
+        begin(m.act);
+        move = m;
+        if (m.red) Foes.tell(this, "glint", null);
+        sound("attack", 1);
+    }
+
+    /** Starts something that hurts nobody: a taunt, a roar. */
+    void begin(String name) {
+        act = Roles.act(kind.id, name);
+        move = null;
+        actTime = 0;
+        struckUs = false;
+        lunging = false;
+    }
+
+    private void act() {
+        float before = actTime;
+        actTime += .05f * slow();
+        if (move != null) {
+            Entity at = mind.target;
+            // It follows us round while it draws back, and is committed just before it lets go.
+            float commit = act.strike - Math.min(.16f, act.strike * .3f);
+            if (at != null && actTime < commit) turn(yawTo(at.posX, at.posZ), move.track * slow());
+            float leave = move.air > 0 ? act.strike - move.air : act.strike - .14f;
+            if (move.lunge > 0 && actTime >= leave && actTime < Math.max(act.spent, act.strike + .05f)) {
+                if (!lunging) {
+                    double much = move.lunge, over = move.air > 0 ? move.air : Math.max(.1, act.spent - leave);
+                    if (at != null) {
+                        double d = Math.sqrt(getDistanceSq(at.posX, posY, at.posZ)) - width / 2 - .3;
+                        much = move.air > 0 ? Math.max(.5, Math.min(move.lunge + 1.5, d - .2)) : Math.min(move.lunge, Math.max(0, d - .35));
+                    }
+                    double a = Math.toRadians(rotationYaw), v = much / over * slow();
+                    lungeX = -Math.sin(a) * v;
+                    lungeZ = Math.cos(a) * v;
+                    if (move.air > 0) legs.vy = 24 * move.air / 2;
+                    else if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * (much + .4), posZ + Math.cos(a) * (much + .4), 0, 1, true)) lungeX = lungeZ = 0;
+                    lunging = true;
+                }
+            } else lunging = false;
+            if (before < act.strike && actTime >= act.strike) mind.strikes(move);
+            if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
+                for (EntityPlayer p : worldObj.playerEntities) if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
+                if (lure != null && lureLeft > 0 && getDistanceToEntity(lure) < act.reach + 1) {
+                    struckUs = true;
+                    lure.attackEntityFrom(DamageSource.causeMobDamage(this), move.harm);
+                }
+            }
+        }
+        if (act != null && actTime >= act.end) {
+            Foe.Move was = move;
+            act = null;
+            move = null;
+            lunging = false;
+            mind.finished(was);
+        }
+    }
+
+    /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
+    private boolean reaches(EntityPlayer p) {
+        if (p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
+        if (d > act.reach * kind.scale) return false;
+        if (p.posY > posY + height + .5 || p.posY + p.height < posY - .6) return false;
+        double a = Math.abs(MathHelper.wrapAngleTo180_float(yawTo(p.posX, p.posZ) - rotationYaw));
+        // Close to, a body is a wide thing to swing at.
+        double more = Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)));
+        if (a > act.wide / 2 + more) return false;
+        return Ways.sees(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
+    }
+
+    private void hit(EntityPlayerMP p) {
+        struckUs = true;
+        Blow b = blow(move, 1);
+        double dx = p.posX - posX, dz = p.posZ - posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        b.way = new Vec3(dx / l, 0, dz / l);
+        b.at = new Vec3(p.posX - dx / l * .3, p.posY + 1.1, p.posZ - dz / l * .3);
+        Blow.Outcome o = Combat.strike(p, b);
+        mind.landed(o, b, p);
+        if (o == Blow.Outcome.PARRIED) recoil(b.critical, p);
+    }
+
+    Blow blow(Foe.Move m, float much) {
+        Blow b = new Blow(this, m.harm * much, m.poise, m.shove);
+        b.unstoppable = m.red;
+        b.heavy = m.harm >= 25;
+        b.by = kind.id + " " + m.act;
+        return b;
+    }
+
+    float yawTo(double x, double z) {
+        return (float) Math.toDegrees(Math.atan2(-(x - posX), z - posZ));
+    }
+
+    /** Turns towards that way, no faster than this many degrees a second. */
+    void turn(float to, float speed) {
+        float d = MathHelper.wrapAngleTo180_float(to - rotationYaw), most = speed / 20;
+        // Eases in, so that heads and shoulders do not snap round.
+        rotationYaw += MathHelper.clamp_float(d * .45f, -most, most);
+    }
+
+    // ---- one tick
+
+    @Override
+    public void onUpdate() {
+        if (worldObj.isRemote) {
+            // Moved about by whoever draws it: see client.Seen.
+            ticksExisted++;
+            if (hurtTime > 0) hurtTime--;
+            return;
+        }
+        super.onUpdate();
+        renderYawOffset = rotationYawHead = rotationYaw;
     }
 
     @Override
-    public boolean attackEntityAsMob(net.minecraft.entity.Entity e) {
-        return e.attackEntityFrom(net.minecraft.util.DamageSource.causeMobDamage(this), 2);
+    public void onLivingUpdate() {
+        if (worldObj.isRemote || isDead) return;
+        if (dying >= 0) {
+            dying += .05f;
+            legs.stop();
+            legs.tick();
+            mind.dying();
+            return;
+        }
+        if (primeLeft > 0 && --primeLeft == 0) prime = Blow.Prime.NONE;
+        if (chillLeft > 0) chillLeft--;
+        if (lureLeft > 0 && (--lureLeft == 0 || lure.isDead)) {
+            lure = null;
+            lureLeft = 0;
+        }
+        if (stubborn > 0) stubborn--;
+        if (temperWait > 0 && --temperWait == 0) temper = 0;
+        if (held > 0) {
+            held--;
+            return;
+        }
+        if (broken > 0) {
+            if (--broken == 0) {
+                poise = kind.poise;
+                stubborn = 20;
+                mind.upAgain();
+            }
+        } else if (poiseWait > 0) poiseWait--;
+        else if (poise < kind.poise) poise = Math.min(kind.poise, poise + kind.poise / 40);
+        if (flinch > 0) flinch--;
+        if (act != null) act();
+        mind.tick();
+        if (isDead) return;
+        legs.tick();
+    }
+
+    /** 0 to 1: how far down it still is. It gets up in the last third of a second. */
+    float down() {
+        return broken <= 0 ? 0 : Math.min(1, Math.min(broken / 8f, (brokenFor - broken + 1) / 4f));
+    }
+
+    // ---- what Minecraft would do to it and may not
+
+    @Override
+    public boolean attackEntityFrom(DamageSource s, float much) {
+        if (worldObj.isRemote || isDead) return false;
+        if (s == DamageSource.outOfWorld) {
+            setDead();
+            return true;
+        }
+        if (s.getEntity() instanceof EntityPlayerMP) {
+            Blow b = new Blow(s.getEntity(), 10, 10, 4);
+            b.melee = true;
+            b.by = "hand";
+            return Combat.strike(this, b) != Blow.Outcome.MISSED;
+        }
+        return false;
+    }
+
+    @Override
+    protected boolean canDespawn() {
+        return false;
+    }
+
+    @Override
+    public boolean canBePushed() {
+        return false;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    public void fall(float distance, float times) {
+    }
+
+    @Override
+    public boolean isOnLadder() {
+        return false;
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.util.BlockPos p, net.minecraft.block.Block b) {
+    }
+
+    @Override
+    protected String getLivingSound() {
+        return null;
+    }
+
+    @Override
+    public boolean isPushedByWater() {
+        return false;
+    }
+
+    /** Where it is comes to the client by its own road. */
+    @Override
+    public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int steps, boolean jumped) {
+    }
+
+    @Override
+    public void setVelocity(double x, double y, double z) {
+    }
+
+    @Override
+    public boolean writeToNBTOptional(NBTTagCompound t) {
+        // Who lives where is known to Camps, which puts them back.
+        return false;
+    }
+
+    @Override
+    public void writeSpawnData(ByteBuf b) {
+        ByteBufUtils.writeUTF8String(b, kind.id);
+    }
+
+    @Override
+    public void readSpawnData(ByteBuf b) {
+        become(ByteBufUtils.readUTF8String(b));
+    }
+
+    @Override
+    public String getName() {
+        return kind.name;
+    }
+
+    Told.State told(int tick) {
+        Told.State s = new Told.State();
+        s.tick = tick;
+        s.x = posX;
+        s.y = posY;
+        s.z = posZ;
+        s.yaw = rotationYaw;
+        s.lookYaw = lookYaw;
+        s.lookPitch = lookPitch;
+        s.walked = walked;
+        s.ground = onGround;
+        s.wet = isInWater();
+        s.held = held > 0;
+        s.act = act;
+        s.actTime = actTime;
+        s.rate = slow();
+        s.health = getHealth() / kind.health;
+        s.poise = Math.max(0, poise / kind.poise);
+        s.prime = prime;
+        s.broken = down();
+        s.alert = aware ? 1 : mind.notice * .5f;
+        s.mood = mood;
+        s.guard = guard && flinch == 0 && broken == 0;
+        s.aim = aim;
+        s.blows = blows;
+        s.blowHard = blowHard;
+        s.blowYaw = blowYaw;
+        s.lost = lost;
+        s.extra = extra;
+        s.dying = dying;
+        return s;
     }
 }
