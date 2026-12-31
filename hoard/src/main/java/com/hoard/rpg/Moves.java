@@ -54,6 +54,8 @@ public final class Moves {
             move(n + ".launch", f, true, .06, .17, .34, .66, 12 * w, 18 * w, 3, 3.5 + .4 * w, .5, .08, .3);
             move(n + ".plunge", f, true, .02, 9, 9.3, 9.6, 28 * w, 36 * w, 7, 3.4 + .4 * w, .7, .13, 0);
         }
+        // The ends of those who are broken. Two for every family, taking turns; what they cost is settled apart from all this.
+        for (Family f : Family.values()) for (int i = 1; i <= 2; i++) move(f.name().toLowerCase(java.util.Locale.ROOT) + ".reckon." + i, f, true, .60, .74, .95, 1.15, 0, 0, 0, 4, .5, .14, 0);
         move("shoulder", Family.SWORD, false, 0, .25, .25, .25, 4, 30, 10, 1.6, .7, .05, 0);
     }
 

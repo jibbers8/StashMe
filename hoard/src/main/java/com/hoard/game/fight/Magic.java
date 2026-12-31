@@ -63,7 +63,7 @@ final class Magic {
         Blow.Outcome o = Combat.strike(to, b);
         if (o == Blow.Outcome.MISSED || o == Blow.Outcome.KILLED) return;
         if (s == Spell.UPTHRUST) to.throwUp(10.5f);
-        if (s == Spell.HOOK) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
+        if (s == Spell.HOOK) to.pull(new Vec3(f.p.posX + f.p.getLookVec().xCoord * 1.6, f.p.posY, f.p.posZ + f.p.getLookVec().zCoord * 1.6));
         if (s == Spell.CHAIN) to.hold(.3f);
     }
 
@@ -82,6 +82,8 @@ final class Magic {
     }
 
     static void tick() {
+        domes();
+        patches();
         for (Iterator<Risen> i = RISEN.iterator(); i.hasNext(); ) {
             Risen r = i.next();
             if (--r.left > 0) continue;
@@ -92,8 +94,104 @@ final class Magic {
 
     static void forget() {
         RISEN.clear();
+        DOMES.clear();
+        PATCHES.clear();
     }
 
+    /** When things are nearly over, he turns up by himself, once in a while. */
     static void cuckoo(Fighter f) {
+        if (f.now < f.cuckooAt) return;
+        f.cuckooAt = f.now + 20 * 60;
+        Second.send(f, 1);
+    }
+
+    // ---- grass that burns
+
+    private static final class Patch {
+        final Fighter f;
+        final Vec3 at;
+        final float wide;
+        int left = 90;
+
+        Patch(Fighter f, Vec3 at, float wide) {
+            this.f = f;
+            this.at = at;
+            this.wide = wide;
+        }
+    }
+
+    private static final List<Patch> PATCHES = new ArrayList<Patch>();
+
+    static void burn(Fighter f, Vec3 at, float wide) {
+        PATCHES.add(new Patch(f, at, wide));
+    }
+
+    private static void patches() {
+        for (Iterator<Patch> i = PATCHES.iterator(); i.hasNext(); ) {
+            Patch p = i.next();
+            if (--p.left <= 0) i.remove();
+            else if (p.left % 12 == 0) for (EntityFoe e : Combat.near(p.f.p.worldObj, p.at.xCoord, p.at.yCoord + .4, p.at.zCoord, p.wide * .8, null)) {
+                Blow b = new Blow(p.f.p, 3, 2, 0);
+                b.by = "fire";
+                b.at = new Vec3(e.posX, e.posY + .4, e.posZ);
+                b.way = new Vec3(0, .2, 0);
+                b.prime = Blow.Prime.BURNING;
+                Combat.strike(e, b);
+            }
+        }
+    }
+
+    // ---- the dome
+
+    private static final class Dome {
+        final Fighter f;
+        final double x, y, z;
+        int left, ate;
+
+        Dome(Fighter f, int left) {
+            this.f = f;
+            x = f.p.posX;
+            y = f.p.posY + .8;
+            z = f.p.posZ;
+            this.left = left;
+        }
+    }
+
+    static final double WARD = 3.4;
+    private static final List<Dome> DOMES = new ArrayList<Dome>();
+
+    static void ward(Fighter f, float much) {
+        DOMES.add(new Dome(f, Math.round(110 * much)));
+    }
+
+    /** Whether something of theirs that flies has just been stopped by a dome. */
+    static boolean eats(World w, double x, double y, double z) {
+        for (Dome d : DOMES) {
+            double dx = x - d.x, dy = y - d.y, dz = z - d.z;
+            if (d.f.p.worldObj != w || dx * dx + dy * dy + dz * dz > WARD * WARD) continue;
+            d.ate++;
+            tell(d, "ate", new Vec3(x, y, z));
+            return true;
+        }
+        return false;
+    }
+
+    private static void tell(Dome d, String what, Vec3 at) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("what", what);
+        t.setInteger("on", d.ate);
+        Combat.put(t, "a", at);
+        com.hoard.game.net.Wire.to(d.f.p, "off", t);
+    }
+
+    private static void domes() {
+        for (Iterator<Dome> i = DOMES.iterator(); i.hasNext(); ) {
+            Dome d = i.next();
+            if (--d.left > 0) continue;
+            i.remove();
+            tell(d, "ward", new Vec3(d.x, d.y, d.z));
+            // Everything it ate, all at once, the other way.
+            Combat.around(d.f, d.x, d.y, d.z, 5.5, "ward", 12 + Math.min(8, d.ate) * 9, 45, 13, null);
+        }
     }
 }
