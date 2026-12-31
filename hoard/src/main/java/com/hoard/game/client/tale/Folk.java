@@ -64,7 +64,22 @@ public final class Folk implements Eyes.Prop {
             actor = new Stage.Actor(pose);
             motion.seed = who.id.hashCode();
             motion.moodIn = 0;
-            does = who.does.equals("sit") ? Motion.SIT : who.does.equals("sleep") ? Motion.SLEEP : who.does.equals("eat") ? Motion.EAT : who.does.equals("dance") ? Motion.DANCE : who.does.equals("talk") ? Motion.TALK : Motion.STAND;
+            does = mood(who.does);
+        }
+
+        private int mood(String s) {
+            switch (s) {
+                case "sit": return Motion.SIT;
+                case "sleep": return Motion.SLEEP;
+                case "eat": return Motion.EAT;
+                case "dance": return Motion.DANCE;
+                case "talk": return Motion.TALK;
+                case "sing": return Motion.SING;
+                case "table": return Motion.TABLE;
+                case "haul": return Motion.HAUL;
+                case "carry": return Motion.CARRY;
+                default: return Motion.STAND;
+            }
         }
 
         /** The mood they are in when left alone, whom they are with, and the time that has not been drawn. */
@@ -89,7 +104,7 @@ public final class Folk implements Eyes.Prop {
 
         /** Not one who gets up for us. */
         boolean down() {
-            return does == Motion.SIT || does == Motion.SLEEP || does == Motion.EAT || does == Motion.DANCE;
+            return does == Motion.SIT || does == Motion.SLEEP || does == Motion.EAT || does == Motion.DANCE || does == Motion.TABLE;
         }
 
         double eyes() {

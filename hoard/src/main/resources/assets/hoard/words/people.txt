@@ -232,9 +232,11 @@ If you see her, will you tell her I can do my own laces now? She was worried abo
 > I'll tell her. | | begin:laces
   She's got a blue scarf, and she hums. She's called Edith. (sorry) Tell her *both feet*.
 ? laces=1 freed.dirge
-(sorry) They all went up. Did you tell her first? About the laces?
-> She'd gone before I got there.
-  (glad) Then she's *above* me. She can see for herself. (point) Look! Both feet!
+(sorry) They all went up. I wanted to wave, but I didn't know which one to wave at.
+> She'd have been the one that hummed.
+  (glad) I *heard* that one! It went right over our chimney!
+> I was too late to tell her.
+  That's all right. I lay down and put my feet up. (point) *Both*. You can see laces from ages away.
 You can have this. It's lucky. The rabbit said I could.
 ! give:charm.rabbit give:point.1 finish:laces
 ? laces=2

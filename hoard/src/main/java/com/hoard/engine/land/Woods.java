@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 /** Where trees stand. The old ones take their room first, then the grown ones between them, then the young wherever light is left. */
 final class Woods {
     private static final int N = Terrain.N;
-    static final int OAK = 0, BEECH = 1, BIRCH = 2, PINE = 3, COAST = 4, WILLOW = 5, APPLE = 6, SNAG = 7, FALLEN = 8, STUMP = 9, BUSH = 10, THORN = 11, YEW = 12;
+    static final int OAK = 0, BEECH = 1, BIRCH = 2, PINE = 3, COAST = 4, WILLOW = 5, APPLE = 6, SNAG = 7, FALLEN = 8, STUMP = 9, BUSH = 10, THORN = 11, YEW = 12, GREEN = 13;
 
     /** One of them. */
     private static final class Spot {
@@ -62,7 +62,7 @@ final class Woods {
 
     private static double room(int kind, double age) {
         switch (kind) {
-            case OAK: return 3.5 + 8.5 * age;
+            case OAK: case GREEN: return 3.5 + 8.5 * age;
             case BEECH: return 3 + 6 * age;
             case PINE: return 1.8 + 2.6 * age;
             case BIRCH: return 3;
@@ -133,7 +133,7 @@ final class Woods {
     /** About how high one of these gets. */
     private static double tall(Spot s) {
         switch (s.kind) {
-            case OAK: return 10 + 16 * s.age;
+            case OAK: case GREEN: return 10 + 16 * s.age;
             case BEECH: return 12 + 18 * s.age;
             case PINE: return 10 + 22 * s.age;
             case BIRCH: return 17;
@@ -208,12 +208,13 @@ final class Woods {
                 float hue = tint * .7f + own * .5f - .1f;
                 return hue < .34 ? k.oak(x, y, z, seed, s.age, Vox.OAK_GOLD, Vox.OAK_LEAF) : hue < .82 ? k.oak(x, y, z, seed, s.age, Vox.OAK_LEAF, Vox.OAK_GOLD, Vox.OAK_LEAF) : k.oak(x, y, z, seed, s.age, Vox.RED_LEAF, Vox.OAK_LEAF);
             }
+            case GREEN: return k.oak(x, y, z, seed, s.age, Vox.VALE_LEAF, Vox.APPLE_LEAF, Vox.VALE_LEAF);
             case BEECH: return k.beech(x, y, z, seed, s.age, Vox.BEECH_LEAF, own < .4 ? Vox.OAK_GOLD : Vox.BEECH_LEAF);
             case YEW: return k.yew(x, y, z, seed, s.age);
             case BIRCH: return k.birch(x, y, z, seed, Vox.BIRCH_LEAF);
             case PINE: return k.pine(x, y, z, seed, s.age, Terrain.smooth(104, 128, y) * .9);
             case COAST: return k.coast(x, y, z, seed, s.age);
-            case WILLOW: return k.willow(x, y, z, seed, s.age, where == Terrain.SALLOWS ? own < .2 ? .5 : 0 : .95);
+            case WILLOW: return k.willow(x, y, z, seed, s.age, where == Terrain.SALLOWS && !Walks.curtain(x, z) ? own < .2 ? .5 : 0 : .95);
             case APPLE: return k.apple(x, y, z, seed, Vox.APPLE_LEAF);
             case SNAG: return k.snag(x, y, z, seed, s.age, where == Terrain.COLD);
             case FALLEN: return k.fallen(x, y, z, seed, s.age > .75 ? 1.5 : s.age > .45 ? 1 : .5, 6 + 9 * s.age);

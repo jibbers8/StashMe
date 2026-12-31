@@ -49,10 +49,27 @@ public final class Roads {
         } else if (what.equals("rest")) p.heal(p.getMaxHealth());
         else if (what.equals("door")) {
             Places.Place to = Hoard.places().one(id);
-            // Out of the opening and one step on, the way it looks.
-            if (to != null && id.startsWith("aside")) p.playerNetServerHandler.setPlayerLocation(Math.floor(to.x) + .5, to.y, Math.floor(to.z) + .9, 0, 0);
+            // Out of the opening and one step on, with our back to it.
+            if (to != null && id.startsWith("aside")) {
+                int[] o = opening(to);
+                p.playerNetServerHandler.setPlayerLocation(Math.floor(to.x) + .5, to.y, Math.floor(to.z) + .5, (float) Math.toDegrees(Math.atan2(o[0], -o[1])), 0);
+            }
         } else if (what.equals("purse")) take(p);
         else if (what.equals("purse back")) give(p);
+    }
+
+    /** Which way from its mark the opening of a door is: the free block with a post on either side of it. */
+    public static int[] opening(Places.Place m) {
+        int x = (int) Math.floor(m.x), y = (int) Math.floor(m.y + .1), z = (int) Math.floor(m.z);
+        for (int i = 0; i < 4; i++) {
+            int dx = i == 0 ? 0 : i == 1 ? 0 : i == 2 ? -1 : 1, dz = i == 0 ? -1 : i == 1 ? 1 : 0;
+            if (!stands(x + dx, y, z + dz) && stands(x + dx + dz, y, z + dz + dx) && stands(x + dx - dz, y, z + dz - dx)) return new int[]{dx, dz};
+        }
+        return new int[]{0, -1};
+    }
+
+    private static boolean stands(int x, int y, int z) {
+        return com.hoard.engine.land.Vox.of(Hoard.land().cell(x, y, z)).solid;
     }
 
     /** A third of what we have, on its way across a field. It is written down, so that it cannot be lost. */

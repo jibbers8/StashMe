@@ -18,6 +18,13 @@ public final class Sky {
     /** How far down the sun is while she is fighting us for it, or less than nothing if we are not there. */
     public static float dusk = -1;
 
+    /** Another game, another sky. */
+    static void clear() {
+        coming = "";
+        come = night = dawn = 0;
+        dusk = -1;
+    }
+
     /** Every frame, for the game. */
     public static void set(Stage s) {
         set(s, Ours.TALE);

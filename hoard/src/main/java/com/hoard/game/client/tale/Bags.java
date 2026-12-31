@@ -89,6 +89,7 @@ public final class Bags {
             BAG.z = p.posZ;
             BAG.yaw = p.rotationYaw;
         }
+        if (chart != null) chart.green(Ours.TALE.flag("freed.hawthorn"));
         Quests.Quest q = Ours.TALE.now();
         BAG.way = q == null ? null : Tells.where(q.step(Ours.TALE.step(q.id)).where);
         return BAG;
@@ -125,6 +126,15 @@ public final class Bags {
 
     private static byte[] before;
     static byte[] trod = new byte[0];
+
+    static void forget() {
+        trod = new byte[0];
+        before = null;
+        Chart c = chart;
+        if (c == null) return;
+        java.util.Arrays.fill(c.seen, (byte) 0);
+        c.stale();
+    }
 
     static void pack(int page) {
         fill();

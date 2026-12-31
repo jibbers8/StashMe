@@ -247,6 +247,53 @@ public class CountryTest {
         none("water with nothing beside it", wrong, 0);
     }
 
+    /** Whoever is thrown about by a dragon lands somewhere they can walk back from, by a way that does not lead far from the lair. */
+    @Test
+    public void everyLairLetsOneBack() {
+        List<String> wrong = new ArrayList<String>();
+        Afoot foot = new Afoot(v);
+        for (Places.Place p : c.places.all) {
+            if (!p.name.startsWith("lair ")) continue;
+            int r = (int) p.size + 40, ox = (int) p.x - r, oz = (int) p.z - r, oy = (int) p.y - 16, w = r * 2 + 1, h = 48;
+            // Who can go there, for every cell
+            int[] first = new int[w * w * h], next = new int[w * w * h * 6], from = new int[w * w * h * 6];
+            java.util.Arrays.fill(first, -1);
+            int many = 0;
+            for (int y = 0; y < h; y++) for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) {
+                int ax = x + ox, ay = y + oy, az = z + oz;
+                if (foot.stand(ax, ay, az) < 0) continue;
+                for (int k = 0; k < 6; k++) {
+                    int bx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), bz = z + (k == 2 ? 1 : k == 3 ? -1 : 0), by = k < 4 ? foot.go(ax, ay, az, k) : k == 4 ? ay + 1 : ay - 1;
+                    if (by < 0 || k > 3 && !foot.rise(ax, ay, by, az)) continue;
+                    by -= oy;
+                    if (bx < 0 || bz < 0 || by < 0 || bx >= w || bz >= w || by >= h) continue;
+                    int b = (by * w + bz) * w + bx;
+                    from[many] = (y * w + z) * w + x;
+                    next[many] = first[b];
+                    first[b] = many++;
+                }
+            }
+            int start = -1, n = 1;
+            for (int up : new int[]{0, -1, 1, -2, 2, 3}) if (start < 0 && foot.stand((int) p.x, (int) p.y + up, (int) p.z) >= 0) start = (((int) p.y + up - oy) * w + r) * w + r;
+            assertTrue("nobody can stand at " + p.name, start >= 0);
+            boolean[] back = new boolean[w * w * h];
+            int[] todo = new int[w * w * h];
+            back[todo[0] = start] = true;
+            for (int i = 0; i < n; i++) for (int e = first[todo[i]]; e >= 0; e = next[e]) if (!back[from[e]]) back[todo[n++] = from[e]] = true;
+            int bad = 0;
+            String at = "";
+            for (int y = 0; y < 30; y++) for (int z = 0; z < w; z++) for (int x = 0; x < w; x++) {
+                if (back[(y * w + z) * w + x] || Noise.far(x - r, z - r) > p.size || foot.stand(x + ox, y + oy, z + oz) < 0) continue;
+                // Not what lies closed off under the floor or over the roof
+                if (y + oy < (int) p.y - 9 || v.vox(x + ox, y + oy + 2, z + oz).look == Vox.Look.SOLID && !foot.wet(x + ox, y + oy, z + oz)) continue;
+                if (bad++ < 12) at += " " + (x + ox) + "," + (y + oy) + "," + (z + oz) + (foot.wet(x + ox, y + oy, z + oz) ? "w" : "");
+            }
+            System.out.println(p.name + ": " + n + " cells lead back, " + bad + " do not" + at);
+            if (bad > 0) wrong.add(p.name + " " + bad);
+        }
+        assertTrue("no way back to the middle of the lair: " + wrong, wrong.isEmpty());
+    }
+
     /** From wherever the country is shown there has to be something to see, also a few steps to either side, as the picture moves. */
     @Test
     public void everyViewIsOpen() {

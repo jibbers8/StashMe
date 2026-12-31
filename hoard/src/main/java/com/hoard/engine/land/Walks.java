@@ -67,8 +67,11 @@ final class Walks {
             {-1.5, 5, 6, 612, 520, 618, 526},
     };
 
+    /** Rock on the left hand of the climb to the castle, as far as the landing. */
+    private static final double[] CRAG = {4.6, 1.3, 2.2, 603, 481.4, 592, 480.9, 585, 482.8, 580.5, 487};
+
     /** Level ground: x, z, how wide, how wide the slope round it, how high, or nothing for as high as it is in the middle. */
-    private static final double[][] LEVEL = {{548, 222, 11, 7, 0}, {772, 616, 8, 5, 0}};
+    private static final double[][] LEVEL = {{548, 222, 11, 7, 0}, {772, 616, 8, 5, 0}, {Causeway.LAND_X, Causeway.LAND_Z, Causeway.LAND + .8, 3, Causeway.LAND_Y}};
 
     /** Just under the water, so that one can walk there and nobody can see it. */
     private static final int[] LANTERNS = {567, 866, 574, 866, 581, 867, 588, 866, 595, 863, 601, 859, 607, 855, 613, 851, 618, 846, 622, 840, 624, 833, 624, 826, 622, 819, 618, 811};
@@ -116,6 +119,8 @@ final class Walks {
             {Woods.OAK, 578, 628, 86},
             // Eleven years of wood
             {Woods.STUMP, 780, 609, 80}, {Woods.STUMP, 783, 618, 40}, {Woods.STUMP, 779, 625, 80}, {Woods.STUMP, 770, 626, 40}, {Woods.STUMP, 763, 622, 80}, {Woods.STUMP, 764, 608, 40}, {Woods.STUMP, 773, 605, 80},
+            // The one he never cut, which has not heard that it is autumn
+            {Woods.GREEN, 757, 604, 84},
             // Somewhere to crouch
             {Woods.BUSH, 731, 641, 100}, {Woods.BUSH, 730, 643, 90}, {Woods.BUSH, 731, 646, 80},
     };
@@ -169,6 +174,9 @@ final class Walks {
             if (t.road[i] != 0 || t.wet[i] != 0) return;
             d += (Noise.value(x / 4.0, z / 4.0, 120) - .5) * 1.6;
             t.high[i] += r[0] * Terrain.smooth(r[1] + r[2], r[1], d) * (.85 + .3 * Noise.value(x / 5.0, z / 5.0, 121));
+        });
+        near(CRAG, 3, CRAG[1] + CRAG[2], (x, z, i, d) -> {
+            if (t.road[i] == 0) t.high[i] += CRAG[0] * Terrain.smooth(CRAG[1] + CRAG[2], CRAG[1], d) * (.6 + .8 * Noise.value(x / 3.0, z / 3.0, 127));
         });
         for (double[] l : LEVEL) {
             float y = l[4] > 0 ? (float) l[4] : t.high((int) l[0], (int) l[1]);
@@ -257,6 +265,35 @@ final class Walks {
     static boolean lawn(int x, int z) {
         double out = Math.max(Math.max(790 - x, x - 824), Math.max(880 - z, z - 930)) + (Noise.value(x / 4.0, z / 4.0, 125) - .5) * 6;
         return out < 0;
+    }
+
+    /** The willows over the planks are the ones that still have their hair. */
+    static boolean curtain(int x, int z) {
+        return x > 530 && x < 572 && z > 795 && z < 840;
+    }
+
+    /** Round one tree in the red wood it is still spring. */
+    static boolean spring(int x, int z) {
+        return Noise.far(x - 757, z - 604) + (Noise.value(x / 3.0, z / 3.0, 126) - .5) * 4 < 11;
+    }
+
+    /** Whether a ring of toadstools goes through here, in the long meadow. */
+    static boolean ring(int x, int z) {
+        return Math.abs(Noise.far(x - 670, z - 550) - 3.6) < .5;
+    }
+
+    /** Footprints in the snow, from the lone fir out into the open. They stop. */
+    static void prints(Country c, int x0, int z0, int x1, int z1) {
+        double x = 511, z = 230;
+        for (int i = 0; i < 17; i++) {
+            double a = -.35 + .5 * Math.sin(i * .35);
+            x += Math.cos(a) * 1.7;
+            z += Math.sin(a) * 1.7;
+            int px = (int) (x + (i % 2 == 0 ? 0 : -Math.sin(a) * 1.2)), pz = (int) (z + (i % 2 == 0 ? 0 : Math.cos(a) * 1.2)), y = c.terrain.top(px, pz);
+            if (px < x0 || pz < z0 || px > x1 || pz > z1 || c.terrain.road(px, pz) != 0 || c.claimed(px, pz) || c.v.vox(px, y, pz) != Vox.SNOW && c.v.vox(px, y, pz) != Vox.SNOWY) continue;
+            c.v.set(px, y, pz, Vox.SNOW, Form.LAYER5);
+            c.v.set(px, y + 1, pz, 0);
+        }
     }
 
     /** A lamp on a post at the bend before the giant, to climb towards. */

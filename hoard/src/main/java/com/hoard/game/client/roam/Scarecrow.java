@@ -36,7 +36,8 @@ final class Scarecrow extends Aside {
     private void stand() {
         Places.Place m = spot("aside.scarecrow." + at);
         him.x = m.x;
-        him.y = m.y;
+        double g = Sight.ground(m.x, m.z, 1);
+        him.y = Double.isNaN(g) ? m.y : g;
         him.z = m.z;
         him.yaw = m.yaw;
     }

@@ -84,6 +84,12 @@ public final class Chart {
             if (x < 4 || z < 6 || x > SIZE - 5 || z > SIZE - 5 || !leaf(land, s, x * 2, z * 2)) continue;
             tree(x, z, s.kind(x * 2, z * 2), hash(gx, gz, 22));
         }
+        // The Rustwood once more, for when it is not rust any longer.
+        for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) {
+            int i = z * SIZE + x, c = drawn[i], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+            boolean warm = s.kind(x * 2, z * 2) == Terrain.RUSTWOOD && r > 120 && r > g + 14 && !wet[i];
+            green[i] = !warm ? c : 0xFF000000 | (r > 196 ? r * 7 / 8 : r * 5 / 8 + b / 5) << 16 | Math.min(255, r > 196 ? r * 3 / 8 + g * 5 / 8 : r * 3 / 5 + g * 2 / 5) << 8 | b;
+        }
         System.arraycopy(bare, 0, pic.px, 0, bare.length);
     }
 
@@ -174,6 +180,16 @@ public final class Chart {
         return b;
     }
 
+    /** Spring has come home, and somebody has been over the wood with another colour. */
+    public void green(boolean yes) {
+        if (grown == yes) return;
+        grown = yes;
+        stale = true;
+    }
+
+    private boolean grown;
+    private final int[] green = new int[SIZE * SIZE];
+
     public void stale() {
         stale = true;
     }
@@ -192,7 +208,7 @@ public final class Chart {
             int i = z * SIZE + x;
             int rim = Math.min(Math.min(x, z), Math.min(SIZE - 1 - x, SIZE - 1 - z));
             // It is lost at the edges in the leaf it is drawn on.
-            pic.px[i] = rim < 12 && hash(x, z, 31) > rim / 12f ? 0 : k > edge ? drawn[i] : bare[i];
+            pic.px[i] = rim < 12 && hash(x, z, 31) > rim / 12f ? 0 : k > edge ? (grown ? green : drawn)[i] : bare[i];
         }
         // Our own way through it: a dot of thin ink for every few steps, the left foot and the right.
         for (int i = 0; i + 3 < trod.length; i += 4) {

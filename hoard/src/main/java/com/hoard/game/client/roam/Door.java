@@ -4,6 +4,7 @@ import com.hoard.engine.gl.Stage;
 import com.hoard.engine.land.Places;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.Passing;
+import com.hoard.game.roam.Roads;
 
 import net.minecraft.client.entity.EntityPlayerSP;
 
@@ -12,7 +13,6 @@ final class Door extends Aside {
     private Stuff leaf, other, key;
     private boolean has;
     private float open, through;
-    private double side;
 
     Door() {
         super("door");
@@ -27,8 +27,8 @@ final class Door extends Aside {
     void set() {
         leaf = new Stuff("leaf", 0, 0, 0, 0);
         other = new Stuff("leaf", 0, 0, 0, 0);
-        hang(leaf, spot(mark));
-        hang(other, spot("aside.door.out"));
+        ways[0] = new Way(spot(mark));
+        ways[1] = new Way(spot("aside.door.out"));
         key = new Stuff("key", x + .15, y + .05, z + .1, 40);
         key.gone = true;
         has = done;
@@ -36,26 +36,63 @@ final class Door extends Aside {
         through = 0;
     }
 
-    /** On the left side of the opening, which is the block north of the mark. */
-    private static void hang(Stuff l, Places.Place m) {
-        l.x = Math.floor(m.x) + .03;
-        l.y = m.y;
-        l.z = Math.floor(m.z) - .5;
-        l.yaw = 180;
+    /** The middle of the opening, and which way one walks through it. */
+    private static final class Way {
+        final Places.Place mark;
+        final double x, z;
+        final int dx, dz;
+
+        Way(Places.Place m) {
+            int[] o = Roads.opening(m);
+            mark = m;
+            dx = o[0];
+            dz = o[1];
+            x = Math.floor(m.x) + .5 + dx;
+            z = Math.floor(m.z) + .5 + dz;
+        }
+
+        /** How far before or behind it, and how far to one side. */
+        double off(EntityPlayerSP p) {
+            return (p.posX - x) * dx + (p.posZ - z) * dz;
+        }
+
+        double aside(EntityPlayerSP p) {
+            return Math.abs((p.posX - x) * dz) + Math.abs((p.posZ - z) * dx);
+        }
+
+        /** On one of its posts. */
+        void hang(Stuff l, float open) {
+            l.x = x - (dz != 0 ? .47 : 0);
+            l.y = mark.y;
+            l.z = z - (dx != 0 ? .47 : 0);
+            l.yaw = (dx != 0 ? 270 : 180) - open * 104;
+        }
     }
+
+    private final Way[] ways = new Way[2];
 
     @Override
     void play(float dt, EntityPlayerSP p) {
         boolean wide = done || beat > 1;
         open += ((wide ? 1 : 0) - open) * Math.min(1, dt * 2.2);
-        leaf.yaw = 180 - open * 104;
-        other.yaw = 180 - open * 104;
+        ways[0].hang(leaf, open);
+        ways[1].hang(other, open);
         if (through > 0) through -= dt;
-        if (open < .6f) return;
+        if (open < .6f) {
+            // Shut is shut, though there is nothing on the other side of it but the other side.
+            for (Way w : ways) {
+                double off = w.off(p);
+                if (w.aside(p) > .8 || Math.abs(p.posY - w.mark.y) > 1.8 || Math.abs(off) > .42) continue;
+                double to = (off < 0 ? -.43 : .43) - off;
+                p.setPosition(p.posX + w.dx * to, p.posY, p.posZ + w.dz * to);
+                p.motionX *= Math.abs(w.dz);
+                p.motionZ *= Math.abs(w.dx);
+            }
+            return;
+        }
         // Through one of them, whichever way, is out of the other.
         for (int i = 0; i < 2; i++) {
-            Places.Place m = spot(i == 0 ? mark : "aside.door.out"), to = spot(i == 0 ? "aside.door.out" : mark);
-            if (through > 0 || Math.abs(p.posX - (Math.floor(m.x) + .5)) > .62 || Math.abs(p.posY - m.y) > 1.2 || Math.abs(p.posZ - (Math.floor(m.z) - .5)) > .4) continue;
+            if (through > 0 || ways[i].aside(p) > .62 || Math.abs(p.posY - ways[i].mark.y) > 1.2 || Math.abs(ways[i].off(p)) > .4) continue;
             through = 1.6f;
             Passing.ask("door", i == 0 ? "aside.door.out" : mark);
             Passing.cue("odd");
@@ -74,19 +111,19 @@ final class Door extends Aside {
         if (open < .3f) return;
         // There is a light on in there. Wherever there is.
         for (int i = 0; i < 2; i++) {
-            Places.Place m = spot(i == 0 ? mark : "aside.door.out");
+            Way m = ways[i];
             if (Math.hypot(s.x - m.x, s.z - m.z) > 60) continue;
-            s.lamps.add(new Stage.Lamp(Math.floor(m.x) + .5, m.y + 1.2, Math.floor(m.z) - .5, .9f * open, .75f * open, .45f * open, 6));
+            s.lamps.add(new Stage.Lamp(m.x, m.mark.y + 1.2, m.z, .9f * open, .75f * open, .45f * open, 6));
             for (int k = 0; k < 9; k++) {
-                double a = s.time * .5 + k * 2.4;
-                s.motes.add(new Stage.Mote("glow", Math.floor(m.x) + .5 + Math.sin(a) * .34, m.y + .25 + k * .2, Math.floor(m.z) - .5, .55f, 0, 1, .86f, .6f, .3f * open, 1.1f));
+                double a = Math.sin(s.time * .5 + k * 2.4) * .34;
+                s.motes.add(new Stage.Mote("glow", m.x + Math.abs(m.dz) * a, m.mark.y + .25 + k * .2, m.z + Math.abs(m.dx) * a, .55f, 0, 1, .86f, .6f, .3f * open, 1.1f));
             }
         }
     }
 
     @Override
     String hint(EntityPlayerSP p) {
-        if (done || beat > 1 || far(p, spot(mark)) > 2.6) return null;
+        if (done || beat > 1 || far(p, spot(mark)) > 3.4) return null;
         return has ? "Unlock the door" : "Look under the mat";
     }
 

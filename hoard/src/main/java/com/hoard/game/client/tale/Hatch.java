@@ -66,14 +66,15 @@ final class Hatch implements Hold.Scene {
         else out += step;
         // Out of the fire and up on to the hearthstone.
         float hatch = 5.6f, down = Camera.smooth((t - 10.8f) / 1.2f);
-        double px = x + dx * 2.1 * down, pz = z + dz * 2.1 * down, py = y + .3 + .2 * down + .5 * Math.sin(down * Math.PI);
+        // It lies in the embers on our side of the flames, or there would be nothing to see but fire.
+        double from = .8 + 1.3 * down, px = x + dx * from, pz = z + dz * from, py = y + .3 + .2 * down + .5 * Math.sin(down * Math.PI);
         if (t < hatch) {
             float shake = t > 2 ? Math.min(1, (t - 2) / 3) : 0;
             float beat = (float) Math.max(0, Math.sin(t * (3 + shake * 4)));
             egg.clear().turn("egg", Math.sin(t * 31) * 7 * shake * beat, 0, Math.cos(t * 27) * 9 * shake * beat);
             egg.shine = 1 + shake * 2.5f;
             egg.settle();
-            s.actors.add(shell.at(x, y + .15, z, 20));
+            s.actors.add(shell.at(px, y + .15, pz, 20));
             int n = t > 2.4f ? 1 + (int) ((t - 2.4f) / .75f) : 0;
             if (n > cracks) {
                 cracks = n;
@@ -107,7 +108,7 @@ final class Hatch implements Hold.Scene {
             float b = t - hatch;
             if (b < 1.4f) for (int i = 0; i < 26; i++) {
                 double a = i * 2.39996, v = 1.2 + i % 5 * .4, up = 2.2 + i % 7 * .4;
-                s.chips.add(new Stage.Chip(x + Math.cos(a) * v * b, y + .7 + up * b - 5 * b * b, z + Math.sin(a) * v * b, .06f + i % 3 * .03f, i * 40 + b * 400, b * 300, 0, .5f, .34f, .38f, i % 4 == 0 ? 1.2f : 0));
+                s.chips.add(new Stage.Chip(x + dx * .8 + Math.cos(a) * v * b, y + .7 + up * b - 5 * b * b, z + dz * .8 + Math.sin(a) * v * b, .06f + i % 3 * .03f, i * 40 + b * 400, b * 300, 0, .5f, .34f, .38f, i % 4 == 0 ? 1.2f : 0));
             }
         }
         float hot = t < hatch ? Math.min(1, t / 3) : Math.max(.35f, 1.8f - (t - hatch));
@@ -118,9 +119,9 @@ final class Hatch implements Hold.Scene {
         }
         float k = out < 0 ? Camera.smooth(t / 1.2f) : 1 - Camera.smooth(out / .6f);
         // Low, before the fire, creeping nearer; and then down at its own height.
-        double near = 3 - Math.min(.8, t * .13) + .35 * down, side = .5;
+        double near = 3.4 - Math.min(.8, t * .13) + .25 * down, side = .5;
         Camera c = new Camera().at(x + dx * near - dz * side + dx * 1.55 * down, y + 1.05 + .05 * down, z + dz * near + dx * side + dz * 1.55 * down);
-        c.towards(px, py + .45, pz);
+        c.towards(px, py + .45 + .13 * down, pz);
         c.fov = 44;
         c.ease(s, k);
         s.hands.clear();
