@@ -16,6 +16,15 @@ public class CrowdTest {
     }
 
     @Test
+    public void whomToGoFor() {
+        assertTrue("the nearer", Crowd.pull(3, false, 0, false) < Crowd.pull(9, false, 0, false));
+        assertTrue("who hurt it, a little further off", Crowd.pull(6, true, 0, false) < Crowd.pull(4, false, 0, false));
+        assertTrue("but not from the other end of the field", Crowd.pull(20, true, 0, false) > Crowd.pull(4, false, 0, false));
+        assertTrue("who has nobody on him", Crowd.pull(5, false, 0, false) < Crowd.pull(4, false, 2, false));
+        assertTrue("it stays with the one it has", Crowd.pull(5, false, 0, true) < Crowd.pull(4, false, 0, false));
+    }
+
+    @Test
     public void eachFriendMakesItHarderButNotForHim() {
         for (int n = 2; n <= Crowd.MOST; n++) {
             assertTrue(Crowd.health(n) > Crowd.health(n - 1));
