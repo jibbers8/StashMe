@@ -416,14 +416,14 @@ final class Highwick extends Home {
             }
         }
         lancet(u1, G + 3, 21, 2, 7, E, 1, Vox.STAIN_RED, trim);
-        // bell turret on the west end
+        // a turret on the west end, with a lamp hung in it to be seen from the water
         block(9, 18, 14, 25, G, G + 24, 1, stone, trim);
         clear(10, G, 19, 13, G + 7, 24);
         arch(14, G, 20, 15, 23, 6, false, trim, true);
         box(10, G + 8, 19, 13, G + 8, 24, Mix.PLANK);
         for (int s = 0; s < 4; s++) lancet(s == E ? 14 : s == W ? 9 : s == N ? 11 : 12, G + 16, s == S ? 25 : s == N ? 18 : s == E ? 21 : 22, 2, 5, s, 1, null, trim);
         box(11, G + 21, 19, 11, G + 21, 24, Vox.TIMBER_LIE, Form.BEAM_Z);
-        set(11, G + 20, 21, Vox.BRASS, Form.THICK);
+        lantern(11, G + 18, 21);
         spire(11.5, G + 24, 21.5, 3.4, 15, true, Mix.SLATE);
         finial(11, G + 39, 21, 4, null);
         // door on the north side

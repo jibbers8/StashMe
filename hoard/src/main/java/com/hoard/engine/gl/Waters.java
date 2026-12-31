@@ -30,7 +30,7 @@ final class Waters {
     private static final class Piece {
         int first, many;
         float x, z, low, high;
-        boolean sea;
+        boolean sea, falls;
     }
 
     /** One stretch of water at one height, for whoever wants to know what is reflected in what. */
@@ -117,7 +117,7 @@ final class Waters {
                 float y = w + 1 - SINK;
                 p.low = Math.min(p.low, y);
                 p.high = Math.max(p.high, y);
-                falls(s, px + x, pz + z, w, false);
+                p.falls |= falls(s, px + x, pz + z, w, false);
                 if (did[z * PIECE + x]) continue;
                 boolean still = still(s, px + x, pz + z, w);
                 int wide = 1, long_ = 1;
@@ -158,8 +158,9 @@ final class Waters {
         return .02f + thrown * (float) Math.sqrt(down);
     }
 
-    /** @param feel only to find out where it comes down */
-    private void falls(Surface s, int x, int z, int w, boolean feel) {
+    /** @param feel only to find out where it comes down @return whether anything falls from here */
+    private boolean falls(Surface s, int x, int z, int w, boolean feel) {
+        boolean any = false;
         for (int k = 0; k < 4; k++) {
             int dx = k == 0 ? -1 : k == 1 ? 1 : 0, dz = k == 2 ? -1 : k == 3 ? 1 : 0, nx = x + dx, nz = z + dz;
             if (nx < 0 || nz < 0 || nx >= Land.SIZE || nz >= Land.SIZE) continue;
@@ -169,6 +170,7 @@ final class Waters {
             if (o > 0 && g > o) y0 = g + 1;
             if (y0 >= y1) continue;
             float high = y1 - y0;
+            any = true;
             if (feel) {
                 foot(x + .5f + dx * .9f, y0, z + .5f + dz * .9f, dx, dz, high, nx, nz);
                 continue;
@@ -192,6 +194,7 @@ final class Waters {
                 }
             }
         }
+        return any;
     }
 
     private void foot(float x, float y, float z, int dx, int dz, float high, int nx, int nz) {
@@ -217,14 +220,15 @@ final class Waters {
 
     int draws, quads;
 
-    /** The shader is in use. */
-    void draw(Shader s, Planes seen, double x, double y, double z) {
+    /** The shader is in use. @param falling only where some of it falls */
+    void draw(Shader s, Planes seen, double x, double y, double z, boolean falling) {
         s.set("uOrigin", (float) -x, (float) -y, (float) -z);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
         for (int i = 0; i < 2; i++) GL20.glEnableVertexAttribArray(i);
         GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, STRIDE, 0);
         GL20.glVertexAttribPointer(1, 4, GL11.GL_FLOAT, false, STRIDE, 12);
         for (Piece p : pieces) {
+            if (falling && !p.falls) continue;
             if (!p.sea && !seen.box((float) (p.x - x), (float) (p.low - 24 - y), (float) (p.z - z), (float) (p.x + PIECE - x), (float) (p.high - y), (float) (p.z + PIECE - z))) continue;
             GL11.glDrawArrays(GL11.GL_QUADS, p.first, p.many);
             draws++;

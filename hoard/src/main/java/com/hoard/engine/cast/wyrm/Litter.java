@@ -164,12 +164,16 @@ final class Litter {
         b.over(x - .5, y + high - .2, z - .5, 1, 1, 1, -.25, plain(0xFF17120F));
     }
 
-    /** A bell, hung by its crown. */
-    static void bell(Model.Bone b, double x, double y, double z, int wide, int[] metal) {
-        Paint p = (f, x0, y0, z0, u, v, w, h) -> f == Paint.DOWN ? metal[0] : f == Paint.UP ? metal[4] : metal[v == 0 ? 4 : v == h - 1 ? 1 : u == 0 ? 4 : u == w - 1 ? 2 : pick(u, v, 67) % 6 == 0 ? 2 : 3];
+    /** A padlock, shut, hanging down from there: its keyhole looks ahead. */
+    static void lock(Model.Bone b, double x, double y, double z, int wide, int[] metal) {
+        Paint p = (f, x0, y0, z0, u, v, w, h) -> {
+            if (f == Paint.NORTH && (u == w / 2 && v > 1 && v < h - 1 || v == 2 && Math.abs(u - w / 2) == 1 && w > 5)) return 0xFF07080A;
+            return metal[f == Paint.UP || v == 0 ? 4 : f == Paint.DOWN || v == h - 1 ? 1 : u == 0 ? 4 : u == w - 1 ? 2 : pick(u, v, 67) % 6 == 0 ? 2 : 3];
+        };
         double r = wide / 2.0;
-        b.box(x - r + 1, y - wide + 1, z - r + 1, wide - 2, wide - 1, wide - 2, p).box(x - r, y - wide, z - r, wide, 2, wide, p).box(x - .5, y - wide - 2, z - .5, 1, 3, 1, plain(metal[1]));
-        b.over(x - 1, y - .5, z - .5, 2, 2, 1, -.1, plain(metal[2]));
+        b.box(x - r, y - wide - 2, z - 1.5, wide, wide, 3, p);
+        for (int s = -1; s <= 1; s += 2) b.box(x + s * (r - 1.5) - .5, y - 2, z - .5, 1, 3, 1, plain(metal[s < 0 ? 4 : 2]));
+        b.box(x - r + 1, y + .4, z - .5, wide - 2, 1, 1, plain(metal[4]));
     }
 
     /** The head of a rivet or a stud. */

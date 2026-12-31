@@ -479,6 +479,9 @@ public final class Folk implements Eyes.Prop {
             o.opened = 0;
         } else if (id.equals("osric")) {
             Glass.say("\"He was very loud,\" I said. It didn't seem like enough. \"He was hardly ever wrong for long.\"");
+        } else if (id.equals("organ")) {
+            Organ.begin();
+            return;
         } else if (id.startsWith("stones.")) Noises.at("stones", o.x, o.y + 1, o.z, 1, 1);
         Ours.send("touch", "id", id);
         if (id.startsWith("hearth.")) {

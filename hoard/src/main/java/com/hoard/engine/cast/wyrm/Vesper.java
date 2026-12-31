@@ -488,7 +488,7 @@ public final class Vesper extends Beast {
             Litter.arrow(i < 2 ? neck[2 + i * 2] : tail[i - 1], v(s * 10.5, 7, i < 2 ? -5 : 9), v(s, .8, i % 3 * .3 - .2), 8, i % 3 == 0 ? 0xD8D2C0 : i % 3 == 1 ? 0xB23A34 : 0x6B7FA8);
         }
         Litter.chain(neck[0], 0, -13, -6, 3, 0, GOLD);
-        Litter.bell(neck[0], 0, -19.6, -6, 7, SILVER);
+        Litter.lock(neck[0], 0, -19, -6, 7, SILVER);
         Paint drop = plain(glow(SUN, 230));
         // She has nearly as many bones as there can be, so there are only four of these.
         leak(jaw, 3, -6, -40, drop);

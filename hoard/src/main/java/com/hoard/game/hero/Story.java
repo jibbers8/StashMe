@@ -401,7 +401,7 @@ public final class Story implements Tale.Hands {
             for (Spell s : kit().spells) last = s;
             Deeds.tell(p, Deeds.LEARNED, last == null ? "" : last.id);
         }
-        if (which.equals("bell")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
+        if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("forge")) Deeds.tell(p, Deeds.OPENED, "lair kiln");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
     }

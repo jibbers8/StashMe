@@ -3,7 +3,7 @@
 uniform sampler2DArray uTiles;
 uniform vec3 uSpring, uEye;
 uniform sampler2D uCountry;
-uniform float uTurned, uFires;
+uniform float uTurned, uFires, uHush;
 uniform float uThere, uTime;
 uniform float uUnder;
 uniform vec2 uThin; // plants and leaf cards are gone at this distance, and begin to go at that
@@ -100,6 +100,7 @@ void main() {
     if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
         float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * burn;
+        tint *= mix(vec3(1.0), vec3(.035, .075, .28), uHush);
 #ifdef RICH
         col = mix(col, tint * (1.5 + 3.0 * share.w), own);
 #else

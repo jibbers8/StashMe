@@ -20,31 +20,28 @@ def swing(r, sec, tone, low_, peak, sharp, air, cut=0., width=.3, turn=0.):
     return pan(y, p) if turn else mix(pan(y, 0), (np.stack([low(white(r, sec), 900) * v ** 3, low(white(r, sec), 900) * v ** 3], 1), -16))
 
 
-for side, d in (('', 0), ('.left', -1), ('.right', 1)):
-    k = 3 if d else 4
+@sound('swing.light', 4, -21, 'world')
+def _(r, i):
+    """A yard of sword blade, 25 m/s at the tip."""
+    return swing(r, .3 + r.uniform(-.02, .03), 1050 * r.uniform(.9, 1.15), 330, .56, 2.4, -5, -20)
 
-    @sound('swing.light' + side, k, -21, 'near' if d else 'both')
-    def _(r, i, d=d):
-        """A yard of sword blade, 25 m/s at the tip."""
-        return swing(r, .3 + r.uniform(-.02, .03), 1050 * r.uniform(.9, 1.15), 330, .56, 2.4, -5, -20, turn=d)
+@sound('swing.heavy', 4, -16.5, 'world')
+def _(r, i):
+    """A broad heavy blade: low, long, with a flutter in it as it goes over."""
+    s = .52 + r.uniform(-.03, .03)
+    x = swing(r, s, 430 * r.uniform(.92, 1.1), 130, .6, 2.0, 1, -26, .4)
+    f = 1 + .35 * np.sin(2 * np.pi * np.cumsum(swingspeed(s, .6) * 26 + 6) / SR)
+    return x * f[:, None]
 
-    @sound('swing.heavy' + side, k, -16.5, 'near' if d else 'both')
-    def _(r, i, d=d):
-        """A broad heavy blade: low, long, with a flutter in it as it goes over."""
-        s = .52 + r.uniform(-.03, .03)
-        x = swing(r, s, 430 * r.uniform(.92, 1.1), 130, .6, 2.0, 1, -26, .4, turn=d)
-        f = 1 + .35 * np.sin(2 * np.pi * np.cumsum(swingspeed(s, .6) * 26 + 6) / SR)
-        return x * f[:, None]
+@sound('swing.knife', 4, -24, 'world')
+def _(r, i):
+    """A hand's length of thin steel, gone before it is heard."""
+    return swing(r, .17 + r.uniform(-.01, .02), 2300 * r.uniform(.9, 1.2), 800, .5, 2.6, -7, -12, .25)
 
-    @sound('swing.knife' + side, k, -24, 'near' if d else 'both')
-    def _(r, i, d=d):
-        """A hand's length of thin steel, gone before it is heard."""
-        return swing(r, .17 + r.uniform(-.01, .02), 2300 * r.uniform(.9, 1.2), 800, .5, 2.6, -7, -12, .25, turn=d)
-
-    @sound('swing.staff' + side, k, -20, 'near' if d else 'both')
-    def _(r, i, d=d):
-        """A round pole whistles: a thick rod sheds air at one clear note."""
-        return swing(r, .36 + r.uniform(-.02, .03), 620 * r.uniform(.93, 1.08), 210, .55, 2.0, -3, -30, .12, turn=d)
+@sound('swing.staff', 4, -20, 'world')
+def _(r, i):
+    """A round pole whistles: a thick rod sheds air at one clear note."""
+    return swing(r, .36 + r.uniform(-.02, .03), 620 * r.uniform(.93, 1.08), 210, .55, 2.0, -3, -30, .12)
 
 
 # ---------------------------------------------------------------- struck stuff
@@ -152,9 +149,9 @@ def parry(r, i):
 
 @sound('parry.perfect', 3, -8.5, 'both')
 def perfect(r, i):
-    """The parry, grown up: D, A and the high D, struck like a bell with a hammer under it, and the room rings on after the fight has stopped to listen."""
+    """The parry, grown up: D, A and the high D, steel from end to end with a hammer under it, and the room still full of it after the fight has stopped to listen."""
     y = [(knock(r, 1.2, 5200), 6), (thump(200, 36.7, .55, .04, 2.6), -2), (band(white(r, .12), 3500, 12000) * env((0, 1), (.03, .3), (.12, 0)), -7)]
-    for f, at, g, d in ((1174.7, 0, -7, 1.6), (1760, .05, -5, 2.0), (2349.3, .1, -6, 2.4), (587.3, 0, -11, 1.5)):
+    for f, at, g, d in ((1174.7, 0, -7, .8), (1760, .05, -5, 1.), (2349.3, .1, -6, 1.1), (587.3, 0, -11, .7)):
         y.append((ring(2.6, np.array([1, 2.0, 2.756, 5.404]) * f * r.uniform(.998, 1.002), np.array([1, .6, .4, .15]) * d, [1, .22, .4, .22], r, .00015, .0009), g, at))
         y.append((knock(r, .6, 7000), 0 if at else -40, at))
     y.append((blade(r, 41, (6, 26), .9, 1.4), -7))
@@ -164,7 +161,7 @@ def perfect(r, i):
     return hall(mix(pan(x, 0), (pan(air, .7), -24, .02), (pan(back, -.7), -28, .02)), -9, sec=2.6, bright=6500, dark=260, early=.024, seed=9)
 
 
-@sound('guard', 5, -14, 'both')
+@sound('guard', 5, -14, 'world')
 def guard(r, i):
     """An oak shield with an iron rim: the wood says how hard, the iron says you were ready."""
     f = r.uniform(150, 185)
@@ -194,9 +191,9 @@ def reckon(r, i):
     s = .62
     u = np.linspace(0, 1, n(s))
     up = whoosh(r, s, 180 * 14 ** u, u ** 3.2, .5)
-    bell = ring(1.4, [587.3, 880, 1174.7, 2349.3], [1.2, 1.1, .9, .5], [1, .8, .7, .4], r, .0005, .002)[:n(s)][::-1] * u ** 1.5
+    steel = ring(1.4, [587.3, 880, 1174.7, 2349.3], [1.2, 1.1, .9, .5], [1, .8, .7, .4], r, .0005, .002)[:n(s)][::-1] * u ** 1.5
     sub = np.sin(2 * np.pi * np.cumsum(32 + 40 * u ** 2) / SR) * u ** 2
-    x = mix(pan(up, np.sin(u * 9) * .6 * (1 - u)), (pan(bell, 0), -8), (sub, 0), (pan(tilt(r, s, -3) * u ** 5, -.2), -5))
+    x = mix(pan(up, np.sin(u * 9) * .6 * (1 - u)), (pan(steel, 0), -8), (sub, 0), (pan(tilt(r, s, -3) * u ** 5, -.2), -5))
     x = hall(x, -14, sec=.8, seed=3)[:n(s)]
     k = n(.012)
     x[-k:] *= np.linspace(1, 0, k)[:, None]  # cut dead: the silence after it is the point
@@ -237,7 +234,7 @@ def dodge(r, i):
     return mix(pan(whoosh(r, s, 420 * (.4 + v), v ** 2, .6), np.linspace(-d, d, n(s))), (pan(c, np.linspace(-d, d, n(s))), -4), (pan(low(white(r, .08), 700) * decay(.08, .06, .003), 0), 2, .2), (pan(thump(110, 60, .1), 0), -5, .2))
 
 
-@sound('land', 4, -20, 'both')
+@sound('land', 4, -20, 'world')
 def land(r, i):
     """Two boots and a pack."""
     return mix((thump(120, 52, .16, .02), 0), (band(white(r, .09), 180, 1500, 1) * decay(.09, .06), 5), (thump(100, 50, .13, .02), -3, .028), (band(white(r, .08), 200, 1900, 1) * decay(.08, .05), 2, .03), (crunch(r, .12, 2000, 6000, 80, 6), -8, .02))
@@ -316,8 +313,8 @@ def loose(r, i, good=False):
     return hall(pan(mix(*y), 0), -14, **OUT)
 
 
-sound('bow.loose', 4, -17, 'both', note=loose.__doc__)(lambda r, i: loose(r, i))
-sound('bow.perfect', 3, -12, 'both', note='The same, and the arrow sings: D and A above it, and a drum under.')(lambda r, i: loose(r, i, True))
+sound('bow.loose', 4, -17, 'world', note=loose.__doc__)(lambda r, i: loose(r, i))
+sound('bow.perfect', 3, -12, 'world', note='The same, and the arrow sings: D and A above it, and a drum under.')(lambda r, i: loose(r, i, True))
 
 
 @sound('arrow.hit', 4, -16)

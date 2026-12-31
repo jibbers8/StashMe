@@ -66,6 +66,12 @@ public final class Lairs {
         return n;
     }
 
+    /** Whether one of the great ones is having it out with somebody here. Everybody else has the sense to stay out of it. */
+    static boolean busy(net.minecraft.entity.Entity e) {
+        for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && ((Wyrm) f.mind).act > 0 && f.getDistanceToEntity(e) < 60) return true;
+        return false;
+    }
+
     static Mind mind(EntityFoe f) {
         Places.Place at = Hoard.places().one("lair " + f.kind.id);
         double x = at == null ? f.posX : at.x, y = at == null ? f.posY : at.y, z = at == null ? f.posZ : at.z, far = at == null ? 30 : at.size;

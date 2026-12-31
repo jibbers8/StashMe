@@ -5,6 +5,8 @@ Volume 1 is already as loud as the thing should be beside its fellows (a footste
 
 **Blows** `swing.light|heavy|knife|staff` (or `Noises.swing(kind, side, volume, pitch)`, which goes from ear to ear with the arc), `hit.flesh|bone|armour|stone|wood` (plus `.heavy`), `hit.critical` (laid over the hit), `parry`, `parry.perfect`, `guard`,
 `break` (poise gone), `reckoning.start` (.62 s of breath in, cut dead: strike after it) `|end`, `kill` (over the last hit), `dodge`, `hurt`, `heartbeat`, `die`
+**Weapons** each of the twenty-two has `arm.<id>.swing|heavy|hit|hit.heavy|draw|idle` (bows and staves: `loose` or `bolt` for swing), asked for with `Noises.arm(id, what, side, volume, pitch)`; the hit goes on top of `hit.<what is struck>`, `draw` is the weapon coming to the hand, `idle` plays by itself. Besides these:
+candlewright `out|flare`, gatekeeper `slam`, heron `tip`, fetch `bounce|back`, woodsplitter `split`, patience `raise` (.9 s) `|toll`, floe `freeze|slide`, longdrop `up|fall` (goes on until `Noises.hush("longdrop")`) `|slam`, cutpurses `purse`, wasps `throw|back`, briar `nine`, flintsteel `one|two|tick|spark|miss`, poacher `loose|perfect`, threestring `loose`, kitestring `loose|sew`, longwait `wind` (2.35 s) `|ready|loose`, crook `bolt|fetch`, chandelier `light` (side is the candle, 0 to 6) `|all`, dowser `beam` (goes on while it is asked for), snuffer `breath` (.3 s) `|clap`
 **Bow** `bow.draw` (.9 s) `|ready|loose|perfect`, `arrow.hit`, `arrow.whoosh` (past the ear) **Staff** `staff.bolt|hit`
 **Ourselves** `focus.full`, `drink`, `level`, `land`, `splash`, `step.grass|leaf|stone|wood|sand|snow|water|gravel` (`Noises.step(entity, volume, pitch)` finds the ground; our own steps, landings and splashes are made already)
 **Primed** `burning|chilled|charged` **set off** `erupt|shatter|arc`
@@ -26,3 +28,5 @@ What room we are in is put behind everything by `Echo`; nobody has to ask for it
 end by themselves, `null` cuts them short), `Music.spring(true)` once Hawthorn is free, `Music.fight(0..1)` when there is danger that is not a foe, `Music.duck(seconds, how low)` for a held breath (parries, breaks and reckonings do it themselves), `Music.region(name)` only to overrule the map.
 Loops `air.vale|town|wood|marsh|mountain|coast|cave|cathedral` with `life.<region>|spring` now and then over them, `fire` (wherever there are embers), `river` (wherever water runs between banks), `fall`; music `music.title|vale|town|wood|marsh|mountain|coast|fight|fight.high|dragon.hawthorn|dragon.dirge|dragon.kiln|dragon.vesper|freed|dawn|dead`.
 How each is made, and how to make it again: `tools/sound` (`python3 make.py [names]`, `python3 pieces.py [names]`, `python3 tuning.py` if the soundfont changes).
+
+**The organ** `organ.note` (6 s with its echo; the key is up at 3.9) and `organ.answer`. **Animals** `life.bleat|caw|cluck|mew|splash`. There are no bells in this game, in the music either.
