@@ -904,6 +904,15 @@ class Mind {
             x = target.posX;
             z = target.posZ;
         }
+        if (shotAt > 0) {
+            // Not down the middle, like something set up on a wall to be shot at.
+            double w = 2.6 * Math.sin((me.ticksExisted + me.getEntityId() * 17) * .28), dx = target.posX - me.posX, dz = target.posZ - me.posZ, l = Math.max(1, Math.sqrt(dx * dx + dz * dz));
+            double nx = me.posX + dx / l * 3 - dz / l * w, nz = me.posZ + dz / l * 3 + dx / l * w;
+            if (Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, nx, nz, 0, 1, me.kind.wet)) {
+                x = nx;
+                z = nz;
+            }
+        }
         me.legs.go(x, target.posY, z, me.kind.run * pace(), 1);
         face(true);
         waited++;
