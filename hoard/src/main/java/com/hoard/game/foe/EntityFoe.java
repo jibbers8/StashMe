@@ -3,6 +3,7 @@ package com.hoard.game.foe;
 import com.hoard.engine.cast.Act;
 import com.hoard.engine.cast.Roles;
 import com.hoard.game.Deeds;
+import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.rpg.Foe;
@@ -70,6 +71,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     float extra;
     float dying = -1;
     boolean safe;
+    /** Not here at all for the moment: under the ground, or nowhere. */
+    boolean away;
     /** The one who last hurt it. */
     EntityPlayerMP by;
     /** Set on the client by whoever draws it. */
@@ -84,6 +87,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         void feel(double wayX, double wayZ, float strength, float holdSeconds);
 
         void hold(float seconds);
+
+        /** Which part of it the blow met, by the name {@link Touch} gave: that part gives a jolt of its own. */
+        void jolt(String part, double wayX, double wayZ, float strength);
 
         float hurtAgo();
     }
@@ -192,6 +198,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return isBroken();
     }
 
+    /** Has been told where somebody is, and goes there. */
+    public void hunt(Entity who) {
+        mind.rouse(who, 2);
+    }
+
     public boolean knowsUs() {
         return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
     }
@@ -213,6 +224,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** On the client, at the moment our own blow meets it: it gives way at once, before the server has said a word. */
     public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
         if (glimpse != null) glimpse.feel(wayX, wayZ, strength, holdSeconds);
+    }
+
+    /** The same, and it is known where. */
+    public void feel(String part, double wayX, double wayZ, float strength, float holdSeconds) {
+        feel(wayX, wayZ, strength, holdSeconds);
+        if (glimpse != null) glimpse.jolt(part, wayX, wayZ, strength);
     }
 
     // ---- what a fight may do to it, on the server (hold: on either side)
@@ -429,7 +446,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return (-Math.sin(a) * x + Math.cos(a) * z) / l;
     }
 
-    void sound(String what, float pitch) {
+    public void sound(String what, float pitch) {
         if (kind.way == Foe.Way.DRAGON) {
             // They are not chatty. Nobody that size cries out at every scratch.
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
@@ -508,6 +525,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
         if (p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        if (mind.touches(p)) return Ways.blow(worldObj, posX, posY + 2.5, posZ, p.posX, p.posY + 1, p.posZ);
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
         if (p.posY > posY + height + .5 || p.posY + p.height < posY - .6) return false;
@@ -515,7 +533,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         // Close to, a body is a wide thing to swing at.
         double more = Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)));
         if (a > act.wide / 2 + more) return false;
-        return Ways.sees(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
+        return Ways.blow(worldObj, posX, posY + Math.min(height * .7, 1.4), posZ, p.posX, p.posY + 1, p.posZ);
     }
 
     private void hit(EntityPlayerMP p) {
@@ -571,7 +589,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (dying >= 0) {
             dying += .05f;
             legs.stop();
-            if (kind.way != Foe.Way.DRAGON) legs.tick();
+            if (kind.way != Foe.Way.DRAGON && !away) legs.tick();
             mind.dying();
             return;
         }
@@ -585,7 +603,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (temperWait > 0 && --temperWait == 0) temper = 0;
         if (held > 0) {
             held--;
-            return;
+            // Nobody holds one of the great ones still, least of all while the time it lies there is running out.
+            if (kind.way != Foe.Way.DRAGON) return;
         }
         if (broken > 0) {
             if (--broken == 0) {
@@ -601,6 +620,33 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.tick();
         if (isDead || kind.way == Foe.Way.DRAGON) return;
         legs.tick();
+        if (!away) unbury();
+    }
+
+    /** Ticks its middle has been inside something. */
+    private int buried;
+
+    /** Nobody lives inside a hill. If somebody has been put there all the same, up he comes, and we want to hear about it. */
+    private void unbury() {
+        if (!Ways.solid(worldObj, posX, posY + height * .5, posZ)) {
+            buried = 0;
+            return;
+        }
+        if (++buried < 10) return;
+        buried = 0;
+        String was = which() + " was inside something at " + (int) Math.floor(posX) + " " + String.format("%.1f", posY) + " " + (int) Math.floor(posZ);
+        int x = (int) Math.floor(posX), z = (int) Math.floor(posZ);
+        for (int y = 1; y <= 24; y++) {
+            int s = Ways.stand(worldObj, x, z, (int) Math.round(posY * 8) + y * 8, 1, 1, width > 1 ? 1 : 0, (int) Math.ceil(height));
+            if (s == Ways.NO) continue;
+            Hoard.LOG.warn("fault: " + was + ", lifted to " + s / 8.0);
+            setPosition(x + .5, s / 8.0, z + .5);
+            legs.still();
+            return;
+        }
+        Hoard.LOG.warn("fault: " + was + ", with no way up; sent home");
+        setPosition(homeX, homeY, homeZ);
+        legs.still();
     }
 
     /** 0 to 1: how far down it still is. It gets up in the last third of a second. */
@@ -624,6 +670,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             return Combat.strike(this, b) != Blow.Outcome.MISSED;
         }
         return false;
+    }
+
+    /** Minecraft sweeps up whatever has no health after a second. The great ones take longer than that, and what is left of them stays. */
+    @Override
+    protected void onDeathUpdate() {
+        if (dying < 0) super.onDeathUpdate();
     }
 
     @Override

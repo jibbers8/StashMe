@@ -166,9 +166,15 @@ public final class Foes {
                 }
                 Blow b = new Blow(from, harm, poise, shove);
                 b.by = "dragon";
+                b.part = t.getString("part");
+                if (f.kind.id.equals("vesper")) {
+                    // It has been waiting for this as long as we have.
+                    b.harm *= 1.6f;
+                    b.prime = Blow.Prime.NONE;
+                }
                 b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
                 b.way = new Vec3(e.posX - from.posX, .2, e.posZ - from.posZ).normalize();
-                if (what.equals("breath")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
+                if (what.equals("breath") && !f.kind.id.equals("vesper")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
                 Combat.strike(f, b);
                 // It is held down, and there is nothing it can do but be hit.
                 if (what.equals("pounce") && f.kind.weight < 4 && !f.isDead) {

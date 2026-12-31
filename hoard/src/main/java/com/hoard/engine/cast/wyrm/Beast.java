@@ -3,6 +3,7 @@ package com.hoard.engine.cast.wyrm;
 import static com.hoard.engine.cast.wyrm.Pull.*;
 
 import com.hoard.engine.cast.Act;
+import com.hoard.engine.cast.Bulk;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Part;
 import com.hoard.engine.cast.Role;
@@ -19,7 +20,7 @@ import java.util.Map;
  * the neck finding its own way there, a tail that follows, wings that fold. A kind of dragon builds its boxes, says how it stands, and
  * writes down its acting as {@link Track}s. What it has to remember is in {@link Motion#kept}.
  */
-abstract class Beast implements Role, Part.Has {
+abstract class Beast implements Role, Part.Has, Bulk {
     protected final Model model;
     /** Pixels to a block. */
     protected final float g;
@@ -93,6 +94,75 @@ abstract class Beast implements Role, Part.Has {
         return new Part[0];
     }
 
+    // ---- what is solid
+
+    private String[] bulks;
+    /** For each solid thing the boxes it is made of, in pixels on its bones: bone, then two corners. */
+    private float[][][] solid;
+    private Pose felt;
+    private final float[] corner = new float[3];
+
+    @Override
+    public final String[] bulks() {
+        if (bulks == null) weigh();
+        return bulks;
+    }
+
+    @Override
+    public final float[][] bulk(Motion m, float[][] out) {
+        if (felt == null) felt = new Pose(model);
+        pose(felt, m);
+        return bulk(felt, out);
+    }
+
+    @Override
+    public final float[][] bulk(Pose p, float[][] out) {
+        if (bulks == null) weigh();
+        if (out == null || out.length != solid.length) out = new float[solid.length][6];
+        for (int i = 0; i < solid.length; i++) {
+            float[] o = out[i];
+            o[0] = o[1] = o[2] = 1e6f;
+            o[3] = o[4] = o[5] = -1e6f;
+            for (float[] b : solid[i]) {
+                float[] at = p.at[(int) b[0]];
+                for (int c = 0; c < 8; c++) {
+                    com.hoard.engine.M4.point(at, b[(c & 1) == 0 ? 1 : 4], b[(c & 2) == 0 ? 2 : 5], b[(c & 4) == 0 ? 3 : 6], corner);
+                    for (int k = 0; k < 3; k++) {
+                        float v = corner[k] / g;
+                        if (v < o[k]) o[k] = v;
+                        if (v > o[k + 3]) o[k + 3] = v;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Out of the places where it can be hit: everything that is not a wing, a breakable thing or a light. */
+    private void weigh() {
+        List<String> names = new ArrayList<String>();
+        List<float[][]> boxes = new ArrayList<float[][]>();
+        String[] kinds = {"head", "neck", "body", "waist", "hips", "back", "tail"}, called = {"head", "neck", "chest", "belly", "haunches", "back", "tail"};
+        for (int i = 0; i < kinds.length; i++) {
+            List<float[]> all = new ArrayList<float[]>();
+            for (Part a : parts()) if (a.name.equals(kinds[i])) all.add(new float[]{model.get(a.bone).index, a.x0, a.y0, a.z0, a.x1, a.y1, a.z1});
+            for (int n = 0; n < all.size(); n++) {
+                names.add(i == 1 || i > 4 ? called[i] + (n + 1) : called[i]);
+                boxes.add(new float[][]{all.get(n)});
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            if (legs[i] == null) continue;
+            names.add((i < 2 ? "forefoot" : "hindfoot") + (i % 2 == 0 ? "L" : "R"));
+            Limb l = legs[i];
+            // Somebody who walks on his wrists has only the last of the forearm down here.
+            boxes.add(l.toes != null ? new float[][]{{l.toes.index, -5, 0, -9, 5, 5, 4}, {l.lower.index, -4, -l.b, -4, 4, -l.b / 3, 4}}
+                    : new float[][]{{wings[i].fore.index, wings[i].side < 0 ? -wings[i].b - 3 : wings[i].b * .4f, -3, -3, wings[i].side < 0 ? -wings[i].b * .4f : wings[i].b + 3, 3, 3}});
+        }
+        solid = boxes.toArray(new float[0][][]);
+        bulks = names.toArray(new String[0]);
+    }
+
     /** Something it can do that a fight or the game can ask for. */
     protected Track act(String name, double strike, double spent, double end, double reach, double wide) {
         Act a = new Act(name, strike, spent, end, reach, wide);
@@ -109,6 +179,23 @@ abstract class Beast implements Role, Part.Has {
 
     protected final Track track(String name) {
         return tracks.get(name);
+    }
+
+    /**
+     * The end of an attack: still leaning into it with its head down in front of it, getting its breath, until it takes itself in hand again.
+     * This is when it can be hit, so it is long, and it is level, low, and in the middle.
+     */
+    protected Track spent(String name, double from, double to, double up, double bz, double pitch, double by, double hy, double hz) {
+        double mid = (from + to) / 2;
+        return track(name).key(from, BZ, bz, PITCH, pitch, BY, by, HY, hy, HZ, hz, HP, -6, HX, 0, HW, 0, HR, 3, JAW, 18, LUNG, 2).key(mid, JAW, 9, LUNG, 0, HY, hy + .12, HR, -1)
+                .key(to, BZ, bz * .7, PITCH, pitch * .9, BY, by, HY, hy, HZ, hz, HP, -6, HX, 0, HW, 0, HR, 2, JAW, 18, LUNG, 2, OPEN2, .55, LIFT2, 0, TWIRL2, 40).rest(up);
+    }
+
+    /** Out of breath: its head hangs down in front of it with the jaw open, and its wings hang at both sides of that. Three breaths, and then it means it again. */
+    protected Track pant(double by, double pitch, double bz, double hy, double hz, double jaw, double open, double lift) {
+        Track t = act("pant", .3, 1.7, 2.2, 0, 0).key(.3, BY, by, PITCH, pitch, BZ, bz, HY, hy, HZ, hz, HP, -5, HR, 5, JAW, jaw, LID, .3, OPEN2, open, LIFT2, lift, BENT2, -14, TWIRL2, 58, LUNG, 2.5, TP, -8);
+        for (int i = 0; i < 5; i++) t.key(.58 + i * .28, HY, hy + (i % 2 == 0 ? .16 : 0), JAW, i % 2 == 0 ? jaw * .55 : jaw, LUNG, i % 2 == 0 ? -.5 : 2.5, LIFT2, i % 2 == 0 ? lift + 5 : lift, BY, i % 2 == 0 ? by + .08 : by, HR, i % 2 == 0 ? 2 : 5);
+        return t.key(1.74, HY, hy, HP, -5, LID, .25, PITCH, pitch, BZ, bz, HZ, hz, OPEN2, open, BENT2, -14, TWIRL2, 58, TP, -8).rest(2.15).cue(.3, "pant", "mouth", 1).cue(.86, "pant", "mouth", .8).cue(1.42, "pant", "mouth", .7);
     }
 
     /** Everything is built: measures it. */
@@ -152,6 +239,8 @@ abstract class Beast implements Role, Part.Has {
         smooth(k, m);
         p.clear();
         p.shine = Math.max(0, 1 + c[SHINE]);
+        // Broken open, the light shows in the cracks, and it goes and comes as it gets its breath.
+        p.seam = m.dead >= 0 ? 0 : m.broken * (.72f + .28f * (float) Math.sin(m.time * 5));
         body(p, k);
         if (neck.length > 0) head(p, k, m);
         if (tail.length > 0) tail(p, k, m);
@@ -414,15 +503,36 @@ abstract class Beast implements Role, Part.Has {
             else hi = s;
         }
         curve(k.curve, a, d, x, y, z, ix, iy, iz, (lo + hi) / 2);
-        // Along it, a bone at a time.
-        int at = 0;
-        float u = 0, px = a[0], py = a[1], pz = a[2], dx = d[0], dy = d[1], dz = d[2];
+        // That is only where to begin: from there it is a chain of bones that are as long as they are, held at both ends.
         int n = neck.length;
+        float[] j = k.joints;
+        spread(k.curve, j, n);
+        for (int go = 0; go < 14; go++) {
+            // Every joint wants to be between its neighbours, and the ends to run on out of the chest and into the skull.
+            float ease = go < 9 ? .3f : 0;
+            for (int i = 1; i < n && ease > 0; i++)
+                for (int q = 0; q < 3; q++) j[i * 3 + q] += ((j[i * 3 - 3 + q] + j[i * 3 + 3 + q]) / 2 - j[i * 3 + q]) * ease;
+            if (ease > 0) {
+                float l0 = link(0), ln = link(n - 1);
+                for (int q = 0; q < 3; q++) {
+                    float in = q == 0 ? ix : q == 1 ? iy : iz, end = q == 0 ? x : q == 1 ? y : z;
+                    j[3 + q] += (a[q] + d[q] * l0 - j[3 + q]) * ease;
+                    j[n * 3 - 3 + q] += (end - in * ln - j[n * 3 - 3 + q]) * ease;
+                }
+            }
+            j[n * 3] = x;
+            j[n * 3 + 1] = y;
+            j[n * 3 + 2] = z;
+            for (int i = n - 1; i > 0; i--) hold(j, i + 1, i, link(i));
+            j[0] = a[0];
+            j[1] = a[1];
+            j[2] = a[2];
+            for (int i = 1; i <= n; i++) hold(j, i - 1, i, link(i - 1));
+        }
+        float px = a[0], py = a[1], pz = a[2], dx = d[0], dy = d[1], dz = d[2];
         float twist = 0;
         for (int pass = 0; pass < 2; pass++) {
             // The first time only finds how much the neck has to twist by the time it gets to the head.
-            at = 0;
-            u = 0;
             px = a[0];
             py = a[1];
             pz = a[2];
@@ -431,28 +541,7 @@ abstract class Beast implements Role, Part.Has {
             dz = d[2];
             float vx = up[0], vy = up[1], vz = up[2];
             for (int i = 0; i < n; i++) {
-                float len = Math.abs(i + 1 < n ? neck[i + 1].z : head.z), qx = 0, qy = 0, qz = 0;
-                while (true) {
-                    qx = k.curve[at * 3] + (k.curve[at * 3 + 3] - k.curve[at * 3]) * u - px;
-                    qy = k.curve[at * 3 + 1] + (k.curve[at * 3 + 4] - k.curve[at * 3 + 1]) * u - py;
-                    qz = k.curve[at * 3 + 2] + (k.curve[at * 3 + 5] - k.curve[at * 3 + 2]) * u - pz;
-                    if (qx * qx + qy * qy + qz * qz >= len * len || at >= 31 && u >= 1) break;
-                    u += .125f;
-                    if (u >= 1 && at < 31) {
-                        u -= 1;
-                        at++;
-                    }
-                }
-                float l = (float) Math.sqrt(qx * qx + qy * qy + qz * qz);
-                if (l > .001f) {
-                    qx /= l;
-                    qy /= l;
-                    qz /= l;
-                } else {
-                    qx = ex;
-                    qy = ey;
-                    qz = ez;
-                }
+                float len = link(i), qx = (k.joints[i * 3 + 3] - k.joints[i * 3]) / len, qy = (k.joints[i * 3 + 4] - k.joints[i * 3 + 1]) / len, qz = (k.joints[i * 3 + 5] - k.joints[i * 3 + 2]) / len;
                 // The top of the neck is carried round by each bend and no further.
                 float ax = dy * qz - dz * qy, ay = dz * qx - dx * qz, az = dx * qy - dy * qx, s = (float) Math.sqrt(ax * ax + ay * ay + az * az);
                 if (s > 1e-5f) {
@@ -493,6 +582,41 @@ abstract class Beast implements Role, Part.Has {
             p.set[jaw.index * 9] = -rad(Math.max(0, c[JAW]));
             Joint.place(p, jaw);
         }
+    }
+
+    /** How long the neck is from this joint to the next, or to the skull. */
+    private float link(int i) {
+        return Math.abs(i + 1 < neck.length ? neck[i + 1].z : head.z);
+    }
+
+    /** One joint moved straight towards or away from another, until it is this far off. */
+    private static void hold(float[] j, int from, int which, float length) {
+        int f = from * 3, w = which * 3;
+        float x = j[w] - j[f], y = j[w + 1] - j[f + 1], z = j[w + 2] - j[f + 2], l = length / Math.max(.001f, (float) Math.sqrt(x * x + y * y + z * z));
+        j[w] = j[f] + x * l;
+        j[w + 1] = j[f + 1] + y * l;
+        j[w + 2] = j[f + 2] + z * l;
+    }
+
+    /** So many joints at even distances along the curve. */
+    private static void spread(float[] curve, float[] j, int n) {
+        float all = 0, gone = 0;
+        for (int i = 0; i < 32; i++) all += apart(curve, i);
+        int at = 0;
+        for (int i = 0; i <= n; i++) {
+            float want = all * i / n, here = apart(curve, at);
+            while (at < 31 && gone + here < want) {
+                gone += here;
+                here = apart(curve, ++at);
+            }
+            float u = here < 1e-5f ? 0 : Math.max(0, Math.min(1, (want - gone) / here));
+            for (int q = 0; q < 3; q++) j[i * 3 + q] = curve[at * 3 + q] + (curve[at * 3 + 3 + q] - curve[at * 3 + q]) * u;
+        }
+    }
+
+    private static float apart(float[] c, int i) {
+        float x = c[i * 3 + 3] - c[i * 3], y = c[i * 3 + 4] - c[i * 3 + 1], z = c[i * 3 + 5] - c[i * 3 + 2];
+        return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
     private static float curve(float[] out, float[] a, float[] d, float x, float y, float z, float ix, float iy, float iz, float s) {
@@ -721,7 +845,11 @@ abstract class Beast implements Role, Part.Has {
                 k.fy[i] = Math.max(under(m, x, z), Math.min(y, k.fy[i]));
                 k.fz[i] = z;
                 k.step[i] = -1;
-            } else k.fy[i] = Math.max(under(m, x, z), k.fy[i] - k.dt * 30 * g / 16);
+            } else {
+                k.fy[i] = Math.max(under(m, x, z), k.fy[i] - k.dt * 30 * g / 16);
+                // Let go of in the air, it comes down with the act and does not drop out of it.
+                y = Math.max(k.fy[i], k.fy[i] + (c[FY + f] * g - k.fy[i]) * told);
+            }
         }
         k.told[i] = told;
         if (k.air > .001f) {

@@ -11,7 +11,14 @@ import com.hoard.engine.model.Paint;
 abstract class Gilded extends Plated {
     static final int[] GOLD = Coat.ramp(0xDC8F38, 1.05), CREAM = Coat.ramp(0xD8C6A2, .85), WINE = Coat.ramp(0x7C2A38, .95), BURNT = Coat.ramp(0x6E4636);
     static final int SUN = 0xFFFF9A2E;
-    protected final Coat gold = Coat.plate(GOLD), cream = Coat.cloth(CREAM), wine = Coat.cloth(WINE), lacquer = Coat.plate(Coat.ramp(0x43262E)), burnt = Coat.skin(BURNT);
+    /** Whatever light there is, it gives a little of its own back. Without it gold in the shade is olive green. */
+    private static int[] shining() {
+        int[] g = GOLD.clone();
+        for (int i = 1; i < g.length; i++) g[i] = g[i] & 0xFFFFFF | 14 + 4 * i << 24;
+        return g;
+    }
+
+    protected final Coat gold = Coat.plate(shining()), cream = Coat.cloth(CREAM), wine = Coat.cloth(WINE), lacquer = Coat.plate(Coat.ramp(0x43262E)), burnt = Coat.skin(BURNT);
 
     protected Gilded(String name) {
         super(name);

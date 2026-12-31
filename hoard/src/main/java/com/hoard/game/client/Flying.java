@@ -105,9 +105,18 @@ final class Flying {
         } else if (kind.equals("ice")) {
             Paint ice = (f, x, y, z, u, v, w, h) -> 0x60000000 | pick(x + y + z, 0xBFEFFF, 0x8FD4F4, 0xE4FAFF) & 0xFFFFFF;
             r.box(-1, -1, -6, 2, 2, 9, ice).box(-1.5, -1.5, -2, 3, 3, 4, ice).box(-.5, -.5, -8, 1, 1, 2, ice);
+        } else if (kind.equals("bolt")) {
+            Paint light = (f, x, y, z, u, v, w, h) -> 0xF0000000 | pick(x + y * 3 + z * 5, 0xE9D2FF, 0xB98CFF, 0xFFFFFF) & 0xFFFFFF;
+            r.box(-1, -1, -4, 2, 2, 8, light).box(-3, -.5, -1, 6, 1, 2, light).box(-.5, -3, -1, 1, 6, 2, light);
+        } else if (kind.equals("ooze")) {
+            Paint wet = (f, x, y, z, u, v, w, h) -> pick(x * 3 + y * 5 + z * 7, 0x4E5A2A, 0x6E7C34, 0x39421F, 0x8E9C4A);
+            r.box(-2.5, -2, -2.5, 5, 4, 5, wet).box(-1.5, -3, -1.5, 3, 6, 3, wet).box(-1, -1, 2, 2, 2, 3, wet);
         } else if (kind.equals("slag")) {
             Paint hot = (f, x, y, z, u, v, w, h) -> Math.floorMod(x * 5 + y * 3 + z * 7, 5) < 2 ? 0xE0FFB040 : Math.floorMod(x + y * 2 + z, 3) == 0 ? 0xC0E85018 : 0xFF3A2620;
             r.box(-4, -4, -4, 8, 8, 8, hot).box(-3, -5, -3, 6, 10, 6, hot);
+        } else if (kind.equals("sunlet")) {
+            Paint hot = (f, x, y, z, u, v, w, h) -> 0xF8000000 | pick(x * 3 + y * 5 + z * 7, 0xFFF6C8, 0xFFD060, 0xFFB038) & 0xFFFFFF;
+            r.box(-9, -7, -7, 18, 14, 14, hot).box(-7, -9, -7, 14, 18, 14, hot).box(-7, -7, -9, 14, 14, 18, hot);
         } else if (kind.equals("coin")) {
             Paint gold = (f, x, y, z, u, v, w, h) -> 0xD0000000 | pick(x * 3 + y * 5 + z, 0xFFD65A, 0xF0B838, 0xFFE68A) & 0xFFFFFF;
             r.box(-1, -1.5, -.5, 2, 3, 1, gold).box(-1.5, -1, -.5, 3, 2, 1, gold);
@@ -207,12 +216,15 @@ final class Flying {
             Dust.puff(x, y, z, 2.4, Dust.ground(x, y, z));
             if (kind.equals("tree")) burst(x, y, z, 40, 5, 6, .08, .22, 0x5C4634, 0xC8662A, 0xB88A58, 0xD88838);
             else burst(x, y, z, 36, 5, 6, .1, .22, 0x7E7876, 0x6E6866, 0xA29C98);
+        } else if (kind.equals("sunlet")) {
+            Noises.at("erupt", x, y, z, 1.4f, 1.1f);
+            for (int i = 0; i < 50; i++) Dust.mote("flame", x, y, z, Dust.off(9), Dust.off(9), Dust.off(9), .9, -.5, i % 2 == 0 ? 0xFFE08A : 0xFF9A3C, 1, 2.2, 0, .85, .7);
         } else if (kind.equals("stone")) {
             Noises.at("hit.stone", x, y, z, .5f, 1.2f);
             burst(x, y, z, 7, 2, 2, .05, .05, 0x7E7876, 0xA29C98);
         } else if (!what.equals("gone")) {
-            Noises.at(kind.equals("ice") ? "shatter" : "snuff", x, y, z, .6f, 1.3f);
-            burst(x, y - .2, z, 12, 2.4, 2.4, .05, .04, kind.equals("ice") ? 0xBFEFFF : 0xBFFFE0);
+            Noises.at(kind.equals("ice") ? "shatter" : kind.equals("ooze") ? "splash" : "snuff", x, y, z, .6f, 1.3f);
+            burst(x, y - .2, z, 12, 2.4, 2.4, .05, .04, kind.equals("ice") ? 0xBFEFFF : kind.equals("ooze") ? 0x6E7C34 : kind.equals("bolt") ? 0xC9A4FF : 0xBFFFE0);
         }
     }
 
@@ -237,6 +249,7 @@ final class Flying {
             COINS.add(c);
         }
         Noises.at("coin.spill", x, y, z, .7f, 1);
+        Pup.I.coins(x, y, z);
     }
 
     static void told(Told.News n) {
@@ -326,9 +339,14 @@ final class Flying {
         o.y += (b.y + b.vy * k - o.y) * e;
         o.z += (b.z + b.vz * k - o.z) * e;
         o.actor.at(o.x, o.y, o.z, o.actor.yaw);
-        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice");
+        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt");
         aim(o.actor, b.vx, b.vy, b.vz);
         if (!dart) o.actor.pitch = o.age * 420;
+        if (b.kind.equals("sunlet")) {
+            s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 2, 1.3f, .45f, 12));
+            s.motes.add(new Stage.Mote("glow", o.x, o.y, o.z, 5, 0, 1, .7f, .25f, .8f, 1.8f));
+            for (float n = dt * 60; n > Dust.R.nextFloat(); n--) Dust.mote("flame", o.x + Dust.off(.6), o.y + Dust.off(.6), o.z + Dust.off(.6), Dust.off(1), Dust.off(1), Dust.off(1), .9, -.8, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, 1, 2, -.5, .3, .8);
+        }
         if (!b.kind.equals("candle")) s.actors.add(o.actor);
         System.arraycopy(o.tail, 0, o.tail, 3, 7 * 3);
         o.tail[0] = o.x;
@@ -351,6 +369,13 @@ final class Flying {
         if (b.kind.equals("firepot") || b.kind.equals("slag")) {
             Dust.mote("flame", o.x, o.y + .2, o.z, Dust.off(.4), .4, Dust.off(.4), .3, -.4, 0xFF9A3C, .9, 1.6, -.5, .3, .4);
             s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 1.2f, .6f, .2f, 5));
+        } else if (b.kind.equals("bolt")) {
+            s.motes.add(new Stage.Mote("glow", o.x, o.y, o.z, 1.6f, 0, .7f, .45f, 1, .8f, 1.5f));
+            s.motes.add(new Stage.Mote("star", o.x, o.y, o.z, .9f, o.age * 300, .92f, .8f, 1, 1, 2.2f));
+            s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, .9f, .55f, 1.5f, 6));
+            if (Dust.R.nextFloat() < dt * 50) Dust.mote("spark", o.x, o.y, o.z, Dust.off(.6), Dust.off(.6), Dust.off(.6), .2, -.3, 0xC9A4FF, 1, 1.8, 0, .4, .5);
+        } else if (b.kind.equals("ooze")) {
+            if (Dust.R.nextFloat() < dt * 30) Dust.mote("drop", o.x, o.y, o.z, Dust.off(.5), 0, Dust.off(.5), .16, 0, 0x7C8A3C, .9, 0, 12, .1, .6);
         } else if (b.kind.equals("candle")) {
             float f = .9f + .15f * (float) Math.sin(o.age * 21);
             s.motes.add(new Stage.Mote("glow", o.x, o.y, o.z, 1.3f * f, 0, .55f, 1, .8f, .6f, 1.3f));

@@ -71,7 +71,7 @@ final class Wyrms {
             Noises.at("spring", at[0], at[1], at[2], 2, .75f);
             for (int i = 0; i < 90; i++) Dust.mote("flame", o.x + Dust.off(5), at[1] + Dust.off(1.5), o.z + Dust.off(5), Dust.off(1), 1 + Dust.R.nextDouble() * 3, Dust.off(1), .4, 0, i % 3 == 0 ? 0xFFF2B8 : 0x8FE6FF, 1, 2, -.8, .2, 5);
         } else if (f.what.equals("crack")) Noises.at("tree.fall", at[0], at[1], at[2], 1.5f, 1.15f);
-        else if (f.what.equals("inhale") || f.what.equals("breath")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
+        else if (f.what.equals("inhale") || f.what.equals("breath") || f.what.equals("pant")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
         else if (f.what.equals("roar")) {
             Noises.at(voice + ".roar", at[0], at[1], at[2], 4, p);
             Feel.rattle((float) (.55 * near));
@@ -94,6 +94,7 @@ final class Wyrms {
         if (id.equals("hawthorn")) hawthorn(o, s, dt);
         else if (id.equals("dirge")) dirge(o, s, dt);
         else if (id.equals("kiln")) kiln(o, s, dt);
+        else if (id.equals("vesper")) vesper(o, s, dt);
     }
 
     private static void dirge(Seen o, Stage s, float dt) {
@@ -129,6 +130,34 @@ final class Wyrms {
             }
             s.lamps.add(new Stage.Lamp(j[0] + j[3] * 4, j[1], j[2] + j[5] * 4, .4f, 1.1f, 1.5f, 10));
         }
+    }
+
+    private static void vesper(Seen o, Stage s, float dt) {
+        Motion m = o.motion;
+        float t = m.actTime, up = m.dead < 0 ? 1 : m.dead < 6.5f ? 1 + m.dead * .4f : Math.max(0, 3.6f - (m.dead - 6.5f) * 6);
+        String act = m.act == null || m.dead >= 0 ? "" : m.act.name;
+        boolean breathes = act.equals("breath") && t > 1.45f && t < 4.4f;
+        lamp(o, s, "head", 0, 1.4f, 1, .45f, 16, up * (breathes ? 2 : 1));
+        if (m.dead >= 0 && m.dead < 6.6f) for (float n = dt * 90; n > Dust.R.nextFloat(); n--) {
+            // She goes to light from the end of her tail forwards.
+            int i = Math.max(1, (int) Math.round(22 * (1 - Math.max(0, m.dead - 1.6) / 5)) - Dust.R.nextInt(2));
+            double[] b = o.bone("link" + i);
+            if (b != null) Dust.mote(Dust.R.nextBoolean() ? "star" : "ember", b[0] + Dust.off(1.8), b[1] + Dust.off(1.8), b[2] + Dust.off(1.8), Dust.off(2), 1 + Dust.R.nextDouble() * 3, Dust.off(2), .4, 0, Dust.R.nextBoolean() ? 0xFFF3C0 : 0xFFC648, 1, 2.4, -.6, .2, 3);
+        }
+        if (!breathes) return;
+        double[] j = o.bone("mouth");
+        if (j == null) return;
+        // The last of the daylight, all at once and in one direction.
+        for (int i = 0; i < 30; i++) {
+            double d = i * 2 + (s.time * 40 % 2), w = .7 + d * .035;
+            s.motes.add(new Stage.Mote("glow", j[0] + j[3] * d, j[1] + j[4] * d, j[2] + j[5] * d, (float) (w * 3.4), 0, 1, .7f, .25f, .55f, 1.8f));
+            s.motes.add(new Stage.Mote("star", j[0] + j[3] * d + Dust.off(w * .3), j[1] + j[4] * d + Dust.off(w * .3), j[2] + j[5] * d + Dust.off(w * .3), (float) w * 1.5f, i * 37 + s.time * 300, 1, .95f, .75f, 1, 2.6f));
+        }
+        for (float n = dt * 200; n > Dust.R.nextFloat(); n--) {
+            double d = Dust.R.nextDouble() * 55;
+            Dust.mote("ember", j[0] + j[3] * d + Dust.off(1), j[1] + j[4] * d + Dust.off(1), j[2] + j[5] * d + Dust.off(1), j[3] * 12 + Dust.off(4), j[4] * 12 + Dust.off(4), j[5] * 12 + Dust.off(4), .25, 0, 0xFFD873, 1, 2.2, -1, .5, .8);
+        }
+        s.lamps.add(new Stage.Lamp(j[0] + j[3] * 12, j[1] + j[4] * 12, j[2] + j[5] * 12, 3, 2.1f, .8f, 26));
     }
 
     /** A light at one of its bones, or so many blocks ahead of it. */

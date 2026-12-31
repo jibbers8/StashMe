@@ -36,6 +36,49 @@ final class Air {
             if (now >= hushed) alive(region, e, roofed);
         }
         for (Spot s : SPOTS) s.tick(region == null ? null : e, loud);
+        rush(region == null ? null : e);
+    }
+
+    private static Rush rush;
+    private static double lastX, lastY, lastZ;
+    private static float quick;
+
+    /** The air going past our own ears, by how fast we go through it: a gallop is a breath of it, a dive is nothing else. */
+    private static void rush(Entity e) {
+        double v = e == null ? 0 : Math.sqrt(e.getDistanceSq(lastX, lastY, lastZ)) * 20;
+        if (e != null) {
+            lastX = e.posX;
+            lastY = e.posY;
+            lastZ = e.posZ;
+        }
+        if (v > 90) v = 0; // carried there, not gone there
+        quick += ((float) Math.max(0, Math.min(1, (v - 11) / 27)) - quick) * .14f;
+        if (quick > .02f && (rush == null || rush.gone()) && Noises.known("near.wind")) Minecraft.getMinecraft().getSoundHandler().playSound(rush = new Rush());
+    }
+
+    private static final class Rush extends MovingSound {
+        private final int began = Client.ticks();
+        private int still;
+
+        Rush() {
+            super(new ResourceLocation(Hoard.ID, "near.wind"));
+            repeat = true;
+            repeatDelay = 0;
+            attenuationType = AttenuationType.NONE;
+            volume = .002f;
+        }
+
+        boolean gone() {
+            return donePlaying || Client.ticks() - began > 40 && !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(this);
+        }
+
+        @Override
+        public void update() {
+            volume = Math.max(.001f, quick * (1.25f - .25f * quick));
+            pitch = .7f + .55f * quick;
+            still = quick < .02f ? still + 1 : 0;
+            if (still > 60 || rush != this) donePlaying = true;
+        }
     }
 
     private static int gap(String region) {
@@ -111,13 +154,14 @@ final class Air {
             Vox v = at(cx, cy, cz);
             if (name.equals("fire")) return v == Vox.EMBERS;
             if (name.equals("fall")) return v == Vox.WATERFALL;
-            // Water is heard where it has somewhere lower to go.
-            if (v != Vox.WATER || at(cx, cy + 1, cz) != Vox.AIR) return false;
-            for (int k = 0; k < 4; k++) {
-                int nx = cx + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = cz + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                if (at(nx, cy, nz) == Vox.AIR && at(nx, cy - 1, nz) == Vox.WATER) return true;
-            }
-            return false;
+            // Running water is water between banks, above the sea and the marshes: they and the lake lie still.
+            if (v != Vox.WATER || cy < 64 || at(cx, cy + 1, cz) != Vox.AIR) return false;
+            return bank(cx, cy, cz, 1, 0) + bank(cx, cy, cz, -1, 0) < 11 || bank(cx, cy, cz, 0, 1) + bank(cx, cy, cz, 0, -1) < 11;
+        }
+
+        private static int bank(int cx, int cy, int cz, int dx, int dz) {
+            for (int i = 1; i < 11; i++) if (at(cx + dx * i, cy, cz + dz * i).solid) return i;
+            return 20;
         }
 
         private static Vox at(int cx, int cy, int cz) {

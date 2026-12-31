@@ -8,7 +8,7 @@ from folk import many, grind, clank, tread, bowl, out
 from ground import flame, creak, bubble, splashing
 
 CAVE = dict(sec=3.2, bright=3200, dark=160, early=.035, seed=21)
-LV = dict(inhale=-17, roar=-8.5, breath=-10, wing=-15, step=-15, hurt=-11, die=-8.5, land=-8.5)
+LV = dict(inhale=-17, pant=-17, roar=-8.5, breath=-10, wing=-15, step=-15, hurt=-11, die=-8.5, land=-8.5)
 
 
 def wyrm(name, what, takes=2, more=0.):
@@ -551,3 +551,35 @@ def _(r, i):
     for k in range(22):
         y.append((pan(chirrup(r, r.uniform(2500, 5200)), r.uniform(-.9, .9)), -15 + r.uniform(-5, 2), .8 + 3.6 * r.uniform() ** 1.3))
     return hall(mix(*y), -8, sec=3., bright=5600, dark=240, early=.035, seed=33)
+
+
+# ---------------------------------------------------------------- spent: now is the time
+
+def spent(r, s, size, f, lo, hi):
+    """A great breath let go: wide open at first, then only what is left, with a groan in the bottom of it that nobody meant to make."""
+    e = env((0, 0), (.07, 1), (.2, .6), (s, 0)) ** 1.4
+    w = whoosh(r, s, np.interp(np.linspace(0, 1, n(s)), [0, .15, 1], [lo, hi, lo * .8]), e, .8, .4)
+    g = say(r, s, [(0, f * 1.12), (.25, f), (1, f * .72)], [(0, 'a'), (1, 'u')], [(0, 0), (.15, 1), (.5, .5), (1, 0)], size=size, breath=.6, press=.35, rough=.35, sub=.3)
+    return mix((w / np.abs(w).max(), 0), (g / np.abs(g).max(), -7))
+
+
+@wyrm('hawthorn', 'pant', 3)
+def _(r, i):
+    """Warm, and leaves in it."""
+    s = [.62, .56, .66][i]
+    return hall(mix((spent(r, s, 3.4, 62, 240, 620), 0), (rustle(r, s, 420) * np.linspace(1, .1, n(s)), -6), (timber(r, s, 26, 9), -13)), -14, **CAVE)
+
+
+@wyrm('dirge', 'pant', 3)
+def _(r, i):
+    """Half of it goes out between his ribs, through water."""
+    s = [.6, .54, .64][i]
+    return hall(mix((spent(r, s, 2., 98, 420, 1300), 0), (grains(r, s, 90, lambda: bubble(r, r.uniform(160, 520), .06, .5) * r.uniform(.2, 1)), -4, .04)), -9, **NAVE)
+
+
+@wyrm('kiln', 'pant', 3)
+def _(r, i):
+    """The bellows sagging, and cinders shaken down."""
+    s = [.62, .56, .66][i]
+    e = env((0, 0), (.06, 1), (s, 0)) ** 1.5
+    return hall(mix((spent(r, s, 4., 52, 190, 520), 0), (furnace(r, s, e), -6), (grains(r, s, 34, lambda: tick(r, 10 ** r.uniform(3., 3.6), r.uniform(8, 22)) * r.uniform(.1, 1) ** 2), -13, .1), (creak(r, s, 190, 30, 10, .4), -13)), -12, **FORGE)

@@ -4,7 +4,7 @@ package com.hoard.engine.gl;
 public final class Quality {
     /** What was last asked of {@link #all}, or -1 if nobody has said yet: then the renderer picks what suits the machine. */
     int level = -1;
-    /** 0 none but what is baked into the land, 1 near and soft, 2 near and far, fine enough for single pixels. Rich only. */
+    /** 0 none but what is baked into the land, 1 near and soft, 2 near and far, fine enough for single pixels, 3 the same and far as well. Rich only. */
     public int shadows = 2;
     /** 0 sky only, 1 the land is mirrored in still water. Rich only. */
     public int water = 1;
@@ -41,6 +41,7 @@ public final class Quality {
         if (told != null) return Math.max(0, Math.min(2, told));
         String card = String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)).toLowerCase(java.util.Locale.ROOT);
         if (card.contains("llvmpipe") || card.contains("softpipe") || card.contains("swiftshader") || card.contains("gdi generic") || card.contains("basic render")) return 0;
-        return card.contains("intel") && !card.contains("arc") ? 1 : 2;
+        if (card.contains("intel") && !card.contains("arc")) return card.contains("iris") || card.contains("xe") ? 1 : 0;
+        return 2;
     }
 }

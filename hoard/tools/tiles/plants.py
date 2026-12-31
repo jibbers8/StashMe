@@ -176,7 +176,7 @@ def shrub(name, wood, leaf, seed, bloom=None, many=40, dense=.5):
 def mushrooms(name, cap, stalk, seed, spots=False, many=3):
     c = Card(seed)
     for k in range(many):
-        x, t, w = [(5, 8, 3), (11, 5, 2), (1, 3, 1)][k % 3]
+        x, t, w = [(6, 5, 2), (11, 3, 1), (2, 2, 1)][k % 3]
         x += c.r.randint(0, 2)
         for y in range(t):
             c.dot(x, 15 - y, stalk[1])

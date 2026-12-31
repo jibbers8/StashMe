@@ -1,0 +1,92 @@
+package com.hoard.game.client.tale;
+
+import com.hoard.engine.glass.Hud;
+import com.hoard.game.client.Noises;
+import com.hoard.game.client.ui.Glass;
+import com.hoard.game.client.ui.Hold;
+import com.hoard.rpg.story.Heard;
+
+import net.minecraft.client.entity.EntityPlayerSP;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** People talking to themselves, and to whoever is passing. One of them at a time, and none of them twice until they have run out. */
+final class Mutter {
+    private static final Set<Heard> SAID = new HashSet<Heard>();
+    /** By name, the tick they may speak again. */
+    private static final Map<String, Integer> REST = new HashMap<String, Integer>();
+    private static Folk.One who;
+    private static Heard what;
+    private static int age, last, quiet = 60, now;
+
+    private Mutter() {
+    }
+
+    static void clear() {
+        who = null;
+        REST.clear();
+        quiet = 60;
+    }
+
+    static boolean saying(Folk.One o) {
+        return who == o && age < letters();
+    }
+
+    /** They speak faster than they would to our face. */
+    private static int letters() {
+        return what.words.length() * 2 / 3;
+    }
+
+    static void tick(EntityPlayerSP p, List<Folk.One> here) {
+        now++;
+        if (who != null) {
+            age++;
+            double far = p.getDistance(who.x, who.y, who.z);
+            if (Hold.on() || far > 13 || age > last) who = null;
+            else if (age < letters() && age % 3 == 1) Noises.at("talk." + Voices.of(who.who.id), who.x, who.y + 1.5, who.z, .55f, Voices.pitch(who.who.id) * (.94f + .12f * (float) Math.random()));
+            if (who == null) quiet = 80 + (int) (Math.random() * 160);
+            return;
+        }
+        if (Hold.on() || --quiet > 0) return;
+        quiet = 12;
+        for (Folk.One o : here) {
+            double far = p.getDistance(o.x, o.y, o.z);
+            Integer rest = REST.get(o.who.id);
+            if (far > 8.5 || far < 1.6 || Math.abs(o.y - p.posY) > 3 || rest != null && rest > now || Math.random() < .4) continue;
+            float[] at = Glass.see(o.x, o.eyes(), o.z);
+            if (at[2] < 1 || Camera.clear(p.posX, p.posY + p.getEyeHeight(), p.posZ, o.x, o.eyes(), o.z) < far - 1.2) continue;
+            List<Heard> l = Heard.of(o.who.id, Ours.TALE);
+            if (l.isEmpty()) continue;
+            Heard h = null;
+            // The newest thing there is to talk about comes first.
+            for (Heard x : l) if (!SAID.contains(x)) h = x;
+            if (h == null) {
+                SAID.removeAll(l);
+                h = l.get((int) (Math.random() * l.size()));
+            }
+            SAID.add(h);
+            REST.put(o.who.id, now + 600 + (int) (Math.random() * 600));
+            who = o;
+            what = h;
+            age = 0;
+            last = 40 + h.words.length() * 5 / 4;
+            if (h.how != null) o.act(h.how);
+            return;
+        }
+    }
+
+    static void tell(Hud.Now n, float partial) {
+        if (who == null) return;
+        float[] at = Glass.see(who.x, who.eyes() + .55, who.z);
+        if (at[2] < .5f) return;
+        float t = age + partial;
+        n.heard = what.words;
+        n.heardX = at[0];
+        n.heardY = at[1];
+        n.heardSeen = Math.min(1, Math.min(t / 5, (last - t) / 10));
+    }
+}

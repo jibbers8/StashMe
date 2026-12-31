@@ -119,9 +119,10 @@ final class Limb {
     /**
      * Bends the limb so that its end is at x y z in the model's space (pixels). twist swings the knee or elbow round, in radians. end is
      * the turn the hand or foot should have in the model's space, or null to leave it as it is on the end of the limb. What the limb
-     * hangs from must be settled; the limb is settled afterwards.
+     * hangs from must be settled; the limb is settled afterwards. was holds which way the elbow went last time, four numbers from i on, and it
+     * turns no further than most from there: a hand that passes the shoulder would otherwise throw it from one side to the other at once.
      */
-    void reach(Pose p, float x, float y, float z, float twist, float[] end, Room r) {
+    void reach(Pose p, float x, float y, float z, float twist, float[] end, Room r, float[] was, int i, float most) {
         Model.Bone k = p.model.bones.get(a);
         turns(p.at[above], r.above);
         float[] at = p.at[above];
@@ -153,6 +154,33 @@ final class Limb {
         }
         // Which way the knee goes: hinge x way.
         float kx = hy * uz - hz * uy, ky = hz * ux - hx * uz, kz = hx * uy - hy * ux;
+        if (was != null) {
+            if (was[i + 3] > 0) {
+                float d = was[i] * ux + was[i + 1] * uy + was[i + 2] * uz;
+                float ox = was[i] - ux * d, oy = was[i + 1] - uy * d, oz = was[i + 2] - uz * d, long_ = (float) Math.sqrt(ox * ox + oy * oy + oz * oz);
+                if (long_ > .05f) {
+                    ox /= long_;
+                    oy /= long_;
+                    oz /= long_;
+                    float along = ox * kx + oy * ky + oz * kz;
+                    float cx = uy * oz - uz * oy, cy = uz * ox - ux * oz, cz = ux * oy - uy * ox;
+                    float across = cx * kx + cy * ky + cz * kz, turn = (float) Math.atan2(across, along);
+                    if (Math.abs(turn) > most) {
+                        float cs = (float) Math.cos(most), sn = (float) Math.sin(most) * Math.signum(turn);
+                        kx = ox * cs + cx * sn;
+                        ky = oy * cs + cy * sn;
+                        kz = oz * cs + cz * sn;
+                        hx = uy * kz - uz * ky;
+                        hy = uz * kx - ux * kz;
+                        hz = ux * ky - uy * kx;
+                    }
+                }
+            }
+            was[i] = kx;
+            was[i + 1] = ky;
+            was[i + 2] = kz;
+            was[i + 3] = 1;
+        }
         float cos = (upper * upper + far * far - lower * lower) / (2 * upper * far), sin = (float) Math.sqrt(Math.max(0, 1 - cos * cos));
         float px = ux * cos + kx * sin, py = uy * cos + ky * sin, pz = uz * cos + kz * sin;
         float qx = (ux * far - px * upper) / lower, qy = (uy * far - py * upper) / lower, qz = (uz * far - pz * upper) / lower;

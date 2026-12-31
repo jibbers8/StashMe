@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class Ground {
     /** How near a piece of each size has to be before it is drawn finer, in blocks. The first is never. */
     private static final float[] NEAR = {0, 144, 288, 576};
-    private static final float DISSOLVE = .5f;
+    private static final float DISSOLVE = .35f, AT_ONCE = 64, ROUND_US = 160;
 
     private static final class Node {
         final int level, x, z;
@@ -78,9 +78,16 @@ public final class Ground {
     private final List<Node> shown = new ArrayList<Node>();
     private final ConcurrentLinkedQueue<Done> done = new ConcurrentLinkedQueue<Done>();
     private final AtomicInteger busy = new AtomicInteger();
+    /** How many pieces have been built and how much work that was, in thousandths of a second. For counting. */
+    final AtomicInteger pieces = new AtomicInteger(), work = new AtomicInteger();
     private final ThreadPoolExecutor hands = threads();
     private long frame;
-    /** Goes up whenever what is drawn has changed, so that whoever keeps a picture of it knows to make it again. */
+    /** How near the nearest piece is that ought to be here, or finer, and is not yet. */
+    private double lacking;
+    /** Since we came here out of nowhere: until all is built round us nothing dissolves, it is just there. */
+    private boolean arriving = true;
+    private double lastX = Double.NaN, lastZ;
+    /** Goes up whenever what is drawn near us has changed, so that whoever keeps a picture of it knows to make it again. */
     int changes;
     /** What the last frame drew. */
     int draws, quads;
@@ -131,10 +138,13 @@ public final class Ground {
             @Override
             public void run() {
                 try {
+                    long t = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
                     Done d = new Done();
                     d.n = n;
                     d.made = Mesher.make(land.grids[n.level], tiles, n.x, n.z);
                     done.add(d);
+                    pieces.incrementAndGet();
+                    work.addAndGet((int) ((java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - t) / 1000000));
                 } catch (Throwable t) {
                     t.printStackTrace();
                 } finally {
@@ -155,6 +165,11 @@ public final class Ground {
      */
     void follow(double x, double z, float far, float detail, float dt, int upload) {
         frame++;
+        if (!(Math.abs(x - lastX) + Math.abs(z - lastZ) < 40)) arriving = true;
+        lastX = x;
+        lastZ = z;
+        lacking = Double.MAX_VALUE;
+        if (arriving) upload *= 4;
         for (Done d; upload > 0 && (d = done.poll()) != null; ) {
             Node n = d.n;
             int size = d.made.data.remaining();
@@ -173,17 +188,18 @@ public final class Ground {
         for (Node n : shown) n.on = false;
         int top = land.grids.length - 1, across = land.grids[top].across;
         for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) visit(node(top, i, j), x, z, far, detail);
-        float step = dt / DISSOLVE;
+        if (lacking > ROUND_US) arriving = false;
+        for (Node n : shown) n.far = n.distance(x, z);
         for (Iterator<Node> it = shown.iterator(); it.hasNext(); ) {
             Node n = it.next();
+            float step = arriving || n.far < AT_ONCE ? 1 : dt / DISSOLVE;
             if (n.on) n.there = Math.min(1, n.there + step);
             else if ((n.there -= step) <= 0) {
                 n.there = 0;
                 it.remove();
-                changes++;
+                if (n.far < 130) changes++;
             }
         }
-        for (Node n : shown) n.far = n.distance(x, z);
         Collections.sort(shown, new Comparator<Node>() {
             @Override
             public int compare(Node a, Node b) {
@@ -220,16 +236,25 @@ public final class Ground {
                     for (int i = 0; i < 4; i++) visit(node(n.level - 1, cx + (i & 1), cz + (i >> 1)), x, z, far, detail);
                     return true;
                 }
+                lacking = Math.min(lacking, d);
             }
         }
-        if (!n.ready) return false;
+        if (!n.ready) {
+            lacking = Math.min(lacking, d);
+            return false;
+        }
         n.on = true;
         if (n.there <= 0) {
             n.there = 1e-3f;
-            changes++;
+            if (d < 130) changes++;
             shown.add(n);
         }
         return true;
+    }
+
+    /** Whether all there is to see within 160 blocks is built, and as fine as it will be. */
+    boolean built() {
+        return !arriving;
     }
 
     /** Everything that is dissolving is all there or gone at once. For pictures that are not part of a film. */
@@ -250,12 +275,17 @@ public final class Ground {
      * @param within nothing further than this
      */
     void draw(int what, Shader s, Shader fading, Planes seen, double x, double y, double z, float within) {
+        draw(what, s, fading, seen, x, y, z, within, -1);
+    }
+
+    /** @param above nothing that lies wholly below this height */
+    void draw(int what, Shader s, Shader fading, Planes seen, double x, double y, double z, float within, float above) {
         for (int pass = 0; pass < (fading == null ? 1 : 2); pass++) {
             Shader use = pass == 0 ? s : fading;
             boolean begun = false;
             for (int k = 0; k < shown.size(); k++) {
                 Node n = shown.get(k);
-                if (n.many[what] == 0 || n.far > within) continue;
+                if (n.many[what] == 0 || n.far > within || n.high < above) continue;
                 if (fading != null && n.there < 1 != (pass == 1)) continue;
                 float ox = (float) (n.left - x), oz = (float) (n.north - z);
                 if (seen != null && !seen.box(ox, (float) (n.low - y), oz, ox + n.wide, (float) (n.high - y), oz + n.wide)) continue;
