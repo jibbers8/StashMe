@@ -25,7 +25,7 @@ public final class Items {
         add("letter", "A Small Private Letter", "It begins \"Your Majesty\" nine times, and eight of them are crossed out.");
         add("ladle", "A Ladle With a Dent", "The dent was a good soup.");
         add("sample", "A Faulty Candle", "There is nothing wrong with it at all.");
-        add("clapper", "The Tongue of a Bell", "It hums, near water.");
+        add("pipe", "The Lowest Note", "It hums, near water. You feel it in your teeth.");
         add("longcandle", "The Long Candle", "Four feet of beeswax. Do not breathe on it.");
         add("oil", "Lamp Oil", "From the wreck. It smells of herring.");
         add("flask", "A Flask", "One more swallow between hearths.");
