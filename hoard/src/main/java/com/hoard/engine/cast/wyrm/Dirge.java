@@ -76,12 +76,12 @@ public final class Dirge extends Beast {
         act("wingR", .95, 1.12, 2.0, 11, 70).mirror(slam);
         act("tail", .8, 1.2, 2.0, 11, 180).key(.65, TW, -56, TCW, -90, YAW, 12, BEND, 16, HW, 80, HX, -2.4, HZ, 2.4, BY, -.4, QUICK, 3).slam(.95, TW, 62, TCW, 120, YAW, -18, BEND, -8, QUICK, 10).ease(1.25, TW, 84, TCW, 170, HW, 60).key(1.5, QUICK, 2).rest(1.95).cue(.95, "sweep", "tail10", 1.6);
         // Everything in him goes out of his mouth: the ribs flare first.
-        act("breath", 1.1, 3.6, 4.5, 14, 60).key(.6, HZ, 1.8, HY, 1.4, HP, 12, LUNG, 3, SHINE, .8).key(1.0, HZ, 2.8, HY, 2.0, HP, 20, LUNG, 5, SHINE, 1.8, HW, 34, PITCH, 7, BZ, .5, JAW, 8).slam(1.18, HZ, -2.4, HY, -1.6, HP, -16, JAW, 50, PITCH, -5, HX, -2.4, HW, 32, THROAT, 14)
+        act("breath", 1.1, 3.6, 4.5, 14, 60).cue(.42, "inhale", "mouth", 1).key(.6, HZ, 1.8, HY, 1.4, HP, 12, LUNG, 3, SHINE, .8).key(1.0, HZ, 2.8, HY, 2.0, HP, 20, LUNG, 5, SHINE, 1.8, HW, 34, PITCH, 7, BZ, .5, JAW, 8).slam(1.18, HZ, -2.4, HY, -1.6, HP, -16, JAW, 50, PITCH, -5, HX, -2.4, HW, 32, THROAT, 14)
                 .key(2.3, HX, 0, HW, 0, HY, -2.0, JAW, 56, LUNG, 2.5, SHINE, 1.4).key(3.5, HX, 2.4, HW, -32, HY, -1.6, JAW, 46, LUNG, 0, SHINE, .4).key(3.8, JAW, 8).rest(4.4).cue(.6, "inhale", "mouth", 1).cue(1.12, "breath", "mouth", 2.5);
         Track wail = act("wail", 1.0, 2.8, 3.8, 0, 0).key(.6, HY, -2.0, HZ, 1.4, HP, -30, BY, -.7, OPEN2, 0).key(1.0, HY, 5.0, HZ, 3.0, HP, 62, JAW, 40, PITCH, 14, BY, .5, OPEN2, .85, LIFT2, 40, BENT2, 12, LUNG, 3, SHINE, 1.5, NAPE, 20, THROAT, 34);
         for (int i = 0; i < 14; i++) wail.key(1.1 + i * .12, JAW, i % 2 == 0 ? 60 : 52, HR, i % 2 == 0 ? 5 : -5, LIFT2, i % 2 == 0 ? 43 : 38);
         wail.key(2.9, SHINE, .4, LUNG, 0, JAW, 20).rest(3.7).cue(1.0, "wail", "mouth", 3.5);
-        Track roar = act("roar", .7, 2.0, 2.8, 0, 0).key(.6, HZ, 2.0, HY, 1.0, HP, 16, LUNG, 2, PITCH, 5).slam(.8, HZ, -2.6, HY, -.6, HP, -4, JAW, 58, PITCH, -4, SHINE, 1, THROAT, 14, OPEN2, .3, LIFT2, 20);
+        Track roar = act("roar", .7, 2.0, 2.8, 0, 0).cue(.08, "inhale", "mouth", 1).key(.6, HZ, 2.0, HY, 1.0, HP, 16, LUNG, 2, PITCH, 5).slam(.8, HZ, -2.6, HY, -.6, HP, -4, JAW, 58, PITCH, -4, SHINE, 1, THROAT, 14, OPEN2, .3, LIFT2, 20);
         for (int i = 0; i < 8; i++) roar.key(.92 + i * .13, HR, i % 2 == 0 ? 8 : -8, JAW, i % 2 == 0 ? 50 : 60);
         roar.key(2.0, JAW, 20).rest(2.75).cue(.78, "roar", "mouth", 3);
         // Down: head, neck, shoulders and the tail last, as a duck goes.
@@ -101,7 +101,7 @@ public final class Dirge extends Beast {
         dying = new Track(null).ease(.35, HY, 4, HZ, 2.4, HP, 56, JAW, 56, PITCH, 18, OPEN2, 1, LIFT2, 50, SHINE, 2, LUNG, 3).key(1.3, HP, 62, HR, 10, SHINE, 1.4, LIFT2, 58, BENT2, 12).key(2.0, HR, -8, HP, 50, SHINE, .6)
                 .slam(2.5, PITCH, -9, BY, -2.0, HY, -1, HZ, -1, HP, -10, JAW, 26, LIFT2, 4, BENT2, 0, LUNG, 0, HR, 14, OWN, 0, SHINE, .4).key(3.1, HY, -2.0, HR, 6, LIFT2, -24, TP, -16, TCP, -24, OWN, .3).key(4.2, HY, 1.4, HP, 24, HR, -6, JAW, 16, HW, 14, NAPE, 0, THROAT, 0, SHINE, .1, OWN, .6)
                 .key(5.0, HY, 1.0, HP, 14, OWN, .8, SHINE, 0).key(6.0, HY, -5.6, HZ, -1.8, HP, 2, HR, 20, HW, 20, JAW, 10, NAPE, -70, THROAT, 8, OWN, 1, BY, -2.4, ROLL, 5, OPEN2, .8).key(6.6, SHINE, -1)
-                .cue(.1, "roar", "mouth", 3).cue(2.45, "splash", "body", 4).cue(5.95, "splash", "head", 1.5).cue(3.0, "souls", "core", 5);
+                .cue(.1, "cry", "mouth", 3).cue(2.45, "splash", "body", 4).cue(5.95, "splash", "head", 1.5).cue(3.0, "souls", "core", 5);
     }
 
     @Override

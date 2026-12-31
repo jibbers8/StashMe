@@ -56,7 +56,7 @@ public final class Vesper extends Beast {
     private void acting() {
         act("bite", 1.0, 1.15, 2.2, 14, 40).key(.45, HZ, 2.6, HY, 1.0, HP, 8, EAR, .3).key(.8, HZ, 4.6, HY, 2.2, HP, 16, JAW, 38, HR, 10, EAR, 1, SHINE, .5).slam(1.08, HZ, -3.6, HY, -1.6, HP, -10, JAW, 58, HR, -8, EAR, -.3).slam(1.15, JAW, 0).key(1.4, HR, 14, HZ, -2.6).key(1.6, HR, -10).rest(2.15).cue(1.14, "snap", "mouth", 2.5);
         // The crown opens, the light comes up her neck, and then the sun.
-        act("breath", 1.4, 4.4, 5.6, 60, 40).key(.5, EAR, 1, HZ, 2.4, HY, 1.4, HP, 14, LUNG, 2, SHINE, .8).key(1.25, HZ, 4.2, HY, 2.2, HP, 22, LUNG, 5, SHINE, 2.4, JAW, 14, HW, 24, OWN, 1).slam(1.5, HZ, -2.2, HY, -.6, HP, -6, JAW, 62, HW, 26, HX, -1.4, SHINE, 2.0).key(2.9, HW, 0, HX, 0, JAW, 66, HP, -9).key(4.3, HW, -26, HX, 1.4, JAW, 60, HP, -6, SHINE, 1.2, LUNG, 0, OWN, .6)
+        act("breath", 1.4, 4.4, 5.6, 60, 40).cue(.55, "inhale", "mouth", 1).key(.5, EAR, 1, HZ, 2.4, HY, 1.4, HP, 14, LUNG, 2, SHINE, .8).key(1.25, HZ, 4.2, HY, 2.2, HP, 22, LUNG, 5, SHINE, 2.4, JAW, 14, HW, 24, OWN, 1).slam(1.5, HZ, -2.2, HY, -.6, HP, -6, JAW, 62, HW, 26, HX, -1.4, SHINE, 2.0).key(2.9, HW, 0, HX, 0, JAW, 66, HP, -9).key(4.3, HW, -26, HX, 1.4, JAW, 60, HP, -6, SHINE, 1.2, LUNG, 0, OWN, .6)
                 .key(4.7, JAW, 12, SHINE, -.3, OWN, 0).rest(5.5).cue(.5, "inhale", "mouth", 2).cue(1.45, "breath", "mouth", 5);
         // All six at once, and everybody has to hold on to something.
         act("gust", 1.1, 1.35, 2.5, 26, 120).key(.9, LIFT2, 62, OPEN2, 0, SWEEP2, -8, BENT2, 12, PITCH, 24, BZ, 1.4, HP, -14, HY, 1.2, EAR, .6).slam(1.22, LIFT2, -46, SWEEP2, 26, BENT2, -12, PITCH, -8, BZ, -1.2, HP, 4, HY, -.8, JAW, 30).key(1.6, LIFT2, -30, SWEEP2, 14).rest(2.45).cue(1.15, "gust", "body", 6);
@@ -65,7 +65,7 @@ public final class Vesper extends Beast {
         flares.key(3.2, SHINE, .3, HP, 0, ROLL, 0, OWN + 1, 0).rest(3.95);
         for (int i = 0; i < 5; i++) flares.cue(1.2 + i * .34, "shed", "link" + (2 + i * 4), 2);
         act("coil", 2.0, 60, 61, 0, 0).key(1.5, EAR, .4, HP, -14, HY, 1.4, LID, .3, OPEN2, -.55, LIFT2, 10).key(60, LID, .3).rest(61);
-        Track roar = act("roar", .9, 2.6, 3.5, 0, 0).key(.8, HZ, 3.0, HY, 1.8, HP, 24, LUNG, 3, EAR, .3).slam(1.0, HZ, -1.8, HY, 0, HP, 2, JAW, 60, EAR, 1.1, SHINE, 1.2, OWN, .5, LIFT2, 20);
+        Track roar = act("roar", .9, 2.6, 3.5, 0, 0).cue(.05, "inhale", "mouth", 1).key(.8, HZ, 3.0, HY, 1.8, HP, 24, LUNG, 3, EAR, .3).slam(1.0, HZ, -1.8, HY, 0, HP, 2, JAW, 60, EAR, 1.1, SHINE, 1.2, OWN, .5, LIFT2, 20);
         for (int i = 0; i < 9; i++) roar.key(1.15 + i * .15, HR, i % 2 == 0 ? 6 : -6, JAW, i % 2 == 0 ? 56 : 64);
         roar.key(2.7, JAW, 14, SHINE, .2, OWN, 0, LUNG, 0).rest(3.4).cue(.95, "roar", "mouth", 5);
         // Somebody is on her back. OWN + 2 is how far she rolls, link after link.
@@ -77,7 +77,7 @@ public final class Vesper extends Beast {
         // OWN + 3 is how much of her has gone to light, from the end of her tail forwards; the last to go is her face, and she watches.
         dying = new Track(null).ease(.4, HP, 40, HY, 2, JAW, 56, EAR, 1.1, SHINE, 2.4, OWN + 2, .3).key(1.2, HR, 12, OWN + 2, -.3).key(1.6, OWN + 3, 0).key(2.4, HP, -6, HY, -1.5, JAW, 14, HR, -6, OWN + 2, 0, SHINE, 1.4, LIFT2, -14).key(3.6, HP, -16, HW, 46, HX, -2.6, HY, 0, SHINE, 2.2, LID, .3).key(5.0, HW, 52, HP, -10, OWN + 3, .72)
                 .key(5.8, HW, 8, HX, 0, HY, 2.4, HP, 40, LID, .6, SHINE, 3, JAW, 8).key(6.6, LID, 1, OWN + 3, 1, SHINE, 4)
-                .cue(.1, "roar", "mouth", 4).cue(1.7, "shed", "link20", 3).cue(2.4, "shed", "link17", 3).cue(3.1, "shed", "link13", 4).cue(3.8, "shed", "link9", 4).cue(4.5, "shed", "link5", 5).cue(5.1, "shed", "link1", 5).cue(6.5, "light", "head", 8);
+                .cue(.1, "cry", "mouth", 4).cue(1.7, "shed", "link20", 3).cue(2.4, "shed", "link17", 3).cue(3.1, "shed", "link13", 4).cue(3.8, "shed", "link9", 4).cue(4.5, "shed", "link5", 5).cue(5.1, "shed", "link1", 5).cue(6.5, "light", "head", 8);
     }
 
     // ---- how she swims

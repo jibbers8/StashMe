@@ -87,10 +87,10 @@ public final class Hawthorn extends Beast {
                 .slam(.78, PITCH, -12, BY, -.9, foot(FL, FY), -.5, foot(FR, FY), -.5, foot(FL, FP), 20, foot(FR, FP), 20, HY, -3.6, HP, -20, HZ, .6, OPEN2, .2, LIFT2, -6).key(1.1, BY, -1.2, JAW, 30, LUNG, 1.5, SHINE, .8);
         for (int i = 0; i < 14; i++) roots.key(1.2 + i * .1, HR, i % 2 == 0 ? 3 : -3, BX, i % 2 == 0 ? .04 : -.04);
         roots.key(2.7, BY, -1.1, HY, -3.4, SHINE, .6).key(3.0, foot(FL, FY), .8, foot(FR, FY), 0).rest(3.45).cue(.77, "slam", "footFL", 2.5).cue(.77, "slam", "footFR", 2.5).cue(1.1, "roots", "body", 2);
-        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
+        Track roar = act("roar", .85, 2.3, 3.1, 0, 0).cue(.12, "inhale", "mouth", 1).key(.4, HY, -.8, HZ, .8, HP, -12, BY, -.3).key(.78, HY, 1.9, HZ, 1.6, HP, 26, LUNG, 3, PITCH, 7, OPEN2, .7, LIFT2, 34, JAW, 10, BZ, .4).slam(.95, HP, 2, HY, .3, HZ, -1.0, JAW, 54, PITCH, -2, BZ, -.4, LIFT2, 18, OPEN2, 1, TCP, 50, LID, .2);
         for (int i = 0; i < 9; i++) roar.key(1.05 + i * .13, HR, i % 2 == 0 ? 6 : -6, JAW, i % 2 == 0 ? 50 : 56, LIFT2, i % 2 == 0 ? 20 : 15);
         roar.key(2.3, LUNG, 0, JAW, 30).rest(3.05).cue(.92, "roar", "mouth", 3);
-        act("breath", 1.0, 2.7, 3.5, 11, 50).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
+        act("breath", 1.0, 2.7, 3.5, 11, 50).cue(.25, "inhale", "mouth", 1).key(.55, HY, 1.0, HZ, 1.2, HP, 18, LUNG, 2).key(.95, HY, 1.6, HZ, 2.0, HP, 24, LUNG, 4, JAW, 6, PITCH, 5, BZ, .6, HW, 26, EAR, 0).slam(1.12, HY, -2.2, HZ, -.4, HP, -8, JAW, 42, PITCH, -4, BZ, -.4, HW, 24, HX, -1.2).key(1.9, HW, 0, HX, 0, HY, -2.6, JAW, 46, LUNG, 2)
                 .key(2.65, HW, -26, HX, 1.3, HY, -2.2, JAW, 40, LUNG, 0).rest(3.4).cue(1.05, "breath", "mouth", 2);
         act("gore", .3, .48, 1.3, 9.5, 60).key(.2, HP, -44, HY, -3.4, HZ, .6, BY, -.7, ARCH, -8, PITCH, -4).slam(.4, HP, 34, HY, 1.6, HZ, -.6, BY, .4, ARCH, 9, PITCH, 8, JAW, 18, HR, 10).key(.62, HR, -8, HP, 38).rest(1.25).cue(.38, "toss", "head", 2);
         act("skid", .1, .6, 1.4, 5, 90).ease(.18, BZ, .9, PITCH, 7, BY, -.8, HP, 12, HY, 1.4, HZ, 1.0, YAW, -16, BEND, -12, OPEN2, .9, LIFT2, 30, foot(FL, FW), 1, foot(FL, FZ), -1.6, foot(FR, FW), 1, foot(FR, FZ), -1.4, TP, 14, TCW, 90, HW, 20).key(.6, YAW, 12, BEND, 10, TCW, -110, BY, -.6, PITCH, 3, HW, 0).rest(1.35).cue(.12, "skid", "footFL", 2.5).cue(.3, "skid", "footFR", 2.5);
@@ -105,7 +105,7 @@ public final class Hawthorn extends Beast {
                 .key(1.5, HR, 10, PITCH, 28, JAW, 40).slam(2.0, PITCH, -13, BY, -1.2, foot(FL, FY), 0, foot(FL, FP), 0, foot(FL, FX), -.8, foot(FR, FY), 0, foot(FR, FP), 0, foot(FR, FX), .8, foot(FR, FZ), .8, HY, -2.4, HP, -20, JAW, 24, LIFT2, 6, BZ, -.2)
                 .key(2.35, BY, -.95, HY, -1.6, HP, -4).key(2.9, BY, -1.2, ROLL, -3, HR, -8, HX, .6).key(3.6, BY, -1.95, PITCH, -2, ROLL, 9, OPEN2, .8, LIFT2, -36, BENT2, -10, HY, -2.0, HP, 6, HX, -.8, JAW, 10, LID, .45, TP, -20, TCP, -20)
                 .key(4.5, HY, .2, HP, 26, HW, 22, HR, 4, LID, .1, JAW, 14, LUNG, 2).key(5.3, HY, -.2, HP, 22, HW, 24, LUNG, -1, JAW, 6).key(6.6, HY, -4.75, HP, 0, HW, 30, HX, -1.8, HZ, -.1, HR, 11, LID, 1, JAW, 3, NAPE, -26, THROAT, -10, TCW, 60, SHINE, -1).key(7.0, HY, -4.7, OWN, 0).key(8.6, OWN, 1)
-                .cue(.1, "roar", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
+                .cue(.1, "cry", "mouth", 3).cue(1.98, "slam", "footFL", 3).cue(3.55, "slam", "body", 4).cue(6.5, "slam", "head", 1.5).cue(7.0, "spring", "body", 5);
     }
 
     private Track sleep;
