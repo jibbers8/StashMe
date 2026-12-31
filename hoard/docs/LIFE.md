@@ -1,0 +1,45 @@
+# LIFE: the touch of magic
+
+The player, in their own words: "make sure the world feels full of life, is exciting and fun to explore" and then: **"I don't mean jam packed with content necessarily, breathing room is good too. I just mean has that touch of magic, feeling really hand-crafted and like the player's experience has been subtly curated."**
+
+So: few things, each perfect, in the right place at the right moment, and quiet between them. (An earlier version of this page asked for 28 places and something every minute. That is off.) When in doubt take one out and give its time to the others.
+
+## What we learned
+| From | What they do | Ours |
+|---|---|---|
+| Breath of the Wild | Hills hide, then show, the next thing; over or round is up to you | Every walk is a row of views that were composed |
+| Ghost of Tsushima | Wind and animals lead; the hand that guides is never felt | The hatchling's nose, crows, light, smoke. Never an arrow |
+| Witcher 3 | Something to notice every 40 s; one of them says he overdid it with copies | To *notice*, not to do: a heron getting up is enough. No copies |
+| Red Dead 2 | A slower, sparser world lets each thing in it be detailed | The same trade |
+| Outer Wilds | Knowing is the reward | One place explains another |
+| Elden Ring | You feel you found what nobody was meant to | Nothing is announced, counted or listed |
+
+## 1. The Hand (ROAM): somebody arranges this evening for you, and you never notice
+One quiet thing in the code that knows how the last ten minutes were (fights, dying, talk, long walking, last wonder) and what is in front of the player's eyes, and decides if now is the moment. Rules:
+- After a hard fight: nothing for two minutes but wind, music thinning out, light. That is a gift too.
+- At least four minutes between happenings; most walks have one or none. Small notes (a heron, a hare, geese over the sun) in between, single.
+- A thing begins only when it can be seen well: in front, framed, 20 to 60 blocks off, light on it. If the player never looks, it waits. Nothing is wasted behind their back.
+- Most are once in a game and never come again. That is why one tells others about them.
+- The Hand also has the weather, a gust in the leaves, a shaft of light, the birds falling silent, and the music's entrances (VOICE). Mostly it uses only these.
+
+## 2. Four walks, composed (LAND leads, all help)
+Start to castle; castle to the oak; ferry through the Sallows to Saint Orrin's; up to Kilnhall. (Westering is flown.) Each is written like a tune, on paper first, metre by metre: what is seen at each turn, what is hidden and when it opens, where it is narrow and dark and where wide and bright, where nothing is at all, the one place to sit. Every tree by those roads stands where it does for a reason. A picture from the eye every 20 blocks, looked at as a row.
+
+## 3. Twelve places off the way, and no more (MASON builds, LAND hides, ROAM makes them work)
+Each half seen from the way, each with its own verb, each made with as much care as a boss. At most two lines of words. A payoff worth it (a weapon with its own way, a charm, a view, a laugh, a secret about a dragon), never coins only. It remembers you.
+1 **oak**: climb about inside the hollow tree and come out at a made bed over the crowns of the whole wood. 2 **scarecrow**: somewhere else each time you look back; at last it is pointing. 3 **door**: alone in a field, key under the mat. 4 **choir**: four goblins practising, badly; if you hear them out they clap for themselves and leave the drum. 5 **notches**: the woodcutter's hut, eleven years cut in the wall, the last one wet. 6 **boat**: rows itself to the middle of the mere and waits until you look down. 7 **supper**: a drowned village sits down to eat at the sound of your weapon being put away. 8 **grave**: your name, tomorrow's date. 9 **lanterns**: a path that can only be seen looking back. 10 **duel**: a knight and an ice wolf frozen in mid-leap; you choose whom to thaw first. 11 **chalk**: the giant on the hill whose eye is a lamp; light it, and he lies differently in the morning. 12 **table**: laid for the sun, and it is late.
+
+## 4. The Lodger (WYRM the body, ROAM the rest)
+The windmill of Underwick went out in the spring of the second year and has not been back. It lives on a hermit crab as big as a house and walks a round of the vale. One sees the sails over the trees from the first hour and thinks nothing of it; later one notices that they were somewhere else before. That is the moment; do nothing to hurry it. Asleep it is any mill on any hill, and one can climb it and be carried. Dace the miller lives inside and has never been told.
+
+## 5. Eight happenings, once each, all of them short plays with an ending
+Wolves take a deer on the skyline, and crows come. The pedlar with a wheel off, met again further on if helped. Two goblins with a rope across the road and a hat for the money. The ogre asleep on the bridge. Two hedge-mages duelling over a hen. The dead carrying a coffin the wrong way, politely. A purse-thief, and the chase. A dragon's shadow: everything alive lies down flat, and then gets up again.
+
+## 6. Living things
+Fewer than one thinks, better than one thinks: hare, fox, heron, owl, frog, swallows, a duck with ducklings, bats, bees, dragonflies beside those there are. Each has one habit that somebody will smile at. They notice you, one another, the weather, fights, dragons. Nothing pops up or goes in sight.
+
+## 7. Small magic (everybody, in their own house)
+A cat that is on a different wall each time. A candle somebody lights in one window as you come home. The hatchling asleep in your helmet. Footprints that are not yours. A swing that has just been left. The wind dropping when you stand still long enough. Each of you may hide three such things. Tell the lead, not the player.
+
+## How it is judged
+Not by a count. ROAM writes down for each walk what the eye was given and when, and films it; the film has quiet in it that feels meant; a stranger watching can say of each thing why it stands there. No minute of any walk has two events; no walk of ten minutes has none.
