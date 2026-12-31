@@ -237,6 +237,12 @@ public final class Folk implements Eyes.Prop {
             if (p == null) p = new Piece(t);
             p.x = at.x + t.spot.dx;
             p.z = at.z + t.spot.dz;
+            if (t.id.startsWith("hearth.")) {
+                // The mark is where one sits, looking at the fire; it is the fire one goes up to.
+                double on = t.id.equals("hearth.3") ? 3.3 : 2;
+                p.x = at.x - Math.sin(Math.toRadians(at.yaw)) * on;
+                p.z = at.z + Math.cos(Math.toRadians(at.yaw)) * on;
+            }
             if (t.look.equals("item.ring")) {
                 // On the altar, which is a pace ahead of where one stands.
                 p.x = at.x - Math.sin(Math.toRadians(at.yaw));

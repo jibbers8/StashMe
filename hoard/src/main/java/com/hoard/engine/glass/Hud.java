@@ -48,6 +48,8 @@ public final class Hud {
         public boolean calm = true, shapes;
         /** Somebody awake and near means us harm. */
         public boolean fight;
+        /** For how many seconds we have stood still: one who does not know where to go stops, and then is told. */
+        public float still;
         /** Going down, or down: then there is only the dark and a line of words. */
         public boolean dying;
         /** Health just lost that can still be won back, 0 to 1. */
@@ -121,10 +123,19 @@ public final class Hud {
         }
         for (Word d : n.words) word(c, d);
         c.push(0, 0, n.seen);
-        way(c);
+        quiet(step);
+        if (told > .02f) {
+            c.push(0, 0, told);
+            way(c);
+            c.pop();
+        }
         aim(c, w / 2, h / 2);
+        c.push(0, 0, body);
         ours(c, 8, h - 9, step);
+        c.pop();
+        c.push(0, 0, arms);
         hands(c, w - 8, h - 8, step);
+        c.pop();
         quest(c, step);
         boss(c, w, step);
         notes(c, w, h, step);
@@ -134,6 +145,36 @@ public final class Hud {
         found(c, w, h, step);
         said(c, w, h, step);
         dying(c, w, h, step);
+    }
+
+    // ---- when there is nothing to say
+
+    /** How much there is to see of our wax and candle, of what is in our hands, and of where we were going. */
+    private float body = 1, arms = 1, told = 1;
+    private float sinceBody, sinceArms;
+    private String hadArms = "";
+
+    /** Nobody after us, nothing broken, nothing changed: then the glass is empty and there is only the country. */
+    private void quiet(float step) {
+        Now n = now;
+        sinceBody += step;
+        sinceArms += step;
+        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && n.focus > .98f && n.stamina > .995f;
+        if (n.fight || !n.foes.isEmpty() || !whole || coinsAge < 4.5f || n.flasks != wasFlasks) sinceBody = 0;
+        String have = n.held + n.weapons[0] + n.weapons[1] + n.spells[0] + n.spells[1] + n.spells[2] + n.dragon;
+        boolean again = n.dragonReady < 1 && n.dragon != null;
+        for (int i = 0; i < 3; i++) if (n.spells[i] != null && n.ready[i] < 1) again = true;
+        if (n.fight || again || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
+        hadArms = have;
+        body = toward(body, sinceBody < 5, step);
+        arms = toward(arms, sinceArms < 6, step);
+        // Where to go: for a while after it is new, and to whoever stops.
+        told = toward(told, questAge < 16 || n.still > 2.5f && !n.fight, step);
+    }
+
+    /** Quickly there, and slowly gone. */
+    private static float toward(float now, boolean seen, float step) {
+        return seen ? Math.min(1, now + step * 5) : Math.max(0, now - step * .8f);
     }
 
     // ---- ours
@@ -371,8 +412,9 @@ public final class Hud {
     private void aim(Canvas c, int x, int y) {
         int k = now.aim == 2 ? Inks.FLAME : now.aim == 1 ? 0xFFF08A6A : Inks.PALE;
         int open = now.draw > 0 ? Math.round(6 - 4 * now.draw) : 0;
-        c.fill(x - 1, y - 1, 3, 3, 0x90120D16);
-        c.fill(x, y, 1, 1, k);
+        float a = now.aim > 0 || now.draw > 0 ? 1 : .35f + .65f * arms;
+        c.fill(x - 1, y - 1, 3, 3, Inks.alpha(0xFF120D16, .56f * a));
+        c.fill(x, y, 1, 1, Inks.alpha(k, a));
         if (now.draw > 0 || now.aim == 2) for (int i = 0; i < 4; i++) {
             int dx = i == 0 ? -1 : i == 1 ? 1 : 0, dy = i == 2 ? -1 : i == 3 ? 1 : 0, far = 3 + open;
             c.fill(x + dx * far - 1 + Math.min(0, dx), y + dy * far - 1 + Math.min(0, dy), 3 + Math.abs(dx), 3 + Math.abs(dy), 0x90120D16);
@@ -407,7 +449,7 @@ public final class Hud {
         float in = ease(questAge * 2.2f), calm = Math.max(0, Math.min(1, (questAge - 9) / 2)), out = 1 - bossSeen;
         // The name of a place has the top of the picture to itself.
         named += ((placeAge > 0 && placeAge < 4.6f && !place.isEmpty() ? 1 : 0) - named) * Math.min(1, step * 6);
-        out *= 1 - named;
+        out *= (1 - named) * told;
         if (out < .02f) return;
         c.push(-20 * (1 - in), 0, in * out);
         c.pic(Icons.of(now.questIcon), 7, 7, Inks.alpha(-1, 1 - calm * .35f));

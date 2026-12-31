@@ -28,13 +28,13 @@ final class Hatch implements Hold.Scene {
     private int did, cracks;
     private boolean asked;
 
-    /** The mark is where one sits, looking at the fire; the fire is a little over three blocks on. */
+    /** The fire, and which way somebody sitting before it looks. */
     private Hatch(double x, double y, double z, float yaw) {
         dx = Math.sin(Math.toRadians(yaw));
         dz = -Math.cos(Math.toRadians(yaw));
-        this.x = x - dx * 3.3;
+        this.x = x;
         this.y = y;
-        this.z = z - dz * 3.3;
+        this.z = z;
         m.seed = 5;
         m.mood = Motion.SLEEP;
         m.moodIn = 1;
