@@ -57,6 +57,15 @@ public final class Coat implements Paint {
         return tones[Math.max(0, Math.min(tones.length - 1, i))];
     }
 
+    /** One letter of a little picture: see {@link #on}. The sides of something thin are a tone lighter above and darker below. */
+    int letter(char c, int f, int x, int y, int z, int u, int v, int w, int h) {
+        if (c == '.') return at(f, x, y, z, u, v, w, h);
+        if (c >= '0' && c <= '9') return tone(c - '0' + (f == UP ? 1 : f == DOWN ? -1 : 0));
+        Integer n = inks.get(c);
+        if (n == null) throw new IllegalArgumentException("no ink '" + c + "'");
+        return n;
+    }
+
     // ---- tones
 
     /** Seven tones from one colour: towards blue and richer in the dark, towards warm and paler in the light. */
@@ -269,6 +278,22 @@ public final class Coat implements Paint {
             if (n == null) throw new IllegalArgumentException("no ink '" + c + "'");
             return n;
         });
+    }
+
+    /** The same picture on both flanks, its left towards the front (-z). */
+    public Coat flank(int u0, int v0, String... rows) {
+        String[] back = new String[rows.length];
+        int w = 0;
+        for (String r : rows) w = Math.max(w, r.length());
+        for (int i = 0; i < rows.length; i++) {
+            StringBuilder b = new StringBuilder(rows[i]);
+            while (b.length() < w) b.append('.');
+            back[i] = b.reverse().toString();
+        }
+        final int wide = w;
+        Coat east = on(EAST, 0, v0, back), west = on(WEST, u0, v0, rows);
+        Layer e = east.layers[east.layers.length - 1], l = west.layers[west.layers.length - 1];
+        return with((was, f, x, y, z, u, v, fw, h) -> f == EAST ? e.over(was, f, x, y, z, u - (fw - wide - u0), v, fw, h) : l.over(was, f, x, y, z, u, v, fw, h));
     }
 
     /** So many rows at the top of every upright side, and the top itself, are this instead. */

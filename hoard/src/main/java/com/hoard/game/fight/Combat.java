@@ -43,11 +43,11 @@ public final class Combat {
     }
 
     public static int weight(EntityFoe e) {
-        return 0;
+        return e.kind.weight;
     }
 
     public static boolean boss(EntityFoe e) {
-        return false;
+        return e.boss();
     }
 
     // ---- what our weapon touched

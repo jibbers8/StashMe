@@ -1,0 +1,85 @@
+package com.hoard.game.client.ui;
+
+import com.hoard.engine.glass.TitleBoard;
+import com.hoard.game.Hoard;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The three games one can have on the go, read straight out of what Minecraft saved. */
+public final class Books {
+    public static final String[] FOLDERS = {"hoard-1", "hoard-2", "hoard-3"};
+
+    private Books() {
+    }
+
+    private static File folder(int i) {
+        return new File(new File(Minecraft.getMinecraft().mcDataDir, "saves"), FOLDERS[i]);
+    }
+
+    /** What is in it, from the newest copy that can be read, or null. */
+    private static NBTTagCompound read(int i) {
+        for (String name : new String[]{"level.dat", "level.dat_new", "level.dat_old"}) {
+            File f = new File(folder(i), name);
+            if (f.exists()) try (FileInputStream in = new FileInputStream(f)) {
+                return CompressedStreamTools.readCompressed(in).getCompoundTag("Data");
+            } catch (Exception e) {
+                Hoard.LOG.warn("cannot read " + f + ": " + e);
+            }
+        }
+        return null;
+    }
+
+    static List<TitleBoard.Book> all() {
+        List<TitleBoard.Book> l = new ArrayList<TitleBoard.Book>();
+        for (int i = 0; i < FOLDERS.length; i++) {
+            TitleBoard.Book b = new TitleBoard.Book();
+            l.add(b);
+            NBTTagCompound t = read(i);
+            if (t == null) continue;
+            b.empty = false;
+            NBTTagCompound pages = t.getCompoundTag("Player").getCompoundTag("ForgeData").getCompoundTag("PlayerPersisted").getCompoundTag("Hoard");
+            NBTTagCompound j = pages.getCompoundTag("journal"), d = pages.getCompoundTag("dragon");
+            int stage = d.getInteger("stage");
+            b.dragon = d.getString("name").isEmpty() ? stage > 0 ? "No name yet" : "An egg" : d.getString("name");
+            b.dragonIcon = "dragon." + stage;
+            b.place = j.getString("place").isEmpty() ? "The hill road" : j.getString("place");
+            int minutes = j.getInteger("seconds") / 60;
+            b.played = minutes < 60 ? Math.max(1, minutes) + " min" : minutes / 60 + " h " + minutes % 60 + " min";
+            String freed = " " + j.getString("freed") + " ";
+            String[] who = {"hawthorn", "dirge", "kiln", "vesper"};
+            for (int k = 0; k < 4; k++) b.freed[k] = freed.contains(" " + who[k] + " ");
+        }
+        return l;
+    }
+
+    /** The one played last, or -1. */
+    static int last() {
+        int best = -1;
+        long when = 0;
+        for (int i = 0; i < FOLDERS.length; i++) {
+            NBTTagCompound t = read(i);
+            if (t != null && t.getLong("LastPlayed") >= when) {
+                when = t.getLong("LastPlayed");
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    static void burn(int i) {
+        burn(folder(i));
+    }
+
+    private static void burn(File f) {
+        File[] in = f.listFiles();
+        if (in != null) for (File g : in) burn(g);
+        if (!f.delete() && f.exists()) Hoard.LOG.warn("cannot delete " + f);
+    }
+}
