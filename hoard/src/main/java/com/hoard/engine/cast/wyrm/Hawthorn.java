@@ -52,6 +52,14 @@ public final class Hawthorn extends Beast {
     private static final double[] CURLED = {BY, -1.95, BEND, 26, YAW, 8, ROLL, 5, PITCH, -2, HX, -3.6, HY, -4.7, HZ, 1.6, HW, 62, HP, 4, HR, 9, NAPE, -34, THROAT, -26, LID, 1, TP, -6, TCP, -16, TCW, 175, OPEN2, .3, LIFT2, -34, foot(FL, FW), 1, foot(FL, FX), -.5, foot(FL, FZ), -1.2,
             foot(FR, FW), 1, foot(FR, FX), -.6, foot(FR, FZ), -1.4, foot(BL, FW), 1, foot(BL, FZ), -1, foot(BR, FW), 1, foot(BR, FZ), -1};
 
+    /**
+     * What she does, and how to be somewhere else.
+     * bite: a step to either side while her head is drawn back; stay close to her shoulder. clawL, clawR: go in under it, towards the
+     * lifted foot, or back out of six blocks. tail: jump it as it comes round, or be in front of her. stomp: get out of eight blocks while
+     * she is up, or jump as she lands. uproot: the tree goes where her head points at 1.6; walk across it. roots: keep moving. breath:
+     * it goes from her left to her right, so go in at her left once it has gone by, or get behind her. gore after the charge: go sideways late, and
+     * hit her while she skids.
+     */
     private void acting() {
         sleep = new Track(null).key(0, CURLED);
         // One eye. Then the head, with half the wood hanging off it. Then all the rest of her, back end first.

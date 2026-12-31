@@ -47,6 +47,12 @@ public final class Vesper extends Beast {
         acting();
     }
 
+    /**
+     * What she does, and how to be somewhere else.
+     * bite: drop, or to the side as her head comes back. breath: the crown opens and the light comes up her neck first; it goes from her
+     * left to her right, slowly enough to run ahead of or duck under a wall. gust: hold on, or be behind a crest. flares: a scale falls where
+     * each of five lights was; keep off them. shake: she rolls one way then the other; be behind a crest, or crouch and hold.
+     */
     private void acting() {
         act("bite", 1.0, 1.15, 2.2, 14, 40).key(.45, HZ, 2.6, HY, 1.0, HP, 8, EAR, .3).key(.8, HZ, 4.6, HY, 2.2, HP, 16, JAW, 38, HR, 10, EAR, 1, SHINE, .5).slam(1.08, HZ, -3.6, HY, -1.6, HP, -10, JAW, 58, HR, -8, EAR, -.3).slam(1.15, JAW, 0).key(1.4, HR, 14, HZ, -2.6).key(1.6, HR, -10).rest(2.15).cue(1.14, "snap", "mouth", 2.5);
         // The crown opens, the light comes up her neck, and then the sun.

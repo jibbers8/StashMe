@@ -50,6 +50,13 @@ public final class Kiln extends Beast {
 
     private static final double[] BANKED = {BY, -1.45, PITCH, -1, HY, -2.4, HZ, .8, HX, .5, HW, -8, HP, 2, HR, -5, LID, 1, TCW, 90, TP, -14, SHINE, -.75};
 
+    /**
+     * What he does, and how to be somewhere else.
+     * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: seven blocks and a ring; back, or roll through his legs while he is up, where
+     * the grate is. stamp: jump. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
+     * from his left to his right; go in at his left once it has gone by. spit: it is thrown where you were. vent: he curls up and rattles for a second; seven
+     * blocks, or behind something. tail: slow and low; jump. drum: free hits, and he is hotter after it.
+     */
     private void acting() {
         sleep = new Track(null).key(0, BANKED);
         // The bellows go first, twice, and the light comes up behind the grate.
