@@ -26,6 +26,10 @@ final class Highwick extends Home {
         stables();
         bailey();
         new Crooked(at(-29, -23, 0), G + 6).build();
+        // the other side of a door that stands in a field a good way from here
+        Home back = at(-31, 16, 1);
+        Asides.frame(back, G, 0);
+        back.mark("aside.door.out", .5, G, 1.5, S, 0);
         mark("sight castle", 32.5, WALK, 12.5, S, 0);
         // two places where the merlons have been taken down by somebody who liked the view: over the town, and over the water
         clear(0, KEEP + 1, -20, 3, KEEP + 5, -14);

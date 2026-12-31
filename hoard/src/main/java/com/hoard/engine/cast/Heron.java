@@ -75,9 +75,10 @@ public final class Heron extends Bird {
         super.live(p, m, s);
         float air = m.grounded || m.swimming ? 0 : 1 - s.dead, up = m.alert * (1 - air) * (1 - s.dead);
         // In the air its neck is folded back on its shoulders.
-        turn(p, neck, 34 * air + 30 * up, 0, 0);
-        turn(p, neck2, 36 * air - 52 * up, 0, 0);
-        turn(p, neck3, -46 * air + 28 * up, 0, 0);
+        turn(p, neck, -44 * air + 30 * up, 0, 0);
+        turn(p, neck2, 122 * air - 52 * up, 0, 0);
+        turn(p, neck3, -96 * air + 28 * up, 0, 0);
+        turn(p, head, 30 * air, 0, 0);
         // Left alone, on one leg, and now and then the other.
         float k = (1 - air) * (1 - s.dead) * (1 - s.going) * (1 - s.rooted) * (1 - m.alert) * (m.mood == Motion.SLEEP ? 1 - m.moodIn : 1), turns = m.time * .045f + m.seed * .173f, f = turns - (float) Math.floor(turns);
         if (k > 0) oneLeg(p, s, (int) Math.floor(turns) & 1, k * Ease.over(f, .06f, .14f) * (1 - Ease.over(f, .9f, .98f)));
@@ -96,11 +97,13 @@ public final class Heron extends Bird {
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
+        // In the air the wind lays them along it.
+        if (!m.grounded) p.set[model.get("bib").index * 9 + 7] = .3f;
         // Only there while there is something on its way down.
         float y = p.set[lump * 9 + 4], k = y < -.05f && y > -10.8f ? 1 : .001f;
         for (int i = 6; i < 9; i++) p.set[lump * 9 + i] = k;
         // From the middle of its neck on it follows the bend.
-        if (y < -4) p.set[lump * 9 + 5] += Math.max(-4, y + 4) * -.8f;
+        if (y < -4) p.set[lump * 9 + 5] += Math.max(-4, y + 4) * .4f;
     }
 
     @Override

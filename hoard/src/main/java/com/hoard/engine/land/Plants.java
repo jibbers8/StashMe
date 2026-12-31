@@ -152,6 +152,7 @@ final class Plants {
             if (shore <= 2 && low > .54 && dice < .5 && t.wet(x, z) == 0) return pick < .3 ? Vox.CATTAIL : Vox.REED_LOW;
             return dice > .94 ? Vox.PEBBLES : null;
         }
+        if (!verge && Walks.reeds(x, z)) return dice < .7 ? Vox.REED_LOW : null;
         if (g == Vox.LITTER) return dice < .22 ? Vox.LEAVES : dice < .27 ? Vox.SHORT_GRASS : dice > .985 ? Vox.MUSHROOM : null;
         if (g != Vox.MEADOW) return null;
         if (verge) return dice < .34 ? Vox.MEADOW_SHORT : dice > .95 ? pick < .4 ? Vox.DAISY : Vox.CLOVER : null;
@@ -167,6 +168,7 @@ final class Plants {
 
     private Vox marsh(int x, int z, Vox g, int shore, boolean verge, float dice, float pick, float low, float wide, float other) {
         if (verge) return dice < .2 ? Vox.SEDGE_TUFT : null;
+        if (Walks.reeds(x, z)) return dice < .82 ? Vox.REED_LOW : Vox.CATTAIL;
         // Lights in the dark places
         if (other > .665 && dice < .16) return Vox.GLOWCAP;
         if (shore <= 3 && low > .46 && dice < (low > .56 ? .5 : .12)) return pick < .4 ? Vox.CATTAIL : pick < .7 ? Vox.SEDGE_TUFT : Vox.REED_LOW;

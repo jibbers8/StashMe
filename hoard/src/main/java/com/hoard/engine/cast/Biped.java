@@ -211,8 +211,158 @@ public abstract class Biped extends Body {
                 aim(s, handL, new float[]{-c[0], c[1] + 1, c[2] - .5f}, k, -40, 70, 0);
                 break;
             }
+            case Motion.FLAT: {
+                // On its face with its hands on its head. Every so often it looks whether it is still there.
+                float shake = wave(t * 9) * .4f + wave(t * 13.7) * .25f, peep = Ease.sometimes(t, m.seed, 3.1f, 1.1f), up = peep < 0 ? 0 : Ease.over(peep, 0, .3f) * (1 - Ease.over(peep, .8f, .95f));
+                move(p, hip, shake * .2 * k, -(tall - 2.4f) * k, 0);
+                turn(p, hip, -88 * k, 0, 0);
+                turn(p, chest, (hunch * .6f + 5 + 6 * up) * k, 0, shake * k);
+                turn(p, head, (24 * up - 6) * k, 30 * up * k * (m.seed % 2 == 0 ? 1 : -1), 0);
+                foot(s, footR, 1.5f * k, 2.2f * k, leg * .96f * k, -78 * k);
+                foot(s, footL, -.5f * k, 2.2f * k, leg * .9f * k, -78 * k);
+                overHead(s, k, up);
+                break;
+            }
+            case Motion.SING: {
+                // Long notes, with a hand on its heart. All of them together, but for the one who is always a little early and the one who is late.
+                float bar = m.time * .5f + LATE[m.seed & 3], note = bar - (float) Math.floor(bar), open = Ease.over(note, .04f, .14f) * (1 - Ease.over(note, .74f, .9f)), side = wave(m.time * .25);
+                turn(p, hip, 0, 0, side * 4 * k);
+                turn(p, chest, (5 + open * 5) * k, 0, side * 5 * k);
+                move(p, chest, 0, open * .5 * k, 0);
+                turn(p, head, (4 + open * 12 + wave(m.time * 5.5) * 1.5 * open) * k, 0, side * 7 * k);
+                if (jaw >= 0) turn(p, jaw, -(6 + 26 * open) * k, 0, 0);
+                aim(s, handR, spot(s, -.2f, -3, -1), k, 70, 30, 0);
+                aim(s, handL, spot(s, -1.5f, 1 + open * 2, -4), open * k * (m.seed % 3 == 0 ? 1 : .25f), -20, 40, 0);
+                break;
+            }
+            case Motion.LEAD: {
+                // One down, two across, three out, four up; and what it does with its other hand is between it and the tenors.
+                float beat = m.time * 2, n = beat - (float) Math.floor(beat), go = Ease.soft(Math.min(1, n * 2.4f));
+                int i = (int) Math.floor(beat) & 3;
+                float x = Ease.mix(BEATS[i][0], BEATS[i + 1 & 3][0], go), y = Ease.mix(BEATS[i][1], BEATS[i + 1 & 3][1], go) - 1.4f * (float) Math.sin(go * Math.PI);
+                aim(s, handR, spot(s, x, y, -5.5f), k, -x * 4, 30 + y * 4, 0);
+                float swell = wave(m.time * .25);
+                aim(s, handL, spot(s, -2 - swell, 1.5f + swell * 3, -5), k, -30, 60, 70);
+                move(p, hip, 0, (go * (1 - go) * 4 - .7) * k, 0);
+                turn(p, hip, 0, wave(m.time * .125) * 24 * k, 0);
+                turn(p, chest, (4 + y * .8) * k, x * -2 * k, 0);
+                turn(p, head, (8 - go * (1 - go) * 40) * k, wave(m.time * .125) * 20 * k, wave(m.time * .5) * 8 * k);
+                if (jaw >= 0) turn(p, jaw, -Math.max(0, wave(m.time * 1)) * 10 * k, 0, 0);
+                break;
+            }
+            case Motion.HAUL: {
+                // The rope comes to it from its left. It leans away, and its heels are in.
+                float tug = Math.max(0, wave(t * .8)), slip = Math.max(0, wave(t * .8 + .4));
+                move(p, hip, (2 + tug * 1.5) * k, -(tall * .24f + tug) * k, 1 * k);
+                turn(p, hip, 6 * k, -24 * k, -(10 + tug * 6) * k);
+                turn(p, chest, 6 * k, 30 * k, -(6 + tug * 6) * k);
+                turn(p, head, 0, 34 * k, (10 + tug * 8) * k);
+                foot(s, footR, 2 * k, 0, 1 * k, 0);
+                foot(s, footL, (-3.4f + slip * .8f) * k, 0, -2 * k, 14 * k);
+                aim(s, handR, spot(s, -2.6f, -4, -3.4f), k, 80, 0, 0);
+                aim(s, handL, spot(s, -6.4f, -3.6f, -3), k, 80, 0, 0);
+                if (jaw >= 0) turn(p, jaw, -10 * tug * k, 0, 0);
+                break;
+            }
+            case Motion.CARRY:
+                // On its right shoulder, with a hand under it, and its head out of the way.
+                aim(s, handR, spot(s, 3.4f, 1.6f, -2.4f), k, 0, 78, 0);
+                turn(p, chest, 2 * k, 0, 3 * k);
+                turn(p, head, 0, 6 * k, 9 * k);
+                break;
+            case Motion.TABLE: {
+                // Eight pixels up, back straight, elbows in. It cuts, it lifts, it dabs its mouth; now and then it raises its glass to the others.
+                float c = t * .16f % 1, cut = Ease.over(c, .04f, .1f) * (1 - Ease.over(c, .26f, .32f)), up = Ease.over(c, .32f, .4f) * (1 - Ease.over(c, .46f, .54f)), dab = Ease.over(c, .56f, .61f) * (1 - Ease.over(c, .68f, .74f)), toast = Ease.over(c, .78f, .84f) * (1 - Ease.over(c, .93f, 1));
+                move(p, hip, 0, -(tall - 9.6f) * k, 1.5 * k);
+                turn(p, chest, (hunch * .5f - 3 * cut) * k, 0, 0);
+                // Whoever is shorter than the chair was meant for lets its feet swing.
+                float off = Math.max(0, 8.6f - leg * .5f);
+                foot(s, footR, .4f * k, (off + .3f) * k, (-leg * .5f - 1 + wave(t * .7) * .8f) * k, 0);
+                foot(s, footL, -.4f * k, off * k, (-leg * .5f - 1 - wave(t * .7) * .8f) * k, 0);
+                float saw = wave(t * 1.6) * cut;
+                aim(s, handR, spot(s, -1.4f, -5, -7 + saw * 1.4f), k * (1 - up) * (1 - toast), 14, -20, 0);
+                aim(s, handL, spot(s, -1.4f, -5, -6.6f), k * (1 - dab), -14, -20, 0);
+                float[] mouth = chestMouth();
+                aim(s, handR, mouth, up * k, 40, 50, 0);
+                aim(s, handR, spot(s, 1, 2.6f, -8), toast * k, 0, 40, 0);
+                aim(s, handL, new float[]{-1.6f, mouth[1], mouth[2] + .6f}, dab * k, -70, 50, 0);
+                turn(p, head, (-12 * cut - 6 * up + 6 * toast) * k, (toast * wave(t * .5) * 40 + dab * 8) * k, 0);
+                if (jaw >= 0) turn(p, jaw, (-12 * up - 5 * Math.max(0, wave(t * 2.2)) * Ease.over(c, .5f, .52f) * (1 - Ease.over(c, .54f, .56f)) - 8 * toast) * k, 0, 0);
+                break;
+            }
             default:
         }
+    }
+
+    private static final float[] LATE = {0, .02f, .07f, -.22f};
+    private static final float[][] BEATS = {{1, -4}, {-3.4f, -.6f}, {4, 0}, {1.4f, 5}};
+
+    /** A place as seen from between its shoulders, so many pixels out, up and back, for somebody with a chest of the ordinary size. */
+    private float[] spot(State s, float x, float y, float z) {
+        Model.Bone a = model.get("armR");
+        float k = a.x / 6;
+        s.point[0] = x * k;
+        s.point[1] = a.y + y * k;
+        s.point[2] = z * k;
+        return s.point;
+    }
+
+    /** Both hands on the back of its head. */
+    private void overHead(State s, float k, float up) {
+        Model.Bone h = model.get("head");
+        float side = 3, high = h.y + 5 - up * 2, back = h.z + 4.5f;
+        s.point[0] = side;
+        s.point[1] = high;
+        s.point[2] = back;
+        aim(s, handR, s.point, k, 60, 90, 0);
+        s.point[0] = -side;
+        aim(s, handL, s.point, k, -60, 90, 0);
+    }
+
+    /**
+     * What all of them can say without words: "wave", "point", "shrug", "laugh", "clap". With the hand they have, whatever is in it. Not for those who
+     * have a better way of their own.
+     */
+    @Override
+    protected void others() {
+        if (!model.has("armR") || !model.has("foreR")) return;
+        Model.Bone a = model.get("armR"), f = model.get("foreR");
+        double o = a.x, u = a.y, k = Math.max(.75, -f.y / 4.4);
+        if (!has("wave")) {
+            Clip c = act(new Act("wave", 9, 9, 1.7, 0, 0)).walking().holds(.12, .3).key(.28, 'o', right(o + 2.6 * k, u + 5 * k, -3 * k, -14, 80, 0) + " | chest 2 0 5 | head 5 0 -8 | hip+ 0 .4 0");
+            for (int i = 0; i < 4; i++) c.key(.46 + i * .22, right(o + (i % 2 == 0 ? 4.4 : 1.2) * k, u + 5.2 * k, -3 * k, 0, 84, i % 2 == 0 ? -30 : 24) + " | head 5 0 " + (i % 2 == 0 ? -10 : -5));
+        }
+        if (!has("point")) act(new Act("point", 9, 9, 1.6, 0, 0)).walking().holds(.1, .3)
+                .key(.2, right(o - 1, u - 3 * k, -4 * k, 20, 30, 0) + " | chest 0 -6 0")
+                .key(.4, 'o', right(o - 2 * k, u + .4 * k, -9 * k, 4, 6, 0) + " | chest -5 16 0 | head 4 -14 0 | hip+ 0 0 -.8")
+                .key(.6, right(o - 2 * k, u - .2, -8 * k, 4, 0, 0)).key(.78, right(o - 2 * k, u + .8, -9.4 * k, 4, 10, 0) + " | jaw -16 0 0").key(1.2, right(o - 2 * k, u + .4, -8.8 * k, 4, 6, 0) + " | jaw 0 0 0");
+        if (!has("shrug")) act(new Act("shrug", 9, 9, 1.3, 0, 0)).walking().holds(.1, .3)
+                .key(.3, 'o', both(o + 2.6 * k, u - 4 * k, -4 * k, -40, 24, 80) + " | armR+ 0 1.3 0 | armL+ 0 1.3 0 | head 4 0 -14 | chest 3 0 0")
+                .key(.75, both(o + 3 * k, u - 3.6 * k, -4 * k, -44, 28, 84) + " | armR+ 0 1.5 0 | armL+ 0 1.5 0 | head 2 0 -18");
+        if (!has("laugh")) {
+            Clip c = act(new Act("laugh", 9, 9, 1.9, 0, 0)).walking().holds(.12, .35).key(.2, 'o', "chest 12 0 0 | head 16 0 0 | jaw -26 0 0 | handL@ -1 " + (u - 6 * k) + " " + -4.6 * k + " -60 0 0");
+            for (int i = 0; i < 6; i++) c.key(.36 + i * .19, "chest " + (i % 2 == 0 ? 2 : 12 - i * 2) + " 0 " + (i % 4 - 1.5) * 2 + " | hip+ 0 " + (i % 2 == 0 ? -1 : .4) + " 0 | head " + (i % 2 == 0 ? 6 : 18 - i) + " 0 " + (i - 2.5) * 2 + " | jaw " + (i % 2 == 0 ? -14 : -32) + " 0 0");
+        }
+        if (!has("clap")) {
+            Clip c = act(new Act("clap", 9, 9, 2.1, 0, 0)).walking().holds(.1, .3);
+            for (int i = 0; i < 6; i++) {
+                c.key(.2 + i * .27, both(3.6 * k, u - 1.5 * k, -5.4 * k, 30, 40, 40) + " | chest -2 0 0 | head -4 0 " + (i - 3) * 2);
+                c.key(.3 + i * .27, 'i', both(1.1 * k, u - 2.4 * k, -6.4 * k, 14, 44, 60) + " | chest 4 0 0 | head 6 0 " + (i - 3) * 2 + " | hip+ 0 " + (i % 2 == 0 ? .5 : 0) + " 0");
+            }
+        }
+    }
+
+    private boolean has(String name) {
+        for (Act a : acts()) if (a.name.equals(name)) return true;
+        return false;
+    }
+
+    private static String right(double x, double y, double z, double yaw, double pitch, double roll) {
+        return "handR@ " + x + " " + y + " " + z + " " + yaw + " " + pitch + " " + roll;
+    }
+
+    private static String both(double x, double y, double z, double yaw, double pitch, double roll) {
+        return right(x, y, z, yaw, pitch, roll) + " | handL@ " + -x + " " + y + " " + z + " " + -yaw + " " + pitch + " " + -roll;
     }
 
     /** Roughly where the mouth is, in the chest's space. */
@@ -433,6 +583,8 @@ public abstract class Biped extends Body {
     @Override
     protected void after(Pose p, Motion m, State s) {
         if (shaft >= 0) hold(p, s, handL, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
+        // To do any of these it has put down what it had in its hands. The one who leads the others needs something to wave.
+        if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood >= Motion.SING && m.mood != Motion.LEAD)) for (int b : inHand()) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
         if (jaw >= 0 && m.mouth > 0) turn(p, jaw, -26 * m.mouth, 0, 0);
         if (lids >= 0) {
             float b = Ease.sometimes(m.time, m.seed, 3.4f, .16f), shut = b < 0 ? 0 : wave(b / 2);

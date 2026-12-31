@@ -70,11 +70,15 @@ public final class Surface {
                         ground = y;
                         if (water == 0) {
                             // Under a roof or a bridge there may still be water.
-                            for (int d = y - 1; d > Math.max(0, y - 48); d--)
+                            for (int d = y; d > Math.max(0, y - 48); d--)
                                 if (Vox.of(v.cell(x, d, z)).look == Vox.Look.WATER) {
                                     if (water == 0) water = d;
                                     depth++;
                                 } else if (water != 0) break;
+                                else if ((depth = round(v, x, d, z)) > 0) {
+                                    water = d;
+                                    break;
+                                }
                         }
                         break;
                     }
@@ -92,6 +96,19 @@ public final class Surface {
             }
         });
         return new Surface(b);
+    }
+
+    /** How deep the water is that stands round something thin in it, a post or the leg of a chair, or 0: such a thing makes no hole in it. */
+    private static int round(Volume v, int x, int y, int z) {
+        int c = v.cell(x, y, z);
+        if (c == 0 || Form.of(c) == Form.FULL) return 0;
+        for (int s = 0; s < 4; s++) {
+            int a = x + (s == 0 ? 1 : s == 1 ? -1 : 0), b = z + (s == 2 ? 1 : s == 3 ? -1 : 0), deep = 0;
+            if (a < 0 || b < 0 || a >= Land.SIZE || b >= Land.SIZE || Vox.of(v.cell(a, y + 1, b)).look == Vox.Look.WATER) continue;
+            while (deep < y && Vox.of(v.cell(a, y - deep, b)).look == Vox.Look.WATER) deep++;
+            if (deep > 0) return deep;
+        }
+        return 0;
     }
 
     private static final boolean[] WOOD = new boolean[256];

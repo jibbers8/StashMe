@@ -48,6 +48,44 @@ public final class Passing {
         Feel.rattle((float) much);
     }
 
+    /** The wind and the birds hold their breath for so long. */
+    public static void still(double seconds) {
+        Air.still((float) seconds);
+    }
+
+    /** The sound that belongs to one of the places off the way. */
+    public static void aside(String name, boolean on) {
+        Air.aside(name, on);
+    }
+
+    public static void aside(String name, double x, double y, double z) {
+        Air.aside(name, x, y, z);
+    }
+
+    /** Whether we have put our weapon away. */
+    public static boolean sheathed() {
+        return Fight.sheathed();
+    }
+
+    /** Whatever lives here lies down flat, for so long. */
+    public static void hide(double seconds) {
+        Life.hide((float) seconds);
+    }
+
+    public static void gust() {
+        Air.gust();
+    }
+
+    /** A few notes, if it is a moment for them. */
+    public static boolean cue(String name) {
+        return Music.cue(name);
+    }
+
+    /** From far off: its own direction, and fainter evenly over so many blocks. */
+    public static void far(String name, double x, double y, double z, float volume, double reach) {
+        Noises.far(name, x, y, z, volume, (float) reach);
+    }
+
     public static float dt() {
         return Feel.dt;
     }

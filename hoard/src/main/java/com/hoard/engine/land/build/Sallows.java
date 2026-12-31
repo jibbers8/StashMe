@@ -84,7 +84,7 @@ final class Sallows extends Home {
                 claim(x, z, x, z);
             }
         }
-        int[][] at = {{406, 750, 2, 9, 8, 2, 0}, {421, 748, 3, 8, 8, 1, 2}, {404, 766, 1, 9, 7, 1, 3}, {424, 768, 0, 9, 9, 2, 1}, {413, 776, 2, 8, 7, 1, 2}};
+        int[][] at = {{406, 750, 2, 9, 8, 2, 0}, {421, 748, 3, 8, 8, 1, 2}, {404, 766, 1, 9, 7, 1, 3}, {413, 776, 2, 8, 7, 1, 2}};
         Mix[] tops = {Mix.TILE, Mix.SLATE, Mix.THATCH, Mix.SHAKE};
         for (int i = 0; i < at.length; i++) {
             House h = new House(new Home(c, at[i][0], at[i][1], at[i][2]), bed + 1 + i % 2, at[i][3], at[i][4], at[i][5]);

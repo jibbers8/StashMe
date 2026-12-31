@@ -18,6 +18,9 @@ public abstract class Beast extends Body {
     /** Degrees its neck goes down to reach the grass. */
     protected float graze = 58;
 
+    /** How high its hips are when it lies on its belly. */
+    protected float flat = 3.6f;
+
     protected Beast(String name) {
         super(name);
     }
@@ -116,6 +119,18 @@ public abstract class Beast extends Body {
                 turn(p, neck, -30 * k, 0, 0);
                 turn(p, head, 10 * k, 0, 0);
                 break;
+            case Motion.FLAT: {
+                // Its belly in the grass, its chin in the grass, nothing of it higher than the grass. Then one look up.
+                Model.Bone n = model.bones.get(neck), h = model.bones.get(head);
+                float down = (float) Math.toDegrees(n.rx) + 6, look = Ease.sometimes(t, m.seed, 3.3f, 1.2f), up = look < 0 ? 0 : Ease.over(look, 0, .3f) * (1 - Ease.over(look, .75f, .95f));
+                move(p, hip, wave(t * 9) * .15 * k, -(tall - flat) * k, 0);
+                turn(p, chest, -2 * k, 0, 0);
+                turn(p, neck, (-down + 14 * up) * k, 0, 0);
+                turn(p, head, (-(float) Math.toDegrees(h.rx) - 4 + 10 * up) * k, 0, 0);
+                for (int f : new int[]{footR, footL}) s.aim[f * 8 + 2] -= back * .5f * k;
+                for (int f : new int[]{pawR, pawL}) s.aim[f * 8 + 2] -= back * .5f * k;
+                break;
+            }
             default:
         }
     }

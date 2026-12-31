@@ -41,9 +41,10 @@ final class Sites {
                 {"cold", 330, 170, 110}, {"cold", 480, 170, 120}, {"cold", 640, 150, 130}, {"cold", 820, 180, 130}, {"cold", 960, 200, 90}, {"westering", 150, 400, 110}, {"westering", 150, 560, 110}, {"westering", 180, 720, 90}, {"downs", 900, 930, 110}})
             put(c, "region " + r[0], (Integer) r[1], (Integer) r[2], 0, (Integer) r[3]);
         for (Object[] v : VIEWS) put(c, "sight " + v[0], (Integer) v[1], (Integer) v[2], (Integer) v[3], 0);
+        Walks.mark(c);
     }
 
-    private static void put(Country c, String name, int x, int z, float yaw, float size) {
+    static void put(Country c, String name, int x, int z, float yaw, float size) {
         c.places.mark(name, x + .5, Math.max(c.terrain.top(x, z), c.terrain.wet(x, z)) + 1, z + .5, yaw, size);
     }
 }

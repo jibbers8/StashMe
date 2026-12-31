@@ -36,7 +36,8 @@ void main() {
     float grey = dot(c, vec3(.3, .55, .15));
     c = mix(c, vec3(grey * .96, grey * .98, grey * 1.04), uGrey);
     float edge = dot(out1, out1) * 2.0;
-    c = mix(c, vec3(.42, .02, .01) * (.4 + grey), clamp(uHurt * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
+    // Red, but not darker: this is when one has to see.
+    c = mix(c, vec3(min(1.0, grey * 1.15 + .2), c.g * .62, c.b * .58), clamp(uHurt * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
     c = mix(c, uFlash.rgb, uFlash.a);
     c *= 1.0 - uDark;
     if (abs(out1.y) > .5 - uBars * .11) c = vec3(0.0);

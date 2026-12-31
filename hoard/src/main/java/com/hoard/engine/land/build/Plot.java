@@ -434,7 +434,7 @@ class Plot {
                 int i = (y * b + z) * a + x;
                 boolean there = v.vox(x0 + x, y0 + y, z0 + z) != AIR && v.vox(x0 + x, y0 + y, z0 + z) != Vox.WATER;
                 if (pass == 1) {
-                    if (there && !held.get(i)) v.set(x0 + x, y0 + y, z0 + z, 0);
+                    if (there && !held.get(i)) v.set(x0 + x, y0 + y, z0 + z, v.vox(x0 + x, y0 + y + 1, z0 + z) == Vox.WATER || v.vox(x0 + x - 1, y0 + y, z0 + z) == Vox.WATER ? Vox.WATER.cell() : 0);
                     continue;
                 }
                 if (!there || held.get(i) || y > 0 && x > 0 && z > 0 && x < a - 1 && z < b - 1) continue;

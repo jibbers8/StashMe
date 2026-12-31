@@ -75,7 +75,7 @@ final class Film {
 
     private double ground(double x, double z) {
         int y = 255;
-        while (y > 0 && !Vox.of(land.cell((int) x, y, (int) z)).solid) y--;
+        while (y > 0 && (!Vox.of(land.cell((int) x, y, (int) z)).solid || Vox.of(land.cell((int) x, y, (int) z)).look == Vox.Look.LEAF)) y--;
         return y + 1;
     }
 
@@ -109,6 +109,8 @@ final class Film {
                 else if (c[1].equals("shaft")) s.mood.shaft(f(c[2]), at(c, 2)[1], f(c[4]), f(c[5]), f(c[6]));
                 else if (c[1].equals("shadow")) s.mood.shadow(f(c[2]), f(c[3]), f(c[4]), f(c[5]));
                 else if (c[1].equals("gust")) s.mood.gust(f(c[2]), f(c[3]), f(c[4]), f(c[5]), f(c[6]));
+                else if (c[1].equals("night")) s.mood.night(f(c[2]));
+                else if (c[1].equals("star")) s.mood.star(f(c[2]), f(c[3]), f(c[4]));
                 else if (c[1].equals("mist")) s.mood.mist(f(c[2]), at(c, 2)[1], f(c[4]), f(c[5]), f(c[6]), f(c[7]));
                 else s.mood.window(f(c[2]), f(c[3]), f(c[4]), f(c[5]));
                 break;

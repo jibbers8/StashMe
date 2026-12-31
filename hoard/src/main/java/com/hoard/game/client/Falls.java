@@ -143,10 +143,10 @@ final class Falls {
         if (how == STIFF) {
             // Stiff as it was. What little it moves is shaking, more and more of it.
             float in = Math.min(1, age / .09f), shake = age * age * .11f;
-            a.flash = in * (fire ? .86f : .62f);
-            a.flashRed = fire ? .035f : .62f;
-            a.flashGreen = fire ? .026f : .80f;
-            a.flashBlue = fire ? .028f : .92f;
+            a.flash = in * (fire ? .86f : .45f);
+            a.flashRed = fire ? .035f : .26f;
+            a.flashGreen = fire ? .026f : .44f;
+            a.flashBlue = fire ? .028f : .62f;
             a.at(x + (dt > 0 ? Dust.off(shake) : 0), y, z + (dt > 0 ? Dust.off(shake) : 0), s.yaw);
             for (float n = dt * (fire ? 55 : 26); n > Dust.R.nextFloat(); n--) {
                 double b = s.foe.width * .5, h = s.foe.height;
@@ -227,7 +227,7 @@ final class Falls {
         Bits.burst(a, go, null, ice ? "stone" : s.foe.kind.made, Math.max(2, left));
         Bits.quiet();
         if (fire && how == STIFF) Bits.last(.035f, .026f, .028f, .86f);
-        if (ice && how == STIFF) Bits.last(.62f, .80f, .92f, .62f);
+        if (ice && how == STIFF) Bits.last(.26f, .44f, .62f, .45f);
         if (how != STIFF) return;
         for (int i = 0; i < 16 + s.foe.kind.weight * 4; i++) {
             double w = s.foe.width * .4;

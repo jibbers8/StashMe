@@ -31,7 +31,7 @@ public final class Terrain {
     /** Not nothing where a fall keeps the stone wet and dark. */
     final byte[] spray = new byte[N * N];
     /** The columns that are somebody's only way out of somewhere. */
-    final java.util.BitSet stepped = new java.util.BitSet(N * N);
+    final java.util.BitSet earth = new java.util.BitSet(N * N), stepped = new java.util.BitSet(N * N);
     /** Steepness: blocks up for one along, over four blocks. */
     public final float[] steep = new float[N * N];
     /** Where water would gather if it rained: big in hollows and stream beds, small on ridges. */
@@ -100,6 +100,7 @@ public final class Terrain {
         Water.fill(this);
         s = took("Water.fill(t", s);
         Roads.lay(this);
+        Walks.ground(this);
         s = took("Roads.lay(th", s);
         Water.settle(this);
         s = took("Water.settle", s);

@@ -10,6 +10,8 @@ abstract class Bird extends Body {
     protected int neck, head, jaw, tail, wingR, wingL, tipR, tipL;
     /** Beats a second in the air, and degrees up and down. */
     protected float beat = 3.2f, sweep = 46;
+    /** Degrees its wings are swept back. */
+    protected float rake = 8;
     /** Degrees its body is up at rest, and in the air. */
     protected float upright = 0, level = -4;
     private final int wings = dial("wings"), flap = dial("flap");
@@ -81,12 +83,12 @@ abstract class Bird extends Body {
         float air = m.grounded || m.swimming ? 0 : 1 - s.dead, open = Math.max(air, s.dial(wings)), t = m.time * beat + m.seed * .1f;
         if (m.broken > 0) open = Math.max(open, m.broken * .7f);
         if (open <= 0) return;
-        float work = Math.max(s.dial(flap), air * works(m)), up = wave(t) * sweep * work + 8, bend = wave(t - .2) * sweep * .8f * work;
+        float work = Math.max(s.dial(flap), air * works(m)), up = wave(t) * sweep * work + 7, bend = wave(t - .2) * sweep * .8f * work - 4;
         for (int i = -1; i <= 1; i += 2) {
             int w = i > 0 ? wingR : wingL, tip = i > 0 ? tipR : tipL;
-            // Out sideways, laid flat, then up and down.
-            turn(p, w, up * open, i * 88 * open, i * -90 * open);
-            turn(p, tip, bend * open, i * -14 * open, 0);
+            // Laid flat with its trailing edge behind, out sideways, and then up and down from there; the tip a little late.
+            turn(p, w, (rake - 90) * open, 0, i * (up - 90) * open);
+            turn(p, tip, rake * 1.6 * open, -i * bend * open, 0);
         }
         move(p, hip, 0, -wave(t + .1) * 1.2 * work * air, 0);
         if (air > 0) for (int i = 0; i < limbs.size(); i++) {

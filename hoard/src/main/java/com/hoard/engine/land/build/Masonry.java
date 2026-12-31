@@ -36,6 +36,8 @@ public final class Masonry {
         Shore west = new Shore(c);
         if (near(105, 520, 24, x0, z0, x1, z1)) west.lighthouse();
         if (near(66, 560, 30, x0, z0, x1, z1)) west.beach();
+        // last, because some of them stand in what the others have made
+        new Asides(c).build(x0, z0, x1, z1);
     }
 
     private static boolean near(int x, int z, int r, int x0, int z0, int x1, int z1) {
