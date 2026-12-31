@@ -70,6 +70,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     float extra;
     float dying = -1;
     boolean safe;
+    /** Not here at all for the moment: under the ground, or nowhere. */
+    boolean away;
     /** The one who last hurt it. */
     EntityPlayerMP by;
     /** Set on the client by whoever draws it. */
@@ -572,7 +574,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (dying >= 0) {
             dying += .05f;
             legs.stop();
-            if (kind.way != Foe.Way.DRAGON) legs.tick();
+            if (kind.way != Foe.Way.DRAGON && !away) legs.tick();
             mind.dying();
             return;
         }

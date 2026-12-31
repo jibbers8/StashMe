@@ -126,6 +126,16 @@ class Mind {
 
     /** The one move has just come down. */
     void strikes(Foe.Move m) {
+        if (m.act.equals("fan") && target != null) {
+            // Three, spread so that there is room for somebody between them.
+            double a = Math.toRadians(me.rotationYaw);
+            for (int i = -1; i <= 1; i++) {
+                double b = a + i * .3, d = Math.max(3, me.getDistanceToEntity(target)), x = me.posX - Math.sin(a) * .6, z = me.posZ + Math.cos(a) * .6;
+                Shots.loose(me, "bolt", x, me.posY + me.height * .7, z, me.posX - Math.sin(b) * d, target.posY + 1.05, me.posZ + Math.cos(b) * d, 0, 0, me.blow(m, 1));
+            }
+            me.sound("loose", 1);
+            return;
+        }
         if (m.shot != null && target != null) {
             double a = Math.toRadians(me.rotationYaw), out = me.width / 2 + .25;
             Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
@@ -346,6 +356,7 @@ class Mind {
             me.legs.stop();
             return;
         }
+        if (vanish != null && vanish.tick()) return;
         if (me.acting()) {
             me.guard = false;
             me.legs.stop();
@@ -734,8 +745,13 @@ class Mind {
         way(g);
     }
 
+    /** For the ones who can be gone and come back somewhere else. */
+    private Vanish vanish;
+
     /** What it does in a fight, by kind. */
     protected void way(double g) {
+        if (vanish == null && (has("burrow") || has("blink"))) vanish = new Vanish(this);
+        if (vanish != null && vanish.wants(g)) return;
         switch (me.kind.way) {
             case SKIRMISH: skirmish(g); break;
             case SHIELD: shield(g); break;

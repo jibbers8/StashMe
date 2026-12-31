@@ -183,6 +183,8 @@ final class Seen implements EntityFoe.Glimpse {
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
         if (foe.kind.id.equals("vesper")) Sunward.swim(this);
+        // A swarm has fewer lights in it for every blow.
+        if (foe.kind.id.equals("will o wisps")) motion.bare = 1 - foe.health01();
         role.pose(pose, motion);
         felt(s);
         dress(s, dt);
