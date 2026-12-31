@@ -133,8 +133,9 @@ def ashlar(stem, p, courses=(FULL, OTHER), moss=MOSS, base=3):
 ashlar('hew', HEW)
 PALE = '4a4a52 6d6a68 8c867c a59d8c bbb29b cec6ac ded8c2'
 ashlar('pale', PALE)
-FORGE = '141319 25232b 34313a 45414a 57525a 6b656a 80797a'
-ashlar('forge', FORGE, moss='2a2426 3a3030 4d3d38 5e4a40')
+# Ash has settled on all of it, which is as well: in there anything darker cannot be made out
+FORGE = '1f1d25 3a3740 524d55 6a646a 80787b 988f8d b3a9a0'
+ashlar('forge', FORGE, moss='3a3236 54474a 6b5a55 82705f')
 
 
 def trim(name, p, tone=4):
@@ -341,6 +342,38 @@ t.dash(16, 1, (2, 6)); t.dash(12, -1, (2, 5)); t.crack(4, 2, 5); t.crack(12, 8, 
 t = Tile('brass', '4a2f1a 744b21 9c6c2a c08f3a dcb352 f3d781', 3)
 for i in range(16): t.put(i, 0, 5); t.put(0, i, 4); t.put(i, 15, 1); t.put(15, i, 2)
 t.dash(5, 1, (2, 4), 2); t.dash(4, -1, (1, 3), 2); t.save()
+# Organ pipes: tin gone dull. Shaded from the middle outwards, so that a pipe of any width is round
+TIN = '1d1f2a 343843 545a5e 7b7f78 a5a48f d3cda9 24372c 3f5a3a 66803f'
+def pipe(name):
+    t = Tile(name, TIN)
+    for x in range(16):
+        d = abs(x - 6.5)
+        for y in range(16): t.put(x, y, 5 if d < 1 else 4 if d < 2 else 3 if d < 4 else 2 if d < 6 else 1)
+    t.dash(9, -1, (1, 2)); t.dash(4, 1, (1, 2))
+    return t
+t = pipe('pipe')
+for x in range(16): t.add(x, 0, -1); t.add(x, 1, 1)
+t.save()
+# where it speaks: a slot with a lip over it, narrow enough for the thinnest and wide enough for the widest
+t = pipe('pipe_mouth')
+for x in range(3, 13): t.put(x, 9, 0); t.put(x, 10, 0); t.put(x, 11, 5 if x < 9 else 4); t.put(x, 12, 1)
+for y in range(3, 9):
+    k = (y - 1) // 2
+    t.put(7 - k, y, 1); t.put(8 + k, y, 2); t.rect(8 - k, y, 2 * k, 1, 4)
+t.save()
+t = pipe('pipe_weed')
+for x in range(16):
+    n = t.r.randint(3, 13)
+    for y in range(n): t.put(x, 15 - y, 8 if y == n - 1 else 7 if (x + y) % 3 else 6)
+t.save()
+# Four white keys to a block, their near ends to the east. The black ones lie over the gaps, two and then one
+t = Tile('keys', '15121a 3a3038 7d6c57 b9a583 d9c9a2 efe4c4', 4)
+for y in range(16):
+    if y % 4 == 3: t.rect(0, y, 16, 1, 2)
+    elif y % 4 == 0: t.rect(0, y, 16, 1, 5)
+    t.put(15, y, 3 if y % 4 < 3 else 2)
+for y in (3, 7, 15): t.rect(0, y - 1, 10, 3, 0); t.rect(0, y, 9, 1, 1)
+t.save()
 t = Tile('bars', IRON, None)
 for x in (2, 7, 12):
     for y in range(16): t.put(x, y, 4); t.put(x + 1, y, 1 if y % 5 else 2)

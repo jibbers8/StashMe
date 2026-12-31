@@ -100,7 +100,13 @@ public final class Noises {
             play(new Ours(n, volume, pitch, 0, true, 2.5));
             return;
         }
-        if (what.equals("swing")) busy = Client.ticks();
+        if (what.equals("swing") || what.equals("heavy")) busy = Client.ticks();
+        // The two of them click as the hands start, not where they arrive: that is the beat, and it is played by ear.
+        if (weapon.equals("flintsteel") && what.equals("swing")) {
+            clicks = !clicks;
+            String c = clicks ? "arm.flintsteel.one" : "arm.flintsteel.two";
+            play(new Ours(c, 1, 1, 0, false, 2.5));
+        }
         play(new Ours(n, volume, pitch, side, false, weight(n) + .5));
     }
 
@@ -299,6 +305,7 @@ public final class Noises {
     // ---- what is in the hand, when nothing is happening
 
     private static int busy, quiet = 200;
+    private static boolean clicks;
 
     /** Every weapon is a little restless. Once in a while, when there is nobody to fight and nothing to say, it is heard to be there. */
     private static void idle() {

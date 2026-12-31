@@ -154,7 +154,8 @@ public final class Light {
                         java.util.Arrays.fill(out, 0xF000FF);
                     }
                     float sky = 0;
-                    for (float[] w : SKY) sky += quick(v.cells, x, y, z, w, 28);
+                    // Far enough to find the roof of the tallest hall, or it would be lit as if it had none
+                    for (float[] w : SKY) sky += quick(v.cells, x, y, z, w, 90);
                     // Sky goes in steps of two and morning in steps of five: they are smoothed between cells when drawn, and pack far smaller
                     int open = Math.round(7.5f * sky / SKY.length) * 2;
                     out[k] = Math.round(15 * quick(v.cells, x, y, z, EVENING, 420)) | Math.min(15, open) << 4 | Math.round(3 * quick(v.cells, x, y, z, MORNING, 300)) * 5 << 20;

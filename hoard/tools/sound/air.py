@@ -374,7 +374,7 @@ def _():
     return [drip, drip, chain, stone, word]
 
 
-@sound('bird', 1, -21, 'both', 'ambient')
+@sound('bird', 1, -21, 'near', 'ambient')
 def _(r, i):
     """The first morning in eleven years. One bird asks; the theme's first three notes, near enough, as a bird would have them. From across the water another says them back, and goes on, down to where they never went."""
     up = lambda f, d, g: (f * 4, d, g)

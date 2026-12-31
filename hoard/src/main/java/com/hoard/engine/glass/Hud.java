@@ -110,7 +110,8 @@ public final class Hud {
             Pic f = Sheets.flame(time, (int) t[0] & 3);
             c.pic(f, t[0] - f.w / 2f, t[1] - f.h + (float) Math.sin(time * 2.2f) * 1.5f, Inks.alpha(-1, t[2]));
         }
-        if (n.heard != null && n.heardSeen > .03f) {
+        // Only over a head that is really in the picture: not at the edge of it, on account of somebody two floors up.
+        if (n.heard != null && n.heardSeen > .03f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
             List<String> l = Letters.PLAIN.wrap(n.heard, 150);
             float y = n.heardY - l.size() * 11;
             for (int i = 0; i < l.size(); i++, y += 11) {
@@ -382,7 +383,7 @@ public final class Hud {
     private void way(Canvas c) {
         Now n = now;
         if (n.wayFar < 0) return;
-        float a = n.wayInside ? Math.min(1, (n.wayFar - 5) / 8) * (Math.hypot(n.wayX - c.wide / 2f, n.wayY - c.high / 2f) < 24 ? .45f : 1) : .9f;
+        float a = n.wayInside ? Math.min(1, (n.wayFar - 5) / 8) * (Math.hypot(n.wayX - c.wide / 2f, n.wayY - c.high / 2f) < 24 ? .45f : 1) : Math.min(.9f, (n.wayFar - 4) / 4);
         if (a <= .02f) return;
         c.push(0, 0, a);
         Pic p = Marks.of("way");
@@ -475,7 +476,12 @@ public final class Hud {
 
     private void place(Canvas c, int w, int h, float step) {
         // Not while somebody else has the picture.
-        if (placeAge == 0 && (now.seen < .9f || now.fight)) return;
+        if (now.seen < .9f) {
+            // Told again afterwards, if there was not time to read it.
+            if (placeAge < 3) placeAge = 0;
+            return;
+        }
+        if (placeAge == 0 && now.fight) return;
         // It gets out of the way of whoever is coming.
         if (now.fight && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;

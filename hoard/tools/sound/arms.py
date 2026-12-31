@@ -968,7 +968,7 @@ def _(r, i):
     return mix(*[(string(r, f, .35, .25, .7), -2 * k, .035 * k) for k, f in enumerate(r.permutation([146.8, 220, 293.7]))])
 
 
-@arm('kitestring', 'loose', 6, -21)
+@arm('kitestring', 'loose', 4, -21)
 def _(r, i):
     """A dart off a wire: a spit of blue. Ten a second, so there is next to nothing of it."""
     s = .07

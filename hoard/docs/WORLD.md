@@ -59,6 +59,8 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `door gate|keep|hall|chapel|tower` `door inn|smithy|chandler|ferry` `door barrow 1..3` `door orrin` `door forge` `door light` `door west` | Ways in. `door west` is where one leaves the last beach |
 | `squire's bed` | The stables |
 | `lair dirge` `lair kiln` `lair vesper` | Middle of each floor; the size covers the whole arena |
+| `organ` | In Saint Orrin's, under the west window: where the player stands, in water to the shin, facing the keys |
+| `organ pipe` | The foot of the gap in the organ's south half, facing out. The missing pipe is 20 high and `Form.THICK` (three quarters of a block) across |
 | `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |

@@ -14,6 +14,9 @@ final class Cliffs {
     private final Terrain t;
     private final Volume v;
     private final Soil soil;
+    /** Where in each column the face begins and ends, or nothing where there is none. */
+    final int[] from = new int[N * N];
+    private final int[] upTo = new int[N * N];
     /** The bed each height belongs to, before it is tilted. */
     private static final int[] BED = new int[400];
 
@@ -36,9 +39,11 @@ final class Cliffs {
         for (int z = 0; z < N; z++)
             for (int x = 0; x < N; x++) {
                 int i = Terrain.at(x, z);
-                if (c.claimed(x, z) || t.road[i] != 0 || t.spray[i] != 0) round(keep, x, z, 2);
-                if (c.claimed(x, z) || t.spray[i] != 0) clear.set(i);
-                else if (t.road[i] != 0) round(clear, x, z, 1);
+                if (c.claimed(x, z) || t.road[i] != 0 || t.spray[i] != 0 || t.stepped.get(i)) round(keep, x, z, 2);
+                // The castle's walls stand on the very edge of theirs
+                if (t.spray[i] != 0 || c.claimed(x, z) && Noise.far(x - 500, z - 500) < 70) clear.set(i);
+                else if (c.claimed(x, z)) round(clear, x, z, 2);
+                else if (t.road[i] != 0 || t.stepped.get(i)) round(clear, x, z, 1);
             }
         for (Places.Place p : c.places.all) {
             round(keep, (int) p.x, (int) p.z, 3);
@@ -47,14 +52,47 @@ final class Cliffs {
         final int[] now = was.clone();
         // Sixteen rows at a time, as two may not write in the same section at once
         IntStream.rangeClosed(z0 >> 4, z1 >> 4).parallel().forEach(cz -> {
-            for (int z = Math.max(Math.max(8, z0), cz * 16); z <= Math.min(Math.min(N - 9, z1), cz * 16 + 15); z++) for (int x = Math.max(8, x0); x <= Math.min(N - 9, x1); x++) column(x, z, was, now, keep, clear);
+            for (int z = Math.max(Math.max(10, z0), cz * 16); z <= Math.min(Math.min(N - 11, z1), cz * 16 + 15); z++) for (int x = Math.max(10, x0); x <= Math.min(N - 11, x1); x++) column(x, z, was, now, keep, clear);
         });
-        for (int z = Math.max(8, z0); z <= Math.min(N - 9, z1); z++)
-            for (int x = Math.max(8, x0); x <= Math.min(N - 9, x1); x++) {
+        loose(now);
+        for (int z = Math.max(10, z0); z <= Math.min(N - 11, z1); z++)
+            for (int x = Math.max(10, x0); x <= Math.min(N - 11, x1); x++) {
                 int i = Terrain.at(x, z);
                 if (now[i] != was[i]) t.high[i] = now[i] + .5f;
             }
-        for (int z = Math.max(8, z0); z <= Math.min(N - 9, z1); z++) for (int x = Math.max(8, x0); x <= Math.min(N - 9, x1); x++) ledge(x, z, was);
+        for (int z = Math.max(10, z0); z <= Math.min(N - 11, z1); z++) for (int x = Math.max(10, x0); x <= Math.min(N - 11, x1); x++) ledge(x, z, was);
+    }
+
+    /** Rock that has come away from the face altogether falls down. */
+    private void loose(int[] now) {
+        java.util.Map<Integer, Boolean> all = new java.util.HashMap<Integer, Boolean>();
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<Integer>();
+        for (int i = 0; i < N * N; i++) {
+            if (from[i] == 0) continue;
+            int y = from[i], x = i % N, z = i / N;
+            while (y <= upTo[i] && v.cell(x, y, z) != 0) y++;
+            for (; y <= upTo[i]; y++) if (v.cell(x, y, z) != 0) all.put(y * N * N + i, false);
+        }
+        for (int k : all.keySet()) if (held(k, all)) todo.add(k);
+        while (!todo.isEmpty()) {
+            int k = todo.poll();
+            if (all.put(k, true)) continue;
+            for (int o : new int[]{1, -1, N, -N, N * N, -N * N}) if (all.containsKey(k + o) && !all.get(k + o)) todo.add(k + o);
+        }
+        for (java.util.Map.Entry<Integer, Boolean> e : all.entrySet()) if (!e.getValue()) v.set(e.getKey() % N, e.getKey() / N / N, e.getKey() / N % N, 0);
+        for (int k : all.keySet()) {
+            int i = k % (N * N);
+            while (t.wet[i] == 0 && v.cell(i % N, now[i], i / N) == 0) now[i]--;
+        }
+    }
+
+    /** Whether something that is not loose itself is beside it. */
+    private boolean held(int k, java.util.Map<Integer, Boolean> all) {
+        for (int o : new int[]{1, -1, N, -N}) {
+            int b = k + o;
+            if (!all.containsKey(b) && v.vox(b % N, b / N / N, b / N % N).look == Vox.Look.SOLID) return true;
+        }
+        return false;
     }
 
     private static void round(BitSet b, int x, int z, int far) {
@@ -93,13 +131,14 @@ final class Cliffs {
             if (will) v.set(x, y, z, soil.rock(x, y, z, t.kind[i], hi));
             else v.set(x, y, z, 0);
         }
-        if (own > 0 && !based) return;
-        if (own > 0 && t.top(x, z) < own) {
+        if (own > 0 && based && t.top(x, z) < own) {
             for (int y = top + 1; y <= own; y++) v.set(x, y, z, soil.rock(x, y, z, t.kind[i], hi));
             t.wet[i] = 0;
         }
         for (highest = hi + 1; highest > lo - 1 && v.cell(x, highest, z) == 0; highest--) ;
-        now[i] = highest;
+        upTo[i] = highest;
+        from[i] = lo;
+        if (own == 0 || based) now[i] = highest;
     }
 
     /** How high the ground is where this height of the face is taken from: farther in for a bed that is worn back, farther out for one that stands out. */
@@ -109,8 +148,12 @@ final class Cliffs {
         if (crack < .022) o -= 2.6;
         // Fallen rock at the foot
         if (y - lo < 6) o += (6 - (y - lo)) * .75 * Math.max(0, worn * 2 - .5);
-        o = Math.max(-3, Math.min(4, o)) * much;
-        int sx = (int) Math.floor(x + .5 + gx * o), sz = (int) Math.floor(z + .5 + gz * o);
+        o = Math.max(-3, Math.min(4, o));
+        // Each bed breaks into blocks of its own size, and its joints are not above those of the next
+        double along = 5 * Noise.at(bed, 647, 5) - 2.5;
+        int block = 1 + (int) (2.99 * Noise.at(bed, 648, 9)), dx = (int) (3 * Noise.at(bed, 649, 11)), dz = (int) (3 * Noise.at(bed, 651, 13));
+        double px = Math.floorDiv(x + dx, block) * block - dx + (block - 1) / 2.0, pz = Math.floorDiv(z + dz, block) * block - dz + (block - 1) / 2.0;
+        int sx = (int) Math.floor(px + .5 + (gx * o - gz * along) * much), sz = (int) Math.floor(pz + .5 + (gz * o + gx * along) * much);
         return was[Terrain.at(sx, sz)];
     }
 

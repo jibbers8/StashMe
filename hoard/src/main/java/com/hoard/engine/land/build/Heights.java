@@ -157,12 +157,13 @@ final class Heights extends Home {
             for (int y = h; y <= top + 1; y++) if (p.empty(u, y, w)) p.set(u, y, w, stone);
         }
         // the smoke hole. What comes down it now is evening, and a little snow
-        for (int w = 0; w <= 8; w++) for (int u = -4; u <= 4; u++) {
+        for (int w = -2; w <= 10; w++) for (int u = -6; u <= 6; u++) {
             double d = dist(u, w - 4);
-            if (d > 4.3) continue;
-            for (int y = F + 20; y < 255; y++) p.set(u, y, w, d > 3.3 && y > F + 27 ? stone : Mix.of(AIR));
-            if (d < 3.6 && Math.abs(u) > 1) p.set(u, F, w, Vox.SNOW, d < 2.2 && p.luck(u, F, w) < .6 ? Form.LAYER2 : Form.LAYER1);
+            if (d > 6.3) continue;
+            for (int y = F + 20; y < 255; y++) p.set(u, y, w, d > 5.3 && y > F + 27 ? stone : Mix.of(AIR));
+            if (d < 4.6 && Math.abs(u) > 1) p.set(u, F, w, Vox.SNOW, d < 2.2 && p.luck(u, F, w) < .6 ? Form.LAYER2 : Form.LAYER1);
         }
+        for (int w = -15; w <= 21; w += 12) flue(p, -L - 1, w, stone, trim);
         furnace(p, far, stone, trim);
         channels(p, far, near);
         tools(p);
@@ -182,6 +183,29 @@ final class Heights extends Home {
         for (int w = near - 3; w > far + 6; w -= 7) p.lamp(w % 2 == 0 ? 5 : -5, F, w);
         mark("lair kiln", 565.5, F, 126.5, S, 34);
         mark("sight forge", 565.5, F, 150, N, 0);
+    }
+
+    /**
+     * The forge's lungs: four ways up through the mountain to the west, for the wind to come down. They happen to lie along the evening, and that is all
+     * the light there is in here until he makes some: no lamp burns in the north while he has the fire.
+     */
+    private void flue(Home p, int u0, int w0, Mix stone, Mix trim) {
+        float[] sun = com.hoard.engine.land.Light.EVENING;
+        for (int d = 0; d < 60; d++) {
+            int u = u0 - d, w = w0 - Math.round(d * sun[2] / sun[0]), y = F + 4 + Math.round(d * sun[1] / -sun[0]);
+            int g = p.ground(u, w);
+            if (g < y) break;
+            for (int b = -4; b <= 4; b++) for (int h = -1; h <= 15; h++) {
+                boolean way = Math.abs(b) <= 3 && h >= 0 && h <= 14 - Math.max(0, Math.abs(b) - 1);
+                if (way) p.set(u, y + h, w + b, AIR);
+                else if (p.solid(u, y + h, w + b)) p.set(u, y + h, w + b, d < 2 ? trim : stone);
+            }
+            // what has blown in since
+            for (int b = -3; b <= 3; b++) if (p.luck(u, 5, w + b) < d / 40.0 + .1) p.set(u, y, w + b, Vox.SNOW, Form.layer(1 + p.pick(3, u, b, 6)));
+            if (g < y + 18) p.claim(u, w - 4, u, w + 4);
+        }
+        // the bars that kept the crows out. One is down
+        for (int b = -2; b <= 2; b += 2) for (int h = 0; h < 15; h++) if (b != 2 || w0 > 0 || h > 11) if (p.empty(u0, F + 4 + h, w0 + b)) p.set(u0, F + 4 + h, w0 + b, Vox.IRON, Form.POST);
     }
 
     private void furnace(Home p, int far, Mix stone, Mix trim) {

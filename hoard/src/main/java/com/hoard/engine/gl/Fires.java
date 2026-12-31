@@ -60,8 +60,9 @@ final class Fires {
             Fire best = lit.get(0);
             for (Fire f : lit) if (f.far < best.far) best = f;
             lit.remove(best);
-            float t = s.time * 1.0f + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (26 - (float) best.far) / 8)) * still * (.5f + .5f * best.size);
-            s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, 1.5f * k2, .72f * k2, .26f * k2, 5 + 4 * best.size));
+            float t = s.time + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (26 - (float) best.far) / 8)) * still * (.5f + .5f * best.size);
+            float h = s.hush;
+            s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 5 + 4 * best.size));
         }
     }
 
@@ -95,7 +96,7 @@ final class Fires {
     }
 
     private void flames(Stage s, Fire f, float there) {
-        float size = f.size * (.6f + .4f * there);
+        float size = f.size * (.6f + .4f * there) * (1 - .6f * s.hush), h = s.hush;
         int many = Math.max(3, Math.min(26, Math.round((f.far < 30 ? 11 : 5) * Math.max(.6f, f.size))));
         for (int i = 0; i < many; i++) {
             float life = .55f + .4f * chance(f.seed, i, 1), t = s.time / life + chance(f.seed, i, 2);
@@ -106,7 +107,7 @@ final class Fires {
             if (big <= 0) continue;
             double wave = Math.sin(s.time * 5 + i) * .05 * k;
             s.motes.add(new Stage.Mote("flame", f.x + Math.cos(a) * out + wave, f.y + (.12 + k * (.85 + .5 * chance(f.seed + round, i, 6))) * size, f.z + Math.sin(a) * out, big, (round & 1) == 0 ? 0 : 8,
-                    1, .4f + .42f * hot * hot, .07f + .24f * hot * hot * hot, Math.min(1, (1 - k) * 2.2f), .8f + .75f * hot));
+                    1 - .85f * h, .4f + .42f * hot * hot - .2f * h, .07f + .24f * hot * hot * hot + .9f * h, Math.min(1, (1 - k) * 2.2f), .8f + .75f * hot));
         }
         if (f.far > 40) return;
         for (int i = 0; i < 3; i++) {

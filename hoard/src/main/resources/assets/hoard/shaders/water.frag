@@ -64,6 +64,17 @@ vec3 pale() { return mix(vec3(dot(uSkyColour, vec3(.3, .5, .2))), uSkyColour, .5
 
 float ahead(float z) { return uClip.x * uClip.y / (uClip.y - z * (uClip.y - uClip.x)); }
 
+#ifdef MIRROR
+uniform float uUnder;
+void main() {
+    if (vAt.y < uUnder) discard;
+    vec3 w = vAt + uEye;
+    float sheet = floor(vFlow.z + .001) - 1.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, fract(vFlow.z + .001) * 256.0, length(dFdy(vAt)));
+    if (white < 0.0) discard;
+    vec3 c = mix(vec3(.03, .085, .1), vec3(.74, .79, .8), white * white) * (pale() * 1.35 + uSunColour * .06 + uGroundColour * .4);
+    gl_FragColor = vec4(squeeze(through(c, vAt)), 1.0);
+}
+#else
 void main() {
     vec3 dir = normalize(vAt);
     float dist = length(vAt), px = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz)));
@@ -176,6 +187,7 @@ void main() {
     c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + pale() * 1.3 + uGroundColour * .5), foam * .9);
     gl_FragColor = vec4(squeeze(through(c, vAt)), 1.0);
 }
+#endif
 #else
 void main() {
     vec3 w = vAt + uEye;
