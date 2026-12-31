@@ -1,0 +1,103 @@
+package com.hoard.engine.cast.wyrm;
+
+import com.hoard.engine.model.Model;
+import com.hoard.engine.model.Paint;
+
+/**
+ * One wing: an arm, a forearm, long fingers that open like a fan, and skin between them. All of it lies in one plane that is bent a little
+ * at the elbow and the wrist, so the skin can never pass through itself: the fingers keep their order from the leading edge back.
+ */
+final class Wing {
+    /** Colours one pixel of the skin: which bay (0 is the foremost; the one against the body is -1), 0 to 1 across it and out along it. */
+    interface Skin {
+        int at(int bay, float across, float along, int u, int v);
+    }
+
+    /** 1 for the right, -1 for the left. */
+    final int side;
+    final Model.Bone arm, fore;
+    final Model.Bone[] near, far;
+    /** Two bones with nothing on them that hold the skin between the last finger and the body. */
+    final Model.Bone web, hem;
+    final Model.Bone body, hips;
+    final float a, b;
+    final float[] c, d;
+    /** Degrees in the plane of the wing, ahead of straight out: opened, and folded. */
+    final float[] opened, folded;
+    /** How far the arm is raised and swept when folded, on top of the strings. */
+    float foldLift = 72, foldSweep = 0;
+    /** Where the skin is sewn to the flank: x y z on the chest, then on the hips. */
+    final float[] seam = new float[6];
+
+    /** opened and folded: arm, forearm, then each finger. */
+    Wing(int side, Model.Bone body, Model.Bone hips, double x, double y, double z, double a, double b, double[] near, double[] far, double[] opened, double[] folded) {
+        String s = side < 0 ? "L" : "R";
+        this.side = side;
+        this.body = body;
+        this.hips = hips;
+        this.a = (float) a;
+        this.b = (float) b;
+        arm = body.bone("wing" + s, x * side, y, z);
+        fore = arm.bone("elbow" + s, a * side, 0, 0);
+        int n = near.length;
+        this.near = new Model.Bone[n];
+        this.far = new Model.Bone[n];
+        c = new float[n];
+        d = new float[n];
+        for (int i = 0; i < n; i++) {
+            this.near[i] = fore.bone("finger" + (i + 1) + s, b * side, 0, 0);
+            this.far[i] = this.near[i].bone("tip" + (i + 1) + s, near[i] * side, 0, 0);
+            c[i] = (float) near[i];
+            d[i] = (float) far[i];
+        }
+        web = fore.bone("web" + s, 0, 0, 0);
+        hem = fore.bone("hem" + s, 0, 0, 0);
+        this.opened = new float[n + 2];
+        this.folded = new float[n + 2];
+        for (int i = 0; i < n + 2; i++) {
+            this.opened[i] = (float) opened[i];
+            this.folded[i] = (float) folded[i];
+        }
+    }
+
+    Wing seam(double bodyX, double bodyY, double bodyZ, double hipX, double hipY, double hipZ) {
+        seam[0] = (float) bodyX * side;
+        seam[1] = (float) bodyY;
+        seam[2] = (float) bodyZ;
+        seam[3] = (float) hipX * side;
+        seam[4] = (float) hipY;
+        seam[5] = (float) hipZ;
+        return this;
+    }
+
+    /** Sews the skin on. */
+    Wing skin(Model m, Skin skin) {
+        int n = near.length;
+        for (int i = 0; i + 1 < n; i++) {
+            double open = Math.toRadians(opened[i + 2] - opened[i + 3]);
+            int mid = Math.max(2, (int) Math.round((c[i] + c[i + 1]) / 2 * open)), end = Math.max(3, (int) Math.round((c[i] + d[i] + c[i + 1] + d[i + 1]) / 2 * open));
+            final int bay = i;
+            final float whole = (c[i] + d[i] + c[i + 1] + d[i + 1]) / 2, inner = (c[i] + c[i + 1]) / 2 / whole;
+            // The bay comes to a point at the wrist, so only half of this picture is ever seen: the half below the slope from top left to bottom right.
+            m.sheet(mid, Math.round(inner * whole), (f, x, y, z, u, v, w, h) -> {
+                        float down = (v + 1f) / h, over = Math.min(1, (u + .5f) / w / down);
+                        return skin.at(bay, over, down * inner, u, v);
+                    },
+                    near[i], 0, 0, 0, far[i], 0, 0, 0, far[i + 1], 0, 0, 0, near[i + 1], 0, 0, 0);
+            m.sheet((mid + end) / 2, Math.round((1 - inner) * whole), (f, x, y, z, u, v, w, h) -> skin.at(bay, (u + .5f) / w, inner + (1 - inner) * (v + .5f) / h, u, v + Math.round(inner * whole)),
+                    far[i], 0, 0, 0, far[i], d[i] * side, 0, 0, far[i + 1], d[i + 1] * side, 0, 0, far[i + 1], 0, 0, 0);
+        }
+        // From the last finger in to the body: two bones float between them and keep it slack.
+        int l = n - 1;
+        int wide = Math.max(3, Math.round(b * .7f)), in = Math.max(3, Math.round(a * .8f)), tall = Math.max(3, Math.round(c[l])), low = Math.max(3, Math.round(d[l]));
+        m.sheet(wide, tall, (f, x, y, z, u, v, w, h) -> skin.at(-1, (u + .5f) / w * .5f, (v + .5f) / h * c[l] / (c[l] + d[l]), u, v),
+                near[l], 0, 0, 0, far[l], 0, 0, 0, web, 0, 0, 0, fore, 0, 0, 0);
+        m.sheet(wide, low, (f, x, y, z, u, v, w, h) -> skin.at(-1, (u + .5f) / w * .5f, (c[l] + (v + .5f) / h * d[l]) / (c[l] + d[l]), u, v + tall),
+                far[l], 0, 0, 0, far[l], d[l] * side, 0, 0, hem, 0, 0, 0, web, 0, 0, 0);
+        m.sheet(in, tall, (f, x, y, z, u, v, w, h) -> skin.at(-1, .5f + (u + .5f) / w * .5f, (v + .5f) / h * c[l] / (c[l] + d[l]), u + wide, v),
+                fore, 0, 0, 0, web, 0, 0, 0, body, seam[0], seam[1], seam[2], arm, 0, 0, 0);
+        m.sheet(in, low, (f, x, y, z, u, v, w, h) -> skin.at(-1, .5f + (u + .5f) / w * .5f, (c[l] + (v + .5f) / h * d[l]) / (c[l] + d[l]), u + wide, v + tall),
+                web, 0, 0, 0, hem, 0, 0, 0, hips, seam[3], seam[4], seam[5], body, seam[0], seam[1], seam[2]);
+        return this;
+    }
+}
