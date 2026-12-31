@@ -156,7 +156,7 @@ public final class Bags {
 
             @Override
             public void clang() {
-                Noises.at("anvil", who.x, who.y + 1, who.z, 1, .92f + (float) Math.random() * .1f);
+                Noises.near("anvil", 1, .94f + (float) Math.random() * .08f);
                 who.act("work");
             }
 

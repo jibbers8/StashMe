@@ -148,9 +148,9 @@ public class TalkBoard extends Board {
                 ask(nodes.get(at));
             }
         }
-        int wide = Math.min(300, w - 58), x = Math.max(20, (w - wide) / 2 - w / 14), top = h - 86;
+        int wide = Math.min(300, w - 58), x = Math.max(20, (w - wide) / 2 - w / 14), top = h - 74;
         // Dusk gathers at the foot of the picture, enough to read against.
-        for (int i = 0; i < 30; i++) c.fill(0, h - 126 + i * 4, w, 4, Inks.alpha(0xFF0E0A12, in * Math.min(.84f, i * .036f)));
+        for (int i = 0; i < 32; i++) c.fill(0, h - 126 + i * 4, w, 4, Inks.alpha(0xFF0E0A12, in * Math.min(.84f, i * .036f)));
         c.push(0, 6 * (1 - in), in);
         Letters.QUILL.rimmed(c, name, x, top - 20, Inks.FLAME);
         Sheets.rule(c, x, top - 4, Math.min(wide, Letters.QUILL.width(name) + 40), Inks.alpha(Inks.PALE, .5f));

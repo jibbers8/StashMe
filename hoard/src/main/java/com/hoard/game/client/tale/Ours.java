@@ -72,7 +72,7 @@ public final class Ours {
                 Noises.near("ui.quest", 1, 1);
             }
         });
-        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(new Freed(t.getString("who"))));
+        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who"))));
     }
 
     public static String icon(Quests.Quest q) {

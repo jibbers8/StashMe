@@ -129,6 +129,16 @@ public final class Glass {
         hud.place(name, says);
     }
 
+    /** A line of the squire's own, at the foot of the picture. */
+    public static void say(String words) {
+        hud.say(words);
+    }
+
+    /** Whether anybody has already said this tick what a key would do. */
+    public static boolean hinted() {
+        return hintLeft > 2;
+    }
+
     /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
     public static void hint(String words) {
         hint = words;

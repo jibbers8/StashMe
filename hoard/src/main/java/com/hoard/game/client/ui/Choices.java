@@ -184,6 +184,16 @@ public final class Choices {
         }
     }
 
+    /** Whether the player has shown that they know this key by now. */
+    public static boolean knows(String lesson) {
+        return KEPT.containsKey("knows." + lesson);
+    }
+
+    public static void learned(String lesson) {
+        KEPT.setProperty("knows." + lesson, "yes");
+        save();
+    }
+
     /** How long the last few frames of the title took, the first time the game is ever run: too long, and it asks for less. */
     static void judge(float seconds) {
         if (!unsure || System.getProperty("drive.dir") != null) return;
