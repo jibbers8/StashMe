@@ -1,12 +1,16 @@
 package com.hoard.game.foe;
 
 import com.hoard.game.Deeds;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.fight.Combat;
+import com.hoard.game.hero.Hero;
 import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -28,6 +32,8 @@ public final class Foes {
     /** Once, when the mod starts. */
     public static void register() {
         MinecraftForge.EVENT_BUS.register(ONE);
+        // Minecraft lets nothing have more than 1024 of it. It never met a dragon.
+        net.minecraftforge.fml.relauncher.ReflectionHelper.setPrivateValue(net.minecraft.entity.ai.attributes.RangedAttribute.class, (net.minecraft.entity.ai.attributes.RangedAttribute) net.minecraft.entity.SharedMonsterAttributes.maxHealth, 100000d, "maximumValue", "field_111118_b");
         Camps.register();
         Lairs.register();
     }
@@ -129,6 +135,48 @@ public final class Foes {
     public static final String COINS = "coins";
 
     static {
+        // Our dragon's teeth, its breath and its feet. It lives with whoever it belongs to, and says what it has got hold of.
+        Wire.onServer("pup", new Wire.ToServer() {
+            @Override
+            public void got(EntityPlayerMP from, NBTTagCompound t) {
+                Entity e = from.worldObj.getEntityByID(t.getInteger("on"));
+                int age = Hero.of(from).page("dragon").getInteger("stage");
+                if (!(e instanceof EntityFoe) || age < 1 || e.getDistanceSqToEntity(from) > 60 * 60) return;
+                EntityFoe f = (EntityFoe) e;
+                String what = t.getString("what");
+                float harm, poise, shove = 2;
+                if (what.equals("spark")) {
+                    harm = 3;
+                    poise = 3;
+                    shove = 0;
+                } else if (what.equals("breath")) {
+                    harm = age == 1 ? 4 : age == 3 ? 4 : 9;
+                    poise = age == 1 ? 6 : 9;
+                    shove = 1;
+                } else if (what.equals("pounce")) {
+                    harm = 24;
+                    poise = 45;
+                } else if (what.equals("trample")) {
+                    harm = 8 + age * 4;
+                    poise = 40;
+                    shove = 11;
+                } else {
+                    harm = age == 2 ? 8 : age == 3 ? 14 : 24;
+                    poise = age * 6;
+                }
+                Blow b = new Blow(from, harm, poise, shove);
+                b.by = "dragon";
+                b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
+                b.way = new Vec3(e.posX - from.posX, .2, e.posZ - from.posZ).normalize();
+                if (what.equals("breath")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
+                Combat.strike(f, b);
+                // It is held down, and there is nothing it can do but be hit.
+                if (what.equals("pounce") && f.kind.weight < 4 && !f.isDead) {
+                    f.hold(1.9f);
+                    f.shatter();
+                }
+            }
+        });
         Wire.onServer("coins", new Wire.ToServer() {
             @Override
             public void got(EntityPlayerMP from, NBTTagCompound t) {
