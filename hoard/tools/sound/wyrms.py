@@ -20,7 +20,7 @@ def wyrm(name, what, takes=2, more=0.):
 
 def throat(r, s, pitch, vowels, loud_, size=5., layers=3, **k):
     """A chest full of voice: the throat itself; the same an octave down for the size of it; the same torn, high, for the teeth."""
-    o = dict(rough=.6, sub=.4, breath=.18, press=.55, jitter=.02, flutter=.45, push=2.6)
+    o = dict(rough=.6, sub=.4, breath=.18, press=.55, jitter=.02, flutter=.45, push=2.6, tear=.4)
     o.update(k)
     y = [(say(r, s, pitch, vowels, loud_, size=size, **o), 0)]
     if layers > 1:
@@ -30,7 +30,7 @@ def throat(r, s, pitch, vowels, loud_, size=5., layers=3, **k):
     x = mix(*y)
     e = np.interp(np.linspace(0, 1, n(s)), *zip(*loud_))
     wind = whoosh(r, s, 420, e ** 1.5, 1.1, .4) * (.6 + .4 * wander(r, s, 26))
-    return mix((x / np.abs(x).max(), 0), (wind / np.abs(wind).max(), -9))
+    return mix((x / np.abs(x).max(), 0), (band(drive(x / np.abs(x).max(), 4), 380, 3200, 1), -1), (wind / np.abs(wind).max(), -8))
 
 
 def wings(r, s, f, w, cloth=0.):
@@ -81,7 +81,7 @@ def _(r, i):
 @wyrm('hawthorn', 'step', 4)
 def _(r, i):
     """A root the size of a cart, put down."""
-    return out(mix((tread(r, 3.4, 4), 3), (creak(r, .3, 170, 20, 40), -11, .06), (rustle(r, .25, 160), -12, .04)), -13, sec=1.3)
+    return out(mix((tread(r, 3.4, 4), 3), (creak(r, .3, 170, 20, 40), 0, .06), (rustle(r, .25, 160), -1, .04)), -13, sec=1.3)
 
 
 @wyrm('hawthorn', 'hurt', 4)
@@ -98,9 +98,9 @@ def _(r, i):
     s = 4.2
     a = throat(r, s, [(0, 130), (.12, 150), (.4, 88), (.7, 60), (1, 32)], [(0, 'a'), (.4, 'o'), (1, 'u')], [(0, 0), (.04, 1), (.4, .8), (.75, .5), (1, 0)], 4.6)
     y = [(a, 1), (timber(r, 3.2, 8, 70), -2, .6)]
-    y += [(mix((knock(r, 4, 700), 4), (thump(100, 27, 1.3, .08, 3.), 9), (crunch(r, 1.1, 500, 4500, 160, 8), 2), (rustle(r, 1.6, 700) * np.linspace(1, 0, n(1.6)) ** 1.5, 1)), 3, 3.9)]
+    y += [(mix((knock(r, 4, 900), 9), (thump(100, 27, 1.3, .08, 3., .8), 4), (crunch(r, 1.1, 500, 4500, 160, 8), 6), (rustle(r, 1.6, 700) * np.linspace(1, 0, n(1.6)) ** 1.5, 6)), 1, 3.9)]
     for k in range(9):
-        y.append((chirrup(r, r.uniform(2600, 4600)), -17 + r.uniform(-4, 2), 5.3 + r.uniform(0, 1.5)))
+        y.append((chirrup(r, r.uniform(2600, 4600)), -11 + r.uniform(-4, 2), 5.3 + r.uniform(0, 1.5)))
     return hall(mix(*y), -9, **CAVE)
 
 
@@ -119,7 +119,7 @@ def chirrup(r, f):
 @wyrm('hawthorn', 'land', 2)
 def _(r, i):
     """She comes down on all four and the hollow rings."""
-    return out(mix((tread(r, 6, 6), 6), (thump(80, 26, 1.1, .07, 3.), 8), (tread(r, 4, 4), 2, .11), (rustle(r, .9, 520) * np.linspace(1, 0, n(.9)), -4, .05), (timber(r, .6, 40, 12), -9, .1)), -10, sec=2.)
+    return out(mix((tread(r, 6, 6), 6), (thump(80, 26, 1.1, .07, 3., .8), 5), (band(white(r, .5), 150, 1600, 1) * decay(.5, .4, .004), 5), (tread(r, 4, 4), 2, .11), (rustle(r, .9, 520) * np.linspace(1, 0, n(.9)), 6, .05), (timber(r, .6, 40, 12), 2, .1)), -10, sec=2.)
 
 
 # ---------------------------------------------------------------- Dirge: a drowned choir
@@ -139,7 +139,7 @@ def choir(r, s, notes, vowels, loud_, each=3, **k):
 def _(r, i):
     """Thin and terrible: a wail an octave over a man, with a choir under the water singing the same note late, D and E flat, and a rattle of ribs."""
     s = [2.8, 2.4, 3.1][i]
-    a = say(r, s, [(0, 220), (.18, 587), (.3, 622), (.65, 560), (1, 196)], [(0, 'u'), (.2, 'a'), (.7, 'e'), (1, 'u')], [(0, 0), (.15, .9), (.3, 1), (.7, .8), (1, 0)], size=1.9, rough=.45, sub=.35, breath=.25, press=.55, flutter=.4, push=2.6, wide=1.4)
+    a = say(r, s, [(0, 220), (.18, 587), (.3, 622), (.65, 560), (1, 196)], [(0, 'u'), (.2, 'a'), (.7, 'e'), (1, 'u')], [(0, 0), (.15, .9), (.3, 1), (.7, .8), (1, 0)], size=1.9, rough=.45, sub=.35, breath=.25, press=.55, flutter=.4, push=2.6, wide=1.4, tear=.3)
     b = throat(r, s, [(0, 73), (.3, 98), (1, 62)], [(0, 'u'), (.3, 'O'), (1, 'u')], [(0, 0), (.25, 1), (.7, .8), (1, 0)], 4.6, 2, rough=.4)
     c = choir(r, s, ((146.8, 0), (155.6, -3), (293.7, -4)), [(0, 'u'), (.4, 'a'), (1, 'u')], [(0, 0), (.4, 1), (.75, .8), (1, 0)])
     return hall(mix((a, 0), (b, 0), (c, -5, .12)), -5, **NAVE)
@@ -240,7 +240,7 @@ def _(r, i):
 @wyrm('kiln', 'step', 4, 1)
 def _(r, i):
     """An anvil that walks."""
-    return hall(mix((tread(r, 4, 3), 4), (clank(r, 210, .5, 24), -5), (knock(r, 3, 1100), 1), (grind(r, .25), -13, .08)), -12, **FORGE)
+    return hall(mix((tread(r, 4, 3), 3), (clank(r, 210, .5, 24), 3), (knock(r, 3, 1100), 6), (grind(r, .25), -5, .08)), -12, **FORGE)
 
 
 @wyrm('kiln', 'hurt', 4, 1)
@@ -248,7 +248,7 @@ def _(r, i):
     """A plate struck off him, hot."""
     s = .55
     v = throat(r, s, [(0, 110), (.2, 130), (1, 66)], [(0, 'A'), (1, 'O')], [(0, 0), (.08, 1), (1, 0)], 4.8, rough=.7)
-    return hall(mix((iron(r, v), 0), (clank(r, 170, .9, 26), 0), (knock(r, 2, 2600), 4), (grains(r, .5, lambda u: 120 * (1 - u), lambda: high(white(r, .012), 4000, 1) * decay(.012, .01) * r.uniform(.05, 1)), -8)), -11, **FORGE)
+    return hall(mix((iron(r, v), 0), (clank(r, 170, .9, 26), 4), (knock(r, 2, 2600), 10), (grains(r, .5, lambda u: 120 * (1 - u), lambda: high(white(r, .012), 4000, 1) * decay(.012, .01) * r.uniform(.05, 1)), -8)), -11, **FORGE)
 
 
 @wyrm('kiln', 'die', 1)
@@ -258,7 +258,7 @@ def _(r, i):
     l = [(0, 0), (.04, 1), (.5, .8), (1, 0)]
     v = throat(r, s, [(0, 110), (.1, 125), (.6, 62), (1, 30)], [(0, 'a'), (.5, 'O'), (1, 'u')], l, 5., rough=.7)
     e = np.interp(np.linspace(0, 1, n(s)), *zip(*l))
-    y = [(iron(r, v), 1), (v, -3), (furnace(r, s, e), 0), (thump(110, 25, 1.5, .1, 3.2), 9, 2.7), (clank(r, 85, 2.4, 30), 1, 2.7), (knock(r, 4, 1300), 6, 2.7)]
+    y = [(iron(r, v), 1), (v, -3), (furnace(r, s, e), 0), (thump(110, 25, 1.5, .1, 3.2, .8), 4, 2.7), (clank(r, 85, 2.4, 30), 4, 2.7), (knock(r, 4, 1300), 11, 2.7)]
     y += [(whoosh(r, 1.6, np.linspace(200, 1100, n(1.6)), env((0, 0), (.5, 1), (1.6, 0)) ** 1.5, .8, .4), 1, 3.0)]
     at = 4.
     for k in range(11):
@@ -270,7 +270,7 @@ def _(r, i):
 @wyrm('kiln', 'land', 2)
 def _(r, i):
     """Forty tons of slag arriving."""
-    return hall(mix((tread(r, 7, 5), 6), (thump(85, 24, 1.3, .08, 3.2), 9), (clank(r, 110, 1.4, 30), -1), (grind(r, .8), -7, .1), (knock(r, 4, 900), 4)), -10, **FORGE)
+    return hall(mix((tread(r, 7, 5), 6), (thump(85, 24, 1.3, .08, 3.2, .8), 5), (clank(r, 110, 1.4, 30), 5), (grind(r, .8), 3, .1), (knock(r, 4, 1100), 11)), -10, **FORGE)
 
 
 # ---------------------------------------------------------------- Vesper: the sun has a voice
@@ -300,7 +300,7 @@ def _(r, i):
     a = sing(r, s, [(0, 36.7), (.18, 73.4), (.3, 76), (.48, 110), (.55, 146.8), (.8, 143), (1, 73.4)], l)
     b = throat(r, s, [(0, 40), (.5, 78), (.8, 74), (1, 38)], [(0, 'u'), (.45, 'a'), (.8, 'o'), (1, 'u')], l, 6.5, rough=.5)
     c = say(r, s, [(0, 293), (.45, 587), (.6, 880), (.8, 830), (1, 440)], [(0, 'u'), (.5, 'i'), (1, 'u')], [(0, 0), (.4, .3), (.6, 1), (.8, .7), (1, 0)], size=2.2, breath=.1, press=.75, rough=.1, push=1.2)
-    return hall(mix((a, 1), (b, 0), (c, -11), (low(tilt(r, s, -6), 70) * np.interp(np.linspace(0, 1, n(s)), *zip(*l)), 4)), -6, **SKY)
+    return hall(mix((a, 1), (b, 0), (c, -11), (low(tilt(r, s, -6), 70) * np.interp(np.linspace(0, 1, n(s)), *zip(*l)), -5)), -6, **SKY)
 
 
 @wyrm('vesper', 'breath', 2, 1)
@@ -321,7 +321,7 @@ def _(r, i):
 @wyrm('vesper', 'step', 3)
 def _(r, i):
     """She hardly ever does."""
-    return hall(mix((tread(r, 6, 3), 4), (bowl(r, 73.4, 1.4, 1.), -8)), -10, **SKY)
+    return hall(mix((tread(r, 6, 3), 4), (bowl(r, 146.8, 1.4, 1.), 1)), -10, **SKY)
 
 
 @wyrm('vesper', 'hurt', 4)
@@ -349,7 +349,7 @@ def _(r, i):
 @wyrm('vesper', 'land', 2, 1)
 def _(r, i):
     """An island, late."""
-    return hall(mix((tread(r, 8, 4), 6), (thump(70, 23, 1.8, .1, 3.2), 10), (sing(r, 1.6, [(0, 55), (.5, 40), (1, 36.7)], [(0, 0), (.1, 1), (1, 0)]), -3), (splashing(r, 1.6, 6), -4, .1)), -8, **SKY)
+    return hall(mix((tread(r, 8, 4), 6), (thump(70, 23, 1.8, .1, 3.2, .8), 6), (sing(r, 1.6, [(0, 55), (.5, 40), (1, 36.7)], [(0, 0), (.1, 1), (1, 0)]), 4), (splashing(r, 1.6, 6), 4, .1), (knock(r, 4, 1100), 8)), -8, **SKY)
 
 
 # ---------------------------------------------------------------- ours
