@@ -127,7 +127,8 @@ class Mind {
 
     /** Knocked about too often in a row: it gets out from under. */
     void enough() {
-        backing = 12;
+        backing = me.kind.weight == 1 ? 8 : 12;
+        waited += 40;
         if (target != null && me.kind.weight <= 2) {
             double dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             me.legs.shove(dx / l * 11, dz / l * 11);
@@ -293,7 +294,7 @@ class Mind {
         }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
         EntityPlayer p = nearest();
-        if (p == null) {
+        if (p == null || Lairs.busy(p)) {
             notice = Math.max(0, notice - .02f);
             return;
         }
