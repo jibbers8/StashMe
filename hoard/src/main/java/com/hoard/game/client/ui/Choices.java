@@ -173,6 +173,24 @@ public final class Choices {
                 com.hoard.game.client.Feel.slow = v;
             }
         }, "No", "Yes");
+        feel("bob", "Swaying", "How much walking and swinging move your head and hands.", new Dial() {
+            public float get() {
+                return com.hoard.game.client.Feel.bob;
+            }
+
+            public void set(float v) {
+                com.hoard.game.client.Feel.bob = v;
+            }
+        });
+        feel("flash", "Flashes", "How bright the bright moments are.", new Dial() {
+            public float get() {
+                return com.hoard.game.client.Feel.flash;
+            }
+
+            public void set(float v) {
+                com.hoard.game.client.Feel.flash = v;
+            }
+        });
         if (first) {
             // What a stranger to all this would want, set once and never argued with again.
             g.guiScale = 0;
