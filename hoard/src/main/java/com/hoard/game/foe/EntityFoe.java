@@ -49,6 +49,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     private boolean struckUs;
     float poise;
     private int poiseWait;
+    /** Ticks until a quick blow may put it off its stride again. */
+    private int steady;
     private int broken, brokenFor;
     private int flinch, held;
     /** Ticks it stands thrown open for by a perfect parry: our chance. */
@@ -432,8 +434,10 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             poise -= b.poise;
             poiseWait = 50;
             if (poise <= 0) shatter();
-            else if (stubborn == 0 && gives(b)) {
+            else if (stubborn == 0 && (b.heavy || steady == 0) && gives(b)) {
                 flinch = Math.max(flinch, b.heavy ? 12 : 6);
+                // Not again at once: in between it gets to do something about it.
+                steady = 16;
                 drop();
                 temperWait = 50;
                 if (++temper >= (kind.weight == 1 ? 2 : 4) && kind.weight > 0) {
@@ -719,6 +723,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             lureLeft = 0;
         }
         if (stubborn > 0) stubborn--;
+        if (steady > 0) steady--;
         if (temperWait > 0 && --temperWait == 0) temper = 0;
         if (held > 0) {
             held--;

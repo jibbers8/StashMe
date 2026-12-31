@@ -107,6 +107,7 @@ public class StoryTest {
             for (Things.Thing t : Things.all(places)) if (t.when.holds(tale) && t.open.holds(tale)) {
                 tale.run(t.effects);
                 if (t.id.startsWith("hearth")) tale.heard("opened", t.spot.mark);
+                if (t.id.equals("hearth.3") && tale.step("road") == 7) tale.heard("hatched", "Ember");
                 if (t.id.startsWith("hearth")) tale.heard("reached", t.spot.mark);
             }
             if (late && tale.step("tuesday") == 2) tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
@@ -292,5 +293,36 @@ public class StoryTest {
             who.add(h.who);
         }
         org.junit.Assert.assertTrue(who.size() > 18);
+    }
+
+    /** Whoever leaves while it is hatching still has an egg to put in the fire, and an old save that lost it is given its dragon. */
+    @Test
+    public void nobodyLosesTheDragonByLeaving() {
+        tale = tale();
+        tale.begin("road");
+        tale.go("road", 7);
+        tale.heard("opened", "hearth 3");
+        tale.heard("reached", "hearth 3");
+        Tale later = new Tale();
+        later.read(tale.write());
+        assertEquals(7, later.step("road"));
+        assertEquals(false, later.lostEgg(0));
+        later.heard("hatched", "Ember");
+        assertEquals(8, later.step("road"));
+        assertEquals(true, later.lostEgg(0));
+        assertEquals(false, later.lostEgg(1));
+    }
+
+    /** Whoever leaves during the ending is owed a morning until it has come, and is not owed two. */
+    @Test
+    public void nobodyLosesTheMorningByLeaving() {
+        tale = tale();
+        assertEquals(false, tale.owesMorning());
+        tale.raise("freed.vesper");
+        Tale later = new Tale();
+        later.read(tale.write());
+        assertEquals(true, later.owesMorning());
+        later.raise("dawn");
+        assertEquals(false, later.owesMorning());
     }
 }

@@ -5,8 +5,11 @@ for i in $(seq 600); do grep -q "successfully loaded\|Created: .*textures" $R/cl
 do_() { $G main do 290 2>&1 | grep -v "^ \|^shot\|^filmed" | cut -c1-200; }
 take() { mkdir -p $B/shots/$1; for s in ${@:2}; do [ $D/shots/$s.png -nt $R/pid ] && cp $D/shots/$s.png $B/shots/$1/; done; }
 look() { echo "place $1
-wait 45
+wait 30
 nofoes
+draw 8
+wait 10
+draw 4
 shot $2"; }
 printf 'begin\nwait 60\nrich 1\nfine 0\nstate\n' | do_
 for p in $parts; do echo "== $p $(date -u +%T)"; case $p in
@@ -22,6 +25,7 @@ look 95 8
 wait 20"; for k in $a $b; do echo "nofoes
 band $k 1 4.5
 wait 22
+draw 3
 shot z_$k"; done; echo nofoes) | do_; take zoo $(printf 'z_%s ' $a); take zoo2 $(printf 'z_%s ' $b);;
 weapons) W=(squire candlewright gatekeeper heron fetch woodsplitter miller patience floe longdrop cutpurses wasps briar flintsteel poacher threestring kitestring longwait crook chandelier dowser snuffer)
   for h in 0 11; do (for w in ${W[@]:$h:11}; do echo "place start

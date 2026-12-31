@@ -542,14 +542,14 @@ public final class Pup implements Eyes.Prop {
 
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
-        // Just where it can be seen if it leans forward, and it does.
-        double side = .58, on = .01 + lean, up = -.47;
+        // Just where it can be seen if it leans forward, and it does; but not across a fight.
+        double side = .68, on = lean - .02, up = -.56;
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
         yaw = s.yaw - 14;
         boolean busy = motion.act != null || prey != null;
-        lean += ((busy || petals > 0 ? .17f : .02f) - lean) * Math.min(1, dt * 5);
+        lean += ((prey != null ? .06f : busy || petals > 0 ? .15f : 0) - lean) * Math.min(1, dt * 5);
         if (prey != null) {
             motion.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(prey.posX, prey.posZ) - yaw), -80, 80);
             if (motion.act == null && spark <= 0 && sq(prey.posX - x, prey.posZ - z) < 64) {
