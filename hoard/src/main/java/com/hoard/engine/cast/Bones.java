@@ -6,7 +6,7 @@ import com.hoard.engine.model.Paint;
 
 /** A knight who went after Dirge and is still on duty. Half his plate, none of his flesh, all of his training. */
 public class Bones extends Human {
-    static final int[] RUSTED = Coat.ramp(0x6E7276), RED_RUST = Coat.ramp(0x74503E, .8), MUD = Coat.ramp(0x4E4A3A), WEED = Coat.ramp(0x4E6A44), PALE = Coat.ramp(0x6A8A94);
+    static final int[] RUSTED = Coat.ramp(0x6E7276), RED_RUST = Coat.ramp(0x74503E, .8), MUD = Coat.ramp(0x4E4A3A), WEED = Coat.ramp(0x4E6A44), PALE = Coat.ramp(0x6A8A94), BLEACHED = Coat.ramp(0xD2C49A);
 
     public Bones() {
         this("bones");
@@ -25,20 +25,22 @@ public class Bones extends Human {
         hunch = 7;
         readyHunch = 9;
         runHunch = 20;
-        Coat bone = Coat.bone(OLD_BONE), low = bone.patches(4, true, Coat.bone(MUD)), plate = plate();
+        Coat bone = Coat.bone(BLEACHED), low = bone.patches(4, true, Coat.bone(MUD)), plate = plate();
         joints(12.5, 2.4, 2, 5.4, 8, 5, 5, 10, -1);
         hipBone.box(-3, -1, -2, 6, 3, 4, bone.shade(-1)).box(-4, 1, -1.5, 8, 1, 3, bone);
         both("leg", b -> b.box(-1, -5.5, -1, 2, 6, 2, bone).box(-1.5, -6, -1.5, 3, 1, 3, bone));
         both("shin", b -> b.box(-1, -5, -1, 2, 5, 2, low));
         both("foot", b -> b.box(-1.5, -1.5, -3.5, 3, 2, 5, low));
-        ribs(bone, 8, 2, 4, 5);
+        ribs(bone, 8, 1, 4, 5);
+        // A strap across what is open: nothing else is holding the rest on.
+        chestBone.over(.9, 7.6, -2.5, 3, 1, 5, .5, Coat.leather(DARK));
         both("arm", b -> b.box(-1, -5, -1, 2, 6, 2, bone));
         both("fore", b -> b.box(-1, -4, -.5, 1, 4, 1, bone).box(.2, -4, -.5, 1, 4, 1, bone.shade(-1)));
         both("hand", b -> b.box(-1.5, -1.5, -1.5, 3, 3, 3, bone.on(Paint.NORTH, 0, 0, "...", "1.1", "...")));
         chestBone.box(-1, 9, -1, 2, 2, 2, bone.shade(-1));
         skull(Coat.bone(BONE), 0x9BE8D8, true);
-        // What he still has on: half a breastplate, one shoulder, a helm with the visor torn away, a greave.
-        chestBone.over(-4, 4, -2.5, 8, 6, 5, .55, plate.on(Paint.NORTH, 4, 2, "...1", "__0_", "____", "____").on(Paint.EAST, 0, 3, "1_1__", "_____", "_____").on(Paint.DOWN, 0, 0, "________", "________", "________", "________", "________"));
+        // What he still has on: half a breastplate, so that one side of him is open to the weather, one shoulder, a helm with the visor torn away, a greave.
+        chestBone.over(-4, 3, -2.5, 5, 7, 5, .55, plate.on(Paint.NORTH, 0, 0, "4444_", "....1", "...1_", "....1", "...1_", "..1__", "11___").on(Paint.SOUTH, 0, 0, "_4444", "1....", "_1...", "1....", "__1..", "__111", "_____").side(Paint.EAST, NOTHING).on(Paint.DOWN, 0, 0, "_____", "_____", "_____", "_____", "_____"));
         chestBone.over(-3.5, 9.3, -2, 7, 1, 4, .7, Coat.mail(RUSTED));
         model.get("armR").over(-2, -.5, -2.5, 5, 3, 5, .3, 0, 0, -10, plate).over(-1.5, -2, -2, 4, 2, 4, .3, 0, 0, -6, plate.shade(-1));
         model.get("foreR").over(-1, -4, -1, 2, 4, 2, .7, plate.band(1, 1, plate.shade(-2)));
