@@ -51,7 +51,9 @@ public final class Hand implements Eyes.Prop {
     // Notes: those that are going on, how long until the next, and seconds of play so far.
     private final List<Note> notes = new ArrayList<Note>();
     private final Finder finder = new Finder();
-    private float gap, heading, moved;
+    private float gap, heading, moved, sight, sinceCue = 999;
+    /** The views we have come to already. */
+    private final java.util.Set<String> shown = new java.util.HashSet<String>();
     double clock;
     private double wasX, wasZ;
     static String asked;
@@ -74,10 +76,13 @@ public final class Hand implements Eyes.Prop {
     private void clear() {
         now = null;
         notes.clear();
+        shown.clear();
         finder.again();
         gap = 15;
         LEAVING.clear();
         Asides.clear();
+        Town.clear();
+        Trust.clear();
         last = -1;
         sincePlay = BETWEEN - 40;
         sinceFight = sinceTalk = 99;
@@ -92,6 +97,7 @@ public final class Hand implements Eyes.Prop {
         if (now != null) l.addAll(now.cast);
         for (Play a : Asides.here()) l.addAll(a.cast);
         for (Play a : notes) l.addAll(a.cast);
+        l.addAll(Town.everybody());
         return l;
     }
 
@@ -111,6 +117,8 @@ public final class Hand implements Eyes.Prop {
         if (now == null) seek(s, p, dt);
         else direct(s, p, dt);
         Asides.frame(s, p, dt);
+        Town.frame(s, p, dt);
+        Trust.frame(s, p, dt);
         little(s, p, dt);
         for (Iterator<Object[]> i = LEAVING.iterator(); i.hasNext(); ) {
             Object[] o = i.next();
@@ -127,6 +135,7 @@ public final class Hand implements Eyes.Prop {
         sincePlay += dt;
         sinceTalk += dt;
         sinceNote += dt;
+        sinceCue += dt;
         if (health >= 0 && p.getHealth() < health) hurt += health - p.getHealth();
         health = p.getHealth();
         if (Hold.on()) sinceTalk = 0;
@@ -178,6 +187,23 @@ public final class Hand implements Eyes.Prop {
         if (asked == null && (gap > 0 || sinceFight < 15 || notes.size() > 3 || now != null && now.begun && !now.over)) return;
         // Under a roof or under the ground there is nothing passing by.
         if (Math.abs(com.hoard.rpg.Haunts.ground(Hoard.land(), (int) p.posX, (int) p.posZ) - p.posY) > 5 && p.onGround) return;
+        if ((sight -= dt) < 0) {
+            sight = 1;
+            // The country has something to show here itself. One does not talk while somebody is singing.
+            for (String kind : new String[]{"view ", "sight "}) for (Places.Place v : Hoard.places().like(kind)) {
+                if (Math.hypot(v.x - p.posX, v.z - p.posZ) > 7 || Math.abs(v.y - p.posY) > 8 || !shown.add(v.name)) continue;
+                write("(" + v.name + ")", 0);
+                gap = Math.max(gap, 24 + (float) Math.random() * 12);
+                sinceNote = 0;
+                // One of our own dies down first, and then only now and again.
+                if (sinceCue > 150 && sinceFight > 30 && Passing.cue("view")) sinceCue = 0;
+                return;
+            }
+        }
+        String here = Finder.region(p.posX, p.posZ);
+        // Some places are for hearing the grass.
+        boolean lonely = here.equals("downs") || here.equals("westering") || here.equals("cold") || here.equals("sorrow");
+        tired |= lonely;
         Note n = finder.look(s, p, clock, heading, tired, asked);
         if (n == null || notes.contains(n)) return;
         asked = null;
@@ -351,6 +377,7 @@ public final class Hand implements Eyes.Prop {
         if (Hold.on() || mc.currentScreen != null || Passing.fallen()) return;
         Play on = now != null && now.hint(p) != null ? now : null;
         if (on == null) for (Play a : Asides.here()) if (a.hint(p) != null) on = a;
+        if (on == null && Trust.here() != null && Trust.here().hint(p) != null) on = Trust.here();
         if (on == null) return;
         Glass.hint("{key.hoard.talk}  " + on.hint(p));
         if (press) {

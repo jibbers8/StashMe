@@ -696,9 +696,16 @@ final class Flights {
     private static boolean struck(Shot o, EntityFoe e, EntityFoe.Touch q) {
         double v = Math.max(.01, o.speed()), wx = o.vx / v, wy = o.vy / v, wz = o.vz / v;
         // Three String's are spent after a few steps.
-        float much = o.move.id.equals("threestring.1") && o.age > .13f ? o.much * .4f : o.much;
+        float much = o.move.id.equals("threestring.1") && o.age > .13f ? o.much * .6f : o.much;
         Fight.I.hit(o.move, e, q, wx, wy, wz, much, 0, false, o.kind.equals("wave") ? Blow.Prime.BURNING : Blow.Prime.NONE, o.sure);
         if (o.kind.equals("wave")) return true;
+        if (o.move.id.equals("longwait.1")) {
+            // So much air comes with it that whoever stands beside the one it meets goes over as well.
+            for (EntityFoe n : Fight.I.foes(e, 2.6)) {
+                if (n == e || !o.had.add(n.getEntityId())) continue;
+                Fight.I.hit(o.move, n, new EntityFoe.Touch("chest", n.posX, n.posY + n.height * .6, n.posZ, 0), wx, wy, wz, .35f, 0, false, Blow.Prime.NONE, false);
+            }
+        }
         if (o.kind.equals("bee")) {
             Feel.stop(.02f);
             o.vx = Fx.spread(9);

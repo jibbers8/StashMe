@@ -11,7 +11,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 final class Boat extends Aside {
     private static final double PACE = 3.4;
     private Stuff boat;
-    private float row, looked, speed, sat;
+    private float row, looked, speed, sat, deep;
     private boolean in, stopped;
 
     Boat() {
@@ -107,6 +107,9 @@ final class Boat extends Aside {
         boat.roll = (float) Math.sin(s.time * .9) * 1.6f;
         boat.pitch = (float) Math.sin(s.time * .63) * 1.1f;
         boat.show(s);
+        // While we look, it is night down there, as it has been for a long time.
+        deep += ((beat == 2 && looked > .4f ? 1 : 0) - deep) * Math.min(1, dt * .5f);
+        if (deep > .01f) s.mood.night(deep);
         if (looked <= 1 || beat != 2) return;
         // Once, a long way down, something lights up from the inside. Like a heart, if hearts were that slow.
         Places.Place m = spot("aside.boat.middle");

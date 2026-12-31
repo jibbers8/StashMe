@@ -32,12 +32,31 @@ final class Stuff {
         this.yaw = yaw;
     }
 
+    /** Something made on the spot. With yaw 180 its x and z are those of the world. */
+    Stuff(Model made, double x, double y, double z, float yaw) {
+        pose = new Pose(made).clear().settle();
+        actor = new Stage.Actor(pose);
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.yaw = yaw;
+    }
+
     void show(Stage s) {
         if (gone) return;
         actor.at(x, y, z, yaw);
         actor.pitch = pitch;
         actor.roll = roll;
         s.actors.add(actor);
+    }
+
+    /** A clod of chalk for every one of these blocks, x y z from the middle, eight pixels to a block. */
+    static Model chalk(String name, java.util.List<double[]> at) {
+        Model m = new Model(name, 8);
+        Model.Bone r = m.root("root", 0, 0, 0);
+        Coat white = Coat.flat(ramp(0xDDD8C8));
+        for (double[] a : at) r.over(a[0] * 8 - 4, a[1] * 8 - 7, a[2] * 8 - 4, 8, 8, 8, .15, white);
+        return m.done();
     }
 
     private static Model make(String what) {
@@ -77,8 +96,9 @@ final class Stuff {
             r.box(-2.5, 0, -2, 5, 4, 4, Coat.leather(RED)).box(-1, 4, -1, 2, 2, 2, Coat.leather(RED)).box(-1.5, 3.6, -1.5, 3, 1, 3, Coat.flat(ramp(0xD9A441)));
         } else if (what.equals("scarecrow")) {
             Coat straw = Coat.fur(STRAW), coat = Coat.cloth(ramp(0x3E4A5A)).torn(1), sack = Coat.cloth(SACK).ink("k", 0x1B1510);
-            r.box(-1, 0, -1, 2, 30, 2, ash);
-            Model.Bone b = r.bone("body", 0, 15, 0);
+            // On a pole as high as that he can see over the corn, and we can see him.
+            r.box(-1, 0, -1, 2, 42, 2, ash);
+            Model.Bone b = r.bone("body", 0, 27, 0);
             b.box(-5, 0, -3, 10, 12, 6, coat).box(-6, -5, -3.5, 12, 6, 7, coat.torn(3)).box(-2, -8, -1.5, 4, 4, 3, straw);
             for (int i = -1; i <= 1; i += 2) {
                 Model.Bone a = b.side(i, "arm", 5, 10.5, 0);
@@ -114,16 +134,16 @@ final class Stuff {
         } else if (what.equals("notch")) r.box(-.5, -3, -.4, 1, 6, 1, Coat.flat(ramp(0xD8B27C))).box(-.5, -5, -.4, 1, 1, 1, Coat.flat(ramp(0xA8743A)));
         else if (what.equals("candle")) r.box(-1, 0, -1, 2, 5, 2, Coat.flat(WAX)).box(-2, 0, -2, 4, 1, 4, iron).bone("flame", 0, 5, 0).box(-.5, 0, -.5, 1, 2, 1, Coat.glow(0xFFD070, 255));
         else if (what.equals("sack")) r.box(-5, 0, -4, 10, 11, 8, 0, 0, 0, Coat.cloth(SACK)).box(-3, 11, -2, 6, 3, 4, Coat.cloth(SACK)).box(-2, 13, -5, 1, 7, 2, 24, 0, 20, iron).box(3, 9, 0, 2, 6, 2, -10, 0, -24, Coat.flat(BONE)).over(-3, 10, -2, 6, 1, 4, .4, Coat.leather(RED));
+        else if (what.equals("button")) r.box(-1, 0, -1, 2, 1, 2, Coat.flat(ramp(0xD9B45A, 1.1)).ink("k", 0x3A2A14).on(Paint.UP, 0, 0, "k.", ".k"));
         else if (what.equals("nut")) r.box(-1, 0, -1, 2, 2, 2, Coat.flat(ramp(0x8A5428))).box(-1, 2, -1, 2, 1, 2, Coat.flat(ramp(0x5A4430)));
-        else if (what.equals("chalk")) r.box(-8, 0, -8, 16, 1, 16, Coat.flat(ramp(0xDDD8C8)).ink("g", 0xB9B49E));
         else if (what.equals("drum")) {
             r.box(-6, 0, -5, 12, 11, 10, oak).box(-5, 0, -6, 10, 11, 12, oak).over(-6, 1, -6, 12, 1, 12, .2, iron).over(-6, 8, -6, 12, 1, 12, .2, iron).box(-6, 11, -5, 12, 1, 10, Coat.leather(ramp(0xC8A878))).box(-5, 11, -6, 10, 1, 12, Coat.leather(ramp(0xC8A878)));
         } else if (what.startsWith("stone:")) {
             String[] w = what.split(":");
-            int row = 5;
+            int row = -4;
             for (int i = 1; i < w.length; i++) for (String l : wrap(w[i])) {
                 carve(r, l, row);
-                row -= 7;
+                row -= 8;
             }
         } else r.box(-2, 0, -2, 4, 1, 3, Coat.flat(LINEN));
         return m;

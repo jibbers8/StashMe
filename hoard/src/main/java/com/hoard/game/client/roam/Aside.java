@@ -11,6 +11,8 @@ import net.minecraft.client.entity.EntityPlayerSP;
 abstract class Aside extends Play {
     /** How near one has to have been for it to count as found. */
     double finds = 9;
+    /** From how far off there is anything of it to see. */
+    double shows = 110;
     /** The way things stood when we last came near; what changes while we are here is up to each of them. */
     boolean done;
     private boolean told;

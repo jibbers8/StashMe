@@ -5,6 +5,10 @@ import com.hoard.engine.land.Form;
 import com.hoard.engine.land.Land;
 import com.hoard.engine.land.Places;
 import com.hoard.engine.land.Vox;
+import com.hoard.rpg.story.People;
+import com.hoard.rpg.story.Quests;
+import com.hoard.rpg.story.Spot;
+import com.hoard.rpg.story.Things;
 
 import org.junit.Test;
 
@@ -15,7 +19,8 @@ import static org.junit.Assert.assertTrue;
 
 /** Whoever lives somewhere has to be able to stand there: every camp, everybody who wanders, the great lairs, and the three on the road at the start. */
 public class HauntsTest {
-    private final Country country = new Country().build(0, 0, Land.SIZE - 1, Land.SIZE - 1);
+    /** Made once for all of these: it takes a while. */
+    private static final Country country = new Country().build(0, 0, Land.SIZE - 1, Land.SIZE - 1);
     private final Land land = country.v;
     private final Places places = country.places;
     private final List<String> wrong = new ArrayList<String>();
@@ -56,6 +61,20 @@ public class HauntsTest {
         }
         for (String w : wrong) System.out.println("  " + w);
         assertTrue(wrong.size() + " have nowhere to stand: " + wrong, wrong.isEmpty());
+    }
+
+    /** Every mark that the words speak of is somewhere: a quest that points nowhere, or a chest at no mark, is lost without a sound. */
+    @Test
+    public void everythingIsSomewhere() {
+        List<String> none = new ArrayList<String>();
+        for (Things.Thing t : Things.all(places)) if (places.one(t.spot.mark) == null) none.add(t.id + " at " + t.spot.mark);
+        for (People.Person p : People.all()) for (People.Stand s : p.stands) if (places.one(s.spot.mark) == null) none.add(p.id + " at " + s.spot.mark);
+        for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) {
+            if (!s.where.startsWith("who:") && places.one(Spot.of(s.where).mark) == null) none.add(q.id + " at " + s.where);
+            if (s.deed.equals("reached") && places.one(s.to) == null) none.add(q.id + " to " + s.to);
+        }
+        for (Haunts.Camp c : Haunts.all()) for (Haunts.One o : c.all) if (o.by != null && places.one(o.by) == null) none.add(c.name + " by " + o.by);
+        assertTrue("nowhere: " + none, none.isEmpty());
     }
 
     /** As it is looked for in the game: the nearest free cell within a few steps, a little higher or a little lower. */

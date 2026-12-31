@@ -32,8 +32,8 @@ final class Supper extends Aside {
             Body b = new Body(i == 5 ? "child" : i % 2 == 0 ? "townswoman " + i : "townsman " + (i + 3), m.x, m.y - (i == 5 ? .3 : .45), m.z, m.yaw);
             b.held = true;
             b.girth = 0;
-            b.mood(Motion.SIT);
-            b.m.mood = Motion.SIT;
+            b.mood(Motion.TABLE);
+            b.m.mood = Motion.TABLE;
             b.m.moodIn = 1;
             b.actor.gone = 1;
             cast.add(b);
@@ -42,7 +42,7 @@ final class Supper extends Aside {
 
     @Override
     void play(float dt, EntityPlayerSP p) {
-        boolean welcome = far(p) < 13 && Passing.sheathed();
+        boolean welcome = far(p) < 6.4 && Passing.sheathed();
         float was = here;
         here = Math.max(0, Math.min(1, here + (welcome ? dt / 2.2f : -dt * 2)));
         if (welcome && was == 0) {

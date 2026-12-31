@@ -143,7 +143,7 @@ public final class Haunts {
         wild("wild wolves 2", 938, 588, one("wolf", SLEEP, 0, 0), one("wolf", SLEEP, 1.6, 1), one("wolf", EAT, -2, 2), one("wolf", STAND, 3, 4).walks(3, 4, -5, 6, -4, -5));
         wild("wild boar 1", 752, 604, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
-        wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 11, 13, 23, 5));
+        wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 15, 8, 23, 5));
         wild("wild patrol 2", 770, 640, one("goblin cutter", TALK, 0, 0).with(1), one("goblin cutter", TALK, 1.4, .6).with(0), one("goblin lobber", SIT, -2, 2));
         // Two of them digging where there is nothing to dig for, and a third who has gone to look.
         wild("wild miners", 838, 704, one("goblin miner", TALK, 0, 0).with(1), one("goblin miner", TALK, 1.6, .5).with(0), one("goblin miner", STAND, 6, 5).walks(6, 5, 9, -3, 3, -4));
@@ -165,7 +165,7 @@ public final class Haunts {
         wild("wild ice wolves 2", 612, 172, one("ice wolf", SLEEP, 0, 0), one("ice wolf", EAT, 2, 1), one("ice wolf", STAND, -3, -3).walks(-3, -3, 5, -4, 4, 6));
         wild("wild scholar", 384, 214, one("hedge mage", SIT, 0, 0), one("hollow armour", STILL, 2.5, 1).hides(6), one("hollow armour", STILL, -2.5, 1).hides(6));
         // There is a boulder beside the way up. It breathes.
-        wild("wild troll", 548, 232, one("stone troll", SLEEP, 0, 0).hides(6.5));
+        wild("wild troll", 506, 246, one("stone troll", SLEEP, 0, 0).hides(6.5));
         wild("wild imps 2", 470, 226, one("frost imp", STAND, 0, 0), one("frost imp", STAND, 3, 3), one("frost imp", EAT, -2, 3));
         wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5), one("hollow armour", STILL, -5, 9).by("door forge").hides(5));
         wild("wild gilded 1", 204, 470, one("gilded knight", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded knight", STAND, 2, 2).walks(2, 2, -18, 8), one("gilded archer", STAND, 4, 0).walks(4, 0, -16, 4));

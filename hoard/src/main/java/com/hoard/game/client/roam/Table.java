@@ -47,8 +47,9 @@ final class Table extends Aside {
         for (int i = 0; i < 3; i++) {
             float k = Math.max(0, Math.min(1, lit * 3 - i));
             candles[i].pose.clear().grow("flame", k, k, k).settle();
+            candles[i].actor.scale = .55f;
             candles[i].show(s);
-            if (k > 0) s.lamps.add(new Stage.Lamp(candles[i].x, candles[i].y + .5, candles[i].z, .9f * k, .6f * k, .28f * k, 5));
+            if (k > 0) s.lamps.add(new Stage.Lamp(candles[i].x, candles[i].y + .35, candles[i].z, .9f * k, .6f * k, .28f * k, 5));
         }
         if (beat != 1 || t > 9) return;
         Places.Place sun = spot("aside.table.sun");

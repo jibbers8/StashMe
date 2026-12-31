@@ -288,11 +288,11 @@ def _(r, i):
 
 # ---------------------------------------------------------------- the Lodger
 
-@one('lodger.step', 4, -15)
+@one('lodger.step', 4, -14)
 def _(r, i):
     """One leg of a crab with a windmill on. It is put down like a post, and the crockery inside hears about it."""
     pots = grains(r, .7, lambda u: 26 * (1 - u), lambda: ring(.08, np.array([1, 2.2, 3.7]) * r.uniform(500, 1500), [.04, .02, .01], [1, .5, .3], r, .0006) * r.uniform(.1, 1))
-    return hall(low(mix((thump(95, 33, .5, .05, 2.6), 6), (knock(r, 5, 500), 9), (crunch(r, .3, 300, 2200, 90, 7), 0, .02), (creak(r, .4, r.uniform(120, 170), 16, 40), -5, .08), (pots, -9, .06)), 3800, 1), -10, **FAR)
+    return hall(low(mix((thump(95, 33, .5, .05, 2.6), 3), (knock(r, 5, 500), 12), (crunch(r, .3, 300, 2200, 90, 7), 5, .02), (creak(r, .4, r.uniform(120, 170), 16, 40), -5, .08), (pots, -9, .06)), 3800, 1), -10, **FAR)
 
 
 @one('lodger.creak', 3, -21)
@@ -329,7 +329,7 @@ def _(r, i):
 
 # ---------------------------------------------------------------- a long way off
 
-@one('far.axe', 3, -23)
+@one('far.axe', 3, -21)
 def _(r, i):
     """Somebody is cutting wood, over there; what comes back off the hill comes a third of a second late."""
     k = mix((low(knock(r, 5, 620), 1700), 0), (ring(.12, np.array([1, 1.63, 2.4]) * r.uniform(300, 330), [.05, .03, .02], [1, .6, .3], r, .001), -3), (crunch(r, .05, 900, 2600, 60, 3), -12))
