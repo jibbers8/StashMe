@@ -61,6 +61,8 @@ public final class Lairs {
     static Mind mind(EntityFoe f) {
         Places.Place at = Hoard.places().one("lair " + f.kind.id);
         double x = at == null ? f.posX : at.x, y = at == null ? f.posY : at.y, z = at == null ? f.posZ : at.z, far = at == null ? 30 : at.size;
+        if (f.kind.id.equals("dirge")) return new Dirge(f, x, y, z, far);
+        if (f.kind.id.equals("kiln")) return new Kiln(f, x, y, z, far);
         return new Hawthorn(f, x, y, z, far);
     }
 
