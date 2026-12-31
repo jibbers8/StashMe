@@ -120,12 +120,16 @@ public final class Coarse {
             }
             for (int z = 0; z < 16; z++)
                 for (int x = 0; x < 16; x++) {
-                    int bx = x0 + x * n, by = y * n, bz = z0 + z * n, kinds = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
+                    int bx = x0 + x * n, by = y * n, bz = z0 + z * n;
+                    // One cell lies within one section
+                    short[] here = v.cells[Volume.section(bx, by, bz)];
+                    if (here == null && v.lights[Volume.section(bx, by, bz)] == null) continue;
+                    int kinds = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
                     float all = 0, leaves = 0;
                     for (int j = 0; j < n; j++) {
                         fill[j] = leaf[j] = 0;
                         for (int q = 0; q < n * n; q++) {
-                            int cx = bx + q % n, cz = bz + q / n, cy = by + j, c = v.cell(cx, cy, cz);
+                            int cx = bx + q % n, cz = bz + q / n, cy = by + j, c = here == null ? 0 : here[Volume.within(cx, cy, cz)] & 0xFFFF;
                             Vox k = Vox.of(c);
                             float much = k.look == Vox.Look.SOLID ? size(c) : k.look == Vox.Look.LEAF && c >> 8 == 0 ? 1 : 0;
                             if (much > 0) {
