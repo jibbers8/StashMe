@@ -170,7 +170,11 @@ final class Bits {
             for (Piece p : b.pieces) for (int k = 0; k < steps && !p.asleep; k++) b.step(w, p, dt / steps);
             b.show();
             b.actor.gone = b.left > 0 ? 0 : Math.min(1, -b.left / .9f);
-            b.actor.flash = Math.max(0, .75f - b.age * 9);
+            // The pieces of it still glow a little from the blow, and one can see what they were.
+            b.actor.flashRed = .72f;
+            b.actor.flashGreen = .64f;
+            b.actor.flashBlue = .52f;
+            b.actor.flash = Math.max(0, .26f - b.age * 5);
             s.actors.add(b.actor);
         }
     }

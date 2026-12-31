@@ -1118,13 +1118,7 @@ public final class Fight {
 
     /** A place in the space of the eye (x right, y up, z behind), in the world. */
     static double[] turn(Stage s, double x, double y, double z, double[] to) {
-        double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-        // Ahead, right and up.
-        double fx = -sy * cp, fy = -sp, fz = cy * cp, rx = -cy, rz = -sy, ux = -sy * sp, uy = cp, uz = cy * sp;
-        to[0] = s.x + rx * x + ux * y - fx * z;
-        to[1] = s.y + uy * y - fy * z;
-        to[2] = s.z + rz * x + uz * y - fz * z;
-        return to;
+        return com.hoard.game.client.arms.Slash.turn(s, x, y, z, to);
     }
 
     static double[] look(Stage s, double far, double right, double up, double[] to) {
@@ -1168,6 +1162,7 @@ public final class Fight {
         put(tag, "w", wx, wy, wz);
         Wire.toServer("blow", tag);
 
+        if (e.glimpse instanceof Seen) ((Seen) e.glimpse).spot(q.x, q.y, q.z);
         if (!beam || Fx.R.nextInt(3) == 0) e.feel(q.part, wx, wz, Math.min(1, weight), hold);
         if (hold > 0) e.hold(hold);
         String flesh = e.kind.made;
