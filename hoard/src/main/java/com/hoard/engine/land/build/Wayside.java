@@ -49,7 +49,7 @@ final class Wayside extends Home {
             set(x + a, y + 1, z + 4, a == 0 || a == 6 ? Vox.TIMBER_LIE : Vox.PLANK_OLD, Form.FLAT_N);
             set(x + a, y + 2, z + 3, a == 0 || a == 6 ? Vox.TIMBER_LIE : Vox.PLANK_OLD, Form.SHELF_S);
             // the near side has come away and lies in the road
-            if (a > 1) set(x + a + 1, y, z - 1, Vox.PLANK_OLD, luck(a, 1, 1) < .3 ? Form.LAYER2 : Form.LAYER1);
+            if (a > 1) set(x + a + 1, y, z - 1, Vox.PLANK, luck(a, 1, 1) < .3 ? Form.LAYER2 : Form.LAYER1);
         }
         set(x, y, z + 3, Vox.TIMBER, Form.POST);
         set(x + 6, y, z + 3, Vox.TIMBER, Form.POST);
@@ -77,7 +77,7 @@ final class Wayside extends Home {
         lantern(x + 6, y + 3, z + 1);
         // what it carried
         Object[][] load = {{1, 2, Vox.CRATE, Form.FULL}, {3, 2, Vox.BARREL, Form.THICK}, {4, 2, Vox.SACK, Form.LOW}, {5, -2, Vox.CRATE, Form.FULL}, {7, -3, Vox.SACK, Form.LOW}, {4, -2, Vox.SACK, Form.LOW},
-            {8, 1, Vox.CRATE, Form.FULL}, {9, 2, Vox.BARREL, Form.THICK}, {6, -4, Vox.CABBAGE, Form.FULL}, {3, -3, Vox.CABBAGE, Form.FULL}, {10, 2, Vox.CABBAGE, Form.FULL}, {2, -2, Vox.CLOTH_BLUE, Form.LAYER2}};
+            {8, 1, Vox.CRATE, Form.FULL}, {9, 2, Vox.BARREL, Form.THICK}, {3, -3, Vox.CABBAGE, Form.FULL}, {10, 2, Vox.CABBAGE, Form.FULL}, {2, -2, Vox.CLOTH_BLUE, Form.LAYER2}};
         for (Object[] l : load) {
             int a = x + (Integer) l[0], b = z + (Integer) l[1];
             for (int h = 0; h < 3; h++) if (empty(a, y + h, b) && solid(a, y + h - 1, b)) {
