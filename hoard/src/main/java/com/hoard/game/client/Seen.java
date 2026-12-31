@@ -227,7 +227,9 @@ final class Seen implements EntityFoe.Glimpse {
         m.struck = Math.max(0, m.struck - dt * 2.6f);
         flash = Math.max(0, flash - dt * 8);
         glint = Math.max(0, glint - dt);
-        m.broken += (a.broken + (b.broken - a.broken) * k - m.broken) * Math.min(1, dt * 18);
+        // Thrown open by a parry it reels, but keeps its feet.
+        float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
+        m.broken += (down - m.broken) * Math.min(1, dt * 18);
         m.alert += (b.alert - m.alert) * Math.min(1, dt * 7);
         m.guard += ((b.guard ? 1 : 0) - m.guard) * Math.min(1, dt * 13);
         m.aim += (b.aim - m.aim) * Math.min(1, dt * 20);
