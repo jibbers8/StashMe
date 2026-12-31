@@ -38,7 +38,7 @@ final class Stones {
         int over = 0;
         for (int k = 0; k < 8; k++) over = Math.max(over, t.top(x + (int) (Math.cos(k * .7854) * 9), z + (int) (Math.sin(k * .7854) * 9)) - top);
         // The first sight of the vale is kept open
-        if (x > 640 && x < 700 && z > 420 && z < 486 || Sites.blocks(x, z, 3)) return;
+        if (x > 640 && x < 700 && z > 420 && z < 486 || Sites.blocks(x, z, 3) || Walks.blocks(t, x, z, 3, 2)) return;
         double many = over > 9 ? .8 : field > .6 ? .3 : .035;
         if (kind == Terrain.SALLOWS) many *= .3;
         if (kind == Terrain.WESTERING) many *= 1.5;

@@ -43,15 +43,8 @@ final class Woods {
         t = c.terrain;
     }
 
-    /** Trees that were put where they are by hand: kind, x, z, age in hundredths. */
-    private static final int[][] BY_HAND = {
-            // The great oak at the start, that leans over the road into the first sight of the vale
-            {OAK, 684, 489, 100},
-            {OAK, 735, 442, 92}, {BIRCH, 712, 452, 50}, {OAK, 636, 524, 80},
-    };
-
     void plant(final int x0, final int z0, final int x1, final int z1) {
-        for (int[] h : BY_HAND) keep(new Spot(h[0], h[1], h[2], h[3] / 100.0, room(h[0], h[3] / 100.0)));
+        for (int[] h : Walks.TREES) keep(new Spot(h[0], h[1], h[2], h[3] / 100.0, room(h[0], h[3] / 100.0)));
         orchard();
         layer(21, 1, 0);
         layer(13, .62, 1);
@@ -63,6 +56,7 @@ final class Woods {
         // The greatest of them stands at the back of its hollow, with its door to the open floor
         if (SORROW_X > x0 - 60 && SORROW_X < x1 + 60 && SORROW_Z > z0 - 60 && SORROW_Z < z1 + 60) put(new Tree(t, 128, 104).sorrow(SORROW_X, 74, SORROW_Z), x0, z0, x1, z1, true);
         for (Tree.Grown g : grown) put(g, x0, z0, x1, z1);
+        Walks.hedges(c, x0, z0, x1, z1);
     }
 
     private static double room(int kind, double age) {
@@ -121,7 +115,7 @@ final class Woods {
                 if (!c.free(x, z, road) && !(s.kind == WILLOW && t.wet(x, z) == 62 && t.top(x, z) >= 60)) continue;
                 if (stones.taken.get(Terrain.at(x, z))) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
-                if (inTheWay(x, z, tall(s)) || Sites.blocks(x, z, 3 + s.room * 1.2)) continue;
+                if (inTheWay(x, z, tall(s)) || Walks.blocks(t, x, z, tall(s), s.room) || Sites.blocks(x, z, 3 + s.room * 1.2)) continue;
                 double hollow = Math.min(Noise.far(x - 905, z - 640) - 40, Noise.far(x - SORROW_X, z - SORROW_Z) - 27);
                 if (hollow < s.room || hollow < 14 && s.age > .4 && s.kind <= PINE) continue;
                 keep(s);
