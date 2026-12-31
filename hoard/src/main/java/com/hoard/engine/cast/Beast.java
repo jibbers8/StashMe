@@ -15,6 +15,8 @@ public abstract class Beast extends Body {
     /** Pixels it sinks when it is ready, and degrees its head goes down. */
     protected float crouch = 1.5f, stalk = 14;
     protected float restless = 1;
+    /** Degrees its neck goes down to reach the grass. */
+    protected float graze = 58;
 
     protected Beast(String name) {
         super(name);
@@ -102,7 +104,7 @@ public abstract class Beast extends Body {
                 break;
             case Motion.EAT: {
                 float tug = wave(t * 1.6), up = Ease.sometimes(t, m.seed, 5, 1.6f), look = up < 0 ? 0 : Ease.soft(Math.min(up, 1 - up) * 5);
-                turn(p, neck, (-58 + tug * 5) * k * (1 - look), wave(t * .6) * 10 * k, 0);
+                turn(p, neck, (-graze + tug * 5) * k * (1 - look), wave(t * .6) * 10 * k, 0);
                 turn(p, head, (12 - tug * 9) * k * (1 - look) + 12 * look * k, look * 25 * k * (m.seed % 2 == 0 ? 1 : -1), tug * 5 * k * (1 - look));
                 turn(p, chest, -10 * k * (1 - look), 0, 0);
                 if (jaw >= 0) turn(p, jaw, (-9 - 8 * wave(t * 3.2)) * k, 0, 0);

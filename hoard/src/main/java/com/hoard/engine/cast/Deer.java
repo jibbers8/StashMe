@@ -25,6 +25,7 @@ public class Deer extends Beast {
         stretch = 14;
         crouch = 0;
         stalk = -10;
+        graze = 112;
         restless = 1.6f;
         int[] red = Coat.ramp(stag ? 0x8A5434 : 0xA06A42, .8), dark = Coat.ramp(0x5E3E2C, .8), cream = Coat.ramp(0xD8C6A0, .6);
         Coat fur = Coat.fur(red), back = fur.top(1, Coat.fur(dark)).bottom(2, Coat.fur(cream)), light = Coat.fur(cream), hoof = Coat.flat(Coat.ramp(0x33282A));

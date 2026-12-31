@@ -16,6 +16,7 @@ public final class Sheep extends Beast {
         crouch = .5f;
         stalk = 0;
         bound = 4;
+        graze = 66;
         restless = .5f;
         int[] wool = Coat.ramp(0xD9CFB8, .6), black = Coat.ramp(0x463C40, .9);
         // Curls: each a light pixel with a dark one under it, in rows that do not line up.

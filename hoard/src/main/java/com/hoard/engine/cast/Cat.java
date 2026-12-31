@@ -19,6 +19,7 @@ public final class Cat extends Beast {
         bound = 2.5f;
         stretch = 18;
         crouch = 1.5f;
+        graze = 84;
         restless = .8f;
         int[] ginger = Coat.ramp(0xC27A3E, .8), white = Coat.ramp(0xE6DAC4, .5);
         // Striped down from the back, and white wherever she has to wash.
