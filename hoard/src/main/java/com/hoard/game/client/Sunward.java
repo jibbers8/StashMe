@@ -277,10 +277,11 @@ final class Sunward {
         // The rail along the edge of the road is there to be leant on.
         lx = MathHelper.clamp_double(best[0], -half, half);
         lz = best[2];
-        for (int i = 0; i < 4; i++) if (link == 1 + i * 4 && (her.motion.lost >> i & 1) == 0 && Math.abs(lx) < 8 && Math.abs(lz - 10) < 6) {
-            // Round a crest, not through it.
-            if (Math.abs(lx) > 5) lx = Math.signum(lx) * 8;
-            else lz = 10 + (lz < 10 ? -6 : 6);
+        for (int i = 0; i < 4; i++) {
+            if ((her.motion.lost >> i & 1) != 0) continue;
+            // A crest stands right across the road: whoever wants past has to break it. And not so near that one looks at the inside of it.
+            double along = (link - (1 + i * 4)) * LONG + lz - 10;
+            if (Math.abs(along) < 19) lz += (along < 0 ? -19 : 19) - along;
         }
         double[] at = on(link, lx, lz);
         if (!was && p.motionY < -.3) Noises.near("land", .6f, .8f);
