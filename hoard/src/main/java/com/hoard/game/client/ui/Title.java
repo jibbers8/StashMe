@@ -1,0 +1,135 @@
+package com.hoard.game.client.ui;
+
+import com.hoard.engine.gl.Stage;
+import com.hoard.engine.glass.Board;
+import com.hoard.engine.glass.TitleBoard;
+import com.hoard.engine.land.LandFile;
+import com.hoard.engine.land.Places;
+import com.hoard.engine.land.Vox;
+import com.hoard.game.Hoard;
+import com.hoard.game.client.Client;
+import com.hoard.game.client.Eyes;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The title: the country itself, seen from its finest places one after another, with nobody in it yet. */
+public final class Title extends Show {
+    private static final float EACH = 26, FADE = 1.6f;
+    /** Kept from one showing to the next, so that coming back from the settings does not start it again. */
+    private static float at;
+    private static int which;
+    private static final Stage STAGE = new Stage();
+    private static List<Places.Place> sights;
+    static boolean minecrafts;
+
+    public Title() {
+        super(new TitleBoard(Books.all(), new Acts()));
+    }
+
+    /** For a page that belongs to the title, like the settings. */
+    Title(Board b) {
+        super(b);
+    }
+
+    private static final class Acts implements TitleBoard.Acts {
+        private final int last = Books.last();
+
+        @Override
+        public void play(int book) {
+            Curtain.words = "";
+            Client.begin(Books.FOLDERS[book]);
+        }
+
+        @Override
+        public void burn(int book) {
+            Books.burn(book);
+            Minecraft.getMinecraft().displayGuiScreen(new Title());
+        }
+
+        @Override
+        public void settings() {
+            final Minecraft mc = Minecraft.getMinecraft();
+            mc.displayGuiScreen(new Title(Choices.board(new Runnable() {
+                @Override
+                public void run() {
+                    mc.displayGuiScreen(new Title());
+                }
+            })));
+        }
+
+        @Override
+        public void minecraft() {
+            minecrafts = true;
+            Minecraft.getMinecraft().displayGuiScreen(new GuiMainMenu());
+        }
+
+        @Override
+        public void quit() {
+            Minecraft.getMinecraft().shutdown();
+        }
+
+        @Override
+        public int last() {
+            return last;
+        }
+    }
+
+    private static List<Places.Place> sights() {
+        if (sights != null) return sights;
+        List<Places.Place> l = new ArrayList<Places.Place>(Hoard.places().like("sight "));
+        Places.Place first = Hoard.places().one("start");
+        // The view from the hill road is the first there is, in the title as in the game.
+        if (first != null) l.add(0, new Places.Place("sight start", first.x, first.y, first.z, first.yaw, 0));
+        return sights = l;
+    }
+
+    @Override
+    protected void behind(float step) {
+        List<Places.Place> l = sights();
+        if (l.isEmpty()) return;
+        at += step;
+        if (at > EACH) {
+            at = 0;
+            which = (which + 1) % l.size();
+        }
+        Places.Place p = l.get(which % l.size());
+        float t = at / EACH, dark = Math.max(0, Math.max(1 - at / FADE, 1 - (EACH - at) / FADE));
+        if (l.size() == 1) dark = 0;
+        double side = Math.toRadians(p.yaw), along = (t - .5) * 7;
+        Stage s = STAGE;
+        s.clear();
+        s.width = mc.displayWidth;
+        s.height = mc.displayHeight;
+        s.time += step;
+        s.x = p.x + Math.cos(side) * along;
+        s.z = p.z + Math.sin(side) * along;
+        s.y = Math.max(p.y + 1.9, floor(s.x, s.z, p.y) + 1.7) + .5 * t;
+        s.yaw = p.yaw + (t - .5f) * 5;
+        s.pitch = -1.5f + (float) Math.sin(s.time * .13) * .4f;
+        s.roll = 0;
+        s.fov = 62;
+        s.dark = 0;
+        Glass.dress(s);
+        Eyes.look(s);
+        Window w = Window.GLASS.begin();
+        if (dark > 0) w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));
+        w.end();
+    }
+
+    private static double floor(double x, double z, double near) {
+        LandFile f = Hoard.land();
+        int y = (int) near + 6;
+        while (y > near - 12 && !Vox.of(f.cell((int) x, y, (int) z)).solid) y--;
+        return y + 1;
+    }
+
+    @Override
+    public void close() {
+        if (board instanceof TitleBoard) return;
+        mc.displayGuiScreen(new Title());
+    }
+}

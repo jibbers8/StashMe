@@ -16,4 +16,9 @@ public interface Role {
 
     /** The things it can do. The fight takes its timing from these and so does the pose, so what is seen and what hurts are the same. */
     Act[] acts();
+
+    /** How much room it takes and where it can be hit. */
+    default Size size() {
+        return Size.PERSON;
+    }
 }

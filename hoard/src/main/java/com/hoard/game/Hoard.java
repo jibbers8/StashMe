@@ -54,8 +54,10 @@ public final class Hoard {
     public void before(FMLPreInitializationEvent e) {
         GameRegistry.registerBlock(LAND, null, "land");
         GameRegistry.registerBlock(WATER, null, "water");
-        EntityRegistry.registerModEntity(EntityFoe.class, "foe", 0, this, 96, 1, true);
+        EntityRegistry.registerModEntity(EntityFoe.class, "foe", 0, this, 128, 1, false);
         com.hoard.game.net.Wire.register();
+        com.hoard.game.fight.Fights.register();
+        com.hoard.game.foe.Foes.register();
         proxy.before();
     }
 
