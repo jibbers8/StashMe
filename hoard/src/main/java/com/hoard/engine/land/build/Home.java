@@ -29,7 +29,7 @@ class Home extends Works {
     /** A lantern hanging from whatever is above it. */
     void lantern(int u, int y, int w) {
         set(u, y, w, Vox.LANTERN, Form.LAMP_HUNG);
-        for (int k = 1; k < 12 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
+        for (int k = 1; k < 30 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
     }
 
     void lamp(int u, int y, int w) {
@@ -147,7 +147,13 @@ class Home extends Works {
         set(u, y + 1, w, m, OVER[back]);
         for (int k = -1; k <= 1; k++) add(u + DU[s] * k - DU[back], y + 2, w + DW[s] * k - DW[back], Vox.TIMBER_LIE, SHELF[back]);
         fire(u + .5, y + .3, w + .5, .8);
-        for (int h = y + 3; h < top; h++) set(u, h, w, m);
+        boolean room = true;
+        for (int h = y + 3; h < top; h++) {
+            room &= empty(a, h, b);
+            set(u, h, w, m);
+            // the breast stays as wide as the fireplace as far as the ceiling
+            if (room) for (int k = -1; k <= 1; k++) if (empty(a + DU[s] * k, h, b + DW[s] * k)) set(a + DU[s] * k, h, b + DW[s] * k, m);
+        }
         chimney(u, y + 3, w, top, m);
     }
 

@@ -37,8 +37,9 @@ final class Wayside extends Home {
     // ---- where it begins
 
     private void start() {
-        int x = 685, z = 474, y = stand(696, 471);
-        grade(x - 3, z - 3, x + 11, z + 5, y - 1, 3);
+        int x = 691, z = 476, y = stand(698, 472);
+        grade(x - 3, z - 4, x + 9, z + 5, y - 1, 4);
+        // It stands left of the way west, so that the first thing one sees past it is the castle.
         // It has gone over on the side with no wheel. The bed climbs away from the road half a block at a time
         for (int a = 0; a < 7; a++) {
             set(x + a, y, z, Vox.PLANK_OLD, Form.LAYER1);
@@ -70,7 +71,7 @@ final class Wayside extends Home {
         set(x, y + 1, z - 1, Vox.CLOTH_CREAM, Form.WALL_N);
         for (int[] p : new int[][]{{5, 0}, {6, 0}, {7, 1}, {7, 0}}) add(x + p[0], y + (p[0] < 7 ? 1 : 0), z + p[1] + (p[0] < 7 ? 1 : 0), Vox.CLOTH_CREAM, Form.LAYER1);
         // the wheel that did it, on its own at last
-        wheel(x + 10, y, z - 2, false);
+        wheel(x + 1, y, z - 3, false);
         for (int a = 1; a < 4; a++) set(x - a, y, z + 1, Vox.TIMBER_LIE, Form.ROD_X);
         set(x - 3, y, z + 2, Vox.ROPE, Form.LAYER1);
         lantern(x + 6, y + 3, z + 1);
@@ -86,8 +87,8 @@ final class Wayside extends Home {
         }
         // what the dead knight carried, laid out by nobody
         String[] kit = {"sword", "staff", "bow"};
-        for (int i = 0; i < 3; i++) mark("kit " + kit[i], x + 9.5 + i * 1.6, stand(x + 9 + i * 2, z - 4), z - 3.5, W, 0);
-        mark("kit knight", x + 12.5, stand(x + 12, z), z + .5, W, 0);
+        for (int i = 0; i < 3; i++) mark("kit " + kit[i], x + 4.5 + i * 1.6, y, z - 3.5, W, 0);
+        mark("kit knight", x + 9.5, y, z - .5, W, 0);
     }
 
     // ---- rings of leaning stones

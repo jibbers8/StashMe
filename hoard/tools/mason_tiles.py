@@ -118,7 +118,7 @@ class Tile:
 MOSS = '3c4a2c 55632f 6f7a36 8d9142'
 
 # ---- dressed stone: two courses of big blocks, joints broken. Four of each, mixed as the wall goes up
-HEW = '35323d 524d57 696367 7d7671 918979 a69d88 bcb29a'
+HEW = '46424c 57525b 696367 7a736f 8c8478 9f9784 b3aa95'
 FULL = [(1, 0, 15, 7), (0, 8, 7, 7), (8, 8, 8, 7)]
 OTHER = [(0, 0, 9, 7), (10, 0, 6, 7), (4, 8, 15, 7)]
 
@@ -208,10 +208,15 @@ def plaster(stem, p):
             for i in range(3): t.add(x, y + i, -1, 1)
         for y in range(16):
             for x in range(16): t.put(x, y, min(5, t.get(x, y)))
-        if worn:    # a patch has come away and shows the laths
-            for j, (a, b) in enumerate([(6, 9), (4, 12), (3, 12), (3, 13), (4, 13), (5, 11), (7, 10)]):
-                for x in range(a, b): t.put(x, 5 + j, 8 if j % 3 == 2 else 6 if j % 3 else 7)
-                t.put(a - 1, 5 + j, 1); t.put(b, 5 + j, 4)
+        if worn:    # cracked, streaked with damp, and a chip gone where the crack turns
+            for x in (2, 3, 6, 11, 12, 14):
+                for y in range(t.r.randint(5, 13)): t.add(x, y, -1, 1)
+            x = 9
+            for y in range(16):
+                t.put(x, y, 0); t.add(x + 1, y, 1)
+                if y % 3 == 1: x += t.r.choice([-1, 1]); t.put(x, y, 0)
+                if y == 6: hole = x
+            for i, j, k in ((0, 6, 7), (1, 6, 6), (-1, 7, 7), (0, 7, 7), (1, 7, 6), (0, 8, 8), (1, 8, 8), (-1, 8, 8), (0, 9, 6), (2, 7, 1), (-2, 7, 1), (-1, 9, 1), (1, 9, 4)): t.put(hole + i, j, k)
         t.save()
 
 
@@ -365,13 +370,15 @@ t = Tile('lantern_top', '17161c 2c2b33 45434c 5e5c66', 1)
 for i in range(3, 13): t.put(i, 3, 3); t.put(3, i, 2); t.put(i, 12, 0)
 t.rect(6, 6, 4, 4, 2); t.save()
 WAX = '9a7650 c7a878 e2cb9c f2e4bd fff6da'
-t = Tile('candle', WAX + ' e8641c ffa832 ffe27a fffbe0', 2)
+# The shader makes whatever is bright in a lamp's tile shine by itself: so the wax is dim, but for the part the flame shows through
+t = Tile('candle', '4e4038 6a5847 847058 9c8768 d09a58 e8641c ffa832 ffe27a fffbe0', 2)
 for x in range(16):
     kind = {1: 1, 6: 1, 3: 2, 4: 2, 2: 3, 5: 3}.get(x // 2, 0)
-    top = {0: 16, 1: 10, 2: 2, 3: 6}[kind]
-    for y in range(16): t.put(x, y, (3 if x % 2 == 0 else 1) if y > top + 3 else (4 if x % 2 == 0 else 2))
+    top, left = {0: 16, 1: 10, 2: 2, 3: 6}[kind], x % 2 == 0
+    for y in range(16): t.put(x, y, 4 if y < top + 4 and left else 3 if y < top + 5 or left and y < top + 8 else 2 if left or y < top + 7 else 1)
     if kind:
-        t.put(x, top, 7); t.put(x, top + 1, 8 if x % 2 == 0 else 6)
+        t.put(x, top, 7 if left else 6); t.put(x, top + 1, 8 if left else 7); t.put(x, top + 2, 5 if left else 6)
+t.put(6, 8, 3); t.put(6, 9, 3); t.put(9, 11, 3); t.put(2, 14, 3)
 t.save()
 t = Tile('candle_top', 'ffa832 ffe27a fffbe0', 1); t.rect(4, 4, 8, 8, 2); t.save()
 t = Tile('wax', WAX, 3); t.dash(9, -1, (1, 2), 1)
