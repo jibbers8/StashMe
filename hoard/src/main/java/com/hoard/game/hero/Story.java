@@ -99,6 +99,9 @@ public final class Story implements Tale.Hands {
             Story s = of((EntityPlayerMP) e.player);
             s.sent = "";
             s.tell();
+            Places.Place at = Hoard.places().one("start");
+            // The first thing there is to see is the wagon, and what is behind it.
+            if (at != null && s.tale.step("road") == 1 && s.page().getInteger("seconds") == 0) s.p.playerNetServerHandler.setPlayerLocation(at.x, s.p.posY, at.z, at.yaw, 4);
         }
 
         @SubscribeEvent

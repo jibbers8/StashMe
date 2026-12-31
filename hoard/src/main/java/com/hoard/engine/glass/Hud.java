@@ -436,6 +436,8 @@ public final class Hud {
     }
 
     private void place(Canvas c, int w, int h, float step) {
+        // Not while somebody else has the picture.
+        if (placeAge == 0 && now.seen < .9f) return;
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
