@@ -17,6 +17,14 @@ varying float vKind;
 // An even scatter of thresholds over the picture, for dissolving one thing into another.
 float scatter(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(.06711056, .00583715)))); }
 
+// Soft lumps, 0 to 1.
+float lump(vec2 p) {
+    vec2 i = floor(p), f = p - i;
+    f *= f * (3.0 - 2.0 * f);
+    vec4 h = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec2(1.0, 57.0))) * 43758.5453);
+    return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
 void main() {
 #ifdef FADE
     float s = scatter(gl_FragCoord.xy);
@@ -67,6 +75,12 @@ void main() {
     bool loose = dot(n, n) < .1;
     // Plants have no side of their own: they are lit from above and from where the sun is.
     n = loose ? normalize(vec3(0.0, .7, 0.0) + uSun) : normalize(n);
+    if (vKind < 1.5 && (loose || n.y > .5)) {
+        // Open ground changes from place to place, in patches that run over several blocks and end on whole pixels.
+        vec2 w = floor(ground.xz * 8.0) / 8.0;
+        float broad = floor((lump(w / 11.0) * .62 + lump(w / 3.9 + 31.0) * .38) * 6.0) / 5.0;
+        tint *= mix(vec3(1.0), mix(vec3(.74, .81, .9), vec3(1.2, 1.13, .98), broad), share.y);
+    }
 #ifdef RICH
     // Light falls on whole pixels of the tile while they are big enough to be seen, so shadows and lamplight are drawn on the same grid as everything else.
     vec3 g = vStill + uEye, spot = (floor(g * 16.0 + .001) + .5) / 16.0 - uEye;
