@@ -252,6 +252,10 @@ public final class Proof {
             crowd(out, a);
             return;
         }
+        if (a[1].equals("rows")) {
+            rows(out, a);
+            return;
+        }
         Role r = Roster.role(a[2]);
         if (r == null) throw new IllegalArgumentException("nobody is called " + a[2]);
         List<BufferedImage> all;
@@ -357,6 +361,64 @@ public final class Proof {
             g.drawImage(all.get(i), i % across * w, i / across * h, null);
             g.setColor(Color.WHITE);
             g.drawString("" + i, i % across * w + 6, i / across * h + 14);
+        }
+        ImageIO.write(o, "png", out);
+    }
+
+    /** rows "a,b,c" "struck 90 .1,broken 1 .6,dead 0 .4,mood 1 2,walk 1.5 .4,act slash .3" [view]: a line for each of them, a picture for each moment. */
+    private static void rows(File out, String[] a) throws Exception {
+        String[] who = a[2].split(","), what = a[3].split(",");
+        float view = a.length > 4 ? Float.parseFloat(a[4]) : -40;
+        int size = 260;
+        BufferedImage o = new BufferedImage(size * what.length, size * who.length, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = o.createGraphics();
+        for (int i = 0; i < who.length; i++) {
+            Role r = Roster.role(who[i]);
+            Pose p = new Pose(r.model());
+            final Still[] still = new Still[what.length];
+            float tall = 0;
+            for (int j = 0; j < what.length; j++) {
+                String[] w = what[j].split(" ");
+                Motion m = new Motion();
+                m.seed = 4 + i;
+                float until = Float.parseFloat(w[2]), gone = 0;
+                Act act = w[0].equals("act") ? Roster.act(r, w[1]) : null;
+                float n = w[0].equals("act") ? 0 : Float.parseFloat(w[1]);
+                float mid = 0;
+                for (int k = -60; k <= Math.round(until * 60); k++) {
+                    float t = k / 60f;
+                    m.time = 3 + t;
+                    if (w[0].equals("struck")) {
+                        m.alert = 1;
+                        m.struckYaw = n;
+                        m.struck = t < 0 ? 0 : Math.max(0, 1 - t / .4f);
+                    } else if (w[0].equals("broken")) m.broken = n;
+                    else if (w[0].equals("dead")) m.dead = t < 0 ? -1 : t;
+                    else if (w[0].equals("mood")) {
+                        m.mood = (int) n;
+                        m.moodIn = 1;
+                    } else if (w[0].equals("walk")) {
+                        m.forward = n;
+                        gone += n / 60;
+                    } else if (w[0].equals("bare")) m.bare = n;
+                    else if (act != null && t >= 0) {
+                        m.act = act;
+                        m.actTime = t;
+                        gone = act.moved(t);
+                    }
+                    r.pose(p, m);
+                    if (k == -1) {
+                        tall = Math.max(tall, height(p));
+                        mid = middle(p) * .7f;
+                    }
+                }
+                still[j] = new Still(p, gone, 0, mid);
+            }
+            final float t = tall;
+            BufferedImage[] v = IntStream.range(0, what.length).parallel().mapToObj(j -> draw(still[j], size, size, view, 10, t * .5f, (t * 3.4f + .8f) / 1.35f, 30, 0x6E6A3E)).toArray(BufferedImage[]::new);
+            for (int j = 0; j < v.length; j++) g.drawImage(v[j], j * size, i * size, null);
+            g.setColor(Color.WHITE);
+            g.drawString(who[i], 6, i * size + 14);
         }
         ImageIO.write(o, "png", out);
     }
