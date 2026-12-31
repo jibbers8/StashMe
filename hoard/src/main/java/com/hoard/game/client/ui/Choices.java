@@ -399,7 +399,7 @@ public final class Choices {
                 g.fovSetting = Math.round(30 + 80 * v);
             }
         }, ""));
-        if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and other programs are still a moment away. F11.", new Dial() {
+        if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and other programs are still a moment away. " + Pane.name(), new Dial() {
             public float get() {
                 return Pane.asked() || mc.isFullScreen() ? 1 : 0;
             }
