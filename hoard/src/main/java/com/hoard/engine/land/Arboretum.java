@@ -18,7 +18,7 @@ public final class Arboretum {
                 c.v.set(x, 80, z, z / 32 % 3 == 0 ? Vox.GRASS : z / 32 % 3 == 1 ? Vox.LITTER : Vox.MEADOW);
             }
         Tree k = new Tree(t, 64, 72);
-        Woods w = new Woods(c);
+        Woods w = new Woods(c, new Stones(c));
         for (int i = 0; i < 9; i++) {
             int x = 24 + i * 32;
             double age = i / 8.0;

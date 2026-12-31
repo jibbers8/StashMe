@@ -212,6 +212,12 @@ final class Highwick extends Home {
             clear(0, f, -24, 0, f + 1, -23);
             clear(-2, f, -23, 0, f + 1, -23);
             candles(-3, f, -22);
+            // two torches, and cloth on the walls against the cold
+            torch(-11, f + 3, -18, W);
+            torch(-11, f + 3, -23, W);
+            torch(-3, f + 3, -18, E);
+            banner(-7, f + 5, -23, S, 4);
+            banner(-7, f + 5, -15, N, 4);
         }
         clear(0, top, -24, 0, top + 1, -23);
         for (int y = G + 6; y < top; y += 8) slit(4, y, -26, E, 2, 2, true);
@@ -248,6 +254,12 @@ final class Highwick extends Home {
         for (int w = -22; w <= -16; w += 3) bed(-11, floors[1], w, W, Vox.CLOTH_BLUE);
         chandelier(-7, floors[1] + 5, -19, 1);
         rug(-8, floors[1], -20, -5, -18, Vox.CLOTH_GREEN);
+        table(-5, floors[1], -17, -5, -16);
+        set(-5, floors[1] + 1, -16, Vox.LOAVES, Form.LAYER3);
+        candles(-5, floors[1] + 1, -17);
+        chair(-6, floors[1], -17, W);
+        chair(-6, floors[1], -16, W);
+        stores(-5, floors[1], -23, -4, -22, .6);
         // muniment room
         for (int w = -23; w <= -15; w++) if (w != -16 && w != -21) for (int h = 0; h < 4; h++) set(-11, floors[2] + h, w, luck(w, h, 5) < .85 ? Vox.BOOKS : Vox.JARS);
         table(-7, floors[2], -20, -6, -18);

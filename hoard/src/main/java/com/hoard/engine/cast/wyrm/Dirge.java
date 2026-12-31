@@ -53,6 +53,13 @@ public final class Dirge extends Beast {
 
     private static final double[] HUNG = {BY, -1.5, PITCH, -4, HX, 2.8, HY, -5.2, HZ, 2.6, HW, -64, HP, -8, HR, -10, LID, 1, TCW, -150, TP, -14, TCP, -24, BEND, -22, foot(FL, FX), .6, foot(FR, FX), -.6, SHINE, -.55};
 
+    /**
+     * What he does, and how to be somewhere else.
+     * bite: the longest reach he has, twelve blocks straight ahead and hardly any width; sideways. wingL, wingR: a line down that side of
+     * him; cross to the other side, or in under his chest. tail: jump, or be in front. breath: it goes from his left to his right; go in under
+     * his left wing once it has gone by. wail: get to the knights before they are up.
+     * dive then burst: watch the water for the light in his ribs and be somewhere else in .8. land: from under him.
+     */
     private void acting() {
         sleep = new Track(null).key(0, HUNG);
         // Low in the water, wings back, all of him going from side to side.
