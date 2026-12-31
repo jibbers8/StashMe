@@ -19,6 +19,8 @@ public final class Stage {
     public float time;
     /** Real light, or what Minecraft would draw. See docs/ART.md. */
     public boolean rich = true;
+    /** How much work the picture may be. The options menu sets it and it stays. */
+    public Quality quality = new Quality();
     /** Blocks we can see across. */
     public float far = 512;
     /** Spring, running outwards: from where, and how far it has got. */
@@ -140,7 +142,32 @@ public final class Stage {
         }
     }
 
+    /** A little solid cube, for what flies off things: splinters, crumbs of stone, bone, clods, sparks of ice. */
+    public static final class Chip {
+        /** Its middle. */
+        public final double x, y, z;
+        /** Along an edge, in blocks: 1/16 is one pixel of a tile. Turns are in degrees. */
+        public final float size, yaw, pitch, roll, red, green, blue;
+        /** 0 is lit like the land it is over, 1 shines by itself, more than 1 blooms. */
+        public final float glow;
+
+        public Chip(double x, double y, double z, float size, float yaw, float pitch, float roll, float red, float green, float blue, float glow) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.size = size;
+            this.yaw = yaw;
+            this.pitch = pitch;
+            this.roll = roll;
+            this.red = red;
+            this.green = green;
+            this.blue = blue;
+            this.glow = glow;
+        }
+    }
+
     public final List<Mote> motes = new ArrayList<Mote>();
+    public final List<Chip> chips = new ArrayList<Chip>();
     public final List<Ribbon> ribbons = new ArrayList<Ribbon>();
     public final List<Mark> marks = new ArrayList<Mark>();
 
@@ -165,5 +192,6 @@ public final class Stage {
         motes.clear();
         ribbons.clear();
         marks.clear();
+        chips.clear();
     }
 }

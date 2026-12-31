@@ -27,6 +27,14 @@ public final class Bodies {
     /** Three rows of four for each bone. */
     private final FloatBuffer bones = BufferUtils.createFloatBuffer(100 * 12);
 
+    void close() {
+        for (Sent s : sent.values()) {
+            GL15.glDeleteBuffers(s.buffer);
+            GL11.glDeleteTextures(s.texture);
+        }
+        sent.clear();
+    }
+
     private Sent send(Model m) {
         Sent s = sent.get(m);
         if (s != null) return s;
@@ -69,12 +77,23 @@ public final class Bodies {
         return M4.scale(m, k, k, k);
     }
 
-    private final float[] whole = new float[16], one = new float[16];
+    private final float[] whole = new float[16], one = new float[16], own = new float[16];
 
     /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone. */
     public void draw(Shader s, Stage.Actor a, double ex, double ey, double ez) {
-        Sent t = send(a.pose.model);
         place(a, ex, ey, ez, whole);
+        put(s, a);
+    }
+
+    /** The same for what is in our hands: placed in the space of the eye, which is turned like this. */
+    public void hold(Shader s, Stage.Actor a, float[] eye) {
+        place(a, 0, 0, 0, own);
+        M4.times(eye, own, whole);
+        put(s, a);
+    }
+
+    private void put(Shader s, Stage.Actor a) {
+        Sent t = send(a.pose.model);
         bones.clear();
         for (float[] b : a.pose.at) {
             M4.times(whole, b, one);
