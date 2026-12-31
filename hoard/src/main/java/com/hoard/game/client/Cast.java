@@ -30,6 +30,9 @@ final class Cast {
 
     static void register() {
         Eyes.PROPS.add(Pup.I);
+        Eyes.PROPS.add(Life.I);
+        Sunward.register();
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);
         Wire.onClient("foe", new Wire.ToClient() {
             @Override
@@ -41,6 +44,8 @@ final class Cast {
                 else if (what.equals("glint")) {
                     s.glint();
                     Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);
+                } else if (what.equals("buffet")) {
+                    s.buffet(t.getFloat("reach"));
                 } else if (what.equals("part")) {
                     Noises.at("break", s.x, s.y + 3, s.z, 1.4f, .8f);
                     s.partOff(t.getString("part"), new double[]{t.getFloat("wx"), 3, t.getFloat("wz")});
@@ -105,6 +110,7 @@ final class Cast {
         Flying.clear();
         Homecoming.clear();
         Pup.I.clear();
+        Sunward.I.clear();
         if (theme != null) Music.boss(theme = null);
         clock = newest = -1;
         last = -1;

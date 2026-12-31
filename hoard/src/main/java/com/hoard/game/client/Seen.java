@@ -1,6 +1,7 @@
 package com.hoard.game.client;
 
 import com.hoard.engine.M4;
+import com.hoard.engine.cast.Bulk;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Part;
 import com.hoard.engine.cast.Role;
@@ -39,6 +40,7 @@ final class Seen implements EntityFoe.Glimpse {
     /** Whatever it has between its teeth. */
     Stage.Actor held;
     float sinceRing;
+    com.hoard.engine.cast.wyrm.Course course;
     java.util.List<com.hoard.engine.land.Places.Place> channels;
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
@@ -87,6 +89,23 @@ final class Seen implements EntityFoe.Glimpse {
         return now;
     }
 
+    /** The beat of its wings: we are blown out from under it, off our feet and no worse. */
+    void buffet(float reach) {
+        net.minecraft.client.entity.EntityPlayerSP p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (p == null || p.noClip) return;
+        double dx = p.posX - x, dz = p.posZ - z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), a = Math.toRadians(yaw);
+        for (int i = 0; i < 26; i++) {
+            double b = Math.toRadians(yaw + Dust.off(65)), r = 5 + Dust.R.nextDouble() * 5, px = x - Math.sin(b) * r, pz = z + Math.cos(b) * r;
+            Dust.mote("smoke", px, y + .2 + Dust.R.nextDouble() * .5, pz, -Math.sin(b) * 9, .5 + Dust.R.nextDouble(), Math.cos(b) * 9, .5, 1.1, Dust.ground(px, y, pz), .4, 0, -.2, 2.2, .8);
+        }
+        if (d > reach) return;
+        // Forwards of it, whichever side we were on: that is where it wants us, and where we want to be.
+        double wx = dx / d * .6 - Math.sin(a), wz = dz / d * .6 + Math.cos(a), l = Math.max(.1, Math.sqrt(wx * wx + wz * wz)), far = Math.min(8, Math.max(2.5, reach + 1 - d));
+        Fight.I.push(wx / l * far, wz / l * far);
+        p.motionY = Math.max(p.motionY, .24);
+        Feel.rattle(.35f);
+    }
+
     @Override
     public float hurtAgo() {
         return sinceStruck;
@@ -112,6 +131,10 @@ final class Seen implements EntityFoe.Glimpse {
     public void jolt(String part, double wayX, double wayZ, float strength) {
         String bone = part;
         if (role instanceof Part.Has) for (Part p : ((Part.Has) role).parts()) if (p.name.equals(part)) bone = p.bone;
+        // A dragon's neck, trunk and legs are drawn as one skin and flinch by themselves: turned here they would come apart.
+        if (role instanceof Part.Has && bone != null && !bone.matches("(head|jaw|horn|plate|wing|tail).*")) return;
+        // Everything hangs from the hip, and its feet would leave the ground.
+        if ("hip".equals(bone)) bone = "chest";
         if (bone == null || !pose.model.has(bone)) return;
         jolted = bone;
         jolt = 0;
@@ -169,7 +192,7 @@ final class Seen implements EntityFoe.Glimpse {
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
-        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .5;
+        double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
         if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
             x = s.x + ex / e * room;
             z = s.z + ez / e * room;
@@ -203,10 +226,13 @@ final class Seen implements EntityFoe.Glimpse {
         foe.rotationYaw = foe.prevRotationYaw = foe.renderYawOffset = foe.prevRenderYawOffset = yaw;
         foe.setHealth(Math.max(.5f, now.health * foe.kind.health));
 
-        if (farther > 120) return;
+        if (farther > (foe.kind.id.equals("vesper") ? 260 : 120)) return;
         // Shaking on the spot while it is stopped is what sells a heavy blow.
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
+        if (foe.kind.id.equals("vesper")) Sunward.swim(this);
+        // A swarm has fewer lights in it for every blow, and a troll less stone on him.
+        if (foe.kind.id.equals("will o wisps") || foe.kind.id.equals("stone troll")) motion.bare = 1 - foe.health01();
         role.pose(pose, motion);
         jolted();
         felt(s);
@@ -309,10 +335,13 @@ final class Seen implements EntityFoe.Glimpse {
         actor.rim = 0;
         // White for two frames, and only what is small enough that it does not make a white wall of the picture. The bigger ones show it where they were hit.
         if (flash > 0 && foe.kind.weight < 5 && !(role instanceof Part.Has)) colour(1, 1, 1, foe.kind.weight < 4 ? .55f : .3f);
+        // A dragon that is broken shows it by itself, in its cracks and its eyes.
+        else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
         else if (now.broken > 0) {
             // Light along its edges, coming and going, rather than a coat of gold.
             colour(1, .72f, .26f, .45f + .45f * pulse);
             actor.rim = 1;
+            if (role instanceof Part.Has) actor.flash *= .35f;
         }
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
@@ -376,26 +405,34 @@ final class Seen implements EntityFoe.Glimpse {
         }
     }
 
-    /** Out from inside it, the short way, for somebody who has walked into it or been walked into. */
+    private float[][] bulk;
+
+    /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
-        if (!placed || !(role instanceof Part.Has) || foe.kind.id.equals("vesper") || p.noClip) return;
+        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || motion.dead >= 0 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
-        if (dx * dx + dz * dz > 400) return;
-        double ox = 0, oz = 0;
-        for (Part a : ((Part.Has) role).parts()) {
-            if (a.breaks > 0 || a.name.equals("leg") || a.name.equals("head") || a.name.contains("wing")) continue;
-            float g = pose.model.grain;
-            float[] c = M4.point(pose.at[pose.model.get(a.bone).index], (a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2, (a.z0 + a.z1) / 2, new float[3]);
-            double[] w = world(new float[]{c[0] / g, c[1] / g, c[2] / g});
-            double wide = (Math.min(a.x1 - a.x0, a.z1 - a.z0) / 2 + 1) / g + .3, half = (a.y1 - a.y0) / 2 / g;
-            if (p.posY > w[1] + half + .2 || p.posY + 1.8 < w[1] - half) continue;
-            double ax = p.posX - w[0], az = p.posZ - w[2], d = Math.sqrt(ax * ax + az * az);
-            if (d > wide || d < 1e-4) continue;
-            ox += ax / d * (wide - d);
-            oz += az / d * (wide - d);
+        if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
+        String[] names = ((Bulk) role).bulks();
+        bulk = ((Bulk) role).bulk(pose, bulk);
+        float[] me = own(p.posX, p.posY, p.posZ);
+        // Our eyes want more room than our elbows, or all there is to see is scales.
+        float room = 1.3f, ox = 0, oz = 0;
+        for (int i = 0; i < names.length; i++) {
+            float[] b = bulk[i];
+            boolean trunk = names[i].equals("chest") || names[i].equals("belly") || names[i].equals("haunches"), foot = names[i].contains("foot"), tail = names[i].startsWith("tail");
+            float low = trunk && b[1] < 5 ? -1 : b[1] - .3f, margin = foot || tail ? .4f : names[i].equals("head") || names[i].startsWith("neck") ? 1.7f : room;
+            if (me[1] + 1.8f < low || me[1] > b[4] - (tail ? .3f : 0)) continue;
+            float left = me[0] - b[0] + margin, right = b[3] + margin - me[0], front = me[2] - b[2] + margin, back = b[5] + margin - me[2];
+            if (left <= 0 || right <= 0 || front <= 0 || back <= 0) continue;
+            // Out by the nearest side of it. Nobody is let out of a trunk by way of the rest of the trunk.
+            float side = left < right ? -left : right, end = front < back ? -front : back;
+            if (trunk && (!names[i].equals("chest") || end > 0) || Math.abs(side) < Math.abs(end)) ox = Math.abs(side) > Math.abs(ox) ? side : ox;
+            else oz = Math.abs(end) > Math.abs(oz) ? end : oz;
         }
         double l = Math.sqrt(ox * ox + oz * oz);
-        if (l > .005) p.moveEntity(ox / l * Math.min(.34, l), 0, oz / l * Math.min(.34, l));
+        if (l < .01) return;
+        double much = Math.min(l, .16 + l * .3) / l * actor.scale, a = Math.toRadians(yaw), rx = ox * much, rz = oz * much;
+        p.moveEntity(-Math.cos(a) * rx + Math.sin(a) * rz, 0, -Math.sin(a) * rx - Math.cos(a) * rz);
     }
 
     /** Where a place in its own space, in blocks, is in the world. */
@@ -415,7 +452,7 @@ final class Seen implements EntityFoe.Glimpse {
         if (!placed || motion.dead >= 0) return null;
         // Nowhere near?
         double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.max(1e-9, dx * dx + dy * dy + dz * dz), k = MathHelper.clamp_double(((x - ax) * dx + (y + foe.height / 2 - ay) * dy + (z - az) * dz) / l, 0, 1);
-        double ox = ax + dx * k - x, oy = ay + dy * k - y - foe.height / 2, oz = az + dz * k - z, r = Math.max(foe.width, foe.height) * (role instanceof Part.Has ? 3 : 1.1) + thick + 1;
+        double ox = ax + dx * k - x, oy = ay + dy * k - y - foe.height / 2, oz = az + dz * k - z, r = Math.max(foe.width, foe.height) * (role instanceof Part.Has ? 3 : 1.1) + thick + (course != null ? 80 : 1);
         if (ox * ox + oy * oy + oz * oz > r * r) return null;
         float[] a = own(ax, ay, az), b = own(bx, by, bz);
         String part = null;

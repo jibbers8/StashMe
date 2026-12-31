@@ -496,13 +496,13 @@ They ask if there's a refund. The dead. There isn't.
   (sigh) All three? Well. I ran off too, in a manner of speaking. Up in the air, over the wagon, and down on my head.
 > Yes, sir. Mostly.
   (sigh) Mostly. Well. I ran off too, in a manner of speaking. Up in the air, over the wagon, and down on my head.
-Listen. This Dirge. She comes when the *bell* rings. Only it's got no tongue in it. The sexton took it out. Lull. Up on the barrows, with a spade.
+Listen. This Dirge. She comes for the *organ*. One note of it, the lowest. Only the pipe's gone. The sexton had it out. Lull. Up on the barrows, with a spade.
 (sorry) And take the plate, boy. It's still on the... it's still where I left it. It's no good to me. It never really was.
 ! give:armour.plate step:dead=3
 ? dead=3
 (point) Mother Lull. On the barrows, west. Big spade. She'll tell you she's busy.
 ? dead=4
-(glad) You got it! Well, go on. Ring it. I'm not going *anywhere*.
+(glad) You got it! Well, go on. Play it. I'm not going *anywhere*.
 > Are you afraid, sir?
   (laugh) I'm dead, lad. It's wonderfully steadying. (sorry) Keep your guard up. Not like that. *Up.*
 > I'll get you out.
@@ -547,12 +547,13 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
 @ door barrow 1 2 2
 ? dead=3
 (work) I'm busy.
-> I need the tongue of the bell.
-  I took that out for a *reason*. Every time it rang, she came up out of that water, and I had more work.
+> I need the pipe from the organ.
+  I took that out for a *reason*. Every time it sounded, she came up out of that water, and I had more work.
 > Sir Osric sent me.
   Osric. Him with the voice. I buried him this morning, and he sat up and told me I'd dug it *crooked*.
-(sigh) If you ring it, she'll come. Up from under. Watch the water: it goes flat just before. If you're standing on the flat bit, don't be.
-! give:item.clapper step:dead=4
+It's the low one. You don't hear it. You feel it in your *teeth*.
+(sigh) If you play it, she'll come. Up from under. Watch the water: it goes flat just before. If you're standing on the flat bit, don't be.
+! give:item.pipe step:dead=4
 ? dead=6
 (sorry) Look at that. Every hole I ever dug, and not one of them in it.
 Eleven years I've been putting them back. We were on first-name terms. I kept saying, Lull, next time leave the *lid* off.

@@ -28,6 +28,7 @@ public final class Kiln extends Beast {
 
     public Kiln() {
         super(new Model("kiln", 8));
+        model.fine = 2;
         build();
         base[NAPE] = 16;
         base[THROAT] = 6;
@@ -56,8 +57,8 @@ public final class Kiln extends Beast {
 
     /**
      * What he does, and how to be somewhere else.
-     * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: seven blocks and a ring; back, or roll through his legs while he is up, where
-     * the grate is. stamp: jump. roll: he cannot turn once he has started; sideways, late, and he sits dazed for a second after. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
+     * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: his fists land five ahead of him and a ring goes out from them; back, or roll through his legs while he is up, where
+     * the grate is. stamp: it lands on one side of his chin, so be on the other, and jump the ring. roll: he cannot turn once he has started; sideways, late, and he sits dazed for a second after. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
      * from his left to his right; go in at his left once it has gone by. spit: it is thrown where you were. vent: he curls up and rattles for a second; seven
      * blocks, or behind something. tail: slow and low; jump. drum: free hits, and he is hotter after it.
      */
@@ -67,14 +68,17 @@ public final class Kiln extends Beast {
         act("wake", 4.0, 6.0, 7.2, 0, 0).key(0, BANKED).key(.6, OPEN2, 0, LIFT2, 0, SHINE, -.75, LUNG, 0).key(1.1, OPEN2, .9, LIFT2, 40).slam(1.35, OPEN2, .1, LIFT2, -10, SHINE, .1, LUNG, 2).key(1.7, SHINE, -.4, LUNG, 0).key(2.2, OPEN2, 1, LIFT2, 46).slam(2.45, OPEN2, .1, LIFT2, -10, SHINE, .8, LUNG, 3)
                 .key(2.6, LID, 1, HY, -2.4, HP, 2, HX, .5, HR, -5, BY, -1.45, TCW, 90, OWN, 0).ease(2.8, LID, 0).key(3.3, BY, -.7, PITCH, -6, HY, -1.6, HP, -8, HR, 4, OWN, .5, LUNG, 1).key(3.8, BY, .1, PITCH, 9, HY, .8, HZ, .8, HX, 0, HP, 24, JAW, 10, HR, 0, TCW, 0, HW, 0, SHINE, .6)
                 .slam(4.05, HP, -2, HZ, -1.0, HY, -.5, JAW, 42, PITCH, -4, OWN, 1, SHINE, 1.4).key(4.5, HR, 6).key(5.0, HR, -6, JAW, 46).key(5.6, JAW, 20, OWN, .2, SHINE, .4).rest(7.1).cue(1.3, "bellows", "body", 1).cue(2.4, "bellows", "body", 1.5).cue(4.0, "roar", "mouth", 3).cue(4.0, "vent", "smokeL", 2);
-        act("bite", .85, 1.0, 1.9, 7.5, 60).key(.4, HX, 1.0, HW, -22, HY, .4, HR, 10, YAW, -4).key(.72, HX, 1.4, HW, -34, HY, .7, JAW, 34, HR, 14, YAW, -8, BX, .4, HZ, .6).slam(.92, HX, -.8, HW, 20, HY, -1.0, HR, -8, HZ, -.8, BZ, -1.1, YAW, 9, JAW, 40, PITCH, -4).slam(.99, JAW, 0)
-                .key(1.2, HR, 9, HW, 12).key(1.36, HR, -7).rest(1.85).cue(.98, "snap", "mouth", 1.8);
+        act("bite", .85, 1.0, 2.5, 7.5, 60).key(.4, HX, 1.0, HW, -22, HY, .4, HR, 10, YAW, -4).key(.72, HX, 1.4, HW, -34, HY, .7, JAW, 34, HR, 14, YAW, -8, BX, .4, HZ, .6, OPEN2, 1, LIFT2, 38, TWIRL2, 55).slam(.92, HX, -.8, HW, 20, HY, -1.0, HR, -8, HZ, -.8, BZ, -1.1, YAW, 9, JAW, 40, PITCH, -4).slam(.99, JAW, 0)
+                .key(1.2, HR, 9, HW, 12).key(1.36, HR, -7, OPEN2, .5, LIFT2, 0);
+        spent("bite", 1.55, 2.05, 2.45, -.9, -4, -.3, -1.6, -.4).cue(.98, "snap", "mouth", 1.8);
         // Up on his back legs, fists over his head, and down with all of it.
-        act("hammer", 1.2, 1.4, 2.7, 7.5, 140).key(.3, BY, -.5, PITCH, -5, HY, -.5).key(1.02, PITCH, 40, BY, .5, BZ, .8, HP, -26, HY, -.4, HZ, 1.0, JAW, 24, TP, 26, SHINE, .5, OWN, .3, foot(FL, FW), 1, foot(FL, FX), .5, foot(FL, FY), 6.1, foot(FL, FZ), -1.0, foot(FL, FP), 70, foot(FR, FW), 1, foot(FR, FX), -.5, foot(FR, FY), 6.1, foot(FR, FZ), -1.0, foot(FR, FP), 70)
-                .key(1.08, PITCH, 42, foot(FL, FY), 6.3, foot(FR, FY), 6.3).slam(1.24, PITCH, -13, BY, -.9, BZ, -.7, HP, -8, HY, -1.7, HZ, .3, JAW, 10, TP, -6, SHINE, 1.4, OWN, .9, foot(FL, FY), 0, foot(FL, FZ), -1.9, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -1.9, foot(FR, FP), 0)
-                .key(1.36, BY, -.6, PITCH, -10).key(1.9, BY, -.75, SHINE, .2, OWN, .2, HP, -4, HY, -1.5).key(2.2, foot(FL, FY), .5, foot(FL, FZ), -.9).rest(2.65).cue(1.22, "slam", "footFL", 5).cue(1.22, "slam", "footFR", 5);
-        act("stamp", .8, .95, 1.7, 5.5, 360).key(.6, ROLL, -15, BX, .9, BY, .2, PITCH, 7, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FY), 4.2, foot(FL, FZ), -1.0, foot(FL, FP), 45, HR, 16, HY, 1.1, HX, .5, OPEN2, .5, LIFT2, 30, TW, -20)
-                .slam(.82, ROLL, 9, BX, -.7, BY, -.8, PITCH, -6, foot(FL, FY), 0, foot(FL, FX), -.4, foot(FL, FZ), -1.2, foot(FL, FP), 0, HR, -11, HY, -1.2, HX, -.5, JAW, 20, OPEN2, 0, LIFT2, -6, OWN, .8, SHINE, .8, TW, 16).key(1.05, BY, -.6, ROLL, 7, JAW, 8).rest(1.65).cue(.81, "slam", "footFL", 4);
+        act("hammer", 1.2, 1.4, 3.2, 8.5, 140).key(.3, BY, -.5, PITCH, -5, HY, -.5).key(1.02, OPEN2, 1, LIFT2, 40, TWIRL2, 55, PITCH, 40, BY, .5, BZ, .8, HP, -26, HY, -.4, HZ, 1.0, JAW, 24, TP, 26, SHINE, .5, OWN, .3, foot(FL, FW), 1, foot(FL, FX), .5, foot(FL, FY), 6.1, foot(FL, FZ), -1.0, foot(FL, FP), 70, foot(FR, FW), 1, foot(FR, FX), -.5, foot(FR, FY), 6.1, foot(FR, FZ), -1.0, foot(FR, FP), 70)
+                .key(1.08, PITCH, 42, foot(FL, FY), 6.3, foot(FR, FY), 6.3).slam(1.24, OPEN2, .4, LIFT2, -10, TWIRL2, 0, PITCH, -13, BY, -.9, BZ, -2.0, HP, -8, HY, -1.7, HZ, .9, JAW, 10, TP, -6, SHINE, 1.4, OWN, .9, foot(FL, FY), 0, foot(FL, FZ), -3.5, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -3.5, foot(FR, FP), 0)
+                .key(1.36, BY, -.6, PITCH, -10).key(1.7, SHINE, .2, OWN, .2);
+        spent("hammer", 1.9, 2.45, 3.15, -1.7, -7, -.75, -1.5, .9).cue(1.22, "slam", "footFL", 5).cue(1.22, "slam", "footFR", 5);
+        act("stamp", .8, .95, 2.4, 7, 360).key(.6, ROLL, -15, BX, .9, BY, .2, PITCH, 7, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FY), 4.2, foot(FL, FZ), -1.0, foot(FL, FP), 45, HR, 16, HY, 1.1, HX, .5, OPEN2, 1, LIFT2, 40, TWIRL2, 55, TW, -20)
+                .slam(.82, ROLL, 9, BX, -.7, BY, -.8, BZ, -1.6, PITCH, -6, foot(FL, FY), 0, foot(FL, FX), .3, foot(FL, FZ), -3.2, foot(FL, FP), 0, HR, -11, HY, -1.2, HX, -.5, JAW, 20, OPEN2, 0, LIFT2, -6, OWN, .8, SHINE, .8, TW, 16).key(1.05, BY, -.6, ROLL, 7, JAW, 8);
+        spent("stamp", 1.3, 1.8, 2.35, -1.3, -4, -.6, -1.5, .4).cue(.81, "slam", "footFL", 4);
         // Head under, tail over, and he comes across the floor like something that has got away from a mill. How fast he turns is how fast he is going.
         act("roll", 1.0, 3.2, 4.4, 24, 60).key(.35, PITCH, 8, HY, .5, HP, 12, SHINE, .4, OPEN2, .7, LIFT2, 40).slam(.7, PITCH, 0, BY, -1.1, HY, -2.3, HZ, 3.0, HP, -95, NAPE, -40, ARCH, -26, TP, 34, TCP, 170, OPEN2, 0, LIFT2, 0, OWN, -.6, SHINE, .8, CURL, 1, QUICK, 9,
                 foot(FL, FW), 1, foot(FL, FY), 1.5, foot(FL, FZ), 1.4, foot(FL, FP), 50, foot(FR, FW), 1, foot(FR, FY), 1.5, foot(FR, FZ), 1.4, foot(FR, FP), 50, foot(BL, FW), 1, foot(BL, FY), 1.3, foot(BL, FZ), -1.4, foot(BL, FP), 50, foot(BR, FW), 1, foot(BR, FY), 1.3, foot(BR, FZ), -1.4, foot(BR, FP), 50).key(1.0, SHINE, 1.2).hold(3.2)
@@ -86,8 +90,9 @@ public final class Kiln extends Beast {
         for (int i = 0; i < 9; i++) slide.key(1.0 + i * .14, ROLL, i % 2 == 0 ? 3 : -3, HR, i % 2 == 0 ? -5 : 5, TCW, i % 2 == 0 ? 50 : -50);
         slide.key(2.3, BY, -2.1, YAW, 10, SHINE, .5, JAW, 10).key(2.8, BY, -1.4, foot(FL, FZ), 0, foot(FR, FZ), 0, foot(FL, FY), 0, foot(FR, FY), 0, HY, -.6).rest(3.35).cue(.92, "slam", "body", 2.5).cue(1.0, "slide", "body", 3).cue(1.5, "slide", "body", 3).cue(2.0, "slide", "body", 2);
         // Two pulls of the bellows, and then the door is opened.
-        act("breath", 1.35, 3.85, 4.9, 13, 50).cue(.02, "inhale", "mouth", 1).cue(.6, "inhale", "mouth", 1).key(.2, OPEN2, 1, LIFT2, 42).key(.42, HZ, .6, HY, .3, HP, 6, LUNG, 1).slam(.6, OPEN2, .1, LIFT2, -8, LUNG, 2, SHINE, .5).key(.95, OPEN2, 1, LIFT2, 50, HZ, 1.0, HY, .8, HP, 16, PITCH, 7, BZ, .5, HW, 28, SHINE, .3).slam(1.2, OPEN2, .1, LIFT2, -8, LUNG, 4, SHINE, 1.6, OWN, .7, JAW, 6)
-                .slam(1.4, HP, -12, HY, -1.2, HZ, -.6, JAW, 44, PITCH, -5, BZ, -.3, HX, -.9).key(2.6, HW, 0, HX, 0, JAW, 48, SHINE, 1.4).key(3.75, HW, -28, HX, .9, JAW, 40, LUNG, 0, OWN, .4, SHINE, .5).key(4.1, JAW, 6, OWN, 0, SHINE, -.3).rest(4.8).cue(.55, "bellows", "body", 1).cue(1.15, "bellows", "body", 1.5).cue(1.36, "breath", "mouth", 3);
+        act("breath", 1.35, 3.85, 5.4, 13, 50).cue(.02, "inhale", "mouth", 1).cue(.6, "inhale", "mouth", 1).key(.2, OPEN2, 1, LIFT2, 42).key(.42, HZ, .6, HY, .3, HP, 6, LUNG, 1).slam(.6, OPEN2, .1, LIFT2, -8, LUNG, 2, SHINE, .5).key(.95, OPEN2, 1, LIFT2, 50, HZ, 1.0, HY, .8, HP, 16, PITCH, 7, BZ, .5, HW, 28, SHINE, .3).slam(1.2, OPEN2, .1, LIFT2, -8, LUNG, 4, SHINE, 1.6, OWN, .7, JAW, 6)
+                .slam(1.4, HP, -12, HY, -1.2, HZ, -.6, JAW, 44, PITCH, -5, BZ, -.3, HX, -.9).key(2.6, HW, 0, HX, 0, JAW, 48, SHINE, 1.4).key(3.75, HW, -28, HX, .9, JAW, 40, LUNG, 0, OWN, .4, SHINE, .5).key(4.1, JAW, 6, OWN, 0, SHINE, -.3, HW, -6);
+        spent("breath", 4.3, 4.9, 5.35, -.3, -4, -.4, -1.7, -.2).cue(.55, "bellows", "body", 1).cue(1.15, "bellows", "body", 1.5).cue(1.36, "breath", "mouth", 3);
         // Something comes up from a long way down.
         act("spit", .95, 1.1, 1.9, 24, 30).key(.3, HY, -.8, HP, -20, HZ, .7, LUNG, 2, ARCH, -8).key(.6, HY, .2, HP, 8, HZ, 1.0, ARCH, 6, LUNG, 0, JAW, 10, SHINE, .5).key(.8, HY, .9, HP, 32, HZ, 1.1, PITCH, 6, SHINE, .9).slam(.98, HY, .2, HP, 12, HZ, -1.0, JAW, 48, PITCH, -4, BZ, -.4).key(1.15, HZ, -.7, JAW, 40, HP, 2).key(1.4, JAW, 5, HR, 12).rest(1.85).cue(.95, "spit", "mouth", 2.5);
         // He shuts himself up like a stove. Everything rattles. Then every door at once.
@@ -104,6 +109,7 @@ public final class Kiln extends Beast {
         Track roar = act("roar", .8, 2.1, 2.9, 0, 0).cue(.33, "inhale", "mouth", 1).key(.4, HY, -.5, HZ, .7, HP, -14, OPEN2, .9, LIFT2, 40, LUNG, 1).key(.72, HY, .9, HZ, .9, HP, 24, PITCH, 7, LUNG, 3, OPEN2, 1, LIFT2, 48).slam(.92, HP, 2, HY, -.2, HZ, -.8, JAW, 46, PITCH, -3, OPEN2, .1, LIFT2, 0, SHINE, 1.3, OWN, 1.1);
         for (int i = 0; i < 8; i++) roar.key(1.03 + i * .13, HR, i % 2 == 0 ? 5 : -5, JAW, i % 2 == 0 ? 42 : 48);
         roar.key(2.1, JAW, 14, SHINE, .3, OWN, .2, LUNG, 0).rest(2.85).cue(.88, "roar", "mouth", 3.5);
+        pant(-.6, -4, -.4, -1.7, -.2, 26, .85, 6);
         act("reel", .1, .9, 2.0, 0, 0).ease(.18, ROLL, 11, BX, .6, HR, -24, HX, -.8, HP, 16, JAW, 40, OWN, .8, SHINE, .8, BY, .1).key(.55, ROLL, -5, BY, -.8, HR, 14, HY, -1.3, SHINE, -.3, OWN, .3).key(.95, ROLL, 3, HR, -7).key(1.35, ROLL, 0, HR, 0).rest(1.95).cue(.03, "crack", "body", 3);
 
         // Spent: the fire has gone low and the plates tick as they cool.
@@ -153,7 +159,7 @@ public final class Kiln extends Beast {
             c[OPEN + i * WING] += (.06f + breath * .06f) * idle;
             c[LIFT + i * WING] += breath * 3 * idle;
         }
-        c[HY] -= .7f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
+        c[HY] -= 1.1f * m.alert * (m.act == null ? 1 : 0) * (1 - m.broken);
         c[HP] -= 6 * m.alert * idle;
     }
 
@@ -207,41 +213,62 @@ public final class Kiln extends Beast {
 
     // ---- paint
 
+    /** Slag from close by: bubbles that burst as it set, and runs with a shine on them. */
+    private static final Grain CLINKER = (f, a, b, i, v, h) -> {
+        int ca = Math.floorDiv(a, 5), cb = Math.floorDiv(b, 5), k = pick(ca, cb, 71) % 6, x = wrap(a, 5), y = wrap(b, 5);
+        if (k == 0) return x == 0 || y == 0 || x > 3 || y > 3 ? 0 : x == 2 && y == 2 ? -4 : y == 3 ? -3 : y == 1 ? 2 : -2;
+        if (k == 1 && x == 2) return y == 4 ? 3 : 1;
+        if (i == 0 && (b & 1) == 0 && open(a, b, 72, 4)) return CRACK;
+        return pick(a, b, 73) % 17 == 0 ? 1 : pick(a, b, 74) % 13 == 0 ? -1 : v == 0 ? 2 : 0;
+    };
+    /** Brick from close by: sand in it, corners knocked off, a scorch. */
+    private static final Grain FIRED = (f, a, b, i, v, h) -> {
+        int k = pick(a, b, 75) % 11, chip = pick(Math.floorDiv(a, 3), Math.floorDiv(b, 3), 76) % 17;
+        return i == 0 ? (b & 1) == 0 && open(a, b, 78, 4) ? CRACK : 0 : chip == 0 ? -3 : k == 0 ? -1 : k == 1 ? 1 : 0;
+    };
+    /** Iron from close by: hammered flats, scratches across them, a bright worn edge. */
+    private static final Grain BEATEN = (f, a, b, i, v, h) -> {
+        int flat = pick(Math.floorDiv(a + Math.floorDiv(b, 6) * 3, 7), Math.floorDiv(b, 6), 79) % 4, scratch = wrap(a * 2 + b + pick(Math.floorDiv(a - b, 23), 1, 80) % 40, 41);
+        if (v == 0) return 3;
+        if (scratch == 0 && pick(Math.floorDiv(b, 8), Math.floorDiv(a, 9), 81) % 3 == 0) return 3;
+        return flat == 0 ? 1 : flat == 1 ? -1 : 0;
+    };
+
     /** Slag run and set in lumps, one over another, some with the fire still under the edge. */
     private static Paint slag(int hot, boolean worn) {
-        return (f, x, y, z, u, v, w, h) -> {
+        return near((f, x, y, z, u, v, w, h) -> {
             int a = along(f, x, z), b = f == Paint.UP || f == Paint.DOWN ? x : y, row = Math.floorDiv(b, 6), s = scale(a, b, 8, 6), kind = pick(Math.floorDiv(a + (row & 1) * 4, 8), row, 17) % 12;
             if (s < 0 && kind < hot && f != Paint.UP) return s == -2 ? glow(GOLD, 235) : glow(kind % 2 == 0 ? FIRE : DEEP, 215);
             int i = 2 + (s == 1 ? 1 : s < 0 ? -2 : 0) + (kind == 5 ? 1 : kind == 6 ? -1 : 0) + (f == Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 1 : 0);
             if (v == 0 && f != Paint.UP && f != Paint.DOWN) i++;
             if (worn && kind > 8 && s >= 0) return of(RUST, i - 1);
             return of(SLAG, i);
-        };
+        }, CLINKER, SLAG, RUST);
     }
 
     /** Courses of brick; the mortar nearest the fire has gone soft and shines. */
     private static Paint brick(int hot) {
-        return (f, x, y, z, u, v, w, h) -> {
+        return near((f, x, y, z, u, v, w, h) -> {
             int a = along(f, x, z), b = f == Paint.UP || f == Paint.DOWN ? x : y, row = Math.floorDiv(b, 4), up = wrap(b, 4), along = wrap(a + (row & 1) * 4, 8), kind = pick(Math.floorDiv(a + (row & 1) * 4, 8), row, 23) % 9;
             if (up == 0 || along == 0) return pick(Math.floorDiv(a, 4), row, 29) % 12 < hot ? glow(FIRE, 205) : of(BRICK, 0);
             int i = 2 + (up == 3 ? 1 : 0) - (up == 1 && along == 7 ? 1 : 0) + (kind == 0 ? 1 : kind == 1 ? -1 : 0) - (f == Paint.DOWN ? 1 : 0);
             return kind == 2 ? of(SLAG, i) : of(BRICK, i);
-        };
+        }, FIRED, BRICK, SLAG);
     }
 
-    private static final Paint METAL = (f, x, y, z, u, v, w, h) -> {
+    private static final Paint METAL = near((f, x, y, z, u, v, w, h) -> {
         int a = along(f, x, z), i = 2 + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 && f != Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 1 : 0), k = pick(Math.floorDiv(a, 3), Math.floorDiv(y, 2), f + 3) % 11;
         if (k == 0) return of(RUST, i);
         if (k == 1) i++;
         return of(IRON, i);
-    };
+    }, BEATEN, IRON, RUST);
     /** The face of an anvil: bright in the middle where it has been used, and dented. */
-    private static final Paint FACE = (f, x, y, z, u, v, w, h) -> {
+    private static final Paint FACE = near((f, x, y, z, u, v, w, h) -> {
         if (f != Paint.UP) return METAL.at(f, x, y, z, u, v, w, h);
         boolean edge = u == 0 || v == 0 || u == w - 1 || v == h - 1;
         int k = pick(x / 2, z / 2, 31) % 13;
         return edge ? IRON[2] : k == 0 ? IRON[2] : k == 1 ? IRON[5] : Math.abs(u - w / 2) < w / 4 ? IRON[4] : IRON[3];
-    };
+    }, BEATEN, IRON, RUST);
     /** Coals: white where they touch, orange, and black tops. */
     private static final Paint COALS = (f, x, y, z, u, v, w, h) -> {
         int a = along(f, x, z), b = f == Paint.UP || f == Paint.DOWN ? x : y, s = scale(a, b, 4, 3), k = pick(Math.floorDiv(a, 4), Math.floorDiv(b, 3), 41) % 5;
@@ -321,7 +348,99 @@ public final class Kiln extends Beast {
         tailThick[7] = 7;
         for (int i = 0; i < 4; i++) leg(i);
         for (int i = 0; i < 2; i++) wing(i);
+        patched();
         chest.bone("saddle", 0, 14, -14);
+    }
+
+    /** Sheets of iron, no two from the same place. */
+    private static Paint sheet(int which) {
+        return near((f, x, y, z, u, v, w, h) -> {
+            if (f == Paint.DOWN) return IRON[0];
+            boolean nail = (u == 0 || u == w - 1) && v == 1 && w > 3;
+            int i = 2 + which % 2 + (v == 0 || f == Paint.UP ? 1 : 0) - (v == h - 1 || u == w - 1 ? 1 : 0);
+            return nail ? IRON[4] : which % 5 == 0 && v > h / 2 - pick(u, which, 83) % 2 ? of(RUST, i) : of(IRON, i);
+        }, BEATEN, IRON, RUST);
+    }
+
+    private static Paint brickbat(int which) {
+        return near((f, x, y, z, u, v, w, h) -> of(BRICK, 2 + which % 3 + (f == Paint.UP ? 1 : 0) - (f == Paint.DOWN ? 2 : 0) - (u == w - 1 ? 1 : 0)), FIRED, BRICK);
+    }
+
+    /** Slag that ran down and stopped. */
+    private static void icicle(Model.Bone b, double x, double y, double z, int long_) {
+        b.box(x - 1, y - long_ / 2, z - 1, 2, long_ / 2 + 1, 2, slag(0, false)).over(x - .5, y - long_, z - .5, 1, long_ - long_ / 2 + 1, 1, -.05, plain(SLAG[1]));
+    }
+
+    /** He mends himself with whatever he is hit with. */
+    private void patched() {
+        for (int s = -1; s <= 1; s += 2) {
+            int out = s < 0 ? Paint.WEST : Paint.EAST;
+            // The walls: bricks that have worked loose, some hanging out by half.
+            for (int i = 0; i < 11; i++) {
+                int k = pick(i, s, 97);
+                chest.box(s * (15 + k % 3 * .4) - 2, -10.4 + i % 5 * 2.6, -21.5 + i * 7 % 19, 4, 2, 4, 0, k % 11 - 5, 0, brickbat(k));
+            }
+            Litter.plate(chest, out, s * 16.6, -4, -6, 8, 7, 1, 6, s * 7, sheet(1));
+            Litter.plate(chest, out, s * 16.8, 4.4, -13, 9, 5, 1, 12, s * -5, sheet(5));
+            Litter.shingles(waist, out, -6, 7, s * 14, 11, 2, 3, 4.4, 6, 21 + s, Kiln::sheet);
+            Litter.shingles(hips, out, 1, 7, s * 12, 15, 3, 3, 4.4, 6, 25 + s, Kiln::sheet);
+            for (int i = 0; i < 4; i++) {
+                icicle(chest, s * 13.4, -13, -18 + i * 5.2, 3 + pick(i, s, 101) % 4);
+                icicle(waist, s * 11, -12, -11 + i * 3.6, 3 + pick(i, s, 103) % 4);
+            }
+            for (int i = 0; i < 3; i++) Litter.rivet(chest, Paint.NORTH, s * 10, -7 + i * 4.4, -25.4, IRON);
+            Litter.rivet(chest, Paint.NORTH, s * 5, 5, -25.8, IRON);
+            Litter.rivet(chest, Paint.NORTH, s * 7, -12, -26.4, IRON);
+            Litter.chain(chest, s * 13, 4, -23.4, 6, s * .1, IRON);
+            for (int i = 0; i < 5; i++) {
+                double w = (18 - i) / 2.0;
+                Litter.plate(neck[i], out, s * (w + .4), i % 2 == 0 ? .5 : -1, -1.6, 5, 9, 1, 10, s * (i % 2 == 0 ? 6 : -5), sheet(i * 3 + s + 1));
+                Litter.rivet(neck[i], out, s * (w + 1.4), 3, -1.6, IRON);
+            }
+            for (int i = 0; i < 7; i++) Litter.plate(tail[i], out, s * ((15 - i) / 2.0 + .4), 0, 2.4, 5, Math.max(4, 9 - i), 1, 10, s * (i % 2 == 0 ? 5 : -6), sheet(i * 2 + s + 1));
+        }
+        for (int i = 0; i < 4; i++) {
+            boolean front = i < 2;
+            int s = i % 2 == 0 ? -1 : 1, out = s < 0 ? Paint.WEST : Paint.EAST;
+            double w = front ? 6 : 5.5;
+            Model.Bone up = legs[i].upper, low = legs[i].lower, toe = legs[i].toes;
+            Litter.shingles(up, Paint.NORTH, 0, 4, -6, w * 2 - 1, 2, 4, 4, 6, 41 + i, Kiln::sheet);
+            Litter.shingles(low, out, 0, 0, s * (w - .4), 9, 2, 2, 4.4, 6, 47 + i, Kiln::sheet);
+            for (int j = 0; j < 4; j++) {
+                int k = pick(i, j, 107);
+                low.box(-w + 1 + j * 2.6, -10 + j % 2 * 2.4, -6.4, 4, 2, 2, 0, k % 9 - 4, 0, brickbat(k));
+            }
+            for (int j = -1; j <= 1; j++) Litter.rivet(low, Paint.NORTH, j * (w - 1.6), -3.6, -7.2, IRON);
+            if (!front) continue;
+            // Round each fist a chain has melted on, and there are rivets in the band.
+            for (int j = 0; j < 5; j++) {
+                Litter.rivet(toe, out, s * 8.8, 4, -3.2 + j * .8 * (j % 2 == 0 ? 1 : -1), IRON);
+                if (j < 4) toe.over(-7 + j * 3.8, 7.4, -8.6 + j % 2, 3, 1, 3, -.1, 0, j * 20, 0, (f, x, y, z, u, v, ww, h) -> ww == 3 && h == 3 && u == 1 && v == 1 ? 0 : IRON[f == Paint.UP ? 4 : 2]);
+            }
+            Litter.plate(toe, out, s * 8.6, 4.6, -7, 5, 6, 1, 4, s * 8, sheet(i * 5));
+        }
+        // Old customers.
+        Litter.sword(waist, v(12, 6, -6), v(.8, 1, .1), 7, 0x3A4F78);
+        Litter.sword(chest, v(-15, 1, -4), v(-1, .5, .4), 7, 0x7A2430);
+        Litter.sword(hips, v(-9, 9, 4), v(-.4, 1, .3), 8, 0x2E5A3A);
+        Litter.spear(chest, v(15, 5, -17), v(1, .8, -.1), 11, 0x8E2F3A);
+        Litter.arrow(legs[0].upper, v(-7, -2, 2), v(-1, .5, .2), 7, 0xD8D2C0);
+        Litter.arrow(legs[1].upper, v(8, 0, -3), v(1, .7, -.2), 7, 0xB23A34);
+        Litter.arrow(neck[2], v(6, 7, -2), v(.4, 1, .1), 6, 0xD8D2C0);
+        Litter.arrow(hips, v(11, 6, 6), v(1, .7, .5), 7, 0xD8D2C0);
+        // A kettle. Somebody has to use the heat.
+        Litter.chain(chest, -8.6, 9.4, -24.4, 2, 0, IRON);
+        Litter.bell(chest, -8.6, 5, -26.4, 5, IRON);
+        Paint drop = plain(glow(FIRE, 210));
+        leak(jaw, -4, -7, -23, drop);
+        leak(jaw, 5, -7, -20, drop);
+        leak(jaw, 0, -7, -14, drop);
+        leak(chest, -4, -13, -24, drop);
+        leak(chest, 5, -13, -23, drop);
+        leak(chest, 15, -10, -10, drop);
+        leak(neck[2], 3, -6, -4, drop);
+        leak(legs[0].upper, -3, -12, -6, drop);
+        leak(legs[1].upper, 3, -12, -6, drop);
     }
 
     private static void spike(Model.Bone b, double x, double y, double z, double dx, double dy, double dz, int long_, int thick) {
@@ -330,12 +449,12 @@ public final class Kiln extends Beast {
     }
 
     private static void plate(Model.Bone b, int s, int row) {
-        Paint top = (f, x, y, z, u, v, w, h) -> {
+        Paint top = near((f, x, y, z, u, v, w, h) -> {
             boolean edge = u == 0 || v == 0 || u == w - 1 || v == h - 1;
             if (f == Paint.DOWN) return edge ? SLAG[0] : scale(x, z, 5, 4) < 0 ? glow(GOLD, 225) : pick(x / 5, z / 4, 53) % 3 == 0 ? glow(FIRE, 190) : glow(DEEP, 170);
             int k = pick(x / 3, z / 3, 51) % 7;
             return edge ? of(SLAG, f == Paint.UP ? 4 : 1) : k == 0 ? RUST[2] : k == 1 ? SLAG[4] : k == 2 ? SLAG[2] : SLAG[3];
-        };
+        }, CLINKER, SLAG, RUST);
         int w = row == 0 ? 15 : row == 1 ? 14 : 12, l = row == 0 ? 17 : row == 1 ? 13 : 14;
         b.box(s < 0 ? -w : 0, 0, -l / 2.0, w, 3, l, top).box(s < 0 ? -w + 2 : 2, 2, -l / 2.0 + 2, w - 5, 3, l - 5, top).box(s < 0 ? -w - 2 : w - 3, -3, -l / 2.0 + 1, 5, 5, l - 3, top);
         // One great fin of slag on each, stepped back like broken slate.
@@ -372,6 +491,8 @@ public final class Kiln extends Beast {
         headX = 0;
         headY = 33;
         headZ = -50;
+        jawLong = 25;
+        jawDeep = 11;
         Paint hide = slag(2, true), black = plain(SLAG[0]);
         // An anvil: a waist of slag, a broad flat iron face, and the horn of it out over his nose.
         head.box(-7, -5, -11, 14, 9, 13, hide).box(-6, -4, -19, 12, 6, 9, hide).box(-9, 3, -13, 18, 4, 15, FACE).box(-7, 2, -21, 14, 4, 9, FACE).box(-4.5, 2.5, -26, 9, 3, 6, METAL).box(-2.5, 3, -30, 5, 2, 5, METAL);
@@ -430,6 +551,7 @@ public final class Kiln extends Beast {
 
     private static Model slab(int i) {
         Model m = new Model("kiln_plate" + (i + 1), 8);
+        m.fine = 2;
         plate(m.root("plate", 0, 0, 0), i % 2 == 0 ? -1 : 1, i / 2);
         return m.done();
     }

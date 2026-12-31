@@ -86,7 +86,6 @@ public final class Pup implements Eyes.Prop {
 
     /** We have just hit this one. So will it. */
     void hit(EntityFoe f) {
-        if (f.kind.id.equals("vesper")) return;
         prey = f;
         preyFor = 9;
     }
@@ -151,6 +150,17 @@ public final class Pup implements Eyes.Prop {
             default: Ride.I.frame(s, p, partial);
         }
         body(s, p, ox, oy, oz);
+        Sunward.I.set(s, dt);
+    }
+
+    /** It has us, whatever we were doing: out of the sky, or off the end of the world. */
+    void carry(EntityPlayerSP p, float yaw, double speed) {
+        // Whoever has got as far as the sun has got there on something that can fly.
+        age = 4;
+        here = true;
+        this.yaw = p.rotationYaw = p.prevRotationYaw = yaw;
+        up(p);
+        Ride.I.flying(yaw, speed);
     }
 
     private double far(EntityPlayerSP p) {
@@ -186,7 +196,7 @@ public final class Pup implements Eyes.Prop {
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (!(e instanceof EntityFoe)) continue;
             EntityFoe f = (EntityFoe) e;
-            if (f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0 || f.kind.id.equals("vesper")) continue;
+            if (f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0) continue;
             double d = f.getDistanceSqToEntity(p);
             if (f.glimpse.now().alert > .9f && d < near) {
                 near = d;
@@ -383,9 +393,14 @@ public final class Pup implements Eyes.Prop {
     }
 
     static void tell(String what, EntityFoe on) {
+        tell(what, on, "");
+    }
+
+    static void tell(String what, EntityFoe on, String part) {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("what", what);
         t.setInteger("on", on.getEntityId());
+        t.setString("part", part);
         Wire.toServer("pup", t);
         if (on.glimpse != null) {
             double dx = on.posX - I.x, dz = on.posZ - I.z, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz));
@@ -465,6 +480,11 @@ public final class Pup implements Eyes.Prop {
             sweepWait = .35f;
             for (Entity e : mc.theWorld.loadedEntityList) {
                 if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
+                if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
+                    EntityFoe.Touch q = ((EntityFoe) e).glimpse.touch(j[0], j[1], j[2], j[0] + dx * reach * 1.4, j[1] + dy * reach * 1.4, j[2] + dz * reach * 1.4, 1.2);
+                    if (q != null) tell("breath", (EntityFoe) e, q.part);
+                    continue;
+                }
                 double ex = e.posX - j[0], ey = e.posY + e.height * .5 - j[1], ez = e.posZ - j[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez);
                 if (l < reach + e.width / 2 && (ex * dx + ey * dy + ez * dz) / Math.max(.1, l) > (l < 3 ? .3 : .82)) tell("breath", (EntityFoe) e);
             }
@@ -497,7 +517,8 @@ public final class Pup implements Eyes.Prop {
             if (motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
                 petals = 2;
-                begin(new String[]{"chirp", "look", "shake", "look"}[Dust.R.nextInt(4)]);
+                if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
+                else begin(new String[]{"chirp", "look", "shake", "look"}[Dust.R.nextInt(4)]);
             }
             // We have stopped somewhere. That is worth a look round.
             if (still > 4.5f && !Glass.busy() && motion.act == null && open(p.posX, p.posZ, p.posY, 3)) hopDown(p);
@@ -505,6 +526,30 @@ public final class Pup implements Eyes.Prop {
     }
 
     private float lean;
+
+    private static boolean among(String region) {
+        EntityPlayerSP p = I.mc.thePlayer;
+        for (Places.Place r : Hoard.places().like(region)) if (sq(r.x - p.posX, r.z - p.posZ) < r.size * r.size) return true;
+        return false;
+    }
+
+    /** A leaf comes down in front of it. That is a leaf's last mistake. */
+    private void leaf(Stage s) {
+        double r = Math.toRadians(s.yaw), lx = s.x - Math.sin(r) * 1.6 + Math.cos(r) * .5, lz = s.z + Math.cos(r) * 1.6 + Math.sin(r) * .5;
+        Dust.mote("leaf", lx, s.y + .55, lz, 0, -.8, 0, .22, 0, 0xE08A34, 1, .2, 0, .1, .75);
+        begin("spark");
+        spark = 2;
+        glad(.05f);
+    }
+
+    /** Somebody has come apart into money, not far away. It approves. */
+    void coins(double cx, double cy, double cz) {
+        if (age == 0 || way == Way.RIDDEN || prey != null && age > 1 || sq(cx - x, cz - z) > 100) return;
+        glad(.06f);
+        if (motion.act != null) return;
+        motion.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(cx, cz) - yaw), -80, 80);
+        begin(age == 1 ? "hop" : "chirp");
+    }
 
     private void hopDown(EntityPlayerSP p) {
         way = Way.AIR;

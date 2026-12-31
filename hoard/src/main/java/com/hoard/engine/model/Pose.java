@@ -11,6 +11,8 @@ public final class Pose {
     public final float[][] at;
     /** How brightly whatever shines by itself is shining: 1 as painted, 0 gone out. */
     public float shine = 1;
+    /** How much gold there is in its cracks: 0 none, 1 all of it. See {@link Paint#SEAM}. */
+    public float seam;
     private final float[] spare = new float[16];
 
     public Pose(Model model) {
@@ -24,6 +26,7 @@ public final class Pose {
     public Pose clear() {
         for (int i = 0; i < set.length; i++) set[i] = i % 9 < 6 ? 0 : 1;
         shine = 1;
+        seam = 0;
         return this;
     }
 

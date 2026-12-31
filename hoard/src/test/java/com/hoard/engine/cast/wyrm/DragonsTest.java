@@ -158,6 +158,91 @@ public class DragonsTest {
         assertTrue(bad.toString(), bad.length() == 0);
     }
 
+    /** What the fights stand on: the solid of each great dragon is where its body is, whatever it does, and is worked out into the same arrays. */
+    @Test
+    public void solidIsWhereTheBodyIs() {
+        String[] all = {"head", "chest", "belly", "haunches"};
+        for (Beast b : new Beast[]{new Hawthorn(), new Dirge(), new Kiln(), new Vesper()}) {
+            java.util.List<String> names = java.util.Arrays.asList(b.bulks());
+            // Vesper is one long back from her chest to the end of her.
+            for (String n : b instanceof Vesper ? new String[]{"head", "chest", "back1"} : all) assertTrue(b.model().name + " has no " + n + ": " + names, names.contains(n));
+            assertTrue(b.model().name + " has no neck or tail: " + names, names.contains("neck1") && (names.contains("tail1") || b instanceof Vesper));
+            for (Act a : b.acts()) {
+                Motion m = new Motion();
+                m.moodIn = 1;
+                m.act = a;
+                float[][] out = null;
+                for (float t = 0; t < Math.min(a.end, 6); t += .1f) {
+                    m.time += .1f;
+                    m.actTime = t;
+                    float[][] was = out;
+                    out = b.bulk(m, out);
+                    assertTrue(was == null || was == out);
+                    for (int i = 0; i < out.length; i++) {
+                        float[] o = out[i];
+                        for (int k = 0; k < 3; k++) {
+                            float wide = o[k + 3] - o[k];
+                            assertTrue(b.model().name + " " + a.name + " at " + t + ": " + names.get(i) + " is " + wide, wide > 0 && wide < 14);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** After it has struck, the head of a dragon on the ground is where a sword reaches it, and it stays there for a while. */
+    @Test
+    public void theHeadComesDown() {
+        StringBuilder bad = new StringBuilder();
+        for (Beast b : new Beast[]{new Hawthorn(), new Dirge(), new Kiln()}) {
+            int head = java.util.Arrays.asList(b.bulks()).indexOf("head");
+            for (Act a : b.acts()) {
+                if (!java.util.Arrays.asList("bite", "clawL", "clawR", "stomp", "breath", "pant", "wingL", "wingR", "hammer", "stamp").contains(a.name)) continue;
+                Motion m = new Motion();
+                m.moodIn = 1;
+                m.act = a;
+                float[][] out = null;
+                float low = 0;
+                for (float t = 0; t < a.end; t += DT) {
+                    m.time += DT;
+                    m.actTime = t;
+                    out = b.bulk(m, out);
+                    if (t >= a.strike && out[head][1] < 1.6f) low += DT;
+                }
+                if (low < .8f) bad.append(b.model().name).append(' ').append(a.name).append(": low for ").append(low).append('\n');
+            }
+        }
+        assertTrue(bad.toString(), bad.length() == 0);
+    }
+
+    /** Gold eyes and drops of it are only there when it is broken, and then they are. */
+    @Test
+    public void goldIsForWhenItIsBroken() {
+        for (Beast b : new Beast[]{new Hawthorn(), new Dirge(), new Kiln(), new Vesper()}) {
+            boolean dripped = false;
+            for (int broken = 0; broken < 2; broken++) {
+                Pose p = new Pose(b.model());
+                Motion m = new Motion();
+                m.moodIn = 1;
+                m.broken = broken;
+                for (int i = 0; i < 90; i++) {
+                    m.time += DT;
+                    b.pose(p, m);
+                    for (com.hoard.engine.model.Model.Bone q : b.model().bones) {
+                        boolean sap = q.name.startsWith("sap");
+                        if (!sap && !q.name.equals("gilt")) continue;
+                        float[] a = p.at[q.index];
+                        float size = (float) Math.sqrt(a[4] * a[4] + a[5] * a[5] + a[6] * a[6]);
+                        if (broken == 0) assertTrue(b.model().name + " shows " + q.name, size < .01f);
+                        else if (sap) dripped |= size > .5f;
+                        else assertTrue(b.model().name + " has no gold in its eyes", size > .5f);
+                    }
+                }
+            }
+            assertTrue(b.model().name + " does not drip", dripped);
+        }
+    }
+
     private static boolean has(Beast b, String bone) {
         for (com.hoard.engine.model.Model.Bone q : b.model().bones) if (q.name.equals(bone)) return true;
         return false;

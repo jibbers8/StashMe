@@ -55,7 +55,9 @@ public final class Ogre extends Biped {
         }
         // Belly first, then the rest of him.
         Model.Bone chest = hip.bone("chest", 0, 4, 0);
-        chest.box(-9, -2, -8, 18, 11, 15, skin.ink("n", tone[1]).on(Paint.NORTH, 8, 6, "nn", "n.").on(Paint.NORTH, 2, 9, "..............", "n............n"));
+        // The goblins have been at it with a pot of paint. Nobody has told him.
+        chest.box(-9, -2, -8, 18, 11, 15, skin.ink("nrwk", tone[1], 0x9C3428, 0xE8DEC2, 0x2A1C1A).on(Paint.NORTH, 1, 1,
+                "..rrr......rrr..", ".rwwwr....rwwwr.", ".rwkkr....rkkwr.", "..rrr..nn..rrr..", ".......n........", "rr............rr", "rrwrrwrrwrrwrrwr", ".rwkrwkrwkrwkrw.", "..rrrrrrrrrrrr.."));
         chest.box(-10, 8, -6.5, 20, 10, 12, skin.on(Paint.NORTH, 3, 5, "1............1", ".1111....1111."));
         chest.box(-8, 17, -4, 16, 3, 9, skin.shade(-1));
         chest.over(-10, 8, -6.5, 20, 3, 12, .6, 0, 0, 22, hide.band(1, 1, rope).open());

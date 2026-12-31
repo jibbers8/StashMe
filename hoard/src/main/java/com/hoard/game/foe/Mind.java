@@ -45,6 +45,11 @@ class Mind {
     private int spotFor;
     private int guardFor, guardedNow;
     private int unreachable, stoneRest;
+    /** Its place in the ring, in degrees from where the one it fights is looking. */
+    double post;
+    /** Draws back for a blow and thinks better of it. And how long until it may get out of the way of ours again. */
+    private boolean feint;
+    private int nimble;
     private int charge, chargeFor;
     private double chargeYaw;
     private int beat, spoke;
@@ -80,6 +85,16 @@ class Mind {
     }
 
     void guarded(Blow b) {
+        if (!b.heavy && has("parry") && !me.acting()) {
+            // Turned aside, and it does not mean to leave it at that.
+            guardFor = 0;
+            me.guard = false;
+            me.begin("parry");
+            Foe.Move m = me.kind.move("swipe");
+            if (m != null) rest.remove(m);
+            waited = 99;
+            return;
+        }
         if (++guardedNow >= 2 && !b.heavy) {
             // It has had enough of being hammered on, and answers.
             guardedNow = 0;
@@ -90,9 +105,30 @@ class Mind {
         }
     }
 
+    /** Back, and as much to one side as that. */
+    private void hop(double back, double aside) {
+        if (target == null) return;
+        double dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+        me.legs.shove((dx * back - dz * aside) / l, (dz * back + dx * aside) / l);
+        me.legs.vy = 3.2;
+    }
+
+    /** The one it fights is drawing back for something heavy, and it can see that. True if it is not going to wait for it. */
+    boolean wary() {
+        if (at != At.FIGHT || nimble > 0 || me.kind.weight > 1 || me.isBroken() || me.flinching() || target == null || gap() > 3.6 || r.nextInt(5) > 2) return false;
+        if (me.acting() && me.actTime > me.act.strike * .5f) return false;
+        nimble = 80;
+        me.drop();
+        hop(8, r.nextBoolean() ? 5 : -5);
+        backing = 6;
+        waited += 30;
+        return true;
+    }
+
     /** Knocked about too often in a row: it gets out from under. */
     void enough() {
-        backing = 12;
+        backing = me.kind.weight == 1 ? 8 : 12;
+        waited += 40;
         if (target != null && me.kind.weight <= 2) {
             double dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
             me.legs.shove(dx / l * 11, dz / l * 11);
@@ -114,6 +150,11 @@ class Mind {
     void struck(Blow b) {
     }
 
+    /** For the great ones, whose heads and feet are where they are and not where their middles are: whether one of them is on somebody. */
+    boolean touches(EntityPlayer p) {
+        return false;
+    }
+
     /** Which way from its nose this move goes, in degrees to its right. */
     float toward(Foe.Move m) {
         return 0;
@@ -121,6 +162,16 @@ class Mind {
 
     /** The one move has just come down. */
     void strikes(Foe.Move m) {
+        if (m.act.equals("fan") && target != null) {
+            // Three, spread so that there is room for somebody between them.
+            double a = Math.toRadians(me.rotationYaw);
+            for (int i = -1; i <= 1; i++) {
+                double b = a + i * .3, d = Math.max(3, me.getDistanceToEntity(target)), x = me.posX - Math.sin(a) * .6, z = me.posZ + Math.cos(a) * .6;
+                Shots.loose(me, "bolt", x, me.posY + me.height * .7, z, me.posX - Math.sin(b) * d, target.posY + 1.05, me.posZ + Math.cos(b) * d, 0, 0, me.blow(m, 1));
+            }
+            me.sound("loose", 1);
+            return;
+        }
         if (m.shot != null && target != null) {
             double a = Math.toRadians(me.rotationYaw), out = me.width / 2 + .25;
             Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
@@ -235,9 +286,15 @@ class Mind {
     }
 
     private void watch() {
+        // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
+        if (at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
+            hearing = -1;
+            notice = 0;
+            return;
+        }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
         EntityPlayer p = nearest();
-        if (p == null) {
+        if (p == null || Lairs.busy(p)) {
             notice = Math.max(0, notice - .02f);
             return;
         }
@@ -282,7 +339,7 @@ class Mind {
         notice = 1;
         Band b = Band.of(me);
         b.saw(who);
-        boolean first = at != At.SEARCH && at != At.FLEE;
+        boolean first = at != At.SEARCH && at != At.FLEE && at != At.HOME;
         go(At.FIGHT);
         me.aware = true;
         ambush = 0;
@@ -328,6 +385,7 @@ class Mind {
 
     void tick() {
         since++;
+        if (nimble > 0) nimble--;
         if (at != At.FIGHT && at != At.FLEE) watch();
         look();
         if (me.isBroken() || me.flinching()) {
@@ -336,6 +394,7 @@ class Mind {
             me.legs.stop();
             return;
         }
+        if (vanish != null && vanish.tick()) return;
         if (me.acting()) {
             me.guard = false;
             me.legs.stop();
@@ -353,6 +412,15 @@ class Mind {
     }
 
     protected void acting() {
+        if (feint && me.move != null && me.actTime > me.act.strike * .45f) {
+            // Made you look.
+            feint = false;
+            me.breakOff();
+            hop(4.5, 0);
+            pause = 3 + r.nextInt(6);
+            return;
+        }
+        if (charge == 1 && target != null) me.turn(me.yawTo(target.posX, target.posZ), 200);
         if (me.move != null && me.move.shot != null && me.move.shot.contains("arrow")) me.aim = Math.max(0, Math.min(1, me.actTime < me.act.strike ? me.actTime / (me.act.strike * .7f) : 1 - (me.actTime - me.act.strike) * 5));
         if (beat > 0 && me.act != null && me.act.name.equals("drum") && --beat % 11 == 0) {
             me.band.drum();
@@ -383,6 +451,24 @@ class Mind {
     // ---- when all is quiet
 
     protected void idle() {
+        if (ambush > 0 && me.kind.id.equals("drowned")) {
+            // Down where nobody can see it. It comes up when there is somebody to come up for.
+            EntityPlayer p = nearest();
+            me.away = me.safe = true;
+            me.motionY = 0;
+            if (p == null || Math.sqrt(Legs.sq(p.posX - me.homeX, p.posZ - me.homeZ)) > ambush || Math.abs(p.posY - me.homeY) > 5) {
+                me.setPosition(me.homeX, me.homeY - 40, me.homeZ);
+                return;
+            }
+            me.setPosition(me.homeX, me.homeY, me.homeZ);
+            me.away = me.safe = false;
+            me.rotationYaw = me.yawTo(p.posX, p.posZ);
+            me.mood = Motion.STAND;
+            if (has("rise")) me.begin("rise");
+            Foes.noise(me.worldObj, "splash", me.posX, me.posY + .5, me.posZ, 1.2f, .7f);
+            rouse(p, 2);
+            return;
+        }
         if (ambush > 0) {
             EntityPlayer p = nearest();
             me.mood = Motion.SLEEP;
@@ -639,14 +725,27 @@ class Mind {
                 me.legs.stop();
                 return true;
             }
+            if (!roomFor(m)) {
+                // Somebody else's is on its way. Not both at once: it would only get in his way.
+                turnFor--;
+                me.legs.drift(-orbit * (target.posZ - me.posZ), orbit * (target.posX - me.posX), 1.6);
+                me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+                return true;
+            }
             called = 0;
             me.legs.stop();
             me.begin(m);
+            feint = me.kind.way == Foe.Way.SKIRMISH && !m.red && r.nextInt(6) == 0;
             return true;
         }
         me.legs.go(target.posX, target.posY, target.posZ, speed, Math.max(.3, arm() * .5) + me.width / 2 + .3);
         face(g > 5);
         return true;
+    }
+
+    /** Whether a blow like this would fall long enough after everybody else's. */
+    private boolean roomFor(Foe.Move m) {
+        return me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
     }
 
     private void face(boolean ahead) {
@@ -669,11 +768,28 @@ class Mind {
                 return;
             }
         }
-        double a = Math.toRadians(me.band.post(me, target) + orbit * 16), k = far + .5 * Math.sin((me.ticksExisted + me.getEntityId() * 31) * .06) + me.width / 2;
+        double mine = Math.toDegrees(Math.atan2(me.posZ - target.posZ, me.posX - target.posX)), way = MathHelper.wrapAngleTo180_double(me.band.post(me) - mine);
+        boolean off = Math.abs(way) > 34;
+        // Round him, not through him.
+        if (off) speed = Math.max(speed, me.kind.run * .8 * pace());
+        double a = Math.toRadians(mine + MathHelper.clamp_double(way, -48, 48) + (off ? 0 : orbit * 14)), k = far + (off ? .9 : 0) + .5 * Math.sin((me.ticksExisted + me.getEntityId() * 31) * .06) + me.width / 2;
         double x = target.posX + Math.cos(a) * k, z = target.posZ + Math.sin(a) * k;
         me.legs.go(x, target.posY, z, speed, .25);
         if (me.legs.stuck() || !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, x, z, 0, 1, me.kind.wet)) orbit = -orbit;
         me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        waited++;
+    }
+
+    /** Runs up, but to its own side of us and not all in one heap. */
+    private void come() {
+        double mine = Math.toDegrees(Math.atan2(me.posZ - target.posZ, me.posX - target.posX)), a = Math.toRadians(mine + MathHelper.clamp_double(MathHelper.wrapAngleTo180_double(me.band.post(me) - mine), -62, 62));
+        double x = target.posX + Math.cos(a) * 6, z = target.posZ + Math.sin(a) * 6;
+        if (!Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, x, z, 0, 1, me.kind.wet)) {
+            x = target.posX;
+            z = target.posZ;
+        }
+        me.legs.go(x, target.posY, z, me.kind.run * pace(), 1);
+        face(true);
         waited++;
     }
 
@@ -724,8 +840,13 @@ class Mind {
         way(g);
     }
 
+    /** For the ones who can be gone and come back somewhere else. */
+    private Vanish vanish;
+
     /** What it does in a fight, by kind. */
     protected void way(double g) {
+        if (vanish == null && (has("burrow") || has("blink"))) vanish = new Vanish(this);
+        if (vanish != null && vanish.wants(g)) return;
         switch (me.kind.way) {
             case SKIRMISH: skirmish(g); break;
             case SHIELD: shield(g); break;
@@ -758,9 +879,7 @@ class Mind {
             return;
         }
         if (g > 8 && !me.band.hasTurn(me)) {
-            me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace(), 5);
-            face(true);
-            waited++;
+            come();
             return;
         }
         if (mad || me.band.may(me)) strike(me.kind.run * pace());
@@ -780,7 +899,7 @@ class Mind {
     }
 
     private void duel(double g) {
-        boolean guards = !me.kind.id.equals("hollow armour") && !me.kind.id.equals("candle wight");
+        boolean guards = !me.kind.id.equals("hollow armour");
         if (guards) {
             if (--guardFor < -26 - r.nextInt(30)) {
                 guardFor = 26 + r.nextInt(36);
@@ -795,9 +914,7 @@ class Mind {
             return;
         }
         if (g > 9 && !me.band.hasTurn(me)) {
-            me.legs.go(target.posX, target.posY, target.posZ, me.kind.run * pace(), 5);
-            face(true);
-            waited++;
+            come();
             return;
         }
         if (me.band.may(me)) strike(me.kind.run * pace() * (g > 3 ? 1 : .7));
@@ -814,7 +931,7 @@ class Mind {
                 me.sound("attack", .9f);
             }
             if (called > 1) called--;
-            else {
+            else if (roomFor(m)) {
                 called = 0;
                 me.legs.stop();
                 me.begin(m);
@@ -879,6 +996,11 @@ class Mind {
                 me.sound("attack", 1);
                 Foes.tell(me, "glint", null);
                 me.legs.stop();
+                if (has("paw")) {
+                    // Its whole body says so. When it has done, it comes.
+                    me.begin("paw");
+                    chargeFor = 18;
+                }
                 return;
             }
             if (g < 4.5) {
@@ -938,7 +1060,7 @@ class Mind {
 
     private void shamble(double g) {
         Foe.Move m = choose(g);
-        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14)) {
+        if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14) && roomFor(m)) {
             called = 0;
             me.legs.stop();
             me.begin(m);

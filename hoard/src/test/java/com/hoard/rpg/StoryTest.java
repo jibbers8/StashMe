@@ -64,7 +64,7 @@ public class StoryTest {
             public void act(String what, String which) {
                 assertTrue(what + ":" + which, what.equals("do") || what.equals("spawn"));
                 if (which.equals("learn")) t.heard("learned", "x");
-                if (which.equals("bell")) t.heard("opened", "lair dirge");
+                if (which.equals("organ")) t.heard("opened", "lair dirge");
                 if (which.equals("forge")) t.heard("opened", "lair kiln");
                 if (which.equals("west")) t.heard("opened", "lair vesper");
             }
@@ -268,5 +268,18 @@ public class StoryTest {
             }
             org.junit.Assert.assertTrue(l.size() > 14);
         }
+    }
+
+    /** Whoever mutters is somebody, says something short, and there is something for everybody at the start and at the end. */
+    @Test
+    public void everybodyMutters() {
+        java.util.Set<String> who = new java.util.HashSet<String>();
+        for (com.hoard.rpg.story.Heard h : com.hoard.rpg.story.Heard.all()) {
+            org.junit.Assert.assertNotNull(h.who, com.hoard.rpg.story.People.of(h.who));
+            org.junit.Assert.assertTrue(h.words, com.hoard.engine.glass.Letters.PLAIN.wrap(h.words, 150).size() < 5);
+            for (String[] n : h.when.names()) if (n[1].equals("done")) Quests.of(n[2]);
+            who.add(h.who);
+        }
+        org.junit.Assert.assertTrue(who.size() > 18);
     }
 }

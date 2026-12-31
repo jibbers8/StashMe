@@ -135,6 +135,17 @@ public final class Foes {
     public static final String COINS = "coins";
 
     static {
+        // We are drawing back for something heavy. The quick ones have seen that before.
+        Wire.onServer("wind", new Wire.ToServer() {
+            @Override
+            public void got(EntityPlayerMP p, NBTTagCompound t) {
+                double a = Math.toRadians(p.rotationYaw);
+                for (EntityFoe f : all()) {
+                    double dx = f.posX - p.posX, dz = f.posZ - p.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+                    if (f.worldObj == p.worldObj && d < 4.6 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .8 && f.mind.wary()) return;
+                }
+            }
+        });
         // Our dragon's teeth, its breath and its feet. It lives with whoever it belongs to, and says what it has got hold of.
         Wire.onServer("pup", new Wire.ToServer() {
             @Override
@@ -166,9 +177,15 @@ public final class Foes {
                 }
                 Blow b = new Blow(from, harm, poise, shove);
                 b.by = "dragon";
+                b.part = t.getString("part");
+                if (f.kind.id.equals("vesper")) {
+                    // It has been waiting for this as long as we have.
+                    b.harm *= 1.6f;
+                    b.prime = Blow.Prime.NONE;
+                }
                 b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
                 b.way = new Vec3(e.posX - from.posX, .2, e.posZ - from.posZ).normalize();
-                if (what.equals("breath")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
+                if (what.equals("breath") && !f.kind.id.equals("vesper")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
                 Combat.strike(f, b);
                 // It is held down, and there is nothing it can do but be hit.
                 if (what.equals("pounce") && f.kind.weight < 4 && !f.isDead) {

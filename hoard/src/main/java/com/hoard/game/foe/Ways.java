@@ -92,6 +92,30 @@ public final class Ways {
 
     /** Whether nothing solid is between two places. */
     public static boolean sees(World w, double ax, double ay, double az, double bx, double by, double bz) {
+        return line(w, ax, ay, az, bx, by, bz, 0);
+    }
+
+    /**
+     * Whether a blow can get from one place to another: from the chest of whoever strikes to where it lands. Ground, rock and walls stop it.
+     * Fences, posts, twigs, tables and leaves do not: nobody should have to argue with a chair leg about whether he hit somebody.
+     */
+    public static boolean blow(World w, double ax, double ay, double az, double bx, double by, double bz) {
+        return line(w, ax, ay, az, bx, by, bz, 200);
+    }
+
+    private static final int[] BULK = new int[Form.values().length];
+
+    /** How much of its cell a shape fills, of 512. */
+    private static int bulk(Form f) {
+        int n = BULK[f.ordinal()];
+        if (n == 0) {
+            for (int i = 0; i < f.boxes.length; i += 6) n += (f.boxes[i + 3] - f.boxes[i]) * (f.boxes[i + 4] - f.boxes[i + 1]) * (f.boxes[i + 5] - f.boxes[i + 2]);
+            BULK[f.ordinal()] = n;
+        }
+        return n;
+    }
+
+    private static boolean line(World w, double ax, double ay, double az, double bx, double by, double bz, int least) {
         double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
         int n = (int) Math.ceil(l * 4);
         int lx = Integer.MIN_VALUE, ly = 0, lz = 0;
@@ -101,6 +125,7 @@ public final class Ways {
             int ix = MathHelper.floor_double(x), iy = MathHelper.floor_double(y), iz = MathHelper.floor_double(z);
             if (ix != lx || iy != ly || iz != lz) {
                 b = boxes(w, ix, iy, iz);
+                if (b != null && least > 0 && bulk(Form.of(Hoard.land().cell(ix, iy, iz))) < least) b = null;
                 lx = ix;
                 ly = iy;
                 lz = iz;
@@ -123,9 +148,11 @@ public final class Ways {
         return false;
     }
 
-    /** The ground under a place, no higher than a step above it, or this far below; else the place's own height. */
+    /** The ground under a place, no higher than a step above it, or this far below; if the place is inside the ground, the first room above it; else the place's own height. */
     public static double floor(World w, double x, double y, double z, int down) {
-        int s = stand(w, MathHelper.floor_double(x), MathHelper.floor_double(z), (int) Math.round(y * 8), 1, down, 0, 1);
+        int cx = MathHelper.floor_double(x), cz = MathHelper.floor_double(z), s = NO;
+        if (!solid(w, x, y + .5, z)) s = stand(w, cx, cz, (int) Math.round(y * 8), 1, down, 0, 1);
+        for (int up = 0; s == NO && up < 24 && solid(w, x, y + up + .5, z); up++) s = stand(w, cx, cz, (int) Math.round((y + up + 1) * 8), 1, 1, 0, 1);
         return s == NO ? y : s / 8.0;
     }
 

@@ -130,6 +130,13 @@ public final class Glass {
         hud.say(words);
     }
 
+    /** Something about the game and not in it, small and once. It waits until there is a glass to put it on. */
+    static void small(String words) {
+        small = words;
+    }
+
+    private static String small;
+
     /** Whether anybody has already said this tick what a key would do. */
     public static boolean hinted() {
         return hintLeft > 2;
@@ -163,6 +170,7 @@ public final class Glass {
         return new float[]{(float) (w / 2 + a * Math.cos(roll) - b * Math.sin(roll)), (float) (h / 2 + b * Math.cos(roll) + a * Math.sin(roll)), (float) far};
     }
 
+    private static double wasX, wasZ;
     private static Runnable later;
 
     /** Done at the start of the next tick, because nobody may change worlds in the middle of drawing one. */
@@ -202,6 +210,12 @@ public final class Glass {
             Window w = Window.GLASS.begin();
             try {
                 if (!mc.isGamePaused() && mc.thePlayer != null) fill(w, partial, step);
+                if (mc.currentScreen != null || Hold.on() || Curtain.down()) Choices.settle(5);
+                else Choices.judge(step);
+                if (small != null && !Hold.on() && !Curtain.down()) {
+                    hud.small(small);
+                    small = null;
+                }
                 boolean hidden = mc.gameSettings.hideGUI || mc.currentScreen instanceof Show && ((Show) mc.currentScreen).board.stops() || Hold.on();
                 hud.now.seen += ((hidden ? 0 : 1) - hud.now.seen) * Math.min(1, step * 10);
                 if (!mc.gameSettings.hideGUI) {
@@ -309,6 +323,13 @@ public final class Glass {
         if (!(mc.loadingScreen instanceof Curtain)) mc.loadingScreen = new Curtain(mc);
         boolean in = HoardWorld.is(mc.theWorld) && mc.thePlayer != null;
         Controls.in(in);
+        if (in) {
+            // Carried a long way at once, by the stones or by dying: the dark comes down until there is something to see.
+            if (wasX != 0 && Math.abs(mc.thePlayer.posX - wasX) + Math.abs(mc.thePlayer.posZ - wasZ) > 40) Curtain.drop();
+            if (wasX == 0) Choices.settle(10);
+            wasX = mc.thePlayer.posX;
+            wasZ = mc.thePlayer.posZ;
+        } else wasX = 0;
         if (in != was) {
             was = in;
             if (in) com.hoard.game.Hardness.say(Choices.hard);

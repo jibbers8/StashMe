@@ -4,7 +4,7 @@ uniform sampler2D uPicture;
 uniform vec3 uGlow;
 uniform vec2 uLight;
 uniform vec4 uFlash;
-uniform float uGone, uShine, uUnder, uPlain, uRim;
+uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
@@ -35,8 +35,15 @@ void main() {
 #endif
     // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
+#ifdef RICH
+    float own = 2.5;
+#else
+    float own = 1.35;
+#endif
     // Paint that is not quite solid shines by itself, more the more solid it is.
-    vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(2.5) * c.a * uShine : light);
+    vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(own) * c.a * uShine : light);
+    // The cracks in something that is broken.
+    if (c.a < .006) col = mix(col, vec3(1.9, .82, .13), uSeam);
     float edge = 1.0 - abs(dot(n, dir));
     col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * mix(1.0, edge * edge * edge * 2.2, uRim));
 #ifdef MIRROR

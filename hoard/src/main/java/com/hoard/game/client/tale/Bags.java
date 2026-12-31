@@ -53,6 +53,7 @@ public final class Bags {
                 NBTTagCompound t = new NBTTagCompound();
                 t.setInteger("n", hearth);
                 t.setString("do", "go");
+                com.hoard.game.client.ui.Curtain.drop();
                 com.hoard.game.net.Wire.toServer("hearth", t);
             }
         };

@@ -394,6 +394,8 @@ public final class Hud {
         c.pop();
     }
 
+    private float named;
+
     private void quest(Canvas c, float step) {
         if (now.questStep.isEmpty()) return;
         if (!now.questStep.equals(questWas)) {
@@ -402,6 +404,10 @@ public final class Hud {
         }
         questAge += step;
         float in = ease(questAge * 2.2f), calm = Math.max(0, Math.min(1, (questAge - 9) / 2)), out = 1 - bossSeen;
+        // The name of a place has the top of the picture to itself.
+        named += ((placeAge > 0 && placeAge < 4.6f && !place.isEmpty() ? 1 : 0) - named) * Math.min(1, step * 6);
+        out *= 1 - named;
+        if (out < .02f) return;
         c.push(-20 * (1 - in), 0, in * out);
         c.pic(Icons.of(now.questIcon), 7, 7, Inks.alpha(-1, 1 - calm * .35f));
         int at = 27;
@@ -414,7 +420,26 @@ public final class Hud {
         c.pop();
     }
 
+    private String small;
+    private float smallAge;
+
+    public void small(String words) {
+        small = words;
+        smallAge = 0;
+    }
+
     private void notes(Canvas c, int w, int h, float step) {
+        if (small != null) {
+            smallAge += step;
+            if (smallAge > 11) small = null;
+            else {
+                int line = 8;
+                for (String s : Letters.PLAIN.wrap(small, Math.min(190, w / 2 - 20))) {
+                    Letters.PLAIN.rimmed(c, s, w - 8 - Letters.PLAIN.width(s), line, Inks.alpha(Inks.DIM, Math.min(1, Math.min(smallAge * 2, 11 - smallAge))));
+                    line += 11;
+                }
+            }
+        }
         float y = h - 96;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
@@ -456,7 +481,7 @@ public final class Hud {
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
-        int len = Letters.QUILL.width(place) * 2, y = h / 5;
+        int len = Letters.QUILL.width(place) * 2, y = Math.max(24, h / 9);
         c.push(0, 0, a);
         Big.rimmed(c, place, (w - len) / 2f, y, Inks.PALE);
         int far = Math.round((len + 30) * ease(placeAge * .9f)) / 2 * 2 + 1;
@@ -491,22 +516,26 @@ public final class Hud {
     private void found(Canvas c, int w, int h, float step) {
         if (finds.isEmpty()) return;
         Find f = finds.get(0);
-        // It waits its turn: not over the name of a place, nor over a talk.
-        if (f.age == 0 && (now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
+        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        float life = 3.5f;
+        if (now.fight && f.age < life - .3f) f.age = life - .3f;
         f.age += step;
-        float life = 3.4f + f.says.length() * .035f;
         if (f.age > life) {
             finds.remove(0);
             return;
         }
-        int text = Math.min(210, w / 2), tall = 0;
-        List<String> says = Letters.PLAIN.wrap(f.says, text);
-        int len = Math.max(Letters.QUILL.width(f.name), Letters.PLAIN.width(f.kind));
+        int text = Math.min(190, w / 2 - 80), tall = 0;
+        Letters head = Letters.QUILL.width(f.name) > text ? Letters.PLAIN : Letters.QUILL;
+        // On a very narrow glass the name has to do; the rest is in the pack.
+        List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(f.says, text);
+        int len = Math.max(head.width(f.name), Letters.PLAIN.width(f.kind));
         for (String s : says) len = Math.max(len, Letters.PLAIN.width(s));
         tall = 30 + says.size() * 11;
         float in = ease(f.age * 2.6f), a = Math.min(in, (life - f.age) * 2.5f);
-        int wide = 46 + len + 12, x = (w - wide) / 2, y = h - 74 - Math.max(44, tall);
-        c.push(0, 10 * (1 - in), a);
+        int wide = 46 + len + 12, x = Math.max(w / 2 + 12, w - wide - 14), y = Math.min(h / 2 - 20, h - 104 - Math.max(44, tall) - 20 * Math.min(3, notes.size()));
+        y = Math.max(44, y);
+        c.push(14 * (1 - in), 0, a);
         for (int i = 0; i < 5; i++) c.fill(x - 10 + i * 4, y - 4, wide + 20 - i * 8, Math.max(44, tall) + 6, 0x30120D16);
         float pop = f.age < .3f ? 1 - f.age / .3f : 0;
         c.big(Icons.of(f.icon), x + 4, y + 2 - Math.round(pop * 6), 2, -1);
@@ -518,7 +547,7 @@ public final class Hud {
             c.fill(Math.round(x + 20 + (float) Math.cos(t) * far), Math.round(y + 18 + (float) Math.sin(t) * far), 2, 2, Inks.alpha(Inks.FLAME, k));
         }
         Letters.PLAIN.rimmed(c, f.kind, x + 46, y, Inks.FLAME_DEEP);
-        Letters.QUILL.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
+        head.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
         for (int i = 0; i < says.size(); i++) Letters.PLAIN.rimmed(c, says.get(i), x + 46, y + 28 + i * 11, Inks.DIM);
         c.pop();
     }
@@ -554,11 +583,22 @@ public final class Hud {
         saidLife = 2.2f + words.length() * .05f;
     }
 
+    /** Broken so that no line is left with one word on it. */
+    private static List<String> even(String s, int wide) {
+        List<String> l = Letters.PLAIN.wrap(s, wide);
+        if (l.size() > 1) for (int i = wide - 8; i > 60; i -= 8) {
+            List<String> m = Letters.PLAIN.wrap(s, i);
+            if (m.size() > l.size()) break;
+            l = m;
+        }
+        return l;
+    }
+
     private void said(Canvas c, int w, int h, float step) {
         saidAge += step;
         if (said.isEmpty() || saidAge > saidLife) return;
         float a = Math.min(1, Math.min(saidAge * 4, (saidLife - saidAge) * 3));
-        List<String> l = Letters.PLAIN.wrap(said, Math.min(260, w - 40));
+        List<String> l = even(said, Math.min(260, w - 40));
         c.push(0, 0, a);
         for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - (hintSeen > .1f ? 64 : 50) - (l.size() - i) * 12, Inks.PALE);
         c.pop();
