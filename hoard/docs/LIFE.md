@@ -1,46 +1,45 @@
-# LIFE: why one leaves the road
+# LIFE: the touch of magic
 
-The user: "make sure the world feels full of life, is exciting and fun to explore". Before this there were 9 camps, 17 chests, 11 shrines, 3 crypts, some deer. Beautiful, and nothing in it happened.
+The player, in their own words: "make sure the world feels full of life, is exciting and fun to explore" and then: **"I don't mean jam packed with content necessarily, breathing room is good too. I just mean has that touch of magic, feeling really hand-crafted and like the player's experience has been subtly curated."**
 
-## What we learned, and what it means here
+So: few things, each perfect, in the right place at the right moment, and quiet between them. (An earlier version of this page asked for 28 places and something every minute. That is off.) When in doubt take one out and give its time to the others.
+
+## What we learned
 | From | What they do | Ours |
 |---|---|---|
-| Witcher 3 | Tested: something to notice every 40 s of travel. And one of them says they overdid it with copies in the sea | Never 40 s on a road without something; never the same thing twice |
-| Breath of the Wild | Hills hide, then show, the next thing; a choice of over or round | An aside is seen from another aside or from a road, half of it hidden |
-| Ghost of Tsushima | Wind and animals lead, not arrows | Our dragon has a NOSE FOR GOLD, crows, moths and smoke tell the truth |
-| Red Dead 2 | Things go on whether or not you join in; animals eat each other | Happenings, and a food chain |
-| Outer Wilds | Knowing is the reward | A third of the asides are understood, not looted. One place explains another |
-| Elden Ring | You think you found what nobody was meant to; you may go where you should not yet | Nothing is announced beforehand. Some things far too big for you are asleep next to the road |
+| Breath of the Wild | Hills hide, then show, the next thing; over or round is up to you | Every walk is a row of views that were composed |
+| Ghost of Tsushima | Wind and animals lead; the hand that guides is never felt | The hatchling's nose, crows, light, smoke. Never an arrow |
+| Witcher 3 | Something to notice every 40 s; one of them says he overdid it with copies | To *notice*, not to do: a heron getting up is enough. No copies |
+| Red Dead 2 | A slower, sparser world lets each thing in it be detailed | The same trade |
+| Outer Wilds | Knowing is the reward | One place explains another |
+| Elden Ring | You feel you found what nobody was meant to | Nothing is announced, counted or listed |
 
-## Rules
-1. **A verb each.** Climb, follow, listen, wait, put back, light, dig, race, choose, feed, eavesdrop. "Open the chest" is not a verb. No two asides share verb AND payoff.
-2. **Nothing on the map until seen.** Then WORD's map draws a little picture of it, with a word of the hero's own. No counter "3/28" anywhere.
-3. **Payoffs worth a detour:** a weapon with its own way of fighting, a charm, a spell, a trick for the dragon, a shortcut, a view, a laugh, a secret about a dragon that makes its fight easier. Never only coins.
-4. **It remembers.** What you did there shows on the next visit, and somebody in town has heard.
-5. **Told in things, not text.** At most two short lines of words in an aside.
-6. **Nothing can be failed for good or trap one.** Solo player, no waiting longer than 20 s, everything reachable on foot unless it is meant for the back of the dragon.
+## 1. The Hand (ROAM): somebody arranges this evening for you, and you never notice
+One quiet thing in the code that knows how the last ten minutes were (fights, dying, talk, long walking, last wonder) and what is in front of the player's eyes, and decides if now is the moment. Rules:
+- After a hard fight: nothing for two minutes but wind, music thinning out, light. That is a gift too.
+- At least four minutes between happenings; most walks have one or none. Small notes (a heron, a hare, geese over the sun) in between, single.
+- A thing begins only when it can be seen well: in front, framed, 20 to 60 blocks off, light on it. If the player never looks, it waits. Nothing is wasted behind their back.
+- Most are once in a game and never come again. That is why one tells others about them.
+- The Hand also has the weather, a gust in the leaves, a shaft of light, the birds falling silent, and the music's entrances (VOICE). Mostly it uses only these.
 
-## The Lodger (WYRM) – the thing one tells friends about
-The windmill of Underwick went out in the spring of the second year and has not been back. It lives on the back of a hermit crab as big as a house, moss, barnacles and washing-lines included, which walks a round of the whole vale: shore, downs, the ford, the edge of the Sallows. One sees the sails turning over the trees from the first hour. It is no foe and cannot be hurt. Its steps shake cups in the inn. When it sleeps (it folds up: then it looks like any mill on any hill) one can climb the legs, and one can ride on it wherever it goes. The miller, Dace, still lives inside, sells one thing nobody else has, and has never been told that the mill moves. (The Miller's Arm is the arm it lost.)
+## 2. Four walks, composed (LAND leads, all help)
+Start to castle; castle to the oak; ferry through the Sallows to Saint Orrin's; up to Kilnhall. (Westering is flown.) Each is written like a tune, on paper first, metre by metre: what is seen at each turn, what is hidden and when it opens, where it is narrow and dark and where wide and bright, where nothing is at all, the one place to sit. Every tree by those roads stands where it does for a reason. A picture from the eye every 20 blocks, looked at as a row.
 
-## Asides (MASON builds, LAND hides, ROAM makes them work) – better ideas win
-Vale and Highwick: 1 the scarecrow that is somewhere else each time you look back, and points; 2 a well with a voice in it (somebody fell in: lower the bucket); 3 the picnic of eleven years ago, still laid, four hats, one of them warm; 4 goblins' own little gibbet with a doll of the king on it, and a goblin child who wants it down; 5 a door standing alone in a field, with a key under the mat: opens on the far side of the castle wall.
-Rustwood: 6 a tree full of lost arrows with one shining at the top; 7 leaf-drifts something runs under (stand still and it comes to you: a fox-sized thing with one of your coins); 8 the hollow oak one can climb inside, coming out at a bed above the crowns; 9 goblins at choir practice, four of them, badly: do not disturb until the end and they clap for themselves and leave a drum; 10 a bear-trap with a boar in it: free it or not, it comes back later either way; 11 a woodcutter's hut with eleven years of notches, the last still wet.
-Mere and shore: 12 a rowing boat that goes by itself to the middle and waits; 13 a wreck at low water with a dry room in it; 14 stepping stones that are turtles; 15 a fisherman who has had a bite since spring: help him pull.
-Sallows: 16 lanterns that go out behind you and show a path only looking back; 17 a dead village that eats supper at the sound of your weapon being put away; 18 a grave with your name, dated tomorrow; digging gives your own sword, older; 19 a drowned coach, the horses still stamp; 20 marsh lights that play hide and seek.
-Downs and barrows: 21 a chalk giant whose eye is a lamp: light it and he is lying differently in the morning; 22 a barrow that is only a lid; 23 a stone circle one short: the last one is in the inn as a table; 24 kites, whose strings are held by nobody.
-Cold: 25 a knight frozen in mid-duel with an ice wolf: thaw one of the two first; 26 hot spring with monkeys... no: with goblins off duty, truce while everyone is in the water; 27 an echo that answers something else than you did; 28 a sledge run from the top to the village, timed by an old woman.
-Westering: 29 shadows here point at things and not away from the sun; 30 a table laid for the sun, and it is late; 31 a cart of candles going west, whose driver walks backwards.
+## 3. Twelve places off the way, and no more (MASON builds, LAND hides, ROAM makes them work)
+Each half seen from the way, each with its own verb, each made with as much care as a boss. At most two lines of words. A payoff worth it (a weapon with its own way, a charm, a view, a laugh, a secret about a dragon), never coins only. It remembers you.
+1 **oak**: climb about inside the hollow tree and come out at a made bed over the crowns of the whole wood. 2 **scarecrow**: somewhere else each time you look back; at last it is pointing. 3 **door**: alone in a field, key under the mat. 4 **choir**: four goblins practising, badly; if you hear them out they clap for themselves and leave the drum. 5 **notches**: the woodcutter's hut, eleven years cut in the wall, the last one wet. 6 **boat**: rows itself to the middle of the mere and waits until you look down. 7 **supper**: a drowned village sits down to eat at the sound of your weapon being put away. 8 **grave**: your name, tomorrow's date. 9 **lanterns**: a path that can only be seen looking back. 10 **duel**: a knight and an ice wolf frozen in mid-leap; you choose whom to thaw first. 11 **chalk**: the giant on the hill whose eye is a lamp; light it, and he lies differently in the morning. 12 **table**: laid for the sun, and it is late.
 
-## Happenings (ROAM) – things that go on
-Placed on roads and open ground when nobody looks, one every 60 to 110 s of travel, by region, never the same within 20 minutes, never within 30 s of a fight. Each goes on without you and ends by itself.
-Wolves take a deer; crows then come. Boar and goblins, and the boar is winning. A pedlar whose cart has a wheel off (help: stock at half price; again later, further on). Goblin tax: two goblins with a rope across the road and a hat for the money. A guard asleep; a guard running from something, then the something. Two hedge-mages duelling over a hen. A funeral of the dead, going the wrong way. Travellers round a fire who make room for you (a story of a place = a drawing on your map). An ogre asleep across the bridge: past on tiptoe, over it, or not. Sheep in the road. A goblin thief takes your purse and RUNS (a chase). A mad stag. A wedding in Underwick after the spring is freed. A dragon's shadow over you, everything alive lies flat, then it is gone.
+## 4. The Lodger (WYRM the body, ROAM the rest)
+The windmill of Underwick went out in the spring of the second year and has not been back. It lives on a hermit crab as big as a house and walks a round of the vale. One sees the sails over the trees from the first hour and thinks nothing of it; later one notices that they were somewhere else before. That is the moment; do nothing to hurry it. Asleep it is any mill on any hill, and one can climb it and be carried. Dace the miller lives inside and has never been told.
 
-## The nose (ROAM with WYRM's hatchling)
-Whenever something undiscovered lies within 60 blocks and nothing is fighting: ears, a look, a small chirp in that direction, a few hops, back to you, again. The nearer the livelier; on top of it she digs or sits down and is proud. Never a line, an arrow or a word. Before the hatchling: crows circle over it, smoke, a lantern, moths by it.
+## 5. Eight happenings, once each, all of them short plays with an ending
+Wolves take a deer on the skyline, and crows come. The pedlar with a wheel off, met again further on if helped. Two goblins with a rope across the road and a hat for the money. The ogre asleep on the bridge. Two hedge-mages duelling over a hen. The dead carrying a coffin the wrong way, politely. A purse-thief, and the chase. A dragon's shadow: everything alive lies down flat, and then gets up again.
 
-## Living things (FLESH bodies, ROAM habits)
-More of them and each with a day: hares that freeze and bolt, a fox, a heron that stands in the shallows, frogs one hears and does not see, an owl on a signpost that turns its head after you, swallows round the castle, bees at blossom, ducks in a row, a hedgehog, rats in the crypts, bats out of a cave at your step, dragonflies, glow-worms, fish that jump. They notice you, one another, weather, fights and dragons. Nothing pops up or vanishes in sight.
+## 6. Living things
+Fewer than one thinks, better than one thinks: hare, fox, heron, owl, frog, swallows, a duck with ducklings, bats, bees, dragonflies beside those there are. Each has one habit that somebody will smile at. They notice you, one another, the weather, fights, dragons. Nothing pops up or goes in sight.
 
-## How it is measured
-A test walks every road and 40 random cross-country lines at running speed: never over 40 s (225 blocks) without an aside, a happening's place or a lived-in place within 45 blocks and in sight; nearest neighbour of an aside at least 45 blocks. A film of a two-minute walk in every region: in each 10 s of it something that lives is in the picture.
+## 7. Small magic (everybody, in their own house)
+A cat that is on a different wall each time. A candle somebody lights in one window as you come home. The hatchling asleep in your helmet. Footprints that are not yours. A swing that has just been left. The wind dropping when you stand still long enough. Each of you may hide three such things. Tell the lead, not the player.
+
+## How it is judged
+Not by a count. ROAM writes down for each walk what the eye was given and when, and films it; the film has quiet in it that feels meant; a stranger watching can say of each thing why it stands there. No minute of any walk has two events; no walk of ten minutes has none.
