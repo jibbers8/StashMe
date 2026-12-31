@@ -369,6 +369,14 @@ class Home extends Works {
         if (luck(u, y, w) < .6) set(u, y + 2, w + 1, Vox.LINEN_RED, Form.PANE_Z);
     }
 
+    /** An egg of something, for shapes no mason made. */
+    void lump(double u, double y, double w, double ru, double ry, double rw, Mix m) {
+        for (int h = (int) Math.floor(y - ry); h <= y + ry; h++) for (int b = (int) Math.floor(w - rw); b <= w + rw; b++) for (int a = (int) Math.floor(u - ru); a <= u + ru; a++) {
+            double i = (a - u) / ru, j = (h - y) / ry, k = (b - w) / rw;
+            if (i * i + j * j + k * k <= 1) set(a, h, b, m);
+        }
+    }
+
     /** Whatever a dragon has scraped together. */
     void heap(int u, int y, int w, double r, Vox x) {
         for (int b = (int) -r - 1; b <= r + 1; b++) for (int a = (int) -r - 1; a <= r + 1; a++) {
