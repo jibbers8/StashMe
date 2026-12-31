@@ -1055,7 +1055,8 @@ class Mind {
         if (now > stage) {
             stage = now;
             me.sound("alert", .9f);
-            if (has("roar")) me.begin("roar");
+            // Once is enough. The second time it is past caring who hears it.
+            if (now == 1 && has("roar")) me.begin("roar");
         }
     }
 
