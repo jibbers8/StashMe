@@ -17,6 +17,8 @@ public final class Feel {
 
     /** Seconds this frame took by our watch, and by the game's, which is less when time is slow. */
     static float real, dt;
+    /** How far between two ticks this frame is. */
+    static float partial;
     private static long last;
     private static double clock;
 
@@ -121,6 +123,7 @@ public final class Feel {
             now = .04f;
         }
         timer().timerSpeed = now;
+        partial = timer().renderPartialTicks;
         Pace.led = fixed > 0;
         Pace.speed = now;
         dt = real * now;

@@ -346,6 +346,17 @@ public final class Fx {
         }
     }
 
+    /** Bits of a wall, out of the side that was struck. */
+    static void splinter(net.minecraft.util.MovingObjectPosition m, int many, boolean sparks) {
+        double x = m.hitVec.xCoord, y = m.hitVec.yCoord, z = m.hitVec.zCoord;
+        net.minecraft.util.EnumFacing f = m.sideHit;
+        int fx = f.getFrontOffsetX(), fy = f.getFrontOffsetY(), fz = f.getFrontOffsetZ(), c = ground(cell(m.getBlockPos().getX() + .5, m.getBlockPos().getY() + .5, m.getBlockPos().getZ() + .5));
+        for (int i = 0; i < many; i++) chip(shade(c, .75 + R.nextDouble() * .5), R.nextInt(3) == 0 ? .11 : .06).at(x + fx * .06, y + fy * .06, z + fz * .06).going(fx * 2.6 + spread(2), fy * 2.6 + 1 + spread(1.6), fz * 2.6 + spread(2));
+        for (int i = 0; i < 3; i++) mote("smoke_" + i).at(x + fx * .1, y + fy * .1, z + fz * .1).going(fx + spread(.5), .5 + fy, fz + spread(.5)).size(.16, .8).air(-.2, 3).colour(shade(c, 1.4)).glow(0, .5).life(.45).fade(.8);
+        // Only stone strikes sparks.
+        if (sparks && c == 0x77726C) for (int i = 0; i < many; i++) mote("ember").at(x + fx * .06, y + fy * .06, z + fz * .06).going(fx * 4 + spread(4), fy * 4 + spread(3) + 1, fz * 4 + spread(4)).size(.09, -.1).air(14, 1).colour(0xFFC860).glow(2.2, 1).life(.2 + R.nextDouble() * .2).bounce();
+    }
+
     static int shade(int rgb, double by) {
         int r = (int) Math.min(255, (rgb >> 16 & 255) * by), g = (int) Math.min(255, (rgb >> 8 & 255) * by), b = (int) Math.min(255, (rgb & 255) * by);
         return r << 16 | g << 8 | b;

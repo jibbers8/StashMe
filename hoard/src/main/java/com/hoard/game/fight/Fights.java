@@ -55,6 +55,22 @@ public final class Fights {
             Fighter f = Fighter.of(p);
             if (s != null && f.kit.spells.contains(s) && !f.isDying()) f.cast(s, t.getFloat("much"));
         });
+        Wire.onServer("prime", (p, t) -> {
+            EntityFoe e = foe(p, t);
+            if (e != null) Combat.prime(Fighter.of(p), e, Blow.Prime.values()[t.getByte("prime") & 3]);
+        });
+        Wire.onServer("herd", (p, t) -> {
+            EntityFoe e = foe(p, t);
+            if (e != null) e.pull(new net.minecraft.util.Vec3(p.posX, p.posY, p.posZ));
+        });
+        Wire.onServer("burn", (p, t) -> Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide"))));
+        // The end of the Snuffer's beam: everybody in, and then out.
+        Wire.onServer("snuff", (p, t) -> {
+            net.minecraft.util.Vec3 at = Combat.vec(t, "a");
+            Fighter f = Fighter.of(p);
+            if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 7, null)) e.pull(at);
+            else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 4.5, "snuffer", 26 * f.kit.weapon().at(f.kit.level()), 45, 11, null);
+        });
         Wire.onServer("dodge", (p, t) -> Fighter.of(p).dodged());
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
         Wire.onServer("drink", (p, t) -> Fighter.of(p).drink());
