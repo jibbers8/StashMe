@@ -6,7 +6,7 @@ final class Sites {
     }
 
     /** Fine views: name, x, z, which way. Nothing tall grows in front of them. */
-    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 463, 652, 158}, {"sorrow", 899, 672, 188}, {"cold", 560, 252, 160}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 808, 422, 225}};
+    static final Object[][] VIEWS = {{"vale", 694, 470, 92}, {"mere", 372, 600, 235}, {"falls", 462, 657, 166}, {"sorrow", 899, 672, 188}, {"cold", 480, 208, 239}, {"sea", 120, 420, 95}, {"sallows", 660, 840, 70}, {"downs", 950, 960, 100}, {"tower", 906, 462, 146}};
 
     /** Whether something would stand in one of them that is this high and reaches as far to each side. */
     static boolean blocks(int x, int z, double tall) {
