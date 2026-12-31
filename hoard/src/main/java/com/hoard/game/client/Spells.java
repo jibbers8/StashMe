@@ -48,7 +48,7 @@ final class Spells {
 
     /** One spell, out there. */
     private abstract static class Live {
-        float age, much;
+        float age;
         final Set<Integer> had = new HashSet<Integer>();
 
         /** False when it is over. */
