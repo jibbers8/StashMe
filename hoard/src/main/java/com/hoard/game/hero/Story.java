@@ -134,6 +134,8 @@ public final class Story implements Tale.Hands {
             byte[] seen = page().getByteArray("seen");
             if (seen.length == 0) seen = new byte[com.hoard.rpg.glass.Chart.ACROSS * com.hoard.rpg.glass.Chart.ACROSS / 8];
             if (com.hoard.rpg.glass.Chart.walk(seen, p.posX, p.posZ, 72)) page().setByteArray("seen", seen);
+            byte[] trod = page().getByteArray("trod"), more = p.onGround ? com.hoard.rpg.glass.Chart.tread(trod, p.posX, p.posZ) : trod;
+            if (more != trod) page().setByteArray("trod", more);
         }
     }
 
@@ -170,7 +172,21 @@ public final class Story implements Tale.Hands {
         t.setString("name", Hero.of(p).page("dragon").getString("name"));
         t.setInteger("stage", stage());
         if (page().hasKey("seen")) t.setByteArray("seen", page().getByteArray("seen"));
+        if (page().hasKey("trod")) t.setByteArray("trod", page().getByteArray("trod"));
         Wire.to(p, "tale", t);
+    }
+
+    /** Something off the way has been come upon: "aside oak". Nothing is said about it; from now on it is on the map. */
+    public void found(String mark) {
+        if (tale.flag("found." + mark)) return;
+        tale.raise("found." + mark);
+        tell();
+    }
+
+    /** The same for what does not stay where it is: it is drawn where it was when we came upon it. */
+    public void found(String mark, double x, double z) {
+        for (String f : tale.flags("found.")) if (f.startsWith(mark + ":")) return;
+        found(mark + ":" + (int) x + ":" + (int) z);
     }
 
     // ---- talking and touching
