@@ -427,6 +427,7 @@ abstract class Wyrm extends Mind {
         motion.lookYaw = me.lookYaw;
         motion.lookPitch = me.lookPitch;
         motion.mood = me.mood;
+        motion.alert = me.aware ? 1 : 0;
         motion.lost = me.lost;
         motion.extra = me.extra;
         return bulk = ((Bulk) self).bulk(motion, bulk);
