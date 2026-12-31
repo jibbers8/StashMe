@@ -432,7 +432,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     void sound(String what, float pitch) {
         if (kind.way == Foe.Way.DRAGON) {
             // They are not chatty. Nobody that size cries out at every scratch.
-            if (what.equals("attack") || what.equals("hurt") && ticksExisted < quiet) return;
+            if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
             quiet = ticksExisted + 45;
         }
         Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));

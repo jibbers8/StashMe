@@ -46,7 +46,9 @@ final class Wyrms {
                 Dust.puff(at[0], g, at[2], 2, soil);
             }
         } else if (f.what.equals("crack")) Noises.at("tree.fall", at[0], at[1], at[2], 1.5f, 1.15f);
+        else if (f.what.equals("inhale") || f.what.equals("breath")) Noises.at(voice + "." + f.what, at[0], at[1], at[2], 3, p);
         else if (f.what.equals("roar")) {
+            Noises.at(voice + ".roar", at[0], at[1], at[2], 4, p);
             Feel.rattle((float) (.55 * near));
             for (int i = 0; i < 40; i++) {
                 double a = Dust.R.nextDouble() * 6.283, v = 6 + Dust.R.nextDouble() * 9, b = 1 + Dust.R.nextDouble() * 3;
@@ -59,7 +61,6 @@ final class Wyrms {
                 Dust.mote("petal", o.x + Dust.off(3), o.y + .5 + y * 2, o.z + Dust.off(3), Math.cos(a) * v, 2 + Dust.R.nextDouble() * 7, Math.sin(a) * v, .24, 0, PETALS[i % 4], 1, .5, 1.1, .6, 5);
             }
         }
-        // Whatever it says of its breath and its eyes is seen, not heard, or the server has made the noise already.
         return true;
     }
 
@@ -90,14 +91,13 @@ final class Wyrms {
                 else Dust.mote("ember", j[0], j[1], j[2], fx * 1.2 + Dust.off(w), fy + Dust.off(1.2), fz * 1.2 + Dust.off(w), .16, 0, 0xF0FF9A, 1, 2, 0, .5, .9);
             }
             s.lamps.add(new Stage.Lamp(j[0] + j[3] * 3, j[1], j[2] + j[5] * 3, .7f, .9f, .25f, 9));
-        } else if (act.equals("uproot") && t > .9f && t < 1.63f) {
+        } else if (act.equals("uproot") && t > .56f && t < 1.63f) {
             // What she has between her teeth, a second before it is on its way to us.
             double[] j = o.bone("mouth");
             if (j == null) return;
             if (o.held == null) o.held = Flying.actor("tree");
-            float up = Math.min(1, (t - .9f) / .24f);
-            o.held.at(j[0], j[1] - 2.2 * (1 - up), j[2], (float) Math.toDegrees(Math.atan2(-j[3], j[5])) + 90);
-            o.held.pitch = -18 + 25 * (1 - up);
+            float up = t < .9f ? .12f : Math.min(1, .12f + (t - .9f) / .24f);
+            o.held.at(j[0], j[1] - 2.2 * (1 - up), j[2], (float) Math.toDegrees(Math.atan2(-j[3], j[5])));
             s.actors.add(o.held);
             if (up < 1) Dust.chip(j[0] + Dust.off(1), j[1] - 1, j[2] + Dust.off(1), Dust.off(2), 1, Dust.off(2), .15, 0x4C3A2B, 0, 1);
         } else if (act.equals("roots") && t > .78f && t < 2.8f && Dust.R.nextFloat() < dt * 30) {
