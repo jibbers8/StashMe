@@ -25,7 +25,7 @@ void main() {
     light += uSunColour * sun * .5 * pow(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
     if (skin) light += uSunColour * sun * tint * 1.3 * max(0.0, -facing);
 #else
-    vec3 light = lit(n, uLight.x, uLight.y, uGlow * uGlow) + lamps(vAt, n);
+    vec3 light = lit(n, uLight.x, uLight.y, uGlow) + lamps(vAt, n);
     if (skin) light += uSunColour * uLight.x * .5 * max(0.0, -dot(n, uSun));
 #endif
     // Paint that is not quite solid shines by itself, more the more solid it is.

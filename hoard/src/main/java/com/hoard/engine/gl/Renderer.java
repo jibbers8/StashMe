@@ -120,6 +120,14 @@ public final class Renderer {
         if (copied != 0) GL11.glDeleteTextures(copied);
     }
 
+    /** Which of the three levels of {@link Quality} suits this machine. */
+    public static int usual() {
+        if (usual < 0) usual = Quality.usual();
+        return usual;
+    }
+
+    private static int usual = -1;
+
     /** Hands over whatever has been made since the last frame, and says whether that was all that can be seen from here. For pictures and films. */
     public boolean ready(Stage s) {
         ground.follow(s.x, s.z, s.quality.far, s.quality.detail, 0, Integer.MAX_VALUE);
@@ -178,6 +186,10 @@ public final class Renderer {
     /** Gets everything that depends on the settings ready. What the card turns out not to be able to do is left out from then on. */
     private Look prepare(Stage s) {
         Quality q = s.quality;
+        if (q.level < 0) {
+            float far = q.far;
+            q.all(usual()).far = Math.min(q.far, far);
+        }
         far = q.far;
         fine = s.rich && canRich;
         if (!fine) {
