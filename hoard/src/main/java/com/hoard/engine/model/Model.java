@@ -96,6 +96,48 @@ public final class Model {
             return add(x, y, z, w, h, d, grow, rx, ry, rz, paint);
         }
 
+        /**
+         * Something thin with a shape of its own, seen from the side: rows from the top down, the first letter furthest forward (-z). x y z is its
+         * corner as for a box. '.' is the coat as it comes, a space is nothing at all, digits and letters are as in {@link Coat#on}. Cut from
+         * boxes, so its edges are as thick as it is.
+         */
+        public Bone cut(double x, double y, double z, int thick, Coat coat, String... rows) {
+            return cut(true, x, y, z, thick, coat, rows);
+        }
+
+        /** The same seen from the front: the first letter is furthest to the right hand (+x). */
+        public Bone front(double x, double y, double z, int thick, Coat coat, String... rows) {
+            return cut(false, x, y, z, thick, coat, rows);
+        }
+
+        private Bone cut(boolean flank, double x, double y, double z, int thick, Coat coat, String... rows) {
+            int h = rows.length, w = 0;
+            for (String r : rows) w = Math.max(w, r.length());
+            char[][] c = new char[h][w];
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) c[j][i] = i < rows[j].length() ? rows[j].charAt(i) : ' ';
+            char[][] picture = new char[h][];
+            for (int j = 0; j < h; j++) picture[j] = c[j].clone();
+            final int wide = w, x0 = (int) Math.floor(x), y0 = (int) Math.floor(y), z0 = (int) Math.floor(z);
+            Paint p = (f, px, py, pz, u, v, fw, fh) -> {
+                int i = flank ? pz - z0 : wide - 1 - (px - x0), j = h - 1 - (py - y0);
+                if (i < 0 || j < 0 || i >= wide || j >= h) return 0;
+                return coat.letter(picture[j][i], f, px, py, pz, i, j, wide, h);
+            };
+            // Biggest boxes first is good enough: as wide as it goes, then as far down.
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++) {
+                    if (c[j][i] == ' ') continue;
+                    int e = i, d = j + 1;
+                    while (e < w && c[j][e] != ' ') e++;
+                    down:
+                    for (; d < h; d++) for (int k = i; k < e; k++) if (c[d][k] == ' ') break down;
+                    for (int a = j; a < d; a++) for (int k = i; k < e; k++) c[a][k] = ' ';
+                    if (flank) box(x, y + h - d, z + i, thick, d - j, e - i, p);
+                    else box(x + w - e, y + h - d, z, e - i, d - j, thick, p);
+                }
+            return this;
+        }
+
         private Bone add(double x, double y, double z, int w, int h, int d, double grow, double rx, double ry, double rz, Paint paint) {
             boolean left = side < 0;
             boxes.add(new Box(index, (float) (left ? -x - w : x), (float) y, (float) z, w, h, d, (float) Math.toRadians(rx), (float) Math.toRadians(left ? -ry : ry),
@@ -290,5 +332,32 @@ public final class Model {
         corners[n++] = normal[2];
         corners[n++] = bone;
         return n;
+    }
+
+    private float[][] bounds;
+
+    /** The smallest box round all the boxes of one bone, in pixels in its own space: x0 y0 z0 x1 y1 z1. Null if it has none. */
+    public synchronized float[] bounds(int bone) {
+        if (bounds != null) return bounds[bone];
+        float[][] to = new float[bones.size()][];
+        float[] m = new float[16], c = new float[3];
+        for (Box b : boxes) {
+            float[] t = to[b.bone];
+            if (t == null) to[b.bone] = t = new float[]{1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+            com.hoard.engine.M4.identity(m);
+            com.hoard.engine.M4.move(m, b.x + b.w / 2f, b.y + b.h / 2f, b.z + b.d / 2f);
+            com.hoard.engine.M4.turn(m, 2, b.rz);
+            com.hoard.engine.M4.turn(m, 1, b.ry);
+            com.hoard.engine.M4.turn(m, 0, b.rx);
+            for (int i = 0; i < 8; i++) {
+                com.hoard.engine.M4.point(m, (i & 1) == 0 ? -b.w / 2f : b.w / 2f, (i & 2) == 0 ? -b.h / 2f : b.h / 2f, (i & 4) == 0 ? -b.d / 2f : b.d / 2f, c);
+                for (int k = 0; k < 3; k++) {
+                    t[k] = Math.min(t[k], c[k]);
+                    t[3 + k] = Math.max(t[3 + k], c[k]);
+                }
+            }
+        }
+        bounds = to;
+        return to[bone];
     }
 }
