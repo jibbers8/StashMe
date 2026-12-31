@@ -7,7 +7,7 @@ import com.hoard.engine.model.Paint;
 /** What all goblins have: a head too big for them, ears that say what they think, long hands, bandy legs and somebody else's clothes. */
 abstract class Goblin extends Biped {
     static final int[] MOSS = Coat.ramp(0x7F9A3E, .72), OLIVE = Coat.ramp(0x98904A, .72), PINE = Coat.ramp(0x5F8A54, .72), ASH = Coat.ramp(0x84937A, .72);
-    static final int[] HIDE = Coat.ramp(0x6E4A2E), DARK_HIDE = Coat.ramp(0x4A3428), RUST = Coat.ramp(0x9C4A2A), TOOTH = Coat.ramp(0xD9CFA6), IRON = Coat.ramp(0x7E8288), ROPE = Coat.ramp(0xA88A54);
+    static final int[] HIDE = Coat.ramp(0x6E4A2E), DARK_HIDE = Coat.ramp(0x5C4234), RUST = Coat.ramp(0x9C4A2A), TOOTH = Coat.ramp(0xD9CFA6), IRON = Coat.ramp(0x7E8288), ROPE = Coat.ramp(0xA88A54);
     static final int EYE = 0xFFD23C;
 
     protected Model.Bone hipBone, chestBone, headBone;

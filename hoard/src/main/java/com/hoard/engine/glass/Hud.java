@@ -118,6 +118,7 @@ public final class Hud {
         c.pop();
         place(c, w, h, step);
         found(c, w, h, step);
+        said(c, w, h, step);
         dying(c, w, h, step);
     }
 
@@ -435,6 +436,8 @@ public final class Hud {
     }
 
     private void place(Canvas c, int w, int h, float step) {
+        // Not while somebody else has the picture.
+        if (placeAge == 0 && now.seen < .9f) return;
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
@@ -521,6 +524,28 @@ public final class Hud {
         String t = "You fell";
         Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 34, 0xFFE8C4A8);
         Letters.PLAIN.rimmed(c, FELL[fell], (w - Letters.PLAIN.width(FELL[fell])) / 2, h / 2 + 2, Inks.DIM);
+        c.pop();
+    }
+
+    // ---- a line of words at the foot of the picture
+
+    private String said = "";
+    private float saidAge, saidLife;
+
+    /** Something thought, or overheard. One at a time, and the last one wins. */
+    public void say(String words) {
+        said = words;
+        saidAge = 0;
+        saidLife = 2.2f + words.length() * .05f;
+    }
+
+    private void said(Canvas c, int w, int h, float step) {
+        saidAge += step;
+        if (said.isEmpty() || saidAge > saidLife) return;
+        float a = Math.min(1, Math.min(saidAge * 4, (saidLife - saidAge) * 3));
+        List<String> l = Letters.PLAIN.wrap(said, Math.min(260, w - 40));
+        c.push(0, 0, a);
+        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - 58 - (l.size() - i) * 12, Inks.PALE);
         c.pop();
     }
 }

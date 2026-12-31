@@ -95,7 +95,7 @@ public final class HearthPage extends Board {
         } else if (s.equals("Learn something")) acts.pack(PackBoard.SKILLS);
         else if (s.equals("See to your things")) acts.pack(PackBoard.ARMS);
         else {
-            host.noise("cast.lance", .5f, .7f);
+            host.noise("spell.lance", .5f, .7f);
             acts.burn();
             since = .2f;
         }

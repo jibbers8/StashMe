@@ -29,7 +29,7 @@ class Home extends Works {
     /** A lantern hanging from whatever is above it. */
     void lantern(int u, int y, int w) {
         set(u, y, w, Vox.LANTERN, Form.LAMP_HUNG);
-        for (int k = 1; k < 12 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
+        for (int k = 1; k < 30 && empty(u, y + k, w); k++) set(u, y + k, w, Vox.IRON, Form.ROD);
     }
 
     void lamp(int u, int y, int w) {
@@ -147,7 +147,13 @@ class Home extends Works {
         set(u, y + 1, w, m, OVER[back]);
         for (int k = -1; k <= 1; k++) add(u + DU[s] * k - DU[back], y + 2, w + DW[s] * k - DW[back], Vox.TIMBER_LIE, SHELF[back]);
         fire(u + .5, y + .3, w + .5, .8);
-        for (int h = y + 3; h < top; h++) set(u, h, w, m);
+        boolean room = true;
+        for (int h = y + 3; h < top; h++) {
+            room &= empty(a, h, b);
+            set(u, h, w, m);
+            // the breast stays as wide as the fireplace as far as the ceiling
+            if (room) for (int k = -1; k <= 1; k++) if (empty(a + DU[s] * k, h, b + DW[s] * k)) set(a + DU[s] * k, h, b + DW[s] * k, m);
+        }
         chimney(u, y + 3, w, top, m);
     }
 
@@ -316,19 +322,32 @@ class Home extends Works {
 
     // ---- what goblins and dragons leave about
 
-    /** A low tent of hides over poles, open at both ends. */
+    /** A tent of hides over crossed poles, open at both ends. */
     void hides(int u, int y, int w, int n) {
         boolean x = n % 2 == 0;
-        for (int l = -1; l <= 1; l++)
-            for (int a = -2; a <= 2; a++) {
-                int p = x ? u + l : u + a, q = x ? w + a : w + l, h = y + 2 - Math.abs(a);
-                Vox k = luck(p, h, q) < .3 ? Vox.CLOTH_GREEN : Vox.LEATHER;
-                if (a == 0) set(p, y + 2, q, k, Form.SLAB);
-                else set(p, h, q, k, STAIR[x ? (a < 0 ? S : N) : (a < 0 ? E : W)]);
-                if (Math.abs(a) == 1) set(p, y, q, AIR);
+        for (int l = -2; l <= 2; l++) {
+            boolean end = Math.abs(l) == 2;
+            for (int a = -3; a <= 3; a++) {
+                int p = x ? u + l : u + a, q = x ? w + a : w + l, side = a < 0 ? (x ? S : E) : x ? N : W;
+                for (int h = 0; h < 4; h++) set(p, y + h, q, AIR);
+                if (a == 0) {
+                    set(p, y + 3, q, Vox.LEATHER, Form.SLAB);
+                    set(p, y + 2, q, Vox.TIMBER_LIE, x ? Form.BEAM_X : Form.BEAM_Z);
+                    if (end) set(p, y + 4, q, Vox.TIMBER, Form.ROD);
+                    continue;
+                }
+                int h = 3 - Math.abs(a);
+                // one skin has been let go at one end
+                if (l == 2 && a == (n % 3 == 0 ? 3 : -3)) continue;
+                set(p, y + h, q, Vox.LEATHER, STAIR[side]);
+                if (h > 0) set(p, y + h - 1, q, Vox.LEATHER, OVER[side ^ 2]);
+                if (end && h > 0) add(p, y + h + 1, q, Vox.TIMBER, Form.ROD);
             }
+        }
         set(u, y, w, Vox.HAY, Form.LAYER2);
-        claim(u - 2, w - 2, u + 2, w + 2);
+        set(x ? u + 1 : u, y, x ? w : w + 1, Vox.HAY, Form.LAYER2);
+        set(x ? u - 1 : u, y, x ? w : w - 1, Vox.CLOTH_GREEN, Form.LAYER1);
+        claim(u - 3, w - 3, u + 3, w + 3);
     }
 
     /** A fire big enough to be proud of. */
@@ -345,8 +364,17 @@ class Home extends Works {
     /** A pole with something nasty at the top. */
     void pole(int u, int y, int w) {
         for (int h = 0; h < 4; h++) set(u, y + h, w, Vox.TIMBER, Form.POST);
-        set(u, y + 4, w, Vox.BONE, Form.POT);
-        set(u, y + 3, w + 1, Vox.CLOTH_RED, Form.PANE_Z);
+        set(u, y + 4, w, Vox.SKULL, Form.POT);
+        set(u, y + 3, w + 1, Vox.LINEN_RED, Form.PANE_Z);
+        if (luck(u, y, w) < .6) set(u, y + 2, w + 1, Vox.LINEN_RED, Form.PANE_Z);
+    }
+
+    /** An egg of something, for shapes no mason made. */
+    void lump(double u, double y, double w, double ru, double ry, double rw, Mix m) {
+        for (int h = (int) Math.floor(y - ry); h <= y + ry; h++) for (int b = (int) Math.floor(w - rw); b <= w + rw; b++) for (int a = (int) Math.floor(u - ru); a <= u + ru; a++) {
+            double i = (a - u) / ru, j = (h - y) / ry, k = (b - w) / rw;
+            if (i * i + j * j + k * k <= 1) set(a, h, b, m);
+        }
     }
 
     /** Whatever a dragon has scraped together. */

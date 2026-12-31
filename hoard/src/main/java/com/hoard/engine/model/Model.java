@@ -173,7 +173,8 @@ public final class Model {
 
     static final class Box {
         final int bone, w, h, d;
-        final float x, y, z, rx, ry, rz, grow;
+        final float x, y, z, rx, ry, rz;
+        float grow;
         final boolean mirrored;
         final Paint paint;
 
@@ -239,9 +240,48 @@ public final class Model {
                 (float) cx, (float) cy, (float) cz, (float) dx, (float) dy, (float) dz}, w, h, paint));
     }
 
+    /** Two sides in one plane flicker through each other. The later box is made a hair bigger until it has a plane of its own, so what was put on last is what one sees. */
+    private void part() {
+        for (int j = 1; j < boxes.size(); j++) {
+            Box b = boxes.get(j);
+            for (int again = 0; again < 8; again++) {
+                boolean fights = false;
+                for (int i = 0; i < j && !fights; i++) fights = fights(boxes.get(i), b);
+                if (!fights) break;
+                b.grow += .045f;
+            }
+        }
+    }
+
+    /** Only boxes that keep their places against each other: on one bone, or on two of which one hangs straight from the other. */
+    private boolean fights(Box a, Box b) {
+        if (a.rx != b.rx || a.ry != b.ry || a.rz != b.rz) return false;
+        boolean turned = a.rx != 0 || a.ry != 0 || a.rz != 0;
+        float ox = 0, oy = 0, oz = 0;
+        if (turned && (a.x != b.x || a.y != b.y || a.z != b.z || a.bone != b.bone)) return false;
+        if (a.bone != b.bone) {
+            Bone p = bones.get(a.bone), q = bones.get(b.bone);
+            int way = q.parent == p ? 1 : p.parent == q ? -1 : 0;
+            Bone low = way > 0 ? q : p;
+            if (way == 0 || low.rx != 0 || low.ry != 0 || low.rz != 0) return false;
+            ox = low.x * way;
+            oy = low.y * way;
+            oz = low.z * way;
+        }
+        float[] l = {a.x - a.grow, a.y - a.grow, a.z - a.grow, b.x + ox - b.grow, b.y + oy - b.grow, b.z + oz - b.grow};
+        float[] h = {a.x + a.w + a.grow, a.y + a.h + a.grow, a.z + a.d + a.grow, b.x + ox + b.w + b.grow, b.y + oy + b.h + b.grow, b.z + oz + b.d + b.grow};
+        for (int k = 0; k < 3; k++) {
+            if (Math.abs(l[k] - l[k + 3]) > .035f && Math.abs(h[k] - h[k + 3]) > .035f) continue;
+            int u = (k + 1) % 3, v = (k + 2) % 3;
+            if (Math.min(h[u], h[u + 3]) - Math.max(l[u], l[u + 3]) > .3f && Math.min(h[v], h[v + 3]) - Math.max(l[v], l[v + 3]) > .3f) return true;
+        }
+        return false;
+    }
+
     /** Paints it and lays it out. */
     public Model done() {
         if (corners != null) return this;
+        part();
         if (bones.size() > 100) throw new IllegalStateException(name + " has " + bones.size() + " bones, and only 100 fit");
         List<int[]> faces = new ArrayList<int[]>();
         long area = 0;

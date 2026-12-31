@@ -1,5 +1,6 @@
 package com.hoard.game.client.ui;
 
+import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.glass.Option;
 import com.hoard.engine.glass.SettingsBoard;
 import com.hoard.game.Hoard;
@@ -29,8 +30,8 @@ public final class Choices {
     public static boolean numbers;
     /** 0 near, 1 far, 2 as far as there is. */
     public static int sight = 1;
-    /** How much work the picture may be: 0 little, 1 some, 2 all of it. */
-    public static int work = 2;
+    /** How much the machine is asked to do for a picture, 0 to 2, or -1 to leave it to the renderer. */
+    public static int work = -1;
     /** Large marks over whoever is burning, chilled or charged, for eyes that do not tell the colours apart. */
     public static boolean marks;
     /** Nobody has chosen how much work yet, so the first minute decides. */
@@ -99,15 +100,6 @@ public final class Choices {
                 rich = v < .5f;
             }
         }, "Rich", "Classic");
-        look("work", "Finery", "Shadows, mirrors, mist and glow. Plain is quickest.", new Dial() {
-            public float get() {
-                return work;
-            }
-
-            public void set(float v) {
-                work = Math.max(0, Math.min(2, Math.round(v)));
-            }
-        }, "Plain", "Fine", "Finest");
         look("sight", "How far you see", "Further is finer, and harder work.", new Dial() {
             public float get() {
                 return sight;
@@ -117,6 +109,15 @@ public final class Choices {
                 sight = Math.round(v);
             }
         }, "Near", "Far", "Furthest");
+        look("work", "How fine it is drawn", "Soft shadows, still water, mist. Less if it stutters.", new Dial() {
+            public float get() {
+                return work < 0 ? Renderer.usual() : work;
+            }
+
+            public void set(float v) {
+                work = Math.round(v);
+            }
+        }, "Plain", "Fine", "Finest");
         feel("hard", "How hard it is", "Squire is kinder. Knight is how it was meant. Dragon is unkind.", new Dial() {
             public float get() {
                 return hard;
@@ -184,6 +185,16 @@ public final class Choices {
         }
     }
 
+    /** Whether the player has shown that they know this key by now. */
+    public static boolean knows(String lesson) {
+        return KEPT.containsKey("knows." + lesson);
+    }
+
+    public static void learned(String lesson) {
+        KEPT.setProperty("knows." + lesson, "yes");
+        save();
+    }
+
     /** How long the last few frames of the title took, the first time the game is ever run: too long, and it asks for less. */
     static void judge(float seconds) {
         if (!unsure || System.getProperty("drive.dir") != null) return;
@@ -196,6 +207,7 @@ public final class Choices {
         frames++;
         if (watched < 4) return;
         float each = watched / frames;
+        if (work < 0) work = com.hoard.engine.gl.Renderer.usual();
         watched = -1.5f;
         frames = 0;
         if (each < .021f || work == 0 && !rich) unsure = false;

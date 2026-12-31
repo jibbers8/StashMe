@@ -141,6 +141,7 @@ public final class Folk implements Eyes.Prop {
     private static int turn = -1;
     private static World world;
     private static float last;
+    private static boolean opened;
     private static One near;
     private static Piece touch;
 
@@ -183,7 +184,7 @@ public final class Folk implements Eyes.Prop {
             for (Piece o : was) if (o.thing == t) p = o;
             if (!t.when.holds(Ours.TALE)) {
                 // A chest stays where it is, open.
-                if (!t.look.equals("chest") || !Ours.TALE.flag(t.id)) continue;
+                if (!(t.look.equals("chest") || t.look.equals("osric") && Ours.TALE.step("road") > 0) || !Ours.TALE.flag(t.id)) continue;
                 if (p == null) p = new Piece(t);
                 if (p.opened < 0) p.opened = was.contains(p) ? 0 : 9;
             }
@@ -267,7 +268,8 @@ public final class Folk implements Eyes.Prop {
             // Stuck in the ground by its point, near enough.
             p.actor.pitch = 0;
             p.pose.clear();
-            y += 1.42;
+            p.actor.scale = .78f;
+            y += 1.12;
             p.actor.roll = 180 + 9;
         } else if (look.equals("egg")) {
             double k = Math.sin(t * 1.3) > .93 ? Math.sin(t * 34) * 5 : 0;
@@ -299,10 +301,17 @@ public final class Folk implements Eyes.Prop {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP p = mc.thePlayer;
         if (p == null || !HoardWorld.is(mc.theWorld)) {
-            if (p == null && Ours.turn > 0 && !Ours.TALE.write().isEmpty()) Ours.clear();
+            if (p == null && opened) {
+                opened = false;
+                Ours.clear();
+            }
             return;
         }
         if (mc.isGamePaused()) return;
+        if (!opened && Ours.TALE.step("road") != 0 && p.ticksExisted > 1) {
+            opened = true;
+            if (Ours.TALE.step("road") == 1) Opening.begin();
+        }
         near = null;
         touch = null;
         boolean pressed = false;
@@ -339,7 +348,7 @@ public final class Folk implements Eyes.Prop {
         } else if (near != null) {
             Glass.hint("{key.hoard.talk}  Talk to " + near.who.called);
             if (pressed) talk(near);
-        }
+        } else Lessons.tick(p);
     }
 
     private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
@@ -397,6 +406,8 @@ public final class Folk implements Eyes.Prop {
         if (id.startsWith("chest.")) {
             Noises.at("chest", o.x, o.y + .5, o.z, 1, 1);
             o.opened = 0;
+        } else if (id.equals("osric")) {
+            Glass.say("\"He was very loud,\" I said. It didn't seem like enough. \"He was hardly ever wrong for long.\"");
         } else if (id.startsWith("stones.")) Noises.at("stones", o.x, o.y + 1, o.z, 1, 1);
         Ours.send("touch", "id", id);
         if (id.startsWith("hearth.")) {

@@ -8,10 +8,43 @@ final class Offs {
     private Offs() {
     }
 
+    /** Cold comes up out of the ground all round. */
+    static void frost(double x, double g, double z, double reach) {
+        Fx.lamp(x, g + 1, z, 0x90D8FF, 2.4, 10, .4);
+        Fx.mark("ring", x, g, z, 1, 32, 0, 0xD8F4FF, .9, 1.6, .35);
+        for (int i = 0; i < 16; i++) {
+            double a = i * 2.4, r = reach * Math.sqrt((i + .5) / 16), mx = x + Math.cos(a) * r, mz = z + Math.sin(a) * r, q = Fx.ground(mx, g + 1.4, mz, 4);
+            if (Double.isNaN(q)) continue;
+            Fx.mark("splat", mx, q, mz, 1.9, 0, Fx.R.nextInt(4) * 90, 0xDCF2FF, .75, .6, 7);
+            // Spikes of it, leaning outwards.
+            for (int j = 0; j < 3; j++) {
+                Fx.Bit c = Fx.chip(j == 0 ? 0xFFFFFF : 0xA8E0FF, .22 - j * .05).at(mx + Math.cos(a) * j * .07, q + .1 + j * .17, mz + Math.sin(a) * j * .07).life(4.5 + Fx.R.nextDouble());
+                c.lies = true;
+                c.glow = .35f;
+            }
+            for (int j = 0; j < 3; j++) Fx.mote("flake").at(mx, q + .2, mz).going(Fx.spread(1), 1 + Fx.R.nextDouble() * 3, Fx.spread(1)).size(.2, 0).air(3, 1.4).colour(0xE8FAFF).glow(1.4, 1).turn(Fx.R.nextInt(360), Fx.spread(300)).life(.7);
+        }
+        Noises.at("spell.rime", x, g, z, 1, .8f);
+    }
+
     static void off(String what, double x, double y, double z, int on) {
         Entity e = Minecraft.getMinecraft().theWorld.getEntityByID(on);
         double g = Fx.ground(x, y, z, 5);
         if (Double.isNaN(g)) g = y - 1;
+        if (what.equals("ate") || what.equals("ward")) {
+            Spells.warded(what.equals("ward"), x, y, z, on);
+            return;
+        }
+        if (what.equals("double")) {
+            Fx.lamp(x, y, z, 0xB8E0FF, 3, 10, .35);
+            Fx.mote("glow").at(x, y, z).size(1.4, 18).colour(0xC8E8FF).glow(2.6, 1).life(.13);
+            Fx.mote("ring").at(x, y, z).size(.5, 20).colour(0xE0F4FF).glow(2, .9).life(.24);
+            Fx.mark("ring", x, g, z, 1, 30, 0, 0xC8E8FF, .8, 1.4, .35);
+            for (int i = 0; i < 46; i++) Fx.mote(i % 3 == 0 ? "shard" : "spark").at(x + Fx.spread(.4), y + Fx.spread(.9), z + Fx.spread(.4)).going(Fx.spread(9), Fx.spread(6) + 2, Fx.spread(9)).size(.2, -.15).air(6, 1.6).colour(i % 4 == 0 ? 0xFFFFFF : 0xA8D8FF).glow(2, 1).turn(Fx.R.nextInt(360), Fx.spread(500)).life(.4 + Fx.R.nextDouble() * .5);
+            Noises.at("spell.double.hit", x, y, z, 1.3f, 1);
+            Feel.rattle(.45f);
+            return;
+        }
         if (what.equals("burning") || what.equals("tallow")) {
             Fx.lamp(x, y, z, 0xFF8A30, 3.4, 11, .5);
             Fx.mote("glow").at(x, y, z).size(1.4, 14).colour(0xFFB050).glow(3, 1).life(.14);

@@ -226,4 +226,47 @@ public class StoryTest {
         for (When w : all) for (String[] n : w.names()) if ("=<>".contains(n[1]) || n[1].equals("done")) assertTrue(w.words, Quests.has(n[2]));
         for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) if (s.where.startsWith("who:")) assertNotNull(s.where, People.of(s.where.substring(4)));
     }
+
+    /** Everything there is has its picture, and nothing is drawn as a question mark. */
+    @Test
+    public void everythingIsDrawn() {
+        java.util.List<String> l = new java.util.ArrayList<String>();
+        for (Weapon w : Weapons.all()) l.add("weapon." + w.id);
+        for (Spell o : Spell.values()) l.add("spell." + o.id);
+        for (Charm o : Charm.values()) l.add("charm." + o.id);
+        for (Armour o : Armour.values()) l.add("armour." + o.id);
+        for (Skill o : Skill.values()) l.add("skill." + o.id);
+        for (Items.Item o : Items.all()) l.add("item." + o.id);
+        for (Quests.Quest q : Quests.all()) l.add("quest." + q.id);
+        for (int i = 0; i < 5; i++) l.add("dragon." + i);
+        for (String o : l) org.junit.Assert.assertTrue("nobody drew " + o, com.hoard.engine.glass.Icons.has(o));
+    }
+
+    /** What becomes of everybody: once each, short enough to read, whatever was done. */
+    @Test
+    public void everybodyComesToSomething() {
+        for (int k = 0; k < 2; k++) {
+            final boolean all = k == 1;
+            com.hoard.rpg.story.Facts f = new com.hoard.rpg.story.Facts() {
+                public int step(String quest) {
+                    return all ? -1 : 0;
+                }
+
+                public boolean flag(String name) {
+                    return all;
+                }
+
+                public int items(String id) {
+                    return 0;
+                }
+            };
+            java.util.List<String[]> l = com.hoard.rpg.story.After.of(f, "Ember");
+            java.util.Set<String> names = new java.util.HashSet<String>();
+            for (String[] a : l) {
+                org.junit.Assert.assertTrue(a[0] + " twice", names.add(a[0]));
+                org.junit.Assert.assertTrue(a[1], com.hoard.engine.glass.Letters.PLAIN.wrap(a[1], 280).size() < 3);
+            }
+            org.junit.Assert.assertTrue(l.size() > 14);
+        }
+    }
 }

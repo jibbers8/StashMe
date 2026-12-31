@@ -49,6 +49,15 @@ final class Props {
             r.box(-8, 0, -6, 16, 1, 12, wood).box(-8, 1, 5, 16, 4, 1, wood).box(-8, 1, -6, 1, 3, 11, wood).box(7, 1, -6, 1, 5, 11, wood).box(-7, 1, -6, 9, 2, 1, wood);
             Coat straw = Coat.fur(ramp(0xC2A250));
             r.box(-7, 1, -5, 14, 1, 10, straw).box(-6, 2, 1, 4, 1, 3, straw).box(3, 2, -4, 3, 1, 4, straw);
+        } else if (look.equals("osric")) {
+            // All there is to see of Sir Osric: his boots, his shield laid over the rest, and what is left of the plume.
+            Coat plate = Coat.plate(ramp(0x7C8590)), dark = Coat.plate(IRON), red = Coat.cloth(ramp(0x8E2A2C));
+            for (int i = -1; i <= 1; i += 2) {
+                Model.Bone leg = r.bone(i < 0 ? "left" : "right", i * 2.6, 2, -2).turned(0, i * 13, i * 9);
+                leg.box(-2, -2, -10, 4, 4, 12, plate).over(-2, -2, -4, 4, 4, 3, .5, dark).box(-2, -2, -13, 4, 8, 3, plate).box(-1.5, 5, -14, 3, 1, 4, dark);
+            }
+            r.box(-5, 0, 0, 10, 5, 13, plate).box(-5.5, 5, -1, 11, 1, 14, red).box(-4.5, 6, 0, 9, 1, 12, red.shade(1)).box(-1, 7, 2, 2, 1, 8, Coat.flat(ramp(0xC9A25A))).box(-3, 7, 4, 6, 1, 2, Coat.flat(ramp(0xC9A25A)));
+            r.box(-3.5, 0, 14, 7, 7, 7, plate).box(-4, 3, 16, 8, 1, 3, Coat.flat(ramp(0x17111A))).box(-.5, 7, 13, 1, 3, 9, red);
         } else if (look.equals("item.ring")) {
             Coat gold = Coat.flat(GOLD);
             r.box(-1.5, 0, -.5, 3, 1, 1, gold).box(-2.5, 1, -.5, 1, 3, 1, gold).box(1.5, 1, -.5, 1, 3, 1, gold).box(-1.5, 4, -.5, 3, 1, 1, gold).box(-1, 5, -1, 2, 1, 2, Coat.glow(0xFFE28A, 120));

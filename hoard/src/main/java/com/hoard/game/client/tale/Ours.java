@@ -59,6 +59,7 @@ public final class Ours {
             stage = t.getInteger("stage");
             if (t.hasKey("seen")) Bags.seen(t.getByteArray("seen"));
             turn++;
+            com.hoard.game.client.Music.spring(TALE.flag("freed.hawthorn"));
         });
         Wire.onClient("got", t -> got(t.getString("id"), t.getInteger("n")));
         Wire.onClient("quest", t -> {
@@ -72,7 +73,7 @@ public final class Ours {
                 Noises.near("ui.quest", 1, 1);
             }
         });
-        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(new Freed(t.getString("who"))));
+        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who"))));
     }
 
     public static String icon(Quests.Quest q) {

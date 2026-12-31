@@ -82,7 +82,15 @@ public final class Noises {
     public static String under(Entity e) {
         if (e.isInWater()) return "water";
         Vox v = LandBlock.under(e);
-        if (v == null) return null;
+        return v == null ? null : ground(v);
+    }
+
+    /** Whether a room of this rings. */
+    static boolean hard(Vox v) {
+        return "stone".equals(ground(v));
+    }
+
+    private static String ground(Vox v) {
         String n = v.name();
         switch (v) {
             case AIR: return null;
@@ -93,8 +101,8 @@ public final class Noises {
             default:
         }
         if (has(n, "SNOW")) return "snow";
-        if (has(n, "PLANK", "WOOD", "BARK", "TIMBER", "OAK", "PALE", "BARREL", "ROOF", "BEAM", "FLOOR", "BOARD")) return "wood";
-        if (has(n, "LEAF", "BUSH", "THATCH", "HAY", "STRAW")) return "leaf";
+        if (has(n, "LEAF", "BUSH", "THATCH", "HAY", "STRAW", "SACK", "BLOSSOM", "WILLOW_HANG")) return "leaf";
+        if (has(n, "PLANK", "WOOD", "BARK", "TIMBER", "OAK", "BARREL", "ROOF", "BEAM", "FLOOR", "BOARD", "CRATE", "BOOKS", "SHAKE", "LADDER", "WHEEL", "CHART", "LOAVES")) return "wood";
         if (has(n, "RUBBLE", "ASH", "CINDER", "BONE")) return "gravel";
         if (has(n, "GRASS", "MEADOW", "SEDGE", "HEATH", "ALP", "DOWN", "MOSS", "DIRT", "ROOTS", "CLOTH", "LINEN", "RUG", "SOIL")) return n.equals("MOSSTONE") ? "stone" : "grass";
         return "stone";
@@ -151,6 +159,17 @@ public final class Noises {
         s.since = now;
         PLAYING.add(s);
         h.playSound(s);
+        room(s.name.startsWith("near.") ? s.name.substring(5) : s.name);
+    }
+
+    /** Music and air make way: a hair for a cut, a breath for a parry, and before a reckoning there is nothing at all. */
+    private static void room(String n) {
+        if (n.equals("reckoning.start")) Music.duck(.62, 0);
+        else if (n.equals("parry.perfect") || n.equals("break")) Music.duck(.32, .25);
+        else if (n.equals("parry")) Music.duck(.15, .4);
+        else if (n.equals("reckoning.end") || n.equals("kill") || n.equals("hit.critical")) Music.dip(.4f);
+        else if (n.endsWith(".heavy") || n.equals("hurt") || n.endsWith(".roar")) Music.dip(.55f);
+        else if (n.startsWith("hit.") || n.equals("guard")) Music.dip(.8f);
     }
 
     private static final class One extends PositionedSound {

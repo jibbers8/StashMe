@@ -29,6 +29,8 @@ import java.util.Map;
 public final class Combat {
     /** With "Both at Once", the second spell somebody is carrying. */
     private static final Map<Integer, Blow.Prime> SECOND = new HashMap<Integer, Blow.Prime>();
+    /** Whom our dragon has just had hold of, and until when that counts. */
+    private static final Map<Integer, Long> HELD = new HashMap<Integer, Long>();
 
     private Combat() {
     }
@@ -52,6 +54,11 @@ public final class Combat {
 
     // ---- what our weapon touched
 
+    static void forget() {
+        SECOND.clear();
+        HELD.clear();
+    }
+
     /** One blow of the weapon in our hand, as the client says it fell. */
     static Blow.Outcome touched(Fighter f, EntityFoe to, Move m, NBTTagCompound t) {
         Weapon w = f.kit.weapon();
@@ -66,6 +73,8 @@ public final class Combat {
         boolean weak = b.part.toLowerCase(java.util.Locale.ROOT).contains("head") || t.getBoolean("weak");
         if (weak && !m.family.melee()) b.critical = true;
         if (to.isBroken() && m.heavy || t.getBoolean("crit")) b.critical = true;
+        Long until = HELD.get(to.getEntityId());
+        if (until != null && until > to.worldObj.getTotalWorldTime() && f.kit.knows(Skill.PACKMATE)) b.critical = true;
         if (++f.blows % 7 == 0 && f.kit.wears(Charm.DICE)) b.critical = true;
         if (f.magpie) {
             f.magpie = false;
@@ -97,15 +106,26 @@ public final class Combat {
         float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
         if (m.id.equals("staff.beam")) focus = .9f;
         if (m.id.equals("great.whirl")) focus = 6;
-        f.fill((m.heavy ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
+        if (m.id.equals("shoulder")) focus = 2;
+        f.fill((m.heavy && m.family != Family.BOW ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
         if (f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
             float back = Math.min(f.owed, b.harm * .45f);
             f.owed -= back;
             f.heal(back);
         }
         if (o == Blow.Outcome.KILLED) f.magpie = true;
+        else if (o != Blow.Outcome.GUARDED) {
+            if (t.getFloat("up") > 0) to.throwUp(t.getFloat("up"));
+            if (t.getBoolean("pull")) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
+        }
+        if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + Fighter.DODGE_COSTS);
         f.vigour();
         return o;
+    }
+
+    /** Whether something that flies has just met a ward of ours. It is gone if so. */
+    public static boolean warded(World w, double x, double y, double z) {
+        return Magic.eats(w, x, y, z);
     }
 
     /** The end of a finisher. */
@@ -137,6 +157,7 @@ public final class Combat {
     public static Blow.Outcome strike(EntityFoe to, Blow b) {
         if (to.isDead || to.worldObj.isRemote) return Blow.Outcome.MISSED;
         Fighter f = b.from instanceof EntityPlayerMP ? Fighter.of((EntityPlayerMP) b.from) : null;
+        if ("dragon".equals(b.by)) HELD.put(to.getEntityId(), to.worldObj.getTotalWorldTime() + 60);
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
         Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
         if (had != Blow.Prime.NONE) {
@@ -307,6 +328,8 @@ public final class Combat {
         }
         if (f.now < f.mercyUntil) return Blow.Outcome.MISSED;
         float harm = b.harm * (1 - f.kit.armour().keeps);
+        // Nobody can hold a staff and brace himself.
+        if (f.kit.weapon().family == Family.STAFF) harm *= 1.2f;
         f.mercyUntil = f.now + (f.kit.wears(Armour.QUILT) ? Fighter.MERCY + 4 : Fighter.MERCY);
         f.streak = 0;
         f.owed = Math.min(60, (f.now < f.owedUntil ? f.owed : 0) + harm * .6f);

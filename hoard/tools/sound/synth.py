@@ -31,6 +31,8 @@ def mix(*parts):
         x, g, at = (p + (0,))[:3]
         x = np.asarray(x, float)
         two |= x.ndim == 2
+        if len(x) > 400 and np.abs(x[-1]).max() > .004 * np.abs(x).max():
+            x = fade(x, 0, .003)  # nothing may simply stop: that is a click
         out.append((x * db(g), n(at) if at > 0 else 0))
     y = np.zeros((max(len(x) + a for x, a in out),) + ((2,) if two else ()))
     for x, a in out:
@@ -372,11 +374,11 @@ def finish(x, level, ceil=-1., lowest=28, tail=None, punch=0.):
     if top <= 0:
         return x
     i = max(0, int(np.argmax(p > top * .004)) - 8)
-    rest = np.nonzero(p > top * db(-62))[0]
+    rest = np.nonzero(p > top * db(-54))[0]
     x = x[i:rest[-1] + 1]
     if tail:
         x = fit(x, min(len(x) / SR, tail))
-    x = fade(x, .0004, min(.08, len(x) / SR * .3))
+    x = fade(x, .0004, min(.15, len(x) / SR * .3))
     if punch:
         x = drive(x / np.abs(x).max(), punch)
     for _ in range(3):

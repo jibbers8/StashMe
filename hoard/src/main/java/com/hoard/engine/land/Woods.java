@@ -24,6 +24,8 @@ final class Woods {
         }
     }
 
+    static final int SORROW_X = 905, SORROW_Z = 612;
+
     private final Country c;
     private final Terrain t;
     private final List<Spot> spots = new ArrayList<Spot>();
@@ -58,6 +60,8 @@ final class Woods {
         layer(5, 0, 4);
         final ThreadLocal<Tree> growers = ThreadLocal.withInitial(() -> new Tree(t, 64, 72));
         List<Tree.Grown> grown = spots.parallelStream().filter(s -> s.x > x0 - 24 && s.x < x1 + 24 && s.z > z0 - 24 && s.z < z1 + 24).map(s -> grow(growers.get(), s)).collect(Collectors.toList());
+        // The greatest of them stands at the back of its hollow, with its door to the open floor
+        if (SORROW_X > x0 - 60 && SORROW_X < x1 + 60 && SORROW_Z > z0 - 60 && SORROW_Z < z1 + 60) put(new Tree(t, 128, 104).sorrow(SORROW_X, 74, SORROW_Z), x0, z0, x1, z1, true);
         for (Tree.Grown g : grown) put(g, x0, z0, x1, z1);
     }
 
@@ -118,6 +122,8 @@ final class Woods {
                 if (stones.taken.get(Terrain.at(x, z))) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
                 if (inTheWay(x, z, tall(s))) continue;
+                double hollow = Math.min(Noise.far(x - 905, z - 640) - 40, Noise.far(x - SORROW_X, z - SORROW_Z) - 27);
+                if (hollow < s.room || hollow < 14 && s.age > .4 && s.kind <= PINE) continue;
                 keep(s);
             }
     }
@@ -224,13 +230,17 @@ final class Woods {
 
     /** Puts one into the country: wood through anything that gives way, leaves only where there is nothing. */
     void put(Tree.Grown g, int x0, int z0, int x1, int z1) {
+        put(g, x0, z0, x1, z1, false);
+    }
+
+    private void put(Tree.Grown g, int x0, int z0, int x1, int z1, boolean anyway) {
         for (int i = 0; i < g.at.length; i++) {
             int x = g.x + (g.at[i] & 255), z = g.z + (g.at[i] >> 8 & 255), y = g.y + (g.at[i] >> 16), what = g.what[i] & 0xFFFF;
             if (x < x0 || z < z0 || x > x1 || z > z1) continue;
             Vox v = Vox.of(what);
             int was = c.v.cell(x, y, z);
             if (v.look == Vox.Look.SOLID) {
-                if (c.claimed(x, z) || was != 0 && what >> 8 != 0) continue;
+                if (c.claimed(x, z) && !anyway || was != 0 && what >> 8 != 0) continue;
                 c.v.set(x, y, z, what);
             } else if (was == 0) {
                 c.v.set(x, y, z, what);

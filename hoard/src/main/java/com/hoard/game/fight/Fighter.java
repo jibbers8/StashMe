@@ -31,6 +31,8 @@ public final class Fighter {
     public final EntityPlayerMP p;
     public final Kit kit;
     public float focus, stamina = 100;
+    /** When the egg may hatch again. */
+    int cuckooAt;
     /** Ticks since it began to count; everything below is measured by it. */
     int now;
     boolean guard;
@@ -99,6 +101,7 @@ public final class Fighter {
             stamina = Math.min(100, stamina + back);
         }
         if (kit.wears(Armour.CHANDLER) && stillFor > 20) fill(.6f);
+        if (kit.weapon().family == com.hoard.rpg.Family.STAFF) fill(.16f);
         if (now > owedUntil) owed = 0;
         if (p.posY < -10) fell(null);
         if (Math.abs(sentFocus - focus) > .4f || Math.abs(sentStamina - stamina) > .9f || now % 40 == 0) vigour();
@@ -252,6 +255,8 @@ public final class Fighter {
             taste = s == Spell.LANCE || s == Spell.STARFALL ? Blow.Prime.BURNING : s == Spell.RIME || s == Spell.WARD ? Blow.Prime.CHILLED : s == Spell.CHAIN || s == Spell.HOOK ? Blow.Prime.CHARGED : Blow.Prime.NONE;
             tasteUntil = now + 100;
         }
+        if (s == Spell.WARD) Magic.ward(this, grown);
+        if (s == Spell.DOUBLE) Second.send(this, grown);
         vigour();
         return true;
     }

@@ -54,6 +54,7 @@ final class Film {
         this.h = h;
         out.mkdirs();
         r = new Renderer(land);
+        s.quality.all(2);
         s.width = w;
         s.height = h;
     }
@@ -215,13 +216,16 @@ final class Film {
         else f.setFloat(on, f(value));
     }
 
+    /** A class, or @ and the name somebody goes by, with _ for a space: @goblin_cutter, @hero_plate_great. */
     private static Role role(String name) throws Exception {
+        if (name.startsWith("@")) return com.hoard.engine.cast.Roster.role(name.substring(1).replace('_', ' '));
         java.lang.reflect.Constructor<?> k = Class.forName(name).getDeclaredConstructor();
         k.setAccessible(true);
         return (Role) k.newInstance();
     }
 
     private static Model model(String name) throws Exception {
+        if (name.startsWith("@")) return role(name).model();
         Class<?> k = Class.forName(name);
         return Role.class.isAssignableFrom(k) ? role(name).model() : (Model) k.getMethod("model").invoke(null);
     }

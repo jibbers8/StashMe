@@ -32,6 +32,8 @@ final class Rustwood extends Home {
         p.spot("chest 10", -5, y, -6, E);
         p.pole(-3, y, -7);
         p.pole(6, y, 7);
+        p.lampPost(-6, y, 3, E);
+        p.lampPost(6, y, -5, W);
     }
 
     void palisade() {
@@ -60,6 +62,12 @@ final class Rustwood extends Home {
         p.box(13, y + 6, -3, 13, y + 6, 2, Vox.PLANK_OLD, Form.RAIL_Z);
         p.spot("chest 11", 12, y + 6, 1, W);
         p.stores(-10, y, -1, -8, 1, .5);
+        // light at the gates, so that whoever is on watch can see who is coming
+        for (int s = -1; s <= 1; s += 2) {
+            p.lampPost(-13, y, s * 5, W);
+            p.lampPost(s * 5, y, 13, S);
+        }
+        p.lantern(10, y + 4, 0);
     }
 
     void mill() {
@@ -68,13 +76,25 @@ final class Rustwood extends Home {
         p.round(0, 0, 13, y - 1, 5);
         // the stump of a windmill, and its sails where they fell
         p.tower(0, -5, 5.5, 1.6, y, y + 15, Mix.RUBBLE.damp(Vox.RUBBLE_MOSS, y, 8), Mix.RUBBLE);
-        p.crumble(-8, y + 6, -13, 8, y + 18, 3, .55, 31);
-        p.clear(-1, y, 0, 1, y + 2, 1);
+        p.crumble(-8, y + 8, -13, 8, y + 18, -5, .5, 31);
+        p.crumble(-8, y + 14, -4, 8, y + 18, 3, .6, 33);
+        p.clear(-1, y, -2, 1, y + 2, 4);
+        p.lantern(3, y + 4, 3);
+        p.torch(2, y + 3, 3, N);
+        p.settle(-10, y, -15, 10, y + 20, 5);
         p.disc(0, y + 5, -5, 3.8, Mix.PLANK_OLD);
-        p.crumble(-4, y + 4, -9, 4, y + 5, -1, .7, 77);
+        p.crumble(1, y + 5, -5, 4, y + 5, -1, .8, 77);
         p.winding(-3, -8, 3, -2, 1, y, y + 6, Mix.PLANK_OLD);
         p.set(0, y, -5, Vox.TOMB, Form.LAYER6);
         p.set(0, y + 1, -5, Vox.TIMBER, Form.POST);
+        // two of them still up there, and one hanging by a nail
+        p.box(0, y + 11, 0, 0, y + 11, 2, Mix.TIMBER);
+        for (int s = 0; s < 3; s++) for (int k = 1; k < 9; k++) {
+            int u = s == 0 ? -k : s == 1 ? k : 0, h = y + 11 + (s == 2 ? -k : 0);
+            if (s == 1 && k > 5) break;
+            p.set(u, h, 2, Vox.TIMBER_LIE, s == 2 ? Form.PILLAR : Form.BEAM_X);
+            if (k > 1) for (int j = 1; j < 3; j++) if (p.luck(k, j, s) < .75) p.set(s == 2 ? j : u, s == 2 ? h : h + (s == 0 ? j : -j), 2, p.luck(j, k, s) < .5 ? Vox.LINEN : Vox.NET, Form.PANE_X);
+        }
         for (int s = 0; s < 4; s++) for (int k = 1; k < 8; k++) {
             int u = 6 + (s == 0 ? k : s == 2 ? -k : 0), w = 6 + (s == 1 ? k : s == 3 ? -k : 0);
             if (p.solid(u, y, w) || dist(u, w) > 13) continue;
@@ -86,7 +106,8 @@ final class Rustwood extends Home {
         p.bonfire(-2, y, 4);
         p.stores(5, y, -4, 7, -1, .6);
         p.spot("chest 12", -1, y + 6, -7, S);
-        p.pole(4, y, 1);
+        p.pole(5, y, 3);
+        p.lampPost(-6, y, 2, E);
     }
 
     void watchtower() {
@@ -98,12 +119,12 @@ final class Rustwood extends Home {
         for (int f = 1; f < 4; f++) p.disc(0, y + f * 6 - 1, 0, 4.4, Mix.PLANK_OLD);
         p.winding(-3, -3, 3, 3, 1, y, top, Mix.HEW_TRIM);
         for (int s = 0; s < 4; s++) for (int h = 3; h < 20; h += 6) p.slit(DU[s] * 6, y + h, DW[s] * 6, s, 2, 3, false);
-        // the north side has come down
+        // the corner away from the sea has come down
         for (int w = -9; w <= 9; w++) for (int u = -9; u <= 9; u++) {
-            double n = Noise.value(u / 3.0, w / 3.0, 5) * 6, cut = w < -1 ? y + 19 + n + w * 1.4 : 999;
+            double n = Noise.value(u / 3.0, w / 3.0, 5) * 6, cut = u - w > 2 ? y + 19 + n - (u - w - 2) * .9 : 999;
             for (int h = (int) cut; h < top + 4; h++) if (dist(u, w) > 4.4) p.set(u, h, w, AIR);
         }
-        p.rubble(-9, -13, 9, -7, y, .3, stone);
+        p.rubble(3, -13, 13, -2, y, .3, stone);
         p.clear(-1, y, 5, 1, y + 2, 9);
         p.torch(2, y + 2, 7, N);
         for (int i = 0; i < 12; i++) {
@@ -117,25 +138,26 @@ final class Rustwood extends Home {
     }
 
     void hermit() {
-        Home p = at(838, 566, 1);
+        Home p = at(855, 562, 1);
         int y = p.stand(0, 0);
-        House h = new House(p, y, 7, 6, 1);
+        House h = new House(p, y, 9, 8, 1);
         h.foot = Mix.RUBBLE.damp(Vox.RUBBLE_MOSS, y, 4);
         h.fill = Mix.BOARD_OLD;
         h.top = Mix.THATCH;
         h.jetty = 0;
         h.pitch = 1.5;
-        p.grade(-5, -7, 5, 5, y - 1, 5);
+        p.grade(-6, -9, 6, 6, y - 1, 5);
         h.build().lived();
-        h.bed(2, y, -2, S, Vox.CLOTH_GREEN);
-        for (int i = 0; i < 6; i++) h.set(-5, y + i / 3, -4 + i % 3, Vox.OAK_WOOD);
+        h.bed(3, y, -5, S, Vox.CLOTH_GREEN);
+        for (int i = 0; i < 6; i++) h.set(-6, y + i / 3, -4 + i % 3, Vox.OAK_WOOD);
         h.box(2, y, 3, 5, y, 3, Vox.PLANK_OLD, Form.RAIL_X);
         for (int u = 2; u < 6; u++) for (int w = 4; w < 6; w++) {
             h.set(u, y - 1, w, Vox.SOIL);
             h.set(u, y, w, w == 4 ? Vox.CABBAGE : Vox.HERBS);
         }
         h.spot("person bracken", -2, y, 3, S);
-        h.spot("chest 14", 1, y, -4, S);
+        h.lampPost(-4, y, 4, E);
+        h.spot("chest 14", 1, y, -6, S);
     }
 
     void sorrow() {

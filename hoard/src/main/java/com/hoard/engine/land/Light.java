@@ -147,7 +147,7 @@ public final class Light {
                 int[] out = null;
                 for (int k = 0; k < 4096; k++) {
                     int c = s == null ? 0 : s[k] & 0xFFFF;
-                    if (c >> 8 == 0 && STOPS[c] == 1 || !near[(k & 15) + 1 + 18 * ((k >> 4 & 15) + 1 + 18 * ((k >> 8) + 1))]) continue;
+                    if (c >> 8 == 0 && STOPS[c] == 1 || !near[(k & 15) + 1 + 18 * ((k >> 4 & 15) + 1 + 18 * ((k >> 8) + 1))] && !(c != 0 && small(c))) continue;
                     int x = cx + (k & 15), z = cz + (k >> 4 & 15), y = sy * 16 + (k >> 8);
                     if (out == null) {
                         out = new int[4096];
@@ -165,6 +165,11 @@ public final class Light {
         glow(v, x0, z0, x1, z1);
     }
 
+    private static boolean small(int c) {
+        Vox.Look l = Vox.of(c).look;
+        return l == Vox.Look.PLANT || l == Vox.Look.FLAT || l == Vox.Look.CLING;
+    }
+
     /** Fills in which cells of a section, with a rim of one, have anything in them or in the 26 round them. False if none has. */
     private static boolean beside(Volume v, int cx, int cy, int cz, boolean[] near) {
         boolean any = false;
@@ -179,11 +184,13 @@ public final class Light {
         any = false;
         for (int y = -1; y <= 16; y++)
             for (int z = -1; z <= 16; z++)
-                for (int x = -1; x <= 16; x++)
-                    if (v.cell(cx + x, cy + y, cz + z) != 0) {
-                        near[x + 1 + 18 * (z + 1 + 18 * (y + 1))] = true;
-                        any = true;
-                    }
+                for (int x = -1; x <= 16; x++) {
+                    int c = v.cell(cx + x, cy + y, cz + z);
+                    if (c == 0) continue;
+                    any = true;
+                    // A plant is lit by its own cell only
+                    near[x + 1 + 18 * (z + 1 + 18 * (y + 1))] = !small(c);
+                }
         if (!any) return false;
         for (int step = 1; step <= 324; step *= 18) {
             // Each way in turn, spreading by one to both sides

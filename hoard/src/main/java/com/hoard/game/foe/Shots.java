@@ -321,6 +321,7 @@ public final class Shots {
             s.y += s.vy / 20 / steps;
             s.z += s.vz / 20 / steps;
             if (s.y < 1 || Ways.solid(w, s.x, s.y, s.z)) return end(w, s, "land");
+            if (!s.ours && Combat.warded(w, s.x, s.y, s.z)) return end(w, s, "gone");
             if (s.ours) {
                 for (EntityFoe f : Foes.all()) {
                     if (f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;

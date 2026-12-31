@@ -15,9 +15,9 @@ final class Air {
     float haze, mist = 1;
 
     /** Sun, sky and ground as the land gets them, lamps, then the sky overhead, towards the sun, away from it, round the sun, and the sun itself. */
-    private static final float[][] EVENING = {{3.3f, 1.85f, .9f}, {.15f, .23f, .56f}, {.1f, .075f, .13f}, {3.4f, 1.7f, .7f}, {.055f, .085f, .25f}, {1.5f, .52f, .17f}, {.3f, .19f, .31f}, {1.7f, .55f, .14f}, {4.6f, 2.05f, .5f}},
-            NIGHT = {{.1f, .15f, .28f}, {.045f, .065f, .14f}, {.02f, .025f, .045f}, {3.4f, 1.7f, .7f}, {.006f, .011f, .035f}, {.02f, .03f, .07f}, {.02f, .03f, .07f}, {0, 0, 0}, {5, 1.4f, .3f}},
-            DAWN = {{3.7f, 2.5f, 1.5f}, {.34f, .44f, .74f}, {.24f, .2f, .15f}, {3.4f, 1.7f, .7f}, {.12f, .27f, .7f}, {1.9f, 1.15f, .62f}, {.46f, .54f, .82f}, {1.9f, 1.05f, .45f}, {11, 7, 3}};
+    private static final float[][] EVENING = {{3.3f, 1.85f, .9f}, {.15f, .23f, .56f}, {.1f, .075f, .13f}, {3f, 1.9f, 1.1f}, {.055f, .085f, .25f}, {1.5f, .52f, .17f}, {.3f, .19f, .31f}, {1.7f, .55f, .14f}, {4.6f, 2.05f, .5f}},
+            NIGHT = {{.1f, .15f, .28f}, {.045f, .065f, .14f}, {.02f, .025f, .045f}, {3f, 1.9f, 1.1f}, {.006f, .011f, .035f}, {.02f, .03f, .07f}, {.02f, .03f, .07f}, {0, 0, 0}, {5, 1.4f, .3f}},
+            DAWN = {{3.7f, 2.5f, 1.5f}, {.34f, .44f, .74f}, {.24f, .2f, .15f}, {3f, 1.9f, 1.1f}, {.12f, .27f, .7f}, {1.9f, 1.15f, .62f}, {.46f, .54f, .82f}, {1.9f, 1.05f, .45f}, {11, 7, 3}};
     /** The same for the plain look, whose numbers are colours and not light. */
     private static final float[][] EVENING_PLAIN = {{.72f, .5f, .3f}, {.5f, .48f, .6f}, {.3f, .27f, .33f}, {1, .85f, .6f}, {.36f, .42f, .66f}, {.98f, .62f, .36f}, {.62f, .5f, .6f}, {0, 0, 0}, {1, .93f, .7f}},
             NIGHT_PLAIN = {{.1f, .12f, .2f}, {.2f, .22f, .34f}, {.1f, .1f, .16f}, {1, .85f, .6f}, {.03f, .04f, .1f}, {.06f, .07f, .15f}, {.06f, .07f, .15f}, {0, 0, 0}, {1, .7f, .4f}},

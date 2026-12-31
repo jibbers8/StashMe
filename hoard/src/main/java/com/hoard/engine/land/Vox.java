@@ -69,7 +69,7 @@ public enum Vox {
     /** Dead, with the bark gone. */
     DEAD_WOOD(skin(Look.SOLID, "dead_wood")),
     SORROW_BARK(skin(Look.SOLID, "sorrow_bark")),
-    HEARTWOOD(skin(Look.SOLID, "heartwood")),
+    HEARTWOOD(skin(Look.SOLID, "heartwood", "heart_side", "heartwood")),
 
     // ---- leaves
     OAK_LEAF(skin(Look.LEAF, "leaf_rust").spring("leaf_spring").sway(1)),
@@ -154,7 +154,7 @@ public enum Vox {
     LOAVES(skin(Look.SOLID, "plank_dark", "loaves", "plank_dark")), HAY(skin(Look.SOLID, "hay")), SOIL(skin(Look.SOLID, "soil", "dirt", "dirt")), CHART(skin(Look.SOLID, "chart", "plank_dark", "plank_dark")),
     CLOTH_RED(skin(Look.SOLID, "cloth_red")), CLOTH_BLUE(skin(Look.SOLID, "cloth_blue")), CLOTH_GREEN(skin(Look.SOLID, "cloth_green")), CLOTH_CREAM(skin(Look.SOLID, "cloth_cream")),
     AWNING_RED(skin(Look.SOLID, "awning_red")), AWNING_BLUE(skin(Look.SOLID, "awning_blue")), RUG(skin(Look.SOLID, "rug", "cloth_red", "cloth_red")), LEATHER(skin(Look.SOLID, "leather")), ROPE(skin(Look.SOLID, "rope").soft()),
-    BONE(skin(Look.SOLID, "bone")), BONES(skin(Look.SOLID, "bone_heap")), BLOSSOM(skin(Look.SOLID, "blossom")),
+    BONE(skin(Look.SOLID, "bone")), BONES(skin(Look.SOLID, "bone_heap")), SKULL(skin(Look.SOLID, "bone", "skull", "bone")), BLOSSOM(skin(Look.SOLID, "blossom")),
     // Flat things cut out of their tile, for the FLAT forms. They do not move and must not be made bushy: sway is 0, or little for cloth
     BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),

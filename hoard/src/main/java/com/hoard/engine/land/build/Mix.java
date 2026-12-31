@@ -71,6 +71,6 @@ final class Mix {
     static final Mix TIMBER = of(Vox.TIMBER), BEAM = of(Vox.TIMBER_LIE);
     static final Mix TILE = of(Vox.ROOF, Vox.ROOF_B).worn(Vox.ROOF_MOSS, .34), SLATE = of(Vox.SLATES, Vox.SLATES_B).worn(Vox.SLATES_MOSS, .28);
     static final Mix SHAKE = of(Vox.SHAKE, Vox.SHAKE_B), THATCH = of(Vox.THATCH).worn(Vox.THATCH_MOSS, .36);
-    static final Mix LIME = of(Vox.LIME).worn(Vox.LIME_WORN, .27), OCHRE = of(Vox.OCHRE).worn(Vox.OCHRE_WORN, .27), ROSE = of(Vox.ROSE).worn(Vox.ROSE_WORN, .27), SAGE = of(Vox.SAGE).worn(Vox.SAGE_WORN, .27);
+    static final Mix LIME = of(Vox.LIME).worn(Vox.LIME_WORN, .13), OCHRE = of(Vox.OCHRE).worn(Vox.OCHRE_WORN, .13), ROSE = of(Vox.ROSE).worn(Vox.ROSE_WORN, .13), SAGE = of(Vox.SAGE).worn(Vox.SAGE_WORN, .13);
     static final Mix MENHIR = of(Vox.MENHIR, Vox.MENHIR_B);
 }

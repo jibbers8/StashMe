@@ -8,7 +8,7 @@ from folk import many, grind, clank, tread, bowl, out
 from ground import flame, creak, bubble, splashing
 
 CAVE = dict(sec=3.2, bright=3200, dark=160, early=.035, seed=21)
-LV = dict(roar=-7, breath=-10, wing=-15, step=-15, hurt=-11, die=-7, land=-7)
+LV = dict(inhale=-17, roar=-7, breath=-10, wing=-15, step=-15, hurt=-11, die=-7, land=-7)
 
 
 def wyrm(name, what, takes=2, more=0.):
@@ -95,12 +95,13 @@ def _(r, i):
 @wyrm('hawthorn', 'die', 1)
 def _(r, i):
     """The oldest tree in the wood, felled, and at the end, birds."""
-    s = 4.2
+    s = 3.6
     a = throat(r, s, [(0, 130), (.12, 150), (.4, 88), (.7, 60), (1, 32)], [(0, 'a'), (.4, 'o'), (1, 'u')], [(0, 0), (.04, 1), (.4, .8), (.75, .5), (1, 0)], 4.6)
-    y = [(a, 1), (timber(r, 3.2, 8, 70), -2, .6)]
-    y += [(mix((knock(r, 4, 900), 9), (thump(100, 27, 1.3, .08, 3., .8), 4), (crunch(r, 1.1, 500, 4500, 160, 8), 6), (rustle(r, 1.6, 700) * np.linspace(1, 0, n(1.6)) ** 1.5, 6)), 1, 3.9)]
-    for k in range(9):
-        y.append((chirrup(r, r.uniform(2600, 4600)), -11 + r.uniform(-4, 2), 5.3 + r.uniform(0, 1.5)))
+    y = [(a, 1), (timber(r, 2.4, 8, 70), -2, 1.2)]
+    y += [(mix((knock(r, 3, 800), 0), (thump(120, 40, .5, .04, 2.4), 0)), -3, 1.98)]
+    y += [(mix((knock(r, 4, 900), 9), (thump(100, 27, 1.3, .08, 3., .8), 4), (crunch(r, 1.1, 500, 4500, 160, 8), 6), (rustle(r, 1.6, 700) * np.linspace(1, 0, n(1.6)) ** 1.5, 6)), 1, 3.55), (mix((knock(r, 3, 1100), 3), (thump(110, 40, .6, .05, 2.6), 0), (rustle(r, .9, 900) * np.linspace(1, 0, n(.9)) ** 1.5, 0)), -4, 6.5)]
+    for k in range(14):
+        y.append((chirrup(r, r.uniform(2600, 4600)), -11 + r.uniform(-4, 2), 7.05 + 2.4 * r.uniform() ** 1.4))
     return hall(mix(*y), -9, **CAVE)
 
 
@@ -184,7 +185,7 @@ def _(r, i):
     y = [(a, 1)]
     for k, (ns, at, s) in enumerate((((174.6, 220, 349.2), 1.6, 1.6), ((164.8, 220, 329.6), 2.8, 1.7), ((146.8, 220, 293.7, 440), 4.0, 3.2))):
         y.append((choir(r, s, [(f, -2 * j) for j, f in enumerate(ns)], [(0, 'u'), (.3, 'a'), (1, 'u')], [(0, 0), (.25, 1), (.7, .8), (1, 0)]), -4 + k, at))
-    return hall(mix(*y, (splashing(r, 1.6, 4), 1, 2.5), (thump(80, 30, 1., .07, 2.8), 7, 2.5)), -4, **NAVE)
+    return hall(mix(*y, (splashing(r, 1.6, 4), 1, 2.45), (thump(80, 30, 1., .07, 2.8), 7, 2.45), (splashing(r, 1.2, 2.5), -5, 5.95), (thump(90, 38, .6, .05, 2.6), -1, 5.95)), -4, **NAVE)
 
 
 @wyrm('dirge', 'land', 2)
@@ -258,12 +259,18 @@ def _(r, i):
     l = [(0, 0), (.04, 1), (.5, .8), (1, 0)]
     v = throat(r, s, [(0, 110), (.1, 125), (.6, 62), (1, 30)], [(0, 'a'), (.5, 'O'), (1, 'u')], l, 5., rough=.7)
     e = np.interp(np.linspace(0, 1, n(s)), *zip(*l))
-    y = [(iron(r, v), 1), (v, -3), (furnace(r, s, e), 0), (thump(110, 25, 1.5, .1, 3.2, .8), 4, 2.7), (clank(r, 85, 2.4, 30), 4, 2.7), (knock(r, 4, 1300), 11, 2.7)]
-    y += [(whoosh(r, 1.6, np.linspace(200, 1100, n(1.6)), env((0, 0), (.5, 1), (1.6, 0)) ** 1.5, .8, .4), 1, 3.0)]
-    at = 4.
-    for k in range(11):
-        y.append((ring(.2, [r.uniform(1300, 3200), r.uniform(3000, 5200)], [.12, .06], [1, .5], r, .0002), -12 - k, at))
-        at += .11 * 1.24 ** k
+    y = [(iron(r, v), 1), (v, -3), (furnace(r, s, e), 0), (thump(110, 25, 1.5, .1, 3.2, .8), 4, 2.6), (clank(r, 85, 2.4, 30), 4, 2.6), (knock(r, 4, 1300), 11, 2.6)]
+    y += [(whoosh(r, 1.6, np.linspace(200, 1100, n(1.6)), env((0, 0), (.5, 1), (1.6, 0)) ** 1.5, .8, .4), 1, 2.7)]
+    # what is left in him comes out in two more bursts; he is down at 5.45, and cracks, cooling, at 6.2 and 7
+    for k, at in enumerate((3.2, 3.8)):
+        y.append((mix((thump(130, 34, .7, .05, 3.), 3), (knock(r, 3, 1500), 5), (furnace(r, .9, np.linspace(1, 0, n(.9)) ** 1.5), 0)), -2 - 2 * k, at))
+    y.append((mix((thump(100, 26, 1.2, .08, 3.2, .8), 4), (clank(r, 70, 2., 26), 3), (knock(r, 4, 1000), 8), (crunch(r, .9, 500, 4500, 140, 8), 2)), 0, 5.45))
+    for k, at in enumerate((6.2, 7.)):
+        y.append((mix((ring(1.4, plate(150 - 20 * k, 14, r), 1., 1, r, .0004), 0), (knock(r, 1.6, 2600), 5)), -5 - 2 * k, at))
+    at = 5.9
+    for k in range(13):
+        y.append((ring(.2, [r.uniform(1300, 3200), r.uniform(3000, 5200)], [.12, .06], [1, .5], r, .0002), -13 - .8 * k, at))
+        at += .1 * 1.2 ** k
     return hall(mix(*y), -9, **FORGE)
 
 
@@ -341,7 +348,9 @@ def _(r, i):
         y.append((sing(r, s + .35, [(0, f * (1.12 if k == 0 else 1.03)), (.15, f), (.85, f), (1, f * .98)], [(0, 0), (.14, 1), (.75, .85), (1, 0)], 10 - 1.8 * k), -1.5 * k, at))
         y.append((throat(r, s + .2, [(0, f * .5), (1, f * .48)], [(0, 'a'), (1, 'o')], [(0, 0), (.15, 1), (1, 0)], 6.5, 2, rough=.4 - .1 * k), -3 - 3 * k, at))
         at += s
-    y += [(ring(5., np.array([73.4, 146.8, 220, 293.7, 370]), 4.5, [1, .8, .6, .5, .4], r, .02, .001), -10, 5.), (thump(70, 28, 1.6, .1, 2.6), 6, 5.)]
+    for k, a in enumerate((1.7, 2.4, 3.1, 3.8, 4.5, 5.1)):
+        y.append((mix(*[(ring(1.8, np.array([1, 2.01, 2.98]) * f, [1.5, .8, .4], [1, .4, .2], r, .0006), r.uniform(-7, 0), r.uniform(0, .45)) for f in r.choice([587.3, 698.5, 880, 1174.7, 1318.5, 1760], 5)]), -13 - k, a))
+    y += [(ring(5., np.array([73.4, 146.8, 220, 293.7, 370]), 4.5, [1, .8, .6, .5, .4], r, .02, .001), -9, 6.5), (thump(70, 28, 1.6, .1, 2.6), 6, 5.)]
     y += [(hiss(r, 1.8, 'u', [(0, 0), (.4, 1), (1, 0)], 3.), -17 - 4 * k, 7.6 + 2.1 * k) for k in range(2)]
     return hall(mix(*y), -6, **SKY)
 
@@ -438,3 +447,106 @@ def _(r, i):
     a = peep(r, .7, [(0, 60), (1, 72)], ('n', 'r'), size=.4, rough=.8, flutter=.8, breath=.5, l=((0, 0), (.6, 1), (1, 0)))
     u = np.linspace(0, 1, n(.7))
     return mix((a, 0), (np.sin(2 * np.pi * np.cumsum(1300 - 350 * u) / SR) * np.sin(np.pi * u) ** 2, -14, .95), (hiss(r, .7, 'u', [(0, 0), (.3, 1), (1, 0)], .4), -10, .95))
+
+
+# ---------------------------------------------------------------- the breath before: what tells you
+
+def drawn(r, s, size, f0, f1, wet=0.):
+    """Air going in: it climbs, and stops as if a door were shut on it."""
+    e = np.interp(np.linspace(0, 1, n(s)), [0, .75, .93, 1], [0, .7, 1, 0]) ** 1.6
+    return mix((whoosh(r, s, np.linspace(f0, f1, n(s)), e, .5, .5), 0), (hiss(r, s, 'O', [(0, 0), (.9, 1), (1, 0)], size), -3), (high(white(r, s), 2500, 1) * e ** 2, -17 + wet))
+
+
+@wyrm('hawthorn', 'inhale', 2)
+def _(r, i):
+    """Every leaf in the wood goes a yard towards her."""
+    s = [.85, .75][i]
+    return hall(mix((drawn(r, s, 3.4, 160, 620), 0), (rustle(r, s, 1100) * np.linspace(.1, 1, n(s)) ** 2, 1), (timber(r, s, 10, 40), -7)), -13, **CAVE)
+
+
+@wyrm('dirge', 'inhale', 2)
+def _(r, i):
+    """Through water, and through his ribs, which are open."""
+    s = [.75, .65][i]
+    return hall(mix((drawn(r, s, 1.9, 240, 1250), 0), (grains(r, s, 60, lambda: bubble(r, r.uniform(180, 600), .06, .5) * r.uniform(.2, 1)), 0)), -8, **NAVE)
+
+
+@wyrm('kiln', 'inhale', 2)
+def _(r, i):
+    """One pull of the bellows, leather and all, and the coals answering."""
+    s = [.6, .55][i]
+    e = np.linspace(0, 1, n(s)) ** 1.5
+    return hall(mix((drawn(r, s, 4., 130, 520), 0), (creak(r, s, 210, 14, 34, .5), -6), (furnace(r, s, e), -5)), -10, **FORGE)
+
+
+@wyrm('vesper', 'inhale', 2)
+def _(r, i):
+    """The light goes out of the air for a moment."""
+    s = [.95, .85][i]
+    e = np.linspace(0, 1, n(s)) ** 2.2
+    e[-n(.03):] *= np.linspace(1, 0, n(.03))
+    glow = sum(np.sin(2 * np.pi * f * t(s) * (1 + .03 * np.linspace(0, 1, n(s)))) * a for f, a in ((293.7, 1), (440, .7), (587.3, .6), (880, .4), (1174.7, .25))) * e
+    return hall(mix((drawn(r, s, 4.6, 120, 760), 0), (glow * .3, -4)), -9, **SKY)
+
+
+# ---------------------------------------------------------------- what they do to things
+
+@sound('jaws', 3, -10, 'world', 'hostile')
+def _(r, i):
+    """Two rows of teeth, each as long as a knife, meeting where you were: ivory on ivory, a wet clap of cheek, and the air shut out between them."""
+    teeth = [(ring(.09, np.array([1, 2.3, 4.1]) * r.uniform(700, 1700), [.05, .025, .012], [1, .7, .4], r, .0002), r.uniform(-7, 0), abs(r.normal(0, .009))) for _ in range(9)]
+    return hall(mix((mix(*teeth), 3), (knock(r, 2.5, 1500), 3), (thump(170, 58, .2, .015, 2.6), 5), (band(white(r, .09), 500, 3800, 1) * decay(.09, .06, .002), -3), (whoosh(r, .16, np.linspace(300, 900, n(.16)), np.linspace(0, 1, n(.16)) ** 2, .6), -8)), -13, **CAVE)
+
+
+@sound('clang', 4, -9, 'world', 'hostile')
+def _(r, i):
+    """Kiln, hammering on himself: a plate the size of a door, struck with another."""
+    f = (118, 104, 131, 97)[i]
+    return hall(mix((ring(2., plate(f, 70, r), 1.7 / (1 + plate(f, 70, np.random.default_rng(3)) / 1100) + .06, 1 / (1 + np.arange(70) / 16) ** .7, r, .0005, .0012), 0), (knock(r, 4, 1700), 9), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
+
+
+@sound('tree.creak', 3, -17, 'world', 'block')
+def _(r, i):
+    """Something a hundred years old has begun to lean."""
+    s = [1.3, 1.6, 1.1][i]
+    snap = [(knock(r, 1.2, r.uniform(1400, 2600)), r.uniform(-19, -11), r.uniform(.3, s)) for _ in range(5)]
+    return hall(mix((timber(r, s, 9, 34, r.uniform(105, 150)), 2), *snap), -12, **CAVE)
+
+
+@sound('tree.fall', 3, -9, 'world', 'block')
+def _(r, i):
+    """The crack, the long rush of its own leaves, the ground, and bits of it coming down after."""
+    at = [.75, .65, .85][i]
+    crack = mix((knock(r, 3, 2200), 8), (crunch(r, .3, 900, 6000, 260, 5), 4), (thump(210, 90, .12, .01, 2.6), 0))
+    rush = rustle(r, at + .5, 900) * np.interp(np.linspace(0, 1, n(at + .5)), [0, .6, 1], [.05, 1, 0]) ** 1.5
+    hit = mix((thump(105, 32, .8, .05, 3., .7), 6), (knock(r, 4, 900), 9), (crunch(r, .7, 500, 4500, 170, 7), 5))
+    bits = grains(r, 1.2, lambda u: 22 * (1 - u) ** 2, lambda: ring(.06, np.array([1, 1.9, 3.1]) * r.uniform(500, 1500), [.03, .02, .01], [1, .6, .4], r, .0004) * r.uniform(.1, 1))
+    return hall(mix((crack, -3), (timber(r, at, 18, 60, 130), -3, .05), (rush, 1, .05), (hit, 0, at), (bits, -9, at + .12)), -11, **CAVE)
+
+
+@sound('thorn.stir', 3, -20, 'world', 'hostile')
+def _(r, i):
+    """Roots moving under your feet: the warning. Earth lifting, a tight wooden twist that gets tighter."""
+    s = [.7, .62, .78][i]
+    return hall(mix((creak(r, s, r.uniform(300, 380), 14, 70, .15), 0), (crunch(r, s, 180, 1500, 90, 3) * np.linspace(.2, 1, n(s)), 2), (low(tilt(r, s, -5), 130) * np.linspace(0, 1, n(s)) ** 2 * 2, 0)), -16, **CAVE)
+
+
+@sound('thorn.rise', 4, -11, 'world', 'hostile')
+def _(r, i):
+    """And up: the ground splits, green wood thrusts through it, a whip of thorns."""
+    return hall(mix((thump(140, 48, .3, .02, 2.8), 4), (crunch(r, .3, 400, 4500, 260, 5), 4), (knock(r, 2.4, 1400), 5), (whoosh(r, .28, np.linspace(500, 1900, n(.28)), env((0, 0), (.06, 1), (.28, 0)) ** 1.3, .3), 1), (creak(r, .3, 420, 60, 120), -1, .04),
+                    (rustle(r, .45, 240) * np.linspace(1, 0, n(.45)), -5, .06)), -13, **CAVE)
+
+
+@sound('spring', 1, -12, 'both', 'player')
+def _(r, i):
+    """Eleven years of it, let go at once: a warm chord opening from low to high, a wind with petals in it, water starting to run, and every bird there is."""
+    y = [(pan(sum(ring(5., np.array([1, 2, 3.01]) * f * c, [4.2, 2.4, 1.2], [1, .35, .12], r, .05) for c in (1, 1.003)), p), g, a) for f, p, g, a in ((146.8, 0, -4, 0), (220, -.3, -6, .1), (293.7, .3, -7, .2), (370, -.5, -8, .32), (440, .5, -9, .45), (587.3, -.2, -11, .6), (740, .35, -13, .78), (880, 0, -15, .98), (1174.7, .6, -18, 1.2))]
+    y.append((pan(thump(98, 36.7, 1.4, .1, 2.2, .6), 0), 0))
+    e = env((0, 0), (.25, 1), (3.2, 0)) ** 1.6
+    y.append((np.stack([whoosh(r, 3.2, 300 + 900 * e, e, .8, .4) for _ in (0, 1)], 1), -5))
+    y.append((np.stack([rustle(r, 3.2, 500) * e for _ in (0, 1)], 1), -6))
+    y.append((np.stack([grains(r, 3.4, 60, lambda: bubble(r, 10 ** r.uniform(2.7, 3.4), .03) * r.uniform(.05, 1) ** 2) * np.interp(np.linspace(0, 1, n(3.4)), [0, .4, 1], [0, 1, 0]) for _ in (0, 1)], 1), -14, .9))
+    for k in range(22):
+        y.append((pan(chirrup(r, r.uniform(2500, 5200)), r.uniform(-.9, .9)), -15 + r.uniform(-5, 2), .8 + 3.6 * r.uniform() ** 1.3))
+    return hall(mix(*y), -8, sec=3., bright=5600, dark=240, early=.035, seed=33)

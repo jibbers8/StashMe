@@ -3,7 +3,7 @@
 One tune: up a fourth, then down, down, down, and stopped one step short.   A | D . C | A . F | E . .
 It wants the D below and never gets it: not in the vale, not in the inn, not when a dragon dies. No tune in the game comes to rest on D until `dawn`.
 
-    python3 pieces.py [-c] [-s part,part] [name ...]      -c only checks the notes; -s plays only those parts
+    python3 pieces.py [-c] [-s part,part] [name ...]      -c only checks the notes; -s plays only those parts; -e writes the oggs again from $WAVS
 """
 import os, sys
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -47,16 +47,16 @@ def title():
 def vale():
     """Walking weather. A whistle, a lute, somebody's old viola; it knows the tune and is in no hurry about it."""
     A = 'A4 | D5:1.5 E5:.5 D5 C5 | A4:1.5 G4:.5 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:3 A4 |'
-    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5~ E5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
+    A2 = 'r | D5:1.5 E5:.5 D5 C5 | A4~ G4 F4 A4 | G4 E4 E4:2 | r A4 C5 D5 | F5:1.5 E5:.5 D5 C5 | D5:1.5 C5:.5 A4:2 | G4 A4:.5 G4:.5 F4 D4 | E4:4 |'
     B = 'C5 | F5:2 E5 D5 | C5:2 A4 C5 | Bb4:1.5 C5:.5 D5 Bb4 | C5:3 C5 | F5:2 E5 D5 | C5:1.5 D5:.5 C5 A4 | G4:1.5 A4:.5 Bb4 G4 | A4:3 A4 |'
     LOW = 'F4 | F4:2 A4:2 | F4:2 C4:2 | E4:2 C4:2 | r:2 E4:2 | D4:2 F4:2 | F4:2 C4:2 | D4:2 Bb3:2 | A3:3 r |'
     a, b = 'Dm F C Am Bb F Gm Asus ', 'F F/A Bb C F F/A Gm Am '
     p = Piece('vale', [(0, 98), (52, 98), (57, 80)], 4, 57, level=-20.5)
     cs = chords('Dm Am/C ' + a + a + b + a + 'Bb F/A Gm Am ' + b + a + 'Dm Am/C Asus')
     p.part('lute', picked(cs, 4, '0 2 3 2 4 2 3 2', .5, 45), 1, -.35, .2, 66, [(0, .8), (2, 1), (18, 1.05), (34, .85), (38, 1.05), (54, .9), (57, .6)])
-    p.part('whistle', seq(A, at=8, bar=4), -2, .25, .4, 70)
-    p.part('whistle', seq(A2, at=136 - 32, bar=4), -2, .25, .4, 72)
-    p.part('whistle', seq(A2, at=184, bar=4), -2, .25, .4, 72)
+    p.part('whistle', seq(A, at=8, bar=4), 1, .25, .4, 70)
+    p.part('whistle', seq(A2, at=136 - 32, bar=4), 1, .25, .4, 72)
+    p.part('whistle', seq(A2, at=184, bar=4), 1, .25, .4, 72)
     p.part('viola', seq(A, at=40, bar=4, up=-12), 0, -.1, .3, 70)
     p.part('fiddle', seq(B, at=72, bar=4), -4, .1, .35, 66)
     p.part('fiddle', seq(B, at=152, bar=4), -4, .1, .35, 72)
@@ -86,13 +86,13 @@ def town():
         p.part(who, seq(t_, at=at(k), bar=6), 0, -.15, .15, 84 if k != 9 else 90)
     for t_, k in ((A2, 1), (B % 'A4', 3), (A, 4), (A2, 5), (B % 'C5', 6), (B % 'r', 7), (A2, 9), (B % 'A4', 10)):
         if k in (3, 5, 7, 10):
-            p.part('whistle', seq(t_, at=at(k), bar=6, up=12), -9, .35, .3, 66)
+            p.part('whistle', seq(t_, at=at(k), bar=6, up=12), -6, .35, .3, 66)
     p.part('viola', seq('A4:2 | D5:4 C5:2 | A4:4 F4:2 | E4:6 | E4:4 A4:2 | D5:4 E5:2 | F5:4 E5:2 | C5:6 | C5:4 r:2 |', at=at(8), bar=6), 1, .1, .25, 78)
-    p.part('dulcimer', picked(cs, 6, '. . 3 . . 3', 1, 50, vel=(1, 1)), -6, .4, .3, 62)
-    p.part('dulcimer', picked(cs, 6, '. . 2 . . 4', 1, 50, vel=(1, 1)), -8, .4, .3, 60)
+    p.part('dulcimer', picked(cs, 6, '. . 3 . . 3', 1, 50, vel=(1, 1)), -3, .4, .3, 62)
+    p.part('dulcimer', picked(cs, 6, '. . 2 . . 4', 1, 50, vel=(1, 1)), -5, .4, .3, 60)
     p.part('lute', picked(cs, 6, '0 . 2 0 3 2', 1, 45), -3, -.45, .25, 70)
     p.part('pizz', basses(cs, 6, '3 3', 38, long=.5), 0, .15, .25, 84)
-    p.part('squeeze', pads(cs, 6, (57, 60, 65, 69), long=.96), -13, .25, .3, 60, [(0, 0), (15.9, 0), (16, .9), (32, .6), (48, .9), (64, .5), (72, 1), (88, .9)])
+    p.part('squeeze', pads(cs, 6, (57, 60, 65, 69), long=.96), -9, .25, .3, 60, [(0, 0), (15.9, 0), (16, .9), (32, .6), (48, .9), (64, .5), (72, 1), (88, .9)])
     p.drums({'D': 'dum', 'T': 'tak'}, 'D.tD.t D.tDtt', -7, 0, .25, unit=1, bars=64)
     p.drums({'D': 'dum', 'T': 'tak'}, 'D.tD.t D.tDtt', -5, 0, .25, unit=1, bars=16, at=72)
     p.drums({'D': 'dum'}, 'D.....', -9, 0, .3, unit=1, bars=8, at=64)
@@ -219,8 +219,9 @@ def fight():
 
 @piece
 def fight_high():
-    """The same forty bars with everybody in them: choir, brass, plate. Played over `fight` when it is going badly, or very well."""
-    p = Piece('fight.high', 152, 4, 40, loop=True, tail=3, level=-18.5, room_=dict(sec=2.4, bright=4500, dark=240, early=.024, seed=12))
+    """The same forty bars with everybody in them: choir, brass, plate. Runs beside `fight`, unheard, and takes over from it when it is going badly, or very well."""
+    p = Piece('fight.high', 152, 4, 40, loop=True, tail=3, level=-17.5, room_=dict(sec=2., bright=4500, dark=240, early=.022, seed=12))
+    p.parts = [w[:2] + (w[2] - (6 if w[0] in ('trem', 'horn') else 1),) + w[3:] for w in fight().parts]
     cs = chords(FIGHT)
     p.part('aah', pads(cs, 4, (57, 62, 65, 69)), -1, 0, .7, 84, [(0, .8), (8, 1), (16, .8), (24, 1), (32, 1.15), (40, .85)], wide=.8)
     st = []
@@ -470,21 +471,34 @@ def check(p):
         print('    bar %d %s: %s' % (b, '/'.join(who), l[:3]))
 
 
+Q = 1.3
+
+
+def again(name, wavs):
+    """Only written out again, from the wav."""
+    from make import OUT, slim
+    x, _ = soundfile.read(os.path.join(wavs, 'music.' + name + '.wav'))
+    slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
+    return '%-16s %.1f s %d kB' % (name, len(x) / SR, os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024)
+
+
 def make(name, solo=None, wavs=None):
     p = PIECES[name]()
     x = p.mixdown(solo)
-    from make import OUT, ogg
+    from make import OUT, slim
     if wavs:
         soundfile.write(os.path.join(wavs, 'music.' + name + '.wav'), x, SR)
     if not solo:
-        ogg(x, os.path.join(OUT, 'music', name + '.ogg'), 2)
+        slim(x, Q, os.path.join(OUT, 'music', name + '.ogg'))
     return '%-16s %.1f s  %.1f LUFS  peak %.1f  %s kB   ' % (name, len(x) / SR, lufs(x), 20 * np.log10(np.abs(x).max()), os.path.getsize(os.path.join(OUT, 'music', name + '.ogg')) // 1024 if not solo else '-') + '  '.join('%s %s' % (k, ','.join('%.0f' % v for v in w)) for k, w in p.weigh.items())
 
 
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     a = sys.argv[1:]
-    only = '-c' in a
+    only, twice = '-c' in a, '-e' in a
+    if twice:
+        a.remove('-e')
     if only:
         a.remove('-c')
     solo = None
@@ -495,6 +509,9 @@ if __name__ == '__main__':
     if only:
         for k in names:
             check(PIECES[k]())
+    elif twice:
+        for k in names:
+            print(again(k, wavs), flush=True)
     else:
         with ProcessPoolExecutor(int(os.environ.get('J', 2))) as pool:
             for l in pool.map(make, names, [solo] * len(names), [wavs] * len(names)):

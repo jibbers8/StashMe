@@ -159,7 +159,8 @@ public final class Coarse {
                     int light = DARK;
                     if (lit > 0) {
                         float k = 1f / lit;
-                        light = Math.round(sun * k) | Math.round(sky * k) << 4 | Math.round(r * k) << 8 | Math.round(g * k) << 12 | Math.round(b * k) << 16 | Math.round(m * k) << 20;
+                        // In steps, because nobody can tell from there and it packs smaller
+                        light = Math.round(sun * k / 3) * 3 | Math.min(15, Math.round(sky * k / 2) * 2) << 4 | step(r * k) << 8 | step(g * k) << 12 | step(b * k) << 16 | Math.round(m * k / 5) * 5 << 20;
                     }
                     int best = 0;
                     for (int i = 0; i < kinds; i++) {
@@ -187,6 +188,10 @@ public final class Coarse {
                     put(sx, sz, x, y, z, deep == 0 ? 0 : best | Form.layer(deep).ordinal() << 8, light);
                 }
         }
+    }
+
+    private static int step(float lamp) {
+        return lamp < 1.5f ? 0 : Math.min(14, Math.round(lamp / 2) * 2);
     }
 
     private static final float[] SIZES = new float[256];
