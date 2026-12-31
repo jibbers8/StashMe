@@ -58,6 +58,7 @@ public final class Ours {
             dragon = t.getString("name");
             stage = t.getInteger("stage");
             if (t.hasKey("seen")) Bags.seen(t.getByteArray("seen"));
+            if (t.hasKey("trod")) Bags.trod = t.getByteArray("trod");
             turn++;
             com.hoard.game.client.Music.spring(TALE.flag("freed.hawthorn"));
         });
@@ -85,7 +86,7 @@ public final class Ours {
         Noises.near(kind.equals("item") ? "ui.take" : kind.equals("point") ? "level" : "ui.take", 1, 1);
         if (kind.equals("weapon")) {
             Weapon w = Weapons.of(what);
-            Glass.found(id, w.name, w.says, w.family.name);
+            Glass.found(id, w.name, w.how + "|" + w.says, w.family.name);
         } else if (kind.equals("charm")) {
             Charm c = Charm.of(what);
             Glass.found(id, c.name, c.says, "Charm");
@@ -110,6 +111,7 @@ public final class Ours {
     }
 
     static void clear() {
+        Bags.trod = new byte[0];
         TALE.read("");
         dragon = "";
         stage = 0;

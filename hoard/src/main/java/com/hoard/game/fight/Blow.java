@@ -22,6 +22,8 @@ public final class Blow {
     /** Where it lands, and which way it is going. */
     public Vec3 at, way;
     public Prime prime = Prime.NONE;
+    /** What was already on them and went off when this landed. */
+    public Prime had = Prime.NONE;
     /** From a weapon in somebody's hand, which sets off what is primed. Not a spell, an arrow or a burn. */
     public boolean melee;
     public boolean heavy, critical, reckoning;

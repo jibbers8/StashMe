@@ -33,6 +33,10 @@ public final class Motion {
     public float alert;
     /** Seconds since it died, or less than 0. */
     public float dead = -1;
+    /** How it goes down, and -1 if that is on its back, 1 if it is on its face: whoever strikes it says so. See {@link Biped#fall}. */
+    public int fell = KNEEL, fellTo = 1;
+    /** Thrown clear of the ground; run through; spun round by a sweep; let down on its knees first; cut down from behind; tripped while it ran. */
+    public static final int THROWN = 1, FOLDED = 2, SPUN = 3, KNEEL = 4, CUT_DOWN = 5, TRIPPED = 6;
     /** 0 to 1: how grown, how hot, how open. Each kind says what it means by it. */
     public float extra;
 

@@ -87,7 +87,7 @@ final class Cast {
     private static void fell(Seen s, NBTTagCompound t) {
         double[] way = {t.getFloat("wx"), t.getFloat("wy"), t.getFloat("wz")}, hit = t.hasKey("ax") ? new double[]{t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az")} : null;
         SEEN.remove(s.foe.getEntityId());
-        Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
+        if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
         // Crumbs of whatever it was painted with.
         int[] paint = s.pose.model.picture;
         for (int i = 0, n = (t.getBoolean("heavy") ? 26 : 16) + s.foe.kind.weight * 6; i < n && paint != null; i++) {
@@ -106,6 +106,7 @@ final class Cast {
         world = w;
         SEEN.clear();
         Bits.clear();
+        Falls.clear();
         Dust.clear();
         Flying.clear();
         Homecoming.clear();
@@ -142,6 +143,7 @@ final class Cast {
             o.show(s, clock, dt, (float) Math.sqrt(dx * dx + dz * dz));
         }
         danger(s);
+        Falls.set(s, dt);
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
         Dust.set(s, dt);

@@ -172,8 +172,14 @@ public abstract class Body implements Role {
         /** 0 to 1: how much an act has hold of its feet, and blocks the act has gone forward. */
         protected float rooted, moved;
         protected float dead;
+        /** The dead: how much of it lies on the ground, how far it has bounced off that, and for each limb how far it has gone slack. */
+        protected float flat, bounce;
+        final float[] slack;
+        final float[] limp;
 
         State(Body b) {
+            slack = new float[b.limbs.size()];
+            limp = new float[b.limbs.size() * 4];
             of = b;
             elbows = new float[b.limbs.size() * 8];
             aim = new float[b.limbs.size() * 8];
@@ -217,6 +223,8 @@ public abstract class Body implements Role {
         java.util.Arrays.fill(s.dial, 0);
         s.rooted = s.moved = 0;
         s.dead = m.dead < 0 ? 0 : 1;
+        s.flat = s.bounce = 0;
+        java.util.Arrays.fill(s.slack, 0);
         p.clear();
 
         Clip now = m.act == null ? null : clips.get(m.act.name), before = m.was == null || m.wasLeft <= 0 ? null : clips.get(m.was.name);
@@ -248,6 +256,7 @@ public abstract class Body implements Role {
         step(p, m, s);
         p.settle();
         support(p, s);
+        if (s.dead > 0) lie(p, s);
         finish(p, m, s);
         for (int i = 0; i < limbs.size(); i++) solve(p, s, i);
         after(p, m, s);
@@ -272,6 +281,79 @@ public abstract class Body implements Role {
         if (up == 0) return;
         p.set[hip * 9 + 4] += up;
         for (int i = 0; i < limbs.size(); i++) if (limbs.get(i).foot) s.aim[i * 8 + 1] += up;
+    }
+
+    /** Seconds from its death until its back, or whatever comes down first, meets the ground. */
+    public float lands(int how) {
+        return .45f;
+    }
+
+    private int[] inHand;
+
+    /** What it holds in its hands, by the bones all of that hangs from: what is dropped when nobody is holding it any more. */
+    public synchronized final int[] inHand() {
+        if (inHand != null) return inHand;
+        List<Integer> l = new ArrayList<Integer>();
+        for (Model.Bone b : model.bones) if (b.parent != null && !b.joined && b.parent.name.startsWith("hand")) l.add(b.index);
+        int[] o = new int[l.size()];
+        for (int i = 0; i < o.length; i++) o[i] = l.get(i);
+        return inHand = o;
+    }
+
+    /** From now on this foot belongs to the body and not to the ground: held here from the hip, so. */
+    protected final void slack(State s, int foot, float much, double x, double y, double z, double pitch) {
+        s.slack[foot] = much;
+        s.limp[foot * 4] = (float) x;
+        s.limp[foot * 4 + 1] = (float) y;
+        s.limp[foot * 4 + 2] = (float) z;
+        s.limp[foot * 4 + 3] = (float) Math.toRadians(pitch);
+    }
+
+    private int trunk = -1, skull = -1;
+
+    /** Whatever is down lies on the ground: not in it, and not above it. */
+    private void lie(Pose p, State s) {
+        if (trunk < 0) {
+            trunk = model.has("chest") ? model.get("chest").index : hip;
+            skull = model.has("head") ? model.get("head").index : hip;
+        }
+        float low = Math.min(Math.min(lowest(p, hip, s.point), lowest(p, trunk, s.point)), lowest(p, skull, s.point) + 1.5f), up = Math.max(-low, (s.bounce * 1.6f - low) * s.flat);
+        if (up != 0) {
+            p.set[hip * 9 + 4] += up;
+            p.settle();
+        }
+        for (int i = 0; i < limbs.size(); i++) {
+            Limb l = limbs.get(i);
+            if (s.slack[i] <= 0) continue;
+            int a = i * 8, b = i * 4;
+            float[] at = p.at[l.above];
+            if (l.foot) {
+                Model.Bone k = model.bones.get(l.a);
+                M4.point(at, k.x + s.limp[b], k.y + s.limp[b + 1], k.z + s.limp[b + 2], s.point);
+                float floor = l.ankle * .9f, y = s.point[1];
+                y = Math.max(floor, Ease.mix(y, floor, s.flat * .8f));
+                s.aim[a] = Ease.mix(s.aim[a], s.point[0], s.slack[i]);
+                s.aim[a + 1] = Ease.mix(s.aim[a + 1], y, s.slack[i]);
+                s.aim[a + 2] = Ease.mix(s.aim[a + 2], s.point[2], s.slack[i]);
+                s.aim[a + 4] = Ease.mix(s.aim[a + 4], s.limp[b + 3], s.slack[i]);
+            } else {
+                // The same for a hand, there and back again: it is told where to be in the space of the chest.
+                M4.point(at, s.aim[a], s.aim[a + 1], s.aim[a + 2], s.point);
+                float floor = 1.7f, y = s.point[1], to = Math.max(floor, Ease.mix(y, floor, s.flat)), by = (to - y) * s.slack[i], n = at[1] * at[1] + at[5] * at[5] + at[9] * at[9];
+                s.aim[a] += at[1] * by / n;
+                s.aim[a + 1] += at[5] * by / n;
+                s.aim[a + 2] += at[9] * by / n;
+            }
+        }
+    }
+
+    /** The lowest corner of what is drawn on this bone, in the model's space. */
+    private float lowest(Pose p, int bone, float[] t) {
+        float[] b = model.bounds(bone);
+        if (b == null) return p.at[bone][13];
+        float low = Float.MAX_VALUE;
+        for (int i = 0; i < 8; i++) low = Math.min(low, M4.point(p.at[bone], b[(i & 1) * 3], b[1 + (i >> 1 & 1) * 3], b[2 + (i >> 2) * 3], t)[1]);
+        return low;
     }
 
     /** Hands to where they hang, or are held ready, or go when running. */
@@ -363,6 +445,8 @@ public abstract class Body implements Role {
         int a = i * 8;
         M4.identity(s.turn);
         if (l.foot) {
+            // A foot with nobody on it goes with its leg.
+            if (s.slack[i] > 0) Limb.turns(p.at[l.above], s.turn);
             M4.turn(s.turn, 1, s.aim[a + 3]);
             M4.turn(s.turn, 0, s.aim[a + 4]);
             if (s.aim[a + 5] != 0) M4.turn(s.turn, 2, s.aim[a + 5]);

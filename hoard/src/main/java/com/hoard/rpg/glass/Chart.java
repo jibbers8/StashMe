@@ -154,6 +154,26 @@ public final class Chart {
         return any;
     }
 
+    /** Where we have trodden, four bytes to a step, in blocks. */
+    public byte[] trod = new byte[0];
+
+    /** One more step, if nobody has trodden here before. */
+    public static byte[] tread(byte[] trod, double x, double z) {
+        int n = trod.length;
+        if (n >= 4 * 6000) return trod;
+        for (int i = 0; i + 3 < n; i += 4) {
+            double dx = ((trod[i] & 255) << 8 | trod[i + 1] & 255) - x, dz = ((trod[i + 2] & 255) << 8 | trod[i + 3] & 255) - z;
+            if (dx * dx + dz * dz < 5.5 * 5.5) return trod;
+        }
+        byte[] b = java.util.Arrays.copyOf(trod, n + 4);
+        int ix = Math.max(0, Math.min(Land.SIZE - 1, (int) x)), iz = Math.max(0, Math.min(Land.SIZE - 1, (int) z));
+        b[n] = (byte) (ix >> 8);
+        b[n + 1] = (byte) ix;
+        b[n + 2] = (byte) (iz >> 8);
+        b[n + 3] = (byte) iz;
+        return b;
+    }
+
     public void stale() {
         stale = true;
     }
@@ -173,6 +193,12 @@ public final class Chart {
             int rim = Math.min(Math.min(x, z), Math.min(SIZE - 1 - x, SIZE - 1 - z));
             // It is lost at the edges in the leaf it is drawn on.
             pic.px[i] = rim < 12 && hash(x, z, 31) > rim / 12f ? 0 : k > edge ? drawn[i] : bare[i];
+        }
+        // Our own way through it: a dot of thin ink for every few steps, the left foot and the right.
+        for (int i = 0; i + 3 < trod.length; i += 4) {
+            int x = ((trod[i] & 255) << 8 | trod[i + 1] & 255) / 2, z = ((trod[i + 2] & 255) << 8 | trod[i + 3] & 255) / 2 + (i >> 2 & 1);
+            int k = Math.min(SIZE - 1, z) * SIZE + Math.min(SIZE - 1, x);
+            if (pic.px[k] != 0) pic.px[k] = Inks.mix(pic.px[k], 0xFF6A2A26, .62f);
         }
         pic.turn++;
         return pic;

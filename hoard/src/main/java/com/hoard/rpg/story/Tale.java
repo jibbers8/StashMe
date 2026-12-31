@@ -51,6 +51,13 @@ public final class Tale implements Facts {
         return hands == null ? 0 : hands.items(id);
     }
 
+    /** All that begin with this, without it. */
+    public List<String> flags(String with) {
+        List<String> l = new ArrayList<String>();
+        for (String f : flags) if (f.startsWith(with)) l.add(f.substring(with.length()));
+        return l;
+    }
+
     public int count(String quest) {
         Integer n = counts.get(quest);
         return n == null ? 0 : n;

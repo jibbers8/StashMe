@@ -76,6 +76,9 @@ final class Carried {
         switch (w) {
             case "gatekeeper":
                 return r ? new Hand(.24, -.44, -.52, 14, 84, 0) : new Hand(-.05, -.56, -.46, 14, 84, 0).open(1);
+            case "dowser":
+                // Held out to the side, or its stream would run straight away from us and be hidden behind the fork of it.
+                return r ? new Hand(.60, -.50, -.74, 14, 27, 0) : new Hand(.50, -.72, -.46, 14, 27, 0);
             case "heron":
                 return r ? new Hand(.52, -.30, -.50, 4, 13, 40) : new Hand(-.62, -.50, -.66, -20, 60, 30).open(1);
             case "fetch":

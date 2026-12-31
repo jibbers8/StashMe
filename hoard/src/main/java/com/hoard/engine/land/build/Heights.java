@@ -164,6 +164,8 @@ final class Heights extends Home {
             if (d < 4.6 && Math.abs(u) > 1) p.set(u, F, w, Vox.SNOW, d < 2.2 && p.luck(u, F, w) < .6 ? Form.LAYER2 : Form.LAYER1);
         }
         for (int w = -15; w <= 21; w += 12) flue(p, -L - 1, w, stone, trim);
+        // between two of their mouths the cliff has a pocket nobody would get out of
+        for (int w = -8; w <= 1; w++) for (int u = -55; u <= -46; u++) for (int y = p.ground(u, w) + 1; y > 192 && y < 202; y++) p.set(u, y, w, y == 201 ? Vox.SNOWROCK : Vox.GRANITE);
         furnace(p, far, stone, trim);
         channels(p, far, near);
         tools(p);
@@ -202,7 +204,7 @@ final class Heights extends Home {
             }
             // what has blown in since
             for (int b = -3; b <= 3; b++) if (p.luck(u, 5, w + b) < d / 40.0 + .1) p.set(u, y, w + b, Vox.SNOW, Form.layer(1 + p.pick(3, u, b, 6)));
-            if (g < y + 18) p.claim(u, w - 4, u, w + 4);
+            if (g < y + 18) p.claim(u, w - 3, u, w + 3);
         }
         // the bars that kept the crows out. One is down
         for (int b = -2; b <= 2; b += 2) for (int h = 0; h < 15; h++) if (b != 2 || w0 > 0 || h > 11) if (p.empty(u0, F + 4 + h, w0 + b)) p.set(u0, F + 4 + h, w0 + b, Vox.IRON, Form.POST);

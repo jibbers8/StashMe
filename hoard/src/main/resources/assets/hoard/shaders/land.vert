@@ -19,6 +19,8 @@ void main() {
     // The wind: slow gusts that cross the country, and a quick shiver on top.
     float gust = .55 + .45 * sin(uTime * .5 + w.x * .045 + w.z * .03), blow = aLight.w * gust;
     p.x += blow * (.075 * sin(uTime * 1.7 + w.x * .7 + w.z * .5 + w.y * .8) + .05);
+    float hard = aLight.w > 0.0 ? gusting(vStill.xz) : 0.0;
+    p.xz += uGust.zw * aLight.w * hard * (.36 + .1 * sin(uTime * 11.0 + w.x * 1.3 + w.z * 1.7));
     p.z += blow * .06 * sin(uTime * 1.3 + w.z * .8 + w.y * .6 + w.x * .2);
 #endif
     vAt = p;

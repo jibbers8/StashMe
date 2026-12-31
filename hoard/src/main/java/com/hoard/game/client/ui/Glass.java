@@ -69,6 +69,7 @@ public final class Glass {
     public static void ready() {
         Minecraft mc = Minecraft.getMinecraft();
         Choices.load();
+        Spare.ready();
         mc.gameSettings.showInventoryAchievementHint = false;
     }
 
@@ -77,6 +78,7 @@ public final class Glass {
         s.rich = Choices.rich;
         s.quality.all(Choices.work < 0 ? Renderer.usual() : Choices.work);
         s.quality.far = Choices.sight == 0 ? 448 : Choices.sight == 1 ? 960 : 1536;
+        Spare.dress(s.quality);
     }
 
     public static float steady(float step) {
@@ -133,7 +135,23 @@ public final class Glass {
     /** Something about the game and not in it, small and once. It waits until there is a glass to put it on. */
     static void small(String words) {
         small = words;
+        smallAge = 0;
     }
+
+    /** The same over the title, where there is no glass to put it on. */
+    static void aside(Window w, float step) {
+        if (small == null) return;
+        smallAge += Math.min(.5f, step);
+        com.hoard.engine.glass.Letters l = com.hoard.engine.glass.Letters.PLAIN;
+        int line = 8;
+        for (String s : l.wrap(small, Math.min(190, w.wide / 2 - 20))) {
+            l.rimmed(w, s, w.wide - 8 - l.width(s), line, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.DIM, Math.min(1, Math.min(smallAge * 2, 11 - smallAge))));
+            line += 11;
+        }
+        if (smallAge > 10.8f) small = null;
+    }
+
+    private static float smallAge;
 
     private static String small;
 
@@ -241,6 +259,8 @@ public final class Glass {
         n.high = w.high;
         n.health = p.getHealth();
         n.most = p.getMaxHealth();
+        boolean stands = p.motionX * p.motionX + p.motionZ * p.motionZ < 4e-4 && !p.isSwingInProgress;
+        n.still = stands ? n.still + step : 0;
         n.aim = 0;
         n.draw = 0;
         n.hint = hintLeft > 0 && hint != null ? Controls.words(hint) : null;
