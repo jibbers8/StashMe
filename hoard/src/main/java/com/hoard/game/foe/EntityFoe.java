@@ -425,7 +425,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             die(b, wx, wz);
             return Blow.Outcome.KILLED;
         }
-        legs.shove(wx * push, wz * push);
+        // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
+        double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
+        legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
             poise -= b.poise;
             poiseWait = 50;

@@ -222,7 +222,7 @@ public final class Foe {
         Foe f;
         // ---- the Rustwood
         f = add("goblin cutter", "Goblin Cutter", Way.SKIRMISH, 30, 28, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5.4, 540, 3.6).worth(3, 5).fear(.5);
-        f.does("slash", 14, 14, 3).at(0, 2.3).often(3, 0).lunge(1.7).then("backslash", .5);
+        f.does("slash", 14, 14, 3).at(0, 3).often(3, 0).lunge(2.3).then("backslash", .55);
         f.does("backslash", 12, 12, 3).at(0, 1.8).often(0, 0).lunge(1.2);
         f.does("leap", 18, 24, 6).at(2.6, 5.8).often(1.6, 5).lunge(4).track(300);
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 54, 50, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
