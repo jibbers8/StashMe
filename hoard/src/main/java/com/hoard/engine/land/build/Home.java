@@ -238,9 +238,9 @@ class Home extends Works {
         set(u, y + 2, w, Vox.ROPE, Form.ROD);
         set(u, y + 1, w, Vox.BARREL, Form.POT);
         for (int a = -2; a <= 2; a++) {
-            set(u + a, y + 4, w - 1, Mix.SHINGLE, Form.STAIR_S);
-            set(u + a, y + 4, w + 1, Mix.SHINGLE, Form.STAIR_N);
-            set(u + a, y + 5, w, Mix.SHINGLE, Form.SLAB);
+            set(u + a, y + 4, w - 1, Mix.SHAKE, Form.STAIR_S);
+            set(u + a, y + 4, w + 1, Mix.SHAKE, Form.STAIR_N);
+            set(u + a, y + 5, w, Mix.SHAKE, Form.SLAB);
             set(u + a, y + 4, w, Vox.TIMBER_LIE);
         }
     }

@@ -168,7 +168,7 @@ class Plot {
 
     // ---- ground
 
-    /** The top of the ground here: the highest full, solid block that is not wood or leaf. */
+    /** The top of the ground here, whatever has been built over it. */
     int ground(int u, int w) {
         int x = x(u, w), z = z(u, w);
         for (int y = 250; y > 0; y--) if (earth(v.cell(x, y, z))) return y;
@@ -176,8 +176,8 @@ class Plot {
     }
 
     static boolean earth(int cell) {
-        Vox k = Vox.of(cell);
-        return k.solid && k.look == Vox.Look.SOLID && k != Vox.OAK_WOOD;
+        int k = cell & 255;
+        return k >= Vox.GRASS.ordinal() && k <= Vox.CHALK.ordinal();
     }
 
     /**

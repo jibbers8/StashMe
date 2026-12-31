@@ -7,39 +7,140 @@ package com.hoard.engine.land;
 public enum Vox {
     AIR(skin(Look.NONE)),
     WATER(skin(Look.WATER, "water")),
+    /** Water on its way down. */
+    WATERFALL(skin(Look.WATER, "waterfall")),
     /** Stops people and is not seen. For the feet of props and the edges of the world. */
     BARRIER(skin(Look.NONE).solid()),
 
+    // ---- the ground
+    /** What grows in the Rustwood; the vale's; the marsh's; the heath's; the high pastures'; the downs'. */
     GRASS(skin(Look.SOLID, "grass_top", "grass_side", "dirt").spring("grass_spring_top", "grass_spring_side", null)),
+    MEADOW(skin(Look.SOLID, "meadow_top", "meadow_side", "dirt").spring("meadow_spring_top", "meadow_spring_side", null)),
+    SEDGE(skin(Look.SOLID, "sedge_top", "sedge_side", "mud")),
+    HEATH(skin(Look.SOLID, "heath_top", "heath_side", "peat")),
+    ALP(skin(Look.SOLID, "alp_top", "alp_side", "dirt")),
+    DOWN(skin(Look.SOLID, "down_top", "down_side", "chalk")),
+    /** Fallen leaves, deep enough to hide the ground: oak's and beech's. */
+    LITTER(skin(Look.SOLID, "litter_top", "litter_side", "dirt").spring("litter_spring_top", "litter_spring_side", null)),
+    COPPER(skin(Look.SOLID, "copper_top", "copper_side", "dirt").spring("litter_spring_top", "litter_spring_side", null)),
+    NEEDLES(skin(Look.SOLID, "needles_top", "needles_side", "dirt")),
+    MOSS(skin(Look.SOLID, "moss")),
     DIRT(skin(Look.SOLID, "dirt")),
-    PATH(skin(Look.SOLID, "path_top", "dirt", "dirt")),
-    STONE(skin(Look.SOLID, "stone")),
-    CLIFF(skin(Look.SOLID, "cliff")),
+    /** Earth held by roots, on banks. */
+    ROOTS(skin(Look.SOLID, "dirt", "roots_side", "dirt")),
+    MUD(skin(Look.SOLID, "mud")),
+    PEAT(skin(Look.SOLID, "peat")),
+    PATH(skin(Look.SOLID, "path_top", "path_side", "dirt")),
+    /** Where wheels have gone. */
+    RUT(skin(Look.SOLID, "rut_top", "path_side", "dirt")),
+    GRAVEL(skin(Look.SOLID, "gravel")),
     SAND(skin(Look.SOLID, "sand")),
+    SHINGLE(skin(Look.SOLID, "shingle")),
     SNOW(skin(Look.SOLID, "snow")),
-    COBBLE(skin(Look.SOLID, "cobble")),
-    BRICK(skin(Look.SOLID, "brick")),
-    PLANK(skin(Look.SOLID, "plank")),
-    ROOF(skin(Look.SOLID, "roof")),
-    OAK_WOOD(skin(Look.SOLID, "oak_top", "oak_bark", "oak_top")),
-    OAK_LEAF(skin(Look.LEAF, "leaf_rust").spring("leaf_spring").sway(1)),
-    TALL_GRASS(skin(Look.PLANT, "tall_grass").spring("tall_grass_spring").sway(1)),
-    LANTERN(skin(Look.SOLID, "lantern_top", "lantern", "lantern_top").glow(15, 10, 5)),
+    /** Ground with snow lying on it. */
+    SNOWY(skin(Look.SOLID, "snow", "snowy_side", "dirt")),
+    SNOWROCK(skin(Look.SOLID, "snow", "snowrock_side", "granite")),
+    ICE(skin(Look.SOLID, "ice")),
 
+    // ---- rock
+    STONE(skin(Look.SOLID, "stone")),
+    /** The same with moss on it. */
+    MOSSTONE(skin(Look.SOLID, "mosstone_top", "mosstone", "stone")),
+    /** The castle's rock. */
+    CLIFF(skin(Look.SOLID, "cliff")),
+    GRANITE(skin(Look.SOLID, "granite")),
+    /** A bed of harder, darker rock that runs through the mountains. */
+    SLATE(skin(Look.SOLID, "slate_top", "slate", "slate_top")),
+    BASALT(skin(Look.SOLID, "basalt_top", "basalt", "basalt_top")),
+    CHALK(skin(Look.SOLID, "chalk")),
+
+    // ---- wood: with bark all round, and one with cut ends
+    OAK_WOOD(skin(Look.SOLID, "oak_top", "oak_bark", "oak_top")),
+    OAK_BARK(skin(Look.SOLID, "oak_bark")),
+    OAK_MOSS(skin(Look.SOLID, "oak_moss_top", "oak_moss", "oak_bark")),
+    BEECH_BARK(skin(Look.SOLID, "beech_bark")),
+    BIRCH_BARK(skin(Look.SOLID, "birch_bark")),
+    PINE_BARK(skin(Look.SOLID, "pine_bark")),
+    WILLOW_BARK(skin(Look.SOLID, "willow_bark")),
+    APPLE_BARK(skin(Look.SOLID, "apple_bark")),
+    /** Dead, with the bark gone. */
+    DEAD_WOOD(skin(Look.SOLID, "dead_wood")),
+    SORROW_BARK(skin(Look.SOLID, "sorrow_bark")),
+    HEARTWOOD(skin(Look.SOLID, "heartwood")),
+
+    // ---- leaves
+    OAK_LEAF(skin(Look.LEAF, "leaf_rust").spring("leaf_spring").sway(1)),
+    OAK_GOLD(skin(Look.LEAF, "leaf_gold").spring("leaf_spring").sway(1)),
+    BEECH_LEAF(skin(Look.LEAF, "leaf_copper").spring("leaf_beech_spring").sway(1)),
+    BIRCH_LEAF(skin(Look.LEAF, "leaf_birch").spring("leaf_birch_spring").sway(1)),
+    RED_LEAF(skin(Look.LEAF, "leaf_red").spring("leaf_blossom").sway(1)),
+    VALE_LEAF(skin(Look.LEAF, "leaf_vale").spring("leaf_spring").sway(1)),
+    APPLE_LEAF(skin(Look.LEAF, "leaf_apple").spring("leaf_blossom").sway(1)),
+    SORROW_LEAF(skin(Look.LEAF, "leaf_sorrow").spring("leaf_sorrow_spring").sway(1)),
+    PINE_LEAF(skin(Look.LEAF, "leaf_pine").sway(.6f)),
+    PINE_SNOW(skin(Look.LEAF, "leaf_pine_snow").sway(.4f)),
+    COAST_LEAF(skin(Look.LEAF, "leaf_coast").sway(.8f)),
+    WILLOW_LEAF(skin(Look.LEAF, "leaf_willow").sway(1)),
+    BUSH(skin(Look.LEAF, "leaf_bush").spring("leaf_spring").sway(.7f)),
+    IVY(skin(Look.CLING, "ivy").sway(.3f)),
+    MOSS_HANG(skin(Look.CLING, "moss_hang").sway(.2f)),
+    FROST(skin(Look.CLING, "frost")),
+
+    // ---- what grows
+    TALL_GRASS(skin(Look.PLANT, "tall_grass").spring("tall_grass_spring").sway(1)),
+    SHORT_GRASS(skin(Look.PLANT, "short_grass").spring("short_grass_spring").sway(.8f)),
+    MEADOW_TALL(skin(Look.PLANT, "meadow_tall").spring("meadow_tall_spring").sway(1)),
+    MEADOW_SHORT(skin(Look.PLANT, "meadow_short").spring("meadow_short_spring").sway(.8f)),
+    /** Grass gone to seed, two cells high. */
+    SEED_LOW(skin(Look.PLANT, "seed_low").spring("seed_low_spring").sway(.6f)),
+    SEED_HIGH(skin(Look.PLANT, "seed_high").spring("seed_high_spring").sway(1)),
+    FERN(skin(Look.PLANT, "fern").spring("fern_spring").sway(.8f)),
+    BRACKEN(skin(Look.PLANT, "bracken").spring("fern_spring").sway(.8f)),
+    BRAMBLE(skin(Look.PLANT, "bramble").spring("bramble_spring").sway(.4f)),
+    SAPLING(skin(Look.PLANT, "sapling").spring("sapling_spring").sway(.7f)),
+    HEATHER(skin(Look.PLANT, "heather").sway(.5f)),
+    GORSE(skin(Look.PLANT, "gorse").sway(.4f)),
+    THRIFT(skin(Look.PLANT, "thrift").sway(.6f)),
+    MARRAM(skin(Look.PLANT, "marram").sway(1)),
+    REED_LOW(skin(Look.PLANT, "reed_low").sway(.5f)),
+    REED_HIGH(skin(Look.PLANT, "reed_high").sway(1)),
+    CATTAIL(skin(Look.PLANT, "cattail").sway(.8f)),
+    SEDGE_TUFT(skin(Look.PLANT, "sedge_tuft").sway(.9f)),
+    GLOWCAP(skin(Look.PLANT, "glowcap").glow(2, 7, 7)),
+    MUSHROOM(skin(Look.PLANT, "mushroom")),
+    TOADSTOOL(skin(Look.PLANT, "toadstool")),
+    DAISY(skin(Look.PLANT, "daisy").sway(.6f)),
+    POPPY(skin(Look.PLANT, "poppy").sway(.7f)),
+    BELLFLOWER(skin(Look.PLANT, "bellflower").sway(.7f)),
+    FOXGLOVE_LOW(skin(Look.PLANT, "foxglove_low").sway(.4f)),
+    FOXGLOVE_HIGH(skin(Look.PLANT, "foxglove_high").sway(.9f)),
+    THISTLE(skin(Look.PLANT, "thistle").sway(.5f)),
+    SNOW_GRASS(skin(Look.PLANT, "snow_grass").sway(.7f)),
+    WILLOW_HANG(skin(Look.PLANT, "willow_hang").sway(1)),
+    ICICLE(skin(Look.PLANT, "icicle")),
+    LEAVES(skin(Look.FLAT, "leaves").spring("petals")),
+    PETALS(skin(Look.FLAT, "petals")),
+    LILY(skin(Look.FLAT, "lily")),
+    PEBBLES(skin(Look.FLAT, "pebbles")),
+    TWIGS(skin(Look.FLAT, "twigs")),
+    CLOVER(skin(Look.FLAT, "clover")),
+
+    COBBLE(skin(Look.SOLID, "cobble")), BRICK(skin(Look.SOLID, "brick")), PLANK(skin(Look.SOLID, "plank")), ROOF(skin(Look.SOLID, "roof")),
+    LANTERN(skin(Look.SOLID, "lantern_top", "lantern", "lantern_top").glow(15, 10, 5)),
     // ---- what people build with. Stone comes in fours: two ways of coursing it, cracked, and mossy
     HEW(skin(Look.SOLID, "hew")), HEW_B(skin(Look.SOLID, "hew_b")), HEW_CRACK(skin(Look.SOLID, "hew_crack")), HEW_MOSS(skin(Look.SOLID, "hew_trim", "hew_moss", "hew")), HEW_TRIM(skin(Look.SOLID, "hew_trim")),
     PALE(skin(Look.SOLID, "pale")), PALE_B(skin(Look.SOLID, "pale_b")), PALE_CRACK(skin(Look.SOLID, "pale_crack")), PALE_MOSS(skin(Look.SOLID, "pale_trim", "pale_moss", "pale")), PALE_TRIM(skin(Look.SOLID, "pale_trim")),
     FORGE(skin(Look.SOLID, "forge")), FORGE_B(skin(Look.SOLID, "forge_b")), FORGE_CRACK(skin(Look.SOLID, "forge_crack")), FORGE_ASH(skin(Look.SOLID, "forge_trim", "forge_moss", "forge")), FORGE_TRIM(skin(Look.SOLID, "forge_trim")),
     RUBBLE(skin(Look.SOLID, "rubble")), RUBBLE_B(skin(Look.SOLID, "rubble_b")), RUBBLE_MOSS(skin(Look.SOLID, "rubble", "rubble_moss", "rubble")),
-    FLAG(skin(Look.SOLID, "flag")), FLAG_B(skin(Look.SOLID, "flag_b")), CHECKER(skin(Look.SOLID, "checker")), CHALK(skin(Look.SOLID, "chalk", "flag", "flag")),
+    FLAG(skin(Look.SOLID, "flag")), FLAG_B(skin(Look.SOLID, "flag_b")), CHECKER(skin(Look.SOLID, "checker")), SIGIL(skin(Look.SOLID, "sigil", "flag", "flag")),
     TOMB(skin(Look.SOLID, "tomb")), TOMB_MARK(skin(Look.SOLID, "tomb", "tomb_mark", "tomb")), MENHIR(skin(Look.SOLID, "menhir")), MENHIR_B(skin(Look.SOLID, "menhir_b")), RUNE(skin(Look.SOLID, "menhir", "rune", "menhir").glow(3, 7, 9)),
     LIME(skin(Look.SOLID, "lime")), LIME_WORN(skin(Look.SOLID, "lime", "lime_worn", "lime")), OCHRE(skin(Look.SOLID, "ochre")), OCHRE_WORN(skin(Look.SOLID, "ochre", "ochre_worn", "ochre")),
     ROSE(skin(Look.SOLID, "rose")), ROSE_WORN(skin(Look.SOLID, "rose", "rose_worn", "rose")), SAGE(skin(Look.SOLID, "sage")), SAGE_WORN(skin(Look.SOLID, "sage", "sage_worn", "sage")),
     PLANK_OLD(skin(Look.SOLID, "plank_old")), PLANK_DARK(skin(Look.SOLID, "plank_dark")), BOARD(skin(Look.SOLID, "plank", "board", "plank")), BOARD_OLD(skin(Look.SOLID, "plank_old", "board_old", "plank_old")),
     /** A beam standing up, and one lying down. */
     TIMBER(skin(Look.SOLID, "timber_top", "timber", "timber_top")), TIMBER_LIE(skin(Look.SOLID, "timber_lie")),
-    ROOF_B(skin(Look.SOLID, "roof_b")), ROOF_MOSS(skin(Look.SOLID, "roof_moss")), SLATE(skin(Look.SOLID, "slate")), SLATE_B(skin(Look.SOLID, "slate_b")), SLATE_MOSS(skin(Look.SOLID, "slate_moss")),
-    SHINGLE(skin(Look.SOLID, "shingle")), SHINGLE_B(skin(Look.SOLID, "shingle_b")), THATCH(skin(Look.SOLID, "thatch", "thatch", "thatch_end")), THATCH_MOSS(skin(Look.SOLID, "thatch_moss", "thatch_moss", "thatch_end")),
+    ROOF_B(skin(Look.SOLID, "roof_b")), ROOF_MOSS(skin(Look.SOLID, "roof_moss")), SLATES(skin(Look.SOLID, "slates")), SLATES_B(skin(Look.SOLID, "slates_b")), SLATES_MOSS(skin(Look.SOLID, "slates_moss")),
+    SHAKE(skin(Look.SOLID, "shake")), SHAKE_B(skin(Look.SOLID, "shake_b")), THATCH(skin(Look.SOLID, "thatch", "thatch", "thatch_end")), THATCH_MOSS(skin(Look.SOLID, "thatch_moss", "thatch_moss", "thatch_end")),
     PANE_LIT(skin(Look.SOLID, "pane_lit").glow(10, 6, 2)), PANE_DARK(skin(Look.SOLID, "pane_dark")),
     STAIN_RED(skin(Look.SOLID, "stain_red").glow(7, 2, 1)), STAIN_BLUE(skin(Look.SOLID, "stain_blue").glow(2, 3, 7)), STAIN_GOLD(skin(Look.SOLID, "stain_gold").glow(8, 5, 2)), STAIN_GREEN(skin(Look.SOLID, "stain_green").glow(2, 5, 3)),
     IRON(skin(Look.SOLID, "iron")), IRON_COLD(skin(Look.SOLID, "iron_cold")), BRASS(skin(Look.SOLID, "brass")), SLAG(skin(Look.SOLID, "slag")), COAL(skin(Look.SOLID, "coal")), EMBERS(skin(Look.SOLID, "embers").glow(14, 7, 2)),
@@ -50,7 +151,7 @@ public enum Vox {
     AWNING_RED(skin(Look.SOLID, "awning_red")), AWNING_BLUE(skin(Look.SOLID, "awning_blue")), RUG(skin(Look.SOLID, "rug", "cloth_red", "cloth_red")), LEATHER(skin(Look.SOLID, "leather")), ROPE(skin(Look.SOLID, "rope").soft()),
     BONE(skin(Look.SOLID, "bone")), BONES(skin(Look.SOLID, "bone_heap")), BLOSSOM(skin(Look.SOLID, "blossom")),
     // Flat things cut out of their tile, for the FLAT forms. They do not move and must not be made bushy: sway is 0, or little for cloth
-    BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), IVY(skin(Look.LEAF, "ivy")), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
+    BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),
     LINEN(skin(Look.LEAF, "linen").sway(.35f)), LINEN_BLUE(skin(Look.LEAF, "linen_blue").sway(.35f)), LINEN_RED(skin(Look.LEAF, "linen_red").sway(.35f)),
     CABBAGE(skin(Look.PLANT, "cabbage")), WHEAT(skin(Look.PLANT, "wheat").sway(.8f)), HERBS(skin(Look.PLANT, "herbs").sway(.5f)),
@@ -65,6 +166,10 @@ public enum Vox {
         LEAF,
         /** Two crossed cards. */
         PLANT,
+        /** One card lying on the floor. */
+        FLAT,
+        /** A card against every full solid there is beside or above it. */
+        CLING,
         WATER
     }
 

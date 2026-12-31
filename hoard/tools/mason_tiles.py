@@ -289,9 +289,9 @@ def tiled(name, p, wide, tall, base=3, round_=False, moss=0):
 CLAY = '3e2226 5e2d2b 7a3a30 944a37 ab5e42 c07852 d2946a'
 tiled('roof', CLAY, 4, 4, round_=True); tiled('roof_b', CLAY, 4, 4, round_=True); tiled('roof_moss', CLAY, 4, 4, round_=True, moss=5)
 SLATE = '1f2230 2f3444 3e4557 4e5668 5f687a 737c8c 8a929e'
-tiled('slate', SLATE, 4, 4); tiled('slate_b', SLATE, 4, 4); tiled('slate_moss', SLATE, 4, 4, moss=4)
+tiled('slates', SLATE, 4, 4); tiled('slates_b', SLATE, 4, 4); tiled('slates_moss', SLATE, 4, 4, moss=4)
 SHIN = '2b2526 423834 574a41 6d5d4e 83715d 99866d ad9a80'
-tiled('shingle', SHIN, 4, 8); tiled('shingle_b', SHIN, 4, 8)
+tiled('shake', SHIN, 4, 8); tiled('shake_b', SHIN, 4, 8)
 STRAW = '4b3823 6e5430 8c6e3b a68647 bf9f57 d5b96e e6d18e'
 for n, m in (('thatch', 0), ('thatch_moss', 5)):
     t = Tile(n, STRAW, 3)
@@ -499,11 +499,6 @@ for y in range(16):
 for y in (2, 6, 10, 14):
     for x in range(1, 15): t.put(x, y, 5 if x % 4 else 3); t.put(x, y + 1, 1)
 t.save()
-t = Tile('ivy', '1c2b22 2b3f27 3f552c 58702f 7a8a3a a0702c', None)
-for _ in range(26):
-    x, y, v = t.r.randrange(16), t.r.randrange(16), t.r.choice([1, 2, 2, 3, 3, 4, 5])
-    for i, j, d in ((0, 0, 0), (1, 0, 0), (0, 1, -1), (1, 1, -1), (2, 0, 0)): t.put(x + i, y + j, max(0, v + d))
-t.save()
 t = Tile('net', '5e4a36 8a7150 b89c70', None)
 for y in range(16):
     for x in range(16):
@@ -538,7 +533,7 @@ for x, y in ((3, 3), (4, 3), (5, 4), (6, 4), (6, 5), (7, 6), (6, 7), (5, 8), (5,
 t.rect(10, 4, 3, 3, 5)
 for x, y in ((11, 9), (12, 10), (12, 8), (10, 10), (10, 8)): t.put(x, y, 6)
 t.dash(4, -1, (2, 4), 2); t.save()
-t = Tile('chalk', FLAG[:34] + ' d8e6e2'); t.stones(FLAGS, 2, 1, 1)
+t = Tile('sigil', FLAG[:34] + ' d8e6e2'); t.stones(FLAGS, 2, 1, 1)
 for i in range(16): t.put(i, 7 + (i % 5 == 0), 5); t.put(7 + (i % 6 == 0), i, 5)
 t.save()
 
