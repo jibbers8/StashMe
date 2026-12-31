@@ -424,6 +424,8 @@ abstract class Wyrm extends Mind {
         motion.actTime = me.actTime;
         motion.dead = me.dying;
         motion.broken = me.isBroken() ? 1 : 0;
+        // They hold their heads low once they have seen us, and that is where the head must be hit.
+        motion.alert = me.aware ? 1 : 0;
         motion.lookYaw = me.lookYaw;
         motion.lookPitch = me.lookPitch;
         motion.mood = me.mood;
