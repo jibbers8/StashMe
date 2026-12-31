@@ -16,13 +16,16 @@ import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Music and air. Knows by itself where we are and plays that place's piece, once through, then leaves the place to its own sounds for a
- * minute or two. It sees for itself when somebody is after us ({@link #fight} can say more), and is told of dragons with {@link #boss}.
+ * Music and air. Mostly there is none: a place has its piece once, when we first set foot in it, and then belongs to its own sounds. After that a tune
+ * comes with a reason, a few bars of it, asked for with {@link #cue}. It sees for itself when somebody is after us ({@link #fight} can say more), and is
+ * told of dragons with {@link #boss}. After a real fight there is one bar, and then two minutes of wind.
  */
 public final class Music {
     private static final List<Line> LINES = new ArrayList<Line>();
@@ -81,6 +84,74 @@ public final class Music {
         dip = Math.min(dip, how);
     }
 
+    // ---- a few bars with a reason
+
+    private static final Set<String> HEARD = new HashSet<String>();
+    private static String cue, cueLine;
+    private static int cueEnd, lastMusic = -20000, entered, fightFrom;
+    private static String stood = "";
+    private static float fightMost;
+
+    /**
+     * A few bars, now, because something has happened: "view" (a view has opened: the tune of the country we look at), "home" (the gate is in sight), "rest"
+     * (sat down by a fire), "wonder" (nothing need be said), "odd" (somebody has a plan), "shadow" (something large is overhead), and "hush", which is the
+     * opposite: whatever plays goes, and for two minutes there is only wind. False if this is no moment for it: in a fight, while another one sounds, or
+     * less than three minutes after the last music. A shadow and a hush are always let in when there is no fight.
+     */
+    public static boolean cue(String name) {
+        int now = Client.ticks();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!HoardWorld.is(mc.theWorld) || fight > 0 || boss != null || forced != null) return false;
+        if (name.equals("hush")) {
+            cue = cueLine = null;
+            hush = true;
+            restUntil = Math.max(restUntil, now + 2400);
+            Air.still(120);
+            return true;
+        }
+        boolean shadow = name.equals("shadow");
+        if (!shadow && (cue != null || playingMusic() || now - lastMusic < 3600 && lastMusic <= now)) return false;
+        String l;
+        int long_ = 0;
+        if (name.equals("view")) {
+            String p = region == null ? null : piece(given != null && !given.isEmpty() ? given : region);
+            if (p == null) return false;
+            l = "music." + p;
+            long_ = strain(p);
+            HEARD.add(p);
+        } else l = "music.cue." + name;
+        return start(name, l, long_);
+    }
+
+    private static boolean start(String name, String l, int long_) {
+        if (!Noises.known(l)) return false;
+        // One that is still going somewhere, unheard, would come in anywhere.
+        for (Iterator<Line> i = LINES.iterator(); i.hasNext(); ) {
+            Line o = i.next();
+            if (!o.name.equals(l)) continue;
+            o.stop();
+            i.remove();
+        }
+        cue = name;
+        cueLine = l;
+        cueEnd = long_ == 0 ? 0 : Client.ticks() + long_;
+        hush = false;
+        return true;
+    }
+
+    /** Where each piece takes its first breath, in ticks. */
+    private static int strain(String p) {
+        return p.equals("vale") ? 860 : p.equals("wood") ? 830 : p.equals("marsh") ? 880 : p.equals("mountain") ? 640 : p.equals("coast") ? 750 : 690;
+    }
+
+    private static boolean hush;
+    private static int after;
+
+    private static boolean playingMusic() {
+        for (Line l : LINES) if (l.name.startsWith("music.") && l.now > .05f) return true;
+        return false;
+    }
+
     // ---- every tick
 
     static void tick() {
@@ -99,30 +170,68 @@ public final class Music {
             if (now % 10 == 0) seen = danger(mc.getRenderViewEntity());
             float d = Math.max(wanted, seen);
             if (d > 0) {
+                if (fight == 0) {
+                    fightFrom = now;
+                    fightMost = 0;
+                }
                 fight = Math.max(d, fight - .004f);
+                fightMost = Math.max(fightMost, d);
                 calmSince = now;
-            } else if (now - calmSince > 50) fight = 0; // three breaths before we believe it
+                cue = null;
+            } else if (fight > 0 && now - calmSince > 50) { // three breaths before we believe it
+                fight = 0;
+                boolean hard = fightMost > .55f && calmSince - fightFrom > 200;
+                restUntil = now + (hard ? 2700 : 1200);
+                if (hard && boss == null && forced == null) {
+                    after = now + 30;
+                    Air.still(125);
+                }
+            }
+            if (after > 0 && now >= after) {
+                after = 0;
+                if (fight == 0 && boss == null && forced == null) start("after", "music.cue.after", 0);
+            }
             if (forced != null) {
                 music = forced;
                 once = ends(forced);
             } else if (boss != null) music = "dragon." + boss;
             else if (fight > 0) music = "fight";
             else if (now - bossGone < 400) music = null;
-            else {
-                String r = given != null ? given : region;
-                if (r != null && !r.isEmpty() && now >= restUntil) {
-                    music = piece(r);
+            else if (cue != null) {
+                once = true;
+                if (cueEnd == 0 || now < cueEnd) music = cueLine.substring(6);
+                else {
+                    cue = null;
+                    restUntil = now + 2400;
+                }
+            } else {
+                String r = given != null ? given : region, p = r == null || r.isEmpty() ? null : piece(r);
+                if (p == null || !p.equals(stood)) {
+                    stood = p == null ? "" : p;
+                    entered = now;
+                }
+                boolean on = p != null && playing("music." + p) && !hush;
+                // The first time here, once we have really come; and otherwise when there has been nothing for so long that it is missed.
+                if (on && now >= restUntil) {
+                    music = p;
                     once = true;
+                } else if (p != null && now >= restUntil && now - entered > 100 && !roofed) {
+                    if (!HEARD.contains(p)) {
+                        HEARD.add(p);
+                        hush = false;
+                        music = p;
+                        once = true;
+                    } else if (now - lastMusic > 18000) cue("view");
                 }
             }
             air = AIR.get(given != null && AIR.containsKey(given) ? given : region);
-            airLoud = roofed ? .45f : 1;
+            airLoud = (roofed ? .45f : 1) * Air.bed();
             if ("cave".equals(air) || "cathedral".equals(air)) airLoud = 1;
             if (boss != null) airLoud *= .5f;
         } else if (mc.theWorld == null) {
             // Whoever left in the middle of a dragon does not want it at the front door, nor waiting for him when he comes back.
             if (!"title".equals(forced)) forced = null;
-            boss = given = null;
+            boss = given = cue = null;
             wanted = seen = fight = 0;
             music = "title";
         } else music = forced;
@@ -131,6 +240,7 @@ public final class Music {
         boolean telling = forced != null && ends(forced);
         if (telling && now < duckUntil && !playing("music." + forced)) music = null;
         Line m = music == null ? null : line("music." + music, !once);
+        if (cue != null && m != null && m.began == 0) m.now = 1; // these have their own way of beginning
         if (telling && m != null && m.began == 0) {
             m.now = 1;
             duck = 1;
@@ -141,10 +251,12 @@ public final class Music {
             LINES.remove(m);
             m = null;
             if (forced != null) forced = null;
-            restUntil = now + 900 + (int) (Math.random() * 1500);
+            cue = null;
+            restUntil = Math.max(restUntil, now + 2400);
         }
+        if (playingMusic()) lastMusic = now;
         Echo.tick(here);
-        Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1));
+        Air.tick(air, roofed, fight > 0 || boss != null, duck * (roofed ? .8f : 1), playingMusic());
         Line high = "fight".equals(music) && Noises.known("music.fight.high") ? line("music.fight.high", true) : null;
         if (high != null && m != null && high.began > 0 && m.began > 0 && high.began != m.began) high = null; // out of step: the small one does alone
         Line a = air == null ? null : line("air." + air, true);
@@ -156,7 +268,7 @@ public final class Music {
             l.aim = !on ? 0 : l == a ? airLoud : l == high ? full : high != null ? 1 - full : 1;
             l.always = l == high || l == m && high != null;
             // A fight comes in at once and leaves slowly; places melt into one another.
-            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .1f : l == high ? .1f : l.name.startsWith("air.") ? .012f : on ? .02f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
+            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .1f : l == high ? .1f : l.name.startsWith("air.") ? .012f : on ? .02f : hush ? .0125f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
             l.keep(mc.getSoundHandler(), now);
             if (l.over(now)) i.remove();
         }
@@ -268,7 +380,7 @@ public final class Music {
         Line(String name, boolean loop) {
             this.name = name;
             this.loop = loop;
-            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") ? .68f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : .75f;
+            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") ? .68f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : name.startsWith("music.cue") ? .9f : .75f;
         }
 
         void keep(SoundHandler h, int tick) {
@@ -276,7 +388,7 @@ public final class Music {
             if (now > 0 || always) still = tick;
             if (tune != null && tick - began > 40 && !h.isSoundPlaying(tune)) {
                 // Either it came to its end, or the player had the slider at nothing, or the sound was started afresh.
-                if (!loop && tick - began > 600) ended = true;
+                if (!loop && (tick - began > 100 || Minecraft.getMinecraft().gameSettings.getSoundLevel(net.minecraft.client.audio.SoundCategory.MUSIC) <= 0)) ended = true;
                 tune = null;
             }
             if (tune == null && (aim > 0 || always) && !ended && (began == 0 || tick - began > 40)) {

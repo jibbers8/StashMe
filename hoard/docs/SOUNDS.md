@@ -30,3 +30,12 @@ Loops `air.vale|town|wood|marsh|mountain|coast|cave|cathedral` with `life.<regio
 How each is made, and how to make it again: `tools/sound` (`python3 make.py [names]`, `python3 pieces.py [names]`, `python3 tuning.py` if the soundfont changes).
 
 **The organ** `organ.note` (6 s with its echo; the key is up at 3.9) and `organ.answer`. **Animals** `life.bleat|caw|cluck|mew|splash`. There are no bells in this game, in the music either.
+
+**Silence** A place has its piece once, the first time one comes; after that there is only its air until something happens. `Music.cue("view"|"home"|"rest"|"wonder"|"odd"|"shadow"|"hush")` asks for a few bars and says whether it was the
+moment (not in a fight, not on top of another, not within three minutes of the last; `shadow` and `hush` only mind the fight). `hush` lets whatever plays go, and for two minutes there is wind. After a hard fight one bar and then the same two
+minutes come by themselves. `Air.still(seconds)` stops everything alive, `Air.gust()` sends one gust through (4.4 s, strongest at 2 s). Wind on a height is there by itself.
+**Far off** `Noises.far(name, x, y, z, volume, reach)`: from the side it is on, fainter evenly over `reach` blocks. By itself, in silence, one at a time and a minute or two apart: `life.owl|geese|fox|heron`, a gust, and `far.axe`, who stops when we stand still
+to listen; `far.tree` is for who never does.
+**Off the road** loops `aside.oak|door|choir|duel|table|grave` begin by themselves at the marks `aside <name>`; `aside.supper|boat` wait for `Air.aside(name, true)`, and `Air.aside(name, x, y, z)` is for one that moves. The mason at the grave stops
+by himself inside twelve blocks (`aside.grave.stop`). Single: `aside.scarecrow`, `aside.door.key|open`, `aside.choir.oops|clap`, `aside.notches`, `aside.supper.sit|up`, `aside.lanterns`, `aside.chalk.light|turn`.
+**The Lodger** `lodger.step|creak|sails|settle|wake`, all made to be heard with `far`. **More animals** `life.hare|fox|heron|owl|frog|swallow|duck|ducklings|bat|bee|dragonfly|deer|geese`, and `ogre.snore`.

@@ -86,7 +86,9 @@ final class Organ implements Hold.Scene {
         }
         for (int i = rings.size() - 1; i >= 0; i--) if (s.time - rings.get(i).began > 4) rings.remove(i);
         s.rings.addAll(rings);
-        s.dark = Math.max(s.dark, .22f * sounding);
+        s.dark = Math.max(s.dark, .16f * sounding);
+        // Every candle in the place lies over flat while it lasts, and trembles.
+        s.hush = Math.max(s.hush, sounding * (.88f + .12f * (float) Math.sin(t * 23)));
 
         // The whole height of it first, going home; then the keys, with the sun behind them; and when it has stopped, round, to where the answer comes from.
         float keys = Camera.smooth((t - PRESS + .7f) / 1.5f), turn = Camera.smooth((t - STILL - .3f) / 1.1f);

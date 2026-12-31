@@ -206,6 +206,11 @@ public final class PackBoard extends Board {
         Letters.PLAIN.draw(c, v.family.name, rx, at, Inks.INK_FAINT);
         Parts.pips(c, level, rx + rw - 30, at + 2, Weapon.MOST);
         at += 14;
+        for (String s : Letters.QUILL.wrap(v.how, rw)) {
+            Letters.QUILL.draw(c, s, rx, at, Inks.WAX);
+            at += 15;
+        }
+        at += 2;
         at += Parts.words(c, v.says, rx, at, rw, Inks.INK_SOFT) + 5;
         String[] w = {"Quick", "Long", "Heavy"};
         int[] n = {v.quick, v.reach, v.heavy};

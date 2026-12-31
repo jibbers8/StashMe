@@ -11,7 +11,7 @@ import synth
 from book import SOUNDS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air', 'arms'):
+for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air', 'arms', 'wonders'):
     if os.path.exists(os.path.join(HERE, m + '.py')):
         __import__(m)
 
@@ -19,13 +19,13 @@ ASSETS = os.path.normpath(os.path.join(HERE, '../../src/main/resources/assets/ho
 OUT = os.path.join(ASSETS, 'sounds')
 
 
-def slim(x, q, to):
-    """Music and air have nothing in them over 15 kHz and are most of the weight: they go at 32 kHz. Turned over in one piece, as if it went round for ever,
+def slim(x, q, to, rate=32000):
+    """Music and air have nothing in them over 15 kHz and are most of the weight: they go at 32 kHz or less. Turned over in one piece, as if it went round for ever,
     so that what looped still loops."""
     from scipy import signal
-    m = int(round(len(x) * 32000 / synth.SR))
+    m = int(round(len(x) * rate / synth.SR))
     y = signal.resample(x, m)
-    ogg(y, to, q, 32000)
+    ogg(y, to, q, rate)
 
 
 def ogg(x, to, q, rate=synth.SR):
@@ -64,7 +64,7 @@ def one(job):
             y = synth.finish(y, s.level, s.ceil)
         take = '_%d' % (i + 1) if s.takes > 1 else ''
         to = os.path.join(OUT, p + take + '.ogg')
-        if s.stream:
+        if s.stream or s.loop and s.name.startswith('aside.'):  # beds of a dozen seconds and nothing bright in them
             slim(y, .3, to)
         else:
             ogg(y, to, 1.5)

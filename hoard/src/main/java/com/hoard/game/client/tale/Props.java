@@ -38,7 +38,7 @@ final class Props {
             lid.box(-1.5, -2, -11, 3, 4, 1, Coat.plate(BRASS));
         } else if (look.equals("box")) {
             box(r);
-        } else if (look.equals("egg")) {
+        } else if (look.equals("egg") || look.equals("bare egg")) {
             // Standing in what is left of its box, in straw.
             Paint shell = (f, x, y, z, u, v, w, h) -> {
                 int k = 2 + Coat.pick(x >> 1, y >> 1, z >> 1, 3) + (y > 4 ? 1 : 0);
@@ -47,7 +47,7 @@ final class Props {
             };
             Model.Bone e = r.bone("egg", 0, 1.5, 0);
             e.box(-3, 0, -3, 6, 1, 6, shell).box(-4, 1, -4, 8, 4, 8, shell).box(-3.5, 5, -3.5, 7, 2, 7, shell).box(-2.5, 7, -2.5, 5, 1, 5, shell).box(-1.5, 8, -1.5, 3, 1, 3, shell);
-            box(r);
+            if (look.equals("egg")) box(r);
         } else if (look.equals("osric")) {
             // All there is to see of Sir Osric: his boots, his shield laid over the rest, and what is left of the plume.
             Coat plate = Coat.plate(ramp(0x7C8590)), dark = Coat.plate(IRON), red = Coat.cloth(ramp(0x8E2A2C));
