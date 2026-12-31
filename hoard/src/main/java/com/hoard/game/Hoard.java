@@ -56,6 +56,7 @@ public final class Hoard {
         GameRegistry.registerBlock(WATER, null, "water");
         EntityRegistry.registerModEntity(EntityFoe.class, "foe", 0, this, 96, 1, true);
         com.hoard.game.net.Wire.register();
+        com.hoard.game.fight.Fights.register();
         proxy.before();
     }
 
