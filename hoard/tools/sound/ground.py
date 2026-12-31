@@ -235,7 +235,7 @@ def _(r, i):
     return hall(mix((side(blow, 0), 0), (side(deep, -.15), 3), (side(blade, .2), 2), (side(sizz, 0), -19, .01), (side(sparks, -.35), -9, .02), (side(np.roll(sparks, 700), .4), -11, .03), (side(hop, .1), -9, .19 + .01 * i)), -15, sec=1.3, bright=5200, early=.012, seed=4)
 
 
-@sound('cloth', 3, -21, 'both')
+@sound('cloth', 3, -21, 'world')
 def _(r, i):
     """Up into the saddle, or down out of it: a cloak thrown over, leather taking the weight, a buckle."""
     s = .45
@@ -244,9 +244,39 @@ def _(r, i):
     return mix((c, 0), (creak(r, .3, r.uniform(210, 260), 40, 16), -9, .12), (thump(120, 58, .16, .02, 2.), -1, .2), (low(white(r, .1), 600) * decay(.1, .07, .003), 0, .2), (b, -17, .27))
 
 
-@sound('jump', 3, -15, 'both')
+@sound('jump', 3, -15, 'world')
 def _(r, i):
     """Something the weight of a cart-horse leaving the ground: the earth shoved away, harness, its breath knocked out through its nose, and air under it at once."""
     s = .5
     huff = band(white(r, .26), 260, 1500, 2) * env((0, 0), (.03, 1), (.26, 0)) ** 1.5
     return mix((thump(125, 42, .26, .025, 2.6), 5), (crunch(r, .2, 300, 2600, 170, 4), 1), (creak(r, .22, 240, 50, 20), -9, .02), (huff, 1, .05), (whoosh(r, s, 260 * (.5 + np.linspace(0, 1, n(s))), np.sin(np.pi * np.linspace(0, 1, n(s)) ** .7) ** 1.6, .8), 1, .04))
+
+
+# ---------------------------------------------------------------- Saint Orrin's organ
+
+def pipe(r, s, f=36.7, wet=1.):
+    """The lowest pipe there is, as long as a barn door is high five times over. The wind arrives, finds water in the foot of it and coughs; the pipe tries its octave
+    first, as they do, and then settles on its own note, which is less a note than the floor. Its upper parts are what a small loudspeaker will have of it."""
+    m, x = n(s), t(s)
+    on = np.clip((x - .42) / .5, 0, 1) ** 1.5              # the note itself
+    oct_ = np.interp(x, [0, .34, .5, .95, s], [0, 0, 1, .12, .1])   # its octave, too early
+    out_ = np.interp(x, [0, s - 1.1, s - .06, s], [1, 1, 0, 0]) ** 1.4  # the wind failing
+    push = 1 + .035 * wander(r, s, 3.2, -1, 1)
+    g = f * (1 + .004 * (push - 1) / .035) * np.interp(x, [0, .4, .9, s - 1.1, s], [1.03, 1.03, 1, 1, .965])
+    ph = 2 * np.pi * np.cumsum(g) / SR
+    y = np.zeros(m)
+    for k in range(1, 25):
+        a = 1 / k ** .95 * (1.25 if k % 2 else .8) * np.exp(-(k / 17.) ** 2)
+        thin = out_ ** (1 + .16 * k)                         # the top goes first when the wind does
+        w = (on if k % 2 else np.maximum(on, oct_)) * thin * push ** (1 + .5 * k)
+        y += a * w * np.sin(k * ph + r.uniform(0, 6))
+    breath = band(tilt(r, s, -2), 160, 3200, 1) * np.interp(x, [0, .1, .4, .8, s - .5, s], [0, .8, 1, .34, .3, 0]) * (1 + .5 * np.sin(ph) * on)
+    foot = np.interp(x, [.1, .22, .5, .9], [0, 1, .8, 0])
+    cough = grains(r, s, lambda u: 70 * np.interp(u * s, [0, .12, .2, .55, 1.], [0, 0, 1, .7, .02]) + .5, lambda: bubble(r, r.uniform(110, 520), r.uniform(.03, .09), .4) * r.uniform(.2, 1)) * foot
+    return mix((drive(y / np.abs(y).max(), 1.4), 0), (breath, -15), (cough, -7 + 3 * wet), (thump(90, 40, .3, .05, 1.8), -8, .16))
+
+
+@sound('organ.note', 1, -13, 'both')
+def _(r, i):
+    """One key, pressed and held, until the wind runs out."""
+    return hall(pan(pipe(r, 3.9), 0), -8, sec=4.6, bright=2600, dark=300, early=.05, seed=17)

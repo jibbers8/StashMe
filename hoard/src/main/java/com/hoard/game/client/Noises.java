@@ -7,6 +7,7 @@ import com.hoard.game.world.LandBlock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.ITickableSound;
 import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.entity.Entity;
@@ -83,7 +84,44 @@ public final class Noises {
     }
 
     public static void swing(String kind, int side, float volume, float pitch) {
-        near("swing." + kind + (side < 0 ? ".left" : side > 0 ? ".right" : ""), volume, pitch);
+        String n = "swing." + kind;
+        play(new Ours(n, volume, pitch, side, false, weight(n) + .5));
+    }
+
+    /**
+     * What one weapon alone sounds like: "swing", "heavy", "hit", "hit.heavy", "draw", "idle" for every one of them, and what each has besides (docs/SOUNDS.md).
+     * side as for a swing. "beam" and "fall" go on until hush, and the beam also stops by itself when nobody has asked for it for a fifth of a second.
+     */
+    public static void arm(String weapon, String what, int side, float volume, float pitch) {
+        if (what.equals("light")) {
+            // which candle, from 0 to 6: each has its own note
+            what = "light." + (1 + Math.max(0, Math.min(6, side)));
+            side = 0;
+        }
+        String n = "arm." + weapon + "." + what;
+        if (!known(n)) {
+            if (what.equals("swing") || what.equals("heavy")) {
+                com.hoard.rpg.Weapon w = com.hoard.rpg.Weapons.of(weapon);
+                com.hoard.rpg.Family f = w == null ? com.hoard.rpg.Family.SWORD : w.family;
+                if (f != com.hoard.rpg.Family.BOW) swing(f == com.hoard.rpg.Family.KNIVES ? "knife" : f == com.hoard.rpg.Family.STAFF ? "staff" : f == com.hoard.rpg.Family.GREAT || what.equals("heavy") ? "heavy" : "light", side, volume, pitch);
+            }
+            return;
+        }
+        if (what.equals("beam") || what.equals("fall")) {
+            for (One o : PLAYING) if (o.name.equals(n) && o instanceof Ours && !((Ours) o).isDonePlaying()) {
+                ((Ours) o).asked = System.nanoTime();
+                return;
+            }
+            play(new Ours(n, volume, pitch, 0, true, 2.5));
+            return;
+        }
+        if (what.equals("swing")) busy = Client.ticks();
+        play(new Ours(n, volume, pitch, side, false, weight(n) + .5));
+    }
+
+    /** Whatever of this weapon's was going round stops. */
+    public static void hush(String weapon) {
+        for (One o : PLAYING) if (o instanceof Ours && ((Ours) o).round && o.name.startsWith("arm." + weapon + ".")) ((Ours) o).asked = 0;
     }
 
     /** One foot of somebody's on whatever he is standing on. */
@@ -143,6 +181,7 @@ public final class Noises {
     private static double weight(String name) {
         if (name.startsWith("hit.") || name.startsWith("parry") || name.startsWith("reckoning") || name.startsWith("break") || name.startsWith("guard") || name.equals("foe.glint") || name.equals("kill") || name.equals("hurt")) return 3;
         if (name.startsWith("step.") || name.endsWith(".step") || name.endsWith(".idle")) return 0;
+        if (name.startsWith("arm.")) return name.contains(".hit") || name.endsWith(".slam") || name.endsWith(".toll") || name.endsWith(".clap") || name.endsWith(".spark") || name.endsWith(".nine") ? 3 : 2;
         if (name.endsWith(".alert") || name.endsWith(".attack") || name.endsWith(".roar") || name.endsWith(".die") || name.startsWith("spell.") || name.startsWith("swing.") || name.equals("erupt") || name.equals("shatter") || name.equals("arc")) return 2;
         return 1;
     }
@@ -194,11 +233,14 @@ public final class Noises {
         else if (n.equals("parry.perfect") || n.equals("break")) Music.duck(.32, .25);
         else if (n.equals("parry")) Music.duck(.15, .4);
         else if (n.equals("reckoning.end") || n.equals("kill") || n.equals("hit.critical")) Music.dip(.4f);
-        else if (n.endsWith(".heavy") || n.equals("hurt") || n.endsWith(".roar")) Music.dip(.55f);
+        else if (n.startsWith("arm.")) {
+            if (n.endsWith(".slam") || n.endsWith(".clap") || n.endsWith(".toll") || n.equals("arm.longwait.loose") || n.startsWith("arm.patience.hit")) Music.dip(.45f);
+            else if (n.endsWith(".hit.heavy")) Music.dip(.6f);
+        } else if (n.endsWith(".heavy") || n.equals("hurt") || n.endsWith(".roar")) Music.dip(.55f);
         else if (n.startsWith("hit.") || n.equals("guard")) Music.dip(.8f);
     }
 
-    private static final class One extends PositionedSound {
+    private static class One extends PositionedSound {
         final String name;
         final double weight;
         int since;
@@ -224,6 +266,67 @@ public final class Noises {
         }
     }
 
+    /** What is in our own hands. It stays with our head however we turn, and a swing goes from one ear to the other while it lasts. */
+    private static final class Ours extends One implements ITickableSound {
+        final int side;
+        final boolean round;
+        final long began = System.nanoTime();
+        long asked = began;
+        boolean over;
+
+        Ours(String name, float volume, float pitch, int side, boolean round, double weight) {
+            super(name, volume, pitch, 0, 0, 0, true, weight);
+            this.side = side;
+            this.round = round;
+            repeat = round;
+            place();
+        }
+
+        @Override
+        public void update() {
+            place();
+            if (!round) return;
+            Entity e = Minecraft.getMinecraft().getRenderViewEntity();
+            long since = System.nanoTime() - asked;
+            if (e == null || e.isDead || asked == 0 || name.endsWith(".beam") && since > 200000000L || since > 6000000000L) {
+                // two ticks to nothing, so that it does not snap shut
+                volume *= .4f;
+                if (volume < .06f) over = true;
+            }
+        }
+
+        private void place() {
+            Entity e = Minecraft.getMinecraft().getRenderViewEntity();
+            if (e == null) return;
+            // The blade is in front of us a tenth and a half of a second after it starts.
+            double u = Math.max(-1, Math.min(1, (System.nanoTime() - began) / 1e9 * pitch / .15 - 1)), a = Math.toRadians(e.rotationYaw + side * u * 70);
+            xPosF = (float) (e.posX - Math.sin(a) * 8);
+            yPosF = (float) (e.posY + e.getEyeHeight());
+            zPosF = (float) (e.posZ + Math.cos(a) * 8);
+        }
+
+        @Override
+        public boolean isDonePlaying() {
+            return over;
+        }
+    }
+
+    // ---- what is in the hand, when nothing is happening
+
+    private static int busy, quiet = 200;
+
+    /** Every weapon is a little restless. Once in a while, when there is nobody to fight and nothing to say, it is heard to be there. */
+    private static void idle() {
+        if (Client.ticks() - busy < 160 || Client.ticks() < busy || Music.danger() > .05f || Minecraft.getMinecraft().currentScreen != null) {
+            quiet = Math.max(quiet, 120);
+            return;
+        }
+        if (--quiet > 0) return;
+        quiet = 300 + (int) (Math.random() * 500);
+        com.hoard.rpg.Weapon w = Fight.I.weapon();
+        if (w != null) arm(w.id, "idle", 0, 1, .95f + (float) Math.random() * .1f);
+    }
+
     // ---- our own feet
 
     private static double lastX, lastZ, fell;
@@ -237,6 +340,7 @@ public final class Noises {
         lastX = p.posX;
         lastZ = p.posZ;
         boolean wet = p.isInWater(), up = !p.onGround && !wet && p.ridingEntity == null;
+        idle();
         if (went > 4) {
             // moved, not walked
             wasUp = up;

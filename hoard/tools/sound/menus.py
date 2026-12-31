@@ -1,4 +1,4 @@
-"""Paper, wax, coin and small bells. Everything with a note is in D, as the music is, so that a click never argues with it."""
+"""Paper, wax, coin and plucked wire. Everything with a note is in D, as the music is, so that a click never argues with it."""
 import numpy as np
 from synth import *
 from book import sound
@@ -105,23 +105,25 @@ def page(r, i):
     return hall(mix((pan(paper(r, s, 1400, 7500), np.linspace(.5, -.5, n(s))), 0), (pan(band(white(r, .07), 300, 1600, 1) * decay(.07, .05, .004), -.4), 0, s * .85)), -20, sec=.4, seed=4)
 
 
-def glass(r, notes, gain=-4, long=1.7):
+def wire(r, notes, gain=-4, long=1.7):
+    """Thin wire strings, plucked: whole overtones, the high ones gone first."""
+    h = np.arange(1, 9)
     y = []
     for k, (f, at) in enumerate(notes):
-        y.append((pan(ring(long * 1.3, [f, f * 2, f * 3.01, f * 5.1], [long, long * .55, long * .3, long * .12], [1, .35, .16, .07], r, .0007, .0007), -.4 + .8 * k / max(1, len(notes) - 1)), gain, at))
+        y.append((pan(ring(long, f * h * np.sqrt(1 + .0004 * h ** 2), long * .75 / h ** .9, np.abs(np.sin(h * np.pi * .19)) / h ** 1.1, r, .0009, .0005), -.4 + .8 * k / max(1, len(notes) - 1)), gain, at))
     return y
 
 
 @ui('quest', 1, -19)
 def quest(r, i):
     """Somebody wants something: a pen stroke, and the theme's first four notes left hanging."""
-    return hall(mix((pan(paper(r, .16), 0), -8), *glass(r, ((440, .08), (587.3, .24), (523.3, .52), (440, .66))), (pan(thump(110, 73.4, .5, .04), 0), -4, .08)), -9, sec=2., seed=9)
+    return hall(mix((pan(paper(r, .16), 0), -8), *wire(r, ((440, .08), (587.3, .24), (523.3, .52), (440, .66))), (pan(thump(110, 73.4, .5, .04), 0), -4, .08)), -9, sec=2., seed=9)
 
 
 @ui('quest.done', 1, -16)
 def done(r, i):
     """And has got it: the same notes, and this time the way home, in the major."""
-    y = glass(r, ((440, 0), (587.3, .13), (740, .26), (880, .39), (1174.7, .56)), -4, 2.1) + glass(r, ((293.7, .56), (440, .56), (740, .56)), -9, 2.)
+    y = wire(r, ((440, 0), (587.3, .13), (740, .26), (880, .39), (1174.7, .56)), -4, 2.1) + wire(r, ((293.7, .56), (440, .56), (740, .56)), -9, 2.)
     return hall(mix(*y, (pan(thump(120, 73.4, .6, .04), 0), 0, .56), (pan(coin(r, 2349.3), .3), -16, .56)), -9, sec=2.4, seed=9)
 
 
