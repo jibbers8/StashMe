@@ -237,7 +237,7 @@ public final class Foe {
         f = add("goblin lobber", "Goblin Lobber", Way.RANGED, 40, 24, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 4.8, 540, 11).worth(5, 8).fear(.6);
         f.does("lob", 17, 20, 4).at(5, 17).often(3, 4.2).track(400).shot("firepot");
         f.does("shove", 5, 20, 9).at(0, 1.2).often(5, 4);
-        f = add("ogre", "Ogre", Way.BRUTE, 700, 240, 5).body(1.8, 3.4, "ogre", "flesh").pace(1.7, 4.4, 200, 4).worth(60, 80).boss(3.4, 60);
+        f = add("ogre", "Ogre", Way.BRUTE, 700, 260, 5).body(1.8, 3.4, "ogre", "flesh").pace(1.7, 4.4, 200, 4).worth(60, 80).boss(2.7, 60);
         f.does("swipe", 26, 34, 9).at(0, 2.6).often(3, 0).lunge(1).track(110).steady(60).then("club", .35);
         f.does("club", 38, 50, 8).at(0, 3.4).often(2, 4).lunge(1.6).track(120).steady(90);
         f.does("stomp", 22, 40, 10).at(0, 3).often(1.4, 9).track(60).steady(120).red().ring(6.5);
