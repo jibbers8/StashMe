@@ -32,7 +32,12 @@ class Body {
     private double[] way;
     private int next;
     private double gait, endX, endZ;
-    private float stuck, thinks;
+    private float thinks, cut;
+    /** It has found no way and goes by its nose; and how often it has had to think again. */
+    private boolean lost;
+    private int tries;
+    private final Legs legs = new Legs();
+    private final boolean beast;
     /** Which way it faces when it is standing, or NaN for as it is. */
     float face = Float.NaN;
     /** Looks at us, or at this one, or straight ahead. */
@@ -70,6 +75,7 @@ class Body {
         m.time = (float) Math.random() * 20;
         m.moodIn = 0;
         tall = role.size().height;
+        beast = kind.matches("deer|stag|wolf|boar|hare|fox|sheep|cat");
         m.ground = (right, ahead) -> {
             double a = Math.toRadians(this.yaw), px = this.x - Math.sin(a) * ahead - Math.cos(a) * right, pz = this.z + Math.cos(a) * ahead - Math.sin(a) * right;
             return (float) MathHelper.clamp_double(Ways.floor(world(), px, this.y + .6, pz, 2) - this.y, -1.2, 1.2);
@@ -85,10 +91,20 @@ class Body {
     /** Off it goes, at so many blocks a second. */
     Body go(double tx, double tz, double pace) {
         gait = pace;
-        if (way != null && Math.abs(endX - tx) + Math.abs(endZ - tz) < .2) return this;
+        double moved = Math.abs(endX - tx) + Math.abs(endZ - tz);
+        if (way != null && moved < .2) return this;
         endX = tx;
         endZ = tz;
-        stuck = 0;
+        // After something that runs: the way there is only thought over now and then, and its end goes along with it.
+        if (way != null && moved < 2 && thinks < 1e6f) {
+            thinks = Math.min(thinks, .4f);
+            if (next * 3 + 3 >= way.length) {
+                way[next * 3] = tx;
+                way[next * 3 + 2] = tz;
+            }
+            return this;
+        }
+        tries = 0;
         plan();
         return this;
     }
@@ -99,6 +115,8 @@ class Body {
         thinks = 1.2f;
         double[] p = null;
         if (!Ways.straight(w, x, y, z, endX, endZ, 0, high, wet)) p = Ways.steps(w, x, y, z, endX, Ways.floor(w, endX, y + 2, endZ, 14), endZ, high, wet ? 0 : 30);
+        else p = new double[]{endX, 0, endZ};
+        lost = p == null;
         way = p != null ? p : new double[]{endX, 0, endZ};
         next = 0;
     }
@@ -114,6 +132,8 @@ class Body {
         endZ = way[way.length - 1];
         next = 0;
         gait = pace;
+        lost = false;
+        tries = 0;
         thinks = 1e9f;
         return this;
     }
@@ -295,11 +315,23 @@ class Body {
             }
             if (way != null) {
                 to = (float) Math.toDegrees(Math.atan2(-dx, dz));
-                float off = Math.abs(MathHelper.wrapAngleTo180_float(to - yaw));
-                want = (float) gait * (off > 100 ? .12f : off > 45 ? .5f : 1);
+                want = (float) gait;
                 if (next * 3 + 3 >= way.length) want = Math.min(want, (float) Math.max(.7, d * 3));
                 if ((thinks -= dt) < 0 && !flies) plan();
+                // From the middle of one cell to the middle of the next is how a chessman goes. Straight to the farthest it can walk to.
+                if (thinks < 1e6f && (cut -= dt) < 0) {
+                    cut = .2f;
+                    for (int far = Math.min(way.length / 3 - 1, next + 7); far > next; far -= 2)
+                        if (Ways.straight(w, x, y, z, way[far * 3], way[far * 3 + 2], 0, Math.max(1, (int) Math.ceil(tall)), wet)) {
+                            next = far;
+                            break;
+                        }
+                }
             }
+        }
+        if (!flies) {
+            tread(to, want, dt);
+            return;
         }
         if (!Float.isNaN(to)) {
             float turn = MathHelper.wrapAngleTo180_float(to - yaw), most = dt * (speed > 3 ? 330 : 200);
@@ -307,41 +339,47 @@ class Body {
         }
         speed += (want - speed) * Math.min(1, dt * (want > speed ? 4 : 6));
         if (speed < .02f && want == 0) speed = 0;
-        double r = Math.toRadians(yaw), nx = x - Math.sin(r) * speed * dt, nz = z + Math.cos(r) * speed * dt;
-        m.up = 0;
-        if (flies) {
-            x = nx;
-            z = nz;
-            y += rise * dt;
-            m.up = (float) rise;
-        } else {
-            int s = foot(w, nx, nz);
-            if (s != Ways.NO) {
-                x = nx;
-                z = nz;
-                y += (s / 8.0 - y) * Math.min(1, dt * 12);
-                if (speed > .3) stuck = Math.max(0, stuck - dt);
-            } else {
-                // A corner of something. Along it, if either side is open.
-                int a = foot(w, nx, z), b = a == Ways.NO ? foot(w, x, nz) : a;
-                if (a != Ways.NO) x = nx;
-                else if (b != Ways.NO) z = nz;
-                if (b != Ways.NO) y += (b / 8.0 - y) * Math.min(1, dt * 12);
-                if ((stuck += dt) > (b == Ways.NO ? .4f : 1.5f)) {
-                    stuck = 0;
-                    if (way != null && next * 3 + 3 < way.length) next++;
-                    else way = null;
-                }
-            }
-        }
-        m.grounded = !flies;
+        double r = Math.toRadians(yaw);
+        m.up = (float) rise;
+        x -= Math.sin(r) * speed * dt;
+        z += Math.cos(r) * speed * dt;
+        y += rise * dt;
+        m.grounded = false;
         m.forward = speed;
         m.walked += speed * dt;
     }
 
-    private int foot(World w, double nx, double nz) {
-        int cx = (int) Math.floor(nx), cz = (int) Math.floor(nz), s = Ways.stand(w, cx, cz, (int) Math.round(y * 8), 1, 3, 0, Math.max(1, (int) Math.ceil(tall)));
-        return s != Ways.NO && !wet && Ways.water(cx, (s + 7 >> 3) + 1, cz) ? Ways.NO : s;
+    /** The feet do it; we say where to. */
+    private void tread(float to, float want, float dt) {
+        legs.x = x;
+        legs.y = y;
+        legs.z = z;
+        legs.yaw = yaw;
+        legs.speed = speed;
+        legs.high = Math.max(1, (int) Math.ceil(tall));
+        legs.wet = wet;
+        legs.nimble = want > 3 ? 260 : 200;
+        legs.go(world(), Float.isNaN(to) ? yaw : to, want, lost && want > 0, dt);
+        x = legs.x;
+        y = legs.y;
+        z = legs.z;
+        yaw = legs.yaw;
+        speed = legs.speed;
+        // Only what goes on four feet lies along a slope.
+        if (beast) actor.pitch = legs.pitch;
+        if (way != null && legs.stuck > .4f) {
+            legs.stuck = 0;
+            // Somebody is in the way, or something is. Another way; and if that was the other way, near enough is good enough.
+            if (++tries > 6) way = null;
+            else {
+                plan();
+                if (!lost && next * 3 + 3 >= way.length) lost = true;
+            }
+        }
+        m.up = 0;
+        m.grounded = true;
+        m.forward = legs.made;
+        m.walked += legs.made * dt;
     }
 
     void show(Stage s) {
