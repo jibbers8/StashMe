@@ -12,15 +12,13 @@ import com.hoard.game.client.ui.Show;
 import com.hoard.game.client.ui.Window;
 import com.hoard.rpg.glass.NameBoard;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
 
 /** The egg goes into the great hearth, and something comes out. */
 final class Hatch implements Hold.Scene {
     private static final String[] WHAT = {"", "startle", "look", "shake", "chirp", "hop", "look", "beg"};
     private static final float[] WHEN = {0, 6.2f, 7.2f, 8.6f, 9.8f, 11, 12.2f, 13.6f};
     private final double x, y, z, dx, dz;
-    private final Pose egg = new Pose(Props.of("egg"));
+    private final Pose egg = new Pose(Props.of("bare egg"));
     private final Stage.Actor shell = new Stage.Actor(egg);
     private final Role role = Roles.of("hatchling");
     private final Pose pose = new Pose(role.model());
@@ -30,22 +28,22 @@ final class Hatch implements Hold.Scene {
     private int did, cracks;
     private boolean asked;
 
-    private Hatch(double x, double y, double z) {
-        this.x = x;
+    /** The mark is where one sits, looking at the fire; the fire is a little over three blocks on. */
+    private Hatch(double x, double y, double z, float yaw) {
+        dx = Math.sin(Math.toRadians(yaw));
+        dz = -Math.cos(Math.toRadians(yaw));
+        this.x = x - dx * 3.3;
         this.y = y;
-        this.z = z;
-        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
-        double ax = p.posX - x, az = p.posZ - z, d = Math.max(.5, Math.sqrt(ax * ax + az * az));
-        dx = ax / d;
-        dz = az / d;
+        this.z = z - dz * 3.3;
         m.seed = 5;
         m.mood = Motion.SLEEP;
         m.moodIn = 1;
     }
 
-    static void begin(double x, double y, double z) {
-        Hold.take(new Hatch(x, y, z));
-        Noises.at("hearth", x, y + .5, z, 1, 1);
+    static void begin(double x, double y, double z, float yaw) {
+        Hatch h = new Hatch(x, y, z, yaw);
+        Hold.take(h);
+        Noises.at("hearth", h.x, y + .5, h.z, 1, 1);
     }
 
     private void act(String name) {
@@ -66,16 +64,16 @@ final class Hatch implements Hold.Scene {
     public void look(Stage s, float step) {
         if (out < 0) t += step;
         else out += step;
-        // Out of the fire and down on to the hearthstone.
+        // Out of the fire and up on to the hearthstone.
         float hatch = 5.6f, down = Camera.smooth((t - 10.8f) / 1.2f);
-        double px = x + dx * 1.5 * down, pz = z + dz * 1.5 * down, py = y + .55 * (1 - down);
+        double px = x + dx * 2.1 * down, pz = z + dz * 2.1 * down, py = y + .3 + .2 * down + .5 * Math.sin(down * Math.PI);
         if (t < hatch) {
             float shake = t > 2 ? Math.min(1, (t - 2) / 3) : 0;
             float beat = (float) Math.max(0, Math.sin(t * (3 + shake * 4)));
             egg.clear().turn("egg", Math.sin(t * 31) * 7 * shake * beat, 0, Math.cos(t * 27) * 9 * shake * beat);
             egg.shine = 1 + shake * 2.5f;
             egg.settle();
-            s.actors.add(shell.at(x, y + .35, z, 20));
+            s.actors.add(shell.at(x, y + .15, z, 20));
             int n = t > 2.4f ? 1 + (int) ((t - 2.4f) / .75f) : 0;
             if (n > cracks) {
                 cracks = n;
@@ -121,7 +119,7 @@ final class Hatch implements Hold.Scene {
         float k = out < 0 ? Camera.smooth(t / 1.2f) : 1 - Camera.smooth(out / .6f);
         // Low, before the fire, creeping nearer; and then down at its own height.
         double near = 3 - Math.min(.8, t * .13) + .35 * down, side = .5;
-        Camera c = new Camera().at(x + dx * near - dz * side + dx * 1.0 * down, y + 1.05 - .35 * down, z + dz * near + dx * side + dz * 1.0 * down);
+        Camera c = new Camera().at(x + dx * near - dz * side + dx * 1.55 * down, y + 1.05 + .05 * down, z + dz * near + dx * side + dz * 1.55 * down);
         c.towards(px, py + .45, pz);
         c.fov = 44;
         c.ease(s, k);

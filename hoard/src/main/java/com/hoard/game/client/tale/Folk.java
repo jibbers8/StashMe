@@ -414,7 +414,7 @@ public final class Folk implements Eyes.Prop {
             near = null;
             if (!touch.thing.open.holds(Ours.TALE)) Glass.hint("It will keep, until they are gone");
             else {
-                Glass.hint("{key.hoard.talk}  " + touch.thing.words);
+                Glass.hint("{key.hoard.talk}  " + (touch.thing.id.equals("hearth.3") && Ours.TALE.step("road") == 7 ? "Put the egg in the fire" : touch.thing.words));
                 if (pressed) touch(p, touch);
             }
         } else if (near != null) {
@@ -500,7 +500,7 @@ public final class Folk implements Eyes.Prop {
         Ours.send("touch", "id", id);
         if (id.startsWith("hearth.")) {
             if (id.equals("hearth.3") && Ours.TALE.step("road") == 7) {
-                Hatch.begin(o.x, o.y, o.z);
+                Hatch.begin(o.x, o.y, o.z, o.yaw);
                 return;
             }
             Noises.at("hearth", o.x, o.y + .5, o.z, 1, 1);
