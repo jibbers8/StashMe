@@ -12,20 +12,19 @@ import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
-/** A pair of GLSL 1.20 programs from assets/hoard/shaders: name.vert and name.frag. "#include file" on a line of its own works. */
+/** A pair of GLSL 1.20 programs from assets/hoard/shaders: name.vert (or screen.vert if there is none) and name.frag. "#include file" on a line of its own works. */
 public final class Shader {
     private final int id;
     private final Map<String, Integer> places = new HashMap<String, Integer>();
     private static final FloatBuffer SIXTEEN = BufferUtils.createFloatBuffer(16);
 
-    public Shader(String name, String... attributes) {
-        this(name, "", attributes, true);
-    }
-
-    /** @param defines lines put in front of both, such as "#define SHADOW\n" */
-    public Shader(String name, String defines, String[] attributes, boolean unused) {
+    /** @param defines words set for both, such as "RICH SHADOW", which they can test with #ifdef */
+    public Shader(String name, String defines, String... attributes) {
+        StringBuilder d = new StringBuilder();
+        for (String w : defines.split(" ")) if (!w.isEmpty()) d.append("#define ").append(w).append('\n');
+        defines = d.toString();
         id = GL20.glCreateProgram();
-        GL20.glAttachShader(id, part(GL20.GL_VERTEX_SHADER, name + ".vert", defines));
+        GL20.glAttachShader(id, part(GL20.GL_VERTEX_SHADER, exists(name + ".vert") ? name + ".vert" : "screen.vert", defines));
         GL20.glAttachShader(id, part(GL20.GL_FRAGMENT_SHADER, name + ".frag", defines));
         for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
         GL20.glLinkProgram(id);
@@ -38,6 +37,11 @@ public final class Shader {
         GL20.glCompileShader(s);
         if (GL20.glGetShaderi(s, GL20.GL_COMPILE_STATUS) == 0) throw new IllegalStateException(file + ": " + GL20.glGetShaderInfoLog(s, 4000));
         return s;
+    }
+
+    /** Those that work on the whole picture have no .vert of their own. */
+    private static boolean exists(String file) {
+        return Shader.class.getResource("/assets/hoard/shaders/" + file) != null;
     }
 
     private static String read(String file) {
@@ -55,6 +59,10 @@ public final class Shader {
     public Shader use() {
         GL20.glUseProgram(id);
         return this;
+    }
+
+    void close() {
+        GL20.glDeleteProgram(id);
     }
 
     public static void none() {
@@ -100,6 +108,11 @@ public final class Shader {
         SIXTEEN.clear();
         SIXTEEN.put(m).flip();
         GL20.glUniformMatrix4(place(name), false, SIXTEEN);
+        return this;
+    }
+
+    public Shader threes(String name, FloatBuffer threes) {
+        GL20.glUniform3(place(name), threes);
         return this;
     }
 
