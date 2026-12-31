@@ -127,7 +127,7 @@ final class Underwick extends Home {
         h.fill = Mix.RUBBLE;
         h.build();
         // open to the square under a beam, with the forge at the back
-        h.clear(-1, G, 0, 4, G + 2, 0);
+        h.clear(-1, G, 0, 4, G + 2, 1);
         h.box(-2, G, 0, -2, G + 2, 0, Mix.TIMBER);
         h.set(5, G, 0, Vox.TIMBER);
         h.hearth(2, G, h.B + 1, N, G + 12, Mix.BRICK);
@@ -160,7 +160,7 @@ final class Underwick extends Home {
         h.bay = true;
         h.build();
         h.sign(-1, G + 3, 1, S, Vox.LANTERN);
-        for (int w = h.B + 3; w <= -2; w++) for (int k = 0; k < 3; k++) h.set(h.L + 1, G + k, w, k == 1 ? Vox.WAX : Vox.JARS);
+        for (int w = h.B + 5; w <= -2; w++) for (int k = 0; k < 3; k++) h.set(h.L + 1, G + k, w, k == 1 ? Vox.WAX : Vox.JARS);
         h.box(-1, G, -5, -1, G, -3, Mix.PLANK_DARK);
         for (int w = -5; w <= -3; w++) h.candles(-1, G + 1, w);
         h.set(1, G, -6, Vox.IRON, Form.CAULDRON);
@@ -220,7 +220,7 @@ final class Underwick extends Home {
         p.stall(-1, G, 0, Vox.AWNING_BLUE, Vox.CABBAGE);
         cart(582, G, 537, E, Vox.SACK);
         for (int[] q : new int[][]{{592, 537, S}, {600, 547, W}, {580, 545, E}, {589, 550, N}, {603, 527, W}, {610, 547, N}, {587, 566, W}, {570, 543, S}, {556, 548, N}, {550, 560, W}, {600, 562, W}}) lampPost(q[0], G, q[1], q[2]);
-        mark("sight square", 600, G + 2, 546, W, 0);
+        mark("sight square", 600.5, G, 546.5, W, 0);
         for (int[] q : new int[][]{{584, 546, N}, {591, 540, S}, {596, 551, W}, {552, 562, W}}) spot("person folk " + (16 + (q[0] == 584 ? 0 : q[0] == 591 ? 1 : q[0] == 596 ? 2 : 3)), q[0], G, q[1], q[2]);
     }
 
@@ -229,7 +229,7 @@ final class Underwick extends Home {
     private void quay() {
         jetty(529, 546, 558);
         jetty(533, 546, 568);
-        for (int x = 540; x <= 547; x++) for (int z = 555; z <= 571; z++) if (ground(x, z) < G - 1 && x > 543) {
+        for (int x = 544; x <= 552; x++) for (int z = 555; z <= 571; z++) if (ground(x, z) < G - 1) {
             for (int y = ground(x, z); y < G; y++) set(x, y, z, y == G - 1 ? Mix.PLANK_OLD : Mix.RUBBLE);
             claim(x, z, x, z);
         }
@@ -250,7 +250,14 @@ final class Underwick extends Home {
         spot("person osric", 541, G, 558, W);
         spot("door ferry", 550, G, 555, W);
         stores(546, G, 562, 547, 565, .7);
-        for (int k = 0; k < 4; k++) set(549, G + k % 2, 564 + k, Vox.NET, Form.FLAT_W);
+        // nets on a rack
+        for (int k = 0; k < 6; k++) {
+            if (k % 5 == 0) for (int y = G; y < G + 3; y++) set(549, y, 563 + k, Vox.TIMBER, Form.POST);
+            else {
+                set(549, G + 2, 563 + k, Vox.TIMBER_LIE, Form.BEAM_Z);
+                set(549, G + 1, 563 + k, Vox.NET, Form.PANE_Z);
+            }
+        }
     }
 
     /** Boards on piles, with a lamp at the end. */

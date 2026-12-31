@@ -26,7 +26,7 @@ final class Highwick extends Home {
         stables();
         bailey();
         new Crooked(at(-29, -23, 0), G + 6).build();
-        mark("sight castle", 30.5, WALK + 1.6, 12.5, S, 0);
+        mark("sight castle", 32.5, WALK, 12.5, S, 0);
     }
 
     // ---- the walls
@@ -52,7 +52,7 @@ final class Highwick extends Home {
             set(28, WALK, w + side * 11, trim, Form.SLAB);
             set(29, WALK, w + side * 11, trim, Form.SLAB);
         }
-        for (int i = -18; i <= 22; i += 10) lampOnWall(33, i, W);
+        for (int i = -18; i <= 22; i += 10) if (Math.abs(i) > 7) lampOnWall(33, i, W);
         for (int i = -22; i <= 22; i += 11) {
             lampOnWall(i, -27, S);
             lampOnWall(i, 31, N);
@@ -70,7 +70,14 @@ final class Highwick extends Home {
     private void wallTower(int u, int w, double r, int top, int roof, int... doors) {
         tower(u, w, r, 2, G, top, stone, trim);
         disc(u, WALK - 1, w, r - 1.6, Mix.PLANK);
-        if (top - WALK > 9) disc(u, WALK + 6, w, r - 1.6, Mix.PLANK);
+        boolean high = top - WALK > 9;
+        if (high) disc(u, WALK + 6, w, r - 1.6, Mix.PLANK);
+        // a way in from the bailey, and a stair to every floor and, where there is no roof, out on top
+        int in = Math.abs(u) > Math.abs(w) ? u > 0 ? W : E : w > 0 ? N : S, R0 = (int) r;
+        winding(u - 1, w - 1, u + 1, w + 1, 1, G, high ? WALK + 7 : roof > 0 ? WALK : top, trim);
+        box(u, G, w, u, (high ? WALK + 7 : roof > 0 ? WALK : top) - 1, w, trim);
+        for (int k = 2; k <= R0 + 1; k++) clear(u + DU[in] * k, G, w + DW[in] * k, u + DU[in] * k, G + 1, w + DW[in] * k);
+        torch(u + DU[in] * (R0 + 1) + DW[in], G + 2, w + DW[in] * (R0 + 1) + DU[in], in ^ 2);
         for (int d : doors)
             for (int k = (int) (r - 3); k <= r + 1; k++)
                 for (int h = 0; h < 3; h++) for (int s = -1; s <= 1; s++) if (s == 0 || h < 2) set(u + DU[d] * k + DW[d] * s, WALK + h, w + DW[d] * k + DU[d] * s, AIR);
@@ -87,8 +94,10 @@ final class Highwick extends Home {
             spire(u, top, w, r + .2, roof, false, Mix.SLATE);
             finial(u, top + roof, w, 4, Vox.CLOTH_RED);
         }
-        candles(u + 1, WALK, w + 1);
-        barrel(u - 1, WALK, w + 1);
+        if (r > 5) {
+            candles(u + 2, WALK, w + 2);
+            barrel(u - 2, WALK, w + 2);
+        }
     }
 
     private void gate() {
@@ -100,6 +109,10 @@ final class Highwick extends Home {
             finial(38, WALK + 19, w + s * 7, 4, Vox.CLOTH_RED);
             slit(42, G + 4, w + s * 7, E, 2, 3, false);
             slit(42, WALK + 2, w + s * 7, E, 2, 2, true);
+            // a stair in each, from the passage to the room over the gate and on to the top of the tower
+            disc(38, WALK - 1, w + s * 7, 2.9, Mix.PLANK);
+            winding(37, w + s * 7 - 1, 39, w + s * 7 + 1, 1, G, WALK, trim);
+            box(38, G, w + s * 7, 38, WALK - 1, w + s * 7, trim);
         }
         box(38, G, w - 3, 40, WALK + 5, w + 3, stone);
         merlons(41, WALK + 6, w - 3, 41, w + 3, stone, trim);
@@ -120,8 +133,10 @@ final class Highwick extends Home {
             set(39, G + 4, w + s, Vox.BARS, Form.FLAT_E);
         }
         for (int u = 32; u < 40; u += 3) for (int s = -1; s <= 1; s += 2) candles(u, G, w + s * 2);
+        for (int s = -1; s <= 1; s += 2) for (int k = 3; k <= 5; k++) clear(36, G, w + s * k, 36, G + 1, w + s * k);
         // the room over it, on the level of the wall walk
         clear(32, WALK, w - 5, 38, WALK + 4, w + 5);
+        for (int s = -1; s <= 1; s += 2) clear(36, WALK, w + s * 5, 36, WALK + 1, w + s * 6);
         box(32, WALK - 1, w - 5, 38, WALK - 1, w + 5, Mix.PLANK);
         for (int s = -1; s <= 1; s += 2) for (int k = 5; k <= 8; k++) clear(32, WALK, w + s * k, 33, WALK + 2, w + s * k);
         window(30, WALK + 1, w - 1, 3, 2, W, true, trim);
@@ -188,8 +203,10 @@ final class Highwick extends Home {
         finial(1, top + 21, -26, 5, Vox.CLOTH_RED);
         // steep roof within the walk
         roof(-12, -24, -2, -14, top, true, 2, 0, true, 0, Mix.SLATE, Mix.PLANK_DARK, null);
+        box(-11, top, -23, -3, top + 1, -15, Mix.PLANK_DARK);
         finial(-7, top + 12, -19, 5, Vox.CLOTH_RED);
         chimney(-12, top, -19, top + 10, Mix.BRICK);
+        clear(0, G, -26, 0, G + 1, -25);
         // a way in from the turret on every floor, and out on to the roof
         for (int f : floors) {
             clear(0, f, -24, 0, f + 1, -23);
@@ -373,7 +390,8 @@ final class Highwick extends Home {
         lancet(u1, G + 3, 21, 2, 7, E, 1, Vox.STAIN_RED, trim);
         // bell turret on the west end
         block(9, 18, 14, 25, G, G + 24, 1, stone, trim);
-        clear(10, G, 19, 14, G + 7, 24);
+        clear(10, G, 19, 13, G + 7, 24);
+        arch(14, G, 20, 15, 23, 6, false, trim, true);
         box(10, G + 8, 19, 13, G + 8, 24, Mix.PLANK);
         for (int s = 0; s < 4; s++) lancet(s == E ? 14 : s == W ? 9 : s == N ? 11 : 12, G + 16, s == S ? 25 : s == N ? 18 : s == E ? 21 : 22, 2, 5, s, 1, null, trim);
         box(11, G + 21, 19, 11, G + 21, 24, Vox.TIMBER_LIE, Form.BEAM_Z);
