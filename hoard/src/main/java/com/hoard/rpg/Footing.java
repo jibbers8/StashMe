@@ -11,7 +11,7 @@ public final class Footing {
 
     /** The guard is gone, and it will lie there for so long. */
     public void broke(boolean grand, int down) {
-        firm = down + (grand ? 180 : 60);
+        firm = down + (grand ? 180 : Math.max(60, down * 3 / 2));
     }
 
     /** What it was down for has been done to it: it lies there no longer, and holds firm for longer still. */
