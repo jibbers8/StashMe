@@ -317,8 +317,8 @@ final class Life implements Eyes.Prop {
             rides = null;
             boolean far = shy;
             left = bird ? 9 : far ? 5 + R.nextFloat() * 3 : 1.2f + R.nextFloat();
-            toX = x + Math.cos(a) * (far ? 60 : 7);
-            toZ = z + Math.sin(a) * (far ? 60 : 7);
+            toX = x + Math.cos(a) * (far ? 60 : 16);
+            toZ = z + Math.sin(a) * (far ? 60 : 16);
             says = .1f;
             rise = 0;
         }

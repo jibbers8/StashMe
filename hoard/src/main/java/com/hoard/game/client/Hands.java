@@ -191,7 +191,7 @@ public final class Hands {
         sway(right, 1, loose, f);
         sway(left, -1, loose, f);
 
-        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty() || Fight.sheathed() && f.down >= 1) return;
+        if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty() || f.down >= 1) return;
         arms.time = breath;
         if (family == Family.BOW) {
             boolean reckon = f.move != null && f.move.id.equals("bow.reckon.1");
@@ -211,7 +211,7 @@ public final class Hands {
         if (family == Family.STAFF) {
             // What glows at the head of a staff lights the grass and the faces near it, a little more when it is at work.
             int c = Flights.colour(w);
-            float k = (f.move != null || f.drawing ? .75f : .45f) * (1 + .06f * (float) Math.sin(breath * 2.3)) / 255;
+            float k = (1 - f.down) * (f.move != null || f.drawing ? .75f : .45f) * (1 + .06f * (float) Math.sin(breath * 2.3)) / 255;
             double[] at = Fight.turn(s, arms.tip[0] * wide(s), arms.tip[1] * wide(s), arms.tip[2], new double[3]);
             s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], (c >> 16 & 255) * k, (c >> 8 & 255) * k, (c & 255) * k, 6));
         }

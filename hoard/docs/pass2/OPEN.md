@@ -47,3 +47,9 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 7. "Semi-linear but semi-open world rpg": to be settled with them by a few questions.
 8. The first fire spell "visually super underwhelming". Cinder Lance rebuilt (241ba61). Hold all other spells against it.
 9. "Low hp wolves going all golden, what is this": the cue was not understood. No normal foe has a finisher now (Foe.grand()); finishers only for strong foes, mini-bosses and bosses, and "super high quality" (FLESH at it).
+10. "Fighting the dragon/walking around it is very glitchy." WYRM at it (measuring first).
+11. "with the finishing blows you seem to be able to stack them to permastun an enemy": nobody may be broken again until it has had its turn, bosses included.
+12. "Idk how I feel about the quirkyness of the weapon designs so far", meaning "how they look"; "like 70% grounded, save the weird/strange for rarer things". STEEL 61a8632, 03f03aa. Names and moves stay.
+13. "dont touch riftfall": no job may change anything under riftfall/.
+14. Every spell had a tenth of its strength and hardly any of its picture until 70c87dc (a field hid the real one). Everything ever measured or judged about spells before that is void: look at all eight again.
+15. An outside review they sent (of 2354eb6): spells without a cast behind them, a friend's belongings copied on joining, one record of the country (PAIR at all three); finishers checked on the server (done). "Make the opening hour consistently excellent before expanding further."

@@ -107,7 +107,7 @@ public final class Ogre extends Biped {
         Coat leaf = Coat.fur(Coat.ramp(0xB0642A));
         club.box(2.5, 8, -33, 4, 3, 4, 20, 10, 0, leaf).box(6.5, -3, -22, 3, 4, 4, 0, 30, 10, leaf.shade(-1));
         club.box(-4.6, 0, -34, 1, 1, 3, Coat.flat(iron)).box(3.8, -2, -30, 1, 1, 3, Coat.flat(iron)).box(-1, 3.8, -35, 1, 1, 2, Coat.flat(iron));
-        model.mark("tip", club, 0, 0, -38).mark("root", club, 0, 0, -16).mark("mouth", h, 0, -1, -9).mark("eyes", h, 0, 2, -8).mark("hand", model.get("handL"), 0, 0, -4);
+        model.mark("tip", club, 0, 0, -38).mark("root", club, 0, 0, -16).mark("mouth", h, 0, -1, -9).mark("eyes", h, 0, 2, -8).mark("hand", model.get("handL"), 0, 0, -4).mark("weak", chest, 0, 9.5, -7);
         ready();
         legs(8, 3);
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 2.5f;
@@ -175,5 +175,6 @@ public final class Ogre extends Biped {
                 .key(.95, "chest 20 6 3 | head 14 -10 -6 | jaw -46 0 0")
                 .key(1.2, "chest 20 -6 -3 | head 14 10 6 | jaw -44 0 0")
                 .key(1.5, "chest 16 2 0 | head 10 -4 -2 | handR@ 23 11 0 -40 60 0 | handL@ -23 11 0 0 50 0 | jaw -38 0 0 | hip+ 0 0 0");
+        heaved(1);
     }
 }

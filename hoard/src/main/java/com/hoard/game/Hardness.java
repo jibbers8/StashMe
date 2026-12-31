@@ -15,7 +15,10 @@ public final class Hardness {
     }
 
     public static void register() {
-        com.hoard.game.net.Wire.onServer("hard", (p, t) -> now = Math.max(SQUIRE, Math.min(DRAGON, t.getInteger("n"))));
+        com.hoard.game.net.Wire.onServer("hard", (p, t) -> {
+            // With friends in, it is as hard as it is for whoever let them in.
+            if (com.hoard.game.coop.Near.host(p)) now = Math.max(SQUIRE, Math.min(DRAGON, t.getInteger("n")));
+        });
     }
 
     /** From the client. */

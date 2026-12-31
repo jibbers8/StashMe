@@ -33,7 +33,6 @@ final class Lessons {
 
     private static final Lesson[] ALL = {
             new Lesson("walk", 1, 16, "{key.forward} {key.left} {key.back} {key.right}  Walk", "key.forward", "key.left", "key.back", "key.right"),
-            new Lesson("finish", 2, 0, "{key.attack}  Finish it", "key.attack"),
             new Lesson("drink", 1, 0, "{key.hoard.drink}  Drink", "key.hoard.drink"),
             new Lesson("strike", 3, 0, "{key.attack}  Strike", "key.attack"),
             new Lesson("shoot", 2, 8, "Hold {key.attack}  Draw, and let go", "key.attack"),
@@ -129,7 +128,6 @@ final class Lessons {
             case "walk":
                 still = p.motionX * p.motionX + p.motionZ * p.motionZ < 1e-4 ? still + 1 : 0;
                 return still > 24;
-            case "finish": return armed && near != null && near.broken() && far < 9;
             case "drink": return p.getHealth() < p.getMaxHealth() * .45f && Mine.KIT.flasks > 0;
             case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 13);
             case "shoot": return f == Family.BOW && near != null && far < 30;

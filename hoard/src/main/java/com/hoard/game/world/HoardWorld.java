@@ -36,6 +36,39 @@ public final class HoardWorld extends WorldType {
         DimensionManager.unregisterProviderType(0);
         DimensionManager.registerProviderType(0, Provider.class, true);
         DimensionManager.registerDimension(0, 0);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Unkept());
+    }
+
+    /** Minecraft writes down every chunk it lets go of, asked or not, and then reads that rather than the country: a book begun with an older country would keep the old ground under the new picture. Here nothing is written, and what an older one has written is not read. */
+    public static final class Unkept implements net.minecraft.world.chunk.storage.IChunkLoader {
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void loaded(net.minecraftforge.event.world.WorldEvent.Load e) {
+            if (e.world.isRemote || !is(e.world) || !(e.world.getChunkProvider() instanceof net.minecraft.world.gen.ChunkProviderServer)) return;
+            net.minecraft.world.gen.ChunkProviderServer p = (net.minecraft.world.gen.ChunkProviderServer) e.world.getChunkProvider();
+            p.chunkLoader = this;
+            for (Object o : p.loadedChunks) if (!(o instanceof LandChunk)) Hoard.LOG.warn("Some of the country had been read from the save before we could say no");
+        }
+
+        @Override
+        public Chunk loadChunk(World w, int x, int z) {
+            return null;
+        }
+
+        @Override
+        public void saveChunk(World w, Chunk c) {
+        }
+
+        @Override
+        public void saveExtraChunkData(World w, Chunk c) {
+        }
+
+        @Override
+        public void chunkTick() {
+        }
+
+        @Override
+        public void saveExtraData() {
+        }
     }
 
     public static boolean is(World w) {

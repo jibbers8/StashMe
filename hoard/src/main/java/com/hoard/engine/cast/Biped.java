@@ -411,8 +411,77 @@ public abstract class Biped extends Body {
         if (m.dead >= 0) fall(p, m, s, m.dead);
     }
 
+    /**
+     * What somebody the size of a man does while he is ended: taken by the chest, both hands on what is in it; up on his toes; down on his
+     * knees with it, and there. If that was not all of him he gets up again, and he has not enjoyed it. k is his size.
+     */
+    protected final void ended(double k) {
+        kneels = (float) k * 5.4f;
+        act(new Act("end", 1.42, 1.5, 3.2, 0, 0)).holds(.12, .4).big(k)
+                .key(.2, "chest 4 0 0 | hip+ 0 -5.4 1 | head 4 -8 0 | handR@ 7 -5 -3 -10 -40 0 | handL@ -6.5 -5 -3 0 -30 0 | jaw -10 0 0 | footR@ .3 0 4 0 -66 | footL@ -.4 0 -2 0 0")
+                .key(.35, 'i', "chest -12 0 0 | hip -8 0 0 | hip+ 0 -6 4 | head 10 0 0 | handR@ 8 1 -5 -30 10 0 | handL@ -7 1 -5 20 10 0 | jaw -30 0 0 | footR@ .3 0 4 0 -66 | footL@ -.4 0 -2 0 0")
+                .key(.52, 'o', "chest -18 4 0 | hip -4 0 0 | hip+ 0 -4 3 | head 6 6 0 | handR@ 9 4 -4 -50 40 0 | handL@ -4 4 -8 40 20 0 | jaw -36 0 0 | footR@ .3 0 3 0 -40 | footL@ -.4 0 -2 0 0")
+                .key(.9, 's', "chest 8 -5 3 | hip 4 0 0 | hip+ 0 .4 2.4 | head 22 -6 -4 | handR@ 10 6 -2 -70 50 0 | handL@ -3 5 -8 40 30 0 | jaw -38 0 0 | footR@ .3 0 2 0 -16 | footL@ -.4 0 -1 0 -8")
+                .key(1.27, 's', "chest 15 4 -2 | hip 6 0 0 | hip+ 0 1.4 3 | head 30 5 3 | handR@ 11 9 -1 -80 80 0 | handL@ -4 6 -8 40 40 0 | jaw -30 0 0 | footR@ .3 .6 2 0 -22 | footL@ -.4 .4 -1 0 -18")
+                .key(1.42, 'i', "chest -26 0 0 | hip -10 0 0 | hip+ 0 -5.4 3 | head -4 0 0 | handR@ 11 3 -2 -60 20 0 | handL@ -9 2 -3 10 10 0 | jaw -34 0 0 | footR@ .3 0 4 0 -66 | footL@ -.4 0 4.4 0 -66")
+                .key(1.5, 'l', "chest -36 0 0 | hip -13 0 0 | hip+ 0 -6.4 3 | head -24 0 0 | handR@ 8 -4 -5 -20 -30 0 | handL@ -7.5 -4 -5 0 -30 0 | jaw -16 0 0")
+                .key(1.62, 'o', "chest -29 0 0 | hip -10 0 0 | hip+ 0 -5.8 3 | head -30 4 0 | handR@ 7.5 -5.5 -5 -10 -40 0 | handL@ -7 -5.5 -5 0 -40 0 | jaw -12 0 0")
+                .key(2, 's', "chest -32 3 2 | hip -11 0 0 | hip+ 0 -6 3 | head -26 8 2 | handR@ 7.5 -5.5 -5 -10 -40 0 | handL@ -7 -5.5 -5 0 -40 0 | jaw -12 0 0 | footR@ .3 0 4 0 -66 | footL@ -.4 0 4.4 0 -66")
+                .key(2.32, 's', "chest -18 -3 0 | hip -6 0 0 | hip+ 0 -4.4 1 | head 6 0 0 | handR@ 8 -2 -5 -10 0 0 | handL@ -7 -3 -5 0 -10 0 | jaw -6 0 0 | footR@ .3 0 3 0 -50 | footL@ -.4 0 -3 0 0")
+                .key(2.64, 'o', "chest 14 0 0 | hip 4 0 0 | hip+ 0 0 0 | head 12 0 0 | handR@ 11 5 1 -40 50 0 | handL@ -11 5 1 0 50 0 | jaw -40 0 0 | footR@ .6 0 1 0 0 | footL@ -.6 0 -3 0 0")
+                .key(2.95, 's', "chest 10 2 1 | hip 2 0 0 | head 8 -4 -2 | handR@ 10 4 0 -40 40 0 | handL@ -10 4 0 0 40 0 | jaw -30 0 0 | footR@ .6 0 1 0 0");
+    }
+
+    /** The same for the great heavy ones: up he goes with us on him, both hands after us, and down again with all of him behind it. low is how long his legs are, an ogre's being 1. */
+    protected final void heaved(double low) {
+        kneels = (float) low * 8.4f;
+        heavy = true;
+        act(new Act("end", 1.42, 1.5, 3.2, 0, 0)).holds(.12, .4)
+                .key(.2, "chest 4 0 0 | hip 0 0 0 | hip+ 0 " + -8 * low + " 2 | head 22 -8 0 | handR@ 17 -9 -4 -20 -30 0 | handL@ -17 -9 -4 0 -30 0 | jaw -18 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(.35, 'i', "chest -10 0 0 | hip -5 0 0 | hip+ 0 " + -8.6 * low + " 4 | head 26 -4 0 | handR@ 18 -2 -6 -50 20 0 | handL@ -18 -2 -6 0 20 0 | jaw -34 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(.5, 'o', "chest -9 3 0 | hip -3 0 0 | hip+ 0 " + -7 * low + " 4 | head 28 8 0 | handR@ 21 6 -9 -70 50 0 | handL@ -16 6 -14 -30 50 0 | jaw -44 0 0 | footR@ 1 0 0 0 -20 | footL@ -.8 0 4 0 -60")
+                .key(.85, 's', "chest 16 -5 4 | hip 6 0 0 | hip+ 0 0 3 | head 26 -8 -5 | handR@ 24 13 -6 -80 80 0 | handL@ -20 14 -10 -40 80 0 | jaw -40 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 0 2 0 -10")
+                .key(1.12, 's', "chest 21 6 -4 | hip 8 0 0 | hip+ 0 1 3 | head 30 9 5 | handR@ 22 17 -9 -60 100 0 | handL@ -20 18 -8 -50 90 0 | jaw -46 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 1 1 0 -14")
+                .key(1.3, 'o', "chest 25 0 0 | hip 10 0 0 | hip+ 0 1.4 4 | head 34 0 0 | handR@ 23 18 -6 -70 104 0 | handL@ -21 19 -6 -50 100 0 | jaw -30 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 1.6 1 0 -16")
+                .key(1.42, 'i', "chest -22 0 0 | hip -8 0 0 | hip+ 0 " + -8 * low + " 2 | head -6 0 0 | handR@ 23 5 -4 -50 30 0 | handL@ -22 6 -4 -20 30 0 | jaw -40 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(1.5, 'l', "chest " + -32 * low * low + " 0 0 | hip -11 0 0 | hip+ 0 " + -9 * low + " 2 | head -20 0 0 | handR@ 20 -8 -8 -30 -20 0 | handL@ -19 -8 -9 0 -20 0 | jaw -20 0 0")
+                .key(1.62, 'o', "chest " + -25 * low * low + " 0 0 | hip -9 0 0 | hip+ 0 " + -8.2 * low + " 2 | head -30 4 0 | handR@ 19 -11 -9 -20 -30 0 | handL@ -18 -11 -10 0 -30 0 | jaw -14 0 0")
+                .key(2.0, 's', "chest " + -28 * low * low + " 3 2 | hip -10 0 0 | hip+ 0 " + -8.6 * low + " 2 | head -26 8 3 | handR@ 18 -11 -9 -10 -30 0 | handL@ -17 -11 -10 0 -30 0 | jaw -16 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(2.3, 's', "chest -20 -4 0 | hip -7 0 0 | hip+ 0 " + -7 * low + " 0 | head 8 0 0 | handR@ 18 -8 -9 -10 -10 0 | handL@ -17 -8 -10 0 -10 0 | jaw -6 0 0 | footR@ 1 0 -5 0 0 | footL@ -.8 0 4 0 -60")
+                .key(2.62, 'o', "chest 15 0 0 | hip 4 0 0 | hip+ 0 0 -1 | head 14 0 0 | handR@ 24 11 0 -40 70 0 | handL@ -24 11 0 0 60 0 | jaw -46 0 0 | footR@ 1 0 -5 0 0 | footL@ -1 0 0 0 0")
+                .key(2.95, 's', "chest 12 3 2 | hip 3 0 0 | head 10 -5 -3 | handR@ 23 9 -1 -40 60 0 | handL@ -23 9 -1 0 50 0 | jaw -36 0 0 | footR@ 1 0 -5 0 0");
+    }
+
+    /** How far down his hips are when he is on his knees, for those who go down on them when they are open; and whether it takes both. */
+    private float kneels;
+    private boolean heavy;
+
+    /** On his knees, chest open and head rolling: for once somebody can look him in the eye. */
+    private void kneel(Pose p, Motion m, State s, float k) {
+        float breath = wave(m.time * .7f), roll = wave(m.time * .33f + m.seed * .1f), g = kneels / 8.4f, low = limbs.get(footR).lower;
+        move(p, hip, roll * .8f * g * k, (-kneels + breath * .4f * g) * k, 2 * g * k);
+        turn(p, hip, 0, roll * 3 * k, 0);
+        turn(p, chest, ((heavy ? 3 : 7) + breath * 3.5f) * k, roll * 4 * k, -roll * 3 * k);
+        turn(p, head, ((heavy ? 24 : 12) + breath * 5) * k, roll * 16 * k, (roll * 12 - 5) * k);
+        foot(s, footR, .5f * k, 0, (heavy ? 5 : low * .6f) * k, -70 * k);
+        foot(s, footL, -.8f * k, 0, (heavy ? 4.6f : -2) * k, heavy ? -70 * k : 0);
+        float[] a = held(handR), b = held(handL);
+        aim(s, handR, new float[]{a[0], a[1] - 2.4f * g, a[2] - 2 * g}, k, -20, -22, 0);
+        aim(s, handL, new float[]{b[0], b[1] - 3 * g + breath * .5f, b[2]}, k, 0, -30, 0);
+        if (jaw >= 0) turn(p, jaw, (-20 + breath * 6) * k, 0, 0);
+    }
+
+    /** Seconds into our ending, or -1: for those of whom something else goes as well. */
+    protected static float ending(Motion m) {
+        return m.act != null && m.act.name.equals("end") ? m.actTime : m.act == null && m.was != null && m.was.name.equals("end") && m.dead >= 0 ? m.wasTime : -1;
+    }
+
     /** On its feet and no more than that: swaying in circles, arms hanging, open. */
     protected void broken(Pose p, Motion m, State s, float k) {
+        if (kneels > 0) {
+            kneel(p, m, s, k);
+            return;
+        }
         float t = m.time * .75f + m.seed * .1f, x = wave(t), z = wave(t + .25);
         move(p, hip, x * 2.4 * k, (-2.6 + wave(t * 2) * .5) * k, (1 + z * 1.4) * k);
         turn(p, hip, z * 5 * k, x * 7 * k, -x * 6 * k);

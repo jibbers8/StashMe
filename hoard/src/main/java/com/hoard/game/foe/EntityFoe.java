@@ -8,6 +8,7 @@ import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Footing;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
@@ -53,6 +54,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Ticks until a quick blow may put it off its stride again. */
     private int steady;
     private int broken, brokenFor;
+    /** Once it has been down it holds firm for a while. */
+    private final Footing foot = new Footing();
     private int flinch, held;
     /** Ticks it stands thrown open for by a perfect parry: our chance. */
     private int open;
@@ -314,6 +317,24 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         } else held = Math.max(held, Math.round(seconds * 20));
     }
 
+    /** Somebody has taken hold of it to end it: it turns to him and is his, for everybody who is looking. */
+    public void taken(EntityPlayer by, float seconds) {
+        hold(seconds);
+        if (kind.way == Foe.Way.DRAGON) return;
+        rotationYaw = rotationYawHead = renderYawOffset = (float) Math.toDegrees(Math.atan2(-(by.posX - posX), by.posZ - posZ));
+        NBTTagCompound t = new NBTTagCompound();
+        t.setDouble("px", by.posX);
+        t.setDouble("pz", by.posZ);
+        Foes.tell(this, "ending", t);
+    }
+
+    /** It has had that, and is still there: on its feet, and angry. */
+    public void outlived() {
+        if (kind.way == Foe.Way.DRAGON || isDead) return;
+        if (broken > 1) broken = 1;
+        held = 26;
+    }
+
     public boolean held() {
         return held > 0;
     }
@@ -405,7 +426,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
             if (!b.heavy) {
-                poise -= b.poise * .35f / Crowd.poise(friends());
+                if (foot.gives()) poise -= b.poise * .35f / Crowd.poise(friends());
                 poiseWait = 50;
                 legs.shove(wx * push * .5, wz * push * .5);
                 if (poise > 0) {
@@ -433,7 +454,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
-            poise -= b.poise / Crowd.poise(friends());
+            if (foot.gives()) poise -= b.poise / Crowd.poise(friends());
             poiseWait = 50;
             if (poise <= 0) shatter();
             else if (stubborn == 0 && (b.heavy || steady == 0) && gives(b)) {
@@ -480,6 +501,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         poise = 0;
         open = 0;
         broken = brokenFor = Math.round(kind.down * 20);
+        foot.broke(kind.grand(), broken);
         flinch = 0;
         drop();
         sound("hurt", .7f);
@@ -488,13 +510,24 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.brokenUp();
     }
 
+    /** It has been finished and still lives: one to each time it goes down. */
+    public void finished() {
+        if (broken > 0) broken = foot.finished(kind.grand(), broken);
+        held = 0;
+    }
+
+    /** Whether a finisher may begin: it is down, and has not had one yet. */
+    public boolean open() {
+        return kind.grand() && broken > Footing.RISES;
+    }
+
     /** Knocked back from its own blow, by a parry. */
     void recoil(boolean perfect, EntityPlayer from) {
         double dx = posX - from.posX, dz = posZ - from.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), v = (perfect ? 8 : 5) / (1 + kind.weight * .4);
         boolean dragon = kind.way == Foe.Way.DRAGON;
         if (!dragon || perfect) drop();
         // Turning one of her blows aside is a thing to be proud of, but there is a great deal more of her behind it.
-        poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
+        if (foot.gives()) poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
         if (band != null) band.hammering = 0;
         poiseWait = 60;
         blows++;
@@ -762,6 +795,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (stubborn > 0) stubborn--;
         if (steady > 0) steady--;
         if (temperWait > 0 && --temperWait == 0) temper = 0;
+        foot.tick();
         if (held > 0) {
             held--;
             // Nobody holds one of the great ones still, least of all while the time it lies there is running out.
