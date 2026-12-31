@@ -27,6 +27,19 @@ final class Oak extends Aside {
         lies += dt;
         if (lies < 9 && (p.movementInput.moveForward != 0 || p.movementInput.moveStrafe != 0 || p.movementInput.jump) && lies > 1.5f) lies = 9;
         if (lies < 9) {
+            Places.Place m = spot("aside.oak.bed");
+            if (lies > .5f) {
+                sx = m.x;
+                sy = m.y;
+                sz = m.z;
+            }
+            if (lies > .5f && lies < 6) {
+                // On our back at first, with nothing but sky; then we lift our head a little, and there is the whole country.
+                float k = Math.max(0, Math.min(1, (lies - 1.4f) / 3.4f));
+                k = k * k * (3 - 2 * k);
+                p.rotationYaw = p.prevRotationYaw = (float) Notes.SUN;
+                p.rotationPitch = p.prevRotationPitch = -58 + 60 * k;
+            }
             p.setPosition(sx, sy, sz);
             p.motionX = p.motionY = p.motionZ = 0;
         }
