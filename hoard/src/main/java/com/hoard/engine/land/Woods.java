@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 /** Where trees stand. The old ones take their room first, then the grown ones between them, then the young wherever light is left. */
 final class Woods {
     private static final int N = Terrain.N;
-    static final int OAK = 0, BEECH = 1, BIRCH = 2, PINE = 3, COAST = 4, WILLOW = 5, APPLE = 6, SNAG = 7, FALLEN = 8, STUMP = 9, BUSH = 10, THORN = 11;
+    static final int OAK = 0, BEECH = 1, BIRCH = 2, PINE = 3, COAST = 4, WILLOW = 5, APPLE = 6, SNAG = 7, FALLEN = 8, STUMP = 9, BUSH = 10, THORN = 11, YEW = 12;
 
     /** One of them. */
     private static final class Spot {
@@ -41,8 +41,8 @@ final class Woods {
     /** Trees that were put where they are by hand: kind, x, z, age in hundredths. */
     private static final int[][] BY_HAND = {
             // The great oak at the start, that leans over the road into the first sight of the vale
-            {OAK, 683, 488, 100},
-            {OAK, 735, 442, 92}, {BIRCH, 712, 452, 50}, {OAK, 628, 520, 80}, {OAK, 664, 452, 70},
+            {OAK, 684, 489, 100},
+            {OAK, 735, 442, 92}, {BIRCH, 712, 452, 50}, {OAK, 636, 524, 80},
     };
 
     void plant(final int x0, final int z0, final int x1, final int z1) {
@@ -67,6 +67,7 @@ final class Woods {
             case COAST: return 3 + 3 * age;
             case WILLOW: return 3 + 4 * age;
             case APPLE: return 4;
+            case YEW: return 2.6 + 2 * age;
             case BUSH: return 1 + age;
             case THORN: return 2.5;
             default: return 1.6;
@@ -112,15 +113,28 @@ final class Woods {
                 int road = s.kind == BUSH ? 3 : s.kind == FALLEN || s.kind == STUMP || s.kind == SNAG ? 5 : 2 + (int) (s.room * .34);
                 if (!c.free(x, z, road) && !(s.kind == WILLOW && t.wet(x, z) == 62 && t.top(x, z) >= 60)) continue;
                 if (!clear(x, z, s.room, t.kind(x, z) == Terrain.RUSTWOOD ? .6 : t.kind(x, z) == Terrain.COLD ? .72 : .85)) continue;
-                if (s.kind != BUSH && inTheWay(x, z)) continue;
+                if (inTheWay(x, z, tall(s))) continue;
                 keep(s);
             }
     }
 
-    /** The first sight of the vale is kept open. */
-    private static boolean inTheWay(int x, int z) {
-        double dx = 703 - x, dz = z - 470, d = Noise.far(dx, dz);
-        return dx > -6 && d < 105 && Math.abs(Math.atan2(dz, Math.max(.1, dx))) < .8 || d < 11;
+    /** The first sight of the vale is kept open: nothing on the way down stands higher than the line from the eye to the far shore of the lake. */
+    private boolean inTheWay(int x, int z, double tall) {
+        double dx = 700 - x, dz = z - 470, d = Noise.far(dx, dz), a = Math.atan2(dz, Math.max(.1, dx));
+        if (d < 11) return true;
+        return dx > 0 && d < 150 && a > -.86 && a < .5 && t.top(x, z) + tall > 109.6 - .19 * d;
+    }
+
+    /** About how high one of these gets. */
+    private static double tall(Spot s) {
+        switch (s.kind) {
+            case OAK: return 10 + 16 * s.age;
+            case BEECH: return 12 + 18 * s.age;
+            case PINE: return 10 + 22 * s.age;
+            case BIRCH: return 17;
+            case FALLEN: case STUMP: case BUSH: return 3;
+            default: return 11;
+        }
     }
 
     private Spot choose(int x, int z, int pass, double age, float dice, float other) {
@@ -131,8 +145,8 @@ final class Woods {
                 // Clearings, and a wood that opens towards the vale
                 double wood = Terrain.smooth(.3, .44, thick) * (.45 + .55 * Terrain.smooth(690, 740, x));
                 if (pass == 0) return dice < wood * .62 && beech < .5 ? spot(OAK, x, z, age) : null;
-                if (pass == 1) return dice < wood * .95 ? spot(beech > .53 ? BEECH : other < .14 ? BIRCH : OAK, x, z, beech > .53 ? age * 1.35 : age) : null;
-                if (pass == 2) return dice < (wood > .5 ? .34 : .5) ? spot(beech > .56 ? BEECH : other < .45 ? BIRCH : OAK, x, z, age * .7) : null;
+                if (pass == 1) return dice < wood * .95 ? spot(beech > .53 ? BEECH : other < .16 ? BIRCH : other < .3 ? YEW : OAK, x, z, beech > .53 ? age * 1.35 : age) : null;
+                if (pass == 2) return dice < (wood > .5 ? .34 : .5) ? spot(beech > .56 && other > .2 ? BEECH : other < .42 ? BIRCH : other < .7 ? YEW : OAK, x, z, age * .7) : null;
                 if (pass == 3) return dice < .1 * wood ? spot(other < .5 ? FALLEN : other < .8 ? STUMP : SNAG, x, z, .3 + other * .7) : null;
                 return dice < (beech > .53 ? .03 : .16) ? spot(BUSH, x, z, other) : null;
             }
@@ -181,7 +195,8 @@ final class Woods {
     private Tree.Grown grow(Tree k, Spot s) {
         int x = s.x, z = s.z, y = t.top(x, z) + 1, where = t.kind(x, z);
         long seed = Noise.hash(x, 471, z);
-        float tint = Noise.value(x / 44.0, z / 44.0, 472), own = Noise.at(x, 473, z);
+        float tint = Noise.value(x / 44.0, z / 44.0, 472), own = Noise.at(x, 473, z), lost = Noise.at(x, 474, z);
+        k.bare = where == Terrain.RUSTWOOD && s.kind <= BEECH ? lost < .1 ? .85 : lost < .3 ? .4 : .06 : 0;
         switch (s.kind) {
             case OAK: {
                 if (where != Terrain.RUSTWOOD && x < 670) return k.oak(x, y, z, seed, s.age, Vox.VALE_LEAF, own < .5 ? Vox.OAK_GOLD : Vox.VALE_LEAF);
@@ -189,6 +204,7 @@ final class Woods {
                 return hue < .34 ? k.oak(x, y, z, seed, s.age, Vox.OAK_GOLD, Vox.OAK_LEAF) : hue < .82 ? k.oak(x, y, z, seed, s.age, Vox.OAK_LEAF, Vox.OAK_GOLD, Vox.OAK_LEAF) : k.oak(x, y, z, seed, s.age, Vox.RED_LEAF, Vox.OAK_LEAF);
             }
             case BEECH: return k.beech(x, y, z, seed, s.age, Vox.BEECH_LEAF, own < .4 ? Vox.OAK_GOLD : Vox.BEECH_LEAF);
+            case YEW: return k.yew(x, y, z, seed, s.age);
             case BIRCH: return k.birch(x, y, z, seed, Vox.BIRCH_LEAF);
             case PINE: return k.pine(x, y, z, seed, s.age, Terrain.smooth(104, 128, y) * .9);
             case COAST: return k.coast(x, y, z, seed, s.age);

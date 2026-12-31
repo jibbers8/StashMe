@@ -83,6 +83,8 @@ public enum Vox {
     PINE_LEAF(skin(Look.LEAF, "leaf_pine").sway(.6f)),
     PINE_SNOW(skin(Look.LEAF, "leaf_pine_snow").sway(.4f)),
     COAST_LEAF(skin(Look.LEAF, "leaf_coast").sway(.8f)),
+    /** Holly and yew: what stays dark in the wood when the rest has turned. */
+    YEW_LEAF(skin(Look.LEAF, "leaf_yew").sway(.4f)),
     WILLOW_LEAF(skin(Look.LEAF, "leaf_willow").sway(1)),
     BUSH(skin(Look.LEAF, "leaf_bush").spring("leaf_spring").sway(.7f)),
     IVY(skin(Look.CLING, "ivy").sway(.3f)),

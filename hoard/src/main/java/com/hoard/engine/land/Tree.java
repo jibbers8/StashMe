@@ -31,6 +31,8 @@ final class Tree {
     private Random r;
     private Vox bark, moss;
     private Vox[] leaf;
+    /** How many of its leaves it has lost, 0 to 1. */
+    double bare;
     private final List<double[]> clumps = new ArrayList<double[]>();
 
     Tree(Terrain t, int wide, int tall) {
@@ -237,6 +239,7 @@ final class Tree {
             if (d < (c[3] + wide) * .5) return;
         }
         clumps.add(new double[]{x, y, z, wide});
+        if (r.nextDouble() < bare) return;
         clump(x, y, z, wide, Math.max(1.3, wide * flat), leaf.length == 1 || r.nextDouble() > .3 ? 0 : 1 + r.nextInt(leaf.length - 1));
     }
 
@@ -519,6 +522,23 @@ final class Tree {
             double b = a + (k + rand(-.25, .25)) * 6.2832 / limbs, up = rand(.3, .7);
             branch(px, high, pz, Math.cos(b), up, Math.sin(b), rand(3, 4.6), .45, APPLE, 1);
         }
+        return end();
+    }
+
+    /** Holly or yew: leaves nearly down to the ground, in one dark uneven cone. */
+    Grown yew(int x, int y, int z, long seed, double age) {
+        begin(x, y, z, seed, Vox.PINE_BARK, Vox.OAK_MOSS, Vox.YEW_LEAF);
+        double high = 5 + 9 * age, wide = 1.7 + 2.3 * age;
+        stand(.5);
+        foot(.5, 0, 0);
+        limb(.5, 0, .5, .5, high * .8, .5, .5, .5);
+        double turn = rand(0, 6.28);
+        for (double q = 1.8; q < high; q += 1.5) {
+            double f = q / high, w = wide * Math.pow(1 - f, .7) + .7;
+            turn += 2.1;
+            clump(.5 + Math.cos(turn) * w * .4, q, .5 + Math.sin(turn) * w * .4, w * rand(.8, 1.1), 1.7, 0);
+        }
+        clump(.5, high, .5, 1.1, 1.8, 0);
         return end();
     }
 
