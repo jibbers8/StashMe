@@ -68,9 +68,11 @@ class Home extends Works {
 
     /** An iron basket on a tall stone. Dark until somebody lights it. */
     void beacon(int u, int y, int w, int n) {
-        ring(u, y, w, 2.3, -1, Mix.HEW, Form.FULL);
+        // the first stands on a tower, where there is a stair to be left clear
+        if (n > 1) ring(u, y, w, 2.3, -1, Mix.HEW, Form.FULL);
+        else ring(u, y, w, 1.5, -1, Mix.HEW, Form.FULL);
         ring(u, y + 1, w, 1.5, -1, Mix.HEW, Form.FULL);
-        for (int k = 0; k < 4; k++) set(u + DU[k] * 2, y + 1, w + DW[k] * 2, Mix.HEW_TRIM, STAIR[k ^ 2]);
+        if (n > 1) for (int k = 0; k < 4; k++) set(u + DU[k] * 2, y + 1, w + DW[k] * 2, Mix.HEW_TRIM, STAIR[k ^ 2]);
         for (int k = 2; k < 7; k++) set(u, y + k, w, Mix.MENHIR);
         for (int k = 2; k < 4; k++) set(u + 1, y + k, w, Mix.MENHIR);
         set(u + 1, y + 4, w, Vox.MENHIR, Form.STAIR_W);
