@@ -189,11 +189,18 @@ public class CountryTest {
         for (int z = 0; z < N; z++)
             for (int x = 0; x < N; x++) {
                 // Everything from the ground down holds itself up
-                int top = Math.min(H - 1, c.terrain.top(x, z));
-                held.set(at(x, 0, z));
-                for (int y = 0; y <= top; y++) held.set(at(x, y, z));
-                stack[n++] = at(x, top, z);
+                int y = 0;
+                while (v.cell(x, y, z) == 0) y++;
+                for (; v.cell(x, y, z) != 0; y++) held.set(at(x, y, z));
             }
+        // And then whatever touches something that is held
+        for (int y = 1; y < H - 1; y++)
+            for (int z = 0; z < N; z++)
+                for (int x = 0; x < N; x++) {
+                    if (v.cell(x, y, z) == 0 || held.get(at(x, y, z)) || !beside(held, x, y, z)) continue;
+                    held.set(at(x, y, z));
+                    stack[n++] = at(x, y, z);
+                }
         while (n > 0) {
             int k = stack[--n], x = k % N, z = k / N % N, y = k / N / N;
             for (int dy = -1; dy <= 1; dy++)
@@ -221,6 +228,11 @@ public class CountryTest {
         none("solid things in the air", wrong, 0);
     }
 
+    private static boolean beside(java.util.BitSet held, int x, int y, int z) {
+        for (int dz = Math.max(-1, -z); dz <= Math.min(1, N - 1 - z); dz++) for (int dx = Math.max(-1, -x); dx <= Math.min(1, N - 1 - x); dx++) for (int dy = -1; dy <= 1; dy++) if (held.get(at(x + dx, y + dy, z + dz))) return true;
+        return false;
+    }
+
     @Test
     public void waterIsHeld() {
         List<String> wrong = new ArrayList<String>();
@@ -233,5 +245,43 @@ public class CountryTest {
                     if (open) wrong.add(x + " " + y + " " + z);
                 }
         none("water with nothing beside it", wrong, 0);
+    }
+
+    /** From wherever the country is shown there has to be something to see, also a few steps to either side, as the picture moves. */
+    @Test
+    public void everyViewIsOpen() {
+        List<String> wrong = new ArrayList<String>();
+        for (Object[] s : Sites.VIEWS) {
+            Places.Place p = c.places.one("sight " + s[0]);
+            double a = Math.toRadians(p.yaw);
+            for (int side = -2; side <= 2; side += 2) {
+                double far = far(p.x + Math.cos(a) * side, p.y + 1.9, p.z + Math.sin(a) * side, a);
+                if (far < 40) wrong.add(p.name + " only " + (int) far + " blocks, " + side + " to the side");
+            }
+        }
+        for (String s : wrong) System.out.println(s);
+        assertTrue("nothing to be seen: " + wrong, wrong.isEmpty());
+    }
+
+    /** How far one sees, for half of the middle of the picture at least. */
+    private static double far(double x, double y, double z, double yaw) {
+        List<Double> all = new ArrayList<Double>();
+        double tan = Math.tan(Math.toRadians(31));
+        for (int j = -5; j <= 5; j++)
+            for (int i = -7; i <= 7; i++) {
+                double right = i / 12.5 * tan * 16 / 9, up = -j / 8.5 * tan, l = Math.sqrt(1 + right * right + up * up);
+                double dx = (-Math.sin(yaw) - Math.cos(yaw) * right) / l, dz = (Math.cos(yaw) - Math.sin(yaw) * right) / l, d = 0;
+                for (; d < 200; d += .4) {
+                    int cx = (int) Math.floor(x + dx * d), cy = (int) Math.floor(y + up / l * d), cz = (int) Math.floor(z + dz * d);
+                    if (cx < 0 || cz < 0 || cx >= N || cz >= N || cy >= H) d = 200;
+                    else {
+                        Vox.Look k = v.vox(cx, cy, cz).look;
+                        if (k == Vox.Look.SOLID || k == Vox.Look.LEAF || k == Vox.Look.WATER || k == Vox.Look.PLANT && d < 4) break;
+                    }
+                }
+                all.add(d);
+            }
+        java.util.Collections.sort(all);
+        return all.get(all.size() / 2);
     }
 }
