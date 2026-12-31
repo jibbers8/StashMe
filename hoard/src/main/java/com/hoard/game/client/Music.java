@@ -122,7 +122,14 @@ public final class Music {
             music = "title";
         } else music = forced;
 
+        // The pieces that tell something wait for the hush they are told in to be over, and then begin with their first note, not with a fade.
+        boolean telling = forced != null && ends(forced);
+        if (telling && now < duckUntil && !playing("music." + forced)) music = null;
         Line m = music == null ? null : line("music." + music, !once);
+        if (telling && m != null && m.began == 0) {
+            m.now = 1;
+            duck = 1;
+        }
         if (m != null && m.ended) {
             // Played through. Now the place itself, for as long again as it would take to miss it.
             m.ended = false;
@@ -148,6 +155,11 @@ public final class Music {
             l.keep(mc.getSoundHandler(), now);
             if (l.over(now)) i.remove();
         }
+    }
+
+    private static boolean playing(String name) {
+        for (Line l : LINES) if (l.name.equals(name) && l.began > 0) return true;
+        return false;
     }
 
     private static float ease(float to) {

@@ -95,6 +95,8 @@ public final class Choices {
         } catch (IOException e) {
             Hoard.LOG.warn("cannot read " + file, e);
         }
+        // We watch how it goes ourselves, below, and say so when anything is changed.
+        Renderer.capped = true;
         unsure = !KEPT.containsKey("chose");
         final GameSettings g = Minecraft.getMinecraft().gameSettings;
         look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {

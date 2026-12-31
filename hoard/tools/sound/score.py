@@ -259,6 +259,10 @@ LAZY = {42: (8100, 5500), 40: (8000, 5500), 110: (6800, 5000), 41: (3000, 5000),
         57: (1200, 4000), 49: (2500, -3500)}
 
 
+# program: (cents, Hz) of what the hand or the breath adds to a long note, for those that were recorded standing still
+LIVES = {53: (17, 5.1), 41: (13, 5.5), 69: (9, 5.), 68: (9, 5.2), 73: (9, 5.), 78: (6, 5.2), 74: (6, 4.8), 56: (9, 5.4), 60: (4, 4.6), 71: (3, 4.7), 42: (0, 5), 40: (0, 5), 110: (0, 5)}
+
+
 def _tuned():
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned.json')) as f:
@@ -287,6 +291,7 @@ def soundfont(program, notes, sec, shape, r, late, plain=False):
             ev.append((0, 0, bytes([0xC0 | c, program])))
             ev.append((0, 0, bytes([0xB0 | c, 91, 0])))
             ev.append((0, 0, bytes([0xB0 | c, 93, 0])))
+    before = None
     for a, b, p, v in sorted(notes):
         a = max(.01, a - late * np.interp(b - a, [.2, .7], [.4, 1]))
         c = min((c for c in range(16) if c != 9), key=lambda c: busy[c])
@@ -301,6 +306,20 @@ def soundfont(program, notes, sec, shape, r, late, plain=False):
         ev.append((a - .004, 0, bytes([0xB0 | c, 7, int(np.clip(90 * 10 ** (-np.clip(tuned[1], -5, 7) * .75 / 40), 20, 127))])))
         k = int(8192 + (r.normal(0, 3.5) - tuned[0]) / 200 * 8192)  # cents out, of two semitones
         ev.append((a, 1, bytes([0xE0 | c, k & 127, k >> 7])))
+        if program in LIVES and not plain:
+            # A finger slides the last little way from the note before; a breath starts under the note. The vibrato is not there at first: it comes when the note has settled, and is never twice the same.
+            deep, rate = LIVES[program]
+            d = b - a
+            slur = before and abs(before[1] - a) < .09 and 0 < abs(before[0] - p) <= 5
+            bend = np.sign(before[0] - p) * r.uniform(26, 44) if slur else -r.uniform(4, 12)
+            deep, rate, comes = deep * r.uniform(.75, 1.2), rate * r.uniform(.94, 1.07), r.uniform(.22, .38)
+            w = r.uniform(0, 6)
+            for q in np.arange(0, d if d > .45 and deep else min(d, .12), .012):
+                e = np.interp(q, [comes, comes + .55, max(comes + .56, d - .15), max(comes + .57, d)], [0, 1, 1, .4])
+                cents = bend * np.exp(-q / .028) + deep * e * np.sin(2 * np.pi * rate * (q - comes + .024 * (np.cos(w) - np.cos(q * 2.1 + w))))
+                j = int(np.clip(k + cents / 200 * 8192, 0, 16383))
+                ev.append((a + q, 1, bytes([0xE0 | c, j & 127, j >> 7])))
+            before = (p, b)
         if shape:
             s0, s1, w, s2 = shape
             d = b - a

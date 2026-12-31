@@ -131,6 +131,8 @@ final class Seen implements EntityFoe.Glimpse {
     public void jolt(String part, double wayX, double wayZ, float strength) {
         String bone = part;
         if (role instanceof Part.Has) for (Part p : ((Part.Has) role).parts()) if (p.name.equals(part)) bone = p.bone;
+        // A dragon's neck, trunk and legs are drawn as one skin and flinch by themselves: turned here they would come apart.
+        if (role instanceof Part.Has && bone != null && !bone.matches("(head|jaw|horn|plate|wing|tail).*")) return;
         // Everything hangs from the hip, and its feet would leave the ground.
         if ("hip".equals(bone)) bone = "chest";
         if (bone == null || !pose.model.has(bone)) return;
@@ -337,6 +339,7 @@ final class Seen implements EntityFoe.Glimpse {
             // Light along its edges, coming and going, rather than a coat of gold.
             colour(1, .72f, .26f, .45f + .45f * pulse);
             actor.rim = 1;
+            if (role instanceof Part.Has) actor.flash *= .35f;
         }
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);

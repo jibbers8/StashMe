@@ -10,6 +10,7 @@ import com.hoard.engine.model.Pose;
 import com.hoard.game.client.arms.Hand;
 import com.hoard.game.fight.Second;
 import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.foe.Ways;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Family;
 import com.hoard.rpg.Skill;
@@ -368,7 +369,8 @@ final class Spells {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
         for (EntityFoe e : Fight.I.foes(Minecraft.getMinecraft().thePlayer, 70)) {
             double dx = e.posX - x, dy = Math.max(0, Math.abs(e.posY + e.height / 2 - y) - e.height / 2), dz = e.posZ - z, r = reach + e.width / 2;
-            if (dx * dx + dy * dy + dz * dz < r * r) l.add(e);
+            // It goes round a corner no more than we do.
+            if (dx * dx + dy * dy + dz * dz < r * r && Ways.blow(e.worldObj, x, y + .3, z, e.posX, e.posY + e.height * .6, e.posZ)) l.add(e);
         }
         return l;
     }

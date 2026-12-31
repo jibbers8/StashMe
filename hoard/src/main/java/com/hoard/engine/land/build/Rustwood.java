@@ -74,13 +74,13 @@ final class Rustwood extends Home {
         // a road goes by to the south, and the camp is there because of the road
         Home p = at(780, 676, 0);
         int y = p.stand(0, 0);
-        p.round(0, 0, 13, y - 1, 5);
+        p.round(0, 0, 12, y - 1, 3);
         // the stump of a windmill, and its sails where they fell
         p.tower(0, -5, 5.5, 1.6, y, y + 15, Mix.RUBBLE.damp(Vox.RUBBLE_MOSS, y, 8), Mix.RUBBLE);
         p.crumble(-8, y + 8, -13, 8, y + 18, -5, .5, 31);
         p.crumble(-8, y + 14, -4, 8, y + 18, 3, .6, 33);
         p.clear(-1, y, -2, 1, y + 2, 4);
-        p.lantern(3, y + 4, 3);
+        p.lampPost(4, y, 4, N);
         p.torch(2, y + 3, 3, N);
         p.settle(-10, y, -15, 10, y + 20, 5);
         p.disc(0, y + 5, -5, 3.8, Mix.PLANK_OLD);
