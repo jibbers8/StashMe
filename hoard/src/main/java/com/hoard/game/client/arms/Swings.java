@@ -1,6 +1,10 @@
 package com.hoard.game.client.arms;
 
 import com.hoard.rpg.Family;
+import com.hoard.rpg.Move;
+import com.hoard.rpg.Moves;
+import com.hoard.rpg.Weapon;
+import com.hoard.rpg.Weapons;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +38,7 @@ public final class Swings {
     }
 
     private static final Map<String, Swing> BY = new HashMap<String, Swing>();
+    private static final Map<String, double[][][]> ROWS = new HashMap<String, double[][][]>();
 
     private Swings() {
     }
@@ -43,22 +48,61 @@ public final class Swings {
         return BY.get(id);
     }
 
-    private static Swing add(String id, double yaw, double pitch, double roll, double[][] right, double[][] left) {
+    static Swing add(String id, double yaw, double pitch, double roll, double[][] right, double[][] left) {
         Swing s = new Swing(new Track(right), left == null ? null : new Track(left), yaw, pitch, roll);
+        ROWS.put(id, new double[][][]{right, left});
         BY.put(id, s);
         return s;
     }
 
-    private static double[] k(double... v) {
+    static double[] k(double... v) {
         return v;
     }
 
-    private static double[] at(double t, Hand h) {
+    static double[] at(double t, Hand h) {
         return new double[]{t, h.x, h.y, h.z, h.az, h.el, h.roll, h.open};
     }
 
+    /**
+     * A move of the family's done by one weapon in its own time and from where it is carried, with the path shifted by so much. The blade
+     * still crosses the middle between strike and spent.
+     */
+    static Swing like(String id, String of, double dx, double dy, double az, double el, double roll, double kick) {
+        Move from = Moves.of(of), to = Moves.of(id);
+        Weapon w = Weapons.of(to.weapon);
+        Swing s = BY.get(of);
+        double[] a = {0, from.strike, from.spent, from.open, from.end}, b = {0, to.strike, to.spent, to.open, to.end};
+        double[][][] rows = ROWS.get(of), now = new double[2][][];
+        boolean back = id.endsWith(".heavy");
+        for (int hand = 0; hand < 2; hand++) {
+            if (rows[hand] == null) continue;
+            now[hand] = new double[rows[hand].length][];
+            for (int i = 0; i < now[hand].length; i++) {
+                double[] r = rows[hand][i].clone();
+                int n = 0;
+                while (n < 3 && r[0] > a[n + 1]) n++;
+                double t = b[n] + (b[n + 1] - b[n]) * Math.min(1, (r[0] - a[n]) / Math.max(1e-6, a[n + 1] - a[n]));
+                boolean first = i == 0, last = i == now[hand].length - 1;
+                if (first || last) r = at(first ? 0 : to.end, first && back ? drawn(w, hand == 0) : rest(w, hand == 0));
+                else {
+                    r[0] = t;
+                    if (hand == 0 || s.lead <= 0) {
+                        int side = hand == 0 ? 1 : -1;
+                        r[1] += dx * side;
+                        r[2] += dy;
+                        r[4] += az * side;
+                        r[5] += el;
+                        if (r.length > 6) r[6] += roll * side;
+                    }
+                }
+                now[hand][i] = r;
+            }
+        }
+        return add(id, s.yaw * kick, s.pitch * kick, s.roll * kick, now[0], now[1]).lead(s.lead);
+    }
+
     /** The same as the other hand would do it. */
-    private static double[][] mirror(double[][] r) {
+    static double[][] mirror(double[][] r) {
         double[][] l = new double[r.length][];
         for (int i = 0; i < r.length; i++) {
             l[i] = r[i].clone();
@@ -117,6 +161,22 @@ public final class Swings {
         }
     }
 
+    /** What one weapon alone does with its hands when they have nothing to do, are guarding, or are drawn back. */
+    public static Hand rest(Weapon w, boolean right) {
+        Hand h = Carried.rest(w.id, right);
+        return h != null ? h : rest(w.family, right);
+    }
+
+    public static Hand guard(Weapon w, boolean right) {
+        Hand h = Carried.guard(w.id, right);
+        return h != null ? h : guard(w.family, right);
+    }
+
+    public static Hand drawn(Weapon w, boolean right) {
+        Hand h = Carried.drawn(w.id, right);
+        return h != null ? h : drawn(w.family, right);
+    }
+
     static {
         swords();
         greats();
@@ -124,6 +184,7 @@ public final class Swings {
         staves();
         bows();
         reckonings();
+        Carried.moves();
     }
 
     private static void bows() {
@@ -238,7 +299,7 @@ public final class Swings {
     }
 
     /** Stays where it is. */
-    private static double[][] still(Hand h, double end) {
+    static double[][] still(Hand h, double end) {
         return new double[][]{at(0, h), k(end * .3, h.x + .05, h.y - .04, h.z + .04, h.az + 4, h.el - 3, h.roll, h.open), at(end, h)};
     }
 

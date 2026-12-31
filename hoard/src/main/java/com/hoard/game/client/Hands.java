@@ -60,6 +60,20 @@ public final class Hands {
         trailTo = 0;
     }
 
+    /** The end of what the right hand holds, in the world. */
+    double[] end() {
+        float[] d = right.along();
+        double k = wide(Flights.s), l = tip(Mine.KIT.weapon()) * Rig.SIZE;
+        return Fight.turn(Flights.s, (right.x + d[0] * l) * k, (right.y + d[1] * l) * k, right.z + d[2] * l, new double[3]);
+    }
+
+    /** On the way down with it over our head. */
+    void falling(net.minecraft.client.entity.EntityPlayerSP p) {
+        if (Fx.R.nextFloat() > Feel.dt * 60) return;
+        double[] at = end();
+        Fx.mote("dot").at(at[0] + Fx.spread(.6), at[1] + .4, at[2] + Fx.spread(.6)).going(0, 6, 0).size(.08, 0).colour(0xFFFFFF).glow(.6, .7).life(.16);
+    }
+
     void glint() {
         glint = 0;
     }
@@ -80,24 +94,24 @@ public final class Hands {
         if (swing != null) {
             swing.right.at(f.t, right);
             if (swing.left != null) swing.left.at(f.t, left);
-            else left.set(Swings.rest(family, false));
+            else left.set(Swings.rest(w, false));
             over = Math.min(.09f, f.move.strike * .75f);
             loose = f.t < f.move.spent ? .15f : smooth((f.t - f.move.spent) / (f.move.end - f.move.spent));
         } else {
-            right.set(Swings.rest(family, true));
-            left.set(Swings.rest(family, false));
+            right.set(Swings.rest(w, true));
+            left.set(Swings.rest(w, false));
             over = .16f;
             boolean bow = family == Family.BOW, staff = family == Family.STAFF;
             if (f.drawing && (bow || staff)) {
                 // Up, and there it stays.
                 float k = bow ? smooth(f.draw / .22f) : 1, shake = (bow ? Math.max(0, f.drawn() - .8f) * 5 : .6f) * .0022f;
-                left.towards(Swings.drawn(family, false), k);
-                right.towards(Swings.drawn(family, true), staff ? 1 : k);
+                left.towards(Swings.drawn(w, false), k);
+                right.towards(Swings.drawn(w, true), staff ? 1 : k);
                 over = .12f;
                 left.x += (float) Math.sin(breath * 53) * shake;
                 left.y += (float) Math.sin(breath * 41) * shake;
                 if (staff) {
-                    left.set(Swings.rest(family, false));
+                    left.set(Swings.rest(w, false));
                     left.x += .22f;
                     left.y += .24f;
                     left.z -= .12f;
@@ -108,16 +122,16 @@ public final class Hands {
             } else if (bow && f.loosed < .34f) {
                 // It jumps in the hand as the string goes, and sinks.
                 float k = 1 - smooth((f.loosed - .08f) / .26f), jump = (float) Math.exp(-f.loosed * 26);
-                left.towards(Swings.drawn(family, false), k);
+                left.towards(Swings.drawn(w, false), k);
                 left.z += .06f * jump;
                 left.el += 12 * jump;
-                right.towards(Swings.drawn(family, true), k * .7f);
+                right.towards(Swings.drawn(w, true), k * .7f);
                 right.z += .10f * smooth(f.loosed / .07f) * k;
                 right.x += .12f * k;
                 over = .02f;
             } else if (f.drawing) {
-                right.set(Swings.drawn(family, true));
-                left.set(Swings.drawn(family, false));
+                right.set(Swings.drawn(w, true));
+                left.set(Swings.drawn(w, false));
                 over = .13f;
                 // Further and further back the longer we hold on, and once it is all there the arm shakes with it.
                 float k = f.drawn(), k2 = smooth(k), full = Math.max(0, Math.min(1, (f.draw - .56f) * 9)), great = family == Family.GREAT ? 1.5f : 1;
@@ -140,8 +154,8 @@ public final class Hands {
             }
             float g = f.guarded;
             if (g > .001f) {
-                right.towards(Swings.guard(family, true), g);
-                left.towards(Swings.guard(family, false), g);
+                right.towards(Swings.guard(w, true), g);
+                left.towards(Swings.guard(w, false), g);
                 loose = 1 - .7f * g;
                 // Pushed out to meet the blow, for as long as that still counts for something.
                 float push = Math.max(0, 1 - f.guardFor / .22f);
@@ -169,6 +183,9 @@ public final class Hands {
             over = 0;
         }
         if (since < over) {
+            // The nearer way round.
+            wasRight.az += 360 * Math.round((right.az - wasRight.az) / 360);
+            wasLeft.az += 360 * Math.round((left.az - wasLeft.az) / 360);
             float k = smooth(since / over);
             to.set(wasRight).towards(right, k);
             right.set(to);
@@ -222,7 +239,11 @@ public final class Hands {
             arms.arrow = f.drawing || reckon && f.t > .34f && f.t < .605f || f.loosed > .2f && f.move == null && !cast;
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
+        arms.flame += ((w.is("candlewright") ? 1 + .13f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
+        boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f || f.drawing);
+        arms.taut += ((pulls ? 1 : 0) - arms.taut) * Math.min(1, dt * (pulls ? 40 : 7));
         arms.fill(s.hands, w, Mine.KIT.armour, right, left);
+        if (w.is("candlewright")) burn(s, f);
         ribbon(s, f, 0);
         ribbon(s, f, 1);
         if (glint < .22f) {
@@ -294,17 +315,26 @@ public final class Hands {
         }
     }
 
+    /** The flame on Candlewright lights whatever is near, and loses sparks. */
+    private void burn(Stage s, Fight f) {
+        double[] at = end();
+        float k = .5f + .13f * f.flame, lick = .92f + .08f * (float) Math.sin(breath * 31);
+        s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], 1.5f * k * lick, .8f * k * lick, .28f * k * lick, 4 + .5f * f.flame));
+        if (Fx.R.nextFloat() < Feel.dt * (5 + 7 * f.flame)) Fx.mote("ember").at(at[0] + Fx.spread(.06), at[1], at[2] + Fx.spread(.06)).going(Fx.spread(.5), .7 + Fx.R.nextDouble(), Fx.spread(.5)).size(.04 + .004 * f.flame, -.04).colour(Fx.R.nextBoolean() ? 0xFFD070 : 0xFF8A30).glow(2.2, 1).life(.4);
+    }
+
     // ---- the path of the blade
 
     private void trail(Fight f, Swings.Swing swing) {
         Move m = f.move;
-        if (swing == null || !m.family.melee() && !m.id.contains("reckon") && !m.id.endsWith("stave") && !m.id.endsWith("shove")) return;
-        float from = Math.max(trailTo, m.strike * .82f), end = Math.min(f.t, m.spent + .035f);
+        if (swing == null || f.weapon().is("gatekeeper") || f.weapon().is("heron") && m.weapon != null || m.reach > 8 || !m.family.melee() && !m.id.contains("reckon") && !m.id.endsWith("stave") && !m.id.endsWith("shove")) return;
+        float from = Math.max(trailTo, m.strike * .82f), end = Math.min(f.t, m.spent + (f.weapon().is("briar") ? .1f : .035f));
         while (from < end) {
             from = Math.min(end, from + .003f);
             for (int hand = 0; hand < 2; hand++) {
                 if (swing.lead != 0 && (swing.lead < 0) != (hand == 1) || hand == 1 && swing.left == null) continue;
-                (hand == 0 ? swing.right : swing.left).at(from, to);
+                // The end of a whip is where the hand was a while ago.
+                (hand == 0 ? swing.right : swing.left).at(f.weapon().is("briar") ? from - .07f : from, to);
                 float[] d = to.along();
                 float a = heel(f.weapon()) * Rig.SIZE, b = tip(f.weapon()) * Rig.SIZE;
                 trail.addLast(new Edge(hand, new float[]{to.x + d[0] * a, to.y + d[1] * a, to.z + d[2] * a}, new float[]{to.x + d[0] * b, to.y + d[1] * b, to.z + d[2] * b}));
@@ -327,10 +357,13 @@ public final class Hands {
     }
 
     private static float heel(Weapon w) {
+        if (w.is("briar")) return 3.4f;
         return mark(w, "heel", .4f);
     }
 
     private static float tip(Weapon w) {
+        if (w.is("briar")) return 4.8f;
+        if (w.is("candlewright")) return .45f + 1.2f * I.arms.flame;
         return mark(w, "tip", 1.6f);
     }
 
