@@ -58,12 +58,16 @@ public final class Doors {
 
     /** This machine's own number in its own house. */
     private static String home() {
+        String other = null;
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!n.isUp() || n.isLoopback() || n.isVirtual()) continue;
-                for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+                for (InetAddress a : Collections.list(n.getInetAddresses())) {
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+                    if (a instanceof Inet4Address) other = a.getHostAddress();
+                }
             }
-            return InetAddress.getLocalHost().getHostAddress();
+            return other != null ? other : InetAddress.getLocalHost().getHostAddress();
         } catch (java.io.IOException e) {
             return "this machine";
         }
