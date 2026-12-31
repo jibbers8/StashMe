@@ -180,6 +180,8 @@ public abstract class Body implements Role {
         /** Which way each elbow points: by itself, and with its hand put on something. */
         final float[] elbows;
         final float[] aim, lift, dial = new float[12], springs, weight;
+        /** How much higher than the rest of it the ground is that each foot stands on. */
+        final float[] soil;
         final Limb.Room room = new Limb.Room();
         final float[] end = new float[16], turn = new float[16], point = new float[3];
         /** 0 to 1: how much an act has hold of its feet, and blocks the act has gone forward. */
@@ -198,6 +200,7 @@ public abstract class Body implements Role {
             aim = new float[b.limbs.size() * 8];
             lift = new float[b.limbs.size()];
             weight = new float[b.limbs.size()];
+            soil = new float[b.limbs.size()];
             springs = new float[b.dangles.size() * 6];
         }
 
@@ -432,6 +435,14 @@ public abstract class Body implements Role {
             // Turned about the ankle, the toe or the heel would go into the ground: lift the ankle by as much.
             float pt = s.aim[a + 4], reach = pt > 0 ? l.heel : l.toe;
             s.aim[a + 1] += Math.abs((float) Math.sin(pt)) * reach - l.ankle * (1 - (float) Math.cos(pt));
+            // The country is made of steps, and each foot stands on its own, or it would stand on nothing.
+            float soil = 0;
+            if (m.ground != null && air == 0 && !m.swimming && s.dead == 0) {
+                soil = m.ground.height(s.aim[a] / grain, -s.aim[a + 2] / grain);
+                soil = Math.max(-.62f, Math.min(.62f, soil)) * grain;
+            }
+            s.soil[i] = s.fresh ? soil : s.soil[i] + (soil - s.soil[i]) * Math.min(1, s.dt * 13);
+            s.aim[a + 1] += s.soil[i];
         }
     }
 

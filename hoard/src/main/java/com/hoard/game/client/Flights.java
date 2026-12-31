@@ -286,7 +286,7 @@ final class Flights {
         Shot o = shot("bolt", m, tip(), to, m.heavy ? 34 : 29, 0);
         o.after = e;
         o.big = big;
-        o.much = big ? 2.2f : 1;
+        o.much = big ? 2.2f : Fight.I.much;
         o.thick = big ? .7f : m.thick;
         o.colour = colour(Fight.I.weapon());
         o.most = 1.6f;
@@ -574,7 +574,7 @@ final class Flights {
                     Fight f = Fight.I;
                     f.homeAt = Feel.now();
                     // Asked for just as it arrives, it hardly touches the hand.
-                    if (Feel.now() - f.pressedAt < .24f && !o.move.heavy) {
+                    if (f.calm && Feel.now() - f.pressedAt < .24f && !o.move.heavy) {
                         f.catches = Math.min(5, f.catches + 1);
                         f.play(Moves.of("fetch.1"), 1 + .18f * f.catches);
                         Noises.arm("fetch", "back", 0, 1, 1 + .12f * f.catches);

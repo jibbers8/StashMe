@@ -60,9 +60,17 @@ final class Seen implements EntityFoe.Glimpse {
         actor.scale = foe.kind.scale;
         motion.seed = foe.getEntityId() * 7919;
         motion.moodIn = 0;
-        if (role instanceof Part.Has) motion.ground = (right, ahead) -> {
+        boolean great = role instanceof Part.Has;
+        motion.ground = (right, ahead) -> {
+            // From further off nobody sees what a goblin's left foot stands on.
+            if (!great && foe.getDistanceSqToEntity(net.minecraft.client.Minecraft.getMinecraft().thePlayer) > 28 * 28) return 0;
+            if (!great) {
+                right *= foe.kind.scale;
+                ahead *= foe.kind.scale;
+            }
             double a = Math.toRadians(yaw), px = x - Math.sin(a) * ahead - Math.cos(a) * right, pz = z + Math.cos(a) * ahead - Math.sin(a) * right;
-            return (float) MathHelper.clamp_double(Ways.floor(foe.worldObj, px, y + .6, pz, 2) - y, -1.5, 1.5);
+            if (!great) return Ways.step(foe.worldObj, px, y, pz);
+            return (float) MathHelper.clamp_double(Ways.under(foe.worldObj, px, y + .6, pz, 2) - y, -1.5, 1.5);
         };
         foe.glimpse = this;
     }
@@ -204,6 +212,11 @@ final class Seen implements EntityFoe.Glimpse {
         double ty = a.y + (b.y - a.y) * k;
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
+        // The corner of its box is still on the step it is coming down from, and all the rest of it over nothing: down with it.
+        if (a.ground && b.ground && !(role instanceof Part.Has)) {
+            double off = ty - Ways.under(foe.worldObj, x, ty + .3, z, 2);
+            if (off > .1 && off < 1.15) ty -= off;
+        }
         // We may have walked into where it was a moment ago. Nobody wants to see the inside of a goblin.
         double ex = x - s.x, ez = z - s.z, e = Math.sqrt(ex * ex + ez * ez), room = foe.width / 2 + .8;
         if (e < room && e > .01 && s.y > ty - .5 && s.y < ty + foe.height + 1) {
@@ -357,7 +370,7 @@ final class Seen implements EntityFoe.Glimpse {
         }
         // A dragon that is broken shows it by itself, in its cracks and its eyes.
         else if (now.broken > 0 && role instanceof Bulk) actor.flash = 0;
-        else if (now.broken > 0) {
+        else if (now.broken > 0 && foe.kind.grand()) {
             // It glows out of the seams of it, rather than over all of it.
             colour(1, .68f, .20f, 1);
             actor.rim = .62f + .38f * pulse;
@@ -375,7 +388,7 @@ final class Seen implements EntityFoe.Glimpse {
         if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + h * .6, z, 1.1f, .5f, .15f, 4.5f));
         if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
             double a = motion.time * 4 + Dust.R.nextDouble();
-            Dust.mote("star", x + Math.cos(a) * w, y + h + .15, z + Math.sin(a) * w, 0, .2, 0, .2, -.1, 0xFFD36A, 1, 1.4, 0, 0, .4);
+            Dust.mote("star", x + Math.cos(a) * w, y + h + .15, z + Math.sin(a) * w, 0, .2, 0, foe.kind.grand() ? .2 : .13, -.1, foe.kind.grand() ? 0xFFD36A : 0xE8E4DC, foe.kind.grand() ? 1 : .7, foe.kind.grand() ? 1.4 : .5, 0, 0, .4);
         }
         if (glint > 0) {
             float[] at = pose.mark("tip");

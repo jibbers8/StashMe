@@ -47,6 +47,8 @@ public final class Fight {
     static final Fight I = new Fight();
     /** How long a press waits for its turn, and how long a press may last and still be a light blow. */
     private static final float WAITS = .38f, TAP = .13f, DODGE = .3f;
+    /** For how long a press may be down and still be a click. Most are about a tenth of a second. */
+    private static final float CLICK = .2f;
     /** For how long after a bow is full it is a perfect shot. */
     static final float PERFECT = .24f;
     private static final float[] DODGES = {.78f, .74f, .62f, .46f, .30f, .20f};
@@ -71,7 +73,6 @@ public final class Fight {
     /** Drawn back for the heavy one, and for how long; what it was going to be if let go at once. */
     boolean drawing;
     float draw;
-    private Move meant;
     private boolean full;
     
     private float defied = 1;
@@ -79,6 +80,13 @@ public final class Fight {
     /** The very press that began this blow is still down. Any other press waits for its turn and never holds back a blow that is under way. */
     private boolean ours;
     private float queued;
+    /** Pressing in time, how well the blow under way rings for it, how many there have been, when it began and when the next may at the soonest. */
+    private final com.hoard.rpg.Rhythm rhythm = new com.hoard.rpg.Rhythm();
+    int ring;
+    private int turn;
+    private float began, freeAt = -9;
+    /** The last press had none just before it. */
+    boolean calm;
     float hitAt = -99, killedAt = -99;
     /** Where the moves start from. */
     final Hand right = new Hand(), left = new Hand();
@@ -310,7 +318,9 @@ public final class Fight {
         if (attack && !attackWas) {
             queued = WAITS;
             fresh = true;
+            calm = Feel.now() - pressedAt > .3f;
             pressedAt = Feel.now();
+            if (move != null) rhythm.press(com.hoard.rpg.Rhythm.of(weapon()), (t - move.open) / pace(), Math.min(.04f, Feel.real));
         }
         if (!attack) fresh = ours = false;
         if (dodgeKey && !dodgeWas) dodgeQueued = .25f;
@@ -342,7 +352,7 @@ public final class Fight {
         boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && dodge < 0 && drink < 0 && !Spells.busy();
         if (family == Family.BOW || family == Family.STAFF) {
             // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time.
-            if (use && !useWas && may) {
+            if (use && !useWas && may && (move == null || t >= move.open || !move.id.equals(family == Family.BOW ? "bow.stave" : "staff.shove"))) {
                 play(Moves.of(family == Family.BOW ? "bow.stave" : "staff.shove"), 1);
                 guard(true, false);
             } else if (guard && (move == null || t > move.spent)) guard(false, false);
@@ -379,7 +389,7 @@ public final class Fight {
     /** Whether the hands may begin something new. */
     private boolean ready() {
         boolean air = dodge < 0 || dodge > .1f || knows(Skill.DASHCUT) && weapon().family.melee() && dodge > .03f;
-        return !drawing && (move == null || t >= move.open || killed() && t >= move.spent) && air && swap < 0 && (drink < 0 || drink > .55f) && !Spells.busy();
+        return !drawing && (move == null ? Feel.now() >= freeAt || killed() || parried < .75f : t >= move.open || killed() && t >= move.spent) && air && swap < 0 && (drink < 0 || drink > .55f) && !Spells.busy();
     }
 
     /** With "And Another Thing", just after a kill. */
@@ -400,7 +410,6 @@ public final class Fight {
         if (f == Family.BOW || w.is("dowser")) {
             drawing = true;
             draw = quick && w.is("poacher") ? w.full() - .1f : 0;
-            nextWaits = 0;
             quick = full = false;
             inspect = drink = -1;
             Hands.I.hold(right, left);
@@ -414,7 +423,7 @@ public final class Fight {
         if (f == Family.STAFF) {
             List<Move> chain = Moves.chain(w);
             step = w.is("chandelier") ? Math.min(6, waiting) : idle < .6f || move != null ? (step + 1) % chain.size() : 0;
-            play(chain.get(step), 1);
+            in(chain.get(step), 1, chain.size(), move != null || idle < .6f);
             return;
         }
         String n = named(f);
@@ -431,8 +440,8 @@ public final class Fight {
         }
         if (!p.onGround && !p.isInWater() && w.is("longdrop")) {
             // What goes up with it comes down with it.
-            play(Moves.of("longdrop.2"), 1);
             step = 1;
+            in(Moves.of("longdrop.2"), 1, 2, true);
             p.motionY = Math.min(p.motionY, -.55);
             Noises.arm(w.id, "fall", 0, 1, 1);
             return;
@@ -475,7 +484,7 @@ public final class Fight {
                 play(Moves.of(step % 2 == 0 ? "fetch.jab.1" : "fetch.jab.2"), 1);
                 return;
             }
-            catches = Feel.now() - homeAt < .2f ? Math.min(5, catches + 1) : 0;
+            catches = calm && Feel.now() - homeAt < .2f ? Math.min(5, catches + 1) : 0;
             step = 0;
             much = 1 + .18f * catches;
         } else if (w.is("wasps")) {
@@ -493,15 +502,15 @@ public final class Fight {
             onBeat = gap > .27f && gap < .43f;
             if (onBeat) beats++;
             else {
-                if (gap < 1) Noises.arm(w.id, "miss", 0, .6f, 1);
+                // Too fast is only too fast. It is the one who tried and was late who hears about it.
+                if (gap >= .43f && gap < 1) Noises.arm(w.id, "miss", 0, .6f, 1);
                 beats = 0;
-                if (gap < 1) step = 0;
             }
             beatAt = Feel.now();
             ticked = false;
             much = onBeat ? 1.7f : 1;
         }
-        play(chain.get(step), much);
+        in(chain.get(step), much, chain.size(), goes);
         ours = attack;
         if (w.is("candlewright")) this.much = 1 + .08f * flame;
         if (w.is("flintsteel") && onBeat && step == 2) carry = Blow.Prime.BURNING;
@@ -514,6 +523,20 @@ public final class Fight {
             push(-Math.sin(Math.toRadians(p.rotationYaw)) * .8, Math.cos(Math.toRadians(p.rotationYaw)) * .8);
         }
         if (w.is("squire") && step == 2) push(-Math.sin(Math.toRadians(p.rotationYaw)) * .7, Math.cos(Math.toRadians(p.rotationYaw)) * .7);
+    }
+
+    /** One of the row, and whether it was asked for in time. */
+    private void in(Move m, float much, int of, boolean goes) {
+        com.hoard.rpg.Rhythm.Beat b = com.hoard.rpg.Rhythm.of(weapon());
+        int r = rhythm.begin(b, step, of, goes);
+        play(m, much);
+        if (r == 0) return;
+        ring = r;
+        // What leaves the hand takes it along.
+        if (!m.family.melee()) this.much *= 1 + b.more(r);
+        Hands.I.glint();
+        Noises.near("true", .5f + .15f * r, r == 1 ? 1 : r == 2 ? 1.1225f : 1.3348f);
+        Feel.kick(0, 0, r * .25f);
     }
 
     /** The Chandelier goes when all seven are lit, or when nobody lights any more. */
@@ -564,6 +587,10 @@ public final class Fight {
         move = m;
         this.much = much;
         t = lastT = 0;
+        ring = 0;
+        turn++;
+        began = Feel.now();
+        freeAt = -9;
         stuck = 0;
         landed = stepped = scraped = done = sure = false;
         carry = Blow.Prime.NONE;
@@ -628,12 +655,6 @@ public final class Fight {
         drawing = false;
         float more = defied * (1 + (full ? .1f : 0));
         defied = 1;
-        if (draw < TAP) {
-            Move m = meant;
-            play(m, 1);
-            t = lastT = m.strike * .8f;
-            return;
-        }
         if (w.is("candlewright")) more *= .8f + .06f * flame;
         play(w.is("fetch") && Flights.out("shield") ? Moves.of("fetch.jab.1") : Moves.heavy(w), (.72f + .38f * k) * more);
         step = -1;
@@ -645,6 +666,7 @@ public final class Fight {
         winded = Math.max(0, winded - dt);
         haste = Math.max(0, haste - dt);
         loosed += dt;
+        if (!drawing && nextWaits > 0) nextWaits -= dt;
         guarded += ((guard ? 1 : 0) - guarded) * (1 - (float) Math.exp(-dt * (guard ? 26 : 13)));
         guardFor = guard ? guardFor + dt : 0;
         knocked += dt;
@@ -716,20 +738,27 @@ public final class Fight {
         boolean chain = step >= 0 && step < own.size() && m == own.get(step), again = mine.is("miller") || mine.is("chandelier") || mine.is("snuffer");
         // Held down, these go on by themselves.
         if (again && chain && attack && t >= m.open - .05f) queued = Math.max(queued, .12f);
-        if (ours && attack && !landed && chain && !again && !m.falls && !(mine.is("wasps") && Flights.away(1)) && m.family.melee() && t >= m.strike * .8f) {
-            // Still held: this was never going to be a light one.
-            Hands.I.hold(right, left);
-            Hands.I.fresh();
-            drawing = true;
-            Wire.toServer("wind", null);
-            draw = 0;
-            full = false;
-            defied = m.id.equals("patience.1") ? much : 1;
-            meant = m;
-            move = null;
-            return;
+        // A quick one strikes at once and is drawn back only afterwards; a slower one waits a moment to see whether this is a click at all.
+        boolean quickly = chain && own.get(0).strike < .08f;
+        if (ours && attack && chain && !again && !m.falls && !(mine.is("wasps") && Flights.away(1)) && m.family.melee() && (quickly ? t >= m.open : !landed && t >= m.strike * .8f)) {
+            boolean click = Feel.now() - pressedAt < (quickly ? CLICK + .04f : CLICK);
+            if (click && !quickly) {
+                t = m.strike * .8f;
+                return;
+            }
+            if (!click) {
+                Hands.I.hold(right, left);
+                Hands.I.fresh();
+                drawing = true;
+                Wire.toServer("wind", null);
+                draw = 0;
+                full = false;
+                defied = m.id.equals("patience.1") ? much : 1;
+                move = null;
+                return;
+            }
         }
-        if (mine.is("crook") && chain && attack && t >= m.open) {
+        if (mine.is("crook") && chain && attack && queued <= 0 && t >= m.open && Feel.now() - pressedAt > CLICK) {
             Hands.I.hold(right, left);
             Hands.I.fresh();
             drawing = true;
@@ -1178,16 +1207,24 @@ public final class Fight {
         Weapon w = weapon();
         boolean head = q.part.toLowerCase(Locale.ROOT).contains("head"), broken = e.isBroken(), beam = m.id.equals("dowser.1"), melee = m.family.melee();
         Blow.Prime prime = e.prime();
-        float weight = (m.heavy ? 1 : .45f) * much * (m.family == Family.GREAT ? 1.35f : m.family == Family.KNIVES ? .75f : 1);
+        int rings = hand && m == move ? ring : 0;
+        com.hoard.rpg.Rhythm.Beat beat = com.hoard.rpg.Rhythm.of(w);
+        if (beat == null) rings = 0;
+        float weight = (m.heavy ? 1 : .45f) * much * (1 + .22f * rings) * (m.family == Family.GREAT ? 1.35f : m.family == Family.KNIVES ? .75f : 1);
         if (beam) weight = .12f;
-        boolean good = sure || broken && m.heavy || head && !melee, kills = e.health() <= w.harm(m, Mine.KIT.level()) * much * (good ? 1.6f : 1);
-        float hold = m.stop * (kills ? 1.6f : 1) * (prime != Blow.Prime.NONE ? 1.5f : 1);
+        boolean good = sure || broken && m.heavy || head && !melee, kills = e.health() <= w.harm(m, Mine.KIT.level()) * much * (rings > 0 ? 1 + beat.more(rings) : 1) * (good ? 1.6f : 1);
+        float hold = m.stop * (1 + .2f * rings) * (kills ? 1.6f : 1) * (prime != Blow.Prime.NONE ? 1.5f : 1);
 
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("foe", e.getEntityId());
         tag.setString("move", m.id);
         tag.setString("part", q.part);
         tag.setFloat("much", much);
+        if (hand) {
+            tag.setInteger("n", turn);
+            tag.setFloat("at", began);
+            if (rings > 0) tag.setByte("ring", (byte) rings);
+        }
         if (up > 0) tag.setFloat("up", up);
         if (sure) tag.setBoolean("crit", true);
         if (leaves != Blow.Prime.NONE) tag.setByte("prime", (byte) leaves.ordinal());
@@ -1204,6 +1241,16 @@ public final class Fight {
         Noises.at("hit." + flesh + (m.heavy ? ".heavy" : ""), q.x, q.y, q.z, .8f, (m.heavy ? .92f : 1) + Fx.R.nextFloat() * .1f);
         if (!m.id.equals("shoulder")) Noises.arm(w.id, m.heavy ? "hit.heavy" : "hit", 0, 1, .96f + Fx.R.nextFloat() * .08f);
         if (good) Noises.at("hit.critical", q.x, q.y, q.z, 1, 1);
+        if (rings > 0) {
+            Fx.mote("star").at(q.x, q.y, q.z).size(.7 + .5 * rings, -6).turn(Fx.R.nextInt(45), 0).colour(0xFFE9B0).glow(2.2 + .3 * rings, 1).life(.09 + .02 * rings).fade(0);
+            if (rings > 2 && !landed) {
+                Fx.lamp(q.x, q.y, q.z, 0xFFE0A0, 1.8, 7, .14);
+                Fx.mote("ring").at(q.x, q.y, q.z).size(.3, 13).colour(0xFFE9B0).glow(1.8, .9).life(.16);
+                Feel.rattle(.3f);
+                Feel.punch = Math.max(Feel.punch, .3f);
+                if (!good) Noises.at("hit.critical", q.x, q.y, q.z, .55f, 1.12f);
+            }
+        }
         if (w.is("candlewright") && hand && !landed && !m.id.equals("candlewright.heavy")) {
             flame = Math.min(10, flame + 1);
             fed = 0;
@@ -1310,7 +1357,10 @@ public final class Fight {
         guard = up;
         if (up) {
             if (hands) {
+                // The shield may cut a blow short, but the next is no sooner for it.
+                float left = move != null && t >= move.strike && t < move.open ? Feel.now() + (move.open - t) / pace() : freeAt;
                 stop();
+                freeAt = left;
                 queued = 0;
                 Noises.near("ui.equip", .4f, .8f);
             }
@@ -1341,6 +1391,7 @@ public final class Fight {
         dodgedAt = Feel.now();
         through.clear();
         stop();
+        freeAt = -9;
         Spells.stop();
         if (guard) guard(false, false);
         if (weapon().is("wasps") && Flights.fetch(p)) {

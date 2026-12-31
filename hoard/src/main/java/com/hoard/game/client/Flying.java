@@ -302,7 +302,7 @@ final class Flying {
         r.at += Shots.RING_SPEED * dt * (r.at < 2 ? 1.6 : 1);
         int n = (int) Math.min(60, r.at * 130 * dt);
         for (int j = 0; j < n; j++) {
-            double a = Dust.R.nextDouble() * 6.283, d = was + Dust.R.nextDouble() * (r.at - was), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, y = Ways.floor(w, x, r.y + .5, z, 3);
+            double a = Dust.R.nextDouble() * 6.283, d = was + Dust.R.nextDouble() * (r.at - was), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, y = Ways.under(w, x, r.y + .6, z, 3);
             if (Math.abs(y - r.y) > 2.2) continue;
             int c = Dust.ground(x, y, z);
             if (j % 3 == 0) Dust.chip(x, y + .05, z, Math.cos(a) * 2, 3 + Dust.R.nextDouble() * 2.6, Math.sin(a) * 2, .08 + Dust.R.nextDouble() * .1, c, 0, .7);
@@ -318,7 +318,10 @@ final class Flying {
         float much = Math.min(1, f.left) * Math.min(1, f.age * 3);
         for (float n = dt * 34 * (float) f.wide * much; n > Dust.R.nextFloat(); n--) {
             double a = Dust.R.nextDouble() * 6.283, d = Math.sqrt(Dust.R.nextDouble()) * f.wide, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
-            Dust.mote("flame", x, Ways.floor(w, x, f.y + .5, z, 2) + .12, z, Dust.off(.15), .7 + Dust.R.nextDouble(), Dust.off(.15), .45, -.5, Dust.R.nextInt(3) == 0 ? 0xFFD070 : 0xFF7E28, .95, 1.5, -.8, .2, .55);
+            double at = Ways.under(w, x, f.y + .6, z, 2);
+            // Past the edge there is nothing for it to burn on.
+            if (at < f.y - 1.3) continue;
+            Dust.mote("flame", x, at + .12, z, Dust.off(.15), .7 + Dust.R.nextDouble(), Dust.off(.15), .45, -.5, Dust.R.nextInt(3) == 0 ? 0xFFD070 : 0xFF7E28, .95, 1.5, -.8, .2, .55);
         }
         float k = much * (.85f + .15f * (float) Math.sin(f.age * 17));
         s.lamps.add(new Stage.Lamp(f.x, f.y + .6, f.z, 1.6f * k, .75f * k, .22f * k, 7));

@@ -14,6 +14,7 @@ final class Table extends Aside {
 
     Table() {
         super("table");
+        shared = true;
         finds = 8;
     }
 

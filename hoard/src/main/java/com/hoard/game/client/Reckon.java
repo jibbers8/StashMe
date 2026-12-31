@@ -43,7 +43,7 @@ final class Reckon {
         double most = .55;
         net.minecraft.util.Vec3 look = p.getLook(1);
         for (EntityFoe e : Fight.I.foes(p, 5)) {
-            if (!e.isBroken()) continue;
+            if (!e.isBroken() || !e.kind.grand()) continue;
             double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
             double reach = Fight.I.weapon().family.melee() ? 3.6 : 4.4;
             if (l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;

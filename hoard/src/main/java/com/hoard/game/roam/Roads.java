@@ -33,7 +33,9 @@ public final class Roads {
         Story s = Story.of(p);
         if (what.equals("flag")) s.tale.raise(id);
         else if (what.equals("found")) s.found(id);
-        else if (what.equals("play")) {
+        else if (what.equals("press")) {
+            for (Object o : p.worldObj.playerEntities) if (o != p && ((EntityPlayerMP) o).getDistanceToEntity(p) < 60) Wire.to((EntityPlayerMP) o, "roam", t);
+        } else if (what.equals("play")) {
             for (Object o : p.worldObj.playerEntities) if (o != p && ((EntityPlayerMP) o).getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")) < 150) Wire.to((EntityPlayerMP) o, "roam", t);
         } else if (what.equals("aboard")) p.fallDistance = 0;
         else if (what.equals("lodger")) s.found("lodger", p.posX, p.posZ);
