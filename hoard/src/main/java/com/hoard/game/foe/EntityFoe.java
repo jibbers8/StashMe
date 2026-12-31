@@ -602,7 +602,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (temperWait > 0 && --temperWait == 0) temper = 0;
         if (held > 0) {
             held--;
-            return;
+            // Nobody holds one of the great ones still, least of all while the time it lies there is running out.
+            if (kind.way != Foe.Way.DRAGON) return;
         }
         if (broken > 0) {
             if (--broken == 0) {
@@ -641,6 +642,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             return Combat.strike(this, b) != Blow.Outcome.MISSED;
         }
         return false;
+    }
+
+    /** Minecraft sweeps up whatever has no health after a second. The great ones take longer than that, and what is left of them stays. */
+    @Override
+    protected void onDeathUpdate() {
+        if (dying < 0) super.onDeathUpdate();
     }
 
     @Override

@@ -516,7 +516,8 @@ public final class Pup implements Eyes.Prop {
             if (motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
                 petals = 2;
-                begin(new String[]{"chirp", "look", "shake", "look"}[Dust.R.nextInt(4)]);
+                if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
+                else begin(new String[]{"chirp", "look", "shake", "look"}[Dust.R.nextInt(4)]);
             }
             // We have stopped somewhere. That is worth a look round.
             if (still > 4.5f && !Glass.busy() && motion.act == null && open(p.posX, p.posZ, p.posY, 3)) hopDown(p);
@@ -524,6 +525,30 @@ public final class Pup implements Eyes.Prop {
     }
 
     private float lean;
+
+    private static boolean among(String region) {
+        EntityPlayerSP p = I.mc.thePlayer;
+        for (Places.Place r : Hoard.places().like(region)) if (sq(r.x - p.posX, r.z - p.posZ) < r.size * r.size) return true;
+        return false;
+    }
+
+    /** A leaf comes down in front of it. That is a leaf's last mistake. */
+    private void leaf(Stage s) {
+        double r = Math.toRadians(s.yaw), lx = s.x - Math.sin(r) * 1.6 + Math.cos(r) * .5, lz = s.z + Math.cos(r) * 1.6 + Math.sin(r) * .5;
+        Dust.mote("leaf", lx, s.y + .55, lz, 0, -.8, 0, .22, 0, 0xE08A34, 1, .2, 0, .1, .75);
+        begin("spark");
+        spark = 2;
+        glad(.05f);
+    }
+
+    /** Somebody has come apart into money, not far away. It approves. */
+    void coins(double cx, double cy, double cz) {
+        if (age == 0 || way == Way.RIDDEN || prey != null && age > 1 || sq(cx - x, cz - z) > 100) return;
+        glad(.06f);
+        if (motion.act != null) return;
+        motion.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(cx, cz) - yaw), -80, 80);
+        begin(age == 1 ? "hop" : "chirp");
+    }
 
     private void hopDown(EntityPlayerSP p) {
         way = Way.AIR;
