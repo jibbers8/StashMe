@@ -154,13 +154,14 @@ final class Air {
             Vox v = at(cx, cy, cz);
             if (name.equals("fire")) return v == Vox.EMBERS;
             if (name.equals("fall")) return v == Vox.WATERFALL;
-            // Water is heard where it has somewhere lower to go.
-            if (v != Vox.WATER || at(cx, cy + 1, cz) != Vox.AIR) return false;
-            for (int k = 0; k < 4; k++) {
-                int nx = cx + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = cz + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                if (at(nx, cy, nz) == Vox.AIR && at(nx, cy - 1, nz) == Vox.WATER) return true;
-            }
-            return false;
+            // Running water is water between banks, above the sea and the marshes: they and the lake lie still.
+            if (v != Vox.WATER || cy < 64 || at(cx, cy + 1, cz) != Vox.AIR) return false;
+            return bank(cx, cy, cz, 1, 0) + bank(cx, cy, cz, -1, 0) < 11 || bank(cx, cy, cz, 0, 1) + bank(cx, cy, cz, 0, -1) < 11;
+        }
+
+        private static int bank(int cx, int cy, int cz, int dx, int dz) {
+            for (int i = 1; i < 11; i++) if (at(cx + dx * i, cy, cz + dz * i).solid) return i;
+            return 20;
         }
 
         private static Vox at(int cx, int cy, int cz) {
