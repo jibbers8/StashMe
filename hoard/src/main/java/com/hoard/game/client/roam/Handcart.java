@@ -18,6 +18,7 @@ final class Handcart extends Play {
     private Body her, cart;
     private final Body[] them = new Body[3];
     private final Stuff[] shelf = new Stuff[3];
+    private Stuff table;
     private float quiet;
     private boolean fought;
     private int told;
@@ -49,6 +50,7 @@ final class Handcart extends Play {
         fought = Passing.flag("roused.handcart.0");
         for (int i = 0; i < 3; i++) them[i] = fought ? null : put("goblin cutter", STAND[i][0], STAND[i][1], 180);
         java.util.Arrays.fill(shelf, null);
+        table = null;
         quiet = 0;
         told = 0;
     }
@@ -79,7 +81,6 @@ final class Handcart extends Play {
                 else if (t > 2 && quiet > 1.6f && far < 24) {
                     her.mood(Motion.STAND).toward(p.posX, p.posZ).say("Three of them, and they couldn't agree on the wheels.");
                     her.watches = true;
-                    Passing.ask("flag", "helped.handcart");
                     beat(3);
                 }
                 return;
@@ -89,9 +90,11 @@ final class Handcart extends Play {
                     her.act("work");
                     Noises.at("tree.creak", x, y + 1, z, .7f, 1.5f);
                     String[] looks = {"flask", "jar", "book"};
+                    table = new Stuff("stall", sx(0, 1.1), 0, sz(0, 1.1), yaw);
+                    table.y = floor(table.x, table.z);
                     for (int i = 0; i < 3; i++) {
-                        double a = sx(-1.5 + i * 1.5, 1.1), b = sz(-1.5 + i * 1.5, 1.1);
-                        shelf[i] = new Stuff(looks[i], a, floor(a, b), b, yaw);
+                        double a = sx(-1 + i, 1.1), b = sz(-1 + i, 1.1);
+                        shelf[i] = new Stuff(looks[i], a, table.y + .8125, b, yaw);
                     }
                 }
                 if (when(8, dt)) her.say("When you go, I go. So look properly.");
@@ -112,6 +115,7 @@ final class Handcart extends Play {
                 return;
             case 4:
                 for (Stuff o : shelf) o.gone = true;
+                if (when(2.6, dt)) table = null;
                 if (when(3, dt)) her.go(sx(4, -60), sz(4, -60), 1.5);
                 return;
             default:
@@ -134,7 +138,7 @@ final class Handcart extends Play {
     /** Which of the three we are standing at, or -1. */
     private int at(EntityPlayerSP p) {
         int best = -1;
-        double near = 1.9;
+        double near = 2.1;
         for (int i = 0; i < 3; i++) {
             if (shelf[i] == null || shelf[i].gone) continue;
             double d = Math.hypot(p.posX - shelf[i].x, p.posZ - shelf[i].z);
@@ -148,6 +152,7 @@ final class Handcart extends Play {
 
     @Override
     void show(Stage s, float dt) {
+        if (table != null) table.show(s);
         for (Stuff o : shelf) if (o != null) o.show(s);
     }
 

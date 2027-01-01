@@ -38,7 +38,8 @@ import java.util.List;
 public final class Hand implements Eyes.Prop {
     static final Hand I = new Hand();
     /** Seconds of nothing in particular between two plays, after a fight, and after a hard one. */
-    private static final float BETWEEN = 240, AFTER = 35, AFTER_HARD = 120;
+    static final float BETWEEN = 240;
+    private static final float AFTER = 35, AFTER_HARD = 120;
     private final Minecraft mc = Minecraft.getMinecraft();
     private World world;
     private float last = -1, looks, framed, unseen, wait;
@@ -260,12 +261,12 @@ public final class Hand implements Eyes.Prop {
             return;
         }
         // A little early, so that it is all there and going on by the time we come round the corner.
-        if (sincePlay < BETWEEN - 15 || sinceFight < leave - 10 || early()) return;
+        if (sinceFight < leave - 10 || early()) return;
         Play best = null;
         double nearest = 1e9;
         double[] where = null;
         for (Play o : Plays.all()) {
-            if (Ours.TALE.flag("play." + o.id) || !o.may()) continue;
+            if (sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
             List<double[]> at = new ArrayList<double[]>();
             Places.Place m = Hoard.places().one(o.mark);
             if (m != null) at.add(new double[]{m.x, m.y, m.z, m.yaw});
@@ -273,9 +274,9 @@ public final class Hand implements Eyes.Prop {
             if (at.isEmpty()) for (int i = 0; i + 2 < own.length; i += 3) at.add(new double[]{own[i], Haunts.ground(Hoard.land(), (int) own[i], (int) own[i + 1]), own[i + 1], own[i + 2]});
             for (double[] a : at) {
                 double d = Math.hypot(a[0] - p.posX, a[2] - p.posZ);
-                if (d > 105 || d < o.least + 14 || d > nearest) continue;
+                if (d > 105 || d < o.least + 14 || d - o.dear > nearest) continue;
                 if (d < 88 && seen(s, a[0], a[1] + 1.2, a[2]) || crowded(a[0], a[2])) continue;
-                nearest = d;
+                nearest = d - o.dear;
                 best = o;
                 where = a;
             }
