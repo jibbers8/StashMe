@@ -820,7 +820,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             // It comes down in front of us, not on our shoulders.
             much = Math.min(much, Math.max(0, left - .5));
         } else if (much > 0) {
-            much = Math.min(much, Math.max(0, left - .4));
+            // Somebody of our own height stays at arm's length: with a shoulder in our eyes there is nothing left to read.
+            much = Math.min(much, Math.max(0, left - (mind instanceof Lord ? .95 : .4)));
             if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
         }
         lungeX = -Math.sin(a) * much * 20;

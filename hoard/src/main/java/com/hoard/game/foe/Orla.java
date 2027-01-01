@@ -10,6 +10,7 @@ import com.hoard.rpg.Foe;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 
 /**
  * Dame Orla. She does not come after anybody: she stands where the sword is long enough and waits for a mistake, and has an answer to each of
@@ -22,6 +23,7 @@ final class Orla extends Lord {
     /** Ticks: her guard is up, or (less than 0) down; of ours that has been behind a shield, and out of reach; since ours last touched her blade. */
     private int guardFor, hides, away, touched, touchedAt = -99, way = 1, wayFor, waits, step, shot, flasks = -1, falls;
     private boolean answer;
+    private final double[][] roof = new double[3][3];
 
     Orla(EntityFoe me, double x, double y, double z, double far) {
         super(me, x, y, z, far);
@@ -56,7 +58,7 @@ final class Orla extends Lord {
         step = 0;
         answer = false;
         guardFor = 0;
-        if (act == 2) falls = 26;
+        if (act == 2) loosens();
     }
 
     @Override
@@ -88,17 +90,30 @@ final class Orla extends Lord {
         super.tick();
     }
 
-    /** Somebody outside has found the range of the roof. Three pieces of it come down, and what was alight up there goes on burning. */
-    private void fall() {
-        for (int i = 1; i <= 3; i++) {
-            Places.Place p = Hoard.places().one("fall orla " + i);
+    /** Somebody outside has found the range of the roof. Where it is going to come down it trickles first, for long enough to walk away from. */
+    private void loosens() {
+        NBTTagCompound t = new NBTTagCompound();
+        for (int i = 0; i < 3; i++) {
+            Places.Place p = Hoard.places().one("fall orla " + (i + 1));
             boolean there = p != null && Legs.sq(p.x - cx, p.z - cz) < 30 * 30;
-            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .78, x = there ? p.x : cx - Math.sin(a) * d, z = there ? p.z : cz + Math.cos(a) * d, y = cy + 4;
-            while (y < cy + 15 && !Ways.solid(me.worldObj, x, y + 1.6, z)) y += .5;
+            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .78, y = cy + 4;
+            roof[i][0] = there ? p.x : cx - Math.sin(a) * d;
+            roof[i][2] = there ? p.z : cz + Math.cos(a) * d;
+            while (y < cy + 15 && !Ways.solid(me.worldObj, roof[i][0], y + 1.6, roof[i][2])) y += .5;
+            roof[i][1] = y;
+            for (int k = 0; k < 3; k++) t.setDouble("xyz".charAt(k) + "" + i, roof[i][k]);
+        }
+        Foes.tell(me, "trickle", t);
+        falls = 40;
+    }
+
+    /** Three pieces of it, and what was alight up there goes on burning. */
+    private void fall() {
+        for (double[] p : roof) {
             Blow b = new Blow(me, 24, 40, 9);
             b.by = "orla roof";
             b.unstoppable = true;
-            Shots.loose(me, "boulder", x + .1, y, z, x, cy + .95, z, 0, 0, b);
+            Shots.loose(me, "boulder", p[0] + .1, p[1], p[2], p[0], cy + .95, p[2], 0, 0, b);
         }
         Foes.noise(me.worldObj, "erupt", cx, cy + 8, cz, 3, .6f);
         Foes.tell(me, "crash", null);
