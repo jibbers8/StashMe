@@ -24,10 +24,10 @@ import java.util.Map;
 /** One of us in the middle of a fight, as the server has it: what is left in the arm and in the head, and what cannot touch us just now. */
 public final class Fighter {
     public static final int HEALTH = 100;
-    /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long a dodge keeps us out of harm; how long we are let alone after a blow. */
-    static final int PERFECT = 4, PARRY = 7, DODGE = 7, MERCY = 12;
-    /** Out of a hundred: what a dodge takes, and what comes back in a tick. */
-    public static final float DODGE_COSTS = 27, REST = 2.1f;
+    /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long a roll on our dragon keeps us out of harm; how long we are let alone after a blow. */
+    static final int PERFECT = 4, PARRY = 7, ROLL = 7, MERCY = 12;
+    /** Out of a hundred: what running takes in a tick while somebody is after us, and what comes back in one. */
+    public static final float RUN = .8f, REST = 2.1f;
     private static final Map<String, Fighter> ALL = new HashMap<String, Fighter>();
 
     public final EntityPlayerMP p;
@@ -38,7 +38,8 @@ public final class Fighter {
     /** Ticks since it began to count; everything below is measured by it. */
     int now;
     boolean guard;
-    int guardSince = -99, dodgeSince = -99, mercyUntil, winded, safeUntil, parried = -99, lastDodge = -99;
+    int guardSince = -99, rolledAt = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99;
+    boolean runs, hunted;
     int freeUntil, lastCast = -999, stillFor, soakedUntil;
     /** Health lately lost that can still be won back, and until when. */
     float owed;
@@ -126,7 +127,12 @@ public final class Fighter {
         lastZ = p.posZ;
         stillFor = moved ? 0 : stillFor + 1;
         if (p.isInWater()) soakedUntil = now + 80;
-        if (now - lastDodge > 9 && now > winded) {
+        if (now % 10 == 0) hunted = hunted();
+        if (runs && hunted && moved) {
+            stamina = Math.max(0, stamina - RUN * (kit.wears(Charm.MOTHWING) ? .5f : 1));
+            strained = now;
+        }
+        if (now - strained > 9 && now > winded) {
             float back = !guard ? REST : kit.wears(Charm.SNAIL) ? REST * .8f : 0;
             stamina = Math.min(100, stamina + back);
         }
@@ -186,16 +192,21 @@ public final class Fighter {
         return settling() || now < hiddenUntil;
     }
 
-    boolean dodging() {
-        return now - dodgeSince < DODGE || now < safeUntil;
+    /** Whether anybody is after us. Out on the road running costs nothing. */
+    private boolean hunted() {
+        for (Object o : p.worldObj.loadedEntityList) if (o instanceof com.hoard.game.foe.EntityFoe && !((com.hoard.game.foe.EntityFoe) o).isDead && ((com.hoard.game.foe.EntityFoe) o).knowsUs() && ((com.hoard.game.foe.EntityFoe) o).getDistanceToEntity(p) < 30) return true;
+        return false;
     }
 
-    void dodged() {
-        boolean free = kit.wears(Charm.MOTHWING) && now - lastDodge < 14;
-        if (!free) stamina = Math.max(0, stamina - DODGE_COSTS);
-        dodgeSince = lastDodge = now;
-        ration.cut();
-        guard = false;
+    /** Nothing touches us: in the middle of a last blow, or of a roll in the air. */
+    boolean safe() {
+        return now - rolledAt < ROLL || now < safeUntil;
+    }
+
+    /** Over on our dragon's back, high up. Not oftener than it can. */
+    void rolled() {
+        if (p.onGround || now - rolledAt < 20) return;
+        rolledAt = now;
     }
 
     void guard(boolean up) {

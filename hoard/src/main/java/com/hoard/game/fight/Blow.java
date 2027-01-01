@@ -29,7 +29,7 @@ public final class Blow {
     /** Which mark the one who struck has already seen go off, by its number. */
     public int shown;
     public boolean heavy, critical, reckoning;
-    /** Cannot be parried or guarded, only dodged. It is shown by a red glint as it starts. */
+    /** Cannot be parried or guarded: one has to be somewhere else. It is shown by a red glint as it starts. */
     public boolean unstoppable;
     /** Which part of the body it touched, by the name of its bone, or "". */
     public String part = "";

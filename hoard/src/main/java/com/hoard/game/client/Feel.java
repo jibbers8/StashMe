@@ -160,7 +160,7 @@ public final class Feel {
 
         double vx = p.posX - p.lastTickPosX, vz = p.posZ - p.lastTickPosZ;
         float v = (float) Math.sqrt(vx * vx + vz * vz) * 20;
-        float to = p.onGround && !Fight.I.dodging() ? Math.min(1, v / 5.6f) : 0;
+        float to = p.onGround && !Fight.I.sliding() ? Math.min(1, v / 5.6f) : 0;
         pace += (to - pace) * Math.min(1, dt * 9);
         float was = stride;
         // Both feet, left and right, for every so many blocks.
@@ -202,6 +202,9 @@ public final class Feel {
         s.z += -Math.sin(yaw) * side - Math.cos(yaw) * AT[BACK];
         s.y += AT[UP] + t * .07 * wander(5) - Math.abs(Math.sin(w)) * .045f * b;
         s.fov += wide * shake;
+        // The world leans in when we run.
+        float run = Fight.I.run * Fight.I.run * (3 - 2 * Fight.I.run);
+        s.fov += 7 * run * shake;
         wide *= (float) Math.exp(-real * 9);
 
         punch = Math.max(0, punch - real * 5.5f);
