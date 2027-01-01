@@ -1,51 +1,67 @@
 / = quest | title | main or side | when it can be offered at all, for the test
 / step | what to do, on the glass | where: a mark, or who:somebody | what moves it on: a deed and what it is done to, and how many | what we write in the journal when it is begun | what it does then
-/ Steps can be jumped over: whoever kills the dragon first is past the camps before it. Nothing of worth may stand in the last column of a step
-/ unless one always lands on it, as on the one after a great dragon.
+/ Steps can be jumped over: whoever beats the lord first is past the camps before him. What a step gives in its last column one is given all the same.
 / What people say moves it on as well: "step:road=7" in people.txt.
 
 = road | The Evening Road | main
 1 | Take something to fight with | kit sword | | Sir Osric is dead. So is the wagon. The horses have used their own judgement.
 2 | See them off | start | killed */road 3 | Goblins. Sir Osric always said they were more scared of us. He said it quite loudly.
 3 | See what was in the box | start -3 1 | took item.egg | There was a box in the wagon he wouldn't let me touch. It's open now.
-4 | Follow the road down | hearth 1 | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
+4 | Follow the road down | hearth 1 | reached hearth 1 | It's an egg. It's warm. And there was a bolt through the lid, a good one, with blue feathers.
 5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
 6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
 7 | Put the egg in the great hearth | hearth 3 | hatched * | She says to put it in the fire. She's the Queen, so it's probably not a crime.
 8 | Speak to the Queen | who:queen | | It hatched. It looked at me. I think I've been chosen, or possibly mistaken for lunch.
 9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
 
-= spring | What Hawthorn Took | main
-1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
+= coat | A Coat Turned Inside Out | main
+1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | It wasn't goblins who wanted Sir Osric late. It was somebody who can write.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
-3 | Find whoever lives out in the wood | who:beekeeper | | Somebody keeps bees out here. There aren't any bees.
-4 | Go down into the hollow under Old Sorrow | lair hawthorn | freed hawthorn | Hawthorn is under the big oak. I'm to stand in front of a tree, and then not.
-5 | Tell the Queen | who:queen | | It's green. It went past me like a wave. I sat down in it. | give:charm.slipper
+3 | Find the old soldier before Sorrel's hold | who:picket | | There's a hold, out past the caravan. Sixty soldiers. They walked off our own wall.
+4 | Answer Captain Sorrel | seat sorrel | felled sorrel | She said she was looking at a tree. I walked past her and she went on looking at it.
+5 | Tell the Queen what he said | who:queen | | Somebody at that table paid him. I've had soup with all of them. | give:item.eel give:item.token
 
-= dead | What Dirge Keeps | main
+= fire | The Price of Fire | main
+1 | Ask Marrow, the smith, about Kilnhall | who:smith | | Kilnhall has the only fire there is. Our smith has the same name as the lord, and doesn't say it.
+2 | Ask Tansy Wick for a very large candle | who:chandler | | Whoever brings a light can't be turned away. I have to ask Tansy for something for nothing.
+3 | Carry the Long Candle up to Kilnhall | who:runa | | It's four feet long and I'm not to breathe on it.
+4 | Answer Lord Hald Marrow | seat hald | felled hald | She made me put my hand on the step. I can still feel it.
+5 | See to what is under the floor | lair kiln | freed kiln | He sent everybody out. He went back for the chain himself.
+6 | Speak to Runa | who:runa | | The fires are lit, all the way down the valley. I could see them go, one after another.
+7 | Tell Marrow, the smith | who:smith | | I've to tell somebody that her brother is dead. I said I'd do it. I don't know why I said that.
+8 | Tell the Queen | who:queen | | She didn't say anything for a bit. Then she put the kettle on. Then she gave me armour.
+
+= dead | The Lord Under the Water | main
 1 | Find Osk, the ferryman, in the Sallows | who:ferryman | | The dead can't leave. The Queen says it as if they were late for something.
 2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
-3 | Find the sexton, on the barrows | who:sexton | | Sir Osric says hello. In his way. He says I'm holding it wrong.
-4 | Put the lowest pipe back at Saint Orrin's | organ | opened lair dirge | I've got an organ pipe in my bag. Most of it sticks out. It hums near water, and I can feel it in my teeth.
-5 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
-6 | Tell the sexton | who:sexton | | They all went up. All of them, all at once, like somebody had opened a window.
-7 | Tell the Queen | who:queen | | There are stars. I'd only heard about them.
+3 | Find the sexton, on the barrows | who:sexton | | He knows who it was. He won't say. He said it was bad manners. | give:armour.plate
+4 | Ask Lord Fenn for the organ pipe | seat fenn | felled fenn | There's a lord under the lake, and he's very polite. Everybody has told me that, and nobody smiled.
+5 | Put the pipe back at Saint Orrin's | organ | opened lair dirge | I told Annis. She asked who'd mend the fence now. I said I would. I don't know how to mend a fence. | give:item.pipe
+6 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
+7 | Tell the sexton | who:sexton | | They went up. All at once, like somebody had opened a window.
+8 | Tell the Queen | who:queen | | They found the Prince. He wouldn't come. I've got to say that to her, in that hall.
 
-= fire | The Fire Under the Mountain | main
-1 | Speak to Marrow, the smith | who:smith | | Kiln has the fire. Marrow has a face like somebody who's been cold for eleven years.
-2 | Climb the Giants' Stair and find Garrick | who:miner | | Whoever cut these steps didn't have me in mind.
-3 | Ask Tansy Wick for a very large candle | who:chandler | | I have to ask Tansy for something for nothing. I'd rather have the dragon.
-4 | Set the Long Candle at the doors of Kilnhall | door forge | opened lair kiln | It's four feet long and I'm not to breathe on it.
-5 | Put Kiln out | lair kiln | freed kiln | The doors are open. It's warm in there. That isn't good.
-6 | Tell Marrow | who:smith | | Somebody's kettle went. I'd never heard one. I thought it was another dragon.
-7 | Tell the Queen | who:queen | | Marrow laughed. I didn't know what the noise was.
+= siege | Home Before Dark | main
+1 | Sit down at the Queen's table | who:queen | | There's a light coming along the western road. It's the wrong colour, and it's in step.
+2 | Hold the causeway | siege way 1 | held causeway | There wasn't a monster. There was a boy who was late for his tea, and his mother.
+3 | Hold the gate | siege way 2 | held gate | They don't shout. They don't bleed much, either. One of them said "excuse me".
+4 | Hold the court | siege way 3 | held court | The gate didn't break. I was looking at it. Somebody opened it.
+5 | Go into the great hall | seat orla | felled orla | There's only one person it can be. I've known for a bit. I've been not looking at it.
+6 | Go to the Queen | who:queen | | I raised it late. She said that was good.
 
 = sun | As Far West As There Is | main
 1 | Find Hob, at the lighthouse | who:keeper | | There's only the sun left. I've never been told to go and get the sun before.
 2 | Take the last beach | camp westering 1 | cleared camp westering 1 | Hob says there's a statue on the beach. He says it wasn't there yesterday. He says there's only been the one yesterday.
-3 | Fly from the last beach | door west | opened lair vesper | You can feel it on your face from here. We looked at it for a while, the two of us. | give:charm.cuckoo
-4 | Bring down the evening | lair vesper | freed vesper | We went.
-5 | Go and tell the Queen | who:queen | | It came up. I don't know what I thought it would do. It came up.
+3 | Climb to the Evenhall | door evenhall | reached door evenhall | You can hear a fiddle from the beach. It keeps going wrong in the same place. | give:charm.cuckoo
+4 | Answer Amaranth | seat amaranth | felled amaranth | They all looked round when I came in. They weren't angry. They budged up.
+5 | Fly from the last beach | door west | opened lair vesper | She got to the end of the tune. Then it was quiet, and I went out.
+6 | Bring down the evening | lair vesper | freed vesper | We looked at it for a while, the two of us. Then we went.
+7 | Go home, and tell the Queen | who:queen | | It's dark. I've never seen it before. I kept walking into things.
+8 | Say who is to sit in the high seat | who:queen | | I told her. I've decided not to write down what.
+
+= hunt | Under Old Sorrow | side
+1 | Go down into the hollow under Old Sorrow | lair hawthorn | freed hawthorn | There's a dragon under the big oak that nobody has sent me to. I'm to stand in front of a tree, and then not.
+2 | Tell Fennel | who:beekeeper | | It's green. It went past me like a wave. I sat down in it. | give:charm.slipper
 
 = fires | Six Fires | side
 1 | Fly past each of the six fires | beacon 3 | fires 6 | The Queen can only see two from the window. She asked what the others look like.
@@ -53,9 +69,9 @@
 
 = letter | A Small Private Letter | side
 1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.
-2 | Take it up to Ambrose, in his tower | who:wizard | | I read it. I wasn't going to. He thinks the whole evening is his fault.
+2 | Take it up to Ambrose, in his tower | who:wizard | | I read it. I wasn't going to. "I have done what you asked, and I cannot undo it." It doesn't say what.
 3 | Take it to the Queen | who:queen | | He can't do the stairs. It isn't his knees.
-4 | Tell Ambrose what she said | who:wizard | | She's known for eleven years. She was waiting for him to stop.
+4 | Tell Ambrose what she said | who:wizard | | She said to tell him who asked. She said it as if it was heavy.
 
 = tuesday | It Is Still Tuesday | side
 1 | Find the reeve's ledger at the caravan | camp rustwood 1 | took item.ledger | The reeve has lost a book. It's got what everyone owes in it, for eleven years.
@@ -86,8 +102,8 @@
 3 | Tell Mother Lull | who:sexton | | He said thank you to me, and to the grave, and then he got in.
 
 = cards | Four Behind the Door | side
-1 | See who was left inside Kilnhall | door forge 4 -9 | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
-2 | Tell Garrick | who:miner | | They're fine. They're all in debt to a woman called Mab.
+1 | Find Mab, inside Kilnhall | who:penn | | Garrick walked out of the only warm place there is. He'd like to know how everybody is. He's not bothered.
+2 | Tell Garrick | who:miner | | She heard him. She's been looking at her plate ever since.
 
 = lamp | Leave It On for Me | side
 1 | Fetch oil from the wreck on the last beach | door west | took item.oil | There's a lighthouse that shines on the sun. He knows. He does it anyway.

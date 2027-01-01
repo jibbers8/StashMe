@@ -13,6 +13,9 @@ final class Realm {
             {"seat hald", 565.5, 169.0, 126.5, 0.0, 16.0},
             {"seat amaranth", 84.5, -1.0, 560.5, -90.0, 13.0}, {"door evenhall", 98.5, -1.0, 560.5, -90.0, 0.0},
             {"siege way 1", 564.5, -1.0, 494.5, 60.0, 4.0}, {"siege way 2", 527.5, 112.0, 500.5, 90.0, 5.0}, {"siege way 3", 506.5, 112.0, 515.5, 90.0, 3.0},
+            // Who waits for us there: the chancellor, Lord Marrow's daughter at the doors, an old soldier before the captain's hold; the captain himself, if he lives; Mab at her cards; and Dame Hester, if she stays.
+            {"person pell", 500.5, 112.0, 508.5, 90.0, 0.0}, {"person runa", 562.5, 169.0, 161.5, 0.0, 0.0}, {"person picket", 858.5, -1.0, 523.5, 90.0, 0.0},
+            {"person wat", 526.5, 112.0, 498.5, -90.0, 0.0}, {"person mab", 569.5, 169.0, 151.5, 0.0, 0.0}, {"person hester", 519.5, 112.0, 497.5, -90.0, 0.0},
     };
 
     private final Country c;

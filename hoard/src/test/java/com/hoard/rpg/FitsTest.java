@@ -350,6 +350,10 @@ public class FitsTest {
                 final boolean[] over = {false};
                 TalkBoard b = new TalkBoard(p.name, s.nodes, ALL, new TalkBoard.Acts() {
                     @Override
+                    public void speaks(String who) {
+                    }
+
+                    @Override
                     public void said(int node, int answer) {
                     }
 
