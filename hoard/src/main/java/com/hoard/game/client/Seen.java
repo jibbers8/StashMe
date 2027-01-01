@@ -19,7 +19,7 @@ import net.minecraft.util.MathHelper;
 /**
  * One foe as we see it. The server says twenty times a second how it is; this fills in what lies between, keeps its {@link Motion}, and
  * lets our own blows show the very frame they land. Seen a little late, as anything smoothed must be, except for what it is about to do to
- * us: that runs on time, so that what looks like the moment to dodge is the moment to dodge.
+ * us: that runs on time, so that what looks like the moment to get out of the way is the moment to get out of the way.
  */
 final class Seen implements EntityFoe.Glimpse {
     private static final int KEPT = 32;
@@ -530,7 +530,7 @@ final class Seen implements EntityFoe.Glimpse {
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
         float[] was = own(p.prevPosX, p.posY, p.prevPosZ);
-        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2], Fight.I.dodging() ? .9f : 1.8f, was[0], was[2], .05f);
+        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2], Fight.I.low() ? .9f : 1.8f, was[0], was[2], .05f);
         if (room.deep <= 0) return;
         double a = Math.toRadians(yaw), cos = Math.cos(a), sin = Math.sin(a);
         // We cannot go further in,

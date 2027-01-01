@@ -111,7 +111,7 @@ final class Spells {
         }
         if (wanted >= 0) {
             Fight f = Fight.I;
-            boolean free = spell == null && after > .12f && f.dodge < 0 && f.swap < 0 && f.drink < 0 && f.winded <= 0 && (f.move == null || f.t >= f.move.spent);
+            boolean free = spell == null && after > .12f && f.swap < 0 && f.drink < 0 && f.winded <= 0 && (f.move == null || f.t >= f.move.spent);
             if (free && Mine.canCast(wanted)) begin(wanted);
             else if ((wait -= Feel.real) <= 0) {
                 if (spell == null) {

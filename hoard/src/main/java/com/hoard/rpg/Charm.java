@@ -4,7 +4,7 @@ package com.hoard.rpg;
 public enum Charm {
     KETTLE("Cracked Kettle", "Drinking lets off steam: everybody near is thrown back."),
     BOOTNAIL("Bootnail", "Land from a height and the ground passes it on to whoever is standing there."),
-    MOTHWING("Moth Wing", "A dodge straight after a dodge costs nothing."),
+    MOTHWING("Moth Wing", "Running from somebody, or at them, takes half as much out of you."),
     TALLOW("Tallow Stub", "Burning enemies burst when they die, and pass it on."),
     RABBIT("Rabbit's Other Foot", "The blow that should kill you does not. Once, until you next rest."),
     THIMBLE("Thimble", "Blows taken on a guard fill Focus instead of emptying your arm."),
