@@ -348,7 +348,14 @@ final class Halls {
             boolean on = t > 1.35f && t < 3.9f;
             // First a thread, so that one sees where it will begin; then all of it.
             float k = on ? pulse : t > .5f && t < 1.35f ? .12f + .2f * (t - .5f) : 0, wide = on ? .8f : .07f;
-            if (k > 0) beam(s, hx, hy, hz, hx + ux * d, hy, hz + uz * d, wide * .6f, wide, k, k);
+            // It opens out of his breast, and is at its full width before it is an arm's length away.
+            double near = Math.min(d, on ? 1.8 : .3);
+            if (k > 0) {
+                beam(s, hx - ux * .2, hy, hz - uz * .2, hx + ux * near, hy, hz + uz * near, .05f, wide, 0, k);
+                beam(s, hx + ux * near, hy, hz + uz * near, hx + ux * d, hy, hz + uz * d, wide, wide, k, k);
+                if (on) s.motes.add(new Stage.Mote("glow", hx, hy, hz, 1.6f, 0, 1, .86f, .55f, .9f * pulse, 2));
+                if (on) s.motes.add(new Stage.Mote("glow", hx + ux * (d - .2), hy, hz + uz * (d - .2), 2.4f, 0, 1, .8f, .45f, .8f * pulse, 1.8f));
+            }
             if (on) {
                 for (double q = 1; q < d; q += 3) s.lamps.add(new Stage.Lamp(hx + ux * q, hy, hz + uz * q, 1.7f, 1.2f, .5f, 5));
                 for (float n = dt * 120; n > Dust.R.nextFloat(); n--) {
