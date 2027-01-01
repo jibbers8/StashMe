@@ -523,7 +523,7 @@ public final class Vesper extends Beast {
 
     private static void crest(Model.Bone b, int i) {
         int big = 30 - i * 3;
-        b.box(-6, -2, -4, 12, 7, 8, GILT).box(-3, 4, -3, 6, 6, 6, plain(glow(SUN, 210))).box(-2, 5, -3.5, 4, 4, 7, plain(glow(NOON, 250)));
+        b.box(-6, -2, -4, 12, 7, 8, GILT).box(-3, 4, -3, 6, 6, 6, plain(glow(SUN, 170))).box(-2, 5, -3.5, 4, 4, 7, plain(glow(NOON, 190)));
         for (int r = -3; r <= 3; r++) {
             double a = Math.toRadians(r * 24);
             int l = r == 0 ? big : Math.abs(r) == 2 ? big * 3 / 4 : big / 2;
