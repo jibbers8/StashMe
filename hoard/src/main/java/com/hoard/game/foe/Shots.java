@@ -299,6 +299,8 @@ public final class Shots {
             if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
             // Off the ground is out of its way.
             if (p.posY - Ways.under(w, p.posX, p.posY + .05, p.posZ, 2) > .3) continue;
+            // And so is whoever has a wall or a pillar between himself and it. A step is not enough.
+            if (!Ways.blow(w, r.x, r.y + 1.4, r.z, p.posX, p.posY + 1, p.posZ)) continue;
             r.had.add(p);
             r.blow.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
             r.blow.at = new Vec3(p.posX, p.posY + .3, p.posZ);

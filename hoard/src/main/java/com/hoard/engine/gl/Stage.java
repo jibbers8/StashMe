@@ -284,6 +284,8 @@ public final class Stage {
     public final List<Chip> chips = new ArrayList<Chip>();
     public final List<Ribbon> ribbons = new ArrayList<Ribbon>();
     public final List<Mark> marks = new ArrayList<Mark>();
+    /** What warns of something: over every other mark. */
+    public final List<Mark> warnings = new ArrayList<Mark>();
 
     // ---- what a blow or a spell does to the whole picture, 0 to 1 unless said
 
@@ -308,6 +310,7 @@ public final class Stage {
         motes.clear();
         ribbons.clear();
         marks.clear();
+        warnings.clear();
         chips.clear();
         rings.clear();
     }

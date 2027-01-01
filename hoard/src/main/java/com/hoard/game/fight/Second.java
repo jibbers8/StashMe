@@ -23,14 +23,18 @@ public final class Second extends EntityLivingBase {
     }
 
     static void send(Fighter f, float much) {
+        send(f, much, 0);
+    }
+
+    static void send(Fighter f, float much, float turned) {
         Second d = new Second(f.p.worldObj);
         d.of = f.p;
         d.much = much;
         d.setHealth(d.getMaxHealth());
         d.setLocationAndAngles(f.p.posX, f.p.posY, f.p.posZ, f.p.rotationYaw, 0);
         d.renderYawOffset = d.rotationYawHead = f.p.rotationYaw;
-        // He goes one way as we go the other.
-        double yaw = Math.toRadians(f.p.rotationYaw);
+        // He goes one way as we go the other. turned: and one more, if there are two of him.
+        double yaw = Math.toRadians(f.p.rotationYaw + turned);
         d.motionX = -Math.sin(yaw) * .35;
         d.motionZ = Math.cos(yaw) * .35;
         f.p.worldObj.spawnEntityInWorld(d);

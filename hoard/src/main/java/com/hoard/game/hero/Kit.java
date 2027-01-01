@@ -175,15 +175,16 @@ public final class Kit {
         skills.clear();
     }
 
-    /** What the smith wants for making it better than this, in candle-ends. */
-    public static int price(int level) {
-        return 60 + 70 * level + 25 * level * level;
+    /** What the smith wants for making it better than this, in candle-ends. Less once there is fire again. */
+    public static int price(int level, boolean fire) {
+        int n = 60 + 70 * level + 25 * level * level;
+        return fire ? n * 3 / 5 : n;
     }
 
-    public boolean upgrade(String id) {
+    public boolean upgrade(String id, boolean fire) {
         int n = level(id);
-        if (!weapons.containsKey(id) || n >= Weapon.MOST || ends < price(n)) return false;
-        ends -= price(n);
+        if (!weapons.containsKey(id) || n >= Weapon.MOST || ends < price(n, fire)) return false;
+        ends -= price(n, fire);
         weapons.put(id, n + 1);
         return true;
     }

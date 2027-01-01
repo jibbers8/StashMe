@@ -94,7 +94,7 @@ public final class Slash {
             nx = -nx;
             ny = -ny;
         }
-        float out = (c[0] - mx) * nx + (c[1] - my) * ny, least = chord * .11f;
+        float out = (c[0] - mx) * nx + (c[1] - my) * ny, least = chord * (great && Math.abs(dx) > Math.abs(dy) ? .03f : .11f);
         out = Math.max(least, Math.min(chord * .30f, out));
         // A bow through both ends, as high as that in the middle.
         float px = mx + nx * out * 2, py = my + ny * out * 2;
@@ -107,7 +107,7 @@ public final class Slash {
         // Once the blade has stopped the rest runs after it.
         if (t > end) tail = Math.max(tail, Math.min(1, (t - end) / lag));
         if (lead - tail < .04f) return;
-        float most = (great ? .46f : whip ? .09f : small ? .17f : burns ? .17f + .05f * flame : .30f) * (last ? 1.3f : 1) * (1 + .12f * ring) * Math.min(1, chord / .8f);
+        float most = (great ? .30f : whip ? .09f : small ? .17f : burns ? .17f + .05f * flame : .30f) * (last ? 1.3f : 1) * (1 + .12f * ring) * Math.min(1, chord / .8f);
         java.util.Arrays.fill(cells, (byte) 0);
         int n = (int) Math.max(24, chord * 2.4f / CELL * AWAY);
         for (int i = 0; i <= n; i++) {
@@ -126,7 +126,6 @@ public final class Slash {
                 if (Math.abs(cx) > ACROSS || Math.abs(cy) > UP) continue;
                 float deep = r / Math.max(.02f, broad), old = (1 - v) * .55f;
                 int band = deep + old < .14f ? 4 : deep + old < .42f ? 3 : deep + old < .72f ? 2 : 1;
-                if (band == 1 && (cx + cy & 1) != 0) continue;
                 int o = (cy + UP) * (ACROSS * 2 + 1) + cx + ACROSS;
                 if (cells[o] < band) cells[o] = (byte) band;
             }
@@ -147,7 +146,7 @@ public final class Slash {
         return (float) (x - Math.floor(x));
     }
 
-    private static final float[] MUCH = {0, .40f, .55f, .74f, .95f};
+    private static final float[] MUCH = {0, .13f, .34f, .70f, .95f};
 
     private void paint(Stage s, int[] air, float wide, float glow, float strong) {
         double[] one = new double[3], two = new double[3], up = new double[3];

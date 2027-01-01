@@ -7,7 +7,7 @@ public enum Charm {
     MOTHWING("Moth Wing", "Running from somebody, or at them, takes half as much out of you."),
     TALLOW("Tallow Stub", "Burning enemies burst when they die, and pass it on."),
     RABBIT("Rabbit's Other Foot", "The blow that should kill you does not. Once, until you next rest."),
-    THIMBLE("Thimble", "Blows taken on a guard fill Focus instead of emptying your arm."),
+    THIMBLE("Thimble", "Blows taken on a guard fill Focus, and take half as much out of your arm."),
     WISHBONE("Wishbone", "A spell cast straight after a perfect parry is free."),
     CUCKOO("Cuckoo's Egg", "When things are nearly over, a Second Self turns up by itself."),
     HOURGLASS("Stopped Hourglass", "A perfect parry stops everybody but you, for a breath."),

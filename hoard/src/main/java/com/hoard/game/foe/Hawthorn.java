@@ -24,7 +24,7 @@ final class Hawthorn extends Wyrm {
 
     @Override
     double dies() {
-        return 8.6;
+        return 10.8;
     }
 
     @Override
@@ -141,11 +141,11 @@ final class Hawthorn extends Wyrm {
             going = wants = 0;
             charge = 0;
             rest("charge", 9);
-            me.poise -= me.kind.poise * .4f;
+            if (me.foot.gives()) me.poise -= me.kind.poise * .4f;
             Foes.noise(me.worldObj, "hit.wood.heavy", me.posX, me.posY + 3, me.posZ, 2.5f, .7f);
             me.sound("hurt", .85f);
             boughs = 3;
-            if (me.poise <= 0) me.shatter();
+            if (me.foot.gives() && me.poise <= 0) me.shatter();
             else me.begin("reel");
             return;
         }

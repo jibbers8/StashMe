@@ -3,7 +3,9 @@ package com.hoard.game.client.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.util.IntHashMap;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
@@ -37,21 +39,40 @@ public final class Controls {
         return l;
     }
 
-    /** Called every tick with whether we are in the country. */
-    static void in(boolean country) {
-        if (country == (kept != null)) return;
-        if (country) {
-            kept = new HashMap<KeyBinding, Integer>();
-            for (KeyBinding k : inTheWay()) {
-                kept.put(k, k.getKeyCode());
-                k.setKeyCode(Keyboard.KEY_NONE);
-            }
-        } else {
-            for (Map.Entry<KeyBinding, Integer> e : kept.entrySet()) e.getKey().setKeyCode(e.getValue());
-            kept = null;
-        }
-        KeyBinding.resetKeyBindingArrayAndHash();
+    private static List<KeyBinding> stream() {
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        List<KeyBinding> l = new ArrayList<KeyBinding>();
+        for (KeyBinding k : new KeyBinding[]{g.keyBindStreamStartStop, g.keyBindStreamPauseUnpause, g.keyBindStreamCommercials, g.keyBindStreamToggleMic}) if (k != null) l.add(k);
+        return l;
     }
+
+    /** Called every tick with whether we are in the country. Minecraft knows one binding for each key, whichever was put in last: there it is ours, anywhere else everybody else's. */
+    static void in(boolean country) {
+        if (!told || country != (kept != null)) {
+            told = true;
+            if (country) {
+                // These are looked at by their number, wherever they stand.
+                kept = new HashMap<KeyBinding, Integer>();
+                for (KeyBinding k : stream()) {
+                    kept.put(k, k.getKeyCode());
+                    k.setKeyCode(Keyboard.KEY_NONE);
+                }
+            } else if (kept != null) {
+                for (Map.Entry<KeyBinding, Integer> e : kept.entrySet()) e.getKey().setKeyCode(e.getValue());
+                kept = null;
+            }
+            KeyBinding.unPressAllKeys();
+            KeyBinding.resetKeyBindingArrayAndHash();
+        }
+        IntHashMap<KeyBinding> hash = ReflectionHelper.<IntHashMap<KeyBinding>, KeyBinding>getPrivateValue(KeyBinding.class, null, "hash", "field_74514_b");
+        if (country) for (KeyBinding k : inTheWay()) if (k.getKeyCode() != 0 && hash.lookup(k.getKeyCode()) == k) hash.removeObject(k.getKeyCode());
+        for (KeyBinding k : Minecraft.getMinecraft().gameSettings.keyBindings)
+            if (k.getKeyCode() != 0 && OURS.equals(k.getKeyCategory()) == country) {
+                if (hash.lookup(k.getKeyCode()) != k) hash.addKey(k.getKeyCode(), k);
+            }
+    }
+
+    private static boolean told;
 
     /** Minecraft's settings saved with everybody's own keys on them, whichever way they are now. */
     static void save() {
