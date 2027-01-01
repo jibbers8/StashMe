@@ -152,6 +152,7 @@ public final class Ride {
         }
         boolean held = Hold.on() || !Keys.free();
         double go = held ? 0 : (Keys.down(mc.gameSettings.keyBindForward) ? 1 : 0) - (Keys.down(mc.gameSettings.keyBindBack) ? 1 : 0);
+        if (Sunward.I.ends()) go = -1;
         boolean jump = !held && Keys.down(mc.gameSettings.keyBindJump), pressed = jump && !jumpWas;
         jumpWas = jump;
         if (!air) ground(p, go, pressed);
@@ -177,7 +178,7 @@ public final class Ride {
         if (Sunward.there()) {
             if (p.posY < 70) vy = Math.max(vy, (70 - p.posY) * 1.5);
             // Not into the sun itself.
-            double sx = p.posX - com.hoard.game.foe.Vesper.X, sy = p.posY - com.hoard.game.foe.Vesper.Y, sz = p.posZ - com.hoard.game.foe.Vesper.Z, sl = Math.max(1, Math.sqrt(sx * sx + sy * sy + sz * sz)), in = com.hoard.game.foe.Vesper.SUN + 5 - sl;
+            double sx = p.posX - com.hoard.game.foe.Vesper.X, sy = p.posY - com.hoard.game.foe.Vesper.Y, sz = p.posZ - com.hoard.game.foe.Vesper.Z, sl = Math.max(1, Math.sqrt(sx * sx + sy * sy + sz * sz)), in = com.hoard.game.foe.Vesper.SUN + 7 - sl;
             if (in > 0) {
                 vx += sx / sl * in * 6;
                 vy += sy / sl * in * 6;
@@ -409,7 +410,7 @@ public final class Ride {
         Model.Bone b = d.pose.model.get("saddle");
         float[] m = d.pose.at[b.index];
         double[] at = d.world(m[12], m[13], m[14]);
-        double tx = at[0] - d.x, ty = at[1] - d.y + (d.age > 3 ? 1.35 : .95), tz = at[2] - d.z;
+        double tx = at[0] - d.x, ty = at[1] - d.y + (d.age > 3 ? air ? 2.6 : 1.35 : .95), tz = at[2] - d.z;
         double e = 1 - Math.exp(-dt * 9);
         if (seated == 0) {
             eyeX = 0;

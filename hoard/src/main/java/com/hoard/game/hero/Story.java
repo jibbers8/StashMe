@@ -248,6 +248,11 @@ public final class Story implements Tale.Hands {
         had(due.keySet());
         if (bare && tale.step("road") != 1 && k.bare()) k.gain("squire");
         if (bare && !k.bare()) k.weapons.put(k.hand[0], Handed.level(tale));
+        if (bare) {
+            // And the rest of them one step behind it, as they would have come to somebody who was here.
+            int least = Math.max(0, Handed.level(tale) - 1);
+            for (java.util.Map.Entry<String, Integer> w : k.weapons.entrySet()) if (w.getValue() < least) w.setValue(least);
+        }
         // A letter, an egg, a pipe: they are carried for the story, by all of us or by nobody.
         NBTTagCompound items = c.getCompoundTag("items");
         k.items.clear();
@@ -512,7 +517,9 @@ public final class Story implements Tale.Hands {
         String kind = id.contains(".") ? id.substring(0, id.indexOf('.')) : id, what = id.substring(id.indexOf('.') + 1);
         // Bought already, and then found: somebody will want the second one.
         if (kind.equals("weapon") && k.weapons.containsKey(what) || kind.equals("charm") && k.charms.contains(com.hoard.rpg.Charm.of(what))) {
-            given("ends", 120);
+            int paid = 120;
+            for (Shops.Ware w : Shops.all()) if (w.id.equals(kind + "." + what)) paid = w.cost;
+            given("ends", paid);
             return;
         }
         if (kind.equals("ends")) {

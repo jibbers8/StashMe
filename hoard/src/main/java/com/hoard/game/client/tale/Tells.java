@@ -104,7 +104,8 @@ final class Tells implements Glass.Teller {
         n.quest = q.name;
         n.questStep = s.words + (s.many > 1 && s.many > Ours.TALE.count(q.id) && !s.deed.equals("killed") ? "  (" + Ours.TALE.count(q.id) + " of " + s.many + ")" : "");
         n.questIcon = Ours.icon(q);
-        double[] at = where(s.where);
+        // Out by the sun it follows her: eighty blocks of dragon, and one loses her.
+        double[] her = com.hoard.game.client.Sunward.face(), at = her != null ? her : where(s.where);
         if (at == null) return;
         double far = Math.sqrt((at[0] - p.posX) * (at[0] - p.posX) + (at[2] - p.posZ) * (at[2] - p.posZ));
         float[] v = Glass.see(at[0], at[1] + 2.4, at[2]);

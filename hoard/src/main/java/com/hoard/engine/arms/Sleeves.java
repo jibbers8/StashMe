@@ -75,7 +75,7 @@ public final class Sleeves {
         Model.Bone flat = arm.bone("flat", 0, 0, 0);
         flat.box(-1, -2, -1, 2, 4, 4, hand);
         for (int i = 0; i < 4; i++) flat.box(-.5, 1.1 - i * 1.05, i == 0 || i == 3 ? -4 : -5, 1, 1, i == 0 || i == 3 ? 3 : 4, 0, 0, 0, finger.shade(i % 2 == 0 ? 0 : -1));
-        flat.box(-2.4, 1, -1.5, 2, 1, 3, 0, 35, 0, finger);
+        flat.box(-2.4, .85, -1.5, 2, 1, 3, 0, 35, 0, finger);
         arm.box(-1.5, -1.5, 3, 3, 3, 2, hand.shade(-1));
         switch (armour) {
             case "plate":

@@ -229,7 +229,9 @@ public final class Hands {
             right.az = -10;
             right.el = 86;
         }
+        rig.raised = false;
         rig.arm(out, Sleeves.of(armour, 1), right, 1);
+        rig.raised = true;
     }
 
     private static float[] shifted(float[] at, float[] way, float by) {

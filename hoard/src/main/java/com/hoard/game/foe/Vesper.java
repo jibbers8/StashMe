@@ -250,7 +250,7 @@ public final class Vesper extends Wyrm {
             aimed("bite");
             return;
         }
-        if (d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
+        if (d > 11 && d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
             aimed("gust");
             return;
         }
@@ -298,7 +298,7 @@ public final class Vesper extends Wyrm {
             if (t >= 1.2 && last == 0) {
                 last = 1;
                 double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw));
-                if (d < 24 && side < 80 && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
+                if (d < 19 && side < 80 && behindSun(p) && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
             }
         } else if (a.equals("flares")) {
             int due = t < 1.2 ? 0 : Math.min(5 + act, (int) ((t - 1.2) / .28) + 1);

@@ -424,9 +424,16 @@ final class Seen implements EntityFoe.Glimpse {
             float[] at = pose.mark("tip");
             if (at == null) at = pose.mark("eyes");
             double[] g = at == null ? new double[]{x, y + h * .85, z} : world(at);
-            float k = glint > .33f ? (.45f - glint) / .12f : glint / .33f;
-            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
-            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k, 0, 1, .1f, .06f, .8f, 1.6f));
+            float k = glint > .33f ? (.45f - glint) / .12f : glint / .33f, wide = 1;
+            if (at == null && role instanceof Bulk) {
+                // The middle of a dragon is inside it: on its head, and out of that towards us.
+                double[] head = bone("head");
+                double mx = head[0] + head[3] * 1.7, my = head[1] + head[4] * 1.7, mz = head[2] + head[5] * 1.7, toX = s.x - mx, toY = s.y - my, toZ = s.z - mz, far = Math.max(.1, Math.sqrt(toX * toX + toY * toY + toZ * toZ)), out = Math.min(far * .6, 2) / far;
+                g = new double[]{mx + toX * out, my + toY * out, mz + toZ * out};
+                wide = 1.7f;
+            }
+            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k * wide, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
+            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k * wide, 0, 1, .1f, .06f, .8f, 1.6f));
             s.lamps.add(new Stage.Lamp(g[0], g[1], g[2], 1.4f * k, .1f, .05f, 5));
         }
         if (!now.ground || role instanceof Part.Has) return;
@@ -525,7 +532,7 @@ final class Seen implements EntityFoe.Glimpse {
 
     /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
-        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || Reckon.on() || motion.dead >= 0 || Pup.riding()) return;
+        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || Reckon.on() || motion.dead > 6 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
         if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
         bulk = ((Bulk) role).bulk(pose, bulk);

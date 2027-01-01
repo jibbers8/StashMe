@@ -120,8 +120,8 @@ public final class Hands {
                 right.x += (float) Math.sin(breath * 83) * shiver + .03f * k2;
                 right.y += (float) Math.sin(breath * 67) * shiver + (family == Family.GREAT ? .08f : .07f) * k2;
                 right.z += .09f * k2;
-                right.az += 15 * k2 + (float) Math.sin(breath * 71) * 130 * shiver;
-                right.el += 16 * k2;
+                right.az += (family == Family.GREAT ? 4 : 15) * k2 + (float) Math.sin(breath * 71) * 130 * shiver;
+                right.el += (family == Family.GREAT ? 6 : 16) * k2;
                 if (family == Family.KNIVES) {
                     left.x -= .08f * k2;
                     left.z += .14f * k2;

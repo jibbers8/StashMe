@@ -59,7 +59,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** It has been finished since it went down. */
     private boolean had;
     /** Once it has been down it holds firm for a while. */
-    private final Footing foot = new Footing();
+    final Footing foot = new Footing();
     private int flinch, held;
     /** Ticks it stands thrown open for by a perfect parry: our chance. */
     private int open;

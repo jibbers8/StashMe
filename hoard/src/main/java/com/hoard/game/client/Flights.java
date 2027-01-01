@@ -294,7 +294,8 @@ final class Flights {
 
     static void flare(double x, double y, double z, int rgb, float much) {
         Fx.mote("star").at(x, y, z).size(.42 * much, -2).turn(Fx.R.nextFloat() * 90, 0).colour(0xFFFFFF).glow(2.4, 1).life(.08).fade(0);
-        Fx.mote("ring").at(x, y, z).size(.15, 5 * much).colour(rgb).glow(1.6, .8).life(.14);
+        // Not for what comes ten times a second: its ring would never go.
+        if (much >= .5f) Fx.mote("ring").at(x, y, z).size(.15, 5 * much).colour(rgb).glow(1.6, .8).life(.14);
         Fx.lamp(x, y, z, rgb, 1.2 * much, 6, .16);
         for (int i = 0; i < 6 * much; i++) Fx.mote("spark").at(x, y, z).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.09, -.15).air(2, 3).colour(rgb).glow(2, 1).life(.2 + Fx.R.nextDouble() * .2);
     }

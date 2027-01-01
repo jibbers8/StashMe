@@ -24,7 +24,7 @@ chest.4      | chest             | Open                          | chest 4      
 chest.10     | chest             | Open                          | chest 10        | !chest.10 cleared:rustwood.1 | +chest.10 give:weapon.woodsplitter give:ends.30
 chest.11     | chest             | Open                          | chest 11        | !chest.11 cleared:rustwood.2 | +chest.11 give:weapon.chandelier give:armour.rustleaf
 chest.12     | chest             | Open                          | chest 12        | !chest.12 cleared:rustwood.3 | +chest.12 give:weapon.miller give:ends.40
-chest.13     | chest             | Open                          | chest 13        | !chest.13 cleared:rustwood.4 | +chest.13 give:weapon.threestring give:point.1
+chest.13     | chest             | Open                          | chest 13        | !chest.13 cleared:rustwood.4 | +chest.13 give:weapon.threestring give:ends.40
 chest.14     | chest             | Open                          | chest 14        | !chest.14 | +chest.14 give:charm.pebble give:ends.20
 chest.20     | chest             | Open                          | chest 20        | !chest.20 cleared:sallows.1 | +chest.20 give:weapon.fetch give:ends.40
 chest.21     | chest             | Open                          | chest 21        | !chest.21 cleared:sallows.2 | +chest.21 give:weapon.dowser give:ends.40
@@ -37,8 +37,8 @@ chest.40     | chest             | Open                          | chest 40     
 chest.50     | chest             | Open                          | chest 50        | !chest.50 | +chest.50 give:weapon.candlewright give:ends.15
 chest.51     | chest             | Open                          | chest 51        | !chest.51 cleared:secret.1 | +chest.51 give:charm.thimble give:point.1 give:ends.60
 ring.*       | item.ring         | Take the ring                 | shrine * 0 1    | !ring.* !done:forty | +ring.* give:item.ring begin:forty
-letter       | item.letter       | Take the letter               | chest 13 1 1    | letter=1  | give:item.letter
-ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday=1 | give:item.ledger
+letter       | item.letter       | Take the letter               | chest 13 1 1    | letter<2  | give:item.letter step:letter=2
+ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday<2 | give:item.ledger step:tuesday=2
 stove        | none              | Look at the stove             | chest 23 -1 1   | stove=1   | tell:opened,stove
 organ        | none              | Put the pipe back and play it | organ           | dead=4 has:item.pipe | take:item.pipe do:organ
 forge        | item.longcandle   | Light the Long Candle         | door forge      | fire=4 has:item.longcandle | take:item.longcandle do:forge

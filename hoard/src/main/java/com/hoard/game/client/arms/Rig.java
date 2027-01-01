@@ -47,6 +47,9 @@ public final class Rig {
         return put(out, p.settle(), h.x, h.y, h.z, h.edge(), h.along(), size);
     }
 
+    /** Whether an arm held high is turned out to its side. Not for one that draws a bow, which has an elbow of its own. */
+    boolean raised = true;
+
     /** The arm that holds it. side 1 is the right. */
     public Stage.Actor arm(List<Stage.Actor> out, Model m, Hand h, int side) {
         Pose p = pose(side > 0 ? 6 : 7, m).clear();
@@ -56,7 +59,7 @@ public final class Rig {
         float[] y = h.along(), s = elbow[side > 0 ? 1 : 0], z = {s[0] - h.x, s[1] - h.y, s[2] - h.z};
         // A raised arm would hide what it swings, so it is held out to its own side and further off than anybody's could be.
         float high = Math.max(0, Math.min(1, (h.y + .40f) / .34f));
-        if (high > 0) {
+        if (high > 0 && raised) {
             high = high * high * (3 - 2 * high);
             float[] aside = {side > 0 ? .95f : -.42f, side > 0 ? -.62f : -.95f, .10f};
             for (int i = 0; i < 3; i++) z[i] += (aside[i] - z[i]) * high;

@@ -229,7 +229,8 @@ public final class Fighter {
         if (kit.flasks <= 0 || dying >= 0) return;
         if (!Wayside.stays(kit.wears(Charm.CORK), ++drunk)) kit.flasks--;
         kit.changed();
-        heal(45);
+        // With the broth in it, from whoever was brought the letter about closing time.
+        heal(com.hoard.game.hero.Story.of(p).tale.step("soup") < 0 ? 55 : 45);
         if (kit.wears(Charm.YESTERDAY)) mercyUntil = Math.max(mercyUntil, now + 36);
         if (kit.wears(Charm.KETTLE)) Combat.around(this, p.posX, p.posY + 1, p.posZ, 4.5, "kettle", 6, 34, 12, null);
     }

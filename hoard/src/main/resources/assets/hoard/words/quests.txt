@@ -14,7 +14,7 @@
 9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
 
 = spring | What Hawthorn Took | main
-1 | Stand among the stones on the wood road | stones 2 | learned * | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
+1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
 3 | Find whoever lives out in the wood | who:beekeeper | | Somebody keeps bees out here. There aren't any bees.
 4 | Go down into the hollow under Old Sorrow | lair hawthorn | freed hawthorn | Hawthorn is under the big oak. I'm to stand in front of a tree, and then not.
