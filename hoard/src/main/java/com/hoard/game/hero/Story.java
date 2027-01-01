@@ -153,11 +153,12 @@ public final class Story implements Tale.Hands {
         // A friend put the egg in the fire: there is one for each of us.
         if (ticks % 20 == 0 && tale.lostEgg(stage())) hatched("");
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
-            // Whoever comes to the second place by another way than past the first has come all the same.
-            int now = tale.step(q.id), to = 0;
-            for (int i = now; q.step(i) != null && q.step(i).deed.equals(Deeds.REACHED); i++) {
-                Places.Place at = Hoard.places().one(q.step(i).to);
-                if (at == null ? i == now : near(at.x, at.y, at.z, 9)) to = i;
+            Quests.Step s = q.step(tale.step(q.id));
+            if (!s.deed.equals(Deeds.REACHED)) continue;
+            Places.Place at = Hoard.places().one(s.to);
+            if (at == null || near(at.x, at.y, at.z, 9)) {
+                Deeds.tell(p, Deeds.REACHED, s.to);
+                break;
             }
             // Past it by another way, and on to what comes after it: nobody has to go back for a place.
             int to = 0;
