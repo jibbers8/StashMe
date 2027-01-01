@@ -283,7 +283,7 @@ public final class Renderer {
         beam.clear();
         beamWay.clear();
         beamLight.clear();
-        put(s, 0, 0, 3, 5.4f, 0, 1, 0, .8f, .034f, .05f, .078f);
+        put(s, 0, 0, 3, 7.4f, 0, 1, 0, .8f, .034f, .05f, .078f);
         // Two of the four flues. The mouth of each is 32 blocks west of the middle and 11 up; the light meets the floor where the sun's height says.
         float[] sun = com.hoard.engine.land.Light.EVENING;
         for (int i = 0; i < 2; i++) {
