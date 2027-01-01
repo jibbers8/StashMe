@@ -392,9 +392,24 @@ public class StoryTest {
             org.junit.Assert.assertNotNull(h.who, com.hoard.rpg.story.People.of(h.who));
             org.junit.Assert.assertTrue(h.words, com.hoard.engine.glass.Letters.PLAIN.wrap(h.words, 150).size() < 5);
             for (String[] n : h.when.names()) if (n[1].equals("done")) Quests.of(n[2]);
+            // A word in brackets is a gesture. One that nobody knows is taken out without a sound.
+            if (h.how != null) org.junit.Assert.assertTrue(h.who + ": " + h.how, java.util.Arrays.asList(com.hoard.rpg.story.People.HOWS).contains(h.how));
             who.add(h.who);
         }
         org.junit.Assert.assertTrue(who.size() > 18);
+    }
+
+    /** What is said is read while standing in front of somebody: two breaths, and no more of it at a time. And the Queen never shortens a word. */
+    @Test
+    public void nobodyTalksTooLong() {
+        String who = "";
+        for (String l : com.hoard.rpg.story.Texts.read("people")) {
+            if (l.startsWith("# ")) who = l;
+            if (l.isEmpty() || "#@?~!>*/=".indexOf(l.charAt(0)) >= 0) continue;
+            String says = l.replaceAll("\\([a-z]+\\)|\\*", "").trim();
+            org.junit.Assert.assertTrue(who + ": " + says, says.length() <= 112);
+            if (who.startsWith("# queen ")) org.junit.Assert.assertFalse(says, says.matches(".*(n't|'m|'d|'ll|'ve)\\b.*"));
+        }
     }
 
     /** Whoever leaves while it is hatching still has an egg to put in the fire, and an old save that lost it is given its dragon. */

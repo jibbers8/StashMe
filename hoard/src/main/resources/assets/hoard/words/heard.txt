@@ -23,10 +23,12 @@ townswoman 4 | freed.kiln       | Shoes *off*. The floor's warm. Feel it.
 innkeep      |                  | We've beds. We've had the same people in some of them for years.
 innkeep      | freed.kiln       | Soup's on! It's soup, and it's *on*!
 chandler     |                  | Don't touch, don't lean, don't sneeze.
-chandler     | freed.kiln       | Half price! (cough) Of the new price.
-smith        | !freed.kiln      | Cold iron. It's all *cold* iron, that's the trouble.
-smith        | freed.kiln       | Hear that? That's it *singing*, that is.
-reeve        |                  | Four hundred and six households. I counted again. It's all I've got to count.
+chandler     | freed.kiln       | Half price! (point) Of the new price.
+smith        | !freed.kiln      | Cold iron. All of it. That's the trouble.
+smith        | freed.kiln       | Hear that? Singing, that is.
+smith        | !freed.kiln      | Four hundred and one. (sigh) Who's been at my candles?
+smith        | dawn             | Nobody's asked me for a sword all day. Hinges. All hinges.
+reeve        |                  | Four hundred and six on the roll. I counted again. It's all I've got to count.
 reeve        | freed.dirge      | Four hundred and six. Nobody's *extra*.
 child        | !dawn            | I'm not up late. You're up late.
 child        | freed.hawthorn   | I found a frog. I've called it Queen Maud.
@@ -34,23 +36,42 @@ child        | freed.dirge      | Can it breathe fire yet? Can it do *me*?
 groom        | !freed.hawthorn  | There's nothing in the stables. I still sweep. They might come back and look.
 ferryman     | !freed.dirge     | (sigh) No, sir. Just the one trip each, sir. It's in the name.
 ferryman     | freed.dirge      | First quiet crossing I've had. I didn't care for it. I'll get to like it.
+ferryman     | !freed.dirge     | Move along inside. There's no inside. Move along.
+ferryman     | freed.dirge      | "Turned out nice." No. "Turned out *nice*." No.
 sexton       | !freed.dirge     | Lie down, Mr Hollis. It's not your turn. It's nobody's turn.
 sexton       | freed.dirge      | All tucked in. (nod) Every one.
+sexton       | !freed.dirge     | Back in, Mr Hollis. Three times today. I'll start charging.
+sexton       | freed.dirge      | Beans there. Marrows there. And nobody under any of it.
 beekeeper    | !freed.hawthorn  | They'd be out here, if there were any. They'd be just *there*.
 beekeeper    | freed.hawthorn   | Slow down, ladies. It's not going anywhere.
+beekeeper    | !freed.hawthorn  | The baker's had twins. (sigh) You'd have liked to be told that.
+beekeeper    | freed.hawthorn   | I've told them nine years of it. We've got as far as the wet autumn.
 wizard       |                  | Not that one. Nor that one. Who *labels* these? (sigh) I do.
 wizard       | freed.dirge      | There's the Kettle! And the Lesser Spoon! They *stayed*!
 miner        | !freed.kiln      | Sixty foot of good black coal, and not one flame to put it in.
 miner        | freed.kiln       | I've stopped shivering. I feel like I've forgotten something.
+miner        | !freed.kiln      | Evening, Joss. Evening, Penns. Evening, Mab. (sigh) Well. Good night.
+miner        | done:cards       | Who's had my good chair? I know who's had my good chair.
 keeper       |                  | One light. It's not a *big* sea, if there's one light on it.
+keeper       | !dawn            | Ninety-one steps. Ninety-two, if you count the one that isn't there.
+keeper       | dawn             | Lamp's out. It's *day*. I keep going up to look at it being out.
 ghost.queue  |                  | No pushing. We've all got the same amount of time.
+ghost.queue  |                  | We moved up, the year before last. It was ever so exciting.
 ghost.wilf   |                  | (sorry) Has anybody got a dry boot? Just the one would do.
 penn         |                  | Snap. (laugh) Snap. I'm winning.
+penn         |                  | That's not a six, young man. That's a nine, and you're ashamed of it.
 goblin.cook  |                  | More salt! No! *That* is sand!
+goblin.cook  |                  | Taste it. Who bit the spoon? *Who bit the spoon?*
+queen        | !freed.dirge     | Hester. Coll. Bartle. (sigh) No. One more time, from the gate.
+queen        | freed.dirge !dawn | Forty. (nod) Good evening, gentlemen. Good evening, Hester.
+ghost.knight | !freed.dirge     | In my day a queue had a *front*. (cross) One could see it.
+townswoman 3 | !dawn !aside.duel | He'll be home when he's won. He was never one to hurry it.
 townsman 1   | dawn             | Morning! (laugh) Morning. Morning! I can't stop.
 townswoman 1 | dawn             | Dinner's at *noon*. There's a noon!
 townsman 3   | dawn             | Pass, friend. I'm off at six. There's a *six*.
 townsman 4   | dawn             | They've stopped biting. It's *day*. I don't mind.
 innkeep      | dawn             | Closing time! (laugh) I've waited eleven years to say that.
 groom        | freed.hawthorn   | She's down on the bank again. Eating somebody's *hat*, I expect.
+groom        | !dawn            | Three pegs, three bridles. I do the brass on Sundays. It's always Sunday.
+groom        | dawn             | Stop looking at it, Biscuit. You'll go blind, and then where will we be?
 reeve        | dawn             | Thursday. Friday. I've *missed* them.
