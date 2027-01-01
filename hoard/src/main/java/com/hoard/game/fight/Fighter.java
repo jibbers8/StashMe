@@ -297,7 +297,15 @@ public final class Fighter {
 
     /** Back there because we ask for it: out of a hole that nobody has found yet. Not out of a fight, and it mends nothing. */
     void home() {
-        if (hunted() || down != null || isDying()) return;
+        if (down != null || isDying()) return;
+        // Out over the sea there is no hearth to go back to but by the beach.
+        boolean sea = com.hoard.rpg.Beaten.outAtSea(p.posX);
+        if (sea || hunted()) {
+            NBTTagCompound t = new NBTTagCompound();
+            t.setBoolean("sea", sea);
+            Wire.to(p, "stay", t);
+            return;
+        }
         float health = p.getHealth(), breath = stamina;
         int flasks = kit.flasks;
         boolean gone = rabbitGone;

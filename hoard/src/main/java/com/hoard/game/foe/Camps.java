@@ -234,6 +234,11 @@ public final class Camps {
             here.add(f);
         }
         for (int i = 0; i < all.length; i++) if (all[i] != null && c.all.get(i).friend >= 0) all[i].mind.friend = all[c.all.get(i).friend];
+        if (!here.isEmpty() || !c.named) return;
+        // The only ones left were those there is no room for: then nobody will fall any more, and the camp is as good as cleared.
+        for (byte b : s) if (b == ALIVE) return;
+        for (EntityPlayer each : w.playerEntities) if (each instanceof EntityPlayerMP) page((EntityPlayerMP) each).setBoolean(c.name + " cleared", true);
+        Deeds.tell(p, Deeds.CLEARED, c.name);
     }
 
     // ---- what stands about in them: lamp oil, the camp fire, and the drum
