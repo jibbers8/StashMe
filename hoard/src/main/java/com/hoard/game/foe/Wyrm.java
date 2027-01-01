@@ -456,7 +456,10 @@ abstract class Wyrm extends Mind {
         double most = 99;
         for (EntityPlayer p : me.worldObj.playerEntities) {
             double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ));
-            if (d < 16 && Math.abs(p.posY - me.posY) < 6 && fair(p) && from("", p) < 1.7) most = Math.min(most, Math.max(1.1, 14 / Math.max(3, d)));
+            if (d > 16 || Math.abs(p.posY - me.posY) > 6 || !fair(p)) continue;
+            double off = from("", p);
+            // Whoever is right under its head or in among its legs is let out first: its head must not come round after him as fast as he goes.
+            if (off < 1.7) most = Math.min(most, Math.max(.2, Math.max(1.1, 14 / Math.max(3, d)) * Math.min(1, off / 1.1)));
         }
         return (float) most;
     }

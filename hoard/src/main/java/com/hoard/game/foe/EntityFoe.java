@@ -331,7 +331,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** It has had that, and is still there: on its feet, and angry. */
     public void outlived() {
         if (kind.way == Foe.Way.DRAGON || isDead) return;
-        if (broken > 1) broken = 1;
+        if (broken > 0) {
+            broken = 0;
+            poise = kind.poise;
+            stubborn = 20;
+            mind.upAgain();
+        }
         held = 26;
     }
 

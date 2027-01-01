@@ -8,6 +8,9 @@ uniform float uGone, uShine, uUnder, uSeam, uPlain, uRim, uReads, uNear;
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 #ifndef DEPTH
+// Sixteen steps from nothing to everything, spread as evenly as they can be over four pixels by four.
+float evenly(vec2 p) { p = floor(p); return fract(p.x / 2.0 + p.y * p.y * .75); }
+float net(vec2 p) { return evenly(p * .5) * .25 + evenly(p) + .03; }
 float grit(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 // Which of two lands of a soft random map this pixel of it is in.
 float side(vec3 p) {
@@ -32,8 +35,8 @@ void main() {
     vec3 q = floor(vOwn + .01);
     if (fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uGone) discard;
 #ifndef DEPTH
-    // What is right in front of our eyes goes to pieces, a pixel at a time, rather than be all there is to see.
-    if (grit(q) * .6 + .4 > length(vAt) / max(uNear, .001)) discard;
+    // What is right in front of our eyes is seen through, as through a fine net, rather than be all there is to see.
+    if (uNear > 0.0 && net(gl_FragCoord.xy) > smoothstep(.3, 1.0, length(vAt) / uNear)) discard;
     // Cloth and skin have no facing of their own: they are lit on whichever side we see, and the sun comes through a little.
     bool skin = dot(vFacing, vFacing) < 1e-9;
     vec3 n = skin ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);
