@@ -29,7 +29,7 @@ public class SettingsBoard extends Board {
     private final List<Group> groups;
     private final List<KeyLine> keys;
     private final Runnable done;
-    private int group, scroll;
+    private int group, scroll, rows = 1;
     private String dragging;
     private KeyLine asking;
 
@@ -185,11 +185,21 @@ public class SettingsBoard extends Board {
                 return;
             }
         }
+        if ((way == UP || way == DOWN) && on != null && on.startsWith("key") && on.length() > 3 && Character.isDigit(on.charAt(3))) {
+            // The list goes along when the next one is not to be seen.
+            int to = Integer.parseInt(on.substring(3)) + (way == DOWN ? 2 : -2);
+            if (to >= 0 && to < keys.size() && (to / 2 < scroll || to / 2 >= scroll + rows)) {
+                scroll += way == DOWN ? 1 : -1;
+                look("key" + to);
+                return;
+            }
+        }
         super.go(way);
     }
 
     private String keys(int x, int y, int pw, int ph) {
-        int rows = ph / 17, cols = 2, cw = pw / cols;
+        rows = ph / 17;
+        int cols = 2, cw = pw / cols;
         int most = Math.max(0, (keys.size() + cols - 1) / cols - rows);
         scroll = Math.max(0, Math.min(most, scroll));
         String says = "Choose one, then press the key you want for it.";
