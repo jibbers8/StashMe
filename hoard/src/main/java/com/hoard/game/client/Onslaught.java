@@ -37,6 +37,7 @@ public final class Onslaught implements Eyes.Prop {
     private final Pose[] poses = new Pose[4];
     private final Motion[] motions = new Motion[4];
     private Stage.Actor gate;
+    private Furnace furnace;
 
     private Onslaught() {
     }
@@ -68,6 +69,7 @@ public final class Onslaught implements Eyes.Prop {
             // From over there, and then from the hill behind it.
             Noises.far("siege.horn", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
         }
+        if (what.equals("kiln") && furnace != null) furnace.breathes();
         if (what.equals("boom")) {
             double d = mc.thePlayer == null ? 99 : mc.thePlayer.getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             if (d < 40) Feel.rattle((float) (.34 * (1 - d / 44)));
@@ -125,6 +127,9 @@ public final class Onslaught implements Eyes.Prop {
         for (java.util.Iterator<double[]> i = over.keySet().iterator(); i.hasNext(); ) if (!falls(s, i.next(), dt)) i.remove();
         if (line > .01f) lights(s, t, dt, on && stage == Siege.Stage.NIGHT ? sec : 999);
         gate(s, dt);
+        if (!kiln || !on || stage == Siege.Stage.HALL) return;
+        if (furnace == null) furnace = new Furnace();
+        furnace.draw(s, (float) dt, stage != Siege.Stage.NIGHT || woken && sec > Siege.HORN);
     }
 
     private void lights(Stage s, double t, double dt, double sec) {
@@ -237,6 +242,7 @@ public final class Onslaught implements Eyes.Prop {
         I.stage = null;
         Music.siege(false);
         I.over.clear();
+        I.furnace = null;
         I.dusk = I.line = 0;
         I.bars = 1;
         I.woken = false;
