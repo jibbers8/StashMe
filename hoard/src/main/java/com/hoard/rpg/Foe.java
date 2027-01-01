@@ -377,7 +377,7 @@ public final class Foe {
         f.does("cut", 27, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
         f.does("backcut", 25, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
         f.does("bow", 28, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
-        f.does("haul", 27, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .85);
+        f.does("haul", 27, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
         f.does("reap", 33, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(110).steady(200);
         f.does("butt", 17, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
         f.does("up", 32, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");
@@ -430,5 +430,18 @@ public final class Foe {
         f.does("gust", 12, 30, 22).at(0, 28).often(1, 8).track(0).shot("own").red();
         f.does("flares", 20, 30, 6).at(0, 60).often(1, 8).track(0).shot("own");
         f.does("shake", 0, 0, 0).at(0, 60).often(1, 11).track(0).shot("own").red();
+        // ---- the great ones of the realm. What they do with these is for their minds: see game.foe.Lord.
+        // Hald: with the hammer as it is, with the hammer out of the fire, and with it on a chain.
+        f = add("hald", "Lord Hald Marrow", Way.LORD, 2500, 330, 5).body(1.7, 4.5, "ogre", "armour").pace(1.9, 5, 150, 4).worth(450, 480).boss(5, 60);
+        f.does("sweep", 34, 44, 11).at(0, 4).often(3, 0).lunge(1.2).track(120).steady(120).then("backhand", .6);
+        f.does("backhand", 31, 40, 11).at(0, 4).often(0, 0).lunge(1).track(120).steady(120).then("drop", .35);
+        f.does("drop", 46, 70, 9).at(1, 4.6).often(2, 5).lunge(1.5).track(120).steady(200).red().sure(.5).ring(6.5);
+        f.does("butt", 24, 40, 12).at(0, 1.6).often(3, 2).lunge(.8).track(150).steady(90);
+        f.does("cuff", 24, 34, 8).at(0, 2).often(2, 1).lunge(1).track(170).steady(90).then("sweep", .45);
+        f.does("stamp", 26, 50, 10).at(0, 1.8).often(1, 6).track(40).steady(150).red().ring(3.4);
+        f.does("wade", 38, 56, 12).at(5, 10).often(3, 5).lunge(6.2).track(110).steady(160);
+        f.does("stoke", 0, 0, 0).at(0, 99).often(0, 4).track(0).shot("own");
+        f.does("cast", 36, 50, 9).at(5, 14).often(4, 3.4).track(130).steady(120).shot("own");
+        f.does("whirl", 33, 46, 12).at(0, 12).often(3, 11).track(0).steady(260).shot("own");
     }
 }

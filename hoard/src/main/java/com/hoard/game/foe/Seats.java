@@ -75,6 +75,7 @@ public final class Seats {
         if (id.equals("orla")) return new Orla(f, x, y, z, far);
         if (id.equals("fenn")) return new Fenn(f, x, y, z, far);
         if (id.equals("amaranth")) return new Amaranth(f, x, y, z, far);
+        if (id.equals("hald")) return new Hald(f, x, y, z, far);
         return new Plain(f, x, y, z, far);
     }
 
