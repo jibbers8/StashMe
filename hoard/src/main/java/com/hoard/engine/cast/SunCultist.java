@@ -25,7 +25,7 @@ public final class SunCultist extends Plated {
         // A gorget with rays on it, over the shoulders.
         chestBone.over(-5, 7.4, -3, 10, 2, 6, .3, brass.ink("r", 0xC8402A).on(Paint.NORTH, 1, 0, "r..rr..r"));
         chestBone.front(-3.5, 4, -3.3, 1, brass, ".......", " . . . ", " .   . ");
-        both("arm", b -> b.box(-1.5, -4, -1.5, 3, 5, 3, cloth).over(-2, -2.4, -2, 4, 3, 4, .3, 0, 0, -8, cloth.bottom(1, sash)));
+        both("arm", b -> b.box(-1.5, -4, -1.5, 3, 5, 3, cloth).over(-1.5, -2.4, -1.5, 3, 3, 3, .6, cloth.bottom(1, sash)));
         both("fore", b -> b.box(-1, -5, -1, 2, 6, 2, skin).over(-1, -4, -1, 2, 3, 2, .5, brass.band(1, 1, strap)));
         both("hand", b -> b.box(-1.5, -2, -1.5, 3, 3, 3, skin.on(Paint.NORTH, 0, 0, "555", "1.1")));
         // A hood, and tied in front of it the bottom of a copper pan, hammered into what he thinks it looks like. It is smiling. The rays are whatever was in the drawer.

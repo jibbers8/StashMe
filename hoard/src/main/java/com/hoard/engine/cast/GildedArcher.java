@@ -13,7 +13,7 @@ public final class GildedArcher extends Gilded {
 
     public GildedArcher() {
         super("gilded archer");
-        uniform(pale, 11, false);
+        uniform(pale, 10, false);
         headBone.box(-4, 0, -4, 8, 8, 8, pale.shade(-1).side(Paint.NORTH, soot)).over(-4, 3, -4, 8, 5, 8, .4, pale.side(Paint.DOWN, NOTHING).side(Paint.NORTH, soot)).box(-3, 8, -2, 6, 2, 6, pale);
         headBone.front(-4.5, -.5, -5.4, 1, gold.ink("skw", SUN & 0xFFFFFF | 0xF0000000, INK, WINE[3]),
                 "  55555  ", " 4.....3 ", "4..www..2", "4.wkkkw.2", "4wkksskw2", "4wkksskw2", "3.wkkkw.2", " 3.www.1 ", "  22222  ");
@@ -37,8 +37,8 @@ public final class GildedArcher extends Gilded {
         limbs.get(footL).readyFront = 3.5f;
         limbs.get(footR).readyFront = -3;
         limbs.get(footR).readyOut = 1.4f;
-        arms(hand(6.6, -2, -1.5, 0, -44, 0), hand(5, 4, -6, 14, 20, 0), hand(7, 2, -1, 0, 0, 0), hand(-6.8, -1.5, -1, 0, 0, 0), hand(-6, 3.5, -6.5, 30, 10, 20), hand(-6.5, 1, -1, 0, 0, 0));
-        dressed(11);
+        arms(hand(6.6, -2, -1.5, 0, -44, 0), hand(5, 4, -6, 14, 20, 0), hand(7, 2, -1, 0, 0, 0), hand(-6.8, 0, -2.5, 0, 0, 50), hand(-6, 3.5, -6.5, 30, 10, 20), hand(-6.5, 1, -1, 0, 0, 0));
+        dressed(10);
         dangle("quiver", 0, -8, 0, 120, 8, 200, 18);
         size = new Size(.7, 2.05, 1.7).part("head", -4.5, 0, -5, 9, 9, 9, 1.7).part("chest", -4.5, 0, -3, 9, 11, 6, 1.1).part("hip", -4.5, -13, -3, 9, 15, 6, .9);
         BonesArcher.archery(this, 1.5);
