@@ -374,6 +374,7 @@ public final class Glass {
             r.run();
         }
         Minecraft mc = Minecraft.getMinecraft();
+        Choices.arrive();
         Pane.tick();
         // Minecraft makes these two after every mod has had its say.
         if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);

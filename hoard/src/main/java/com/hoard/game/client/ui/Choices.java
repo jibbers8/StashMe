@@ -210,14 +210,21 @@ public final class Choices {
             }
         });
         if (first) {
-            // What a stranger to all this would want, set once and never argued with again.
-            g.guiScale = 0;
-            g.fovSetting = 75;
-            g.viewBobbing = true;
-            g.limitFramerate = 120;
+            fresh = true;
             save();
-            g.saveOptions();
         }
+    }
+
+    private static boolean fresh;
+
+    /** Once at the very first start, and not before Forge has read the keys of every mod: whoever still has Minecraft's own field of view gets ours. */
+    static void arrive() {
+        if (!fresh) return;
+        fresh = false;
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        if (g.fovSetting != 70) return;
+        g.fovSetting = 75;
+        Controls.save();
     }
 
     /** Whether the player has shown that they know this key by now. */
