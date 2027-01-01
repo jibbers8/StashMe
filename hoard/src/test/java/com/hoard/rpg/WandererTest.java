@@ -40,9 +40,12 @@ public class WandererTest {
             + "person folk 12 603 568; person folk 13 563 542; person folk 14 564 547; person folk 15 551 543; hearth 2 594 550; person folk 16 584 546; person folk 17 591 540; person folk 18 596 551; person folk 19 552 562; person osric 541 558; "
             + "door ferry 550 555; chest 10 795 424; chest 11 892 521; camp rustwood 3 781 683; chest 12 779 669; camp rustwood 4 850 380; chest 13 852 381; person bracken 852 560; chest 14 861 563; door barrow 1 394 820; chest 20 367 820; "
             + "camp sallows 1 380 820; door barrow 2 654 790; chest 21 627 790; camp sallows 2 640 790; door barrow 3 700 886; chest 22 700 913; camp sallows 3 700 900; chest 23 408 752; camp sallows 4 415 757; door orrin 564 905; organ 481 905; "
-            + "person quill 583 901; lair dirge 516 905; chest 30 427 241; chest 31 450 236; chest 32 453 259; camp cold 1 440 247; door forge 565 160; lair kiln 565 126; door light 112 520; person tam 114 520; chest 40 105 523; lair vesper 56 560; "
-            + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415; squire's bed 520 481; person folk 19 544 565; home 3 609 532; home 5 593 511; home 12 608 566; beacon 1 514 471; beacon 2 560 260; beacon 3 640 90; beacon 4 330 200; beacon 5 850 380; beacon 6 112 520; camp westering 1 78 556";
-    private static final String[] DRAGONS = {"hawthorn", "dirge", "kiln", "vesper"}, MAIN = {"road", "spring", "dead", "fire", "sun"};
+            + "person quill 583 901; lair dirge 516 905; chest 30 427 241; chest 31 450 236; chest 32 453 259; camp cold 1 440 247; door forge 565 160; lair kiln 565 88; door light 112 520; person tam 114 520; chest 40 105 523; lair vesper 56 560; "
+            + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415; squire's bed 520 481; person folk 19 544 565; home 3 609 532; home 5 593 511; home 12 608 566; beacon 1 514 471; beacon 2 560 260; beacon 3 640 90; beacon 4 330 200; beacon 5 850 380; beacon 6 112 520; camp westering 1 78 556; "
+            + "dial evenhall 96 598; post evenhall 123 605; glass evenhall 133 572; sight evenhall 161 592; seat sorrel 880 520; person picket 858 523; seat hald 565 88; person runa 568 157; person mab 574 149; seat fenn 415 757; door fenn 424 757; seat orla 496 516; council 1 493 514; council 2 493 516; council 3 499 514; council 4 499 516; council 5 496 519; "
+            + "throne 496 525; person pell 500 508; person wat 526 498; person hester 519 497; seat amaranth 84 560; door evenhall 98 560; siege way 1 566 500; siege way 2 534 500; siege way 3 506 512; "
+            + "kiln folk 1 599 126; kiln folk 2 599 134; kiln folk 3 594 141; kiln folk 4 583 134; kiln folk 5 571 139; kiln folk 6 559 131; kiln folk 7 543 148; kiln folk 8 539 148; kiln folk 9 567 145; kiln folk 10 550 129; kiln folk 11 593 145; kiln folk 12 532 133; kiln folk 13 562 168; kiln folk 14 568 171; kiln folk 15 555 163; kiln folk 16 572 126";
+    private static final String[] DRAGONS = {"hawthorn", "vesper"}, MAIN = {"road", "coat", "fire", "dead", "siege", "sun"};
     /** Asked of us only for a while. Whoever hurries past never hears of them: known, and to be told here if it becomes more. */
     private static final List<String> PASSING = Arrays.asList("stove", "laces", "lamp"), LOST = Arrays.asList("armour.drowned", "charm.rabbit", "charm.hourglass");
     private static final Places PLACES = new Places();
@@ -86,7 +89,7 @@ public class WandererTest {
         boolean can(Spot s) {
             Places.Place p = PLACES.one(s.mark);
             assertTrue("nothing is called " + s.mark, p != null);
-            for (Locks l : Locks.values()) if (!tale.flag("freed." + l.dragon) && l.in(p.x + s.dx, p.z + s.dz)) return false;
+            for (Locks l : Locks.values()) if (!l.open(tale) && l.in(p.x + s.dx, p.z + s.dz)) return false;
             return true;
         }
 
@@ -95,14 +98,16 @@ public class WandererTest {
             List<String> l = new ArrayList<String>();
             for (People.Person p : People.all()) {
                 Spot at = p.where(tale);
-                if (at != null && can(at) && matters(p.news(tale))) l.add("talk " + p.id);
+                if (at != null && matters(p.news(tale)) && can(at)) l.add("talk " + p.id);
             }
             for (Things.Thing t : Things.all(PLACES)) if (!t.words.equals("-") && t.when.holds(tale) && t.open.holds(tale) && can(t.spot) && !(t.id.startsWith("hearth.") && opened.contains(t.spot.mark))) l.add("touch " + t.id);
             for (Haunts.Camp c : Haunts.all()) if (c.named && !tale.flag("cleared." + c.name.substring(5).replace(' ', '.')) && can(c.name)) l.add("clear " + c.name);
             for (String d : DRAGONS) if (!slain.contains(d) && can("lair " + d) && (d.equals("hawthorn") || opened.contains("lair " + d))) l.add("slay " + d);
+            for (String who : Lords.ALL) if (Lords.there(tale, who, opened) && can(who.equals("dirge") || who.equals("kiln") ? "lair " + who : "seat " + who)) l.add("great " + who);
+            if (tale.step("siege") > 1 && tale.step("siege") < 5) l.add("hold");
             for (Quests.Quest q : tale.going()) {
                 Quests.Step s = q.step(tale.step(q.id));
-                for (int i = 1; q.main && i < tale.step(q.id); i++) if (q.step(i).deed.equals("freed")) assertTrue(q.id + " is past " + q.step(i).to + ", who is alive", tale.flag("freed." + q.step(i).to));
+                for (int i = 1; q.main && i < tale.step(q.id); i++) if (q.step(i).great()) assertTrue(q.id + " is past " + q.step(i).to + ", who is alive", tale.flag(q.step(i).deed + "." + q.step(i).to));
                 if (s.deed.equals("reached") && can(s.to)) l.add("reach " + s.to);
             }
             if (tale.step("road") == 2) l.add("goblin");
@@ -134,10 +139,10 @@ public class WandererTest {
                 if (tale.step(m) <= 0) continue;
                 Quests.Step s = Quests.of(m).step(tale.step(m));
                 if (a.startsWith("talk ") && (s.where.equals("who:" + a.substring(5)) || a.equals("talk queen") || a.equals("talk wizard"))) return true;
-                if (a.startsWith("slay ") && s.to.equals(a.substring(5)) || a.startsWith("clear ") && s.to.equals(a.substring(6))) return true;
+                if ((a.startsWith("slay ") && s.to.equals(a.substring(5)) || a.startsWith("great ") && s.to.equals(a.substring(6))) || a.startsWith("clear ") && s.to.equals(a.substring(6))) return true;
                 if (a.startsWith("touch ") && !a.startsWith("touch chest") && Things.of(PLACES, a.substring(6)).spot.mark.equals(Spot.of(s.where).mark)) return true;
             }
-            return a.startsWith("reach") || a.equals("goblin") || a.equals("hatch") || a.equals("dawn");
+            return a.startsWith("reach") || a.equals("hold") || a.equals("goblin") || a.equals("hatch") || a.equals("dawn");
         }
 
         /** One thing. False if there is nothing left that makes any difference. */
@@ -167,6 +172,8 @@ public class WandererTest {
         void act(String a) {
             String to = a.substring(a.indexOf(' ') + 1);
             if (a.startsWith("talk ")) talk(People.of(to));
+            else if (a.startsWith("great ")) great(to);
+            else if (a.equals("hold")) tale.heard("held", tale.step("siege") == 2 ? "causeway" : tale.step("siege") == 3 ? "gate" : "court");
             else if (a.startsWith("touch ")) {
                 Things.Thing t = Things.of(PLACES, to);
                 if (to.startsWith("hearth.")) tale.raise(to);
@@ -189,6 +196,17 @@ public class WandererTest {
                 tale.raise("knight.paid");
                 tale.run(Wayside.brings(Gifts.of("knight"), tale.step("forty") < 0));
             } else throw new AssertionError(a);
+        }
+
+        /** Somebody sits there: first he says something, then he is beaten, then he is judged, and then it is over. */
+        void great(String who) {
+            String next = Lords.next(tale, who);
+            if (next.equals("met") || next.equals("judge")) talk(People.of("lord." + who));
+            else if (next.equals("fight")) tale.raise("down." + who);
+            else {
+                slain.add(who);
+                tale.heard(Lords.over(who), who);
+            }
         }
 
         /** As the game does it: each thing that happens is told to the server as we come to it. */
@@ -261,7 +279,8 @@ public class WandererTest {
         public void act(String what, String which) {
             if (which.equals("learn")) tale.heard("learned", "x");
             if (which.equals("organ")) open("lair dirge");
-            if (which.equals("forge")) open("lair kiln");
+            if (which.equals("forge")) opened.add("hall");
+            if (which.matches("(felled|freed)\\..*")) tale.heard("judged", which.substring(which.indexOf('.') + 1));
             if (which.equals("west")) open("lair vesper");
         }
 

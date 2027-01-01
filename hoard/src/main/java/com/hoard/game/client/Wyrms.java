@@ -186,6 +186,7 @@ final class Wyrms {
         Motion m = o.motion;
         float t = m.actTime, heat = m.extra;
         String act = m.act == null || m.dead >= 0 ? "" : m.act.name;
+        if (m.dead < 0) o.bound().draw(o, s, dt);
         double[] b = o.bone("body"), j = o.bone("mouth");
         if (b != null && m.dead < 6.2f + 1.5f) {
             // There is no other light in there to see him by.

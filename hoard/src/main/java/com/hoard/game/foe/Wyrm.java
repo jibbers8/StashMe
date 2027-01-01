@@ -305,7 +305,7 @@ abstract class Wyrm extends Mind {
     }
 
     /** Whoever struck it last, and failing that whoever is there, even lying down. */
-    private EntityPlayerMP winner() {
+    EntityPlayerMP winner() {
         if (me.by != null) return me.by;
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) return (EntityPlayerMP) p;
         return null;
@@ -328,8 +328,13 @@ abstract class Wyrm extends Mind {
             Foes.reward(p, me);
             Deeds.tell(p, Deeds.KILLED, me.kind.id);
             Lairs.tell(p, me.kind.id);
-            Deeds.tell(p, Deeds.FREED, me.kind.id);
+            if (!spokenFor()) Lairs.judged(p, me.kind.id);
         }
+    }
+
+    /** Whether somebody else has told everybody already that it is over. */
+    boolean spokenFor() {
+        return false;
     }
 
     // ---- every tick

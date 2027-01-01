@@ -58,7 +58,16 @@ public final class People {
 
     private static Role make(String who) {
         Role seen = Folk.seen(who);
+        if (seen == null) seen = Court.of(who);
         if (seen != null) return seen;
+        // Those we meet twice: as a foe, and as a friend afterwards; and who speaks for a dragon, which has nothing to say.
+        if (who.equals("wat") || who.startsWith("lord.")) {
+            String to = who.equals("wat") ? "sorrel" : who.equals("lord.kiln") ? "runa" : who.equals("lord.dirge") ? "hester" : who.substring(5);
+            Role r = Roster.role(to);
+            return r != null ? r : find("townsman 1");
+        }
+        // Several of one kind, who stand about when they are not fighting: "forty 3".
+        if (who.matches("(forty|[a-z]+ (guard|bowman|billman|shieldman|hammerman)) \\d+")) return Roster.role(who.substring(0, who.lastIndexOf(' ')));
         switch (who) {
             case "queen": return queen();
             case "wizard": return wizard();
@@ -73,6 +82,7 @@ public final class People {
             case "beekeeper": return beekeeper();
             case "ferryman": return ferryman();
             case "ghost.knight": return osric();
+            case "hester": return hester();
             case "ghost.queue": return edith();
             case "ghost.wilf": return wilf();
             case "sexton": return sexton();
@@ -333,11 +343,11 @@ public final class People {
     private static Role guard(String who, int n) {
         Person p = new Person(who, n == 2 ? Person.PALE : n == 3 ? Person.DARK_SKIN : n == 4 ? Person.FAIR : Person.TAN);
         p.poise = n == 2 ? .9f : n == 3 ? -.9f : n == 4 ? .5f : -.35f;
-        Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
+        Coat wool = cloth(ramp(0x2C437E, .95)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
         p.restless = n == 2 ? 1.5f : .5f;
         p.shape(12.5, 8, 10, 5, 4, .1).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
-        // The castle's colours: a candle, on red.
-        p.chestBone.over(-3.5, 0, -2.5, 7, 10, 5, .55, wool.on(NORTH, 2, 1, ".f.", "fgf", ".f.", ".w.", ".w.", ".w.", "www").ink("fgw", 0xE8902E, 0xFFE39A, 0xD8C8A0));
+        // The castle's colours: a candle, on blue.
+        p.chestBone.over(-3.5, 0, -2.5, 7, 10, 5, .55, wool.on(NORTH, 2, 1, ".f.", "fgf", ".g.", "www", "www", "www", "www").ink("fgw", 0xE8902E, 0xFFE39A, 0xF0DDA8));
         p.gown(wool.bottom(1, BRASS), 7).belt(LEATHER, 0xBC8C3A);
         p.both("arm", b -> b.over(-2, 0, -2, 4, 2, 4, .6, STEEL).over(-2, -2, -2, 4, 2, 4, .35, STEEL.shade(-1)));
         if (n == 2) p.face(0x4A6A7A, 0xB08A48, 1, 1, 2).set(1, 0, 8).freckles();
@@ -347,7 +357,7 @@ public final class People {
         else p.face(0x3E3020, 0x6B4028, 2, 2, 2).headBone.box(-3, 1.8, -5.9, 6, 1, 1, CHESTNUT);
         if (n != 2) p.headBone.over(-4, 1, -2, 8, 5, 6, .4, mail);
         else p.headBone.over(-4, 2, -1, 8, 4, 5, .35, STRAW);
-        // The boy's hat has come down to his brows, the broad one has a plain cap with a ridge, the old one only his mail and a strip of red.
+        // The boy's hat has come down to his brows, the broad one has a plain cap with a ridge, the old one only his mail and a strip of blue.
         double low = n == 2 ? -.6 : 0;
         if (n == 3) p.headBone.over(-4, 5.6, -4.5, 8, 4, 8, .5, STEEL).box(-.5, 9.6, -4.4, 1, 1, 8, STEEL.shade(1)).box(-1, 3.4, -5.4, 2, 3, 1, STEEL.shade(1));
         else if (n == 4) p.headBone.over(-4, 5.4, -4.5, 8, 3, 8, .5, mail).over(-4, 5.4, -4.5, 8, 1, 8, .65, wool);
@@ -538,6 +548,16 @@ public final class People {
         p.headBone.over(-4, 6, -4.5, 8, 3, 8, .5, plate).over(-6, 6, -6.4, 12, 1, 12, .1, plate.shade(1)).box(-.5, 9.4, -4, 1, 2, 9, plate.shade(1)).box(-1, 10, 3, 2, 5, 3, -30, 0, 0, sur.torn(1));
         p.stand(p.hang(1), p.at(-2.4, 2.4, -5.4, -50, 0, 0, 0), 0);
         return p.works(3.4, .6, "handR@ 5.4 13.6 -3 30 60 0 | chest 2 0 0", 1.2, "handR@ 3.4 11.6 -5 40 40 0 | head -12 0 0 | chest -8 0 0", 2, "handR@ 3.4 12 -5 40 40 0 | head 4 0 0 | chest 2 0 0");
+    }
+
+    private static Role hester() {
+        Person p = new Ghost("hester", Person.TAN);
+        Coat sur = cloth(ramp(0x3E5A8E));
+        p.shape(13.5, 8, 11, 5, 4, .1).top(STEEL, sur).sleeves(STEEL, false);
+        p.model.wash = People::thin;
+        drift(p, sur.bottom(1, BRASS));
+        Court.hester(p);
+        return p.works(4, .8, "head 0 20 0", 1.6, "head 0 22 0", 2.4, "head 0 -20 0", 3.2, "head 0 0 0");
     }
 
     private static Role edith() {

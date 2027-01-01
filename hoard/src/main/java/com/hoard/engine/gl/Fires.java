@@ -46,7 +46,7 @@ final class Fires {
         }
         for (Places.Place p : places.all)
             if (p.name.equals("fire") || p.name.equals("smoke") || p.name.startsWith("fire ") || p.name.startsWith("smoke "))
-                all.add(new Fire(p, p.name.startsWith("smoke"), land.surface.kind((int) p.x, (int) p.z) == Terrain.COLD, all.size()));
+                all.add(new Fire(p, p.name.startsWith("smoke"), land.surface.kind((int) p.x, (int) p.z) == Terrain.COLD && !Terrain.kept((int) p.x, (int) p.z), all.size()));
     }
 
     /** A number from 0 to 1 that is always the same for the same three. */

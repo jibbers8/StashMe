@@ -12,6 +12,8 @@ public final class People {
     public static final class Node {
         /** A line, with how it is said taken out of it. */
         public String line;
+        /** Who says it, if it is not the one we are talking to. */
+        public String by;
         /** At which letter of the line which way of saying it begins: "glad", "nod". */
         public final List<Integer> at = new ArrayList<Integer>();
         public final List<String> how = new ArrayList<String>();
@@ -46,10 +48,13 @@ public final class People {
     public static final class Stand {
         public final Spot spot;
         public final When when;
+        /** What they are at while they are there, if it is not what they are always at: "sit". */
+        public final String does;
 
-        Stand(Spot spot, When when) {
+        Stand(Spot spot, When when, String does) {
             this.spot = spot;
             this.when = when;
+            this.does = does;
         }
     }
 
@@ -74,7 +79,12 @@ public final class People {
 
         /** Where they are, or null if they are nowhere. */
         public Spot where(Facts f) {
-            for (Stand s : stands) if (s.when.holds(f)) return s.spot;
+            Stand s = stand(f);
+            return s == null ? null : s.spot;
+        }
+
+        public Stand stand(Facts f) {
+            for (Stand s : stands) if (s.when.holds(f)) return s;
             return null;
         }
 
@@ -95,7 +105,7 @@ public final class People {
     }
 
     private static final Map<String, Person> BY = new LinkedHashMap<String, Person>();
-    public static final String[] HOWS = {"nod", "shrug", "point", "laugh", "sigh", "wave", "work", "glad", "sorry", "cross"};
+    public static final String[] HOWS = {"nod", "shrug", "point", "laugh", "sigh", "wave", "work", "glad", "sorry", "cross", "still"};
 
     static {
         Person p = null;
@@ -111,8 +121,8 @@ public final class People {
                 BY.put(a[0], p = new Person(a[0], a[1], a[2]));
                 into = null;
             } else if (c == '@') {
-                String[] a = Texts.parts(rest, 2);
-                p.stands.add(new Stand(Spot.of(a[0]), When.of(a[1])));
+                String[] a = Texts.parts(rest, 3);
+                p.stands.add(new Stand(Spot.of(a[0]), When.of(a[1]), a[2]));
             } else if (c == '*') {
                 int gap = rest.indexOf(' ');
                 p.does = gap < 0 ? rest : rest.substring(0, gap);
@@ -155,6 +165,10 @@ public final class People {
 
     private static Node line(String l) {
         Node n = new Node();
+        if (l.startsWith("[")) {
+            n.by = l.substring(1, l.indexOf(']'));
+            l = l.substring(l.indexOf(']') + 1).trim();
+        }
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < l.length(); i++) {
             if (l.charAt(i) == '(') {

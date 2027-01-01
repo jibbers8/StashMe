@@ -308,6 +308,30 @@ final class Halls {
             o.actor.rim = .35f + .4f * pulse;
             for (float n = dt * 34; n > Dust.R.nextFloat(); n--) Dust.mote("ember", o.x + Dust.off(.7), o.y + .4 + Dust.R.nextDouble() * 2, o.z + Dust.off(.7), (o.x - s.x) * 0, .7 + Dust.R.nextDouble(), 0, .1, 0, 0xFFE2A0, 1, 2, -.3, .2, .8);
         }
+        if ((m.lost & com.hoard.engine.cast.Amaranth.LIGHT) != 0 && o.actor.gone < .5f) {
+            // It lies in the air as it would across a room with dust in it, past his hand and some way beyond the point.
+            double[] a = at(o, "root 3"), b = at(o, "tip 3");
+            double lx = b[0] - a[0], ly = b[1] - a[1], lz = b[2] - a[2];
+            double[] along = new double[21];
+            float[] wide = new float[7], much = new float[7], thin = new float[7], more = new float[7];
+            for (int i = 0; i < 7; i++) {
+                double k = -1.25 + i * .5;
+                along[i * 3] = a[0] + lx * k;
+                along[i * 3 + 1] = a[1] + ly * k;
+                along[i * 3 + 2] = a[2] + lz * k;
+                wide[i] = .17f + .035f * i;
+                thin[i] = .09f;
+                much[i] = (i == 0 || i == 6 ? 0 : i == 5 ? .22f : .38f) * pulse;
+                more[i] = i == 0 || i == 6 ? 0 : .6f;
+            }
+            s.ribbons.add(new Stage.Ribbon(along, wide, much, 1, .7f, .32f, 1.1f));
+            s.ribbons.add(new Stage.Ribbon(along, thin, more, 1, .88f, .6f, 1.4f));
+            s.lamps.add(new Stage.Lamp(b[0], b[1], b[2], 1.3f, .92f, .4f, 7));
+            for (float n = dt * 12; n > Dust.R.nextFloat(); n--) {
+                double k = Dust.R.nextDouble() * 1.6 - .5;
+                Dust.mote("dot", a[0] + lx * k + Dust.off(.14), a[1] + ly * k + Dust.off(.14), a[2] + lz * k + Dust.off(.14), Dust.off(.15), .1, Dust.off(.15), .035, 0, 0xFFE8B0, .9, 1.6, 0, .2, 1.1);
+            }
+        }
         if (act.equals("take") && t > .25f && t < 1.2f) {
             double[] h = at(o, "hand");
             float k = (float) soft((t - .25) / .5);

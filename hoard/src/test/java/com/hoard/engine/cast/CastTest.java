@@ -15,9 +15,10 @@ public class CastTest {
     static final String[] EVERYBODY = {
             "goblin cutter", "goblin shield", "goblin archer", "goblin drummer", "goblin lobber", "goblin miner", "wolf", "ice wolf", "boar", "ogre", "bones", "bones archer", "drowned",
             "candle wight", "leech hound", "will o wisps", "frost imp", "hollow armour", "armour captain", "stone troll", "gilded knight", "gilded archer", "gilded champion", "sun cultist",
+            "gilded pike", "gilded lamp", "crown guard", "crown bowman", "leaving billman", "leaving bowman", "marrow shieldman", "marrow hammerman", "fenn spear", "fenn knight", "siege ladder", "portcullis",
             "hedge mage", "crow", "deer", "stag", "sheep", "chicken", "cat", "hare", "fox", "owl", "heron", "frog", "duck", "duckling", "goose", "swallow", "fish", "moths", "queen", "wizard", "reeve", "child", "smith", "chandler", "innkeep", "goblin.cook", "beekeeper",
             "ferryman", "ghost.knight", "ghost.queue", "ghost.wilf", "sexton", "miner", "penn", "keeper", "groom", "townsman 1", "townsman 5", "townswoman 1", "townswoman 5",
-            "sorrel", "orla", "fenn", "amaranth", "hero quilt sword", "hero plate great", "hero rustleaf bow", "hero chandler staff", "hero drowned knives", "hero slag sword candlewright"};
+            "hald", "pell", "runa", "picket", "davy", "wenna", "guest 1", "guest 2", "sorrel", "orla", "fenn", "amaranth", "gilded mirror", "forty", "hero quilt sword", "hero plate great", "hero rustleaf bow", "hero chandler staff", "hero drowned knives", "hero slag sword candlewright"};
 
     private static void sound(String who, Pose p, float far) {
         for (int b = 0; b < p.at.length; b++)

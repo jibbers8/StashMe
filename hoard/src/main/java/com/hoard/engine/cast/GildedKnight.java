@@ -36,6 +36,7 @@ public final class GildedKnight extends Gilded {
         dressed(9);
         size = new Size(.75, 2.05, 1.7).part("head", -4.5, 0, -5, 9, 9, 9, 1.6).part("chest", -5, 0, -3.5, 10, 11, 6.5, 1).part("hip", -4.5, -13, -3, 9, 15, 6, .8);
         // Down from the shoulder, the shield never moving.
+        climb();
         act(new Act("cut", .55, .69, 1.15, 2.6, 90).going(.35, .64, 1.4))
                 .key(.22, "chest 4 -20 -3 | hip 0 -10 0 | hip+ .5 -.6 1.4 | head -4 20 0 | handR@ 7.5 12 1 -10 92 -20 | handL@ -3.5 6 -8 20 0 0")
                 .key(.43, "chest 8 -30 -5 | hip 2 -14 0 | hip+ .8 -.8 2.2 | head -6 30 0 | handR@ 7 14.4 3 -4 124 -26 | handL@ -3 7 -8 24 0 0 | footL@ 0 .8 -1")

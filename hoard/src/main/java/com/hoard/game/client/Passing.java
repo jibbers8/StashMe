@@ -26,6 +26,11 @@ public final class Passing {
 
     // ---- made of dust
 
+    /** Somebody has put a foot into it. */
+    public static void ring(double x, double z, float hard) {
+        Flying.water(x, z, hard);
+    }
+
     public static void mote(String picture, double x, double y, double z, double vx, double vy, double vz, double size, double grow, int colour, double alpha, double glow, double drop, double drag, double life) {
         Dust.mote(picture, x, y, z, vx, vy, vz, size, grow, colour, alpha, glow, drop, drag, life);
     }

@@ -86,12 +86,13 @@ public final class Ride {
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 9) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
         clear();
         Pup.I.letDown();
+        if (!thrown) Sunward.I.down(p);
         p.motionY = Math.min(0, p.motionY);
         p.fallDistance = 0;
         Fight.I.stands();
@@ -398,7 +399,7 @@ public final class Ride {
     private boolean strike(String what, double reach, double wide) {
         boolean any = false;
         for (Entity e : mc.theWorld.loadedEntityList) {
-            if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
+            if (!(e instanceof EntityFoe) || ((EntityFoe) e).ours() || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
             double dx = e.posX - Pup.I.x, dz = e.posZ - Pup.I.z, l = Math.sqrt(dx * dx + dz * dz);
             if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
                 // They are long, and it matters which bit of them.

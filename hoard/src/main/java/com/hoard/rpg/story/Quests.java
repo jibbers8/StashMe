@@ -38,6 +38,11 @@ public final class Quests {
             to = b.toString();
         }
 
+        /** Whether it waits for one of the great ones to be beaten: a lord, or a dragon. */
+        public boolean great() {
+            return deed.equals("freed") || deed.equals("felled");
+        }
+
         /** Whether this deed is the one. "*" stands for anything, by itself or at an end. */
         public boolean is(String deed, String to) {
             if (!deed.equals(this.deed)) return false;

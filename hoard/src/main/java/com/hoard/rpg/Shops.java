@@ -32,7 +32,7 @@ public final class Shops {
 
     static {
         add("smith", "weapon.heron", 220, "", "Made it for a tall man. He got shorter.");
-        add("smith", "weapon.briar", 260, "freed.hawthorn", "Two. Don't put them in the same pocket.");
+        add("smith", "weapon.briar", 260, "felled.sorrel", "Two. Don't put them in the same pocket.");
         add("smith", "charm.bootnail", 90, "", "Out of my own boot.");
         add("smith", "charm.thimble", 110, "", "For the thumb. You'll see.");
         add("chandler", "weapon.candlewright", 240, "", "It's for trimming wicks. Very large wicks.");
@@ -40,7 +40,7 @@ public final class Shops {
         add("chandler", "charm.tallow", 90, "", "Burnt at both ends, that one.");
         add("chandler", "charm.mothwing", 120, "", "They come for the light. I sweep them up.");
         add("chandler", "flask", 140, "", "Holds what the others hold. That's the point of it.");
-        add("chandler", "flask.b", 320, "freed.hawthorn", "The last of the good glass.");
+        add("chandler", "flask.b", 320, "felled.sorrel", "The last of the good glass.");
         add("inn", "rest", 4, "", "A bed. It's been slept in, but by nice people.");
         add("inn", "weapon.poacher", 60, "", "Somebody left it behind a door. In a hurry, I'd say.");
         add("inn", "weapon.crook", 60, "", "A shepherd paid with it. He'd run out of sheep.");

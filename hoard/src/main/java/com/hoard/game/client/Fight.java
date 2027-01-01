@@ -1112,7 +1112,20 @@ public final class Fight {
     List<EntityFoe> foes(Entity from, double reach) {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
         for (Entity e : mc.theWorld.loadedEntityList)
-            if (e instanceof EntityFoe && !e.isDead && ((EntityFoe) e).health() > 0 && e.getDistanceToEntity(from) < reach + e.width) l.add((EntityFoe) e);
+            if (e instanceof EntityFoe && !e.isDead && !((EntityFoe) e).ours() && ((EntityFoe) e).health() > 0 && e.getDistanceToEntity(from) < reach + e.width) l.add((EntityFoe) e);
+        return l;
+    }
+
+    /**
+     * Everybody some part of whom may be that near. A dragon is a good deal longer than it is wide, and hers that lies round the sun is eighty
+     * blocks of it: whoever stands at her last crest is nowhere near her middle. For those who then look closely at what they touch.
+     */
+    List<EntityFoe> reachable(Entity from, double reach) {
+        List<EntityFoe> l = foes(from, reach);
+        for (Entity e : mc.theWorld.loadedEntityList) {
+            if (!(e instanceof EntityFoe) || e.isDead || ((EntityFoe) e).kind.way != com.hoard.rpg.Foe.Way.DRAGON || ((EntityFoe) e).health() <= 0 || l.contains(e)) continue;
+            if (e.getDistanceToEntity(from) < reach + (((EntityFoe) e).kind.id.equals("vesper") ? 95 : 20)) l.add((EntityFoe) e);
+        }
         return l;
     }
 
@@ -1156,7 +1169,7 @@ public final class Fight {
         float from = Math.max(m.strike, lastT), to = Math.min(m.spent, t);
         double[] a = new double[3], b = new double[3];
         if (from < to || m.falls && t < 8) {
-            List<EntityFoe> all = foes(p, reach + 2);
+            List<EntityFoe> all = reachable(p, reach + 2);
             int n = Math.max(1, (int) Math.ceil((to - from) / .007f));
             Hand h = new Hand();
             float middle = (m.strike + m.spent) / 2;

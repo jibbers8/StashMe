@@ -7,7 +7,8 @@ import com.hoard.engine.land.Vox;
 /**
  * The throne hall. It lies east and west. One comes in at the east end, under a gallery, and the seat is at the other, under a window as wide as a house with the
  * sun in it: whoever sits there has been nothing but a shape against the light for eleven years. When there is a morning it will come in over the door, and lie on
- * the steps. The seat was made for two, and there is a place beside it that nobody has lain in for three hundred years. People put candles there.
+ * the steps. The seat is a candle, and the window behind it is the flame. Beside it there is a place to lie for somebody much larger, where nobody has lain for
+ * three hundred years. People put candles there.
  */
 final class Throne extends Home {
     static final int G = Highwick.G;
@@ -30,6 +31,8 @@ final class Throne extends Home {
         turret();
         fireplace();
         dais();
+        ground();
+        knights();
         tables();
         lights();
     }
@@ -51,36 +54,42 @@ final class Throne extends Home {
         finial(U1, EAVES + 20, MID, 5, Vox.CLOTH_BLUE);
     }
 
+    /** Half as wide as the flame is so far above the floor. */
+    private static double flame(double h) {
+        if (h < 9 || h > 27.5) return -1;
+        return h < 15 ? 4.9 * Math.sqrt(1 - Math.pow((15 - h) / 6.2, 2)) : 4.9 * Math.pow(Math.cos((h - 15) / 12.8 * Math.PI / 2), .8);
+    }
+
     private void windows() {
-        // The west window. She has had the glass taken out of the middle of it, to see sooner who is coming.
-        for (int w = MID - 8; w <= MID + 8; w++) for (int y = G + 5; y < G + 28; y++) {
+        // The west window: one flame, as wide as a house, on blue. She has had the glass taken out of the heart of it, to see sooner who is coming.
+        for (int w = MID - 8; w <= MID + 8; w++) for (int y = G + 6; y < G + 30; y++) {
             int a = Math.abs(w - MID);
-            double half = y < G + 17 ? 6.5 : 6.5 * Math.sqrt(Math.max(0, 1 - Math.pow((y - G - 17) / 9.5, 1.7)));
-            boolean open = y > G + 5 && a < half, rim = !open && y <= G + 27 && (a < half + 1.1 || y == G + 5 && a < 7.5);
+            double half = y < G + 18 ? 6.6 : 6.6 * Math.sqrt(Math.max(0, 1 - Math.pow((y - G - 18) / 10.5, 1.8)));
+            boolean open = y > G + 6 && a < half, rim = !open && (a < half + 1.1 && y < G + 30 || y == G + 6 && a < 7.6);
             for (int k = 0; k < 2; k++) {
                 if (rim) set(U0 + k, y, w, trim);
-                if (!open) continue;
-                set(U0 + k, y, w, AIR);
-                if (k == 1) continue;
-                boolean mullion = y < G + 18 && (a == 2 || a == 5) || y == G + 12 && a > 2;
-                double d = Math.hypot(w - MID, y - (G + 20.5));
-                boolean wheel = y >= G + 17 && (Math.abs(d - 3.4) < .55 || d < 3.4 && Math.abs(Math.sin(Math.atan2(y - G - 20.5, w - MID) * 4)) * d < .5);
-                if (wheel || mullion) set(U0, y, w, trim, wheel ? Form.WALL_E : y == G + 12 && a > 2 && a != 5 ? Form.BEAM_Z : Form.THICK);
-                else if (y >= G + 17 ? d > 3.4 : a > 5 || a > 2 && (y < G + 8 || y == G + 16)) set(U0, y, w, (w + y & 1) == 0 ? Vox.STAIN_GOLD : a > 4 ? Vox.STAIN_BLUE : Vox.PANE_LIT, Form.PANE_Z);
+                if (open) set(U0 + k, y, w, AIR);
             }
+            if (!open) continue;
+            double flame = flame(y - G), in = flame - a;
+            boolean bar = a == 5 && y < G + 24 || (y == G + 12 || y == G + 18) && in < 1.2;
+            if (bar) set(U0, y, w, trim, a == 5 ? Form.THICK : Form.BEAM_Z);
+            else if (in < 1.2 + (luck(3, y, w) < .2 ? 1 : 0)) set(U0, y, w, in > .35 ? Vox.STAIN_GOLD : in > -.75 ? Vox.STAIN_RED : Vox.STAIN_BLUE, Form.PANE_Z);
+            // what is left of the lead
+            else if (in < 2.2 && luck(5, y, w) < .3) set(U0, y, w, Vox.IRON, luck(6, y, w) < .5 ? Form.ROD : Form.ROD_Z);
         }
-        // over the door a wheel, and a tall light to the north of it, for a sun that has not been seen here
-        for (int b = -5; b <= 5; b++) for (int a = -5; a <= 5; a++) {
+        // over the door a wheel. The middle of this one is out as well, and nothing has ever come in there but rain
+        for (int b = -6; b <= 6; b++) for (int a = -6; a <= 6; a++) {
             double d = dist(a, b);
-            if (d > 5.6) continue;
+            if (d > 6.3) continue;
             for (int k = 0; k < 2; k++) {
-                int u = U1 - k, y = G + 21 + b, w = MID + a;
-                if (d > 4.6) {
-                    set(u, y, w, trim);
-                    continue;
-                }
-                set(u, y, w, AIR);
-                if (k == 0) set(u, y, w, d < 1.2 ? Vox.STAIN_GOLD : a == 0 || b == 0 || Math.abs(a) == Math.abs(b) ? trim.at(u, y, w) : d > 3 ? Vox.STAIN_BLUE : Vox.STAIN_GOLD, d < 1.2 || a != 0 && b != 0 && Math.abs(a) != Math.abs(b) ? Form.PANE_Z : Form.WALL_E);
+                int u = U1 - k, y = G + 20 + b, w = MID + a;
+                boolean spoke = a == 0 || b == 0 || Math.abs(a) == Math.abs(b);
+                set(u, y, w, d > 5.3 ? trim : Mix.of(Vox.AIR));
+                if (k == 1 || d > 5.3) continue;
+                if (d > 3.9) set(u, y, w, spoke ? trim : Mix.of((a > 0) == (b > 0) ? Vox.STAIN_BLUE : Vox.STAIN_GOLD), spoke ? Form.WALL_E : Form.PANE_Z);
+                else if (a == 0 && Math.abs(b) > 1) set(u, y, w, Vox.IRON, Form.ROD);
+                else if (b == 0 && Math.abs(a) > 1) set(u, y, w, Vox.IRON, Form.ROD_Z);
             }
         }
         // To the south one looks out on to the wall walk, and whoever keeps the wall looks in.
@@ -123,14 +132,31 @@ final class Throne extends Home {
         }
         // the great door
         arch(U1 - 1, G, MID - 2, U1 + 1, MID + 2, 7, false, trim, true);
-        box(U1 + 1, G, MID - 3, U1 + 1, G + 7, MID - 3, trim);
-        box(U1 + 1, G, MID + 3, U1 + 1, G + 7, MID + 3, trim);
+        // and a porch before it, one arch inside another
+        box(U1 + 1, G, MID - 5, U1 + 2, G + 9, MID + 5, stone);
+        footing(U1 + 1, MID - 5, U1 + 2, MID + 5, G - 1, stone);
+        for (int h = 0; h < 7; h++) {
+            box(U1 + 1, G + 10 + h, MID - 5 + h, U1 + 2, G + 10 + h, MID + 5 - h, stone);
+            if (h > 5) continue;
+            for (int k = 1; k < 3; k++) {
+                set(U1 + k, G + 10 + h, MID - 6 + h, trim, Form.STAIR_S);
+                set(U1 + k, G + 10 + h, MID + 6 - h, trim, Form.STAIR_N);
+            }
+        }
+        finial(U1 + 2, G + 17, MID, 0, null);
+        arch(U1 + 2, G, MID - 3, U1 + 2, MID + 3, 9, false, trim, true);
+        arch(U1 + 1, G, MID - 2, U1 + 1, MID + 2, 7, false, trim, true);
+        for (int k = -4; k <= 4; k += 8) {
+            box(U1 + 3, G, MID + k, U1 + 3, G, MID + k, trim);
+            box(U1 + 3, G + 1, MID + k, U1 + 3, G + 7, MID + k, trim, Form.PILLAR);
+            set(U1 + 3, G + 8, MID + k, trim);
+            set(U1 + 3, G + 9, MID + k, trim, Form.STAIR_W);
+        }
+        lantern(U1 + 2, G + 6, MID);
         box(U1 - 1, G - 1, MID - 2, U1 + 6, G - 1, MID + 2, floor);
         for (int s = -1; s <= 1; s += 2) for (int h = 0; h < 6; h++) set(U1 - 2, G + h, MID + s * 3, Vox.BOARD, Form.FLAT_E);
-        torch(U1 + 2, G + 4, MID - 3, W);
-        torch(U1 + 2, G + 4, MID + 3, W);
-        spot("door hall", U1 + 3, G, MID, E);
-        spot("door court", U1 + 3, G, MID, E);
+        spot("door hall", U1 + 4, G, MID, E);
+        spot("door court", U1 + 4, G, MID, E);
     }
 
     /** At the corner by the door: a stair to the gallery and on up to a lamp that is seen from the water. */
@@ -151,64 +177,159 @@ final class Throne extends Home {
 
     private void fireplace() {
         int u = -9;
-        for (int k = -3; k <= 3; k++) for (int h = 0; h < 9; h++) for (int d = 0; d < 2; d++) {
-            boolean mouth = Math.abs(k) < 3 && h < (Math.abs(k) == 2 ? 3 : 4);
-            if (mouth) set(u + k, G + h, 25 + d, AIR);
-            else if (d == 1 || h < 4 || Math.abs(k) < 4 - (h - 4) / 2) set(u + k, G + h, 25 + d, h == 4 ? trim : stone);
+        for (int k = -4; k <= 4; k++) for (int h = 0; h < 15; h++) for (int d = 0; d < 3; d++) {
+            int a = Math.abs(k), w = 24 + d;
+            boolean mouth = a < 3 && h < (a == 2 ? 4 : 5);
+            // the hood draws in as it goes up, and back into the wall
+            boolean hood = h > 5 && a <= 3 - (h - 6) / 3 && (d > 0 || h < 9);
+            if (mouth) set(u + k, G + h, w, d == 2 ? Mix.of(Vox.BRICK) : Mix.of(Vox.AIR));
+            else if (h < 5 && (d > 0 || a == 4)) set(u + k, G + h, w, a == 4 && d == 0 ? trim : stone);
+            else if (h == 5) set(u + k, G + h, w, trim);
+            else if (hood) set(u + k, G + h, w, d == 0 && h == 8 ? trim : stone, d == 0 && h == 8 ? STAIR[S] : Form.FULL);
         }
-        for (int k = -3; k <= 3; k++) set(u + k, G + 4, 24, trim, OVER[S]);
+        for (int k = -4; k <= 4; k++) if (k != 0 && Math.abs(k) != 2) set(u + k, G + 5, 23, trim, OVER[S]);
+        for (int k = -4; k <= 4; k += 8) candles(u + k, G + 6, 24);
         for (int k = -2; k <= 2; k++) set(u + k, G, 25, Math.abs(k) < 2 ? Vox.EMBERS : Vox.COAL, Form.LAYER2);
-        for (int k = -1; k <= 1; k++) set(u + k, G, 26, Vox.OAK_WOOD, Form.BEAM_X);
-        for (int k = -1; k <= 1; k++) fire(u + k + .5, G + .3, 25.6, 1.3);
+        for (int k = -2; k <= 2; k++) set(u + k, G, 24, Mix.HEW_TRIM, Form.LAYER1);
+        for (int k = -1; k <= 1; k++) set(u + k, G + 1, 25, Vox.OAK_WOOD, k == 0 ? Form.BEAM_Z : Form.BEAM_X);
+        for (int k = -1; k <= 1; k++) set(u + k, G, 25, Vox.EMBERS);
+        for (int k = -1; k <= 1; k++) fire(u + k + .5, G + 1.2, 25.4, 1.5);
         // the stack goes up inside the wall and stands over the roof
-        box(u - 1, EAVES, 25, u + 1, G + 27, 26, stone);
+        box(u - 1, G + 13, 25, u + 1, G + 27, 26, stone);
         for (int k = -1; k <= 1; k++) set(u + k, G + 28, 25, Vox.BRICK, Form.THICK);
         mark("smoke", u + .5, G + 29, 25.5, S, 1.6);
         mark("hearth 3", u + .5, G, 22.5, S, 3);
-        bench(u - 5, G, 22, u - 5, 24);
-        bench(u + 5, G, 22, u + 5, 24);
+        bench(u - 5, G, 21, u - 5, 23);
+        bench(u + 5, G, 21, u + 5, 23);
     }
 
+    /** A step across the whole hall, and two more in the middle of it. */
     private void dais() {
+        int[][] at = {{-15, 99}, {-17, 6}, {-19, 3}};
         for (int i = 0; i < 3; i++) {
-            int a = -14 - i * 2 - (i == 2 ? 1 : 0), half = 7 - i * 2;
-            box(-24, G + i, MID - half, a, G + i, MID + half, trim);
-            box(-24, G + i, MID - half - 1, a, G + i, MID - half - 1, trim, Form.STAIR_S);
-            box(-24, G + i, MID + half + 1, a, G + i, MID + half + 1, trim, Form.STAIR_N);
-            box(a + 1, G + i, MID - half, a + 1, G + i, MID + half, trim, Form.STAIR_W);
-            set(a + 1, G + i, MID - half - 1, trim, Form.CORNER_SW);
-            set(a + 1, G + i, MID + half + 1, trim, Form.CORNER_NW);
+            int a = at[i][0], n = Math.max(W0 + 2, MID - at[i][1]), m = Math.min(W1 - 2, MID + at[i][1]);
+            box(-24, G + i, n, a, G + i, m, i == 0 ? floor : trim);
+            box(a, G + i, n, a, G + i, m, trim);
+            box(a + 1, G + i, n, a + 1, G + i, m, trim, Form.STAIR_W);
+            if (i == 0) continue;
+            box(-24, G + i, n - 1, a, G + i, n - 1, trim, Form.STAIR_S);
+            box(-24, G + i, m + 1, a, G + i, m + 1, trim, Form.STAIR_N);
+            set(a + 1, G + i, n - 1, trim, Form.CORNER_SW);
+            set(a + 1, G + i, m + 1, trim, Form.CORNER_NW);
         }
-        // the seat
-        for (int w = MID - 1; w <= MID + 1; w++) for (int h = 3; h < (w == MID ? 9 : 7); h++) set(-22, G + h, w, trim, Form.WALL_W);
-        set(-21, G + 3, MID, Vox.BRASS, Form.SLAB);
-        for (int s = -1; s <= 1; s += 2) set(-21, G + 3, MID + s, Vox.HEW_TRIM, Form.THICK);
-        mark("throne", -20, G + 3, MID + .5, E, 0);
-        mark("throne dragon", -18.5, G + 2, MID + 4.5, E, 3);
+        // the seat, which has run down at the sides the way a candle does
+        Mix wax = Mix.PALE_TRIM;
+        int[] tall = {5, 8, 12, 9, 4};
+        for (int w = -2; w <= 2; w++) for (int h = 3; h < 3 + tall[w + 2]; h++) set(-23, G + h, MID + w, wax);
+        for (int w = -2; w <= 2; w++) set(-23, G + 3 + tall[w + 2], MID + w, wax, w == 0 ? Form.POT : Form.SLAB);
+        for (int w = -1; w <= 1; w++) set(-22, G + 3, MID + w, w == 0 ? Mix.of(Vox.CLOTH_BLUE) : wax, Form.SLAB);
+        for (int s = -2; s <= 2; s += 4) {
+            set(-22, G + 3, MID + s, wax);
+            set(-22, G + 4, MID + s, wax, Form.LAYER2);
+            set(-21, G + 3, MID + s, wax, Form.LOW);
+        }
+        mark("throne", -21, G + 3, MID + .5, E, 0);
+        // Somebody lay here once with her head beside his. It is worn into the stone.
+        for (int w = -5; w <= 4; w++) for (int u = -4; u <= 5; u++) {
+            double d = dist(u, w);
+            int p = -20 + u, q = 21 + w;
+            if (q > W1 - 2 || p < -24 || p > -16 || !empty(p, G + 1, q) || !solid(p, G, q)) continue;
+            boolean mouth = u > 0 && w < 1;
+            if (d < 2.7) set(p, G, q, Mix.PALE_TRIM, d < 1.7 ? Form.LAYER5 : Form.LAYER7);
+            else if (d < 4.4 && !mouth) {
+                boolean high = d > 3.5 && u < 2;
+                box(p, G + 1, q, p, G + (high ? 2 : 1), q, Mix.PALE_TRIM);
+                if (luck(p, 41, q) < .8) candles(p, G + (high ? 3 : 2), q);
+            } else if (d < 7 && luck(p, 42, q) < (mouth ? .2 : .6)) candles(p, G + 1, q);
+        }
+        mark("throne dragon", -19.5, G + 1, 21.5, E, 2.5);
+        for (int i = 0; i < 2; i++) for (int s = -1; s <= 1; s += 2) tree(i == 0 ? -22 : -17, G + (i == 0 ? 2 : 1), MID + s * (i == 0 ? 5 : 8));
     }
 
-    /** A low room off the north side, where there is a table with the country on it. */
+    /** An iron stem as high as a man, and a plate of candles on it. */
+    private void tree(int u, int y, int w) {
+        if (!empty(u, y, w)) return;
+        set(u, y, w, Vox.IRON, Form.POT);
+        set(u, y + 1, w, Vox.IRON, Form.ROD);
+        candles(u, y + 3, w);
+        set(u, y + 2, w, Vox.IRON, Form.SLAB_TOP);
+    }
+
+    /** What one walks on: stone in squares, a border round it, and a carpet from the door to the steps that wants a new middle. */
+    private void ground() {
+        for (int u = -14; u <= U1 - 2; u++) for (int w = W0 + 2; w <= W1 - 2; w++) {
+            boolean line = Math.floorMod(u - 3, 6) == 0 || Math.abs(w - MID) == 7 || w == W0 + 2 || w == W1 - 2;
+            if (line) set(u, G - 1, w, trim);
+            else if (Math.abs(w - MID) > 7) set(u, G - 1, w, Mix.of(Vox.CHECKER));
+        }
+        for (int u = -21; u <= U1 + 1; u++) for (int w = MID - 1; w <= MID + 1; w++) {
+            int y = u > -14 ? G - 1 : G + (-13 - u) / 2 - (u < -19 ? (-18 - u) / 2 : 0);
+            boolean step = u == -14 || u == -16 || u == -18;
+            if (step || !(luck(u, 44, w) < (w == MID ? .12 : .04))) set(u, step ? y : Math.min(y, G + 2), w, Mix.of(Vox.CLOTH_BLUE), step ? Form.STAIR_W : Form.FULL);
+        }
+    }
+
+    /** Where there is room between the frames the wall is cut back, with the king's arms in it and somebody's candles. */
+    private void knights() {
+        int[][] at = {{-18, 1}, {0, 1}, {0, -1}};
+        for (int[] p : at) {
+            int u = p[0], w = p[1] < 0 ? W0 + 1 : W1 - 1;
+            for (int k = -2; k <= 2; k++) for (int h = 0; h < 8; h++) {
+                boolean in = Math.abs(k) < 2 && h > 0 && h < (k == 0 ? 7 : 6);
+                set(u + k, G + h, w, in ? Mix.of(Vox.AIR) : trim);
+            }
+            banner(u, G + 6, w, p[1] < 0 ? N : S, 4);
+            for (int k = -1; k <= 1; k++) if (k != 0 || p[0] == 0) candles(u + k, G + 1, w);
+        }
+    }
+
+    /** A low room off the north side. The country lies in it on a table, hills and all, and somebody has left a candle where each dragon is. */
     private void council() {
-        int u0 = -15, u1 = -3, w0 = -6, top = G + 8;
+        int u0 = -15, u1 = -3, w0 = -9, top = G + 8;
         footing(u0 - 1, w0 - 1, u1 + 1, W0 - 1, G - 1, stone);
         walls(u0, G, w0, u1, top - 1, W0, stone);
         roof(u0, w0, u1, W0 - 1, top, false, 1, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, trim);
         gable(u0, w0, u1, W0 - 1, top, false, 1, 1, 0, stone);
-        clear(u0 + 1, G, w0 + 1, u1 - 1, top + 1, W0 - 1);
+        clear(u0 + 1, G, w0 + 1, u1 - 1, top, W0 - 1);
         box(u0 + 1, G - 1, w0 + 1, u1 - 1, G - 1, W0 + 1, Mix.of(Vox.CHECKER));
-        arch(-12, G, W0, -6, W0 + 1, 7, true, trim, false);
-        lancet(-10, G + 2, w0, 3, 6, N, 1, Vox.STAIN_GOLD, trim);
-        lancet(u0, G + 3, -1, 2, 4, W, 1, Vox.PANE_LIT, trim);
-        lancet(u1, G + 3, -2, 2, 4, E, 1, Vox.PANE_LIT, trim);
-        box(-10, G, -2, -8, G, 1, Vox.PLANK_DARK, Form.FULL);
-        box(-10, G + 1, -2, -8, G + 1, 1, Vox.CHART, Form.LAYER1);
-        int[][] at = {{-9, -4, N}, {-12, -1, W}, {-12, 1, W}, {-6, -1, E}, {-6, 1, E}};
+        box(u0 + 1, G - 1, w0 + 1, u1 - 1, G - 1, W0 - 1, floor);
+        arch(-13, G, W0, -5, W0 + 1, 8, true, trim, false);
+        for (int i = -1; i <= 1; i++) lancet(-9 + i * 3, G + 3, w0, 1, i == 0 ? 7 : 5, N, 1, i == 0 ? Vox.STAIN_RED : Vox.STAIN_GOLD, trim);
+        lancet(u0, G + 3, -5, 2, 4, W, 1, Vox.PANE_LIT, trim);
+        lancet(u1, G + 3, -4, 2, 4, E, 1, Vox.PANE_LIT, trim);
+        for (int s = -1; s <= 1; s += 2) {
+            int u = s < 0 ? u0 + 1 : u1 - 1;
+            for (int w = w0 + 1; w <= 2; w++) {
+                if (w > -7 && w < -1) continue;
+                for (int h = 0; h < 4; h++) set(u, G + h, w, luck(u, h, w) < .2 ? Vox.JARS : Vox.BOOKS);
+                set(u, G + 4, w, Vox.PLANK_DARK, Form.SLAB);
+                if (w == w0 + 1 || w == 1) candles(u, G + 5, w);
+            }
+            box(u, G, -6, u, G, -2, Vox.PLANK_DARK, Form.BENCH_Z);
+        }
+        country(-12, -5, 7, 5);
+        int[][] at = {{-9, -7, N}, {-13, -4, W}, {-13, -2, W}, {-5, -4, E}, {-5, -2, E}};
         for (int i = 0; i < 5; i++) {
             chair(at[i][0], G, at[i][1], at[i][2]);
+            instead("council " + (i + 1));
             spot("council " + (i + 1), at[i][0], G, at[i][1], at[i][2] ^ 2);
         }
-        chandelier(-9, G + 6, 0, 2);
-        mark("council table", -8.5, G + 1, 0, S, 2);
+        chandelier(-9, G + 6, -3, 3);
+        mark("council table", -8.5, G, .5, N, 2);
+    }
+
+    /** All of it, so many blocks by so many. */
+    private void country(int u0, int w0, int wide, int deep) {
+        box(u0, G, w0, u0 + wide - 1, G, w0 + deep - 1, Vox.PLANK_DARK, Form.FULL);
+        for (int j = 0; j < deep; j++) for (int i = 0; i < wide; i++) {
+            int x = (2 * i + 1) * 512 / wide, z = (2 * j + 1) * 512 / deep, high = 0;
+            for (int b = -40; b <= 40; b += 20) for (int a = -40; a <= 40; a += 20) high += c.terrain.top(x + a, z + b);
+            high /= 25;
+            boolean wet = high < 66;
+            set(u0 + i, G + 1, w0 + j, high > 130 ? Vox.SNOW : high > 105 ? Vox.STONE : wet ? Vox.CLOTH_BLUE : x > 600 ? Vox.LITTER : z < 300 ? Vox.HEATH : z > 700 ? Vox.MOSS : Vox.MEADOW, Form.layer(wet ? 1 : Math.max(1, Math.min(7, 2 + (high - 70) / 14))));
+        }
+        set(u0 + wide / 2, G + 1, w0 + deep / 2, trim, Form.PILLAR);
+        for (int[] p : new int[][]{{0, 0}, {wide - 1, deep - 1}, {wide - 1, 0}, {0, deep - 1}}) candles(u0 + p[0], G + 1, w0 + p[1]);
     }
 
     /** Beside the door, against the hall: small, and always somebody in it. */
@@ -258,7 +379,7 @@ final class Throne extends Home {
     }
 
     private void lights() {
-        for (int u = -18; u <= 0; u += 9) chandelier(u, G + 14, MID, 4);
+        for (int u = -18; u <= 0; u += 6) for (int s = -1; s <= 1; s += 2) if (u != -6) chandelier(u, G + 10, MID + s * 5, 2);
         for (int u = -21; u <= 3; u += 6) for (int s = -1; s <= 1; s += 2) banner(u + 1, EAVES, MID + s * 6, W, 8);
         mark("seat orla", -5.5, G, MID + .5, E, 8);
     }

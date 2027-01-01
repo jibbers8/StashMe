@@ -88,18 +88,16 @@ final class ChartView {
                     // A cane, over and under, with a thorn on it.
                     for (int j = -3; j < 3; j++) c.fill(gx + j, gy + (up == 0 ? 1 : -1) * (Math.abs(2 * j + 1) / 2 - 1), 1, 2, 0xFF4A3040);
                     c.fill(gx, gy + (up == 0 ? -3 : 3), 1, 2, 0xFF8A3A2A);
-                } else if (l == com.hoard.rpg.Locks.DEAD) {
-                    // A hood, and nobody in it.
-                    c.fill(gx - 1, gy - 4, 3, 1, 0xFF4A5A74);
-                    c.fill(gx - 2, gy - 3, 5, 6, 0xFF4A5A74);
-                    c.fill(gx - 1, gy - 2, 3, 2, 0xFFE2E8E4);
-                    c.fill(gx - 2, gy + 3, 1, 1, 0xFF4A5A74);
-                    c.fill(gx, gy + 3, 1, 1, 0xFF4A5A74);
-                    c.fill(gx + 2, gy + 3, 1, 1, 0xFF4A5A74);
+                } else if (l == com.hoard.rpg.Locks.IRON) {
+                    // A stake, and every other one with a chain to the next.
+                    c.fill(gx, gy - 5, 1, 2, 0xFF6A6470);
+                    c.fill(gx - 1, gy - 3, 3, 7, 0xFF2E2A34);
+                    c.fill(gx - 1, gy - 3, 1, 6, 0xFF6A6470);
+                    if (up == 0) for (int j = 2; j < 6; j++) c.fill(gx + j, gy - 1 + (j == 3 || j == 4 ? 1 : 0), 1, 1, 0xFF2E2A34);
                 } else {
-                    c.fill(gx - 1, gy - 4 + up, 2, 8 - up, 0xFF5E93AE);
-                    c.fill(gx - 1, gy - 3 + up, 1, 6 - up, 0xFFD6EEF2);
-                    c.fill(gx + 1, gy - 1, 2, 5, 0xFF5E93AE);
+                    c.fill(gx - 1, gy - 4 + up, 2, 8 - up, 0xFFC98A2A);
+                    c.fill(gx - 1, gy - 3 + up, 1, 6 - up, 0xFFFFE9A8);
+                    c.fill(gx + 1, gy - 1, 2, 5, 0xFFC98A2A);
                 }
             }
         }
@@ -118,7 +116,7 @@ final class ChartView {
         c.clip(x, y, w, h);
         float g = c.grain(), px = Math.round((x + w / 2f - atX * times) * g) / g, py = Math.round((y + h / 2f - atZ * times) * g) / g;
         c.big(chart.shown(), px, py, times, -1);
-        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!bag.tale.flag("freed." + l.dragon)) shut(c, l, x, y, w, h);
+        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!l.open(bag.tale)) shut(c, l, x, y, w, h);
         // The marks lie where they lie; words go wherever there is room beside them.
         java.util.List<int[]> marks = new java.util.ArrayList<int[]>(), names = new java.util.ArrayList<int[]>();
         for (Places.Place p : places.like("stones ")) {
@@ -150,6 +148,18 @@ final class ChartView {
             int[] box = {gx - 8, gy - 9, gx + 9, gy + 7};
             marks.add(box);
             if (gx > x && gy > y && gx < x + w && gy < y + h) drawn.add(new Object[]{d, box});
+        }
+        // Whose is what, which everybody knows too: a shield at each seat, and a bare one where nobody sits any longer.
+        for (com.hoard.rpg.House o : com.hoard.rpg.House.values()) {
+            Places.Place p = null;
+            for (String m : com.hoard.rpg.Holds.marks(o)) if (places.one(m) != null) p = places.one(m);
+            if (p == null) continue;
+            com.hoard.rpg.House now = o == com.hoard.rpg.House.CROWN && bag.tale.flag("crown.mine") ? com.hoard.rpg.House.OURS : o;
+            int gx = Math.round(glassX(x, w, p.x)), gy = Math.round(glassY(y, h, p.z));
+            if (o == com.hoard.rpg.House.GILDED && !pulled) gx = Math.max(x + 20, gx);
+            if (gx < x - 8 || gy < y - 8 || gx > x + w + 8 || gy > y + h + 8) continue;
+            c.pic(Cloth.shield(com.hoard.rpg.Holds.fallen(o, bag.tale) ? null : now), gx - 6, gy - 8);
+            marks.add(new int[]{gx - 8, gy - 9, gx + 9, gy + 8});
         }
         // The one thing everybody knows from the first second: where the sun hangs. It is pinned to the edge of the leaf when it lies beyond it.
         Sketches.Sketch sun = bag.tale.flag("freed.vesper") ? null : Sketches.of("sun");

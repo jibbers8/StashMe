@@ -17,18 +17,23 @@ import java.util.List;
 final class Talk implements Hold.Scene, TalkBoard.Acts {
     private static Talk now;
     final TalkBoard board;
-    private final Folk.One who;
+    /** Whom we came to, and whoever of those about has the word just now. */
+    private final Folk.One whose;
+    private Folk.One who;
     private final String id;
     private final List<People.Node> nodes;
     private float t, out = -1, mouth, brow, brows;
     /** Where we are being looked at from: whoever talks to us, talks to this. */
     Camera to;
-    private boolean begun, over;
+    /** Where it is asked from what shall become of somebody, and how near we are to that. */
+    private Camera plain;
+    private float grave;
+    private boolean begun, over, turned;
     private int letters;
     private String after = "";
 
     Talk(Folk.One who, String id, List<People.Node> nodes) {
-        this.who = who;
+        this.who = whose = who;
         this.id = id;
         this.nodes = nodes;
         board = new TalkBoard(who.who.name, nodes, Ours.TALE, this);
@@ -49,12 +54,24 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             return;
         }
         net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
-        n.setString("who", who.who.id);
+        n.setString("who", whose.who.id);
         n.setString("say", id);
         n.setInteger("node", node);
         n.setInteger("answer", answer);
         com.hoard.game.net.Wire.toServer("talk", n);
         if (node < nodes.size() && answer < 0) does(nodes.get(node).effects);
+    }
+
+    @Override
+    public void speaks(String id) {
+        Folk.One o = id == null ? whose : null;
+        if (o == null) for (Folk.One f : Folk.here()) if (f.who.id.equals(id)) o = f;
+        // Somebody who is nowhere to be seen is only heard.
+        if (o == null || o == who) return;
+        who.motion.mouth = 0;
+        who = o;
+        brow = brows = 0;
+        turned = true;
     }
 
     private void does(String[] effects) {
@@ -83,7 +100,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     public void done() {
         over = true;
         if (after.isEmpty()) Show.open(null);
-        else Bags.shop(after, who);
+        else Bags.shop(after, whose);
     }
 
     // ---- what is seen
@@ -110,30 +127,48 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             c.towards(who.x + cz * off, ey - .2 * big + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
+            // The same seen from straight before them, a step further off, with their face in the upper half.
+            double wide = Math.max(1.3, Math.min(2.9, Camera.clear(who.x + dx * .4, ey, who.z + dz * .4, who.x + dx * 2.9, ey - .1, who.z + dz * 2.9) + .4));
+            plain = new Camera().at(who.x + dx * wide, ey - .1, who.z + dz * wide);
+            plain.towards(who.x, ey - .62 * wide / 2.9 - hat * .1, who.z);
+            plain.fov = 50;
         }
     }
 
     @Override
     public void look(Stage s, float step) {
-        if (to == null || t < .05f) place(s);
+        if (to == null || t < .05f || turned) place(s);
+        turned = false;
         if (out < 0) t += step;
         else out += step;
         if (!begun && t > .3f) {
             begun = true;
             board.start();
         }
+        // For what cannot be taken back the eye goes round until it is straight before them, and it gets quiet and dark.
+        grave += ((board.weighs() && out < 0 ? 1 : 0) - grave) * Math.min(1, step * 1.6f);
         float k = out < 0 ? Camera.smooth(t / .55f) : 1 - Camera.smooth(out / .4f);
         Camera c = new Camera().at(to.x, to.y, to.z);
         c.yaw = to.yaw + (float) Math.sin(t * .5) * .5f;
         c.pitch = to.pitch + (float) Math.sin(t * .37) * .35f;
         c.fov = to.fov - Math.min(2.5f, t * .12f);
+        if (grave > .004f && plain != null) {
+            float g = Camera.smooth(grave);
+            c.x += (plain.x - c.x) * g;
+            c.y += (plain.y - c.y) * g;
+            c.z += (plain.z - c.z) * g;
+            c.yaw += net.minecraft.util.MathHelper.wrapAngleTo180_float(plain.yaw - c.yaw) * g;
+            c.pitch += (plain.pitch - c.pitch) * g;
+            c.fov += (plain.fov - c.fov) * g;
+        }
         c.ease(s, k);
         // It is on its way down.
         if (com.hoard.game.client.Fight.lowered() || t > .4f) s.hands.clear();
         // A candle's worth of light on whoever is talking, from beside the eye, so that nobody has to be guessed at.
         double lx = to.x - who.x, lz = to.z - who.z;
         s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .36f * k, .26f * k, .17f * k, 3.6f));
-        s.bars = Math.max(s.bars, k * .5f);
+        s.bars = Math.max(s.bars, k * .5f * (1 - grave * .6f));
+        if (grave > .004f) s.grey = Math.max(s.grey, grave * .35f);
         float ease = Math.min(1, step * 22);
         if (!board.speaking()) mouth = 0;
         who.motion.mouth += (mouth - who.motion.mouth) * ease;
@@ -147,7 +182,10 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
 
     @Override
     public void tick() {
-        if (begun && out < 0) com.hoard.game.client.Music.spoken();
+        if (begun && out < 0) {
+            if (board.weighs()) com.hoard.game.client.Music.duck(1.5, .06);
+            else com.hoard.game.client.Music.spoken();
+        }
         // Somebody has struck him while he talked, and that is the end of talking.
         if (who.lord != null && out < 0 && (!who.lord.here() || who.lord.foe().knowsUs())) {
             if (Show.now() == board) Show.open(null);

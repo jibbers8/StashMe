@@ -107,8 +107,8 @@ public final class Amaranth extends Gilded {
         tie.box(-.5, -5, -.5, 1, 5, 1, cord.shade(1));
         // What comes in between two shutters, late in the afternoon, and lies across the floor; and he has picked it up.
         Model.Bone l = model.get("handR").bone("light", 0, 0, 0);
-        l.box(-.5, -.5, -44, 1, 1, 76, Coat.glow(0xFFF6D8, 252)).box(-1, -.5, -36, 2, 1, 58, Coat.glow(0xFFD27A, 210)).box(-.5, -1, -30, 1, 2, 48, Coat.glow(0xFFE2A0, 225))
-                .box(-1.5, -.5, -22, 1, 1, 14, Coat.glow(0xFFB84A, 170)).box(.5, -.5, -33, 1, 1, 12, Coat.glow(0xFFB84A, 170)).box(-.5, -1.5, 2, 1, 1, 16, Coat.glow(0xFFB84A, 170)).box(-.5, .5, -28, 1, 1, 10, Coat.glow(0xFFB84A, 170));
+        // Only the heart of it: what it throws about it is no box and is put there by whoever draws it.
+        l.box(-.5, -.5, -44, 1, 1, 60, Coat.glow(0xFFF6D8, 252)).box(-.5, -.9, -26, 1, 1, 12, Coat.glow(0xFFE2A0, 235)).box(-.9, -.5, -10, 1, 1, 15, Coat.glow(0xFFE2A0, 235));
         model.mark("tip 3", l, 0, 0, -44).mark("root 3", l, 0, 0, -18).mark("eyes", headBone, 0, 4.5, -4.5).mark("mouth", headBone, 0, 1.5, -4.5).mark("sun", d, 0, 6, -1).mark("palm", model.get("handL"), 0, -2, 0).mark("hand", model.get("handR"), 0, -2, 0);
         ready();
         legs(4, 2);

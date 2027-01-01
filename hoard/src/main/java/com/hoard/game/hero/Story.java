@@ -42,15 +42,20 @@ public final class Story implements Tale.Hands {
     /** Has come in, and been given what he had missed. Until then nobody counts him among those who are here. */
     private boolean here;
     private int ticks;
+    /** Seconds that somebody who has been judged has been waiting. */
+    private int judged;
     /** The ending has been sent for since we came in: it is not begun a second time while it runs. */
     private boolean ending;
 
     private Story(EntityPlayerMP p) {
         this.p = p;
         NBTTagCompound t = page();
-        tale.read(t.getString("tale"));
+        tale.read(Tale.carried(t.getString("tale")));
         tale.hands = this;
-        if (tale.step("road") == 0) tale.begin("road");
+        if (tale.step("road") == 0) {
+            tale.raise("realm");
+            tale.begin("road");
+        }
         // A game begun for trying something out starts with a sword in it, and no story in the way.
         if (System.getProperty("drive.dir") != null && !Boolean.getBoolean("hoard.story") && tale.step("road") == 1) {
             tale.go("road", 5);
@@ -187,6 +192,13 @@ public final class Story implements Tale.Hands {
             break;
         }
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
+        // Somebody has been judged, and whoever had him in hand has let go of him: then it is done all the same.
+        java.util.List<String> waiting = ticks % 20 == 0 ? tale.waiting() : java.util.Collections.<String>emptyList();
+        if (ticks % 20 == 0) judged = waiting.isEmpty() ? 0 : judged + 1;
+        if (judged > 20) {
+            judged = 0;
+            for (String w : waiting) done(w);
+        }
         if (ticks % 5 == 0 && tale.step("fires") == 1) for (Places.Place b : Hoard.places().like("beacon ")) {
             String lit = b.name.replace(' ', '.');
             if (tale.flag(lit) || p.getDistanceSq(b.x, b.y, b.z) > 14 * 14) continue;
@@ -227,8 +239,14 @@ public final class Story implements Tale.Hands {
             return;
         }
         tale.heard(what, which);
-        if (what.equals(Deeds.FREED)) freed(which);
+        if (what.equals(Deeds.FREED) || what.equals(Deeds.FELLED)) freed(which);
         tell();
+    }
+
+    /** "felled.sorrel": it is over with him, and each of us is told. */
+    private void done(String what) {
+        int dot = what.indexOf('.');
+        for (net.minecraft.entity.player.EntityPlayer o : new java.util.ArrayList<net.minecraft.entity.player.EntityPlayer>(p.worldObj.playerEntities)) if (o instanceof EntityPlayerMP) Deeds.tell((EntityPlayerMP) o, what.substring(0, dot), what.substring(dot + 1));
     }
 
     /** Whoever else plays in this country, and has come in. */
@@ -251,7 +269,7 @@ public final class Story implements Tale.Hands {
         // Nobody has been here since but us, or nobody ever.
         if (!c.hasKey("tale") || c.getString("by").equals(p.getName())) return;
         Tale country = new Tale();
-        country.read(c.getString("tale"));
+        country.read(Tale.carried(c.getString("tale")));
         tale.join(country);
         Kit k = kit();
         java.util.Set<String> had = had();
@@ -481,10 +499,10 @@ public final class Story implements Tale.Hands {
         return Hero.of(p).page("dragon").getInteger("stage");
     }
 
-    /** How old it ought to be: one age for having hatched, and one for each of the three that are dead. */
+    /** How old it ought to be: one age for having hatched, one for Captain Sorrel, and one for each of the two whom the great houses leant on. */
     private int due() {
         int n = 1;
-        for (String w : new String[]{"hawthorn", "dirge", "kiln"}) if (tale.flag("freed." + w)) n++;
+        for (String w : new String[]{"felled.sorrel", "freed.dirge", "freed.kiln"}) if (tale.flag(w)) n++;
         return n;
     }
 
@@ -506,25 +524,34 @@ public final class Story implements Tale.Hands {
         if (ending || !tale.owesMorning()) return;
         ending = true;
         NBTTagCompound t = new NBTTagCompound();
-        t.setString("who", "vesper");
+        t.setString("who", "dawn");
         t.setBoolean("again", true);
         Wire.to(p, "freed", t);
     }
 
     private void freed(String who) {
-        if (who.equals("vesper")) ending = true;
         int s = stage();
-        if (!who.equals("vesper") && s > 0 && s < 4) {
-            Hero.of(p).page("dragon").setInteger("stage", s + 1);
-            Deeds.tell(p, Deeds.GREW, String.valueOf(s + 1));
+        if (s > 0 && s < due()) {
+            Hero.of(p).page("dragon").setInteger("stage", due());
+            Deeds.tell(p, Deeds.GREW, String.valueOf(due()));
         }
         sent = "";
+        // Of the lords only the captain changes anything one could see from a hill.
+        if (com.hoard.rpg.Foe.known(who) && java.util.Arrays.asList(com.hoard.rpg.Beaten.LORDS).contains(who) && !who.equals("sorrel")) {
+            save();
+            return;
+        }
+        show(who);
+        save();
+    }
+
+    /** Something happens to the whole country at once, and we are to see it. */
+    private void show(String who) {
         // With friends in nothing waits for us while we look: whoever is in the middle of a fight elsewhere is let alone for so long.
         if (!others().isEmpty()) Fighter.of(p).settle(who.equals("vesper") ? 1200 : 600);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("who", who);
         Wire.to(p, "freed", t);
-        save();
     }
 
     // ---- what the tale does to the world
@@ -591,6 +618,7 @@ public final class Story implements Tale.Hands {
         t.setString("quest", q.id);
         t.setInteger("step", step);
         Wire.to(p, "quest", t);
+        if (q.id.equals("siege") && step < 0) show("siege");
     }
 
     /**
@@ -661,14 +689,23 @@ public final class Story implements Tale.Hands {
             for (Spell s : kit().spells) last = s;
             Deeds.tell(p, Deeds.LEARNED, last == null ? "" : last.id);
         }
+        // For all of us, as it is with everything that is over.
+        if (which.startsWith("felled.") || which.startsWith("freed.")) Deeds.tell(p, Deeds.JUDGED, which.substring(which.indexOf('.') + 1));
+        if (which.equals("dawn")) {
+            ending = true;
+            show("dawn");
+            for (Story o : others()) {
+                o.ending = true;
+                o.show("dawn");
+            }
+        }
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
-        if (which.equals("forge")) Deeds.tell(p, Deeds.OPENED, "lair kiln");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
     }
 
     /** On the far side of something that is still shut, and we are on this one. */
     private boolean shut(Places.Place h) {
-        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!tale.flag("freed." + l.dragon) && l.in(h.x, h.z) && !l.in(p.posX, p.posZ)) return true;
+        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!l.open(tale) && l.in(h.x, h.z) && !l.in(p.posX, p.posZ)) return true;
         return false;
     }
 }

@@ -46,6 +46,7 @@ public final class Lairs {
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
+                if (what.equals(Deeds.FREED) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
                 // Whoever falls in a dream wakes where he fell asleep anyway.
                 if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) {
                     over();
@@ -196,18 +197,21 @@ public final class Lairs {
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();
                 HERE.remove(id);
-            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open")) && (!id.equals("kiln") || id.equals(dreamt) || Kiln.there(near))) {
+                HERE.put(id, f = come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+                if (id.equals("kiln") && !id.equals(dreamt) && !dead(near, id) && Kiln.waits(near)) ((Kiln) f.mind).lain();
+            }
         }
     }
 
     /** The tale and the country are two files, and one of them may be older than the other: whatever either of them knows has happened. */
     private static void agree(EntityPlayerMP p) {
         com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(p).tale;
-        String[][] ways = {{"dead", "4", "dirge"}, {"fire", "4", "kiln"}, {"sun", "3", "vesper"}};
+        String[][] ways = {{"dead", "5", "dirge"}, {"fire", "4", "kiln"}, {"sun", "5", "vesper"}};
         for (String[] w : ways) if (t.step(w[0]) < 0 || t.step(w[0]) > Integer.parseInt(w[1])) page(p).setBoolean(w[2] + " open", true);
         for (String id : ALL) {
             if (t.flag("freed." + id)) page(p).setBoolean(Beaten.dead(id), true);
-            else if (dead(p, id)) Deeds.tell(p, Deeds.FREED, id);
+            else if (dead(p, id)) judged(p, id);
         }
         for (com.hoard.rpg.Haunts.Camp c : com.hoard.rpg.Haunts.all()) {
             if (!c.named) continue;
@@ -228,14 +232,35 @@ public final class Lairs {
         agree(p);
         tell(p, "");
         for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {
+            if (id.equals("kiln") && Kiln.waits(p)) continue;
             // It is dying before the others' eyes this moment, and will be told to all of us when it is over.
             if (HERE.get(id) != null && !HERE.get(id).isDead && HERE.get(id).dying >= 0) continue;
             page(p).setBoolean(Beaten.dead(id), true);
             Foes.spill(p, p.posX, p.posY + 2, p.posZ, com.hoard.rpg.Foe.of(id).coins);
             Deeds.tell(p, Deeds.KILLED, id);
             tell(p, id);
-            Deeds.tell(p, Deeds.FREED, id);
+            judged(p, id);
         }
+    }
+
+    /** How far in behind the mouth of the furnace it is as deep as he is high. */
+    static final double IN = 7;
+
+    /** Kiln comes up out of the furnace, before the eyes of whoever is there to see it. */
+    static void climbs(EntityPlayerMP who) {
+        Places.Place at = Hoard.places().one("lair kiln"), f = Hoard.places().one("furnace");
+        for (EntityPlayer o : who.worldObj.playerEntities) if (o instanceof EntityPlayerMP) page((EntityPlayerMP) o).setBoolean("kiln open", true);
+        if (at == null || HERE.get("kiln") != null || dead(who, "kiln")) return;
+        EntityFoe k = come(who.worldObj, "kiln", at, false);
+        HERE.put("kiln", k);
+        double fx = f == null ? 0 : f.x - at.x, fz = f == null ? -1 : f.z - at.z, d = Math.max(1, Math.sqrt(fx * fx + fz * fz));
+        ((Kiln) k.mind).climbs(who, f == null ? at.x : f.x + fx / d * IN, f == null ? at.z - 27 : f.z + fz / d * IN);
+    }
+
+    /** It is dead, and that is all there is to say about a dragon; but Dirge had forty people in there with him, and they are waiting to be told something. */
+    static void judged(EntityPlayerMP p, String id) {
+        if (id.equals("dirge") && com.hoard.rpg.story.People.of("lord.dirge") != null) com.hoard.game.hero.Story.of(p).tale.raise("down.dirge");
+        else Deeds.tell(p, Deeds.FREED, id);
     }
 
     private static EntityFoe come(World w, String id, Places.Place at, boolean dead) {

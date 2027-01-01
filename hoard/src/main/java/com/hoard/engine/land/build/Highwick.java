@@ -41,6 +41,9 @@ final class Highwick extends Home {
         c.places.mark("sight keep", x(-1, -17) + .5, KEEP, z(-1, -17) + .5, -62, 0);
         clear(-40, WALK + 1, 10, -35, WALK + 4, 18);
         box(-37, WALK + 1, 10, -37, WALK + 1, 18, trim, Form.RAIL_Z);
+        // Somebody sits here every evening until the candle is done, and looks at the road the king's son went by.
+        chair(-35, WALK, 16, E);
+        candles(-35, WALK, 17);
         c.places.mark("sight lake", x(-34, 14) + .5, WALK, z(-34, 14) + .5, 100, 0);
     }
 
@@ -67,6 +70,12 @@ final class Highwick extends Home {
             clear(28, WALK, w + side * 9, 30, WALK + 2, w + side * 10);
             set(28, WALK, w + side * 11, trim, Form.SLAB);
             set(29, WALK, w + side * 11, trim, Form.SLAB);
+        }
+        // Where the causeway and the vale can be seen from, and where ladders will stand: two gaps on either side of the gate, with a rail across
+        for (int i : new int[]{-18, -13, 14, 19}) for (int k = -1; k <= 1; k++) {
+            clear(35, WALK + 1, i + k, 35, WALK + 2, i + k);
+            set(35, WALK + 1, i + k, Vox.HEW, Form.RAIL_Z);
+            if (k == 0) c.places.mark("siege gap", x(35, i) + .5, WALK, z(35, i) + .5, -90, 3);
         }
         for (int i = -18; i <= 22; i += 10) if (Math.abs(i) > 7) lampOnWall(33, i, W);
         for (int i = -22; i <= 22; i += 11) {
@@ -183,10 +192,14 @@ final class Highwick extends Home {
     /** The rock has been cut through in front of the gate, and a causeway set across on arches, wide enough for two carts and with sides nobody falls over. */
     private void causeway() {
         for (int w = -46; w <= 46; w++) for (int u = 36; u <= 62; u++) {
-            double d = dist(u + 1, w - 1) - 45, over = Math.sin(Math.PI * Math.max(0, Math.min(1, d / 13))), side = 1 - Math.max(0, Math.min(1, (Math.abs(w) - 20) / 22.0));
-            if (d < 0 || d > 13 || over <= 0) continue;
-            int g = ground(u, w), to = (int) (G - 1 - 17 * Math.pow(over, .6) * (side * side * (3 - 2 * side)));
-            if (to < g) level(u, w, g, to);
+            // sheer where the causeway is, and running out to both sides, so that whoever goes in can walk out
+            double d = dist(u + 1, w - 1) - 45, in = Math.min(d, 13 - d) + (luck(u / 2, 3, w / 3) - .5) * 1.6, side = 1 - Math.max(0, Math.min(1, (Math.abs(w) - 16) / 26.0));
+            if (d < 0 || d > 13 || in <= (Math.abs(w) > 16 ? 1.3 : 0)) continue;
+            int g = ground(u, w), to = (int) (G - 1 - (17 + (luck(u, 4, w) < .2 ? 1 : 0)) * Math.min(1, .35 + in / 2.6) * side);
+            if (to >= g) continue;
+            level(u, w, g, to);
+            claim(u, w, u, w);
+            for (int y = to; y > to - 3; y--) set(u, y, w, in > 2 && luck(u / 2, 5, w / 2) < .45 ? Vox.GRAVEL : luck(u, y / 2, w) < .3 ? Vox.MOSSTONE : Vox.STONE);
         }
         claim(43, -7, OUT, 7);
         for (int u = 43; u <= OUT; u++) {
@@ -401,6 +414,6 @@ final class Highwick extends Home {
             if (!path && luck(u, 8, w) < .7) set(u, G, w, luck(u, 9, w) < .7 ? Vox.HERBS : Vox.CABBAGE);
         }
         bench(-29, G, 13, -29, 14);
-        for (int i = 0; i < 4; i++) spot("person guard " + (i + 1), new int[]{29, 43, -5, 20}[i], G, new int[]{3, 2, -9, 9}[i], new int[]{W, E, S, W}[i]);
+        for (int i = 0; i < 4; i++) spot("person guard " + (i + 1), new int[]{29, 43, -5, 20}[i], G, new int[]{3, 2, -12, 9}[i], new int[]{W, E, S, W}[i]);
     }
 }

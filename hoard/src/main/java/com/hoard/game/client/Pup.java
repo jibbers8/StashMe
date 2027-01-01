@@ -249,7 +249,7 @@ public final class Pup implements Eyes.Prop {
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (!(e instanceof EntityFoe)) continue;
             EntityFoe f = (EntityFoe) e;
-            if (f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0) continue;
+            if (f.ours() || f.glimpse == null || f.glimpse.now() == null || f.glimpse.now().dying >= 0) continue;
             double d = f.getDistanceSqToEntity(p);
             if (f.glimpse.now().alert > .9f && d < near) {
                 near = d;
@@ -334,7 +334,11 @@ public final class Pup implements Eyes.Prop {
         if (key) keyHeld += dt;
         if (way == Way.RIDDEN) {
             // Asked for more than once in our hurry, it does not throw us off again at once.
-            if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
+            if (key && !keyWas && Feel.now() - upAt > .8f) {
+                Ride.I.off(false);
+                // Held a moment longer than it takes, that is not being asked back up.
+                keyHeld = -99;
+            }
         } else if (key && !keyWas) {
             EntityFoe f = meant(p);
             waits = false;
@@ -605,7 +609,7 @@ public final class Pup implements Eyes.Prop {
         EntityFoe best = null;
         double most = .9;
         for (Entity e : mc.theWorld.loadedEntityList) {
-            if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
+            if (!(e instanceof EntityFoe) || ((EntityFoe) e).ours() || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
             double dx = e.posX - p.posX, dy = e.posY + e.height * .5 - p.posY - p.getEyeHeight(), dz = e.posZ - p.posZ, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (l > reach) continue;
             double k = (dx * v.xCoord + dy * v.yCoord + dz * v.zCoord) / l - l * .003;
@@ -768,7 +772,7 @@ public final class Pup implements Eyes.Prop {
             done = true;
             sweepWait = .35f;
             for (Entity e : mc.theWorld.loadedEntityList) {
-                if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
+                if (!(e instanceof EntityFoe) || ((EntityFoe) e).ours() || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
                 if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
                     EntityFoe.Touch q = way == Way.RIDDEN ? looked((EntityFoe) e, j, reach * 1.4) : ((EntityFoe) e).glimpse.touch(j[0], j[1], j[2], j[0] + dx * reach * 1.4, j[1] + dy * reach * 1.4, j[2] + dz * reach * 1.4, 1.2);
                     if (q != null) tell("breath", (EntityFoe) e, q.part);
