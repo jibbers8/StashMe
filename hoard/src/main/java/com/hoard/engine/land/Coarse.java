@@ -72,7 +72,60 @@ public final class Coarse {
             if (x0 >= 0 && z0 >= 0 && x0 < Land.SIZE && z0 < Land.SIZE) inside(v, sx, sz, x0, z0);
             else outside(beyond, sx, sz, x0, z0);
         });
+        crumbs();
         return this;
+    }
+
+    /** Up to three cells of leaf that touch nothing else were the end of a bough too thin to be drawn. Alone in the sky they are taken away. */
+    private void crumbs() {
+        int wide = across * 16, tall = high * 16, from = -origin / cell, to = from + Land.SIZE / cell;
+        int[] some = new int[4];
+        for (int y = 1; y < tall - 1; y++)
+            for (int z = from; z < to; z++) {
+                if (cells[(from >> 4) + across * ((z >> 4) + across * (y >> 4))] == null && z % 16 == 0 && none(from, to, y, z)) {
+                    z += 15;
+                    continue;
+                }
+                for (int x = from; x < to; x++) {
+                    if (!leafy(get(x, y, z))) continue;
+                    int many = 1;
+                    boolean held = false;
+                    some[0] = (y * wide + z) * wide + x;
+                    for (int i = 0; i < many && !held; i++) {
+                        int ax = some[i] % wide, az = some[i] / wide % wide, ay = some[i] / wide / wide;
+                        for (int k = 0; k < 6 && !held; k++) {
+                            int bx = ax + (k == 0 ? 1 : k == 1 ? -1 : 0), bz = az + (k == 2 ? 1 : k == 3 ? -1 : 0), by = ay + (k == 4 ? 1 : k == 5 ? -1 : 0);
+                            if (bx < 0 || bz < 0 || by < 0 || bx >= wide || bz >= wide || by >= tall) continue;
+                            int c = get(bx, by, bz), at = (by * wide + bz) * wide + bx;
+                            if (c == 0) continue;
+                            boolean known = false;
+                            for (int q = 0; q < many; q++) known |= some[q] == at;
+                            if (known) continue;
+                            if (!leafy(c) || many == 3) held = true;
+                            else some[many++] = at;
+                        }
+                    }
+                    if (held) continue;
+                    for (int i = 0; i < many; i++) {
+                        int ax = some[i] % wide, az = some[i] / wide % wide, ay = some[i] / wide / wide;
+                        cells[(ax >> 4) + across * ((az >> 4) + across * (ay >> 4))][ax & 15 | (az & 15) << 4 | (ay & 15) << 8] = 0;
+                    }
+                }
+            }
+    }
+
+    private boolean none(int from, int to, int y, int z) {
+        for (int x = from; x < to; x += 16) if (cells[(x >> 4) + across * ((z >> 4) + across * (y >> 4))] != null) return false;
+        return true;
+    }
+
+    private int get(int x, int y, int z) {
+        short[] s = cells[(x >> 4) + across * ((z >> 4) + across * (y >> 4))];
+        return s == null ? 0 : s[x & 15 | (z & 15) << 4 | (y & 15) << 8] & 0xFFFF;
+    }
+
+    private static boolean leafy(int c) {
+        return c != 0 && Vox.of(c).look == Vox.Look.LEAF;
     }
 
     private void put(int sx, int sz, int x, int y, int z, int what, int light) {

@@ -204,7 +204,8 @@ final class Plants {
         if (g == Vox.PEAT) return dice < .16 ? Vox.SEDGE_TUFT : dice > .96 ? Vox.TWIGS : dice > .94 ? Vox.MUSHROOM : null;
         if (g == Vox.MOSS) return dice < .1 ? Vox.FERN : dice > .95 ? Vox.MUSHROOM : null;
         if (wide > .66 && low > .5) return dice < .34 ? Vox.REED_LOW : dice < .5 ? Vox.SEDGE_TUFT : null;
-        return dice < (low > .56 ? .36 : .09) ? Vox.SEDGE_TUFT : null;
+        // In a fen the sedge is the ground: it stands in drifts, and between them there is next to nothing.
+        return dice < (low > .54 ? .5 : .04) ? Vox.SEDGE_TUFT : null;
     }
 
     /** Reed beds on mud just under the surface, and lilies where the water stands still. */
