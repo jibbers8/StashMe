@@ -63,6 +63,7 @@ final class Fenn extends Home {
                 }
             }
             set(x, ROOF - 1, MID, trim);
+            if (x == 418 || x == 424) for (int s = -1; s <= 1; s += 2) banner("sallows", x + 1, FLOOR + 9, MID + s * 7, W, 5);
             for (int s = -1; s <= 1; s += 2) {
                 set(x, FLOOR + 6, MID + s * 4, Vox.STAIN_GREEN, Form.LAMP_HUNG);
                 for (int h = FLOOR + 7; h < ROOF && empty(x, h, MID + s * 4); h++) set(x, h, MID + s * 4, Vox.IRON_COLD, Form.ROD);
@@ -125,8 +126,8 @@ final class Fenn extends Home {
         set(X0 + 2, y, MID, Vox.CLOTH_GREEN, Form.SLAB);
         for (int s = -1; s <= 1; s += 2) {
             set(X0 + 2, y, MID + s, Vox.PLANK_DARK, Form.LAYER6);
-            // long green cloths, and a light that is not quite a candle's
-            for (int h = 2; h < 13; h++) for (int k = 0; k < 2; k++) set(X0, FLOOR + h, MID + s * (6 + k), Vox.CLOTH_GREEN, Form.FLAT_W);
+            // his cloth, and a light that is not quite a candle's
+            banner("sallows", X0, FLOOR + 12, MID + s * 7, W, 9);
             lampOf(X0 + 2, y, MID + s * 3);
         }
         // a round window behind him, and the water behind that
@@ -225,9 +226,10 @@ final class Fenn extends Home {
         p.set(-2, FLOOR - 1, -4, Vox.FLAG);
         p.set(-2, FLOOR - 1, -3, Vox.FLAG);
         // it gets greener as one goes down
-        for (int y = FLOOR + 5; y < TOP - 2; y += 6) for (int s = 0; s < 4; s++) if ((y / 6 + s) % 2 == 0) for (int h = 0; h < 2; h++) {
+        for (int y = FLOOR + 4; y < TOP - 2; y += 3) for (int s = y / 3 % 4, h = 0; h < 2; h++) {
             p.set(DU[s] * 3, y + h, DW[s] * 3, Vox.STAIN_GREEN, s % 2 == 0 ? Form.WALL_S : Form.WALL_E);
         }
+        for (int y = FLOOR + 3, s = 0; y < TOP - 1; y += 3, s++) p.candles(DU[s % 4], y, DW[s % 4]);
         p.candles(1, TOP + 1, 1);
         p.roof(-3, -3, 3, 3, TOP + 7, true, 1.5, 1, true, 0, Mix.of(Vox.SLATES, Vox.SLATES_B).worn(Vox.SLATES_MOSS, .7), Mix.PLANK_OLD, null);
         for (int s = 0; s < 4; s++) if (s != 0) p.lancet(s == E ? 3 : s == W ? -3 : 0, TOP + 3, s == S ? 3 : 0, 1, 2, s, 1, s == S ? Vox.STAIN_GREEN : null, trim);

@@ -237,9 +237,7 @@ final class Hold extends Home {
             set(u + a, Y, s * 2, Vox.WHEEL, a == 0 ? Form.FLAT_W : Form.FLAT_E);
             set(u + 1, Y, s * 2, Vox.TIMBER_LIE, Form.BEAM_X);
         }
-        for (int h = 2; h < 6; h++) set(u + 1, Y + h, 3, Vox.TIMBER, Form.POST);
-        set(u + 1, Y + 5, 2, Vox.LINEN_RED, Form.PANE_Z);
-        set(u + 1, Y + 4, 2, Vox.LINEN_RED, Form.PANE_Z);
+        standard("rustwood", u + 1, Y + 2, 3, W, 6);
         candles(u + 1, Y + 2, -2);
         // where he sits
         box(u - 2, Y, -1, u - 1, Y, 1, Vox.PLANK_OLD, Form.LAYER2);
