@@ -16,6 +16,12 @@ public class HollowArmour extends Plated {
         super("hollow armour");
         restless = .15f;
         breath = .4f;
+        // All that steel and nobody in it: it goes along level, like something carried.
+        bob = .25f;
+        runBob = .5f;
+        sway = .1f;
+        twist = 2;
+        walkLift = 1.3f;
         Coat plate = Coat.plate(BLACKED), trim = Coat.plate(COPPER), rime = RIME, cloth = Coat.cloth(Coat.ramp(0x7A3428, .85));
         joints(13, 2.8, 3, 6.4, 8, 5.5, 5.5, 11, -.5);
         // Nothing at the waist but light.

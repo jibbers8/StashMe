@@ -18,7 +18,10 @@ public final class ArmourCaptain extends Plated {
         // Square, upright, feet apart. It is the others who have to come to him.
         readyHunch = 5;
         readyKnees = 2.4f;
-        bob = 1.3f;
+        // Every step of his is put down, and the whole of him goes over onto it.
+        bob = 1.9f;
+        sway = 1.7f;
+        twist = 9;
         walkLift = 3;
         runLift = 5;
         Coat plate = Coat.plate(HollowArmour.BLACKED), trim = Coat.plate(HollowArmour.COPPER), rime = HollowArmour.RIME, cloth = Coat.cloth(Coat.ramp(0x8A3A2A, .9));
