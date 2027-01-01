@@ -16,6 +16,13 @@ public class Show extends GuiScreen implements Board.Host {
     public final Board board;
     private long last;
 
+    static {
+        Glass.TELLERS.add((n, partial) -> {
+            String k = Controls.name("key.hoard.pack");
+            n.packKey = k.equals("none") || k.equals("?") ? null : k;
+        });
+    }
+
     public Show(Board board) {
         this.board = board;
         board.host = this;
@@ -54,6 +61,7 @@ public class Show extends GuiScreen implements Board.Host {
     @Override
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
+        if (board instanceof com.hoard.rpg.glass.PackBoard) Glass.hud.opened();
     }
 
     /** The page before this one, on its way out, and when it was last drawn. */
@@ -135,6 +143,9 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
+        // A key held down means itself once: whoever leans on the one that opened a page would shut it again, or talk past everything somebody has to say.
+        // Only the arrows go on, and whoever is writing a name.
+        if (Keyboard.isRepeatEvent() && !(board instanceof com.hoard.rpg.glass.NameBoard) && !steers(code)) return;
         if (board.key(letter, code)) return;
         switch (code) {
             case Keyboard.KEY_ESCAPE:
@@ -147,6 +158,11 @@ public class Show extends GuiScreen implements Board.Host {
             case Keyboard.KEY_RETURN: case Keyboard.KEY_NUMPADENTER: case Keyboard.KEY_SPACE: board.use(); break;
             default: break;
         }
+    }
+
+    private static boolean steers(int code) {
+        return code == Keyboard.KEY_UP || code == Keyboard.KEY_DOWN || code == Keyboard.KEY_LEFT || code == Keyboard.KEY_RIGHT
+                || code == Keyboard.KEY_W || code == Keyboard.KEY_A || code == Keyboard.KEY_S || code == Keyboard.KEY_D;
     }
 
     @Override
