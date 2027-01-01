@@ -565,6 +565,7 @@ public final class Hud {
     private static final class Find {
         String icon, name, says, kind;
         float age;
+        boolean again;
     }
 
     private final List<Find> finds = new ArrayList<Find>();
@@ -585,10 +586,17 @@ public final class Hud {
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
         if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
         float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
-        if (now.fight && f.age < life - .3f) f.age = life - .3f;
+        if (now.fight && f.age < life - .3f) {
+            // Cut short before anybody can have read it: once more when the fight is over.
+            f.again = f.age < life - 1.5f;
+            f.age = life - .3f;
+        }
         f.age += step;
         if (f.age > life) {
-            finds.remove(0);
+            if (f.again) {
+                f.again = false;
+                f.age = 0;
+            } else finds.remove(0);
             return;
         }
         int text = Math.min(190, w / 2 - 80), tall = 0;

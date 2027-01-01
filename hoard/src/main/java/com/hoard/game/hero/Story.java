@@ -589,9 +589,10 @@ public final class Story implements Tale.Hands {
         }
         if (coming.isEmpty()) return;
         boolean first = tale.count("road") == 0;
-        comeIn = Math.min(comeIn - 1, fighting && first ? 400 : fighting ? 60 : 24);
+        // Time to try a swing before the first, and to breathe after him.
+        comeIn = Math.min(comeIn - 1, first ? fighting ? 400 : 100 : fighting ? 100 : tale.count("road") == 1 ? 70 : 24);
         if (comeIn > 0) return;
-        comeIn = first ? 400 : 60;
+        comeIn = first ? 400 : 100;
         EntityFoe f = coming.remove(0);
         if (f == null || f.isDead) return;
         Places.Place s = Hoard.places().one("start");
@@ -624,7 +625,7 @@ public final class Story implements Tale.Hands {
             while (y < s.y + 9 && !(com.hoard.game.foe.Ways.solid(p.worldObj, x, y - .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + 1.5, z))) y++;
             coming.add(Foes.put(p.worldObj, "goblin cutter", x, y + .1, z, "road"));
         }
-        comeIn = 30;
+        comeIn = lost ? 30 : 100;
     }
 
     @Override
