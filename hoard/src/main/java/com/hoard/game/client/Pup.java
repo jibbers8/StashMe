@@ -78,10 +78,24 @@ public final class Pup implements Eyes.Prop {
         if (d.age == 0 || d.pose == null || p == null) return "";
         if (d.way == Way.RIDDEN) return "Get down";
         if (d.age > 2 && d.drops(p) && !d.kin(p)) return "Catch me";
-        int b = d.begun(d.aimed(p, 22));
+        EntityFoe f = d.meant(p);
+        int b = d.begun(f);
         if (b > 0) return b == 1 ? "Set it off" : "Knock down";
-        if (d.age > 2 && d.prey == null) return d.calling ? "Coming" : "Ride";
-        return d.age == 1 ? "Spit" : d.age == 2 ? "Pounce" : "Breathe";
+        // Nothing is promised that it would only shake its head at.
+        if (d.age > 2 && d.prey == null) return d.calling ? "Coming" : d.kin(p) || Ride.low(d.mc.theWorld, p) ? "" : "Ride";
+        return f == null ? "" : d.age == 1 ? "Spit" : d.age == 2 ? "Pounce" : "Breathe";
+    }
+
+    /** Whether we have left somebody for it to end, and it is ready to. That is the best there is to ask of it. */
+    public static boolean ends() {
+        EntityPlayerSP p = I.mc.thePlayer;
+        return p != null && I.pose != null && I.way != Way.RIDDEN && ready() >= 1 && I.begun(I.meant(p)) > 0;
+    }
+
+    /** Whom it would go for: whoever we look at, and otherwise whoever it has its eye on. */
+    private EntityFoe meant(EntityPlayerSP p) {
+        EntityFoe f = aimed(p, 22);
+        return f != null ? f : prey;
     }
 
     public static boolean riding() {
@@ -99,7 +113,7 @@ public final class Pup implements Eyes.Prop {
         preyFor = 9;
     }
 
-    /** Not seen since we came into the country: whoever left it on the wing is still up there. */
+    /** We have not stood on anything since we came into the country: whoever left it on the wing is still up there. */
     private boolean fresh = true;
 
     void clear() {
@@ -140,6 +154,7 @@ public final class Pup implements Eyes.Prop {
         if (a != age) become(a);
         if (age == 0) return;
         World w = mc.theWorld;
+        if (fresh) left(p);
         if (!here || far(p) > 90 * 90 && way != Way.RIDDEN) arrive(p);
         spent += dt;
         big += dt;
@@ -188,15 +203,17 @@ public final class Pup implements Eyes.Prop {
         return (p.posX - x) * (p.posX - x) + (p.posY - y) * (p.posY - y) + (p.posZ - z) * (p.posZ - z);
     }
 
+    /** Whoever said good night in the saddle is not to fall out of the sky for it. It has him until he has stood on something, however long the country takes to come. */
+    private void left(EntityPlayerSP p) {
+        if (way == Way.RIDDEN || p.onGround || p.isInWater() || Sunward.there()) fresh = false;
+        else if (age > 2 && !Fight.I.fallen() && !p.capabilities.isFlying && p.posY - Ways.under(mc.theWorld, p.posX, p.posY, p.posZ, 8) > 5 && !Ride.low(mc.theWorld, p)) {
+            fresh = false;
+            catches(p, 60);
+        }
+    }
+
     /** From behind us, out of the air: it has never been anywhere else. */
     private void arrive(EntityPlayerSP p) {
-        if (fresh) {
-            fresh = false;
-            if (age > 2 && !Sunward.there() && !Fight.I.fallen() && !p.onGround && !p.isInWater() && p.posY - Ways.under(mc.theWorld, p.posX, p.posY, p.posZ, 8) > 5 && !Ride.low(mc.theWorld, p)) {
-                catches(p, 60);
-                return;
-            }
-        }
         double r = Math.toRadians(p.rotationYaw), back = here ? 30 : KEEPS[age] + 1;
         x = p.posX + Math.sin(r) * back + Math.cos(r) * KEEPS[age] * .6;
         z = p.posZ - Math.cos(r) * back + Math.sin(r) * KEEPS[age] * .6;
@@ -311,7 +328,7 @@ public final class Pup implements Eyes.Prop {
             // Asked for more than once in our hurry, it does not throw us off again at once.
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
-            EntityFoe f = aimed(p, 22);
+            EntityFoe f = meant(p);
             waits = false;
             if (age > 2 && drops(p) && !kin(p)) {
                 Choices.learned("dragon.catch");
@@ -398,8 +415,7 @@ public final class Pup implements Eyes.Prop {
     }
 
     private void asked(EntityPlayerSP p) {
-        EntityFoe f = aimed(p, 22);
-        if (f == null) f = prey;
+        EntityFoe f = meant(p);
         if (big < WAITS[age] || f == null) {
             if (motion.act == null) begin(f == null ? "look" : "shake");
             Noises.at("pup.chirp", x, y, z, .7f, pitch() * .85f);
@@ -456,7 +472,7 @@ public final class Pup implements Eyes.Prop {
             if (!Choices.knows("dragon.catch")) Glass.hint("{key.hoard.dragon}  It will catch you");
             return;
         }
-        int now = big < WAITS[age] ? 0 : begun(aimed(p, 22));
+        int now = big < WAITS[age] ? 0 : begun(meant(p));
         if (now != 0 && !Choices.knows("dragon.ends" + now)) {
             offer = now;
             offered += dt;
@@ -872,7 +888,12 @@ public final class Pup implements Eyes.Prop {
 
     private boolean open(double px, double pz, double at, double fall) {
         double f = Ways.under(mc.theWorld, px, at + 1.2, pz, 6);
-        return at - f < fall && !Ways.solid(mc.theWorld, px, f + .4, pz) && !Ways.solid(mc.theWorld, px, f + 1.4, pz);
+        return at - f < fall && !Ways.solid(mc.theWorld, px, f + .4, pz) && !Ways.solid(mc.theWorld, px, f + 1.4, pz) && !drowns(px, f, pz);
+    }
+
+    /** Whether the water there is over its back. */
+    private boolean drowns(double px, double f, double pz) {
+        return Ways.water(MathHelper.floor_double(px), MathHelper.floor_double(f + Math.max(.6, HIGH[age] + .05)), MathHelper.floor_double(pz));
     }
 
     // ---- on its own feet
@@ -881,7 +902,8 @@ public final class Pup implements Eyes.Prop {
         double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.under(w, x, y + 1.1, z, 4);
         String doing = motion.act == null ? "" : motion.act.name;
         vy = 0;
-        if (y - floor > 2.2) {
+        if (y - floor > 2.2 || age > 1 && drowns(x, floor, z)) {
+            // Over an edge, or into water that is too deep to walk in.
             fly(p);
             return;
         }
@@ -986,7 +1008,7 @@ public final class Pup implements Eyes.Prop {
         double nx = x + vx * dt, nz = z + vz * dt, ahead = age == 1 ? .2 : HIGH[age] * .35, l = Math.sqrt(vx * vx + vz * vz);
         if (l < .02) return true;
         double px = nx + vx / l * ahead, pz = nz + vz / l * ahead, f = Ways.floor(w, px, y + 1.15, pz, 4);
-        if (f - y > 1.12 || y - f > 2.4 || Ways.solid(w, px, Math.max(y, f) + .7, pz) || age > 1 && Ways.solid(w, px, Math.max(y, f) + 1.5, pz)) {
+        if (f - y > 1.12 || y - f > 2.4 || Ways.solid(w, px, Math.max(y, f) + .7, pz) || age > 1 && Ways.solid(w, px, Math.max(y, f) + 1.5, pz) || age > 1 && drowns(px, f, pz) && !drowns(x, y, z)) {
             vx = vz = 0;
             return false;
         }
@@ -1227,9 +1249,15 @@ public final class Pup implements Eyes.Prop {
             if (calling && far(p) < Math.pow(4 + HIGH[age], 2)) mounts(p);
         } else if (y < f) y = f;
         if (flown > 16 && !landing && age < 4) {
-            here = false;
-            flown = 0;
+            // It cannot get to us. Then it is simply there again, but not before our eyes.
+            if (!com.hoard.game.client.roam.Sight.seen(s, x, y + HIGH[age] * .5, z) && !deep(p)) here = false;
+            flown = 9;
         }
+    }
+
+    /** Whether there is water under us and nothing to stand on: it stays above us until we are out. */
+    private boolean deep(EntityPlayerSP p) {
+        return p.isInWater() && drowns(p.posX, Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 8), p.posZ);
     }
 
     private float choose;
