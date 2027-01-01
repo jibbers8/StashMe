@@ -361,7 +361,7 @@ public final class Shots {
         double was = r.at;
         r.at += RING_SPEED / 20;
         for (EntityPlayer p : w.playerEntities) {
-            if (!(p instanceof EntityPlayerMP) || r.had.contains(p)) continue;
+            if (!(p instanceof EntityPlayerMP) || r.had.contains(p) || r.from.ours()) continue;
             double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
             // Off the ground is out of its way.
@@ -444,7 +444,7 @@ public final class Shots {
             if (!s.ours && Combat.warded(w, s.x, s.y, s.z)) return end(w, s, "gone");
             if (s.ours) {
                 for (EntityFoe f : Foes.all()) {
-                    if (f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                    if (f.isDead || f.dying >= 0 || f.ours() || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
                     s.blow.way = way(s);
                     s.blow.at = new Vec3(s.x, s.y, s.z);
                     Combat.strike(f, s.blow);
@@ -453,13 +453,16 @@ public final class Shots {
                 continue;
             }
             if (s.from.side != null) for (EntityFoe f : Foes.all()) {
-                if (!f.against(s.from) || f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                if (!f.against(s.from) || f.kind.way == com.hoard.rpg.Foe.Way.THING || f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
                 if (s.burst > 0) return end(w, s, "hit");
                 s.blow.way = way(s);
                 s.blow.at = new Vec3(s.x, s.y, s.z);
+                s.blow.harm *= s.from.among;
+                s.blow.poise *= s.from.among;
                 f.take(s.blow);
                 return end(w, s, "hit");
             }
+            if (s.from.ours()) continue;
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
                 // The ones out at the sun are as big as a cart, and so is what we sit on.

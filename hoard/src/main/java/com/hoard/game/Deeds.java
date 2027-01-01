@@ -21,7 +21,9 @@ public final class Deeds {
     public static final String KILLED = "killed", BROKE = "broke", RECKONED = "reckoned", PARRIED = "parried", TOOK = "took", REACHED = "reached", TALKED = "talked", LEARNED = "learned",
             RESTED = "rested", DIED = "died", GREW = "grew", CLEARED = "cleared", FREED = "freed", OPENED = "opened",
             /** One of the great ones of the realm is beaten, see Beaten.LORDS. */
-            FELLED = "felled";
+            FELLED = "felled",
+            /** A piece of ground that was fought for is ours: "causeway", "gate" or "court", on the night of the siege. */
+            HELD = "held";
 
     private static final List<Ear> EARS = new ArrayList<Ear>();
 

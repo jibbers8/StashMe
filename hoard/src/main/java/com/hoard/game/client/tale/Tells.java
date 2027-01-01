@@ -63,7 +63,7 @@ final class Tells implements Glass.Teller {
         for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
-            if (e.isDead || e.health01() <= 0) continue;
+            if (e.isDead || e.health01() <= 0 || e.ours()) continue;
             double far = p.getDistanceToEntity((Entity) e);
             if (e.knowsUs() && far < 22) n.fight = true;
             boolean boss = e.boss();

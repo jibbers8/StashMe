@@ -34,6 +34,7 @@ final class Cast {
         Eyes.PROPS.add(Life.I);
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();
+        Onslaught.register();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);
         Wire.onClient("foe", new Wire.ToClient() {
@@ -129,6 +130,7 @@ final class Cast {
         Falls.clear();
         Dust.clear();
         Flying.clear();
+        Onslaught.clear();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();
