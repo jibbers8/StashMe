@@ -1043,3 +1043,73 @@ I bake on the candle. It's a bun a day. We take turns.
 
 # townsman 3/4 | |
 @ person guard 4
+
+/ ---- and those who live in Kilnhall
+
+# townswoman 20 | |
+@ kiln folk 1
+* work
+
+# townsman 20 | |
+@ kiln folk 2
+* work
+
+# townswoman 21 | |
+@ kiln folk 3
+* work
+
+# townsman 21 | |
+@ kiln folk 4
+* talk townswoman 22
+
+# townswoman 22 | |
+@ kiln folk 4 1.7 0
+* talk townsman 21
+
+# townsman 22 | |
+@ kiln folk 5
+* sit -2 0
+
+# townswoman 23 | |
+@ kiln folk 6
+* sit 2 0
+
+# townswoman 24 | |
+@ kiln folk 7
+* sit -2 0
+
+# townsman 23 | |
+@ kiln folk 8
+* sit 2 0
+
+# townswoman 25 | |
+@ kiln folk 9
+* stroll
+
+# townsman 24 | |
+@ kiln folk 10
+* work
+
+# townsman 25 | |
+@ kiln folk 11
+* work
+
+# townswoman 26 | |
+@ kiln folk 12
+* stroll
+
+# townswoman 27 | |
+@ kiln folk 13
+* stand
+
+# townsman 26 | |
+@ kiln folk 14
+* stand
+
+# townsman 27 | |
+@ kiln folk 15
+* work
+
+# townsman 28 | |
+@ kiln folk 16
+* sit -2 0
