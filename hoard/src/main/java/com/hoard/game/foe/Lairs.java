@@ -49,7 +49,12 @@ public final class Lairs {
                 // The forty have been told, and their captain has said what she had to say to that.
                 if (what.equals(Deeds.TALKED) && which.equals("lord.dirge")) {
                     com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(who).tale;
-                    if ((t.flag("dead.freed") || t.flag("dead.sworn")) && !t.flag("freed.dirge")) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(who.worldObj.playerEntities)) if (o instanceof EntityPlayerMP) Deeds.tell((EntityPlayerMP) o, Deeds.FREED, "dirge");
+                    String how = t.flag("dead.sworn") ? "dead.sworn" : t.flag("dead.freed") ? "dead.freed" : null;
+                    if (how != null && !t.flag("freed.dirge")) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(who.worldObj.playerEntities)) if (o instanceof EntityPlayerMP) {
+                        // One of us has answered for all of us.
+                        com.hoard.game.hero.Story.of((EntityPlayerMP) o).tale.raise(how);
+                        Deeds.tell((EntityPlayerMP) o, Deeds.FREED, "dirge");
+                    }
                 }
                 if (what.equals(Deeds.FREED) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
                 // Whoever falls in a dream wakes where he fell asleep anyway.
