@@ -52,6 +52,9 @@ public final class Hud {
         public float still;
         /** Going down, or down: then there is only the dark and a line of words. */
         public boolean dying;
+        /** On our knees and not out: seconds left, or -1; how far somebody is pulled up, us by that friend or a friend by us, 0 to 1. */
+        public float left = -1, pull;
+        public String puller = "";
         /** Health just lost that can still be won back, 0 to 1. */
         public float owed;
         /** Over whose heads there is a light, because they have something to say: x, y, how much of it. */
@@ -532,7 +535,7 @@ public final class Hud {
             if (placeAge < 3) placeAge = 0;
             return;
         }
-        if (now.dying) {
+        if (now.dying || now.left >= 0) {
             placeAge = 99;
             return;
         }
@@ -637,7 +640,27 @@ public final class Hud {
     private int fell = (int) (System.nanoTime() >> 20 & 7);
     private boolean wasDown;
 
+    /** One bar: how much of it there is. */
+    private void bar(Canvas c, int x, int y, int wide, float much, int colour) {
+        c.fill(x - 1, y - 1, wide + 2, 5, 0xB0120D16);
+        c.fill(x, y, Math.round(wide * Math.max(0, Math.min(1, much))), 3, colour);
+    }
+
+    private void kneeling(Canvas c, int w, int h) {
+        if (now.left < 0) {
+            if (now.pull > 0) bar(c, w / 2 - 40, h - 68, 80, now.pull, 0xFFFFE6B8);
+            return;
+        }
+        String t = "On your knees", s = now.puller.isEmpty() ? "A friend can still pull you up" : now.puller + " has hold of you", n = String.valueOf((int) Math.ceil(now.left));
+        Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 54, 0xFFE8C4A8);
+        Letters.PLAIN.rimmed(c, s, (w - Letters.PLAIN.width(s)) / 2, h / 2 - 20, Inks.PALE);
+        bar(c, w / 2 - 60, h / 2 - 4, 120, now.left / 20, now.left < 6 ? 0xFFE0603C : 0xFFF0A848);
+        if (now.pull > 0) bar(c, w / 2 - 60, h / 2 + 3, 120, now.pull, 0xFFFFE6B8);
+        else Letters.PLAIN.rimmed(c, n, (w - Letters.PLAIN.width(n)) / 2, h / 2 + 5, Inks.PALE);
+    }
+
     private void dying(Canvas c, int w, int h, float step) {
+        kneeling(c, w, h);
         if (now.dying && !wasDown) fell = (fell + 1) % FELL.length;
         wasDown = now.dying;
         down = now.dying ? down + step : Math.max(0, Math.min(3, down) - step * 6);

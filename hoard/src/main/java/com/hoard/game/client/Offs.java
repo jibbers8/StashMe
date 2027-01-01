@@ -35,6 +35,20 @@ final class Offs {
             Spells.warded(what.equals("ward"), x, y, z, on);
             return;
         }
+        if (what.equals("together")) {
+            // What one of us had left there and another set off: two rings, one after the other, and a light that stands up.
+            Fx.lamp(x, y, z, 0xFFF0C8, 3.2, 15, .6);
+            Fx.mark("ring", x, g, z, 1.4, 34, 0, 0xFFE6B0, .95, 1.8, .45);
+            Fx.mark("ring", x, g, z, .6, 20, 0, 0xFFFFFF, .9, 1.8, .6);
+            Fx.mote("ring").at(x, y, z).size(.8, 26).colour(0xFFF2D0).glow(2.2, .9).life(.34);
+            for (int i = 0; i < 40; i++) {
+                double a = i * 2.4, k = 2 + Fx.R.nextDouble() * 5;
+                Fx.mote("spark").at(x, y, z).going(Math.cos(a) * k, 5 + Fx.R.nextDouble() * 8, Math.sin(a) * k).size(.2, -.12).air(9, 1.2).colour(i % 2 == 0 ? 0xFFE0A0 : 0xFFFFFF).glow(2.4, 1).life(.6 + Fx.R.nextDouble() * .7);
+            }
+            Noises.at("together", x, y, z, 1.5f, 1);
+            Feel.rattle(.35f);
+            return;
+        }
         if (what.equals("double")) {
             Fx.lamp(x, y, z, 0xB8E0FF, 3, 10, .35);
             Fx.mote("glow").at(x, y, z).size(1.4, 18).colour(0xC8E8FF).glow(2.6, 1).life(.13);

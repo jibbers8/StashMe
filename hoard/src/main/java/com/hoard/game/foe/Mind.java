@@ -348,6 +348,8 @@ class Mind {
     protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON)) return false;
+        // Whoever is on his knees already is left there.
+        if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).down() != null) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
     }
 
@@ -957,6 +959,7 @@ class Mind {
             if (o == null || p != null && p.getDistanceToEntity(me) + (target == p ? -3 : 3) < o.getDistanceToEntity(me)) target = p;
             else target = o;
         } else if (!(target instanceof EntityPlayer) && !(me.side != null && target instanceof EntityFoe)) target = nearest();
+        if (me.side == null && !fair(target) && me.worldObj.playerEntities.size() > 1 && pick() != null) target = pick();
         if (!fair(target)) {
             // Well, that was easy.
             if (since > 40 || target == null) {

@@ -284,7 +284,7 @@ public final class Mill implements Eyes.Prop {
     private void keys(EntityPlayerSP p, double far) {
         boolean key = Controls.TALK.isKeyDown() && mc.currentScreen == null, press = key && !keyWas;
         keyWas = key;
-        if (Hold.on() || mc.currentScreen != null || Passing.fallen() || climb >= 0) return;
+        if (Hold.on() || mc.currentScreen != null || Passing.busy() || climb >= 0) return;
         double[] foot = felt.at(Lodger.BACK, 18, -30, 42);
         if (stands == null && fold < .02 && Math.hypot(p.posX - foot[0], p.posZ - foot[2]) < 2 && p.posY < is[1]) {
             Glass.hint("{key.hoard.talk}  Climb up");

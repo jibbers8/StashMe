@@ -405,7 +405,7 @@ public final class Hand implements Eyes.Prop {
             p.motionX += dx / d * (g - d) * .3;
             p.motionZ += dz / d * (g - d) * .3;
         }
-        if (Hold.on() || mc.currentScreen != null || Passing.fallen()) return;
+        if (Hold.on() || mc.currentScreen != null || Passing.busy()) return;
         Play on = now != null && now.hint(p) != null ? now : null;
         if (on == null) for (Play a : Asides.here()) if (a.hint(p) != null) on = a;
         if (on == null && Trust.here() != null && Trust.here().hint(p) != null) on = Trust.here();

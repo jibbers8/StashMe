@@ -86,7 +86,9 @@ public final class Story implements Tale.Hands {
         Wire.onServer("talk", (p, t) -> of(p).said(t.getString("who"), t.getString("say"), t.getInteger("node"), t.getInteger("answer")));
         Wire.onServer("touch", (p, t) -> of(p).touched(t.getString("id")));
         Wire.onServer("follow", (p, t) -> {
-            of(p).tale.followed = t.getString("id");
+            String q = t.getString("id");
+            if (!q.isEmpty() && Quests.of(q) == null) return;
+            of(p).tale.followed = q;
             of(p).tell();
         });
         Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));

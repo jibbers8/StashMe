@@ -62,6 +62,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** How many times it has been knocked out of what it was doing lately. Enough, and it gets out of the way instead. */
     private int temper, temperWait, stubborn;
     private Blow.Prime prime = Blow.Prime.NONE;
+    /** Whose doing that is, by name, or null. */
+    public String primer;
     private int primeLeft, chillLeft;
     private float chill = 1;
     Entity lure;
@@ -347,6 +349,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     public void prime(Blow.Prime p, float seconds) {
         prime = p;
+        primer = null;
         primeLeft = p == Blow.Prime.NONE ? 0 : Math.round(seconds * 20);
     }
 
@@ -633,8 +636,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
             }
             if (before < act.strike && actTime >= act.strike) mind.strikes(move);
+            if (act == null || move == null) return;
             if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
-                for (EntityPlayer p : worldObj.playerEntities) if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
+                for (EntityPlayer p : worldObj.playerEntities) {
+                    if (p instanceof EntityPlayerMP && reaches(p)) hit((EntityPlayerMP) p);
+                    // One of us has turned it aside: there is no blow any more for the others to get in the way of.
+                    if (act == null || move == null) return;
+                }
                 if (!struckUs && at instanceof EntityFoe && ((EntityFoe) at).against(this) && reaches((EntityFoe) at)) {
                     struckUs = true;
                     ((EntityFoe) at).take(towards((EntityFoe) at));

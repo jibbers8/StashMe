@@ -97,6 +97,11 @@ public final class Passing {
         return Fight.I.move != null;
     }
 
+    /** We have fallen, or there is a friend to be pulled up before anything else. */
+    public static boolean busy() {
+        return Mine.busy();
+    }
+
     public static boolean fallen() {
         return Fight.I.fallen();
     }

@@ -88,6 +88,24 @@ public final class Mine {
         return target == null || target.isDead ? null : target;
     }
 
+    /** Seconds we have left on our knees, or -1; how far a friend has pulled us up, 0 to 1, or how far we have pulled up a friend, and who that friend is. */
+    public static float kneels() {
+        return Fight.I.kneels;
+    }
+
+    public static float pulled() {
+        return Fight.I.kneels >= 0 ? Fight.I.pulled : Friends.I.pulled();
+    }
+
+    public static String puller() {
+        return Fight.I.puller;
+    }
+
+    /** We have fallen, or there is a friend to be pulled up before anything else. */
+    public static boolean busy() {
+        return dying() || Friends.I.near();
+    }
+
     public static boolean dying() {
         return Fight.I.dying >= 0;
     }

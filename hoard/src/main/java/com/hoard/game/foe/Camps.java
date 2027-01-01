@@ -73,7 +73,7 @@ public final class Camps {
 
     /** Whether a friend of his is still there, so that nothing goes away or begins again before that one's eyes. */
     static boolean kept(EntityPlayerMP p, double x, double z) {
-        for (EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) o).isDying() && Legs.sq(o.posX - x, o.posZ - z) < FAR * FAR) return true;
+        for (EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP && (!com.hoard.game.fight.Fighter.of((EntityPlayerMP) o).isDying() || com.hoard.game.fight.Fighter.of((EntityPlayerMP) o).down() != null) && Legs.sq(o.posX - x, o.posZ - z) < FAR * FAR) return true;
         return false;
     }
 

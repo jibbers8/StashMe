@@ -88,6 +88,77 @@ final class Friends implements Eyes.Prop {
             if (e instanceof EntityPlayer && e != mc.thePlayer) f.getValue().show(s, (EntityPlayer) e, partial, dt);
             else if (f.getValue().seen > 3) i.remove();
         }
+        reach();
+    }
+
+    // ---- pulling somebody up
+
+    /** Whoever is on his knees within our reach, and whether we have hold of him. */
+    private Friend fallen;
+    private boolean holds, keyWas;
+    private float letsGo;
+
+    boolean near() {
+        return about() && fallen != null;
+    }
+
+    float pulled() {
+        return near() && holds ? fallen.pull : 0;
+    }
+
+    /** A blow has torn us away from him. */
+    void torn() {
+        holds = false;
+    }
+
+    private void reach() {
+        boolean key = Keys.down(com.hoard.game.client.ui.Controls.TALK);
+        if (Fight.I.kneels >= 0) {
+            // Nobody has to wait for a friend who is not coming.
+            fallen = null;
+            holds = false;
+            letsGo = key && Fight.I.puller.isEmpty() ? letsGo + Feel.real : 0;
+            if (Fight.I.kneels < 18) Glass.hint("{key.hoard.talk}  Hold to let go");
+            if (letsGo > 1.2f) {
+                letsGo = 0;
+                pull(-1, true);
+            }
+            keyWas = key;
+            return;
+        }
+        letsGo = 0;
+        Friend was = fallen;
+        fallen = null;
+        String name = "";
+        int id = -1;
+        double best = 2.6 * 2.6;
+        if (Fight.I.dying < 0 && !Reckon.on() && !Pup.riding()) for (Map.Entry<Integer, Friend> f : all.entrySet()) {
+            Friend o = f.getValue();
+            Entity e = mc.theWorld.getEntityByID(f.getKey());
+            if (!o.kneels || e == null) continue;
+            double d = mc.thePlayer.getDistanceSqToEntity(e) - (o == was ? .5 : 0);
+            if (d > best) continue;
+            best = d;
+            fallen = o;
+            name = e.getName();
+            id = f.getKey();
+        }
+        boolean held = holds;
+        if (fallen == null || !key || Fight.I.move != null || was != null && was != fallen) holds = false;
+        else if (!keyWas) {
+            holds = true;
+            pull(id, false);
+        }
+        if (held && !holds) pull(-1, false);
+        keyWas = key;
+        if (fallen != null) Glass.hint(holds ? "Pulling " + name + " up" : "{key.hoard.talk}  Hold to pull " + name + " up");
+    }
+
+    private static void pull(int who, boolean out) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("who", who);
+        t.setBoolean("out", out);
+        Wire.toServer("pull", t);
     }
 
     // ---- what we say about ourselves
@@ -140,7 +211,7 @@ final class Friends implements Eyes.Prop {
             if (!o.placed || !(e instanceof EntityPlayer) || e == mc.thePlayer) continue;
             float[] at = Glass.see(o.x, o.y + (o.down ? 1.9 : 2.15), o.z);
             if (at[2] < 1.2f) continue;
-            o.word.text = o.down ? e.getName() + " is down" : e.getName();
+            o.word.text = o.kneels ? e.getName() + "  " + (int) Math.ceil(o.left) : o.down ? e.getName() + " is down" : e.getName();
             o.word.colour = o.down || o.health < .3f ? 0xFFF08A6A : 0xFFFFE6B8;
             o.word.x = at[0];
             o.word.y = at[1];
@@ -157,7 +228,10 @@ final class Friends implements Eyes.Prop {
         String weapon = "squire", armour = "quilt";
         int stage;
         float health = 1, seen;
-        boolean down, guard;
+        boolean down, guard, kneels;
+        /** On his knees: seconds he has left, and how far he is up again, 0 to 1. */
+        float left, pull;
+        private float embers;
         private String made = "";
         private Role role;
         private Stage.Actor actor;
@@ -178,11 +252,20 @@ final class Friends implements Eyes.Prop {
             guard = t.getBoolean("guard");
             boolean was = down;
             down = t.getBoolean("down");
+            boolean knelt = kneels;
+            kneels = t.hasKey("left");
+            left = t.getFloat("left");
+            pull = t.getFloat("pull");
+            if (knelt && !down) {
+                Noises.at("hearth", x, y + 1, z, 1, 1.15f);
+                Fx.mark("ring", x, y, z, .8, 16, 0, 0xFFD890, .9, 1.5, .4);
+                Fx.lamp(x, y + 1.2, z, 0xFFD080, 2.2, 9, .5);
+            }
             if (down && !was) {
                 motion.fell = Motion.KNEEL;
                 motion.dead = 0;
                 Noises.at("hurt", x, y + 1, z, 1, .8f);
-            } else if (!down) motion.dead = -1;
+            } else if (!down && !knelt) motion.dead = -1;
         }
 
         void pose(NBTTagCompound t) {
@@ -397,7 +480,11 @@ final class Friends implements Eyes.Prop {
             m.alert += ((fights() ? 1 : 0) - m.alert) * Math.min(1, dt * 6);
             m.guard += ((guard ? 1 : 0) - m.guard) * Math.min(1, dt * 16);
             m.aim += ((draw > 0 && family() == Family.BOW ? 1 : 0) - m.aim) * Math.min(1, dt * 14);
-            if (m.dead >= 0) m.dead += dt;
+            // On his knees he stays, and gets up from them the way he went down.
+            if (m.dead >= 0 && !down) m.dead = m.dead < dt * 1.4f || m.dead > .6f ? -1 : m.dead - dt * 1.4f;
+            else if (kneels) m.dead = Math.min(.44f + .03f * (float) Math.sin(m.time * 1.7), m.dead + dt);
+            else if (m.dead >= 0) m.dead += dt;
+            if (kneels) light(s, dt);
             m.mood = rides ? Motion.SIT : Motion.STAND;
             m.moodIn = 1;
             pup.show(s, dt);
@@ -411,6 +498,27 @@ final class Friends implements Eyes.Prop {
                 Noises.step(e, .5f, .94f + Fx.R.nextFloat() * .12f);
             }
             blade(s);
+        }
+
+        /** A light that stands over him, to be seen from far away: thinner the less time there is, and broader once somebody has hold of him. */
+        private void light(Stage s, float dt) {
+            int n = 9;
+            double[] at = new double[n * 3];
+            float[] wide = new float[n], much = new float[n];
+            float beat = .8f + .2f * (float) Math.sin(motion.time * (left < 6 ? 9 : 4));
+            for (int i = 0; i < n; i++) {
+                float k = i / (n - 1f);
+                at[i * 3] = x;
+                at[i * 3 + 1] = y + 1.5 + k * k * 34;
+                at[i * 3 + 2] = z;
+                wide[i] = .16f + .3f * (left / 20) + .5f * pull;
+                much[i] = Math.min(1, k * 8) * (1 - k) * .6f * beat;
+            }
+            s.ribbons.add(new Stage.Ribbon(at, wide, much, 1, left < 6 ? .42f : .68f, left < 6 ? .24f : .34f, 1.8f));
+            if ((embers += dt) < .12f) return;
+            embers = 0;
+            Fx.lamp(x, y + 1.6, z, 0xFFB050, 1.3 + pull, 7, .25);
+            Fx.mote("ember").at(x + Fx.spread(.5), y + .4, z + Fx.spread(.5)).going(Fx.spread(.4), 1.2 + Fx.R.nextDouble() * 1.6, Fx.spread(.4)).size(.1, -.03).air(-1, .5).colour(0xFFC060).glow(2, 1).life(1.1);
         }
 
         /** In the saddle, which goes where the dragon goes. */

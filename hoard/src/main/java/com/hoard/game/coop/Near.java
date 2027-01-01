@@ -114,6 +114,10 @@ public final class Near {
             t.setInteger("stage", d.getInteger("stage"));
             t.setFloat("health", p.getHealth() / p.getMaxHealth());
             t.setBoolean("down", f.isDying());
+            if (f.down() != null) {
+                t.setFloat("left", f.down().left());
+                t.setFloat("pull", f.down().pulled());
+            }
             t.setBoolean("guard", com.hoard.game.fight.Combat.isGuarding(p));
             others(p, "friend", t);
         }
