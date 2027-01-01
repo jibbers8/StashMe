@@ -250,6 +250,13 @@ class Body {
         m.up = (float) rise;
         m.walked += speed * dt;
         if (d < .45 && Math.abs(dy) < .35) {
+            // Nothing to stand on here: down to the ground a little further on, or on its way if there is none.
+            if (Ways.under(world(), x, y + .4, z, 2) < y - 1.5) {
+                double ax = x - Math.sin(r) * 4, az = z + Math.cos(r) * 4, g = Ways.under(world(), ax, y, az, 14);
+                boolean land = g > y - 13.5 && !Ways.water(MathHelper.floor_double(ax), MathHelper.floor_double(g), MathHelper.floor_double(az));
+                air = land ? new double[]{ax, g, az} : new double[]{x - Math.sin(r) * 40, y + 6, z + Math.cos(r) * 40};
+                return;
+            }
             air = null;
             rise = 0;
             speed = 0;

@@ -150,6 +150,10 @@ final class Notes {
             },
             // ---- beasts, on their own business
             new Note("hare", Note.COMES, FIELDS + " rustwood", 13, 30, "hare") {
+                {
+                    tail = 2.8;
+                }
+
                 private Body b, c;
                 /** Never twice running the same: one is a clod of earth, two are after each other, one sits up with the light in its ears. */
                 private int turn = (int) rand(0, 3);
@@ -200,7 +204,7 @@ final class Notes {
                         b.toward(c);
                         c.toward(b);
                         if (t > 2.6f || Math.min(b.far(p), c.far(p)) < 8) {
-                            on(c, 8);
+                            c.go(inX, inZ, 8);
                             beat(2);
                         }
                     }
@@ -212,6 +216,10 @@ final class Notes {
                 }
             },
             new Note("fox crossing", Note.COMES, FIELDS + " rustwood", 14, 34, "fox") {
+                {
+                    tail = 5;
+                }
+
                 private static final float SMALL = .62f;
                 private Body b, cub;
                 /** It looks at us; or sits down to it; or it is not us it has stopped for. */
@@ -397,6 +405,10 @@ final class Notes {
                 }
             },
             new Note("sheep in a line", Note.COMES, FIELDS, 20, 48, "sheep") {
+                {
+                    tail = 8.5;
+                }
+
                 private int many;
 
                 @Override
@@ -692,6 +704,10 @@ final class Notes {
                 }
             },
             new Note("a hat, and its owner", Note.COMES, FIELDS, 14, 34) {
+                {
+                    tail = 9;
+                }
+
                 private Body man;
                 private Stuff hat;
                 private double hx, hz, hy, hop;
@@ -753,6 +769,10 @@ final class Notes {
                 }
             },
             new Note("goose and a man", Note.COMES, "vale mirrormere westering underwick", 16, 40, "goose") {
+                {
+                    tail = 3.2;
+                }
+
                 private Body man, goose;
 
                 @Override
@@ -942,7 +962,7 @@ final class Notes {
                         if (i == all.length - 1 && when(9, dt)) b.act("roll");
                     }
                     if (when(1.2, dt)) Noises.at("life.swallow", p.posX, p.posY + 2, p.posZ, .7f, 1);
-                    if (t > 27) cast.clear();
+                    if (t > 70) cast.clear();
                 }
             },
             new Note("bats", Note.AIR, "highwick sorrow sallows rustwood", 0, 40, "bat") {
@@ -971,7 +991,7 @@ final class Notes {
                         haze(b, p, age);
                     }
                     if (when(2, dt)) Noises.at("life.bat", p.posX, p.posY + 6, p.posZ, .5f, 1);
-                    if (t > 22) cast.clear();
+                    if (t > 70) cast.clear();
                 }
             },
             new Note("owl on its round", Note.COMES, "rustwood sallows sorrow mirrormere vale", 14, 34, "owl") {
@@ -1036,7 +1056,7 @@ final class Notes {
                         Body b = all[i];
                         // The last of them was asleep.
                         if (when(.2 + i * .22 + (i == all.length - 1 ? 1.9 : 0), dt)) {
-                            double r = Math.toRadians(yaw + (to > 0 ? 28 : 152) + off(14));
+                            double r = Math.toRadians(yaw + (to > 0 ? -28 : -152) + off(14));
                             b.fly(x + Math.cos(r) * 140, top + 30 + i * 2, z + Math.sin(r) * 140, 7.5);
                             if (i % 2 == 0) b.noise("life.caw", 2, .9 + i * .04);
                         }
@@ -1590,6 +1610,11 @@ final class Notes {
 
         void play(float dt, EntityPlayerSP p, double pace) {
             if (b.hidden) return;
+            if (Hand.I.sinceFight < 1 && b.far(p) < 34) {
+                // No manners now.
+                pace = 4.6;
+                stopped = 0;
+            }
             // Good manners: he gives us room, and a look.
             if (b.far(p) < 5 && stopped > 0) {
                 stopped -= dt;
