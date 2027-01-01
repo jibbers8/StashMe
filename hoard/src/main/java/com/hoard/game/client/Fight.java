@@ -692,6 +692,8 @@ public final class Fight {
         defied = 1;
         if (w.is("candlewright")) more *= .8f + .06f * flame;
         play(w.is("fetch") && Flights.out("shield") ? Moves.of("fetch.jab.1") : Moves.heavy(w), (.72f + .38f * k) * more);
+        // The ice itself chills, and it is through them before it is in the ground.
+        if (w.is("floe") && p.onGround) carry = Blow.Prime.CHILLED;
         step = -1;
     }
 
@@ -822,7 +824,9 @@ public final class Fight {
             Swings.Swing w = Swings.of(m.id);
             if (!m.falls && !(mine.is("fetch") && m.reach > 10) && !mine.is("wasps")) Noises.arm(mine.id, m.heavy ? "heavy" : "swing", w == null || Math.abs(w.yaw) < .3f ? 0 : w.yaw < 0 ? -1 : 1, 1, (mine.is("miller") || mine.is("candlewright") ? pace() : 1) * (.96f + Fx.R.nextFloat() * .08f));
         }
-        if (!done && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
+        // What goes into the ground bursts it when it is there, at the end of the stroke, and not before the blade has been through everybody: see below.
+        boolean ground = m.id.equals("great.heavy") || m.id.equals("gatekeeper.2") || m.id.equals("woodsplitter.2") || m.id.startsWith("patience.");
+        if (!done && !ground && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
             done = true;
             leave(s, p, m);
         }
@@ -830,6 +834,10 @@ public final class Fight {
         if (mine.is("heron") && m.weapon != null && lastT < m.spent + .02f && t >= m.spent + .02f) shoved(p, m.heavy ? -1.2 : m.step > .6f ? -.9 : -.75);
         boolean flies = m.family == Family.BOW && !m.id.endsWith("stave") || m.family == Family.STAFF && !m.id.endsWith("shove") || mine.is("fetch") && m.reach > 10 || (chain || m.id.equals("knives.heavy")) && mine.is("wasps");
         if (!flies && t >= m.strike && lastT < m.spent + .03f) sweep(s, p, m);
+        if (!done && ground && t >= m.spent) {
+            done = true;
+            leave(s, p, m);
+        }
         if (t >= m.end) {
             if (mine.is("miller") && turns > 3) shoved(p, .7);
             turns = 0;
