@@ -327,6 +327,7 @@ public final class Folk implements Eyes.Prop {
         Ours.listen();
         Acted.listen();
         Muster.register();
+        Ridge.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
         MinecraftForge.EVENT_BUS.register(f);
