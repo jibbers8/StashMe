@@ -18,6 +18,7 @@ final class Homecoming {
     }
 
     static void register() {
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Hedges.I);
         Wire.onClient("country", new Wire.ToClient() {
             @Override
             public void got(NBTTagCompound t) {
@@ -25,6 +26,7 @@ final class Homecoming {
                     left = 150;
                     passed = false;
                 }
+                Hedges.I.know(t);
                 Sunward.I.open(t.getBoolean("west"));
                 Music.spring(t.getBoolean(Lairs.ALL[0]));
             }
@@ -32,12 +34,14 @@ final class Homecoming {
     }
 
     static void clear() {
+        Hedges.I.clear();
         left = 0;
         passed = true;
     }
 
     /** Where the edge of the spring is just now, everything lets go of its flowers at once. */
     static void set(Stage s, float dt) {
+        Hedges.set(s, dt);
         if (left <= 0) return;
         left -= dt;
         double dx = s.x - s.springX, dz = s.z - s.springZ, d = Math.sqrt(dx * dx + dz * dz), far = s.springFar;
