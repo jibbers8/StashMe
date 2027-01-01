@@ -276,6 +276,8 @@ final class Seen implements EntityFoe.Glimpse {
         if (farther > (foe.kind.id.equals("vesper") ? 260 : 120)) return;
         // Shaking on the spot while it is stopped is what sells a heavy blow.
         double shake = stopped > 0 && motion.struck > .3f ? .035 * motion.struck : 0;
+        // Ice that is about to give says so.
+        if (frozen > 0 && frozen < .45f) shake = Math.max(shake, .03 * (1 - frozen / .45));
         actor.at(x + Dust.off(shake), y, z + Dust.off(shake), yaw);
         if (foe.kind.id.equals("vesper")) Sunward.swim(this);
         // A swarm has fewer lights in it for every blow, and a troll less stone on him.
@@ -288,6 +290,11 @@ final class Seen implements EntityFoe.Glimpse {
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : 1.8f;
         s.actors.add(actor);
+        // Without shadows, or off the ground, nothing else says where it stands.
+        if ((s.quality.shadows == 0 || !now.ground) && farther < 60) {
+            double g = Ways.floor(foe.worldObj, x, y + .5, z, 14);
+            s.marks.add(0, new Stage.Mark("glow", x, g + .01, z, foe.width * 1.7f, 0, 0, 0, 0, (float) (.5 * Math.max(.25, 1 - Math.max(0, y - g) / 14)), 0));
+        }
     }
 
     private void fill(Told.State a, Told.State b, float k, float dt) {
@@ -345,7 +352,11 @@ final class Seen implements EntityFoe.Glimpse {
         // By the clock on the wall: while the blow holds the world still, what it hit should be seen.
         flash = Math.max(0, flash - Math.max(dt, Feel.real));
         glint = Math.max(0, glint - dt);
-        frozen = Math.max(0, frozen - dt);
+        if (frozen > 0 && (frozen -= dt) <= 0) {
+            frozen = 0;
+            for (int i = 0; i < 14; i++) Dust.chip(x + Dust.off(foe.width * .5), y + Dust.R.nextDouble() * foe.height, z + Dust.off(foe.width * .5), Dust.off(2.4), 1 + Dust.R.nextDouble() * 2, Dust.off(2.4), .05 + Dust.R.nextDouble() * .07, 0xCFF2FF, .6, .7);
+            Noises.at("break", x, y + 1, z, .5f, 1.6f);
+        }
         // Thrown open by a parry it reels, but keeps its feet.
         float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
         m.broken += (down - m.broken) * Math.min(1, dt * 18);
@@ -439,8 +450,10 @@ final class Seen implements EntityFoe.Glimpse {
                 g = new double[]{mx + toX * out, my + toY * out, mz + toZ * out};
                 wide = 1.7f;
             }
-            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k * wide, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
-            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k * wide, 0, 1, .1f, .06f, .8f, 1.6f));
+            // Whatever is drawn back is behind the one who draws it. In front of him, then, and as big to the eye as it would be there.
+            double ox = g[0] - s.x, oy = g[1] - s.y, oz = g[2] - s.z, d = Math.max(.01, Math.sqrt(ox * ox + oy * oy + oz * oz)), c = Math.max(Math.min(1, 1.2 / d), (d - foe.width - .8) / d);
+            s.motes.add(new Stage.Mote("star", s.x + ox * c, s.y + oy * c, s.z + oz * c, 1.5f * k * wide * (float) c, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
+            s.motes.add(new Stage.Mote("glow", s.x + ox * c, s.y + oy * c, s.z + oz * c, 1.9f * k * wide * (float) c, 0, 1, .1f, .06f, .8f, 1.6f));
             s.lamps.add(new Stage.Lamp(g[0], g[1], g[2], 1.4f * k, .1f, .05f, 5));
         }
         if (!now.ground || role instanceof Part.Has) return;

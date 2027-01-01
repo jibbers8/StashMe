@@ -122,8 +122,9 @@ final class Rising {
             boolean spout = o.kind.equals("spout"), hot = o.kind.equals("vent");
             float r = green ? .75f : falls ? .9f : spout ? .45f : 1, g = green ? 1 : falls ? .3f : spout ? .9f : .45f, b = green ? .25f : falls ? .1f : spout ? 1 : .12f;
             double top = spout ? o.y + 1.02 : o.y + .06;
-            s.warnings.add(new Stage.Mark("ring", o.x, top, o.z, o.wide * 2.25f, o.turn, r, g, b, .35f + .55f * k, falls ? .7f : .9f));
+            // The dark first, or it would lie on top of the ring that says where it ends.
             s.warnings.add(new Stage.Mark("glow", o.x, top - .01, o.z, o.wide * 2.6f * (.3f + .7f * k), 0, falls ? .05f : hot ? 1 : spout ? .3f : .1f, falls ? .03f : hot ? .35f : spout ? .8f : .06f, spout ? 1 : hot ? .06f : .03f, falls ? .75f * k : spout || hot ? .8f * k : .5f, spout || hot ? 1.2f * k : 0));
+            s.warnings.add(new Stage.Mark("ring", o.x, top, o.z, o.wide * 2.25f, o.turn, r, g, b, .35f + .55f * k, falls ? .7f : .9f));
             if (spout || hot) {
                 s.lamps.add(new Stage.Lamp(o.x, o.y + .8, o.z, (hot ? 1.5f : .3f) * k, (hot ? .6f : 1) * k, (hot ? .15f : 1.3f) * k, o.wide + 4));
                 o.told += dt * (14 + 60 * k);

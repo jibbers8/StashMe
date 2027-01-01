@@ -79,6 +79,8 @@ final class Magic {
             for (int j = 0; j < 4; j++) {
                 BlockPos p = new BlockPos(bx + (j & 1), by + i, bz + (j >> 1));
                 if (!w.isAirBlock(p)) continue;
+                // A friend may stand there, and nobody is walled in. Whoever raises it under himself is above these already.
+                if (i < 2 && !w.getEntitiesWithinAABB(net.minecraft.entity.player.EntityPlayer.class, new net.minecraft.util.AxisAlignedBB(p, p.add(1, 1, 1))).isEmpty()) continue;
                 w.setBlockState(p, Hoard.LAND.getDefaultState().withProperty(LandBlock.SORT, 1), 2);
                 r.at.add(p);
                 // Should the world end while it stands, the block itself still knows when it was to go.

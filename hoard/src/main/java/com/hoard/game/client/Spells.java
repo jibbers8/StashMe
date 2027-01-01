@@ -115,12 +115,7 @@ final class Spells {
             boolean free = spell == null && after > .12f && f.swap < 0 && f.drink < 0 && f.winded <= 0 && (f.move == null || f.t >= f.move.spent);
             if (free && Mine.canCast(wanted)) begin(wanted);
             else if ((wait -= Feel.real) <= 0) {
-                if (spell == null) {
-                    // Something in the hand, but nothing comes.
-                    Noises.near("ui.deny", .7f, 1);
-                    double[] h = palm(s);
-                    for (int i = 0; i < 6; i++) Fx.mote("smoke_" + i % 3).at(h[0], h[1], h[2]).going(Fx.spread(.6), .6, Fx.spread(.6)).size(.1, .3).colour(0x8890A0).glow(.2, .5).life(.4);
-                }
+                if (spell == null) nothing(palm(s));
                 wanted = -1;
             }
         }
@@ -133,6 +128,12 @@ final class Spells {
         }
         LIVE.addAll(NEW);
         NEW.clear();
+    }
+
+    /** Something in the hand, but nothing comes. */
+    private static void nothing(double[] h) {
+        Noises.near("ui.deny", .7f, 1);
+        for (int i = 0; i < 6; i++) Fx.mote("smoke_" + i % 3).at(h[0], h[1], h[2]).going(Fx.spread(.6), .6, Fx.spread(.6)).size(.1, .3).colour(0x8890A0).glow(.2, .5).life(.4);
     }
 
     private static void begin(int i) {
@@ -250,6 +251,11 @@ final class Spells {
         last = it;
         spell = null;
         after = 0;
+        // Where there is no ground, or a roof right above it, nothing can stand up, and nothing is paid.
+        if (it == Spell.UPTHRUST && Rise.at(s, p) == null) {
+            nothing(h);
+            return;
+        }
         NBTTagCompound tag = new NBTTagCompound();
         tag.setString("spell", it.id);
         tag.setFloat("much", grown);
@@ -831,31 +837,56 @@ final class Spells {
         return column = m.done();
     }
 
+    /** Where the ground is to stand up. */
+    private static final class Rise {
+        double x, z, g;
+        /** Under our own feet. */
+        boolean self;
+
+        /** Null if there is no place for it. */
+        static Rise at(Stage s, EntityPlayerSP p) {
+            double[] to = new double[3];
+            EntityFoe e = Flights.aim(16, .5, to);
+            if (e == null && s.pitch < 55) e = Fight.I.ahead(p, 14, .94);
+            Rise r = new Rise();
+            r.x = to[0];
+            r.z = to[2];
+            double y = to[1];
+            if (e != null) {
+                r.x = e.posX + e.motionX * 3;
+                y = e.posY;
+                r.z = e.posZ + e.motionZ * 3;
+            }
+            r.self = e == null && (s.pitch > 52 || Math.abs(r.x - p.posX) + Math.abs(r.z - p.posZ) < 1.8);
+            if (r.self) {
+                r.x = p.posX;
+                y = p.posY;
+                r.z = p.posZ;
+            }
+            r.g = Fx.ground(r.x, y + .6, r.z, 6);
+            if (r.self) {
+                // Under a low roof there is nowhere to go.
+                for (int i = 1; i <= 4; i++) if (Fx.solid(p.posX, r.g + i + .5, p.posZ)) return null;
+                return Double.isNaN(r.g) ? null : r;
+            }
+            // Whoever points out over an edge means the last of the ground before it.
+            double dx = p.posX - r.x, dz = p.posZ - r.z, far = Math.sqrt(dx * dx + dz * dz);
+            for (double back = 1.5; Double.isNaN(r.g) && far - back > 2; back += 1.5) {
+                double x = to[0] + dx / far * back, z = to[2] + dz / far * back, g = Fx.ground(x, to[1] + (p.posY - to[1]) * back / far + 1, z, 6);
+                if (Double.isNaN(g)) continue;
+                r.x = x;
+                r.z = z;
+                r.g = g;
+            }
+            return Double.isNaN(r.g) ? null : r;
+        }
+    }
+
     private static void upthrust(Stage s, final EntityPlayerSP p, final float much) {
-        double[] to = new double[3];
-        EntityFoe e = Flights.aim(16, .5, to);
-        if (e == null && s.pitch < 55) e = Fight.I.ahead(p, 14, .94);
-        double x = to[0], y = to[1], z = to[2];
-        if (e != null) {
-            x = e.posX + e.motionX * 3;
-            y = e.posY;
-            z = e.posZ + e.motionZ * 3;
-        }
-        final boolean self = e == null && (s.pitch > 52 || Math.abs(x - p.posX) + Math.abs(z - p.posZ) < 1.8);
-        if (self) {
-            x = p.posX;
-            y = p.posY;
-            z = p.posZ;
-        }
-        final double g = Fx.ground(x, y + .6, z, 6);
-        if (Double.isNaN(g)) return;
-        // Under a low roof there is nowhere to go.
-        if (self) for (int i = 1; i <= 4; i++) if (Fx.solid(p.posX, g + i + .5, p.posZ)) {
-            Fx.crumbs(x, g, z, 16, 4, 2);
-            Fx.dust(x, g, z, 1, 2);
-            Noises.at("land", x, g, z, .8f, .9f);
-            return;
-        }
+        Rise place = Rise.at(s, p);
+        if (place == null) return;
+        final boolean self = place.self;
+        final double x = place.x, z = place.z, g = place.g;
         // Just where the server puts it, and never round our own head.
         double mx = Math.floor(x - .5) + 1, mz = Math.floor(z - .5) + 1;
         if (!self) for (int i = 0; i < 3 && Math.abs(mx - p.posX) < 1.4 && Math.abs(mz - p.posZ) < 1.4; i++)
@@ -895,6 +926,11 @@ final class Spells {
                         t.setDouble("y", g);
                         t.setDouble("z", cz);
                         Wire.toServer("rise", t);
+                    } else {
+                        // Something held us down. What is not there for our feet must not be there for our eyes.
+                        Fx.crumbs(cx, g, cz, 14, 3, 2);
+                        Fx.dust(cx, g, cz, 1.4, 2);
+                        return false;
                     }
                 }
                 if (age < .14f) for (EntityFoe e : around(hx, g + .5, hz, 1.3 * Math.sqrt(much))) {

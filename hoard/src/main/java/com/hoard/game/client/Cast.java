@@ -102,6 +102,8 @@ final class Cast {
     private static void fell(Seen s, NBTTagCompound t) {
         double[] way = {t.getFloat("wx"), t.getFloat("wy"), t.getFloat("wz")}, hit = t.hasKey("ax") ? new double[]{t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az")} : null;
         SEEN.remove(s.foe.getEntityId());
+        // Minecraft may still have it for a tick or two, and would have it stand up again.
+        s.foe.isDead = true;
         if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
         // Crumbs of whatever it was painted with.
         int[] paint = s.pose.model.picture;
@@ -191,7 +193,7 @@ final class Cast {
                 Seen o = SEEN.get(n.who[i]);
                 if (o == null) {
                     Entity e = Minecraft.getMinecraft().theWorld.getEntityByID(n.who[i]);
-                    if (!(e instanceof EntityFoe)) continue;
+                    if (!(e instanceof EntityFoe) || e.isDead) continue;
                     SEEN.put(n.who[i], o = new Seen((EntityFoe) e));
                 }
                 o.told(n.how[i]);
