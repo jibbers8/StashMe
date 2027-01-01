@@ -143,8 +143,8 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
-        // A key held down means itself once: whoever leans on the one that opened a page would shut it again, or talk past everything somebody has to say.
-        // Only the arrows go on, and whoever is writing a name.
+        // A key held down means itself once: whoever leans on the one that opened a page would shut it again, or talk past
+        // everything somebody has to say and give the first answer to it. Only the arrows go on, rubbing out, and whoever is writing a name.
         if (Keyboard.isRepeatEvent() && !(board instanceof com.hoard.rpg.glass.NameBoard) && !steers(code)) return;
         if (board.key(letter, code)) return;
         switch (code) {
@@ -161,7 +161,7 @@ public class Show extends GuiScreen implements Board.Host {
     }
 
     private static boolean steers(int code) {
-        return code == Keyboard.KEY_UP || code == Keyboard.KEY_DOWN || code == Keyboard.KEY_LEFT || code == Keyboard.KEY_RIGHT
+        return code == Keyboard.KEY_BACK || code == Keyboard.KEY_UP || code == Keyboard.KEY_DOWN || code == Keyboard.KEY_LEFT || code == Keyboard.KEY_RIGHT
                 || code == Keyboard.KEY_W || code == Keyboard.KEY_A || code == Keyboard.KEY_S || code == Keyboard.KEY_D;
     }
 

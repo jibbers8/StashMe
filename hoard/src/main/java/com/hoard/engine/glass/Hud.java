@@ -532,7 +532,7 @@ public final class Hud {
     /** A satchel and the key that opens it, when something has gone into it that one can wear, wield or learn: for a while, and again to whoever stops. Never in a fight. */
     private void pack(Canvas c, int right, int y, float step) {
         Now n = now;
-        boolean clear = finds.isEmpty() && !n.fight && !n.dying && n.left < 0;
+        boolean clear = finds.isEmpty() && n.seen > .5f && !n.fight && !n.dying && n.left < 0;
         if (clear && fresh > 0) freshAge += step;
         packSeen = toward(packSeen, clear && fresh > 0 && n.packKey != null && (freshAge < 12 || n.still > 2.5f), step);
         if (packSeen <= .02f || n.packKey == null) return;
