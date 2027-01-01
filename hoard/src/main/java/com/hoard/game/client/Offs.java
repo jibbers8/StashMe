@@ -123,49 +123,8 @@ final class Offs {
             for (int i = -1; i <= 1; i += 2) Fx.mote("slash").at(x, y, z).size(2, -2).turn(45 * i, 0).colour(0xF4F8FF).glow(2, 1).life(.16);
             for (int i = 0; i < 10; i++) Fx.mote("spark").at(x, y, z).going(Fx.spread(5), Fx.spread(4) + 1, Fx.spread(5)).size(.14, -.15).air(6, 2).colour(0xDCE8FF).glow(2, 1).life(.3);
             Noises.at("ambush", x, y, z, 1.2f, 1);
-        } else if (what.equals("blast")) {
-            off("burning", x, y, z, on);
-            // And the lightning runs out of the fire on every side.
-            for (int i = 0; i < 9; i++) {
-                double a = i * .698 + Fx.R.nextDouble() * .4, r = 2.6 + Fx.R.nextDouble() * 2.2;
-                Fx.arc(new double[]{x, y, z}, new double[]{x + Math.cos(a) * r, Math.max(g + .1, y + Fx.spread(1.6)), z + Math.sin(a) * r}, .16, .7, 0xC8B8FF, 3, .26);
-            }
-            Fx.mote("star").at(x, y, z).size(3.2, -9).colour(0xFFF4E0).glow(3, 1).life(.13).fade(0);
-            Fx.mote("ring").at(x, y, z).size(.8, 26).colour(0xD8C8FF).glow(2.2, .9).life(.2);
-            Fx.mark("ring", x, g, z, 1, 34, 0, 0xFFD8A0, .9, 1.6, .3);
-            Fx.crumbs(x, g, z, 20, 6, 5);
-            Noises.at("spell.starfall.hit", x, y, z, 1.1f, 1.25f);
-            Noises.at("arc", x, y, z, 1.2f, .75f);
-            Feel.rattle(.8f);
-        } else if (what.equals("stop")) {
-            Fx.lamp(x, y, z, 0xC8D8FF, 2.6, 9, .3);
-            Fx.mark("ring", x, g, z, 3.4, -9, 0, 0xE0F0FF, .9, 1.4, .3);
-            double w = e == null ? .5 : e.width * .62, h = e == null ? 1.6 : e.height;
-            // It closes round it from the ground up, and stands for as long as it does.
-            for (int i = 0; i < 44; i++) {
-                double a = i * 2.4, k = i / 44.0, up = h * .95 * k * k, big = (.34 - .2 * k) * Math.max(1, w);
-                Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0x8FC4F4, big * (.75 + .5 * Fx.R.nextDouble())).at(x + Math.cos(a) * w * (1.15 - .25 * k), g + big * .4 + up, z + Math.sin(a) * w * (1.15 - .25 * k)).life(com.hoard.rpg.Mix.STILL / 20.0 - .05 + .1 * Fx.R.nextDouble());
-                b.lies = true;
-                b.glow = .5f;
-            }
-            for (int i = 0; i < 5; i++) {
-                double a = i * 1.257, r = w + .25;
-                Fx.arc(new double[]{x + Math.cos(a) * r, g + .1, z + Math.sin(a) * r}, new double[]{x + Math.cos(a + 1.3) * r, g + h, z + Math.sin(a + 1.3) * r}, .06, .25, 0xD0C8FF, 2.2, .45);
-            }
-            for (int i = 0; i < 14; i++) Fx.mote("flake").at(x + Fx.spread(w), y, z + Fx.spread(w)).going(Fx.spread(.5), .3 + Fx.R.nextDouble() * .6, Fx.spread(.5)).size(.22, 0).air(0, 1).colour(0xE8F8FF).glow(1.5, .9).turn(0, Fx.spread(60)).life(1.1);
-            Noises.at("arm.floe.freeze", x, y, z, 1.3f, .9f);
-            Noises.at("charged", x, y, z, .9f, .6f);
-            Feel.rattle(.25f);
-        } else if (what.equals("steam")) {
-            Fx.mark("ring", x, g, z, 1, 22, 0, 0xFFFFFF, .5, 1, .35);
-            for (int i = 0; i < 46; i++) {
-                double a = Fx.R.nextDouble() * Math.PI * 2, k = 2 + Fx.R.nextDouble() * 7;
-                Fx.mote("smoke_" + Fx.R.nextInt(3)).at(x + Fx.spread(.5), g + .3 + Fx.R.nextDouble() * 1.4, z + Fx.spread(.5)).going(Math.cos(a) * k, .4 + Fx.R.nextDouble() * 1.4, Math.sin(a) * k).size(.9, .9).air(-.4, 2.6).colour(i % 2 == 0 ? 0xF4F6F8 : 0xD4DCE2).glow(.25, .6).life(1.2 + Fx.R.nextDouble() * 1.2).fade(.8);
-            }
-            for (int i = 0; i < 14; i++) Fx.mote("ember").at(x, y, z).going(Fx.spread(5), 2 + Fx.R.nextDouble() * 4, Fx.spread(5)).size(.1, -.06).air(14, .8).colour(0xC8E8F4).glow(.8, .9).life(.5);
-            Noises.at("snuff", x, y, z, 1.5f, .7f);
-            Noises.at("splash", x, y, z, .7f, 1.6f);
-            Feel.rattle(.2f);
+        } else if (what.equals("blast") || what.equals("stop") || what.equals("steam")) {
+            Spells.met(com.hoard.rpg.Mix.valueOf(what.toUpperCase(java.util.Locale.ROOT)), x, y, z, g, e);
         } else {
             // Something that goes out along the ground.
             Fx.mark("ring", x, g, z, 1, 34, 0, 0xFFE0B0, .8, 1.2, .45);

@@ -757,12 +757,13 @@ final class Spells {
             double[] was = from;
             final List<EntityFoe> all = new ArrayList<EntityFoe>();
             final List<double[]> path = new ArrayList<double[]>();
-            float next, over;
+            float next;
+            boolean done;
 
             @Override
             boolean run(Stage s, float dt) {
                 if (age < next) return true;
-                if (over > 0) {
+                if (done) {
                     // Dark for a moment, and then once more down the whole of the way it took: thin, white, and gone.
                     // From where the hand is by now, or the end of it would hang in the air before us.
                     path.set(0, palm(s));
@@ -798,7 +799,7 @@ final class Spells {
                 was = at;
                 now = Flights.next(now, all, wet ? 14 : 7);
                 if (now == null || all.size() >= (wet ? 12 : most)) {
-                    over = age;
+                    done = true;
                     next = age + .16f;
                 }
                 return true;
@@ -1097,8 +1098,14 @@ final class Spells {
         Feel.flash(1, .88f, .75f, .16f * felt, .08f);
     }
 
-    private static void still(final double x, double y, final double z, final double g, final Entity on, boolean close) {
-        final double w = on == null ? .5 : on.width * .62, h = on == null ? 1.6 : on.height, lasts = Mix.STILL / 20.0;
+    /** Whether it is held just now. The server says so a moment after it has said that the two have met; some it cannot hold at all. */
+    private static boolean iced(Entity on) {
+        Seen held = on instanceof EntityFoe ? Cast.seen((EntityFoe) on) : null;
+        return held != null && held.iced();
+    }
+
+    private static void still(final double x, double y, final double z, final double g, final Entity on, final boolean close) {
+        final double w = on == null ? .5 : on.width * .62, h = on == null ? 1.6 : on.height;
         // Everything comes in to it, and then nothing moves any more.
         Fx.mark("ring", x, g, z, 3.6 + w, -12, 0, 0xE0F0FF, .9, 1.4, .28);
         Fx.mark("splat", x, g, z, 2.4 + 2 * w, 0, Fx.R.nextInt(4) * 90, 0xE8F8FF, .9, .8, 7);
@@ -1106,12 +1113,43 @@ final class Spells {
             double a = i * 2.4, r = 1.8 + w, u = h * Fx.R.nextDouble();
             Fx.mote("shard").at(x + Math.cos(a) * r, g + u, z + Math.sin(a) * r).going(-Math.cos(a) * r * 7, 0, -Math.sin(a) * r * 7).size(.26, -.6).colour(0xE8F8FF).glow(1.5, 1).turn(Fx.R.nextInt(360), 0).life(.14);
         }
+        Noises.at("charged", x, y, z, .9f, .6f);
+        add(new Live() {
+            float waited;
+
+            @Override
+            boolean run(Stage s, float dt) {
+                if (iced(on)) {
+                    shut(x, z, g, w, h, on, close);
+                    return false;
+                }
+                if ((waited += Feel.real) < .2f) return true;
+                // Too great, or too firm on its feet: nothing closes, and what would have been ice flies off it.
+                drops(x, z, g, w, h, 3);
+                return false;
+            }
+        });
+    }
+
+    /** What was to be ice round somebody, or was: it falls. */
+    private static void drops(double x, double z, double g, double w, double h, double out) {
+        for (int i = 0; i < 18; i++) {
+            double a = i * 2.4;
+            Fx.chip(i % 2 == 0 ? 0xE8F8FF : 0x9CD0F4, .07 + Fx.R.nextDouble() * .12).at(x + Math.cos(a) * w, g + .2 + h * .8 * Fx.R.nextDouble(), z + Math.sin(a) * w).going(Math.cos(a) * out, .6, Math.sin(a) * out).glow(.4, 1);
+        }
+        Noises.at("arm.floe.hit", x, g + 1, z, .8f, 1.1f);
+    }
+
+    /** The ice shuts round one who is held, and stands exactly as long as he is. */
+    private static void shut(final double x, final double z, final double g, final double w, final double h, final Entity on, boolean close) {
+        final List<Fx.Bit> crust = new ArrayList<Fx.Bit>();
         for (int i = 0; i < 44; i++) {
             double a = i * 2.4, k = i / 44.0, big = (.34 - .2 * k) * Math.max(1, w);
-            Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0x8FC4F4, big * (.75 + .5 * Fx.R.nextDouble())).at(x + Math.cos(a) * w * (1.15 - .25 * k), g + big * .4 + h * .95 * k * k, z + Math.sin(a) * w * (1.15 - .25 * k)).life(lasts + .02);
+            Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0x8FC4F4, big * (.75 + .5 * Fx.R.nextDouble())).at(x + Math.cos(a) * w * (1.15 - .25 * k), g + big * .4 + h * .95 * k * k, z + Math.sin(a) * w * (1.15 - .25 * k)).life(Mix.STILL / 20.0 + .5);
             b.lies = true;
             b.glow = .5f;
             b.fade = .04f;
+            crust.add(b);
         }
         // The lightning has frozen where it stood: crooked lines from the ground to over the head, and they do not stir.
         final int n = 7;
@@ -1122,13 +1160,12 @@ final class Spells {
             lines[i][j * 3 + 1] = g + .05 + (h + .5) * j / (n - 1);
             lines[i][j * 3 + 2] = z + Math.sin(a) * r;
         }
-        Noises.at("arm.floe.freeze", x, y, z, 1.3f, .8f);
-        Noises.at("charged", x, y, z, .9f, .6f);
+        Noises.at("arm.floe.freeze", x, g + h * .6, z, 1.3f, .8f);
         if (close) Feel.stop(.12f);
         add(new Live() {
             @Override
             boolean run(Stage s, float dt) {
-                if (age < lasts && (on == null || !on.isDead)) {
+                if (iced(on)) {
                     float[] wide = new float[n], thin = new float[n], al = new float[n];
                     for (int j = 0; j < n; j++) {
                         wide[j] = .1f * (1 - .8f * j / (n - 1));
@@ -1143,11 +1180,8 @@ final class Spells {
                     return true;
                 }
                 // It lets go, and what was round him drops.
-                for (int i = 0; i < 18; i++) {
-                    double a = i * 2.4;
-                    Fx.chip(i % 2 == 0 ? 0xE8F8FF : 0x9CD0F4, .07 + Fx.R.nextDouble() * .12).at(x + Math.cos(a) * w, g + .2 + h * .8 * Fx.R.nextDouble(), z + Math.sin(a) * w).going(Math.cos(a) * 1.2, .6, Math.sin(a) * 1.2).glow(.4, 1);
-                }
-                Noises.at("arm.floe.hit", x, g + 1, z, .8f, 1.1f);
+                for (Fx.Bit b : crust) b.life = b.age;
+                drops(x, z, g, w, h, 1.2);
                 return false;
             }
         });
