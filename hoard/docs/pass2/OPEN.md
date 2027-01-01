@@ -57,3 +57,18 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 ## A second outside audit the player sent on 1 January (79 parts marked, 6.9 over all; not played, read and rendered)
 Strong: story 8, dragon models 9, weapons' variety 9, terrain 9. Weak: server checks 3, belongings of each player 3, reviving 3, shared story, fights and scenes 4, finisher guidance 5, bows and staves 6, the Sallows 6, the Cold Hearths 6, Vesper 6, balance 6, replaying 6.
 Its order: 1. belongings apart from the country's record. 2. Finisher cues, and the server as judge of fights. 3. All four dragons won honestly, start to end. 4. Dark interiors, water, floating things. 5. Bows and staves early on. 6. The jar in the repository is old: bring hoard/download/ up to date.
+
+## 1 January, 00:50 UTC: what is open after the two lists of ideas and the third audit
+
+Taken from the lists: spells that react with each other, thrown foes that hit others, walls and the ground, creeping and the first blow, our dragon finishing what we start, friends who go down and are helped up, louder sets-off between two, skills taken back, a handful of secrets. Left out for good: **any reward for a dodge at the last moment** (the player does not want it; the old one is gone too).
+
+- Dreams (fighting a beaten dragon again) are written and off (`-Dhoard.dreams=true`): never run; the save must live through win, death, leaving and a killed game.
+- Our dragon stepping between us and the boss is out: it filled the picture. Local branch only.
+- Never seen in a game: two players going down and up; steam, standstill; thrown foes against walls; creeping; the wounded knight; the sleeping ogre in the ribs and both new chests; walking through the fall; the opening of a shut region when its dragon dies; Dirge coming down, Vesper's shake, the roll under Kiln; the dragon's new habits.
+- Seen: fire and lightning together on an ogre, the handcart and its goblins, brambles, ice and the dead, Chain, Rime, Starfall, Upthrust, Cinder Lance.
+- Creeping is Left Ctrl and nobody teaches it.
+- A dragon's finishers are old and short next to the new ones; the Wight's candles; the Gatekeeper's arm.
+- Hawthorn is milder since 81dabe7, not measured. Nobody has beaten Dirge, Kiln or Vesper by honest play.
+- The step at the castle gate (558 108 499) is one and a half high; coffin bearers walk through us; a deer gets stuck at 858 82 632.
+- The Three-String Bow may only get one string (`More.bow`); `beacon 6` stands in the lighthouse's wall; `uBones[300]` is too much for some old cards.
+- Candlewright burns from the start and is also in the cave behind the fall.
