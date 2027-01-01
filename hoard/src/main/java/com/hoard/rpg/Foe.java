@@ -34,7 +34,9 @@ public final class Foe {
         /** Scuttles from cover to cover. */
         IMP,
         /** Has a mind of its own; see game.foe. */
-        DRAGON
+        DRAGON,
+        /** One of the five great ones of the realm: a person, and the mind of his own is a game.foe.Lord. */
+        LORD
     }
 
     /** One of the things it can do in a fight. */

@@ -68,6 +68,13 @@ final class Cast {
                     Feel.flash(1, .95f, .8f, .5f, .5f);
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
+                } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("yields")) {
+                        Feel.stop(.18f);
+                        Feel.slow(.3f, 1, .9f);
+                        Feel.rattle(.5f);
+                        Music.duck(4, .1);
+                    }
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));
                 } else if (what.equals("broke")) {

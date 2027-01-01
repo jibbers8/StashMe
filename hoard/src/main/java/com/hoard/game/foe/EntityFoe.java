@@ -143,6 +143,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         setHealth(kind.health);
         poise = kind.poise;
         if (kind.way == Foe.Way.DRAGON && !worldObj.isRemote) mind = Lairs.mind(this);
+        if (kind.way == Foe.Way.LORD && !worldObj.isRemote) mind = Seats.mind(this);
         return this;
     }
 
