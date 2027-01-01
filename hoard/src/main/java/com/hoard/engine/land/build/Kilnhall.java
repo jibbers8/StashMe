@@ -755,6 +755,7 @@ final class Kilnhall extends Home {
 
     /** What three hundred people burn comes out at the top, and one sees it from the other end of the valley. */
     private void stacks() {
+        mark("smoke", .5, HIGH + 40, 92.5, S, 3);
         for (int[] p : new int[][]{{38, 126, 7}, {39, 134, 5}, {38, 142, 8}, {-24, 132, 5}, {14, 124, 6}, {-10, 142, 7}, {27, 110, 5}, {-34, 118, 4}}) {
             int g = ground(p[0], p[1]);
             box(p[0] - 1, g - 1, p[1] - 1, p[0] + 1, g + p[2], p[1] + 1, STONE);
