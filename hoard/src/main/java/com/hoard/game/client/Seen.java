@@ -303,6 +303,8 @@ final class Seen implements EntityFoe.Glimpse {
         else if (foe.kind.way == com.hoard.rpg.Foe.Way.LORD || foe.kind.id.equals("gilded mirror")) Halls.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
+        // Nor does one fight with the back of a friend in one's face.
+        else if (foe.ours()) actor.near = 1.5f;
         // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.
         if (came < 0) came = farther > 30 && !(role instanceof Part.Has) ? 0 : COMES;
         else came = Math.min(COMES, came + dt);
@@ -450,6 +452,14 @@ final class Seen implements EntityFoe.Glimpse {
             if (p == Blow.Prime.BURNING) Dust.mote("flame", px, py, pz, Dust.off(.2), 1 + Dust.R.nextDouble(), Dust.off(.2), .34, -.35, 0xFF9A3C, .95, 1.6, -1, .2, .5);
             else if (p == Blow.Prime.CHILLED) Dust.mote("flake", px, py, pz, Dust.off(.3), -.4, Dust.off(.3), .14, 0, 0xCFF2FF, .9, .8, .5, .2, .8);
             else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
+        }
+        float[] light = role instanceof com.hoard.engine.cast.GildedLamp && motion.dead < 0 ? pose.mark("light") : null;
+        if (light != null) {
+            // Whoever carries a lamp lights the others by it, and the walls.
+            double[] l = world(light);
+            float beat = 1 + .08f * (float) Math.sin(motion.time * 11) + .05f * (float) Math.sin(motion.time * 23);
+            s.lamps.add(new Stage.Lamp(l[0], l[1], l[2], 1.9f * beat, 1.1f * beat, .42f * beat, 10));
+            s.motes.add(new Stage.Mote("glow", l[0], l[1], l[2], 2.1f * beat, 0, 1, .66f, .26f, .55f, 1.6f));
         }
         if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + .2, z, .7f, .32f, .1f, 3.5f));
         if (now.broken > 0 && foe.kind.grand() && Reckon.near(net.minecraft.client.Minecraft.getMinecraft().thePlayer, foe)) com.hoard.game.client.ui.Glass.hint("{key.attack}  Finish it");

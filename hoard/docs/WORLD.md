@@ -23,7 +23,8 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Cold Hearths | 260-820, 20-330 | 100-235 | | Mountains, snow, pine, frozen falls |
 | Giants' Stair | 540, 330 to 560, 170 | 90-165 | | The way up: steps cut for somebody four times our size, a frozen giant sitting beside them |
 | Miners' camp | 440, 250 | 140 | r 18 | Cold, abandoned, not empty |
-| Kilnhall | 565, 125 | 170 | 70 x 60 | The dead forge inside the mountain: great doors, channels where iron ran, hammers the size of houses. **Kiln's lair** |
+| Kilnhall | 565, 105 | 169, 175 | 80 x 135 | The seat of House Marrow, in the mountain: a hammer forty high in the cliff with the gate in its handle; the lower hall with its bunks and kitchens (y 169, z 120-151); the high hall in the ribs of a giant (y 175, z 62-112); his skull over the furnace, and behind his teeth the pit where **Kiln** lies (y 163, z 30-58). The last fire in the north: here it burns before he is free (`Terrain.kept`) |
+| The Evenhall | 118, 588 | 93 | 75 x 45 | The Gilded's, on the edge of the western cliffs: a court with two pools, a vault open to the sun, a terrace, and a stair down to the last beach. Every shadow is let into the floor in grey stone, for the sun has not moved |
 | Beacons | 505,470 / 560,260 / 640,90 / 330,200 / 850,380 / 110,520 | | | Iron baskets on high places. Dark until Kiln dies |
 | The Westering | 60-240, 330-700 | 64-110 | | Black cliffs, wind-bent pine, heather, the sea |
 | Lighthouse | 105, 520 | 96 | r 9 | Its keeper still goes up every evening. It is always evening |
@@ -31,7 +32,7 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Standing stones | 620,430 / 760,560 / 900,440 / 460,850 / 600,960 / 420,300 / 190,430 | | r 6 | A ring of leaning stones each: a spell is learned here |
 | Hearths | start road 660,480 / Underwick / Highwick / 790,520 / 890,600 / 480,790 / 560,940 / 530,300 / 520,190 / 150,500 | | r 3 | A stone hearth and a bench. One rests here |
 
-Roads join: start - Underwick - Highwick; Underwick - Rustwood (three ways) - Old Sorrow; Underwick - south causeway - Saint Orrin's; Highwick/Underwick - Giants' Stair - Kilnhall; Highwick - west road - Lighthouse.
+Roads join: start - Underwick - Highwick; Underwick - Rustwood (three ways) - Old Sorrow; Underwick - south causeway - Saint Orrin's; Highwick/Underwick - Giants' Stair - Kilnhall; Highwick - west road - Lighthouse and the Evenhall.
 At a run (5.6 blocks a second) no walk between two things worth seeing is over 40 seconds.
 
 Names to mark: `start`, `hearth <n>`, `stones <n>`, `beacon <n>`, `camp <region> <n>` (size = radius), `lair hawthorn|dirge|kiln|vesper`, `person <who>` (where they stand, facing), `chest <n>`, `sight <name>` (a fine view, for the
@@ -83,7 +84,9 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `aside.table.sun` | The seat of the chair the sun is about to sit down in |
 | `secret.fall` `chest 50` | The cave behind the fall at the south end of the mere, 452 634: a lamp on the wrong side of the water, and a boat wider than the door |
 | `secret.ribs` `camp secret 1` `chest 51` | Inside the dragon the hill has grown over, 732 415, north-east of the start: the way in is between two ribs on the south side |
-| `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
+| `furnace` `channel 1..28` `pit kiln` `den kiln` `chain 1..4` | Kilnhall: the furnace's mouth; places along the iron channels to light and to burn from; where Kiln comes up into the hall, and where he lies before; the bollards his chains are made fast to |
+| `seat hald` `chair hald` `door high` `bed runa` `kiln folk 1..16` | Kilnhall: the fighting floor; the giant's palm he sits in; the arch between the halls; the doorkeeper's bed; who lives there (words/people.txt) |
+| `seat amaranth` `chair amaranth` `door evenhall` `post evenhall` `glass evenhall` `dial evenhall` `shade evenhall` | The Evenhall: the fighting floor; his chair; the way in from the road; a child's measuring post with every notch at one height; an hourglass on its side; a dial with one hour; two shadows in the floor with nobody to them |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |
 | `sight castle|keep|lake|study|square|village|nave|forge|watch|light|giant` | Fine views |

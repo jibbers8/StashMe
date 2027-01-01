@@ -229,7 +229,7 @@ final class Throne extends Home {
             set(-22, G + 4, MID + s, wax, Form.LAYER2);
             set(-21, G + 3, MID + s, wax, Form.LOW);
         }
-        mark("throne", -21, G + 3, MID + .5, E, 0);
+        mark("throne", -20.5, G + 3, MID + .5, E, 0);
         // Somebody lay here once with her head beside his. It is worn into the stone.
         for (int w = -5; w <= 4; w++) for (int u = -4; u <= 5; u++) {
             double d = dist(u, w);
@@ -284,7 +284,7 @@ final class Throne extends Home {
         }
     }
 
-    /** A low room off the north side. The country lies in it on a table, hills and all, and somebody has left a candle where each dragon is. */
+    /** A low room off the north side. The country lies in it on a table, hills and all, and she has the end of it under the window, with the whole of it before her. */
     private void council() {
         int u0 = -15, u1 = -3, w0 = -9, top = G + 8;
         footing(u0 - 1, w0 - 1, u1 + 1, W0 - 1, G - 1, stone);
@@ -309,7 +309,7 @@ final class Throne extends Home {
             box(u, G, -6, u, G, -2, Vox.PLANK_DARK, Form.BENCH_Z);
         }
         country(-12, -5, 7, 5);
-        int[][] at = {{-9, -7, N}, {-13, -4, W}, {-13, -2, W}, {-5, -4, E}, {-5, -2, E}};
+        int[][] at = {{-13, -4, W}, {-5, -4, E}, {-5, -2, E}, {-13, -2, W}, {-9, -6, N}};
         for (int i = 0; i < 5; i++) {
             chair(at[i][0], G, at[i][1], at[i][2]);
             instead("council " + (i + 1));
@@ -319,18 +319,21 @@ final class Throne extends Home {
         mark("council table", -8.5, G, .5, N, 2);
     }
 
-    /** All of it, so many blocks by so many. */
+    /** All of it, so many blocks by so many, in a rim of oak: no higher than a table is, or who sits at it is not seen over the hills. */
     private void country(int u0, int w0, int wide, int deep) {
-        box(u0, G, w0, u0 + wide - 1, G, w0 + deep - 1, Vox.PLANK_DARK, Form.FULL);
-        for (int j = 0; j < deep; j++) for (int i = 0; i < wide; i++) {
-            int x = (2 * i + 1) * 512 / wide, z = (2 * j + 1) * 512 / deep, high = 0;
+        box(u0, G, w0, u0 + wide - 1, G, w0 + deep - 1, Vox.PLANK_DARK, Form.LAYER6);
+        for (int j = 1; j < deep - 1; j++) for (int i = 1; i < wide - 1; i++) {
+            int x = (2 * i - 1) * 512 / (wide - 2), z = (2 * j - 1) * 512 / (deep - 2), high = 0;
             for (int b = -40; b <= 40; b += 20) for (int a = -40; a <= 40; a += 20) high += c.terrain.top(x + a, z + b);
             high /= 25;
             boolean wet = high < 66;
-            set(u0 + i, G + 1, w0 + j, high > 130 ? Vox.SNOW : high > 105 ? Vox.STONE : wet ? Vox.CLOTH_BLUE : x > 600 ? Vox.LITTER : z < 300 ? Vox.HEATH : z > 700 ? Vox.MOSS : Vox.MEADOW, Form.layer(wet ? 1 : Math.max(1, Math.min(7, 2 + (high - 70) / 14))));
+            set(u0 + i, G, w0 + j, high > 130 ? Vox.SNOW : high > 105 ? Vox.STONE : wet ? Vox.CLOTH_BLUE : x > 600 ? Vox.LITTER : z < 300 ? Vox.HEATH : z > 700 ? Vox.MOSS : Vox.MEADOW, Form.layer(wet ? 5 : Math.max(6, Math.min(8, 6 + (high - 80) / 20))));
         }
-        set(u0 + wide / 2, G + 1, w0 + deep / 2, trim, Form.PILLAR);
-        for (int[] p : new int[][]{{0, 0}, {wide - 1, deep - 1}, {wide - 1, 0}, {0, deep - 1}}) candles(u0 + p[0], G + 1, w0 + p[1]);
+        // A candle stands at each corner, on the post that holds it up.
+        for (int[] p : new int[][]{{0, 0}, {wide - 1, deep - 1}, {wide - 1, 0}, {0, deep - 1}}) {
+            set(u0 + p[0], G, w0 + p[1], Vox.PLANK_DARK);
+            candles(u0 + p[0], G + 1, w0 + p[1]);
+        }
     }
 
     /** Beside the door, against the hall: small, and always somebody in it. */

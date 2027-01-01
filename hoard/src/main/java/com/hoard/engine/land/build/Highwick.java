@@ -71,6 +71,12 @@ final class Highwick extends Home {
             set(28, WALK, w + side * 11, trim, Form.SLAB);
             set(29, WALK, w + side * 11, trim, Form.SLAB);
         }
+        // Where the causeway and the vale can be seen from, and where ladders will stand: two gaps on either side of the gate, down to the floor, with a rail across
+        for (int i : new int[]{-18, -13, 14, 19}) for (int k = -1; k <= 1; k++) {
+            clear(35, WALK + 1, i + k, 35, WALK + 2, i + k);
+            set(35, WALK, i + k, Vox.HEW, Form.RAIL_Z);
+            if (k == 0) c.places.mark("siege gap", x(35, i) + .5, WALK, z(35, i) + .5, -90, 3);
+        }
         for (int i = -18; i <= 22; i += 10) if (Math.abs(i) > 7) lampOnWall(33, i, W);
         for (int i = -22; i <= 22; i += 11) {
             lampOnWall(i, -27, S);

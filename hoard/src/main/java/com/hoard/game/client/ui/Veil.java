@@ -14,7 +14,7 @@ import java.util.Random;
 public final class Veil {
     private static String how = "";
     private static float age, lasts;
-    private static Pic cloth, sleeve, grit, lid;
+    private static Pic cloth, sleeve, grit, lid, under;
 
     private Veil() {
     }
@@ -104,6 +104,8 @@ public final class Veil {
         if (grit == null) {
             grit = grit(240, 135);
             lid = lid(120, 40);
+            under = new Pic(lid.w, lid.h);
+            for (int y = 0; y < lid.h; y++) System.arraycopy(lid.px, y * lid.w, under.px, (lid.h - 1 - y) * lid.w, lid.w);
         }
         float k = age / lasts, left = 1 - soft(k);
         c.fill(0, 0, w, h, Inks.alpha(0xFF8A6E4A, .5f * left * left));
@@ -120,16 +122,17 @@ public final class Veil {
         int dark = 0xFF120A08;
         c.fill(0, 0, w, Math.max(0, down - high + 1), dark);
         c.big(lid, w / 2f - lid.w * s / 2, down - high, s, -1);
-        float up = h - shut * (h * .46f);
-        c.fill(0, up, w, h - up, Inks.alpha(dark, Math.min(1, shut * 1.2f)));
+        float up = h - shut * (h * .46f + high * .3f);
+        c.fill(0, up + high - 1, w, Math.max(0, h - up - high + 1), dark);
+        c.big(under, w / 2f - lid.w * s / 2, up, s, -1);
     }
 
     private static Pic grit(int w, int h) {
         Pic p = new Pic(w, h);
         Random r = new Random(5);
         for (int i = 0; i < 5200; i++) {
-            double a = r.nextDouble() * 6.283, d = 1 - Math.pow(r.nextDouble(), 1.7) * .95;
-            int x = (int) (w / 2 + Math.cos(a) * d * w * .64), y = (int) (h / 2 + Math.sin(a) * d * h * .66), n = r.nextInt(9) == 0 ? 3 : 1 + r.nextInt(2);
+            double a = r.nextDouble() * 6.283, d = 1 - Math.pow(r.nextDouble(), 2.6) * .95;
+            int x = (int) (w / 2 + Math.cos(a) * d * w * .64), y = (int) (h / 2 + Math.sin(a) * d * h * .66), n = 1 + r.nextInt(d > .75 ? 4 : 2);
             int c = new int[]{0xFF5A452E, 0xFF7C6140, 0xFFA08258, 0xFF3A2A1E, 0xFFC4A677}[r.nextInt(5)];
             p.fill(x, y, n, Math.max(1, n - r.nextInt(2)), Inks.alpha(c, d > .7 ? .95f : .6f));
         }

@@ -96,6 +96,7 @@ final class Halls {
         if (o.foe.kind.id.equals("fenn")) fenn(o, s, dt);
         else if (o.foe.kind.id.equals("amaranth")) amaranth(o, s, dt);
         else if (o.foe.kind.id.equals("gilded mirror")) mirror(o, s, dt);
+        else if (o.foe.kind.id.equals("sorrel")) Duels.sorrel(o, s);
     }
 
     private static double[] at(Seen o, String mark) {
@@ -232,9 +233,9 @@ final class Halls {
         double tx = lord.x, ty = lord.y + 1.7, tz = lord.z, dx = tx - m[0], dy = ty - m[1], dz = tz - m[2], d = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
         double free = reach(o, m[0], m[1], m[2], dx / d, dy / d, dz / d, d);
         boolean on = free > d - .4;
-        float much = on ? .34f + .4f * lord.motion.extra * (.85f + .15f * (float) Math.sin(s.time * 5)) : .3f;
+        float much = on ? .26f + .26f * lord.motion.extra * (.85f + .15f * (float) Math.sin(s.time * 5)) : .3f;
         if (on) free = d - .25;
-        beam(s, m[0], m[1], m[2], m[0] + dx / d * free, m[1] + dy / d * free, m[2] + dz / d * free, .34f, .22f, much, much);
+        beam(s, m[0], m[1], m[2], m[0] + dx / d * free, m[1] + dy / d * free, m[2] + dz / d * free, .26f, .13f, much, much * .8f);
         if (on && lord.motion.extra > .7f) for (float n = dt * 26; n > Dust.R.nextFloat(); n--) {
             double k = Dust.R.nextDouble() * free;
             Dust.mote("ember", m[0] + dx / d * k + Dust.off(.12), m[1] + dy / d * k + Dust.off(.12), m[2] + dz / d * k + Dust.off(.12), dx / d * 5, dy / d * 5, dz / d * 5, .09, 0, 0xFFE8B0, 1, 2, 0, 0, .7);
@@ -274,7 +275,11 @@ final class Halls {
         Feel.flash(1, .9f, .62f, .5f, .5f);
         Feel.rattle(.5f);
         Fx.mark("ring", o.x, g, o.z, 1, 44, 0, 0xFFE8B0, .9, 1.8, .35);
-        Fx.mote("ring").at(o.x, g + 1.6, o.z).size(.8, 30).colour(0xFFF2D0).glow(2.2, .9).life(.3);
+        // Straight out from him, whichever way one looks.
+        for (int i = 0; i < 22; i++) {
+            double a = (i + Dust.R.nextDouble() * .6) * Math.PI * 2 / 22, up = Dust.off(.35), v = 24 + Dust.R.nextDouble() * 10;
+            for (int k = 0; k < 4; k++) Dust.mote("glow", o.x, g + 1.6, o.z, Math.cos(a) * v * (1 - k * .13), up * v, Math.sin(a) * v * (1 - k * .13), .9 - k * .15, 1.2, k == 0 ? 0xFFF6DC : 0xFFD890, .9, 2, 0, .2, .3);
+        }
         for (int i = 0; i < 90; i++) {
             double a = Dust.R.nextDouble() * 6.283, v = 8 + Dust.R.nextDouble() * 12;
             Dust.mote(i % 3 == 0 ? "star" : "ember", o.x, g + .5 + Dust.R.nextDouble() * 2, o.z, Math.cos(a) * v, Dust.off(1.5), Math.sin(a) * v, .3, -.2, i % 2 == 0 ? 0xFFF2C8 : 0xFFC868, 1, 2.3, 0, .6, .5);
@@ -307,6 +312,30 @@ final class Halls {
             o.actor.rim = .35f + .4f * pulse;
             for (float n = dt * 34; n > Dust.R.nextFloat(); n--) Dust.mote("ember", o.x + Dust.off(.7), o.y + .4 + Dust.R.nextDouble() * 2, o.z + Dust.off(.7), (o.x - s.x) * 0, .7 + Dust.R.nextDouble(), 0, .1, 0, 0xFFE2A0, 1, 2, -.3, .2, .8);
         }
+        if ((m.lost & com.hoard.engine.cast.Amaranth.LIGHT) != 0 && o.actor.gone < .5f) {
+            // It lies in the air as it would across a room with dust in it, past his hand and some way beyond the point.
+            double[] a = at(o, "root 3"), b = at(o, "tip 3");
+            double lx = b[0] - a[0], ly = b[1] - a[1], lz = b[2] - a[2];
+            double[] along = new double[21];
+            float[] wide = new float[7], much = new float[7], thin = new float[7], more = new float[7];
+            for (int i = 0; i < 7; i++) {
+                double k = -1.25 + i * .5;
+                along[i * 3] = a[0] + lx * k;
+                along[i * 3 + 1] = a[1] + ly * k;
+                along[i * 3 + 2] = a[2] + lz * k;
+                wide[i] = .17f + .035f * i;
+                thin[i] = .09f;
+                much[i] = (i == 0 || i == 6 ? 0 : i == 5 ? .22f : .38f) * pulse;
+                more[i] = i == 0 || i == 6 ? 0 : .6f;
+            }
+            s.ribbons.add(new Stage.Ribbon(along, wide, much, 1, .7f, .32f, 1.1f));
+            s.ribbons.add(new Stage.Ribbon(along, thin, more, 1, .88f, .6f, 1.4f));
+            s.lamps.add(new Stage.Lamp(b[0], b[1], b[2], 1.3f, .92f, .4f, 7));
+            for (float n = dt * 12; n > Dust.R.nextFloat(); n--) {
+                double k = Dust.R.nextDouble() * 1.6 - .5;
+                Dust.mote("dot", a[0] + lx * k + Dust.off(.14), a[1] + ly * k + Dust.off(.14), a[2] + lz * k + Dust.off(.14), Dust.off(.15), .1, Dust.off(.15), .035, 0, 0xFFE8B0, .9, 1.6, 0, .2, 1.1);
+            }
+        }
         if (act.equals("take") && t > .25f && t < 1.2f) {
             double[] h = at(o, "hand");
             float k = (float) soft((t - .25) / .5);
@@ -319,7 +348,14 @@ final class Halls {
             boolean on = t > 1.35f && t < 3.9f;
             // First a thread, so that one sees where it will begin; then all of it.
             float k = on ? pulse : t > .5f && t < 1.35f ? .12f + .2f * (t - .5f) : 0, wide = on ? .8f : .07f;
-            if (k > 0) beam(s, hx, hy, hz, hx + ux * d, hy, hz + uz * d, wide * .6f, wide, k, k);
+            // It opens out of his breast, and is at its full width before it is an arm's length away.
+            double near = Math.min(d, on ? 1.8 : .3);
+            if (k > 0) {
+                beam(s, hx - ux * .2, hy, hz - uz * .2, hx + ux * near, hy, hz + uz * near, .05f, wide, 0, k);
+                beam(s, hx + ux * near, hy, hz + uz * near, hx + ux * d, hy, hz + uz * d, wide, wide, k, k);
+                if (on) s.motes.add(new Stage.Mote("glow", hx, hy, hz, 1.6f, 0, 1, .86f, .55f, .9f * pulse, 2));
+                if (on) s.motes.add(new Stage.Mote("glow", hx + ux * (d - .2), hy, hz + uz * (d - .2), 2.4f, 0, 1, .8f, .45f, .8f * pulse, 1.8f));
+            }
             if (on) {
                 for (double q = 1; q < d; q += 3) s.lamps.add(new Stage.Lamp(hx + ux * q, hy, hz + uz * q, 1.7f, 1.2f, .5f, 5));
                 for (float n = dt * 120; n > Dust.R.nextFloat(); n--) {

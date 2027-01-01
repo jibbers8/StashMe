@@ -59,6 +59,8 @@ final class Cast {
                     s.buffet(t.getFloat("reach"));
                 } else if (what.equals("tight")) {
                     s.bound().tight(t.getInteger("chain"));
+                } else if (what.equals("pin")) {
+                    s.bound().pin(s);
                 } else if (what.equals("loosed")) {
                     s.bound().loosed(s);
                 } else if (what.equals("gives")) {
@@ -77,6 +79,7 @@ final class Cast {
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
                 } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("wakes")) com.hoard.game.client.tale.Greeting.of(s.foe.kind.id);
                     if (t.getString("how").equals("yields")) {
                         Feel.stop(.18f);
                         Feel.slow(.3f, 1, .9f);
@@ -125,7 +128,8 @@ final class Cast {
         SEEN.remove(s.foe.getEntityId());
         // Minecraft may still have it for a tick or two, and would have it stand up again.
         s.foe.isDead = true;
-        if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
+        if (s.foe.kind.id.equals("siege ladder")) Onslaught.topples(s);
+        else if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
         // Crumbs of whatever it was painted with.
         int[] paint = s.pose.model.picture;
         for (int i = 0, n = (t.getBoolean("heavy") ? 26 : 16) + s.foe.kind.weight * 6; i < n && paint != null; i++) {

@@ -23,7 +23,7 @@ public final class SiegeLadder extends Body {
         model.mark("tip", b, 0, tall, 0);
         ready();
         size = new Size(1, 10.2, 9).part("hip", -9, 0, -3, 18, tall, 6, 1);
-        act(new Act("raise", 9, 9, 1.6, 0, 0)).holds(.001, .02).key(.001, 'l', "hip 74 0 0").key(.7, 's', "hip 34 0 0").key(1.3, 'i', "hip -3 0 0").key(1.42, 'o', "hip 1.4 0 0").key(1.58, 's', "hip 0 0 0");
+        act(new Act("raise", .1, .2, 1.6, 0, 0)).holds(.001, .02).key(.001, 'l', "hip 74 0 0").key(.7, 's', "hip 34 0 0").key(1.3, 'i', "hip -3 0 0").key(1.42, 'o', "hip 1.4 0 0").key(1.58, 's', "hip 0 0 0");
     }
 
     /** It leans. */

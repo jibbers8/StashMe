@@ -86,6 +86,11 @@ abstract class Lord extends Mind {
         return Motion.STAND;
     }
 
+    /** Whether he still follows us with his eyes when he is not fighting. */
+    boolean looks() {
+        return true;
+    }
+
     /** False for one who dies in the ordinary way and is not talked to. He is felled as he falls. */
     boolean spares() {
         return true;
@@ -131,8 +136,44 @@ abstract class Lord extends Mind {
 
     /** Somebody has heard him out. */
     void talked(EntityPlayerMP p) {
-        if (act == SEAT) wake(p);
+        if (act == SEAT) rise(p);
         else if (act == YIELDED) felled(p);
+    }
+
+    /** Whether the scene of his getting up is being shown. He is not to be struck in it, and he strikes nobody. */
+    private boolean shown;
+
+    /** He gets up with everybody looking, the first time; whoever has seen that is spared it. His scene is words/scenes/<name>.rise. */
+    private void rise(EntityPlayerMP p) {
+        if (shown) return;
+        String seen = "rose." + me.kind.id;
+        if (Seats.page(p).getBoolean(seen) || !com.hoard.game.Scenes.has(me.kind.id + ".rise")) {
+            wake(p);
+            return;
+        }
+        for (EntityPlayer o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP && o.getDistanceSqToEntity(p) < com.hoard.game.Scenes.NEAR * com.hoard.game.Scenes.NEAR) Seats.page((EntityPlayerMP) o).setBoolean(seen, true);
+        shown = me.safe = true;
+        com.hoard.game.Scenes.play(p, me.kind.id + ".rise", () -> {
+            shown = me.safe = false;
+            // Nobody is left who saw it: then he sits down again.
+            if (act == SEAT && !p.isDead) wake(p);
+        });
+    }
+
+    /** He has a chair of his own, and it does not stand in the middle of where he fights. For as long as he sits. */
+    final void sitsOn(String mark) {
+        com.hoard.engine.land.Places.Place p = act != SEAT || shown ? null : com.hoard.game.Hoard.places().one(mark);
+        if (p == null || Legs.sq(p.x - cx, p.z - cz) > 30 * 30 || Legs.sq(p.x - me.homeX, p.z - me.homeZ) < .01) return;
+        me.home(p.x, Math.floor(p.y), p.z, p.yaw);
+        me.setPosition(me.homeX, me.homeY, me.homeZ);
+        me.rotationYaw = p.yaw;
+    }
+
+    /** Out of it, while he gets up: so far before it, and down whatever steps there are. */
+    final void leavesChair(float t, double from, double to, double far) {
+        double k = Math.max(0, Math.min(1, (t - from) / (to - from))), a = Math.toRadians(me.homeYaw), x = me.homeX - Math.sin(a) * far * k, z = me.homeZ + Math.cos(a) * far * k;
+        if (t < from || Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > (far + 1) * (far + 1)) return;
+        me.setPosition(x, k < .25 ? me.homeY : Ways.floor(me.worldObj, x, me.homeY + 1, z, 5), z);
     }
 
     /** Back in his seat, as if nothing had been. */
@@ -354,8 +395,9 @@ abstract class Lord extends Mind {
         if (act == SEAT) {
             me.legs.stop();
             me.mood = sits();
+            if (shown) return;
             EntityPlayer p = nearest();
-            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) wake(p);
+            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
             return;
         }
         if (act == HOME) {
@@ -418,7 +460,7 @@ abstract class Lord extends Mind {
 
     /** Where he looks: at whom he fights, and at whoever comes near him otherwise. */
     private void eyes() {
-        Entity t = act >= 1 && act <= 3 ? target : near();
+        Entity t = act >= 1 && act <= 3 ? target : looks() ? near() : null;
         float yaw = 0, pitch = 0;
         if (t != null && (act >= 1 && act <= 3 || t.getDistanceSqToEntity(me) < 12 * 12)) {
             double dx = t.posX - me.posX, dz = t.posZ - me.posZ;

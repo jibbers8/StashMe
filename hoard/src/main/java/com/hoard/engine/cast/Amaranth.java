@@ -98,7 +98,7 @@ public final class Amaranth extends Gilded {
         // A boy's sword. It is too short for him by now.
         Coat iron = Coat.plate(STEEL_), hide = Coat.leather(Coat.ramp(0x4A3A30)), cord = Coat.cloth(blue);
         Model.Bone w = hipBone.bone("worn", -4.6, 1.6, 0).turned(-116, 0, 8);
-        w.box(-.5, -1, -20, 1, 2, 19, hide).box(-.5, -1, -21, 1, 2, 1, iron).box(-1, -1.5, -2, 2, 3, 2, iron.shade(-1));
+        w.box(-.5, -1, -15, 1, 2, 14, hide).box(-.5, -1, -16, 1, 2, 1, iron).box(-1, -1.5, -2, 2, 3, 2, iron.shade(-1));
         Model.Bone hilt = w.bone("hilt", 0, 0, 0);
         hilt.box(-.5, -2.5, 0, 1, 5, 1, iron).box(-.5, -.5, 1, 1, 1, 4, cord).box(-.5, -1, 5, 1, 2, 1, iron);
         w.box(-1, -2.6, -4, 2, 3, 1, cord.shade(1)).box(-.5, -6, -4.4, 1, 4, 1, cord);
@@ -107,8 +107,8 @@ public final class Amaranth extends Gilded {
         tie.box(-.5, -5, -.5, 1, 5, 1, cord.shade(1));
         // What comes in between two shutters, late in the afternoon, and lies across the floor; and he has picked it up.
         Model.Bone l = model.get("handR").bone("light", 0, 0, 0);
-        l.box(-.5, -.5, -44, 1, 1, 76, Coat.glow(0xFFF6D8, 252)).box(-1, -.5, -36, 2, 1, 58, Coat.glow(0xFFD27A, 210)).box(-.5, -1, -30, 1, 2, 48, Coat.glow(0xFFE2A0, 225))
-                .box(-1.5, -.5, -22, 1, 1, 14, Coat.glow(0xFFB84A, 170)).box(.5, -.5, -33, 1, 1, 12, Coat.glow(0xFFB84A, 170)).box(-.5, -1.5, 2, 1, 1, 16, Coat.glow(0xFFB84A, 170)).box(-.5, .5, -28, 1, 1, 10, Coat.glow(0xFFB84A, 170));
+        // Only the heart of it: what it throws about it is no box and is put there by whoever draws it.
+        l.box(-.5, -.5, -44, 1, 1, 60, Coat.glow(0xFFF6D8, 252)).box(-.5, -.9, -26, 1, 1, 12, Coat.glow(0xFFE2A0, 235)).box(-.9, -.5, -10, 1, 1, 15, Coat.glow(0xFFE2A0, 235));
         model.mark("tip 3", l, 0, 0, -44).mark("root 3", l, 0, 0, -18).mark("eyes", headBone, 0, 4.5, -4.5).mark("mouth", headBone, 0, 1.5, -4.5).mark("sun", d, 0, 6, -1).mark("palm", model.get("handL"), 0, -2, 0).mark("hand", model.get("handR"), 0, -2, 0);
         ready();
         legs(4, 2);

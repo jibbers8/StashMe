@@ -40,6 +40,20 @@ final class Verdict {
         return true;
     }
 
+    private boolean small;
+
+    /** On a small glass large letters do not find room, and then none of the answers has them. */
+    void answers(List<People.Answer> l) {
+        for (People.Answer a : l) small |= lines(Letters.QUILL, a.words, wide(l.size()) - 18).size() > 3;
+    }
+
+    /** Where a sentence ends is the best place for a line to end. */
+    private static List<String> lines(Letters f, String words, int wide) {
+        String[] l = words.split("(?<=[.?!]) ");
+        for (String s : l) if (f.width(s) > wide) return f.even(words, wide);
+        return java.util.Arrays.asList(l);
+    }
+
     int wide(int n) {
         return Math.min(n > 2 ? 142 : 170, (w - 20) / n);
     }
@@ -61,7 +75,7 @@ final class Verdict {
             c.fill(i * s, 0, s, h, Inks.alpha(0xFF09070D, a));
             c.fill(w - (i + 1) * s, 0, s, h, Inks.alpha(0xFF09070D, a));
         }
-        List<String> l = Letters.PLAIN.wrap(line, Math.min(300, w - 40));
+        List<String> l = Letters.PLAIN.even(line, Math.min(300, w - 40));
         int y = top() - 20 - l.size() * 12;
         c.push(0, 0, in);
         for (String s : l) {
@@ -80,12 +94,13 @@ final class Verdict {
         int x = left(i, n), wide = wide(n), mid = x + wide / 2;
         if (i > 0) c.fill(x, top() + 2, 1, 40, Inks.alpha(0xFFC79A4A, .45f * a * in));
         c.push(0, 4 * (1 - a), a * in * (1 - .7f * other));
-        List<String> l = Letters.QUILL.even(words, wide - 18);
-        int y = top() + (l.size() > 2 ? -2 : l.size() > 1 ? 3 : 11);
+        Letters f = small ? Letters.PLAIN : Letters.QUILL;
+        List<String> l = lines(f, words, wide - 18);
+        int line = small ? 12 : 16, y = top() + Math.max(-2, 21 - l.size() * line / 2);
         int ink = Inks.mix(Inks.mix(0xFFBFAF95, 0xFFFFF6E0, k), Inks.FLAME, burnt);
         for (String s : l) {
-            Letters.QUILL.rimmed(c, s, mid - Letters.QUILL.width(s) / 2, y, ink);
-            y += 16;
+            f.rimmed(c, s, mid - f.width(s) / 2, y, ink);
+            y += line;
         }
         y = top() + 48;
         float half = wide / 2f - 16;

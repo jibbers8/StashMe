@@ -183,6 +183,11 @@ class Mind {
         backing = me.kind.weight <= 2 ? 16 : 0;
     }
 
+    /** Struck while nothing can harm it: whether that is for something all the same. */
+    boolean tapped(Blow b) {
+        return false;
+    }
+
     /** Before a blow here is counted: what this part of it is worth. */
     void struck(Blow b) {
         // Shot at from over there: there is only one thing to be done about that, and it is not to stroll.
@@ -229,6 +234,11 @@ class Mind {
             Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
             String s = m.shot.contains("arrow") ? "bow.loose" : m.shot.equals("bolt") || m.shot.equals("candle") ? "staff.bolt" : m.shot.equals("ooze") ? "splash" : m.shot.equals("ice") ? "swing.light" : "pot.throw";
             Foes.noise(me.worldObj, s, me.posX, me.posY + me.height * .7, me.posZ, 1.8f, .92f);
+        }
+        if (m.burns) {
+            // What was in the lamp is on the floor now, and burns there for as long as it takes to walk round it.
+            double a = Math.toRadians(me.rotationYaw);
+            Shots.fire(me, me.posX - Math.sin(a) * 1.9, me.posY, me.posZ + Math.cos(a) * 1.9, 1.3, 3.5, me.blow(m, 1).harm * .3f);
         }
         if (m.ring > 0) {
             double a = Math.toRadians(me.rotationYaw), out = me.act.flies() ? .3 : me.width * .6;
