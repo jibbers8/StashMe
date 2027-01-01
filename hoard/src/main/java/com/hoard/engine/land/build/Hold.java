@@ -45,7 +45,17 @@ final class Hold extends Home {
 
     private void yard() {
         claim(-U - 3, -W0 - 1, U + 6, W0 + 1);
-        claim(-U - 12, -3, -U, 5);
+        claim(-U - 7, -3, -U, 5);
+        // the track they have made to it from the road
+        for (int i = 0; i <= 60; i++) {
+            double t = i / 60.0, mu = -28 + 9 * t * t, mw = 20 - 19 * t;
+            for (int b = -1; b <= 2; b++) for (int a = -1; a <= 2; a++) {
+                int u = (int) Math.round(mu) + a, w = (int) Math.round(mw) + b;
+                if (luck(u, 52, w) < .12 || !earth(v.cell(x(u, w), ground(u, w), z(u, w)))) continue;
+                claim(u, w, u, w);
+                set(u, ground(u, w), w, luck(u / 2, 53, w / 2) < .45 ? Vox.MUD : luck(u, 54, w) < .5 ? Vox.RUT : Vox.PATH);
+            }
+        }
         for (int w = -W0 - 7; w <= W0 + 7; w++) for (int u = -U - 9; u <= U + 2; u++) {
             double d = Math.hypot(Math.max(0, Math.max(-U - u, u - U)), Math.max(0, Math.abs(w) - W0));
             int g = ground(u, w);
