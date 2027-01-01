@@ -212,7 +212,7 @@ public class SettingsBoard extends Board {
             });
             if (hot || asking == k) c.fill(kx - 3, ky - 2, cw - 4, 16, asking == k ? 0x50A82C26 : 0x28A07F54);
             String clash = k.clash();
-            Letters.PLAIN.draw(c, k.label(), kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
+            Letters.PLAIN.draw(c, clash != null ? k.label() + " (twice)" : k.label(), kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
             if (asking == k) Letters.PLAIN.draw(c, "press a key", kx + cw - 12 - Letters.PLAIN.width("press a key"), ky + 3, Inks.WAX);
             else Keys.draw(c, k.key(), kx + cw - 12 - Keys.width(k.key()), ky, 1, false);
             if (hot && clash != null) says = "The same key as " + clash + ".";
