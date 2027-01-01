@@ -515,7 +515,7 @@ final class Seen implements EntityFoe.Glimpse {
         bulk = ((Bulk) role).bulk(pose, bulk);
         float[] me = own(p.posX, p.posY, p.posZ);
         float[] was = own(p.prevPosX, p.posY, p.prevPosZ);
-        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2], was[0], was[2], .05f);
+        room.look(((Bulk) role).bulks(), bulk, me[0], me[1], me[2], Fight.I.dodging() ? .9f : 1.8f, was[0], was[2], .05f);
         if (room.deep <= 0) return;
         double a = Math.toRadians(yaw), cos = Math.cos(a), sin = Math.sin(a);
         // We cannot go further in,

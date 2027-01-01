@@ -359,6 +359,19 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         flinch = Math.max(flinch, 14);
     }
 
+    /** Out of the air and into the ground: what is to happen when it gets there. */
+    private Runnable lands;
+
+    void down(Runnable when) {
+        if (kind.weight >= 5) return;
+        held = 0;
+        legs.vy = -34;
+        legs.vx = legs.vz = 0;
+        flinch = Math.max(flinch, 24);
+        drop();
+        lands = when;
+    }
+
     /** Dragged towards there. */
     public void pull(Vec3 to) {
         double dx = to.xCoord - posX, dz = to.zCoord - posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
@@ -821,6 +834,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.tick();
         if (isDead || kind.way == Foe.Way.DRAGON) return;
         legs.tick();
+        if (lands != null && onGround) {
+            Runnable l = lands;
+            lands = null;
+            l.run();
+        }
         if (!away) unbury();
     }
 

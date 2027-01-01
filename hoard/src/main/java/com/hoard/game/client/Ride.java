@@ -88,6 +88,22 @@ public final class Ride {
         Noises.near("land", .5f, 1);
     }
 
+    /** We were falling, and now we are not. It holds its wings out by itself until we have got our breath back. */
+    void catches(EntityPlayerSP p, float to) {
+        double was = p.motionY * 20;
+        flying(to, Math.max(10, Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ) * 20));
+        vy = Math.max(-16, was * .6);
+        kept = 1.8f;
+        spreads = false;
+        p.fallDistance = 0;
+        Feel.kick(0, 5, 0);
+        Feel.nudge(0, -.4f, 0);
+        Feel.rattle(.3f);
+    }
+
+    /** How much longer it does. */
+    private float kept;
+
     /** In the air already, and going like this. */
     void flying(float to, double fast) {
         yaw = wasYaw = to;
@@ -236,7 +252,9 @@ public final class Ride {
             beat();
         }
         double down = Math.sin(Math.toRadians(MathHelper.clamp_float(p.rotationPitch, -20, 70)));
-        if (jump && vy < 1) {
+        if (jump) kept = 0;
+        else if (kept > 0) kept -= .05f;
+        if ((jump || kept > 0) && vy < 1) {
             if (!spreads) beat();
             spreads = true;
             double fall = -1.9 - 13 * Math.max(0, down) - Math.max(0, 9 - speed) * .4;

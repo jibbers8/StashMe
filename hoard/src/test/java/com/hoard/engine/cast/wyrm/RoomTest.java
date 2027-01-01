@@ -26,7 +26,7 @@ public class RoomTest {
                 m.time += .05f;
                 bulk = b.bulk(m, bulk);
                 double a = Math.toRadians(2.8), nx = x * Math.cos(a) - z * Math.sin(a), nz = x * Math.sin(a) + z * Math.cos(a), l = Math.max(.1, Math.hypot(nx, nz)), wx = nx - nx / l * .2, wz = nz - nz / l * .2;
-                room.look(b.bulks(), bulk, (float) wx, 0, (float) wz, (float) nx, (float) nz, .05f);
+                room.look(b.bulks(), bulk, (float) wx, 0, (float) wz, 1.8f, (float) nx, (float) nz, .05f);
                 double s = Math.hypot(room.moveX, room.moveZ);
                 assertTrue(who + " moves him " + s, s <= Room.WALK / 20 + .201);
                 x = wx + room.moveX;

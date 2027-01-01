@@ -42,18 +42,19 @@ public final class Room {
     /**
      * Looks round somebody whose feet are here, and works out where he should be so many seconds on.
      *
+     * @param tall how high he is just now: less while he rolls, and then there is room under a belly that he cannot stand under
      * @param fromX where he was before his last step, in its space as it is now, so that its own turning is not taken for his walking
      */
-    public void look(String[] names, float[][] bulk, float x, float y, float z, float fromX, float fromZ, float seconds) {
+    public void look(String[] names, float[][] bulk, float x, float y, float z, float tall, float fromX, float fromZ, float seconds) {
         moveX = moveZ = 0;
         n = 0;
         for (int i = 0; i < names.length && n < x0.length; i++) {
             float[] b = bulk[i];
             boolean trunk = trunk(names[i]);
-            float low = trunk && b[1] < 5 ? -1 : b[1] - .2f, m = margin(names[i], b[4]);
+            float low = trunk && b[1] < 5 && (tall > 1.5f || b[1] < .8f) ? -1 : b[1] - .2f, m = margin(names[i], b[4]);
             // A wing that is spread is a roof or a wall, and goes by far too fast to lean on anybody.
             if (names[i].startsWith("wing") && b[3] - b[0] > 2.4f) continue;
-            if (y + 1.8f < low || y > b[4] - (names[i].startsWith("tail") ? .3f : 0)) continue;
+            if (y + tall < low || y > b[4] - (names[i].startsWith("tail") ? .3f : 0)) continue;
             x0[n] = b[0] - m;
             z0[n] = b[2] - m;
             x1[n] = b[3] + m;
