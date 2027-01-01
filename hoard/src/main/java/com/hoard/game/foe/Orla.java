@@ -45,6 +45,7 @@ final class Orla extends Lord {
     private void fresh() {
         Shots.take(me, "cloak down");
         me.lost = 0;
+        me.extra = 0;
         answer = false;
         guardFor = hides = away = touched = waits = step = shot = falls = 0;
         flasks = -1;
@@ -74,9 +75,16 @@ final class Orla extends Lord {
         }
     }
 
+    /** All of it has been said. She does not get up. */
+    @Override
+    boolean looks() {
+        return act != FELLED;
+    }
+
     @Override
     void tick() {
         if (falls > 0 && --falls == 0) fall();
+        if (act == FELLED) me.extra = Math.min(1, me.extra + 1 / 90f);
         super.tick();
     }
 
@@ -85,7 +93,7 @@ final class Orla extends Lord {
         for (int i = 1; i <= 3; i++) {
             Places.Place p = Hoard.places().one("fall orla " + i);
             boolean there = p != null && Legs.sq(p.x - cx, p.z - cz) < 30 * 30;
-            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .62, x = there ? p.x : cx - Math.sin(a) * d, z = there ? p.z : cz + Math.cos(a) * d, y = cy + 4;
+            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .78, x = there ? p.x : cx - Math.sin(a) * d, z = there ? p.z : cz + Math.cos(a) * d, y = cy + 4;
             while (y < cy + 15 && !Ways.solid(me.worldObj, x, y + 1.6, z)) y += .5;
             Blow b = new Blow(me, 24, 40, 9);
             b.by = "orla roof";

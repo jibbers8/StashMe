@@ -265,16 +265,17 @@ public final class Orla extends Person {
             super.mood(p, m, s);
             return;
         }
-        float k = Ease.soft(m.moodIn) * (1 - s.dead), heave = wave(m.time * .5f);
-        move(p, hip, .4 * k, (-7.2 + heave * .25) * k, 1 * k);
+        // And then, when all of it has been said, no more: her hand comes down, and her head, and she has gone to see.
+        float k = Ease.soft(m.moodIn) * (1 - s.dead), q = Ease.soft(Ease.clamp(m.extra)), heave = wave(m.time * .5f) * (1 - Ease.clamp(m.extra * 1.6f)), low = Ease.soft(Ease.clamp(m.extra * 1.8f - .8f));
+        move(p, hip, .4 * k, (-7.2 + heave * .25 - .5 * q) * k, 1 * k);
         turn(p, hip, -4 * k, 0, 0);
-        turn(p, chest, (-15 + heave * 3) * k, -4 * k, 0);
-        turn(p, head, (14 + heave * 2) * k, 0, -3 * k);
+        turn(p, chest, (-15 + heave * 3 - 9 * q) * k, -4 * k, 2 * q * k);
+        turn(p, head, (14 + heave * 2 - 46 * low) * k, 0, (-3 - 5 * low) * k);
         foot(s, footR, .4f * k, 0, 5 * k, -72 * k);
         foot(s, footL, -1.6f * k, 0, -7.4f * k, 18 * k);
         to(s, handR, 3.6, 3.4 + heave * .3, -8, k, 0, -84, 0);
-        to(s, handL, 2.4, 5.6 + heave * .3, -7.8, k, -30, -50, 0);
-        if (jaw >= 0) turn(p, jaw, (-5 + heave * 4) * k, 0, 0);
+        to(s, handL, 2.4 + 2.8 * q, 5.6 + heave * .3 - 9.4 * q, -7.8 + 1.4 * q, k, -30 + 20 * q, -50 + 30 * q, 0);
+        if (jaw >= 0) turn(p, jaw, (-5 * (1 - q) + heave * 4) * k, 0, 0);
     }
 
     @Override
@@ -283,6 +284,7 @@ public final class Orla extends Person {
         boolean both = (m.lost & BOTH) != 0;
         float k = (both ? s.ready * (1 - s.rooted) : 0) + s.dial(free);
         if (k > .01f && m.mood != Motion.YIELD) grasp(p, s, sword, 0, 0, 5.6f, Ease.clamp(k) * (1 - s.dead) * (1 - Ease.clamp(m.broken)));
+        if (m.mood == Motion.YIELD && m.extra > 0 && lids >= 0) p.set[lids * 9 + 7] = Math.max(p.set[lids * 9 + 7], Ease.soft(Ease.clamp(m.extra * 2 - .7f)));
         if (both) hide(p, cape);
         if ((m.lost & SPENT) != 0) {
             hide(p, rodL);
