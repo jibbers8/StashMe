@@ -2,6 +2,7 @@ package com.hoard.rpg;
 
 import com.hoard.engine.land.Places;
 import com.hoard.rpg.story.Gifts;
+import com.hoard.rpg.story.Handed;
 import com.hoard.rpg.story.People;
 import com.hoard.rpg.story.Quests;
 import com.hoard.rpg.story.Spot;
@@ -62,7 +63,13 @@ public class WandererTest {
         final Set<String> opened = new TreeSet<String>(), slain = new TreeSet<String>(), nobody = new TreeSet<String>();
         /** Does only what the glass tells him to, for as long as it does. */
         final boolean hurries;
+        /** Whether there is somebody else at all. What comes of the knight by the road is for whoever is there, so he is left out. */
+        boolean shares;
         String doing = "", before = "";
+        /** Somebody else in the same country, and here at the moment. */
+        Wanderer friend;
+        /** All he ever got of everything. */
+        final Map<String, Integer> sum = new java.util.TreeMap<String, Integer>();
 
         Wanderer(long seed, boolean hurries) {
             r = new Random(seed);
@@ -102,7 +109,7 @@ public class WandererTest {
             if (tale.owesMorning()) l.add("dawn");
             if (tale.step("road") < 0 && !hurries) {
                 if (items("ledger") > 0) l.add("burn");
-                if (Wayside.gives(tale::flag, 3)) l.add("sip");
+                if (Wayside.gives(tale::flag, 3) && !shares) l.add("sip");
                 if (Wayside.knight(tale::flag) == Wayside.Knight.WAITS) l.add("knight");
             }
             return l;
@@ -215,6 +222,13 @@ public class WandererTest {
 
         @Override
         public void give(String id, int n) {
+            given(id, n);
+            if (friend != null) friend.given(id, n);
+        }
+
+        /** As hero.Story has it: what one of us is handed, each of us is. */
+        void given(String id, int n) {
+            sum.put(id, sum.containsKey(id) ? sum.get(id) + n : n);
             String k = id.startsWith("item.") || id.equals("ends") || id.equals("point") || id.equals("flask") ? id + " from " + doing : id;
             had.put(k, had.containsKey(k) ? had.get(k) + 1 : 1);
             // Whoever talks to us has more than one thing to give, but a thing that lies there is taken once.
@@ -224,6 +238,11 @@ public class WandererTest {
 
         @Override
         public void take(String id) {
+            if (friend != null) friend.taken(id);
+            taken(id);
+        }
+
+        void taken(String id) {
             String w = id.substring(id.indexOf('.') + 1);
             assertTrue(doing + " takes " + id + ", which we do not have", items(w) > 0);
             bag.put(w, items(w) - 1);
@@ -329,6 +348,67 @@ public class WandererTest {
             assertEquals("the first weapon", 1, first);
             int lost = o.lost();
             assertEquals("points, with " + lost + " never asked for, of " + o.given("point "), most, o.points() + lost);
+        }
+    }
+
+    /**
+     * Two in one country, who take turns, and one of them is away for a part of it. What was handed out meanwhile he is given when he comes
+     * back, and in the end both have the same.
+     */
+    @Test
+    public void whoeverWasAwayHasTheSameInTheEnd() {
+        for (int i = 0; i < 30; i++) {
+            Random r = new Random(i);
+            Wanderer a = new Wanderer(1000 + i, false), b = new Wanderer(2000 + i, false);
+            a.shares = b.shares = true;
+            int n = 0, goes = 5 + r.nextInt(60), comes = goes + 5 + r.nextInt(120);
+            Set<String> had = new TreeSet<String>();
+            while (true) {
+                boolean here = n < goes || n >= comes;
+                if (n == comes) {
+                    // As hero.Story.late does it.
+                    b.tale.join(a.tale);
+                    Map<String, List<String>> due = Handed.due(b.tale, PLACES);
+                    for (String id : Handed.missed(due, had)) {
+                        boolean many = id.matches(".*\\.\\d+");
+                        b.doing = "talk of what he missed";
+                        b.given(many ? id.substring(0, id.lastIndexOf('.')) : id, many ? Integer.parseInt(id.substring(id.lastIndexOf('.') + 1)) : 1);
+                    }
+                    b.bag.clear();
+                    b.bag.putAll(a.bag);
+                    b.opened.addAll(a.opened);
+                    b.slain.addAll(a.slain);
+                }
+                a.friend = here ? b : null;
+                b.friend = here ? a : null;
+                Wanderer one = here && r.nextBoolean() ? b : a, other = one == a ? b : a;
+                if (here) other.doing = "talk of a friend's";
+                boolean any = one.step();
+                if (here) {
+                    other.tale.join(one.tale);
+                    other.opened.addAll(one.opened);
+                    other.slain.addAll(one.slain);
+                    other.tried.clear();
+                    had.addAll(Handed.due(one.tale, PLACES).keySet());
+                }
+                if (!any && n >= comes) break;
+                assertTrue("game " + i + " goes round and round", n++ < 20000);
+            }
+            for (Quests.Quest q : Quests.all()) {
+                assertEquals("game " + i + ", " + q.id, a.tale.step(q.id), b.tale.step(q.id));
+                if (!PASSING.contains(q.id)) assertEquals("game " + i + ": " + q.id + " is stuck", -1, a.tale.step(q.id));
+            }
+            Set<String> ids = new TreeSet<String>(a.sum.keySet());
+            ids.addAll(b.sum.keySet());
+            int first = 0;
+            for (String id : new String[]{"weapon.squire", "weapon.poacher", "weapon.crook"}) {
+                first += b.sum.containsKey(id) ? b.sum.get(id) : 0;
+                ids.remove(id);
+            }
+            assertEquals("game " + i + ": something to begin with", 1, first);
+            // Known, see C15: of the two ends of the ledger Handed only ever finds the one where it was given back.
+            if (a.tale.flag("burnt")) ids.removeAll(Arrays.asList("charm.magpie", "ends"));
+            for (String id : ids) if (!id.startsWith("item.")) assertEquals("game " + i + ", away from " + goes + " to " + comes + ": " + id, a.sum.get(id), b.sum.get(id));
         }
     }
 }
