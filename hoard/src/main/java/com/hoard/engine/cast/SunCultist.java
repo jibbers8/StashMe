@@ -12,14 +12,15 @@ public final class SunCultist extends Plated {
         walkSpeed = 1.6f;
         runSpeed = 5.4f;
         runHunch = 16;
-        int[] linen = Coat.ramp(0xE4D6B4, .7), ochre = Coat.ramp(0xC8702E, .95), gold = Coat.ramp(0xD09A3C, 1.05), brown = Coat.ramp(0x8E5C40);
+        int[] linen = Coat.ramp(0xC2AC86, .95), ochre = Coat.ramp(0xA84A24, .95), gold = {0xFF24160E, 0xFF45290F, 0xFF6E4518, 0xFF936224, 0xFFB38136, 0xFFD0A65A, 0xFFEBD194}, brown = Coat.ramp(0xA04A38);
         Coat cloth = Coat.cloth(linen), sash = Coat.cloth(ochre), brass = Coat.plate(gold), skin = Coat.skin(brown), strap = Coat.leather(DARK);
         joints(12.5, 2.2, 2.5, 5, 8, 5, 5, 10, -.6);
         hipBone.box(-3, -1, -2, 6, 4, 4, cloth.shade(-1)).over(-3.5, .6, -2.5, 7, 2, 5, .5, sash.band(1, 1, sash.shade(-2)));
         both("leg", b -> b.box(-1.5, -5, -1.5, 3, 6, 3, cloth.shade(-1)));
         both("shin", b -> b.box(-1.5, -5, -1.5, 3, 6, 3, skin.band(1, 1, strap).band(3, 1, strap)).box(-1, -3.6, -2, 2, 4, 1, brass));
         both("foot", b -> b.box(-1.5, -1.5, -4, 3, 1, 6, strap).box(-1.5, -.8, -3.6, 3, 1, 3, skin).over(-1.5, -.8, -2.6, 3, 1, 1, .2, strap));
-        skirts(cloth.bottom(1, sash).torn(1), 7, 5, 9);
+        // The sun, by somebody who had a brush for the first time.
+        skirts(cloth.torn(2).ink("r", 0x94301F).on(Paint.NORTH, 0, 0, "r..r..r", ".r...r.", "..rrr..", "r.r.r..", "..rrr.r", ".r..r..", "r..r..."), 7, 5, 9);
         chestBone.box(-3.5, 0, -2, 7, 9, 4, cloth.on(Paint.NORTH, 2, 1, "111", ".1.")).over(-3.5, 1, -2, 7, 2, 4, .5, 0, 0, 34, sash.open());
         // A gorget with rays on it, over the shoulders.
         chestBone.over(-5, 7.4, -3, 10, 2, 6, .3, brass.ink("r", 0xC8402A).on(Paint.NORTH, 1, 0, "r..rr..r"));
@@ -27,14 +28,20 @@ public final class SunCultist extends Plated {
         both("arm", b -> b.box(-1.5, -4, -1.5, 3, 5, 3, cloth).over(-2, -2.4, -2, 4, 3, 4, .3, 0, 0, -8, cloth.bottom(1, sash)));
         both("fore", b -> b.box(-1, -5, -1, 2, 6, 2, skin).over(-1, -4, -1, 2, 3, 2, .5, brass.band(1, 1, strap)));
         both("hand", b -> b.box(-1.5, -2, -1.5, 3, 3, 3, skin.on(Paint.NORTH, 0, 0, "555", "1.1")));
-        // A hood, and in it a brass sun with a man's face, not very well done.
-        headBone.over(-4, 0, -3.5, 8, 9, 8, .5, cloth.side(Paint.NORTH, Coat.flat(Coat.ramp(0x2A2020))).side(Paint.DOWN, NOTHING)).box(-3, 9, -1, 6, 1, 5, cloth.shade(1)).box(-3.5, 0, 0, 7, 8, 4, Coat.flat(Coat.ramp(0x2A2020)));
-        Coat mask = brass.ink("ek", 0xE0FF8A2A, 0x2A1A14);
-        headBone.box(-3.5, .6, -5, 7, 7, 2, mask.on(Paint.NORTH, 0, 0, "4555554", "2114112", "eek4kee", "3335333", "4325234", "4kkkkk4", "2344432"));
-        String[] ray = {" . ", " . ", "..."};
-        for (int i = 0; i < 8; i++) {
-            Model.Bone r = headBone.bone("ray" + i, 0, 4.1, -4).joined().turned(0, 0, i * 45);
-            r.front(-1.5, i % 2 == 0 ? 3.6 : 4, -.5, 1, i % 2 == 0 ? brass : brass.shade(-1), ray);
+        // A hood, and tied in front of it the bottom of a copper pan, hammered into what he thinks it looks like. It is smiling. The rays are whatever was in the drawer.
+        Coat dark = Coat.flat(Coat.ramp(0x1E1418));
+        headBone.over(-4, 0, -3.5, 8, 9, 8, .5, cloth.side(Paint.NORTH, dark).side(Paint.DOWN, NOTHING)).box(-3, 9, -1, 6, 1, 5, cloth.shade(1)).box(-3.5, 0, 0, 7, 8, 4, dark);
+        Coat pan = brass.ink("ekt", 0xE0FF8A2A, 0x1A0E0E, 0xE6D8B2);
+        headBone.front(-5.5, 1.6, -5.4, 1, pan, "   55555   ", "  4.....3  ", " 4.kk....3 ", "4.kkek....2", "4.kekk.kk.2", "3..kk..ke.1", "2t.......t1", " ktttktttk ");
+        Model.Bone jaw = headBone.bone("jaw", 0, 1.4, -2.4).joined();
+        jaw.front(-5.5, -3, -2.9, 1, pan, " tkttkttkt ", "  3kkkkk1  ", "   22222   ");
+        int[] lean = {4, -27, 31, 58, -52, 84, -88}, long_ = {6, 4, 5, 4, 6, 5, 4};
+        Coat knife = Coat.plate(Coat.ramp(0x6A6460));
+        for (int i = 0; i < lean.length; i++) {
+            Model.Bone r = headBone.bone("ray" + i, 0, 4.6, -4).joined().turned(0, 0, lean[i]);
+            String[] ray = new String[long_[i]];
+            for (int j = 0; j < ray.length; j++) ray[j] = i % 3 == 1 ? j < 2 ? "..." : " . " : j < ray.length - 2 ? " . " : "...";
+            r.front(-1.5, 4.4, -.5, 1, i % 3 == 2 ? knife : i % 2 == 0 ? brass : brass.shade(-1), ray);
         }
         cloak(sash.bottom(1, brass), 7, 8, 2.6, 5, 2);
         // The lance: more sun.

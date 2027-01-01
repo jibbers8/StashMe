@@ -5,16 +5,26 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** Sword, and a shield with the sun on it. Never in a hurry. */
+/** His face came off in the heat, and he carries it in front of him on his shield. What he has instead is cracked from top to bottom, and it is bright in there. Never in a hurry. */
 public final class GildedKnight extends Gilded {
     public GildedKnight() {
         super("gilded knight");
-        uniform(1);
-        sword("handR", 17, Coat.plate(Coat.ramp(0xB8B2A6)).ink("e", 0xF2E6C4), gold, Coat.leather(WINE), false);
+        uniform(wine, 9, true);
+        headBone.box(-4, 0, -4, 8, 8, 8, soot).over(-4, 5, -4, 8, 3, 8, .4, poured(lacquer).side(Paint.DOWN, NOTHING));
+        // Long, smooth and shut. The gold of it has run off the chin.
+        Coat shut = gold.ink("sk", EMBER, INK);
+        headBone.box(-3.5, -1.5, -5.4, 7, 10, 1, shut.on(Paint.NORTH, 0, 0, "555s554", "4..s..3", "4.ss..2", "5.sk..2", "11.s.11", "kk.s.kk", "5.ss..5", "3.sk..5", "5.s...2", "2.ks..5"));
+        headBone.box(-2.5, -3.5, -5.3, 1, 2, 1, gold).box(.5, -4.5, -5.3, 1, 3, 1, gold.shade(1)).box(2.5, -2.5, -5.3, 1, 1, 1, gold.shade(-1));
+        // Half a sun, over the shoulder with the shield. The other half was in the way of the sword.
+        String[] half = sun(12, 5.9, 5.9, 7.6, -3, 11.6, 9.4, 11.8, 9, 12, 8.8, 9.6, 10.6, 8.6, 10.2, 9, 9.8);
+        for (int i = 0; i < half.length; i++) half[i] = half[i].substring(11);
+        headBone.front(-12, 1, 1.6, 1, gold.ink("k", WINE[2]), half);
+        sword("handR", 17, Coat.plate(Coat.ramp(0x6E4C46)).ink("e", 0xF0D2A0), gold, Coat.leather(WINE), false);
         Model.Bone d = model.get("handL").bone("shield", 0, 0, 0);
-        // Round, dished, a boss in the middle of a sunburst.
-        d.front(-6, -6, -2.5, 1, gold.ink("r", WINE[3]), "    ....    ", "  ..rrrr..  ", " .rrr..rrr. ", " .r.r..r.r. ", ".rrr....rrr.", ".r........r.", ".r........r.", ".rrr....rrr.", " .r.r..r.r. ", " .rrr..rrr. ", "  ..rrrr..  ", "    ....    ");
-        d.box(-2, -2, -3.4, 4, 4, 1, gold.shade(1)).box(-1, -1, -4.2, 2, 2, 1, gold.shade(2)).box(-3, -.5, -1.6, 6, 1, 1, Coat.leather(DARK));
+        // Round and black with a rim of gold, and on it, asleep, the face.
+        d.front(-6, -6, -2.5, 1, lacquer.ink("gh", GOLD[3], GOLD[5]), "    hhhh    ", "  hh....gg  ", " h........g ", " h........g ", "h..........g", "h..........g", "h..........g", "h..........g", " h........g ", " g........g ", "  gg....gg  ", "    gggg    ");
+        d.front(-3.5, -4.5, -3.3, 1, gold.ink("k", INK), " 55555 ", "4.....3", "4.....2", "1k.5.k1", ".11511.", "...5...", "3.1.1.2", " .kkk. ", " 3.5.2 ").box(-.5, -1, -4, 1, 3, 1, gold.shade(1));
+        d.box(-2.5, -6.2, -3.2, 1, 2, 1, gold).box(1.5, -7.2, -3.2, 1, 3, 1, gold.shade(-1)).box(-3, -.5, -1.6, 6, 1, 1, Coat.leather(DARK));
         ready();
         legs(4, 2);
         readyTurn = -24;
@@ -23,7 +33,7 @@ public final class GildedKnight extends Gilded {
         limbs.get(footR).readyOut = 1.4f;
         limbs.get(footL).readyOut = .5f;
         arms(hand(6.6, -2, -1.5, 0, -44, 0), hand(6.5, 6, -4, 16, 58, 0), hand(7, 2, -1, 0, 30, 0), hand(-6.8, -1, -1, 60, 0, 0), hand(-4, 5, -7.5, 24, 0, 0), hand(-6, 4, -6, 30, 0, 0));
-        dressed();
+        dressed(9);
         size = new Size(.75, 2.05, 1.7).part("head", -4.5, 0, -5, 9, 9, 9, 1.6).part("chest", -5, 0, -3.5, 10, 11, 6.5, 1).part("hip", -4.5, -13, -3, 9, 15, 6, .8);
         // Down from the shoulder, the shield never moving.
         act(new Act("cut", .55, .69, 1.15, 2.6, 90).going(.35, .64, 1.4))
