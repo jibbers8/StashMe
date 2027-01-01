@@ -84,3 +84,17 @@ Taken from the lists: spells that react with each other, thrown foes that hit ot
 - Our dragon still sits down nine blocks from a fire. Its wing flying home round our view, the dead and the ice giving way, and Kiln with the new numbers: never seen.
 - Signs at the two secret places (a light behind the fall, crows over the ribs), the handcart's stall: never seen.
 - Our hatchling's head can fill the picture while we are on our knees.
+
+## After "execute" (1 January 2027, preview 5)
+
+All fifteen groups and the four catch-all ones are merged. Looked at in the game: the start, the square, both looks at the mere, the square and the sea, the last beach, the falls,
+the Cold Hearths, Saint Orrin's, thirteen kinds of foe, about half a minute each of Hawthorn, Dirge, Kiln and Vesper, the combo under spam clicking, the menu, an old save, a new game.
+
+Not looked at yet:
+- Any dragon fight from beginning to end, and the ending.
+- Two players in one country after this pass.
+- All sounds (there is no sound here).
+- The winding stairs, the spells that were remade, the other weapons' blows, the scenes by the road, Six Fires, "Sit until evening".
+- Dirge hardly touches somebody who stays behind the pillars. To be tried by hand.
+- On the lowest quality the castle is missing from the view at the start.
+- With shadows but no smooth shadow samplers the order of the fallbacks is wrong (V4).
