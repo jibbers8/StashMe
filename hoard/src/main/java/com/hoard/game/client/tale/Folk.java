@@ -681,8 +681,10 @@ public final class Folk implements Eyes.Prop {
         EntityFoe best = null;
         double near = 9;
         for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
-            if (!(o instanceof EntityFoe) || ((EntityFoe) o).kind.way != com.hoard.rpg.Foe.Way.LORD) continue;
+            if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
+            // And a dragon that is down, when there is somebody who has something to say about it.
+            if (e.kind.way != com.hoard.rpg.Foe.Way.LORD && !(Ours.TALE.flag("down." + e.kind.id) && People.of("lord." + e.kind.id) != null)) continue;
             double d = Math.hypot(e.posX - p.posX, e.posZ - p.posZ) - e.width / 2;
             if (d < near && Math.abs(e.posY - p.posY) < 4) {
                 near = d;
