@@ -113,8 +113,8 @@ public final class Ogre extends Biped {
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 2.5f;
         limbs.get(footL).readyFront = 4;
         limbs.get(footR).readyFront = -3;
-        // Ready, the oak is out at his side, where one sees all of it, and sees it go up.
-        arms(hand(17, -5, -4, 0, -24, 0), hand(18, 1, -5, -44, -6, 0), hand(18, 0, -2, 0, 4, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
+        // Ready, the oak is out at his side, where one sees all of it, but not so far that it looks like the beginning of his swipe.
+        arms(hand(17, -5, -4, 0, -24, 0), hand(18, 1, -5, -22, 14, 0), hand(18, 0, -2, 0, 4, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
         twoHands("clubR", 0, 0, 8, 0);
         dangle("flap", 0, -11, 0, 26, 3.5, 300, 50);
         dangle("tails", 0, -12, 0, 26, 3.5, 300, 60);
@@ -264,7 +264,8 @@ public final class Ogre extends Biped {
             h.struck = m.struck;
             if (!m.grounded && !m.swimming) h.fall = Math.max(h.fall, -m.up);
             else if (h.fall > 0) {
-                if (!m.swimming) h.vSink -= Ease.clamp(h.fall / 9) * w * 1.5f;
+                // Not for a single block: the country is made of them.
+                if (!m.swimming && h.fall > 5) h.vSink -= Ease.clamp((h.fall - 5) / 6) * w * 1.5f;
                 h.fall = 0;
             }
             int n = (int) Math.ceil(s.dt * 90);
