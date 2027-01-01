@@ -17,7 +17,7 @@ final class Knight extends Play {
     private Body man;
     /** His last one. It is dark under there, and somebody might come. */
     private Stuff candle;
-    private double lit;
+    private double lit, was;
     /** Whether he has asked us for a flask while we had one. */
     private boolean asked;
 
@@ -50,6 +50,12 @@ final class Knight extends Play {
         double a = sx(.9, .5), b = sz(.9, .5);
         candle = new Stuff("candle", a, floor(a, b), b, 0);
         lit = 0;
+        was = 1e9;
+    }
+
+    @Override
+    boolean empty() {
+        return candle == null;
     }
 
     @Override
@@ -65,7 +71,14 @@ final class Knight extends Play {
     @Override
     void play(float dt, EntityPlayerSP p) {
         double far = man.far(p);
+        // Carried off is not the same as having gone.
+        boolean carried = far - was > 6;
+        was = far;
         man.watches = beat > 0 && far < 14;
+        if (beat == 2 && carried) {
+            later();
+            return;
+        }
         switch (beat) {
             case 1:
                 if (when(.5, dt)) man.say("Squire. Over here. By the tree with the knight on it.");

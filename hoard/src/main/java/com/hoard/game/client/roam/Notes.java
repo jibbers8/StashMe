@@ -178,15 +178,15 @@ final class Notes {
                         b.watches = true;
                         beat(1);
                     }
-                    if (beat == 1 && turn == 0 && when(2.4, dt) && b.far(p) > 12) b.act("wash");
-                    if (beat == 1 && (b.far(p) < 9.5 || t > (turn == 0 ? 5.5 : 7.5))) {
+                    if (beat == 1 && turn == 0 && when(2.4, dt) && near(b, p) > 12) b.act("wash");
+                    if (beat == 1 && (near(b, p) < 9.5 || t > (turn == 0 ? 5.5 : 7.5))) {
                         b.m.act = null;
                         b.mood(Motion.STAND).watches = false;
                         // Whoever has had a good look at us need not run.
-                        on(b, turn == 0 || b.far(p) < 12 ? 9.5 : 2.2);
+                        on(b, turn == 0 || near(b, p) < 12 ? 9.5 : 2.2);
                         beat(2);
                     }
-                    if (beat == 2) further(b, turn == 0 || b.far(p) < 12 ? 6 : 2.2);
+                    if (beat == 2) further(b, turn == 0 || near(b, p) < 12 ? 6 : 2.2);
                 }
 
                 private void chase(float dt, EntityPlayerSP p) {
@@ -203,7 +203,7 @@ final class Notes {
                         else c.stop();
                         b.toward(c);
                         c.toward(b);
-                        if (t > 2.6f || Math.min(b.far(p), c.far(p)) < 8) {
+                        if (t > 2.6f || Math.min(near(b, p), near(c, p)) < 8) {
                             c.go(inX, inZ, 8);
                             beat(2);
                         }
@@ -245,12 +245,12 @@ final class Notes {
                     if (beat == 0 && (b.there() || t > 9)) {
                         b.stop();
                         b.watches = true;
-                        if (turn == 1 && b.far(p) > 14) b.mood(Motion.SIT);
+                        if (turn == 1 && near(b, p) > 14) b.mood(Motion.SIT);
                         beat(1);
                     }
-                    if (beat == 1 && t > (b.far(p) < 10 ? .5 : turn == 1 ? 4.2 : 2.2)) {
+                    if (beat == 1 && t > (near(b, p) < 10 ? .5 : turn == 1 ? 4.2 : 2.2)) {
                         b.mood(Motion.STAND).watches = false;
-                        on(b, b.far(p) < 12 ? 7 : 2.8);
+                        on(b, near(b, p) < 12 ? 7 : 2.8);
                         beat(2);
                     }
                     if (beat == 2) further(b, 2.8);
@@ -258,7 +258,7 @@ final class Notes {
 
                 /** Somebody small has found something to smell at, and is called, without a word. */
                 private void after(float dt, EntityPlayerSP p) {
-                    boolean near = Math.min(b.far(p), cub.far(p)) < 12;
+                    boolean near = Math.min(near(b, p), near(cub, p)) < 12;
                     // Short legs have further to go.
                     cub.m.walked += cub.m.forward * dt * (1 / SMALL - 1);
                     if (beat == 0) {
@@ -300,10 +300,10 @@ final class Notes {
                         b.act("pounce");
                         beat(1);
                     }
-                    if (beat < 2 && b.far(p) < 9) beat(2);
+                    if (beat < 2 && near(b, p) < 9) beat(2);
                     // Nothing. It walks off as if that had been the idea.
                     if (beat == 1 && t > 4.5f) beat(2);
-                    if (beat == 2) further(b, b.far(p) < 12 ? 7 : 2.2);
+                    if (beat == 2) further(b, near(b, p) < 12 ? 7 : 2.2);
                 }
             },
             new Note("deer looks back", Note.WAITS, FIELDS + " rustwood cold", 24, 58, "deer") {
@@ -321,15 +321,15 @@ final class Notes {
 
                 @Override
                 void play(float dt, EntityPlayerSP p) {
-                    if (beat == 0 && (inView > .8f || b.far(p) < 18)) {
+                    if (beat == 0 && (inView > .8f || near(b, p) < 18)) {
                         b.mood(Motion.STAND).act("back");
                         beat(1);
                     }
-                    if (beat == 1 && t > (b.far(p) < 18 ? .6 : 4)) {
+                    if (beat == 1 && t > (near(b, p) < 18 ? .6 : 4)) {
                         b.watches = false;
                         beat(2);
                     }
-                    if (beat == 2) further(b, b.far(p) < 22 ? 7 : 1.5);
+                    if (beat == 2) further(b, near(b, p) < 22 ? 7 : 1.5);
                 }
             },
             new Note("two deer cross", Note.COMES, "vale mirrormere rustwood downs", 18, 40, "deer") {
@@ -373,11 +373,11 @@ final class Notes {
                 void play(float dt, EntityPlayerSP p) {
                     if (beat == 0 && when(4, dt)) b.watches = true;
                     // He does not run. He has decided to be somewhere else.
-                    if (beat == 0 && (b.far(p) < 24 || inView > 14)) {
+                    if (beat == 0 && (near(b, p) < 24 || inView > 14)) {
                         b.watches = false;
                         beat(1);
                     }
-                    if (beat == 1) further(b, b.far(p) < 16 ? 6 : 1.4);
+                    if (beat == 1) further(b, near(b, p) < 16 ? 6 : 1.4);
                 }
             },
             new Note("late sheep", Note.COMES, FIELDS, 12, 34, "sheep") {
@@ -576,12 +576,12 @@ final class Notes {
                         b.noise("life.frog", .8, 1);
                     }
                     if (beat == 0 && t > 6) t = 0;
-                    if (beat == 0 && b.far(p) < 4) beat(1);
+                    if (beat == 0 && near(b, p) < 4) beat(1);
                     if (beat == 1 && (sits -= dt) < 0 && b.there()) {
                         sits = .5f;
                         double a = Math.atan2(b.z - p.posZ, b.x - p.posX) + off(.5);
                         b.go(b.x + Math.cos(a) * 1.7, b.z + Math.sin(a) * 1.7, 2.4);
-                        if (++hops > 6 && b.far(p) > 6) beat(0);
+                        if (++hops > 6 && near(b, p) > 6) beat(0);
                     }
                 }
             },
@@ -597,8 +597,8 @@ final class Notes {
                 @Override
                 void play(float dt, EntityPlayerSP p) {
                     b.watches = beat == 0;
-                    if (beat == 0 && (inView > 3.4f || b.far(p) < 24)) beat(1);
-                    if (beat == 1) further(b, b.far(p) < 24 ? 7 : 2);
+                    if (beat == 0 && (inView > 3.4f || near(b, p) < 24)) beat(1);
+                    if (beat == 1) further(b, near(b, p) < 24 ? 7 : 2);
                 }
             },
             new Note("squabble", Note.THERE, FIELDS + " sorrow", 16, 36, "crow") {
@@ -925,7 +925,7 @@ final class Notes {
                         if (late && when(4, dt)) b.act("honk");
                     }
                     if (when(5, dt)) Noises.at("life.geese", p.posX + (bx - p.posX) * .3, p.posY + 10, p.posZ + (bz - p.posZ) * .3, 1.4f, shape == 2 ? 1.12f : 1);
-                    if (t > 26) cast.clear();
+                    if (t > 45) cast.clear();
                 }
             },
             new Note("swallows", Note.AIR, FIELDS + " " + TOWNS + " sallows", 0, 60, "swallow") {
@@ -1018,7 +1018,9 @@ final class Notes {
                     r += Math.toRadians(Math.max(-60 * dt, Math.min(60 * dt, turn)));
                     double nx = b.x - Math.sin(r) * 4.6 * dt, nz = b.z + Math.cos(r) * 4.6 * dt, want = Math.max(floor(nx, nz), y) + 3.4 + (beat == 1 ? Math.min(6, t * .5) : 0);
                     drive(b, nx, b.y + (want - b.y) * Math.min(1, dt), nz, dt);
-                    if (t > 26 && beat == 1) cast.clear();
+                    // Nobody sees where it ends, either.
+                    if (beat == 1) b.actor.gone = (float) Math.max(b.actor.gone, Math.min(1, (b.far(p) - 56) / 14));
+                    if (b.actor.gone >= 1 || t > 120) cast.clear();
                 }
             },
             new Note("crows go up", Note.THERE, FIELDS + " rustwood sorrow sallows cold", 20, 60, "crow") {
@@ -1582,6 +1584,61 @@ final class Notes {
                 @Override
                 double[] eye() {
                     return t < 4 ? new double[]{x, y + 1.5, z} : null;
+                }
+            },
+            new Note("a candle goes upstairs", Note.THERE, TOWNS, 8, 22) {
+                private double[] one, other;
+
+                @Override
+                boolean may() {
+                    // By day nobody carries one about.
+                    return !Passing.flag("freed.vesper");
+                }
+
+                @Override
+                boolean fits() {
+                    // Two dark windows that we can see, not in the same frame. She begins at the lower one.
+                    one = other = null;
+                    EntityPlayerSP p = p();
+                    for (int i = 0; i < 900 && other == null; i++) {
+                        double a = Math.floor(x + off(9)) + .5, b = Math.floor(y + rand(0, 8)) + .5, c = Math.floor(z + off(9)) + .5;
+                        if (!Sight.dark(a, b, c)) continue;
+                        double dx = p.posX - a, dy = p.posY + 1.6 - b, dz = p.posZ - c, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        if (l < 6 || l > 26 || !Sight.clear(p.posX, p.posY + 1.6, p.posZ, a + dx / l * 1.2, b + dy / l * 1.2, c + dz / l * 1.2)) continue;
+                        double[] w = {a, b, c};
+                        if (one == null) one = w;
+                        else if (Math.hypot(Math.hypot(one[0] - a, one[2] - c), one[1] - b) > 4.5) other = w;
+                    }
+                    if (other != null && other[1] < one[1]) {
+                        double[] w = one;
+                        one = other;
+                        other = w;
+                    }
+                    return other != null;
+                }
+
+                @Override
+                void set() {
+                }
+
+                @Override
+                void play(float dt, EntityPlayerSP p) {
+                    // She has found what she came for, and waits until somebody might wonder who is at home.
+                    if (beat == 0 && t > 4 && (inView > 2.5f || t > 20)) beat(1);
+                    if (beat == 1 && t > 3.6f) beat(2);
+                    if (beat == 2 && t > 11) beat(3);
+                }
+
+                @Override
+                void show(Stage s, float dt) {
+                    float much = beat == 0 ? Math.min(1, t / 1.2f) : beat == 2 ? Math.min(1, t / .8f) : Math.max(0, 1 - t / .45f);
+                    double[] w = beat < 2 ? one : other;
+                    if (much > 0) s.mood.window(w[0], w[1], w[2], much);
+                }
+
+                @Override
+                double[] eye() {
+                    return beat == 3 && t > 1 ? null : beat < 2 ? one : other;
                 }
             },
     };

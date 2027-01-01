@@ -97,6 +97,11 @@ abstract class Note extends Play {
         b.z = nz;
     }
 
+    /** How near somebody is that a wild thing keeps away from: we, or what we have brought with us. */
+    static double near(Body b, EntityPlayerSP p) {
+        return Math.min(b.far(p), com.hoard.game.client.Pup.dread(b.x, b.y, b.z));
+    }
+
     /** Who it is about. */
     String family() {
         return who.length > 0 ? who[0] : how == COMES ? "people" : id;
@@ -117,8 +122,6 @@ abstract class Note extends Play {
         t += dt;
         age += dt;
         Hand.run(this, s, p, dt);
-        // What is in the open sky comes out of the haze, not out of nothing.
-        if (age < 1.6f) for (Body b : cast) if (b.flies || how == AIR) b.actor.gone = Math.max(0, 1 - age / 1.4f);
         boolean see = false;
         double near = 1e9;
         for (int i = 0; i < cast.size(); i++) {

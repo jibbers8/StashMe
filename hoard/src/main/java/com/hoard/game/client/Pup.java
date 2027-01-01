@@ -86,6 +86,12 @@ public final class Pup implements Eyes.Prop {
         return f == null ? "" : d.age == 1 ? "Spit" : d.age == 2 ? "Pounce" : "Breathe";
     }
 
+    /** How far off our dragon is for whoever is afraid of such things: the bigger it is, the nearer it seems. Nobody is afraid of the one on our shoulder. */
+    public static double dread(double x, double y, double z) {
+        if (I.pose == null || !I.here || I.age < 2 || Math.abs(I.y - y) > 14) return 1e9;
+        return Math.hypot(I.x - x, I.z - z) / (I.age == 2 ? 1 : I.age == 3 ? 1.35 : 1.8);
+    }
+
     /** Whether we have left somebody for it to end, and it is ready to. That is the best there is to ask of it. */
     public static boolean ends() {
         EntityPlayerSP p = I.mc.thePlayer;
