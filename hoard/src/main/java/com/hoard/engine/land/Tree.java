@@ -455,7 +455,9 @@ final class Tree {
         for (int d = 0; d < 4; d++) set(tx + (d == 0 ? 1 : d == 1 ? -1 : 0), top - 1, tz + (d == 2 ? 1 : d == 3 ? -1 : 0), Vox.PINE_LEAF.cell());
         if (snow > 0) for (int i = 0; i < many; i++) {
             int k = used[i], up = k + this.wide * this.wide;
-            if (Vox.of(box[k] & 255) == Vox.PINE_LEAF && (up >= box.length || box[up] == 0) && r.nextDouble() < snow) box[k] = (short) Vox.PINE_SNOW.cell();
+            if (Vox.of(box[k] & 255) != Vox.PINE_LEAF || up < box.length && box[up] != 0) continue;
+            // Whole boughs of it, not every leaf for itself.
+            if (Noise.value((ox + k % this.wide) / 3.0, k / this.wide / this.wide / 2.0, (oz + k / this.wide % this.wide) / 3.0, 405) < snow * .8) box[k] = (short) Vox.PINE_SNOW.cell();
         }
         return end();
     }

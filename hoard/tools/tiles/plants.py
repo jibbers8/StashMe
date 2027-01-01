@@ -275,7 +275,7 @@ if __name__ == '__main__':
     flower('thrift', (110, 112, 70), ramp('4a5230 6c7440 8f9455'), [['.3.', '323', '.1.'], ['32', '21']], ramp('7a3a5a a85580 d582a6 f2b3c8'), 110, 4, 4, 8)
     tuft('marram', ramp('5f5a38 867e4c b0a566 d3c88a ece2ac'), 12, 12, 8, 15, 5)
     reeds()
-    tuft('sedge_tuft', ramp('262e29 3a4637 56634c 767f60 989c7a'), 13, 13, 6, 13, 5, tip=(92, 66, 48))
+    tuft('sedge_tuft', ramp('262e29 3a4637 56634c 767f60 989c7a'), 13, 13, 6, 13, 5, tip=(112, 104, 78))
     mushrooms('glowcap', ramp('2f7f86 5fd0cc c4fff0'), ramp('7fb0ac c0e6dc'), 140)
     mushrooms('mushroom', ramp('6b4632 9a6b48 c79a6c'), ramp('b8a288 e0cfb4'), 141)
     mushrooms('toadstool', ramp('8a1f22 c23a2c e8694a'), ramp('c0b49e ece4d0'), 142, True)

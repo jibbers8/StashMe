@@ -35,6 +35,7 @@ public final class Lands {
         add("region cold", "The Cold Hearths", "Nothing here will burn", false);
         add("region westering", "The Westering", "Where the evening is kept", false);
         add("region downs", "The Empty Downs", "Nobody was ever sure whose these were", false);
+        add("camp westering 1", "The Last Beach", "Somebody has left a statue on it", true);
         add("camp rustwood 1", "The Wrecked Caravan", "Under new management", true);
         add("camp rustwood 2", "The Ring of Roots", "Goblins, and a fence they are proud of", true);
         add("camp rustwood 3", "Bodkin's Mill", "It used to do flour", true);

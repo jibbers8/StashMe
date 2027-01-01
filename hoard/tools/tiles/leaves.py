@@ -53,11 +53,11 @@ def apples(img, r):
 
 
 def snowy(img, r):
-    n = noise(16, 16, 3, 3, r.randint(9999))
+    n = noise(16, 16, 2, 2, r.randint(9999))
     for y in range(16):
         for x in range(16):
-            if img[y, x, 3] and (img[y - 1, x, 3] == 0 or n[y, x] > .56):
-                dot(img, x, y, (240, 246, 255) if n[y, x] > .5 else (190, 206, 232))
+            if img[y, x, 3] and n[y, x] > .5:
+                dot(img, x, y, (206, 218, 236) if n[y, x] > .62 else (150, 172, 200))
 
 
 if __name__ == '__main__':

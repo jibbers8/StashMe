@@ -175,7 +175,7 @@ public final class Haunts {
         wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("gilded archer", STAND, 6, 6).out());
         // Statues along the way to the light. Not all of them.
         wild("wild statues", 142, 486, one("gilded knight", STILL, 0, 0).hides(3.2), one("gilded knight", STILL, -9, 5).hides(3.2), one("gilded archer", STILL, -16, 11).hides(9));
-        wild("wild champion", 92, 548, one("gilded champion", STILL, 0, 0).hides(9), one("gilded archer", STAND, 7, -3), one("gilded archer", STAND, 5, 7));
+        camp("camp westering 1", one("gilded champion", STILL, 0, 0).hides(14), one("gilded archer", STAND, 7, -3), one("gilded archer", STAND, 5, 7));
     }
 
     /** Puts every one of them where the country says it is. Asks it only once. */
