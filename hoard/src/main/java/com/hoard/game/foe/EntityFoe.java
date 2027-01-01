@@ -162,6 +162,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     String side;
     /** It is off duty: it has seen us and does not care. */
     boolean peace;
+    /** What a client knows of that: how it was when it came. */
+    private boolean mild;
+
+    public boolean mild() {
+        return worldObj.isRemote ? mild : peace;
+    }
+
 
     public EntityFoe side(String with) {
         side = with;
@@ -290,6 +297,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
     }
 
+    /** Whether it lies asleep, on either side. */
+    public boolean sleeps() {
+        return com.hoard.engine.cast.Motion.SLEEP == (worldObj.isRemote ? told() == null ? 0 : told().mood : mood);
+    }
+
     /** Seconds since it was last struck, on the client. */
     public float hurtAgo() {
         return glimpse == null ? 999 : glimpse.hurtAgo();
@@ -354,6 +366,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (n == 0) return false;
         drop();
         held = Math.max(held, n);
+        NBTTagCompound t = new NBTTagCompound();
+        t.setFloat("for", n / 20f);
+        Foes.tell(this, "frozen", t);
         return true;
     }
 
@@ -992,11 +1007,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     @Override
     public void writeSpawnData(ByteBuf b) {
         ByteBufUtils.writeUTF8String(b, kind.id);
+        b.writeBoolean(peace);
     }
 
     @Override
     public void readSpawnData(ByteBuf b) {
         become(ByteBufUtils.readUTF8String(b));
+        mild = b.readBoolean();
     }
 
     @Override

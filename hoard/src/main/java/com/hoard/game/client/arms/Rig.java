@@ -11,7 +11,7 @@ import java.util.List;
 public final class Rig {
     /** Models are a pixel to a sixteenth of a block; in front of our own nose that is a little big. */
     public static final float SIZE = .72f;
-    private final Pose[] poses = new Pose[8];
+    private final Pose[] poses = new Pose[12];
     private final float[] turn = new float[16], one = new float[16];
     /** Where the elbows are, near enough. */
     public final float[][] elbow = {{-.62f, -1.0f, .22f}, {.62f, -1.0f, .22f}};
@@ -31,7 +31,7 @@ public final class Rig {
         return p;
     }
 
-    /** What is in a hand. slot is any number under 6 that is used for one thing only in a frame. */
+    /** What is in a hand. slot is any number under 12, but for 6 and 7, the arms, that is used for one thing only in a frame. */
     public Stage.Actor held(List<Stage.Actor> out, int slot, Model m, Hand h, float size) {
         Pose p = pose(slot, m).clear().settle();
         float[] y = h.along(), x = h.edge();

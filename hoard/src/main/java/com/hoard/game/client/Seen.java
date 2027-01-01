@@ -188,6 +188,13 @@ final class Seen implements EntityFoe.Glimpse {
     private double spotX, spotY, spotZ;
     private boolean spotted;
 
+    /** Seconds it stands in ice for. */
+    private float frozen;
+
+    void freeze(float seconds) {
+        frozen = seconds;
+    }
+
     /** Where the blow went in. */
     void spot(double x, double y, double z) {
         spotX = x;
@@ -331,6 +338,7 @@ final class Seen implements EntityFoe.Glimpse {
         // By the clock on the wall: while the blow holds the world still, what it hit should be seen.
         flash = Math.max(0, flash - Math.max(dt, Feel.real));
         glint = Math.max(0, glint - dt);
+        frozen = Math.max(0, frozen - dt);
         // Thrown open by a parry it reels, but keeps its feet.
         float down = Math.max(a.broken + (b.broken - a.broken) * k, b.open * .4f);
         m.broken += (down - m.broken) * Math.min(1, dt * 18);
@@ -388,6 +396,8 @@ final class Seen implements EntityFoe.Glimpse {
             colour(1, .68f, .20f, 1);
             actor.rim = .62f + .38f * pulse;
         }
+        // White to begin with, and then as blue as the inside of a glacier, until it gives.
+        else if (frozen > 0) colour(.50f + .3f * Math.max(0, frozen - .9f), .78f, 1, .66f + .2f * Math.max(0, frozen - .9f));
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .3f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
         else if (p == Blow.Prime.CHARGED) {
