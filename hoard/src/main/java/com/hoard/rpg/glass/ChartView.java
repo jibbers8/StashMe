@@ -151,6 +151,18 @@ final class ChartView {
             marks.add(box);
             if (gx > x && gy > y && gx < x + w && gy < y + h) drawn.add(new Object[]{d, box});
         }
+        // Whose is what, which everybody knows too: a shield at each seat, and a bare one where nobody sits any longer.
+        for (com.hoard.rpg.House o : com.hoard.rpg.House.values()) {
+            Places.Place p = null;
+            for (String m : com.hoard.rpg.Holds.marks(o)) if (places.one(m) != null) p = places.one(m);
+            if (p == null) continue;
+            com.hoard.rpg.House now = o == com.hoard.rpg.House.CROWN && bag.tale.flag("crown.mine") ? com.hoard.rpg.House.OURS : o;
+            int gx = Math.round(glassX(x, w, p.x)), gy = Math.round(glassY(y, h, p.z));
+            if (o == com.hoard.rpg.House.GILDED && !pulled) gx = Math.max(x + 20, gx);
+            if (gx < x - 8 || gy < y - 8 || gx > x + w + 8 || gy > y + h + 8) continue;
+            c.pic(Cloth.shield(com.hoard.rpg.Holds.fallen(o, bag.tale) ? null : now), gx - 6, gy - 8);
+            marks.add(new int[]{gx - 8, gy - 9, gx + 9, gy + 8});
+        }
         // The one thing everybody knows from the first second: where the sun hangs. It is pinned to the edge of the leaf when it lies beyond it.
         Sketches.Sketch sun = bag.tale.flag("freed.vesper") ? null : Sketches.of("sun");
         if (sun != null) {

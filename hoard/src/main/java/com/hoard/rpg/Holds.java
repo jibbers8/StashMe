@@ -33,6 +33,37 @@ public final class Holds {
         }
     }
 
+    /** Where it sits, in the land's own marks: the last that is there is the one. */
+    public static String[] marks(House h) {
+        switch (h) {
+            case CROWN: return new String[]{"region highwick"};
+            case MARROW: return new String[]{"lair kiln", "seat hald"};
+            case FENN: return new String[]{"lair dirge", "seat fenn"};
+            case LEAVINGS: return new String[]{"camp rustwood 1", "seat sorrel"};
+            case GILDED: return new String[]{"lair vesper", "seat amaranth"};
+            default: return new String[0];
+        }
+    }
+
+    /** Whether nobody of that house sits there any longer. Kilnhall has Runa, and a captain who is paid has his coat. */
+    public static boolean fallen(House h, Facts f) {
+        return h == House.FENN ? f.flag("felled.fenn") : h == House.LEAVINGS ? f.flag("felled.sorrel") && !f.flag("sorrel.spared") : h == House.GILDED && (f.flag("felled.amaranth") || f.flag("dawn"));
+    }
+
+    /** How it stands with a house, in a line, as he would put it in his journal. */
+    public static String says(House h, Facts f) {
+        switch (h) {
+            case CROWN:
+                return f.flag("crown.mine") ? "I sit there. It is a hard chair." : f.flag("crown.maud") ? "Queen Maud sits. I stand by her." : f.flag("crown.none") ? "An empty chair, and everybody argues." : "Queen Maud. Four thousand candles.";
+            case MARROW: return f.flag("felled.hald") ? "Runa has the keys." : "Lord Hald. He takes knees for coal.";
+            case FENN: return f.flag("felled.fenn") ? "Nobody is at the table." : "Lord Edric, who drowned and did not stop.";
+            case LEAVINGS:
+                return f.flag("sorrel.hanged") ? "The Captain hangs. His men went home." : f.flag("sorrel.spared") ? "The Captain is on our wall, and paid." : "Captain Sorrel, who walked off the wall.";
+            case GILDED: return fallen(h, f) ? "Nobody sits there any more." : f.flag("done:siege") ? "Amaranth. He was Prince Alder." : "Gold, and nobody in it. So they say.";
+            default: return "";
+        }
+    }
+
     /** Everybody one has won, beside one on the wall. */
     private static House[] wall(Facts f) {
         java.util.List<House> l = new java.util.ArrayList<House>();

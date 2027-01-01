@@ -57,9 +57,9 @@ final class Verdict {
         // Darker towards the foot and the sides; whoever it is about stays in what light there is.
         for (int i = 0; i < 44; i++) c.fill(0, h - 176 + i * 4, w, 4, Inks.alpha(0xFF09070D, in * Math.min(.93f, i * .034f)));
         for (int i = 0; i < 24; i++) {
-            float a = in * (1 - i / 24f) * (1 - i / 24f) * .7f, s = w / 76f;
-            c.fill(i * s, 0, s, h - 176, Inks.alpha(0xFF09070D, a));
-            c.fill(w - (i + 1) * s, 0, s, h - 176, Inks.alpha(0xFF09070D, a));
+            float a = in * (1 - i / 24f) * (1 - i / 24f) * .6f, s = w / 76f;
+            c.fill(i * s, 0, s, h, Inks.alpha(0xFF09070D, a));
+            c.fill(w - (i + 1) * s, 0, s, h, Inks.alpha(0xFF09070D, a));
         }
         List<String> l = Letters.PLAIN.wrap(line, Math.min(300, w - 40));
         int y = top() - 20 - l.size() * 12;
@@ -80,7 +80,7 @@ final class Verdict {
         int x = left(i, n), wide = wide(n), mid = x + wide / 2;
         if (i > 0) c.fill(x, top() + 2, 1, 40, Inks.alpha(0xFFC79A4A, .45f * a * in));
         c.push(0, 4 * (1 - a), a * in * (1 - .7f * other));
-        List<String> l = Letters.QUILL.wrap(words, wide - 18);
+        List<String> l = Letters.QUILL.even(words, wide - 18);
         int y = top() + (l.size() > 2 ? -2 : l.size() > 1 ? 3 : 11);
         int ink = Inks.mix(Inks.mix(0xFFBFAF95, 0xFFFFF6E0, k), Inks.FLAME, burnt);
         for (String s : l) {

@@ -166,6 +166,7 @@ public final class Title extends Show {
         s.dark = 0;
         if (sky == null) sky = Books.tale();
         com.hoard.game.client.tale.Sky.set(s, sky);
+        com.hoard.game.client.Banners.title(s, sky);
         if (board instanceof TitleBoard) Choices.judge(step);
         else Choices.settle(3);
         Glass.dress(s);

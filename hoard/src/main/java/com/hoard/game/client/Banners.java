@@ -36,6 +36,7 @@ public final class Banners implements Eyes.Prop {
 
     private final List<One> all = new ArrayList<One>();
     private int turn = -1;
+    private Object told;
     private float last;
 
     private Banners() {
@@ -46,7 +47,7 @@ public final class Banners implements Eyes.Prop {
     }
 
     /** What the story is now: it is asked again whenever that has changed. */
-    private void arrange() {
+    private void arrange(com.hoard.rpg.story.Facts facts) {
         if (all.isEmpty()) {
             Map<String, Integer> many = new HashMap<String, Integer>();
             for (Places.Place p : Hoard.places().like("banner ")) {
@@ -62,7 +63,7 @@ public final class Banners implements Eyes.Prop {
             }
         }
         for (One o : all) {
-            House[] h = Holds.of(o.at.name.split(" ")[1], com.hoard.game.client.tale.Ours.TALE);
+            House[] h = Holds.of(o.at.name.split(" ")[1], facts);
             House now = h.length == 0 ? null : h[o.nth % h.length];
             if (now == o.house && o.known) continue;
             o.known = true;
@@ -76,8 +77,22 @@ public final class Banners implements Eyes.Prop {
         int now = com.hoard.game.client.tale.Ours.turn();
         if (now != turn || all.isEmpty()) {
             turn = now;
-            arrange();
+            arrange(com.hoard.game.client.tale.Ours.TALE);
         }
+        hang(s);
+    }
+
+    /** The same over the country behind the title, as the last game left it. */
+    public static void title(Stage s, com.hoard.rpg.story.Facts facts) {
+        if (I.turn != -2 || I.told != facts) {
+            I.turn = -2;
+            I.told = facts;
+            I.arrange(facts);
+        }
+        I.hang(s);
+    }
+
+    private void hang(Stage s) {
         float dt = Math.max(0, Math.min(.25f, s.time - last));
         last = s.time;
         int n = 0;
