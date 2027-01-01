@@ -191,7 +191,10 @@ final class Carried {
 
     private static void others() {
         for (int i = 1; i <= 3; i++) like("crook." + i, "staff." + i, 0, 0, 0, 0, 0, 1);
-        like("crook.hook", "staff.3", .02, 0, 0, 0, 0, -1);
+        // Out, a turn of the wrist as it catches, and back to the hip with whoever is on it.
+        Hand c = rest("crook", 0);
+        add("crook.hook", 0, 2.4, -1.2, new double[][]{at(0, c), k(.05, .46, -.34, -.72, 20, 64, 0), k(.08, .40, -.30, -.84, 4, 44, 0), k(.11, .34, -.28, -1.06, -6, 22, 0), k(.14, .34, -.28, -1.08, -6, 22, 40), k(.20, .40, -.34, -.84, 4, 30, 70), k(.32, .52, -.44, -.62, 22, 44, 80),
+                k(.50, .54, -.48, -.64, 28, 42, 60), at(.84, c)}, null);
         Hand r = rest("chandelier", 0), l = rest("chandelier", 1);
         // The staff stands, and the hand goes up past it each time, as one lights a row of them.
         for (int i = 0; i < 7; i++) {
