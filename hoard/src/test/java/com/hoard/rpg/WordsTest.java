@@ -177,7 +177,7 @@ public class WordsTest {
         check(was == null, id + " is a " + was + " and a " + kind);
     }
 
-    /** With what lies in the chests, what the story pays and one visit to each camp there is enough for every shelf, and early on for the dearest thing on it. */
+    /** With what lies in the chests, what the story pays and one visit to each camp there is enough for most of what is on the shelves, and early on for the dearest thing on it. */
     @Test
     public void whatIsForSaleCanBePaidFor() {
         int all = 0, early = 0, costs = 0, first = 0;
@@ -206,7 +206,7 @@ public class WordsTest {
         }
         for (String d : new String[]{"hawthorn", "dirge", "kiln"}) all += Foe.of(d).coins;
         System.out.println("ends: " + all + " to be had, " + costs + " on the shelves; before Hawthorn " + early + ", and the dearest thing then " + first);
-        check(all >= costs * .6, "all there is costs " + costs + ", and there are " + all);
+        check(all >= costs * .75, "all there is costs " + costs + ", and there are " + all);
         check(early >= first, "before Hawthorn there are " + early + ", and something costs " + first);
         none();
     }
