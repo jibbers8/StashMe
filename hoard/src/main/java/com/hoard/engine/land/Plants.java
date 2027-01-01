@@ -52,11 +52,11 @@ final class Plants {
         if (over == 0) return;
         Vox from = Vox.of(woods.whose[i] & 255), now = null;
         float n = drift(x, z, 7, 601);
-        boolean deep = over * .06 + n > .62;
+        boolean deep = over * .078 + n > .62;
         if (from == Vox.PINE_LEAF || from == Vox.PINE_SNOW || from == Vox.COAST_LEAF || from == Vox.YEW_LEAF) now = deep && (kind != Terrain.COLD || g == Vox.ALP) ? Vox.NEEDLES : null;
         else if (from == Vox.BEECH_LEAF) now = deep ? Vox.COPPER : null;
         else if (kind == Terrain.RUSTWOOD) now = deep ? Vox.LITTER : null;
-        else if (kind == Terrain.VALE && from != Vox.BUSH && from != Vox.WILLOW_LEAF) now = over * .05 + n > .8 ? Vox.LITTER : null;
+        else if (kind == Terrain.VALE && from != Vox.BUSH && from != Vox.WILLOW_LEAF) now = over * .065 + n > .8 ? Vox.LITTER : null;
         if (now != null) v.set(x, top, z, now);
     }
 

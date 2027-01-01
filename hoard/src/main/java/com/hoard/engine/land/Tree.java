@@ -442,8 +442,8 @@ final class Tree {
             double from = fork * rand(.82, 1.02) + tall * .12 * k / limbs, q = thick * rand(.42, .6);
             // The top of an old one dies first, and stands out of the leaves like horns
             if (form == 4 && k >= limbs - 2) {
-                limb(px, from, pz, px + Math.cos(a) * o * l * .55, from + up * l * .55, pz + Math.sin(a) * o * l * .55, q, q * .6);
-                dead(px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, a, .55 * l, q * .6, .75);
+                limb(px, from, pz, px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, q, q * .6);
+                dead(px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, a, .34 * l, q * .6, .45);
             } else branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), q, OAK, age > .35 ? 2 : 1);
         }
         if (age > .5) for (int k = r.nextInt(3); k > 0; k--) dead(px, fork * rand(.6, .95), pz, rand(0, 6.28), rand(4, 7), .5);
@@ -474,11 +474,14 @@ final class Tree {
         double turn = rand(0, 6.28);
         for (int k = 0; k < limbs; k++) {
             double a = turn + (k + rand(-.25, .25)) * 6.2832 / limbs, up = k == 0 ? .96 : form == 1 ? rand(.8, .93) : rand(.62, .86), o = Math.sqrt(1 - up * up);
-            branch(px, fork * rand(.88, 1), pz, Math.cos(a) * o, up, Math.sin(a) * o, (high - fork) * (k == 0 ? 1 : rand(.8, 1.02)), thick * rand(.48, .6), BEECH, age > .4 ? 2 : 1);
+            double from = fork * rand(.88, 1), l = (high - fork) * (k == 0 ? 1 : rand(.8, 1.02)), q = thick * rand(.48, .6);
+            // One side of an old one has gone, and the sky stands in the gap
+            if (form == 4 && k == limbs - 1) dead(px, from, pz, a, l * .5, q, .5);
+            else branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, l, q, BEECH, age > .4 ? 2 : 1);
         }
         // Low sprays, nearly level
         for (int k = 0; k < 2 + age * 3; k++) {
-            double a = rand(0, 6.28), f = rand(.55, .95), l = rand(3, 5 + 3 * age);
+            double a = rand(0, 6.28), f = form == 1 ? rand(.86, 1) : rand(.55, .95), l = rand(3, 5 + 3 * age);
             branch(fx + lx * fork * f, fork * f, fz + lz * fork * f, Math.cos(a), .12, Math.sin(a), l, .4, BEECH, 1);
         }
         return end();

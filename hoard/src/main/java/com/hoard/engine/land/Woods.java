@@ -80,10 +80,10 @@ final class Woods {
 
     /** The way of growing that is rarest among its kind close by, so that no two alike stand side by side. */
     private int form(Spot s) {
-        int first = Noise.hash(s.x, 475, s.z) >>> 8, best = 0;
+        int first = Noise.hash(s.x, 475, s.z) >>> 8, best = 0, many = s.age < .6 ? Tree.FORMS - 1 : Tree.FORMS;
         double least = 1e9;
-        for (int q = 0; q < Tree.FORMS; q++) {
-            int f = (first + q) % Tree.FORMS;
+        for (int q = 0; q < many; q++) {
+            int f = (first + q) % many;
             double like = 0;
             for (int j = (s.z >> 4) - 2; j <= (s.z >> 4) + 2; j++)
                 for (int i = (s.x >> 4) - 2; i <= (s.x >> 4) + 2; i++) {
