@@ -38,6 +38,10 @@ public class TalkBoard extends Board {
     private int told, hows;
     private boolean over;
     private float in, asked;
+    /** For a question that is answered once and for good: which answer is being given just now, or -1, and how much of it has been. */
+    private boolean weighty;
+    private int giving = -1;
+    private float given;
 
     public TalkBoard(String name, List<People.Node> nodes, Facts facts, Acts acts) {
         this.name = name;
@@ -87,14 +91,24 @@ public class TalkBoard extends Board {
         open = new ArrayList<People.Answer>();
         for (People.Answer a : n.answers) if (a.when.holds(facts)) open.add(a);
         asked = 0;
+        weighty = Verdict.is(open);
+        giving = -1;
+        given = 0;
         if (open.isEmpty()) next();
-        else look("answer0");
+        // Here nothing is chosen for us.
+        else look(weighty ? null : "answer0");
     }
 
     private void answer(int i) {
         if (open == null || i >= open.size() || asked < .35f) return;
+        if (weighty && given < 1) {
+            if (giving != i) given = 0;
+            giving = asked < Verdict.THINK ? -1 : i;
+            look("answer" + i);
+            return;
+        }
         People.Answer a = open.get(i);
-        host.noise("ui.click", 1, 1);
+        host.noise(weighty ? "ui.verdict" : "ui.click", 1, 1);
         acts.said(at, nodes.get(at).answers.indexOf(a));
         open = null;
         back = a.back;
@@ -150,6 +164,10 @@ public class TalkBoard extends Board {
                 ask(nodes.get(at));
             }
         }
+        if (open != null && weighty) {
+            weigh();
+            return;
+        }
         int wide = Math.min(300, w - 58), x = Math.max(20, (w - wide) / 2 - w / 14), top = h - 74;
         // Dusk gathers at the foot of the picture, enough to read against.
         for (int i = 0; i < 32; i++) c.fill(0, h - 126 + i * 4, w, 4, Inks.alpha(0xFF0E0A12, in * Math.min(.84f, i * .036f)));
@@ -199,6 +217,36 @@ public class TalkBoard extends Board {
         c.pop();
     }
 
+    /** One question, and its two or three answers next to each other. One of them is given by holding on to it until it has burnt through, and letting go takes it back. */
+    private void weigh() {
+        asked += step;
+        boolean still = giving >= 0 && host.held() && ("answer" + giving).equals(on);
+        float was = given;
+        if (still) given += step / Verdict.BURNS;
+        else if ((given -= step * 2.2f) <= 0) {
+            given = 0;
+            giving = -1;
+        }
+        if (still && was == 0) host.noise("ui.verdict.hold", 1, 1);
+        Verdict v = new Verdict(c, w, h, time, in * Math.min(1, asked * 1.1f), asked);
+        v.question(line == null ? "" : line.line);
+        int n = open.size();
+        for (int i = 0; i < n; i++) {
+            final int k = i;
+            String id = "answer" + i;
+            int x = v.left(i, n), wide = v.wide(n);
+            spot(id, x, v.top() - 8, wide, h - v.top() - 10, () -> answer(k));
+            v.answer(open.get(i).words, i, n, warm(id), giving == i ? given : 0, giving >= 0 && giving != i ? given : 0);
+        }
+        v.hint(giving >= 0);
+        if (given >= 1 && !leaving()) answer(giving);
+    }
+
+    /** Whether we are being asked for something that cannot be taken back. */
+    public boolean weighs() {
+        return !over && open != null && weighty;
+    }
+
     /** The first so many letters, with a star put back if that leaves one open. */
     private static String part(String s, int n) {
         if (n >= s.length()) return s;
@@ -208,7 +256,7 @@ public class TalkBoard extends Board {
 
     @Override
     public boolean click(float x, float y, int button) {
-        if (open != null) return super.click(x, y, button);
+        if (open != null) return button == 0 && super.click(x, y, button);
         on();
         return true;
     }

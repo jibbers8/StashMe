@@ -23,6 +23,11 @@ public abstract class Board {
         default boolean is(String control, char letter, int code) {
             return String.valueOf(letter).equalsIgnoreCase(key(control));
         }
+
+        /** Whether the key or the button that was pressed last is still down. */
+        default boolean held() {
+            return true;
+        }
     }
 
     public static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;

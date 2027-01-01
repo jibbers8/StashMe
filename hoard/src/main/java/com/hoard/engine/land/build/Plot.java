@@ -104,6 +104,11 @@ class Plot {
         return ((facing + turn) & 3) * 90 - 180;
     }
 
+    /** Whose country this is built in, as rpg.Holds knows it. */
+    String seat() {
+        return ox < 240 ? "westering" : oz < 330 ? "kilnhall" : oz > 650 && ox < 720 ? "sallows" : ox > 720 ? "rustwood" : "highwick";
+    }
+
     /** Marks the middle of a block. */
     void spot(String name, int u, int y, int w, int facing) {
         mark(name, u + .5, y, w + .5, facing, 0);

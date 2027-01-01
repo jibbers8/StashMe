@@ -25,6 +25,11 @@ public final class Ours {
     public static int stage;
     /** Goes up whenever the tale is any different. */
     static int turn;
+
+    public static int turn() {
+        return turn;
+    }
+
     static {
         TALE.hands = new Tale.Hands() {
             @Override
