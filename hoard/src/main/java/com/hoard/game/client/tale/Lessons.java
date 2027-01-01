@@ -143,7 +143,7 @@ final class Lessons {
         boolean armed = !Mine.KIT.bare(), fight = near != null && far < 24;
         Family f = armed ? Mine.KIT.weapon().family : null;
         // With somebody in our face there is no time to read. Except for that one word.
-        if (near != null && far < 5 && !l.id.equals("drink")) return false;
+        if (near != null && (far < 5 || near.kind.boss && far < 20) && !l.id.equals("drink")) return false;
         switch (l.id) {
             case "walk":
                 still = p.motionX * p.motionX + p.motionZ * p.motionZ < 1e-4 ? still + 1 : 0;

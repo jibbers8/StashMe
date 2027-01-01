@@ -29,7 +29,7 @@ final class Dirge extends Wyrm {
 
     @Override
     double dies() {
-        return 6.6;
+        return 8.6;
     }
 
     @Override
@@ -52,6 +52,7 @@ final class Dirge extends Wyrm {
     void brokenUp() {
         super.brokenUp();
         surface();
+        bursts = 0;
         air = 0;
         lift = 0;
     }
@@ -124,7 +125,7 @@ final class Dirge extends Wyrm {
             return;
         }
         if (ready("dive") && (d > 18 || teased() || bored() || r.nextInt(4) == 0)) {
-            bursts = act == 1 ? 1 : act == 2 ? 2 : 3;
+            bursts = act == 1 ? 1 : 2;
             does("dive");
             return;
         }
@@ -246,9 +247,13 @@ final class Dirge extends Wyrm {
         else if (air == 3 && m == null) {
             air = 0;
             rest = 16;
-        } else if (m == null && --bursts > 0) {
-            // Down again, and up again.
-            does("dive");
+        } else if (m == null && bursts > 0) {
+            // Down again, and up again; and at the end, when there is most to fear from him, he has to breathe.
+            if (--bursts > 0) does("dive");
+            else if (act == 3) {
+                rest("dive", 13);
+                me.begin("pant");
+            }
         } else if (m != null && (was.startsWith("wing") || was.equals("bite")) && r.nextInt(4) < act) {
             double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
             if (d > 16 || Math.abs(side) > 85) return;

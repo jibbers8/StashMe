@@ -109,6 +109,14 @@ class Body {
         return this;
     }
 
+    /** What the way we are on was thought out for. */
+    private double planX, planZ;
+
+    /** Whether the way ends short of where it is to go, because nobody could think further than that in one go. */
+    private boolean partly() {
+        return Math.hypot(way[way.length - 3] - endX, way[way.length - 1] - endZ) > 1.6;
+    }
+
     private void plan() {
         World w = world();
         int high = Math.max(1, (int) Math.ceil(tall));
@@ -119,6 +127,9 @@ class Body {
         lost = p == null;
         way = p != null ? p : new double[]{endX, 0, endZ};
         next = 0;
+        planX = endX;
+        planZ = endZ;
+        if (lost || partly()) thinks = 3;
     }
 
     /** Through these, x z each, without thinking about it. */
@@ -317,7 +328,10 @@ class Body {
                 to = (float) Math.toDegrees(Math.atan2(-dx, dz));
                 want = (float) gait;
                 if (next * 3 + 3 >= way.length) want = Math.min(want, (float) Math.max(.7, d * 3));
-                if ((thinks -= dt) < 0 && !flies) plan();
+                if ((thinks -= dt) < 0 && !flies) {
+                    if (lost || partly() || Math.abs(planX - endX) + Math.abs(planZ - endZ) > 1) plan();
+                    else thinks = 1.2f;
+                }
                 // From the middle of one cell to the middle of the next is how a chessman goes. Straight to the farthest it can walk to.
                 if (thinks < 1e6f && (cut -= dt) < 0) {
                     cut = .2f;

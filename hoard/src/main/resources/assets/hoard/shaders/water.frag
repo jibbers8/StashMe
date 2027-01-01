@@ -16,7 +16,8 @@ vec3 other(vec3 c, vec3 up) {
     return mix(c, stars(mix(vec3(.035, .05, .11), vec3(.006, .011, .036), smoothstep(0.0, .6, up.y)), up, uOther), uOther);
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Small numbers only: after some hours the time is so long that a sine of it has a handful of values left.
+float hash(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float value(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -28,7 +29,7 @@ float value(vec2 p) {
 float strand(float along, float down, float sheet, float high, float px) {
     // Its pixels are those of the land, and bigger once those are too small to be seen.
     float grain = 16.0 / exp2(floor(max(0.0, log2(px * 18.0 + .001)) + .5));
-    float cell = floor(along * grain + .001) * 16.0 / grain, row = (floor(down * grain) + .5) / grain, seed = sheet * 37.0;
+    float cell = floor(along * grain + .001) * 16.0 / grain, row = max(0.0, (floor(down * grain) + .5) / grain), seed = sheet * 37.0;
     // Strands wander a little on their way.
     float col = cell + floor(3.0 * value(vec2(floor(cell / 6.0) * 1.7 + seed, row * .45)) + .5);
     float gush = value(vec2(col / 9.0 + seed, row * .06 + uTime * .13)), thread = value(vec2(col / 2.3 + seed * 1.3, row * .1 - uTime * .4));
@@ -257,7 +258,7 @@ void main() {
 void main() {
     vec3 w = vAt + uEye;
     vec3 dir = normalize(vAt);
-    float across = pow(1.0 - max(0.0, -dir.y), 3.0), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+    float across = power(1.0 - max(0.0, -dir.y), 3.0), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
     if (vFlow.z > .5) {
         float sheet = floor(vFlow.z + .001) - 1.0, high = fract(vFlow.z + .001) * 256.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, px);
         if (white < 0.0) discard;

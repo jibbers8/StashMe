@@ -26,6 +26,12 @@ final class Thief extends Play {
         leash = 95;
     }
 
+    /** The handcart stands on the same road and is worth more: he comes on a later way through the town. */
+    @Override
+    boolean may() {
+        return Passing.flag("play.handcart");
+    }
+
     @Override
     void set() {
         // He is behind something, and only his ears show.
