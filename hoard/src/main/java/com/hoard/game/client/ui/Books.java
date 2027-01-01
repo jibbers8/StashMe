@@ -83,6 +83,8 @@ public final class Books {
     }
 
     static void burn(int i) {
+        // The country before anything else: should some other file refuse to go, whoever begins again here must not find its dragons dead.
+        burn(new File(folder(i), "data"));
         burn(folder(i));
     }
 
