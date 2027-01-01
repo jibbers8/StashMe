@@ -344,7 +344,8 @@ public final class Hand implements Eyes.Prop {
 
     /** A camp with somebody in it has a life of its own. */
     private static boolean crowded(double x, double z) {
-        for (Haunts.Camp c : Haunts.all()) if (Math.hypot(c.x - x, c.z - z) < 26 && !Passing.flag("cleared." + c.name.replaceFirst("^camp ", "").replace(' ', '.'))) return true;
+        // What roams in the wild is never cleared, and has a smaller place of its own.
+        for (Haunts.Camp c : Haunts.all()) if (Math.hypot(c.x - x, c.z - z) < (c.named ? 26 : 16) && !(c.named && Passing.flag("cleared." + c.name.replaceFirst("^camp ", "").replace(' ', '.')))) return true;
         return false;
     }
 

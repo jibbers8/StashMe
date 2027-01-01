@@ -44,15 +44,25 @@ final class Kiln extends Wyrm {
     void struck(Blow b) {
         if (b.part.startsWith("plate")) {
             // Hot, it comes away like wax. Cold, it rings, and so does our arm.
-            b.harm *= heat > .5f ? 1.6f + heat : .6f;
+            b.harm *= heat > .5f ? 3 + heat : .6f;
             b.poise *= heat > .5f ? 1.5f : .5f;
-        } else if (b.prime == Blow.Prime.CHILLED && heat > .5f) {
+        } else if (b.part.equals("body") || b.part.equals("waist") || b.part.equals("hips")) b.harm *= heat > .5f ? 1.25f : .6f;
+        if (b.prime == Blow.Prime.CHILLED && heat > .5f) {
             // Anybody who has worked iron could have told us what happens next.
             b.poise += 60;
             heat -= .25f;
             Foes.noise(me.worldObj, "shatter", me.posX, me.posY + 2, me.posZ, 1.5f, .7f);
         }
         super.struck(b);
+    }
+
+    /** He grows hotter all the time somebody is there, whatever he is doing, except while he lets it all go or lies there. */
+    @Override
+    void tick() {
+        super.tick();
+        if (act <= 0 || target == null || me.isBroken() || me.act != null && me.act.name.equals("vent")) return;
+        heat = Math.min(1, heat + (act == 1 ? .0008f : .0013f));
+        me.extra = heat;
     }
 
     @Override
@@ -64,8 +74,6 @@ final class Kiln extends Wyrm {
 
     @Override
     void fight(double d, double side) {
-        heat = Math.min(1, heat + (act == 1 ? .0009f : .0015f));
-        me.extra = heat;
         // From the second act on the channels in the floor run again, and he is not careful where he treads them out.
         if (act >= 2 && me.ticksExisted % (act == 2 ? 90 : 55) == 0) floods();
         if (prowls(d, 11, 14, 2.1)) return;
@@ -152,10 +160,10 @@ final class Kiln extends Wyrm {
                 if (blocked) {
                     // Into the wall, and it is the wall that wins.
                     Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY + 2, me.posZ, 3, .6f);
-                    me.poise -= me.kind.poise * .3f;
+                    if (me.foot.gives()) me.poise -= me.kind.poise * .3f;
                     going = 0;
                     rest("roll", 9);
-                    if (me.poise <= 0) me.shatter();
+                    if (me.foot.gives() && me.poise <= 0) me.shatter();
                     else me.begin("reel");
                     for (int i = 0; i < act; i++) under("vent", 5, 0, Rise.VENT.wait + i * .3, Rise.VENT.wide, FLOOD);
                 }

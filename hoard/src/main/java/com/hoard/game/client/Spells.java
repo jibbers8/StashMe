@@ -124,7 +124,8 @@ final class Spells {
                 wanted = -1;
             }
         }
-        if (spell != null) wind(s, p, dt);
+        // With "Long Breath" the world leans back, and the hand does not.
+        if (spell != null) wind(s, p, Fight.I.knows(Skill.BREATH) ? Feel.real : dt);
         for (Iterator<Live> i = LIVE.iterator(); i.hasNext(); ) {
             Live l = i.next();
             l.age += dt;
@@ -254,7 +255,7 @@ final class Spells {
         tag.setFloat("much", grown);
         Wire.toServer("cast", tag);
         boolean free = Mine.free > 0 || third(it);
-        twice = !free && Mine.focus > 99 && Fight.I.knows(Skill.OVERFLOW);
+        twice = !free && Mine.focus > 99 && Fight.I.knows(Skill.OVERFLOW) && it != Spell.WARD && it != Spell.DOUBLE;
         if (free && LATELY.size() == 2) LATELY.clear();
         else {
             LATELY.addLast(it);
@@ -331,10 +332,10 @@ final class Spells {
             case LANCE: put(h, side, .46, -.10, -.44, 10, 60, 0); break;
             case RIME: put(h, side, .12, -.24, -.50, -60, 50, 30); break;
             case CHAIN: put(h, side, .36, -.04, -.56, -10, 86, 0); break;
-            case UPTHRUST: put(h, side, .34, -.50, -.62, -6, 20, 70); break;
+            case UPTHRUST: put(h, side, .40, -.46, -.84, -6, 20, 50); break;
             case HOOK: put(h, side, .56, -.20, -.48, 30, 66, 20); break;
             case WARD: put(h, side, .20, -.20, -.62, -10, 88, 90); break;
-            case STARFALL: put(h, side, .26, .12, -.60, 0, 96, 60); break;
+            case STARFALL: put(h, side, .40, -.08, -.86, 0, 70, 40); break;
             default: put(h, side, .24, -.22, -.52, -30, 70, 60);
         }
     }
@@ -670,9 +671,9 @@ final class Spells {
             boolean run(Stage s, float dt) {
                 at += dt * 19;
                 double rx = -lz / flat, rz = lx / flat;
-                // As much of it on a slow machine as on a quick one.
-                if (age < .2f) for (float n = dt * 620; n > Fx.R.nextFloat(); n--) {
-                    int i = Fx.R.nextInt(12);
+                // So many in a second, and not in a picture.
+                if (age < .2f) for (float n = dt * 420; n > Fx.R.nextFloat(); n--) {
+                    int i = Fx.R.nextInt(6);
                     double side = Fx.spread(.62), up = Fx.spread(.34), k = 13 + Fx.R.nextDouble() * 7;
                     double vx = (lx + rx * side) * k, vy = (ly + up) * k, vz = (lz + rz * side) * k;
                     if (i % 2 == 0) Fx.mote("smoke_" + i % 3).at(x + lx * .7, y + ly * .7, z + lz * .7).going(vx, vy, vz).size(.25, 2.6).air(.6, 3.2).colour(0xD8F0FF).glow(.55, .42).turn(Fx.R.nextInt(4) * 90, Fx.spread(60)).life(.55).fade(.8);
@@ -684,7 +685,7 @@ final class Spells {
                     for (double o = -w; o <= w + .01; o += Math.max(.9, w)) {
                         double mx = x + lx / flat * marked + rx * o + Fx.spread(.3), mz = z + lz / flat * marked + rz * o + Fx.spread(.3), g = Fx.ground(mx, y, mz, 5);
                         if (Double.isNaN(g)) continue;
-                        Fx.mark("splat", mx, g, mz, 1.5 + marked * .16, 0, Fx.R.nextInt(4) * 90, 0xDCF2FF, .7, .5, 7);
+                        Fx.mark("splat", mx, g, mz, 1.5 + marked * .16, 0, Fx.R.nextInt(4) * 90, 0xDCF2FF, .45, .5, 5);
                         if (Fx.R.nextInt(2) == 0) {
                             Fx.Bit c = Fx.chip(0xC8ECFF, .1 + Fx.R.nextDouble() * .1).at(mx, g + .05, mz).air(0, 9).life(5);
                             c.lies = true;
@@ -814,8 +815,13 @@ final class Spells {
         Model m = new Model("column", 16);
         final int[] c = {0xFF8C8580, 0xFF7C7570, 0xFF9A938C, 0xFF6C6662};
         Paint rock = (f, x, y, z, u, v, w, h) -> {
+            // The foot of it was in the earth until now.
+            if (f != Paint.UP && y < -14 - Math.floorMod(x * 7 + z * 11, 5) * 2) {
+                int q = Math.floorMod(x * 31 ^ y * 17 ^ z * 23, 11), lump = Math.floorMod((x / 4) * 5 + (y / 3) * 7 + (z / 4) * 3, 9);
+                return lump == 0 ? c[q & 3] : q == 0 ? 0xFF8A6A42 : q < 4 ? 0xFF4A3A28 : q < 8 ? 0xFF5C4A34 : 0xFF6A5439;
+            }
             int n = Math.floorMod((x / 3 * 7 ^ y / 4 * 13 ^ z / 3 * 5) + (x * 31 + y * 17 + z * 11) % 5 / 4, 4);
-            return f == Paint.UP ? 0xFF9E978F - (Math.floorMod(x * 5 + z * 3, 4) * 0x040404) : y < -20 ? 0xFF5C4A34 : c[n];
+            return f == Paint.UP ? 0xFF9E978F - (Math.floorMod(x * 5 + z * 3, 4) * 0x040404) : c[n];
         };
         Model.Bone r = m.root("all", 0, 0, 0);
         // Its top is at 0, as wide as two blocks, and it is ragged at the edges.
@@ -841,8 +847,19 @@ final class Spells {
         }
         final double g = Fx.ground(x, y + .6, z, 6);
         if (Double.isNaN(g)) return;
-        // Just where the server puts it.
-        final double cx = Math.floor(x - .5) + 1, cz = Math.floor(z - .5) + 1;
+        // Under a low roof there is nowhere to go.
+        if (self) for (int i = 1; i <= 4; i++) if (Fx.solid(p.posX, g + i + .5, p.posZ)) {
+            Fx.crumbs(x, g, z, 16, 4, 2);
+            Fx.dust(x, g, z, 1, 2);
+            Noises.at("land", x, g, z, .8f, .9f);
+            return;
+        }
+        // Just where the server puts it, and never round our own head.
+        double mx = Math.floor(x - .5) + 1, mz = Math.floor(z - .5) + 1;
+        if (!self) for (int i = 0; i < 3 && Math.abs(mx - p.posX) < 1.4 && Math.abs(mz - p.posZ) < 1.4; i++)
+            if (Math.abs(x - p.posX) >= Math.abs(z - p.posZ)) mx += x >= p.posX ? 1 : -1;
+            else mz += z >= p.posZ ? 1 : -1;
+        final double cx = mx, cz = mz, hx = x, hz = z;
         if (self) Fight.I.lift = .98;
         final Stage.Actor a = new Stage.Actor(new Pose(column()).settle());
         Fx.crumbs(cx, g, cz, 34, 7, 3);
@@ -878,7 +895,7 @@ final class Spells {
                         Wire.toServer("rise", t);
                     }
                 }
-                if (age < .14f) for (EntityFoe e : around(cx, g + .5, cz, 1.3 * Math.sqrt(much))) {
+                if (age < .14f) for (EntityFoe e : around(hx, g + .5, hz, 1.3 * Math.sqrt(much))) {
                     if (had.contains(e.getEntityId())) continue;
                     had.add(e.getEntityId());
                     touch(Spell.UPTHRUST, e, new double[]{e.posX, e.posY + .3, e.posZ}, "legR", 0, 1, 0, much, .9f);
@@ -1217,7 +1234,7 @@ final class Spells {
                     s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], w * 2.6f, 0, 1, .8f, .4f, .9f, 2.4f));
                     s.motes.add(new Stage.Mote("star", at[0], at[1], at[2], w * 1.8f, age * 400, 1, 1, .9f, 1, 3));
                     light(s, at, 0xFFD880, big ? 4 : 1.8f, big ? 18 : 10);
-                    for (float n = dt * (big ? 240 : 60); n > Fx.R.nextFloat(); n--) Fx.mote("ember").at(at[0], at[1], at[2]).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.16, -.15).colour(0xFFD070).glow(2.4, 1).life(.5);
+                    for (float n = dt * (big ? 110 : 30); n > Fx.R.nextFloat(); n--) Fx.mote("ember").at(at[0], at[1], at[2]).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.16, -.15).colour(0xFFD070).glow(2.4, 1).life(.5);
                 }
                 return any;
             }

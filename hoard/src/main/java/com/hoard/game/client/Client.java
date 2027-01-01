@@ -33,6 +33,8 @@ public final class Client extends Common {
 
     @Override
     public void before() {
+        org.lwjgl.opengl.ContextCapabilities can = org.lwjgl.opengl.GLContext.getCapabilities();
+        if (!can.OpenGL20 || !can.OpenGL30 && !can.GL_EXT_texture_array) throw tooOld();
         // As many as Minecraft asks for, 32, but six of them for music and air instead of four.
         paulscode.sound.SoundSystemConfig.setNumberStreamingChannels(6);
         paulscode.sound.SoundSystemConfig.setNumberNormalChannels(26);
@@ -49,6 +51,22 @@ public final class Client extends Common {
         net.minecraftforge.client.model.ModelLoader.setCustomStateMapper(com.hoard.game.Hoard.WATER, none);
     }
 
+    /** Neither look can be drawn without layers in a picture. Forge shows this in place of the title. */
+    private static RuntimeException tooOld() {
+        final String[] says = {"Hoard needs a graphics card with OpenGL 3, or the driver its maker has for it.", "This one says:",
+                String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)), String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION))};
+        return new net.minecraftforge.fml.client.CustomModLoadingErrorDisplayException(says[0] + " " + says[1] + " " + says[2] + ", " + says[3], null) {
+            @Override
+            public void initGui(net.minecraft.client.gui.GuiErrorScreen g, net.minecraft.client.gui.FontRenderer font) {
+            }
+
+            @Override
+            public void drawScreen(net.minecraft.client.gui.GuiErrorScreen g, net.minecraft.client.gui.FontRenderer font, int x, int y, float t) {
+                for (int i = 0; i < says.length; i++) g.drawCenteredString(font, says[i], g.width / 2, g.height / 2 - 30 + i * 14, 0xFFFFFF);
+            }
+        };
+    }
+
     @Override
     public void during() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
@@ -63,6 +81,14 @@ public final class Client extends Common {
         Minecraft mc = Minecraft.getMinecraft();
         mc.entityRenderer = new Eyes(mc);
         com.hoard.game.client.ui.Glass.ready();
+        // Every body is built and painted once, while there is still only a menu: in the middle of a fight it would hold up the picture.
+        Thread t = new Thread(() -> {
+            for (com.hoard.rpg.Foe f : com.hoard.rpg.Foe.all()) com.hoard.engine.cast.Roles.of(f.id);
+            for (String k : Life.kinds()) com.hoard.engine.cast.Roles.of(k);
+        }, "Hoard bodies");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
     @Override

@@ -36,6 +36,7 @@ final class Effects {
 
     void close() {
         GL15.glDeleteBuffers(buffer);
+        pictures.close();
     }
 
     private void start(Stage s) {
@@ -223,7 +224,7 @@ final class Effects {
     void marks(Stage s) {
         start(s);
         int nth = 0;
-        for (Stage.Mark m : s.marks) {
+        for (int pass = 0; pass < 2; pass++) for (Stage.Mark m : pass == 0 ? s.marks : s.warnings) {
             nth++;
             double dx = m.x - ex, dz = m.z - ez;
             if (m.alpha <= 0 || m.size <= 0 || dx * dx + dz * dz > 96 * 96) continue;
@@ -236,6 +237,12 @@ final class Effects {
                     // The first thing from above that has nothing on it.
                     for (int y = y0 + down; y >= y0 - down; y--) {
                         int cell = land.cell(x, y, z);
+                        // On the water, where it was meant to lie on it: what is under it nobody sees.
+                        if (cell >> 8 == 0 && Vox.of(cell) == Vox.WATER && m.y > y + .8) {
+                            shine.near(x + .5, y + 1.2, z + .5, lit);
+                            top(x, y + 1 - Waters.SINK + .01, z, x + 1, z + 1, m, c, n, p, colour, light(m.glow), bytes(lit[2], lit[3], lit[4], 0), nth);
+                            break;
+                        }
                         if (Vox.of(cell).look != Vox.Look.SOLID) continue;
                         int over = land.cell(x, y + 1, z);
                         if (over != 0 && over >> 8 == 0 && Vox.of(over).look == Vox.Look.SOLID) continue;
