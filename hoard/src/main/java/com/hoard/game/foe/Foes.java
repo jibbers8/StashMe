@@ -172,15 +172,15 @@ public final class Foes {
         Wire.onServer("pup", new Wire.ToServer() {
             @Override
             public void got(EntityPlayerMP from, NBTTagCompound t) {
-                if (t.getString("what").equals("stood")) {
-                    com.hoard.game.hero.Story.of(from).stood();
-                    return;
-                }
                 Entity e = from.worldObj.getEntityByID(t.getInteger("on"));
                 int age = Hero.of(from).page("dragon").getInteger("stage");
                 if (e instanceof EntityFoe && ((EntityFoe) e).kind.id.equals("vesper")) age = 4;
                 if (!(e instanceof EntityFoe) || age < 1 || e.getDistanceSqToEntity(from) > 60 * 60) return;
                 EntityFoe f = (EntityFoe) e;
+                if (t.getString("what").equals("hang")) {
+                    if (!f.onGround && f.kind.weight < 5) f.hold(.7f);
+                    return;
+                }
                 String what = t.getString("what");
                 float harm, poise, shove = 2;
                 if (what.equals("spark")) {

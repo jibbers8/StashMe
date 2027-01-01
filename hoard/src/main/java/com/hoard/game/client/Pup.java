@@ -97,8 +97,7 @@ public final class Pup implements Eyes.Prop {
         way = Way.GROUND;
         motion.act = motion.was = null;
         calling = false;
-        before = null;
-        guards = pleased = 0;
+        pleased = 0;
         Ride.I.clear();
     }
 
@@ -148,7 +147,6 @@ public final class Pup implements Eyes.Prop {
             prey = null;
         }
         if (prey == null) notice(p);
-        if (guards > 0 && (guards -= dt) <= 0) before = null;
         offers(p);
         keys(p);
         act();
@@ -380,12 +378,14 @@ public final class Pup implements Eyes.Prop {
     /** Whom it is coming down on: 1 to set off what we have left on him, 2 to knock him out of the air again. */
     private int ends;
     private float struckFor, offered;
+    /** Whether it has got there. It stays on him for a moment, for the blow to be seen, and only then goes off over him. */
+    private boolean met;
     private int offer;
 
     /** Whether we have left something for it to end: 0 nothing, 1 he has a spell on him that waits for a blow, 2 he is in the air and cannot help it. */
     private int begun(EntityFoe f) {
         if (f == null || f.glimpse == null || f.glimpse.now() == null || motionDead(f) || Sunward.there()) return 0;
-        if (f.kind.weight < 5 && f.kind.way != com.hoard.rpg.Foe.Way.DRAGON && !f.glimpse.now().ground && f.posY - Ways.under(mc.theWorld, f.posX, f.posY + .3, f.posZ, 6) > .7) return 2;
+        if (f.kind.weight < 5 && f.kind.way != com.hoard.rpg.Foe.Way.DRAGON && !f.glimpse.now().ground && f.posY - Ways.under(mc.theWorld, f.posX, f.posY + .3, f.posZ, 6) > .5) return 2;
         return f.prime() != com.hoard.game.fight.Blow.Prime.NONE ? 1 : 0;
     }
 
@@ -413,10 +413,13 @@ public final class Pup implements Eyes.Prop {
         offer = 0;
         ends = how;
         struckFor = 0;
+        met = false;
         fromX = x;
         fromY = y;
         fromZ = z;
         way = Way.STRIKE;
+        // He does not get to come down by himself before it is there.
+        if (how == 2) tell("hang", f);
         landing = calling = false;
         nosed = 0;
         begin("pounce");
@@ -430,7 +433,7 @@ public final class Pup implements Eyes.Prop {
 
     /** Up over him, and down. */
     private void strike(World w) {
-        final float up = .27f, down = .11f;
+        final float up = .27f, down = .11f, stays = .13f;
         struckFor += dt;
         if (prey == null || motionDead(prey)) {
             fly(mc.thePlayer);
@@ -446,7 +449,7 @@ public final class Pup implements Eyes.Prop {
             double k = Math.min(1, (struckFor - up) / down);
             x = prey.posX;
             z = prey.posZ;
-            y = over + (prey.posY + prey.height * .6 - over) * k * k;
+            y = over + (prey.posY + prey.height * .35 - over) * k * k;
         }
         if (dt > 0) {
             vx = MathHelper.clamp_double((x - ox) / dt, -14, 14);
@@ -454,7 +457,23 @@ public final class Pup implements Eyes.Prop {
             vz = MathHelper.clamp_double((z - oz) / dt, -14, 14);
         }
         if (struckFor < up) face(to(prey.posX, prey.posZ), 1400);
-        if (struckFor < up + down) return;
+        if (struckFor >= up + down && !met) {
+            met = true;
+            meets(w);
+        }
+        if (struckFor < up + down + stays) return;
+        // And off over him, out of our sight of him, and round to us again.
+        EntityPlayerSP p = mc.thePlayer;
+        double l = Math.max(.1, Math.sqrt(sq(prey.posX - p.posX, prey.posZ - p.posZ))), side = (prey.getEntityId() & 1) == 0 ? .7 : -.7;
+        way = Way.AIR;
+        landing = false;
+        flown = 0;
+        vx = ((prey.posX - p.posX) + (prey.posZ - p.posZ) * side) / l * 7;
+        vz = ((prey.posZ - p.posZ) - (prey.posX - p.posX) * side) / l * 7;
+        vy = 6;
+    }
+
+    private void meets(World w) {
         tell(ends == 2 ? "slam" : "burst", prey);
         double floor = Ways.under(w, prey.posX, prey.posY + .5, prey.posZ, 8);
         Feel.rattle(ends == 2 ? .5f : .35f);
@@ -468,14 +487,6 @@ public final class Pup implements Eyes.Prop {
             }
         }
         glad(.15f);
-        // And off him again, to the side it came from.
-        double l = Math.max(.1, Math.sqrt(sq(fromX - x, fromZ - z)));
-        way = Way.AIR;
-        landing = false;
-        flown = 0;
-        vx = (fromX - x) / l * 5;
-        vz = (fromZ - z) / l * 5;
-        vy = 5;
     }
 
     /** Whether we are on our way down from somewhere, with enough of it left. */
@@ -495,49 +506,6 @@ public final class Pup implements Eyes.Prop {
         up(p);
         Ride.I.catches(p, yaw);
         Noises.at("pup.chirp", x, y, z, 1.4f, pitch());
-    }
-
-    // ---- once
-
-    /** Whom it stands in front of while we lie there. */
-    private EntityFoe before;
-    private float guards;
-
-    /**
-     * We have fallen, and the one who did it is enormous, and it is not. It stands between us all the same. Once in a game, and it changes nothing:
-     * it is only so that we know. Gives back whom it stands before, or null.
-     */
-    EntityFoe stands(EntityPlayerSP p) {
-        if (age < 1 || age > 2 || p == null || way == Way.RIDDEN || Ours.TALE.flag("dragon.stood")) return null;
-        EntityFoe f = null;
-        double near = 30;
-        for (Entity e : mc.theWorld.loadedEntityList) {
-            if (!(e instanceof EntityFoe) || !((EntityFoe) e).kind.grand() || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e) || ((EntityFoe) e).glimpse.now().alert < .5f) continue;
-            double d = e.getDistanceToEntity(p) - e.width / 2;
-            if (d < near) {
-                near = d;
-                f = (EntityFoe) e;
-            }
-        }
-        if (f == null) return null;
-        NBTTagCompound t = new NBTTagCompound();
-        t.setString("what", "stood");
-        Wire.toServer("pup", t);
-        double dx = f.posX - p.posX, dz = f.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), off = age == 1 ? 1.7 : 2.9;
-        fromX = x;
-        fromY = y;
-        fromZ = z;
-        toX = p.posX + dx / l * off;
-        toZ = p.posZ + dz / l * off;
-        toY = Ways.under(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
-        before = f;
-        guards = 5;
-        prey = null;
-        calling = landing = false;
-        way = Way.GROUND;
-        motion.act = null;
-        begin("stand");
-        return f;
     }
 
     /** From its back, wherever we are looking. */
@@ -812,18 +780,6 @@ public final class Pup implements Eyes.Prop {
         double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.under(w, x, y + 1.1, z, 4);
         String doing = motion.act == null ? "" : motion.act.name;
         vy = 0;
-        if (before != null) {
-            // There in one bound, and then not a step back.
-            double k = Math.min(1, (5 - guards) / .28);
-            x = fromX + (toX - fromX) * k;
-            z = fromZ + (toZ - fromZ) * k;
-            y = fromY + (toY - fromY) * k + Math.sin(k * Math.PI) * .7;
-            vx = vz = 0;
-            prey = null;
-            yaw = to(before.posX, before.posZ);
-            motion.lookYaw = 0;
-            return;
-        }
         if (y - floor > 2.2) {
             fly(p);
             return;
@@ -1191,7 +1147,6 @@ public final class Pup implements Eyes.Prop {
         m.grounded = way == Way.GROUND || way == Way.SHOULDER || way == Way.RIDDEN && !Ride.I.airborne();
         m.alert += ((prey != null ? 1 : 0) - m.alert) * Math.min(1, dt * 5);
         m.extra = happy;
-        if (before != null) m.alert = 1;
         if (prey == null && way == Way.RIDDEN) m.lookYaw += (0 - m.lookYaw) * Math.min(1, dt * 5);
         if (way == Way.SHOULDER || way == Way.RIDDEN || prey != null) {
             m.mood = Motion.STAND;

@@ -62,6 +62,7 @@ public final class Roads {
             double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
             if (p.getDistance(x, y, z) > 90 || !asked(p).rouse(id, System.nanoTime() / 1e9)) return;
             String once = t.getString("once");
+            if (!once.isEmpty() && !once.matches("handcart\\.[0-2]")) return;
             if (!once.isEmpty()) {
                 if (s.tale.flag("roused." + once)) return;
                 s.tale.raise("roused." + once);

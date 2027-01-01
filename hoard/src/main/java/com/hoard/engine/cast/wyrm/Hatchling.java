@@ -118,9 +118,6 @@ public final class Hatchling extends Beast {
         act("startle", .05, .3, 1.1, 0, 0).ease(.1, BY, 4.5 * B, HY, 1.6 * B, EAR, 1.3, LID, -.2, PITCH, 16, OPEN2, 1, LIFT2, 55, TP, 50, TCP, 90, JAW, 16, BZ, 1.5 * B, foot(FL, FW), 1, foot(FL, FY), 4.5 * B, foot(FL, FX), -1.5 * B, foot(FR, FW), 1, foot(FR, FY), 4.5 * B,
                 foot(FR, FX), 1.5 * B, foot(BL, FW), 1, foot(BL, FY), 3.4 * B, foot(BR, FW), 1, foot(BR, FY), 3.4 * B).slam(.27, BY, -2 * B, foot(FL, FY), 0, foot(FR, FY), 0, foot(BL, FY), 0, foot(BR, FY), 0, HY, -2.2 * B, PITCH, 0)
                 .key(.6, EAR, 1.1, OPEN2, .6, LIFT2, 30, HY, -1.6 * B, LID, -.1, BY, -1.4 * B).key(.75, HW, 0).key(.8, HW, 12, TCP, 60).rest(1.08);
-        // Between us and whatever it is: as big as it can make itself, which is not very.
-        act("stand", .2, 3, 3.6, 0, 0).ease(.22, BY, .8 * B, PITCH, 16, HY, 2.2 * B, HZ, -.8 * B, HP, 4, EAR, -1, OPEN2, 1, LIFT2, 62, TP, 46, TCP, 60, JAW, 12, LID, -.1, foot(FL, FW), 1, foot(FL, FX), -1.2 * B, foot(FR, FW), 1, foot(FR, FX), 1.2 * B)
-                .slam(.55, JAW, 46, HZ, -2.2 * B, HY, 1.2 * B, HP, 10, LIFT2, 52).key(1.1, JAW, 40, HR, 5, LIFT2, 60).key(1.3, JAW, 12, HR, 0).key(1.8, LIFT2, 66, TCW, 20).key(2.4, LIFT2, 58, TCW, -20).rest(3.5).cue(.5, "roar", "mouth", 1);
         // Up on its back legs, front feet paddling, and the look.
         Track beg = act("beg", .3, 2.2, 2.6, 0, 0).key(.32, PITCH, 58, BY, -1.4 * B, BZ, 1.6 * B, HY, 2 * B, HZ, 1.6 * B, HP, 10, EAR, .8, TP, -52, TCP, 20, OPEN2, .5, LIFT2, 10, foot(FL, FW), 1, foot(FR, FW), 1, foot(FL, FY), 8 * B, foot(FR, FY), 8 * B, foot(FL, FZ), 1.4 * B,
                 foot(FR, FZ), 1.4 * B, foot(FL, FP), 60, foot(FR, FP), 60, LID, -.15);

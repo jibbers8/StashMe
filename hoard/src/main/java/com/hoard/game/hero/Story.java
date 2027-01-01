@@ -321,12 +321,6 @@ public final class Story implements Tale.Hands {
         tell();
     }
 
-    /** Our dragon has stood between us and something far too big for it. It does that once. */
-    public void stood() {
-        tale.raise("dragon.stood");
-        tell();
-    }
-
     /** Something off the way has been come upon: "aside oak". Nothing is said about it; from now on it is on the map. */
     public void found(String mark) {
         if (tale.flag("found." + mark)) return;
