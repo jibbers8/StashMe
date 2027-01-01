@@ -3,9 +3,9 @@
 / A chest with "cleared:camp" is there, but stays shut until that camp is.
 / A name with a star is one for each mark of that name, and * in the rest is its number.
 
-kit.sword    | weapon.squire     | Take the squire's sword       | kit sword       | road=1 | give:weapon.squire step:road=2 spawn:road
-kit.bow      | weapon.poacher    | Take the poacher's bow        | kit bow         | road=1 | give:weapon.poacher step:road=2 spawn:road
-kit.staff    | weapon.crook      | Take the shepherd's crook     | kit staff       | road=1 | give:weapon.crook step:road=2 spawn:road
+kit.sword    | weapon.squire     | Take the sword and the shield. Close, and safest | kit sword       | road=1 | give:weapon.squire step:road=2 spawn:road
+kit.bow      | weapon.poacher    | Take the poacher's bow. From afar, and careful | kit bow         | road=1 | give:weapon.poacher step:road=2 spawn:road
+kit.staff    | weapon.crook      | Take the shepherd's crook. It throws light | kit staff       | road=1 | give:weapon.crook step:road=2 spawn:road
 osric        | osric             | Say a few words               | kit knight      | !osric !done:road | +osric do:osric
 egg          | egg               | Look in the box               | start -3 1      | road=3 | give:item.egg
 box          | box               | -                             | start -3 1      | road>3 |
