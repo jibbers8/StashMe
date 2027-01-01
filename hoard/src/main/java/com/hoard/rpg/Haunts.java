@@ -172,7 +172,11 @@ public final class Haunts {
         wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5), one("hollow armour", STILL, -5, 9).by("door forge").hides(5));
         wild("wild gilded 1", 204, 470, one("gilded knight", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded knight", STAND, 2, 2).walks(2, 2, -18, 8), one("gilded archer", STAND, 4, 0).walks(4, 0, -16, 4));
         wild("wild cult 1", 172, 436, one("sun cultist", DANCE, 0, 0), one("sun cultist", DANCE, 2.4, 0), one("sun cultist", DANCE, 1.2, 2.2), one("hedge mage", STAND, 1.2, -4).out());
-        wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("gilded archer", STAND, 6, 6).out());
+        wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("hedge mage", STAND, 6, 6).out());
+        // It has been evening here for eleven years, and evening is when wolves get up.
+        wild("wild wolves 3", 214, 604, one("wolf", STAND, 0, 0).walks(0, 0, 14, 8, 2, 18), one("wolf", STAND, 2, 1).walks(2, 1, 16, 9, 4, 19), one("wolf", STAND, -2, 2).walks(-2, 2, 12, 10, 0, 20), one("wolf", SLEEP, 5, -3));
+        // Sparks off the sun that have blown ashore. They have not noticed that they are out.
+        wild("wild lights 3", 134, 634, one("will o wisps", DANCE, 0, 0), one("will o wisps", DANCE, 3.5, 2), one("will o wisps", DANCE, -2, 4));
         // Statues along the way to the light. Not all of them.
         wild("wild statues", 142, 486, one("gilded knight", STILL, 0, 0).hides(3.2), one("gilded knight", STILL, -9, 5).hides(3.2), one("gilded archer", STILL, -16, 11).hides(9));
         camp("camp westering 1", one("gilded champion", STILL, 0, 0).hides(14), one("gilded archer", STAND, 7, -3), one("gilded archer", STAND, 5, 7));

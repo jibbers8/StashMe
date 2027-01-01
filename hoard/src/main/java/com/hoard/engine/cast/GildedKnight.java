@@ -49,13 +49,13 @@ public final class GildedKnight extends Gilded {
                 .key(.52, 'i', "chest -2 -8 -3 | hip -2 -4 0 | hip+ .4 -1.4 -2 | head 2 6 0 | handR@ 4 7 -10 -4 8 84 | handL@ -5 5 -7 20 0 0 | footL@ 0 0 -9 | footR@ 0 0 0")
                 .key(.64, 'o', "chest 5 -34 -6 | hip 1 -14 0 | hip+ 1 -1 -2 | head -3 30 0 | handR@ 10 10 -2.4 -78 30 80 | handL@ -3 5 -8 10 0 0 | footR@ 0 0 -2 0 -20")
                 .key(.86, 's', "chest 4 -30 -4 | hip 1 -12 0 | hip+ .8 -1 -1.6 | head -2 26 0 | handR@ 9.6 8 -2.4 -66 30 60 | footR@ 0 0 -8 0 0");
-        // Over the rim of the shield.
-        act(new Act("thrust", .65, .78, 1.35, 3.5, 22).going(.45, .72, 2.2))
-                .key(.28, "chest 2 -34 0 | hip 0 -16 0 | hip+ .5 -1.8 2.2 | head -2 32 0 | handR@ 7 9 3 34 2 60 | handL@ -3 6 -8 30 0 0")
-                .key(.52, "chest 2 -44 0 | hip 0 -20 0 | hip+ .8 -2.6 3.4 | head -2 42 0 | handR@ 7 9.4 5.4 42 2 80 | handL@ -3 6.4 -8 36 0 0 | footL@ 0 1 -2")
-                .key(.66, 'i', "chest -10 22 0 | hip -7 12 0 | hip+ 0 -3.2 -4.8 | head 11 -20 0 | handR@ 2 9 -10.4 -30 2 90 | handL@ -8 5 0 70 0 0 | footL@ 0 0 -25 | footR@ 0 0 -3 0 -30")
-                .key(.78, 'o', "chest -12 26 0 | hip -7 14 0 | hip+ 0 -3.6 -5.4 | head 12 -24 0 | handR@ 1.6 9 -10.8 -36 1 90 | footR@ 0 0 -10 0 -30")
-                .key(1.02, 's', "chest -8 14 0 | hip -5 8 0 | hip+ 0 -2.8 -3 | head 8 -12 0 | handR@ 4 6 -8 -14 10 40 | handL@ -5 5 -6 40 0 0 | footR@ 0 0 -19 0 0 | footL@ 0 0 -25");
+        // Over the rim of the shield, and through whatever is held up before it: so he shows it for a good while first.
+        act(new Act("thrust", .86, .99, 1.56, 3.5, 22).going(.66, .93, 2.2))
+                .key(.34, "chest 2 -34 0 | hip 0 -16 0 | hip+ .5 -1.8 2.2 | head -2 32 0 | handR@ 7 9 3 34 2 60 | handL@ -3 6 -8 30 0 0")
+                .key(.66, "chest 2 -44 0 | hip 0 -20 0 | hip+ .8 -2.6 3.4 | head -2 42 0 | handR@ 7 9.4 5.4 42 2 80 | handL@ -3 6.4 -8 36 0 0 | footL@ 0 1 -2")
+                .key(.87, 'i', "chest -10 22 0 | hip -7 12 0 | hip+ 0 -3.2 -4.8 | head 11 -20 0 | handR@ 2 9 -10.4 -30 2 90 | handL@ -8 5 0 70 0 0 | footL@ 0 0 -25 | footR@ 0 0 -3 0 -30")
+                .key(.99, 'o', "chest -12 26 0 | hip -7 14 0 | hip+ 0 -3.6 -5.4 | head 12 -24 0 | handR@ 1.6 9 -10.8 -36 1 90 | footR@ 0 0 -10 0 -30")
+                .key(1.23, 's', "chest -8 14 0 | hip -5 8 0 | hip+ 0 -2.8 -3 | head 8 -12 0 | handR@ 4 6 -8 -14 10 40 | handL@ -5 5 -6 40 0 0 | footR@ 0 0 -19 0 0 | footL@ 0 0 -25");
     }
 
     @Override

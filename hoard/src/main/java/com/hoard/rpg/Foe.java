@@ -309,7 +309,7 @@ public final class Foe {
         f = add("hollow armour", "Nobody", Way.DUEL, 185, 145, 4).body(.9, 2.1, "armour", "armour").pace(1.2, 3.4, 190, 3).worth(8, 15);
         f.does("chop", 36, 36, 6).at(0, 2.4).often(3, 0).lunge(1).track(130).steady(40).then("sweep", .35);
         f.does("sweep", 30, 30, 9).at(0, 2.6).often(2, 0).lunge(.6).track(120).steady(40);
-        f.does("thrust", 34, 30, 7).at(1.8, 4.4).often(2, 4).lunge(2.4).track(110).steady(40);
+        f.does("thrust", 34, 30, 7).at(1.8, 4.4).often(2, 4).lunge(2.4).track(110).steady(40).red().sure(.45);
         f = add("armour captain", "The Captain of Nobody", Way.DUEL, 1320, 280, 5).body(1.1, 2.6, "armour", "armour").pace(1.4, 4.2, 220, 4).worth(90, 110).boss(4.5, 60);
         f.does("chop", 33, 44, 8).at(0, 3).often(3, 0).lunge(1.2).track(160).steady(90).then("sweep", .5);
         f.does("sweep", 28, 34, 10).at(0, 3.2).often(2, 0).lunge(1).track(150).steady(90).then("thrust", .3);
@@ -335,7 +335,7 @@ public final class Foe {
         f = add("gilded knight", "Gilded Knight", Way.DUEL, 250, 130, 3).body(.8, 1.95, "gilded", "armour").pace(1.4, 4.8, 320, 3.2).worth(14, 18);
         f.does("cut", 31, 26, 5).at(0, 2.2).often(3, 0).lunge(1.1).track(200).steady(16).then("backcut", .6);
         f.does("backcut", 27, 24, 5).at(0, 2.2).often(0, 0).lunge(.9).track(160).steady(16).then("thrust", .4);
-        f.does("thrust", 36, 30, 7).at(1.6, 4.8).often(2, 3).lunge(3).track(140).steady(16);
+        f.does("thrust", 36, 30, 7).at(1.6, 4.8).often(2, 3).lunge(3).track(140).steady(16).red().sure(.45);
         f = add("gilded archer", "Gilded Archer", Way.RANGED, 125, 56, 2).body(.8, 1.95, "gilded", "armour").pace(1.4, 4.6, 360, 16).worth(12, 16);
         f.sight = 34;
         f.does("shoot", 36, 34, 8).at(4, 32).often(3, 2.6).track(260).sure(.35).shot("gold arrow");
