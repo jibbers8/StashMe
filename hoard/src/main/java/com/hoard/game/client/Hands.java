@@ -93,11 +93,16 @@ public final class Hands {
                 left.y += (float) Math.sin(breath * 41) * shake;
                 if (staff) {
                     left.set(Swings.rest(w, false));
-                    left.x += .22f;
-                    left.y += .24f;
-                    left.z -= .12f;
+                    left.x += .04f;
+                    left.y += .08f;
+                    left.z -= .04f;
                     right.x += (float) Math.sin(breath * 37) * .004f;
                     right.y += (float) Math.sin(breath * 43) * .004f;
+                    // A dowsing rod pulls.
+                    if (w.is("dowser")) {
+                        right.el += (float) (Math.sin(breath * 6.3) * 2.2 + Math.sin(breath * 17) * .8);
+                        right.roll += (float) Math.sin(breath * 4.1) * 5;
+                    }
                 }
                 loose = .3f;
             } else if (bow && f.loosed < .34f) {
