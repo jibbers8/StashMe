@@ -316,6 +316,21 @@ public final class Glass {
         else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
     }
 
+    private static final int BACK = 48170;
+
+    /** The way back to our title from Minecraft's. */
+    @SubscribeEvent
+    public void made(GuiScreenEvent.InitGuiEvent.Post e) {
+        if (e.gui instanceof GuiMainMenu || e.gui instanceof GuiSelectWorld) e.buttonList.add(new net.minecraft.client.gui.GuiButton(BACK, 6, 6, 60, 20, "Hoard"));
+    }
+
+    @SubscribeEvent
+    public void back(GuiScreenEvent.ActionPerformedEvent.Pre e) {
+        if (e.button.id != BACK || !(e.gui instanceof GuiMainMenu || e.gui instanceof GuiSelectWorld)) return;
+        e.setCanceled(true);
+        Minecraft.getMinecraft().displayGuiScreen(new Title());
+    }
+
     /** Between asking for the country and standing in it. */
     static final class Dark extends net.minecraft.client.gui.GuiScreen {
         @Override
