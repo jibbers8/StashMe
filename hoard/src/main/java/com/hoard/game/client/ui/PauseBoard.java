@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 
 /** The world held still, unless there are friends in it, and what one might want while it is. */
 final class PauseBoard extends Board {
-    private final String[] ids = {"on", "friends", "settings", "home", "leave"}, words = {"Carry on", "Let friends in", "Settings", "Back to the last hearth", Doors.ours() ? "Save and leave" : "Leave"};
+    private final String[] ids = {"on", "friends", "settings", "pack", "home", "leave"}, words = {"Carry on", "Let friends in", "Settings", "Pack", "Back to the last hearth", Doors.ours() ? "Save and leave" : "Leave"};
     private boolean stuck;
     private float leaving = -1;
     private boolean gone;
@@ -44,15 +44,17 @@ final class PauseBoard extends Board {
     private void leaf(float seen, float in, boolean told) {
         // In somebody else's country the door is theirs.
         boolean ours = Doors.ours();
-        int many = ours ? 5 : 4, pw = 150, ph = 55 + many * 21 + (told ? 24 : 0), x = (w - pw) / 2, y = (h - ph) / 2;
+        // Not in the middle of a scene, and not for the dying: as with its key.
+        boolean pack = !Hold.on() && !com.hoard.game.client.Mine.dying();
+        int many = 4 + (ours ? 1 : 0) + (pack ? 1 : 0), pw = 150, ph = 55 + many * 21 + (told ? 24 : 0), x = (w - pw) / 2, y = (h - ph) / 2;
         c.push(0, 8 * (1 - in), seen);
         c.pic(Sheets.vellum(pw, ph, 31), x, y);
         String t = "A moment's peace";
         Letters.QUILL.middle(c, t, w / 2, y + 12, Inks.WAX);
         Sheets.rule(c, x + 14, y + 31, pw - 29, Inks.INK_FAINT);
         int ly = y + 21;
-        for (int i = 0; i < 5; i++) {
-            if (i == 1 && !ours) continue;
+        for (int i = 0; i < ids.length; i++) {
+            if (i == 1 && !ours || i == 3 && !pack) continue;
             final int k = i;
             ly += 21;
             if (i == 1 && told) {
@@ -86,7 +88,8 @@ final class PauseBoard extends Board {
             on = null;
         }
         else if (k == 2) mc.displayGuiScreen(new Show(Choices.board(() -> Show.open(new PauseBoard()))));
-        else if (k == 3) {
+        else if (k == 3) com.hoard.game.client.tale.Bags.pack(-1);
+        else if (k == 4) {
             // For whoever has got in somewhere and cannot get out. Not out of a fight.
             com.hoard.game.net.Wire.toServer("home", null);
             host.close();

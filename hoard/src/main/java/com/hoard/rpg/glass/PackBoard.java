@@ -26,6 +26,8 @@ public final class PackBoard extends Board {
     private static final String[] NAMES = {"Arms", "Charms", "Spells", "Skills", "Journal", "Map"};
     private static final int CELL = 21;
     private static int last;
+    /** The leaf with something new on it that nobody has looked at yet, or -1. */
+    private static int due = -1;
 
     private final Bag bag;
     private final ChartView chart;
@@ -40,10 +42,16 @@ public final class PackBoard extends Board {
     private int x, y, pw, ph;
     private boolean overMap;
 
+    /** Something has come that is on this leaf: the pack opens there next. Of several at once the first one counts. -1 forgets it. */
+    public static void next(int page) {
+        if (due < 0 || page < 0) due = page;
+    }
+
     public PackBoard(Bag bag, Chart chart, Places places, int page) {
         this.bag = bag;
         this.chart = chart == null ? null : new ChartView(chart, places);
-        this.page = page < 0 ? last : page;
+        this.page = page >= 0 ? page : due >= 0 ? due : last;
+        if (this.page == due) due = -1;
         slot = this.page == ARMS ? bag.held : 0;
     }
 
@@ -51,6 +59,7 @@ public final class PackBoard extends Board {
         k = (k + NAMES.length) % NAMES.length;
         if (k == page) return;
         page = last = k;
+        if (k == due) due = -1;
         slot = k == ARMS ? bag.held : 0;
         turned = 0;
         asked = "";

@@ -86,7 +86,10 @@ public final class Books {
         // The last one burnt is kept beside it: somebody will want it back.
         File old = new File(folder(i).getParentFile(), folder(i).getName() + "-burnt");
         if (old.exists()) burn(old);
-        if (folder(i).exists() && !folder(i).renameTo(old)) burn(folder(i));
+        if (!folder(i).exists() || folder(i).renameTo(old)) return;
+        // It will not be moved. The country first, then: should some other file refuse to go, whoever begins again here must not find its dragons dead.
+        burn(new File(folder(i), "data"));
+        burn(folder(i));
     }
 
     private static void burn(File f) {

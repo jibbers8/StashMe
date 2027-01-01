@@ -145,7 +145,7 @@ public final class Bags {
         c.stale();
     }
 
-    static void pack(int page) {
+    public static void pack(int page) {
         fill();
         Noises.near("ui.open", .8f, 1);
         Show.open(new PackBoard(BAG, chart(), Hoard.places(), page));

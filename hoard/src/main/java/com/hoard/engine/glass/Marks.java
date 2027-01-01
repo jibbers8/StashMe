@@ -20,6 +20,7 @@ public final class Marks {
         add("done", "......kk", ".....krk", "kk..krrk", "krkkrrk.", "krrrrk..", ".krrk...", "..kk....");
         add("lock", "..kkkk..", ".kiiiik.", ".kikkik.", "kkkkkkkk", "kggggggk", "kgGkkggk", "kgggkggk", "kggggggk", "kkkkkkkk");
         add("up", "...k...", "..kfk..", ".kfffk.", "kfffffk", "kkkfkkk", "..kfk..", "..kkk..");
+        add("pack", "...kkkkkkk...", "..kwkkkkkwk..", "..kwk...kwk..", ".kkkkkkkkkkk.", "klllllllllllk", "klwwwwwwwwwlk", "kwwwwwwwwwwwk", "kkwwwkGkwwwkk", "kqkkkkgkkkkqk", "kwwwwwkwwwwqk", "kwwwwwwwwwwqk", "kqqqqqqqqqqqk", ".kkkkkkkkkkk.");
         add("dot", ".r.", "rrr", ".r.");
     }
 
@@ -41,6 +42,8 @@ public final class Marks {
             case 'R': return Inks.WAX_LIGHT;
             case 'd': return Inks.WAX_DARK;
             case 'w': return 0xFFA06A3C;
+            case 'l': return 0xFFCF9A5C;
+            case 'q': return 0xFF6B4026;
             case 'g': return 0xFFC08A2C;
             case 'G': return 0xFFFFF0AE;
             case 'i': return 0xB03A3844;

@@ -33,6 +33,8 @@ public final class Hud {
         public final float[] ready = {1, 1, 1}, cost = new float[3];
         public int held;
         public String drink = "C", dragonKey = "G";
+        /** What opens the pack, or null if nobody has said. */
+        public String packKey;
         /** Its icon, or null while there is none; and how nearly it is ready to do what it does. */
         public String dragon;
         public float dragonReady = 1;
@@ -137,11 +139,14 @@ public final class Hud {
         c.push(0, 0, body);
         ours(c, 8, h - 9, step);
         c.pop();
+        wind(c, 8, h - 38, step);
+        coins(c, 8, h - 9, step);
         c.push(0, 0, arms);
         hands(c, w - 8, h - 8, step);
         c.pop();
         quest(c, step);
         boss(c, w, step);
+        pack(c, w - 8, h - 96, step);
         notes(c, w, h, step);
         hint(c, w, h, step);
         c.pop();
@@ -157,6 +162,9 @@ public final class Hud {
     private float body = 1, arms = 1, told = 1;
     private float sinceBody, sinceArms;
     private String hadArms = "";
+    /** As it was the frame before, to know whether any of it has changed. */
+    private float hadHealth, hadFocus;
+    private final boolean[] hadReady = new boolean[4];
 
     /** Whether there is anything to spend the candle on. Before that it would only be one more thing to wonder about. */
     private boolean craft() {
@@ -168,17 +176,25 @@ public final class Hud {
         Now n = now;
         sinceBody += step;
         sinceArms += step;
-        boolean whole = n.health >= n.most * .995f && n.owed <= .001f && (n.focus > .98f || !craft()) && n.stamina > .4f;
-        if (n.fight || !n.foes.isEmpty() || !whole || coinsAge < 4.5f || n.flasks != wasFlasks) sinceBody = 0;
+        // A scratch is told once and not all the way home. Half dead is another matter; and whoever stops is shown how he is.
+        boolean bad = n.health < n.most * .5f || n.owed > .001f, less = n.health < n.most * .995f || n.focus < .98f && craft();
+        if (n.fight || !n.foes.isEmpty() || bad || less && n.still > 2.5f || Math.abs(n.health - hadHealth) > .01f || n.focus < hadFocus - .004f || n.flasks != wasFlasks) sinceBody = 0;
+        hadHealth = n.health;
+        hadFocus = n.focus;
         String have = n.held + n.weapons[0] + n.weapons[1] + n.spells[0] + n.spells[1] + n.spells[2] + n.dragon;
-        boolean again = n.dragonReady < 1 && n.dragon != null;
-        for (int i = 0; i < 3; i++) if (n.spells[i] != null && n.ready[i] < 1) again = true;
-        if (n.fight || again || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
+        // Something just used, not something still resting: that can take a minute, and nobody is waiting for it once the fight is over.
+        boolean used = false;
+        for (int i = 0; i < 4; i++) {
+            boolean ready = i == 3 ? n.dragon == null || n.dragonReady >= 1 : n.spells[i] == null || n.ready[i] >= 1;
+            if (hadReady[i] && !ready) used = true;
+            hadReady[i] = ready;
+        }
+        if (n.fight || !n.foes.isEmpty() || used || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
         hadArms = have;
         body = toward(body, sinceBody < 5, step);
         arms = toward(arms, sinceArms < 6, step);
         // Where to go: for a while after it is new, and to whoever stops.
-        told = toward(told, questAge < 16 || n.still > 2.5f && !n.fight, step);
+        told = toward(told, !n.fight && (questAge < 16 || n.still > 2.5f), step);
     }
 
     /** Quickly there, and slowly gone. */
@@ -201,8 +217,6 @@ public final class Hud {
         if ((lostWait -= step) < 0) lost += (share - lost) * Math.min(1, step * 6);
         lost = Math.max(lost, health);
         focus += (n.focus - focus) * Math.min(1, step * 12);
-        stamina += (n.stamina - stamina) * Math.min(1, step * 20);
-        staminaSeen += ((n.stamina < .995f ? 1 : 0) - staminaSeen) * Math.min(1, step * (n.stamina < .995f ? 16 : 3));
 
         int len = Math.max(70, Math.min(150, Math.round(n.most * 4.4f))), y = bottom - 24;
         int sx = jolt > .5f ? 1 : 0;
@@ -227,15 +241,6 @@ public final class Hud {
             c.fill(x + bx + 1, y + 9 + far - 1, 1, 1, Inks.WAX_LIGHT);
         }
         if (full > 2) c.fill(x + 2 + full, y + 2, 1, 7, Inks.WAX_LIGHT);
-
-        // Stamina: a green rush under the wax, there only while it is wanted.
-        if (staminaSeen > .02f) {
-            c.push(0, 0, staminaSeen);
-            c.fill(x + 1, y - 5, 62, 4, 0xC0120D16);
-            c.fill(x + 2, y - 4, 60 * stamina, 2, n.stamina < .22f ? Inks.RED : Inks.MOSS);
-            c.fill(x + 2, y - 4, 60 * stamina, 1, n.stamina < .22f ? 0xFFF39A78 : 0xFFC4CF78);
-            c.pop();
-        }
 
         // Focus: a candle on its side in an iron holder.
         crafty = toward(crafty, craft(), step);
@@ -269,21 +274,50 @@ public final class Hud {
         }
         if (low && n.flasks > 0 && !n.dying) Keys.draw(c, n.drink, at + n.flasksMost * 9 + 2, y, .6f + .4f * (float) Math.sin(time * 6), false);
 
+    }
+
+    private boolean winded;
+    private float windSeen;
+
+    /** Stamina: a green rush over the wax. It comes with the rest in a fight; on the road only when it is running out, and then alone, until there is breath again. */
+    private void wind(Canvas c, int x, int y, float step) {
+        float s = now.stamina;
+        stamina += (s - stamina) * Math.min(1, step * 20);
+        staminaSeen += ((s < .995f ? 1 : 0) - staminaSeen) * Math.min(1, step * (s < .995f ? 16 : 3));
+        winded = s < (winded ? .9f : .4f);
+        windSeen = toward(windSeen, winded, step);
+        float a = staminaSeen * Math.max(body, windSeen);
+        if (a <= .02f) return;
+        c.push(0, 0, a);
+        c.fill(x + 1, y, 62, 4, 0xC0120D16);
+        c.fill(x + 2, y + 1, 60 * stamina, 2, s < .22f ? Inks.RED : Inks.MOSS);
+        c.fill(x + 2, y + 1, 60 * stamina, 1, s < .22f ? 0xFFF39A78 : 0xFFC4CF78);
+        c.pop();
+    }
+
+    private int coinsAt;
+
+    /** What has come into the purse, or gone out of it: by itself, so that two coins off the road do not bring everything else with them. */
+    private void coins(Canvas c, int x, int bottom, float step) {
+        Now n = now;
         if (coins < 0) {
             coins = n.coins;
             coinsShown = n.coins;
         }
         if (coins != n.coins) {
             coins = n.coins;
+            // Beside the candle if that is there, else in its place; and it stays where it began.
+            if (coinsAge > 4.5f) coinsAt = body > .3f || n.fight ? x + Math.max(70, Math.min(150, Math.round(n.most * 4.4f))) + 6 : x;
             coinsAge = 0;
         }
         coinsAge += step;
+        if (coinsAt == x && body > .3f) coinsAt = x + Math.max(70, Math.min(150, Math.round(n.most * 4.4f))) + 6;
         float d = n.coins - coinsShown;
         coinsShown = Math.abs(d) < .6f ? n.coins : coinsShown + d * Math.min(1, step * 9);
         float a = Math.min(1, coinsAge * 8) * Math.max(0, Math.min(1, 4.5f - coinsAge));
         if (a > .02f) {
-            c.pic(Marks.of("coin"), at, fy - 2, Inks.alpha(-1, a));
-            Letters.PLAIN.rimmed(c, "" + Math.round(coinsShown), at + 11, fy, Inks.alpha(Inks.PALE, a));
+            c.pic(Marks.of("coin"), coinsAt, bottom - 10, Inks.alpha(-1, a));
+            Letters.PLAIN.rimmed(c, "" + Math.round(coinsShown), coinsAt + 11, bottom - 8, Inks.alpha(Inks.PALE, a));
         }
     }
 
@@ -306,15 +340,19 @@ public final class Hud {
     private void hands(Canvas c, int right, int bottom, float step) {
         Now n = now;
         held += (n.held - held) * Math.min(1, step * 16);
-        // The one in hand in front, the other behind its shoulder.
+        // The one in hand in its slot; the other small and dark above it, without one: a second frame with its picture hidden told nobody anything.
         for (int k = 0; k < 2; k++) {
             int i = k == 0 ? 1 - n.held : n.held;
             if (n.weapons[i] == null) continue;
             boolean front = i == n.held;
-            int x = right - 26 - (front ? 0 : 8) + (front ? Math.round(Math.abs(held - n.held) * 6) : 0), y = bottom - 26 - (front ? 0 : 9);
-            slot(c, x, y, 26, front ? Inks.FLAME_DEEP : 0);
             Pic p = Icons.of("weapon." + n.weapons[i]);
-            c.pic(p, x + 5, y + 5, front ? -1 : 0xFF6A6070);
+            if (!front) {
+                c.pic(p, right - 21, bottom - 43, 0xE08A8090);
+                continue;
+            }
+            int x = right - 26 + Math.round(Math.abs(held - n.held) * 6), y = bottom - 26;
+            slot(c, x, y, 26, Inks.FLAME_DEEP);
+            c.pic(p, x + 5, y + 5);
         }
         int x = right - 26 - 14 - 3 * 25;
         for (int i = 0; i < 3; i++) {
@@ -337,7 +375,7 @@ public final class Hud {
             Keys.draw(c, n.spellKeys[i], sx + 11 - Keys.width(n.spellKeys[i]) / 2, y - 7, ready ? 1 : .55f, false);
         }
         if (n.dragon != null) {
-            int sx = right - 26, y = bottom - 26 - 9 - 26;
+            int sx = right - 26, y = bottom - 26 - 17 - 26;
             slot(c, sx + 2, y, 22, n.dragonReady >= 1 ? 0xFF6E9A4A : 0);
             c.pic(Icons.of(n.dragon), sx + 5, y + 3, n.dragonReady >= 1 ? -1 : 0xFF6A6070);
             Keys.draw(c, n.dragonKey, sx - 9, y + 5, n.dragonReady >= 1 ? 1 : .55f, false);
@@ -361,7 +399,9 @@ public final class Hud {
         if (f.alpha <= .02f) return;
         c.push(0, 0, f.alpha);
         int x = Math.round(f.x) - 17, y = Math.round(f.y);
-        c.fill(x - 1, y - 1, 36, 7, 0xD0120D16);
+        // How steady they stand is only worth a line once it has been shaken.
+        boolean shaken = f.broken || f.poise < .985f;
+        c.fill(x - 1, y - 1, 36, shaken ? 7 : 5, 0xD0120D16);
         c.fill(x, y, 34, 3, 0xFF33222A);
         c.fill(x, y, 34 * f.health, 3, Inks.WAX);
         c.fill(x, y, 34 * f.health, 1, Inks.WAX_LIGHT);
@@ -372,7 +412,7 @@ public final class Hud {
             c.fill(x - 2, y + 6, 38, 1, Inks.FLAME);
             c.fill(x - 2, y - 1, 1, 7, Inks.FLAME);
             c.fill(x + 35, y - 1, 1, 7, Inks.FLAME);
-        } else c.fill(x, y + 4, 34 * f.poise, 1, 0xFFE9DDBE);
+        } else if (shaken) c.fill(x, y + 4, 34 * f.poise, 1, 0xFFE9DDBE);
         if (f.prime > 0) {
             Pic m = Marks.of("prime" + f.prime);
             if (now.shapes) c.big(m, x + 17 - m.w, y - 22 - ((int) (time * 5) & 1), 2, -1);
@@ -392,6 +432,8 @@ public final class Hud {
         for (Foe f : now.foes) if (f.boss) b = f;
         bossSeen += ((b != null ? 1 : 0) - bossSeen) * Math.min(1, step * 3);
         if (b != null) {
+            if (!b.name.equals(bossName) || bossSeen < .05f) bossAge = 0;
+            bossAge += step;
             if (!b.name.equals(bossName)) {
                 bossName = b.name;
                 bossHealth = bossLost = b.health;
@@ -401,8 +443,10 @@ public final class Hud {
         }
         if (bossSeen < .02f) return;
         int len = Math.min(260, w - 130), x = (w - len) / 2, y = 24;
-        c.push(0, -6 * (1 - bossSeen), bossSeen);
-        Letters.QUILL.rimmed(c, bossName, x + (len - Letters.QUILL.width(bossName)) / 2, y - 17, Inks.PALE);
+        // Once one knows who it is, the name goes and the bar moves up into its place.
+        float known = Math.max(0, Math.min(1, (bossAge - 9) / 1.5f));
+        c.push(0, -6 * (1 - bossSeen) - Math.round(13 * known * known * (3 - 2 * known)), bossSeen);
+        if (known < 1) Letters.QUILL.rimmed(c, bossName, x + (len - Letters.QUILL.width(bossName)) / 2, y - 17, Inks.alpha(Inks.PALE, 1 - Math.min(1, known * 1.6f)));
         channel(c, x, y, len, 9);
         // While there is any of it left, some is to be seen.
         float left = b != null && b.health > 0 ? Math.max(2, (len - 6) * bossHealth) : (len - 6) * bossHealth;
@@ -412,10 +456,11 @@ public final class Hud {
         c.fill(x + 3, y + 6, left, 1, Inks.WAX_DARK);
         if (b != null) {
             int pl = len / 2;
-            c.fill(x + (len - pl) / 2 - 1, y + 10, pl + 2, 4, 0xD0120D16);
+            boolean shaken = b.broken || b.poise < .985f;
+            if (shaken) c.fill(x + (len - pl) / 2 - 1, y + 10, pl + 2, 4, 0xD0120D16);
             boolean on = b.broken && (int) (time * 8) % 2 == 0;
             float far = b.broken ? pl : pl * b.poise;
-            c.fill(x + (len - far) / 2, y + 11, far, 2, b.broken ? on ? 0xFFFFFFFF : Inks.FLAME_DEEP : Inks.TALLOW);
+            if (shaken) c.fill(x + (len - far) / 2, y + 11, far, 2, b.broken ? on ? 0xFFFFFFFF : Inks.FLAME_DEEP : Inks.TALLOW);
             if (b.prime > 0) c.pic(Marks.of("prime" + b.prime), x + len + 3, y);
         }
         c.pop();
@@ -477,6 +522,31 @@ public final class Hud {
         c.pop();
     }
 
+    /** How many things lie in the pack that nobody has looked at; how long since the last; how much of the mark for it there is to see. */
+    private int fresh;
+    private float freshAge, packSeen, bossAge;
+
+    /** The pack has been opened: there is nothing more to tell about it. */
+    public void opened() {
+        fresh = 0;
+    }
+
+    /** A satchel and the key that opens it, when something has gone into it that one can wear, wield or learn: for a while, and again to whoever stops. Never in a fight. */
+    private void pack(Canvas c, int right, int y, float step) {
+        Now n = now;
+        boolean clear = finds.isEmpty() && n.seen > .5f && !n.fight && !n.dying && n.left < 0;
+        if (clear && fresh > 0) freshAge += step;
+        packSeen = toward(packSeen, clear && fresh > 0 && n.packKey != null && (freshAge < 12 || n.still > 2.5f), step);
+        if (packSeen <= .02f || n.packKey == null) return;
+        int key = Keys.width(n.packKey), x = right - 15 - key - 4;
+        c.push(0, 0, packSeen);
+        float hop = freshAge < .5f ? (float) Math.sin(freshAge * 2 * Math.PI) * 3 : 0;
+        Keys.draw(c, n.packKey, x, y + 3, 1, false);
+        c.pic(Marks.of("pack"), right - 14, y + 2 - Math.max(0, Math.round(hop)));
+        c.pic(Sheets.flame(time, 2), right - 5, y - 3);
+        c.pop();
+    }
+
     private String small;
     private float smallAge;
 
@@ -497,7 +567,7 @@ public final class Hud {
                 }
             }
         }
-        float y = h - 96;
+        float y = h - 96 - 20 * packSeen;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
             n.age += step;
@@ -577,6 +647,10 @@ public final class Hud {
         f.says = says;
         f.kind = kind;
         finds.add(f);
+        if (icon.startsWith("weapon.") || icon.startsWith("charm.") || icon.startsWith("armour.") || icon.startsWith("spell.") || icon.equals("item.point")) {
+            fresh++;
+            freshAge = 0;
+        }
     }
 
     private void found(Canvas c, int w, int h, float step) {
