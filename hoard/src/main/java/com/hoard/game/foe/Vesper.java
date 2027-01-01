@@ -71,9 +71,17 @@ public final class Vesper extends Wyrm {
     }
 
     @Override
+    void wake(net.minecraft.entity.Entity who) {
+        super.wake(who);
+        // First in the air.
+        coiled = false;
+    }
+
+    @Override
     void calm() {
         super.calm();
         coiled = true;
+        laid = 100;
         me.extra = 0;
         round = 0;
         out = 21.5;

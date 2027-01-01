@@ -138,9 +138,24 @@ public final class Hedges {
                 Noises.near(i == 0 ? "arm.briar.hit" : i == 1 ? "arm.snuffer.breath" : "arm.floe.freeze", .5f, .8f);
             }
         }
+        // The country ends where the map does, and there is nothing to stand on behind it.
+        double wx = Math.max(EDGE, Math.min(1024 - EDGE, p.posX)), wz = Math.max(EDGE, Math.min(1024 - EDGE, p.posZ));
+        if (wx != p.posX || wz != p.posZ) {
+            boolean stood = p.onGround;
+            p.moveEntity(wx - p.posX, 0, wz - p.posZ);
+            p.onGround = stood;
+            if (wx != p.posX) p.motionX = 0;
+            if (wz != p.posZ) p.motionZ = 0;
+            if (quiet == 0) {
+                quiet = 900;
+                Glass.say("It goes on and on out there. I told Ma I'd stay where there's a road.");
+            }
+        }
         lastX = p.posX;
         lastZ = p.posZ;
     }
+
+    private static final double EDGE = 5;
 
     static void set(Stage s, float dt) {
         I.show(s, dt);

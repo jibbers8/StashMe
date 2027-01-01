@@ -712,8 +712,19 @@ final class Spells {
         }
         final double g = Fx.ground(x, y + .6, z, 6);
         if (Double.isNaN(g)) return;
-        // Just where the server puts it.
-        final double cx = Math.floor(x - .5) + 1, cz = Math.floor(z - .5) + 1;
+        // Under a low roof there is nowhere to go.
+        if (self) for (int i = 1; i <= 4; i++) if (Fx.solid(p.posX, g + i + .5, p.posZ)) {
+            Fx.crumbs(x, g, z, 16, 4, 2);
+            Fx.dust(x, g, z, 1, 2);
+            Noises.at("land", x, g, z, .8f, .9f);
+            return;
+        }
+        // Just where the server puts it, and never round our own head.
+        double mx = Math.floor(x - .5) + 1, mz = Math.floor(z - .5) + 1;
+        if (!self) for (int i = 0; i < 3 && Math.abs(mx - p.posX) < 1.4 && Math.abs(mz - p.posZ) < 1.4; i++)
+            if (Math.abs(x - p.posX) >= Math.abs(z - p.posZ)) mx += x >= p.posX ? 1 : -1;
+            else mz += z >= p.posZ ? 1 : -1;
+        final double cx = mx, cz = mz, hx = x, hz = z;
         if (self) Fight.I.lift = .98;
         final Stage.Actor a = new Stage.Actor(new Pose(column()).settle());
         Fx.crumbs(cx, g, cz, 34, 7, 3);
@@ -749,7 +760,7 @@ final class Spells {
                         Wire.toServer("rise", t);
                     }
                 }
-                if (age < .14f) for (EntityFoe e : around(cx, g + .5, cz, 1.3 * Math.sqrt(much))) {
+                if (age < .14f) for (EntityFoe e : around(hx, g + .5, hz, 1.3 * Math.sqrt(much))) {
                     if (had.contains(e.getEntityId())) continue;
                     had.add(e.getEntityId());
                     touch(Spell.UPTHRUST, e, new double[]{e.posX, e.posY + .3, e.posZ}, "legR", 0, 1, 0, much, .9f);

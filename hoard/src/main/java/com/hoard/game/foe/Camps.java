@@ -133,6 +133,12 @@ public final class Camps {
             }
             if (near == null) continue;
             List<EntityFoe> here = HERE.get(c);
+            if (here != null) for (EntityFoe f : here) if (!f.isDead && w.getEntityByID(f.getEntityId()) != f) {
+                // Let go with its piece of the country.
+                away(c);
+                here = null;
+                break;
+            }
             if (here == null && d < NEAR) come(w, c, near);
             else if (here != null && d > FAR) {
                 boolean busy = false;

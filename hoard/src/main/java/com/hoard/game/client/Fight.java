@@ -360,14 +360,16 @@ public final class Fight {
 
         feet(p, rides, sneakKey);
 
-        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && drink < 0 && !Spells.busy();
+        // A guard that is only still held does not throw away the blow that was struck out of it: it has to be asked for anew, or come back after.
+        boolean press = !useWas, early = move != null && t < move.strike * .7f;
+        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || early) && (drink < 0 || drunk) && !Spells.busy();
         if (family == Family.BOW || family == Family.STAFF) {
             // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time.
             if (use && !useWas && may && (move == null || t >= move.open || !move.id.equals(family == Family.BOW ? "bow.stave" : "staff.shove"))) {
                 play(Moves.of(family == Family.BOW ? "bow.stave" : "staff.shove"), 1);
                 guard(true, false);
             } else if (guard && (move == null || t > move.spent)) guard(false, false);
-        } else if (use && !guard && may) guard(true, true);
+        } else if (use && !guard && may && (press || !early && queued <= 0)) guard(true, true);
         else if (guard && (!use || winded > 0)) guard(false, true);
 
         // What is worked by holding goes on when a blow has broken it off, without being asked again.
@@ -1369,6 +1371,7 @@ public final class Fight {
     private void guard(boolean up, boolean hands) {
         guard = up;
         if (up) {
+            drink = -1;
             if (hands) {
                 // The shield may cut a blow short, but the next is no sooner for it.
                 float left = move != null && t >= move.strike && t < move.open ? Feel.now() + (move.open - t) / pace() : freeAt;

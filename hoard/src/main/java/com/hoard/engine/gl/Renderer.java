@@ -470,7 +470,20 @@ public final class Renderer {
         }
         if (rich == null || !rich.key.equals("true " + (shadows != null) + " " + (picture.samples > 0))) {
             if (rich != null) rich.close();
-            rich = new Look(true, shadows != null, picture.samples > 0);
+            rich = null;
+            try {
+                rich = new Look(true, shadows != null, picture.samples > 0);
+            } catch (IllegalStateException e) {
+                // There are drivers that refuse what all the others take. First without shadows, and then the plain look, before there is no game at all.
+                System.err.println("[hoard] no rich look: " + e.getMessage());
+                if (shadows != null) {
+                    shadows.close();
+                    shadows = null;
+                    canShadow = false;
+                    shadowLevel = 0;
+                } else canRich = false;
+                return prepare(s);
+            }
         }
         return rich;
     }

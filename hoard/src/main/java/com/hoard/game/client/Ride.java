@@ -89,11 +89,11 @@ public final class Ride {
     }
 
     /** We were falling, and now we are not. It holds its wings out by itself until we have got our breath back. */
-    void catches(EntityPlayerSP p, float to) {
+    void catches(EntityPlayerSP p, float to, float keeps) {
         double was = p.motionY * 20;
         flying(to, Math.max(10, Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ) * 20));
         vy = Math.max(-16, was * .6);
-        kept = 1.8f;
+        kept = keeps;
         spreads = false;
         p.fallDistance = 0;
         Feel.kick(0, 5, 0);

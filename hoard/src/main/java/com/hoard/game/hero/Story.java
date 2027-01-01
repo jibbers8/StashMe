@@ -156,6 +156,16 @@ public final class Story implements Tale.Hands {
                 Deeds.tell(p, Deeds.REACHED, s.to);
                 break;
             }
+            // Past it by another way, and on to what comes after it: nobody has to go back for a place.
+            int to = 0;
+            for (int i = tale.step(q.id) + 1; q.step(i) != null && q.step(i).deed.equals(Deeds.REACHED); i++) {
+                Places.Place on = Hoard.places().one(q.step(i).to);
+                if (on != null && near(on.x, on.y, on.z, 9)) to = i;
+            }
+            if (to == 0) continue;
+            tale.go(q.id, to);
+            Deeds.tell(p, Deeds.REACHED, q.step(to).to);
+            break;
         }
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
         if (ticks % 5 == 0) tell();
