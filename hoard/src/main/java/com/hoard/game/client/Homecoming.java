@@ -13,6 +13,9 @@ final class Homecoming {
     /** How long there is still blossom on the wind, in seconds. */
     private static float left;
     private static boolean passed = true;
+    /** How the country stands, which is told once, and the world it was told for. */
+    private static NBTTagCompound told;
+    private static net.minecraft.world.World of;
 
     private Homecoming() {
     }
@@ -26,11 +29,23 @@ final class Homecoming {
                     left = 150;
                     passed = false;
                 }
-                Hedges.I.know(t);
-                Sunward.I.open(t.getBoolean("west"));
-                Music.spring(t.getBoolean(Lairs.ALL[0]));
+                told = t;
+                of = Minecraft.getMinecraft().theWorld;
+                know(t);
             }
         });
+    }
+
+    private static void know(NBTTagCompound t) {
+        Hedges.I.know(t);
+        Sunward.I.open(t.getBoolean("west"));
+        Music.spring(t.getBoolean(Lairs.ALL[0]));
+    }
+
+    /** The first picture of a world wipes what was left of the last one. The news of this one may have come before it. */
+    static void again(net.minecraft.world.World w) {
+        if (told != null && of == w) know(told);
+        else told = null;
     }
 
     static void clear() {

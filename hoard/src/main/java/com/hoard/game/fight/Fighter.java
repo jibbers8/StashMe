@@ -276,6 +276,8 @@ public final class Fighter {
             x = t.getDouble("x");
             y = t.getDouble("y");
             z = t.getDouble("z");
+            // The land may have been made anew since.
+            y = com.hoard.game.foe.Ways.floor(p.worldObj, x, y, z, 6) + .05;
         } else {
             BlockPos s = HoardWorld.start();
             x = s.getX() + .5;

@@ -231,10 +231,13 @@ public final class Kit {
         spells.clear();
         for (String s : strings(t, "spells")) if (Spell.of(s) != null) spells.add(Spell.of(s));
         skills.clear();
+        int lost = 0;
         for (String s : strings(t, "skills")) if (Skill.of(s) != null) skills.add(Skill.of(s));
+        // One that a later version has done away with gives its point back.
+        else lost++;
         three(t, "worn", worn);
         three(t, "ready", ready);
-        points = t.getInteger("points");
+        points = t.getInteger("points") + lost;
         ends = t.getInteger("ends");
         flasks = t.getInteger("flasks");
         flasksMost = t.getInteger("flasksMost");

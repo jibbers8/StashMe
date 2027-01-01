@@ -119,6 +119,7 @@ public final class Ours {
         Sky.clear();
         Freed.after = false;
         TALE.read("");
+        com.hoard.game.client.Music.fresh();
         dragon = "";
         stage = 0;
         turn++;

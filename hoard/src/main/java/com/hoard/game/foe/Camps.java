@@ -42,7 +42,7 @@ public final class Camps {
         });
     }
 
-    private static NBTTagCompound page(EntityPlayerMP p) {
+    static NBTTagCompound page(EntityPlayerMP p) {
         return com.hoard.game.coop.Country.page(p, "camps");
     }
 

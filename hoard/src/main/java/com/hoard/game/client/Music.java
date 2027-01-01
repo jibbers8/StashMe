@@ -87,6 +87,12 @@ public final class Music {
     // ---- a few bars with a reason
 
     private static final Set<String> HEARD = new HashSet<String>();
+
+    /** Another book: no place in it has been heard yet. */
+    public static void fresh() {
+        HEARD.clear();
+    }
+
     private static String cue, cueLine;
     private static int cueEnd, lastMusic = -20000, entered, fightFrom;
     private static String stood = "";

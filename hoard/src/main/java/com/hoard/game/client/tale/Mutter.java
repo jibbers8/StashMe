@@ -29,6 +29,7 @@ final class Mutter {
     static void clear() {
         who = null;
         REST.clear();
+        SAID.clear();
         quiet = 60;
     }
 
