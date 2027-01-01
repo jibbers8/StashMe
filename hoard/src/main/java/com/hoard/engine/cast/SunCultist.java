@@ -32,7 +32,7 @@ public final class SunCultist extends Plated {
         Coat dark = Coat.flat(Coat.ramp(0x1E1418));
         headBone.over(-4, 0, -3.5, 8, 9, 8, .5, cloth.side(Paint.NORTH, dark).side(Paint.DOWN, NOTHING)).box(-3, 9, -1, 6, 1, 5, cloth.shade(1)).box(-3.5, 0, 0, 7, 8, 4, dark);
         Coat pan = brass.ink("ekt", 0xE0FF8A2A, 0x1A0E0E, 0xE6D8B2);
-        headBone.front(-5.5, 1.6, -5.4, 1, pan, "   55555   ", "  4.....3  ", " 4.kk....3 ", "4.kkek....2", "4.kekk.kk.2", "3..kk..ke.1", "2t.......t1", " ktttktttk ");
+        headBone.front(-5.5, 1.6, -5.4, 1, pan, "   55555   ", "  4.....3  ", " 4.kk....3 ", "4.keek....2", "4.keek.kk.2", "3..kk..ke.1", "2t.......t1", " ktttktttk ");
         Model.Bone jaw = headBone.bone("jaw", 0, 1.4, -2.4).joined();
         jaw.front(-5.5, -3, -2.9, 1, pan, " tkttkttkt ", "  3kkkkk1  ", "   22222   ");
         int[] lean = {4, -27, 31, 58, -52, 84, -88}, long_ = {6, 4, 5, 4, 6, 5, 4};
