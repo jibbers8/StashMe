@@ -18,6 +18,10 @@ final class Duels {
             sand(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getDouble("wx"), t.getDouble("wz"));
             return true;
         }
+        if (what.equals("trickle")) {
+            for (int i = 0; i < 3; i++) trickle(t.getDouble("x" + i), t.getDouble("y" + i), t.getDouble("z" + i));
+            return true;
+        }
         if (what.equals("crash")) {
             crash(s);
             return true;
@@ -43,6 +47,16 @@ final class Duels {
             double a = Dust.off(.42), ca = Math.cos(a), sa = Math.sin(a), ux = wx * ca - wz * sa, uz = wz * ca + wx * sa, v = 5 + Dust.R.nextDouble() * 8, up = 2 + Dust.R.nextDouble() * 4.6;
             if (i % 2 == 0) Dust.chip(x, y + .1, z, ux * v, up, uz * v, .025 + Dust.R.nextDouble() * .05, i % 3 == 0 ? 0xB89A6C : i % 3 == 1 ? 0x8A6E4A : c, 0, .9);
             else Dust.mote("smoke", x + ux * .3, y + .2, z + uz * .3, ux * v, up * .55, uz * v, .22 + Dust.R.nextDouble() * .3, 1.5, i % 3 == 0 ? 0xC4A677 : 0x9A7E58, .55, .25, .6, .97, .7 + Dust.R.nextDouble() * .6);
+        }
+    }
+
+    /** Two seconds of it, in a thread as wide as what is going to follow: anybody who looks up, or down, knows where not to be. */
+    private static void trickle(double x, double y, double z) {
+        Noises.at("sand", x, y - 2, z, 2, .7f);
+        for (int i = 0; i < 70; i++) {
+            double px = x + Dust.off(.7), pz = z + Dust.off(.7), v = 2 + Dust.R.nextDouble() * 5;
+            if (i % 2 == 0) Dust.chip(px, y, pz, Dust.off(.2), -v, Dust.off(.2), .03 + Dust.R.nextDouble() * .06, i % 4 == 0 ? 0x7E7876 : 0xA29C98, 0, 2.4);
+            else Dust.mote("smoke", px, y - Dust.R.nextDouble() * 2, pz, 0, -v * .8, 0, .25 + Dust.R.nextDouble() * .3, .6, 0xC2B49C, .5, .3, 0, .6, 1.2 + Dust.R.nextDouble() * 1.2);
         }
     }
 

@@ -77,6 +77,11 @@ public final class Orla extends Person {
         c2.over(-4, -7, -.4, 8, 8, 1, .12, deep);
         c3.over(-4.5, -6, -.3, 9, 7, 1, .1, deep.bottom(2, trim).torn(2));
         face(0x46667E, 0xB8B2A8, 2, 1, 2).set(0, 0, 9);
+        // No lines beside the nose: with them she would be smiling. A short mouth that is kept shut.
+        for (int i = -1; i <= 1; i += 2) headBone.box(i > 0 ? 2 : -3, 2, -4.62, 1, 1, 1, skin);
+        model.get("jaw").box(-2, -.5, -5.88, 1, 1, 1, skin.shade(-1)).box(1, -.5, -5.88, 1, 1, 1, skin.shade(-1));
+        // Tired, and looking all the same.
+        for (int i = -1; i <= 1; i += 2) headBone.box(i > 0 ? 1 : -3, 4.45, -4.61, 2, 1, 1, skin.shade(-1));
         hair(white, 6, "33333333", "33____33", "3______3").headBone.box(3, 1, -4.72, 1, 5, 1, Coat.flat(ramp(0xB87A66)));
         // It has come loose at the sides since this morning, and nobody has had time for it.
         for (int i = -1; i <= 1; i += 2) headBone.over(i > 0 ? 3.4 : -4.4, 1, -4.2, 1, 6, 3, .25, white.torn(2));
