@@ -1544,11 +1544,6 @@ public final class Fight {
             Feel.nudge(0, 0, -.07f);
             Feel.rattle(heavy ? .5f : .25f);
             push(wx * (heavy ? .8 : .3), wz * (heavy ? .8 : .3));
-        } else if (how.equals("last")) {
-            boolean not = knows(Skill.NOTTHERE);
-            Feel.slow(not ? .25f : .5f, not ? 1 : .35f, .25f);
-            Feel.flash(.7f, .85f, 1, .16f, .15f);
-            Noises.near("dodge", 1, 1.4f);
         } else if (how.equals("hurt")) {
             Friends.I.torn();
             float harm = tag.getFloat("harm"), w = Math.min(1.5f, .45f + harm / 28);

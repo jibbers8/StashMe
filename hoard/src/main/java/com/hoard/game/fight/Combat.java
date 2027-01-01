@@ -181,8 +181,11 @@ public final class Combat {
         b.had = had;
         // Out of the blue. By our own hand, that is: a fire that creeps up on somebody is no great feat.
         if (f != null && (b.melee && !"dragon".equals(b.by) || com.hoard.rpg.Spell.of(b.by) != null) && to.ambushed() > 1) {
-            b.harm *= to.ambushed();
-            b.poise *= to.ambushed();
+            boolean not = f.kit.knows(Skill.NOTTHERE);
+            int times = to.ambushed() + (not ? 1 : 0);
+            b.harm *= times;
+            b.poise *= times;
+            if (not) f.fill(30);
             tell(f, "ambush", b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ), to);
         }
         String left = to.primer;
@@ -384,13 +387,8 @@ public final class Combat {
         t.setBoolean("heavy", b.heavy || b.harm >= 28);
         t.setString("with", b.by);
         if (f.dodging()) {
-            // The later the better: a dodge that began just before the blow.
-            boolean last = f.now >= f.safeUntil && f.now - f.dodgeSince <= 4;
-            t.setString("how", last ? "last" : "dodged");
-            if (last) {
-                f.fill(f.kit.knows(Skill.NOTTHERE) ? 30 : 10);
-                if (f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;
-            }
+            // Early or late is all the same: it got out of the way, and that is what it is for.
+            t.setString("how", "dodged");
             struck(to, t);
             return Blow.Outcome.DODGED;
         }
