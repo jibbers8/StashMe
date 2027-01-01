@@ -1362,6 +1362,11 @@ public final class Pup implements Eyes.Prop {
             return;
         }
         if (way == Way.SHOULDER || w.equals("spark")) return;
+        if (w.equals("beat")) {
+            // The small one's is a flutter, and three a second of it.
+            if (age > 2) Noises.at("hawthorn.wing", at[0], at[1], at[2], (way == Way.RIDDEN ? .3f : .45f) * f.strength, 2.1f - age * .3f + Dust.R.nextFloat() * .1f);
+            return;
+        }
         if (w.equals("gust")) {
             Dust.puff(at[0], y, at[2], age, Dust.ground(x, y, z));
             return;

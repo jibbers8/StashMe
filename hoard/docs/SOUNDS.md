@@ -11,10 +11,10 @@ candlewright `out|flare`, gatekeeper `slam`, heron `tip`, fetch `bounce|back`, w
 **Ourselves** `focus.full`, `drink`, `level`, `land`, `splash`, `step.grass|leaf|stone|wood|sand|snow|water|gravel` (`Noises.step(entity, volume, pitch)` finds the ground; our own steps, landings and splashes are made already)
 **Primed** `burning|chilled|charged` **set off** `erupt|shatter|arc`
 **Spells** `spell.lance|rime|chain|upthrust|hook|ward|starfall|double`, `.hit` for lance, hook, ward (something stopped by it), starfall (each star), double (he pops), and `spell.ward.burst`
-**Foes** `.alert|attack|hurt|die|idle|step` for `goblin ogre wolf boar bones drowned wight imp armour troll gilded`, and `goblin.laugh|flee`, `wolf.howl`, `wight.wail`, `foe.glint` (cannot be parried), `foe.call`, `drum.beat|stop`, `pot.throw|break`
+**Foes** `.alert|attack|hurt|die|idle|step` for `goblin ogre wolf boar bones drowned wight imp armour troll gilded human`, and `goblin.laugh|flee`, `wolf.howl`, `wight.wail`, `foe.glint` (cannot be parried), `foe.call`, `drum.beat|stop`, `pot.throw|break`
 **Dragons** `.inhale|roar|breath|wing|step|hurt|die|land` for `hawthorn dirge kiln vesper`, `.pant` for the first three, `dirge.wail`, `vesper.shed`; `inhale` (.6 to .9 s, ends with the mouth opening) goes before a roar or a breath, those two begin at once, breath is about 2.5 s; `die` is one sound cut to the whole death
 **Hawthorn's hollow** `jaws` (a dragon's teeth meeting on nothing), `tree.creak` (.6 s, wood about to go), `tree.fall` (a bough or a trunk comes down or is torn out), `thorn.stir` (.7 s, something under the earth), `thorn.rise`, `spring` (3 s: everything opening at once, birds at the end of it)
-**Ours** `pup.chirp|purr|spark|growl|roar|fetch|sleep`
+**Ours** `pup.chirp|purr|spark|growl|roar|fetch|sleep` (`hawthorn.wing` for its wings)
 **Menus** `ui.hover|click|open|close|coin|take|equip|page|quest|quest.done|deny|buy`, `coin.spill` **World** `door`, `chest`, `hearth`, `stones`, `beacon`, `anvil`, `bird` (the first morning)
 **Talk** `talk.low|high|ghost|goblin`, one syllable under every third letter
 
@@ -39,3 +39,4 @@ to listen; `far.tree` is for who never does.
 **Off the road** loops `aside.oak|door|choir|duel|table|grave` begin by themselves at the marks `aside <name>`; `aside.supper|boat` wait for `Air.aside(name, true)`, and `Air.aside(name, x, y, z)` is for one that moves. The mason at the grave stops
 by himself inside twelve blocks (`aside.grave.stop`). Single: `aside.scarecrow`, `aside.door.key|open`, `aside.choir.oops|clap`, `aside.notches`, `aside.supper.sit|up`, `aside.lanterns`, `aside.chalk.light|turn`.
 **The Lodger** `lodger.step|creak|sails|settle|wake`, all made to be heard with `far`. **More animals** `life.hare|fox|heron|owl|frog|swallow|duck|ducklings|bat|bee|dragonfly|deer|geese`, and `ogre.snore`.
+**Which slider** `player` is what our hands and feet do and what doors and trees do, `hostile` is everybody with a voice (foes, people, our own dragon), `ambient` is air, fire and water. Nothing is `block` or `neutral`: those two have no slider on our page.

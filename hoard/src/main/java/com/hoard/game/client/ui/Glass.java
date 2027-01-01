@@ -57,6 +57,11 @@ public final class Glass {
     /** Whether Minecraft still wants to tell them how to open the inventory. Not while we are in the country. */
     private static boolean was, hintWas;
 
+    /** What it was before we came, or false if we have not touched it. */
+    static boolean hintWas() {
+        return was && hintWas;
+    }
+
     private static final class Said {
         final Hud.Word word = new Hud.Word();
         double x, y, z;
@@ -163,12 +168,17 @@ public final class Glass {
         return hintLeft > 2;
     }
 
-    /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
     /** Something we cannot see is about to strike. way: degrees to the right of where we look. */
     public static void warn(float way) {
         hud.warn(way);
     }
 
+    /** Somebody has hit us from where we do not look. way: the same. */
+    public static void struck(float way) {
+        hud.struck(way);
+    }
+
+    /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
     public static void hint(String words) {
         hint = words;
         hintLeft = 3;
@@ -206,7 +216,19 @@ public final class Glass {
 
     static void leave() {
         Minecraft mc = Minecraft.getMinecraft();
-        mc.theWorld.sendQuittingDisconnectingPacket();
+        net.minecraft.server.integrated.IntegratedServer s = mc.getIntegratedServer();
+        if (mc.isIntegratedServerRunning() && s != null && !s.isServerStopped()) {
+            // Our own country is told to stop before we hang up, and not after, as Minecraft does it. It stops by itself as soon as it sees us gone,
+            // and then never comes to the thing Minecraft asks of it next and waits for: with friends here, where nothing stands still, the game could freeze on leaving.
+            mc.loadingScreen.displayLoadingString("");
+            s.initiateShutdown();
+            while (!s.isServerStopped()) try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        if (mc.theWorld != null) mc.theWorld.sendQuittingDisconnectingPacket();
         mc.loadWorld(null);
         mc.displayGuiScreen(new Title());
     }
@@ -312,15 +334,19 @@ public final class Glass {
         if (e.gui instanceof net.minecraft.client.gui.GuiDisconnected && !Title.minecrafts) e.gui = Doors.shut((net.minecraft.client.gui.GuiDisconnected) e.gui);
         if (e.gui instanceof Show) Title.minecrafts = false;
         if (e.gui instanceof GuiSelectWorld || e.gui instanceof GuiMultiplayer) Title.minecrafts = true;
-        if (e.gui instanceof GuiDownloadTerrain && HoardWorld.is(mc.theWorld)) e.gui = new Dark();
+        if (e.gui instanceof GuiDownloadTerrain && HoardWorld.is(mc.theWorld)) e.gui = new Dark(false);
         if (!HoardWorld.is(mc.theWorld) || mc.thePlayer == null) return;
         // Falling in a fight never comes to this; anything else that kills us puts us straight back.
         if (e.gui instanceof GuiGameOver) {
-            e.gui = new Dark();
+            e.gui = new Dark(true);
             later(() -> mc.thePlayer.respawnPlayer());
-        } else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(new PauseBoard());
+        } else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(Doors.pause());
         else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
     }
+
+    private static Over over;
+    private static net.minecraft.client.gui.GuiIngame theirGlass;
+    private static net.minecraft.client.LoadingScreenRenderer theirCurtain;
 
     private static final int BACK = 48170;
 
@@ -339,6 +365,18 @@ public final class Glass {
 
     /** Between asking for the country and standing in it. */
     static final class Dark extends net.minecraft.client.gui.GuiScreen {
+        /** Come instead of Minecraft's own page for the dead. That one it takes away itself when one lives again; this one has to go by itself. */
+        private final boolean fallen;
+
+        Dark(boolean fallen) {
+            this.fallen = fallen;
+        }
+
+        @Override
+        public void updateScreen() {
+            if (fallen && mc.thePlayer != null && mc.thePlayer.getHealth() > 0 && !mc.thePlayer.isDead) mc.displayGuiScreen(null);
+        }
+
         @Override
         public void drawScreen(int x, int y, float partial) {
             Window w = Window.GLASS.begin();
@@ -409,10 +447,17 @@ public final class Glass {
         Minecraft mc = Minecraft.getMinecraft();
         Choices.arrive();
         Pane.tick();
-        // Minecraft makes these two after every mod has had its say.
-        if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);
-        if (!(mc.loadingScreen instanceof Curtain)) mc.loadingScreen = new Curtain(mc);
         boolean in = HoardWorld.is(mc.theWorld) && mc.thePlayer != null;
+        // Minecraft makes these two after every mod has had its say. In any other world they are whoever's they were; on our title ours already, for the way in.
+        boolean ours = HoardWorld.is(mc.theWorld) || mc.theWorld == null && !Title.minecrafts;
+        if (ours && !(mc.ingameGUI instanceof Over)) {
+            theirGlass = mc.ingameGUI;
+            mc.ingameGUI = over == null ? over = new Over(mc) : over;
+        } else if (!ours && mc.ingameGUI instanceof Over && theirGlass != null) mc.ingameGUI = theirGlass;
+        if (ours && !(mc.loadingScreen instanceof Curtain)) {
+            theirCurtain = mc.loadingScreen;
+            mc.loadingScreen = new Curtain(mc);
+        } else if (!ours && mc.loadingScreen instanceof Curtain && theirCurtain != null) mc.loadingScreen = theirCurtain;
         Controls.in(in);
         if (in) {
             // "Press E to open your inventory": not here, where E is for something else.

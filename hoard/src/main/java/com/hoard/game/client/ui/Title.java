@@ -90,7 +90,7 @@ public final class Title extends Show {
 
         @Override
         public void join() {
-            Minecraft.getMinecraft().displayGuiScreen(new Title(new Doors.Join()));
+            Minecraft.getMinecraft().displayGuiScreen(new Title(Doors.join()));
         }
 
         @Override

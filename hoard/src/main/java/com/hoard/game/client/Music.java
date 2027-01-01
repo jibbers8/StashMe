@@ -90,6 +90,19 @@ public final class Music {
         dip = Math.min(dip, how);
     }
 
+    private static int spoken = -100;
+    private static float under = 1;
+
+    /** Somebody is talking to us, this tick: fire, water, air and tune go on underneath, and not over him. */
+    public static void spoken() {
+        spoken = Client.ticks();
+    }
+
+    /** How much of all that is left meanwhile. */
+    static float under() {
+        return under;
+    }
+
     // ---- a few bars with a reason
 
     private static final Set<String> HEARD = new HashSet<String>();
@@ -173,6 +186,7 @@ public final class Music {
         else duck = Math.min(1, duck + .035f);
 
         dip = Math.min(1, dip + .055f);
+        under += MathHelper.clamp_float((now - spoken < 4 && now >= spoken ? .5f : 1) - under, -.04f, .025f);
         boolean here = HoardWorld.is(mc.theWorld) && mc.getRenderViewEntity() != null;
         String music = null, air = null;
         boolean once = false;
@@ -442,7 +456,7 @@ public final class Music {
         public void update() {
             if (line.tune != this) donePlaying = true;
             float v = line.now * duck;
-            volume = v * v * (3 - 2 * v) * line.level * dip;
+            volume = v * v * (3 - 2 * v) * line.level * dip * under;
         }
     }
 }

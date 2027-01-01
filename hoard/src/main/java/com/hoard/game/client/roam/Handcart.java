@@ -76,7 +76,7 @@ final class Handcart extends Play {
                 if (when(.3, dt)) them[1].say("It's a cart. We found it.").act("point");
                 if (when(3, dt)) her.say("I was pulling it.");
                 if (when(5.4, dt)) them[0].say("She came with it.");
-                if (when(8, dt)) them[2].say("Bagsy the wheels.");
+                if (when(8, dt)) them[2].say("I want the wheels.");
                 if (far < 14) {
                     for (Body b : them) b.watches = true;
                     them[1].say("This one's in front of it as well.");

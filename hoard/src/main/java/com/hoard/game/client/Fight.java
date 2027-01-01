@@ -379,7 +379,7 @@ public final class Fight {
             drink = 0;
             drunk = false;
             Noises.near("drink", 1, 1);
-        }
+        } else if (drinkKey && !drinkWas && drink < 0) Noises.near("ui.deny", .7f, Mine.KIT.flasks > 0 ? 1 : .8f); // none left, or nothing to mend
         if (look && !inspectWas && move == null && !drawing && !guard) inspect = 0;
         if (jump && !jumpWas) {
             if (p.onGround) jumpedAt = Feel.now();
@@ -1691,6 +1691,11 @@ public final class Fight {
             float harm = tag.getFloat("harm"), w = Math.min(1.5f, .45f + harm / 28);
             hurtAgo = 0;
             hurtSide = (float) side;
+            if (wx * wx + wz * wz > 1e-4) {
+                float way = (float) Math.toDegrees(Math.atan2(-side, -ahead));
+                // The jolt of the picture says it as well, unless they have turned that off; whoever is before our eyes needs no pointing at.
+                if (Math.abs(way) > 40) com.hoard.game.client.ui.Glass.struck(way);
+            }
             cuts = 0;
             if (flame > 0) {
                 // Out.
@@ -1867,7 +1872,7 @@ public final class Fight {
         }
         if (!HoardWorld.is(mc.theWorld) || e.dwheel == 0 || !Keys.free()) return;
         e.setCanceled(true);
-        swap(1 - Mine.KIT.held);
+        if (com.hoard.game.client.ui.Choices.wheel) swap(1 - Mine.KIT.held);
     }
 
     @SubscribeEvent

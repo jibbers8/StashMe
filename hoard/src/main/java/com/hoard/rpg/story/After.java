@@ -17,8 +17,8 @@ public final class After {
             last = a[0];
             l.add(new String[]{a[0], a[2]});
         }
-        l.add(new String[]{dragon == null || dragon.isEmpty() ? "The dragon" : dragon, "ate the slippers, and slept on the Queen's feet, and was good. Mostly."});
-        l.add(new String[]{"And you", "were asked what you would like. You said you would like to mind some horses."});
+        l.add(new String[]{dragon == null || dragon.isEmpty() ? "The dragon" : dragon, "ate the slippers, slept on the Queen's feet, and was good."});
+        l.add(new String[]{"And you", "were asked what you would like. You said: some horses to mind."});
         return l;
     }
 }

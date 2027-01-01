@@ -186,7 +186,7 @@ def _(r, s):
 
 def spot(name, level, sec, **k):
     def put(f):
-        sound(name, 1, level, 'world', 'block', loop=True, note=f.__doc__)(lambda r, i: round_(lambda s: f(r, s), sec, 1.5))
+        sound(name, 1, level, 'world', 'ambient', loop=True, note=f.__doc__)(lambda r, i: round_(lambda s: f(r, s), sec, 1.5))
         return f
     return put
 

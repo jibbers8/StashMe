@@ -41,7 +41,7 @@ final class Spells {
     private static Spell spell, last;
     private static int slot;
     private static float t, after = 9, grown = 1;
-    private static final boolean[] WAS = new boolean[3];
+    private static final boolean[] WAS = new boolean[3], RESTING = new boolean[3];
     private static int wanted = -1;
     private static float wait;
     private static boolean twice;
@@ -103,6 +103,10 @@ final class Spells {
     static void frame(Stage s, EntityPlayerSP p, float dt) {
         after += dt;
         for (int i = 0; i < 3; i++) {
+            // In a fight nobody looks into the corner to see whether it is ready again.
+            boolean rested = Mine.KIT.ready(i) != null && Mine.ready(Mine.KIT.ready(i)) >= 1;
+            if (rested && RESTING[i] && Music.danger() > 0 && Fight.I.dying < 0) Noises.near("focus.full", .2f, 1.5f);
+            RESTING[i] = Mine.KIT.ready(i) != null && !rested;
             boolean down = Keys.down(Keys.SPELLS[i]) && !Reckon.on() && Fight.I.dying < 0;
             if (down && !WAS[i] && Mine.KIT.ready(i) != null) {
                 wanted = i;

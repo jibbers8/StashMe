@@ -59,7 +59,7 @@
 
 = tuesday | It Is Still Tuesday | side
 1 | Find the reeve's ledger at the caravan | camp rustwood 1 | took item.ledger | The reeve has lost a book. It's got what everyone owes in it, for eleven years.
-2 | Take the ledger back, or do not | who:reeve | | I looked. My mum's in it. It'd fit on a hearth, if somebody was clumsy.
+2 | Take the ledger back, or lose it in a hearth | who:reeve | | I looked. My mum's in it. It'd fit on a hearth, if somebody was clumsy.
 3 | Tell the reeve | who:reeve | | It burned very well, for a boring book.
 
 = laces | Both Feet | side
@@ -67,7 +67,7 @@
 2 | Tell Pip | who:child | | The left one first. I mustn't forget. The left one.
 
 = samples | A Promotion | side
-1 | Give three candles to three dark houses | who:townsman 1,townswoman 1,townsman 2 | samples 3 | Tansy is giving candles away. I'm not to say she's giving candles away.
+1 | Give a candle each to Mr Arkwright, Mrs Hale and Old Dunmore | who:townsman 1,townswoman 1,townsman 2 | samples 3 | Tansy is giving candles away. I'm not to say she's giving candles away.
 2 | Tell Tansy | who:chandler | | Mr Arkwright held it like a baby.
 
 = soup | Notice of Resignation | side
@@ -94,4 +94,4 @@
 2 | Take the oil to Hob | who:keeper | | I carried it up. I counted the steps. He's right about the steps.
 
 = forty | Forty Names | side
-1 | Find the knights' rings and take them to the Queen | who:queen | forty 10 | It's a knight's ring. Somebody left it at a shrine. I think there'll be more.
+1 | Find the knights' rings, mostly at shrines, for the Queen | who:queen | forty 10 | It's a knight's ring. Somebody left it at a shrine. I think there'll be more.

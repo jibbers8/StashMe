@@ -18,7 +18,7 @@ public final class Weapons {
         add("fetch", "Fetch", Family.SWORD, "Throw it. Catch it. Throw.", "The shield goes from one to the next and comes home. Press again just as it does, and it goes harder.", .8, 1.1, .85);
         add("woodsplitter", "Woodsplitter", Family.GREAT, "Two chops, straight down. Aim.", "It does one thing. The second time it does it, the ground opens for some way behind them.", 1.1, 1, 1);
         add("miller", "The Miller's Arm", Family.GREAT, "Do not stop.", "Each time round is quicker than the last, and it takes you with it. Starting is slow. Stopping is worse.", .85, 1.05, 1.2);
-        add("patience", "Patience", Family.GREAT, "Wait. Be hit. Once.", "One blow, and nothing in the world will stop it. Whatever they do to you while it is on its way up, it remembers.", 1.4, .8, 1.1);
+        add("patience", "Patience", Family.GREAT, "Hold it up. Take the hit. Once.", "One blow, and nothing in the world will stop it. Whatever they do to you while it is on its way up, it remembers.", 1.4, .8, 1.1);
         add("floe", "Floe", Family.GREAT, "Skate through. The third freezes.", "It lays its own ice. Go where you like on it, and cut whatever you pass.", .9, 1.1, .95);
         add("longdrop", "The Long Drop", Family.GREAT, "Up with it. Then down.", "The first blow throws you up after it. The second is the way down. The further, the wider.", 1.2, .9, 1);
         add("cutpurses", "The Cutpurses", Family.KNIVES, "Get behind them. Take everything.", "Five cuts before most people have managed one. From behind, every one of them finds something.", .9, 1.1, .9);

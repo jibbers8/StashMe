@@ -65,11 +65,24 @@ public final class Controls {
             KeyBinding.resetKeyBindingArrayAndHash();
         }
         IntHashMap<KeyBinding> hash = hash();
+        // One of ours that was put on a key they walk or fight with would be all that key does. We ask the board ourselves, so it still hears it.
+        List<KeyBinding> legs = country ? legs() : java.util.Collections.<KeyBinding>emptyList();
         if (country) for (KeyBinding k : inTheWay()) if (k.getKeyCode() != 0 && hash.lookup(k.getKeyCode()) == k) hash.removeObject(k.getKeyCode());
         for (KeyBinding k : Minecraft.getMinecraft().gameSettings.keyBindings)
-            if (k.getKeyCode() != 0 && OURS.equals(k.getKeyCategory()) == country) {
+            if (k.getKeyCode() != 0 && OURS.equals(k.getKeyCategory()) == country && !(country && shares(k, legs))) {
                 if (hash.lookup(k.getKeyCode()) != k) hash.addKey(k.getKeyCode(), k);
             }
+        for (KeyBinding k : legs) if (k.getKeyCode() != 0 && hash.lookup(k.getKeyCode()) != k) hash.addKey(k.getKeyCode(), k);
+    }
+
+    private static List<KeyBinding> legs() {
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        return java.util.Arrays.asList(g.keyBindForward, g.keyBindBack, g.keyBindLeft, g.keyBindRight, g.keyBindJump, g.keyBindAttack, g.keyBindUseItem);
+    }
+
+    private static boolean shares(KeyBinding k, List<KeyBinding> with) {
+        for (KeyBinding o : with) if (o.getKeyCode() == k.getKeyCode()) return true;
+        return false;
     }
 
     private static boolean told;
@@ -85,7 +98,12 @@ public final class Controls {
     static void save() {
         boolean out = kept != null;
         if (out) in(false);
-        Minecraft.getMinecraft().gameSettings.saveOptions();
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        // Whether they still want to be told how to open the inventory is for their other worlds.
+        boolean hint = g.showInventoryAchievementHint;
+        g.showInventoryAchievementHint = hint || Glass.hintWas();
+        g.saveOptions();
+        g.showInventoryAchievementHint = hint;
         if (out) in(true);
     }
 
@@ -153,8 +171,8 @@ public final class Controls {
             case Keyboard.KEY_BACKSLASH: return "\\";
             case Keyboard.KEY_MINUS: return "-";
             case Keyboard.KEY_EQUALS: return "=";
-            case Keyboard.KEY_PRIOR: return "Page up";
-            case Keyboard.KEY_NEXT: return "Page down";
+            case Keyboard.KEY_PRIOR: return "PgUp";
+            case Keyboard.KEY_NEXT: return "PgDn";
             default:
         }
         if (code < 0) return "Mouse " + (code + 101);

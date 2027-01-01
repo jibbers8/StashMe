@@ -8,7 +8,7 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 |---|---|---|---|---|
 | start | 700, 470 | 108 | crest | A road over the shoulder of a hill at the wood's edge. **First sight of the game**: looking west, the whole vale, the lake, the castle black against the sun. An upset wagon |
 | Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, a causeway and gatehouse to the east. Great hall, keep, chapel, wizard's crooked tower, walls to walk |
-| Mirrormere | 450, 540 | 76 | r 90 | Lake round the rock's west and south. Boats. Drains south as a river, over a fall, to the Sallows |
+| Wickwater (in the code: mirrormere) | 450, 540 | 76 | r 90 | Lake round the rock's west and south. Boats. Drains south as a river, over a fall, to the Sallows |
 | Underwick | 590, 545 | 80 | 90 x 80 | Town on the lake's east shore: square, inn (the Second Candle), smithy, chandler's, 14 or so houses, jetties, market, allotments |
 | Rustwood | 700-1010, 340-820 | 84-110 | | Old oak and beech, streams, hollows, sunken paths |
 | goblin camps | 800,430 / 880,520 / 780,690 | | r 16 | Each different: a wrecked caravan, a palisade in a ring of roots, a mill they have ruined |

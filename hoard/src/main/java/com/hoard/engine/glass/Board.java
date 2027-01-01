@@ -18,6 +18,11 @@ public abstract class Board {
 
         /** The name on the key for one of the game's own controls: "key.hoard.talk" gives "E". */
         String key(String control);
+
+        /** Whether this is that key, whatever is written on it. */
+        default boolean is(String control, char letter, int code) {
+            return String.valueOf(letter).equalsIgnoreCase(key(control));
+        }
     }
 
     public static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;

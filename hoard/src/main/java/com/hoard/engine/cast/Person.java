@@ -123,7 +123,7 @@ public class Person extends Human {
         Coat face = skin.ink("wekrmb", 0xF2EEE2, eye, 0x2A1714, blush(f[3]), 0x4A211C, brow);
         // Eyes are two pixels high, so that they can be read from across a room; the old ones' have come down a little.
         String[] rows = age == 0 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", "r......r", "..kkkk..", "........"}
-                : age == 3 ? new String[]{"........", ".1....1.", "........", "1111.111", "1we..ew1", "21....12", ".1kkkk1.", "1......1"}
+                : age == 3 ? new String[]{"........", ".1....1.", "........", ".1....1.", "1we..ew1", ".1....1.", "1.kkkk.1", "........"}
                 : age == 2 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", ".1....1.", "1.kkkk.1", "........"}
                 : new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", "........", "..kkkk..", "........"};
         headBone.box(-4, 0, -4.5, 8, 8, 8, face.on(Paint.NORTH, 0, 0, rows));

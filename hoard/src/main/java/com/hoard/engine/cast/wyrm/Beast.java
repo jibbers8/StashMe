@@ -368,6 +368,8 @@ abstract class Beast implements Role, Part.Has, Bulk {
         float work = Math.max(0, Math.min(1, .75f + m.up * .12f - k.speed * .035f));
         k.effort += (work - k.effort) * (k.fresh ? 1 : 1 - (float) Math.exp(-k.dt * 2.5));
         k.beat += k.dt * beat * (.55f + .45f * k.effort);
+        // The working stroke begins at nought, and is the one that is heard.
+        if (k.beat >= 1 && k.effort > .35f && k.air > .5f) felt(m, "beat", 0, 0, 0, k.effort);
         k.beat -= (float) Math.floor(k.beat);
         // Down for a little less than half of it: the working stroke is the quick one.
         float u = k.beat < .45f ? k.beat / .45f * .5f : .5f + (k.beat - .45f) / .55f * .5f, a = u * 2 * (float) Math.PI, amp = (.25f + .75f * k.effort) * Math.min(1, k.effort * 4) * k.air;

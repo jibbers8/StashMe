@@ -122,6 +122,8 @@ public final class Hud {
         time += step;
         Now n = now;
         int w = c.wide, h = c.high;
+        narrow = w < 480;
+        across = w;
         for (Foe f : n.foes) if (!f.boss) foe(c, f);
         for (float[] t : n.tips) {
             Pic f = Sheets.flame(time, (int) t[0] & 3);
@@ -156,10 +158,11 @@ public final class Hud {
         c.pop();
         quest(c, step);
         boss(c, w, step);
-        pack(c, w - 8, h - 96, step);
+        pack(c, w - 8, h - 96 - lift(), step);
         notes(c, w, h, step);
         hint(c, w, h, step);
         warned(c, w, h, step);
+        struck(c, w, h, step);
         c.pop();
         place(c, w, h, step);
         found(c, w, h, step);
@@ -229,7 +232,7 @@ public final class Hud {
         lost = Math.max(lost, health);
         focus += (n.focus - focus) * Math.min(1, step * 12);
 
-        int len = Math.max(70, Math.min(150, Math.round(n.most * 4.4f))), y = bottom - 24;
+        int len = candle(), y = bottom - 24;
         int sx = jolt > .5f ? 1 : 0;
         x += sx;
         channel(c, x, y, len, 11);
@@ -318,11 +321,11 @@ public final class Hud {
         if (coins != n.coins) {
             coins = n.coins;
             // Beside the candle if that is there, else in its place; and it stays where it began.
-            if (coinsAge > 4.5f) coinsAt = body > .3f || n.fight ? x + Math.max(70, Math.min(150, Math.round(n.most * 4.4f))) + 6 : x;
+            if (coinsAge > 4.5f) coinsAt = body > .3f || n.fight ? x + candle() + 6 : x;
             coinsAge = 0;
         }
         coinsAge += step;
-        if (coinsAt == x && body > .3f) coinsAt = x + Math.max(70, Math.min(150, Math.round(n.most * 4.4f))) + 6;
+        if (coinsAt == x && body > .3f) coinsAt = x + candle() + 6;
         float d = n.coins - coinsShown;
         coinsShown = Math.abs(d) < .6f ? n.coins : coinsShown + d * Math.min(1, step * 9);
         float a = Math.min(1, coinsAge * 8) * Math.max(0, Math.min(1, 4.5f - coinsAge));
@@ -383,15 +386,33 @@ public final class Hud {
                 if (up > 0 && up < 16) c.fill(sx + 3, y + 3 + 16 - up, 16, 1, 0x90FFE28A);
             }
             if (flash[i] > 0) c.fill(sx + 2, y + 2, 18, 18, Inks.alpha(0xFFFFF0C0, flash[i] * .6f));
-            Keys.draw(c, n.spellKeys[i], sx + 11 - Keys.width(n.spellKeys[i]) / 2, y - 7, ready ? 1 : .55f, false);
+            // Long ones would lie across each other: then the middle one stands on the two beside it.
+            boolean wide = n.spellKeys[1] != null && n.spells[1] != null && (n.spells[0] != null && Keys.width(n.spellKeys[0]) + Keys.width(n.spellKeys[1]) > 48 || n.spells[2] != null && Keys.width(n.spellKeys[2]) + Keys.width(n.spellKeys[1]) > 48);
+            Keys.draw(c, n.spellKeys[i], sx + 11 - Keys.width(n.spellKeys[i]) / 2, y - 7 - (wide && i == 1 ? 12 : 0), ready ? 1 : .55f, false);
         }
         if (n.dragon != null) {
             int sx = right - 26, y = bottom - 26 - 17 - 26;
             slot(c, sx + 2, y, 22, n.dragonEnds ? 0xFFFFC94E : n.dragonReady >= 1 ? 0xFF6E9A4A : 0);
             c.pic(Icons.of(n.dragon), sx + 5, y + 3, n.dragonReady >= 1 ? -1 : 0xFF6A6070);
             Keys.draw(c, n.dragonKey, sx - 9, y + 5, n.dragonReady >= 1 ? 1 : .55f, false);
-            if (!n.dragonDoes.isEmpty()) Letters.PLAIN.rimmed(c, n.dragonDoes, sx - 13 - Letters.PLAIN.width(n.dragonDoes), y + 7, n.dragonReady >= 1 ? Inks.PALE : Inks.DIM);
+            if (!n.dragonDoes.isEmpty()) {
+                int len = Letters.PLAIN.width(n.dragonDoes);
+                Letters.PLAIN.rimmed(c, n.dragonDoes, lift() > 0 ? right - len : sx - 13 - len, lift() > 0 ? y - 10 : y + 7, n.dragonReady >= 1 ? Inks.PALE : Inks.DIM);
+            }
         }
+    }
+
+    private boolean narrow;
+    private int across;
+
+    /** How long our candle is: by how much there is of us, as long as it does not run into what we can cast. */
+    private int candle() {
+        return Math.max(70, Math.min(Math.min(150, across - 234), Math.round(now.most * 4.4f)));
+    }
+
+    /** On a narrow glass the word for what our dragon would do stands over it, or whatever is said in the middle would run into it; and everything above goes up as far. */
+    private int lift() {
+        return narrow && now.dragon != null && !now.dragonDoes.isEmpty() ? 12 : 0;
     }
 
     public static void slot(Canvas c, int x, int y, int size, int rim) {
@@ -582,7 +603,7 @@ public final class Hud {
                 }
             }
         }
-        float y = h - 96 - 20 * packSeen;
+        float y = h - 96 - lift() - 20 * packSeen;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
             n.age += step;
@@ -602,16 +623,22 @@ public final class Hud {
         }
     }
 
+    /** How much higher than one line it stands. */
+    private int hintHigh;
+
     private void hint(Canvas c, int w, int h, float step) {
         if (now.hint != null) oldHint = now.hint;
         hintSeen += ((now.hint != null ? 1 : 0) - hintSeen) * Math.min(1, step * (now.hint != null ? 9 : 7));
         if (hintSeen < .02f || oldHint == null) return;
-        int len = Letters.PLAIN.width(oldHint), x = (w - len) / 2, y = h - 56;
+        // Between what stands in the two corners; a second line goes on top, for below is ours.
+        List<String> l = Letters.PLAIN.even(oldHint, w - 90);
+        int len = 0;
+        for (String s : l) len = Math.max(len, Letters.PLAIN.width(s));
+        hintHigh = (l.size() - 1) * 14;
+        int x = (w - len) / 2, y = h - 56 - hintHigh;
         c.push(0, 5 * (1 - hintSeen), hintSeen);
-        for (int i = 0; i < 6; i++) {
-            c.fill(x - 14 + i * 2, y - 5 + 0, len + 28 - i * 4, 19, 0x24120D16);
-        }
-        Letters.PLAIN.rimmed(c, oldHint, x, y, Inks.PALE);
+        for (int i = 0; i < 6; i++) c.fill(x - 14 + i * 2, y - 5, len + 28 - i * 4, 19 + hintHigh, 0x24120D16);
+        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, y + i * 14, Inks.PALE);
         c.pop();
     }
 
@@ -634,6 +661,26 @@ public final class Hud {
             float x = back ? (w - len) / 2f : warnedWay < 0 ? 3 + i * 6 : w - 6 - i * 6, y = back ? h - 6 - i * 6 : (h - len) / 2f, wide = back ? len : 3, tall = back ? 3 : len;
             c.fill(x - 1, y - 1, wide + 2, tall + 2, Inks.alpha(0xFF120D16, a * .7f));
             c.fill(x, y, wide, tall, Inks.alpha(Inks.WAX_LIGHT, a));
+        }
+    }
+
+    private float struckAge = 99, struckWay;
+
+    /** See Glass.struck. */
+    public void struck(float way) {
+        struckWay = way;
+        struckAge = 0;
+    }
+
+    /** A wedge round the middle that points to where it came from: up is ahead, down is behind. It is told by its place, and not by its colour. */
+    private void struck(Canvas c, int w, int h, float step) {
+        struckAge += step;
+        if (struckAge > .8f) return;
+        float a = Math.min(1, (.8f - struckAge) * 3);
+        double at = Math.toRadians(struckWay);
+        for (int pass = 0; pass < 2; pass++) for (int k = 0; k < 5; k++) {
+            float far = 44 + k * 3, x = w / 2f + (float) Math.sin(at) * far, y = h / 2f - (float) Math.cos(at) * far, half = 5 - k + (pass == 0 ? 1 : 0);
+            c.fill(x - half, y - half, half * 2, half * 2, Inks.alpha(pass == 0 ? 0xFF120D16 : Inks.PALE, a * (pass == 0 ? .5f : .85f)));
         }
     }
 
@@ -660,15 +707,17 @@ public final class Hud {
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
-        int len = Letters.QUILL.width(place) * 2, y = Math.max(24, h / 9);
+        boolean large = Letters.QUILL.width(place) * 2 < w - 16;
+        int len = Letters.QUILL.width(place) * (large ? 2 : 1), y = Math.max(24, h / 9);
         c.push(0, 0, a);
-        Big.rimmed(c, place, (w - len) / 2f, y, Inks.PALE);
+        if (large) Big.rimmed(c, place, (w - len) / 2f, y, Inks.PALE);
+        else Letters.QUILL.rimmed(c, place, (w - len) / 2f, y + 12, Inks.PALE);
         int far = Math.round((len + 30) * ease(placeAge * .9f)) / 2 * 2 + 1;
         Sheets.rule(c, (w - far) / 2, y + 34, far, 0xFF120D16);
         Sheets.rule(c, (w - far) / 2, y + 33, far, Inks.PALE);
         if (!under.isEmpty()) {
             float b = Math.max(0, Math.min(1, (placeAge - .5f) * 2));
-            Letters.PLAIN.rimmed(c, under, (w - Letters.PLAIN.width(under)) / 2, y + 41, Inks.alpha(Inks.DIM, b));
+            Letters.PLAIN.spread(c, under, w / 2f, y + 41, w - 40, Inks.alpha(Inks.DIM, b));
         }
         c.pop();
     }
@@ -724,12 +773,15 @@ public final class Hud {
         int bar = f.says.indexOf('|');
         List<String> how = bar < 0 ? new ArrayList<String>() : (text < 110 ? Letters.PLAIN : Letters.QUILL).wrap(f.says.substring(0, bar), text);
         List<String> says = text < 110 ? new ArrayList<String>() : Letters.PLAIN.wrap(bar < 0 ? f.says : first(f.says.substring(bar + 1)), text);
-        int len = Math.max(head.width(f.name), Letters.PLAIN.width(f.kind));
+        int len = Letters.PLAIN.width(f.kind);
+        List<String> names = head.wrap(f.name, text);
+        for (String s : names) len = Math.max(len, head.width(s));
+        int more = (names.size() - 1) * 11;
         for (String s : how) len = Math.max(len, (text < 110 ? Letters.PLAIN : Letters.QUILL).width(s));
         for (String s : says) len = Math.max(len, Letters.PLAIN.width(s));
-        tall = 30 + says.size() * 11 + how.size() * 15 + (how.isEmpty() ? 0 : 3);
+        tall = 30 + more + says.size() * 11 + how.size() * 15 + (how.isEmpty() ? 0 : 3);
         float in = ease(f.age * 2.6f), a = Math.min(in, (life - f.age) * 2.5f);
-        int wide = 46 + len + 12, x = Math.max(w / 2 + 12, w - wide - 14), y = Math.min(h / 2 - 20, h - 104 - Math.max(44, tall) - 20 * Math.min(3, notes.size()));
+        int wide = 46 + len + 12, x = Math.max(w / 2 + 12, w - wide - 14), y = Math.min(h / 2 - 20, h - 104 - lift() - Math.max(44, tall) - 20 * Math.min(3, notes.size()));
         y = Math.max(44, y);
         c.push(14 * (1 - in), 0, a);
         for (int i = 0; i < 5; i++) c.fill(x - 10 + i * 4, y - 4, wide + 20 - i * 8, Math.max(44, tall) + 6, 0x30120D16);
@@ -743,8 +795,8 @@ public final class Hud {
             c.fill(Math.round(x + 20 + (float) Math.cos(t) * far), Math.round(y + 18 + (float) Math.sin(t) * far), 2, 2, Inks.alpha(Inks.FLAME, k));
         }
         Letters.PLAIN.rimmed(c, f.kind, x + 46, y, Inks.FLAME_DEEP);
-        head.rimmed(c, f.name, x + 46, y + 10, Inks.PALE);
-        int at = y + 28;
+        for (int i = 0; i < names.size(); i++) head.rimmed(c, names.get(i), x + 46, y + 10 + i * 11, Inks.PALE);
+        int at = y + 28 + more;
         // How it is used, in as many words as there is time for, before anything else about it.
         for (String s : how) {
             (text < 110 ? Letters.PLAIN : Letters.QUILL).rimmed(c, s, x + 46, at, Inks.FLAME);
@@ -782,7 +834,8 @@ public final class Hud {
         }
         String t = "On your knees", s = now.puller.isEmpty() ? "A friend can still pull you up" : now.puller + " has hold of you", n = String.valueOf((int) Math.ceil(now.left));
         Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 54, 0xFFE8C4A8);
-        Letters.PLAIN.rimmed(c, s, (w - Letters.PLAIN.width(s)) / 2, h / 2 - 20, Inks.PALE);
+        List<String> l = Letters.PLAIN.wrap(s, w - 24);
+        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h / 2 - 20 - (l.size() - 1 - i) * 11, Inks.PALE);
         bar(c, w / 2 - 60, h / 2 - 4, 120, now.left / 20, now.left < 6 ? 0xFFE0603C : 0xFFF0A848);
         if (now.pull > 0) bar(c, w / 2 - 60, h / 2 + 3, 120, now.pull, 0xFFFFE6B8);
         else Letters.PLAIN.rimmed(c, n, (w - Letters.PLAIN.width(n)) / 2, h / 2 + 5, Inks.PALE);
@@ -816,24 +869,13 @@ public final class Hud {
         saidLife = 2.2f + words.length() * .05f;
     }
 
-    /** Broken so that no line is left with one word on it. */
-    private static List<String> even(String s, int wide) {
-        List<String> l = Letters.PLAIN.wrap(s, wide);
-        if (l.size() > 1) for (int i = wide - 8; i > 60; i -= 8) {
-            List<String> m = Letters.PLAIN.wrap(s, i);
-            if (m.size() > l.size()) break;
-            l = m;
-        }
-        return l;
-    }
-
     private void said(Canvas c, int w, int h, float step) {
         saidAge += step;
         if (said.isEmpty() || saidAge > saidLife) return;
         float a = Math.min(1, Math.min(saidAge * 4, (saidLife - saidAge) * 3));
-        List<String> l = even(said, Math.min(260, w - 40));
+        List<String> l = Letters.PLAIN.even(said, Math.min(260, w - 90));
         c.push(0, 0, a);
-        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - (hintSeen > .1f ? 64 : 50) - (l.size() - i) * 12, Inks.PALE);
+        for (int i = 0; i < l.size(); i++) Letters.PLAIN.rimmed(c, l.get(i), (w - Letters.PLAIN.width(l.get(i))) / 2, h - (hintSeen > .1f ? 64 + hintHigh : 50) - (l.size() - i) * 12, Inks.PALE);
         c.pop();
     }
 }

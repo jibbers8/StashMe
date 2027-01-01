@@ -38,8 +38,10 @@ It likes you. That is going to be expensive.
 (point) Ambrose. If he says he is certain, ask him twice.
 ? spring=5
 (glad) I saw it from the window. It came up the hill like a tide, and there was *blossom* on it.
-I had forgotten it was a colour. I had been remembering it as a smell.
-! give:point.2 finish:spring begin:dead
+I did not know it at first. I had been remembering it as a smell.
+Here. This was Dame Hester's. She was the first through the gate, and she did not look back.
+So I did it for her.
+! give:charm.wishbone give:point.3 finish:spring begin:dead
 (point) And take that purse to Marrow, at the smithy. She can make a blade hit harder.
 I am told she has been looking at yours.
 > What now, ma'am?
@@ -99,9 +101,9 @@ I have been trying to think what one gives a person for that. I keep falling asl
 It is for the front gate. You may come in whenever you like, now. You need not say why.
 ! give:point.1 finish:sun
 ? once done:forty
-(sorry) That is the tenth ring. The other thirty came home in Osk's boat, a few at a time, years ago.
+(sorry) That is the tenth ring. The others came home in Osk's boat, a few at a time, years ago.
 I have them in a drawer.
-(sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. All forty.
+(sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. I can say every one of them now.
 Will you have this? It was to go to whoever finished the job.
 ! give:weapon.patience
 ? letter=3
@@ -169,7 +171,7 @@ Kill the dragon and what it took goes *home*. I am mostly sure of that.
 > Mostly?
   (cross) I am a wizard. If I were entirely sure I would be a clerk.
 > And the knights?
-  They went for the big one first. All forty. I did say. One starts with the *small* one.
+  They went for the big one first. Every one of them. I did say. One starts with the *small* one.
 (point) So. Hawthorn, in the Rustwood. But you cannot go hitting dragons with only a bit of iron.
 There is a ring of stones on the wood road. Stand in it. *Listen.*
 ! finish:road begin:spring
@@ -343,7 +345,7 @@ He's in the great forge, top of the Stair. Doors shut.
 ? fire=6
 (glad) Listen.
 ...That's a *fire*.
-(laugh) Hear it? It's *grumbling*! I'd forgotten they grumble!
+(laugh) Hear it? It's *grumbling*! They do that!
 > It suits you.
   Give me your hand. No, the other. There. That's how warm it's meant to be.
 > What will you make first?
@@ -411,9 +413,9 @@ Have the coat. It's got a pocket for everything, and it's never once been warm e
 (sorry) You look like you walk about. Would you drop these round? Three houses.
 They're... faulty. They're samples. They're *late*.
 > They look perfectly good to me.
-  (cross) I didn't ask how they looked. Three doors with no light in the window. Say it's a promotion.
+  (cross) I didn't ask how they looked. Arkwright, Hale, and old Dunmore. Say it's a promotion.
 > Say who they're from?
-  (cross) Certainly *not*. Three doors with no light in the window. Say it's a promotion.
+  (cross) Certainly *not*. Arkwright, Hale, and old Dunmore. Say it's a promotion.
 ! give:item.sample.3 begin:samples
 ~ dawn
 (laugh) Nobody's bought a candle all morning! *All morning!* I've shut the shop! I'm going to go and lie in a *field*!
@@ -744,11 +746,12 @@ Mab says I'm to give you these? She says I'm not to play with them.
 ~ done:cards
 (glad) He snored, you know. That's how they slept. They say it's too *quiet* now.
 ~ fire>3 !freed.kiln
-(point) I saw the front of him, the once. All plate. Only there's a *grate*, under the neck, and that's just bars. I'd aim for that.
+(point) I saw the front of him, the once. All plate. Only there's a *grate*, under the neck, just bars.
+I'd aim for that.
 (sorry) I've thought about it a good deal. I've had the time.
 ~
 (sigh) Cold's not so bad. You stop feeling it, and then you stop feeling that you've stopped.
-Mind the steps. They weren't cut for us. They were cut for *them*.
+You'll feel it in your knees. These steps weren't cut for us. They were cut for *them*.
 
 # penn | Mab | the old woman with the cards
 @ door forge 4 -9 | freed.kiln
@@ -788,9 +791,9 @@ D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed
   My Nell. She went out for mackerel. That Tuesday. I said I'd leave it on.
 (sorry) Only I'm out of oil. There's a wreck on the last beach, had barrels of it. I'd go myself.
 > I'll fetch it. | | begin:lamp
-  (point) Down the cliff. Mind the... well, all of it. Mind all of it.
+  (point) Down the cliff. Hold on to something. Hold on to all of it.
 > Your knees. | | begin:lamp
-  (laugh) I'm not even going to say it. Down the cliff. Mind all of it.
+  (laugh) I'm not even going to say it. Down the cliff, and hold on.
 ? lamp=2 dawn
 (laugh) Oil! Now he brings it! Nell, look, he's brought the *oil*!
 ! take:item.oil give:charm.hourglass give:point.1 finish:lamp
@@ -866,7 +869,7 @@ My two were born after. They think *shadows* only go the one way.
 ~ dawn
 (sigh) The butler. It was the *butler*.
 ~ freed.hawthorn
-Pollen. I'd forgotten *pollen*. (sorry) I had it in my mind as a good thing.
+Pollen. (sorry) I had it in my mind as a good thing.
 ~ aside.oak
 You slept in the oak? So did I, once. With Mrs Dunmore. (laugh) She wasn't Mrs Dunmore *then*.
 ~ !been.oak

@@ -23,11 +23,11 @@ import java.util.Map;
 /**
  * Makes a sound, straight away, on the client. Names are as in docs/SOUNDS.md.
  *
- * The card plays 26 sounds at once and Minecraft lets a footstep push out a sword blow, so we keep the count ourselves: when it is full the
+ * The card plays 26 sounds at once, up to five of them loops that are not in our count (fire, river, fall, somebody off the road, the wind), and Minecraft lets a footstep push out a sword blow, so we keep the count ourselves: when it is full the
  * least of what is playing goes, and a blow never does.
  */
 public final class Noises {
-    private static final int MOST = 22;
+    private static final int MOST = 20;
     private static final List<One> PLAYING = new ArrayList<One>();
     private static final Map<String, Boolean> KNOWN = new HashMap<String, Boolean>();
     private static final Map<String, int[]> SAID = new HashMap<String, int[]>();

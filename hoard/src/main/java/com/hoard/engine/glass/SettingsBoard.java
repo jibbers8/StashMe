@@ -35,6 +35,8 @@ public class SettingsBoard extends Board {
     private int group, scroll, rows = 1;
     private String dragging;
     private KeyLine asking;
+    /** How far down its grip the bar beside the keys is held. */
+    private float held;
 
     public SettingsBoard(List<Group> groups, List<KeyLine> keys, Runnable done) {
         this.groups = groups;
@@ -215,15 +217,26 @@ public class SettingsBoard extends Board {
             });
             if (hot || asking == k) c.fill(kx - 3, ky - 2, cw - 4, 16, asking == k ? 0x50A82C26 : 0x28A07F54);
             String clash = k.clash();
-            Letters.PLAIN.draw(c, clash != null ? k.label() + " (twice)" : k.label(), kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
-            if (asking == k) Letters.PLAIN.draw(c, "press a key", kx + cw - 12 - Letters.PLAIN.width("press a key"), ky + 3, Inks.WAX);
+            // Said as well as coloured, in full where there is room.
+            String twice = clash == null || asking == k ? "" : Letters.PLAIN.width(k.label() + " (twice)") < cw - 18 - Keys.width(k.key()) ? " (twice)" : " (2)";
+            Letters.PLAIN.draw(c, k.label() + twice, kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
+            if (asking == k) Letters.PLAIN.draw(c, "press", kx + cw - 12 - Letters.PLAIN.width("press"), ky + 3, Inks.WAX);
             else Keys.draw(c, k.key(), kx + cw - 12 - Keys.width(k.key()), ky, 1, false);
             if (hot && clash != null) says = "The same key as " + clash + ".";
         }
         if (most > 0) {
             int bar = rows * 17;
             c.fill(x + pw - 1, y, 1, bar, 0x50836A54);
-            c.fill(x + pw - 2, y + bar * scroll / (most + rows), 3, bar * rows / (most + rows), Inks.INK_SOFT);
+            final int top = y, grip = bar * rows / (most + rows);
+            boolean hot = spot("bar", x + pw - 8, y, 14, bar, () -> {
+                dragging = "bar";
+                // Taken hold of beside the grip, that comes to the hand.
+                float at = top + bar * scroll / (float) (most + rows);
+                held = my >= at && my < at + grip ? my - at : grip / 2f;
+            });
+            if ("bar".equals(dragging)) scroll = Math.max(0, Math.min(most, Math.round((my - held - top) * (most + rows) / bar)));
+            hot |= "bar".equals(dragging);
+            c.fill(x + pw - 2, y + bar * scroll / (most + rows), 3, grip, hot ? Inks.WAX : Inks.INK_SOFT);
         }
         return says;
     }
