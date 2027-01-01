@@ -24,7 +24,7 @@ public final class Ration {
     private double credit = SLACK, reckoned = Double.NaN;
     private final Map<String, double[]> flown = new HashMap<String, double[]>();
 
-    /** Whatever was under way is over sooner than usual: a dodge, a parry, a kill that is followed up, another weapon. */
+    /** Whatever was under way is over sooner than usual: a parry, a kill that is followed up, another weapon. */
     public void cut() {
         free = true;
     }

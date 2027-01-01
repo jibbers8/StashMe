@@ -309,7 +309,7 @@ public final class Vesper extends Wyrm {
             for (int i = 0; i < 3; i++) if (t >= 1.5 + i * .6 && last == i) {
                 last = i + 1;
                 // In the air when she bucks is as good as holding on.
-                if (at >= 0 && !covered(at) && p.onGround && !Combat.isDodging((EntityPlayerMP) p)) {
+                if (at >= 0 && !covered(at) && p.onGround && !Combat.isSafe((EntityPlayerMP) p)) {
                     NBTTagCompound n = new NBTTagCompound();
                     double rx = p.posX - X, rz = p.posZ - Z, l = Math.max(1, Math.sqrt(rx * rx + rz * rz));
                     n.setDouble("x", rx / l * 9);

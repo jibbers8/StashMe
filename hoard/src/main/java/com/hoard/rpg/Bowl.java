@@ -41,7 +41,7 @@ public final class Bowl {
 
     /** How hard he shoves the one he runs into, who may fly in his turn: always less than he was shoved himself, so that it comes to an end. */
     public static float on(double speed) {
-        return (float) speed;
+        return (float) speed * .7f;
     }
 
     /** What a drop of so many blocks costs. */

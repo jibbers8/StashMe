@@ -46,12 +46,11 @@ import java.util.Set;
 public final class Fight {
     static final Fight I = new Fight();
     /** How long a press waits for its turn, and how long a press may last and still be a light blow. */
-    private static final float WAITS = .38f, TAP = .13f, DODGE = .3f;
+    private static final float WAITS = .38f, TAP = .13f;
     /** For how long a press may be down and still be a click. Most are about a tenth of a second. */
     private static final float CLICK = .2f;
     /** For how long after a bow is full it is a perfect shot. */
     static final float PERFECT = .24f;
-    private static final float[] DODGES = {.78f, .74f, .62f, .46f, .30f, .20f};
 
     final Minecraft mc = Minecraft.getMinecraft();
 
@@ -137,12 +136,16 @@ public final class Fight {
     float winded;
 
     // ---- our feet
-    float dodge = -1, slide = -1;
-    private int dodgeTick = 9;
-    private double dodgeX, dodgeZ;
-    float dodgeSide, dodgeAhead;
-    private boolean dodgeWas, jumpWas, stepped2;
-    private float dodgeQueued, dodgedAt = -9;
+    float slide = -1;
+    /** Where the slide goes. */
+    private double slideX, slideZ;
+    /** Running, and how far into it we are, 0 to 1. It goes on, as Minecraft's does, until we stop going forward, whether the key is still down or not. */
+    private boolean sprints, runWas, sneakWas, forwardWas, jumpWas, stepped2;
+    float run;
+    /** When forward was last pressed, since when nobody we run past counts twice, and when we last slid. */
+    private float forwardAt = -9, brushedAt = -9, slidAt = -9;
+    /** Out of breath: not again before there is a little of it back. */
+    private boolean spent;
     private final Set<Integer> through = new HashSet<Integer>();
     private double pushX, pushZ, feetX, feetZ;
     private double fell;
@@ -227,17 +230,28 @@ public final class Fight {
         return drawing && weapon().family == Family.BOW && full && (weapon().is("longwait") || draw < weapon().full() + PERFECT);
     }
 
-    boolean dodging() {
-        return dodge >= 0;
+    boolean sprinting() {
+        return sprints;
+    }
+
+    boolean sliding() {
+        return slide >= 0;
+    }
+
+    /** Head down and going: one gets under things like that. */
+    boolean low() {
+        return slide >= 0 || sprints;
     }
 
     private void clear() {
         move = null;
         drawing = guard = false;
         step = -1;
-        dodge = slide = swap = drink = inspect = -1;
+        slide = swap = drink = inspect = -1;
+        sprints = spent = false;
+        run = 0;
         dying = kneels = -1;
-        winded = queued = dodgeQueued = haste = 0;
+        winded = queued = haste = 0;
         pushX = pushZ = 0;
         towed = null;
         waiting = turns = beats = catches = glideFor = 0;
@@ -315,10 +329,11 @@ public final class Fight {
         // On our dragon's back its teeth and its breath are what the hands command.
         boolean rides = Pup.riding();
         attack = !rides && clicked(Keys.down(mc.gameSettings.keyBindAttack), dt);
-        boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), dodgeKey = !rides && Keys.down(Keys.DODGE), drinkKey = Keys.down(Keys.DRINK);
+        boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), sneakKey = !rides && Keys.down(Keys.SNEAK), drinkKey = Keys.down(Keys.DRINK);
         boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT), jump = !rides && Keys.down(mc.gameSettings.keyBindJump);
         if (dying >= 0) {
             attackWas = attack;
+            sprint(false);
             return;
         }
         Family family = weapon().family;
@@ -330,7 +345,6 @@ public final class Fight {
             if (move != null) rhythm.press(com.hoard.rpg.Rhythm.of(weapon()), (t - move.open) / pace(), Math.min(.04f, Feel.real));
         }
         if (!attack) fresh = ours = false;
-        if (dodgeKey && !dodgeWas) dodgeQueued = .25f;
         if (first && !firstWas) swap(0);
         if (second && !secondWas) swap(1);
         if (drinkKey && !drinkWas && drink < 0 && Mine.KIT.flasks > 0 && Mine.health() < Mine.maxHealth() - .5f) {
@@ -344,19 +358,9 @@ public final class Fight {
             else if (knows(Skill.AIRSTEP) && !stepped2 && !p.isInWater()) airstep(p);
         }
 
-        // The feet come first: a dodge gets out of anything.
-        if (dodgeQueued > 0) {
-            dodgeQueued -= dt;
-            boolean free = wears(Charm.MOTHWING) && Feel.now() - dodgedAt < .7f;
-            if ((dodge < 0 || dodge > DODGE * .7f) && (Mine.stamina >= 14 || free)) dodge(p, free);
-        }
-        if (dodge < 0 && slide < 0 && dodgeKey && knows(Skill.SLIDE) && Feel.now() - dodgedAt < DODGE + .08f && p.onGround) {
-            slide = 0;
-            through.clear();
-        }
-        if (slide >= 0 && (!dodgeKey || slide > .75f || !p.onGround)) slide = -1;
+        feet(p, rides, sneakKey);
 
-        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && dodge < 0 && drink < 0 && !Spells.busy();
+        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || t < move.strike * .7f) && drink < 0 && !Spells.busy();
         if (family == Family.BOW || family == Family.STAFF) {
             // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time.
             if (use && !useWas && may && (move == null || t >= move.open || !move.id.equals(family == Family.BOW ? "bow.stave" : "staff.shove"))) {
@@ -364,13 +368,13 @@ public final class Fight {
                 guard(true, false);
             } else if (guard && (move == null || t > move.spent)) guard(false, false);
         } else if (use && !guard && may) guard(true, true);
-        else if (guard && (!use || dodge >= 0 || winded > 0)) guard(false, true);
+        else if (guard && (!use || winded > 0)) guard(false, true);
 
-        // What is worked by holding goes on when a blow or a dodge has broken it off, without being asked again.
+        // What is worked by holding goes on when a blow has broken it off, without being asked again.
         if (attack && !use && !guard && move == null && !drawing && winded <= 0 && lasts(weapon())) queued = Math.max(queued, .12f);
         if (queued > 0) {
             queued -= dt;
-            if (Reckon.ready(p) && dodge < 0 && swap < 0 && (move == null || t >= move.strike)) {
+            if (Reckon.ready(p) && swap < 0 && (move == null || t >= move.strike)) {
                 queued = 0;
                 fresh = false;
                 Reckon.begin(s, p);
@@ -381,7 +385,7 @@ public final class Fight {
 
         attackWas = attack;
         useWas = use;
-        dodgeWas = dodgeKey;
+        sneakWas = sneakKey;
         jumpWas = jump;
         drinkWas = drinkKey;
         firstWas = first;
@@ -395,8 +399,7 @@ public final class Fight {
 
     /** Whether the hands may begin something new. */
     private boolean ready() {
-        boolean air = dodge < 0 || dodge > .1f || knows(Skill.DASHCUT) && weapon().family.melee() && dodge > .03f;
-        return !drawing && (move == null ? Feel.now() >= freeAt || killed() || parried < .75f : t >= move.open || killed() && t >= move.spent) && air && swap < 0 && (drink < 0 || drink > .55f) && !Spells.busy();
+        return !drawing && (move == null ? Feel.now() >= freeAt || killed() || parried < .75f : t >= move.open || killed() && t >= move.spent) && swap < 0 && (drink < 0 || drink > .55f) && !Spells.busy();
     }
 
     /** With "And Another Thing", just after a kill. */
@@ -441,10 +444,6 @@ public final class Fight {
             sure = true;
             return;
         }
-        if (dodge >= 0 && knows(Skill.DASHCUT)) {
-            play(Moves.of(n + ".dashcut"), 1);
-            return;
-        }
         if (!p.onGround && !p.isInWater() && w.is("longdrop")) {
             // What goes up with it comes down with it.
             step = 1;
@@ -470,6 +469,11 @@ public final class Fight {
             runs = 0;
             play(Moves.of(n + ".dashcut"), 1.5f);
             push(-Math.sin(Math.toRadians(p.rotationYaw)) * 2.4, Math.cos(Math.toRadians(p.rotationYaw)) * 2.4);
+            return;
+        }
+        if (run > .6f && knows(Skill.DASHCUT) && p.onGround) {
+            run = 0;
+            play(Moves.of(n + ".dashcut"), 1);
             return;
         }
         if (f == Family.KNIVES) {
@@ -579,7 +583,6 @@ public final class Fight {
     void leap(double x, double y, double z, EntityFoe to) {
         tow(x, y + .8, z);
         leaps = true;
-        dodgedAt = Feel.now();
         turnTo = to;
         turning = .16f;
     }
@@ -682,11 +685,11 @@ public final class Fight {
         landedAgo += dt;
         for (int i = 0; i < Mine.REST.length; i++) Mine.REST[i] = Math.max(0, Mine.REST[i] - dt);
         for (Iterator<Float> i = marked.values().iterator(); i.hasNext(); ) if (i.next() < Feel.now()) i.remove();
-        boolean running = p.onGround && p.movementInput != null && p.movementInput.moveForward > .7f && move == null && !guard && !drawing;
-        runs = running ? runs + dt : p.onGround ? Math.max(0, runs - dt * 4) : runs;
+        if (runs > 1 && !com.hoard.game.client.ui.Choices.knows("sprint")) com.hoard.game.client.ui.Choices.learned("sprint");
+        runs = sprints && p.onGround ? runs + dt : p.onGround ? Math.max(0, runs - dt * 4) : runs;
         if (slide >= 0) slide += dt;
-        if (dodge >= 0 && (dodge += dt) > DODGE) dodge = -1;
-        if (dodge >= 0 || slide >= 0) brush(p);
+        run = sprints ? Math.min(1, run + dt * 5) : Math.max(0, run - dt * 4);
+        if (run > .5f || slide >= 0) brush(p);
         feetX = p.posX;
         feetZ = p.posZ;
         if (inspect >= 0 && ((inspect += dt) > 3.2f || move != null || drawing || guard || swap >= 0)) inspect = -1;
@@ -698,7 +701,7 @@ public final class Fight {
                 Feel.flash(.5f, 1, .6f, .12f, .25f);
                 if (wears(Charm.KETTLE)) Offs.off("kettle", p.posX, p.posY + 1, p.posZ, -1);
             }
-            if (drink > .85f || dodge >= 0 && !drunk) drink = -1;
+            if (drink > .85f) drink = -1;
         }
         if (move != null || drawing || guard || attack || Spells.busy()) drawn(true);
         // For a talk as well: down out of the picture, and up again when it is over.
@@ -1361,7 +1364,7 @@ public final class Fight {
         return Feel.partial;
     }
 
-    // ---- guard, dodge, change
+    // ---- guard, run, change
 
     private void guard(boolean up, boolean hands) {
         guard = up;
@@ -1382,52 +1385,74 @@ public final class Fight {
         Wire.toServer("guard", tag);
     }
 
-    private void dodge(EntityPlayerSP p, boolean free) {
-        dodgeQueued = 0;
-        float f = 0, r = 0;
-        if (Keys.down(mc.gameSettings.keyBindForward)) f++;
-        if (Keys.down(mc.gameSettings.keyBindBack)) f--;
-        if (Keys.down(mc.gameSettings.keyBindRight)) r++;
-        if (Keys.down(mc.gameSettings.keyBindLeft)) r--;
-        if (f == 0 && r == 0) f = -1;
-        float l = (float) Math.sqrt(f * f + r * r);
-        dodgeAhead = f / l;
-        dodgeSide = r / l;
-        double yaw = Math.toRadians(p.rotationYaw);
-        dodgeX = -Math.sin(yaw) * dodgeAhead - Math.cos(yaw) * dodgeSide;
-        dodgeZ = Math.cos(yaw) * dodgeAhead - Math.sin(yaw) * dodgeSide;
-        dodge = 0;
-        dodgeTick = 0;
-        dodgedAt = Feel.now();
-        through.clear();
-        stop();
-        freeAt = -9;
-        Spells.stop();
-        if (guard) guard(false, false);
-        if (weapon().is("wasps") && Flights.fetch(p)) {
-            dodge = -1;
-            dodgeTick = 9;
+    /** How much faster than walking: as much as in Minecraft. */
+    private static final double SPRINT = 1.3;
+
+    /** Running as Minecraft has it: the key, or forward twice, and then until we stop going forward. Sneaking out of it is a slide, for whoever knows how. */
+    private void feet(EntityPlayerSP p, boolean rides, boolean sneakKey) {
+        boolean forward = !rides && Keys.down(mc.gameSettings.keyBindForward) && !Keys.down(mc.gameSettings.keyBindBack), twice = false;
+        if (forward && !forwardWas) {
+            twice = Feel.now() - forwardAt < .35f;
+            forwardAt = Feel.now();
         }
-        if (!free) Mine.stamina = Math.max(0, Mine.stamina - Fighter.DODGE_COSTS);
-        Wire.toServer("dodge", null);
-        Noises.near("dodge", 1, .95f + Fx.R.nextFloat() * .1f);
-        Feel.kick(0, .8f, dodgeSide * 2.6f);
-        Feel.nudge(0, -.1f, 0);
-        Feel.wide = dodgeAhead > 0 ? 7 : dodgeAhead < 0 ? -4 : 2;
-        if (p.onGround) Fx.dust(p.posX, p.posY, p.posZ, .7, 1.6);
+        forwardWas = forward;
+        boolean key = !rides && Keys.down(Keys.SPRINT);
+        // To run is to change one's mind: a blow that is not on its way yet, or has done what it was for, is dropped for it.
+        if ((key && !runWas || twice) && forward && move != null && !move.falls && (t < move.strike * .7f || t >= move.open) && !Reckon.on()) stop();
+        runWas = key;
+        if (Mine.stamina <= 1) spent = true;
+        else if (Mine.stamina > 24) spent = false;
+        boolean can = forward && !spent && !guard && !drawing && winded <= 0 && drink < 0 && dying < 0 && kneels < 0 && slide < 0 && !Spells.busy() && !Reckon.on() && p.ridingEntity == null && (move == null || t >= move.spent + .05f);
+        if (sneakKey && !sneakWas && weapon().is("wasps") && Flights.fetch(p)) sneakWas = true;
+        else if (sneakKey && !sneakWas && run > .6f && knows(Skill.SLIDE) && p.onGround && Feel.now() - slidAt > 1.1f) {
+            double yaw = Math.toRadians(p.rotationYaw);
+            slideX = -Math.sin(yaw);
+            slideZ = Math.cos(yaw);
+            slide = 0;
+            slidAt = Feel.now();
+            through.clear();
+            Noises.near("dodge", 1, .85f);
+            Feel.kick(0, .8f, 1.2f);
+            Fx.dust(p.posX, p.posY, p.posZ, .7, 1.6);
+        }
+        if (slide >= 0 && (!sneakKey || slide > .75f || !p.onGround)) slide = -1;
+        // On into the next one without a stop: whoever still holds the key runs again as soon as he may.
+        sprint(can && !sneakKey && (sprints || twice || key));
+    }
+
+    private void sprint(boolean on) {
+        if (on == sprints) return;
+        sprints = on;
+        if (on) inspect = -1;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setBoolean("on", on);
+        Wire.toServer("run", tag);
+    }
+
+    /** Off the ground at a run, one goes further, as in Minecraft. */
+    @SubscribeEvent
+    public void leaps(net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent e) {
+        if (e.entity != mc.thePlayer || !sprints || !HoardWorld.is(e.entity.worldObj)) return;
+        double yaw = Math.toRadians(e.entity.rotationYaw);
+        e.entity.motionX -= Math.sin(yaw) * .16;
+        e.entity.motionZ += Math.cos(yaw) * .16;
     }
 
     /** Whoever we go through, or into, on our way. */
     private void brush(EntityPlayerSP p) {
         double bx = p.posX - feetX, bz = p.posZ - feetZ, l2 = bx * bx + bz * bz;
         if (l2 > 4) return;
+        if (Feel.now() - brushedAt > 1.6f) {
+            through.clear();
+            brushedAt = Feel.now();
+        }
         for (EntityFoe e : foes(p, 3)) {
             if (through.contains(e.getEntityId()) || Math.abs(e.posY - p.posY) > 1.6) continue;
             double k = l2 < 1e-6 ? 0 : MathHelper.clamp_double(((e.posX - feetX) * bx + (e.posZ - feetZ) * bz) / l2, 0, 1), dx = feetX + bx * k - e.posX, dz = feetZ + bz * k - e.posZ;
-            double near = e.width / 2 + (weapon().family == Family.KNIVES ? .75 : .45);
+            double near = e.width / 2 + (weapon().family == Family.KNIVES ? 1.1 : .55);
             if (dx * dx + dz * dz > near * near) continue;
             through.add(e.getEntityId());
-            double wx = dodgeX, wz = dodgeZ;
+            double way = Math.sqrt(l2), wx = slide >= 0 ? slideX : way < 1e-3 ? 0 : bx / way, wz = slide >= 0 ? slideZ : way < 1e-3 ? 0 : bz / way;
             if (slide >= 0 && e.kind.weight <= 3) {
                 hit(Moves.of("shoulder"), e, new EntityFoe.Touch("legR", e.posX, e.posY + .3, e.posZ, 0), wx, .3, wz, .9f, 4.5f, false, Blow.Prime.NONE, false);
                 Feel.rattle(.25f);
@@ -1731,13 +1756,15 @@ public final class Fight {
         EntityPlayerSP p = (EntityPlayerSP) e.player;
         last = 1;
         if (e.phase == TickEvent.Phase.END) {
+            if (p.movementInput instanceof Steps) p.movementInput.sneak = ((Steps) p.movementInput).sneaks;
             landing(p);
             return;
         }
         if (!(p.movementInput instanceof Steps)) p.movementInput = new Steps();
         p.stepHeight = 1.05f;
         p.setSprinting(false);
-        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue((runs > 3 && knows(Skill.STRIDE) ? .168 : .1301) * light(weapon()));
+        double fast = !sprints ? 1 : SPRINT * (runs > 3 && knows(Skill.STRIDE) ? 1.14 : 1) * (Mine.KIT.wears(Armour.RUSTLEAF) ? 1.1 : Mine.KIT.wears(Armour.PLATE) ? .93 : 1);
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()));
         if (dying >= 0) {
             p.motionX = p.motionZ = 0;
             return;
@@ -1770,22 +1797,17 @@ public final class Fight {
             Reckon.walk(p);
             return;
         }
-        if (dodgeTick < DODGES.length) {
-            double k = DODGES[dodgeTick++] * (Mine.KIT.wears(Armour.RUSTLEAF) ? 1.22 : Mine.KIT.wears(Armour.PLATE) ? .82 : 1);
-            p.motionX = dodgeX * k;
-            p.motionZ = dodgeZ * k;
-            if (p.onGround) p.motionY = Math.min(p.motionY, 0);
-            else p.motionY *= .6;
-        } else if (slide >= 0) {
-            double k = .56 - slide * .42;
-            p.motionX = dodgeX * k;
-            p.motionZ = dodgeZ * k;
+        if (slide >= 0) {
+            double k = .5 - slide * .4;
+            p.motionX = slideX * k;
+            p.motionZ = slideZ * k;
             Fx.dust(p.posX, p.posY, p.posZ, .35, .8);
         } else if (!p.onGround && !p.isInWater() && p.movementInput.moveForward > 0) {
             // As fast through the air as over the ground.
             double yaw = Math.toRadians(p.rotationYaw);
-            p.motionX -= Math.sin(yaw) * .0062;
-            p.motionZ += Math.cos(yaw) * .0062;
+            double more = .0262 * fast - .02;
+            p.motionX -= Math.sin(yaw) * more;
+            p.motionZ += Math.cos(yaw) * more;
         }
         if (p.isInWater() && p.onGround && !p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
             // Wading is heavy going, but it is not swimming.
@@ -1865,6 +1887,9 @@ public final class Fight {
 
     /** What the keys do to our feet: our own key to creep with, and slower while the hands are busy. */
     private final class Steps extends MovementInputFromOptions {
+        /** What the key says, for everybody but the edge. */
+        boolean sneaks;
+
         Steps() {
             super(mc.gameSettings);
         }
@@ -1879,7 +1904,7 @@ public final class Fight {
             }
             float k = 1;
             // Everything that asks Minecraft whether we creep, here and on the server, has its answer from this.
-            sneak = Keys.down(Keys.CREEP) && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
+            sneak = Keys.down(Keys.SNEAK) && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
             if (dying >= 0 || Reckon.on() || Pup.riding()) {
                 k = 0;
                 jump = false;
@@ -1894,6 +1919,23 @@ public final class Fight {
             if (sneak) k = Math.min(k, .42f);
             moveForward *= k;
             moveStrafe *= k;
+            // Minecraft holds back whoever sneaks at every edge, and this country goes down a block at a time. Only a real drop is an edge.
+            sneaks = sneak;
+            if (sneak && easy(mc.thePlayer)) sneak = false;
+        }
+
+        /** Whether it is no more than a step down, whichever way we are going. */
+        private boolean easy(EntityPlayerSP p) {
+            if (!p.onGround) return false;
+            double yaw = Math.toRadians(p.rotationYaw), x = -Math.sin(yaw) * moveForward + Math.cos(yaw) * moveStrafe, z = Math.cos(yaw) * moveForward + Math.sin(yaw) * moveStrafe;
+            x = Math.signum(x) * .75;
+            z = Math.signum(z) * .75;
+            return step(p, x, 0) && step(p, 0, z) && step(p, x, z);
+        }
+
+        private boolean step(EntityPlayerSP p, double x, double z) {
+            double g = Fx.ground(p.posX + x, p.posY + 1.2, p.posZ + z, 4);
+            return !Double.isNaN(g) && g > p.posY - 1.3;
         }
     }
 }

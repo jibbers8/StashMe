@@ -93,7 +93,7 @@ final class Reckon {
         if (seen != null) seen.end(p.posX, p.posZ);
         Fight f = Fight.I;
         if (f.guard) f.lower();
-        f.slide = f.dodge = -1;
+        f.slide = -1;
         f.play(Moves.of(f.weapon().family.name().toLowerCase(Locale.ROOT) + ".reckon." + (1 + turns++ % 2)), 1);
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("foe", on.getEntityId());

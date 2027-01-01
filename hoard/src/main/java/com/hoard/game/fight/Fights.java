@@ -96,10 +96,8 @@ public final class Fights {
             if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 5, null)) e.pull(at);
             else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 3.4, "snuffer", com.hoard.rpg.Moves.of("snuffer.1").harm * f.kit.weapon().at(f.kit.level()), 45, 11, null);
         });
-        Wire.onServer("dodge", (p, t) -> {
-            Fighter.of(p).dodged();
-            com.hoard.game.coop.Near.deed(p, "dodge", null);
-        });
+        Wire.onServer("roll", (p, t) -> Fighter.of(p).rolled());
+        Wire.onServer("run", (p, t) -> Fighter.of(p).runs = t.getBoolean("on"));
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
         Wire.onServer("drink", (p, t) -> {
             Fighter.of(p).drink();

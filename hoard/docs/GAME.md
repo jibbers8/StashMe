@@ -20,14 +20,15 @@ An action RPG in one handmade country, for Minecraft 1.8.9, alone or with up to 
 - Every enemy has **Poise**. Hits, parries and detonations wear it down. At nothing it **breaks**: it reels, glows at the edges, and a heavy blow is a **Reckoning**, a short brutal finisher in slow time that gives health back.
 - So a knight casts and a wizard swings, and the most dangerous place to stand is the best one.
 
-Nothing costs stamina except dodging and holding a guard up. No waiting to be allowed to play. Hard, but always the player's fault: every enemy attack is read from its body (a wind-up, a glint, a sound), never from a circle on the floor.
+Nothing costs stamina except running with somebody after you and holding a guard up. No waiting to be allowed to play. Hard, but always the player's fault: every enemy attack is read from its body (a wind-up, a glint, a sound), never from a circle on the floor.
 
 ## Controls
 | | |
 |---|---|
 | Left mouse | Light blows, a chain. Hold for the heavy one |
 | Right mouse | Guard or aim. Sword and shield: raise it just in time to parry |
-| Left Shift | Dodge in the direction you are moving. Untouchable for its first part |
+| Left Ctrl, or forward twice | Sprint, as in Minecraft: forwards, and until you let go of forward. Costs nothing on the open road. There is no dodge: one guards, parries, jumps, or is somewhere else |
+| Left Shift | Sneak |
 | Q R F | The three spells you have ready |
 | G | Your dragon: what it does depends on how grown it is |
 | C | Drink. Five flasks, refilled at any hearth |
@@ -40,7 +41,7 @@ Nothing costs stamina except dodging and holding a guard up. No waiting to be al
 |---|---|
 | Sword and shield | Quick three-cut chain. The shield parries: a perfect one breaks poise and slows time |
 | Greatsword | Slow, wide, shoves crowds. Swings through being hit. Charged blow splits the ground |
-| Twin knives | Very quick. Dodging through an enemy marks it, hitting the mark from behind opens it up |
+| Twin knives | Very quick. Sprinting close past an enemy marks it, hitting the mark from behind opens it up |
 | Bow | Draw for power. The last instant of the draw is a perfect shot. Weak points |
 | Staff | Bolts that home a little, a beam when held. Fills Focus by itself, folds when hit |
 

@@ -22,7 +22,7 @@ public final class Weapons {
         add("floe", "Floe", Family.GREAT, "Skate through. The third freezes.", "It lays its own ice. Go where you like on it, and cut whatever you pass.", .9, 1.1, .95);
         add("longdrop", "The Long Drop", Family.GREAT, "Up with it. Then down.", "The first blow throws you up after it. The second is the way down. The further, the wider.", 1.2, .9, 1);
         add("cutpurses", "The Cutpurses", Family.KNIVES, "Get behind them. Take everything.", "Five cuts before most people have managed one. From behind, every one of them finds something.", .9, 1.1, .9);
-        add("wasps", "The Wasps", Family.KNIVES, "Throw both. Wait for them.", "Out of the hand, and home by themselves. Hold to throw them so that they stick; dodge, and you are where they are.", 1, 1, 1);
+        add("wasps", "The Wasps", Family.KNIVES, "Throw both. Wait for them.", "Out of the hand, and home by themselves. Hold to throw them so that they stick; sneak, and you are where they are.", 1, 1, 1);
         add("briar", "Briar and Bramble", Family.KNIVES, "Whips. Count to nine.", "Five blocks of thorn. Eight cuts without being hit yourself, and the ninth tears all of them open again.", 1.1, .8, 1.6);
         add("flintsteel", "Flint and Steel", Family.KNIVES, "Left. Right. Both. In time.", "One, two, and both together. Keep the beat and it strikes a spark. Hurry and it is two pieces of metal.", 1, 1, 1);
         add("poacher", "The Poacher's Bow", Family.BOW, "Let go at the glint.", "A perfect shot goes through, and on to the next one.", 1, 1, 1);
