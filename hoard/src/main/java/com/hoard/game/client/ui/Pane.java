@@ -130,6 +130,11 @@ final class Pane {
         Choices.settle(4);
     }
 
+    /** Leaving in good order within those two seconds is not going down. */
+    static void done() {
+        if (ticks >= 0 && ticks < 40) Choices.keep("window.trying", null);
+    }
+
     /** Two seconds later: is it there, and as large as it should be? */
     private static void settled() {
         Minecraft mc = Minecraft.getMinecraft();
