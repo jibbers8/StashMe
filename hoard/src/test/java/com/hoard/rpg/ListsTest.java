@@ -58,7 +58,8 @@ public class ListsTest {
                 wrong.add("nobody looks like " + f.id);
                 continue;
             }
-            check(!f.moves.isEmpty(), f.id + " does nothing");
+            // Those who hold a mirror up for Amaranth hold a mirror up, and that is all they do.
+            check(!f.moves.isEmpty() || f.id.equals("gilded mirror"), f.id + " does nothing");
             check(f.health > 0 && f.poise > 0 && f.run >= f.walk && f.stand < f.sight, f.id + " cannot be right");
             for (Foe.Move m : f.moves) {
                 String who = f.id + ", " + m.act;
