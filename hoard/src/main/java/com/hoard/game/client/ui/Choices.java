@@ -305,6 +305,9 @@ public final class Choices {
             took = 0;
             return;
         }
+        // Waiting for a slow screen is not being slow. 0 is a screen that does not say.
+        int screen = Minecraft.getMinecraft().gameSettings.enableVsync ? org.lwjgl.opengl.Display.getDesktopDisplayMode().getFrequency() : 0;
+        if (screen > 0 && screen < 45) return;
         if (quiet > 0) {
             quiet -= Math.min(.25f, seconds);
             return;

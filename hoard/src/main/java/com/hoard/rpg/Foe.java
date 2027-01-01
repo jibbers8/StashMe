@@ -290,11 +290,11 @@ public final class Foe {
         f = add("bones", "Drowned Knight's Bones", Way.DUEL, 78, 60, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
         f.does("cut", 23, 20, 4).at(0, 2).often(3, 0).lunge(.9).then("lunge", .35);
         f.does("lunge", 30, 26, 6).at(1.6, 4.6).often(2, 4).lunge(3).track(140);
-        f = add("bones archer", "Barrow Archer", Way.RANGED, 62, 32, 1).body(.7, 1.9, "bones", "bone").pace(1.3, 3.8, 320, 14).worth(4, 9);
+        f = add("bones archer", "Archer, Retired", Way.RANGED, 62, 32, 1).body(.7, 1.9, "bones", "bone").pace(1.3, 3.8, 320, 14).worth(4, 9);
         f.sight = 30;
         f.does("shoot", 15, 10, 2).at(4, 28).often(3, 3).track(300).shot("arrow").then("shoot", .5);
         f.does("kick", 9, 22, 8).at(0, 1.3).often(5, 4);
-        f = add("drowned", "Drowned", Way.SHAMBLE, 145, 100, 3).body(.8, 1.8, "drowned", "flesh").pace(1.1, 2.4, 180, 1.4).worth(2, 9);
+        f = add("drowned", "Low Sallow Man", Way.SHAMBLE, 145, 100, 3).body(.8, 1.8, "drowned", "flesh").pace(1.1, 2.4, 180, 1.4).worth(2, 9);
         f.wet = true;
         f.does("swing", 24, 26, 6).at(0, 1.7).often(3, 0).lunge(.8).track(130).steady(16);
         f.does("grab", 19, 40, 1).at(0, 1.8).often(1.4, 7).lunge(1.6).track(120).steady(20).red().sure(.45);
@@ -306,7 +306,7 @@ public final class Foe {
         f = add("frost imp", "Frost Imp", Way.IMP, 30, 14, 0).body(.6, .8, "imp", "stone").pace(2.4, 6.6, 700, 8).worth(2, 5).fear(.4);
         f.does("throw", 14, 8, 2).at(4, 15).often(3, 2.6).track(400).shot("ice");
         f.does("claw", 12, 6, 1).at(0, 1.2).often(3, 0).lunge(1);
-        f = add("hollow armour", "Hollow Armour", Way.DUEL, 185, 145, 4).body(.9, 2.1, "armour", "armour").pace(1.2, 3.4, 190, 3).worth(8, 15);
+        f = add("hollow armour", "Nobody", Way.DUEL, 185, 145, 4).body(.9, 2.1, "armour", "armour").pace(1.2, 3.4, 190, 3).worth(8, 15);
         f.does("chop", 36, 36, 6).at(0, 2.4).often(3, 0).lunge(1).track(130).steady(40).then("sweep", .35);
         f.does("sweep", 30, 30, 9).at(0, 2.6).often(2, 0).lunge(.6).track(120).steady(40);
         f.does("thrust", 34, 30, 7).at(1.8, 4.4).often(2, 4).lunge(2.4).track(110).steady(40);

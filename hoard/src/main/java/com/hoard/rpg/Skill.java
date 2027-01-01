@@ -17,8 +17,8 @@ public enum Skill {
     AFTERTASTE(Branch.CRAFT, 0, "Aftertaste", "After most spells, your next blow carries it too."),
     THIEF(Branch.CRAFT, 1, "Waste Not", "Setting something off gives back part of what it cost."),
     BOTH(Branch.CRAFT, 1, "Both at Once", "An enemy can carry two spells. Both go off."),
-    LINGER(Branch.CRAFT, 2, "Long Candle", "What you leave on them stays on them, and jumps to a neighbour when it goes off."),
-    BREATH(Branch.CRAFT, 2, "Long Breath", "Time leans back while you cast."),
+    LINGER(Branch.CRAFT, 2, "Slow Wick", "What you leave on them stays on them, and jumps to a neighbour when it goes off."),
+    BREATH(Branch.CRAFT, 2, "No Hurry", "Time slows while you cast."),
     OVERFLOW(Branch.CRAFT, 3, "Overflowing", "With Focus full to the brim, a spell that strikes goes twice."),
     WEAVE(Branch.CRAFT, 3, "Three in a Row", "Three different spells, one after another: the third is free."),
 
@@ -26,7 +26,7 @@ public enum Skill {
     SHOULDER(Branch.WILD, 0, "Shoulder", "Sprint into somebody small and they are the one who moves."),
     NOTTHERE(Branch.WILD, 1, "Not There", "A first blow on somebody who has not seen you counts once more, and gives back some of your Focus."),
     SLIDE(Branch.WILD, 1, "Slide", "Sneak out of a sprint and you slide, and take their feet with you."),
-    EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with anything that flies, and the next one is ready at once."),
+    EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with an arrow, and the next one is half drawn before you ask."),
     FORAGER(Branch.WILD, 2, "Forager", "Every third large enemy you finish off fills a flask."),
     PACKMATE(Branch.WILD, 3, "Packmate", "Whoever your dragon has hold of, every blow is critical."),
     STRIDE(Branch.WILD, 3, "Long Stride", "Sprint for three seconds and you run faster still, and your first blow is a charge.");

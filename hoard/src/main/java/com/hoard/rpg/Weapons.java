@@ -24,7 +24,7 @@ public final class Weapons {
         add("cutpurses", "The Cutpurses", Family.KNIVES, "Get behind them. Take everything.", "Five cuts before most people have managed one. From behind, every one of them finds something.", .9, 1.1, .9);
         add("wasps", "The Wasps", Family.KNIVES, "Throw both. Wait for them.", "Out of the hand, and home by themselves. Hold to throw one so that it sticks; sneak, and the other goes and finds it.", 1, 1, 1);
         add("briar", "Briar and Bramble", Family.KNIVES, "Whips. Count to nine.", "Five blocks of thorn. Eight cuts without being hit yourself, and the ninth tears all of them open again.", 1.1, .8, 1.6);
-        add("flintsteel", "Flint and Steel", Family.KNIVES, "Left. Right. Both. In time.", "One, two, and both together. Keep the beat and it strikes a spark. Run past somebody, and they have one too.", 1, 1, 1);
+        add("flintsteel", "Strike-a-Light", Family.KNIVES, "Left. Right. Both. In time.", "One, two, and both together. Keep the beat and it strikes a spark. Run past somebody, and they have one too.", 1, 1, 1);
         add("poacher", "The Poacher's Bow", Family.BOW, "Let go at the glint.", "A perfect shot goes through, and on to the next one.", 1, 1, 1);
         add("threestring", "Three String", Family.BOW, "Get close. It kicks.", "Five arrows at once, in a fan, for as far as a long table. It throws you back about half as far.", .85, 1.05, 1);
         add("kitestring", "Kite String", Family.BOW, "Hold. Sew them together.", "No draw at all, just darts, and lightning between every one that sticks. A wall will do for one end.", .9, 1, 1);

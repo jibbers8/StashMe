@@ -206,7 +206,7 @@ public final class Hands {
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
         arms.flame += ((w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
-        boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f || f.drawing);
+        boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f);
         for (int i = 0; i < 2; i++) {
             boolean now = pulls && (f.move == null || !f.move.id.equals(i == 0 ? "briar.2" : "briar.1"));
             arms.taut[i] += ((now ? 1 : 0) - arms.taut[i]) * Math.min(1, dt * (now ? 40 : 7));
