@@ -1355,7 +1355,7 @@ public final class Fight {
             for (int i = 0; i < 6; i++) Fx.mote("slash").at(f.posX + Fx.spread(f.width * .6), f.posY + f.height * (.2 + Fx.R.nextDouble() * .7), f.posZ + Fx.spread(f.width * .6)).size(1.1, -2).turn(Fx.R.nextInt(360), 0).colour(0xE0304A).glow(1.6, 1).life(.16 + i * .02);
             Fx.hit(f.posX, f.posY + f.height * .6, f.posZ, 0, .5, 0, f.kind.made, 1, true);
         }
-        Noises.near("hit.critical", 1, .8f);
+        Noises.arm("briar", "nine", 0, 1, 1);
         cut.clear();
     }
 
