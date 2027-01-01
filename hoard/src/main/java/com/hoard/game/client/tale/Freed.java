@@ -47,6 +47,8 @@ class Freed implements Hold.Scene {
     private String word = "", under = "";
     private int beacons;
     private float skip;
+    /** Those that look at a beacon. */
+    private final List<Shot> lit = new java.util.ArrayList<Shot>();
 
     Freed(String who) {
         this.who = who;
@@ -70,8 +72,9 @@ class Freed implements Hold.Scene {
         } else if (who.equals("kiln")) {
             word = "Fire";
             under = "Somebody put the kettle on";
-            // Up on the mountain, and then down from one to the next, to the castle.
-            for (String[] s : new String[][]{{"beacon 3", "3"}, {"beacon 4", "3"}, {"beacon 2", "3"}, {"beacon 6", "2.6"}, {"beacon 5", "2.6"}, {"beacon 1", "5"}}) {
+            // The one above his door, then the town, where there is something on the boil at last, then the castle's own.
+            for (String[] s : new String[][]{{"beacon 3", "4"}, {"beacon 1", "5"}}) {
+                if (s[0].equals("beacon 1")) add("sight square", 0, 1, 0, 0, 2.4, 0, 84, 0, 10, -8, 64, 4.5);
                 Places.Place b = Hoard.places().one(s[0]);
                 Places.Place c = Hoard.places().one("hearth 3");
                 if (b == null) continue;
@@ -84,6 +87,7 @@ class Freed implements Hold.Scene {
                 }
                 double yaw = Math.toDegrees(Math.atan2(-dx, dz));
                 add(b.x - dx / d * 13 + dz / d * 4, b.y + 5, b.z - dz / d * 13 - dx / d * 4, 0, 1.2, 0, yaw + 12, 9, -5, 1, 60, Double.parseDouble(s[1]));
+                lit.add(shots.get(shots.size() - 1));
             }
         }
         for (Shot s : shots) all += s.long_;
@@ -178,7 +182,7 @@ class Freed implements Hold.Scene {
             holds = false;
             // A blink between one look and the next.
             s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
-            if (who.equals("kiln") && beacons <= i && at > .8f && (opens == null || t < from)) {
+            if (beacons <= i && lit.contains(o) && at > .8f && (opens == null || t < from)) {
                 beacons = i + 1;
                 Noises.near("beacon", 1, .9f + i * .04f);
             }

@@ -146,9 +146,15 @@ public final class Bags {
     }
 
     public static void pack(int page) {
+        pack(page, null);
+    }
+
+    private static void pack(int page, Runnable after) {
         fill();
         Noises.near("ui.open", .8f, 1);
-        Show.open(new PackBoard(BAG, chart(), Hoard.places(), page));
+        PackBoard p = new PackBoard(BAG, chart(), Hoard.places(), page);
+        p.after = after;
+        Show.open(p);
     }
 
     static void hearth(final int n) {
@@ -156,7 +162,7 @@ public final class Bags {
         Show.open(new HearthPage(BAG, chart(), Hoard.places(), n, new HearthPage.Acts() {
             @Override
             public void pack(int page) {
-                Bags.pack(page);
+                Bags.pack(page, () -> Bags.hearth(n));
             }
 
             @Override
@@ -199,6 +205,8 @@ public final class Bags {
         if (mc.currentScreen instanceof Show) fill();
         Chart c = chart();
         if (c != null) {
+            if (Show.now() instanceof PackBoard) ((PackBoard) Show.now()).dry(c, Hoard.places());
+            else if (Show.now() instanceof HearthPage) ((HearthPage) Show.now()).dry(c, Hoard.places());
             if (before != null) {
                 seen(before);
                 before = null;

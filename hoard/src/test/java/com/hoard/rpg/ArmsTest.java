@@ -88,10 +88,12 @@ public class ArmsTest {
     @Test
     public void smallOnesTakeAFewBlows() {
         float cut = Moves.of("sword.1").harm;
+        // The bones lie two regions further on, and by then the sword has been to the smith.
+        float later = Weapons.of("squire").at(2) / Weapons.of("squire").at(0);
         for (String id : new String[]{"goblin cutter", "bones"}) {
             Foe k = Foe.of(id);
             if (k == null) continue;
-            assertTrue(id, k.health > cut && k.health <= cut * 6);
+            assertTrue(id, k.health > cut && k.health <= cut * 6 * (id.equals("bones") ? later : 1));
         }
     }
 

@@ -187,7 +187,8 @@ public final class Music {
             } else if (fight > 0 && now - calmSince > 50) { // three breaths before we believe it
                 fight = 0;
                 boolean hard = fightMost > .55f && calmSince - fightFrom > 200;
-                restUntil = now + (hard ? 2700 : 1200);
+                // A scrap only interrupts the tune of the place, if that is still going somewhere unheard.
+                restUntil = !hard && playing("music." + stood) ? now : now + (hard ? 2700 : 1200);
                 if (hard && boss == null && forced == null) {
                     after = now + 30;
                     Air.still(125);

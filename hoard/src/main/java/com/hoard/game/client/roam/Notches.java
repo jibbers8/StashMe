@@ -47,7 +47,7 @@ final class Notches extends Aside {
             Passing.cue("odd");
         }
         // Outside, where there is nobody.
-        if (when(3.4, dt)) Passing.far("spell.lance.hit", x + 24, y + 1, z + 14, .5f, 60);
+        if (when(3.4, dt) || when(4.6, dt)) Passing.far("far.axe", x + 24, y + 1, z + 14, .5f, 60);
         if (when(3.8, dt)) finish();
     }
 

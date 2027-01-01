@@ -206,9 +206,9 @@ final class Knight extends Play {
                 beat(first ? 1 : 4);
             }
             if (beat == 2) {
-                if (when(2.6, dt)) man.say("And the cork out of your flask. I think it does something.");
-                if (when(6.6, dt)) man.say("I'd count, if I were you.");
-                if (t > 9) beat(4);
+                if (when(4.8, dt)) man.say("And the cork out of your flask. I think it does something.");
+                if (when(9.6, dt)) man.say("I'd count, if I were you.");
+                if (t > 13) beat(4);
             }
             if (beat == 4 && far > 25) beat(0);
         }

@@ -8,7 +8,7 @@ public final class Marks {
     private static final Map<String, Pic> ALL = new HashMap<String, Pic>();
 
     static {
-        add("flask", "..kkk..", "..kwk..", "..kgk..", ".kkgkk.", "krrrrrk", "kRrrrrk", "kRRrrrk", "krrrrdk", "krrrddk", ".kkkkk.");
+        add("flask", "..kkk..", "..kwk..", "..kwk..", ".kkskk.", "ksssssk", "kSssssk", "kSSsssk", "kssssDk", "ksssDDk", ".kkkkk.");
         add("flask.empty", "..kkk..", "..kik..", "..kik..", ".kkikk.", "kIiiiik", "kIiiiik", "kiiiiik", "kiiiiik", "kiiiiik", ".kkkkk.");
         add("coin", "..kkkk..", ".kttttk.", "kTttttok", "kTtootok", "kttootok", "ktttttok", ".kooook.", "..kkkk..");
         // The three ways to be primed differ in shape as well as in colour.
@@ -44,6 +44,10 @@ public final class Marks {
             case 'w': return 0xFFA06A3C;
             case 'l': return 0xFFCF9A5C;
             case 'q': return 0xFF6B4026;
+            // Stoneware.
+            case 's': return 0xFF8C6A4C;
+            case 'S': return 0xFFC8A47A;
+            case 'D': return 0xFF5E4432;
             case 'g': return 0xFFC08A2C;
             case 'G': return 0xFFFFF0AE;
             case 'i': return 0xB03A3844;

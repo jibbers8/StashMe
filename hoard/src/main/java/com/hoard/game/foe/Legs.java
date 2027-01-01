@@ -353,15 +353,6 @@ final class Legs {
         }
     }
 
-    /** How fast it is really going, for how it is drawn. */
-    double speedX() {
-        return vx + thrownX;
-    }
-
-    double speedZ() {
-        return vz + thrownZ;
-    }
-
     void still() {
         vx = vz = thrownX = thrownZ = vy = 0;
         by = null;

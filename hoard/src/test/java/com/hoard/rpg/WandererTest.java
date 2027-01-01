@@ -214,7 +214,12 @@ public class WandererTest {
         void pointed() {
             for (Quests.Quest q : tale.going()) {
                 String w = q.step(tale.step(q.id)).where;
-                Spot s = w.startsWith("who:") ? People.of(w.substring(4)).where(tale) : Spot.of(w);
+                Spot s = w.startsWith("who:") ? null : Spot.of(w);
+                // It may be any of several.
+                if (w.startsWith("who:")) for (String id : w.substring(4).split(",")) {
+                    Spot at = People.of(id.trim()).where(tale);
+                    if (at != null && (s == null || !can(s))) s = at;
+                }
                 if (s == null) nobody.add(q.id + " " + tale.step(q.id) + " sends us to " + w + ", who is gone");
                 else if (q.main && !can(s)) nobody.add(q.id + " " + tale.step(q.id) + " sends us to " + s.mark + ", which is shut");
             }

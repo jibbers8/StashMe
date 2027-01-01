@@ -69,10 +69,6 @@ public final class Feel {
         slowEase = ease;
     }
 
-    static boolean slowed() {
-        return speed < .8f;
-    }
-
     /** A shove to the view, in degrees at its furthest or so: it goes, and comes back. */
     static void kick(float yaw, float pitch, float roll) {
         GOING[YAW] += yaw * 34 * shake;
@@ -214,7 +210,7 @@ public final class Feel {
         bars += (barsTo - bars) * Math.min(1, real * 11);
         if (flashNow > 0) flashNow = Math.max(0, flashNow - real / Math.max(.02f, flashFade) * .5f);
         s.punch = Math.max(s.punch, punch * shake);
-        s.hurt = Math.max(s.hurt, Math.min(1, hurt));
+        s.hurt = Math.max(s.hurt, Math.min(1, hurt) * (.3f + .7f * flash));
         s.grey = Math.max(s.grey, grey);
         s.dark = Math.max(s.dark, dark);
         s.bars = Math.max(s.bars, bars);

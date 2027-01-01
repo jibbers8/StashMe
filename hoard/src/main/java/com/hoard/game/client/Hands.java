@@ -93,11 +93,16 @@ public final class Hands {
                 left.y += (float) Math.sin(breath * 41) * shake;
                 if (staff) {
                     left.set(Swings.rest(w, false));
-                    left.x += .22f;
-                    left.y += .24f;
-                    left.z -= .12f;
+                    left.x += .04f;
+                    left.y += .08f;
+                    left.z -= .04f;
                     right.x += (float) Math.sin(breath * 37) * .004f;
                     right.y += (float) Math.sin(breath * 43) * .004f;
+                    // A dowsing rod pulls.
+                    if (w.is("dowser")) {
+                        right.el += (float) (Math.sin(breath * 6.3) * 2.2 + Math.sin(breath * 17) * .8);
+                        right.roll += (float) Math.sin(breath * 4.1) * 5;
+                    }
                 }
                 loose = .3f;
             } else if (bow && f.loosed < .34f) {
@@ -201,7 +206,7 @@ public final class Hands {
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
         arms.flame += ((w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
-        boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f || f.drawing);
+        boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f);
         for (int i = 0; i < 2; i++) {
             boolean now = pulls && (f.move == null || !f.move.id.equals(i == 0 ? "briar.2" : "briar.1"));
             arms.taut[i] += ((now ? 1 : 0) - arms.taut[i]) * Math.min(1, dt * (now ? 40 : 7));

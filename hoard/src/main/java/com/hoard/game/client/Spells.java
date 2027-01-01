@@ -976,8 +976,6 @@ final class Spells {
 
     // ---- the ward
 
-    static float wardLeft;
-
     private static void ward(EntityPlayerSP p, final float much) {
         final double x = p.posX, y = p.posY, z = p.posZ;
         Fx.mark("circle", x, y, z, 6.8, 0, 0, 0x70C8F0, .8, 1.6, 5.5 * much);

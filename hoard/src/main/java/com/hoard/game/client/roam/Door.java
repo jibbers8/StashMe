@@ -11,7 +11,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 /** A door in a field, with nothing on the other side of it but the rest of the field. The key is under the mat. */
 final class Door extends Aside {
     private Stuff leaf, other, key;
-    private boolean has;
+    private boolean has, tried;
     private float open, through;
 
     Door() {
@@ -40,6 +40,7 @@ final class Door extends Aside {
         key = new Stuff("key", x + .15, y + .05, z + .1, 40);
         key.gone = true;
         has = done;
+        tried = false;
         open = done ? 1 : 0;
         through = 0;
     }
@@ -132,12 +133,15 @@ final class Door extends Aside {
     @Override
     String hint(EntityPlayerSP p) {
         if (done || beat > 1 || far(p, spot(mark)) > 3.4) return null;
-        return has ? "Unlock the door" : "Look under the mat";
+        return has ? "Unlock the door" : tried ? "Look under the mat" : "Try the door";
     }
 
     @Override
     void pressed(EntityPlayerSP p) {
-        if (!has) {
+        if (!has && !tried) {
+            tried = true;
+            Noises.at("aside.door.key", x, y + 1, z, .6f, .6f);
+        } else if (!has) {
             has = true;
             Noises.at("aside.door.key", x, y, z, 1, 1);
             Passing.mote("star", x, y + .3, z, 0, .3, 0, .3, 0, 0xFFE6A0, 1, 1.4, 0, 0, .7);

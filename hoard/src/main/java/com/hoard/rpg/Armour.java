@@ -3,7 +3,7 @@ package com.hoard.rpg;
 /** What we go about in. Each has a rule of its own, and its own sleeves. */
 public enum Armour {
     QUILT("Squire's Quilting", "Mostly stuffing. After one blow, the next takes longer to get through.", .06f),
-    PLATE("Dead Knight's Plate", "A guard costs your arm nothing from small blows. You do not sprint so fast.", .3f),
+    PLATE("Dead Knight's Plate", "Small blows on your guard cost you no wind. You sprint a little slower.", .3f),
     RUSTLEAF("Rustleaf Leathers", "You sprint faster than anybody should.", .1f),
     CHANDLER("Chandler's Coat", "Stand still a moment and Focus fills by itself.", .06f),
     DROWNED("Drowned Mail", "Water does not slow you, and your first blow out of it chills.", .18f),

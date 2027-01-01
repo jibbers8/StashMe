@@ -44,7 +44,7 @@ final class Pane {
         }
         Minecraft mc = Minecraft.getMinecraft();
         // Whoever has chosen Minecraft's full screen before ever seeing us keeps it.
-        if (mc.isFullScreen() && Choices.kept("window") == null) want = false;
+        if ((mc.isFullScreen() || mc.gameSettings.fullScreen) && Choices.kept("window") == null) want = false;
         key = mc.gameSettings.keyBindFullscreen;
         mc.gameSettings.keyBindFullscreen = new KeyBinding(key.getKeyDescription(), 0, key.getKeyCategory());
     }
@@ -128,6 +128,11 @@ final class Pane {
         KeyBinding.unPressAllKeys();
         if (mc.inGameHasFocus) mc.mouseHelper.grabMouseCursor();
         Choices.settle(4);
+    }
+
+    /** Leaving in good order within those two seconds is not going down. */
+    static void done() {
+        if (ticks >= 0 && ticks < 40) Choices.keep("window.trying", null);
     }
 
     /** Two seconds later: is it there, and as large as it should be? */

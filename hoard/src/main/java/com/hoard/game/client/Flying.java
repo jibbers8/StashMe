@@ -31,6 +31,8 @@ final class Flying {
         int tails;
         /** Seconds since the last joint of its tail was laid: it is as long on a quick machine as on a slow one. */
         float since;
+        /** It has gone by our ear. */
+        boolean passed;
     }
 
     private static final class Stuck {
@@ -260,6 +262,7 @@ final class Flying {
             if (s == null) {
                 SHOTS.put(a.id, s = new Shot());
                 s.actor = actor(a.kind);
+                leaves(a);
                 s.x = a.x - a.vx / 20;
                 s.y = a.y - a.vy / 20;
                 s.z = a.z - a.vz / 20;
@@ -267,6 +270,14 @@ final class Flying {
             s.now = a;
             s.at = n.tick;
         }
+    }
+
+    /** Whoever is shot at from behind hears the string first. */
+    private static void leaves(Shots.Seen a) {
+        if (a.kind.endsWith("arrow")) Noises.at("bow.loose", a.x, a.y, a.z, 2, .9f);
+        else if (a.kind.equals("firepot") || a.kind.equals("stone")) Noises.at("pot.throw", a.x, a.y, a.z, 1.8f, 1);
+        else if (a.kind.equals("boulder")) Noises.at("swing.heavy", a.x, a.y, a.z, 2, .6f);
+        else if (a.kind.equals("bolt") || a.kind.equals("ice") || a.kind.equals("candle")) Noises.at("staff.bolt", a.x, a.y, a.z, 1.8f, a.kind.equals("ice") ? 1.4f : .8f);
     }
 
     private static void aim(Stage.Actor a, double vx, double vy, double vz) {
@@ -353,6 +364,10 @@ final class Flying {
             for (float n = dt * 60; n > Dust.R.nextFloat(); n--) Dust.mote("flame", o.x + Dust.off(.6), o.y + Dust.off(.6), o.z + Dust.off(.6), Dust.off(1), Dust.off(1), Dust.off(1), .9, -.8, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, 1, 2, -.5, .3, .8);
         }
         if (!b.kind.equals("candle")) s.actors.add(o.actor);
+        if (dart && !o.passed && o.age > .12f && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) + Math.abs(o.z - s.z) < 4) {
+            o.passed = true;
+            Noises.at("arrow.whoosh", o.x, o.y, o.z, 1, 1);
+        }
         o.since += dt;
         if (o.tails == 0 || o.since > 1 / 64f) {
             o.since = 0;

@@ -32,6 +32,12 @@ public final class Mill implements Eyes.Prop {
             "You came up by the rope? I only hung it out for the milk.",
             "It's a good dry mill. Creaks a bit. They all do that.",
             "My father said, never build on a slope. So I didn't. It was flat when I built it."};
+    /** What he has noticed since, each once, as soon as there is something to notice. */
+    private static final String[][] SINCE = {
+            {"freed.hawthorn", "It's gone green out there. I expect that's the damp."},
+            {"freed.dirge", "Somebody's hung a lot of lamps up. Very high. I don't know who they think will light them."},
+            {"dawn", "Sun's moved. I've lived here all my life and I've never seen it do that."}};
+    private final boolean[] noticed = new boolean[SINCE.length];
     private final Minecraft mc = Minecraft.getMinecraft();
     private Role role;
     /** What we see, and what we stand on. */
@@ -51,6 +57,15 @@ public final class Mill implements Eyes.Prop {
     private double fold, steps;
 
     private Mill() {
+    }
+
+    private String line() {
+        said++;
+        for (int i = SINCE.length - 1; i >= 0; i--) if (!noticed[i] && Passing.flag(SINCE[i][0])) {
+            noticed[i] = true;
+            return SINCE[i][1];
+        }
+        return DACE[(said - 1) % DACE.length];
     }
 
     public static void register() {
@@ -293,7 +308,7 @@ public final class Mill implements Eyes.Prop {
             Glass.hint("{key.hoard.talk}  Good evening");
             if (press) {
                 p.swingItem();
-                dace.say(DACE[said++ % DACE.length]);
+                dace.say(line());
                 if (said == 2) Passing.ask("gift", "lodger");
             }
         }

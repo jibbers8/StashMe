@@ -79,11 +79,13 @@ public final class NameBoard extends Board {
         return false;
     }
 
-    /** There is no getting out of it, but whoever cannot think of anything is not kept here either. */
+    /** There is no getting out of it, but whoever cannot think of anything is helped. It is for good, so Enter or the seal has to say so. */
     @Override
     public boolean back() {
-        if (name.trim().isEmpty()) name = "Ember";
-        finish();
+        if (name.trim().isEmpty()) {
+            name = "Ember";
+            host.noise("ui.page", 1, 1);
+        }
         return true;
     }
 

@@ -37,6 +37,8 @@ public final class ShopPage extends Board {
     private float struck = 9, no = 9, bought = 9, ends;
     private String done = "";
     private boolean first = true;
+    /** What was clicked on, and what the right side is about: what is under the mouse, or that, or the last that was. */
+    private String picked = "", shown = "";
 
     public ShopPage(String shop, String keeper, Bag bag, Acts acts) {
         this.shop = shop;
@@ -47,7 +49,7 @@ public final class ShopPage extends Board {
     }
 
     private static String title(String shop) {
-        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Snuffed Candle";
+        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Second Candle";
     }
 
     @Override
@@ -55,6 +57,8 @@ public final class ShopPage extends Board {
         struck += step;
         no += step;
         bought += step;
+        if (on != null && (on.startsWith("up:") || on.startsWith("b:"))) shown = on;
+        else if (!picked.isEmpty()) shown = picked;
         int pw = Math.min(w - 14, 336), ph = Math.min(h - 14, 206), x = (w - pw) / 2, y = (h - ph) / 2;
         float in = in(), jolt = struck < .12f ? 2 : 0;
         c.push(0, 12 * (1 - in) + jolt, in);
@@ -71,16 +75,17 @@ public final class ShopPage extends Board {
         if (shop.equals("smith")) {
             Letters.PLAIN.draw(c, "Make better", x + 14, at, Inks.INK_FAINT);
             at += 12;
-            int cols = (lw - 10) / 21, i = 0;
+            // Closer together when there are many, or nothing is left for the wall.
+            int wide = bag.weapons.size() > 14 ? 18 : 21, pip = wide == 18 ? 3 : 4, cols = (lw - 10) / wide, i = 0;
             for (final String id : bag.weapons.keySet()) {
-                int gx = x + 14 + i % cols * 21, gy = at + i / cols * 25;
+                int gx = x + 14 + i % cols * wide, gy = at + i / cols * (wide + 4);
                 i++;
-                spot("up:" + id, gx, gy, 20, 24, () -> raise(id));
-                Parts.thing(c, "weapon." + id, gx, gy, 20, warm("up:" + id), false, false);
+                spot("up:" + id, gx, gy, wide - 1, wide + 3, () -> raise(id));
+                Parts.thing(c, "weapon." + id, gx, gy, wide - 1, warm("up:" + id), false, false);
                 int l = bag.level(id);
-                for (int k = 0; k < Weapon.MOST; k++) c.fill(gx + 1 + k * 4, gy + 21, 3, 2, k < l ? Inks.WAX : 0x50836A54);
+                for (int k = 0; k < Weapon.MOST; k++) c.fill(gx + 1 + k * pip, gy + wide, pip - 1, 2, k < l ? Inks.WAX : 0x50836A54);
             }
-            at += Math.max(1, (i + cols - 1) / cols) * 25 + 4;
+            at += Math.max(1, (i + cols - 1) / cols) * (wide + 4) + 4;
             Letters.PLAIN.draw(c, "On the wall", x + 14, at, Inks.INK_FAINT);
             at += 12;
         }
@@ -114,6 +119,11 @@ public final class ShopPage extends Board {
             float k = s.age / s.life;
             c.fill(Math.round(s.x), Math.round(s.y), k < .5f ? 2 : 1, k < .5f ? 2 : 1, Inks.alpha(k < .25f ? 0xFFFFFBE0 : k < .6f ? Inks.FLAME : Inks.FLAME_DEEP, 1.4f - k));
         }
+        if (h - y - ph >= 14) {
+            String s = "[Esc] Leave";
+            boolean out = spot("out", w / 2 - 34, h - 15, 68, 14, acts::out);
+            Letters.PLAIN.rimmed(c, s, w / 2 - Letters.PLAIN.width(s) / 2f, h - 13, out ? Inks.PALE : Inks.DIM);
+        }
         c.pop();
         if (struck < .14f) c.fill(0, 0, w, h, Inks.alpha(0xFFFFE0A0, .22f * (1 - struck / .14f)));
         if (first && time > .1f) {
@@ -123,7 +133,7 @@ public final class ShopPage extends Board {
     }
 
     private void details(int rx, int y, int rw, int bottom) {
-        String at = on == null ? "" : on;
+        String at = shown;
         if (at.startsWith("up:")) {
             String id = at.substring(3);
             Weapon v = Weapons.of(id);
@@ -160,14 +170,16 @@ public final class ShopPage extends Board {
             py += 15;
         }
         py += 3;
-        py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
         String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
+        // What it does comes before what somebody has to say about it, where there is no room for both.
+        int need = 11 * (Letters.PLAIN.wrap(about, rw).size() + (v.id.startsWith("weapon.") ? Letters.PLAIN.wrap(Weapons.of(what).how, rw).size() : 0));
+        if (py + 11 * Letters.PLAIN.wrap("\"" + v.says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
         if (v.id.startsWith("weapon.")) for (String s : Letters.PLAIN.wrap(Weapons.of(what).how, rw)) {
             Letters.PLAIN.draw(c, s, rx, py, Inks.WAX);
             py += 11;
         }
         for (String s : Letters.PLAIN.wrap(about, rw)) {
-            if (py > bottom - 40) break;
+            if (py > bottom - 53) break;
             Letters.PLAIN.draw(c, s, rx, py, Inks.INK_SOFT, Inks.WAX);
             py += 11;
         }
@@ -178,8 +190,27 @@ public final class ShopPage extends Board {
     private void foot(int rx, int rw, int bottom, String s, int cost) {
         boolean can = bag.ends >= cost;
         Parts.price(c, cost, rx + (rw - Parts.priceWide(cost)) / 2, bottom - 42, can);
-        // It says what a click or Enter does; the thing itself is what one clicks.
-        Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, true, can);
+        // A click on the thing takes it in hand; a second one, or the seal, pays.
+        boolean hot = spot("pay", rx + rw / 2 - 45, bottom - 29, 90, 18, this::pay);
+        Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, hot || shown.equals(picked), can);
+    }
+
+    /** For what is shown above the seal. */
+    private void pay() {
+        picked = shown;
+        if (shown.startsWith("up:")) raise(shown.substring(3));
+        else {
+            Shops.Ware v = Shops.of(shop, shown.substring(2));
+            if (v != null) buy(v);
+        }
+    }
+
+    /** Whether this one is in hand already. If not, it is now, and nothing is paid yet. */
+    private boolean picks(String id) {
+        if (id.equals(picked)) return true;
+        picked = id;
+        host.noise("ui.click", .6f, 1);
+        return false;
     }
 
     private boolean had(Shops.Ware v) {
@@ -196,7 +227,8 @@ public final class ShopPage extends Board {
     }
 
     private void buy(Shops.Ware v) {
-        if (had(v) || bought < .25f) return;
+        // The last press of the talk before is not one of ours.
+        if (time < .5f || !picks("b:" + v.id) || had(v) || bought < .25f) return;
         if (bag.ends < v.cost) {
             no = 0;
             host.noise("ui.deny", .8f, 1);
@@ -208,6 +240,7 @@ public final class ShopPage extends Board {
     }
 
     private void raise(String id) {
+        if (time < .5f || !picks("up:" + id)) return;
         int l = bag.level(id);
         if (l >= Weapon.MOST || struck < .5f) return;
         if (bag.ends < acts.price(l)) {
@@ -230,6 +263,14 @@ public final class ShopPage extends Board {
             s.life = .3f + (float) Math.random() * .7f;
             sparks.add(s);
         }
+    }
+
+    /** The key that brought us here takes us away again, though not in the same breath. */
+    @Override
+    public boolean key(char letter, int code) {
+        if (!String.valueOf(letter).equalsIgnoreCase(host.key("key.hoard.talk"))) return false;
+        if (time > .8f) acts.out();
+        return true;
     }
 
     @Override

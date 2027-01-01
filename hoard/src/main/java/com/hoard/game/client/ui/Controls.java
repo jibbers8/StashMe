@@ -100,6 +100,32 @@ public final class Controls {
         return k == null ? "?" : name(k.getKeyCode());
     }
 
+    /** Once, before the first step: we sneak and sprint with the keys they are used to, and none of ours lies on one they walk or fight with. */
+    static void settleIn() {
+        if (Choices.kept("keys") != null) return;
+        Choices.keep("keys", "settled");
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        KeyBinding sneak = find("key.hoard.sneak"), sprint = find("key.hoard.sprint");
+        if (sneak == null || sprint == null) return;
+        if (g.keyBindSneak.getKeyCode() != 0 && sneak.getKeyCode() == sneak.getKeyCodeDefault()) sneak.setKeyCode(g.keyBindSneak.getKeyCode());
+        if (g.keyBindSprint.getKeyCode() != 0 && sprint.getKeyCode() == sprint.getKeyCodeDefault()) sprint.setKeyCode(g.keyBindSprint.getKeyCode());
+        List<Integer> theirs = new ArrayList<Integer>();
+        for (KeyBinding k : new KeyBinding[]{g.keyBindForward, g.keyBindBack, g.keyBindLeft, g.keyBindRight, g.keyBindJump, g.keyBindAttack, g.keyBindUseItem, sneak, sprint}) theirs.add(k.getKeyCode());
+        List<Integer> all = new ArrayList<Integer>(theirs);
+        for (KeyBinding k : g.keyBindings) if (OURS.equals(k.getKeyCategory())) all.add(k.getKeyCode());
+        for (KeyBinding k : g.keyBindings) {
+            if (!OURS.equals(k.getKeyCategory()) || k == sneak || k == sprint || k.getKeyCode() == 0 || !theirs.contains(k.getKeyCode())) continue;
+            for (int c : new int[]{Keyboard.KEY_W, Keyboard.KEY_T, Keyboard.KEY_V, Keyboard.KEY_X, Keyboard.KEY_Z, Keyboard.KEY_H, Keyboard.KEY_B, Keyboard.KEY_N, Keyboard.KEY_Y}) {
+                if (all.contains(c)) continue;
+                all.add(c);
+                k.setKeyCode(c);
+                break;
+            }
+        }
+        KeyBinding.resetKeyBindingArrayAndHash();
+        save();
+    }
+
     static String name(int code) {
         switch (code) {
             case 0: return "none";
@@ -117,13 +143,25 @@ public final class Controls {
             case Keyboard.KEY_SPACE: return "Space";
             case Keyboard.KEY_RETURN: return "Enter";
             case Keyboard.KEY_GRAVE: return "`";
+            case Keyboard.KEY_LBRACKET: return "[";
+            case Keyboard.KEY_RBRACKET: return "]";
+            case Keyboard.KEY_SEMICOLON: return ";";
+            case Keyboard.KEY_APOSTROPHE: return "'";
+            case Keyboard.KEY_COMMA: return ",";
+            case Keyboard.KEY_PERIOD: return ".";
+            case Keyboard.KEY_SLASH: return "/";
+            case Keyboard.KEY_BACKSLASH: return "\\";
+            case Keyboard.KEY_MINUS: return "-";
+            case Keyboard.KEY_EQUALS: return "=";
+            case Keyboard.KEY_PRIOR: return "Page up";
+            case Keyboard.KEY_NEXT: return "Page down";
             default:
         }
         if (code < 0) return "Mouse " + (code + 101);
         String s = GameSettings.getKeyDisplayString(code);
-        if (s.length() == 1) return s.toUpperCase();
+        if (s.length() == 1) return s.toUpperCase(java.util.Locale.ROOT);
         s = s.replace("NUMPAD", "Num ");
-        return s.substring(0, 1).toUpperCase() + s.substring(1).toLowerCase();
+        return s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Fills in {key.hoard.talk} and the like with [E]. */

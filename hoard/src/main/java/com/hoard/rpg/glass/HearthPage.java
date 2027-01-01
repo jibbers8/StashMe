@@ -22,12 +22,14 @@ public final class HearthPage extends Board {
     }
 
     private final Bag bag;
-    private final ChartView chart;
+    private ChartView chart;
     private final Acts acts;
     private final int here;
     private boolean going, crossed;
     /** Asked of whom we want to dream; and the one we shall. */
     private boolean whom;
+    /** Asked whether we mean to take all our skills back. */
+    private boolean sure;
     private String dream = "";
     private static final String[][] DREAMS = {{"hawthorn", "Hawthorn"}, {"dirge", "Dirge"}, {"kiln", "Kiln"}};
     private float went = -1, since;
@@ -39,6 +41,11 @@ public final class HearthPage extends Board {
         this.chart = chart == null ? null : new ChartView(chart, places);
         this.here = here;
         this.acts = acts;
+    }
+
+    /** The map has been drawn while we were reading. */
+    public void dry(Chart drawn, Places places) {
+        if (chart == null) chart = new ChartView(drawn, places);
     }
 
     private int lit() {
@@ -91,6 +98,12 @@ public final class HearthPage extends Board {
             list(l, in, "An old fight");
             return;
         }
+        if (sure) {
+            l.add("Leave them be");
+            l.add("Yes, all of them");
+            list(l, in, "All your skills?");
+            return;
+        }
         l.add("Go on");
         if (lit() > 0 && chart != null) l.add("To another hearth");
         if (bag.points > 0) l.add("Learn something");
@@ -130,7 +143,10 @@ public final class HearthPage extends Board {
             for (String[] d : DREAMS) if (s.endsWith(d[1])) dream = d[0];
             went = 0;
             host.noise("hearth", 1, .8f);
-        } else if (s.equals("Take back your skills")) {
+        } else if (s.equals("Take back your skills") || s.equals("Leave them be")) {
+            sure = !sure;
+            on = null;
+        } else if (s.equals("Yes, all of them")) {
             // For nothing, and as often as we like.
             bag.asks.ask("unlearn", "", 0);
             bag.points += bag.skills.size();
@@ -226,8 +242,8 @@ public final class HearthPage extends Board {
 
     @Override
     public boolean back() {
-        if (whom && went < 0) {
-            whom = false;
+        if ((whom || sure) && went < 0) {
+            whom = sure = false;
             on = null;
             return true;
         }

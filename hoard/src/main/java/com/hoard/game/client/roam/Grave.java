@@ -23,10 +23,8 @@ final class Grave extends Aside {
     @Override
     void set() {
         Places.Place m = spot("aside.grave.stone");
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        c.add(java.util.Calendar.DATE, 1);
-        String[] months = {"JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"};
-        words = new Stuff("stone:" + net.minecraft.client.Minecraft.getMinecraft().thePlayer.getName().toUpperCase() + ":" + c.get(java.util.Calendar.DATE) + " " + months[c.get(java.util.Calendar.MONTH)], m.x, m.y, m.z, m.yaw);
+        // It has been Tuesday for eleven years. Wednesday is what everybody here is waiting for, and it did come.
+        words = new Stuff("stone:" + net.minecraft.client.Minecraft.getMinecraft().thePlayer.getName().toUpperCase() + (Passing.flag("freed.vesper") ? ":WEDNESDAY:NOT YET" : ":WEDNESDAY"), m.x, m.y, m.z, m.yaw);
     }
 
     @Override

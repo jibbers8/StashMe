@@ -13,6 +13,8 @@ final class Duel extends Aside {
     private Stuff iceK, iceW;
     private float freeK, freeW;
     private int first;
+    /** Whether this is the one who was left. */
+    private boolean second;
 
     Duel() {
         super("duel");
@@ -27,6 +29,8 @@ final class Duel extends Aside {
     @Override
     void set() {
         Places.Place k = spot("aside.duel.knight"), w = spot("aside.duel.wolf");
+        boolean both = Passing.flag("aside.duel.both");
+        second = false;
         first = Passing.flag("aside.duel.knight first") ? 1 : done ? 2 : 0;
         knight = new Body("gilded knight", k.x, k.y, k.z, k.yaw);
         wolf = new Body("ice wolf", w.x, w.y, w.z, w.yaw);
@@ -43,10 +47,10 @@ final class Duel extends Aside {
         }
         cub = null;
         // Whoever was let out went home. The other one is still waiting for the end of it.
-        if (first != 1) cast.add(knight);
-        if (first != 2) cast.add(wolf);
-        if (first == 1) freeK = 1;
-        if (first == 2) freeW = 1;
+        if (first != 1 && !both) cast.add(knight);
+        if (first != 2 && !both) cast.add(wolf);
+        if (first == 1 || both) freeK = 1;
+        if (first == 2 || both) freeW = 1;
     }
 
     private void still(Body b, float dt) {
@@ -89,9 +93,9 @@ final class Duel extends Aside {
             knight.watches = false;
             knight.toward(wolf).act("shrug");
         }
-        if (when(9.4, dt)) knight.say("No. Let her finish.");
+        if (when(9.4, dt)) knight.say(second ? "I was standing in somebody's nursery." : "No. Let her finish.");
         if (when(12, dt)) {
-            Passing.ask("flag", "aside.duel.knight first");
+            Passing.ask("flag", second ? "aside.duel.both" : "aside.duel.knight first");
             // He will not be needing it.
             gift("duel knight");
             finish();
@@ -140,6 +144,7 @@ final class Duel extends Aside {
             if (cub.there() && t < 16) cub.go(wolf.x + Math.cos(t * 1.3) * 1.6, wolf.z + Math.sin(t * 1.3) * 1.6, 3);
             if (when(14, dt)) {
                 Passing.ask("flag", "wolves.know");
+                if (second) Passing.ask("flag", "aside.duel.both");
                 finish();
                 done = false;
             }
@@ -171,14 +176,20 @@ final class Duel extends Aside {
 
     @Override
     String hint(EntityPlayerSP p) {
-        if (first != 0 || done) return null;
+        if (beat == 1 || Passing.flag("aside.duel.both")) return null;
+        if (done) {
+            Body left = first == 1 ? wolf : knight;
+            return left.far(p) > 2.8 ? null : first == 1 ? "Thaw her" : "Thaw him";
+        }
         double k = knight.far(p), w = wolf.far(p);
         return Math.min(k, w) > 2.8 ? null : k < w ? "Thaw him" : "Thaw her";
     }
 
     @Override
     void pressed(EntityPlayerSP p) {
-        first = knight.far(p) < wolf.far(p) ? 1 : 2;
+        second = done;
+        first = second ? 3 - first : knight.far(p) < wolf.far(p) ? 1 : 2;
+        done = false;
         Passing.aside("duel", false);
         Noises.at("shatter", x, y + 1, z, .8f, .7f);
         beat(1);

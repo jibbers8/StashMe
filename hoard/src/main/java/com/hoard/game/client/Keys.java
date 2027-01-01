@@ -34,6 +34,28 @@ final class Keys {
         return mc.currentScreen == null && mc.thePlayer != null && !com.hoard.game.client.ui.Glass.busy();
     }
 
+    private static boolean crept, pressed, ran;
+
+    /** Whether we creep: as long as the key is held, or from one press to the next, whichever they chose. */
+    static boolean sneaks() {
+        boolean d = down(SNEAK);
+        if (!com.hoard.game.client.ui.Choices.latch) return crept = d;
+        // Whoever looks into his pack is as he was when he looks up again.
+        if (!free()) return crept;
+        boolean r = down(SPRINT);
+        if (d && !pressed) crept = !crept;
+        // To begin to run is to stand up. Not while the key is merely still held: then nobody could slide.
+        else if (r && !ran) crept = false;
+        pressed = d;
+        ran = r;
+        return crept;
+    }
+
+    /** He has begun to run by stepping forward twice. */
+    static void stands() {
+        if (com.hoard.game.client.ui.Choices.latch) crept = false;
+    }
+
     static boolean down(KeyBinding k) {
         if (!free()) {
             SEEN.remove(k);

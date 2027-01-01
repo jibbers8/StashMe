@@ -271,10 +271,6 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return poise01() * kind.poise;
     }
 
-    public float poiseMost() {
-        return kind.poise;
-    }
-
     public Blow.Prime prime() {
         return worldObj.isRemote ? told() == null ? Blow.Prime.NONE : told().prime : prime;
     }
@@ -642,6 +638,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         t.setFloat("wz", (float) (wz * force));
         t.setBoolean("heavy", b.heavy || b.reckoning);
         t.setBoolean("reckoning", b.reckoning);
+        t.setInteger("who", who == null ? -1 : who.getEntityId());
         t.setString("by", b.by);
         t.setString("part", b.part == null ? "" : b.part);
         t.setByte("prime", (byte) of.ordinal());
@@ -674,7 +671,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
             quiet = ticksExisted + 45;
         }
-        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
+        // Only the goblins have a cry of their own for running away.
+        if (what.equals("flee") && !kind.voice.equals("goblin")) what = "hurt";
+        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 || kind.way == Foe.Way.RANGED && what.equals("attack") ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
     }
 
     // ---- doing something
@@ -686,7 +685,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         move = m;
         goesOn = mind.runs() && m.then != null && mind.likely(m);
         if (m.red) Foes.tell(this, "glint", null);
-        sound("attack", 1);
+        sound(kind.voice.equals("wight") && m.act.equals("wail") ? "wail" : "attack", 1);
     }
 
     /** Starts something that hurts nobody: a taunt, a roar. */

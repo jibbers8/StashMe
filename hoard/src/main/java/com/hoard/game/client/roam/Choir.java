@@ -62,7 +62,7 @@ final class Choir extends Aside {
                 }
                 return;
             case 1:
-                if (when(.8, dt)) four[1].say("He's still here.");
+                if (when(.8, dt)) four[1].say("Still here. Look.");
                 if (when(2.6, dt)) {
                     four[0].noise("aside.choir.clap", 1.4, 1);
                     for (Body b : four) b.act("clap");

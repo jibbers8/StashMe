@@ -92,7 +92,7 @@ public class TalkBoard extends Board {
     }
 
     private void answer(int i) {
-        if (open == null || i >= open.size() || asked < .15f) return;
+        if (open == null || i >= open.size() || asked < .35f) return;
         People.Answer a = open.get(i);
         host.noise("ui.click", 1, 1);
         acts.said(at, nodes.get(at).answers.indexOf(a));
@@ -113,6 +113,8 @@ public class TalkBoard extends Board {
 
     /** On with it: first to the end of the line, then to the next one. */
     private void on() {
+        // It has not begun yet.
+        if (at < 0) return;
         if (open != null) use();
         else if (!full()) {
             said = 9999;

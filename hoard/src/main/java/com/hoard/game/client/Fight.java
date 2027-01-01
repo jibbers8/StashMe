@@ -692,6 +692,8 @@ public final class Fight {
         defied = 1;
         if (w.is("candlewright")) more *= .8f + .06f * flame;
         play(w.is("fetch") && Flights.out("shield") ? Moves.of("fetch.jab.1") : Moves.heavy(w), (.72f + .38f * k) * more);
+        // The ice itself chills, and it is through them before it is in the ground.
+        if (w.is("floe") && p.onGround) carry = Blow.Prime.CHILLED;
         step = -1;
     }
 
@@ -822,7 +824,9 @@ public final class Fight {
             Swings.Swing w = Swings.of(m.id);
             if (!m.falls && !(mine.is("fetch") && m.reach > 10) && !mine.is("wasps")) Noises.arm(mine.id, m.heavy ? "heavy" : "swing", w == null || Math.abs(w.yaw) < .3f ? 0 : w.yaw < 0 ? -1 : 1, 1, (mine.is("miller") || mine.is("candlewright") ? pace() : 1) * (.96f + Fx.R.nextFloat() * .08f));
         }
-        if (!done && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
+        // What goes into the ground bursts it when it is there, at the end of the stroke, and not before the blade has been through everybody: see below.
+        boolean ground = m.id.equals("great.heavy") || m.id.equals("gatekeeper.2") || m.id.equals("woodsplitter.2") || m.id.startsWith("patience.");
+        if (!done && !ground && t >= (m.family.melee() ? (m.strike + m.spent) / 2 : m.spent)) {
             done = true;
             leave(s, p, m);
         }
@@ -830,6 +834,10 @@ public final class Fight {
         if (mine.is("heron") && m.weapon != null && lastT < m.spent + .02f && t >= m.spent + .02f) shoved(p, m.heavy ? -1.2 : m.step > .6f ? -.9 : -.75);
         boolean flies = m.family == Family.BOW && !m.id.endsWith("stave") || m.family == Family.STAFF && !m.id.endsWith("shove") || mine.is("fetch") && m.reach > 10 || (chain || m.id.equals("knives.heavy")) && mine.is("wasps");
         if (!flies && t >= m.strike && lastT < m.spent + .03f) sweep(s, p, m);
+        if (!done && ground && t >= m.spent) {
+            done = true;
+            leave(s, p, m);
+        }
         if (t >= m.end) {
             if (mine.is("miller") && turns > 3) shoved(p, .7);
             turns = 0;
@@ -894,7 +902,11 @@ public final class Fight {
 
     /** Brings our eyes round to somebody. */
     static void face(EntityPlayerSP p, EntityFoe e, float much) {
-        double dx = e.posX - p.posX, dy = e.posY + e.height * .62 - p.posY - p.getEyeHeight(), dz = e.posZ - p.posZ;
+        face(p, e.posX, e.posY + e.height * .62, e.posZ, much);
+    }
+
+    static void face(EntityPlayerSP p, double x, double y, double z, float much) {
+        double dx = x - p.posX, dy = y - p.posY - p.getEyeHeight(), dz = z - p.posZ;
         float yaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - p.rotationYaw), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))) - p.rotationPitch;
         float k = 1 - (float) Math.exp(-Feel.real * 60 * much);
         p.rotationYaw += yaw * k;
@@ -1378,7 +1390,7 @@ public final class Fight {
             for (int i = 0; i < 6; i++) Fx.mote("slash").at(f.posX + Fx.spread(f.width * .6), f.posY + f.height * (.2 + Fx.R.nextDouble() * .7), f.posZ + Fx.spread(f.width * .6)).size(1.1, -2).turn(Fx.R.nextInt(360), 0).colour(0xE0304A).glow(1.6, 1).life(.16 + i * .02);
             Fx.hit(f.posX, f.posY + f.height * .6, f.posZ, 0, .5, 0, f.kind.made, 1, true);
         }
-        Noises.near("hit.critical", 1, .8f);
+        Noises.arm("briar", "nine", 0, 1, 1);
         cut.clear();
     }
 
@@ -1475,7 +1487,8 @@ public final class Fight {
         }
         if (slide >= 0 && (!sneakKey || slide > .75f || !p.onGround)) slide = -1;
         // On into the next one without a stop: whoever still holds the key runs again as soon as he may.
-        sprint(can && !sneakKey && (sprints || twice || key));
+        if (twice) Keys.stands();
+        sprint(can && !sneakKey && !Keys.sneaks() && (sprints || twice || key));
     }
 
     private void sprint(boolean on) {
@@ -1616,6 +1629,7 @@ public final class Fight {
         double[] at = {p.posX - Math.sin(yaw) * .9, p.posY + 1.35, p.posZ + Math.cos(yaw) * .9};
         if (how.equals("perfect") || how.equals("parried")) {
             boolean perfect = how.equals("perfect");
+            if (!com.hoard.game.client.ui.Choices.knows("parry")) com.hoard.game.client.ui.Choices.learned("parry");
             parried = 0;
             knocked = 0;
             Fx.clash(at[0], at[1], at[2], wx, wz, perfect);
@@ -1717,7 +1731,8 @@ public final class Fight {
         kneels = -1;
         // We are half way to the ground already.
         if (knelt) dying = .33f;
-        Feel.greyTo = 1;
+        // The colours stay until it is dark. It goes like a candle, not like an old photograph.
+        Feel.greyTo = Math.max(Feel.greyTo, .25f);
         Noises.near("die", 1, 1);
         Music.duck(2.2, 0);
     }
@@ -1758,7 +1773,12 @@ public final class Fight {
         if (dying > 9) wake();
     }
 
+    /** How often we have fallen since the game was started. */
+    private int falls;
+
     private void wake() {
+        // Said once, to whoever may not know that it can be otherwise.
+        if (dying >= 0 && ++falls == 2 && com.hoard.game.client.ui.Choices.hard == 1) com.hoard.game.client.ui.Glass.note("quest.road", "Too rough? Esc, Settings, Feel: Squire is kinder");
         dying = -1;
         Feel.greyTo = 0;
         Feel.dark = 1;
@@ -1974,7 +1994,7 @@ public final class Fight {
             }
             float k = 1;
             // Everything that asks Minecraft whether we creep, here and on the server, has its answer from this.
-            sneak = Keys.down(Keys.SNEAK) && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
+            sneak = Keys.sneaks() && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
             if (dying >= 0 || Reckon.on() || Pup.riding()) {
                 k = 0;
                 jump = false;

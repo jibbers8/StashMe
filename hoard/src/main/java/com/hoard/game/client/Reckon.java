@@ -60,23 +60,37 @@ final class Reckon {
 
     /** Whether it is this one. */
     static boolean near(EntityPlayerSP p, EntityFoe e) {
-        return on == null && p != null && p.getDistanceSqToEntity(e) < 40 && who(p) == e;
+        return on == null && p != null && who(p) == e;
+    }
+
+    /** Where we go for it, and half as wide as it is there. A dragon lies with its head far from its middle: whichever of the two is nearer. */
+    private static double[] spot(EntityPlayerSP p, EntityFoe e) {
+        double[] middle = {e.posX, e.posY + e.height * .62, e.posZ, e.width / 2};
+        Seen o = e.kind.way == com.hoard.rpg.Foe.Way.DRAGON ? Cast.seen(e) : null;
+        if (o == null || o.open() || !o.pose.model.has("head")) return middle;
+        double[] h = o.bone("head"), head = {h[0] + h[3] * 1.7, h[1] + h[4] * 1.7, h[2] + h[5] * 1.7, 1.3};
+        return gap(p, head) < gap(p, middle) ? head : middle;
+    }
+
+    private static double gap(EntityPlayerSP p, double[] q) {
+        return Math.sqrt((q[0] - p.posX) * (q[0] - p.posX) + (q[2] - p.posZ) * (q[2] - p.posZ)) - q[3];
     }
 
     private static EntityFoe who(EntityPlayerSP p) {
         EntityFoe best = null;
         double most = .55;
         net.minecraft.util.Vec3 look = p.getLook(1);
-        for (EntityFoe e : Fight.I.foes(p, 5)) {
+        for (EntityFoe e : Fight.I.foes(p, 12)) {
             if (!e.open() || e == spent && System.nanoTime() < spentUntil) continue;
             // A friend has him already.
             Seen o = Cast.seen(e);
             if (o != null && o.end >= 0) continue;
-            double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
+            double[] q = spot(p, e);
+            double dx = q[0] - p.posX, dz = q[2] - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
             double reach = Fight.I.weapon().family.melee() ? 3.6 : 4.4;
-            if (l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;
+            if (l - q[3] > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;
             double k = (dx * look.xCoord + dz * look.zCoord) / l / flat;
-            if (k <= most || !Fight.I.clear(new net.minecraft.util.Vec3(p.posX, p.posY + 1.4, p.posZ), new net.minecraft.util.Vec3(e.posX - dx / l * e.width / 2, e.posY + Math.min(1.2, e.height * .6), e.posZ - dz / l * e.width / 2))) continue;
+            if (k <= most || !Fight.I.clear(new net.minecraft.util.Vec3(p.posX, p.posY + 1.4, p.posZ), new net.minecraft.util.Vec3(q[0] - dx / l * q[3], e.posY + Math.min(1.2, e.height * .6), q[2] - dz / l * q[3]))) continue;
             most = k;
             best = e;
         }
@@ -120,13 +134,14 @@ final class Reckon {
         t += Feel.real;
         Fight f = Fight.I;
         f.t = t;
+        double[] to = spot(p, e);
         if (!ended) {
-            Fight.face(p, e, .22f);
+            Fight.face(p, to[0], to[1], to[2], .22f);
             Feel.wide = -13 * Math.min(1, t / .2f);
         }
-        double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), wx = dx / l, wz = dz / l;
-        EntityFoe.Touch q = Fight.touch(e, new double[]{s.x, s.y, s.z}, new double[]{e.posX, e.posY + e.height * .62, e.posZ}, .2);
-        double[] at = q == null ? new double[]{e.posX - wx * e.width / 2, e.posY + e.height * .62, e.posZ - wz * e.width / 2} : new double[]{q.x, q.y, q.z};
+        double dx = to[0] - p.posX, dz = to[2] - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), wx = dx / l, wz = dz / l;
+        EntityFoe.Touch q = Fight.touch(e, new double[]{s.x, s.y, s.z}, to, .2);
+        double[] at = q == null ? new double[]{to[0] - wx * to[3], to[1], to[2] - wz * to[3]} : new double[]{q.x, q.y, q.z};
         if (!held && t >= HOLD) {
             held = true;
             Fx.hit(at[0], at[1], at[2], wx, 0, wz, e.kind.made, .8f, false);
@@ -305,8 +320,8 @@ final class Reckon {
 
     /** To just the right distance, and there we stay. The world is slow, so we are not. */
     static void walk(EntityPlayerSP p) {
-        EntityFoe e = on;
-        double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), off = l - e.width / 2 - (Fight.I.weapon().family == Family.KNIVES ? 1.05 : 1.45);
+        double[] q = spot(p, on);
+        double dx = q[0] - p.posX, dz = q[2] - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), off = l - q[3] - (Fight.I.weapon().family == Family.KNIVES ? 1.05 : 1.45);
         double v = ended ? 0 : Math.max(-.3, Math.min(1.1, off * .55));
         if (seen != null) {
             if (pushed) return;

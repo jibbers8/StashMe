@@ -22,6 +22,9 @@ public class SettingsBoard extends Board {
 
         void set(int code);
 
+        /** Back to what it was at first. */
+        void usual();
+
         /** What else is on the same key, or null. */
         String clash();
     }
@@ -29,7 +32,7 @@ public class SettingsBoard extends Board {
     private final List<Group> groups;
     private final List<KeyLine> keys;
     private final Runnable done;
-    private int group, scroll;
+    private int group, scroll, rows = 1;
     private String dragging;
     private KeyLine asking;
 
@@ -185,14 +188,24 @@ public class SettingsBoard extends Board {
                 return;
             }
         }
+        if ((way == UP || way == DOWN) && on != null && on.startsWith("key") && on.length() > 3 && Character.isDigit(on.charAt(3))) {
+            // The list goes along when the next one is not to be seen.
+            int to = Integer.parseInt(on.substring(3)) + (way == DOWN ? 2 : -2);
+            if (to >= 0 && to < keys.size() && (to / 2 < scroll || to / 2 >= scroll + rows)) {
+                scroll += way == DOWN ? 1 : -1;
+                look("key" + to);
+                return;
+            }
+        }
         super.go(way);
     }
 
     private String keys(int x, int y, int pw, int ph) {
-        int rows = ph / 17, cols = 2, cw = pw / cols;
+        rows = ph / 17;
+        int cols = 2, cw = pw / cols;
         int most = Math.max(0, (keys.size() + cols - 1) / cols - rows);
         scroll = Math.max(0, Math.min(most, scroll));
-        String says = "Choose one, then press the key you want for it.";
+        String says = asking != null ? "Press the key you want. Delete puts back the first one." : "Choose one, then press the key you want for it.";
         for (int i = 0; i < rows * cols && i + scroll * cols < keys.size(); i++) {
             final KeyLine k = keys.get(i + scroll * cols);
             int kx = x + i % cols * cw, ky = y + i / cols * 17;
@@ -202,7 +215,7 @@ public class SettingsBoard extends Board {
             });
             if (hot || asking == k) c.fill(kx - 3, ky - 2, cw - 4, 16, asking == k ? 0x50A82C26 : 0x28A07F54);
             String clash = k.clash();
-            Letters.PLAIN.draw(c, k.label(), kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
+            Letters.PLAIN.draw(c, clash != null ? k.label() + " (twice)" : k.label(), kx, ky + 3, clash != null ? Inks.WAX : Inks.INK_SOFT);
             if (asking == k) Letters.PLAIN.draw(c, "press a key", kx + cw - 12 - Letters.PLAIN.width("press a key"), ky + 3, Inks.WAX);
             else Keys.draw(c, k.key(), kx + cw - 12 - Keys.width(k.key()), ky, 1, false);
             if (hot && clash != null) says = "The same key as " + clash + ".";
@@ -244,7 +257,9 @@ public class SettingsBoard extends Board {
     @Override
     public boolean key(char letter, int code) {
         if (asking == null) return false;
-        if (code != 1) asking.set(code);
+        // Delete is the way back. 1 is Esc, and changes nothing.
+        if (code == 211) asking.usual();
+        else if (code != 1) asking.set(code);
         asking = null;
         host.noise("ui.click", .6f, 1);
         return true;

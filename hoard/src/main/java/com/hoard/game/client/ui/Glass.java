@@ -54,7 +54,8 @@ public final class Glass {
     private static final List<Said> SAID = new ArrayList<Said>();
     private static String here = "", hint, hintKey;
     private static int hintLeft;
-    private static boolean was;
+    /** Whether Minecraft still wants to tell them how to open the inventory. Not while we are in the country. */
+    private static boolean was, hintWas;
 
     private static final class Said {
         final Hud.Word word = new Hud.Word();
@@ -70,11 +71,9 @@ public final class Glass {
     }
 
     public static void ready() {
-        Minecraft mc = Minecraft.getMinecraft();
         Choices.load();
         Pane.ready();
         Spare.ready();
-        mc.gameSettings.showInventoryAchievementHint = false;
     }
 
     /** The same for every picture of our country: what the player has chosen about how it looks. */
@@ -165,6 +164,11 @@ public final class Glass {
     }
 
     /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
+    /** Something we cannot see is about to strike. way: degrees to the right of where we look. */
+    public static void warn(float way) {
+        hud.warn(way);
+    }
+
     public static void hint(String words) {
         hint = words;
         hintLeft = 3;
@@ -316,6 +320,21 @@ public final class Glass {
         else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
     }
 
+    private static final int BACK = 48170;
+
+    /** The way back to our title from Minecraft's. */
+    @SubscribeEvent
+    public void made(GuiScreenEvent.InitGuiEvent.Post e) {
+        if (e.gui instanceof GuiMainMenu || e.gui instanceof GuiSelectWorld) e.buttonList.add(new net.minecraft.client.gui.GuiButton(BACK, 6, 6, 60, 20, "Hoard"));
+    }
+
+    @SubscribeEvent
+    public void back(GuiScreenEvent.ActionPerformedEvent.Pre e) {
+        if (e.button.id != BACK || !(e.gui instanceof GuiMainMenu || e.gui instanceof GuiSelectWorld)) return;
+        e.setCanceled(true);
+        Minecraft.getMinecraft().displayGuiScreen(new Title());
+    }
+
     /** Between asking for the country and standing in it. */
     static final class Dark extends net.minecraft.client.gui.GuiScreen {
         @Override
@@ -379,12 +398,14 @@ public final class Glass {
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        Controls.settleIn();
         if (later != null) {
             Runnable r = later;
             later = null;
             r.run();
         }
         Minecraft mc = Minecraft.getMinecraft();
+        Choices.arrive();
         Pane.tick();
         // Minecraft makes these two after every mod has had its say.
         if (!(mc.ingameGUI instanceof Over)) mc.ingameGUI = new Over(mc);
@@ -400,6 +421,8 @@ public final class Glass {
         } else wasX = 0;
         if (in != was) {
             was = in;
+            if (in) hintWas = mc.gameSettings.showInventoryAchievementHint;
+            mc.gameSettings.showInventoryAchievementHint = !in && hintWas;
             if (in) com.hoard.game.Hardness.say(Choices.hard);
             hud = new Hud();
             here = "";

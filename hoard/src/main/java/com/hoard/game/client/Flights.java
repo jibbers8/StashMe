@@ -337,27 +337,20 @@ final class Flights {
         wasp = null;
     }
 
-    /** If the thrown one is stuck in somebody, takes us there, behind them. */
+    /** If the thrown one is stuck in somebody, the other goes and finds it, wherever he has got to, and both come home. */
     static boolean fetch(EntityPlayerSP p) {
-        if (wasp == null || wasp.in == null || wasp.in.isDead) return false;
+        if (wasp == null || wasp.in == null || wasp.in.isDead || OUT[0]) return false;
         EntityFoe e = wasp.in;
-        double yaw = Math.toRadians(e.renderYawOffset), far = e.width / 2 + 1.1;
-        double[] there = {e.posX + Math.sin(yaw) * far, e.posY, e.posZ - Math.cos(yaw) * far};
-        Vec3 eye = new Vec3(p.posX, p.posY + 1.4, p.posZ);
-        if (!Fight.I.clear(eye, new Vec3(there[0], there[1] + 1.4, there[2])) || Double.isNaN(Fx.ground(there[0], there[1] + 1, there[2], 4))) {
-            // No room behind; in front will do.
-            double dx = p.posX - e.posX, dz = p.posZ - e.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-            there[0] = e.posX + dx / l * far;
-            there[2] = e.posZ + dz / l * far;
-            if (!Fight.I.clear(eye, new Vec3(there[0], there[1] + 1.4, there[2]))) return false;
-        }
-        for (int i = 0; i < 14; i++) {
-            double k = i / 14.0;
-            Fx.mote("feather").at(p.posX + (there[0] - p.posX) * k, p.posY + 1 + (there[1] - p.posY) * k + Fx.spread(.4), p.posZ + (there[2] - p.posZ) * k).size(.16, -.2).colour(0xFFD060).glow(1.6, .9).turn(Fx.R.nextInt(360), 300).life(.25 + k * .2);
-        }
-        Fight.I.leap(there[0], there[1], there[2], e);
-        Fight.I.marked.put(e.getEntityId(), Feel.now() + 6);
-        Feel.punch = .5f;
+        double[] to = {e.posX, e.posY + e.height * .6, e.posZ};
+        if (!Fight.I.clear(new Vec3(p.posX, p.posY + 1.4, p.posZ), new Vec3(to[0], to[1], to[2]))) return false;
+        Shot o = shot("bee", Moves.of("wasps.1"), Fight.look(s, .7, .14, -.12, new double[3]), to, 34, 0);
+        o.after = e;
+        o.much = 2.5f;
+        o.most = 1.2f;
+        o.actor = thing("wasps", .9f);
+        OUT[0] = true;
+        Noises.arm("wasps", "throw", 1, 1, 1.15f);
+        Feel.punch = Math.max(Feel.punch, .25f);
         drop();
         return true;
     }

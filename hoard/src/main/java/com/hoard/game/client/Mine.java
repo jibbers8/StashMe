@@ -110,11 +110,6 @@ public final class Mine {
         return Fight.I.dying >= 0;
     }
 
-    /** Seconds since our own weapon last touched anybody. */
-    public static float sinceHit() {
-        return Feel.now() - Fight.I.hitAt;
-    }
-
     /** Asks the server for a change: see "kit.do" in Fights. */
     public static void ask(String what, String id, int slot, int cost) {
         NBTTagCompound t = new NBTTagCompound();

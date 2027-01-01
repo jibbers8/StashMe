@@ -171,7 +171,8 @@ public final class Swings {
             case KNIVES:
                 return right ? new Hand(.52, -.17, -.64, -10, 40, 80) : new Hand(-.52, -.19, -.64, 10, 40, -80);
             case STAFF:
-                return right ? new Hand(.40, -.37, -.70, -9, 22, 0) : new Hand(.30, -.52, -.46, -9, 22, 0);
+                // The head of it beside whoever is aimed at, not on him.
+                return right ? new Hand(.54, -.40, -.74, 2, 36, 0) : new Hand(.42, -.55, -.50, 2, 36, 0);
             case BOW:
                 return right ? new Hand(.115, -.27, -.53, -10, 86, 0) : new Hand(-.085, -.20, -1.06, 90, 110, -90);
             default:

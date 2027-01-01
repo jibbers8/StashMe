@@ -30,7 +30,7 @@ public final class PackBoard extends Board {
     private static int due = -1;
 
     private final Bag bag;
-    private final ChartView chart;
+    private ChartView chart;
     private int page;
     private float turned = 9;
     /** Which of the two hands, three charms or three keys is being filled. */
@@ -41,6 +41,8 @@ public final class PackBoard extends Board {
     /** The leaf itself, inside its margins. */
     private int x, y, pw, ph;
     private boolean overMap;
+    /** Where closing it leads, if not back into the game: to the fire we took it out at. */
+    public Runnable after;
 
     /** Something has come that is on this leaf: the pack opens there next. Of several at once the first one counts. -1 forgets it. */
     public static void next(int page) {
@@ -55,6 +57,11 @@ public final class PackBoard extends Board {
         slot = this.page == ARMS ? bag.held : 0;
     }
 
+    /** The map has been drawn while we were reading. */
+    public void dry(Chart drawn, Places places) {
+        if (chart == null) chart = new ChartView(drawn, places);
+    }
+
     private void turn(int k) {
         k = (k + NAMES.length) % NAMES.length;
         if (k == page) return;
@@ -67,6 +74,9 @@ public final class PackBoard extends Board {
         host.noise("ui.page", .7f, 1);
     }
 
+    /** How many of the newest lines of the journal have been turned over, and in whose. */
+    private int older;
+    private String olderOf = "";
     private boolean wasMap;
     private float sized = 9;
 
@@ -321,7 +331,7 @@ public final class PackBoard extends Board {
             if (ours) spot("c:" + v.id, gx, yy, CELL - 1, CELL - 1, () -> put("charm", bag.worn, v.id));
             Parts.thing(c, ours ? "charm." + v.id : null, gx, yy, CELL - 1, ours ? warm("c:" + v.id) : 0, in(bag.worn, v.id), false);
         }
-        Letters.PLAIN.draw(c, bag.charms.size() + " of " + Charm.values().length + " found", x, y + ph - 9, Inks.INK_FAINT);
+        Letters.PLAIN.draw(c, bag.charms.size() + " on hand", x, y + ph - 9, Inks.INK_FAINT);
         String id = hovering("c:"), s = hovering("slot");
         if (id == null) id = bag.worn[s == null ? slot : Integer.parseInt(s)];
         Charm v = Charm.of(id);
@@ -489,15 +499,36 @@ public final class PackBoard extends Board {
         if (s > 0) ry += Parts.words(c, q.step(s).words + ".", rx, ry, rw, Inks.WAX) + 4;
         else ry += Parts.words(c, "Done with.", rx, ry, rw, Inks.INK_FAINT) + 4;
         // What the squire wrote, the newest first, for as far as the leaf goes.
+        if (!q.id.equals(olderOf)) {
+            olderOf = q.id;
+            older = 0;
+        }
+        int skip = older, seen = 0;
+        boolean more = false;
         List<String> lines = bag.tale.journal;
         for (int i = lines.size() - 1; i >= 0; i--) {
             String[] a = lines.get(i).split(" ");
             if (!a[0].equals(q.id)) continue;
             Quests.Step st = q.step(Integer.parseInt(a[1]));
             if (st == null || st.journal.isEmpty()) continue;
+            if (skip-- > 0) continue;
             int tall = Letters.PLAIN.wrap(st.journal, rw).size() * 11;
-            if (ry + tall > y + ph) break;
+            if (seen > 0 && ry + tall > y + ph - 12) {
+                more = true;
+                break;
+            }
+            seen++;
             ry += Parts.words(c, st.journal, rx, ry, rw, Integer.parseInt(a[1]) == s ? Inks.INK : Inks.INK_FAINT) + 5;
+        }
+        // The rest is on the next leaf.
+        final int shown = Math.max(1, seen);
+        if (more) {
+            boolean hot = spot("earlier", rx - 2, y + ph - 11, 44, 12, () -> older += shown);
+            Letters.PLAIN.draw(c, "Earlier", rx, y + ph - 9, hot ? Inks.WAX : Inks.INK_FAINT);
+        }
+        if (older > 0) {
+            boolean hot = spot("later", rx + rw - 38, y + ph - 11, 38, 12, () -> older = 0);
+            Letters.PLAIN.draw(c, "Latest", rx + rw - Letters.PLAIN.width("Latest"), y + ph - 9, hot ? Inks.WAX : Inks.INK_FAINT);
         }
     }
 
@@ -547,6 +578,12 @@ public final class PackBoard extends Board {
         c.fill(x + w - 1, y, 1, h, Inks.VELLUM_EDGE);
     }
 
+    /** One walks over the map with the keys one walks with. */
+    @Override
+    public boolean repeats(int code) {
+        return super.repeats(code) || page == MAP && (code == 17 || code == 30 || code == 31 || code == 32);
+    }
+
     // ---- hands
 
     @Override
@@ -584,14 +621,25 @@ public final class PackBoard extends Board {
     }
 
     @Override
+    public boolean back() {
+        if (after == null) return false;
+        after.run();
+        return true;
+    }
+
+    private void shut() {
+        if (!back()) host.close();
+    }
+
+    @Override
     public boolean key(char letter, int code) {
         String k = String.valueOf(letter).toUpperCase();
         if (code == 15 || k.equals(host.key("key.hoard.pack"))) {
-            host.close();
+            shut();
             return true;
         }
         if (k.equals(host.key("key.hoard.map"))) {
-            if (page == MAP) host.close();
+            if (page == MAP) shut();
             else turn(MAP);
             return true;
         }

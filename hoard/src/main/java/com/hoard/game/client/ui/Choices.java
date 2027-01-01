@@ -28,12 +28,16 @@ public final class Choices {
     public static boolean hints = true;
     /** Whether every number is shown, or only the ones worth knowing. */
     public static boolean numbers;
+    /** Whether the edge of the picture shows from where somebody is about to strike whom one can only hear. */
+    public static boolean warned;
     /** 0 near, 1 far, 2 as far as there is. */
     public static int sight = 1;
     /** How much the machine is asked to do for a picture, 0 to 2, or -1 to leave it to the renderer. */
     public static int work = -1;
     /** Large marks over whoever is burning, chilled or charged, for eyes that do not tell the colours apart. */
     public static boolean marks;
+    /** Whether one press of the key for sneaking lasts until the next. */
+    public static boolean latch;
     /** Nobody has chosen how much work yet, so the first minute decides. */
     static boolean unsure;
     /** Everything any part of the game has added to the settings, by the name of its page. */
@@ -174,6 +178,15 @@ public final class Choices {
                 marks = v > .5f;
             }
         }, "Small", "Large");
+        feel("latch", "Sneaking", "As long as you hold the key, or from one press to the next.", new Dial() {
+            public float get() {
+                return latch ? 1 : 0;
+            }
+
+            public void set(float v) {
+                latch = v > .5f;
+            }
+        }, "Hold", "Press");
         feel("shake", "Shaking", "How much a blow shakes what you see.", new Dial() {
             public float get() {
                 return com.hoard.game.client.Feel.shake;
@@ -183,6 +196,15 @@ public final class Choices {
                 com.hoard.game.client.Feel.shake = v;
             }
         });
+        feel("warned", "Blows from behind", "A red mark at the edge of the picture, for whoever does not hear them coming.", new Dial() {
+            public float get() {
+                return warned ? 1 : 0;
+            }
+
+            public void set(float v) {
+                warned = v > .5f;
+            }
+        }, "Heard", "Shown");
         feel("slow", "Slow time", "Whether time holds its breath for the best blows.", new Dial() {
             public float get() {
                 return com.hoard.game.client.Feel.slow;
@@ -211,14 +233,21 @@ public final class Choices {
             }
         });
         if (first) {
-            // What a stranger to all this would want, set once and never argued with again.
-            g.guiScale = 0;
-            g.fovSetting = 75;
-            g.viewBobbing = true;
-            g.limitFramerate = 120;
+            fresh = true;
             save();
-            g.saveOptions();
         }
+    }
+
+    private static boolean fresh;
+
+    /** Once at the very first start, and not before Forge has read the keys of every mod: whoever still has Minecraft's own field of view gets ours. */
+    static void arrive() {
+        if (!fresh) return;
+        fresh = false;
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        if (g.fovSetting != 70) return;
+        g.fovSetting = 75;
+        Controls.save();
     }
 
     /** Whether the player has shown that they know this key by now. */
@@ -277,6 +306,9 @@ public final class Choices {
             took = 0;
             return;
         }
+        // Waiting for a slow screen is not being slow. 0 is a screen that does not say.
+        int screen = Minecraft.getMinecraft().gameSettings.enableVsync ? org.lwjgl.opengl.Display.getDesktopDisplayMode().getFrequency() : 0;
+        if (screen > 0 && screen < 45) return;
         if (quiet > 0) {
             quiet -= Math.min(.25f, seconds);
             return;
@@ -454,6 +486,19 @@ public final class Choices {
                 g.mouseSensitivity = v;
             }
         }, null));
+        // What is there so that everybody can play it, on a page of its own: together they would not fit.
+        List<Option> ease = new ArrayList<Option>();
+        for (Option o : FEEL) if (EASE.contains(o.id)) ease.add(o);
+        feel.removeAll(ease);
+        ease.add(0, plain("invert", "Mouse up and down", "Turned over, pushing it away from you looks down.", new Dial() {
+            public float get() {
+                return g.invertMouse ? 1 : 0;
+            }
+
+            public void set(float v) {
+                g.invertMouse = v > .5f;
+            }
+        }, null, "As it is", "Turned over"));
         sound.add(sound(SoundCategory.MASTER, "Everything", ""));
         sound.add(sound(SoundCategory.MUSIC, "Music", ""));
         sound.add(sound(SoundCategory.PLAYERS, "Blows and spells", ""));
@@ -462,6 +507,7 @@ public final class Choices {
         List<SettingsBoard.Group> groups = new ArrayList<SettingsBoard.Group>();
         groups.add(new SettingsBoard.Group("Look", look));
         groups.add(new SettingsBoard.Group("Feel", feel));
+        groups.add(new SettingsBoard.Group("Ease", ease));
         groups.add(new SettingsBoard.Group("Sound", sound));
         List<SettingsBoard.KeyLine> keys = new ArrayList<SettingsBoard.KeyLine>();
         for (String[] k : KEYS) if (Controls.find(k[0]) != null) keys.add(line(k[0], k[1]));
@@ -475,6 +521,7 @@ public final class Choices {
         });
     }
 
+    private static final List<String> EASE = java.util.Arrays.asList("latch", "marks", "warned", "shake", "bob", "flash");
     private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.sprint", "Sprint"}, {"key.hoard.sneak", "Sneak"},
             {"key.attack", "Strike"}, {"key.use", "Guard or aim"}, {"key.hoard.spell1", "First spell"}, {"key.hoard.spell2", "Second spell"}, {"key.hoard.spell3", "Third spell"},
             {"key.hoard.dragon", "Your dragon"}, {"key.hoard.drink", "Drink"}, {"key.hoard.first", "First weapon"}, {"key.hoard.second", "Second weapon"}, {"key.hoard.inspect", "Look at weapon"},
@@ -497,6 +544,11 @@ public final class Choices {
             public void set(int code) {
                 k.setKeyCode(code);
                 KeyBinding.resetKeyBindingArrayAndHash();
+            }
+
+            @Override
+            public void usual() {
+                set(k.getKeyCodeDefault());
             }
 
             @Override

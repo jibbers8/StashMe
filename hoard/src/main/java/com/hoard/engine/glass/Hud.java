@@ -119,7 +119,7 @@ public final class Hud {
             c.pic(f, t[0] - f.w / 2f, t[1] - f.h + (float) Math.sin(time * 2.2f) * 1.5f, Inks.alpha(-1, t[2]));
         }
         // Only over a head that is really in the picture: not at the edge of it, on account of somebody two floors up.
-        if (n.heard != null && n.heardSeen > .03f && named < .3f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
+        if (n.heard != null && n.heardSeen > .03f && !n.fight && bossSeen < .05f && named < .3f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
             List<String> l = Letters.PLAIN.wrap(n.heard, 150);
             float y = n.heardY - l.size() * 11;
             // Not across the bar of a great foe.
@@ -150,6 +150,7 @@ public final class Hud {
         pack(c, w - 8, h - 96, step);
         notes(c, w, h, step);
         hint(c, w, h, step);
+        warned(c, w, h, step);
         c.pop();
         place(c, w, h, step);
         found(c, w, h, step);
@@ -602,6 +603,28 @@ public final class Hud {
         c.pop();
     }
 
+    private float warnedAge = 99, warnedWay;
+
+    /** See Glass.warn. */
+    public void warn(float way) {
+        warnedWay = way;
+        warnedAge = 0;
+    }
+
+    /** Three red strokes at that edge of the picture, the longest outermost. */
+    private void warned(Canvas c, int w, int h, float step) {
+        warnedAge += step;
+        if (warnedAge > .9f) return;
+        float a = Math.min(1, (.9f - warnedAge) * 4);
+        for (int i = 0; i < 3; i++) {
+            int len = 72 - i * 20;
+            boolean back = Math.abs(warnedWay) > 135;
+            float x = back ? (w - len) / 2f : warnedWay < 0 ? 3 + i * 6 : w - 6 - i * 6, y = back ? h - 6 - i * 6 : (h - len) / 2f, wide = back ? len : 3, tall = back ? 3 : len;
+            c.fill(x - 1, y - 1, wide + 2, tall + 2, Inks.alpha(0xFF120D16, a * .7f));
+            c.fill(x, y, wide, tall, Inks.alpha(Inks.WAX_LIGHT, a));
+        }
+    }
+
     private void place(Canvas c, int w, int h, float step) {
         // Not while somebody else has the picture.
         if (now.seen < .9f) {
@@ -613,8 +636,12 @@ public final class Hud {
             placeAge = 99;
             return;
         }
-        // The bar of a great foe stands where the name would.
-        boolean busy = now.fight || bossSeen > .02f;
+        // Nor over the name of somebody great. It comes afterwards, if there was not time to read it.
+        if (bossSeen > .05f) {
+            placeAge = placeAge < 3 ? 0 : 99;
+            return;
+        }
+        boolean busy = now.fight;
         if (placeAge == 0 && busy) return;
         // It gets out of the way of whoever is coming.
         if (busy && placeAge < 4.3f) placeAge = 4.3f;
@@ -639,6 +666,7 @@ public final class Hud {
     private static final class Find {
         String icon, name, says, kind;
         float age;
+        boolean again;
     }
 
     private final List<Find> finds = new ArrayList<Find>();
@@ -662,11 +690,20 @@ public final class Hud {
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
         if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
-        float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
-        if (now.fight && f.age < life - .3f) f.age = life - .3f;
+        // As long as it takes to read what of it is shown: of a weapon the first sentence, of anything else all.
+        int cut = f.says.indexOf('|'), letters = f.name.length() + (cut < 0 ? f.says.length() : cut + first(f.says.substring(cut + 1)).length());
+        float life = Math.max(3.5f, Math.min(7.5f, 2 + letters * .05f));
+        if (now.fight && f.age < life - .3f) {
+            // Cut short before anybody can have read it: once more when the fight is over.
+            f.again = f.age < life - 1.5f;
+            f.age = life - .3f;
+        }
         f.age += step;
         if (f.age > life) {
-            finds.remove(0);
+            if (f.again) {
+                f.again = false;
+                f.age = 0;
+            } else finds.remove(0);
             return;
         }
         int text = Math.min(190, w / 2 - 80), tall = 0;
@@ -747,9 +784,11 @@ public final class Hud {
         float a = Math.max(0, Math.min(1, (down - .9f) * 1.4f));
         if (a <= 0) return;
         c.push(0, 0, a);
-        String t = "You fell";
-        Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 34, 0xFFE8C4A8);
-        Letters.PLAIN.rimmed(c, FELL[fell], (w - Letters.PLAIN.width(FELL[fell])) / 2, h / 2 + 2, Inks.DIM);
+        int y = h * 3 / 5;
+        for (String l : Letters.QUILL.wrap(FELL[fell], w - 40)) {
+            Letters.QUILL.rimmed(c, l, (w - Letters.QUILL.width(l)) / 2, y, 0xFFE8C4A8);
+            y += 15;
+        }
         c.pop();
     }
 

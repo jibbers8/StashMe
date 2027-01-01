@@ -100,6 +100,7 @@ public final class Title extends Show {
 
         @Override
         public void quit() {
+            Pane.done();
             Minecraft.getMinecraft().shutdown();
         }
 
