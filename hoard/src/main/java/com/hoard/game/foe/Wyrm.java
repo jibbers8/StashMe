@@ -122,12 +122,17 @@ abstract class Wyrm extends Mind {
     /** Whoever was here has gone. It goes back to where it was lying, and is itself again by the time it gets there. */
     private void homeward() {
         act = -1;
+        leaves();
         me.aware = false;
         me.drop();
         me.safe = true;
         going = wants = 0;
         alone = 0;
         Shots.clear();
+    }
+
+    /** It is about to walk home, on its feet and where it can be seen. */
+    void leaves() {
     }
 
     private void walkHome() {
@@ -258,7 +263,7 @@ abstract class Wyrm extends Mind {
             t.setFloat("wz", (float) w.zCoord * 6);
             Foes.tell(me, "part", t);
             me.sound("hurt", .8f);
-            me.poise -= me.kind.poise * .5f;
+            if (me.foot.gives()) me.poise -= me.kind.poise * .5f;
             if (me.poise > 0 && !me.isBroken()) {
                 me.drop();
                 if (has("reel")) me.begin("reel");

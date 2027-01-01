@@ -237,7 +237,7 @@ public final class PackBoard extends Board {
             Letters.PLAIN.draw(c, to, rx, at, Inks.INK_FAINT);
             at += 11;
             at += Parts.words(c, compare, rx, at, rw, Inks.WAX);
-        } else if (at + 22 < y + ph - 14) Parts.words(c, Compare.heavy(v.family), rx, at, rw, Inks.INK_FAINT);
+        } else if (at + 22 < y + ph - 14) Parts.words(c, Compare.heavy(v), rx, at, rw, Inks.INK_FAINT);
     }
 
     private void page(String over, String icon, String name, String under, String says, String more, String foot) {
@@ -401,10 +401,12 @@ public final class PackBoard extends Board {
             Letters.QUILL.draw(c, s.name, x, fy, Inks.INK);
             boolean ours = bag.skills.contains(s), open = s.open(bag.skills);
             String t = ours ? "Known" : !open ? "First, " + s.needs() + " others of " + s.branch.name : bag.points < 1 ? "For when you next learn something" : ("k:" + s.id).equals(asked) ? "Once more, and it is yours" : "Click to learn it";
+            Weapon now = Weapons.of(bag.hand[bag.held]);
+            if (s.edge() && !("k:" + s.id).equals(asked) && (ours || open && bag.points > 0) && now != null && (now.family == com.hoard.rpg.Family.BOW || now.family == com.hoard.rpg.Family.STAFF)) t = "Not with what you are holding";
             Letters.PLAIN.draw(c, t, x + pw - Letters.PLAIN.width(t), fy + 3, open && bag.points > 0 ? Inks.WAX : Inks.INK_FAINT);
             Parts.words(c, s.says, x, fy + 16, pw, Inks.INK_SOFT);
         } else {
-            String t = bag.points == 0 ? "Something new is learned at shrines, and from dragons." : bag.points == 1 ? "There is one thing you could learn." : "There are " + bag.points + " things you could learn.";
+            String t = bag.points == 0 ? "Something new is learned from people, and off the road." : bag.points == 1 ? "There is one thing you could learn." : "There are " + bag.points + " things you could learn.";
             Letters.PLAIN.draw(c, t, x, fy + 4, bag.points > 0 ? Inks.WAX : Inks.INK_FAINT);
         }
     }

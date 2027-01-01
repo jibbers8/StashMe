@@ -68,6 +68,13 @@ final class Life implements Eyes.Prop {
             {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2}, {"downs", "hare", 2, 3, 4},
     };
 
+    /** Every kind of beast there may be. */
+    static java.util.Set<String> kinds() {
+        java.util.Set<String> all = new java.util.TreeSet<String>(java.util.Arrays.asList("moths", "duckling", "fish"));
+        for (Object[] o : WHERE) all.add((String) o[1]);
+        return all;
+    }
+
     private List<Places.Place> like(String name) {
         List<Places.Place> l = places.get(name);
         if (l == null) places.put(name, l = Hoard.places().like(name));

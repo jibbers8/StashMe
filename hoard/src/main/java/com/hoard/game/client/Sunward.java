@@ -33,7 +33,7 @@ public final class Sunward {
     private Stage.Actor sun;
     /** Whether she may be gone to, and whether we are there. */
     private boolean open, there;
-    private float white, hot, falling, dusk;
+    private float white, hot, falling, dusk, sunk;
     private Seen her;
     /** Which link of her we are standing on, or -1, and where on it. */
     private int link = -1;
@@ -73,7 +73,7 @@ public final class Sunward {
         open = false;
         her = null;
         link = -1;
-        white = dusk = 0;
+        white = dusk = sunk = 0;
         asked = hinted = false;
         falling = 0;
     }
@@ -133,23 +133,29 @@ public final class Sunward {
         boolean dying = her != null && her.motion.dead >= 0;
         // She is what kept it up there. The looser she holds it, the lower it burns, and the darker it gets.
         float left = her == null ? 1 : her.foe.health01(), want = dying ? .72f : left < .33f ? .6f : left < .66f ? .3f : 0;
+        // And with every crest that comes off her it goes down a little in the water, there and then.
+        int gone = her == null ? 0 : com.hoard.rpg.Tables.gone(her.motion.lost);
+        if (!dying) want = Math.min(.72f, want + .06f * gone);
+        sunk += (gone * .5f - sunk) * Math.min(1, dt * .8f);
         dusk += (want - dusk) * Math.min(1, dt * .35f);
         Sky.dusk = dusk;
         hot += ((dying ? .25f : 1 - dusk * .55f) - hot) * Math.min(1, dt * .5f);
         if (sun == null) sun = new Stage.Actor(new Pose(sphere()).settle());
-        sun.at(Vesper.X, Vesper.Y, Vesper.Z, s.time * 3);
+        sun.at(Vesper.X, Vesper.Y - sunk, Vesper.Z, s.time * 3);
         sun.scale = .92f + .08f * hot + .012f * (float) Math.sin(s.time * 2.1);
         s.actors.add(sun);
-        s.lamps.add(new Stage.Lamp(Vesper.X, Vesper.Y, Vesper.Z, 5 * hot, 3 * hot, 1.1f * hot, 60));
-        s.motes.add(new Stage.Mote("glow", Vesper.X, Vesper.Y, Vesper.Z, 62, 0, 1, .62f, .2f, .5f * hot, 1.4f));
+        s.lamps.add(new Stage.Lamp(Vesper.X, Vesper.Y - sunk, Vesper.Z, 5 * hot, 3 * hot, 1.1f * hot, 60));
+        s.motes.add(new Stage.Mote("glow", Vesper.X, Vesper.Y - sunk, Vesper.Z, 62, 0, 1, .62f, .2f, .5f * hot, 1.4f));
         for (float n = dt * 34; n > Dust.R.nextFloat(); n--) {
             double a = Dust.R.nextDouble() * 6.283, u = Dust.R.nextDouble() * 2 - 1, q = Math.sqrt(1 - u * u), x = Math.cos(a) * q, z = Math.sin(a) * q, r = Vesper.SUN * .97, v = 1 + Dust.R.nextDouble() * 3;
-            Dust.mote("flame", Vesper.X + x * r, Vesper.Y + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
+            Dust.mote("flame", Vesper.X + x * r, Vesper.Y - sunk + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
         }
         double d = Math.sqrt(p.getDistanceSq(Vesper.X, Vesper.Y, Vesper.Z));
-        if (dying && her.motion.dead < 5) {
+        if (dying && her.motion.dead < 6.8f) {
             // Whoever did this ought to see it. Our dragon looks round, and we with it.
-            double hx = her.x * .6 + Vesper.X * .4 - p.posX, hy = her.y * .6 + Vesper.Y * .4 - p.posY - p.getEyeHeight(), hz = her.z * .6 + Vesper.Z * .4 - p.posZ;
+            double[] at = her.bone("head");
+            if (at == null) at = new double[]{her.x, her.y, her.z};
+            double hx = at[0] - p.posX, hy = at[1] - p.posY - p.getEyeHeight(), hz = at[2] - p.posZ;
             float e = 1 - (float) Math.exp(-dt * 2.2f);
             float dy = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-hx, hz)) - p.rotationYaw) * e, dp = ((float) -Math.toDegrees(Math.atan2(hy, Math.sqrt(hx * hx + hz * hz))) - p.rotationPitch) * e;
             p.rotationYaw += dy;
@@ -165,8 +171,20 @@ public final class Sunward {
         caught(p, dt);
         if (her != null && !hinted && her.motion.extra < .3f && her.foe.health01() < .67f && Pup.riding() && d < 60) {
             hinted = true;
-            Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+            hintFor = 9;
         }
+        if (hintFor > 0) {
+            hintFor -= dt;
+            if (!Pup.riding()) hintFor = 0;
+            else Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+        }
+    }
+
+    private float hintFor;
+
+    /** She is dying, and our dragon stands still in the air until it is over. */
+    boolean ends() {
+        return there && her != null && her.motion.dead >= 0 && her.motion.dead < 6.8f;
     }
 
     private Seen find() {
@@ -186,6 +204,11 @@ public final class Sunward {
         o.course.went(o.x, o.y, o.z);
         o.course.stand(o.x, o.y, o.z, o.yaw);
         o.course.round(Vesper.X, Vesper.Y, Vesper.Z, Math.max(0, Math.min(1, o.motion.extra)));
+    }
+
+    /** Where her head is, or null when we are not out there or she is dead. */
+    public static double[] face() {
+        return !I.there || I.her == null || I.her.motion.dead >= 0 ? null : I.her.bone("head");
     }
 
     // ---- on her back
@@ -219,7 +242,8 @@ public final class Sunward {
         Feel.flash(1, .95f, .8f, .5f, .3f);
         Noises.near("pup.roar", 1, .8f);
         NBTTagCompound t = new NBTTagCompound();
-        t.setFloat("harm", Math.min(9, Math.max(0, p.getHealth() - 1)));
+        // Nobody pays for a fall he had no part in: she has let go of the sun and gone from under us.
+        t.setFloat("harm", her != null && her.motion.extra > .35f ? 0 : Math.min(9, Math.max(0, p.getHealth() - 1)));
         Wire.toServer("fall", t);
     }
 

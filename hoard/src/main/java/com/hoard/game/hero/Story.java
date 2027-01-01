@@ -130,6 +130,8 @@ public final class Story implements Tale.Hands {
             s.late(others.isEmpty() ? null : others.get(0));
             s.here = true;
             if (s.tale.lostEgg(s.stage())) s.hatched("");
+            // Left behind by an older game, which did not ask who was dead when it hatched.
+            else if (s.stage() > 0 && s.stage() < s.due()) Hero.of(s.p).page("dragon").setInteger("stage", s.due());
             s.tell();
             Fighter.of(s.p).settle(1200);
             Places.Place at = Hoard.places().one("start");
@@ -148,6 +150,8 @@ public final class Story implements Tale.Hands {
         if (!here) return;
         ticks++;
         if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
+        // A friend put the egg in the fire: there is one for each of us.
+        if (ticks % 20 == 0 && tale.lostEgg(stage())) hatched("");
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
             Quests.Step s = q.step(tale.step(q.id));
             if (!s.deed.equals(Deeds.REACHED)) continue;
@@ -156,6 +160,16 @@ public final class Story implements Tale.Hands {
                 Deeds.tell(p, Deeds.REACHED, s.to);
                 break;
             }
+            // Past it by another way, and on to what comes after it: nobody has to go back for a place.
+            int to = 0;
+            for (int i = tale.step(q.id) + 1; q.step(i) != null && q.step(i).deed.equals(Deeds.REACHED); i++) {
+                Places.Place on = Hoard.places().one(q.step(i).to);
+                if (on != null && near(on.x, on.y, on.z, 9)) to = i;
+            }
+            if (to == 0) continue;
+            tale.go(q.id, to);
+            Deeds.tell(p, Deeds.REACHED, q.step(to).to);
+            break;
         }
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
         if (ticks % 5 == 0) tell();
@@ -234,6 +248,11 @@ public final class Story implements Tale.Hands {
         had(due.keySet());
         if (bare && tale.step("road") != 1 && k.bare()) k.gain("squire");
         if (bare && !k.bare()) k.weapons.put(k.hand[0], Handed.level(tale));
+        if (bare) {
+            // And the rest of them one step behind it, as they would have come to somebody who was here.
+            int least = Math.max(0, Handed.level(tale) - 1);
+            for (java.util.Map.Entry<String, Integer> w : k.weapons.entrySet()) if (w.getValue() < least) w.setValue(least);
+        }
         // A letter, an egg, a pipe: they are carried for the story, by all of us or by nobody.
         NBTTagCompound items = c.getCompoundTag("items");
         k.items.clear();
@@ -353,8 +372,10 @@ public final class Story implements Tale.Hands {
                 Deeds.tell(p, Deeds.TALKED, who);
             } else {
                 People.Node n = s.nodes.get(node);
-                if (n.effects != null) tale.run(n.effects);
-                if (n.answers != null && answer >= 0 && answer < n.answers.size()) tale.run(n.answers.get(answer).effects);
+                // Two of us may be hearing it at once, and what it gives it gives to both.
+                boolean yet = s.when.holds(tale) && !(s.when.once && tale.flag("said." + s.id));
+                if (yet && n.effects != null) tale.run(n.effects);
+                if (yet && n.answers != null && answer >= 0 && answer < n.answers.size()) tale.run(n.answers.get(answer).effects);
             }
             tell();
             return;
@@ -439,12 +460,19 @@ public final class Story implements Tale.Hands {
         return Hero.of(p).page("dragon").getInteger("stage");
     }
 
+    /** How old it ought to be: one age for having hatched, and one for each of the three that are dead. */
+    private int due() {
+        int n = 1;
+        for (String w : new String[]{"hawthorn", "dirge", "kiln"}) if (tale.flag("freed." + w)) n++;
+        return n;
+    }
+
     private void hatched(String name) {
         name = name.trim();
         NBTTagCompound d = Hero.of(p).page("dragon");
         d.setString("name", name.isEmpty() ? "Ember" : name.substring(0, Math.min(14, name.length())));
         if (stage() == 0) {
-            d.setInteger("stage", 1);
+            d.setInteger("stage", due());
             Deeds.tell(p, "hatched", d.getString("name"));
         }
         sent = "";
@@ -489,7 +517,9 @@ public final class Story implements Tale.Hands {
         String kind = id.contains(".") ? id.substring(0, id.indexOf('.')) : id, what = id.substring(id.indexOf('.') + 1);
         // Bought already, and then found: somebody will want the second one.
         if (kind.equals("weapon") && k.weapons.containsKey(what) || kind.equals("charm") && k.charms.contains(com.hoard.rpg.Charm.of(what))) {
-            given("ends", 120);
+            int paid = 120;
+            for (Shops.Ware w : Shops.all()) if (w.id.equals(kind + "." + what)) paid = w.cost;
+            given("ends", paid);
             return;
         }
         if (kind.equals("ends")) {
@@ -500,7 +530,12 @@ public final class Story implements Tale.Hands {
         else if (kind.equals("flask")) {
             k.flasksMost += n;
             k.flasks += n;
-        } else for (int i = 0; i < n; i++) k.gain(what);
+        } else {
+            boolean had = k.weapons.containsKey(what);
+            for (int i = 0; i < n; i++) k.gain(what);
+            // What is found late on the road is not worse than what has been to the smith all the way, or nobody would try it.
+            if (!had && k.weapons.containsKey(what)) k.weapons.put(what, Math.max(0, Handed.level(tale) - 1));
+        }
         kit = true;
         if (quiet) return;
         NBTTagCompound t = new NBTTagCompound();

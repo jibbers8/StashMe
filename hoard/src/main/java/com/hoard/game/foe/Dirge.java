@@ -35,7 +35,7 @@ final class Dirge extends Wyrm {
 
     @Override
     double dies() {
-        return 6.6;
+        return 8.6;
     }
 
     @Override
@@ -75,6 +75,14 @@ final class Dirge extends Wyrm {
             stung = false;
         }
         super.wake(who);
+    }
+
+    @Override
+    void leaves() {
+        surface();
+        stung = false;
+        air = bursts = 0;
+        lift = 0;
     }
 
     @Override
@@ -139,7 +147,8 @@ final class Dirge extends Wyrm {
         boolean had = candles();
         super.struck(b);
         if (!Tables.fetches(flying, under > 0, lightning, had && !candles())) return;
-        b.poise += Tables.DOWN;
+        // Losing the candles has cost him enough by itself.
+        if (lightning) b.poise += Tables.DOWN;
         bursts = 0;
         wants = going = 0;
         Kiln.shows(me, "charged", me.posX, Math.max(me.posY, ground(me.posX, me.posZ)) + 1.5, me.posZ);
@@ -201,7 +210,7 @@ final class Dirge extends Wyrm {
             return;
         }
         if (ready("dive") && (d > 18 || teased() || bored() || r.nextInt(4) == 0)) {
-            bursts = act == 1 ? 1 : act == 2 ? 2 : 3;
+            bursts = act == 1 ? 1 : 2;
             does("dive");
             return;
         }
@@ -339,9 +348,13 @@ final class Dirge extends Wyrm {
         else if (air == 3 && m == null) {
             air = 0;
             rest = 16;
-        } else if (m == null && --bursts > 0) {
-            // Down again, and up again.
-            does("dive");
+        } else if (m == null && bursts > 0) {
+            // Down again, and up again; and at the end, when there is most to fear from him, he has to breathe.
+            if (--bursts > 0) does("dive");
+            else if (act == 3) {
+                rest("dive", 13);
+                me.begin("pant");
+            }
         } else if (m != null && (was.startsWith("wing") || was.equals("bite")) && r.nextInt(4) < act) {
             double d = Math.sqrt(Legs.sq(target.posX - me.posX, target.posZ - me.posZ)), side = MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw);
             if (d > 16 || Math.abs(side) > 85) return;

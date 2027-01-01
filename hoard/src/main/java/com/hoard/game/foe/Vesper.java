@@ -76,10 +76,18 @@ public final class Vesper extends Wyrm {
     }
 
     @Override
+    void wake(net.minecraft.entity.Entity who) {
+        super.wake(who);
+        // First in the air.
+        coiled = false;
+    }
+
+    @Override
     void calm() {
         super.calm();
         coiled = true;
         gathers = apart = waits = 0;
+        laid = 100;
         me.extra = 0;
         round = 0;
         out = 21.5;
@@ -261,7 +269,13 @@ public final class Vesper extends Wyrm {
             boolean any = (me.lost & 15) != 15;
             if (any && ready("shake") && r.nextInt(3) == 0) {
                 // All her scales stand up, one row after the other. Time to get in behind a crest.
-                gathers = Tables.gathers(Tables.run(at, CRESTS, me.lost));
+                // As long as the one with the furthest to go needs for it, not only the one she is looking at.
+                double far = Tables.run(at, CRESTS, me.lost);
+                for (EntityPlayer o : me.worldObj.playerEntities) {
+                    double on = riding(o);
+                    if (on >= 0) far = Math.max(far, Tables.run(on, CRESTS, me.lost));
+                }
+                gathers = Tables.gathers(far);
                 Foes.noise(me.worldObj, "vesper.inhale", me.posX, me.posY + 3, me.posZ, 3, .7f);
             } else if (at < 9 && ready("bite")) aimed("bite");
             else if (ready("breath") && r.nextBoolean()) aimed("breath");
@@ -274,7 +288,7 @@ public final class Vesper extends Wyrm {
             aimed("bite");
             return;
         }
-        if (d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
+        if (d > 11 && d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
             aimed("gust");
             return;
         }
@@ -326,7 +340,7 @@ public final class Vesper extends Wyrm {
                 last = 1;
                 for (EntityPlayer o : me.worldObj.playerEntities) {
                     double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(o.posX, o.posZ) - me.rotationYaw));
-                    if (o.getDistanceSq(me.posX, me.posY, me.posZ) < 24 * 24 && side < 80 && !covered(riding(o))) strikes(o, me.kind.move("gust"), 1);
+                    if (o.getDistanceSq(me.posX, me.posY, me.posZ) < 19 * 19 && side < 80 && behindSun(o) && !covered(riding(o))) strikes(o, me.kind.move("gust"), 1);
                 }
             }
         } else if (a.equals("flares")) {
@@ -414,9 +428,9 @@ public final class Vesper extends Wyrm {
     void dying() {
         boolean before = gone;
         super.dying();
-        if (!gone || before) return;
-        // Everybody who was out there with her, and not only whoever struck last.
-        for (EntityPlayer p : new java.util.ArrayList<EntityPlayer>(me.worldObj.playerEntities)) if (p instanceof EntityPlayerMP && p.getDistanceSq(X, Y, Z) < (FAR + 60) * (FAR + 60)) home((EntityPlayerMP) p);
+        // Everybody who is out there, and not only whoever struck last.
+        if (gone && !before) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(me.worldObj.playerEntities))
+            if (o instanceof EntityPlayerMP && com.hoard.rpg.Beaten.outAtSea(o.posX)) home((EntityPlayerMP) o);
     }
 
     // ---- there and back

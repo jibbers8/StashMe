@@ -54,7 +54,7 @@ final class Kiln extends Wyrm {
             // Hot, it comes away like wax. Cracked, like glass. Cold, it rings, and so does our arm.
             b.harm *= Tables.plate(heat, cracks || !whole);
             b.poise *= heat > .5f || !whole ? 1.5f : .5f;
-        }
+        } else if (b.part.equals("body") || b.part.equals("waist") || b.part.equals("hips")) b.harm *= heat > .5f || !whole ? 1.25f : .6f;
         if (cracks) {
             // Anybody who has worked iron could have told us what happens next.
             b.poise += Tables.CRACK;
@@ -76,7 +76,8 @@ final class Kiln extends Wyrm {
     @Override
     boolean getsClear() {
         if (heat > .5f) {
-            if (me.ticksExisted - bore > 20) bears = 0;
+            // One of his blows lasts longer than three seconds, and this is not asked while it does.
+            if (me.ticksExisted - bore > 90) bears = 0;
             bore = me.ticksExisted;
             if (++bears < 26) return false;
             bears = 0;
@@ -102,6 +103,15 @@ final class Kiln extends Wyrm {
         me.take(b);
     }
 
+    /** He grows hotter all the time somebody is there, whatever he is doing, except while he lets it all go or lies there. */
+    @Override
+    void tick() {
+        super.tick();
+        if (act <= 0 || target == null || me.isBroken() || me.act != null && me.act.name.equals("vent")) return;
+        heat = Math.min(1, heat + (act == 1 ? .0008f : .0013f));
+        me.extra = heat;
+    }
+
     @Override
     void turned(int act) {
         heat = Math.max(heat, .55f);
@@ -111,8 +121,6 @@ final class Kiln extends Wyrm {
 
     @Override
     void fight(double d, double side) {
-        heat = Math.min(1, heat + (act == 1 ? .0009f : .0015f));
-        me.extra = heat;
         // From the second act on the channels in the floor run again, and he is not careful where he treads them out.
         if (act >= 2 && me.ticksExisted % (act == 2 ? 90 : 55) == 0) floods();
         if (prowls(d, 11, 14, 2.1)) return;

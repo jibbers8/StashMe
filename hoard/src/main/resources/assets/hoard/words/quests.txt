@@ -6,7 +6,7 @@
 1 | Take something to fight with | kit sword | | Sir Osric is dead. So is the wagon. The horses have used their own judgement.
 2 | See them off | start | killed */road 3 | Goblins. Sir Osric always said they were more scared of us. He said it quite loudly.
 3 | See what was in the box | start -3 1 | took item.egg | There was a box in the wagon he wouldn't let me touch. It's open now.
-4 | Follow the road down | start | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
+4 | Follow the road down | hearth 1 | reached hearth 1 | It's an egg. It's warm. I don't know what I expected.
 5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
 6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
 7 | Put the egg in the great hearth | hearth 3 | hatched * | She says to put it in the fire. She's the Queen, so it's probably not a crime.
@@ -14,7 +14,7 @@
 9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
 
 = spring | What Hawthorn Took | main
-1 | Stand among the stones on the wood road | stones 2 | learned * | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
+1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | The first one is called Hawthorn and she has the spring. I am to stand in some stones first, and listen.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
 3 | Find whoever lives out in the wood | who:beekeeper | | Somebody keeps bees out here. There aren't any bees.
 4 | Go down into the hollow under Old Sorrow | lair hawthorn | freed hawthorn | Hawthorn is under the big oak. I'm to stand in front of a tree, and then not.
@@ -55,11 +55,11 @@
 3 | Tell the reeve | who:reeve | | It burned very well, for a boring book.
 
 = laces | Both Feet | side
-1 | Find Edith in the queue | who:ghost.queue | | Pip's mum is in the queue. I'm to say it's both feet now.
+1 | Find Edith in the queue, or go back to Pip | who:ghost.queue,child | | Pip's mum is in the queue. I'm to say it's both feet now.
 2 | Tell Pip | who:child | | The left one first. I mustn't forget. The left one.
 
 = samples | A Promotion | side
-1 | Give three candles to three dark houses | who:townsman 1 | samples 3 | Tansy is giving candles away. I'm not to say she's giving candles away.
+1 | Give three candles to three dark houses | who:townsman 1,townswoman 1,townsman 2 | samples 3 | Tansy is giving candles away. I'm not to say she's giving candles away.
 2 | Tell Tansy | who:chandler | | Mr Arkwright held it like a baby.
 
 = soup | Notice of Resignation | side
@@ -74,7 +74,7 @@
 
 = stove | Did I Leave It On | side
 1 | Look at the stove in the drowned village | chest 23 | opened stove | There's a dead man who can't rest because of his stove. I checked mine twice when I got home.
-2 | Tell Wilf | who:ghost.wilf | | It's off. There's an eel in it.
+2 | Tell Wilf, or Mother Lull | who:ghost.wilf,sexton | | It's off. There's an eel in it.
 3 | Tell Mother Lull | who:sexton | | He said thank you to me, and to the grave, and then he got in.
 
 = cards | Four Behind the Door | side

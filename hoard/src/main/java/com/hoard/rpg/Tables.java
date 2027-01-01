@@ -38,7 +38,7 @@ public final class Tables {
 
     /** What a blow on one of his plates is worth, before what the plate itself takes off it. */
     public static float plate(float heat, boolean brittle) {
-        return brittle ? 3.2f : heat > .5f ? 1.6f + heat : .6f;
+        return brittle ? 5 : heat > .5f ? 3 + heat : .6f;
     }
 
     // ---- Vesper: whoever stands in the lee of a crest holds on
