@@ -57,9 +57,15 @@ public final class Fights {
             Fighter f = Fighter.of(p);
             EntityFoe e = foe(p, t);
             Spell s = Spell.of(t.getString("spell"));
-            if (e != null && s != null && !f.isDying()) Magic.touched(f, s, e, t);
+            if (e == null || s == null || f.isDying()) return;
+            // Only what was cast, and no harder than it was.
+            float much = f.casts.touch(s, e.getEntityId(), t.getFloat("much"), System.nanoTime() / 1e9);
+            if (much > 0) Magic.touched(f, s, e, t, much);
+            else Hoard.LOG.debug("refused " + s.id);
         });
-        Wire.onServer("rise", (p, t) -> Magic.rise(p.worldObj, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 3, 90));
+        Wire.onServer("rise", (p, t) -> {
+            if (p.getDistanceSq(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")) < 50 * 50 && Fighter.of(p).casts.rise(System.nanoTime() / 1e9)) Magic.rise(p.worldObj, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 3, 90);
+        });
         Wire.onServer("cast", (p, t) -> {
             Spell s = Spell.of(t.getString("spell"));
             Fighter f = Fighter.of(p);
@@ -67,7 +73,11 @@ public final class Fights {
         });
         Wire.onServer("prime", (p, t) -> {
             EntityFoe e = foe(p, t);
-            if (e != null) Combat.prime(Fighter.of(p), e, Blow.Prime.values()[t.getByte("prime") & 3]);
+            Fighter f = Fighter.of(p);
+            Blow.Prime b = Blow.Prime.values()[t.getByte("prime") & 3];
+            // The ice of the one and the sparks of the other: nothing else does it without a blow.
+            boolean ours = carries(f, b == Blow.Prime.CHILLED ? "floe" : b == Blow.Prime.BURNING ? "flintsteel" : "nothing");
+            if (e != null && ours && !f.isDying() && e.getDistanceSqToEntity(p) < 14 * 14 && f.casts.prime(e.getEntityId(), System.nanoTime() / 1e9)) Combat.prime(f, e, b);
         });
         Wire.onServer("herd", (p, t) -> {
             EntityFoe e = foe(p, t);
@@ -116,12 +126,12 @@ public final class Fights {
             else if (what.equals("learn")) {
                 if (k.learn(id)) com.hoard.game.Deeds.tell(p, com.hoard.game.Deeds.LEARNED, id);
             } else if (what.equals("upgrade")) k.upgrade(id);
-            else if (what.equals("buy") && k.ends >= t.getInteger("cost")) {
-                k.ends -= t.getInteger("cost");
-                k.gain(id);
-            }
             k.changed();
         });
+    }
+
+    private static boolean carries(Fighter f, String weapon) {
+        return f.kit.hand[0].equals(weapon) || f.kit.hand[1].equals(weapon);
     }
 
     private static EntityFoe foe(EntityPlayerMP p, NBTTagCompound t) {

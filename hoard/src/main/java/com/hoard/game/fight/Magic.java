@@ -34,8 +34,8 @@ final class Magic {
     }
 
     /** One spell has touched one foe. */
-    static void touched(Fighter f, Spell s, EntityFoe to, NBTTagCompound t) {
-        float much = Math.max(.1f, Math.min(2.5f, t.getFloat("much")));
+    static void touched(Fighter f, Spell s, EntityFoe to, NBTTagCompound t, float much) {
+        much = Math.max(.1f, much);
         float harm = 0, poise = 0, shove = 0;
         Blow.Prime prime = Blow.Prime.NONE;
         switch (s) {

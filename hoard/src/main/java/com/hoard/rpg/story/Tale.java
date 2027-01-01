@@ -165,7 +165,7 @@ public final class Tale implements Facts {
 
     /**
      * One country, one story: whatever a friend's tale knows and this one does not is written into this one. Nothing is handed over for it and
-     * nothing happens, for it has happened already. What was bought was bought by one of us. The quests that are further on now come back.
+     * nothing happens, for it has happened already. What was bought, or found by the way, one of us bought or found. The quests that are further on now come back.
      */
     public List<String> join(Tale o) {
         List<String> on = new ArrayList<String>();
@@ -181,7 +181,7 @@ public final class Tale implements Facts {
             }
             if (theirs == step(q) && o.count(q) > count(q)) counts.put(q, o.count(q));
         }
-        for (String f : o.flags) if (!f.startsWith("bought.")) flags.add(f);
+        for (String f : o.flags) if (!f.startsWith("bought.") && !f.startsWith("got.")) flags.add(f);
         for (String j : o.journal) if (!journal.contains(j)) journal.add(j);
         return on;
     }

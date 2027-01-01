@@ -3,6 +3,7 @@ package com.hoard.game.hero;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
+import com.hoard.game.coop.Country;
 import com.hoard.game.fight.Fighter;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Foes;
@@ -10,6 +11,7 @@ import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 import com.hoard.rpg.Shops;
 import com.hoard.rpg.Spell;
+import com.hoard.rpg.story.Handed;
 import com.hoard.rpg.story.People;
 import com.hoard.rpg.story.Quests;
 import com.hoard.rpg.story.Spot;
@@ -36,7 +38,7 @@ public final class Story implements Tale.Hands {
     private final EntityPlayerMP p;
     public final Tale tale = new Tale();
     private String sent = "";
-    private boolean kit;
+    private boolean kit, quiet;
     private int ticks;
     /** The ending has been sent for since we came in: it is not begun a second time while it runs. */
     private boolean ending;
@@ -114,7 +116,9 @@ public final class Story implements Tale.Hands {
                 s.kit = true;
             }
             java.util.List<Story> others = s.others();
-            if (!others.isEmpty()) s.late(others.get(0));
+            // Nothing they have just done is left out.
+            for (Story o : others) o.tell();
+            s.late(others.isEmpty() ? null : others.get(0));
             if (s.tale.lostEgg(s.stage())) s.hatched("");
             s.tell();
             Fighter.of(s.p).settle(1200);
@@ -187,35 +191,45 @@ public final class Story implements Tale.Hands {
     }
 
     /**
-     * Comes into a country where others are already. The story stands where it stands for them, and all that has been found in it so far has been
-     * found for him too, for the chests are open. Who has never been here before begins beside them.
+     * Comes in. The story stands where it stands for the country; what it has handed out while we were away we are given now, once. What we have
+     * besides is our own, and what the others have is theirs. o: somebody who is there already, or null.
      */
     private void late(Story o) {
+        NBTTagCompound c = Country.of(p.worldObj).story();
         boolean fresh = page().getInteger("seconds") == 0;
-        tale.join(o.tale);
-        Kit k = kit(), all = o.kit();
-        if (fresh && k.weapons.isEmpty() && !all.weapons.isEmpty()) k.gain("squire");
-        int best = 0;
-        for (Map.Entry<String, Integer> w : all.weapons.entrySet()) {
-            best = Math.max(best, w.getValue());
-            if (!k.weapons.containsKey(w.getKey())) k.gain(w.getKey());
+        if (!page().hasKey("handed")) had(fresh ? java.util.Collections.<String>emptySet() : Handed.due(tale, Hoard.places()).keySet());
+        // Nobody has been here since but us, or nobody ever.
+        if (!c.hasKey("tale") || c.getString("by").equals(p.getName())) return;
+        Tale country = new Tale();
+        country.read(c.getString("tale"));
+        tale.join(country);
+        Kit k = kit();
+        java.util.Set<String> had = had();
+        Map<String, java.util.List<String>> due = Handed.due(tale, Hoard.places());
+        boolean bare = k.weapons.isEmpty();
+        java.util.List<String> missed = Handed.missed(due, had);
+        // A few things are shown one by one; all there is would take all evening.
+        quiet = missed.size() > 5;
+        for (String id : missed) {
+            if (id.startsWith("ends.")) k.ends += Integer.parseInt(id.substring(5));
+            else {
+                boolean many = id.matches(".*\\.\\d+");
+                given(many ? id.substring(0, id.lastIndexOf('.')) : id, many ? Integer.parseInt(id.substring(id.lastIndexOf('.') + 1)) : 1);
+            }
         }
-        if (fresh && !k.bare()) k.weapons.put(k.hand[0], Math.max(best, k.level(k.hand[0])));
-        for (com.hoard.rpg.Charm c : all.charms) if (!k.charms.contains(c)) k.gain(c.id);
-        for (Spell s : all.spells) if (!k.spells.contains(s)) k.gain(s.id);
-        k.armours.addAll(all.armours);
-        for (Map.Entry<String, Integer> i : all.items.entrySet()) if (k.items(i.getKey()) < i.getValue()) k.items.put(i.getKey(), i.getValue());
-        k.points += Math.max(0, all.points + all.skills.size() - k.points - k.skills.size());
-        k.flasksMost = Math.max(k.flasksMost, all.flasksMost);
+        quiet = false;
+        had(due.keySet());
+        if (bare && tale.step("road") != 1 && k.bare()) k.gain("squire");
+        if (bare && !k.bare()) k.weapons.put(k.hand[0], Handed.level(tale));
+        // A letter, an egg, a pipe: they are carried for the story, by all of us or by nobody.
+        NBTTagCompound items = c.getCompoundTag("items");
+        k.items.clear();
+        for (Object key : items.getKeySet()) k.items.put((String) key, items.getInteger((String) key));
         kit = true;
-        // What of the country is written down with each of us: who is dead in it.
-        for (String page : new String[]{"camps", "dragons"}) {
-            NBTTagCompound mine = Hero.of(p).page(page), theirs = Hero.of(o.p).page(page);
-            for (Object key : theirs.getKeySet()) mine.setTag((String) key, theirs.getTag((String) key).copy());
-        }
         NBTTagCompound d = Hero.of(p).page("dragon");
-        if (stage() == 0 && o.stage() > 0) d.setString("name", "Ember");
-        if (stage() < o.stage()) d.setInteger("stage", o.stage());
+        if (stage() == 0 && c.getInteger("stage") > 0) d.setString("name", "Ember");
+        if (stage() < c.getInteger("stage")) d.setInteger("stage", c.getInteger("stage"));
+        if (o == null) return;
         if (!fresh || tale.step("road") == 1) return;
         // Beside them, where there is room, and turned to them.
         double x = o.p.posX, y = o.p.posY, z = o.p.posZ;
@@ -235,16 +249,22 @@ public final class Story implements Tale.Hands {
 
     /** Keeps it and sends it, if there is anything new in it. */
     private void tell() {
+        boolean carried = kit;
         if (kit) {
             kit = false;
             kit().changed();
         }
         String s = tale.write();
+        if (carried || !s.equals(sent)) country(s);
         if (s.equals(sent)) return;
         sent = s;
         page().setString("tale", s);
         // One country, one story: the others have it from here, and each tells his own client in his own time.
         for (Story o : others()) for (String q : o.tale.join(tale)) o.moved(Quests.of(q), o.tale.step(q));
+        // Whoever is here has been given whatever there was to be given.
+        java.util.Set<String> due = Handed.due(tale, Hoard.places()).keySet();
+        had(due);
+        for (Story o : others()) o.had(due);
         StringBuilder f = new StringBuilder();
         for (String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"}) if (tale.flag("freed." + d)) f.append(d).append(' ');
         page().setString("freed", f.toString().trim());
@@ -255,6 +275,38 @@ public final class Story implements Tale.Hands {
         if (page().hasKey("seen")) t.setByteArray("seen", page().getByteArray("seen"));
         if (page().hasKey("trod")) t.setByteArray("trod", page().getByteArray("trod"));
         Wire.to(p, "tale", t);
+    }
+
+    /** Writes down for the country how it stands. */
+    private void country(String s) {
+        NBTTagCompound c = Country.of(p.worldObj).story(), items = new NBTTagCompound();
+        c.setString("tale", s);
+        c.setString("by", others().isEmpty() ? p.getName() : "");
+        c.setInteger("stage", Math.max(c.getInteger("stage"), stage()));
+        for (Map.Entry<String, Integer> i : kit().items.entrySet()) items.setInteger(i.getKey(), i.getValue());
+        c.setTag("items", items);
+    }
+
+    /** What the story has handed to us, by name: see {@link Handed}. */
+    private java.util.Set<String> had() {
+        return new java.util.LinkedHashSet<String>(java.util.Arrays.asList(page().getString("handed").split("\n")));
+    }
+
+    private void had(java.util.Set<String> also) {
+        java.util.Set<String> all = had();
+        all.addAll(also);
+        all.remove("");
+        page().setString("handed", String.join("\n", all));
+    }
+
+    /** Something met by the way, which is for whoever met it. */
+    public void gift(String[] effects) {
+        for (String e : effects) {
+            String id = e.substring(e.indexOf(':') + 1);
+            boolean many = id.matches(".*\\.\\d+");
+            given(many ? id.substring(0, id.lastIndexOf('.')) : id, many ? Integer.parseInt(id.substring(id.lastIndexOf('.') + 1)) : 1);
+        }
+        tell();
     }
 
     /** Something off the way has been come upon: "aside oak". Nothing is said about it; from now on it is on the map. */
@@ -345,6 +397,7 @@ public final class Story implements Tale.Hands {
         page().setString("tale", tale.write());
         WorldServer w = p.getServerForPlayer();
         w.getMinecraftServer().getConfigurationManager().saveAllPlayerData();
+        w.getMapStorage().saveAllData();
         w.getSaveHandler().saveWorldInfoWithPlayer(w.getWorldInfo(), w.getMinecraftServer().getConfigurationManager().getHostPlayerData());
     }
 
@@ -431,6 +484,7 @@ public final class Story implements Tale.Hands {
             k.flasks += n;
         } else for (int i = 0; i < n; i++) k.gain(what);
         kit = true;
+        if (quiet) return;
         NBTTagCompound t = new NBTTagCompound();
         t.setString("id", id);
         t.setInteger("n", n);

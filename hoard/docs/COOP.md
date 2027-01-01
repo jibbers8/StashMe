@@ -30,11 +30,11 @@ What stage 1 has left as it was, by whose it is. Nothing here breaks when two pl
 
 **brain** (foe)
 - Rule 6 is in (`rpg.Crowd`), but has not been fought through with two.
-- `Camps`, `Lairs`, `Wyrm`: who is dead is written into the page of everybody there, and copied from there to whoever comes in later (`Story.late`), not kept once for the world. `lastGasp` looks at one of us only.
+- `Camps`, `Lairs`, `Wyrm`: who is dead and which ways are open is the country's own page now (`coop.Country`), saved with the world. `lastGasp` looks at one of us only. Who wins while somebody is away gets him the story's gifts and the growing of his dragon, not the coins.
 - `Vesper.us` is one player, and the fight looks for that one's dragon.
 
 **word** (ui, tale, story)
-- Rule 1: there is still a `Tale` for each of us, but they are kept the same (`Tale.join`): whatever one does, all have done, and what it hands out it hands to each. Old saves need nothing for it. Two who talk to the same person at once may both be thanked.
+- Rule 1: the country keeps the tale (`coop.Country`, page "story"), and each of us a copy of it (`Tale.join`). Who comes in takes the story from there, and by name, once, what it has handed out meanwhile (`Handed`); what was bought, forged or met by the way stays with its owner. The first to come in with an old save founds it. Two who talk to the same person at once may both be thanked.
 - A late joiner's dragon is called Ember until somebody asks him.
 - Rule 8: hatching, a dragon freed and the ending are shown to one, and the lines of a talk are heard by one.
 - `Books` on the title reads the page of the one whose save it is.
