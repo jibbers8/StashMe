@@ -487,7 +487,11 @@ public final class Siege {
         over++;
         if (over == 24) cheer();
         // It is over, and everybody thinks so. Then there is a sound that nobody of theirs can be making.
-        if (over == 130) tell("quiet");
+        if (over == 130) {
+            tell("quiet");
+            List<EntityPlayerMP> us = us();
+            if (!us.isEmpty()) com.hoard.game.Scenes.play(us.get(0), "siege.bars");
+        }
         if (over == 190) {
             open = true;
             tell("opens", BARS, 114, 500.5, 1);
