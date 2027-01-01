@@ -215,7 +215,7 @@ public final class Folk implements Eyes.Prop {
                 if ((next -= dt) < 0) {
                     boolean at = who.does.equals("work");
                     next = at ? 2.5f + (float) Math.random() * 2 : 5 + (float) Math.random() * 9;
-                    if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far > (at ? 2.5 : 4) ? "work" : "nod");
+                    if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far <= (at ? 2.5 : 4) ? "nod" : !at && Math.random() < .4 && Roster.act(role, "rest") != null ? "rest" : "work");
                 }
             }
             actor.at(x, y, z, yaw);

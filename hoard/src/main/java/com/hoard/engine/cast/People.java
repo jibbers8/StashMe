@@ -431,7 +431,9 @@ public final class People {
         p.chestBone.over(-5, 5, -3, 10, 6, 6, .7, pelt.torn(2)).over(-5, 0, -3, 10, 5, 6, .35, quilt.on(NORTH, 4, 0, "00", "b.", "00", "b.").ink("b", 0xBC8C3A));
         p.both("fore", b -> b.over(-2, -6, -2, 4, 3, 4, .5, pelt));
         p.both("hand", b -> b.over(-2, -2, -2, 4, 4, 4, .3, DARK.shade(1)));
-        p.face(0x6E8E9E, 0xD6D2C6, 3, 2, 2).beard(fur(ramp(0xA06844)).bottom(2, HollowArmour.RIME), 8, 6, true);
+        p.face(0x6E8E9E, 0xD6D2C6, 2, 2, 2).beard(fur(ramp(0xA06844)).bottom(2, HollowArmour.RIME), 8, 6, false);
+        // The frost stops at the chin: on his cheeks it would be all one sees of him.
+        for (int i = -1; i <= 1; i += 2) p.headBone.box(i > 0 ? 2.4 : -4.4, .4, -4.9, 2, 2, 4, fur(ramp(0xA06844)).shade(-1));
         p.headBone.box(-1.02, 2.4, -6.3, 2, 1, 1, Coat.flat(ramp(0xB04A44)));
         p.headBone.over(-4, 5.6, -4.5, 8, 4, 8, .6, pelt.shade(-1)).over(-4, 5.6, -4.5, 8, 2, 8, 1, pelt.shade(1)).box(3.8, .6, -2, 2, 6, 4, pelt).box(-5.8, .6, -2, 2, 6, 4, pelt).box(-2, 10, -2, 4, 1, 4, HollowArmour.RIME);
         // A pick, over one shoulder; it is as much a part of him as the shoulder.
@@ -503,7 +505,7 @@ public final class People {
         Coat plate = STEEL, sur = cloth(ramp(0x7A4A44));
         p.shape(13, 9, 11, 6, 4, .4).top(plate, sur).sleeves(plate, false);
         p.model.wash = People::thin;
-        drift(p, sur.ink("w", 0xE8E0C8).on(NORTH, 3, 1, ".w.", "www", ".w.", ".w."));
+        drift(p, sur.ink("w", 0xE8E0C8).on(NORTH, 2, 1, "w.w.w", "wwwww", ".www.", ".www.", ".w.w."));
         p.chestBone.over(-4.5, 4, -3, 9, 6, 6, .5, plate.shade(1)).over(-4.5, 0, -3, 9, 5, 6, .25, sur);
         p.both("arm", b -> b.over(-2.5, -.5, -2.5, 5, 3, 5, .5, 0, 0, -10, plate.shade(1)).over(-2, -2, -2, 4, 2, 4, .5, plate));
         p.both("fore", b -> b.over(-2, -5, -2, 4, 4, 4, .4, plate.band(1, 1, plate.shade(-2))));
@@ -821,8 +823,10 @@ public final class People {
                 p.poise = -.5f;
                 p.shape(11.5, 9, 10, 6, 4, .8).legs(4, hose, DARK, 3).top(smock, hose).sleeves(smock, true).thumbs().gown(smock.torn(1), 5).belt(DARK, 0xBC8C3A);
                 p.face(0x3E5A6A, 0x6B4028, 1, 2, 2).set(-1, 0, 0).hair(CHESTNUT, 5, "33333333", "3______3").headBone.over(-4, 6.2, -4.5, 8, 3, 8, .5, LINEN);
-                p.chestBone.box(4.8, 9.8, -5, 6, 5, 10, 0, 0, -8, sack.ink("t", 0x7A5A38)).box(6, 11, 4.6, 3, 3, 2, 0, 0, -8, sack.shade(-1));
-                p.stand(p.at(7, 11, -6, 0, 70, 0, 30), p.hang(-1), 1);
+                // It lies over his shoulder and hangs down behind, and it is tied in front with two ears.
+                p.chestBone.box(4.8, 9.8, -6, 7, 6, 11, 0, 0, -6, sack.patches(7, true, Coat.flat(ramp(0xD8CCA8)))).box(5, 4.6, 3, 7, 10, 5, -10, 0, -6, sack.shade(-1)).box(7, 11, -7.4, 3, 3, 2, 0, 0, -6, sack.shade(-1)).over(7, 11, -7, 3, 3, 1, .3, 0, 0, -6, DARK)
+                        .box(5.4, 12, -9.4, 3, 2, 2, 14, 24, 10, sack.shade(1)).box(8.6, 11.6, -9.4, 3, 2, 2, 14, -24, -20, sack.shade(1));
+                p.stand(p.at(8, 9, -6.6, 0, 70, 0, 30), p.hang(-1), 1);
                 return p.works(2.6, .5, "chest 0 0 6 | hip+ 0 -1.2 0", .8, "chest 2 0 -5 | hip+ 0 1 0 | head 0 0 8", 1.1, "chest 0 0 0 | hip+ 0 0 0", 1.9, "head -6 26 0 | handL@ -2 12 -6 -60 60 0");
             }
             default:
@@ -874,7 +878,7 @@ public final class People {
                 p.chestBone.over(-4, 8.4, -4, 8, 2, 8, .4, wrap.shade(-1));
                 p.face(0x2A1A12, 0x2C2523, 2, 3, 2).set(1, 1, -4);
                 // A cloth wound high, with its end tucked in at the side.
-                p.headBone.over(-4, 5, -4.5, 8, 4, 8, .5, wrap.band(1, 1, wrap.shade(1))).box(-3.5, 9, -3, 7, 3, 7, -10, 0, 0, wrap.shade(1)).box(3, 8, -3, 3, 3, 3, 0, 0, -20, wrap).box(4, .8, -1, 1, 2, 1, BRASS).box(-5, .8, -1, 1, 2, 1, BRASS);
+                p.headBone.over(-4, 6.8, -4.5, 8, 3, 8, .5, wrap.band(1, 1, wrap.shade(1))).box(-3.5, 9.8, -3, 7, 3, 7, -10, 0, 0, wrap.shade(1)).box(3, 8.6, -3, 3, 3, 3, 0, 0, -20, wrap).box(4, .8, -1, 1, 2, 1, BRASS).box(-5, .8, -1, 1, 2, 1, BRASS);
                 p.stand(p.onHip(1), p.onHip(-1), 0);
                 return p.works(2.6, .4, "chest -12 0 0 | head -4 0 0 | handR@ 4 4 -8.6 10 0 0 | handL@ -4 4 -8.6 -10 0 0", .7, "handR@ 2.6 5.4 -9.4 30 0 0 | handL@ -4 3.4 -7.8 -10 0 0", 1, "handR@ 4 3.4 -7.8 10 0 0 | handL@ -2.6 5.4 -9.4 -30 0 0", 1.3, "handR@ 2.6 5.4 -9.4 30 0 0 | handL@ -4 3.4 -7.8 -10 0 0", 1.9, "handR@ 3 15 -6 40 80 0 | chest 2 0 0 | head 4 0 -6");
             }
@@ -919,9 +923,10 @@ public final class People {
                 p.shape(12.5, 7, 10, 4, 3, 0).legs(3, under, LEATHER, 1).top(cloth, cloth).sleeves(under, true).thumbs().gown(cloth.bottom(3, under), 10).belt(under, 0xBC8C3A);
                 p.chestBone.box(-1.5, -.5, -3, 3, 12, 1, 0, 0, -32, under).box(-1.5, -.5, 2, 3, 12, 1, 0, 0, -32, under);
                 p.face(0x2A1A12, 0x2C2523, 1, 2, 2).set(0, 0, 0).hair(BLACK, 5, "33333333", "2______2").tresses(BLACK, 5, 3);
-                p.headBone.box(-2.5, 8.3, -2.9, 5, 1, 5, under.shade(1)).box(-2, 9.3, -2.4, 4, 1, 4, clay.shade(-1)).box(-3, 10.3, -3.4, 6, 4, 6, clay.band(1, 1, Coat.flat(ramp(0xD8C0A0)))).box(-2, 14.3, -2.4, 4, 1, 4, clay).box(-1.5, 15.3, -1.9, 3, 1, 3, clay.shade(1).on(Paint.UP, 1, 1, "k").ink("k", 0x2A2A34)).box(3, 11, -.9, 1, 3, 1, clay);
+                p.headBone.box(-2.5, 8.3, -2.9, 5, 1, 5, under.shade(1)).box(-2, 9.3, -2.4, 4, 1, 4, clay.shade(-1)).box(-3, 10.3, -3.4, 6, 1, 6, clay).box(-4, 11.3, -4.4, 8, 5, 8, clay.band(1, 1, Coat.flat(ramp(0xD8C0A0)))).box(-3, 16.3, -3.4, 6, 1, 6, clay).box(-1.5, 17.3, -1.9, 3, 2, 3, clay.shade(-1)).box(-2.5, 19.3, -2.9, 5, 1, 5, clay.shade(1).on(Paint.UP, 1, 1, "kkk", "kkk", "kkk").ink("k", 0x3E5E6A));
+                for (int i = -1; i <= 1; i += 2) p.headBone.box(i > 0 ? 1.5 : -3.5, 18.3, -.9, 2, 1, 1, clay).box(i > 0 ? 3.5 : -4.5, 15.3, -.9, 1, 4, 1, clay);
                 p.stand(p.hang(1), p.hang(-1), 0);
-                return p.works(3, .6, "handR@ 4.6 17.4 -1 0 100 0", 1.4, "handR@ 4.6 17.4 -1 0 100 0 | chest 0 0 -3", 2, "handR@ 4.6 17.2 -1 0 100 0 | chest 0 0 2");
+                return p.works(3, .6, "handR@ 6 20 -1 0 100 0", 1.4, "handR@ 6 20 -1 0 100 0 | chest 0 0 -3", 2, "handR@ 6 19.8 -1 0 100 0 | chest 0 0 2");
             }
             default:
                 return null;

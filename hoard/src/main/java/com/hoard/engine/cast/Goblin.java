@@ -19,6 +19,8 @@ abstract class Goblin extends Biped {
     protected double eyeIn = 1;
     /** How far back the brows sit: a little further under a hat with a brim. */
     protected double ridge = -6.2;
+    /** How much higher than usual: brows that hang at the sides would lie over the eyes. */
+    protected double raised;
     /** How high an ear is where it starts. */
     protected int lobe = 3;
 
@@ -102,13 +104,13 @@ abstract class Goblin extends Biped {
     protected void head(double y, double z, double earOut, double droop, double nose) {
         Model.Bone h = headBone = chestBone.bone("head", 0, y, z);
         chestBone.box(-1.5, y - 1, z - 1, 3, 2, 4, skin.shade(-2));
-        Coat paint = skin.ink("ykwmr", EYE & 0xFFFFFF | 0xB0000000, 0x1B1712, 0xE8E0B0, 0x3A1F1C, 0x9B5A40);
+        Coat paint = skin.ink("ykwmr", EYE & 0xFFFFFF | 0xB0000000, 0x1B1712, 0x40E8E0B0, 0x3A1F1C, 0x9B5A40);
         // Its skull. The eyes sit under the brow, so they are dark all round and shine.
         double eyes = 1 + crown - eyeRow;
         h.box(-skull / 2.0, 1, -6, skull, crown, 8, paint.on(Paint.NORTH, 0, 0, face)
                 .on(Paint.SOUTH, 0, 0, ".1.....1.").on(Paint.UP, 2, 2, "1...1", ".....", "..1.."));
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone brow = h.side(i, "brow", .4, eyes + .1, ridge).joined().turned(0, 0, scowl);
+            Model.Bone brow = h.side(i, "brow", .4, eyes + .1 + raised, ridge).joined().turned(0, 0, scowl);
             brow.box(0, -.2, -1, Math.max(3, (skull - 1) / 2), 1, 2, skin.shade(1));
         }
         // The nose comes straight out and then thinks better of it.

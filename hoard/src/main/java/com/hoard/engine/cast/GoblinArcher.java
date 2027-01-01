@@ -70,7 +70,7 @@ public final class GoblinArcher extends Goblin {
         limbs.get(footR).readyFront = -3;
         readyTurn = -38;
         arms(hand(4.8, -2.5, -1, 0, -40, 0), hand(5, 1, -4, 10, -20, 0), hand(5.5, 2, 1, 0, 0, 0),
-                hand(-5, -2.5, -1.5, 0, 20, 0), hand(-7, 3, -6, -20, 30, 14), hand(-6, 2, -1, -10, 60, 0));
+                hand(-8.2, .5, -3, 66, 0, 8), hand(-7, 3, -6, -20, 30, 14), hand(-6, 2, -1, -10, 60, 0));
         loose();
         dangle("plume", 0, 7, 0, 150, 7, 60, 40);
         dangle("cape", 0, -5, 0, 60, 5, 280, 46);

@@ -532,7 +532,7 @@ public abstract class Body implements Role {
         if (deep > 0) {
             float[] h = p.at[hand];
             float dx = s.point[0] - h[12], dy = s.point[1] - h[13], dz = s.point[2] - h[14];
-            float flat = (float) Math.sqrt(dx * dx + dz * dz), far = (float) Math.sqrt(flat * flat + dy * dy);
+            float flat = (float) Math.sqrt(dx * dx + dz * dz), far = Math.max(.01f, (float) Math.sqrt(flat * flat + dy * dy));
             // What hangs straight down is lifted a little first; what sticks out is turned.
             up = Math.max(Math.min(deep, 4) * (1 - Ease.soft(flat / far * 2)), Math.min(deep, 6) * Ease.soft((4 - far) / 2));
             float left = deep - up, side = Math.signum(limbs.get(i).rest[0]);

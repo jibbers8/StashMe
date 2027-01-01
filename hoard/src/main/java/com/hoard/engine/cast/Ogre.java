@@ -83,15 +83,15 @@ public final class Ogre extends Biped {
         int eye = 0xB0FFB43A;
         Coat face = skin.ink("ekw", eye, 0x1A1310, 0xD8C89A);
         h.box(-5, -2, -7, 10, 9, 9, face.on(Paint.NORTH, 0, 0, "..........", "..5....5..", "1111..1111", "1ek0..0ke1", "1ee1..1ee1", ".11....11."));
-        h.box(-5.5, 3, -8, 11, 2, 2, skin.shade(1).on(Paint.NORTH, 4, 0, "00", ".."));
+        h.box(-5.5, 4, -8, 11, 2, 2, skin.shade(1).on(Paint.NORTH, 4, 0, "00", ".."));
         h.box(-1.5, 0, -9, 3, 3, 2, skin.shade(1).on(Paint.NORTH, 0, 1, "...", "0.0"));
         h.box(-3.5, 6.5, -5, 7, 2, 6, Coat.fur(Coat.ramp(0x3A2E2A))).cut(-.5, 8, -4, 1, Coat.fur(Coat.ramp(0x3A2E2A)), " .. . ", "......");
         h.box(-2, 6, -7.5, 2, 4, 2, 16, 0, 6, Coat.bone(Coat.ramp(0xC2AE7E))).box(-2, 9.4, -8.3, 1, 2, 1, 16, 0, 6, Coat.bone(Coat.ramp(0xD8C89A)));
         Model.Bone jaw = h.bone("jaw", 0, -.5, -1).joined();
         jaw.box(-6, -4, -8, 12, 4, 9, face.on(Paint.UP, 0, 0, "............", ".kkkkkkkkkk.", ".kkkkkkkkkk.", ".kkkkkkkkkk.", ".kkkkkkkkkk.").on(Paint.NORTH, 0, 0, "555555555555"));
         Coat tusk = Coat.bone(Coat.ramp(0xDCCB9A));
-        jaw.box(-5, -.5, -8.4, 2, 4, 2, tusk).box(3, -.5, -8.4, 2, 2, 2, tusk).box(-2, -.5, -8, 1, 1, 1, tusk).box(1, -.5, -8, 1, 1, 1, tusk);
-        Model.Bone lids = h.bone("lids", 0, 3.2, -7.1).joined();
+        jaw.box(-6.4, -.5, -8.4, 2, 4, 2, tusk).box(4.4, -.5, -8.4, 2, 3, 2, tusk).box(-2, -.5, -8, 1, 1, 1, tusk).box(1, -.5, -8, 1, 1, 1, tusk);
+        Model.Bone lids = h.bone("lids", 0, 4.1, -7.1).joined();
         lids.over(-4, -2, 0, 3, 2, 1, .03, skin.shade(-1)).over(1, -2, 0, 3, 2, 1, .03, skin.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone ear = h.side(i, "ear", 5, 2, -2).joined().turned(0, -20, -8);

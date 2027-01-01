@@ -30,31 +30,32 @@ public final class GoblinMiner extends Goblin {
         // Low under the hat: eyes half shut, ears hung up to dry.
         crown = 5;
         scowl = -9;
-        eyeRow = 1;
+        eyeRow = 2;
         ridge = -5.7;
+        raised = .8;
         eyeRows = 1;
-        face = new String[]{"111...111", "1yk0.0ky1", "3221.1223", "3.......3", "5.1...1.5"};
+        face = new String[]{"1.......1", "111...111", "yyk0.0kyy", "3221.1223", "5.1...1.5"};
         head(6.6, -2.6, 3, -36, 2);
         // The beard is nothing but ice.
         model.get("jaw").front(-4, -6.7, -7, 1, Coat.plate(Coat.ramp(0x9CCBDE)), "34455443", " 344443 ", " 3 44 3 ", "   43   ", "    3   ");
         // A hat of beaten copper, gone green at the rim, with two glow-worms in a jar on a bent nail, since nothing will burn up here, and flaps over the ears that do not reach.
         Coat iron = Coat.plate(IRON), copper = Coat.plate(Coat.ramp(0xB0643A)).patches(6, true, Coat.flat(Coat.ramp(0x5E8A78)));
         headBone.over(-4.5, 5.6, -6, 9, 2, 8, .7, copper).over(-3.5, 7.8, -5, 7, 2, 6, .4, copper.shade(1)).box(-4, 9.4, -1, 4, 1, 3, rime).over(-5.4, 5.2, -6.8, 11, 1, 10, .1, copper.shade(-1));
-        headBone.box(-1, 7.6, -7, 2, 1, 2, copper.shade(-1)).box(-.5, 8, -8, 1, 1, 2, copper.shade(-1)).box(-1, 5, -9, 2, 3, 2, Coat.glow(0xA8E070, 90));
+        headBone.box(-1, 10.2, -7.6, 2, 1, 3, copper.shade(-1)).box(-1, 7.2, -7.8, 2, 3, 2, Coat.glow(0xA8E070, 90));
         for (int i = -1; i <= 1; i += 2) headBone.side(i, "flap2", 4.8, 6, -.5).joined().box(-.4, -4, -1.5, 1, 4, 3, fur);
         // Icicles on the end of its nose.
         headBone.box(-1, -.8, -7.8, 1, 2, 1, Coat.plate(Coat.ramp(0xA8DCF0))).box(.4, 0, -7.6, 1, 1, 1, Coat.plate(Coat.ramp(0xA8DCF0)));
         Model.Bone k = model.get("handR").bone("pick", 0, 0, 0);
         k.box(-.5, -.5, -15, 1, 1, 20, Coat.shaft(Coat.ramp(0x7A5A3A))).box(-1, -1, -15, 2, 2, 3, belt);
         k.cut(-1, -8, -18, 2, iron.ink("e", 0xD8DDDC), "  44   ", " 4334  ", " 333   ", " 33    ", " 333   ", " 333   ", " 333   ", " 333   ", " 33    ", " 333   ", " 1333  ", "  133  ", "   e3  ", "    e  ");
-        model.mark("tip", k, 0, -7, -14).mark("root", k, 0, -2, -15).mark("eyes", headBone, 0, 3.5, -7).mark("mouth", headBone, 0, 1, -7).mark("light", headBone, 0, 6.5, -8);
+        model.mark("tip", k, 0, -7, -14).mark("root", k, 0, -2, -15).mark("eyes", headBone, 0, 3.5, -7).mark("mouth", headBone, 0, 1, -7).mark("light", headBone, 0, 8.7, -8);
         ready();
         legs(4, 1);
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 1.4f;
         limbs.get(footL).readyFront = 2.5f;
         limbs.get(footR).readyFront = -2;
         readyTurn = -16;
-        arms(hand(5.4, 3, -4, 0, 80, 90), hand(1.5, 3.4, -6.5, -35, 50, 0), hand(2, 4, -5.5, -40, 60, 0), hand(-5.4, -1.5, -1, 0, -40, 0), hand(-4, 2, -6, 0, 20, 0), hand(-6, 1, 0, 0, 0, 0));
+        arms(hand(7.6, 2.4, -4.6, 0, 76, 90), hand(1.5, 3.4, -6.5, -35, 50, 0), hand(2, 4, -5.5, -40, 60, 0), hand(-5.4, -1.5, -1, 0, -40, 0), hand(-4, 2, -6, 0, 20, 0), hand(-6, 1, 0, 0, 0, 0));
         twoHands("pickR", 0, 0, 3.4, 1);
         loose();
         dangle("sack", 0, -5, 0, 160, 9, 160, 16);
