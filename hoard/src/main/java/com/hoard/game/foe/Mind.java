@@ -404,7 +404,7 @@ class Mind {
         float more = 0;
         if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : speed > 5 ? 2.4f : 1);
         // Feet are heard through walls, but not far; and a sleeper needs somebody to tread on him, nearly.
-        double loud = speed > 5 ? 11 : speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
+        double loud = com.hoard.rpg.Ambush.heard(speed, p.isSneaking());
         if (asleep) loud *= .45 / deep;
         if (d < loud) more = Math.max(more, speed > 5 ? .09f : .05f);
         notice = Math.max(0, Math.min(1, more > 0 ? notice + more : notice - .006f));

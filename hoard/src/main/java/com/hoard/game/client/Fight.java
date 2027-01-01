@@ -263,7 +263,7 @@ public final class Fight {
         Flights.s = s;
         Feel.walk(s, p);
         float dt = Feel.dt;
-        low += ((slide >= 0 ? .75f : 0) - low) * (1 - (float) Math.exp(-Feel.real * 16));
+        low += ((slide >= 0 ? .75f : p.isSneaking() && !Pup.riding() ? .42f : 0) - low) * (1 - (float) Math.exp(-Feel.real * (p.isSneaking() ? 10 : 16)));
         s.y -= low;
         if (turning > 0 && turnTo != null) {
             turning -= Feel.real;
@@ -1640,7 +1640,7 @@ public final class Fight {
 
     /** A foot comes down. */
     void footfall(EntityPlayerSP p, float speed) {
-        Noises.step(p, Math.min(1, .5f + speed * .09f), .94f + Fx.R.nextFloat() * .12f);
+        Noises.step(p, p.isSneaking() ? .18f : Math.min(1, .5f + speed * .09f), .94f + Fx.R.nextFloat() * .12f);
         if (p.isInWater()) {
             double top = Math.floor(p.posY) + 1.02, l = Math.max(.01, Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ)), x = p.motionX / l, z = p.motionZ / l;
             Fx.mote("ripple").at(p.posX, top, p.posZ).size(.4, 2.4).colour(0xCFE4EA).glow(.2, .5).life(.6);
@@ -1820,7 +1820,7 @@ public final class Fight {
         fell = p.onGround || p.isInWater() ? 0 : Math.max(0, -p.motionY);
     }
 
-    /** What the keys do to our feet: no creeping, and slower while the hands are busy. */
+    /** What the keys do to our feet: our own key to creep with, and slower while the hands are busy. */
     private final class Steps extends MovementInputFromOptions {
         Steps() {
             super(mc.gameSettings);
@@ -1835,6 +1835,8 @@ public final class Fight {
                 sneak = false;
             }
             float k = 1;
+            // Everything that asks Minecraft whether we creep, here and on the server, has its answer from this.
+            sneak = Keys.down(Keys.CREEP) && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
             if (dying >= 0 || Reckon.on() || Pup.riding()) {
                 k = 0;
                 jump = false;
@@ -1846,6 +1848,7 @@ public final class Fight {
             else if (drink >= 0) k = .7f;
             else if (Spells.busy()) k = .8f;
             if (moveForward < 0) k *= .82f;
+            if (sneak) k = Math.min(k, .42f);
             moveForward *= k;
             moveStrafe *= k;
         }

@@ -103,6 +103,12 @@ final class Offs {
             Noises.at("hit." + made + ".heavy", x, y, z, 1, wall ? .8f : .9f);
             Noises.at(wall || drop ? "land" : "hit.wood", x, y, z, .9f, drop ? .75f : .85f);
             if (Minecraft.getMinecraft().thePlayer.getDistanceSq(x, y, z) < 14 * 14) Feel.rattle(drop ? .3f : .22f);
+        } else if (what.equals("ambush")) {
+            // Hardly to be seen from any way off, and not to be mistaken by whoever did it.
+            Fx.mote("star").at(x, y, z).size(2.4, -8).turn(Fx.R.nextInt(45), 0).colour(0xE8F0FF).glow(2.6, 1).life(.14).fade(0);
+            for (int i = -1; i <= 1; i += 2) Fx.mote("slash").at(x, y, z).size(2, -2).turn(45 * i, 0).colour(0xF4F8FF).glow(2, 1).life(.16);
+            for (int i = 0; i < 10; i++) Fx.mote("spark").at(x, y, z).going(Fx.spread(5), Fx.spread(4) + 1, Fx.spread(5)).size(.14, -.15).air(6, 2).colour(0xDCE8FF).glow(2, 1).life(.3);
+            Noises.at("ambush", x, y, z, 1.2f, 1);
         } else if (what.equals("blast")) {
             off("burning", x, y, z, on);
             // And the lightning runs out of the fire on every side.

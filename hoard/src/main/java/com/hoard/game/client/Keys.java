@@ -10,7 +10,7 @@ import org.lwjgl.input.Mouse;
 /** The keys of a fight. They are asked every frame, not every tick: a blow that comes a twentieth of a second late is a late blow. */
 final class Keys {
     private static final String OURS = "Hoard";
-    static final KeyBinding DODGE = key("dodge", Keyboard.KEY_LSHIFT), SPELL1 = key("spell1", Keyboard.KEY_Q), SPELL2 = key("spell2", Keyboard.KEY_R), SPELL3 = key("spell3", Keyboard.KEY_F),
+    static final KeyBinding DODGE = key("dodge", Keyboard.KEY_LSHIFT), CREEP = key("creep", Keyboard.KEY_LCONTROL), SPELL1 = key("spell1", Keyboard.KEY_Q), SPELL2 = key("spell2", Keyboard.KEY_R), SPELL3 = key("spell3", Keyboard.KEY_F),
             DRAGON = key("dragon", Keyboard.KEY_G), DRINK = key("drink", Keyboard.KEY_C), FIRST = key("first", Keyboard.KEY_1), SECOND = key("second", Keyboard.KEY_2), INSPECT = key("inspect", Keyboard.KEY_I);
     static final KeyBinding[] SPELLS = {SPELL1, SPELL2, SPELL3};
 
@@ -22,7 +22,7 @@ final class Keys {
     }
 
     static void register() {
-        for (KeyBinding k : new KeyBinding[]{DODGE, SPELL1, SPELL2, SPELL3, DRAGON, DRINK, FIRST, SECOND, INSPECT}) ClientRegistry.registerKeyBinding(k);
+        for (KeyBinding k : new KeyBinding[]{DODGE, CREEP, SPELL1, SPELL2, SPELL3, DRAGON, DRINK, FIRST, SECOND, INSPECT}) ClientRegistry.registerKeyBinding(k);
     }
 
     /** Whether we may do anything at all just now: no screen in the way, nobody talking. */

@@ -447,7 +447,7 @@ public final class Choices {
         });
     }
 
-    private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.dodge", "Dodge"},
+    private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.dodge", "Dodge"}, {"key.hoard.creep", "Creep"},
             {"key.attack", "Strike"}, {"key.use", "Guard or aim"}, {"key.hoard.spell1", "First spell"}, {"key.hoard.spell2", "Second spell"}, {"key.hoard.spell3", "Third spell"},
             {"key.hoard.dragon", "Your dragon"}, {"key.hoard.drink", "Drink"}, {"key.hoard.first", "First weapon"}, {"key.hoard.second", "Second weapon"}, {"key.hoard.inspect", "Look at weapon"},
             {"key.hoard.talk", "Talk, take, open"}, {"key.hoard.pack", "Pack"}, {"key.hoard.map", "Map"}, {"key.screenshot", "Take a picture"}, {"key.togglePerspective", "See yourself"}};

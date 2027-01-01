@@ -279,6 +279,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.rouse(who, 2);
     }
 
+    /** How many times over the first blow on it counts, now. On the server. */
+    public int ambushed() {
+        return com.hoard.rpg.Ambush.times(aware, peace, broken > 0, kind.way);
+    }
+
     public boolean knowsUs() {
         return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
     }
