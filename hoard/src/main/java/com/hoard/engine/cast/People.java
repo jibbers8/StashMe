@@ -78,7 +78,11 @@ public final class People {
             case "penn": return mab();
             case "keeper": return keeper();
             case "groom": return groom();
-            case "townsman 3": return guard();
+            case "townsman 3": return guard(who, 1);
+            case "townsman 3 2": return guard(who, 2);
+            case "townsman 3 3": return guard(who, 3);
+            case "townsman 3 4": return guard(who, 4);
+            case "townsman 3 5": return guard(who, 5);
             case "townswoman 3": return orla();
             default:
         }
@@ -303,24 +307,33 @@ public final class People {
     }
 
     /** Corporal Tibb, who has guarded this gate since it was Tuesday. */
-    private static Role guard() {
-        Person p = new Person("townsman 3", Person.TAN);
-        p.poise = -.35f;
+    private static Role guard(String who, int n) {
+        Person p = new Person(who, n == 2 ? Person.PALE : n == 3 ? Person.DARK_SKIN : n == 4 ? Person.FAIR : Person.TAN);
+        p.poise = n == 2 ? .9f : n == 3 ? -.9f : n == 4 ? .5f : -.35f;
         Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
-        p.restless = .5f;
+        p.restless = n == 2 ? 1.5f : .5f;
         p.shape(12.5, 8, 10, 5, 4, .1).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
         // The castle's colours: a candle, on red.
         p.chestBone.over(-3.5, 0, -2.5, 7, 10, 5, .55, wool.on(NORTH, 2, 1, ".f.", "fgf", ".f.", ".w.", ".w.", ".w.", "www").ink("fgw", 0xE8902E, 0xFFE39A, 0xD8C8A0));
         p.gown(wool.bottom(1, BRASS), 7).belt(LEATHER, 0xBC8C3A);
         p.both("arm", b -> b.over(-2, 0, -2, 4, 2, 4, .6, STEEL).over(-2, -2, -2, 4, 2, 4, .35, STEEL.shade(-1)));
-        p.face(0x3E3020, 0x6B4028, 2, 2, 2);
-        p.headBone.box(-3, 1.8, -5.9, 6, 1, 1, CHESTNUT);
-        p.headBone.over(-4, 1, -2, 8, 5, 6, .4, mail);
-        p.headBone.over(-4, 6, -4.5, 8, 3, 8, .5, STEEL).over(-5.5, 6, -6, 11, 1, 11, .2, STEEL.shade(1)).over(-2.5, 9, -3, 5, 1, 5, .3, STEEL.shade(1));
+        if (n == 2) p.face(0x4A6A7A, 0xB08A48, 1, 1, 2).set(1, 0, 8).freckles();
+        else if (n == 3) p.face(0x2A1A12, 0x2C2523, 2, 3, 2).set(0, 0, -6).beard(BLACK, 6, 2, true);
+        else if (n == 4) p.face(0x5E7A80, 0xC8C2B4, 3, 2, 3).set(-1, -1, 4).beard(WHITE, 4, 4, false);
+        else if (n == 5) p.face(0x46667E, 0x98948C, 2, 2, 3).set(-1, -1, 6);
+        else p.face(0x3E3020, 0x6B4028, 2, 2, 2).headBone.box(-3, 1.8, -5.9, 6, 1, 1, CHESTNUT);
+        if (n != 2) p.headBone.over(-4, 1, -2, 8, 5, 6, .4, mail);
+        else p.headBone.over(-4, 2, -1, 8, 4, 5, .35, STRAW);
+        // The boy's hat has come down to his brows, the broad one has a plain cap with a ridge, the old one only his mail and a strip of red.
+        double low = n == 2 ? -.6 : 0;
+        if (n == 3) p.headBone.over(-4, 5.6, -4.5, 8, 4, 8, .5, STEEL).box(-.5, 9.6, -4.4, 1, 1, 8, STEEL.shade(1)).box(-1, 3.4, -5.4, 2, 3, 1, STEEL.shade(1));
+        else if (n == 4) p.headBone.over(-4, 5.4, -4.5, 8, 3, 8, .5, mail).over(-4, 5.4, -4.5, 8, 1, 8, .65, wool);
+        else if (n == 5) p.headBone.over(-4, 5.6, -4.5, 8, 3, 8, .45, mail); // He has lost his hat, and thirty-eight others.
+        else p.headBone.over(-4, 6 + low, -4.5, 8, 3, 8, .5, STEEL).over(-5.5, 6 + low, -6, 11, 1, 11, .2, STEEL.shade(1)).over(-2.5, 9 + low, -3, 5, 1, 5, .3, STEEL.shade(1));
         Model.Bone s = p.model.get("handR").bone("spear", 0, 0, 0);
         s.box(-.5, -.5, -21, 1, 1, 34, Coat.shaft(ramp(0x7A5A3E))).cut(-.5, -1.5, -28, 1, STEEL, "  .....", "55555555", "  ....."). box(-1, -1, -22, 2, 2, 2, BRASS).over(-.5, -4, -20, 1, 4, 4, 0, wool.torn(1));
         p.model.mark("tip", s, 0, 0, -28);
-        p.stand(p.at(7.4, 3.4, -4, 0, 89, 0, 0), p.hang(-1), 1);
+        p.stand(p.at(7.4, 3.4, -4, 0, 89, 0, 0), n == 3 ? p.inBelt(-1) : n == 4 ? p.behindBack(-1) : p.hang(-1), 1);
         return p.works(4, .7, "head 0 40 0 | chest 0 8 0", 1.6, "head 0 40 0", 2.2, "head 0 -38 0 | chest 0 -8 0", 3, "head -14 -10 6 | chest -4 0 0", 3.4, "head 6 0 0 | chest 3 0 0");
     }
 
@@ -557,9 +570,11 @@ public final class People {
     private static Person townsman(String who, int n) {
         int i = Math.abs(n - 1);
         boolean old = i % 4 == 1, stout = i % 4 == 0, fisher = n == 4;
-        Coat coat = cloth(ramp(WOOLS[i % 8])), hose = cloth(ramp(WOOLS[(i * 3 + 5) % 8])).shade(-1);
+        // The ninth is not the first over again.
+        int dyed = i + i / 8 * 3;
+        Coat coat = cloth(ramp(WOOLS[dyed % 8])), hose = cloth(ramp(WOOLS[(dyed * 3 + 5) % 8])).shade(-1);
         int hair = old ? 5 : (i * 3 + i / 4 + 1) % 5;
-        Person p = new Person(who, fisher ? Person.TAN : FLESHES[i * 3 % 8]);
+        Person p = new Person(who, fisher ? Person.TAN : FLESHES[dyed * 3 % 8]);
         p.restless = old ? .4f : 1.2f;
         p.poise = old ? -.5f : i % 3 == 0 ? .8f : -.8f;
         if (old) p.hunch = 12;
@@ -623,9 +638,10 @@ public final class People {
     private static Person townswoman(String who, int n) {
         int i = Math.abs(n - 1);
         boolean girl = i % 4 == 1, stout = i % 4 == 3;
-        Coat dress = cloth(ramp(WOOLS[(i * 3 + 4) % 8])), bodice = cloth(ramp(WOOLS[(i * 5 + 2) % 8]));
+        int dyed = i + i / 8 * 3;
+        Coat dress = cloth(ramp(WOOLS[(dyed * 3 + 4) % 8])), bodice = cloth(ramp(WOOLS[(dyed * 5 + 2) % 8]));
         int hair = (i * 2 + (girl ? 2 : 1)) % 5;
-        int flesh = FLESHES[(i * 5 + 2) % 8];
+        int flesh = FLESHES[(dyed * 5 + 2) % 8];
         if (flesh == Person.BROWN || flesh == Person.DARK_SKIN) hair = i % 3 == 0 ? 0 : 3;
         Person p = new Person(who, flesh);
         p.restless = girl ? 1.8f : 1;
@@ -895,6 +911,7 @@ public final class People {
                 Person p = new Person(who, Person.DARK_SKIN);
                 Coat cloth = cloth(ramp(0xB09038)), under = cloth(ramp(0x7A3A2E)), clay = Coat.bone(ramp(0x9A5638));
                 p.restless = .15f;
+                p.level = true;
                 p.hunch = -2;
                 p.sway = 1.1f;
                 p.bob = .3f;

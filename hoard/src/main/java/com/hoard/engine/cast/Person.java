@@ -25,6 +25,8 @@ public class Person extends Human {
     private String free = "R";
     /** Which leg bears it when nothing happens, -1 the left to 1 the right, and how far its eyes are shut of an evening, 0 to 1. */
     protected float poise, heavy;
+    /** Has something standing on its head, and keeps that level whatever the rest of it does. */
+    protected boolean level;
 
     protected Person(String name, int flesh) {
         super(name);
@@ -321,6 +323,7 @@ public class Person extends Human {
         super.after(p, m, s);
         // Whatever a rod does, its line hangs down.
         if (line >= 0) p.set[line * 9] = slack + .05f * wave(m.time * .33) - s.aim[handR * 8 + 4] - p.set[rodR * 9];
+        if (level) for (int i = 0; i < 3; i += 2) p.set[head * 9 + i] = (-p.set[chest * 9 + i] - p.set[hip * 9 + i]) * (1 - s.dead);
         if (heavy > 0 && lids >= 0) p.set[lids * 9 + 7] = Math.max(heavy, p.set[lids * 9 + 7]);
         if (stowed < 0) return;
         boolean out = s.dial(tool) > .4f;

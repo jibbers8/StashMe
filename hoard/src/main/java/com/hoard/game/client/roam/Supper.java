@@ -29,7 +29,7 @@ final class Supper extends Aside {
         sat = spoke = false;
         for (int i = 1; i <= 7; i++) {
             Places.Place m = spot("aside.supper." + i);
-            Body b = new Body(i == 5 ? "child" : i % 2 == 0 ? "townswoman " + i : "townsman " + (i + 3), m.x, m.y - (i == 5 ? .3 : .45), m.z, m.yaw);
+            Body b = new Body(i == 5 ? "child" : i % 2 == 0 ? "townswoman " + (i + 10) : "townsman " + (i + 16), m.x, m.y - (i == 5 ? .3 : .45), m.z, m.yaw);
             b.held = true;
             b.girth = 0;
             b.mood(Motion.TABLE);

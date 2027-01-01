@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Whoever is out in the towns because he has something to do there. He comes out of one door and goes in at another, whether we are watching or not. */
 final class Town {
-    private static final String[] WHO = {"townsman 1", "townswoman 1", "townsman 2", "townswoman 2", "child", "townsman 4", "townswoman 4", "lantern"};
+    private static final String[] WHO = {"townsman 8", "townswoman 8", "townsman 15", "townswoman 13", "lantern"};
     private static final int MOST = 3;
     private static final List<Walk> OUT = new ArrayList<Walk>();
     private static float next = 2;

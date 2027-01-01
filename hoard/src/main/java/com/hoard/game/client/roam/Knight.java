@@ -41,7 +41,7 @@ final class Knight extends Play {
 
     @Override
     void set() {
-        man = put("townsman 3", 0, 0, 0).mood(Motion.SIT);
+        man = put("townsman 3 5", 0, 0, 0).mood(Motion.SIT);
         man.girth = .5;
         double a = sx(.9, .5), b = sz(.9, .5);
         candle = new Stuff("candle", a, floor(a, b), b, 0);
@@ -190,7 +190,7 @@ final class Knight extends Play {
 
         @Override
         void set() {
-            man = put("townsman 3", 0, 0, 0);
+            man = put("townsman 3 5", 0, 0, 0);
             man.girth = .5;
         }
 
