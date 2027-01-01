@@ -184,8 +184,8 @@ final class Reckon {
             if (f.weapon().family == Family.STAFF) Flights.flare(at[0], at[1], at[2], Flights.colour(f.weapon()), .8f);
         }
         // Up he comes: what is in him works, a little at a time.
-        if (held && !ended && (int) (t * 7) != (int) (swungTo * 7)) {
-            Fx.hit(at[0], at[1], at[2], wx * .3, .8, wz * .3, e.kind.made, .22f, false);
+        if (held && !ended && (int) (t * 5) != (int) (swungTo * 5)) {
+            Fx.hit(at[0], at[1], at[2], wx * .3, .8, wz * .3, e.kind.made, e.kind.made.equals("flesh") ? .22f : .07f, false);
             Feel.rattle(.13f);
         }
         if (swungTo < HOME - .07f && t >= HOME - .07f) Noises.swing(f.weapon().family == Family.KNIVES ? "knife" : f.weapon().family == Family.STAFF ? "staff" : "heavy", 0, 1, .8f);

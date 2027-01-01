@@ -135,12 +135,14 @@ public final class CandleWight extends Human {
         super.after(p, m, s);
         float t = ending(m);
         if (t < 0 && m.broken <= 0 && m.dead < 0) return;
+        // His crown towards us, so that we can see it happen.
+        turn(p, head, -24 * Ease.over(t, .5f, .9f) * (1 - Ease.over(t, 1.27f, 1.4f)), 0, 0);
         for (int i = 0; i < lights.length; i++) {
             float at = i < 3 ? 0 : .42f + (i - 3) * .2f, out = t < 0 ? i < 3 ? m.broken : 0 : Ease.over(t, at, at + .07f);
             if (i < 3 && t >= 0) out = 1;
             if (t > 2.3f) out *= 1 - Ease.over(t, 2.35f + i * .05f, 2.5f + i * .05f);
             // Nobody lights them again for a dead man.
-            if (m.dead >= 0) out = Math.max(t > 1.4f ? 1 : 0, Ease.over(m.dead, i * .07f, .1f + i * .07f));
+            if (m.dead >= 0) out = Math.max(t > 1.4f ? 1 : 0, Ease.over(m.dead, i * .018f, .1f + i * .018f));
             for (int j = 6; j < 9; j++) p.set[lights[i] * 9 + j] *= Math.max(.001f, 1 - out);
         }
     }
