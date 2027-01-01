@@ -216,7 +216,19 @@ public final class Glass {
 
     static void leave() {
         Minecraft mc = Minecraft.getMinecraft();
-        mc.theWorld.sendQuittingDisconnectingPacket();
+        net.minecraft.server.integrated.IntegratedServer s = mc.getIntegratedServer();
+        if (mc.isIntegratedServerRunning() && s != null && !s.isServerStopped()) {
+            // Our own country is told to stop before we hang up, and not after, as Minecraft does it. It stops by itself as soon as it sees us gone,
+            // and then never comes to the thing Minecraft asks of it next and waits for: with friends here, where nothing stands still, the game could freeze on leaving.
+            mc.loadingScreen.displayLoadingString("");
+            s.initiateShutdown();
+            while (!s.isServerStopped()) try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        if (mc.theWorld != null) mc.theWorld.sendQuittingDisconnectingPacket();
         mc.loadWorld(null);
         mc.displayGuiScreen(new Title());
     }

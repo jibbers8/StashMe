@@ -102,8 +102,13 @@ public final class PackBoard extends Board {
         c.pic(Sheets.vellum(sw, sh, 40 + (map ? 1 : 0)), sx, sy, Inks.alpha(-1, rise(sized)));
         tabs(sx, sy, sw);
         // For whoever has only the mouse in hand.
-        boolean out = spot("shut", sx + sw - 16, sy + 3, 13, 13, this::shut);
-        Letters.PLAIN.draw(c, "x", sx + sw - 12, sy + 5, out ? Inks.WAX : Inks.INK_FAINT);
+        int cx = Math.min(w - 14, sx + sw - 8), cy = Math.max(1, sy - 5);
+        boolean out = spot("shut", cx, cy, 13, 13, this::shut);
+        c.pic(Sheets.wax(13, 13, 5), cx, cy);
+        for (int i = 0; i < 5; i++) {
+            c.fill(cx + 4 + i, cy + 4 + i, 1, 1, out ? 0xFFFFF0D8 : 0xFFE8B8A0);
+            c.fill(cx + 8 - i, cy + 4 + i, 1, 1, out ? 0xFFFFF0D8 : 0xFFE8B8A0);
+        }
         x = sx + 14;
         y = sy + 36;
         pw = sw - 28;
