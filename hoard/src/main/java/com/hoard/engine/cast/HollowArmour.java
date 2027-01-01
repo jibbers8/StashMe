@@ -108,7 +108,7 @@ public class HollowArmour extends Plated {
         z = at[2] - z;
         float far = (float) Math.sqrt(x * x + y * y + z * z), by = Math.max(0, Math.min(most, far - reach)) * much / far;
         move(p, arm, (c[0] * x + c[1] * y + c[2] * z) * by, (c[4] * x + c[5] * y + c[6] * z) * by, (c[8] * x + c[9] * y + c[10] * z) * by);
-        who.hold(p, s, hand, shaft, 0, 0, half, much);
+        who.grasp(p, s, shaft, 0, 0, half, much);
     }
 
     private void helm(Coat plate, Coat trim) {
