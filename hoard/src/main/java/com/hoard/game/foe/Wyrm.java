@@ -378,11 +378,14 @@ abstract class Wyrm extends Mind {
             if (waking > 0 && me.actTime > waking) me.safe = false;
             if (me.move == null) wants = 0;
             across = 0;
+            // Only the beat of its wings that was begun for it. If that was cut short, the next one is for something else.
+            buffets &= me.act.name.equals("takeoff");
             if (buffets) buffet();
             else during(me.act.name, me.actTime);
             go();
             return;
         }
+        buffets = false;
         if (!busy()) me.safe = false;
         if (now > act && !busy()) {
             act = now;
@@ -715,8 +718,44 @@ abstract class Wyrm extends Mind {
         return floor.open(x, z);
     }
 
+    /** Whether all of it has room there. */
+    boolean roomy(double x, double z) {
+        return floor.roomy(x, z);
+    }
+
+    /** That place, or the nearest to it where all of it has room. */
+    double[] room(double x, double z) {
+        for (double out = 0; out < 20; out++) for (int i = 0; i < (out == 0 ? 1 : 16); i++) {
+            double a = i * Math.PI / 8, nx = x + Math.cos(a) * out, nz = z + Math.sin(a) * out;
+            if (floor.roomy(nx, nz)) return new double[]{nx, nz};
+        }
+        return new double[]{cx, cz};
+    }
+
     double ground(double x, double z) {
         return floor.high(x, z);
+    }
+
+    /** Whether there is stone between its chest, if it stood there, and whoever it is after. */
+    boolean walled(double x, double z) {
+        return !Ways.blow(me.worldObj, x, me.posY + 2.5, z, target.posX, target.posY + 1, target.posZ);
+    }
+
+    /** Somebody has a pillar between himself and it: it goes round that, to whichever side he can sooner be seen from. False if it is no use. */
+    boolean round(double speed) {
+        double a = Math.toRadians(me.rotationYaw);
+        for (double off = 2; off <= 8; off += 1.5) for (int i = -1; i <= 1; i += 2) {
+            // The side it has begun with first, or it stands there and cannot make up its mind.
+            double s = i < 0 ? circling : -circling, x = me.posX - Math.cos(a) * off * s, z = me.posZ - Math.sin(a) * off * s;
+            if (!floor.roomy(x, z) || walled(x, z)) continue;
+            circling = s > 0 ? 1 : -1;
+            circleFor = 30;
+            me.turn(me.yawTo(target.posX, target.posZ), 130);
+            wants = 0;
+            across = speed * s;
+            return true;
+        }
+        return false;
     }
 
     /** Somewhere in the lair within so far of there, or there. */
@@ -861,6 +900,13 @@ abstract class Wyrm extends Mind {
             int no = 0;
             for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (!open(x + i, z + k)) no++;
             return no < 5;
+        }
+
+        /** Room for all of it, and not only for the middle of it: no pillar inside three blocks. Something small that floats about is no pillar. */
+        boolean roomy(double x, double z) {
+            int no = 0;
+            for (int i = -3; i <= 3; i++) for (int k = -3; k <= 3; k++) if (i * i + k * k < 12 && !open(x + i, z + k) && ++no > 2) return false;
+            return open(x, z);
         }
 
         double high(double x, double z) {
