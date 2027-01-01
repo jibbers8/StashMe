@@ -23,6 +23,10 @@ public class Person extends Human {
     protected double k;
     /** Which hand is free to talk with: "R" or "L", and which side that is. */
     private String free = "R";
+    /** Which leg bears it when nothing happens, -1 the left to 1 the right, and how far its eyes are shut of an evening, 0 to 1. */
+    protected float poise, heavy;
+    /** Has something standing on its head, and keeps that level whatever the rest of it does. */
+    protected boolean level;
 
     protected Person(String name, int flesh) {
         super(name);
@@ -84,6 +88,13 @@ public class Person extends Human {
         return this;
     }
 
+    /** Thumbs, for whoever has nothing on over their hands. After the sleeves. */
+    protected Person thumbs() {
+        double s = Math.max(3, thick) / 2.0;
+        both("hand", b -> b.box(-s - .5, -.9, -s + .3, 1, 2, 1, skin.shade(1)));
+        return this;
+    }
+
     protected Person belt(Coat leather, int buckle) {
         hipBone.over(-w / 2.0 + .5, 1.2, -d / 2.0 + .1, w - 1, 2, d, .55, leather.ink("b", buckle).on(Paint.NORTH, (w - 1) / 2 - 1, 0, "bb", "bb"));
         return this;
@@ -130,6 +141,20 @@ public class Person extends Human {
         return this;
     }
 
+    /** What the face says at rest. right, left: each corner of the mouth, 1 up, -1 down, 0 neither; brows: degrees their outer ends hang. After the face. */
+    protected Person set(int right, int left, double brows) {
+        if (right != 0) headBone.box(2, right > 0 ? 1.7 : .3, -4.72, 1, 1, 1, Coat.flat(flesh).shade(-2));
+        if (left != 0) headBone.box(-3, left > 0 ? 1.7 : .3, -4.72, 1, 1, 1, Coat.flat(flesh).shade(-2));
+        both("brow", b -> b.turned(0, 0, -brows));
+        return this;
+    }
+
+    protected Person freckles() {
+        Coat c = Coat.flat(flesh).shade(-1);
+        for (int i = -1; i <= 1; i += 2) headBone.box(i * 2.6 - .5, 2, -4.62, 1, 1, 1, c).box(i * 1.5 - .5, 2.7, -4.6, 1, 1, 1, c);
+        return this;
+    }
+
     private static int blush(int c) {
         return 0xFF000000 | Math.min(255, (c >> 16 & 255) + 14) << 16 | (int) ((c >> 8 & 255) * .8) << 8 | (int) ((c & 255) * .82);
     }
@@ -172,6 +197,11 @@ public class Person extends Human {
 
     protected float[] onHip(int side) {
         return at(side * (w / 2.0 + 1), .6, -1, -50 * side, -20, 0, 40 * side);
+    }
+
+    /** A thumb behind the belt. */
+    protected float[] inBelt(int side) {
+        return at(side * (w / 2.0 - 1.8), .9, -d / 2.0 - 1.9, 40 * side, -30, 0, 30 * side);
     }
 
     protected float[] clasped(int side) {
@@ -263,6 +293,21 @@ public class Person extends Human {
         return this;
     }
 
+    /** Nobody stands on both legs alike: one bears, the other is put out in front, and the shoulders go the other way from the hips. */
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        if (poise == 0) return;
+        float still = m.mood == Motion.STAND || m.mood == Motion.TALK ? 1 : 1 - Ease.soft(m.moodIn), k = poise * still * (1 - s.going) * (1 - s.ready) * (1 - s.dead) * (1 - s.rooted);
+        if (k == 0) return;
+        float much = Math.abs(k);
+        move(p, hip, k * 1.1, -.35 * much, 0);
+        turn(p, hip, 0, k * 6, k * 3);
+        turn(p, chest, 0, -k * 3, -k * 4.5);
+        turn(p, head, 0, -k * 2, k * 2);
+        foot(s, k > 0 ? footL : footR, -k * .9f, 0, -1.9f * much, 0);
+    }
+
     private int stowed = -1, taken = -1, tool;
 
     /** Something worn at the belt that is in the hand while it is working: the same thing twice, and only ever one of them to be seen. */
@@ -278,6 +323,8 @@ public class Person extends Human {
         super.after(p, m, s);
         // Whatever a rod does, its line hangs down.
         if (line >= 0) p.set[line * 9] = slack + .05f * wave(m.time * .33) - s.aim[handR * 8 + 4] - p.set[rodR * 9];
+        if (level) for (int i = 0; i < 3; i += 2) p.set[head * 9 + i] = (-p.set[chest * 9 + i] - p.set[hip * 9 + i]) * (1 - s.dead);
+        if (heavy > 0 && lids >= 0) p.set[lids * 9 + 7] = Math.max(heavy, p.set[lids * 9 + 7]);
         if (stowed < 0) return;
         boolean out = s.dial(tool) > .4f;
         for (int i = 6; i < 9; i++) p.set[(out ? stowed : taken) * 9 + i] = .001f;

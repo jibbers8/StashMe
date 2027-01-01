@@ -70,7 +70,7 @@ public final class Mill implements Eyes.Prop {
             shown = body();
             felt = body();
             felt.m.seed = shown.m.seed;
-            dace = new Body("townsman 7", 0, 0, 0, 0);
+            dace = new Body("townsman 14", 0, 0, 0, 0);
             dace.held = true;
             dace.girth = 0;
             clock = before = world.getTotalWorldTime() / 20.0;

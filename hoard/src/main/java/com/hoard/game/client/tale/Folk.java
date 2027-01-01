@@ -58,8 +58,8 @@ public final class Folk implements Eyes.Prop {
 
         One(People.Person who) {
             this.who = who;
-            // More than one may look alike: "townsman 3/2" is another guard.
-            role = Roles.of(who.id.split("/")[0]);
+            // "townsman 3/2" is another guard, with a face of his own.
+            role = Roles.of(who.id.replace('/', ' '));
             pose = new Pose(role.model());
             actor = new Stage.Actor(pose);
             motion.seed = who.id.hashCode();
