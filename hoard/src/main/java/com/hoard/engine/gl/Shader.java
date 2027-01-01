@@ -24,10 +24,14 @@ public final class Shader {
         for (String w : defines.split(" ")) if (!w.isEmpty()) d.append("#define ").append(w).append('\n');
         defines = d.toString();
         id = GL20.glCreateProgram();
-        GL20.glAttachShader(id, part(GL20.GL_VERTEX_SHADER, exists(name + ".vert") ? name + ".vert" : "screen.vert", defines));
-        GL20.glAttachShader(id, part(GL20.GL_FRAGMENT_SHADER, name + ".frag", defines));
+        int v = part(GL20.GL_VERTEX_SHADER, exists(name + ".vert") ? name + ".vert" : "screen.vert", defines), f = part(GL20.GL_FRAGMENT_SHADER, name + ".frag", defines);
+        GL20.glAttachShader(id, v);
+        GL20.glAttachShader(id, f);
         for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
         GL20.glLinkProgram(id);
+        // They go when the program does.
+        GL20.glDeleteShader(v);
+        GL20.glDeleteShader(f);
         if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) throw new IllegalStateException(name + ": " + GL20.glGetProgramInfoLog(id, 4000));
     }
 
@@ -76,22 +80,26 @@ public final class Shader {
     }
 
     public Shader set(String name, float a) {
-        GL20.glUniform1f(place(name), a);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform1f(p, a);
         return this;
     }
 
     public Shader set(String name, float a, float b) {
-        GL20.glUniform2f(place(name), a, b);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform2f(p, a, b);
         return this;
     }
 
     public Shader set(String name, float a, float b, float c) {
-        GL20.glUniform3f(place(name), a, b, c);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform3f(p, a, b, c);
         return this;
     }
 
     public Shader set(String name, float a, float b, float c, float d) {
-        GL20.glUniform4f(place(name), a, b, c, d);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform4f(p, a, b, c, d);
         return this;
     }
 
@@ -100,29 +108,36 @@ public final class Shader {
     }
 
     public Shader sampler(String name, int unit) {
-        GL20.glUniform1i(place(name), unit);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform1i(p, unit);
         return this;
     }
 
     public Shader matrix(String name, float[] m) {
+        int p = place(name);
+        if (p < 0) return this;
         SIXTEEN.clear();
         SIXTEEN.put(m).flip();
-        GL20.glUniformMatrix4(place(name), false, SIXTEEN);
+        GL20.glUniformMatrix4(p, false, SIXTEEN);
         return this;
     }
 
     public Shader threes(String name, FloatBuffer threes) {
-        GL20.glUniform3(place(name), threes);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform3(p, threes);
         return this;
     }
 
     public Shader vectors(String name, FloatBuffer fours) {
-        GL20.glUniform4(place(name), fours);
+        int p = place(name);
+        if (p >= 0) GL20.glUniform4(p, fours);
         return this;
     }
 
+    private static final java.util.Set<String> SAID = new java.util.HashSet<String>();
+
+    /** Each is said once, or it would be a line for every picture. */
     public static void check(String when) {
-        int e = GL11.glGetError();
-        if (e != 0) System.err.println("[hoard] GL error 0x" + Integer.toHexString(e) + " " + when);
+        for (int e, n = 0; n < 8 && (e = GL11.glGetError()) != 0; n++) if (SAID.add(e + when)) System.err.println("[hoard] GL error 0x" + Integer.toHexString(e) + " " + when);
     }
 }

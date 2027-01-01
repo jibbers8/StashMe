@@ -55,6 +55,7 @@ public final class Eyes extends EntityRenderer {
         Entity e = mc.getRenderViewEntity();
         stage.clear();
         stage.roll = stage.hurt = stage.grey = stage.punch = stage.flash = stage.bars = stage.dark = 0;
+        stage.sun = 1;
         stage.width = mc.displayWidth;
         stage.height = mc.displayHeight;
         stage.time = (mc.theWorld.getTotalWorldTime() % 720000 + partial) / 20;
@@ -84,10 +85,10 @@ public final class Eyes extends EntityRenderer {
     public static void look(Stage stage) {
         if (shut) return;
         com.hoard.game.client.ui.Spare.drawing();
-        if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
         try {
+            if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
             renderer.draw(stage);
         } finally {
             OpenGlHelper.glUseProgram(0);

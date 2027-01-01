@@ -147,6 +147,12 @@ public final class Camps {
             }
             if (near == null) continue;
             List<EntityFoe> here = HERE.get(c);
+            if (here != null) for (EntityFoe f : here) if (!f.isDead && w.getEntityByID(f.getEntityId()) != f) {
+                // Let go with its piece of the country.
+                away(c);
+                here = null;
+                break;
+            }
             if (here == null && d < NEAR) come(w, c, near);
             else if (here != null && d > FAR) {
                 boolean busy = false;
@@ -182,6 +188,8 @@ public final class Camps {
             double[] at = room(w, x, y, z, f);
             if (at == null) {
                 Hoard.LOG.warn(c.name + " has no room for its " + o.kind + " at " + (int) x + " " + (int) y + " " + (int) z);
+                // Who is not there cannot be beaten, and the rest of them must be enough. After a rest it is tried again.
+                for (EntityPlayer each : w.playerEntities) if (each instanceof EntityPlayerMP) states((EntityPlayerMP) each, c)[i] = DEAD;
                 continue;
             }
             float yaw = (float) Math.toDegrees(Math.atan2(at[0] - c.x, c.z - at[2])) + (o.outward ? 180 : 0);

@@ -32,6 +32,12 @@ final class Handcart extends Play {
         shared = false;
     }
 
+    /** She sells once in a game: not to somebody with nothing in his purse. */
+    @Override
+    boolean may() {
+        return Passing.ends() >= 150;
+    }
+
     @Override
     double[] stages() {
         return new double[]{571.5, 650.5, 180};
