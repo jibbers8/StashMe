@@ -48,6 +48,10 @@ public final class Foe {
         public float often = 1, rest = 2;
         /** About how many blocks it goes forward as it strikes (its Act says exactly), and degrees a second it can still turn after us while it draws back. */
         public float lunge, track = 220;
+        /** Seconds before the blow falls at which it gives up turning after us, if that is sooner than it does anyway. */
+        public float sure;
+        /** A dragon's: how far in front of its middle it wants us when it strikes, blocks the whole of it goes forward with the blow, and degrees to the right of straight ahead it strikes. */
+        public float keeps, throwing, aside;
         /** Can only be dodged. */
         public boolean red;
         /** What it lets fly at the strike, or null; and what may follow at once, and how likely. */
@@ -89,6 +93,23 @@ public final class Foe {
 
         public Move red() {
             red = true;
+            return this;
+        }
+
+        /** When it stops turning after us, for a blow that falls so many seconds in: what it does from there on goes where it was going. */
+        public float settles(float strike) {
+            return strike - Math.max(Math.min(.16f, strike * .3f), sure);
+        }
+
+        Move keeps(double far, double throwing, double aside) {
+            keeps = (float) far;
+            this.throwing = (float) throwing;
+            this.aside = (float) aside;
+            return this;
+        }
+
+        Move sure(double seconds) {
+            sure = (float) seconds;
             return this;
         }
 
@@ -327,28 +348,28 @@ public final class Foe {
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
         // ---- the four who keep things. What they do with these is their own affair: see game.foe.Wyrm. A shot called "own" is one they see to themselves.
         f = add("hawthorn", "Hawthorn, Who Keeps the Spring", Way.DRAGON, 1300, 180, 5).body(3.2, 4.4, "hawthorn", "wood").pace(2, 9, 95, 6).worth(400, 400).boss(5.5, 90);
-        f.does("bite", 28, 40, 8).at(3, 10).often(3, 0).track(70);
-        f.does("clawL", 24, 32, 9).at(0, 7).often(3, 0).track(40);
-        f.does("clawR", 24, 32, 9).at(0, 7).often(3, 0).track(40);
+        f.does("bite", 28, 40, 8).at(3, 10).often(3, 0).track(70).keeps(12.6, 0, 0);
+        f.does("clawL", 24, 32, 9).at(0, 7).often(3, 0).track(40).keeps(11.2, 1.2, -25);
+        f.does("clawR", 24, 32, 9).at(0, 7).often(3, 0).track(40).keeps(11.2, 1.2, 25);
         f.does("tail", 24, 44, 11).at(0, 10).often(2, 3).track(0).shot("own");
-        f.does("stomp", 20, 50, 10).at(0, 8).often(1, 8).track(30).red().ring(11);
+        f.does("stomp", 20, 50, 10).at(0, 8).often(1, 8).track(30).red().ring(11).keeps(10.6, 2, 0);
         f.does("uproot", 32, 50, 10).at(9, 40).often(1, 7).track(150).shot("own");
         f.does("roots", 20, 34, 4).at(8, 30).often(1, 10).track(60).shot("own").red();
         f.does("breath", 14, 20, 4).at(4, 11).often(1, 10).track(60).shot("own").red();
         f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red();
         f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 2300, 240, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
-        f.does("bite", 31, 44, 8).at(4, 12.5).often(3, 0).track(80);
-        f.does("wingL", 27, 38, 10).at(0, 11).often(3, 0).track(50);
-        f.does("wingR", 27, 38, 10).at(0, 11).often(3, 0).track(50);
+        f.does("bite", 31, 44, 8).at(4, 12.5).often(3, 0).track(80).keeps(14.4, 0, 0);
+        f.does("wingL", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, -32);
+        f.does("wingR", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, 32);
         f.does("tail", 26, 44, 11).at(0, 11).often(2, 3).track(0).shot("own");
         f.does("breath", 15, 20, 3).at(4, 14).often(1, 10).track(60).shot("own").red();
         f.does("wail", 0, 0, 0).at(0, 40).often(1, 22).track(40).shot("own").red();
         f.does("dive", 0, 0, 0).at(0, 60).often(1, 9).track(20).shot("own");
         f.does("burst", 36, 60, 12).at(0, 6).often(0, 0).track(0).shot("own");
         f = add("kiln", "Kiln, Who Keeps the Fire", Way.DRAGON, 3000, 290, 5).body(3.6, 4.2, "kiln", "stone").pace(1.8, 6, 80, 6).worth(650, 600).boss(6, 90);
-        f.does("bite", 33, 46, 10).at(0, 8).often(3, 0).track(60);
-        f.does("hammer", 40, 60, 10).at(0, 8).often(2, 5).track(50).red().ring(10);
-        f.does("stamp", 26, 40, 9).at(0, 6).often(2, 4).track(30).red().ring(8);
+        f.does("bite", 33, 46, 10).at(0, 8).often(3, 0).track(60).keeps(10.6, 0, 0);
+        f.does("hammer", 40, 60, 10).at(0, 8).often(2, 5).track(50).red().ring(10).keeps(8.6, 2.6, 0);
+        f.does("stamp", 26, 40, 9).at(0, 6).often(2, 4).track(30).red().ring(8).keeps(8.6, 2.6, 0);
         f.does("tail", 30, 48, 12).at(0, 9).often(2, 3).track(0).shot("own");
         f.does("roll", 44, 70, 16).at(8, 40).often(1, 10).track(110).shot("own").red();
         f.does("slide", 36, 60, 14).at(6, 20).often(1, 7).track(110).shot("own").red();

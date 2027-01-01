@@ -673,7 +673,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (move != null) {
             Entity at = mind.target;
             // It follows us round while it draws back, and is committed just before it lets go.
-            float commit = act.strike - Math.min(.16f, act.strike * .3f);
+            float commit = move.settles(act.strike);
             if (at != null && actTime < commit) {
                 // At where we shall be if we simply go on walking. Whoever stops, turns or throws himself aside is not there.
                 double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;

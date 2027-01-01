@@ -137,11 +137,7 @@ final class Kiln extends Wyrm {
         wants = 0;
         me.extra = heat;
         if (a.equals("tail")) tail(t, .85, .34, 8.6);
-        else if (a.equals("bite")) measures(dist(), 10.6);
-        else if (a.equals("hammer") || a.equals("stamp")) {
-            if (t < me.act.strike - .22) measures(dist(), 8.6);
-            else throwsItself(t, 2.6);
-        }
+        else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 18);
             if (t > 1.45 && t < 3.8 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 15, MathHelper.clamp_double(-28 + (t - 1.45) / 2.3 * 56, -28, 28), 14);

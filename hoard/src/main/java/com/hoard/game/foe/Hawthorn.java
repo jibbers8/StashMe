@@ -164,25 +164,14 @@ final class Hawthorn extends Wyrm {
     }
 
     @Override
-    float toward(Foe.Move m) {
-        return m.act.equals("clawL") ? -25 : m.act.equals("clawR") ? 25 : 0;
-    }
-
-    @Override
     void during(String a, float t) {
         if (a.equals("tail")) tail(t, 1, .34, 10.5);
         if (a.equals("gore")) {
             wants = t < .5 ? 11 : 0;
             if (t > .5 && charge > 0) again();
         } else if (a.equals("skid")) wants = t < .5 ? 5 : 0;
-        else if (a.equals("bite")) measures(dist(), 12.6);
-        else if (a.startsWith("claw")) {
-            if (t < me.act.strike - .22) measures(dist(), 11.2);
-            else throwsItself(t, 1.2);
-        } else if (a.equals("stomp")) {
-            if (t < me.act.strike - .22) measures(dist(), 10.6);
-            else throwsItself(t, 2);
-        } else wants = 0;
+        else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
+        else wants = 0;
         if (a.equals("uproot") && t >= 1.62 && !threw) {
             threw = true;
             double yaw = Math.toRadians(me.rotationYaw);

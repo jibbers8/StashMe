@@ -41,11 +41,6 @@ final class Dirge extends Wyrm {
     }
 
     @Override
-    float toward(Foe.Move m) {
-        return m.act.equals("wingL") ? -32 : m.act.equals("wingR") ? 32 : 0;
-    }
-
-    @Override
     void turned(int act) {
         rest("wail", 0);
         rest("fly", 9);
@@ -212,11 +207,7 @@ final class Dirge extends Wyrm {
     void during(String a, float t) {
         wants = 0;
         if (a.equals("tail")) tail(t, .84, .34, 11);
-        else if (a.equals("bite")) measures(dist(), 14.4);
-        else if (a.startsWith("wing")) {
-            if (t < me.act.strike - .22) measures(dist(), 10.5);
-            else throwsItself(t, 1.5);
-        }
+        else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 20);
             if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 16.5, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
