@@ -20,7 +20,7 @@ public final class SunCultist extends Plated {
         both("shin", b -> b.box(-1.5, -5, -1.5, 3, 6, 3, skin.band(1, 1, strap).band(3, 1, strap)).box(-1, -3.6, -2, 2, 4, 1, brass));
         both("foot", b -> b.box(-1.5, -1.5, -4, 3, 1, 6, strap).box(-1.5, -.8, -3.6, 3, 1, 3, skin).over(-1.5, -.8, -2.6, 3, 1, 1, .2, strap));
         // The sun, by somebody who had a brush for the first time.
-        skirts(cloth.torn(2).ink("r", 0x94301F).on(Paint.NORTH, 0, 0, "r..r..r", ".r...r.", "..rrr..", "r.r.r..", "..rrr.r", ".r..r..", "r..r..."), 7, 5, 9);
+        skirts(cloth.torn(2).ink("r", 0x94301F).on(Paint.NORTH, 0, 0, "...r...", ".r...r.", "..rrr..", "r.rrr.r", "..rrr..", ".r...r.", "...r..."), 7, 5, 9);
         chestBone.box(-3.5, 0, -2, 7, 9, 4, cloth.on(Paint.NORTH, 2, 1, "111", ".1.")).over(-3.5, 1, -2, 7, 2, 4, .5, 0, 0, 34, sash.open());
         // A gorget with rays on it, over the shoulders.
         chestBone.over(-5, 7.4, -3, 10, 2, 6, .3, brass.ink("r", 0xC8402A).on(Paint.NORTH, 1, 0, "r..rr..r"));
