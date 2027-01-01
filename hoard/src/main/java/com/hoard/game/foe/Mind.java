@@ -391,7 +391,7 @@ class Mind {
 
     protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
-        if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON)) return false;
+        if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON && me.kind.way != Foe.Way.LORD)) return false;
         // Whoever is on his knees already, or flat on his face, is left there.
         if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).isDying()) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
@@ -433,7 +433,7 @@ class Mind {
             }
         }
         EntityPlayer p = nearest();
-        if (p == null || Lairs.busy(p)) {
+        if (p == null || Lairs.busy(p) || me.camp != null && Seats.busy(p)) {
             notice = Math.max(0, notice - .02f);
             return;
         }

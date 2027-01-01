@@ -98,6 +98,9 @@ final class Flying {
             Paint wood = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xE8B848, 0xD49A30) : pick(z, 0x8A6238, 0x7A5430), iron = (f, x, y, z, u, v, w, h) -> gold ? 0xA0FFE27A : pick(x + y * 3 + z, 0x9AA2AC, 0x767E88),
                     fletch = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xFFF0C0, 0xE8C878) : pick(z, 0xC8543A, 0xA83E2C, 0xD8C8A8);
             r.box(-.5, -.5, -7, 1, 1, 14, wood).box(-1, -1, -10, 2, 2, 3, iron).box(-.5, -.5, -11, 1, 1, 1, iron).box(-1.5, -.5, 4, 3, 1, 4, fletch).box(-.5, -1.5, 4, 1, 3, 4, fletch);
+        } else if (kind.equals("gold shaft")) {
+            Paint light = (f, x, y, z, u, v, w, h) -> 0xF8000000 | (z < -20 ? 0xFFF8E0 : pick(z >> 2, 0xFFE2A0, 0xFFD27A) & 0xFFFFFF);
+            r.box(-.5, -.5, -40, 1, 1, 70, light).box(-1, -.5, -32, 2, 1, 50, light).box(-.5, -1, -28, 1, 2, 42, light);
         } else if (kind.equals("firepot")) {
             Paint clay = (f, x, y, z, u, v, w, h) -> y == 1 ? pick(x + z, 0xD8A070, 0xC08858) : pick(x * 3 + y + z, 0xA85A34, 0x944C2A, 0x84401F), rag = (f, x, y, z, u, v, w, h) -> 0xD0FF9A30;
             r.box(-2.5, -3, -2.5, 5, 5, 5, clay).box(-1.5, 2, -1.5, 3, 2, 3, clay).box(-1, 4, -1, 2, 2, 2, rag);
@@ -202,7 +205,10 @@ final class Flying {
 
     private static void ended(Shot s, String what, String kind, double x, double y, double z, double vx, double vy, double vz) {
         double l = Math.max(.1, Math.sqrt(vx * vx + vy * vy + vz * vz));
-        if (kind.endsWith("arrow")) {
+        if (kind.equals("gold shaft")) {
+            Noises.at("shatter", x, y, z, .8f, 1.5f);
+            for (int i = 0; i < 26; i++) Dust.mote(i % 3 == 0 ? "star" : "ember", x, y, z, Dust.off(5), Dust.off(5), Dust.off(5), .26, -.3, 0xFFE2A0, 1, 2.2, 1, .7, .6);
+        } else if (kind.endsWith("arrow")) {
             if (!what.equals("land") || s == null) return;
             Stuck k = new Stuck();
             k.actor = s.actor;
@@ -363,7 +369,7 @@ final class Flying {
         o.y += (b.y + b.vy * k - o.y) * e;
         o.z += (b.z + b.vz * k - o.z) * e;
         o.actor.at(o.x, o.y, o.z, o.actor.yaw);
-        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt");
+        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt") || b.kind.equals("gold shaft");
         net.minecraft.entity.player.EntityPlayer us = Minecraft.getMinecraft().thePlayer;
         if (dart && !o.passed && us != null) {
             // Past our ear, once it has us behind it.

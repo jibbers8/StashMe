@@ -10,14 +10,9 @@ import com.hoard.engine.land.Country;
 final class Realm {
     /** Name, x, y (-1: on the ground), z, which way it looks in Minecraft's degrees, and how far it reaches. */
     private static final Object[][] MARKS = {
-            {"seat sorrel", 880.5, 97.0, 520.5, 90.0, 12.0}, {"door sorrel", 866.5, -1.0, 520.5, 90.0, 0.0},
             {"seat hald", 565.5, 169.0, 126.5, 0.0, 16.0},
-            {"seat fenn", 415.5, 64.0, 757.5, 0.0, 13.0}, {"door fenn", 424.5, 64.0, 757.5, -90.0, 0.0},
             {"seat amaranth", 84.5, -1.0, 560.5, -90.0, 13.0}, {"door evenhall", 98.5, -1.0, 560.5, -90.0, 0.0},
-            {"throne", 496.5, 113.0, 525.5, -180.0, 0.0}, {"seat orla", 496.5, 112.0, 516.5, -180.0, 6.0}, {"door court", 508.5, 112.0, 512.5, -90.0, 0.0},
-            {"council 1", 493.5, 112.0, 514.5, -90.0, 0.0}, {"council 2", 493.5, 112.0, 516.5, -90.0, 0.0}, {"council 3", 499.5, 112.0, 514.5, 90.0, 0.0},
-            {"council 4", 499.5, 112.0, 516.5, 90.0, 0.0}, {"council 5", 496.5, 112.0, 519.5, 180.0, 0.0},
-            {"siege way 1", 566.5, -1.0, 500.5, 90.0, 6.0}, {"siege way 2", 534.5, 112.0, 500.5, 90.0, 6.0}, {"siege way 3", 506.5, 112.0, 512.5, 90.0, 3.0},
+            {"siege way 1", 564.5, -1.0, 494.5, 60.0, 4.0}, {"siege way 2", 527.5, 112.0, 500.5, 90.0, 5.0}, {"siege way 3", 506.5, 112.0, 515.5, 90.0, 3.0},
             // Who waits for us there: the chancellor, Lord Marrow's daughter at the doors, an old soldier before the captain's hold; the captain himself, if he lives; Mab at her cards; and Dame Hester, if she stays.
             {"person pell", 500.5, 112.0, 508.5, 90.0, 0.0}, {"person runa", 562.5, 169.0, 161.5, 0.0, 0.0}, {"person picket", 858.5, -1.0, 523.5, 90.0, 0.0},
             {"person wat", 526.5, 112.0, 498.5, -90.0, 0.0}, {"person mab", 569.5, 169.0, 151.5, 0.0, 0.0}, {"person hester", 519.5, 112.0, 497.5, -90.0, 0.0},
