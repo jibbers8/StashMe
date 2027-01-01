@@ -337,7 +337,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             stubborn = 20;
             mind.upAgain();
         }
-        held = 26;
+        // As long as it takes him to get up, so that no blow begins behind it.
+        held = 36;
     }
 
     public boolean held() {
