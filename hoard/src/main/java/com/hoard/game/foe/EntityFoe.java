@@ -672,6 +672,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             quiet = ticksExisted + 45;
         }
         Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 || kind.way == Foe.Way.RANGED && what.equals("attack") ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
+        // Only the goblins have a cry of their own for running away.
+        if (what.equals("flee") && !kind.voice.equals("goblin")) what = "hurt";
+        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
     }
 
     // ---- doing something
