@@ -39,6 +39,8 @@ public final class PackBoard extends Board {
     /** The leaf itself, inside its margins. */
     private int x, y, pw, ph;
     private boolean overMap;
+    /** Where closing it leads, if not back into the game: to the fire we took it out at. */
+    public Runnable after;
 
     public PackBoard(Bag bag, Chart chart, Places places, int page) {
         this.bag = bag;
@@ -565,14 +567,25 @@ public final class PackBoard extends Board {
     }
 
     @Override
+    public boolean back() {
+        if (after == null) return false;
+        after.run();
+        return true;
+    }
+
+    private void shut() {
+        if (!back()) host.close();
+    }
+
+    @Override
     public boolean key(char letter, int code) {
         String k = String.valueOf(letter).toUpperCase();
         if (code == 15 || k.equals(host.key("key.hoard.pack"))) {
-            host.close();
+            shut();
             return true;
         }
         if (k.equals(host.key("key.hoard.map"))) {
-            if (page == MAP) host.close();
+            if (page == MAP) shut();
             else turn(MAP);
             return true;
         }
