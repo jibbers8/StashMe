@@ -138,7 +138,7 @@ final class Sorrel extends Lord {
     private void friends() {
         List<double[]> at = new ArrayList<double[]>();
         for (int i = 1; i <= 4; i++) {
-            Places.Place p = Hoard.places().one("roof sorrel " + i);
+            Places.Place p = Hoard.places().one("sorrel bow " + i);
             if (p != null && Legs.sq(p.x - cx, p.z - cz) < 30 * 30) at.add(new double[]{p.x, p.y, p.z});
         }
         for (int i = 0; at.size() < 4 && i < 48; i++) {
