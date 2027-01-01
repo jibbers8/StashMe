@@ -71,6 +71,11 @@ final class Props {
             Coat wax = Coat.flat(WAX);
             Paint wick = Coat.glow(0xFFD070, 250);
             for (int[] a : at) r.box(a[0] - 1, 0, a[2] - 1, 2, a[1], 2, wax).box(a[0] - .5, a[1], a[2] - .5, 1, 2, 1, wick).box(a[0] - 1.5, 0, a[2] - 1.5, 3, 1, 3, wax);
+        } else if (look.equals("hat")) {
+            // His, on top of the gatepost, and a nail through the brim against the wind.
+            Coat felt = Coat.cloth(ramp(0x54402F)), band = Coat.cloth(ramp(0x7A2F2A));
+            r.box(-6, 0, -6, 12, 1, 12, 0, 0, 3, felt.torn(1)).box(-3.5, 1, -3.5, 7, 4, 7, 0, 0, 3, felt.shade(1)).over(-3.5, 1, -3.5, 7, 1, 7, .3, 0, 0, 3, band).box(-2.5, 5, -2.5, 5, 1, 5, 0, 0, 3, felt).box(3.6, .6, -4.4, 1, 1, 1, Coat.plate(IRON));
+            r.box(-4.4, 1, 1, 1, 7, 1, 0, 0, 26, Coat.flat(ramp(0x6E7078)));
         } else if (look.equals("brazier")) {
             Coat iron = Coat.flat(SOOT), edge = Coat.flat(ramp(0x4A4650));
             for (int i = 0; i < 4; i++) r.box(i % 2 * 9 - 5, 0, i / 2 * 9 - 5, 1, 9, 1, iron).box(i % 2 * 11 - 6, 0, i / 2 * 11 - 6, 1, 1, 1, iron);

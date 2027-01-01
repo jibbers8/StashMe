@@ -40,6 +40,7 @@ final class Hold extends Home {
         litter();
         mark("seat sorrel", -2.5, Y, .5, W, 11);
         mark("door sorrel", -U - 3.5, Y, .5, W, 0);
+        spot("person picket", -U - 6, stand(-U - 6, 4), 4, W);
     }
 
     private void yard() {

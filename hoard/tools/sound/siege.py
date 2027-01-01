@@ -45,7 +45,7 @@ def ram(r, i):
     return hall(y, -10, **COURT)
 
 
-@sound('siege.bars', 2, -14, kind='block', note='the gate\'s bars going up or coming down')
+@sound('siege.bars', 2, -14, kind='hostile', note='the gate\'s bars going up or coming down')
 def bars(r, i):
     """A grating as heavy as a house on two chains: the catch let go, the winch taking it up tooth by tooth, and iron home in its stone."""
     s = 2.7

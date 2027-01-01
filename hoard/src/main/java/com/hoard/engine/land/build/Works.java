@@ -92,7 +92,7 @@ class Works extends Plot {
         for (int k = 1; k < 5 && !solid(u, y - k, w); k++) set(u, y - k, w, Vox.IRON, Form.PILLAR);
         for (int k = 0; k < pole; k++) set(u, y + k, w, k < 1 ? Vox.BRASS : Vox.IRON, k < 1 ? Form.PILLAR : Form.ROD);
         set(u, y + pole, w, Vox.BRASS, Form.POT);
-        if (flag != null) c.places.mark("banner " + seat() + " fly", x(u, w) + .5, y + pole, z(u, w) + .5, -90, 3.5f);
+        if (flag != null) c.places.mark("banner " + holder() + " fly", x(u, w) + .5, y + pole, z(u, w) + .5, -90, 3.5f);
     }
 
     // ---- square things

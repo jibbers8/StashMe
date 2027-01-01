@@ -29,6 +29,9 @@ end by themselves, `null` cuts them short), `Music.spring(true)` once Hawthorn i
 Loops `air.vale|town|wood|marsh|mountain|coast|cave|cathedral` with `life.<region>|spring` now and then over them, `fire` (wherever there are embers), `river` (wherever water runs between banks), `fall`; music `music.title|vale|town|wood|marsh|mountain|coast|fight|fight.high|dragon.hawthorn|dragon.dirge|dragon.kiln|dragon.vesper|freed|dawn|dead`.
 How each is made, and how to make it again: `tools/sound` (`python3 make.py [names]`, `python3 pieces.py [names]`, `python3 tuning.py` if the soundfont changes).
 
+**Lords, houses and the siege** music `music.lord.sorrel|hald|fenn|orla|amaranth`, which `Music.boss("hald")` finds by itself; `music.siege` from `Music.siege(true)` until `false`, in place of any other fight; and ten seconds for a house when somebody of it is announced,
+`music.herald.crown|marrow|fenn|gilded|leavings` (a scene plays it with `title <lord>`). `siege.horn` (4.6 s, for `Noises.far`), `siege.ram`, `siege.ladder`, `siege.bars` (2.8 s up or down). `ui.verdict.hold` (1.5 s under an answer that is held) and `ui.verdict` when it is given.
+
 **The organ** `organ.note` (6 s with its echo; the key is up at 3.9) and `organ.answer`. **Animals** `life.bleat|caw|cluck|mew|splash`. There are no bells in this game, in the music either.
 
 **Silence** A place has its piece once, the first time one comes; after that there is only its air until something happens. `Music.cue("view"|"home"|"rest"|"wonder"|"odd"|"shadow"|"hush")` asks for a few bars and says whether it was the

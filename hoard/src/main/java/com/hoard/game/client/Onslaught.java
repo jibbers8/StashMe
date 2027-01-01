@@ -53,6 +53,8 @@ public final class Onslaught implements Eyes.Prop {
         double at = Feel.now() - t.getInteger("t") / 20.0;
         kiln = t.getBoolean("kiln");
         open = t.getBoolean("open");
+        // Lights on a hill have no music. Ladders have.
+        Music.siege(!what.equals("end") && s != null && s != Siege.Stage.NIGHT);
         if (what.equals("end")) {
             stage = null;
             Music.siege(false);
@@ -74,8 +76,10 @@ public final class Onslaught implements Eyes.Prop {
             double d = mc.thePlayer == null ? 99 : mc.thePlayer.getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             if (d < 40) Feel.rattle((float) (.34 * (1 - d / 44)));
             shaken = 1;
+            Noises.far("siege.ram", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2.4f, 120);
             for (int i = 0; i < 26; i++) Dust.mote("smoke_1", 538.6 + Dust.off(.6), 112.2 + Dust.R.nextDouble() * 6, 500.5 + Dust.off(2.6), -1.2 + Dust.off(.6), -.3, Dust.off(.5), .5, .9, 0xA89A88, .5, 0, .6, .7, 1.8);
         }
+        if (what.equals("ladder")) Noises.far("siege.ladder", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 60);
         if (what.equals("ladder")) for (int i = 0; i < 8; i++) Dust.mote("smoke_1", t.getDouble("x") - .5, t.getDouble("y"), t.getDouble("z") + Dust.off(.6), -1 + Dust.off(.5), .6, Dust.off(.6), .35, .7, 0xB8AFA0, .5, 0, .4, .8, 1);
     }
 

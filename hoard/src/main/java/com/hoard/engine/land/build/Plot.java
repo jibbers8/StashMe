@@ -105,7 +105,7 @@ class Plot {
     }
 
     /** Whose country this is built in, as rpg.Holds knows it. */
-    String seat() {
+    String holder() {
         return ox < 240 ? "westering" : oz < 330 ? "kilnhall" : oz > 650 && ox < 720 ? "sallows" : ox > 720 ? "rustwood" : "highwick";
     }
 

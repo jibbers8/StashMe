@@ -246,6 +246,7 @@ public class TalkBoard extends Board {
         Verdict v = new Verdict(c, w, h, time, in * Math.min(1, asked * 1.1f), asked);
         v.question(line == null ? "" : line.line);
         int n = open.size();
+        v.answers(open);
         for (int i = 0; i < n; i++) {
             final int k = i;
             String id = "answer" + i;

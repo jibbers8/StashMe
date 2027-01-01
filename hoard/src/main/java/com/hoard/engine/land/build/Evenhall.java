@@ -30,6 +30,7 @@ final class Evenhall extends Home {
         gate();
         garden();
         chair();
+        stones();
         supper();
         child();
         terrace();
@@ -75,9 +76,11 @@ final class Evenhall extends Home {
             // each bay has its rib, and a thread of gold runs along under the middle of them
             if (bay(u) && in > 9) set(u, E0 + in - 1, w, TRIM);
             if (w == 0 && in > 0) set(u, E0 + in, w, GOLD);
-            if (end && in > 0) set(u, E0 + in, w, GOLD);
+            if (end && in > 0 && u < 0) set(u, E0 + in, w, GOLD);
             if ((bay(u) || end) && out > 11) set(u, E0 + out + 1, w, TRIM, Form.SLAB);
             if (w == 0) set(u, E0 + out + 1, w, GOLD, Form.PILLAR);
+            // and round both mouths a moulding that stands out
+            if (end && (u == WEST || u == EAST)) for (int y = 7; y <= out; y++) if (y < 12 ? Math.abs(w) > R : Math.hypot(w, y - 11) > R + .6) set(u + (u < 0 ? -1 : 1), E0 + y, w, TRIM);
             if (Math.abs(w) == R) {
                 set(u, E0, w, TRIM);
                 set(u, E0 + 9, w, GOLD, w < 0 ? Form.STAIR_N : Form.STAIR_S);
@@ -98,16 +101,7 @@ final class Evenhall extends Home {
         for (int u = WEST + 2; u < EAST; u += 7) for (int s = -1; s <= 1; s += 2) {
             column(u, s * 16, vault(17) - 1);
             // from one to the next a cloth that has never been taken down to be washed
-            if (u + 7 < EAST) cloth(u + 3, E0 + 16, s * (R - 1), s < 0 ? N : S);
-        }
-    }
-
-    private void cloth(int u, int y, int w, int back) {
-        for (int i = -1; i <= 2; i++) for (int k = 0; k < 13; k++) {
-            if (k == 12 && (i == -1 || i == 2)) continue;
-            // a half sun and two lines, which is what they swear by
-            boolean sun = k == 3 && (i == 0 || i == 1) || k == 4 || k == 6;
-            add(u + i, y - k, w, sun ? Vox.CLOTH_GOLD : Vox.CLOTH_CREAM, FLAT[back]);
+            if (u + 7 < EAST) banner(u + 3, E0 + 16, s * (R - 1), s < 0 ? N : S, 13);
         }
     }
 
@@ -162,6 +156,7 @@ final class Evenhall extends Home {
             box(GATE - 1, E0 + 7, s * 6, GATE + 1, E0 + 7, s * 8, GOLD);
             box(GATE, E0 + 10, s * 6, GATE, E0 + 10, s * 8, GOLD);
             set(GATE, E0 + 11, s * 7, GOLD, Form.SLAB);
+            banner(GATE + 2, E0 + 9, s * 7, W, 7);
             for (int y = 0; y < 5; y++) for (int u = GATE - 5; u < GATE - 1; u++) set(u, E0 + y, s * 6, y == 1 || y == 4 ? Vox.GILT : Vox.CLOTH_CREAM, s < 0 ? Form.FLAT_S : Form.FLAT_N);
         }
         // the land is higher outside, and one comes down to them
@@ -242,6 +237,19 @@ final class Evenhall extends Home {
         mark("chair amaranth", -14.3, E0 + 3.5, .5, E, 0);
     }
 
+    /** Four short pillars on the open floor, for lamps, when there was a use for lamps. They are where there is any shade. */
+    private void stones() {
+        for (int a = -1; a <= 9; a += 10) for (int b = -6; b <= 5; b += 11) {
+            box(a, E0, b, a + 1, E0 + 4, b + 1, WALL);
+            box(a, E0, b, a + 1, E0, b + 1, TRIM);
+            box(a, E0 + 3, b, a + 1, E0 + 3, b + 1, GOLD);
+            box(a, E0 + 5, b, a + 1, E0 + 5, b + 1, TRIM, Form.SLAB);
+        }
+        spot("mirror 1", 15, E0, 0, W);
+        spot("mirror 2", 1, E0, 11, N);
+        spot("mirror 3", 1, E0, -11, S);
+    }
+
     /** A supper for twelve, laid once. It is still warm. */
     private void supper() {
         int w = -18;
@@ -312,8 +320,7 @@ final class Evenhall extends Home {
         set(u, E0, w, TRIM, post ? Form.FULL : Form.PILLAR);
         set(u, E0 + 1, w, TRIM, post ? Form.FULL : Form.SLAB);
         if (post && Math.floorMod(n, 10) == 0) {
-            set(u, E0 + 2, w, GOLD, Form.THICK);
-            set(u, E0 + 3, w, Vox.POTTED);
+            set(u, E0 + 2, w, Vox.POTTED);
         }
     }
 

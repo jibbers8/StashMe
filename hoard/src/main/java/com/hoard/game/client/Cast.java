@@ -77,6 +77,7 @@ final class Cast {
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
                 } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("wakes")) com.hoard.game.client.tale.Greeting.of(s.foe.kind.id);
                     if (t.getString("how").equals("yields")) {
                         Feel.stop(.18f);
                         Feel.slow(.3f, 1, .9f);
@@ -151,8 +152,9 @@ final class Cast {
         Falls.clear();
         Dust.clear();
         Flying.clear();
-        Onslaught.clear();
         Halls.clear();
+        Halds.forget();
+        Onslaught.clear();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();
@@ -192,6 +194,7 @@ final class Cast {
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
         Halls.set(s, dt);
+        Halds.left(s);
         Dust.set(s, dt);
         Homecoming.set(s, dt);
     }

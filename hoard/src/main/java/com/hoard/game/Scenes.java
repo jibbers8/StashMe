@@ -49,6 +49,11 @@ public final class Scenes {
         });
     }
 
+    /** Whether there is one of that name. */
+    public static boolean has(String name) {
+        return Scenes.class.getResource("/assets/hoard/words/scenes/" + name + ".txt") != null;
+    }
+
     /** A name of one in words/scenes, or the words themselves. */
     public static void play(EntityPlayerMP about, String scene) {
         play(about, scene, null);

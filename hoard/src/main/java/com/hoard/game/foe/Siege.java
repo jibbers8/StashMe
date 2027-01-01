@@ -513,7 +513,7 @@ public final class Siege {
         // It is over, and everybody thinks so. Then there is a sound that nobody of theirs can be making.
         if (over != 130) return;
         for (EntityPlayerMP p : us()) {
-            Scenes.play(p, "siege.gate", () -> {
+            Scenes.play(p, "siege.bars", () -> {
                 if (now != this || stage != Stage.GATE) return;
                 opens();
                 bars(w, false);

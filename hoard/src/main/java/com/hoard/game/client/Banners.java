@@ -177,7 +177,7 @@ public final class Banners implements Eyes.Prop {
     private static Model cloth(House h, float size, boolean stands) {
         Model m = new Model("banner", 16);
         float drop = stands ? size * .62f : size;
-        int high = Math.round(drop * 16 / ROWS) * ROWS, wide = drop >= 9 ? 64 : drop >= 6.5 ? 48 : drop >= 3.6 ? 32 : 20, top = stands ? Math.round(size * 16) - 6 : 0;
+        int high = Math.round(drop * 16 / ROWS) * ROWS, wide = drop >= 12 ? Math.round(drop * .45f) * 16 : drop >= 9 ? 64 : drop >= 6.5 ? 48 : drop >= 3.6 ? 32 : 20, top = stands ? Math.round(size * 16) - 6 : 0;
         Model.Bone r = m.root("root", 0, top, 0);
         Coat cap = h == House.MARROW || h == House.LEAVINGS || h == null ? IRON : BRASS;
         if (stands) {
