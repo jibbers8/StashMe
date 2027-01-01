@@ -30,6 +30,7 @@ final class Evenhall extends Home {
         gate();
         garden();
         chair();
+        stones();
         supper();
         child();
         terrace();
@@ -242,6 +243,19 @@ final class Evenhall extends Home {
         for (int s = -1; s <= 1; s += 2) set(-15, E0 + 3, s * 2, TRIM, Form.LAYER7);
         for (int u = -13; u < -7; u++) for (int b = -1; b <= 1; b++) if (u > -11) add(u, E0, b, Vox.CLOTH_GOLD, Form.LAYER1);
         mark("chair amaranth", -14.3, E0 + 3.5, .5, E, 0);
+    }
+
+    /** Four short pillars on the open floor, for lamps, when there was a use for lamps. They are where there is any shade. */
+    private void stones() {
+        for (int a = -1; a <= 9; a += 10) for (int b = -6; b <= 5; b += 11) {
+            box(a, E0, b, a + 1, E0 + 4, b + 1, WALL);
+            box(a, E0, b, a + 1, E0, b + 1, TRIM);
+            box(a, E0 + 3, b, a + 1, E0 + 3, b + 1, GOLD);
+            box(a, E0 + 5, b, a + 1, E0 + 5, b + 1, TRIM, Form.SLAB);
+        }
+        spot("mirror 1", 15, E0, 0, W);
+        spot("mirror 2", 1, E0, 11, N);
+        spot("mirror 3", 1, E0, -11, S);
     }
 
     /** A supper for twelve, laid once. It is still warm. */
