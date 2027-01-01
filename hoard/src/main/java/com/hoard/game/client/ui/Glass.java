@@ -459,7 +459,7 @@ public final class Glass {
         }
         if (best == null || best.name.equals(here)) return;
         here = best.name;
-        Lands.Land l = Lands.of(best.name);
+        Lands.Land l = Lands.of(best.name, d -> com.hoard.game.client.Passing.flag("freed." + d));
         place(l.name, l.says);
         net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
         t.setString("name", l.name);
