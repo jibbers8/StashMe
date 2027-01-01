@@ -6,8 +6,8 @@ import java.util.stream.IntStream;
 public final class Light {
     /** Towards the evening sun: low in the west and a little north, so that everything has a long shadow and a lit side. */
     public static final float[] EVENING = unit(-1, .36f, -.3f);
-    /** Towards the sun of the morning after. */
-    public static final float[] MORNING = unit(1, .62f, -.35f);
+    /** Towards the sun of the morning after: straight out of the east, so that it comes in over the door of the throne hall and lies on the steps of the seat. */
+    public static final float[] MORNING = unit(1, .62f, -.04f);
 
     private Light() {
     }
