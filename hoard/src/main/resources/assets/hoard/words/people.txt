@@ -559,7 +559,7 @@ Take these. I had them off two very big wasps who were being unpleasant about it
 (glad) Don't flap. They can tell when you're new.
 ~
 I still put the smoke on. It's only manners.
-(point) There's a barrel at the goblins' caravan with a little flame left burning on its lid. Lamp oil. I have seen a *goblin* walk round it on tiptoe.
+(point) There's a barrel at the goblins' caravan, a flame on its lid. Lamp oil. Even they tiptoe round it.
 
 # ferryman | Osk | the ferryman
 @ hearth 6 5 3
