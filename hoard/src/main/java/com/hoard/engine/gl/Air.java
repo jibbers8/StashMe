@@ -74,9 +74,12 @@ final class Air {
 
     /** How light somebody in the dark is at least. */
     private float reads;
+    /** Whether it is the plain look. */
+    private boolean plain;
 
     void set(Stage s, boolean rich) {
         reads = rich ? .34f : .42f;
+        plain = !rich;
         float night = Math.max(0, Math.min(1, s.night)), morning = Math.max(0, Math.min(1, s.dawn));
         float[][] a = rich ? EVENING : EVENING_PLAIN, n = rich ? NIGHT : NIGHT_PLAIN, d = rich ? DAWN : DAWN_PLAIN;
         float[][] to = {sunColour, skyColour, groundColour, glowColour, zenith, west, east, sunGlow, disc};
@@ -131,7 +134,7 @@ final class Air {
 
     Shader give(Shader s, double eyeHeight, float far) {
         for (int c = 0; c < 3; c++) veil[c] = skyColour[c] * .06f * outside * here[15];
-        for (int c = 0; c < 3; c++) least[c] = LEAST[c] * (.6f + .5f * (open - 1));
+        for (int c = 0; c < 3; c++) least[c] = LEAST[c] * (.6f + .5f * (open - 1) + (plain ? .9f * Math.max(0, open - 1.5f) : 0));
         return s.set("uSun", sun).set("uLeast", least).set("uReads", reads).set("uSunSeen", seen).set("uSunColour", sunColour).set("uSkyColour", skyColour).set("uGroundColour", groundColour).set("uGlowColour", glowColour)
                 .set("uZenith", zenith).set("uWest", west).set("uEast", east).set("uSunGlow", sunGlow).set("uDisc", disc).set("uDawn", dawn).set("uVeil", veil).set("uHaze", haze, thin, (float) eyeHeight, far);
     }

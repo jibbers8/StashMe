@@ -29,7 +29,7 @@ final class Ending extends Freed {
     Ending() {
         super("vesper");
         sea = shot("sight sea", 90, 3, .5f);
-        sky = shot("sight vale", 60, -34, 3);
+        sky = shot("sight vale", 92, -34, 3);
         east = shot("sight vale", 262, 2, 2);
         String[] m = {"sight village", "sight castle", "sight falls", "sight sorrow", "sight sallows", "sight lake", "sight light", "sight cold"};
         java.util.List<Shot> l = new java.util.ArrayList<Shot>();

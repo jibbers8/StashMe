@@ -82,7 +82,8 @@ final class Lanterns extends Aside {
             l.show(s);
             s.motes.add(new Stage.Mote("glow", m.x, m.y - .4, m.z, .9f * k, 0, 1, .74f, .38f, .7f * k, 1.5f));
             // Only the nearest few really light anything: it is a long way, and the dark is wide.
-            if (Math.hypot(m.x - s.x, m.z - s.z) < 36) s.lamps.add(new Stage.Lamp(m.x, m.y - .3, m.z, 1.1f * k, .7f * k, .32f * k, 7));
+            float in = k * (float) Math.min(1, (36 - Math.hypot(m.x - s.x, m.z - s.z)) / 8);
+            if (in > 0) s.lamps.add(new Stage.Lamp(m.x, m.y - .3, m.z, 1.1f * in, .7f * in, .32f * in, 7));
         }
     }
 }

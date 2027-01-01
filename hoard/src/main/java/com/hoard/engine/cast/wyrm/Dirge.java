@@ -34,8 +34,8 @@ public final class Dirge extends Beast {
         base[TP] = -8;
         base[TCP] = 24;
         gaits = new Gait[]{
-                new Gait(.8, 3.2, .28, .7, .10, 3, 5, .5, 0, .25, .75),
-                new Gait(3, 5, .34, 1.0, .18, 4, 7, .5, 0, .28, .78),
+                new Gait(.8, 3.2, .28, .7, .10, 3, 5, .25, .75, 0, .5),
+                new Gait(3, 5, .34, 1.0, .18, 4, 7, .22, .72, 0, .5),
                 new Gait(9, 9, .5, 1.6, .5, 3, 4, .5, .4, 0, .1)};
         slack = 6;
         stepTime = .5f;
@@ -112,6 +112,17 @@ public final class Dirge extends Beast {
     @Override
     protected float lookFar() {
         return 95;
+    }
+
+    @Override
+    protected void going(Kept k, Motion m, float[] c) {
+        super.going(k, m, c);
+        // At a run the back works too.
+        float run = Math.max(0, Math.min(1, (k.speed - 4) / 4)) * (1 - k.air) * k.going;
+        if (run <= 0) return;
+        double t = k.gait * Math.PI * 2;
+        c[PITCH] += (float) Math.sin(t + 1.2) * 5 * run;
+        c[ARCH] += (float) Math.sin(t + .2) * 7 * run;
     }
 
     @Override

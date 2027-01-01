@@ -43,7 +43,7 @@ public final class Title extends Show {
 
     /** Before anything else, the first time. */
     private static Board both() {
-        return new LookBoard("Rich", "Soft light, mist, water like glass.", "Classic", "Hard pixels and flat light, as it always was.", new LookBoard.Pick() {
+        return new LookBoard("Rich", "Soft light, mist, water like glass.", "Classic", "Whole cubes, hard pixels, clear air.", new LookBoard.Pick() {
             @Override
             public void pick(int side) {
                 Choices.first(side);

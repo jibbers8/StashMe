@@ -20,6 +20,9 @@ public final class Hold {
 
     private static Scene now;
 
+    /** Where the scene looked from in the last picture, or null if we have our own eyes. */
+    public static double[] eye;
+
     private Hold() {
     }
 
@@ -51,6 +54,9 @@ public final class Hold {
 
     /** Called by the eyes, last. */
     public static void look(Stage s, float step) {
-        if (now != null) now.look(s, step);
+        eye = null;
+        if (now == null) return;
+        now.look(s, step);
+        eye = new double[]{s.x, s.y, s.z};
     }
 }

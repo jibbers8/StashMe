@@ -27,7 +27,8 @@ float shade(vec3 at, float baked) {
     }
     if (uShades.z > 0.0) {
         vec3 m = (uShadeMoving * vec4(at, 1.0)).xyz;
-        if (max(abs(m.x - .5), abs(m.y - .5)) < .49) s = min(s, tap(uMoving, vec3(m.xy, m.z - .00015), .8 / 1024.0));
+        float rim = max(abs(m.x - .5), abs(m.y - .5));
+        if (rim < .49) s = min(s, mix(tap(uMoving, vec3(m.xy, m.z - .00015), .8 / 1024.0), 1.0, smoothstep(.38, .49, rim)));
     }
     return s * passing(at);
 }

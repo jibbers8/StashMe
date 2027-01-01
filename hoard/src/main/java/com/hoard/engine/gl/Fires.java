@@ -97,12 +97,12 @@ final class Fires {
                 if (f.far < 26) lit.add(f);
             }
         }
-        // The two nearest light what is round them with a light that is never quite still.
-        for (int k = 0; k < 2 && !lit.isEmpty(); k++) {
-            Fire best = lit.get(0);
-            for (Fire f : lit) if (f.far < best.far) best = f;
-            lit.remove(best);
-            float t = s.time + best.seed * 17, still = .5f + .28f * (float) (Math.sin(t * 7.3) * Math.sin(t * 3.1) + .5 * Math.sin(t * 13.7)), k2 = Math.max(0, Math.min(1, (34 - (float) best.far) / 10)) * still * (.5f + .5f * best.size);
+        // The three nearest light what is round them with a light that is never quite still. Each has faded by the time another takes its place.
+        lit.sort((a, b) -> Double.compare(a.far, b.far));
+        float next = lit.size() > 3 ? (float) lit.get(3).far : 26;
+        for (int k = 0; k < 3 && k < lit.size(); k++) {
+            Fire best = lit.get(k);
+            float t = s.time + best.seed * 17, still = .62f + .09f * (float) (Math.sin(t * 5.3) * Math.sin(t * 2.3) + .5 * Math.sin(t * 9.1)), k2 = Math.max(0, Math.min(1, Math.min((26 - (float) best.far) / 8, (next - (float) best.far) / 4))) * still * (.5f + .5f * best.size);
             float h = s.hush;
             s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 8 + 5 * best.size));
         }
@@ -121,7 +121,9 @@ final class Fires {
             if (x < 0 || z < 0 || x >= Land.SIZE || z >= Land.SIZE || Math.abs(x - s.x) + Math.abs(z - s.z) > 130 || land.surface.water((int) x, (int) z) != 0) continue;
             double high = .15 + (.5 + 2.6 * chance(round, i, 5)) * Math.abs(Math.sin(k * (3.2 + 3 * chance(round, i, 6)))) * (1 - .4 * k);
             float shade = .7f + .5f * chance(round, i, 7);
-            s.motes.add(new Stage.Mote("leaf", x, land.surface.ground((int) x, (int) z) + 1 + high, z, .16f + .1f * chance(round, i, 8), 400 * k * (chance(round, i, 9) - .3f) + 50 * i, .85f * shade, .6f * shade, .36f * shade, Math.min(1, Math.min(k * 8, (1 - k) * 5)) * m.gust, 0));
+            // After the spring it is young leaves, and blossom.
+            boolean green = s.spring > .5f, petal = green && i % 3 == 0;
+            s.motes.add(new Stage.Mote(petal ? "petal" : "leaf", x, land.surface.ground((int) x, (int) z) + 1 + high, z, .16f + .1f * chance(round, i, 8), 400 * k * (chance(round, i, 9) - .3f) + 50 * i, (petal ? .97f : green ? .55f : .85f) * shade, (petal ? .78f : green ? .8f : .6f) * shade, (petal ? .82f : green ? .32f : .36f) * shade, Math.min(1, Math.min(k * 8, (1 - k) * 5)) * m.gust, 0));
         }
     }
 
@@ -132,15 +134,15 @@ final class Fires {
             double dx = f[0] - s.x, dy = f[1] - s.y, dz = f[2] - s.z, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (far > 170) continue;
             float strong = Math.min(1, f[5] / 7), near = (float) Math.min(1, (170 - far) / 50);
-            int seed = 5000 + n * 13, many = far > 70 ? 5 : 9;
+            int seed = 5000 + n * 13, many = far > 70 ? 7 : 14;
             for (int i = 0; i < many; i++) {
                 float life = 2.6f + 1.8f * chance(seed, i, 1), t = s.time / life + (i + chance(seed, i, 2)) / many;
                 int round = (int) Math.floor(t);
                 float k = t - round, a = chance(seed + round, i, 3) - .5f, b = chance(seed + round, i, 4);
-                double along = a * (2 + f[6] * .6), out = .3 + k * (1.2 + 2.4 * b) * (.5 + strong);
-                float size = (.8f + 2.6f * k) * (.5f + .7f * strong);
+                double along = a * (1.2 + f[6] * .6), out = .3 + k * (1.2 + 2.4 * b) * (.5 + strong);
+                float size = (1.5f + 3.6f * k) * (.5f + .7f * strong);
                 s.motes.add(new Stage.Mote(PUFFS[(i + round & 0x7fffffff) % 3], f[0] + f[3] * out + f[4] * along, f[1] + (.2 + (1.1 + 1.6 * b) * Math.sin(k * 2.2)) * (.4 + strong), f[2] + f[4] * out + f[3] * along, size,
-                        90 * (i * 7 + round & 3), 1.5f, 1.5f, 1.5f, .5f * near * strong * Math.min(1, k * 5) * (1 - k), 0));
+                        90 * (i * 7 + round & 3), 1.5f, 1.5f, 1.5f, .24f * near * strong * Math.min(1, k * 5) * (1 - k), 0));
             }
             if (far > 45) continue;
             for (int i = 0; i < 9; i++) {

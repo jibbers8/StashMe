@@ -104,7 +104,7 @@ public final class Choices {
         }
         KEPT.setProperty("fair", "yes");
         final GameSettings g = Minecraft.getMinecraft().gameSettings;
-        look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {
+        look("look", "The country", "The same country. Classic is whole cubes and clear air, and quick.", new Dial() {
             public float get() {
                 return rich ? 0 : 1;
             }
@@ -124,7 +124,7 @@ public final class Choices {
                 sight = Math.round(v);
             }
         }, "Near", "Far", "Furthest");
-        look("work", "How fine it is drawn", "Soft shadows, still water, mist. Less if it stutters.", new Dial() {
+        look("work", "How fine it is drawn", "Rich: soft shadows, still water, mist. Both: how far grass goes.", new Dial() {
             public float get() {
                 return work < 0 ? Renderer.usual() : work;
             }
@@ -134,8 +134,9 @@ public final class Choices {
             }
         }, "Plain", "Fine", "Finest");
         // Nobody can tell from its name what a card can do. So the first time we begin with the least, and add to it for as long as it stays quick.
-        climbing = unsure && work < 0 && Spare.on();
-        if (climbing) work = 0;
+        // And each time after that one step more is tried: what was too much on a bad day need not be too much for good.
+        climbing = unsure && work < Renderer.most() && Spare.on();
+        if (climbing && work < 0) work = 0;
         feel("hard", "How hard it is", "Squire is kinder. Knight is how it was meant. Dragon is unkind.", new Dial() {
             public float get() {
                 return hard;
@@ -293,10 +294,11 @@ public final class Choices {
         else if (sight > 0) sight--;
         else rich = false;
         // If we had only been trying whether there is room for more, nobody has to be told that there is not.
-        boolean tell = !climbing;
+        boolean tell = !climbing, now = rich;
         climbing = false;
         settle(4);
-        if (tell) Glass.small("Drawing more simply, to keep it smooth. Settings can change it back.");
+        if (now != rich) Glass.small("Now drawn in Classic, to keep it smooth. Settings can change it back.");
+        else if (tell) Glass.small("Drawing more simply, to keep it smooth. Settings can change it back.");
         KEPT.setProperty("work", "" + work);
         KEPT.setProperty("look", rich ? "0" : "1");
         KEPT.setProperty("sight", "" + sight);
@@ -327,6 +329,13 @@ public final class Choices {
         boolean room = quick > all * .85f;
         climbed = quick = all = 0;
         if (!room) return;
+        if (sight == 0 && Renderer.usual() > 0) {
+            sight = 1;
+            KEPT.setProperty("sight", "1");
+            save();
+            settle(1);
+            return;
+        }
         if (work < Renderer.most()) {
             work++;
             settle(1);

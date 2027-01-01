@@ -207,15 +207,20 @@ public final class Renderer {
             double d = Math.sqrt((l.x - s.x) * (l.x - s.x) + (l.y - s.y) * (l.y - s.y) + (l.z - s.z) * (l.z - s.z));
             worth[i] = (float) ((l.red + l.green + l.blue + .01) * l.reach / (4 + Math.max(0, d - l.reach)));
         }
+        // The last one taken is dark by the time the best one left out is worth as much, so that they change places unseen.
+        float[] order = worth.clone();
+        java.util.Arrays.sort(order);
+        float last = n > 8 ? Math.min(1, (order[n - 8] - order[n - 9]) / Math.max(1e-6f, .25f * order[n - 8])) : 1;
         for (int k = 0; k < lamps; k++) {
             int best = 0;
             for (int i = 1; i < n; i++) if (worth[i] > worth[best]) best = i;
             worth[best] = -1;
+            float in = k == 7 ? last : 1;
             Stage.Lamp l = s.lamps.get(best);
             lampAt.put((float) (l.x - s.x)).put((float) (l.y - s.y)).put((float) (l.z - s.z)).put(Math.max(.1f, l.reach));
             // A fire as red as it is painted would turn grey stone pink: what it gives is nearer to yellow. Red and blue magic stays as it is.
             boolean fire = l.red > l.green && l.green > .25f * l.red;
-            lampColour.put(l.red * (fire ? .85f : 1)).put(fire ? Math.max(l.green, l.red * .68f) : l.green).put(fire ? Math.max(Math.min(l.blue, l.red * .45f), l.red * .36f) : l.blue);
+            lampColour.put(in * l.red * (fire ? .85f : 1)).put(in * (fire ? Math.max(l.green, l.red * .68f) : l.green)).put(in * (fire ? Math.max(Math.min(l.blue, l.red * .45f), l.red * .36f) : l.blue));
         }
         lampAt.position(32).flip();
         lampColour.position(24).flip();
@@ -647,9 +652,9 @@ public final class Renderer {
             light(look.vesper, s).matrix("uSee", see).set("uSunSize", SUN * s.sun).set("uThere", s.vesper);
             vesper.draw(s.time);
         }
-        clouds.draw(light(look.cloud, s).matrix("uSee", see).set("uCell", Clouds.WIDE, Clouds.HIGH, Clouds.WIDE), planes, s.x, s.y, s.z, s.time);
+        clouds.draw(light(look.cloud, s).matrix("uSee", see).set("uCell", Clouds.WIDE, Clouds.HIGH, Clouds.WIDE).set("uSunThere", Math.min(1, s.sun)), planes, s.x, s.y, s.z, s.time);
         if (s.lanterns > 0) {
-            light(look.lantern, s).matrix("uSee", see).matrix("uBack", back).set("uOrigin", (float) -s.x, (float) -s.y, (float) -s.z).set("uRise", s.lanterns)
+            light(look.lantern, s).matrix("uSee", see).matrix("uBack", back).set("uOrigin", (float) -s.x, (float) -s.y, (float) -s.z).set("uRise", s.lanterns).set("uDay", s.dawn)
                     .set("uPixel", (float) Math.tan(Math.toRadians(s.fov) / 2) / s.height);
             lanterns.draw();
         }
@@ -772,7 +777,7 @@ public final class Renderer {
         GL11.glDisable(GL11.GL_CULL_FACE);
         look.cutMirror.use();
         ground.draw(Ground.CUT, look.cutMirror, null, mirrorSeen, s.x, s.y, s.z, 260, mirrored);
-        waters.draw(light(look.waterMirror, s).matrix("uSee", over).set("uEye", (float) s.x, (float) s.y, (float) s.z).set("uUnder", h), mirrorSeen, s.x, s.y, s.z, true);
+        waters.draw(light(look.waterMirror, s).sampler("uCountry", 3).matrix("uSee", over).set("uEye", (float) s.x, (float) s.y, (float) s.z).set("uUnder", h), mirrorSeen, s.x, s.y, s.z, true);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, 0);
         bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s, mirrorSeen);
@@ -819,6 +824,9 @@ public final class Renderer {
         if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
                 .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);
         else {
+            w.sampler("uCountry", 3);
+            texture(3, lowlands.texture);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glEnable(GL11.GL_BLEND);
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         }

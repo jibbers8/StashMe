@@ -13,6 +13,8 @@ final class Shine {
     private final int[] which = new int[KEPT], what = new int[KEPT];
     /** Tracing to the sun is dear. When a lot is new at once, the rest of this frame takes the word of the cell's neighbours. */
     private int left;
+    /** What the last of them that was worked out had. */
+    private int word = 255 | 15 << 8;
 
     Shine(Land land) {
         this.land = land;
@@ -33,10 +35,11 @@ final class Shine {
         else {
             int l = land.light(x, y, z), sun = (l & 15) * 17;
             if (l == OPEN) {
-                if (left-- <= 0) return 255 | 15 << 8;
+                if (left-- <= 0) return word;
                 sun = Math.round(255 * Light.reach(land, x + .5, y + .5, z + .5, Light.EVENING, 300));
             }
             v = sun | (l >> 4 & 15) << 8 | (l >> 8 & 15) << 12 | (l >> 12 & 15) << 16 | (l >> 16 & 15) << 20;
+            if (l == OPEN) word = v;
         }
         which[slot] = key;
         what[slot] = v;

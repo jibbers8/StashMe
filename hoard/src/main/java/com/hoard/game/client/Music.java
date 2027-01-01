@@ -55,6 +55,12 @@ public final class Music {
         return boss != null ? 1 : Math.max(wanted, seen);
     }
 
+    /** Whether anybody near is after us this moment. */
+    public static boolean hunted() {
+        Entity me = Minecraft.getMinecraft().getRenderViewEntity();
+        return me != null && danger(me) > 0;
+    }
+
     /** hawthorn, dirge, kiln, vesper; null when it is over. */
     public static void boss(String dragon) {
         if (dragon == null && boss != null) bossGone = Client.ticks();

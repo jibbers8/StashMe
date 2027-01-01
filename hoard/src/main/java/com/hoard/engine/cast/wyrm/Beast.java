@@ -64,6 +64,8 @@ abstract class Beast implements Role, Part.Has, Bulk {
         final float[] when;
         /** How far the body goes up and down with it, and rolls and sways, in blocks and degrees. */
         final float bob, roll, sway;
+        /** Whether the hind feet go together: then the body is thrown up once in a stride and not twice. */
+        final boolean leaps;
 
         Gait(double speed, double stride, double air, double high, double bob, double roll, double sway, double fl, double fr, double bl, double br) {
             this.speed = (float) speed;
@@ -73,6 +75,7 @@ abstract class Beast implements Role, Part.Has, Bulk {
             this.bob = (float) bob;
             this.roll = (float) roll;
             this.sway = (float) sway;
+            leaps = Math.abs(bl - br) < .2;
             when = new float[]{(float) fl, (float) fr, (float) bl, (float) br};
         }
     }
@@ -319,7 +322,12 @@ abstract class Beast implements Role, Part.Has, Bulk {
         if (gaits.length == 0 || k.going < .01f) return;
         float much = k.going * (1 - k.air), bob = gait(k.speed, 4), roll = gait(k.speed, 5), sway = gait(k.speed, 6);
         double t = k.gait * Math.PI * 2;
-        float y = (float) -Math.cos(t * 2 + 1.2) * bob * much;
+        int n = 0;
+        while (n < gaits.length && !gaits[n].leaps) n++;
+        float run = n == 0 || n == gaits.length ? 0 : Math.max(0, Math.min(1, (k.speed - gaits[n - 1].speed) / (gaits[n].speed - gaits[n - 1].speed)));
+        // Highest just after the hind feet have pushed off.
+        double push = run > 0 ? t - gaits[n].when[2] * Math.PI * 2 : t;
+        float y = (float) -(Math.cos(t * 2 + 1.2) * (1 - run) + Math.cos(push + 2.3) * run) * bob * much;
         c[BY] += y;
         // The head is steadier than the body it is on.
         c[HY] -= y * .8f;
@@ -807,7 +815,11 @@ abstract class Beast implements Role, Part.Has, Bulk {
                 k.step[i] = -1;
                 continue;
             }
-            float phase = k.gait + way.when[i];
+            // Each goes when its turn comes round. Between two gaits the turns slide over, or a foot would miss its own.
+            float turn = way.when[i] - k.when[i];
+            turn -= Math.round(turn);
+            k.when[i] += turn * (k.fresh ? 1 : 1 - (float) Math.exp(-k.dt * 4));
+            float phase = k.gait - k.when[i];
             phase -= (float) Math.floor(phase);
             float off = (float) Math.hypot(k.fx[i] - l.homeX, k.fz[i] - l.homeZ), limit = (l.a + l.b) * .75f;
             if (k.step[i] < 0 && k.air < .5f) {
@@ -861,6 +873,7 @@ abstract class Beast implements Role, Part.Has, Bulk {
         float[] c = k.c;
         int f = i * FOOT;
         float x = k.fx[i], y = k.fy[i], z = k.fz[i], told = Math.max(0, Math.min(1, c[FW + f])), heel = k.heel[i] + c[FP + f];
+        k.roll[i] = k.heel[i] * (1 - told) * (1 - k.air);
         if (told > 0) {
             if (k.told[i] <= 0) {
                 k.tx[i] = x;
@@ -907,10 +920,27 @@ abstract class Beast implements Role, Part.Has, Bulk {
         float[] hang = p.at[l.from.index], hip = k.q;
         com.hoard.engine.M4.point(hang, l.upper.x, l.upper.y, l.upper.z, hip);
         // The long part of the foot, leaning back from the toes.
-        float lean = rad(l.lean + heel), sy = (float) Math.sin(yaw), cy = (float) Math.cos(yaw);
+        // In a step it rolls up over them, heel first; what the acts and the air ask for goes the other way.
+        float lean = rad(l.lean + heel - 1.7f * k.roll[i]), sy = (float) Math.sin(yaw), cy = (float) Math.cos(yaw);
         float ux = (float) Math.sin(lean) * sy, uy = (float) Math.cos(lean), uz = (float) Math.sin(lean) * cy;
         float ax = x + ux * l.c, ay = y + uy * l.c, az = z + uz * l.c;
         float dx = ax - hip[0], dy = ay - hip[1], dz = az - hip[2], d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), most = (l.a + l.b) * .995f, least = Math.abs(l.a - l.b) * 1.05f + .1f;
+        // At the end of its stride it comes up on its toes before it is pulled off its place, and is down again a quarter into the step.
+        float still = k.step[i] < 0 ? 1 : Math.max(0, 1 - k.step[i] * 4);
+        if (told <= 0 && k.air < .01f && still > 0 && az > hip[2] && d > most * .93f) {
+            float r = Math.min(1, (d / most - .93f) / .09f);
+            lean -= r * r * (3 - 2 * r) * still * rad(l.lean + 18);
+            ux = (float) Math.sin(lean) * sy;
+            uy = (float) Math.cos(lean);
+            uz = (float) Math.sin(lean) * cy;
+            ax = x + ux * l.c;
+            ay = y + uy * l.c;
+            az = z + uz * l.c;
+            dx = ax - hip[0];
+            dy = ay - hip[1];
+            dz = az - hip[2];
+            d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
         if (d > most || d < least) {
             float to = Math.max(least, Math.min(most, d)), s = to / Math.max(d, .001f) - 1;
             ax += dx * s;

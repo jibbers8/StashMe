@@ -44,17 +44,21 @@ final class Homecoming {
         Hedges.set(s, dt);
         if (left <= 0) return;
         left -= dt;
-        double dx = s.x - s.springX, dz = s.z - s.springZ, d = Math.sqrt(dx * dx + dz * dz), far = s.springFar;
+        // While a scene has the camera it is that eye it flies past, and not our own head.
+        double[] eye = com.hoard.game.client.ui.Hold.eye;
+        double ex = eye == null ? s.x : eye[0], ey = eye == null ? s.y : eye[1], ez = eye == null ? s.z : eye[2];
+        double dx = ex - s.springX, dz = ez - s.springZ, d = Math.sqrt(dx * dx + dz * dz), far = s.springFar;
         if (!passed && far > d) {
             passed = true;
             Noises.near("spring", 1, 1.1f);
         }
         if (far > 0 && Math.abs(far - d) < 40) for (float n = dt * 120; n > Dust.R.nextFloat(); n--) {
             double a = Math.atan2(dz, dx) + Dust.off(26 / Math.max(26, d)), r = far + Dust.off(2), x = s.springX + Math.cos(a) * r, z = s.springZ + Math.sin(a) * r;
-            double y = Ways.floor(Minecraft.getMinecraft().theWorld, x, s.y + 3, z, 12);
+            // Far from ourselves there is no world to stand on, only the country.
+            double y = eye == null ? Ways.floor(Minecraft.getMinecraft().theWorld, x, s.y + 3, z, 12) : Hedges.top(x, z) + 1;
             Dust.mote(Dust.R.nextInt(3) == 0 ? "leaf" : "petal", x, y + .2 + Dust.R.nextDouble() * 2, z, Math.cos(a) * 5, 1.5 + Dust.R.nextDouble() * 3.5, Math.sin(a) * 5, .22, 0, Dust.R.nextInt(3) == 0 ? 0x9BD94E : Dust.R.nextBoolean() ? 0xF6C3CE : 0xFFFFFF, 1, .7, .9, .5, 3);
         }
         // Then blossom on the wind for a while, wherever we are.
-        else if (Dust.R.nextFloat() < dt * 14) Dust.mote("petal", s.x + Dust.off(12), s.y + 2 + Dust.R.nextDouble() * 5, s.z + Dust.off(12), 1.2, -.5, .6, .18, 0, Dust.R.nextBoolean() ? 0xF6C3CE : 0xFFFFFF, 1, .2, .3, 0, 5);
+        else if (Dust.R.nextFloat() < dt * 14) Dust.mote("petal", ex + Dust.off(12), ey + 2 + Dust.R.nextDouble() * 5, ez + Dust.off(12), 1.2, -.5, .6, .18, 0, Dust.R.nextBoolean() ? 0xF6C3CE : 0xFFFFFF, 1, .2, .3, 0, 5);
     }
 }

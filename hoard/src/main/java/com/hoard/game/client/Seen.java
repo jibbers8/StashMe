@@ -58,7 +58,7 @@ final class Seen implements EntityFoe.Glimpse {
         pose = new Pose(role.model());
         actor = new Stage.Actor(pose);
         actor.scale = foe.kind.scale;
-        if (role instanceof Bulk) actor.near = .8f;
+        if (role instanceof Bulk) actor.near = role instanceof Part.Has ? 2.2f : .8f;
         motion.seed = foe.getEntityId() * 7919;
         motion.moodIn = 0;
         boolean great = role instanceof Part.Has;

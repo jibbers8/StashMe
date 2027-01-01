@@ -120,7 +120,8 @@ public final class Hud {
         if (n.heard != null && n.heardSeen > .03f && named < .3f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
             List<String> l = Letters.PLAIN.wrap(n.heard, 150);
             float y = n.heardY - l.size() * 11;
-            for (int i = 0; i < l.size(); i++, y += 11) {
+            // Not across the bar of a great foe.
+            if (bossSeen < .05f || y > 42) for (int i = 0; i < l.size(); i++, y += 11) {
                 float x = Math.round(Math.max(4, Math.min(w - 4 - Letters.PLAIN.width(l.get(i)), n.heardX - Letters.PLAIN.width(l.get(i)) / 2f)));
                 Letters.PLAIN.draw(c, l.get(i), x, Math.round(Math.max(4, y)), Inks.alpha(Inks.PALE, n.heardSeen), Inks.alpha(Inks.FLAME, n.heardSeen), Inks.alpha(0xFF120D16, n.heardSeen * .85f));
             }
@@ -468,8 +469,9 @@ public final class Hud {
         c.push(-20 * (1 - in), 0, in * out);
         c.pic(Icons.of(now.questIcon), 7, 7, Inks.alpha(-1, 1 - calm * .35f));
         int at = 27;
-        if (calm < 1) Letters.PLAIN.rimmed(c, now.quest, at, 7, Inks.alpha(Inks.FLAME, 1 - calm));
-        float y = 18 - calm * 7;
+        // First the name goes, then the step moves up to where it was.
+        if (calm < .4f) Letters.PLAIN.rimmed(c, now.quest, at, 7, Inks.alpha(Inks.FLAME, 1 - calm * 2.5f));
+        float y = 18 - Math.max(0, calm - .4f) / .6f * 7;
         for (String s : Letters.PLAIN.wrap(now.questStep, Math.min(170, c.wide / 3))) {
             Letters.PLAIN.rimmed(c, s, at, y, Inks.alpha(Inks.PALE, 1 - calm * .3f));
             y += 11;
@@ -541,9 +543,11 @@ public final class Hud {
             placeAge = 99;
             return;
         }
-        if (placeAge == 0 && now.fight) return;
+        // The bar of a great foe stands where the name would.
+        boolean busy = now.fight || bossSeen > .02f;
+        if (placeAge == 0 && busy) return;
         // It gets out of the way of whoever is coming.
-        if (now.fight && placeAge < 4.3f) placeAge = 4.3f;
+        if (busy && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));

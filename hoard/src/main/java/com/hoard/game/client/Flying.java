@@ -29,6 +29,8 @@ final class Flying {
         float age;
         final double[] tail = new double[8 * 3];
         int tails;
+        /** Seconds since the last joint of its tail was laid: it is as long on a quick machine as on a slow one. */
+        float since;
     }
 
     private static final class Stuck {
@@ -351,11 +353,15 @@ final class Flying {
             for (float n = dt * 60; n > Dust.R.nextFloat(); n--) Dust.mote("flame", o.x + Dust.off(.6), o.y + Dust.off(.6), o.z + Dust.off(.6), Dust.off(1), Dust.off(1), Dust.off(1), .9, -.8, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, 1, 2, -.5, .3, .8);
         }
         if (!b.kind.equals("candle")) s.actors.add(o.actor);
-        System.arraycopy(o.tail, 0, o.tail, 3, 7 * 3);
+        o.since += dt;
+        if (o.tails == 0 || o.since > 1 / 64f) {
+            o.since = 0;
+            System.arraycopy(o.tail, 0, o.tail, 3, 7 * 3);
+            o.tails = Math.min(8, o.tails + 1);
+        }
         o.tail[0] = o.x;
         o.tail[1] = o.y;
         o.tail[2] = o.z;
-        o.tails = Math.min(8, o.tails + 1);
         if (dart && o.tails > 2) {
             double[] at = new double[o.tails * 3];
             float[] wide = new float[o.tails], much = new float[o.tails];
@@ -368,6 +374,11 @@ final class Flying {
             boolean gold = b.kind.startsWith("gold"), ice = b.kind.equals("ice");
             s.ribbons.add(new Stage.Ribbon(at, wide, much, gold ? 1 : ice ? .7f : .95f, gold ? .8f : .92f, gold ? .35f : ice ? 1 : .85f, gold || ice ? 1.2f : .5f));
             if (gold) s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, .9f, .65f, .2f, 4));
+        }
+        if (b.kind.equals("arrow")) {
+            // From in front there is no tail to see: a pin of light on its head, never less than a few pixels wide.
+            double far = Math.sqrt((o.x - s.x) * (o.x - s.x) + (o.y - s.y) * (o.y - s.y) + (o.z - s.z) * (o.z - s.z)), v = Math.max(.1, Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz));
+            s.motes.add(new Stage.Mote("dot", o.x + b.vx / v * .72, o.y + b.vy / v * .72, o.z + b.vz / v * .72, (float) Math.max(.07, far * .0045), 0, .95f, .9f, .8f, .75f, .55f));
         }
         if (b.kind.equals("firepot") || b.kind.equals("slag")) {
             Dust.mote("flame", o.x, o.y + .2, o.z, Dust.off(.4), .4, Dust.off(.4), .3, -.4, 0xFF9A3C, .9, 1.6, -.5, .3, .4);
