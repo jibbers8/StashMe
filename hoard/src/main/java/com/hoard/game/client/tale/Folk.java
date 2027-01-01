@@ -660,7 +660,7 @@ public final class Folk implements Eyes.Prop {
             // Across the table in the council one is heard from the other end of it.
             double s = score(p, o.x, o.y, o.z, lx, lz, o.at("council") ? 7.5 : 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",")
                     // Of several it is the one who has not had his yet.
-                    && (wanted.indexOf(',') < 0 || com.hoard.rpg.story.People.of(o.who.id).news(Ours.TALE) != null) ? 1.2 : 0);
+                    && (wanted.indexOf(',') < 0 || com.hoard.rpg.story.People.of(o.who.id).news(Ours.TALE) != null) ? o.at("council") ? 3.5 : 1.2 : 0);
             if (s < best) {
                 best = s;
                 near = o;

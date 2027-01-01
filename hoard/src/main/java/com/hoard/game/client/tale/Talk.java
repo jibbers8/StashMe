@@ -142,7 +142,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         // Room for a hat, for those who have one that needs it; and further off from whoever is larger than people are.
         double big = who.lord == null ? 1 : Math.max(1, who.lord.foe().height / 1.95), hat = who.who.id.equals("wizard") ? 1 : 0, far = (2.15 + hat * .35) * big, best = -9;
         for (int i = 0; i < ROUND.length; i++) for (int up = 0; up < 2; up++) {
-            double a = yaw + Math.toRadians(ROUND[i]), cx = -Math.sin(a), cz = Math.cos(a), cy = ey + (.06 + up * .45) * big;
+            double a = yaw + Math.toRadians(ROUND[i]), cx = -Math.sin(a), cz = Math.cos(a), cy = ey + ((who.down() ? .26 : .06) + up * .45) * big;
             double free = free(ey, who.x + cx * far, cy, who.z + cz * far), at = Math.max(1, far * free);
             double worth = Math.min(1, at / (1.7 * big)) * 3 + free - Math.abs(Math.abs(ROUND[i]) - 24) / 60.0 - up * .3;
             if (worth <= best + .02) continue;
@@ -151,7 +151,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             Camera c = new Camera().at(who.x + cx * at, ey + (cy - ey) * at / far, who.z + cz * at);
             // They stand to one side of the picture and a little above its middle; the words are below.
             double off = .3 * side * big * Math.min(1, at / far);
-            c.towards(who.x + cz * off, ey - .2 * big * Math.min(1, at / far) + hat * .2, who.z - cx * off);
+            c.towards(who.x + cz * off, ey - (who.down() ? .4 : .31) * big * Math.min(1, at / far) + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
         }
@@ -163,7 +163,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         // The council is seen whole before anybody has said anything in it.
         if (t < .05f && !id.equals("small") && whose.at("council 5")) {
             Places.Place table = Hoard.places().one("council table");
-            if (table != null) whole = new Camera().at(table.x + 1.6, table.y + 2.5, table.z + 1.9).towards(whose.x - .2, whose.eyes() - .35, whose.z);
+            if (table != null) whole = new Camera().at(table.x + .9, table.y + 3.5, table.z + 2.4).towards(whose.x + .1, whose.eyes() - .9, whose.z + 1);
         }
     }
 
@@ -213,6 +213,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         c.ease(s, k);
         // It is on its way down.
         if (com.hoard.game.client.Fight.lowered() || t > .4f) s.hands.clear();
+        // All the candles in the room, for as long as the room is what one looks at.
+        if (whose.at("council")) s.lamps.add(new Stage.Lamp(whose.x, whose.y + 3.4, whose.z + 2.6, 1.5f * k, 1.05f * k, .62f * k, 8));
         // A candle's worth of light on whoever is talking, from beside the eye, so that nobody has to be guessed at.
         double lx = to.x - who.x, lz = to.z - who.z;
         s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .36f * k, .26f * k, .17f * k, 3.6f));
