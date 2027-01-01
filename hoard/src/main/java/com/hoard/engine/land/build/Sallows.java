@@ -64,10 +64,21 @@ final class Sallows extends Home {
         for (int e = -1; e <= 1; e += 2) for (int w = -12; w <= -3; w += 3) {
             p.set(e * out, y - 8, w, Vox.TOMB, Form.SLAB);
             p.set(e * out, y - 7, w, Vox.BONES, Form.LAYER2);
-            if (n != 2) p.candles(e * 6, y - 8, w + 1);
+            if (n == 1) p.candles(e * 6, y - 8, w + 1);
         }
         p.candles(-2, y - 8, -13);
-        p.candles(2, y - 8, -13);
+        if (n == 3) {
+            // Over the third the roof has come in, and the evening with it. Roots hold what is left of it: nobody gets down that way.
+            p.clear(3, y - 4, -12, 5, y + 7, -10);
+            for (int u = 3; u <= 5; u++) p.set(u, y - 2, u % 2 == 0 ? -12 : -11, Vox.ROOTS, Form.LAYER3);
+            for (int w = -12; w <= -10; w++) p.box(3, y - 1, w, 5, y - 1, w, Vox.OAK_BARK, Form.BEAM_X);
+            p.set(4, y - 8, -11, Vox.DIRT);
+            p.set(4, y - 7, -11, Vox.TOMB, Form.LAYER3);
+            for (int k = 0; k < 8; k++) {
+                int u = 4 + (k < 3 ? k - 1 : k < 5 ? (k - 3) * 2 - 1 : k - 6), w = -11 + (k < 3 ? -1 : k < 5 ? 0 : 1);
+                p.set(u, y - 8, w, k % 3 == 1 ? Vox.TOMB : Vox.DIRT, Form.layer(2 + p.pick(4, u, 7, w)));
+            }
+        } else p.candles(2, y - 8, -13);
         p.spot("door barrow " + n, 0, y, 14, S);
         p.spot("chest " + (19 + n), 0, y - 7, -13, S);
         p.mark("camp sallows " + n, .5, y, .5, S, 6);
@@ -111,6 +122,7 @@ final class Sallows extends Home {
                 h.spot("chest 23", -2, h.floor(1), -2, S);
                 // its upper door gives on to the planks
                 h.door(1, h.floor(1), 1, S, 1, Vox.BOARD);
+                h.clear(1, h.floor(1), 2, 1, h.floor(1), 2);
             }
         }
         // Nothing burns under water.
@@ -128,6 +140,8 @@ final class Sallows extends Home {
             }
             if (i % 5 == 0) for (int y = by + 1; y > ground(x, z) - 1; y--) set(x, y, z - 1, Vox.TIMBER, Form.PILLAR);
         }
+        // They come in through the wall higher than the floor is, and whoever steps down has to get up again.
+        set(404, by, 752, Vox.CRATE);
         settle(392, bed - 3, 734, 442, 90, 786);
         lampPost(414, by + 1, 762, N);
         for (int y = by; y > bed - 1; y--) set(414, y, 762, Vox.TIMBER, Form.PILLAR);
@@ -304,6 +318,9 @@ final class Sallows extends Home {
             } else p.crumble(east - 3, WET + 24, 9, east + 11, top + 3, 23, .45, 63);
             p.box(east + 1, WET - 1, s * 16 - 3, east + 7, WET + 1, s * 16 + 3, Mix.FLAGS);
         }
+        // The one that has lost its top is open to whoever falls into it. So there is a way out at the foot.
+        p.box(east + 3, DRY - 1, 10, east + 4, DRY - 1, 12, Mix.FLAGS);
+        p.clear(east + 3, DRY, 10, east + 4, DRY + 2, 13);
         // porch, dry, two steps up from the water
         p.box(east - 6, WET - 1, -9, east + 14, DRY - 1, 9, Mix.FLAGS);
         // Nobody has swept it for a long time: moss to either side of the way in, and here and there a flag has sunk.

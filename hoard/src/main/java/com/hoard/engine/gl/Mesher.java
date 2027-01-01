@@ -57,11 +57,12 @@ final class Mesher {
     }
 
     private static final int[] SHINE = new int[256];
-    private static final boolean[] HIDES = new boolean[256], LEAFY = new boolean[256];
+    private static final boolean[] HIDES = new boolean[256], LEAFY = new boolean[256], EARTH = new boolean[256];
 
     static {
         for (Vox v : Vox.values()) {
             SHINE[v.ordinal()] = Math.min(15, Math.max(v.red, Math.max(v.green, v.blue)));
+            EARTH[v.ordinal()] = v.ordinal() >= Vox.GRASS.ordinal() && v.ordinal() <= Vox.CHALK.ordinal();
             HIDES[v.ordinal()] = v.look == Vox.Look.SOLID;
             LEAFY[v.ordinal()] = v.look == Vox.Look.LEAF;
         }
@@ -218,6 +219,8 @@ final class Mesher {
     private void face(Pen pen, Vox v, int x, int y, int z, int[] b, int i, int f, boolean edge) {
         int kind = v.ordinal(), layer = tiles.layer(kind, f, false, ox + x, y, oz + z), spring = tiles.layer(kind, f, true, ox + x, y, oz + z), what = (LEAFY[kind] ? LEAF : PLAIN) | SHINE[kind] << 2;
         int x0 = b[i], y0 = b[i + 1], z0 = b[i + 2], x1 = b[i + 3], y1 = b[i + 4], z1 = b[i + 5];
+        // Half a step of turf has its grass at its own top, and not the earth that lies deeper down.
+        int high = EARTH[kind] && y0 == 0 ? y1 : 8;
         pen.room();
         for (int c = 0; c < 4; c++) {
             // Top left, bottom left, bottom right, top right, as seen from outside.
@@ -226,10 +229,10 @@ final class Mesher {
             switch (f) {
                 case 0: bx = left ? x0 : x1; by = y1; bz = up ? z0 : z1; u = bx; w = bz; break;
                 case 1: bx = left ? x0 : x1; by = y0; bz = up ? z1 : z0; u = bx; w = 8 - bz; break;
-                case 2: bx = left ? x1 : x0; by = up ? y1 : y0; bz = z0; u = 8 - bx; w = 8 - by; break;
-                case 3: bx = left ? x0 : x1; by = up ? y1 : y0; bz = z1; u = bx; w = 8 - by; break;
-                case 4: bx = x0; by = up ? y1 : y0; bz = left ? z0 : z1; u = bz; w = 8 - by; break;
-                default: bx = x1; by = up ? y1 : y0; bz = left ? z1 : z0; u = 8 - bz; w = 8 - by;
+                case 2: bx = left ? x1 : x0; by = up ? y1 : y0; bz = z0; u = 8 - bx; w = high - by; break;
+                case 3: bx = left ? x0 : x1; by = up ? y1 : y0; bz = z1; u = bx; w = high - by; break;
+                case 4: bx = x0; by = up ? y1 : y0; bz = left ? z0 : z1; u = bz; w = high - by; break;
+                default: bx = x1; by = up ? y1 : y0; bz = left ? z1 : z0; u = 8 - bz; w = high - by;
             }
             float open = corner(x, y, z, bx, by, bz, f, edge);
             pen.corner(x + bx / 8f, y + by / 8f, z + bz / 8f, f, what, u * 2, w * 2, layer, spring, lit, open, v.sway);

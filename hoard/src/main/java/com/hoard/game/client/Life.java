@@ -65,7 +65,8 @@ final class Life implements Eyes.Prop {
             {"mirrormere", "duck", 5, 6, 4}, {"mirrormere", "heron", 1, 1, 3}, {"mirrormere", "goose", 2, 3, 2}, {"mirrormere", "dragonflies", 1, 1, 2},
             {"rustwood", "deer", 2, 4, 5}, {"rustwood", "stag", 1, 1, 2}, {"rustwood", "crow", 1, 3, 2}, {"rustwood", "owl", 1, 1, 3}, {"rustwood", "fox", 1, 1, 2},
             {"sorrow", "crow", 1, 3, 1}, {"sorrow", "owl", 1, 1, 1}, {"sallows", "crow", 2, 5, 1}, {"sallows", "heron", 1, 1, 1}, {"sallows", "frog", 2, 4, 3}, {"sallows", "dragonflies", 1, 1, 2}, {"cold", "stag", 1, 1, 1}, {"cold", "crow", 1, 2, 2},
-            {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2}, {"downs", "hare", 2, 3, 4},
+            {"cold", "hare", 1, 2, 2}, {"cold", "fox", 1, 1, 1},
+            {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"westering", "gull", 3, 5, 4}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2}, {"downs", "hare", 2, 3, 4},
     };
 
     /** Every kind of beast there may be. */
@@ -114,6 +115,7 @@ final class Life implements Eyes.Prop {
         boolean home = false;
         for (Places.Place h : like("hearth")) if (Math.hypot(h.x - x, h.z - z) < 26) home = true;
         if (home != tame) return;
+        if (kind.equals("gull") && Air.shore(x, z) > 40) return;
         for (Haunts.Camp c : Haunts.all()) if (c.x > 1 && Math.hypot(c.x - x, c.z - z) < 24 && !c.name.startsWith("wild")) return;
         Flock flock = new Flock();
         int many = (Integer) what[2] + R.nextInt((Integer) what[3] - (Integer) what[2] + 1);
@@ -121,6 +123,7 @@ final class Life implements Eyes.Prop {
             double bx = x + (i == 0 ? 0 : R.nextGaussian() * 3.2), bz = z + (i == 0 ? 0 : R.nextGaussian() * 3.2);
             double by;
             if (kind.equals("swallow")) by = p.posY + 11;
+            else if (kind.equals("gull")) by = over(x, z) + 9 + R.nextInt(6);
             else if (kind.equals("owl")) by = Sight.bough(bx, Haunts.ground(Hoard.land(), (int) bx, (int) bz), bz);
             else if (kind.equals("duck") || kind.equals("dragonflies") || kind.equals("heron")) by = water(w, bx, p.posY, bz, kind.equals("heron"));
             else {
@@ -146,6 +149,17 @@ final class Life implements Eyes.Prop {
         int s = Ways.stand(w, cx, cz, (int) (at * 8), Double.isNaN(near) ? 1 : 6, Double.isNaN(near) ? 2 : 9, 0, kind.equals("deer") || kind.equals("stag") ? 2 : 1);
         if (s == Ways.NO || Ways.water(cx, (s >> 3), cz) || Ways.water(cx, (s >> 3) - 1, cz)) return Ways.NO;
         return s;
+    }
+
+    /** The highest thing under the rounds a gull makes, and never less than the sea. */
+    private static double over(double x, double z) {
+        double top = Land.SEA + 2;
+        for (int i = 0; i < 17; i++) {
+            double a = i * .7854, far = i == 0 ? 0 : i < 9 ? 12 : 26;
+            int cx = (int) (x + Math.cos(a) * far), cz = (int) (z + Math.sin(a) * far);
+            if (cx > 1 && cz > 1 && cx < Land.SIZE - 2 && cz < Land.SIZE - 2) top = Math.max(top, Haunts.ground(Hoard.land(), cx, cz));
+        }
+        return top;
     }
 
     /** The top of the water here, or for whoever wades the bottom of it, or NaN. */
@@ -378,7 +392,7 @@ final class Life implements Eyes.Prop {
                 flock.look = .4f;
                 flock.met = com.hoard.game.client.roam.Hand.met(s, kind, x, y, z);
             }
-            if (kind.equals("swallow")) return swoop(s, far, dt);
+            if (kind.equals("swallow") || kind.equals("gull")) return swoop(s, far, dt);
             if (low > 0 && does != FLIES) {
                 // Not now.
                 m.mood = Motion.FLAT;
@@ -410,7 +424,9 @@ final class Life implements Eyes.Prop {
 
         /** Round and round over the roofs, high and low, and never the same way twice. */
         private boolean swoop(Stage s, double far, float dt) {
-            double t = m.time * .62 + number * 1.7, rx = 13 + 4 * Math.sin(m.time * .13 + number), nx = homeX + Math.cos(t) * rx, nz = homeZ + Math.sin(t * 1.21) * rx, ny = homeY + 3.4 * Math.sin(t * .83 + number * 2);
+            boolean gull = kind.equals("gull");
+            // A gull goes wide and slowly, and where it meets the wind it all but stands in the air.
+            double t = gull ? m.time * .2 + .85 * Math.sin(m.time * .2) + number * 1.3 : m.time * .62 + number * 1.7, rx = gull ? 20 + 5 * Math.sin(m.time * .07 + number * 2) : 13 + 4 * Math.sin(m.time * .13 + number), nx = homeX + Math.cos(t) * rx, nz = homeZ + Math.sin(t * 1.21) * rx, ny = homeY + 3.4 * Math.sin(t * .83 + number * 2);
             double dx = nx - x, dz = nz - z;
             float from = yaw;
             if (dx * dx + dz * dz > 1e-6) yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -424,8 +440,9 @@ final class Life implements Eyes.Prop {
             z = nz;
             if ((says -= dt) < 0) {
                 says = 5 + R.nextFloat() * 14;
-                act(R.nextBoolean() ? "roll" : "chatter");
-                Noises.at("life.swallow", x, y, z, .7f, 1);
+                // What gulls have to say is in the air of the whole coast.
+                act(gull ? "cry" : R.nextBoolean() ? "roll" : "chatter");
+                if (!gull) Noises.at("life.swallow", x, y, z, .7f, 1);
             }
             show(s, x, y, z);
             return true;
@@ -678,6 +695,13 @@ final class Life implements Eyes.Prop {
             legs.nimble = run ? 250 : 130;
             legs.go(world, want > 0 ? (float) Math.toDegrees(Math.atan2(-wx, wz)) : yaw, want, want > 0, dt);
             if (!run && legs.stuck > .3f) left = 0;
+            else if (run && legs.stuck > .7f) {
+                // With its nose to a rock it does not run on the spot: it breaks away to one side.
+                double on = Math.atan2(wz, wx) + (R.nextBoolean() ? 1.9 : -1.9), away = Math.hypot(wx, wz);
+                toX = x + Math.cos(on) * away;
+                toZ = z + Math.sin(on) * away;
+                legs.stuck = 0;
+            }
             x = legs.x;
             y = legs.y;
             z = legs.z;

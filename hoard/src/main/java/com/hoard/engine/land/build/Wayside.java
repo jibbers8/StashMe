@@ -25,7 +25,7 @@ final class Wayside extends Home {
                 grade(x - 3, z - 3, x + 3, z + 3, (int) p.y - 1, 3);
                 rest(x, (int) p.y, z, k, k % 2 == 0 ? S : E);
             } else if (n[0].equals("stones")) stones(x, z, (int) p.y, Integer.parseInt(n[1]));
-            else if (n[0].equals("beacon") && !n[1].equals("1") && !n[1].equals("5")) {
+            else if (n[0].equals("beacon") && !n[1].equals("1") && !n[1].equals("5") && !n[1].equals("6")) {
                 round(x, z, 3, (int) p.y - 1, 3);
                 beacon(x, (int) p.y - 1, z, Integer.parseInt(n[1]));
             }

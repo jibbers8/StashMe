@@ -19,7 +19,8 @@ final class Rustwood extends Home {
         p.cart(-8, y, -3, N, Vox.SACK);
         p.cart(5, y, -9, E, null);
         p.cart(8, y, 4, S, Vox.CLOTH_BLUE);
-        p.at(-4, 9, 0).cart(0, y, 0, W, null);
+        // Its shafts a step clear of the hides, or whoever drops in between them stays there.
+        p.at(-3, 9, 0).cart(0, y, 0, W, null);
         for (int i = 0; i < 3; i++) p.hides(new int[]{-9, 3, 2}[i], y, new int[]{6, 9, -4}[i], i);
         p.bonfire(0, y, 1);
         for (int i = 0; i < 26; i++) {
@@ -150,7 +151,7 @@ final class Rustwood extends Home {
         h.jetty = 0;
         h.pitch = 1.5;
         p.grade(-6, -9, 6, 6, y - 1, 5);
-        h.build().lived();
+        h.build().lived(House.FAMILY);
         h.bed(3, y, -5, S, Vox.CLOTH_GREEN);
         for (int i = 0; i < 6; i++) h.set(-6, y + i / 3, -4 + i % 3, Vox.OAK_WOOD);
         h.box(2, y, 3, 5, y, 3, Vox.PLANK_OLD, Form.RAIL_X);

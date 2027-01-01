@@ -168,7 +168,8 @@ public final class Story implements Tale.Hands {
             Quests.Step s = q.step(tale.step(q.id));
             if (!s.deed.equals(Deeds.REACHED)) continue;
             Places.Place at = Hoard.places().one(s.to);
-            if (at == null || near(at.x, at.y, at.z, 9)) {
+            // A fire on the road is reached from as far off as it catches.
+            if (at == null || near(at.x, at.y, at.z, s.to.startsWith("hearth ") && !s.to.equals("hearth 3") ? 13 : 9)) {
                 Deeds.tell(p, Deeds.REACHED, s.to);
                 break;
             }

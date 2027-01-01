@@ -96,6 +96,37 @@ public final class Air {
         return lean * (1 - .5f * high) * (1 - .55f * Math.min(1, near));
     }
 
+    private static int asked;
+    private static float surf = 1;
+
+    /** The same on the coast, where it is the sea one hears: all of it on the beach, half as much far inland. */
+    static float coast() {
+        Entity e = Minecraft.getMinecraft().getRenderViewEntity();
+        int now = Client.ticks();
+        if (e != null && (now - asked > 20 || now < asked)) {
+            asked = now;
+            surf = (float) (.45 + .55 * Math.max(0, 1 - shore(e.posX, e.posZ) / 90));
+        }
+        // It comes and goes with us over some seconds, as we walk.
+        heard += (surf - heard) * .02f;
+        return bed() * heard;
+    }
+
+    private static float heard = 1;
+
+    /** How far it is from here to the sea, in blocks, as near as eight looks round can tell. 99 if it is further than anybody hears. */
+    static double shore(double x, double z) {
+        com.hoard.engine.land.Surface s = com.hoard.game.Hoard.land().surface;
+        for (int far = 0; far < 96; far += 6)
+            for (int k = 0; k < 8; k++) {
+                int cx = (int) (x + Math.cos(k * .7854) * far), cz = (int) (z + Math.sin(k * .7854) * far);
+                if (cx < 0 || cz < 0 || cx >= com.hoard.engine.land.Land.SIZE || cz >= com.hoard.engine.land.Land.SIZE) continue;
+                // A beck may run as low as that, but it is not so wide.
+                if (s.water(cx, cz) == com.hoard.engine.land.Land.SEA && (cx < 6 || s.water(cx - 6, cz) == com.hoard.engine.land.Land.SEA)) return far;
+            }
+        return 99;
+    }
+
     // ---- a long way off
 
     private static int distant = 900, axe, chop, listened, blown = -10000, felled = -40000;

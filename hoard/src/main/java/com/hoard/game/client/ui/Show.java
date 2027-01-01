@@ -101,7 +101,7 @@ public class Show extends GuiScreen implements Board.Host {
         if (!(this instanceof Title && Spare.still(board.halves()))) {
             behind(Glass.steady(step));
             if (board.halves() && stage() != null) Halves.draw(stage());
-            if (this instanceof Title) Spare.keep(board.halves());
+            veiled();
         }
         Window w = Window.GLASS.begin();
         try {
@@ -120,6 +120,10 @@ public class Show extends GuiScreen implements Board.Host {
 
     /** Whatever is to be seen behind the page. */
     protected void behind(float step) {
+    }
+
+    /** Whatever goes over all of that, both halves of it, but under the page. */
+    protected void veiled() {
     }
 
     @Override

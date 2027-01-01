@@ -200,6 +200,7 @@ public final class Fight {
         Wire.onClient("off", t -> Offs.off(t.getString("what"), t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az"), t.getInteger("on")));
         Wire.onClient("die", t -> I.die());
         Wire.onClient("wake", t -> I.wake());
+        Wire.onClient("stay", t -> com.hoard.game.client.ui.Glass.say(t.getBoolean("sea") ? "There is no hearth out here." : "Not while something is after me."));
         Wire.onClient("down", t -> I.down(t));
         Wire.onClient("raised", t -> I.raised());
         Wire.onClient("luck", t -> I.luck());
@@ -1831,6 +1832,8 @@ public final class Fight {
         Feel.hurt = 0;
         Feel.release();
         Noises.near("hearth", 1, 1);
+        // We are at the hearth, and it has not flown there with us on its back.
+        if (Pup.riding()) Ride.I.off(true);
     }
 
     private void luck() {

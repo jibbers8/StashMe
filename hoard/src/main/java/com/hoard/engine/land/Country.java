@@ -69,6 +69,7 @@ public final class Country {
         Woods woods = new Woods(this, stones);
         s = Terrain.took("stones", s);
         woods.plant(x0, z0, x1, z1);
+        turf(x0, z0, x1, z1);
         s = Terrain.took("trees", s);
         new Plants(this, woods).grow(x0, z0, x1, z1);
         Walks.prints(this, x0, z0, x1, z1);
@@ -76,8 +77,41 @@ public final class Country {
         fill(x0, z0, x1, z1, cliffs.from);
         settle(x0, z0, x1, z1);
         sweep(x0, z0, x1, z1);
-        Terrain.took("holes", s);
+        s = Terrain.took("holes", s);
+        if (x0 <= 0 && z0 <= 0 && x1 >= Land.SIZE - 1 && z1 >= Land.SIZE - 1) walk();
+        Terrain.took("walked", s);
         return this;
+    }
+
+    /**
+     * Ground that rises evenly and is cut off at whole blocks lies in rings, like a cake. Half a step of turf here and there under the next one up
+     * breaks them, and changes no height that anybody relies on.
+     */
+    private void turf(int x0, int z0, int x1, int z1) {
+        java.util.BitSet kept = new java.util.BitSet();
+        for (Places.Place p : places.all)
+            for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
+                int x = (int) p.x + dx, z = (int) p.z + dz;
+                if (x >= 0 && z >= 0 && x < Land.SIZE && z < Land.SIZE) kept.set(Terrain.at(x, z));
+            }
+        for (int z = Math.max(1, z0); z <= Math.min(Land.SIZE - 2, z1); z++)
+            for (int x = Math.max(1, x0); x <= Math.min(Land.SIZE - 2, x1); x++) {
+                int i = Terrain.at(x, z), kind = terrain.kind[i], top = terrain.top(x, z);
+                if (kind != Terrain.VALE && kind != Terrain.RUSTWOOD && kind != Terrain.DOWNS || terrain.off[i] < 2 || terrain.wet(x, z) != 0 || terrain.steep[i] > 1.3) continue;
+                if (kept.get(i) || claimed(x, z) || Walks.lawn(x, z) || Noise.far(x - 500, z - 500) < 52 || Noise.layers(x / 4.0, z / 4.0, 2, 216) < .5 || v.cell(x, top + 1, z) != 0) continue;
+                int on = v.cell(x, top, z);
+                if (on == 0 || on >> 8 != 0 || !turf(Vox.of(on))) continue;
+                boolean up = false;
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    up |= terrain.top(nx, nz) == top + 1 && turf(v.vox(nx, top + 1, nz)) && v.cell(nx, top + 1, nz) >> 8 == 0;
+                }
+                if (up) v.set(x, top + 1, z, Vox.of(on), Noise.at(x, 217, z) < .6 ? Form.SLAB : Form.LAYER2);
+            }
+    }
+
+    private static boolean turf(Vox v) {
+        return v == Vox.GRASS || v == Vox.MEADOW || v == Vox.MOSS || v == Vox.DOWN || v == Vox.LITTER || v == Vox.COPPER;
     }
 
     /** Where ground was cut away beside water when something was built, it is put back up to the water. */
@@ -211,6 +245,43 @@ public final class Country {
                 if (over.look == Vox.Look.PLANT || over.look == Vox.Look.CLING) v.set(x, y + 1, z, 0);
             }
         }
+    }
+
+    /**
+     * Last of all somebody goes everywhere, with a whole body and in half blocks: first also where one could only come down from above, and
+     * then once for each line that is still shut. Whatever out of doors he does not come out of again is filled up until he does. What is
+     * built is left to whoever built it, and to the test.
+     */
+    private void walk() {
+        Places.Place from = places.one("start");
+        for (int open = 3; open >= 0; open--) {
+            java.util.BitSet shut = Line.shut(open);
+            for (int again = 0; again < 8 && mend(walker(open == 3).from(from.x, from.y, from.z, shut).stuck()); again++) walker = null;
+        }
+        walker = null;
+    }
+
+    private com.hoard.engine.land.build.Walk walker;
+
+    private com.hoard.engine.land.build.Walk walker(boolean sky) {
+        if (walker == null) walker = new com.hoard.engine.land.build.Walk(v, 0, 0, Land.SIZE - 1, Land.SIZE - 1);
+        return walker.sky(sky);
+    }
+
+    private boolean mend(List<int[]> stuck) {
+        boolean any = false;
+        for (int[] h : stuck) {
+            int x = h[0], y = h[1], z = h[2];
+            Vox on = v.vox(x, v.vox(x, y, z).solid ? y : y - 1, z);
+            boolean earth = on.ordinal() >= Vox.GRASS.ordinal() && on.ordinal() <= Vox.CHALK.ordinal();
+            // Roots and fallen trees are ground as well; in a crown there is always another bough to step down to.
+            if (claimed(x, z) || !earth && y > terrain.top(x, z) + 4) continue;
+            v.set(x, y, z, on);
+            Vox.Look over = v.vox(x, y + 1, z).look;
+            if (over == Vox.Look.PLANT || over == Vox.Look.CLING || over == Vox.Look.FLAT) v.set(x, y + 1, z, 0);
+            any = true;
+        }
+        return any;
     }
 
     /** Nothing in the way of growing here: no road, no water, no house, no cliff. */

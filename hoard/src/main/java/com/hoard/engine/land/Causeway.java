@@ -41,6 +41,7 @@ final class Causeway {
                 else if (Noise.far(x + .5 - LAND_X, z + .5 - LAND_Z) < LAND + 1) landing(x, z);
                 else wall(x, z, near, least);
             }
+        even();
         // A seat with its back to the climb. From it one sees the wagon
         for (int z = 470; z < 473; z++) v.set(582, LAND_Y + 1, z, Vox.HEW, Form.STAIR_W);
         v.set(582, LAND_Y + 1, 473, Vox.CANDLES, Form.CANDLES);
@@ -49,6 +50,32 @@ final class Causeway {
         candles(604, 477, 0, 1);
         candles(563, 495, -1, 0);
         candles(566, 492, -1, 0);
+    }
+
+    /** Where the road turns, treads of two heights come to lie side by side. None of them is more than one step above the next. */
+    private void even() {
+        for (boolean any = true; any; ) {
+            any = false;
+            for (int z = 464; z < 510; z++)
+                for (int x = 548; x < 619; x++) {
+                    int here = half(x, z), most = here;
+                    if (here == 0) continue;
+                    for (int k = 0; k < 4; k++) most = Math.max(most, half(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0)) - 2);
+                    if (most == here) continue;
+                    // One half more: the slab is filled up, or one is laid
+                    Vox on = Vox.of(v.cell(x, (here - 1) / 2, z));
+                    v.set(x, here / 2, z, on, here % 2 == 0 ? Form.SLAB : Form.FULL);
+                    any = true;
+                }
+        }
+    }
+
+    /** How high the way is here, in halves, or 0 where it is none. */
+    private int half(int x, int z) {
+        if (t.road(x, z) == 0 || c.claimed(x, z)) return 0;
+        int y = t.top(x, z) + 3;
+        while (!v.vox(x, y, z).solid) y--;
+        return y * 2 + (v.cell(x, y, z) >> 8 == 0 ? 2 : 1);
     }
 
     private void tread(int x, int z, double off) {

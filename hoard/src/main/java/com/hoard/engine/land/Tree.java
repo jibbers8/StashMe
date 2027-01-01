@@ -452,7 +452,7 @@ final class Tree {
             if (form == 3) l *= .82 + .3 * Math.cos(a - sun) * o;
             double from = fork * rand(.82, 1.02) + tall * .12 * k / limbs, q = thick * rand(.42, .6);
             // The top of an old one dies first, and stands out of the leaves like horns
-            if (form == 4 && k >= limbs - 2) {
+            if (form == 4 && k >= limbs - (age > .75 ? 2 : 1)) {
                 limb(px, from, pz, px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, q, q * .6);
                 dead(px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, a, .34 * l, q * .6, .45);
             } else branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), q, OAK, age > .35 ? 2 : 1);

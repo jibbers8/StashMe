@@ -17,6 +17,7 @@ public final class Curtain extends LoadingScreenRenderer {
     /** Whether the game knows that we can see. */
     private static boolean told;
     private static long shown;
+    private static boolean lit;
     public static String words = "";
 
     public Curtain(Minecraft mc) {
@@ -28,6 +29,7 @@ public final class Curtain extends LoadingScreenRenderer {
     public static void drop() {
         dark = 1.35f;
         fell = System.nanoTime();
+        lit = false;
         told = false;
     }
 
@@ -52,13 +54,20 @@ public final class Curtain extends LoadingScreenRenderer {
         // Not before the country is there to be seen; but nor for ever.
         if (dark > 1 && (!com.hoard.game.client.Eyes.shut && !com.hoard.game.client.Eyes.built() || com.hoard.game.client.tale.Ours.TALE.step("road") == 0) && System.nanoTime() - fell < 45e9) {
             // Whoever has to wait longer than a moment sees that something still goes on.
-            if (System.nanoTime() - fell > 2500000000L) paint(w);
+            lit = System.nanoTime() - fell > 2500000000L;
+            if (lit) paint(w);
             else w.fill(0, 0, w.wide, w.high, Inks.NIGHT);
             return;
         }
         // A frame that took a second to come does not take a second of the dark away.
         dark -= Math.min(step, .06f) * .8f;
         if (dark <= .35f) up();
+        if (lit && dark > 1) {
+            // The candle burns down first, and then there is light.
+            paint(w);
+            w.fill(0, 0, w.wide, w.high, Inks.alpha(Inks.NIGHT, (1.35f - dark) / .35f));
+            return;
+        }
         w.fill(0, 0, w.wide, w.high, Inks.alpha(Inks.NIGHT, Math.min(1, dark)));
     }
 

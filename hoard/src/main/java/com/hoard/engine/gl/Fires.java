@@ -70,6 +70,30 @@ final class Fires {
         s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .075f : .045f), 0, 1, .5f, .12f, (s.rich ? .75f : .4f) * there * still, 2.4f));
     }
 
+    /** Every eight seconds or so the swell breaks on a stack: a white fan up its western side, and it falls back. */
+    private static void breakers(Stage s) {
+        for (int n = 0; n < com.hoard.engine.land.Stones.STACKS.length; n++) {
+            int[] at = com.hoard.engine.land.Stones.STACKS[n];
+            double dx = at[0] - s.x, dz = at[1] - s.z, far = Math.sqrt(dx * dx + dz * dz);
+            if (far > 150) continue;
+            float beat = 8 + 2 * chance(n, 31, 1), t = s.time / beat + chance(n, 31, 2);
+            int round = (int) Math.floor(t);
+            float k = (t - round) * beat, hard = .55f + .45f * chance(n, round, 3), near = (float) Math.min(1, (150 - far) / 40);
+            if (k > 2.6f) continue;
+            for (int i = 0; i < (far > 70 ? 16 : 34); i++) {
+                float q = k - .35f * chance(round + n * 977, i, 4), a = (chance(round + n * 977, i, 5) - .5f) * 2.2f, b = chance(round + n * 977, i, 6);
+                if (q < 0) continue;
+                boolean mist = i % 3 == 0;
+                double up = q * (4.5 + 6.5 * b) * hard - (mist ? 2.2 : 4.6) * q * q, out = at[3] * 1.05 + q * (.5 + .9 * b);
+                if (up < -.2) continue;
+                // From the west, a little to the north, as the waves come.
+                double x = at[0] - Math.cos(a - .35) * out, z = at[1] + Math.sin(a - .35) * out;
+                if (mist) s.motes.add(new Stage.Mote(PUFFS[(i + round & 0x7fffffff) % 3], x, Land.SEA + 1.2 + up, z, (1.3f + 2.2f * q) * (.6f + at[3] * .09f), 90 * (i + round & 3), 1.3f, 1.3f, 1.32f, .55f * near * hard * Math.max(0, 1 - q / 2.1f), 0));
+                else s.motes.add(new Stage.Mote("dot", x, Land.SEA + 1 + up, z, .16f + .2f * b, 0, 1.1f, 1.15f, 1.2f, .9f * near, 0));
+            }
+        }
+    }
+
     /** As the eye goes from one to the next when the third fire is free. */
     private static final String LINE = "342651";
 
@@ -84,6 +108,7 @@ final class Fires {
 
     void put(Stage s) {
         wagon(s);
+        breakers(s);
         List<Fire> lit = new ArrayList<Fire>();
         double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
         for (Fire f : all) {

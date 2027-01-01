@@ -50,7 +50,12 @@ final class House extends Home {
         if (storeys == 2) up(1);
         else if (storeys > 2) {
             int u = stack == E ? L + 2 : R - 2;
-            for (int s = 1; s < storeys; s++) for (int b = B + 1; b <= B + 4; b++) for (int a = u - 2; a <= u + 2; a++) if (a > L && a < R && floor(s) - 2 >= y && get(a, floor(s) - 2, b) == Vox.TIMBER_LIE) set(a, floor(s) - 2, b, AIR);
+            for (int s = 1; s < storeys; s++) for (int b = B + 1; b <= B + 4; b++) for (int a = u - 2; a <= u + 2; a++) if (a > L && a < R && floor(s) - 2 >= y && get(a, floor(s) - 2, b) == Vox.TIMBER_LIE) {
+                set(a, floor(s) - 2, b, AIR);
+                // What has been cut off ends on a corbel under the floor, and not in the air.
+                int e = stack == E ? u + 3 : u - 3;
+                if (e > L && e < R && get(e, floor(s) - 2, b) == Vox.TIMBER_LIE) set(e, floor(s) - 2, b, Vox.TIMBER_LIE, OVER[stack == E ? E : W]);
+            }
             at(u, B + 2, stack == E ? 2 : 3).winding(-1, -1, 1, 1, 1, y, floor(storeys - 1), Mix.PLANK);
             box(u, y, B + 2, u, floor(storeys - 1), B + 2, Mix.TIMBER);
         }
@@ -204,30 +209,69 @@ final class House extends Home {
 
     // ---- insides
 
-    /** What an ordinary family has. */
-    House lived() {
-        int s = stack == E ? -1 : 1, near = stack == E ? R - 3 : L + 3, wide = R - L;
-        if (wide > 8) {
-            table(near + s, y, B / 2, near + s * 2, B / 2);
-            candles(near + s, y + 1, B / 2);
-            chair(near, y, B / 2, s > 0 ? W : E);
-            chair(near + s * 3, y, B / 2, s > 0 ? E : W);
+    /** What fills the room downstairs, which depends on who lives there. */
+    static final int FAMILY = 0, LOOM = 1, SHOP = 2, EMPTY = 3, CHILDREN = 4, CARDS = 5;
+
+    House lived(int kind) {
+        int s = stack == E ? -1 : 1, near = stack == E ? R - 3 : L + 3, wide = R - L, mid = B / 2, back = s > 0 ? E : W;
+        // where a lantern hangs
+        int lu = near + s, lw = mid + (wide > 8 ? 1 : 0);
+        if (kind == LOOM) {
+            // across the room from the fire, so that the light falls on the work
+            for (int k = -1; k <= 1; k++) {
+                for (int h = 0; h < 2; h++) set(near + s, y + h, mid + k, k == 0 ? Vox.LINEN : Vox.TIMBER, k == 0 ? Form.PANE_Z : Form.POST);
+                set(near + s, y + 2, mid + k, Vox.TIMBER_LIE, Form.BEAM_Z);
+            }
+            chair(near + s * 2, y, mid, back);
+            lu = near + s * 2;
+            lw = mid + 1;
+        } else if (kind == SHOP) {
+            for (int k = -1; k <= 1; k++) set(near + s, y, mid + k, Vox.PLANK_DARK);
+            candles(near + s, y + 1, mid - 1);
+            set(near + s, y + 1, mid, Vox.BRASS, Form.POT);
+            set(near + s, y + 1, mid + 1, Vox.LOAVES, Form.LOW);
+        } else if (kind == CARDS) {
+            set(near + s, y, mid, Vox.BARREL);
+            candles(near + s, y + 1, mid);
+            for (int k = 0; k < 4; k++) add(near + s + DU[k], y, mid + DW[k], Vox.PLANK_OLD, Form.STOOL);
+        } else if (wide > 8) {
+            table(near + s, y, mid, near + s * 2, mid);
+            if (kind == EMPTY) for (int k = 1; k < 3; k++) set(near + s * k, y + 1, mid, Vox.PLANK_DARK, Form.STOOL);
+            else {
+                candles(near + s, y + 1, mid);
+                chair(near, y, mid, s > 0 ? W : E);
+                if (kind == CHILDREN) bench(near + s, y, mid + 1, near + s * 2, mid + 1);
+                else chair(near + s * 3, y, mid, back);
+            }
         } else {
             // a small room: the table stands along it, with the chairs on the far side from the fire
-            table(near + s, y, B / 2, near + s, B / 2 + 1);
-            candles(near + s, y + 1, B / 2);
-            for (int k = 0; k < 2; k++) chair(near + s * 2, y, B / 2 + k, s > 0 ? E : W);
+            table(near + s, y, mid, near + s, mid + 1);
+            if (kind == EMPTY) for (int k = 0; k < 2; k++) set(near + s, y + 1, mid + k, Vox.PLANK_DARK, Form.STOOL);
+            else {
+                candles(near + s, y + 1, mid);
+                if (kind == CHILDREN) bench(near + s * 2, y, mid, near + s * 2, mid + 1);
+                else for (int k = 0; k < 2; k++) chair(near + s * 2, y, mid + k, back);
+            }
         }
         int far = stack == E ? L + 1 : R - 1;
+        // More of them than there are beds for upstairs.
+        if (kind == CHILDREN) for (int w = B + 3; w < -1; w += 2) if (empty(far, y, w) && empty(far, y, w + 1)) bed(far, y, w, N, new Vox[]{Vox.CLOTH_GREEN, Vox.CLOTH_RED, Vox.CLOTH_BLUE}[pick(3, far, y, w)]);
         for (int w = -1; w >= B + 3; w--) {
             float l = luck(far, y, w);
-            if (!empty(far, y, w) || Math.abs(far - door) < 2 && w == -1 || wide <= 8 && Math.abs(w - B / 2) < 3) continue;
-            if (l < .3) for (int h = 0; h < 3; h++) set(far, y + h, w, h == 1 ? Vox.LOAVES : Vox.JARS);
+            if (!empty(far, y, w) || Math.abs(far - door) < 2 && w == -1 || wide <= 8 && Math.abs(w - mid) < 3 && kind != SHOP && kind != LOOM) continue;
+            if (kind == LOOM) {
+                if (l < .6) set(far, y, w, Vox.SACK, Form.LOW);
+            } else if (kind == EMPTY) {
+                if (l < .3) set(far, y, w, Vox.CRATE);
+            } else if (l < .3 || kind == SHOP && l < .8) for (int h = 0; h < 3; h++) set(far, y + h, w, h == 1 ? Vox.LOAVES : Vox.JARS);
             else if (l < .55) barrel(far, y, w);
             else if (l < .7) set(far, y, w, Vox.SACK, Form.LOW);
         }
-        rug(near + s, y, B / 2 + 1, near + s * 2, B / 2 + 1, luck(1, y, 1) < .5 ? Vox.CLOTH_GREEN : Vox.CLOTH_BLUE);
-        lantern(near + s, y + 2, B / 2 + (wide > 8 ? 1 : 0));
+        if (kind == EMPTY) cold();
+        else {
+            if (kind != CARDS) rug(near + s, y, mid + 1, near + s * 2, mid + 1, luck(1, y, 1) < .5 ? Vox.CLOTH_GREEN : Vox.CLOTH_BLUE);
+            lantern(lu, y + 2, lw);
+        }
         // With no stairs to go up, they sleep by the wall.
         if (storeys == 1) bed(far, y, B + 1, N, luck(2, y, 2) < .5 ? Vox.CLOTH_RED : Vox.CLOTH_BLUE);
         for (int k = 1; k < storeys; k++) {
@@ -239,5 +283,26 @@ final class House extends Home {
             }
         }
         return this;
+    }
+
+    /** Nobody has lit the fire for a long time. */
+    private void cold() {
+        int u = stack == W ? L + 1 : R - 1, w = B / 2;
+        set(u, y, w, Vox.COAL, Form.LAYER1);
+        double x = x(u, w) + .5, z = z(u, w) + .5;
+        for (java.util.Iterator<com.hoard.engine.land.Places.Place> i = c.places.all.iterator(); i.hasNext(); ) {
+            com.hoard.engine.land.Places.Place p = i.next();
+            if ((p.name.equals("fire") || p.name.equals("smoke")) && Math.hypot(p.x - x, p.z - z) < 1) i.remove();
+        }
+    }
+
+    /** Somebody who stays in of an evening, beside the fire. */
+    void inside(String name) {
+        int u = stack == E ? R - 3 : L + 3, far = 99, at = 0;
+        for (int w = B + 2; w < -1; w++) if (Math.abs(w - B / 2 - 1) < far && empty(u, y, w) && empty(u, y + 1, w)) {
+            far = Math.abs(w - B / 2 - 1);
+            at = w;
+        }
+        if (far < 99) spot(name, u, y, at, stack);
     }
 }

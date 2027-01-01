@@ -26,8 +26,9 @@ final class Heights extends Home {
             h.pitch = 1;
             h.stack = i == 0 ? E : W;
             h.build();
-            h.lived();
-            h.spot("chest " + (30 + i), 2, y, -4, S);
+            // the foreman's, where there was order; where they slept; and where they lost their wages to each other
+            h.lived(i == 0 ? House.FAMILY : i == 1 ? House.CHILDREN : House.CARDS);
+            h.spot("chest " + (30 + i), i == 2 ? 1 : 2, y, i == 1 ? -5 : -4, S);
         }
         p.bonfire(0, y, 0);
         p.stores(-4, y, 5, -1, 7, .8);

@@ -140,12 +140,12 @@ public final class Hedges {
         }
         // The country ends where the map does, and there is nothing to stand on behind it. Only out at the sun there is: she lives beyond the edge.
         boolean inside = !Sunward.there() && p.posX > -20;
-        double wx = Math.max(EDGE, Math.min(1024 - EDGE, p.posX)), wz = Math.max(EDGE, Math.min(1024 - EDGE, p.posZ));
+        double wx = Math.max(EDGE, Math.min(Land.SIZE - EDGE, p.posX)), wz = Math.max(EDGE, Math.min(Land.SIZE - EDGE, p.posZ));
         if (inside && (wx != p.posX || wz != p.posZ)) {
             boolean stood = p.onGround;
             p.moveEntity(wx - p.posX, 0, wz - p.posZ);
             p.onGround = stood;
-            if (p.posX < 3 || p.posZ < 3 || p.posX > 1021 || p.posZ > 1021) p.setPosition(lastX, p.posY, lastZ);
+            if (p.posX < 3 || p.posZ < 3 || p.posX > Land.SIZE - 3 || p.posZ > Land.SIZE - 3) p.setPosition(lastX, p.posY, lastZ);
             if (wx != p.posX) p.motionX = 0;
             if (wz != p.posZ) p.motionZ = 0;
             edge();
@@ -154,7 +154,7 @@ public final class Hedges {
         lastZ = p.posZ;
     }
 
-    private static final double EDGE = 5;
+    private static final double EDGE = Land.EDGE;
 
     /** Somebody would like to go on over the end of the country. Once in a while it is said why not. */
     static void edge() {

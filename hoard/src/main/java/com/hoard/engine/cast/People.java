@@ -64,6 +64,8 @@ public final class People {
             case "wizard": return wizard();
             case "reeve": return reeve();
             case "child": return child();
+            case "child 2": return small("child 2", Person.PALE, 0x5E7A4A, 0x3E5A6E);
+            case "child 3": return small("child 3", Person.DARK_SKIN, 0x8A4A5A, 0x4A4440);
             case "smith": return smith();
             case "chandler": return chandler();
             case "innkeep": return innkeep();
@@ -213,6 +215,26 @@ public final class People {
         p.size = new Size(.55, 1.45, 1.2);
         // Sword fights with nobody, and wins.
         return p.works(2.6, .14, "handR@ -4 2 -2 40 -40 0", .16, "#tool 1", .4, "handR@ 5 8 0 0 80 0 | chest 4 -14 0", .55, "handR@ 1 3 -6 30 -20 0 | chest -6 14 0 | hip+ 0 -1 -1", .85, "handR@ -4 6 -4 90 10 0 | chest 0 20 0", 1.1, "handR@ 5 5 -5 -30 10 0 | chest 0 -16 0 | hip+ 0 0 0", 1.6, "handR@ 4 13 -1 0 90 0 | handL@ -4 13 -1 0 90 0 | hip+ 0 2 0 | head 14 0 0 | jaw -20 0 0", 2, "hip+ 0 -.6 0 | head 8 0 0", 2.3, "handR@ -4 2 -2 40 -40 0 | handL@ -4 1 -1 0 0 0", 2.32, "#tool 0");
+    }
+
+    /** One of those Pip will not play with, because they only ever run. */
+    private static Role small(String who, int skin, int wool, int hose) {
+        Person p = new Person(who, skin);
+        p.poise = .8f;
+        p.runSpeed = 5.4f;
+        p.restless = 2.8f;
+        p.walkStride = .95f;
+        p.runStride = 1.9f;
+        p.runLift = 4;
+        p.bob = 1.1f;
+        Coat jersey = cloth(ramp(wool)), legs = cloth(ramp(hose)), hair = who.endsWith("2") ? CHESTNUT.shade(-1) : CHESTNUT;
+        p.shape(6.6, 6, 7, 4, 2, 0).legs(2, legs, LEATHER, 2).top(jersey, legs).sleeves(jersey, false);
+        p.face(0x3A2A20, 0x4B3020, 0, 1, 1);
+        p.hair(hair, 4, "........", "..3..33.", "3_3__2_3", "________");
+        p.stand(p.hang(1), p.hang(-1), 0);
+        p.size = new Size(.55, 1.4, 1.2);
+        // Jumps up and down, because it is not their turn yet.
+        return p.works(1.2, .15, "hip+ 0 -1.4 0 | head 6 0 0", .35, "handR@ 4 14 -1 0 90 0 | handL@ -4 14 -1 0 90 0 | hip+ 0 2.4 0 | head -10 0 0", .55, "hip+ 0 -.8 0", .8, "handR@ 4 13 -1 0 90 0 | hip+ 0 2 0", 1, "hip+ 0 -.6 0");
     }
 
     // ---- the town

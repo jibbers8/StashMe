@@ -1011,7 +1011,7 @@ I bake on the candle. It's a bun a day. We take turns.
 * work -5 1.9
 
 # townswoman 7 | |
-@ person folk 3
+@ home 3
 * work
 
 # townsman 9 | |
@@ -1035,11 +1035,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * stroll
 
 # townsman 12 | |
-@ person folk 5
+@ home 5
 * work
 
 # townsman 13 | |
-@ person folk 12
+@ home 12
 * sit
 
 # townswoman 11 | |

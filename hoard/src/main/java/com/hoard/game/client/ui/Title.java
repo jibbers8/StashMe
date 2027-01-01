@@ -24,6 +24,9 @@ public final class Title extends Show {
     /** Kept from one showing to the next, so that coming back from the settings does not start it again. */
     private static float at;
     private static int which;
+    /** The country is put together behind this, the first time; how dark it is, and how long that has taken. */
+    private static float veil = 1, waited;
+    private float dark;
     private static final Stage STAGE = new Stage();
     private static List<Places.Place> sights;
     static boolean minecrafts;
@@ -130,14 +133,18 @@ public final class Title extends Show {
         List<Places.Place> l = sights();
         if (l.isEmpty()) return;
         // While the two are being compared the picture keeps nearly still.
-        at = board instanceof LookBoard ? EACH * .5f : at + step;
+        at = board instanceof LookBoard ? EACH * .5f : there() ? at + step : 0;
         if (at > EACH) {
             at = 0;
             which = (which + 1) % l.size();
         }
         Places.Place p = l.get(which % l.size());
-        float t = at / EACH, dark = Math.max(0, Math.max(1 - at / FADE, 1 - (EACH - at) / FADE));
+        float t = at / EACH;
+        dark = Math.max(0, Math.max(1 - at / FADE, 1 - (EACH - at) / FADE));
         if (l.size() == 1) dark = 0;
+        if (there()) veil = Math.max(0, veil - step / FADE);
+        else waited += step;
+        dark = Math.max(dark, veil);
         if (freeAt != p) {
             freeAt = p;
             freeLeft = free(p, -1);
@@ -168,8 +175,19 @@ public final class Title extends Show {
             s.quality.all(Renderer.usual()).far = far;
         }
         Eyes.look(s);
+    }
+
+    /** Whether there is a country to be seen. Nobody is kept waiting for it for ever. */
+    private static boolean there() {
+        return veil < 1 || Eyes.shut || Eyes.built() || waited > 12;
+    }
+
+    @Override
+    protected void veiled() {
+        if (there()) Spare.keep(board.halves());
+        if (dark <= 0) return;
         Window w = Window.GLASS.begin();
-        if (dark > 0) w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));
+        w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));
         w.end();
     }
 

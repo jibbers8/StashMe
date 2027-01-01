@@ -112,8 +112,8 @@ void main() {
     sky = sky * (.35 + .65 * sky);
     float facing = dot(n, uSun);
     light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + vec3(.045, .046, .058);
-    // What the sunlit ground before it throws at a side that turns its back on the sun.
-    if (!loose) light += uSunColour * (.05 * sky * max(0.0, -facing) * (1.0 - abs(n.y)));
+    // What the sunlit ground before it throws at an upright side that the sun does not reach, whichever way that looks.
+    if (!loose) light += uSunColour * (.055 * sky * (1.0 - clamp(facing * 3.0, 0.0, 1.0) * sun) * (1.0 - abs(n.y)));
     if (vKind > 1.5) {
         // Leaves let the light through, and glow when the sun is behind them.
         sun = mix(sun, share.x, .35);

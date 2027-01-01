@@ -8,8 +8,9 @@ final class Voices {
     static String of(String who) {
         if (who.startsWith("ghost.")) return "ghost";
         if (who.startsWith("goblin")) return "goblin";
+        if (who.startsWith("child")) return "high";
         switch (who) {
-            case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom": case "child":
+            case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom":
                 return "high";
             default:
                 return who.startsWith("townswoman") ? "high" : "low";
@@ -17,8 +18,8 @@ final class Voices {
     }
 
     static float pitch(String who) {
+        if (who.startsWith("child")) return 1.45f;
         switch (who) {
-            case "child": return 1.45f;
             case "queen": return .94f;
             case "smith": return .78f;
             case "sexton": case "penn": return .84f;
