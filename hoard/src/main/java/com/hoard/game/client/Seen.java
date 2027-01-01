@@ -399,6 +399,7 @@ final class Seen implements EntityFoe.Glimpse {
             else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
         }
         if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + h * .6, z, 1.1f, .5f, .15f, 4.5f));
+        if (now.broken > 0 && foe.kind.grand() && Reckon.near(net.minecraft.client.Minecraft.getMinecraft().thePlayer, foe)) com.hoard.game.client.ui.Glass.hint("{key.attack}  Finish it");
         if (now.broken > 0 && open()) mark(dt);
         else if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
             double a = motion.time * 4 + Dust.R.nextDouble();
