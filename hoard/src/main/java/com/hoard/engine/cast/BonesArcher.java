@@ -35,7 +35,7 @@ public class BonesArcher extends Bones {
 
     @Override
     protected void moves() {
-        archery(this, 1.05);
+        archery(this, .8);
     }
 
     /** Drawing a bow, for anybody of our size: nock by .5, full by .85 of the way, loosed at this time. */

@@ -23,13 +23,18 @@ float side(vec3 p) {
 }
 // Where the two meet: a line one pixel wide that wanders over a body as a crack does, with gaps in it.
 // Only along the face we see: where the two lie one under the other all of it would be crack.
+vec3 own1; // how its own place changes from pixel to pixel: to be asked before anything is thrown away
 float crack(vec3 q) {
-    vec3 face = abs(cross(dFdx(vOwn), dFdy(vOwn))), on = vec3(1.0) - step(max(face.x, max(face.y, face.z)) * .999, face);
+    vec3 face = abs(own1), on = vec3(1.0) - step(max(face.x, max(face.y, face.z)) * .999, face);
     float s = side(q), t = on.x * abs(s - side(q + vec3(1, 0, 0))) + on.y * abs(s - side(q + vec3(0, 1, 0))) + on.z * abs(s - side(q + vec3(0, 0, 1)));
     return min(t, 1.0) * step(grit(floor(q / 4.0) + 7.0), .68);
 }
 #endif
 void main() {
+#ifndef DEPTH
+    own1 = cross(dFdx(vOwn), dFdy(vOwn));
+    vec3 flat1 = cross(dFdx(vAt), dFdy(vAt));
+#endif
     vec4 c = texture2D(uPicture, vPicture);
     if (c.a < .003) discard;
     vec3 q = floor(vOwn + .01);
@@ -39,19 +44,19 @@ void main() {
     if (uCloseBy > 0.0 && net(gl_FragCoord.xy) > smoothstep(.3, 1.0, length(vAt) / uCloseBy)) discard;
     // Cloth and skin have no facing of their own: they are lit on whichever side we see, and the sun comes through a little.
     bool skin = dot(vFacing, vFacing) < 1e-9;
-    vec3 n = skin ? normalize(cross(dFdx(vAt), dFdy(vAt))) : normalize(vFacing);
+    vec3 n = skin ? normalize(flat1) : normalize(vFacing);
     if (skin && dot(n, vAt) > 0.0) n = -n;
     vec3 tint = paint(c.rgb), dir = normalize(vAt);
 #ifdef RICH
     float sun = shade(vAt + n * .07 + uSun * .04, uLight.x), sky = uLight.y * (.35 + .65 * uLight.y), facing = dot(n, uSun);
     vec3 shadow = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + vec3(.024, .026, .038);
     // In the shade of a wood somebody dark would be gone: the sides that turn away from us catch the sky, and all of them a little.
-    shadow += uSkyColour * (.25 + .75 * uLight.y) * (1.0 - sun) * (.28 + 1.3 * pow(1.0 - max(0.0, -dot(n, dir)), 2.0));
+    shadow += uSkyColour * (.25 + .75 * uLight.y) * (1.0 - sun) * (.28 + 1.3 * power(1.0 - max(0.0, -dot(n, dir)), 2.0));
     // The land's shade is blue. On steel and white cloth that much of it would look like paint, so here it is mostly grey.
     shadow = mix(vec3(dot(shadow, vec3(.3, .5, .2))), shadow, .33);
     vec3 light = uSunColour * sun * max(facing, 0.0) + shadow + uGlow * uGlow * uGlowColour * (.7 + .3 * n.y) + lamps(vAt, n);
     // A thin line of light on whatever stands between us and the sun, which is what tells it from the shade behind it.
-    light += uSunColour * sun * .5 * pow(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
+    light += uSunColour * sun * .5 * power(1.0 - max(0.0, -dot(n, dir)), 4.0) * max(0.0, dot(dir, uSun) + .3);
     if (skin) light += uSunColour * sun * tint * 1.3 * max(0.0, -facing);
 #else
     vec3 light = lit(n, uLight.x * passing(vAt), uLight.y, uGlow) + lamps(vAt, n);
@@ -61,7 +66,7 @@ void main() {
     // Dark places stay dark, but whoever is in them must be read: who he is and where his arm is. So nobody is ever darker than this, a little cool,
     // least of all near by, and the sides that turn away from us catch some of what sky there is.
     float close1 = mix(1.0, .5, smoothstep(12.0, 34.0, length(vAt))), least = uReads * close1 * (.8 + .22 * n.y + .1 * n.x), dim = max(0.0, 1.0 - dot(light, vec3(.3, .55, .15)) / least);
-    light += vec3(.86, 1.0, 1.25) * least * dim * (1.0 + .9 * pow(1.0 - abs(dot(n, dir)), 3.0));
+    light += vec3(.86, 1.0, 1.25) * least * dim * (1.0 + .9 * power(1.0 - abs(dot(n, dir)), 3.0));
     // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
 #ifdef RICH
@@ -77,9 +82,9 @@ void main() {
     if (uFlash.a > 0.0) {
         float much = 1.0;
         // Somebody open to a finisher is cracked all over, a pixel wide, and it glows out of him.
-        if (uRim > 0.0) much = max(crack(q) * uRim, .35 * pow(edge, 5.0));
+        if (uRim > 0.0) much = max(crack(q) * uRim, .35 * power(edge, 5.0));
         // A blow lights up what is round it, with a ragged edge, and a thin line along the outside of the rest.
-        else if (uStruck.w > 0.0) much = max(step(length(vAt - uStruck.xyz) + grit(q) * uStruck.w * .5, uStruck.w), .8 * pow(edge, 4.0));
+        else if (uStruck.w > 0.0) much = max(step(length(vAt - uStruck.xyz) + grit(q) * uStruck.w * .5, uStruck.w), .8 * power(edge, 4.0));
         col = mix(col, paint(uFlash.rgb) * 1.5, uFlash.a * much);
     }
 #ifdef MIRROR

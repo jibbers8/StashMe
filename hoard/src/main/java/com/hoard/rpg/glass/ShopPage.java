@@ -161,7 +161,7 @@ public final class ShopPage extends Board {
         }
         py += 3;
         py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
-        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks.";
+        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
         if (v.id.startsWith("weapon.")) for (String s : Letters.PLAIN.wrap(Weapons.of(what).how, rw)) {
             Letters.PLAIN.draw(c, s, rx, py, Inks.WAX);
             py += 11;

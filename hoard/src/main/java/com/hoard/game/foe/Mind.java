@@ -96,8 +96,10 @@ class Mind {
         if (at == At.FIGHT && target instanceof EntityFoe && b.from instanceof EntityPlayer && !me.peace) target = b.from;
         // The last of the breath that made the steam: whoever it touches is in the cloud, and no wiser for it.
         if (at != At.FIGHT && b.from instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) b.from).vanishing()) return;
-        if (at != At.FIGHT && b.from != null && !(b.from instanceof EntityFoe)) rouse(b.from, 0);
-        if (at == At.FLEE && r.nextInt(3) == 0) go(At.FIGHT);
+        if (at == At.FLEE) {
+            // One in three finds his courage again.
+            if (bait == null && b.from != null && !(b.from instanceof EntityFoe) && r.nextInt(3) == 0) rouse(b.from, 0);
+        } else if (at != At.FIGHT && b.from != null && !(b.from instanceof EntityFoe)) rouse(b.from, 0);
     }
 
     void guarded(Blow b) {
@@ -171,6 +173,7 @@ class Mind {
     }
 
     void brokenUp() {
+        if (charge > 0) me.extra = 0;
         charge = 0;
         backing = 0;
     }
@@ -236,13 +239,43 @@ class Mind {
         }
     }
 
+    /** Whether it is one of the great ones who fight with a weapon: they make up their minds to a second blow while the first is under way. */
+    boolean runs() {
+        return me.kind.weight >= 4 && me.kind.way == Foe.Way.DUEL;
+    }
+
+    boolean likely(Foe.Move m) {
+        return r.nextFloat() < m.chance + (mad ? .2f : 0);
+    }
+
+    /** Whether what follows on this could begin now: we are there, seen if it is a shot, and nobody else's blow falls at the same moment. */
+    boolean goes(Foe.Move m) {
+        Foe.Move n = m == null || m.then == null ? null : me.kind.move(m.then);
+        return n != null && target != null && gap() < n.to + .8 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .3
+                && (n.shot != null ? canSee(target) : me.band == null || me.band.free(ticks(n)));
+    }
+
+    private int ticks(Foe.Move m) {
+        return Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20);
+    }
+
+    /** @param goesOn whether it had made up its mind to a second blow: see {@link #runs} */
+    void finished(Foe.Move m, boolean goesOn) {
+        meant = goesOn;
+        finished(m);
+        meant = false;
+    }
+
+    private boolean meant;
+
     /** It has recovered from a move. */
     void finished(Foe.Move m) {
         if (m == null) return;
         rest.put(m, me.ticksExisted + Math.round(m.rest * 20));
         if (at != At.FIGHT) return;
-        Foe.Move n = m.then == null ? null : me.kind.move(m.then);
-        if (n != null && target != null && r.nextFloat() < m.chance + (mad ? .2f : 0) && gap() < n.to + .8 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .3) {
+        if ((runs() ? meant : likely(m)) && goes(m)) {
+            Foe.Move n = me.kind.move(m.then);
+            if (me.band != null && n.shot == null) me.band.room(ticks(n));
             me.begin(n);
             return;
         }
@@ -350,8 +383,8 @@ class Mind {
     protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON)) return false;
-        // Whoever is on his knees already is left there.
-        if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).down() != null) return false;
+        // Whoever is on his knees already, or flat on his face, is left there.
+        if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).isDying()) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
     }
 
@@ -376,6 +409,8 @@ class Mind {
     private void watch() {
         // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
         if (at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
+            // It has given up, and mends as it goes.
+            if (me.kind.way != Foe.Way.DRAGON) me.setHealth(Math.min(me.kind.health, me.getHealth() + me.kind.health / 160));
             hearing = -1;
             notice = 0;
             return;
@@ -494,6 +529,11 @@ class Mind {
         if (at != At.FIGHT && at != At.FLEE) watch();
         look();
         if (me.isBroken() || me.flinching()) {
+            if (charge > 0) {
+                // Knocked out of its run. It has to begin again, and to say so again.
+                charge = waited = 0;
+                me.extra = 0;
+            }
             me.guard = false;
             me.aim = 0;
             me.legs.stop();
@@ -627,6 +667,9 @@ class Mind {
         }
     }
 
+    /** How long it has been on the way to the next place. */
+    private int roundFor;
+
     private void walkRound() {
         int n = round.length / 3;
         double x = round[roundAt * 3], y = round[roundAt * 3 + 1], z = round[roundAt * 3 + 2];
@@ -637,7 +680,8 @@ class Mind {
         }
         me.legs.go(x, y, z, me.kind.walk, .8);
         faceWalk();
-        if (me.legs.there() || me.legs.stuck()) {
+        if (me.legs.there() || me.legs.stuck() || ++roundFor > 500) {
+            roundFor = 0;
             roundAt = (roundAt + 1) % n;
             pause = 40 + r.nextInt(80);
             if (r.nextInt(3) == 0) me.sound("idle", 1);
@@ -752,7 +796,7 @@ class Mind {
             faceWalk();
             if (since % 30 == 10) me.sound("flee", 1.2f);
             // Among friends again. It turns round and laughs. If nobody came after it, it waits there.
-            if (me.legs.there() || me.legs.stuck() && since > 40) {
+            if (me.legs.there() || me.legs.stuck() && since > 40 || since > 260) {
                 me.legs.stop();
                 me.turn(me.yawTo(t.posX, t.posZ), 500);
                 if (l < 13 || since > 160) {
@@ -821,7 +865,7 @@ class Mind {
     private boolean will(Foe.Move m, double gap) {
         Integer until = rest.get(m);
         if (m.often <= 0 || gap < m.from || gap > m.to || until != null && until > me.ticksExisted) return false;
-        if (target != null && m.shot == null && Math.abs(target.posY - me.posY) > (m.lunge > 3 ? 3 : 1.6)) return false;
+        if (target != null && m.shot == null && Math.abs(target.posY - me.posY) > (m.lunge > 3 ? 3 : Math.max(1.6, target.posY > me.posY ? me.height * .7 : 0))) return false;
         if (m.lunge > 1.5 && !Ways.straight(me.worldObj, me.posX, me.posY, me.posZ, target.posX, target.posZ, 0, 1, me.kind.wet)) return false;
         return m.shot == null || sees;
     }
@@ -998,7 +1042,8 @@ class Mind {
             go(At.SEARCH);
             return;
         }
-        if (far > me.kind.leash && g > 5 || g > me.kind.sight + 24) {
+        // Whoever shoots at it from out there is come for a good deal further.
+        if (far > me.kind.leash * (shotAt > 0 ? 1.7 : 1) && g > 5 || g > me.kind.sight + 24) {
             go(At.HOME);
             return;
         }
@@ -1009,7 +1054,10 @@ class Mind {
             return;
         }
         if (stoneRest > 0) stoneRest--;
-        if (me.legs.cannotReach && g > 1.5 && me.kind.way != Foe.Way.RANGED && me.kind.way != Foe.Way.DRAGON) {
+        // Right above it, out of reach of its hands, is as far away as across a river.
+        double up = target.posY - me.posY;
+        boolean above = up > 1.7 && up > me.height * .7 && g < 4 && target.onGround;
+        if ((above || me.legs.cannotReach && g > 1.5) && me.kind.way != Foe.Way.RANGED && me.kind.way != Foe.Way.DRAGON) {
             if (++unreachable > 40) {
                 outOfReach();
                 return;
@@ -1042,8 +1090,18 @@ class Mind {
 
     /** We are up something it cannot climb. It throws things. */
     private void outOfReach() {
+        if (me.kind.way == Foe.Way.PACK || me.kind.way == Foe.Way.CHARGE) {
+            // No hands to throw with. It draws off, and waits for us to come down.
+            if (shotAt > 0 || gap() < 10) {
+                me.legs.drift(me.posX - target.posX, me.posZ - target.posZ, me.kind.run * .8);
+                faceWalk();
+            } else unreachable = -40;
+            return;
+        }
         me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
-        me.legs.stop();
+        // Before the next one it sees whether there is a way by now.
+        if (stoneRest > 24 || stoneRest == 0) me.legs.stop();
+        else me.legs.go(target.posX, target.posY, target.posZ, me.kind.walk * 1.4, 1.5);
         if (sees && stoneRest == 0) {
             stoneRest = 46 + r.nextInt(30);
             unreachable = 20;
@@ -1079,6 +1137,8 @@ class Mind {
             me.legs.go(target.posX, target.posY, target.posZ, g > 7 ? me.kind.run * pace() : me.kind.walk * 1.1, 2.4 + me.width / 2);
             me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
             waited++;
+            // Too far off to use his turn: somebody else may have it.
+            if (g > 6) me.band.done(me);
         }
     }
 
@@ -1226,6 +1286,7 @@ class Mind {
         if (wall && Ways.solid(me.worldObj, me.posX + x * (.9 + me.width / 2), me.posY + 1.2, me.posZ + z * (.9 + me.width / 2))) {
             charge = 0;
             waited = 0;
+            me.extra = 0;
             me.legs.shove(-x * 5, -z * 5);
             me.shatter();
             return;
@@ -1261,7 +1322,10 @@ class Mind {
         double best = -1e9, hx = me.posX - target.posX, hz = me.posZ - target.posZ, here = Math.atan2(hz, hx);
         for (int i = 0; i < 14; i++) {
             double a = here + (r.nextDouble() - .5) * (i < 8 ? 1.8 : 5), k = near + r.nextDouble() * (most - near), x = target.posX + Math.cos(a) * k, z = target.posZ + Math.sin(a) * k;
-            int s = Ways.stand(me.worldObj, MathHelper.floor_double(x), MathHelper.floor_double(z), (int) Math.round(me.posY * 8), 5, 6, 0, 2);
+            int ix = MathHelper.floor_double(x), iz = MathHelper.floor_double(z), feet = (int) Math.round(me.posY * 8);
+            // On our own floor first: from higher up the first thing it would find is the ceiling, or a bough.
+            int s = Ways.stand(me.worldObj, ix, iz, feet, 1, 6, 0, 2);
+            if (s == Ways.NO) s = Ways.stand(me.worldObj, ix, iz, feet, 5, 0, 0, 2);
             if (s == Ways.NO) continue;
             double y = s / 8.0;
             if (Ways.water(MathHelper.floor_double(x), MathHelper.floor_double(y + .6), MathHelper.floor_double(z))) continue;
@@ -1275,6 +1339,12 @@ class Mind {
                 spotY = y;
                 spotZ = z;
             }
+        }
+        if (best == -1e9) {
+            // Nowhere. Then from here.
+            spotX = me.posX;
+            spotY = me.posY;
+            spotZ = me.posZ;
         }
         spotFor = 60 + r.nextInt(60);
     }
@@ -1291,15 +1361,16 @@ class Mind {
             }
         }
         boolean moving = spotX != 0 && Legs.sq(spotX - me.posX, spotZ - me.posZ) > 1;
-        if (spotFor <= 0 || !moving && (g < near * .7 || g > most + 6 || !sees && spotFor < 40) || moving && me.legs.stuck()) {
+        if (spotFor <= 0 || !moving && (me.ticksExisted % 10 == 0 && (g < near * .7 || g > most + 6) || !sees && spotFor < 40) || moving && me.legs.stuck()) {
             seek(near, most);
-            moving = true;
+            moving = Legs.sq(spotX - me.posX, spotZ - me.posZ) > 1;
         }
         // It does not go on walking to the best place there is while it could be shooting from a good one.
         if (moving && (g < near * .75 || !sees || g > most + 3 || spotFor > 80)) {
             me.legs.go(spotX, spotY, spotZ, me.kind.run * pace(), .7);
             face(g > 5);
             waited++;
+            me.band.done(me);
             return;
         }
         // Little steps from side to side: it is not a target.
@@ -1332,10 +1403,15 @@ class Mind {
                 return;
             }
         }
+        // With nothing to throw it has to come in, once in a while.
+        if (waited > 70 && sees && me.kind.move("throw") == null && me.band.may(me)) {
+            strike(me.kind.run * pace());
+            return;
+        }
         if (spotX == 0 || me.legs.there() || spotFor-- <= 0 || me.legs.stuck()) {
-            if (sees && waited > 14 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .9 && me.band.may(me)) {
+            if (sees && waited > 14 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .9) {
                 Foe.Move m = choose(g);
-                if (m != null) {
+                if (m != null && me.band.may(me)) {
                     me.legs.stop();
                     me.begin(m);
                     waited = 0;

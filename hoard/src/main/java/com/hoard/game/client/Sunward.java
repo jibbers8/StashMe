@@ -147,9 +147,11 @@ public final class Sunward {
             Dust.mote("flame", Vesper.X + x * r, Vesper.Y + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
         }
         double d = Math.sqrt(p.getDistanceSq(Vesper.X, Vesper.Y, Vesper.Z));
-        if (dying && her.motion.dead < 5) {
+        if (dying && her.motion.dead < 6.8f) {
             // Whoever did this ought to see it. Our dragon looks round, and we with it.
-            double hx = her.x * .6 + Vesper.X * .4 - p.posX, hy = her.y * .6 + Vesper.Y * .4 - p.posY - p.getEyeHeight(), hz = her.z * .6 + Vesper.Z * .4 - p.posZ;
+            double[] at = her.bone("head");
+            if (at == null) at = new double[]{her.x, her.y, her.z};
+            double hx = at[0] - p.posX, hy = at[1] - p.posY - p.getEyeHeight(), hz = at[2] - p.posZ;
             float e = 1 - (float) Math.exp(-dt * 2.2f);
             float dy = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-hx, hz)) - p.rotationYaw) * e, dp = ((float) -Math.toDegrees(Math.atan2(hy, Math.sqrt(hx * hx + hz * hz))) - p.rotationPitch) * e;
             p.rotationYaw += dy;
@@ -165,8 +167,20 @@ public final class Sunward {
         caught(p, dt);
         if (her != null && !hinted && her.motion.extra < .3f && her.foe.health01() < .67f && Pup.riding() && d < 60) {
             hinted = true;
-            Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+            hintFor = 9;
         }
+        if (hintFor > 0) {
+            hintFor -= dt;
+            if (!Pup.riding()) hintFor = 0;
+            else Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+        }
+    }
+
+    private float hintFor;
+
+    /** She is dying, and our dragon stands still in the air until it is over. */
+    boolean ends() {
+        return there && her != null && her.motion.dead >= 0 && her.motion.dead < 6.8f;
     }
 
     private Seen find() {
@@ -186,6 +200,11 @@ public final class Sunward {
         o.course.went(o.x, o.y, o.z);
         o.course.stand(o.x, o.y, o.z, o.yaw);
         o.course.round(Vesper.X, Vesper.Y, Vesper.Z, Math.max(0, Math.min(1, o.motion.extra)));
+    }
+
+    /** Where her head is, or null when we are not out there or she is dead. */
+    public static double[] face() {
+        return !I.there || I.her == null || I.her.motion.dead >= 0 ? null : I.her.bone("head");
     }
 
     // ---- on her back
@@ -219,7 +238,8 @@ public final class Sunward {
         Feel.flash(1, .95f, .8f, .5f, .3f);
         Noises.near("pup.roar", 1, .8f);
         NBTTagCompound t = new NBTTagCompound();
-        t.setFloat("harm", Math.min(9, Math.max(0, p.getHealth() - 1)));
+        // Nobody pays for a fall he had no part in: she has let go of the sun and gone from under us.
+        t.setFloat("harm", her != null && her.motion.extra > .35f ? 0 : Math.min(9, Math.max(0, p.getHealth() - 1)));
         Wire.toServer("fall", t);
     }
 

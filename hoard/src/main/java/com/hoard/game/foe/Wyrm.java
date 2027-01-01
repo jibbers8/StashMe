@@ -258,7 +258,7 @@ abstract class Wyrm extends Mind {
             t.setFloat("wz", (float) w.zCoord * 6);
             Foes.tell(me, "part", t);
             me.sound("hurt", .8f);
-            me.poise -= me.kind.poise * .5f;
+            if (me.foot.gives()) me.poise -= me.kind.poise * .5f;
             if (me.poise > 0 && !me.isBroken()) {
                 me.drop();
                 if (has("reel")) me.begin("reel");

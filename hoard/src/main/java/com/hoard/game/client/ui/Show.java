@@ -147,6 +147,8 @@ public class Show extends GuiScreen implements Board.Host {
         // everything somebody has to say and give the first answer to it. Only the arrows go on, rubbing out, and whoever is writing a name.
         if (Keyboard.isRepeatEvent() && !(board instanceof com.hoard.rpg.glass.NameBoard) && !steers(code)) return;
         if (board.key(letter, code)) return;
+        // Held down, it says yes once.
+        if (Keyboard.isRepeatEvent() && (code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER || code == Keyboard.KEY_SPACE)) return;
         switch (code) {
             case Keyboard.KEY_ESCAPE:
                 if (!board.back()) close();

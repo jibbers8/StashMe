@@ -31,11 +31,11 @@ public class CastsTest {
 
     /** As the client reckons it: each a little weaker than the last. */
     @Test
-    public void aChainGoesThroughFiveAndNobodyTwice() {
+    public void aChainGoesThroughTwelveAtMostAndNobodyTwice() {
         casts.cast(Spell.CHAIN, 1, false, 0);
-        for (int i = 0; i < 5; i++) assertEquals(1 - .06f * i, casts.touch(Spell.CHAIN, i, 1 - .06f * i, i * .1), 1e-5);
-        assertEquals(0, casts.touch(Spell.CHAIN, 0, 1, 1), 0);
-        assertEquals(0, casts.touch(Spell.CHAIN, 9, 1, 1), 0);
+        for (int i = 0; i < 12; i++) assertEquals(1 - .06f * i, casts.touch(Spell.CHAIN, i, 1 - .06f * i, i * .1), 1e-5);
+        assertEquals(0, casts.touch(Spell.CHAIN, 0, 1, 1.2), 0);
+        assertEquals(0, casts.touch(Spell.CHAIN, 12, 1, 1.2), 0);
     }
 
     /** Five small stars and the great one, on the same head, in whatever order they are heard of. */
