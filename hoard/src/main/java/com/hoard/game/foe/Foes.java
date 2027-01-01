@@ -219,10 +219,10 @@ public final class Foes {
                 if (what.equals("breath") && !f.kind.id.equals("vesper")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
                 // It comes down on what we have begun, and that sets it off.
                 b.melee = what.equals("burst") || what.equals("slam");
-                Combat.strike(f, b);
+                Blow.Outcome o = Combat.strike(f, b);
                 if (what.equals("slam") && !f.isDead && f.getHealth() > 0) f.down(() -> landed(from, f));
                 // It is held down, and there is nothing it can do but be hit.
-                if (what.equals("pounce") && f.kind.weight < 4 && !f.isDead) {
+                if (what.equals("pounce") && o != Blow.Outcome.MISSED && !f.safe && !f.isBroken() && f.kind.weight < 4 && !f.isDead) {
                     f.hold(1.9f);
                     f.shatter();
                 }

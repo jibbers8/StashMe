@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class Ground {
     /** How near a piece of each size has to be before it is drawn finer, in blocks. The first is never. */
     private static final float[] NEAR = {0, 144, 288, 576};
+    /** Changes nearer than this make the near picture from the sun anew; it must lie inside the ring where the finest pieces come and go. */
+    private float touch = 130;
     private static final float DISSOLVE = .35f, AT_ONCE = 64, ROUND_US = 160;
 
     private static final class Node {
@@ -169,6 +171,7 @@ public final class Ground {
         lastX = x;
         lastZ = z;
         lacking = Double.MAX_VALUE;
+        touch = Math.min(130, NEAR[1] * detail * .8f);
         if (arriving) upload = (int) Math.min(Integer.MAX_VALUE, upload * 4L);
         for (Done d; upload > 0 && (d = done.poll()) != null; ) {
             Node n = d.n;
@@ -199,7 +202,7 @@ public final class Ground {
             else if ((n.there -= step) <= 0) {
                 n.there = 0;
                 it.remove();
-                if (n.far < 130) changes++;
+                if (n.far < touch) changes++;
             }
         }
         Collections.sort(shown, new Comparator<Node>() {
@@ -248,7 +251,7 @@ public final class Ground {
         n.on = true;
         if (n.there <= 0) {
             n.there = 1e-3f;
-            if (d < 130) changes++;
+            if (d < touch) changes++;
             shown.add(n);
         }
         return true;

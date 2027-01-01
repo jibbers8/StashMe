@@ -220,7 +220,7 @@ public class StoryTest {
         tale.raise("got.scarecrow");
         assertEquals(first, Handed.due(tale, places));
         tale.run(Things.of(places, "chest.40").effects);
-        assertEquals(java.util.Arrays.asList("weapon.longwait", "charm.cuckoo"), Handed.missed(Handed.due(tale, places), had));
+        assertEquals(java.util.Arrays.asList("weapon.kitestring", "charm.cuckoo"), Handed.missed(Handed.due(tale, places), had));
         had.addAll(Handed.due(tale, places).keySet());
         assertTrue(Handed.missed(Handed.due(tale, places), had).isEmpty());
     }
@@ -336,7 +336,7 @@ public class StoryTest {
             all.add(t.open);
         }
         for (When w : all) for (String[] n : w.names()) if ("=<>".contains(n[1]) || n[1].equals("done")) assertTrue(w.words, Quests.has(n[2]));
-        for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) if (s.where.startsWith("who:")) assertNotNull(s.where, People.of(s.where.substring(4)));
+        for (Quests.Quest q : Quests.all()) for (Quests.Step s : q.steps) if (s.where.startsWith("who:")) for (String id : s.where.substring(4).split(",")) assertNotNull(s.where, People.of(id));
     }
 
     /** Everything there is has its picture, and nothing is drawn as a question mark. */

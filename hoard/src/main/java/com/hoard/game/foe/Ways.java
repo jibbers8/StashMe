@@ -22,8 +22,9 @@ public final class Ways {
     public static final int NO = Integer.MIN_VALUE;
     private static final int LOOKS = 1400;
     /** How much looking all of them together may still do this tick, so that a crowd does not all think at once. */
-    private static int budget;
-    private static long budgetAt = -1;
+    /** One for the server and one for the picture: they think on two threads, and villagers must not use up what the foes have. */
+    private static final int[] budget = new int[2];
+    private static final long[] budgetAt = {-1, -1};
 
     private Ways() {
     }
@@ -247,11 +248,12 @@ public final class Ways {
      */
     public static Path find(World w, double ax, double ay, double az, double bx, double by, double bz, int wide, int high, int dry, int reach) {
         long now = w.getTotalWorldTime();
-        if (now != budgetAt) {
-            budgetAt = now;
-            budget = 3200;
+        int side = w.isRemote ? 1 : 0;
+        if (now != budgetAt[side]) {
+            budgetAt[side] = now;
+            budget[side] = side == 1 ? 1400 : 3200;
         }
-        if (budget <= 0) return null;
+        if (budget[side] <= 0) return null;
         int sx = MathHelper.floor_double(ax), sz = MathHelper.floor_double(az), ex = MathHelper.floor_double(bx), ez = MathHelper.floor_double(bz), ey = (int) Math.round(by * 8);
         int s = stand(w, sx, sz, (int) Math.round(ay * 8), 1, 4, wide, high);
         if (s == NO) s = (int) Math.round(ay * 8);
@@ -312,7 +314,7 @@ public final class Ways {
                 rise(heap, o.heap);
             }
         }
-        budget -= looked;
+        budget[side] -= looked;
         if (best == first) return null;
         int many = 0;
         for (Node n = best; n != first; n = n.from) many++;

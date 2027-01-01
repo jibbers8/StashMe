@@ -84,6 +84,8 @@ public final class Renderer {
     /** Where the picture is made before it goes to the screen, and what that was made for. */
     private Picture picture;
     private String pictureKey;
+    /** So many pixels were too many for the card: from there on it goes without whatever can be spared. */
+    private int tooMany = Integer.MAX_VALUE;
     private Shadows shadows;
     private int shadowLevel;
     private boolean canShadow = true;
@@ -160,7 +162,7 @@ public final class Renderer {
     void settle() {
         // Nor does it wait to be told that there is water about.
         soaked = true;
-        asked = false;
+        dry = asked = false;
         mirrorThere = mirrored = 0;
         ground.settle();
         if (shadows != null) shadows.again();
@@ -436,6 +438,11 @@ public final class Renderer {
             // Then it stays as big as it is.
         }
         if (!fine) {
+            if (!canRich && picture != null) {
+                picture.close();
+                picture = null;
+                pictureKey = null;
+            }
             if (classic == null) classic = new Look(false, false, false);
             return classic;
         }
@@ -454,6 +461,11 @@ public final class Renderer {
                 }
         }
         int w = Math.max(16, Math.round(s.width * q.scale)), h = Math.max(16, Math.round(s.height * q.scale));
+        if (w * h >= tooMany) {
+            q.smooth = Math.min(q.smooth, 1);
+            q.water = 0;
+            q.mist = q.bloom = false;
+        }
         String key = w + " " + h + " " + q.smooth + " " + q.water + " " + q.mist + " " + q.bloom;
         if (!key.equals(pictureKey)) {
             if (picture != null) picture.close();
@@ -461,16 +473,31 @@ public final class Renderer {
             pictureKey = key;
             try {
                 picture = new Picture(w, h, q);
+                dry = false;
             } catch (IllegalStateException e) {
-                System.err.println("[hoard] no rich look: " + e.getMessage());
+                System.err.println("[hoard] no room for so big a picture: " + e.getMessage());
                 pictureKey = null;
-                canRich = false;
+                if (w * h < tooMany) tooMany = w * h;
+                else canRich = false;
                 return prepare(s);
             }
         }
         if (rich == null || !rich.key.equals("true " + (shadows != null) + " " + (picture.samples > 0))) {
             if (rich != null) rich.close();
-            rich = new Look(true, shadows != null, picture.samples > 0);
+            rich = null;
+            try {
+                rich = new Look(true, shadows != null, picture.samples > 0);
+            } catch (IllegalStateException e) {
+                // There are drivers that refuse what all the others take. First without shadows, and then the plain look, before there is no game at all.
+                System.err.println("[hoard] no rich look: " + e.getMessage());
+                if (shadows != null) {
+                    shadows.close();
+                    shadows = null;
+                    canShadow = false;
+                    shadowLevel = 0;
+                } else canRich = false;
+                return prepare(s);
+            }
         }
         return rich;
     }
@@ -567,7 +594,7 @@ public final class Renderer {
         GL11.glBindTexture(Tiles.KIND, 0);
 
         part("sky");
-        bodies(light(look.body, s).matrix("uSee", both), s);
+        bodies(light(look.body, s).matrix("uSee", both), s, seen);
         light(look.bits, s).matrix("uSee", both).sampler("uPicture", 0);
         effects.chips(s);
         float wide = (float) Math.tan(Math.toRadians(s.fov) / 2) * s.width / s.height, high = (float) Math.tan(Math.toRadians(s.fov) / 2);
@@ -633,10 +660,11 @@ public final class Renderer {
         return 120 * s.quality.detail;
     }
 
-    /** Everybody, with a shader that is in use. */
-    private void bodies(Shader b, Stage s) {
+    /** Everybody who may be seen through these planes, with a shader that is in use. */
+    private void bodies(Shader b, Stage s, Planes planes) {
         b.sampler("uPicture", 0);
         for (Stage.Actor a : s.actors) {
+            if (!planes.ball((float) (a.x - s.x), (float) (a.y - s.y), (float) (a.z - s.z), bodies.reach(a))) continue;
             shine.at(a.x, a.y + .9 * a.scale, a.z, lit);
             b.set("uLight", lit[0], lit[1]).set("uGlow", lit[2], lit[3], lit[4]);
             bodies.draw(b, a, s.x, s.y, s.z);
@@ -697,16 +725,19 @@ public final class Renderer {
 
     private final float[] over = new float[16];
     private int wet;
-    private boolean asked, soaked;
+    /** dry: not one pixel of water was to be seen when it was last counted. */
+    private boolean asked, soaked, dry;
     private final Planes mirrorSeen = new Planes();
 
     private void mirror(Stage s, Look look, float dt) {
-        if (picture.mirror == null) return;
         // No use in a mirror that a hill stands in front of: how much water was seen a frame or two ago says whether to make one.
         if (asked && GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
-            soaked = GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT) > 40 * Math.max(1, picture.samples);
+            int many = GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT);
+            soaked = many > 40 * Math.max(1, picture.samples);
+            dry = many == 0;
             asked = false;
         }
+        if (picture.mirror == null) return;
         float want = soaked ? level(s) : 0;
         if (want == 0 && mirrorThere <= 0) return;
         if (want != 0 && Math.abs(want - mirrored) > .01f && (mirrorThere -= dt * 4) <= 0 || mirrored == 0) {
@@ -744,7 +775,7 @@ public final class Renderer {
         waters.draw(light(look.waterMirror, s).matrix("uSee", over).set("uEye", (float) s.x, (float) s.y, (float) s.z).set("uUnder", h), mirrorSeen, s.x, s.y, s.z, true);
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, 0);
-        bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s);
+        bodies(light(look.bodyMirror, s).matrix("uSee", over).set("uUnder", h), s, mirrorSeen);
         above(s, look, over, mirrorSeen);
         GL11.glFrontFace(GL11.GL_CCW);
         if (other > 0) {
@@ -773,7 +804,8 @@ public final class Renderer {
         }
         rings.position(48).flip();
         if (fine) {
-            picture.drawn.give(picture.kept, true, true);
+            // What is behind the water is only asked for where there is water; but a picture without mist is given on from here.
+            if (!dry || under || picture.mist == null) picture.drawn.give(picture.kept, true, true);
             texture(1, picture.kept.colour);
             texture(2, picture.kept.depth);
             texture(3, lowlands.texture);
@@ -792,7 +824,7 @@ public final class Renderer {
         }
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
-        boolean ask = fine && cost == null && picture.mirror != null && !asked;
+        boolean ask = fine && cost == null && !asked;
         if (ask) {
             if (wet == 0) wet = GL15.glGenQueries();
             GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, wet);

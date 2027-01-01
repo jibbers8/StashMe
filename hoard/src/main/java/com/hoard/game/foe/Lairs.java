@@ -174,7 +174,9 @@ public final class Lairs {
                 near = (EntityPlayerMP) p;
             }
             EntityFoe f = HERE.get(id);
-            if (f != null && (f.isDead || d > FAR)) {
+            // Its piece of the country can be let go while we are still near enough to come back: then it is out of the world, and nobody says so.
+            boolean lost = f != null && w.getEntityByID(f.getEntityId()) != f;
+            if (f != null && (f.isDead || lost || d > FAR)) {
                 // We went down in the same moment as it did, and have woken up a long way off. It is still dead.
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();

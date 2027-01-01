@@ -104,7 +104,8 @@ final class Tells implements Glass.Teller {
         n.quest = q.name;
         n.questStep = s.words + (s.many > 1 && s.many > Ours.TALE.count(q.id) && !s.deed.equals("killed") ? "  (" + Ours.TALE.count(q.id) + " of " + s.many + ")" : "");
         n.questIcon = Ours.icon(q);
-        double[] at = where(s.where);
+        // Out by the sun it follows her: eighty blocks of dragon, and one loses her.
+        double[] her = com.hoard.game.client.Sunward.face(), at = her != null ? her : where(s.where);
         if (at == null) return;
         double far = Math.sqrt((at[0] - p.posX) * (at[0] - p.posX) + (at[2] - p.posZ) * (at[2] - p.posZ));
         float[] v = Glass.see(at[0], at[1] + 2.4, at[2]);
@@ -131,9 +132,15 @@ final class Tells implements Glass.Teller {
     /** Of a mark, or of somebody. */
     static double[] where(String where) {
         if (where.startsWith("who:")) {
-            double[] at = Folk.where(where.substring(4));
-            if (at != null) return at;
-            return null;
+            // Of several, the first who has something to say to us; or else the first who is there at all.
+            double[] any = null;
+            for (String id : where.substring(4).split(",")) {
+                double[] at = Folk.where(id);
+                if (at == null) continue;
+                if (com.hoard.rpg.story.People.of(id).news(Ours.TALE) != null) return at;
+                if (any == null) any = at;
+            }
+            return any;
         }
         Spot at = Spot.of(where);
         Places.Place m = Hoard.places().one(at.mark);

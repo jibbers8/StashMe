@@ -266,13 +266,15 @@ class Plot {
      */
     int winding(int u0, int w0, int u1, int w1, int wide, int y, int top, Mix m) {
         int a = u0, b = w0, level = y - 1, way = E, corner = 0;
+        // One turn of a small stair gains four, and then the landing above may have nothing hanging under it, or nobody gets his head past it.
+        boolean tight = 2 * (u1 - u0 + w1 - w0 + 2 - 4 * wide) < 5;
         while (true) {
             // the landing, which grows out of the floor at the bottom
             for (int i = 0; i < wide; i++)
                 for (int j = 0; j < wide; j++) {
                     if (level >= y) {
                         set(a + i, level, b + j, m);
-                        if (level - 1 >= y && empty(a + i, level - 1, b + j)) set(a + i, level - 1, b + j, m, Form.SLAB_TOP);
+                        if (!tight && level - 1 >= y && empty(a + i, level - 1, b + j)) set(a + i, level - 1, b + j, m, Form.SLAB_TOP);
                     }
                     clear(a + i, level + 1, b + j, a + i, level + 3, b + j);
                 }

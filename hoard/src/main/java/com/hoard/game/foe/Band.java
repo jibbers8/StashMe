@@ -120,7 +120,7 @@ final class Band {
         Entity mark = all.isEmpty() ? null : all.get(0).mind.target;
         still = mark != null && Math.abs(Shots.goingX(mark)) + Math.abs(Shots.goingZ(mark)) < 1 ? still + 1 : 0;
         // Two come in at once as soon as there are three of them, but no two blows ever fall together: see room.
-        int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, friends = all.isEmpty() ? 1 : all.get(0).friends(), gap = drummed() ? 3 : 5 - nerve;
+        int most = fighting >= 2 ? nerve >= 3 && fighting >= 5 ? 3 : 2 : 1, friends = all.isEmpty() ? 1 : all.get(0).friends(), gap = Math.max(2, (drummed() ? 3 : 5 - nerve) - (com.hoard.game.Hardness.now() == 2 ? 2 : 0));
         // One of them more for each of us, but never more at the same one than he would have on him alone.
         onOne = most;
         if (close < Crowd.attackers(most, friends) && sinceMelee >= gap) give(false);
@@ -138,14 +138,21 @@ final class Band {
         return false;
     }
 
-    /** The tick the last blow of theirs falls on. */
-    private int falls;
+    /** The ticks their blows fall on, those that still matter. */
+    private final java.util.ArrayDeque<Integer> falls = new java.util.ArrayDeque<Integer>();
 
     /** Whether a blow that takes this many ticks to come down leaves us time to answer the one before it. If it does, it is reckoned in. */
     boolean room(int ticks) {
+        if (!free(ticks)) return false;
+        falls.add(clock + ticks);
+        return true;
+    }
+
+    /** The same, without reckoning it in. */
+    boolean free(int ticks) {
         int now = clock + ticks, apart = drummed() ? 7 : 10 - nerve;
-        if (now < falls + apart && now > falls - apart) return false;
-        falls = Math.max(falls, now);
+        falls.removeIf(f -> f < clock - 20);
+        for (int f : falls) if (Math.abs(now - f) < apart) return false;
         return true;
     }
 
