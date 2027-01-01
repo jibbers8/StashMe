@@ -163,6 +163,7 @@ public final class Story implements Tale.Hands {
         if (ticks % 10 == 0 && p.onGround && !Fighter.of(p).settling()) for (Places.Place h : Hoard.places().like("hearth ")) {
             // Passing one is enough for it to catch, and for us to wake up beside it if the worst should happen.
             if (tale.flag("hearth." + h.name.substring(7)) || !near(h.x, h.y, h.z, 13) || h.name.equals("hearth 3") && tale.step("road") > 0) continue;
+            if (shut(h)) continue;
             Fighter.of(p).camp(h.x, h.y, h.z, h.yaw + 180);
             tale.raise("hearth." + h.name.substring(7));
             save();
@@ -602,5 +603,11 @@ public final class Story implements Tale.Hands {
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("forge")) Deeds.tell(p, Deeds.OPENED, "lair kiln");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
+    }
+
+    /** On the far side of something that is still shut, and we are on this one. */
+    private boolean shut(Places.Place h) {
+        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!tale.flag("freed." + l.dragon) && l.in(h.x, h.z) && !l.in(p.posX, p.posZ)) return true;
+        return false;
     }
 }

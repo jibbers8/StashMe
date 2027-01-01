@@ -100,7 +100,10 @@ public final class Hedges {
             double[] to = l.hold(p.posX, p.posZ);
             double dx = to[0] - p.posX, dz = to[1] - p.posZ;
             if (dx * dx + dz * dz < 1e-8) continue;
+            // Sideways only: Minecraft would think we had left the ground.
+            boolean stood = p.onGround;
             p.moveEntity(dx, 0, dz);
+            p.onGround = stood;
             if (l.in(p.posX, p.posZ)) p.setPosition(lastX, p.posY, lastZ);
             // What goes along it we keep.
             double d = Math.sqrt(dx * dx + dz * dz), into = (p.motionX * dx + p.motionZ * dz) / d;

@@ -48,8 +48,10 @@ public final class Roads {
             String[] e = com.hoard.rpg.story.Gifts.of(id);
             if (e == null || s.tale.flag("got." + id)) return;
             // Only from where he is, and only if he got there.
-            if (id.equals("knight") && !s.tale.flag("knight.helped")) return;
+            if (id.equals("knight") && (!s.tale.flag("knight.helped") || s.tale.flag("knight.paid"))) return;
             s.tale.raise("got." + id);
+            // What he brings is for all of us, so he brings it once.
+            if (id.equals("knight")) s.tale.raise("knight.paid");
             if (id.equals("knight")) s.tale.run(Wayside.brings(e, com.hoard.rpg.story.When.of("done:forty").holds(s.tale)));
             else s.gift(e);
         } else if (what.equals("sip")) {
