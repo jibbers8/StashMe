@@ -273,6 +273,7 @@ public final class Glass {
                     if (!mc.isGamePaused()) hud.draw(w, step);
                     else if (hud.now.seen > 0) hud.draw(w, 0);
                     Hold.draw(w, step);
+                    if (!Hold.on() && !mc.isGamePaused()) com.hoard.game.client.tale.Greeting.draw(w, step);
                     if (!(mc.currentScreen instanceof Show)) Show.parting(w, step);
                 }
                 Curtain.over(w, step);

@@ -131,8 +131,28 @@ abstract class Lord extends Mind {
 
     /** Somebody has heard him out. */
     void talked(EntityPlayerMP p) {
-        if (act == SEAT) wake(p);
+        if (act == SEAT) rise(p);
         else if (act == YIELDED) felled(p);
+    }
+
+    /** Whether the scene of his getting up is being shown. He is not to be struck in it, and he strikes nobody. */
+    private boolean shown;
+
+    /** He gets up with everybody looking, the first time; whoever has seen that is spared it. His scene is words/scenes/<name>.rise. */
+    private void rise(EntityPlayerMP p) {
+        if (shown) return;
+        String seen = "rose." + me.kind.id;
+        if (Seats.page(p).getBoolean(seen) || !com.hoard.game.Scenes.has(me.kind.id + ".rise")) {
+            wake(p);
+            return;
+        }
+        for (EntityPlayer o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP && o.getDistanceSqToEntity(p) < com.hoard.game.Scenes.NEAR * com.hoard.game.Scenes.NEAR) Seats.page((EntityPlayerMP) o).setBoolean(seen, true);
+        shown = me.safe = true;
+        com.hoard.game.Scenes.play(p, me.kind.id + ".rise", () -> {
+            shown = me.safe = false;
+            // Nobody is left who saw it: then he sits down again.
+            if (act == SEAT && !p.isDead) wake(p);
+        });
     }
 
     /** Back in his seat, as if nothing had been. */
@@ -349,8 +369,9 @@ abstract class Lord extends Mind {
         if (act == SEAT) {
             me.legs.stop();
             me.mood = sits();
+            if (shown) return;
             EntityPlayer p = nearest();
-            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) wake(p);
+            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
             return;
         }
         if (act == HOME) {
