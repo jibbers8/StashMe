@@ -1,4 +1,4 @@
-"""How much of a window has been used since the start: units (input + 5 output + .1 cache read + 2 cache write), 121.3 M was a whole window on 31 December."""
+"""How much of a window has been used since the start: units (input + 5 output + .1 cache read + 2 cache write), 126 M is a whole window by the 74% the user read off at 00:00 UTC on 1 January."""
 import collections
 import glob
 import json
@@ -7,7 +7,7 @@ import sys
 import time
 
 B = '/tmp/claude-0/s/378426959018/scratchpad/hoard/burst'
-FULL = 121.3e6
+FULL = 126e6
 start = float(sys.argv[1]) if len(sys.argv) > 1 else float(open(B + '/start').read())
 iso = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(start))
 seen, who, last = set(), collections.Counter(), {}
