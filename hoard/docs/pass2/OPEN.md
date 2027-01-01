@@ -66,9 +66,11 @@ Taken from the lists: spells that react with each other, thrown foes that hit ot
 - Our dragon stepping between us and the boss is out: it filled the picture. Local branch only.
 - Never seen in a game: two players going down and up; steam, standstill; thrown foes against walls; creeping; the wounded knight; the sleeping ogre in the ribs and both new chests; walking through the fall; the opening of a shut region when its dragon dies; Dirge coming down, Vesper's shake, the roll under Kiln; the dragon's new habits.
 - Seen: fire and lightning together on an ogre, the handcart and its goblins, brambles, ice and the dead, Chain, Rime, Starfall, Upthrust, Cinder Lance.
-- Creeping is Left Ctrl and nobody teaches it.
+- Sneaking (Left Shift) is taught by one line only.
 - A dragon's finishers are old and short next to the new ones; the Wight's candles; the Gatekeeper's arm.
 - Hawthorn is milder since 81dabe7, not measured. Nobody has beaten Dirge, Kiln or Vesper by honest play.
 - The step at the castle gate (558 108 499) is one and a half high; coffin bearers walk through us; a deer gets stuck at 858 82 632.
 - The Three-String Bow may only get one string (`More.bow`); `beacon 6` stands in the lighthouse's wall; `uBones[300]` is too much for some old cards.
 - Candlewright burns from the start and is also in the cave behind the fall.
+
+- **No dodge any more (1 January, 00:57: "remove dashing, implement sprinting", "ctrl is a sprint like normal mc").** Left Ctrl or double W sprints, Left Shift sneaks. Never bring back a dash, a dodge roll or moments of being untouchable on foot. Every attack must be avoidable by feet, jump, guard or cover.

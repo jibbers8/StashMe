@@ -38,9 +38,9 @@ public final class Combat {
     private Combat() {
     }
 
-    public static boolean isDodging(EntityPlayerMP p) {
+    public static boolean isSafe(EntityPlayerMP p) {
         Fighter f = Fighter.of(p);
-        return f.dodging() || f.dying >= 0;
+        return f.safe() || f.dying >= 0;
     }
 
     public static boolean isGuarding(EntityPlayerMP p) {
@@ -134,7 +134,7 @@ public final class Combat {
             if (t.getFloat("up") > 0) to.throwUp(Math.min(16, t.getFloat("up")));
             if (t.getBoolean("pull")) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
         }
-        if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + Fighter.DODGE_COSTS);
+        if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + 27);
         f.vigour();
         return o;
     }
@@ -374,7 +374,7 @@ public final class Combat {
         Near.deed(to, "struck", t);
     }
 
-    /** A foe strikes us. Dodging, guarding and parrying are settled here, and whoever struck finds out how it went. */
+    /** A foe strikes us. Guarding and parrying are settled here, and whoever struck finds out how it went. */
     public static Blow.Outcome strike(EntityPlayerMP to, Blow b) {
         if (!HoardWorld.is(to.worldObj) || to.capabilities.isCreativeMode) return Blow.Outcome.MISSED;
         Fighter f = Fighter.of(to);
@@ -386,8 +386,7 @@ public final class Combat {
         t.setInteger("by", b.from == null ? -1 : b.from.getEntityId());
         t.setBoolean("heavy", b.heavy || b.harm >= 28);
         t.setString("with", b.by);
-        if (f.dodging()) {
-            // Early or late is all the same: it got out of the way, and that is what it is for.
+        if (f.safe()) {
             t.setString("how", "dodged");
             struck(to, t);
             return Blow.Outcome.DODGED;
@@ -429,7 +428,7 @@ public final class Combat {
                 costs *= .3f;
             }
             f.stamina -= costs;
-            f.lastDodge = f.now;
+            f.strained = f.now;
             if (f.stamina > 0) {
                 float through = family == Family.SWORD ? 0 : b.harm * .25f;
                 if (through > 0) f.p.setHealth(Math.max(1, f.p.getHealth() - through));

@@ -37,7 +37,7 @@ final class Lessons {
             new Lesson("strike", 3, 0, "{key.attack}  Strike", "key.attack"),
             new Lesson("shoot", 2, 8, "Hold {key.attack}  Draw, and let go", "key.attack"),
             new Lesson("guard", 1, 6, "Hold {key.use}  Raise the shield", "key.use"),
-            new Lesson("dodge", 2, 0, "{key.hoard.dodge}  Dodge", "key.hoard.dodge"),
+            new Lesson("sprint", 1, 14, "Hold {key.hoard.sprint}  Sprint", "key.hoard.sprint"),
             new Lesson("spell", 2, 0, "{SPELL}  Cast", "key.hoard.spell1", "key.hoard.spell2", "key.hoard.spell3"),
             new Lesson("heavy", 2, 11, "Hold {key.attack}  A heavy blow", "key.attack"),
             new Lesson("swap", 1, 0, "{key.hoard.first} {key.hoard.second}  Change weapons", "key.hoard.first", "key.hoard.second"),
@@ -132,10 +132,11 @@ final class Lessons {
             case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 13);
             case "shoot": return f == Family.BOW && near != null && far < 30;
             case "guard": return f == Family.SWORD && near != null && far < 11 && Choices.knows("strike");
-            case "dodge": return armed && near != null && far < 12 && (hurt < 160 || Choices.knows("strike") && Choices.knows("guard") || f != Family.SWORD && Choices.knows("strike"));
+            // On the open road first, where there is time to like it.
+            case "sprint": return Choices.knows("walk") && !fight && p.moveForward > 0 && since > 200 || armed && near != null && far < 12 && hurt < 100 && Choices.knows("strike");
             case "spell": return near != null && far < 16 && (Mine.canCast(0) || Mine.canCast(1) || Mine.canCast(2));
-            case "heavy": return armed && f.melee() && near != null && far < 11 && Choices.knows("strike") && Choices.knows("dodge") && Mine.stamina() > .4f;
-            case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("dodge");
+            case "heavy": return armed && f.melee() && near != null && far < 11 && Choices.knows("strike") && (Choices.knows("guard") || f != Family.SWORD);
+            case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("strike");
             case "dragon": return fight && Ours.stage > 0;
             case "pack": return fought > 100 && Ours.TALE.step("road") > 2 && (Mine.KIT.weapons.size() > 1 || Mine.KIT.points > 0 || !Mine.KIT.charms.isEmpty());
             case "still": return fought > 200 && Ours.TALE.step("road") > 3 && since > 380;

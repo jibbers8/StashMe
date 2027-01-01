@@ -5,7 +5,7 @@ import java.util.Collection;
 /** The board: three branches of eight, two to a row. Each is something new to do, or a rule that no longer holds. */
 public enum Skill {
     RIPOSTE(Branch.BLADE, 0, "Riposte", "Strike straight after a parry: a thrust that is always critical."),
-    DASHCUT(Branch.BLADE, 0, "Parting Cut", "Strike as you dodge, and the dodge has an edge on it."),
+    DASHCUT(Branch.BLADE, 0, "Parting Cut", "Strike out of a sprint, and the whole run goes into it."),
     PLUNGE(Branch.BLADE, 1, "Come Down On", "Strike in the air while looking down, and arrive blade first."),
     LAUNCH(Branch.BLADE, 1, "Up You Get", "Strike as you jump. Small enemies come up with you."),
     HITBACK(Branch.BLADE, 2, "Hit Back", "Health just lost can be won back, by whoever is quick to argue."),
@@ -23,13 +23,13 @@ public enum Skill {
     WEAVE(Branch.CRAFT, 3, "Three in a Row", "Three different spells, one after another: the third is free."),
 
     AIRSTEP(Branch.WILD, 0, "Air Step", "Jump again, where there is nothing to jump from."),
-    SHOULDER(Branch.WILD, 0, "Shoulder", "Dodge into somebody small and they are the one who moves."),
+    SHOULDER(Branch.WILD, 0, "Shoulder", "Sprint into somebody small and they are the one who moves."),
     NOTTHERE(Branch.WILD, 1, "Not There", "A first blow on somebody who has not seen you counts once more, and fills your Focus."),
-    SLIDE(Branch.WILD, 1, "Slide", "Hold the dodge and you go on sliding, and take their feet with you."),
+    SLIDE(Branch.WILD, 1, "Slide", "Sneak out of a sprint and you slide, and take their feet with you."),
     EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with anything that flies, and the next one is ready at once."),
     FORAGER(Branch.WILD, 2, "Forager", "A Reckoning puts something back in a flask."),
     PACKMATE(Branch.WILD, 3, "Packmate", "Whoever your dragon has hold of, every blow is critical."),
-    STRIDE(Branch.WILD, 3, "Long Stride", "Run for three seconds and you run faster, and your first blow is a charge.");
+    STRIDE(Branch.WILD, 3, "Long Stride", "Sprint for three seconds and you run faster still, and your first blow is a charge.");
 
     public enum Branch {
         BLADE("Blade", "Things done with an edge."), CRAFT("Craft", "Things done with the other hand."), WILD("Wild", "Things done with your feet, and your friend.");

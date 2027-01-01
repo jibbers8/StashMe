@@ -266,12 +266,16 @@ public final class Hands {
             h.y -= .06f * k;
             h.el -= 9 * k;
         }
-        if (f.dodge >= 0) {
-            float k = (float) Math.sin(Math.min(1, f.dodge / .3f) * Math.PI);
-            h.y -= .11f * k;
-            h.x -= f.dodgeSide * .06f * k;
-            h.z += .06f * k;
-            h.roll += side * f.dodgeSide * 8 * k;
+        if (f.run > 0 || f.slide >= 0) {
+            // Running, the hands come down and in, and pump: a fist is no good for anything else just then.
+            float k = f.slide >= 0 ? 1 : f.run * f.run * (3 - 2 * f.run), b = f.slide >= 0 ? 0 : Feel.pace;
+            k *= much;
+            h.y -= .10f * k;
+            h.x -= side * .05f * k;
+            h.el -= 11 * k;
+            h.az -= side * 9 * k;
+            h.y += (float) Math.sin(w + (side > 0 ? 0 : Math.PI)) * .045f * k * b;
+            h.z += (float) Math.cos(w + (side > 0 ? 0 : Math.PI)) * .06f * k * b;
         }
         if (f.down > 0) {
             float k = smooth(f.down);
