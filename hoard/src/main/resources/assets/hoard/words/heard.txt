@@ -37,6 +37,7 @@ townsman 3   | done:siege       | I would've shut it, if she had asked me. She t
 townswoman 4 | done:siege       | I keep baking one too many. She used to come by for it. I never knew her *name* was Dame.
 townsman 1   | sorrel.spared done:coat | Sorrel's lot had my wheelbarrow, and all. They brought it *back*. It had been mended.
 townswoman 1 | sorrel.hanged    | They walked right through the town with him, in step. I took my apron off. I don't know why.
+lord.kiln    | kiln.loose       | (still) Go on. Nobody's got hold of you.
 townsman 2   | kiln.loose       | I saw it go over. As big as a barn. I said, good evening. It seemed the thing.
 townsman 2   | kiln.slain       | There's a smell of hot iron, when the wind comes off the mountain. (still) It's a sad sort of smell.
 child        | kiln.loose       | There's TWO dragons now! Yours is better. Yours is *ours*.

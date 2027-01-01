@@ -7,6 +7,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.foe.Bonds;
 import com.hoard.game.foe.Ways;
+import com.hoard.rpg.Lash;
 
 /** The four chains on Kiln's back, or what is left of them: from the ring on him to the rings in the walls, and when one has given, one end of it that he drags about with him and one that hangs there. */
 final class Bound {
@@ -47,6 +48,17 @@ final class Bound {
         Flying.burst(o.x + (c[0] - o.x) * .4, c[1], o.z + (c[2] - o.z) * .4, 24, 7, 4, .06, .1, 0xFFD080, 0xFF9030, 0x6A5E58);
     }
 
+    /** One of the two that hold the ring shut. */
+    void pin(Seen o) {
+        double[] r = o.bone("ring");
+        if (r == null) return;
+        Noises.at("anvil", r[0], r[1], r[2], 2, .6f);
+        Noises.at("chain.rattle", r[0], r[1], r[2], 2, .9f);
+        Flying.burst(r[0], r[1], r[2], 34, 6, 4, .06, .1, 0xFFD080, 0xFF9030, 0x6A5E58);
+        Feel.stop(.07f);
+        Feel.rattle(.3f);
+    }
+
     /** The ring is off him, and all four go down with it where he lay. */
     void loosed(Seen o) {
         double[] r = o.bone("ring");
@@ -84,6 +96,10 @@ final class Bound {
         }
         double[] ring = o.bone("ring");
         if (ring == null) return;
+        // The one that has been off the longest is the one he knows.
+        boolean lashes = m.act != null && m.act.name.equals("lash") && Lash.is(m.actTime);
+        int whip = -1;
+        for (int i = 0; i < Bonds.MANY; i++) if (!Bonds.holds(m.lost, i) && (whip < 0 || gave[i] > gave[whip])) whip = i;
         for (int i = 0; i < Bonds.MANY; i++) {
             double[] c = Bonds.at(i);
             hum[i] = Math.max(0, hum[i] - dt * 1.4f);
@@ -112,6 +128,16 @@ final class Bound {
                 e[3] += far * k;
             }
             double f = Ways.floor(o.foe.worldObj, e[0], o.y + 1, e[2], 6);
+            if (i == whip && lashes) {
+                whips(o, ring, e, m.actTime, dt, f);
+                put(a, e[0] - ring[0], e[1] - ring[1], e[2] - ring[2]);
+                put(b, 0, 0, 0);
+                links[i].hang(line[i].pose.clear(), a, b, (float) (2 + 14 * (1 - Lash.out(m.actTime))), (float) (f - ring[1]) * GRAIN + 1.2f, .6f, m.time + i);
+                s.actors.add(line[i].at(ring[0], ring[1], ring[2], 180));
+                line[i].pose.settle();
+                stump(o, s, i, c, dx, dz, d, m);
+                continue;
+            }
             e[1] += Math.max(-dt * 11, Math.min(dt * 11, f + .12 - e[1]));
             if (e[3] > 3.5) {
                 e[3] = 0;
@@ -122,14 +148,36 @@ final class Bound {
             links[i].hang(line[i].pose.clear(), a, b, 12, (float) (f - ring[1]) * GRAIN + 1.2f, .5f, m.time + i);
             s.actors.add(line[i].at(ring[0], ring[1], ring[2], 180));
             line[i].pose.settle();
-            // And the other end, swinging where it was let go of.
-            double g = Ways.floor(o.foe.worldObj, c[0] + dx / d, c[1] - 1, c[2] + dz / d, 12), down = Math.min(1, gave[i] / .7), sw = Math.exp(-gave[i] * .5) * Math.sin(gave[i] * 3.1) * 2.4;
-            put(a, 0, 0, 0);
-            put(b, dx / d * (.9 + 9 * (1 - down) + sw), Math.max(g + .1 - c[1], -8.5) * down * down, dz / d * (.9 + 9 * (1 - down) + sw));
-            ends[i].hang(rest[i].pose.clear(), a, b, 3, (float) (g - c[1]) * GRAIN + 1.2f, 1, m.time);
-            s.actors.add(rest[i].at(c[0], c[1], c[2], 180));
-            rest[i].pose.settle();
+            stump(o, s, i, c, dx, dz, d, m);
         }
+    }
+
+    /** Round after his neck, and out as far as it goes. */
+    private void whips(Seen o, double[] ring, double[] e, float t, float dt, double f) {
+        double a = Math.toRadians(o.yaw + Lash.at(t)), out = Lash.out(t), far = 5 + (Lash.FAR - 5) * out, x = o.x - Math.sin(a) * far, z = o.z + Math.cos(a) * far, k = t < Lash.FROM ? Math.min(1, dt * 6) : 1;
+        double was = e[0], wz = e[2];
+        e[0] += (x - e[0]) * k;
+        e[2] += (z - e[2]) * k;
+        e[1] += (f + .12 + .95 * out - e[1]) * Math.min(1, dt * 14);
+        if (t >= Lash.FROM && t - dt < Lash.FROM) {
+            Noises.at("chain.round", o.x, o.y + 2, o.z, 3, .8f);
+            Noises.at("swing.heavy", o.x, o.y + 2, o.z, 2.4f, .5f);
+        }
+        if (t > .25f && t - dt <= .25f) Noises.at("chain.drag", ring[0], ring[1], ring[2], 2.4f, .8f);
+        int soil = Dust.ground(e[0], f, e[2]);
+        double went = Math.hypot(e[0] - was, e[2] - wz);
+        for (double n = went * (t < Lash.FROM ? 1.5 : 1); n > Dust.R.nextFloat(); n--) Dust.puff(e[0] + Dust.off(.4), f, e[2] + Dust.off(.4), .8, soil);
+        if (t < Lash.FROM) for (double n = went * 4; n > Dust.R.nextFloat(); n--) Dust.mote("spark", e[0], f + .1, e[2], Dust.off(2), 1 + Dust.R.nextDouble(), Dust.off(2), .07, -.04, 0xFFC060, 1, 2, 9, .2, .4);
+    }
+
+    /** And the other end, swinging where it was let go of. */
+    private void stump(Seen o, Stage s, int i, double[] c, double dx, double dz, double d, Motion m) {
+        double g = Ways.floor(o.foe.worldObj, c[0] + dx / d, c[1] - 1, c[2] + dz / d, 12), down = Math.min(1, gave[i] / .7), sw = Math.exp(-gave[i] * .5) * Math.sin(gave[i] * 3.1) * 2.4;
+        put(a, 0, 0, 0);
+        put(b, dx / d * (.9 + 9 * (1 - down) + sw), Math.max(g + .1 - c[1], -8.5) * down * down, dz / d * (.9 + 9 * (1 - down) + sw));
+        ends[i].hang(rest[i].pose.clear(), a, b, 3, (float) (g - c[1]) * GRAIN + 1.2f, 1, m.time);
+        s.actors.add(rest[i].at(c[0], c[1], c[2], 180));
+        rest[i].pose.settle();
     }
 
     private static void put(float[] o, double x, double y, double z) {

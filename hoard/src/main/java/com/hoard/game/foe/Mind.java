@@ -183,6 +183,11 @@ class Mind {
         backing = me.kind.weight <= 2 ? 16 : 0;
     }
 
+    /** Struck while nothing can harm it: whether that is for something all the same. */
+    boolean tapped(Blow b) {
+        return false;
+    }
+
     /** Before a blow here is counted: what this part of it is worth. */
     void struck(Blow b) {
         // Shot at from over there: there is only one thing to be done about that, and it is not to stroll.
