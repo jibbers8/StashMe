@@ -26,7 +26,7 @@ chandler     |                  | Don't touch, don't lean, don't sneeze.
 chandler     | freed.kiln       | Half price! (point) Of the new price.
 smith        | !freed.kiln      | Cold iron. All of it. That's the trouble.
 smith        | freed.kiln       | Hear that? Singing, that is.
-smith        | !freed.kiln      | Four hundred and one. (sigh) Who's been at my candles?
+smith        | !freed.kiln      | Four hundred nails. (cross) There were four hundred and *one*.
 smith        | dawn             | Nobody's asked me for a sword all day. Hinges. All hinges.
 reeve        |                  | Four hundred and six on the roll. I counted again. It's all I've got to count.
 reeve        | freed.dirge      | Four hundred and six. Nobody's *extra*.
@@ -53,7 +53,7 @@ miner        | freed.kiln       | I've stopped shivering. I feel like I've forgo
 miner        | !freed.kiln      | Evening, Joss. Evening, Penns. Evening, Mab. (sigh) Well. Good night.
 miner        | done:cards       | Who's had my good chair? I know who's had my good chair.
 keeper       |                  | One light. It's not a *big* sea, if there's one light on it.
-keeper       | !dawn            | Ninety-one steps. Ninety-two, if you count the one that isn't there.
+keeper       | !dawn            | Two hundred and six. And seven, if you count the one that isn't there.
 keeper       | dawn             | Lamp's out. It's *day*. I keep going up to look at it being out.
 ghost.queue  |                  | No pushing. We've all got the same amount of time.
 ghost.queue  |                  | We moved up, the year before last. It was ever so exciting.
@@ -66,6 +66,22 @@ queen        | !freed.dirge     | Hester. Coll. Bartle. (sigh) No. One more time
 queen        | freed.dirge !dawn | Forty. (nod) Good evening, gentlemen. Good evening, Hester.
 ghost.knight | !freed.dirge     | In my day a queue had a *front*. (cross) One could see it.
 townswoman 3 | !dawn !aside.duel | He'll be home when he's won. He was never one to hurry it.
+townswoman 5 | !dawn            | Eleven years of suppers. I've nothing left to do to a turnip.
+townsman 5   |                  | She never. (laugh) She *never*.
+townsman 6   | !dawn            | That's my side of the fire. It's been my side for years.
+townsman 7   |                  | It's turnip. (sigh) I don't know what I expected.
+townswoman 6 | !dawn            | Out, damp. Go on. Out. (sigh) It lives here.
+townswoman 7 | freed.hawthorn   | There. That's a bud, that is. Nobody *touch* it.
+townsman 9   |                  | And turn, and turn, and... where's she gone?
+townsman 10  | !dawn            | Mm. No, Mother. It's still *dark*.
+townswoman 9 |                  | I only told him what he told me.
+townsman 11  |                  | I heard it from her. She'll have heard it from me.
+townswoman 10 | !dawn           | Twice round the well, and home. I'll go the other way round tomorrow.
+townsman 12  |                  | Hold still. (work) It's a plank, and it won't hold *still*.
+townsman 13  | freed.dirge      | Forty-one, forty-two... that one moved. (sigh) One. Two.
+townswoman 11 | dawn            | Look at the *length* of me, on that wall!
+townsman 3/2 | !dawn            | Halt! (sigh) Just keeping it oiled.
+townsman 3/3 | !dawn            | If you see my relief, tell him I'm cross with him.
 townsman 1   | dawn             | Morning! (laugh) Morning. Morning! I can't stop.
 townswoman 1 | dawn             | Dinner's at *noon*. There's a noon!
 townsman 3   | dawn             | Pass, friend. I'm off at six. There's a *six*.

@@ -31,6 +31,8 @@ final class Duel extends Aside {
         Places.Place k = spot("aside.duel.knight"), w = spot("aside.duel.wolf");
         boolean both = Passing.flag("aside.duel.both");
         second = false;
+        // For his sister. Games from before she was told ask now.
+        if ((both || Passing.flag("aside.duel.knight first")) && !Passing.flag("aside.duel.knight")) Passing.ask("flag", "aside.duel.knight");
         first = Passing.flag("aside.duel.knight first") ? 1 : done ? 2 : 0;
         knight = new Body("gilded knight", k.x, k.y, k.z, k.yaw);
         wolf = new Body("ice wolf", w.x, w.y, w.z, w.yaw);
@@ -96,6 +98,7 @@ final class Duel extends Aside {
         if (when(9.4, dt)) knight.say(second ? "I was standing in somebody's nursery." : "No. Let her finish.");
         if (when(12, dt)) {
             Passing.ask("flag", second ? "aside.duel.both" : "aside.duel.knight first");
+            Passing.ask("flag", "aside.duel.knight");
             // He will not be needing it.
             gift("duel knight");
             finish();

@@ -1,5 +1,7 @@
 / = quest | title | main or side | when it can be offered at all, for the test
 / step | what to do, on the glass | where: a mark, or who:somebody | what moves it on: a deed and what it is done to, and how many | what we write in the journal when it is begun | what it does then
+/ Steps can be jumped over: whoever kills the dragon first is past the camps before it. Nothing of worth may stand in the last column of a step
+/ unless one always lands on it, as on the one after a great dragon.
 / What people say moves it on as well: "step:road=7" in people.txt.
 
 = road | The Evening Road | main

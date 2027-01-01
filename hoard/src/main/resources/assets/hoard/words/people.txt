@@ -39,9 +39,7 @@ It likes you. That is going to be expensive.
 ? spring=5
 (glad) I saw it from the window. It came up the hill like a tide, and there was *blossom* on it.
 I had forgotten it was a colour. I had been remembering it as a smell.
-Here. This was Dame Hester's.
-She was the first through the gate. She did not look back, so I did it for her.
-! give:charm.wishbone give:point.3 finish:spring begin:dead
+! give:point.2 finish:spring begin:dead
 (point) And take that purse to Marrow, at the smithy. She can make a blade hit harder.
 I am told she has been looking at yours.
 > What now, ma'am?
@@ -57,7 +55,8 @@ And then somebody coughed, behind me. In the *doorway*. With one good leg.
 (glad) That is forty. Not all of them where I would have liked.
 But I have said all the names, and for the first time nobody was missing.
 There are *stars* where they went. I had forgotten one could look up.
-! give:point.3 finish:dead begin:fire
+This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
+! give:charm.wishbone give:point.3 finish:dead begin:fire
 (point) Now. Marrow has something to say to you, at the smithy. She does not say much, so do listen.
 ? dead=7
 (sorry) I counted them. As they went up. I got to thirty-nine, and I thought, no, please.
@@ -67,7 +66,8 @@ And then there he was, a little late, putting his hat straight.
 > Forty, ma'am.
   Forty. I have said all the names, and for the first time nobody was missing.
 There are *stars* where they went. I had forgotten one could look up.
-! give:point.3 finish:dead begin:fire
+This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
+! give:charm.wishbone give:point.3 finish:dead begin:fire
 (point) Now. Marrow has something to say to you, at the smithy. She does not say much, so do listen.
 ? fire=7
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
@@ -808,6 +808,7 @@ I sleep nights, now. There's *nights*.
 ~
 Every evening, regular. You could set a clock by me. If it'd *go*.
 (sigh) Two hundred and six steps. I've counted them *once*.
+Somebody's laid a table, out on the point. Good cloth on it. (shrug) It isn't *me*.
 
 # townsman 1 | Mr Arkwright | Mr Arkwright
 @ person folk 1
@@ -913,6 +914,8 @@ Halt! (sigh) Nobody ever does.
 I turned them out on the bank. They didn't know what it was. Then they *did*.
 ~ aside.chalk.turned
 (sorry) The giant's got his back to us now. What did you *say* to him?
+~ !been.chalk
+There's a giant on the Downs, cut in the chalk. He's been looking at my horses for eleven *years*.
 ~
 Hay's eleven years old. They look at me like I did it.
 
@@ -930,8 +933,10 @@ Hay's eleven years old. They look at me like I did it.
 (sorry) Coll came by, before he went up. He said, "You didn't miss much." (laugh) *Liar.*
 ~ dawn
 I'm teaching Pip to ride. He's better on the goose.
+~ aside.duel.knight
+He came by. He didn't win. (laugh) He's *delighted*. He sat down and told me all about it, twice.
 ~ aside.duel
-So it's over, then. (sigh) I had money on it.
+So she's gone home, and he's still standing there. (sigh) I had money on her. Don't tell him.
 ~ freed.dirge !been.duel
 My brother went up to the Cold to fight a wolf. He was winning. He's been winning for *years*.
 ~

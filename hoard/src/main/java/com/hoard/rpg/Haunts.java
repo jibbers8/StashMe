@@ -143,7 +143,7 @@ public final class Haunts {
         wild("wild bait", 842, 474, one("goblin cutter", EAT, 0, 0).bait(13, 11), one("goblin cutter", SLEEP, 14, 13).hides(7), one("goblin cutter", SLEEP, 11, 14).hides(7), one("goblin lobber", SLEEP, 19, 15).hides(9), one("goblin shield", SLEEP, 15, 9).hides(7));
         wild("wild wolves 1", 705, 715, one("wolf", STAND, 0, 0).walks(0, 0, 16, 6, 6, 18), one("wolf", STAND, 2, 1).walks(2, 1, 17, 8, 7, 20), one("wolf", STAND, -1, 3).walks(-1, 3, 14, 8, 4, 19));
         wild("wild wolves 2", 938, 588, one("wolf", SLEEP, 0, 0), one("wolf", SLEEP, 1.6, 1), one("wolf", EAT, -2, 2), one("wolf", STAND, 3, 4).walks(3, 4, -5, 6, -4, -5));
-        wild("wild boar 1", 752, 604, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
+        wild("wild boar 1", 736, 598, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
         wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 15, 8, 23, 5));
         wild("wild patrol 2", 770, 640, one("goblin cutter", TALK, 0, 0).with(1), one("goblin cutter", TALK, 1.4, .6).with(0), one("goblin lobber", SIT, -2, 2));
@@ -176,6 +176,11 @@ public final class Haunts {
         // Statues along the way to the light. Not all of them.
         wild("wild statues", 142, 486, one("gilded knight", STILL, 0, 0).hides(3.2), one("gilded knight", STILL, -9, 5).hides(3.2), one("gilded archer", STILL, -16, 11).hides(9));
         camp("camp westering 1", one("gilded champion", STILL, 0, 0).hides(14), one("gilded archer", STAND, 7, -3), one("gilded archer", STAND, 5, 7));
+    }
+
+    /** Whether somebody of this camp would come to what goes on here. What roams in the wild is never cleared, and has a smaller place of its own. */
+    public static boolean near(Camp c, double x, double z) {
+        return Math.hypot(c.x - x, c.z - z) < (c.named ? 26 : 16);
     }
 
     /** Puts every one of them where the country says it is. Asks it only once. */
