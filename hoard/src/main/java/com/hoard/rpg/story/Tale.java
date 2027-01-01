@@ -111,7 +111,8 @@ public final class Tale implements Facts {
         counts.remove(quest);
         journal.add(quest + " " + step);
         if (hands != null) hands.moved(q, step);
-        run(q.step(step).effects);
+        // Whoever does the great thing first has what he would have been given on the way to it.
+        for (int i = was + 1; i <= step; i++) run(q.step(i).effects);
     }
 
     public void finish(String quest) {
@@ -186,6 +187,25 @@ public final class Tale implements Facts {
         return on;
     }
 
+    /**
+     * Somebody is being talked to, and this far he has got: each thing that happens is told as we come to it. Two of us may be hearing it at
+     * once, and what it gives it gives to both, so it is given once. True when it is over.
+     */
+    public boolean said(People.Say s, int node, int answer) {
+        if (node >= s.nodes.size()) {
+            if (s.when.once) raise("said." + s.id);
+            return true;
+        }
+        People.Node n = s.nodes.get(node);
+        if (!s.when.holds(this) || s.when.once && flag("said." + s.id)) return false;
+        if (n.effects != null) {
+            // What is said only once has been said as soon as anything came of it, whether or not one stays for the last word.
+            if (s.when.once) raise("said." + s.id);
+            run(n.effects);
+        } else if (n.answers != null && answer >= 0 && answer < n.answers.size() && n.answers.get(answer).when.holds(this)) run(n.answers.get(answer).effects);
+        return false;
+    }
+
     /** Whatever people and things do: see the top of people.txt. */
     public void run(String[] effects) {
         for (String e : effects) {
@@ -258,6 +278,14 @@ public final class Tale implements Facts {
             } catch (RuntimeException e) {
                 // One bad line is not worth losing the rest for.
             }
+        }
+        // No great quest is past a dragon that is alive: the Queen once thanked people for a morning that had not come, and then there was nothing left to do.
+        for (Quests.Quest q : Quests.all()) for (int i = 1; q.main && i <= q.steps.size(); i++) {
+            Quests.Step d = q.step(i);
+            if (!d.deed.equals("freed") || flag("freed." + d.to) || step(q.id) >= 0 && step(q.id) <= i) continue;
+            steps.put(q.id, i);
+            counts.remove(q.id);
+            for (int k = i + 1; k <= q.steps.size(); k++) journal.remove(q.id + " " + k);
         }
     }
 }

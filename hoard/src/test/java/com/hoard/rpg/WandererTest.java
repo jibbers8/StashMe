@@ -44,7 +44,7 @@ public class WandererTest {
             + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415; squire's bed 520 481; person folk 19 544 565; beacon 1 514 471; beacon 2 560 260; beacon 3 640 90; beacon 4 330 200; beacon 5 850 380; beacon 6 110 520; camp westering 1 78 556";
     private static final String[] DRAGONS = {"hawthorn", "dirge", "kiln", "vesper"}, MAIN = {"road", "spring", "dead", "fire", "sun"};
     /** Asked of us only for a while. Whoever hurries past never hears of them: known, and to be told here if it becomes more. */
-    private static final List<String> PASSING = Arrays.asList("bees", "stove", "laces", "lamp"), LOST = Arrays.asList("weapon.wasps", "armour.drowned", "charm.rabbit", "charm.hourglass");
+    private static final List<String> PASSING = Arrays.asList("stove", "laces", "lamp"), LOST = Arrays.asList("armour.drowned", "charm.rabbit", "charm.hourglass");
     private static final Places PLACES = new Places();
 
     static {
@@ -102,6 +102,7 @@ public class WandererTest {
             for (String d : DRAGONS) if (!slain.contains(d) && can("lair " + d) && (d.equals("hawthorn") || opened.contains("lair " + d))) l.add("slay " + d);
             for (Quests.Quest q : tale.going()) {
                 Quests.Step s = q.step(tale.step(q.id));
+                for (int i = 1; q.main && i < tale.step(q.id); i++) if (q.step(i).deed.equals("freed")) assertTrue(q.id + " is past " + q.step(i).to + ", who is alive", tale.flag("freed." + q.step(i).to));
                 if (s.deed.equals("reached") && can(s.to)) l.add("reach " + s.to);
             }
             if (tale.step("road") == 2) l.add("goblin");
@@ -190,20 +191,21 @@ public class WandererTest {
             } else throw new AssertionError(a);
         }
 
-        /** As hero.Story does it: each thing that happens is told to the server as we come to it, and "once" counts at the end. */
+        /** As the game does it: each thing that happens is told to the server as we come to it. */
         void talk(People.Person p) {
             People.Say s = p.news(tale);
-            int leaves = r.nextInt(4) == 0 ? r.nextInt(s.nodes.size()) : 999;
+            int leaves = r.nextInt(4) == 0 ? r.nextInt(s.nodes.size() + 1) : 999;
             for (int i = 0; i < s.nodes.size(); i++) {
                 if (i == leaves) return;
                 People.Node n = s.nodes.get(i);
-                if (n.effects != null) tale.run(n.effects);
+                if (n.effects != null) tale.said(s, i, -1);
                 if (n.answers == null) continue;
                 List<People.Answer> open = new ArrayList<People.Answer>();
                 for (People.Answer a : n.answers) if (a.when.holds(tale)) open.add(a);
-                if (!open.isEmpty()) tale.run(open.get(r.nextInt(open.size())).effects);
+                if (!open.isEmpty()) tale.said(s, i, n.answers.indexOf(open.get(r.nextInt(open.size()))));
             }
-            if (s.when.once) tale.raise("said." + s.id);
+            if (leaves == s.nodes.size()) return;
+            tale.said(s, s.nodes.size(), -1);
             tale.heard("talked", p.id);
         }
 
@@ -322,12 +324,6 @@ public class WandererTest {
     public void thereIsAlwaysAWayOn() {
         Set<String> nobody = new TreeSet<String>();
         for (Wanderer w : many()) nobody.addAll(w.nobody);
-        // Wilf goes up with the rest while we are on our way back to him. Mother Lull knows, and has what he would have got us.
-        nobody.remove("stove 2 sends us to who:ghost.wilf, who is gone");
-        // Edith does the same, and Pip is told so.
-        nobody.remove("laces 1 sends us to who:ghost.queue, who is gone");
-        // Mab is behind Kiln's leg until he is dead. To be pointed at the lair instead: C15.
-        nobody.remove("cards 1 sends us to who:penn, who is gone");
         assertTrue(nobody.toString(), nobody.isEmpty());
     }
 
@@ -413,8 +409,6 @@ public class WandererTest {
                 ids.remove(id);
             }
             assertEquals("game " + i + ": something to begin with", 1, first);
-            // Known, see C15: of the two ends of the ledger Handed only ever finds the one where it was given back.
-            if (a.tale.flag("burnt")) ids.removeAll(Arrays.asList("charm.magpie", "ends"));
             for (String id : ids) if (!id.startsWith("item.")) assertEquals("game " + i + ", away from " + goes + " to " + comes + ": " + id, a.sum.get(id), b.sum.get(id));
         }
     }

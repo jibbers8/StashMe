@@ -212,11 +212,10 @@ public class WordsTest {
     }
 
     /**
-     * To stand among the stones is a deed, and so is to choose a skill, and the game has one word for both: a story that waits for "learned *"
-     * is moved on by a skill chosen at a hearth.
+     * To stand among the stones is a deed, and so is to choose a skill, and the game has one word for both: a story may wait for certain stones,
+     * and not for anything learned at all.
      */
     @Test
-    @org.junit.Ignore("red until game/fight/Fights.java no longer tells LEARNED for a skill: see C15 in docs/pass2")
     public void aSkillIsNotASpell() {
         for (Skill s : Skill.values()) check(!step("learned", s.id), s.id);
         none();

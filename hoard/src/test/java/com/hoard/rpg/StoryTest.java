@@ -84,15 +84,16 @@ public class StoryTest {
     }
 
     private void say(People.Say s, int choice) {
-        for (People.Node n : s.nodes) {
-            if (n.effects != null) tale.run(n.effects);
+        for (int i = 0; i < s.nodes.size(); i++) {
+            People.Node n = s.nodes.get(i);
+            if (n.effects != null) tale.said(s, i, -1);
             if (n.answers == null) continue;
             List<People.Answer> open = new ArrayList<People.Answer>();
             for (People.Answer a : n.answers) if (a.when.holds(tale)) open.add(a);
             assertFalse("nothing to answer in " + s.id, open.isEmpty());
-            tale.run(open.get(Math.min(choice, open.size() - 1)).effects);
+            tale.said(s, i, n.answers.indexOf(open.get(Math.min(choice, open.size() - 1))));
         }
-        if (s.when.once) tale.raise("said." + s.id);
+        assertTrue(tale.said(s, s.nodes.size(), -1));
     }
 
     /** Somebody who talks to everyone, touches everything and wins every fight, and always gives the same answer. */
@@ -159,6 +160,98 @@ public class StoryTest {
         assertEquals(5, tale.step("spring"));
     }
 
+    /** The Queen thanked people for the morning while Vesper flew. Whoever was thanked too early has a dragon to fly against again. */
+    @Test
+    public void noGreatQuestIsPastADragonThatIsAlive() {
+        for (Quests.Quest q : Quests.all()) for (int i = 1; i <= q.steps.size(); i++) {
+            if (!q.main || !q.step(i).deed.equals("freed")) continue;
+            String d = "freed." + q.step(i).to;
+            for (int at : new int[]{i, i + 1, -1}) {
+                Tale t = tale();
+                t.read("s " + q.id + " " + at + "\nj " + q.id + " " + i + "\nj " + q.id + " " + (i + 1));
+                assertEquals(q.id + " " + at, i, t.step(q.id));
+                if (at != i) assertFalse(t.journal.contains(q.id + " " + (i + 1)));
+                t.read("s " + q.id + " " + at + "\nf " + d);
+                assertEquals(q.id + " " + at + ", and it is dead", at, t.step(q.id));
+            }
+        }
+        // And nobody has anything to say meanwhile that would end it.
+        tale.read("s road -1\ns spring -1\ns dead -1\ns fire -1\ns sun 4\nf freed.hawthorn\nf freed.dirge\nf freed.kiln");
+        for (People.Person p : People.all()) for (int i = 0; i < 9 && p.news(tale) != null; i++) say(p.news(tale), 0);
+        assertEquals(4, tale.step("sun"));
+    }
+
+    /** Two of us hear the same at once, or one goes away as soon as he has it in his hand and asks again: it is given once. */
+    @Test
+    public void whatIsSaidIsGivenOnce() {
+        for (People.Person p : People.all()) for (People.Say s : p.says) {
+            if (!s.when.once) continue;
+            final List<String> got = new ArrayList<String>();
+            Tale t = new Tale();
+            final Tale.Hands all = tale().hands;
+            t.hands = new Tale.Hands() {
+                public void give(String id, int n) {
+                    got.add(id);
+                }
+
+                public void take(String id) {
+                }
+
+                public void act(String what, String which) {
+                    got.add(which);
+                }
+
+                public void moved(Quests.Quest q, int step) {
+                }
+
+                public int items(String id) {
+                    return all.items(id);
+                }
+            };
+            for (String[] w : s.when.names()) if (w[0].isEmpty()) {
+                if (w[1].equals("done")) t.read(t.write() + "s " + w[2] + " -1\n");
+                else if (w[1].equals("is")) t.raise(w[2]);
+            }
+            if (!s.when.holds(t)) continue;
+            int gives = 0;
+            for (int i = 0; i < s.nodes.size(); i++) if (s.nodes.get(i).effects != null) for (String e : s.nodes.get(i).effects) if (e.matches("(give|do):.*")) gives++;
+            for (int i = 0; i < s.nodes.size(); i++) for (int two = 0; two < 2; two++) t.said(s, i, -1);
+            assertEquals(s.id + " " + got, gives, got.size());
+        }
+    }
+
+    /** Whoever beats her without having looked at the last beach has what lay there all the same, and once. */
+    @Test
+    public void nothingIsLostByTheShortWay() {
+        tale.read("s road -1\ns sun 1");
+        tale.heard("freed", "vesper");
+        assertEquals(5, tale.step("sun"));
+        assertEquals(1, items());
+        tale.read("s road -1\ns sun 2");
+        tale.heard("cleared", "camp westering 1");
+        assertEquals(1, items());
+    }
+
+    private int items() {
+        int n = bag.containsKey("got charm.cuckoo") ? 1 : 0;
+        bag.clear();
+        return n;
+    }
+
+    /** The ledger has two ends, and whoever was away has what belongs to the one it came to. */
+    @Test
+    public void theLedgerEndsOneWay() {
+        for (int way = 0; way < 2; way++) {
+            tale = tale();
+            tale.read("s road -1\ns tuesday 2");
+            bag.put("ledger", 1);
+            if (way == 1) tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
+            for (int i = 0; i < 9 && People.of("reeve").news(tale) != null; i++) say(People.of("reeve").news(tale), 0);
+            assertEquals(-1, tale.step("tuesday"));
+            assertEquals(java.util.Arrays.asList(way == 1 ? "charm.magpie" : "ends.160", "point.1"), Handed.due(tale, places).get("finish:tuesday"));
+        }
+    }
+
     /** One country, one story: what one of us does, both have done, once, and nobody is handed anything for hearing of it. */
     @Test
     public void whatOneDoesBothHaveDone() {
@@ -222,7 +315,7 @@ public class StoryTest {
         tale.raise("got.scarecrow");
         assertEquals(first, Handed.due(tale, places));
         tale.run(Things.of(places, "chest.40").effects);
-        assertEquals(java.util.Arrays.asList("weapon.kitestring", "charm.cuckoo"), Handed.missed(Handed.due(tale, places), had));
+        assertEquals(java.util.Arrays.asList("weapon.kitestring"), Handed.missed(Handed.due(tale, places), had));
         had.addAll(Handed.due(tale, places).keySet());
         assertTrue(Handed.missed(Handed.due(tale, places), had).isEmpty());
     }

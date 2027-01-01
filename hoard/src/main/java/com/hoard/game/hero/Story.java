@@ -136,6 +136,8 @@ public final class Story implements Tale.Hands {
                     s.kit().weapons.put(w[1], 0);
                     s.kit = true;
                 }
+            // And this one lay in a chest before it was to be had for the last beach.
+            if ((s.tale.step("sun") < 0 || s.tale.step("sun") > 2) && s.kit().charms.add(com.hoard.rpg.Charm.CUCKOO)) s.kit = true;
             s.here = true;
             if (s.tale.lostEgg(s.stage())) s.hatched("");
             // Left behind by an older game, which did not ask who was dead when it hatched.
@@ -387,16 +389,7 @@ public final class Story implements Tale.Hands {
         }
         for (People.Say s : o.says) {
             if (!s.id.equals(say)) continue;
-            if (node >= s.nodes.size()) {
-                if (s.when.once) tale.raise("said." + s.id);
-                Deeds.tell(p, Deeds.TALKED, who);
-            } else {
-                People.Node n = s.nodes.get(node);
-                // Two of us may be hearing it at once, and what it gives it gives to both.
-                boolean yet = s.when.holds(tale) && !(s.when.once && tale.flag("said." + s.id));
-                if (yet && n.effects != null) tale.run(n.effects);
-                if (yet && n.answers != null && answer >= 0 && answer < n.answers.size()) tale.run(n.answers.get(answer).effects);
-            }
+            if (tale.said(s, node, answer)) Deeds.tell(p, Deeds.TALKED, who);
             tell();
             return;
         }
@@ -561,9 +554,10 @@ public final class Story implements Tale.Hands {
             k.flasks += n;
         } else {
             boolean had = k.weapons.containsKey(what);
+            int best = k.weapons.isEmpty() ? 0 : java.util.Collections.max(k.weapons.values());
             for (int i = 0; i < n; i++) k.gain(what);
             // What is found late on the road is not worse than what has been to the smith all the way, or nobody would try it.
-            if (!had && k.weapons.containsKey(what)) k.weapons.put(what, Math.max(0, Handed.level(tale) - 1));
+            if (!had && k.weapons.containsKey(what)) k.weapons.put(what, Math.max(0, Math.max(Handed.level(tale), best) - 1));
         }
         kit = true;
         if (quiet) return;
