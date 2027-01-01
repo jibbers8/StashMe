@@ -145,6 +145,8 @@ public class Show extends GuiScreen implements Board.Host {
         // A key still down from before the page came was not meant for it.
         if (!pressed && Keyboard.isRepeatEvent()) return;
         pressed = true;
+        // Held too long is not pressed twice.
+        if (Keyboard.isRepeatEvent() && !board.repeats(code)) return;
         if (board.key(letter, code)) return;
         // Held down, it says yes once.
         if (Keyboard.isRepeatEvent() && (code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER || code == Keyboard.KEY_SPACE)) return;

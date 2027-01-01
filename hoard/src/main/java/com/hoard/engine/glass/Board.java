@@ -268,6 +268,11 @@ public abstract class Board {
         return false;
     }
 
+    /** Whether a key that is held goes on meaning something here: the arrows, and the one that takes letters back. */
+    public boolean repeats(int code) {
+        return code == 200 || code == 208 || code == 203 || code == 205 || code == 14;
+    }
+
     /** Whether the game stands still behind it. */
     public boolean stops() {
         return true;

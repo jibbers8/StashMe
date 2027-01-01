@@ -554,6 +554,12 @@ public final class PackBoard extends Board {
         c.fill(x + w - 1, y, 1, h, Inks.VELLUM_EDGE);
     }
 
+    /** One walks over the map with the keys one walks with. */
+    @Override
+    public boolean repeats(int code) {
+        return super.repeats(code) || page == MAP && (code == 17 || code == 30 || code == 31 || code == 32);
+    }
+
     // ---- hands
 
     @Override
