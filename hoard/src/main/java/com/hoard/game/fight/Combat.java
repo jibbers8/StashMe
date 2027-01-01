@@ -226,7 +226,7 @@ public final class Combat {
             }
         }
         Vec3 at = b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ);
-        boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
+        boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING, stood = !to.isBroken();
         Blow.Outcome o = to.take(b);
         if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
         if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal(), both);
@@ -235,6 +235,11 @@ public final class Combat {
             goOff(f, to, other, at, true, false);
             // Both at once, and then what they make of each other.
             mix(f, to, com.hoard.rpg.Mix.of(had.ordinal(), other.ordinal()), at);
+        }
+        // Less than an end, but it is seen more often. Whoever only breaks at the sight of it impresses nobody further.
+        if (stood && f != null && o != Blow.Outcome.KILLED && to.isBroken() && !"reckoner".equals(b.by) && f.kit.knows(Skill.RECKONER)) {
+            tell(f, "reckoner", at, to);
+            around(f, to.posX, to.posY + 1, to.posZ, 7, "reckoner", 0, 20, 2, to);
         }
         if (o == Blow.Outcome.KILLED && f != null) {
             // By hand or by spell: the feather does not ask.

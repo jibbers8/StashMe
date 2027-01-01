@@ -35,6 +35,8 @@ public final class Hands {
     public boolean flask;
     /** A shield stays on the arm of a hand that is busy with something else. */
     private final Hand strap = new Hand();
+    /** How much further than by itself whatever hangs on it swings; how near to each other the two hands are on something long, 0 to 1: one lifts it with both. */
+    public float swings = 1, near;
     /** Seconds, for what hangs and swings. */
     public float time;
     /** Where the lit end of a staff is, or the head of an arrow, in the space of the eye. */
@@ -48,7 +50,7 @@ public final class Hands {
             case GREAT:
                 rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
-                if (!free) along(left, right, -BELOW);
+                if (!free) along(left, right, -BELOW * (1 - .55f * near));
                 break;
             case KNIVES:
                 if (w.is("briar")) {
@@ -66,7 +68,7 @@ public final class Hands {
                 Pose p = rig.posed(0, mine);
                 if (mine.has("stone")) {
                     // It hangs; nothing on a staff should be as stiff as the staff.
-                    if (w.id.equals("snuffer")) p.turn("stone", Math.sin(time * 2.1) * 6, 0, Math.sin(time * 1.7) * 9);
+                    if (w.id.equals("snuffer")) p.turn("stone", Math.sin(time * 2.1) * 6 * swings, 0, Math.sin(time * 1.7) * 9 * swings);
                     else p.turn("stone", 0, time * 50, 0).move("stone", 0, Math.sin(time * 2.4) * .5, 0);
                 }
                 rig.held(out, p, one, Rig.SIZE);

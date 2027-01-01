@@ -1738,7 +1738,7 @@ public final class Fight {
                 // The button is still down: a bow is drawn again, from the beginning.
                 if (attack && f == Family.BOW) queued = .4f;
             }
-            if (harm > 14 && !wears(Charm.PEBBLE)) Spells.stop();
+            if (harm > 14 && !wears(Charm.PEBBLE) && !knows(Skill.BREATH)) Spells.stop();
         }
     }
 

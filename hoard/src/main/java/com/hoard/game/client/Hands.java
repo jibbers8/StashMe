@@ -72,6 +72,8 @@ public final class Hands {
         Family family = w.family;
         Swings.Swing swing = f.move == null ? null : Swings.of(f.move.id);
         float loose = 1;
+        // The hand that stands in the way: the one with the shield, unless the weapon itself is what stops it, and the left one is only laid on that.
+        Hand wards = family == Family.GREAT || w.is("gatekeeper") || w.is("heron") ? right : left;
         if (swing != null) {
             swing.right.at(f.t, right);
             if (swing.left != null) swing.left.at(f.t, left);
@@ -145,7 +147,7 @@ public final class Hands {
                 loose = 1 - .7f * g;
                 // Pushed out to meet the blow, for as long as that still counts for something.
                 float push = Math.max(0, 1 - f.guardFor / .22f);
-                left.z -= .16f * push * push * g;
+                wards.z -= .16f * push * push * g;
             }
         }
         boolean cast = Spells.pose(family == Family.BOW ? right : left, spare);
@@ -181,12 +183,16 @@ public final class Hands {
 
         // A blow taken on the shield drives it back at us; a parry throws it out.
         if (f.knocked < .4f) {
-            float k = (float) (Math.exp(-f.knocked * 11) * Math.cos(f.knocked * 24)), out = f.parried < .4f ? -1.3f : 1;
-            left.z += .2f * k * out;
-            left.y += .05f * k;
-            left.az += 9 * k;
-            left.el += 7 * k * out;
-            right.z += .05f * k;
+            float k = (float) (Math.exp(-f.knocked * (family == Family.GREAT ? 7 : 11)) * Math.cos(f.knocked * 24)), out = f.parried < .4f ? -1.3f : 1;
+            wards.z += .2f * k * out;
+            wards.y += .05f * k;
+            wards.az += 9 * k;
+            wards.el += 7 * k * out;
+            if (family == Family.KNIVES) {
+                // Two blades crossed: both of them stop it.
+                right.z += .12f * k * out;
+                right.az -= 9 * k;
+            } else if (wards == left) right.z += .05f * k;
         }
         float real = Math.min(.05f, Feel.real);
         sink += (Feel.pace - paceWas) * 1.5f;
@@ -205,7 +211,11 @@ public final class Hands {
             arms.arrow = f.drawing || reckon && f.t > .34f && f.t < .605f || f.loosed > .2f && f.move == null && !cast;
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
-        arms.flame += ((w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
+        arms.swings += ((f.inspect >= 0 ? 4 : 1) - arms.swings) * Math.min(1, dt * 3);
+        arms.near = f.drawing && family == Family.GREAT ? Math.min(1, arms.near + dt * 6) : Math.max(0, arms.near - dt * 8);
+        // Breathed on, it lives a moment, even where there is nothing but a wick.
+        float breathed = w.is("candlewright") && f.inspect > .8f && f.inspect < 2.2f ? .7f * (float) Math.sin((f.inspect - .8f) / 1.4f * Math.PI) : 0;
+        arms.flame += (breathed + (w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
         boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f);
         for (int i = 0; i < 2; i++) {
             boolean now = pulls && (f.move == null || !f.move.id.equals(i == 0 ? "briar.2" : "briar.1"));
@@ -296,7 +306,9 @@ public final class Hands {
             // Held up to the light, turned over, and back.
             float k = smooth(f.inspect / .4f) * (1 - smooth((f.inspect - 2.7f) / .5f));
             h.x += (.12f - h.x) * k * .7f;
-            h.y += (-.2f - h.y) * k;
+            // What is long is held lower and further off, or the best of it is above the picture.
+            h.y += ((great ? -.42f : -.2f) - h.y) * k;
+            if (great) h.z -= .25f * k;
             h.el += (74 - h.el) * k * .6f;
             h.az += -30 * k;
             h.roll += (float) Math.sin(Math.max(0, f.inspect - .4f) * 1.9) * 150 * k;

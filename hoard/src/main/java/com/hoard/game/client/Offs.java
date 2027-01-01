@@ -35,6 +35,10 @@ final class Offs {
             Spells.warded(what.equals("ward"), x, y, z, on);
             return;
         }
+        if (what.equals("reckoner")) {
+            Fx.mark("ring", x, g, z, 2, 46, 0, 0xFFC890, .7, 1.2, .4);
+            return;
+        }
         if (what.equals("together")) {
             // What one of us had left there and another set off: two rings, one after the other, and a light that stands up.
             Fx.lamp(x, y, z, 0xFFF0C8, 3.2, 15, .6);

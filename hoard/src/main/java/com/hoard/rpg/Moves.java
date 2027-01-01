@@ -85,7 +85,7 @@ public final class Moves {
         own("heron", s, "sword.thrust", false, .09, .16, .34, .62, 12, 10, 2, 6.2, .13, .05, .8);
         heavy("heron", s, "sword.thrust", .07, .22, .50, .84, 32, 34, 5, 7.6, .26, .12, 2.6);
         // It goes, and it comes back.
-        own("fetch", s, "sword.throw", false, .10, .14, .34, .62, 11, 16, 6, 18, .45, .06, 0).takes = .72f;
+        own("fetch", s, "sword.throw", false, .10, .14, .34, .62, 15, 20, 6, 18, .45, .06, 0).takes = .72f;
         heavy("fetch", s, "sword.throw", .06, .10, .34, .62, 9, 14, 3, 14, .60, .05, 0);
         extra("fetch.jab.1", "fetch", s, "sword.1", .05, .12, .24, .48, 4, 5, 2, 2.5, .30, .03, .3);
         extra("fetch.jab.2", "fetch", s, "sword.2", .05, .12, .24, .48, 4, 5, 2, 2.5, .30, .03, .3);
