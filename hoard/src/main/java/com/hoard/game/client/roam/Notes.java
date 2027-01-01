@@ -696,10 +696,12 @@ final class Notes {
                 private Stuff hat;
                 private double hx, hz, hy, hop;
                 private float pace;
+                private int who;
 
                 @Override
                 void set() {
-                    man = come(anybody(), 0, 9);
+                    // One who has nothing on his head, and can run.
+                    man = come(new String[]{"townsman 7", "townswoman 5", "townswoman 7"}[who = (who + 1 + (int) rand(0, 2)) % 3], 0, 9);
                     hat = new Stuff("hat", inX, y, inZ, 0);
                     hx = inX;
                     hz = inZ;
@@ -1350,7 +1352,7 @@ final class Notes {
                 @Override
                 void play(float dt, EntityPlayerSP p) {
                     // Somebody has lit a fire over there. He is as surprised as anybody that it burns.
-                    double much = Math.min(1, t / 6);
+                    double much = Math.min(1, Math.min(t / 6, (70 - t) / 14));
                     if (t < 70 && Math.random() < dt * 5 * much) Passing.mote("smoke", x + off(.3), y + 1, z + off(.3), .35 + off(.1), rand(1.6, 2.1), .2 + off(.1), .9, .5, 0x8A8490, .5, 0, -.02, .03, 9);
                 }
 
