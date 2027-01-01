@@ -62,7 +62,7 @@ child        | !dawn            | I'm not up late. You're up late.
 child        | freed.hawthorn   | I found a frog. I've called it Queen Maud.
 child        | freed.dirge      | Can it breathe fire yet? Can it do *me*?
 groom        | !freed.hawthorn  | There's nothing in the stables. I still sweep. They might come back and look.
-ferryman     | !freed.dirge     | (sigh) No, sir. Just the one trip each, sir. It's in the name.
+ferryman     | !freed.dirge     | (sigh) No, no. Just the one trip each. It's in the name.
 ferryman     | freed.dirge      | First quiet crossing I've had. I didn't care for it. I'll get to like it.
 ferryman     | !freed.dirge     | Move along inside. There's no inside. Move along.
 ferryman     | freed.dirge      | "Turned out nice." No. "Turned out *nice*." No.

@@ -1025,7 +1025,7 @@ They ask if there's a refund. The dead. There isn't.
 @ person picket | siege<2
 @ person picket | done:siege
 ? !felled.sorrel coat<4
-(still) That's near enough. You'll be Osric's boy.
+(still) That's near enough. You'll be Osric's squire, then.
 > He's dead.
   (still) I know he's dead. I stood on a wall with him six winters. He sang.
 > I want to see the captain.
@@ -1107,7 +1107,7 @@ I'd had the bow up such a long time. And he looked round, and he said, "*Davy!*"
 
 # lord.sorrel | Captain Sorrel | Captain Sorrel
 ? !met.sorrel
-(wave) You'll be the boy who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
+(wave) You'll be the one who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
 > You killed Sir Osric.
   (still) I gave the order that got him killed. I've looked for the gap between those two. It's not a wide one.
 > Who paid you?
@@ -1166,17 +1166,17 @@ Keep your guard up. (still) That's... yes. That's how it goes. I've nothing to s
   (still) No. One does not say a thing like that about a friend unless one is sure. And I don't care to be sure.
 (cross) Listen. This Dirge. She comes for the *organ*. One note of it, the lowest. Only the pipe's gone.
 The sexton had it out. Lull. Up on the barrows, with a spade.
-(sorry) And take the plate, boy. It's still on the... it's still where I left it. It never really was any good to me.
+(sorry) And do take the plate. It's still on the... it's still where I left it. It never really was any good to me.
 ! step:dead=3
 ? dead=3
 (point) Mother Lull. On the barrows, west. Big spade. She'll tell you she's busy.
 ? dead=4
 (cross) Fenn? He sent me a *card*. Would I care to dine. I said I was queueing.
-(still) If he offers you me, lad, you're to say no. I'd come, you see. That's what's wrong with it.
+(still) If he offers you me, you're to say no, squire. I'd come, you see. That's what's wrong with it.
 ? dead=5
 (glad) You got it! Well, go on. Play it. I'm not going *anywhere*.
 > Are you afraid, sir?
-  (laugh) I'm dead, lad. It's wonderfully steadying. (sorry) Keep your guard up. Not like that. *Up.*
+  (laugh) I'm dead, squire. It's wonderfully steadying. (sorry) Keep your guard up. Not like that. *Up.*
 > I'll get you out.
   (sorry) I know you will. I'd have said so before, only I was busy being in charge.
 ~ dead.sworn sorrel.spared
