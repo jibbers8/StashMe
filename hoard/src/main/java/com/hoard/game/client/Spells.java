@@ -146,7 +146,11 @@ final class Spells {
         f.inspect = -1;
         Hands.I.fresh();
         if (f.knows(Skill.BREATH)) Feel.slow(.32f, spell.windup * 2.2f, .25f);
-        Noises.near("focus.full", .35f, .7f + spell.ordinal() * .06f);
+        // Heard as well as seen: the three that leave something on people each begin with a little of what they will be.
+        if (spell == Spell.LANCE) Noises.near("burning", .45f, 1.35f);
+        else if (spell == Spell.RIME) Noises.near("arm.floe.freeze", .3f, 1.5f);
+        else if (spell == Spell.CHAIN) Noises.near("charged", .45f, 1.4f);
+        else Noises.near("focus.full", .35f, .7f + spell.ordinal() * .06f);
     }
 
     private static void wind(Stage s, EntityPlayerSP p, float dt) {
@@ -759,6 +763,8 @@ final class Spells {
                 if (age < next) return true;
                 if (over > 0) {
                     // Dark for a moment, and then once more down the whole of the way it took: thin, white, and gone.
+                    // From where the hand is by now, or the end of it would hang in the air before us.
+                    path.set(0, palm(s));
                     for (int i = 1; i < path.size(); i++) {
                         Fx.arc(path.get(i - 1), path.get(i), .13, .5, 0xC8BCFF, 2.8, .1);
                         if (i < 4) Fx.lamp(path.get(i)[0], path.get(i)[1], path.get(i)[2], 0xB0A0FF, 1.3, 6, .14);
