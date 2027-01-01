@@ -28,7 +28,7 @@ public final class GildedChampion extends Gilded {
         chestBone.over(-6.5, 12, -4.5, 13, 2, 9, .4, gold.ink("r", WINE[4]).on(Paint.NORTH, 1, 0, "r..r.rr.r..r"));
         // Shoulders like the sun coming up over a wall.
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone a = model.get(i > 0 ? "armR" : "armL");
+            Model.Bone a = pad(i);
             a.box(-3.5, -.6, -4, 8, 4, 8, 0, 0, i * -12, gold.band(3, 1, lacquer)).box(-2.6, -2.6, -3.4, 7, 3, 7, 0, 0, i * -8, gold.shade(-1).band(2, 1, lacquer));
             a.front(-3.5, 3, -.5, 1, gold.shade(1), i > 0 ? new String[]{"   .    ", " . .  . ", " .... . ", "........"} : new String[]{"    .   ", " .  . . ", " . .... ", "........"});
         }

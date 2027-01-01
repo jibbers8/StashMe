@@ -46,7 +46,7 @@ public final class ArmourCaptain extends Plated {
         chestBone.box(-6.5, 11, -5.6, 13, 2, 1, plate.shade(1)).box(-5, 0, -4.4, 10, 1, 8, plate.shade(-1));
         chestBone.over(-7, 13.2, -5, 14, 1, 9, .5, trim.open());
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone a = model.get(i > 0 ? "armR" : "armL");
+            Model.Bone a = pad(i);
             a.box(-4, -.5, -4.5, 9, 5, 9, 0, 0, i * -10, plate.band(4, 1, trim)).box(-3, -2.6, -4, 8, 3, 8, 0, 0, i * -6, plate.shade(-1).band(2, 1, trim));
             for (int j = 0; j < 3; j++) a.box(i * 1 - 1 + i * j * 1.5, 4 - j * .4, -3.5 + j * 2.5, 2, 3 - j % 2, 2, 0, 0, i * -14, plate.shade(1));
         }
@@ -61,7 +61,7 @@ public final class ArmourCaptain extends Plated {
         headBone.box(-2.5, 10, -3, 5, 2, 7, trim).box(-1.5, 12, -2, 3, 2, 5, trim.shade(-1)).box(-2.5, 14, -5, 5, 3, 9, trim).box(-1.5, 14.6, -8, 3, 2, 3, trim.shade(1)).box(-2, 14.4, 4, 4, 2, 2, trim.shade(-1));
         headBone.box(-2, 17, -3, 4, 1, 5, rime);
         for (int i = -1; i <= 1; i += 2) headBone.box(i * 5.6 - .5, 3, -2, 1, 6, 5, trim.shade(-1));
-        model.get("armL").box(-3.4, 4.2, -3.6, 4, 1, 7, 0, 0, 10, rime).box(-1, 4.6, -1, 2, 1, 3, 0, 0, 10, rime);
+        pad(-1).box(-3.4, 4.2, -3.6, 4, 1, 7, 0, 0, 10, rime).box(-1, 4.6, -1, 2, 1, 3, 0, 0, 10, rime);
         halberd(plate, trim, rime);
         model.mark("eyes", headBone, 0, 5, -6).mark("mouth", headBone, 0, 2, -6).mark("heart", chestBone, 0, 7, -7).mark("weak", chestBone, 0, 7, -7);
         ready();

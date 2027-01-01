@@ -51,7 +51,7 @@ public class HollowArmour extends Plated {
         helm(plate, trim);
         // Frost, on everything that faces up.
         headBone.box(-2.4, 8.8, 0, 3, 1, 3, rime);
-        model.get("armL").box(-1.6, 2.6, -2.6, 3, 1, 5, 0, 0, 10, rime).box(-2.6, 2.2, -1, 1, 1, 3, 0, 0, 10, rime);
+        pad(-1).box(-1.6, 2.6, -2.6, 3, 1, 5, 0, 0, 10, rime).box(-2.6, 2.2, -1, 1, 1, 3, 0, 0, 10, rime);
         chestBone.box(2, 10.6, 1.4, 3, 1, 2, rime);
         greatsword(24, 5, Coat.plate(STEEL).patches(6, true, rime), trim, Coat.leather(DARK));
         model.mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 2, -5).mark("weak", chestBone, 0, 6, -4.6);

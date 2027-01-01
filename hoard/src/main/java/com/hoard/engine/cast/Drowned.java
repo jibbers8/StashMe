@@ -44,11 +44,11 @@ public final class Drowned extends Human {
         int[] twine = Coat.ramp(0xB9A67A, .8);
         Coat net = Coat.flat(twine).side(Coat.ALL, (f, x, y, z, u, v, w, h) -> {
             int a = f == Paint.WEST || f == Paint.EAST ? z : x, b = f < 2 ? z : y;
-            boolean one = Math.floorMod(a + b, 6) == 0, two = Math.floorMod(a - b, 6) == 0;
+            boolean one = Math.floorMod(a, 4) == 0, two = Math.floorMod(b, 4) == 0;
             return one && two ? twine[5] : one || two ? twine[2] : 0;
         });
         Coat cork = Coat.flat(Coat.ramp(0xD8602C));
-        chestBone.over(-5.5, 2, -4, 11, 9, 8, 1.1, 0, 0, 10, net);
+        chestBone.over(-5.5, 2, -4, 11, 9, 8, 1.1, 0, 0, 16, net);
         chestBone.box(-6.4, 3.4, -5.6, 2, 2, 2, cork).box(-.6, 6.2, -5.8, 2, 2, 2, cork.shade(-1)).box(4, 9.4, -5, 2, 2, 2, cork);
         Model.Bone drag = chestBone.bone("drag", -3, 5, 5);
         drag.over(-4, -11, -.5, 8, 11, 1, 0, net).box(-2, -10, -.8, 3, 2, 1, Coat.plate(Coat.ramp(0x8FA2A8)).ink("k", 0x14100F).on(Paint.SOUTH, 2, 0, "k")).box(1, -8, -.7, 2, 2, 2, limpet).box(-4.6, -5, -1, 2, 2, 2, cork).box(2.4, -12, -1, 2, 2, 2, cork.shade(-1));
@@ -57,7 +57,10 @@ public final class Drowned extends Human {
         // A face that has been under for some time, with weed for hair.
         Coat face = skin.ink("ekmw", 0xD0D8F0E0, 0x10201F, 0x1E2C2C, 0xDDE8DC);
         headBone.box(-4, 0, -4.5, 8, 8, 8, face.on(Paint.NORTH, 0, 0, "........", ".1....1.", "1kk..kk1", "1kew.ek1", ".kk..kk.", "...00...", "..mmmm..", ".mwmmwm."));
-        headBone.over(-4, 4, -4.5, 8, 4, 8, .45, weed.on(Paint.NORTH, 0, 1, ".__3__..", "_______.", "_______.").torn(2)).over(-4, -1, .5, 8, 6, 3, .5, weed.torn(3));
+        // He only went out to see to the boats, and put his hat on for it: short before, long behind.
+        Coat oilskin = Coat.leather(Coat.ramp(0x8E6E2C, .9)).patches(4, true, weed);
+        headBone.over(-4, 6, -4.5, 8, 3, 8, .5, oilskin).box(-3, 9.2, -3.5, 6, 1, 6, oilskin.shade(1)).box(-6, 5.6, -6.5, 12, 1, 6, 10, 0, 0, oilskin.shade(-1)).box(-6.5, 4.4, -1, 13, 1, 9, -20, 0, 0, oilskin.shade(-1).torn(2));
+        headBone.over(-4, -1, .5, 8, 6, 3, .5, weed.torn(3));
         headBone.box(-2, 1.5, -5.5, 2, 2, 1, skin.shade(1));
         Model.Bone jaw = headBone.bone("jaw", 0, .5, -1).joined();
         jaw.box(-3.5, -2.5, -4, 7, 3, 5, face.on(Paint.UP, 1, 1, "mmmmm", "mmmmm", "mmmmm").on(Paint.NORTH, 0, 0, "w.w..ww"));
