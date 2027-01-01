@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Whoever is out in the towns because he has something to do there. He comes out of one door and goes in at another, whether we are watching or not. */
 final class Town {
-    private static final String[] WHO = {"townsman 8", "townswoman 8", "townsman 15", "townswoman 13", "lantern"};
+    private static final String[] WHO = {"townsman 8", "townswoman 8", "townsman 15", "townswoman 13", "lantern", "child 2"};
     private static final int MOST = 3;
     private static final List<Walk> OUT = new ArrayList<Walk>();
     private static float next = 2;
@@ -69,7 +69,16 @@ final class Town {
                     Body b = new Body(who, from.x, from.y, from.z, from.yaw);
                     b.noise("door", .8, 1);
                     Places.Place t = to.get((int) (Math.random() * to.size()));
-                    OUT.add(new Walk(b, t, who.equals("child") ? 2.7 : 1.15 + Math.random() * .4));
+                    boolean small = who.startsWith("child");
+                    Walk w = new Walk(b, t, small ? 3 : 1.15 + Math.random() * .4);
+                    OUT.add(w);
+                    if (small) {
+                        // Two who run after each other are a game. They have no time for anybody else.
+                        Walk o = new Walk(new Body("child 3", from.x, from.y, from.z, from.yaw), t, 3.2);
+                        o.waits = 1.1f;
+                        OUT.add(o);
+                        w.nodded = w.met = o.nodded = o.met = true;
+                    }
                 }
             }
         }
