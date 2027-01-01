@@ -33,6 +33,7 @@ public final class Room {
 
     /** How much more room our eyes want round this piece than its box. */
     private static float margin(String s) {
+        if (s.contains("leg") || s.startsWith("wing")) return .8f;
         return s.contains("foot") || s.startsWith("tail") ? .4f : s.equals("head") || s.startsWith("neck") ? 1.25f : 1.2f;
     }
 
@@ -48,6 +49,8 @@ public final class Room {
             float[] b = bulk[i];
             boolean trunk = trunk(names[i]);
             float low = trunk && b[1] < 5 ? -1 : b[1] - .2f, m = margin(names[i]);
+            // A wing that is spread is a roof or a wall, and goes by far too fast to lean on anybody.
+            if (names[i].startsWith("wing") && b[3] - b[0] > 2.4f) continue;
             if (y + 1.8f < low || y > b[4] - (names[i].startsWith("tail") ? .3f : 0)) continue;
             x0[n] = b[0] - m;
             z0[n] = b[2] - m;
