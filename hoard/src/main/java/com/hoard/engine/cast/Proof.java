@@ -328,7 +328,7 @@ public final class Proof {
             int n = 0;
             if (a[2].startsWith("^")) m.grounded = false;
             if (a[2].startsWith("~")) m.swimming = true;
-            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
+            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") || Boolean.getBoolean("ready") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
                 if (kind.equals("walk")) {

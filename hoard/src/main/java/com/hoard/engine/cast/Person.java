@@ -247,7 +247,7 @@ public class Person extends Human {
         return busy ? "#still 0" : "handL@ " + -x + " " + y + " " + z + " " + -yaw + " " + pitch + " " + -roll;
     }
 
-    private void gestures(boolean busy) {
+    protected final void gestures(boolean busy) {
         int s = free.equals("R") ? 1 : -1;
         double o = out / k;
         act(new Act("nod", 9, 9, .8, 0, 0)).walking().key(.14, "head 5 0 0").key(.3, "head -15 0 0 | chest -2 0 0").key(.46, "head 1 0 0").key(.6, "head -8 0 0 | chest 0 0 0");
