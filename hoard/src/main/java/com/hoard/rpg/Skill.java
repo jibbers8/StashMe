@@ -8,10 +8,10 @@ public enum Skill {
     DASHCUT(Branch.BLADE, 0, "Parting Cut", "Strike out of a sprint, and the whole run goes into it."),
     PLUNGE(Branch.BLADE, 1, "Come Down On", "Strike in the air while looking down, and arrive blade first."),
     LAUNCH(Branch.BLADE, 1, "Up You Get", "Strike as you jump. Small enemies come up with you."),
-    HITBACK(Branch.BLADE, 2, "Hit Back", "Health just lost can be won back, by whoever is quick to argue."),
+    HITBACK(Branch.BLADE, 2, "Hit Back", "Hit somebody soon after you are hurt, and some of it comes back."),
     FOLLOW(Branch.BLADE, 2, "And Another Thing", "Kill something, and the next blow comes at once and reaches further."),
     DEEPER(Branch.BLADE, 3, "To the Hilt", "Every cut of a chain lands harder than the last, for as long as nothing breaks it."),
-    RECKONER(Branch.BLADE, 3, "Let Them Watch", "A Reckoning takes the heart out of everybody who saw it."),
+    RECKONER(Branch.BLADE, 3, "Let Them Watch", "Finish off something large, and everybody who saw it loses heart."),
 
     HELD(Branch.CRAFT, 0, "Hold the Thought", "Keep the key down and the spell grows. It goes when you let go."),
     AFTERTASTE(Branch.CRAFT, 0, "Aftertaste", "After most spells, your next blow carries it too."),
@@ -26,8 +26,8 @@ public enum Skill {
     SHOULDER(Branch.WILD, 0, "Shoulder", "Sprint into somebody small and they are the one who moves."),
     NOTTHERE(Branch.WILD, 1, "Not There", "A first blow on somebody who has not seen you counts once more, and gives back some of your Focus."),
     SLIDE(Branch.WILD, 1, "Slide", "Sneak out of a sprint and you slide, and take their feet with you."),
-    EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with an arrow, and the next one is half drawn before you ask."),
-    FORAGER(Branch.WILD, 2, "Forager", "A Reckoning puts something back in a flask."),
+    EYE(Branch.WILD, 2, "Good Eye", "Hit the weak point with anything that flies, and the next one is ready at once."),
+    FORAGER(Branch.WILD, 2, "Forager", "Every third large enemy you finish off fills a flask."),
     PACKMATE(Branch.WILD, 3, "Packmate", "Whoever your dragon has hold of, every blow is critical."),
     STRIDE(Branch.WILD, 3, "Long Stride", "Sprint for three seconds and you run faster still, and your first blow is a charge.");
 
