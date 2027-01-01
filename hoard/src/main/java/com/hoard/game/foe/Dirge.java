@@ -1,11 +1,12 @@
 package com.hoard.game.foe;
 
+import com.hoard.game.fight.Blow;
 import com.hoard.rpg.Foe;
 import com.hoard.rpg.Rise;
 import com.hoard.rpg.Sweep;
+import com.hoard.rpg.Tables;
 
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.List;
 /**
  * He has the longest reach of any of them and hardly any weight behind it, so he is a matter of lines: do not stand on one. In between he
  * goes under, where all there is to see of him is the light in his ribs. From the second act he does not mean to do it alone, and in the
- * third he remembers what wings are for.
+ * third he remembers what wings are for. But he is standing in water, and water carries lightning: that fetches him up, and down. And he finds
+ * his way about in there by the candles on his own head.
  */
 final class Dirge extends Wyrm {
     /** 0 on his elbows, 1 under the water on his way, 2 there, and about to come up. */
@@ -21,6 +23,10 @@ final class Dirge extends Wyrm {
     /** 0 on the ground, 1 going up, 2 over us, 3 coming down. */
     private int air, airFor;
     private boolean called;
+    /** Lightning has just fetched him up; and he is falling, and has not yet landed. */
+    private boolean stung, falls;
+    /** Where he last knew us to be. */
+    private double heardX, heardZ;
     private final List<EntityFoe> knights = new ArrayList<EntityFoe>();
 
     Dirge(EntityFoe me, double x, double y, double z, double far) {
@@ -52,13 +58,30 @@ final class Dirge extends Wyrm {
     void brokenUp() {
         super.brokenUp();
         surface();
+        stung = false;
+        bursts = 0;
+        falls |= air > 0;
         air = 0;
         lift = 0;
+    }
+
+    /** Somebody has come back while he was on his way home, and that may have been under the floor. */
+    @Override
+    void wake(net.minecraft.entity.Entity who) {
+        if (act == 0) {
+            surface();
+            air = bursts = 0;
+            lift = 0;
+            stung = false;
+        }
+        super.wake(who);
     }
 
     @Override
     void calm() {
         surface();
+        stung = falls = false;
+        bursts = 0;
         air = 0;
         lift = 0;
         let();
@@ -66,8 +89,9 @@ final class Dirge extends Wyrm {
     }
 
     @Override
-    boolean lastGasp(com.hoard.game.fight.Blow b) {
+    boolean lastGasp(Blow b) {
         surface();
+        falls |= air > 0;
         air = 0;
         lift = 0;
         let();
@@ -86,11 +110,62 @@ final class Dirge extends Wyrm {
     private void surface() {
         if (under > 0) me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
         under = 0;
-        me.safe = false;
     }
 
     private boolean wings() {
         return (me.lost & 6) != 6;
+    }
+
+    private boolean candles() {
+        return (me.lost & 1) == 0;
+    }
+
+    /** Down there and up there nobody is in his way, and he is in nobody's. */
+    @Override
+    boolean getsClear() {
+        return under == 0 && air == 0 && super.getsClear();
+    }
+
+    /** Under the water nothing finds him but what the water carries. */
+    @Override
+    boolean slips(Blow b, double wx, double wz) {
+        return under > 0 && !stung || super.slips(b, wx, wz);
+    }
+
+    @Override
+    void struck(Blow b) {
+        boolean lightning = b.prime == Blow.Prime.CHARGED || b.had == Blow.Prime.CHARGED, flying = air == 1 || air == 2;
+        if (under > 0 && !lightning) return;
+        boolean had = candles();
+        super.struck(b);
+        if (!Tables.fetches(flying, under > 0, lightning, had && !candles())) return;
+        b.poise += Tables.DOWN;
+        bursts = 0;
+        wants = going = 0;
+        Kiln.shows(me, "charged", me.posX, Math.max(me.posY, ground(me.posX, me.posZ)) + 1.5, me.posZ);
+        if (flying) {
+            rest("fly", 20);
+            air = 0;
+            lift = 0;
+            falls = true;
+            me.drop();
+            me.begin("reel");
+            return;
+        }
+        // Up he comes, all of him, and long before he had meant to.
+        rest("dive", 14);
+        stung = true;
+        clear();
+        surface();
+        Foes.noise(me.worldObj, "splash", me.posX, me.posY + 1, me.posZ, 3, .6f);
+        me.begin("burst");
+    }
+
+    /** Where he takes us to be. Without his candles he goes by ear. */
+    private void listens() {
+        if (!Tables.hears(candles(), target.isSneaking())) return;
+        heardX = target.posX;
+        heardZ = target.posZ;
     }
 
     @Override
@@ -120,6 +195,8 @@ final class Dirge extends Wyrm {
             rest("fly", 16);
             air = 1;
             airFor = 0;
+            heardX = target.posX;
+            heardZ = target.posZ;
             me.begin("takeoff");
             return;
         }
@@ -146,8 +223,10 @@ final class Dirge extends Wyrm {
     private void swims(double d) {
         underFor++;
         if (under == 1) {
-            me.rotationYaw = me.yawTo(target.posX, target.posZ);
-            double v = Math.min(9.5, 3 + underFor * .3), k = Math.min(1, v / 20 / Math.max(.01, d)), x = me.posX + (target.posX - me.posX) * k, z = me.posZ + (target.posZ - me.posZ) * k;
+            listens();
+            d = Math.sqrt(Legs.sq(heardX - me.posX, heardZ - me.posZ));
+            me.rotationYaw = me.yawTo(heardX, heardZ);
+            double v = Math.min(9.5, 3 + underFor * .3), k = Math.min(1, v / 20 / Math.max(.01, d)), x = me.posX + (heardX - me.posX) * k, z = me.posZ + (heardZ - me.posZ) * k;
             // Under the floor there are no pillars.
             me.setPosition(x, me.posY, z);
             if (d < 1.4 && underFor > 24 || underFor > 80) {
@@ -161,7 +240,6 @@ final class Dirge extends Wyrm {
         clear();
         me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
         under = 0;
-        me.safe = false;
         me.begin("burst");
     }
 
@@ -181,12 +259,16 @@ final class Dirge extends Wyrm {
         airFor++;
         if (air <= 2) {
             lift = 10;
-            face(d > 2.5 ? 7.5 : 0, 200);
+            listens();
+            d = Math.sqrt(Legs.sq(heardX - me.posX, heardZ - me.posZ));
+            me.turn(me.yawTo(heardX, heardZ), 200);
+            wants = d > 2.5 ? 7.5 : 0;
             if (airFor > 44 + r.nextInt(12) && (d < 5 || airFor > 90)) {
                 air = 3;
                 airFor = 0;
                 wants = 0;
-                double x = target.posX + Shots.goingX(target) * .35, z = target.posZ + Shots.goingZ(target) * .35;
+                boolean sees = Tables.hears(candles(), target.isSneaking());
+                double x = heardX + (sees ? Shots.goingX(target) * .35 : 0), z = heardZ + (sees ? Shots.goingZ(target) * .35 : 0);
                 if (!open(x, z)) {
                     x = me.posX;
                     z = me.posZ;
@@ -236,12 +318,23 @@ final class Dirge extends Wyrm {
             rest("dive", m.rest);
             under = 1;
             underFor = 0;
-            me.safe = true;
+            if (target != null) {
+                // He saw us as he went in.
+                heardX = target.posX;
+                heardZ = target.posZ;
+            }
             me.setPosition(me.posX, me.posY - 8, me.posZ);
             return;
         }
         super.finished(m);
         if (target == null) return;
+        if (stung && m == null) {
+            // And there he lies, smoking a little. This is what it was for.
+            stung = false;
+            rest = 16;
+            me.begin("reel");
+            return;
+        }
         if (air == 1 && m == null) air = 2;
         else if (air == 3 && m == null) {
             air = 0;
@@ -265,5 +358,9 @@ final class Dirge extends Wyrm {
             return;
         }
         super.settle();
+        if (!falls || me.posY - ground(me.posX, me.posZ) > .7) return;
+        falls = false;
+        Foes.noise(me.worldObj, "dirge.land", me.posX, me.posY, me.posZ, 2.4f, .8f);
+        Foes.noise(me.worldObj, "splash", me.posX, me.posY, me.posZ, 3, .55f);
     }
 }
