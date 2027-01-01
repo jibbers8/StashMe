@@ -73,8 +73,10 @@ final class Mutter {
             // The newest thing there is to talk about comes first.
             for (Heard x : l) if (!SAID.contains(x)) h = x;
             if (h == null) {
+                // Most have only one thing to say. A good while of nothing, and then it may be said again.
                 SAID.removeAll(l);
-                h = l.get((int) (Math.random() * l.size()));
+                REST.put(o.who.id, now + 3600 + (int) (Math.random() * 2400));
+                continue;
             }
             SAID.add(h);
             REST.put(o.who.id, now + 600 + (int) (Math.random() * 600));
