@@ -14,7 +14,7 @@ import java.util.Map;
 /** All a page needs to know of us, and how it asks for a change. Filled in again whenever anything is different. */
 public final class Bag {
     public interface Asks {
-        /** equip, wear, charm, ready, learn, upgrade: see "kit.do". */
+        /** equip, wear, charm, ready, learn, unlearn, upgrade: see "kit.do". */
         void ask(String what, String id, int slot);
 
         void buy(String shop, String id);
@@ -23,6 +23,10 @@ public final class Bag {
 
         /** Off to another hearth. */
         void go(int hearth);
+
+        /** Falls asleep beside this hearth, and has it out with a dragon that is dead once more. */
+        default void dream(String dragon, int hearth) {
+        }
     }
 
     public final Map<String, Integer> weapons = new LinkedHashMap<String, Integer>();

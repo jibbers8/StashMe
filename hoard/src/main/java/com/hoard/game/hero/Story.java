@@ -139,6 +139,7 @@ public final class Story implements Tale.Hands {
 
         @SubscribeEvent
         public void out(PlayerEvent.PlayerLoggedOutEvent e) {
+            if (e.player instanceof EntityPlayerMP) com.hoard.game.foe.Lairs.left((EntityPlayerMP) e.player);
             ALL.remove(e.player.getName());
         }
     }
@@ -402,6 +403,11 @@ public final class Story implements Tale.Hands {
         p.playerNetServerHandler.setPlayerLocation(x, floor(x, h.y, z), z, h.yaw + 180, 0);
         rest(Spot.of("hearth " + n));
         tell();
+    }
+
+    /** Out of a dream, beside the hearth it was dreamt at. */
+    public static void wake(EntityPlayerMP p, int n) {
+        of(p).hearth(n, "go");
     }
 
     /** The nearest thing to stand on here, looking up a little and then down. */

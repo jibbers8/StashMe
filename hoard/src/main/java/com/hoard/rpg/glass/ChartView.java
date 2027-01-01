@@ -52,6 +52,50 @@ final class ChartView {
         dragY = my;
     }
 
+    /** A part of the country nobody gets into yet: paler than the rest, with what stands round it drawn along its edge, as far as we have seen it. */
+    private void shut(Canvas c, com.hoard.rpg.Locks l, int x, int y, int w, int h) {
+        for (int gy = y; gy < y + h; gy += 2) {
+            double wz = ((gy + 1 - y - h / 2f) / times + atZ) * 2;
+            java.util.List<Double> cuts = new java.util.ArrayList<Double>();
+            for (int i = 0; i < l.corners(); i++) {
+                double az = l.z(i), bz = l.z(i + 1);
+                if (az > wz != bz > wz) cuts.add((double) glassX(x, w, l.x(i) + (wz - az) / (bz - az) * (l.x(i + 1) - l.x(i))));
+            }
+            java.util.Collections.sort(cuts);
+            for (int i = 0; i + 1 < cuts.size(); i += 2) {
+                float a = (float) Math.max(x, Math.round(cuts.get(i))), b = (float) Math.min(x + w, Math.round(cuts.get(i + 1)));
+                if (b > a) c.fill(a, gy, b - a, 2, 0x9ADFCB9B);
+            }
+        }
+        int n = 0;
+        for (int i = 0; i < l.corners(); i++) {
+            double ax = l.x(i), az = l.z(i), dx = l.x(i + 1) - ax, dz = l.z(i + 1) - az, d = Math.sqrt(dx * dx + dz * dz), apart = (l == com.hoard.rpg.Locks.BRAMBLES ? 6 : 8) * 2 / times;
+            for (double k = 0; k < d; k += apart) {
+                double px = ax + dx / d * k, pz = az + dz / d * k;
+                int gx = Math.round(glassX(x, w, px)), gy = Math.round(glassY(y, h, pz));
+                if (px < 0 || pz < 0 || gx < x || gy < y || gx > x + w || gy > y + h || !chart.saw((int) px / Chart.CELL, (int) pz / Chart.CELL)) continue;
+                int up = n++ % 2;
+                if (l == com.hoard.rpg.Locks.BRAMBLES) {
+                    // A cane, over and under, with a thorn on it.
+                    for (int j = -3; j < 3; j++) c.fill(gx + j, gy + (up == 0 ? 1 : -1) * (Math.abs(2 * j + 1) / 2 - 1), 1, 2, 0xFF4A3040);
+                    c.fill(gx, gy + (up == 0 ? -3 : 3), 1, 2, 0xFF8A3A2A);
+                } else if (l == com.hoard.rpg.Locks.DEAD) {
+                    // A hood, and nobody in it.
+                    c.fill(gx - 1, gy - 4, 3, 1, 0xFF4A5A74);
+                    c.fill(gx - 2, gy - 3, 5, 6, 0xFF4A5A74);
+                    c.fill(gx - 1, gy - 2, 3, 2, 0xFFE2E8E4);
+                    c.fill(gx - 2, gy + 3, 1, 1, 0xFF4A5A74);
+                    c.fill(gx, gy + 3, 1, 1, 0xFF4A5A74);
+                    c.fill(gx + 2, gy + 3, 1, 1, 0xFF4A5A74);
+                } else {
+                    c.fill(gx - 1, gy - 4 + up, 2, 8 - up, 0xFF5E93AE);
+                    c.fill(gx - 1, gy - 3 + up, 1, 6 - up, 0xFFD6EEF2);
+                    c.fill(gx + 1, gy - 1, 2, 5, 0xFF5E93AE);
+                }
+            }
+        }
+    }
+
     void draw(Canvas c, Bag bag, int x, int y, int w, int h, float time) {
         if (!placed) {
             placed = true;
@@ -65,6 +109,7 @@ final class ChartView {
         c.clip(x, y, w, h);
         float g = c.grain(), px = Math.round((x + w / 2f - atX * times) * g) / g, py = Math.round((y + h / 2f - atZ * times) * g) / g;
         c.big(chart.shown(), px, py, times, -1);
+        for (com.hoard.rpg.Locks l : com.hoard.rpg.Locks.values()) if (!bag.tale.flag("freed." + l.dragon)) shut(c, l, x, y, w, h);
         // The marks lie where they lie; words go wherever there is room beside them.
         java.util.List<int[]> marks = new java.util.ArrayList<int[]>(), names = new java.util.ArrayList<int[]>();
         for (Places.Place p : places.like("stones ")) {

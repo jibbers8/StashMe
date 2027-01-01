@@ -74,6 +74,10 @@ public final class Ours {
                 Noises.near("ui.quest", 1, 1);
             }
         });
+        Wire.onClient("woke", t -> {
+            com.hoard.game.client.ui.Curtain.drop();
+            Glass.say(t.getBoolean("won") ? "I woke up. My arm aches. I think I was hitting the bench." : "I woke up. The fire's still going. It was only a dream.");
+        });
         Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who"))));
     }
 

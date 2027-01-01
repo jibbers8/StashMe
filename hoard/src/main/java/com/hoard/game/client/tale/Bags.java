@@ -56,6 +56,15 @@ public final class Bags {
                 com.hoard.game.client.ui.Curtain.drop();
                 com.hoard.game.net.Wire.toServer("hearth", t);
             }
+
+            @Override
+            public void dream(String dragon, int hearth) {
+                NBTTagCompound t = new NBTTagCompound();
+                t.setInteger("n", hearth);
+                t.setString("id", dragon);
+                com.hoard.game.client.ui.Curtain.drop();
+                com.hoard.game.net.Wire.toServer("dream", t);
+            }
         };
     }
 

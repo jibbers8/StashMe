@@ -4,7 +4,7 @@ townsman 1   |                  | Mind the step. There's a step there. I know be
 townsman 1   | !freed.hawthorn  | Lovely evening. (sigh) Lovely, lovely evening.
 townsman 1   | freed.hawthorn   | Is it meant to *smell* like this?
 townsman 1   | freed.kiln       | Have you had toast? You must have toast.
-townswoman 1 |                  | You two, out of the road! It's... well, it's always late.
+townswoman 1 | !dawn            | You two, out of the road! It's... well, it's always late.
 townswoman 1 | freed.hawthorn   | I've put the winter blankets away. I've put them where I can get them.
 townswoman 1 | freed.dirge      | Look up when you've a minute. There's *hundreds*.
 townsman 2   |                  | Young people. In armour.
@@ -16,7 +16,7 @@ townswoman 2 | freed.kiln       | Hot pies! I mean it this time! *Hot* ones!
 townsman 3   |                  | Halt. No, carry on. I just like to say it.
 townsman 3   |                  | All's well. It's the same well as before.
 townsman 3   | freed.hawthorn   | You're the one who did the flowers. (wave) Go on through.
-townsman 4   |                  | They only bite at dusk. It's been *marvellous*.
+townsman 4   | !dawn            | They only bite at dusk. It's been *marvellous*.
 townsman 4   | freed.dirge      | You can see the stars *in* it. I keep casting at them.
 townswoman 4 |                  | Forty years I've been telling that man to mind the step.
 townswoman 4 | freed.kiln       | Shoes *off*. The floor's warm. Feel it.
@@ -24,14 +24,14 @@ innkeep      |                  | We've beds. We've had the same people in some 
 innkeep      | freed.kiln       | Soup's on! It's soup, and it's *on*!
 chandler     |                  | Don't touch, don't lean, don't sneeze.
 chandler     | freed.kiln       | Half price! (cough) Of the new price.
-smith        |                  | Cold iron. It's all *cold* iron, that's the trouble.
+smith        | !freed.kiln      | Cold iron. It's all *cold* iron, that's the trouble.
 smith        | freed.kiln       | Hear that? That's it *singing*, that is.
 reeve        |                  | Four hundred and six households. I counted again. It's all I've got to count.
 reeve        | freed.dirge      | Four hundred and six. Nobody's *extra*.
-child        | !done:laces      | I'm not up late. You're up late.
+child        | !dawn            | I'm not up late. You're up late.
 child        | freed.hawthorn   | I found a frog. I've called it Queen Maud.
 child        | freed.dirge      | Can it breathe fire yet? Can it do *me*?
-groom        |                  | There's nothing in the stables. I still sweep. They might come back and look.
+groom        | !freed.hawthorn  | There's nothing in the stables. I still sweep. They might come back and look.
 ferryman     | !freed.dirge     | (sigh) No, sir. Just the one trip each, sir. It's in the name.
 ferryman     | freed.dirge      | First quiet crossing I've had. I didn't care for it. I'll get to like it.
 sexton       | !freed.dirge     | Lie down, Mr Hollis. It's not your turn. It's nobody's turn.
@@ -40,10 +40,17 @@ beekeeper    | !freed.hawthorn  | They'd be out here, if there were any. They'd 
 beekeeper    | freed.hawthorn   | Slow down, ladies. It's not going anywhere.
 wizard       |                  | Not that one. Nor that one. Who *labels* these? (sigh) I do.
 wizard       | freed.dirge      | There's the Kettle! And the Lesser Spoon! They *stayed*!
-miner        |                  | Sixty foot of good black coal, and not one flame to put it in.
+miner        | !freed.kiln      | Sixty foot of good black coal, and not one flame to put it in.
 miner        | freed.kiln       | I've stopped shivering. I feel like I've forgotten something.
 keeper       |                  | One light. It's not a *big* sea, if there's one light on it.
 ghost.queue  |                  | No pushing. We've all got the same amount of time.
 ghost.wilf   |                  | (sorry) Has anybody got a dry boot? Just the one would do.
 penn         |                  | Snap. (laugh) Snap. I'm winning.
 goblin.cook  |                  | More salt! No! *That* is sand!
+townsman 1   | dawn             | Morning! (laugh) Morning. Morning! I can't stop.
+townswoman 1 | dawn             | Dinner's at *noon*. There's a noon!
+townsman 3   | dawn             | Pass, friend. I'm off at six. There's a *six*.
+townsman 4   | dawn             | They've stopped biting. It's *day*. I don't mind.
+innkeep      | dawn             | Closing time! (laugh) I've waited eleven years to say that.
+groom        | freed.hawthorn   | Out of it, Biscuit. That's *my* dinner.
+reeve        | dawn             | Thursday. Friday. I've *missed* them.
