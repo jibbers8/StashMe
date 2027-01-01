@@ -391,8 +391,8 @@ public final class Siege {
         int bows = 0;
         for (EntityFoe f : theirs) if (f.kind.way == Foe.Way.RANGED) bows++;
         if (bows < (n > 2 ? 3 : 2) && ticks % 240 == 60 && laid < many(n)) {
-            EntityFoe f = add("gilded archer", 555.5, 111, 498.5 + w.rand.nextInt(3) * 2, 90, false);
-            f.home(549.5 - w.rand.nextInt(4), 112, f.posZ, 90);
+            EntityFoe f = add("gilded archer", 551.5, 112, 497.5 + w.rand.nextInt(3) * 3, 90, false);
+            f.home(549.5 - w.rand.nextInt(3), f.posY, f.posZ, 90);
         }
         if (!laddersDone(n)) return;
         boolean left = false;
