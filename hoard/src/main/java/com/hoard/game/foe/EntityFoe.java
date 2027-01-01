@@ -271,10 +271,6 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return poise01() * kind.poise;
     }
 
-    public float poiseMost() {
-        return kind.poise;
-    }
-
     public Blow.Prime prime() {
         return worldObj.isRemote ? told() == null ? Blow.Prime.NONE : told().prime : prime;
     }

@@ -69,10 +69,6 @@ public final class Feel {
         slowEase = ease;
     }
 
-    static boolean slowed() {
-        return speed < .8f;
-    }
-
     /** A shove to the view, in degrees at its furthest or so: it goes, and comes back. */
     static void kick(float yaw, float pitch, float roll) {
         GOING[YAW] += yaw * 34 * shake;

@@ -49,8 +49,7 @@ public final class Folk implements Eyes.Prop {
         final Motion motion = new Motion();
         double x, y, z;
         float home, yaw;
-        /** Until when they are busy with something of their own. */
-        float actEnds, next = 4;
+        float next = 4;
         boolean placed;
         /** Where they were put, where they are strolling to, and how long they stay where they are. */
         double hx, hz, gx, gz;
