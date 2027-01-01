@@ -51,7 +51,6 @@ public final class Fighter {
     boolean rabbitGone;
     /** Flasks since we came in, for whoever counts. */
     private int drunk;
-    int foraged;
     final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
     /** When the guard last went up, whether or not that was in time for anything. */
     private int raised = -99;
@@ -62,6 +61,8 @@ public final class Fighter {
     int finishingUntil;
     /** Ticks since we fell, or -1. */
     int dying = -1;
+    /** Who did it, until it is told: when we wake, and not while we still lie there looking at him. */
+    private String killer;
     /** On our knees and not out yet, or null; who did it; and the number of the friend we are pulling up, or -1. While we are down we count as dying, at its very beginning. */
     com.hoard.rpg.Down down;
     String by = "";
@@ -140,7 +141,8 @@ public final class Fighter {
         if (kit.weapon().family == com.hoard.rpg.Family.STAFF) fill(.16f);
         if (now > owedUntil) owed = 0;
         if (p.posY < -10) fell(null);
-        if (Math.abs(sentFocus - focus) > .4f || Math.abs(sentStamina - stamina) > .9f || now % 40 == 0) vigour();
+        // The moment a free spell is free no longer, or the hand would still believe it.
+        if (Math.abs(sentFocus - focus) > .4f || freeUntil > 0 && now == freeUntil || Math.abs(sentStamina - stamina) > .9f || now % 40 == 0) vigour();
     }
 
     void vigour() {
@@ -259,7 +261,7 @@ public final class Fighter {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("by", by);
         Wire.to(p, "die", t);
-        Deeds.tell(p, Deeds.DIED, by);
+        killer = by;
     }
 
     /** At the last hearth, with everything but our pride. */
@@ -286,6 +288,10 @@ public final class Fighter {
         restore();
         mercyUntil = now + 60;
         Wire.to(p, "wake", null);
+        if (killer == null) return;
+        String by = killer;
+        killer = null;
+        Deeds.tell(p, Deeds.DIED, by);
     }
 
     /** Back there because we ask for it: out of a hole that nobody has found yet. Not out of a fight, and it mends nothing. */
@@ -349,7 +355,8 @@ public final class Fighter {
         grown = grown > 1 ? Math.min(2, grown) : 1;
         int c = cost(s, grown);
         if (c < 0) return false;
-        casts.cast(s, grown, c > 0 && focus > 98 && kit.knows(Skill.OVERFLOW), System.nanoTime() / 1e9);
+        boolean twice = c > 0 && focus > 98 && kit.knows(Skill.OVERFLOW);
+        casts.cast(s, grown, twice, System.nanoTime() / 1e9);
         if (c == 0 && lately.size() == 2) lately.clear();
         else {
             lately.addLast(s);
@@ -359,11 +366,17 @@ public final class Fighter {
         freeUntil = 0;
         lastCast = now;
         if (kit.knows(Skill.AFTERTASTE)) {
-            taste = s == Spell.LANCE || s == Spell.STARFALL ? Blow.Prime.BURNING : s == Spell.RIME || s == Spell.WARD ? Blow.Prime.CHILLED : s == Spell.CHAIN || s == Spell.HOOK ? Blow.Prime.CHARGED : Blow.Prime.NONE;
-            tasteUntil = now + 100;
+            // One that leaves nothing does not take away what is still waiting.
+            Blow.Prime left = s == Spell.LANCE || s == Spell.STARFALL ? Blow.Prime.BURNING : s == Spell.RIME || s == Spell.WARD ? Blow.Prime.CHILLED : s == Spell.CHAIN || s == Spell.HOOK ? Blow.Prime.CHARGED : Blow.Prime.NONE;
+            if (left != Blow.Prime.NONE) {
+                taste = left;
+                tasteUntil = now + 100;
+            }
         }
-        if (s == Spell.WARD) Magic.ward(this, grown);
-        if (s == Spell.DOUBLE) Second.send(this, grown);
+        for (int i = 0; i < (twice ? 2 : 1); i++) {
+            if (s == Spell.WARD) Magic.ward(this, grown);
+            if (s == Spell.DOUBLE) Second.send(this, grown, i * 180);
+        }
         vigour();
         return true;
     }

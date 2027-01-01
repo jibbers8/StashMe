@@ -372,7 +372,9 @@ public final class Vesper extends Wyrm {
     void dying() {
         boolean before = gone;
         super.dying();
-        if (gone && !before && me.by != null) home(me.by);
+        // Everybody who is out there, and not only whoever struck last.
+        if (gone && !before) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(me.worldObj.playerEntities))
+            if (o instanceof EntityPlayerMP && com.hoard.rpg.Beaten.outAtSea(o.posX)) home((EntityPlayerMP) o);
     }
 
     // ---- there and back

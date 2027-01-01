@@ -85,10 +85,10 @@ public final class Eyes extends EntityRenderer {
     public static void look(Stage stage) {
         if (shut) return;
         com.hoard.game.client.ui.Spare.drawing();
-        if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
         try {
+            if (renderer == null) renderer = new Renderer(Hoard.land()).burn(Hoard.places());
             renderer.draw(stage);
         } finally {
             OpenGlHelper.glUseProgram(0);

@@ -46,6 +46,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     Act act;
     float actTime;
     boolean lunging;
+    /** A great one in the middle of a run of blows: the next begins before this one has wholly ended. */
+    private boolean goesOn;
     double lungeX, lungeZ;
     private double leap = 1;
     private boolean struckUs;
@@ -54,6 +56,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Ticks until a quick blow may put it off its stride again. */
     private int steady;
     private int broken, brokenFor;
+    /** It has been finished since it went down. */
+    private boolean had;
     /** Once it has been down it holds firm for a while. */
     private final Footing foot = new Footing();
     private int flinch, held;
@@ -290,7 +294,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** How many times over the first blow on it counts, now. On the server. */
     public int ambushed() {
-        return com.hoard.rpg.Ambush.times(aware, peace, broken > 0, kind.way);
+        return com.hoard.rpg.Ambush.times(aware || mind.at == Mind.At.HOME, peace, broken > 0, kind.way);
     }
 
     public boolean knowsUs() {
@@ -339,6 +343,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Somebody has taken hold of it to end it: it turns to him and is his, for everybody who is looking. */
     public void taken(EntityPlayer by, float seconds) {
         hold(seconds);
+        // Being held does not stop a dragon's time, and she would get up in the middle of it.
+        if (kind.way == Foe.Way.DRAGON && broken > 0) broken = Math.max(broken, Math.min(brokenFor, Math.round(seconds * 20)));
         if (kind.way == Foe.Way.DRAGON) return;
         rotationYaw = rotationYawHead = renderYawOffset = (float) Math.toDegrees(Math.atan2(-(by.posX - posX), by.posZ - posZ));
         NBTTagCompound t = new NBTTagCompound();
@@ -509,6 +515,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 drop();
             }
         }
+        // While it is still getting up out of the ground most of it is not there to be struck.
+        if (act != null && move == null && act.name.equals("rise")) b.harm *= .5f;
         // The more of us there are, the less of it each blow is worth. What we read over its head stays what we struck.
         setHealth(Math.max(0, getHealth() - b.harm / Crowd.health(friends())));
         hurtTime = 6;
@@ -570,6 +578,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     void shatter() {
         poise = 0;
         open = 0;
+        had = false;
         broken = brokenFor = Math.round(kind.down * 20);
         foot.broke(kind.grand(), broken);
         // Down, and not frozen on its feet as well.
@@ -584,13 +593,16 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** It has been finished and still lives: one to each time it goes down. */
     public void finished() {
+        had = true;
         if (broken > 0) broken = foot.finished(kind.grand(), broken);
         held = 0;
     }
 
     /** Whether a finisher may begin: it is down, and has not had one yet. */
     public boolean open() {
-        return kind.grand() && broken > Footing.RISES;
+        // We are told a little late, so the last two ticks are not offered.
+        if (worldObj.isRemote) return kind.grand() && told() != null && told().broken >= .25f;
+        return kind.grand() && broken > 0 && !had;
     }
 
     /** Knocked back from its own blow, by a parry. */
@@ -672,6 +684,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         begin(m.act);
         act = Roles.act(kind.id, m.act, m.lunge);
         move = m;
+        goesOn = mind.runs() && m.then != null && mind.likely(m);
         if (m.red) Foes.tell(this, "glint", null);
         sound("attack", 1);
     }
@@ -680,6 +693,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     void begin(String name) {
         act = Roles.act(kind.id, name);
         move = null;
+        goesOn = false;
         actTime = 0;
         struckUs = false;
         lunging = false;
@@ -716,12 +730,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 }
             }
         }
-        if (act != null && actTime >= act.end) {
+        if (act != null && actTime >= (goesOn && mind.goes(move) ? Math.min(act.end, act.spent + .3f) : act.end)) {
             Foe.Move was = move;
             act = null;
             move = null;
             lunging = false;
-            mind.finished(was);
+            mind.finished(was, goesOn);
         }
     }
 
@@ -791,7 +805,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     Blow blow(Foe.Move m, float much) {
         int hard = com.hoard.game.Hardness.now();
-        Blow b = new Blow(this, m.harm * much * (hard == 0 ? .6f : hard == 1 ? 1 : 1.35f), m.poise, m.shove);
+        Blow b = new Blow(this, m.harm * much * (hard == 0 ? .6f : hard == 1 ? 1 : 1.25f), m.poise, m.shove);
         b.unstoppable = m.red;
         b.heavy = m.harm >= 25;
         b.by = kind.id + " " + m.act;

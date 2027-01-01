@@ -36,6 +36,7 @@ final class Effects {
 
     void close() {
         GL15.glDeleteBuffers(buffer);
+        pictures.close();
     }
 
     private void start(Stage s) {

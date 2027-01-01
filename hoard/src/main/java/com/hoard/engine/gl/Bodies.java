@@ -21,6 +21,8 @@ public final class Bodies {
 
     private static final class Sent {
         int buffer, corners, texture;
+        /** How far from its own middle each bone has anything, in pixels. */
+        float[] far;
     }
 
     private final Map<Model, Sent> sent = new HashMap<Model, Sent>();
@@ -43,6 +45,11 @@ public final class Bodies {
         FloatBuffer f = BufferUtils.createFloatBuffer(m.corners.length);
         f.put(m.corners).flip();
         s.corners = m.corners.length / 9;
+        s.far = new float[m.bones.size()];
+        for (int i = 0; i < m.corners.length; i += 9) {
+            int b = (int) (m.corners[i + 8] + .5f);
+            s.far[b] = Math.max(s.far[b], (float) Math.sqrt(m.corners[i] * m.corners[i] + m.corners[i + 1] * m.corners[i + 1] + m.corners[i + 2] * m.corners[i + 2]));
+        }
         s.buffer = GL15.glGenBuffers();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, s.buffer);
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, f, GL15.GL_STATIC_DRAW);
@@ -83,6 +90,18 @@ public final class Bodies {
         M4.turn(m, 2, (float) Math.toRadians(a.roll));
         float k = a.scale / a.pose.model.grain;
         return M4.scale(m, k, k, k);
+    }
+
+    /** How far from where it stands anything of it is just now, in blocks, with its bones as they are in this frame. */
+    float reach(Stage.Actor a) {
+        float[] far = send(a.pose.model).far;
+        float most = 0;
+        for (int i = 0; i < a.pose.at.length; i++) {
+            float[] m = a.pose.at[i];
+            float big = Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], Math.max(m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
+            most = Math.max(most, (float) (Math.sqrt(m[12] * m[12] + m[13] * m[13] + m[14] * m[14]) + Math.sqrt(big) * far[i]));
+        }
+        return most * a.scale / a.pose.model.grain * 1.1f + 1;
     }
 
     private final float[] whole = new float[16], one = new float[16], own = new float[16];

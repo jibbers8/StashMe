@@ -13,6 +13,7 @@ import com.hoard.rpg.Move;
 import com.hoard.rpg.Skill;
 import com.hoard.rpg.Together;
 import com.hoard.rpg.Weapon;
+import com.hoard.rpg.Weapons;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -69,8 +70,11 @@ public final class Combat {
         if (to.getDistanceSq(at.xCoord, at.yCoord, at.zCoord) > 64 * 64) return Blow.Outcome.MISSED;
         if (!Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.2, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && !Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.62, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && m.family.melee())
             return Blow.Outcome.MISSED;
-        Weapon w = f.kit.weapon();
-        float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = w.harm(m, f.kit.level()) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
+        String held = f.kit.hand[f.kit.held], other = f.kit.hand[1 - f.kit.held];
+        // What flies may have left the other hand before we changed.
+        boolean was = !m.id.equals("shoulder") && !does(Weapons.of(held), m) && !other.isEmpty() && does(Weapons.of(other), m);
+        Weapon w = Weapons.of(was ? other : held);
+        float grown = Math.max(.3f, Math.min(2.2f, t.getFloat("much"))), harm = w.harm(m, f.kit.level(was ? other : held)) * grown, poise = m.poise * (1 + (grown - 1) * .6f);
         Blow b = new Blow(f.p, harm, poise, m.shove);
         com.hoard.rpg.Rhythm.Beat beat = com.hoard.rpg.Rhythm.of(w);
         if (beat != null && t.hasKey("ring")) {
@@ -98,12 +102,12 @@ public final class Combat {
             b.harm *= 1 + .08f * Math.min(8, f.streak++);
             f.fresh = f.now;
         }
-        if (f.swapped && f.kit.wears(Charm.WHETSTONE)) {
+        if (!was && f.swapped && f.kit.wears(Charm.WHETSTONE)) {
             b.heavy = true;
             b.poise = Math.max(b.poise, 30);
             b.harm *= 1.5f;
         }
-        f.swapped = false;
+        if (!was) f.swapped = false;
         if (f.now < f.tasteUntil && f.taste != Blow.Prime.NONE) {
             b.prime = f.taste;
             f.taste = Blow.Prime.NONE;
@@ -121,6 +125,8 @@ public final class Combat {
         float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
         // What strikes often brings a little each time, and what strikes seldom a lot.
         if (m.weapon != null) focus = Math.max(.9f, Math.min(20, m.takes * (m.family == Family.GREAT ? 15 : 18)));
+        // Five at once, and each of them is told of apart.
+        if (m.id.equals("threestring.1")) focus /= 5;
         if (m.id.equals("shoulder")) focus = 2;
         f.fill((m.heavy && m.family != Family.BOW ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
         if (f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
@@ -129,14 +135,17 @@ public final class Combat {
             f.heal(back);
         }
         if (o == Blow.Outcome.KILLED && f.kit.knows(Skill.FOLLOW)) f.ration.cut();
-        if (o == Blow.Outcome.KILLED) f.magpie = true;
-        else if (o != Blow.Outcome.GUARDED) {
+        if (o != Blow.Outcome.KILLED && o != Blow.Outcome.GUARDED) {
             if (t.getFloat("up") > 0) to.throwUp(Math.min(16, t.getFloat("up")));
             if (t.getBoolean("pull")) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
         }
         if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + 27);
         f.vigour();
         return o;
+    }
+
+    private static boolean does(Weapon w, Move m) {
+        return m.weapon != null ? w.is(m.weapon) : w.family == m.family;
     }
 
     /** Whether something that flies has just met a ward of ours. It is gone if so. */
@@ -158,13 +167,12 @@ public final class Combat {
         to.finished();
         f.heal(20);
         f.fill(25);
-        if (f.kit.knows(Skill.FORAGER) && ++f.foraged % 3 == 0 && f.kit.flasks < f.kit.flasksMost) {
+        if (f.kit.knows(Skill.FORAGER) && f.kit.flasks < f.kit.flasksMost) {
             f.kit.flasks++;
             f.kit.changed();
         }
         if (f.kit.knows(Skill.RECKONER)) around(f, to.posX, to.posY + 1, to.posZ, 9, "reckoner", 0, 40, 3, to);
-        if (o == Blow.Outcome.KILLED) f.magpie = true;
-        else to.outlived();
+        if (o != Blow.Outcome.KILLED) to.outlived();
         Deeds.tell(f.p, Deeds.RECKONED, to.getName());
         f.vigour();
     }
@@ -182,7 +190,7 @@ public final class Combat {
         // The one on top has run out, and with it whatever was under it.
         if (had == Blow.Prime.NONE) other = null;
         // Out of the blue. By our own hand, that is: a fire that creeps up on somebody is no great feat.
-        if (f != null && (b.melee && !"dragon".equals(b.by) || com.hoard.rpg.Spell.of(b.by) != null) && to.ambushed() > 1) {
+        if (f != null && (b.melee && !"dragon".equals(b.by) && (to.sleeps() || b.from.getDistanceToEntity(to) < 7) || com.hoard.rpg.Spell.of(b.by) != null) && to.ambushed() > 1) {
             boolean not = f.kit.knows(Skill.NOTTHERE);
             int times = to.ambushed() + (not ? 1 : 0);
             b.harm *= times;
@@ -218,6 +226,8 @@ public final class Combat {
             mix(f, to, com.hoard.rpg.Mix.of(had.ordinal(), other.ordinal()), at);
         }
         if (o == Blow.Outcome.KILLED && f != null) {
+            // By hand or by spell: the feather does not ask.
+            if (!"dragon".equals(b.by)) f.magpie = true;
             if (wasBurning && f.kit.wears(Charm.TALLOW)) {
                 tell(f, "tallow", at, to);
                 for (EntityFoe e : near(to.worldObj, at.xCoord, at.yCoord, at.zCoord, 4, to)) {
@@ -240,6 +250,8 @@ public final class Combat {
             mix(f, to, mix, new Vec3(to.posX, to.posY + to.height * .6, to.posZ));
             return;
         }
+        // The one on top has run out, and with it whatever was under it.
+        if (to.prime() == Blow.Prime.NONE) SECOND.remove(to.getEntityId());
         if (both && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
         to.prime(p, seconds);
         to.primer = f == null ? null : f.p.getName();
@@ -401,6 +413,8 @@ public final class Combat {
             return Blow.Outcome.DODGED;
         }
         boolean gate = f.kit.weapon().is("gatekeeper");
+        // Our own share of it: the same blow may go on to somebody else.
+        float hurts = b.harm;
         double yaw = Math.toRadians(to.rotationYaw), front = Math.sin(yaw) * way.xCoord - Math.cos(yaw) * way.zCoord;
         int up = f.now - f.guardSince;
         if (f.guard && f.now > f.winded && front > (gate ? -.25 : .15) && !b.unstoppable) {
@@ -429,17 +443,19 @@ public final class Combat {
                 f.vigour();
                 return Blow.Outcome.PARRIED;
             }
-            float costs = b.poise * (family == Family.SWORD ? 1.05f : 1.6f);
+            // A shield is worth more than a blade held across, and the Gatekeeper is a door.
+            boolean held = gate || f.kit.weapon().shield();
+            float costs = b.poise * (held ? 1.05f : 1.6f);
             if (gate) costs *= .5f;
             if (f.kit.wears(Armour.PLATE) && b.poise <= 14) costs = 0;
             if (f.kit.wears(Charm.THIMBLE)) {
-                f.fill(b.poise);
-                costs *= .3f;
+                f.fill(Math.min(14, b.poise * .4f));
+                costs *= .5f;
             }
             f.stamina -= costs;
             f.strained = f.now;
             if (f.stamina > 0) {
-                float through = family == Family.SWORD ? 0 : b.harm * .25f;
+                float through = held ? 0 : b.harm * .25f;
                 if (through > 0) f.p.setHealth(Math.max(1, f.p.getHealth() - through));
                 t.setString("how", "guarded");
                 struck(to, t);
@@ -449,12 +465,12 @@ public final class Combat {
             f.stamina = 0;
             f.winded = f.now + 26;
             f.guard = false;
-            b.harm *= .5f;
+            hurts *= .5f;
             t.setBoolean("open", true);
         }
         if (f.now < f.mercyUntil) return Blow.Outcome.MISSED;
         f.pulls = -1;
-        float harm = b.harm * (1 - f.kit.armour().keeps);
+        float harm = hurts * (1 - f.kit.armour().keeps);
         // Nobody can hold a staff and brace himself.
         if (f.kit.weapon().family == Family.STAFF) harm *= 1.2f;
         f.mercyUntil = f.now + (f.kit.wears(Armour.QUILT) ? Fighter.MERCY + 4 : Fighter.MERCY);

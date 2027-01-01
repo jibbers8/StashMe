@@ -200,7 +200,7 @@ public final class Hands {
             arms.arrow = f.drawing || reckon && f.t > .34f && f.t < .605f || f.loosed > .2f && f.move == null && !cast;
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
-        arms.flame += ((w.is("candlewright") ? 1 + .13f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
+        arms.flame += ((w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);
         boolean pulls = w.is("briar") && (f.move != null && f.t > f.move.strike - .07f && f.t < f.move.spent + .11f || f.drawing);
         for (int i = 0; i < 2; i++) {
             boolean now = pulls && (f.move == null || !f.move.id.equals(i == 0 ? "briar.2" : "briar.1"));
@@ -217,7 +217,7 @@ public final class Hands {
         }
         if (f.move != null && swing != null && cuts(w, f.move)) {
             slash.ring = f.ring;
-            for (int i = 0; i < 2; i++) slash.draw(s, w, f.move, swing, i, f.t, (float) wide(s), arms.flame);
+            for (int i = 0; i < 2; i++) slash.draw(s, w, f.move, swing, i, f.t, (float) wide(s), Math.max(.6f, arms.flame));
             if (f.stuck <= 0) scatter(s, w, f.move, f.t);
         }
         if (glint < .22f) {
@@ -300,8 +300,10 @@ public final class Hands {
 
     /** The flame on Candlewright lights whatever is near, and loses sparks. */
     private void burn(Stage s, Fight f) {
+        // Until it has cut somebody it is a sword with a gutter for oil.
+        if (f.flame <= 0 && arms.flame < .05f) return;
         double[] at = end();
-        float k = .5f + .13f * f.flame, lick = .92f + .08f * (float) Math.sin(breath * 31);
+        float k = .2f + .16f * f.flame, lick = .92f + .08f * (float) Math.sin(breath * 31);
         s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], 1.5f * k * lick, .8f * k * lick, .28f * k * lick, 4 + .5f * f.flame));
         if (Fx.R.nextFloat() < Feel.dt * (5 + 7 * f.flame)) Fx.mote("ember").at(at[0] + Fx.spread(.06), at[1], at[2] + Fx.spread(.06)).going(Fx.spread(.5), .7 + Fx.R.nextDouble(), Fx.spread(.5)).size(.04 + .004 * f.flame, -.04).colour(Fx.R.nextBoolean() ? 0xFFD070 : 0xFF8A30).glow(2.2, 1).life(.4);
     }
@@ -319,7 +321,7 @@ public final class Hands {
 
     private static float tip(Weapon w) {
         if (w.is("briar")) return 4.8f;
-        if (w.is("candlewright")) return .45f + 1.2f * I.arms.flame;
+        if (w.is("candlewright")) return .45f + 1.2f * Math.max(.6f, I.arms.flame);
         return Slash.mark(w, "tip", 1.6f);
     }
 

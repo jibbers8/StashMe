@@ -94,7 +94,22 @@ public final class Fights {
             Fighter f = Fighter.of(p);
             if (!near(p, at) || f.isDying()) return;
             if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 5, null)) e.pull(at);
-            else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 3.4, "snuffer", com.hoard.rpg.Moves.of("snuffer.1").harm * f.kit.weapon().at(f.kit.level()), 45, 11, null);
+            else {
+                // This is the whole of its blow, and counts as one: it sets off what a spell has left.
+                Move m = Moves.of("snuffer.1");
+                if (!f.kit.weapon().is("snuffer") || !f.ration.flies(-1, m, System.nanoTime() / 1e9)) return;
+                boolean any = false;
+                for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 3.4, null)) {
+                    Blow b = new Blow(p, f.kit.weapon().harm(m, f.kit.level()), m.poise, m.shove);
+                    b.by = m.id;
+                    b.melee = b.heavy = true;
+                    b.at = new net.minecraft.util.Vec3(e.posX, e.posY + e.height * .6, e.posZ);
+                    b.way = new net.minecraft.util.Vec3(e.posX - at.xCoord, .3, e.posZ - at.zCoord).normalize();
+                    any |= Combat.strike(e, b) != Blow.Outcome.MISSED;
+                }
+                if (any) f.fill(18);
+                f.vigour();
+            }
         });
         Wire.onServer("home", (p, t) -> Fighter.of(p).home());
         Wire.onServer("roll", (p, t) -> Fighter.of(p).rolled());

@@ -46,6 +46,12 @@ Here. This was Dame Hester's. She was the first through the gate, and she did no
 > You could sleep, a little.
   (laugh) In the *afternoon*? Whatever would people say.
   My knights are down in the Sallows, and they cannot rest either. A thing called Dirge has them. Ask Osk, at the ferry.
+? dead=7 knight.helped
+(sorry) I counted them. As they went up. Thirty-nine. And I thought, no, please, who is it. And then somebody coughed, behind me. In the *doorway*. With one good leg.
+(glad) That is forty. Not all of them where I would have liked. But I have said all the names, and for the first time nobody was missing.
+There are *stars* where they went. I'd forgotten one could look up.
+! give:point.1 finish:dead begin:fire
+(point) Now. Marrow has something to say to you, at the smithy. She has been saving it. She does not say much, so do listen.
 ? dead=7
 (sorry) I counted them. As they went up. I got to thirty-nine and I thought, no, please, and then there he was, a little late, putting his hat straight.
 > Sir Osric.
@@ -65,8 +71,6 @@ Tansy will be furious. I am going to give her a medal.
 > How do I fight the sun?
   You don't. You fight what is wrapped round it. Vesper. She liked the evening, I think, and did not want it to end.
   (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
-? sun=1
-(point) Go west, as far as there is. Hob keeps the light there. Be kind to his knees.
 ? once done:forty
 (sorry) That is the tenth ring. The other thirty came home in Osk's boat, a few at a time, years ago. I have them in a drawer.
 (sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. All forty. Will you have this? It was to go to whoever finished the job.
@@ -85,6 +89,8 @@ He made the afternoon a little longer once, for my birthday. That was a kindness
   (sigh) Thank you. I remember. I remember every one of them. There. That is one more who is home.
 > Not yet.
   (sigh) No. I know. It is easier while there is still one to look for.
+? sun=1
+(point) Go west, as far as there is. Hob keeps the light there. Be kind to his knees.
 ~ dawn
 Shh. I'm asleep.
 (sigh) Five more minutes.
@@ -105,6 +111,11 @@ Forty knights, and what comes back is a squire with an egg. I do not say it is w
 # wizard | Ambrose Tull | the wizard
 @ hearth 3 -3 3 | !done:road
 @ person tull
+? road=9 freed.hawthorn
+(wave) Ambrose Tull. Wizard. I had a speech about which one to start with.
+(shrug) You appear to have started.
+(point) Tell her. She has been standing at that window for an hour, and she thinks it is *me*.
+! finish:road
 ? road=9
 (wave) Ambrose Tull. Wizard. I told Her Majesty it was a paperweight, so this is awkward for me.
 > It's a dragon.
@@ -174,14 +185,14 @@ My tower isn't crooked. The horizon has slipped.
 
 # reeve | Reeve Moll | the reeve
 @ person folk 16
-? once
+? once !dawn
 (work) Name? No, don't. If I write you down I shall have to tax you, and I can't. It is still Tuesday.
 > It's what?
   The sun has not gone down. Therefore the day has not ended. Therefore it is *Tuesday*, the ninth, and has been for eleven years. It's the law. I looked.
 > That must save on paper.
   (cross) It does *not*. Do you know how long it takes to write down eleven years of things that all happened on Tuesday?
 The rent is due on Wednesday. Everybody's. I try not to think about it.
-? tuesday=0
+? tuesday=0 !dawn
 (sigh) You have a sword, or something like one. I don't suppose you'd get back my ledger? The caravan had it. The goblins have the caravan.
 Everything anybody owes is in that book. Without it I'm just a woman who worries.
 > I'll look for it. | | begin:tuesday
@@ -461,6 +472,9 @@ I followed them as far as Old Sorrow. There's a hollow under it. The humming goe
   (cross) Bees aren't *a* bee. They're a habit.
 ? spring=4
 (point) Under Old Sorrow. Follow the sunken path down, and when you can't hear birds, that's normal, there aren't any. When you can't hear *leaves*, stop.
+? bees=0 freed.hawthorn
+(sorry) You've been down there. I can smell it on you. You didn't see any bees? I've had none for eleven years, and I'm still listening.
+! begin:bees
 ? bees=2
 (sorry) Where? Where were they?
 > On her back. In the moss. The whole time.
@@ -670,7 +684,7 @@ Mind the steps. They weren't cut for us. They were cut for *them*.
   Every evening, I go up and light it. And it's always evening. (sigh) I've been up those stairs once, and I've never had a reason to come *down*.
 You'll want the last beach, under the cliff. Your friend can take you from there. (point) Straight at it. You'll know when you're close. You'll be on *fire*.
 ! step:sun=2
-? lamp=0
+? lamp=0 !dawn
 D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed at the *sun*.
 > Then why light it?
   My Nell went out for mackerel. That Tuesday. I said I'd leave it on.
@@ -681,6 +695,9 @@ D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed
   (point) Down the cliff. Mind the... well, all of it. Mind all of it.
 > Your knees. | | begin:lamp
   (laugh) I'm not even going to say it. Down the cliff. Mind all of it.
+? lamp=2 dawn
+(laugh) Oil! Now he brings it! Nell, look, he's brought the *oil*!
+! take:item.oil give:charm.hourglass give:point.1 finish:lamp
 ? lamp=2
 (glad) That's it! That's the stuff! It'll do us... well. It'll do us this evening.
 (sorry) You think I'm daft.

@@ -76,6 +76,8 @@ public final class Fight {
     
     private float defied = 1;
     private boolean attack, attackWas, fresh;
+    /** The button has been down since there was a screen or a talk in the way: that press was meant for them. */
+    private boolean shut;
     /** The very press that began this blow is still down. Any other press waits for its turn and never holds back a blow that is under way. */
     private boolean ours;
     private float queued;
@@ -100,7 +102,7 @@ public final class Fight {
     /** Who has been marked by going through them, and until when. */
     final Map<Integer, Float> marked = new HashMap<Integer, Float>();
     private final Map<Integer, Float> cut = new HashMap<Integer, Float>();
-    private int cuts;
+    private int cuts, cutTurn = -1;
 
     // ---- what only some weapons know
     /** Candlewright: how high the flame stands, 0 to 10, and since it was last fed. */
@@ -171,6 +173,8 @@ public final class Fight {
     float swap = -1;
     String shown = "";
     int swapTo;
+    /** The weapon that was asked for in the middle of a blow, or -1. */
+    private int wish = -1;
     float drink = -1;
     private boolean drinkWas, firstWas, secondWas, inspectWas, drunk;
     float inspect = -1;
@@ -247,7 +251,7 @@ public final class Fight {
         move = null;
         drawing = guard = false;
         step = -1;
-        slide = swap = drink = inspect = -1;
+        slide = swap = drink = inspect = wish = -1;
         sprints = spent = false;
         run = 0;
         dying = kneels = -1;
@@ -289,6 +293,12 @@ public final class Fight {
             turning -= Feel.real;
             face(p, turnTo, .3f);
         }
+        // What is clicked meanwhile is not owed to anybody afterwards.
+        if (Reckon.on() || Pup.riding() || dying >= 0) {
+            sawDown = downs;
+            sawUp = ups;
+            attackWas = Keys.down(mc.gameSettings.keyBindAttack);
+        }
         if (Reckon.on()) Reckon.frame(s, p, dt);
         else keys(s, p, dt);
         advance(s, p, dt);
@@ -328,7 +338,14 @@ public final class Fight {
     private void keys(Stage s, EntityPlayerSP p, float dt) {
         // On our dragon's back its teeth and its breath are what the hands command.
         boolean rides = Pup.riding();
-        attack = !rides && clicked(Keys.down(mc.gameSettings.keyBindAttack), dt);
+        boolean pressed = Keys.down(mc.gameSettings.keyBindAttack);
+        if (!Keys.free()) shut = true;
+        else if (!pressed) shut = false;
+        if (shut) {
+            sawDown = downs;
+            sawUp = ups;
+        }
+        attack = !rides && clicked(pressed && !shut, dt);
         boolean use = !rides && Keys.down(mc.gameSettings.keyBindUseItem), sneakKey = !rides && Keys.down(Keys.SNEAK), drinkKey = Keys.down(Keys.DRINK);
         boolean first = Keys.down(Keys.FIRST), second = Keys.down(Keys.SECOND), look = Keys.down(Keys.INSPECT), jump = !rides && Keys.down(mc.gameSettings.keyBindJump);
         if (dying >= 0) {
@@ -338,7 +355,8 @@ public final class Fight {
         }
         Family family = weapon().family;
         if (attack && !attackWas) {
-            queued = WAITS;
+            // After the contact it waits for as long as the blow still takes, however slow the weapon is.
+            queued = move != null && !move.falls && t >= move.strike ? Math.max(WAITS, (move.open - t) / pace() + Math.max(0, stuck) + .1f) : WAITS;
             fresh = true;
             calm = Feel.now() - pressedAt > .3f;
             pressedAt = Feel.now();
@@ -347,6 +365,7 @@ public final class Fight {
         if (!attack) fresh = ours = false;
         if (first && !firstWas) swap(0);
         if (second && !secondWas) swap(1);
+        if (wish >= 0 && (move == null || t >= move.spent)) swap(wish);
         if (drinkKey && !drinkWas && drink < 0 && Mine.KIT.flasks > 0 && Mine.health() < Mine.maxHealth() - .5f) {
             drink = 0;
             drunk = false;
@@ -382,7 +401,11 @@ public final class Fight {
                 Reckon.begin(s, p);
             } else if (ready()) strike(p);
         }
-        if (drawing && !attack) let(p);
+        if (drawing && !attack) {
+            // A screen, or somebody who begins to speak, has not let go of anything.
+            if (Keys.free()) let(p);
+            else stop();
+        }
         candles(p);
 
         attackWas = attack;
@@ -421,7 +444,7 @@ public final class Fight {
         if (guard) guard(false, true);
         if (f == Family.BOW || w.is("dowser")) {
             drawing = true;
-            draw = quick && w.is("poacher") ? w.full() - .1f : 0;
+            draw = !quick || w.is("dowser") || w.is("kitestring") || w.is("threestring") ? 0 : w.is("poacher") ? w.full() - .1f : w.full() * (w.is("longwait") ? .5f : .85f);
             quick = full = false;
             inspect = drink = -1;
             Hands.I.hold(right, left);
@@ -460,7 +483,7 @@ public final class Fight {
                 p.motionY = Math.max(p.motionY, .58);
                 return;
             }
-            if (knows(Skill.PLUNGE) && p.rotationPitch > 25 && height > 1.2) {
+            if (knows(Skill.PLUNGE) && p.rotationPitch > 25 && height > .7) {
                 play(Moves.of(n + ".plunge"), 1);
                 p.motionY = Math.min(p.motionY, -.85);
                 Noises.near("swing.heavy", 1, .8f);
@@ -888,7 +911,7 @@ public final class Fight {
         if (w.is("fetch") && m.reach > 10) Flights.shield(s, p, m, much, catches);
         if (w.is("wasps") && m.weapon != null) Flights.bee(p, m);
         if (w.is("candlewright") && m.id.equals("candlewright.heavy")) {
-            if (flame >= 2) Flights.wave(p, m, .35f + .11f * flame, flame);
+            if (flame >= 2) Flights.wave(p, m, .25f + .19f * flame, flame);
             Noises.arm(w.id, "flare", 0, .5f + flame * .05f, 1);
             flame = 0;
         }
@@ -986,12 +1009,12 @@ public final class Fight {
     private void stepIn(EntityPlayerSP p, Move m) {
         float ahead = p.movementInput == null ? 0 : p.movementInput.moveForward;
         double far = m.step;
+        Weapon mine = weapon();
         EntityFoe near = ahead(p, m.reach + 1.6);
-        if (near != null) far = Math.min(m.step * 1.7 + .3, Math.max(0, near.getDistanceToEntity(p) - near.width / 2 - 1.5));
+        if (near != null) far = Math.min(m.step * 1.7 + .3, Math.max(0, near.getDistanceToEntity(p) - near.width / 2 - (mine.is("heron") && m.weapon != null ? m.reach - .8 : 1.5)));
         else if (ahead <= 0) far *= .3;
         if (ahead < 0 || m.step == 0 || !p.onGround) far = 0;
         double yaw = Math.toRadians(p.rotationYaw), sin = -Math.sin(yaw), cos = Math.cos(yaw);
-        Weapon mine = weapon();
         if (m.weapon != null && mine.is("floe") && p.onGround) {
             // Whichever way we are going, only much further.
             double side = p.movementInput == null ? 0 : p.movementInput.moveStrafe, l = Math.sqrt(ahead * ahead + side * side), x = l < .01 ? sin : (sin * ahead + cos * side) / l, z = l < .01 ? cos : (cos * ahead - sin * side) / l;
@@ -1305,7 +1328,15 @@ public final class Fight {
     /** Eight without an answer, and the ninth opens all of them again. */
     private void briar(EntityFoe e) {
         cut.put(e.getEntityId(), Feel.now() + 12);
-        if (++cuts < 9) return;
+        // A lash is one, however many it catches.
+        if (cutTurn == turn) return;
+        cutTurn = turn;
+        cuts++;
+        if (cuts >= 6 && cuts < 9) {
+            Hands.I.glint();
+            Noises.near("true", .5f, .8f + .1f * (cuts - 5));
+        }
+        if (cuts < 9) return;
         cuts = 0;
         Move m = Moves.of("knives.open");
         for (Map.Entry<Integer, Float> c : new HashMap<Integer, Float>(cut).entrySet()) {
@@ -1315,7 +1346,7 @@ public final class Fight {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("foe", f.getEntityId());
             tag.setString("move", m.id);
-            tag.setFloat("much", .6f);
+            tag.setFloat("much", 1);
             tag.setBoolean("crit", true);
             put(tag, "a", f.posX, f.posY + f.height * .6, f.posZ);
             put(tag, "w", 0, .4, 0);
@@ -1401,7 +1432,8 @@ public final class Fight {
         forwardWas = forward;
         boolean key = !rides && Keys.down(Keys.SPRINT);
         // To run is to change one's mind: a blow that is not on its way yet, or has done what it was for, is dropped for it.
-        if ((key && !runWas || twice) && forward && move != null && !move.falls && (t < move.strike * .7f || t >= move.open) && !Reckon.on()) stop();
+        // Two small steps are not a change of mind: they only cut short what is over.
+        if (forward && move != null && !move.falls && !Reckon.on() && ((key && !runWas || twice) && t >= move.open || key && !runWas && t < move.strike * .7f)) stop();
         runWas = key;
         if (Mine.stamina <= 1) spent = true;
         else if (Mine.stamina > 24) spent = false;
@@ -1517,9 +1549,16 @@ public final class Fight {
     }
 
     void swap(int to) {
+        boolean wished = wish >= 0;
+        wish = -1;
         if (Mine.KIT.hand[to].isEmpty() || dying >= 0 || Reckon.on()) return;
         if (Mine.KIT.held == to) {
-            if (swap >= 0) return;
+            // Back to the one we have, before the other was in our hand.
+            if (swap >= 0) {
+                if (swap < .13f) swap = -1;
+                return;
+            }
+            if (wished) return;
             if (put) drawn(true);
             else if (move == null && !drawing && !guard) {
                 put = true;
@@ -1529,7 +1568,10 @@ public final class Fight {
             return;
         }
         put = false;
-        if (move != null && t < move.spent && t > move.strike) return;
+        if (move != null && t < move.spent && t > move.strike) {
+            wish = to;
+            return;
+        }
         stop();
         if (guard) guard(false, false);
         waiting = 0;
@@ -1617,6 +1659,8 @@ public final class Fight {
             if (!keeps && (drawing || f == Family.STAFF && move != null) && (harm > 9 || f == Family.STAFF)) {
                 stop();
                 waiting = 0;
+                // The button is still down: a bow is drawn again, from the beginning.
+                if (attack && f == Family.BOW) queued = .4f;
             }
             if (harm > 14 && !wears(Charm.PEBBLE)) Spells.stop();
         }

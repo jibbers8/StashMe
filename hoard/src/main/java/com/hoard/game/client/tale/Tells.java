@@ -131,9 +131,15 @@ final class Tells implements Glass.Teller {
     /** Of a mark, or of somebody. */
     static double[] where(String where) {
         if (where.startsWith("who:")) {
-            double[] at = Folk.where(where.substring(4));
-            if (at != null) return at;
-            return null;
+            // Of several, the first who has something to say to us; or else the first who is there at all.
+            double[] any = null;
+            for (String id : where.substring(4).split(",")) {
+                double[] at = Folk.where(id);
+                if (at == null) continue;
+                if (com.hoard.rpg.story.People.of(id).news(Ours.TALE) != null) return at;
+                if (any == null) any = at;
+            }
+            return any;
         }
         Spot at = Spot.of(where);
         Places.Place m = Hoard.places().one(at.mark);

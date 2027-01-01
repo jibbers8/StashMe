@@ -74,7 +74,7 @@ public final class Moves {
         // Two beats, over and over, for as long as they land.
         own("candlewright", s, "sword.1", false, .07, .15, .23, .54, 6, 6, 2.5, 3.0, .32, .028, .12);
         own("candlewright", s, "sword.2", false, .07, .15, .23, .54, 6, 6, 2.5, 3.0, .32, .028, .12);
-        heavy("candlewright", s, "sword.heavy", .07, .22, .50, .92, 14, 26, 8, 4.2, .50, .10, .4);
+        heavy("candlewright", s, "sword.heavy", .07, .22, .50, .92, 20, 26, 8, 4.2, .50, .10, .4);
         // Push, and then bring it down on them.
         own("gatekeeper", s, "sword.heavy", false, .26, .42, .62, 1.05, 12, 34, 18, 2.7, .95, .10, 1.1);
         own("gatekeeper", s, "sword.3", true, .44, .58, 1.00, 1.50, 38, 54, 9, 3.0, .90, .16, .4);
@@ -97,7 +97,7 @@ public final class Moves {
         for (int i = 0; i < 6; i++) own("miller", g, i % 2 == 0 ? "great.1" : "great.2", i == 5, .20, .38, .50, 1.05, 18, 20, 8, 5.4, .50, i == 5 ? .07 : .035, 1.0);
         // One.
         own("patience", g, "great.3", true, .92, 1.06, 1.56, 2.10, 90, 130, 16, 4.8, .60, .19, 1.4);
-        heavy("patience", g, "great.heavy", .09, .22, .90, 1.45, 95, 130, 16, 4.8, .60, .19, 1.0);
+        heavy("patience", g, "great.heavy", .09, .22, .90, 1.45, 140, 130, 16, 4.8, .60, .19, 1.0);
         // Low and long, and we slide along behind it.
         own("floe", g, "great.1", false, .15, .31, .42, .90, 15, 14, 5, 3.8, .44, .05, 3.0);
         own("floe", g, "great.2", false, .15, .31, .42, .90, 15, 14, 5, 3.8, .44, .05, 3.0);

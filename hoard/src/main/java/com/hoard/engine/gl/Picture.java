@@ -2,6 +2,9 @@ package com.hoard.engine.gl;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The pictures the rich look is made of on its way to the screen. Made again whenever the window or what is asked of them changes. */
 final class Picture {
     final int width, height, samples;
@@ -22,24 +25,37 @@ final class Picture {
         Target d = null;
         while (s > 1 && d == null)
             try {
-                d = new Target(width, height, Target.Colour.HALVES, true, s);
+                d = make(width, height, Target.Colour.HALVES, true, s);
             } catch (IllegalStateException e) {
                 s /= 2;
             }
         samples = d == null ? 0 : s;
-        drawn = d == null ? new Target(width, height, Target.Colour.HALVES, true) : d;
-        kept = new Target(width, height, Target.Colour.HALVES, true);
-        mirror = q.water > 0 ? new Target(width / 2, height / 2, Target.Colour.HALVES, true) : null;
-        mist = q.mist ? new Target[]{new Target(width / 4, height / 4, Target.Colour.HALVES, false), new Target(width / 4, height / 4, Target.Colour.HALVES, false)} : null;
+        drawn = d == null ? make(width, height, Target.Colour.HALVES, true, 0) : d;
+        kept = make(width, height, Target.Colour.HALVES, true, 0);
+        mirror = q.water > 0 ? make(width / 2, height / 2, Target.Colour.HALVES, true, 0) : null;
+        mist = q.mist ? new Target[]{make(width / 4, height / 4, Target.Colour.HALVES, false, 0), make(width / 4, height / 4, Target.Colour.HALVES, false, 0)} : null;
         glow = new Target[q.bloom ? 6 : 0];
-        for (int i = 0; i < glow.length; i++) glow[i] = new Target(width >> i + 1, height >> i + 1, Target.Colour.HALVES, false);
-        last = q.smooth == 1 || q.smooth > 1 && samples == 0 ? new Target(width, height, Target.Colour.BYTES, false) : null;
+        for (int i = 0; i < glow.length; i++) glow[i] = make(width >> i + 1, height >> i + 1, Target.Colour.HALVES, false, 0);
+        last = q.smooth == 1 || q.smooth > 1 && samples == 0 ? make(width, height, Target.Colour.BYTES, false, 0) : null;
+    }
+
+    private final List<Target> made = new ArrayList<Target>();
+
+    /** If there is no room for one of them, the others go too. */
+    private Target make(int width, int height, Target.Colour kind, boolean deep, int samples) {
+        try {
+            Target t = samples > 0 ? new Target(width, height, kind, deep, samples) : new Target(width, height, kind, deep);
+            made.add(t);
+            return t;
+        } catch (IllegalStateException e) {
+            close();
+            throw e;
+        }
     }
 
     void close() {
-        for (Target t : new Target[]{drawn, kept, mirror, last}) if (t != null) t.close();
-        for (Target t : glow) t.close();
-        if (mist != null) for (Target t : mist) t.close();
+        for (Target t : made) t.close();
+        made.clear();
     }
 
     /** One triangle over the whole picture. */
