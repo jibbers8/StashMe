@@ -78,6 +78,11 @@ public final class Ride {
         told = 6;
     }
 
+    /** Off it, whatever we were at: we are somewhere else. */
+    public static void down() {
+        if (Pup.riding()) I.off(true);
+    }
+
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;

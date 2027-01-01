@@ -102,6 +102,15 @@ public class StuckTest {
             tale.run(effects);
         }
 
+        private void run(People.Say s, int node, int answer) {
+            People.Node n = s.nodes.get(node);
+            for (String e : answer < 0 ? n.effects : n.answers.get(answer).effects) if (e.startsWith("give:") && !gave.add(s.id)) {
+                wrong.add(s.id + " gives the same again");
+                break;
+            } else if (e.startsWith("give:")) break;
+            tale.said(s, node, answer);
+        }
+
         /** Everything that could be done now. */
         private List<Runnable> can() {
             List<Runnable> l = new ArrayList<Runnable>();
@@ -144,14 +153,14 @@ public class StuckTest {
             for (int i = 0; i < s.nodes.size(); i++) {
                 People.Node n = s.nodes.get(i);
                 if (i >= until && n.effects == null) return;
-                if (n.effects != null) run(s.id, n.effects);
+                if (n.effects != null) run(s, i, -1);
                 if (n.answers == null) continue;
                 List<People.Answer> open = new ArrayList<People.Answer>();
                 for (People.Answer a : n.answers) if (a.when.holds(tale)) open.add(a);
                 if (open.isEmpty()) wrong.add("nothing to answer in " + s.id);
-                else run(s.id, open.get(dice.nextInt(open.size())).effects);
+                else run(s, i, n.answers.indexOf(open.get(dice.nextInt(open.size()))));
             }
-            if (s.when.once) tale.raise("said." + s.id);
+            tale.said(s, s.nodes.size(), -1);
         }
 
         /** The great quests always have somebody waiting where the glass points. */

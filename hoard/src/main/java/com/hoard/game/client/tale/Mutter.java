@@ -69,6 +69,8 @@ final class Mutter {
             float[] at = Glass.see(o.x, o.eyes(), o.z);
             if (at[2] < 1 || Camera.clear(p.posX, p.posY + p.getEyeHeight(), p.posZ, o.x, o.eyes(), o.z) < far - 1.2) continue;
             List<Heard> l = Heard.of(o.who.id, Ours.TALE);
+            // Whoever has asked for one more evening is not told how light it is.
+            if (Sky.hour == 1) l.removeIf(x -> x.when.words.matches("(.* )?dawn( .*)?"));
             if (l.isEmpty()) continue;
             Heard h = null;
             // The newest thing there is to talk about comes first.

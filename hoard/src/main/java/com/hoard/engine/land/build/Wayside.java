@@ -71,7 +71,7 @@ final class Wayside extends Home {
         set(x, y + 1, z - 1, Vox.CLOTH_CREAM, Form.WALL_N);
         for (int[] p : new int[][]{{5, 0}, {6, 0}, {7, 1}, {7, 0}}) add(x + p[0], y + (p[0] < 7 ? 1 : 0), z + p[1] + (p[0] < 7 ? 1 : 0), Vox.CLOTH_CREAM, Form.LAYER1);
         // the wheel that did it, on its own at last
-        wheel(x + 1, y, z - 3, false);
+        wheel(x - 2, y, z - 1, false);
         for (int a = 1; a < 4; a++) set(x - a, y, z + 1, Vox.TIMBER_LIE, Form.ROD_X);
         set(x - 3, y, z + 2, Vox.ROPE, Form.LAYER1);
         lantern(x + 6, y + 3, z + 1);
@@ -86,8 +86,10 @@ final class Wayside extends Home {
             }
         }
         // what the dead knight carried, laid out by nobody
-        String[] kit = {"sword", "staff", "bow"};
-        for (int i = 0; i < 3; i++) mark("kit " + kit[i], x + 4.5 + i * 1.6, y, z - 3.5, W, 0);
+        // in a half circle before whoever has just opened his eyes, so that all three are there to be chosen from
+        mark("kit sword", x + 4.6, y, z - 5.6, W, 0);
+        mark("kit staff", x + 5.4, y, z - 4.4, W, 0);
+        mark("kit bow", x + 6.5, y, z - 3.2, W, 0);
         mark("kit knight", x + 9.5, y, z - .5, W, 0);
     }
 

@@ -204,11 +204,13 @@ public final class Fights {
             if (p != e.player) {
                 Fighter.forget(e.player);
                 Magic.forget(e.player);
+                com.hoard.game.Hardness.next(p);
                 return;
             }
         Fighter.forget();
         Magic.forget();
         Combat.forget();
+        com.hoard.game.roam.Roads.forget();
     }
 
     /** Minecraft has no say in what hurts us here. */

@@ -373,6 +373,9 @@ class Mind {
     /** The nearest of those it has a quarrel with who are not us, or null. */
     private EntityFoe rival() {
         if (me.side == null) return null;
+        // Not before somebody is near enough to see it, or we would only ever find the winners.
+        EntityPlayer by = nearest();
+        if (by == null || by.getDistanceSqToEntity(me) > 32 * 32) return null;
         EntityFoe best = null;
         double d = 17 * 17;
         for (EntityFoe o : Foes.all()) {

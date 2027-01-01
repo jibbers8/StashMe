@@ -152,8 +152,14 @@ public class Show extends GuiScreen implements Board.Host {
         if (d != 0) board.wheel(d > 0 ? 1 : -1);
     }
 
+    /** The last key to have gone down on this page. */
+    private int pressed = -1;
+
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
+        // Held since before there was a page: whoever still walks does not call his dragon "wwww".
+        if (!Keyboard.isRepeatEvent()) pressed = code;
+        else if (code != pressed) return;
         // A key held down means itself once: whoever leans on the one that opened a page would shut it again, or talk past
         // everything somebody has to say and give the first answer to it. Only the arrows go on, rubbing out, and whoever is writing a name.
         if (Keyboard.isRepeatEvent() && !(board instanceof com.hoard.rpg.glass.NameBoard) && !board.repeats(code)) return;

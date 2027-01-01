@@ -29,6 +29,8 @@ public final class Tale implements Facts {
 
     private final Map<String, Integer> steps = new LinkedHashMap<String, Integer>(), counts = new LinkedHashMap<String, Integer>();
     private final Set<String> flags = new LinkedHashSet<String>();
+    /** Quests a later version of the game has and this one does not, as they stood: carried along for when the later one comes back. */
+    private final Map<String, String> strange = new LinkedHashMap<String, String>();
     /** Each line of the journal that has been written, "road 3", the oldest first. */
     public final List<String> journal = new ArrayList<String>();
     /** The one the glass points at. */
@@ -111,7 +113,8 @@ public final class Tale implements Facts {
         counts.remove(quest);
         journal.add(quest + " " + step);
         if (hands != null) hands.moved(q, step);
-        run(q.step(step).effects);
+        // Whoever does the great thing first has what he would have been given on the way to it.
+        for (int i = was + 1; i <= step; i++) run(q.step(i).effects);
     }
 
     public void finish(String quest) {
@@ -186,6 +189,25 @@ public final class Tale implements Facts {
         return on;
     }
 
+    /**
+     * Somebody is being talked to, and this far he has got: each thing that happens is told as we come to it. Two of us may be hearing it at
+     * once, and what it gives it gives to both, so it is given once. True when it is over.
+     */
+    public boolean said(People.Say s, int node, int answer) {
+        if (node >= s.nodes.size()) {
+            if (s.when.once) raise("said." + s.id);
+            return true;
+        }
+        People.Node n = s.nodes.get(node);
+        if (!s.when.holds(this) || s.when.once && flag("said." + s.id)) return false;
+        if (n.effects != null) {
+            // What is said only once has been said as soon as anything came of it, whether or not one stays for the last word.
+            if (s.when.once) raise("said." + s.id);
+            run(n.effects);
+        } else if (n.answers != null && answer >= 0 && answer < n.answers.size() && n.answers.get(answer).when.holds(this)) run(n.answers.get(answer).effects);
+        return false;
+    }
+
     /** Whatever people and things do: see the top of people.txt. */
     public void run(String[] effects) {
         for (String e : effects) {
@@ -218,6 +240,7 @@ public final class Tale implements Facts {
     public String write() {
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, Integer> e : steps.entrySet()) b.append("s ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
+        for (Map.Entry<String, String> e : strange.entrySet()) b.append("s ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
         for (Map.Entry<String, Integer> e : counts.entrySet()) b.append("c ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
         for (String f : flags) b.append("f ").append(f).append('\n');
         for (String j : journal) b.append("j ").append(j).append('\n');
@@ -227,6 +250,7 @@ public final class Tale implements Facts {
 
     public void read(String s) {
         steps.clear();
+        strange.clear();
         counts.clear();
         flags.clear();
         journal.clear();
@@ -238,8 +262,9 @@ public final class Tale implements Facts {
             try {
                 switch (l.charAt(0)) {
                     case 's':
-                        // A quest that a newer version of the game no longer has is forgotten, and so is a step.
-                        if (Quests.has(r.substring(0, sp))) steps.put(r.substring(0, sp), Math.min(Integer.parseInt(r.substring(sp + 1)), Quests.of(r.substring(0, sp)).steps.size()));
+                        // A quest that this version of the game does not have does nothing in it, and a step is forgotten.
+                        if (!Quests.has(r.substring(0, sp))) strange.put(r.substring(0, sp), r.substring(sp + 1));
+                        else steps.put(r.substring(0, sp), Math.min(Integer.parseInt(r.substring(sp + 1)), Quests.of(r.substring(0, sp)).steps.size()));
                         break;
                     case 'c':
                         counts.put(r.substring(0, sp), Integer.parseInt(r.substring(sp + 1)));
@@ -258,6 +283,14 @@ public final class Tale implements Facts {
             } catch (RuntimeException e) {
                 // One bad line is not worth losing the rest for.
             }
+        }
+        // No great quest is past a dragon that is alive: the Queen once thanked people for a morning that had not come, and then there was nothing left to do.
+        for (Quests.Quest q : Quests.all()) for (int i = 1; q.main && i <= q.steps.size(); i++) {
+            Quests.Step d = q.step(i);
+            if (!d.deed.equals("freed") || flag("freed." + d.to) || step(q.id) >= 0 && step(q.id) <= i) continue;
+            steps.put(q.id, i);
+            counts.remove(q.id);
+            for (int k = i + 1; k <= q.steps.size(); k++) journal.remove(q.id + " " + k);
         }
     }
 }

@@ -265,7 +265,7 @@ public final class Fight {
         stave = 0;
         run = 0;
         dying = kneels = -1;
-        winded = queued = haste = 0;
+        winded = queued = haste = turning = 0;
         pushX = pushZ = 0;
         towed = null;
         waiting = turns = beats = catches = glideFor = 0;

@@ -55,13 +55,6 @@ public abstract class Human extends Biped {
 
     // ---- things several of them wear
 
-    /** Breast and back plate with a ridge down the front, over a chest so wide, high and deep. */
-    protected void cuirass(int w, int h, int d, double from, Coat plate) {
-        chestBone.over(-w / 2.0, from, -d / 2.0, w, h, d, .6, plate);
-        chestBone.over(-w / 2.0 + 1, from + h / 2.0, -d / 2.0 - 1, w - 2, h - h / 2, 1, .35, plate.shade(1));
-        chestBone.over(-1, from + 1, -d / 2.0 - 1.3, 2, h - 2, 1, .1, plate.shade(1));
-    }
-
     /** A shoulder: a cap and two lames under it. */
     protected void pauldrons(Coat plate, int wide, double grow) {
         for (int i = 1; i >= -1; i -= 2) {

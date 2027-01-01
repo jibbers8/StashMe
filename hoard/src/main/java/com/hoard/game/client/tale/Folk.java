@@ -262,9 +262,36 @@ public final class Folk implements Eyes.Prop {
         MinecraftForge.EVENT_BUS.register(new Bags());
     }
 
+    /** x y z and for how long each of those has been rising we have talked to ourselves; less than nothing until somebody looks. */
+    private static final List<double[]> RISEN = new ArrayList<double[]>();
+
+    /** Now. */
+    static void rise() {
+        for (double[] r : RISEN) if (r[3] < 0) r[3] = 0;
+    }
+
+    private static void risen(Stage s, float dt) {
+        for (java.util.Iterator<double[]> i = RISEN.iterator(); i.hasNext(); ) {
+            double[] r = i.next();
+            if (r[3] < 0) continue;
+            double t = r[3] += dt, y = r[1] + .16 * t * t * Math.min(1, t / 3);
+            if (t > 16) {
+                i.remove();
+                continue;
+            }
+            float seen = (float) (Math.min(1, t * 1.2) * Math.min(1, (16 - t) / 3)), still = .92f + .08f * (float) Math.sin(t * 5 + r[0]);
+            double x = r[0] + Math.sin(t * .7 + r[2]) * .12 * Math.min(3, t);
+            s.motes.add(new Stage.Mote("dot", x, y, r[2], .34f, 0, 1, .78f, .4f, seen, 6 * still));
+            s.motes.add(new Stage.Mote("glow", x, y, r[2], 2.2f, 0, 1, .6f, .24f, .8f * seen * still, 2.4f));
+            s.lamps.add(new Stage.Lamp(x, y, r[2], 1.7f * seen, 1.05f * seen, .45f * seen, 9));
+        }
+    }
+
     // ---- who is where
 
     private static void arrange(World w) {
+        // Who was dead and is let go does not go out like a candle: there is a light where he stood, and it goes up after the others.
+        if (Ours.TALE.flag("freed.dirge")) for (One o : HERE) if (o.who.id.startsWith("ghost.") && o.who.where(Ours.TALE) == null) RISEN.add(new double[]{o.x, o.y + 1.4, o.z, -1});
         HERE.clear();
         for (People.Person o : People.all()) {
             Spot s = o.where(Ours.TALE);
@@ -346,6 +373,7 @@ public final class Folk implements Eyes.Prop {
             last = began = s.time;
             ALL.clear();
             THINGS.clear();
+            RISEN.clear();
             Mutter.clear();
         }
         if (turn != Ours.turn) {
@@ -356,6 +384,7 @@ public final class Folk implements Eyes.Prop {
         last = s.time;
         Freed.late(dt);
         Sky.set(s);
+        risen(s, dt);
         beat++;
         int nth = 0;
         for (One o : HERE) {

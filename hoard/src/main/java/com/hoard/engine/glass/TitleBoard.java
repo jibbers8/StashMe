@@ -7,6 +7,8 @@ public class TitleBoard extends Board {
     /** One of the three books a game is kept in. */
     public static final class Book {
         public boolean empty = true;
+        /** There is one, and it cannot be read: nobody begins another on top of it without having burnt it. */
+        public boolean torn;
         public String dragon = "", dragonIcon = "dragon.egg", place = "", played = "", when = "";
         public final boolean[] freed = new boolean[4];
     }
@@ -177,6 +179,7 @@ public class TitleBoard extends Board {
         String id = "book" + i;
         boolean hot = spot(id, x, y, bw, bh - 18, () -> {
             if (burning >= 0) burning = -1;
+            else if (b.torn) host.noise("ui.deny", .8f, 1);
             else leave(() -> acts.play(i));
         });
         int up = Math.round(warm(id) * 4);
@@ -190,14 +193,19 @@ public class TitleBoard extends Board {
             Letters.PLAIN.middle(c, "Nothing written yet", x + bw / 2, y + bh / 2 - 12, Inks.INK_FAINT);
             Letters.QUILL.middle(c, "Begin", x + bw / 2, y + bh / 2 + 4, hot ? Inks.WAX : Inks.INK_SOFT);
         } else {
-            c.pic(Icons.of(b.dragonIcon), x + bw / 2 - 8, y + 34);
-            // It may be called something long, and then it is written small.
-            boolean large = Letters.QUILL.width(b.dragon) <= bw - 12;
-            (large ? Letters.QUILL : Letters.PLAIN).middle(c, large ? b.dragon : Letters.PLAIN.head(b.dragon, bw - 10), x + bw / 2, y + (large ? 53 : 57), Inks.INK);
-            Letters.PLAIN.middle(c, b.place, x + bw / 2, y + 73, Inks.INK_SOFT);
-            Letters.PLAIN.middle(c, b.played, x + bw / 2, y + 85, Inks.INK_FAINT);
+            if (b.torn) {
+                int row = y + 40;
+                for (String s : Letters.PLAIN.wrap("The pages have stuck together. It cannot be read. Burnt, it is kept beside the others.", bw - 22)) Letters.PLAIN.middle(c, s, x + bw / 2, (row += 11) - 11, Inks.INK_SOFT);
+            } else {
+                c.pic(Icons.of(b.dragonIcon), x + bw / 2 - 8, y + 34);
+                // It may be called something long, and then it is written small.
+                boolean large = Letters.QUILL.width(b.dragon) <= bw - 12;
+                (large ? Letters.QUILL : Letters.PLAIN).middle(c, large ? b.dragon : Letters.PLAIN.head(b.dragon, bw - 10), x + bw / 2, y + (large ? 53 : 57), Inks.INK);
+                Letters.PLAIN.middle(c, b.place, x + bw / 2, y + 73, Inks.INK_SOFT);
+                Letters.PLAIN.middle(c, b.played, x + bw / 2, y + 85, Inks.INK_FAINT);
+            }
             // A seal for each hoard that has gone home.
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < 4 && !b.torn; k++) {
                 int sx = x + bw / 2 - 34 + k * 18;
                 if (b.freed[k]) c.pic(Sheets.wax(14, 13, 40 + k), sx, y + bh - 47);
                 else {

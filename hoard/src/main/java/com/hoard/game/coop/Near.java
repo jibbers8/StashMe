@@ -29,6 +29,7 @@ public final class Near {
     }
 
     public static void register() {
+        Same.register();
         MinecraftForge.EVENT_BUS.register(new Near());
         // What somebody's hands are doing, and where his dragon is. It only shows, so it is passed on as it is; but only what we know of.
         Wire.onServer("pose", (p, t) -> {

@@ -736,7 +736,6 @@ final class Asides extends Home {
         // who beats time stands on this, with his back to the public, like the real ones
         p.set(-2, y, -1, Vox.OAK_WOOD, Form.BEAM_Z);
         p.set(-2, y, 0, Vox.OAK_WOOD, Form.SLAB);
-        p.mark("aside.choir.log", -1.5, y + .5, .5, E, 0);
         p.set(-1, y, -2, Vox.TIMBER, Form.POST);
         p.set(-1, y + 1, -2, Vox.CHART, Form.SLAB);
         // the drum

@@ -6,6 +6,8 @@ import net.minecraft.nbt.NBTTagCompound;
 public final class Hardness {
     public static final int SQUIRE = 0, KNIGHT = 1, DRAGON = 2;
     private static volatile int now = KNIGHT;
+    /** What each of those who are here would have it. */
+    private static final java.util.Map<String, Integer> SAID = new java.util.HashMap<String, Integer>();
 
     private Hardness() {
     }
@@ -16,9 +18,16 @@ public final class Hardness {
 
     public static void register() {
         com.hoard.game.net.Wire.onServer("hard", (p, t) -> {
+            SAID.put(p.getName(), Math.max(SQUIRE, Math.min(DRAGON, t.getInteger("n"))));
             // With friends in, it is as hard as it is for whoever let them in.
-            if (com.hoard.game.coop.Near.host(p)) now = Math.max(SQUIRE, Math.min(DRAGON, t.getInteger("n")));
+            if (com.hoard.game.coop.Near.host(p)) next(p);
         });
+    }
+
+    /** Whoever let the others in has left, and now it goes by this one. */
+    public static void next(net.minecraft.entity.player.EntityPlayerMP p) {
+        Integer n = SAID.get(p.getName());
+        if (n != null) now = n;
     }
 
     /** From the client. */

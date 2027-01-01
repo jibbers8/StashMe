@@ -122,7 +122,7 @@ public final class Foes {
 
     /** Coins fly out of it and then to us. They count when they arrive. */
     static void reward(final EntityPlayerMP who, EntityFoe f) {
-        if (who == null || f.kind.coins <= 0) return;
+        if (who == null || f.kind.coins <= 0 || Lairs.dreaming(f)) return;
         int coins = Math.max(1, Math.round(f.kind.coins * (.7f + f.worldObj.rand.nextFloat() * .6f)));
         spill(who, f.posX, f.posY + f.height * .6, f.posZ, coins);
     }

@@ -47,7 +47,10 @@ public final class Lairs {
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
                 // Whoever falls in a dream wakes where he fell asleep anyway.
-                if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) over();
+                if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) {
+                    over();
+                    com.hoard.game.hero.Hero.of(who).page("fight").removeTag("dream");
+                }
             }
         });
     }
@@ -61,7 +64,7 @@ public final class Lairs {
 
     // ---- a fight once more, asleep beside a hearth
 
-    /** Which of them is being dreamt of, by whom, and beside which hearth. It is written down nowhere: whoever leaves in the middle of it has dreamt it, and that is all. */
+    /** Which of them is being dreamt of, by whom, and beside which hearth. Only the hearth is written down, for whoever leaves in the middle of it: that is where he wakes. */
     private static String dreamt = "";
     private static java.util.UUID dreamer;
     private static int beside;
@@ -70,6 +73,8 @@ public final class Lairs {
     private static void dream(EntityPlayerMP p, String id, int hearth) {
         Places.Place h = Hoard.places().one("hearth " + hearth), at = Hoard.places().one("lair " + id), door = Hoard.places().one(id.equals("dirge") ? "door orrin" : id.equals("kiln") ? "door forge" : "sight sorrow");
         if (!Beaten.DREAMS || dreamer != null || h == null || at == null || door == null || id.equals("vesper") || !com.hoard.rpg.Foe.known(id) || !dead(p, id) || Legs.sq(p.posX - h.x, p.posZ - h.z) > 400) return;
+        // Not over the head of a friend who happens to be there.
+        for (EntityPlayer o : p.worldObj.playerEntities) if (o != p && Legs.sq(o.posX - at.x, o.posZ - at.z) < (NEAR + 20) * (NEAR + 20)) return;
         EntityFoe f = HERE.get(id);
         if (f != null && !f.isDead && !(f.mind instanceof Wyrm && ((Wyrm) f.mind).gone)) return;
         if (f != null) f.setDead();
@@ -77,6 +82,7 @@ public final class Lairs {
         dreamt = id;
         dreamer = p.getUniqueID();
         beside = hearth;
+        com.hoard.game.hero.Hero.of(p).page("fight").setInteger("dream", hearth);
         double d = Math.sqrt(Legs.sq(at.x - door.x, at.z - door.z)), x = door.x + (at.x - door.x) / d * 4, z = door.z + (at.z - door.z) / d * 4;
         p.playerNetServerHandler.setPlayerLocation(x, Ways.floor(p.worldObj, x, door.y + 2, z, 12) + .05, z, (float) Math.toDegrees(Math.atan2(-(at.x - x), at.z - z)), 0);
     }
@@ -84,6 +90,8 @@ public final class Lairs {
     /** It goes back to being what it is: bones, with things growing on them. */
     private static void over() {
         EntityFoe f = HERE.remove(dreamt);
+        // With whatever it has called up.
+        if (f != null && f.dying < 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).calm();
         if (f != null) f.setDead();
         Shots.clear();
         dreamt = "";
@@ -103,13 +111,20 @@ public final class Lairs {
         int n = beside;
         over();
         if (who == null) return;
+        com.hoard.game.hero.Hero.of(who).page("fight").removeTag("dream");
         NBTTagCompound t = new NBTTagCompound();
         t.setBoolean("won", won);
         Wire.to(who, "woke", t);
         com.hoard.game.hero.Story.wake(who, n);
     }
 
-    /** Whoever goes while he dreams is written down beside his hearth. */
+    /** Whether that one is part of a dream: nothing anybody has of it is there in the morning. */
+    static boolean dreaming(EntityFoe f) {
+        Places.Place at = dreamt.isEmpty() || f.camp != null ? null : Hoard.places().one("lair " + dreamt);
+        return at != null && Legs.sq(f.posX - at.x, f.posZ - at.z) < NEAR * NEAR;
+    }
+
+    /** Whoever goes while he dreams is written down beside his hearth, and wakes there when he comes back. */
     public static void left(EntityPlayerMP p) {
         if (!p.getUniqueID().equals(dreamer)) return;
         Places.Place h = Hoard.places().one("hearth " + beside);
@@ -205,6 +220,11 @@ public final class Lairs {
     private static void back(EntityPlayerMP p) {
         // Left in the middle of the last fight: there is nothing out there to stand on, and no dragon under us.
         if (Beaten.outAtSea(p.posX)) Vesper.home(p);
+        int slept = com.hoard.game.hero.Hero.of(p).page("fight").getInteger("dream");
+        if (slept > 0) {
+            com.hoard.game.hero.Hero.of(p).page("fight").removeTag("dream");
+            com.hoard.game.hero.Story.wake(p, slept);
+        }
         agree(p);
         tell(p, "");
         for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {

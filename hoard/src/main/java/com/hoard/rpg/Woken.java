@@ -49,6 +49,10 @@ public final class Woken {
         return best != null;
     }
 
+    public void forget() {
+        all.clear();
+    }
+
     public void woke(String who, String kind, double x, double z, double now) {
         One o = new One(kind, x, z, now + LASTS);
         o.said.add(who);

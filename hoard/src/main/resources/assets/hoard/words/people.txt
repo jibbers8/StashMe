@@ -87,7 +87,7 @@ Tansy will be furious. I am going to give her a medal.
 > They look like somebody's home.
   (sigh) Yes. That is what they were for.
 ! give:ends.200 finish:fires
-? sun=4
+? sun=5
 Shh. I am asleep.
 > It's morning, ma'am.
   I know. I can hear it. (sigh) Leave the window open.
@@ -121,17 +121,6 @@ That was a kindness, and it lasted ten minutes. Tell him I said so.
   (sigh) No. I know. It is easier while there is still one to look for.
 ? sun=1
 (point) Go west, as far as there is. Hob keeps the light there. Be kind to his knees.
-? sun=5
-Shh. I am asleep.
-> It's morning, ma'am.
-  I know. I can hear it. (sigh) Leave the window open.
-> Yes, ma'am.
-  ...Is it still there? (sigh) Good. Leave the window open.
-I sent forty knights, and it was the squire who minded the horses.
-I have been trying to think what one gives a person for that. I keep falling asleep.
-(point) There is a coat of Dame Hester's on the hook by the door, and a key in the pocket.
-It is for the front gate. You may come in whenever you like, now. You need not say why.
-! give:point.1 finish:sun
 ~ dawn
 Shh. One is asleep.
 (sigh) Five more minutes.
@@ -248,7 +237,7 @@ Everything anybody owes is in that book. Without it I'm just a woman who worries
   (sigh) It is always today.
 ? tuesday=2 has:item.ledger
 (glad) Is that it? Is that the *ribbon*?
-> Here it is. | | take:item.ledger give:ends.160 give:point.1 finish:tuesday
+> Here it is. | | take:item.ledger give:ends.160 give:point.1 finish:tuesday +settled
   Oh, well done. A hundred and sixty candle-ends, as set down on... goodness. As set down on Tuesday.
   (sorry) Four hundred and six households, eleven years, compound. Nobody will ever get out from under it.
   It's *beautiful* work.
@@ -264,7 +253,7 @@ Everything anybody owes is in that book. Without it I'm just a woman who worries
   (sigh) No. I looked. I looked in all the drawers.
 I went and sat on the wall, and Mrs Arkwright brought me a bun. She has never brought me a bun.
 (sorry) I think I was a very *frightening* woman.
-! give:charm.magpie give:point.1 finish:tuesday
+! give:charm.magpie give:point.1 finish:tuesday +burnt
 ? once dawn burnt
 (laugh) It's Wednesday! And nobody owes *anybody*! I've bought a hat!
 ? once dawn

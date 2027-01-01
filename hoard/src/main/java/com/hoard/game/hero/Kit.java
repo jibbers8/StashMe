@@ -42,6 +42,8 @@ public final class Kit {
     public int ends;
     public int flasks = 3, flasksMost = 3;
     public final Map<String, Integer> items = new LinkedHashMap<String, Integer>();
+    /** What a later version of the game has put there and this one does not know, "charm.x", with its level: carried along, so that it is there when the later one comes back. */
+    private final Map<String, Integer> strange = new LinkedHashMap<String, Integer>();
     private EntityPlayerMP owner;
 
     /** The one the fight goes by: there is only ever one. */
@@ -216,6 +218,7 @@ public final class Kit {
         t.setInteger("flasks", flasks);
         t.setInteger("flasksMost", flasksMost);
         t.setTag("items", counts(items));
+        if (!strange.isEmpty()) t.setTag("strange", counts(strange));
     }
 
     public void read(NBTTagCompound t) {
@@ -227,9 +230,12 @@ public final class Kit {
         armours.clear();
         armours.addAll(strings(t, "armours"));
         charms.clear();
+        counts(t.getCompoundTag("strange"), strange);
         for (String s : strings(t, "charms")) if (Charm.of(s) != null) charms.add(Charm.of(s));
+        else strange.put("charm." + s, 1);
         spells.clear();
         for (String s : strings(t, "spells")) if (Spell.of(s) != null) spells.add(Spell.of(s));
+        else strange.put("spell." + s, 1);
         skills.clear();
         int lost = 0;
         for (String s : strings(t, "skills")) if (Skill.of(s) != null) skills.add(Skill.of(s));
@@ -243,7 +249,21 @@ public final class Kit {
         flasksMost = t.getInteger("flasksMost");
         counts(t.getCompoundTag("items"), items);
         // What a later version has done away with leaves our hands empty, and nothing worse.
-        for (java.util.Iterator<String> i = weapons.keySet().iterator(); i.hasNext(); ) if (!Weapons.has(i.next())) i.remove();
+        for (java.util.Iterator<Map.Entry<String, Integer>> i = weapons.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<String, Integer> w = i.next();
+            if (Weapons.has(w.getKey())) continue;
+            strange.put("weapon." + w.getKey(), w.getValue());
+            i.remove();
+        }
+        for (java.util.Iterator<Map.Entry<String, Integer>> i = strange.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<String, Integer> o = i.next();
+            String id = o.getKey().substring(o.getKey().indexOf('.') + 1);
+            if (o.getKey().startsWith("weapon.") && Weapons.has(id)) weapons.put(id, Math.max(o.getValue(), level(id)));
+            else if (o.getKey().startsWith("charm.") && Charm.of(id) != null) charms.add(Charm.of(id));
+            else if (o.getKey().startsWith("spell.") && Spell.of(id) != null) spells.add(Spell.of(id));
+            else continue;
+            i.remove();
+        }
         for (int i = 0; i < 2; i++) if (!weapons.containsKey(hand[i])) hand[i] = "";
         for (int i = 0; i < 3; i++) {
             if (Charm.of(worn[i]) == null) worn[i] = "";

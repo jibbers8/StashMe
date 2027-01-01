@@ -94,6 +94,12 @@ public final class Roads {
     private static final com.hoard.rpg.Woken WOKEN = new com.hoard.rpg.Woken();
     private static final java.util.Map<String, Asked> ASKED = new java.util.HashMap<String, Asked>();
 
+    /** Nobody is left here. What was woken in this country sleeps in the next. */
+    public static void forget() {
+        WOKEN.forget();
+        ASKED.clear();
+    }
+
     private static Asked asked(EntityPlayerMP p) {
         Asked a = ASKED.get(p.getName());
         if (a == null) ASKED.put(p.getName(), a = new Asked());

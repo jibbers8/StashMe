@@ -25,6 +25,8 @@ public final class Haunts {
         public double ambush;
         public boolean outward;
         public double[] bait;
+        /** Whom it stands with, if it has a quarrel with others than us. */
+        public String side;
 
         One(String kind, int job, double dx, double dz) {
             this.kind = kind;
@@ -60,6 +62,11 @@ public final class Haunts {
         /** Keeps a look-out. */
         One out() {
             outward = true;
+            return this;
+        }
+
+        One side(String with) {
+            side = with;
             return this;
         }
 
@@ -143,6 +150,9 @@ public final class Haunts {
         wild("wild bait", 842, 474, one("goblin cutter", EAT, 0, 0).bait(13, 11), one("goblin cutter", SLEEP, 14, 13).hides(7), one("goblin cutter", SLEEP, 11, 14).hides(7), one("goblin lobber", SLEEP, 19, 15).hides(9), one("goblin shield", SLEEP, 15, 9).hides(7));
         wild("wild wolves 1", 705, 715, one("wolf", STAND, 0, 0).walks(0, 0, 16, 6, 6, 18), one("wolf", STAND, 2, 1).walks(2, 1, 17, 8, 7, 20), one("wolf", STAND, -1, 3).walks(-1, 3, 14, 8, 4, 19));
         wild("wild wolves 2", 938, 588, one("wolf", SLEEP, 0, 0), one("wolf", SLEEP, 1.6, 1), one("wolf", EAT, -2, 2), one("wolf", STAND, 3, 4).walks(3, 4, -5, 6, -4, -5));
+        // Two lots who both want the same dead deer. They have at each other when somebody is there to see it, and whoever likes can wait.
+        wild("wild quarrel 1", 815, 510, one("wolf", EAT, 0, 0).walks(0, 0, 9, -1).side("wolves"), one("wolf", STAND, -2, 1).walks(-2, 1, 8, 1).side("wolves"));
+        wild("wild quarrel 2", 837, 510, one("goblin cutter", STAND, 0, 0).walks(0, 0, -7, 1).side("goblins"), one("goblin shield", STAND, 1.5, 1).side("goblins"));
         wild("wild boar 1", 736, 598, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
         wild("wild patrol 1", 806, 566, one("goblin shield", STAND, 0, 0).walks(0, 0, 14, 16, 26, 8), one("goblin cutter", STAND, -1, -2).walks(-1, -2, 13, 14, 25, 6), one("goblin archer", STAND, -3, -3).walks(-3, -3, 15, 8, 23, 5));
