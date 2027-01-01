@@ -795,6 +795,13 @@ final class Flights {
     }
 
     private static boolean land(Shot o, MovingObjectPosition m) {
+        // A little further in than where it hit: if that is a barrel, whoever keeps the lamp oil has to hear of it.
+        double in = .3 / Math.max(1, Math.sqrt(o.vx * o.vx + o.vy * o.vy + o.vz * o.vz));
+        if (Fx.cell(o.x + o.vx * in, o.y + o.vy * in, o.z + o.vz * in) == com.hoard.engine.land.Vox.BARREL) {
+            NBTTagCompound t = new NBTTagCompound();
+            Fight.put(t, "a", o.x, o.y, o.z);
+            Wire.toServer("crack", t);
+        }
         if (o.kind.equals("wave")) {
             Fx.mark("scorch", o.x, o.y, o.z, 2.2, 0, Fx.R.nextInt(4) * 90, 0x140C08, .8, 0, 8);
             return false;

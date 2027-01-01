@@ -137,7 +137,8 @@ public final class Shots {
     static void loose(EntityFoe from, String kind, double x, double y, double z, Entity at, Blow blow, double skill) {
         // Whoever takes cover behind lamp oil has not thought it through, and they have seen it.
         double[] oil = (kind.equals("arrow") || kind.equals("firepot")) && from.getRNG().nextInt(5) < 3 ? Camps.oil(at) : null;
-        if (oil != null) loose(from, kind, x, y, z, oil[0], oil[1] + (kind.equals("arrow") ? .6 : 1.2), oil[2], 0, 0, blow);
+        // Not through a wall, or it looks as if they could not shoot.
+        if (oil != null && Ways.blow(from.worldObj, x, y, z, oil[0], oil[1] + 1.15, oil[2])) loose(from, kind, x, y, z, oil[0], oil[1] + (kind.equals("arrow") ? .6 : 1.2), oil[2], 0, 0, blow);
         else loose(from, kind, x, y, z, at.posX, at.posY + 1.05, at.posZ, goingX(at) * skill, goingZ(at) * skill, blow);
     }
 

@@ -316,8 +316,8 @@ public final class Camps {
             for (EntityFoe f : new ArrayList<EntityFoe>(Foes.all())) {
                 if (f.isDead || f.dying >= 0 || !t.level(f.posY) || t.far(f.posX, f.posZ) > (t.oil ? .75 : 1.3) + f.width / 2) continue;
                 double vx = f.legs.thrownX, vz = f.legs.thrownZ;
-                // By his own two feet, or hopping out of somebody's way, he minds where he goes.
-                if (vx * vx + vz * vz < 3 * 3 || !f.flinching() && !f.broken()) continue;
+                // The barrel has stopped him already by the time he is asked. By his own two feet, or hopping out of somebody's way, he minds where he goes.
+                if (vx * vx + vz * vz < (t.oil ? 4 : 9) || !f.flinching() && !f.broken()) continue;
                 if (t.oil) light(w, t);
                 else {
                     scatter(w, t, vx, vz);
@@ -329,7 +329,7 @@ public final class Camps {
             // And whoever of us runs into it has knocked it over. Walking past does nothing.
             if (t.oil && t.live()) for (EntityPlayer p : w.playerEntities) {
                 double vx = Shots.goingX(p), vz = Shots.goingZ(p), d = t.far(p.posX, p.posZ);
-                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || d > 1.05 || !t.level(p.posY) || p.posY > t.y + .8 || vx * vx + vz * vz < RUNS * RUNS) continue;
+                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || d > 1.05 || !t.level(p.posY) || p.posY > t.y + 1.1 || vx * vx + vz * vz < RUNS * RUNS) continue;
                 if (vx * (t.x - p.posX) + vz * (t.z - p.posZ) < RUNS * .6 * d) continue;
                 light(w, t);
                 break;
