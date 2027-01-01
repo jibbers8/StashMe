@@ -110,7 +110,8 @@ final class More {
                 g.box(-9, -9, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b")).box(-9, 5, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b"));
                 g.box(-1.5, -15, -2.6, 3, 20, 2, Coat.plate(IRON)).box(-2.5, -4, -4, 5, 5, 3, Coat.plate(IRON).edge(Coat.flat(STEEL))).box(-1.5, -3, -5, 3, 3, 1, Coat.plate(IRON));
                 g.box(-9, -9, .7, 18, 2, 1, iron).box(-9, 5, .7, 18, 2, 1, iron).box(-1, -7, .8, 2, 12, 2, Coat.leather(HIDE)).box(-1, -8, 1, 2, 2, 1, iron).box(-1, 4, 1, 2, 2, 1, iron);
-                ends(m, g, -10, 14);
+                // The blow reaches a little past the rim.
+                ends(m, g, -10, 18);
                 return true;
             }
             case "heron": {
