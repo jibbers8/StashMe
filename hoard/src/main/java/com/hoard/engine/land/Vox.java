@@ -160,6 +160,9 @@ public enum Vox {
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),
     LINEN(skin(Look.LEAF, "linen").sway(.35f)), LINEN_BLUE(skin(Look.LEAF, "linen_blue").sway(.35f)), LINEN_RED(skin(Look.LEAF, "linen_red").sway(.35f)),
     SIGN_INN(skin(Look.SOLID, "sign_inn")), SIGN_SMITH(skin(Look.SOLID, "sign_smith")), SIGN_WAX(skin(Look.SOLID, "sign_wax")),
+    // The two halls: Kilnhall's black cloth and running iron, and what the Gilded build with, which neither dulls nor wears. DUSK is a shadow laid in stone
+    CLOTH_BLACK(skin(Look.SOLID, "cloth_black")), CLOTH_GOLD(skin(Look.SOLID, "cloth_gold")), MOLTEN(skin(Look.SOLID, "molten").glow(15, 9, 4)),
+    IVORY(skin(Look.SOLID, "ivory")), IVORY_TRIM(skin(Look.SOLID, "ivory_trim")), DUSK(skin(Look.SOLID, "dusk")), GILT(skin(Look.SOLID, "gilt")),
     CABBAGE(skin(Look.PLANT, "cabbage")), WHEAT(skin(Look.PLANT, "wheat").sway(.8f)), HERBS(skin(Look.PLANT, "herbs").sway(.5f)),
     ;
 
