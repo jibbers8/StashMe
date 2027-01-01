@@ -115,10 +115,22 @@ public class Wolf extends Beast {
     protected void live(Pose p, Motion m, State s) {
         super.live(p, m, s);
         // Ears back and lip up when it means it.
-        float k = Math.max(m.alert, s.ready) * (1 - m.broken);
+        float k = Math.max(m.alert, s.ready) * (1 - m.broken), hurt = Math.max(m.broken, m.struck * m.struck) * (1 - s.dead);
         turn(p, model.get("earR").index, 34 * k, 0, -10 * k);
         turn(p, model.get("earL").index, 34 * k, 0, 10 * k);
         turn(p, model.get("tail").index, wave(m.time * .7 + m.seed) * 4, wave(m.time * 1.1 + m.seed * .1) * 10 * (1 - k), 0);
         turn(p, jaw, -(6 + 3 * wave(m.time * 2.6)) * k, 0, 0);
+        // Hurt, it is a dog after all: ears flat out, tail under it.
+        turn(p, model.get("earR").index, 22 * hurt, 0, -44 * hurt);
+        turn(p, model.get("earL").index, 22 * hurt, 0, 44 * hurt);
+        turn(p, model.get("tail").index, -52 * hurt, 0, 0);
+        turn(p, model.get("tail2").index, -40 * hurt, 0, 0);
+        // It lands on its elbows and is up again at once; and it goes round nose first, like a fish.
+        Ogre.Heft h = Ogre.Heft.of(m, s, 3.1f, .38f);
+        float sink = h.sink * (1 - s.dead), to = h.swing * (1 - s.rooted) * (1 - s.dead);
+        move(p, hip, 0, 4.4 * sink, 0);
+        turn(p, chest, 10 * sink, 9 * to, 0);
+        turn(p, neck, -12 * sink, 10 * to, 0);
+        turn(p, hip, 0, -9 * to, 0);
     }
 }

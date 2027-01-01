@@ -53,6 +53,10 @@ public final class WillOWisps extends Swarm {
             z = Ease.mix(z, (float) Math.sin(a) * 46, out);
             y = Ease.mix(y, 0, out);
         }
+        // They go along in a string, and the small ones are always late.
+        float late = (i + .5f) / each.length * 1.7f * (1 - s.rooted) * (1 - s.dead);
+        x += Math.max(-5, Math.min(5, m.left)) * late;
+        z += Math.max(-3, Math.min(6, m.forward)) * late;
         float d = s.dial(dart);
         if (d > 0) {
             // One after another: a third of the time each, there and round and back.

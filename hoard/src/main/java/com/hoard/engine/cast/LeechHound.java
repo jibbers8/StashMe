@@ -142,6 +142,13 @@ public final class LeechHound extends Beast {
         }
         turn(p, jaw, -(8 + 5 * wave(m.time * 1.3)) * s.ready * k, 0, 0);
         turn(p, model.get("tail").index, 0, wave(m.time * .6 + m.seed) * 14 * k, 0);
+        // Nothing in it is stiff. It lands like something poured, and rocks for a while.
+        Ogre.Heft h = Ogre.Heft.of(m, s, 2.1f, .2f);
+        float sink = h.sink * (1 - s.dead), to = h.swing * k;
+        move(p, hip, 0, 5.5 * sink, 0);
+        turn(p, chest, 14 * sink, 12 * to, 0);
+        turn(p, neck, 16 * sink, 12 * to, 0);
+        turn(p, hip, 0, -10 * to, 0);
     }
 
     @Override
@@ -152,5 +159,26 @@ public final class LeechHound extends Beast {
         p.set[up * 9] += open;
         p.set[right * 9 + 1] -= open * 1.05f;
         p.set[left * 9 + 1] += open * 1.05f;
+    }
+
+    /** It does not flinch. It curls round whatever hit it and uncurls again, from the tail to the face, and the face comes open. */
+    @Override
+    protected void react(Pose p, Motion m, State s) {
+        float k = m.struck;
+        m.struck = 0;
+        super.react(p, m, s);
+        m.struck = k;
+        if (k <= 0 || s.dead > 0) return;
+        float t = 1 - k, e = k * (2 - k), right = (float) Math.sin(Math.toRadians(m.struckYaw)), on = (float) Math.cos(Math.toRadians(m.struckYaw)), way = Math.abs(right) > .25f ? Math.signum(right) : (m.seed & 1) == 0 ? 1 : -1;
+        move(p, hip, right * 3.2 * k * k, -2 * k * k, -on * 2.4 * k * k);
+        turn(p, hip, 0, way * -20 * e * curl(t), 0);
+        turn(p, chest, on * -6 * k * k, way * 26 * e * curl(t - .08f), -way * 8 * k * k);
+        turn(p, neck, 10 * k * k, way * 32 * e * curl(t - .18f), 0);
+        turn(p, head, 0, way * 30 * e * curl(t - .28f), way * 18 * e * curl(t - .2f));
+        turn(p, jaw, -58 * Ease.soft(k * 1.6f), 0, 0);
+    }
+
+    private static float curl(float t) {
+        return wave(Math.max(-.25f, t) * 1.15f + .25f);
     }
 }
