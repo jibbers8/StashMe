@@ -50,6 +50,9 @@ public final class GoblinLobber extends Goblin {
             double x = i == 0 ? -3.4 : i == 1 ? .6 : -1.4, z = i == 2 ? 3 : .6;
             basket.box(x, 5.5, z, 3, 3, 3, i * 7 - 6, i * 22, 9 - i * 9, clay.on(Paint.UP, 0, 0, "...", ".k.", "...")).box(x + 1, 8.4, z + 1, 1, 1, 1, Coat.flat(ROPE));
         }
+        // Slow-match on canes, far over its head, and every one of them alight: whoever sees three red points at night had better move.
+        double[][] cane = {{-3.4, 13, 10}, {.2, 16, -3}, {3, 11, -14}};
+        for (double[] c : cane) basket.box(c[0] - .5, 5, 4.5, 1, (int) c[1], 1, -4, 0, c[2], Coat.shaft(Coat.ramp(0x8A6A40))).box(c[0] - .5 - c[2] * .1, 4.5 + c[1], 4.2, 1, 2, 1, -4, 0, c[2], Coat.glow(0xFF5A1E, 230));
         for (int i = -1; i <= 1; i += 2) chestBone.over(i > 0 ? 1.5 : -2.5, 0, -2.5, 1, 6, 5, .5, hide);
         // The one it is about to let go of.
         Model.Bone p = model.get("handR").bone("pot", 0, 0, -3);
@@ -69,7 +72,7 @@ public final class GoblinLobber extends Goblin {
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 1;
         limbs.get(footL).readyFront = 2;
         readyTurn = -12;
-        arms(hand(5.6, -3.6, -2.6, 0, 6, 0), hand(6, 4.5, -2, 0, 45, 0), hand(6.5, 3, 1, 0, 30, 0), hand(-5.6, -2.6, -4, 10, 24, 0), hand(-5, 3, -6, 0, 40, 0), hand(-6.5, 3, -1, 20, 50, 0));
+        arms(hand(5.6, -2.2, -2, 0, 24, 0), hand(6, 4.5, -2, 0, 45, 0), hand(6.5, 3, 1, 0, 30, 0), hand(-5.6, -2.6, -4, 10, 24, 0), hand(-5, 3, -6, 0, 40, 0), hand(-6.5, 3, -1, 20, 50, 0));
         loose();
         behind(.03, "head");
         size = new Size(.7, 1.25, 1).part("head", -5, 0, -7, 10, 9, 9, 1.6).part("chest", -3.5, 0, -2.5, 7, 7, 6, 1).part("hip", -3.5, -5, -2.5, 7, 7, 5, 1).part("basket", -4, -2, 0, 8, 10, 6, 2);

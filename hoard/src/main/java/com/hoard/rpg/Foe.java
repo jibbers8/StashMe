@@ -254,13 +254,13 @@ public final class Foe {
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 78, 72, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
         f.does("stab", 19, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
         f.does("bash", 12, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red().sure(.5);
-        f = add("goblin archer", "Goblin Archer", Way.RANGED, 32, 24, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5, 540, 13).worth(3, 6).fear(.7);
+        f = add("goblin archer", "Goblin Archer", Way.RANGED, 32, 24, 1).body(.7, 1.7, "goblin", "flesh").pace(1.7, 5, 540, 13).worth(3, 6).fear(.7);
         f.sight = 30;
         f.does("shoot", 22, 10, 2).at(4, 26).often(3, 2.2).track(400).shot("arrow");
         f.does("kick", 6, 20, 8).at(0, 1.2).often(5, 4);
         f = add("goblin drummer", "Goblin Drummer", Way.DRUM, 54, 38, 2).body(.9, 1.4, "goblin", "flesh").pace(1.5, 4.4, 420, 15).worth(8, 10).fear(.9);
         f.does("bonk", 9, 26, 7).at(0, 1.4).often(1, 4);
-        f = add("goblin lobber", "Goblin Lobber", Way.RANGED, 40, 24, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 4.8, 540, 11).worth(5, 8).fear(.6);
+        f = add("goblin lobber", "Goblin Lobber", Way.RANGED, 40, 24, 1).body(.7, 1.25, "goblin", "flesh").pace(1.7, 4.8, 540, 11).worth(5, 8).fear(.6);
         f.does("lob", 17, 20, 4).at(5, 17).often(3, 4.2).track(400).shot("firepot");
         f.does("shove", 5, 20, 9).at(0, 1.2).often(5, 4);
         f = add("ogre", "Ogre", Way.BRUTE, 700, 260, 5).body(1.8, 3.4, "ogre", "flesh").pace(1.7, 4.4, 200, 4).worth(60, 80).boss(2.7, 60);

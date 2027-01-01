@@ -29,14 +29,14 @@ public final class GoblinCutter extends Goblin {
         eyeIn = .5;
         face = new String[]{"5.....5", "11...11", "yyk.kyy", "0110110", "32...23", "5.1.1.5"};
         head(7, -1.5, 4, 26, 5);
-        // The hood: over the skull, open at the face, with a point that flops.
+        // The hood: over the skull, open at the face, with a point that stands up and falls to one side.
         Coat hood = Coat.cloth(Coat.ramp(0x7A3E2A)), lined = hood.on(Paint.NORTH, 0, 0, "4454544", "4433344", "3_____3", "3_____3", "2_____2", "2_____2", "1_____1");
         headBone.over(-3.5, 1, -5, 7, 7, 7, .45, lined.side(Paint.DOWN, (f, x, y, z, u, v, w, h) -> 0));
         headBone.over(-2.5, 8.3, -3, 5, 1, 5, .2, hood);
-        Model.Bone point = headBone.bone("point", 0, 8, 2).joined().turned(-35, 0, 0);
-        point.box(-2, -3, 0, 4, 4, 3, hood);
-        Model.Bone flop = point.bone("flop", 0, -.5, 3).joined().turned(-25, 0, 0);
-        flop.box(-1, -2, -.5, 2, 2, 4, hood.shade(-1));
+        Model.Bone point = headBone.bone("point", 0, 8.6, -.5).joined().turned(-10, 0, 8);
+        point.box(-2, 0, -2.5, 4, 3, 5, hood).box(-1.5, 3, -2, 3, 2, 4, hood);
+        Model.Bone flop = point.bone("flop", 0, 4.6, 0).joined().turned(0, 0, -62);
+        flop.box(-1.5, -.5, -1.5, 3, 4, 3, hood.shade(-1)).box(-1, 3.5, -1, 2, 3, 2, hood.shade(-1));
         // One shoulder has the bottom of a pan on it.
         model.get("armR").over(-1.5, -1.5, -2, 3, 3, 4, .5, Coat.plate(IRON).ink("r", 0x7A4A30).patches(7, true, Coat.flat(Coat.ramp(0x7A4A30))));
         for (int i = -1; i <= 1; i += 2) model.get(i > 0 ? "foreR" : "foreL").over(-1, -3, -1, 2, 3, 2, .35, i > 0 ? belt : Coat.cloth(Coat.ramp(0x9A8A68)));
@@ -68,11 +68,11 @@ public final class GoblinCutter extends Goblin {
         limbs.get(footL).readyFront = 2.5f;
         limbs.get(footR).readyFront = -2;
         readyTurn = -14;
-        arms(hand(5.2, -1.5, -1, 10, -50, 0), hand(9, 2.5, -2.5, -40, 48, 0), hand(6.5, 1.5, 1, -30, 10, 0),
-                hand(-5.2, -1.5, -1, -10, -50, 0), hand(-8.5, 3.5, -3.5, 44, 40, 0), hand(-6.5, 1.5, 1, 30, 10, 0));
+        arms(hand(5.2, -1.5, -1, 10, -50, 70), hand(9, 2.5, -2.5, -40, 48, 0), hand(6.5, 1.5, 1, -30, 10, 0),
+                hand(-5.2, -1.5, -1, -10, -50, -70), hand(-8.5, 3.5, -3.5, 44, 40, 0), hand(-6.5, 1.5, 1, 30, 10, 0));
         loose();
-        dangle("point", 0, -1, 3, 160, 9, 120, 50);
-        dangle("flop", 0, -1, 3.5, 110, 7, 160, 60);
+        dangle("point", 0, 4, 0, 160, 9, 60, 20);
+        dangle("flop", 0, 6, 0, 110, 7, 120, 50);
         behind(.03, "head");
         size = new Size(.7, 1.45, 1.2).part("head", -4, 0, -7, 8, 9, 9, 1.6).part("chest", -4, 0, -3, 8, 8, 6, 1).part("hip", -3, -8, -2.5, 6, 11, 5, .9);
 

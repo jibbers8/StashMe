@@ -109,7 +109,7 @@ abstract class Goblin extends Biped {
                 .on(Paint.SOUTH, 0, 0, ".1.....1.").on(Paint.UP, 2, 2, "1...1", ".....", "..1.."));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone brow = h.side(i, "brow", .4, eyes + .1, ridge).joined().turned(0, 0, scowl);
-            brow.box(0, -.2, -1, 4, 1, 2, skin.shade(1));
+            brow.box(0, -.2, -1, Math.max(3, (skull - 1) / 2), 1, 2, skin.shade(1));
         }
         // The nose comes straight out and then thinks better of it.
         int n = (int) nose;
