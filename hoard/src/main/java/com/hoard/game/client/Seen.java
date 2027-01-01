@@ -191,6 +191,11 @@ final class Seen implements EntityFoe.Glimpse {
     /** Seconds it stands in ice for. */
     private float frozen;
 
+    /** It stands still in the cold, and may not stir. */
+    boolean iced() {
+        return frozen > 0 && !foe.isDead;
+    }
+
     void freeze(float seconds) {
         frozen = seconds;
     }
