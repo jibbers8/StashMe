@@ -1,0 +1,24 @@
+/ The seat, with nobody in it; and the table, with us at it, and one chair that stays as it is.
+at throne
+silence 14
+hide queen
+cam 7 0 1.1 -> -1 0 1.9 fov 42
+go 9.5 0 1 -> -1 0 2.4 for 4.5
+wait 3.4
+at council table
+cast queen at 6 0 facing 2 0
+cast pell at 4 -4 facing 4 0
+cast wizard at 2 4 facing 2 0
+cast me at 2 -4 facing 2 0
+mood queen chair
+mood pell chair
+mood wizard chair
+mood me chair
+look pell to 4 4 1
+look wizard to queen
+look me to queen
+cam -2.6 .6 2.3 -> 4 0 1 fov 58
+go -1.6 .4 2 -> 4 0 1 for 5
+wait 3
+dark 1 for 1.6
+wait 1.7

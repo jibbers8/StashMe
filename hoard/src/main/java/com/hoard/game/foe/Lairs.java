@@ -56,6 +56,12 @@ public final class Lairs {
         });
     }
 
+    /** Whether what is to become of that one is still going on before our eyes. */
+    public static boolean ending(String id) {
+        EntityFoe f = HERE.get(id);
+        return f != null && !f.isDead && f.mind instanceof Kiln && ((Kiln) f.mind).ending();
+    }
+
     static void clear() {
         HERE.clear();
         TOLD.clear();
@@ -195,6 +201,7 @@ public final class Lairs {
             if (f != null && (f.isDead || lost || d > FAR)) {
                 // We went down in the same moment as it did, and have woken up a long way off. It is still dead.
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
+                if (f.mind instanceof Kiln) ((Kiln) f.mind).over();
                 f.setDead();
                 HERE.remove(id);
             } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open")) && (!id.equals("kiln") || id.equals(dreamt) || Kiln.there(near))) {

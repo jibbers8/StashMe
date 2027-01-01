@@ -317,6 +317,21 @@ public abstract class Biped extends Body {
                 if (jaw >= 0) turn(p, jaw, (-12 * up - 5 * Math.max(0, wave(t * 2.2)) * Ease.over(c, .5f, .52f) * (1 - Ease.over(c, .54f, .56f)) - 8 * toast) * k, 0, 0);
                 break;
             }
+            case Motion.CHAIR: {
+                // One hand over the other on the edge of the table; or one of them in its lap. Now and then it leans in, or back again.
+                boolean one = (Float.floatToIntBits(m.seed) >> 3 & 1) == 0;
+                float lean = wave(t * .09f) * 3.5f, off = Math.max(0, 8.6f - leg * .5f);
+                move(p, hip, 0, -(tall - 9.6f) * k, .5 * k);
+                turn(p, hip, 1.5 * k, 0, 0);
+                turn(p, chest, (hunch * .5f - 3 - lean) * k, 0, 0);
+                turn(p, head, (2 + lean * .7) * k, 0, 0);
+                foot(s, footR, .5f * k, off * k, (-leg * .5f - .6f) * k, 0);
+                foot(s, footL, -.7f * k, off * k, (-leg * .5f + 1.4f) * k, 0);
+                aim(s, handR, spot(s, 1.6f, -6.6f, -6.6f), k, 0, -48, 0);
+                if (one) aim(s, handL, spot(s, -1.2f, -6, -7), k, 0, 48, 0);
+                else aim(s, handL, spot(s, -2.8f, -8.6f, -3.4f), k, 0, 30, 0);
+                break;
+            }
             case Motion.YIELD: {
                 // One knee on the ground and a hand on the other; the rest of him goes up and down with getting his breath.
                 float low = limbs.get(footR).lower, up = limbs.get(footR).upper, heave = wave(t * .55f), g = leg / 10.5f;
@@ -694,7 +709,7 @@ public abstract class Biped extends Body {
     protected void after(Pose p, Motion m, State s) {
         if (shaft >= 0) grasp(p, s, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
         // To do any of these it has put down what it had in its hands. The one who leads the others needs something to wave.
-        if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood >= Motion.SING && m.mood <= Motion.TABLE && m.mood != Motion.LEAD)) for (int b : inHand()) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
+        if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood == Motion.CHAIR || m.mood >= Motion.SING && m.mood <= Motion.TABLE && m.mood != Motion.LEAD)) for (int b : inHand()) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
         if (jaw >= 0 && m.mouth > 0) turn(p, jaw, -26 * m.mouth, 0, 0);
         if (lids >= 0) {
             float b = Ease.sometimes(m.time, m.seed, 3.4f, .16f), shut = b < 0 ? 0 : wave(b / 2);

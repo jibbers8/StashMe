@@ -66,6 +66,8 @@ public final class People {
             Role r = Roster.role(to);
             return r != null ? r : find("townsman 1");
         }
+        // Several of one kind, who stand about when they are not fighting: "forty 3".
+        if (who.matches("(forty|[a-z]+ (guard|bowman|billman|shieldman|hammerman)) \\d+")) return Roster.role(who.substring(0, who.lastIndexOf(' ')));
         switch (who) {
             case "queen": return queen();
             case "wizard": return wizard();

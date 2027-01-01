@@ -29,6 +29,7 @@ final class Evenhall extends Home {
         court();
         gate();
         garden();
+        shoes();
         chair();
         stones();
         supper();
@@ -212,10 +213,24 @@ final class Evenhall extends Home {
         }
     }
 
+    private static final Vox[] WORN = {Vox.LEATHER, Vox.SACK, Vox.LEATHER, Vox.CLOTH_BLACK, Vox.LEATHER, Vox.CLOTH_GREEN, Vox.LEATHER};
+
+    /** What they came in: nobody has been cold since, or gone anywhere. The sticks are from those who had to be helped up the steps. */
+    private void shoes() {
+        for (int s = -1; s <= 1; s += 2) for (int w = 10; w <= 18; w++) {
+            for (int k = 0; k < 3; k++) if (pick(9, w, k, s) > 0) set(GATE - 1 - k, E0, s * w, WORN[pick(7, w, k + 7, s)], Form.BOOTS);
+            set(GATE - 1, E0 + 3, s * w, Vox.TIMBER_LIE, Form.SHELF_E);
+            int l = pick(7, w, 3, s);
+            if (l < 5) for (int h = 1; h < 3; h++) set(GATE - 1, E0 + h, s * w, l == 0 ? Vox.CLOTH_BLUE : l == 1 ? Vox.CLOTH_GREEN : l == 2 ? Vox.CLOTH_RED : l == 3 ? Vox.SACK : Vox.LEATHER, Form.FLAT_E);
+            if (l == 5) for (int h = 0; h < 3; h++) set(GATE - 1, E0 + h, s * w, Vox.OAK_WOOD, Form.ROD);
+        }
+        spot("shoes evenhall", GATE - 5, E0, 14, E);
+    }
+
     private void urn(int u, int y, int w) {
         set(u, y, w, TRIM, Form.THICK);
         set(u, y + 1, w, GOLD, Form.THICK);
-        set(u, y + 2, w, Vox.DAISY);
+        set(u, y + 2, w, Vox.POTTED);
     }
 
     // ---- who lives there
@@ -226,7 +241,12 @@ final class Evenhall extends Home {
             boolean edge = a == -11 - k, side = Math.abs(b) == 6 - k;
             set(a, E0 + k, b, TRIM, edge ? Form.STAIR_W : side ? b < 0 ? Form.STAIR_S : Form.STAIR_N : Form.FULL);
         }
-        for (int b = -6; b <= 6; b++) for (int y = 0; y <= 6; y++) if (Math.hypot(b, y) < 6.5) set(-17, E0 + 2 + y, b, GOLD, Math.hypot(b, y) > 5.4 ? Form.WALL_W : Form.FULL);
+        // their sun is made of rings, and has no rays
+        for (int b = -6; b <= 6; b++) for (int y = 0; y <= 6; y++) {
+            double d = Math.hypot(b, y);
+            if (d < 6.5) set(-17, E0 + 2 + y, b, d > 2.7 && d < 4.3 ? TRIM : GOLD, d > 5.4 ? Form.WALL_W : Form.FULL);
+            if (d < 2.7) set(-18, E0 + 2 + y, b, GOLD, Form.WALL_E);
+        }
         for (int b = -1; b <= 1; b++) {
             set(-15, E0 + 3, b, Mix.of(Vox.CLOTH_GOLD), Form.SLAB);
             set(-16, E0 + 3, b, TRIM);
@@ -259,7 +279,7 @@ final class Evenhall extends Home {
             int k = Math.floorMod(u, 7);
             if (k == 1 || k == 5) set(u, E0 + 1, w, Vox.GILT, Form.PLACE);
             else if (k == 2 || k == 6) set(u, E0 + 1, w, Vox.LOAVES, Form.LAYER3);
-            else if (k == 3) set(u, E0 + 1, w, Vox.DAISY);
+            else if (k == 3) set(u, E0 + 1, w, Vox.POTTED);
             else set(u, E0 + 1, w, Vox.GILT, Form.CUP);
             if (k % 2 == 1) set(u, E0, w + 1, Vox.GILT, Form.CHAIR_S);
         }
@@ -320,8 +340,7 @@ final class Evenhall extends Home {
         set(u, E0, w, TRIM, post ? Form.FULL : Form.PILLAR);
         set(u, E0 + 1, w, TRIM, post ? Form.FULL : Form.SLAB);
         if (post && Math.floorMod(n, 10) == 0) {
-            set(u, E0 + 2, w, GOLD, Form.THICK);
-            set(u, E0 + 3, w, Vox.DAISY);
+            set(u, E0 + 2, w, Vox.POTTED);
         }
     }
 
@@ -331,7 +350,7 @@ final class Evenhall extends Home {
         for (int s = -1; s <= 1; s += 2) {
             box(EDGE, E0, DOWN + s * 5, EDGE, E0 + 2, DOWN + s * 5, TRIM);
             set(EDGE, E0 + 3, DOWN + s * 5, GOLD, Form.THICK);
-            set(EDGE, E0 + 4, DOWN + s * 5, Vox.DAISY);
+            set(EDGE, E0 + 4, DOWN + s * 5, Vox.POTTED);
         }
         for (int n = 0; n < 40; n++) {
             int u = EDGE - 1 - n, y = E0 - 1 - n, low = 0;

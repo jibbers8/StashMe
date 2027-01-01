@@ -541,6 +541,13 @@ public final class Story implements Tale.Hands {
             save();
             return;
         }
+        // Not before he himself has gone, or lies there.
+        if (!com.hoard.game.foe.Lairs.ending(who)) show(who);
+        save();
+    }
+
+    /** What happened to him before our eyes is over, and now it is the country's turn. */
+    public void shown(String who) {
         show(who);
         save();
     }
