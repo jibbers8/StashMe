@@ -46,7 +46,7 @@ final class PauseBoard extends Board {
         boolean ours = Doors.ours();
         // Not in the middle of a scene, and not for the dying: as with its key.
         boolean pack = !Hold.on() && !com.hoard.game.client.Mine.dying();
-        int many = 4 + (ours ? 1 : 0) + (pack ? 1 : 0), pw = 150, ph = 55 + many * 21 + (told ? 24 : 0), x = (w - pw) / 2, y = (h - ph) / 2;
+        int many = 4 + (ours ? 1 : 0) + (pack ? 1 : 0), pw = 186, ph = 55 + many * 21 + (told ? 24 : 0), x = (w - pw) / 2, y = (h - ph) / 2;
         c.push(0, 8 * (1 - in), seen);
         c.pic(Sheets.vellum(pw, ph, 31), x, y);
         String t = "A moment's peace";
