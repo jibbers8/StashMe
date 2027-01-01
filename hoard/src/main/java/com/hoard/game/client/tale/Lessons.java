@@ -132,7 +132,7 @@ final class Lessons {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
             double d = p.getDistanceToEntity(e);
-            if (e.isDead || e.health01() <= 0 || e.knowsUs() || e.mild() || e.kind.boss || d < 3 || d > 18 || !p.canEntityBeSeen(e)) continue;
+            if (e.isDead || e.health01() <= 0 || e.knowsUs() || e.mild() || e.kind.boss || d > 18 || !p.canEntityBeSeen(e)) continue;
             double to = Math.toDegrees(Math.atan2(-(p.posX - e.posX), p.posZ - e.posZ));
             if (e.sleeps() || Math.abs(MathHelper.wrapAngleTo180_double(to - e.rotationYaw)) > 100) return true;
         }
