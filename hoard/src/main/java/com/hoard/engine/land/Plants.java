@@ -32,6 +32,24 @@ final class Plants {
         IntStream.rangeClosed(z0 >> 4, z1 >> 4).parallel().forEach(cz -> {
             for (int z = Math.max(z0, cz * 16); z <= Math.min(z1, cz * 16 + 15); z++) for (int x = x0; x <= x1; x++) if (!c.claimed(x, z)) hang(x, z);
         });
+        IntStream.rangeClosed(z0 >> 4, z1 >> 4).parallel().forEach(cz -> {
+            for (int z = Math.max(z0, cz * 16); z <= Math.min(z1, cz * 16 + 15); z++) for (int x = x0; x <= x1; x++) if (c.claimed(x, z)) trodden(x, z);
+        });
+    }
+
+    /** Where people have camped in the wood nothing grows, but leaves fall there as everywhere. */
+    private void trodden(int x, int z) {
+        int i = Terrain.at(x, z);
+        if (t.kind[i] != Terrain.RUSTWOOD || t.road[i] != 0) return;
+        // Whoever levelled the place did not tell the terrain.
+        int top = Math.min(Land.HEIGHT - 6, t.top(x, z) + 8);
+        while (top > 1 && v.cell(x, top, z) == 0) top--;
+        Vox g = v.vox(x, top, z);
+        if (!soft(g) && g != Vox.DIRT || Form.of(v.cell(x, top, z)) != Form.FULL) return;
+        for (int y = top + 1; y < top + 5; y++) if (v.cell(x, y, z) != 0) return;
+        float dice = Noise.at(x, 616, z);
+        if (dice < (drift(x, z, 6, 615) > .55 ? .55 : .08)) v.set(x, top + 1, z, Vox.LEAVES);
+        else if (dice > .97) v.set(x, top + 1, z, Vox.TWIGS);
     }
 
     private static float drift(int x, int z, double wide, int seed) {
@@ -52,11 +70,11 @@ final class Plants {
         if (over == 0) return;
         Vox from = Vox.of(woods.whose[i] & 255), now = null;
         float n = drift(x, z, 7, 601);
-        boolean deep = over * .06 + n > .62;
+        boolean deep = over * .078 + n > .62;
         if (from == Vox.PINE_LEAF || from == Vox.PINE_SNOW || from == Vox.COAST_LEAF || from == Vox.YEW_LEAF) now = deep && (kind != Terrain.COLD || g == Vox.ALP) ? Vox.NEEDLES : null;
         else if (from == Vox.BEECH_LEAF) now = deep ? Vox.COPPER : null;
         else if (kind == Terrain.RUSTWOOD) now = deep ? Vox.LITTER : null;
-        else if (kind == Terrain.VALE && from != Vox.BUSH && from != Vox.WILLOW_LEAF) now = over * .05 + n > .8 ? Vox.LITTER : null;
+        else if (kind == Terrain.VALE && from != Vox.BUSH && from != Vox.WILLOW_LEAF) now = over * .065 + n > .8 ? Vox.LITTER : null;
         if (now != null) v.set(x, top, z, now);
     }
 
@@ -74,7 +92,15 @@ final class Plants {
         if (t.road[i] != 0) {
             if (g == Vox.PLANK) return;
             // Things blown and kicked onto the road
-            if (over > 0 && dice < .16 && kind == Terrain.RUSTWOOD) v.set(x, y, z, Vox.LEAVES);
+            int by = 0;
+            for (int k = 0; k < 4; k++) {
+                int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                if (t.road(nx, nz) != 0) continue;
+                Vox b = v.vox(nx, t.top(nx, nz), nz);
+                if (b == Vox.LITTER || b == Vox.COPPER) by++;
+            }
+            // Thick at the edge, where they blow in, and clear where people walk
+            if (over > 0 && dice < (by > 0 ? .6 : .07) && kind == Terrain.RUSTWOOD) v.set(x, y, z, Vox.LEAVES);
             else if (dice > .955) v.set(x, y, z, Vox.PEBBLES);
             return;
         }
