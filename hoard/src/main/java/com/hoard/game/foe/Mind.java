@@ -209,6 +209,10 @@ class Mind {
     }
 
     /** The one move has just come down. */
+    /** Something it let fly has come to an end, here. */
+    void dropped(String kind, double x, double y, double z) {
+    }
+
     void strikes(Foe.Move m) {
         if (m.act.equals("fan") && target != null) {
             // Three, spread so that there is room for somebody between them.
