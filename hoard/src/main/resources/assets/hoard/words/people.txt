@@ -39,9 +39,7 @@ It likes you. That is going to be expensive.
 ? spring=5
 (glad) I saw it from the window. It came up the hill like a tide, and there was *blossom* on it.
 I did not know it at first. I had been remembering it as a smell.
-Here. This was Dame Hester's. She was the first through the gate, and she did not look back.
-So I did it for her.
-! give:charm.wishbone give:point.3 finish:spring begin:dead
+! give:point.2 finish:spring begin:dead
 (point) And take that purse to Marrow, at the smithy. She can make a blade hit harder.
 I am told she has been looking at yours.
 > What now, ma'am?
@@ -815,7 +813,8 @@ This was hers. It stopped when she went. I think it's *waiting*.
 (glad) Nell says I snore. I told her, that's the *sea*. She says, no, Hob.
 I sleep nights, now. There's *nights*.
 ~ sun>2 !freed.vesper
-Four great fins down her back, tall as a barn. I'd get in *behind* one, when she breathes. It's what I do with the chimney.
+Four great fins down her back, tall as a barn. I'd get in *behind* one, when she breathes.
+It's what I do with the chimney.
 (nod) Every one she loses, the sun sits a bit lower. I've watched it. She's propping it up with them.
 ~
 Every evening, regular. You could set a clock by me. If it'd *go*.
