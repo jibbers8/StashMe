@@ -6,10 +6,13 @@ uniform float uLamps;
 uniform vec4 uLampAt[8];
 uniform vec3 uLampColour[8];
 
+// Two of the same length may have a hair more than 1 between them, and a power of less than nought is nothing at all on some cards.
+float power(float x, float y) { return pow(max(x, 0.0), y); }
+
 #ifdef RICH
 // The picture is kept in straight light, squeezed so that sun and shade both fit and edges between them stay smooth. end.frag undoes it.
 vec3 paint(vec3 c) { return c * c * (.42 + .58 * c); }
-vec3 squeeze(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 squeeze(vec3 c) { c = max(vec3(0.0), c); return c / (1.0 + max(c.r, max(c.g, c.b))); }
 #else
 vec3 paint(vec3 c) { return c; }
 vec3 squeeze(vec3 c) { return c; }

@@ -14,6 +14,9 @@ final class Keys {
             DRAGON = key("dragon", Keyboard.KEY_G), DRINK = key("drink", Keyboard.KEY_C), FIRST = key("first", Keyboard.KEY_1), SECOND = key("second", Keyboard.KEY_2), INSPECT = key("inspect", Keyboard.KEY_I);
     static final KeyBinding[] SPELLS = {SPELL1, SPELL2, SPELL3};
 
+    /** Those we have seen down with our own eyes: of these we also know at once when they are up, and need not wait for Minecraft to hear of it. */
+    private static final java.util.Set<KeyBinding> SEEN = new java.util.HashSet<KeyBinding>();
+
     private Keys() {
     }
 
@@ -32,10 +35,21 @@ final class Keys {
     }
 
     static boolean down(KeyBinding k) {
-        if (!free()) return false;
-        if (k.isKeyDown()) return true;
+        if (!free()) {
+            SEEN.remove(k);
+            return false;
+        }
         int c = k.getKeyCode();
         // Minecraft only looks at the mouse and keys twenty times a second.
-        return Minecraft.getMinecraft().inGameHasFocus && (c < 0 ? c + 100 < Mouse.getButtonCount() && Mouse.isButtonDown(c + 100) : c > 0 && c < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(c));
+        boolean real = Minecraft.getMinecraft().inGameHasFocus && (c < 0 ? c + 100 < Mouse.getButtonCount() && Mouse.isButtonDown(c + 100) : c > 0 && c < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(c));
+        if (real) {
+            SEEN.add(k);
+            return true;
+        }
+        if (!k.isKeyDown()) {
+            SEEN.remove(k);
+            return false;
+        }
+        return !SEEN.contains(k);
     }
 }

@@ -97,6 +97,12 @@ public final class Choices {
             Hoard.LOG.warn("cannot read " + file, e);
         }
         unsure = !KEPT.containsKey("chose");
+        // Until the fifth preview a stay on the title, where Minecraft draws thirty times a second, passed for a slow machine. What was decided there is decided anew.
+        if (unsure && !KEPT.containsKey("fair")) {
+            KEPT.remove("work");
+            KEPT.remove("sight");
+        }
+        KEPT.setProperty("fair", "yes");
         final GameSettings g = Minecraft.getMinecraft().gameSettings;
         look("look", "The country", "The same country. Classic is plainer and asks less of the machine.", new Dial() {
             public float get() {
@@ -265,7 +271,11 @@ public final class Choices {
      * too long, one step less. Which of the two looks it is changes last of all, and only if it is truly slow.
      */
     static void judge(float seconds) {
-        if (!unsure || !Spare.calm() || Boolean.getBoolean("hoard.steady") || !Spare.on() || Minecraft.getMinecraft().gameSettings.limitFramerate < 45 || !org.lwjgl.opengl.Display.isActive()) return;
+        if (!unsure || !Spare.calm() || Boolean.getBoolean("hoard.steady") || !Spare.on() || !org.lwjgl.opengl.Display.isActive()) return;
+        if (held()) {
+            took = 0;
+            return;
+        }
         if (quiet > 0) {
             quiet -= Math.min(.25f, seconds);
             return;
@@ -293,6 +303,11 @@ public final class Choices {
         save();
     }
 
+    /** Outside a world Minecraft itself holds everything to thirty pictures a second, which says nothing about the machine. */
+    private static boolean held() {
+        return Minecraft.getMinecraft().getLimitFramerate() < 45;
+    }
+
     private static boolean climbing;
     private static float climbed;
     private static int quick, all;
@@ -300,6 +315,10 @@ public final class Choices {
     /** The first time on this machine: three seconds of frames that are nearly all quick, and there is room for one step more. */
     static void climb(float seconds) {
         if (!climbing) return;
+        if (held()) {
+            climbed = quick = all = 0;
+            return;
+        }
         int cap = Minecraft.getMinecraft().gameSettings.limitFramerate;
         climbed += seconds;
         all++;

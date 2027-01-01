@@ -17,6 +17,12 @@ final class Shadow extends Play {
         most = 60;
     }
 
+    /** Not before the pedlar has had his second half: both are on the wood road, and the first of them eats the other. */
+    @Override
+    boolean may() {
+        return Passing.flag("play.upset") || !Passing.flag("helped.cart");
+    }
+
     @Override
     void set() {
         String[] who = {"sheep", "sheep", "sheep", "deer", "deer", "townsman 5", "hare", "sheep"};

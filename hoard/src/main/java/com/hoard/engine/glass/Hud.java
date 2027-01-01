@@ -267,7 +267,7 @@ public final class Hud {
             boolean there = i < n.flasks;
             c.pic(Marks.of(there ? "flask" : "flask.empty"), at + i * 9, y - (i == n.flasks && drunk > 0 ? Math.round(drunk * 3) : 0));
         }
-        if (low && n.flasks > 0) Keys.draw(c, n.drink, at + n.flasksMost * 9 + 2, y, .6f + .4f * (float) Math.sin(time * 6), false);
+        if (low && n.flasks > 0 && !n.dying) Keys.draw(c, n.drink, at + n.flasksMost * 9 + 2, y, .6f + .4f * (float) Math.sin(time * 6), false);
 
         if (coins < 0) {
             coins = n.coins;
@@ -404,10 +404,12 @@ public final class Hud {
         c.push(0, -6 * (1 - bossSeen), bossSeen);
         Letters.QUILL.rimmed(c, bossName, x + (len - Letters.QUILL.width(bossName)) / 2, y - 17, Inks.PALE);
         channel(c, x, y, len, 9);
+        // While there is any of it left, some is to be seen.
+        float left = b != null && b.health > 0 ? Math.max(2, (len - 6) * bossHealth) : (len - 6) * bossHealth;
         c.fill(x + 3, y + 2, (len - 6) * bossLost, 5, Inks.TALLOW);
-        c.fill(x + 3, y + 2, (len - 6) * bossHealth, 5, Inks.WAX);
-        c.fill(x + 3, y + 2, (len - 6) * bossHealth, 1, Inks.WAX_LIGHT);
-        c.fill(x + 3, y + 6, (len - 6) * bossHealth, 1, Inks.WAX_DARK);
+        c.fill(x + 3, y + 2, left, 5, Inks.WAX);
+        c.fill(x + 3, y + 2, left, 1, Inks.WAX_LIGHT);
+        c.fill(x + 3, y + 6, left, 1, Inks.WAX_DARK);
         if (b != null) {
             int pl = len / 2;
             c.fill(x + (len - pl) / 2 - 1, y + 10, pl + 2, 4, 0xD0120D16);

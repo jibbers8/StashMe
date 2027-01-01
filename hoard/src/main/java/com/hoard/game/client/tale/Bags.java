@@ -34,7 +34,7 @@ public final class Bags {
         BAG.asks = new Bag.Asks() {
             @Override
             public void ask(String what, String id, int slot) {
-                Mine.ask(what, id, slot, what.equals("upgrade") ? Kit.price(Mine.KIT.level(id)) : 0);
+                Mine.ask(what, id, slot, what.equals("upgrade") ? Kit.price(Mine.KIT.level(id), Ours.TALE.flag("freed.kiln")) : 0);
             }
 
             @Override
@@ -174,7 +174,7 @@ public final class Bags {
         Show.open(new ShopPage(shop, who.who.called, BAG, new ShopPage.Acts() {
             @Override
             public int price(int level) {
-                return Kit.price(level);
+                return Kit.price(level, Ours.TALE.flag("freed.kiln"));
             }
 
             @Override

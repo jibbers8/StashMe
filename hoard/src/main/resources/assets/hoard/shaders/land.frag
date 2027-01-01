@@ -27,6 +27,11 @@ float lump(vec2 p) {
 }
 
 void main() {
+#if defined(RICH) && !defined(DEPTH)
+    // To be asked before anything is thrown away.
+    vec3 stillX = dFdx(vStill), stillY = dFdy(vStill);
+    vec2 dx = dFdx(vTile), dy = dFdy(vTile);
+#endif
 #ifdef FADE
     float s = scatter(gl_FragCoord.xy);
     if (uThere > 0.0 ? s >= uThere : s < 1.0 + uThere) discard;
@@ -44,6 +49,9 @@ void main() {
     if (vLayer.z > .5) layer += floor(mod(uTime * 6.0, floor(vLayer.z + .5) + 1.0));
     vec4 c = texture2DArray(uTiles, vec3(vTile, floor(layer + .5)));
     float alpha = 1.0;
+#if defined(CUT) && defined(SAMPLES) && !defined(DEPTH)
+    float soft1 = fwidth(c.a);
+#endif
 #ifdef CUT
     float d = length(vAt);
     if (vKind > .5 && vKind < 2.5) {
@@ -61,7 +69,7 @@ void main() {
     }
 #if defined(SAMPLES) && !defined(DEPTH)
     // How much of the pixel it covers, so that its edges are smoothed like any other.
-    alpha = clamp((c.a - .5) / max(fwidth(c.a), .001) + .5, 0.0, 1.0);
+    alpha = clamp((c.a - .5) / max(soft1, .001) + .5, 0.0, 1.0);
     if (alpha < .02) discard;
 #else
     if (c.a < .5) discard;
@@ -85,12 +93,12 @@ void main() {
 #ifdef RICH
     // Light falls on whole pixels of the tile while they are big enough to be seen, so shadows and lamplight are drawn on the same grid as everything else.
     vec3 g = vStill + uEye, spot = (floor(g * 16.0 + .001) + .5) / 16.0 - uEye;
-    float fine1 = max(length(dFdx(vStill)), length(dFdy(vStill))) * 16.0;
+    float fine1 = max(length(stillX), length(stillY)) * 16.0;
     if (loose) {
         // A slanting leaf cuts across the grid, so it goes by the pixels painted on it: how far the place moves for a step along the tile.
-        vec2 dx = dFdx(vTile), dy = dFdy(vTile), off = (floor(vTile * 16.0) + .5) / 16.0 - vTile;
+        vec2 off = (floor(vTile * 16.0) + .5) / 16.0 - vTile;
         float det = dx.x * dy.y - dx.y * dy.x;
-        spot = abs(det) < 1e-12 ? vStill : vStill + ((dFdx(vStill) * dy.y - dFdy(vStill) * dx.y) * off.x + (dFdy(vStill) * dx.x - dFdx(vStill) * dy.x) * off.y) / det;
+        spot = abs(det) < 1e-12 ? vStill : vStill + ((stillX * dy.y - stillY * dx.y) * off.x + (stillY * dx.x - stillX * dy.x) * off.y) / det;
     } else spot = mix(spot, vStill, abs(n));
     spot = mix(spot, vStill, smoothstep(.55, 1.3, fine1));
     float sun = shade(spot + n * .06 + uSun * .05, share.x), sky = share.y * share.z;
@@ -117,7 +125,7 @@ void main() {
     vec3 col = tint * light;
     if (uGustMuch > 0.0 && (vKind > .5 || n.y > .5 && abs(vLayer.x - vLayer.y) > .5)) {
         // Whatever grows shows its paler side as the wind goes over it, in streaks along the way it blows.
-        float hard = gusting(vStill.xz), streak = fract(sin(dot(floor(vec2(dot(ground.xz, vec2(-uGust.w, uGust.z)) * 2.0, dot(ground.xz, uGust.zw) * .6 - uTime * 7.0)), vec2(12.9898, 78.233))) * 43758.5453);
+        float hard = gusting(vStill.xz), streak = fract(sin(dot(floor(vec2(dot(ground.xz, vec2(-uGust.w, uGust.z)) * 2.0, dot(ground.xz, uGust.zw) * .6 - mod(uTime * 7.0, 1000.0))), vec2(12.9898, 78.233))) * 43758.5453);
         col *= 1.0 + hard * (vKind > .5 ? .8 : 1.1 * step(.45, streak));
     }
     if (uWindow.w > 0.0) {

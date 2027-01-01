@@ -1,5 +1,6 @@
 package com.hoard.game.foe;
 
+import com.hoard.engine.cast.Act;
 import com.hoard.rpg.Foe;
 import com.hoard.rpg.Rise;
 
@@ -16,6 +17,8 @@ final class Vanish {
     /** 0 here, 1 going, 2 gone, 3 coming back. */
     private int step, left, again;
     private double x, y, z;
+    /** The movement it goes with. */
+    private Act going;
 
     Vanish(Mind mind) {
         this.mind = mind;
@@ -33,6 +36,7 @@ final class Vanish {
         me.legs.stop();
         me.guard = false;
         me.begin(digs ? "burrow" : "blink");
+        going = me.act;
         me.sound(digs ? "laugh" : "attack", 1.1f);
         step = 1;
         return true;
@@ -48,6 +52,11 @@ final class Vanish {
         }
         if (step == 1) {
             if (me.acting()) return true;
+            // Knocked out of it before it was done: then it is still here.
+            if (going != null && me.actTime < going.end) {
+                step = 0;
+                return false;
+            }
             step = 2;
             me.safe = me.away = true;
             left = digs ? 14 + me.getRNG().nextInt(12) : 9;

@@ -174,14 +174,22 @@ final class Legs {
             vx += ax;
             vz += az;
         }
+        // How fast it was thrown, before the ground has had any of it.
+        double speed = Math.sqrt(sq(thrownX, thrownZ));
         double hold = footing ? .74 : .95;
         thrownX *= hold;
         thrownZ *= hold;
         if (sq(thrownX, thrownZ) < .04) thrownX = thrownZ = 0;
         if (me.held()) return;
         boolean wet = me.isInWater();
-        if (wet && !me.kind.wet) vy += (me.posY < 62.2 - me.height * .6 ? 2.2 - vy : -vy) * .25;
-        else vy = Math.max(-40, vy - 28 / 20.0);
+        if (wet && !me.kind.wet) {
+            // Up to the top of this water, however high it lies.
+            int ix = MathHelper.floor_double(me.posX), iy = MathHelper.floor_double(me.posY + .4), iz = MathHelper.floor_double(me.posZ);
+            while (iy < 200 && Ways.water(ix, iy + 1, iz)) iy++;
+            vy += (me.posY < iy + .2 - me.height * .6 ? 2.2 - vy : -vy) * .25;
+            // And out of it, over the edge.
+            if (me.isCollidedHorizontally && (going || drifting)) vy = Math.max(vy, 6);
+        } else vy = Math.max(-40, vy - 28 / 20.0);
         double x = me.posX, z = me.posZ;
         double mx = (vx + thrownX) / 20, mz = (vz + thrownZ) / 20;
         // Nobody walks off a cliff by himself, or is shoved off one that the player cannot follow him down.
@@ -195,7 +203,6 @@ final class Legs {
                 vx = vz = 0;
             }
         }
-        double speed = Math.sqrt(sq(thrownX, thrownZ));
         me.moveEntity(mx, vy / 20, mz);
         double dx = me.posX - x, dz = me.posZ - z;
         me.walked += Math.sqrt(dx * dx + dz * dz);
@@ -339,7 +346,10 @@ final class Legs {
             if (d >= r * r || p.posY > me.posY + me.height || p.posY + p.height < me.posY || p.isSpectator()) continue;
             d = Math.max(.01, Math.sqrt(d));
             double k = (r - d) * .6;
+            // Moving level always says that there is nothing underfoot.
+            boolean stood = me.onGround;
             me.moveEntity(dx / d * k, 0, dz / d * k);
+            me.onGround = stood;
         }
     }
 

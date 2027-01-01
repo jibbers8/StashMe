@@ -178,20 +178,17 @@ final class Flights {
         double[] from = Fight.look(s, .7, .1, -.09, new double[3]), to = new double[3];
         aim(80, .1, to);
         Move m = Moves.of(best ? "bow.perfect" : "bow.loose");
-        if (w.is("longwait")) {
-            // Through everybody, and a good way into the hill behind.
-            Shot o = shot("arrow", Moves.of("longwait.1"), from, to, best ? 120 : 60 + 30 * k, 0);
-            o.fall = best ? 1 : 8;
-            o.much = best ? 1 : .3f + .4f * k * k;
-            o.best = best;
-            o.big = best;
-            o.through = best ? 99 : 0;
+        if (w.is("longwait") && best) {
+            // Through everybody, and a good way into the hill behind. Let go too soon, it is an arrow like any other.
+            Shot o = shot("arrow", Moves.of("longwait.1"), from, to, 120, 0);
+            o.fall = 1;
+            o.much = 1;
+            o.best = o.big = true;
+            o.through = 99;
             o.actor = thing("arrow", 1.7f);
-            if (best) {
-                Fx.mote("ring").at(from[0], from[1], from[2]).size(.3, 14).colour(0xFFE8B0).glow(1.8, .9).life(.2);
-                Fx.lamp(from[0], from[1], from[2], 0xFFE0A0, 2, 8, .2);
-                Fx.dust(p.posX, p.posY, p.posZ, 1, 3);
-            }
+            Fx.mote("ring").at(from[0], from[1], from[2]).size(.3, 14).colour(0xFFE8B0).glow(1.8, .9).life(.2);
+            Fx.lamp(from[0], from[1], from[2], 0xFFE0A0, 2, 8, .2);
+            Fx.dust(p.posX, p.posY, p.posZ, 1, 3);
             return;
         }
         Shot o = shot("arrow", m, from, to, best ? 78 : 36 + 30 * k, 0);
@@ -297,7 +294,8 @@ final class Flights {
 
     static void flare(double x, double y, double z, int rgb, float much) {
         Fx.mote("star").at(x, y, z).size(.42 * much, -2).turn(Fx.R.nextFloat() * 90, 0).colour(0xFFFFFF).glow(2.4, 1).life(.08).fade(0);
-        Fx.mote("ring").at(x, y, z).size(.15, 5 * much).colour(rgb).glow(1.6, .8).life(.14);
+        // Not for what comes ten times a second: its ring would never go.
+        if (much >= .5f) Fx.mote("ring").at(x, y, z).size(.15, 5 * much).colour(rgb).glow(1.6, .8).life(.14);
         Fx.lamp(x, y, z, rgb, 1.2 * much, 6, .16);
         for (int i = 0; i < 6 * much; i++) Fx.mote("spark").at(x, y, z).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.09, -.15).air(2, 3).colour(rgb).glow(2, 1).life(.2 + Fx.R.nextDouble() * .2);
     }
@@ -534,7 +532,7 @@ final class Flights {
             } else releases = 0;
         }
         if (snuffIn > 0) {
-            for (int i = 0; i < 3; i++) {
+            for (float n = dt * 90; n > Fx.R.nextFloat(); n--) {
                 double a = Fx.R.nextDouble() * 6.283, r = 2.2 + Fx.R.nextDouble() * 1.4, u = Fx.spread(1.6);
                 Fx.mote("spark").at(CORE[0] + Math.cos(a) * r, CORE[1] + u, CORE[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 5, -u * 5, -Math.sin(a) * r * 5).size(.13, -.3).colour(0xC488FF).glow(2, 1).life(.2);
             }

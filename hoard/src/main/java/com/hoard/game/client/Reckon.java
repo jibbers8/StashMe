@@ -68,7 +68,7 @@ final class Reckon {
         double most = .55;
         net.minecraft.util.Vec3 look = p.getLook(1);
         for (EntityFoe e : Fight.I.foes(p, 5)) {
-            if (!e.isBroken() || !e.kind.grand() || e == spent && System.nanoTime() < spentUntil) continue;
+            if (!e.open() || e == spent && System.nanoTime() < spentUntil) continue;
             // A friend has him already.
             Seen o = Cast.seen(e);
             if (o != null && o.end >= 0) continue;

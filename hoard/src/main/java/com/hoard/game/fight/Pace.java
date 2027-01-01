@@ -19,12 +19,20 @@ public final class Pace {
     static void keep(MinecraftServer s) {
         float now = speed;
         if (s == null || !s.isSinglePlayer() || s.getCurrentPlayerCount() > 1 || led || now > .97f) return;
-        long wait = (long) Math.min(250, 50 / Math.max(.05f, now) - 50);
+        // What is left of this tick, in the game's own time. The stop of a blow is often over long before a whole tick at its pace would be.
+        double left = 50;
+        long began = System.nanoTime(), last = began;
         try {
-            Thread.sleep(wait);
+            while (last - began < 250000000L && (now = speed) <= .97f && left > 50 * now) {
+                Thread.sleep(3);
+                long t = System.nanoTime();
+                left -= (t - last) / 1e6 * now;
+                last = t;
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        long wait = (last - began) / 1000000;
         // Or it would think it had fallen behind, and hurry to catch up the moment time runs on.
         try {
             Long t = ReflectionHelper.getPrivateValue(MinecraftServer.class, s, "currentTime", "field_175591_ab");
