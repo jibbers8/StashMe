@@ -65,6 +65,8 @@ final class Sallows extends Home {
             p.set(e * out, y - 8, w, Vox.TOMB, Form.SLAB);
             p.set(e * out, y - 7, w, Vox.BONES, Form.LAYER2);
             if (n == 1) p.candles(e * 6, y - 8, w + 1);
+            // Further off there are fewer, and only as many as it takes to see who gets up.
+            if (n == 2 && (w / 3 & 1) == (e > 0 ? 0 : 1) || n == 3 && w == (e > 0 ? -3 : -6)) p.candles(e * (out - 1 + n / 2 - n / 3), y - 8, w + 1);
         }
         p.candles(-2, y - 8, -13);
         if (n == 3) {
