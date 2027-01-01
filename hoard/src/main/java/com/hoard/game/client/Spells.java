@@ -1028,6 +1028,136 @@ final class Spells {
         Feel.stop(.04f);
     }
 
+    // ---- when two of them meet
+
+    /**
+     * Two spells have met on somebody. Each of the three is to be known by its shape and by how it moves, without its colours:
+     * the blast is a spiked star that flies apart and turns black, the stop draws in, stands up and is still, the steam lies low and wide and rolls.
+     */
+    static void met(Mix m, double x, double y, double z, double g, Entity on) {
+        double off = Minecraft.getMinecraft().thePlayer.getDistance(x, y, z);
+        float near = (float) Math.max(.42, Math.min(1, off / 7)), felt = (float) Math.max(.2, 1 - off / 30);
+        switch (m) {
+            case BLAST: blast(x, y, z, g, near, felt); break;
+            case STOP: still(x, y, z, g, on, off < 14); break;
+            case STEAM: steam(x, y, z, g); break;
+            default:
+        }
+    }
+
+    private static void blast(double x, double y, double z, double g, float near, float felt) {
+        double[] at = {x, y, z};
+        Fx.lamp(x, y, z, 0xFFC890, 5.5, 15, .35);
+        Fx.mote("star").at(x, y, z).size(3.4 * near, -12).turn(Fx.R.nextInt(45), 0).colour(0xFFFFFF).glow(3, 1).life(.08).fade(0);
+        Fx.mote("blast_0").film(Fx.BLAST).at(x, y, z).turn(Fx.R.nextInt(4) * 90, 0).size(2.2 * near, 5 * near).glow(1, 1).life(.34).fade(.15);
+        // Nine spikes, straight enough to make one star of it, and up as well as out.
+        for (int i = 0; i < 9; i++) {
+            double a = i * .698 + Fx.spread(.2), u = (i % 3) * .5 - .15, r = 3 + Fx.R.nextDouble() * 1.4;
+            Fx.arc(at, new double[]{x + Math.cos(a) * r * Math.cos(u), Math.max(g + .1, y + Math.sin(u) * r), z + Math.sin(a) * r * Math.cos(u)}, .36, .45, 0xB49CFF, 3, .17);
+        }
+        // And black behind it.
+        for (int i = 0; i < 14; i++) {
+            double a = i * 2.4, k = 3 + Fx.R.nextDouble() * 3;
+            Fx.mote("smoke_" + i % 3).at(x, y + Fx.spread(.5), z).going(Math.cos(a) * k, Fx.spread(1.5) + 1, Math.sin(a) * k).size(1.1 * near, 1.1).air(-.3, 4).turn(Fx.R.nextInt(4) * 90, Fx.spread(30)).colour(i % 3 == 0 ? 0x3A2E3C : 0x18141C).glow(0, .85).life(.8 + Fx.R.nextDouble() * .6).later(.05 + Fx.R.nextDouble() * .05);
+        }
+        for (int i = 0; i < 26; i++) Fx.mote("ember").at(x, y, z).going(Fx.spread(15), 2 + Fx.R.nextDouble() * 8, Fx.spread(15)).size(.1, -.05).air(15, .7).colour(i % 2 == 0 ? 0xFFA030 : 0xE0D0FF).glow(2.4, 1).life(.5 + Fx.R.nextDouble() * .8).bounce();
+        Fx.mark("scorch", x, g, z, 4, 0, Fx.R.nextInt(4) * 90, 0x100A0C, .9, 1, 14);
+        Fx.mark("crack", x, g, z, 3.4, 0, Fx.R.nextInt(4) * 90, 0x140E0A, .85, .8, 14);
+        Fx.crumbs(x, g, z, 22, 7, 5);
+        Fx.dust(x, g, z, 1.6, 8);
+        Noises.at("erupt", x, y, z, 1.4f, .8f);
+        Noises.at("spell.starfall.hit", x, y, z, 1.1f, 1);
+        Noises.at("arc", x, y, z, 1, .75f);
+        Feel.stop(.09f);
+        Feel.rattle(.75f * felt);
+        Feel.punch = Math.max(Feel.punch, .5f * felt);
+        Feel.flash(1, .88f, .75f, .16f * felt, .08f);
+    }
+
+    private static void still(final double x, double y, final double z, final double g, final Entity on, boolean close) {
+        final double w = on == null ? .5 : on.width * .62, h = on == null ? 1.6 : on.height, lasts = Mix.STILL / 20.0;
+        // Everything comes in to it, and then nothing moves any more.
+        Fx.mark("ring", x, g, z, 3.6 + w, -12, 0, 0xE0F0FF, .9, 1.4, .28);
+        Fx.mark("splat", x, g, z, 2.4 + 2 * w, 0, Fx.R.nextInt(4) * 90, 0xE8F8FF, .9, .8, 7);
+        for (int i = 0; i < 20; i++) {
+            double a = i * 2.4, r = 1.8 + w, u = h * Fx.R.nextDouble();
+            Fx.mote("shard").at(x + Math.cos(a) * r, g + u, z + Math.sin(a) * r).going(-Math.cos(a) * r * 7, 0, -Math.sin(a) * r * 7).size(.26, -.6).colour(0xE8F8FF).glow(1.5, 1).turn(Fx.R.nextInt(360), 0).life(.14);
+        }
+        for (int i = 0; i < 44; i++) {
+            double a = i * 2.4, k = i / 44.0, big = (.34 - .2 * k) * Math.max(1, w);
+            Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0x8FC4F4, big * (.75 + .5 * Fx.R.nextDouble())).at(x + Math.cos(a) * w * (1.15 - .25 * k), g + big * .4 + h * .95 * k * k, z + Math.sin(a) * w * (1.15 - .25 * k)).life(lasts + .02);
+            b.lies = true;
+            b.glow = .5f;
+            b.fade = .04f;
+        }
+        // The lightning has frozen where it stood: crooked lines from the ground to over the head, and they do not stir.
+        final int n = 7;
+        final double[][] lines = new double[4][n * 3];
+        for (int i = 0; i < lines.length; i++) for (int j = 0; j < n; j++) {
+            double a = i * 1.571 + .5 + (j % 2 == 0 ? .22 : -.22) + Fx.spread(.1), r = (w + .34) * (1 - .25 * j / (n - 1));
+            lines[i][j * 3] = x + Math.cos(a) * r;
+            lines[i][j * 3 + 1] = g + .05 + (h + .5) * j / (n - 1);
+            lines[i][j * 3 + 2] = z + Math.sin(a) * r;
+        }
+        Noises.at("arm.floe.freeze", x, y, z, 1.3f, .8f);
+        Noises.at("charged", x, y, z, .9f, .6f);
+        if (close) Feel.stop(.12f);
+        add(new Live() {
+            @Override
+            boolean run(Stage s, float dt) {
+                if (age < lasts && (on == null || !on.isDead)) {
+                    float[] wide = new float[n], thin = new float[n], al = new float[n];
+                    for (int j = 0; j < n; j++) {
+                        wide[j] = .1f * (1 - .8f * j / (n - 1));
+                        thin[j] = wide[j] * .4f;
+                        al[j] = 1;
+                    }
+                    for (double[] l : lines) {
+                        s.ribbons.add(new Stage.Ribbon(l, wide, al, .62f, .74f, 1, 1.9f));
+                        s.ribbons.add(new Stage.Ribbon(l, thin, al, 1, 1, 1, 2.6f));
+                    }
+                    light(s, new double[]{x, g + h * .6, z}, 0xB0D0FF, 1.5f, 7);
+                    return true;
+                }
+                // It lets go, and what was round him drops.
+                for (int i = 0; i < 18; i++) {
+                    double a = i * 2.4;
+                    Fx.chip(i % 2 == 0 ? 0xE8F8FF : 0x9CD0F4, .07 + Fx.R.nextDouble() * .12).at(x + Math.cos(a) * w, g + .2 + h * .8 * Fx.R.nextDouble(), z + Math.sin(a) * w).going(Math.cos(a) * 1.2, .6, Math.sin(a) * 1.2).glow(.4, 1);
+                }
+                Noises.at("arm.floe.hit", x, g + 1, z, .8f, 1.1f);
+                return false;
+            }
+        });
+    }
+
+    private static void steam(final double x, final double y, final double z, final double g) {
+        final double reach = Mix.STEAM.reach, lasts = Mix.HIDDEN / 20.0;
+        // No light, no star, no ring. It hides us for just as long as it is to be seen.
+        for (int i = 0; i < 24; i++) {
+            double a = i * 2.4, k = 3 + Fx.R.nextDouble() * 6;
+            puff(x + Math.cos(a) * .4, g + .3 + Fx.R.nextDouble() * 1.1, z + Math.sin(a) * .4, Math.cos(a) * k, Math.sin(a) * k, 1.1 + Fx.R.nextDouble() * .7);
+        }
+        for (int i = 0; i < 12; i++) Fx.mote("drop").at(x, y, z).going(Fx.spread(5), 1.5 + Fx.R.nextDouble() * 4, Fx.spread(5)).size(.14, 0).air(16, .6).colour(0xC8E0EC).glow(.3, .9).life(.6);
+        Noises.at("snuff", x, y, z, 1.5f, .7f);
+        Noises.at("splash", x, y, z, .7f, 1.6f);
+        Feel.rattle(.15f);
+        add(new Live() {
+            @Override
+            boolean run(Stage s, float dt) {
+                float k = (float) Math.max(.25, 1 - age / lasts);
+                if (age < lasts - .9) for (float n = dt * 15 * k; n > Fx.R.nextFloat(); n--) {
+                    double a = Fx.R.nextDouble() * 6.283, r = reach * .8 * Math.sqrt(Fx.R.nextDouble()), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, q = Fx.ground(px, g + 1, pz, 3);
+                    if (!Double.isNaN(q)) puff(px, q + .3 + Fx.R.nextDouble() * .8, pz, Math.cos(a) * .5, Math.sin(a) * .5, 1.1 + Fx.R.nextDouble() * .5);
+                }
+                return age < lasts;
+            }
+        });
+    }
+
+    private static void puff(double x, double y, double z, double vx, double vz, double life) {
+        Fx.mote("smoke_" + Fx.R.nextInt(3)).at(x, y, z).going(vx, .25 + Fx.R.nextDouble() * .35, vz).size(1, .9).air(0, 2.6).turn(Fx.R.nextInt(4) * 90, Fx.spread(14)).colour(Fx.R.nextBoolean() ? 0xEEF1F3 : 0xC2CBD2).glow(.2, .62).life(life).fade(.6);
+    }
+
     // ---- stars
 
     private static void starfall(Stage s, EntityPlayerSP p, final float much) {

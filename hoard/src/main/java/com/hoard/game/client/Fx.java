@@ -290,6 +290,12 @@ public final class Fx {
                 a *= (float) Math.max(0, Math.min(1, (Math.sqrt(dx * dx + dy * dy + dz * dz) - .4) / .7));
                 if (a <= 0) continue;
             }
+            else if (b.size > .6f && (b.film != null || b.picture.startsWith("smoke"))) {
+                // A cloud or a burst right before our eyes would be all there is to see: it thins out as we come into it.
+                double dx = b.x - s.x, dy = b.y - s.y, dz = b.z - s.z;
+                a *= (float) Math.max(0, Math.min(1, (Math.sqrt(dx * dx + dy * dy + dz * dz) / b.size - .3) / .6));
+                if (a <= 0) continue;
+            }
             if (b.solid) s.chips.add(new Stage.Chip(b.x, b.y, b.z, b.size * a, b.turn, b.pitch, 0, b.red, b.green, b.blue, b.glow));
             else s.motes.add(new Stage.Mote(b.picture, b.x, b.y, b.z, b.size, b.turn, b.red, b.green, b.blue, b.alpha * a, b.glow));
         }
