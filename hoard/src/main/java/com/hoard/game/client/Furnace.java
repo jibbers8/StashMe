@@ -23,6 +23,7 @@ final class Furnace {
     private float heat;
 
     Furnace() {
+        motion.lost = com.hoard.game.foe.Bonds.LOOSE;
         motion.mood = Motion.SLEEP;
         motion.moodIn = 1;
     }
