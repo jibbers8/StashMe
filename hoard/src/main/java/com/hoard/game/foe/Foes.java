@@ -37,6 +37,7 @@ public final class Foes {
         Camps.register();
         Lairs.register();
         Seats.register();
+        Siege.register();
     }
 
     /**
@@ -79,6 +80,7 @@ public final class Foes {
             Camps.tick(e.world);
             Lairs.tick(e.world);
             Seats.tick(e.world);
+            Siege.tick((WorldServer) e.world);
             Band.tick(e.world);
         } else {
             Shots.tick((WorldServer) e.world);
@@ -97,6 +99,7 @@ public final class Foes {
         Lairs.clear();
         Seats.clear();
         com.hoard.game.Scenes.clear();
+        Siege.clear();
         Told.NEWS.clear();
     }
 

@@ -33,6 +33,8 @@ public final class Foe {
         DUEL,
         /** Scuttles from cover to cover. */
         IMP,
+        /** Has no mind at all: a thing that stands there, until somebody breaks it. */
+        THING,
         /** Has a mind of its own; see game.foe. */
         DRAGON,
         /** One of the five great ones of the realm: a person, and the mind of his own is a game.foe.Lord. */
@@ -63,6 +65,8 @@ public final class Foe {
         public float steady;
         /** Hits all round itself this far out, along the ground: to be jumped. 0 if it is an ordinary blow. */
         public float ring;
+        /** What it comes down on goes on burning for a little. */
+        public boolean burns;
 
         public Move(String act, double harm, double poise, double shove) {
             this.act = act;
@@ -128,6 +132,11 @@ public final class Foe {
 
         Move steady(double poise) {
             steady = (float) poise;
+            return this;
+        }
+
+        Move burns() {
+            burns = true;
             return this;
         }
 
@@ -393,6 +402,54 @@ public final class Foe {
         f.does("return", 28, 28, 5).at(0, 3).often(0, 0).lunge(.9).track(190).steady(60).then("rush", .3);
         f.does("rush", 37, 40, 8).at(3, 7).often(2, 3).lunge(3.6).track(150).steady(90).sure(.2);
         f = add("gilded mirror", "One Who Holds the Light", Way.DUEL, 110, 400, 3).body(1.1, 1.6, "gilded", "armour").pace(0, 0, 90, 3).worth(0, 0);
+        // ---- soldiers. Each house has a few kinds, and they stand against us or beside us as it has been settled, see game.foe.Siege.
+        // The Crown's: they hold a line, and that is all they were ever taught.
+        f = add("crown guard", "Crown Guard", Way.SHIELD, 190, 110, 2).body(.8, 1.95, "human", "armour").pace(1.5, 4.8, 320, 2.8).worth(6, 8).fear(.1);
+        f.does("stab", 26, 20, 4).at(0, 2.6).often(3, 0).lunge(.9).track(200);
+        f.does("bash", 14, 34, 9).at(0, 1.6).often(1, 6).lunge(1).track(160);
+        f = add("crown bowman", "Crown Bowman", Way.RANGED, 105, 46, 1).body(.75, 1.9, "human", "cloth").pace(1.5, 4.8, 400, 18).worth(6, 8).fear(.1);
+        f.sight = 40;
+        f.does("shoot", 30, 14, 3).at(4, 38).often(3, 2.4).track(300).shot("arrow");
+        f.does("kick", 10, 24, 8).at(0, 1.2).often(5, 4);
+        // The Leavings: whoever is off his feet or has his back turned. Alone they would rather not.
+        f = add("leaving billman", "Leaving Billman", Way.SKIRMISH, 118, 58, 1).body(.75, 1.9, "human", "cloth").pace(1.6, 5.4, 420, 4.4).worth(6, 9).fear(.4);
+        f.does("thrust", 26, 20, 4).at(1, 3.6).often(3, 0).lunge(1.2).track(220);
+        f.does("chop", 31, 26, 5).at(0, 2.6).often(2, 1).lunge(.9).track(190);
+        // It brings one nearer, and does not hurt much: what comes after it does.
+        f.does("hook", 13, 44, -7).at(1.2, 3).often(1.6, 5).lunge(.5).track(170).steady(20).then("chop", .7);
+        f = add("leaving bowman", "Leaving Bowman", Way.RANGED, 84, 36, 1).body(.75, 1.85, "human", "cloth").pace(1.7, 5.4, 480, 15).worth(6, 9).fear(.5);
+        f.sight = 34;
+        f.does("shoot", 24, 10, 2).at(4, 30).often(3, 2.8).track(380).shot("arrow").then("snap", .6);
+        f.does("snap", 20, 8, 2).at(4, 30).often(0, 0).track(300).shot("arrow");
+        f.does("kick", 8, 22, 9).at(0, 1.3).often(5, 3);
+        // House Marrow: slow, dear, and made to go through things.
+        f = add("marrow shieldman", "Marrow Shieldman", Way.SHIELD, 245, 190, 3).body(.9, 1.95, "human", "armour").pace(1.2, 3.4, 190, 2.6).worth(10, 14);
+        f.does("smash", 32, 34, 6).at(0, 2.3).often(3, 0).lunge(.8).track(150).steady(24);
+        f.does("bash", 16, 46, 12).at(0, 1.9).often(1.4, 5).lunge(1.3).track(110).steady(30).red().sure(.5);
+        f = add("marrow hammerman", "Marrow Hammerman", Way.DUEL, 270, 165, 4).body(.9, 2, "human", "armour").pace(1.3, 4, 210, 3.2).worth(12, 16);
+        f.does("sweep", 33, 42, 12).at(0, 2.8).often(2, 0).lunge(.7).track(140).steady(40).then("chop", .35);
+        f.does("chop", 42, 56, 8).at(.4, 3).often(3, 3).lunge(.9).track(130).steady(60).ring(3.2);
+        // House Fenn: the dead. They are in no hurry and nobody has ever seen one of them blink.
+        f = add("fenn spear", "Eel-Spear", Way.DUEL, 185, 95, 2).body(.8, 1.95, "drowned", "flesh").pace(1.2, 4.2, 240, 4.6).worth(8, 12);
+        f.wet = true;
+        f.does("thrust", 31, 26, 5).at(1.6, 4.4).often(3, 0).lunge(1.5).track(170).steady(14).then("sweep", .4);
+        f.does("sweep", 24, 30, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(14);
+        f = add("fenn knight", "Drowned Knight", Way.DUEL, 265, 150, 3).body(.9, 2.05, "armour", "armour").pace(1.3, 4, 210, 3.4).worth(14, 18);
+        f.wet = true;
+        f.does("chop", 36, 36, 6).at(0, 2.5).often(3, 0).lunge(.9).track(150).steady(30).then("sweep", .45);
+        f.does("sweep", 30, 32, 9).at(0, 2.6).often(2, 0).lunge(.7).track(140).steady(30);
+        f.does("thrust", 35, 32, 7).at(1.6, 4).often(2, 4).lunge(1.5).track(130).steady(30).red().sure(.45);
+        // And the Gilded's, for when they come all together.
+        f = add("gilded pike", "Gilded Pike", Way.DUEL, 150, 70, 2).body(.75, 1.95, "gilded", "cloth").pace(1.5, 4.8, 300, 4.6).worth(8, 12);
+        f.does("thrust", 30, 24, 5).at(1.6, 4.4).often(3, 0).lunge(1.4).track(170).steady(8).then("sweep", .3);
+        f.does("sweep", 24, 28, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(8);
+        f = add("gilded lamp", "Lampbearer", Way.DUEL, 210, 110, 3).body(.8, 2, "gilded", "armour").pace(1.3, 4, 240, 4).worth(14, 18);
+        // Where it comes down it stays alight.
+        f.does("chop", 34, 40, 7).at(0, 3).often(3, 2).lunge(.8).track(140).steady(20).burns();
+        f.does("sweep", 28, 32, 10).at(0, 3).often(2, 0).lunge(.6).track(140).steady(20);
+        // No soldier, but it is in the way and it can be broken.
+        f = add("siege ladder", "Ladder", Way.THING, 130, 900, 5).body(1.1, 10.2, "bones", "wood").pace(0, 0, 0, 1).worth(0, 0);
+        f.does("raise", 0, 0, 0).at(0, .1).often(0, 0);
         // ---- the four who keep things. What they do with these is their own affair: see game.foe.Wyrm. A shot called "own" is one they see to themselves.
         f = add("hawthorn", "Hawthorn, Who Keeps the Spring", Way.DRAGON, 1750, 210, 5).body(3.2, 4.4, "hawthorn", "wood").pace(2, 9, 95, 6).worth(400, 400).boss(5.5, 90);
         f.does("bite", 28, 40, 8).at(3, 10).often(3, 0).track(70).keeps(12.6, 0, 0);

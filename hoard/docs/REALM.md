@@ -54,3 +54,19 @@ Every choice is seen afterwards: who stands on the wall, what flies over the mou
 - **More fantasy, not less**: giants' bones in the roof beams, a court that breathes water, soldiers who cannot get old, a dragon under the floor.
 - **A lord is not a big soldier.** Each of the five fights asks something of its own and looks like nobody else, and is fair: read from the body, never from a circle on the floor. Three acts, and something in the room changes. Hard.
 - 70 % of it down to earth. No dodge, dash or roll; no bells; nothing copied.
+
+## The siege
+
+`rpg/Siege.java` says who and how many, `game/foe/Siege.java` does it on the server (one for all of us), `game/client/Onslaught.java` shows what is not anybody: dusk, the line of lamps, the crowd, the bars. Nothing of it is saved: it goes by the quest. Whoever comes near the gate (75 blocks) at one of these steps finds that stage, from its beginning; whoever goes off (130) finds it waiting.
+
+| step of `siege` | stage | what happens | ends with |
+|---|---|---|---|
+| 2 | `NIGHT`, then `WALL` | Our people stand on the wall. Nothing happens until one of us is up there (or 100 s are over). Lamps are lit one behind another along the lake, and they come. Horn. Then ladders, two at a time: strike a ladder and it falls, with whoever is on it | `Deeds.HELD "causeway"` |
+| 3 | `GATE` | Something heavy against the bars, and the last ladders, whose people run down to the court. The bars hold. It is quiet. The bars go up, from inside | `HELD "gate"` |
+| 4 | `COURT` | Three waves through the open gate, the last with a champion | `HELD "court"`, and the flag `orla.waits` |
+| 5 | `HALL` | Three on the threshold. Then whoever sits at `seat orla` | `felled.orla` |
+
+- **Flags it reads**: `sorrel.spared` (two bows and a billhook), `felled.hald` (a hammer and a shield of Marrow's), `dead.sworn` (drowned knights), `kiln.loose`. `plan.wall` or `plan.causeway` puts all of them on the wall and half in the court, `plan.court` the other way round.
+- **Losing**: when nobody of us is on his feet the stage begins again, and everybody gets up where it began.
+- **Ours**: `EntityFoe.ally()` makes anybody in `Foe` stand beside us: we cannot hurt him nor he us, he is nobody's danger in music, hints or the dragon's eyes. `field` more than 0 puts anybody into a battle: he looks for enemies round his `home`, and not only round us.
+- **Soldiers**, all of them in `Foe` and useful in any camp: `crown guard`, `crown bowman`; `leaving billman`, `leaving bowman`; `marrow shieldman`, `marrow hammerman`; `fenn spear`, `fenn knight`; `gilded pike`, `gilded lamp`, besides the Gilded there were.
