@@ -154,6 +154,64 @@ public class StoryTest {
         assertEquals(5, tale.step("spring"));
     }
 
+    /** One country, one story: what one of us does, both have done, once, and nobody is handed anything for hearing of it. */
+    @Test
+    public void whatOneDoesBothHaveDone() {
+        play(0, false);
+        final List<String> handed = new ArrayList<String>();
+        final Tale friend = new Tale();
+        friend.hands = new Tale.Hands() {
+            @Override
+            public void give(String id, int n) {
+                handed.add(id);
+            }
+
+            @Override
+            public void take(String id) {
+                handed.add(id);
+            }
+
+            @Override
+            public void act(String what, String which) {
+                handed.add(which);
+            }
+
+            @Override
+            public void moved(Quests.Quest q, int step) {
+            }
+
+            @Override
+            public int items(String id) {
+                return 0;
+            }
+        };
+        friend.begin("road");
+        handed.clear();
+        tale.raise("bought.smith.weapon.floe");
+        assertFalse(friend.join(tale).isEmpty());
+        assertTrue(handed.isEmpty());
+        for (Quests.Quest q : Quests.all()) assertEquals(q.id, tale.step(q.id), friend.step(q.id));
+        for (String j : tale.journal) assertTrue(j, friend.journal.contains(j));
+        assertTrue(friend.flag("dawn"));
+        assertFalse(friend.flag("bought.smith.weapon.floe"));
+        String now = friend.write();
+        assertTrue(friend.join(tale).isEmpty());
+        assertEquals(now, friend.write());
+    }
+
+    /** Whoever is behind catches up, and never pulls the other one back. */
+    @Test
+    public void theOneAheadStaysAhead() {
+        Tale ahead = tale(), behind = tale();
+        ahead.begin("road");
+        ahead.go("road", 5);
+        behind.begin("road");
+        assertTrue(ahead.join(behind).isEmpty());
+        assertEquals(5, ahead.step("road"));
+        assertEquals(java.util.Collections.singletonList("road"), behind.join(ahead));
+        assertEquals(5, behind.step("road"));
+    }
+
     @Test
     public void itIsKept() {
         play(0, false);

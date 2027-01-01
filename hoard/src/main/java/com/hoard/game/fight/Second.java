@@ -69,6 +69,7 @@ public final class Second extends EntityLivingBase {
         t.setInteger("on", getEntityId());
         Combat.put(t, "a", new net.minecraft.util.Vec3(posX, posY + 1, posZ));
         com.hoard.game.net.Wire.to(of, "off", t);
+        com.hoard.game.coop.Near.others(of, "off", t);
         Combat.around(f, posX, posY + 1, posZ, 4.2, "double", 26 * much, 40 * much, 9, null);
     }
 

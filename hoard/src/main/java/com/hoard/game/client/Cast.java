@@ -30,6 +30,7 @@ final class Cast {
 
     static void register() {
         Eyes.PROPS.add(Pup.I);
+        Friends.register();
         Eyes.PROPS.add(Life.I);
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();
@@ -79,11 +80,11 @@ final class Cast {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Cast());
     }
 
-    /** Nobody walks through a dragon. */
+    /** Nobody walks through a dragon. After we have moved and not before, so that the picture goes smoothly from where we were to where we are. */
     @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
     public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
         for (Seen s : SEEN.values()) s.push(mc.thePlayer);
     }
 

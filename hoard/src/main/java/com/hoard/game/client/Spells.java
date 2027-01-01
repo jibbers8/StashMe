@@ -48,7 +48,7 @@ final class Spells {
 
     /** One spell, out there. */
     private abstract static class Live {
-        float age, much;
+        float age;
         final Set<Integer> had = new HashSet<Integer>();
 
         /** False when it is over. */
@@ -161,7 +161,7 @@ final class Spells {
             double a = Fx.R.nextDouble() * 6.283, r = .3 + Fx.R.nextDouble() * .25, u = Fx.spread(.3);
             Fx.mote("spark").at(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 6 + p.motionX * 20, -u * 6, -Math.sin(a) * r * 6 + p.motionZ * 20).size(.05, -.1).colour(c).glow(2, 1).life(.16);
         }
-        if (spell == Spell.LANCE && Fx.R.nextFloat() < dt * 70) Fx.mote("fire_0").film(Fx.FIRE).at(h[0] + Fx.spread(.07), h[1] + .03, h[2] + Fx.spread(.07)).going(p.motionX * 20 + Fx.spread(.3), .7 + Fx.R.nextDouble() * .7, p.motionZ * 20 + Fx.spread(.3)).size(.12 + .16 * k * grown, -.35).glow(1.5, 1).life(.2 + Fx.R.nextDouble() * .12);
+        if (spell == Spell.LANCE && Fx.R.nextFloat() < dt * 70) Fx.mote("fire_0").film(Fx.FIRE).at(h[0] + Fx.spread(.07), h[1] + .03, h[2] + Fx.spread(.07)).going(p.motionX * 20 + Fx.spread(.3), .7 + Fx.R.nextDouble() * .7, p.motionZ * 20 + Fx.spread(.3)).size(.12 + .16 * k * grown, -.35).glow(.85, 1).life(.2 + Fx.R.nextDouble() * .12);
         if (t < spell.windup) return;
         boolean held = Fight.I.knows(Skill.HELD) && Keys.down(Keys.SPELLS[slot]);
         if (held) {
@@ -390,8 +390,8 @@ final class Spells {
         Feel.punch = Math.max(Feel.punch, .22f + .1f * much);
         Feel.nudge(0, 0, .09f);
         Feel.rattle(.16f * much);
-        Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + wx * .35, at[1] + wy * .35, at[2] + wz * .35).turn(Fx.R.nextInt(4) * 90, 0).size(.35, 2.2).glow(1.6, .95).life(.16).fade(.3);
-        Fx.lamp(at[0], at[1], at[2], 0xFF8A30, 4 * much, 13, .28);
+        Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + wx * .35, at[1] + wy * .35, at[2] + wz * .35).turn(Fx.R.nextInt(4) * 90, 0).size(.35, 2.2).glow(1, .95).life(.16).fade(.3);
+        Fx.lamp(at[0], at[1], at[2], 0xFF8A30, 2.4 * much, 13, .28);
         for (int i = 0; i < 18; i++) {
             double k = 5 + Fx.R.nextDouble() * 12;
             Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * k + Fx.spread(3), wy * k + Fx.spread(3) + .6, wz * k + Fx.spread(3)).size(.07, -.08).air(9, 2.4).colour(i % 3 == 0 ? 0xFFF0B0 : 0xFFA030).glow(2, 1).life(.25 + Fx.R.nextDouble() * .3);
@@ -467,7 +467,7 @@ final class Spells {
                 s.ribbons.add(new Stage.Ribbon(two, string, al, 1, .42f, .12f, 2.2f));
                 float near = (float) Math.min(1, .2 + gone / 6);
                 s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], 2.1f * much * near, 0, 1, .55f, .2f, .7f, 1.6f));
-                s.motes.add(new Stage.Mote("blast_1", at[0] - wx * .2, at[1] - wy * .2, at[2] - wz * .2, 1.15f * much * near, (float) (gone * 70), 1, 1, 1, 1, 1.6f));
+                s.motes.add(new Stage.Mote("blast_1", at[0] - wx * .2, at[1] - wy * .2, at[2] - wz * .2, 1.15f * much * near, (float) (gone * 70), 1, 1, 1, 1, 1.05f));
                 light(s, at, 0xFF8A30, 3.8f * much, 15);
                 return age < 1.6f;
             }
@@ -480,7 +480,7 @@ final class Spells {
                     if (d < 1.2) continue;
                     double px = a[0] + wx * k, py = a[1] + wy * k, pz = a[2] + wz * k;
                     int i = Fx.R.nextInt(6);
-                    Fx.mote("fire_" + (i & 3)).at(px + Fx.spread(.2), py + Fx.spread(.2), pz + Fx.spread(.2)).going(wx * 3 + Fx.spread(.9), wy * 3 + .5 + Fx.R.nextDouble(), wz * 3 + Fx.spread(.9)).turn(Fx.spread(24), 0).size((.3 + Fx.R.nextDouble() * .34) * near * much, -.7).air(0, 3).glow(1.35, .95).life(.22 + Fx.R.nextDouble() * .3);
+                    Fx.mote("fire_" + (i & 3)).at(px + Fx.spread(.2), py + Fx.spread(.2), pz + Fx.spread(.2)).going(wx * 3 + Fx.spread(.9), wy * 3 + .5 + Fx.R.nextDouble(), wz * 3 + Fx.spread(.9)).turn(Fx.spread(24), 0).size((.3 + Fx.R.nextDouble() * .34) * near * much, -.7).air(0, 3).glow(.8, .95).life(.22 + Fx.R.nextDouble() * .3);
                     if (i == 0) Fx.mote("ember").at(px, py, pz).going(Fx.spread(1.6), Fx.spread(1.4) + .5, Fx.spread(1.6)).size(.08, -.04).air(3, .6).colour(0xFFB040).glow(2.2, 1).life(.5 + Fx.R.nextDouble() * .6);
                     if (i == 1) Fx.mote("smoke_" + Fx.R.nextInt(3)).at(px, py, pz).going(Fx.spread(.4), .5 + Fx.R.nextDouble() * .5, Fx.spread(.4)).size(.3 * near, .7).colour(0x3A2C30).glow(.1, .5).life(.6 + Fx.R.nextDouble() * .5).later(.12);
                     if (d - scorched > 1.3) {
@@ -488,7 +488,7 @@ final class Spells {
                         double g = Fx.ground(px, py, pz, 3);
                         if (py - g < 1.9 && py > g) {
                             Fx.mark("scorch", px, g, pz, .8 * much, 0, Fx.R.nextInt(4) * 90, 0x140C08, .6, .8, 7);
-                            for (int q = 0; q < 2; q++) Fx.mote("fire_" + Fx.R.nextInt(4)).at(px + Fx.spread(.35), g + .16, pz + Fx.spread(.35)).going(0, .5, 0).size(.34, -.4).glow(1.3, 1).life(.3 + Fx.R.nextDouble() * .4).later(.05 * q);
+                            for (int q = 0; q < 2; q++) Fx.mote("fire_" + Fx.R.nextInt(4)).at(px + Fx.spread(.35), g + .16, pz + Fx.spread(.35)).going(0, .5, 0).size(.34, -.4).glow(.8, 1).life(.3 + Fx.R.nextDouble() * .4).later(.05 * q);
                         }
                     }
                 }
@@ -510,13 +510,13 @@ final class Spells {
         Fx.mote("glow").at(at[0], at[1], at[2]).size(2.6 * big, 12).colour(0xFF9A40).glow(2, .9).life(.16);
         Fx.mote("ring").at(at[0], at[1], at[2]).size(.6, 15 * big).colour(0xFFC468).glow(1.8, .8).life(.2);
         // The burst itself, and smaller ones it throws off a moment later.
-        Fx.mote("blast_0").film(Fx.BLAST).at(at[0], at[1], at[2]).turn(Fx.R.nextInt(4) * 90, Fx.spread(20)).size(1.9 * big, 3.6 * big).glow(1.5, 1).life(.46).fade(.15);
+        Fx.mote("blast_0").film(Fx.BLAST).at(at[0], at[1], at[2]).turn(Fx.R.nextInt(4) * 90, Fx.spread(20)).size(1.9 * big, 3.6 * big).glow(.95, 1).life(.5).fade(.15);
         for (int i = 0; i < 6; i++) {
             double a = i * 1.047 + Fx.spread(.5), r = (.5 + Fx.R.nextDouble() * .7) * big, up = Fx.spread(.7) * big + .25;
-            Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + Math.cos(a) * r, at[1] + up, at[2] + Math.sin(a) * r).going(Math.cos(a) * 2 + wx * 1.5, 1.2 + up, Math.sin(a) * 2 + wz * 1.5).air(0, 3).turn(Fx.R.nextInt(4) * 90, Fx.spread(40)).size((.7 + Fx.R.nextDouble() * .7) * big, 1.6 * big).glow(1.4, 1).life(.34 + Fx.R.nextDouble() * .24).fade(.15).later(.03 + i * .025);
+            Fx.mote("blast_0").film(Fx.BLAST).at(at[0] + Math.cos(a) * r, at[1] + up, at[2] + Math.sin(a) * r).going(Math.cos(a) * 2 + wx * 1.5, 1.2 + up, Math.sin(a) * 2 + wz * 1.5).air(0, 3).turn(Fx.R.nextInt(4) * 90, Fx.spread(40)).size((.7 + Fx.R.nextDouble() * .7) * big, 1.6 * big).glow(.9, 1).life(.34 + Fx.R.nextDouble() * .24).fade(.15).later(.03 + i * .025);
         }
         // Fire that flies out and falls, sparks that bounce, smoke that stays.
-        for (int i = 0; i < 16 * much; i++) Fx.mote("fire_" + (i & 3)).at(at[0], at[1], at[2]).going(wx * 3 + Fx.spread(9), wy * 2 + 2 + Fx.R.nextDouble() * 5, wz * 3 + Fx.spread(9)).size(.46 * Math.max(.6, big), -.55).air(11, 1.4).glow(1.5, 1).life(.4 + Fx.R.nextDouble() * .4);
+        for (int i = 0; i < 16 * much; i++) Fx.mote("fire_" + (i & 3)).at(at[0], at[1], at[2]).going(wx * 3 + Fx.spread(9), wy * 2 + 2 + Fx.R.nextDouble() * 5, wz * 3 + Fx.spread(9)).size(.46 * Math.max(.6, big), -.55).air(11, 1.4).glow(.85, 1).life(.4 + Fx.R.nextDouble() * .4);
         for (int i = 0; i < 40 * much; i++) Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(15), wy * 3 + 2 + Fx.R.nextDouble() * 8, wz * 4 + Fx.spread(15)).size(.06 + Fx.R.nextDouble() * .07, -.03).air(15, .7).colour(i % 4 == 0 ? 0xFFF4C0 : 0xFFA030).glow(2.4, 1).life(.6 + Fx.R.nextDouble() * .9).bounce();
         for (int i = 0; i < 11 * much; i++) Fx.mote("smoke_" + i % 3).at(at[0] + Fx.spread(.5), at[1] + Fx.spread(.4), at[2] + Fx.spread(.5)).going(Fx.spread(1.6), 1.2 + Fx.R.nextDouble() * 1.8, Fx.spread(1.6)).size(.7 * big, 1.1).air(-.3, 1.4).turn(0, Fx.spread(30)).colour(i % 2 == 0 ? 0x2E2428 : 0x4A3A3C).glow(0, .7).life(1 + Fx.R.nextDouble() * .9).later(.14 + Fx.R.nextDouble() * .12);
         final double g = Fx.ground(at[0], at[1] + .2, at[2], 4);
@@ -529,7 +529,7 @@ final class Spells {
                     float k = 1 - age / 1.7f;
                     for (float n = dt * 34 * k; n > Fx.R.nextFloat(); n--) {
                         double a = Fx.R.nextDouble() * 6.283, r = Math.sqrt(Fx.R.nextDouble()) * 1.15 * much;
-                        Fx.mote("fire_" + Fx.R.nextInt(4)).at(at[0] + Math.cos(a) * r, g + .18, at[2] + Math.sin(a) * r).going(0, .6 + Fx.R.nextDouble() * .7, 0).size(.3 + .3 * k, -.5).glow(1.3, 1).life(.3 + Fx.R.nextDouble() * .3);
+                        Fx.mote("fire_" + Fx.R.nextInt(4)).at(at[0] + Math.cos(a) * r, g + .18, at[2] + Math.sin(a) * r).going(0, .6 + Fx.R.nextDouble() * .7, 0).size(.3 + .3 * k, -.5).glow(.8, 1).life(.3 + Fx.R.nextDouble() * .3);
                     }
                     light(s, new double[]{at[0], g + .6, at[2]}, 0xFF7A28, 1.6f * k, 8);
                     return k > .05f;

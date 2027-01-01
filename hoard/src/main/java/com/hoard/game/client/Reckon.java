@@ -54,6 +54,10 @@ final class Reckon {
         return who(p) != null;
     }
 
+    /** Who has just had his: there is one to each time he goes down. */
+    private static EntityFoe spent;
+    private static long spentUntil;
+
     /** Whether it is this one. */
     static boolean near(EntityPlayerSP p, EntityFoe e) {
         return on == null && p != null && p.getDistanceSqToEntity(e) < 40 && who(p) == e;
@@ -64,7 +68,7 @@ final class Reckon {
         double most = .55;
         net.minecraft.util.Vec3 look = p.getLook(1);
         for (EntityFoe e : Fight.I.foes(p, 5)) {
-            if (!e.isBroken() || !e.kind.grand()) continue;
+            if (!e.isBroken() || !e.kind.grand() || e == spent && System.nanoTime() < spentUntil) continue;
             double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
             double reach = Fight.I.weapon().family.melee() ? 3.6 : 4.4;
             if (l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;
@@ -257,6 +261,8 @@ final class Reckon {
     }
 
     private static void end(Stage s, EntityPlayerSP p, EntityFoe e, double[] at, double wx, double wz) {
+        spent = e;
+        spentUntil = System.nanoTime() + 3000000000L;
         Family f = Fight.I.weapon().family;
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("foe", e.getEntityId());

@@ -1,6 +1,7 @@
 package com.hoard.game.fight;
 
 import com.hoard.game.Deeds;
+import com.hoard.game.coop.Near;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Ways;
 import com.hoard.game.net.Wire;
@@ -150,6 +151,7 @@ public final class Combat {
         b.melee = b.heavy = b.critical = b.reckoning = true;
         b.by = "reckoning";
         Blow.Outcome o = strike(to, b);
+        to.finished();
         f.heal(20);
         f.fill(25);
         if (f.kit.knows(Skill.FORAGER) && ++f.foraged % 3 == 0 && f.kit.flasks < f.kit.flasksMost) {
@@ -186,6 +188,7 @@ public final class Combat {
         Vec3 at = b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ);
         boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
         Blow.Outcome o = to.take(b);
+        if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
         if (had != Blow.Prime.NONE) goOff(f, to, had, at, "dragon".equals(b.by));
         if (other != null && other != had) goOff(f, to, other, at, true);
         if (o == Blow.Outcome.KILLED && f != null) {
@@ -211,7 +214,7 @@ public final class Combat {
     /** What was on them goes off. The one who struck has been shown it already, unless told. */
     private static void goOff(Fighter f, EntityFoe on, Blow.Prime p, Vec3 at, boolean told) {
         World w = on.worldObj;
-        if (told && f != null) tell(f, p.name().toLowerCase(java.util.Locale.ROOT), at, on);
+        if (f != null) tell(f, p.name().toLowerCase(java.util.Locale.ROOT), at, on, told);
         List<EntityFoe> near = near(w, at.xCoord, at.yCoord, at.zCoord, p == Blow.Prime.CHARGED ? 8 : p == Blow.Prime.BURNING ? 3.6 : 3, on);
         switch (p) {
             case BURNING:
@@ -260,14 +263,26 @@ public final class Combat {
     }
 
     private static void tell(Fighter f, String what, Vec3 at, Entity on) {
+        tell(f, what, at, on, true);
+    }
+
+    /** him: he has not been shown it by his own hands already. The others never have. */
+    private static void tell(Fighter f, String what, Vec3 at, Entity on, boolean him) {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("what", what);
         t.setInteger("on", on == null ? -1 : on.getEntityId());
         put(t, "a", at);
-        Wire.to(f.p, "off", t);
+        if (him) Wire.to(f.p, "off", t);
+        Near.others(f.p, "off", t);
     }
 
     // ---- a foe strikes us
+
+    /** Tells him how it went, and whoever is near what it looked like. */
+    private static void struck(EntityPlayerMP to, NBTTagCompound t) {
+        Wire.to(to, "struck", t);
+        Near.deed(to, "struck", t);
+    }
 
     /** A foe strikes us. Dodging, guarding and parrying are settled here, and whoever struck finds out how it went. */
     public static Blow.Outcome strike(EntityPlayerMP to, Blow b) {
@@ -289,7 +304,7 @@ public final class Combat {
                 f.fill(f.kit.knows(Skill.NOTTHERE) ? 30 : 10);
                 if (f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;
             }
-            Wire.to(to, "struck", t);
+            struck(to, t);
             return Blow.Outcome.DODGED;
         }
         boolean gate = f.kit.weapon().is("gatekeeper");
@@ -307,7 +322,7 @@ public final class Combat {
                 if (perfect && f.kit.wears(Charm.WISHBONE)) f.freeUntil = f.now + 50;
                 if (perfect && f.kit.wears(Charm.HOURGLASS)) for (EntityFoe e : near(to.worldObj, to.posX, to.posY + 1, to.posZ, 14, null)) e.hold(1.1f);
                 t.setString("how", perfect ? "perfect" : "parried");
-                Wire.to(to, "struck", t);
+                struck(to, t);
                 Deeds.tell(to, Deeds.PARRIED, b.from == null ? "" : b.from.getName());
                 // What the Gatekeeper sends on through the ground.
                 if (perfect && f.kit.weapon().is("gatekeeper")) {
@@ -334,7 +349,7 @@ public final class Combat {
                 float through = family == Family.SWORD ? 0 : b.harm * .25f;
                 if (through > 0) f.p.setHealth(Math.max(1, f.p.getHealth() - through));
                 t.setString("how", "guarded");
-                Wire.to(to, "struck", t);
+                struck(to, t);
                 f.vigour();
                 return Blow.Outcome.GUARDED;
             }
@@ -356,7 +371,7 @@ public final class Combat {
         t.setString("how", "hurt");
         t.setFloat("harm", harm);
         t.setFloat("shove", b.shove);
-        Wire.to(to, "struck", t);
+        struck(to, t);
         f.vigour();
         if (f.kit.wears(Armour.SLAG) && b.from instanceof EntityFoe && b.from.getDistanceToEntity(to) < 4.5) prime(f, (EntityFoe) b.from, Blow.Prime.BURNING);
         if (to.getHealth() <= 0) {

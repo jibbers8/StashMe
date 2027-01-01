@@ -20,6 +20,35 @@ Has: server decides health, loot, deaths (`EntityFoe`, `Fighter`); foes look thr
 For one: `Story.tale` is per player (rule 1); `Pace.speed` (rule 5); `Wyrm.winner()` and the pages of who is beaten; `Hero.page` holds country facts beside personal ones; nobody draws another player; `Hardness` and settings are one static;
 statics such as `Band.nerve`, `Lairs.TOLD`, `Shots.MOVING`, `Combat.SECOND/HELD` to be checked; scenes and boards hold the world still; `Wire.ClientSide` names `Minecraft`.
 
+## Still for one
+What stage 1 has left as it was, by whose it is. Nothing here breaks when two play; it is only not yet as the rules want it.
+
+**steel** (fight, hero, arms)
+- Rule 7: whoever falls dies and wakes at his own hearth. There is no lying there and no pulling up (`Fighter.fell` / `wake`).
+- Rule 5: `Feel` no longer slows with friends about, but a parry and a Reckoning have nothing yet in place of their slow time.
+- `Combat.strike(EntityPlayerMP, ..)`: a charm or skill that slows or stops foes does so for everybody near; to be tried with two.
+
+**brain** (foe)
+- Rule 6 is in (`rpg.Crowd`), but has not been fought through with two.
+- `Camps`, `Lairs`, `Wyrm`: who is dead is written into the page of everybody there, and copied from there to whoever comes in later (`Story.late`), not kept once for the world. `lastGasp` looks at one of us only.
+- `Vesper.us` is one player, and the fight looks for that one's dragon.
+
+**word** (ui, tale, story)
+- Rule 1: there is still a `Tale` for each of us, but they are kept the same (`Tale.join`): whatever one does, all have done, and what it hands out it hands to each. Old saves need nothing for it. Two who talk to the same person at once may both be thanked.
+- A late joiner's dragon is called Ember until somebody asks him.
+- Rule 8: hatching, a dragon freed and the ending are shown to one, and the lines of a talk are heard by one.
+- `Books` on the title reads the page of the one whose save it is.
+- `Hardness` is the host's; the board still lets a guest choose, and it does nothing there. It ought to say so.
+
+**roam**
+- What happens by the road is the same for all who are near (`Passing.together`), but it has not been seen with two. Foes roused by it are put there by each client that asks (`Roads` "rouse"), so there may be twice as many.
+- `client/roam`: what hands do in the world (levers, doors, picking up) is seen only by whoever does it.
+
+**light** (Eyes and renderer)
+- `Eyes` still draws the hands of one. Friends come in as a `Prop` (`client/Friends`): their spells are simple ones made there, not the ones `Spells` makes for our own hands, and arrows of theirs are not seen flying.
+- A friend's dragon has its place, its way and its acts, but not its breath.
+- Two with their dragons have been seen, at the lowest quality and on a busy machine; what three or four cost has not been measured.
+
 ## Order
 1. **Together at all**: two games on this machine, one lets the other in; both see each other move and strike, fight one camp, walk, talk, nobody crashes, the lone game is unchanged, all tests pass.
 2. **One story**, saved with the world, old saves carried over. Late joiners. Falling and pulling up.

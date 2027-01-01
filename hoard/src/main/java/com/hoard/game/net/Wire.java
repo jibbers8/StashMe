@@ -3,7 +3,6 @@ package com.hoard.game.net;
 import com.hoard.game.Hoard;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.WorldServer;
@@ -110,7 +109,7 @@ public final class Wire {
         public IMessage onMessage(final Note n, MessageContext c) {
             final ToClient who = CLIENT.get(n.about);
             if (who == null) Hoard.LOG.warn("nobody on the client listens for " + n.about);
-            else Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+            else Hoard.proxy.soon(new Runnable() {
                 @Override
                 public void run() {
                     who.got(n.tag);

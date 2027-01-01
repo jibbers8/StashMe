@@ -303,6 +303,7 @@ public final class Glass {
             e.gui = new Title();
             return;
         }
+        if (e.gui instanceof net.minecraft.client.gui.GuiDisconnected && !Title.minecrafts) e.gui = Doors.shut((net.minecraft.client.gui.GuiDisconnected) e.gui);
         if (e.gui instanceof Show) Title.minecrafts = false;
         if (e.gui instanceof GuiSelectWorld || e.gui instanceof GuiMultiplayer) Title.minecrafts = true;
         if (e.gui instanceof GuiDownloadTerrain && HoardWorld.is(mc.theWorld)) e.gui = new Dark();

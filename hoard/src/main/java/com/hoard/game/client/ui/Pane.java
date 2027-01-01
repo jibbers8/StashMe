@@ -60,6 +60,12 @@ final class Pane {
         return true;
     }
 
+    /** What is written on that key. */
+    static String name() {
+        String s = key == null || key.getKeyCode() == 0 ? null : net.minecraft.client.settings.GameSettings.getKeyDisplayString(key.getKeyCode());
+        return s == null ? "" : s + " does it too.";
+    }
+
     static void ask(boolean borderless) {
         want = borderless;
         Choices.keep("window", want ? "1" : "0");

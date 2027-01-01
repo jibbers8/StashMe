@@ -695,7 +695,8 @@ public final class Fight {
             if (drink > .85f || dodge >= 0 && !drunk) drink = -1;
         }
         if (move != null || drawing || guard || attack || Spells.busy()) drawn(true);
-        down = put ? Math.min(1, down + dt * 4) : Math.max(0, down - dt * 9);
+        // For a talk as well: down out of the picture, and up again when it is over.
+        down = put || com.hoard.game.client.ui.Hold.on() ? Math.min(1, down + dt * 4) : Math.max(0, down - dt * 9);
         if (swap >= 0) {
             swap += dt;
             if (swap > .13f && !shown.equals(Mine.KIT.hand[swapTo])) {
@@ -1465,6 +1466,11 @@ public final class Fight {
     /** Whether our hands are empty because we wanted them to be. */
     public static boolean sheathed() {
         return I.put && I.down > .7f;
+    }
+
+    /** Whether what we hold has gone out of the picture, or has never been in it. */
+    public static boolean lowered() {
+        return I.down >= 1;
     }
 
     /** Whatever begins with the weapon draws it, and loses no time by that. */

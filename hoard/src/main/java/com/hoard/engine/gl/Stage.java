@@ -139,6 +139,8 @@ public final class Stage {
         public float struckWide;
         /** 0 is all there, 1 is gone: eaten away pixel by pixel. */
         public float gone;
+        /** Whatever of it is nearer to our eyes than this many blocks goes to pieces. 0 for nothing. */
+        public float near;
 
         public Actor(Pose pose) {
             this.pose = pose;

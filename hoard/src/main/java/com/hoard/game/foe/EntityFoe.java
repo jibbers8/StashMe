@@ -8,6 +8,7 @@ import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Footing;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
@@ -53,6 +54,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Ticks until a quick blow may put it off its stride again. */
     private int steady;
     private int broken, brokenFor;
+    /** Once it has been down it holds firm for a while. */
+    private final Footing foot = new Footing();
     private int flinch, held;
     /** Ticks it stands thrown open for by a perfect parry: our chance. */
     private int open;
@@ -428,7 +431,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
             if (!b.heavy) {
-                poise -= b.poise * .35f / Crowd.poise(friends());
+                if (foot.gives()) poise -= b.poise * .35f / Crowd.poise(friends());
                 poiseWait = 50;
                 legs.shove(wx * push * .5, wz * push * .5);
                 if (poise > 0) {
@@ -456,7 +459,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
         if (broken == 0) {
-            poise -= b.poise / Crowd.poise(friends());
+            if (foot.gives()) poise -= b.poise / Crowd.poise(friends());
             poiseWait = 50;
             if (poise <= 0) shatter();
             else if (stubborn == 0 && (b.heavy || steady == 0) && gives(b)) {
@@ -503,6 +506,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         poise = 0;
         open = 0;
         broken = brokenFor = Math.round(kind.down * 20);
+        foot.broke(kind.grand(), broken);
         flinch = 0;
         drop();
         sound("hurt", .7f);
@@ -511,13 +515,24 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.brokenUp();
     }
 
+    /** It has been finished and still lives: one to each time it goes down. */
+    public void finished() {
+        if (broken > 0) broken = foot.finished(kind.grand(), broken);
+        held = 0;
+    }
+
+    /** Whether a finisher may begin: it is down, and has not had one yet. */
+    public boolean open() {
+        return kind.grand() && broken > Footing.RISES;
+    }
+
     /** Knocked back from its own blow, by a parry. */
     void recoil(boolean perfect, EntityPlayer from) {
         double dx = posX - from.posX, dz = posZ - from.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), v = (perfect ? 8 : 5) / (1 + kind.weight * .4);
         boolean dragon = kind.way == Foe.Way.DRAGON;
         if (!dragon || perfect) drop();
         // Turning one of her blows aside is a thing to be proud of, but there is a great deal more of her behind it.
-        poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
+        if (foot.gives()) poise -= kind.poise * (perfect ? .6f : .33f) * (dragon ? .4f : 1);
         if (band != null) band.hammering = 0;
         poiseWait = 60;
         blows++;
@@ -720,8 +735,36 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Turns towards that way, no faster than this many degrees a second. */
     void turn(float to, float speed) {
         float d = MathHelper.wrapAngleTo180_float(to - rotationYaw), most = speed / 20;
+        if (kind.way == Foe.Way.DRAGON) {
+            heave(d, most);
+            return;
+        }
         // Eases in, so that heads and shoulders do not snap round.
         rotationYaw += MathHelper.clamp_float(d * .45f, -most, most);
+    }
+
+    /** How fast a great body is turning, in degrees a tick, and when it last wanted to. */
+    private float spin;
+    /** Degrees a tick it may turn at most: less while somebody is up against it, so that what he stands beside goes by no faster than he can walk. */
+    float mayTurn = 99;
+    private int spun;
+
+    /** It gathers way and loses it again: tons do not start round, or stop, in a twentieth of a second. */
+    private void heave(float d, float most) {
+        most = Math.min(most, mayTurn);
+        // Right behind it, left and right are as good as each other: it goes on the way it was going.
+        if (Math.abs(d) > 130 && Math.abs(spin) > .6f && d * spin < 0) d = -d;
+        float brakes = MathHelper.sqrt_float(1.5f * Math.abs(d)), wants = Math.signum(d) * Math.min(Math.min(most, brakes), Math.abs(d) * .4f);
+        spin += MathHelper.clamp_float(wants - spin, -.95f, .95f);
+        rotationYaw += spin;
+        spun = ticksExisted;
+    }
+
+    /** Every tick for a dragon: what is left of its turning runs out by itself. */
+    void coast() {
+        if (spun == ticksExisted || spin == 0) return;
+        spin = Math.abs(spin) < .3f ? 0 : spin * .62f;
+        rotationYaw += spin;
     }
 
     // ---- one tick
@@ -757,6 +800,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (stubborn > 0) stubborn--;
         if (steady > 0) steady--;
         if (temperWait > 0 && --temperWait == 0) temper = 0;
+        foot.tick();
         if (held > 0) {
             held--;
             // Nobody holds one of the great ones still, least of all while the time it lies there is running out.

@@ -126,7 +126,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         c.pitch = to.pitch + (float) Math.sin(t * .37) * .35f;
         c.fov = to.fov - Math.min(2.5f, t * .12f);
         c.ease(s, k);
-        s.hands.clear();
+        // It is on its way down.
+        if (com.hoard.game.client.Fight.lowered() || t > .4f) s.hands.clear();
         // A candle's worth of light on whoever is talking, from beside the eye, so that nobody has to be guessed at.
         double lx = to.x - who.x, lz = to.z - who.z;
         s.lamps.add(new Stage.Lamp(who.x + lx * .75 - lz * .45, to.y + .5, who.z + lz * .75 + lx * .45, .36f * k, .26f * k, .17f * k, 3.6f));
