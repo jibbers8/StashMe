@@ -1,6 +1,7 @@
 package com.hoard.game.foe;
 
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Rise;
 
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -64,7 +65,7 @@ final class Vanish {
             if (digs && left == 0) {
                 choose();
                 Foe.Move m = me.kind.move("erupt");
-                Shots.erupt(me, "mound", x, y, z, .75, 1.7, me.blow(m, 1));
+                Shots.erupt(me, "mound", x, y, z, Rise.MOUND.wait, Rise.MOUND.wide, me.blow(m, 1));
             } else if (!digs) choose();
             if (digs && left > -13) return true;
             me.setPosition(x, y, z);

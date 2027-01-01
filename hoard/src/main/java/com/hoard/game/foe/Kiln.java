@@ -4,6 +4,9 @@ import com.hoard.engine.land.Places;
 import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Rise;
+import com.hoard.rpg.Rush;
+import com.hoard.rpg.Sweep;
 
 import net.minecraft.util.MathHelper;
 
@@ -81,13 +84,13 @@ final class Kiln extends Wyrm {
             does("tail");
             return;
         }
-        if (act >= 2 && d > 13 && front < 25 && ready("roll")) {
+        if (act >= 2 && d > Rush.ROLL.from && front < 25 && ready("roll")) {
             rolls = act - 1;
             hitUs = false;
             does("roll");
             return;
         }
-        if (d > 12.5 && front < 25 && ready("slide") && (bored() || r.nextInt(3) == 0)) {
+        if (d > Rush.SLIDE.from && front < 25 && ready("slide") && (bored() || r.nextInt(3) == 0)) {
             hitUs = false;
             does("slide");
             return;
@@ -126,8 +129,8 @@ final class Kiln extends Wyrm {
                 best = c;
             }
         }
-        if (best != null) Shots.erupt(me, "vent", best.x, ground(best.x, best.z), best.z, 1.3, 2.3, me.blow(FLOOD, 1));
-        else under("vent", 4, 0, 1.3, 2.3, FLOOD);
+        if (best != null) Shots.erupt(me, "vent", best.x, ground(best.x, best.z), best.z, 1.3, Rise.VENT.wide, me.blow(FLOOD, 1));
+        else under("vent", 4, 0, 1.3, Rise.VENT.wide, FLOOD);
     }
 
     private static final Foe.Move FLOOD = new Foe.Move("flood", 26, 40, 6).red();
@@ -137,18 +140,14 @@ final class Kiln extends Wyrm {
         wants = 0;
         me.extra = heat;
         if (a.equals("tail")) tail(t, .85, .34, 8.6);
-        else if (a.equals("bite")) measures(dist(), 10.6);
-        else if (a.equals("hammer") || a.equals("stamp")) {
-            if (t < me.act.strike - .22) measures(dist(), 8.6);
-            else throwsItself(t, 2.6);
-        }
+        else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else if (a.equals("breath")) {
-            me.turn(me.yawTo(target.posX, target.posZ), 18);
-            if (t > 1.45 && t < 3.8 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 15, MathHelper.clamp_double(-28 + (t - 1.45) / 2.3 * 56, -28, 28), 14);
+            me.turn(me.yawTo(target.posX, target.posZ), (float) Sweep.KILN.turn(t));
+            if (Sweep.KILN.burns(t) && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, Sweep.KILN.far, Sweep.KILN.at(t), Sweep.KILN.half);
         } else if (a.equals("roll")) {
             if (t > 1 && t < 3.2) {
-                wants = going = Math.min(13, 9 + (t - 1) * 5);
-                if (t < 1.5) me.turn(me.yawTo(target.posX, target.posZ), 40);
+                wants = going = Rush.ROLL.pace(t);
+                if (Rush.ROLL.turn(t) > 0) me.turn(me.yawTo(target.posX, target.posZ), (float) Rush.ROLL.turn(t));
                 if (!hitUs) hitUs = runsInto(me.kind.move("roll"), .6, 2.9);
                 if (blocked) {
                     // Into the wall, and it is the wall that wins.
@@ -158,12 +157,12 @@ final class Kiln extends Wyrm {
                     rest("roll", 9);
                     if (me.poise <= 0) me.shatter();
                     else me.begin("reel");
-                    for (int i = 0; i < act; i++) under("vent", 5, 0, 1.1 + i * .3, 2, FLOOD);
+                    for (int i = 0; i < act; i++) under("vent", 5, 0, Rise.VENT.wait + i * .3, Rise.VENT.wide, FLOOD);
                 }
             }
         } else if (a.equals("slide")) {
             if (t > .9 && t < 2.3) {
-                wants = 10;
+                wants = Rush.SLIDE.pace(t);
                 if (!hitUs) hitUs = runsInto(me.kind.move("slide"), 2.4, 2.8);
             }
         } else if (a.equals("spit")) {
@@ -185,7 +184,7 @@ final class Kiln extends Wyrm {
             if (clanged < 4 && t > at[clanged]) {
                 clanged++;
                 heat = Math.min(1, heat + .1f);
-                if (act > 1 || clanged % 2 == 0) under("vent", 7, 0, 1.2, 1.9, FLOOD);
+                if (act > 1 || clanged % 2 == 0) under("vent", 7, 0, 1.2, Rise.VENT.wide, FLOOD);
             }
         }
     }

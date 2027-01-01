@@ -97,7 +97,7 @@ public final class CandleWight extends Human {
                 .key(1, 'o', "chest -4 62 8 | hip -2 32 0 | hip+ -1.4 -1.4 -2.6 | head 4 -52 0 | handR@ -6 8 -8 104 6 70 | handL@ -10 6 4 40 20 0 | #grip -1")
                 .key(1.26, 's', "chest -2 50 6 | hip -2 26 0 | hip+ -1 -1.2 -1.6 | head 2 -42 0 | handR@ -5 6 -8 90 10 40 | footR@ 0 0 -8 0 0 | footL@ 0 0 -8 | #grip -.6 | jaw -6 0 0");
         // Every flame on him stands up straight, and so does your hair.
-        act(new Act("wail", .9, 1.3, 2, 6, 360)).holds(.2, .4)
+        act(new Act("wail", .9, 1.3, 2, 2.4, 360)).holds(.2, .4)
                 .key(.4, "chest -16 0 0 | hip+ 0 -3 1 | head -10 0 0 | handR@ 5 6 -8 20 60 0 | handL@ -3 7 -8 -20 60 0 | #grip -1 | jaw -4 0 0")
                 .key(.7, "chest -20 0 0 | hip+ 0 -4 1.4 | head -16 0 0 | handR@ 4.5 7 -8 20 64 0 | handL@ -3 8 -8 -20 60 0")
                 .key(.92, 'i', "chest 18 0 0 | hip 4 0 0 | hip+ 0 1.5 -1 | head 22 0 0 | handR@ 13 12 0 -30 80 0 | handL@ -13 13 0 0 70 0 | jaw -40 0 0")

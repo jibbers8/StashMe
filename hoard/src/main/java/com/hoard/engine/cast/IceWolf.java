@@ -18,7 +18,7 @@ public final class IceWolf extends Wolf {
         model.get("pawR").over(-1.5, -1.5, -2.5, 3, 2, 4, .6, clear);
         model.get("tail2").box(-1.5, -2.6, 1, 1, 2, 1, clear).box(.5, -3, 3, 1, 2, 1, clear);
         finish();
-        act(new Act("breath", .85, 1.35, 1.9, 4, 50))
+        act(new Act("breath", .85, 1.35, 1.9, 3.8, 38))
                 .key(.35, "hip+ 0 -1 2 | hip 4 0 0 | chest 6 0 0 | neck 20 0 0 | head 2 0 0 | jaw -4 0 0")
                 .key(.75, "hip+ 0 -2 3.4 | hip 8 0 0 | chest 10 0 0 | neck 34 0 0 | head 4 0 0 | jaw -2 0 0 | tail 24 0 0")
                 .key(.88, 'i', "hip+ 0 -1.4 -2 | hip 0 0 0 | chest -6 0 0 | neck -20 -14 0 | head 16 -8 0 | jaw -40 0 0")

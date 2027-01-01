@@ -83,7 +83,7 @@ public final class GoblinShield extends Goblin {
                 .key(.74, 'o', "chest -12 34 0 | hip -6 14 0 | hip+ 0 -1.8 -3.6 | head 12 -30 0 | handR@ 3.5 7.6 -11 -30 18 0 | handL@ -9.5 4 -1 40 26 0 | footR@ 0 0 -3 -20")
                 .key(.95, 's', "chest -10 26 0 | hip -5 10 0 | hip+ 0 -1.6 -2.6 | head 10 -22 0 | handR@ 4.5 5 -8 -20 16 0 | handL@ -9 3 -2 34 22 0 | footR@ 0 0 -5 0");
         // Pulls the door in, then you have it in the face.
-        act(new Act("bash", .7, .86, 1.45, 2, 90).going(.58, .84, 1.1))
+        act(new Act("bash", .7, .86, 1.45, 2, 65).going(.58, .84, 1.1))
                 .key(.3, "chest 6 24 0 | hip 0 12 0 | hip+ 0 -2 3 | head -6 -20 0 | handL@ -4 5 -5 -8 6 0 | handR@ 9 2 3 -20 30 0 | footL@ 0 0 2")
                 .key(.56, "chest 10 32 0 | hip 0 16 0 | hip+ 0 -3 4 | head -10 -28 0 | handL@ -4 4.5 -4.5 -14 2 0 | handR@ 9 1 4 -20 40 0 | footR@ 0 1 -4")
                 .key(.72, 'i', "chest -16 -20 0 | hip -8 -10 0 | hip+ 0 -1 -4 | head 16 18 0 | handL@ -2 5.5 -12 8 38 0 | handR@ 9 2 5 -30 40 0 | footR@ 0 0 -20 | footL@ 0 0 0")

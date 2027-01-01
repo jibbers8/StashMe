@@ -1,6 +1,8 @@
 package com.hoard.game.foe;
 
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Rise;
+import com.hoard.rpg.Sweep;
 
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
@@ -38,11 +40,6 @@ final class Dirge extends Wyrm {
     @Override
     double wakesAt() {
         return 17;
-    }
-
-    @Override
-    float toward(Foe.Move m) {
-        return m.act.equals("wingL") ? -32 : m.act.equals("wingR") ? 32 : 0;
     }
 
     @Override
@@ -156,11 +153,11 @@ final class Dirge extends Wyrm {
             if (d < 1.4 && underFor > 24 || underFor > 80) {
                 under = 2;
                 underFor = 0;
-                Shots.erupt(me, "spout", me.posX, ground(me.posX, me.posZ), me.posZ, .85, 5.2, me.blow(me.kind.move("burst"), 1));
+                Shots.erupt(me, "spout", me.posX, ground(me.posX, me.posZ), me.posZ, Rise.SPOUT.wait, Rise.SPOUT.wide, me.blow(me.kind.move("burst"), 1));
             }
             return;
         }
-        if (underFor < 2) return;
+        if (underFor < Rise.SPOUT.wait * 20 - 16) return;
         clear();
         me.setPosition(me.posX, ground(me.posX, me.posZ), me.posZ);
         under = 0;
@@ -196,14 +193,14 @@ final class Dirge extends Wyrm {
                 }
                 tx = x;
                 tz = z;
-                Shots.erupt(me, "spout", x, ground(x, z), z, .95, 5, me.blow(me.kind.move("burst"), 1));
+                Shots.erupt(me, "spout", x, ground(x, z), z, Rise.SPOUT.wait, Rise.SPOUT.wide, me.blow(me.kind.move("burst"), 1));
             }
             return;
         }
         wants = 0;
         me.setPosition(me.posX + (tx - me.posX) * .2, me.posY, me.posZ + (tz - me.posZ) * .2);
-        if (airFor == 8) lift = 0;
-        if (airFor == 11) me.begin("land");
+        if (airFor == 12) lift = 0;
+        if (airFor == 15) me.begin("land");
     }
 
     private double tx, tz;
@@ -212,14 +209,10 @@ final class Dirge extends Wyrm {
     void during(String a, float t) {
         wants = 0;
         if (a.equals("tail")) tail(t, .84, .34, 11);
-        else if (a.equals("bite")) measures(dist(), 14.4);
-        else if (a.startsWith("wing")) {
-            if (t < me.act.strike - .22) measures(dist(), 10.5);
-            else throwsItself(t, 1.5);
-        }
+        else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else if (a.equals("breath")) {
-            me.turn(me.yawTo(target.posX, target.posZ), 20);
-            if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 16.5, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
+            me.turn(me.yawTo(target.posX, target.posZ), (float) Sweep.DIRGE.turn(t));
+            if (Sweep.DIRGE.burns(t) && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, Sweep.DIRGE.far, Sweep.DIRGE.at(t), Sweep.DIRGE.half);
         } else if (a.equals("takeoff")) lift = air > 0 && t > .75 ? 10 : 0; // the same beat of his wings also only clears people from under him
         else if (a.equals("wail") && t > 1.3 && !called) {
             called = true;

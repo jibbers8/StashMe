@@ -77,15 +77,15 @@ public final class GildedChampion extends Gilded {
         roar(k);
         ended(k);
         // Twice round, with the ground passing under him.
-        act(new Act("spin", .8, 1.5, 2.3, 3.4, 360).going(.75, 1.45, 2.4)).big(k)
-                .key(.3, "chest 2 -40 0 | hip 0 -18 0 | hip+ .8 -2 2 | head 0 36 0 | handR@ 7 6 0 -40 6 70")
-                .key(.66, "chest 4 -62 0 | hip 0 -30 0 | hip+ 1 -3 3 | head 0 50 0 | handR@ 6.5 6.5 2 -70 4 84 | footL@ 0 1 -2")
-                .key(.8, 'i', "hip 0 10 0 | chest 0 -10 4 | hip+ 0 -2.4 -1 | head 0 0 0 | handR@ 6 6 -8.6 -34 0 90 | footL@ 0 0 -4 | footR@ 0 1 -1")
-                .key(1.15, 'l', "hip 0 370 0 | chest -4 0 6 | hip+ 0 -1.6 -1 | footL@ -1 1 -18 360 0 | footR@ 1 1 -18 360 0")
-                .key(1.5, 'l', "hip 0 730 0 | chest -4 14 4 | hip+ 0 -2 -1 | handR@ 4 6 -9 -10 0 90 | footL@ 0 0 -38 720 0 | footR@ 0 0 -36 720 0")
-                .key(1.68, 'o', "hip 0 748 0 | chest -4 56 8 | hip+ -1 -3 -2 | head 2 -46 0 | handR@ -4 6 -8.4 78 0 92 | footR@ 0 0 -36 720 -20")
-                .key(2, 's', "hip 0 742 0 | chest -4 50 6 | hip+ -1 -2.6 -1 | head 2 -40 0 | handR@ -4 5 -8 70 -10 80 | footR@ 0 0 -38 720 0")
-                .key(2.3, 's', "hip 0 720 0 | chest 0 0 0 | hip+ 0 0 0 | head 0 0 0 | footL@ 0 0 -38.4 720 0 | footR@ 0 0 -38.4 720 0");
+        act(new Act("spin", .95, 1.65, 2.45, 3, 360).going(.9, 1.6, 1.4)).big(k)
+                .key(.38, "chest 2 -40 0 | hip 0 -18 0 | hip+ .8 -2 2 | head 0 36 0 | handR@ 7 6 0 -40 6 70")
+                .key(.82, "chest 4 -62 0 | hip 0 -30 0 | hip+ 1 -3 3 | head 0 50 0 | handR@ 6.5 6.5 2 -70 4 84 | footL@ 0 1 -2")
+                .key(.95, 'i', "hip 0 10 0 | chest 0 -10 4 | hip+ 0 -2.4 -1 | head 0 0 0 | handR@ 6 6 -8.6 -34 0 90 | footL@ 0 0 -4 | footR@ 0 1 -1")
+                .key(1.3, 'l', "hip 0 370 0 | chest -4 0 6 | hip+ 0 -1.6 -1 | footL@ -1 1 -18 360 0 | footR@ 1 1 -18 360 0")
+                .key(1.65, 'l', "hip 0 730 0 | chest -4 14 4 | hip+ 0 -2 -1 | handR@ 4 6 -9 -10 0 90 | footL@ 0 0 -38 720 0 | footR@ 0 0 -36 720 0")
+                .key(1.83, 'o', "hip 0 748 0 | chest -4 56 8 | hip+ -1 -3 -2 | head 2 -46 0 | handR@ -4 6 -8.4 78 0 92 | footR@ 0 0 -36 720 -20")
+                .key(2.15, 's', "hip 0 742 0 | chest -4 50 6 | hip+ -1 -2.6 -1 | head 2 -40 0 | handR@ -4 5 -8 70 -10 80 | footR@ 0 0 -38 720 0")
+                .key(2.45, 's', "hip 0 720 0 | chest 0 0 0 | hip+ 0 0 0 | head 0 0 0 | footL@ 0 0 -38.4 720 0 | footR@ 0 0 -38.4 720 0");
     }
 
     /** From the right shoulder down across (side 1), or back up from the left hip (side -1). */

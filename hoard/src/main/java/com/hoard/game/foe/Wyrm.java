@@ -572,6 +572,17 @@ abstract class Wyrm extends Mind {
         return false;
     }
 
+    @Override
+    float toward(Foe.Move m) {
+        return m.aside;
+    }
+
+    /** What all of it does with one of its plain blows: first it finds its distance, then it goes in with it. */
+    void comesIn(Foe.Move m, float t) {
+        if (m.throwing == 0 || t < me.act.strike - .22) measures(dist(), m.keeps);
+        else throwsItself(t, m.throwing);
+    }
+
     /** While it draws back it also finds the distance it wants to strike from, so that it is its head that arrives and not its chest. */
     void measures(double d, double best) {
         wants = me.actTime < me.act.strike ? MathHelper.clamp_double((d - best) * 2.6, -7, 6.5) : 0;
