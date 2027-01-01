@@ -141,6 +141,6 @@ public class ArmsTest {
         for (Charm c : Charm.values()) assertSame(c, Charm.of(c.id));
         for (Skill s : Skill.values()) assertSame(s, Skill.of(s.id));
         assertEquals(8, Spell.values().length);
-        assertEquals(18, Charm.values().length);
+        assertEquals(20, Charm.values().length);
     }
 }

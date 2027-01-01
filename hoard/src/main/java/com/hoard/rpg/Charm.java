@@ -19,7 +19,9 @@ public enum Charm {
     PEBBLE("Pebble From Your Shoe", "Nothing knocks a drawn blow out of your hands."),
     BUTTON("Wizard's Button", "Go eight seconds without casting, and the next spell is free."),
     SLIPPER("Chewed Slipper", "Your dragon sets off what you have primed."),
-    SNAIL("Snail Shell", "Your arm rests while the guard is up.");
+    SNAIL("Snail Shell", "Your arm rests while the guard is up."),
+    CORK("The Thirty-Ninth's Cork", "Every third flask you drink is still full afterwards. Count."),
+    YESTERDAY("Jar of Yesterday", "Drink, and for a breath it is yesterday: nothing that happens to you has happened.");
 
     public final String id, name, says;
     public static final int WORN = 3;

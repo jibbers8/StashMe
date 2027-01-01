@@ -45,6 +45,9 @@ public final class Shops {
         add("inn", "weapon.poacher", 60, "", "Somebody left it behind a door. In a hurry, I'd say.");
         add("inn", "weapon.crook", 60, "", "A shepherd paid with it. He'd run out of sheep.");
         add("inn", "charm.fork", 100, "", "It's a fork. It sort of hums.");
+        add("handcart", "flask.c", 90, "", "A flask. Somebody kept a letter in it. It's been rinsed.");
+        add("handcart", "charm.yesterday", 120, "", "That's yesterday. I've only the one, and it was a nice day.");
+        add("handcart", "point.1", 60, "", "It's a thought. I had it for years and never used it.");
     }
 
     private Shops() {
