@@ -7,10 +7,10 @@ The player, 31 December: **"oh I want it to be multiplayer! or at least mp compa
 2. **Your own person.** Weapons, spells, skills, charms, candle-ends, flasks, settings and *your own hatchling with your own name for it* belong to each player and are saved with them. Loot is not raced for: each finds their own.
    Who joins late gets a starting weapon and as many skill points and smith's levels as the story has given so far, so that nobody is a passenger.
 3. **You see each other.** Friends are drawn by our renderer as people of this country, with the weapon they hold, their blows, guard, dodge, casting, falling, and their dragon. What a blow does (spark, sound, number, the foe's flinch) shows to everybody near.
-4. **The server decides.** Never trust a client with more than what its own weapon touched. No blow hurts a friend. Primes are shared: one casts, the other strikes, and it goes off. That is the best reason to play together, so make it loud.
+4. **The server decides.** Never trust a client with more than what its own weapon touched. No blow hurts a friend. Primes are shared: one casts, the other strikes, and it goes off. That is the best reason to play together, so make it loud. What a friend has left on them goes off larger, with a sound of its own, and both get focus (`rpg.Together`).
 5. **Time is nobody's.** With two or more, the server never slows and nothing pauses. The short stop at a blow stays, in our own picture only (no longer than .1 s, never moving us out of step). A parry's and a Reckoning's slow time become camera, sound and light.
 6. **Foes know there are more of you.** Health up by about .6 of itself for each further friend, poise by .3; more of them dare to attack at once, and never all at one player. A foe goes for whoever is near, hurt it last, or stands alone. Fights are for everybody within reach.
-7. **Falling.** With friends about you go down, not out: 20 s in which a friend can pull you up (hold E, 2 s, hearth-light, a third of your health). Nobody left standing: everybody wakes at the last hearth.
+7. **Falling.** With friends about you go down, not out: 20 s on your knees in which a friend can pull you up (hold E, 2.5 s, a third of your health); a blow on the friend breaks it off. Nobody left standing: everybody wakes at the last hearth. Whoever does not want to wait holds E and lets go.
 8. **Scenes** (hatching, a dragon freed, the ending) are seen by everybody in the country, together. A talk is one player's; the others near hear the lines. A board (pack, map, shop) stops nobody else.
 9. **Dragons.** Everybody near is in the fight and everybody is told it is won. Vesper: each on their own dragon.
 10. **Getting in.** In the menus, no commands: "Let friends in" on the pause board, "Join a friend" on the title. A server with the mod must work too: nothing of the client may be loaded there.
@@ -24,7 +24,7 @@ statics such as `Band.nerve`, `Lairs.TOLD`, `Shots.MOVING`, `Combat.SECOND/HELD`
 What stage 1 has left as it was, by whose it is. Nothing here breaks when two play; it is only not yet as the rules want it.
 
 **steel** (fight, hero, arms)
-- Rule 7: whoever falls dies and wakes at his own hearth. There is no lying there and no pulling up (`Fighter.fell` / `wake`).
+- Rule 7 is done: `rpg.Down` has the rules, `fight.Downs` does it, `Friends` shows it. Foes leave whoever is on his knees alone. When a dragon is beaten, whoever is still down gets up. Over an abyss nobody goes down, only out.
 - Rule 5: `Feel` no longer slows with friends about, but a parry and a Reckoning have nothing yet in place of their slow time.
 - `Combat.strike(EntityPlayerMP, ..)`: a charm or skill that slows or stops foes does so for everybody near; to be tried with two.
 
