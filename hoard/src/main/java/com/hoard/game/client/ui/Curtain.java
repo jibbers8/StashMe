@@ -56,7 +56,7 @@ public final class Curtain extends LoadingScreenRenderer {
         return dark > .5f;
     }
 
-    static boolean down() {
+    public static boolean down() {
         return dark > 0;
     }
 
