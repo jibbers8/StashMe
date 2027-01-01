@@ -192,7 +192,7 @@ public final class Combat {
 
     /** Somebody of ours strikes a foe: us, our dragon, or a spell. The blow says how hard; what is primed goes off here. */
     public static Blow.Outcome strike(EntityFoe to, Blow b) {
-        if (to.isDead || to.worldObj.isRemote) return Blow.Outcome.MISSED;
+        if (to.isDead || to.worldObj.isRemote || to.ours()) return Blow.Outcome.MISSED;
         Fighter f = b.from instanceof EntityPlayerMP ? Fighter.of((EntityPlayerMP) b.from) : null;
         if ("dragon".equals(b.by)) HELD.put(to.getEntityId(), to.worldObj.getTotalWorldTime() + 60);
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
@@ -400,7 +400,7 @@ public final class Combat {
     static List<EntityFoe> near(World w, final double x, final double y, final double z, double reach, EntityFoe but) {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
         for (Entity e : w.loadedEntityList)
-            if (e instanceof EntityFoe && e != but && !e.isDead && e.getDistanceSq(x, y - e.height / 2, z) < (reach + e.width / 2) * (reach + e.width / 2)
+            if (e instanceof EntityFoe && e != but && !e.isDead && !((EntityFoe) e).ours() && e.getDistanceSq(x, y - e.height / 2, z) < (reach + e.width / 2) * (reach + e.width / 2)
                     // What bursts does not burst through walls.
                     && (reach > 10 || Ways.blow(w, x, y + .4, z, e.posX, e.posY + e.height * .6, e.posZ))) l.add((EntityFoe) e);
         l.sort((a, b) -> Double.compare(a.getDistanceSq(x, y, z), b.getDistanceSq(x, y, z)));

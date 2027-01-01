@@ -35,6 +35,7 @@ final class Cast {
         Banners.register();
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();
+        Onslaught.register();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Ride.I);
         Wire.onClient("foe", new Wire.ToClient() {
@@ -84,7 +85,7 @@ final class Cast {
                         Feel.rattle(.5f);
                         Music.duck(4, .1);
                     }
-                } else if (Halls.hears(s, what, t)) {
+                } else if (Halls.hears(s, what, t) || Duels.hears(s, what, t)) {
                     return;
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));
@@ -154,6 +155,7 @@ final class Cast {
         Halls.clear();
         Halds.forget();
         Bound.forget();
+        Onslaught.clear();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();

@@ -622,7 +622,7 @@ public final class Folk implements Eyes.Prop {
         touch = null;
         boolean pressed = false;
         while (Controls.TALK.isPressed()) pressed = true;
-        if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy()) return;
+        if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy() || com.hoard.game.client.ui.Curtain.down()) return;
         push(p);
         if (lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
