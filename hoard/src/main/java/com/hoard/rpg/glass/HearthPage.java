@@ -19,6 +19,12 @@ public final class HearthPage extends Board {
         void pack(int page);
 
         void burn();
+
+        /** Whether it is evening, in a country that has mornings again. */
+        boolean evening();
+
+        /** Until it is the other one. */
+        void sit();
     }
 
     private final Bag bag;
@@ -31,6 +37,7 @@ public final class HearthPage extends Board {
     /** Asked whether we mean to take all our skills back. */
     private boolean sure;
     private String dream = "";
+    private boolean sits;
     private static final String[][] DREAMS = {{"hawthorn", "Hawthorn"}, {"dirge", "Dirge"}, {"kiln", "Kiln"}};
     private float went = -1, since;
     private int to;
@@ -74,7 +81,12 @@ public final class HearthPage extends Board {
         if (went >= 0) {
             went += step * 2.6f;
             c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, went));
-            if (went > 1.1f && !dream.isEmpty()) {
+            if (went > 1.1f && sits) {
+                went = 2;
+                sits = false;
+                acts.sit();
+                host.close();
+            } else if (went > 1.1f && !dream.isEmpty()) {
                 went = 2;
                 bag.asks.dream(dream, here);
                 dream = "";
@@ -109,6 +121,7 @@ public final class HearthPage extends Board {
         if (bag.points > 0) l.add("Learn something");
         if (!bag.skills.isEmpty()) l.add("Take back your skills");
         l.add("See to your things");
+        if (bag.tale.flag("dawn")) l.add(acts.evening() ? "Sit until morning" : "Sit until evening");
         if (beaten) l.add("Dream of an old fight");
         if (bag.tale.step("tuesday") == 2 && bag.tale.items("ledger") > 0) l.add("Drop the ledger in");
         list(l, in, NAMES[here]);
@@ -141,6 +154,10 @@ public final class HearthPage extends Board {
             on = null;
         } else if (s.startsWith("Dream of ")) {
             for (String[] d : DREAMS) if (s.endsWith(d[1])) dream = d[0];
+            went = 0;
+            host.noise("hearth", 1, .8f);
+        } else if (s.startsWith("Sit until")) {
+            sits = true;
             went = 0;
             host.noise("hearth", 1, .8f);
         } else if (s.equals("Take back your skills") || s.equals("Leave them be")) {

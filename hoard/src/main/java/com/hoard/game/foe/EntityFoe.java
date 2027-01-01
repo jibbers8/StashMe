@@ -649,7 +649,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         }
         Foes.tell(this, "fell", t);
         sound("die", 1);
-        Foes.reward(who, this);
+        // Nobody races for it: whoever is near enough to have been in it is paid as well.
+        if (who != null) for (EntityPlayer o : worldObj.playerEntities) if (o instanceof EntityPlayerMP && (o == who || o.getDistanceSqToEntity(this) < 40 * 40)) Foes.reward((EntityPlayerMP) o, this);
         if (who != null) Deeds.tell(who, Deeds.KILLED, which());
         Camps.fell(this, who);
         setDead();

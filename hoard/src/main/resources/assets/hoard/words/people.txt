@@ -40,6 +40,7 @@ It likes you. That is going to be expensive.
 I had forgotten it was a colour. I had been remembering it as a smell.
 Here. This was Dame Hester's. She was the first through the gate, and she did not look back, so I did it for her.
 ! give:charm.wishbone give:point.3 finish:spring begin:dead
+(point) And take that purse to Marrow, at the smithy. She can make a blade hit harder. I am told she has been looking at yours.
 > What now, ma'am?
   My knights are down in the Sallows, and they are not at rest. None of the dead are. They have nowhere to *go*.
   (point) A thing called Dirge has them. Ask Osk, at the ferry. He is a gloomy man, but he is accurate.
@@ -64,13 +65,27 @@ There are *stars* where they went. I'd forgotten one could look up.
 ? fire=7
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill, and then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
 Tansy will be furious. I am going to give her a medal.
-! give:point.3 finish:fire begin:sun
+! give:point.3 finish:fire begin:sun begin:fires
 > Then there's only the sun.
   Yes. The oldest of them has it. Vesper. I do not think she is wicked. I think she liked the evening, and did not want it to end.
   (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
 > How do I fight the sun?
   You don't. You fight what is wrapped round it. Vesper. She liked the evening, I think, and did not want it to end.
   (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
+? fires=2
+(glad) Go on, then. All of them. Leave nothing *out*.
+> They look like somebody's home.
+  (sigh) Yes. That is what they were for.
+! give:ends.200 finish:fires
+? sun=4
+Shh. I'm asleep.
+> It's morning, ma'am.
+  I know. I can hear it. (sigh) Leave the window open.
+> Yes, ma'am.
+  ...Is it still there? (sigh) Good. Leave the window open.
+I sent forty knights, and it was the squire who minded the horses. I have been trying to think what one gives a person for that. I keep falling asleep.
+(point) There is a coat of Dame Hester's on the hook by the door, and a key in the pocket. It is for the front gate. You may come in whenever you like, now. You needn't say why.
+! give:point.1 finish:sun
 ? once done:forty
 (sorry) That is the tenth ring. The other thirty came home in Osk's boat, a few at a time, years ago. I have them in a drawer.
 (sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. All forty. Will you have this? It was to go to whoever finished the job.
@@ -201,7 +216,7 @@ My tower isn't crooked. The horizon has slipped.
 > That must save on paper.
   (cross) It does *not*. Do you know how long it takes to write down eleven years of things that all happened on Tuesday?
 The rent is due on Wednesday. Everybody's. I try not to think about it.
-? tuesday=0 !dawn
+? tuesday=0 done:road !dawn
 (sigh) You have a sword, or something like one. I don't suppose you'd get back my ledger? The caravan had it. The goblins have the caravan.
 Everything anybody owes is in that book. Without it I'm just a woman who worries.
 > I'll look for it. | | begin:tuesday
@@ -648,7 +663,8 @@ It's not that they're any trouble. They're always *sorry*.
   (nod) It'd have to be a big one. A proper one. I'd pay for it, only I've nothing anyone'd want.
 > I know who has candles.
   (nod) It'd have to be a big one. A proper one. I'd pay for it, only I've nothing anyone'd want.
-! step:fire=3 begin:cards
+Take these. I've struck them eleven years and had one spark. You look like someone who'd annoy them into it.
+! give:weapon.flintsteel step:fire=3 begin:cards
 ? cards=2
 (sorry) Were they...? Did you see...?
 > They're alive. They've been playing cards.
@@ -698,6 +714,7 @@ Mind the steps. They weren't cut for us. They were cut for *them*.
   Every evening, I go up and light it. And it's always evening. (sigh) I've been up those stairs once, and I've never had a reason to come *down*.
 You'll want the last beach, under the cliff. (sorry) There's a statue down there, on the sand. Gold. I'd go round it. Only it goes round too.
 Your friend can take you from there. (point) Straight at it. You'll know when you're close. You'll be on *fire*.
+When she's tired she winds herself up tight and lies still. Nell's father used to say, that's when you get *off* and walk. He was talking about an eel.
 ! step:sun=2
 ? lamp=0 !dawn
 D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed at the *sun*.

@@ -133,6 +133,7 @@ final class Cast {
         if (theme != null) Music.boss(theme = null);
         clock = newest = -1;
         last = -1;
+        Homecoming.again(w);
     }
 
     static void fill(Stage s, World w, float partial) {

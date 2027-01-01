@@ -168,6 +168,7 @@ public final class Sunward {
             asked = true;
             Wire.toServer("east", null);
         }
+        if (d > Vesper.FAR - 25 && d <= Vesper.FAR && Pup.riding()) Glass.hint("Any further, and we are going home");
         caught(p, dt);
         if (her != null && !hinted && her.motion.extra < .3f && her.foe.health01() < .67f && Pup.riding() && d < 60) {
             hinted = true;
@@ -176,7 +177,7 @@ public final class Sunward {
         if (hintFor > 0) {
             hintFor -= dt;
             if (!Pup.riding()) hintFor = 0;
-            else Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+            else Glass.hint(under(p, 7) ? "{key.hoard.dragon} to get down on her back" : "She has wound herself up. Fly low over her back");
         }
     }
 

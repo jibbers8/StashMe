@@ -25,7 +25,7 @@ import java.util.Map;
 public final class Fighter {
     public static final int HEALTH = 100;
     /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long a roll on our dragon keeps us out of harm; how long we are let alone after a blow. */
-    static final int PERFECT = 4, PARRY = 7, ROLL = 7, MERCY = 12;
+    static final int PERFECT = 4, PARRY = 7, MERCY = 12;
     /** Out of a hundred: what running takes in a tick while somebody is after us, and what comes back in one. */
     public static final float RUN = .8f, REST = 2.1f;
     private static final Map<String, Fighter> ALL = new HashMap<String, Fighter>();
@@ -38,13 +38,15 @@ public final class Fighter {
     /** Ticks since it began to count; everything below is measured by it. */
     int now;
     boolean guard;
-    int guardSince = -99, rolledAt = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99;
+    int guardSince = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99;
     boolean runs, hunted;
     int freeUntil, lastCast = -999, stillFor, soakedUntil;
     /** Health lately lost that can still be won back, and until when. */
     float owed;
     int owedUntil;
-    int blows, streak, fresh;
+    int blows, streak, fresh, stepped = -99, swung = -1;
+    /** Until when fire that has just bitten does not bite again. */
+    int burnt;
     boolean magpie, swapped;
     Blow.Prime taste = Blow.Prime.NONE;
     int tasteUntil;
@@ -205,15 +207,9 @@ public final class Fighter {
         return false;
     }
 
-    /** Nothing touches us: in the middle of a last blow, or of a roll in the air. */
+    /** Nothing touches us: in the middle of a last blow. */
     boolean safe() {
-        return now - rolledAt < ROLL || now < safeUntil;
-    }
-
-    /** Over on our dragon's back, high up. Not oftener than it can. */
-    void rolled() {
-        if (p.onGround || now - rolledAt < 20) return;
-        rolledAt = now;
+        return now < safeUntil;
     }
 
     void guard(boolean up) {
@@ -278,6 +274,8 @@ public final class Fighter {
             x = t.getDouble("x");
             y = t.getDouble("y");
             z = t.getDouble("z");
+            // The land may have been made anew since.
+            y = com.hoard.game.foe.Ways.floor(p.worldObj, x, y, z, 6) + .05;
         } else {
             BlockPos s = HoardWorld.start();
             x = s.getX() + .5;
@@ -350,20 +348,24 @@ public final class Fighter {
 
     /** What a spell costs us now, or less than 0 if there is not that much Focus. */
     int cost(Spell s, float grown) {
-        // It may have been free still when it left the hand.
-        if (freeFor() > 0 || freeUntil > 0 && freeFor() > -6) return 0;
-        if (kit.knows(Skill.WEAVE) && lately.size() == 2 && !lately.contains(s) && lately.peekFirst() != lately.peekLast()) return 0;
-        int c = Math.round(s.cost * grown);
+        int c = Math.round(s.cost * (gift(s) ? grown - 1 : grown));
         return focus + .5f >= c ? c : -1;
+    }
+
+    /** Whether the spell itself is free. What it has grown by never is. */
+    private boolean gift(Spell s) {
+        // It may have been free still when it left the hand.
+        if (freeFor() > 0 || freeUntil > 0 && freeFor() > -6) return true;
+        return kit.knows(Skill.WEAVE) && lately.size() == 2 && !lately.contains(s) && lately.peekFirst() != lately.peekLast();
     }
 
     boolean cast(Spell s, float grown) {
         grown = grown > 1 ? Math.min(2, grown) : 1;
         int c = cost(s, grown);
         if (c < 0) return false;
-        boolean twice = c > 0 && focus > 98 && kit.knows(Skill.OVERFLOW);
+        boolean gift = gift(s), twice = !gift && focus > 98 && kit.knows(Skill.OVERFLOW);
         casts.cast(s, grown, twice, System.nanoTime() / 1e9);
-        if (c == 0 && lately.size() == 2) lately.clear();
+        if (gift && lately.size() == 2) lately.clear();
         else {
             lately.addLast(s);
             if (lately.size() > 2) lately.removeFirst();

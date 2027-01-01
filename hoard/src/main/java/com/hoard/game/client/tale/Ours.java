@@ -85,6 +85,7 @@ public final class Ours {
     /** A friend may have done it, at the other end of the country, while we are in a fight: then we keep our eyes and hands, and have the country at once. */
     private static void freed(String who) {
         if (who.equals("vesper")) {
+            if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
             com.hoard.game.client.ui.Hold.take(new Ending());
             return;
         }
@@ -92,7 +93,10 @@ public final class Ours {
         net.minecraft.entity.Entity me = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
         if (l != null && me != null && Math.hypot(me.posX - l.x, me.posZ - l.z) > 120 && com.hoard.game.client.Music.hunted())
             Glass.say(who.equals("hawthorn") ? "It smells of flowers. Somebody has done it." : who.equals("dirge") ? "Lanterns, going up. Somebody has done it." : "There's a fire on the mountain. Somebody has done it.");
-        else com.hoard.game.client.ui.Hold.take(new Freed(who));
+        else {
+            if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
+            com.hoard.game.client.ui.Hold.take(new Freed(who));
+        }
     }
 
     public static String icon(Quests.Quest q) {
@@ -140,6 +144,7 @@ public final class Ours {
         Sky.clear();
         Freed.after = false;
         TALE.read("");
+        com.hoard.game.client.Music.fresh();
         dragon = "";
         stage = 0;
         turn++;

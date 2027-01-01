@@ -45,6 +45,10 @@
 4 | Bring down the evening | lair vesper | freed vesper | We went.
 5 | Go and tell the Queen | who:queen | | It came up. I don't know what I thought it would do. It came up.
 
+= fires | Six Fires | side
+1 | Fly past each of the six fires | beacon 3 | fires 6 | The Queen can only see two from the window. She asked what the others look like.
+2 | Tell the Queen about the fires | who:queen | | You can feel each one before you can see it. We went round the last one twice.
+
 = letter | A Small Private Letter | side
 1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.
 2 | Take it to Ambrose | who:wizard | | I read it. I wasn't going to. He thinks the whole evening is his fault.
@@ -80,7 +84,7 @@
 3 | Tell Mother Lull | who:sexton | | He said thank you to me, and to the grave, and then he got in.
 
 = cards | Four Behind the Door | side
-1 | See who was left inside Kilnhall | who:penn | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
+1 | See who was left inside Kilnhall | door forge 4 -9 | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
 2 | Tell Garrick | who:miner | | They're fine. They're all in debt to a woman called Mab.
 
 = lamp | Leave It On for Me | side

@@ -927,7 +927,7 @@ public final class Renderer {
             GL11.glViewport(0, 0, s.width, s.height);
             texture(0, little.colour);
         } else copy(s.width, s.height);
-        look.end.use().sampler("uPicture", 0).sampler("uGlow", 1).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uGrey", Math.min(1, s.grey))
+        look.end.use().sampler("uPicture", 0).sampler("uGlow", 1).set("uFlash", s.flashRed, s.flashGreen, s.flashBlue, Math.min(1, s.flash)).set("uHurt", s.hurt).set("uHurtWay", s.hurtX, s.hurtY).set("uGrey", Math.min(1, s.grey))
                 .set("uPunch", s.punch).set("uBars", s.bars).set("uDark", Math.min(1, s.dark)).set("uWide", s.width / (float) s.height)
                 .set("uBloom", fine && picture.glow.length > 0 ? 1 : 0).set("uOpen", air.open).set("uTintDark", air.tintDark).set("uTintLight", air.tintLight);
         Picture.sheet();

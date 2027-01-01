@@ -117,6 +117,8 @@ public final class Story implements Tale.Hands {
             if (!(e.player instanceof EntityPlayerMP) || !HoardWorld.is(e.player.worldObj)) return;
             Story s = of((EntityPlayerMP) e.player);
             s.sent = "";
+            // A country from before it had pages of its own takes them from whoever asks first. That is to be the one it belongs to.
+            if (com.hoard.game.coop.Near.host(s.p)) for (String page : new String[]{"camps", "dragons"}) Country.page(s.p, page);
             // Candle-ends that were still in the air when we left have landed.
             NBTTagCompound g = Hero.of(s.p).page("purse");
             if (g.getInteger("air") > 0) {
@@ -143,6 +145,7 @@ public final class Story implements Tale.Hands {
             Places.Place at = Hoard.places().one("start");
             // The first thing there is to see is the wagon, and what is behind it.
             if (at != null && s.tale.step("road") == 1 && s.page().getInteger("seconds") == 0) s.p.playerNetServerHandler.setPlayerLocation(at.x, s.p.posY, at.z, at.yaw, 4);
+            else s.free();
         }
 
         @SubscribeEvent
@@ -156,6 +159,9 @@ public final class Story implements Tale.Hands {
         if (!here) return;
         ticks++;
         if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
+        // Whoever finds another way to the castle has come down the road as well.
+        Places.Place hall = ticks % 5 == 0 && tale.step("road") == 4 ? Hoard.places().one("hearth 3") : null;
+        if (hall != null && near(hall.x, hall.y, hall.z, 9)) tale.go("road", 5);
         // A friend put the egg in the fire: there is one for each of us.
         if (ticks % 20 == 0 && tale.lostEgg(stage())) hatched("");
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
@@ -178,6 +184,12 @@ public final class Story implements Tale.Hands {
             break;
         }
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
+        if (ticks % 5 == 0 && tale.step("fires") == 1) for (Places.Place b : Hoard.places().like("beacon ")) {
+            String lit = b.name.replace(' ', '.');
+            if (tale.flag(lit) || p.getDistanceSq(b.x, b.y, b.z) > 14 * 14) continue;
+            tale.raise(lit);
+            tale.heard("fires", "");
+        }
         if (ticks % 5 == 0) tell();
         if (ticks % 40 == 0 && tale.step("road") == 2 && !Fighter.of(p).settling()) ambush(true);
         if (ticks % 10 == 0 && p.onGround && !Fighter.of(p).settling()) for (Places.Place h : Hoard.places().like("hearth ")) {
@@ -228,6 +240,8 @@ public final class Story implements Tale.Hands {
      * besides is our own, and what the others have is theirs. o: somebody who is there already, or null.
      */
     private void late(Story o) {
+        // A country we have written, and we have not been anywhere: it is what is left of a book that was burnt or lost.
+        if (o == null && page().getInteger("seconds") == 0 && Country.of(p.worldObj).story().getString("by").equals(p.getName())) Country.of(p.worldObj).anew();
         NBTTagCompound c = Country.of(p.worldObj).story();
         boolean fresh = page().getInteger("seconds") == 0;
         if (!page().hasKey("handed")) had(fresh ? java.util.Collections.<String>emptySet() : Handed.due(tale, Hoard.places()).keySet());
@@ -427,6 +441,12 @@ public final class Story implements Tale.Hands {
         tell();
     }
 
+    /** The land is made anew with every version, and may have risen over where we lay down. */
+    private void free() {
+        if (p.posX < 0 || !com.hoard.game.foe.Ways.solid(p.worldObj, p.posX, p.posY + .5, p.posZ) && !com.hoard.game.foe.Ways.solid(p.worldObj, p.posX, p.posY + 1.5, p.posZ)) return;
+        p.playerNetServerHandler.setPlayerLocation(p.posX, floor(p.posX, p.posY, p.posZ), p.posZ, p.rotationYaw, 0);
+    }
+
     /** Out of a dream, beside the hearth it was dreamt at. */
     public static void wake(EntityPlayerMP p, int n) {
         of(p).hearth(n, "go");
@@ -442,8 +462,9 @@ public final class Story implements Tale.Hands {
         page().setString("tale", tale.write());
         WorldServer w = p.getServerForPlayer();
         w.getMinecraftServer().getConfigurationManager().saveAllPlayerData();
-        w.getMapStorage().saveAllData();
         w.getSaveHandler().saveWorldInfoWithPlayer(w.getWorldInfo(), w.getMinecraftServer().getConfigurationManager().getHostPlayerData());
+        // The country after the tale: what a tale knows can be written into the country, see Lairs.agree.
+        w.getMapStorage().saveAllData();
     }
 
     // ---- shops
@@ -503,6 +524,8 @@ public final class Story implements Tale.Hands {
             Deeds.tell(p, Deeds.GREW, String.valueOf(s + 1));
         }
         sent = "";
+        // With friends in nothing waits for us while we look: whoever is in the middle of a fight elsewhere is let alone for so long.
+        if (!others().isEmpty()) Fighter.of(p).settle(who.equals("vesper") ? 1200 : 600);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("who", who);
         Wire.to(p, "freed", t);

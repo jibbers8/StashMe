@@ -4,16 +4,18 @@ import com.hoard.engine.cast.Motion;
 import com.hoard.engine.gl.Stage;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.Passing;
+import com.hoard.game.foe.Ways;
 import com.hoard.rpg.Shops;
 import com.hoard.rpg.story.Wayside;
 
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.util.MathHelper;
 
 import java.util.List;
 
 /** Three goblins have found a cart, and a woman in front of it. She does not sell on the road. She will, once. */
 final class Handcart extends Play {
-    private static final double[][] STAND = {{-3.1, 0}, {.2, 2}, {3.1, .4}};
+    private static final double[][] STAND = {{-3.1, -5.6}, {.2, -7}, {3.1, -5.2}};
     private static final String[] NAMES = {"Another Flask", "Jar of Yesterday", "A Thought, Second Hand"};
     private Body her, cart;
     private final Body[] them = new Body[3];
@@ -26,7 +28,7 @@ final class Handcart extends Play {
     Handcart() {
         super(Wayside.CART);
         least = 6;
-        most = 42;
+        most = 30;
         leash = 1e9;
         // Everybody has a purse of their own.
         shared = false;
@@ -53,6 +55,7 @@ final class Handcart extends Play {
         cart.held = true;
         cart.girth = 1.5;
         her = put("townswoman 2", 1.1, -2.8, 0).mood(Motion.COWER);
+        her.carries = 50;
         fought = Passing.flag("roused.handcart.0");
         for (int i = 0; i < 3; i++) them[i] = fought ? null : put("goblin cutter", STAND[i][0], STAND[i][1], 180);
         java.util.Arrays.fill(shelf, null);
@@ -74,11 +77,15 @@ final class Handcart extends Play {
                 if (when(3, dt)) her.say("I was pulling it.");
                 if (when(5.4, dt)) them[0].say("She came with it.");
                 if (when(8, dt)) them[2].say("Bagsy the wheels.");
-                if (far < 8) {
+                if (far < 14) {
                     for (Body b : them) b.watches = true;
                     them[1].say("This one's in front of it as well.");
-                    fight();
+                    beat(5);
                 } else if (far > 90) later();
+                return;
+            case 5:
+                // Long enough to hear it out.
+                if (when(1.5, dt)) fight();
                 return;
             case 2:
                 // Until there has been nobody left to be afraid of for a while.
@@ -96,10 +103,10 @@ final class Handcart extends Play {
                     her.act("work");
                     Noises.at("tree.creak", x, y + 1, z, .7f, 1.5f);
                     String[] looks = {"flask", "jar", "book"};
-                    table = new Stuff("stall", sx(0, 1.1), 0, sz(0, 1.1), yaw);
+                    table = new Stuff("stall", sx(0, -4.6), 0, sz(0, -4.6), yaw);
                     table.y = floor(table.x, table.z);
                     for (int i = 0; i < 3; i++) {
-                        double a = sx(-1 + i, 1.1), b = sz(-1 + i, 1.1);
+                        double a = sx(-1 + i, -4.6), b = sz(-1 + i, -4.6);
                         shelf[i] = new Stuff(looks[i], a, table.y + .8125, b, yaw);
                     }
                 }
@@ -123,6 +130,17 @@ final class Handcart extends Play {
                 for (Stuff o : shelf) o.gone = true;
                 if (when(2.6, dt)) table = null;
                 if (when(3, dt)) her.go(sx(4, -60), sz(4, -60), 1.5);
+                if (t > 3) {
+                    // And the cart comes with her.
+                    double dx = her.x - cart.x, dz = her.z - cart.z, d = Math.hypot(dx, dz), on = d - 2.2;
+                    if (on > 0) {
+                        cart.x += dx / d * on;
+                        cart.z += dz / d * on;
+                        cart.y = Ways.floor(Body.world(), cart.x, cart.y + 1, cart.z, 4);
+                        cart.m.walked += on;
+                        cart.yaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - cart.yaw), -120 * dt, 120 * dt);
+                    }
+                }
                 return;
             default:
         }
@@ -186,7 +204,7 @@ final class Handcart extends Play {
 
     @Override
     void struck(Body b) {
-        if (beat < 2 && b != her && b != cart) fight();
+        if ((beat < 2 || beat == 5) && b != her && b != cart) fight();
         else if (b == her) her.say("They at least asked first.");
     }
 }

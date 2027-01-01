@@ -85,34 +85,44 @@ public final class Combat {
         b.way = vec(t, "w");
         b.part = t.getString("part");
         b.by = m.id;
-        b.melee = true;
+        // Running into somebody is no blow of the weapon, and uses up nothing that waits for one.
+        boolean arm = !m.id.equals("shoulder");
+        b.melee = arm;
         b.heavy = m.heavy;
         boolean weak = b.part.toLowerCase(java.util.Locale.ROOT).contains("head") || t.getBoolean("weak");
         if (weak && !m.family.melee()) b.critical = true;
         if (to.isBroken() && m.heavy || t.getBoolean("crit")) b.critical = true;
         Long until = HELD.get(to.getEntityId());
         if (until != null && until > to.worldObj.getTotalWorldTime() && f.kit.knows(Skill.PACKMATE)) b.critical = true;
-        if (++f.blows % 7 == 0 && f.kit.wears(Charm.DICE)) b.critical = true;
-        if (f.magpie) {
+        // Counted by swings, and not by how many were in the way.
+        if (arm && (!t.hasKey("n") || t.getInteger("n") != f.swung)) f.blows++;
+        if (arm && t.hasKey("n")) f.swung = t.getInteger("n");
+        if (arm && f.blows % 7 == 0 && f.kit.wears(Charm.DICE)) b.critical = true;
+        if (arm && f.magpie) {
             f.magpie = false;
             if (f.kit.wears(Charm.MAGPIE)) b.critical = true;
         }
-        if (f.kit.knows(Skill.DEEPER)) {
+        if (arm && f.kit.knows(Skill.DEEPER)) {
             if (f.now - f.fresh > 50) f.streak = 0;
-            b.harm *= 1 + .08f * Math.min(8, f.streak++);
+            b.harm *= 1 + .08f * Math.min(8, f.streak);
+            // By time and not by touches, or whatever strikes ten times a second has it all at once.
+            if (f.now - f.stepped >= 6) {
+                f.streak++;
+                f.stepped = f.now;
+            }
             f.fresh = f.now;
         }
-        if (!was && f.swapped && f.kit.wears(Charm.WHETSTONE)) {
+        if (arm && !was && f.swapped && f.kit.wears(Charm.WHETSTONE)) {
             b.heavy = true;
             b.poise = Math.max(b.poise, 30);
             b.harm *= 1.5f;
         }
-        if (!was) f.swapped = false;
-        if (f.now < f.tasteUntil && f.taste != Blow.Prime.NONE) {
+        if (arm && !was) f.swapped = false;
+        if (arm && f.now < f.tasteUntil && f.taste != Blow.Prime.NONE) {
             b.prime = f.taste;
             f.taste = Blow.Prime.NONE;
         }
-        if (f.kit.wears(Armour.DROWNED) && f.now < f.soakedUntil && !f.p.isInWater()) {
+        if (arm && f.kit.wears(Armour.DROWNED) && f.now < f.soakedUntil && !f.p.isInWater()) {
             b.prime = Blow.Prime.CHILLED;
             f.soakedUntil = 0;
         }
@@ -122,14 +132,15 @@ public final class Combat {
         b.shown = t.getByte("off");
         Blow.Outcome o = strike(to, b);
         if (o == Blow.Outcome.MISSED) return o;
-        float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
+        float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? m.id.endsWith("stave") ? 7 : m.heavy ? 16 : 4 * grown : 4;
         // What strikes often brings a little each time, and what strikes seldom a lot.
         if (m.weapon != null) focus = Math.max(.9f, Math.min(20, m.takes * (m.family == Family.GREAT ? 15 : 18)));
-        // Five at once, and each of them is told of apart.
+        // Five arrows are one shot, and a beam touches ten times a second.
         if (m.id.equals("threestring.1")) focus /= 5;
+        if (m.id.equals("dowser.1")) focus = .9f;
         if (m.id.equals("shoulder")) focus = 2;
         f.fill((m.heavy && m.family != Family.BOW ? focus * 1.7f : focus) * (o == Blow.Outcome.GUARDED ? .4f : 1));
-        if (f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
+        if (arm && f.owed > 0 && f.now < f.owedUntil && f.kit.knows(Skill.HITBACK)) {
             float back = Math.min(f.owed, b.harm * .45f);
             f.owed -= back;
             f.heal(back);
@@ -468,12 +479,16 @@ public final class Combat {
             hurts *= .5f;
             t.setBoolean("open", true);
         }
-        if (f.now < f.mercyUntil) return Blow.Outcome.MISSED;
+        // Fire has a clock of its own: standing in it must not keep a club off.
+        boolean fire = "fire".equals(b.by);
+        if (f.now < f.mercyUntil || fire && f.now < f.burnt) return Blow.Outcome.MISSED;
         f.pulls = -1;
         float harm = hurts * (1 - f.kit.armour().keeps);
         // Nobody can hold a staff and brace himself.
         if (f.kit.weapon().family == Family.STAFF) harm *= 1.2f;
-        f.mercyUntil = f.now + (f.kit.wears(Armour.QUILT) ? Fighter.MERCY + 4 : Fighter.MERCY);
+        int mercy = f.now + (f.kit.wears(Armour.QUILT) ? Fighter.MERCY + 4 : Fighter.MERCY);
+        if (fire) f.burnt = mercy;
+        else f.mercyUntil = mercy;
         f.streak = 0;
         f.owed = Math.min(60, (f.now < f.owedUntil ? f.owed : 0) + harm * .6f);
         f.owedUntil = f.now + 70;

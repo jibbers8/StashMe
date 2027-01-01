@@ -1277,7 +1277,8 @@ public final class Fight {
     void hit(Move m, EntityFoe e, EntityFoe.Touch q, double wx, double wy, double wz, float much, float up, boolean hand, Blow.Prime leaves, boolean sure) {
         Weapon w = weapon();
         boolean head = q.part.toLowerCase(Locale.ROOT).contains("head"), broken = e.isBroken(), beam = m.id.equals("dowser.1"), melee = m.family.melee();
-        Blow.Prime prime = e.prime();
+        // Running into somebody sets nothing off.
+        Blow.Prime prime = m.id.equals("shoulder") ? Blow.Prime.NONE : e.prime();
         int rings = hand && m == move ? ring : 0;
         com.hoard.rpg.Rhythm.Beat beat = com.hoard.rpg.Rhythm.of(w);
         if (beat == null) rings = 0;
@@ -1668,6 +1669,8 @@ public final class Fight {
             }
             catches = 0;
             Feel.hurt = Math.min(1, Feel.hurt + .35f + harm / 60);
+            Feel.hurtX = (float) -side;
+            Feel.hurtY = (float) -ahead;
             // Thrown the way the blow went, and turned by it.
             Feel.kick((float) side * 3.4f * w, (float) (-ahead * 2.6) * w, (float) side * 5 * w);
             Feel.nudge((float) side * .12f * w, -.05f * w, (float) ahead * -.12f * w);
@@ -1746,6 +1749,7 @@ public final class Fight {
         Spells.stop();
         Feel.slow(.3f, 1.2f, .5f);
         Feel.hurt = 1;
+        Feel.hurtX = Feel.hurtY = 0;
         Feel.rattle(.6f);
     }
 
@@ -1965,6 +1969,7 @@ public final class Fight {
                     tag.setFloat("harm", (v - 1.15f) * 75);
                     Wire.toServer("fall", tag);
                     Feel.hurt = .8f;
+                    Feel.hurtX = Feel.hurtY = 0;
                     Feel.rattle(.7f);
                     Noises.near("hurt", 1, .9f);
                 }
@@ -1999,7 +2004,7 @@ public final class Fight {
                 k = 0;
                 jump = false;
             } else if (guard && weapon().family.melee()) k = weapon().is("gatekeeper") ? .78f : .55f;
-            else if (drawing) k = weapon().is("longwait") ? 0 : weapon().is("kitestring") ? .75f : weapon().is("dowser") ? .42f : weapon().family == Family.GREAT ? .5f : weapon().family == Family.STAFF ? .5f : .6f;
+            else if (drawing) k = weapon().is("longwait") ? 0 : weapon().is("kitestring") ? .75f : weapon().is("dowser") ? .65f : weapon().family == Family.GREAT ? .5f : weapon().family == Family.STAFF ? .5f : .6f;
             else if (move != null && weapon().is("patience") && t < move.open) k = t < move.strike ? .45f : 0;
             else if (move != null && (weapon().is("miller") || weapon().is("floe") || weapon().is("heron") || weapon().is("candlewright")) && t < move.open) k = weapon().is("miller") ? .4f : .92f;
             else if (move != null && t < move.spent + .05f) k = move.family == Family.GREAT ? .55f : move.family == Family.KNIVES ? .92f : .78f;

@@ -27,12 +27,11 @@ final class Flying {
         Stage.Actor actor;
         double x, y, z;
         float age;
+        boolean passed;
         final double[] tail = new double[8 * 3];
         int tails;
         /** Seconds since the last joint of its tail was laid: it is as long on a quick machine as on a slow one. */
         float since;
-        /** It has gone by our ear. */
-        boolean passed;
     }
 
     private static final class Stuck {
@@ -356,6 +355,15 @@ final class Flying {
         o.z += (b.z + b.vz * k - o.z) * e;
         o.actor.at(o.x, o.y, o.z, o.actor.yaw);
         boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt");
+        net.minecraft.entity.player.EntityPlayer us = Minecraft.getMinecraft().thePlayer;
+        if (dart && !o.passed && us != null) {
+            // Past our ear, once it has us behind it.
+            double ex = us.posX - o.x, ey = us.posY + us.getEyeHeight() - o.y, ez = us.posZ - o.z;
+            if (ex * b.vx + ey * b.vy + ez * b.vz < 0) {
+                o.passed = true;
+                if (o.age > .15f && ex * ex + ey * ey + ez * ez < 2.5 * 2.5) Noises.at("arrow.whoosh", o.x, o.y, o.z, .8f, 1);
+            }
+        }
         aim(o.actor, b.vx, b.vy, b.vz);
         if (!dart) o.actor.pitch = o.age * 420;
         if (b.kind.equals("sunlet")) {
@@ -364,10 +372,6 @@ final class Flying {
             for (float n = dt * 60; n > Dust.R.nextFloat(); n--) Dust.mote("flame", o.x + Dust.off(.6), o.y + Dust.off(.6), o.z + Dust.off(.6), Dust.off(1), Dust.off(1), Dust.off(1), .9, -.8, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, 1, 2, -.5, .3, .8);
         }
         if (!b.kind.equals("candle")) s.actors.add(o.actor);
-        if (dart && !o.passed && o.age > .12f && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) + Math.abs(o.z - s.z) < 4) {
-            o.passed = true;
-            Noises.at("arrow.whoosh", o.x, o.y, o.z, 1, 1);
-        }
         o.since += dt;
         if (o.tails == 0 || o.since > 1 / 64f) {
             o.since = 0;

@@ -46,6 +46,12 @@ final class Rising {
         if (o.actor != null) o.actor.scale = kind.equals("thorn") ? wide / 1.35f * (.92f + Dust.R.nextFloat() * .16f) : 1;
         ALL.add(o);
         if (kind.equals("thorn")) Noises.at("thorn.stir", x, y, z, .8f, .95f + Dust.R.nextFloat() * .1f);
+        else if (kind.equals("mound")) Noises.at("thorn.stir", x, y, z, 1.2f, .6f);
+        else if (kind.equals("vent")) Noises.at("burning", x, y, z, 1.2f, .7f);
+        else if (kind.equals("spout")) Noises.at("splash", x, y, z, 1, .5f);
+        // It is under our own feet, where nobody looks: the knees know first.
+        net.minecraft.entity.player.EntityPlayer p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (p != null && Math.hypot(x - p.posX, z - p.posZ) < wide + .5) Feel.rattle(.18f);
     }
 
     // ---- what they look like

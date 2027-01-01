@@ -65,6 +65,7 @@ final class Ogre extends Play {
                 if (loud) beat(4);
                 else if (t > 16) {
                     cast.remove(thief);
+                    purse.gone = true;
                     end();
                     beat(8);
                 }

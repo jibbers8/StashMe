@@ -258,6 +258,8 @@ final class Woods {
         for (int i = 0; i < g.at.length; i++) {
             int x = g.x + (g.at[i] & 255), z = g.z + (g.at[i] >> 8 & 255), y = g.y + (g.at[i] >> 16), what = g.what[i] & 0xFFFF;
             if (x < x0 || z < z0 || x > x1 || z > z1) continue;
+            // A limb that leaves the map and comes in again would hang there.
+            if (x == 0 || z == 0 || x == Land.SIZE - 1 || z == Land.SIZE - 1) continue;
             Vox v = Vox.of(what);
             int was = c.v.cell(x, y, z);
             if (v.look == Vox.Look.SOLID) {

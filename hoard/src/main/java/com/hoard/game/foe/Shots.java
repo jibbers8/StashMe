@@ -112,6 +112,18 @@ public final class Shots {
         MOVING.clear();
     }
 
+    /** What this one has in the air, or has left burning. Alone with us it takes everything with it. */
+    static void clear(EntityFoe of) {
+        if (of.worldObj.playerEntities.size() < 2) {
+            clear();
+            return;
+        }
+        ALL.removeIf(s -> s.from == of);
+        RINGS.removeIf(r -> r.from == of);
+        FIRES.removeIf(f -> f.from == of);
+        RISES.removeIf(r -> r.from == of);
+    }
+
     static Seen[] seen() {
         Seen[] s = new Seen[ALL.size()];
         for (int i = 0; i < s.length; i++) s[i] = new Seen(ALL.get(i));
@@ -245,7 +257,8 @@ public final class Shots {
             if (!(p instanceof EntityPlayerMP) || d > r.wide || p.posY < r.y - 1.5 || p.posY > r.y + 3) continue;
             r.blow.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
             r.blow.at = new Vec3(p.posX, p.posY + .6, p.posZ);
-            Combat.strike((EntityPlayerMP) p, r.blow);
+            Blow.Outcome o = Combat.strike((EntityPlayerMP) p, r.blow);
+            if (!r.from.isDead) r.from.mind.landed(o, r.blow, (EntityPlayerMP) p);
         }
         return false;
     }
@@ -491,7 +504,9 @@ public final class Shots {
             double dx = p.posX - s.x, dz = p.posZ - s.z, dy = p.posY + .5 - s.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (!(p instanceof EntityPlayerMP) || d > s.burst + .2 || !Ways.blow(w, s.x - s.vx * .03, s.y - s.vy * .03 + .3, s.z - s.vz * .03, p.posX, p.posY + .9, p.posZ)) continue;
             double f = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-            s.blow.way = new Vec3(dx / f, 0, dz / f);
+            // Broken at our heels it still comes from whoever threw it, and a shield held up at him counts.
+            double v = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
+            s.blow.way = f < 1.3 && v > .1 ? new Vec3(s.vx / v, 0, s.vz / v) : new Vec3(dx / f, 0, dz / f);
             s.blow.at = new Vec3(p.posX, p.posY + .8, p.posZ);
             Blow.Outcome o = Combat.strike((EntityPlayerMP) p, s.blow);
             if (!s.from.isDead) s.from.mind.landed(o, s.blow, (EntityPlayerMP) p);

@@ -133,7 +133,7 @@ abstract class Wyrm extends Mind {
         me.safe = true;
         going = wants = 0;
         alone = 0;
-        Shots.clear();
+        Shots.clear(me);
     }
 
     /** It is about to walk home, on its feet and where it can be seen. */
@@ -182,7 +182,7 @@ abstract class Wyrm extends Mind {
         crowded = springs = 0;
         buffets = false;
         across = aside = 0;
-        Shots.clear();
+        Shots.clear(me);
     }
 
     // ---- told by its body
@@ -287,7 +287,7 @@ abstract class Wyrm extends Mind {
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) page((EntityPlayerMP) p).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
         going = wants = 0;
-        Shots.clear();
+        Shots.clear(me);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("kind", me.kind.id);
         Foes.tell(me, "slain", t);

@@ -117,7 +117,6 @@ public final class Fights {
             }
         });
         Wire.onServer("home", (p, t) -> Fighter.of(p).home());
-        Wire.onServer("roll", (p, t) -> Fighter.of(p).rolled());
         Wire.onServer("run", (p, t) -> Fighter.of(p).runs = t.getBoolean("on"));
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
         Wire.onServer("drink", (p, t) -> {
@@ -149,7 +148,8 @@ public final class Fights {
             else if (what.equals("charm")) k.charm(slot, id);
             else if (what.equals("ready")) k.ready(slot, id);
             else if (what.equals("learn")) {
-                if (k.learn(id)) com.hoard.game.Deeds.tell(p, com.hoard.game.Deeds.LEARNED, id);
+                // Nobody is told: what the tale waits for under that name is a spell.
+                k.learn(id);
             } else if (what.equals("unlearn")) k.unlearn();
             else if (what.equals("upgrade")) k.upgrade(id, com.hoard.game.hero.Story.of(p).tale.flag("freed.kiln"));
             k.changed();

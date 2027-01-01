@@ -73,16 +73,24 @@ public final class Pup implements Eyes.Prop {
 
     /** What it would do if it were asked just now, in a word. */
     public static String does() {
-        switch (I.age) {
-            case 0: return "";
-            case 1: return "Spit";
-            case 2: return "Pounce";
-            default: return I.way == Way.RIDDEN ? "Get down" : I.prey != null ? "Breathe" : "Ride";
-        }
+        Pup d = I;
+        EntityPlayerSP p = d.mc.thePlayer;
+        if (d.age == 0 || d.pose == null || p == null) return "";
+        if (d.way == Way.RIDDEN) return "Get down";
+        if (d.age > 2 && d.drops(p) && !d.kin(p)) return "Catch me";
+        int b = d.begun(d.aimed(p, 22));
+        if (b > 0) return b == 1 ? "Set it off" : "Knock down";
+        if (d.age > 2 && d.prey == null) return d.calling ? "Coming" : "Ride";
+        return d.age == 1 ? "Spit" : d.age == 2 ? "Pounce" : "Breathe";
     }
 
     public static boolean riding() {
         return I.age > 2 && I.way == Way.RIDDEN;
+    }
+
+    /** Whether it has its eye on somebody. */
+    boolean after() {
+        return prey != null;
     }
 
     /** We have just hit this one. So will it. */
@@ -152,6 +160,7 @@ public final class Pup implements Eyes.Prop {
         }
         if (prey == null) notice(p);
         offers(p);
+        if (calling && (callFor -= dt) < 0) calling = false;
         keys(p);
         act();
         double ox = x, oy = y, oz = z;
@@ -291,6 +300,10 @@ public final class Pup implements Eyes.Prop {
 
     // ---- being asked
 
+    /** Pressed in a fight, and not known yet whether it will be held. */
+    private boolean waits;
+    private float taught;
+
     private void keys(EntityPlayerSP p) {
         boolean key = Keys.down(Keys.DRAGON) && !Hold.on() && !Fight.I.fallen();
         if (key) keyHeld += dt;
@@ -299,14 +312,23 @@ public final class Pup implements Eyes.Prop {
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
             EntityFoe f = aimed(p, 22);
+            waits = false;
             if (age > 2 && drops(p) && !kin(p)) {
                 Choices.learned("dragon.catch");
                 catches(p, 1.8f);
             }
             else if (age > 2 && prey == null && begun(f) == 0) call(p);
+            else if (age > 2 && prey != null && begun(f) == 0) waits = true;
             else if (age < 3 || prey != null) asked(p);
             keyHeld = 0;
-        } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) call(p);
+        } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) {
+            waits = false;
+            call(p);
+        } else if (!key && waits) {
+            // Let go of at once: it is its breath that is wanted, and not its back.
+            waits = false;
+            if (keyHeld < .4f && !Hold.on() && !Fight.I.fallen()) asked(p);
+        }
         keyWas = key;
         // Being told that it is good.
         if (way != Way.RIDDEN && !Mine.busy() && prey == null && praised > 4 && still > .2f && Keys.down(Controls.TALK) && looking(p, age == 1 ? 1.9 : 3.5 + HIGH[age])) {
@@ -326,7 +348,7 @@ public final class Pup implements Eyes.Prop {
     }
 
     /** Whether one of the great ones is at us. */
-    private boolean kin(EntityPlayerSP p) {
+    boolean kin(EntityPlayerSP p) {
         for (Entity e : mc.theWorld.loadedEntityList)
             if (!Sunward.there() && e instanceof EntityFoe && ((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON && ((EntityFoe) e).glimpse != null && motionOf((EntityFoe) e) > .5f && e.getDistanceSqToEntity(p) < 60 * 60) return true;
         return false;
@@ -342,16 +364,23 @@ public final class Pup implements Eyes.Prop {
             return;
         }
         calling = true;
+        callFor = 12;
         begin("chirp");
         Noises.at("pup.chirp", x, y, z, 1.6f, pitch());
-        if (far(p) < Math.pow(3 + HIGH[age], 2)) up(p);
+        if (far(p) < Math.pow(3 + HIGH[age], 2)) mounts(p);
     }
 
     private static float motionOf(EntityFoe f) {
         return f.glimpse.now() == null || f.glimpse.now().dying >= 0 ? 0 : f.glimpse.now().alert;
     }
 
-    private float upAt = -9;
+    private float upAt = -9, callFor;
+
+    /** It has come, as it was asked to. But much may have happened to us since then. */
+    private void mounts(EntityPlayerSP p) {
+        calling = false;
+        if (!Glass.busy() && !Fight.I.fallen() && !kin(p) && !Ride.low(mc.theWorld, p)) up(p);
+    }
 
     private void up(EntityPlayerSP p) {
         upAt = Feel.now();
@@ -383,6 +412,17 @@ public final class Pup implements Eyes.Prop {
             finishes(f, begun);
             return;
         }
+        if (age != 2) {
+            // Too far for it. Then it keeps it, and says so.
+            double[] j = mouth();
+            double up = f.posY + f.height * .5 - j[1], l = Math.sqrt(sq(f.posX - j[0], f.posZ - j[2]) + up * up) - f.width / 2;
+            if (l > (age == 1 ? 6 : age == 3 ? 8 : 12)) {
+                if (age > 2 && Ride.low(mc.theWorld, p)) Glass.note("dragon." + age, "It cannot get in here");
+                else if (motion.act == null) begin(age == 1 ? "shake" : "chirp");
+                Noises.at("pup.chirp", x, y, z, .7f, pitch() * .85f);
+                return;
+            }
+        }
         if (age == 2) {
             begin("pounce");
             fromX = x;
@@ -412,7 +452,7 @@ public final class Pup implements Eyes.Prop {
     /** The first time there is something for it to end, and the first time we fall with it big enough to catch us, we are told. Never after that. */
     private void offers(EntityPlayerSP p) {
         if (way == Way.RIDDEN || way == Way.STRIKE || Fight.I.fallen() || Hold.on()) return;
-        if (age > 2 && drops(p)) {
+        if (age > 2 && drops(p) && !kin(p)) {
             if (!Choices.knows("dragon.catch")) Glass.hint("{key.hoard.dragon}  It will catch you");
             return;
         }
@@ -425,6 +465,9 @@ public final class Pup implements Eyes.Prop {
             // Seen and let go by. We have been told.
             if (offered > 2.5f) Choices.learned("dragon.ends" + offer);
             offer = 0;
+        } else if (now == 0 && age > 2 && prey != null && !Choices.knows("dragon.hold") && !kin(p)) {
+            Glass.hint("{key.hoard.dragon}  It breathes    Hold  Get on");
+            if ((taught += dt) > 4) Choices.learned("dragon.hold");
         }
     }
 
@@ -599,7 +642,7 @@ public final class Pup implements Eyes.Prop {
             sparks();
         }
         if (a.name.equals("breath")) breathes(a, t);
-        if ((a.name.equals("bite") || a.name.equals("pounce")) && t > a.strike && !done) {
+        if ((a.name.equals("bite") && way != Way.RIDDEN || a.name.equals("pounce")) && t > a.strike && !done) {
             done = true;
             if (prey != null && Math.sqrt(sq(prey.posX - x, prey.posZ - z)) < a.reach + 1.4 + prey.width) tell(a.name, prey);
         }
@@ -822,9 +865,9 @@ public final class Pup implements Eyes.Prop {
         }
         boolean rooted = !doing.isEmpty() && !doing.equals("chirp") && !doing.equals("spark") && !doing.equals("roar");
         if (calling) {
-            if (d < 3 + HIGH[age]) up(p);
+            if (d < 3 + HIGH[age]) mounts(p);
             else if (d > 20) fly(p);
-            else walk(p.posX, p.posZ, RUN[age], w, p);
+            else if (!walk(p.posX, p.posZ, RUN[age], w, p)) fly(p);
             return;
         }
         if (prey != null && age > 1) {
@@ -859,8 +902,9 @@ public final class Pup implements Eyes.Prop {
             return;
         }
         if (d < keep * .55 && age > 1) {
-            // Out from underfoot.
-            walk(x + (x - p.posX), z + (z - p.posZ), 2.5, w, p);
+            // Out from underfoot, to our right if it has no better idea.
+            double ux = d < .4 ? -Math.cos(r) : (x - p.posX) / d, uz = d < .4 ? -Math.sin(r) : (z - p.posZ) / d;
+            if (!walk(x + ux * keep, z + uz * keep, RUN[age] * .45, w, p)) walk(x - Math.sin(r) * keep, z + Math.cos(r) * keep, RUN[age] * .45, w, p);
             return;
         }
         slow();
@@ -1087,6 +1131,11 @@ public final class Pup implements Eyes.Prop {
                 choose = .25f;
                 landing = spot(p) && !roofed || flown > 9 && spot(p);
             }
+            if (calling && !roofed && !landing && flown > .6f && far(p) < Math.pow(5 + HIGH[age], 2)) {
+                // Nowhere to come down: it takes us as we are.
+                up(p);
+                return;
+            }
             if (!landing && age == 4 && prey == null && !calling && still < 4 || roofed) {
                 // It would as soon be up there.
                 double a = motion.time * .32;
@@ -1136,7 +1185,7 @@ public final class Pup implements Eyes.Prop {
                 begin("land");
                 Dust.puff(x, y, z, age * .8, Dust.ground(x, y, z));
             }
-            if (calling && far(p) < Math.pow(4 + HIGH[age], 2)) up(p);
+            if (calling && far(p) < Math.pow(4 + HIGH[age], 2)) mounts(p);
         } else if (y < f) y = f;
         if (flown > 16 && !landing && age < 4) {
             here = false;
@@ -1195,6 +1244,8 @@ public final class Pup implements Eyes.Prop {
         }
         actor.at(x, y, z, yaw + shiver);
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
+        // Not round our eyes, for as long as we have only just got down from it.
+        actor.gone = way == Way.GROUND && age > 2 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
         role.pose(pose, m);
         for (Motion.Felt f : m.felt) felt(f);
         m.felt.clear();

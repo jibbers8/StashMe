@@ -30,6 +30,7 @@ final class Mutter {
         who = null;
         SAID.clear();
         REST.clear();
+        SAID.clear();
         quiet = 60;
     }
 

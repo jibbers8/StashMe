@@ -135,7 +135,7 @@ final class Ending extends Freed {
 
     @Override
     public void draw(Window w, float step) {
-        int y = w.high - w.high / 5;
+        int y = w.high - w.high / 4;
         float n = SUNSET + NIGHT, d = n + DAWN;
         line(w, "She let go of it, and it went down, the way it used to.", about(t, 3, 8.5f), y);
         line(w, "It was dark for nine hours. Nobody slept.", about(t, SUNSET + 2.4f, n - 1), y);
@@ -148,9 +148,11 @@ final class Ending extends Freed {
                 String[] a = after.get(i);
                 float k = about(in, .15f, begins[i + 1] - begins[i] - .1f);
                 w.push(0, 4 * (1 - Math.min(1, in * 3)), k);
+                // It is morning, and the country is bright.
+                for (int q = 0; q < 24; q++) w.fill(0, w.high - 110 + q * 4, w.wide, q < 23 ? 4 : 30, Inks.alpha(0xFF0E0A12, Math.min(.7f, q * .05f)));
                 Letters.QUILL.rimmed(w, a[0], (w.wide - Letters.QUILL.width(a[0])) / 2, y - 14, Inks.PALE);
                 int r = 0;
-                for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.DIM);
+                for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.PALE);
                 w.pop();
             } else {
                 float k = about(in, .4f, LAST - .6f);

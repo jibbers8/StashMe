@@ -185,10 +185,27 @@ public final class Lairs {
         }
     }
 
+    /** The tale and the country are two files, and one of them may be older than the other: whatever either of them knows has happened. */
+    private static void agree(EntityPlayerMP p) {
+        com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(p).tale;
+        String[][] ways = {{"dead", "4", "dirge"}, {"fire", "4", "kiln"}, {"sun", "3", "vesper"}};
+        for (String[] w : ways) if (t.step(w[0]) < 0 || t.step(w[0]) > Integer.parseInt(w[1])) page(p).setBoolean(w[2] + " open", true);
+        for (String id : ALL) {
+            if (t.flag("freed." + id)) page(p).setBoolean(Beaten.dead(id), true);
+            else if (dead(p, id)) Deeds.tell(p, Deeds.FREED, id);
+        }
+        for (com.hoard.rpg.Haunts.Camp c : com.hoard.rpg.Haunts.all()) {
+            if (!c.named) continue;
+            if (t.flag("cleared." + c.name.replaceFirst("^camp ", "").replace(' ', '.'))) Camps.page(p).setBoolean(c.name + " cleared", true);
+            else if (Camps.cleared(p, c.name)) Deeds.tell(p, Deeds.CLEARED, c.name);
+        }
+    }
+
     /** Somebody has just come into this country, for the first time or again. */
     private static void back(EntityPlayerMP p) {
         // Left in the middle of the last fight: there is nothing out there to stand on, and no dragon under us.
         if (Beaten.outAtSea(p.posX)) Vesper.home(p);
+        agree(p);
         tell(p, "");
         for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {
             // It is dying before the others' eyes this moment, and will be told to all of us when it is over.

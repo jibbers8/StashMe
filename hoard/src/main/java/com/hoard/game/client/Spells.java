@@ -163,7 +163,7 @@ final class Spells {
         if (t < spell.windup) return;
         boolean held = Fight.I.knows(Skill.HELD) && Keys.down(Keys.SPELLS[slot]);
         if (held) {
-            float most = Mine.free > 0 || third(spell) ? 2 : Math.min(2, Mine.focus / spell.cost), was = grown;
+            float most = Math.min(2, (Mine.free > 0 || third(spell) ? 1 : 0) + Mine.focus / spell.cost), was = grown;
             grown = Math.max(1, Math.min(most, 1 + (t - spell.windup) / GROWS));
             if (was < 2 && grown >= 2) {
                 Noises.near("focus.full", .7f, 1.3f);
@@ -260,8 +260,9 @@ final class Spells {
         else {
             LATELY.addLast(it);
             if (LATELY.size() > 2) LATELY.removeFirst();
-            if (!free) Mine.focus = Math.max(0, Mine.focus - it.cost * grown);
         }
+        // What is free is the spell. What it grows by is paid for.
+        Mine.focus = Math.max(0, Mine.focus - it.cost * (free ? grown - 1 : grown));
         Mine.free = 0;
         Mine.REST[it.ordinal()] = it.rest;
         Hands.I.fresh();

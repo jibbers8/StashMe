@@ -3,6 +3,7 @@ package com.hoard.game.client;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.model.Model;
 import com.hoard.game.world.HoardWorld;
+import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
 import com.hoard.game.client.ui.Glass;
 import com.hoard.game.client.ui.Hold;
@@ -33,6 +34,8 @@ public final class Ride {
     private double speed, pitch, wasX, wasY, wasZ, eyeX, eyeY, eyeZ;
     private float yaw, wasYaw, seated, roll, bite, trample, wide, wind, beat;
     private boolean air, jumpWas, spreads, attackWas, useWas, flapped, on;
+    /** For how many ticks there has been a roof over us. */
+    private int lowFor;
 
     private Ride() {
     }
@@ -70,13 +73,15 @@ public final class Ride {
         eyeY = 0;
         Noises.near("cloth", .8f, .9f);
         Feel.nudge(0, -.15f, 0);
-        Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
+        if (Choices.knows("ride." + d.age)) return;
+        Choices.learned("ride." + d.age);
+        told = 6;
     }
 
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
@@ -103,6 +108,8 @@ public final class Ride {
 
     /** How much longer it does. */
     private float kept;
+    /** How much longer it is said how this is done. */
+    private float told;
 
     /** In the air already, and going like this. */
     void flying(float to, double fast) {
@@ -127,8 +134,6 @@ public final class Ride {
     }
 
     private double kickX, kickZ;
-    private float rolled = 9, side;
-    private boolean rollWas;
 
     // ---- twenty times a second, because that is how we are moved
 
@@ -146,7 +151,16 @@ public final class Ride {
         wasY = p.posY;
         wasZ = p.posZ;
         wasYaw = yaw;
-        if (!air && low(mc.theWorld, p) || Fight.I.fallen()) {
+        // Under a bough or through a gate it ducks. Only where the roof goes on is there no room for it.
+        lowFor = !air && low(mc.theWorld, p) ? lowFor + 1 : 0;
+        if (lowFor > 14 || Fight.I.fallen()) {
+            if (lowFor > 14) Glass.note("dragon." + Pup.I.age, "There is no room for it in here");
+            lowFor = 0;
+            off(true);
+            return;
+        }
+        if (!air && p.ticksExisted % 10 == 0 && Pup.I.kin(p)) {
+            Glass.note("dragon." + Pup.I.age, "It will not go nearer to one of its own kind");
             off(true);
             return;
         }
@@ -158,21 +172,8 @@ public final class Ride {
         if (!air) ground(p, go, pressed);
         else if (Pup.I.age > 3) flies(p, go, jump, pressed);
         else glides(p, jump, pressed);
-        rolled += .05f;
-        boolean roll = !held && Keys.down(Keys.SPRINT);
-        if (roll && !rollWas && air && Pup.I.age > 3 && rolled > 1.1f) {
-            // Over, and out of the way of it.
-            rolled = 0;
-            side = Keys.down(mc.gameSettings.keyBindLeft) ? -1 : Keys.down(mc.gameSettings.keyBindRight) ? 1 : side == 0 ? 1 : -side;
-            com.hoard.game.net.Wire.toServer("roll", null);
-            beat();
-            Noises.near("dodge", 1, .7f);
-        }
-        rollWas = roll;
-        double over = rolled < .45f ? Math.sin(rolled / .45 * Math.PI) * 24 * side : 0, a = Math.toRadians(yaw);
-        double wasVx = vx, wasVz = vz;
-        vx += -Math.cos(a) * over + kickX;
-        vz += -Math.sin(a) * over + kickZ;
+        vx += kickX;
+        vz += kickZ;
         kickX *= .8;
         kickZ *= .8;
         if (Sunward.there()) {
@@ -184,7 +185,7 @@ public final class Ride {
                 vy += sy / sl * in * 6;
                 vz += sz / sl * in * 6;
             }
-            go(p, wasVx, wasVz);
+            go(p);
             return;
         }
         // The edge of the country, and the top of the sky, push back.
@@ -194,18 +195,13 @@ public final class Ride {
         if (p.posX > 1024 - EDGE) vx -= (p.posX - 1024 + EDGE) * k;
         if (p.posZ > 1024 - EDGE) vz -= (p.posZ - 1024 + EDGE) * k;
         if (p.posY > HIGHEST) vy -= (p.posY - HIGHEST) * .4;
-        go(p, wasVx, wasVz);
+        go(p);
     }
 
-    private void go(EntityPlayerSP p, double backX, double backZ) {
+    private void go(EntityPlayerSP p) {
         p.motionX = vx / 20;
         p.motionY = vy / 20;
         p.motionZ = vz / 20;
-        // A roll does not change where we are going.
-        if (rolled < .5f) {
-            vx = backX;
-            vz = backZ;
-        }
     }
 
     private void turn(float want, double rate) {
@@ -214,13 +210,22 @@ public final class Ride {
     }
 
     private void ground(EntityPlayerSP p, double go, boolean jump) {
+        if (p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
+            // Too deep to walk in. It swims.
+            air = true;
+            flapped = false;
+            vy = 3;
+            return;
+        }
         double top = Pup.I.age > 3 ? 15 : 13;
         if (go > 0) speed += Math.max(0, top - speed) > 0 ? (speed < 4 ? .55 : .34) : -.2;
         else if (go < 0) speed = speed > .5 ? speed - 1.1 : Math.max(-2.2, speed - .2);
         else speed -= Math.signum(speed) * Math.min(Math.abs(speed), .42);
         speed = Math.min(speed, top);
         turn(p.rotationYaw, 15 - 9 * Math.min(1, Math.abs(speed) / top));
-        double r = Math.toRadians(yaw);
+        double r = Math.toRadians(yaw), nose = Pup.I.age > 3 ? 3.4 : 2;
+        // Its neck is a good way ahead of us. Higher than any slope it can walk up, there is a wall.
+        if (speed > 0 && Ways.solid(p.worldObj, p.posX - Math.sin(r) * nose, p.posY + nose + .6, p.posZ + Math.cos(r) * nose)) speed = Math.min(speed, 1.2);
         vx = -Math.sin(r) * speed;
         vz = Math.cos(r) * speed;
         vy = -9;
@@ -266,6 +271,12 @@ public final class Ride {
             vy = Math.max(-34, vy - 1.35);
             speed *= .996;
         }
+        if (p.isInWater()) {
+            kept = 0;
+            flapped = false;
+            speed += ((!Hold.on() && Keys.free() && Keys.down(mc.gameSettings.keyBindForward) ? 5 : 0) - speed) * .1;
+            vy = Math.max(vy, p.isInsideOfMaterial(net.minecraft.block.material.Material.water) ? 3 : -.4);
+        }
         double r = Math.toRadians(yaw);
         vx = -Math.sin(r) * speed;
         vz = Math.cos(r) * speed;
@@ -283,6 +294,7 @@ public final class Ride {
         double gain = 17 * Math.sin(q) - .0125 * speed * speed;
         if (go > 0) gain += 5 + Math.max(0, 15 - speed) * 1.3;
         else if (go < 0) gain -= 13;
+        if (go > 0 && Keys.down(Keys.SPRINT)) gain += 4;
         speed = Math.max(go < 0 ? 1.5 : 4, speed + gain / 20);
         // What it owes to the air it is not moving through. It sinks when it is slow, and when it turns hard.
         double sink = Math.max(0, 9 - speed) * (go > 0 ? .25 : .7) + Math.abs(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw)) * .02;
@@ -343,6 +355,10 @@ public final class Ride {
         d.vy = vy;
         d.vz = vz;
         beat = Math.max(0, beat - dt * 1.4f);
+        if (told > 0) {
+            told -= dt;
+            Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
+        }
         bite -= dt;
         trample -= dt;
         boolean attack = Keys.down(mc.gameSettings.keyBindAttack), use = Keys.down(mc.gameSettings.keyBindUseItem);
@@ -352,6 +368,10 @@ public final class Ride {
             bitten = false;
         }
         if (use && !useWas && Pup.ready() >= 1) d.breathe();
+        if (d.after() && !Choices.knows("ride.bites")) {
+            Glass.hint("{key.attack}  It bites    {key.use}  It breathes");
+            if ((shown += dt) > 4) Choices.learned("ride.bites");
+        }
         attackWas = attack;
         useWas = use;
         if (d.motion.act != null && d.motion.act.name.equals("bite") && d.motion.actTime > d.motion.act.strike && !bitten) {
@@ -367,6 +387,7 @@ public final class Ride {
     }
 
     private boolean bitten;
+    private float shown;
 
     private boolean strike(String what, double reach, double wide) {
         boolean any = false;
@@ -425,11 +446,16 @@ public final class Ride {
         s.x = d.x + eyeX;
         s.y = d.y + eyeY;
         s.z = d.z + eyeZ;
+        // Not up into the rock: we duck.
+        for (double h = p.getEyeHeight(); h < eyeY + .1; h += .25) {
+            if (!Ways.solid(mc.theWorld, s.x, d.y + h + .3, s.z)) continue;
+            eyeY = Math.max(p.getEyeHeight(), h - .1);
+            s.y = d.y + eyeY;
+            break;
+        }
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll * Feel.shake;
-        // The turn is whole or not at all. The dragon goes round by itself in any case.
-        if (rolled < .55f && Feel.shake > .3f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);
         double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
         wide += ((float) MathHelper.clamp_double((v - 9) * .75, 0, 20) - wide) * (1 - (float) Math.exp(-dt * 3));
         s.fov += wide * Feel.shake;

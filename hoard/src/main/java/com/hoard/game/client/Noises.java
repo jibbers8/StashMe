@@ -168,6 +168,9 @@ public final class Noises {
         return false;
     }
 
+    /** What was asked for and is not there, each said once. */
+    private static final java.util.Set<String> MISSING = new java.util.HashSet<String>();
+
     /** Whether there is a sound of this name. */
     public static boolean known(String name) {
         Boolean b = KNOWN.get(name);
@@ -189,7 +192,11 @@ public final class Noises {
 
     private static void play(One s) {
         SoundHandler h = Minecraft.getMinecraft().getSoundHandler();
-        if (s.getVolume() <= .001f || !known(s.name)) return;
+        if (s.getVolume() <= .001f) return;
+        if (!known(s.name)) {
+            if (MISSING.add(s.name)) System.err.println("[hoard] no sound " + s.name);
+            return;
+        }
         // Not our own ticks: those stand still while a page stops the game, and then every sound would be at the same moment as the last.
         int now = (int) (System.currentTimeMillis() / 50 & 0x3FFFFFFF), same = 0;
         if (s.name.endsWith(".alert") || s.name.endsWith(".flee") || s.name.equals("foe.call")) {

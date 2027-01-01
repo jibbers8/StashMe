@@ -157,6 +157,8 @@ public final class Choices {
             }
 
             public void set(float v) {
+                // Turned on again: then from the beginning, for whoever plays now.
+                if (v > .5f && !hints) for (Object k : KEPT.keySet().toArray()) if (k.toString().startsWith("knows.")) KEPT.remove(k);
                 hints = v > .5f;
             }
         }, "No", "Yes");
@@ -398,7 +400,7 @@ public final class Choices {
             try (FileOutputStream out = new FileOutputStream(t)) {
                 KEPT.store(out, "Hoard");
             }
-            if (file.exists() && !file.delete() || !t.renameTo(file)) throw new IOException("cannot replace it");
+            java.nio.file.Files.move(t.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             Hoard.LOG.warn("cannot write " + file, e);
         }

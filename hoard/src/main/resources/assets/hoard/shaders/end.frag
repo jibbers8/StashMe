@@ -1,6 +1,7 @@
 // The last thing done to the picture: back from light to colours, and whatever a blow or a spell does to all of it.
 uniform sampler2D uPicture, uGlow;
 uniform vec4 uFlash;
+uniform vec2 uHurtWay;
 uniform vec3 uTintDark, uTintLight;
 uniform float uHurt, uGrey, uPunch, uBars, uDark, uWide, uBloom, uOpen;
 varying vec2 vAt;
@@ -37,7 +38,9 @@ void main() {
     c = mix(c, vec3(grey * .96, grey * .98, grey * 1.04), uGrey);
     float edge = dot(out1, out1) * 2.0;
     // Red, but not darker: this is when one has to see.
-    c = mix(c, vec3(min(1.0, grey * 1.15 + .2), c.g * .62, c.b * .58), clamp(uHurt * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
+    // It leans to the side the blow came from, if there is one.
+    float lean = mix(1.0, .35 + 1.3 * smoothstep(-.2, .8, dot(normalize(out1 + 1e-4), uHurtWay)), step(.01, dot(uHurtWay, uHurtWay)));
+    c = mix(c, vec3(min(1.0, grey * 1.15 + .2), c.g * .62, c.b * .58), clamp(uHurt * lean * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
     c = mix(c, uFlash.rgb, uFlash.a);
     c *= 1.0 - uDark;
     if (abs(out1.y) > .5 - uBars * .11) c = vec3(0.0);

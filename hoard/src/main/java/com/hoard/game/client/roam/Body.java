@@ -50,6 +50,8 @@ class Body {
     private int mood = Motion.STAND;
     String says;
     float said, saysFor;
+    /** How far off its words can still be heard. */
+    float carries = 30;
     /** Seconds until another swing of ours can meet it. */
     float mercy;
     double tall;

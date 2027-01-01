@@ -11,6 +11,8 @@ public final class Sky {
     static String coming = "";
     static float come;
     static float night, dawn;
+    /** Once there are days again: 0 morning, 1 evening. Whoever sits by a fire for long enough has the other. */
+    static int hour;
 
     private Sky() {
     }
@@ -23,6 +25,7 @@ public final class Sky {
         coming = "";
         come = night = dawn = 0;
         dusk = -1;
+        hour = 0;
     }
 
     /** Every frame, for the game. */
@@ -61,6 +64,6 @@ public final class Sky {
         s.stars = f.flag("freed.dirge") ? .7f : .18f;
         s.fires = f.flag("freed.kiln") ? 1 : 0;
         s.vesper = f.flag("freed.vesper") ? 0 : 1;
-        s.night = s.dawn = f.flag("dawn") ? 1 : 0;
+        s.night = s.dawn = f.flag("dawn") && hour == 0 ? 1 : 0;
     }
 }

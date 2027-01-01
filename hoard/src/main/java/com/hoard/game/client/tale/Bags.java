@@ -26,7 +26,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class Bags {
     private static final Bag BAG = new Bag();
     private static volatile Chart chart;
-    private static boolean asked;
+    private static volatile boolean asked;
     private int ticks;
 
     static {
@@ -104,14 +104,22 @@ public final class Bags {
         return BAG;
     }
 
+    private static volatile int failed;
+
     static Chart chart() {
         if (chart == null && !asked) {
             asked = true;
             Thread t = new Thread("Hoard map") {
                 @Override
                 public void run() {
-                    LandFile l = Hoard.land();
-                    if (l != null) chart = new Chart(l);
+                    try {
+                        LandFile l = Hoard.land();
+                        if (l != null) chart = new Chart(l);
+                    } catch (Throwable e) {
+                        Hoard.LOG.error("The map could not be drawn", e);
+                        // Twice more, and then it is not going to.
+                        if (++failed < 3) asked = false;
+                    }
                 }
             };
             t.setDaemon(true);
@@ -171,6 +179,16 @@ public final class Bags {
                 t.setInteger("n", n);
                 t.setString("do", "burn");
                 com.hoard.game.net.Wire.toServer("hearth", t);
+            }
+
+            @Override
+            public boolean evening() {
+                return Sky.hour == 1;
+            }
+
+            @Override
+            public void sit() {
+                Sky.hour = 1 - Sky.hour;
             }
         }));
     }

@@ -39,6 +39,8 @@ final class Falls {
     private double x, y, z, vx, vy, vz;
     private float age, left, turnTo = Float.NaN, slope;
     private boolean ground, down;
+    /** Whether it was in water a moment ago: 1 yes, 0 no, -1 nobody has looked. */
+    private int wet = -1;
 
     private Falls(Seen s, int how, double[] way, boolean fire, boolean ice) {
         this.s = s;
@@ -272,7 +274,19 @@ final class Falls {
                 vx *= k;
                 vz *= k;
             } else {
+                boolean in = Ways.water((int) Math.floor(x), (int) Math.floor(y + .3), (int) Math.floor(z));
+                if (in && wet == 0) {
+                    Flying.water(x, z, 1);
+                    Noises.at("splash", x, y, z, .8f, .8f);
+                }
+                wet = in ? 1 : 0;
                 vy -= 23 * d;
+                if (in) {
+                    // Water lets it down slowly, and not far from where it went in.
+                    vy = Math.max(vy, -1.4);
+                    vx *= Math.exp(-d * 4);
+                    vz *= Math.exp(-d * 4);
+                }
                 y += vy * d;
                 if (y <= floor && vy <= 0) {
                     y = floor;

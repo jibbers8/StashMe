@@ -126,7 +126,7 @@ public final class Moves {
 
         own("poacher", b, "bow.perfect", true, .02, .06, .20, .52, 26, 30, 7, 90, .20, .07, 0).takes = 1.05f;
         // Everything in front, near, and we go the other way. Each of the five is this much.
-        own("threestring", b, "bow.perfect", false, .02, .06, .34, .60, 6.8, 12, 3, 9, .22, .03, -1.3).takes = .52f;
+        own("threestring", b, "bow.perfect", false, .02, .06, .34, .60, 5, 7, 3, 9, .22, .03, -1.3).takes = .52f;
         // As fast as it will go.
         own("kitestring", b, "bow.loose", false, .01, .03, .09, .34, 2.8, 2, .4, 36, .20, 0, 0).takes = .10f;
         // Once.
