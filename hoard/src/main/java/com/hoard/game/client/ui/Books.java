@@ -83,7 +83,10 @@ public final class Books {
     }
 
     static void burn(int i) {
-        burn(folder(i));
+        // The last one burnt is kept beside it: somebody will want it back.
+        File old = new File(folder(i).getParentFile(), folder(i).getName() + "-burnt");
+        if (old.exists()) burn(old);
+        if (folder(i).exists() && !folder(i).renameTo(old)) burn(folder(i));
     }
 
     private static void burn(File f) {

@@ -35,6 +35,8 @@ public final class Tiles {
 
     private final Map<String, Tile> tiles = new HashMap<String, Tile>();
     private final List<int[]> pixels = new ArrayList<int[]>();
+    /** How many names have nothing yet: each of them is kept a place. */
+    private int left;
     private final int most = Math.min(STEPS, GL11.glGetInteger(EXTTextureArray.GL_MAX_ARRAY_TEXTURE_LAYERS_EXT));
     /** For each kind: its top, side and bottom, then the same in spring. */
     private final Tile[][] kinds = new Tile[Vox.values().length][6];
@@ -43,6 +45,9 @@ public final class Tiles {
     public final int texture;
 
     public Tiles() {
+        java.util.Set<String> all = new java.util.HashSet<String>();
+        for (Vox v : Vox.values()) for (String n : new String[]{v.top, v.side, v.bottom, v.springTop, v.springSide, v.springBottom}) if (n != null) all.add(n);
+        left = all.size();
         // One of everything first, so that if the card cannot hold them all it is only variety that is lost.
         for (int round = 0; round < 2; round++)
             for (Vox v : Vox.values()) {
@@ -130,6 +135,7 @@ public final class Tiles {
         if (t != null) return t;
         BufferedImage i = read(name);
         if (i == null) System.err.println("[hoard] no tile " + name);
+        left--;
         tiles.put(name, t = cut(i));
         return t;
     }
@@ -162,7 +168,7 @@ public final class Tiles {
         }
         t.across = i.getWidth() / 16;
         t.down = i.getHeight() / 16;
-        if (pixels.size() + t.across * t.down > most) t.across = t.down = 1;
+        if (pixels.size() + t.across * t.down + left > most) t.across = t.down = 1;
         for (int k = 0; k < t.across * t.down; k++) pixels.add(i.getRGB(k % t.across * 16, k / t.across * 16, 16, 16, null, 0, 16));
         if (t.across == 1) {
             t.steps = Math.min(16, t.down);

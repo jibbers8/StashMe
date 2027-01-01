@@ -11,7 +11,7 @@ public final class Quests {
     public static final class Step {
         /** What to do, as the glass says it. */
         public final String words;
-        /** A mark, or somebody, as "who:queen". */
+        /** A mark, or somebody, as "who:queen", or several, as "who:ghost.queue,child": the first who has something to say. */
         public final String where;
         /** The deed that moves it on, what it is done to, and how many. "" if only talking does. */
         public final String deed, to;

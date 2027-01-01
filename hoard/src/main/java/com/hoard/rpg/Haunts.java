@@ -141,7 +141,7 @@ public final class Haunts {
         // ---- between them
         // A goblin having its dinner in the road, all alone. It is not alone.
         wild("wild bait", 842, 474, one("goblin cutter", EAT, 0, 0).bait(13, 11), one("goblin cutter", SLEEP, 14, 13).hides(7), one("goblin cutter", SLEEP, 11, 14).hides(7), one("goblin lobber", SLEEP, 19, 15).hides(9), one("goblin shield", SLEEP, 15, 9).hides(7));
-        wild("wild wolves 1", 826, 516, one("wolf", STAND, 0, 0).walks(0, 0, 16, 6, 6, 18), one("wolf", STAND, 2, 1).walks(2, 1, 17, 8, 7, 20), one("wolf", STAND, -1, 3).walks(-1, 3, 14, 8, 4, 19));
+        wild("wild wolves 1", 858, 556, one("wolf", STAND, 0, 0).walks(0, 0, 16, 6, 6, 18), one("wolf", STAND, 2, 1).walks(2, 1, 17, 8, 7, 20), one("wolf", STAND, -1, 3).walks(-1, 3, 14, 8, 4, 19));
         wild("wild wolves 2", 938, 588, one("wolf", SLEEP, 0, 0), one("wolf", SLEEP, 1.6, 1), one("wolf", EAT, -2, 2), one("wolf", STAND, 3, 4).walks(3, 4, -5, 6, -4, -5));
         wild("wild boar 1", 752, 604, one("boar", EAT, 0, 0).walks(0, 0, 7, 3, -4, 6));
         wild("wild boar 2", 836, 612, one("boar", EAT, 0, 0), one("boar", EAT, 4, 3));
@@ -155,7 +155,7 @@ public final class Haunts {
         // Lights, a little way off the planks. They would like us to come and see.
         wild("wild lights 1", 452, 834, one("will o wisps", DANCE, 0, 0), one("will o wisps", DANCE, 4, 3), one("drowned", STILL, 2, 1).hides(4));
         wild("wild lights 2", 602, 906, one("will o wisps", DANCE, 0, 0), one("will o wisps", DANCE, -4, 2), one("will o wisps", DANCE, 2, -4));
-        wild("wild hounds 1", 540, 806, one("leech hound", EAT, 0, 0), one("leech hound", EAT, 1.4, 1), one("leech hound", STAND, -3, 2).walks(-3, 2, 6, 5, 4, -5));
+        wild("wild hounds 1", 526, 800, one("leech hound", EAT, 0, 0), one("leech hound", EAT, 1.4, 1), one("leech hound", STAND, -3, 2).walks(-3, 2, 6, 5, 4, -5));
         wild("wild hounds 2", 668, 868, one("leech hound", SLEEP, 0, 0), one("leech hound", SLEEP, 1.5, .8), one("leech hound", STAND, 4, -2).walks(4, -2, -5, -3, -2, 6));
         // Hands out of the black water on both sides of the planks.
         wild("wild reeds 1", 498, 812, one("drowned", STILL, 0, 0).hides(5), one("drowned", STILL, 5, 3).hides(5.5), one("drowned", STILL, -4, 5).hides(5.5));
