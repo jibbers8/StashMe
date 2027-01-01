@@ -65,7 +65,6 @@ final class Offs {
             float near = (float) Math.max(.28, Math.min(1, off / 6));
             Fx.lamp(x, y, z, 0xFF8A30, 1 + 2.4 * near, 11, .5);
             Fx.mote("glow").at(x, y, z).size(1.4 * near, 14 * near).colour(0xFF9A40).glow(3 * near, near).life(.12);
-            Fx.mote("ring").at(x, y, z).size(.6, 16).colour(0xFFC060).glow(2, .9).life(.22);
             for (int i = 0; i < 34; i++) {
                 double a = Fx.R.nextDouble() * Math.PI * 2, u = Fx.R.nextDouble() * 2 - .5, k = 3 + Fx.R.nextDouble() * 6;
                 Fx.mote("flame").at(x, y, z).going(Math.cos(a) * k, u * 4 + 1.5, Math.sin(a) * k).size((.5 + Fx.R.nextDouble() * .5) * (.5 + .5 * near), -.9).air(-3, 4).colour(i % 3 == 0 ? 0xFFD070 : i % 3 == 1 ? 0xFF8A2A : 0xE04818).glow(1 + 1.4 * near, 1).life(.25 + Fx.R.nextDouble() * .4);

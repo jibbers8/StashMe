@@ -318,7 +318,9 @@ final class Flying {
             if (Math.abs(y - r.y) > 2.2) continue;
             int c = Dust.ground(x, y, z);
             if (j % 3 == 0) Dust.chip(x, y + .05, z, Math.cos(a) * 2, 3 + Dust.R.nextDouble() * 2.6, Math.sin(a) * 2, .08 + Dust.R.nextDouble() * .1, c, 0, .7);
-            else Dust.mote("smoke", x, y + .15, z, Math.cos(a) * 3, 1 + Dust.R.nextDouble(), Math.sin(a) * 3, .4, .9, c, .55, 0, 0, .9, .45);
+            // On a black floor it would be soot on soot, and it has to be jumped: a little of it is always lighter than what it runs over.
+            else if (j % 6 == 1) Dust.mote("smoke", x, y + .1, z, Math.cos(a) * 3, .4, Math.sin(a) * 3, .3, .6, 0xD8CDB8, .5, .5, 0, .9, .3);
+            else Dust.mote("smoke", x, y + .15, z, Math.cos(a) * 3, 1 + Dust.R.nextDouble(), Math.sin(a) * 3, .4, .9, c, .55, .3, 0, .9, .45);
         }
         return r.at < r.far;
     }

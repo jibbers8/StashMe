@@ -520,6 +520,8 @@ final class Spells {
                 }
                 // A white heart, fire about it, and dark red outside that.
                 double length = Math.min(5.5 * much, gone);
+                // One that meets nobody burns itself out.
+                float still = Math.max(0, Math.min(1, (1.6f - age) / .45f));
                 int n = 9;
                 double[] line = new double[n * 3], one = new double[n * 3], two = new double[n * 3];
                 float[] skin = new float[n], body = new float[n], heart = new float[n], string = new float[n], al = new float[n], faint = new float[n];
@@ -539,7 +541,7 @@ final class Spells {
                     // Narrow behind, full near the head, and a point.
                     float fat = (float) (i == n - 1 ? .08 : Math.pow(k, .8) * (k > .8 ? .8 : 1));
                     // By our own hand it is a thread, or there would be nothing else to see.
-                    fat *= (float) Math.min(1, .15 + Math.max(0, gone - back) / 5);
+                    fat *= (float) Math.min(1, .15 + Math.max(0, gone - back) / 5) * still;
                     skin[i] = .82f * fat * much;
                     body[i] = .46f * fat * much;
                     heart[i] = .2f * fat * much;
@@ -552,11 +554,13 @@ final class Spells {
                 s.ribbons.add(new Stage.Ribbon(line, heart, al, 1, .95f, .74f, 2.8f));
                 s.ribbons.add(new Stage.Ribbon(one, string, al, 1, .74f, .28f, 2.2f));
                 s.ribbons.add(new Stage.Ribbon(two, string, al, 1, .42f, .12f, 2.2f));
-                float near = (float) Math.min(1, .2 + gone / 6);
+                float near = (float) Math.min(1, .2 + gone / 6) * still;
                 s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], 2.1f * much * near, 0, 1, .55f, .2f, .7f, 1.6f));
                 s.motes.add(new Stage.Mote("blast_1", at[0] - wx * .2, at[1] - wy * .2, at[2] - wz * .2, 1.15f * much * near, (float) (gone * 70), 1, 1, 1, 1, 1.05f));
-                light(s, at, 0xFF8A30, 3.8f * much, 15);
-                return age < 1.6f;
+                light(s, at, 0xFF8A30, 3.8f * much * still, 15);
+                if (age < 1.6f) return true;
+                for (int i = 0; i < 5; i++) Fx.mote("smoke_" + i % 3).at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(1), .6 + Fx.spread(.5), wz * 4 + Fx.spread(1)).size(.5, .9).air(-.2, 2).colour(0x3A2C30).glow(.1, .5).life(.8).fade(.8);
+                return false;
             }
 
             /** What it leaves in the air, and what it does to the ground it goes low over. */
@@ -582,6 +586,56 @@ final class Spells {
                 gone += far;
             }
         });
+    }
+
+    /** The same three as a friend throws them, who sees to it himself whom they touch: from his hand to where they end, and whether anything is there. */
+    static void theirs(String spell, final double[] from, final double[] to, final float much, final boolean meets) {
+        double dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+        final double far = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz)), wx = dx / far, wy = dy / far, wz = dz / far;
+        if (spell.equals("lance")) {
+            Fx.lamp(from[0], from[1], from[2], 0xFF8A30, 2 * much, 10, .25);
+            add(new Live() {
+                double gone;
+
+                @Override
+                boolean run(Stage s, float dt) {
+                    double was = gone;
+                    gone = Math.min(far, gone + 44 * dt);
+                    for (double k = was; k < gone; k += .4) Fx.mote("fire_" + Fx.R.nextInt(4)).at(from[0] + wx * k + Fx.spread(.2), from[1] + wy * k + Fx.spread(.2), from[2] + wz * k + Fx.spread(.2)).going(wx * 3 + Fx.spread(.9), wy * 3 + .8, wz * 3 + Fx.spread(.9)).size((.3 + Fx.R.nextDouble() * .3) * much, -.7).air(0, 3).glow(.8, .95).life(.22 + Fx.R.nextDouble() * .3);
+                    double back = Math.max(0, gone - 5.5 * much), mid = back + (gone - back) * .8;
+                    double[] line = {from[0] + wx * back, from[1] + wy * back, from[2] + wz * back, from[0] + wx * mid, from[1] + wy * mid, from[2] + wz * mid, from[0] + wx * gone, from[1] + wy * gone, from[2] + wz * gone};
+                    s.ribbons.add(new Stage.Ribbon(line, new float[]{0, .46f * much, .04f}, new float[]{0, 1, 1}, 1, .5f, .13f, 2));
+                    s.ribbons.add(new Stage.Ribbon(line, new float[]{0, .2f * much, .02f}, new float[]{0, 1, 1}, 1, .95f, .74f, 2.8f));
+                    double[] at = {line[6], line[7], line[8]};
+                    s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], 2.1f * much, 0, 1, .55f, .2f, .7f, 1.6f));
+                    light(s, at, 0xFF8A30, 3.4f * much, 14);
+                    if (gone < far) return true;
+                    if (meets) burst(at, wx, wy, wz, much);
+                    return false;
+                }
+            });
+        } else if (spell.equals("chain")) {
+            Fx.arc(from, to, .30, .9, 0xA898FF, 2.8, .15);
+            Fx.arc(from, to, .10, 1.5, 0x8C78F0, 2.4, .11);
+            Fx.lamp(to[0], to[1], to[2], 0xB0A0FF, 2.2, 8, .25);
+            Fx.mote("star").at(to[0], to[1], to[2]).size(1.2, -4).colour(0xF0ECFF).glow(3, 1).life(.1).fade(0);
+            Noises.at("arc", to[0], to[1], to[2], .7f, .85f);
+            add(new Live() {
+                @Override
+                boolean run(Stage s, float dt) {
+                    if (age < .22f) return true;
+                    Fx.arc(from, to, .13, .5, 0xC8BCFF, 2.8, .1);
+                    return false;
+                }
+            });
+        } else {
+            for (int i = 0; i < 70; i++) {
+                double k = 13 + Fx.R.nextDouble() * 7, flat = Math.max(.05, Math.sqrt(wx * wx + wz * wz)), side = Fx.spread(.62), vx = (wx - wz / flat * side) * k, vy = (wy + Fx.spread(.34)) * k, vz = (wz + wx / flat * side) * k;
+                if (i % 2 == 0) Fx.mote("smoke_" + i % 3).at(from[0], from[1], from[2]).going(vx, vy, vz).size(.25, 2.6).air(.6, 3.2).colour(0xD8F0FF).glow(.55, .42).turn(Fx.R.nextInt(4) * 90, Fx.spread(60)).life(.55).fade(.8).later(i * .0025);
+                else Fx.mote("flake").at(from[0], from[1], from[2]).going(vx * 1.1, vy, vz * 1.1).size(.16 + Fx.R.nextDouble() * .14, 0).air(2, 2).colour(0xE8FAFF).glow(1.5, 1).turn(Fx.R.nextInt(360), Fx.spread(500)).life(.5 + Fx.R.nextDouble() * .4).later(i * .0025);
+            }
+            Fx.lamp(from[0] + wx * 2, from[1] + wy * 2, from[2] + wz * 2, 0x9ADCFF, 1.5, 8, .25);
+        }
     }
 
     private static void burst(final double[] where, double wx, double wy, double wz, final float much) {

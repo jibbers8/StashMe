@@ -382,21 +382,12 @@ public final class Friends implements Eyes.Prop {
             double a = Math.toRadians(yaw), p = Math.toRadians(motion.lookPitch), dx = -Math.sin(a) * Math.cos(p), dy = -Math.sin(p), dz = Math.cos(a) * Math.cos(p);
             double[] from = {x + dx * .7 + Math.cos(a) * .3, y + 1.35, z + dz * .7 + Math.sin(a) * .3}, to = ray(from, dx, dy, dz, spell.equals("rime") ? 6 : 26);
             Noises.at("spell." + spell, from[0], from[1], from[2], 1, 1);
-            if (spell.equals("lance")) {
-                Fx.arc(from, to, .22, 0, 0xFF7A28, 3, .22);
-                Fx.arc(from, to, .08, 0, 0xFFF0B0, 3, .16);
-                Fx.lamp(from[0], from[1], from[2], 0xFF9A40, 2, 8, .2);
-                Fx.lamp(to[0], to[1], to[2], 0xFF8A30, 2, 7, .3);
-                for (int i = 0; i < 12; i++) Fx.mote("ember").at(to[0], to[1], to[2]).going(Fx.spread(6), Fx.R.nextDouble() * 4, Fx.spread(6)).size(.12, -.1).air(9, 1).colour(0xFFA040).glow(2.2, 1).life(.5);
-            } else if (spell.equals("chain") || spell.equals("hook")) {
-                boolean chain = spell.equals("chain");
-                Fx.arc(from, to, chain ? .16 : .05, chain ? .6 : 0, chain ? 0xA898FF : 0xE0D8C0, chain ? 2.6 : 1, .28);
-                Fx.lamp(to[0], to[1], to[2], chain ? 0xB0A0FF : 0xE0D8C0, 1.6, 6, .25);
+            if (spell.equals("lance") || spell.equals("chain")) Spells.theirs(spell, from, to, Math.max(1, much), Math.hypot(Math.hypot(to[0] - from[0], to[1] - from[1]), to[2] - from[2]) < 25.9);
+            else if (spell.equals("hook")) {
+                Fx.arc(from, to, .05, 0, 0xE0D8C0, 1, .28);
+                Fx.lamp(to[0], to[1], to[2], 0xE0D8C0, 1.6, 6, .25);
             } else if (spell.equals("rime")) {
-                for (int i = 0; i < 26; i++) {
-                    double k = 6 + Fx.R.nextDouble() * 8;
-                    Fx.mote("flake").at(from[0], from[1], from[2]).going(dx * k + Fx.spread(3), dy * k + Fx.spread(1.6), dz * k + Fx.spread(3)).size(.24, 0).air(1, 2).colour(0xDDF4FF).glow(1.4, .9).turn(Fx.R.nextInt(360), Fx.spread(200)).life(.5 + Fx.R.nextDouble() * .4);
-                }
+                Spells.theirs(spell, from, to, Math.max(1, much), false);
                 Offs.frost(x + dx * 3.5, y, z + dz * 3.5, 3);
             } else {
                 int c = spell.equals("ward") ? 0x9FE0C8 : spell.equals("starfall") ? 0xFFD080 : 0xD8C49A;
