@@ -21,18 +21,17 @@ public final class GoblinMiner extends Goblin {
         arms(4.8, 6, 4, 4, hide);
         both("fore", fur);
         head(7, -1.8, 2, 14, 3);
-        // An iron hat with a stub of candle on it, and flaps over the ears that do not reach.
+        // An iron hat with two glow-worms in a jar on a bent nail, since nothing will burn up here, and flaps over the ears that do not reach.
         Coat iron = Coat.plate(IRON);
         headBone.over(-4.5, 5.6, -6, 9, 2, 8, .7, iron).over(-3.5, 7.8, -5, 7, 2, 6, .4, iron.shade(1)).box(-4, 9.4, -1, 4, 1, 3, rime).over(-5.4, 5.2, -6.8, 11, 1, 10, .1, iron.shade(-1));
-        headBone.box(-1, 7.6, -7, 2, 1, 2, iron.shade(-1)).box(-.5, 8.4, -6.6, 1, 2, 1, Coat.skin(Human.WAX));
-        flame(headBone, "candle", 0, 10.4, -6.1, 1, 0xFF9A2E, 0xFFE39A).joined();
+        headBone.box(-1, 7.6, -7, 2, 1, 2, iron.shade(-1)).box(-.5, 8, -8, 1, 1, 2, iron.shade(-1)).box(-1, 5, -9, 2, 3, 2, Coat.glow(0xA8E070, 90));
         for (int i = -1; i <= 1; i += 2) headBone.side(i, "flap2", 4.8, 6, -.5).joined().box(-.4, -4, -1.5, 1, 4, 3, fur);
         // Icicles on the end of its nose.
         headBone.box(-1, -.8, -8.6, 1, 2, 1, Coat.plate(Coat.ramp(0xA8DCF0))).box(.4, 0, -8.4, 1, 1, 1, Coat.plate(Coat.ramp(0xA8DCF0)));
         Model.Bone k = model.get("handR").bone("pick", 0, 0, 0);
         k.box(-.5, -.5, -15, 1, 1, 20, Coat.shaft(Coat.ramp(0x7A5A3A))).box(-1, -1, -15, 2, 2, 3, belt);
         k.cut(-1, -8, -18, 2, iron.ink("e", 0xD8DDDC), "  44   ", " 4334  ", " 333   ", " 33    ", " 333   ", " 333   ", " 333   ", " 333   ", " 33    ", " 333   ", " 1333  ", "  133  ", "   e3  ", "    e  ");
-        model.mark("tip", k, 0, -7, -14).mark("root", k, 0, -2, -15).mark("eyes", headBone, 0, 3.5, -7).mark("mouth", headBone, 0, 1, -7).mark("light", headBone, 0, 11, -6);
+        model.mark("tip", k, 0, -7, -14).mark("root", k, 0, -2, -15).mark("eyes", headBone, 0, 3.5, -7).mark("mouth", headBone, 0, 1, -7).mark("light", headBone, 0, 6.5, -8);
         ready();
         legs(4, 1);
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 1.4f;
