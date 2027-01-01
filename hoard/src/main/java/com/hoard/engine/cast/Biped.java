@@ -437,16 +437,16 @@ public abstract class Biped extends Body {
         kneels = (float) low * 8.4f;
         heavy = true;
         act(new Act("end", 1.42, 1.5, 3.2, 0, 0)).holds(.12, .4)
-                .key(.2, "chest 4 0 0 | hip 0 0 0 | hip+ 0 " + -8 * low + " 2 | head 6 -10 0 | handR@ 17 -9 -4 -20 -30 0 | handL@ -17 -9 -4 0 -30 0 | jaw -18 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
-                .key(.35, 'i', "chest -10 0 0 | hip -5 0 0 | hip+ 0 " + -8.6 * low + " 4 | head 10 -4 0 | handR@ 18 -2 -6 -50 20 0 | handL@ -18 -2 -6 0 20 0 | jaw -34 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
-                .key(.5, 'o', "chest -9 3 0 | hip -3 0 0 | hip+ 0 " + -7 * low + " 4 | head 10 8 0 | handR@ 21 6 -9 -70 50 0 | handL@ -16 6 -14 -30 50 0 | jaw -44 0 0 | footR@ 1 0 0 0 -20 | footL@ -.8 0 4 0 -60")
+                .key(.2, "chest 4 0 0 | hip 0 0 0 | hip+ 0 " + -8 * low + " 2 | head 22 -8 0 | handR@ 17 -9 -4 -20 -30 0 | handL@ -17 -9 -4 0 -30 0 | jaw -18 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(.35, 'i', "chest -10 0 0 | hip -5 0 0 | hip+ 0 " + -8.6 * low + " 4 | head 26 -4 0 | handR@ 18 -2 -6 -50 20 0 | handL@ -18 -2 -6 0 20 0 | jaw -34 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(.5, 'o', "chest -9 3 0 | hip -3 0 0 | hip+ 0 " + -7 * low + " 4 | head 28 8 0 | handR@ 21 6 -9 -70 50 0 | handL@ -16 6 -14 -30 50 0 | jaw -44 0 0 | footR@ 1 0 0 0 -20 | footL@ -.8 0 4 0 -60")
                 .key(.85, 's', "chest 16 -5 4 | hip 6 0 0 | hip+ 0 0 3 | head 26 -8 -5 | handR@ 24 13 -6 -80 80 0 | handL@ -20 14 -10 -40 80 0 | jaw -40 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 0 2 0 -10")
                 .key(1.12, 's', "chest 21 6 -4 | hip 8 0 0 | hip+ 0 1 3 | head 30 9 5 | handR@ 22 17 -9 -60 100 0 | handL@ -20 18 -8 -50 90 0 | jaw -46 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 1 1 0 -14")
                 .key(1.3, 'o', "chest 25 0 0 | hip 10 0 0 | hip+ 0 1.4 4 | head 34 0 0 | handR@ 23 18 -6 -70 104 0 | handL@ -21 19 -6 -50 100 0 | jaw -30 0 0 | footR@ 1 0 -3 0 0 | footL@ -1 1.6 1 0 -16")
                 .key(1.42, 'i', "chest -22 0 0 | hip -8 0 0 | hip+ 0 " + -8 * low + " 2 | head -6 0 0 | handR@ 23 5 -4 -50 30 0 | handL@ -22 6 -4 -20 30 0 | jaw -40 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
-                .key(1.5, 'l', "chest -32 0 0 | hip -11 0 0 | hip+ 0 " + -9 * low + " 2 | head -20 0 0 | handR@ 20 -8 -8 -30 -20 0 | handL@ -19 -8 -9 0 -20 0 | jaw -20 0 0")
-                .key(1.62, 'o', "chest -25 0 0 | hip -9 0 0 | hip+ 0 " + -8.2 * low + " 2 | head -30 4 0 | handR@ 19 -11 -9 -20 -30 0 | handL@ -18 -11 -10 0 -30 0 | jaw -14 0 0")
-                .key(2.0, 's', "chest -28 3 2 | hip -10 0 0 | hip+ 0 " + -8.6 * low + " 2 | head -26 8 3 | handR@ 18 -11 -9 -10 -30 0 | handL@ -17 -11 -10 0 -30 0 | jaw -16 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
+                .key(1.5, 'l', "chest " + -32 * low * low + " 0 0 | hip -11 0 0 | hip+ 0 " + -9 * low + " 2 | head -20 0 0 | handR@ 20 -8 -8 -30 -20 0 | handL@ -19 -8 -9 0 -20 0 | jaw -20 0 0")
+                .key(1.62, 'o', "chest " + -25 * low * low + " 0 0 | hip -9 0 0 | hip+ 0 " + -8.2 * low + " 2 | head -30 4 0 | handR@ 19 -11 -9 -20 -30 0 | handL@ -18 -11 -10 0 -30 0 | jaw -14 0 0")
+                .key(2.0, 's', "chest " + -28 * low * low + " 3 2 | hip -10 0 0 | hip+ 0 " + -8.6 * low + " 2 | head -26 8 3 | handR@ 18 -11 -9 -10 -30 0 | handL@ -17 -11 -10 0 -30 0 | jaw -16 0 0 | footR@ .5 0 5 0 -70 | footL@ -.8 0 4.6 0 -70")
                 .key(2.3, 's', "chest -20 -4 0 | hip -7 0 0 | hip+ 0 " + -7 * low + " 0 | head 8 0 0 | handR@ 18 -8 -9 -10 -10 0 | handL@ -17 -8 -10 0 -10 0 | jaw -6 0 0 | footR@ 1 0 -5 0 0 | footL@ -.8 0 4 0 -60")
                 .key(2.62, 'o', "chest 15 0 0 | hip 4 0 0 | hip+ 0 0 -1 | head 14 0 0 | handR@ 24 11 0 -40 70 0 | handL@ -24 11 0 0 60 0 | jaw -46 0 0 | footR@ 1 0 -5 0 0 | footL@ -1 0 0 0 0")
                 .key(2.95, 's', "chest 12 3 2 | hip 3 0 0 | head 10 -5 -3 | handR@ 23 9 -1 -40 60 0 | handL@ -23 9 -1 0 50 0 | jaw -36 0 0 | footR@ 1 0 -5 0 0");
@@ -462,7 +462,7 @@ public abstract class Biped extends Body {
         move(p, hip, roll * .8f * g * k, (-kneels + breath * .4f * g) * k, 2 * g * k);
         turn(p, hip, 0, roll * 3 * k, 0);
         turn(p, chest, ((heavy ? 3 : 7) + breath * 3.5f) * k, roll * 4 * k, -roll * 3 * k);
-        turn(p, head, (12 + breath * 5) * k, roll * 16 * k, (roll * 12 - 5) * k);
+        turn(p, head, ((heavy ? 24 : 12) + breath * 5) * k, roll * 16 * k, (roll * 12 - 5) * k);
         foot(s, footR, .5f * k, 0, (heavy ? 5 : low * .6f) * k, -70 * k);
         foot(s, footL, -.8f * k, 0, (heavy ? 4.6f : -2) * k, heavy ? -70 * k : 0);
         float[] a = held(handR), b = held(handL);
