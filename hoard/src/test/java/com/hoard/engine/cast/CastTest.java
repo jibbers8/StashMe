@@ -98,8 +98,9 @@ public class CastTest {
             Motion m = new Motion();
             Act a = r.acts().length == 0 ? null : r.acts()[0];
             long before = 0;
-            for (int i = 0; i < 1200; i++) {
-                if (i == 200) before = told.getThreadAllocatedBytes(me);
+            // Until the machine has made its own code of it, it leaves a little of its own.
+            for (int i = 0; i < 2200; i++) {
+                if (i == 1200) before = told.getThreadAllocatedBytes(me);
                 m.time = i / 60f;
                 m.act = a != null && i % 120 < 60 ? a : null;
                 m.actTime = i % 120 / 60f;

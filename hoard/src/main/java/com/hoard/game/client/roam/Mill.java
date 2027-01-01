@@ -25,7 +25,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * along in between the two, so that nothing shakes that ought to be holding still.
  */
 public final class Mill implements Eyes.Prop {
-    private static final Mill I = new Mill();
     private static final String[] DACE = {
             "Lovely view. Different every morning. I put it down to the weather.",
             "Somebody keeps moving the town.",
@@ -37,6 +36,7 @@ public final class Mill implements Eyes.Prop {
             {"freed.hawthorn", "It's gone green out there. I expect that's the damp."},
             {"freed.dirge", "Somebody's hung a lot of lamps up. Very high. I don't know who they think will light them."},
             {"dawn", "Sun's moved. I've lived here all my life and I've never seen it do that."}};
+    private static final Mill I = new Mill();
     private final boolean[] noticed = new boolean[SINCE.length];
     private final Minecraft mc = Minecraft.getMinecraft();
     private Role role;

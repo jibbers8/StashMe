@@ -41,10 +41,10 @@ public class WandererTest {
             + "door ferry 550 555; chest 10 795 424; chest 11 892 521; camp rustwood 3 781 683; chest 12 779 669; camp rustwood 4 850 380; chest 13 852 381; person bracken 852 560; chest 14 861 563; door barrow 1 394 820; chest 20 367 820; "
             + "camp sallows 1 380 820; door barrow 2 654 790; chest 21 627 790; camp sallows 2 640 790; door barrow 3 700 886; chest 22 700 913; camp sallows 3 700 900; chest 23 408 752; camp sallows 4 415 757; door orrin 564 905; organ 481 905; "
             + "person quill 583 901; lair dirge 516 905; chest 30 427 241; chest 31 450 237; chest 32 453 260; camp cold 1 440 247; door forge 565 160; lair kiln 565 126; door light 112 520; person tam 114 520; chest 40 105 523; lair vesper 56 560; "
-            + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415";
+            + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415; squire's bed 520 481; person folk 19 544 565; beacon 1 514 471; beacon 2 560 260; beacon 3 640 90; beacon 4 330 200; beacon 5 850 380; beacon 6 110 520; camp westering 1 78 556";
     private static final String[] DRAGONS = {"hawthorn", "dirge", "kiln", "vesper"}, MAIN = {"road", "spring", "dead", "fire", "sun"};
     /** Asked of us only for a while. Whoever hurries past never hears of them: known, and to be told here if it becomes more. */
-    private static final List<String> PASSING = Arrays.asList("bees", "stove", "laces"), LOST = Arrays.asList("weapon.wasps", "armour.drowned", "charm.rabbit");
+    private static final List<String> PASSING = Arrays.asList("bees", "stove", "laces", "lamp"), LOST = Arrays.asList("weapon.wasps", "armour.drowned", "charm.rabbit", "charm.hourglass");
     private static final Places PLACES = new Places();
 
     static {
@@ -107,6 +107,7 @@ public class WandererTest {
             if (tale.step("road") == 2) l.add("goblin");
             if (tale.step("road") == 7 && opened.contains("hearth 3")) l.add("hatch");
             if (tale.owesMorning()) l.add("dawn");
+            if (tale.step("fires") == 1) l.add("fires");
             if (tale.step("road") < 0 && !hurries) {
                 if (items("ledger") > 0) l.add("burn");
                 if (Wayside.gives(tale::flag, 3) && !shares) l.add("sip");
@@ -179,6 +180,7 @@ public class WandererTest {
             else if (a.equals("goblin")) tale.heard("killed", "goblin cutter/road");
             else if (a.equals("hatch")) tale.heard("hatched", "Ember");
             else if (a.equals("dawn")) tale.raise("dawn");
+            else if (a.equals("fires")) tale.heard("fires", "");
             else if (a.equals("burn")) tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"});
             else if (a.equals("sip")) tale.raise("knight.helped");
             else if (a.equals("knight")) {
@@ -278,10 +280,10 @@ public class WandererTest {
             return l;
         }
 
-        /** How many of those who ask only for a while never got to. Each of them gives a point. */
+        /** How many of those who ask only for a while never got to. Each of them gives a point, but not the stove. */
         int lost() {
             int n = 0;
-            for (String q : PASSING) if (tale.step(q) == 0) n++;
+            for (String q : PASSING) if (!q.equals("stove") && tale.step(q) == 0) n++;
             return n;
         }
 
