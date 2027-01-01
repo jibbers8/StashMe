@@ -89,6 +89,8 @@ public final class Feel {
     }
 
     static void flash(float r, float g, float b, float much, float seconds) {
+        // A weak one in the same moment does not put out a strong one.
+        if (Math.min(.8f, much) * flash < flashNow) return;
         flashRed = r;
         flashGreen = g;
         flashBlue = b;
