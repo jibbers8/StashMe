@@ -38,6 +38,8 @@ final class More {
             rows[j] = b.toString();
         }
         g.front(-most / 2.0, y, -thick / 2.0, thick, Coat.flat(tones), rows);
+        // What is two wide at the end still comes to a point.
+        if (wide[0] == 2) g.box(-.5, y + wide.length, -.5, 1, 1, 1, Coat.flat(tones).shade(2));
     }
 
     private static Paint blade2(int[] t) {
@@ -100,14 +102,15 @@ final class More {
             case "gatekeeper": {
                 // As much shield as one man can lift: oak, bound in iron, with a rib down its face to walk in behind. Its face is -z.
                 Coat iron = Coat.plate(IRON), oak = Coat.wood(ramp(0xA0764A));
-                for (int x = 0; x < 6; x++) g.box(-9 + x * 3, x == 0 || x == 5 ? -14 : -15, -1, 3, x == 0 || x == 5 ? 23 : x == 1 || x == 4 ? 27 : 29, 2, oak.shade(x % 3 - 1));
-                g.box(-10, -14, -1.5, 1, 24, 3, iron).box(9, -14, -1.5, 1, 24, 3, iron).box(-9, -16, -1.5, 18, 2, 3, iron);
-                g.box(-9, 9, -1.5, 3, 2, 3, iron).box(6, 9, -1.5, 3, 2, 3, iron).box(-6, 11, -1.5, 3, 2, 3, iron).box(3, 11, -1.5, 3, 2, 3, iron).box(-3, 13, -1.5, 6, 2, 3, iron);
+                for (int x = 0; x < 6; x++) g.box(-9 + x * 3, x == 0 || x == 5 ? -14 : -15, -1, 3, x == 0 || x == 5 ? 25 : 20, 2, oak.shade(x % 3 - 1));
+                g.box(-10, -14, -1.5, 1, 25, 3, iron).box(9, -14, -1.5, 1, 25, 3, iron).box(-9, -16, -1.5, 18, 2, 3, iron);
+                // A slit to see through, as in a helmet: behind this one would meet nobody's eye otherwise.
+                g.box(-7, 7, -1.3, 1, 5, 2, iron).box(6, 7, -1.3, 1, 5, 2, iron).box(-9, 11, -1.5, 18, 2, 3, iron).box(-5, 13, -1.5, 10, 1, 3, iron);
                 Coat stud = Coat.plate(IRON).ink("b", STEEL[6]);
                 g.box(-9, -9, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b")).box(-9, 5, -1.6, 18, 2, 1, stud.on(NORTH, 1, 0, "b..b..b....b..b..b"));
-                g.box(-1.5, -15, -2.6, 3, 29, 2, Coat.plate(IRON)).box(-2.5, -4, -4, 5, 5, 3, Coat.plate(IRON).edge(Coat.flat(STEEL))).box(-1.5, -3, -5, 3, 3, 1, Coat.plate(IRON));
+                g.box(-1.5, -15, -2.6, 3, 20, 2, Coat.plate(IRON)).box(-2.5, -4, -4, 5, 5, 3, Coat.plate(IRON).edge(Coat.flat(STEEL))).box(-1.5, -3, -5, 3, 3, 1, Coat.plate(IRON));
                 g.box(-9, -9, .7, 18, 2, 1, iron).box(-9, 5, .7, 18, 2, 1, iron).box(-1, -7, .8, 2, 12, 2, Coat.leather(HIDE)).box(-1, -8, 1, 2, 2, 1, iron).box(-1, 4, 1, 2, 2, 1, iron);
-                ends(m, g, -10, 15);
+                ends(m, g, -10, 14);
                 return true;
             }
             case "heron": {
@@ -220,7 +223,7 @@ final class More {
                 g.box(-1.5, 2, -1.5, 3, 2, 3, Coat.plate(DARK));
                 // Only the veins of them are left.
                 Coat vein = Coat.flat(ramp(0xB98636, 1.1));
-                g.front(1.5, 1, -.5, 1, vein, "   55", " 55 5", "5 5 5", "455 4", " 344 ").front(-6.5, 1, -.5, 1, vein, "55   ", "5 55 ", "5 5 5", "4 554", " 443 ");
+                g.front(1.5, 2, -.5, 1, vein, "  55", "55 5", " 544").front(-5.5, 2, -.5, 1, vein, "55  ", "5 55", "445 ");
                 blade(g, 4, 1, DARK, 0, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3);
                 g.box(-.5, 5, -.7, 1, 6, 1, Coat.glow(0xFFB52E, 160)).box(-.5, 13, -.5, 1, 2, 1, Coat.glow(0xFFD060, 200));
                 ends(m, g, 4, 15);
