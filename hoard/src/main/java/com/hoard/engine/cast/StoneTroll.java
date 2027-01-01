@@ -144,6 +144,13 @@ public final class StoneTroll extends Biped {
         super.after(p, m, s);
         for (int i = 6; i < 9; i++) p.set[boulder * 9 + i] = Math.max(.001f, s.dial(held));
         // It comes off him a piece at a time, the front of him first.
+        // A blow rings in him: every stone on him jumps, one after another, and sits down again.
+        if (m.struck > 0 && s.dead == 0) for (int i = 1; i < shell.length; i++) {
+            float k = m.struck * m.struck, hop = Math.abs(wave((1 - m.struck) * 1.7 + i * .19)) * k;
+            move(p, shell[i], 0, hop * 1.1, 0);
+            turn(p, shell[i], 0, 0, wave((1 - m.struck) * 3 + i * .31) * 2.2 * k);
+        }
+        p.set[jaw * 9] -= Math.toRadians(9) * m.struck * m.struck;
         for (int i = 0; i < ORDER.length; i++) {
             boolean gone = m.bare * ORDER.length > i + .5f;
             float t = ending(m);
@@ -158,4 +165,38 @@ public final class StoneTroll extends Biped {
     }
 
     private static final int[] ORDER = {3, 6, 5, 7, 4, 1, 2};
+
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        Ogre.Heft h = Ogre.Heft.of(m, s, .9f, .42f);
+        float f = s.cycle * 2 - (float) Math.floor(s.cycle * 2), alive = 1 - s.dead, w = s.going * (1 - s.rooted) * alive, k = h.swing * (1 - s.rooted) * alive;
+        // A step is put down and then leant on, like a stone being walked across a yard.
+        move(p, hip, 0, -1.8 * Ogre.Heft.thud(f, 0) * w, 0);
+        turn(p, chest, -2 * Ogre.Heft.thud(f, .1f) * w, 0, 0);
+        turn(p, head, -3 * Ogre.Heft.thud(f, .2f) * w, 0, 0);
+        // He goes round all in one piece, over the foot that stays; only the head is ahead of it.
+        turn(p, head, 0, 14 * k, 0);
+        turn(p, chest, 0, 7 * k, 8 * k);
+        move(p, hip, -2.4 * k, -.8 * Math.abs(k), 0);
+        float sink = h.sink * alive;
+        move(p, hip, 0, 5 * sink, 0);
+        turn(p, chest, 9 * sink, 0, 0);
+    }
+
+    /** He hardly goes with it at all, and is slow about that. It is the stones that jump: see below. */
+    @Override
+    protected void react(Pose p, Motion m, State s) {
+        float hit = m.struck;
+        m.struck = 0;
+        super.react(p, m, s);
+        m.struck = hit;
+        if (s.dead > 0 || !(m.kept instanceof Ogre.Heft)) return;
+        Ogre.Heft h = (Ogre.Heft) m.kept;
+        // With his rock off he is only flesh, and feels it more.
+        float q = (1 - .5f * s.rooted) * (1 - .4f * m.broken) * (.6f + .7f * m.bare), on = h.on * q, side = h.side * q;
+        move(p, hip, side * 1.2, 0, -on * 1.2);
+        turn(p, chest, -on * 6, side * 2, -side * 6);
+        turn(p, head, on * 3, -side * 8, side * 3);
+    }
 }

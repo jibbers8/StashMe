@@ -113,7 +113,8 @@ public final class Ogre extends Biped {
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 2.5f;
         limbs.get(footL).readyFront = 4;
         limbs.get(footR).readyFront = -3;
-        arms(hand(17, -5, -4, 0, -24, 0), hand(16, 3, -10, 16, 24, 0), hand(18, 0, -2, 0, 4, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
+        // Ready, the oak is out at his side, where one sees all of it, but not so far that it looks like the beginning of his swipe.
+        arms(hand(17, -5, -4, 0, -24, 0), hand(18, 1, -5, -22, 14, 0), hand(18, 0, -2, 0, 4, 0), hand(-17, -6, -4, 0, 0, 0), hand(-15, 0, -12, 0, 20, 0), hand(-18, 0, -4, 0, 0, 0));
         twoHands("clubR", 0, 0, 8, 0);
         dangle("flap", 0, -11, 0, 26, 3.5, 300, 50);
         dangle("tails", 0, -12, 0, 26, 3.5, 300, 60);
@@ -176,5 +177,115 @@ public final class Ogre extends Biped {
                 .key(1.2, "chest 20 -6 -3 | head 14 10 6 | jaw -44 0 0")
                 .key(1.5, "chest 16 2 0 | head 10 -4 -2 | handR@ 23 11 0 -40 60 0 | handL@ -23 11 0 0 50 0 | jaw -38 0 0 | hip+ 0 0 0");
         heaved(1);
+    }
+
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        Heft h = Heft.of(m, s, 1.25f, .3f);
+        tread(p, s);
+        wheel(p, s, h);
+        // Down on both knees of it when he drops off something, and the belly after them.
+        float sink = h.sink * (1 - s.dead);
+        move(p, hip, 0, 6.5 * sink, 0);
+        turn(p, chest, 15 * sink, 0, 0);
+        turn(p, head, -9 * sink, 0, 0);
+    }
+
+    /** Each foot that comes down comes down with all of him on it: the hips give, then the shoulders, then the jaw. */
+    private void tread(Pose p, State s) {
+        float f = s.cycle * 2 - (float) Math.floor(s.cycle * 2), w = s.going * (1 - s.rooted) * (1 - s.dead);
+        move(p, hip, 0, -1.5 * Heft.thud(f, 0) * w, 0);
+        turn(p, chest, -3.2 * Heft.thud(f, .07f) * w, 0, 0);
+        turn(p, head, -4 * Heft.thud(f, .15f) * w, 0, 0);
+        turn(p, jaw, -7 * Heft.thud(f, .18f) * w, 0, 0);
+    }
+
+    /** He looks first, the shoulders go after his head, and the rest has to be fetched. */
+    private void wheel(Pose p, State s, Heft h) {
+        float k = h.swing * (1 - s.rooted) * (1 - s.dead);
+        turn(p, head, 0, 9 * k, 3 * k);
+        turn(p, chest, 0, 13 * k, 5 * k);
+        turn(p, hip, 0, -5 * k, 2 * k);
+        move(p, hip, -1.6 * k, -1.2 * Math.abs(k), 0);
+    }
+
+    /** One blow does not move him. It goes in, and a moment later all of that rolls after it and back again, and he has not taken his eyes off us. */
+    @Override
+    protected void react(Pose p, Motion m, State s) {
+        float hit = m.struck;
+        m.struck = 0;
+        super.react(p, m, s);
+        m.struck = hit;
+        if (s.dead > 0 || !(m.kept instanceof Heft)) return;
+        Heft h = (Heft) m.kept;
+        float q = (1 - .5f * s.rooted) * (1 - .4f * m.broken), on = h.on * q, side = h.side * q;
+        move(p, hip, side * 1.8, 0, -on * 1.8);
+        turn(p, hip, -on * 2.5, 0, -side * 3);
+        turn(p, chest, -on * 8, side * 4, -side * 7);
+        turn(p, head, on * 6.5, -side * 3, side * 7);
+        turn(p, jaw, -16 * hit * hit, 0, 0);
+    }
+
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        p.set[lids * 9 + 7] = Math.max(p.set[lids * 9 + 7], Ease.soft(m.struck * 1.6f - .5f));
+    }
+
+    /**
+     * What something weighs: a blow, a fall and a turn are over at once, and the body goes on with them for a while. One of these for each of them,
+     * kept in its {@link Motion#kept}. Everything in it is about 1 at the most, and each kind says how far that is for it.
+     */
+    static final class Heft {
+        /** Gone forwards and to its right with a blow; how far it has given at the knees (less than 0); how hard it is going round to its left. */
+        float on, side, sink, swing;
+        private float vOn, vSide, vSink, struck, fall;
+
+        /** Brings it up to this moment. hz: how often it would rock in a second; damp: 1 and it would not rock at all. */
+        static Heft of(Motion m, State s, float hz, float damp) {
+            Heft h = m.kept instanceof Heft ? (Heft) m.kept : null;
+            if (h == null) m.kept = h = new Heft();
+            if (s.fresh) {
+                h.on = h.side = h.sink = h.swing = h.vOn = h.vSide = h.vSink = h.fall = 0;
+                h.struck = m.struck;
+                return h;
+            }
+            float w = (float) (Math.PI * 2 * hz);
+            if (m.struck > h.struck + .02f) {
+                // Some of it at once, or a stopped world would show nothing.
+                double a = Math.toRadians(m.struckYaw);
+                float on = (float) Math.cos(a) * m.struck, side = (float) Math.sin(a) * m.struck;
+                h.on += on * .35f;
+                h.side += side * .35f;
+                h.vOn += on * w * 1.1f;
+                h.vSide += side * w * 1.1f;
+            }
+            h.struck = m.struck;
+            if (!m.grounded && !m.swimming) h.fall = Math.max(h.fall, -m.up);
+            else if (h.fall > 0) {
+                // Not for a single block: the country is made of them.
+                if (!m.swimming && h.fall > 5) h.vSink -= Ease.clamp((h.fall - 5) / 6) * w * 1.5f;
+                h.fall = 0;
+            }
+            int n = (int) Math.ceil(s.dt * 90);
+            float dt = n == 0 ? 0 : s.dt / n;
+            for (int i = 0; i < n; i++) {
+                h.vOn -= (h.on * w * w + 2 * damp * w * h.vOn) * dt;
+                h.vSide -= (h.side * w * w + 2 * damp * w * h.vSide) * dt;
+                h.vSink -= (h.sink * w * w + 2.6f * damp * w * h.vSink) * dt;
+                h.on = Math.max(-1.3f, Math.min(1.3f, h.on + h.vOn * dt));
+                h.side = Math.max(-1.3f, Math.min(1.3f, h.side + h.vSide * dt));
+                h.sink = Math.max(-1, Math.min(.25f, h.sink + h.vSink * dt));
+            }
+            h.swing += (Math.max(-1, Math.min(1, m.turning / -150)) - h.swing) * (1 - (float) Math.exp(-s.dt * w * .8f));
+            return h;
+        }
+
+        /** 0 to 1 and down again just after a foot has met the ground; f: how far it is from one foot to the next, late: how long that takes to get up to here. */
+        static float thud(float f, float late) {
+            f -= late;
+            return f <= 0 ? 0 : f < .1f ? Ease.soft(f / .1f) : 1 - Ease.soft((f - .1f) / .45f);
+        }
     }
 }

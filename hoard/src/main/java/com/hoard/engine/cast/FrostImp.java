@@ -119,4 +119,21 @@ public final class FrostImp extends Biped {
         float k = Math.max(s.dial(ball), m.act == null ? m.aim : 0);
         for (int i = 6; i < 9; i++) p.set[cold * 9 + i] = Math.max(.001f, k);
     }
+
+    /** It weighs nothing and minds everything: straight up in the air, arms and legs all ways, and its head still shaking when it is down again. */
+    @Override
+    protected void react(Pose p, Motion m, State s) {
+        super.react(p, m, s);
+        float k = m.struck, u = 1 - k;
+        if (k <= 0 || s.dead > 0) return;
+        float up = (float) Math.sin(Math.PI * Math.min(1, u * 1.7f)) * Math.min(1, k * 1.5f) * (1 - .4f * m.broken) * (1 - .7f * s.rooted), kick = wave(u * 3.2) * up;
+        move(p, hip, 0, 4.5 * up, 0);
+        foot(s, footR, 1.6f * up, 4.5f * up + Math.max(0, 2 * kick), -3 * kick, 24 * up);
+        foot(s, footL, -1.6f * up, 4.5f * up + Math.max(0, -2 * kick), 3 * kick, 24 * up);
+        s.aim[handR * 8] += 2.5f * up;
+        s.aim[handL * 8] -= 2.5f * up;
+        s.aim[handR * 8 + 1] += 4 * up + 1.5f * kick;
+        s.aim[handL * 8 + 1] += 4 * up - 1.5f * kick;
+        turn(p, head, 0, wave(u * 4.5) * 26 * k, wave(u * 4.5 + .2) * 10 * k);
+    }
 }

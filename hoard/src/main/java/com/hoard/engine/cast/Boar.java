@@ -96,5 +96,33 @@ public final class Boar extends Beast {
         // Head down when it charges.
         turn(p, neck, -16 * s.running * (1 - s.rooted), 0, 0);
         turn(p, head, 4 * s.running, 0, wave(s.cycle) * 4 * s.running);
+        // All of it is in front: when it lands, or has to go round, the shoulders go down first and the rump comes after.
+        Ogre.Heft h = Ogre.Heft.of(m, s, 2, .4f);
+        float sink = h.sink * (1 - s.dead), k = h.swing * (1 - s.rooted) * (1 - s.dead);
+        move(p, hip, 0, 3 * sink, 0);
+        turn(p, chest, 9 * sink, 7 * k, 3 * k);
+        turn(p, neck, -8 * sink, 12 * k, 0);
+        turn(p, hip, 0, -6 * k, 0);
     }
+
+    /** It does not go anywhere with a blow. It sets its feet, shuts its neck up into its shoulders, and throws its tusks at where that came from. */
+    @Override
+    protected void react(Pose p, Motion m, State s) {
+        float k = m.struck;
+        m.struck = 0;
+        super.react(p, m, s);
+        m.struck = k;
+        if (k <= 0 || s.dead > 0) return;
+        float hit = k * k * (3 - 2 * k), toss = (float) Math.sin((1 - k) * Math.PI) * k * 1.6f * (1 - s.rooted), a = (float) Math.toRadians(m.struckYaw), right = (float) Math.sin(a), on = (float) Math.cos(a);
+        move(p, hip, right * 1.2 * hit, -1.8 * hit, -on * 1.4 * hit);
+        turn(p, hip, 0, right * -3 * hit, -right * 4 * hit);
+        turn(p, chest, -3 * hit, right * 5 * hit, -right * 5 * hit);
+        // A blow that goes to its right has come from its left, and that is where the tusks go.
+        turn(p, neck, -16 * hit + 20 * toss, right * 24 * toss, 0);
+        turn(p, head, 8 * hit + 16 * toss, right * 16 * toss, right * 20 * toss);
+        turn(p, jaw, -18 * hit, 0, 0);
+        for (int f : FEET) s.aim[f * 8] += (limbs.get(f).rest[0] > 0 ? 1.1f : -1.1f) * hit;
+    }
+
+    private static final int[] FEET = {0, 1, 2, 3};
 }
