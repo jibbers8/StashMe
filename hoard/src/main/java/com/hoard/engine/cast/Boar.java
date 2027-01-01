@@ -25,6 +25,8 @@ public final class Boar extends Beast {
         Coat hide = Coat.fur(brown), dark = Coat.fur(black), leg = hide.bottom(3, dark);
         Model.Bone hip = model.root("hip", 0, 9.5, 5);
         hip.box(-4, -3, -4, 8, 8, 8, hide.top(2, dark)).box(-4.5, -3.5, -9, 9, 9, 6, hide.top(2, dark).bottom(2, Coat.fur(Coat.ramp(0x967056, .8))));
+        // Its back half comes out of its front half by degrees.
+        hip.box(-5, -3.8, -5.5, 10, 10, 4, hide.top(3, dark));
         Model.Bone chest = hip.bone("chest", 0, 1.5, -5.5);
         chest.box(-5.5, -5.5, -9, 11, 11, 10, hide.top(4, dark)).box(-4.5, 5.5, -8, 9, 2, 8, dark);
         chest.cut(-1, 6.5, -9, 2, dark.shade(1), "    . .     ", "  . .... .  ", " .......... ", "............");

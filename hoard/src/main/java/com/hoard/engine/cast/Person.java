@@ -283,7 +283,43 @@ public class Person extends Human {
                 .key(.18, 'o', "chest 5 0 0 | head 6 0 0 | " + mine(w / 2.0 / k + 1, .8, -1, -50, -20, 0) + " | " + other(busy, w / 2.0 / k + 1, .8, -1, -50, -20, 0))
                 .key(.42, 'o', "chest -9 0 0 | head -2 0 0 | hip+ 0 -.4 -.8 | jaw -14 0 0")
                 .key(.62, "head -1 9 0").key(.8, "head -1 -9 0").key(.98, "head -1 7 0").key(1.2, "head 0 0 0 | chest -6 0 0");
+        rest(s);
         dial("still");
+    }
+
+    /** And a second thing besides their work, so that nobody does the same over and over: one of five, always the same for the same one. s: 1 if the free hand is the right, -1 the left. */
+    private void rest(int s) {
+        switch (Math.floorMod(model.name.hashCode() * 31 >> 4, 5)) {
+            case 0:
+                // The back of the neck.
+                act(new Act("rest", 9, 9, 2.4, 0, 0)).big(k).holds(.25, .35)
+                        .key(.5, 's', mine(2.6, 12.4, -1, 70, 60, 0) + " | head -12 0 " + 6 * s + " | chest -3 0 0")
+                        .key(.9, mine(2, 12.8, -.6, 76, 60, 0) + " | head -14 0 " + 9 * s).key(1.3, mine(3, 12.2, -1, 66, 60, 0) + " | head -12 0 " + 4 * s)
+                        .key(1.8, 's', "head 8 0 " + -5 * s + " | chest 3 0 0");
+                break;
+            case 1:
+                // It was early, this morning.
+                act(new Act("rest", 9, 9, 2.6, 0, 0)).big(k).holds(.25, .35)
+                        .key(.6, 's', "chest 8 0 0 | chest+ 0 .5 0 | head 10 0 0 | jaw -16 0 0 | " + mine(1.6, 11, -6.4, 50, 64, 0))
+                        .key(1.2, 's', "chest 10 0 0 | chest+ 0 .6 0 | head 14 0 " + 4 * s + " | jaw -28 0 0").key(1.7, 's', "chest -3 0 0 | head -6 0 0 | jaw 0 0 0 | " + mine(2, 6, -6, 30, 30, 0)).key(2, "head -4 12 0").key(2.3, "head 0 -8 0");
+                break;
+            case 2:
+                // Something that was said yesterday, and what ought to have been said to it.
+                act(new Act("rest", 9, 9, 3, 0, 0)).big(k).holds(.25, .35)
+                        .key(.5, 's', mine(1.4, 10.4, -6, 34, 66, 0) + " | head -8 " + -14 * s + " 5 | chest -2 0 0").key(1.4, 's', mine(1.5, 10.2, -6, 34, 64, 0) + " | head -4 " + -18 * s + " 7")
+                        .key(1.8, 'o', "head 8 " + 10 * s + " 0 | " + mine(3.6, 10.4, -8, 10, 50, 0)).key(2.3, 's', "head 2 " + 6 * s + " 0 | chest 2 0 0 | " + mine(4, 8, -7, 10, 40, 0));
+                break;
+            case 3:
+                // A stone in one shoe, or a foot gone to sleep.
+                act(new Act("rest", 9, 9, 2.4, 0, 0)).big(k).holds(.25, .3)
+                        .key(.4, 's', "head -20 0 0 | chest -4 0 0 | hip+ " + 1.2 * s + " -.3 0 | foot" + (s > 0 ? "L" : "R") + "@ 0 1.6 -3 0 -26").key(.7, "foot" + (s > 0 ? "L" : "R") + "@ 0 .2 -3.4 0 0")
+                        .key(.95, "foot" + (s > 0 ? "L" : "R") + "@ 0 1.8 -3 0 -30").key(1.2, "foot" + (s > 0 ? "L" : "R") + "@ 0 .2 -3.4 0 0").key(1.7, 's', "head 4 0 0 | chest 2 0 0 | hip+ 0 0 0 | foot" + (s > 0 ? "L" : "R") + "@ 0 0 -1 0 0");
+                break;
+            default:
+                // What the weather means to do.
+                act(new Act("rest", 9, 9, 3, 0, 0)).big(k).holds(.25, .35)
+                        .key(.6, 's', "head 16 " + -14 * s + " 0 | chest 5 0 0 | " + mine(3.4, 14.4, -6.4, 70, 10, 0)).key(1.5, 's', "head 18 " + 16 * s + " 0 | chest 5 " + 8 * s + " 0 | " + mine(3.2, 14.6, -6.4, 70, 10, 0)).key(2.2, 's', "head -4 0 0 | chest -2 0 0");
+        }
     }
 
     /** What they do when nobody is talking to them. Said once for each, after {@link #stand}. */

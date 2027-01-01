@@ -22,9 +22,17 @@ abstract class Gilded extends Plated {
         return g;
     }
 
-    protected final Coat lacquer = Coat.plate(CHAR);
+    /**
+     * Metal that has been soft and has set again: one even tone, a lit edge above and a dark one below, and nothing else on it. Hammered plate
+     * has a light and a shadow for every other pixel, and from ten blocks a whole man in it is a heap of sparks and no longer a man.
+     */
+    private static Coat molten(int[] tones, int much) {
+        return Coat.flat(tones).side(Coat.ROUND, (f, x, y, z, u, v, w, h) -> h > 1 && v == 0 ? tones[much + 1] : v == h - 1 && h > 3 ? tones[much - 1] : tones[much]);
+    }
+
+    protected final Coat lacquer = molten(CHAR, 3);
     /** Gold where the sun was, and black on the back. */
-    protected final Coat gold = Coat.plate(shining()).side(Paint.SOUTH, lacquer);
+    protected final Coat gold = molten(shining(), 4).side(Paint.SOUTH, lacquer);
     protected final Coat pale = Coat.cloth(BONE_WHITE), wine = Coat.cloth(WINE), soot = Coat.cloth(SINGED), burnt = Coat.skin(CHAR);
 
     protected Gilded(String name) {
@@ -42,7 +50,7 @@ abstract class Gilded extends Plated {
 
     /** What gold does when it has been poured over the top of something and has run: every line as long as it likes. */
     protected static Coat poured(Coat on) {
-        return on.ink("ghd", GOLD[4], GOLD[5], GOLD[2]).on(Coat.ROUND, 0, 0, "hghhghghhghg", "gdhg.gdhg.hg", "g..gd.g.g..h", "d..h..d.h..g", "...g....g..d", "...d....d...", "...d........");
+        return on.ink("gh", GOLD[4], GOLD[5]).on(Coat.ROUND, 0, 0, "hhhhhhhhhhhh", "gggggggggggg", "gg.ggg..gg.g", "gg.gg...gg.g", ".g.gg...gg..", "...gg...g...", "....g.......");
     }
 
     /** The same body in the same uniform, its cloth of this, down to so far; plated: with breast and shoulders. */
@@ -58,12 +66,12 @@ abstract class Gilded extends Plated {
         chestBone.box(-1.5, 9, -1.5, 3, 2, 3, burnt);
         if (plated) {
             chestBone.over(-5, 8, -3, 10, 2, 6, .5, gold);
-            chestBone.over(-4.5, 2, -2.5, 9, 7, 5, .5, gold.ink("k", INK).on(Paint.NORTH, 0, 1, "....5....", "...5.5...", "..5...5..", ".1..k..1.", "4.1.k.1.4", ".k.1.1.k.").bottom(1, lacquer));
+            chestBone.over(-4.5, 2, -2.5, 9, 7, 5, .5, gold.ink("sk", EMBER, INK).on(Paint.NORTH, 0, 0, "...k.....", "...kk....", "....k....", "....kk...", ".....s...", ".....k...").bottom(1, lacquer));
             pauldrons(poured(lacquer), 5, .6);
         }
         both("arm", b -> b.box(-1.5, -5, -1.5, 3, 6, 3, burnt).over(-1.5, -2, -1.5, 3, 3, 3, .4, cloth));
         // To the elbows in it.
-        both("fore", b -> b.box(-1.5, -4.6, -1.5, 3, 5, 3, burnt.ink("ghd", GOLD[4], GOLD[5], GOLD[2]).on(Coat.ROUND, 0, 1, "..d", "d.g", "g.g", "gdh")));
+        both("fore", b -> b.box(-1.5, -4.6, -1.5, 3, 5, 3, burnt.ink("g", GOLD[4]).on(Coat.ROUND, 0, 1, ".g.", "gg.", "ggg", "ggg")));
         both("hand", b -> b.box(-1.5, -1.5, -1.5, 3, 3, 3, gold.on(Paint.NORTH, 0, 0, "...", "1.1", "1.1")));
         model.mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1.5, -5);
     }

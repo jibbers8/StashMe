@@ -191,10 +191,13 @@ public abstract class Body implements Role {
         protected float flat, bounce;
         final float[] slack;
         final float[] limp;
+        /** For each hand, how far what it holds is turned up so as not to be in the ground (about x, about z), and how much higher the hand is. */
+        final float[] clear;
 
         State(Body b) {
             slack = new float[b.limbs.size()];
             limp = new float[b.limbs.size() * 4];
+            clear = new float[b.limbs.size() * 3];
             of = b;
             elbows = new float[b.limbs.size() * 8];
             aim = new float[b.limbs.size() * 8];
@@ -224,10 +227,15 @@ public abstract class Body implements Role {
         if (s.fresh) {
             s.dt = 0;
             java.util.Arrays.fill(s.elbows, 0);
+            java.util.Arrays.fill(s.clear, 0);
         }
         s.time = m.time;
         float wide = 0;
-        for (Limb l : limbs) if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
+        // Counted, and not "for each": that would leave something behind in every picture.
+        for (int i = 0; i < limbs.size(); i++) {
+            Limb l = limbs.get(i);
+            if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
+        }
         s.pace = (float) Math.sqrt(m.forward * m.forward + m.left * m.left) + (float) Math.toRadians(Math.abs(m.turning)) * wide / grain;
         if (m.dead >= 0 || !m.grounded && !m.swimming) s.pace *= .3f;
         s.cycle += s.pace * s.dt / stride(s.pace);
@@ -274,7 +282,8 @@ public abstract class Body implements Role {
         support(p, s);
         if (s.dead > 0) lie(p, s);
         finish(p, m, s);
-        for (int i = 0; i < limbs.size(); i++) solve(p, s, i);
+        for (int i = 0; i < limbs.size(); i++) solve(p, s, i, 0, 0, 0);
+        if (s.dead == 0) for (int i = 0; i < limbs.size(); i++) if (!limbs.get(i).foot) clear(p, m, s, i, Ease.mix(.2f, 2.6f, Ease.clamp(hold)));
         after(p, m, s);
         for (int i = 0; i < flames.size(); i++) {
             int f = flames.get(i);
@@ -464,7 +473,95 @@ public abstract class Body implements Role {
         }
     }
 
-    private void solve(Pose p, State s, int i) {
+    private int[][] carried;
+
+    /** For each hand, itself and everything it carries, in the order in which they hang from each other: not what swings or burns by itself. */
+    private int[][] carried() {
+        if (carried != null) return carried;
+        int[][] to = new int[limbs.size()][];
+        for (int i = 0; i < to.length; i++) {
+            List<Integer> l = new ArrayList<Integer>();
+            if (!limbs.get(i).foot) for (Model.Bone b : model.bones) {
+                if (b.index != limbs.get(i).c && (b.parent == null || !l.contains(b.parent.index) || flames.contains(b.index) || b.name.startsWith("line"))) continue;
+                boolean swings = false;
+                for (Dangle d : dangles) swings |= d.bone == b.index;
+                if (!swings) l.add(b.index);
+            }
+            to[i] = new int[l.size()];
+            for (int j = 0; j < to[i].length; j++) to[i][j] = l.get(j);
+        }
+        return carried = to;
+    }
+
+    /** How deep the lowest corner of it is in the ground, in pixels; where that corner is goes into the point. */
+    private float sunk(Pose p, Motion m, State s, int[] what) {
+        float worst = -1e9f, x = 0, y = 0, z = 0;
+        for (int j = 0; j < what.length; j++) {
+            int k = what[j];
+            if (j > 0) p.settle(k);
+            float[] b = model.bounds(k), at = p.at[k];
+            // Put away: it has no size.
+            if (b == null || at[0] * at[0] + at[1] * at[1] + at[2] * at[2] < .01f) continue;
+            for (int i = 0; i < 8; i++) {
+                M4.point(at, b[(i & 1) * 3], b[1 + (i >> 1 & 1) * 3], b[2 + (i >> 2) * 3], s.point);
+                if (-s.point[1] <= worst) continue;
+                worst = -s.point[1];
+                x = s.point[0];
+                y = s.point[1];
+                z = s.point[2];
+            }
+        }
+        if (m.ground != null && worst > -10) {
+            float soil = m.ground.height(x / grain, -z / grain);
+            // A wall is not something one lifts a sword over.
+            if (Math.abs(soil) <= .62f) worst += soil * grain;
+        }
+        s.point[0] = x;
+        s.point[1] = y;
+        s.point[2] = z;
+        return worst;
+    }
+
+    /**
+     * Whoever bends, sits or reels takes what he holds down with him, and then half of a sword is in the grass. It is turned up about the
+     * fist until its end lies on the ground, and the fist comes up where that is not enough. may: how deep it may go, for blows that are meant to.
+     */
+    private void clear(Pose p, Motion m, State s, int i, float may) {
+        int[] what = carried()[i];
+        int c = i * 3, hand = limbs.get(i).c;
+        // Coming up out of the ground, or going into it, all of him.
+        float on = Ease.clamp(p.at[hip][13] / 2);
+        float deep = (sunk(p, m, s, what) - may) * on;
+        float x = 0, z = 0, up = 0;
+        if (deep > 0) {
+            float[] h = p.at[hand];
+            float dx = s.point[0] - h[12], dy = s.point[1] - h[13], dz = s.point[2] - h[14];
+            float flat = (float) Math.sqrt(dx * dx + dz * dz), far = Math.max(.01f, (float) Math.sqrt(flat * flat + dy * dy));
+            // What hangs straight down is lifted a little first; what sticks out is turned.
+            up = Math.max(Math.min(deep, 4) * (1 - Ease.soft(flat / far * 2)), Math.min(deep, 6) * Ease.soft((4 - far) / 2));
+            float left = deep - up, side = Math.signum(limbs.get(i).rest[0]);
+            if (left > 0 && far > 2) {
+                float was = (float) Math.asin(Math.max(-1, Math.min(1, -dy / far))), to = (float) Math.asin(Math.max(-.6f, Math.min(1, (-dy - left) / far))), by = Math.max(0, was - to);
+                float ox = dx + side * .5f, oz = dz - 1.2f, l = (float) Math.sqrt(ox * ox + oz * oz);
+                if (l < .1f) l = .1f;
+                x = -oz / l * by;
+                z = ox / l * by;
+            }
+        }
+        float quick = s.fresh ? 1 : Math.min(1, s.dt * 16);
+        s.clear[c] += (x - s.clear[c]) * quick;
+        s.clear[c + 1] += (z - s.clear[c + 1]) * quick;
+        s.clear[c + 2] += (up - s.clear[c + 2]) * quick;
+        if (Math.abs(s.clear[c]) + Math.abs(s.clear[c + 1]) + Math.abs(s.clear[c + 2]) < 1e-3f) return;
+        solve(p, s, i, s.clear[c], s.clear[c + 1], s.clear[c + 2]);
+        deep = (sunk(p, m, s, what) - may) * on;
+        if (deep <= 0) return;
+        solve(p, s, i, s.clear[c], s.clear[c + 1], s.clear[c + 2] + Math.min(deep, 9));
+        for (int j = 1; j < what.length; j++) p.settle(what[j]);
+    }
+
+    /** rx, rz: a hand turned by so much more about the level line through these two, in radians; up: and held so much higher. */
+    private void solve(Pose p, State s, int i, float rx, float rz, float up) {
         Limb l = limbs.get(i);
         int a = i * 8;
         M4.identity(s.turn);
@@ -488,7 +585,17 @@ public abstract class Body implements Role {
         M4.turn(s.end, 1, s.aim[a + 3]);
         M4.turn(s.end, 0, s.aim[a + 4]);
         M4.turn(s.end, 2, s.aim[a + 5]);
-        l.reach(p, s.point[0], s.point[1], s.point[2], s.aim[a + 6], s.end, s.room, s.elbows, i * 8, s.dt * 26);
+        float by = (float) Math.sqrt(rx * rx + rz * rz);
+        if (by > 1e-4f) {
+            float ax = rx / by, az = rz / by, sn = (float) Math.sin(by), cs = (float) Math.cos(by);
+            for (int k = 0; k < 12; k += 4) {
+                float vx = s.end[k], vy = s.end[k + 1], vz = s.end[k + 2], d = (ax * vx + az * vz) * (1 - cs);
+                s.end[k] = vx * cs - az * vy * sn + ax * d;
+                s.end[k + 1] = vy * cs + (az * vx - ax * vz) * sn;
+                s.end[k + 2] = vz * cs + ax * vy * sn + az * d;
+            }
+        }
+        l.reach(p, s.point[0], s.point[1] + up, s.point[2], s.aim[a + 6], s.end, s.room, s.elbows, i * 8, s.dt * 26);
     }
 
     /** Puts a hand on a place on another bone: the far end of a shaft, the rim of a drum. much: 0 leaves the hand where it was. */

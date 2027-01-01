@@ -28,6 +28,7 @@ public final class GoblinCook extends Goblin {
         chin = 6;
         tusk = 1;
         scowl = -14;
+        raised = 1;
         lobe = 2;
         face = new String[]{".........", "..5...5..", ".wk1.1kw.", ".ww1.1ww.", "3.......3", "5.1...1.5"};
         head(7, -1, 1, -12, 4);

@@ -82,7 +82,7 @@ public final class CandleWight extends Human {
         limbs.get(footL).readyFront = 3;
         limbs.get(footR).readyFront = -2.5f;
         readyTurn = -16;
-        arms(hand(9.5, 2, -4, 0, 84, 0), hand(6.5, 5, -6, 24, 44, 0), hand(7.5, 3, -2, 10, 30, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-6, 6, -7, 0, 30, 0), hand(-7, 3, -2, 0, 0, 0));
+        arms(hand(9.5, 2, -4, 0, 84, 0), hand(3.4, 5, -8.6, -34, 46, 0), hand(7.5, 3, -2, 10, 30, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-6, 6, -7, 0, 30, 0), hand(-7, 3, -2, 0, 0, 0));
         twoHands("snufferR", 0, 0, 9, 1);
         hangSkirts(15);
         hangCloak(8);

@@ -322,14 +322,14 @@ final class More {
                 return true;
             }
             case "snuffer": {
-                // It hung over the altar of a god who went out. Black iron, a neck like a swan's, a bell, and what is caught in the bell.
+                // It hung over the altar of a god who went out. Black iron, a neck like a swan's, a tall narrow cone as for any candle, and what is caught under it.
                 Coat h = Coat.plate(DARK);
                 g.box(-1, -22, -1, 2, 46, 2, Coat.shaft(ramp(0x2C2932)).band(22, 8, wrap(VIOLET))).box(-1.5, -24, -1.5, 3, 3, 3, h).box(-1.5, 20, -1.5, 3, 2, 3, Coat.plate(BRASS));
                 g.box(0, 24, -1, 2, 3, 2, h).box(-1, 27, -1, 2, 2, 2, h).box(-4, 28.5, -1, 4, 1, 2, h).box(-5, 27, -1, 2, 2, 2, h);
-                Model.Bone bell = g.bone("stone", -4, 22, 0);
-                bell.box(-.5, 4, -.5, 1, 2, 1, h).box(-1, 3, -1, 2, 1, 2, h).box(-1.5, 1, -1.5, 3, 2, 3, h).box(-2.5, -1, -2.5, 5, 2, 5, h).box(-3.5, -3, -3.5, 7, 2, 7, h).box(-4, -4, -4, 8, 1, 8, Coat.plate(BRASS));
-                bell.box(-1.5, -5, -1.5, 3, 2, 3, Coat.glow(0xB070FF, 220)).box(-.5, -7, -.5, 1, 2, 1, Coat.glow(0xE8CCFF, 235));
-                m.mark("heel", g, 0, 10, 0).mark("tip", g, -4, 18, 0);
+                Model.Bone cone = g.bone("stone", -4, 22, 0);
+                cone.box(-.5, 4, -.5, 1, 2, 1, h).box(-1, 1, -1, 2, 3, 2, h).box(-1.5, -2, -1.5, 3, 3, 3, h).box(-2, -5, -2, 4, 3, 4, h).box(-2.5, -8, -2.5, 5, 3, 5, h).over(-2.5, -8, -2.5, 5, 1, 5, .3, Coat.plate(BRASS));
+                cone.box(-1.5, -9, -1.5, 3, 2, 3, Coat.glow(0xB070FF, 220)).box(-.5, -11, -.5, 1, 2, 1, Coat.glow(0xE8CCFF, 235));
+                m.mark("heel", g, 0, 10, 0).mark("tip", g, -4, 14, 0);
                 return true;
             }
             default:

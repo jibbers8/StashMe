@@ -23,7 +23,7 @@ abstract class Plated extends Human {
 
     /** Held low across the body, ready across the front with its end up, and over the shoulder to run. half: how far down the shaft the left hand is. */
     protected void stance(double k, double half) {
-        arms(hand(7 * k, -1 * k, -3 * k, 8, -34, 0), hand(2 * k, 5 * k, -9.4 * k, -18, 50, 0), hand(6 * k, 4 * k, -4 * k, 20, 70, 0), hand(-6.5 * k, -1.5 * k, -2 * k, 0, 0, 0), hand(-5 * k, 3 * k, -7 * k, 0, 20, 0), hand(-6 * k, 2 * k, -4 * k, 0, 0, 0));
+        arms(hand(7 * k, -1 * k, -3 * k, 8, -34, 0), hand(1.2 * k, 5 * k, -8.6 * k, -32, 50, 0), hand(6 * k, 4 * k, -4 * k, 20, 70, 0), hand(-6.5 * k, -1.5 * k, -2 * k, 0, 0, 0), hand(-5 * k, 3 * k, -7 * k, 0, 20, 0), hand(-6 * k, 2 * k, -4 * k, 0, 0, 0));
         readyTurn = -22;
         limbs.get(footL).readyFront = (float) (3.5 * k);
         limbs.get(footR).readyFront = (float) (-3 * k);

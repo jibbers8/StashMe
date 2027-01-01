@@ -22,8 +22,8 @@ public final class GildedChampion extends Gilded {
         skirts(poured(soot).torn(3), 12, 7, 12);
         tassets(lacquer.band(0, 1, gold), 5, 6);
         chestBone.box(-6, 0, -3.5, 12, 13, 7, lacquer);
-        // Black, and the gold lies on it in rings, like water somebody has dropped a stone into: the stone is still there.
-        chestBone.over(-6, 4, -3.5, 12, 9, 7, .7, lacquer.ink("gh", GOLD[3], GOLD[5]).on(Paint.NORTH, 0, 0, "h..g.hh.g..h", ".g..h..h..g.", "g..h....h..g", "..h......h..", "..h......h..", "g..h....h..g", ".g..g..g..g.", "..g..gg..g.."));
+        // Black, and the gold lies on it in a ring, like water somebody has dropped a stone into: the stone is still there.
+        chestBone.over(-6, 4, -3.5, 12, 9, 7, .7, lacquer.ink("gh", GOLD[4], GOLD[5]).on(Paint.NORTH, 0, 0, "..hhhhhhhh..", ".hh......hh.", "hh........hh", "h..........h", "g..........g", "gg........gg", ".gg......gg.", "..gggggggg.."));
         chestBone.box(-2, 6.4, -5, 4, 4, 1, gold.shade(1)).box(-1, 7.4, -5.4, 2, 2, 1, Coat.glow(SUN & 0xFFFFFF, 120));
         chestBone.box(-6, 2, -4, 12, 1, 8, gold.shade(-1)).box(-5.5, 0, -3.8, 11, 1, 7, gold.shade(-1));
         chestBone.over(-6.5, 12, -4.5, 13, 2, 9, .4, lacquer.band(0, 1, gold));

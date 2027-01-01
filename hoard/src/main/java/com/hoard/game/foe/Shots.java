@@ -294,6 +294,15 @@ public final class Shots {
         glow(w, x, y, z, wide, seconds);
     }
 
+    /** Where the ground burns, or is about to, under or close before somebody standing here: its middle and how wide. Null if nowhere. */
+    static double[] hot(double x, double y, double z, double near) {
+        for (int i = 0; i < FIRES.size(); i++) {
+            Fire f = FIRES.get(i);
+            if (Math.abs(y - f.y) < 1.5 && Legs.sq(x - f.x, z - f.z) < (f.wide + near) * (f.wide + near)) return new double[]{f.x, f.z, f.wide};
+        }
+        return Camps.cracked(x, y, z, near);
+    }
+
     /** Flames for the eye alone. */
     static void glow(WorldServer w, double x, double y, double z, double wide, double seconds) {
         NBTTagCompound t = event("fire", "", x, y, z);

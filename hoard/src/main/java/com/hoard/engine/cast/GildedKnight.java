@@ -13,7 +13,7 @@ public final class GildedKnight extends Gilded {
         headBone.box(-4, 0, -4, 8, 8, 8, soot).over(-4, 5, -4, 8, 3, 8, .4, poured(lacquer).side(Paint.DOWN, NOTHING));
         // Long, smooth and shut. The gold of it has run off the chin.
         Coat shut = gold.ink("sk", EMBER, INK);
-        headBone.box(-3.5, -1.5, -5.4, 7, 10, 1, shut.on(Paint.NORTH, 0, 0, "555s554", "4..s..3", "4.ss..2", "5.sk..2", "11.s.11", "kk.s.kk", "5.ss..5", "3.sk..5", "5.s...2", "2.ks..5"));
+        headBone.box(-3.5, -1.5, -5.4, 7, 10, 1, shut.on(Paint.NORTH, 0, 0, "444k444", "...k...", "..kk...", "..s....", "11s..11", "kks..kk", "..kk...", "...k...", "...k...", "222k222"));
         headBone.box(-2.5, -3.5, -5.3, 1, 2, 1, gold).box(.5, -4.5, -5.3, 1, 3, 1, gold.shade(1)).box(2.5, -2.5, -5.3, 1, 1, 1, gold.shade(-1));
         // Half a sun, over the shoulder with the shield. The other half was in the way of the sword.
         String[] half = sun(12, 4.6, 4.6, 6.2, -3, 12, 11.5, 12, 11, 12, 9, 9, 9, 11, 11.5);
@@ -22,8 +22,8 @@ public final class GildedKnight extends Gilded {
         sword("handR", 17, Coat.plate(Coat.ramp(0x6E4C46)).ink("e", 0xF0D2A0), gold, Coat.leather(WINE), false);
         Model.Bone d = model.get("handL").bone("shield", 0, 0, 0);
         // Round and black with a rim of gold, and on it, asleep, the face.
-        d.front(-6, -6, -2.5, 1, lacquer.ink("gh", GOLD[3], GOLD[5]), "    hhhh    ", "  hh....gg  ", " h........g ", " h........g ", "h..........g", "h..........g", "h..........g", "h..........g", " h........g ", " g........g ", "  gg....gg  ", "    gggg    ");
-        d.front(-3.5, -4.5, -3.3, 1, gold.ink("k", INK), " 55555 ", "4.....3", "4.....2", "1k.5.k1", ".11511.", "...5...", "3.1.1.2", " .kkk. ", " 3.5.2 ").box(-.5, -1, -4, 1, 3, 1, gold.shade(1));
+        d.front(-6, -6, -2.5, 1, lacquer.ink("gh", GOLD[4], GOLD[5]), "    hhhh    ", "  hh1111hh  ", " h11111111h ", " h11111111h ", "h1111111111h", "h1111111111h", "g1111111111g", "g1111111111g", " g11111111g ", " g11111111g ", "  gg1111gg  ", "    gggg    ");
+        d.front(-3.5, -4.5, -3.3, 1, gold.ink("k", INK), " 44444 ", "4444444", ".......", "1kk.kk1", ".......", ".......", ".......", " .kkk. ", " 22222 ").box(-.5, -1, -4, 1, 3, 1, gold.shade(1));
         d.box(-2.5, -6.2, -3.2, 1, 2, 1, gold).box(1.5, -7.2, -3.2, 1, 3, 1, gold.shade(-1)).box(-3, -.5, -1.6, 6, 1, 1, Coat.leather(DARK));
         ready();
         legs(4, 2);

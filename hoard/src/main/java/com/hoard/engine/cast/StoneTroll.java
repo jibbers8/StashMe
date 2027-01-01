@@ -82,7 +82,7 @@ public final class StoneTroll extends Biped {
         Model.Bone jawB = h.bone("jaw", 0, -1.5, -2).joined();
         jawB.box(-6, -4, -8.4, 12, 4, 10, face.shade(-1).on(Paint.UP, 1, 1, "kkkkkkkkkk", "kkkkkkkkkk", "kkkkkkkkkk", "kkkkkkkkkk", "kkkkkkkkkk"));
         Coat tooth = Coat.bone(Coat.ramp(0xC8C0A4));
-        jawB.box(-5, -.4, -8.2, 2, 3, 2, tooth).box(3, -.4, -8.2, 2, 3, 2, tooth).box(-2, -.4, -8, 2, 1, 1, tooth).box(1, -.4, -8, 1, 1, 1, tooth);
+        jawB.box(-6.4, -.4, -8.2, 2, 3, 2, tooth).box(4.4, -.4, -8.2, 2, 2, 2, tooth).box(-2, -.4, -8, 2, 1, 1, tooth).box(1, -.4, -8, 1, 1, 1, tooth);
         // A beard of icicles, and he has never noticed.
         Coat icicle = Coat.plate(Coat.ramp(0x9CD0EA, .7));
         jawB.box(-4, -7, -7.6, 1, 3, 1, icicle).box(-1.6, -9, -7.8, 1, 5, 1, icicle).box(.6, -7.6, -7.6, 1, 4, 1, icicle).box(3, -6.4, -7.6, 1, 3, 1, icicle);

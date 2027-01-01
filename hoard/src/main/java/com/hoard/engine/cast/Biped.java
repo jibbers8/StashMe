@@ -51,6 +51,33 @@ public abstract class Biped extends Body {
         grip = dial("grip");
     }
 
+    /**
+     * The left hand on a shaft, as far down it as the arm goes: nearer the other fist where the place meant for it is out of reach. Where
+     * even that is too far, as behind him before a thrust, it lets go and is held in front of him until the shaft comes by again. A hand
+     * that closes on the air beside a spear is worse than either.
+     */
+    final void grasp(Pose p, State s, int shaft, float gx, float gy, float gz, float much) {
+        if (much <= 0) return;
+        p.settle(shaft);
+        Limb l = limbs.get(handL);
+        Model.Bone a = model.bones.get(l.a);
+        float[] at = com.hoard.engine.M4.point(p.at[l.above], a.x + p.set[l.a * 9 + 3], a.y + p.set[l.a * 9 + 4], a.z + p.set[l.a * 9 + 5], s.point);
+        float x = at[0], y = at[1], z = at[2], arm = l.upper + l.lower;
+        float[] t = p.at[shaft];
+        float down = (float) Math.sqrt(gx * gx + gy * gy + gz * gz), to = 1, miss;
+        float dx = t[0] * gx + t[4] * gy + t[8] * gz, dy = t[1] * gx + t[5] * gy + t[9] * gz, dz = t[2] * gx + t[6] * gy + t[10] * gz, ox = t[12] - x, oy = t[13] - y, oz = t[14] - z;
+        if (down > 2.5f) {
+            // Where the line of it leaves the ball the arm can reach; or else where it passes nearest.
+            float aa = dx * dx + dy * dy + dz * dz, b = -(ox * dx + oy * dy + oz * dz) / aa, in = b * b - (ox * ox + oy * oy + oz * oz - arm * arm) / aa;
+            to = Math.max(2.5f / down, Math.min(1, in > 0 ? b + (float) Math.sqrt(in) : b));
+        }
+        ox += dx * to;
+        oy += dy * to;
+        oz += dz * to;
+        miss = (float) Math.sqrt(ox * ox + oy * oy + oz * oz) - arm;
+        hold(p, s, handL, shaft, gx * to, gy * to, gz * to, much * (1 - Ease.soft((miss - .6f) / 2)));
+    }
+
     protected final int find(String bone) {
         return model.has(bone) ? model.get(bone).index : -1;
     }
@@ -651,7 +678,7 @@ public abstract class Biped extends Body {
 
     @Override
     protected void after(Pose p, Motion m, State s) {
-        if (shaft >= 0) hold(p, s, handL, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
+        if (shaft >= 0) grasp(p, s, shaft, gripX, gripY, gripZ, Ease.clamp(always * Ease.mix(.0f, 1, s.ready) + s.dial(grip)) * (1 - s.dead) * (1 - m.broken));
         // To do any of these it has put down what it had in its hands. The one who leads the others needs something to wave.
         if (m.moodIn > .3f && s.dead == 0 && (m.mood == Motion.FLAT || m.mood >= Motion.SING && m.mood != Motion.LEAD)) for (int b : inHand()) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
         if (jaw >= 0 && m.mouth > 0) turn(p, jaw, -26 * m.mouth, 0, 0);
