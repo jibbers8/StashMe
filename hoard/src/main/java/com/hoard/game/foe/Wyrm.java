@@ -902,10 +902,10 @@ abstract class Wyrm extends Mind {
             return no < 5;
         }
 
-        /** Room for all of it, and not only for the middle of it: no pillar inside three blocks. Something small that floats about is no pillar. */
+        /** Room for all of it, and not only for the middle of it: no pillar inside four blocks. Something small that floats about is no pillar. */
         boolean roomy(double x, double z) {
             int no = 0;
-            for (int i = -3; i <= 3; i++) for (int k = -3; k <= 3; k++) if (i * i + k * k < 12 && !open(x + i, z + k) && ++no > 2) return false;
+            for (int i = -4; i <= 4; i++) for (int k = -4; k <= 4; k++) if (i * i + k * k < 19 && !open(x + i, z + k) && ++no > 2) return false;
             return open(x, z);
         }
 

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /** Where trees stand. The old ones take their room first, then the grown ones between them, then the young wherever light is left. */
-final class Woods {
+public final class Woods {
     private static final int N = Terrain.N;
     static final int OAK = 0, BEECH = 1, BIRCH = 2, PINE = 3, COAST = 4, WILLOW = 5, APPLE = 6, SNAG = 7, FALLEN = 8, STUMP = 9, BUSH = 10, THORN = 11, YEW = 12, GREEN = 13;
 
@@ -26,7 +26,7 @@ final class Woods {
         }
     }
 
-    static final int SORROW_X = 905, SORROW_Z = 612;
+    public static final int SORROW_X = 905, SORROW_Z = 612;
 
     private final Country c;
     private final Terrain t;
