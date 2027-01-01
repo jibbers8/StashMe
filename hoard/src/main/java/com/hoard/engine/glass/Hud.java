@@ -564,6 +564,11 @@ public final class Hud {
             placeAge = 99;
             return;
         }
+        // Nor over the name of somebody great. It comes afterwards, if there was not time to read it.
+        if (bossSeen > .05f) {
+            placeAge = placeAge < 3 ? 0 : 99;
+            return;
+        }
         if (placeAge == 0 && now.fight) return;
         // It gets out of the way of whoever is coming.
         if (now.fight && placeAge < 4.3f) placeAge = 4.3f;
@@ -607,7 +612,7 @@ public final class Hud {
         if (finds.isEmpty()) return;
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
-        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty() && bossSeen < .05f)) return;
         float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
         if (now.fight && f.age < life - .3f) {
             // Cut short before anybody can have read it: once more when the fight is over.
