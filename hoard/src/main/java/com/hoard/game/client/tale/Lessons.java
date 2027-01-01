@@ -159,7 +159,8 @@ final class Lessons {
             case "heavy": return armed && f.melee() && near != null && far < 11 && Choices.knows("strike") && (Choices.knows("guard") || f != Family.SWORD);
             case "swap": return fight && !Mine.KIT.hand[0].isEmpty() && !Mine.KIT.hand[1].isEmpty() && Choices.knows("strike");
             case "dragon": return fight && Ours.stage > 0;
-            case "pack": return fought > 100 && Ours.TALE.step("road") > 2 && (Mine.KIT.weapons.size() > 1 || Mine.KIT.points > 0 || !Mine.KIT.charms.isEmpty());
+            // The satchel at the edge says it, and at a better moment. It stays in the list so that the key is still counted: the map waits for it.
+            case "pack": return false;
             case "still": return fought > 200 && Ours.TALE.step("road") > 3 && since > 380;
             case "map": return fought > 200 && Ours.TALE.step("road") > 5 && Choices.knows("pack");
             default: return false;

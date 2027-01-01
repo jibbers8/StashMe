@@ -11,6 +11,7 @@ import com.hoard.rpg.Items;
 import com.hoard.rpg.Spell;
 import com.hoard.rpg.Weapon;
 import com.hoard.rpg.Weapons;
+import com.hoard.rpg.glass.PackBoard;
 import com.hoard.rpg.story.Quests;
 import com.hoard.rpg.story.Tale;
 
@@ -90,21 +91,27 @@ public final class Ours {
         Noises.near(kind.equals("item") ? "ui.take" : kind.equals("point") ? "level" : "ui.take", 1, 1);
         if (kind.equals("weapon")) {
             Weapon w = Weapons.of(what);
+            PackBoard.next(PackBoard.ARMS);
             Glass.found(id, w.name, w.how + "|" + w.says, w.family.name);
         } else if (kind.equals("charm")) {
             Charm c = Charm.of(what);
+            PackBoard.next(PackBoard.CHARMS);
             Glass.found(id, c.name, c.says, "Charm");
         } else if (kind.equals("armour")) {
             Armour a = Armour.of(what);
+            PackBoard.next(PackBoard.ARMS);
             Glass.found(id, a.name, a.says, "Armour");
         } else if (kind.equals("spell")) {
             Spell s = Spell.of(what);
             String key = "Spell";
             for (int i = 0; i < 3; i++) if (what.equals(Mine.KIT.ready[i])) key = Controls.words("Spell, on {key.hoard.spell" + (i + 1) + "}");
+            PackBoard.next(PackBoard.SPELLS);
             Glass.found(id, s.name, s.says, key);
         } else if (kind.equals("flask")) Glass.found("item.flask", "Another Flask", "One more swallow between hearths.", "Flask");
-        else if (kind.equals("point")) Glass.found("item.point", "You have learned something", Controls.words("There is a skill to choose: {key.hoard.pack}"), "");
-        else if (what.equals("egg") || what.equals("pipe") || what.equals("longcandle")) Glass.found(id, Items.of(what).name, Items.of(what).says, "");
+        else if (kind.equals("point")) {
+            PackBoard.next(PackBoard.SKILLS);
+            Glass.found("item.point", "You have learned something", Controls.words("There is a skill to choose: {key.hoard.pack}"), "");
+        } else if (what.equals("egg") || what.equals("pipe") || what.equals("longcandle")) Glass.found(id, Items.of(what).name, Items.of(what).says, "");
         else Glass.took("item", what, Items.of(what).name, n);
     }
 
@@ -116,6 +123,7 @@ public final class Ours {
 
     static void clear() {
         Bags.forget();
+        PackBoard.next(-1);
         Sky.clear();
         Freed.after = false;
         TALE.read("");
