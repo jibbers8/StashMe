@@ -98,7 +98,7 @@ public final class Amaranth extends Gilded {
         // A boy's sword. It is too short for him by now.
         Coat iron = Coat.plate(STEEL_), hide = Coat.leather(Coat.ramp(0x4A3A30)), cord = Coat.cloth(blue);
         Model.Bone w = hipBone.bone("worn", -4.6, 1.6, 0).turned(-116, 0, 8);
-        w.box(-.5, -1, -20, 1, 2, 19, hide).box(-.5, -1, -21, 1, 2, 1, iron).box(-1, -1.5, -2, 2, 3, 2, iron.shade(-1));
+        w.box(-.5, -1, -15, 1, 2, 14, hide).box(-.5, -1, -16, 1, 2, 1, iron).box(-1, -1.5, -2, 2, 3, 2, iron.shade(-1));
         Model.Bone hilt = w.bone("hilt", 0, 0, 0);
         hilt.box(-.5, -2.5, 0, 1, 5, 1, iron).box(-.5, -.5, 1, 1, 1, 4, cord).box(-.5, -1, 5, 1, 2, 1, iron);
         w.box(-1, -2.6, -4, 2, 3, 1, cord.shade(1)).box(-.5, -6, -4.4, 1, 4, 1, cord);

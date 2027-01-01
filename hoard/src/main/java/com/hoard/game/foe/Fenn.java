@@ -140,6 +140,7 @@ final class Fenn extends Lord {
 
     @Override
     void tick() {
+        sitsOn("fenn chair");
         waters();
         for (int i = waves.size() - 1; i >= 0; i--) if (!runs(waves.get(i))) waves.remove(i);
         if (under > 1 && act >= 1 && act <= 3) {
@@ -215,6 +216,7 @@ final class Fenn extends Lord {
 
     @Override
     void during(String what, float t) {
+        if (what.equals("wake")) leavesChair(t, 1.2, 2.6, 2.2);
         if (what.equals("fetch") && t > .88 && me.lost == 0) {
             me.lost = act == 2 ? HOOK : SWORD;
             Foes.noise(me.worldObj, "splash", me.posX, me.posY, me.posZ, 1.4f, 1.1f);

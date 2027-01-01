@@ -45,6 +45,7 @@ final class Orla extends Lord {
     private void fresh() {
         Shots.take(me, "cloak down");
         me.lost = 0;
+        me.extra = 0;
         answer = false;
         guardFor = hides = away = touched = waits = step = shot = falls = 0;
         flasks = -1;
@@ -74,9 +75,16 @@ final class Orla extends Lord {
         }
     }
 
+    /** All of it has been said. She does not get up. */
+    @Override
+    boolean looks() {
+        return act != FELLED;
+    }
+
     @Override
     void tick() {
         if (falls > 0 && --falls == 0) fall();
+        if (act == FELLED) me.extra = Math.min(1, me.extra + 1 / 90f);
         super.tick();
     }
 
