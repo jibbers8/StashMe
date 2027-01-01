@@ -142,7 +142,7 @@ final class Sorrel extends Lord {
             if (p != null && Legs.sq(p.x - cx, p.z - cz) < 30 * 30) at.add(new double[]{p.x, p.y, p.z});
         }
         for (int i = 0; at.size() < 4 && i < 48; i++) {
-            double a = (i * 5 % 48) * Math.PI / 24, d = 8.5 + i % 4 * 1.7, x = Math.floor(cx + Math.cos(a) * d) + .5, z = Math.floor(cz + Math.sin(a) * d) + .5, y = Ways.floor(me.worldObj, x, cy + 7, z, 6);
+            double a = (i * 5 % 48) * Math.PI / 24, d = 9 + i % 6 * 1.8, x = Math.floor(cx + Math.cos(a) * d) + .5, z = Math.floor(cz + Math.sin(a) * d) + .5, y = Ways.floor(me.worldObj, x, cy + 7, z, 6);
             if (y < cy + 2.4 || y > cy + 8 || !Ways.solid(me.worldObj, x, y - .1, z) || Ways.solid(me.worldObj, x, y + .8, z) || Ways.solid(me.worldObj, x, y + 1.8, z) || !Ways.sees(me.worldObj, x, y + 1.6, z, cx, cy + 1.2, cz)) continue;
             boolean free = true;
             for (double[] o : at) free &= Legs.sq(o[0] - x, o[2] - z) > 36;
