@@ -455,7 +455,7 @@ public final class Combat {
                 return Blow.Outcome.PARRIED;
             }
             // A shield is worth more than a blade held across, and the Gatekeeper is a door.
-            boolean held = gate || f.kit.weapon().shield();
+            boolean held = gate || f.kit.weapon().shield() && !f.bare;
             float costs = b.poise * (held ? 1.05f : 1.6f);
             if (gate) costs *= .5f;
             if (f.kit.wears(Armour.PLATE) && b.poise <= 14) costs = 0;

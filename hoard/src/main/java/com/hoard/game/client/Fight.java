@@ -73,13 +73,14 @@ public final class Fight {
     boolean drawing;
     float draw;
     private boolean full;
-    
     private float defied = 1;
     private boolean attack, attackWas, fresh;
     /** The button has been down since there was a screen or a talk in the way: that press was meant for them. */
     private boolean shut;
     /** The very press that began this blow is still down. Any other press waits for its turn and never holds back a blow that is under way. */
     private boolean ours;
+    /** The button has been down since a bow was first drawn with it. */
+    private boolean bends;
     private float queued;
     /** Pressing in time, how well the blow under way rings for it, how many there have been, when it began and when the next may at the soonest. */
     private final com.hoard.rpg.Rhythm rhythm = new com.hoard.rpg.Rhythm();
@@ -133,6 +134,11 @@ public final class Fight {
     boolean guard;
     float guarded;
     private boolean useWas;
+    /** When it was last asked for, and whether that has been answered already; whether the shield was away when it went up. */
+    private float usedAt = -9;
+    private boolean answered, bare;
+    /** For how long the other end of a bow or a staff is still wanted. */
+    private float stave;
     /** Seconds since it went up, since something struck it, and since a parry. */
     float guardFor, knocked = 9, parried = 9;
     float winded;
@@ -148,6 +154,8 @@ public final class Fight {
     private float forwardAt = -9, brushedAt = -9, slidAt = -9;
     /** Out of breath: not again before there is a little of it back. */
     private boolean spent;
+    /** He has begun to run and has not stopped going forward: after a blow he goes on with it, even if he only touched the key. */
+    private boolean going;
     private final Set<Integer> through = new HashSet<Integer>();
     private double pushX, pushZ, feetX, feetZ;
     private double fell;
@@ -252,7 +260,8 @@ public final class Fight {
         drawing = guard = false;
         step = -1;
         slide = swap = drink = inspect = wish = -1;
-        sprints = spent = false;
+        sprints = spent = going = bends = false;
+        stave = 0;
         run = 0;
         dying = kneels = -1;
         winded = queued = haste = 0;
@@ -362,7 +371,7 @@ public final class Fight {
             pressedAt = Feel.now();
             if (move != null) rhythm.press(com.hoard.rpg.Rhythm.of(weapon()), (t - move.open) / pace(), Math.min(.04f, Feel.real));
         }
-        if (!attack) fresh = ours = false;
+        if (!attack) fresh = ours = bends = false;
         if (first && !firstWas) swap(0);
         if (second && !secondWas) swap(1);
         if (wish >= 0 && (move == null || t >= move.spent)) swap(wish);
@@ -380,19 +389,31 @@ public final class Fight {
         feet(p, rides, sneakKey);
 
         // A guard that is only still held does not throw away the blow that was struck out of it: it has to be asked for anew, or come back after.
-        boolean press = !useWas, early = move != null && t < move.strike * .7f;
-        boolean may = winded <= 0 && swap < 0 && !drawing && (move == null || t >= move.spent || early) && (drink < 0 || drunk) && !Spells.busy();
+        boolean press = use && !useWas, early = move != null && t < move.strike * .7f;
+        if (press) {
+            usedAt = Feel.now();
+            answered = false;
+        }
+        // With both buttons down the one that went down last is meant, where a blow is worked by holding.
+        boolean holds = attack && lasts(weapon()) && (!use || pressedAt > usedAt);
+        boolean may = winded <= 0 && swap < 0 && (move == null || t >= move.spent || early) && (drink < 0 || drunk) && !Spells.busy();
+        stave = press ? .25f : Math.max(0, stave - Feel.real);
         if (family == Family.BOW || family == Family.STAFF) {
-            // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time.
-            if (use && !useWas && may && (move == null || t >= move.open || !move.id.equals(family == Family.BOW ? "bow.stave" : "staff.shove"))) {
+            // No shield, but the other end of whatever we hold; and it will turn a blow if it is in time. It breaks off a draw, and waits for an arrow that is just leaving.
+            if (stave > 0 && may && (move == null || t >= move.open || !move.id.equals(family == Family.BOW ? "bow.stave" : "staff.shove"))) {
+                stave = 0;
                 play(Moves.of(family == Family.BOW ? "bow.stave" : "staff.shove"), 1);
                 guard(true, false);
             } else if (guard && (move == null || t > move.spent)) guard(false, false);
-        } else if (use && !guard && may && (press || !early && queued <= 0)) guard(true, true);
+        } else if (use && !guard && may && (press || !drawing && !early && !holds && queued <= 0)) guard(true, true);
         else if (guard && (!use || winded > 0)) guard(false, true);
+        else if (guard && bare && !Flights.out("shield")) {
+            bare = false;
+            tell(true);
+        }
 
-        // What is worked by holding goes on when a blow has broken it off, without being asked again.
-        if (attack && !use && !guard && move == null && !drawing && winded <= 0 && lasts(weapon())) queued = Math.max(queued, .12f);
+        // What is worked by holding goes on when a blow has broken it off, without being asked again; and a bow is drawn again from the beginning.
+        if ((holds || bends && family == Family.BOW && !use && !weapon().is("threestring")) && !guard && move == null && !drawing && winded <= 0) queued = Math.max(queued, .12f);
         if (queued > 0) {
             queued -= dt;
             if (Reckon.ready(p) && swap < 0 && (move == null || t >= move.strike)) {
@@ -402,8 +423,8 @@ public final class Fight {
             } else if (ready()) strike(p);
         }
         if (drawing && !attack) {
-            // A screen, or somebody who begins to speak, has not let go of anything.
-            if (Keys.free()) let(p);
+            // A screen, somebody who begins to speak, or the back of our dragon has not let go of anything.
+            if (Keys.free() && !rides) let(p);
             else stop();
         }
         candles(p);
@@ -444,6 +465,7 @@ public final class Fight {
         if (guard) guard(false, true);
         if (f == Family.BOW || w.is("dowser")) {
             drawing = true;
+            bends = attack && f == Family.BOW;
             draw = !quick || w.is("dowser") || w.is("kitestring") || w.is("threestring") ? 0 : w.is("poacher") ? w.full() - .1f : w.full() * (w.is("longwait") ? .5f : .85f);
             quick = full = false;
             inspect = drink = -1;
@@ -789,7 +811,8 @@ public final class Fight {
                 Hands.I.fresh();
                 drawing = true;
                 Wire.toServer("wind", null);
-                draw = 0;
+                // Patience has been on its way up for most of a second already, and does not begin again.
+                draw = quickly ? 0 : Math.max(0, t - CLICK);
                 full = false;
                 defied = m.id.equals("patience.1") ? much : 1;
                 move = null;
@@ -1449,9 +1472,18 @@ public final class Fight {
             }
             inspect = -1;
             guardFor = 0;
+            bare = Flights.out("shield");
         }
+        tell(up);
+        if (up) answered = true;
+    }
+
+    /** What the server has to know about it: one that only comes back because the button is still down turns nothing. */
+    private void tell(boolean up) {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setBoolean("up", up);
+        if (up && (answered || Feel.now() - usedAt > .4f)) tag.setBoolean("again", true);
+        if (up && bare) tag.setBoolean("bare", true);
         Wire.toServer("guard", tag);
     }
 
@@ -1473,7 +1505,7 @@ public final class Fight {
         runWas = key;
         if (Mine.stamina <= 1) spent = true;
         else if (Mine.stamina > 24) spent = false;
-        boolean can = forward && !spent && !guard && !drawing && winded <= 0 && drink < 0 && dying < 0 && kneels < 0 && slide < 0 && !Spells.busy() && !Reckon.on() && p.ridingEntity == null && (move == null || t >= move.spent + .05f);
+        boolean can = forward && !spent && !guard && !drawing && winded <= 0 && (drink < 0 || drunk) && dying < 0 && kneels < 0 && slide < 0 && !Spells.busy() && !Reckon.on() && p.ridingEntity == null && (move == null || t >= move.spent + .05f);
         if (sneakKey && !sneakWas && weapon().is("wasps") && Flights.fetch(p)) sneakWas = true;
         else if (sneakKey && !sneakWas && run > .6f && knows(Skill.SLIDE) && p.onGround && Feel.now() - slidAt > 1.1f) {
             double yaw = Math.toRadians(p.rotationYaw);
@@ -1487,9 +1519,11 @@ public final class Fight {
             Fx.dust(p.posX, p.posY, p.posZ, .7, 1.6);
         }
         if (slide >= 0 && (!sneakKey || slide > .75f || !p.onGround)) slide = -1;
-        // On into the next one without a stop: whoever still holds the key runs again as soon as he may.
         if (twice) Keys.stands();
-        sprint(can && !sneakKey && !Keys.sneaks() && (sprints || twice || key));
+        if (!forward || sneakKey || Keys.sneaks() || guard || spent || rides || dying >= 0) going = false;
+        else if (key || twice) going = true;
+        // On into the next one without a stop: whoever still holds the key runs again as soon as he may, and whoever only touched it once the blow is over, unless he is still at it.
+        sprint(can && !sneakKey && !Keys.sneaks() && (sprints || twice || key || going && move == null && idle > .3f && ahead(p, 4) == null));
     }
 
     private void sprint(boolean on) {
@@ -1697,6 +1731,8 @@ public final class Fight {
             }
             boolean keeps = f == Family.GREAT || wears(Charm.PEBBLE);
             if (!keeps && (drawing || f == Family.STAFF && move != null) && (harm > 9 || f == Family.STAFF)) {
+                // It is gone, and the button is still down: that has to be heard, or one waits for a blow that never comes.
+                if (drawing && f.melee()) Noises.near("ui.deny", .5f, 1);
                 stop();
                 waiting = 0;
                 // The button is still down: a bow is drawn again, from the beginning.
@@ -2008,8 +2044,10 @@ public final class Fight {
             else if (move != null && weapon().is("patience") && t < move.open) k = t < move.strike ? .45f : 0;
             else if (move != null && (weapon().is("miller") || weapon().is("floe") || weapon().is("heron") || weapon().is("candlewright")) && t < move.open) k = weapon().is("miller") ? .4f : .92f;
             else if (move != null && t < move.spent + .05f) k = move.family == Family.GREAT ? .55f : move.family == Family.KNIVES ? .92f : .78f;
-            else if (drink >= 0) k = .7f;
+            else if (drink >= 0 && !drunk) k = .7f;
             else if (Spells.busy()) k = .8f;
+            // Whoever strikes at a run is slowed by it and does not stand still at once.
+            if (move != null && !drawing && !guard) k += (1 - k) * run * .8f;
             if (moveForward < 0) k *= .82f;
             if (sneak) k = Math.min(k, .42f);
             moveForward *= k;

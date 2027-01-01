@@ -118,7 +118,7 @@ public final class Fights {
         });
         Wire.onServer("home", (p, t) -> Fighter.of(p).home());
         Wire.onServer("run", (p, t) -> Fighter.of(p).runs = t.getBoolean("on"));
-        Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
+        Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up"), t.getBoolean("again"), t.getBoolean("bare")));
         Wire.onServer("drink", (p, t) -> {
             Fighter.of(p).drink();
             com.hoard.game.coop.Near.deed(p, "drink", null);

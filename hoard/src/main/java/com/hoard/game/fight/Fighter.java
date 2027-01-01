@@ -54,8 +54,9 @@ public final class Fighter {
     /** Flasks since we came in, for whoever counts. */
     private int drunk;
     final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
-    /** When the guard last went up, whether or not that was in time for anything. */
-    private int raised = -99;
+    private final com.hoard.rpg.Guarding guarding = new com.hoard.rpg.Guarding();
+    /** The shield is out there somewhere, and the guard is no more than an arm. */
+    boolean bare;
     final com.hoard.rpg.Ration ration = new com.hoard.rpg.Ration();
     final com.hoard.rpg.Casts casts = new com.hoard.rpg.Casts();
     /** Whom we have begun to finish, and until when that holds. */
@@ -212,13 +213,11 @@ public final class Fighter {
         return now < safeUntil;
     }
 
-    void guard(boolean up) {
-        if (up && !guard) {
-            // Up and down as fast as one can is not a parry every time: only one that had time to come down, or has just turned something.
-            guardSince = now - raised >= 9 || parried >= raised ? now : -99;
-            raised = now;
-        }
+    /** again: it only comes back behind a blow, without having been asked for anew. */
+    void guard(boolean up, boolean again, boolean bare) {
+        if (up && !guard) guardSince = guarding.up(now, again, parried);
         guard = up;
+        this.bare = bare;
     }
 
     void drink() {

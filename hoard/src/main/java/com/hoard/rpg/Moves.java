@@ -97,7 +97,7 @@ public final class Moves {
         for (int i = 0; i < 6; i++) own("miller", g, i % 2 == 0 ? "great.1" : "great.2", i == 5, .20, .38, .50, 1.05, 18, 20, 8, 5.4, .50, i == 5 ? .07 : .035, 1.0);
         // One.
         own("patience", g, "great.3", true, .92, 1.06, 1.56, 2.10, 90, 130, 16, 4.8, .60, .19, 1.4);
-        heavy("patience", g, "great.heavy", .09, .22, .90, 1.45, 140, 130, 16, 4.8, .60, .19, 1.0);
+        heavy("patience", g, "great.heavy", .09, .22, .90, 1.45, 125, 130, 16, 4.8, .60, .19, 1.0);
         // Low and long, and we slide along behind it.
         own("floe", g, "great.1", false, .15, .31, .42, .90, 15, 14, 5, 3.8, .44, .05, 3.0);
         own("floe", g, "great.2", false, .15, .31, .42, .90, 15, 14, 5, 3.8, .44, .05, 3.0);
