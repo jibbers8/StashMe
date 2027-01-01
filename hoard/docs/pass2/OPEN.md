@@ -53,3 +53,7 @@ At the final lock the reading and changing jobs must take it in: one reader per 
 13. "dont touch riftfall": no job may change anything under riftfall/.
 14. Every spell had a tenth of its strength and hardly any of its picture until 70c87dc (a field hid the real one). Everything ever measured or judged about spells before that is void: look at all eight again.
 15. An outside review they sent (of 2354eb6): spells without a cast behind them, a friend's belongings copied on joining, one record of the country (PAIR at all three); finishers checked on the server (done). "Make the opening hour consistently excellent before expanding further."
+
+## A second outside audit the player sent on 1 January (79 parts marked, 6.9 over all; not played, read and rendered)
+Strong: story 8, dragon models 9, weapons' variety 9, terrain 9. Weak: server checks 3, belongings of each player 3, reviving 3, shared story, fights and scenes 4, finisher guidance 5, bows and staves 6, the Sallows 6, the Cold Hearths 6, Vesper 6, balance 6, replaying 6.
+Its order: 1. belongings apart from the country's record. 2. Finisher cues, and the server as judge of fights. 3. All four dragons won honestly, start to end. 4. Dark interiors, water, floating things. 5. Bows and staves early on. 6. The jar in the repository is old: bring hoard/download/ up to date.
