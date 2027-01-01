@@ -75,7 +75,7 @@ final class Verdict {
             c.fill(i * s, 0, s, h, Inks.alpha(0xFF09070D, a));
             c.fill(w - (i + 1) * s, 0, s, h, Inks.alpha(0xFF09070D, a));
         }
-        List<String> l = Letters.PLAIN.wrap(line, Math.min(300, w - 40));
+        List<String> l = Letters.PLAIN.even(line, Math.min(300, w - 40));
         int y = top() - 20 - l.size() * 12;
         c.push(0, 0, in);
         for (String s : l) {
