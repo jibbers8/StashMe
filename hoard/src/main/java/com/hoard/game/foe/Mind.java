@@ -393,6 +393,42 @@ class Mind {
         return best;
     }
 
+    /**
+     * In a battle: whoever it is best for it to go for now, one of us or one of theirs, or null. The nearest, but nobody has more on him than he can
+     * see to as long as there is somebody else, and nobody runs off further from his place than he was told.
+     */
+    Entity foe() {
+        boolean far = me.kind.way == Foe.Way.RANGED;
+        Entity best = null;
+        double least = 1e9;
+        for (EntityFoe o : Foes.all()) {
+            if (!me.against(o) || !fair(o) || o.rungs != null && !far || o.kind.way == Foe.Way.THING) continue;
+            double k = worth(o, far);
+            if (k < least) {
+                least = k;
+                best = o;
+            }
+        }
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!fair(p)) continue;
+            // We are what they came for.
+            double k = worth(p, far) - 2;
+            if (k < least) {
+                least = k;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    private double worth(Entity o, boolean far) {
+        double d = o.getDistanceToEntity(me), up = Math.abs(o.posY - me.posY);
+        if (d > me.kind.sight + 8 || !far && (up > 3.5 || Legs.sq(o.posX - me.homeX, o.posZ - me.homeZ) > me.field * me.field)) return 1e9;
+        int on = 0;
+        for (EntityFoe f : Foes.all()) if (f != me && f.mind.target == o && f.mind.at == At.FIGHT && java.util.Objects.equals(f.side, me.side)) on++;
+        return d + on * (far ? 1.5 : o instanceof EntityPlayer ? 3.5 : 5) - (o == target ? 4 : 0);
+    }
+
     protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON && me.kind.way != Foe.Way.LORD)) return false;
@@ -421,11 +457,19 @@ class Mind {
 
     private void watch() {
         // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
-        if (at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
+        if (me.field <= 0 && at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
             // It has given up, and mends as it goes.
             if (me.kind.way != Foe.Way.DRAGON) me.setHealth(Math.min(me.kind.health, me.getHealth() + me.kind.health / 160));
             hearing = -1;
             notice = 0;
+            return;
+        }
+        if (me.field > 0) {
+            hearing = -1;
+            if ((me.ticksExisted + me.getEntityId()) % 8 == 0) {
+                Entity o = foe();
+                if (o != null) rouse(o, 2);
+            }
             return;
         }
         if (hearing >= 0 && --hearing < 0 && fair(heardOf)) rouse(heardOf, 1);
@@ -760,17 +804,21 @@ class Mind {
 
     private void home() {
         double d = Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ);
-        me.legs.go(me.homeX, me.homeY, me.homeZ, me.kind.walk * 1.7, .7);
+        me.legs.go(me.homeX, me.homeY, me.homeZ, me.field > 0 && d > 30 ? me.kind.run * .8 : me.kind.walk * 1.7, .7);
         faceWalk();
         if (d < 1.6) {
             go(At.IDLE);
+            if (me.field > 0) {
+                me.poise = me.kind.poise;
+                return;
+            }
             me.setHealth(me.kind.health);
             me.poise = me.kind.poise;
             return;
         }
         // Lost, or shut out: nobody need ever know.
         if (since > 240 && (me.legs.stuck() || me.legs.cannotReach || since > 900)) {
-            EntityPlayer p = nearest();
+            EntityPlayer p = me.ours() ? me.worldObj.getClosestPlayerToEntity(me, 60) : nearest();
             if (p == null || p.getDistanceToEntity(me) > 24 || !canSee(p)) {
                 me.setPosition(me.homeX, me.homeY, me.homeZ);
                 me.legs.still();
@@ -941,12 +989,12 @@ class Mind {
 
     /** Whether a blow like this would fall long enough after everybody else's. */
     private boolean roomFor(Foe.Move m) {
-        return me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
+        return target instanceof EntityFoe || me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
     }
 
     /** The same for what it lets go of: that lands later than it leaves. */
     private boolean roomFor(Foe.Move m, double g) {
-        if (m.shot == null) return roomFor(m);
+        if (m.shot == null || target instanceof EntityFoe) return roomFor(m);
         double v = m.shot.equals("arrow") ? 26 : m.shot.equals("gold arrow") ? 34 : m.shot.equals("ice") ? 18 : m.shot.equals("firepot") ? 0 : 15;
         double fly = v == 0 ? Math.max(.7, Math.min(1.5, .45 + g * .06)) : g / v;
         return me.band == null || me.band.room((int) Math.round((Roles.act(me.kind.id, m.act, m.lunge).strike + fly) * 20));
@@ -1031,12 +1079,21 @@ class Mind {
     }
 
     private void fight() {
-        if (me.lure != null) target = me.lure;
+        if (me.field > 0 && me.lure == null) {
+            if (since % 20 == 0 || !fair(target)) {
+                target = foe();
+                if (target == null) {
+                    go(At.HOME);
+                    return;
+                }
+            }
+        } else if (me.lure != null) target = me.lure;
         else if (me.side == null && target instanceof EntityPlayer && since % 30 == 29 && !me.acting() && me.worldObj.playerEntities.size() > 1) {
             EntityPlayer p = pick();
             if (p != null) target = p;
         }
         if (me.lure != null) target = me.lure;
+        else if (me.field > 0) ;
         else if (me.side != null && (since % 20 == 0 || !fair(target))) {
             // Whoever is nearer, but it does not change its mind for the sake of a step.
             EntityFoe o = rival();
@@ -1059,13 +1116,19 @@ class Mind {
         }
         if (sees) me.band.saw(target);
         double g = gap(), far = Math.sqrt(Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ));
-        if (me.band.seenAgo > 110) {
+        if (me.field <= 0 && me.band.seenAgo > 110) {
             go(At.SEARCH);
             return;
         }
         // Whoever shoots at it from out there is come for a good deal further.
-        if (far > me.kind.leash * (shotAt > 0 ? 1.7 : 1) && g > 5 || g > me.kind.sight + 24) {
+        if (me.field <= 0 && far > me.kind.leash * (shotAt > 0 ? 1.7 : 1) && g > 5 || g > me.kind.sight + 24) {
             go(At.HOME);
+            return;
+        }
+        if (me.field > 0 && me.kind.way == Foe.Way.RANGED && far > 4 && g > 7) {
+            // Pushed off his place, he goes back to it, and it is from there that he shoots.
+            me.legs.go(me.homeX, me.homeY, me.homeZ, me.kind.run * .7, .8);
+            faceWalk();
             return;
         }
         if (pause > 0) {
