@@ -1043,3 +1043,45 @@ I bake on the candle. It's a bun a day. We take turns.
 
 # townsman 3/4 | |
 @ person guard 4
+
+/ The five great ones, where they sit. They have no place here: they stand where the mark "seat" puts them, see game.foe.Lord. What one of them
+/ has to say before he fights is for !down; when he is on his knee it is for down, and the last word of that is the end of it.
+
+# lord.sorrel | Captain Wat Sorrel | Captain Sorrel
+? !down.sorrel once
+That's far enough. Mind the lantern, it's the only good one.
+You'll be hers, then. The Queen's. You've got the look, like somebody fed you and meant something by it.
+> Somebody here shot Sir Osric.
+  (sigh) Somebody here was paid to. It was a good bolt and a bad day.
+> You walked off the wall.
+  Third winter. Sixty of us, and the pay chest had a *note* in it.
+  (shrug) They can't eat a note. I tried it on the smaller ones.
+I fed them. Nobody up there can say that and nobody down here can say anything else.
+(sorry) And I can't have you walk back out of that door, can I?
+? down.sorrel !felled.sorrel
+(sigh) All right. *All* right. Leave the lads be. They only ever did what I told them.
+It was new candles. Two hundred, white, not one of them ever lit. You tell me who in this country has that.
+I never saw a face. I saw a cellar, and a glove.
+> You'll hang for it. In front of her. | | +sorrel.hanged
+  (nod) That's fair. That's more than we ever got.
+> She needs soldiers. She'll pay, this time. | | +sorrel.spared
+  (laugh) Will she? ... You mean it. Well, I'm damned.
+
+# lord.orla | Dame Orla | Dame Orla
+? !down.orla once
+(sigh) You came the long way round. I taught you better than that.
+Put your feet down. You are standing like somebody who hopes this is a mistake.
+> You opened the gate.
+  I did. I have stood at it for eleven years. Somebody had to, in the end.
+> He's been lying to you.
+  He was nine when I put the first sword in his hand. I know what he looks like when he lies.
+He is her son. He has never lost anybody, and he has asked me to come and not be lost.
+Nobody else has ever *asked* me. Guard up.
+? down.orla !felled.orla
+(sorry) No. Don't help me up. I know how long it takes.
+That last one was good. That was mine, that one. I never showed it to anybody else.
+> He left you behind.
+  (nod) Eleven years ago. I have been running after him ever since, on this.
+> You don't have to be lost.
+  That is what he said. (sigh) You sounded more as if it would cost you something.
+Go and bolt the gate, before they think of it.
