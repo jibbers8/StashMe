@@ -94,6 +94,8 @@ class Mind {
         }
         // Struck by one of us while it had its hands full with somebody else: we are the greater nuisance.
         if (at == At.FIGHT && target instanceof EntityFoe && b.from instanceof EntityPlayer && !me.peace) target = b.from;
+        // The last of the breath that made the steam: whoever it touches is in the cloud, and no wiser for it.
+        if (at != At.FIGHT && b.from instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) b.from).vanishing()) return;
         if (at != At.FIGHT && b.from != null && !(b.from instanceof EntityFoe)) rouse(b.from, 0);
         if (at == At.FLEE && r.nextInt(3) == 0) go(At.FIGHT);
     }
@@ -479,6 +481,10 @@ class Mind {
 
     void tick() {
         since++;
+        if (losing && !me.acting()) {
+            losing = false;
+            if (at == At.FIGHT) go(At.SEARCH);
+        }
         if (nimble > 0) nimble--;
         if (shotAt > 0) shotAt--;
         if (riposte > 0 && --riposte == 0 && at == At.FIGHT && target != null && !me.acting() && !me.isBroken() && !me.flinching() && has("leap") && gap() < 6) {
@@ -665,9 +671,12 @@ class Mind {
         if (since > 240) go(At.HOME);
     }
 
+    /** Whom it was after is gone. It finishes what it is in the middle of first. */
+    private boolean losing;
+
     /** He was there a moment ago. */
     void loses(Entity who) {
-        if (at == At.FIGHT && target == who && !me.acting()) go(At.SEARCH);
+        if (at == At.FIGHT && target == who) losing = true;
         else if (at == At.CURIOUS) notice = 0;
         sees = false;
     }

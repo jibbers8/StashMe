@@ -43,6 +43,7 @@ final class Cast {
                 if (s == null) return;
                 String what = t.getString("what");
                 if (what.equals("fell")) fell(s, t);
+                else if (what.equals("frozen")) s.freeze(t.getFloat("for"));
                 else if (what.equals("glint")) {
                     s.glint();
                     Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);

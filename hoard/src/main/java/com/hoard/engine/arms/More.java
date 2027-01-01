@@ -269,10 +269,10 @@ final class More {
             }
 
             // ---- bows
-            case "poacher": bow(m, g, YEW, HIDE, 17, 1, 0); return true;
-            case "threestring": bow(m, g, HORN, RED, 11, 3, 1); return true;
-            case "kitestring": bow(m, g, BONE, BLUE, 9, 1, 2); return true;
-            case "longwait": bow(m, g, EBONY, BRASS, 30, 1, 3); return true;
+            case "poacher": bow(m, g, YEW, HIDE, 17, false, 0); return true;
+            case "threestring": bow(m, g, HORN, RED, 11, true, 1); return true;
+            case "kitestring": bow(m, g, BONE, BLUE, 9, false, 2); return true;
+            case "longwait": bow(m, g, EBONY, BRASS, 30, false, 3); return true;
             case "arrow":
                 g.box(-.5, -8, -.5, 1, 17, 1, Coat.shaft(PALE)).box(-1, 9, -1, 2, 1, 2, Coat.plate(IRON)).box(-.5, 10, -.5, 1, 2, 1, Coat.flat(STEEL));
                 g.box(-1.5, -8, -.5, 3, 4, 1, Coat.flat(ramp(0xB8A88E))).box(-.5, -8, -1.5, 1, 4, 3, Coat.flat(RED));
@@ -338,7 +338,7 @@ final class More {
     }
 
     /** Strung along +z. The bones "up" and "down" are its limbs; the marks "up" and "down" are where the string is tied. */
-    private static void bow(Model m, Model.Bone g, int[] wood, int[] wrap, int long_, int strings, int kind) {
+    private static void bow(Model m, Model.Bone g, int[] wood, int[] wrap, int long_, boolean three, int kind) {
         Coat w = kind == 1 ? Coat.bone(wood) : Coat.wood(wood);
         g.box(-1, -3, -1.5, 2, 6, 3, Coat.leather(wrap).on(Coat.ROUND, 0, 0, "5..", ".5.", "..5", "5..", ".5.", "..5"));
         g.box(-1, 3, -1.5, 2, 1, 3, Coat.plate(kind == 3 ? BRASS : IRON)).box(-1, -4, -1.5, 2, 1, 3, Coat.plate(kind == 3 ? BRASS : IRON));
@@ -367,6 +367,11 @@ final class More {
                 if (i == 2) {
                     at.box(-1, side > 0 ? l - 1 : -l - 1, out - 1, 2, 2, 2, Coat.plate(kind == 2 ? PALE_STEEL : kind == 3 ? BRASS : HORN));
                     m.mark(name, at, 0, side * l, out + .8);
+                    // A yoke across the tip, and a nock for each string on it.
+                    if (three) {
+                        at.box(-2.5, side > 0 ? l - 1 : -l, out - .5, 5, 1, 2, Coat.plate(BRASS));
+                        for (int k = -1; k <= 1; k++) at.box(k * 1.5 - .5, side > 0 ? l : -l - 1, out, 1, 1, 1, Coat.plate(IRON));
+                    }
                     // A strip of silk at each end, for the wind.
                     if (kind == 2) for (int k = 0; k < 3; k++) at.box(-.5, side * l - 3 * k - 3, out - 2 - k * .8, 1, 3, 1, 14, 0, 0, Coat.cloth(BLUE).shade(k));
                 }

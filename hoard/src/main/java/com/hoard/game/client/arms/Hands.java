@@ -75,7 +75,7 @@ public final class Hands {
                 break;
             }
             case BOW:
-                bow(out, mine, armour, right, left);
+                bow(out, mine, w.is("threestring"), armour, right, left);
                 return;
             default:
                 if (w.is("candlewright")) {
@@ -190,7 +190,7 @@ public final class Hands {
         return to;
     }
 
-    private void bow(List<Stage.Actor> out, Model m, String armour, Hand right, Hand left) {
+    private void bow(List<Stage.Actor> out, Model m, boolean three, String armour, Hand right, Hand left) {
         // One arm straight out and under, the other bent back to the ear.
         rig.elbows(-.50, -1.25, -.10, .62 + .4 * draw, -1 + .25 * draw, .22 + .2 * draw);
         Pose p = rig.posed(0, m);
@@ -205,8 +205,13 @@ public final class Hands {
         for (int i = 0; i < 3; i++) nock[i] = (top[i] + low[i]) / 2 + z[i] * back;
         // Back to the cheek, a little under and beside the eye, so that the arrow points where we look.
         for (int i = 0; i < 3; i++) nock[i] += (CHEEK[i] - nock[i]) * draw;
-        line(out, 1, nock, top);
-        line(out, 2, nock, low);
+        // Three of them side by side on the tips, and all but one in the fingers that pull them.
+        int beside = three ? 1 : 0;
+        for (int k = -beside; k <= beside; k++) {
+            float wide = k * .030f, held = wide * (1 - .7f * draw);
+            line(out, k == 0 ? 1 : k < 0 ? 8 : 10, shifted(nock, x, held), shifted(top, x, wide));
+            line(out, k == 0 ? 2 : k < 0 ? 9 : 11, shifted(nock, x, held), shifted(low, x, wide));
+        }
         if (arrow && !flask) {
             // Laid from the string to the side of the grip.
             aim(one, nock, new float[]{left.x + .07f, left.y + .105f, left.z});
@@ -225,6 +230,10 @@ public final class Hands {
             right.el = 86;
         }
         rig.arm(out, Sleeves.of(armour, 1), right, 1);
+    }
+
+    private static float[] shifted(float[] at, float[] way, float by) {
+        return new float[]{at[0] + way[0] * by, at[1] + way[1] * by, at[2] + way[2] * by};
     }
 
     private void line(List<Stage.Actor> out, int slot, float[] a, float[] b) {

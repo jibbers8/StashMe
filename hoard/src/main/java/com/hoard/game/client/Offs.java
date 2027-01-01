@@ -142,11 +142,11 @@ final class Offs {
             Fx.mark("ring", x, g, z, 3.4, -9, 0, 0xE0F0FF, .9, 1.4, .3);
             double w = e == null ? .5 : e.width * .62, h = e == null ? 1.6 : e.height;
             // It closes round it from the ground up, and stands for as long as it does.
-            for (int i = 0; i < 26; i++) {
-                double a = i * 2.4, up = h * .9 * i / 26;
-                Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0xB8A8FF, .1 + Fx.R.nextDouble() * .12).at(x + Math.cos(a) * w, g + .06 + up, z + Math.sin(a) * w).life(com.hoard.rpg.Mix.STILL / 20.0);
+            for (int i = 0; i < 44; i++) {
+                double a = i * 2.4, k = i / 44.0, up = h * .95 * k * k, big = (.34 - .2 * k) * Math.max(1, w);
+                Fx.Bit b = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xBFE4FF : 0x8FC4F4, big * (.75 + .5 * Fx.R.nextDouble())).at(x + Math.cos(a) * w * (1.15 - .25 * k), g + big * .4 + up, z + Math.sin(a) * w * (1.15 - .25 * k)).life(com.hoard.rpg.Mix.STILL / 20.0 - .05 + .1 * Fx.R.nextDouble());
                 b.lies = true;
-                b.glow = .6f;
+                b.glow = .5f;
             }
             for (int i = 0; i < 5; i++) {
                 double a = i * 1.257, r = w + .25;

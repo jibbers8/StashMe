@@ -12,6 +12,7 @@ import com.hoard.rpg.Spell;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.util.MathHelper;
 
 /** Tells what a key does at the moment it would help, one at a time, and never again once it has been used a few times. */
 final class Lessons {
@@ -37,6 +38,7 @@ final class Lessons {
             new Lesson("strike", 3, 0, "{key.attack}  Strike", "key.attack"),
             new Lesson("shoot", 2, 8, "Hold {key.attack}  Draw, and let go", "key.attack"),
             new Lesson("guard", 1, 6, "Hold {key.use}  Raise the shield", "key.use"),
+            new Lesson("sneak", 1, 24, "Hold {key.hoard.sneak}  Creep up on it and strike", "key.hoard.sneak"),
             new Lesson("sprint", 1, 14, "Hold {key.hoard.sprint}  Sprint", "key.hoard.sprint"),
             new Lesson("spell", 2, 0, "{SPELL}  Cast", "key.hoard.spell1", "key.hoard.spell2", "key.hoard.spell3"),
             new Lesson("heavy", 2, 11, "Hold {key.attack}  A heavy blow", "key.attack"),
@@ -119,6 +121,19 @@ final class Lessons {
         return null;
     }
 
+    /** Whether there is somebody close by who has not seen us, and who is asleep or looks the other way. */
+    private static boolean unaware(EntityPlayerSP p) {
+        for (Object o : p.worldObj.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            double d = p.getDistanceToEntity(e);
+            if (e.isDead || e.health01() <= 0 || e.knowsUs() || e.mild() || e.kind.boss || d < 3 || d > 18 || !p.canEntityBeSeen(e)) continue;
+            double to = Math.toDegrees(Math.atan2(-(p.posX - e.posX), p.posZ - e.posZ));
+            if (e.sleeps() || Math.abs(MathHelper.wrapAngleTo180_double(to - e.rotationYaw)) > 100) return true;
+        }
+        return false;
+    }
+
     private static boolean wants(Lesson l, EntityPlayerSP p, EntityFoe near, double far) {
         boolean armed = !Mine.KIT.bare(), fight = near != null && far < 24;
         Family f = armed ? Mine.KIT.weapon().family : null;
@@ -132,6 +147,7 @@ final class Lessons {
             case "strike": return armed && f != Family.BOW && near != null && far < (f == Family.STAFF ? 20 : 13);
             case "shoot": return f == Family.BOW && near != null && far < 30;
             case "guard": return f == Family.SWORD && near != null && far < 11 && Choices.knows("strike");
+            case "sneak": return armed && f.melee() && (near == null || far > 24) && unaware(p);
             // On the open road first, where there is time to like it.
             case "sprint": return Choices.knows("walk") && !fight && p.moveForward > 0 && since > 200 || armed && near != null && far < 12 && hurt < 100 && Choices.knows("strike");
             case "spell": return near != null && far < 16 && (Mine.canCast(0) || Mine.canCast(1) || Mine.canCast(2));

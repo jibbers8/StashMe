@@ -187,6 +187,11 @@ public final class Fighter {
     /** In the middle of a cloud of steam, until then. */
     int hiddenUntil;
 
+    /** In the very moment the cloud goes up. */
+    public boolean vanishing() {
+        return hiddenUntil - now > com.hoard.rpg.Mix.HIDDEN - 8;
+    }
+
     /** Whether nobody who does not already have hold of us can make us out. */
     public boolean unseen() {
         return settling() || now < hiddenUntil;
