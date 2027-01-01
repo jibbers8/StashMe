@@ -74,3 +74,13 @@ Taken from the lists: spells that react with each other, thrown foes that hit ot
 - Candlewright burns from the start and is also in the cave behind the fall.
 
 - **No dodge any more (1 January, 00:57: "remove dashing, implement sprinting", "ctrl is a sprint like normal mc").** Left Ctrl or double W sprints, Left Shift sneaks. Never bring back a dash, a dodge roll or moments of being untouchable on foot. Every attack must be avoidable by feet, jump, guard or cover.
+
+## 1 January, 01:28 UTC: what is open at the second lock (preview 4 went out at 01:21 as 215174b; this is newer)
+
+- **The wounded knight has not been seen at his new place** (808.5 534.5 off the wood road). At first somebody with a helmet and a candle sat in the crown of a tree there: `Play.floor` climbed up through boughs. Mended, and after that nobody was there at all. Walk the wood road from 745 524, no teleporting near him. Look at other roadside scenes under trees too.
+- Seen with two: down and up both ways, letting go, both down, spells set off together, one chest for both. Mended and never seen with two: roadside foes came twice (`rpg/Woken`). Never with two: handcart, shut regions, sprint and sneak.
+- Every red blow can be got out of on foot (`AfootTest`; rings and Vesper are not in it). Bots: camp with a sword 5 of 5, with a bow 4 of 4 and too easy, ogre 6 of 6, Hawthorn 1 of 4. Hawthorn may heal in the middle of a fight: 1769 dealt to her 1300.
+- Bow and staff can only guard with the short stave; some fast plain cuts cannot be outrun.
+- Our dragon still sits down nine blocks from a fire. Its wing flying home round our view, the dead and the ice giving way, and Kiln with the new numbers: never seen.
+- Signs at the two secret places (a light behind the fall, crows over the ribs), the handcart's stall: never seen.
+- Our hatchling's head can fill the picture while we are on our knees.
