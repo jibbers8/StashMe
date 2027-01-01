@@ -253,7 +253,7 @@ public final class Foe {
         f.does("leap", 30, 28, 6).at(2.6, 5.8).often(1.6, 5).lunge(4.7).track(300).then("slash", .4);
         f = add("goblin shield", "Goblin Doorman", Way.SHIELD, 78, 72, 2).body(.8, 1.5, "goblin", "wood").pace(1.4, 3.8, 260, 3).worth(4, 8).fear(.25);
         f.does("stab", 19, 16, 3).at(0, 2.2).often(3, 0).lunge(.7);
-        f.does("bash", 12, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red().sure(.45);
+        f.does("bash", 12, 34, 9).at(0, 1.6).often(1, 5).lunge(1.4).red().sure(.5);
         f = add("goblin archer", "Goblin Archer", Way.RANGED, 32, 24, 1).body(.7, 1.3, "goblin", "flesh").pace(1.7, 5, 540, 13).worth(3, 6).fear(.7);
         f.sight = 30;
         f.does("shoot", 22, 10, 2).at(4, 26).often(3, 2.2).track(400).shot("arrow");
@@ -269,12 +269,12 @@ public final class Foe {
         f.does("stomp", 22, 40, 10).at(0, 3).often(1.4, 9).track(60).steady(120).red().ring(6.5);
         // The same club at a run, for whoever thinks that six blocks off is far enough.
         f.does("pound", 34, 50, 10).at(4, 8).often(3, 5).lunge(6).track(150).steady(120).ring(3);
-        f.does("grab", 34, 60, 4).at(0, 2.4).often(1, 12).lunge(1.8).track(160).steady(60).red().sure(.45);
+        f.does("grab", 34, 60, 4).at(0, 2.4).often(1, 12).lunge(1.8).track(160).steady(60).red().sure(.5);
         f = add("wolf", "Rust Wolf", Way.PACK, 38, 30, 1).body(.9, 1.1, "wolf", "flesh").pace(1.8, 7.4, 480, 5.5).worth(0, 5).fear(.35);
         f.does("bite", 18, 12, 2).at(0, 1.3).often(3, 0).lunge(1.2);
         f.does("pounce", 23, 30, 6).at(2.6, 5.5).often(2, 6).lunge(4.6).track(260);
         f = add("boar", "Boar", Way.CHARGE, 90, 80, 3).body(1.1, 1.2, "boar", "flesh").pace(1.3, 8.6, 200, 8).worth(0, 7).fear(.1);
-        f.does("gore", 22, 40, 11).at(0, 1.5).often(1, 0).lunge(1.2).track(60).steady(40).red().sure(.42);
+        f.does("gore", 22, 40, 11).at(0, 1.5).often(1, 0).lunge(1.2).track(60).steady(40).red().sure(.47);
         f = add("goblin miner", "Goblin Miner", Way.SKIRMISH, 68, 50, 2).body(.75, 1.35, "goblin", "flesh").pace(1.5, 4.8, 420, 5).worth(6, 9).fear(.3);
         f.does("pick", 28, 26, 4).at(0, 1.8).often(3, 0).lunge(.9);
         f.does("swing", 20, 18, 5).at(0, 1.7).often(2, 0).lunge(.6);
@@ -322,7 +322,7 @@ public final class Foe {
         f = add("ice wolf", "Hearth-Eater", Way.PACK, 68, 42, 2).body(1, 1.2, "wolf", "flesh").pace(1.8, 7.2, 460, 6).worth(0, 9).fear(.2);
         f.does("bite", 23, 16, 2).at(0, 1.4).often(3, 0).lunge(1.2);
         f.does("pounce", 28, 34, 7).at(2.6, 5.6).often(2, 6).lunge(4.8).track(260);
-        f.does("breath", 24, 24, 3).at(1, 3.4).often(1.8, 7).track(110).red().sure(.5);
+        f.does("breath", 24, 24, 3).at(1, 3.4).often(1.8, 7).track(110).red().sure(.55);
         f = add("hedge mage", "Hedge-Mage", Way.RANGED, 100, 48, 2).body(.7, 1.9, "human", "cloth").pace(1.4, 3.8, 360, 12).worth(18, 20).fear(.2);
         f.sight = 30;
         f.does("bolt", 23, 14, 2).at(3, 24).often(3, 1.8).track(420).shot("bolt");
@@ -356,7 +356,7 @@ public final class Foe {
         f.does("uproot", 32, 50, 10).at(9, 40).often(1, 7).track(150).shot("own");
         f.does("roots", 20, 34, 4).at(8, 30).often(1, 10).track(60).shot("own").red();
         f.does("breath", 14, 20, 4).at(4, 11).often(1, 10).track(60).shot("own").red();
-        f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red();
+        f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red().sure(.3);
         f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 2300, 240, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
         f.does("bite", 31, 44, 8).at(4, 12.5).often(3, 0).track(80).keeps(14.4, 0, 0);
         f.does("wingL", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, -32);
@@ -371,8 +371,8 @@ public final class Foe {
         f.does("hammer", 40, 60, 10).at(0, 8).often(2, 5).track(50).red().ring(10).keeps(8.6, 2.6, 0).sure(.8);
         f.does("stamp", 26, 40, 9).at(0, 6).often(2, 4).track(30).red().ring(8).keeps(8.6, 2.6, 0);
         f.does("tail", 30, 48, 12).at(0, 9).often(2, 3).track(0).shot("own");
-        f.does("roll", 44, 70, 16).at(8, 40).often(1, 10).track(110).shot("own").red();
-        f.does("slide", 36, 60, 14).at(6, 20).often(1, 7).track(110).shot("own").red();
+        f.does("roll", 44, 70, 16).at(8, 40).often(1, 10).track(110).shot("own").red().sure(Rush.ROLL.sure);
+        f.does("slide", 36, 60, 14).at(6, 20).often(1, 7).track(110).shot("own").red().sure(Rush.SLIDE.sure);
         f.does("breath", 17, 24, 4).at(3, 13).often(1, 10).track(50).shot("own").red();
         f.does("spit", 24, 40, 8).at(8, 40).often(1, 5).track(120).shot("own");
         f.does("vent", 45, 80, 16).at(0, 9).often(1, 12).track(0).shot("own").red();

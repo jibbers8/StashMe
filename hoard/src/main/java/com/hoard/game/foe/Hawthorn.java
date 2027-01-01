@@ -1,6 +1,9 @@
 package com.hoard.game.foe;
 
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Rise;
+import com.hoard.rpg.Rush;
+import com.hoard.rpg.Sweep;
 
 import net.minecraft.util.MathHelper;
 
@@ -46,7 +49,7 @@ final class Hawthorn extends Wyrm {
 
     private void bough(double within, double wait) {
         double[] p = about(target.posX, target.posZ, within);
-        Shots.erupt(me, "bough", p[0], p[1], p[2], wait, 2.1, me.blow(BOUGH, 1));
+        Shots.erupt(me, "bough", p[0], p[1], p[2], wait, Rise.BOUGH.wide, me.blow(BOUGH, 1));
     }
 
     private static final Foe.Move BOUGH = new Foe.Move("bough", 24, 40, 5).red(), THORN = new Foe.Move("thorn", 20, 30, 4).red();
@@ -56,7 +59,7 @@ final class Hawthorn extends Wyrm {
         if (boughs > 0 && me.ticksExisted % 9 == 0) {
             boughs--;
             bough(6, 1.5);
-        } else if (act >= 2 && me.ticksExisted % (act == 2 ? 170 : 110) == 0) bough(3, 1.4);
+        } else if (act >= 2 && me.ticksExisted % (act == 2 ? 170 : 110) == 0) bough(3, Rise.BOUGH.wait);
         if (charge > 0) {
             charging(d, side);
             return;
@@ -92,7 +95,7 @@ final class Hawthorn extends Wyrm {
             does("breath");
             return;
         }
-        if (d > 17 && front < 30 && ready("charge") && antlers) {
+        if (d > Rush.CHARGE.from && front < 30 && ready("charge") && antlers) {
             charge = 1;
             chargeFor = 0;
             charges = act == 3 ? 2 : 1;
@@ -115,7 +118,8 @@ final class Hawthorn extends Wyrm {
         chargeFor++;
         if (charge == 1) {
             // Down goes the head, and back she goes a step or two. This is the moment to look for a tree to stand in front of.
-            me.turn(me.yawTo(target.posX, target.posZ), 140);
+            // Then she has made up her mind where we are, and that is where she is going.
+            if (Rush.CHARGE.turn(chargeFor / 20.) > 0) me.turn(me.yawTo(target.posX, target.posZ), (float) Rush.CHARGE.turn(chargeFor / 20.));
             wants = -2.4;
             if (chargeFor > 19) {
                 charge = 2;
@@ -125,10 +129,10 @@ final class Hawthorn extends Wyrm {
             }
             return;
         }
-        if (Math.abs(side) < 60) me.turn(me.yawTo(target.posX, target.posZ), 38);
-        wants = 14.5;
+        if (Math.abs(side) < 60 && chargeFor < Rush.CHARGE.turning * 20) me.turn(me.yawTo(target.posX, target.posZ), (float) Rush.CHARGE.turns);
+        wants = Rush.CHARGE.top;
         closest = Math.min(closest, d);
-        if (d < 11.4 && Math.abs(side) < 30) {
+        if (d < 11.4 && Math.abs(side) < 20) {
             does("gore");
             return;
         }
@@ -153,9 +157,9 @@ final class Hawthorn extends Wyrm {
     }
 
     private void again() {
-        if (--charges > 0) {
+        if (--charges > 0 && dist() > Rush.CHARGE.from - 3) {
             charge = 1;
-            chargeFor = 6;
+            chargeFor = 3;
         } else {
             charge = 0;
             rest("charge", act == 3 ? 5 : 8);
@@ -179,8 +183,8 @@ final class Hawthorn extends Wyrm {
         }
         if (a.equals("uproot") && t < 1) threw = false;
         if (a.equals("breath")) {
-            me.turn(me.yawTo(target.posX, target.posZ), 22);
-            if (t > 1.1 && t < 2.65 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 15, MathHelper.clamp_double(-26 + (t - 1.1) / 1.5 * 54, -26, 28), 15);
+            me.turn(me.yawTo(target.posX, target.posZ), (float) Sweep.HAWTHORN.turn(t));
+            if (Sweep.HAWTHORN.burns(t) && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, Sweep.HAWTHORN.far, Sweep.HAWTHORN.at(t), Sweep.HAWTHORN.half);
         }
         if (a.equals("roots") && t > 1.1 && t < 2.7) {
             int due = (int) ((t - 1.1) / (act == 3 ? .26 : .36));
@@ -189,7 +193,7 @@ final class Hawthorn extends Wyrm {
                 // Where we are going to be if we just keep running the same way.
                 double lead = .55 + r.nextDouble() * .4, x = target.posX + Shots.goingX(target) * lead, z = target.posZ + Shots.goingZ(target) * lead;
                 double[] p = sprouted % 3 == 0 ? about(target.posX, target.posZ, 4) : open(x, z) ? new double[]{x, ground(x, z), z} : about(target.posX, target.posZ, 1);
-                Shots.erupt(me, "thorn", p[0], p[1], p[2], .8, 1.35, me.blow(THORN, 1));
+                Shots.erupt(me, "thorn", p[0], p[1], p[2], Rise.THORN.wait, Rise.THORN.wide, me.blow(THORN, 1));
             }
         }
         if (a.equals("roots") && t < 1) sprouted = 0;

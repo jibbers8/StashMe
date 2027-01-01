@@ -9,8 +9,14 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+/**
+ * There is no getting through a blow any more, so there has to be a way round each that no guard holds against. Here somebody stands in the worst place, takes
+ * a quarter of a second to understand, and then walks back or aside at once, or turns round and sprints. How blows turn, go forward and reach is as
+ * game.foe.EntityFoe and Wyrm have it. Rings along the ground are for jumping and are not reckoned here.
+ */
 public class AfootTest {
     static final double TICK = .05, GOING = .15, SEES = .25, TURNS = .15, SPRINT = 7.3, ASIDE = 5.6, BACK = 4.6;
 
@@ -112,22 +118,130 @@ public class AfootTest {
         return f.way == Foe.Way.DRAGON ? Math.max(8, m.keeps + 3) : Math.max(m.from, m.to) + f.wide / 2 + .3;
     }
 
-    static double latest(Foe f, Foe.Move m, Act act) {
-        for (double late = 0; late <= act.strike + 1e-6; late += .05) {
-            boolean all = true;
-            for (double d = nearest(f, m); d <= farthest(f, m) + 1e-6 && all; d += .25) all = out(f, m, act, d, act.strike - late);
-            if (all) return late;
+    /** When somebody has seen what is coming: a good moment after it has begun, and for a blow with a side to it not before it has stopped turning with him. */
+    private static double seen(Foe.Move m, Act act) {
+        return act.wide >= 300 ? SEES + .15 : m.settles(act.strike) + SEES;
+    }
+
+    /** No guard holds against the red ones. So whoever has understood can always walk, or turn round and run. */
+    @Test
+    public void everyRedOneHasAWayOut() {
+        StringBuilder none = new StringBuilder();
+        for (Foe f : Foe.all()) for (Foe.Move m : f.moves) {
+            if (!m.red || m.shot != null || m.act.equals("gore") && f.way == Foe.Way.DRAGON) continue;
+            Act act = Roles.act(f.id, m.act, m.lunge);
+            for (double d = nearest(f, m); d <= farthest(f, m) + 1e-6; d += .25) {
+                // And no harm in having been quicker than that.
+                for (double s : new double[]{seen(m, act), SEES}) if (!out(f, m, act, d, s)) none.append(String.format("%n%s, %s: from %.2f away, %.2f after it began", f.id, m.act, d, s));
+            }
         }
-        return -1;
+        assertEquals("No way out on foot:" + none, 0, none.length());
+    }
+
+    /** A dragon's teeth and claws a guard does hold, for them that have the breath for it. But they too can be walked out of. */
+    @Test
+    public void aDragonCanBeWalkedAwayFrom() {
+        for (Foe f : Foe.all()) for (Foe.Move m : f.moves) {
+            if (f.way != Foe.Way.DRAGON || m.red || m.shot != null) continue;
+            Act act = Roles.act(f.id, m.act, m.lunge);
+            for (double d = nearest(f, m); d <= farthest(f, m) + 1e-6; d += .5) assertTrue(f.id + ", " + m.act + ": no way out on foot from " + d, out(f, m, act, d, SEES));
+        }
+    }
+
+    /** From the very middle of whatever comes up out of the ground. */
+    @Test
+    public void risesCanBeWalkedOutOf() {
+        for (Rise r : Rise.values()) {
+            double far = Math.max(BACK * (r.wait - SEES - GOING / 2), SPRINT * (r.wait - SEES - TURNS - GOING / 2));
+            assertTrue(r + ": only " + far, far > r.wide + .2);
+        }
+    }
+
+    /** Whether a dragon that comes at him with all of itself gets him, as game.foe.Hawthorn and Kiln have it. */
+    static boolean run(Foe f, Rush r, double far, double sees, double way, double pace) {
+        double px = 0, pz = far, x = 0, z = 0, yaw = 0, v = 0, going = 0, gores = -1, closest = 99;
+        Act act = r == Rush.CHARGE ? Roles.act(f.id, "gore") : null;
+        for (int i = 1; i < 80; i++) {
+            double t = i * TICK;
+            if (t > sees) v = Math.min(pace, v + pace * TICK / GOING);
+            px += Math.sin(way) * v * TICK;
+            pz += Math.cos(way) * v * TICK;
+            double to = Math.IEEEremainder(Math.atan2(px - x, pz - z) - yaw, Math.PI * 2), d = Math.hypot(px - x, pz - z), most = Math.toRadians(gores >= 0 ? 0 : r.turn(t)) * TICK;
+            yaw += Math.max(-most, Math.min(most, to));
+            double wants = gores >= .5 ? 0 : gores >= 0 ? 11 : r.pace(t);
+            going = r == Rush.ROLL ? wants : Math.min(wants, going + .9);
+            x += Math.sin(yaw) * going * TICK;
+            z += Math.cos(yaw) * going * TICK;
+            if (t < r.sets) continue;
+            if (r == Rush.CHARGE) {
+                closest = Math.min(closest, d);
+                if (gores < 0) {
+                    if (d < 11.4 && Math.toDegrees(Math.abs(to)) < 20) gores = 0;
+                    if (d > closest + 3.5) return false;
+                    continue;
+                }
+                gores += TICK;
+                if (gores < act.strike || gores > act.spent) continue;
+                d = Math.hypot(px - x, pz - z) - .3;
+                to = Math.toDegrees(Math.abs(Math.IEEEremainder(Math.atan2(px - x, pz - z) - yaw, Math.PI * 2)));
+                if (d <= act.reach && to <= act.wide / 2 + Math.toDegrees(Math.atan2(.3, Math.max(.3, d + .3)))) return true;
+                float[][] now = bulks(f, act)[(int) Math.round(gores / TICK)];
+                double dx = px - x, dz = pz - z;
+                if (touches(f, "gore", now, dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw))) return true;
+            } else {
+                if (t > r.sets + (r == Rush.ROLL ? 2.2 : 1.4)) return false;
+                double ahead = r == Rush.ROLL ? .6 : 2.4, wide = r == Rush.ROLL ? 2.9 : 2.8;
+                if (Math.hypot(px - x - Math.sin(yaw) * ahead, pz - z - Math.cos(yaw) * ahead) <= wide) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean aside(Foe f, Rush r, double far, double sees) {
+        for (int i = 2; i <= 6; i++) for (int side = -1; side <= 1; side += 2) {
+            double way = side * i * Math.PI / 10;
+            if (!run(f, r, far, sees, way, i < 4 ? BACK : ASIDE) || !run(f, r, far, sees + TURNS, way, SPRINT)) return true;
+        }
+        return false;
+    }
+
+    /** Gored, rolled over or slid into: not if he waits until it has made up its mind, and not if he runs at once. */
+    @Test
+    public void rushesCanBeSteppedOutOf() {
+        for (Rush r : new Rush[]{Rush.CHARGE, Rush.ROLL, Rush.SLIDE}) for (double far = r.from - (r == Rush.CHARGE ? 3 : 0); far < r.from + 9; far++) {
+            Foe f = Foe.of(r == Rush.CHARGE ? "hawthorn" : "kiln");
+            for (double s = SEES; s <= r.sets - r.sure + SEES + 1e-6; s += .05) assertTrue((r == Rush.CHARGE ? "the charge" : r == Rush.ROLL ? "the roll" : "the slide") + " from " + far + ", run from it after " + s, aside(f, r, far, s));
+        }
+    }
+
+    /** Whether a breath drawn across the floor ever burns him. He goes straight (0: away), or keeps circling it at the same distance. */
+    static boolean burnt(Sweep s, double far, double sees, double way, double pace, boolean circles) {
+        double px = 0, pz = far, yaw = 0, v = 0;
+        for (int i = 1; i * TICK < s.until; i++) {
+            double t = i * TICK, now = Math.atan2(px, pz);
+            if (t > sees) v = Math.min(pace, v + pace * TICK / GOING);
+            double a = circles ? now + Math.signum(way) * Math.PI / 2 : way;
+            px += Math.sin(a) * v * TICK;
+            pz += Math.cos(a) * v * TICK;
+            double to = Math.toDegrees(Math.IEEEremainder(Math.atan2(px, pz) - Math.toRadians(yaw), Math.PI * 2)), most = s.turn(t) * TICK;
+            yaw += Math.max(-most, Math.min(most, to));
+            to = Math.toDegrees(Math.IEEEremainder(Math.atan2(px, pz) - Math.toRadians(yaw), Math.PI * 2));
+            if (s.burns(t) && Math.hypot(px, pz) <= s.far && Math.abs(to - s.at(t)) <= s.half) return true;
+        }
+        return false;
+    }
+
+    static boolean unburnt(Sweep s, double far, double sees) {
+        for (int i = 0; i <= 10; i++) for (int side = -1; side <= 1; side += 2) {
+            double way = side * (i + .01) * Math.PI / 10;
+            if (!burnt(s, far, sees + TURNS, way, SPRINT, false) || i < 4 && !burnt(s, far, sees, way, BACK, false) || i == 5 && (!burnt(s, far, sees, way, ASIDE, true) || !burnt(s, far, sees + TURNS, way, SPRINT, true))) return true;
+        }
+        return false;
     }
 
     @Test
-    public void table() {
-        for (Foe f : Foe.all()) for (Foe.Move m : f.moves) {
-            if (m.shot != null || m.act.equals("gore") && f.way == Foe.Way.DRAGON) continue;
-            Act a = Roles.act(f.id, m.act, m.lunge);
-            double l = latest(f, m, a);
-            System.out.printf("%-14s %-8s %s strike %.2f spent %.2f end %.2f reach %.1f wide %3.0f track %3.0f x%.1f | %.2f before, %.2f after start %s%n", f.id, m.act, m.red ? "RED" : "   ", a.strike, a.spent, a.end, a.reach, a.wide, m.track, f.scale, l, a.strike - l, l < 0 ? "NEVER" : a.strike - l < SEES ? "TOO SOON" : "");
-        }
+    public void breathsCanBeRunRound() {
+        Sweep[] all = {Sweep.HAWTHORN, Sweep.DIRGE, Sweep.KILN};
+        for (int k = 0; k < 3; k++) for (double far = k == 2 ? 6 : 7; far < all[k].far + 1; far++) assertTrue("breath " + k + " from " + far, unburnt(all[k], far, SEES + .15));
     }
 }

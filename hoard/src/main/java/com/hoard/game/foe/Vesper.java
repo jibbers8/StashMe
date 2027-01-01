@@ -8,6 +8,7 @@ import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Rise;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -241,7 +242,7 @@ public final class Vesper extends Wyrm {
             aimed("bite");
             return;
         }
-        if (d < 28 && Math.abs(side) < 100 && ready("gust") && r.nextInt(3) == 0) {
+        if (d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
             aimed("gust");
             return;
         }
@@ -284,12 +285,12 @@ public final class Vesper extends Wyrm {
                 }
             }
         } else if (a.equals("bite")) {
-            if (t < .9) aim();
+            if (t < .6) aim();
         } else if (a.equals("gust")) {
             if (t >= 1.2 && last == 0) {
                 last = 1;
                 double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw));
-                if (d < 30 && side < 110 && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
+                if (d < 24 && side < 80 && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
             }
         } else if (a.equals("flares")) {
             int due = t < 1.2 ? 0 : Math.min(5 + act, (int) ((t - 1.2) / .28) + 1);
@@ -297,7 +298,7 @@ public final class Vesper extends Wyrm {
                 flares++;
                 if (at >= 0) {
                     double q = r.nextDouble() * 6.283, w = flares % 2 == 0 ? 0 : 3.5;
-                    Shots.erupt(me, "vent", p.posX + Shots.goingX(p) * .5 + Math.cos(q) * w, p.posY, p.posZ + Shots.goingZ(p) * .5 + Math.sin(q) * w, 1.1, 1.7, me.blow(me.kind.move("flares"), 1));
+                    Shots.erupt(me, "vent", p.posX + Shots.goingX(p) * .5 + Math.cos(q) * w, p.posY, p.posZ + Shots.goingZ(p) * .5 + Math.sin(q) * w, Rise.FLARE.wait, Rise.FLARE.wide, me.blow(me.kind.move("flares"), 1));
                 } else {
                     float[] o = new float[6];
                     course.stand(me.posX, me.posY, me.posZ, 0);
