@@ -64,6 +64,11 @@ final class Boat extends Aside {
         if (beat == 2) {
             // It has all the time in the world. So does what is down there.
             if (in && p.rotationPitch > 48) looked += dt;
+            // Something down there breathes, and it comes up beside us.
+            if (in && looked == 0 && (when(4, dt) || when(12, dt) || when(22, dt))) {
+                double r = Math.toRadians(boat.yaw);
+                for (int i = 0; i < 4; i++) Passing.ring(boat.x + Math.cos(r) * (1.5 + i * .2) + Passing.off(.3), y + .33, boat.z + Math.sin(r) * (1.5 + i * .2) + Passing.off(.3), .1, .7, 1.4);
+            }
             if (looked > 1 && looked - dt <= 1) {
                 Passing.cue("wonder");
                 Passing.still(10);
@@ -110,9 +115,15 @@ final class Boat extends Aside {
         // While we look, it is night down there, as it has been for a long time.
         deep += ((beat == 2 && looked > .4f ? 1 : 0) - deep) * Math.min(1, dt * .5f);
         if (deep > .01f) s.mood.night(deep);
-        if (looked <= 1 || beat != 2) return;
-        // Once, a long way down, something lights up from the inside. Like a heart, if hearts were that slow.
+        if (beat != 2) return;
         Places.Place m = spot("aside.boat.middle");
+        if (looked <= 1) {
+            // Hardly to be seen: light from under a boat makes anybody look over the side.
+            float faint = .2f * (float) Math.pow(Math.max(0, Math.sin(t * .7)), 4);
+            if (faint > .01f) s.lamps.add(new Stage.Lamp(m.x, y - 11, m.z, 1.3f * faint, .75f * faint, .35f * faint, 26));
+            return;
+        }
+        // Once, a long way down, something lights up from the inside. Like a heart, if hearts were that slow.
         float glow = (float) Math.pow(Math.max(0, Math.sin((looked - 1) / 5 * Math.PI)), 2);
         s.lamps.add(new Stage.Lamp(m.x, y - 11, m.z, 1.3f * glow, .75f * glow, .35f * glow, 26));
         s.motes.add(new Stage.Mote("glow", m.x, y - 11.5, m.z, 5 * glow, 0, 1, .7f, .35f, .55f * glow, 1.6f));
