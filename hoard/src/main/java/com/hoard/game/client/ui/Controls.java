@@ -140,9 +140,9 @@ public final class Controls {
         }
         if (code < 0) return "Mouse " + (code + 101);
         String s = GameSettings.getKeyDisplayString(code);
-        if (s.length() == 1) return s.toUpperCase();
+        if (s.length() == 1) return s.toUpperCase(java.util.Locale.ROOT);
         s = s.replace("NUMPAD", "Num ");
-        return s.substring(0, 1).toUpperCase() + s.substring(1).toLowerCase();
+        return s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Fills in {key.hoard.talk} and the like with [E]. */
