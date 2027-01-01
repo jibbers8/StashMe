@@ -54,7 +54,8 @@ public final class Glass {
     private static final List<Said> SAID = new ArrayList<Said>();
     private static String here = "", hint, hintKey;
     private static int hintLeft;
-    private static boolean was;
+    /** Whether Minecraft still wants to tell them how to open the inventory. Not while we are in the country. */
+    private static boolean was, hintWas;
 
     private static final class Said {
         final Hud.Word word = new Hud.Word();
@@ -70,11 +71,9 @@ public final class Glass {
     }
 
     public static void ready() {
-        Minecraft mc = Minecraft.getMinecraft();
         Choices.load();
         Pane.ready();
         Spare.ready();
-        mc.gameSettings.showInventoryAchievementHint = false;
     }
 
     /** The same for every picture of our country: what the player has chosen about how it looks. */
@@ -406,6 +405,8 @@ public final class Glass {
         } else wasX = 0;
         if (in != was) {
             was = in;
+            if (in) hintWas = mc.gameSettings.showInventoryAchievementHint;
+            mc.gameSettings.showInventoryAchievementHint = !in && hintWas;
             if (in) com.hoard.game.Hardness.say(Choices.hard);
             hud = new Hud();
             here = "";
