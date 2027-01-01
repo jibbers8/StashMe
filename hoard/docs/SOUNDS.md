@@ -14,6 +14,7 @@ candlewright `out|flare`, gatekeeper `slam`, heron `tip`, fetch `bounce|back`, w
 **Foes** `.alert|attack|hurt|die|idle|step` for `goblin ogre wolf boar bones drowned wight imp armour troll gilded human`, and `goblin.laugh|flee`, `wolf.howl`, `wight.wail`, `foe.glint` (cannot be parried), `foe.call`, `drum.beat|stop`, `pot.throw|break`
 **Dragons** `.inhale|roar|breath|wing|step|hurt|die|land` for `hawthorn dirge kiln vesper`, `.pant` for the first three, `dirge.wail`, `vesper.shed`; `inhale` (.6 to .9 s, ends with the mouth opening) goes before a roar or a breath, those two begin at once, breath is about 2.5 s; `die` is one sound cut to the whole death
 **Hawthorn's hollow** `jaws` (a dragon's teeth meeting on nothing), `tree.creak` (.6 s, wood about to go), `tree.fall` (a bough or a trunk comes down or is torn out), `thorn.stir` (.7 s, something under the earth), `thorn.rise`, `spring` (3 s: everything opening at once, birds at the end of it)
+**Chains** `chain.rattle` (a length of it shaken, or a pin struck out), `taut` (all of it drawn tight at once, .8), `snap` (a link gives, the rest comes down), `drag` (over stone; asked for again every few blocks), `round` (one full turn of it through the air)
 **Ours** `pup.chirp|purr|spark|growl|roar|fetch|sleep` (`hawthorn.wing` for its wings)
 **Menus** `ui.hover|click|open|close|coin|take|equip|page|quest|quest.done|deny|buy`, `coin.spill` **World** `door`, `chest`, `hearth`, `stones`, `beacon`, `anvil`, `bird` (the first morning)
 **Talk** `talk.low|high|ghost|goblin`, one syllable under every third letter

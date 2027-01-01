@@ -28,6 +28,7 @@ final class Ridge implements Eyes.Prop {
     private boolean gone;
 
     private Ridge() {
+        motion.lost = com.hoard.game.foe.Bonds.LOOSE;
     }
 
     static void register() {

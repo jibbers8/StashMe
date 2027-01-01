@@ -551,9 +551,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
      * dies when its health is.
      */
     public Blow.Outcome take(Blow b) {
-        if (ours && b.from instanceof EntityPlayer) return Blow.Outcome.MISSED;
         if (safe && !isDead && !worldObj.isRemote && dying < 0 && mind.tapped(b)) return Blow.Outcome.HURT;
-        if (isDead || worldObj.isRemote || dying >= 0 || safe) return Blow.Outcome.MISSED;
+        if (isDead || worldObj.isRemote || dying >= 0 || safe || ours && b.from instanceof EntityPlayer) return Blow.Outcome.MISSED;
         if (b.from instanceof EntityPlayerMP) by = (EntityPlayerMP) b.from;
         double wx = b.way == null ? b.from == null ? 0 : posX - b.from.posX : b.way.xCoord, wz = b.way == null ? b.from == null ? 1 : posZ - b.from.posZ : b.way.zCoord, l = Math.max(1e-4, Math.sqrt(wx * wx + wz * wz));
         wx /= l;
@@ -743,7 +742,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         }
         // Only the goblins have a cry of their own for running away.
         if (what.equals("flee") && !kind.voice.equals("goblin")) what = "hurt";
-        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 || kind.way == Foe.Way.RANGED && what.equals("attack") ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
+        // A giant's son, but he was brought up at a table.
+        boolean deep = kind.id.equals("hald") && !what.equals("step");
+        Foes.noise(worldObj, (deep ? "human" : kind.voice) + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 || kind.way == Foe.Way.RANGED && what.equals("attack") ? 2 : 1, pitch * (deep ? .66f : 1) * (.92f + rand.nextFloat() * .16f));
     }
 
     // ---- doing something

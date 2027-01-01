@@ -33,6 +33,35 @@ public final class Chain {
         return new Chain(on, name, many, wide, long_, thick, c, c.shade(-1));
     }
 
+    /** The kind ships hang on: round at the ends, as thick as an arm, and with a bar across the middle so that it cannot be pulled narrow. */
+    public static Chain forged(Model on, String name, int many, int colour) {
+        Coat c = Coat.plate(Coat.ramp(colour));
+        return new Chain(on, name, many, c, c.shade(-1), c.shade(1));
+    }
+
+    private Chain(Model on, String name, int many, Paint a, Paint b, Paint worn) {
+        link = new int[many];
+        each = 8.2f;
+        for (int i = 0; i < many; i++) {
+            Model.Bone k = on.root(name + i, 0, 0, 0);
+            Paint p = i % 2 == 0 ? a : b;
+            boolean flat = i % 2 == 0;
+            for (int e = -1; e <= 1; e += 2) {
+                side(k, flat, e > 0 ? 2 : -4, -4, 2, 8, .25f, p);
+                // What rubs on the next one is bare.
+                side(k, flat, -1.5f, e > 0 ? 4.2f : -6.2f, 3, 2, .2f, worn);
+                for (int q = -1; q <= 1; q += 2) side(k, flat, q > 0 ? 1.2f : -3.2f, e > 0 ? 3.3f : -5.3f, 2, 2, .22f, p);
+            }
+            side(k, flat, -2, -1, 4, 2, -.3f, p);
+            link[i] = k.index;
+        }
+    }
+
+    private static void side(Model.Bone k, boolean flat, float x, float z, int wide, int long_, float more, Paint p) {
+        if (flat) k.over(x, -1, z, wide, 2, long_, more, p);
+        else k.over(-1, x, z, 2, wide, long_, more, p);
+    }
+
     /** All of it together, drawn tight. */
     public float all() {
         return each * link.length;

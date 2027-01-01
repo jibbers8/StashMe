@@ -6,8 +6,10 @@ import com.hoard.game.Hoard;
 /** The four chains Kiln was put on eleven years ago: where each is made fast, how long it is, and which of them still hold. The last is in what is lost of him, far above anything that can be struck off. */
 public final class Bonds {
     public static final int MANY = 4;
-    /** In {@link EntityFoe#lost}: the first of the four that have given, and the whole of it with the ring on his back: cut loose. */
-    private static final int FIRST = 24, LOOSE = 1 << 28;
+    /** In {@link EntityFoe#lost}: the first of the four that have given. */
+    private static final int FIRST = 24;
+    /** And the whole of it with the ring on his back: cut loose. So he has to be drawn everywhere, afterwards. */
+    public static final int LOOSE = 1 << 28;
     /** Blocks it has over, when he stands in the middle. */
     private static final double SLACK = 5.5;
     private static Places of;

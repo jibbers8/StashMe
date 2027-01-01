@@ -23,8 +23,8 @@ final class Bound {
     Bound() {
         for (int i = 0; i < Bonds.MANY; i++) {
             Model m = new Model("chain", (int) GRAIN), r = new Model("chain", (int) GRAIN);
-            links[i] = Chain.iron(m, "l", LINKS, 6, 12, 2, 0x5C4A44);
-            ends[i] = Chain.iron(r, "l", 16, 6, 12, 2, 0x4E4240);
+            links[i] = Chain.forged(m, "l", LINKS, 0x5C4A44);
+            ends[i] = Chain.forged(r, "l", 16, 0x4E4240);
             line[i] = new Stage.Actor(new Pose(m.done()));
             rest[i] = new Stage.Actor(new Pose(r.done()));
             gave[i] = -1;
@@ -71,8 +71,36 @@ final class Bound {
 
     private double[] lay;
 
+    /** They outlast him: what lay in the hall when he was gone goes on lying there. */
+    private static final java.util.List<Stage.Actor> LEFT = new java.util.ArrayList<Stage.Actor>();
+    private static boolean his;
+
+    static void forget() {
+        LEFT.clear();
+    }
+
+    static void left(Stage s) {
+        net.minecraft.entity.Entity p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (his || LEFT.isEmpty() || p == null) {
+            his = false;
+            return;
+        }
+        Stage.Actor one = LEFT.get(0);
+        if (p.getDistanceSq(one.x, one.y, one.z) > 110 * 110) forget();
+        else s.actors.addAll(LEFT);
+    }
+
+    /** Dead, he holds nothing up any more. */
+    void drops(Seen o, Stage s, float dt) {
+        double[] r = o.bone("ring");
+        if (lay == null && r != null) lay = new double[]{r[0], Ways.floor(o.foe.worldObj, r[0], o.y + 1, r[2], 6) + .2, r[2], r[1]};
+        lies(o, s, dt);
+    }
+
     private void lies(Seen o, Stage s, float dt) {
         if (lay == null) return;
+        his = true;
+        LEFT.clear();
         lay[3] = Math.max(lay[1], lay[3] - dt * 9);
         for (int i = 0; i < Bonds.MANY; i++) {
             double[] c = Bonds.at(i), to = gave[i] >= 0 && end[i] != null ? end[i] : lay;
@@ -85,6 +113,37 @@ final class Bound {
             links[i].hang(line[i].pose.clear(), a, b, 40, (float) (lay[1] - .1 - c[1]) * GRAIN, 0, 0);
             s.actors.add(line[i].at(c[0], c[1], c[2], 180));
             line[i].pose.settle();
+            LEFT.add(line[i]);
+            if (to == lay) continue;
+            double dx = lay[0] - c[0], dz = lay[2] - c[2];
+            stump(o, s, i, c, dx, dz, Math.sqrt(dx * dx + dz * dz) + .01, o.motion);
+            LEFT.add(rest[i]);
+        }
+    }
+
+    private double rose = -1;
+
+    /** Up through the smoke hole, which was made for smoke. */
+    private void leaves(Seen o, float dt) {
+        if (lay == null) return;
+        double up = o.y - lay[1], was = rose < 0 ? up : rose;
+        rose = up;
+        if (up < .4) return;
+        // What his wings throw down comes back off the floor.
+        if (up < 16 && Dust.R.nextFloat() < dt * 40 * (1 - up / 16)) {
+            double a = Dust.R.nextDouble() * 6.283, x = o.x + Math.cos(a) * 3, z = o.z + Math.sin(a) * 3, v = 7 + Dust.R.nextDouble() * 5;
+            Dust.mote("smoke", x, lay[1] + .3, z, Math.cos(a) * v, .6, Math.sin(a) * v, .7, 2.2, 0x8C8078, .45, 0, -.1, 1.6, 1.6);
+        }
+        for (int k = 0; k < 3; k++) {
+            double at = 17 + k * 7;
+            if (was >= at || up < at) continue;
+            for (int i = 0; i < 9; i++) {
+                double a = Dust.R.nextDouble() * 6.283, x = o.x + Math.cos(a) * 7.4, y = lay[1] + at + 5, z = o.z + Math.sin(a) * 7.4;
+                for (int j = 0; j < 5; j++) Dust.chip(x + Dust.off(.6), y + Dust.off(.6), z + Dust.off(.6), Dust.off(1.6), -Dust.R.nextDouble() * 2, Dust.off(1.6), .16 + .05 * k + Dust.R.nextDouble() * .34, j % 2 == 0 ? 0x4C4A50 : 0x5E5A5C, 0, 3.6);
+                for (int j = 0; j < 4; j++) Dust.mote("smoke", x + Dust.off(1), y + Dust.off(1), z + Dust.off(1), Dust.off(1), -2, Dust.off(1), .8, 1.4, j == 0 ? 0x6E686A : 0xE8ECF4, .6, 0, .35, .6, 3);
+            }
+            Noises.at("hit.stone.heavy", o.x, lay[1] + at, o.z, 5, .55f + .12f * k);
+            Feel.rattle(.4f - .1f * k);
         }
     }
 
@@ -92,6 +151,7 @@ final class Bound {
         Motion m = o.motion;
         if (Bonds.loose(m.lost)) {
             lies(o, s, dt);
+            leaves(o, dt);
             return;
         }
         double[] ring = o.bone("ring");
