@@ -149,7 +149,7 @@ final class Hawthorn extends Wyrm {
                     wants = -8;
                     return;
                 }
-                if (d < Rush.CHARGE.from - 5) {
+                if (d < Rush.CHARGE.from - 3) {
                     // No room for it behind her.
                     charge = 0;
                     rest("charge", 5);
