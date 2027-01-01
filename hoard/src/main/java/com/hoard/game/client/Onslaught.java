@@ -19,10 +19,10 @@ import java.util.Random;
  * What there is to see of the night of the siege besides those who fight in it: the evening going out of the sky and into the lamps they carry,
  * the line of those coming up from the vale, the crowd before the gate, and the bars.
  */
-final class Onslaught implements Eyes.Prop {
+public final class Onslaught implements Eyes.Prop {
     static final Onslaught I = new Onslaught();
     /** The road they come by, out of the trees beyond the vale, along the lake, and up the causeway: x z. */
-    private static final double[] ROAD = {792, 436, 770, 439, 752, 446, 742, 453, 733, 462, 724, 467, 711, 467, 692, 476, 673, 483, 657, 494, 647, 508, 642, 528, 636, 542, 618, 545, 598, 545, 597, 531, 600, 517, 601, 501, 608, 489, 615, 482, 614, 475, 603, 475, 590, 476, 582, 479, 576, 483, 571, 489, 563, 497, 557, 500, 551, 500};
+    private static final double[] ROAD = {792, 436, 770, 439, 752, 446, 742, 453, 733, 462, 724, 467, 711, 467, 692, 476, 673, 483, 657, 494, 647, 508, 642, 528, 636, 542, 618, 545, 598, 545, 597, 531, 600, 517, 601, 501, 608, 489, 615, 482, 614, 475, 603, 475, 590, 476, 582, 479, 576, 483, 571, 489, 565, 494, 560, 499, 546, 500.5};
     private static final int LIGHTS = 74, NEAR = 15;
     private static final double APART = 4.6;
 
@@ -52,6 +52,8 @@ final class Onslaught implements Eyes.Prop {
         double at = Feel.now() - t.getInteger("t") / 20.0;
         kiln = t.getBoolean("kiln");
         open = t.getBoolean("open");
+        // Lights on a hill have no music. Ladders have.
+        Music.siege(!what.equals("end") && s != null && s != Siege.Stage.NIGHT);
         if (what.equals("end")) {
             stage = null;
             return;
@@ -63,14 +65,16 @@ final class Onslaught implements Eyes.Prop {
         if (stage == Siege.Stage.NIGHT && t.getInteger("t") > 0 && what.equals("stage") && line > 0) woken = true;
         if (what.equals("horn")) {
             // From over there, and then from the hill behind it.
-            Noises.far("foe.call", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
+            Noises.far("siege.horn", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
         }
         if (what.equals("boom")) {
             double d = mc.thePlayer == null ? 99 : mc.thePlayer.getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             if (d < 40) Feel.rattle((float) (.34 * (1 - d / 44)));
             shaken = 1;
+            Noises.far("siege.ram", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2.4f, 120);
             for (int i = 0; i < 26; i++) Dust.mote("smoke_1", 538.6 + Dust.off(.6), 112.2 + Dust.R.nextDouble() * 6, 500.5 + Dust.off(2.6), -1.2 + Dust.off(.6), -.3, Dust.off(.5), .5, .9, 0xA89A88, .5, 0, .6, .7, 1.8);
         }
+        if (what.equals("ladder")) Noises.far("siege.ladder", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 60);
         if (what.equals("ladder")) for (int i = 0; i < 8; i++) Dust.mote("smoke_1", t.getDouble("x") - .5, t.getDouble("y"), t.getDouble("z") + Dust.off(.6), -1 + Dust.off(.5), .6, Dust.off(.6), .35, .7, 0xB8AFA0, .5, 0, .4, .8, 1);
     }
 
@@ -119,6 +123,7 @@ final class Onslaught implements Eyes.Prop {
         s.stars = Math.max(s.stars, .5f * dusk);
         if (Hoard.land() == null) return;
         if (way == null) pave();
+        for (java.util.Iterator<double[]> i = over.keySet().iterator(); i.hasNext(); ) if (!falls(s, i.next(), dt)) i.remove();
         if (line > .01f) lights(s, t, dt, on && stage == Siege.Stage.NIGHT ? sec : 999);
         gate(s, dt);
     }
@@ -176,6 +181,37 @@ final class Onslaught implements Eyes.Prop {
         }
     }
 
+    /** Ladders on their way down: how far over, in degrees, how fast, and where its foot is. */
+    private final java.util.Map<double[], Stage.Actor> over = new java.util.LinkedHashMap<double[], Stage.Actor>();
+
+    /** Pushed off. It stands upright for a moment, as if it were thinking about it. */
+    static void topples(Seen s) {
+        I.over.put(new double[]{0, 16, s.x, s.y, s.z, 0}, s.actor);
+        Noises.at("hit.wood.heavy", s.x, s.y + 9, s.z, 1.6f, .8f);
+    }
+
+    private boolean falls(Stage s, double[] o, double dt) {
+        // Slow where it stands on end, and then there is no holding it.
+        o[1] += Math.sin(Math.toRadians(Math.max(4, o[0]))) * 150 * dt;
+        o[0] += o[1] * dt;
+        if (o[0] > 100) {
+            // Over the ledge with it, and down where nobody sees it.
+            o[5] += 20 * dt;
+            o[3] -= o[5] * dt;
+        }
+        if (o[0] > 100 && o[5] - 20 * dt < 1e-6) {
+            Noises.at("break", o[2] + 5, o[3], o[4], 1.8f, .7f);
+            Noises.at("land", o[2] + 5, o[3], o[4], 1.6f, .8f);
+            for (int i = 0; i < 26; i++) Dust.chip(o[2] + 1 + Dust.R.nextDouble() * 9, o[3] + .3, o[4] + Dust.off(.6), 1 + Dust.off(2), 2 + Dust.R.nextDouble() * 4, Dust.off(2), Dust.R.nextInt(3) == 0 ? .18 : .1, 0x6E5038, 0, 2);
+            for (int i = 0; i < 10; i++) Dust.mote("smoke_1", o[2] + 1 + Dust.R.nextDouble() * 8, o[3] + .2, o[4] + Dust.off(1), Dust.off(1), .6, Dust.off(1), .6, 1, 0x8A8074, .5, 0, .2, .8, 1.6);
+        }
+        Stage.Actor a = over.get(o);
+        a.at(o[2], o[3], o[4], 90);
+        a.pitch = (float) -Math.min(o[0], 128);
+        s.actors.add(a);
+        return o[5] < 24;
+    }
+
     private void gate(Stage s, double dt) {
         // They come down with the first lights and go up again by whoever's hand that is.
         float to = stage == null || open ? 1 : stage == Siege.Stage.NIGHT ? line > .3f ? 0 : 1 : 0;
@@ -192,9 +228,16 @@ final class Onslaught implements Eyes.Prop {
         s.actors.add(gate.at(539.5 - rock, 112 + bars * 4.3, 500.5, 90));
     }
 
+    /** Whether it is going on: then not everybody who has been struck by somebody is our business. */
+    public static boolean on() {
+        return I.stage != null;
+    }
+
     /** Another game. */
     static void clear() {
         I.stage = null;
+        Music.siege(false);
+        I.over.clear();
         I.dusk = I.line = 0;
         I.bars = 1;
         I.woken = false;
