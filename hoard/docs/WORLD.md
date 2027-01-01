@@ -7,7 +7,9 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Site | x, z | y | Size | What |
 |---|---|---|---|---|
 | start | 700, 470 | 108 | crest | A road over the shoulder of a hill at the wood's edge. **First sight of the game**: looking west, the whole vale, the lake, the castle black against the sun. An upset wagon |
-| Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, a causeway and gatehouse to the east. Great hall, keep, chapel, wizard's crooked tower, walls to walk |
+| Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, to the east a gatehouse and a causeway on arches over a cut in the rock. Keep, wizard's crooked tower, walls to walk. **The throne hall** lies east and west on the south side: the seat at 479, 515 under the west window, the door at 511, 515, the council's table with the country on it in a room to the north of it (491, 498), the chapel beside the door |
+| Sorrel's hold | 918, 525 | 99 | 34 x 32 | A yard under a bank in the Rustwood with sixty front doors in the bank; the gate is to the west. One door opens, at 935, 530 |
+| Lord Fenn's court | 412, 765 | 40 | 33 x 21 | Under the drowned village's pond. In by the top of his gate tower at 434, 752, off the planks, and down the stair |
 | Wickwater (in the code: mirrormere) | 450, 540 | 76 | r 90 | Lake round the rock's west and south. Boats. Drains south as a river, over a fall, to the Sallows |
 | Underwick | 590, 545 | 80 | 90 x 80 | Town on the lake's east shore: square, inn (the Second Candle), smithy, chandler's, 14 or so houses, jetties, market, allotments |
 | Rustwood | 700-1010, 340-820 | 84-110 | | Old oak and beech, streams, hollows, sunken paths |
@@ -51,6 +53,12 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `chest 10..14` | Caravan, palisade lookout, mill's upper floor, watchtower, hermit |
 | `chest 20..23` | Barrows 1, 2, 3 (lower room); the drowned village, by the lit lamp |
 | `chest 30..32` `chest 40` | Miners' huts; top of the lighthouse |
+| `throne` `throne dragon` | The seat in the throne hall, and the place for a dragon to lie beside it |
+| `council 1..5` `council table` | The chairs round the country on its table, and where one stands to look at it |
+| `seat orla` `seat sorrel` `seat fenn` `door hall` `door court` `door sorrel` `door fenn` | The middle of the floors they are fought on, size how far those reach; and the ways in |
+| `sorrel box` `sorrel bow 1..4` | His strongbox in the dugout; where his archers stand, two by the gate and two on the bank |
+| `fenn chair` `fenn court 1..8` `fenn wait 1..3` | His seat, the places at the tables, and the bench outside |
+| `siege gate` `siege way 1..3` `siege post 1..12` | The middle of the gateway; where the enemy comes from on the causeway, in the court and in the hall; where our side stands, 1 to 6 on the wall and the rest behind the gate |
 | `camp rustwood 4` | The top of the watchtower: whatever lives there |
 | `camp sallows 1..3` `crypt 1..3` | Upper and lower rooms of the barrows. `camp sallows 4` is the drowned village |
 | `camp cold 1` | The miners' yard |
