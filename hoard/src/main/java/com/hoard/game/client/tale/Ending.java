@@ -18,10 +18,13 @@ import java.util.List;
 /** The sun goes down. Then there is a night, the first there has been; and then the other thing. */
 final class Ending extends Freed {
     /** The sun going; the dark; the light coming; everybody, one after another. */
-    private static final float SUNSET = 11, NIGHT = 10, DAWN = 14, EACH = 3.6f;
+    private static final float SUNSET = 11, NIGHT = 10, DAWN = 14, LAST = 7;
     private final List<String[]> after = After.of(Ours.TALE, Ours.dragon);
     private final Shot sea, sky, east;
+    /** One for each of them, and one for the end. */
     private final Shot[] morning;
+    /** When each of them begins, and after them the end: who has more said about him stays longer. */
+    private final float[] begins;
     private final float all;
     private boolean out, birds;
     private float skip;
@@ -31,13 +34,40 @@ final class Ending extends Freed {
         sea = shot("sight sea", 90, 3, .5f);
         sky = shot("sight vale", 60, -34, 3);
         east = shot("sight vale", 262, 2, 2);
-        String[] m = {"sight village", "sight castle", "sight falls", "sight sorrow", "sight sallows", "sight lake", "sight light", "sight cold"};
-        java.util.List<Shot> l = new java.util.ArrayList<Shot>();
-        for (String s : m) if (Hoard.places().one(s) != null) l.add(shot(s, Float.NaN, -1, 1.2f));
-        if (l.isEmpty()) l.add(east);
-        morning = l.toArray(new Shot[l.size()]);
-        all = SUNSET + NIGHT + DAWN + after.size() * EACH + 7;
+        int n = after.size();
+        morning = new Shot[n + 1];
+        begins = new float[n + 1];
+        for (int i = 0; i <= n; i++) {
+            String mark = i == n ? "sight vale" : home(after.get(i)[0], i);
+            morning[i] = Hoard.places().one(mark) == null ? east : shot(mark, Float.NaN, -1, 1.2f);
+            if (i < n) begins[i + 1] = begins[i] + 2.2f + .3f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length;
+        }
+        all = SUNSET + NIGHT + DAWN + begins[n] + LAST;
         shots.clear();
+    }
+
+    /** Where we look while we hear of them. Not at them: nobody is put on the stage so far from where we stand. */
+    private static String home(String who, int i) {
+        switch (who) {
+            case "Queen Maud": return "sight castle";
+            case "Ambrose Tull": return "sight keep";
+            case "Reeve Moll": return "sight square";
+            case "Fennel Ash": return "sight sorrow";
+            case "Osk": return "sight sallows";
+            case "Mother Lull": return "sight village";
+            case "Garrick Stull": return "sight cold";
+            case "Hob Lantry": return "sight light";
+            case "Sir Osric Vane": return "start";
+            case "And you": return "sight castle";
+            default: return i % 3 == 0 ? "sight lake" : i % 3 == 1 ? "sight square" : "sight falls";
+        }
+    }
+
+    /** Which of them it is so long after the night, or how many there are if it is the end. */
+    private int card(float at) {
+        int i = 0;
+        while (i < after.size() && at >= begins[i + 1]) i++;
+        return i;
     }
 
     private static Shot shot(String mark, float yaw, float pitch, float up) {
@@ -85,11 +115,10 @@ final class Ending extends Freed {
             }
         } else {
             Sky.night = Sky.dawn = 1;
-            float at = (t - d) / (EACH * 3);
-            Shot o = morning[(int) at % morning.length];
-            float k = at % 1;
-            from(s, o, k, 4, .8f);
-            float edge = Math.min(k, 1 - k) * EACH * 3;
+            int i = card(t - d);
+            float many = i < after.size() ? begins[i + 1] - begins[i] : LAST, k = Math.min(1, (t - d - begins[i]) / many);
+            from(s, morning[i], k, 4, .8f);
+            float edge = Math.min(k, 1 - k) * many;
             dark = Math.max(0, 1 - edge * 1.6f);
         }
         if (t > all - 2.5f) dark = Math.max(dark, (t - all + 2.5f) / 2);
@@ -113,18 +142,18 @@ final class Ending extends Freed {
         line(w, "And then", about(t, n + 1.5f, n + 5), y);
         if (t > d) {
             float at = t - d;
-            int i = (int) (at / EACH);
-            float in = at - i * EACH;
+            int i = card(at);
+            float in = at - begins[i];
             if (i < after.size()) {
                 String[] a = after.get(i);
-                float k = about(in, .15f, EACH - .1f);
+                float k = about(in, .15f, begins[i + 1] - begins[i] - .1f);
                 w.push(0, 4 * (1 - Math.min(1, in * 3)), k);
                 Letters.QUILL.rimmed(w, a[0], (w.wide - Letters.QUILL.width(a[0])) / 2, y - 14, Inks.PALE);
                 int r = 0;
                 for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.DIM);
                 w.pop();
             } else {
-                float k = about(at, after.size() * EACH + .4f, all - d - .6f);
+                float k = about(in, .4f, LAST - .6f);
                 w.push(0, 0, k);
                 Big.rimmed(w, "Hoard", (w.wide - Letters.QUILL.width("Hoard") * 2) / 2f, w.high / 2 - 24, Inks.PALE);
                 line(w, "Good morning.", 1, w.high / 2 + 14);
