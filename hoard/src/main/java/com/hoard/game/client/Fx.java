@@ -279,10 +279,17 @@ public final class Fx {
     }
 
     static void set(Stage s) {
+        net.minecraft.client.entity.EntityPlayerSP p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
         for (Bit b : BITS) {
             if (b.age < 0) continue;
             if (b.film != null) b.picture = b.film[Math.min(b.film.length - 1, (int) (b.age / b.life * b.film.length))];
             float left = 1 - b.age / b.life, a = b.fade > 0 && left < b.fade ? left / b.fade : 1;
+            if (b.solid && p != null) {
+                // One that flies past our nose would be a wall for a frame: it is gone before it gets there.
+                double dx = b.x - p.posX, dy = b.y - p.posY - p.getEyeHeight(), dz = b.z - p.posZ;
+                a *= (float) Math.max(0, Math.min(1, (Math.sqrt(dx * dx + dy * dy + dz * dz) - .4) / .7));
+                if (a <= 0) continue;
+            }
             if (b.solid) s.chips.add(new Stage.Chip(b.x, b.y, b.z, b.size * a, b.turn, b.pitch, 0, b.red, b.green, b.blue, b.glow));
             else s.motes.add(new Stage.Mote(b.picture, b.x, b.y, b.z, b.size, b.turn, b.red, b.green, b.blue, b.alpha * a, b.glow));
         }
