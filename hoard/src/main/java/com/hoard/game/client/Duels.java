@@ -1,5 +1,7 @@
 package com.hoard.game.client;
 
+import com.hoard.engine.cast.Sorrel;
+import com.hoard.engine.gl.Stage;
 import com.hoard.game.foe.Ways;
 
 import net.minecraft.client.Minecraft;
@@ -21,6 +23,16 @@ final class Duels {
             return true;
         }
         return false;
+    }
+
+    /** The good lantern lights him, and us, and where he puts his feet. */
+    static void sorrel(Seen o, Stage s) {
+        float[] p = o.pose.mark("light");
+        if (p == null || (o.motion.lost & Sorrel.DARK_NOW) != 0 || o.motion.dead >= 0) return;
+        double[] at = o.world(p);
+        float f = .92f + .08f * (float) Math.sin(s.time * 13) * (float) Math.sin(s.time * 7.3);
+        s.lamps.add(new Stage.Lamp(at[0], at[1], at[2], 1.7f * f, .95f * f, .4f * f, 10));
+        s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], .9f * f, 0, 1, .72f, .36f, .5f, 1.4f));
     }
 
     /** Out of the floor in a fan: the heavy of it drops short, and the light of it hangs there. */

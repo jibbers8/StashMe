@@ -230,6 +230,7 @@ public final class Acted implements Hold.Scene {
     }
 
     private static int mood(String s) {
+        if (s.equals("chair")) return Motion.CHAIR;
         String[] all = {"stand", "sit", "sleep", "eat", "talk", "dance", "cower", "dead", "flat", "sing", "lead", "haul", "carry", "table"};
         for (int i = 0; i < all.length; i++) if (all[i].equals(s)) return i;
         return 0;

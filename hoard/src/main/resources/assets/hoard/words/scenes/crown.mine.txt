@@ -1,0 +1,21 @@
+/ It is a high step. She has you by the arm.
+at throne
+silence 15
+cast me at 4.2 .5 facing -1 .5
+cast queen at 4.2 -.5 facing -1 -.5
+cam 9.5 -1.6 1 -> -.5 0 2 fov 44
+walk me to 1 .5 for 3.4
+walk queen to 1 -.6 for 3.4
+wait 2.8
+cast me at -1 0 facing 6 0
+cast queen at .3 -1.5 facing -1 0
+mood me chair
+look queen to me
+shot face queen for 2.4
+act queen nod
+look me to 9 0 1.5
+cam 4.5 .7 -.6 -> -1 0 1.5 fov 40
+go 6.5 .7 -.8 -> -1 0 2.2 for 5
+wait 3
+dark 1 for 1.6
+wait 1.7

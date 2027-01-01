@@ -1,15 +1,19 @@
 package com.hoard.game.client.tale;
 
 import com.hoard.engine.gl.Stage;
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.ui.Hold;
 import com.hoard.game.client.ui.Show;
 import com.hoard.game.client.ui.Window;
+import com.hoard.game.foe.Ways;
 import com.hoard.rpg.glass.TalkBoard;
 import com.hoard.rpg.story.People;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.world.World;
 
 import java.util.List;
 
@@ -105,35 +109,68 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
 
     // ---- what is seen
 
-    /** Before them, a little to one side, wherever there is most room. */
+    /** Whoever of those at one table with the one who has the word is not that one himself: whom he listens to. Null for everybody else. */
+    static Folk.One heard(Folk.One o) {
+        if (now == null || now.out >= 0 || now.who == o || Hold.now() != now || !o.down() || !now.who.down()) return null;
+        return Math.abs(o.x - now.who.x) + Math.abs(o.z - now.who.z) < 16 ? now.who : null;
+    }
+
+    /** How much of the way from his face to there is free, 0 to 1: of walls, tables and chairs, and of everybody else. */
+    private double free(double ey, double x, double y, double z) {
+        World w = Minecraft.getMinecraft().theWorld;
+        double dx = x - who.x, dy = y - ey, dz = z - who.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz), rx = -dz / l, rz = dx / l;
+        for (double d = .3; d < l + .15; d += .1) {
+            double px = who.x + dx / l * d, py = ey + dy / l * d, pz = who.z + dz / l * d;
+            for (int side = -1; side <= 1; side++) {
+                double wide = side * Math.min(.2, .06 + d * .08);
+                if (d > .6 && Ways.solid(w, px + rx * wide, py, pz + rz * wide) || Ways.solid(w, px, py, pz)) return Math.max(0, d - .2) / l;
+            }
+            for (Folk.One o : Folk.here()) if (o != who && (o.x - px) * (o.x - px) + (o.z - pz) * (o.z - pz) < .2 && py > o.y && py < o.eyes() + .4) return Math.max(0, d - .5) / l;
+        }
+        return 1;
+    }
+
+    /** Before them, a little to one side, wherever nothing is between us and their face. */
     private void place(Stage s) {
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
-        double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-        dx /= d;
-        dz /= d;
-        // Room for a hat, for those who have one that needs it.
-        // And further off from whoever is larger than people are.
-        double big = who.lord == null ? 1 : Math.max(1, who.lord.foe().height / 1.95);
-        double best = -1, hat = who.who.id.equals("wizard") ? 1 : 0;
-        for (int side = -1; side <= 1; side += 2) {
-            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = (2.15 + hat * .35) * big;
-            double free = Camera.clear(who.x + cx * .4, ey, who.z + cz * .4, who.x + cx * far, ey + .06, who.z + cz * far) + .4;
-            if (free <= best + .1) continue;
-            best = free;
-            far = Math.max(1.1, Math.min(far, free));
-            Camera c = new Camera().at(who.x + cx * far, ey + .06, who.z + cz * far);
+        double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, yaw = Math.atan2(-dx, dz);
+        // Who sits does not turn round for us; so we come round to where his face is.
+        if (who.down()) {
+            double to = Math.toRadians(who.yaw), off = Math.IEEEremainder(yaw - to, Math.PI * 2);
+            yaw = to + Math.max(-.6, Math.min(.6, off));
+        }
+        // Room for a hat, for those who have one that needs it; and further off from whoever is larger than people are.
+        double big = who.lord == null ? 1 : Math.max(1, who.lord.foe().height / 1.95), hat = who.who.id.equals("wizard") ? 1 : 0, far = (2.15 + hat * .35) * big, best = -9;
+        for (int i = 0; i < ROUND.length; i++) for (int up = 0; up < 2; up++) {
+            double a = yaw + Math.toRadians(ROUND[i]), cx = -Math.sin(a), cz = Math.cos(a), cy = ey + (.06 + up * .45) * big;
+            double free = free(ey, who.x + cx * far, cy, who.z + cz * far), at = Math.max(1, far * free);
+            double worth = Math.min(1, at / (1.7 * big)) * 3 + free - Math.abs(Math.abs(ROUND[i]) - 24) / 60.0 - up * .3;
+            if (worth <= best + .02) continue;
+            best = worth;
+            int side = ROUND[i] < 0 ? -1 : 1;
+            Camera c = new Camera().at(who.x + cx * at, ey + (cy - ey) * at / far, who.z + cz * at);
             // They stand to one side of the picture and a little above its middle; the words are below.
-            double off = .3 * side * big;
-            c.towards(who.x + cz * off, ey - .2 * big + hat * .2, who.z - cx * off);
+            double off = .3 * side * big * Math.min(1, at / far);
+            c.towards(who.x + cz * off, ey - .2 * big * Math.min(1, at / far) + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
-            // The same seen from straight before them, a step further off, with their face in the upper half.
-            double wide = Math.max(1.3, Math.min(2.9, Camera.clear(who.x + dx * .4, ey, who.z + dz * .4, who.x + dx * 2.9, ey - .1, who.z + dz * 2.9) + .4));
-            plain = new Camera().at(who.x + dx * wide, ey - .1, who.z + dz * wide);
-            plain.towards(who.x, ey - .62 * wide / 2.9 - hat * .1, who.z);
-            plain.fov = 50;
+        }
+        // The same seen from straight before them, a step further off, with their face in the upper half.
+        double cx = -Math.sin(yaw), cz = Math.cos(yaw), wide = Math.max(1.3, 2.9 * big * free(ey, who.x + cx * 2.9 * big, ey - .1, who.z + cz * 2.9 * big));
+        plain = new Camera().at(who.x + cx * wide, ey - .1, who.z + cz * wide);
+        plain.towards(who.x, ey - .62 * wide / 2.9 - hat * .1, who.z);
+        plain.fov = 50;
+        // The council is seen whole before anybody has said anything in it.
+        if (t < .05f && !id.equals("small") && whose.at("council 5")) {
+            Places.Place table = Hoard.places().one("council table");
+            if (table != null) whole = new Camera().at(table.x + 1.6, table.y + 2.5, table.z + 1.9).towards(whose.x - .2, whose.eyes() - .35, whose.z);
         }
     }
+
+    /** Degrees to one side of straight before somebody, the best first. */
+    private static final int[] ROUND = {-24, 24, -38, 38, -10, 10, -55, 55};
+    /** A whole room and everybody in it, if that is where it begins. */
+    private Camera whole;
 
     @Override
     public void look(Stage s, float step) {
@@ -141,7 +178,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         turned = false;
         if (out < 0) t += step;
         else out += step;
-        if (!begun && t > .3f) {
+        float first = whole == null ? 0 : 2.6f;
+        if (!begun && t > .3f + first) {
             begun = true;
             board.start();
         }
@@ -152,6 +190,17 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         c.yaw = to.yaw + (float) Math.sin(t * .5) * .5f;
         c.pitch = to.pitch + (float) Math.sin(t * .37) * .35f;
         c.fov = to.fov - Math.min(2.5f, t * .12f);
+        if (whole != null && t < first + 1.4f) {
+            // From over the table, slowly nearer, and then in to her.
+            float in = Camera.smooth((t - first) / 1.4f), near = t * .11f;
+            Camera w = new Camera().at(whole.x, whole.y - near * .3, whole.z - near);
+            c.x = w.x + (c.x - w.x) * in;
+            c.y = w.y + (c.y - w.y) * in;
+            c.z = w.z + (c.z - w.z) * in;
+            c.yaw = whole.yaw + net.minecraft.util.MathHelper.wrapAngleTo180_float(c.yaw - whole.yaw) * in;
+            c.pitch = whole.pitch + (c.pitch - whole.pitch) * in;
+            c.fov = 62 + (c.fov - 62) * in;
+        }
         if (grave > .004f && plain != null) {
             float g = Camera.smooth(grave);
             c.x += (plain.x - c.x) * g;
