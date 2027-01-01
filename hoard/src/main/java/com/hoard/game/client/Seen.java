@@ -50,6 +50,9 @@ final class Seen implements EntityFoe.Glimpse {
     private static final float WHITE = .05f;
     private String jolted;
     private float jolt, joltHard, joltYaw;
+    /** Seconds since it was first drawn, and how many of them it takes to be all there. */
+    private float came = -1;
+    private static final float COMES = 1.3f;
     private float sinceFelt = 9, sinceStruck = 99, flash, steps, glint, lead;
 
     Seen(EntityFoe foe) {
@@ -58,7 +61,6 @@ final class Seen implements EntityFoe.Glimpse {
         pose = new Pose(role.model());
         actor = new Stage.Actor(pose);
         actor.scale = foe.kind.scale;
-        if (role instanceof Bulk) actor.near = role instanceof Part.Has ? 2.2f : .8f;
         motion.seed = foe.getEntityId() * 7919;
         motion.moodIn = 0;
         boolean great = role instanceof Part.Has;
@@ -286,7 +288,11 @@ final class Seen implements EntityFoe.Glimpse {
         dress(s, dt);
         if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
-        if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : 1.8f;
+        if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
+        // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.
+        if (came < 0) came = farther > 30 && !(role instanceof Part.Has) ? 0 : COMES;
+        else came = Math.min(COMES, came + dt);
+        actor.gone = 1 - came / COMES;
         s.actors.add(actor);
     }
 

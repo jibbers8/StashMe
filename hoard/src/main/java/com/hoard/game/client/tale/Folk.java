@@ -372,6 +372,7 @@ public final class Folk implements Eyes.Prop {
                 o.owed = 0;
                 o.seen = true;
             }
+            o.actor.gone = haze(far, 90);
             s.actors.add(o.actor);
         }
         for (Piece p : THINGS) {
@@ -383,8 +384,14 @@ public final class Folk implements Eyes.Prop {
                 p.y = ground(w, p.x, p.y, p.z);
                 p.gone = false;
             }
+            p.actor.gone = haze(far, 70);
             piece(s, p, dt, Math.sqrt(far));
         }
+    }
+
+    /** How much is missing of whoever is that far off, squared: nobody is there from one frame to the next. */
+    private static float haze(double far, double last) {
+        return (float) Math.max(0, Math.min(1, (Math.sqrt(far) - last + 10) / 9));
     }
 
     /** A hearth we have come by for the first time: it knows us from now on, and says so. */
