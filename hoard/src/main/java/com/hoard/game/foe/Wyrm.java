@@ -127,12 +127,17 @@ abstract class Wyrm extends Mind {
     /** Whoever was here has gone. It goes back to where it was lying, and is itself again by the time it gets there. */
     private void homeward() {
         act = -1;
+        leaves();
         me.aware = false;
         me.drop();
         me.safe = true;
         going = wants = 0;
         alone = 0;
         Shots.clear();
+    }
+
+    /** It is about to walk home, on its feet and where it can be seen. */
+    void leaves() {
     }
 
     private void walkHome() {

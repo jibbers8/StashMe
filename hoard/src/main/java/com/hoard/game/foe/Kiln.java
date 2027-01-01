@@ -3,21 +3,27 @@ package com.hoard.game.foe;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
+import com.hoard.game.net.Wire;
 import com.hoard.rpg.Foe;
 import com.hoard.rpg.Rise;
 import com.hoard.rpg.Rush;
 import com.hoard.rpg.Sweep;
+import com.hoard.rpg.Tables;
 
-import net.minecraft.util.MathHelper;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.WorldServer;
 
 /**
  * Armour over a furnace. Cold, there is no getting through him; he has to be let grow hot, when his plates go soft, and somebody has to be
- * standing near enough to make use of it. When he can hold no more he lets it all go at once, and that is where not to be.
+ * standing near enough to make use of it. When he can hold no more he lets it all go at once, and that is where not to be. Cold on hot slag
+ * cracks it, and cold on him while he is holding his breath chokes him. So does a wall, if he can be got to roll into one.
  */
 final class Kiln extends Wyrm {
     /** 0 cold iron, 1 about to burst. */
     private float heat = .1f;
     private int spat, clanged, rolls;
+    /** Until when his plates are brittle, and how long he has put up with somebody under his chest. */
+    private int brittle, bears, bore;
     private boolean vented, hitUs;
 
     Kiln(EntityFoe me, double x, double y, double z, double far) {
@@ -37,23 +43,64 @@ final class Kiln extends Wyrm {
     @Override
     void calm() {
         heat = .1f;
+        brittle = 0;
         super.calm();
     }
 
     @Override
     void struck(Blow b) {
+        boolean cracks = Tables.cracks(b.prime == Blow.Prime.CHILLED, heat), whole = me.ticksExisted >= brittle;
         if (b.part.startsWith("plate")) {
-            // Hot, it comes away like wax. Cold, it rings, and so does our arm.
-            b.harm *= heat > .5f ? 3 + heat : .6f;
-            b.poise *= heat > .5f ? 1.5f : .5f;
-        } else if (b.part.equals("body") || b.part.equals("waist") || b.part.equals("hips")) b.harm *= heat > .5f ? 1.25f : .6f;
-        if (b.prime == Blow.Prime.CHILLED && heat > .5f) {
+            // Hot, it comes away like wax. Cracked, like glass. Cold, it rings, and so does our arm.
+            b.harm *= Tables.plate(heat, cracks || !whole);
+            b.poise *= heat > .5f || !whole ? 1.5f : .5f;
+        } else if (b.part.equals("body") || b.part.equals("waist") || b.part.equals("hips")) b.harm *= heat > .5f || !whole ? 1.25f : .6f;
+        if (cracks) {
             // Anybody who has worked iron could have told us what happens next.
-            b.poise += 60;
-            heat -= .25f;
-            Foes.noise(me.worldObj, "shatter", me.posX, me.posY + 2, me.posZ, 1.5f, .7f);
+            b.poise += Tables.CRACK;
+            heat -= Tables.COOLS;
+            brittle = me.ticksExisted + Tables.BRITTLE;
+            shows(me, whole ? "chilled" : "steam", me.posX, me.posY + 2.4, me.posZ);
         }
         super.struck(b);
+        if (!cracks || me.act == null || !me.act.name.equals("vent") || vented) return;
+        // All of it was on its way up, and now it has nowhere to go.
+        heat = Math.min(heat, .4f);
+        rest("vent", 10);
+        me.drop();
+        me.begin("reel");
+        shows(me, "steam", me.posX, me.posY + 1, me.posZ);
+    }
+
+    /** Hot, he does not feel at once who is in under his chest, and that is where the door of the furnace is. Two blows' worth. */
+    @Override
+    boolean getsClear() {
+        if (heat > .5f) {
+            // One of his blows lasts longer than three seconds, and this is not asked while it does.
+            if (me.ticksExisted - bore > 90) bears = 0;
+            bore = me.ticksExisted;
+            if (++bears < 26) return false;
+            bears = 0;
+        }
+        return super.getsClear();
+    }
+
+    /** What everybody near is shown when something of a dragon's gives way: one of the pictures that spells make. */
+    static void shows(EntityFoe me, String what, double x, double y, double z) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("what", what);
+        t.setInteger("on", me.getEntityId());
+        t.setDouble("ax", x);
+        t.setDouble("ay", y);
+        t.setDouble("az", z);
+        Wire.toAll((WorldServer) me.worldObj, "off", t);
+    }
+
+    /** Its own weight tells against its guard, by this part of it, as fairly as a blow would: not while it holds firm, and less the more of us there are. */
+    static void jolt(EntityFoe me, float part) {
+        Blow b = new Blow(null, 0, me.kind.poise * part, 0);
+        b.by = "weight";
+        me.take(b);
     }
 
     /** He grows hotter all the time somebody is there, whatever he is doing, except while he lets it all go or lies there. */
@@ -160,11 +207,11 @@ final class Kiln extends Wyrm {
                 if (blocked) {
                     // Into the wall, and it is the wall that wins.
                     Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY + 2, me.posZ, 3, .6f);
-                    if (me.foot.gives()) me.poise -= me.kind.poise * .3f;
                     going = 0;
                     rest("roll", 9);
-                    if (me.foot.gives() && me.poise <= 0) me.shatter();
-                    else me.begin("reel");
+                    me.drop();
+                    jolt(me, .3f);
+                    if (!me.isBroken()) me.begin("reel");
                     for (int i = 0; i < act; i++) under("vent", 5, 0, Rise.VENT.wait + i * .3, Rise.VENT.wide, FLOOD);
                 }
             }

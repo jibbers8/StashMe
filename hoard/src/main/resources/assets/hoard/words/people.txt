@@ -317,6 +317,9 @@ Bring me a blade and some candle-ends, and I'll make it hit harder. That's what 
 ~ freed.hawthorn
 (shrug) Bird in the bellows. I've been blowing round it.
 ! do:shop.smith
+~ !freed.kiln
+Hot iron doesn't mind a hammer. It minds a bucket of cold water. (shrug) Ask me how I know.
+! do:shop.smith
 ~
 (nod) Blade.
 Candles go down. Iron stays put. That's all the philosophy I have.
@@ -511,6 +514,8 @@ I still put the smoke on. It's only manners.
 Nice morning. (sorry) Was that right? I've been practising.
 ~ freed.dirge
 How are you? (sigh) It's hard, this.
+~ !freed.dirge
+She goes about down there by candlelight. I wouldn't be stood in that water in a thunderstorm. (shrug) Nor would she.
 ~
 Mind the edge. I say that to everybody. It's nearly always too late.
 (sigh) Water's up. Water's always up.

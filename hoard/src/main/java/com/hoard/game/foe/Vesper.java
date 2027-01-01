@@ -9,6 +9,7 @@ import com.hoard.game.fight.Combat;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Foe;
 import com.hoard.rpg.Rise;
+import com.hoard.rpg.Tables;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -33,7 +34,11 @@ public final class Vesper extends Wyrm {
     private double round, out = 21.5, up, speed;
     private double aimYaw, aimPitch;
     private int flares, last, gone2;
-    private boolean coiled = true, went;
+    /** Ticks until she shakes: she gathers herself first, and that is to be heard. Then whether anybody has held on through it. */
+    private int gathers;
+    private boolean coiled = true, held;
+    /** For how long nobody has been near her front. */
+    private int apart, waits;
     private EntityPlayer us;
 
     Vesper(EntityFoe me) {
@@ -82,6 +87,7 @@ public final class Vesper extends Wyrm {
     void calm() {
         super.calm();
         coiled = true;
+        gathers = apart = waits = 0;
         laid = 100;
         me.extra = 0;
         round = 0;
@@ -97,7 +103,14 @@ public final class Vesper extends Wyrm {
     void turned(int act) {
         rest("breath", 2);
         rest("flares", 5);
+        gathers = apart = waits = 0;
         coiled = act == 2;
+    }
+
+    @Override
+    void brokenUp() {
+        super.brokenUp();
+        gathers = 0;
     }
 
     /** She has no floor. */
@@ -166,7 +179,7 @@ public final class Vesper extends Wyrm {
         float[] o = new float[6];
         course.stand(me.posX, me.posY, me.posZ, 0);
         double best = 5.5, at = -1;
-        for (double b = -3; b < 64; b++) {
+        for (double b = -3; b < 64; b += .5) {
             course.at((float) Math.max(0, b), o);
             double x = me.posX - o[0], y = me.posY + o[1], z = me.posZ + o[2], q = Math.sqrt((p.posX - x) * (p.posX - x) + (p.posY - y) * (p.posY - y) + (p.posZ - z) * (p.posZ - z));
             if (q < best) {
@@ -178,8 +191,7 @@ public final class Vesper extends Wyrm {
     }
 
     private boolean covered(double at) {
-        for (int i = 0; i < 4; i++) if ((me.lost >> i & 1) == 0 && at > CRESTS[i] - .5 && at < CRESTS[i] + 4) return true;
-        return false;
+        return at >= 0 && Tables.lee(at, CRESTS, me.lost);
     }
 
     private void swim(EntityPlayer p) {
@@ -196,6 +208,16 @@ public final class Vesper extends Wyrm {
             wantUp = MathHelper.clamp_double(p.posY - Y + 5 * Math.sin(since * .033), -24, 30);
             boolean busy = me.move != null;
             want = me.isBroken() ? 3 : busy ? 7 : act == 3 ? 15 : 11.5;
+            // She wants us off her sun, and we cannot be got rid of from the other side of it. Whoever cannot catch her is waited for.
+            apart = p.getDistanceSq(me.posX, me.posY, me.posZ) < 22 * 22 ? 0 : apart + 1;
+            if (apart > 240) waits = 100;
+            if (waits > 0) {
+                // And once somebody has caught up he has five seconds of it, and not the end of her tail.
+                waits--;
+                want = Math.min(want, 4.5);
+                wantOut = MathHelper.clamp_double(pr, 23, 60);
+                wantUp = MathHelper.clamp_double(p.posY - Y, -24, 30);
+            }
         }
         speed += MathHelper.clamp_double(want - speed, -.7, .45);
         double wasX = me.posX, wasY = me.posY, wasZ = me.posZ;
@@ -227,19 +249,35 @@ public final class Vesper extends Wyrm {
 
     @Override
     void fight(double d, double side) {
+        double at = riding(us);
+        if (gathers > 0) {
+            // Nobody left on her, nothing to shake off.
+            if (at < 0) gathers = 0;
+            else if (--gathers == 0) {
+                last = 0;
+                held = false;
+                me.begin(me.kind.move("shake"));
+            } else if (gathers % 9 == 0) Foes.noise(me.worldObj, "hit.armour", us.posX, us.posY, us.posZ, .9f, .45f + .012f * (40 - Math.min(40, gathers)));
+            return;
+        }
         if (rest > 0) {
             rest--;
             return;
         }
-        double at = riding(us);
         if (coiled && !settled()) return;
         if (at >= 0) {
             // Somebody is walking on her.
             boolean any = (me.lost & 15) != 15;
             if (any && ready("shake") && r.nextInt(3) == 0) {
-                gone2 = last = 0;
-                me.begin(me.kind.move("shake"));
-                went = false;
+                // All her scales stand up, one row after the other. Time to get in behind a crest.
+                // As long as the one with the furthest to go needs for it, not only the one she is looking at.
+                double far = Tables.run(at, CRESTS, me.lost);
+                for (EntityPlayer o : me.worldObj.playerEntities) {
+                    double on = riding(o);
+                    if (on >= 0) far = Math.max(far, Tables.run(on, CRESTS, me.lost));
+                }
+                gathers = Tables.gathers(far);
+                Foes.noise(me.worldObj, "vesper.inhale", me.posX, me.posY + 3, me.posZ, 3, .7f);
             } else if (at < 9 && ready("bite")) aimed("bite");
             else if (ready("breath") && r.nextBoolean()) aimed("breath");
             else if (ready("flares")) aimed("flares");
@@ -288,9 +326,12 @@ public final class Vesper extends Wyrm {
                 aimPitch += MathHelper.clamp_double(Math.toDegrees(Math.atan2(p.posY + 1 - me.posY - 3, Math.max(1, Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ))))) - aimPitch, -.35, .35);
                 double now = aimYaw - 30 + (t - 1.45) / 2.9 * 60;
                 me.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float((float) (now - me.rotationYaw)), -100, 100);
-                if (--last <= 0 && Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(p.posX, p.posZ) - now)) < 4 + 90 / Math.max(6, d) && Math.abs(Math.toDegrees(Math.atan2(p.posY + 1 - me.posY - 3, Math.max(1, d))) - aimPitch) < 5 + 60 / Math.max(6, d) && !(at >= 0 && covered(at)) && behindSun(p)) {
+                if (--last <= 0) for (EntityPlayer o : me.worldObj.playerEntities) {
+                    double far = Math.sqrt(o.getDistanceSq(me.posX, me.posY, me.posZ));
+                    if (far > 75 || Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(o.posX, o.posZ) - now)) >= 4 + 90 / Math.max(6, far) || Math.abs(Math.toDegrees(Math.atan2(o.posY + 1 - me.posY - 3, Math.max(1, far))) - aimPitch) >= 5 + 60 / Math.max(6, far) || covered(riding(o)) || !behindSun(o)) continue;
                     last = 6;
-                    strikes(p, me.kind.move("breath"), 1);
+                    // It is the sun she breathes, and with every crest she has less of it.
+                    strikes(o, me.kind.move("breath"), Tables.breath(Tables.gone(me.lost)));
                 }
             }
         } else if (a.equals("bite")) {
@@ -298,11 +339,13 @@ public final class Vesper extends Wyrm {
         } else if (a.equals("gust")) {
             if (t >= 1.2 && last == 0) {
                 last = 1;
-                double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw));
-                if (d < 19 && side < 80 && behindSun(p) && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
+                for (EntityPlayer o : me.worldObj.playerEntities) {
+                    double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(o.posX, o.posZ) - me.rotationYaw));
+                    if (o.getDistanceSq(me.posX, me.posY, me.posZ) < 19 * 19 && side < 80 && behindSun(o) && !covered(riding(o))) strikes(o, me.kind.move("gust"), 1);
+                }
             }
         } else if (a.equals("flares")) {
-            int due = t < 1.2 ? 0 : Math.min(5 + act, (int) ((t - 1.2) / .28) + 1);
+            int due = t < 1.2 ? 0 : Math.min(Tables.flares(act, Tables.gone(me.lost)), (int) ((t - 1.2) / .28) + 1);
             while (flares < due) {
                 flares++;
                 if (at >= 0) {
@@ -318,14 +361,22 @@ public final class Vesper extends Wyrm {
         } else if (a.equals("shake")) {
             for (int i = 0; i < 3; i++) if (t >= 1.5 + i * .6 && last == i) {
                 last = i + 1;
-                // In the air when she bucks is as good as holding on.
-                if (at >= 0 && !covered(at) && p.onGround && !Combat.isSafe((EntityPlayerMP) p)) {
+                if (i == 2) held = false;
+                for (EntityPlayer o : me.worldObj.playerEntities) {
+                    double on = o instanceof EntityPlayerMP && !o.isSpectator() && o.isEntityAlive() ? riding(o) : -1;
+                    if (on < 0) continue;
+                    if (covered(on)) {
+                        held |= i == 2;
+                        continue;
+                    }
+                    // In the air when she bucks is as good as holding on.
+                    if (!o.onGround || Combat.isSafe((EntityPlayerMP) o)) continue;
                     NBTTagCompound n = new NBTTagCompound();
-                    double rx = p.posX - X, rz = p.posZ - Z, l = Math.max(1, Math.sqrt(rx * rx + rz * rz));
+                    double rx = o.posX - X, rz = o.posZ - Z, l = Math.max(1, Math.sqrt(rx * rx + rz * rz));
                     n.setDouble("x", rx / l * 9);
                     n.setDouble("y", 9);
                     n.setDouble("z", rz / l * 9);
-                    Wire.to((EntityPlayerMP) p, "thrown", n);
+                    Wire.to((EntityPlayerMP) o, "thrown", n);
                 }
             }
         }
@@ -359,8 +410,7 @@ public final class Vesper extends Wyrm {
     @Override
     void struck(Blow b) {
         // Flown at while she is wound up tight, there is nothing to get hold of. She has to be walked.
-        EntityPlayer who = b.from instanceof EntityPlayer ? (EntityPlayer) b.from : us;
-        if (coiled && settled() && riding(who) < 0) b.harm *= .3f;
+        if (coiled && settled() && b.from != null && riding(b.from instanceof EntityPlayer ? (EntityPlayer) b.from : us) < 0) b.harm *= .3f;
         super.struck(b);
     }
 
@@ -368,6 +418,11 @@ public final class Vesper extends Wyrm {
     void finished(Foe.Move m) {
         super.finished(m);
         rest = m == null ? 6 : Math.max(8, 26 - act * 5);
+        if (m == null || !m.act.equals("shake") || !held) return;
+        // All that, and there we still are. It has cost her more than us.
+        held = false;
+        Kiln.jolt(me, Tables.WRUNG);
+        if (!me.isBroken()) me.begin("reel");
     }
 
     @Override

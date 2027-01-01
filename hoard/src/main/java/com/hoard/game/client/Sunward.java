@@ -33,7 +33,7 @@ public final class Sunward {
     private Stage.Actor sun;
     /** Whether she may be gone to, and whether we are there. */
     private boolean open, there;
-    private float white, hot, falling, dusk;
+    private float white, hot, falling, dusk, sunk;
     private Seen her;
     /** Which link of her we are standing on, or -1, and where on it. */
     private int link = -1;
@@ -73,7 +73,7 @@ public final class Sunward {
         open = false;
         her = null;
         link = -1;
-        white = dusk = 0;
+        white = dusk = sunk = 0;
         asked = hinted = false;
         falling = 0;
     }
@@ -133,18 +133,22 @@ public final class Sunward {
         boolean dying = her != null && her.motion.dead >= 0;
         // She is what kept it up there. The looser she holds it, the lower it burns, and the darker it gets.
         float left = her == null ? 1 : her.foe.health01(), want = dying ? .72f : left < .33f ? .6f : left < .66f ? .3f : 0;
+        // And with every crest that comes off her it goes down a little in the water, there and then.
+        int gone = her == null ? 0 : com.hoard.rpg.Tables.gone(her.motion.lost);
+        if (!dying) want = Math.min(.72f, want + .06f * gone);
+        sunk += (gone * .5f - sunk) * Math.min(1, dt * .8f);
         dusk += (want - dusk) * Math.min(1, dt * .35f);
         Sky.dusk = dusk;
         hot += ((dying ? .25f : 1 - dusk * .55f) - hot) * Math.min(1, dt * .5f);
         if (sun == null) sun = new Stage.Actor(new Pose(sphere()).settle());
-        sun.at(Vesper.X, Vesper.Y, Vesper.Z, s.time * 3);
+        sun.at(Vesper.X, Vesper.Y - sunk, Vesper.Z, s.time * 3);
         sun.scale = .92f + .08f * hot + .012f * (float) Math.sin(s.time * 2.1);
         s.actors.add(sun);
-        s.lamps.add(new Stage.Lamp(Vesper.X, Vesper.Y, Vesper.Z, 5 * hot, 3 * hot, 1.1f * hot, 60));
-        s.motes.add(new Stage.Mote("glow", Vesper.X, Vesper.Y, Vesper.Z, 62, 0, 1, .62f, .2f, .5f * hot, 1.4f));
+        s.lamps.add(new Stage.Lamp(Vesper.X, Vesper.Y - sunk, Vesper.Z, 5 * hot, 3 * hot, 1.1f * hot, 60));
+        s.motes.add(new Stage.Mote("glow", Vesper.X, Vesper.Y - sunk, Vesper.Z, 62, 0, 1, .62f, .2f, .5f * hot, 1.4f));
         for (float n = dt * 34; n > Dust.R.nextFloat(); n--) {
             double a = Dust.R.nextDouble() * 6.283, u = Dust.R.nextDouble() * 2 - 1, q = Math.sqrt(1 - u * u), x = Math.cos(a) * q, z = Math.sin(a) * q, r = Vesper.SUN * .97, v = 1 + Dust.R.nextDouble() * 3;
-            Dust.mote("flame", Vesper.X + x * r, Vesper.Y + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
+            Dust.mote("flame", Vesper.X + x * r, Vesper.Y - sunk + u * r, Vesper.Z + z * r, x * v - z * 2, u * v + 1, z * v + x * 2, 1.2 + Dust.R.nextDouble() * 1.6, -.5, Dust.R.nextBoolean() ? 0xFFE08A : 0xFF9A3C, .9, 2, 0, .2, 1.6);
         }
         double d = Math.sqrt(p.getDistanceSq(Vesper.X, Vesper.Y, Vesper.Z));
         if (dying && her.motion.dead < 6.8f) {
