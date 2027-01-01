@@ -303,6 +303,8 @@ final class Seen implements EntityFoe.Glimpse {
         else if (foe.kind.way == com.hoard.rpg.Foe.Way.LORD || foe.kind.id.equals("gilded mirror")) Halls.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
+        // Nor does one fight with the back of a friend in one's face.
+        else if (foe.ours()) actor.near = 1.5f;
         // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.
         if (came < 0) came = farther > 30 && !(role instanceof Part.Has) ? 0 : COMES;
         else came = Math.min(COMES, came + dt);

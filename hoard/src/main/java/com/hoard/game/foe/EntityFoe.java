@@ -183,6 +183,18 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return side("ours").atPeace();
     }
 
+    /** Nobody of ours stands where one of us is trying to. */
+    private void makesWay() {
+        for (EntityPlayer p : worldObj.playerEntities) {
+            double dx = posX - p.posX, dz = posZ - p.posZ, d = Math.sqrt(dx * dx + dz * dz);
+            if (d > 1.5 || Math.abs(posY - p.posY) > 1.5 || p.isSpectator()) continue;
+            if (d < .05) dx = d = 1;
+            double k = (1.5 - d) * 1.4;
+            legs.thrownX += dx / d * k;
+            legs.thrownZ += dz / d * k;
+        }
+    }
+
     /** Whether it is one of ours, on either side. */
     public boolean ours() {
         return ours;
@@ -983,6 +995,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         }
         if (act != null) act();
         mind.tick();
+        if (ours) makesWay();
         if (isDead || kind.way == Foe.Way.DRAGON) return;
         legs.tick();
         if (lands != null && onGround) {

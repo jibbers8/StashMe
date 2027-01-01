@@ -124,7 +124,7 @@ public final class Onslaught implements Eyes.Prop {
         // It goes out of the sky as they come. They have it with them.
         dusk = ease(dusk, on ? stage == Siege.Stage.NIGHT ? .25f + .75f * line : 1 : 0, dt, 5);
         if (dusk < .002f) return;
-        s.night = Math.max(s.night, .66f * dusk);
+        s.night = Math.max(s.night, .8f * dusk);
         s.stars = Math.max(s.stars, .5f * dusk);
         if (Hoard.land() == null) return;
         if (way == null) pave();
@@ -174,7 +174,7 @@ public final class Onslaught implements Eyes.Prop {
             // Two steps of each tread up; the lamp goes up and down with whoever carries it.
             double bob = Math.sin(t * 5 + sway) * (walks ? .07 : .02), up = y + 3.1 + bob;
             float beat = (float) (.9 + .1 * Math.sin(t * 7 + sway * 3) + .05 * Math.sin(t * 17 + sway));
-            double big = Math.max(.5, d * .0125);
+            double big = Math.max(.5, d * .016);
             s.motes.add(new Stage.Mote("glow", x, up, z, (float) (big * 2.6 * beat * (2 - lit)), 0, 1, .62f, .24f, .5f * lit, 1.5f));
             s.motes.add(new Stage.Mote("dot", x, up, z, (float) (big * .62), 0, 1, .86f, .55f, lit, 2.6f));
             if (d > 120) continue;
