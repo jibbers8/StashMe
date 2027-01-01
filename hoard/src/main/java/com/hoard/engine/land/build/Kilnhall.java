@@ -44,6 +44,7 @@ final class Kilnhall extends Home {
         newcomers();
         kitchens();
         nave();
+        pegs();
         porch();
         cliff();
         yard();
@@ -123,8 +124,8 @@ final class Kilnhall extends Home {
                 add(u + k, HIGH + h, w - 1, Vox.CHAIN, Form.FLAT_S);
                 add(u + 1 - k, HIGH + h, w + 2, Vox.CHAIN, Form.FLAT_N);
             }
-            box(f, HIGH, g, f + 1, HIGH + 2, g + 1, IRON);
-            box(f, HIGH + 1, g, f + 1, HIGH + 1, g + 1, Mix.of(Vox.IRON_COLD));
+            box(f, HIGH, g, f + 1, HIGH + 1, g + 1, TRIM);
+            box(f, HIGH + 2, g, f + 1, HIGH + 2, g + 1, IRON);
             mark("chain " + ++n, f + 1, HIGH + 2.6, g + 1, S, 0);
         }
     }
@@ -142,11 +143,16 @@ final class Kilnhall extends Home {
         for (int u = -HU; u <= HU; u++) clear(u, HIGH, HN, u, HIGH + vault(u) - 1, HS);
         box(-HU, HIGH - 1, HN, HU, HIGH - 1, HS, SLABS);
         // the smoke hole. What comes down it is evening, and a little snow
-        for (int w = 86; w <= 98; w++) for (int u = -6; u <= 6; u++) {
+        for (int w = 80; w <= 104; w++) for (int u = -12; u <= 12; u++) {
             double d = dist(u, w - 92);
-            if (d > 6.3) continue;
+            if (d > 12) continue;
             int g = ground(u, w), rim = Math.max(g, HIGH + 38) + 1 + pick(3, u, 1, w);
-            for (int y = HIGH + 20; y < 255; y++) set(u, y, w, d > 5.3 && y > HIGH + 35 && y < rim ? y > g ? Mix.of(Vox.SLATE) : STONE : Mix.of(AIR));
+            // wider the higher, so that one sees sky from below
+            for (int y = HIGH + 20; y < 255; y++) {
+                double r = 5.4 + Math.max(0, y - HIGH - 36) * .17;
+                if (d <= r) set(u, y, w, AIR);
+                else if (d <= r + 1 && y > HIGH + 35 && y < rim) set(u, y, w, y > g ? Mix.of(Vox.SLATE) : STONE);
+            }
         }
         for (int w = 72; w <= 108; w += 12) flue(-HU - 1, w);
     }
@@ -387,6 +393,12 @@ final class Kilnhall extends Home {
     private void beds() {
         for (int[] r : new int[][]{{-36, W}, {-29, E}, {-28, W}, {-21, E}, {-20, W}}) berths(r[0], r[1], LN + 2, 141);
         for (int w = LN + 4; w <= 141; w += 6) for (int u : new int[]{-33, -25, -17}) if (empty(u, LOW + 8, w)) lantern(u, LOW + 7, w);
+        // what has been washed hangs over the lanes, and it is never quite dry
+        for (int w = LN + 7; w < 141; w += 7) for (int u : new int[]{-35, -27, -19}) for (int a = 0; a < 5; a++) {
+            add(u + a, LOW + 9, w, Vox.ROPE, Form.ROD_X);
+            int l = pick(6, u + a, 3, w);
+            if (l < 4) add(u + a, LOW + 8, w, l == 0 ? Vox.LINEN_RED : l == 1 ? Vox.LINEN_BLUE : Vox.LINEN, Form.PANE_X);
+        }
         // a table in the last lane, and what children leave under it
         for (int w = 126; w <= 136; w += 5) {
             table(-16, LOW, w, -16, w + 2);
@@ -452,6 +464,26 @@ final class Kilnhall extends Home {
         fire(-23.5, LOW + .3, 147.5, .5);
         for (int w = 142; w <= LS; w++) for (int y = LOW; y < LOW + 9; y++) if (luck(-LU, y, w) < .5 - (y - LOW) * .04) add(-LU, y, w, Vox.FROST, Form.FULL);
         for (int u = -LU; u < -14; u++) for (int y = LOW; y < LOW + 9; y++) if (luck(u, y, LS) < .5 - (y - LOW) * .04) add(u, y, LS, Vox.FROST, Form.FULL);
+    }
+
+    /** Along the wall by the door everybody has a peg, and somebody has hung a swing from his collarbone. */
+    private void pegs() {
+        for (int u = -LU + 1; u < -14; u++) {
+            add(u, LOW + 3, LS, Vox.TIMBER_LIE, Form.SHELF_S);
+            int l = pick(7, u, 51, LS);
+            if (l < 4) for (int h = 0; h < 2; h++) add(u, LOW + 2 - h, LS, l == 0 ? Vox.CLOTH_BLUE : l == 1 ? Vox.CLOTH_GREEN : Vox.LEATHER, Form.FLAT_S);
+            else if (l == 4) add(u, LOW + 4, LS, Vox.SACK, Form.LOW);
+            if (pick(5, u, 52, LS) == 0) add(u, LOW, LS, Vox.LEATHER, Form.BOOTS);
+        }
+        for (int k = 0; k < 2; k++) for (int y = LOW + 1; y < LOW + 12; y++) set(-16 + k * 2, y, 146, y == LOW + 1 ? Vox.PLANK : Vox.ROPE, y == LOW + 1 ? Form.LAYER1 : Form.ROD);
+        set(-15, LOW + 1, 146, Vox.PLANK, Form.LAYER1);
+        // pans on the wall of the kitchen, and two shelves over the whole of it
+        for (int u = 14; u < LU - 1; u++) for (int h = 2; h < 6; h += 2) {
+            add(u, LOW + h, LN, Vox.TIMBER_LIE, Form.SHELF_N);
+            int l = pick(8, u, h, LN);
+            if (l < 5) add(u, LOW + h + 1, LN, l == 0 ? Vox.BRASS : l == 1 ? Vox.IRON : l == 2 ? Vox.BRICK : l == 3 ? Vox.JARS : Vox.BARREL, l == 2 ? Form.JUG : l == 3 ? Form.WALL_N : Form.POT);
+        }
+        for (int u = 16; u < LU - 2; u += 3) stores(u, LOW, LN, u + 1, LN, .6);
     }
 
     /** Three fires that are never let out, and what three hundred people eat. */
@@ -630,6 +662,7 @@ final class Kilnhall extends Home {
             box(u - 1, LOW + 34, FRONT + 2, u + 1, LOW + 34, FRONT + 2, Vox.PALE_TRIM, Form.BEAM_X);
         }
         clear(-4, LOW, LS + 1, 4, LOW + 13, FRONT + 2);
+        for (int s = -1; s <= 1; s += 2) box(s * 5, LOW, FRONT - 2, s * 5, LOW + 15, FRONT - 1, edge);
         arch(-4, LOW, LS + 1, 4, FRONT + 1, 16, true, edge, true);
         box(-4, LOW - 1, LS, 4, LOW - 1, FRONT + 3, SLABS);
         // the black field it stands on is walled in courses, with a few windows and a walk along the foot of the head

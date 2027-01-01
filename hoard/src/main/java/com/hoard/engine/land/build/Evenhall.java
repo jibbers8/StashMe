@@ -223,7 +223,7 @@ final class Evenhall extends Home {
     private void urn(int u, int y, int w) {
         set(u, y, w, TRIM, Form.THICK);
         set(u, y + 1, w, GOLD, Form.THICK);
-        set(u, y + 2, w, Vox.DAISY);
+        set(u, y + 2, w, Vox.POTTED);
     }
 
     // ---- who lives there
@@ -267,7 +267,7 @@ final class Evenhall extends Home {
             int k = Math.floorMod(u, 7);
             if (k == 1 || k == 5) set(u, E0 + 1, w, Vox.GILT, Form.PLACE);
             else if (k == 2 || k == 6) set(u, E0 + 1, w, Vox.LOAVES, Form.LAYER3);
-            else if (k == 3) set(u, E0 + 1, w, Vox.DAISY);
+            else if (k == 3) set(u, E0 + 1, w, Vox.POTTED);
             else set(u, E0 + 1, w, Vox.GILT, Form.CUP);
             if (k % 2 == 1) set(u, E0, w + 1, Vox.GILT, Form.CHAIR_S);
         }
@@ -328,8 +328,7 @@ final class Evenhall extends Home {
         set(u, E0, w, TRIM, post ? Form.FULL : Form.PILLAR);
         set(u, E0 + 1, w, TRIM, post ? Form.FULL : Form.SLAB);
         if (post && Math.floorMod(n, 10) == 0) {
-            set(u, E0 + 2, w, GOLD, Form.THICK);
-            set(u, E0 + 3, w, Vox.DAISY);
+            set(u, E0 + 2, w, Vox.POTTED);
         }
     }
 
@@ -339,7 +338,7 @@ final class Evenhall extends Home {
         for (int s = -1; s <= 1; s += 2) {
             box(EDGE, E0, DOWN + s * 5, EDGE, E0 + 2, DOWN + s * 5, TRIM);
             set(EDGE, E0 + 3, DOWN + s * 5, GOLD, Form.THICK);
-            set(EDGE, E0 + 4, DOWN + s * 5, Vox.DAISY);
+            set(EDGE, E0 + 4, DOWN + s * 5, Vox.POTTED);
         }
         for (int n = 0; n < 40; n++) {
             int u = EDGE - 1 - n, y = E0 - 1 - n, low = 0;
