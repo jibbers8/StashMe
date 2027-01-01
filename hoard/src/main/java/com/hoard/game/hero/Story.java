@@ -117,6 +117,8 @@ public final class Story implements Tale.Hands {
             if (!(e.player instanceof EntityPlayerMP) || !HoardWorld.is(e.player.worldObj)) return;
             Story s = of((EntityPlayerMP) e.player);
             s.sent = "";
+            // A country from before it had pages of its own takes them from whoever asks first. That is to be the one it belongs to.
+            if (com.hoard.game.coop.Near.host(s.p)) for (String page : new String[]{"camps", "dragons"}) Country.page(s.p, page);
             // Candle-ends that were still in the air when we left have landed.
             NBTTagCompound g = Hero.of(s.p).page("purse");
             if (g.getInteger("air") > 0) {
@@ -507,6 +509,8 @@ public final class Story implements Tale.Hands {
             Deeds.tell(p, Deeds.GREW, String.valueOf(s + 1));
         }
         sent = "";
+        // With friends in nothing waits for us while we look: whoever is in the middle of a fight elsewhere is let alone for so long.
+        if (!others().isEmpty()) Fighter.of(p).settle(who.equals("vesper") ? 1200 : 600);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("who", who);
         Wire.to(p, "freed", t);

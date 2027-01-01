@@ -29,7 +29,7 @@ public final class Feel {
     private static final float[] AT = new float[6], GOING = new float[6];
     private static final int YAW = 0, PITCH = 1, ROLL = 2, SIDE = 3, UP = 4, BACK = 5;
     private static float trauma, seed;
-    static float punch, grey, greyTo, hurt, dark, darkTo, bars, barsTo, wide;
+    static float punch, grey, greyTo, hurt, hurtX, hurtY, dark, darkTo, bars, barsTo, wide;
     private static float flashRed, flashGreen, flashBlue, flashNow, flashFade;
 
     // Walking.
@@ -50,7 +50,7 @@ public final class Feel {
     static void clear() {
         java.util.Arrays.fill(AT, 0);
         java.util.Arrays.fill(GOING, 0);
-        stopFor = slowFor = trauma = punch = grey = greyTo = hurt = dark = darkTo = bars = barsTo = flashNow = lag = 0;
+        stopFor = slowFor = trauma = punch = grey = greyTo = hurt = hurtX = hurtY = dark = darkTo = bars = barsTo = flashNow = lag = 0;
         lastY = Double.NaN;
         speed = slowTo = 1;
     }
@@ -215,6 +215,8 @@ public final class Feel {
         if (flashNow > 0) flashNow = Math.max(0, flashNow - real / Math.max(.02f, flashFade) * .5f);
         s.punch = Math.max(s.punch, punch * shake);
         s.hurt = Math.max(s.hurt, Math.min(1, hurt));
+        s.hurtX = hurtX;
+        s.hurtY = hurtY;
         s.grey = Math.max(s.grey, grey);
         s.dark = Math.max(s.dark, dark);
         s.bars = Math.max(s.bars, bars);

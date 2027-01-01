@@ -78,7 +78,10 @@ public final class Ours {
             com.hoard.game.client.ui.Curtain.drop();
             Glass.say(t.getBoolean("won") ? "I woke up. My arm aches. I think I was hitting the bench." : "I woke up. The fire's still going. It was only a dream.");
         });
-        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who"))));
+        Wire.onClient("freed", t -> {
+            if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
+            com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who")));
+        });
     }
 
     public static String icon(Quests.Quest q) {

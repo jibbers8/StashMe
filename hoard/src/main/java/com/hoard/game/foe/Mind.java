@@ -880,7 +880,7 @@ class Mind {
     /** Whether the one it fights could have it in the corner of an eye. */
     protected boolean inView() {
         double a = Math.toRadians(target.rotationYaw), dx = me.posX - target.posX, dz = me.posZ - target.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-        return (-Math.sin(a) * dx + Math.cos(a) * dz) / l > .2;
+        return (-Math.sin(a) * dx + Math.cos(a) * dz) / l > .55;
     }
 
     /** Goes in and does it, once it is its turn. True as long as it is busy with that. */
@@ -1239,7 +1239,8 @@ class Mind {
             if (clear && waited > 16 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95 && me.band.may(me)) {
                 charge = 1;
                 chargeFor = 0;
-                me.sound("attack", 1);
+                // From as far off as it begins.
+                Foes.noise(me.worldObj, me.kind.voice + ".attack", me.posX, me.posY + 1, me.posZ, 1.8f, 1);
                 Foes.tell(me, "glint", null);
                 me.legs.stop();
                 if (has("paw")) {
@@ -1307,6 +1308,11 @@ class Mind {
 
     private void shamble(double g) {
         Foe.Move m = choose(g);
+        if (m == null) called = 0;
+        else if (!inView() && called == 0) {
+            called = 1;
+            me.sound("attack", .9f);
+        }
         if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .8 && (inView() || ++called > 14) && roomFor(m)) {
             called = 0;
             me.legs.stop();

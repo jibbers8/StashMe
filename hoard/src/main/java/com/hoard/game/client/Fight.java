@@ -1631,6 +1631,8 @@ public final class Fight {
             }
             catches = 0;
             Feel.hurt = Math.min(1, Feel.hurt + .35f + harm / 60);
+            Feel.hurtX = (float) -side;
+            Feel.hurtY = (float) -ahead;
             // Thrown the way the blow went, and turned by it.
             Feel.kick((float) side * 3.4f * w, (float) (-ahead * 2.6) * w, (float) side * 5 * w);
             Feel.nudge((float) side * .12f * w, -.05f * w, (float) ahead * -.12f * w);
@@ -1708,6 +1710,7 @@ public final class Fight {
         Spells.stop();
         Feel.slow(.3f, 1.2f, .5f);
         Feel.hurt = 1;
+        Feel.hurtX = Feel.hurtY = 0;
         Feel.rattle(.6f);
     }
 
@@ -1922,6 +1925,7 @@ public final class Fight {
                     tag.setFloat("harm", (v - 1.15f) * 75);
                     Wire.toServer("fall", tag);
                     Feel.hurt = .8f;
+                    Feel.hurtX = Feel.hurtY = 0;
                     Feel.rattle(.7f);
                     Noises.near("hurt", 1, .9f);
                 }

@@ -291,6 +291,8 @@ public final class Stage {
 
     /** Red at the edges. */
     public float hurt;
+    /** Which edge of the picture it came from, right and up; nought for all round. */
+    public float hurtX, hurtY;
     /** How far the colour has drained: slow time, dying. */
     public float grey;
     /** The picture pulled outward from the middle for an instant: a heavy blow, a dash. */

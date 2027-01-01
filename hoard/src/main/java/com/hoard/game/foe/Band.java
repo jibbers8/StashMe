@@ -223,7 +223,7 @@ final class Band {
             Entity t = f.mind.target;
             if (!shot && on(t) >= onOne) continue;
             double a = Math.toRadians(t.rotationYaw), dx = f.posX - t.posX, dz = f.posZ - t.posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-            boolean inView = (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .35;
+            boolean inView = (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .55;
             double k = f.mind.waited / 20.0 + (inView ? .6 : 0) - d * .22;
             if (k > most) {
                 most = k;

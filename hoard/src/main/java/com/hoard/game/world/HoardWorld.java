@@ -45,6 +45,8 @@ public final class HoardWorld extends WorldType {
         public void loaded(net.minecraftforge.event.world.WorldEvent.Load e) {
             if (e.world.isRemote || !is(e.world) || !(e.world.getChunkProvider() instanceof net.minecraft.world.gen.ChunkProviderServer)) return;
             net.minecraft.world.gen.ChunkProviderServer p = (net.minecraft.world.gen.ChunkProviderServer) e.world.getChunkProvider();
+            // Somebody else's machine throws out whoever is in the air for four seconds, and we ride dragons.
+            ((net.minecraft.world.WorldServer) e.world).getMinecraftServer().setAllowFlight(true);
             p.chunkLoader = new Nothing(e.world.getSaveHandler().getWorldDirectory());
             for (Object o : p.loadedChunks) if (!(o instanceof LandChunk)) Hoard.LOG.warn("Some of the country had been read from the save before we could say no");
         }
