@@ -88,6 +88,8 @@ public final class Shots {
         int left, all;
         EntityFoe from;
         float harm;
+        /** Nobody's own: it burns whoever stands in it, them as well as us. */
+        boolean wild;
     }
 
     public static final double RING_SPEED = 11;
@@ -133,7 +135,10 @@ public final class Shots {
      * @param skill 0 aims at where they are, 1 at where they will be
      */
     static void loose(EntityFoe from, String kind, double x, double y, double z, Entity at, Blow blow, double skill) {
-        loose(from, kind, x, y, z, at.posX, at.posY + 1.05, at.posZ, goingX(at) * skill, goingZ(at) * skill, blow);
+        // Whoever takes cover behind lamp oil has not thought it through, and they have seen it.
+        double[] oil = (kind.equals("arrow") || kind.equals("firepot")) && from.getRNG().nextInt(5) < 3 ? Camps.oil(at) : null;
+        if (oil != null) loose(from, kind, x, y, z, oil[0], oil[1] + (kind.equals("arrow") ? .6 : 1.2), oil[2], 0, 0, blow);
+        else loose(from, kind, x, y, z, at.posX, at.posY + 1.05, at.posZ, goingX(at) * skill, goingZ(at) * skill, blow);
     }
 
     /** At a place, and further on if whatever is there is going somewhere. */
@@ -207,6 +212,7 @@ public final class Shots {
         NBTTagCompound t = event("ring", "", x, y, z);
         t.setFloat("far", (float) far);
         Wire.toAll((WorldServer) from.worldObj, "shot", t);
+        Camps.jolt(from.worldObj, x, y, z, Math.min(4, far * .6));
     }
 
     /**
@@ -260,6 +266,41 @@ public final class Shots {
         Wire.toAll((WorldServer) from.worldObj, "shot", t);
     }
 
+    /** The same, but nobody's: it burns them as well. */
+    static void blaze(WorldServer w, double x, double y, double z, double wide, double seconds) {
+        Fire f = new Fire();
+        f.x = x;
+        f.y = y;
+        f.z = z;
+        f.wide = wide;
+        f.left = f.all = (int) (seconds * 20);
+        f.harm = 5;
+        f.wild = true;
+        FIRES.add(f);
+        glow(w, x, y, z, wide, seconds);
+    }
+
+    /** Flames for the eye alone. */
+    static void glow(WorldServer w, double x, double y, double z, double wide, double seconds) {
+        NBTTagCompound t = event("fire", "", x, y, z);
+        t.setFloat("far", (float) wide);
+        t.setFloat("for", (float) seconds);
+        Wire.toAll(w, "shot", t);
+    }
+
+    /** The ground says that something is about to come up here. Whoever asks for it sees to the rest himself. */
+    static void mark(WorldServer w, String kind, double x, double y, double z, double wait, double wide) {
+        NBTTagCompound t = event("erupt", kind, x, y, z);
+        t.setFloat("far", (float) wide);
+        t.setFloat("for", (float) wait);
+        Wire.toAll(w, "shot", t);
+    }
+
+    /** What one of these looks like as it bursts, with nothing having flown. */
+    static void flash(WorldServer w, String kind, double x, double y, double z) {
+        Wire.toAll(w, "shot", event("hit", kind, x, y, z));
+    }
+
     static NBTTagCompound event(String what, String kind, double x, double y, double z) {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("what", what);
@@ -283,6 +324,7 @@ public final class Shots {
             m[0] = p.posX;
             m[1] = p.posZ;
         }
+        Camps.toys(w);
         // What one of them does may be to set off another, or to have all of them cleared away.
         if (!ALL.isEmpty()) for (Object o : ALL.toArray()) if (!fly(w, (Shot) o)) ALL.remove(o);
         if (!RINGS.isEmpty()) for (Object o : RINGS.toArray()) if (!spread(w, (Ring) o)) RINGS.remove(o);
@@ -312,6 +354,8 @@ public final class Shots {
         if (--f.left <= 0) return false;
         // It gives anybody it lands beside a moment to get out before it bites.
         if (f.all - f.left < 14 || f.left % 10 != 0) return true;
+        Camps.spark(w, f.x, f.y, f.z, f.wide);
+        if (f.wild) singe(w, f);
         for (EntityPlayer p : w.playerEntities) {
             double dx = p.posX - f.x, dz = p.posZ - f.z;
             if (!(p instanceof EntityPlayerMP) || dx * dx + dz * dz > f.wide * f.wide || Math.abs(p.posY - f.y) > 1.3) continue;
@@ -323,6 +367,18 @@ public final class Shots {
             Combat.strike((EntityPlayerMP) p, b);
         }
         return true;
+    }
+
+    /** And whoever of theirs is standing in it. */
+    private static void singe(WorldServer w, Fire f) {
+        EntityPlayerMP by = null;
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && (by == null || p.getDistanceSq(f.x, f.y, f.z) < by.getDistanceSq(f.x, f.y, f.z))) by = (EntityPlayerMP) p;
+        if (by == null || by.getDistanceSq(f.x, f.y, f.z) > 60 * 60) return;
+        for (EntityFoe e : Foes.all()) {
+            double dx = e.posX - f.x, dz = e.posZ - f.z, r = f.wide + e.width * .3;
+            if (e.isDead || e.dying >= 0 || e.peaceful() || dx * dx + dz * dz > r * r || Math.abs(e.posY - f.y) > 1.3) continue;
+            Camps.strike(e, by, 5, 4, 0, dx, dz);
+        }
     }
 
     /** One tick of one of them. False when it is spent. */
@@ -422,6 +478,11 @@ public final class Shots {
         t.setFloat("vz", (float) s.vz);
         t.setFloat("far", (float) s.burst);
         Wire.toAll(w, "shot", t);
+        // A barrel with a wick in it does not ask whose arrow that was.
+        if (!how.equals("gone") && !s.kind.equals("ice") && !s.kind.equals("ooze") && !s.kind.equals("candle")) {
+            if (s.burst > 0) Camps.jolt(w, s.x, s.y, s.z, s.burst * .7);
+            else Camps.spark(w, s.x, s.y, s.z, .55);
+        }
         if (s.burst <= 0) return false;
         for (EntityPlayer p : w.playerEntities) {
             double dx = p.posX - s.x, dz = p.posZ - s.z, dy = p.posY + .5 - s.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz);

@@ -1,14 +1,22 @@
 package com.hoard.game.foe;
 
 import com.hoard.engine.land.Places;
+import com.hoard.engine.land.Vox;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
+import com.hoard.game.fight.Blow;
+import com.hoard.game.fight.Combat;
+import com.hoard.rpg.Foe;
 import com.hoard.rpg.Haunts;
+import com.hoard.rpg.Rise;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,6 +87,7 @@ public final class Camps {
 
     /** Haunts.One of them has died, and is dead for everybody. */
     static void fell(EntityFoe f, EntityPlayerMP who) {
+        silence(f);
         Haunts.Camp c = Haunts.of(f.camp);
         if (c == null || who == null) return;
         boolean cleared = fell(f, c, who);
@@ -107,6 +116,8 @@ public final class Camps {
 
     static void clear() {
         HERE.clear();
+        QUIET.clear();
+        for (Toy t : TOYS) t.fresh();
     }
 
     // ---- coming and going
@@ -117,7 +128,10 @@ public final class Camps {
     }
 
     static void tick(World w) {
-        if (!placed) Haunts.place(Hoard.land(), Hoard.places());
+        if (!placed) {
+            Haunts.place(Hoard.land(), Hoard.places());
+            toys();
+        }
         placed = true;
         if (w.getTotalWorldTime() % 10 != 0) return;
         for (Haunts.Camp c : Haunts.all()) {
@@ -145,6 +159,7 @@ public final class Camps {
     private static void away(Haunts.Camp c) {
         List<EntityFoe> here = HERE.remove(c);
         if (here != null) for (EntityFoe f : here) f.setDead();
+        for (Toy t : TOYS) if (t.camp == c) t.fresh();
     }
 
     private static void come(World w, Haunts.Camp c, EntityPlayerMP p) {
@@ -199,6 +214,225 @@ public final class Camps {
             here.add(f);
         }
         for (int i = 0; i < all.length; i++) if (all[i] != null && c.all.get(i).friend >= 0) all[i].mind.friend = all[c.all.get(i).friend];
+    }
+
+    // ---- what stands about in them: lamp oil, the camp fire, and the drum
+
+    /** Who stands too near to lamp oil to be safe from it, and how far the coals of a camp fire fly. */
+    private static final double OIL = Rise.VENT.wide, COALS = 4.6;
+    /** Ticks from the barrel's cracking to the blast. Long enough to walk out of it, and it is marked on the ground. */
+    private static final int FUSE = 24;
+    /** One barrel to a camp, and only where it means something: beside the drunk, between the doormen, and by the cold fire. */
+    private static final int[][] BARRELS = {{796, 99, 431}, {871, 97, 520}, {439, 140, 257}};
+
+    private static final class Toy {
+        final Haunts.Camp camp;
+        final boolean oil;
+        /** The middle of its foot. */
+        final double x, y, z;
+        int fuse, wait;
+        boolean spent;
+
+        Toy(Haunts.Camp camp, boolean oil, double x, double y, double z) {
+            this.camp = camp;
+            this.oil = oil;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        void fresh() {
+            fuse = wait = 0;
+            spent = false;
+        }
+
+        /** Whether anybody is at home there, and it has something left to give. */
+        boolean live() {
+            List<EntityFoe> here = HERE.get(camp);
+            return here != null && !here.isEmpty() && !spent && fuse == 0 && wait == 0;
+        }
+
+        double far(double px, double pz) {
+            return Math.sqrt(Legs.sq(px - x, pz - z));
+        }
+
+        boolean level(double py) {
+            return py > y - 1.2 && py < y + 2.2;
+        }
+    }
+
+    private static final List<Toy> TOYS = new ArrayList<Toy>();
+    /** The drummers whose drums have split already. */
+    private static final java.util.Set<EntityFoe> QUIET = new java.util.HashSet<EntityFoe>();
+
+    /** Finds them in the country, once. A barrel that is not where it was is looked for next to there, and left out if it is gone. */
+    private static void toys() {
+        TOYS.clear();
+        for (int[] b : BARRELS) {
+            int[] at = null;
+            double near = 99;
+            for (int dx = -3; dx <= 3; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -3; dz <= 3; dz++) {
+                double d = dx * dx + dy * dy * 4 + dz * dz;
+                if (d < near && Vox.of(Hoard.land().cell(b[0] + dx, b[1] + dy, b[2] + dz)) == Vox.BARREL) {
+                    near = d;
+                    at = new int[]{b[0] + dx, b[1] + dy, b[2] + dz};
+                }
+            }
+            Haunts.Camp c = at == null ? null : by(at[0], at[2]);
+            if (c != null) TOYS.add(new Toy(c, true, at[0] + .5, at[1], at[2] + .5));
+        }
+        // The big ones only. What burns in a hearth stays in it.
+        for (Places.Place f : Hoard.places().like("fire")) {
+            Haunts.Camp c = f.size < 1.5 ? null : by(f.x, f.z);
+            if (c != null && Math.abs(f.y - c.y) < 4) TOYS.add(new Toy(c, false, f.x, f.y - .6, f.z));
+        }
+    }
+
+    private static Haunts.Camp by(double x, double z) {
+        for (Haunts.Camp c : Haunts.all()) if (c.named && Legs.sq(c.x - x, c.z - z) < 18 * 18) return c;
+        return null;
+    }
+
+    /** One tick of everything that stands about. */
+    static void toys(WorldServer w) {
+        for (Toy t : TOYS) {
+            if (t.wait > 0) t.wait--;
+            if (t.fuse > 0 && --t.fuse == 0) blast(w, t);
+            if (!t.live()) continue;
+            // A wick on the lid, so that one can tell it from a barrel of herrings across the whole camp.
+            if (t.oil && w.getTotalWorldTime() % 60 == 0) Shots.glow(w, t.x, t.y + 1, t.z, .2, 3.6);
+            // Whoever is thrown into it, by whatever, goes into it.
+            for (EntityFoe f : new ArrayList<EntityFoe>(Foes.all())) {
+                if (f.isDead || f.dying >= 0 || !t.level(f.posY) || t.far(f.posX, f.posZ) > (t.oil ? .75 : 1.3) + f.width / 2) continue;
+                double vx = f.legs.thrownX, vz = f.legs.thrownZ;
+                if (vx * vx + vz * vz < 3 * 3) continue;
+                if (t.oil) light(w, t);
+                else {
+                    scatter(w, t, vx, vz);
+                    EntityPlayerMP by = near(w, t.x, t.y, t.z);
+                    if (by != null) strike(f, by, 14, 20, 0, f.posX - t.x, f.posZ - t.z);
+                }
+                break;
+            }
+            // And whoever runs into it has knocked it over. Walking past does nothing.
+            if (t.oil && t.live()) for (EntityPlayer p : w.playerEntities) {
+                double vx = Shots.goingX(p), vz = Shots.goingZ(p), d = t.far(p.posX, p.posZ);
+                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || d > 1.05 || !t.level(p.posY) || p.posY > t.y + .8 || vx * vx + vz * vz < 4.3 * 4.3) continue;
+                if (vx * (t.x - p.posX) + vz * (t.z - p.posZ) < 2.4 * d) continue;
+                light(w, t);
+                break;
+            }
+        }
+        for (EntityFoe f : Foes.all()) if (f.kind.way == Foe.Way.DRUM && f.broken()) silence(f);
+    }
+
+    private static EntityPlayerMP near(World w, double x, double y, double z) {
+        EntityPlayer best = null;
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && p.getDistanceSq(x, y, z) < 60 * 60 && (best == null || p.getDistanceSq(x, y, z) < best.getDistanceSq(x, y, z))) best = p;
+        return (EntityPlayerMP) best;
+    }
+
+    /** What a fire does to one of them is put down to whoever of us is nearest. */
+    static void strike(EntityFoe f, EntityPlayerMP by, float harm, float poise, float shove, double wx, double wz) {
+        Blow b = new Blow(by, harm, poise, shove);
+        double l = Math.max(.1, Math.sqrt(wx * wx + wz * wz));
+        b.by = "fire";
+        b.way = new Vec3(wx / l, .25, wz / l);
+        b.at = new Vec3(f.posX, f.posY + f.height * .4, f.posZ);
+        b.heavy = b.unstoppable = harm > 20;
+        b.prime = Blow.Prime.BURNING;
+        Combat.strike(f, b);
+    }
+
+    /** The barrel is cracked: what is in it runs out over the ground, and that is where not to be. */
+    private static void light(WorldServer w, Toy t) {
+        t.fuse = FUSE;
+        Shots.mark(w, "vent", t.x, t.y, t.z, FUSE / 20.0, OIL);
+        Foes.noise(w, "pot.break", t.x, t.y + .5, t.z, 1.4f, .7f);
+        Foes.racket(w, t.x, t.y, t.z, 16);
+    }
+
+    private static void blast(WorldServer w, Toy t) {
+        t.spent = true;
+        Shots.flash(w, "firepot", t.x, t.y + .9, t.z);
+        for (EntityPlayer p : new ArrayList<EntityPlayer>(w.playerEntities)) {
+            double dx = p.posX - t.x, dz = p.posZ - t.z, d = Math.sqrt(dx * dx + dz * dz);
+            if (!(p instanceof EntityPlayerMP) || d > OIL || !t.level(p.posY)) continue;
+            Blow b = new Blow(null, 28, 30, 9);
+            b.by = "fire";
+            b.heavy = b.unstoppable = true;
+            b.way = new Vec3(dx / Math.max(.1, d), 0, dz / Math.max(.1, d));
+            b.at = new Vec3(p.posX, p.posY + .6, p.posZ);
+            Combat.strike((EntityPlayerMP) p, b);
+        }
+        EntityPlayerMP by = near(w, t.x, t.y, t.z);
+        if (by != null) for (EntityFoe f : new ArrayList<EntityFoe>(Foes.all())) {
+            if (f.isDead || f.dying >= 0 || f.peaceful() || !t.level(f.posY) || t.far(f.posX, f.posZ) > OIL + .5 + f.width / 2) continue;
+            strike(f, by, 42, 50, 11, f.posX - t.x, f.posZ - t.z);
+        }
+        Shots.blaze(w, t.x, t.y, t.z, 2.5, 6);
+        jolt(w, t.x, t.y, t.z, OIL + 1);
+    }
+
+    /** The camp fire flies apart: two heaps of coals, one behind the other, the way it was struck. It burns on, and may be struck again. */
+    private static void scatter(WorldServer w, Toy t, double wx, double wz) {
+        t.wait = 200;
+        double l = Math.sqrt(wx * wx + wz * wz);
+        if (l < .01) {
+            double a = w.rand.nextDouble() * Math.PI * 2;
+            wx = Math.cos(a);
+            wz = Math.sin(a);
+            l = 1;
+        }
+        Shots.flash(w, "sunlet", t.x, t.y + .6, t.z);
+        Foes.noise(w, "hit.stone.heavy", t.x, t.y + .5, t.z, 1, 1.1f);
+        for (int i = 0; i < 2; i++) {
+            double d = i == 0 ? 2.9 : COALS, x = t.x + wx / l * d, z = t.z + wz / l * d;
+            // Not through the palisade.
+            if (!Ways.blow(w, t.x, t.y + 1.4, t.z, x, t.y + 1.2, z)) break;
+            Shots.blaze(w, x, Ways.floor(w, x, t.y + .3, z, 3), z, i == 0 ? 1.4 : 1.8, 4.5);
+        }
+    }
+
+    /** Something burns here: lamp oil does not need to be asked twice. */
+    public static void spark(World w, double x, double y, double z, double reach) {
+        for (Toy t : TOYS) if (t.oil && t.live() && t.level(y) && t.far(x, z) < reach + .5) light((WorldServer) w, t);
+    }
+
+    /** Something heavy has come down here: barrels crack, and fires fly apart, away from it. */
+    public static void jolt(World w, double x, double y, double z, double reach) {
+        for (Toy t : TOYS) {
+            if (!t.live() || !t.level(y) || t.far(x, z) > reach + (t.oil ? .5 : 1)) continue;
+            if (t.oil) light((WorldServer) w, t);
+            else scatter((WorldServer) w, t, t.x - x, t.z - z);
+        }
+    }
+
+    /** Fire thrown from a hand, straight along a look: whether there is oil in the way of it. */
+    public static void aimed(World w, Vec3 from, Vec3 way, double most) {
+        for (Toy t : TOYS) {
+            if (!t.oil || !t.live()) continue;
+            double dx = t.x - from.xCoord, dy = t.y + .5 - from.yCoord, dz = t.z - from.zCoord, k = dx * way.xCoord + dy * way.yCoord + dz * way.zCoord;
+            if (k < .5 || k > most) continue;
+            dx -= way.xCoord * k;
+            dy -= way.yCoord * k;
+            dz -= way.zCoord * k;
+            if (dx * dx + dz * dz > .6 * .6 || Math.abs(dy) > .8 || !Ways.blow(w, from.xCoord, from.yCoord, from.zCoord, t.x, t.y + 1.15, t.z)) continue;
+            light((WorldServer) w, t);
+        }
+    }
+
+    /** The barrel somebody is standing too near to, for those of them who have an eye for it. Null if there is none. */
+    static double[] oil(Entity who) {
+        for (Toy t : TOYS) if (t.oil && t.live() && t.level(who.posY) && t.far(who.posX, who.posZ) < OIL - .3) return new double[]{t.x, t.y, t.z};
+        return null;
+    }
+
+    /** His drum has split, or he has: for a moment all who went by it do not know what to do with their feet. */
+    private static void silence(EntityFoe f) {
+        if (f.kind.way != Foe.Way.DRUM || !QUIET.add(f)) return;
+        Foes.noise(f.worldObj, "drum.stop", f.posX, f.posY + 1, f.posZ, 2, .8f);
+        for (EntityFoe o : new ArrayList<EntityFoe>(Foes.all())) if (o != f && o.camp != null && o.camp.equals(f.camp) && o.aware && o.getDistanceSqToEntity(f) < 24 * 24) o.stagger(30);
     }
 
     /** The nearest place to there where it can stand. */

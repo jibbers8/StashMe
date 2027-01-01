@@ -1,6 +1,7 @@
 package com.hoard.game.fight;
 
 import com.hoard.game.Hoard;
+import com.hoard.game.foe.Camps;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.world.LandBlock;
 import com.hoard.rpg.Spell;
@@ -55,6 +56,9 @@ final class Magic {
         b.part = t.getString("part");
         b.by = s.id;
         b.prime = prime;
+        // What burns, and what throws sparks, does so for whatever stands beside them too.
+        if (s == Spell.STARFALL) Camps.jolt(to.worldObj, to.posX, to.posY + .2, to.posZ, 3.2);
+        else if (prime == Blow.Prime.BURNING || prime == Blow.Prime.CHARGED) Camps.spark(to.worldObj, to.posX, to.posY + .2, to.posZ, 1.1 + to.width / 2);
         b.heavy = s == Spell.STARFALL || s == Spell.DOUBLE;
         if (s == Spell.LANCE && b.part.toLowerCase(java.util.Locale.ROOT).contains("head")) {
             b.critical = true;
@@ -81,9 +85,12 @@ final class Magic {
                 w.scheduleUpdate(p, Hoard.LAND, ticks + 2);
             }
         RISEN.add(r);
+        // Under a fire it is a shovel.
+        Camps.jolt(w, x, y, z, 1.2);
     }
 
     static void tick() {
+        lances();
         domes();
         patches();
         for (Iterator<Risen> i = RISEN.iterator(); i.hasNext(); ) {
@@ -106,6 +113,7 @@ final class Magic {
         RISEN.clear();
         DOMES.clear();
         PATCHES.clear();
+        THROWN.clear();
     }
 
     /** When things are nearly over, he turns up by himself, once in a while. */
@@ -134,6 +142,22 @@ final class Magic {
 
     static void burn(Fighter f, Vec3 at, float wide) {
         PATCHES.add(new Patch(f, at, wide));
+        Camps.spark(f.p.worldObj, at.xCoord, at.yCoord, at.zCoord, wide * .8);
+    }
+
+    /** When each of us last cast anything, as far as has been looked at here. */
+    private static final java.util.Map<Fighter, Integer> THROWN = new java.util.WeakHashMap<Fighter, Integer>();
+
+    /** A lance that strikes wood and not grass tells nobody where it went. But it goes where he was looking. */
+    private static void lances() {
+        net.minecraft.server.MinecraftServer s = net.minecraft.server.MinecraftServer.getServer();
+        if (s == null || s.getConfigurationManager() == null) return;
+        for (net.minecraft.entity.player.EntityPlayerMP p : s.getConfigurationManager().getPlayerList()) {
+            Fighter f = Fighter.of(p);
+            Integer was = THROWN.put(f, f.lastCast);
+            if (was == null || was == f.lastCast || f.lately.peekLast() != Spell.LANCE) continue;
+            Camps.aimed(p.worldObj, new Vec3(p.posX, p.posY + p.getEyeHeight(), p.posZ), p.getLookVec(), 40);
+        }
     }
 
     private static void patches() {
