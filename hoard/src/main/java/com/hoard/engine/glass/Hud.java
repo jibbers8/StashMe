@@ -194,7 +194,7 @@ public final class Hud {
         body = toward(body, sinceBody < 5, step);
         arms = toward(arms, sinceArms < 6, step);
         // Where to go: for a while after it is new, and to whoever stops.
-        told = toward(told, questAge < 16 || n.still > 2.5f && !n.fight, step);
+        told = toward(told, !n.fight && (questAge < 16 || n.still > 2.5f), step);
     }
 
     /** Quickly there, and slowly gone. */
