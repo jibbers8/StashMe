@@ -61,6 +61,9 @@ public final class Drowned extends Human {
         headBone.box(-2, 1.5, -5.5, 2, 2, 1, skin.shade(1));
         Model.Bone jaw = headBone.bone("jaw", 0, .5, -1).joined();
         jaw.box(-3.5, -2.5, -4, 7, 3, 5, face.on(Paint.UP, 1, 1, "mmmmm", "mmmmm", "mmmmm").on(Paint.NORTH, 0, 0, "w.w..ww"));
+        // It swallowed one of the lights on the mere, or the other way round. It shows when it opens its mouth; and in the one eye.
+        gulp = headBone.bone("gulp", 0, .1, -2.4).joined().box(-2.5, -2, -1.5, 5, 2, 3, Coat.glow(MERE, 200)).index;
+        glare = headBone.bone("glare", 1.5, 4.5, -4.6).joined().box(-.5, -.5, -.5, 1, 1, 1, Coat.glow(0xF0FFC8, 235)).index;
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone lock = headBone.side(i, "lock", 4.4, 6, -2.5).joined();
             lock.box(-.5, -8, -.5, 1, 8, 2, weed).box(-.5, -11, -.5, 1, 3, 1, weed.shade(1));
@@ -110,10 +113,10 @@ public final class Drowned extends Human {
                 .key(.66, 'i', "chest -14 -8 0 | hip -8 0 0 | hip+ 0 -2 -4 | head 14 6 -6 | handL@ -2.5 8 -13 -10 10 0 | handR@ 6 6 -11 20 0 90 | footL@ 0 0 -13 | footR@ 0 0 0 | jaw -40 0 0")
                 .key(.8, 'o', "chest -18 -8 0 | hip -10 0 0 | hip+ 0 -2.6 -5 | head 18 6 -6 | handL@ -1 6 -12 -30 0 0 | handR@ 3 5 -11 40 0 90 | footR@ 0 0 -3 0 -20")
                 .key(1.1, 's', "chest -10 -4 0 | hip -4 0 0 | hip+ 0 -2 -2 | head 10 0 8 | handL@ -3 4 -9 -20 0 0 | handR@ 5 3 -9 20 -10 90 | footR@ 0 0 -11 0 0 | jaw -18 0 0");
-        // Drags it round behind, and then it is the anchor that is swinging him.
+        // Hauls it up out of the water and out to the side, where one sees all of it, and then it is the anchor that is swinging him.
         act(new Act("swing", .85, 1.02, 1.8, 2.8, 130).going(.7, .95, .5))
-                .key(.35, "chest 0 -34 -8 | hip 0 -16 0 | hip+ 1 -1.6 2 | head 0 34 4 | handR@ 11 1 3 -50 -24 90 | handL@ -7 6 -7 20 20 0")
-                .key(.68, "chest 6 -58 -10 | hip 0 -28 0 | hip+ 2 -2.4 3.4 | head 0 56 6 | handR@ 10 3 8 -90 -14 90 | handL@ -5 8 -9 30 20 0 | footL@ 0 1 -2 | jaw -16 0 0")
+                .key(.35, "chest 0 -34 -8 | hip 0 -16 0 | hip+ 1 -1.6 2 | head 0 34 4 | handR@ 10.5 2.5 -2 -44 -18 90 | handL@ -7 6 -7 20 20 0")
+                .key(.68, "chest 6 -58 -10 | hip 0 -28 0 | hip+ 2 -2.4 3.4 | head 0 56 6 | handR@ 9.5 7 -6 -24 12 90 | handL@ -5 8 -9 30 20 0 | footL@ 0 1 -2 | jaw -16 0 0")
                 .key(.87, 'i', "chest -4 -8 2 | hip -4 0 0 | hip+ 0 -2 -2 | head 6 8 0 | handR@ 9 5 -10 -10 0 90 | handL@ -9 5 -2 10 0 0 | footL@ 0 0 -10 | footR@ 0 0 0 | jaw -34 0 0")
                 .key(.98, 'l', "chest -8 40 8 | hip -4 22 0 | hip+ -2 -2 -3 | head 8 -30 0 | handR@ 0 6 -12 50 6 90 | footR@ 0 0 -2 0 -20")
                 .key(1.12, 'o', "chest -4 70 12 | hip -2 36 0 | hip+ -3 -1.6 -3 | head 4 -56 -10 | handR@ -7 9 -9 100 16 90 | handL@ -9 4 4 40 0 0 | footR@ 0 0 -5 0 -20")
@@ -137,11 +140,16 @@ public final class Drowned extends Human {
         turn(p, chest, 0, 0, wave(s.cycle) * 6 * s.going * (1 - s.rooted));
     }
 
+    private static final int MERE = 0xC4EE86;
     private final Model.Bone napkin, fork;
+    private final int gulp, glare;
 
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
+        float k = Bones.winding(m);
+        Bones.grow(p, gulp, k > 0 ? 1 : 0, k * (1 + .1f * wave(m.time * 4.7)), k > 0 ? 1 : 0);
+        Bones.grow(p, glare, 1.9f * k, 1.9f * k, 1.3f * k);
         if (m.mood == Motion.TABLE && m.moodIn > .3f && s.dead == 0) return;
         for (int i = 6; i < 9; i++) p.set[napkin.index * 9 + i] = p.set[fork.index * 9 + i] = .001f;
     }

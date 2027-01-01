@@ -3,6 +3,7 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /** The Captain of the Forge Guard: twice the plate, a grate where the heart goes, and an anvil for a crest. He has not been relieved. */
 public final class ArmourCaptain extends Plated {
@@ -14,7 +15,9 @@ public final class ArmourCaptain extends Plated {
         runStride = 3.4f;
         walkSpeed = 1.5f;
         runSpeed = 4.6f;
-        readyHunch = 11;
+        // Square, upright, feet apart. It is the others who have to come to him.
+        readyHunch = 5;
+        readyKnees = 2.4f;
         bob = 1.3f;
         walkLift = 3;
         runLift = 5;
@@ -35,6 +38,8 @@ public final class ArmourCaptain extends Plated {
         chestBone.box(-3, 13.4, -3, 6, 1, 5, Coat.glow(cold, 110));
         // A forge door in his chest, with the cold behind it.
         chestBone.box(-4, 4, -6, 8, 7, 1, trim).box(-3, 5, -6.3, 6, 5, 1, bars(cold));
+        // Somebody works the bellows when he draws back: it comes out between the bars.
+        blast = chestBone.bone("blast", 0, 7.5, -5.8).joined().box(2, -2.5, -4, 1, 5, 4, Coat.glow(cold, 170)).box(0, -2.5, -6, 1, 5, 6, Coat.glow(cold, 190)).box(-2, -2.5, -5, 1, 5, 5, Coat.glow(cold, 170)).box(0, -.5, -7, 1, 3, 1, Coat.glow(0xD6F2FF, 230)).index;
         chestBone.box(-6.5, 11, -5.6, 13, 2, 1, plate.shade(1)).box(-5, 0, -4.4, 10, 1, 8, plate.shade(-1));
         chestBone.over(-7, 13.2, -5, 14, 1, 9, .5, trim.open());
         for (int i = -1; i <= 1; i += 2) {
@@ -58,7 +63,15 @@ public final class ArmourCaptain extends Plated {
         model.mark("eyes", headBone, 0, 5, -6).mark("mouth", headBone, 0, 2, -6).mark("heart", chestBone, 0, 7, -7).mark("weak", chestBone, 0, 7, -7);
         ready();
         legs(6, 3);
-        stance(1.32, 11);
+        // At ease the halberd stands on the floor beside him and he only keeps it company. Roused, he bars the way with it.
+        arms(hand(10.5, -.3, -5, 0, 88, 0), hand(4, 6.5, -11.5, -34, 40, 0), hand(2.5, 9, -11, -34, 50, 0), hand(-9, -2.4, -1.6, 0, 0, 0), hand(-6.6, 4, -9.2, 0, 20, 0), hand(-8, 2.6, -5.3, 0, 0, 0));
+        readyTurn = -6;
+        limbs.get(footL).readyFront = 2;
+        limbs.get(footR).readyFront = -2;
+        limbs.get(footR).readyOut = limbs.get(footL).readyOut = 2.6f;
+        twoHands("bladeR", 0, 0, 10, 1);
+        shaft = model.get("bladeR").index;
+        armL = model.get("armL").index;
         dangle("skirt", 0, -12, 0, 40, 4, 300, 56);
         dangle("train", 0, -12, 0, 36, 4, 300, 62);
         hangCloak(9);
@@ -76,6 +89,20 @@ public final class ArmourCaptain extends Plated {
     protected void live(com.hoard.engine.model.Pose p, Motion m, State s) {
         super.live(p, m, s);
         opened(p, m, 1.3);
+        // Off the floor with it, if he is going anywhere.
+        s.aim[handR * 8 + 1] += 2.5f * s.going * (1 - s.ready) * (1 - s.dead);
+    }
+
+    private final int blast, shaft, armL;
+    private int point;
+
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        HollowArmour.lend(this, p, m, s, shaft, armL, handL, 10, 14, 3.3f);
+        float k = Bones.winding(m), gust = k * (1 + .14f * wave(m.time * 6.7));
+        Bones.grow(p, blast, k > 0 ? 1 : 0, .6f + .5f * k, k > 0 ? gust : 0);
+        Bones.grow(p, point, k, k, k);
     }
 
     private static Paint bars(int cold) {
@@ -103,6 +130,8 @@ public final class ArmourCaptain extends Plated {
                 " eeeeeeeeee ");
         s.box(-1, -1, -40, 2, 2, 11, steel).box(-.5, -.5, -44, 1, 1, 4, steel.shade(1)).box(-1.4, -9, -29, 3, 3, 3, trim);
         s.box(-1, -1.8, -33, 2, 1, 3, rime);
+        // And it gathers on the point.
+        point = s.bone("gather", 0, 0, -42).joined().over(-.5, -.5, -4, 1, 1, 6, .15, Coat.glow(0xD6F2FF, 230)).over(-1, -1, -1, 2, 2, 2, .2, Coat.glow(HollowArmour.DRAUGHT, 170)).index;
         model.mark("tip", s, 0, -8, -33).mark("root", s, 0, -2, -22);
     }
 }

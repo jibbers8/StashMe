@@ -8,6 +8,7 @@ import com.hoard.engine.model.Pose;
 public class BonesArcher extends Bones {
     private static final float[] DRAWN = {5, 10, -2.6f}, OUT = {-9, 10, -8};
     private Bow bow;
+    private final int point;
     private int draw, nock;
 
     public BonesArcher() {
@@ -20,7 +21,17 @@ public class BonesArcher extends Bones {
         quiver.box(-1.5, -5, -1, 3, 9, 3, Coat.leather(DARK));
         for (int i = 0; i < 3; i++) quiver.box(-1.4 + i, 4, -.8 + i % 2, 1, 2 + i % 2, 1, Coat.bone(BONE));
         bow = new Bow(model, model.get("handL"), model.get("handR"), Coat.bone(OLD_BONE), Coat.leather(DARK), Coat.fur(WEED), 15);
+        // The point of it, sharpened on a stair for eleven years, takes the light as it is drawn.
+        point = model.get("arrowR").bone("point", 0, 0, -20).joined().box(-.5, -.5, -3, 1, 1, 3, Coat.glow(0xD8FFF4, 220)).over(-.5, -1, -1, 1, 2, 2, .2, Coat.glow(WISP, 170)).index;
         model.mark("tip", model.get("arrowR"), 0, 0, -19);
+        // Stooped and dragging its feet until there is something to shoot at; then it remembers how one stands.
+        hunch = 15;
+        readyHunch = 2;
+        runHunch = 27;
+        walkLift = 1.1f;
+        bob = 1;
+        sway = 1.1f;
+        twist = 7;
         finish();
     }
 
@@ -73,6 +84,8 @@ public class BonesArcher extends Bones {
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
         float d = Math.max(s.dial(draw), m.act == null ? Ease.over(m.aim, .3f, .6f) : 0);
+        float k = winding(m);
+        grow(p, point, k, k, k);
         bow.bend(p, limbs.get(handR).c, d, s.dial(nock) > .5f || m.act == null && m.aim > .1f, s.point);
     }
 }
