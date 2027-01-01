@@ -264,6 +264,8 @@ public final class Proof {
         if (a[1].equals("sheet")) {
             // Standing, ready, from all round, its head close to, and at the size it is met.
             Motion m = new Motion();
+            m.lost = Integer.getInteger("lost", 0);
+            m.guard = Integer.getInteger("guard", 0);
             Pose p = new Pose(r.model());
             for (int i = 0; i < 40; i++) {
                 m.time = i / 30f;
@@ -300,6 +302,8 @@ public final class Proof {
         } else {
             // film who act frames [from] [to] [view]; walk who speed frames [view]; mood who number frames [view]; struck who yaw frames; broken who frames; dead who frames
             Motion m = new Motion();
+            m.lost = Integer.getInteger("lost", 0);
+            m.guard = Integer.getInteger("guard", 0);
             Act act = a[1].equals("film") ? Roster.act(r, a[3]) : null;
             if (a[1].equals("film") && act == null) throw new IllegalArgumentException("it cannot " + a[3]);
             float what = act != null ? 0 : a.length > 3 ? Float.parseFloat(a[3]) : 0;
@@ -320,7 +324,7 @@ public final class Proof {
             int n = 0;
             if (a[2].startsWith("^")) m.grounded = false;
             if (a[2].startsWith("~")) m.swimming = true;
-            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
+            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") || Boolean.getBoolean("ready") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
                 if (kind.equals("walk")) {
