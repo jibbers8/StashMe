@@ -208,7 +208,7 @@ public final class Hands {
         // Three of them side by side on the tips, and all but one in the fingers that pull them.
         int beside = three ? 1 : 0;
         for (int k = -beside; k <= beside; k++) {
-            float wide = k * .030f, held = wide * (1 - .7f * draw);
+            float wide = k * .058f, held = wide * (1 - .8f * draw);
             line(out, k == 0 ? 1 : k < 0 ? 8 : 10, shifted(nock, x, held), shifted(top, x, wide));
             line(out, k == 0 ? 2 : k < 0 ? 9 : 11, shifted(nock, x, held), shifted(low, x, wide));
         }

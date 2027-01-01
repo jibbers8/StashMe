@@ -369,8 +369,8 @@ final class More {
                     m.mark(name, at, 0, side * l, out + .8);
                     // A yoke across the tip, and a nock for each string on it.
                     if (three) {
-                        at.box(-2.5, side > 0 ? l - 1 : -l, out - .5, 5, 1, 2, Coat.plate(BRASS));
-                        for (int k = -1; k <= 1; k++) at.box(k * 1.5 - .5, side > 0 ? l : -l - 1, out, 1, 1, 1, Coat.plate(IRON));
+                        at.box(-2, side > 0 ? l - 1 : -l, out + .2, 4, 1, 1, Coat.plate(BRASS));
+                        at.box(-2.5, side > 0 ? l - 1 : -l - 1, out + .2, 1, 2, 1, Coat.plate(BRASS)).box(1.5, side > 0 ? l - 1 : -l - 1, out + .2, 1, 2, 1, Coat.plate(BRASS));
                     }
                     // A strip of silk at each end, for the wind.
                     if (kind == 2) for (int k = 0; k < 3; k++) at.box(-.5, side * l - 3 * k - 3, out - 2 - k * .8, 1, 3, 1, 14, 0, 0, Coat.cloth(BLUE).shade(k));

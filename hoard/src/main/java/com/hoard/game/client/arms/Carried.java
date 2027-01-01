@@ -48,7 +48,7 @@ final class Carried {
                 // Close together, as if to light something.
                 return r ? new Hand(.38, -.50, -.80, -26, 34, 30) : new Hand(-.36, -.52, -.80, 26, 34, -30);
             case "threestring":
-                return r ? null : new Hand(-.46, -.50, -.80, 90, 150, -90);
+                return r ? null : new Hand(-.40, -.44, -.84, 90, 112, -90);
             case "kitestring":
                 return r ? null : new Hand(-.42, -.40, -.84, 90, 100, -90);
             case "longwait":
