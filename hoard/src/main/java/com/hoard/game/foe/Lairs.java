@@ -204,7 +204,7 @@ public final class Lairs {
     /** The tale and the country are two files, and one of them may be older than the other: whatever either of them knows has happened. */
     private static void agree(EntityPlayerMP p) {
         com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(p).tale;
-        String[][] ways = {{"dead", "4", "dirge"}, {"fire", "4", "kiln"}, {"sun", "3", "vesper"}};
+        String[][] ways = {{"dead", "5", "dirge"}, {"fire", "4", "kiln"}, {"sun", "5", "vesper"}};
         for (String[] w : ways) if (t.step(w[0]) < 0 || t.step(w[0]) > Integer.parseInt(w[1])) page(p).setBoolean(w[2] + " open", true);
         for (String id : ALL) {
             if (t.flag("freed." + id)) page(p).setBoolean(Beaten.dead(id), true);

@@ -75,12 +75,13 @@ public class StuckTest {
         public void act(String what, String which) {
             if (which.equals("learn")) tale.heard("learned", "x");
             if (which.equals("organ")) open("dirge");
-            if (which.equals("forge")) open("kiln");
+            if (which.equals("forge")) open.add("hall");
+            if (which.matches("(felled|freed)\\..*")) tale.heard("judged", which.substring(which.indexOf('.') + 1));
             if (which.equals("west")) open("vesper");
         }
 
         private void open(String lair) {
-            open.add(lair);
+            open.add("lair " + lair);
             tale.heard("opened", "lair " + lair);
         }
 
@@ -115,7 +116,7 @@ public class StuckTest {
         private List<Runnable> can() {
             List<Runnable> l = new ArrayList<Runnable>();
             for (final People.Person p : People.all()) {
-                if (p.where(tale) == null || p.busy()) continue;
+                if (p.where(tale) == null || p.busy() || p.id.startsWith("lord.")) continue;
                 final People.Say s = p.news(tale);
                 if (s != null) l.add(() -> talk(s));
             }
@@ -131,8 +132,10 @@ public class StuckTest {
                 done.add(c.name);
                 tale.heard("cleared", c.name);
             });
-            for (final String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"})
-                if (!done.contains(d) && (d.equals("hawthorn") || open.contains(d))) l.add(() -> {
+            for (final String who : Lords.ALL) if (Lords.there(tale, who, open)) l.add(() -> great(who));
+            if (tale.step("siege") > 1 && tale.step("siege") < 5) l.add(() -> tale.heard("held", tale.step("siege") == 2 ? "causeway" : tale.step("siege") == 3 ? "gate" : "court"));
+            for (final String d : new String[]{"hawthorn", "vesper"})
+                if (!done.contains(d) && (d.equals("hawthorn") || open.contains("lair " + d))) l.add(() -> {
                     done.add(d);
                     tale.heard("freed", d);
                 });
@@ -143,8 +146,22 @@ public class StuckTest {
             }
             if (tale.step("fires") == 1) l.add(() -> tale.heard("fires", ""));
             if (items("ledger") > 0) l.add(() -> tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"}));
-            if (tale.flag("freed.vesper") && !tale.flag("dawn")) l.add(() -> tale.raise("dawn"));
+            if (tale.owesMorning()) l.add(() -> tale.raise("dawn"));
             return l;
+        }
+
+        private void great(String who) {
+            String next = Lords.next(tale, who);
+            if (next.equals("met") || next.equals("judge")) {
+                // One in ten is asked nothing: whoever was to ask has been cut off.
+                if (next.equals("judge") && dice.nextInt(10) == 0) tale.heard(Lords.over(who), who);
+                else {
+                    People.Say s = People.of("lord." + who).news(tale);
+                    if (s == null) wrong.add(who + " is down and has nothing to say");
+                    else talk(s);
+                }
+            } else if (next.equals("fight")) tale.raise("down." + who);
+            else tale.heard(Lords.over(who), who);
         }
 
         private void talk(People.Say s) {
@@ -254,7 +271,7 @@ public class StuckTest {
         for (Shops.Ware v : Shops.all()) {
             assertTrue(v.id, v.cost > 0);
             assertTrue(v.id + " is on two shelves", seen.add(v.id));
-            for (String[] n : v.when.names()) assertTrue(v.id + " waits for " + v.when.words, n[0].isEmpty() && n[1].equals("is") && n[2].matches("freed\\.(hawthorn|dirge|kiln)"));
+            for (String[] n : v.when.names()) assertTrue(v.id + " waits for " + v.when.words, n[0].isEmpty() && n[1].equals("is") && n[2].matches("freed\\.(hawthorn|dirge|kiln)|felled\\.sorrel"));
             if (!v.id.equals("rest")) all += v.cost;
         }
         assertTrue("everything costs " + all + " and there are only " + w.ends, all <= w.ends);
@@ -268,7 +285,7 @@ public class StuckTest {
     /** What anybody's words and anybody's hands ask of the game is something that it knows how to do, and every shop has a shelf. */
     @Test
     public void everythingAskedForIsUnderstood() {
-        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west"));
+        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge"));
         for (String[] e : all())
             for (String g : e) {
                 if (g.startsWith("+")) continue;

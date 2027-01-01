@@ -11,30 +11,26 @@ import com.hoard.game.client.Noises;
 import com.hoard.game.client.ui.Window;
 import com.hoard.rpg.story.After;
 
-import org.lwjgl.input.Keyboard;
-
 import java.util.List;
 
-/** The sun goes down. Then there is a night, the first there has been; and then the other thing. */
+/** Somebody has sat down in the high seat, or nobody has. It is still dark; and then there is the other thing. */
 final class Ending extends Freed {
-    /** The sun going; the dark; the light coming; everybody, one after another. */
-    private static final float SUNSET = 11, NIGHT = 10, DAWN = 14, LAST = 7;
+    /** The dark; the light coming; everybody, one after another. */
+    private static final float NIGHT = 11, DAWN = 14, LAST = 7;
     private final List<String[]> after = After.of(Ours.TALE, Ours.dragon);
-    private final Shot sea, sky, east;
+    private final Shot sky, east;
     /** One for each of them, and one for the end. */
     private final Shot[] morning;
     /** When each of them begins, and after them the end: who has more said about him stays longer. */
     private final float[] begins;
     private final float all;
     private boolean out, birds;
-    private float skip;
     /** Begun before, and left in the middle of it. */
     private final boolean again;
 
     Ending(boolean again) {
-        super("vesper");
+        super("dawn");
         this.again = again;
-        sea = shot("sight sea", 90, 3, .5f);
         sky = shot("sight vale", 92, -34, 3);
         east = shot("sight vale", 262, 2, 2);
         int n = after.size();
@@ -45,7 +41,7 @@ final class Ending extends Freed {
             morning[i] = Hoard.places().one(mark) == null ? east : shot(mark, Float.NaN, -1, 1.2f);
             if (i < n) begins[i + 1] = begins[i] + 2.2f + .3f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length;
         }
-        all = SUNSET + NIGHT + DAWN + begins[n] + LAST;
+        all = NIGHT + DAWN + begins[n] + LAST;
         shots.clear();
     }
 
@@ -73,13 +69,13 @@ final class Ending extends Freed {
         return i;
     }
 
-    private static Shot shot(String mark, float yaw, float pitch, float up) {
+    static Shot shot(String mark, float yaw, float pitch, float up) {
         Places.Place p = Hoard.places().one(mark);
         if (p == null) p = Hoard.places().one("start");
         return new Shot(p.x, p.y + 1.7 + up, p.z, p.x, p.y + 1.7 + up, p.z, Float.isNaN(yaw) ? p.yaw : yaw, pitch, 0, 0, 62, 1);
     }
 
-    private void from(Stage s, Shot o, float k, float turn, float rise) {
+    static void from(Stage s, Shot o, float k, float turn, float rise) {
         double side = Math.toRadians(o.yaw);
         s.x = o.x + Math.cos(side) * (k - .5) * 5;
         s.z = o.z + Math.sin(side) * (k - .5) * 5;
@@ -91,21 +87,15 @@ final class Ending extends Freed {
 
     @Override
     public void look(Stage s, float step) {
-        t += step * (skip > .4f ? 9 : 1);
-        skip = Keyboard.isKeyDown(Keyboard.KEY_SPACE) ? skip + step : 0;
+        hurry(step);
         s.hands.clear();
         s.roll = s.hurt = s.grey = 0;
         s.bars = 1;
-        float dark = 0, n = SUNSET + NIGHT, d = n + DAWN;
-        if (t < SUNSET) {
-            Sky.night = Camera.smooth(t / (SUNSET + 2)) * .8f;
-            from(s, sea, t / SUNSET, 3, 1);
-            dark = Math.max(1 - t * .7f, (t - SUNSET + 1.2f) / 1.2f);
-        } else if (t < n) {
-            float k = (t - SUNSET) / NIGHT;
-            Sky.night = .8f + .2f * Camera.smooth(k * 2);
-            from(s, sky, k, 16, .5f);
-            dark = Math.max(1 - (t - SUNSET) / 1.6f, (t - n + 1.4f) / 1.4f);
+        float dark = 0, n = NIGHT, d = n + DAWN;
+        if (t < n) {
+            Sky.night = 1;
+            from(s, sky, t / NIGHT, 16, .5f);
+            dark = Math.max(1 - (t - 5) / 2, (t - n + 1.4f) / 1.4f);
         } else if (t < d) {
             float k = (t - n) / DAWN;
             Sky.night = 1;
@@ -128,20 +118,20 @@ final class Ending extends Freed {
         s.dark = Math.max(0, Math.min(1, dark));
     }
 
-    private static float about(float t, float from, float to) {
+    static float about(float t, float from, float to) {
         return Math.max(0, Math.min(1, Math.min((t - from) * 1.3f, (to - t) * 1.3f)));
     }
 
-    private static void line(Window w, String s, float a, int y) {
+    static void line(Window w, String s, float a, int y) {
         if (a > 0) Letters.PLAIN.rimmed(w, s, (w.wide - Letters.PLAIN.width(s)) / 2, y, Inks.alpha(Inks.PALE, a));
     }
 
     @Override
     public void draw(Window w, float step) {
         int y = w.high - w.high / 4;
-        float n = SUNSET + NIGHT, d = n + DAWN;
-        line(w, "She let go of it, and it went down, the way it used to.", about(t, 3, 8.5f), y);
-        line(w, "It was dark for nine hours. Nobody slept.", about(t, SUNSET + 2.4f, n - 1), y);
+        float n = NIGHT, d = n + DAWN;
+        line(w, Ours.TALE.flag("crown.mine") ? "You sat down. It was only a chair, and it was cold, and it was yours." : Ours.TALE.flag("crown.none") ? "Nobody sat down." : "She sat down. She did not let go of your hand.", about(t, .8f, 5), w.high / 2);
+        line(w, "It was dark for nine hours. Nobody slept.", about(t, 6, n - .6f), y);
         line(w, "And then", about(t, n + 1.5f, n + 5), y);
         if (t > d) {
             float at = t - d;
@@ -165,10 +155,7 @@ final class Ending extends Freed {
                 w.pop();
             }
         }
-        if (skip > .05f || again && t < 5 || t > d + 1 && t < d + 6) {
-            String s = "Hold Space to hurry";
-            Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
-        }
+        hint(w, again && t < 5 || t > d + 1 && t < d + 6);
     }
 
     @Override

@@ -42,7 +42,7 @@ public final class Sky {
             s.lanterns = come;
             s.stars = .18f + .52f * come;
         } else if (coming.equals("kiln")) s.fires = come;
-        else if (coming.equals("vesper")) {
+        else if (coming.equals("vesper") || coming.equals("dawn")) {
             s.vesper = 0;
             s.night = night;
             s.dawn = dawn;
@@ -64,6 +64,10 @@ public final class Sky {
         s.stars = f.flag("freed.dirge") ? .7f : .18f;
         s.fires = f.flag("freed.kiln") ? 1 : 0;
         s.vesper = f.flag("freed.vesper") ? 0 : 1;
-        s.night = s.dawn = f.flag("dawn") && hour == 0 ? 1 : 0;
+        // Between the sun and the morning there is one night, and it lasts for as long as nobody has settled who is to sit in the high seat.
+        boolean dark = f.flag("freed.vesper") && !f.flag("dawn");
+        s.dawn = f.flag("dawn") && hour == 0 ? 1 : 0;
+        s.night = dark ? 1 : s.dawn;
+        if (dark) s.stars = 1;
     }
 }
