@@ -381,6 +381,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return glimpse == null || isDead ? null : glimpse.touch(ax, ay, az, bx, by, bz, thick);
     }
 
+    /** On the client: it is over with him, and no blade of ours finds him any more. So it is with whoever has held up a mirror and has none left. */
+    public boolean kneels() {
+        Told.State s = glimpse == null ? null : glimpse.now();
+        return s != null && (s.mood == com.hoard.engine.cast.Motion.YIELD || (s.lost & 1) != 0 && kind.id.equals("gilded mirror"));
+    }
+
     /** On the client, at the moment our own blow meets it: it gives way at once, before the server has said a word. */
     public void feel(double wayX, double wayZ, float strength, float holdSeconds) {
         if (glimpse != null) glimpse.feel(wayX, wayZ, strength, holdSeconds);

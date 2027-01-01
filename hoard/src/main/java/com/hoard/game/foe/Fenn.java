@@ -232,6 +232,8 @@ final class Fenn extends Lord {
         }
         if (m != null) moves++;
         super.finished(m, goesOn);
+        // With the water round his knees he is at home, and does not wait to be asked.
+        if (m != null && !dry) rest = rest * 3 / 5;
     }
 
     @Override
