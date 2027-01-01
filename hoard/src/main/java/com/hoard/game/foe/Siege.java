@@ -347,7 +347,8 @@ public final class Siege {
 
     /** Whoever is before the gate when it is shut, or has gone over the wall, is seen from up there, and somebody lets down a rope. */
     private void outside(EntityPlayerMP p) {
-        boolean out = p.posX > 540.2 && p.posY < 119 && p.getDistanceSq(541, 112, 500.5) < 26 * 26 && !Fighter.of(p).isDying();
+        // (the ledge at the foot of the wall, either side of the gatehouse, is where one comes down)
+        boolean out = (p.posX > 540.2 || p.posX > 535.4 && Math.abs(p.posZ - 500.5) > 8) && p.posY < 119 && p.getDistanceSq(541, 112, 500.5) < 40 * 40 && !Fighter.of(p).isDying();
         Integer was = without.get(p.getEntityId());
         if (!out) without.remove(p.getEntityId());
         else if (was == null || was < 50) without.put(p.getEntityId(), was == null ? 1 : was + 1);
