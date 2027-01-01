@@ -1460,7 +1460,8 @@ public final class Fight {
         }
         if (slide >= 0 && (!sneakKey || slide > .75f || !p.onGround)) slide = -1;
         // On into the next one without a stop: whoever still holds the key runs again as soon as he may.
-        sprint(can && !sneakKey && (sprints || twice || key));
+        if (twice) Keys.stands();
+        sprint(can && !sneakKey && !Keys.sneaks() && (sprints || twice || key));
     }
 
     private void sprint(boolean on) {
@@ -1965,7 +1966,7 @@ public final class Fight {
             }
             float k = 1;
             // Everything that asks Minecraft whether we creep, here and on the server, has its answer from this.
-            sneak = Keys.down(Keys.SNEAK) && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
+            sneak = Keys.sneaks() && dying < 0 && !Reckon.on() && !Pup.riding() && slide < 0;
             if (dying >= 0 || Reckon.on() || Pup.riding()) {
                 k = 0;
                 jump = false;
