@@ -30,7 +30,7 @@ final class Fenn extends Home {
         }
         pillars();
         eye();
-        seat();
+        chair();
         feast();
         waiting();
         tower();
@@ -103,7 +103,7 @@ final class Fenn extends Home {
     }
 
     /** His own boat, stood on its end, with his sign over it in silver. */
-    private void seat() {
+    private void chair() {
         for (int i = 0; i < 2; i++) {
             int a = X0 + 5 - i * 2, half = 5 - i * 2;
             box(X0, FLOOR + i, MID - half, a, FLOOR + i, MID + half, trim);

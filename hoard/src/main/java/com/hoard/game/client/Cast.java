@@ -125,7 +125,8 @@ final class Cast {
         SEEN.remove(s.foe.getEntityId());
         // Minecraft may still have it for a tick or two, and would have it stand up again.
         s.foe.isDead = true;
-        if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
+        if (s.foe.kind.id.equals("siege ladder")) Onslaught.topples(s);
+        else if (!Falls.begin(s, t, way)) Bits.burst(s.actor, way, hit, s.foe.kind.made, s.foe.kind.boss ? 14 : 7);
         // Crumbs of whatever it was painted with.
         int[] paint = s.pose.model.picture;
         for (int i = 0, n = (t.getBoolean("heavy") ? 26 : 16) + s.foe.kind.weight * 6; i < n && paint != null; i++) {

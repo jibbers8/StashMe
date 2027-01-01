@@ -140,3 +140,24 @@ def buy(r, i):
     y = [(pan(coin(r, f), p), 0, at) for f, p, at in ((1760, -.2, 0), (2349.3, .1, .1), (2960, .2, .19), (2349.3, 0, .24))]
     y += [(pan(mix((ring(.07, [240, 420], [.05, .03], [1, .5], r, .0007), 0), (knock(r, 1, 1500), -8)), 0), -4 - k, at) for k, at in enumerate((0, .1, .19, .24))]
     return hall(mix(*y, (pan(thump(140, 80, .1), 0), 0, .36), (pan(band(white(r, .06), 400, 2000, 1) * decay(.06, .05, .003), 0), -4, .36)), -16, sec=.6, seed=4)
+
+
+@ui('verdict.hold', 1, -30)
+def weighing(r, i):
+    """A fuse, and under it one low string drawn so slowly that it is hardly a note. As long as the holding lasts, and quieter than one's own breath."""
+    s = 1.55
+    u = np.linspace(0, 1, n(s))
+    x = t(s)
+    fuse = mix((band(white(r, s), 2200, 7500, 1) * (.25 + .75 * u ** 1.5) * wander(r, s, 30, .5, 1), -12), (grains(r, s, lambda k: 30 + 90 * k, lambda: tick(r, r.uniform(1800, 5200), 2)), -8))
+    f = 146.8 * (1 + .002 * np.sin(2 * np.pi * 4.1 * x))
+    bow = sum(np.sin(2 * np.pi * np.cumsum(f * k) / SR + k) / k ** .55 * (1 if k < 9 else .5) for k in range(1, 14)) * (.15 + .85 * u ** 2)
+    return hall(mix((pan(fade(fuse, .05, .03), .1), -4), (pan(fade(low(bow, 1500, 1), .2, .03), 0), 0)), -14, sec=1.2, seed=9)
+
+
+@ui('verdict', 1, -17)
+def verdict(r, i):
+    """Said. A seal pressed into wax on a heavy table, and the room taking it in: nothing that rings, and nothing to be proud of."""
+    table = mix((thump(120, 52, .5, .03, 2.), 2), (knock(r, 2.2, 1100), 9), (ring(.3, [246, 391, 688], [.2, .12, .06], [1, .5, .25], r, .001), 1))
+    wax = band(white(r, .16), 250, 1500, 1) * env((0, 0), (.05, 1), (.16, 0))
+    strings = sum(ring(2.6, np.arange(1, 7) * f0, 2.2 / np.arange(1, 7) ** .6, 1 / np.arange(1, 7) ** .8, r, .0018, .0006) * g for f0, g in ((73.4, .6), (146.8, 1), (220, .8)))
+    return hall(mix((pan(wax, 0), -7), (pan(table, 0), 0, .09), (pan(strings, 0), -5, .1)), -10, sec=2.6, dark=180, seed=9)

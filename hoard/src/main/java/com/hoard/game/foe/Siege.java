@@ -33,7 +33,7 @@ import java.util.List;
 public final class Siege {
     private static final String TAG = "siege";
     /** The gaps in the battlements a ladder will stand at: z of each. Outside it is one step down from the walk to the top rung. */
-    private static final double[] GAPS = {486.5, 513.5, 519.5};
+    private static final double[] GAPS = {487.5, 514.5, 482.5, 519.5};
     private static final double FOOT = 537.9, FOOT_Y = 112, HEAD = 536.3, HEAD_Y = 122;
     /** The bars: their plane, and the passage's width and height. */
     private static final int BARS = 539, LOW = 498, HIGH = 502, FLOOR = 112, TALL = 6;
@@ -122,7 +122,7 @@ public final class Siege {
     /** Where whoever falls gets up again, and where it is begun from: x y z yaw. */
     private double[] camp() {
         Places.Place d = mark("door court");
-        return stage.ground.equals("wall") ? new double[]{532.6, 121.05, 512.6, -75} : stage == Stage.HALL ? new double[]{d.x + 6, d.y + .05, d.z, 90} : new double[]{522.5, 112.05, 503.5, -95};
+        return stage.ground.equals("wall") ? new double[]{533.2, 121.05, 514.5, -72} : stage == Stage.HALL ? new double[]{d.x + 6, d.y + .05, d.z, 90} : new double[]{522.5, 112.05, 503.5, -95};
     }
 
     /** Whoever was behind bars that are not there any more. */
@@ -227,13 +227,14 @@ public final class Siege {
         double[] c = camp();
         for (EntityPlayerMP p : us()) Fighter.of(p).camp(c[0], c[1], c[2], (float) c[3]);
         if (s == Stage.COURT || s == Stage.HALL) wave(0);
+        if (s == Stage.HALL && Foe.known("orla")) for (EntityPlayerMP p : us()) Story.of(p).tale.raise("orla.waits");
         tell("stage");
     }
 
     /** Places on the walk: the hand-to-hand ones beside the gaps, and whoever shoots between them. */
     private static double[] wall(int i) {
-        double[][] front = {{533, 121, 488.8}, {533, 121, 511.2}, {533, 121, 516.4}, {532.4, 121, 484.4}, {532.4, 121, 522.2}, {532.2, 121, 509.6}, {532.2, 121, 490.8}, {533, 121, 518}, {533, 121, 515}};
-        double[][] back = {{533.9, 121, 483.5}, {533.9, 121, 516.5}, {533.9, 121, 489.5}, {533.9, 121, 511.4}, {533.9, 121, 521.6}};
+        double[][] front = {{532.6, 121, 485}, {532.6, 121, 517}, {532.6, 121, 512.6}, {532.4, 121, 480.6}, {532.4, 121, 521.6}, {531.8, 121, 514.8}, {531.8, 121, 487.2}, {531.8, 121, 519.4}, {531.8, 121, 482.4}};
+        double[][] back = {{533.9, 121, 513.4}, {533.9, 121, 488.4}, {533.9, 121, 520.4}, {533.9, 121, 483.4}, {533.9, 121, 515.6}};
         return i >= 10 ? back[(i - 10) % back.length] : front[i % front.length];
     }
 
@@ -253,7 +254,6 @@ public final class Siege {
             finish();
             return;
         }
-        if (next == Stage.HALL) for (EntityPlayerMP p : us()) if (Foe.known("orla")) Story.of(p).tale.raise("orla.waits");
         begin(next);
     }
 
@@ -326,6 +326,8 @@ public final class Siege {
         ours.removeIf(f -> f.isDead);
         theirs.removeIf(f -> f.isDead);
         for (EntityFoe f : theirs) drowns(f);
+        // One of ours has gone over the edge after somebody. He has climbed up again, somehow.
+        for (EntityFoe f : ours) if (f.posY < 104) f.setPosition(f.homeX, f.homeY, f.homeZ);
         int n = us.size();
         switch (stage) {
             case NIGHT: night(us); break;
@@ -387,8 +389,8 @@ public final class Siege {
         int bows = 0;
         for (EntityFoe f : theirs) if (f.kind.way == Foe.Way.RANGED) bows++;
         if (bows < (n > 2 ? 3 : 2) && ticks % 240 == 60 && laid < com.hoard.rpg.Siege.ladders(stage, n)) {
-            EntityFoe f = add("gilded archer", 551.5, 112, 492.5 + w.rand.nextInt(3) * 4, 90, false);
-            f.home(549.5 - w.rand.nextInt(3), f.posY, f.posZ, 90);
+            EntityFoe f = add("gilded archer", 555.5, 111, 498.5 + w.rand.nextInt(3) * 2, 90, false);
+            f.home(549.5 - w.rand.nextInt(4), 112, f.posZ, 90);
         }
         if (!laddersDone(n)) return;
         boolean left = false;
@@ -433,7 +435,7 @@ public final class Siege {
             String[] crew = com.hoard.rpg.Siege.crew(stage, l.number);
             if (l.wait > 0) l.wait--;
             if (l.wait == 0 && l.sent < crew.length && about < com.hoard.rpg.Siege.atOnce(stage, n)) {
-                EntityFoe f = add(crew[l.sent++], FOOT, FOOT_Y, GAPS[l.gap], 90, false);
+                EntityFoe f = add(crew[l.sent++], FOOT, FOOT_Y + 1, GAPS[l.gap], 90, false);
                 f.setPosition(FOOT, FOOT_Y, GAPS[l.gap]);
                 f.climbs(FOOT, FOOT_Y, HEAD, HEAD_Y, GAPS[l.gap], 90, 2.1);
                 // Where they mean to get to: down the stairs, and to the bars from the inside.
@@ -503,7 +505,7 @@ public final class Siege {
             String kind = all[i][k];
             if (stage == Stage.HALL) {
                 // On the threshold, with their backs to the hall. Somebody in there has let them by.
-                add(kind, d.x - 3 - k / 3 * 2, d.y, d.z + (k % 3 - 1) * 1.7, -90, false);
+                add(kind, d.x - 7 - k / 3 * 2, d.y, d.z + (k % 3 - 1) * 1.7, -90, false);
                 continue;
             }
             boolean shoots = Foe.of(kind).way == Foe.Way.RANGED;
