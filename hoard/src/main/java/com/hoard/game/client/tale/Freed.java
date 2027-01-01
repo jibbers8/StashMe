@@ -104,7 +104,7 @@ class Freed implements Hold.Scene {
     /** From our side of the line, low, and a little past the one who would be standing there. */
     private void over(double x, double z, int outX, int outZ, String says, String where) {
         double cx = x + outX * 15 + outZ * 5, cz = z + outZ * 15 - outX * 5, y = Math.max(Hedges.top(cx, cz), Hedges.top(x, z)) + 4.5;
-        add(cx, y, cz, -outX * 5, .8, -outZ * 5, Math.toDegrees(Math.atan2(cx - x, z - cz)), 9, 5, -4, 64, 7.5);
+        add(cx, y, cz, -outX * 5, .8, -outZ * 5, Math.toDegrees(Math.atan2(cx - x, z - cz)), 15, 5, -6, 64, 7.5);
         this.says = says;
         this.where = where;
     }

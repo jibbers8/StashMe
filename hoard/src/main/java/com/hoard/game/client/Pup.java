@@ -950,8 +950,10 @@ public final class Pup implements Eyes.Prop {
             return true;
         }
         if ((cold -= dt) < 0) {
-            cold = 24 + Dust.R.nextFloat() * 30;
+            // Soon after we have come up there, and then only now and again.
+            cold = 5;
             if (fire(p, 12) == null && among("region cold") && !Ride.low(mc.theWorld, p)) {
+                cold = 24 + Dust.R.nextFloat() * 30;
                 shivers = 1.7f;
                 petals = Math.max(petals, 1.7f);
                 Noises.at("pup.chirp", x, y, z, .35f, pitch() * 1.2f);
@@ -989,7 +991,8 @@ public final class Pup implements Eyes.Prop {
         Places.Place hearth = still > 2 ? fire(p, 9.5) : null;
         // Nearer to the fire than we are, if it can. It is not asked whether that is wise.
         double warm = hearth == null ? 0 : Math.sqrt(sq(hearth.x - x, hearth.z - z)), snug = 1.5 + HIGH[age] * .8;
-        if (hearth != null && motion.mood == Motion.STAND && warm > snug + .5 && age < 4 && still < 14) {
+        if (hearth != null && warm > snug + .5 && age < 4 && still < 14) {
+            motion.mood = Motion.STAND;
             if (walk(hearth.x, hearth.z, 1.8 + age * .4, mc.theWorld, p)) return;
             still = 14;
         }
@@ -1171,7 +1174,7 @@ public final class Pup implements Eyes.Prop {
         float shiver = 0;
         if (shivers > 0) {
             shivers -= dt;
-            shiver = (float) Math.sin(m.time * 70) * 1.6f * Math.min(1, shivers * 2);
+            shiver = (float) Math.sin(m.time * 70) * 2.8f * Math.min(1, shivers * 2);
             if (Dust.R.nextFloat() < dt * 9) {
                 double[] j = mouth();
                 Dust.mote("smoke", j[0], j[1], j[2], j[3] * .8, .25, j[5] * .8, .05 * (1 + age), .25, 0xE6F0F8, .35, .2, 0, 1.5, .8);
