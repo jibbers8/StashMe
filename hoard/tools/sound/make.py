@@ -75,6 +75,10 @@ def one(job):
     return lines
 
 
+# What has no sound of its own and is lent somebody else's.
+LENT = {'hit.cloth': 'hit.flesh', 'hit.cloth.heavy': 'hit.flesh.heavy', 'human.step': 'step.grass'}
+
+
 def listing():
     j = {}
     for s in SOUNDS.values():
@@ -88,6 +92,8 @@ def listing():
         for f in sorted(os.listdir(m)):
             if f.endswith('.ogg'):
                 j['music.' + f[:-4]] = {'category': 'music', 'sounds': [{'name': 'hoard:music/' + f[:-4], 'stream': True}]}
+    for a, b in LENT.items():
+        j[a] = dict(j[b], category=SOUNDS[b].kind if a.startswith('hit') else 'hostile')
     with open(os.path.join(ASSETS, 'sounds.json'), 'w') as f:
         f.write('{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in sorted(j.items())) + '\n}\n')
     return j

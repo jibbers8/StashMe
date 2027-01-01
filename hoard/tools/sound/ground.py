@@ -117,7 +117,7 @@ def creak(r, sec, f, u0=22, u1=60, warp=.25):
     return np.convolve(x, b)[:n(sec)] * env((0, 0), (sec * .15, 1), (sec * .8, .8), (sec, 0))
 
 
-@sound('door', 3, -17, kind='block')
+@sound('door', 3, -17)
 def door(r, i):
     """A latch, a heavy hinge that wants oil, the leaf coming to rest."""
     y = mix((ring(.1, [1450, 2300, 3900], [.05, .04, .02], [1, .7, .4], r, .0003), -7), (knock(r, 1, 3000), -4), (thump(140, 85, .08), -5), (creak(r, .75, r.uniform(260, 330), 26, 52), 8, .08),
@@ -125,7 +125,7 @@ def door(r, i):
     return hall(y, -13, sec=1.1, bright=3000, seed=6)
 
 
-@sound('chest', 2, -15, kind='block')
+@sound('chest', 2, -15)
 def chest(r, i):
     """Iron hasp, a long oak lid, and from inside, small and warm, the theme's first two notes."""
     y = [(ring(.16, [980, 1710, 2650, 4100], [.1, .07, .05, .03], [1, .8, .6, .4], r, .0003), -5), (knock(r, 1.2, 2600), -3), (thump(150, 80, .09), -6), (creak(r, .6, 340, 30, 70), 5, .1), (thump(110, 55, .2, .03, 2.), -4, .68), (knock(r, 2, 1000), 1, .68)]

@@ -344,6 +344,56 @@ def _(r, i):
     return out(mix((ring(.05, [820, 1900, 3300], [.025, .015, .008], [1, .7, .4], r, .0003), 0), (thump(160, 90, .05), -3), (rattle(r, .12, 40), -6, .03)), -22)
 
 
+# ---------------------------------------------------------------- people who mean us harm: hedge-mages, sun-cultists. Grown men, and none of them young
+
+def man(r, sec, pitch, vowels, loud_, **k):
+    o = dict(size=1.08, rough=.3, sub=.12, breath=.14, press=.55, jitter=.02, flutter=.15, push=2., bright=2, tear=.14)
+    o.update(k)
+    p = r.uniform(.9, 1.12)
+    return say(r, sec, [(a, b * p) for a, b in pitch], vowels, loud_, **o)
+
+
+@foe('human', 'alert', 4)
+def _(r, i):
+    """One shout across a field: 'Hoy!', and whoever is with him looks up."""
+    s = r.uniform(.42, .54)
+    a = man(r, s, [(0, 135), (.3, 235), (.7, 215), (1, 150)], [(0, 'O'), (.45, 'a'), (1, 'i')], [(0, 0), (.1, 1), (.7, .85), (1, 0)])
+    return out(mix((hiss(r, .08, 'O', [(0, 0), (.5, 1), (1, 0)], 1.08), -9), (a, 0, .05)))
+
+
+@foe('human', 'attack', 4)
+def _(r, i):
+    """The breath that goes out with the arm."""
+    s = r.uniform(.26, .34)
+    return out(mix((man(r, s, [(0, 125), (.3, 190), (1, 110)], [(0, 'A'), (1, 'a')], [(0, 0), (.12, 1), (.5, .7), (1, 0)], breath=.3, push=2.3), 0), (hiss(r, s * 1.3, 'a', [(0, 0), (.3, 1), (1, 0)], 1.08), -8)))
+
+
+@foe('human', 'hurt', 5)
+def _(r, i):
+    """Through the teeth. It is not the first time."""
+    s = r.uniform(.18, .26)
+    return out(mix((man(r, s, [(0, 190), (.2, 215), (1, 120)], [(0, 'A'), (1, 'e')], [(0, 0), (.06, 1), (.5, .6), (1, 0)], rough=.4, push=2.2), 0), (stop(r, 'p'), -9, s)))
+
+
+@foe('human', 'die', 3)
+def _(r, i):
+    """It comes as a surprise to him, and then there is only the breath."""
+    s = r.uniform(.6, .75)
+    a = man(r, s, [(0, 210), (.15, 225), (.6, 130), (1, 72)], [(0, 'A'), (.4, 'a'), (1, 'u')], [(0, 0), (.05, 1), (.5, .65), (1, 0)], rough=.4, flutter=.3)
+    return out(mix((a, 0), (hiss(r, .6, 'O', [(0, 0), (.25, 1), (1, 0)], 1.1), -11, s * .8)))
+
+
+@foe('human', 'idle', 4)
+def _(r, i):
+    """Going over the words again under his breath."""
+    y, at = [], 0
+    for j in range(4 + i % 2):
+        s, v = r.uniform(.09, .16), r.choice(list('aAeOur'), 2)
+        y.append((man(r, s, [(0, 108 * r.uniform(.95, 1.15)), (1, 98)], [(0, v[0]), (1, v[1])], [(0, 0), (.2, 1), (.7, .8), (1, 0)], rough=.1, tear=0, breath=.3, push=1.), r.uniform(-5, 0), at))
+        at += s + r.uniform(.02, .09)
+    return out(low(mix(*y), 2600, 1))
+
+
 def drownt(r, s, f, loud_, vow=((0, 'O'), (1, 'u')), **k):
     """A voice that has to come up through water to be heard: bubbles let it out in lumps."""
     o = dict(size=1.15, rough=.5, sub=.3, breath=.25, press=.65, flutter=.4, push=1.6)
@@ -713,19 +763,19 @@ def syllable(r, i, f, size, **k):
 ROOMLET = dict(sec=.35, bright=2600, early=.008, seed=4)
 
 
-@sound('talk.low', 6, -29, 'world', 'player')
+@sound('talk.low', 6, -26, 'world', 'hostile')
 def _(r, i):
     """From the chest."""
     return hall(syllable(r, i, 112, 1.1), -20, **ROOMLET)
 
 
-@sound('talk.high', 6, -29, 'world', 'player')
+@sound('talk.high', 6, -26, 'world', 'hostile')
 def _(r, i):
     """Nearer the nose, and warm."""
     return hall(syllable(r, i, 205, .9, press=.75), -20, **ROOMLET)
 
 
-@sound('talk.ghost', 6, -30, 'world', 'player')
+@sound('talk.ghost', 6, -27, 'world', 'hostile')
 def _(r, i):
     """Most of it breath, and a room behind it that is not the room you are in."""
     v = 'aOeuoA'[i]
@@ -733,7 +783,7 @@ def _(r, i):
     return hall(mix((syllable(r, i, 150, 1., breath=.55, press=.9), -5), (low(hiss(r, s, v, [(0, 0), (.3, 1), (1, 0)], 1.05), 3800, 1), 0)), -7, sec=1.1, bright=2400, dark=300, early=.03, seed=17)
 
 
-@sound('talk.goblin', 6, -28, 'world', 'player')
+@sound('talk.goblin', 6, -25, 'world', 'hostile')
 def _(r, i):
     """Grit in it."""
     return hall(syllable(r, i, 165, .72, rough=.75, sub=.4, press=.45, flutter=.4, tear=.25), -20, **ROOMLET)

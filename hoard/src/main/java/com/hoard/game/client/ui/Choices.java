@@ -504,8 +504,8 @@ public final class Choices {
         sound.add(sound(SoundCategory.MASTER, "Everything", ""));
         sound.add(sound(SoundCategory.MUSIC, "Music", ""));
         sound.add(sound(SoundCategory.PLAYERS, "Blows and spells", ""));
-        sound.add(sound(SoundCategory.MOBS, "Creatures", ""));
-        sound.add(sound(SoundCategory.AMBIENT, "Wind, water, birds", "There are not many birds."));
+        sound.add(sound(SoundCategory.MOBS, "Voices and creatures", "Everybody who talks, too. And your dragon."));
+        sound.add(sound(SoundCategory.AMBIENT, "Wind, water, fire", "And birds. There are not many birds."));
         List<SettingsBoard.Group> groups = new ArrayList<SettingsBoard.Group>();
         groups.add(new SettingsBoard.Group("Look", look));
         groups.add(new SettingsBoard.Group("Feel", feel));

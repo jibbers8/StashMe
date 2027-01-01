@@ -370,7 +370,7 @@ public final class Fight {
             drink = 0;
             drunk = false;
             Noises.near("drink", 1, 1);
-        }
+        } else if (drinkKey && !drinkWas && drink < 0) Noises.near("ui.deny", .7f, Mine.KIT.flasks > 0 ? 1 : .8f); // none left, or nothing to mend
         if (look && !inspectWas && move == null && !drawing && !guard) inspect = 0;
         if (jump && !jumpWas) {
             if (p.onGround) jumpedAt = Feel.now();

@@ -145,6 +145,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
 
     @Override
     public void tick() {
+        if (begun && out < 0) com.hoard.game.client.Music.spoken();
         // Left in the middle of it.
         if (begun && out < 0 && (over || Show.now() != board) && Minecraft.getMinecraft().currentScreen == null) out = 0;
         if (over && out < 0 && Show.now() != board && !(Show.now() instanceof com.hoard.rpg.glass.ShopPage)) out = 0;

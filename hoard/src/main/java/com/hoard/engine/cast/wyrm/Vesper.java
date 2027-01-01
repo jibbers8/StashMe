@@ -134,6 +134,7 @@ public final class Vesper extends Beast {
         float work = Math.max(.15f, Math.min(1, .55f + m.up * .06f - k.speed * .012f));
         k.effort += (work - k.effort) * (k.fresh ? 1 : 1 - (float) Math.exp(-k.dt * 1.5));
         k.beat += k.dt * beat * (.6f + .6f * k.effort);
+        if (k.beat >= 1 && k.effort > .35f) felt(m, "beat", 0, 0, 0, k.effort);
         k.beat -= (float) Math.floor(k.beat);
         float[] f = k.own;
         flap(k.beat, k.effort, f);

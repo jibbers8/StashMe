@@ -699,6 +699,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         lunging = false;
     }
 
+    /** What it has in its hand is heard going through the air, whether it finds anybody or not: the cry tells when he begins, this when it comes. */
+    private void swings() {
+        // A dragon's are in its body, a shot has its own, and a boar is all running.
+        if (kind.way == Foe.Way.DRAGON || move.shot != null || kind.voice.equals("boar")) return;
+        boolean teeth = kind.voice.equals("wolf") || kind.voice.equals("imp"), great = kind.weight >= 4;
+        Foes.noise(worldObj, teeth ? "jaws" : great ? "swing.heavy" : "swing.light", posX, posY + height * .6, posZ, great ? 1.5f : .6f, (great ? .7f : 1.1f) * (.93f + rand.nextFloat() * .14f));
+    }
+
     private void act() {
         float before = actTime;
         actTime += .05f * slow();
@@ -712,7 +720,10 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                 double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;
                 turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
             }
-            if (before < act.strike && actTime >= act.strike) mind.strikes(move);
+            if (before < act.strike && actTime >= act.strike) {
+                swings();
+                mind.strikes(move);
+            }
             if (act == null || move == null) return;
             if (actTime >= act.strike && before < Math.max(act.spent, act.strike + .05f) && !struckUs && move.shot == null) {
                 for (EntityPlayer p : worldObj.playerEntities) {

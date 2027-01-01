@@ -264,7 +264,7 @@ public final class Air {
         @Override
         public void update() {
             if (bed.tone != this) donePlaying = true;
-            volume = Math.max(.001f, bed.v);
+            volume = Math.max(.001f, bed.v * Music.under());
             put();
         }
     }
@@ -384,7 +384,7 @@ public final class Air {
                 Minecraft.getMinecraft().getSoundHandler().playSound(hum);
             }
             if (hum != null) {
-                hum.aim = found ? loud * (.5f + .5f * air) : 0;
+                hum.aim = found ? loud * (.5f + .5f * air) * Music.under() : 0;
                 if (hum.v <= .004f && hum.aim == 0 && Client.ticks() - began > 60 || Client.ticks() - began > 60 && !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(hum)) {
                     Minecraft.getMinecraft().getSoundHandler().stopSound(hum);
                     hum = null;

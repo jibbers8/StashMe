@@ -13,6 +13,10 @@ final class Wyrms {
 
     /** One thing its body says it has just done, at that place in the world. True if that was all there is to say about it. */
     static boolean felt(Seen o, Stage s, Motion.Felt f, double[] at) {
+        if (f.what.equals("beat")) {
+            Noises.at(o.foe.kind.id + ".wing", at[0], at[1], at[2], 1 + .8f * f.strength, .95f + Dust.R.nextFloat() * .1f);
+            return true;
+        }
         double dx = at[0] - s.x, dz = at[2] - s.z, d = Math.sqrt(dx * dx + dz * dz), near = Math.max(0, 1 - d / 38);
         double g = Ways.floor(o.foe.worldObj, at[0], at[1] + 1, at[2], 6);
         String voice = o.foe.kind.id;

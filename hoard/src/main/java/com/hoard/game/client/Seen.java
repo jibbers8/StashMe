@@ -372,7 +372,7 @@ final class Seen implements EntityFoe.Glimpse {
             double[] at = world(new float[]{f.right, f.up, -f.ahead});
             if (role instanceof Part.Has && Wyrms.felt(this, s, f, at)) continue;
             double g = Ways.floor(foe.worldObj, at[0], at[1] + .5, at[2], 3);
-            if (at[1] - g > 1.5) continue;
+            if (at[1] - g > 1.5 || f.what.equals("beat")) continue;
             Dust.puff(at[0], g, at[2], f.strength * 1.3, Dust.ground(at[0], g, at[2]));
             Noises.at(foe.kind.voice + (f.what.contains("land") || f.strength > 1.8f ? ".land" : ".step"), at[0], g, at[2], Math.min(2, .5f + f.strength), .95f + Dust.R.nextFloat() * .1f);
         }

@@ -366,7 +366,7 @@ def _(r, i):
 
 def pup(name, takes, level):
     def put(f):
-        sound('pup.' + name, takes, level, 'world', 'neutral', note=f.__doc__)(f)
+        sound('pup.' + name, takes, level, 'world', 'hostile', note=f.__doc__)(f)
         return f
     return put
 
@@ -506,7 +506,7 @@ def _(r, i):
     return hall(mix((struck(ring(2., plate(f, 70, r), 1.7 / (1 + plate(f, 70, np.random.default_rng(3)) / 1100) + .06, 1 / (1 + np.arange(70) / 16) ** .7, r, .0005, .0012), 7, .06), 0), (knock(r, 4, 1700), 13), (thump(150, 52, .35, .02, 2.8), 4)), -10, **FORGE)
 
 
-@sound('tree.creak', 3, -17, 'world', 'block')
+@sound('tree.creak', 3, -17)
 def _(r, i):
     """Something a hundred years old has begun to lean."""
     s = [1.3, 1.6, 1.1][i]
@@ -514,7 +514,7 @@ def _(r, i):
     return hall(mix((timber(r, s, 9, 34, r.uniform(105, 150)), 2), *snap), -12, **CAVE)
 
 
-@sound('tree.fall', 3, -9, 'world', 'block')
+@sound('tree.fall', 3, -9)
 def _(r, i):
     """The crack, the long rush of its own leaves, the ground, and bits of it coming down after."""
     at = [.75, .65, .85][i]
