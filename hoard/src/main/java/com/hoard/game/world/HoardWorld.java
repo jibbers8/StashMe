@@ -40,13 +40,25 @@ public final class HoardWorld extends WorldType {
     }
 
     /** Minecraft writes down every chunk it lets go of, asked or not, and then reads that rather than the country: a book begun with an older country would keep the old ground under the new picture. Here nothing is written, and what an older one has written is not read. */
-    public static final class Unkept implements net.minecraft.world.chunk.storage.IChunkLoader {
+    public static final class Unkept {
         @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
         public void loaded(net.minecraftforge.event.world.WorldEvent.Load e) {
             if (e.world.isRemote || !is(e.world) || !(e.world.getChunkProvider() instanceof net.minecraft.world.gen.ChunkProviderServer)) return;
             net.minecraft.world.gen.ChunkProviderServer p = (net.minecraft.world.gen.ChunkProviderServer) e.world.getChunkProvider();
-            p.chunkLoader = this;
+            p.chunkLoader = new Nothing(e.world.getSaveHandler().getWorldDirectory());
             for (Object o : p.loadedChunks) if (!(o instanceof LandChunk)) Hoard.LOG.warn("Some of the country had been read from the save before we could say no");
+        }
+    }
+
+    /** One of Minecraft's own sort, for Forge asks such a one where the save lies each time it saves. */
+    private static final class Nothing extends net.minecraft.world.chunk.storage.AnvilChunkLoader {
+        Nothing(java.io.File save) {
+            super(save);
+        }
+
+        @Override
+        public boolean chunkExists(World w, int x, int z) {
+            return false;
         }
 
         @Override
@@ -55,19 +67,17 @@ public final class HoardWorld extends WorldType {
         }
 
         @Override
+        public Object[] loadChunk__Async(World w, int x, int z) {
+            return null;
+        }
+
+        @Override
         public void saveChunk(World w, Chunk c) {
         }
 
         @Override
-        public void saveExtraChunkData(World w, Chunk c) {
-        }
-
-        @Override
-        public void chunkTick() {
-        }
-
-        @Override
-        public void saveExtraData() {
+        public boolean writeNextIO() {
+            return false;
         }
     }
 
