@@ -16,7 +16,7 @@ public final class GildedKnight extends Gilded {
         headBone.box(-3.5, -1.5, -5.4, 7, 10, 1, shut.on(Paint.NORTH, 0, 0, "555s554", "4..s..3", "4.ss..2", "5.sk..2", "11.s.11", "kk.s.kk", "5.ss..5", "3.sk..5", "5.s...2", "2.ks..5"));
         headBone.box(-2.5, -3.5, -5.3, 1, 2, 1, gold).box(.5, -4.5, -5.3, 1, 3, 1, gold.shade(1)).box(2.5, -2.5, -5.3, 1, 1, 1, gold.shade(-1));
         // Half a sun, over the shoulder with the shield. The other half was in the way of the sword.
-        String[] half = sun(12, 5.9, 5.9, 7.6, -3, 11.6, 9.4, 11.8, 9, 12, 8.8, 9.6, 10.6, 8.6, 10.2, 9, 9.8);
+        String[] half = sun(12, 4.6, 4.6, 6.2, -3, 12, 11.5, 12, 11, 12, 9, 9, 9, 11, 11.5);
         for (int i = 0; i < half.length; i++) half[i] = half[i].substring(11);
         headBone.front(-12, 1, 1.6, 1, gold.ink("k", WINE[2]), half);
         sword("handR", 17, Coat.plate(Coat.ramp(0x6E4C46)).ink("e", 0xF0D2A0), gold, Coat.leather(WINE), false);
@@ -63,7 +63,7 @@ public final class GildedKnight extends Gilded {
         super.live(p, m, s);
         float k = m.guard * (1 - s.rooted);
         if (k <= 0) return;
-        // Down behind it: only the eyes over the rim.
+        // Down behind it: only the crack over the rim, and the other face looking at you from the front of it.
         move(p, hip, 0, -2 * k, .6 * k);
         turn(p, chest, -4 * k, -14 * k, 0);
         turn(p, head, 4 * k, 10 * k, 0);

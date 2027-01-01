@@ -79,7 +79,7 @@ abstract class Gilded extends Plated {
             for (int i = 0; i < 2 * half; i++) {
                 double x = i - half + .5, d = Math.hypot(x, y), turn = Math.atan2(x, y) / (2 * Math.PI) * rays.length, off = turn - Math.rint(turn);
                 int n = Math.floorMod((int) Math.rint(turn), rays.length);
-                double wide = 1.5 * (1 - (d - rim) / Math.max(1, rays[n] - rim)) + .55;
+                double wide = 1.5 * (1 - (d - rim) / Math.max(1, rays[n] - rim)) + .4;
                 b.append(d < black ? 'k' : d < light ? 's' : d < rim ? '.' : d < rays[n] && Math.abs(off) * 2 * Math.PI / rays.length * d < wide ? '.' : ' ');
             }
             rows[j] = b.toString();

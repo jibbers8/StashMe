@@ -47,7 +47,7 @@ public final class GildedChampion extends Gilded {
         jaw.box(-4, 0, -.8, 8, 4, 1, mask.on(Paint.NORTH, 0, 0, "55....54", ".1kkkk1.", "..1551..", "2......1"));
         headBone.box(-2, -3.2, -5.2, 4, 2, 1, gold.shade(-1)).box(-1, -5.2, -5.1, 1, 2, 1, gold).box(1, -4.2, -5.1, 1, 1, 1, gold.shade(-1));
         // The sun with something in front of it.
-        headBone.front(-13, 1, 2.4, 1, gold.ink("ks", INK, 0xF0FFA03A), sun(13, 7, 8.1, 9, -3, 13, 10.4, 11.4, 10.2, 12.8, 10.6, 11, 10, 11, 10.6, 12.8, 10.2, 11.4, 10.4));
+        headBone.front(-14, 1, 2.4, 1, gold.ink("ks", INK, 0xF0FFA03A), sun(14, 6, 7.1, 7.8, -3, 14, 12.6, 11, 13.6, 11.4, 9, 11.4, 13.6, 11, 12.6));
         greatsword(31, 5, Coat.plate(0xFF1E1118, 0xFF301B22, 0xFF45282C, 0xFF5E3A38, 0xFF7C5046, 0xFFEBC48A, 0xFFF6DDB0), gold, Coat.leather(WINE));
         Model.Bone blade = model.get("bladeR");
         blade.box(-.8, -.5, -28, 2, 1, 22, Coat.glow(SUN & 0xFFFFFF, 130)).box(-1.2, -.5, -28, 2, 1, 22, Coat.glow(SUN & 0xFFFFFF, 130));
