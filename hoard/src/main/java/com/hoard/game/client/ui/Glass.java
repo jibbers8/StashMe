@@ -485,6 +485,7 @@ public final class Glass {
             hud = new Hud();
             here = "";
             SAID.clear();
+            NAMED.clear();
             Tally.clear();
             Hold.let();
         }
@@ -493,6 +494,8 @@ public final class Glass {
         if (mc.thePlayer.ticksExisted % 10 == 0) whereabouts(mc.thePlayer);
         Hold.tick();
     }
+
+    private static final java.util.Map<String, Long> NAMED = new java.util.HashMap<String, Long>();
 
     private static void whereabouts(EntityPlayerSP p) {
         Places.Place best = null;
@@ -512,6 +515,10 @@ public final class Glass {
         }
         if (best == null || best.name.equals(here)) return;
         here = best.name;
+        // Where one goes to and fro over an edge, or fights on it, a name is not said again and again.
+        long now = System.currentTimeMillis();
+        Long said = NAMED.put(here, now);
+        if (said != null && now - said < 180000) return;
         Lands.Land l = Lands.of(best.name, d -> com.hoard.game.client.Passing.flag("freed." + d));
         place(l.name, l.says);
         net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();

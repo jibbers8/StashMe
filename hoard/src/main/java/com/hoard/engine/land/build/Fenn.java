@@ -89,6 +89,8 @@ final class Fenn extends Home {
             for (int y = ROOF + 1; y < 63; y++) set(x, y, z, Vox.WATER);
             if (v.vox(x, 63, z) != AIR && v.vox(x, 63, z).look != Vox.Look.NONE) set(x, 63, z, AIR);
         }
+        // (the lamp that stood on the planks here has gone down with them)
+        clear(414, 63, 761, 414, 67, 762);
         // and the willow on the bank has come through the ceiling to see
         for (int i = 0; i < 40; i++) {
             double a = i * 2.4;
