@@ -128,7 +128,8 @@ def flower(name, stem, leaf, head, pal, seed, many=3, low=5, high=11, variants=2
 
 def reeds():
     P = ramp('34362b 4b4c39 686850 88866a a8a486')
-    H = ramp('3a2a2e 57404a 785c62 9c8082')
+    # old plumes are the brown of hay: with any more red in them this sun makes them pink
+    H = ramp('38302a 54483a 74654e 988a6c')
     for v in range(2):
         c = Card(300 + v, 32)
         for k in range(11):

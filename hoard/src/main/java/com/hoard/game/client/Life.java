@@ -690,6 +690,13 @@ final class Life implements Eyes.Prop {
             legs.nimble = run ? 250 : 130;
             legs.go(world, want > 0 ? (float) Math.toDegrees(Math.atan2(-wx, wz)) : yaw, want, want > 0, dt);
             if (!run && legs.stuck > .3f) left = 0;
+            else if (run && legs.stuck > .7f) {
+                // With its nose to a rock it does not run on the spot: it breaks away to one side.
+                double on = Math.atan2(wz, wx) + (R.nextBoolean() ? 1.9 : -1.9), away = Math.hypot(wx, wz);
+                toX = x + Math.cos(on) * away;
+                toZ = z + Math.sin(on) * away;
+                legs.stuck = 0;
+            }
             x = legs.x;
             y = legs.y;
             z = legs.z;

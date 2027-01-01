@@ -51,7 +51,7 @@
 
 = letter | A Small Private Letter | side
 1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.
-2 | Take it to Ambrose | who:wizard | | I read it. I wasn't going to. He thinks the whole evening is his fault.
+2 | Take it up to Ambrose, in his tower | who:wizard | | I read it. I wasn't going to. He thinks the whole evening is his fault.
 3 | Take it to the Queen | who:queen | | He can't do the stairs. It isn't his knees.
 4 | Tell Ambrose what she said | who:wizard | | She's known for eleven years. She was waiting for him to stop.
 

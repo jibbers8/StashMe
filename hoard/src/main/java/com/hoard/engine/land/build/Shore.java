@@ -51,11 +51,22 @@ final class Shore extends Home {
         p.spire(0, top + 5, 0, 3.6, 6, false, Mix.SLATE);
         p.finial(0, top + 11, 0, 3, null);
         for (int h = y + 5; h < top - 5; h += 7) for (int s = 0; s < 4; s++) {
+            // the beacon hangs before that one
+            if (DU[s] > 0 && h == y + 5) continue;
             int r = p.solid(DU[s] * 6, h + s, DW[s] * 6) ? 6 : 5;
             p.clear(DU[s] * 4, h + s, DW[s] * 4, DU[s] * r, h + s + 1, DW[s] * r);
             p.box(DU[s] * 5, h + s, DW[s] * 5, DU[s] * 5, h + s + 1, DW[s] * 5, Vox.PANE_LIT, s % 2 == 0 ? Form.PANE_X : Form.PANE_Z);
         }
         p.clear(4, y, 0, 7, y + 1, 0);
+        // The last of the six beacons needs no stone of its own: its basket is let into the wall over his door
+        p.set(7, y + 6, 0, trim, OVER[3]);
+        for (int b = -1; b <= 1; b++) for (int a = 6; a <= 8; a++) if (!p.solid(a, y + 7, b)) p.set(a, y + 7, b, Vox.IRON, Form.SLAB_TOP);
+        for (int b = -1; b <= 1; b++) p.set(8, y + 8, b, Vox.BARS, Form.FLAT_E);
+        p.set(7, y + 8, -1, Vox.BARS, Form.FLAT_N);
+        p.set(7, y + 8, 1, Vox.BARS, Form.FLAT_S);
+        p.set(7, y + 8, 0, Vox.COAL, Form.LAYER6);
+        p.instead("beacon 6");
+        p.mark("beacon 6", 7.5, y + 9, .5, E, 1);
         p.spot("door light", 7, y, 0, E);
         p.spot("person tam", 9, y, 0, W);
         p.spot("chest 40", 0, top, 3, N);
