@@ -211,6 +211,8 @@ public final class Pup implements Eyes.Prop {
 
     /** Whoever said good night in the saddle is not to fall out of the sky for it. It has him until he has stood on something, however long the country takes to come. */
     private void left(EntityPlayerSP p) {
+        // Not told yet where he is: then he is at the bottom of a corner of the map.
+        if (p.posY < 4) return;
         if (way == Way.RIDDEN || p.onGround || p.isInWater() || Sunward.there()) fresh = false;
         else if (age > 2 && !Fight.I.fallen() && !p.capabilities.isFlying && p.posY - Ways.under(mc.theWorld, p.posX, p.posY, p.posZ, 8) > 5 && !Ride.low(mc.theWorld, p)) {
             fresh = false;
