@@ -42,6 +42,14 @@ final class Seen implements EntityFoe.Glimpse {
     float sinceRing;
     com.hoard.engine.cast.wyrm.Course course;
     java.util.List<com.hoard.engine.land.Places.Place> channels;
+    private Bound bound;
+
+    /** What he is chained with, if this is Kiln. */
+    Bound bound() {
+        if (bound == null) bound = new Bound();
+        return bound;
+    }
+
     /** Ticks it is behind everybody else because a blow of ours has stopped it. */
     private double behind;
     private float stopped;
@@ -291,6 +299,7 @@ final class Seen implements EntityFoe.Glimpse {
         felt(s);
         dress(s, dt);
         if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
+        if (role instanceof com.hoard.engine.cast.Hald) Halds.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
         // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.

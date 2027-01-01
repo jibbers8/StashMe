@@ -16,8 +16,8 @@ public final class Hald extends Human {
     public static final int CHAINED = 2;
     /** Pixels from his right fist to the middle of the hammer's head, and to the far end of its shaft. */
     static final float HEAD = 34, BUTT = 20;
-    private static final int LINKS = 40;
-    private final int[] hot = new int[3], link = new int[LINKS];
+    private final int[] hot = new int[3];
+    private Chain line;
     private int hammer, flung, coil;
 
     public Hald() {
@@ -135,15 +135,7 @@ public final class Hald extends Human {
         Model.Bone f = model.root("flung", 0, 0, 0);
         flung = f.index;
         heel(f, "f", hide, strap, plate);
-        for (int i = 0; i < LINKS; i++) {
-            Model.Bone l = model.root("line" + i, 0, 0, 0);
-            Coat k = i % 2 == 0 ? chain : chain.shade(-1);
-            for (int e = -1; e <= 1; e += 2) {
-                if (i % 2 == 0) l.box(e * 1.5 - .5, -.5, -4, 1, 1, 8, k).box(-1, -.5, e * 3.5 - .5, 2, 1, 1, k);
-                else l.box(-.5, e * 1.5 - .5, -4, 1, 1, 8, k).box(-.5, -1, e * 3.5 - .5, 1, 2, 1, k);
-            }
-            link[i] = l.index;
-        }
+        line = Chain.iron(model, "line", 68, 4, 8, 1, 0x6A6058);
         model.mark("tip", h, 0, 0, -HEAD - 5).mark("root", h, 0, 0, -HEAD + 8).mark("eyes", headBone, 0, 6, -7).mark("mouth", headBone, 0, 2, -8).mark("weak", chestBone, 0, 14, -9).mark("hand", model.get("handL"), 0, 0, -4);
         ready();
         legs(8, 5);
@@ -206,7 +198,11 @@ public final class Hald extends Human {
             Model.Bone g = on.bone(as + "hot" + i, 0, 0, z).joined();
             Paint shoe = Coat.glow(glow[i], bright[i]);
             final int n = i;
-            Paint seams = (f, x, y, zz, u, v, w, h) -> Coat.pick(x >> 1, y, zz >> 1, 6 - n) == 0 ? glow[n] & 0xFFFFFF | bright[n] << 24 : 0;
+// It is the iron that is in the fire, and the bone has it from the iron: less of it the further in.
+            Paint seams = (f, x, y, zz, u, v, w, h) -> {
+                int in = 9 - Math.abs(y), lit = 7 - in * (5 - n) + Coat.pick(x, y, zz, 5);
+                return lit > 6 ? glow[n] & 0xFFFFFF | bright[n] << 24 : lit > 3 && n > 0 ? glow[n - 1] & 0xFFFFFF | bright[n - 1] << 24 : 0;
+            };
             g.over(-5, 9, -5, 10, 3, 10, .12, shoe).over(-5, -12, -5, 10, 3, 10, .12, shoe).over(-5.5, 4.5, -5.5, 11, 5, 11, .12, seams).over(-5.5, -9.5, -5.5, 11, 5, 11, .12, seams).over(-4, -7, -4, 8, 14, 8, .12, seams);
             (as.isEmpty() ? hot : hotOut)[i] = g.index;
         }
@@ -230,7 +226,7 @@ public final class Hald extends Human {
                 .key(.98, 'o', "chest 0 -58 -7 | hip 0 -28 0 | hip+ 3 -4 -2 | head 2 56 0 | handR@ 22 1 -2 -84 -14 -88 | footL@ 0 0 -6 0 -20")
                 .key(1.35, 's', "chest 0 -50 -6 | hip 0 -24 0 | hip+ 2.6 -3.6 -1 | head 2 48 0 | handR@ 22 0 -2 -80 -18 -60 | footL@ 0 0 -13 0 0 | footR@ 0 0 -13");
         // Up with both hands until it is over the roof of him, one breath, and down through the floor. Then he has to get it out.
-        act(new Act("drop", 1.4, 1.54, 3.5, 5.6, 34).going(1.24, 1.46, 1.3))
+        act(new Act("drop", 1.4, 1.5, 3.5, 5.2, 26).going(1.24, 1.46, 1.3))
                 .key(.45, "chest 6 -14 0 | hip+ 0 -3 4 | head -4 12 0 | handR@ 13 12 -16 0 66 0")
                 .key(.95, "chest 20 -8 0 | hip 6 0 0 | hip+ 0 1 6 | head -12 8 0 | handR@ 8 34 -6 0 112 0 | jaw -10 0 0 | footL@ 0 1 -3")
                 .key(1.25, "chest 26 -8 0 | hip 8 0 0 | hip+ 0 2 8 | head -18 8 0 | handR@ 8 38 4 0 140 0 | jaw -26 0 0 | footL@ 0 4 -8 0 12")
@@ -292,6 +288,17 @@ public final class Hald extends Human {
                 .key(.78, 'o', "chest 16 0 0 | hip 4 0 0 | hip+ 0 0 -1 | head 14 0 0 | handR@ 27 12 -2 -50 50 0 | handL@ -27 14 0 0 60 0 | #grip -1 | jaw -44 0 0")
                 .key(1.1, "chest 18 5 3 | head 16 -10 -6 | jaw -46 0 0").key(1.4, "chest 18 -5 -3 | head 16 10 6 | jaw -44 0 0")
                 .key(1.75, "chest 12 2 0 | head 10 -4 -2 | handR@ 26 9 -3 -48 40 0 | handL@ -25 11 0 0 50 0 | jaw -36 0 0 | hip+ 0 -1 0");
+        // It goes by the left hand. He has time to look at it.
+        act(new Act("dragged", 99, 99, 60, 0, 0)).holds(.1, .4)
+                .key(.01, "chest -15 0 0 | hip+ 0 -18 0 | head 12 0 0 | handR@ 12 -8 -14 0 -60 0 | #grip -1 | handL@ -12 -8 -10 0 0 0 | footR@ 0 0 18 0 -70 | footL@ 0 0 -6")
+                .key(.32, 'i', "chest -24 -18 0 | hip+ 0 -18 -2 | head 10 14 0 | handL@ -9 2 -27 0 -10 0 | #grip -1 | handR@ 15 -8 -10 0 -60 0 | footR@ 0 0 18 0 -70 | footL@ 0 0 -6 | jaw -14 0 0")
+                .key(1.1, 's', "chest -20 -14 0 | hip+ 0 -18 -1 | head -2 22 0 | handL@ -9 0 -26 0 -10 0 | #grip -1 | handR@ 15 -8 -10 0 -60 0 | footR@ 0 0 18 0 -70 | footL@ 0 0 -6 | jaw 0 0 0")
+                .key(1.45, "chest -10 14 0 | hip+ 0 -17 3 | head 2 0 0 | handL@ -10 2 -22 0 -10 0 | #grip -1 | handR@ 2 2 -24 40 -60 0 | footR@ 0 0 18 0 -70 | footL@ 0 0 -6 | jaw -16 0 0")
+                .key(1.8, 'i', "chest -66 -10 0 | hip -20 0 0 | hip+ 0 -29 -6 | head 46 6 0 | handL@ -8 21 -24 0 20 0 | #grip -1 | handR@ 15 6 -16 0 -20 0 | footR@ 2 2 31 0 -80 | footL@ -2 2 31 0 -80 | jaw -36 0 0")
+                .key(2.4, 's', "chest -62 -16 6 | hip -22 0 0 | hip+ 0 -30 -4 | head 40 -10 0 | handL@ -8 20 -25 0 20 0 | #grip -1 | handR@ 17 4 -20 0 -20 0 | footR@ 4 2 32 0 -80 | footL@ -2 2 29 0 -80 | jaw -20 0 0")
+                .key(3.1, 's', "chest -66 -6 -6 | hip -20 0 0 | hip+ 0 -30 -4 | head 46 8 0 | handL@ -8 21 -24 0 20 0 | #grip -1 | handR@ 18 8 -8 0 -20 0 | footR@ 2 2 29 0 -80 | footL@ -5 2 32 0 -80 | jaw -34 0 0")
+                .key(3.8, 's', "chest -62 -16 6 | hip -22 0 0 | hip+ 0 -30 -4 | head 40 -10 0 | handL@ -8 20 -25 0 20 0 | #grip -1 | handR@ 17 4 -22 0 -20 0 | footR@ 4 2 32 0 -80 | footL@ -2 2 29 0 -80 | jaw -20 0 0")
+                .key(4.6, 's', "chest -66 -8 -6 | hip -20 0 0 | hip+ 0 -30 -4 | head 46 8 0 | handL@ -8 21 -24 0 20 0 | #grip -1 | handR@ 18 8 -8 0 -20 0 | footR@ 2 2 29 0 -80 | footL@ -5 2 32 0 -80 | jaw -34 0 0");
         // He hears us out, or does not; then it goes up off the floor and on to his shoulder and down again, and that is the end of talking.
         act(new Act("wake", 9, 9, 2.5, 0, 0)).holds(.3, .4)
                 .key(.5, "chest -6 0 0 | head 6 0 0 | hip+ 0 -2 0 | #grip -1")
@@ -415,26 +422,33 @@ public final class Hald extends Human {
             shown(p, hot[i], on);
             shown(p, hotOut[i], on);
         }
+        boolean dragged = m.act != null && m.act.name.equals("dragged");
         shown(p, flung, out);
-        shown(p, hammer, !out);
+        shown(p, hammer, !out && !dragged && !(m.mood == Motion.YIELD && m.moodIn > .5f));
         if (chained) shown(p, coil, false);
         if (!chained || s.dead > 0) {
-            for (int i = 0; i < LINKS; i++) shown(p, link[i], false);
+            line.gone(p);
             return;
         }
         float[] a = from, b = to;
+        if (dragged) {
+            M4.point(p.at[model.get("handL").index], 0, 0, 0, a);
+            b[0] = 0;
+            b[1] = 8;
+            b[2] = -(m.extra - CHAINED) * 16;
+            line.hang(p, a, b, m.actTime < .25f ? 40 : 2, 1, 1, m.time);
+            return;
+        }
         M4.point(p.at[!out ? model.get("handL").index : model.get("handR").index], 0, 0, 0, a);
         if (out) {
             float hx = (float) where[0] * 16, hy = (float) where[1] * 16, hz = (float) -where[2] * 16;
-            lie(p, flung, hx, hy, hz, hx - a[0], hy - a[1], hz - a[2], HEAD);
-            M4.point(p.at[flung], 0, 0, 0, b);
-            // The butt end of it is where the chain is; and where it is now only that bone itself knows.
+            Chain.lie(p, flung, hx, hy, hz, hx - a[0], hy - a[1], hz - a[2], HEAD);
             float dx = hx - a[0], dy = hy - a[1], dz = hz - a[2], l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + .01f;
             for (int i = 0; i < 3; i++) b[i] = (i == 0 ? hx : i == 1 ? hy : hz) - (i == 0 ? dx : i == 1 ? dy : dz) / l * (HEAD + BUTT);
-            strung(p, a, b, 3 + 10 * (1 - taut(m)), m.time);
+            line.hang(p, a, b, 3 + 10 * (1 - taut(m)), 1, 1.5f, m.time);
         } else {
             M4.point(p.at[hammer], 0, 0, BUTT + 2, b);
-            strung(p, a, b, 26, m.time);
+            line.hang(p, a, b, 26, 1, .8f, m.time);
         }
     }
 
@@ -450,35 +464,6 @@ public final class Hald extends Human {
 
     private boolean away(String act, float t, float reach) {
         return act.equals("cast") ? Flail.cast(t, Math.max(3, reach), where) : act.equals("whirl") ? Flail.whirl(t, where) : act.equals("caught") && Flail.caught(t, reach, where);
-    }
-
-    /** A root bone whose far end, that many pixels along it, is to be there, lying along that way. */
-    private static void lie(Pose p, int bone, float x, float y, float z, float dx, float dy, float dz, float along) {
-        float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + .001f;
-        int i = bone * 9;
-        p.set[i] = (float) Math.atan2(dy, Math.sqrt(dx * dx + dz * dz));
-        p.set[i + 1] = (float) Math.atan2(-dx, -dz);
-        p.set[i + 2] = 0;
-        p.set[i + 3] = x - dx / l * along;
-        p.set[i + 4] = y - dy / l * along;
-        p.set[i + 5] = z - dz / l * along;
-    }
-
-    /** The chain from there to there, hanging down by so much in the middle, and never into the floor. */
-    private void strung(Pose p, float[] a, float[] b, float sag, float time) {
-        float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], far = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        float all = far + sag * sag * 2.67f / Math.max(12, far);
-        int n = Math.max(2, Math.min(LINKS, Math.round(all / 6.6f)));
-        float lx = a[0], ly = a[1], lz = a[2];
-        for (int i = 0; i < LINKS; i++) {
-            shown(p, link[i], i < n);
-            if (i >= n) continue;
-            float u = (i + 1f) / n, x = a[0] + dx * u, z = a[2] + dz * u, y = Math.max(1, a[1] + dy * u - 4 * sag * u * (1 - u) + .6f * wave(time * 1.7 + u * 2));
-            lie(p, link[i], (x + lx) / 2, (y + ly) / 2, (z + lz) / 2, x - lx, y - ly, z - lz, 0);
-            lx = x;
-            ly = y;
-            lz = z;
-        }
     }
 
     private static void shown(Pose p, int bone, boolean yes) {

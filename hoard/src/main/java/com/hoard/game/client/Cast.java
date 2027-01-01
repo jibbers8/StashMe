@@ -55,6 +55,12 @@ final class Cast {
                     }
                 } else if (what.equals("buffet")) {
                     s.buffet(t.getFloat("reach"));
+                } else if (what.equals("tight")) {
+                    s.bound().tight(t.getInteger("chain"));
+                } else if (what.equals("loosed")) {
+                    s.bound().loosed(s);
+                } else if (what.equals("gives")) {
+                    s.bound().gives(s, t.getInteger("chain"));
                 } else if (what.equals("part")) {
                     Noises.at("break", s.x, s.y + 3, s.z, 1.4f, .8f);
                     s.partOff(t.getString("part"), new double[]{t.getFloat("wx"), 3, t.getFloat("wz")});

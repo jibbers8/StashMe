@@ -46,6 +46,7 @@ public final class Lairs {
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
+                if (what.equals(Deeds.FREED) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
                 // Whoever falls in a dream wakes where he fell asleep anyway.
                 if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) {
                     over();
@@ -196,7 +197,7 @@ public final class Lairs {
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();
                 HERE.remove(id);
-            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open")) && (!id.equals("kiln") || id.equals(dreamt) || Kiln.there(near))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
         }
     }
 
@@ -236,6 +237,16 @@ public final class Lairs {
             tell(p, id);
             Deeds.tell(p, Deeds.FREED, id);
         }
+    }
+
+    /** Kiln comes up out of the furnace, before the eyes of whoever is there to see it. */
+    static void climbs(EntityPlayerMP who) {
+        Places.Place at = Hoard.places().one("lair kiln"), f = Hoard.places().one("furnace");
+        for (EntityPlayer o : who.worldObj.playerEntities) if (o instanceof EntityPlayerMP) page((EntityPlayerMP) o).setBoolean("kiln open", true);
+        if (at == null || HERE.get("kiln") != null || dead(who, "kiln")) return;
+        EntityFoe k = come(who.worldObj, "kiln", at, false);
+        HERE.put("kiln", k);
+        ((Kiln) k.mind).climbs(who, f == null ? at.x : f.x, f == null ? at.z - 20 : f.z);
     }
 
     private static EntityFoe come(World w, String id, Places.Place at, boolean dead) {
