@@ -167,7 +167,7 @@ public final class Haunts {
         wild("wild patrol 2", 770, 640, one("goblin cutter", TALK, 0, 0).with(1), one("goblin cutter", TALK, 1.4, .6).with(0), one("goblin lobber", SIT, -2, 2));
         // Two of them digging where there is nothing to dig for, and a third who has gone to look.
         wild("wild miners", 838, 704, one("goblin miner", TALK, 0, 0).with(1), one("goblin miner", TALK, 1.6, .5).with(0), one("goblin miner", STAND, 6, 5).walks(6, 5, 9, -3, 3, -4));
-        wild("wild miners 2", 926, 506, one("goblin miner", SLEEP, 0, 0), one("goblin miner", EAT, 2, 1), one("goblin cutter", STAND, -3, 3).walks(-3, 3, 5, 6, 6, -4));
+        wild("wild miners 2", 974, 544, one("goblin miner", SLEEP, 0, 0), one("goblin miner", EAT, 2, 1), one("goblin cutter", STAND, -3, 3).walks(-3, 3, 5, 6, 6, -4));
         // Somebody lives out here on purpose, and has asked not to be visited.
         wild("wild hermit", 742, 520, one("hedge mage", STAND, 0, 0).walks(0, 0, 4, 2, -2, 5));
         // Lights, a little way off the planks. They would like us to come and see.

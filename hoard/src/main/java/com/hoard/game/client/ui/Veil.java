@@ -131,8 +131,8 @@ public final class Veil {
         Pic p = new Pic(w, h);
         Random r = new Random(5);
         for (int i = 0; i < 5200; i++) {
-            double a = r.nextDouble() * 6.283, d = 1 - Math.pow(r.nextDouble(), 1.7) * .95;
-            int x = (int) (w / 2 + Math.cos(a) * d * w * .64), y = (int) (h / 2 + Math.sin(a) * d * h * .66), n = r.nextInt(9) == 0 ? 3 : 1 + r.nextInt(2);
+            double a = r.nextDouble() * 6.283, d = 1 - Math.pow(r.nextDouble(), 2.6) * .95;
+            int x = (int) (w / 2 + Math.cos(a) * d * w * .64), y = (int) (h / 2 + Math.sin(a) * d * h * .66), n = 1 + r.nextInt(d > .75 ? 4 : 2);
             int c = new int[]{0xFF5A452E, 0xFF7C6140, 0xFFA08258, 0xFF3A2A1E, 0xFFC4A677}[r.nextInt(5)];
             p.fill(x, y, n, Math.max(1, n - r.nextInt(2)), Inks.alpha(c, d > .7 ? .95f : .6f));
         }

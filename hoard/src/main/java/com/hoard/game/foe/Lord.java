@@ -86,6 +86,11 @@ abstract class Lord extends Mind {
         return Motion.STAND;
     }
 
+    /** Whether he still follows us with his eyes when he is not fighting. */
+    boolean looks() {
+        return true;
+    }
+
     /** False for one who dies in the ordinary way and is not talked to. He is felled as he falls. */
     boolean spares() {
         return true;
@@ -439,7 +444,7 @@ abstract class Lord extends Mind {
 
     /** Where he looks: at whom he fights, and at whoever comes near him otherwise. */
     private void eyes() {
-        Entity t = act >= 1 && act <= 3 ? target : near();
+        Entity t = act >= 1 && act <= 3 ? target : looks() ? near() : null;
         float yaw = 0, pitch = 0;
         if (t != null && (act >= 1 && act <= 3 || t.getDistanceSqToEntity(me) < 12 * 12)) {
             double dx = t.posX - me.posX, dz = t.posZ - me.posZ;
