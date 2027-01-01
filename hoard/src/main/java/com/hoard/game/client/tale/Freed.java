@@ -6,10 +6,12 @@ import com.hoard.engine.glass.Inks;
 import com.hoard.engine.glass.Letters;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.Hedges;
 import com.hoard.game.client.Music;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.ui.Hold;
 import com.hoard.game.client.ui.Window;
+import com.hoard.rpg.Locks;
 
 import java.util.List;
 
@@ -82,6 +84,29 @@ class Freed implements Hold.Scene {
             }
         }
         for (Shot s : shots) all += s.long_;
+        // And last, whatever stood in our way on its account.
+        for (Locks l : Locks.values()) if (l.dragon.equals(who)) {
+            opens = l;
+            from = all;
+            if (l == Locks.BRAMBLES) over(455, 735, 0, -1, "The brambles have let go", "You can walk down into the Sallows");
+            else if (l == Locks.DEAD) over(540, 290, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
+            else over(265, 500, 1, 0, "The ice has let go", "You can walk out to the Westering");
+            all += shots.get(shots.size() - 1).long_;
+        }
+    }
+
+    /** What opens, when we look at it, and what there is to say about it. */
+    private Locks opens;
+    private float from;
+    private boolean gone;
+    private String says = "", where = "";
+
+    /** From our side of the line, low, and a little past the one who would be standing there. */
+    private void over(double x, double z, int outX, int outZ, String says, String where) {
+        double cx = x + outX * 15 + outZ * 5, cz = z + outZ * 15 - outX * 5, y = Math.max(Hedges.top(cx, cz), Hedges.top(x, z)) + 4.5;
+        add(cx, y, cz, -outX * 5, .8, -outZ * 5, Math.toDegrees(Math.atan2(cx - x, z - cz)), 9, 5, -4, 64, 7.5);
+        this.says = says;
+        this.where = where;
     }
 
     protected void add(double x, double y, double z, double dx, double dy, double dz, double yaw, double pitch, double turn, double tilt, double fov, double seconds) {
@@ -106,6 +131,10 @@ class Freed implements Hold.Scene {
         t += step;
         Sky.come = Math.max(Sky.come, come(t));
         float at = t;
+        if (opens != null && !gone && t > from + .9f) {
+            gone = true;
+            Hedges.goes(opens);
+        }
         for (int i = 0; i < shots.size(); i++) {
             Shot o = shots.get(i);
             if (at > o.long_ && i < shots.size() - 1) {
@@ -121,7 +150,7 @@ class Freed implements Hold.Scene {
             s.fov = o.fov;
             // A blink between one look and the next.
             s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
-            if (who.equals("kiln") && beacons <= i && at > .8f) {
+            if (who.equals("kiln") && beacons <= i && at > .8f && (opens == null || t < from)) {
                 beacons = i + 1;
                 Noises.near("beacon", 1, .9f + i * .04f);
             }
@@ -135,7 +164,18 @@ class Freed implements Hold.Scene {
 
     @Override
     public void draw(Window w, float step) {
-        float a = Math.max(0, Math.min(1, Math.min((t - 1.6f) * .8f, (all - 1.2f - t) * 1.2f)));
+        float until = opens == null ? all : from;
+        if (opens != null && t > from) {
+            float b = Math.max(0, Math.min(1, Math.min((t - from - 1.8f) * 1.2f, (all - .9f - t) * 1.6f)));
+            if (b <= 0) return;
+            int low = w.high - w.high / 5 - 20;
+            w.push(0, 0, b);
+            Letters.QUILL.rimmed(w, says, (w.wide - Letters.QUILL.width(says)) / 2, low, Inks.PALE);
+            Letters.PLAIN.rimmed(w, where, (w.wide - Letters.PLAIN.width(where)) / 2, low + 18, Inks.DIM);
+            w.pop();
+            return;
+        }
+        float a = Math.max(0, Math.min(1, Math.min((t - 1.6f) * .8f, (until - 1.2f - t) * 1.2f)));
         if (a <= 0 || word.isEmpty()) return;
         int len = Letters.QUILL.width(word) * 2, y = w.high - w.high / 5 - 34;
         w.push(0, 0, a);

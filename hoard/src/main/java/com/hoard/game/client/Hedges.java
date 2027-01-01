@@ -59,6 +59,8 @@ public final class Hedges {
     private final boolean[] in = new boolean[3];
     private double lastX, lastZ;
     private boolean fresh = true;
+    /** How long it may still stand there, open already, until we are shown how it goes. */
+    private float waits, alone;
     private int quiet;
 
     private Hedges() {
@@ -68,6 +70,7 @@ public final class Hedges {
         for (int i = 0; i < 3; i++) since[i] = 99;
         fresh = true;
         quiet = 0;
+        waits = 0;
     }
 
     /** What the country has back. */
@@ -75,12 +78,30 @@ public final class Hedges {
         for (Locks l : Locks.values()) {
             int i = l.ordinal();
             if (!t.getBoolean(l.dragon)) since[i] = -1;
-            else if (since[i] < 0) since[i] = t.getString("now").equals(l.dragon) ? 0 : 99;
+            else if (since[i] < 0) {
+                boolean now = t.getString("now").equals(l.dragon);
+                since[i] = now ? 0 : 99;
+                if (now) {
+                    waits = 60;
+                    alone = 0;
+                }
+            }
         }
     }
 
     public static boolean shut(Locks l) {
         return I.since[l.ordinal()] < 0;
+    }
+
+    /** It goes now: whoever wants to show it to us has his eye on it only from here on. */
+    public static void goes(Locks l) {
+        if (I.since[l.ordinal()] >= 0) I.since[l.ordinal()] = 0;
+        I.waits = 0;
+    }
+
+    /** The top of the ground or the water there, as it was made. */
+    public static int top(double x, double z) {
+        return ground(Hoard.land(), (int) x, (int) z);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -124,8 +145,11 @@ public final class Hedges {
 
     private void show(Stage s, float dt) {
         boolean any = false;
+        // Nobody looking: then it goes by itself.
+        alone = com.hoard.game.client.ui.Hold.on() ? 0 : alone + dt;
+        waits = alone > 2 ? 0 : waits - dt;
         for (int i = 0; i < 3; i++) {
-            if (since[i] >= 0) since[i] = Math.min(99, since[i] + dt);
+            if (since[i] > 0 || since[i] == 0 && waits <= 0) since[i] = Math.min(99, since[i] + dt);
             any |= since[i] < 99 || i == 0;
         }
         if (!any) return;

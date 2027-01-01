@@ -1078,9 +1078,18 @@ public final class Pup implements Eyes.Prop {
                 gy = landing ? toY : p.posY + 5;
             }
         }
+        if (age > 1 && !calling) {
+            // Home by way of our side and not through our eyes: a wing across the whole picture is no way to end anything.
+            double r = Math.toRadians(s.yaw), fx = -Math.sin(r), fz = Math.cos(r), ahead = (x - s.x) * fx + (z - s.z) * fz, side = (z - s.z) * fx - (x - s.x) * fz, wide = 4.5 + HIGH[age] * 2;
+            if (ahead > -1.5 && ahead < 18 && Math.abs(side) < wide && (gx - s.x) * fx + (gz - s.z) * fz < 2) {
+                double out = (side < 0 ? -1 : 1) * (wide + 2);
+                gx = s.x + fx * ahead * .6 - fz * out;
+                gz = s.z + fz * ahead * .6 + fx * out;
+            }
+        }
         double dx = gx - x, dz = gz - z, l = Math.sqrt(dx * dx + dz * dz), v = Math.min(age == 1 ? 7 : 8 + age * 3.5, 2 + l * 1.6), e = Math.min(1, dt * (age == 1 ? 7 : 3));
         // Over things, and down at the end.
-        double up = landing && l < 4 + age ? gy : Math.max(gy, landing ? toY : 0) + Math.min(7, l * .35);
+        double up = landing && l < 4 + age && sq(toX - x, toZ - z) < 36 ? gy : Math.max(gy, landing ? toY : 0) + Math.min(7, l * .35);
         vx += (dx / Math.max(.05, l) * Math.min(v, l * 4) - vx) * e;
         vz += (dz / Math.max(.05, l) * Math.min(v, l * 4) - vz) * e;
         double wantUp = MathHelper.clamp_double((up - y) * 2.4, -5 - age, 6 + age);
