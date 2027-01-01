@@ -138,10 +138,17 @@ final class Carried {
     }
 
     private static void greats() {
-        like("woodsplitter.1", "great.3", 0, -.02, 0, 0, 0, .8);
-        like("woodsplitter.2", "great.3", -.10, .06, -4, 8, 6, 1.35);
+        Hand r = rest("woodsplitter", 0);
+        // Off the shoulder and into the block, where it stays until it is worked loose.
+        add("woodsplitter.1", -.3, 3.2, .5, new double[][]{at(0, r), k(.08, .49, -.58, -.80, 32, 40, 70), k(.17, .55, -.14, -.66, 20, 86, 80), k(.235, .56, .09, -.60, 16, 112, 82), k(.27, .55, .12, -.60, 15, 116, 82), k(.298, .38, .12, -.76, 9, 98, 82), k(.319, .24, .0, -.98, 5, 56, 82),
+                k(.337, .15, -.22, -1.06, 1, 24, 82), k(.359, .09, -.44, -1.04, -3, 5, 82), k(.387, .06, -.61, -1.0, -5, -7, 82), k(.42, .06, -.585, -1.0, -5, -3, 80), k(.46, .06, -.605, -.99, -5, -6, 82), k(.55, .07, -.60, -.97, -4, -5, 82), k(.64, .13, -.52, -.90, 7, 11, 58), k(.73, .09, -.57, -.90, -9, 1, 94),
+                k(1.02, .465, -.645, -.83, 37, 29, 58), at(1.14, r)}, null);
+        // Pulled out, and the whole of it round: down past the hip, up behind, a moment at the top, and through the floor. It is one turn, so what goes up does not stop to come down.
+        add("woodsplitter.2", -.4, 5.4, .8, new double[][]{k(0, .20, -.62, -.84, 8, 4, 78), k(.07, .36, -.60, -.70, 14, -36, 80), k(.14, .62, -.48, -.50, 16, -100, 84), k(.21, .74, -.14, -.42, 14, -168, 86), k(.28, .60, .18, -.46, 11, -208, 88), k(.335, .43, .29, -.50, 8, -226, 88), k(.3814, .26, .22, -.74, 5, -254, 88),
+                k(.407, .14, .08, -.98, 1, -296, 88), k(.4286, .05, -.14, -1.06, -3, -328, 88), k(.454, -.01, -.36, -1.04, -7, -347, 88), k(.4915, -.04, -.56, -1.0, -9, -360, 88), k(.535, -.02, -.49, -1.0, -8, -350, 83), k(.60, -.04, -.55, -.99, -9, -359, 88), k(.67, -.035, -.535, -.98, -9, -356, 87), k(.92, -.03, -.54, -.97, -8, -356, 88),
+                k(1.05, .06, -.50, -.88, 0, -348, 68), k(1.27, .465, -.65, -.83, 37, -332, 58), k(1.40, r.x, r.y, r.z, r.az, r.el - 360, r.roll)}, null);
         // Out to the right, across, round behind us and out to the right again: the next one begins where this one ends.
-        Hand r = rest("miller", 0);
+        r = rest("miller", 0);
         double[] ys = {0, -.05, .04, -.02, .06, .02}, tilts = {0, 5, -4, 7, -6, 10};
         for (int i = 0; i < 6; i++) {
             double y = ys[i], tilt = tilts[i];
