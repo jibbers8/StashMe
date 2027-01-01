@@ -13,14 +13,20 @@ import net.minecraft.client.entity.EntityPlayerSP;
 
 /** The thirty-ninth of the forty, sitting against a tree off the wood road. He wants one thing, and it is ours. */
 final class Knight extends Play {
-    static final double X = 748.5, Z = 560.5;
+    static final double X = 842.5, Z = 524.5;
     private Body man;
+    /** His last one. It is dark under there, and somebody might come. */
+    private Stuff candle;
+    private double lit;
 
     Knight() {
         super("knight");
         least = 5;
         most = 34;
         leash = 1e9;
+        // He only sits there, so he can be soon after something else; and something comes of him.
+        after = 60;
+        dear = 45;
     }
 
     @Override
@@ -30,13 +36,26 @@ final class Knight extends Play {
 
     @Override
     double[] stages() {
-        return new double[]{X, Z, 0};
+        return new double[]{X, Z, 180};
     }
 
     @Override
     void set() {
         man = put("townsman 3", 0, 0, 0).mood(Motion.SIT);
         man.girth = .5;
+        double a = sx(.9, .5), b = sz(.9, .5);
+        candle = new Stuff("candle", a, floor(a, b), b, 0);
+        lit = 0;
+    }
+
+    @Override
+    void show(Stage s, float dt) {
+        // He leaves it burning for whoever is next.
+        candle.show(s);
+        if ((lit -= dt) > 0) return;
+        lit = .12;
+        Passing.lamp(candle.x, candle.y + .7, candle.z, 0xFFB060, .9 + Math.random() * .2, 8, .26);
+        Passing.mote("glow", candle.x, candle.y + .45, candle.z, 0, .1, 0, .9, 0, 0xFFC070, .3, 1, 0, 0, .3);
     }
 
     @Override
@@ -222,12 +241,12 @@ final class Knight extends Play {
 
         @Override
         double[] place() {
-            return new double[]{X, Z, Haunts.ground(Hoard.land(), (int) X, (int) Z), 25};
+            return new double[]{X, Z, Haunts.ground(Hoard.land(), (int) X, (int) Z), 155};
         }
 
         @Override
         void set() {
-            helm = new Stuff("helmet", x, floor(x, z), z, 25);
+            helm = new Stuff("helmet", x, floor(x, z), z, 205);
         }
 
         @Override

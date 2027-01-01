@@ -112,6 +112,10 @@ final class Stuff {
             // Put down, or fallen; it is hard to say. The moss has not got to it yet.
             Coat steel = Coat.plate(ramp(0x8E97A3, 1.1));
             r.box(-5, 0, -5, 10, 8, 10, steel.ink("k", 0x14100F).on(Paint.NORTH, 0, 2, "..........", ".kkkk.kkkk", "..........", "...k..k...", "...k..k...")).box(-4, 8, -4, 8, 2, 8, steel).box(-.5, 9, -4, 1, 2, 9, iron).box(-1, 10, -1, 2, 4, 7, Coat.cloth(RED)).box(-5.5, 0, -6, 11, 1, 2, iron);
+        } else if (what.equals("stall")) {
+            // The tail of the cart, on two barrels' worth of legs, and her second best cloth.
+            r.box(-25, 11, -6, 50, 2, 12, oak).over(-20, 11, -6, 40, 2, 12, .4, Coat.cloth(LINEN)).box(-20, 6, -6.5, 40, 5, 1, Coat.cloth(LINEN)).box(-20, 5, -6.6, 40, 1, 1, Coat.cloth(RED));
+            for (int i = 0; i < 4; i++) r.box(i % 2 * 42 - 23, 0, i / 2 * 8 - 5, 3, 11, 2, oak);
         } else if (what.equals("flask")) {
             Coat glass = Coat.flat(ramp(0x9E3430, 1.1));
             r.box(-3, 0, -3, 6, 6, 6, glass).box(-2, 6, -2, 4, 2, 4, glass).box(-1, 8, -1, 2, 2, 2, oak).over(-3, 3, -3, 6, 1, 6, .3, iron);

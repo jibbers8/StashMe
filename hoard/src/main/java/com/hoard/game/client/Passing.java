@@ -42,6 +42,11 @@ public final class Passing {
         Fx.mark("ring", x, y, z, size, grow, 0, 0xCFE0E6, .4, .3, life);
     }
 
+    /** Light on whatever is near it, for so long. */
+    public static void lamp(double x, double y, double z, int colour, double bright, double reach, double life) {
+        Fx.lamp(x, y, z, colour, bright, reach, life);
+    }
+
     public static double off(double much) {
         return Dust.off(much);
     }

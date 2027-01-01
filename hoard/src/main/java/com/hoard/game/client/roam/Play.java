@@ -32,6 +32,8 @@ abstract class Play {
     boolean begun, over;
     /** How near and how far we may be when it begins, and how far it lets us go before it takes itself away. */
     double least = 12, most = 55, leash = 110;
+    /** How many seconds after the last play, and by how many blocks it goes before one that is nearer. */
+    double after = Hand.BETWEEN, dear = 0;
 
     Play(String id) {
         this.id = id;

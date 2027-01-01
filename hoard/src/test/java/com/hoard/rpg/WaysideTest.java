@@ -71,6 +71,6 @@ public class WaysideTest {
     /** Neither of them is behind anything that is shut. */
     @Test
     public void bothStandWhereOneCanGo() {
-        for (double[] a : new double[][]{{748.5, 560.5}, {571.5, 650.5}, {524.5, 505.5}}) for (Locks l : Locks.values()) assertFalse(l.in(a[0], a[1]));
+        for (double[] a : new double[][]{{842.5, 524.5}, {571.5, 650.5}, {524.5, 505.5}}) for (Locks l : Locks.values()) assertFalse(l.in(a[0], a[1]));
     }
 }
