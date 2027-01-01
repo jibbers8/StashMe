@@ -45,8 +45,11 @@ public final class Foes {
      * @param tag for whoever wants to know when this very one is killed: {@link Deeds#KILLED} then says "kind/tag". May be null.
      */
     public static EntityFoe put(World w, String kind, double x, double y, double z, String tag) {
-        EntityFoe e = new EntityFoe(w).become(kind);
+        EntityFoe e = new EntityFoe(w);
         double at = Ways.floor(w, x, y, z, 12);
+        // First there and then himself: some of them want to know where they are.
+        e.setPosition(x, at, z);
+        e.become(kind);
         float yaw = w.rand.nextFloat() * 360;
         e.setLocationAndAngles(x, at, z, yaw, 0);
         e.home(x, at, z, yaw);

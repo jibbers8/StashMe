@@ -232,9 +232,9 @@ final class Halls {
         double tx = lord.x, ty = lord.y + 1.7, tz = lord.z, dx = tx - m[0], dy = ty - m[1], dz = tz - m[2], d = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
         double free = reach(o, m[0], m[1], m[2], dx / d, dy / d, dz / d, d);
         boolean on = free > d - .4;
-        float much = on ? .34f + .4f * lord.motion.extra * (.85f + .15f * (float) Math.sin(s.time * 5)) : .3f;
+        float much = on ? .26f + .26f * lord.motion.extra * (.85f + .15f * (float) Math.sin(s.time * 5)) : .3f;
         if (on) free = d - .25;
-        beam(s, m[0], m[1], m[2], m[0] + dx / d * free, m[1] + dy / d * free, m[2] + dz / d * free, .34f, .22f, much, much);
+        beam(s, m[0], m[1], m[2], m[0] + dx / d * free, m[1] + dy / d * free, m[2] + dz / d * free, .26f, .13f, much, much * .8f);
         if (on && lord.motion.extra > .7f) for (float n = dt * 26; n > Dust.R.nextFloat(); n--) {
             double k = Dust.R.nextDouble() * free;
             Dust.mote("ember", m[0] + dx / d * k + Dust.off(.12), m[1] + dy / d * k + Dust.off(.12), m[2] + dz / d * k + Dust.off(.12), dx / d * 5, dy / d * 5, dz / d * 5, .09, 0, 0xFFE8B0, 1, 2, 0, 0, .7);
@@ -274,7 +274,11 @@ final class Halls {
         Feel.flash(1, .9f, .62f, .5f, .5f);
         Feel.rattle(.5f);
         Fx.mark("ring", o.x, g, o.z, 1, 44, 0, 0xFFE8B0, .9, 1.8, .35);
-        Fx.mote("ring").at(o.x, g + 1.6, o.z).size(.8, 30).colour(0xFFF2D0).glow(2.2, .9).life(.3);
+        // Straight out from him, whichever way one looks.
+        for (int i = 0; i < 22; i++) {
+            double a = (i + Dust.R.nextDouble() * .6) * Math.PI * 2 / 22, up = Dust.off(.35), v = 24 + Dust.R.nextDouble() * 10;
+            for (int k = 0; k < 4; k++) Dust.mote("glow", o.x, g + 1.6, o.z, Math.cos(a) * v * (1 - k * .13), up * v, Math.sin(a) * v * (1 - k * .13), .9 - k * .15, 1.2, k == 0 ? 0xFFF6DC : 0xFFD890, .9, 2, 0, .2, .3);
+        }
         for (int i = 0; i < 90; i++) {
             double a = Dust.R.nextDouble() * 6.283, v = 8 + Dust.R.nextDouble() * 12;
             Dust.mote(i % 3 == 0 ? "star" : "ember", o.x, g + .5 + Dust.R.nextDouble() * 2, o.z, Math.cos(a) * v, Dust.off(1.5), Math.sin(a) * v, .3, -.2, i % 2 == 0 ? 0xFFF2C8 : 0xFFC868, 1, 2.3, 0, .6, .5);
