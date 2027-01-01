@@ -29,6 +29,7 @@ final class Evenhall extends Home {
         court();
         gate();
         garden();
+        shoes();
         chair();
         stones();
         supper();
@@ -212,6 +213,20 @@ final class Evenhall extends Home {
         }
     }
 
+    private static final Vox[] WORN = {Vox.LEATHER, Vox.SACK, Vox.LEATHER, Vox.CLOTH_BLACK, Vox.LEATHER, Vox.CLOTH_GREEN, Vox.LEATHER};
+
+    /** What they came in: nobody has been cold since, or gone anywhere. The sticks are from those who had to be helped up the steps. */
+    private void shoes() {
+        for (int s = -1; s <= 1; s += 2) for (int w = 10; w <= 18; w++) {
+            for (int k = 0; k < 3; k++) if (pick(9, w, k, s) > 0) set(GATE - 1 - k, E0, s * w, WORN[pick(7, w, k + 7, s)], Form.BOOTS);
+            set(GATE - 1, E0 + 3, s * w, Vox.TIMBER_LIE, Form.SHELF_E);
+            int l = pick(7, w, 3, s);
+            if (l < 5) for (int h = 1; h < 3; h++) set(GATE - 1, E0 + h, s * w, l == 0 ? Vox.CLOTH_BLUE : l == 1 ? Vox.CLOTH_GREEN : l == 2 ? Vox.CLOTH_RED : l == 3 ? Vox.SACK : Vox.LEATHER, Form.FLAT_E);
+            if (l == 5) for (int h = 0; h < 3; h++) set(GATE - 1, E0 + h, s * w, Vox.OAK_WOOD, Form.ROD);
+        }
+        spot("shoes evenhall", GATE - 5, E0, 14, E);
+    }
+
     private void urn(int u, int y, int w) {
         set(u, y, w, TRIM, Form.THICK);
         set(u, y + 1, w, GOLD, Form.THICK);
@@ -226,7 +241,12 @@ final class Evenhall extends Home {
             boolean edge = a == -11 - k, side = Math.abs(b) == 6 - k;
             set(a, E0 + k, b, TRIM, edge ? Form.STAIR_W : side ? b < 0 ? Form.STAIR_S : Form.STAIR_N : Form.FULL);
         }
-        for (int b = -6; b <= 6; b++) for (int y = 0; y <= 6; y++) if (Math.hypot(b, y) < 6.5) set(-17, E0 + 2 + y, b, GOLD, Math.hypot(b, y) > 5.4 ? Form.WALL_W : Form.FULL);
+        // their sun is made of rings, and has no rays
+        for (int b = -6; b <= 6; b++) for (int y = 0; y <= 6; y++) {
+            double d = Math.hypot(b, y);
+            if (d < 6.5) set(-17, E0 + 2 + y, b, d > 2.7 && d < 4.3 ? TRIM : GOLD, d > 5.4 ? Form.WALL_W : Form.FULL);
+            if (d < 2.7) set(-18, E0 + 2 + y, b, GOLD, Form.WALL_E);
+        }
         for (int b = -1; b <= 1; b++) {
             set(-15, E0 + 3, b, Mix.of(Vox.CLOTH_GOLD), Form.SLAB);
             set(-16, E0 + 3, b, TRIM);
