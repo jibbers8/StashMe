@@ -56,7 +56,7 @@ public final class Siege {
     }
 
     /** Never more of our own than this, or there is nothing left for us to do and nowhere to stand. */
-    public static final int MOST = 9, MOST_UP = 7;
+    public static final int MOST = 9, MOST_UP = 8;
 
     /**
      * Who stands beside us, the front ones first. The Queen has a few of her own; all the rest are there because of what one has done. Those one has
@@ -65,7 +65,7 @@ public final class Siege {
     public static List<String> ours(Stage s, Facts f) {
         List<String> l = new ArrayList<String>(), won = new ArrayList<String>();
         boolean wall = s.ground.equals("wall");
-        for (String k : wall ? new String[]{"crown guard", "crown bowman", "crown guard", "crown bowman"} : new String[]{"crown guard", "crown guard", "crown bowman"}) l.add(k);
+        for (String k : wall ? new String[]{"crown guard", "crown bowman", "crown guard"} : new String[]{"crown guard", "crown guard", "crown bowman"}) l.add(k);
         if (s == Stage.HALL) return l;
         if (f.flag("sorrel.spared")) for (String k : new String[]{"leaving bowman", "leaving billman", "leaving bowman"}) won.add(k);
         if (f.flag("felled.hald")) for (String k : new String[]{"marrow hammerman", "marrow shieldman"}) won.add(won.size() / 2, k);

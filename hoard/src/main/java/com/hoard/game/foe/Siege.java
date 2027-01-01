@@ -248,7 +248,7 @@ public final class Siege {
 
     private static double[] hall(int i) {
         Places.Place d = mark("door court");
-        return new double[]{d.x + 4 + i % 2 * 1.5, d.y, d.z - 2.5 + i * 2.4};
+        return new double[]{d.x + 4.5 + i / 2 * 2, d.y, d.z + (i % 2 == 0 ? -3.4 : 3.4)};
     }
 
     private void won() {
