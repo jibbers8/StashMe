@@ -1090,6 +1090,25 @@ public final class Fight {
         return m == null ? null : new EntityFoe.Touch(m.hitVec.yCoord > e.posY + e.height * .72 ? "head" : "chest", m.hitVec.xCoord, m.hitVec.yCoord, m.hitVec.zCoord, m.hitVec.distanceTo(from) / Math.max(1e-6, from.distanceTo(to)));
     }
 
+    /** The swing that has struck a barrel already: one is enough for each. */
+    private int crackTurn = -1;
+
+    /** Whether the blade goes through a barrel between here and there. The server knows which of them has oil in it. */
+    private void barrel(double[] a, double[] b) {
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        int n = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / .25);
+        for (int i = 1; i <= n && crackTurn != turn; i++) {
+            double k = i / (double) n, x = a[0] + dx * k, y = a[1] + dy * k, z = a[2] + dz * k;
+            com.hoard.engine.land.Vox v = Fx.cell(x, y, z);
+            if (v == com.hoard.engine.land.Vox.BARREL) {
+                crackTurn = turn;
+                NBTTagCompound t = new NBTTagCompound();
+                put(t, "a", Math.floor(x) + .5, Math.floor(y) + .5, Math.floor(z) + .5);
+                Wire.toServer("crack", t);
+            } else if (v.solid) return;
+        }
+    }
+
     /**
      * Follows the blade from where it was last frame to where it is now. What is tested is the line on the screen the blade covers, out as far
      * as it reaches. It is felt a moment after it is touched, when the blade is well into them: a cut that stops at the skin is no cut.
@@ -1118,6 +1137,10 @@ public final class Fight {
                         line(s, h, reach, a, b);
                     }
                     if (Passing.struck != null) Passing.struck.swung(a, b, thick);
+                    if (crackTurn != turn) {
+                        barrel(a, b);
+                        if (at >= middle && at - (to - from) / n < middle + .01f) barrel(look(s, .2, 0, 0, new double[3]), look(s, reach, 0, 0, new double[3]));
+                    }
                     for (EntityFoe e : all) {
                         if (touched.contains(e.getEntityId()) || reached.containsKey(e)) continue;
                         EntityFoe.Touch q = touch(e, a, b, thick);

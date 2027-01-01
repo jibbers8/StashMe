@@ -88,6 +88,11 @@ public final class Fights {
         Wire.onServer("burn", (p, t) -> {
             if (near(p, Combat.vec(t, "a"))) Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide")));
         });
+        // Something of ours has hit a barrel. Only the one with the oil in it minds.
+        Wire.onServer("crack", (p, t) -> {
+            net.minecraft.util.Vec3 at = Combat.vec(t, "a");
+            if (near(p, at) && !Fighter.of(p).isDying()) com.hoard.game.foe.Camps.spark(p.worldObj, at.xCoord, at.yCoord, at.zCoord, .55);
+        });
         // The end of the Snuffer's beam: everybody in, and then out.
         Wire.onServer("snuff", (p, t) -> {
             net.minecraft.util.Vec3 at = Combat.vec(t, "a");
