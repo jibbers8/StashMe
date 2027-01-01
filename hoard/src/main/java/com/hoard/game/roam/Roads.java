@@ -43,7 +43,7 @@ public final class Roads {
             String[] e = com.hoard.rpg.story.Gifts.of(id);
             if (e == null || s.tale.flag("got." + id)) return;
             s.tale.raise("got." + id);
-            s.tale.run(e);
+            s.gift(e);
         } else if (what.equals("rouse")) {
             double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
             if (p.getDistance(x, y, z) > 90) return;

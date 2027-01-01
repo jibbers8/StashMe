@@ -4,7 +4,6 @@ import com.hoard.engine.cast.Motion;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
-import com.hoard.game.hero.Hero;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Beaten;
 
@@ -56,7 +55,7 @@ public final class Lairs {
     }
 
     static NBTTagCompound page(EntityPlayerMP p) {
-        return Hero.of(p).page("dragons");
+        return com.hoard.game.coop.Country.page(p, "dragons");
     }
 
     public static boolean dead(EntityPlayerMP p, String dragon) {
@@ -119,6 +118,8 @@ public final class Lairs {
         if (Beaten.outAtSea(p.posX)) Vesper.home(p);
         tell(p, "");
         for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {
+            // It is dying before the others' eyes this moment, and will be told to all of us when it is over.
+            if (HERE.get(id) != null && !HERE.get(id).isDead && HERE.get(id).dying >= 0) continue;
             page(p).setBoolean(Beaten.dead(id), true);
             Foes.spill(p, p.posX, p.posY + 2, p.posZ, com.hoard.rpg.Foe.of(id).coins);
             Deeds.tell(p, Deeds.KILLED, id);

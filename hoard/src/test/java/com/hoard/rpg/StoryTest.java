@@ -2,6 +2,7 @@ package com.hoard.rpg;
 
 import com.hoard.engine.glass.Letters;
 import com.hoard.engine.land.Places;
+import com.hoard.rpg.story.Handed;
 import com.hoard.rpg.story.People;
 import com.hoard.rpg.story.Quests;
 import com.hoard.rpg.story.Tale;
@@ -197,6 +198,45 @@ public class StoryTest {
         String now = friend.write();
         assertTrue(friend.join(tale).isEmpty());
         assertEquals(now, friend.write());
+    }
+
+    /** Whoever was away has what the story gave meanwhile, and has it once; what was bought or found by the way stays whose it is. */
+    @Test
+    public void whoeverWasAwayMissesNothingAndGetsNothingTwice() {
+        for (int i = 1; i <= 40; i++) places.mark("chest " + i, 0, 0, 0, 0, 0);
+        assertTrue(Handed.due(tale(), places).isEmpty());
+        tale.begin("road");
+        tale.run(Things.of(places, "kit.bow").effects);
+        tale.run(Things.of(places, "chest.1").effects);
+        Map<String, List<String>> first = Handed.due(tale, places);
+        assertEquals(java.util.Arrays.asList("weapon.gatekeeper", "ends.20"), first.get("chest.1"));
+        // Something to begin with, whatever the others chose.
+        assertTrue(first.get("step:road=2").get(0).startsWith("weapon."));
+        java.util.Set<String> had = new java.util.HashSet<String>(first.keySet());
+        assertTrue(Handed.missed(first, had).isEmpty());
+        tale.raise("bought.smith.weapon.floe");
+        tale.raise("got.scarecrow");
+        assertEquals(first, Handed.due(tale, places));
+        tale.run(Things.of(places, "chest.40").effects);
+        assertEquals(java.util.Arrays.asList("weapon.longwait", "charm.cuckoo"), Handed.missed(Handed.due(tale, places), had));
+        had.addAll(Handed.due(tale, places).keySet());
+        assertTrue(Handed.missed(Handed.due(tale, places), had).isEmpty());
+    }
+
+    /** At the end of it all, each reward was there once, and none of the story's own errands is among them. */
+    @Test
+    public void theWholeStoryIsHandedOnOnce() {
+        play(0, false);
+        Map<String, List<String>> due = Handed.due(tale, places);
+        for (String s : new String[]{"finish:tuesday", "finish:bees", "finish:lamp", "step:fire=7", "quest:spring=5"}) assertTrue(s + " of " + due.keySet(), due.containsKey(s));
+        for (List<String> l : due.values()) for (String id : l) assertFalse(id, id.startsWith("item."));
+        assertEquals(5, Handed.level(tale));
+        assertEquals(0, Handed.level(tale()));
+        Tale friend = new Tale();
+        tale.raise("got.oak");
+        friend.join(tale);
+        assertFalse(friend.flag("got.oak"));
+        assertEquals(due, Handed.due(friend, places));
     }
 
     /** Whoever is behind catches up, and never pulls the other one back. */

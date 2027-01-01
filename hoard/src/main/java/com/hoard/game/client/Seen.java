@@ -462,7 +462,7 @@ final class Seen implements EntityFoe.Glimpse {
             m.act = a;
         }
         if (endHeld > 0) endHeld -= Feel.real;
-        else end += Math.min(.05f, Feel.real);
+        else end += Math.min(.12f, Feel.real);
         m.actTime = Math.min(end, a.end);
         if (end >= a.end) end = -1;
     }
@@ -509,7 +509,7 @@ final class Seen implements EntityFoe.Glimpse {
 
     /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
-        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || motion.dead >= 0 || Pup.riding()) return;
+        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || Reckon.on() || motion.dead >= 0 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
         if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
         bulk = ((Bulk) role).bulk(pose, bulk);
