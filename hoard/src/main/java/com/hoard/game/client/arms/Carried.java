@@ -107,8 +107,12 @@ final class Carried {
 
     private static void swords() {
         // An eight lying on its side, the hand hardly moving, the flame doing the work.
-        like("candlewright.1", "sword.1", -.06, .04, 0, 4, 0, .7);
-        like("candlewright.2", "sword.2", -.04, .04, 0, 4, 0, .7);
+        Hand c = rest("candlewright", 0), by = rest("candlewright", 1);
+        double[][] still = {at(0, by), at(.27, by), at(.54, by)};
+        add("candlewright.1", -.7, .3, 1, new double[][]{at(0, c), k(.035, .40, -.30, -.86, 50, 58), k(.055, .42, -.28, -.86, 56, 56), k(.085, .34, -.29, -.92, 30, 44), k(.11, .24, -.31, -.96, -2, 32), k(.13, .16, -.33, -.94, -44, 16), k(.15, .12, -.35, -.92, -74, 4),
+                k(.23, .10, -.36, -.90, -80, 2), at(.54, c)}, still);
+        add("candlewright.2", .7, -.2, -1, new double[][]{at(0, c), k(.03, .12, -.38, -.90, -62, 0), k(.05, .10, -.38, -.90, -68, 0), k(.085, .18, -.34, -.94, -38, 14), k(.11, .26, -.31, -.96, -4, 28), k(.13, .34, -.29, -.92, 38, 38), k(.15, .40, -.28, -.88, 66, 44),
+                k(.23, .42, -.28, -.86, 74, 44), at(.54, c)}, still);
         like("candlewright.heavy", "sword.heavy", 0, 0, 0, 0, 0, 1);
 
         Hand r = rest("gatekeeper", 0), d = Swings.drawn(Weapons.of("gatekeeper"), true);
