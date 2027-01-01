@@ -470,6 +470,16 @@ abstract class Wyrm extends Mind {
         return false;
     }
 
+    /** Somebody stands beside its hind legs or its tail, where it would back over him. */
+    private boolean trodden() {
+        double a = Math.toRadians(me.rotationYaw);
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            double dx = p.posX - me.posX, dz = p.posZ - me.posZ, x = -dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) - dz * Math.cos(a);
+            if (z > -1.5 && z < 12 && Math.abs(x) < 4.5 && Math.abs(p.posY - me.posY) < 4 && fair(p)) return true;
+        }
+        return false;
+    }
+
     /** Wind, and nothing worse: whoever is in front of it or under it is carried back to where it can see them. */
     private void buffet() {
         float s = me.act.strike;
@@ -697,6 +707,8 @@ abstract class Wyrm extends Mind {
     /** Forward, as fast as it has got to, and round whatever stands there. */
     void go() {
         going += MathHelper.clamp_double(wants - going, -1.4, .9);
+        // Whatever it is doing, it does not back over anybody faster than he can get out from between its legs.
+        if (going < -1.6 && trodden()) going = -1.6;
         blocked = false;
         aside += MathHelper.clamp_double(across - aside, -.35, .35);
         if (Math.abs(aside) > .05) {

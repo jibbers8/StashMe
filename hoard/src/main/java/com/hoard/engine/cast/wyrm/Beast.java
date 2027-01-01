@@ -162,6 +162,21 @@ abstract class Beast implements Role, Part.Has, Bulk {
             boxes.add(l.toes != null ? new float[][]{{l.toes.index, -5, 0, -9, 5, 5, 4}, {l.lower.index, -4, -l.b, -4, 4, -l.b / 3, 4}}
                     : new float[][]{{wings[i].fore.index, wings[i].side < 0 ? -wings[i].b - 3 : wings[i].b * .4f, -3, -3, wings[i].side < 0 ? -wings[i].b * .4f : wings[i].b + 3, 3, 3}});
         }
+        // The legs above the feet: nobody is hit by them or for them, but nobody stands inside of one.
+        for (int i = 0; i < 4; i++) {
+            Limb l = legs[i];
+            if (l == null) continue;
+            if (l.toes != null) {
+                names.add((i < 2 ? "foreleg" : "hindleg") + (i % 2 == 0 ? "L" : "R"));
+                boxes.add(new float[][]{{l.upper.index, -4, -l.a, -4, 4, -l.a * .3f, 4}, {l.lower.index, -4, -l.b, -4, 4, 0, 4}, {l.foot.index, -3, -l.c, -3, 3, 0, 3}});
+            } else {
+                // And the fingers of a wing that is walked on, while they lie folded along its side.
+                Wing w = wings[i];
+                int n = w.near.length - 1;
+                names.add("wing" + (i % 2 == 0 ? "L" : "R"));
+                boxes.add(new float[][]{{w.near[n].index, Math.min(0, w.side * w.c[n]), -1, -1, Math.max(0, w.side * w.c[n]), 1, 1}});
+            }
+        }
         solid = boxes.toArray(new float[0][][]);
         bulks = names.toArray(new String[0]);
     }
