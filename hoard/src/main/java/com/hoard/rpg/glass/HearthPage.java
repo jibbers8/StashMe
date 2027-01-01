@@ -84,7 +84,7 @@ public final class HearthPage extends Board {
     private void menu(float in) {
         final List<String> l = new ArrayList<String>();
         boolean beaten = false;
-        for (String[] d : DREAMS) beaten |= bag.tale.flag("freed." + d[0]);
+        for (String[] d : DREAMS) beaten |= com.hoard.rpg.Beaten.DREAMS && bag.tale.flag("freed." + d[0]);
         if (whom) {
             for (String[] d : DREAMS) if (bag.tale.flag("freed." + d[0])) l.add("Dream of " + d[1]);
             l.add("Stay awake");

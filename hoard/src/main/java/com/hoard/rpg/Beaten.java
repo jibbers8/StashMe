@@ -10,6 +10,9 @@ import java.util.List;
 public final class Beaten {
     public static final String[] ALL = {"hawthorn", "dirge", "kiln", "vesper"};
 
+    /** Fighting one of them once more, in a dream beside a hearth. Not offered until somebody has seen it through to the end: -Dhoard.dreams=true to try it. */
+    public static final boolean DREAMS = Boolean.getBoolean("hoard.dreams");
+
     /** The page it stands on, whatever that is kept in. */
     public interface Page {
         boolean says(String what);

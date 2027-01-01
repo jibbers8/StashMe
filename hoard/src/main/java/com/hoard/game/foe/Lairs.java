@@ -69,7 +69,7 @@ public final class Lairs {
     /** Out over the sea there is nothing to wake up on, so nobody dreams of Vesper. */
     private static void dream(EntityPlayerMP p, String id, int hearth) {
         Places.Place h = Hoard.places().one("hearth " + hearth), at = Hoard.places().one("lair " + id), door = Hoard.places().one(id.equals("dirge") ? "door orrin" : id.equals("kiln") ? "door forge" : "sight sorrow");
-        if (dreamer != null || h == null || at == null || door == null || id.equals("vesper") || !com.hoard.rpg.Foe.known(id) || !dead(p, id) || Legs.sq(p.posX - h.x, p.posZ - h.z) > 400) return;
+        if (!Beaten.DREAMS || dreamer != null || h == null || at == null || door == null || id.equals("vesper") || !com.hoard.rpg.Foe.known(id) || !dead(p, id) || Legs.sq(p.posX - h.x, p.posZ - h.z) > 400) return;
         EntityFoe f = HERE.get(id);
         if (f != null && !f.isDead && !(f.mind instanceof Wyrm && ((Wyrm) f.mind).gone)) return;
         if (f != null) f.setDead();
