@@ -19,6 +19,14 @@ public final class Round implements ICodec {
     private boolean reverse, round;
     private URL url;
 
+    /** Minecraft puts its own reader in when it makes its sound handler, which is after mods have begun: so again, just after it has. */
+    public static final class Again {
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void made(net.minecraftforge.client.event.sound.SoundSetupEvent e) {
+            use();
+        }
+    }
+
     /** Every ogg is read by this from now on. */
     static void use() {
         try {
