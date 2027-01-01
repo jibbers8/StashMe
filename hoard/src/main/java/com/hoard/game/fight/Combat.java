@@ -112,6 +112,8 @@ public final class Combat {
         }
         if (t.hasKey("prime")) b.prime = Blow.Prime.values()[t.getByte("prime") & 3];
         if (b.critical) b.harm *= 1.6f;
+        // What his own hands have shown him already. Anything else that goes off he is told about, or a shot would use it up in silence.
+        b.shown = t.getByte("off");
         Blow.Outcome o = strike(to, b);
         if (o == Blow.Outcome.MISSED) return o;
         float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
@@ -189,8 +191,12 @@ public final class Combat {
         boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
         Blow.Outcome o = to.take(b);
         if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
-        if (had != Blow.Prime.NONE) goOff(f, to, had, at, "dragon".equals(b.by));
-        if (other != null && other != had) goOff(f, to, other, at, true);
+        if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal());
+        if (other != null && other != had) {
+            goOff(f, to, other, at, true);
+            // Both at once, and then what they make of each other.
+            mix(f, to, com.hoard.rpg.Mix.of(had.ordinal(), other.ordinal()), at);
+        }
         if (o == Blow.Outcome.KILLED && f != null) {
             if (wasBurning && f.kit.wears(Charm.TALLOW)) {
                 tell(f, "tallow", at, to);
@@ -206,9 +212,39 @@ public final class Combat {
     /** Leaves a spell on them, for the next blow to set off. */
     public static void prime(Fighter f, EntityFoe to, Blow.Prime p) {
         float seconds = f != null && f.kit.knows(Skill.LINGER) ? 14 : 7;
-        if (f != null && f.kit.knows(Skill.BOTH) && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
+        boolean both = f != null && f.kit.knows(Skill.BOTH);
+        com.hoard.rpg.Mix mix = com.hoard.rpg.Mix.comes(to.prime().ordinal(), p.ordinal(), both);
+        if (mix != com.hoard.rpg.Mix.NONE) {
+            to.prime(Blow.Prime.NONE, 0);
+            SECOND.remove(to.getEntityId());
+            mix(f, to, mix, new Vec3(to.posX, to.posY + to.height * .6, to.posZ));
+            return;
+        }
+        if (both && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
         to.prime(p, seconds);
         if (p == Blow.Prime.CHILLED) to.chill(.45f, 3.5f);
+    }
+
+    /** Two spells on the same one have met. Both are gone by now, and nothing here leaves another, so it ends with this. */
+    private static void mix(Fighter f, EntityFoe on, com.hoard.rpg.Mix m, Vec3 at) {
+        if (m == com.hoard.rpg.Mix.NONE) return;
+        if (f != null) {
+            tell(f, m.name().toLowerCase(java.util.Locale.ROOT), at, on);
+            if (f.kit.knows(Skill.THIEF)) f.fill(12);
+        }
+        List<EntityFoe> near = near(on.worldObj, at.xCoord, at.yCoord, at.zCoord, m.reach, on);
+        // Still first: whoever the harm breaks is down, and not also frozen.
+        if (m == com.hoard.rpg.Mix.STOP) on.freeze(com.hoard.rpg.Mix.STILL);
+        hurtBy(f, on, m == com.hoard.rpg.Mix.BLAST ? "blast" : m == com.hoard.rpg.Mix.STOP ? "stop" : "steam", m.harm, m.poise, 0, at);
+        if (m == com.hoard.rpg.Mix.STOP) return;
+        for (EntityFoe e : near) hurtBy(f, e, m == com.hoard.rpg.Mix.BLAST ? "blast" : "steam", m.harmNear, m.poiseNear, m == com.hoard.rpg.Mix.BLAST ? 11 : 0, at);
+        if (m != com.hoard.rpg.Mix.STEAM) return;
+        near.add(on);
+        for (EntityFoe e : near) e.stagger(com.hoard.rpg.Mix.UNSTEADY);
+        // Only whoever is near enough to step into it is hidden by it.
+        if (f == null || f.p.getDistanceSq(at.xCoord, at.yCoord, at.zCoord) > 8 * 8) return;
+        f.hiddenUntil = f.now + com.hoard.rpg.Mix.HIDDEN;
+        for (EntityFoe e : near(on.worldObj, at.xCoord, at.yCoord, at.zCoord, 20, null)) e.loses(f.p);
     }
 
     /** What was on them goes off. The one who struck has been shown it already, unless told. */

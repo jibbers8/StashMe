@@ -1232,6 +1232,8 @@ public final class Fight {
         if (leaves != Blow.Prime.NONE) tag.setByte("prime", (byte) leaves.ordinal());
         put(tag, "a", q.x, q.y, q.z);
         put(tag, "w", wx, wy, wz);
+        // The beam is not asked: it touches ten times a second, and the server says when something has gone off.
+        if (prime != Blow.Prime.NONE && !beam) tag.setByte("off", (byte) prime.ordinal());
         Wire.toServer("blow", tag);
 
         if (e.glimpse instanceof Seen) ((Seen) e.glimpse).spot(q.x, q.y, q.z);
@@ -1261,7 +1263,7 @@ public final class Fight {
         if (kills) {
             killedAt = Feel.now();
         }
-        if (prime != Blow.Prime.NONE && melee) {
+        if (prime != Blow.Prime.NONE) {
             Offs.off(prime.name().toLowerCase(Locale.ROOT), q.x, q.y, q.z, e.getEntityId());
             if (prime == Blow.Prime.CHARGED && wears(Charm.FORK)) haste = 4;
         }

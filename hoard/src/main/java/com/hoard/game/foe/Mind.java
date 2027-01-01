@@ -391,7 +391,7 @@ class Mind {
         }
         double d = p.getDistanceToEntity(me);
         // Whoever has only just come into the game is let alone until they can see it.
-        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).settling()) {
+        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).unseen()) {
             notice = Math.max(0, notice - .01f);
             return;
         }
@@ -661,6 +661,13 @@ class Mind {
         me.legs.go(spotX, spotY, spotZ, me.kind.walk * 1.25, 1.5);
         if (me.legs.there() || me.legs.stuck()) notice = Math.max(0, notice - .02f);
         if (since > 240) go(At.HOME);
+    }
+
+    /** He was there a moment ago. */
+    void loses(Entity who) {
+        if (at == At.FIGHT && target == who && !me.acting()) go(At.SEARCH);
+        else if (at == At.CURIOUS) notice = 0;
+        sees = false;
     }
 
     private void search() {

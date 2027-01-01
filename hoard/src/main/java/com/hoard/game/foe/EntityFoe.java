@@ -341,6 +341,29 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         held = 36;
     }
 
+    /** Cold and lightning at once: it does not move at all. False if it stands too firm for that. */
+    public boolean freeze(int ticks) {
+        int n = dying >= 0 || broken > 0 || kind.way == Foe.Way.DRAGON ? 0 : foot.stops(kind.grand(), ticks);
+        if (n == 0) return false;
+        drop();
+        held = Math.max(held, n);
+        return true;
+    }
+
+    /** Put off its balance, by something that is no blow. */
+    public boolean stagger(int ticks) {
+        int n = dying >= 0 || broken > 0 || kind.grand() ? 0 : foot.stops(false, ticks);
+        if (n == 0) return false;
+        drop();
+        flinch = Math.max(flinch, n);
+        return true;
+    }
+
+    /** Somebody has gone out of its sight all at once. The great ones are not so easily put off. */
+    public void loses(Entity who) {
+        if (!kind.grand()) mind.loses(who);
+    }
+
     public boolean held() {
         return held > 0;
     }
@@ -508,6 +531,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         open = 0;
         broken = brokenFor = Math.round(kind.down * 20);
         foot.broke(kind.grand(), broken);
+        // Down, and not frozen on its feet as well.
+        held = 0;
         flinch = 0;
         drop();
         sound("hurt", .7f);
