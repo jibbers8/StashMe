@@ -13,7 +13,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 
 /** The thirty-ninth of the forty, sitting against a tree off the wood road. He wants one thing, and it is ours. */
 final class Knight extends Play {
-    static final double X = 842.5, Z = 524.5;
+    static final double X = 808.5, Z = 534.5;
     private Body man;
     /** His last one. It is dark under there, and somebody might come. */
     private Stuff candle;
