@@ -26,8 +26,8 @@ public final class Choices {
     public static int hard = 1;
     /** Whether a word tells what each key does the first times it is of use. */
     public static boolean hints = true;
-    /** Whether every number is shown, or only the ones worth knowing. */
-    public static boolean numbers;
+    /** What our blows cost is written over them: 0 never, 1 where it is worth knowing, 2 always. */
+    public static int numbers = 2;
     /** Whether the edge of the picture shows from where somebody is about to strike whom one can only hear. */
     public static boolean warned;
     /** Whether the wheel changes what is in our hand. */
@@ -169,15 +169,15 @@ public final class Choices {
                 hints = v > .5f;
             }
         }, "No", "Yes");
-        feel("numbers", "Numbers on blows", "The ones worth knowing, or all of them.", new Dial() {
+        feel("tally", "Numbers on blows", "What each of yours has cost them: every one, or only the great ones.", new Dial() {
             public float get() {
-                return numbers ? 1 : 0;
+                return numbers;
             }
 
             public void set(float v) {
-                numbers = v > .5f;
+                numbers = Math.round(v);
             }
-        }, "Few", "All");
+        }, "None", "Few", "All");
         feel("marks", "Marks on enemies", "Large ones can be told apart by shape, not only by colour.", new Dial() {
             public float get() {
                 return marks ? 1 : 0;

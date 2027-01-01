@@ -228,6 +228,7 @@ public final class Combat {
         Vec3 at = b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ);
         boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING, stood = !to.isBroken();
         Blow.Outcome o = to.take(b);
+        if (f != null && (o == Blow.Outcome.HURT || o == Blow.Outcome.KILLED) && b.harm > 0) cost(f, to, b, at, o == Blow.Outcome.KILLED);
         if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
         if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal(), both);
         if (both) together(f, left, at, to);
@@ -253,6 +254,23 @@ public final class Combat {
             }
         } else if (b.prime != Blow.Prime.NONE && o != Blow.Outcome.MISSED) prime(f, to, b.prime);
         return o;
+    }
+
+    /** What a blow of his has cost somebody, all told, for the number he sees. */
+    private static void cost(Fighter f, EntityFoe on, Blow b, Vec3 at, boolean last) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("on", on.getEntityId());
+        put(t, "a", at);
+        t.setFloat("harm", b.harm);
+        t.setByte("had", (byte) b.had.ordinal());
+        // Whose own it is: a hand's, or what goes on by itself, our dragon's among it.
+        t.setBoolean("hand", b.melee && !"dragon".equals(b.by));
+        t.setBoolean("heavy", b.heavy);
+        t.setBoolean("good", b.critical);
+        t.setBoolean("end", b.reckoning);
+        t.setBoolean("last", last);
+        t.setString("by", b.by);
+        Wire.to(f.p, "cost", t);
     }
 
     /** Leaves a spell on them, for the next blow to set off. */

@@ -23,6 +23,8 @@ public final class Hud {
         public float x, y, age, life = .8f;
         public int colour;
         public boolean large;
+        /** A number thrown out of a blow: how large, how fast sideways, and how long since it last grew. 0 for a word that only rises. */
+        public float size, aside, since;
     }
 
     public static final class Now {
@@ -455,6 +457,13 @@ public final class Hud {
     }
 
     private void word(Canvas c, Word d) {
+        if (d.size > 0) {
+            // Out of the wound, over, and down: large for an instant, like anything that has just been struck.
+            float t = d.age, pop = Math.max(0, 1 - d.since / .13f), gone = Math.min(1, (d.life - t) * 5);
+            float x = d.x + d.aside * (1 - (float) Math.exp(-t * 3.2f)) / 3.2f, y = d.y - 62 * t + 78 * t * t;
+            Letters.QUILL.stamp(c, d.text, x, y, d.size * (1 + .75f * pop * pop), Inks.alpha(pop > .6f ? 0xFFFFFFFF : d.colour, gone), Inks.alpha(0xFF120D16, gone * .9f));
+            return;
+        }
         float a = Math.min(1, (d.life - d.age) * 4), up = ease(d.age / d.life) * 14;
         Letters l = d.large ? Letters.QUILL : Letters.PLAIN;
         l.draw(c, d.text, Math.round(d.x - l.width(d.text) / 2f), d.y - up, Inks.alpha(d.colour, a), -1, Inks.alpha(0xFF120D16, a * .85f));

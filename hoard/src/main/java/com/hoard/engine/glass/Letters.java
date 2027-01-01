@@ -105,6 +105,22 @@ public final class Letters {
         draw(c, s, x - width(s) / 2, y, colour);
     }
 
+    /** A few letters round a place, at any size. For what is on the move: what stands still is drawn a pixel for a pixel. */
+    public void stamp(Canvas c, String s, float x, float y, float times, int colour, int rim) {
+        float left = x - width(s) * times / 2, top = y - tall * times / 2;
+        for (int pass = 0; pass < 2; pass++) {
+            float at = left;
+            for (int i = 0; i < s.length(); i++) {
+                char k = has(s.charAt(i)) ? s.charAt(i) : '?';
+                if (k != ' ') {
+                    if (pass == 0) c.big(rims[k], at - times, top + (tops[k] - 1) * times, times, rim);
+                    else c.big(glyphs[k], at, top + tops[k] * times, times, colour);
+                }
+                at += wide(k) * times;
+            }
+        }
+    }
+
     public int draw(Canvas c, String s, float x, float y, int colour, int second, int rim) {
         float at = x;
         // Rims first, all of them, or each would lie over the letter before it.

@@ -72,6 +72,7 @@ public final class Glass {
 
     public static void register() {
         Controls.register();
+        Tally.register();
         MinecraftForge.EVENT_BUS.register(new Glass());
     }
 
@@ -109,10 +110,10 @@ public final class Glass {
         hud.found(icon, name, says, kind);
     }
 
-    /** A blow of ours has landed somewhere in the world. Shown if it is worth knowing. */
+    /** A blow of a friend's has landed somewhere in the world. Shown if it is worth knowing; ours are in {@link Tally}. */
     public static void hurt(double x, double y, double z, float amount, boolean critical, Blow.Prime prime) {
-        if (!critical && prime == Blow.Prime.NONE && !Choices.numbers) return;
-        int c = prime == Blow.Prime.BURNING ? 0xFFFFB04A : prime == Blow.Prime.CHILLED ? 0xFFA8E4F4 : prime == Blow.Prime.CHARGED ? 0xFFFFF27A : critical ? Inks.FLAME : Inks.PALE;
+        if (Choices.numbers == 0 || !critical && prime == Blow.Prime.NONE) return;
+        int c = Tally.colour(prime, critical ? Inks.FLAME : Inks.PALE);
         word("" + Math.max(1, Math.round(amount)), x, y, z, c, critical || prime != Blow.Prime.NONE);
     }
 
@@ -319,6 +320,7 @@ public final class Glass {
             s.word.y = at[1];
             n.words.add(s.word);
         }
+        Tally.fill(n.words, step);
         for (Teller t : TELLERS) t.tell(n, partial);
     }
 
@@ -480,6 +482,7 @@ public final class Glass {
             hud = new Hud();
             here = "";
             SAID.clear();
+            Tally.clear();
             Hold.let();
         }
         if (!in || mc.isGamePaused()) return;
