@@ -127,7 +127,7 @@ public final class Haunts {
         camp("camp rustwood 4", one("hollow armour", STILL, 1.5, 0).hides(4));
         camp("camp sallows 1", one("bones", STILL, 2, 1.5).hides(5), one("bones", STILL, -2, -2).hides(4.5), one("bones archer", STAND, 3, -2));
         camp("camp sallows 2", one("bones", SIT, 1.5, 2).with(1), one("bones", SIT, -1.5, 2).with(0), one("drowned", STILL, 0, -3).hides(4));
-        camp("camp sallows 3", one("bones archer", STAND, 0, -3), one("bones", STAND, 2, 2).walks(2, 3, -3, 3), one("bones", STILL, -3, 0).hides(4));
+        camp("camp sallows 3", one("bones archer", STAND, 0, -3), one("bones", STAND, 2, 2).walks(2, 3, -3, 3), one("bones", STILL, -3, 0).hides(4), one("leech hound", STAND, 5, -4));
         wild("crypt 1", 0, 0, one("bones", STILL, 2.5, 2).hides(4), one("bones", STILL, 2.5, -2).hides(4), one("bones archer", STAND, -2, 0));
         wild("crypt 2", 0, 0, one("hollow armour", STILL, -2, 0).hides(4.5), one("bones", STILL, 2, 2).hides(3.5));
         wild("crypt 3", 0, 0, one("bones", STILL, 2, 2).hides(4), one("bones", STILL, -2, 2).hides(4), one("bones", STILL, 2, -1).hides(4), one("bones archer", STILL, -2, -2).hides(5));
