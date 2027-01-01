@@ -68,6 +68,10 @@ Tansy will be furious. I am going to give her a medal.
 ! give:point.3 finish:fire begin:sun begin:fires
 > Then there's only the sun.
   Yes. The oldest of them has it. Vesper. I do not think she is wicked. I think she liked the evening, and did not want it to end.
+  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
+> How do I fight the sun?
+  You don't. You fight what is wrapped round it. Vesper. She liked the evening, I think, and did not want it to end.
+  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
 ? fires=2
 (glad) Go on, then. All of them. Leave nothing *out*.
 > They look like somebody's home.
@@ -82,10 +86,6 @@ Shh. I'm asleep.
 I sent forty knights, and it was the squire who minded the horses. I have been trying to think what one gives a person for that. I keep falling asleep.
 (point) There is a coat of Dame Hester's on the hook by the door, and a key in the pocket. It is for the front gate. You may come in whenever you like, now. You needn't say why.
 ! give:point.1 finish:sun
-  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
-> How do I fight the sun?
-  You don't. You fight what is wrapped round it. Vesper. She liked the evening, I think, and did not want it to end.
-  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
 ? once done:forty
 (sorry) That is the tenth ring. The other thirty came home in Osk's boat, a few at a time, years ago. I have them in a drawer.
 (sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. All forty. Will you have this? It was to go to whoever finished the job.
