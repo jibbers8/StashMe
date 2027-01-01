@@ -22,7 +22,7 @@ final class Waters {
     static final float SINK = 1 / 8f;
     private static final int PIECE = 64, OUT = 6000;
     /**
-     * place 3f; for what is level: flow east and south in blocks a second, how much something falls into it near here (up to .4), how far
+     * place 3f; for what is level: flow east and south in blocks a second, how much something falls into it near here (up to .4) or, below 0, how near land is (to -1), how far
      * down the bottom is; for what falls: which way it looks, 1 and which of its sheets and a 256th of its height, how far below the lip.
      */
     private static final int STRIDE = 28;
@@ -40,10 +40,19 @@ final class Waters {
     private int n;
     /** How near each column is to the foot of a fall, 1 to 0. */
     private float[] troubled = new float[Land.SIZE * Land.SIZE];
+    /** How many blocks it is from each column to dry land. */
+    private float[] shore = new float[Land.SIZE * Land.SIZE];
     /** Where falls come down: place, which way they look, how high they are, how wide. */
     final List<float[]> feet = new ArrayList<float[]>();
 
     Waters(Surface s) {
+        for (int i = 0; i < shore.length; i++) shore[i] = s.water(i % Land.SIZE, i / Land.SIZE) == 0 ? 0 : 99;
+        for (int pass = 0; pass < 2; pass++)
+            for (int k = 0; k < shore.length; k++) {
+                int i = pass == 0 ? k : shore.length - 1 - k, d = pass == 0 ? -1 : 1, x = i % Land.SIZE + d, z = i / Land.SIZE + d;
+                if (x >= 0 && x < Land.SIZE) shore[i] = Math.min(shore[i], shore[i + d] + 1);
+                if (z >= 0 && z < Land.SIZE) shore[i] = Math.min(shore[i], shore[i + d * Land.SIZE] + 1);
+            }
         for (int z = 0; z < Land.SIZE; z++) for (int x = 0; x < Land.SIZE; x++) if (s.water(x, z) != 0) falls(s, x, z, s.water(x, z), true);
         for (int pz = 0; pz < Land.SIZE; pz += PIECE) for (int px = 0; px < Land.SIZE; px += PIECE) piece(s, px, pz);
         // The open sea, on out of sight. Where there is land past the edge it stands above this.
@@ -63,6 +72,7 @@ final class Waters {
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
         f = null;
         troubled = null;
+        shore = null;
     }
 
     void close() {
@@ -89,18 +99,20 @@ final class Waters {
 
     private float[] at(Surface s, int x, int z) {
         // The four columns that meet at this corner, if they are the same water.
-        float e = 0, o = 0, d = 0, k = 0, t = 0;
+        float e = 0, o = 0, d = 0, k = 0, t = 0, h = 0;
         for (int i = 0; i < 4; i++) {
             int cx = x - (i & 1), cz = z - (i >> 1);
             if (cx < 0 || cz < 0 || cx >= Land.SIZE || cz >= Land.SIZE) continue;
             k++;
+            if (s.water(cx, cz) == 0) h++;
+            else if (s.water(cx, cz) == Land.SEA) h += Math.max(0, 1 - shore[cz * Land.SIZE + cx] / 7);
             if (s.water(cx, cz) == 0) continue;
             e += s.flowEast(cx, cz) / 16f;
             o += s.flowSouth(cx, cz) / 16f;
             d += s.depth(cx, cz);
             t += troubled[cz * Land.SIZE + cx];
         }
-        return new float[]{e / k, o / k, d / k, t / k * .4f};
+        return new float[]{e / k, o / k, d / k, t > 0 ? t / k * .4f : -h / k};
     }
 
     private void piece(Surface s, int px, int pz) {
@@ -149,6 +161,7 @@ final class Waters {
 
     /** Deep, not going anywhere, and nor is anything next to it: all of that can be one big square. */
     private boolean still(Surface s, int x, int z, int w) {
+        if (w == Land.SEA && shore[z * Land.SIZE + x] < 8) return false;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (s.water(x + i, z + j) != w || trouble(x + i, z + j) > 0 || s.depth(x + i, z + j) < 12 || s.flowEast(x + i, z + j) != 0 || s.flowSouth(x + i, z + j) != 0) return false;
         return true;
     }

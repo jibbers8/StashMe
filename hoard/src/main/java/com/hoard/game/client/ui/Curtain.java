@@ -50,8 +50,10 @@ public final class Curtain extends LoadingScreenRenderer {
     static void over(Window w, float step) {
         if (dark <= 0) return;
         // Not before the country is there to be seen; but nor for ever.
-        if (dark > 1 && (!com.hoard.game.client.Eyes.shut && !com.hoard.game.client.Eyes.built() || com.hoard.game.client.tale.Ours.TALE.step("road") == 0) && System.nanoTime() - fell < 15e9) {
-            w.fill(0, 0, w.wide, w.high, Inks.NIGHT);
+        if (dark > 1 && (!com.hoard.game.client.Eyes.shut && !com.hoard.game.client.Eyes.built() || com.hoard.game.client.tale.Ours.TALE.step("road") == 0) && System.nanoTime() - fell < 45e9) {
+            // Whoever has to wait longer than a moment sees that something still goes on.
+            if (System.nanoTime() - fell > 2500000000L) paint(w);
+            else w.fill(0, 0, w.wide, w.high, Inks.NIGHT);
             return;
         }
         // A frame that took a second to come does not take a second of the dark away.

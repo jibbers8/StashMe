@@ -64,9 +64,9 @@ void main() {
 #endif
     light += shaft(vAt, n);
     // Dark places stay dark, but whoever is in them must be read: who he is and where his arm is. So nobody is ever darker than this, a little cool,
-    // least of all near by, and the sides that turn away from us catch some of what sky there is.
-    float close1 = mix(1.0, .5, smoothstep(12.0, 34.0, length(vAt))), least = uReads * close1 * (.8 + .22 * n.y + .1 * n.x), dim = max(0.0, 1.0 - dot(light, vec3(.3, .55, .15)) / least);
-    light += vec3(.86, 1.0, 1.25) * least * dim * (1.0 + .9 * power(1.0 - abs(dot(n, dir)), 3.0));
+    // least of all near by, and the sides that turn away from us catch some of what sky there is. What is raised over us we see from below.
+    float close1 = mix(1.0, .65, smoothstep(18.0, 44.0, length(vAt))), turned = power(1.0 - abs(dot(n, dir)), 3.0), least = uReads * close1 * (.92 + .10 * n.y + .08 * n.x), dim = max(0.0, 1.0 - dot(light, vec3(.3, .55, .15)) / least);
+    light += vec3(.86, 1.0, 1.25) * least * (dim + .9 * turned * smoothstep(0.0, .5, dim));
     // What we carry is seen from so near that a blue sky would make plastic of steel: some of its colour is left out.
     light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), uPlain);
 #ifdef RICH
@@ -76,6 +76,10 @@ void main() {
 #endif
     // Paint that is not quite solid shines by itself, more the more solid it is.
     vec3 col = tint * (c.a < .999 ? light * (1.0 - c.a) + vec3(own) * c.a * uShine : light);
+#ifdef RICH
+    // Even black cloth has a little shine on it, and only the dark shows that.
+    col += vec3(.86, 1.0, 1.25) * least * dim * .010 * (1.0 + turned) * (1.0 - uPlain);
+#endif
     // The cracks in something that is broken.
     if (c.a < .006) col = mix(col, vec3(1.9, .82, .13), uSeam);
     float edge = 1.0 - abs(dot(n, dir));

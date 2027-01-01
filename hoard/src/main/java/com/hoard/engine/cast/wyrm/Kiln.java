@@ -37,8 +37,8 @@ public final class Kiln extends Beast {
         base[TCP] = 26;
         gaits = new Gait[]{
                 new Gait(.8, 2.0, .24, .42, .09, 4.5, 5, .25, .75, 0, .5),
-                new Gait(3, 3.4, .32, .7, .16, 5, 6, .22, .72, 0, .5),
-                new Gait(8, 5.6, .5, 1.0, .34, 2.5, 3, .5, .62, 0, .12)};
+                new Gait(3, 2.9, .32, .7, .16, 5, 6, .22, .72, 0, .5),
+                new Gait(8, 4.8, .5, 1.0, .34, 2.5, 3, .5, .62, 0, .12)};
         slack = 4;
         stepTime = .5f;
         tailQuick = 7;
@@ -128,6 +128,17 @@ public final class Kiln extends Beast {
     @Override
     protected float lookFar() {
         return 55;
+    }
+
+    @Override
+    protected void going(Kept k, Motion m, float[] c) {
+        super.going(k, m, c);
+        // At a run the back works too.
+        float run = Math.max(0, Math.min(1, (k.speed - 4) / 4)) * (1 - k.air) * k.going;
+        if (run <= 0) return;
+        double t = k.gait * Math.PI * 2;
+        c[PITCH] += (float) Math.sin(t + 1.2) * 5 * run;
+        c[ARCH] += (float) Math.sin(t + .2) * 7 * run;
     }
 
     @Override

@@ -365,6 +365,17 @@ public final class Glass {
 
     // ---- where we are
 
+    /** Carried a long way at once: looked for before the picture is drawn, and not only at the next tick, or the new place would flash up before the dark. */
+    @SubscribeEvent
+    public void carried(TickEvent.RenderTickEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.phase != TickEvent.Phase.START || wasX == 0 || mc.thePlayer == null || !HoardWorld.is(mc.theWorld)) return;
+        if (Math.abs(mc.thePlayer.posX - wasX) + Math.abs(mc.thePlayer.posZ - wasZ) <= 40) return;
+        Curtain.drop();
+        wasX = mc.thePlayer.posX;
+        wasZ = mc.thePlayer.posZ;
+    }
+
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;

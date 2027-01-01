@@ -19,6 +19,8 @@ final class Kept {
 
     /** Blocks walked when last seen, how far round the gait has come, blocks a second, and how much it is moving at all. */
     float walked, gait, speed, going, turn;
+    /** When each foot goes, in turns of the gait, on its way from one gait to the next. */
+    final float[] when = new float[4];
     /** 0 on the ground, 1 in the air; and where the wings are in their beat, and how hard they beat. */
     float air, beat, effort;
     float lookYaw, lookPitch;
@@ -28,6 +30,8 @@ final class Kept {
     final float[] gx = new float[4], gy = new float[4], gz = new float[4], gw = new float[4], step = {-1, -1, -1, -1};
     /** Where each really is this frame, and how far its heel is up. */
     final float[] bx = new float[4], by = new float[4], bz = new float[4], heel = new float[4];
+    /** As much of the heel as comes from walking alone. */
+    final float[] roll = new float[4];
     /** How much each was being told where to go, and where it stood when that began. */
     final float[] told = new float[4], tx = new float[4], ty = new float[4], tz = new float[4];
 

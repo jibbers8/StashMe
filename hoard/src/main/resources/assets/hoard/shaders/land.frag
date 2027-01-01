@@ -90,6 +90,11 @@ void main() {
         float broad = floor((lump(w / 11.0) * .62 + lump(w / 3.9 + 31.0) * .38) * 6.0) / 5.0;
         tint *= mix(vec3(1.0), mix(vec3(.74, .81, .9), vec3(1.2, 1.13, .98), broad), share.y);
     }
+    if (!loose && abs(n.y) < .5 && ground.x < 330.0 && ground.y < 66.0) {
+        // Where the sea has been up the rock it is dark and wet.
+        float tide = 64.2 + 1.3 * lump(floor(vec2(ground.x + ground.z, ground.x - ground.z) * 2.0) / 7.0);
+        tint *= mix(1.0, mix(.45, 1.0, smoothstep(-.2, .5, floor((ground.y - tide) * 16.0) / 16.0)), share.y);
+    }
 #ifdef RICH
     // Light falls on whole pixels of the tile while they are big enough to be seen, so shadows and lamplight are drawn on the same grid as everything else.
     vec3 g = vStill + uEye, spot = (floor(g * 16.0 + .001) + .5) / 16.0 - uEye;
@@ -119,7 +124,9 @@ void main() {
         light += uSunColour * sun * (.42 + tint * 1.2 * behind * behind * behind);
     } else light += uSunColour * sun * max(facing, 0.0);
 #else
-    light = lit(n, share.x * passing(vAt), share.y * share.z, lampLight) + lamps(vAt, n);
+    // Lamplight falls on whole pixels of the tile here too, as long as they are big enough to be seen.
+    vec3 spot = loose ? vAt : vAt + mix(mix((floor((vStill + uEye) * 16.0 + .001) + .5) / 16.0 - uEye - vStill, vec3(0.0), abs(n)), vec3(0.0), smoothstep(.55, 1.3, max(length(dFdx(vStill)), length(dFdy(vStill))) * 16.0));
+    light = lit(n, share.x * passing(spot), share.y * share.z, lampLight) + lamps(spot, n);
 #endif
     light += shaft(vAt, n);
     vec3 col = tint * light;

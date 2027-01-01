@@ -103,7 +103,10 @@ final class Vesper {
             for (int g = -1; g <= 1; g += 2)
                 for (int j = 0; j < 4; j++) box(plus(p, out, g * high * (j + .5f) / 4), by(ahead, half * 1.02f), by(out, high / 8), by(side, .008f), 4 + j);
         }
+        // Her head is nearly twice as big as it would be, or nobody could tell from down here what she is.
+        int was = f.position();
         head();
+        for (int i = was; i < f.position(); i += 7) for (int j = 0; j < 3; j++) f.put(i + j, at[2][j] + (f.get(i + j) - at[2][j]) * 1.8f);
         for (int w = 0; w < 3; w++) {
             int i = 16 + w * 9;
             for (int s = -1; s <= 1; s += 2) wing(i, s, 1.9f - w * .36f, w);

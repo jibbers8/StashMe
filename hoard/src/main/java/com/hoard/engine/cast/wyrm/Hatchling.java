@@ -35,7 +35,7 @@ public final class Hatchling extends Beast {
         base[TP] = 14;
         base[TCP] = 30;
         gaits = new Gait[]{
-                new Gait(.3, .55, .36, .14, .03, 5, 5, 0, .5, .5, 0),
+                new Gait(.3, .55, .3, .14, .03, 5, 5, .25, .75, 0, .5),
                 new Gait(2.5, .95, .45, .2, .05, 5, 7, 0, .5, .55, .05),
                 new Gait(5, 1.7, .6, .26, .12, 2, 2, .05, 0, .5, .55)};
         slack = 1.6f;

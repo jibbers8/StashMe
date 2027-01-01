@@ -79,7 +79,20 @@ public final class Ours {
             com.hoard.game.client.ui.Curtain.drop();
             Glass.say(t.getBoolean("won") ? "I woke up. My arm aches. I think I was hitting the bench." : "I woke up. The fire's still going. It was only a dream.");
         });
-        Wire.onClient("freed", t -> com.hoard.game.client.ui.Hold.take(t.getString("who").equals("vesper") ? new Ending() : new Freed(t.getString("who"))));
+        Wire.onClient("freed", t -> freed(t.getString("who")));
+    }
+
+    /** A friend may have done it, at the other end of the country, while we are in a fight: then we keep our eyes and hands, and have the country at once. */
+    private static void freed(String who) {
+        if (who.equals("vesper")) {
+            com.hoard.game.client.ui.Hold.take(new Ending());
+            return;
+        }
+        com.hoard.engine.land.Places.Place l = com.hoard.game.Hoard.places().one("lair " + who);
+        net.minecraft.entity.Entity me = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (l != null && me != null && Math.hypot(me.posX - l.x, me.posZ - l.z) > 120 && com.hoard.game.client.Music.hunted())
+            Glass.say(who.equals("hawthorn") ? "It smells of flowers. Somebody has done it." : who.equals("dirge") ? "Lanterns, going up. Somebody has done it." : "There's a fire on the mountain. Somebody has done it.");
+        else com.hoard.game.client.ui.Hold.take(new Freed(who));
     }
 
     public static String icon(Quests.Quest q) {

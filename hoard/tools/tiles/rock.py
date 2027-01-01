@@ -71,12 +71,13 @@ def columns(name, pal, seed, wide=9, big=64):
             for a in range(w):
                 f = a / (w - 1)
                 c = b + (1 if f < .25 else 0) - (1 if f > .7 else 0) + (1 if grain[y, (x + a) % big] > .63 else -1 if grain[y, (x + a) % big] < .33 else 0)
+                # They crack aslant and not right through, or they would look like boards.
                 if a == w - 1:
+                    c = 0 if grain[y, x % big] > .4 else 1
+                if y + a // 3 in cuts and grain[y, (x + a) % big] > .42:
                     c = 0
-                if y in cuts:
-                    c = 0
-                elif y - 1 in cuts and a < w - 1:
-                    c = min(5, b + 2)
+                elif y - 1 + a // 3 in cuts and a < w - 1 and grain[y, (x + a) % big] > .5:
+                    c = min(5, b + 1)
                 idx[y, (x + a + wave[y]) % big] = max(0, min(5, c))
     save(name, paint(tidy(idx), pal))
 

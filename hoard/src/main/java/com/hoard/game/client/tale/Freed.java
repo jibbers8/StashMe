@@ -13,6 +13,8 @@ import com.hoard.game.client.ui.Hold;
 import com.hoard.game.client.ui.Window;
 import com.hoard.rpg.Locks;
 
+import org.lwjgl.input.Keyboard;
+
 import java.util.List;
 
 /** What a dragon took goes home, and we watch it go: a few looks at the country while it happens to all of it at once. */
@@ -44,6 +46,7 @@ class Freed implements Hold.Scene {
     private float all;
     private String word = "", under = "";
     private int beacons;
+    private float skip;
 
     Freed(String who) {
         this.who = who;
@@ -100,6 +103,10 @@ class Freed implements Hold.Scene {
     private float from;
     private boolean gone;
     private String says = "", where = "";
+    /** The look that is on, for how long it has been kept dark, and whether it still is: until its country is there to be seen. */
+    private int shot = -1;
+    private float waited;
+    private boolean holds;
 
     /** From our side of the line, low, and a little past the one who would be standing there. */
     private void over(double x, double z, int outX, int outZ, String says, String where) {
@@ -120,15 +127,23 @@ class Freed implements Hold.Scene {
 
     /** How far the country has got with it, so many seconds in. */
     protected float come(float t) {
-        if (who.equals("hawthorn")) return Math.min(1, t / 15);
+        if (who.equals("hawthorn")) {
+            // How far the edge has got, in blocks: slowly in the looks from above, past us in the one over the vale, and away to the sea.
+            double far = t < 11.5f ? 245 * Math.pow(t / 11.5, 1.5) : 245 + 15 * (t - 11.5) * (t - 11.5);
+            return (float) Math.min(1, Math.sqrt(far / 1300));
+        }
         if (who.equals("dirge")) return Math.min(1, t / 26);
         // Each beacon as we come to it.
-        return Camera.smooth(t / 6);
+        float at = t;
+        for (int i = 0; i < 6 && i < shots.size(); at -= shots.get(i++).long_)
+            if (at < shots.get(i).long_) return (i + Camera.smooth(Math.max(0, Math.min(1, (at - .7f) / .9f)))) / 6;
+        return 1;
     }
 
     @Override
     public void look(Stage s, float step) {
-        t += step;
+        t += step * (skip > .4f ? 9 : 1);
+        skip = Keyboard.isKeyDown(Keyboard.KEY_SPACE) ? skip + step : 0;
         Sky.come = Math.max(Sky.come, come(t));
         float at = t;
         if (opens != null && !gone && t > from + .9f) {
@@ -148,6 +163,19 @@ class Freed implements Hold.Scene {
             s.yaw = o.yaw + o.turn * e;
             s.pitch = o.pitch + o.tilt * e;
             s.fov = o.fov;
+            if (i != shot) {
+                shot = i;
+                waited = 0;
+                holds = !com.hoard.game.client.Eyes.shut;
+            }
+            // What is built is known only of the last picture drawn, so one at least is dark.
+            if (holds && (waited == 0 || waited < 2 && !com.hoard.game.client.Eyes.built())) {
+                waited += Math.max(step, .001f);
+                t -= step;
+                s.dark = 1;
+                break;
+            }
+            holds = false;
             // A blink between one look and the next.
             s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
             if (who.equals("kiln") && beacons <= i && at > .8f && (opens == null || t < from)) {
@@ -164,6 +192,10 @@ class Freed implements Hold.Scene {
 
     @Override
     public void draw(Window w, float step) {
+        if (skip > .05f || t > 6 && t < 11) {
+            String s = "Hold Space to hurry";
+            Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
+        }
         float until = opens == null ? all : from;
         if (opens != null && t > from) {
             float b = Math.max(0, Math.min(1, Math.min((t - from - 1.8f) * 1.2f, (all - .9f - t) * 1.6f)));

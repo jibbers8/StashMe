@@ -69,7 +69,7 @@ final class Clouds {
                             for (int k = 0; k < 4; k++) {
                                 int x = u - px + CORNER[f][k * 3], y = j + CORNER[f][k * 3 + 1], z = v - pz + CORNER[f][k * 3 + 2];
                                 b.putShort((short) x).putShort((short) y).putShort((short) z).putShort((short) f);
-                                b.put(light(c, u, j, v, f, x + px, y, z + pz, Light.EVENING)).put(light(c, u, j, v, f, x + px, y, z + pz, Light.MORNING)).put(open(c, f, x + px, y, z + pz)).put((byte) 0);
+                                b.put(light(c, u, j, v, f, x + px, y, z + pz, Light.EVENING)).put(light(c, u, j, v, f, x + px, y, z + pz, Light.MORNING)).put(open(c, f, x + px, y, z + pz)).put(thick(c, u, j, v));
                             }
                             n += 4;
                         }
@@ -122,6 +122,13 @@ final class Clouds {
         int n = 0;
         for (int k = 0; k < 8; k++) if (full(c, x - .5 + (k & 1) + OUT[f][0], y - .5 + (k >> 1 & 1) + OUT[f][1], z - .5 + (k >> 2) + OUT[f][2])) n++;
         return (byte) (255 - n * 26);
+    }
+
+    /** How much cloud there is over this: the middle of a belly is darker than its rim. */
+    private static byte thick(boolean[] c, int u, int j, int v) {
+        int n = 0;
+        for (int k = j + 1; k < H; k++) if (c[at(u, k, v)]) n++;
+        return (byte) Math.min(255, n * 30);
     }
 
     /** The shader is in use. */

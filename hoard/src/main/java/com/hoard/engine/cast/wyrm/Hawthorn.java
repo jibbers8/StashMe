@@ -158,13 +158,15 @@ public final class Hawthorn extends Beast {
         super.going(k, m, c);
         // The charge: antlers first.
         float run = Math.max(0, Math.min(1, (k.speed - 7) / 4)) * (1 - k.air);
-        if (run <= 0 || m.act != null) return;
+        if (run <= 0) return;
+        // The back goes with the legs in the charge itself as well, only less: that is an act, and has something to say of its own.
+        c[PITCH] += (float) Math.sin(k.gait * Math.PI * 2 + 1.2) * (m.act == null ? 7 : 3.5f) * run;
+        if (m.act != null) return;
         c[HP] -= 34 * run;
         c[HY] -= 2.5f * run;
         c[HZ] -= .3f * run;
         c[BY] -= .3f * run;
         c[TP] += 16 * run;
-        c[PITCH] += (float) Math.sin(k.gait * Math.PI * 2 + 1.2) * 7 * run;
         c[JAW] += 10 * run;
     }
 
