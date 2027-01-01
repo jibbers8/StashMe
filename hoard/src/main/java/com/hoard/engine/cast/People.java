@@ -341,11 +341,11 @@ public final class People {
     private static Role guard(String who, int n) {
         Person p = new Person(who, n == 2 ? Person.PALE : n == 3 ? Person.DARK_SKIN : n == 4 ? Person.FAIR : Person.TAN);
         p.poise = n == 2 ? .9f : n == 3 ? -.9f : n == 4 ? .5f : -.35f;
-        Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
+        Coat wool = cloth(ramp(0x2C437E, .95)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
         p.restless = n == 2 ? 1.5f : .5f;
         p.shape(12.5, 8, 10, 5, 4, .1).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
-        // The castle's colours: a candle, on red.
-        p.chestBone.over(-3.5, 0, -2.5, 7, 10, 5, .55, wool.on(NORTH, 2, 1, ".f.", "fgf", ".f.", ".w.", ".w.", ".w.", "www").ink("fgw", 0xE8902E, 0xFFE39A, 0xD8C8A0));
+        // The castle's colours: a candle, on blue.
+        p.chestBone.over(-3.5, 0, -2.5, 7, 10, 5, .55, wool.on(NORTH, 2, 1, ".f.", "fgf", ".g.", "www", "www", "www", "www").ink("fgw", 0xE8902E, 0xFFE39A, 0xF0DDA8));
         p.gown(wool.bottom(1, BRASS), 7).belt(LEATHER, 0xBC8C3A);
         p.both("arm", b -> b.over(-2, 0, -2, 4, 2, 4, .6, STEEL).over(-2, -2, -2, 4, 2, 4, .35, STEEL.shade(-1)));
         if (n == 2) p.face(0x4A6A7A, 0xB08A48, 1, 1, 2).set(1, 0, 8).freckles();
@@ -355,7 +355,7 @@ public final class People {
         else p.face(0x3E3020, 0x6B4028, 2, 2, 2).headBone.box(-3, 1.8, -5.9, 6, 1, 1, CHESTNUT);
         if (n != 2) p.headBone.over(-4, 1, -2, 8, 5, 6, .4, mail);
         else p.headBone.over(-4, 2, -1, 8, 4, 5, .35, STRAW);
-        // The boy's hat has come down to his brows, the broad one has a plain cap with a ridge, the old one only his mail and a strip of red.
+        // The boy's hat has come down to his brows, the broad one has a plain cap with a ridge, the old one only his mail and a strip of blue.
         double low = n == 2 ? -.6 : 0;
         if (n == 3) p.headBone.over(-4, 5.6, -4.5, 8, 4, 8, .5, STEEL).box(-.5, 9.6, -4.4, 1, 1, 8, STEEL.shade(1)).box(-1, 3.4, -5.4, 2, 3, 1, STEEL.shade(1));
         else if (n == 4) p.headBone.over(-4, 5.4, -4.5, 8, 3, 8, .5, mail).over(-4, 5.4, -4.5, 8, 1, 8, .65, wool);

@@ -70,3 +70,13 @@ Every choice is seen afterwards: who stands on the wall, what flies over the mou
 - **Losing**: when nobody of us is on his feet the stage begins again, and everybody gets up where it began.
 - **Ours**: `EntityFoe.ally()` makes anybody in `Foe` stand beside us: we cannot hurt him nor he us, he is nobody's danger in music, hints or the dragon's eyes. `field` more than 0 puts anybody into a battle: he looks for enemies round his `home`, and not only round us.
 - **Soldiers**, all of them in `Foe` and useful in any camp: `crown guard`, `crown bowman`; `leaving billman`, `leaving bowman`; `marrow shieldman`, `marrow hammerman`; `fenn spear`, `fenn knight`; `gilded pike`, `gilded lamp`, besides the Gilded there were.
+
+## Whose cloth hangs where
+Banners are no blocks. A place has marks, `banner <seat> hang|pole|fly|shield` (`Home.banner`, `standard`, `shield`, or `Colours` for those out of doors), and `rpg.Holds` says by the flags of the story whose they are: `game/client/Banners.java` hangs them there, in the wind, and changes them while one looks elsewhere. Seats: highwick, throne, wall (everybody we have won, by turns), kilnhall, sallows, rustwood, westering. Nobody left: a bare pole and a rag. Few and large, so that one reads them from fifty blocks off.
+`rpg.House` has the arms, twice: nine by nine for a shield, a page, a chest; and a large one, cut to an outline of its own for each house, for whatever hangs. Nothing else draws an emblem for itself.
+
+## A judgement
+A question in people.txt is one when every answer to it begins with a flag of `sorrel. kiln. dead. prince. crown.`; nobody has to say so. It gets dark round whoever it is about, music holds its breath, the answers stand side by side in large letters with none chosen beforehand, nothing can be answered for 1.3 seconds and then only by holding mouse or key for 1.5. Letting go takes it back. Two answers, three at most, each short enough to be read twice.
+
+## A lord is announced
+The first time, by his scene (`words/scenes/<name>.rise`), which his mind plays when he has been talked to or come near; after that, and when somebody has simply hit him, by his cloth and name at the side of the picture while one fights (`client/tale/Greeting.java`).
