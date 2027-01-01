@@ -30,6 +30,8 @@ public final class Seats {
 
     static void register() {
         Deeds.listen((who, what, which) -> {
+            // The words themselves may say that it is over: "do:felled.sorrel".
+            if (what.equals(Deeds.FELLED)) for (EntityFoe f : Foes.all()) if (f.kind.id.equals(which) && f.mind instanceof Lord && ((Lord) f.mind).act == Lord.YIELDED) ((Lord) f.mind).talked(who);
             if (what.equals(Deeds.TALKED) && which.startsWith("lord.")) for (EntityFoe f : Foes.all()) if (f.kind.id.equals(which.substring(5)) && f.mind instanceof Lord && f.getDistanceSqToEntity(who) < 30 * 30) ((Lord) f.mind).talked(who);
             if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : Foes.all()) if (f.mind instanceof Lord && !Camps.kept(who, f.posX, f.posZ)) ((Lord) f.mind).calm();
         });
@@ -69,6 +71,8 @@ public final class Seats {
 
     private static Lord make(String id, EntityFoe f, double x, double y, double z, double far) {
         // One line for each of them.
+        if (id.equals("sorrel")) return new Sorrel(f, x, y, z, far);
+        if (id.equals("orla")) return new Orla(f, x, y, z, far);
         if (id.equals("fenn")) return new Fenn(f, x, y, z, far);
         if (id.equals("amaranth")) return new Amaranth(f, x, y, z, far);
         if (id.equals("hald")) return new Hald(f, x, y, z, far);
