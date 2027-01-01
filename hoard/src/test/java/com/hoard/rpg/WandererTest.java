@@ -42,7 +42,7 @@ public class WandererTest {
             + "camp sallows 1 380 820; door barrow 2 654 790; chest 21 627 790; camp sallows 2 640 790; door barrow 3 700 886; chest 22 700 913; camp sallows 3 700 900; chest 23 408 752; camp sallows 4 415 757; door orrin 564 905; organ 481 905; "
             + "person quill 583 901; lair dirge 516 905; chest 30 427 241; chest 31 450 236; chest 32 453 259; camp cold 1 440 247; door forge 565 160; lair kiln 565 126; door light 112 520; person tam 114 520; chest 40 105 523; lair vesper 56 560; "
             + "door west 52 560; chest 50 444 630; camp secret 1 731 414; chest 51 722 415; squire's bed 520 481; person folk 19 544 565; home 3 609 532; home 5 593 511; home 12 608 566; beacon 1 514 471; beacon 2 560 260; beacon 3 640 90; beacon 4 330 200; beacon 5 850 380; beacon 6 112 520; camp westering 1 78 556; "
-            + "seat sorrel 880 520; person picket 858 523; seat hald 565 126; person runa 562 161; person mab 569 151; seat fenn 415 757; door fenn 424 757; seat orla 496 516; council 1 493 514; council 2 493 516; council 3 499 514; council 4 499 516; council 5 496 519; "
+            + "dial evenhall 96 598; post evenhall 123 605; glass evenhall 133 572; sight evenhall 161 592; seat sorrel 880 520; person picket 858 523; seat hald 565 126; person runa 562 161; person mab 569 151; seat fenn 415 757; door fenn 424 757; seat orla 496 516; council 1 493 514; council 2 493 516; council 3 499 514; council 4 499 516; council 5 496 519; "
             + "throne 496 525; person pell 500 508; person wat 526 498; person hester 519 497; seat amaranth 84 560; door evenhall 98 560; siege way 1 566 500; siege way 2 534 500; siege way 3 506 512";
     private static final String[] DRAGONS = {"hawthorn", "vesper"}, MAIN = {"road", "coat", "fire", "dead", "siege", "sun"};
     /** Asked of us only for a while. Whoever hurries past never hears of them: known, and to be told here if it becomes more. */
@@ -97,7 +97,7 @@ public class WandererTest {
             List<String> l = new ArrayList<String>();
             for (People.Person p : People.all()) {
                 Spot at = p.where(tale);
-                if (at != null && can(at) && matters(p.news(tale))) l.add("talk " + p.id);
+                if (at != null && matters(p.news(tale)) && can(at)) l.add("talk " + p.id);
             }
             for (Things.Thing t : Things.all(PLACES)) if (!t.words.equals("-") && t.when.holds(tale) && t.open.holds(tale) && can(t.spot) && !(t.id.startsWith("hearth.") && opened.contains(t.spot.mark))) l.add("touch " + t.id);
             for (Haunts.Camp c : Haunts.all()) if (c.named && !tale.flag("cleared." + c.name.substring(5).replace(' ', '.')) && can(c.name)) l.add("clear " + c.name);
