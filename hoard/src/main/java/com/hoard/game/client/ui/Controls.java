@@ -136,6 +136,18 @@ public final class Controls {
             case Keyboard.KEY_SPACE: return "Space";
             case Keyboard.KEY_RETURN: return "Enter";
             case Keyboard.KEY_GRAVE: return "`";
+            case Keyboard.KEY_LBRACKET: return "[";
+            case Keyboard.KEY_RBRACKET: return "]";
+            case Keyboard.KEY_SEMICOLON: return ";";
+            case Keyboard.KEY_APOSTROPHE: return "'";
+            case Keyboard.KEY_COMMA: return ",";
+            case Keyboard.KEY_PERIOD: return ".";
+            case Keyboard.KEY_SLASH: return "/";
+            case Keyboard.KEY_BACKSLASH: return "\\";
+            case Keyboard.KEY_MINUS: return "-";
+            case Keyboard.KEY_EQUALS: return "=";
+            case Keyboard.KEY_PRIOR: return "Page up";
+            case Keyboard.KEY_NEXT: return "Page down";
             default:
         }
         if (code < 0) return "Mouse " + (code + 101);
