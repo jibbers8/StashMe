@@ -20,6 +20,8 @@ final class Underwick extends Home {
     }
 
     void build() {
+        // The allotments lie on a slope. Before anything stands near them, so that no floor is touched.
+        grade(616, 516, 627, 529, G - 1, 3);
         streets();
         inn();
         smithy();
@@ -82,7 +84,8 @@ final class Underwick extends Home {
         h.set(3, G + 1, b + 4, Vox.BRASS, Form.POT);
         for (int u = 1; u <= 6; u++) {
             if (h.empty(u, G, b + 1)) h.barrel(u, G, b + 1);
-            h.add(u, G + 1, b + 1, Vox.JARS, Form.WALL_N);
+            // The stair begins at the fifth.
+            if (u < 5) h.add(u, G + 1, b + 1, Vox.JARS, Form.WALL_N);
         }
         for (int k = 0; k < 2; k++) {
             int w = -2 - k * 3;
@@ -212,6 +215,8 @@ final class Underwick extends Home {
             h.lit = n != 6;
             h.build().lived();
             h.spot("person folk " + ++n, h.door, G, 2, S);
+            // Whoever is out of an evening goes home somewhere. At the ninth somebody lies across the threshold.
+            if (n != 9) h.spot("door home " + n, h.door, G, 0, S);
         }
     }
 
@@ -223,12 +228,13 @@ final class Underwick extends Home {
         p.stall(-1, G, 0, Vox.AWNING_BLUE, Vox.CABBAGE);
         cart(582, G, 537, E, Vox.SACK);
         for (int[] q : new int[][]{{592, 537, S}, {600, 547, W}, {580, 545, E}, {589, 550, N}, {603, 527, W}, {610, 547, N}, {587, 566, W}, {570, 543, S}, {556, 548, N}, {550, 560, W}, {600, 562, W}}) lampPost(q[0], G, q[1], q[2]);
-        festoon(588, G + 6, 534, 588, 556, 2);
+        festoon(590, G + 6, 534, 590, 556, 2);
         festoon(594, G + 6, 534, 594, 556, 2);
-        festoon(597, G + 5, 516, 605, 516, 0);
+        festoon(597, G + 5, 516, 607, 516, 0);
         festoon(580, G + 6, 572, 589, 572, 1);
+        add(579, G + 6, 572, Vox.ROPE, Form.ROD_X);
         mark("sight square", 600.5, G, 546.5, W, 0);
-        for (int[] q : new int[][]{{584, 546, N}, {591, 540, S}, {596, 551, W}, {552, 562, W}}) spot("person folk " + (16 + (q[0] == 584 ? 0 : q[0] == 591 ? 1 : q[0] == 596 ? 2 : 3)), q[0], G, q[1], q[2]);
+        for (int[] q : new int[][]{{584, 546, N}, {591, 540, S}, {596, 551, W}, {544, 565, W}}) spot("person folk " + (16 + (q[0] == 584 ? 0 : q[0] == 591 ? 1 : q[0] == 596 ? 2 : 3)), q[0], G, q[1], q[2]);
     }
 
     // ---- the lake front
@@ -240,9 +246,13 @@ final class Underwick extends Home {
             for (int y = ground(x, z); y < G; y++) set(x, y, z, y == G - 1 ? Mix.PLANK_OLD : Mix.RUBBLE);
             claim(x, z, x, z);
         }
-        boat(533, 77, 560, N, Vox.PLANK_OLD);
+        // Clear of the jetties, and claimed, or they are taken for holes and filled with earth.
+        boat(534, 77, 562, N, Vox.PLANK_OLD);
+        claim(534, 561, 535, 565);
         boat(537, 77, 553, N, Vox.BOARD);
-        boat(531, 77, 570, E, Vox.CLOTH_GREEN);
+        claim(537, 552, 538, 556);
+        boat(531, 77, 572, E, Vox.CLOTH_GREEN);
+        claim(528, 572, 532, 573);
         House h = house(551, 555, W, 7, 6, 1);
         h.foot = Mix.BOARD_OLD;
         h.fill = Mix.BOARD_OLD;
@@ -284,8 +294,8 @@ final class Underwick extends Home {
 
     private void plots() {
         for (int k = 0; k < 3; k++) {
-            int x0 = 614 + k * 5, z0 = 517 - k, z1 = 528;
-            for (int z = z0; z <= z1; z++) for (int x = x0; x < x0 + 4; x++) {
+            int x0 = 616 + k * 4, z0 = 517 - k, z1 = 528;
+            for (int z = z0; z <= z1; z++) for (int x = x0; x < x0 + 3; x++) {
                 int g = ground(x, z);
                 if (g != G - 1) continue;
                 claim(x, z, x, z);
@@ -294,7 +304,8 @@ final class Underwick extends Home {
             }
         }
         for (int x = 613; x <= 629; x++) if (ground(x, 529) == G - 1 && x % 7 != 0) set(x, G, 529, Vox.PLANK_OLD, Form.RAIL_X);
-        washing(568, G, 556, 574);
+        claim(562, 560, 569, 560);
+        washing(562, G, 560, 569);
         washing(609, G, 562, 615);
     }
 }

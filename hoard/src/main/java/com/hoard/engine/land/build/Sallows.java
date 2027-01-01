@@ -50,15 +50,21 @@ final class Sallows extends Home {
         p.clear(-7, y - 8, -10, -2, y - 5, -2);
         p.clear(2, y - 8, -10, 7, y - 5, -2);
         p.box(-7, y - 9, -13, 7, y - 9, -2, s);
+        // The second has no aisles to lie in: a narrow hall, with the tombs along it.
+        int out = n == 2 ? 4 : 7;
+        if (n == 2) {
+            p.box(-7, y - 8, -10, -5, y - 5, -2, m);
+            p.box(5, y - 8, -10, 7, y - 5, -2, m);
+        }
         for (int i = 0; i < 8; i++) for (int u = -1; u <= 1; u++) {
             p.set(u, y - 1 - i, -3 - i, s, Form.STAIR_S);
             for (int h = 0; h < 4; h++) if (i > 1 || h < 3) p.set(u, y - i + h, -3 - i, AIR);
         }
         p.box(-1, y - 8, -13, 1, y - 8, -12, Vox.TOMB_MARK, Form.LAYER7);
         for (int e = -1; e <= 1; e += 2) for (int w = -12; w <= -3; w += 3) {
-            p.set(e * 7, y - 8, w, Vox.TOMB, Form.SLAB);
-            p.set(e * 7, y - 7, w, Vox.BONES, Form.LAYER2);
-            p.candles(e * 6, y - 8, w + 1);
+            p.set(e * out, y - 8, w, Vox.TOMB, Form.SLAB);
+            p.set(e * out, y - 7, w, Vox.BONES, Form.LAYER2);
+            if (n != 2) p.candles(e * 6, y - 8, w + 1);
         }
         p.candles(-2, y - 8, -13);
         p.candles(2, y - 8, -13);
@@ -73,15 +79,16 @@ final class Sallows extends Home {
 
     void village() {
         int bed = 57, by = 62;
-        for (int z = 736; z <= 784; z++) for (int x = 394; x <= 440; x++) {
+        // Round the sunk houses the land comes down to the water slowly, as if it had sunk with them.
+        for (int z = 720; z <= 800; z++) for (int x = 376; x <= 454; x++) {
             double d = Math.hypot((x - 415) / 1.05, z - 760) + Noise.value(x / 7.0, z / 7.0, 9) * 6 - 3;
-            if (d < 21) {
-                int g = ground(x, z), to = (int) (bed + Math.max(0, d - 16) * 1.1);
+            if (d < 21 || d < 34 && c.terrain.road(x, z) == 0 && !c.claimed(x, z)) {
+                int g = ground(x, z), to = (int) (d < 21 ? bed + Math.max(0, d - 16) * 1.1 : 62.5 + (d - 21) * .42);
                 if (to < g) {
                     level(x, z, g, to);
                     for (int y = to + 1; y <= by; y++) set(x, y, z, Vox.WATER);
                 }
-                claim(x, z, x, z);
+                if (d < 21) claim(x, z, x, z);
             }
         }
         int[][] at = {{406, 750, 2, 9, 8, 2, 0}, {421, 748, 3, 8, 8, 1, 2}, {404, 766, 1, 9, 7, 1, 3}, {413, 776, 2, 8, 7, 1, 2}};
@@ -93,9 +100,9 @@ final class Sallows extends Home {
             h.lit = false;
             h.stack = i % 2 == 0 ? E : W;
             h.build();
-            for (int w = h.B; w <= 2; w++) for (int u = h.L - 1; u <= h.R + 1; u++) for (int y = bed + 1; y <= by; y++) {
+            for (int w = h.B - 1; w <= 2; w++) for (int u = h.L - 1; u <= h.R + 1; u++) for (int y = bed + 1; y <= by; y++) {
                 Vox v = h.get(u, y, w);
-                if (v == AIR || v == Vox.TORCH || v == Vox.EMBERS) h.set(u, y, w, Vox.WATER);
+                if (v == AIR || v == Vox.TORCH || v == Vox.EMBERS || v == Vox.IVY) h.set(u, y, w, Vox.WATER);
             }
             if (i == 0) {
                 h.set(0, h.floor(1) + 1, 0, Vox.PANE_LIT, Form.PANE_X);
@@ -105,6 +112,11 @@ final class Sallows extends Home {
                 // its upper door gives on to the planks
                 h.door(1, h.floor(1), 1, S, 1, Vox.BOARD);
             }
+        }
+        // Nothing burns under water.
+        for (java.util.Iterator<com.hoard.engine.land.Places.Place> i = c.places.all.iterator(); i.hasNext(); ) {
+            com.hoard.engine.land.Places.Place p = i.next();
+            if ((p.name.equals("fire") || p.name.equals("smoke")) && Math.hypot(p.x - 415, p.z - 760) < 26) i.remove();
         }
         // planks from the shore to the one lamp that is lit
         for (int i = -20; i <= 26; i++) {
@@ -294,6 +306,12 @@ final class Sallows extends Home {
         }
         // porch, dry, two steps up from the water
         p.box(east - 6, WET - 1, -9, east + 14, DRY - 1, 9, Mix.FLAGS);
+        // Nobody has swept it for a long time: moss to either side of the way in, and here and there a flag has sunk.
+        for (int u = east + 4; u < east + 13; u++) for (int w = -9; w <= 9; w++) {
+            double worn = Math.abs(w) > 3 ? Noise.value(u / 4.0, w / 4.0, 64) : 0;
+            if (worn > .74) p.set(u, DRY - 1, w, Mix.FLAGS, Form.SLAB);
+            else if (worn > .62) p.set(u, DRY - 1, w, Vox.PALE_MOSS);
+        }
         p.box(east - 7, WET, -9, east - 7, WET, 9, trim);
         p.box(east - 8, WET, -9, east - 8, WET, 9, trim, Form.SLAB);
         p.box(east - 7, WET + 1, -9, east - 7, WET + 1, 9, trim, Form.SLAB);

@@ -27,7 +27,7 @@ public final class Masonry {
         if (near(380, 820, 20, x0, z0, x1, z1)) south.barrow(380, 820, 1, 1);
         if (near(640, 790, 20, x0, z0, x1, z1)) south.barrow(640, 790, 1, 2);
         if (near(700, 900, 20, x0, z0, x1, z1)) south.barrow(700, 900, 0, 3);
-        if (near(415, 760, 30, x0, z0, x1, z1)) south.village();
+        if (near(415, 760, 44, x0, z0, x1, z1)) south.village();
         if (near(520, 905, 75, x0, z0, x1, z1)) south.cathedral();
         Heights north = new Heights(c);
         if (near(440, 250, 24, x0, z0, x1, z1)) north.miners();

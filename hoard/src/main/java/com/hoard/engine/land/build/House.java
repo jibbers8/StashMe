@@ -89,7 +89,8 @@ final class House extends Home {
         if (s + 1 < storeys) {
             int over = front(s + 1);
             box(L + 1, f + 3, B + 1, R - 1, f + 3, over - 1, Mix.PLANK);
-            for (int w = B + 2; w < 0; w += 3) box(L + 1, f + 2, w, R - 1, f + 2, w, Vox.TIMBER_LIE, Form.BEAM_X);
+            // Not over the foot of the stair, which with two storeys is under the first one.
+            for (int w = B + (storeys == 2 ? 3 : 2); w < 0; w += 3) box(L + 1, f + 2, w, R - 1, f + 2, w, Vox.TIMBER_LIE, Form.BEAM_X);
             if (over > w1) for (int u = L; u <= R; u++) if (u == L || u == R || (u - L) % 3 == 0) set(u, f + 2, over, Vox.TIMBER_LIE, OVER[N]);
         }
     }
@@ -227,6 +228,8 @@ final class House extends Home {
         }
         rug(near + s, y, B / 2 + 1, near + s * 2, B / 2 + 1, luck(1, y, 1) < .5 ? Vox.CLOTH_GREEN : Vox.CLOTH_BLUE);
         lantern(near + s, y + 2, B / 2 + (wide > 8 ? 1 : 0));
+        // With no stairs to go up, they sleep by the wall.
+        if (storeys == 1) bed(far, y, B + 1, N, luck(2, y, 2) < .5 ? Vox.CLOTH_RED : Vox.CLOTH_BLUE);
         for (int k = 1; k < storeys; k++) {
             int f = floor(k), w1 = front(k);
             for (int i = 0, u = L + 1; u < R - 1 && i < 3; u += 3, i++) if (empty(u, f, w1 - 2)) bed(u, f, w1 - 1, S, new Vox[]{Vox.CLOTH_RED, Vox.CLOTH_BLUE, Vox.CLOTH_GREEN}[pick(3, u, f, i)]);

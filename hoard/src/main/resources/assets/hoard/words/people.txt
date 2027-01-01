@@ -91,6 +91,15 @@ He made the afternoon a little longer once, for my birthday. That was a kindness
   (sigh) No. I know. It is easier while there is still one to look for.
 ? sun=1
 (point) Go west, as far as there is. Hob keeps the light there. Be kind to his knees.
+? sun=5
+Shh. I'm asleep.
+> It's morning, ma'am.
+  I know. I can hear it. (sigh) Leave the window open.
+> Yes, ma'am.
+  ...Is it still there? (sigh) Good. Leave the window open.
+I sent forty knights, and it was the squire who minded the horses. I have been trying to think what one gives a person for that. I keep falling asleep.
+(point) There is a coat of Dame Hester's on the hook by the door, and a key in the pocket. It is for the front gate. You may come in whenever you like, now. You needn't say why.
+! give:point.1 finish:sun
 ~ dawn
 Shh. I'm asleep.
 (sigh) Five more minutes.
@@ -687,7 +696,8 @@ Mind the steps. They weren't cut for us. They were cut for *them*.
   (nod) She's out there. Wound round and round it. On a clear day you can see her *breathing*. It's always a clear day.
 > You keep the light?
   Every evening, I go up and light it. And it's always evening. (sigh) I've been up those stairs once, and I've never had a reason to come *down*.
-You'll want the last beach, under the cliff. Your friend can take you from there. (point) Straight at it. You'll know when you're close. You'll be on *fire*.
+You'll want the last beach, under the cliff. (sorry) There's a statue down there, on the sand. Gold. I'd go round it. Only it goes round too.
+Your friend can take you from there. (point) Straight at it. You'll know when you're close. You'll be on *fire*.
 ! step:sun=2
 ? lamp=0 !dawn
 D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed at the *sun*.
@@ -898,8 +908,12 @@ I bake on the candle. It's a bun a day. We take turns.
 @ hearth 2 0.2 -4.2
 * eat 0 -2
 
+# cat | |
+@ squire's bed 0 -1
+* sleep
+
 # townswoman 6 | |
-@ person folk 17 -3.6 1.9
+@ person folk 17 -2.9 1.9
 * work -5 1.9
 
 # townswoman 7 | |
@@ -915,11 +929,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * sleep
 
 # townswoman 9 | |
-@ person folk 11 1.2 -1
+@ person folk 11 -0.2 -1.4
 * talk townsman 11
 
 # townsman 11 | |
-@ person folk 11 2.7 -1
+@ person folk 11 -1.7 -1.4
 * talk townswoman 9
 
 # townswoman 10 | |

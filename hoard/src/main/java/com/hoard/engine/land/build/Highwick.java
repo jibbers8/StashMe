@@ -23,6 +23,8 @@ final class Highwick extends Home {
         keep();
         hall();
         chapel();
+        // between two walls up there was a shaft, and nobody came out of it again
+        box(28, G + 4, 24, 29, G + 8, 24, stone);
         stables();
         bailey();
         new Crooked(at(-29, -23, 0), G + 6).build();

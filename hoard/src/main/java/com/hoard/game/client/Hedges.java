@@ -179,6 +179,12 @@ public final class Hedges {
             if (d > FAR) continue;
             // They come out of the distance a few pixels at a time.
             float far = (float) Math.max(0, (d - FAR + 25) / 25), t = since[o.lock.ordinal()], left = t < 0 ? 0 : (float) Math.max(0, Math.min(1, (t - o.beat * 2) / (GONE - 2)));
+            // Where two lines run on top of each other only the ice is seen, until it has gone.
+            if (o.lock != Locks.ICE && o.x < 262 && (Math.abs(o.z - 318) < 2 || Math.abs(o.z - 735) < 2)) {
+                float ice = since[Locks.ICE.ordinal()];
+                far = Math.max(far, 1 - Math.max(0, Math.min(1, ice / (float) GONE)));
+                if (far >= 1) continue;
+            }
             if (left < 1) {
                 o.shut.gone = Math.max(far, left);
                 if (o.lock == Locks.DEAD) {
@@ -223,23 +229,37 @@ public final class Hedges {
         }
         for (Locks l : Locks.values()) {
             Random r = new Random(77 + l.ordinal());
-            double apart = l == Locks.DEAD ? 1.5 : 3.1, over = 0;
+            double over = 0;
             for (int i = 0, n = l.corners(); i < n; i++) {
                 double ax = l.x(i), az = l.z(i), dx = l.x(i + 1) - ax, dz = l.z(i + 1) - az, d = Math.sqrt(dx * dx + dz * dz);
-                for (double k = over; k < d; k += apart) {
+                // Each thing touches the next, however big the two are.
+                float next = .68f + r.nextFloat() * r.nextFloat() * .95f;
+                for (double k = over, step; k < d; k += step) {
+                    float size = l == Locks.DEAD ? .92f + r.nextFloat() * .18f : next;
+                    if (l != Locks.DEAD) next = .68f + r.nextFloat() * r.nextFloat() * .95f;
+                    step = l == Locks.DEAD ? 1.5 : 1.45 * (size + next);
                     double off = l == Locks.DEAD ? r.nextDouble() * 2.4 - 1.2 : r.nextDouble() * 1.2 - .6, x = ax + dx / d * k - dz / d * off, z = az + dz / d * k + dx / d * off;
                     int kind = r.nextInt(KINDS);
-                    float beat = r.nextFloat(), size = l == Locks.DEAD ? .92f + r.nextFloat() * .18f : .68f + r.nextFloat() * r.nextFloat() * .95f, yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) + r.nextFloat() * 24 - 12 + (l != Locks.DEAD && r.nextBoolean() ? 180 : 0);
+                    float beat = r.nextFloat(), yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) + r.nextFloat() * 24 - 12 + (l == Locks.BRAMBLES && r.nextBoolean() ? 180 : 0);
                     if (x < 2 || z < 2 || x > Land.SIZE - 3 || z > Land.SIZE - 3) continue;
                     int y = ground(land, (int) x, (int) z);
                     // Out at sea there is nothing for it to grow out of.
                     if (y <= Land.SEA && Vox.of(land.cell((int) x, y - 1, (int) z)).look == Vox.Look.WATER && l != Locks.ICE && (x < 240 || z > 990)) continue;
+                    // It is longer than a block: on a step it grows out of the lower side, and in a river out of the bed.
+                    double stands = y;
+                    if (l != Locks.DEAD) {
+                        for (int q = -1; q <= 1; q += 2) {
+                            int bx = (int) Math.max(2, Math.min(Land.SIZE - 3, x + dx / d * 1.3 * size * q)), bz = (int) Math.max(2, Math.min(Land.SIZE - 3, z + dz / d * 1.3 * size * q));
+                            stands = Math.max(y - 2, Math.min(stands, ground(land, bx, bz)));
+                        }
+                        if (l == Locks.BRAMBLES && Vox.of(land.cell((int) x, y - 1, (int) z)).look == Vox.Look.WATER) stands -= .7;
+                    }
                     Stage.Actor a = new Stage.Actor(shut[l.ordinal()][kind]), b = l == Locks.BRAMBLES && r.nextInt(3) > 0 ? new Stage.Actor(open[kind]) : null;
                     a.scale = size;
                     if (l == Locks.ICE) a.pitch = r.nextFloat() * 16 - 8;
                     a.near = 1.1f;
                     if (b != null) b.scale = size;
-                    all.add(new One(l, x, y, z, yaw, a, b, beat));
+                    all.add(new One(l, x, stands, z, yaw, a, b, beat));
                 }
                 over = 0;
             }
@@ -336,7 +356,7 @@ public final class Hedges {
         int[] deep = Coat.ramp(0x7FB2CC), pale = Coat.ramp(0xBFE0EA);
         // Clear at the heart, white where it has split, and lighter towards the point.
         for (int i = 0; i < 12; i++) {
-            double x = r.nextDouble() * 54 - 27, z = r.nextDouble() * 20 - 10, lean = (r.nextDouble() - .5) * 74, tip = (r.nextDouble() - .5) * 54;
+            double x = r.nextDouble() * 54 - 27, z = r.nextDouble() * 20 - 10, lean = (r.nextDouble() - .5) * 24, tip = 14 + r.nextDouble() * 26;
             int tall = 1 + kind % 4, high = (i < tall ? 30 + r.nextInt(44) : 12 + r.nextInt(20)), wide = (i < tall ? 7 + r.nextInt(6) : 3 + r.nextInt(4)), split = r.nextInt(7);
             Paint p = (f, px, py, pz, u, v, w, h) -> {
                 int k = Coat.pick(px + split + (py >> 2), py >> 3, pz, 9) == 0 ? 6 : 2 + (py * 3 / Math.max(1, high)) + (Coat.pick(px >> 1, py >> 2, pz >> 1, 4) == 0 ? 1 : 0) + (f == Coat.UP ? 1 : 0);

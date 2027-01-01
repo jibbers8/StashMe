@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public final class Walk {
     /** Heights are in eighths of a block. A step is walked up, a jump jumped, and a person is this tall. */
-    static final int STEP = 5, JUMP = 9, TALL = 14, FALL = 8 * 20;
+    static final int STEP = 5, JUMP = 9, TALL = 15, FALL = 8 * 20;
 
     private final Volume v;
     private final int x0, z0, wide, deep;
@@ -84,6 +84,8 @@ public final class Walk {
     private boolean way(int i, int j, int h, int d, int to, int up) {
         if (to - h > up || h - to > FALL) return false;
         int px = x0 * 8 + i * 4 + 2 + DX[d] * 2, pz = z0 * 8 + j * 4 + 2 + DZ[d] * 2;
+        // Going up, his back is still half a block behind him, and has to fit as well.
+        if (to > h && !free(px - DX[d] * 3, to, pz - DZ[d] * 3, 2, 2)) return false;
         return free(px, Math.max(h, to), pz, DX[d] != 0 ? 3 : 2, DZ[d] != 0 ? 3 : 2);
     }
 

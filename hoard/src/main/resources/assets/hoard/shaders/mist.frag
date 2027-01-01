@@ -31,7 +31,9 @@ void main() {
         vec3 p = dir * t, w = p + uEye;
         vec4 land = texture2D(uCountry, w.xz / 1024.0);
         float over = w.y - land.g * 255.0;
-        float thick = land.r * .024 * exp(-max(over, 0.0) / (3.0 + 7.0 * land.r)) * (.35 + 1.3 * lump(w)) + .0005;
+        // Over the marsh it lies low, and what stands in it has its head out.
+        float fen = max(0.0, land.a * 2.0 - 1.0);
+        float thick = land.r * mix(.024, .027, fen) * exp(-max(over, 0.0) / mix(3.0 + 7.0 * land.r, 3.4, fen)) * (.35 + 1.3 * lump(w)) + .0005;
         thick *= uMist;
         float step1 = t - was, lost = 1.0 - exp(-thick * step1);
         was = t;

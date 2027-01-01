@@ -195,11 +195,7 @@ public final class HearthPage extends Board {
         // On slips of paper of their own, over whatever else is written there.
         for (int i = 0; i < 2; i++) {
             if (tag[i] == null) continue;
-            int len = Letters.PLAIN.width(tag[i]), px = Math.round(Math.max(cx0 + 3, Math.min(cx0 + cw - len - 3, tx[i] - len / 2f))), py = Math.round(ty[i] + 11);
-            if (py > cy0 + ch - 10) py = Math.round(ty[i] - 24);
-            c.fill(px - 4, py - 3, len + 7, 13, 0xFF5A4030);
-            c.fill(px - 3, py - 2, len + 5, 11, 0xFFEBD8AA);
-            Letters.PLAIN.draw(c, tag[i], px, py, i == 1 ? Inks.WAX : 0xFF2A1C1E);
+            ChartView.slip(c, tag[i], tx[i], ty[i], cx0, cy0, cw, ch, i == 1 ? Inks.WAX : 0xFF2A1C1E);
         }
         c.unclip();
         Letters.QUILL.middle(c, name, w / 2, y + 9, Inks.WAX);
@@ -225,7 +221,7 @@ public final class HearthPage extends Board {
 
     @Override
     public void wheel(int up) {
-        if (going) chart.wheel(up, c);
+        if (going) chart.wheel(up, c, mx, my, cx0, cy0, cw, ch);
     }
 
     @Override

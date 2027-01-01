@@ -40,8 +40,10 @@
 
 = sun | As Far West As There Is | main
 1 | Find Hob, at the lighthouse | who:keeper | | There's only the sun left. I've never been told to go and get the sun before.
-2 | Fly from the last beach | door west | opened lair vesper | You can feel it on your face from here. We looked at it for a while, the two of us.
-3 | Bring down the evening | lair vesper | freed vesper | We went.
+2 | Take the last beach | camp westering 1 | cleared camp westering 1 | Hob says there's a statue on the beach. He says it wasn't there yesterday. He says there's only been the one yesterday.
+3 | Fly from the last beach | door west | opened lair vesper | You can feel it on your face from here. We looked at it for a while, the two of us.
+4 | Bring down the evening | lair vesper | freed vesper | We went.
+5 | Go and tell the Queen | who:queen | | It came up. I don't know what I thought it would do. It came up.
 
 = letter | A Small Private Letter | side
 1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.

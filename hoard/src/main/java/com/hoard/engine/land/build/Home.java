@@ -2,6 +2,7 @@ package com.hoard.engine.land.build;
 
 import com.hoard.engine.land.Country;
 import com.hoard.engine.land.Form;
+import com.hoard.engine.land.Noise;
 import com.hoard.engine.land.Vox;
 
 /** What makes a place lived in: furniture, lamps, stalls, boats, carts. Anything with a back is told which side its back is on. */
@@ -225,8 +226,9 @@ class Home extends Works {
         for (int b = 0; b < 3; b++)
             for (int a = 0; a < 2; a++) {
                 Form f = b == 0 ? (a == 0 ? Form.TRAY_NW : Form.TRAY_NE) : b == 2 ? (a == 0 ? Form.TRAY_SW : Form.TRAY_SE) : a == 0 ? Form.TRAY_W : Form.TRAY_E;
-                p.set(a, y + 1, b, Vox.PLANK_OLD, f);
-                if (load != null && p.luck(a, y, b) < .6) p.set(a, y + 2, b, load, Form.LAYER3);
+                // A laden one is full to the brim, so that what is heaped on it lies on something.
+                p.set(a, y + 1, b, Vox.PLANK_OLD, load == null ? f : Form.FULL);
+                if (load != null) p.set(a, y + 2, b, load, Form.layer(2 + p.pick(3, a, y, b)));
                 p.set(a, y, b, b == 1 ? Vox.TIMBER_LIE : AIR, b == 1 ? Form.BEAM_X : Form.FULL);
             }
         p.set(-1, y, 1, Vox.WHEEL, Form.FLAT_E);
@@ -318,7 +320,8 @@ class Home extends Works {
     }
 
     void sign(int u, int y, int w, int out, Vox picture) {
-        set(u + DU[out], y + 1, w + DW[out], Vox.IRON, out % 2 == 0 ? Form.ROD_Z : Form.ROD_X);
+        // Where there is an eave it hangs from that.
+        add(u + DU[out], y + 1, w + DW[out], Vox.IRON, out % 2 == 0 ? Form.ROD_Z : Form.ROD_X);
         set(u + DU[out], y, w + DW[out], picture, out % 2 == 0 ? Form.PANE_Z : Form.PANE_X);
     }
 
@@ -379,10 +382,11 @@ class Home extends Works {
         }
     }
 
-    /** Whatever a dragon has scraped together. */
+    /** Whatever a dragon has scraped together, blown low and broad since, and steeper on one side. */
     void heap(int u, int y, int w, double r, Vox x) {
-        for (int b = (int) -r - 1; b <= r + 1; b++) for (int a = (int) -r - 1; a <= r + 1; a++) {
-            double h = (1 - dist(a, b) / r) * r * .75 + luck(u + a, 3, w + b) * .7 - .3;
+        int m = (int) Math.ceil(r * 1.45);
+        for (int b = -m; b <= m; b++) for (int a = -m; a <= m; a++) {
+            double i = (a * .7 + b * .25) / r, j = b * 1.1 / r, h = 1.5 * (1 - i * i - j * j) * (.45 + .6 * Noise.value((u + a) / 2.5, (w + b) / 2.5, 89)) - .15;
             int g = stand(u + a, w + b);
             if (h <= 0 || Math.abs(g - y) > 2) continue;
             for (int k = 0; k < (int) h; k++) set(u + a, g + k, w + b, x);
@@ -396,11 +400,15 @@ class Home extends Works {
         for (int k = 0; k < 5; k++) {
             set(u + k * 2 - 4, y, w, Vox.BONE, Form.BEAM_X);
             set(u + k * 2 - 3, y, w, Vox.BONE, Form.BEAM_X);
-            int tall = k == 0 || k == 4 ? 2 : 3;
+            int tall = (k == 0 || k == 4 ? 1 : 2) + (luck(k, 9, n) < .4 ? 1 : 0);
             for (int s = -1; s <= 1; s += 2) {
                 set(u + k * 2 - 4, y, w + s, Vox.BONE, Form.BEAM_Z);
-                for (int h = 0; h < tall; h++) if (n != k) set(u + k * 2 - 4, y + h, w + s * 2, Vox.BONE, Form.POST);
-                if (n != k) set(u + k * 2 - 4, y + tall, w + s * 2, Vox.BONE, s < 0 ? Form.STAIR_S : Form.STAIR_N);
+                // Here and there one has gone.
+                if (n == k || luck(k, 10 + s, n) < .2) continue;
+                // Up, and over the spine: 1 up, 2 down, 4 north, 8 south.
+                for (int h = 0; h < tall; h++) set(u + k * 2 - 4, y + h, w + s * 2, Vox.BONE, Form.limb(3));
+                set(u + k * 2 - 4, y + tall, w + s * 2, Vox.BONE, Form.limb(2 | (s < 0 ? 8 : 4)));
+                if (tall > 1) set(u + k * 2 - 4, y + tall, w + s, Vox.BONE, Form.limb(s < 0 ? 4 : 8));
             }
         }
         set(u + 6, y, w, Vox.BONE, Form.THICK);

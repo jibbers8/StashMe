@@ -77,6 +77,9 @@ final class Air {
     /** Whether it is the plain look. */
     private boolean plain;
 
+    /** There is no mist at this quality, so where there should be a great deal of it the air itself is thicker. */
+    boolean bare;
+
     void set(Stage s, boolean rich) {
         // The eye closes when something shines on us, and under a roof the far end of the nave must not go black for that.
         reads = rich ? .34f * (1 + (Math.min(1.25f, (float) Math.sqrt(1.95f / open)) - 1) * (1 - outside)) : .42f;
@@ -111,7 +114,7 @@ final class Air {
             // Every flame low and blue.
             glowColour[c] += ((c == 0 ? .1f : c == 1 ? .2f : .55f) - glowColour[c]) * s.hush;
         }
-        haze = (rich ? .0008f : .0009f) * here[15];
+        haze = (rich ? .0008f : .0009f) * here[15] * (bare ? 1 + 1.2f * Math.max(0, here[15] - 1.25f) : 1);
         thin = 1 / 160f;
         mist = (1 - .35f * ease(night) * (1 - morning)) * here[16];
     }

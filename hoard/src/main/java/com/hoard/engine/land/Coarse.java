@@ -124,10 +124,11 @@ public final class Coarse {
                     // One cell lies within one section
                     short[] here = v.cells[Volume.section(bx, by, bz)];
                     if (here == null && v.lights[Volume.section(bx, by, bz)] == null) continue;
-                    int kinds = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
+                    int kinds = 0, layers = 0, barks = 0, bark = 0, lit = 0, sun = 0, sky = 0, r = 0, g = 0, b = 0, m = 0;
                     float all = 0, leaves = 0;
                     for (int j = 0; j < n; j++) {
                         fill[j] = leaf[j] = 0;
+                        int had = barks;
                         for (int q = 0; q < n * n; q++) {
                             int cx = bx + q % n, cz = bz + q / n, cy = by + j, c = here == null ? 0 : here[Volume.within(cx, cy, cz)] & 0xFFFF;
                             Vox k = Vox.of(c);
@@ -138,6 +139,10 @@ public final class Coarse {
                                 if (!hides(v.cell(cx, cy + 1, cz))) show += 12;
                                 if (!hides(v.cell(cx + 1, cy, cz)) || !hides(v.cell(cx - 1, cy, cz)) || !hides(v.cell(cx, cy, cz + 1)) || !hides(v.cell(cx, cy, cz - 1))) show += 5;
                                 int o = k.ordinal();
+                                if (BARK[o]) {
+                                    barks++;
+                                    bark = o;
+                                }
                                 if (votes[o] == 0) seen[kinds++] = o;
                                 votes[o] += Math.max(1, (int) (show * much));
                                 fill[j] += much / (n * n);
@@ -155,6 +160,7 @@ public final class Coarse {
                                 lit++;
                             }
                         }
+                        if (barks > had) layers++;
                     }
                     int light = DARK;
                     if (lit > 0) {
@@ -185,6 +191,11 @@ public final class Coarse {
                             continue;
                         }
                     }
+                    if (deep == 0 && layers >= Math.max(1, n / 2)) {
+                        // A trunk that leans, or has a leaf or two beside it: what it carries must not hang in the air either.
+                        put(sx, sz, x, y, z, bark | (barks > n * 2 ? Form.PILLAR : Form.POST).ordinal() << 8, light);
+                        continue;
+                    }
                     put(sx, sz, x, y, z, deep == 0 ? 0 : best | Form.layer(deep).ordinal() << 8, light);
                 }
         }
@@ -195,8 +206,10 @@ public final class Coarse {
     }
 
     private static final float[] SIZES = new float[256];
+    private static final boolean[] BARK = new boolean[256];
 
     static {
+        for (Vox k : Vox.values()) BARK[k.ordinal()] = k.name().endsWith("_BARK") || k == Vox.DEAD_WOOD || k == Vox.OAK_MOSS;
         for (Form f : Form.values()) {
             float s = 0;
             for (int i = 0; i < f.boxes.length; i += 6) s += (f.boxes[i + 3] - f.boxes[i]) * (f.boxes[i + 4] - f.boxes[i + 1]) * (f.boxes[i + 5] - f.boxes[i + 2]) / 512f;

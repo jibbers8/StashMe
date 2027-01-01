@@ -545,6 +545,7 @@ public final class Renderer {
         boolean arrived = air.where(land.surface, s, dt);
         shine.at(s.x, s.y, s.z, lit);
         air.adapt(lit[1], roof(s), Math.max(lit[2], Math.max(lit[3], lit[4])) + lampsHere(s), dt, arrived);
+        air.bare = fine && picture.mist == null;
         air.set(s, fine);
         int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);

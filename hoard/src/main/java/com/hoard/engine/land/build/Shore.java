@@ -66,6 +66,7 @@ final class Shore extends Home {
         int x = 66, z = 560, y = stand(x, z);
         boat(52, 61, 562, W, Vox.BOARD);
         mark("lair vesper", 56.5, stand(56, 560), 560.5, W, 20);
+        mark("camp westering 1", 78.5, stand(78, 556), 556.5, W, 14);
         mark("door west", 52.5, stand(52, 560), 560.5, W, 0);
         for (int i = 0; i < 5; i++) heap(x + 6 + i * 2, stand(x + 6 + i * 2, z - 6 + i), z - 6 + i, 1.5, Vox.SAND);
         ribs(x - 2, y, z + 12, 1);

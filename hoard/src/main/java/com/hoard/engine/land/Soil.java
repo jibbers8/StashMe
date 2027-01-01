@@ -44,7 +44,11 @@ final class Soil {
             v.set(x, top, z, cap);
             Vox under = cap == Vox.SEDGE || cap == Vox.MUD ? Vox.MUD : cap == Vox.HEATH || cap == Vox.PEAT ? Vox.PEAT : cap == Vox.SAND || cap == Vox.SHINGLE || cap == Vox.GRAVEL ? cap : cap == Vox.SNOWROCK ? Vox.GRANITE : cap == Vox.DOWN ? Vox.CHALK : null;
             if (under != null) for (int y = top - soil + 1; y < top; y++) v.set(x, y, z, under);
-        } else if (kind == Terrain.COLD && top > 126 && steep < 2.6 && (ledge(x, z, top) || steep < 1.45)) v.set(x, top, z, Vox.SNOWROCK);
+        } else if (kind == Terrain.COLD && top > 126 && steep < 2.6) {
+            // The side that had the sun all day is bare, and the one behind it white.
+            boolean sunny = t.high(x + 3, z) > t.high(x - 3, z);
+            if (steep < (sunny ? 1.05 : 1.7) || (!sunny || steep < 1.9) && ledge(x, z, top)) v.set(x, top, z, Vox.SNOWROCK);
+        }
         if (road != 0) road(x, z, i, top, road, kind, wild, patch);
         if (wet > 0) {
             for (int y = top + 1; y <= wet; y++) v.set(x, y, z, Vox.WATER);
