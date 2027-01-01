@@ -190,7 +190,8 @@ public final class Noises {
     private static void play(One s) {
         SoundHandler h = Minecraft.getMinecraft().getSoundHandler();
         if (s.getVolume() <= .001f || !known(s.name)) return;
-        int now = Client.ticks(), same = 0;
+        // Not our own ticks: those stand still while a page stops the game, and then every sound would be at the same moment as the last.
+        int now = (int) (System.currentTimeMillis() / 50 & 0x3FFFFFFF), same = 0;
         if (s.name.endsWith(".alert") || s.name.endsWith(".flee") || s.name.equals("foe.call")) {
             // A camp that wakes is two or three voices one after another, and then they have said it.
             int[] said = SAID.get(s.name);
