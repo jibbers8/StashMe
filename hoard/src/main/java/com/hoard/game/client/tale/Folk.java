@@ -751,6 +751,15 @@ public final class Folk implements Eyes.Prop {
     private static int begun = -1;
 
     /** One of the great ones, before he fights us or after: what he has to say he says himself when we come up to him, and on his knee he waits to be asked. */
+    private static boolean followed(EntityFoe by) {
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
+            if (!(o instanceof EntityFoe)) continue;
+            EntityFoe e = (EntityFoe) o;
+            if (e.kind.id.startsWith("gilded") && !e.isDead && e.health01() > 0 && e.getDistanceToEntity(by) < 19) return true;
+        }
+        return false;
+    }
+
     private static boolean lord(EntityPlayerSP p, boolean pressed) {
         EntityFoe best = null;
         double near = 9;
@@ -775,6 +784,11 @@ public final class Folk implements Eyes.Prop {
         if (lord == null || lord.lord.foe() != best) lord = new One(who, l);
         boolean down = Ours.TALE.flag("down." + best.kind.id), first = !down && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
         if (near > (down ? 3.4 : 6)) return false;
+        // What there is between her and us is nobody else's: first whoever has come in behind us.
+        if (best.kind.id.equals("orla") && !down && followed(best)) {
+            Glass.hint("Not with the Gilded at your back");
+            return true;
+        }
         Glass.hint("{key.hoard.talk}  Talk to " + who.called);
         if (!first && !pressed) return true;
         begun = best.getEntityId();
