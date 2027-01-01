@@ -76,7 +76,9 @@ public final class Country {
         fill(x0, z0, x1, z1, cliffs.from);
         settle(x0, z0, x1, z1);
         sweep(x0, z0, x1, z1);
-        Terrain.took("holes", s);
+        s = Terrain.took("holes", s);
+        if (x0 <= 0 && z0 <= 0 && x1 >= Land.SIZE - 1 && z1 >= Land.SIZE - 1) walk();
+        Terrain.took("walked", s);
         return this;
     }
 
@@ -211,6 +213,43 @@ public final class Country {
                 if (over.look == Vox.Look.PLANT || over.look == Vox.Look.CLING) v.set(x, y + 1, z, 0);
             }
         }
+    }
+
+    /**
+     * Last of all somebody goes everywhere, with a whole body and in half blocks: first also where one could only come down from above, and
+     * then once for each line that is still shut. Whatever out of doors he does not come out of again is filled up until he does. What is
+     * built is left to whoever built it, and to the test.
+     */
+    private void walk() {
+        Places.Place from = places.one("start");
+        for (int open = 3; open >= 0; open--) {
+            java.util.BitSet shut = Line.shut(open);
+            for (int again = 0; again < 8 && mend(walker(open == 3).from(from.x, from.y, from.z, shut).stuck()); again++) walker = null;
+        }
+        walker = null;
+    }
+
+    private com.hoard.engine.land.build.Walk walker;
+
+    private com.hoard.engine.land.build.Walk walker(boolean sky) {
+        if (walker == null) walker = new com.hoard.engine.land.build.Walk(v, 0, 0, Land.SIZE - 1, Land.SIZE - 1);
+        return walker.sky(sky);
+    }
+
+    private boolean mend(List<int[]> stuck) {
+        boolean any = false;
+        for (int[] h : stuck) {
+            int x = h[0], y = h[1], z = h[2];
+            Vox on = v.vox(x, v.vox(x, y, z).solid ? y : y - 1, z);
+            boolean earth = on.ordinal() >= Vox.GRASS.ordinal() && on.ordinal() <= Vox.CHALK.ordinal();
+            // Roots and fallen trees are ground as well; in a crown there is always another bough to step down to.
+            if (claimed(x, z) || !earth && y > terrain.top(x, z) + 4) continue;
+            v.set(x, y, z, on);
+            Vox.Look over = v.vox(x, y + 1, z).look;
+            if (over == Vox.Look.PLANT || over == Vox.Look.CLING || over == Vox.Look.FLAT) v.set(x, y + 1, z, 0);
+            any = true;
+        }
+        return any;
     }
 
     /** Nothing in the way of growing here: no road, no water, no house, no cliff. */

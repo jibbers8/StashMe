@@ -111,6 +111,7 @@ final class Sallows extends Home {
                 h.spot("chest 23", -2, h.floor(1), -2, S);
                 // its upper door gives on to the planks
                 h.door(1, h.floor(1), 1, S, 1, Vox.BOARD);
+                h.clear(1, h.floor(1), 2, 1, h.floor(1), 2);
             }
         }
         // Nothing burns under water.
@@ -128,6 +129,8 @@ final class Sallows extends Home {
             }
             if (i % 5 == 0) for (int y = by + 1; y > ground(x, z) - 1; y--) set(x, y, z - 1, Vox.TIMBER, Form.PILLAR);
         }
+        // They come in through the wall higher than the floor is, and whoever steps down has to get up again.
+        set(404, by, 752, Vox.CRATE);
         settle(392, bed - 3, 734, 442, 90, 786);
         lampPost(414, by + 1, 762, N);
         for (int y = by; y > bed - 1; y--) set(414, y, 762, Vox.TIMBER, Form.PILLAR);
@@ -304,6 +307,9 @@ final class Sallows extends Home {
             } else p.crumble(east - 3, WET + 24, 9, east + 11, top + 3, 23, .45, 63);
             p.box(east + 1, WET - 1, s * 16 - 3, east + 7, WET + 1, s * 16 + 3, Mix.FLAGS);
         }
+        // The one that has lost its top is open to whoever falls into it. So there is a way out at the foot.
+        p.box(east + 3, DRY - 1, 10, east + 4, DRY - 1, 12, Mix.FLAGS);
+        p.clear(east + 3, DRY, 10, east + 4, DRY + 2, 13);
         // porch, dry, two steps up from the water
         p.box(east - 6, WET - 1, -9, east + 14, DRY - 1, 9, Mix.FLAGS);
         // Nobody has swept it for a long time: moss to either side of the way in, and here and there a flag has sunk.

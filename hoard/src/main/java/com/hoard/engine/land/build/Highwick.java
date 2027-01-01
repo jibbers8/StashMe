@@ -26,6 +26,8 @@ final class Highwick extends Home {
         // between two walls up there was a shaft, and nobody came out of it again
         box(28, G + 4, 24, 29, G + 8, 24, stone);
         stables();
+        // and another behind the stables' gable
+        box(28, G + 4, -22, 28, G + 5, -22, stone);
         bailey();
         new Crooked(at(-29, -23, 0), G + 6).build();
         // the other side of a door that stands in a field a good way from here
@@ -427,6 +429,8 @@ final class Highwick extends Home {
         clear(10, G, 19, 13, G + 7, 24);
         arch(14, G, 20, 15, 23, 6, false, trim, true);
         box(10, G + 8, 19, 13, G + 8, 24, Mix.PLANK);
+        // Whoever comes in by a window, off a dragon, can step out of it again.
+        box(10, G + 15, 19, 13, G + 15, 24, Mix.PLANK);
         for (int s = 0; s < 4; s++) lancet(s == E ? 14 : s == W ? 9 : s == N ? 11 : 12, G + 16, s == S ? 25 : s == N ? 18 : s == E ? 21 : 22, 2, 5, s, 1, null, trim);
         box(11, G + 21, 19, 11, G + 21, 24, Vox.TIMBER_LIE, Form.BEAM_Z);
         lantern(11, G + 18, 21);
