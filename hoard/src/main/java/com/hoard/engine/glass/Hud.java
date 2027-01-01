@@ -612,13 +612,11 @@ public final class Hud {
         if (finds.isEmpty()) return;
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
-        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty() && bossSeen < .05f)) return;
-        float life = f.says.indexOf('|') < 0 ? 3.5f : 4.5f;
-        if (now.fight && f.age < life - .3f) {
-            // Cut short before anybody can have read it: once more when the fight is over.
-            f.again = f.age < life - 1.5f;
-            f.age = life - .3f;
-        }
+        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        // As long as it takes to read what of it is shown: of a weapon the first sentence, of anything else all.
+        int cut = f.says.indexOf('|'), letters = f.name.length() + (cut < 0 ? f.says.length() : cut + first(f.says.substring(cut + 1)).length());
+        float life = Math.max(3.5f, Math.min(7.5f, 2 + letters * .05f));
+        if (now.fight && f.age < life - .3f) f.age = life - .3f;
         f.age += step;
         if (f.age > life) {
             if (f.again) {
