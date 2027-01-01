@@ -23,8 +23,8 @@ final class Bound {
     Bound() {
         for (int i = 0; i < Bonds.MANY; i++) {
             Model m = new Model("chain", (int) GRAIN), r = new Model("chain", (int) GRAIN);
-            links[i] = Chain.iron(m, "l", LINKS, 6, 12, 2, 0x5C4A44);
-            ends[i] = Chain.iron(r, "l", 16, 6, 12, 2, 0x4E4240);
+            links[i] = Chain.forged(m, "l", LINKS, 0x5C4A44);
+            ends[i] = Chain.forged(r, "l", 16, 0x4E4240);
             line[i] = new Stage.Actor(new Pose(m.done()));
             rest[i] = new Stage.Actor(new Pose(r.done()));
             gave[i] = -1;
@@ -71,8 +71,36 @@ final class Bound {
 
     private double[] lay;
 
+    /** They outlast him: what lay in the hall when he was gone goes on lying there. */
+    private static final java.util.List<Stage.Actor> LEFT = new java.util.ArrayList<Stage.Actor>();
+    private static boolean his;
+
+    static void forget() {
+        LEFT.clear();
+    }
+
+    static void left(Stage s) {
+        net.minecraft.entity.Entity p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (his || LEFT.isEmpty() || p == null) {
+            his = false;
+            return;
+        }
+        Stage.Actor one = LEFT.get(0);
+        if (p.getDistanceSq(one.x, one.y, one.z) > 110 * 110) forget();
+        else s.actors.addAll(LEFT);
+    }
+
+    /** Dead, he holds nothing up any more. */
+    void drops(Seen o, Stage s, float dt) {
+        double[] r = o.bone("ring");
+        if (lay == null && r != null) lay = new double[]{r[0], Ways.floor(o.foe.worldObj, r[0], o.y + 1, r[2], 6) + .2, r[2], r[1]};
+        lies(o, s, dt);
+    }
+
     private void lies(Seen o, Stage s, float dt) {
         if (lay == null) return;
+        his = true;
+        LEFT.clear();
         lay[3] = Math.max(lay[1], lay[3] - dt * 9);
         for (int i = 0; i < Bonds.MANY; i++) {
             double[] c = Bonds.at(i), to = gave[i] >= 0 && end[i] != null ? end[i] : lay;
@@ -85,6 +113,11 @@ final class Bound {
             links[i].hang(line[i].pose.clear(), a, b, 40, (float) (lay[1] - .1 - c[1]) * GRAIN, 0, 0);
             s.actors.add(line[i].at(c[0], c[1], c[2], 180));
             line[i].pose.settle();
+            LEFT.add(line[i]);
+            if (to == lay) continue;
+            double dx = lay[0] - c[0], dz = lay[2] - c[2];
+            stump(o, s, i, c, dx, dz, Math.sqrt(dx * dx + dz * dz) + .01, o.motion);
+            LEFT.add(rest[i]);
         }
     }
 

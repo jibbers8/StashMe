@@ -153,6 +153,7 @@ final class Cast {
         Flying.clear();
         Halls.clear();
         Halds.forget();
+        Bound.forget();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();
@@ -193,6 +194,7 @@ final class Cast {
         Flying.set(s, dt, clock);
         Halls.set(s, dt);
         Halds.left(s);
+        Bound.left(s);
         Dust.set(s, dt);
         Homecoming.set(s, dt);
     }
