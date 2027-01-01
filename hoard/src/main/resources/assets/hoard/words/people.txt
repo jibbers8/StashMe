@@ -666,7 +666,7 @@ Go on. He'll stand up when he sees you. He does that for everybody.
 (still) Nobody gets turned away from here who brings a light. Have you got a light?
 (still) No. Then I've to ask you to kneel, and I don't feel like asking anybody that today.
 ? fire=6 old.kiln
-(still) He counted them out past him, sitting there. I could see his mouth. Three hundred and eleven. And then he stopped.
+(still) He counted them out past his chair. I could see his mouth. Three hundred and eleven. And then he stopped.
 > He was a good man.
   He was. And he did that. I've got to carry both. They don't go in the same hand.
 > Did you sleep, since the dragon?
