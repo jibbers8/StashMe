@@ -238,7 +238,7 @@ public final class Music {
                 }
             }
             air = AIR.get(given != null && AIR.containsKey(given) ? given : region);
-            airLoud = (roofed ? .45f : 1) * Air.bed();
+            airLoud = (roofed ? .45f : 1) * ("coast".equals(air) ? Air.coast() : Air.bed());
             if ("cave".equals(air) || "cathedral".equals(air)) airLoud = 1;
             if (boss != null) airLoud *= .5f;
         } else if (mc.theWorld == null) {

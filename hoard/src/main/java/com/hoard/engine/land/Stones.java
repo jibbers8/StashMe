@@ -3,7 +3,7 @@ package com.hoard.engine.land;
 import java.util.Random;
 
 /** Loose rock: boulders half sunk in the ground, what has come down from cliffs, stacks in the sea, and ice where water ran over an edge. */
-final class Stones {
+public final class Stones {
     private static final int N = Terrain.N;
     private final Country c;
     private final Terrain t;
@@ -67,6 +67,13 @@ final class Stones {
     private void boulder(int x, int z, double r, Vox v, int kind) {
         Random d = new Random(Noise.hash(x, 542, z));
         int y = t.top(x, z), m = (int) Math.ceil(r * 1.4);
+        if (r < .85) {
+            // A small one is less than a block, and lies with its edges off the grid.
+            if (x < x0 || z < z0 || x > x1 || z > z1 || c.claimed(x, z) || t.wet(x, z) > 0 || c.v.cell(x, y + 1, z) != 0) return;
+            c.v.set(x, y + 1, z, v, r < .7 ? Form.LOW : Form.THICK);
+            taken.set(Terrain.at(x, z));
+            return;
+        }
         double[][] face = new double[7][];
         for (int k = 0; k < face.length; k++) {
             double a = d.nextDouble() * 6.28, up = k == 0 ? .9 : d.nextDouble() * 1.1 - .3, o = Math.sqrt(Math.max(0, 1 - up * up));
@@ -106,7 +113,7 @@ final class Stones {
     }
 
     /** Off the Westering, what the sea has left standing: x, z, how high, how wide. */
-    private static final int[][] STACKS = {{62, 388, 99, 6}, {48, 404, 84, 4}, {74, 372, 79, 4}, {52, 470, 93, 7}, {40, 486, 76, 3}, {66, 640, 96, 7}, {50, 660, 82, 4}, {84, 690, 88, 5}, {96, 730, 77, 4}, {36, 590, 73, 3}, {104, 300, 85, 5}, {30, 430, 70, 3}, {130, 780, 80, 5}};
+    public static final int[][] STACKS = {{62, 388, 99, 6}, {48, 404, 84, 4}, {74, 372, 79, 4}, {52, 470, 93, 7}, {40, 486, 76, 3}, {66, 640, 96, 7}, {50, 660, 82, 4}, {84, 690, 88, 5}, {96, 730, 77, 4}, {36, 590, 73, 3}, {104, 300, 85, 5}, {30, 430, 70, 3}, {130, 780, 80, 5}};
 
     private void stacks() {
         for (int n = 0; n < STACKS.length; n++) {
