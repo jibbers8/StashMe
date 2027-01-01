@@ -219,7 +219,7 @@ final class Shape {
                 double front = 158.6 + Math.min(13, beside * .9) + (beside > 0 ? (Noise.layers(x / 11.0, 7.3, 2, 86) - .4) * Math.min(16, beside * 1.6) : 0) - Math.max(0, beside - 26) * .5;
                 float crag = (float) (222 + 22 * (Noise.ridges(x / 38.0, z / 38.0, 3, 85) - .4) + Math.max(0, 120 - z) * .3 - Math.pow(Math.max(0, out), 1.1) * 1.5);
                 // as high as it must be over what is inside, and no corner to be seen anywhere from the air
-                crag = Math.max(crag, Math.max(over(x, z, 40, 64, 157, 215), over(x, z, 19, 28, 64, 193)));
+                crag = Math.max(crag, Math.max(over(x, z, 40, 58, 157, 215), over(x, z, 19, 28, 64, 193)));
                 // Three ledges, each broken in its own places
                 double back = front - z, cut = 0;
                 if (back < 0) cut = 400;
