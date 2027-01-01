@@ -44,7 +44,7 @@ final class Pane {
         }
         Minecraft mc = Minecraft.getMinecraft();
         // Whoever has chosen Minecraft's full screen before ever seeing us keeps it.
-        if (mc.isFullScreen() && Choices.kept("window") == null) want = false;
+        if ((mc.isFullScreen() || mc.gameSettings.fullScreen) && Choices.kept("window") == null) want = false;
         key = mc.gameSettings.keyBindFullscreen;
         mc.gameSettings.keyBindFullscreen = new KeyBinding(key.getKeyDescription(), 0, key.getKeyCategory());
     }
