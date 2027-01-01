@@ -13,6 +13,7 @@ import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.foe.Ways;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Family;
+import com.hoard.rpg.Mix;
 import com.hoard.rpg.Skill;
 import com.hoard.rpg.Spell;
 
@@ -153,15 +154,7 @@ final class Spells {
         int c = colour(spell);
         double[] h = palm(s);
         float k = Math.min(1, t / spell.windup);
-        light(s, h, c, (.5f + k) * grown, 5);
-        s.motes.add(new Stage.Mote("glow", h[0], h[1], h[2], .22f * k * grown, 0, red(c), green(c), blue(c), .8f, 1.6f));
-        s.motes.add(new Stage.Mote("circle", h[0], h[1], h[2], .42f * k * grown, Feel.now() * 260, red(c), green(c), blue(c), .85f * k, 1.8f));
-        // It is drawn in from all round.
-        if (Fx.R.nextFloat() < dt * 90) {
-            double a = Fx.R.nextDouble() * 6.283, r = .3 + Fx.R.nextDouble() * .25, u = Fx.spread(.3);
-            Fx.mote("spark").at(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 6 + p.motionX * 20, -u * 6, -Math.sin(a) * r * 6 + p.motionZ * 20).size(.05, -.1).colour(c).glow(2, 1).life(.16);
-        }
-        if (spell == Spell.LANCE && Fx.R.nextFloat() < dt * 70) Fx.mote("fire_0").film(Fx.FIRE).at(h[0] + Fx.spread(.07), h[1] + .03, h[2] + Fx.spread(.07)).going(p.motionX * 20 + Fx.spread(.3), .7 + Fx.R.nextDouble() * .7, p.motionZ * 20 + Fx.spread(.3)).size(.12 + .16 * k * grown, -.35).glow(.85, 1).life(.2 + Fx.R.nextDouble() * .12);
+        gather(s, p, h, c, k, dt);
         if (t < spell.windup) return;
         boolean held = Fight.I.knows(Skill.HELD) && Keys.down(Keys.SPELLS[slot]);
         if (held) {
@@ -175,6 +168,76 @@ final class Spells {
             if (t < spell.windup + GROWS + 1.6f) return;
         }
         release(s, p, h);
+    }
+
+    /** What is to be seen in the hand before it goes: each comes together in a way of its own, so that one knows which it is without reading. */
+    private static void gather(Stage s, EntityPlayerSP p, double[] h, int c, float k, float dt) {
+        double mx = p.motionX * 20, mz = p.motionZ * 20;
+        switch (spell) {
+            case LANCE: {
+                // The fire goes into the spear: as the one grows long and white, the other goes down.
+                light(s, h, c, (.4f + 1.3f * k * k) * grown, 5);
+                double[] d = Fight.look(s, 1, 0, 0, new double[3]);
+                double wx = d[0] - s.x, wy = d[1] - s.y, wz = d[2] - s.z, back = .07 + .16 * k, on = .08 + .34 * k * grown;
+                double[] line = {h[0] - wx * back, h[1] - wy * back, h[2] - wz * back, h[0], h[1], h[2], h[0] + wx * on, h[1] + wy * on, h[2] + wz * on};
+                float w = .055f * k * grown;
+                s.ribbons.add(new Stage.Ribbon(line, new float[]{0, w * 2, 0}, new float[]{.4f, 1, 1}, 1, .5f, .13f, 2));
+                s.ribbons.add(new Stage.Ribbon(line, new float[]{0, w * .8f, 0}, new float[]{.4f, 1, 1}, 1, .95f, .74f, 2.8f));
+                for (float n = dt * 80; n > Fx.R.nextFloat(); n--) {
+                    double a = Fx.R.nextDouble() * 6.283, r = .2 + Fx.R.nextDouble() * .12, u = Fx.spread(.2);
+                    Fx.mote("fire_0").film(Fx.FIRE).at(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 6 + mx, -u * 6 + .3, -Math.sin(a) * r * 6 + mz).size(.2 - .09 * k, -.5).glow(.85, 1).life(.13);
+                }
+                return;
+            }
+            case RIME: {
+                // Hard little pieces that close on the palm, and the cold that runs down off it.
+                light(s, h, c, .3f + .5f * k, 4);
+                for (int i = 0; i < 7; i++) {
+                    double a = i * 2.4 + t * 9 * (1 - k), r = .05 + (.3 - .012 * i) * (1 - k), u = ((i * 5 % 7) - 3) * .03;
+                    float w = (.03f + .012f * (i % 3)) * (.3f + .7f * k) * (float) Math.sqrt(grown), v = i % 2 == 0 ? 1 : .8f;
+                    s.chips.add(new Stage.Chip(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r, w, i * 53, i * 31, 0, .82f * v, .95f * v, 1, .45f));
+                }
+                for (float n = dt * 34; n > Fx.R.nextFloat(); n--) Fx.mote("smoke_" + Fx.R.nextInt(3)).at(h[0] + Fx.spread(.07), h[1] - .04, h[2] + Fx.spread(.07)).going(mx + Fx.spread(.15), -.7, mz + Fx.spread(.15)).size(.08, .35).colour(0xD8F0FF).glow(.45, .4).life(.3).fade(.8);
+                return;
+            }
+            case CHAIN: {
+                // It will not keep still: it bites at the air, and its light stutters.
+                light(s, h, c, (.25f + Fx.R.nextFloat() * 1.3f * k) * grown, 5);
+                s.motes.add(new Stage.Mote("glow", h[0], h[1], h[2], .13f * k * grown, 0, .9f, .87f, 1, .8f, 2));
+                for (float n = dt * (14 + 26 * k); n > Fx.R.nextFloat(); n--) {
+                    double a = Fx.R.nextDouble() * 6.283, r = (.12 + Fx.R.nextDouble() * .16) * (.5 + .5 * k) * Math.sqrt(grown);
+                    Fx.arc(h, new double[]{h[0] + Math.cos(a) * r, h[1] + Fx.spread(.22), h[2] + Math.sin(a) * r}, .1, .5, 0xA898FF, 2.4, .06);
+                }
+                return;
+            }
+            default:
+        }
+        light(s, h, c, (.5f + k) * grown, 5);
+        s.motes.add(new Stage.Mote("glow", h[0], h[1], h[2], .22f * k * grown, 0, red(c), green(c), blue(c), .8f, 1.6f));
+        s.motes.add(new Stage.Mote("circle", h[0], h[1], h[2], .42f * k * grown, Feel.now() * 260, red(c), green(c), blue(c), .85f * k, 1.8f));
+        // It is drawn in from all round.
+        for (float n = dt * 90; n > Fx.R.nextFloat(); n--) {
+            double a = Fx.R.nextDouble() * 6.283, r = .3 + Fx.R.nextDouble() * .25, u = Fx.spread(.3);
+            Fx.mote("spark").at(h[0] + Math.cos(a) * r, h[1] + u, h[2] + Math.sin(a) * r).going(-Math.cos(a) * r * 6 + mx, -u * 6, -Math.sin(a) * r * 6 + mz).size(.05, -.1).colour(c).glow(2, 1).life(.16);
+        }
+    }
+
+    /** What shows at the hand as it goes. The fire brings its own, and not one of the three is a ring. */
+    private static void leaves(Spell it, double[] h, float much) {
+        switch (it) {
+            case LANCE:
+                break;
+            case RIME:
+                Fx.mote("glow").at(h[0], h[1], h[2]).size(.3, 5).colour(0xD8F4FF).glow(1.2, .6).life(.09);
+                Fx.lamp(h[0], h[1], h[2], 0x9ADCFF, 1.2 * much, 6, .2);
+                break;
+            case CHAIN:
+                Fx.mote("star").at(h[0], h[1], h[2]).size(.5 * much, -3).turn(Fx.R.nextFloat() * 90, 0).colour(0xF0ECFF).glow(2.8, 1).life(.07).fade(0);
+                Fx.lamp(h[0], h[1], h[2], 0xB0A0FF, 2 * much, 8, .12);
+                break;
+            default:
+                Flights.flare(h[0], h[1], h[2], colour(it), much);
+        }
     }
 
     private static void release(Stage s, EntityPlayerSP p, double[] h) {
@@ -197,7 +260,7 @@ final class Spells {
         Mine.free = 0;
         Mine.REST[it.ordinal()] = it.rest;
         Hands.I.fresh();
-        Flights.flare(h[0], h[1], h[2], colour(it), 1 + grown * .3f);
+        leaves(it, h, 1 + grown * .3f);
         Noises.near("spell." + it.id, 1, 1.04f - .07f * grown);
         go(s, p, it, grown);
         if (twice) {
@@ -207,7 +270,7 @@ final class Spells {
                 boolean run(Stage s, float dt) {
                     if (age < .3f) return true;
                     double[] h = palm(s);
-                    Flights.flare(h[0], h[1], h[2], colour(it), 1.2f);
+                    leaves(it, h, 1.2f);
                     Noises.near("spell." + it.id, .8f, 1.12f);
                     after = 0;
                     go(s, Minecraft.getMinecraft().thePlayer, it, much);
@@ -322,10 +385,13 @@ final class Spells {
                 break;
             case RIME:
                 Feel.kick(.8f, -.4f, -.8f);
+                Feel.nudge(0, 0, .05f);
+                Feel.rattle(.14f * much);
                 rime(s, p, much);
                 break;
             case CHAIN:
-                Feel.kick(0, -1.2f, 0);
+                Feel.kick(0, -1.6f, 0);
+                Feel.nudge(0, 0, .07f);
                 Feel.flash(.75f, .7f, 1, .14f, .06f);
                 chain(s, p, much);
                 break;
@@ -410,18 +476,27 @@ final class Spells {
                     b[1] = wall.hitVec.yCoord;
                     b[2] = wall.hitVec.zCoord;
                 }
-                for (EntityFoe e : Fight.I.foes(Minecraft.getMinecraft().thePlayer, 70)) {
-                    if (had.contains(e.getEntityId())) continue;
-                    EntityFoe.Touch q = Fight.touch(e, a, b, .25 * much);
-                    if (q == null) continue;
+                while (true) {
+                    // Whoever stands in front has it first, however far it goes in one frame.
+                    EntityFoe e = null;
+                    EntityFoe.Touch q = null;
+                    for (EntityFoe o : Fight.I.foes(Minecraft.getMinecraft().thePlayer, 70)) {
+                        if (had.contains(o.getEntityId())) continue;
+                        EntityFoe.Touch w = Fight.touch(o, a, b, .25 * much);
+                        if (w == null || q != null && w.along >= q.along) continue;
+                        e = o;
+                        q = w;
+                    }
+                    if (e == null) break;
                     had.add(e.getEntityId());
                     double[] h = {q.x, q.y, q.z};
                     touch(Spell.LANCE, e, h, q.part, wx, wy, wz, much, 1);
-                    Fx.hit(q.x, q.y, q.z, wx, wy, wz, e.kind.made, 1, q.part.toLowerCase(java.util.Locale.ROOT).contains("head"));
+                    Fx.hit(q.x, q.y, q.z, wx, wy, wz, e.kind.made, 1.2f, q.part.toLowerCase(java.util.Locale.ROOT).contains("head"));
                     trail(a, h);
                     burst(h, wx, wy, wz, much);
-                    Feel.stop(.07f);
+                    Feel.stop(.09f);
                     if (--left <= 0) return false;
+                    System.arraycopy(h, 0, a, 0, 3);
                 }
                 System.arraycopy(b, 0, at, 0, 3);
                 trail(a, b);
@@ -508,7 +583,6 @@ final class Spells {
         Fx.lamp(at[0], at[1], at[2], 0xFF9038, 6 * much, 18, .6);
         Fx.mote("star").at(at[0], at[1], at[2]).size(2.4 * big, -9).turn(Fx.R.nextFloat() * 90, 0).colour(0xFFF4D0).glow(2.8, 1).life(.09).fade(0);
         Fx.mote("glow").at(at[0], at[1], at[2]).size(2.6 * big, 12).colour(0xFF9A40).glow(2, .9).life(.16);
-        Fx.mote("ring").at(at[0], at[1], at[2]).size(.6, 15 * big).colour(0xFFC468).glow(1.8, .8).life(.2);
         // The burst itself, and smaller ones it throws off a moment later.
         Fx.mote("blast_0").film(Fx.BLAST).at(at[0], at[1], at[2]).turn(Fx.R.nextInt(4) * 90, Fx.spread(20)).size(1.9 * big, 3.6 * big).glow(.95, 1).life(.5).fade(.15);
         for (int i = 0; i < 6; i++) {
@@ -517,11 +591,14 @@ final class Spells {
         }
         // Fire that flies out and falls, sparks that bounce, smoke that stays.
         for (int i = 0; i < 16 * much; i++) Fx.mote("fire_" + (i & 3)).at(at[0], at[1], at[2]).going(wx * 3 + Fx.spread(9), wy * 2 + 2 + Fx.R.nextDouble() * 5, wz * 3 + Fx.spread(9)).size(.46 * Math.max(.6, big), -.55).air(11, 1.4).glow(.85, 1).life(.4 + Fx.R.nextDouble() * .4);
-        for (int i = 0; i < 40 * much; i++) Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(15), wy * 3 + 2 + Fx.R.nextDouble() * 8, wz * 4 + Fx.spread(15)).size(.06 + Fx.R.nextDouble() * .07, -.03).air(15, .7).colour(i % 4 == 0 ? 0xFFF4C0 : 0xFFA030).glow(2.4, 1).life(.6 + Fx.R.nextDouble() * .9).bounce();
-        for (int i = 0; i < 11 * much; i++) Fx.mote("smoke_" + i % 3).at(at[0] + Fx.spread(.5), at[1] + Fx.spread(.4), at[2] + Fx.spread(.5)).going(Fx.spread(1.6), 1.2 + Fx.R.nextDouble() * 1.8, Fx.spread(1.6)).size(.7 * big, 1.1).air(-.3, 1.4).turn(0, Fx.spread(30)).colour(i % 2 == 0 ? 0x2E2428 : 0x4A3A3C).glow(0, .7).life(1 + Fx.R.nextDouble() * .9).later(.14 + Fx.R.nextDouble() * .12);
+        for (int i = 0; i < 26 * much; i++) Fx.mote("ember").at(at[0], at[1], at[2]).going(wx * 4 + Fx.spread(15), wy * 3 + 2 + Fx.R.nextDouble() * 8, wz * 4 + Fx.spread(15)).size(.06 + Fx.R.nextDouble() * .07, -.03).air(15, .7).colour(i % 4 == 0 ? 0xFFF4C0 : 0xFFA030).glow(2.4, 1).life(.6 + Fx.R.nextDouble() * .9).bounce();
+        for (int i = 0; i < 11 * much; i++) Fx.mote("smoke_" + i % 3).at(at[0] + Fx.spread(.5), at[1] + Fx.spread(.4), at[2] + Fx.spread(.5)).going(Fx.spread(1.6), 1.2 + Fx.R.nextDouble() * 1.8, Fx.spread(1.6)).size(.7 * big, 1.1).air(-.3, 1.4).turn(0, Fx.spread(30)).colour(i % 3 == 0 ? 0x4A3A3C : 0x1E181C).glow(0, .8).life(1 + Fx.R.nextDouble() * .9).later(.07 + Fx.R.nextDouble() * .1);
         final double g = Fx.ground(at[0], at[1] + .2, at[2], 4);
         if (at[1] - g < 2.6) {
             Fx.mark("scorch", at[0], g, at[2], 2.8 * much, 0, Fx.R.nextInt(4) * 90, 0x120A08, .9, 1, 14);
+            // The ground has its share: clods, and the dust pressed out flat.
+            Fx.crumbs(at[0], g, at[2], (int) (14 * much), 5.5, 3.2);
+            Fx.dust(at[0], g, at[2], .9 * much, 6);
             // What fell of it burns out where it lies.
             add(new Live() {
                 @Override
@@ -589,13 +666,13 @@ final class Spells {
             boolean run(Stage s, float dt) {
                 at += dt * 19;
                 double rx = -lz / flat, rz = lx / flat;
-                for (int i = 0; i < 12; i++) {
+                // As much of it on a slow machine as on a quick one.
+                if (age < .2f) for (float n = dt * 620; n > Fx.R.nextFloat(); n--) {
+                    int i = Fx.R.nextInt(12);
                     double side = Fx.spread(.62), up = Fx.spread(.34), k = 13 + Fx.R.nextDouble() * 7;
                     double vx = (lx + rx * side) * k, vy = (ly + up) * k, vz = (lz + rz * side) * k;
-                    if (age < .2f) {
-                        if (i % 2 == 0) Fx.mote("smoke_" + i % 3).at(x + lx * .7, y + ly * .7, z + lz * .7).going(vx, vy, vz).size(.25, 2.6).air(.6, 3.2).colour(0xD8F0FF).glow(.55, .42).turn(Fx.R.nextInt(4) * 90, Fx.spread(60)).life(.55).fade(.8);
-                        else Fx.mote("flake").at(x + lx * .7, y + ly * .7, z + lz * .7).going(vx * 1.1, vy, vz * 1.1).size(.16 + Fx.R.nextDouble() * .14, 0).air(2, 2).colour(0xE8FAFF).glow(1.5, 1).turn(Fx.R.nextInt(360), Fx.spread(500)).life(.5 + Fx.R.nextDouble() * .4);
-                    }
+                    if (i % 2 == 0) Fx.mote("smoke_" + i % 3).at(x + lx * .7, y + ly * .7, z + lz * .7).going(vx, vy, vz).size(.25, 2.6).air(.6, 3.2).colour(0xD8F0FF).glow(.55, .42).turn(Fx.R.nextInt(4) * 90, Fx.spread(60)).life(.55).fade(.8);
+                    else Fx.mote("flake").at(x + lx * .7, y + ly * .7, z + lz * .7).going(vx * 1.1, vy, vz * 1.1).size(.16 + Fx.R.nextDouble() * .14, 0).air(2, 2).colour(0xE8FAFF).glow(1.5, 1).turn(Fx.R.nextInt(360), Fx.spread(500)).life(.5 + Fx.R.nextDouble() * .4);
                 }
                 if (age < .25f) light(s, new double[]{x + lx * at * .6, y, z + lz * at * .6}, 0x9ADCFF, 1.5f, 8);
                 while (marked < Math.min(at, reach)) {
@@ -609,6 +686,8 @@ final class Spells {
                             c.lies = true;
                             c.glow = .3f;
                         }
+                        // The cold stays lying in the low places a while after the wind of it has gone.
+                        if (Fx.R.nextInt(3) == 0) Fx.mote("smoke_" + Fx.R.nextInt(3)).at(mx, g + .22, mz).going(lx * .5 + Fx.spread(.2), .04, lz * .5 + Fx.spread(.2)).size(.8, .5).colour(0xD0E8F6).glow(.25, .3).turn(Fx.R.nextInt(4) * 90, Fx.spread(12)).life(1.3 + Fx.R.nextDouble() * .8).fade(.8).later(.12);
                     }
                     marked += 1.1;
                 }
@@ -620,15 +699,36 @@ final class Spells {
                     if (!Fight.I.clear(new Vec3(x, y, z), new Vec3(h[0], h[1], h[2]))) continue;
                     had.add(e.getEntityId());
                     touch(Spell.RIME, e, h, "chest", dx / l, 0, dz / l, much, .5f);
-                    Fx.mote("star").at(h[0], h[1], h[2]).size(.9, -3).colour(0xE8FAFF).glow(2.4, 1).life(.1).fade(0);
-                    for (int i = 0; i < 12; i++) {
-                        Fx.Bit c = Fx.chip(i % 2 == 0 ? 0xFFFFFF : 0xA8E0FF, .08).at(h[0] + Fx.spread(e.width / 2), h[1] + Fx.spread(e.height * .35), h[2] + Fx.spread(e.width / 2)).going(Fx.spread(2), Fx.R.nextDouble() * 2, Fx.spread(2));
-                        c.glow = .4f;
-                    }
+                    caught(e, h, dx / l, dz / l, had.size() == 1);
                 }
                 return at < reach || age < .25f;
             }
         });
+    }
+
+    /** The cold has somebody: a crust flies off him, and it has grown up round his feet where he stood. */
+    private static void caught(EntityFoe e, double[] h, double wx, double wz, boolean first) {
+        Fx.mote("glow").at(h[0], h[1], h[2]).size(.7 + .4 * e.width, 3).colour(0xC8F0FF).glow(1.5, .7).life(.1);
+        for (int i = 0; i < 14; i++) {
+            Fx.Bit c = Fx.chip(i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xC0ECFF : 0x86C4EC, .05 + Fx.R.nextDouble() * .09).at(h[0] + Fx.spread(e.width / 2), h[1] + Fx.spread(e.height * .35), h[2] + Fx.spread(e.width / 2)).going(wx * 2.5 + Fx.spread(2), .5 + Fx.R.nextDouble() * 2, wz * 2.5 + Fx.spread(2));
+            c.glow = .4f;
+        }
+        double g = Fx.ground(e.posX, e.posY + .4, e.posZ, 2), r = e.width * .5 + .12;
+        if (!Double.isNaN(g)) {
+            Fx.mark("splat", e.posX, g, e.posZ, 1.5 + e.width, 0, Fx.R.nextInt(4) * 90, 0xE8F8FF, .9, .8, 7);
+            for (int i = 0; i < 7; i++) {
+                double a = i * .898 + Fx.spread(.3), tall = .2 - .02 * (i % 4);
+                for (int j = 0; j < 2; j++) {
+                    Fx.Bit c = Fx.chip(j == 0 ? 0xA8DCF8 : 0xF0FBFF, tall * (1 - .4 * j)).at(e.posX + Math.cos(a) * (r + .06 * j), g + .05 + j * tall * .8, e.posZ + Math.sin(a) * (r + .06 * j)).life(2.6 + Fx.R.nextDouble() * .8);
+                    c.lies = true;
+                    c.glow = .35f;
+                }
+            }
+        }
+        Noises.at("arm.floe.hit", h[0], h[1], h[2], first ? 1 : .6f, first ? .8f : .95f);
+        if (!first) return;
+        Feel.stop(.055f);
+        Feel.rattle(.2f);
     }
 
     // ---- lightning
@@ -641,6 +741,7 @@ final class Spells {
             Fx.arc(from, to.clone(), .16, .8, 0xA898FF, 2.6, .25);
             Fx.lamp(to[0], to[1], to[2], 0xB0A0FF, 1.6, 6, .2);
             Fx.mark("scorch", to[0], to[1], to[2], 1, 0, 0, 0x1C1824, .7, 0, 8);
+            Noises.at("arc", to[0], to[1], to[2], .6f, .85f);
             for (int i = 0; i < 12; i++) Fx.mote("ember").at(to[0], to[1], to[2]).going(Fx.spread(5), Fx.R.nextDouble() * 4, Fx.spread(5)).size(.1, -.1).air(12, 1).colour(0xD8D0FF).glow(2.6, 1).life(.3);
             return;
         }
@@ -650,20 +751,38 @@ final class Spells {
             EntityFoe now = first;
             double[] was = from;
             final List<EntityFoe> all = new ArrayList<EntityFoe>();
-            float next;
+            final List<double[]> path = new ArrayList<double[]>();
+            float next, over;
 
             @Override
             boolean run(Stage s, float dt) {
                 if (age < next) return true;
+                if (over > 0) {
+                    // Dark for a moment, and then once more down the whole of the way it took: thin, white, and gone.
+                    for (int i = 1; i < path.size(); i++) {
+                        Fx.arc(path.get(i - 1), path.get(i), .13, .5, 0xC8BCFF, 2.8, .1);
+                        if (i < 4) Fx.lamp(path.get(i)[0], path.get(i)[1], path.get(i)[2], 0xB0A0FF, 1.3, 6, .14);
+                    }
+                    return false;
+                }
                 next += .07f;
                 double[] at = {now.posX, now.posY + now.height * .6, now.posZ};
                 double dx = at[0] - was[0], dz = at[2] - was[2], l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
-                Fx.arc(was, at, .24, .9, 0xA898FF, 2.8, .36);
-                Fx.arc(was, at, .10, 1.4, 0xA898FF, 2.4, .22);
+                if (path.isEmpty()) path.add(was);
+                path.add(at);
+                Fx.arc(was, at, .30, .9, 0xA898FF, 2.8, .15);
+                Fx.arc(was, at, .10, 1.5, 0x8C78F0, 2.4, .11);
                 Fx.lamp(at[0], at[1], at[2], 0xB0A0FF, 2.4, 8, .3);
                 Fx.mote("star").at(at[0], at[1], at[2]).size(1.2, -4).colour(0xF0ECFF).glow(3, 1).life(.1).fade(0);
                 for (int i = 0; i < 12; i++) Fx.mote("ember").at(at[0], at[1], at[2]).going(Fx.spread(7), Fx.spread(5) + 2, Fx.spread(7)).size(.1, -.1).air(12, 1).colour(0xD8D0FF).glow(2.6, 1).life(.35);
-                if (!all.isEmpty()) Noises.at("arc", at[0], at[1], at[2], .7f, 1.1f + all.size() * .06f);
+                Noises.at("arc", at[0], at[1], at[2], .7f, all.isEmpty() ? .8f : 1.1f + all.size() * .06f);
+                // It goes to ground through him, and leaves its mark there.
+                double g = Fx.ground(at[0], now.posY + .4, at[2], 3);
+                if (!Double.isNaN(g)) {
+                    for (int i = 0; i < 2; i++) Fx.arc(at, new double[]{at[0] + Fx.spread(now.width * .8 + .3), g + .03, at[2] + Fx.spread(now.width * .8 + .3)}, .14, .4, 0xA898FF, 2.6, .13);
+                    Fx.mark("scorch", at[0], g, at[2], .9 + now.width * .6, 0, Fx.R.nextInt(4) * 90, 0x14101C, .75, .6, 9);
+                }
+                Feel.stop(all.isEmpty() ? .06f : .025f);
                 touch(Spell.CHAIN, now, at, "chest", dx / l, 0, dz / l, much * (1 - .06f * all.size()), .7f);
                 Feel.rattle(.16f);
                 all.add(now);
@@ -671,7 +790,11 @@ final class Spells {
                 if (wet) for (int i = 0; i < 5; i++) Fx.arc(new double[]{at[0], now.posY + .4, at[2]}, new double[]{at[0] + Fx.spread(5), now.posY + .4, at[2] + Fx.spread(5)}, .08, .5, 0xC0B8FF, 2.4, .3);
                 was = at;
                 now = Flights.next(now, all, wet ? 14 : 7);
-                return now != null && all.size() < (wet ? 12 : most);
+                if (now == null || all.size() >= (wet ? 12 : most)) {
+                    over = age;
+                    next = age + .16f;
+                }
+                return true;
             }
         });
     }
@@ -958,7 +1081,7 @@ final class Spells {
                     s.motes.add(new Stage.Mote("glow", at[0], at[1], at[2], w * 2.6f, 0, 1, .8f, .4f, .9f, 2.4f));
                     s.motes.add(new Stage.Mote("star", at[0], at[1], at[2], w * 1.8f, age * 400, 1, 1, .9f, 1, 3));
                     light(s, at, 0xFFD880, big ? 4 : 1.8f, big ? 18 : 10);
-                    for (int j = 0; j < (big ? 4 : 1); j++) Fx.mote("ember").at(at[0], at[1], at[2]).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.16, -.15).colour(0xFFD070).glow(2.4, 1).life(.5);
+                    for (float n = dt * (big ? 240 : 60); n > Fx.R.nextFloat(); n--) Fx.mote("ember").at(at[0], at[1], at[2]).going(Fx.spread(3), Fx.spread(3), Fx.spread(3)).size(.16, -.15).colour(0xFFD070).glow(2.4, 1).life(.5);
                 }
                 return any;
             }
