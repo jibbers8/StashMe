@@ -21,6 +21,7 @@ public final class Bodies {
 
     private static final class Sent {
         int buffer, corners, texture;
+        java.util.List<Parts.Part> parts;
         /** How far from its own middle each bone has anything, in pixels. */
         float[] far;
         float wide;
@@ -28,7 +29,7 @@ public final class Bodies {
 
     private final Map<Model, Sent> sent = new HashMap<Model, Sent>();
     /** Three rows of four for each bone. */
-    private final FloatBuffer bones = BufferUtils.createFloatBuffer(100 * 12);
+    private final FloatBuffer bones = BufferUtils.createFloatBuffer(Parts.MOST * 12);
 
     void close() {
         for (Sent s : sent.values()) {
@@ -43,8 +44,10 @@ public final class Bodies {
         if (s != null) return s;
         m.done();
         s = new Sent();
-        FloatBuffer f = BufferUtils.createFloatBuffer(m.corners.length);
-        f.put(m.corners).flip();
+        Parts p = new Parts(m.corners);
+        s.parts = p.all;
+        FloatBuffer f = BufferUtils.createFloatBuffer(p.corners.length);
+        f.put(p.corners).flip();
         s.corners = m.corners.length / 9;
         s.far = new float[m.bones.size()];
         for (int i = 0; i < m.corners.length; i += 9) {
@@ -107,7 +110,7 @@ public final class Bodies {
 
     private final float[] whole = new float[16], one = new float[16], own = new float[16];
 
-    /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone. */
+    /** The shader is in use and knows about light. uBones is a vec4 array, three to a bone: see {@link Parts}. */
     public void draw(Shader s, Stage.Actor a, double ex, double ey, double ez) {
         place(a, ex, ey, ez, whole);
         s.set("uStruck", (float) (a.struckX - ex), (float) (a.struckY - ey), (float) (a.struckZ - ez), a.struckWide);
@@ -138,13 +141,6 @@ public final class Bodies {
 
     private void put(Shader s, Stage.Actor a) {
         Sent t = send(a.pose.model);
-        bones.clear();
-        for (float[] b : a.pose.at) {
-            M4.times(whole, b, one);
-            for (int r = 0; r < 3; r++) bones.put(one[r]).put(one[4 + r]).put(one[8 + r]).put(one[12 + r]);
-        }
-        bones.flip();
-        s.vectors("uBones", bones);
         s.set("uFlash", a.flashRed, a.flashGreen, a.flashBlue, a.flash).set("uRim", a.rim).set("uGone", a.gone).set("uCloseBy", a.near).set("uShine", a.pose.shine).set("uSeam", a.pose.seam);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, t.buffer);
@@ -153,7 +149,16 @@ public final class Bodies {
         GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, STRIDE, 12);
         GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, STRIDE, 20);
         GL20.glVertexAttribPointer(3, 1, GL11.GL_FLOAT, false, STRIDE, 32);
-        GL11.glDrawArrays(GL11.GL_QUADS, 0, t.corners);
+        for (Parts.Part p : t.parts) {
+            bones.clear();
+            for (int b : p.bones) {
+                M4.times(whole, a.pose.at[b], one);
+                for (int r = 0; r < 3; r++) bones.put(one[r]).put(one[4 + r]).put(one[8 + r]).put(one[12 + r]);
+            }
+            bones.flip();
+            s.vectors("uBones", bones);
+            GL11.glDrawArrays(GL11.GL_QUADS, p.first, p.many);
+        }
         for (int i = 0; i < 4; i++) GL20.glDisableVertexAttribArray(i);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
     }

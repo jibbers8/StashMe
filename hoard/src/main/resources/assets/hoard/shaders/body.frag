@@ -23,7 +23,7 @@ float side(vec3 p) {
 }
 // Where the two meet: a line one pixel wide that wanders over a body as a crack does, with gaps in it.
 // Only along the face we see: where the two lie one under the other all of it would be crack.
-vec3 own1; // how its own place changes from pixel to pixel: to be asked before anything is thrown away
+vec3 own1 = vec3(0.0); // how its own place changes from pixel to pixel: to be asked before anything is thrown away
 float crack(vec3 q) {
     vec3 face = abs(own1), on = vec3(1.0) - step(max(face.x, max(face.y, face.z)) * .999, face);
     float s = side(q), t = on.x * abs(s - side(q + vec3(1, 0, 0))) + on.y * abs(s - side(q + vec3(0, 1, 0))) + on.z * abs(s - side(q + vec3(0, 0, 1)));

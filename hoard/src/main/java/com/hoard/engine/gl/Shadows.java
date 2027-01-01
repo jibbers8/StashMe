@@ -53,15 +53,28 @@ final class Shadows {
      * and at that distance the eye cannot tell.
      */
     Shadows(int level) {
-        near = level > 1 ? new Map(2048, 64, 12) : new Map(1024, 44, 9);
-        wide = level > 2 ? new Map(2048, 184, 40) : null;
-        moving = new Map(level > 1 ? 1024 : 512, 28, 0);
+        near = level > 1 ? make(2048, 64, 12) : make(1024, 44, 9);
+        wide = level > 2 ? make(2048, 184, 40) : null;
+        moving = make(level > 1 ? 1024 : 512, 28, 0);
+    }
+
+    private final java.util.List<Map> made = new java.util.ArrayList<Map>();
+
+    /** If there is no room for one of them, the others go too. */
+    private Map make(int size, float reach, float slack) {
+        try {
+            Map m = new Map(size, reach, slack);
+            made.add(m);
+            return m;
+        } catch (IllegalStateException e) {
+            close();
+            throw e;
+        }
     }
 
     void close() {
-        near.target.close();
-        moving.target.close();
-        if (wide != null) wide.target.close();
+        for (Map m : made) m.target.close();
+        made.clear();
     }
 
     void again() {

@@ -3,6 +3,9 @@ uniform vec3 uZenith, uWest, uEast, uSunSeen, uSunGlow;
 uniform vec3 uVeil; // what hangs between the trees, lit by the sky alone
 uniform vec4 uHaze; // how thick at sea level, one over how fast it thins with height, height of the eye above the sea, how far at most
 
+// What smoothstep does, but from 1 down to 0. With its bigger edge first that one may do whatever it likes, and on some cards it does.
+float fall(float from, float to, float x) { return 1.0 - smoothstep(to, from, x); }
+
 vec3 heaven(vec3 dir) {
     float up = max(dir.y, 0.0), flat1 = length(dir.xz) + 1e-4, west = .5 + .5 * dot(dir.xz, uSunSeen.xz) / (flat1 * length(uSunSeen.xz) + 1e-4);
     west *= west;

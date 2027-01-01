@@ -295,7 +295,8 @@ if __name__ == '__main__':
                 for a in range(1, w + 1): c.dot(8 + s * a, y + (s > 0), F[3 if a == 1 and s < 0 else 2 if s < 0 else 1])
                 c.dot(8 + s * w, y + 1 + (s > 0), F[0])
         s = '' if v == 0 else '_1'
-        save('foxglove_low' + s, c.i[16:]); save('foxglove_high' + s, c.i[:16])
+        save('foxglove_low' + s, c.i[16:])
+        if v == 0: save('foxglove_high', c.i[:16])  # the bells are the same on both
     tuft('snow_grass', ramp('6a6a5c 8f8c78 b4ae98 dcd8cc f6f8fc'), 14, 9, 3, 9, 3, tip=(250, 252, 255))
     hanging('willow_hang', ramp('3a3d2a 565a3c 7a7c54 a09e72 c4c096'), 200)
     icicles(); frost()

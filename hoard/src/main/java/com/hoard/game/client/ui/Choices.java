@@ -69,6 +69,11 @@ public final class Choices {
             }
 
             @Override
+            public String says() {
+                return id.equals("look") && Renderer.poor() ? "This card cannot draw the rich look, so it is Classic either way." : super.says();
+            }
+
+            @Override
             public void set(float v) {
                 d.set(v);
                 KEPT.setProperty(id, "" + v);
@@ -128,7 +133,7 @@ public final class Choices {
                 sight = Math.round(v);
             }
         }, "Near", "Far", "Furthest");
-        look("work", "How fine it is drawn", "Rich: soft shadows, still water, mist. Both: how far grass goes.", new Dial() {
+        look("work", "How fine it is drawn", "Rich: shadows, still water, mist. Both: smooth edges, far grass.", new Dial() {
             public float get() {
                 return work < 0 ? Renderer.usual() : work;
             }

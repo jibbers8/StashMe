@@ -18,6 +18,11 @@ public abstract class Option {
 
     public abstract void set(float v);
 
+    /** What it is for, in a line. */
+    public String says() {
+        return says;
+    }
+
     /** What a slider says beside itself. */
     public String shown() {
         return Math.round(get() * 100) + "";

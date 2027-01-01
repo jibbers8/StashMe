@@ -40,7 +40,12 @@ void main() {
     // Red, but not darker: this is when one has to see.
     // It leans to the side the blow came from, if there is one.
     float lean = mix(1.0, .35 + 1.3 * smoothstep(-.2, .8, dot(normalize(out1 + 1e-4), uHurtWay)), step(.01, dot(uHurtWay, uHurtWay)));
-    c = mix(c, vec3(min(1.0, grey * 1.15 + .2), c.g * .62, c.b * .58), clamp(uHurt * lean * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0));
+    float red = clamp(uHurt * lean * smoothstep(.12, .95, edge) * 1.2, 0.0, 1.0);
+#ifndef RICH
+    // In steps, as everything is painted there.
+    red = floor(red * 6.0 + .5) / 6.0;
+#endif
+    c = mix(c, vec3(min(1.0, grey * 1.15 + .2), c.g * .62, c.b * .58), red);
     c = mix(c, uFlash.rgb, uFlash.a);
     c *= 1.0 - uDark;
     if (abs(out1.y) > .5 - uBars * .11) c = vec3(0.0);

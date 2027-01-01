@@ -21,7 +21,7 @@ public final class Target {
     static int passes;
 
     /** 3 for GL 3.0's own calls, 2 for the ARB ones, 1 for the old EXT ones, 0 if this card cannot do it at all. */
-    private static int way() {
+    static int way() {
         if (way >= 0) return way;
         ContextCapabilities c = GLContext.getCapabilities();
         return way = c.OpenGL30 ? 3 : c.GL_ARB_framebuffer_object ? 2 : c.GL_EXT_framebuffer_object ? 1 : 0;
@@ -48,7 +48,8 @@ public final class Target {
     public final int width, height;
     /** Textures, or 0. */
     public final int colour, depth;
-    private final int frame, colourStore, depthStore, samples;
+    final int samples;
+    private final int frame, colourStore, depthStore;
 
     public Target(int width, int height, Colour colour, boolean depth) {
         this(width, height, colour, depth, 0);

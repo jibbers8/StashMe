@@ -1,5 +1,6 @@
 package com.hoard.game.client.ui;
 
+import com.hoard.engine.gl.Renderer;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.glass.Board;
 import com.hoard.engine.glass.LookBoard;
@@ -161,6 +162,11 @@ public final class Title extends Show {
         if (board instanceof TitleBoard) Choices.judge(step);
         else Choices.settle(3);
         Glass.dress(s);
+        // Nothing can be measured here, so the two are compared as this card is likely to draw them.
+        if (board instanceof LookBoard && Spare.calm() && Spare.on() && Choices.work < Renderer.usual()) {
+            float far = Math.max(s.quality.far, Renderer.usual() > 0 ? 960 : 0);
+            s.quality.all(Renderer.usual()).far = far;
+        }
         Eyes.look(s);
         Window w = Window.GLASS.begin();
         if (dark > 0) w.fill(0, 0, w.wide, w.high, com.hoard.engine.glass.Inks.alpha(com.hoard.engine.glass.Inks.NIGHT, dark));

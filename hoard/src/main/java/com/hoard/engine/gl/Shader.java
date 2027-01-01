@@ -15,8 +15,11 @@ import java.util.Map;
 /** A pair of GLSL 1.20 programs from assets/hoard/shaders: name.vert (or screen.vert if there is none) and name.frag. "#include file" on a line of its own works. */
 public final class Shader {
     private final int id;
+    private static final java.util.Set<String> SAID = new java.util.HashSet<String>();
     private final Map<String, Integer> places = new HashMap<String, Integer>();
     private static final FloatBuffer SIXTEEN = BufferUtils.createFloatBuffer(16);
+    /** To see what becomes of a card that will not take one of them: every shader with this word among its defines fails. */
+    private static final String REFUSED = System.getProperty("hoard.refuse", "");
 
     /** @param defines words set for both, such as "RICH SHADOW", which they can test with #ifdef */
     public Shader(String name, String defines, String... attributes) {
@@ -24,7 +27,15 @@ public final class Shader {
         for (String w : defines.split(" ")) if (!w.isEmpty()) d.append("#define ").append(w).append('\n');
         defines = d.toString();
         id = GL20.glCreateProgram();
-        int v = part(GL20.GL_VERTEX_SHADER, exists(name + ".vert") ? name + ".vert" : "screen.vert", defines), f = part(GL20.GL_FRAGMENT_SHADER, name + ".frag", defines);
+        int v = 0, f;
+        try {
+            v = part(GL20.GL_VERTEX_SHADER, exists(name + ".vert") ? name + ".vert" : "screen.vert", defines);
+            f = part(GL20.GL_FRAGMENT_SHADER, name + ".frag", defines);
+        } catch (IllegalStateException e) {
+            if (v != 0) GL20.glDeleteShader(v);
+            GL20.glDeleteProgram(id);
+            throw e;
+        }
         GL20.glAttachShader(id, v);
         GL20.glAttachShader(id, f);
         for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(id, i, attributes[i]);
@@ -32,14 +43,32 @@ public final class Shader {
         // They go when the program does.
         GL20.glDeleteShader(v);
         GL20.glDeleteShader(f);
-        if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) throw new IllegalStateException(name + ": " + GL20.glGetProgramInfoLog(id, 4000));
+        String says = GL20.glGetProgramInfoLog(id, 4000);
+        if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == 0) {
+            GL20.glDeleteProgram(id);
+            throw new IllegalStateException(name + ": " + says);
+        }
+        warned(name, says);
+    }
+
+    /** What a compiler only grumbles at, the next one may refuse. Some also write when all is well, and that nobody needs to read. */
+    private static void warned(String what, String says) {
+        if (says == null || !says.toLowerCase(java.util.Locale.ROOT).contains("warn")) return;
+        String line = says.trim().split("\n")[0];
+        if (SAID.add(what + line)) System.out.println("[hoard] " + what + ": " + line);
     }
 
     private static int part(int kind, String file, String defines) {
         int s = GL20.glCreateShader(kind);
         GL20.glShaderSource(s, "#version 120\n#extension GL_EXT_texture_array : enable\n" + defines + read(file));
         GL20.glCompileShader(s);
-        if (GL20.glGetShaderi(s, GL20.GL_COMPILE_STATUS) == 0) throw new IllegalStateException(file + ": " + GL20.glGetShaderInfoLog(s, 4000));
+        String says = GL20.glGetShaderInfoLog(s, 4000);
+        boolean refused = !REFUSED.isEmpty() && defines.contains(" " + REFUSED + "\n");
+        if (refused || GL20.glGetShaderi(s, GL20.GL_COMPILE_STATUS) == 0) {
+            GL20.glDeleteShader(s);
+            throw new IllegalStateException(file + ": " + (refused ? "told to refuse " + REFUSED : says));
+        }
+        warned(file, says);
         return s;
     }
 
@@ -133,8 +162,6 @@ public final class Shader {
         if (p >= 0) GL20.glUniform4(p, fours);
         return this;
     }
-
-    private static final java.util.Set<String> SAID = new java.util.HashSet<String>();
 
     /** Each is said once, or it would be a line for every picture. */
     public static void check(String when) {

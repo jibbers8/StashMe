@@ -304,7 +304,6 @@ public final class Model {
     public Model done() {
         if (corners != null) return this;
         part();
-        if (bones.size() > 100) throw new IllegalStateException(name + " has " + bones.size() + " bones, and only 100 fit");
         List<int[]> faces = new ArrayList<int[]>();
         long area = 0;
         // Twice as fine, there are two pixels round each face, and all of them begin on an even one: so half of it is a good picture too.
