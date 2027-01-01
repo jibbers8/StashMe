@@ -67,7 +67,7 @@ final class Tells implements Glass.Teller {
             double far = p.getDistanceToEntity((Entity) e);
             if (e.knowsUs() && far < 22) n.fight = true;
             boolean boss = e.boss();
-            if (boss ? !e.knowsUs() || far > 120 : far > 34) continue;
+            if (boss ? !e.knowsUs() || far > 120 : far > (com.hoard.game.client.Onslaught.on() && e != Mine.target() ? 7 : 34)) continue;
             // Only of those we have to do with: hurt lately, being fought, or off balance.
             float a = boss ? 1 : e == Mine.target() ? 1 : Math.max(0, Math.min(1, 5 - e.hurtAgo()));
             if (e.broken() || e.prime() != Blow.Prime.NONE) a = 1;

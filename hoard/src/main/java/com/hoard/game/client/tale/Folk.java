@@ -69,6 +69,8 @@ public final class Folk implements Eyes.Prop {
             motion = new Motion();
             lord = null;
             motion.seed = who.id.hashCode();
+            // Their own light, which they have back.
+            if (who.id.startsWith("forty")) motion.extra = 1;
             motion.moodIn = 0;
             // On steps and slopes each foot stands on its own bit of it.
             motion.ground = (right, ahead) -> {
@@ -106,6 +108,7 @@ public final class Folk implements Eyes.Prop {
                 case "talk": return Motion.TALK;
                 case "sing": return Motion.SING;
                 case "table": return Motion.TABLE;
+                case "chair": return Motion.CHAIR;
                 case "haul": return Motion.HAUL;
                 case "carry": return Motion.CARRY;
                 default: return Motion.STAND;
@@ -117,7 +120,7 @@ public final class Folk implements Eyes.Prop {
         One with;
         float owed;
         boolean seen;
-        boolean hushed;
+        boolean hushed, chair;
 
         /** Two who talk stop when we come by, and watch us go. */
         private void live(float dt, double far) {
@@ -133,9 +136,14 @@ public final class Folk implements Eyes.Prop {
             } else motion.moodIn = Math.min(1, motion.moodIn + dt * 2.5f);
         }
 
+        /** Whether that is where they are now. */
+        boolean at(String mark) {
+            return stand != null && stand.spot != null && stand.spot.mark.startsWith(mark);
+        }
+
         /** Not one who gets up for us. */
         boolean down() {
-            return does == Motion.SIT || does == Motion.SLEEP || does == Motion.EAT || does == Motion.DANCE || does == Motion.TABLE;
+            return does == Motion.SIT || does == Motion.SLEEP || does == Motion.EAT || does == Motion.DANCE || does == Motion.TABLE || does == Motion.CHAIR;
         }
 
         double eyes() {
@@ -227,6 +235,7 @@ public final class Folk implements Eyes.Prop {
             m.time += dt;
             double dx = p.posX - x, dz = p.posZ - z, far = Math.sqrt(dx * dx + dz * dz);
             Talk t = Talk.with(this);
+            One speaks = t == null ? Talk.heard(this) : null;
             double up = p.posY + p.getEyeHeight();
             if (t != null && t.to != null) {
                 dx = t.to.x - x;
@@ -246,7 +255,15 @@ public final class Folk implements Eyes.Prop {
             yaw += MathHelper.clamp_float(turn * Math.min(1, dt * 5), -most, most);
             m.turning = dt > 0 ? (yaw - was) / dt : 0;
             float look = does == Motion.SLEEP || who.busy() && far > 5 && far < 9 || with != null && !hushed ? 0 : far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
-            if (Math.abs(look) > 75) look = 0;
+            // While somebody else at the table has the word they look at him.
+            if (speaks != null) {
+                dx = speaks.x - x;
+                dz = speaks.z - z;
+                far = Math.sqrt(dx * dx + dz * dz);
+                up = speaks.eyes();
+                look = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
+            }
+            if (Math.abs(look) > 75) look = speaks != null ? Math.signum(look) * 62 : 0;
             float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
             m.lookPitch += (MathHelper.clamp_float(down, -35, 35) - m.lookPitch) * Math.min(1, dt * 5);
@@ -310,6 +327,7 @@ public final class Folk implements Eyes.Prop {
         Ours.listen();
         Acted.listen();
         Muster.register();
+        Ridge.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
         MinecraftForge.EVENT_BUS.register(f);
@@ -413,6 +431,7 @@ public final class Folk implements Eyes.Prop {
                     one.pace = 4.5f;
                 }
             }
+            if (one.placed && one.chair && one.does == Motion.SIT) one.does = Motion.CHAIR;
             HERE.add(one);
         }
         for (One o : HERE) o.with = o.who.with.isEmpty() ? null : ALL.get(o.who.with);
@@ -495,7 +514,10 @@ public final class Folk implements Eyes.Prop {
             double dx = o.x - s.x, dz = o.z - s.z, far = dx * dx + dz * dz;
             if (far > 90 * 90) continue;
             if (!o.placed && far < 60 * 60) {
-                o.y = ground(w, o.x, o.y, o.z);
+                // Who is to sit where there is a chair has his feet on the floor and not on the chair.
+                o.chair = Ways.solid(w, o.x, o.y + .3, o.z);
+                if (o.does == Motion.SIT && o.chair) o.does = Motion.CHAIR;
+                else o.y = ground(w, o.x, o.y, o.z);
                 o.placed = true;
             }
             // Far off nobody can tell whether they move sixty times a second or fifteen.
@@ -635,7 +657,8 @@ public final class Folk implements Eyes.Prop {
         String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
             if (o.who.busy()) continue;
-            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",")
+            // Across the table in the council one is heard from the other end of it.
+            double s = score(p, o.x, o.y, o.z, lx, lz, o.at("council") ? 7.5 : 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",")
                     // Of several it is the one who has not had his yet.
                     && (wanted.indexOf(',') < 0 || com.hoard.rpg.story.People.of(o.who.id).news(Ours.TALE) != null) ? 1.2 : 0);
             if (s < best) {

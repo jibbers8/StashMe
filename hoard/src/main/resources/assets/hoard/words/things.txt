@@ -46,6 +46,7 @@ west         | none              | Fly into the sun              | door west    
 orla.note    | item.letter       | Read what she left            | person orla 0 1 | done:siege !taught | +taught give:point.1
 
 / What the town does with itself afterwards. Nothing to touch: a - where the words would be.
+hat          | hat               | -                             | door gate 1 -3 | sorrel.hanged |
 tub.1        | tub               | -                             | door inn 2 2    | freed.hawthorn |
 tub.2        | tub               | -                             | door inn -2 2   | freed.hawthorn |
 tub.3        | tub               | -                             | door chandler 1 -1 | freed.hawthorn |
