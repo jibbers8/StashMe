@@ -64,7 +64,7 @@ public final class Sheep extends Beast {
         dangle("earR", 3, 0, 0, 260, 10, 120, 40);
         dangle("earL", 3, 0, 0, 260, 10, 120, 40);
         size = new Size(.9, 1.2, 1.05);
-        act(new Act("bleat", 9, 9, 1, 0, 0)).holds(.12, .3).key(.2, 'o', "neck 10 0 0 | head 10 0 0 | jaw -26 0 0").key(.4, "neck 12 0 4 | jaw -14 0 0").key(.55, "neck 12 0 -4 | jaw -28 0 0").key(.7, "jaw -16 0 0 | neck 10 0 0");
+        act(new Act("bleat", 9, 9, 1, 0, 0)).walking().holds(.12, .3).key(.2, 'o', "neck 10 0 0 | head 10 0 0 | jaw -26 0 0").key(.4, "neck 12 0 4 | jaw -14 0 0").key(.55, "neck 12 0 -4 | jaw -28 0 0").key(.7, "jaw -16 0 0 | neck 10 0 0");
     }
 
     @Override

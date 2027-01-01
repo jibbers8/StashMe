@@ -46,7 +46,7 @@ public final class Chicken extends Bird {
         model.mark("eyes", h, 0, 2, -2).mark("mouth", h, 0, 1, -4);
         bird(2, 1.4);
         size = new Size(.45, .85, .75);
-        act(new Act("flap", 9, 9, .8, 0, 0)).holds(.05, .2).key(.08, 'o', "#wings 1 | #flap 1 | hip 14 0 0 | hip+ 0 1 0 | neck 10 0 0 | jaw -24 0 0").key(.6, "#wings 1 | #flap 1 | hip 16 0 0 | hip+ 0 1.4 0 | jaw -24 0 0");
+        act(new Act("flap", 9, 9, .8, 0, 0)).walking().holds(.05, .2).key(.08, 'o', "#wings 1 | #flap 1 | hip 14 0 0 | hip+ 0 1 0 | neck 10 0 0 | jaw -24 0 0").key(.6, "#wings 1 | #flap 1 | hip 16 0 0 | hip+ 0 1.4 0 | jaw -24 0 0");
     }
 
     /** 0 to 1 as she scratches, or less than 0. */
