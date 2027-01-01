@@ -98,6 +98,8 @@ public final class ArmourCaptain extends Plated {
 
     @Override
     protected void after(Pose p, Motion m, State s) {
+        // The shaft has to be where the right hand has just gone before the left can find it.
+        p.settle(shaft);
         super.after(p, m, s);
         HollowArmour.lend(this, p, m, s, shaft, armL, handL, 10, 14, 3.3f);
         float k = Bones.winding(m), gust = k * (1 + .14f * wave(m.time * 6.7));

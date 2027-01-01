@@ -52,7 +52,7 @@ public class HollowArmour extends Plated {
         ready();
         legs(4.5, 2);
         // By the drill book: the blade up across the front, both hands on it in the middle, one shoulder towards whoever it is.
-        arms(hand(7, -1, -3, 8, -34, 0), hand(2, 5, -9.4, -30, 50, 0), hand(2, 6, -8.5, -24, 62, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-5, 3, -7, 0, 20, 0), hand(-6, 2, -4, 0, 0, 0));
+        arms(hand(7, -1, -3, 8, -34, 0), hand(2, 5, -9.4, -30, 50, 0), hand(2, 4, -8.5, -28, 54, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-5, 3, -7, 0, 20, 0), hand(-6, 2, -4, 0, 0, 0));
         readyTurn = -22;
         limbs.get(footL).readyFront = 3.5f;
         limbs.get(footR).readyFront = -3;
@@ -76,6 +76,8 @@ public class HollowArmour extends Plated {
     /** Its helm goes up on the draught as it draws back, and claps down with the blow. */
     @Override
     protected void after(Pose p, Motion m, State s) {
+        // The shaft has to be where the right hand has just gone before the left can find it.
+        p.settle(blade);
         super.after(p, m, s);
         lend(this, p, m, s, blade, armL, handL, 6, 11, 2.5f);
         float k = Bones.winding(m);
@@ -83,7 +85,7 @@ public class HollowArmour extends Plated {
         move(p, head, 0, 3.4f * k, 0);
     }
 
-    /** There is nobody in the sleeve, so the shoulder itself can come a little way to where the hand has to be: on the shaft, this far down it. */
+    /** There is nobody in the sleeve, so the shoulder itself can come a little way to where the hand has to be: on the shaft, this far down it. What is out of reach even so it takes hold of close under the other fist. */
     static void lend(Human who, Pose p, Motion m, State s, int shaft, int arm, int hand, float half, float reach, float most) {
         float much = Ease.clamp(s.ready + s.dial(who.dial("grip"))) * (1 - s.dead) * (1 - Ease.clamp(m.broken));
         if (much <= 0) return;
@@ -91,12 +93,14 @@ public class HollowArmour extends Plated {
         com.hoard.engine.model.Model.Bone b = who.model.bones.get(arm);
         float[] at = com.hoard.engine.M4.point(c, b.x, b.y, b.z, s.point);
         float x = at[0], y = at[1], z = at[2];
-        at = com.hoard.engine.M4.point(p.at[shaft], 0, 0, half, s.point);
+        float[] l = p.at[shaft];
+        float all = (reach + most) * (reach + most), ox = l[12] - x, oy = l[13] - y, oz = l[14] - z, on = ox * l[8] + oy * l[9] + oz * l[10], in = on * on - ox * ox - oy * oy - oz * oz + all;
+        half = Math.max(2 + half * .36f, Math.min(half, -on + (float) Math.sqrt(Math.max(0, in))));
+        at = com.hoard.engine.M4.point(l, 0, 0, half, s.point);
         x = at[0] - x;
         y = at[1] - y;
         z = at[2] - z;
-        float far = (float) Math.sqrt(x * x + y * y + z * z), by = Math.min(most, far - reach) * much / far;
-        if (by <= 0) return;
+        float far = (float) Math.sqrt(x * x + y * y + z * z), by = Math.max(0, Math.min(most, far - reach)) * much / far;
         move(p, arm, (c[0] * x + c[1] * y + c[2] * z) * by, (c[4] * x + c[5] * y + c[6] * z) * by, (c[8] * x + c[9] * y + c[10] * z) * by);
         who.hold(p, s, hand, shaft, 0, 0, half, much);
     }
