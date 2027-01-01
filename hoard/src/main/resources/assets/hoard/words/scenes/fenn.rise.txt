@@ -1,0 +1,11 @@
+/ A court that has been under water for nine years, and its host, who is very glad of company.
+at seat fenn
+silence 6
+dark 1
+cam 10 -2 1.2 -> 0 0 1.4 fov 46
+dark 0 for 1.4
+go 6 -1 1.5 -> fenn fov 42 for 3.2
+music lord.fenn
+title fenn
+shot face fenn for 3
+leave to fenn

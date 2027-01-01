@@ -286,6 +286,8 @@ public final class Folk implements Eyes.Prop {
     public static void register() {
         Folk f = new Folk();
         Ours.listen();
+        Acted.listen();
+        Muster.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
         MinecraftForge.EVENT_BUS.register(f);
@@ -571,7 +573,7 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy()) return;
         push(p);
-        if (lord(p, pressed)) return;
+        if (lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
             return;

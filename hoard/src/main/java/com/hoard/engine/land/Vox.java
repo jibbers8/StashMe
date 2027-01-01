@@ -155,11 +155,19 @@ public enum Vox {
     CLOTH_RED(skin(Look.SOLID, "cloth_red")), CLOTH_BLUE(skin(Look.SOLID, "cloth_blue")), CLOTH_GREEN(skin(Look.SOLID, "cloth_green")), CLOTH_CREAM(skin(Look.SOLID, "cloth_cream")),
     AWNING_RED(skin(Look.SOLID, "awning_red")), AWNING_BLUE(skin(Look.SOLID, "awning_blue")), RUG(skin(Look.SOLID, "rug", "cloth_red", "cloth_red")), LEATHER(skin(Look.SOLID, "leather")), ROPE(skin(Look.SOLID, "rope").soft()),
     BONE(skin(Look.SOLID, "bone")), BONES(skin(Look.SOLID, "bone_heap")), SKULL(skin(Look.SOLID, "bone", "skull", "bone")), PIPE(skin(Look.SOLID, "iron", "pipe", "iron")), PIPE_MOUTH(skin(Look.SOLID, "iron", "pipe_mouth", "iron")), PIPE_WEED(skin(Look.SOLID, "iron", "pipe_weed", "iron")), KEYS(skin(Look.SOLID, "keys", "plank_dark", "plank_dark")), BRACKET(skin(Look.SOLID, "bracket", "bracket_side", "bracket_side")), POTTED(skin(Look.PLANT, "potted")), TALLY(skin(Look.SOLID, "timber_lie", "tally", "timber_lie")), TALLY_END(skin(Look.SOLID, "timber_lie", "tally_end", "timber_lie")), BLOSSOM(skin(Look.SOLID, "blossom")),
+    /** Doors out of other people's houses, upper half and lower. */
+    DOOR_RED(skin(Look.SOLID, "door_red_low")), DOOR_RED_TOP(skin(Look.SOLID, "door_red_top")), DOOR_BLUE(skin(Look.SOLID, "door_blue_low")), DOOR_BLUE_TOP(skin(Look.SOLID, "door_blue_top")),
+    DOOR_GREEN(skin(Look.SOLID, "door_green_low")), DOOR_GREEN_TOP(skin(Look.SOLID, "door_green_top")), DOOR_OCHRE(skin(Look.SOLID, "door_ochre_low")), DOOR_OCHRE_TOP(skin(Look.SOLID, "door_ochre_top")),
+    DOOR_BARE(skin(Look.SOLID, "door_bare_low")), DOOR_BARE_TOP(skin(Look.SOLID, "door_bare_top")),
+    CANVAS(skin(Look.SOLID, "canvas")), CANVAS_WET(skin(Look.SOLID, "canvas_wet")), RUG_BLUE(skin(Look.SOLID, "rug_blue", "cloth_blue", "cloth_blue")),
     // Flat things cut out of their tile, for the FLAT forms. They do not move and must not be made bushy: sway is 0, or little for cloth
     BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),
     LINEN(skin(Look.LEAF, "linen").sway(.35f)), LINEN_BLUE(skin(Look.LEAF, "linen_blue").sway(.35f)), LINEN_RED(skin(Look.LEAF, "linen_red").sway(.35f)),
     SIGN_INN(skin(Look.SOLID, "sign_inn")), SIGN_SMITH(skin(Look.SOLID, "sign_smith")), SIGN_WAX(skin(Look.SOLID, "sign_wax")),
+    // The two halls: Kilnhall's black cloth and running iron, and what the Gilded build with, which neither dulls nor wears. DUSK is a shadow laid in stone
+    CLOTH_BLACK(skin(Look.SOLID, "cloth_black")), CLOTH_GOLD(skin(Look.SOLID, "cloth_gold")), MOLTEN(skin(Look.SOLID, "molten").glow(15, 9, 4)),
+    IVORY(skin(Look.SOLID, "ivory")), IVORY_TRIM(skin(Look.SOLID, "ivory_trim")), DUSK(skin(Look.SOLID, "dusk")), GILT(skin(Look.SOLID, "gilt")),
     CABBAGE(skin(Look.PLANT, "cabbage")), WHEAT(skin(Look.PLANT, "wheat").sway(.8f)), HERBS(skin(Look.PLANT, "herbs").sway(.5f)),
     ;
 

@@ -44,6 +44,8 @@ class Freed implements Hold.Scene {
     protected final List<Shot> shots = new java.util.ArrayList<Shot>();
     protected float t;
     private float all;
+    /** How long we look at something else before the country has any of it. */
+    private float before;
     private String word = "", under = "";
     private int beacons;
     private float skip;
@@ -66,6 +68,16 @@ class Freed implements Hold.Scene {
         } else if (who.equals("dirge")) {
             word = "The Dead";
             under = Ours.TALE.flag("dead.sworn") ? "All but forty" : "All of them";
+            if (Muster.stands()) {
+                // First those in the nave, who are the reason for it: their faces, and then from behind them, against the window.
+                boolean sworn = Ours.TALE.flag("dead.sworn");
+                double[] f = Muster.front();
+                add(f[0] - 3, f[1] + 2.3, f[2] + 5.5, 1.2, -.2, -1.5, -72, 7, -14, -3, 58, sworn ? 4.6 : 5.4);
+                if (sworn) add(f[0] + 27.5, f[1] + 1.5, f[2] + 3.4, .6, .3, .6, 97, 0, 8, -3, 60, 8.4);
+                else add(f[0] + 26, f[1] + 3.4, f[2] + 4, -2, 2.5, -1, 98, 3, -4, -18, 64, 7.6);
+                for (Shot s : shots) before += s.long_;
+                Muster.told(sworn);
+            }
             add("sight sallows", 0, 5, 0, 0, 3, 8, 172, -2, 8, -12, 66, 6);
             Places.Place l = Hoard.places().one("lair dirge");
             add(l.x + 70, l.y + 34, l.z + 30, -6, 12, 0, 110, 0, -8, -20, 68, 6);
@@ -149,7 +161,7 @@ class Freed implements Hold.Scene {
             double far = t < 11.5f ? 245 * Math.pow(t / 11.5, 1.5) : 245 + 15 * (t - 11.5) * (t - 11.5);
             return (float) Math.min(1, Math.sqrt(far / 1300));
         }
-        if (who.equals("dirge")) return Math.min(1, t / 26);
+        if (who.equals("dirge")) return Math.max(0, Math.min(1, (t - before) / 26));
         // Each beacon as we come to it.
         float at = t;
         for (int i = 0; i < shots.size(); at -= shots.get(i++).long_)
@@ -232,12 +244,12 @@ class Freed implements Hold.Scene {
             w.pop();
             return;
         }
-        float a = Math.max(0, Math.min(1, Math.min((t - 1.6f) * .8f, (until - 1.2f - t) * 1.2f)));
+        float a = Math.max(0, Math.min(1, Math.min((t - before - 1.6f) * .8f, (until - 1.2f - t) * 1.2f)));
         if (a <= 0 || word.isEmpty()) return;
         int len = Letters.QUILL.width(word) * 2, y = w.high - w.high / 5 - 34;
         w.push(0, 0, a);
         Big.rimmed(w, word, (w.wide - len) / 2f, y, Inks.PALE);
-        Letters.PLAIN.rimmed(w, under, (w.wide - Letters.PLAIN.width(under)) / 2, y + 32, Inks.alpha(Inks.DIM, Math.max(0, Math.min(1, t - 2.8f))));
+        Letters.PLAIN.rimmed(w, under, (w.wide - Letters.PLAIN.width(under)) / 2, y + 32, Inks.alpha(Inks.DIM, Math.max(0, Math.min(1, t - before - 2.8f))));
         w.pop();
     }
 
