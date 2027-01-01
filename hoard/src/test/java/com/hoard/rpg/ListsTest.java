@@ -135,7 +135,7 @@ public class ListsTest {
         for (Things.Thing t : Things.all(places())) {
             if (t.look.startsWith("weapon.")) check(Weapons.has(t.look.substring(7)), t.id + " looks like " + t.look);
             else if (t.look.startsWith("item.")) check(!Items.of(t.look.substring(5)).says.isEmpty(), t.id + " looks like " + t.look);
-            else check(t.look.matches("none|chest|egg|box|osric|tub|candles|brazier"), t.id + " looks like " + t.look);
+            else check(t.look.matches("none|chest|egg|box|osric|tub|candles|brazier|hat"), t.id + " looks like " + t.look);
             check(!t.words.isEmpty() && Letters.PLAIN.width(t.words) < 200, t.id + ": " + t.words);
         }
         for (People.Person p : People.all()) check(Roster.role(p.id.split("/")[0].replace("lord.", "")) != null, p.id + " has no body");

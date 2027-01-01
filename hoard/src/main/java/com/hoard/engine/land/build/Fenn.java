@@ -30,7 +30,7 @@ final class Fenn extends Home {
         }
         pillars();
         eye();
-        seat();
+        chair();
         feast();
         waiting();
         tower();
@@ -103,7 +103,7 @@ final class Fenn extends Home {
     }
 
     /** His own boat, stood on its end, with his sign over it in silver. */
-    private void seat() {
+    private void chair() {
         for (int i = 0; i < 2; i++) {
             int a = X0 + 5 - i * 2, half = 5 - i * 2;
             box(X0, FLOOR + i, MID - half, a, FLOOR + i, MID + half, trim);
@@ -231,11 +231,12 @@ final class Fenn extends Home {
         p.candles(1, TOP + 1, 1);
         p.roof(-3, -3, 3, 3, TOP + 7, true, 1.5, 1, true, 0, Mix.of(Vox.SLATES, Vox.SLATES_B).worn(Vox.SLATES_MOSS, .7), Mix.PLANK_OLD, null);
         for (int s = 0; s < 4; s++) if (s != 0) p.lancet(s == E ? 3 : s == W ? -3 : 0, TOP + 3, s == S ? 3 : 0, 1, 2, s, 1, s == S ? Vox.STAIN_GREEN : null, trim);
+        // (limbs do not turn with the rest)
         p.set(0, TOP + 13, 0, Vox.IRON_COLD, Form.limb(3));
-        p.set(0, TOP + 14, 0, Vox.IRON_COLD, Form.limb(2 | 32));
-        p.set(1, TOP + 14, 0, Vox.IRON_COLD, Form.limb(16 | 1));
-        p.set(1, TOP + 15, 0, Vox.IRON_COLD, Form.limb(2 | 32));
-        p.set(2, TOP + 15, 0, Vox.IRON_COLD, Form.limb(16));
+        p.set(0, TOP + 14, 0, Vox.IRON_COLD, Form.limb(2 | 16));
+        p.set(1, TOP + 14, 0, Vox.IRON_COLD, Form.limb(32 | 1));
+        p.set(1, TOP + 15, 0, Vox.IRON_COLD, Form.limb(2 | 16));
+        p.set(2, TOP + 15, 0, Vox.IRON_COLD, Form.limb(32));
         mark("door fenn", 433.5, TOP + 1, 757.5, S, 0);
     }
 

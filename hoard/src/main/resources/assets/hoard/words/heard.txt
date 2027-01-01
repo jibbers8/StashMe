@@ -114,6 +114,50 @@ townsman 3   | dawn             | Pass, friend. I'm off at six. There's a *six*.
 townsman 4   | dawn             | They've stopped biting. It's *day*. I don't mind.
 innkeep      | dawn             | Closing time! (laugh) I've waited eleven years to say that.
 groom        | freed.hawthorn   | She's down on the bank again. Eating somebody's *hat*, I expect.
-groom        | !dawn            | Three pegs, three bridles. I do the brass on Sundays. It's always Sunday.
+groom        | !dawn            | Three pegs, three bridles. I do the brass on Tuesdays. It's always Tuesday.
 groom        | dawn             | Stop looking at it, Biscuit. You'll go blind, and then where will we be?
 reeve        | dawn             | Thursday. Friday. I've *missed* them.
+/ Those who live in Kilnhall.
+townswoman 20 | !felled.hald   | You start by the door, where it's cold. Somebody dies, and you move *up*.
+townsman 20  | !felled.hald    | Nine days, we walked. I'd knelt before he'd finished asking.
+townswoman 21 | !freed.kiln    | What noise? (still) There's no noise.
+townswoman 21 | freed.kiln     | I did hear it. (still) I want somebody to know that. I did hear it.
+townsman 21  | !freed.kiln     | It's the mountain. He says it's the mountain.
+townswoman 22 | !freed.kiln    | (still) Yes. That's what he says.
+townsman 22  | !freed.kiln     | You never get used to being warm. You keep *checking*.
+townswoman 23 | !freed.kiln    | My mother's two valleys down. I send her a coal when I can. It's always gone out.
+townswoman 23 | freed.kiln     | My mother's got a fire. She sent me a *coal*. (laugh) It was still hot.
+townswoman 24 | freed.kiln     | I woke up. (still) Nothing had woken me. I lay there and waited for it.
+townsman 23  | !felled.hald    | He cuts the bread himself, every night. His own comes last. I've watched.
+townsman 23  | felled.hald     | Somebody'll have to cut the bread. (still) Nobody's touched the knife.
+townswoman 25 | felled.hald    | She counted us out. I was a hundred and ninety. I never knew I had a *number*.
+townswoman 25 | !felled.hald   | There's three sleep in my bed, in turns. It's never cold, and it's never mine.
+townsman 24  | !freed.kiln     | It comes up through your boots, like. (still) You stop asking what.
+townsman 25  | freed.kiln      | We could all go home. (still) We keep *saying* it. Nobody's packed.
+townswoman 26 | !freed.kiln    | She's up again, the daughter. You hear her stop. It's always the same stone.
+townswoman 27 | !felled.hald   | It's only kneeling. You kneel to light a fire, don't you? It's only that.
+townsman 26  | !felled.hald    | No axes past the step. No swords. You can bring a light.
+townsman 26  | freed.kiln      | I'm on the door. (shrug) There's no door. She's had it off. I still come.
+townsman 27  | freed.kiln      | That's the first log we've *cut* for eleven years. I'd forgotten it was work.
+townsman 28  | !freed.kiln     | I can't sit with my back to that wall. Some can.
+/ Those who stayed out.
+guest 1      | !felled.amaranth | We're just sitting down. (still) We are always just sitting down.
+guest 1      | felled.amaranth | The soup. Taste it. (still) It's gone *cold*.
+guest 2      |                  | He's a bit taller. (still) He might be a *bit* taller.
+guest 3      | !felled.amaranth | I turn it over. It runs out. I turn it over.
+guest 3      | felled.amaranth  | It's run out. (still) I don't think that I'll turn it over.
+guest 4      | !felled.amaranth | Do have some. There's never any less of it.
+guest 4      | felled.amaranth  | Nobody get up. Let's just all stay as we are. (still) Pass the bread.
+guest 5      | !felled.amaranth | One can see them from the steps, down there. They're so *tired*.
+guest 5      | felled.amaranth  | My hands are shaking. Look at that. (still) I'd forgotten they were old.
+guest 6      | !felled.amaranth | I've not had to cut anything since I came. I do like to hold the shears.
+guest 6      | felled.amaranth  | One's dropped. A petal. (still) Look at it, lying there.
+davy         | !dawn            | Fff. (still) Fff. (sigh) No.
+davy         | dawn             | Fff... (still) That was nearly one.
+/ And those on our wall.
+leaving billman/1 |              | Same stone. (still) Somebody's kept my stone.
+leaving bowman/1 |               | Paid on a Tuesday. (still) They're *all* Tuesdays.
+leaving billman/2 |              | New boots. I keep looking down.
+forty/1      |                   | Good evening. (still) Is it always evening?
+forty/3      |                   | I left an apple on this wall. (still) It would be gone, I suppose.
+forty/5      |                   | My wife lives in that street. (still) No. I shall not wave.

@@ -18,6 +18,8 @@
 @ council 5 | siege=1 | sit
 @ door keep 0 -4 | siege>1 siege<6
 @ throne 2 -3 | sun=8
+@ throne | dawn crown.maud | sit
+@ council 5 | dawn crown.none | sit
 @ hearth 3 4 0
 ? road<6
 (sorry) If you have come about the noise, that is my stomach.
@@ -239,7 +241,7 @@ Whoever a dragon wakes for may sit there. I have sat there thirty years, and did
 It is yours, if you want it. It is mine, if you say so. Or it is nobody's.
 > I'll sit in it. | | +crown.mine do:dawn finish:sun
   (still) Then take my arm. It is a high step. Everybody falls up it the first time.
-> You sit down, ma'am. I'll stand by you. | | +crown.maud do:dawn finish:sun
+> You sit down, ma'am. | | +crown.maud do:dawn finish:sun
   (still) After that? (still) Then they shall hear it from me. All of it, in the square. In the *morning*.
 > Leave it empty. | | +crown.none do:dawn finish:sun
   (still) Yes. (still) Then somebody had better fetch a longer table.
@@ -712,7 +714,7 @@ People come up to get warm. I say, you've a fire at home now. They say, yes. The
 # lord.hald | Lord Hald Marrow | Lord Marrow
 ? !met.hald freed.kiln
 (still) Come nearer. There is no fire. You will know about that. We sit close.
-Three hundred and eleven. They could have gone down to the valley, where it is warm. They asked me what I would do.
+They could all have gone down to the valley, where it is warm. They asked me what I would do.
 > There was a dragon under this floor.
   (still) There was. He was in pain, and I weighed it every evening. One of him, and three hundred and eleven of them.
 > You could all come down.
@@ -1075,6 +1077,32 @@ I had a speech ready for the Chancellor. Eight years, I'd been working on it. He
 Goblins? By the week. In advance. And they never once sent me a bill.
 Mind your back in a fair fight. Mind everything else in the other kind.
 
+# davy | Davy | the young man at the gate
+@ door gate 7 4 | sorrel.spared
+? once sorrel.spared !dead.sworn
+(still) Evening.
+> Good evening, Davy.
+  (still) Everybody says that. I think Bess told them to. (still) It's all right. It does help, a bit.
+> You're the one who shot him.
+  (still) Yes. Everybody else says good evening. I think Bess told them to. (still) That's all right. I'd sooner that.
+I carried the water, on that wall. I was eleven. He taught me to whistle. I can't do it now. My mouth won't.
+I'd had the bow up such a long time. And he looked round, and he said, "*Davy!*" Like it was my birthday.
+(still) And I let go. I've tried to remember if I meant to.
+(still) I'll be here. If anybody wants the road watched.
+? once dead.sworn siege<2
+(still) He's in there. Sir Osric. I can hear him, telling Tibb to stand up.
+> Have you been in?
+  (still) As far as the arch. He said, "*There* you are. You've grown." (still) He was only *glad* again.
+> He isn't cross with you.
+  (still) No. I got as far as the arch. He said, "*There* you are. You've grown." (still) He was only *glad* again.
+(still) I don't know what to do with that. I thought there would be more.
+~ dawn
+(still) Captain takes his hat off to me. Every morning. I wish he wouldn't. (still) I'd mind if he didn't.
+~ done:siege
+(still) They asked me if I'd take a bow. I said I'd carry the water. So I carried the water.
+~
+(still) I've got an eye on the road. I'm no good for much else.
+
 # lord.sorrel | Captain Sorrel | Captain Sorrel
 ? !met.sorrel
 (wave) You'll be the boy who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
@@ -1111,7 +1139,7 @@ They're all stood outside that wall, listening. What's it to be?
 # ghost.knight | Sir Osric Vane | Sir Osric
 @ door orrin 3 -2 | !freed.dirge
 @ door gate -4 -2 | dead.sworn siege<2
-? dead.sworn freed.dirge
+? once dead.sworn freed.dirge
 (cross) Who's on this gate? *Tibb?* Stand up *straight*, man, there are dead people watching!
 (still) You came and got me, then. I said you would. I was saying it to the sandwich man, all day.
 > Are you all right, sir?
@@ -1149,6 +1177,11 @@ The sexton had it out. Lull. Up on the barrows, with a spade.
   (laugh) I'm dead, lad. It's wonderfully steadying. (sorry) Keep your guard up. Not like that. *Up.*
 > I'll get you out.
   (sorry) I know you will. I'd have said so before, only I was busy being in charge.
+~ dead.sworn sorrel.spared
+(still) Young Davy's out by the gate. I told him he'd grown. Well, he *has*. What else does one say?
+~ dead.sworn
+(cross) That's a *good* wall. They built it properly. I used to sit just there and eat an onion.
+(still) We had one song, all forty of us, and nobody could ever agree about the second verse.
 ~
 (cross) Nine *years*, he says. And he's got a *sandwich*.
 Shield up. No. Well... yes, actually. That's better.
@@ -1269,7 +1302,7 @@ He could be at your fire before you are. You need only leave that pipe on my wal
 How very sad. I do so dislike to raise my voice. (still) Gentlemen. Would you see to the doors.
 ? down.fenn !felled.fenn old.dirge
 (still) Ah. It is cold. (still) I had quite forgotten that it was *cold*.
-A letter came about your wagon. No name. I said that I do not meddle with the living. I ought to have warned him.
+A letter came about your wagon. No name. I do not meddle with the living. I ought to have warned him.
 (still) I had every drowned man in the country at this table, and never once the Prince. I found that curious.
 She wrote to ask me, every year. Her Majesty. (still) She always asked as if she knew.
 Somebody will have to go up and tell the lady on the bank. (still) It should not be a letter.
@@ -1279,7 +1312,7 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
 ? down.fenn !felled.fenn
 (still) Ah. It is cold. (still) I had quite forgotten that it was *cold*.
 Take the pipe. When it sounds, she will come. She always thinks that it is somebody calling her.
-A letter came about your wagon. No name. I said that I do not meddle with the living. I ought to have warned him.
+A letter came about your wagon. No name. I do not meddle with the living. I ought to have warned him.
 (still) I have had every drowned man in the country at this table. I have never had the Prince.
 > Then he isn't dead?
   (still) I said only that he has not come. Her Majesty writes to ask, every year. She asks as if she knew.
@@ -1514,6 +1547,68 @@ I told her that I would be home before dark. I saw it stop, up there. And I thou
 What will you tell her? (still) No. Do not tell me.
 (still) She is still playing. Do you hear? Let her get to the end of the tune. Then go.
 ! do:felled.amaranth
+
+# wenna | Wenna | the girl with the fiddle
+@ dial evenhall 0 2 | !freed.vesper
+? once !felled.amaranth
+(glad) Did you come up from the beach? You'll be cold. You won't be, in a minute.
+> It goes wrong there. In the tune.
+  (laugh) It does! Just there! It's the third finger. I've *nearly* had it, ever since I came.
+> How long have you been here?
+  Since I had the cough. I keep thinking I'll miss it. (laugh) You wait. It goes wrong just here. I *nearly* have it.
+My mum carried me up. She went back down for the blankets. (still) It's been a while. She'll have got talking.
+(still) Are you here to stop it? He said that somebody might. He said we were to be nice to you.
+? once felled.amaranth
+(still) That was all of it. I got to the end. (still) It's shorter than I thought.
+> It was good.
+  (still) It was, wasn't it? (still) I wish she'd heard. My mum. She'd have come in on the low part.
+> Are you frightened?
+  (still) A bit. It's tickling again. In my chest. (still) Don't say sorry. I had ever such a long time.
+(still) Would you go down slowly? I'd like to see it do it.
+~ felled.amaranth
+(still) Go on. I'm all right. I've got a good place.
+~
+Listen. Here it comes. Here it comes... (sigh) Oh. *Nearly*.
+He sits on that step and hears me get it wrong. He's never once said.
+
+# guest child | Perrin | the boy by the post
+@ post evenhall | !freed.vesper
+? once !felled.amaranth
+(wave) Am I taller? Look at the notch. Look! Am I?
+> A bit, I think.
+  (glad) I *said* so! (still) You didn't look at each other first. Everybody else looks at each other first.
+> No. You're the same.
+  (still) That's what I think. Everybody else says, a bit. They look at each other first.
+I'm going to be a sailor. You've got to be up to *there*.
+~ felled.amaranth
+(sorry) My shoes hurt. (still) They never hurt before. (glad) They *hurt*!
+~
+When I'm eight I'm getting a knife. I'm going to be eight *next*.
+It's a good post. I've worn a place in it, with my head.
+
+# guest 1 | |
+@ glass evenhall -14 -1 | !freed.vesper
+* sit 0 -2
+
+# guest 2 | |
+@ post evenhall 2 -1 | !freed.vesper
+* stand
+
+# guest 3 | |
+@ glass evenhall | !freed.vesper
+* stand
+
+# guest 4 | |
+@ glass evenhall -12 -1 | !freed.vesper
+* sit 0 -2
+
+# guest 5 | |
+@ sight evenhall -9 4 | !freed.vesper
+* stroll
+
+# guest 6 | |
+@ sight evenhall -14 -16 | !freed.vesper
+* work
 
 # townsman 1 | Mr Arkwright | Mr Arkwright
 @ person folk 1
@@ -1834,3 +1929,41 @@ I bake on the candle. It's a bun a day. We take turns.
 # townsman 28 | |
 @ kiln folk 16
 * sit -2 0
+
+/ ---- and those who stand on our wall because of us
+
+# leaving billman/1 | |
+@ siege post 2 | sorrel.spared siege<2
+@ siege post 2 | sorrel.spared done:siege
+
+# leaving bowman/1 | |
+@ siege post 5 | sorrel.spared siege<2
+@ siege post 5 | sorrel.spared done:siege
+
+# leaving billman/2 | |
+@ siege post 9 | sorrel.spared siege<2
+@ siege post 9 | sorrel.spared done:siege
+
+# marrow shieldman/1 | |
+@ siege post 7 | siege=1
+
+# marrow hammerman/1 | |
+@ siege post 12 | siege=1
+
+# forty/1 | |
+@ siege post 1 | dead.sworn siege<2
+
+# forty/2 | |
+@ siege post 3 | dead.sworn siege<2
+
+# forty/3 | |
+@ siege post 4 | dead.sworn siege<2
+
+# forty/4 | |
+@ siege post 6 | dead.sworn siege<2
+
+# forty/5 | |
+@ siege post 8 | dead.sworn siege<2
+
+# forty/6 | |
+@ siege post 10 | dead.sworn siege<2
