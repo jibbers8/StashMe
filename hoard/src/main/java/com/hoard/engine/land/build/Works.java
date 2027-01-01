@@ -87,12 +87,12 @@ class Works extends Plot {
             }
     }
 
-    /** Something gilt at the top of a roof, and perhaps a flag. The wind is from the sun. */
+    /** Something gilt at the top of a roof, and perhaps the flag of whoever holds the place: any cloth will do to ask for it. The wind is from the sun. */
     void finial(int u, int y, int w, int pole, Vox flag) {
         for (int k = 1; k < 5 && !solid(u, y - k, w); k++) set(u, y - k, w, Vox.IRON, Form.PILLAR);
         for (int k = 0; k < pole; k++) set(u, y + k, w, k < 1 ? Vox.BRASS : Vox.IRON, k < 1 ? Form.PILLAR : Form.ROD);
         set(u, y + pole, w, Vox.BRASS, Form.POT);
-        if (flag != null) for (int i = 1; i <= 3; i++) for (int k = 0; k < (i == 3 ? 1 : 2); k++) v.set(x(u, w) + i, y + pole - 1 - k, z(u, w), flag, Form.PANE_X);
+        if (flag != null) c.places.mark("banner " + holder() + " fly", x(u, w) + .5, y + pole, z(u, w) + .5, -90, 3.5f);
     }
 
     // ---- square things

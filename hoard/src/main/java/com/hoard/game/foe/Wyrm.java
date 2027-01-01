@@ -305,7 +305,7 @@ abstract class Wyrm extends Mind {
     }
 
     /** Whoever struck it last, and failing that whoever is there, even lying down. */
-    private EntityPlayerMP winner() {
+    EntityPlayerMP winner() {
         if (me.by != null) return me.by;
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) return (EntityPlayerMP) p;
         return null;

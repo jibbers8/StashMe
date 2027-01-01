@@ -239,6 +239,14 @@ final class Band {
     /** May this one go in now? Ask every tick until it is told so. */
     boolean may(EntityFoe f) {
         if (turn.contains(f)) return true;
+        // Among themselves nobody waits for his turn, only for his breath.
+        if (f.mind.target instanceof EntityFoe) {
+            if (f.mind.waited < 14 + f.getEntityId() % 5 * 5) {
+                f.mind.waited++;
+                return false;
+            }
+            return true;
+        }
         if (!asking.contains(f)) asking.add(f);
         return false;
     }

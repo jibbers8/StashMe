@@ -144,6 +144,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         poise = kind.poise;
         if (kind.way == Foe.Way.DRAGON && !worldObj.isRemote) mind = Lairs.mind(this);
         if (kind.way == Foe.Way.LORD && !worldObj.isRemote) mind = Seats.mind(this);
+        if (kind.way == Foe.Way.THING && !worldObj.isRemote) mind = new Still(this);
         return this;
     }
 
@@ -174,6 +175,57 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return worldObj.isRemote ? mild : peace;
     }
 
+    /** It stands beside us. Nothing we do touches it, nothing it does touches us, and nobody counts it among his troubles. */
+    private boolean ours;
+
+    public EntityFoe ally() {
+        ours = true;
+        return side("ours").atPeace();
+    }
+
+    /** Whether it is one of ours, on either side. */
+    public boolean ours() {
+        return ours;
+    }
+
+    /** More than 0: it stands in a battle, and minds whoever is this near its place, and not only whoever is near us. See {@link Mind#foe}. */
+    double field;
+    /** What its blows are worth to others of its kind, as against what they are worth to us: two soldiers ought to be at it for a while. */
+    float among = 1;
+
+    /** On a ladder: x and y of its foot, x and y of its head, z, and how fast. Null when it has the ground under it. */
+    double[] rungs;
+
+    /** Starts up it from so far up already. */
+    void climbs(double x, double y, double topX, double top, double z, float yaw, double speed) {
+        rungs = new double[]{x, y, topX, top, z, speed};
+        rotationYaw = rotationYawHead = renderYawOffset = yaw;
+        onGround = false;
+    }
+
+    /** Hand over hand, and there is nothing else it can do meanwhile. Whoever is struck there comes off. */
+    private void rung() {
+        if (flinch > 0 || broken > 0 || held > 0) {
+            rungs = null;
+            drop();
+            legs.still();
+            legs.vx = Math.sin(Math.toRadians(rotationYaw)) * 4;
+            legs.vz = -Math.cos(Math.toRadians(rotationYaw)) * 4;
+            return;
+        }
+        if (act == null) begin("climb");
+        actTime += .05f;
+        if (actTime > act.end - .01f) actTime -= act.end - .01f;
+        double up = Math.min(rungs[3], posY + rungs[5] * slow() / 20), k = (up - rungs[1]) / (rungs[3] - rungs[1]);
+        setPosition(rungs[0] + (rungs[2] - rungs[0]) * k, up, rungs[4]);
+        if (up < rungs[3] - .01) return;
+        // Over the top, with a shove behind him.
+        double a = Math.toRadians(rotationYaw);
+        drop();
+        setPosition(posX - Math.sin(a) * 1.9, rungs[3] + .1, posZ + Math.cos(a) * 1.9);
+        legs.still();
+        rungs = null;
+    }
 
     public EntityFoe side(String with) {
         side = with;
@@ -295,7 +347,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     public boolean knowsUs() {
-        return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
+        return !ours && (worldObj.isRemote ? told() != null && told().alert > .5f : aware);
     }
 
     /** Whether it lies asleep, on either side. */
@@ -487,7 +539,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
      * dies when its health is.
      */
     public Blow.Outcome take(Blow b) {
-        if (isDead || worldObj.isRemote || dying >= 0 || safe) return Blow.Outcome.MISSED;
+        if (safe && !isDead && !worldObj.isRemote && dying < 0 && mind.tapped(b)) return Blow.Outcome.HURT;
+        if (isDead || worldObj.isRemote || dying >= 0 || safe || ours && b.from instanceof EntityPlayer) return Blow.Outcome.MISSED;
         if (b.from instanceof EntityPlayerMP) by = (EntityPlayerMP) b.from;
         double wx = b.way == null ? b.from == null ? 0 : posX - b.from.posX : b.way.xCoord, wz = b.way == null ? b.from == null ? 1 : posZ - b.from.posZ : b.way.zCoord, l = Math.max(1e-4, Math.sqrt(wx * wx + wz * wz));
         wx /= l;
@@ -738,6 +791,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
                     struckUs = true;
                     ((EntityFoe) at).take(towards((EntityFoe) at));
                 }
+                // A hammer comes down on whoever stands there, and not on one alone.
+                if (struckUs && move.ring > 0) for (EntityFoe f : Foes.all()) if (f != at && f.against(this) && f.getDistanceSqToEntity(this) < move.ring * move.ring) f.take(towards(f));
                 if (lure != null && lureLeft > 0 && getDistanceToEntity(lure) < act.reach + 1) {
                     struckUs = true;
                     lure.attackEntityFrom(DamageSource.causeMobDamage(this), move.harm);
@@ -775,7 +830,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
-        if (p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        if (ours || p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
         if (mind.touches(p)) return Ways.blow(worldObj, posX, posY + 2.5, posZ, p.posX, p.posY + 1, p.posZ);
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
@@ -799,7 +854,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     private Blow towards(EntityFoe o) {
-        Blow b = blow(move, 1);
+        Blow b = blow(move, among);
+        b.poise *= among;
         double dx = o.posX - posX, dz = o.posZ - posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
         b.way = new Vec3(dx / l, 0, dz / l);
         b.at = new Vec3(o.posX - dx / l * o.width / 2, o.posY + o.height * .6, o.posZ - dz / l * o.width / 2);
@@ -916,6 +972,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         else if (poise < kind.poise) poise = Math.min(kind.poise, poise + kind.poise / 40);
         if (flinch > 0) flinch--;
         if (open > 0) open--;
+        if (kind.way == Foe.Way.THING) {
+            if (act != null && (actTime += .05f) >= act.end) act = null;
+            return;
+        }
+        if (rungs != null) {
+            rung();
+            return;
+        }
         if (act != null) act();
         mind.tick();
         if (isDead || kind.way == Foe.Way.DRAGON) return;
@@ -1040,12 +1104,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     public void writeSpawnData(ByteBuf b) {
         ByteBufUtils.writeUTF8String(b, kind.id);
         b.writeBoolean(peace);
+        b.writeBoolean(ours);
     }
 
     @Override
     public void readSpawnData(ByteBuf b) {
         become(ByteBufUtils.readUTF8String(b));
         mild = b.readBoolean();
+        ours = b.readBoolean();
     }
 
     @Override

@@ -63,11 +63,11 @@ final class Tells implements Glass.Teller {
         for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
-            if (e.isDead || e.health01() <= 0) continue;
+            if (e.isDead || e.health01() <= 0 || e.ours()) continue;
             double far = p.getDistanceToEntity((Entity) e);
             if (e.knowsUs() && far < 22) n.fight = true;
             boolean boss = e.boss();
-            if (boss ? !e.knowsUs() || far > 120 : far > 34) continue;
+            if (boss ? !e.knowsUs() || far > 120 : far > (com.hoard.game.client.Onslaught.on() && e != Mine.target() ? 7 : 34)) continue;
             // Only of those we have to do with: hurt lately, being fought, or off balance.
             float a = boss ? 1 : e == Mine.target() ? 1 : Math.max(0, Math.min(1, 5 - e.hurtAgo()));
             if (e.broken() || e.prime() != Blow.Prime.NONE) a = 1;
@@ -79,6 +79,7 @@ final class Tells implements Glass.Teller {
             f.broken = e.broken() && e.kind.grand();
             f.prime = e.prime() == null ? 0 : e.prime().ordinal();
             f.boss = boss;
+            if (com.hoard.rpg.Lord.of(e.kind.id) != null) f.arms = com.hoard.rpg.glass.Cloth.shield(com.hoard.rpg.House.of(e.kind.id));
             f.alpha = a * (float) Math.min(1, (34 - far) / 6);
             if (!boss) {
                 float[] at = Glass.see(e.posX, e.posY + e.height + .45, e.posZ);

@@ -253,6 +253,7 @@ public final class Proof {
         ImageIO.write(o, "png", out);
     }
 
+    /** -Dextra=.8: how hot, how wet, how angry, or whatever else it is that this one has of its own. */
     public static void main(String[] a) throws Exception {
         System.setProperty("java.awt.headless", "true");
         File out = new File(a[0]);

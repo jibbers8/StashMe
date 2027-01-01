@@ -14,7 +14,7 @@ import java.util.Random;
 public final class Veil {
     private static String how = "";
     private static float age, lasts;
-    private static Pic cloth, sleeve, grit, lid;
+    private static Pic cloth, sleeve, grit, lid, under;
 
     private Veil() {
     }
@@ -104,6 +104,8 @@ public final class Veil {
         if (grit == null) {
             grit = grit(240, 135);
             lid = lid(120, 40);
+            under = new Pic(lid.w, lid.h);
+            for (int y = 0; y < lid.h; y++) System.arraycopy(lid.px, y * lid.w, under.px, (lid.h - 1 - y) * lid.w, lid.w);
         }
         float k = age / lasts, left = 1 - soft(k);
         c.fill(0, 0, w, h, Inks.alpha(0xFF8A6E4A, .5f * left * left));
@@ -120,8 +122,9 @@ public final class Veil {
         int dark = 0xFF120A08;
         c.fill(0, 0, w, Math.max(0, down - high + 1), dark);
         c.big(lid, w / 2f - lid.w * s / 2, down - high, s, -1);
-        float up = h - shut * (h * .46f);
-        c.fill(0, up, w, h - up, Inks.alpha(dark, Math.min(1, shut * 1.2f)));
+        float up = h - shut * (h * .46f + high * .3f);
+        c.fill(0, up + high - 1, w, Math.max(0, h - up - high + 1), dark);
+        c.big(under, w / 2f - lid.w * s / 2, up, s, -1);
     }
 
     private static Pic grit(int w, int h) {

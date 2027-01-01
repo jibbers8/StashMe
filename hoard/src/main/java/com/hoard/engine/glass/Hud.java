@@ -15,6 +15,8 @@ public final class Hud {
         /** 0 nothing, 1 burning, 2 chilled, 3 charged. */
         public int prime;
         public boolean broken, boss;
+        /** What is on his shield, if he is of a house that has one: beside his bar. */
+        public Pic arms;
     }
 
     /** A number or a word that rises out of a blow. */
@@ -504,6 +506,7 @@ public final class Hud {
             float far = b.broken ? pl : pl * b.poise;
             if (shaken) c.fill(x + (len - far) / 2, y + 11, far, 2, b.broken ? on ? 0xFFFFFFFF : Inks.FLAME_DEEP : Inks.TALLOW);
             if (b.prime > 0) c.pic(Marks.of("prime" + b.prime), x + len + 3, y);
+            if (b.arms != null) c.pic(b.arms, x - b.arms.w - 3, y - 3);
         }
         c.pop();
     }

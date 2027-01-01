@@ -399,7 +399,7 @@ public final class Ride {
     private boolean strike(String what, double reach, double wide) {
         boolean any = false;
         for (Entity e : mc.theWorld.loadedEntityList) {
-            if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
+            if (!(e instanceof EntityFoe) || ((EntityFoe) e).ours() || ((EntityFoe) e).glimpse == null || ((EntityFoe) e).glimpse.now() == null || ((EntityFoe) e).glimpse.now().dying >= 0) continue;
             double dx = e.posX - Pup.I.x, dz = e.posZ - Pup.I.z, l = Math.sqrt(dx * dx + dz * dz);
             if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
                 // They are long, and it matters which bit of them.

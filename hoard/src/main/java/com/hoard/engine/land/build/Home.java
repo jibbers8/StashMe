@@ -129,9 +129,23 @@ class Home extends Works {
         for (int w = w0; w <= w1; w++) for (int u = u0; u <= u1; u++) add(u, y, w, x, Form.LAYER1);
     }
 
-    /** Hangs down from y against that side, as long as said, three at least. */
+    /** Cloth hanging down from y against that side, so many blocks long and half as wide. Whose it is depends on who holds the place, so it is only marked here, and hung by client.Banners. */
+    void banner(String seat, int u, int y, int w, int back, int tall) {
+        mark("banner " + seat + " hang", u + .5 + DU[back] * .36, y + .95, w + .5 + DW[back] * .36, back ^ 2, tall);
+    }
+
     void banner(int u, int y, int w, int back, int tall) {
-        for (int k = 0; k < tall; k++) set(u, y - k, w, k == 0 ? Vox.BANNER_TOP : k == tall - 1 ? Vox.BANNER_END : k == 1 ? Vox.BANNER_MID : Vox.CLOTH_RED, FLAT[back]);
+        banner(holder(), u, y, w, back, tall);
+    }
+
+    /** The same on a pole of its own, standing on y. */
+    void standard(String seat, int u, int y, int w, int facing, int tall) {
+        mark("banner " + seat + " pole", u + .5, y, w + .5, facing, tall);
+    }
+
+    /** Carved and painted, a shield on a wall, two blocks high or more. */
+    void shield(String seat, int u, int y, int w, int back, double tall) {
+        mark("banner " + seat + " shield", u + .5 + DU[back] * .48, y + .5, w + .5 + DW[back] * .48, back ^ 2, tall);
     }
 
     /**

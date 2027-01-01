@@ -61,6 +61,12 @@ public final class Lairs {
         });
     }
 
+    /** Whether what is to become of that one is still going on before our eyes. */
+    public static boolean ending(String id) {
+        EntityFoe f = HERE.get(id);
+        return f != null && !f.isDead && f.mind instanceof Kiln && ((Kiln) f.mind).ending();
+    }
+
     static void clear() {
         HERE.clear();
         TOLD.clear();
@@ -200,9 +206,13 @@ public final class Lairs {
             if (f != null && (f.isDead || lost || d > FAR)) {
                 // We went down in the same moment as it did, and have woken up a long way off. It is still dead.
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
+                if (f.mind instanceof Kiln) ((Kiln) f.mind).over();
                 f.setDead();
                 HERE.remove(id);
-            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open")) && (!id.equals("kiln") || id.equals(dreamt) || Kiln.there(near))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open")) && (!id.equals("kiln") || id.equals(dreamt) || Kiln.there(near))) {
+                HERE.put(id, f = come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+                if (id.equals("kiln") && !id.equals(dreamt) && !dead(near, id) && Kiln.waits(near)) ((Kiln) f.mind).lain();
+            }
         }
     }
 
@@ -234,6 +244,7 @@ public final class Lairs {
         agree(p);
         tell(p, "");
         for (String id : Beaten.owed(what -> page(p).getBoolean(what))) {
+            if (id.equals("kiln") && Kiln.waits(p)) continue;
             // It is dying before the others' eyes this moment, and will be told to all of us when it is over.
             if (HERE.get(id) != null && !HERE.get(id).isDead && HERE.get(id).dying >= 0) continue;
             page(p).setBoolean(Beaten.dead(id), true);
@@ -244,6 +255,9 @@ public final class Lairs {
         }
     }
 
+    /** How far in behind the mouth of the furnace it is as deep as he is high. */
+    static final double IN = 7;
+
     /** Kiln comes up out of the furnace, before the eyes of whoever is there to see it. */
     static void climbs(EntityPlayerMP who) {
         Places.Place at = Hoard.places().one("lair kiln"), f = Hoard.places().one("furnace");
@@ -251,7 +265,8 @@ public final class Lairs {
         if (at == null || HERE.get("kiln") != null || dead(who, "kiln")) return;
         EntityFoe k = come(who.worldObj, "kiln", at, false);
         HERE.put("kiln", k);
-        ((Kiln) k.mind).climbs(who, f == null ? at.x : f.x, f == null ? at.z - 20 : f.z);
+        double fx = f == null ? 0 : f.x - at.x, fz = f == null ? -1 : f.z - at.z, d = Math.max(1, Math.sqrt(fx * fx + fz * fz));
+        ((Kiln) k.mind).climbs(who, f == null ? at.x : f.x + fx / d * IN, f == null ? at.z - 27 : f.z + fz / d * IN);
     }
 
     /** It is dead, and that is all there is to say about a dragon; but Dirge had forty people in there with him, and they are waiting to be told something. */

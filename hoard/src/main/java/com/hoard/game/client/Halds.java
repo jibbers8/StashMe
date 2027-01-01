@@ -20,6 +20,16 @@ final class Halds {
     static void dress(Seen o, Stage s, float dt) {
         Motion m = o.motion;
         if (m.dead >= 0 || dt <= 0) return;
+        if (m.act != null && m.act.name.equals("yield") || m.mood == Motion.YIELD && !dragged(m)) {
+            if (lies == null || lies.pose.model != o.pose.model) ((com.hoard.engine.cast.Hald) o.role).left((lies = new Stage.Actor(new com.hoard.engine.model.Pose(o.pose.model))).pose);
+            lies.at(o.x, o.y, o.z, o.yaw);
+            lying = false;
+        } else if (dragged(m)) lying = lies != null;
+        if (m.act != null && m.act.name.equals("yield")) yields(o, m.actTime, dt);
+        if (dragged(m)) {
+            drags(o, s, m.actTime, dt);
+            return;
+        }
         boolean chained = m.extra >= com.hoard.engine.cast.Hald.CHAINED;
         float t = m.actTime, heat = chained ? .25f : m.extra;
         String act = m.act == null ? "" : m.act.name;
@@ -52,6 +62,63 @@ final class Halds {
         }
         if (act.equals("stoke") && at(t, dt, 3.2)) Flying.burst(h[0], floor + .3, h[2], 46, 5, 8, .09, .1, HOT);
         chain(o, s, dt, act, t, h, floor, chained);
+    }
+
+    private static boolean dragged(Motion m) {
+        return m.act != null && m.act.name.equals("dragged");
+    }
+
+    /** His hammer where it fell, when he himself is no longer there. */
+    private static Stage.Actor lies;
+    private static boolean lying;
+
+    static void forget() {
+        lies = null;
+        lying = false;
+    }
+
+    static void left(Stage s) {
+        net.minecraft.entity.Entity p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        if (!lying || p == null) return;
+        if (p.getDistanceSq(lies.x, lies.y, lies.z) > 110 * 110) forget();
+        else s.actors.add(lies);
+    }
+
+    private static void yields(Seen o, float t, float dt) {
+        if (at(t, dt, 1.06)) {
+            double[] h = o.world(new float[]{com.hoard.engine.cast.Hald.LIES_X / 16, 0, com.hoard.engine.cast.Hald.LIES_Z / 16});
+            lands(o, h, Ways.floor(o.foe.worldObj, h[0], h[1] + .6, h[2], 6), .8, 0);
+        }
+        if (at(t, dt, 1.5)) {
+            Dust.puff(o.x, o.y, o.z, 1.8, Dust.ground(o.x, o.y, o.z));
+            Noises.at("hit.stone.heavy", o.x, o.y, o.z, 1.6f, .7f);
+            Feel.rattle(.3f);
+        }
+    }
+
+    /** Over the stones, face down, with everything he has on. */
+    private static void drags(Seen o, Stage s, float t, float dt) {
+        if (at(t, dt, .22)) {
+            Noises.at("chain.taut", o.x, o.y + 2, o.z, 3, .8f);
+            Feel.rattle(.35f);
+        }
+        if (at(t, dt, .03) || at(t, dt, .8)) Noises.at("chain.rattle", o.x, o.y + 1, o.z, 2, .8f);
+        if (at(t, dt, 1.78)) {
+            lands(o, new double[]{o.x, o.y, o.z}, o.y, .9, 0);
+            Noises.at("chain.taut", o.x, o.y + 1, o.z, 3, .7f);
+        }
+        if (t < 1.8) return;
+        double pull = (t - 1.5) * 1.15 % 1, was = (t - dt - 1.5) * 1.15 % 1;
+        if (pull < was) {
+            Noises.at("chain.taut", o.x, o.y + 1, o.z, 2.4f, .8f + .1f * Dust.R.nextFloat());
+            Noises.at("chain.drag", o.x, o.y, o.z, 2, .9f);
+        }
+        if (pull > .55) return;
+        int soil = Dust.ground(o.x, o.y, o.z);
+        for (float n = dt * 60; n > Dust.R.nextFloat(); n--) {
+            Dust.puff(o.x + Dust.off(1.2), o.y, o.z + Dust.off(1.2), .8, soil);
+            if (Dust.R.nextInt(2) == 0) Dust.mote("spark", o.x + Dust.off(1.2), o.y + .15, o.z + Dust.off(1.2), Dust.off(3), 1 + Dust.R.nextDouble() * 2, Dust.off(3), .08, -.04, HOT[Dust.R.nextInt(3)], 1, 2, 9, .2, .5);
+        }
     }
 
     /** All of its weight on one place. */

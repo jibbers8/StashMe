@@ -61,6 +61,11 @@ final class Hald extends Lord {
     }
 
     @Override
+    boolean shuffles() {
+        return false;
+    }
+
+    @Override
     void leaves() {
         cold();
     }
@@ -68,13 +73,17 @@ final class Hald extends Lord {
     /** What he has had round his arm for eleven years goes tight, and there is something on the other end that has heard all of it. */
     @Override
     void after(EntityPlayerMP who) {
+        // Nobody on the other end any more.
+        if (Lairs.dead(who, "kiln")) return;
         fire = Hoard.places().one("furnace");
         last = who;
         if (fire == null || Legs.sq(fire.x - me.posX, fire.z - me.posZ) > 48 * 48) {
             Lairs.climbs(who);
             return;
         }
-        me.rotationYaw = me.yawTo(fire.x, fire.z);
+        double fx = fire.x - cx, fz = fire.z - cz, fd = Math.max(1, Math.sqrt(fx * fx + fz * fz));
+        in = new double[]{fire.x + fx / fd * Lairs.IN, fire.z + fz / fd * Lairs.IN};
+        me.rotationYaw = me.yawTo(in[0], in[1]);
         slid = 0;
         me.begin("dragged");
         me.mood = com.hoard.engine.cast.Motion.STAND;
@@ -82,16 +91,22 @@ final class Hald extends Lord {
 
     private EntityPlayerMP last;
     private double slid;
+    /** How far he is taken. */
+    private double[] in;
 
     private void dragged(float t) {
-        double dx = fire.x - me.posX, dz = fire.z - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
+        double dx = in[0] - me.posX, dz = in[1] - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
         me.extra = (float) (com.hoard.engine.cast.Hald.CHAINED + d);
         if (t < 1.5 || me.isDead) return;
         // By jerks, each longer than the last, as it takes up what it has of the chain.
         double pull = (t - 1.5) * 1.15 % 1;
         slid = Math.min(d, (pull < .55 ? Math.sin(pull / .55 * Math.PI) : .06) * Math.min(.95, .35 + (t - 1.5) * .22));
-        me.setPosition(me.posX + dx / d * slid, me.posY, me.posZ + dz / d * slid);
-        if (d > 2.2 && t < 9) return;
+        if (d > .01) {
+            double nx = me.posX + dx / d * slid, nz = me.posZ + dz / d * slid;
+            // Over the lip of it, and down where it goes down.
+            me.setPosition(nx, Ways.floor(me.worldObj, nx, me.posY + 1, nz, 4), nz);
+        }
+        if (d > 1.2 && t < 14) return;
         Shots.flash((net.minecraft.world.WorldServer) me.worldObj, "vent", fire.x, fire.y, fire.z);
         Foes.noise(me.worldObj, "erupt", fire.x, fire.y, fire.z, 3, .7f);
         me.setDead();
@@ -266,6 +281,10 @@ final class Hald extends Lord {
     @Override
     void during(String a, float t) {
         if (a.equals("dragged")) dragged(t);
+        else if (a.equals("yield")) {
+            // So that he does not get up again in between.
+            if (t > 2.5) me.mood = com.hoard.engine.cast.Motion.YIELD;
+        }
         else if (a.equals("stoke")) {
             if (t < 1.15f) return;
             if (!done) {

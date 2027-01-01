@@ -7,7 +7,9 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Site | x, z | y | Size | What |
 |---|---|---|---|---|
 | start | 700, 470 | 108 | crest | A road over the shoulder of a hill at the wood's edge. **First sight of the game**: looking west, the whole vale, the lake, the castle black against the sun. An upset wagon |
-| Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, a causeway and gatehouse to the east. Great hall, keep, chapel, wizard's crooked tower, walls to walk |
+| Highwick | 500, 500 | 112 | r 46 | Castle on a rock, sheer to the west and north, to the east a gatehouse and a causeway on arches over a cut in the rock. Keep, wizard's crooked tower, walls to walk. **The throne hall** lies east and west on the south side: the seat at 479, 515 under the west window, the door at 511, 515, the council's table with the country on it in a room to the north of it (491, 498), the chapel beside the door |
+| Sorrel's hold | 918, 525 | 99 | 34 x 32 | A yard under a bank in the Rustwood with sixty front doors in the bank; the gate is to the west. One door opens, at 935, 530 |
+| Lord Fenn's court | 412, 765 | 40 | 33 x 21 | Under the drowned village's pond. In by the top of his gate tower at 434, 752, off the planks, and down the stair |
 | Wickwater (in the code: mirrormere) | 450, 540 | 76 | r 90 | Lake round the rock's west and south. Boats. Drains south as a river, over a fall, to the Sallows |
 | Underwick | 590, 545 | 80 | 90 x 80 | Town on the lake's east shore: square, inn (the Second Candle), smithy, chandler's, 14 or so houses, jetties, market, allotments |
 | Rustwood | 700-1010, 340-820 | 84-110 | | Old oak and beech, streams, hollows, sunken paths |
@@ -21,7 +23,8 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Cold Hearths | 260-820, 20-330 | 100-235 | | Mountains, snow, pine, frozen falls |
 | Giants' Stair | 540, 330 to 560, 170 | 90-165 | | The way up: steps cut for somebody four times our size, a frozen giant sitting beside them |
 | Miners' camp | 440, 250 | 140 | r 18 | Cold, abandoned, not empty |
-| Kilnhall | 565, 125 | 170 | 70 x 60 | The dead forge inside the mountain: great doors, channels where iron ran, hammers the size of houses. **Kiln's lair** |
+| Kilnhall | 565, 105 | 169, 175 | 80 x 135 | The seat of House Marrow, in the mountain: a hammer forty high in the cliff with the gate in its handle; the lower hall with its bunks and kitchens (y 169, z 120-151); the high hall in the ribs of a giant (y 175, z 62-112); his skull over the furnace, and behind his teeth the pit where **Kiln** lies (y 163, z 30-58). The last fire in the north: here it burns before he is free (`Terrain.kept`) |
+| The Evenhall | 118, 588 | 93 | 75 x 45 | The Gilded's, on the edge of the western cliffs: a court with two pools, a vault open to the sun, a terrace, and a stair down to the last beach. Every shadow is let into the floor in grey stone, for the sun has not moved |
 | Beacons | 505,470 / 560,260 / 640,90 / 330,200 / 850,380 / 110,520 | | | Iron baskets on high places. Dark until Kiln dies |
 | The Westering | 60-240, 330-700 | 64-110 | | Black cliffs, wind-bent pine, heather, the sea |
 | Lighthouse | 105, 520 | 96 | r 9 | Its keeper still goes up every evening. It is always evening |
@@ -29,7 +32,7 @@ height given and can be walked to; **MASON** builds on it. Both can shift a site
 | Standing stones | 620,430 / 760,560 / 900,440 / 460,850 / 600,960 / 420,300 / 190,430 | | r 6 | A ring of leaning stones each: a spell is learned here |
 | Hearths | start road 660,480 / Underwick / Highwick / 790,520 / 890,600 / 480,790 / 560,940 / 530,300 / 520,190 / 150,500 | | r 3 | A stone hearth and a bench. One rests here |
 
-Roads join: start - Underwick - Highwick; Underwick - Rustwood (three ways) - Old Sorrow; Underwick - south causeway - Saint Orrin's; Highwick/Underwick - Giants' Stair - Kilnhall; Highwick - west road - Lighthouse.
+Roads join: start - Underwick - Highwick; Underwick - Rustwood (three ways) - Old Sorrow; Underwick - south causeway - Saint Orrin's; Highwick/Underwick - Giants' Stair - Kilnhall; Highwick - west road - Lighthouse and the Evenhall.
 At a run (5.6 blocks a second) no walk between two things worth seeing is over 40 seconds.
 
 Names to mark: `start`, `hearth <n>`, `stones <n>`, `beacon <n>`, `camp <region> <n>` (size = radius), `lair hawthorn|dirge|kiln|vesper`, `person <who>` (where they stand, facing), `chest <n>`, `sight <name>` (a fine view, for the
@@ -51,6 +54,12 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `chest 10..14` | Caravan, palisade lookout, mill's upper floor, watchtower, hermit |
 | `chest 20..23` | Barrows 1, 2, 3 (lower room); the drowned village, by the lit lamp |
 | `chest 30..32` `chest 40` | Miners' huts; top of the lighthouse |
+| `throne` `throne dragon` | The seat in the throne hall, and the place for a dragon to lie beside it |
+| `council 1..5` `council table` | The chairs round the country on its table, and where one stands to look at it |
+| `seat orla` `seat sorrel` `seat fenn` `door hall` `door court` `door sorrel` `door fenn` | The middle of the floors they are fought on, size how far those reach; and the ways in |
+| `sorrel box` `sorrel bow 1..4` | His strongbox in the dugout; where his archers stand, two by the gate and two on the bank |
+| `fenn chair` `fenn court 1..8` `fenn wait 1..3` | His seat, the places at the tables, and the bench outside |
+| `siege gate` `siege way 1..3` `siege post 1..12` | The middle of the gateway; where the enemy comes from on the causeway, in the court and in the hall; where our side stands, 1 to 6 on the wall and the rest behind the gate |
 | `camp rustwood 4` | The top of the watchtower: whatever lives there |
 | `camp sallows 1..3` `crypt 1..3` | Upper and lower rooms of the barrows. `camp sallows 4` is the drowned village |
 | `camp cold 1` | The miners' yard |
@@ -75,7 +84,9 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `aside.table.sun` | The seat of the chair the sun is about to sit down in |
 | `secret.fall` `chest 50` | The cave behind the fall at the south end of the mere, 452 634: a lamp on the wrong side of the water, and a boat wider than the door |
 | `secret.ribs` `camp secret 1` `chest 51` | Inside the dragon the hill has grown over, 732 415, north-east of the start: the way in is between two ribs on the south side |
-| `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
+| `furnace` `channel 1..28` `pit kiln` `den kiln` `chain 1..4` | Kilnhall: the furnace's mouth; places along the iron channels to light and to burn from; where Kiln comes up into the hall, and where he lies before; the bollards his chains are made fast to |
+| `seat hald` `chair hald` `door high` `bed runa` `kiln folk 1..16` | Kilnhall: the fighting floor; the giant's palm he sits in; the arch between the halls; the doorkeeper's bed; who lives there (words/people.txt) |
+| `seat amaranth` `chair amaranth` `door evenhall` `post evenhall` `glass evenhall` `dial evenhall` `shade evenhall` | The Evenhall: the fighting floor; his chair; the way in from the road; a child's measuring post with every notch at one height; an hourglass on its side; a dial with one hour; two shadows in the floor with nobody to them |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |
 | `sight castle|keep|lake|study|square|village|nave|forge|watch|light|giant` | Fine views |
