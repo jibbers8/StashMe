@@ -1,6 +1,7 @@
 package com.hoard.engine.land.build;
 
 import com.hoard.engine.land.Country;
+import com.hoard.engine.land.Vox;
 
 /**
  * What hangs out of doors so that one sees from far off whose land one is on: few of them, and large. Only marks, since cloth is not made of blocks; whose
@@ -21,16 +22,24 @@ final class Colours extends Home {
         // The captain's: one on either side of the way in, and one on the road before one has seen any of it.
         for (int s = -1; s <= 1; s += 2) pole("rustwood", 898, 525 + s * 5, W, 7);
         pole("rustwood", 866, 529, W, 7);
-        // Lord Fenn's gate tower is all of his that is above the water.
-        for (int s = 0; s < 4; s++) if (s != S) wall("sallows", 434 + DU[s] * 9, 69, 752 + DW[s] * 9, s ^ 2, 5);
+        // Lord Fenn's hang where the planks to his gate tower begin: the tower is all of his that is above the water.
+        for (int s = -1; s <= 1; s += 2) for (int z = 759; z < 800; z++) if (in(434 + s * 4, z) && dry(434 + s * 4, z)) {
+            pole("sallows", 434 + s * 4, z + 1, S, 7);
+            break;
+        }
         // Before the door of the gold people, where the road begins to go down.
         for (int s = -1; s <= 1; s += 2) pole("westering", 186, 588 + s * 10, E, 9);
         // And our own wall, to the left and the right of the gate. Whatever else we have won hangs on it beside the candle.
-        for (int z : new int[]{470, 481, 520, 531}) wall("wall", 575, 123, z, W, 8);
+        for (int z : new int[]{460, 470, 476, 525, 531, 541}) wall("wall", 575, 123, z, W, 8);
     }
 
     private boolean in(int x, int z) {
         return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+    }
+
+    private boolean dry(int x, int z) {
+        int g = ground(x, z);
+        return g >= 62 && solid(x, g, z) && get(x, g + 1, z) != Vox.WATER;
     }
 
     /** One on a pole of its own, wherever the ground is there. */
