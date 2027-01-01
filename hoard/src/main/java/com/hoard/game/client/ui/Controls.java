@@ -64,7 +64,7 @@ public final class Controls {
             KeyBinding.unPressAllKeys();
             KeyBinding.resetKeyBindingArrayAndHash();
         }
-        IntHashMap<KeyBinding> hash = ReflectionHelper.<IntHashMap<KeyBinding>, KeyBinding>getPrivateValue(KeyBinding.class, null, "hash", "field_74514_b");
+        IntHashMap<KeyBinding> hash = hash();
         if (country) for (KeyBinding k : inTheWay()) if (k.getKeyCode() != 0 && hash.lookup(k.getKeyCode()) == k) hash.removeObject(k.getKeyCode());
         for (KeyBinding k : Minecraft.getMinecraft().gameSettings.keyBindings)
             if (k.getKeyCode() != 0 && OURS.equals(k.getKeyCategory()) == country) {
@@ -73,6 +73,13 @@ public final class Controls {
     }
 
     private static boolean told;
+    private static IntHashMap<KeyBinding> hash;
+
+    /** Looked for once: it is always the same one, and this is asked every tick. */
+    private static IntHashMap<KeyBinding> hash() {
+        if (hash == null) hash = ReflectionHelper.<IntHashMap<KeyBinding>, KeyBinding>getPrivateValue(KeyBinding.class, null, "hash", "field_74514_b");
+        return hash;
+    }
 
     /** Minecraft's settings saved with everybody's own keys on them, whichever way they are now. */
     static void save() {

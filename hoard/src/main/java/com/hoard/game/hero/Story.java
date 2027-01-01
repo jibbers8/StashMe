@@ -128,6 +128,12 @@ public final class Story implements Tale.Hands {
             // Nothing they have just done is left out.
             for (Story o : others) o.tell();
             s.late(others.isEmpty() ? null : others.get(0));
+            // These four changed places once: whoever had opened the one chest would never find what had been in the other.
+            for (String[] w : new String[][]{{"chest.3", "cutpurses"}, {"chest.11", "chandelier"}, {"chest.23", "longwait"}, {"chest.40", "kitestring"}})
+                if (s.tale.flag(w[0]) && !s.kit().weapons.containsKey(w[1])) {
+                    s.kit().weapons.put(w[1], 0);
+                    s.kit = true;
+                }
             s.here = true;
             if (s.tale.lostEgg(s.stage())) s.hatched("");
             // Left behind by an older game, which did not ask who was dead when it hatched.

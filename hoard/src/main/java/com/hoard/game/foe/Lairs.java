@@ -181,7 +181,7 @@ public final class Lairs {
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();
                 HERE.remove(id);
-            } else if (f == null && near != null && d < NEAR + 60 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
+            } else if (f == null && near != null && w.isBlockLoaded(new net.minecraft.util.BlockPos(at.x, 64, at.z), false) && d < NEAR + 40 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
         }
     }
 

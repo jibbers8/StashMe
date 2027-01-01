@@ -269,6 +269,8 @@ public final class Fighter {
     void wake() {
         dying = -1;
         NBTTagCompound t = Hero.of(p).page("fight");
+        // Or whoever it was left the game while lying there, and nobody knows any more what did it.
+        if (killer == null && t.getBoolean("fell")) killer = "";
         t.removeTag("fell");
         double x, y, z;
         float yaw = t.getFloat("yaw");
@@ -300,11 +302,14 @@ public final class Fighter {
         if (hunted() || down != null || isDying()) return;
         float health = p.getHealth(), breath = stamina;
         int flasks = kit.flasks;
+        boolean gone = rabbitGone;
         p.mountEntity(null);
         wake();
         p.setHealth(health);
         stamina = breath;
         kit.flasks = flasks;
+        rabbitGone = gone;
+        if (gone) Hero.of(p).page("fight").setBoolean("rabbit", true);
         kit.changed();
     }
 
@@ -374,10 +379,8 @@ public final class Fighter {
                 tasteUntil = now + 100;
             }
         }
-        for (int i = 0; i < (twice ? 2 : 1); i++) {
-            if (s == Spell.WARD) Magic.ward(this, grown);
-            if (s == Spell.DOUBLE) Second.send(this, grown, i * 180);
-        }
+        if (s == Spell.WARD) Magic.ward(this, grown);
+        if (s == Spell.DOUBLE) Second.send(this, grown, 0);
         vigour();
         return true;
     }

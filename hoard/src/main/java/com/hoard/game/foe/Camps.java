@@ -133,13 +133,19 @@ public final class Camps {
             }
             if (near == null) continue;
             List<EntityFoe> here = HERE.get(c);
-            if (here != null) for (EntityFoe f : here) if (!f.isDead && w.getEntityByID(f.getEntityId()) != f) {
-                // Let go with its piece of the country.
-                away(c);
-                here = null;
-                break;
+            if (here != null) {
+                // Let go with its piece of the country. Not while the rest of them are at us, or they would all be whole again.
+                boolean lost = false, busy = false;
+                for (EntityFoe f : here) if (!f.isDead) {
+                    if (w.getEntityByID(f.getEntityId()) != f) lost = true;
+                    else if (f.aware && f.getDistanceToEntity(near) < 60) busy = true;
+                }
+                if (lost && !busy) {
+                    away(c);
+                    here = null;
+                }
             }
-            if (here == null && d < NEAR) come(w, c, near);
+            if (here == null && d < NEAR && w.isBlockLoaded(new net.minecraft.util.BlockPos(c.x, c.y, c.z), false)) come(w, c, near);
             else if (here != null && d > FAR) {
                 boolean busy = false;
                 for (EntityFoe f : here) if (!f.isDead && f.aware && f.getDistanceToEntity(near) < 60) busy = true;
@@ -173,7 +179,10 @@ public final class Camps {
             if (at == null) {
                 Hoard.LOG.warn(c.name + " has no room for its " + o.kind + " at " + (int) x + " " + (int) y + " " + (int) z);
                 // Who is not there cannot be beaten, and the rest of them must be enough. After a rest it is tried again.
-                for (EntityPlayer each : w.playerEntities) if (each instanceof EntityPlayerMP) states((EntityPlayerMP) each, c)[i] = DEAD;
+                for (EntityPlayer each : w.playerEntities) if (each instanceof EntityPlayerMP) {
+                    byte[] theirs = states((EntityPlayerMP) each, c);
+                    if (theirs[i] == ALIVE) theirs[i] = DEAD;
+                }
                 continue;
             }
             float yaw = (float) Math.toDegrees(Math.atan2(at[0] - c.x, c.z - at[2])) + (o.outward ? 180 : 0);

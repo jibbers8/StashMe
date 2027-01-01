@@ -28,6 +28,11 @@ final class Hawthorn extends Wyrm {
     }
 
     @Override
+    boolean busy() {
+        return charge > 0;
+    }
+
+    @Override
     void turned(int act) {
         charge = 0;
         // Old Sorrow has been holding on to those for eleven years.
@@ -172,7 +177,7 @@ final class Hawthorn extends Wyrm {
         if (a.equals("tail")) tail(t, 1, .34, 10.5);
         if (a.equals("gore")) {
             wants = t < .5 ? 11 : 0;
-            if (t > .5 && charge > 0) again();
+            if (t > .5 && charge == 2) again();
         } else if (a.equals("skid")) wants = t < .5 ? 5 : 0;
         else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else wants = 0;

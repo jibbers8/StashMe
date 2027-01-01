@@ -91,7 +91,7 @@ final class Band {
     }
 
     private boolean shoots(EntityFoe f) {
-        return f.kind.way == com.hoard.rpg.Foe.Way.RANGED || f.kind.way == com.hoard.rpg.Foe.Way.IMP;
+        return f.kind.way == com.hoard.rpg.Foe.Way.RANGED || f.kind.way == com.hoard.rpg.Foe.Way.IMP && f.kind.move("throw") != null;
     }
 
     /** Whether somebody is beating a drum for them: they come more at a time, and sooner. */

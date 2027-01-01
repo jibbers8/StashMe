@@ -188,7 +188,7 @@ final class Spells {
         tag.setFloat("much", grown);
         Wire.toServer("cast", tag);
         boolean free = Mine.free > 0 || third(it);
-        twice = !free && Mine.focus > 99 && Fight.I.knows(Skill.OVERFLOW) && it != Spell.WARD && it != Spell.DOUBLE;
+        twice = !free && Mine.focus > 98 && Fight.I.knows(Skill.OVERFLOW) && it != Spell.WARD && it != Spell.DOUBLE;
         if (free && LATELY.size() == 2) LATELY.clear();
         else {
             LATELY.addLast(it);

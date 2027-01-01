@@ -339,7 +339,7 @@ public final class Fight {
         // On our dragon's back its teeth and its breath are what the hands command.
         boolean rides = Pup.riding();
         boolean pressed = Keys.down(mc.gameSettings.keyBindAttack);
-        if (!Keys.free()) shut = true;
+        if (!Keys.free() || rides) shut = true;
         else if (!pressed) shut = false;
         if (shut) {
             sawDown = downs;

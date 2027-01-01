@@ -90,6 +90,11 @@ abstract class Wyrm extends Mind {
     /** Seconds its dying takes, by its body's own clock. */
     abstract double dies();
 
+    /** In the middle of something that is no move: out of reach on its way, or running. */
+    boolean busy() {
+        return false;
+    }
+
     // ---- asleep and awake
 
     /** How near somebody can come before it opens an eye. */
@@ -131,7 +136,7 @@ abstract class Wyrm extends Mind {
     }
 
     private void walkHome() {
-        me.setHealth(Math.min(me.kind.health, me.getHealth() + me.kind.health / 90));
+        me.setHealth(Math.min(me.kind.health, me.getHealth() + me.kind.health / 400));
         EntityPlayer p = nearest();
         if (p != null && Math.sqrt(Legs.sq(p.posX - cx, p.posZ - cz)) < far - 5) {
             act = 0;
@@ -373,8 +378,8 @@ abstract class Wyrm extends Mind {
             go();
             return;
         }
-        me.safe = false;
-        if (now > act) {
+        if (!busy()) me.safe = false;
+        if (now > act && !busy()) {
             act = now;
             again.clear();
             rest = 10;
@@ -403,6 +408,7 @@ abstract class Wyrm extends Mind {
         crowded = d < stands() - 5 || under(target) ? crowded + 1 : Math.max(0, crowded - 1);
         // And nobody gets to stand with his face in its side for longer than a breath or two, whatever it did last.
         pressed = Math.min(from("chest", target), Math.min(from("belly", target), from("haunches", target))) < 2.1 ? pressed + 1 : Math.max(0, pressed - 2);
+        if (busy()) crowded = pressed = 0;
         if ((crowded > 3 && cleared <= 0 || pressed > 30) && getsClear()) {
             crowded = pressed = 0;
             cleared = 60;
@@ -410,7 +416,7 @@ abstract class Wyrm extends Mind {
             return;
         }
         across = 0;
-        if (tired >= 1 + act && rest > 0 && d < stands() + 5 && has("pant")) {
+        if (!busy() && tired >= 1 + act && rest > 0 && d < stands() + 5 && has("pant")) {
             // Even they have to breathe. This is when to have been standing in the right place.
             tired = 0;
             rest = 6;

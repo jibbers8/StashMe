@@ -72,9 +72,10 @@ public final class Vesper extends Wyrm {
 
     @Override
     void wake(net.minecraft.entity.Entity who) {
+        boolean slept = act == 0;
         super.wake(who);
         // First in the air.
-        coiled = false;
+        if (slept) coiled = false;
     }
 
     @Override
@@ -358,7 +359,8 @@ public final class Vesper extends Wyrm {
     @Override
     void struck(Blow b) {
         // Flown at while she is wound up tight, there is nothing to get hold of. She has to be walked.
-        if (coiled && settled() && riding(us) < 0) b.harm *= .3f;
+        EntityPlayer who = b.from instanceof EntityPlayer ? (EntityPlayer) b.from : us;
+        if (coiled && settled() && riding(who) < 0) b.harm *= .3f;
         super.struck(b);
     }
 

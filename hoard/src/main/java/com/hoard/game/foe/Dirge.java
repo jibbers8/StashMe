@@ -43,6 +43,11 @@ final class Dirge extends Wyrm {
     }
 
     @Override
+    boolean busy() {
+        return under > 0 || air > 0;
+    }
+
+    @Override
     void turned(int act) {
         rest("wail", 0);
         rest("fly", 9);

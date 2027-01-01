@@ -138,9 +138,10 @@ public final class Hedges {
                 Noises.near(i == 0 ? "arm.briar.hit" : i == 1 ? "arm.snuffer.breath" : "arm.floe.freeze", .5f, .8f);
             }
         }
-        // The country ends where the map does, and there is nothing to stand on behind it.
+        // The country ends where the map does, and there is nothing to stand on behind it. Only out at the sun there is: she lives beyond the edge.
+        boolean inside = !Sunward.there() && p.posX > -20;
         double wx = Math.max(EDGE, Math.min(1024 - EDGE, p.posX)), wz = Math.max(EDGE, Math.min(1024 - EDGE, p.posZ));
-        if (wx != p.posX || wz != p.posZ) {
+        if (inside && (wx != p.posX || wz != p.posZ)) {
             boolean stood = p.onGround;
             p.moveEntity(wx - p.posX, 0, wz - p.posZ);
             p.onGround = stood;

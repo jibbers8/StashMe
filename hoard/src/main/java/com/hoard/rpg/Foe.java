@@ -287,7 +287,7 @@ public final class Foe {
         f = add("will o wisps", "Will-o'-Wisps", Way.IMP, 54, 200, 0).body(.9, 1.7, "imp", "stone").pace(1.8, 5.2, 600, 7).worth(3, 8);
         f.does("dart", 19, 10, 1).at(0, 3).often(3, 0).lunge(2.6).track(260);
         f.does("flare", 28, 26, 6).at(0, 2.4).often(1.5, 7).red();
-        f = add("bones", "Drowned Knight's Bones", Way.DUEL, 78, 60, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
+        f = add("bones", "Drowned Knight's Bones", Way.DUEL, 72, 60, 2).body(.7, 1.9, "bones", "bone").pace(1.3, 4.2, 300, 3.2).worth(4, 9);
         f.does("cut", 23, 20, 4).at(0, 2).often(3, 0).lunge(.9).then("lunge", .35);
         f.does("lunge", 30, 26, 6).at(1.6, 4.6).often(2, 4).lunge(3).track(140);
         f = add("bones archer", "Barrow Archer", Way.RANGED, 62, 32, 1).body(.7, 1.9, "bones", "bone").pace(1.3, 3.8, 320, 14).worth(4, 9);

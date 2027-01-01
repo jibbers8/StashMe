@@ -1056,13 +1056,23 @@ class Mind {
         if (stoneRest > 0) stoneRest--;
         // Right above it, out of reach of its hands, is as far away as across a river.
         double up = target.posY - me.posY;
-        boolean above = up > 1.7 && up > me.height * .7 && g < 4 && target.onGround;
+        boolean handless = me.kind.way == Foe.Way.PACK || me.kind.way == Foe.Way.CHARGE || me.kind.way == Foe.Way.IMP && me.kind.move("throw") == null;
+        if (handless && unreachable < 0) {
+            // Sits down where it is, and looks up, until it thinks of trying again.
+            unreachable++;
+            if (up > 1.6) {
+                me.legs.stop();
+                me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+                return;
+            }
+        }
+        boolean above = up > 1.7 && up > me.height * .7 && g < (handless && unreachable > 40 ? 12 : 4) && target.onGround;
         if ((above || me.legs.cannotReach && g > 1.5) && me.kind.way != Foe.Way.RANGED && me.kind.way != Foe.Way.DRAGON) {
             if (++unreachable > 40) {
                 outOfReach();
                 return;
             }
-        } else unreachable = Math.max(0, unreachable - 2);
+        } else unreachable = unreachable < 0 ? unreachable : Math.max(0, unreachable - 2);
         way(g);
     }
 
@@ -1090,7 +1100,7 @@ class Mind {
 
     /** We are up something it cannot climb. It throws things. */
     private void outOfReach() {
-        if (me.kind.way == Foe.Way.PACK || me.kind.way == Foe.Way.CHARGE) {
+        if (me.kind.way == Foe.Way.PACK || me.kind.way == Foe.Way.CHARGE || me.kind.way == Foe.Way.IMP && me.kind.move("throw") == null) {
             // No hands to throw with. It draws off, and waits for us to come down.
             if (shotAt > 0 || gap() < 10) {
                 me.legs.drift(me.posX - target.posX, me.posZ - target.posZ, me.kind.run * .8);
