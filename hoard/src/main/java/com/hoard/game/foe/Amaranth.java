@@ -64,6 +64,7 @@ final class Amaranth extends Lord {
             Foes.noise(me.worldObj, "shatter", me.posX, me.posY + 1.4, me.posZ, 2, .8f);
             NBTTagCompound t = new NBTTagCompound();
             Foes.tell(me, "mirror", t);
+            if (lord.act == SEAT && b != null && b.from != null) lord.wake(b.from);
             return true;
         }
 
