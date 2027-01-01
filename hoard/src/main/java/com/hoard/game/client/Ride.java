@@ -81,12 +81,13 @@ public final class Ride {
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 9) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
         clear();
         Pup.I.letDown();
+        if (!thrown) Sunward.I.down(p);
         p.motionY = Math.min(0, p.motionY);
         p.fallDistance = 0;
         Fight.I.stands();
