@@ -644,7 +644,8 @@ Osric never cleaned that. I can tell from here.
 
 # runa | Runa Marrow | Lord Marrow's daughter
 @ hearth 3 -4 2 | siege=1
-@ person runa | siege<2
+@ person runa | siege<2 !down.kiln
+@ person runa | siege<2 freed.kiln
 @ person runa | done:siege
 ? fire=3
 (still) Stop there. (still) Is that a light?
@@ -763,6 +764,7 @@ No beast thought of this, you know. My shepherds saw her wizard on the west clif
 ! do:felled.hald
 
 # lord.kiln | Runa Marrow | Runa
+@ lair kiln | down.kiln !freed.kiln
 ? down.kiln !freed.kiln
 (still) Wait. Don't. (still) Look at him.
 He's stopped pulling. He's looking at the door.
@@ -773,7 +775,7 @@ I've tried to say which. I can't. (still) You'll have to.
 > End it. | | +kiln.slain do:freed.kiln
   (still) Yes. (still) Let me get a hand on him first. There. (still) There. It's only me. Now.
 > Knock out the pins. | | +kiln.loose do:freed.kiln
-  (still) Go on, then. (still) Go *on*. Nobody's got hold of you.
+  (still) Go on, then. (still) Both of them.
 
 # chandler | Tansy Wick | the chandler
 @ person pim

@@ -52,6 +52,8 @@ public final class Motion {
     public static final int FLAT = 8, SING = 9, LEAD = 10, HAUL = 11, CARRY = 12, TABLE = 13;
     /** Beaten: down on one knee, what it fought with on the ground before it, looking up at whoever did it. */
     public static final int YIELD = 14;
+    /** On a chair at a table, half a block up, and only listening: hands before it, feet on the floor if they get there. */
+    public static final int CHAIR = 15;
     /** 0 to 1: a shield held up; a bow drawn, or whatever is about to be thrown held ready. */
     public float guard, aim;
     /** 0 to 1: how open its mouth is. -1 to 1: cross to surprised. */
