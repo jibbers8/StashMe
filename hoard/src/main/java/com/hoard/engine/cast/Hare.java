@@ -70,6 +70,7 @@ public final class Hare extends Critter {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         float k = 1 - s.dead, up = m.mood == Motion.SIT ? m.moodIn : 0, look = raised * idle(m, s);
         if (look > 0) {
@@ -107,7 +108,7 @@ public final class Hare extends Critter {
 
     @Override
     protected void finish(Pose p, Motion m, State s) {
-        float k = Math.max(s.dial(flat), m.mood == Motion.FLAT || m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead);
+        float k = Math.max(s.dial(flat), m.mood == Motion.FLAT || m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead) * (1 - s.running);
         if (k <= 0) return;
         move(p, hip, 0, -2.2 * k, 0);
         turn(p, neck, -34 * k, 0, 0);

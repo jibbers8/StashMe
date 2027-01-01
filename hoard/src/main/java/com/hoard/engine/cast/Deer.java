@@ -91,6 +91,7 @@ public class Deer extends Beast {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         // Tail up when it runs, so that the others can see which way.
         turn(p, tail, -124 * s.running, wave(s.cycle) * 12 * s.running, 0);

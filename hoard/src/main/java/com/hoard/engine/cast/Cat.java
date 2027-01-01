@@ -75,6 +75,7 @@ public final class Cat extends Beast {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         float k = 1 - s.dead, low = m.mood == Motion.SIT ? seat(m) : m.mood == Motion.SLEEP ? m.moodIn : 0, up = s.going * (1 - s.running) * (1 - s.rooted) * (1 - low) * k;
         // The tail has thoughts of its own. Going somewhere, it is a flag with a hook at the top.

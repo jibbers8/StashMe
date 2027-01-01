@@ -91,6 +91,11 @@ public abstract class Beast extends Body {
         return Math.max(0, (1 - s.going) * (1 - s.rooted) * (1 - s.dead) * (1 - m.alert) * (1 - m.broken) * (1 - m.struck));
     }
 
+    /** Whoever is off at a run has let go of the ground, whatever it was doing: or it would slide along, sitting. Not for foes, whose blows take their feet with them. */
+    static float loose(float rooted, float pace, float walk) {
+        return rooted * (1 - Ease.over(pace, walk, walk * 1.8f));
+    }
+
     /** From 0 up to 1 quickly, and back to 0 at the end of something that goes from 0 to 1. */
     static float swell(float f, float steep) {
         return f < 0 ? 0 : Ease.soft(Math.min(f, 1 - f) * steep);

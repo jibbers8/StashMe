@@ -69,6 +69,7 @@ public final class Sheep extends Beast {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         // Always chewing something.
         if (m.mood != Motion.SLEEP && s.dead == 0) turn(p, jaw, -3 - 3 * wave(m.time * 1.3 + m.seed), wave(m.time * 1.3 + m.seed + .25) * 5, 0);

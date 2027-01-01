@@ -46,6 +46,7 @@ abstract class Bird extends Body {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = Beast.loose(s.rooted, s.pace, walkSpeed);
         float t = m.time, alive = 1 - s.dead, air = m.grounded || m.swimming ? 0 : alive, calm = (1 - s.going) * alive * (1 - air);
         move(p, hip, 0, wave(2 * s.cycle) * .3 * s.going, 0);
         turn(p, hip, Ease.mix(upright, level, air) + 8 * s.running, 0, wave(s.cycle) * 5 * s.going * (1 - air));

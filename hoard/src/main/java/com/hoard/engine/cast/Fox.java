@@ -71,6 +71,7 @@ public final class Fox extends Critter {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         float k = 1 - s.dead, low = m.mood == Motion.SIT || m.mood == Motion.SLEEP ? m.moodIn : 0;
         for (int i = 0; i < 3; i++) turn(p, tails[i], (i == 0 ? 14 * s.running + (24 - 4 * low) * (1 - s.running) : wave(m.time * .31 - i * .14) * 5 + (i == 1 ? 8 * low : 0)) * k, (wave((s.going > .3f ? s.cycle : m.time * .24) - i * .16) * (7 + 5 * i) * (1 - low) + 46 * low) * k, 0);
