@@ -41,6 +41,9 @@ final class Highwick extends Home {
         c.places.mark("sight keep", x(-1, -17) + .5, KEEP, z(-1, -17) + .5, -62, 0);
         clear(-40, WALK + 1, 10, -35, WALK + 4, 18);
         box(-37, WALK + 1, 10, -37, WALK + 1, 18, trim, Form.RAIL_Z);
+        // Somebody sits here every evening until the candle is done, and looks at the road the king's son went by.
+        chair(-35, WALK, 16, E);
+        candles(-35, WALK, 17);
         c.places.mark("sight lake", x(-34, 14) + .5, WALK, z(-34, 14) + .5, 100, 0);
     }
 
@@ -191,10 +194,11 @@ final class Highwick extends Home {
         for (int w = -46; w <= 46; w++) for (int u = 36; u <= 62; u++) {
             // sheer where the causeway is, and running out to both sides, so that whoever goes in can walk out
             double d = dist(u + 1, w - 1) - 45, in = Math.min(d, 13 - d) + (luck(u / 2, 3, w / 3) - .5) * 1.6, side = 1 - Math.max(0, Math.min(1, (Math.abs(w) - 16) / 26.0));
-            if (d < 0 || d > 13 || in <= 0) continue;
+            if (d < 0 || d > 13 || in <= (Math.abs(w) > 16 ? 1.3 : 0)) continue;
             int g = ground(u, w), to = (int) (G - 1 - (17 + (luck(u, 4, w) < .2 ? 1 : 0)) * Math.min(1, .35 + in / 2.6) * side);
             if (to >= g) continue;
             level(u, w, g, to);
+            claim(u, w, u, w);
             for (int y = to; y > to - 3; y--) set(u, y, w, in > 2 && luck(u / 2, 5, w / 2) < .45 ? Vox.GRAVEL : luck(u, y / 2, w) < .3 ? Vox.MOSSTONE : Vox.STONE);
         }
         claim(43, -7, OUT, 7);
