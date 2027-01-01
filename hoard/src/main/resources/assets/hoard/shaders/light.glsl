@@ -27,7 +27,7 @@ float passing(vec3 at) {
     if (uPassing.w <= 0.0) return 1.0;
     vec2 d = at.xz - uPassing.xy;
     float r = length(d) / uPassing.z + .13 * sin(d.x * .061 + 1.0) * sin(d.y * .053) + .06 * sin(d.x * .17 + d.y * .13);
-    return 1.0 - uPassing.w * smoothstep(1.0, .7, r);
+    return 1.0 - uPassing.w * fall(1.0, .7, r);
 }
 
 // What falls on a face that looks this way from the shaft of light.
@@ -36,12 +36,12 @@ vec3 shaft(vec3 at, vec3 facing) {
         // The one down the smoke hole. The others are the sun, and that is known already.
         vec3 b = at - uBeam[0].xyz;
         b -= uBeamWay[0].xyz * dot(b, uBeamWay[0].xyz);
-        return uBeamLight[0] * uBeamWay[0].w * 9.0 * smoothstep(1.15, .5, length(b) / uBeam[0].w) * max(0.0, dot(facing, uBeamWay[0].xyz));
+        return uBeamLight[0] * uBeamWay[0].w * 9.0 * fall(1.15, .5, length(b) / uBeam[0].w) * max(0.0, dot(facing, uBeamWay[0].xyz));
     }
     if (uShaftWay.w <= 0.0) return vec3(0.0);
     vec3 d = at - uShaft.xyz;
     d -= uShaftWay.xyz * dot(d, uShaftWay.xyz);
-    return uShaftLight * uShaftWay.w * smoothstep(1.0, .55, length(d) / uShaft.w) * max(0.0, dot(facing, uShaftWay.xyz)) * .8;
+    return uShaftLight * uShaftWay.w * fall(1.0, .55, length(d) / uShaft.w) * max(0.0, dot(facing, uShaftWay.xyz)) * .8;
 }
 
 // How much of the gust is here: a steep front, a long tail, ragged across.
@@ -50,7 +50,7 @@ float gusting(vec2 at) {
     vec2 d = at - uGust.xy;
     float ahead = dot(d, uGust.zw), across = dot(d, vec2(-uGust.w, uGust.z));
     ahead += 2.4 * sin(across * .23) + 1.1 * sin(across * .71 + 2.0);
-    return uGustMuch * smoothstep(3.0, -1.0, ahead) * exp(min(0.0, ahead) * .11) * smoothstep(30.0, 14.0, abs(across));
+    return uGustMuch * fall(3.0, -1.0, ahead) * exp(min(0.0, ahead) * .11) * fall(30.0, 14.0, abs(across));
 }
 
 vec3 lamps(vec3 at, vec3 facing) {

@@ -10,7 +10,7 @@ void main() {
     vec3 p = aAt.xyz * uCell + uOrigin;
     // They thin out to bars across the sun, so that it is never hidden for long.
     vec3 low = vec3(p.x, uOrigin.y, p.z);
-    float thin = smoothstep(.975, .86, dot(normalize(low), uSunSeen));
+    float thin = fall(.975, .86, dot(normalize(low), uSunSeen));
     p.y = uOrigin.y + aAt.y * uCell.y * mix(.12, 1.0, thin);
     vAt = p;
     vOwn = aAt.xyz;

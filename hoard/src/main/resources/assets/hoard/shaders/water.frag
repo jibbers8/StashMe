@@ -42,7 +42,7 @@ float strand(float along, float down, float sheet, float high, float px) {
     float need = (sheet < .5 ? .17 : .33 + .07 * sheet) + .24 * torn;
     float lip = 1.0 - smoothstep(0.0, .35, row);
     if (there + lip * (sheet < .5 ? .6 : .1) < need) return -1.0;
-    float foot = smoothstep(1.3, .1, high - row);
+    float foot = fall(1.3, .1, high - row);
     return clamp((1.0 - lip * .85) * (smoothstep(.3, .72, streak) * .75 + .25 * thread + .16 * sheet) + foot * (.4 + .6 * streak), 0.0, 1.0);
 }
 
@@ -127,17 +127,21 @@ vec4 seen(vec3 from, vec3 way) {
 #ifdef MIRROR
 uniform float uUnder;
 void main() {
+    float px = length(dFdy(vAt));
     if (vAt.y < uUnder) discard;
     vec3 w = vAt + uEye;
-    float sheet = floor(vFlow.z + .001) - 1.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, fract(vFlow.z + .001) * 256.0, length(dFdy(vAt)));
+    float sheet = floor(vFlow.z + .001) - 1.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, fract(vFlow.z + .001) * 256.0, px);
     if (white < 0.0) discard;
     vec3 c = falling(white) * ((pale() * .95 + uGroundColour * .4) * well(w) + uSunColour * .06);
     gl_FragColor = vec4(squeeze(through(c, vAt)), 1.0);
 }
 #else
 void main() {
-    vec3 dir = normalize(vAt);
-    float dist = length(vAt), px = max(length(dFdx(vAt.xz)), length(dFdy(vAt.xz)));
+    vec3 dir = normalize(vAt), atX = dFdx(vAt), atY = dFdy(vAt);
+    // How things change from pixel to pixel can only be asked while all pixels still go the same way.
+    vec2 ax = atX.xz, ay = atY.xz;
+    float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), tx = dFdx(troubled), ty = dFdy(troubled);
+    float dist = length(vAt), px = max(length(ax), length(ay));
     vec2 on = gl_FragCoord.xy * uMirrored.zw;
     vec3 w = vAt + uEye;
 
@@ -145,7 +149,7 @@ void main() {
         // Falling water.
         vec3 out1 = vec3(vFlow.x, 0.0, vFlow.y);
         float sheet = floor(vFlow.z + .001) - 1.0, high = fract(vFlow.z + .001) * 256.0;
-        float white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, max(px, length(dFdy(vAt))));
+        float white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, max(px, length(atY)));
         if (white < 0.0) discard;
         float sun = shade(vAt + out1 * .1, .6), through1 = max(0.0, dot(dir, uSun));
         vec3 light = uSunColour * sun * (.2 + .6 * max(0.0, dot(out1, uSun)) + .6 * through1 * through1) + (pale() * .95 + uGroundColour * .4) * well(w);
@@ -166,10 +170,9 @@ void main() {
     vec2 p = mix(w.xz, (floor(w.xz * 8.0 + .001) + .5) / 8.0, blocky);
     float speed = length(vFlow.xy), open = clamp(vFlow.w / 14.0, 0.0, 1.0);
     vec4 land = texture2D(uCountry, w.xz / 1024.0);
-    float sea = step(uEye.y + vAt.y, 63.5) * max(smoothstep(330.0, 230.0, w.x), step(1040.0, w.z));
+    float sea = step(uEye.y + vAt.y, 63.5) * max(fall(330.0, 230.0, w.x), step(1040.0, w.z));
     // Wind comes over it in patches: glass here, ruffled there.
     float breeze = smoothstep(.25, .8, value(w.xz * .017 + uTime * vec2(.035, .02)) * .65 + value(w.xz * .06 - uTime * .05) * .35);
-    float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0);
     float rough = mix(.35 + .8 * breeze, 2.6, sea) * (.45 + .55 * open) + 2.2 * troubled;
     vec3 s;
     if (speed > .05) {
@@ -194,8 +197,7 @@ void main() {
     }
     if (troubled > .01) {
         // Rings go out from where a fall comes down: how near that is rises towards it, so the slope of that is the way there.
-        vec2 ax = dFdx(vAt.xz), ay = dFdy(vAt.xz);
-        float tx = dFdx(troubled), ty = dFdy(troubled), det = ax.x * ay.y - ax.y * ay.x;
+        float det = ax.x * ay.y - ax.y * ay.x;
         vec2 rise = abs(det) < 1e-9 ? vec2(0.0) : vec2(tx * ay.y - ty * ax.y, ty * ax.x - tx * ay.x) / det;
         s.xy += rise / max(length(rise), .05) * sin(troubled * 26.0 + uTime * 9.0) * .22 * troubled * clamp(1.4 - px * 6.0, 0.0, 1.0);
     }
@@ -237,7 +239,7 @@ void main() {
     if (uMirrored.y <= 0.0 && uOther <= 0.0) {
         vec4 m = seen(vAt + vec3(0.0, .02, 0.0), up);
         // Round the marsh stand banks, trees and houses: what comes in low from beyond the picture is them and not the bright sky, which made dry sand of the water there.
-        in1 = mix(in1 * mix(1.0, .3, marsh * smoothstep(.75, .3, up.y)), m.rgb, m.a);
+        in1 = mix(in1 * mix(1.0, .3, marsh * fall(.75, .3, up.y)), m.rgb, m.a);
         open1 = 1.0 - m.a;
     }
     float same = uMirrored.y * (1.0 - smoothstep(.2, .7, abs(vAt.y - uMirrored.x)));
@@ -260,12 +262,12 @@ void main() {
     vec3 c = mix(below, in1, glance * smoothstep(-.02, .12, thick));
     c += lamps(vAt, vec3(0, 1, 0)) * .02;
     // Water climbs a little up whatever stands in it, and that lip holds the light: a line round every post.
-    float lip = smoothstep(.085, .05, thick * max(-dir.y, .2) / .35) * smoothstep(-.02, .015, thick) * smoothstep(40.0, 14.0, dist);
+    float lip = fall(.085, .05, thick * max(-dir.y, .2) / .35) * smoothstep(-.02, .015, thick) * fall(40.0, 14.0, dist);
     c = mix(c, heaven(vec3(0.0, 1.0, 0.0)) * .55 + in1 * .35 + c * .4, lip * (.3 + .35 * marsh));
 
     // Foam: where it breaks on the shore, and where it runs hard.
     float cells = mix(hash(floor(w.xz * 8.0)), .5, smoothstep(.06, .16, px)), tall1 = thick * max(-dir.y, .12);
-    float lap = sea * smoothstep(.34 + .2 * sin(uTime * .7 + value(w.xz * .3) * 9.0), .04, tall1);
+    float lap = sea * fall(.34 + .2 * sin(uTime * .7 + value(w.xz * .3) * 9.0), .04, tall1);
     // White water lies some way out from the land, and comes in to it in sets.
     float in2 = clamp(-vFlow.z, 0.0, 1.0) * sea;
     if (in2 > 0.0) {
@@ -273,17 +275,17 @@ void main() {
         lap = max(lap, in2 * in2 * smoothstep(.1, .9, set1) * step(.62 - .35 * in2, froth) * (1.0 - uOther));
     }
     // Round a rock in the sea it is a broken belt and not a thread.
-    lap = max(lap, sea * .8 * smoothstep(1.6, .2, tall1) * step(.55, cells * .5 + .5 * value(w.xz * .9 - vec2(uTime * .3, 0.0))));
+    lap = max(lap, sea * .8 * fall(1.6, .2, tall1) * step(.55, cells * .5 + .5 * value(w.xz * .9 - vec2(uTime * .3, 0.0))));
     // Two copies that take turns, as the ripples do, or all of it would jump back at once.
     vec2 f1 = vFlow.xy * 2.5;
     float a1 = fract(uTime * .4), b1 = fract(uTime * .4 + .5);
     float run = mix(value((floor((w.xz - f1 * (a1 - .5)) * 8.0) + .5) / 8.0 * 1.3), value((floor((w.xz - f1 * (b1 - .5)) * 8.0) + .5) / 8.0 * 1.3 + 19.0), abs(a1 * 2.0 - 1.0));
     float churn = smoothstep(2.2, 5.0, speed) * smoothstep(.5, .74, run * .7 + cells * .4);
     // And behind every stone in it, however slowly it runs.
-    churn = max(churn, smoothstep(.7, 1.6, speed) * (1.0 - sea) * smoothstep(.25, .05, tall1) * step(.45, cells * .6 + .4 * run));
+    churn = max(churn, smoothstep(.7, 1.6, speed) * (1.0 - sea) * fall(.25, .05, tall1) * step(.45, cells * .6 + .4 * run));
     // Below a fall it boils: thick right under it, in flecks that come and go further out.
     float boil = value((floor(w.xz * 8.0) + .5) / 8.0 * 1.6 + vec2(uTime * .9, -uTime * .7)) * .6 + value((floor(w.xz * 8.0) + .5) / 8.0 * 3.7 - uTime * 1.3) * .4;
-    churn = max(churn, smoothstep(.62, .34, boil + .5 * (1.0 - troubled) - .08 * troubled * troubled) * step(.02, troubled));
+    churn = max(churn, fall(.62, .34, boil + .5 * (1.0 - troubled) - .08 * troubled * troubled) * step(.02, troubled));
     float foam = clamp(lap * step(.35, cells + .25 * lap) + churn, 0.0, 1.0);
     foam = max(foam, crest * step(.4, cells));
     c = mix(c, vec3(.72, .74, .74) * (uSunColour * sun * .34 + pale() * 1.3 + uGroundColour * .5), foam * .9);
@@ -302,12 +304,13 @@ void main() {
     vec3 day = (uSkyColour * mix(.5, .9, sunny) + uSunColour * .45 * sunny) * (.25 + .75 * uOutside);
     vec3 dir = normalize(vAt);
     float across = power(1.0 - max(0.0, -dir.y), 3.0), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+    vec3 still = texture2DArray(uTiles, vec3(w.xz, uLayers.x)).rgb;
     if (vFlow.z > .5) {
         float sheet = floor(vFlow.z + .001) - 1.0, high = fract(vFlow.z + .001) * 256.0, white = strand(abs(vFlow.x) > .5 ? w.z : w.x, vFlow.w, sheet, high, px);
         if (white < 0.0) discard;
         // Four shades and no more, as if it were painted.
         white = floor(white * 3.0 + .5) / 3.0;
-        vec3 c = mix(texture2DArray(uTiles, vec3(w.xz, uLayers.x)).rgb, vec3(.86, .92, 1.0), .2 + .7 * white) * day;
+        vec3 c = mix(still, vec3(.86, .92, 1.0), .2 + .7 * white) * day;
         gl_FragColor = vec4(through(c, vAt), .8 + .2 * white);
         return;
     }
@@ -315,14 +318,24 @@ void main() {
     vec2 go = vFlow.xy * 1.25;
     float a1 = fract(uTime * .4), b1 = fract(uTime * .4 + .5), turn = abs(a1 * 2.0 - 1.0);
     turn = mix(step(hash(floor(w.xz * 16.0)), turn), turn, smoothstep(.04, .1, px)) * step(.05, length(vFlow.xy));
-    vec3 c = mix(texture2DArray(uTiles, vec3(w.xz - go * (a1 - .5), uLayers.x)).rgb, texture2DArray(uTiles, vec3(w.xz - go * (b1 - .5) + .4375, uLayers.x)).rgb, turn) * day;
+    vec3 c = mix(texture2DArray(uTiles, vec3(w.xz - go * (a1 - .5), uLayers.x)).rgb, texture2DArray(uTiles, vec3(w.xz - go * (b1 - .5) + .4375, uLayers.x)).rgb, turn);
+    // What stands still is not quite still: two pictures of it wander through each other in patches of whole pixels.
+    vec3 two = texture2DArray(uTiles, vec3(w.zx + .5, uLayers.x)).rgb;
+    vec2 whole = floor(w.xz * 16.0) / 16.0;
+    float lies = step(length(vFlow.xy), .05) * (1.0 - uOther) * fall(.16, .06, px), swell = value(whole * .55 + vec2(uTime * .16, -uTime * .11));
+    c = mix(c, two, step(.5, swell) * lies);
+    c *= day;
     c = mix(c, heaven(vec3(dir.x, max(.05, -dir.y), dir.z)), (.15 + .45 * across) * mix(.45, 1.0, sunny) * (.12 + .88 * uOutside));
+    // And short crests go over it that hold a little light: under a roof more, or it would be a floor.
+    c += mix(vec3(.05, .075, .085), day * .2, uOutside) * lies * step(abs(value(whole * vec2(.9, 2.3) + vec2(uTime * .21, uTime * .13)) + .3 * swell - .68), .03) * step(.56, value(whole * vec2(.7, 1.1) - vec2(uTime * .17, 31.0)));
     c = mix(c, other(c, vec3(dir.x, -dir.y, dir.z)), .85);
     // The path of the sun: whole pixels, there or not there.
     vec2 spot = floor(w.xz * 2.0) / 2.0;
     float line = max(0.0, dot(normalize(dir.xz + 1e-5), normalize(uSunSeen.xz + 1e-5)));
     float glint = step(1.0 - .30 * power(line, 24.0) * across, hash(spot + floor(uTime * 1.5 + hash(spot) * 7.0)));
-    c = mix(c, uSunColour * .9 + vec3(.25, .18, .1), glint * .8 * sunny * uOutside * (1.0 - uOther) * uSunThere * smoothstep(.5, .15, px));
+    c = mix(c, uSunColour * .9 + vec3(.25, .18, .1), glint * .8 * sunny * uOutside * (1.0 - uOther) * uSunThere * fall(.5, .15, px));
+    // And lamps lie in it in the same way.
+    c += lamps(vAt, vec3(0.0, 1.0, 0.0)) * .5 * step(.55, value(floor(w.xz * 16.0) * .4 + uTime * .5));
     // Under a fall there is foam on it.
     float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), boil = value((floor(w.xz * 16.0) + .5) / 16.0 * 2.2 + vec2(uTime * .9, -uTime * .7));
     if (troubled > .02 && boil < troubled * 1.1 - .15) c = vec3(.93, .97, 1.0) * day;
@@ -337,7 +350,7 @@ void main() {
     float hidden = smoothstep(2.0, 7.0, vFlow.w);
     c *= 1.0 - .22 * hidden;
     // The sea is lost in the air before it ends, or one would see that its edge is round.
-    float sea = step(w.y, 63.5) * max(smoothstep(330.0, 230.0, w.x), step(1040.0, w.z));
+    float sea = step(w.y, 63.5) * max(fall(330.0, 230.0, w.x), step(1040.0, w.z));
     c = mix(c, heaven(normalize(vec3(dir.x, 0.0, dir.z))), sea * smoothstep(.45, .95, length(vAt) / uHaze.w));
     gl_FragColor = vec4(through(c, vAt), mix(.7 + .25 * across, 1.0, hidden));
 }

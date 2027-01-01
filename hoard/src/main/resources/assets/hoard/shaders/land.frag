@@ -27,14 +27,12 @@ float lump(vec2 p) {
 }
 
 void main() {
-#if defined(RICH) && !defined(DEPTH)
+#ifndef DEPTH
     // To be asked before anything is thrown away.
     vec3 stillX = dFdx(vStill), stillY = dFdy(vStill);
-    vec2 dx = dFdx(vTile), dy = dFdy(vTile);
 #endif
-#ifdef FADE
-    float s = scatter(gl_FragCoord.xy);
-    if (uThere > 0.0 ? s >= uThere : s < 1.0 + uThere) discard;
+#if defined(RICH) && !defined(DEPTH)
+    vec2 dx = dFdx(vTile), dy = dFdy(vTile);
 #endif
     vec3 ground = vStill + uEye;
     vec2 patch1 = floor((ground.xz - vFacing.xz * .5) / 2.0);
@@ -51,6 +49,10 @@ void main() {
     float alpha = 1.0;
 #if defined(CUT) && defined(SAMPLES) && !defined(DEPTH)
     float soft1 = fwidth(c.a);
+#endif
+#ifdef FADE
+    float s = scatter(gl_FragCoord.xy);
+    if (uThere > 0.0 ? s >= uThere : s < 1.0 + uThere) discard;
 #endif
 #ifdef CUT
     float d = length(vAt);
@@ -125,7 +127,7 @@ void main() {
     } else light += uSunColour * sun * max(facing, 0.0);
 #else
     // Lamplight falls on whole pixels of the tile here too, as long as they are big enough to be seen.
-    vec3 spot = loose ? vAt : vAt + mix(mix((floor((vStill + uEye) * 16.0 + .001) + .5) / 16.0 - uEye - vStill, vec3(0.0), abs(n)), vec3(0.0), smoothstep(.55, 1.3, max(length(dFdx(vStill)), length(dFdy(vStill))) * 16.0));
+    vec3 spot = loose ? vAt : vAt + mix(mix((floor((vStill + uEye) * 16.0 + .001) + .5) / 16.0 - uEye - vStill, vec3(0.0), abs(n)), vec3(0.0), smoothstep(.55, 1.3, max(length(stillX), length(stillY)) * 16.0));
     light = lit(n, share.x * passing(spot), share.y * share.z, lampLight) + lamps(spot, n);
 #endif
     light += shaft(vAt, n);
@@ -136,10 +138,10 @@ void main() {
         col *= 1.0 + hard * (vKind > .5 ? .8 : 1.1 * step(.45, streak));
     }
     if (uWindow.w > 0.0) {
+        vec4 glass = texture2DArray(uTiles, vec3(vTile, uPanes.w));
         vec3 off = abs(vStill - n * .02 - uWindow.xyz) - uPanes.xyz;
         if (max(off.x, max(off.y, off.z)) < 0.0) {
             // It comes up behind the glass: the panes in the middle first.
-            vec4 glass = texture2DArray(uTiles, vec3(vTile, uPanes.w));
             vec3 far1 = (vStill - uWindow.xyz) / uPanes.xyz;
             float come = clamp(uWindow.w * 1.8 - .8 * min(1.0, length(floor(far1 * 4.0) + .5) * .2), 0.0, 1.0), own = smoothstep(.3, .8, max(glass.r, max(glass.g, glass.b)));
 #ifdef RICH
