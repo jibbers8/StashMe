@@ -58,7 +58,14 @@ public final class People {
 
     private static Role make(String who) {
         Role seen = Folk.seen(who);
+        if (seen == null) seen = Court.of(who);
         if (seen != null) return seen;
+        // Those we meet twice: as a foe, and as a friend afterwards; and who speaks for a dragon, which has nothing to say.
+        if (who.equals("wat") || who.startsWith("lord.")) {
+            String to = who.equals("wat") ? "sorrel" : who.equals("lord.kiln") ? "runa" : who.equals("lord.dirge") ? "hester" : who.substring(5);
+            Role r = Roster.role(to);
+            return r != null ? r : find("townsman 1");
+        }
         switch (who) {
             case "queen": return queen();
             case "wizard": return wizard();
@@ -73,6 +80,7 @@ public final class People {
             case "beekeeper": return beekeeper();
             case "ferryman": return ferryman();
             case "ghost.knight": return osric();
+            case "hester": return hester();
             case "ghost.queue": return edith();
             case "ghost.wilf": return wilf();
             case "sexton": return sexton();
@@ -538,6 +546,16 @@ public final class People {
         p.headBone.over(-4, 6, -4.5, 8, 3, 8, .5, plate).over(-6, 6, -6.4, 12, 1, 12, .1, plate.shade(1)).box(-.5, 9.4, -4, 1, 2, 9, plate.shade(1)).box(-1, 10, 3, 2, 5, 3, -30, 0, 0, sur.torn(1));
         p.stand(p.hang(1), p.at(-2.4, 2.4, -5.4, -50, 0, 0, 0), 0);
         return p.works(3.4, .6, "handR@ 5.4 13.6 -3 30 60 0 | chest 2 0 0", 1.2, "handR@ 3.4 11.6 -5 40 40 0 | head -12 0 0 | chest -8 0 0", 2, "handR@ 3.4 12 -5 40 40 0 | head 4 0 0 | chest 2 0 0");
+    }
+
+    private static Role hester() {
+        Person p = new Ghost("hester", Person.TAN);
+        Coat sur = cloth(ramp(0x3E5A8E));
+        p.shape(13.5, 8, 11, 5, 4, .1).top(STEEL, sur).sleeves(STEEL, false);
+        p.model.wash = People::thin;
+        drift(p, sur.bottom(1, BRASS));
+        Court.hester(p);
+        return p.works(4, .8, "head 0 20 0", 1.6, "head 0 22 0", 2.4, "head 0 -20 0", 3.2, "head 0 0 0");
     }
 
     private static Role edith() {

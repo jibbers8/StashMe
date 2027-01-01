@@ -61,10 +61,22 @@ public final class Music {
         return me != null && danger(me) > 0;
     }
 
-    /** hawthorn, dirge, kiln, vesper; null when it is over. */
+    /** hawthorn, dirge, kiln, vesper, or one of the lords: sorrel, hald, fenn, orla, amaranth; null when it is over. */
     public static void boss(String dragon) {
         if (dragon == null && boss != null) bossGone = Client.ticks();
         boss = dragon;
+    }
+
+    /** They are before the gate, or through it: their music and ours, in place of what is played for any other fight, until false. */
+    public static void siege(boolean on) {
+        war = on;
+    }
+
+    private static boolean war;
+
+    /** What is played for the one with a name: a lord has his own, and so has a dragon. */
+    private static String theme(String who) {
+        return Noises.known("music.lord." + who) ? "lord." + who : "dragon." + who;
     }
 
     /** The Rustwood and the vale have their birds back. */
@@ -221,7 +233,8 @@ public final class Music {
             if (forced != null) {
                 music = forced;
                 once = ends(forced);
-            } else if (boss != null) music = "dragon." + boss;
+            } else if (boss != null) music = theme(boss);
+            else if (war) music = "siege";
             else if (fight > 0) music = "fight";
             else if (now - bossGone < 400) music = null;
             else if (cue != null) {
@@ -259,6 +272,7 @@ public final class Music {
             // Whoever left in the middle of a dragon does not want it at the front door, nor waiting for him when he comes back.
             if (!"title".equals(forced)) forced = null;
             boss = given = cue = null;
+            war = false;
             wanted = seen = fight = 0;
             music = "title";
         } else music = forced;
@@ -295,7 +309,7 @@ public final class Music {
             l.aim = !on ? 0 : l == a ? airLoud : l == high ? full : high != null ? 1 - full : 1;
             l.always = l == high || l == m && high != null;
             // A fight comes in at once and leaves slowly; places melt into one another.
-            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon")) ? .1f : l == high ? .1f : l.name.startsWith("air.") ? .012f : on ? .02f : hush ? .0125f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
+            l.rate = l == m && (l.name.startsWith("music.fight") || l.name.startsWith("music.dragon") || l.name.startsWith("music.lord")) ? .1f : l == high ? .1f : l.name.startsWith("air.") ? .012f : on ? .02f : hush ? .0125f : music != null && (music.startsWith("fight") || music.equals("dead") || boss != null) ? .07f : .016f;
             l.keep(mc.getSoundHandler(), now);
             if (l.over(now)) i.remove();
         }
@@ -407,7 +421,7 @@ public final class Music {
         Line(String name, boolean loop) {
             this.name = name;
             this.loop = loop;
-            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") ? .68f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : name.startsWith("music.cue") ? .9f : .75f;
+            level = name.startsWith("music.fight") ? .56f : name.startsWith("music.dragon") || name.startsWith("music.lord") ? .68f : name.equals("music.siege") ? .6f : name.startsWith("air.") ? 1 : name.equals("music.title") || ends(name.substring(6)) ? 1 : name.startsWith("music.cue") ? .9f : .75f;
         }
 
         void keep(SoundHandler h, int tick) {

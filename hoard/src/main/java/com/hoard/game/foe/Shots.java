@@ -173,9 +173,18 @@ public final class Shots {
         else if (kind.equals("gold arrow")) {
             speed = 34;
             s.drop = 5;
-        } else if (kind.equals("ice")) {
+        } else if (kind.equals("gold shaft")) speed = 24;
+        else if (kind.equals("ice")) {
             speed = 18;
             s.drop = 6;
+        } else if (kind.equals("lantern")) {
+            lob = true;
+            s.drop = 16;
+            s.burst = 1.8;
+        } else if (kind.equals("coat")) {
+            speed = 9.5;
+            s.drop = 3;
+            s.most = 50;
         } else if (kind.equals("firepot")) {
             lob = true;
             s.drop = 16;
@@ -212,6 +221,19 @@ public final class Shots {
         s.vz = dz / flight;
         s.vy = dy / flight + s.drop * flight / 2;
         ALL.add(s);
+    }
+
+    /** Something that is no shot any more, and lies there until it is taken up again. */
+    static void lay(EntityFoe from, String kind, double x, double y, double z) {
+        Shot s = new Shot(kind, from, null);
+        s.x = x;
+        s.y = y;
+        s.z = z;
+        ALL.add(s);
+    }
+
+    static void take(EntityFoe from, String kind) {
+        ALL.removeIf(s -> s.from == from && s.kind.equals(kind));
     }
 
     /** The ground shakes outwards from here. */
@@ -361,7 +383,7 @@ public final class Shots {
         double was = r.at;
         r.at += RING_SPEED / 20;
         for (EntityPlayer p : w.playerEntities) {
-            if (!(p instanceof EntityPlayerMP) || r.had.contains(p)) continue;
+            if (!(p instanceof EntityPlayerMP) || r.had.contains(p) || r.from.ours()) continue;
             double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
             // Off the ground is out of its way.
@@ -422,6 +444,7 @@ public final class Shots {
 
     /** One tick of one of them. False when it is spent. */
     private static boolean fly(WorldServer w, Shot s) {
+        if (s.blow == null) return !s.from.isDead;
         if (++s.age > s.most) return end(w, s, "gone");
         if (s.homing > 0 && !s.ours && s.from.mind.target != null) {
             Entity t = s.from.mind.target;
@@ -444,7 +467,7 @@ public final class Shots {
             if (!s.ours && Combat.warded(w, s.x, s.y, s.z)) return end(w, s, "gone");
             if (s.ours) {
                 for (EntityFoe f : Foes.all()) {
-                    if (f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                    if (f.isDead || f.dying >= 0 || f.ours() || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
                     s.blow.way = way(s);
                     s.blow.at = new Vec3(s.x, s.y, s.z);
                     Combat.strike(f, s.blow);
@@ -453,13 +476,16 @@ public final class Shots {
                 continue;
             }
             if (s.from.side != null) for (EntityFoe f : Foes.all()) {
-                if (!f.against(s.from) || f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
+                if (!f.against(s.from) || f.kind.way == com.hoard.rpg.Foe.Way.THING || f.isDead || f.dying >= 0 || Math.abs(s.x - f.posX) > f.width / 2 + .25 || Math.abs(s.z - f.posZ) > f.width / 2 + .25 || s.y < f.posY || s.y > f.posY + f.height + .2) continue;
                 if (s.burst > 0) return end(w, s, "hit");
                 s.blow.way = way(s);
                 s.blow.at = new Vec3(s.x, s.y, s.z);
+                s.blow.harm *= s.from.among;
+                s.blow.poise *= s.from.among;
                 f.take(s.blow);
                 return end(w, s, "hit");
             }
+            if (s.from.ours()) continue;
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
                 // The ones out at the sun are as big as a cart, and so is what we sit on.
@@ -471,7 +497,7 @@ public final class Shots {
                 Blow.Outcome o = Combat.strike((EntityPlayerMP) p, s.blow);
                 if (o == Blow.Outcome.DODGED || o == Blow.Outcome.MISSED) continue;
                 if (!s.from.isDead) s.from.mind.landed(o, s.blow, (EntityPlayerMP) p);
-                if (o == Blow.Outcome.PARRIED) {
+                if (o == Blow.Outcome.PARRIED && !s.kind.equals("coat")) {
                     back(s, p);
                     return true;
                 }
@@ -517,8 +543,9 @@ public final class Shots {
         t.setFloat("vz", (float) s.vz);
         t.setFloat("far", (float) s.burst);
         Wire.toAll(w, "shot", t);
+        if (!s.ours && !s.from.isDead) s.from.mind.dropped(s.kind, s.x, s.y, s.z);
         // A barrel with a wick in it does not ask whose arrow that was.
-        if (!how.equals("gone") && !s.kind.equals("ice") && !s.kind.equals("ooze") && !s.kind.equals("candle")) {
+        if (!how.equals("gone") && !s.kind.equals("ice") && !s.kind.equals("ooze") && !s.kind.equals("candle") && !s.kind.equals("coat")) {
             if (s.burst > 0) Camps.jolt(w, s.x, s.y, s.z, s.burst * .7);
             else Camps.spark(w, s.x, s.y, s.z, .55);
         }

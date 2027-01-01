@@ -11,6 +11,8 @@ public class TitleBoard extends Board {
         public boolean torn;
         public String dragon = "", dragonIcon = "dragon.egg", place = "", played = "", when = "";
         public final boolean[] freed = new boolean[4];
+        /** The five shields of the realm, as they stand in it. */
+        public Pic[] shields = {};
     }
 
     public interface Acts {
@@ -106,7 +108,7 @@ public class TitleBoard extends Board {
         // Whoever goes on looking at it is told once more.
         boolean still = time > 60;
         boolean over = acts.last() >= 0 && acts.last() < books.size() && books.get(acts.last()).freed[3];
-        String day = still ? "It still is." : over ? "It is Wednesday." : "It has been evening for eleven years.";
+        String day = still ? "It still is." : over ? "It is Wednesday." : "Five houses, and one evening between them.";
         Letters.PLAIN.rimmed(c, day, x + 2, y + Logo.HOARD.h + 5, Inks.alpha(0xFFE8CFA4, Math.min(1, Math.abs(time - 60) / 1.5f)));
         c.pop();
         final int last = acts.last();
@@ -204,17 +206,8 @@ public class TitleBoard extends Board {
                 Letters.PLAIN.middle(c, b.place, x + bw / 2, y + 73, Inks.INK_SOFT);
                 Letters.PLAIN.middle(c, b.played, x + bw / 2, y + 85, Inks.INK_FAINT);
             }
-            // A seal for each hoard that has gone home.
-            for (int k = 0; k < 4 && !b.torn; k++) {
-                int sx = x + bw / 2 - 34 + k * 18;
-                if (b.freed[k]) c.pic(Sheets.wax(14, 13, 40 + k), sx, y + bh - 47);
-                else {
-                    c.fill(sx + 3, y + bh - 45, 8, 1, 0x60836A54);
-                    c.fill(sx + 3, y + bh - 37, 8, 1, 0x60836A54);
-                    c.fill(sx + 2, y + bh - 44, 1, 7, 0x60836A54);
-                    c.fill(sx + 11, y + bh - 44, 1, 7, 0x60836A54);
-                }
-            }
+            // Who sits where.
+            for (int k = 0; k < b.shields.length && !b.torn; k++) c.pic(b.shields[k], x + bw / 2 - 42 + k * 18, y + bh - 47);
             String s = burning == i ? "Burn it" : "burn";
             int sw = Letters.PLAIN.width(s) + 14;
             boolean over = spot("burn" + i, x + (bw - sw) / 2, y + bh - 25, sw, 18, () -> {

@@ -23,7 +23,7 @@ public final class Kiln extends Beast {
     static final int DEEP = 0xC22A08, FIRE = 0xFF6A12, GOLD = 0xFFB02E, WHITE = 0xFFF1B0;
 
     private final Model.Bone[] plates = new Model.Bone[6], tongues = new Model.Bone[5], stacks = new Model.Bone[2];
-    private Model.Bone core;
+    private Model.Bone core, yoke;
     private Track sleep;
 
     public Kiln() {
@@ -113,6 +113,19 @@ public final class Kiln extends Beast {
         act("takeoff", .7, 1.0, 1.5, 5, 360).key(.5, BY, -.6, PITCH, 6, OPEN2, 1, LIFT2, 60, HY, -.5, LUNG, 2, SHINE, .5).slam(.74, OPEN2, .1, LIFT2, -20, PITCH, -5, BY, .2, LUNG, 0, OWN, .6).rest(1.45).cue(.05, "bellows", "body", 1).cue(.7, "gust", "body", 2.5);
         pant(-.6, -4, -.4, -1.7, -.2, 26, .85, 6);
         act("reel", .1, .9, 2.0, 0, 0).ease(.18, ROLL, 11, BX, .6, HR, -24, HX, -.8, HP, 16, JAW, 40, OWN, .8, SHINE, .8, BY, .1).key(.55, ROLL, -5, BY, -.8, HR, 14, HY, -1.3, SHINE, -.3, OWN, .3).key(.95, ROLL, 3, HR, -7).key(1.35, ROLL, 0, HR, 0).rest(1.95).cue(.03, "crack", "body", 3);
+
+        // Down and not dead. What holds him up is that he has never been let lie.
+        act("down", 99, 99, 9999, 0, 0).ease(.3, JAW, 46, HP, 22, HY, .6, ROLL, -8).slam(.9, BY, -1.6, PITCH, -8, ROLL, 5, HY, -2.0, HZ, -.3, HX, -.6, HP, -5, HR, 14, JAW, 20, LID, .6, OPEN2, .6, LIFT2, -16, SHINE, -.7, OWN, .5, TP, -18, TCP, -18, foot(FL, FW), 1, foot(FL, FX), -.9, foot(FL, FZ), -1.0, foot(FR, FW), 1, foot(FR, FX), .9, foot(FR, FZ), -.5)
+                .key(2.6, LUNG, 2, BY, -1.5, SHINE, -.5, JAW, 26).key(4.4, LUNG, 0, BY, -1.6, SHINE, -.8, JAW, 20).key(6.2, LUNG, 2, BY, -1.5, SHINE, -.5, JAW, 26, LID, .4).key(8, LUNG, 0, BY, -1.6, SHINE, -.8, JAW, 20, LID, .6).loop(4.4, 8).cue(.9, "slam", "body", 4);
+        // With everything he has against one of them, twice, and the second time it is the chain that gives.
+        act("wrench", 1.35, 1.6, 2.7, 0, 0).key(.25, BY, -1.0, PITCH, -6, HY, -1.4, HZ, -.4, HP, -10, LUNG, 1, JAW, 8).slam(.55, BZ, -1.5, BY, -.5, PITCH, 4, HY, -.2, HP, 10, JAW, 34, SHINE, .5, ROLL, 5).key(.95, BZ, .3, BY, -1.2, PITCH, -8, HY, -1.7, HP, -14, JAW, 10, ROLL, -4, LUNG, 2, SHINE, .7)
+                .slam(1.35, BZ, -2.6, BY, .1, PITCH, 11, HY, .8, HP, 22, JAW, 46, ROLL, 8, SHINE, 1.4, OWN, 1, LUNG, 0).ease(1.55, BZ, -3.2, BY, -1.3, PITCH, -9, HY, -1.5, HP, -12, ROLL, -3, JAW, 24).key(2.1, BY, -.7, HR, 6).rest(2.65).cue(.03, "inhale", "mouth", 1).cue(.5, "roar", "mouth", 1.5).cue(1.5, "slam", "footFL", 4).cue(1.52, "slam", "footFR", 4);
+        // Up out of what was under the fire, one fist and then the other, and the rest of him after them.
+        act("climb", 4.9, 5.4, 6.6, 0, 0).key(0, BANKED).key(1.0, OPEN2, .2, LIFT2, 10, SHINE, .4, PITCH, 24, HP, 20, HY, 1, HZ, .6, LID, 0, HX, 0, HW, 0, HR, 0, TCW, 0, BY, 0, foot(FL, FW), 1, foot(FL, FY), 3, foot(FL, FZ), -1, foot(FL, FP), 40, foot(FR, FW), 1, foot(FR, FY), 1, foot(FR, FZ), 0)
+                .slam(1.35, foot(FL, FY), 6.2, foot(FL, FZ), -4.2, foot(FL, FP), 0, ROLL, -9).key(1.8, foot(FR, FY), 7.4, foot(FR, FZ), -2, foot(FR, FP), 40).slam(2.1, foot(FR, FY), 5.4, foot(FR, FZ), -4.4, foot(FR, FP), 0, ROLL, 7, JAW, 20).key(2.7, PITCH, 34, HP, 6, HY, 1.4, JAW, 30, ROLL, 0, SHINE, .8, foot(FL, FY), 4.4, foot(FR, FY), 3.8)
+                .key(3.5, PITCH, 20, foot(FL, FY), 1.6, foot(FL, FZ), -2, foot(FR, FY), 1.4, foot(FR, FZ), -2, HP, -6, HY, .2).slam(3.9, PITCH, -6, BY, -1, foot(FL, FY), 0, foot(FL, FZ), -.6, foot(FR, FY), 0, foot(FR, FZ), -.6, HY, -1, HP, -8, JAW, 12)
+                .slam(4.35, BZ, .9, PITCH, 14, HY, .9, HP, 16, ROLL, 5, JAW, 30, OPEN2, 1, LIFT2, 46).key(4.7, BZ, .4, BY, .1, PITCH, 9, HY, .9, HP, 26, LUNG, 3, ROLL, 0, foot(FL, FW), 0, foot(FR, FW), 0).slam(4.95, HP, -2, HZ, -1.0, HY, -.5, JAW, 46, PITCH, -4, SHINE, 1.4, OWN, 1).key(5.9, JAW, 30, HR, 5, SHINE, .5, OWN, .3).rest(6.5)
+                .cue(.1, "rattle", "body", 3).cue(1.34, "slam", "footFL", 5).cue(2.1, "slam", "footFR", 5).cue(3.9, "slam", "body", 5).cue(4.2, "inhale", "mouth", 1).cue(4.9, "roar", "mouth", 4);
 
         // Spent: the fire has gone low and the plates tick as they cool.
         broken = new Track(null).key(0, BY, -1.55, PITCH, -7, ROLL, 4, HY, -1.9, HZ, -.3, HX, -.5, HP, -4, HR, 10, JAW, 22, LID, .5, OPEN2, .5, LIFT2, -14, SHINE, -.55, OWN, .9, TP, -16, TCP, -16, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FZ), -.8, foot(FR, FW), 1, foot(FR, FX), .8, foot(FR, FZ), .3)
@@ -209,6 +222,7 @@ public final class Kiln extends Beast {
             p.set[j + 4] = Math.max(0, open) * .8f;
             if ((m.lost & 1 << i) != 0) p.set[j + 6] = p.set[j + 7] = p.set[j + 8] = .001f;
         }
+        if ((m.lost & 1 << 28) != 0) p.set[yoke.index * 9 + 6] = p.set[yoke.index * 9 + 7] = p.set[yoke.index * 9 + 8] = .001f;
         float fire = Math.max(.05f, Math.min(1.35f, .55f + k.c[SHINE] * .42f));
         int j = core.index * 9;
         p.set[j + 6] = p.set[j + 8] = Math.min(1.08f, .8f + fire * .2f);
@@ -363,6 +377,17 @@ public final class Kiln extends Beast {
         for (int i = 0; i < 2; i++) wing(i);
         patched();
         chest.bone("saddle", 0, 14, -14);
+        // What he was put into eleven years ago: a band round all of him behind the arms, drawn to, and a ring on the top of it as thick as a man.
+        yoke = chest.bone("yoke", 0, 0, 1);
+        Paint band = Kiln.sheet(3);
+        yoke.box(-17, -14, -3, 34, 3, 6, band).box(-17, -14, -3, 3, 27, 6, band).box(14, -14, -3, 3, 27, 6, band).box(-16, 12, -3, 32, 3, 6, band);
+        for (int s = -1; s <= 1; s += 2) {
+            yoke.box(s * 15.5 - 2.5, -3, -4, 5, 6, 8, METAL);
+            for (int i = 0; i < 4; i++) Litter.rivet(yoke, s < 0 ? Paint.WEST : Paint.EAST, s * 17.4, -10 + i * 6.4, 0, IRON);
+        }
+        yoke.box(-5, 13, -4, 10, 4, 8, METAL);
+        yoke.box(-6, 17, -1.5, 3, 9, 3, METAL).box(3, 17, -1.5, 3, 9, 3, METAL).box(-4, 24.5, -1.5, 8, 3, 3, METAL).box(-4, 15.5, -1.5, 8, 3, 3, METAL);
+        yoke.bone("ring", 0, 26, 0);
     }
 
     /** Sheets of iron, no two from the same place. */

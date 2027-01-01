@@ -57,6 +57,9 @@ public final class Books {
             String freed = " " + j.getString("freed") + " ";
             String[] who = {"hawthorn", "dirge", "kiln", "vesper"};
             for (int k = 0; k < 4; k++) b.freed[k] = freed.contains(" " + who[k] + " ");
+            com.hoard.rpg.story.Tale told = new com.hoard.rpg.story.Tale();
+            told.read(j.getString("tale"));
+            b.shields = com.hoard.rpg.glass.Cloth.row(told);
         }
         return l;
     }

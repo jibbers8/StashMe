@@ -44,6 +44,8 @@ class Freed implements Hold.Scene {
     protected final List<Shot> shots = new java.util.ArrayList<Shot>();
     protected float t;
     private float all;
+    /** How long we look at something else before the country has any of it. */
+    private float before;
     private String word = "", under = "";
     private int beacons;
     private float skip;
@@ -54,17 +56,28 @@ class Freed implements Hold.Scene {
         this.who = who;
         Sky.coming = who;
         Sky.come = 0;
-        Music.only(who.equals("vesper") ? "dawn" : "freed");
+        // A road that opens is no triumph: somebody has just been judged for it.
+        if (!who.equals("sorrel") && !who.equals("siege")) Music.only(who.equals("dawn") ? "dawn" : "freed");
         if (who.equals("hawthorn")) {
             word = "Spring";
-            under = "It had been under a dragon";
+            under = "Nobody had asked for it";
             Places.Place l = Hoard.places().one("lair hawthorn");
             add(l.x + 26, l.y + 24, l.z + 20, 0, 9, 0, 135, 28, 14, -10, 62, 5.5);
             add(l.x - 60, l.y + 72, l.z - 10, -70, 14, -8, 95, 26, 4, -6, 66, 6);
             add("sight vale", -2, 5, 0, -5, 3, 0, 94, 5, 4, 0, 60, 5.5);
         } else if (who.equals("dirge")) {
             word = "The Dead";
-            under = "One at a time, please. There is room";
+            under = Ours.TALE.flag("dead.sworn") ? "All but forty" : "All of them";
+            if (Muster.stands()) {
+                // First those in the nave, who are the reason for it: their faces, and then from behind them, against the window.
+                boolean sworn = Ours.TALE.flag("dead.sworn");
+                double[] f = Muster.front();
+                add(f[0] - 3, f[1] + 2.3, f[2] + 5.5, 1.2, -.2, -1.5, -72, 7, -14, -3, 58, sworn ? 4.6 : 5.4);
+                if (sworn) add(f[0] + 27.5, f[1] + 1.5, f[2] + 3.4, .6, .3, .6, 97, 0, 8, -3, 60, 8.4);
+                else add(f[0] + 26, f[1] + 3.4, f[2] + 4, -2, 2.5, -1, 98, 3, -4, -18, 64, 7.6);
+                for (Shot s : shots) before += s.long_;
+                Muster.told(sworn);
+            }
             add("sight sallows", 0, 5, 0, 0, 3, 8, 172, -2, 8, -12, 66, 6);
             Places.Place l = Hoard.places().one("lair dirge");
             add(l.x + 70, l.y + 34, l.z + 30, -6, 12, 0, 110, 0, -8, -20, 68, 6);
@@ -76,7 +89,7 @@ class Freed implements Hold.Scene {
             add("sight vale", 0, 6, 0, 0, 2, 0, 120, -10, 14, -18, 70, 6);
         } else if (who.equals("kiln")) {
             word = "Fire";
-            under = "Somebody put the kettle on";
+            under = Ours.TALE.flag("kiln.loose") ? "It was his. He left it behind" : "It went home without him";
             // The one above his door, then the town, where there is something on the boil at last, then the castle's own.
             for (String[] s : new String[][]{{"beacon 3", "4"}, {"beacon 1", "5"}}) {
                 if (s[0].equals("beacon 1")) add("sight square", 0, 1, 0, 0, 2.4, 0, 84, 0, 10, -8, 64, 4.5);
@@ -95,36 +108,41 @@ class Freed implements Hold.Scene {
                 lit.add(shots.get(shots.size() - 1));
             }
         }
+        // What stood in our way: the ring and the token open two roads at once, and what the Gilded came out of goes when they do.
+        if (who.equals("sorrel")) {
+            over(Locks.BRAMBLES, 455, 735, 0, -1, "The brambles know the ring", "You can walk down into the Sallows");
+            over(Locks.IRON, 526, 291, 0, 1, "The iron knows the token", "You can walk up to Kilnhall");
+        } else if (who.equals("siege")) over(Locks.LIGHT, 265, 500, 1, 0, "There is nobody left to hold it", "You can walk out to the Westering");
         for (Shot s : shots) all += s.long_;
-        // And last, whatever stood in our way on its account.
-        for (Locks l : Locks.values()) if (l.dragon.equals(who)) {
-            opens = l;
-            from = all;
-            if (l == Locks.BRAMBLES) over(455, 735, 0, -1, "The brambles have let go", "You can walk down into the Sallows");
-            else if (l == Locks.DEAD) over(526, 291, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
-            else over(265, 500, 1, 0, "The ice has let go", "You can walk out to the Westering");
-            all += shots.get(shots.size() - 1).long_;
-        }
+        until = opens.isEmpty() ? all : 0;
     }
 
-    /** What opens, when we look at it, and what there is to say about it. */
-    private Locks opens;
-    private float from;
-    private boolean gone;
+    /** What opens, when we look at it, and what there is to say about it: the last looks there are, one for each. */
+    private final List<Locks> opens = new java.util.ArrayList<Locks>();
+    private final List<String[]> says = new java.util.ArrayList<String[]>();
+    private int gone;
+    /** How long there is room for the word itself. */
+    private final float until;
     /** Which look is at the dead we have talked to. */
     private int named = -1;
-    private String says = "", where = "";
     /** The look that is on, for how long it has been kept dark, and whether it still is: until its country is there to be seen. */
     private int shot = -1;
     private float waited;
     private boolean holds;
 
+    /** When the look at the so manieth of them begins. */
+    private float from(int i) {
+        float at = 0;
+        for (int k = 0; k < shots.size() - opens.size() + i; k++) at += shots.get(k).long_;
+        return at;
+    }
+
     /** From our side of the line, low, and a little past the one who would be standing there. */
-    private void over(double x, double z, int outX, int outZ, String says, String where) {
+    private void over(Locks l, double x, double z, int outX, int outZ, String says, String where) {
         double cx = x + outX * 15 + outZ * 5, cz = z + outZ * 15 - outX * 5, y = Math.max(Hedges.top(cx, cz), Hedges.top(x, z)) + 4.5;
         add(cx, y, cz, -outX * 5, .8, -outZ * 5, Math.toDegrees(Math.atan2(cx - x, z - cz)), 15, 5, -6, 64, 7.5);
-        this.says = says;
-        this.where = where;
+        opens.add(l);
+        this.says.add(new String[]{says, where});
     }
 
     protected void add(double x, double y, double z, double dx, double dy, double dz, double yaw, double pitch, double turn, double tilt, double fov, double seconds) {
@@ -143,7 +161,7 @@ class Freed implements Hold.Scene {
             double far = t < 11.5f ? 245 * Math.pow(t / 11.5, 1.5) : 245 + 15 * (t - 11.5) * (t - 11.5);
             return (float) Math.min(1, Math.sqrt(far / 1300));
         }
-        if (who.equals("dirge")) return Math.min(1, t / 26);
+        if (who.equals("dirge")) return Math.max(0, Math.min(1, (t - before) / 26));
         // Each beacon as we come to it.
         float at = t;
         for (int i = 0; i < shots.size(); at -= shots.get(i++).long_)
@@ -151,16 +169,24 @@ class Freed implements Hold.Scene {
         return 1;
     }
 
-    @Override
-    public void look(Stage s, float step) {
+    /** On with it, and faster for whoever has seen it. */
+    protected void hurry(float step) {
         t += step * (skip > .4f ? 9 : 1);
         skip = Keyboard.isKeyDown(Keyboard.KEY_SPACE) ? skip + step : 0;
+    }
+
+    protected void hint(Window w, boolean now) {
+        if (!now && skip <= .05f) return;
+        String s = "Hold Space to hurry";
+        Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
+    }
+
+    @Override
+    public void look(Stage s, float step) {
+        hurry(step);
         Sky.come = Math.max(Sky.come, come(t));
         float at = t;
-        if (opens != null && !gone && t > from + .9f) {
-            gone = true;
-            Hedges.goes(opens);
-        }
+        if (gone < opens.size() && t > from(gone) + .9f) Hedges.goes(opens.get(gone++));
         for (int i = 0; i < shots.size(); i++) {
             Shot o = shots.get(i);
             if (at > o.long_ && i < shots.size() - 1) {
@@ -190,7 +216,7 @@ class Freed implements Hold.Scene {
             if (i == named) Folk.rise();
             // A blink between one look and the next.
             s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
-            if (beacons <= i && lit.contains(o) && at > .8f && (opens == null || t < from)) {
+            if (beacons <= i && lit.contains(o) && at > .8f && t < until) {
                 beacons = i + 1;
                 Noises.near("beacon", 1, .9f + i * .04f);
             }
@@ -204,13 +230,12 @@ class Freed implements Hold.Scene {
 
     @Override
     public void draw(Window w, float step) {
-        if (skip > .05f || t > 6 && t < 11) {
-            String s = "Hold Space to hurry";
-            Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
-        }
-        float until = opens == null ? all : from;
-        if (opens != null && t > from) {
-            float b = Math.max(0, Math.min(1, Math.min((t - from - 1.8f) * 1.2f, (all - .9f - t) * 1.6f)));
+        hint(w, t > 6 && t < 11);
+        for (int i = 0; i < opens.size(); i++) {
+            float from = from(i), to = from(i + 1);
+            if (t <= from || t > to) continue;
+            String says = this.says.get(i)[0], where = this.says.get(i)[1];
+            float b = Math.max(0, Math.min(1, Math.min((t - from - 1.8f) * 1.2f, (to - .9f - t) * 1.6f)));
             if (b <= 0) return;
             int low = w.high - w.high / 5 - 20;
             w.push(0, 0, b);
@@ -219,12 +244,12 @@ class Freed implements Hold.Scene {
             w.pop();
             return;
         }
-        float a = Math.max(0, Math.min(1, Math.min((t - 1.6f) * .8f, (until - 1.2f - t) * 1.2f)));
+        float a = Math.max(0, Math.min(1, Math.min((t - before - 1.6f) * .8f, (until - 1.2f - t) * 1.2f)));
         if (a <= 0 || word.isEmpty()) return;
         int len = Letters.QUILL.width(word) * 2, y = w.high - w.high / 5 - 34;
         w.push(0, 0, a);
         Big.rimmed(w, word, (w.wide - len) / 2f, y, Inks.PALE);
-        Letters.PLAIN.rimmed(w, under, (w.wide - Letters.PLAIN.width(under)) / 2, y + 32, Inks.alpha(Inks.DIM, Math.max(0, Math.min(1, t - 2.8f))));
+        Letters.PLAIN.rimmed(w, under, (w.wide - Letters.PLAIN.width(under)) / 2, y + 32, Inks.alpha(Inks.DIM, Math.max(0, Math.min(1, t - before - 2.8f))));
         w.pop();
     }
 

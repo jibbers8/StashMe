@@ -68,6 +68,14 @@ public final class Proof {
 
     private static final int SHADOW = 700;
 
+    /** -Dlost: what it has lost, or what it holds, by the bits of {@link Motion#lost}; -Dextra the same for that. */
+    private static Motion one() {
+        Motion m = new Motion();
+        m.lost = Integer.getInteger("lost", 0);
+        m.extra = Float.parseFloat(System.getProperty("extra", "0"));
+        return m;
+    }
+
     /** view: degrees round it, 0 from the front, 90 from its left... and 180 from behind. */
     static BufferedImage draw(Still s, int w, int h, float view, float down, float lookY, float far, float fov, int ground) {
         int W = w * 2, H = h * 2;
@@ -223,7 +231,7 @@ public final class Proof {
         final BufferedImage[] v = new BufferedImage[who.length * 2];
         IntStream.range(0, who.length).parallel().forEach(i -> {
             Role r = Roster.role(who[i].trim());
-            Motion m = new Motion();
+            Motion m = one();
             Pose p = new Pose(r.model());
             for (int t = 0; t < 40; t++) {
                 m.time = 1 + t / 30f;
@@ -245,6 +253,7 @@ public final class Proof {
         ImageIO.write(o, "png", out);
     }
 
+    /** -Dextra=.8: how hot, how wet, how angry, or whatever else it is that this one has of its own. */
     public static void main(String[] a) throws Exception {
         System.setProperty("java.awt.headless", "true");
         File out = new File(a[0]);
@@ -263,7 +272,7 @@ public final class Proof {
         int across;
         if (a[1].equals("sheet")) {
             // Standing, ready, from all round, its head close to, and at the size it is met.
-            Motion m = new Motion();
+            Motion m = one();
             Pose p = new Pose(r.model());
             for (int i = 0; i < 40; i++) {
                 m.time = i / 30f;
@@ -299,7 +308,7 @@ public final class Proof {
             across = 4;
         } else {
             // film who act frames [from] [to] [view]; walk who speed frames [view]; mood who number frames [view]; struck who yaw frames; broken who frames; dead who frames
-            Motion m = new Motion();
+            Motion m = one();
             Act act = a[1].equals("film") ? Roster.act(r, a[3]) : null;
             if (a[1].equals("film") && act == null) throw new IllegalArgumentException("it cannot " + a[3]);
             float what = act != null ? 0 : a.length > 3 ? Float.parseFloat(a[3]) : 0;
@@ -320,7 +329,7 @@ public final class Proof {
             int n = 0;
             if (a[2].startsWith("^")) m.grounded = false;
             if (a[2].startsWith("~")) m.swimming = true;
-            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") ? 1 : 0;
+            m.alert = act != null && !(r instanceof Person) || kind.equals("struck") || kind.equals("broken") || Boolean.getBoolean("ready") ? 1 : 0;
             for (; n < frames; time += step) {
                 m.time = time + 1;
                 if (kind.equals("walk")) {
@@ -391,7 +400,7 @@ public final class Proof {
             float tall = 0;
             for (int j = 0; j < what.length; j++) {
                 String[] w = what[j].split(" ");
-                Motion m = new Motion();
+                Motion m = one();
                 m.seed = 4 + i;
                 float until = Float.parseFloat(w[2]), gone = 0;
                 Act act = w[0].equals("act") ? Roster.act(r, w[1]) : null;

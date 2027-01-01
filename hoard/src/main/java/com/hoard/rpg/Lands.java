@@ -42,13 +42,16 @@ public final class Lands {
         add("camp cold 1", "The Miners' Camp", "Everybody left. Mostly", true);
         add("lair hawthorn", "Hawthorn's Hollow", "Walk softly. Then do not", true);
         add("lair dirge", "Saint Orrin's", "Services are suspended", true);
-        add("lair kiln", "Kilnhall", "The great forge, gone out", true);
+        add("lair kiln", "Kilnhall", "Kneel, and be warm", true);
+        add("seat sorrel", "Sorrel's Hold", "Sixty of them, and one good chair", true);
+        add("seat fenn", "Fenn's Court", "Supper is laid for everybody", true);
+        add("seat amaranth", "The Evenhall", "Nobody here is ever late", true);
         add("lair vesper", "The Setting Sun", "It has been setting for some time", true);
         // And once whoever kept it is gone
         since("lair hawthorn", "hawthorn", "Hawthorn's Hollow", "It smells of flowers");
         since("region rustwood", "hawthorn", "The Rustwood", "It will have to be called something else");
         since("lair dirge", "dirge", "Saint Orrin's", "Nobody is waiting");
-        since("lair kiln", "kiln", "Kilnhall", "The great forge, lit");
+        since("lair kiln", "kiln", "Kilnhall", "The door is open. It has been taken off");
         since("region cold", "kiln", "The Cold Hearths", "Something here is burning");
         since("lair vesper", "vesper", "Where the Sun Was", "It has gone up");
         since("region westering", "vesper", "The Westering", "Where the evening was kept");

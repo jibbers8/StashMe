@@ -1,0 +1,8 @@
+at seat amaranth
+silence 5
+cam 12 -3 .8 -> amaranth fov 40
+go 7 -1.5 1.3 -> amaranth fov 40 for 3
+music lord.amaranth
+title amaranth
+shot face amaranth for 3.2
+leave to amaranth

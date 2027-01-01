@@ -7,10 +7,10 @@ public final class Ambush {
 
     /**
      * How many times over it counts. Twice, if it still minded its own business; once if it is after somebody, if it has seen us and only
-     * does not care, if it is down already, or if it is a dragon: they always know.
+     * does not care, if it is down already, or if it is a dragon or one of the great ones of the realm: they always know.
      */
     public static int times(boolean knows, boolean peace, boolean down, Foe.Way way) {
-        return knows || peace || down || way == Foe.Way.DRAGON ? 1 : 2;
+        return knows || peace || down || way == Foe.Way.DRAGON || way == Foe.Way.LORD ? 1 : 2;
     }
 
     /** From how far off feet are heard, in blocks, by somebody who is awake. Creeping is as good as standing still, nearly. */
