@@ -10,7 +10,7 @@ import java.util.List;
 
 /** The twelve places off the way: which of them we are near, and which our dragon can smell. */
 final class Asides {
-    private static final Aside[] ALL = {new Oak(), new Scarecrow(), new Door(), new Choir(), new Notches(), new Boat(), new Supper(), new Grave(), new Lanterns(), new Duel(), new Chalk(), new Table()};
+    private static final Aside[] ALL = {new Oak(), new Scarecrow(), new Door(), new Choir(), new Notches(), new Boat(), new Supper(), new Grave(), new Lanterns(), new Duel(), new Chalk(), new Table(), new Knight.Home(), new Knight.Helmet()};
     private static final List<Play> HERE = new ArrayList<Play>();
     private static float looks, sniffs = 20, leaving, caws = 5;
     private static final List<Body> CROWS = new ArrayList<Body>();
@@ -93,7 +93,7 @@ final class Asides {
         double near = 60;
         for (Play a : HERE) {
             double d = a.far(p);
-            if (d < near && !Passing.flag("found.aside " + ((Aside) a).id)) {
+            if (d < near && !(a instanceof Knight.After) && !Passing.flag("found.aside " + ((Aside) a).id)) {
                 near = d;
                 best = (Aside) a;
             }

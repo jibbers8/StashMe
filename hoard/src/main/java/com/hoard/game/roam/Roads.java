@@ -10,6 +10,7 @@ import com.hoard.game.hero.Story;
 import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 import com.hoard.rpg.Asked;
+import com.hoard.rpg.story.Wayside;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -46,11 +47,25 @@ public final class Roads {
         else if (what.equals("gift")) {
             String[] e = com.hoard.rpg.story.Gifts.of(id);
             if (e == null || s.tale.flag("got." + id)) return;
+            // Only from where he is, and only if he got there.
+            if (id.equals("knight") && !s.tale.flag("knight.helped")) return;
             s.tale.raise("got." + id);
-            s.gift(e);
+            if (id.equals("knight")) s.tale.run(Wayside.brings(e, com.hoard.rpg.story.When.of("done:forty").holds(s.tale)));
+            else s.gift(e);
+        } else if (what.equals("sip")) {
+            Kit k = Kit.of(p);
+            if (!Wayside.gives(s.tale::flag, k.flasks)) return;
+            k.flasks--;
+            k.changed();
+            s.tale.raise("knight.helped");
         } else if (what.equals("rouse")) {
             double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
             if (p.getDistance(x, y, z) > 90 || !asked(p).rouse(id, System.nanoTime() / 1e9)) return;
+            String once = t.getString("once");
+            if (!once.isEmpty()) {
+                if (s.tale.flag("roused." + once)) return;
+                s.tale.raise("roused." + once);
+            }
             EntityFoe f = Foes.put(p.worldObj, id, x, y, z, "road");
             f.rotationYaw = f.renderYawOffset = f.rotationYawHead = t.getFloat("yaw");
             f.hunt(p);

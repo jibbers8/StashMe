@@ -278,7 +278,7 @@ public class StuckTest {
     }
 
     private static List<String> asides() {
-        return java.util.Arrays.asList("cart", "upset", "hen", "rope", "thief", "ogre", "oak", "scarecrow", "choir", "notches", "boat", "supper", "grave", "lanterns", "duel knight", "chalk", "table", "lodger");
+        return java.util.Arrays.asList("cart", "upset", "hen", "rope", "thief", "ogre", "oak", "scarecrow", "choir", "notches", "boat", "supper", "grave", "lanterns", "duel knight", "chalk", "table", "lodger", "knight");
     }
 
     /** All that anything or anybody does. */

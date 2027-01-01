@@ -143,6 +143,8 @@ public class StoryTest {
             letters(w.says);
         }
         for (Weapon w : Weapons.all()) assertTrue(w.id, bag.containsKey("got weapon." + w.id) || shops.contains("weapon." + w.id));
+        // And from the knight against the tree.
+        for (String g : com.hoard.rpg.story.Gifts.of("knight")) bag.put("got " + g.substring(g.indexOf(':') + 1), 1);
         for (Charm c : Charm.values()) assertTrue(c.id, bag.containsKey("got charm." + c.id) || shops.contains("charm." + c.id));
         for (Spell s : Spell.values()) assertTrue(s.id, bag.containsKey("got spell." + s.id));
         for (Armour a : Armour.values()) assertTrue(a.id, a == Armour.QUILT || bag.containsKey("got armour." + a.id));

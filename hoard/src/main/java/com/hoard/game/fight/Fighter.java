@@ -8,6 +8,7 @@ import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 import com.hoard.rpg.Armour;
 import com.hoard.rpg.Charm;
+import com.hoard.rpg.story.Wayside;
 import com.hoard.rpg.Skill;
 import com.hoard.rpg.Spell;
 
@@ -47,6 +48,8 @@ public final class Fighter {
     Blow.Prime taste = Blow.Prime.NONE;
     int tasteUntil;
     boolean rabbitGone;
+    /** Flasks since we came in, for whoever counts. */
+    private int drunk;
     int foraged;
     final java.util.ArrayDeque<Spell> lately = new java.util.ArrayDeque<Spell>();
     /** When the guard last went up, whether or not that was in time for anything. */
@@ -206,9 +209,10 @@ public final class Fighter {
 
     void drink() {
         if (kit.flasks <= 0 || dying >= 0) return;
-        kit.flasks--;
+        if (!Wayside.stays(kit.wears(Charm.CORK), ++drunk)) kit.flasks--;
         kit.changed();
         heal(45);
+        if (kit.wears(Charm.YESTERDAY)) mercyUntil = Math.max(mercyUntil, now + 36);
         if (kit.wears(Charm.KETTLE)) Combat.around(this, p.posX, p.posY + 1, p.posZ, 4.5, "kettle", 6, 34, 12, null);
     }
 

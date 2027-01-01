@@ -108,6 +108,18 @@ final class Stuff {
             Model.Bone h = b.bone("head", 0, 12, 0);
             h.box(-3.5, 0, -3.5, 7, 7, 7, sack.on(Paint.NORTH, 0, 0, ".......", ".......", ".kk.kk.", ".kk.kk.", ".......", ".k.k.k.", "..k.k..")).box(-3, -1.5, -3, 6, 2, 6, straw);
             h.box(-6, 6, -6, 12, 1, 12, Coat.fur(ramp(0x7A6236))).box(-3, 7, -3, 6, 4, 6, 6, 0, 4, Coat.fur(ramp(0x7A6236))).over(-3, 7, -3, 6, 1, 6, .3, Coat.flat(RED));
+        } else if (what.equals("helmet")) {
+            // Put down, or fallen; it is hard to say. The moss has not got to it yet.
+            Coat steel = Coat.plate(ramp(0x8E97A3, 1.1));
+            r.box(-5, 0, -5, 10, 8, 10, steel.ink("k", 0x14100F).on(Paint.NORTH, 0, 2, "..........", ".kkkk.kkkk", "..........", "...k..k...", "...k..k...")).box(-4, 8, -4, 8, 2, 8, steel).box(-.5, 9, -4, 1, 2, 9, iron).box(-1, 10, -1, 2, 4, 7, Coat.cloth(RED)).box(-5.5, 0, -6, 11, 1, 2, iron);
+        } else if (what.equals("flask")) {
+            Coat glass = Coat.flat(ramp(0x9E3430, 1.1));
+            r.box(-3, 0, -3, 6, 6, 6, glass).box(-2, 6, -2, 4, 2, 4, glass).box(-1, 8, -1, 2, 2, 2, oak).over(-3, 3, -3, 6, 1, 6, .3, iron);
+        } else if (what.equals("jar")) {
+            // There is a small evening in it. It is not this one.
+            r.box(-3.5, 0, -3.5, 7, 1, 7, iron).box(-3, 1, -3, 6, 7, 6, Coat.glow(0x7FA8D8, 90)).box(-1, 3, -1, 2, 2, 2, Coat.glow(0xFFD88A, 255)).box(-3.5, 8, -3.5, 7, 2, 7, oak);
+        } else if (what.equals("book")) {
+            r.box(-4, 0, -5, 8, 1, 10, Coat.cloth(RED)).box(-3.5, 1, -4.5, 7, 2, 9, Coat.cloth(LINEN)).box(-4, 3, -5, 8, 1, 10, Coat.cloth(RED)).box(1, 1, -6, 1, 1, 2, Coat.cloth(STRAW));
         } else if (what.equals("leaf")) {
             // A door's.
             r.box(0, 0, -1, 15, 31, 2, Coat.wood(ramp(0x4E6A62))).box(0, 4, -1.5, 13, 2, 3, iron).box(0, 24, -1.5, 13, 2, 3, iron).box(12, 14, -2.5, 2, 2, 5, Coat.plate(ramp(0xB98A3A)));

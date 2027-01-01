@@ -4,6 +4,8 @@ import com.hoard.game.client.tale.Ours;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.net.Wire;
 
+import com.hoard.rpg.Shops;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -133,9 +135,11 @@ public final class Passing {
     }
 
     /** Foes in the place of what we have been looking at: kind, x y z and which way it faces, one after another. */
-    public static void rouse(String kind, double x, double y, double z, float yaw) {
+    public static void rouse(String kind, double x, double y, double z, float yaw, String once) {
         NBTTagCompound t = new NBTTagCompound();
         t.setString("do", "rouse");
+        // With friends about, several of us may be saying so.
+        if (once != null) t.setString("once", once);
         t.setString("id", kind);
         t.setDouble("x", x);
         t.setDouble("y", y);
@@ -155,6 +159,32 @@ public final class Passing {
         t.setFloat("yaw", yaw);
         t.setBoolean("begun", begun);
         Wire.toServer("roam", t);
+    }
+
+    public static int flasks() {
+        return Mine.KIT.flasks;
+    }
+
+    public static int ends() {
+        return Mine.KIT.ends;
+    }
+
+    /** Whether this has been ours since it was on the shelf, or before. */
+    public static boolean has(Shops.Ware w) {
+        return Shops.had(w, Mine.KIT.weapons.keySet(), Mine.KIT.charms, Mine.KIT.armours) || flag("bought." + w.shop + "." + w.id);
+    }
+
+    public static void buy(Shops.Ware w) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("shop", w.shop);
+        t.setString("id", w.id);
+        Wire.toServer("shop", t);
+    }
+
+    /** Whether anybody alive who would hurt us is within so many blocks of there, whether he has seen us or not. */
+    public static boolean any(double x, double z, double within) {
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) if (o instanceof EntityFoe && !((EntityFoe) o).isDead && ((EntityFoe) o).health01() > 0 && Math.hypot(((EntityFoe) o).posX - x, ((EntityFoe) o).posZ - z) < within) return true;
+        return false;
     }
 
     public static boolean flag(String name) {

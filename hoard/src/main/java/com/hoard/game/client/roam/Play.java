@@ -135,8 +135,13 @@ abstract class Play {
 
     /** It turns into the real thing, where it stands. */
     void rouse(Body b) {
+        rouse(b, null);
+    }
+
+    /** once: by this name, and then never again, whoever asks. */
+    void rouse(Body b, String once) {
         if (b.hidden) return;
-        Passing.rouse(b.kind, b.x, b.y, b.z, b.yaw);
+        Passing.rouse(b.kind, b.x, b.y, b.z, b.yaw, once);
         b.hidden = true;
         cast.remove(b);
         Hand.leaving(b);

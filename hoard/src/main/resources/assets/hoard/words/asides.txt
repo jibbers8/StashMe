@@ -22,5 +22,8 @@ chalk    | give:point.1
 table    | give:weapon.snuffer
 lodger   | give:flask.1
 
+/ The thirty-ninth, if he was given a flask.
+knight   | give:item.ring begin:forty give:charm.cork
+
 / From a crow, for standing still.
 trust    | give:point.1
