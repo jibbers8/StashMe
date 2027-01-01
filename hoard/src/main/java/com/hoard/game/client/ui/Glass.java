@@ -73,6 +73,7 @@ public final class Glass {
     public static void register() {
         Controls.register();
         Tally.register();
+        Veil.register();
         MinecraftForge.EVENT_BUS.register(new Glass());
     }
 
@@ -268,6 +269,7 @@ public final class Glass {
                 boolean hidden = mc.gameSettings.hideGUI || mc.currentScreen instanceof Show && ((Show) mc.currentScreen).board.stops() || Hold.on();
                 float part = Math.min(.05f, step);
                 hud.now.seen = hidden ? Math.max(0, hud.now.seen - part / .15f) : Math.min(1, hud.now.seen + part / .2f);
+                Veil.draw(w, w.wide, w.high, mc.isGamePaused() ? 0 : step);
                 if (!mc.gameSettings.hideGUI) {
                     // Nothing on it moves while the world stands still, but it does not vanish either.
                     if (!mc.isGamePaused()) hud.draw(w, step);

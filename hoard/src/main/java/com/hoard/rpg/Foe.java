@@ -357,6 +357,29 @@ public final class Foe {
         f.does("thrust", 38, 36, 8).at(2.4, 5.4).often(2, 3).lunge(5).track(160).steady(90);
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
+        // ---- Captain Sorrel, and Dame Orla: how they go about it is in game.foe
+        f = add("sorrel", "Captain Wat Sorrel", Way.LORD, 940, 190, 4).body(.8, 2.1, "human", "flesh").pace(1.6, 5, 420, 2.9).worth(90, 110).boss(4, 50);
+        f.does("cut", 23, 24, 5).at(0, 2.9).often(3, 0).lunge(1.1).track(220).steady(60).then("backcut", .6);
+        f.does("backcut", 21, 22, 5).at(0, 2.8).often(0, 0).lunge(.9).track(180).steady(60).then("gut", .3);
+        f.does("gut", 29, 26, 5).at(1.2, 4).often(2, 3).lunge(1.7).track(170).steady(60);
+        f.does("lantern", 22, 30, 6).at(0, 3).often(2, 5).lunge(1.3).track(170).steady(60);
+        f.does("boot", 9, 40, 11).at(0, 2).often(0, 3).lunge(.7).track(220);
+        f.does("sand", 3, 4, 0).at(.8, 4.4).often(0, 9).track(120).shot("own");
+        f.does("stick", 15, 14, 2).at(0, 2).often(3, 0).lunge(1).track(260).steady(60).then("cut", .55);
+        f.does("shears", 30, 34, 7).at(0, 3.4).often(2, 4).lunge(1.6).track(150).steady(120);
+        f.does("shoulder", 18, 56, 12).at(0, 3.6).often(0, 6).lunge(2.9).track(120).steady(120);
+        f.does("coat", 2, 6, 0).at(1.8, 7.5).often(0, 7).track(240).shot("own");
+        f = add("orla", "Dame Orla", Way.LORD, 2250, 320, 4).body(.8, 2.2, "human", "armour").pace(1.3, 3.9, 300, 2.9).worth(200, 220).boss(4.2, 50);
+        f.does("cut", 30, 26, 5).at(0, 3.1).often(3, 0).lunge(.9).track(230).steady(90).then("back", .7);
+        f.does("back", 27, 24, 5).at(0, 3).often(0, 0).lunge(.5).track(190).steady(90).then("thrust", .25);
+        f.does("thrust", 37, 32, 7).at(2, 5.2).often(2, 4).lunge(2.5).track(190).steady(90);
+        f.does("answer", 34, 34, 6).at(0, 3.8).often(0, 0).lunge(1.5).track(240).steady(90);
+        f.does("pommel", 16, 60, 10).at(0, 2.6).often(0, 3).lunge(1.3).track(230).steady(90);
+        f.does("fall", 42, 50, 8).at(0, 3.6).often(2, 4).lunge(1.3).track(150).steady(140);
+        f.does("reap", 31, 40, 8).at(0, 3).often(2, 5).lunge(.9).track(110).steady(140);
+        f.does("one", 31, 28, 5).at(0, 3.8).often(3, 5).lunge(1.4).track(200).steady(140).then("two", .8);
+        f.does("two", 29, 26, 5).at(0, 9).often(0, 0).lunge(1).track(190).steady(140).then("three", .8);
+        f.does("three", 44, 56, 10).at(0, 9).often(0, 0).lunge(2).track(130).steady(200).ring(4);
         // ---- Lord Fenn, in what he drowned in
         f = add("fenn", "Lord Edric Fenn", Way.LORD, 2150, 300, 4).body(.9, 2.6, "human", "flesh").pace(1.5, 4.6, 260, 2.8).worth(200, 220).boss(4.5, 60);
         f.does("lunge", 31, 28, 5).at(2.2, 5.6).often(3, 2).lunge(2.5).track(190).steady(90);

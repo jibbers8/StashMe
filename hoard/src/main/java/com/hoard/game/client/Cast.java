@@ -84,7 +84,7 @@ final class Cast {
                         Feel.rattle(.5f);
                         Music.duck(4, .1);
                     }
-                } else if (Halls.hears(s, what, t)) {
+                } else if (Halls.hears(s, what, t) || Duels.hears(s, what, t)) {
                     return;
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));
@@ -153,6 +153,7 @@ final class Cast {
         Dust.clear();
         Flying.clear();
         Halls.clear();
+        Halds.forget();
         Onslaught.clear();
         Homecoming.clear();
         Pup.I.clear();
@@ -193,6 +194,7 @@ final class Cast {
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
         Halls.set(s, dt);
+        Halds.left(s);
         Dust.set(s, dt);
         Homecoming.set(s, dt);
     }
