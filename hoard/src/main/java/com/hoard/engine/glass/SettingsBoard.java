@@ -99,7 +99,7 @@ public class SettingsBoard extends Board {
             c.fill(w / 2 - 1, 0, 1, h, 0xFF17111A);
             c.fill(w / 2, 0, 1, h, Inks.PALE);
             Option o = null;
-            for (Option q : groups.get(group).options) if (q.id.equals("look")) o = q;
+            if (group < groups.size()) for (Option q : groups.get(group).options) if (q.id.equals("look")) o = q;
             if (o != null) {
                 Letters.QUILL.rimmed(c, o.names[0], w / 2 - 12 - Letters.QUILL.width(o.names[0]), 12, Math.round(o.get()) == 0 ? Inks.FLAME : Inks.PALE);
                 Letters.QUILL.rimmed(c, o.names[1], w / 2 + 12, 12, Math.round(o.get()) == 1 ? Inks.FLAME : Inks.PALE);

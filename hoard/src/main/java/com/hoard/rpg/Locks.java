@@ -11,7 +11,7 @@ public enum Locks {
     ICE("kiln", -200, 318, 265, 318, 265, 560, 255, 735, -200, 735);
 
     /** How near the line one can come. */
-    public static final double NEAR = 2;
+    public static final double NEAR = 2.8;
     /** Whose going opens it. */
     public final String dragon;
     private final double[] at;
