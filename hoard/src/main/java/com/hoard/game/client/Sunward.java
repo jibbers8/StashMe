@@ -184,7 +184,7 @@ public final class Sunward {
         if (hintFor > 0) {
             hintFor -= dt;
             if (!Pup.riding()) hintFor = 0;
-            else Glass.hint(under(p, 9) ? "{key.hoard.dragon} to get down on her back" : stillFor < .3f ? "She is winding herself round the sun" : "She has wound herself up. Fly low over her back");
+            else Glass.hint(under(p, 9) ? "{key.hoard.dragon} to get down on her back" : stillFor < .8f ? "She is winding herself round the sun" : "She has wound herself up. Fly low over her back");
         }
     }
 
@@ -262,7 +262,7 @@ public final class Sunward {
     }
 
     private int beneath(EntityPlayerSP p, double within) {
-        if (!there || her == null || her.motion.dead >= 0 || her.motion.extra > .35f || stillFor < .3f) return -1;
+        if (!there || her == null || her.motion.dead >= 0 || her.motion.extra > .35f || stillFor < .8f) return -1;
         double[] l = new double[4];
         int best = -1;
         double least = 30;
@@ -339,7 +339,7 @@ public final class Sunward {
         double[] l = new double[3], best = null;
         for (int i = 0; i < WIDE.length; i++) {
             double half = WIDE[i] / 2.0 - WIDE[i] / 6;
-            if (!local(i, p.posX, p.posY, p.posZ, l) || l[2] < -1 || l[2] > LONG + 1 || Math.abs(l[0]) > half + (was ? 9 : 4) || l[1] > (was ? 7 : 1) || l[1] < -11) continue;
+            if (!local(i, p.posX, p.posY, p.posZ, l) || l[2] < (was && i == 0 ? -14 : -1) || l[2] > LONG + (was && i == WIDE.length - 1 ? 14 : 1) || Math.abs(l[0]) > half + (was ? 9 : 4) || l[1] > (was ? 7 : 1) || l[1] < -11) continue;
             if (best != null && Math.abs(l[2] - LONG / 2.0) >= Math.abs(best[2] - LONG / 2.0)) continue;
             best = l.clone();
             link = i;
@@ -349,6 +349,9 @@ public final class Sunward {
         // The rail along the edge of the road is there to be leant on.
         lx = MathHelper.clamp_double(best[0], -half, half);
         lz = best[2];
+        // Nor does anybody walk off either end of her: behind her head there is a ruff to stop against.
+        if (link == 0) lz = Math.max(lz, 7);
+        if (link == WIDE.length - 1) lz = Math.min(lz, LONG - 5);
         for (int i = 0; i < 4; i++) {
             if ((her.motion.lost >> i & 1) != 0) continue;
             // A crest stands right across the road: whoever wants past has to break it. And not so near that one looks at the inside of it.
