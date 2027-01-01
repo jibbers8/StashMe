@@ -38,7 +38,7 @@ public final class Vesper extends Wyrm {
     private int gathers;
     private boolean coiled = true, held;
     /** For how long nobody has been near her front. */
-    private int apart;
+    private int apart, waits;
     private EntityPlayer us;
 
     Vesper(EntityFoe me) {
@@ -79,7 +79,7 @@ public final class Vesper extends Wyrm {
     void calm() {
         super.calm();
         coiled = true;
-        gathers = apart = 0;
+        gathers = apart = waits = 0;
         me.extra = 0;
         round = 0;
         out = 21.5;
@@ -94,8 +94,14 @@ public final class Vesper extends Wyrm {
     void turned(int act) {
         rest("breath", 2);
         rest("flares", 5);
-        gathers = apart = 0;
+        gathers = apart = waits = 0;
         coiled = act == 2;
+    }
+
+    @Override
+    void brokenUp() {
+        super.brokenUp();
+        gathers = 0;
     }
 
     /** She has no floor. */
@@ -195,7 +201,10 @@ public final class Vesper extends Wyrm {
             want = me.isBroken() ? 3 : busy ? 7 : act == 3 ? 15 : 11.5;
             // She wants us off her sun, and we cannot be got rid of from the other side of it. Whoever cannot catch her is waited for.
             apart = p.getDistanceSq(me.posX, me.posY, me.posZ) < 22 * 22 ? 0 : apart + 1;
-            if (apart > 240) {
+            if (apart > 240) waits = 100;
+            if (waits > 0) {
+                // And once somebody has caught up he has five seconds of it, and not the end of her tail.
+                waits--;
                 want = Math.min(want, 4.5);
                 wantOut = MathHelper.clamp_double(pr, 23, 60);
                 wantUp = MathHelper.clamp_double(p.posY - Y, -24, 30);
