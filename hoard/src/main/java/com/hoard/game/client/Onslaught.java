@@ -37,6 +37,7 @@ public final class Onslaught implements Eyes.Prop {
     private final Pose[] poses = new Pose[4];
     private final Motion[] motions = new Motion[4];
     private Stage.Actor gate;
+    private Furnace furnace;
 
     private Onslaught() {
     }
@@ -56,17 +57,21 @@ public final class Onslaught implements Eyes.Prop {
         Music.siege(!what.equals("end") && s != null && s != Siege.Stage.NIGHT);
         if (what.equals("end")) {
             stage = null;
+            Music.siege(false);
             return;
         }
         if (what.equals("night")) woken = true;
         if (s != stage) woken = false;
         stage = s;
+        // Nothing but wind until the first ladder, and none of it again once they have gone. Whoever waits in the hall brings her own.
+        Music.siege(s == Siege.Stage.WALL || s == Siege.Stage.GATE || s == Siege.Stage.COURT);
         if (Math.abs(began - at) > .3 || what.equals("night")) began = at;
         if (stage == Siege.Stage.NIGHT && t.getInteger("t") > 0 && what.equals("stage") && line > 0) woken = true;
         if (what.equals("horn")) {
             // From over there, and then from the hill behind it.
             Noises.far("siege.horn", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
         }
+        if (what.equals("kiln") && furnace != null) furnace.breathes();
         if (what.equals("boom")) {
             double d = mc.thePlayer == null ? 99 : mc.thePlayer.getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
             if (d < 40) Feel.rattle((float) (.34 * (1 - d / 44)));
@@ -126,6 +131,9 @@ public final class Onslaught implements Eyes.Prop {
         for (java.util.Iterator<double[]> i = over.keySet().iterator(); i.hasNext(); ) if (!falls(s, i.next(), dt)) i.remove();
         if (line > .01f) lights(s, t, dt, on && stage == Siege.Stage.NIGHT ? sec : 999);
         gate(s, dt);
+        if (!kiln || !on || stage == Siege.Stage.HALL) return;
+        if (furnace == null) furnace = new Furnace();
+        furnace.draw(s, (float) dt, stage != Siege.Stage.NIGHT || woken && sec > Siege.HORN);
     }
 
     private void lights(Stage s, double t, double dt, double sec) {
@@ -238,6 +246,7 @@ public final class Onslaught implements Eyes.Prop {
         I.stage = null;
         Music.siege(false);
         I.over.clear();
+        I.furnace = null;
         I.dusk = I.line = 0;
         I.bars = 1;
         I.woken = false;

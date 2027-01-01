@@ -5,6 +5,7 @@ import com.hoard.engine.cast.Roles;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
+import com.hoard.game.Scenes;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Fighter;
 import com.hoard.game.hero.Story;
@@ -31,7 +32,7 @@ import java.util.List;
  * us together. It goes by the quest, so nothing of it has to be kept: whoever comes back finds the stage he left, from its beginning.
  */
 public final class Siege {
-    private static final String TAG = "siege";
+    private static final String TAG = "siege", KILN = "kiln.loose";
     /** The gaps in the battlements a ladder will stand at: z of each. Outside it is one step down from the walk to the top rung. */
     private static final double[] GAPS = {487.5, 514.5, 482.5, 519.5};
     private static final double FOOT = 537.9, FOOT_Y = 112, HEAD = 536.3, HEAD_Y = 122;
@@ -180,7 +181,7 @@ public final class Siege {
         t.setDouble("z", z);
         t.setDouble("much", much);
         t.setBoolean("open", open);
-        t.setBoolean("kiln", facts().flag("kiln.loose"));
+        t.setBoolean("kiln", facts().flag(KILN));
         Wire.toAll(w, "siege", t);
     }
 
@@ -384,11 +385,12 @@ public final class Siege {
     }
 
     private void climbed(int n) {
+        furnace();
         ladders(n);
         // The ones with bows stand off on the rock before the gate, where only somebody else with a bow has anything to say to them.
         int bows = 0;
         for (EntityFoe f : theirs) if (f.kind.way == Foe.Way.RANGED) bows++;
-        if (bows < (n > 2 ? 3 : 2) && ticks % 240 == 60 && laid < com.hoard.rpg.Siege.ladders(stage, n)) {
+        if (bows < (n > 2 ? 3 : 2) && ticks % 240 == 60 && laid < many(n)) {
             EntityFoe f = add("gilded archer", 555.5, 111, 498.5 + w.rand.nextInt(3) * 2, 90, false);
             f.home(549.5 - w.rand.nextInt(4), 112, f.posZ, 90);
         }
@@ -400,12 +402,33 @@ public final class Siege {
         if (over > 110) won();
     }
 
+    /** So many ladders in all: one of them never gets across the causeway if Kiln is awake above it. */
+    private int many(int n) {
+        return com.hoard.rpg.Siege.ladders(stage, n) - (facts().flag(KILN) ? 1 : 0);
+    }
+
+    /** He leans out now and then, and whoever stands before the gate wishes he stood somewhere else. */
+    private void furnace() {
+        if (ticks % 460 != 130 || !facts().flag(KILN)) return;
+        tell("kiln");
+        for (int i = 32; i < 78; i += 11) later(i, () -> {
+            for (EntityFoe f : theirs) {
+                if (f.isDead || f.rungs != null || f.posX < 542 || Math.abs(f.posZ - 500.5) > 9) continue;
+                Blow b = new Blow(null, 16, 20, 2);
+                b.by = "fire";
+                b.at = new Vec3(f.posX, f.posY + 1, f.posZ);
+                b.way = new Vec3(1, 0, 0);
+                f.take(b);
+            }
+        });
+    }
+
     private boolean laddersDone(int n) {
-        return ladders.isEmpty() && laid >= com.hoard.rpg.Siege.ladders(stage, n);
+        return ladders.isEmpty() && laid >= many(n);
     }
 
     private void ladders(int n) {
-        if (ladders.size() < com.hoard.rpg.Siege.laddersAtOnce(stage, n) && laid < com.hoard.rpg.Siege.ladders(stage, n) && ticks > 30 && ticks >= quiet) {
+        if (ladders.size() < com.hoard.rpg.Siege.laddersAtOnce(stage, n) && laid < many(n) && ticks > 30 && ticks >= quiet) {
             int gap = -1;
             for (int i = 0; i < GAPS.length; i++) {
                 int g = (laid + i) % GAPS.length;
@@ -463,19 +486,20 @@ public final class Siege {
         l.it.begin("raise");
         ladders.add(l);
         later(27, () -> {
-            Foes.noise(w, "hit.wood.heavy", HEAD, HEAD_Y, GAPS[gap], 2, .7f);
+            Foes.noise(w, "siege.ladder", HEAD, HEAD_Y, GAPS[gap], 2, 1);
             tell("ladder", HEAD, HEAD_Y, GAPS[gap], 1);
         });
     }
 
     /** They have something heavy with them. It is good iron, and Marrow's grandfather made it. */
     private void gate(int n) {
+        furnace();
         ladders(n);
         if (!laddersDone(n) || booms < 5) {
-            if (ticks % 130 == 100) {
+            // Those who swing it have somebody breathing down their necks.
+            if (ticks % (facts().flag(KILN) ? 190 : 130) == 100) {
                 booms++;
-                Foes.noise(w, "hit.stone.heavy", BARS, 114, 500.5, 2.6f, .45f);
-                Foes.noise(w, "hit.armour.heavy", BARS, 114, 500.5, 2.2f, .5f);
+                Foes.noise(w, "siege.ram", BARS, 114, 500.5, 2.6f, 1);
                 tell("boom", BARS, 114, 500.5, 1);
             }
             return;
@@ -487,18 +511,25 @@ public final class Siege {
         over++;
         if (over == 24) cheer();
         // It is over, and everybody thinks so. Then there is a sound that nobody of theirs can be making.
-        if (over == 130) {
-            tell("quiet");
-            List<EntityPlayerMP> us = us();
-            if (!us.isEmpty()) com.hoard.game.Scenes.play(us.get(0), "siege.bars");
+        if (over != 130) return;
+        for (EntityPlayerMP p : us()) {
+            Scenes.play(p, "siege.gate", () -> {
+                if (now != this || stage != Stage.GATE) return;
+                opens();
+                bars(w, false);
+                won();
+            });
+            break;
         }
-        if (over == 190) {
-            open = true;
-            tell("opens", BARS, 114, 500.5, 1);
-            Foes.noise(w, "siege.bars", BARS, 116, 500.5, 2.4f, 1);
-        }
-        if (over == 250) bars(w, false);
-        if (over > 262) won();
+        // While one looks on, and a little after she has put her hand to it.
+        later(118, this::opens);
+    }
+
+    private void opens() {
+        if (open) return;
+        open = true;
+        tell("opens", BARS, 114, 500.5, 1);
+        Foes.noise(w, "siege.bars", BARS, 115, 500.5, 2.4f, 1);
     }
 
     private void wave(int i) {
