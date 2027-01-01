@@ -90,7 +90,7 @@ public final class Noises {
     public static void arm(String weapon, String what, int side, float volume, float pitch) {
         if (what.equals("light")) {
             // which candle, from 0 to 6: each has its own note
-            what = "light." + (1 + Math.max(0, Math.min(6, side)));
+            what = "light." + Math.max(0, Math.min(6, side));
             side = 0;
         }
         String n = "arm." + weapon + "." + what;

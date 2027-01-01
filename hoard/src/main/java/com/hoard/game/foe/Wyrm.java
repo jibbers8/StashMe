@@ -447,7 +447,7 @@ abstract class Wyrm extends Mind {
             me.sound("alert", 1.1f);
             return true;
         }
-        if (!room || behind()) return false;
+        if (!room || behind() || trodden()) return false;
         springs = 9;
         Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .7f);
         return true;
@@ -474,12 +474,12 @@ abstract class Wyrm extends Mind {
         return false;
     }
 
-    /** Somebody stands beside its hind legs or its tail, where it would back over him. */
+    /** Somebody stands beside it or in among its legs, where it would drag them over him if it went back in a hurry. */
     private boolean trodden() {
         double a = Math.toRadians(me.rotationYaw);
         for (EntityPlayer p : me.worldObj.playerEntities) {
             double dx = p.posX - me.posX, dz = p.posZ - me.posZ, x = -dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) - dz * Math.cos(a);
-            if (z > -1.5 && z < 12 && Math.abs(x) < 4.5 && Math.abs(p.posY - me.posY) < 4 && fair(p)) return true;
+            if (z > -4.5 && z < 12 && Math.abs(x) < 4.5 && Math.abs(p.posY - me.posY) < 4 && fair(p)) return true;
         }
         return false;
     }

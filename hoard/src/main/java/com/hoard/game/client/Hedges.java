@@ -27,7 +27,7 @@ import java.util.Random;
 /** What stands along the lines of {@link Locks}, and will not let us by. When the dragon that keeps it there is gone it goes as well, and leaves something behind. */
 public final class Hedges {
     static final Hedges I = new Hedges();
-    private static final int KINDS = 4;
+    private static final int KINDS = 7;
     private static final double FAR = 120, GONE = 6;
     private static final String[] SAYS = {
             "Brambles, right across. They look like they're waiting for something. Spring, probably.",
@@ -185,13 +185,14 @@ public final class Hedges {
                 for (double k = over; k < d; k += apart) {
                     double off = l == Locks.DEAD ? r.nextDouble() * 2.4 - 1.2 : r.nextDouble() * 1.2 - .6, x = ax + dx / d * k - dz / d * off, z = az + dz / d * k + dx / d * off;
                     int kind = r.nextInt(KINDS);
-                    float beat = r.nextFloat(), size = .85f + r.nextFloat() * .35f, yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) + r.nextFloat() * 24 - 12 + (l != Locks.DEAD && r.nextBoolean() ? 180 : 0);
+                    float beat = r.nextFloat(), size = l == Locks.DEAD ? .92f + r.nextFloat() * .18f : .68f + r.nextFloat() * r.nextFloat() * .95f, yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) + r.nextFloat() * 24 - 12 + (l != Locks.DEAD && r.nextBoolean() ? 180 : 0);
                     if (x < 2 || z < 2 || x > Land.SIZE - 3 || z > Land.SIZE - 3) continue;
                     int y = ground(land, (int) x, (int) z);
                     // Out at sea there is nothing for it to grow out of.
                     if (y <= Land.SEA && Vox.of(land.cell((int) x, y - 1, (int) z)).look == Vox.Look.WATER && l != Locks.ICE && (x < 240 || z > 990)) continue;
                     Stage.Actor a = new Stage.Actor(shut[l.ordinal()][kind]), b = l == Locks.BRAMBLES && r.nextInt(3) > 0 ? new Stage.Actor(open[kind]) : null;
                     a.scale = size;
+                    if (l == Locks.ICE) a.pitch = r.nextFloat() * 16 - 8;
                     a.near = 1.1f;
                     if (b != null) b.scale = size;
                     all.add(new One(l, x, y, z, yaw, a, b, beat));
@@ -222,15 +223,26 @@ public final class Hedges {
         Random r = new Random(500 + kind);
         Coat[] cane = open ? new Coat[]{Coat.shaft(Coat.ramp(0x5E7A3A)), Coat.shaft(Coat.ramp(0x6B6A3C))} : new Coat[]{Coat.shaft(Coat.ramp(0x4A3040)), Coat.shaft(Coat.ramp(0x5B3A34)), Coat.shaft(Coat.ramp(0x3A2C38))};
         Coat thorn = Coat.flat(Coat.ramp(0xA8886A)), old = Coat.fur(Coat.ramp(0x7A3324)), dry = Coat.fur(Coat.ramp(0x96512A)), leaf = Coat.fur(Coat.ramp(0x5E9440)), rose = Coat.flat(Coat.ramp(0xF0B4C4, 1.05)), white = Coat.flat(Coat.ramp(0xF6ECDC)), hip = Coat.flat(Coat.ramp(0xB0322E));
-        int canes = open ? 5 : 13;
+        if (!open) {
+            // What has grown up through the canes and died there: a low dark heap with holes in it, higher in one place than another.
+            double top = r.nextDouble() * 40 - 20;
+            for (int i = 0; i < 46; i++) {
+                double x = r.nextDouble() * 54 - 27, z = r.nextDouble() * 22 - 11, hump = Math.max(0, 1 - Math.abs(x - top) / 26);
+                int k = 2 + r.nextInt(5);
+                b.box(x - k / 2.0, r.nextDouble() * (7 + 20 * hump) - 2, z - k / 2.0, k, 1 + r.nextInt(3), 2 + r.nextInt(5), r.nextInt(50) - 25, r.nextInt(90), r.nextInt(50) - 25, r.nextInt(4) == 0 ? dry : r.nextInt(3) == 0 ? old : old.shade(-1));
+            }
+        }
+        int canes = open ? 5 : 15;
         for (int c = 0; c < canes; c++) {
             double x = r.nextDouble() * 56 - 28, z = r.nextDouble() * 26 - 13, a = (r.nextBoolean() ? 0 : Math.PI) + (r.nextDouble() - .5) * 1.5, y = -3;
-            double wide = open ? 18 + r.nextDouble() * 14 : 30 + r.nextDouble() * 34, high = open ? 8 + r.nextDouble() * 9 : 36 + r.nextDouble() * 34;
+            double wide = open ? 18 + r.nextDouble() * 14 : 12 + r.nextDouble() * r.nextDouble() * 70, high = open ? 8 + r.nextDouble() * 9 : 16 + r.nextDouble() * r.nextDouble() * 62;
+            // Few of them come all the way down again; the rest are still looking for something to hold.
+            double ends = r.nextInt(3) == 0 ? 1 : .45 + r.nextDouble() * .4, lop = .55 + r.nextDouble() * .8, wave = r.nextDouble() * 6, twist = (r.nextDouble() - .5) * 1.8;
             int thick = open ? 2 : c < 4 ? 4 : c < 9 ? 3 : 2, steps = open ? 5 : 9;
             Coat coat = cane[c % cane.length];
             double px = x, py = y, pz = z;
             for (int i = 1; i <= steps; i++) {
-                double t = i / (double) steps, nx = x + Math.cos(a) * wide * t, nz = z + Math.sin(a) * wide * t + Math.sin(t * 7 + c) * 2, ny = y + Math.sin(Math.min(1, t * 1.08) * Math.PI) * high;
+                double t = i / (double) steps * ends, b0 = a + twist * t, nx = x + Math.cos(b0) * wide * t + Math.sin(t * 9 + wave) * 2, nz = z + Math.sin(b0) * wide * t + Math.sin(t * 7 + c) * 2.4, ny = y + Math.sin(Math.pow(Math.min(1, t * 1.05), lop) * Math.PI) * high + Math.sin(t * 13 + wave) * 1.5;
                 double dx = nx - px, dy = ny - py, dz = nz - pz, long_ = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 int len = (int) Math.ceil(long_) + 1;
                 double flat = Math.sqrt(dx * dx + dz * dz), mx = (px + nx) / 2, my = (py + ny) / 2, mz = (pz + nz) / 2, yaw = Math.toDegrees(Math.atan2(dx, dz)), pitch = -Math.toDegrees(Math.atan2(dy, flat));
@@ -238,9 +250,9 @@ public final class Hedges {
                 b.box(mx - w / 2.0, my - w / 2.0, mz - len / 2.0, w, w, len, pitch, yaw, 0, coat);
                 if (!open && i % 2 == c % 2) b.box(mx - .5, my + w / 2.0 - 1, mz - .5, 1, 4, 1, r.nextInt(50) - 25, 0, r.nextInt(50) - 25, thorn).box(mx - .5 + w / 2.0, my - 1, mz - .5, 3, 1, 1, 0, r.nextInt(60), 20, thorn);
                 // Leaves in handfuls, turned whichever way they like; none of them as big as a hat.
-                if (r.nextInt(open ? 1 : 2) == 0) {
-                    int k = 4 + r.nextInt(4);
-                    b.box(mx - k / 2.0 + r.nextInt(5) - 2, my - 1 + r.nextInt(3), mz - k / 2.0 + r.nextInt(5) - 2, k, 2 + r.nextInt(2), k, r.nextInt(40) - 20, r.nextInt(90), r.nextInt(40) - 20, open ? leaf : r.nextInt(3) == 0 ? dry : old);
+                for (int q = open ? 1 : r.nextInt(3); q > 0; q--) {
+                    int k = open ? 4 + r.nextInt(3) : 2 + r.nextInt(3);
+                    b.box(mx - k / 2.0 + r.nextInt(5) - 2, my - 1 + r.nextInt(3), mz - k / 2.0 + r.nextInt(5) - 2, k, open ? 2 : 1, k - r.nextInt(2), r.nextInt(70) - 35, r.nextInt(90), r.nextInt(70) - 35, open ? leaf : r.nextInt(3) == 0 ? dry : old);
                 }
                 if (open && r.nextInt(3) > 0) b.box(mx - 1.5, my + 2, mz - 1.5, 3, 2, 3, r.nextInt(30), r.nextInt(90), 0, r.nextInt(3) == 0 ? white : rose);
                 else if (!open && r.nextInt(6) == 0) b.box(mx - 1, my - 3, mz - 1, 2, 2, 2, hip);
@@ -257,9 +269,9 @@ public final class Hedges {
         Model m = new Model("waiting" + kind, 16);
         Model.Bone b = m.root("root", 0, 0, 0);
         int[] tones = {0x7D93AE, 0x8EA3B6, 0x6F86A6, 0x93A0B8};
-        Coat cloth = Coat.cloth(Coat.ramp(tones[kind])), dark = Coat.flat(Coat.ramp(0x1A2233)), edge = Coat.cloth(Coat.ramp(0xB9CBDA)), wood = Coat.wood(Coat.ramp(0x6A7486));
+        Coat cloth = Coat.cloth(Coat.ramp(tones[kind % 4])), dark = Coat.flat(Coat.ramp(0x1A2233)), edge = Coat.cloth(Coat.ramp(0xB9CBDA)), wood = Coat.wood(Coat.ramp(0x6A7486));
         Paint eye = Coat.glow(0xCFEFFF, 220);
-        int tall = new int[]{0, 2, -6, 1}[kind];
+        int tall = new int[]{0, 2, -6, 1, 3, -1, 0}[kind];
         // The hem does not reach the ground, and is not all the same length.
         for (int i = 0; i < 5; i++) b.box(-5 + i * 2, 3 + (i * 7 + kind * 3) % 4, -3, 2, 6, 6, cloth.shade(-1));
         b.box(-5, 7, -3, 10, 9 + tall, 6, cloth).box(-4.5, 15 + tall, -2.5, 9, 6, 5, cloth).box(-5.5, 19 + tall, -3, 11, 3, 6, edge);
@@ -280,8 +292,8 @@ public final class Hedges {
         int[] deep = Coat.ramp(0x7FB2CC), pale = Coat.ramp(0xBFE0EA);
         // Clear at the heart, white where it has split, and lighter towards the point.
         for (int i = 0; i < 12; i++) {
-            double x = r.nextDouble() * 54 - 27, z = r.nextDouble() * 20 - 10, lean = (r.nextDouble() - .5) * 46, tip = (r.nextDouble() - .5) * 34;
-            int high = (i < 4 ? 46 : 18) + r.nextInt(24), wide = (i < 4 ? 8 : 4) + r.nextInt(4), split = r.nextInt(7);
+            double x = r.nextDouble() * 54 - 27, z = r.nextDouble() * 20 - 10, lean = (r.nextDouble() - .5) * 74, tip = (r.nextDouble() - .5) * 54;
+            int tall = 1 + kind % 4, high = (i < tall ? 30 + r.nextInt(44) : 12 + r.nextInt(20)), wide = (i < tall ? 7 + r.nextInt(6) : 3 + r.nextInt(4)), split = r.nextInt(7);
             Paint p = (f, px, py, pz, u, v, w, h) -> {
                 int k = Coat.pick(px + split + (py >> 2), py >> 3, pz, 9) == 0 ? 6 : 2 + (py * 3 / Math.max(1, high)) + (Coat.pick(px >> 1, py >> 2, pz >> 1, 4) == 0 ? 1 : 0) + (f == Coat.UP ? 1 : 0);
                 return 0xFF000000 | (k > 3 ? pale : deep)[Math.max(0, Math.min(6, k))] & 0xFFFFFF;

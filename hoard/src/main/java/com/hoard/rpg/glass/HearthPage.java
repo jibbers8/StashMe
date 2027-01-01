@@ -94,9 +94,9 @@ public final class HearthPage extends Board {
         l.add("Go on");
         if (lit() > 0 && chart != null) l.add("To another hearth");
         if (bag.points > 0) l.add("Learn something");
-        if (!bag.skills.isEmpty()) l.add("Learn it differently");
+        if (!bag.skills.isEmpty()) l.add("Take back your skills");
         l.add("See to your things");
-        if (beaten) l.add("Sleep on it");
+        if (beaten) l.add("Dream of an old fight");
         if (bag.tale.step("tuesday") == 2 && bag.tale.items("ledger") > 0) l.add("Drop the ledger in");
         list(l, in, NAMES[here]);
     }
@@ -123,14 +123,14 @@ public final class HearthPage extends Board {
         host.noise("ui.click", .6f, 1);
         if (went >= 0) return;
         if (s.equals("Go on")) host.close();
-        else if (s.equals("Sleep on it") || s.equals("Stay awake")) {
+        else if (s.equals("Dream of an old fight") || s.equals("Stay awake")) {
             whom = !whom;
             on = null;
         } else if (s.startsWith("Dream of ")) {
             for (String[] d : DREAMS) if (s.endsWith(d[1])) dream = d[0];
             went = 0;
             host.noise("hearth", 1, .8f);
-        } else if (s.equals("Learn it differently")) {
+        } else if (s.equals("Take back your skills")) {
             // For nothing, and as often as we like.
             bag.asks.ask("unlearn", "", 0);
             bag.points += bag.skills.size();

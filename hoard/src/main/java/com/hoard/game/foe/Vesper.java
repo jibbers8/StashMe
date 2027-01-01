@@ -227,7 +227,7 @@ public final class Vesper extends Wyrm {
             // Somebody is walking on her.
             boolean any = (me.lost & 15) != 15;
             if (any && ready("shake") && r.nextInt(3) == 0) {
-                gone2 = 0;
+                gone2 = last = 0;
                 me.begin(me.kind.move("shake"));
                 went = false;
             } else if (at < 9 && ready("bite")) aimed("bite");

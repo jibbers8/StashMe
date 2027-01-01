@@ -107,6 +107,7 @@ final class Dirge extends Wyrm {
             flies(d);
             return;
         }
+        lift = 0;
         if (prowls(d, 12.8, 16, 2.8)) return;
         double front = Math.abs(side);
         if (front > 115 && d < 11 && ready("tail")) {
@@ -219,7 +220,7 @@ final class Dirge extends Wyrm {
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), 20);
             if (t > 1.2 && t < 3.55 && me.ticksExisted % 5 == 0) sweep(me.kind.move("breath"), 1, 16.5, MathHelper.clamp_double(-30 + (t - 1.2) / 2.3 * 60, -30, 30), 14);
-        } else if (a.equals("takeoff")) lift = t > .75 ? 10 : 0;
+        } else if (a.equals("takeoff")) lift = air > 0 && t > .75 ? 10 : 0; // the same beat of his wings also only clears people from under him
         else if (a.equals("wail") && t > 1.3 && !called) {
             called = true;
             for (int i = 0; i < act; i++) {
