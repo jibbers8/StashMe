@@ -59,7 +59,7 @@ public final class Foe {
         public float chance;
         /** The poise a single blow must take to knock it out of this. */
         public float steady;
-        /** Hits all round itself this far out, along the ground: jump or roll through it. 0 if it is an ordinary blow. */
+        /** Hits all round itself this far out, along the ground: to be jumped. 0 if it is an ordinary blow. */
         public float ring;
 
         public Move(String act, double harm, double poise, double shove) {

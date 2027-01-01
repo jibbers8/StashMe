@@ -57,7 +57,7 @@ public final class Kiln extends Beast {
 
     /**
      * What he does, and how to be somewhere else.
-     * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: his fists land five ahead of him and a ring goes out from them; back, or roll through his legs while he is up, where
+     * bite: his head goes out to his right and hooks across to his left; go past his right shoulder as it swings away. hammer: his fists land five ahead of him and a ring goes out from them; back, or in under him while he is up, where
      * the grate is. stamp: it lands on one side of his chin, so be on the other, and jump the ring. roll: he cannot turn once he has started; sideways, late, and he sits dazed for a second after. slide: sideways, and the wall behind you stops him. breath: two pulls of the bellows are the warning; it goes
      * from his left to his right; go in at his left once it has gone by. spit: it is thrown where you were. vent: he curls up and rattles for a second; seven
      * blocks, or behind something. tail: slow and low; jump. drum: free hits, and he is hotter after it.
