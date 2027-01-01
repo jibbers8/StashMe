@@ -5,6 +5,7 @@ varying vec4 vFlow, vSeen;
 uniform vec3 uEye;
 #include stars.glsl
 uniform float uOther; // how much it is night in it: see Renderer.other
+uniform float uSunThere; // 0 while the sun is not in the sky
 uniform sampler2DArray uTiles;
 uniform vec2 uLayers; // where still water begins among the tiles
 uniform vec4 uRings[12]; // where one began (from the eye), how old it is, how hard it was
@@ -254,7 +255,7 @@ void main() {
     vec3 off = reflect(dir, n) - uSunSeen * dot(reflect(dir, n), uSunSeen);
     float r2 = dot(off.xz, off.xz) * .8 + off.y * off.y * .25, wide = .0065 + s.z * 1.5;
     float path = exp(-r2 / wide) * .0065 / wide * step(0.0, dot(reflect(dir, n), uSunSeen));
-    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0) * (1.0 - uOther) * (.2 + .8 * uOutside);
+    in1 += uSunColour * 5.0 * path * open1 * max(sun, .0) * (1.0 - uOther) * uSunThere * (.2 + .8 * uOutside);
     glance = mix(glance, max(glance, .88), uOther);
     vec3 c = mix(below, in1, glance * smoothstep(-.02, .12, thick));
     c += lamps(vAt, vec3(0, 1, 0)) * .02;
@@ -265,6 +266,12 @@ void main() {
     // Foam: where it breaks on the shore, and where it runs hard.
     float cells = mix(hash(floor(w.xz * 8.0)), .5, smoothstep(.06, .16, px)), tall1 = thick * max(-dir.y, .12);
     float lap = sea * smoothstep(.34 + .2 * sin(uTime * .7 + value(w.xz * .3) * 9.0), .04, tall1);
+    // White water lies some way out from the land, and comes in to it in sets.
+    float in2 = clamp(-vFlow.z, 0.0, 1.0) * sea;
+    if (in2 > 0.0) {
+        float set1 = sin(in2 * 8.0 - uTime * .9 + value(w.xz * .12) * 6.0), froth = value((floor(w.xz * 8.0) + .5) / 8.0 * 1.4 + uTime * .12) * .7 + cells * .3;
+        lap = max(lap, in2 * in2 * smoothstep(.1, .9, set1) * step(.62 - .35 * in2, froth) * (1.0 - uOther));
+    }
     // Round a rock in the sea it is a broken belt and not a thread.
     lap = max(lap, sea * .8 * smoothstep(1.6, .2, tall1) * step(.55, cells * .5 + .5 * value(w.xz * .9 - vec2(uTime * .3, 0.0))));
     // Two copies that take turns, as the ripples do, or all of it would jump back at once.
@@ -314,11 +321,18 @@ void main() {
     // The path of the sun: whole pixels, there or not there.
     vec2 spot = floor(w.xz * 2.0) / 2.0;
     float line = max(0.0, dot(normalize(dir.xz + 1e-5), normalize(uSunSeen.xz + 1e-5)));
-    float glint = step(1.0 - .30 * pow(line, 24.0) * across, hash(spot + floor(uTime * 1.5 + hash(spot) * 7.0)));
-    c = mix(c, uSunColour * .9 + vec3(.25, .18, .1), glint * .8 * sunny * uOutside * (1.0 - uOther) * smoothstep(.5, .15, px));
+    float glint = step(1.0 - .30 * power(line, 24.0) * across, hash(spot + floor(uTime * 1.5 + hash(spot) * 7.0)));
+    c = mix(c, uSunColour * .9 + vec3(.25, .18, .1), glint * .8 * sunny * uOutside * (1.0 - uOther) * uSunThere * smoothstep(.5, .15, px));
     // Under a fall there is foam on it.
     float troubled = clamp(vFlow.z * 2.5, 0.0, 1.0), boil = value((floor(w.xz * 16.0) + .5) / 16.0 * 2.2 + vec2(uTime * .9, -uTime * .7));
     if (troubled > .02 && boil < troubled * 1.1 - .15) c = vec3(.93, .97, 1.0) * day;
+    // Whatever moves in it leaves a ring, in whole pixels.
+    vec2 cell1 = (floor(w.xz * 8.0) + .5) / 8.0 - uEye.xz;
+    for (int i = 0; i < 12; i++) {
+        if (float(i) >= uRingCount) break;
+        float off = length(cell1 - uRings[i].xy) - uRings[i].z * 1.9;
+        c = mix(c, vec3(.8, .88, .95) * day, step(abs(off), .13) * clamp(uRings[i].w, 0.0, 1.0) * clamp(1.0 - uRings[i].z / 4.0, 0.0, 1.0) * .7 * (1.0 - uOther));
+    }
     // The bottom is not drawn where it lies deep, so there nothing may show through.
     float hidden = smoothstep(2.0, 7.0, vFlow.w);
     c *= 1.0 - .22 * hidden;

@@ -85,15 +85,19 @@ final class Fires {
     void put(Stage s) {
         wagon(s);
         List<Fire> lit = new ArrayList<Fire>();
+        double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
         for (Fire f : all) {
             double dx = f.x - s.x, dy = f.y - s.y, dz = f.z - s.z;
             f.far = Math.sqrt(dx * dx + dy * dy + dz * dz);
             float there = f.nth >= 0 ? Math.max(0, Math.min(1, s.fires * 6 - f.nth)) : f.cold ? s.fires : 1;
             if (f.nth >= 0 && there > .01f) beacon(s, f, there);
             if (there <= .01f || f.far > (f.smoke ? 260 : 90)) continue;
-            if (f.smoke) smoke(s, f, there);
-            else {
-                flames(s, f, there);
+            // Behind us there is nothing to see of it. Its light may still fall before us.
+            boolean back = dx * fx + dy * fy + dz * fz < -(f.smoke ? 18 : 5 * f.size);
+            if (f.smoke) {
+                if (!back) smoke(s, f, there);
+            } else {
+                if (!back) flames(s, f, there);
                 if (f.far < 26) lit.add(f);
             }
         }

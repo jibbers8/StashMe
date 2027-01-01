@@ -407,6 +407,25 @@ public final class Renderer {
         }
     }
 
+    /** Two squares on whole eighths of a block, smaller and fainter the higher it is. */
+    private void foot(Stage s, Stage.Actor a) {
+        double dx = a.x - s.x, dz = a.z - s.z;
+        if (a.gone > .5f || dx * dx + dz * dz > 48 * 48) return;
+        float wide = Math.min(6, bodies.wide(a.pose) * a.scale);
+        if (wide < .3f) return;
+        int x = (int) Math.floor(a.x), z = (int) Math.floor(a.z), y = (int) Math.floor(a.y + .2), down = 0;
+        for (; down < 24 && y - down > 0; down++) {
+            Vox v = Vox.of(land.cell(x, y - down, z));
+            if (v.look == Vox.Look.WATER) return;
+            if (v.solid) break;
+        }
+        if (down == 24 || y - down <= 0) return;
+        float k = 1 - down / 24f;
+        double px = Math.round(a.x * 8) / 8., pz = Math.round(a.z * 8) / 8.;
+        for (int i = 0; i < 2; i++)
+            s.marks.add(new Stage.Mark("dot", px, y - down + 1, pz, Math.max(.25f, Math.round(wide * (i == 0 ? 1 : .65f) * (.5f + .5f * k) * 8) / 8f), 0, 0, 0, .02f, .24f * k, 0));
+    }
+
     private Shader light(Shader s, Stage t) {
         mood(s.use(), t);
         air.give(s.use(), t.y - Land.SEA, far).set("uTime", t.time).set("uLamps", (float) lamps).vectors("uLampAt", lampAt).threes("uLampColour", lampColour);
@@ -617,7 +636,11 @@ public final class Renderer {
         GL11.glDepthMask(false);
         GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glPolygonOffset(-1, -4);
+        // Where no shadows are drawn, a dark patch under everybody says where they stand, and where what flies will come down.
+        int marked = s.marks.size();
+        if (!fine || shadows == null) for (Stage.Actor a : s.actors) foot(s, a);
         effects.marks(s);
+        s.marks.subList(marked, s.marks.size()).clear();
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         effects.airy(s);
         GL11.glDepthMask(true);
@@ -820,7 +843,7 @@ public final class Renderer {
         }
         Shader w = light(look.water, s).matrix("uSee", both).set("uEye", (float) s.x, (float) s.y, (float) s.z).sampler("uTiles", 0)
                 .set("uLayers", tiles.layer(Vox.WATER.ordinal(), 0, false, 0, 0, 0) & 4095, 0)
-                .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uOther", other).set("uBackRight", back[0], back[2]);
+                .vectors("uRings", rings).set("uRingCount", (float) many).set("uClip", CLOSE, DISTANT).set("uOther", other).set("uSunThere", Math.min(1, s.sun)).set("uBackRight", back[0], back[2]);
         if (fine) w.sampler("uBehind", 1).sampler("uDeep", 2).sampler("uCountry", 3).sampler("uMirror", 7)
                 .set("uMirrored", (float) (mirrored - s.y), picture.mirror == null || mirrored > s.y - .02 ? 0 : mirrorThere, 1f / picture.width, 1f / picture.height);
         else {

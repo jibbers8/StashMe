@@ -23,6 +23,7 @@ public final class Bodies {
         int buffer, corners, texture;
         /** How far from its own middle each bone has anything, in pixels. */
         float[] far;
+        float wide;
     }
 
     private final Map<Model, Sent> sent = new HashMap<Model, Sent>();
@@ -120,6 +121,19 @@ public final class Bodies {
         M4.times(eye, own, whole);
         s.set("uPlain", .55f).set("uStruck", 0, 0, 0, 0);
         put(s, a);
+    }
+
+    /** How many blocks wide it is, as it stood when we first asked. Wings and what is held do not count: the outer tenth on either side is left out. */
+    float wide(com.hoard.engine.model.Pose p) {
+        Sent t = send(p.model);
+        if (t.wide > 0 || t.corners == 0) return t.wide;
+        float[] c = p.model.corners, x = new float[t.corners];
+        for (int i = 0; i < x.length; i++) {
+            float[] b = p.at[(int) (c[i * 9 + 8] + .5f)];
+            x[i] = b[0] * c[i * 9] + b[4] * c[i * 9 + 1] + b[8] * c[i * 9 + 2] + b[12];
+        }
+        java.util.Arrays.sort(x);
+        return t.wide = (x[x.length * 9 / 10] - x[x.length / 10]) / p.model.grain;
     }
 
     private void put(Shader s, Stage.Actor a) {

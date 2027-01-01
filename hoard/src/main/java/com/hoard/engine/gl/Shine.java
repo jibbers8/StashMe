@@ -22,7 +22,7 @@ final class Shine {
     }
 
     void frame() {
-        left = 400;
+        left = 150;
     }
 
     /** Sun 0-255, then sky, red, green, blue of 0-15 above it. Below 0 is inside something solid. */

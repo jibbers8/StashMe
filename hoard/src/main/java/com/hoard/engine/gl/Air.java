@@ -78,7 +78,8 @@ final class Air {
     private boolean plain;
 
     void set(Stage s, boolean rich) {
-        reads = rich ? .34f : .42f;
+        // The eye closes when something shines on us, and under a roof the far end of the nave must not go black for that.
+        reads = rich ? .34f * (1 + (Math.min(1.25f, (float) Math.sqrt(1.95f / open)) - 1) * (1 - outside)) : .42f;
         plain = !rich;
         float night = Math.max(0, Math.min(1, s.night)), morning = Math.max(0, Math.min(1, s.dawn));
         float[][] a = rich ? EVENING : EVENING_PLAIN, n = rich ? NIGHT : NIGHT_PLAIN, d = rich ? DAWN : DAWN_PLAIN;
@@ -103,7 +104,7 @@ final class Air {
             zenith[c] *= here[c];
             west[c] *= here[3 + c];
             east[c] *= here[3 + c];
-            sunGlow[c] *= here[3 + c];
+            sunGlow[c] *= here[3 + c] * Math.min(1, s.sun);
             skyColour[c] *= here[6 + c];
             tintDark[c] = here[9 + c];
             tintLight[c] = here[12 + c];
