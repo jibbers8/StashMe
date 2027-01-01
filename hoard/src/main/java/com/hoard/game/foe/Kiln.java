@@ -145,7 +145,7 @@ final class Kiln extends Wyrm {
             does("roll");
             return;
         }
-        if (d > Rush.SLIDE.from && front < 25 && ready("slide") && (bored() || r.nextInt(3) == 0)) {
+        if (d > Rush.SLIDE.from && front < 25 && ready("slide") && (bored() || act == 1 && !ready("run") || r.nextInt(3) == 0)) {
             hitUs = false;
             does("slide");
             return;
@@ -155,6 +155,7 @@ final class Kiln extends Wyrm {
             does("spit");
             return;
         }
+        if (front < 40 && ready("run") && ready(act >= 2 ? "roll" : "slide") && r.nextInt(4) == 0 && takesRun(d, Rush.ROLL.from)) return;
         if (d > 6 && d < 15 && front < 30 && heat > .35f && ready("breath") && r.nextInt(4) == 0) {
             does("breath");
             return;

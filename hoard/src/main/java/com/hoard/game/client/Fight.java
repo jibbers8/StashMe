@@ -1902,7 +1902,7 @@ public final class Fight {
         p.stepHeight = 1.05f;
         p.setSprinting(false);
         double fast = !sprints ? 1 : SPRINT * (runs > 3 && knows(Skill.STRIDE) ? 1.14 : 1) * (Mine.KIT.wears(Armour.RUSTLEAF) ? 1.1 : Mine.KIT.wears(Armour.PLATE) ? .93 : 1);
-        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()));
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()) * Halls.wades(p));
         if (dying >= 0) {
             p.motionX = p.motionZ = 0;
             return;
@@ -1948,11 +1948,14 @@ public final class Fight {
             p.motionZ += Math.cos(yaw) * more;
         }
         if (p.isInWater() && p.onGround && !p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
-            // Wading is heavy going, but it is not swimming.
-            p.motionX *= 1.075;
-            p.motionZ *= 1.075;
-        }
-        if (p.isInWater() && Mine.KIT.wears(Armour.DROWNED)) {
+            // Wading is heavy going, but it is not swimming. Left to itself water would hold us to the same crawl whether we walk or run.
+            double f = p.movementInput.moveForward, a = p.movementInput.moveStrafe, l = Math.sqrt(f * f + a * a), yaw = Math.toRadians(p.rotationYaw), v = Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ);
+            double most = .1301 * fast * light(weapon()) * 2.16 * (Mine.KIT.wears(Armour.DROWNED) ? 1 : com.hoard.rpg.Rise.WADES), k = most * Math.min(1, l) / Math.max(.01, l);
+            // Whoever is thrown goes on being thrown.
+            double soon = v > most * 1.15 ? .12 : .5;
+            p.motionX += ((a * Math.cos(yaw) - f * Math.sin(yaw)) * k - p.motionX) * soon;
+            p.motionZ += ((f * Math.cos(yaw) + a * Math.sin(yaw)) * k - p.motionZ) * soon;
+        } else if (p.isInWater() && Mine.KIT.wears(Armour.DROWNED)) {
             p.motionX *= 1.22;
             p.motionZ *= 1.22;
         }
