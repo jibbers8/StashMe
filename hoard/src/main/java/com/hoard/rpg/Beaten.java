@@ -10,6 +10,9 @@ import java.util.List;
 public final class Beaten {
     public static final String[] ALL = {"hawthorn", "dirge", "kiln", "vesper"};
 
+    /** The five who are people, by the names of their kinds. Kept in the same way, and told of as Deeds.FELLED. */
+    public static final String[] LORDS = {"sorrel", "hald", "fenn", "orla", "amaranth"};
+
     /** Fighting one of them once more, in a dream beside a hearth. Not offered until somebody has seen it through to the end: -Dhoard.dreams=true to try it. */
     public static final boolean DREAMS = Boolean.getBoolean("hoard.dreams");
 

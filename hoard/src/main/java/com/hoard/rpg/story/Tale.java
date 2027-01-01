@@ -129,12 +129,12 @@ public final class Tale implements Facts {
     public boolean heard(String deed, String to) {
         boolean any = false;
         if (deed.equals("cleared")) any = flags.add("cleared." + to.replaceFirst("^camp ", "").replace(' ', '.'));
-        if (deed.equals("freed")) any = flags.add("freed." + to);
+        if (deed.equals("freed") || deed.equals("felled")) any = flags.add(deed + "." + to);
         for (Quests.Quest q : Quests.all()) {
             int at = step(q.id);
             if (at < 0) continue;
             // Whoever goes and does the great thing first has done what led up to it.
-            boolean great = deed.equals("freed") && q.main;
+            boolean great = (deed.equals("freed") || deed.equals("felled")) && q.main;
             if (at == 0 && !great) continue;
             for (int i = Math.max(1, at); i <= q.steps.size(); i++) {
                 Quests.Step s = q.step(i);
@@ -158,7 +158,7 @@ public final class Tale implements Facts {
         for (Quests.Quest q : Quests.all()) {
             Quests.Step s = q.step(step(q.id));
             if (s == null) continue;
-            if (s.deed.equals("cleared") && flag("cleared." + s.to.replaceFirst("^camp ", "").replace(' ', '.')) || s.deed.equals("freed") && flag("freed." + s.to) || s.deed.equals("learned") && flag(s.where.replace(' ', '.'))) {
+            if (s.deed.equals("cleared") && flag("cleared." + s.to.replaceFirst("^camp ", "").replace(' ', '.')) || (s.deed.equals("freed") || s.deed.equals("felled")) && flag(s.deed + "." + s.to) || s.deed.equals("learned") && flag(s.where.replace(' ', '.'))) {
                 go(q.id, step(q.id) + 1);
                 any = true;
             }

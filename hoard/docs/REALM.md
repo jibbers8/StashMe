@@ -1,25 +1,56 @@
-# The realm (plan, waiting for the player's go)
+# The realm
 
-Asked for on 1 January 2027, in their words: dragons as the core are "very meh", "I like them but just as one part of a fantasy world"; "don't throw away the shit you built, just integrate it somewhere else. I want it to just feel like an expensive fantasy world, kind of game of thrones style but more fantasy."
-Take the feeling (powers who want things, loyalty, betrayal, old magic), and no name, house, place, phrase or plot of that work or any other.
+The player, 1 January 2027: dragons as the core are "very meh", "I like them but just as one part of a fantasy world"; "don't throw away the shit you built, just integrate it somewhere else. I want it to just feel like an expensive fantasy world, kind of game of thrones style but more fantasy." On this plan: **"Build it."**
+Take the feeling (powers who want things, loyalty, betrayal, old magic, choices that cost) and no name, house, place, phrase, emblem or plot of that work or any other.
 
-## Spine
-The sun has hung in the west for eleven years. Queen Maud is old and has no heir. Candles, bread and fire are running out, and three powers each hold something the country cannot live without. The story is about who rules when it gets light again. Dragons are what the powers lean on, chain, bargain with or pray to.
+## What is true, and who knows it
+Eleven years ago Prince Alder, the Queen's only child, rode west and said he would be **home before dark**. He was late. Queen Maud asked Ambrose Tull, who had once made an afternoon last ten minutes longer for her birthday, to hold the light until her son was home. Ambrose sang to Vesper, and Vesper, who is old and simple and loves the sun, wound herself round it and has not let go.
+The Queen told the country that a monster had done it, and sent forty knights to kill the monster. They were really sent to fetch her son. He would not come: out there, in light that does not end, nobody ages and nobody is lost. He calls himself **Amaranth** now, and the people round him the Gilded. None of them would live through a dawn.
+Everybody else has grown used to the evening and made a living of it. That is why nobody has ended it.
+Who knows: Maud and Ambrose, all of it. Dame Orla, that the prince is alive. Chancellor Pell, that the accounts do not add up. The player finds it out piece by piece, and the last piece from Maud herself on the night of the siege.
 
-| Power | Where | Holds | Its dragon | Its face (new boss) |
+An old law: **whoever a dragon wakes for may sit in the high seat.** Nobody has needed it in three hundred years. Sir Osric was bringing an egg home from the Downs. Somebody at the Queen's table told somebody else which road.
+
+## The powers
+Names, colours and words are in `rpg/House.java`; use them from there.
+
+| | Arms | Holds | Leans on | Its face |
 |---|---|---|---|---|
-| The Crown | Highwick | the throne, and little else | ours, in secret | a traitor at the Queen's table |
-| The mountain house | Cold Hearths | the last fire and the best steel | Kiln, chained under the hall as its furnace | its lord, a giant's son in forge plate |
-| The drowned house | Sallows | the dead, who march for it | Dirge, who was bargained with | its lord, drowned and still ruling |
-| The Gilded | Westering | the light itself; they do not age while it is evening | Vesper, whom they worship | their high priest |
-| Nobody | Rustwood | outlaws and goblin clans | Hawthorn, wild and older than all of them | a turncloak captain |
+| **The Crown**, Highwick | a gold candle on deep blue | the throne and four thousand candles | our dragon, in secret | Queen Maud; Chancellor Pell; Ambrose; **Dame Orla** |
+| **House Marrow**, Kilnhall | a white hammer on black and ember red | the last fire and the best steel. Whoever kneels is warm | **Kiln**, chained under the hall for a furnace | **Lord Hald Marrow**, a giant's son. His half-sister is our smith, whom he put out in the snow for asking about the chains: *Marrow is not a first name. It is a house.* His daughter **Runa** keeps the door |
+| **House Fenn**, the Sallows | a silver eel on reed green | every one of the country's dead | **Dirge**: he gave her the drowned, and she gives him back whoever he asks for | **Lord Edric Fenn**, drowned nine years and still holding court |
+| **The Gilded**, the Westering | a half sun without rays, gold on bone white | the light. They do not age while it lasts | **Vesper**, whom they pray to | **Amaranth**, who was Prince Alder |
+| **The Leavings**, Rustwood | a rust-red coat turned inside out | the roads | goblin clans, by the week | **Captain Wat Sorrel**, who walked off the wall with sixty soldiers the third winter nobody paid them |
 
-## Shape
-1. Sir Osric was murdered for the box in the wagon. The egg is a claim to the throne. Somebody at court sent the killers.
-2. The Rustwood: the turncloak captain. Hawthorn becomes a great optional hunt.
-3. North and south in either order. Each ends with a choice one can see afterwards (Kiln killed or unchained; the drowned lord's dead freed or sworn to the Queen).
-4. The siege of Highwick, with whoever one has won over at the walls, and the traitor.
-5. West: the high priest, then Vesper and the sun.
+**Hawthorn** belongs to nobody. She is older than all of them, and the wood is hers. She is the great hunt: never asked for, and the country is green for it.
 
-## Kept
-The whole country, all four dragons and their fights, our dragon, all weapons and spells, all foes, townsfolk and side quests. The main quest's words, who sends us where, and what the four regions are about are written anew.
+## How it plays: five acts
+Quest ids are in code letters. `road` stays as it is known.
+1. **`road` The Evening Road.** As now: the wagon, the goblins, the egg, the vale, the castle, the hatching. New: among the goblins' arrows one good bolt with blue feathers (`item.bolt`): castle work. Sir Osric was killed by somebody who knew him. The Queen hears it at the table with her council sitting there: Pell, Ambrose, Orla. Orla, who taught Osric, takes one's side at once, and teaches one to fight.
+2. **`coat` A Coat Turned Inside Out.** Into the Rustwood after whoever shot the bolt. The caravan, the old soldiers who let one through or do not, Sorrel's hold (`seat sorrel`). **Sorrel** fights dirty. Beaten, he tells: he was paid in new candles, by somebody in the castle, and never saw a face. He had safe-conducts from both lords in his box: an eel ring and a hammer token. **Choice: the Queen's rope or the Queen's pay** (`sorrel.hanged` / `sorrel.spared`). Both roads, north and south, are open from here, in either order.
+3. **`fire` The Price of Fire** (north). The smith's name. The Giants' Stair; Garrick, who got out. Runa at the doors: her father's hall is warm, three hundred people live by it, and she cannot sleep for the sound under the floor. One may kneel, or not. **Lord Hald** in his hall (`seat hald`). When he falls the furnace doors stand open, and **Kiln** comes up on his chains, mad with eleven years of it. **Choice, when he is down: the last blow or the chains** (`kiln.slain` / `kiln.loose`). Either way the fire goes home and the beacons light.
+   **`dead` The Lord Under the Water** (south). Osk, the queue, Sir Osric in it, who saw the bolt's feathers too and is too polite to guess. The sexton. **Lord Fenn's** court under the drowned village (`seat fenn`): every courtier dead, everybody very civil. He offers one anybody one has lost. He has the organ pipe. Then Saint Orrin's, the organ, **Dirge**. The forty stand there. **Choice: let them go, or ask them to stand one more night for the Queen** (`dead.freed` / `dead.sworn`). The rest of the dead go in any case.
+   The first of the two that one does is a little easier than the second, whichever it is.
+4. **`siege` Home Before Dark.** Two powers have fallen, and the third comes. The Queen's table: where does one put whom? She tells what she did. Then the Gilded, on the causeway, with everybody one has won beside one on the wall: Sorrel's bows, Runa's hammers, forty dead knights, Kiln overhead. Causeway, gate, court. The gate does not break. **Somebody opens it.** In the great hall, before the empty throne, **Dame Orla**: she trained the boy; he is the heir; she was the one left behind, and he has promised her nobody is ever lost again. She limps, she will not be pitied, and she is the best sword in the country. Pell, whom everybody took for the traitor, held the inner door with a fire iron. If the forty are there they will not draw on her, and she cannot look at them.
+5. **`sun` As Far West As There Is.** Hob at the light. The Evenhall on the cliffs (`seat amaranth`), the beach, **Amaranth**, who is not cruel and is very tired of being right. He asks whether his mother is well. Then on one's own dragon to the sun, and **Vesper**. The dark, the stars, the morning.
+   Home: **tell Maud the truth of how he died, or a kindness** (`prince.truth` / `prince.kind`), and then the seat. The dragon woke for one. **Take it, leave it to her, or leave it empty** (`crown.mine` / `crown.maud` / `crown.none`). One sits, or stands, and it is light.
+
+**`hunt` What Sleeps Under Old Sorrow** (side, open from act two): Hawthorn.
+
+Our dragon grows when Sorrel is beaten (wolfhound), and with each of Kiln and Dirge (to ride, to fly). Killing Hawthorn gives her reward and the spring, not an age.
+
+Every choice is seen afterwards: who stands on the wall, what flies over the mountains, who talks to one in the inn, which banners hang, what the last page says. Nothing anybody chooses shuts a fight, a weapon or the ending off.
+
+## The names things have in the code
+- Foes (`rpg/Foe.java`): `sorrel`, `hald`, `fenn`, `orla`, `amaranth`. `Beaten.LORDS`. When one is down: `Deeds.FELLED`, which; the tale raises `felled.<who>`, and a quest step may wait for `felled <who>`.
+- Marks (`engine/land/build/Realm.java` puts stand-ins down; whoever builds the place moves them): `seat <who>` the middle of the floor they fight on, size its radius, yaw the way they look; `door <sorrel|fenn|evenhall|court>`; `throne`; `council 1..5` the chairs at the Queen's table; `siege way 1..3` where the enemy comes from on the causeway, in the court, in the hall; `siege post 1..12` where our side stands.
+- Choices: the flags above.
+- Roads: the brambles round the Sallows part for the eel ring, and what stands across the mountain road lets the hammer token by: both from `felled.sorrel`. The Westering is shut by light until `done:siege`.
+
+## How it should feel
+- **Weight.** People here have been cold and hungry for eleven years and want things. Say less. Somebody is always lying a little. Wit stays, because frightened people are funny, but a joke never lets the air out of a scene: at a deathbed, a judgement or a betrayal nobody is droll. The small folk may stay as odd as they are.
+- **Everybody is right, from where they stand.** Hald keeps three hundred people warm. Fenn gives widows their husbands back on Thursdays. Sorrel fed sixty men. Orla was lonely. Amaranth has abolished death. Give each their best argument, in their own mouth, before the fight and not after it.
+- **Expensive.** Halls with height, cloth, smoke and hundreds of lights; lords who stand up from a throne; armies seen from a wall. The camera knows where the face is. Silence before the music.
+- **More fantasy, not less**: giants' bones in the roof beams, a court that breathes water, soldiers who cannot get old, a dragon under the floor.
+- **A lord is not a big soldier.** Each of the five fights asks something of its own and looks like nobody else, and is fair: read from the body, never from a circle on the floor. Three acts, and something in the room changes. Hard.
+- 70 % of it down to earth. No dodge, dash or roll; no bells; nothing copied.
