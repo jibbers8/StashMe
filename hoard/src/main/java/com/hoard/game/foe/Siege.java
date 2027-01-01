@@ -491,7 +491,7 @@ public final class Siege {
         if (over == 190) {
             open = true;
             tell("opens", BARS, 114, 500.5, 1);
-            Foes.noise(w, "spell.chain", BARS, 116, 500.5, 2.4f, .6f);
+            Foes.noise(w, "siege.bars", BARS, 116, 500.5, 2.4f, 1);
         }
         if (over == 250) bars(w, false);
         if (over > 262) won();

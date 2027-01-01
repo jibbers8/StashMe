@@ -135,7 +135,7 @@ class Home extends Works {
     }
 
     void banner(int u, int y, int w, int back, int tall) {
-        banner(seat(), u, y, w, back, tall);
+        banner(holder(), u, y, w, back, tall);
     }
 
     /** The same on a pole of its own, standing on y. */

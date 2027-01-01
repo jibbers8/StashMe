@@ -77,6 +77,7 @@ final class Cast {
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
                 } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("wakes")) com.hoard.game.client.tale.Greeting.of(s.foe.kind.id);
                     if (t.getString("how").equals("yields")) {
                         Feel.stop(.18f);
                         Feel.slow(.3f, 1, .9f);

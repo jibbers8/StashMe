@@ -69,6 +69,8 @@ public final class Folk implements Eyes.Prop {
             motion = new Motion();
             lord = null;
             motion.seed = who.id.hashCode();
+            // Their own light, which they have back.
+            if (who.id.startsWith("forty")) motion.extra = 1;
             motion.moodIn = 0;
             // On steps and slopes each foot stands on its own bit of it.
             motion.ground = (right, ahead) -> {

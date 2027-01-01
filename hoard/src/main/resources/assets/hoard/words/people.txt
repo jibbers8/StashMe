@@ -1929,3 +1929,41 @@ I bake on the candle. It's a bun a day. We take turns.
 # townsman 28 | |
 @ kiln folk 16
 * sit -2 0
+
+/ ---- and those who stand on our wall because of us
+
+# leaving billman/1 | |
+@ siege post 2 | sorrel.spared siege<2
+@ siege post 2 | sorrel.spared done:siege
+
+# leaving bowman/1 | |
+@ siege post 5 | sorrel.spared siege<2
+@ siege post 5 | sorrel.spared done:siege
+
+# leaving billman/2 | |
+@ siege post 9 | sorrel.spared siege<2
+@ siege post 9 | sorrel.spared done:siege
+
+# marrow shieldman/1 | |
+@ siege post 7 | siege=1
+
+# marrow hammerman/1 | |
+@ siege post 12 | siege=1
+
+# forty/1 | |
+@ siege post 1 | dead.sworn siege<2
+
+# forty/2 | |
+@ siege post 3 | dead.sworn siege<2
+
+# forty/3 | |
+@ siege post 4 | dead.sworn siege<2
+
+# forty/4 | |
+@ siege post 6 | dead.sworn siege<2
+
+# forty/5 | |
+@ siege post 8 | dead.sworn siege<2
+
+# forty/6 | |
+@ siege post 10 | dead.sworn siege<2
