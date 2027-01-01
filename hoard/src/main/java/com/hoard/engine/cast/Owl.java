@@ -7,10 +7,10 @@ import com.hoard.engine.model.Pose;
 
 /**
  * On a signpost, minding everybody's business. Its head goes after you, all the way round, and when there is no further to go it comes back
- * the other way. Sometimes it has to see a thing upside down to be sure ("tilt").
+ * the other way. Sometimes it has to see a thing upside down to be sure ("tilt"). Then it shuts one eye at you, and does not say what it meant.
  */
 public final class Owl extends Bird {
-    private final int lids;
+    private final int lids, wink;
 
     public Owl() {
         super("owl");
@@ -36,7 +36,8 @@ public final class Owl extends Bird {
         h.box(-3, .5, -3.6, 6, 5, 1, breast.ink("oyk", brown[3], 0xF4B63A, 0x17110E).on(Paint.NORTH, 0, 0, "o.oo.o", "yk..ky", "yy..yy", "o.oo.o", ".o..o."));
         h.box(-.5, 1.6, -4.5, 1, 2, 1, Coat.flat(horn));
         h.bone("jaw", 0, 1.6, -3.6).joined().box(-.5, -.8, -.7, 1, 1, 1, Coat.flat(horn).shade(-1));
-        h.bone("lids", 0, 4.6, -3.7).joined().over(-3, -2, 0, 2, 2, 1, .06, breast.shade(-1)).over(1, -2, 0, 2, 2, 1, .06, breast.shade(-1));
+        h.bone("lids", 0, 4.6, -3.7).joined().over(-3, -2, 0, 2, 2, 1, .06, breast.shade(-1));
+        h.bone("wink", 0, 4.6, -3.7).joined().over(1, -2, 0, 2, 2, 1, .06, breast.shade(-1));
         for (int i = -1; i <= 1; i += 2) h.side(i, "tuft", 2.6, 5.6, -1.8).joined().turned(0, 0, -20).box(-.5, 0, -1, 1, 3, 2, bark.shade(-1));
         hip.bone("tail", 0, .6, 2.6).turned(-18, 0, 0).box(-1.5, -.5, 0, 3, 1, 4, quill.band(2, 1, bark));
         wing(hip, 3.4, 2.2, -3.4, 5, 5, 5, back, quill);
@@ -49,6 +50,7 @@ public final class Owl extends Bird {
         model.mark("eyes", h, 0, 3.4, -4).mark("mouth", h, 0, 1.6, -4.5);
         bird(1.4, .8);
         lids = model.get("lids").index;
+        wink = model.get("wink").index;
         size = new Size(.5, .9, .75);
         act(new Act("tilt", 9, 9, 3, 0, 0)).holds(.2, .3).key(.5, "head 0 0 34").key(.9, "head 0 0 34").key(1.35, "head 0 0 178 | head+ 0 3 0").key(2.1, "head 0 0 178 | head+ 0 3 0").key(2.2, "hip+ 0 .8 0").key(2.3, "hip+ 0 0 0").key(2.7, 'b', "head 0 0 0 | head+ 0 0 0");
         act(new Act("hoot", 9, 9, 1.8, 0, 0)).holds(.12, .3).key(.2, "neck -8 0 0 | jaw -10 0 0 | hip+ 0 -.4 0").key(.5, "neck 0 0 0 | jaw 0 0 0").key(.7, "neck -10 0 0 | jaw -14 0 0 | hip+ 0 -.6 0").key(1.4, "neck -8 0 0 | jaw -10 0 0").key(1.6, "neck 0 0 0 | jaw 0 0 0");
@@ -71,6 +73,7 @@ public final class Owl extends Bird {
         float b = Ease.sometimes(m.time, m.seed, 4.1f, .5f), shut = b < 0 ? 0 : (float) Math.sin(b * Math.PI);
         if (m.mood == Motion.SLEEP) shut = Math.max(shut, m.moodIn);
         p.set[lids * 9 + 7] = Math.max(.001f, Math.max(shut, Math.max(.35f * (1 - m.alert), s.dead)));
+        p.set[wink * 9 + 7] = Math.max(p.set[lids * 9 + 7], Beast.swell(Ease.sometimes(m.time, m.seed + 5, 11, 1.1f), 5));
     }
 
     @Override

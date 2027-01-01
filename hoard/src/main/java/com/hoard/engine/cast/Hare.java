@@ -5,7 +5,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** A clod of earth until it is not. Sits up to see who is there (SIT); goes flat and is a clod again ("freeze"); pulls its ears down to wash them, one and then the other ("wash"). */
+/** A clod of earth until it is not. Goes in hops. Stops eating and sits up to see who is there, two ears above the grass (also SIT); goes flat and is a clod again ("freeze"); pulls its ears down to wash them, one and then the other ("wash"). */
 public final class Hare extends Critter {
     private final int earR, earL, tail, flat;
 
@@ -19,7 +19,7 @@ public final class Hare extends Critter {
         runDown = .26f;
         walkLift = 1.5f;
         runLift = 3;
-        bob = .8f;
+        bob = 0;
         bound = 5;
         stretch = 26;
         crouch = 1.4f;
@@ -39,14 +39,18 @@ public final class Hare extends Critter {
         h.bone("jaw", 0, -1, -2.4).joined().box(-.5, -.9, -1.4, 1, 1, 2, pale);
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone e = h.side(i, "ear", .8, 1.4, -.4).joined().turned(20, 0, -8);
-            e.box(-.5, 0, -1, 1, 5, 2, fur.ink("p", 0xD0A088).on(Paint.NORTH, 0, 1, "p", "p", "p")).box(-.5, 5, -.5, 1, 1, 1, Coat.flat(black));
+            e.box(-.5, 0, -1, 1, 6, 2, fur.ink("p", 0xD0A088).on(Paint.NORTH, 0, 1, "p", "p", "p")).box(-.5, 6, -1, 1, 1, 2, Coat.flat(black));
         }
-        hip.bone("tail", 0, 1.4, 2.4).turned(40, 0, 0).box(-1, -.5, 0, 2, 2, 2, Coat.fur(Coat.ramp(0xF0E8D8, .5)).top(1, Coat.flat(black)));
+        hip.bone("tail", 0, 1.4, 2.4).turned(-16, 0, 0).box(-1, -.5, 0, 2, 2, 2, Coat.fur(Coat.ramp(0xF0E8D8, .5)).top(1, Coat.flat(black)));
         front(chest, 1, -.8, -1.8, 1.8, 1.7, 1, 2, fur, pale);
         hind(hip, 1.7, -.4, .4, 2.2, 2, 2, 4, 4, fur, pale);
         model.mark("eyes", h, 0, .4, -2).mark("mouth", h, 0, -1, -4);
         ready();
         legs(2, .8);
+        // Both behind and then both in front. Nothing with such legs ever put them down one by one.
+        limbs.get(footL).walkBeat = .05f;
+        limbs.get(pawR).walkBeat = .48f;
+        limbs.get(pawL).walkBeat = .58f;
         earR = model.get("earR").index;
         earL = model.get("earL").index;
         tail = model.get("tail").index;
@@ -66,8 +70,21 @@ public final class Hare extends Critter {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
-        float k = 1 - s.dead, up = m.mood == Motion.SIT ? m.moodIn : 0;
+        float k = 1 - s.dead, up = m.mood == Motion.SIT ? m.moodIn : 0, look = raised * idle(m, s);
+        if (look > 0) {
+            sit(p, s, look);
+            up = look;
+        }
+        float hop = s.going * (1 - s.rooted) * (1 - s.running) * k;
+        if (hop > 0) {
+            float f = s.cycle;
+            // Straight on, without the roll of something that walks: front up, then back up.
+            move(p, hip, 0, Math.abs(wave(f)) * 1.3 * hop, 0);
+            turn(p, hip, wave(f) * 13 * hop, wave(f) * -4 * hop, wave(f) * 3 * hop);
+            turn(p, chest, wave(f) * -7 * hop, wave(f) * 7 * hop, wave(f + .25) * -3.5 * hop);
+        }
         float r = Ease.glance(m.time, m.seed + 9, 1.9f), l = Ease.glance(m.time, m.seed + 31, 2.3f), back = 62 * s.running - 18 * Math.max(up, m.alert) * (1 - s.running);
         // Each ear listens for itself. Running, both lie along the back.
         turn(p, earR, back * k, r * 40 * (1 - s.running) * k, -6 * up);
@@ -85,8 +102,13 @@ public final class Hare extends Critter {
     }
 
     @Override
+    protected float watches(Motion m) {
+        return 2.8f;
+    }
+
+    @Override
     protected void finish(Pose p, Motion m, State s) {
-        float k = Math.max(s.dial(flat), m.mood == Motion.FLAT || m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead);
+        float k = Math.max(s.dial(flat), m.mood == Motion.FLAT || m.mood == Motion.COWER || m.mood == Motion.DEAD_STILL || m.mood == Motion.SLEEP ? Ease.soft(m.moodIn) : 0) * (1 - s.dead) * (1 - s.running);
         if (k <= 0) return;
         move(p, hip, 0, -2.2 * k, 0);
         turn(p, neck, -34 * k, 0, 0);

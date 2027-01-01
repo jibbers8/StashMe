@@ -14,7 +14,7 @@ abstract class Bird extends Body {
     protected float rake = 8;
     /** Degrees its body is up at rest, and in the air. */
     protected float upright = 0, level = -4;
-    private final int wings = dial("wings"), flap = dial("flap");
+    protected final int wings = dial("wings"), flap = dial("flap");
 
     protected Bird(String name) {
         super(name);
@@ -46,6 +46,7 @@ abstract class Bird extends Body {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = Beast.loose(s.rooted, s.pace, walkSpeed);
         float t = m.time, alive = 1 - s.dead, air = m.grounded || m.swimming ? 0 : alive, calm = (1 - s.going) * alive * (1 - air);
         move(p, hip, 0, wave(2 * s.cycle) * .3 * s.going, 0);
         turn(p, hip, Ease.mix(upright, level, air) + 8 * s.running, 0, wave(s.cycle) * 5 * s.going * (1 - air));
@@ -58,13 +59,18 @@ abstract class Bird extends Body {
         turn(p, head, 0, (look - .5) * 100 * calm + Math.max(-90, Math.min(90, -m.lookYaw)) * alive, (look - .5) * 22 * calm);
         if (m.mood == Motion.EAT) {
             // Two or three pecks and then a look round.
-            float q = Ease.sometimes(t, m.seed + 2, 1.5f, .9f), d = q < 0 ? 0 : (.55f + .45f * Math.abs(wave(q * 1.5f))) * Ease.soft(Math.min(q, 1 - q) * 6) * m.moodIn * calm;
+            float q = Ease.sometimes(t, m.seed + 2, 1.5f, .9f), d = q < 0 ? 0 : pecks(m, s) * (.55f + .45f * Math.abs(wave(q * 1.5f))) * Ease.soft(Math.min(q, 1 - q) * 6) * m.moodIn * calm;
             turn(p, hip, -34 * d, 0, 0);
             turn(p, neck, -62 * d, 0, 0);
             turn(p, head, 20 * d, 0, 0);
         }
         if (m.mood == Motion.SLEEP && alive > 0) roost(p, s, Ease.soft(m.moodIn));
         turn(p, tail, wave(t * .7 + m.seed) * 3 * alive + air * 6, 0, 0);
+    }
+
+    /** 0 to 1: how much it has to do with eating just now, when that is what it is at. */
+    protected float pecks(Motion m, State s) {
+        return 1;
     }
 
     /** Asleep: down on its feet, its bill in its back. */

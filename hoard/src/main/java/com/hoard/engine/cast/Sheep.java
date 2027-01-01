@@ -5,7 +5,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** Insured. Has a blue mark on it to prove whose it is, and no opinion about dragons. */
+/** Insured. Has a blue mark on it to prove whose it is, and no opinion about dragons. Every so often all of that wool has to be put back where it was. */
 public final class Sheep extends Beast {
     public Sheep() {
         super("sheep");
@@ -64,13 +64,22 @@ public final class Sheep extends Beast {
         dangle("earR", 3, 0, 0, 260, 10, 120, 40);
         dangle("earL", 3, 0, 0, 260, 10, 120, 40);
         size = new Size(.9, 1.2, 1.05);
-        act(new Act("bleat", 9, 9, 1, 0, 0)).holds(.12, .3).key(.2, 'o', "neck 10 0 0 | head 10 0 0 | jaw -26 0 0").key(.4, "neck 12 0 4 | jaw -14 0 0").key(.55, "neck 12 0 -4 | jaw -28 0 0").key(.7, "jaw -16 0 0 | neck 10 0 0");
+        act(new Act("bleat", 9, 9, 1, 0, 0)).walking().holds(.12, .3).key(.2, 'o', "neck 10 0 0 | head 10 0 0 | jaw -26 0 0").key(.4, "neck 12 0 4 | jaw -14 0 0").key(.55, "neck 12 0 -4 | jaw -28 0 0").key(.7, "jaw -16 0 0 | neck 10 0 0");
     }
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
         // Always chewing something.
         if (m.mood != Motion.SLEEP && s.dead == 0) turn(p, jaw, -3 - 3 * wave(m.time * 1.3 + m.seed), wave(m.time * 1.3 + m.seed + .25) * 5, 0);
+        // From the nose to the tail, each part a little after the one in front of it.
+        float f = Ease.sometimes(m.time, m.seed + 17, 15, 1.2f), free = idle(m, s);
+        if (f < 0 || free <= 0 || m.mood == Motion.SLEEP && m.moodIn > .1f) return;
+        float a = swell(f, 5) * free, b = swell(Ease.clamp(f * 1.3f - .15f), 5) * free, c = swell(Ease.clamp(f * 1.5f - .45f), 5) * free;
+        turn(p, head, 0, 0, wave(f * 6) * 26 * a);
+        turn(p, neck, -8 * a, 0, wave(f * 6 - .1f) * 10 * a);
+        turn(p, chest, 0, 0, wave(f * 6 - .2f) * 9 * b);
+        turn(p, hip, 0, 0, wave(f * 6 - .4f) * 8 * c);
     }
 }

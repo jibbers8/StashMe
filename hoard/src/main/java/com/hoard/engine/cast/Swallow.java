@@ -28,7 +28,7 @@ public final class Swallow extends Bird {
         h.bone("jaw", 0, -.4, -1.8).joined().box(-.5, -.5, -.8, 1, 1, 1, throat);
         Model.Bone t = hip.bone("tail", 0, .3, 1.8);
         t.box(-1, -.5, 0, 2, 1, 1, gloss);
-        for (int i = -1; i <= 1; i += 2) t.side(i, "fork", .5, 0, .6).joined().turned(0, i * 13, 0).box(-.5, -.5, 0, 1, 1, 4, gloss.shade(-1));
+        for (int i = -1; i <= 1; i += 2) t.side(i, "fork", .5, 0, .6).joined().turned(0, i * 13, 0).box(-.5, -.5, 0, 1, 1, 6, gloss.shade(-1));
         wing(hip, 1.2, .8, -1.8, 3, 6, 2, gloss, gloss.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone leg = hip.side(i, "leg", .5, -.6, .4), shin = leg.bone("shin", 0, -.8, .3);

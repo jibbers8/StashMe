@@ -5,8 +5,10 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** The inn's, or else the inn is hers. */
+/** The inn's, or else the inn is hers. Comes along with her tail straight up; sits down to wash; shuts both eyes at you, slowly, which is as much as anybody gets. */
 public final class Cat extends Beast {
+    private final int tail, tail2, tail3, earR, earL;
+
     public Cat() {
         super("cat");
         walkSpeed = 1.1f;
@@ -60,19 +62,50 @@ public final class Cat extends Beast {
         model.mark("eyes", h, 0, .5, -3).mark("mouth", h, 0, -1, -3);
         ready();
         legs(1.2, .8);
+        tail = model.get("tail").index;
+        tail2 = model.get("tail2").index;
+        tail3 = model.get("tail3").index;
+        earR = model.get("earR").index;
+        earL = model.get("earL").index;
         size = new Size(.5, .7, .6);
-        // One paw, round behind the ear, several times.
-        act(new Act("wash", 9, 9, 2.2, 0, 0)).holds(.3, .4).key(.4, "neck -16 0 0 | head -14 0 0 | pawR@ -1 4 -1.6 0 30").key(.7, "head -4 -16 16 | pawR@ -.6 6 -.6 0 60").key(1, "head -16 6 -6 | pawR@ -1 4 -1.8 0 30").key(1.3, "head -4 -16 16 | pawR@ -.6 6 -.6 0 60").key(1.65, "head -16 0 0 | pawR@ -1 4 -1.6 0 30");
-        act(new Act("arch", 9, 9, 1.4, 0, 0)).holds(.12, .4).key(.25, 'o', "hip+ 0 1 0 | hip -22 0 0 | chest 44 0 0 | neck -10 0 0 | head -14 0 0 | tail 40 0 0 | jaw -30 0 0").key(1, "hip+ 0 1 0 | hip -24 0 0 | chest 46 0 0 | head -14 10 0 | tail 44 0 0 | jaw -24 0 0");
+        // One paw, round behind the ear, several times. She is sitting: see {@link #mood}.
+        act(new Act("wash", 9, 9, 2.2, 0, 0)).holds(.3, .4).key(.4, "neck -16 0 0 | head -4 0 0 | pawR@ -.8 6 -1.4 0 30").key(.7, "head -4 -16 16 | pawR@ -.2 8 -.6 0 60").key(1, "head -14 6 -6 | pawR@ -.8 5.8 -1.6 0 30").key(1.3, "head -4 -16 16 | pawR@ -.2 8 -.6 0 60").key(1.65, "head -14 0 0 | pawR@ -.8 6 -1.4 0 30");
+        act(new Act("arch", 9, 9, 1.4, 0, 0)).holds(.12, .4).key(.25, 'o', "hip+ 0 1 0 | hip -22 0 0 | chest 44 0 0 | neck -10 0 0 | head -14 0 0 | tail -128 0 0 | jaw -30 0 0").key(1, "hip+ 0 1 0 | hip -24 0 0 | chest 46 0 0 | head -14 10 0 | tail -134 0 0 | jaw -24 0 0");
     }
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        s.rooted = loose(s.rooted, s.pace, walkSpeed);
         super.live(p, m, s);
-        float k = 1 - s.dead, low = m.mood == Motion.SIT || m.mood == Motion.SLEEP ? m.moodIn : 0;
-        // The tail has thoughts of its own.
-        turn(p, model.get("tail").index, wave(m.time * .27) * 8 * k - 70 * low - 40 * s.running, wave(m.time * .33 + m.seed) * 16 * k + 50 * low, 0);
-        turn(p, model.get("tail2").index, wave(m.time * .27 - .15) * 16 * k, wave(m.time * .33 + m.seed - .15) * 24 * k + 40 * low, 0);
-        turn(p, model.get("tail3").index, wave(m.time * .27 - .3) * 22 * k, wave(m.time * .33 + m.seed - .3) * 30 * k + 40 * low, 0);
+        float k = 1 - s.dead, low = m.mood == Motion.SIT ? seat(m) : m.mood == Motion.SLEEP ? m.moodIn : 0, up = s.going * (1 - s.running) * (1 - s.rooted) * (1 - low) * k;
+        // The tail has thoughts of its own. Going somewhere, it is a flag with a hook at the top.
+        turn(p, tail, wave(m.time * .27) * 8 * k - 70 * low - 40 * s.running - 118 * up, wave(m.time * .33 + m.seed) * 16 * k + 50 * low, 0);
+        turn(p, tail2, wave(m.time * .27 - .15) * 16 * k * (1 - .7f * up) - 2 * up, wave(m.time * .33 + m.seed - .15) * 24 * k + 40 * low, 0);
+        turn(p, tail3, wave(m.time * .27 - .3) * 22 * k * (1 - .7f * up) - 34 * up, wave(m.time * .33 + m.seed - .3) * 30 * k + 40 * low, 0);
+        // One ear is always somewhere else. Asleep it is the only thing awake.
+        float r = Ease.glance(m.time, m.seed + 9, 2.6f), l = Ease.glance(m.time, m.seed + 31, 3.3f);
+        turn(p, earR, 40 * s.running * k, r * 30 * (1 - s.running) * k, 0);
+        turn(p, earL, 40 * s.running * k, l * 30 * (1 - s.running) * k, 0);
+        if (m.mood == Motion.SIT) closed = swell(Ease.sometimes(m.time, m.seed + 5, 7, 1.7f), 3) * low * (1 - s.rooted);
+    }
+
+    /** What she remembers: how far she has sat down, and when that was. To wash she sits, and she does not get up in between. */
+    private static float seat(Motion m) {
+        float[] a = (float[]) m.kept;
+        return a == null ? m.moodIn : a[0];
+    }
+
+    @Override
+    protected void mood(Pose p, Motion m, State s) {
+        float[] a = m.kept instanceof float[] ? (float[]) m.kept : null;
+        boolean washes = m.act != null && m.act.name.equals("wash"), sits = washes || m.mood == Motion.SIT && m.act == null;
+        if (a == null) m.kept = a = new float[]{m.mood == Motion.SIT ? m.moodIn : 0, m.time};
+        float dt = Math.max(0, Math.min(.1f, m.time - a[1]));
+        a[1] = m.time;
+        a[0] = sits && s.going < .1f && s.dead == 0 && m.broken == 0 ? Math.min(1, a[0] + dt * 3) : Math.max(0, a[0] - dt * 4);
+        if (m.mood != Motion.SIT) super.mood(p, m, s);
+        // Out of her sleep into that, and not both at once.
+        float k = Ease.soft(a[0]) * (1 - s.dead) * (m.mood == Motion.SIT || m.mood == Motion.STAND ? 1 : 1 - Ease.soft(m.moodIn));
+        if (k > 0) sit(p, s, k);
     }
 }

@@ -256,6 +256,8 @@ final class Life implements Eyes.Prop {
         Beast rides;
         private float habit = 4 + R.nextFloat() * 6;
         private boolean bold;
+        /** How long until the heron's bill is in the water. */
+        private float splash;
         private final Legs legs = new Legs();
 
         Beast(String kind, Flock flock, double x, double y, double z) {
@@ -321,6 +323,13 @@ final class Life implements Eyes.Prop {
             if (does == BOLTS || does == FLIES) return;
             double a = Math.atan2(z - flock.fromZ, x - flock.fromX) + (R.nextDouble() - .5) * .9;
             does = bird || kind.equals("heron") ? FLIES : BOLTS;
+            // Whatever it was at, it lets go of: nobody flees lying flat.
+            if (m.act != null) {
+                m.was = m.act;
+                m.wasTime = m.actTime;
+                m.wasLeft = 1;
+                m.act = null;
+            }
             rides = null;
             boolean far = shy;
             left = bird ? 9 : far ? 5 + R.nextFloat() * 3 : 1.2f + R.nextFloat();
@@ -342,6 +351,10 @@ final class Life implements Eyes.Prop {
                     ring();
                     return false;
                 }
+            }
+            if (m.was != null && (m.wasLeft -= dt * 5) <= 0) {
+                m.was = null;
+                m.wasLeft = 0;
             }
             if (kind.equals("fish")) {
                 float t = m.actTime / 1.05f;
@@ -489,11 +502,12 @@ final class Life implements Eyes.Prop {
                 }
             } else if (kind.equals("heron")) {
                 m.lookYaw += (0 - m.lookYaw) * Math.min(1, dt);
+                if (splash > 0 && (splash -= dt) <= 0 && m.act != null && m.act.name.equals("stab")) Noises.at("life.splash", x, y + .5, z, .5f, 1.2f);
                 if (due) {
                     // Half a minute of nothing, and then very quickly a fish.
                     habit = 18 + R.nextFloat() * 14;
                     act("stab");
-                    Noises.at("life.splash", x, y + .5, z, .5f, 1.2f);
+                    splash = 1.75f;
                 }
             } else if (kind.equals("owl")) {
                 // It keeps looking at us, however far round that is.
@@ -584,7 +598,7 @@ final class Life implements Eyes.Prop {
                     if (does == BOLTS) act("flap");
                     Noises.at("life.cluck", x, y + .4, z, .8f, .9f + (m.seed % 5) * .06f);
                 } else if (kind.equals("cat")) {
-                    act(does == BOLTS || far < 2.4 ? "arch" : "wash");
+                    if (does != BOLTS) act(far < 2.4 ? "arch" : "wash");
                     if (far < 6) Noises.at("life.mew", x, y + .3, z, .6f, 1);
                 }
             }

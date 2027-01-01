@@ -3,8 +3,9 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
-/** Always one more of them than you counted. */
+/** Always one more of them than you counted. Cannot stand for long without shrugging its wings into place, twice, like somebody in a coat that is not his. */
 public final class Crow extends Bird {
     public Crow() {
         super("crow");
@@ -36,5 +37,16 @@ public final class Crow extends Bird {
         bird(1, 1);
         size = new Size(.35, .6, .5);
         act(new Act("caw", 9, 9, .9, 0, 0)).holds(.06, .2).key(.12, "hip 10 0 0 | neck 10 0 0 | head 10 0 0").key(.24, 'i', "hip -18 0 0 | neck -20 0 0 | head 26 0 0 | jaw -34 0 0 | tail 24 0 0 | #wings .2").key(.42, 's', "hip 4 0 0 | neck 6 0 0 | jaw 0 0 0 | #wings 0").key(.54, 'i', "hip -16 0 0 | neck -20 0 0 | head 26 0 0 | jaw -34 0 0 | tail 24 0 0 | #wings .2").key(.7, 's', "jaw 0 0 0 | #wings 0");
+    }
+
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        float f = Ease.sometimes(m.time, m.seed + 17, 4.6f, .6f), free = Beast.idle(m, s);
+        if (f < 0 || free <= 0 || !m.grounded || m.mood == Motion.SLEEP) return;
+        float k = Math.abs(wave(f)) * free;
+        s.dial[wings] += .24f * k;
+        turn(p, hip, -7 * k, 0, 0);
+        turn(p, tail, 16 * k, 0, 0);
     }
 }
