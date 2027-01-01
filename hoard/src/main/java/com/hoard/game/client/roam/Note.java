@@ -28,6 +28,8 @@ abstract class Note extends Play {
     /** The time it was last here, so that it is not here again too soon. */
     double last = -9999;
     int high = 1;
+    /** How far behind the first the last of them comes. */
+    double tail;
     private final String[] who;
 
     Note(String id, int how, String where, double least, double most, String... who) {
