@@ -699,8 +699,7 @@ final class Life implements Eyes.Prop {
         private void show(Stage s, double x, double y, double z) {
             actor.at(x, y, z, yaw);
             // Well behind us nobody sees how it stands, not even by its shadow, and nothing else hangs on that.
-            double dx = x - s.x, dz = z - s.z, way = Math.toRadians(s.yaw);
-            if (dx * dx + dz * dz < 36 * 36 || Math.abs(s.pitch) > 50 || dz * Math.cos(way) - dx * Math.sin(way) > -4) role.pose(pose, m);
+            if (!Eyes.behind(s, x, z)) role.pose(pose, m);
             s.actors.add(actor);
         }
     }

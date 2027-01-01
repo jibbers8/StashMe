@@ -81,9 +81,27 @@ public final class Eyes extends EntityRenderer {
         return renderer != null && renderer.built();
     }
 
+    /** Where the last picture was really taken from: a scene moves the eye only when everybody is in his place already. */
+    private static double eyeX, eyeZ;
+    private static float eyeYaw, eyePitch;
+
+    /** Whether this is so far behind whoever looks that not even its shadow falls into the picture. */
+    public static boolean behind(Stage s, double x, double z) {
+        return behind(x - s.x, z - s.z, s.yaw, s.pitch) && behind(x - eyeX, z - eyeZ, eyeYaw, eyePitch);
+    }
+
+    private static boolean behind(double dx, double dz, float yaw, float pitch) {
+        double way = Math.toRadians(yaw);
+        return dx * dx + dz * dz > 36 * 36 && Math.abs(pitch) < 50 && dz * Math.cos(way) - dx * Math.sin(way) < -4;
+    }
+
     /** Draws this, in a world or out of one, and leaves everything of Minecraft's as it was. */
     public static void look(Stage stage) {
         if (shut) return;
+        eyeX = stage.x;
+        eyeZ = stage.z;
+        eyeYaw = stage.yaw;
+        eyePitch = stage.pitch;
         com.hoard.game.client.ui.Spare.drawing();
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glPushClientAttrib(GL11.GL_ALL_CLIENT_ATTRIB_BITS);
