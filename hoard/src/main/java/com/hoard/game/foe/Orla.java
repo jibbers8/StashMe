@@ -93,7 +93,7 @@ final class Orla extends Lord {
         for (int i = 1; i <= 3; i++) {
             Places.Place p = Hoard.places().one("fall orla " + i);
             boolean there = p != null && Legs.sq(p.x - cx, p.z - cz) < 30 * 30;
-            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .62, x = there ? p.x : cx - Math.sin(a) * d, z = there ? p.z : cz + Math.cos(a) * d, y = cy + 4;
+            double a = Math.toRadians(me.homeYaw) + i * 2.1 + r.nextDouble() * .5, d = far * .78, x = there ? p.x : cx - Math.sin(a) * d, z = there ? p.z : cz + Math.cos(a) * d, y = cy + 4;
             while (y < cy + 15 && !Ways.solid(me.worldObj, x, y + 1.6, z)) y += .5;
             Blow b = new Blow(me, 24, 40, 9);
             b.by = "orla roof";
