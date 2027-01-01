@@ -118,6 +118,11 @@ public final class ShopPage extends Board {
             float k = s.age / s.life;
             c.fill(Math.round(s.x), Math.round(s.y), k < .5f ? 2 : 1, k < .5f ? 2 : 1, Inks.alpha(k < .25f ? 0xFFFFFBE0 : k < .6f ? Inks.FLAME : Inks.FLAME_DEEP, 1.4f - k));
         }
+        if (h - y - ph >= 14) {
+            String s = "[Esc] Leave";
+            boolean out = spot("out", w / 2 - 34, h - 15, 68, 14, acts::out);
+            Letters.PLAIN.rimmed(c, s, w / 2 - Letters.PLAIN.width(s) / 2f, h - 13, out ? Inks.PALE : Inks.DIM);
+        }
         c.pop();
         if (struck < .14f) c.fill(0, 0, w, h, Inks.alpha(0xFFFFE0A0, .22f * (1 - struck / .14f)));
         if (first && time > .1f) {
@@ -255,6 +260,14 @@ public final class ShopPage extends Board {
             s.life = .3f + (float) Math.random() * .7f;
             sparks.add(s);
         }
+    }
+
+    /** The key that brought us here takes us away again, though not in the same breath. */
+    @Override
+    public boolean key(char letter, int code) {
+        if (!String.valueOf(letter).equalsIgnoreCase(host.key("key.hoard.talk"))) return false;
+        if (time > .8f) acts.out();
+        return true;
     }
 
     @Override
