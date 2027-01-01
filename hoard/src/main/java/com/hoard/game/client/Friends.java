@@ -37,7 +37,7 @@ import java.util.Map;
  * The others who play in this country, as we see them: a body that does what their hands do, what they hold, and their dragon. Where they
  * are Minecraft tells us; what they are doing they tell each other, a word at a time. And the same words about ourselves go out from here.
  */
-final class Friends implements Eyes.Prop {
+public final class Friends implements Eyes.Prop {
     static final Friends I = new Friends();
     private static final String[] PUPS = {"", "hatchling", "hound", "mount", "skyborn"};
     private static final int SHOULDER = 0, RIDDEN = 3;
@@ -49,6 +49,7 @@ final class Friends implements Eyes.Prop {
 
     static void register() {
         Eyes.PROPS.add(I);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(I);
         Glass.TELLERS.add((n, partial) -> I.names(n));
         Wire.onClient("news", t -> Told.NEWS.add(com.hoard.game.coop.Post.open(t.getByteArray("b"))));
         Wire.onClient("friend", t -> I.friend(t).looks(t));
@@ -88,7 +89,17 @@ final class Friends implements Eyes.Prop {
             if (e instanceof EntityPlayer && e != mc.thePlayer) f.getValue().show(s, (EntityPlayer) e, partial, dt);
             else if (f.getValue().seen > 3) i.remove();
         }
-        reach();
+    }
+
+    /** By the clock and not by the picture: where that is slow a key goes up and down again between two of them. */
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+    public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || mc.thePlayer == null || mc.theWorld == null) return;
+        if (about()) reach();
+        else {
+            fallen = null;
+            holds = false;
+        }
     }
 
     // ---- pulling somebody up
@@ -117,7 +128,7 @@ final class Friends implements Eyes.Prop {
             // Nobody has to wait for a friend who is not coming.
             fallen = null;
             holds = false;
-            letsGo = key && Fight.I.puller.isEmpty() ? letsGo + Feel.real : 0;
+            letsGo = key && Fight.I.puller.isEmpty() ? letsGo + .05f : 0;
             if (Fight.I.kneels < 18) Glass.hint("{key.hoard.talk}  Hold to let go");
             if (letsGo > 1.2f) {
                 letsGo = 0;
@@ -239,7 +250,7 @@ final class Friends implements Eyes.Prop {
         boolean placed;
         double x, y, z;
         private double lastX, lastY, lastZ, goX, goY, goZ;
-        private float yaw, draw, rate = 1, steps, dodge = -1;
+        private float yaw, draw, rate = 1, steps;
         /** The path of the blade: hilt and tip, newest last. */
         private final double[][] path = new double[10][];
         private int many;
@@ -328,12 +339,7 @@ final class Friends implements Eyes.Prop {
 
         void deed(NBTTagCompound t) {
             String what = t.getString("do");
-            if (what.equals("dodge")) {
-                begin("dodge", 1);
-                dodge = 0;
-                Noises.at("dodge", x, y + 1, z, .8f, 1);
-                Fx.dust(x, y, z, .7, 1.6);
-            } else if (what.equals("drink")) Noises.at("drink", x, y + 1.4, z, .8f, 1);
+            if (what.equals("drink")) Noises.at("drink", x, y + 1.4, z, .8f, 1);
             else if (what.equals("cast")) cast(t.getString("spell"), t.getFloat("much"));
             else if (what.equals("struck")) struck(t);
             else if (what.equals("landed")) landed(t);
@@ -444,13 +450,8 @@ final class Friends implements Eyes.Prop {
             lastY = ty;
             lastZ = z;
             placed = true;
-            float was = yaw, want = look;
-            // A roll goes the way he goes, and not the way he looks.
-            if (dodge >= 0) {
-                if ((dodge += dt) > .4f) dodge = -1;
-                else if (goX * goX + goZ * goZ > 4) want = (float) Math.toDegrees(Math.atan2(-goX, goZ));
-            }
-            yaw += MathHelper.wrapAngleTo180_float(want - yaw) * (1 - (float) Math.exp(-dt * (dodge >= 0 ? 40 : 18)));
+            float was = yaw;
+            yaw += MathHelper.wrapAngleTo180_float(look - yaw) * (1 - (float) Math.exp(-dt * 18));
             double r = Math.toRadians(yaw), fx = -Math.sin(r), fz = Math.cos(r);
             boolean carried = m.act != null && m.act.moved(m.act.end) != 0;
             m.time += dt;
@@ -539,7 +540,7 @@ final class Friends implements Eyes.Prop {
         private void blade(Stage s) {
             Act a = motion.act;
             Weapon w = Weapons.of(weapon);
-            if (a == null || rate == 0 || !w.family.melee() || a.name.equals("dodge") || a.name.equals("cast") || motion.actTime < a.strike - .04f || motion.actTime > a.spent + .08f) {
+            if (a == null || rate == 0 || !w.family.melee() || a.name.equals("cast") || motion.actTime < a.strike - .04f || motion.actTime > a.spent + .08f) {
                 many = 0;
                 sung = a != null && motion.actTime > a.strike;
                 return;
