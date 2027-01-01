@@ -34,6 +34,8 @@ chest.30     | chest             | Open                          | chest 30     
 chest.31     | chest             | Open                          | chest 31        | !chest.31 cleared:cold.1 | +chest.31 give:weapon.flintsteel
 chest.32     | chest             | Open                          | chest 32        | !chest.32 cleared:cold.1 | +chest.32 give:charm.salt give:ends.60
 chest.40     | chest             | Open                          | chest 40        | !chest.40 | +chest.40 give:weapon.longwait give:charm.cuckoo
+chest.50     | chest             | Open                          | chest 50        | !chest.50 | +chest.50 give:weapon.candlewright give:ends.15
+chest.51     | chest             | Open                          | chest 51        | !chest.51 cleared:secret.1 | +chest.51 give:charm.mothwing give:point.1 give:ends.60
 ring.*       | item.ring         | Take the ring                 | shrine * 0 1    | !ring.* !done:forty | +ring.* give:item.ring begin:forty
 letter       | item.letter       | Take the letter               | chest 13 1 1    | letter=1  | give:item.letter
 ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday=1 | give:item.ledger

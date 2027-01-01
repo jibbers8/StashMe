@@ -125,6 +125,8 @@ public final class Haunts {
         camp("camp rustwood 3", one("ogre", EAT, 0, 5), one("goblin cutter", STAND, 5, 5).walks(6, 6, -6, 7, -7, 1), one("goblin cutter", COWER, 3.5, 8), one("goblin lobber", STAND, 0, 0).by("chest 12").out(), one("goblin shield", STAND, -9, 6).out());
         // The top of the watchtower: whoever was told to keep watch there and has never been told to stop.
         camp("camp rustwood 4", one("hollow armour", STILL, 1.5, 0).hides(4));
+        // Inside the dragon the hill has grown over. He found it, he swept it, and he sleeps where her heart was.
+        camp("camp secret 1", one("ogre", SLEEP, 0, 0));
         camp("camp sallows 1", one("bones", STILL, 2, 1.5).hides(5), one("bones", STILL, -2, -2).hides(4.5), one("bones archer", STAND, 3, -2));
         camp("camp sallows 2", one("bones", SIT, 1.5, 2).with(1), one("bones", SIT, -1.5, 2).with(0), one("drowned", STILL, 0, -3).hides(4));
         camp("camp sallows 3", one("bones archer", STAND, 0, -3), one("bones", STAND, 2, 2).walks(2, 3, -3, 3), one("bones", STILL, -3, 0).hides(4), one("leech hound", STAND, 5, -4));

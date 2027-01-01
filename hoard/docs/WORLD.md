@@ -73,6 +73,8 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `aside.duel.knight` `.wolf` `.den` | The two in the ice; the den she stood in front of |
 | `aside.chalk.eye` | The flame in the giant's eye |
 | `aside.table.sun` | The seat of the chair the sun is about to sit down in |
+| `secret.fall` `chest 50` | The cave behind the fall at the south end of the mere, 452 634: a lamp on the wrong side of the water, and a boat wider than the door |
+| `secret.ribs` `camp secret 1` `chest 51` | Inside the dragon the hill has grown over, 732 415, north-east of the start: the way in is between two ribs on the south side |
 | `furnace` `channel 1..n` | Kilnhall: the furnace's mouth, and places along the iron channels to light and to burn from |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |
