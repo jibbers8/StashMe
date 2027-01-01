@@ -120,11 +120,13 @@ public final class Country {
     /** A leaf, a tuft or a pebble that touches nothing with any of its faces, nor a few of them together, is swept up. */
     private void sweep(int x0, int z0, int x1, int z1) {
         final int n = Land.SIZE, all = n * n;
-        int[] crumb = new int[13];
+        int[] crumb = new int[200];
+        // What is known to hold on to something, so that no crown of a tree is gone through twice.
+        java.util.BitSet holds = new java.util.BitSet();
         for (int y = 1; y < Land.HEIGHT - 1; y++)
             for (int z = Math.max(1, z0); z <= Math.min(n - 2, z1); z++)
                 for (int x = Math.max(1, x0); x <= Math.min(n - 2, x1); x++) {
-                    if (!light(v.cell(x, y, z)) || claimed(x, z)) continue;
+                    if (!light(v.cell(x, y, z)) || claimed(x, z) || holds.get((y * n + z) * n + x)) continue;
                     int many = 1;
                     crumb[0] = (y * n + z) * n + x;
                     boolean held = false;
@@ -137,12 +139,31 @@ public final class Country {
                             boolean known = false;
                             for (int q = 0; q < many; q++) known |= crumb[q] == j;
                             if (known) continue;
-                            if (!light(cell) || many == crumb.length) held = true;
+                            if (!light(cell) || many == crumb.length || holds.get(j)) held = true;
                             else crumb[many++] = j;
                         }
                     }
-                    if (!held) for (int i = 0; i < many; i++) v.set(crumb[i] % n, crumb[i] / all, crumb[i] / n % n, 0);
+                    // More than a handful may hang on by its corners.
+                    if (!held && many > 13) held = cornered(crumb, many);
+                    for (int i = 0; i < many; i++) if (held) holds.set(crumb[i]);
+                    else v.set(crumb[i] % n, crumb[i] / all, crumb[i] / n % n, 0);
                 }
+    }
+
+    /** Whether any of these touches something that is not one of them, if only with an edge or a corner. */
+    private boolean cornered(int[] crumb, int many) {
+        final int n = Land.SIZE, all = n * n;
+        for (int i = 0; i < many; i++) {
+            int x = crumb[i] % n, y = crumb[i] / all, z = crumb[i] / n % n;
+            for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                int bx = x + dx, by = y + dy, bz = z + dz;
+                if (bx < 0 || bz < 0 || by < 0 || bx >= n || bz >= n || by >= Land.HEIGHT || v.cell(bx, by, bz) == 0) continue;
+                boolean known = false;
+                for (int q = 0; q < many && !known; q++) known = crumb[q] == (by * n + bz) * n + bx;
+                if (!known) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean light(int cell) {
@@ -172,7 +193,7 @@ public final class Country {
                     for (int y = Math.max(low, top - 90) + 1; y < top + 30; y++) {
                         if (foot.stand(x, y, z) < 0) continue;
                         int ways = 0;
-                        for (int k = 0; k < 4 && ways < 3; k++) if (foot.go(x, y, z, k) >= 0) ways++;
+                        for (int k = 0; k < 4 && ways < 3; k++) if (foot.goes(x, y, z, k) >= 0) ways++;
                         int[] hole = ways > 2 ? null : foot.hole(x, y, z);
                         if (hole != null) for (int h : hole) l.add(h);
                     }

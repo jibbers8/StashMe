@@ -128,8 +128,8 @@ public class CountryTest {
             String kind = p.name.split(" ")[0];
             // Fires, smoke and bells are not places to stand, and a region is a circle on the map
             if (!java.util.Arrays.asList("start", "hearth", "stones", "beacon", "camp", "lair", "person", "chest", "door", "sight", "kit", "patrol", "grave", "book").contains(kind)) continue;
-            boolean near = kind.equals("beacon");
-            if (!(near ? reached(p.x, p.y - 1, p.z, 3) || reached(p.x, p.y - 3, p.z, 3) || reached(p.x, p.y - 5, p.z, 3) || reached(p.x, p.y - 7, p.z, 3) : reached(p.x, p.y, p.z, kind.equals("person") || kind.equals("chest") ? 2 : 1) || closely(p))) wrong.add(p.name + " " + p.x + " " + p.y + " " + p.z + around((int) p.x, (int) Math.floor(p.y + .01), (int) p.z));
+            boolean near = kind.equals("beacon"), inside = kind.equals("person") || kind.equals("chest");
+            if (!(near ? reached(p.x, p.y - 1, p.z, 3) || reached(p.x, p.y - 3, p.z, 3) || reached(p.x, p.y - 5, p.z, 3) || reached(p.x, p.y - 7, p.z, 3) : !inside && reached(p.x, p.y, p.z, 1) || closely(p))) wrong.add(p.name + " " + p.x + " " + p.y + " " + p.z + around((int) p.x, (int) Math.floor(p.y + .01), (int) p.z));
         }
         none("places nobody can get to", wrong, 0);
     }

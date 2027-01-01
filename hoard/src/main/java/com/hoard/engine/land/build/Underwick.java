@@ -82,7 +82,8 @@ final class Underwick extends Home {
         h.set(3, G + 1, b + 4, Vox.BRASS, Form.POT);
         for (int u = 1; u <= 6; u++) {
             if (h.empty(u, G, b + 1)) h.barrel(u, G, b + 1);
-            h.add(u, G + 1, b + 1, Vox.JARS, Form.WALL_N);
+            // The stair begins at the fifth.
+            if (u < 5) h.add(u, G + 1, b + 1, Vox.JARS, Form.WALL_N);
         }
         for (int k = 0; k < 2; k++) {
             int w = -2 - k * 3;

@@ -89,7 +89,8 @@ final class House extends Home {
         if (s + 1 < storeys) {
             int over = front(s + 1);
             box(L + 1, f + 3, B + 1, R - 1, f + 3, over - 1, Mix.PLANK);
-            for (int w = B + 2; w < 0; w += 3) box(L + 1, f + 2, w, R - 1, f + 2, w, Vox.TIMBER_LIE, Form.BEAM_X);
+            // Not over the foot of the stair, which with two storeys is under the first one.
+            for (int w = B + (storeys == 2 ? 3 : 2); w < 0; w += 3) box(L + 1, f + 2, w, R - 1, f + 2, w, Vox.TIMBER_LIE, Form.BEAM_X);
             if (over > w1) for (int u = L; u <= R; u++) if (u == L || u == R || (u - L) % 3 == 0) set(u, f + 2, over, Vox.TIMBER_LIE, OVER[N]);
         }
     }

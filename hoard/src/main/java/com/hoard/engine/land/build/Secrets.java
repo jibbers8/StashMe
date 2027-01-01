@@ -140,12 +140,14 @@ final class Secrets extends Home {
             }
         }
         // ribs: hoops in the turf outside, arches within, and the same bone both times
-        for (int u = -10; u <= 11; u += 3) for (int s = -1; s <= 1; s += 2) for (int k = 0; k <= 40; k++) {
+        for (int u = -10; u <= 11; u += 3) for (int s = -1; s <= 1; s += 2) for (int k = 0, was = 0; k <= 40; k++) {
             double t = k / 40.0 * Math.PI / 2, small = Math.sqrt(1 - u * u / 170.0);
             double out = Math.sin(t) * 6.1 * small, up = Math.cos(t) * 7.6 * small;
             p.set(u, (int) Math.floor(y + up), (int) Math.round(out) * s, Vox.BONE);
             int w = (int) Math.round(Math.sin(t) * 8.4 * small) * s;
-            if (w == 0) continue;
+            // Each place once: the ground beneath the bone would be found again, one lower.
+            if (w == 0 || w == was) continue;
+            was = w;
             int g = p.ground(u, w);
             if (g > y - 1 + 1) {
                 p.set(u, g, w, Vox.BONE);

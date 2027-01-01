@@ -72,6 +72,14 @@ public final class Afoot {
         return -1;
     }
 
+    /** As {@link #go}, but before it can go down a whole body has to get over the edge. */
+    int goes(int x, int y, int z, int way) {
+        int ny = go(x, y, z, way);
+        if (ny < 0 || ny >= y) return ny;
+        int nx = x + (way == 0 ? 1 : way == 1 ? -1 : 0), nz = z + (way == 2 ? 1 : way == 3 ? -1 : 0);
+        return full(nx, y, nz) > Math.max(0, stand(x, y, z) - y * 8) || full(nx, y + 1, nz) > 0 ? -1 : ny;
+    }
+
     /** Whether one can go straight up or down between these two, by ladder or in water. */
     public boolean rise(int x, int y, int ny, int z) {
         return (climb(x, y, z) || climb(x, ny, z) || wet(x, y, z)) && stand(x, ny, z) >= 0;
@@ -85,7 +93,7 @@ public final class Afoot {
         for (int i = 0; i < n; i++) {
             int a = at[i], ax = a % N, az = a / N % N, ay = a / N / N;
             for (int k = 0; k < 6; k++) {
-                int bx = ax + (k == 0 ? 1 : k == 1 ? -1 : 0), bz = az + (k == 2 ? 1 : k == 3 ? -1 : 0), by = k < 4 ? go(ax, ay, az, k) : k == 4 ? ay + 1 : ay - 1;
+                int bx = ax + (k == 0 ? 1 : k == 1 ? -1 : 0), bz = az + (k == 2 ? 1 : k == 3 ? -1 : 0), by = k < 4 ? goes(ax, ay, az, k) : k == 4 ? ay + 1 : ay - 1;
                 if (by < 1 || k > 3 && !rise(ax, ay, by, az)) continue;
                 int b = bx + N * (bz + N * by);
                 boolean was = false;

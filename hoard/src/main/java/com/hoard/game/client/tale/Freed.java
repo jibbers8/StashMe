@@ -89,7 +89,7 @@ class Freed implements Hold.Scene {
             opens = l;
             from = all;
             if (l == Locks.BRAMBLES) over(455, 735, 0, -1, "The brambles have let go", "You can walk down into the Sallows");
-            else if (l == Locks.DEAD) over(540, 290, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
+            else if (l == Locks.DEAD) over(518, 290, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
             else over(265, 500, 1, 0, "The ice has let go", "You can walk out to the Westering");
             all += shots.get(shots.size() - 1).long_;
         }
