@@ -13,7 +13,7 @@ townsman 2   | freed.hawthorn   | (sorry) Bless me. That was the pollen.
 townswoman 2 |                  | Eggs! Eggs of an *uncertain age*!
 townswoman 2 | freed.hawthorn   | Strawberries! Two left! One left!
 townswoman 2 | freed.kiln       | Hot pies! I mean it this time! *Hot* ones!
-townsman 3   |                  | Halt. No, carry on. I just like to say it.
+townsman 3   |                  | Halt. Who goes there? No, don't tell me. I like to guess.
 townsman 3   |                  | All's well. It's the same well as before.
 townsman 3   | freed.hawthorn   | You're the one who did the flowers. (wave) Go on through.
 townsman 4   | !dawn            | They only bite at dusk. It's been *marvellous*.

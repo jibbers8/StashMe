@@ -203,7 +203,7 @@ Everything anybody owes is in that book. Without it I'm just a woman who worries
 (glad) Is that it? Is that the *ribbon*?
 > Here it is. | | take:item.ledger give:ends.160 give:point.1 finish:tuesday
   Oh, well done. A hundred and sixty candle-ends, as set down on... goodness. As set down on Tuesday.
-  (sorry) Three hundred households, eleven years, compound. Nobody will ever get out from under it. It's *beautiful* work.
+  (sorry) Four hundred and six households, eleven years, compound. Nobody will ever get out from under it. It's *beautiful* work.
 > What happens to them, when it's Wednesday?
   (sorry) They pay. Or they don't, and then I have to... I don't look at that page. I've put the *ribbon* in it.
 > I'll hang on to it a while.
@@ -583,7 +583,7 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
 > I need the pipe from the organ.
   I took that out for a *reason*. Every time it sounded, she came up out of that water, and I had more work.
 > Sir Osric sent me.
-  Osric. Him with the voice. I buried him this morning, and he sat up and told me I'd dug it *crooked*.
+  Osric. Him with the voice. I'd not got the last spadeful on when he sat up and told me I'd dug it *crooked*.
 It's the low one. You don't hear it. You feel it in your *teeth*.
 (sigh) If you play it, she'll come. Up from under. Watch the water: it goes flat just before. If you're standing on the flat bit, don't be.
 ! give:item.pipe step:dead=4
