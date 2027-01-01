@@ -218,7 +218,7 @@ final class Kiln extends Wyrm {
     }
 
     private void climbing(float t) {
-        double k = soft((t - 1.2) / 2.6), on = soft((t - 1.6) / 2.4), dx = cx - mouth[0], dz = cz - mouth[1], l = Math.max(1, Math.sqrt(dx * dx + dz * dz)), far = Math.min(12, l) * on;
+        double k = soft((t - 1.2) / 2.3), on = soft((t - 1.6) / 2.4), dx = cx - mouth[0], dz = cz - mouth[1], l = Math.max(1, Math.sqrt(dx * dx + dz * dz)), far = Math.min(20, l) * on;
         me.setPosition(mouth[0] + dx / l * far, cy - 7 + 7 * k, mouth[1] + dz / l * far);
         going = wants = 0;
         if (t > 4.25 && tight < me.ticksExisted - 20) {
@@ -232,22 +232,21 @@ final class Kiln extends Wyrm {
 
     /** Down, and how long for; then what has been said about him, and what is left to do. */
     private int down, freed;
-    private boolean loose, said;
+    private boolean loose, said, told;
+    private int silent;
 
     /** Not before the one who had him down there is gone, unless he was dead before any of that; and not if he has been let go. */
     static boolean there(EntityPlayerMP p) {
         NBTTagCompound page = Lairs.page(p);
-        return !page.getBoolean("kiln loose") && (page.getBoolean(com.hoard.rpg.Beaten.dead("kiln")) || Seats.felled(p, "hald"));
+        com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(p).tale;
+        return !page.getBoolean("kiln loose") && !t.flag("kiln.loose") && (page.getBoolean(com.hoard.rpg.Beaten.dead("kiln")) || Seats.felled(p, "hald"));
     }
 
     /** He goes down, and stays there, and somebody has to say which it is to be. */
     @Override
     boolean lastGasp(Blow b) {
-        if (said || Lairs.dreaming(me) || !words()) return super.lastGasp(b);
-        me.setHealth(1);
-        down = 1;
-        me.safe = true;
-        me.aware = false;
+        if (said || Lairs.dreaming(me) || !words(winner())) return super.lastGasp(b);
+        lain();
         going = wants = 0;
         Shots.clear(me);
         com.hoard.game.fight.Downs.all(me.worldObj);
@@ -264,16 +263,33 @@ final class Kiln extends Wyrm {
         return true;
     }
 
-    /** Whether anybody has anything to say about him. */
-    private boolean words() {
+    /** Whether there is anything to be said about him, or has not been yet. */
+    static boolean words(EntityPlayerMP p) {
         com.hoard.rpg.story.People.Person who = com.hoard.rpg.story.People.of("lord.kiln");
-        return who != null;
+        com.hoard.rpg.story.Tale t = p == null ? null : com.hoard.game.hero.Story.of(p).tale;
+        return who != null && t != null && !t.flag("freed.kiln") && (!t.flag("down.kiln") || who.news(t) != null);
+    }
+
+    /** Whether he lies there, and nobody has said yet what is to become of him. */
+    static boolean waits(EntityPlayerMP p) {
+        return com.hoard.game.hero.Story.of(p).tale.flag("down.kiln") && words(p);
+    }
+
+    /** Down he is, or still is when we come back to him. */
+    void lain() {
+        me.setHealth(1);
+        act = 3;
+        down = 1;
+        me.safe = true;
+        me.aware = false;
+        me.mood = Motion.STAND;
+        for (int i = 0; i < Bonds.MANY; i++) me.lost = Bonds.gives(me.lost, i);
     }
 
     /** It has been said. */
     void settled(boolean loose) {
         if (down == 0 || said) return;
-        said = true;
+        said = told = true;
         this.loose = loose;
         freed = 0;
         if (!loose) {
@@ -285,7 +301,7 @@ final class Kiln extends Wyrm {
 
     @Override
     boolean spokenFor() {
-        return said;
+        return told;
     }
 
     private void lies() {
@@ -293,7 +309,14 @@ final class Kiln extends Wyrm {
         if (!said) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
             // Nobody left who could say it: then it is as it always was with dragons.
-            if (down > 20 * 240) settled(false);
+            if (down % 20 == 0) {
+                EntityPlayerMP p = winner();
+                silent = p == null || words(p) ? 0 : silent + 1;
+            }
+            if (silent > 25) {
+                settled(false);
+                told = false;
+            }
             settle();
             return;
         }

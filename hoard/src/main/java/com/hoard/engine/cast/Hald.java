@@ -288,6 +288,14 @@ public final class Hald extends Human {
                 .key(.78, 'o', "chest 16 0 0 | hip 4 0 0 | hip+ 0 0 -1 | head 14 0 0 | handR@ 27 12 -2 -50 50 0 | handL@ -27 14 0 0 60 0 | #grip -1 | jaw -44 0 0")
                 .key(1.1, "chest 18 5 3 | head 16 -10 -6 | jaw -46 0 0").key(1.4, "chest 18 -5 -3 | head 16 10 6 | jaw -44 0 0")
                 .key(1.75, "chest 12 2 0 | head 10 -4 -2 | handR@ 26 9 -3 -48 40 0 | handL@ -25 11 0 0 50 0 | jaw -36 0 0 | hip+ 0 -1 0");
+        // The hammer is heavier than he is, all at once.
+        act(new Act("yield", 9, 9, 3.4, 0, 0)).holds(.1, .6)
+                .key(.3, 'o', "chest 12 -14 -5 | hip 3 0 0 | hip+ 2 -1 4 | head 12 10 -8 | handR@ 16 0 -8 -40 -20 0 | handL@ -17 4 2 20 20 0 | #grip -1 | jaw -30 0 0 | footR@ 2 0 12")
+                .key(.75, 's', "chest -10 -22 6 | hip+ 1 -4 1 | head -12 16 4 | handR@ 19 -5 -15 -40 -30 0 | #grip -1 | handL@ -15 0 -4 0 0 0 | footR@ 2 0 14 0 -20 | jaw -12 0 0")
+                .key(1.05, "chest -14 -24 6 | hip+ 1 -5 1 | head -14 22 4 | handR@ 20 -2 -14 -20 -30 0 | #grip -1 | handL@ -15 0 -6 0 0 0 | footR@ 2 0 15 0 -30 | jaw -8 0 0")
+                .key(1.5, 'i', "chest -34 4 4 | hip -8 0 0 | hip+ 0 -19 2 | head -14 0 4 | handR@ 17 -14 -14 0 -40 0 | #grip -1 | handL@ -9 -14 -20 0 -20 0 | footR@ 2.6 0 21 0 -72 | footL@ -3.4 0 -12 | jaw -24 0 0")
+                .key(1.72, 'o', "chest -46 2 2 | hip+ 0 -21.5 2 | head -22 0 0 | handR@ 16 -19 -16 0 -50 0 | #grip -1 | handL@ -8 -17 -24 0 -30 0 | footR@ 2.6 0 21 0 -72 | footL@ -3.4 0 -12 | jaw -14 0 0")
+                .key(2.6, 's', "chest -26 -2 2 | hip+ 0 -20.5 2 | head 2 0 -2 | handR@ 16 -18 -12 0 -55 0 | #grip -1 | handL@ -9 -14 -22 0 0 0 | footR@ 2.6 0 21 0 -72 | footL@ -3.4 0 -12 | jaw -8 0 0");
         // It goes by the left hand. He has time to look at it.
         act(new Act("dragged", 99, 99, 60, 0, 0)).holds(.1, .4)
                 .key(.01, "chest -15 0 0 | hip+ 0 -18 0 | head 12 0 0 | handR@ 12 -8 -14 0 -60 0 | #grip -1 | handL@ -12 -8 -10 0 0 0 | footR@ 0 0 18 0 -70 | footL@ 0 0 -6")
@@ -423,10 +431,13 @@ public final class Hald extends Human {
             shown(p, hotOut[i], on);
         }
         boolean dragged = m.act != null && m.act.name.equals("dragged");
-        shown(p, flung, out);
-        shown(p, hammer, !out && !dragged && !(m.mood == Motion.YIELD && m.moodIn > .5f));
-        if (chained) shown(p, coil, false);
-        if (!chained || s.dead > 0) {
+        float drops = m.act != null && m.act.name.equals("yield") ? m.actTime : m.mood == Motion.YIELD && !dragged ? 9 : 0;
+        boolean dropped = drops > SLIPS;
+        shown(p, flung, out || dropped);
+        shown(p, hammer, !out && !dragged && !dropped);
+        if (dropped) falls(p, Math.min(1, (drops - SLIPS) / .34f));
+        if (chained && drops == 0) shown(p, coil, false);
+        if (!chained || s.dead > 0 || drops > 0) {
             line.gone(p);
             return;
         }
@@ -450,6 +461,31 @@ public final class Hald extends Human {
             M4.point(p.at[hammer], 0, 0, BUTT + 2, b);
             line.hang(p, a, b, 26, 1, .8f, m.time);
         }
+    }
+
+    /** When it goes out of his hand as he goes down, and where it is when it has stopped. */
+    private static final float SLIPS = .72f;
+    public static final float LIES_X = 33, LIES_Y = 6.5f, LIES_Z = -34;
+
+    private void falls(Pose p, float u) {
+        float k = u * u;
+        M4.point(p.at[hammer], 0, 0, -HEAD, from);
+        M4.point(p.at[hammer], 0, 0, BUTT, to);
+        float[] q = {LIES_X, LIES_Y, LIES_Z, LIES_X - 8, 2, LIES_Z + HEAD + BUTT - 2};
+        for (int i = 0; i < 3; i++) {
+            q[i] = from[i] + (q[i] - from[i]) * k;
+            q[i + 3] = to[i] + (q[i + 3] - to[i]) * k;
+        }
+        Chain.lie(p, flung, q[0], q[1], q[2], q[0] - q[3], q[1] - q[4], q[2] - q[5], HEAD);
+    }
+
+    /** What is left of him, when he is gone: as it fell. */
+    public void left(Pose p) {
+        p.clear();
+        for (int i = 0; i < p.set.length / 9; i++) if (i != flung && model.bones.get(i).parent == null) Chain.none(p, i);
+        for (int i = 0; i < 3; i++) Chain.none(p, hotOut[i]);
+        Chain.lie(p, flung, LIES_X, LIES_Y, LIES_Z, 8, LIES_Y - 2, 2 - HEAD - BUTT, HEAD);
+        p.settle();
     }
 
     private final float[] from = new float[3], to = new float[3];

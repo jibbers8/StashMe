@@ -321,10 +321,15 @@ abstract class Lord extends Mind {
         return true;
     }
 
+    /** Whether he turns on his knee after whoever walks round him. */
+    boolean shuffles() {
+        return true;
+    }
+
     private void kneels() {
         EntityPlayer p = near();
         if (!me.acting()) me.mood = act == YIELDED ? Motion.YIELD : me.mood;
-        if (p != null && act == YIELDED && !me.acting() && p.getDistanceSqToEntity(me) < 100) me.turn(me.yawTo(p.posX, p.posZ), 120);
+        if (p != null && act == YIELDED && !me.acting() && shuffles() && p.getDistanceSqToEntity(me) < 100) me.turn(me.yawTo(p.posX, p.posZ), 120);
         if (act != YIELDED || ++still % 20 != 0) return;
         EntityPlayerMP who = p instanceof EntityPlayerMP ? (EntityPlayerMP) p : null;
         if (who == null) return;
