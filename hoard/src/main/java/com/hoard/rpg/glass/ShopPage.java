@@ -49,7 +49,7 @@ public final class ShopPage extends Board {
     }
 
     private static String title(String shop) {
-        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Snuffed Candle";
+        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Second Candle";
     }
 
     @Override
