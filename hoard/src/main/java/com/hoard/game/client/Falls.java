@@ -87,6 +87,8 @@ final class Falls {
         if (t.getBoolean("reckoning")) how = Motion.KNEEL;
         while (ALL.size() >= MOST) ALL.remove(0).crumble(.15);
         Falls f = new Falls(s, how, way, fire, ice);
+        // Whoever has just been ended is on his knees already.
+        if (t.getBoolean("reckoning")) f.age = .13f;
         double push = how == Motion.THROWN ? .85 : how == Motion.SPUN || how == Motion.CUT_DOWN ? .3 : how == Motion.KNEEL || how == STIFF ? 0 : .42;
         if (how != Motion.THROWN) push = Math.min(push, 3.6 / l);
         if (how == BEAST) push = heavy ? .7 : .4;

@@ -158,7 +158,7 @@ final class Reckon {
         Fight f = Fight.I;
         // Its watch is ours; it is a watch that has stopped when it is gone, and then we go on alone.
         if (!e.isDead && seen.end >= t) t = seen.end;
-        else if (ended) t += Math.min(.05f, Feel.real);
+        else if (ended) t += Math.min(.12f, Feel.real);
         else {
             // Gone from under our hands before we were done.
             clear();
@@ -203,7 +203,13 @@ final class Reckon {
             p.motionZ = -wz * .42;
             Feel.kick(0, -1.2f, 0);
         }
-        if (ended) Feel.barsTo = 0;
+        if (ended) {
+            Feel.barsTo = 0;
+            // He is down there now, and that is where we shall be looking when our eyes are our own again.
+            float down = (12 - p.rotationPitch) * (1 - (float) Math.exp(-Feel.real * 9));
+            p.rotationPitch += down;
+            p.prevRotationPitch += down;
+        }
         swungTo = t;
         if (t >= FREE) {
             clear();
