@@ -78,7 +78,7 @@
 3 | Tell Mother Lull | who:sexton | | He said thank you to me, and to the grave, and then he got in.
 
 = cards | Four Behind the Door | side
-1 | See who was left inside Kilnhall | who:penn | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
+1 | See who was left inside Kilnhall | door forge 4 -9 | | Garrick shut the door on four of his friends. He leaves them dinner. He says it's foxes.
 2 | Tell Garrick | who:miner | | They're fine. They're all in debt to a woman called Mab.
 
 = lamp | Leave It On for Me | side

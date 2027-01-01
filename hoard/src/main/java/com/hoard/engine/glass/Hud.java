@@ -36,6 +36,8 @@ public final class Hud {
         /** Its icon, or null while there is none; and how nearly it is ready to do what it does. */
         public String dragon;
         public float dragonReady = 1;
+        /** What it would do if it were asked now, in a word. */
+        public String dragonDoes = "";
         public String quest = "", questStep = "", questIcon = "quest.road";
         /** Where to go, on the glass, and how far it is in blocks; less than 0 for nowhere. */
         public float wayX, wayY, wayFar = -1;
@@ -341,6 +343,7 @@ public final class Hud {
             slot(c, sx + 2, y, 22, n.dragonReady >= 1 ? 0xFF6E9A4A : 0);
             c.pic(Icons.of(n.dragon), sx + 5, y + 3, n.dragonReady >= 1 ? -1 : 0xFF6A6070);
             Keys.draw(c, n.dragonKey, sx - 9, y + 5, n.dragonReady >= 1 ? 1 : .55f, false);
+            if (!n.dragonDoes.isEmpty()) Letters.PLAIN.rimmed(c, n.dragonDoes, sx - 13 - Letters.PLAIN.width(n.dragonDoes), y + 7, n.dragonReady >= 1 ? Inks.PALE : Inks.DIM);
         }
     }
 

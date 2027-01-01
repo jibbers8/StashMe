@@ -3,6 +3,7 @@ package com.hoard.game.client;
 import com.hoard.engine.gl.Stage;
 import com.hoard.engine.model.Model;
 import com.hoard.game.world.HoardWorld;
+import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
 import com.hoard.game.client.ui.Glass;
 import com.hoard.game.client.ui.Hold;
@@ -33,6 +34,8 @@ public final class Ride {
     private double speed, pitch, wasX, wasY, wasZ, eyeX, eyeY, eyeZ;
     private float yaw, wasYaw, seated, roll, bite, trample, wide, wind, beat;
     private boolean air, jumpWas, spreads, attackWas, useWas, flapped, on;
+    /** For how many ticks there has been a roof over us. */
+    private int lowFor;
 
     private Ride() {
     }
@@ -70,13 +73,15 @@ public final class Ride {
         eyeY = 0;
         Noises.near("cloth", .8f, .9f);
         Feel.nudge(0, -.15f, 0);
+        if (Choices.knows("ride." + d.age)) return;
+        Choices.learned("ride." + d.age);
         Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
     }
 
     /** @param thrown it had no say in it */
     void off(boolean thrown) {
         EntityPlayerSP p = mc.thePlayer;
-        if (!thrown && air && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
+        if (!thrown && air && !p.isInWater() && !Sunward.I.under(p, 7) && p.posY - Ways.under(mc.theWorld, p.posX, p.posY + .5, p.posZ, 5) > 3) {
             Glass.note("dragon." + Pup.I.age, "Not from up here");
             return;
         }
@@ -146,7 +151,16 @@ public final class Ride {
         wasY = p.posY;
         wasZ = p.posZ;
         wasYaw = yaw;
-        if (!air && low(mc.theWorld, p) || Fight.I.fallen()) {
+        // Under a bough or through a gate it ducks. Only where the roof goes on is there no room for it.
+        lowFor = !air && low(mc.theWorld, p) ? lowFor + 1 : 0;
+        if (lowFor > 14 || Fight.I.fallen()) {
+            if (lowFor > 14) Glass.note("dragon." + Pup.I.age, "There is no room for it in here");
+            lowFor = 0;
+            off(true);
+            return;
+        }
+        if (!air && p.ticksExisted % 10 == 0 && Pup.I.kin(p)) {
+            Glass.note("dragon." + Pup.I.age, "It will not go nearer to one of its own kind");
             off(true);
             return;
         }
@@ -214,13 +228,22 @@ public final class Ride {
     }
 
     private void ground(EntityPlayerSP p, double go, boolean jump) {
+        if (p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
+            // Too deep to walk in. It swims.
+            air = true;
+            flapped = false;
+            vy = 3;
+            return;
+        }
         double top = Pup.I.age > 3 ? 15 : 13;
         if (go > 0) speed += Math.max(0, top - speed) > 0 ? (speed < 4 ? .55 : .34) : -.2;
         else if (go < 0) speed = speed > .5 ? speed - 1.1 : Math.max(-2.2, speed - .2);
         else speed -= Math.signum(speed) * Math.min(Math.abs(speed), .42);
         speed = Math.min(speed, top);
         turn(p.rotationYaw, 15 - 9 * Math.min(1, Math.abs(speed) / top));
-        double r = Math.toRadians(yaw);
+        double r = Math.toRadians(yaw), nose = Pup.I.age > 3 ? 3.4 : 2;
+        // Its neck is a good way ahead of us. Higher than any slope it can walk up, there is a wall.
+        if (speed > 0 && Ways.solid(p.worldObj, p.posX - Math.sin(r) * nose, p.posY + nose + .6, p.posZ + Math.cos(r) * nose)) speed = Math.min(speed, 1.2);
         vx = -Math.sin(r) * speed;
         vz = Math.cos(r) * speed;
         vy = -9;
@@ -265,6 +288,12 @@ public final class Ride {
             spreads = false;
             vy = Math.max(-34, vy - 1.35);
             speed *= .996;
+        }
+        if (p.isInWater()) {
+            kept = 0;
+            flapped = false;
+            speed += ((!Hold.on() && Keys.free() && Keys.down(mc.gameSettings.keyBindForward) ? 5 : 0) - speed) * .1;
+            vy = Math.max(vy, p.isInsideOfMaterial(net.minecraft.block.material.Material.water) ? 3 : -.4);
         }
         double r = Math.toRadians(yaw);
         vx = -Math.sin(r) * speed;
@@ -352,6 +381,10 @@ public final class Ride {
             bitten = false;
         }
         if (use && !useWas && Pup.ready() >= 1) d.breathe();
+        if (d.after() && !Choices.knows("ride.bites")) {
+            Glass.hint("{key.attack}  It bites    {key.use}  It breathes");
+            if ((shown += dt) > 4) Choices.learned("ride.bites");
+        }
         attackWas = attack;
         useWas = use;
         if (d.motion.act != null && d.motion.act.name.equals("bite") && d.motion.actTime > d.motion.act.strike && !bitten) {
@@ -367,6 +400,7 @@ public final class Ride {
     }
 
     private boolean bitten;
+    private float shown;
 
     private boolean strike(String what, double reach, double wide) {
         boolean any = false;
@@ -425,6 +459,13 @@ public final class Ride {
         s.x = d.x + eyeX;
         s.y = d.y + eyeY;
         s.z = d.z + eyeZ;
+        // Not up into the rock: we duck.
+        for (double h = p.getEyeHeight(); h < eyeY + .1; h += .25) {
+            if (!Ways.solid(mc.theWorld, s.x, d.y + h + .3, s.z)) continue;
+            eyeY = Math.max(p.getEyeHeight(), h - .1);
+            s.y = d.y + eyeY;
+            break;
+        }
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll;
