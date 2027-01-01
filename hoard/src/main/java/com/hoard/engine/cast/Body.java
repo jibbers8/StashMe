@@ -280,8 +280,8 @@ public abstract class Body implements Role {
             int f = flames.get(i);
             float t = m.time + i * .37f + m.seed * .11f, up = .85f + .22f * wave(t * 5.3) + .14f * wave(t * 8.9 + .3), on = p.set[f * 9 + 7];
             p.set[f * 9 + 7] = on * up;
-            p.set[f * 9 + 6] = on * (1.12f - .12f * up);
-            p.set[f * 9 + 8] = on * (1.12f - .12f * up);
+            p.set[f * 9 + 6] *= 1.12f - .12f * up;
+            p.set[f * 9 + 8] *= 1.12f - .12f * up;
             turn(p, f, wave(t * 1.7) * 6 + Math.min(40, m.forward * 8), 0, wave(t * 2.3) * 7);
         }
         p.settle();
@@ -494,6 +494,8 @@ public abstract class Body implements Role {
     /** Puts a hand on a place on another bone: the far end of a shaft, the rim of a drum. much: 0 leaves the hand where it was. */
     protected void hold(Pose p, State s, int limb, int bone, float x, float y, float z, float much) {
         if (much <= 0) return;
+        // The arm that carries it has been bent since, and it has gone along.
+        p.settle(bone);
         Limb l = limbs.get(limb);
         M4.point(p.at[bone], x, y, z, s.point);
         float[] was = p.at[l.c];
