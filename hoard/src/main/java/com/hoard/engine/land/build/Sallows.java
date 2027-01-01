@@ -79,15 +79,16 @@ final class Sallows extends Home {
 
     void village() {
         int bed = 57, by = 62;
-        for (int z = 736; z <= 784; z++) for (int x = 394; x <= 440; x++) {
+        // Round the sunk houses the land comes down to the water slowly, as if it had sunk with them.
+        for (int z = 720; z <= 800; z++) for (int x = 376; x <= 454; x++) {
             double d = Math.hypot((x - 415) / 1.05, z - 760) + Noise.value(x / 7.0, z / 7.0, 9) * 6 - 3;
-            if (d < 21) {
-                int g = ground(x, z), to = (int) (bed + Math.max(0, d - 16) * 1.1);
+            if (d < 21 || d < 34 && c.terrain.road(x, z) == 0 && !c.claimed(x, z)) {
+                int g = ground(x, z), to = (int) (d < 21 ? bed + Math.max(0, d - 16) * 1.1 : 62.5 + (d - 21) * .42);
                 if (to < g) {
                     level(x, z, g, to);
                     for (int y = to + 1; y <= by; y++) set(x, y, z, Vox.WATER);
                 }
-                claim(x, z, x, z);
+                if (d < 21) claim(x, z, x, z);
             }
         }
         int[][] at = {{406, 750, 2, 9, 8, 2, 0}, {421, 748, 3, 8, 8, 1, 2}, {404, 766, 1, 9, 7, 1, 3}, {413, 776, 2, 8, 7, 1, 2}};
@@ -305,6 +306,12 @@ final class Sallows extends Home {
         }
         // porch, dry, two steps up from the water
         p.box(east - 6, WET - 1, -9, east + 14, DRY - 1, 9, Mix.FLAGS);
+        // Nobody has swept it for a long time: moss to either side of the way in, and here and there a flag has sunk.
+        for (int u = east + 4; u < east + 13; u++) for (int w = -9; w <= 9; w++) {
+            double worn = Math.abs(w) > 3 ? Noise.value(u / 4.0, w / 4.0, 64) : 0;
+            if (worn > .74) p.set(u, DRY - 1, w, Mix.FLAGS, Form.SLAB);
+            else if (worn > .62) p.set(u, DRY - 1, w, Vox.PALE_MOSS);
+        }
         p.box(east - 7, WET, -9, east - 7, WET, 9, trim);
         p.box(east - 8, WET, -9, east - 8, WET, 9, trim, Form.SLAB);
         p.box(east - 7, WET + 1, -9, east - 7, WET + 1, 9, trim, Form.SLAB);

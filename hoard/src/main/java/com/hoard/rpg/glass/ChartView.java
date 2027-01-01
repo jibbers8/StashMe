@@ -32,9 +32,13 @@ final class ChartView {
         return y + h / 2f + ((float) wz / 2 - atZ) * times;
     }
 
-    void wheel(int up, Canvas c) {
+    /** What is under the mouse stays there. */
+    void wheel(int up, Canvas c, float mx, float my, int x, int y, int w, int h) {
+        float px = atX + (mx - x - w / 2f) / times, pz = atZ + (my - y - h / 2f) / times;
         float least = c != null && c.grain() >= 2 ? .5f : 1;
         times = up > 0 ? Math.min(3, times < 1 ? 1 : times + 1) : times > 1 ? times - 1 : least;
+        atX = px - (mx - x - w / 2f) / times;
+        atZ = pz - (my - y - h / 2f) / times;
     }
 
     void take(float mx, float my) {
@@ -64,7 +68,12 @@ final class ChartView {
             java.util.Collections.sort(cuts);
             for (int i = 0; i + 1 < cuts.size(); i += 2) {
                 float a = (float) Math.max(x, Math.round(cuts.get(i))), b = (float) Math.min(x + w, Math.round(cuts.get(i + 1)));
-                if (b > a) c.fill(a, gy, b - a, 2, 0x9ADFCB9B);
+                // A cell at a time, for what we have not seen must not tell where it lies.
+                float cell = Chart.CELL / 2f * times;
+                for (float q = a; q < b; q += cell) {
+                    double wx = ((q + cell / 2 - x - w / 2f) / times + atX) * 2;
+                    if (wx >= 0 && wz >= 0 && chart.saw((int) wx / Chart.CELL, (int) wz / Chart.CELL)) c.fill(q, gy, Math.min(cell, b - q), 2, 0x9ADFCB9B);
+                }
             }
         }
         int n = 0;
@@ -115,7 +124,10 @@ final class ChartView {
         for (Places.Place p : places.like("stones ")) {
             if (!chart.saw((int) p.x / Chart.CELL, (int) p.z / Chart.CELL)) continue;
             int gx = Math.round(glassX(x, w, p.x)), gy = Math.round(glassY(y, h, p.z));
-            c.pic(STONES, gx - 4, gy - 4);
+            // Pale once we have been given what they had; a small light over those that still wait.
+            boolean given = bag.tale.flag("stones." + p.name.substring(7));
+            c.pic(STONES, gx - 4, gy - 4, given ? 0x80FFFFFF : -1);
+            if (!given) c.fill(gx, gy - 7, 1, 2, 0xFFC0692E);
             marks.add(new int[]{gx - 5, gy - 5, gx + 6, gy + 5});
         }
         for (Places.Place p : places.like("hearth ")) {
@@ -138,6 +150,15 @@ final class ChartView {
             int[] box = {gx - 8, gy - 9, gx + 9, gy + 7};
             marks.add(box);
             if (gx > x && gy > y && gx < x + w && gy < y + h) drawn.add(new Object[]{d, box});
+        }
+        // The one thing everybody knows from the first second: where the sun hangs. It is pinned to the edge of the leaf when it lies beyond it.
+        Sketches.Sketch sun = bag.tale.flag("freed.vesper") ? null : Sketches.of("sun");
+        if (sun != null) {
+            int gx = Math.round(Math.max(x + 12, glassX(x, w, 40))), gy = Math.round(Math.max(y + 12, Math.min(y + h - 12, glassY(y, h, 1000))));
+            c.pic(sun.pic, gx - 8, gy - 7);
+            int[] box = {gx - 8, gy - 7, gx + 9, gy + 8};
+            marks.add(box);
+            if (!pulled && gx < x + w) drawn.add(new Object[]{sun, box});
         }
         // Nothing runs off the leaf; but once it is pulled about, the words stay where they are and go with it.
         if (!pulled) for (int[] e : new int[][]{{x - 400, y - 400, x + 2, y + h + 400}, {x + w - 2, y - 400, x + w + 400, y + h + 400}, {x - 400, y - 400, x + w + 400, y + 2}, {x - 400, y + h - 2, x + w + 400, y + h + 400}}) marks.add(e);
@@ -204,12 +225,17 @@ final class ChartView {
     /** Us: a bead of wax with a point on it. */
     void us(Canvas c, Bag bag, int x, int y, int w, int h, float time) {
         float gx = Math.round(glassX(x, w, bag.x)), gy = Math.round(glassY(y, h, bag.z));
-        if (gx < x + 3 || gy < y + 3 || gx > x + w - 3 || gy > y + h - 3) return;
+        // Pulled out of sight, we wait at the edge, and fainter.
+        boolean off = gx < x + 3 || gy < y + 3 || gx > x + w - 3 || gy > y + h - 3;
+        if (off) {
+            gx = Math.max(x + 11, Math.min(x + w - 11, gx));
+            gy = Math.max(y + 11, Math.min(y + h - 11, gy));
+        }
         double a = Math.toRadians(bag.yaw);
         for (int k = 0; k < 2; k++) for (float d = 9; d >= 0; d -= .5f) {
             float r = Math.max(0, 3.2f - d * .3f) + (k == 0 ? 1 : 0);
             int s = Math.max(1, Math.round(r * 2));
-            c.fill(Math.round(gx - Math.sin(a) * d - s / 2f), Math.round(gy + Math.cos(a) * d - s / 2f), s, s, k == 0 ? 0xFF17111A : d < 1.5f ? Inks.WAX_LIGHT : Inks.WAX);
+            c.fill(Math.round(gx - Math.sin(a) * d - s / 2f), Math.round(gy + Math.cos(a) * d - s / 2f), s, s, Inks.mix(k == 0 ? 0xFF17111A : d < 1.5f ? Inks.WAX_LIGHT : Inks.WAX, 0xFFE0CDA0, off ? .5f : 0));
         }
     }
 
@@ -221,6 +247,15 @@ final class ChartView {
             char c = r[y].charAt(x);
             STONES.set(x, y, c == 'k' ? 0xFF2A1C1E : c == 'e' ? 0xFFB8B4A8 : c == 'd' ? 0xFF8A867E : 0);
         }
+    }
+
+    /** A name on a slip of paper of its own, under a mark or over it, over whatever else is written there. */
+    static void slip(Canvas c, String words, float gx, float gy, int x, int y, int w, int h, int ink) {
+        int len = Letters.PLAIN.width(words), px = Math.round(Math.max(x + 3, Math.min(x + w - len - 3, gx - len / 2f))), py = Math.round(gy + 11);
+        if (py > y + h - 10) py = Math.round(gy - 24);
+        c.fill(px - 4, py - 3, len + 7, 13, 0xFF5A4030);
+        c.fill(px - 3, py - 2, len + 5, 11, 0xFFEBD8AA);
+        Letters.PLAIN.draw(c, words, px, py, ink);
     }
 
     /** A hearth that is lit. */

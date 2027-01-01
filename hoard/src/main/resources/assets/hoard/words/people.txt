@@ -893,8 +893,12 @@ I bake on the candle. It's a bun a day. We take turns.
 @ hearth 2 0.2 -4.2
 * eat 0 -2
 
+# cat | |
+@ squire's bed 0 -1
+* sleep
+
 # townswoman 6 | |
-@ person folk 17 -3.6 1.9
+@ person folk 17 -2.9 1.9
 * work -5 1.9
 
 # townswoman 7 | |
@@ -910,11 +914,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * sleep
 
 # townswoman 9 | |
-@ person folk 11 1.2 -1
+@ person folk 11 -0.2 -1.4
 * talk townsman 11
 
 # townsman 11 | |
-@ person folk 11 2.7 -1
+@ person folk 11 -1.7 -1.4
 * talk townswoman 9
 
 # townswoman 10 | |

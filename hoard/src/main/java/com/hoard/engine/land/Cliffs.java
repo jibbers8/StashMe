@@ -171,6 +171,7 @@ final class Cliffs {
         int kind = t.kind[i];
         boolean castle = Noise.far(x - 500, z - 500) < 72;
         Vox on;
+        if (kind == Terrain.COLD && !castle && top > 118 && (level <= 2 || Noise.value(x / 17.0, z / 17.0, 652) <= (t.high(x + 3, z) > t.high(x - 3, z) ? .62 : .35))) return;
         if (kind == Terrain.COLD && !castle) on = top > 118 ? Vox.SNOWROCK : patch > .55 ? Vox.GRAVEL : Vox.ALP;
         else if (kind == Terrain.WESTERING) on = patch > .6 ? Vox.HEATH : patch > .45 ? Vox.ALP : Vox.BASALT;
         else if (kind == Terrain.DOWNS) on = patch > .45 ? Vox.DOWN : Vox.CHALK;

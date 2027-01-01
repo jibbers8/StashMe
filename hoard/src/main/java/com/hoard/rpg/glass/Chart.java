@@ -49,8 +49,10 @@ public final class Chart {
                 else if (d == 6 && hash(x / 4, z / 4, 5) > .45f) c = Inks.mix(c, 0xFF3C4440, .4f);
                 else if (d >= 9 && z % 9 == (int) (hash(x / 11, z / 9, 6) * 9) && hash(x / 11, z / 9, 7) > .72f) c = Inks.mix(c, 0xFF3C4440, .35f);
             } else {
-                int wash = kind == Terrain.RUSTWOOD ? 0xFFC98A4A : kind == Terrain.SALLOWS ? 0xFF9A9A6A : kind == Terrain.COLD ? 0xFFF4F0E4 : kind == Terrain.WESTERING ? 0xFFE8C27C : kind == Terrain.DOWNS ? 0xFFC6B47A : 0xFFC8C080;
-                c = Inks.mix(paper, wash, .38f);
+                // One wash runs into the next, and not along a ruler.
+                int lean = s.kind(Math.max(0, Math.min(Land.SIZE - 1, x * 2 + (int) (noise(x / 15f, z / 15f) * 44 - 22))), Math.max(0, Math.min(Land.SIZE - 1, z * 2 + (int) (noise(x / 15f + 40, z / 15f) * 44 - 22))));
+                int wash = lean == Terrain.RUSTWOOD ? 0xFFC98A4A : lean == Terrain.SALLOWS ? 0xFF9A9A6A : lean == Terrain.COLD ? 0xFFF4F0E4 : lean == Terrain.WESTERING ? 0xFFE8C27C : lean == Terrain.DOWNS ? 0xFFC6B47A : 0xFFC8C080;
+                c = Inks.mix(paper, wash, .30f + .16f * cloud);
                 int a = at(high, x - 1, z - 1), b = at(high, x + 1, z + 1), slope = b - a;
                 int steep = Math.max(Math.abs(at(high, x + 1, z) - at(high, x - 1, z)), Math.abs(at(high, x, z + 1) - at(high, x, z - 1)));
                 // The light comes from the top left; what faces away from it is hatched, more closely the steeper it is.
@@ -63,20 +65,33 @@ public final class Chart {
             drawn[i] = c;
         }
         // Roads, and roofs.
+        boolean[] way = new boolean[SIZE * SIZE], may = new boolean[SIZE * SIZE];
         for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) {
-            int road = 0, roof = 0, red = 0;
+            int road = 0, loose = 0, roof = 0, red = 0;
             for (int k = 0; k < 4; k++) {
                 int bx = x * 2 + (k & 1), bz = z * 2 + (k >> 1), y = s.ground(bx, bz);
                 String n = Vox.of(land.cell(bx, y, bz)).name();
-                if (n.equals("PATH") || n.equals("RUT")) road++;
+                // In the Cold it is shingle, which is also the bed of every water there; over the Sallows and over rivers it is boards.
+                if (n.equals("PATH") || n.equals("RUT") || n.equals("PLANK") || n.equals("SHINGLE") && !wet[z * SIZE + x] && s.kind(bx, bz) == Terrain.COLD) road++;
+                else if (n.equals("GRAVEL") || n.equals("LITTER") || n.equals("SNOW")) loose++;
                 else if (n.startsWith("ROOF")) red++;
                 else if (n.startsWith("SLATES") || n.startsWith("SHAKE") || n.startsWith("THATCH")) roof++;
             }
             int i = z * SIZE + x;
             if (red > 1) drawn[i] = 0xFF8E3A2A;
             else if (roof > 1) drawn[i] = 0xFF5A4038;
-            else if (road > 1) drawn[i] = Inks.mix(0xFF9A6A40, 0xFFC09058, hash(x, z, 12));
+            else if (road > 1) way[i] = true;
+            else may[i] = road + loose > 1 && !wet[i];
         }
+        // Here and there leaves, gravel or snow lie across a road. It goes on under them.
+        for (int pass = 0; pass < 2; pass++) {
+            boolean[] was = way.clone();
+            for (int z = 3; z < SIZE - 3; z++) for (int x = 3; x < SIZE - 3; x++) {
+                int i = z * SIZE + x;
+                if (may[i] && !was[i] && (between(was, i, 1) || between(was, i, SIZE) || between(was, i, SIZE + 1) || between(was, i, SIZE - 1))) way[i] = true;
+            }
+        }
+        for (int z = 0; z < SIZE; z++) for (int x = 0; x < SIZE; x++) if (way[z * SIZE + x]) drawn[z * SIZE + x] = Inks.mix(0xFF9A6A40, 0xFFC09058, hash(x, z, 12));
         rim(0xFF8E3A2A, 0xFF5A4038);
         // Woods, one tree at a time, from the back to the front.
         for (int gz = 0; gz < SIZE / 5; gz++) for (int gx = 0; gx < SIZE / 5; gx++) {
@@ -91,6 +106,11 @@ public final class Chart {
             green[i] = !warm ? c : 0xFF000000 | (r > 196 ? r * 7 / 8 : r * 5 / 8 + b / 5) << 16 | Math.min(255, r > 196 ? r * 3 / 8 + g * 5 / 8 : r * 3 / 5 + g * 2 / 5) << 8 | b;
         }
         System.arraycopy(bare, 0, pic.px, 0, bare.length);
+    }
+
+    /** Whether there is some of it within three on either side, that way and the opposite way. */
+    private static boolean between(boolean[] a, int i, int by) {
+        return (a[i - by] || a[i - 2 * by] || a[i - 3 * by]) && (a[i + by] || a[i + 2 * by] || a[i + 3 * by]);
     }
 
     private void rim(int... roofs) {

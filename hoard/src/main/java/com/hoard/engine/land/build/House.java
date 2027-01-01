@@ -228,6 +228,8 @@ final class House extends Home {
         }
         rug(near + s, y, B / 2 + 1, near + s * 2, B / 2 + 1, luck(1, y, 1) < .5 ? Vox.CLOTH_GREEN : Vox.CLOTH_BLUE);
         lantern(near + s, y + 2, B / 2 + (wide > 8 ? 1 : 0));
+        // With no stairs to go up, they sleep by the wall.
+        if (storeys == 1) bed(far, y, B + 1, N, luck(2, y, 2) < .5 ? Vox.CLOTH_RED : Vox.CLOTH_BLUE);
         for (int k = 1; k < storeys; k++) {
             int f = floor(k), w1 = front(k);
             for (int i = 0, u = L + 1; u < R - 1 && i < 3; u += 3, i++) if (empty(u, f, w1 - 2)) bed(u, f, w1 - 1, S, new Vox[]{Vox.CLOTH_RED, Vox.CLOTH_BLUE, Vox.CLOTH_GREEN}[pick(3, u, f, i)]);

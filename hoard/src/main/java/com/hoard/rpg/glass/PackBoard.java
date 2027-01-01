@@ -505,15 +505,30 @@ public final class PackBoard extends Board {
         c.clip(mx0, my0, mw, mh);
         hearths(mx0, my0, mw, mh);
         chart.us(c, bag, mx0, my0, mw, mh, time);
+        if (Math.min(turned, time) < 4) {
+            String how = "Pull it about. The wheel goes nearer.";
+            Letters.PLAIN.draw(c, how, mx0 + mw - 6 - Letters.PLAIN.width(how), my0 + mh - 14, Inks.INK_SOFT, -1, 0xD0E8D4A4);
+        }
         c.unclip();
         border(mx0, my0, mw, mh);
     }
 
     private void hearths(int x, int y, int w, int h) {
+        int over = 0;
+        float ox = 0, oy = 0;
         for (int i = 1; i <= 10; i++) {
             Places.Place p = chart.places.one("hearth " + i);
-            if (p != null && bag.tale.flag("hearth." + i)) ChartView.hearth(c, chart.glassX(x, w, p.x), chart.glassY(y, h, p.z), time, i, false);
+            if (p == null || !bag.tale.flag("hearth." + i)) continue;
+            // One that lies off the leaf waits at its edge.
+            float gx = Math.max(x + 8, Math.min(x + w - 8, chart.glassX(x, w, p.x))), gy = Math.max(y + 12, Math.min(y + h - 8, chart.glassY(y, h, p.z)));
+            boolean hot = Math.abs(mx - gx) < 9 && Math.abs(my - gy + 2) < 9;
+            ChartView.hearth(c, gx, gy, time, i, hot);
+            if (!hot) continue;
+            over = i;
+            ox = gx;
+            oy = gy;
         }
+        if (over > 0) ChartView.slip(c, HearthPage.NAMES[over], ox, oy, x, y, w, h, 0xFF2A1C1E);
     }
 
     private void border(int x, int y, int w, int h) {
@@ -544,7 +559,7 @@ public final class PackBoard extends Board {
 
     @Override
     public void wheel(int up) {
-        if (page == MAP && chart != null) chart.wheel(up, c);
+        if (page == MAP && chart != null) chart.wheel(up, c, mx, my, x - 4, y - 4, pw + 8, ph + 8);
         else turn(page - up);
     }
 

@@ -547,9 +547,11 @@ public final class People {
     private static Person townsman(String who, int n) {
         int i = Math.abs(n - 1);
         boolean old = i % 4 == 1, stout = i % 4 == 0, fisher = n == 4;
-        Coat coat = cloth(ramp(WOOLS[i % 8])), hose = cloth(ramp(WOOLS[(i * 3 + 5) % 8])).shade(-1);
-        int hair = old ? 5 : (i * 5 + 1) % 5;
-        Person p = new Person(who, fisher ? Person.TAN : FLESHES[i * 3 % 8]);
+        // The ninth is not the first over again.
+        int dyed = i + i / 8 * 3;
+        Coat coat = cloth(ramp(WOOLS[dyed % 8])), hose = cloth(ramp(WOOLS[(dyed * 3 + 5) % 8])).shade(-1);
+        int hair = old ? 5 : (i * 3 + 1 + i / 8) % 5;
+        Person p = new Person(who, fisher ? Person.TAN : FLESHES[dyed * 3 % 8]);
         p.restless = old ? .4f : 1.2f;
         if (old) p.hunch = 12;
         if (stout) p.shape(11.5, 10, 10, 7, 4, .3).legs(4, hose, DARK, 3);
@@ -612,9 +614,10 @@ public final class People {
     private static Person townswoman(String who, int n) {
         int i = Math.abs(n - 1);
         boolean girl = i % 4 == 1, stout = i % 4 == 3;
-        Coat dress = cloth(ramp(WOOLS[(i * 3 + 4) % 8])), bodice = cloth(ramp(WOOLS[(i * 5 + 2) % 8]));
+        int dyed = i + i / 8 * 3;
+        Coat dress = cloth(ramp(WOOLS[(dyed * 3 + 4) % 8])), bodice = cloth(ramp(WOOLS[(dyed * 5 + 2) % 8]));
         int hair = (i * 2 + (girl ? 2 : 1)) % 5;
-        Person p = new Person(who, FLESHES[(i * 5 + 2) % 8]);
+        Person p = new Person(who, FLESHES[(dyed * 5 + 2) % 8]);
         p.restless = girl ? 1.8f : 1;
         if (stout) p.shape(11.5, 9, 10, 7, 4, .4);
         else if (girl) p.shape(11, 6, 9, 4, 2, .1);

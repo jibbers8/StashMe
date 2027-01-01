@@ -60,7 +60,7 @@ final class Heights extends Home {
                         else set(x, y, z, lip ? Mix.FORGE_TRIM : Mix.FORGE);
                     }
                 }
-                if (!wall && x <= x1 && luck(x, big, z) < .4) set(x, big + 1, z, Vox.SNOW, Form.layer(1 + pick(2, x, big, z)));
+                if (!wall && x <= x1 && v.cell(x, big, z) >> 8 == 0 && luck(x, big, z) < .4) set(x, big + 1, z, Vox.SNOW, Form.layer(1 + pick(2, x, big, z)));
             }
             claim(x0 - 3, z, x1 + 5, z);
             // a pair of squat piers every fifth step
@@ -118,7 +118,7 @@ final class Heights extends Home {
         p.settle(-16, y - 2, -10, 15, y + 70, 18);
         // and the snow has settled on him
         for (int w = -8; w <= 16; w++) for (int u = -14; u <= 13; u++) for (int h = 26; h > 1; h--) if (p.solid(u, y + h, w)) {
-            if (p.empty(u, y + h + 1, w) && p.luck(u, h, w) < .75) p.set(u, y + h + 1, w, Vox.SNOW, Form.layer(1 + p.pick(4, u, h, w)));
+            if (p.empty(u, y + h + 1, w) && p.v.cell(p.x(u, w), y + h, p.z(u, w)) >> 8 == 0 && p.luck(u, h, w) < .75) p.set(u, y + h + 1, w, Vox.SNOW, Form.layer(1 + p.pick(4, u, h, w)));
             break;
         }
         p.claim(-14, -8, 13, 16);

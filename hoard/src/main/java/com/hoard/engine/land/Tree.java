@@ -239,7 +239,15 @@ final class Tree {
             if (d < (c[3] + wide) * .5) return;
         }
         clumps.add(new double[]{x, y, z, wide});
-        if (r.nextDouble() < bare) return;
+        if (r.nextDouble() < bare) {
+            // Twigs, where the leaves have gone. With numbers of their own, or every tree after this would be another.
+            Random own = new Random(Noise.hash(ox + floor(x), oy + floor(y), oz + floor(z)));
+            for (int k = 0; k < 5; k++) {
+                double a = own.nextDouble() * Math.PI * 2, l = 1.2 + own.nextDouble() * wide * .8;
+                limb(x, y, z, x + Math.cos(a) * l, y + own.nextDouble() * l * .9, z + Math.sin(a) * l, .15, .1);
+            }
+            return;
+        }
         clump(x, y, z, wide, Math.max(1.3, wide * flat), leaf.length == 1 || r.nextDouble() > .3 ? 0 : 1 + r.nextInt(leaf.length - 1));
     }
 

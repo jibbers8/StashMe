@@ -52,5 +52,5 @@ townswoman 1 | dawn             | Dinner's at *noon*. There's a noon!
 townsman 3   | dawn             | Pass, friend. I'm off at six. There's a *six*.
 townsman 4   | dawn             | They've stopped biting. It's *day*. I don't mind.
 innkeep      | dawn             | Closing time! (laugh) I've waited eleven years to say that.
-groom        | freed.hawthorn   | Out of it, Biscuit. That's *my* dinner.
+groom        | freed.hawthorn   | She's down on the bank again. Eating somebody's *hat*, I expect.
 reeve        | dawn             | Thursday. Friday. I've *missed* them.
