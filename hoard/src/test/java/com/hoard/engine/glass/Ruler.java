@@ -1,5 +1,6 @@
 package com.hoard.engine.glass;
 
+import java.util.Arrays;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -125,5 +126,28 @@ public final class Ruler extends Canvas {
             out.add(said(a.run) + " lies on " + said(b.run));
         }
         return new ArrayList<String>(out);
+    }
+
+    /** The middle of each thing on it that can be chosen, and what it is called. */
+    public static List<Object[]> spots(Board b) {
+        try {
+            Field f = Board.class.getDeclaredField("before");
+            f.setAccessible(true);
+            List<Object[]> out = new ArrayList<Object[]>();
+            for (Object s : (List<?>) f.get(b)) {
+                float[] v = new float[4];
+                String id = null;
+                for (Field g : s.getClass().getDeclaredFields()) {
+                    g.setAccessible(true);
+                    if (g.getName().equals("id")) id = (String) g.get(s);
+                    int at = Arrays.asList("x", "y", "w", "h").indexOf(g.getName());
+                    if (at >= 0) v[at] = g.getFloat(s);
+                }
+                out.add(new Object[]{id, v[0] + v[2] / 2, v[1] + v[3] / 2, v});
+            }
+            return out;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

@@ -31,7 +31,6 @@ import com.hoard.rpg.story.Things;
 import org.junit.Test;
 
 import java.io.File;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -96,35 +95,12 @@ public class FitsTest {
         }
     }
 
-    /** The middle of each thing on it that can be chosen, and what it is called. */
-    private static List<Object[]> spots(Board b) {
-        try {
-            Field f = Board.class.getDeclaredField("before");
-            f.setAccessible(true);
-            List<Object[]> out = new ArrayList<Object[]>();
-            for (Object s : (List<?>) f.get(b)) {
-                float[] v = new float[4];
-                String id = null;
-                for (Field g : s.getClass().getDeclaredFields()) {
-                    g.setAccessible(true);
-                    if (g.getName().equals("id")) id = (String) g.get(s);
-                    int at = Arrays.asList("x", "y", "w", "h").indexOf(g.getName());
-                    if (at >= 0) v[at] = g.getFloat(s);
-                }
-                out.add(new Object[]{id, v[0] + v[2] / 2, v[1] + v[3] / 2, v});
-            }
-            return out;
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
-    }
-
     /** Looks at it, and then at everything on it. */
     private void look(String page, Board b, Ruler r) {
         b.host = HOST;
         still(b, r, 0, 0, 25);
         tell(page, r);
-        for (Object[] s : spots(b)) {
+        for (Object[] s : Ruler.spots(b)) {
             float[] v = (float[]) s[3];
             if (v[0] < 0 || v[1] < 0 || v[0] + v[2] > r.wide || v[1] + v[3] > r.high) {
                 String k = page + ": " + s[0] + " cannot be reached";
@@ -312,7 +288,7 @@ public class FitsTest {
                 p.host = HOST;
                 still(p, r, 0, 0, 6);
                 boolean found = false;
-                for (Object[] s : spots(p)) if (s[0].equals(go)) {
+                for (Object[] s : Ruler.spots(p)) if (s[0].equals(go)) {
                     found = true;
                     assertTrue(p.click((Float) s[1], (Float) s[2], 0));
                 }
@@ -449,7 +425,7 @@ public class FitsTest {
             look("title", new TitleBoard(books, acts).awake(false), r);
             TitleBoard b = new TitleBoard(books, acts).awake(true);
             look("books", b, r);
-            for (Object[] s : spots(b)) if (((String) s[0]).startsWith("burn")) b.click((Float) s[1], (Float) s[2], 0);
+            for (Object[] s : Ruler.spots(b)) if (((String) s[0]).startsWith("burn")) b.click((Float) s[1], (Float) s[2], 0);
             look("burning", b, r);
         }
         for (Ruler r : glasses()) {
@@ -485,7 +461,7 @@ public class FitsTest {
                     }
                 });
                 look("pause", b, r);
-                for (Object[] s : spots(b)) if (s[0].equals("friends")) b.click((Float) s[1], (Float) s[2], 0);
+                for (Object[] s : Ruler.spots(b)) if (s[0].equals("friends")) b.click((Float) s[1], (Float) s[2], 0);
                 look("pause", b, r);
             }
             for (final int many : new int[]{0, 3}) look("join", new JoinBoard("a-long-name-for-a-machine.somewhere.in.the.world.example.com:55555", new JoinBoard.Acts() {
@@ -597,7 +573,7 @@ public class FitsTest {
             look("keys", b, r);
             for (int turn = 0; turn < 12; turn++) b.wheel(-1);
             look("keys", b, r);
-            for (Object[] s : spots(b)) if (((String) s[0]).startsWith("key")) {
+            for (Object[] s : Ruler.spots(b)) if (((String) s[0]).startsWith("key")) {
                 b.click((Float) s[1], (Float) s[2], 0);
                 still(b, r, (Float) s[1], (Float) s[2], 2);
                 tell("keys", r);

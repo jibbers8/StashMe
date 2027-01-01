@@ -160,6 +160,7 @@ public final class Hud {
         notes(c, w, h, step);
         hint(c, w, h, step);
         warned(c, w, h, step);
+        struck(c, w, h, step);
         c.pop();
         place(c, w, h, step);
         found(c, w, h, step);
@@ -658,6 +659,26 @@ public final class Hud {
             float x = back ? (w - len) / 2f : warnedWay < 0 ? 3 + i * 6 : w - 6 - i * 6, y = back ? h - 6 - i * 6 : (h - len) / 2f, wide = back ? len : 3, tall = back ? 3 : len;
             c.fill(x - 1, y - 1, wide + 2, tall + 2, Inks.alpha(0xFF120D16, a * .7f));
             c.fill(x, y, wide, tall, Inks.alpha(Inks.WAX_LIGHT, a));
+        }
+    }
+
+    private float struckAge = 99, struckWay;
+
+    /** See Glass.struck. */
+    public void struck(float way) {
+        struckWay = way;
+        struckAge = 0;
+    }
+
+    /** A wedge round the middle that points to where it came from: up is ahead, down is behind. It is told by its place, and not by its colour. */
+    private void struck(Canvas c, int w, int h, float step) {
+        struckAge += step;
+        if (struckAge > .8f) return;
+        float a = Math.min(1, (.8f - struckAge) * 3);
+        double at = Math.toRadians(struckWay);
+        for (int pass = 0; pass < 2; pass++) for (int k = 0; k < 5; k++) {
+            float far = 44 + k * 3, x = w / 2f + (float) Math.sin(at) * far, y = h / 2f - (float) Math.cos(at) * far, half = 5 - k + (pass == 0 ? 1 : 0);
+            c.fill(x - half, y - half, half * 2, half * 2, Inks.alpha(pass == 0 ? 0xFF120D16 : Inks.PALE, a * (pass == 0 ? .5f : .85f)));
         }
     }
 

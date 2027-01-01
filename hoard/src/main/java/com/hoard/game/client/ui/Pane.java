@@ -47,6 +47,17 @@ final class Pane {
         if ((mc.isFullScreen() || mc.gameSettings.fullScreen) && Choices.kept("window") == null) want = false;
         key = mc.gameSettings.keyBindFullscreen;
         mc.gameSettings.keyBindFullscreen = new KeyBinding(key.getKeyDescription(), 0, key.getKeyCategory());
+        // However one leaves, by the cross of the window too: if Minecraft was asked to stop, it did not go down.
+        Runtime.getRuntime().addShutdownHook(new Thread("Hoard leaves") {
+            @Override
+            public void run() {
+                try {
+                    if (!net.minecraftforge.fml.relauncher.ReflectionHelper.<Boolean, Minecraft>getPrivateValue(Minecraft.class, Minecraft.getMinecraft(), "running", "field_71425_J")) done();
+                } catch (RuntimeException e) {
+                    // Then it is as it was before: careful.
+                }
+            }
+        });
     }
 
     static boolean asked() {

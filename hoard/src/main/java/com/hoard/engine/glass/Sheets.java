@@ -11,6 +11,22 @@ public final class Sheets {
             return size() > 160;
         }
     };
+    /** As many pixels as all of them together may have: a window that is being drawn larger asks for a new leaf with every step. */
+    private static final int MOST = 12000000;
+    private static int all;
+
+    private static Pic keep(String key, Pic p) {
+        KEPT.put(key, p);
+        all = 0;
+        for (Pic o : KEPT.values()) all += o.px.length;
+        for (java.util.Iterator<Pic> i = KEPT.values().iterator(); all > MOST && KEPT.size() > 1 && i.hasNext(); ) {
+            Pic o = i.next();
+            if (o == p) break;
+            all -= o.px.length;
+            i.remove();
+        }
+        return p;
+    }
 
     private Sheets() {
     }
@@ -38,13 +54,29 @@ public final class Sheets {
         if (p != null) return p;
         p = new Pic(w + 3, h + 3);
         boolean[] in = new boolean[w * h];
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                int l = edge(y, seed), r = edge(y, seed + 1), t = edge(x, seed + 2), b = edge(x, seed + 3);
-                in[x + y * w] = x >= l && x < w - r && y >= t && y < h - b;
+        int[] top = new int[w], bottom = new int[w];
+        for (int x = 0; x < w; x++) {
+            top[x] = edge(x, seed + 2);
+            bottom[x] = h - edge(x, seed + 3);
+        }
+        for (int y = 0; y < h; y++) {
+            int l = edge(y, seed), r = w - edge(y, seed + 1);
+            for (int x = l; x < r; x++) in[x + y * w] = y >= top[x] && y < bottom[x];
+        }
+        // The stains are wide and soft, so they are reckoned once for each crossing of their net and only leant between them.
+        float[] upper = new float[w / 31 + 2], lower = new float[w / 31 + 2];
+        int net = -1;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (in[x + y * w] && (x > w - 8 || y > h - 8 || x < 3 || y < 3)) p.fill(x + 2, y + 2, 2, 2, 0x780A070E);
+        for (int y = 0; y < h; y++) {
+            if (y / 23 != net) {
+                net = y / 23;
+                for (int i = 0; i < upper.length; i++) {
+                    upper[i] = at(i, net, seed + 9);
+                    lower[i] = at(i, net + 1, seed + 9);
+                }
             }
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (in[x + y * w]) p.fill(x + 2, y + 2, 2, 2, 0x780A070E);
-        for (int y = 0; y < h; y++)
+            float fy = y / 23f - net;
+            fy = fy * fy * (3 - 2 * fy);
             for (int x = 0; x < w; x++) {
                 if (!in[x + y * w]) continue;
                 int near = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
@@ -53,8 +85,11 @@ public final class Sheets {
                     p.set(x, y, Inks.VELLUM_EDGE);
                     continue;
                 }
-                double corner = Math.hypot(Math.max(0, 26 - Math.min(x, w - 1 - x)), Math.max(0, 22 - Math.min(y, h - 1 - y)));
-                float dirt = Math.max(0, 5 - near) * .16f + (float) corner * .012f + (cloud(x / 31f, y / 23f, seed + 9) - .5f) * .52f;
+                int ex = Math.max(0, 26 - Math.min(x, w - 1 - x)), ey = Math.max(0, 22 - Math.min(y, h - 1 - y)), n = x / 31;
+                float corner = ex + ey == 0 ? 0 : (float) Math.sqrt(ex * ex + ey * ey), fx = x / 31f - n;
+                fx = fx * fx * (3 - 2 * fx);
+                float cloud = upper[n] + (upper[n + 1] - upper[n]) * fx + (lower[n] - upper[n]) * fy + (upper[n] - upper[n + 1] - lower[n] + lower[n + 1]) * fx * fy;
+                float dirt = Math.max(0, 5 - near) * .16f + corner * .012f + (cloud - .5f) * .52f;
                 // Two colours meet in a scatter of pixels, never in a blur.
                 float grit = (at(x / 2, y, seed + 5) - .5f) * .3f;
                 int c = Inks.VELLUM;
@@ -65,8 +100,8 @@ public final class Sheets {
                 if (y < 2 || !in[x + (y - 2) * w]) c = Inks.VELLUM_LIGHT;
                 p.set(x, y, c);
             }
-        KEPT.put(key, p);
-        return p;
+        }
+        return keep(key, p);
     }
 
     private static int edge(int i, int seed) {
@@ -92,8 +127,7 @@ public final class Sheets {
             int x = i % 2 == 0 ? 3 : w - 5, y = i / 2 == 0 ? 3 : h - 5;
             p.fill(x, y, 2, 2, Inks.IRON_LIGHT).set(x, y, Inks.IRON_EDGE).set(x + 1, y + 1, Inks.IRON_DARK);
         }
-        KEPT.put(key, p);
-        return p;
+        return keep(key, p);
     }
 
     /** A hollow in the iron for something to sit in. */
@@ -103,8 +137,7 @@ public final class Sheets {
         if (p != null) return p;
         p = new Pic(w, h);
         p.fill(0, 0, w, h, Inks.IRON_LIGHT).fill(0, 0, w - 1, h - 1, Inks.IRON_DARK).fill(1, 1, w - 2, h - 2, 0xFF1F1B26).fill(1, 1, w - 2, 1, 0xFF121018);
-        KEPT.put(key, p);
-        return p;
+        return keep(key, p);
     }
 
     /** Sealing wax pressed out to this size: a button. Its edge is never straight. */
@@ -126,8 +159,7 @@ public final class Sheets {
                 int c = !up || !left ? Inks.WAX_LIGHT : !down || !right ? Inks.WAX_DARK : at(x / 3, y / 2, seed) > .9f ? 0xFFB93A2E : Inks.WAX;
                 p.set(x, y, c);
             }
-        KEPT.put(key, p);
-        return p;
+        return keep(key, p);
     }
 
     private static final Pic[] FLAME = new Pic[6];

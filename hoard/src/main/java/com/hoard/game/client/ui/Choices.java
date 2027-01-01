@@ -30,6 +30,8 @@ public final class Choices {
     public static boolean numbers;
     /** Whether the edge of the picture shows from where somebody is about to strike whom one can only hear. */
     public static boolean warned;
+    /** Whether the wheel changes what is in our hand. */
+    public static boolean wheel = true;
     /** 0 near, 1 far, 2 as far as there is. */
     public static int sight = 1;
     /** How much the machine is asked to do for a picture, 0 to 2, or -1 to leave it to the renderer. */
@@ -207,6 +209,15 @@ public final class Choices {
                 warned = v > .5f;
             }
         }, "Heard", "Shown");
+        feel("wheel", "The wheel", "Whether turning it changes your weapon. The keys always do.", new Dial() {
+            public float get() {
+                return wheel ? 1 : 0;
+            }
+
+            public void set(float v) {
+                wheel = v > .5f;
+            }
+        }, "Does nothing", "Changes");
         feel("slow", "Slow time", "Whether time holds its breath for the best blows.", new Dial() {
             public float get() {
                 return com.hoard.game.client.Feel.slow;
@@ -247,6 +258,12 @@ public final class Choices {
         if (!fresh) return;
         fresh = false;
         GameSettings g = Minecraft.getMinecraft().gameSettings;
+        if (!g.viewBobbing) {
+            // Whoever has that turned off has a reason, and it holds for us too.
+            com.hoard.game.client.Feel.bob = 0;
+            KEPT.setProperty("bob", "0");
+            save();
+        }
         if (g.fovSetting != 70) return;
         g.fovSetting = 75;
         Controls.save();
@@ -461,6 +478,28 @@ public final class Choices {
                 g.fovSetting = Math.round(30 + 80 * v);
             }
         }, ""));
+        look.add(plain("vsync", "Wait for the screen", "No torn pictures, and your hand is a little later.", new Dial() {
+            public float get() {
+                return g.enableVsync ? 1 : 0;
+            }
+
+            public void set(float v) {
+                g.enableVsync = v > .5f;
+                org.lwjgl.opengl.Display.setVSyncEnabled(g.enableVsync);
+                settle(4);
+            }
+        }, null, "No", "Yes"));
+        look.add(plain("limit", "Pictures a second", "At most. Fewer keep the machine cool and quiet.", new Dial() {
+            public float get() {
+                return g.limitFramerate < 90 ? 0 : g.limitFramerate < 250 ? 1 : 2;
+            }
+
+            public void set(float v) {
+                // 260 is Minecraft's own for as many as there are.
+                g.limitFramerate = v < .5f ? 60 : v < 1.5f ? 120 : 260;
+                settle(4);
+            }
+        }, null, "60", "120", "Any"));
         if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and lets you switch to other programs at once. " + Pane.name(), new Dial() {
             public float get() {
                 return Pane.asked() || mc.isFullScreen() ? 1 : 0;
@@ -523,7 +562,7 @@ public final class Choices {
         });
     }
 
-    private static final List<String> EASE = java.util.Arrays.asList("latch", "marks", "warned", "shake", "bob", "flash");
+    private static final List<String> EASE = java.util.Arrays.asList("latch", "wheel", "marks", "warned", "shake", "bob", "flash");
     private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.sprint", "Sprint"}, {"key.hoard.sneak", "Sneak"},
             {"key.attack", "Strike"}, {"key.use", "Guard or aim"}, {"key.hoard.spell1", "First spell"}, {"key.hoard.spell2", "Second spell"}, {"key.hoard.spell3", "Third spell"},
             {"key.hoard.dragon", "Your dragon"}, {"key.hoard.drink", "Drink"}, {"key.hoard.first", "First weapon"}, {"key.hoard.second", "Second weapon"}, {"key.hoard.inspect", "Look at weapon"},

@@ -493,7 +493,9 @@ public final class Folk implements Eyes.Prop {
         String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
             if (o.who.busy()) continue;
-            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",") ? 1.2 : 0);
+            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",")
+                    // Of several it is the one who has not had his yet.
+                    && (wanted.indexOf(',') < 0 || com.hoard.rpg.story.People.of(o.who.id).news(Ours.TALE) != null) ? 1.2 : 0);
             if (s < best) {
                 best = s;
                 near = o;
