@@ -7,6 +7,7 @@
   "air.town": {"category": "ambient", "sounds": [{"name": "hoard:air/town", "stream": true}]},
   "air.vale": {"category": "ambient", "sounds": [{"name": "hoard:air/vale", "stream": true}]},
   "air.wood": {"category": "ambient", "sounds": [{"name": "hoard:air/wood", "stream": true}]},
+  "ambush": {"category": "player", "sounds": ["hoard:ambush_1", "hoard:ambush_2", "hoard:ambush_3"]},
   "anvil": {"category": "player", "sounds": ["hoard:anvil_1", "hoard:anvil_2", "hoard:anvil_3"]},
   "arc": {"category": "player", "sounds": ["hoard:arc_1", "hoard:arc_2", "hoard:arc_3", "hoard:arc_4"]},
   "arm.briar.draw": {"category": "player", "sounds": ["hoard:arm/briar/draw"]},

@@ -279,6 +279,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         mind.rouse(who, 2);
     }
 
+    /** How many times over the first blow on it counts, now. On the server. */
+    public int ambushed() {
+        return com.hoard.rpg.Ambush.times(aware, peace, broken > 0, kind.way);
+    }
+
     public boolean knowsUs() {
         return worldObj.isRemote ? told() != null && told().alert > .5f : aware;
     }
@@ -339,6 +344,29 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         }
         // As long as it takes him to get up, so that no blow begins behind it.
         held = 36;
+    }
+
+    /** Cold and lightning at once: it does not move at all. False if it stands too firm for that. */
+    public boolean freeze(int ticks) {
+        int n = dying >= 0 || broken > 0 || kind.way == Foe.Way.DRAGON ? 0 : foot.stops(kind.grand(), ticks);
+        if (n == 0) return false;
+        drop();
+        held = Math.max(held, n);
+        return true;
+    }
+
+    /** Put off its balance, by something that is no blow. */
+    public boolean stagger(int ticks) {
+        int n = dying >= 0 || broken > 0 || kind.grand() ? 0 : foot.stops(false, ticks);
+        if (n == 0) return false;
+        drop();
+        flinch = Math.max(flinch, n);
+        return true;
+    }
+
+    /** Somebody has gone out of its sight all at once. The great ones are not so easily put off. */
+    public void loses(Entity who) {
+        if (!kind.grand()) mind.loses(who);
     }
 
     public boolean held() {
@@ -441,7 +469,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (band != null && b.from instanceof EntityPlayer) band.hammered(b);
         if (peace && b.from instanceof EntityPlayer) provoke(b.from);
         if (mind.slips(b, wx, wz)) return Blow.Outcome.MISSED;
-        double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
+        double push = com.hoard.rpg.Bowl.speed(b.shove, kind.weight, broken > 0);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
             if (!b.heavy) {
@@ -472,6 +500,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
         double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
+        if (b.from instanceof EntityPlayerMP && com.hoard.rpg.Bowl.flies(push * give, kind.weight)) legs.thrown((EntityPlayerMP) b.from, com.hoard.rpg.Bowl.lift(push * give, kind.weight, b.heavy));
         if (broken == 0) {
             if (foot.gives()) poise -= b.poise / Crowd.poise(friends());
             poiseWait = 50;
@@ -521,6 +550,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         open = 0;
         broken = brokenFor = Math.round(kind.down * 20);
         foot.broke(kind.grand(), broken);
+        // Down, and not frozen on its feet as well.
+        held = 0;
         flinch = 0;
         drop();
         sound("hurt", .7f);

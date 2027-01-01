@@ -167,6 +167,14 @@ public final class Fighter {
         return now < settledAt;
     }
 
+    /** In the middle of a cloud of steam, until then. */
+    int hiddenUntil;
+
+    /** Whether nobody who does not already have hold of us can make us out. */
+    public boolean unseen() {
+        return settling() || now < hiddenUntil;
+    }
+
     boolean dodging() {
         return now - dodgeSince < DODGE || now < safeUntil;
     }

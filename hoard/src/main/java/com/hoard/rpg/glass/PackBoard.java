@@ -340,9 +340,9 @@ public final class PackBoard extends Board {
         // What two of them make of each other is the one thing worth writing down.
         if (gy + 2 * each + 44 < y + ph) {
             int at = gy + 2 * each + 8;
-            String[] m = {"Chill it, then strike hard", "Burn it, then bring lightning", "Charge it, then chill it"}, d = {"it shatters", "it goes off", "it stops dead"};
-            for (int k = 0; k < 3 && at + 11 < y + ph; k++) {
-                c.pic(Marks.of("prime" + (k == 0 ? 2 : k == 1 ? 1 : 3)), x, at - 1);
+            String[] m = {"Chill it, then strike hard", "Burn it, then bring lightning", "Charge it, then chill it", "Burn it, then chill it"}, d = {"it shatters", "it goes off", "it stops dead", "steam, to hide in"};
+            for (int k = 0; k < 4 && at + 11 < y + ph; k++) {
+                c.pic(Marks.of("prime" + (k == 0 ? 2 : k == 2 ? 3 : 1)), x, at - 1);
                 Letters.PLAIN.draw(c, m[k], x + 11, at, Inks.INK_FAINT);
                 at += 11;
             }

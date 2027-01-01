@@ -8,6 +8,8 @@ public final class Footing {
     /** A finisher is the end of being down, but it is seen to get up. */
     public static final int RISES = 10;
     private int firm;
+    /** Until it can be stopped or thrown off balance again by anything but its guard giving out. */
+    private int spared;
 
     /** The guard is gone, and it will lie there for so long. */
     public void broke(boolean grand, int down) {
@@ -22,6 +24,18 @@ public final class Footing {
 
     public void tick() {
         if (firm > 0) firm--;
+        if (spared > 0) spared--;
+    }
+
+    /**
+     * Something would bring it to a stand without breaking it: a freeze, a friend thrown into it, a wall. For how long it does: not at all
+     * while it holds firm or has only just had the like, and half as long if it is one of the great ones.
+     */
+    public int stops(boolean grand, int ticks) {
+        if (firm > 0 || spared > 0) return 0;
+        int n = grand ? ticks / 2 : ticks;
+        spared = n + Math.max(grand ? 160 : 80, n * 4);
+        return n;
     }
 
     /** Whether a blow tells against its guard now. */

@@ -391,7 +391,7 @@ class Mind {
         }
         double d = p.getDistanceToEntity(me);
         // Whoever has only just come into the game is let alone until they can see it.
-        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).settling()) {
+        if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).unseen()) {
             notice = Math.max(0, notice - .01f);
             return;
         }
@@ -404,7 +404,7 @@ class Mind {
         float more = 0;
         if (sees) more = (float) (.012 + .11 * Math.pow(Math.max(0, 1 - d / me.kind.sight), 1.3)) * (p.isSneaking() ? .5f : speed > 5 ? 2.4f : 1);
         // Feet are heard through walls, but not far; and a sleeper needs somebody to tread on him, nearly.
-        double loud = speed > 5 ? 11 : speed > 4 ? 7.5 : speed > 1 ? 3.5 : 1.4;
+        double loud = com.hoard.rpg.Ambush.heard(speed, p.isSneaking());
         if (asleep) loud *= .45 / deep;
         if (d < loud) more = Math.max(more, speed > 5 ? .09f : .05f);
         notice = Math.max(0, Math.min(1, more > 0 ? notice + more : notice - .006f));
@@ -661,6 +661,13 @@ class Mind {
         me.legs.go(spotX, spotY, spotZ, me.kind.walk * 1.25, 1.5);
         if (me.legs.there() || me.legs.stuck()) notice = Math.max(0, notice - .02f);
         if (since > 240) go(At.HOME);
+    }
+
+    /** He was there a moment ago. */
+    void loses(Entity who) {
+        if (at == At.FIGHT && target == who && !me.acting()) go(At.SEARCH);
+        else if (at == At.CURIOUS) notice = 0;
+        sees = false;
     }
 
     private void search() {

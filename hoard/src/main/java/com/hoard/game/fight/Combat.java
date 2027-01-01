@@ -112,6 +112,8 @@ public final class Combat {
         }
         if (t.hasKey("prime")) b.prime = Blow.Prime.values()[t.getByte("prime") & 3];
         if (b.critical) b.harm *= 1.6f;
+        // What his own hands have shown him already. Anything else that goes off he is told about, or a shot would use it up in silence.
+        b.shown = t.getByte("off");
         Blow.Outcome o = strike(to, b);
         if (o == Blow.Outcome.MISSED) return o;
         float focus = m.family == Family.GREAT ? 12 : m.family == Family.KNIVES ? 4 : m.family == Family.SWORD ? 8 : m.family == Family.BOW ? 7 : 4;
@@ -175,6 +177,12 @@ public final class Combat {
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
         Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
         b.had = had;
+        // Out of the blue. By our own hand, that is: a fire that creeps up on somebody is no great feat.
+        if (f != null && (b.melee && !"dragon".equals(b.by) || com.hoard.rpg.Spell.of(b.by) != null) && to.ambushed() > 1) {
+            b.harm *= to.ambushed();
+            b.poise *= to.ambushed();
+            tell(f, "ambush", b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ), to);
+        }
         if (had != Blow.Prime.NONE) {
             to.prime(Blow.Prime.NONE, 0);
             if (had == Blow.Prime.CHILLED) {
@@ -189,8 +197,12 @@ public final class Combat {
         boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
         Blow.Outcome o = to.take(b);
         if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
-        if (had != Blow.Prime.NONE) goOff(f, to, had, at, "dragon".equals(b.by));
-        if (other != null && other != had) goOff(f, to, other, at, true);
+        if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal());
+        if (other != null && other != had) {
+            goOff(f, to, other, at, true);
+            // Both at once, and then what they make of each other.
+            mix(f, to, com.hoard.rpg.Mix.of(had.ordinal(), other.ordinal()), at);
+        }
         if (o == Blow.Outcome.KILLED && f != null) {
             if (wasBurning && f.kit.wears(Charm.TALLOW)) {
                 tell(f, "tallow", at, to);
@@ -206,9 +218,39 @@ public final class Combat {
     /** Leaves a spell on them, for the next blow to set off. */
     public static void prime(Fighter f, EntityFoe to, Blow.Prime p) {
         float seconds = f != null && f.kit.knows(Skill.LINGER) ? 14 : 7;
-        if (f != null && f.kit.knows(Skill.BOTH) && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
+        boolean both = f != null && f.kit.knows(Skill.BOTH);
+        com.hoard.rpg.Mix mix = com.hoard.rpg.Mix.comes(to.prime().ordinal(), p.ordinal(), both);
+        if (mix != com.hoard.rpg.Mix.NONE) {
+            to.prime(Blow.Prime.NONE, 0);
+            SECOND.remove(to.getEntityId());
+            mix(f, to, mix, new Vec3(to.posX, to.posY + to.height * .6, to.posZ));
+            return;
+        }
+        if (both && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
         to.prime(p, seconds);
         if (p == Blow.Prime.CHILLED) to.chill(.45f, 3.5f);
+    }
+
+    /** Two spells on the same one have met. Both are gone by now, and nothing here leaves another, so it ends with this. */
+    private static void mix(Fighter f, EntityFoe on, com.hoard.rpg.Mix m, Vec3 at) {
+        if (m == com.hoard.rpg.Mix.NONE) return;
+        if (f != null) {
+            tell(f, m.name().toLowerCase(java.util.Locale.ROOT), at, on);
+            if (f.kit.knows(Skill.THIEF)) f.fill(12);
+        }
+        List<EntityFoe> near = near(on.worldObj, at.xCoord, at.yCoord, at.zCoord, m.reach, on);
+        // Still first: whoever the harm breaks is down, and not also frozen.
+        if (m == com.hoard.rpg.Mix.STOP) on.freeze(com.hoard.rpg.Mix.STILL);
+        hurtBy(f, on, m == com.hoard.rpg.Mix.BLAST ? "blast" : m == com.hoard.rpg.Mix.STOP ? "stop" : "steam", m.harm, m.poise, 0, at);
+        if (m == com.hoard.rpg.Mix.STOP) return;
+        for (EntityFoe e : near) hurtBy(f, e, m == com.hoard.rpg.Mix.BLAST ? "blast" : "steam", m.harmNear, m.poiseNear, m == com.hoard.rpg.Mix.BLAST ? 11 : 0, at);
+        if (m != com.hoard.rpg.Mix.STEAM) return;
+        near.add(on);
+        for (EntityFoe e : near) e.stagger(com.hoard.rpg.Mix.UNSTEADY);
+        // Only whoever is near enough to step into it is hidden by it.
+        if (f == null || f.p.getDistanceSq(at.xCoord, at.yCoord, at.zCoord) > 8 * 8) return;
+        f.hiddenUntil = f.now + com.hoard.rpg.Mix.HIDDEN;
+        for (EntityFoe e : near(on.worldObj, at.xCoord, at.yCoord, at.zCoord, 20, null)) e.loses(f.p);
     }
 
     /** What was on them goes off. The one who struck has been shown it already, unless told. */
@@ -236,6 +278,30 @@ public final class Combat {
         if (f == null) return;
         if (f.kit.knows(Skill.THIEF)) f.fill(12);
         if (f.kit.knows(Skill.LINGER) && !near.isEmpty() && near.get(0).prime() == Blow.Prime.NONE) prime(f, near.get(0), p);
+    }
+
+    /** One whom somebody of ours has thrown has run into a friend of his, or, with null, into a wall. */
+    public static void bowled(EntityPlayerMP by, EntityFoe one, EntityFoe into, double speed) {
+        Fighter f = Fighter.of(by);
+        Vec3 from = new Vec3(one.posX, one.posY + one.height * .5, one.posZ);
+        float harm = com.hoard.rpg.Bowl.harm(speed), poise = com.hoard.rpg.Bowl.poise(speed);
+        Vec3 at = into == null ? from : new Vec3((one.posX + into.posX) / 2, one.posY + Math.min(one.height, into.height) * .6, (one.posZ + into.posZ) / 2);
+        tell(f, into == null ? "wall" : "bowl", at, one);
+        if (into != null) {
+            hurtBy(f, into, "bowl", harm, poise, com.hoard.rpg.Bowl.on(speed), from);
+            into.stagger(com.hoard.rpg.Bowl.STAGGERS);
+        }
+        hurtBy(f, one, into == null ? "wall" : "bowl", harm, poise, 0, at);
+        one.stagger(com.hoard.rpg.Bowl.STAGGERS);
+    }
+
+    /** And one who was thrown off something has arrived below. */
+    public static void dropped(EntityPlayerMP by, EntityFoe one, double blocks) {
+        Fighter f = Fighter.of(by);
+        Vec3 at = new Vec3(one.posX, one.posY + .2, one.posZ);
+        tell(f, "drop", at, one);
+        hurtBy(f, one, "drop", com.hoard.rpg.Bowl.drop(blocks), 20, 0, at);
+        one.stagger(com.hoard.rpg.Bowl.STAGGERS);
     }
 
     private static void hurtBy(Fighter f, EntityFoe e, String by, float harm, float poise, float shove, Vec3 from) {

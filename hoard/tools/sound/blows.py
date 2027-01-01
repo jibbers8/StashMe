@@ -136,6 +136,15 @@ def true_(r, i):
     return hall(mix((note, 0), (air, -9)), -17, **HALL)
 
 
+@sound('ambush', 3, -11, 'world')
+def ambush(r, i):
+    """Nobody heard it coming: a breath drawn in, cut off short by one dull deep blow, and a thin low note of steel left standing in the quiet."""
+    f = 220 * [1, 1.01, .99][i]
+    breath = band(white(r, .11), 900, 5200) * env((0, 0), (.1, 1), (.11, 0)) ** 2
+    note = ring(.7, np.array([1, 1.5, 2.76, 5.4]) * f, [.4, .33, .16, .07], [1, .6, .35, .15], r, .003, .002)
+    return hall(mix((breath, -6), (thump(150, 44, .3, .03, 2.4), 7, .1), (knock(r, 1.1, 2200), 5, .1), (note, -3, .104)), -18, **HALL)
+
+
 # ---------------------------------------------------------------- guard, parry, break
 
 def blade(r, f1, k, long, sec):

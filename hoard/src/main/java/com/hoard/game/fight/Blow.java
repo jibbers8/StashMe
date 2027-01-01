@@ -24,8 +24,10 @@ public final class Blow {
     public Prime prime = Prime.NONE;
     /** What was already on them and went off when this landed. */
     public Prime had = Prime.NONE;
-    /** From a weapon in somebody's hand, which sets off what is primed. Not a spell, an arrow or a burn. */
+    /** From a weapon in somebody's hand, which sets off what is primed. A blade, an arrow or a bolt, but not a spell or a burn. */
     public boolean melee;
+    /** Which mark the one who struck has already seen go off, by its number. */
+    public int shown;
     public boolean heavy, critical, reckoning;
     /** Cannot be parried or guarded, only dodged. It is shown by a red glint as it starts. */
     public boolean unstoppable;
