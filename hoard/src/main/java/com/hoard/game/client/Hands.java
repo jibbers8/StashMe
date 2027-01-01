@@ -212,7 +212,7 @@ public final class Hands {
             arms.twang = reckon && f.t > .605f ? f.t - .605f : f.loosed;
         }
         arms.swings += ((f.inspect >= 0 ? 4 : 1) - arms.swings) * Math.min(1, dt * 3);
-        arms.near = f.drawing && family == Family.GREAT ? Math.min(1, arms.near + dt * 6) : Math.max(0, arms.near - dt * 8);
+        arms.lifted = f.drawing && family == Family.GREAT ? Math.min(1, arms.lifted + dt * 6) : Math.max(0, arms.lifted - dt * 8);
         // Breathed on, it lives a moment, even where there is nothing but a wick.
         float breathed = w.is("candlewright") && f.inspect > .8f && f.inspect < 2.2f ? .7f * (float) Math.sin((f.inspect - .8f) / 1.4f * Math.PI) : 0;
         arms.flame += (breathed + (w.is("candlewright") ? f.flame <= 0 ? 0 : .6f + .17f * f.flame : 1) - arms.flame) * Math.min(1, dt * 14);

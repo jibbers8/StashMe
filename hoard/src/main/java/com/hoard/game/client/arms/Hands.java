@@ -35,8 +35,8 @@ public final class Hands {
     public boolean flask;
     /** A shield stays on the arm of a hand that is busy with something else. */
     private final Hand strap = new Hand();
-    /** How much further than by itself whatever hangs on it swings; how near to each other the two hands are on something long, 0 to 1: one lifts it with both. */
-    public float swings = 1, near;
+    /** How much further than by itself whatever hangs on it swings; how far what needs two hands is lifted, 0 to 1. */
+    public float swings = 1, lifted;
     /** Seconds, for what hangs and swings. */
     public float time;
     /** Where the lit end of a staff is, or the head of an arrow, in the space of the eye. */
@@ -50,7 +50,8 @@ public final class Hands {
             case GREAT:
                 rig.held(out, 0, mine, right, Rig.SIZE);
                 rig.arm(out, Sleeves.of(armour, 1), right, 1);
-                if (!free) along(left, right, -BELOW * (1 - .55f * near));
+                // To lift it the other hand goes up the wood, and comes down it again with the blow. Up a blade nobody puts his hand.
+                if (!free) along(left, right, -BELOW + (w.is("woodsplitter") || w.is("longdrop") ? BELOW + .30f : .2f) * lifted);
                 break;
             case KNIVES:
                 if (w.is("briar")) {
