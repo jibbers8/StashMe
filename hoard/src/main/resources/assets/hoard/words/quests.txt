@@ -35,7 +35,7 @@
 3 | Ask Tansy Wick for a very large candle | who:chandler | | I have to ask Tansy for something for nothing. I'd rather have the dragon.
 4 | Set the Long Candle at the doors of Kilnhall | door forge | opened lair kiln | It's four feet long and I'm not to breathe on it.
 5 | Put Kiln out | lair kiln | freed kiln | The doors are open. It's warm in there. That isn't good.
-6 | Tell Marrow | who:smith | | One after another, all the way down the mountain, like someone running with the news.
+6 | Tell Marrow | who:smith | | Somebody's kettle went. I'd never heard one. I thought it was another dragon.
 7 | Tell the Queen | who:queen | | Marrow laughed. I didn't know what the noise was.
 
 = sun | As Far West As There Is | main

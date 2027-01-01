@@ -62,7 +62,7 @@ There are *stars* where they went. I'd forgotten one could look up.
 ! give:point.1 finish:dead begin:fire
 (point) Now. Marrow has something to say to you, at the smithy. She has been saving it. She does not say much, so do listen.
 ? fire=7
-(glad) They are lit. All six, one after another, right down the mountain. I had four thousand candles, and I have put them all *out*.
+(glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill, and then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
 Tansy will be furious. I am going to give her a medal.
 ! give:point.3 finish:fire begin:sun
 > Then there's only the sun.
