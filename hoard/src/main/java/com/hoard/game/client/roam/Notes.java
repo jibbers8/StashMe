@@ -302,6 +302,10 @@ final class Notes {
                 }
             },
             new Note("sheep in a line", Note.COMES, FIELDS, 20, 48, "sheep") {
+                {
+                    tail = 6.8;
+                }
+
                 @Override
                 void set() {
                     for (int i = 0; i < 5; i++) come("sheep", 0, i * 1.7);
@@ -587,6 +591,10 @@ final class Notes {
                 }
             },
             new Note("a hat, and its owner", Note.COMES, FIELDS, 14, 34) {
+                {
+                    tail = 9;
+                }
+
                 private Body man;
                 private Stuff hat;
                 private double hx, hz, hy, hop;
@@ -646,6 +654,10 @@ final class Notes {
                 }
             },
             new Note("goose and a man", Note.COMES, "vale mirrormere westering underwick", 16, 40, "goose") {
+                {
+                    tail = 3.2;
+                }
+
                 private Body man, goose;
 
                 @Override
@@ -955,7 +967,7 @@ final class Notes {
                     }
                     drive(b, nx, ny, nz, dt);
                     if (when(9, dt)) b.noise("life.heron", 1.4, 1);
-                    if (t > 26) cast.clear();
+                    if (t > 36) cast.clear();
                 }
             },
 
@@ -1387,6 +1399,11 @@ final class Notes {
 
         void play(float dt, EntityPlayerSP p, double pace) {
             if (b.hidden) return;
+            if (Hand.I.sinceFight < 1 && b.far(p) < 34) {
+                // No manners now.
+                pace = 4.6;
+                stopped = 0;
+            }
             // Good manners: he gives us room, and a look.
             if (b.far(p) < 5 && stopped > 0) {
                 stopped -= dt;

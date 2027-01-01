@@ -351,6 +351,7 @@ final class Life implements Eyes.Prop {
                 return true;
             }
             actor.gone = Math.max(0, 1 - born * 1.5f);
+            if (far > 58) actor.gone = Math.max(actor.gone, (float) Math.min(1, (far - 58) / 12));
             if (kind.equals("moths")) {
                 if (far < 30) show(s, x, y, z);
                 return true;
@@ -381,8 +382,9 @@ final class Life implements Eyes.Prop {
             think(p, far, dt);
             habit(p, far, dt);
             if (does == FLIES) {
+                actor.gone = Math.max(actor.gone, (float) Math.min(1, (y - homeY - 26) / 8));
                 if (y > homeY + 34) return false;
-            } else if (does == BOLTS && far > 46 && shy) return false;
+            } else if (does == BOLTS && shy && far > 46 && (far > 70 || !Sight.seen(s, x, y + .8, z))) return false;
             step(dt);
             show(s, x, y, z);
             return true;

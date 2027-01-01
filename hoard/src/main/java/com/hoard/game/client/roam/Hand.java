@@ -120,7 +120,7 @@ public final class Hand implements Eyes.Prop {
         last = s.time;
         remember(p, dt);
         // One that only waits, out of sight, gives way to one that matters more.
-        if (now == null || !now.begun && now.dear == 0 && !seen(s, now.x, now.y + 1.4, now.z)) seek(s, p, dt);
+        if (now == null || !now.begun && (now.dear == 0 || now.far(p) > 60) && !seen(s, now.x, now.y + 1.4, now.z)) seek(s, p, dt);
         if (now != null) direct(s, p, dt);
         Asides.frame(s, p, dt);
         Town.frame(s, p, dt);
@@ -184,6 +184,7 @@ public final class Hand implements Eyes.Prop {
             // We never saw it. So it does not count, and there may be another soon.
             if (!n.seen) {
                 write(n.id, -1);
+                n.last = Math.min(n.last, clock - 480);
                 gap = Math.min(gap, 5);
             }
         }
@@ -267,7 +268,7 @@ public final class Hand implements Eyes.Prop {
         double nearest = 1e9;
         double[] where = null;
         for (Play o : Plays.all()) {
-            if (now != null && o.dear == 0 || sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
+            if (o == now || now != null && now.dear == 0 && o.dear == 0 || sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
             List<double[]> at = new ArrayList<double[]>();
             Places.Place m = Hoard.places().one(o.mark);
             if (m != null) at.add(new double[]{m.x, m.y, m.z, m.yaw});
@@ -275,9 +276,11 @@ public final class Hand implements Eyes.Prop {
             if (at.isEmpty()) for (int i = 0; i + 2 < own.length; i += 3) at.add(new double[]{own[i], Haunts.ground(Hoard.land(), (int) own[i], (int) own[i + 1]), own[i + 1], own[i + 2]});
             for (double[] a : at) {
                 double d = Math.hypot(a[0] - p.posX, a[2] - p.posZ);
-                if (d > 105 || d < o.least + 14 || d - o.dear > nearest) continue;
+                // One that matters more goes first only once we are near it. From far off it would shut out everything on the way.
+                double dear = d < 50 ? o.dear : 0;
+                if (d > 105 || d < o.least + 14 || now != null && now.dear == 0 && dear == 0 || d - dear > nearest) continue;
                 if (d < 88 && seen(s, a[0], a[1] + 1.2, a[2]) || crowded(a[0], a[2])) continue;
-                nearest = d - o.dear;
+                nearest = d - dear;
                 best = o;
                 where = a;
             }
@@ -385,7 +388,8 @@ public final class Hand implements Eyes.Prop {
         run(o, s, p, dt);
         if (o.over) {
             // They go when there is nobody left to see them go.
-            boolean any = false;
+            // Nor is it over while something lies there that is ours to take.
+            boolean any = !o.empty() && far < 70;
             for (Body b : o.cast) if (b.far(p) < 80 && (b.far(p) < 14 || seen(s, b.x, b.y + 1, b.z))) any = true;
             unseen = any ? 0 : unseen + dt;
             if (unseen > 1.5f || o.cast.isEmpty() && o.empty()) now = null;
@@ -464,7 +468,7 @@ public final class Hand implements Eyes.Prop {
         Body best = null;
         List<Body> all = everybody();
         for (java.util.function.Supplier<Body> o : OTHERS) if (o.get() != null) all.add(o.get());
-        for (Body b : all) if (b.says != null && b.far(p) < 30 && (best == null || b.said < best.said)) best = b;
+        for (Body b : all) if (b.says != null && b.far(p) < b.carries && (best == null || b.said < best.said)) best = b;
         if (best == null) return;
         float[] at = Glass.see(best.x, best.eyes() + .6, best.z);
         if (at[2] < .5f) return;

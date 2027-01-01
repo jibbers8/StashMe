@@ -274,6 +274,8 @@
   "hit.armour.heavy": {"category": "player", "sounds": ["hoard:hit/armour/heavy_1", "hoard:hit/armour/heavy_2", "hoard:hit/armour/heavy_3", "hoard:hit/armour/heavy_4"]},
   "hit.bone": {"category": "player", "sounds": ["hoard:hit/bone_1", "hoard:hit/bone_2", "hoard:hit/bone_3", "hoard:hit/bone_4", "hoard:hit/bone_5"]},
   "hit.bone.heavy": {"category": "player", "sounds": ["hoard:hit/bone/heavy_1", "hoard:hit/bone/heavy_2", "hoard:hit/bone/heavy_3", "hoard:hit/bone/heavy_4"]},
+  "hit.cloth": {"category": "player", "sounds": ["hoard:hit/flesh_1", "hoard:hit/flesh_2", "hoard:hit/flesh_3", "hoard:hit/flesh_4", "hoard:hit/flesh_5"]},
+  "hit.cloth.heavy": {"category": "player", "sounds": ["hoard:hit/flesh/heavy_1", "hoard:hit/flesh/heavy_2", "hoard:hit/flesh/heavy_3", "hoard:hit/flesh/heavy_4"]},
   "hit.critical": {"category": "player", "sounds": ["hoard:hit/critical_1", "hoard:hit/critical_2", "hoard:hit/critical_3", "hoard:hit/critical_4"]},
   "hit.flesh": {"category": "player", "sounds": ["hoard:hit/flesh_1", "hoard:hit/flesh_2", "hoard:hit/flesh_3", "hoard:hit/flesh_4", "hoard:hit/flesh_5"]},
   "hit.flesh.heavy": {"category": "player", "sounds": ["hoard:hit/flesh/heavy_1", "hoard:hit/flesh/heavy_2", "hoard:hit/flesh/heavy_3", "hoard:hit/flesh/heavy_4"]},

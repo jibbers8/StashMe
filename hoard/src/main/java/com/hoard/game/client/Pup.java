@@ -300,6 +300,10 @@ public final class Pup implements Eyes.Prop {
 
     // ---- being asked
 
+    /** Pressed in a fight, and not known yet whether it will be held. */
+    private boolean waits;
+    private float taught;
+
     private void keys(EntityPlayerSP p) {
         boolean key = Keys.down(Keys.DRAGON) && !Hold.on() && !Fight.I.fallen();
         if (key) keyHeld += dt;
@@ -308,14 +312,23 @@ public final class Pup implements Eyes.Prop {
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
             EntityFoe f = aimed(p, 22);
+            waits = false;
             if (age > 2 && drops(p) && !kin(p)) {
                 Choices.learned("dragon.catch");
                 catches(p, 1.8f);
             }
             else if (age > 2 && prey == null && begun(f) == 0) call(p);
+            else if (age > 2 && prey != null && begun(f) == 0) waits = true;
             else if (age < 3 || prey != null) asked(p);
             keyHeld = 0;
-        } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) call(p);
+        } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) {
+            waits = false;
+            call(p);
+        } else if (!key && waits) {
+            // Let go of at once: it is its breath that is wanted, and not its back.
+            waits = false;
+            if (keyHeld < .4f && !Hold.on() && !Fight.I.fallen()) asked(p);
+        }
         keyWas = key;
         // Being told that it is good.
         if (way != Way.RIDDEN && !Mine.busy() && prey == null && praised > 4 && still > .2f && Keys.down(Controls.TALK) && looking(p, age == 1 ? 1.9 : 3.5 + HIGH[age])) {
@@ -452,6 +465,9 @@ public final class Pup implements Eyes.Prop {
             // Seen and let go by. We have been told.
             if (offered > 2.5f) Choices.learned("dragon.ends" + offer);
             offer = 0;
+        } else if (now == 0 && age > 2 && prey != null && !Choices.knows("dragon.hold") && !kin(p)) {
+            Glass.hint("{key.hoard.dragon}  It breathes    Hold  Get on");
+            if ((taught += dt) > 4) Choices.learned("dragon.hold");
         }
     }
 

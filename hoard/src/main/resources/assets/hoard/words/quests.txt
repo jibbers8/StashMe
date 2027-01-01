@@ -42,6 +42,11 @@
 1 | Find Hob, at the lighthouse | who:keeper | | There's only the sun left. I've never been told to go and get the sun before.
 2 | Fly from the last beach | door west | opened lair vesper | You can feel it on your face from here. We looked at it for a while, the two of us.
 3 | Bring down the evening | lair vesper | freed vesper | We went.
+4 | Go and tell the Queen | who:queen | | It came up. I don't know what I thought it would do. It came up.
+
+= fires | Six Fires | side
+1 | Fly past each of the six fires | beacon 3 | fires 6 | The Queen can only see two from the window. She asked what the others look like.
+2 | Tell the Queen about the fires | who:queen | | You can feel each one before you can see it. We went round the last one twice.
 
 = letter | A Small Private Letter | side
 1 | Fetch the letter from the watchtower | camp rustwood 4 | took item.letter | Ambrose left a letter up a tower. He says there was an owl.

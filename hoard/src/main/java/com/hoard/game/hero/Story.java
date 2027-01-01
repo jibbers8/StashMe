@@ -153,6 +153,9 @@ public final class Story implements Tale.Hands {
         if (!here) return;
         ticks++;
         if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
+        // Whoever finds another way to the castle has come down the road as well.
+        Places.Place hall = ticks % 5 == 0 && tale.step("road") == 4 ? Hoard.places().one("hearth 3") : null;
+        if (hall != null && near(hall.x, hall.y, hall.z, 9)) tale.go("road", 5);
         // A friend put the egg in the fire: there is one for each of us.
         if (ticks % 20 == 0 && tale.lostEgg(stage())) hatched("");
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
@@ -175,6 +178,12 @@ public final class Story implements Tale.Hands {
             break;
         }
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
+        if (ticks % 5 == 0 && tale.step("fires") == 1) for (Places.Place b : Hoard.places().like("beacon ")) {
+            String lit = b.name.replace(' ', '.');
+            if (tale.flag(lit) || p.getDistanceSq(b.x, b.y, b.z) > 14 * 14) continue;
+            tale.raise(lit);
+            tale.heard("fires", "");
+        }
         if (ticks % 5 == 0) tell();
         if (ticks % 40 == 0 && tale.step("road") == 2 && !Fighter.of(p).settling()) ambush(true);
         if (ticks % 10 == 0 && p.onGround && !Fighter.of(p).settling()) for (Places.Place h : Hoard.places().like("hearth ")) {

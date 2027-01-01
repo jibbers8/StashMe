@@ -75,7 +75,7 @@ public final class Ride {
         Feel.nudge(0, -.15f, 0);
         if (Choices.knows("ride." + d.age)) return;
         Choices.learned("ride." + d.age);
-        Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
+        told = 6;
     }
 
     /** @param thrown it had no say in it */
@@ -108,6 +108,8 @@ public final class Ride {
 
     /** How much longer it does. */
     private float kept;
+    /** How much longer it is said how this is done. */
+    private float told;
 
     /** In the air already, and going like this. */
     void flying(float to, double fast) {
@@ -132,8 +134,6 @@ public final class Ride {
     }
 
     private double kickX, kickZ;
-    private float rolled = 9, side;
-    private boolean rollWas;
 
     // ---- twenty times a second, because that is how we are moved
 
@@ -172,21 +172,8 @@ public final class Ride {
         if (!air) ground(p, go, pressed);
         else if (Pup.I.age > 3) flies(p, go, jump, pressed);
         else glides(p, jump, pressed);
-        rolled += .05f;
-        boolean roll = !held && Keys.down(Keys.SPRINT);
-        if (roll && !rollWas && air && Pup.I.age > 3 && rolled > 1.1f) {
-            // Over, and out of the way of it.
-            rolled = 0;
-            side = Keys.down(mc.gameSettings.keyBindLeft) ? -1 : Keys.down(mc.gameSettings.keyBindRight) ? 1 : side == 0 ? 1 : -side;
-            com.hoard.game.net.Wire.toServer("roll", null);
-            beat();
-            Noises.near("dodge", 1, .7f);
-        }
-        rollWas = roll;
-        double over = rolled < .45f ? Math.sin(rolled / .45 * Math.PI) * 24 * side : 0, a = Math.toRadians(yaw);
-        double wasVx = vx, wasVz = vz;
-        vx += -Math.cos(a) * over + kickX;
-        vz += -Math.sin(a) * over + kickZ;
+        vx += kickX;
+        vz += kickZ;
         kickX *= .8;
         kickZ *= .8;
         if (Sunward.there()) {
@@ -198,7 +185,7 @@ public final class Ride {
                 vy += sy / sl * in * 6;
                 vz += sz / sl * in * 6;
             }
-            go(p, wasVx, wasVz);
+            go(p);
             return;
         }
         // The edge of the country, and the top of the sky, push back.
@@ -208,18 +195,13 @@ public final class Ride {
         if (p.posX > 1024 - EDGE) vx -= (p.posX - 1024 + EDGE) * k;
         if (p.posZ > 1024 - EDGE) vz -= (p.posZ - 1024 + EDGE) * k;
         if (p.posY > HIGHEST) vy -= (p.posY - HIGHEST) * .4;
-        go(p, wasVx, wasVz);
+        go(p);
     }
 
-    private void go(EntityPlayerSP p, double backX, double backZ) {
+    private void go(EntityPlayerSP p) {
         p.motionX = vx / 20;
         p.motionY = vy / 20;
         p.motionZ = vz / 20;
-        // A roll does not change where we are going.
-        if (rolled < .5f) {
-            vx = backX;
-            vz = backZ;
-        }
     }
 
     private void turn(float want, double rate) {
@@ -312,6 +294,7 @@ public final class Ride {
         double gain = 17 * Math.sin(q) - .0125 * speed * speed;
         if (go > 0) gain += 5 + Math.max(0, 15 - speed) * 1.3;
         else if (go < 0) gain -= 13;
+        if (go > 0 && Keys.down(Keys.SPRINT)) gain += 4;
         speed = Math.max(go < 0 ? 1.5 : 4, speed + gain / 20);
         // What it owes to the air it is not moving through. It sinks when it is slow, and when it turns hard.
         double sink = Math.max(0, 9 - speed) * (go > 0 ? .25 : .7) + Math.abs(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw)) * .02;
@@ -372,6 +355,10 @@ public final class Ride {
         d.vy = vy;
         d.vz = vz;
         beat = Math.max(0, beat - dt * 1.4f);
+        if (told > 0) {
+            told -= dt;
+            Glass.hint(d.age == 3 ? "{key.jump} to jump, and hold it to glide" : "{key.jump} to take off. Look where you want to go. {key.hoard.dragon} to get down");
+        }
         bite -= dt;
         trample -= dt;
         boolean attack = Keys.down(mc.gameSettings.keyBindAttack), use = Keys.down(mc.gameSettings.keyBindUseItem);
@@ -469,7 +456,6 @@ public final class Ride {
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll;
-        if (rolled < .55f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);
         double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
         wide += ((float) MathHelper.clamp_double((v - 9) * .75, 0, 20) - wide) * (1 - (float) Math.exp(-dt * 3));
         s.fov += wide;

@@ -131,6 +131,13 @@ final class Tells implements Glass.Teller {
 
     /** Of a mark, or of somebody. */
     static double[] where(String where) {
+        if (where.equals("beacon 3") && net.minecraft.client.Minecraft.getMinecraft().thePlayer != null) {
+            // Of the six, the nearest we have not been past.
+            net.minecraft.entity.Entity p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+            com.hoard.engine.land.Places.Place best = null;
+            for (com.hoard.engine.land.Places.Place b : com.hoard.game.Hoard.places().like("beacon ")) if (!Ours.TALE.flag(b.name.replace(' ', '.')) && (best == null || p.getDistanceSq(b.x, b.y, b.z) < p.getDistanceSq(best.x, best.y, best.z))) best = b;
+            if (best != null) where = best.name;
+        }
         if (where.startsWith("who:")) {
             // Of several, the first who has something to say to us; or else the first who is there at all.
             double[] any = null;

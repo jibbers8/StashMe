@@ -43,7 +43,7 @@ public final class Sight {
     }
 
     /** Whether it is in the picture, with nothing in front of it. */
-    static boolean seen(Stage s, double x, double y, double z) {
+    public static boolean seen(Stage s, double x, double y, double z) {
         double wide = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * s.width / Math.max(1, s.height)));
         if (Math.abs(aside(s, x, z)) > wide + 2) return false;
         double up = -Math.toDegrees(Math.atan2(y - s.y, Math.hypot(x - s.x, z - s.z)));

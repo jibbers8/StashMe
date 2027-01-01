@@ -174,6 +174,16 @@ public final class Bags {
                 t.setString("do", "burn");
                 com.hoard.game.net.Wire.toServer("hearth", t);
             }
+
+            @Override
+            public boolean evening() {
+                return Sky.hour == 1;
+            }
+
+            @Override
+            public void sit() {
+                Sky.hour = 1 - Sky.hour;
+            }
         }));
     }
 

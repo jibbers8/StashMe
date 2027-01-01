@@ -50,6 +50,8 @@ class Body {
     private int mood = Motion.STAND;
     String says;
     float said, saysFor;
+    /** How far off its words can still be heard. */
+    float carries = 30;
     /** Seconds until another swing of ours can meet it. */
     float mercy;
     double tall;
@@ -250,6 +252,11 @@ class Body {
         m.up = (float) rise;
         m.walked += speed * dt;
         if (d < .45 && Math.abs(dy) < .35) {
+            if (y - Ways.under(world(), x, y + .4, z, 3) > 2) {
+                // Nothing to sit on: on and up, until it is out of sight.
+                air = new double[]{x - Math.sin(r) * 60, y + 10, z + Math.cos(r) * 60};
+                return;
+            }
             air = null;
             rise = 0;
             speed = 0;

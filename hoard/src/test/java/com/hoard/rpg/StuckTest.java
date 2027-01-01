@@ -132,6 +132,7 @@ public class StuckTest {
                 final Quests.Step s = q.step(tale.step(q.id));
                 if (s.deed.equals("reached")) l.add(() -> tale.heard("reached", s.to));
             }
+            if (tale.step("fires") == 1) l.add(() -> tale.heard("fires", ""));
             if (items("ledger") > 0) l.add(() -> tale.run(new String[]{"take:item.ledger", "+burnt", "step:tuesday=3"}));
             if (tale.flag("freed.vesper") && !tale.flag("dawn")) l.add(() -> tale.raise("dawn"));
             return l;

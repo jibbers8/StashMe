@@ -27,6 +27,7 @@ final class Flying {
         Stage.Actor actor;
         double x, y, z;
         float age;
+        boolean passed;
         final double[] tail = new double[8 * 3];
         int tails;
     }
@@ -343,6 +344,15 @@ final class Flying {
         o.z += (b.z + b.vz * k - o.z) * e;
         o.actor.at(o.x, o.y, o.z, o.actor.yaw);
         boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt");
+        net.minecraft.entity.player.EntityPlayer us = Minecraft.getMinecraft().thePlayer;
+        if (dart && !o.passed && us != null) {
+            // Past our ear, once it has us behind it.
+            double ex = us.posX - o.x, ey = us.posY + us.getEyeHeight() - o.y, ez = us.posZ - o.z;
+            if (ex * b.vx + ey * b.vy + ez * b.vz < 0) {
+                o.passed = true;
+                if (o.age > .15f && ex * ex + ey * ey + ez * ez < 2.5 * 2.5) Noises.at("arrow.whoosh", o.x, o.y, o.z, .8f, 1);
+            }
+        }
         aim(o.actor, b.vx, b.vy, b.vz);
         if (!dart) o.actor.pitch = o.age * 420;
         if (b.kind.equals("sunlet")) {

@@ -112,7 +112,6 @@ public final class Fights {
             }
         });
         Wire.onServer("home", (p, t) -> Fighter.of(p).home());
-        Wire.onServer("roll", (p, t) -> Fighter.of(p).rolled());
         Wire.onServer("run", (p, t) -> Fighter.of(p).runs = t.getBoolean("on"));
         Wire.onServer("guard", (p, t) -> Fighter.of(p).guard(t.getBoolean("up")));
         Wire.onServer("drink", (p, t) -> {

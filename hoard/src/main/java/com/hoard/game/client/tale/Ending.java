@@ -29,9 +29,9 @@ final class Ending extends Freed {
     Ending() {
         super("vesper");
         sea = shot("sight sea", 90, 3, .5f);
-        sky = shot("sight vale", 60, -34, 3);
+        sky = shot("sight lake", 100, -12, 2);
         east = shot("sight vale", 262, 2, 2);
-        String[] m = {"sight village", "sight castle", "sight falls", "sight sorrow", "sight sallows", "sight lake", "sight light", "sight cold"};
+        String[] m = {"sight castle", "sight falls", "sight sorrow", "sight sallows", "sight lake", "sight light", "sight cold"};
         java.util.List<Shot> l = new java.util.ArrayList<Shot>();
         for (String s : m) if (Hoard.places().one(s) != null) l.add(shot(s, Float.NaN, -1, 1.2f));
         if (l.isEmpty()) l.add(east);
@@ -106,7 +106,7 @@ final class Ending extends Freed {
 
     @Override
     public void draw(Window w, float step) {
-        int y = w.high - w.high / 5;
+        int y = w.high - w.high / 4;
         float n = SUNSET + NIGHT, d = n + DAWN;
         line(w, "She let go of it, and it went down, the way it used to.", about(t, 3, 8.5f), y);
         line(w, "It was dark for nine hours. Nobody slept.", about(t, SUNSET + 2.4f, n - 1), y);
@@ -119,9 +119,11 @@ final class Ending extends Freed {
                 String[] a = after.get(i);
                 float k = about(in, .15f, EACH - .1f);
                 w.push(0, 4 * (1 - Math.min(1, in * 3)), k);
+                // It is morning, and the country is bright.
+                for (int q = 0; q < 24; q++) w.fill(0, w.high - 110 + q * 4, w.wide, q < 23 ? 4 : 30, Inks.alpha(0xFF0E0A12, Math.min(.7f, q * .05f)));
                 Letters.QUILL.rimmed(w, a[0], (w.wide - Letters.QUILL.width(a[0])) / 2, y - 14, Inks.PALE);
                 int r = 0;
-                for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.DIM);
+                for (String l : Letters.PLAIN.wrap(a[1], Math.min(280, w.wide - 40))) Letters.PLAIN.rimmed(w, l, (w.wide - Letters.PLAIN.width(l)) / 2, y + 5 + 12 * r++, Inks.PALE);
                 w.pop();
             } else {
                 float k = about(at, after.size() * EACH + .4f, all - d - .6f);

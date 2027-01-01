@@ -217,13 +217,14 @@ class Mind {
                 double b = a + i * .3, d = Math.max(3, me.getDistanceToEntity(target)), x = me.posX - Math.sin(a) * .6, z = me.posZ + Math.cos(a) * .6;
                 Shots.loose(me, "bolt", x, me.posY + me.height * .7, z, me.posX - Math.sin(b) * d, target.posY + 1.05, me.posZ + Math.cos(b) * d, 0, 0, me.blow(m, 1));
             }
-            me.sound("loose", 1);
+            Foes.noise(me.worldObj, "staff.bolt", me.posX, me.posY + me.height * .7, me.posZ, 1.6f, .9f);
             return;
         }
         if (m.shot != null && target != null) {
             double a = Math.toRadians(me.rotationYaw), out = me.width / 2 + .25;
             Shots.loose(me, m.shot, me.posX - Math.sin(a) * out, me.posY + me.height * .78, me.posZ + Math.cos(a) * out, target, me.blow(m, 1), m.shot.contains("arrow") ? .35 + .15 * Band.nerve : .3);
-            me.sound("loose", 1);
+            String s = m.shot.contains("arrow") ? "bow.loose" : m.shot.equals("bolt") || m.shot.equals("candle") ? "staff.bolt" : m.shot.equals("ooze") ? "splash" : m.shot.equals("ice") ? "swing.light" : "pot.throw";
+            Foes.noise(me.worldObj, s, me.posX, me.posY + me.height * .7, me.posZ, 1.8f, .92f);
         }
         if (m.ring > 0) {
             double a = Math.toRadians(me.rotationYaw), out = me.act.flies() ? .3 : me.width * .6;
@@ -931,6 +932,14 @@ class Mind {
         return me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
     }
 
+    /** The same for what it lets go of: that lands later than it leaves. */
+    private boolean roomFor(Foe.Move m, double g) {
+        if (m.shot == null) return roomFor(m);
+        double v = m.shot.equals("arrow") ? 26 : m.shot.equals("gold arrow") ? 34 : m.shot.equals("ice") ? 18 : m.shot.equals("firepot") ? 0 : 15;
+        double fly = v == 0 ? Math.max(.7, Math.min(1.5, .45 + g * .06)) : g / v;
+        return me.band == null || me.band.room((int) Math.round((Roles.act(me.kind.id, m.act, m.lunge).strike + fly) * 20));
+    }
+
     private void face(boolean ahead) {
         if (ahead && Legs.sq(me.legs.vx, me.legs.vz) > 1) faceWalk();
         else me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
@@ -1390,7 +1399,7 @@ class Mind {
         waited++;
         if (sees && me.band.may(me)) {
             Foe.Move m = choose(g);
-            if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95) {
+            if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95 && (inView() || roomFor(m, g))) {
                 me.legs.stop();
                 me.begin(m);
             } else if (++turnFor > 60) {
@@ -1418,6 +1427,11 @@ class Mind {
             if (sees && waited > 14 && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .9) {
                 Foe.Move m = choose(g);
                 if (m != null && me.band.may(me)) {
+                    if (!inView() && !roomFor(m, g)) {
+                        // Somebody else's turn, until it lands by itself.
+                        me.band.done(me);
+                        return;
+                    }
                     me.legs.stop();
                     me.begin(m);
                     waited = 0;

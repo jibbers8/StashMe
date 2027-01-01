@@ -77,6 +77,8 @@ final class Boat extends Aside {
                 beat(3);
             }
         }
+        // Carried off by something else: it does not take us back.
+        if (in && sat > .5 && p.getDistance(boat.x, boat.y, boat.z) > 6) left();
         if (!in) return;
         sat += dt;
         double r = Math.toRadians(boat.yaw), px = boat.x + Math.sin(r) * .5, pz = boat.z - Math.cos(r) * .5;

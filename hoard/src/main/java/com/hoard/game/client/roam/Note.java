@@ -28,6 +28,8 @@ abstract class Note extends Play {
     /** The time it was last here, so that it is not here again too soon. */
     double last = -9999;
     int high = 1;
+    /** How far behind the first the last of them comes. */
+    double tail;
     private final String[] who;
 
     Note(String id, int how, String where, double least, double most, String... who) {
@@ -115,6 +117,8 @@ abstract class Note extends Play {
         t += dt;
         age += dt;
         Hand.run(this, s, p, dt);
+        // What is in the open sky comes out of the haze, not out of nothing.
+        if (age < 1.6f) for (Body b : cast) if (b.flies || how == AIR) b.actor.gone = Math.max(0, 1 - age / 1.4f);
         boolean see = false;
         double near = 1e9;
         for (int i = 0; i < cast.size(); i++) {
@@ -142,7 +146,7 @@ abstract class Note extends Play {
         }
         if (cast.isEmpty() && e == null) return false;
         // Out of sight for a while and not just behind our back.
-        return !(unseen > (near < 24 ? 25 : 7) && age > 14) && age < 240;
+        return !(unseen > (near < 24 ? 25 : 7) && age > 14) && (age < 240 || see);
     }
 
     static double off(double much) {

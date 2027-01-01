@@ -152,6 +152,15 @@ final class Finder {
             if (Double.isNaN(y) || Math.abs(y - n.y) > 5 || Math.hypot(x - s.x, z - s.z) < 9) continue;
             boolean hidden = !Sight.seen(s, x, y + 1.3, z) && !Sight.seen(s, x, y + .3, z);
             if (!hidden && (!in || i < 20)) continue;
+            if (!in && n.tail > 0) {
+                // And hidden for the last of them too.
+                boolean open = false;
+                for (double k = n.tail; k > 0; k -= 3) {
+                    double tx = x + Math.cos(a) * k, tz = z + Math.sin(a) * k, ty = Sight.ground(tx, tz, n.high);
+                    open |= Double.isNaN(ty) || Sight.seen(s, tx, ty + 1, tz);
+                }
+                if (open) continue;
+            }
             if (!Ways.straight(Body.world(), in ? n.x : x, in ? n.y : y, in ? n.z : z, in ? x : n.x, in ? z : n.z, 0, n.high, false)) continue;
             if (in) {
                 n.outX = x;

@@ -116,6 +116,7 @@ public class StoryTest {
             if (round > 3 || !late) for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp rustwood " + i);
             for (int i = 1; i <= 4; i++) tale.heard("cleared", "camp sallows " + i);
             tale.heard("cleared", "camp cold 1");
+            tale.heard("fires", "");
             for (String[] d : new String[][]{{"spring", "4", "hawthorn"}, {"dead", "5", "dirge"}, {"fire", "5", "kiln"}, {"sun", "3", "vesper"}})
                 if (tale.step(d[0]) == Integer.parseInt(d[1]) && (round % 7 == 6 || !late)) tale.heard("freed", d[2]);
             if (tale.step("sun") < 0) tale.raise("dawn");

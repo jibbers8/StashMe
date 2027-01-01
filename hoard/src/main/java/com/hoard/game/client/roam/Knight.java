@@ -18,6 +18,8 @@ final class Knight extends Play {
     /** His last one. It is dark under there, and somebody might come. */
     private Stuff candle;
     private double lit;
+    /** Whether he has asked us for a flask while we had one. */
+    private boolean asked;
 
     Knight() {
         super("knight");
@@ -43,6 +45,8 @@ final class Knight extends Play {
     void set() {
         man = put("townsman 3", 0, 0, 0).mood(Motion.SIT);
         man.girth = .5;
+        man.carries = 44;
+        asked = false;
         double a = sx(.9, .5), b = sz(.9, .5);
         candle = new Stuff("candle", a, floor(a, b), b, 0);
         lit = 0;
@@ -72,10 +76,11 @@ final class Knight extends Play {
                 return;
             case 2:
                 if (when(4.2, dt)) man.say("I won't ask for much. I've asked the tree and it was no help.");
-                if (when(9, dt)) man.say(Passing.flasks() > 0 ? "You wouldn't have a flask? Mine was in front of me when I was hit." : "Your flasks are empty. So is mine. Well. I'll be here.");
+                if (when(9, dt)) asked = Passing.flasks() > 0;
+                if (when(9, dt)) man.say(asked ? "You wouldn't have a flask? Mine was in front of me when I was hit." : "Your flasks are empty. So is mine. Well. I'll be here.");
                 if (far < 30) return;
                 // Nobody is left to die because we had nothing to give him. He is if we had, and heard him ask, and went.
-                if (Passing.flasks() <= 0 || t < 9) {
+                if (!asked || Passing.fallen() || far > 60) {
                     if (far > 60) later();
                 } else {
                     man.say("Quite right. Don't stop for anybody. I always said so.");
@@ -101,7 +106,7 @@ final class Knight extends Play {
 
     /** It was not the time. He is still there when we come by again. */
     private void later() {
-        begun = false;
+        begun = asked = false;
         beat(0);
     }
 

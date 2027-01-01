@@ -168,6 +168,9 @@ public final class Noises {
         return false;
     }
 
+    /** What was asked for and is not there, each said once. */
+    private static final java.util.Set<String> MISSING = new java.util.HashSet<String>();
+
     /** Whether there is a sound of this name. */
     public static boolean known(String name) {
         Boolean b = KNOWN.get(name);
@@ -189,7 +192,11 @@ public final class Noises {
 
     private static void play(One s) {
         SoundHandler h = Minecraft.getMinecraft().getSoundHandler();
-        if (s.getVolume() <= .001f || !known(s.name)) return;
+        if (s.getVolume() <= .001f) return;
+        if (!known(s.name)) {
+            if (MISSING.add(s.name)) System.err.println("[hoard] no sound " + s.name);
+            return;
+        }
         int now = Client.ticks(), same = 0;
         if (s.name.endsWith(".alert") || s.name.endsWith(".flee") || s.name.equals("foe.call")) {
             // A camp that wakes is two or three voices one after another, and then they have said it.
