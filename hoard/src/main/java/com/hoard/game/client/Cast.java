@@ -75,7 +75,7 @@ final class Cast {
                         Feel.rattle(.5f);
                         Music.duck(4, .1);
                     }
-                } else if (Halls.hears(s, what, t)) {
+                } else if (Halls.hears(s, what, t) || Duels.hears(s, what, t)) {
                     return;
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));

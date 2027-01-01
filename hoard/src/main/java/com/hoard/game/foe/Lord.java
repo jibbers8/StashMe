@@ -310,7 +310,7 @@ abstract class Lord extends Mind {
             Seats.page(p).setBoolean(Beaten.dead(me.kind.id), true);
             Foes.reward(p, me);
             if (spares()) Deeds.tell(p, Deeds.KILLED, me.kind.id);
-            Deeds.tell(p, Deeds.FELLED, me.kind.id);
+            if (!com.hoard.game.hero.Story.of(p).tale.flag("felled." + me.kind.id)) Deeds.tell(p, Deeds.FELLED, me.kind.id);
         }
     }
 
@@ -446,12 +446,17 @@ abstract class Lord extends Mind {
         return true;
     }
 
+    /** Whether that one is for now: a move may belong to one act of his and not to the others. Asked by {@link #any}. */
+    boolean may(Foe.Move m) {
+        return true;
+    }
+
     /** One of the moves that are ready and will do from this far, by how often they are meant to come, or null. */
     Foe.Move any(double gap) {
         double all = 0;
-        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act)) all += m.often;
+        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m)) all += m.often;
         double k = r.nextDouble() * all;
-        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act) && (k -= m.often) < 0) return m;
+        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m) && (k -= m.often) < 0) return m;
         return null;
     }
 
