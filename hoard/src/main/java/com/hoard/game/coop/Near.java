@@ -71,7 +71,7 @@ public final class Near {
         for (EntityPlayerMP o : about(p, SIGHT)) Wire.to(o, about, (NBTTagCompound) t.copy());
     }
 
-    /** Something short that he has just done, by a word: "dodge", "cast", "drink", "struck", "landed". */
+    /** Something short that he has just done, by a word: "cast", "drink", "struck", "landed". */
     public static void deed(EntityPlayerMP p, String what, NBTTagCompound t) {
         if (many(p.worldObj) < 2) return;
         t = t == null ? new NBTTagCompound() : (NBTTagCompound) t.copy();

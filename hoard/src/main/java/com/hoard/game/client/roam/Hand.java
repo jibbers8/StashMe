@@ -301,6 +301,23 @@ public final class Hand implements Eyes.Prop {
             if (on != null && on.shared && mc.thePlayer != null) on.pressed(mc.thePlayer);
             return;
         }
+        if (t.getString("do").equals("rouse")) {
+            // It is a real one now, for a friend: then the one we have been looking at is not there any more.
+            if (now == null) return;
+            Body it = null;
+            double near = 16;
+            for (Body b : now.cast) {
+                double d = Math.hypot(b.x - t.getDouble("x"), b.z - t.getDouble("z"));
+                if (b.hidden || d >= near || !b.kind.equals(id)) continue;
+                near = d;
+                it = b;
+            }
+            if (it == null) return;
+            now.begun = true;
+            if (now.beat == 0) now.beat(1);
+            now.struck(it);
+            return;
+        }
         if (now == null || !now.begun && !now.id.equals(id)) {
             now = null;
             for (Play o : Plays.all()) if (o.id.equals(id)) {
