@@ -36,7 +36,7 @@ public final class Masonry {
         Shore west = new Shore(c);
         if (near(105, 520, 24, x0, z0, x1, z1)) west.lighthouse();
         if (near(66, 560, 30, x0, z0, x1, z1)) west.beach();
-        if (near(118, 584, 60, x0, z0, x1, z1)) new Evenhall(c).build();
+        if (near(118, 588, 66, x0, z0, x1, z1)) new Evenhall(c).build();
         // last, because some of them stand in what the others have made
         new Asides(c).build(x0, z0, x1, z1);
         new Secrets(c).build(x0, z0, x1, z1);
