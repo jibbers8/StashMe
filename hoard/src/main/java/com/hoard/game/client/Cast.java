@@ -99,6 +99,10 @@ final class Cast {
         return SEEN.get(e.getEntityId());
     }
 
+    static java.util.Collection<Seen> all() {
+        return SEEN.values();
+    }
+
     private static void fell(Seen s, NBTTagCompound t) {
         double[] way = {t.getFloat("wx"), t.getFloat("wy"), t.getFloat("wz")}, hit = t.hasKey("ax") ? new double[]{t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az")} : null;
         SEEN.remove(s.foe.getEntityId());
