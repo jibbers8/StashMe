@@ -397,7 +397,7 @@ final class Seen implements EntityFoe.Glimpse {
             actor.rim = .62f + .38f * pulse;
         }
         // White to begin with, and then as blue as the inside of a glacier, until it gives.
-        else if (frozen > 0) colour(.50f + .3f * Math.max(0, frozen - .9f), .78f, 1, .66f + .2f * Math.max(0, frozen - .9f));
+        else if (frozen > 0) colour(.50f + .3f * Math.max(0, frozen - .9f), .78f, 1, .52f + .3f * Math.max(0, frozen - .9f));
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .3f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
         else if (p == Blow.Prime.CHARGED) {
