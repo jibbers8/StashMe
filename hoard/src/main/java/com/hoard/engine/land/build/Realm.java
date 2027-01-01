@@ -18,6 +18,9 @@ final class Realm {
             {"council 1", 493.5, 112.0, 514.5, -90.0, 0.0}, {"council 2", 493.5, 112.0, 516.5, -90.0, 0.0}, {"council 3", 499.5, 112.0, 514.5, 90.0, 0.0},
             {"council 4", 499.5, 112.0, 516.5, 90.0, 0.0}, {"council 5", 496.5, 112.0, 519.5, 180.0, 0.0},
             {"siege way 1", 566.5, -1.0, 500.5, 90.0, 6.0}, {"siege way 2", 534.5, 112.0, 500.5, 90.0, 6.0}, {"siege way 3", 506.5, 112.0, 512.5, 90.0, 3.0},
+            // Who waits for us there: the chancellor, Lord Marrow's daughter at the doors, an old soldier before the captain's hold; the captain himself, if he lives; Mab at her cards; and Dame Hester, if she stays.
+            {"person pell", 500.5, 112.0, 508.5, 90.0, 0.0}, {"person runa", 562.5, 169.0, 161.5, 0.0, 0.0}, {"person picket", 858.5, -1.0, 523.5, 90.0, 0.0},
+            {"person wat", 526.5, 112.0, 498.5, -90.0, 0.0}, {"person mab", 569.5, 169.0, 151.5, 0.0, 0.0}, {"person hester", 519.5, 112.0, 497.5, -90.0, 0.0},
     };
 
     private final Country c;

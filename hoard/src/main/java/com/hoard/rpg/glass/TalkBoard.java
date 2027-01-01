@@ -20,13 +20,17 @@ public class TalkBoard extends Board {
         /** How it is being said now: "glad", "nod". */
         void how(String how);
 
+        /** Somebody else has the word, by id, or null for the one we came to. */
+        void speaks(String who);
+
         /** A letter has just been spoken. */
         void letter(char c);
 
         void done();
     }
 
-    private final String name;
+    private final String first;
+    private String name;
     private final List<People.Node> nodes;
     private final Facts facts;
     private final Acts acts;
@@ -40,7 +44,7 @@ public class TalkBoard extends Board {
     private float in, asked;
 
     public TalkBoard(String name, List<People.Node> nodes, Facts facts, Acts acts) {
-        this.name = name;
+        this.name = first = name;
         this.nodes = nodes;
         this.facts = facts;
         this.acts = acts;
@@ -77,6 +81,9 @@ public class TalkBoard extends Board {
 
     private void say(People.Node n) {
         line = n;
+        People.Person by = n.by == null ? null : People.of(n.by);
+        name = by == null ? first : by.name;
+        acts.speaks(n.by);
         said = 0;
         wait = 0;
         told = 0;
@@ -124,7 +131,15 @@ public class TalkBoard extends Board {
 
     private void speak() {
         while (line != null && told < line.line.length() && told < said) {
-            while (hows < line.how.size() && line.at.get(hows) <= told) acts.how(line.how.get(hows++));
+            while (hows < line.how.size() && line.at.get(hows) <= told) {
+                String how = line.how.get(hows++);
+                // Somebody says nothing, for as long as it takes. Whoever is in a hurry need not wait for it.
+                if (!how.equals("still")) acts.how(how);
+                else if (said < 9999) {
+                    said = told - 44;
+                    return;
+                }
+            }
             char c = line.line.charAt(told++);
             if (said < 9999) {
                 acts.letter(c);

@@ -6,11 +6,11 @@ final class Voices {
     }
 
     static String of(String who) {
-        if (who.startsWith("ghost.")) return "ghost";
+        if (who.startsWith("ghost.") || who.equals("hester") || who.equals("lord.fenn") || who.equals("lord.dirge")) return "ghost";
         if (who.startsWith("goblin")) return "goblin";
         if (who.startsWith("child")) return "high";
         switch (who) {
-            case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom":
+            case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom": case "runa": case "lord.kiln": case "picket": case "lord.orla":
                 return "high";
             default:
                 return who.startsWith("townswoman") ? "high" : "low";
@@ -28,6 +28,15 @@ final class Voices {
             case "ferryman": return .78f;
             case "innkeep": return .92f;
             case "ghost.queue": return 1.25f;
+            case "pell": return 1.06f;
+            case "runa": case "lord.kiln": return .74f;
+            case "picket": return .82f;
+            case "hester": case "lord.dirge": return 1.02f;
+            case "townswoman 3": case "lord.orla": return .8f;
+            case "wat": case "lord.sorrel": return 1.02f;
+            case "lord.hald": return .6f;
+            case "lord.fenn": return .84f;
+            case "lord.amaranth": return .96f;
             default: return .92f + (who.hashCode() & 15) / 15f * .18f;
         }
     }

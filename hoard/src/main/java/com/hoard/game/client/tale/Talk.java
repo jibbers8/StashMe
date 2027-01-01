@@ -17,18 +17,20 @@ import java.util.List;
 final class Talk implements Hold.Scene, TalkBoard.Acts {
     private static Talk now;
     final TalkBoard board;
-    private final Folk.One who;
+    /** Whom we came to, and whoever of those about has the word just now. */
+    private final Folk.One whose;
+    private Folk.One who;
     private final String id;
     private final List<People.Node> nodes;
     private float t, out = -1, mouth, brow, brows;
     /** Where we are being looked at from: whoever talks to us, talks to this. */
     Camera to;
-    private boolean begun, over;
+    private boolean begun, over, turned;
     private int letters;
     private String after = "";
 
     Talk(Folk.One who, String id, List<People.Node> nodes) {
-        this.who = who;
+        this.who = whose = who;
         this.id = id;
         this.nodes = nodes;
         board = new TalkBoard(who.who.name, nodes, Ours.TALE, this);
@@ -49,12 +51,24 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             return;
         }
         net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
-        n.setString("who", who.who.id);
+        n.setString("who", whose.who.id);
         n.setString("say", id);
         n.setInteger("node", node);
         n.setInteger("answer", answer);
         com.hoard.game.net.Wire.toServer("talk", n);
         if (node < nodes.size() && answer < 0) does(nodes.get(node).effects);
+    }
+
+    @Override
+    public void speaks(String id) {
+        Folk.One o = id == null ? whose : null;
+        if (o == null) for (Folk.One f : Folk.here()) if (f.who.id.equals(id)) o = f;
+        // Somebody who is nowhere to be seen is only heard.
+        if (o == null || o == who) return;
+        who.motion.mouth = 0;
+        who = o;
+        brow = brows = 0;
+        turned = true;
     }
 
     private void does(String[] effects) {
@@ -83,7 +97,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     public void done() {
         over = true;
         if (after.isEmpty()) Show.open(null);
-        else Bags.shop(after, who);
+        else Bags.shop(after, whose);
     }
 
     // ---- what is seen
@@ -113,7 +127,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
 
     @Override
     public void look(Stage s, float step) {
-        if (to == null || t < .05f) place(s);
+        if (to == null || t < .05f || turned) place(s);
+        turned = false;
         if (out < 0) t += step;
         else out += step;
         if (!begun && t > .3f) {

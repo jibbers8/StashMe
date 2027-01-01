@@ -6,112 +6,297 @@
 / (nod) (shrug) (point) (laugh) (sigh) (wave) (work) (glad) (sorry) (cross)   before a line: how it is said
 / > an answer | when | what it does      and what is said back, two spaces in
 / ! what it does          = where to go on
-/ * how they are          stand, stroll, work, sit, sleep, eat, dance, "talk who"; "sit 0 -2" looks at what is there
+/ [pell] before a line     somebody else who is there says it
+/ (still)                  nobody says anything for a moment
+/ * how they are          stand, stroll, work, sit, sleep, eat, dance, "talk who"; "sit 0 -2" looks at what is there; also as a third column after @, for that place alone
+/ "lord." and a name is somebody we fight: what he says before it, until "met." and his name, and once he is "down."
 / Those without a name have a life of their own and no time for us. "townsman 3/2" looks like townsman 3.
 
 # queen | Queen Maud | the Queen
+@ council 5 | road | sit
+@ council 5 | coat=5 | sit
+@ council 5 | siege=1 | sit
+@ door keep 0 -4 | siege>1 siege<6
+@ throne 2 -3 | sun=8
 @ hearth 3 4 0
 ? road<6
 (sorry) If you have come about the noise, that is my stomach.
 ? road=6
-(wave) You are not Sir Osric.
+(still) You are not Sir Osric.
 > No, ma'am. I minded his horses.
-  (sigh) Then that is forty. I sent forty of them out of that gate.
-  I know all the names. I say them over, instead of sleeping.
+  (still) No. Then he is not late. I had so hoped that he was only late.
 > He's dead, ma'am. I'm sorry.
-  (sigh) Then that is forty. I know all the names. I say them over, instead of sleeping.
-One sleeps at *night*, you see. I have been very strict about it.
-Is that an egg? You are holding it as if it might go off.
+  (still) Thank you for saying it plainly. I had so hoped that he was only late.
+That is forty. I sent forty of them out of that gate. I say the names over, instead of sleeping.
+[pell] Goblins, Your Majesty. It will have been goblins. They are on that road every evening.
+> It was. But this was in the box.
+  [townswoman 3] (still) Give me that. Blue feathers.
+> Goblins put chicken on theirs.
+  [townswoman 3] (still) Give me that. Blue feathers.
+[townswoman 3] That's ours. That was cut in this yard, by somebody who was paid to do it well.
+[pell] We count them. None are missing. Apart from... there were sixty who left, ma'am, and took their quivers.
+(still) Captain Sorrel.
+[wizard] Only the four of us knew which road he was taking. I thought somebody had better say that aloud.
+Thank you, Ambrose. Now we have all heard it.
+[townswoman 3] Leave it, ma'am. I taught Osric to hold a sword. Nothing in that wood will give him back.
+(still) Child. What is it that you are holding?
 > It's getting warmer.
-  (point) Then for pity's sake put it in the fire, child. That is what it is for.
-> I found it on the road.
-  (point) It is warm, I can see it from here. Put it in the fire. Nobody else is using it.
+  (point) Then for pity's sake put it in the fire. That is what it is for.
+> Sir Osric said not to touch it.
+  (point) Sir Osric was told to say that. Put it in the fire, child. That is what it is for.
 ! step:road=7
 ? road=7
 (point) The fire, child. It will not mind an egg.
 ? road=8
 (glad) Well. I have not seen anybody *begin* in eleven years.
-It likes you. That is going to be expensive.
+[pell] There is a law about this, Your Majesty. Whoever a dragon wakes for...
+I know how it ends, Chancellor. Nobody has needed it for three hundred years.
+[pell] No, ma'am. I only mention that it has not been repealed.
+(still) It likes you. That is going to be expensive.
 (point) Talk to Ambrose, over there. He is a wizard, and he is mostly sure of things.
 ! step:road=9
 ? road=9
 (point) Ambrose. If he says he is certain, ask him twice.
-? spring=5
-(glad) I saw it from the window. It came up the hill like a tide, and there was *blossom* on it.
-I did not know it at first. I had been remembering it as a smell.
-! give:point.2 finish:spring begin:dead
-(point) And take that purse to Marrow, at the smithy. She can make a blade hit harder.
-I am told she has been looking at yours.
-> What now, ma'am?
-  My knights are down in the Sallows, and they are not at rest. None of the dead are. They have nowhere to *go*.
-  (point) A thing called Dirge has them. Ask Osk, at the ferry. He is a gloomy man, but he is accurate.
-> You could sleep, a little.
-  (laugh) In the *afternoon*? Whatever would people say.
-  My knights are down in the Sallows, and they cannot rest either.
-  (point) A thing called Dirge has them. Ask Osk, at the ferry.
-? dead=7 knight.helped
-(sorry) I counted them. As they went up. Thirty-nine. And I thought, no, please, who is it.
-And then somebody coughed, behind me. In the *doorway*. With one good leg.
-(glad) That is forty. Not all of them where I would have liked.
-But I have said all the names, and for the first time nobody was missing.
-There are *stars* where they went. I had forgotten one could look up.
-This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
-! give:charm.wishbone give:point.3 finish:dead begin:fire
-(point) Now. Marrow has something to say to you, at the smithy. She does not say much, so do listen.
-? dead=7
-(sorry) I counted them. As they went up. I got to thirty-nine, and I thought, no, please.
-And then there he was, a little late, putting his hat straight.
-> Sir Osric.
-  He was always late. I have said all the names, and for the first time nobody was missing.
-> Forty, ma'am.
-  Forty. I have said all the names, and for the first time nobody was missing.
-There are *stars* where they went. I had forgotten one could look up.
-This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
-! give:charm.wishbone give:point.3 finish:dead begin:fire
-(point) Now. Marrow has something to say to you, at the smithy. She does not say much, so do listen.
-? fire=7
+? coat=5 sorrel.hanged
+(still) It is done, then. I signed it. I had never signed one of those, and my hand did it quite easily.
+I asked what he said at the end. They told me that he asked for his hat.
+> He was paid to make a wagon late.
+  In new candles. With my mark on the foot of them.
+> Somebody here wrote to him.
+  Yes. And paid him in new candles, with my mark on the foot of them.
+[pell] Two hundred, ma'am. They are signed for. (still) They are signed for in my name. It is not my hand.
+[townswoman 3] (still) That's what I'd say, if it was mine.
+Enough. I have four people left at this table, and I should like to go on having them.
+(point) Lord Marrow has my fire, and Lord Fenn has my dead. Sorrel had leave to cross from both of them.
+So both of them knew him. Ask what they knew. That ring and that token will get you in at either door.
+! give:point.2 finish:coat begin:fire begin:dead
+[townswoman 3] Choose which you go to first. The other one will have heard about it by the time you knock.
+? coat=5
+(still) You have promised sixty men eight years of wages. In my name. Out loud.
+> Yes, ma'am.
+  [pell] Nineteen thousand, four hundred and four, ma'am. I have it here. It has been in the drawer.
+> They were owed it, ma'am.
+  [pell] Nineteen thousand, four hundred and four, ma'am. They were. It has been in the drawer.
+(cross) It has been *where*?
+[pell] You said there was nothing to pay them with. I did not think you would like to hear what there was.
+(still) Pay them. Pay them today. And somebody paid Captain Sorrel in new candles, with my mark on.
+[pell] Two hundred. They are signed for. (still) They are signed for in my name, ma'am. It is not my hand.
+[townswoman 3] (still) That's what I'd say, if it was mine.
+Enough. I have four people left at this table, and I should like to go on having them.
+(point) Lord Marrow has my fire, and Lord Fenn has my dead. Sorrel had leave to cross from both of them.
+So both of them knew him. Ask what they knew. That ring and that token will get you in at either door.
+! give:point.2 finish:coat begin:fire begin:dead
+[townswoman 3] Choose which you go to first. The other one will have heard about it by the time you knock.
+? fire=8 old.kiln
+(still) So he had sat up there all this time, with a hole in the floor, and no fire, and not one of them left him.
+> He said Ambrose was on the cliffs, that day.
+  (still) Did he. (still) He was a careful man. I wonder that he told you that.
+> They still took their coats off for him.
+  (still) I could have knelt to a man like that. I never said so.
+! give:point.3 finish:fire
+? fire=8 done:dead
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
 And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
-Tansy will be furious. I am going to give her a medal.
-! give:point.3 finish:fire begin:sun begin:fires
-> Then there's only the sun.
-  Yes. The oldest of them has it. Vesper.
-  I do not think she is wicked. I think she liked the evening, and did not want it to end.
-  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
-> How do I fight the sun?
-  One does not. One fights what is wrapped round it. Vesper.
-  She liked the evening, I think, and did not want it to end.
-  (sigh) I have some sympathy. But I am *so* tired. Go west. Find Hob, at the lighthouse.
+> Lord Marrow's dead, ma'am.
+  (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
+> He said Ambrose was on the cliffs, that day.
+  (still) Did he. (still) He was a careful man. I wonder that he told you that.
+(sigh) That is the fire, and that is my dead. There is only the one thing left that anybody took.
+! give:point.3 finish:fire begin:siege
+(still) Sit down a moment, when you can. I have something to tell this table, and I have put it off.
+? fire=8
+(glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
+And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+> Lord Marrow's dead, ma'am.
+  (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
+> He said Ambrose was on the cliffs, that day.
+  (still) Did he. (still) He was a careful man. I wonder that he told you that.
+! give:point.3 finish:fire
+(point) Lord Fenn has the rest of what is mine. He will be very polite to you. Do not let him.
+? dead=8 old.dirge
+(still) Then he is gone as well, and the lake is only a lake. I ought to have gone down there, and not written.
+> He said you wrote to him. About the Prince.
+  (still) Yes. (still) Ask me once more, when this is over. I shall have no excuse then.
+> He only wanted company.
+  (still) We all did, child. It is not an excuse. I have tried it.
+This was Dame Hester's. She left it in my hand, as she went up, and it went *through*. You had better have it.
+! give:charm.wishbone give:point.3 finish:dead
+? dead=8 dead.sworn done:fire
+(still) They came up the hill without a sound, and went and stood where they used to stand. All forty.
+Dame Hester saluted me. I have had a speech ready for eleven years. I could not find the front of it.
+> She says they found the Prince. He wouldn't come.
+  (still) Yes. I know that, child. (still) Not here. I will tell you all of it, and I will do it sitting down.
+> You asked me to find out what they knew.
+  (still) And now you know that there is more. I will tell you all of it, and I will do it sitting down.
+This was hers. She put it in my hand and it went *through*, so you had better have it.
+! give:charm.wishbone give:point.3 finish:dead begin:siege
+(still) Come to the table, when you can. I have put it off.
+? dead=8 dead.sworn
+(still) They came up the hill without a sound, and went and stood where they used to stand. All forty.
+Dame Hester saluted me. I have had a speech ready for eleven years. I could not find the front of it.
+> She says they found the Prince. He wouldn't come.
+  (still) Yes. I know that, child. (still) Ask me once more, when this is over. I shall have no excuse then.
+> They'll stand one more night, ma'am.
+  (still) For me. I have done nothing to be stood for. I shall have to think of something.
+This was hers. She put it in my hand and it went *through*, so you had better have it.
+! give:charm.wishbone give:point.3 finish:dead
+(point) Lord Marrow has my fire. He is not a bad man. I should find him easier if he were.
+? dead=8 done:fire
+(sorry) I counted them. As they went up. I got to thirty-nine, and I thought, no, please.
+And then there he was, a little late, putting his hat straight.
+> They found the Prince, ma'am. He wouldn't come.
+  (still) Yes. I know that, child. (still) Not here. I will tell you all of it, and I will do it sitting down.
+> That's forty, ma'am.
+  (still) Forty. I have said all the names, and for the first time nobody was missing.
+There are *stars* where they went. I had forgotten one could look up.
+This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
+! give:charm.wishbone give:point.3 finish:dead begin:siege
+(still) Come to the table, when you can. I have something to tell it, and I have put it off.
+? dead=8
+(sorry) I counted them. As they went up. I got to thirty-nine, and I thought, no, please.
+And then there he was, a little late, putting his hat straight.
+> They found the Prince, ma'am. He wouldn't come.
+  (still) Yes. I know that, child. (still) Ask me once more, when this is over. I shall have no excuse then.
+> That's forty, ma'am.
+  (still) Forty. I have said all the names, and for the first time nobody was missing.
+There are *stars* where they went. I had forgotten one could look up.
+This was Dame Hester's. She was the first through the gate. She did not look back, so I did it for her.
+! give:charm.wishbone give:point.3 finish:dead
+(point) Lord Marrow has my fire. He is not a bad man. I should find him easier if he were.
+? siege=1
+(still) Sit down, please. That was Sir Osric's chair. I should like it not to be empty.
+[pell] There is a light on the western road, ma'am. It is not one of ours. It is walking.
+[pell] I make it nine hundred. They have not one lantern among them. They do not seem to need it.
+They are called the Gilded. They are coming here because the fire is home, and the dead are home.
+There is one thing left to put right, and they would not live through it. Nor would he.
+> Who wouldn't?
+  (still) My son.
+> The Prince is alive?
+  (still) Yes. He has been alive the whole time.
+I told this country that a monster took the sun. I had it cried in the square. (still) There was no monster.
+There was a boy who said that he would be home before dark.
+He was late. It was only a *little* late. And I said to Ambrose, hold it. Just until he is in.
+[wizard] (sorry) She's very old, Vesper, and she isn't clever, and she loved it so. I sang to her. That's all.
+[wizard] I meant a quarter of an hour. She didn't know how to let *go*.
+I sent forty knights to fetch him, and I told them it was to kill a beast. He would not come.
+And then I had lost them too, and there was nobody to whom I could say why.
+> Why did nobody end it?
+  Because nobody knew that it could be ended by anyone but me. (still) I have had eleven years to do it in.
+> But you sent for the egg.
+  (still) Yes. I had made up my mind. It took me eleven years. I told this table, and nobody else.
+[pell] And one of us paid to have it late.
+(still) Yes, Chancellor. I had got as far as that.
+[townswoman 3] (still) They'll be on the causeway inside the hour. Where do you want me, ma'am?
+At the gate, Orla. Where else would I want you.
+(point) You have done more fighting this year than any of us. Where are we to put them?
+> Out on the causeway, in front. | | +plan.causeway
+  [townswoman 3] In the open. (still) It's what I'd have done, at your age.
+> Up on the wall. | | +plan.wall
+  [townswoman 3] They'll see what's coming. (still) I never knew if that was a kindness.
+> In the court, behind the gate. | | +plan.court
+  [townswoman 3] That gate won't break. (still) No. It's not a bad thing to have thought of.
+[pell] I should like something to hold, ma'am. I had thought, the fire iron.
+(still) Nobody in this room is to be a hero. I have had forty of those.
+! step:siege=2
+? siege=6 dead.sworn
+(still) She carried him up those stairs the night he was born, because I could not.
+(still) And I looked straight at her, and I gave her the gate.
+They went up, after. From the wall, one at a time. Hester was the last. This time she looked back.
+> Orla said he's at the Evenhall.
+  (still) I know where he is, child. I have always known where he is.
+> She said he'll ask after you.
+  (still) He will. He was brought up to. If he asks whether I am well... no. You will know what to say.
+I shall not ask you to bring him home. I asked forty people that.
+(point) The light that stood across the western road went out with the last of them. Find Hob, at the lighthouse.
+And there are fires on six hills now. I can see two. I should like to know that the others are real.
+! give:point.2 finish:siege begin:sun begin:fires
+? siege=6
+(still) She carried him up those stairs the night he was born, because I could not.
+(still) And I looked straight at her, and I gave her the gate.
+[pell] The inner door held, ma'am.
+(still) I heard you holding it. I have thought ill of you for a year, Chancellor. I had it the wrong way about.
+> Orla said he's at the Evenhall.
+  (still) I know where he is, child. I have always known where he is.
+> She said he'll ask after you.
+  (still) He will. He was brought up to. If he asks whether I am well... no. You will know what to say.
+I shall not ask you to bring him home. I asked forty people that.
+(point) The light that stood across the western road went out with the last of them. Find Hob, at the lighthouse.
+And there are fires on six hills now. I can see two. I should like to know that the others are real.
+! give:point.2 finish:siege begin:sun begin:fires
+? sun=7
+(still) I watched it go. I had forgotten how quickly it does it, at the end.
+(still) Do not tell me yet. Stand there a moment. I should like to go on not knowing it.
+(still) Now. (still) Was he coming home?
+> No, ma'am. He knew you were waiting. He stayed. | | +prince.truth step:sun=8
+  (still) Then he could see it. The lamp, in that window. I did wonder. (still) Thank you. Nobody else would have.
+> He'd got his coat on. He was only late. | | +prince.kind step:sun=8
+  (still) The grey one. (still) It is cold, on those cliffs. I am glad that he had it on. (still) You are a good child.
+? sun=8
+Nobody has told the town. They are all out in the square, with their heads back. Somebody is singing to them.
+[pell] (still) There is the law, ma'am.
+Yes, Chancellor. Now there is the law.
+Whoever a dragon wakes for may sit there. I have sat there thirty years, and did one thing in it that mattered.
+It is yours, if you want it. It is mine, if you say so. Or it is nobody's.
+> I'll sit in it. | | +crown.mine do:dawn finish:sun
+  (still) Then take my arm. It is a high step. Everybody falls up it the first time.
+> You sit down, ma'am. I'll stand by you. | | +crown.maud do:dawn finish:sun
+  (still) After that? (still) Then they shall hear it from me. All of it, in the square. In the *morning*.
+> Leave it empty. | | +crown.none do:dawn finish:sun
+  (still) Yes. (still) Then somebody had better fetch a longer table.
 ? fires=2
 (glad) Go on, then. All of them. Leave nothing *out*.
 > They look like somebody's home.
   (sigh) Yes. That is what they were for.
 ! give:ends.200 finish:fires
-? sun=5
-Shh. I am asleep.
-> It's morning, ma'am.
-  I know. I can hear it. (sigh) Leave the window open.
-> Yes, ma'am.
-  ...Is it still there? (sigh) Good. Leave the window open.
+? once dawn crown.mine
+(glad) Good morning, Your... (still) No. I shall get used to it. You have ink on your chin.
+There are forty-one things to sign. I have sorted them by how cross people are.
+> Do I have to?
+  (laugh) No. That is the whole trouble with it. Nobody will ever tell you that you have to.
+> What was the first thing you did?
+  I asked what there was for breakfast. (still) It was a better beginning than most of what came after.
+(sigh) Now I am going to lie down. In a bed. If the sun does anything, you will have to see to it.
+! give:point.1
+? once dawn crown.maud
+(still) I told them. In the square, standing on a box. All of it, from the quarter of an hour.
+> What did they do?
+  (still) Nobody said a word. And then somebody's grandmother brought me a chair.
+> Were you afraid?
+  (still) Yes. And then somebody's grandmother brought me a chair.
 I sent forty knights, and it was the squire who minded the horses.
-I have been trying to think what one gives a person for that. I keep falling asleep.
-(point) There is a coat of Dame Hester's on the hook by the door, and a key in the pocket.
-It is for the front gate. You may come in whenever you like, now. You need not say why.
-! give:point.1 finish:sun
+There is a coat of Dame Hester's on the hook by the door, and a key in the pocket. It is for the front gate.
+You may come in whenever you like, now. You need not say why.
+! give:point.1
+? once dawn crown.none
+(glad) It took four men and a saw, but there is a table in there, with sixteen chairs, and they are all *talking*.
+The smith has one. Somebody's grandmother has one. There is a goblin. I did not ask.
+> Which one's yours, ma'am?
+  The one by the window. (sigh) I slept through the whole of it. It was the best meeting I have ever been to.
+> And the big chair?
+  Pip sits in it, when he thinks that nobody is looking. (sigh) I do not think that I shall say anything.
+! give:point.1
 ? once done:forty
 (sorry) That is the tenth ring. The others came home in Osk's boat, a few at a time, years ago.
 I have them in a drawer.
 (sigh) Dame Hester. Sir Coll. Old Bartle, who could not ride. I can say every one of them now.
 Will you have this? It was to go to whoever finished the job.
 ! give:weapon.patience
+? letter=3 siege<2
+(still) You have read it. You have read it, and you brought it to me anyway. I shall remember that.
+> What did you ask him to do?
+  (still) A kindness. It was to last ten minutes.
+> He thinks it's his fault.
+  (still) I know that he does. I have let him.
+Tell him it was a kindness. Tell him I said who it was that *asked*.
+! step:letter=4
 ? letter=3
-(laugh) Is that Ambrose's letter? The one saying it was his fault?
+(sigh) Is that Ambrose's letter? The one saying it was his fault?
 > You knew?
   He tells me every Tuesday. It has been a very *long* Tuesday.
 > It's private, ma'am.
   It is not. He talks in his sleep, and he sleeps in the chapel, and it echoes.
-He made the afternoon a little longer once, for my birthday.
-That was a kindness, and it lasted ten minutes. Tell him I said so.
+He made the afternoon a little longer once, for my birthday. That was a kindness, and it lasted ten minutes.
+It was I who asked for more. Tell him I said so.
 ! step:letter=4
 ? forty has:item.ring
 (sigh) That is one of theirs. Let me see it in the light.
@@ -119,15 +304,34 @@ That was a kindness, and it lasted ten minutes. Tell him I said so.
   (sigh) Thank you. I remember. I remember every one of them. There. That is one more who is home.
 > Not yet.
   (sigh) No. I know. It is easier while there is still one to look for.
-? sun=1
+? siege>1 siege<6
+(still) I am quite all right. There is a door, and there is a Chancellor behind it with a fire iron.
+Go *on*, child. I have never been so well looked after in my life.
+? sun sun<7
 (point) Go west, as far as there is. Hob keeps the light there. Be kind to his knees.
+(still) Be kind, if you can.
+? coat
+(point) The Rustwood. Captain Sorrel had a way with a story, when he was mine. Mind that.
+~ dawn crown.mine
+You hold it like a shield. It is only a pen.
+(glad) I have had *nothing* to do since Thursday. I recommend it. You may not have any.
+~ dawn crown.none
+They voted on the soup. It took an hour. (sigh) It is very good soup.
+(still) I go past that chair, and I do not look at it. I am getting better at that.
+~ dawn prince.truth
+(still) I have put the lamp out. In the window. I did it myself.
+Shh. One is asleep. (sigh) Five more minutes.
 ~ dawn
-Shh. One is asleep.
-(sigh) Five more minutes.
+(still) I had them hang his other coat in the hall. By the door, where it would be.
 Is it always this bright? How marvellous. Shut the curtain.
+~ done:siege
+(still) Her stick was still against the wall, in the chapel. I had to ask somebody what it was doing there.
+I have been saying forty names. (still) I have put one more at the end. I do not care what anybody thinks.
+~ freed.kiln freed.dirge
+It is so *warm*. And it is so quiet. I keep expecting to be told off.
 ~ freed.kiln
-Go west, child. I shall be here. I am always here.
 I put on the good crown. One never knows.
+(sigh) I am warm. I had forgotten that it makes one sleepy. That will not do.
 ~ freed.dirge
 I tried lying down. Just to see. It is very much as I remember it.
 The hall is quieter without them. I had not noticed it was loud.
@@ -138,37 +342,87 @@ I am not tired. I am *resting my eyes at* you.
 Mind the third step. The mason went after a dragon halfway through it.
 Forty knights, and what comes back is a squire with an egg. I do not say it is worse.
 
+# pell | Chancellor Pell | the chancellor
+@ council 1 | road | sit
+@ council 1 | coat=5 | sit
+@ council 1 | siege=1 | sit
+@ door keep 0 -1 | siege>1 siege<6
+@ throne -3 -4 | sun=8
+@ person pell
+? road
+(work) One squire. One egg, or something like one. I have had to rule a new column.
+? siege>1 siege<6
+(still) I have barred it. I shall be standing behind it. I have never hit anybody. I believe one simply begins.
+If it opens, it will not have been me. I should like somebody to know that.
+? once
+(work) One squire, living. One dragon, small. Two horses, missing. One horse, we think, fat.
+> What do you do here?
+  I write down what there is. I write down what there was. I take the one from the other, and say nothing.
+> Who knew which road he'd take?
+  (still) I did. So did three others. I was here that evening. I am always here. I know that is not an answer.
+You should not trust me. I would not. On paper I look extremely bad.
+? once felled.sorrel
+(still) Two hundred tall candles, drawn from stores. That is my name under it. That is not how I make a P.
+> Who could have done it?
+  Anybody who can write, and has the run of this hall, and has never once been asked where they were going.
+> I don't know if I believe you.
+  No. On these figures I should not, either.
+Whoever it was pressed very hard. As if it were a thing one held on to. (still) I have noticed nothing else.
+? once done:siege
+(still) Forty years I have kept the accounts of this house, and she polished pews. I never asked her to sit down.
+I have burned my hand. On the iron. It is a *ridiculous* place to hold it.
+~ dawn crown.mine
+I have put you down under "Crown, sundry". I shall need to know your hat size. (sigh) I shall need your *name*.
+~ dawn crown.none
+Sixteen opinions. I write them all down. It is the first time the minutes have been longer than the bill.
+~ dawn
+(still) It balances. Eleven years, and it balances. I have checked it four times. I am going to go *outside*.
+~ done:siege
+She nods to me in the corridor now. Her Majesty. I have walked that corridor nine times today.
+~ sorrel.hanged
+I struck sixty names off the roll today. I had never done it. I had been keeping their pay in a drawer.
+~ sorrel.spared
+Nineteen thousand, four hundred and four. I paid it out by hand. One of them *shook* it. I had to sit down.
+~
+Four thousand candles, at nine hours each. I know to the evening when we go dark. I have not told anyone.
+I am aware that people stop talking when I come in. It saves a good deal of time.
+
 # wizard | Ambrose Tull | the wizard
-@ hearth 3 -3 3 | !done:road
+@ council 3 | road | sit
+@ council 3 | coat=5 | sit
+@ council 3 | siege=1 | sit
+@ hearth 3 -3 3 | siege>1 siege<6
 @ person tull
-? road=9 freed.hawthorn
-(wave) Ambrose Tull. Wizard. I had a speech about which one to start with.
-(shrug) You appear to have started.
-(point) Tell her. She has been standing at that window for an hour, and she thinks it is *me*.
-! finish:road
+? road=9 felled.sorrel
+(wave) Ambrose Tull. Wizard. I had a speech, about being careful of Captain Sorrel.
+(shrug) You appear to have been. In your way.
+(point) Tell her. She has been asking that chair questions for an hour.
+! finish:road begin:coat
 ? road=9
 (wave) Ambrose Tull. Wizard. I told Her Majesty it was a paperweight, so this is awkward for me.
 > It's a dragon.
   (shrug) It *has become* a dragon. I maintain that it was a paperweight at the time.
 > It bit me.
   (glad) Then it has teeth, and the diet is settled. Good. One less thing to look up.
-Now. Four of them, grown. Each took the one thing it could not do without, and lay down on it.
-The spring. The dead. The fire. The sun.
-Kill the dragon and what it took goes *home*. I am mostly sure of that.
-> Mostly?
-  (cross) I am a wizard. If I were entirely sure I would be a clerk.
-> And the knights?
-  They went for the big one first. Every one of them. I did say. One starts with the *small* one.
-(point) So. Hawthorn, in the Rustwood. But you cannot go hitting dragons with only a bit of iron.
-There is a ring of stones on the wood road. Stand in it. *Listen.*
-! finish:road begin:spring
+There are four others, grown, and each of them lay down on something. The fire. The dead. The spring. The sun.
+And where somebody can get anything out of a dragon, there is a lord sitting on it. You will meet them.
+> Who took the sun?
+  (still) Vesper. It was... that was a monster. That is what's written down. I wrote it down.
+> Why did somebody want Sir Osric late?
+  (still) I don't know. I do wish I didn't know. I mean that I don't.
+(point) Captain Sorrel will have had it from somebody. He's in the Rustwood, past the goblins' caravan.
+But you can't go among crossbows with only a bit of iron. There's a ring of stones on the wood road.
+Stand in it. *Listen.*
+! finish:road begin:coat
 ? road<9
 (sorry) I'd go and see the Queen first. I would. I haven't, but I would.
-? spring=1
+? coat=1
 (point) The stones, on the wood road. You stand in the middle and you listen. It is not a *trick*. I also felt silly.
-? spring=2
+? coat=2
 (glad) You have learned something! It is all over your eyebrows.
-? once freed.hawthorn letter=0
+? siege>1 siege<6
+(sorry) I'm to stay by the fire and not do anything clever. She was very clear. She said it *twice*.
+? once felled.sorrel letter=0
 (sorry) I wonder if you'd do a small thing for me. It is not important. It is a letter.
 I left it at the old watchtower, in the Rustwood, eleven years ago.
 I was going to send it, and then I was going to burn it, and then there was an owl.
@@ -177,11 +431,18 @@ I was going to send it, and then I was going to burn it, and then there was an o
 > I'll fetch it.
   (sorry) Don't read it. Or do. I am mostly sure I would rather you didn't.
 ! begin:letter
+? once done:coat !freed.hawthorn
+(still) There's one nobody will send you to. Hawthorn. She's got the spring, and she's got it all to herself.
+She isn't anybody's. No lord, no chains. She's older than the lot of us, and that wood is *hers*.
+> Should I go?
+  I shouldn't like to say so. I only mention that we haven't had a flower in eleven years.
+> Is she wicked?
+  (sigh) No more than winter is. I only mention that we haven't had a flower in eleven years.
+Ask Fennel Ash, if you do. She keeps bees out there. She hasn't any bees.
 ? letter=2
 (sorry) You have it. You have read it. I can tell, you are being *nice* to me.
-> It wasn't you. It was a dragon.
-  I had got quite used to its being me. I'd get up, and I'd think: well, Ambrose, at least you know what you did.
-  Take it to her. I can't. I've had it written for eleven years, and I still can't do the stairs.
+> What did she ask you to do?
+  (still) That's hers to say. I can't. (sigh) Take it to her, would you? I still can't do the stairs.
 > Do you want me to burn it?
   (sigh) No. I did think so. But no. Take it to her. I have never been able to do those particular stairs.
 ! step:letter=3
@@ -189,25 +450,32 @@ I was going to send it, and then I was going to burn it, and then there was an o
 (shrug) She's in the hall. I'll be here. Not listening.
 ? letter=4
 (sorry) What did she say?
-> That it was a kindness, and it lasted ten minutes.
+> That it was a kindness. That she asked.
+  (still) She said that? Out *loud*? I had it down as the end of the world, and that I did it.
+> That it was meant to last ten minutes.
   (sigh) Ten minutes. I had it down as the end of the world.
-> She already knew.
-  (sigh) Every Tuesday? Out *loud*? And she never... well. Well. I had it down as the end of the world.
 Here. It's a button. It came off the robe the day I did the birthday. I have been keeping it as *evidence*.
 ! give:charm.button give:spell.double give:point.1 finish:letter
+? once done:siege !dawn
+(sorry) You'll hate me a little. That's all right. I've been doing it for years, and I'm quite good at it.
+> What is she like? Vesper?
+  (still) Like a big dog that's been told to stay. She's held on to it because I *asked* her to.
+> Can't you tell her to stop?
+  (still) I've sung it from that window every evening for eleven years. She's too far up. She can't hear me.
+(still) When you... if you can, do it quickly. It wasn't her fault. It was never her fault.
 ? once freed.kiln
 (glad) I lit a pipe. I have been carrying a pipe for eleven years, as a sort of *gesture*.
-(sorry) The last one is Vesper. I looked her up. It says: do not. And then the page is burnt.
+(shrug) It's horrible. I'd forgotten. I'm going to have another.
 ? once freed.dirge
 I had a man in the chapel, a ghost, very decent. We used to do the crossword.
 (sigh) He went up with the others. He left it *finished*.
 ? once dawn
-(laugh) It's *morning*! I had a lecture prepared, and I find I don't want to give it!
+(still) It's *morning*. I had a lecture prepared, and I find I don't want to give it.
 I was mostly sure, you know. I was never once entirely sure.
 ~ dawn
 (glad) I've struck out four chapters. I have never been so happy to be *wrong*.
 (shrug) It goes up, it comes over, it goes down. I am writing it *down*, in case it forgets.
-I went to bed. On purpose. In the *dark*.
+(still) I sang to her again, last night. Out of the window. I know. I just thought that somebody should.
 ~ freed.hawthorn
 There is a bird outside my window that does not know any songs. It is doing its best.
 (shrug) Your dragon is growing. I measured it with a stick. It ate the stick.
@@ -320,25 +588,31 @@ I'm going to be a knight. Or a goose. I haven't decided.
 # smith | Marrow | the smith
 @ person marrow
 ? fire=1
-(sigh) Sit. No. Stand, then.
-I heat iron on candles. Four hundred, and a blanket to keep it in. Nine hours, for a hinge.
-Kiln has the fire. Not the heat of it. The wanting to.
-He's in the great forge, top of the Stair. Doors shut.
-> How do I open the doors?
-  (shrug) Ask Garrick, on the mountain. He shut them.
-> I'll bring it back.
-  (nod) Garrick, on the mountain. He shut the doors. Ask him how.
+(still) That's a hammer, on that string. I know that hammer. I cut the die for it.
+> It's a token. It opens the road to Kilnhall.
+  I know what it opens.
+> Is that your name? Marrow?
+  (still) It's not a first name. It's a house.
+Same mother, Hald and me. His father came down off the mountain. Mine shod horses.
+There's a dragon under his hall. Four chains. I made two of them. He said they were for a bridge.
+> What did you do?
+  Asked. He put me out. In the snow. (still) He let me keep the hammer.
+> Is he a bad man?
+  (still) No. That's what's wrong with it. Ask him how many he's kept warm.
+They'll not open to a sword up there. They'll open to a *light*. Oldest rule there is.
+Whoever brings a light to that door can't be turned away. Not by him. Not even me.
+(shrug) I never had one that'd burn the whole way up. Ask Tansy.
 ! step:fire=2
-? fire=6
-(glad) Listen.
+? fire=7
+(still) Listen.
 ...That's a *fire*.
-(laugh) Hear it? It's *grumbling*! They do that!
-> It suits you.
-  Give me your hand. No, the other. There. That's how warm it's meant to be.
-> What will you make first?
-  (glad) A hinge. Four minutes.
-I had this put by. He'd slag all over him. I hammered it while it was still cross.
-! give:armour.slag step:fire=7
+(still) Did he say anything?
+> He counted them all out, first.
+  (still) Yes. That'd be him. (still) He carried me on his shoulders once. To see over a wall.
+> Runa says there's a place laid for you.
+  (still) She was six when I went. She held on to my apron. (still) I had to undo her *fingers*.
+I had this put by, for when I went up there myself. I was always going to. It was only the one road.
+! give:armour.slag step:fire=8
 ? once
 (nod) Marrow.
 > I'm...
@@ -351,7 +625,7 @@ Bring a blade and some candle-ends. I make it hit harder. That's what I do.
 (glad) Slept. Got up. Did it again.
 ! do:shop.smith
 ~ freed.kiln
-(work) Four hinges since breakfast. No doors.
+(work) Four hinges since breakfast. Runa wants a door. I said, what kind? She said, one that opens.
 (glad) Stand nearer. It's free. The hammering isn't. But it's quicker now, so it's less.
 ! do:shop.smith
 ~ freed.hawthorn
@@ -366,18 +640,151 @@ Candles go down. Iron stays put. That's all the philosophy I have.
 Osric never cleaned that. I can tell from here.
 ! do:shop.smith
 
+# runa | Runa Marrow | Lord Marrow's daughter
+@ hearth 3 -4 2 | siege=1
+@ person runa | siege<2
+@ person runa | done:siege
+? fire=3
+(still) Stop there. (still) Is that a light?
+> It's for your door.
+  (still) Nobody's brought one in eleven years. They come to take some away.
+> I want to speak to Lord Marrow.
+  Kneel, and you're warm. That's all it is. People walk nine days to do it. I've found the ones who took ten.
+Three hundred, in there. They sleep like stones. I don't. (still) You look at me as if you can see that.
+(still) Put your hand on the step. Flat. There.
+When they work the bellows, he breathes in. (still) He doesn't always breathe out.
+> What does your father say?
+  That it's the mountain. He says it looking at me.
+> Does nobody else hear it?
+  I've asked. They say, what noise? They say it very *fast*.
+(still) Well. You brought a light. I've to let you in. It's the only law up here that I still like.
+Go on. He'll stand up when he sees you. He does that for everybody.
+! take:item.longcandle do:forge step:fire=4
+? fire=4 !felled.hald
+(still) Go on in. I'm on the door. (still) I'm always on the door.
+? !felled.hald
+(still) Nobody gets turned away from here who brings a light. Have you got a light?
+(still) No. Then I've to ask you to kneel, and I don't feel like asking anybody that today.
+? fire=6 old.kiln
+(still) He counted them out past him, sitting there. I could see his mouth. Three hundred and eleven. And then he stopped.
+> He was a good man.
+  He was. And he did that. I've got to carry both. They don't go in the same hand.
+> Did you sleep, since the dragon?
+  (still) No. (still) I thought I would. I lie there, and I listen for him.
+They want me to sit in his chair. I said I'd stand. I've ninety hammers here who can hold a door.
+If your Queen wants them she can *ask*. And tell my aunt the door's open. I've had it taken off.
+! step:fire=7
+? fire=6 kiln.loose
+(still) He went up through the roof. We've left the hole. People keep going to *look* at it.
+Father held the last chain till everybody was past him. I counted them. Three hundred and eleven.
+(still) He was counting too. I could see his mouth.
+> He was a good man.
+  He was. And he did that. I've got to carry both. They don't go in the same hand.
+> Did you sleep?
+  (still) I lay down. It was so quiet. I got up again, to check on it.
+They want me to sit in his chair. I said I'd stand. I've ninety hammers here who can hold a door.
+If your Queen wants them she can *ask*. And tell my aunt the door's open. I've had it taken off.
+! step:fire=7
+? fire=6
+(still) It's quiet. (still) I wanted it quiet for eleven years. I thought I'd sleep.
+Father held the last chain till everybody was past him. I counted them. Three hundred and eleven.
+(still) He was counting too. I could see his mouth.
+> He was a good man.
+  He was. And he did that. I've got to carry both. They don't go in the same hand.
+> Did I do right?
+  (still) He'd stopped pulling. It was quick. I don't know. Ask me when I'm old.
+They want me to sit in his chair. I said I'd stand. I've ninety hammers here who can hold a door.
+If your Queen wants them she can *ask*. And tell my aunt the door's open. I've had it taken off.
+! step:fire=7
+? siege=1
+(still) She asked. She wrote it herself. There was a word crossed out, and it was "require".
+~ dawn
+(glad) I slept through it. The morning. They had to *tell* me. Best thing anybody ever told me.
+~ done:siege
+We held. (still) Eleven of mine didn't. I know where each one used to sit.
+~ kiln.loose
+He came back. Not close. He sat on the ridge, and looked at us, and went. (still) I waved. I felt stupid. I waved.
+~ freed.kiln
+People come up to get warm. I say, you've a fire at home now. They say, yes. They sit down anyway.
+~
+(still) My aunt says I get it from her. The not sleeping. I said I get it from the floor.
+
+# lord.hald | Lord Hald Marrow | Lord Marrow
+? !met.hald freed.kiln
+(still) Come nearer. There is no fire. You will know about that. We sit close.
+Three hundred and eleven. They could have gone down to the valley, where it is warm. They asked me what I would do.
+> There was a dragon under this floor.
+  (still) There was. He was in pain, and I weighed it every evening. One of him, and three hundred and eleven of them.
+> You could all come down.
+  (still) To kneel to a woman who burns four thousand candles, and ask her for one.
+(still) You came up my stair, and went in under my floor, and never knocked. I would have given you supper.
+Everybody back to the wall. Take the little ones out of the way. (still) I am sorry. It has to be somebody.
+! +met.hald
+? !met.hald
+(still) Come nearer the fire. Nobody ever talked sense with cold hands. You've walked. Have you eaten?
+> There's a dragon under this floor.
+  (still) There is. He is in pain. I know it, and I weigh it, every evening. One of him. Three hundred and eleven.
+> Your daughter can hear him.
+  (still) So can I. And I weigh it, every evening. One of him. Three hundred and eleven of them.
+The small one there, by the post. She was born in this hall. She's nine. She has never once been cold.
+The winter before we had him I buried sixty-two. I dug for all of them. Nobody else could get a spade in.
+What does your Queen burn, in that house? Four thousand candles? Who went without those?
+(still) I make one offer, and it's a kind one. Kneel, and be warm. Send for your mother.
+> No, my lord. | | +met.hald
+  (still) No. (still) I think the better of you. I wish that it were any use to either of us.
+> Kneel. | | +met.hald +knelt
+  (still) There. Was it so hard? Now give me your word that there is nothing under my floor.
+You'll go down, and tell them what you heard here, and they'll come up with axes. It will be sixty-two again.
+Everybody back to the wall. Take the little ones out of the way. (still) I did mean it, about the supper.
+? down.hald !felled.hald freed.kiln
+(still) Three hundred and eleven. (still) What do I say to them?
+> There's fires lit, in the valley. There's room.
+  (still) Room. (still) I never found a way to do that sum.
+> Ask your sister.
+  (still) Bera. (still) She asked me one question, and I put her out in the snow for it.
+I had a letter about your wagon. No name. "Let it be late, and the light will last, and your fire with it."
+(still) I burned it. I ought to have sent it back.
+No beast thought of this, you know. My shepherds saw her wizard on the west cliffs, that Tuesday. Singing.
+(still) Runa. Take them down. Count them, as they go.
+! do:felled.hald
+? down.hald !felled.hald
+(still) Three hundred and eleven. (still) What do I say to them?
+> The fire's going home. To everybody.
+  (still) Everybody. (still) I never found a way to do that sum.
+> Ask your sister.
+  (still) Bera. (still) She asked me one question, and I put her out in the snow for it.
+I had a letter about your wagon. No name. "Let it be late, and the light will last, and your fire with it."
+(still) I burned it. I ought to have sent it back.
+No beast thought of this, you know. My shepherds saw her wizard on the west cliffs, that Tuesday. Singing.
+[runa] (still) Father. The floor.
+(still) That's the last chain. I can hold it. I can hold it a while. Runa. Count them out.
+! do:felled.hald
+
+# lord.kiln | Runa Marrow | Runa
+? down.kiln !freed.kiln
+(still) Wait. Don't. (still) Look at him.
+He's stopped pulling. He's looking at the door.
+(still) My father's dead of him. I'm not going to tell you that he isn't.
+Eleven years he kept us warm. Nobody ever went down to him but to hurt him. I knew. I lay there and I *knew*.
+There's the pins, in the collar. Two blows and they're out. (still) Or there's one blow, and it's over for him.
+I've tried to say which. I can't. (still) You'll have to.
+> End it. | | +kiln.slain do:freed.kiln
+  (still) Yes. (still) Let me get a hand on him first. There. (still) There. It's only me. Now.
+> Knock out the pins. | | +kiln.loose do:freed.kiln
+  (still) Go on, then. (still) Go *on*. Nobody's got hold of you.
+
 # chandler | Tansy Wick | the chandler
 @ person pim
-? fire=3
+? fire=2
 (cross) You want to do *what* with it?
-> Melt it on a door.
+> Carry it up a mountain. Lit.
   That is the Long Candle. Four feet of beeswax. Two years, and the last hive in the country.
   It will burn for a day and a night, if we ever have either.
-> There were four people behind the door.
+> It's for somebody who was put out in the snow.
   (sorry) ...That is the Long Candle. Two years, and the last hive in the country.
   I was keeping it for something that mattered.
 (sigh) Go on, then. Before I do the sum.
-! give:item.longcandle step:fire=4
+! give:item.longcandle step:fire=3
 ? samples=2
 You gave them out? And they thought it was a *trick*?
 > They thought you'd gone soft.
@@ -396,6 +803,14 @@ Have the coat. It's got a pocket for everything, and it's never once been warm e
 > Is all the money candles, here?
   Candle-*ends*. A coin's no use to anyone. An end, you can at least see what you've been given.
 ! do:shop.chandler
+? once done:coat
+(work) Two hundred talls, I sold the castle. And there's nobody up there has lit one. I can *smell* who's burning what.
+> Who came for them?
+  Nobody came. There was a note. Signed Pell, only he writes his name like he's being charged for the ink.
+  This one was put down *hard*. I thought, somebody's cross with him. (shrug) They paid.
+> Are you sure?
+  I made them. I know where my candles are like you know where your feet are. There was a note, signed Pell.
+  Only he writes like he's being charged for the ink, and this was put down *hard*. (shrug) They paid.
 ? samples=0 done:road
 (sorry) You look like you walk about. Would you drop these round? Three houses.
 They're... faulty. They're samples. They're *late*.
@@ -501,7 +916,7 @@ They don't miss me. I looked back. They'd put the boot in charge.
 
 # beekeeper | Fennel Ash | the beekeeper
 @ person bracken
-? spring>1 spring<4
+? hunt=0 !freed.hawthorn done:road
 (wave) Stand still. No. Go on, then. There's nothing to frighten.
 > Where are your bees?
   Gone. Eleven years, this evening.
@@ -512,22 +927,33 @@ They don't miss me. I looked back. They'd put the boot in charge.
 I followed them as far as Old Sorrow. There's a hollow under it.
 The humming goes down and down, until it isn't bees any more. It's breathing.
 > Is that Hawthorn?
-  That's her. She sleeps with her antlers in the roots.
-  When she comes at you, be in front of a tree. Then don't be.
-> How do I fight that?
-  She's blind with temper. When she comes at you, be in front of a tree. Then don't be.
-  And the antlers break, if you're rude to them.
-! step:spring=4
-? bees=0 spring=4
+  That's her. Nobody's put a chain on *her*. She took the spring in there and lay down on it, and that was that.
+> Whose is she?
+  (shrug) Nobody's. It's her wood. She took the spring in there and lay down on it, and that was that.
+When she comes at you, be in front of a tree. Then don't be. And the antlers break, if you're rude to them.
+(still) I'm not asking you to. Nobody ought to. I'd just like to see a flower again, before I'm old.
+! begin:hunt
+? bees=0 hunt=1 !freed.hawthorn
 (sorry) And if you see my bees. I know. But if you do.
 > I'll look. | | begin:bees
   (sorry) They like it if you tell them things. Births, and deaths.
   You're meant to tell the bees. I've eleven years saved up.
 > They'll be dead by now. | | begin:bees
   (cross) Bees aren't *a* bee. They're a habit.
-? spring=4
+? hunt=1 !freed.hawthorn
 (point) Under Old Sorrow. Follow the sunken path down.
 When you can't hear birds, that's normal, there aren't any. When you can't hear leaves, stop.
+? hunt=0 freed.hawthorn
+(still) That was you, then. It went past me like a wave. I sat down in it.
+! begin:hunt
+? hunt=2
+(glad) Look at it. Would you *look* at it. I'd forgotten there was more than one green.
+> She's dead.
+  (still) I know. (still) It was hers, and she wouldn't share it. I'll be sorry for her tomorrow.
+> You can have a flower now.
+  (laugh) I've had four. (still) It was hers, you know, all that. I'll be sorry for her tomorrow.
+This was in the hollow. There's toothmarks. I think she'd kept it since she was small.
+! give:point.2 finish:hunt
 ? bees=0 freed.hawthorn
 (sorry) You've been down there. I can smell it on you. You didn't see any bees?
 I've had none for eleven years, and I'm still listening.
@@ -552,13 +978,20 @@ I still put the smoke on. It's only manners.
 
 # ferryman | Osk | the ferryman
 @ hearth 6 5 3
+? dead=1 old.dirge
+(sigh) You did for that Dirge, I know. I had to row round her. But he's still down there. His lordship.
+Sat at his table, with all the chairs empty. Asks me down for supper. I say I've eaten.
+(point) Under the drowned village. There's a lamp in the window. He'll have what you came for.
+! step:dead=4
 ? dead=1
 (sigh) If you're dead, it's the queue. If you're not, it's four ends, and I'm not going.
 > The Queen sent me.
-  She sent forty others. I took them across. I didn't take them back.
+  She sent forty others. I took thirty-nine across, and one that came late. I didn't take them back.
 > What's the queue for?
-  Saint Orrin's. They want to be let in.
-  (sigh) There's a thing in there called Dirge that's got the keeping of them. Won't let them in. Won't let them go.
+  Saint Orrin's. They want to be let go.
+It's Fenn's water, this. Lord Fenn. Drowned nine years, and still sits down to supper.
+He's got an arrangement. There's a thing called Dirge has the keeping of them, and he tells her who to keep.
+And if you're in with him, he'll send you one of yours back for an evening. (shrug) There's always a boat Thursdays.
 (point) Follow the queue along the planks. There's a knight near the front, new.
 Been dead about a day, and he's already complaining. Talk to him.
 ! step:dead=2
@@ -572,6 +1005,7 @@ Been dead about a day, and he's already complaining. Talk to him.
 Nice morning. (sorry) Was that right? I've been practising.
 ~ freed.dirge
 How are you? (sigh) It's hard, this.
+There's a widow, comes down Thursdays. Nobody for her now. I row her out and back. (shrug) She likes the middle.
 ~ !freed.dirge
 She goes about down there by candlelight. I wouldn't be stood in that water in a thunderstorm. (shrug) Nor would she.
 She's only got old sails for wings. I've patched sails. (shrug) Once the ends go, that's you on the ground.
@@ -581,8 +1015,110 @@ Mind the edge. I say that to everybody. It's nearly always too late.
 (sigh) Water's up. Water's always up.
 They ask if there's a refund. The dead. There isn't.
 
+# picket | Bess | the old soldier
+@ person wat 2 1 | sorrel.spared siege<2
+@ person wat 2 1 | sorrel.spared done:siege
+@ person picket | siege<2
+@ person picket | done:siege
+? !felled.sorrel coat<4
+(still) That's near enough. You'll be Osric's boy.
+> He's dead.
+  (still) I know he's dead. I stood on a wall with him six winters. He sang.
+> I want to see the captain.
+  Everybody wants to see the captain. Nobody ever came to see *us*.
+Third winter there was no pay. Then there were no boots. Then we got a bill for the candles we stood under.
+Captain read out what we were owed. All sixty of us, by name. Took an hour. Then he turned his coat and walked.
+> Who shot Sir Osric?
+  (still) One of ours. He's nineteen. Osric saw him, and said his name. Out loud, like he was *glad*. And the lad let go.
+> Osric wouldn't have hurt you.
+  (still) No. He saw one of ours, and said his name. Out loud, like he was *glad*. And the lad's nineteen, and he let go.
+(still) I'm looking at that tree. It's a good tree. I'll be looking at it for a while.
+! step:coat=4
+? !felled.sorrel
+(still) Still looking at the tree.
+? once sorrel.hanged
+(still) He asked for his hat. They let him have it. I'll give them that.
+> I'm sorry.
+  (still) No. You had a rope and a reason. I've seen it done with less.
+> He said it was him that killed Osric.
+  (still) Did he. (still) Then that's what happened. And you'll not ask Davy about it.
+~ sorrel.hanged
+We cut him down and took him home. Sixty of us. Nobody stopped us. Nobody looked, either.
+~ dawn
+(shrug) Light enough to see my own stitching. I've had this coat on wrong for eight years *and* crooked.
+~ done:siege
+I held that bit there. From that stone to that stone. It's not much. I'd like it noted.
+~
+(shrug) Got boots. Left one's tight. I'm not saying a word.
+Turned it back again, the coat. Red side out. Moths had been at it. (still) It's still red.
+
+# wat | Captain Sorrel | the captain
+@ person wat | sorrel.spared siege<2
+@ person wat | sorrel.spared done:siege
+? once
+(wave) They've given me back the same hook for my hat. Eight years. Nobody'd *used* it.
+> Are you sorry?
+  (still) For the wagons, no. For Osric, every time I sit down. I keep standing up.
+> Will you stand with us?
+  (still) I'll stand where you put me. I've sixty names here who'd like to be owed nothing by anybody.
+(still) There's one of mine won't come in. Davy. He's outside the gate. He's looking at the road.
+Say good evening to him, if you pass. Just that. You needn't mean it yet.
+? once done:siege
+(still) It was her hand, then. On the letter. I'd have known it, if I'd ever seen her write.
+I thought it was a soldier's. No loops in it. I told you that. (still) I told you that, and I never *thought*.
+~ dawn
+(glad) Morning! I've had them up since five. On parade. For no reason. They loved it. They said such *things*.
+~ done:siege
+Fifty-two. I read them out on the wall, after. It was a shorter list. (still) It was paid, though. To the day.
+~
+I had a speech ready for the Chancellor. Eight years, I'd been working on it. He said, "Sign here, please."
+Goblins? By the week. In advance. And they never once sent me a bill.
+Mind your back in a fair fight. Mind everything else in the other kind.
+
+# lord.sorrel | Captain Sorrel | Captain Sorrel
+? !met.sorrel
+(wave) You'll be the boy who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
+> You killed Sir Osric.
+  (still) I gave the order that got him killed. I've looked for the gap between those two. It's not a wide one.
+> Who paid you?
+  (still) Do you know, that's the first thing anybody's asked me in eight years that wasn't "where's the wagon".
+I brought sixty-one of them out here. Third winter, no pay, no boots. Jem Tanner lost both his feet.
+(still) I wrote to the castle about it. It came back, with the spelling corrected.
+So I take wagons. I've fed sixty people for eight years, and I've not lost another one to the cold.
+> You could have asked again.
+  I did ask again. How many times would you have asked, with Jem lying there?
+> They were good wagons. People needed them.
+  They did. So did we. How many times would you have asked nicely, with Jem lying there?
+(still) They sleep at night, out there, because nobody has ever walked in here and walked out.
+I can't have you be the first. I do see that it's not your fault. (sigh) Come on, then.
+! +met.sorrel
+? down.sorrel !felled.sorrel
+(sorry) All right. All *right*. That's me. Put the bows down! Bess, tell them. Put them *down*.
+I was paid in candles. New ones, never lit, the castle's mark still on the foot. Left in a hollow tree.
+One wagon, on the Downs road, to be late. Nobody hurt. It was most particular about nobody being hurt.
+> Who wrote it?
+  No name to it. A plain hand. No loops. Somebody taught to write by a soldier.
+> Late? Not stopped?
+  Late. That was the word. In a plain hand, with no loops. Somebody taught to write by a soldier.
+There's a box under that chair. An eel ring, and a hammer token. Two lords let me through. They'll let you.
+(still) So. It's her law you've got in your hand there, and it says rope.
+They're all stood outside that wall, listening. What's it to be?
+> The Queen's rope. | | +sorrel.hanged do:felled.sorrel
+  (still) That's fair. (still) The lad who shot him is called Davy. Let it have been me. Would you do that? Let it be me.
+> The Queen's pay. All of it. | | +sorrel.spared do:felled.sorrel
+  (still) Say that again. Louder. (still) They can't see your face, you understand. They'll want to have *heard* it.
+
 # ghost.knight | Sir Osric Vane | Sir Osric
 @ door orrin 3 -2 | !freed.dirge
+@ door gate -4 -2 | dead.sworn siege<2
+? dead.sworn freed.dirge
+(cross) Who's on this gate? *Tibb?* Stand up *straight*, man, there are dead people watching!
+(still) You came and got me, then. I said you would. I was saying it to the sandwich man, all day.
+> Are you all right, sir?
+  (still) One more night. She asked us. Nobody's asked me for anything in years that I could actually do.
+> I'm sorry I kept you, sir.
+  (cross) *Kept* me? One more night on that wall, with Hester and Coll! I'd have been *furious* to miss it.
+Keep your guard up. (still) That's... yes. That's how it goes. I've nothing to say about that. Carry on.
 ? dead=2
 (cross) That's my *job* you're doing.
 > Sir Osric!
@@ -592,17 +1128,22 @@ They ask if there's a refund. The dead. There isn't.
   Man behind me has been here nine years. Says it doesn't move.
 (sorry) You minded the horses?
 > They ran off, sir.
-  (sigh) All three? Well. I ran off too, in a manner of speaking. Up in the air, over the wagon, and down on my head.
+  (sigh) All three? Well. I'd have run off too. I saw somebody I knew, and I stood there like a post, being *pleased*.
 > Yes, sir. Mostly.
-  (sigh) Mostly. Well. I ran off too, in a manner of speaking. Up in the air, over the wagon, and down on my head.
-Listen. This Dirge. She comes for the *organ*. One note of it, the lowest. Only the pipe's gone.
+  (sigh) Mostly. Well. I saw somebody I knew, and I stood there like a post, being *pleased*.
+(still) Blue feathers, were they? (still) I told one friend which way I was coming. One.
+> Who, sir?
+  (still) No. One does not say a thing like that about a friend unless one is sure. And I don't care to be sure.
+(cross) Listen. This Dirge. She comes for the *organ*. One note of it, the lowest. Only the pipe's gone.
 The sexton had it out. Lull. Up on the barrows, with a spade.
-(sorry) And take the plate, boy. It's still on the... it's still where I left it.
-It's no good to me. It never really was.
-! give:armour.plate step:dead=3
+(sorry) And take the plate, boy. It's still on the... it's still where I left it. It never really was any good to me.
+! step:dead=3
 ? dead=3
 (point) Mother Lull. On the barrows, west. Big spade. She'll tell you she's busy.
 ? dead=4
+(cross) Fenn? He sent me a *card*. Would I care to dine. I said I was queueing.
+(still) If he offers you me, lad, you're to say no. I'd come, you see. That's what's wrong with it.
+? dead=5
 (glad) You got it! Well, go on. Play it. I'm not going *anywhere*.
 > Are you afraid, sir?
   (laugh) I'm dead, lad. It's wonderfully steadying. (sorry) Keep your guard up. Not like that. *Up.*
@@ -611,6 +1152,7 @@ It's no good to me. It never really was.
 ~
 (cross) Nine *years*, he says. And he's got a *sandwich*.
 Shield up. No. Well... yes, actually. That's better.
+I was late for it, you know. The big ride. They'd gone. I went home and told everybody I'd been at the front.
 
 # ghost.queue | Edith | the woman in the blue scarf
 @ person quill -3 1 | !freed.dirge
@@ -652,11 +1194,15 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
   I took that out for a reason. Every time it sounded, she came up out of that water, and I had more work.
 > Sir Osric sent me.
   Osric. Him with the voice. I'd not got the last spadeful on when he sat up and told me I'd dug it crooked.
-It's the low one. You don't hear it. You feel it in your teeth.
-(sigh) If you play it, she'll come. Up from under.
-(point) Watch the water. It goes flat just before. Get off the flat bit, or I've another to dig.
-! give:item.pipe step:dead=4
-? dead=6
+I've not got it. His lordship sent for it. Two men, very civil, wet to the knees. It's on his wall.
+(still) He had my sister's boy up, once. For an evening. He was just the same. (still) He was just *exactly* the same.
+> Where is he?
+  (point) West, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
+> Will he give it to me?
+  (shrug) He'll offer you anything else first. West, under the drowned village. Lamp in a window. You go down.
+And when you play it, she'll come. Watch the water. It goes flat just before. Get off the flat bit.
+! step:dead=4
+? dead=7
 (sorry) Look at that. Every hole I ever dug, and not one of them in it.
 Eleven years I've been putting them back. We were on first-name terms.
 I kept saying, Lull, next time leave the lid off.
@@ -665,7 +1211,7 @@ I kept saying, Lull, next time leave the lid off.
 > Where did they go?
   (point) Up. I never looked up. I've always been in the other line.
 Go and tell Her Majesty. She'll be counting.
-! step:dead=7
+! step:dead=8
 ? stove>1 !done:stove freed.dirge
 (sorry) Wilf's gone up with the rest. He went *quietly*. First time in his life, and it wasn't in his life.
 This came up with one of the old ones. It never rusts, and it never dries. Go on. It's no use to a gardener.
@@ -690,49 +1236,117 @@ This came up with one of the old ones. It never rusts, and it never dries. Go on
 (work) Six foot. It's always been six foot. I'm four foot eleven.
 It's not that they're any trouble. They're always sorry.
 
+# lord.fenn | Lord Edric Fenn | Lord Fenn
+? !met.fenn freed.dirge
+(still) Do come in. You will find that one can breathe. Forgive the chairs. There used to be somebody in each of them.
+You went to Saint Orrin's, I think, and did what one does with dragons. I am told that it was very bright.
+> They wanted to go.
+  (still) I am sure that they did. Nobody thought to call, on the way out.
+> You were keeping them.
+  (still) I was keeping them *company*. Nobody thought to call, on the way out.
+(still) There is a lady who still comes to the bank on Thursdays. I have run out of things to send up to her.
+I do not think that I can let you go home and be thanked for it. Do stand up straight.
+! +met.fenn
+? !met.fenn
+(still) Do come in. You will find that one can breathe. I insist on it. People are so much easier when they can.
+Edric Fenn. And you are the squire. You have passed our queue, I am afraid. I assure you, nobody in it is alone.
+> They want to go.
+  Do they say so? I have asked them. They say, is there any news from home.
+> You won't let them go.
+  (still) It is not that. When they come to me they ask one thing only. They ask, is there any news from home.
+The first year, a widow stood on my bank for eleven days. In the end I sent him up to her. Only for the evening.
+She comes every Thursday now. They quarrel about a fence. What, precisely, would you have me tell her?
+> That he's dead.
+  (still) We do not use the word. It upsets people, and it has never yet been any help.
+> I don't know.
+  (still) No. I have had nine years to think about it, and no more do I.
+Your Sir Osric is here. He has a voice. I understand that you parted rather quickly. There were things not said.
+He could be at your fire before you are. You need only leave that pipe on my wall, where it is.
+> Would it be him? | | +met.fenn
+  (still) Very nearly. A little less each time. One does not mention it. (still) No. You have not put your sword down.
+> No, my lord. He'd hate it. | | +met.fenn
+  (still) Do you know, you are the first. Nine years. Not one person has ever said no.
+How very sad. I do so dislike to raise my voice. (still) Gentlemen. Would you see to the doors.
+? down.fenn !felled.fenn old.dirge
+(still) Ah. It is cold. (still) I had quite forgotten that it was *cold*.
+A letter came about your wagon. No name. I said that I do not meddle with the living. I ought to have warned him.
+(still) I had every drowned man in the country at this table, and never once the Prince. I found that curious.
+She wrote to ask me, every year. Her Majesty. (still) She always asked as if she knew.
+Somebody will have to go up and tell the lady on the bank. (still) It should not be a letter.
+> I'll go.
+  (still) Annis. She will talk about the fence. Let her.
+! do:felled.fenn
+? down.fenn !felled.fenn
+(still) Ah. It is cold. (still) I had quite forgotten that it was *cold*.
+Take the pipe. When it sounds, she will come. She always thinks that it is somebody calling her.
+A letter came about your wagon. No name. I said that I do not meddle with the living. I ought to have warned him.
+(still) I have had every drowned man in the country at this table. I have never had the Prince.
+> Then he isn't dead?
+  (still) I said only that he has not come. Her Majesty writes to ask, every year. She asks as if she knew.
+> Did you tell the Queen?
+  (still) She writes to ask, every year. I did not like to say. She asks as if she knew.
+Somebody will have to go up and tell the lady on the bank. (still) It should not be a letter.
+> I'll go.
+  (still) Annis. She will talk about the fence. Let her.
+! do:felled.fenn
+
+# hester | Dame Hester Vaile | Dame Hester
+@ person hester | dead.sworn siege<2
+? siege=1
+(still) Forty on the wall. I have told them where to stand. They went to the same places.
+~
+(still) Good evening, squire. There is nothing to report. I had forgotten how much I liked that.
+Bartle still cannot ride. It no longer matters. I have not told him.
+(still) Orla does not come up. She stops on the stairs. (still) She and I shared a tent for nine years.
+
+# lord.dirge | Dame Hester Vaile | Dame Hester
+? down.dirge !freed.dirge
+Dame Hester Vaile, commanding. Thirty-nine, all present. (still) And Sir Osric, who was late.
+We found the Prince. He was well. He would not come. So we turned for home, to say so.
+(still) The tide was out. We had an hour. It did not turn when it should have. Nobody had told us about the sun.
+I have wanted to make that report for eleven years. See that she has it. She ought to have it from one of us.
+> I'll tell her.
+  (still) Thank you. That is done, then.
+> He was *well*?
+  (still) He asked after his mother. He gave us something to eat. (still) See that she has it.
+(still) The door is open. They can all feel it. They are being very good about it.
+You have something else to say. I have given that order myself. I know what a face does.
+> Go home, Dame Hester. | | +dead.freed do:freed.dirge
+  (still) You heard the squire. Helmets off. (still) Coll. You can look back, now.
+> Stand one more night. For her. | | +dead.sworn do:freed.dirge
+  (still) One night. (still) I shall not ask them. I shall tell them, and then it is my doing, and not theirs.
+  Forty, to the wall. Nobody is to be late.
+
 # miner | Garrick Stull | the miner
-@ door forge -4 6 | done:cards
+@ person mab -2 1 | done:cards freed.kiln
 @ hearth 9 3 2
-? fire=2
-(sigh) You'll be after the doors. I shut them. I'll say it before you ask me.
-> Why?
-  He was coming. Kiln. I was the last one out, and I was the one with the bar in my hand.
-  (sigh) And there were four of them still inside.
-> Marrow sent me.
-  Did she say how? How it was? He was coming, and I was the one with the bar in my hand.
-  (sigh) And there were four of them still inside.
-(sorry) They'll not open now. They're froze to the frame.
-It'd want a flame that would burn all day, and there's nothing up here burns a minute.
-> Somebody in Underwick could make one.
-  (nod) It'd have to be a big one. A proper one. I'd pay for it, only I've nothing anyone'd want.
-> I know who has candles.
-  (nod) It'd have to be a big one. A proper one. I'd pay for it, only I've nothing anyone'd want.
-Take these. I've struck them eleven years and had one spark. You look like someone who'd annoy them into it.
-! give:weapon.flintsteel step:fire=3 begin:cards
+? once done:coat
+(sigh) You're going up to the hall. I'd not. I came down.
+> You lived there?
+  Nine winters. I'd a bed by the wall. It was warm to lean on. (still) Then I worked out why it was warm.
+> What's wrong with it?
+  (still) I'd a bed by the wall. It was warm to lean on. Then I worked out why it was warm.
+I said so, at supper. Out loud. Three hundred people at that table, and not one of them looked up.
+(sorry) He didn't put me out. I'd got my coat. He only said, mind the door, you'll let the cold in.
+Take these. I've struck them eleven years, and had one spark. You look like someone who'd annoy them into it.
+There's four of mine still in there. Joss, and the two Penns, and old Mab. Would you just... just see.
+! give:weapon.flintsteel begin:cards
 ? cards=2
-(sorry) Were they...? Did you see...?
-> They're alive. They've been playing cards.
-  (sorry) They've *what*?
-> They want to know who left them dinner.
-  (sorry) They... what? Dinner? *Alive*?
-(laugh) They could've *knocked*!
-> They thought you were keeping the dragon in.
-  I was! I *was* keeping it... (laugh) eleven years, I've been out here in the snow, *guarding* it...
-> They'd like you to come in.
-  (laugh) Eleven years, I've been out here in the snow, *guarding* them...
-Mab says I'm to give you these? She says I'm not to play with them.
-(laugh) She says that's how they've all got my house.
+(sorry) Well? Did you see them?
+> Mab says your bed's where it was.
+  (laugh) She's been *sleeping* in it. I know she has. She'll have had it the day I left.
+> Mab says she heard you. At supper.
+  (still) She said that? (still) I thought I'd gone mad, you know. I thought I'd only said it in my head.
+And she's sent... these are *my* dice. These are my own dice. She won them off me the night I went.
+(laugh) You have them. She'll only have them off me again.
 ! give:charm.dice give:point.1 finish:cards
-? fire=3
-(sorry) Joss, and the two Penns, and old Mab. I leave a bit of my dinner by the door. It's always gone. It'll be foxes.
-? fire=4
-(sorry) Is that it? Is that the candle?
-(sigh) I can't come. I can't be there when it opens. You tell me. You tell me what you find.
+? cards=1
+(sorry) Joss, and the two Penns, and old Mab. She'll be at the cards. Just say it's cold out. Say I'm not bothered.
 ~ dawn
 (glad) We're thinking of taking up *farming*. Somewhere low. Somewhere with a door that opens both ways.
-~ done:cards
-(glad) He snored, you know. That's how they slept. They say it's too *quiet* now.
-~ fire>3 !freed.kiln
+~ done:cards freed.kiln
+(glad) I'm back in. I sit with my back to that wall, and it's *cold*. I've never liked a wall so much.
+~ !freed.kiln
 (point) I saw the front of him, the once. All plate. Only there's a *grate*, under the neck, just bars.
 I'd aim for that.
 (sorry) I've thought about it a good deal. I've had the time.
@@ -741,15 +1355,25 @@ I'd aim for that.
 You'll feel it in your knees. These steps weren't cut for us. They were cut for *them*.
 
 # penn | Mab | the old woman with the cards
-@ door forge 4 -9 | freed.kiln
+@ door forge 4 4 | felled.hald !freed.kiln
+@ person mab
+? cards=1 !freed.kiln
+(work) Sit down, you're in my light. Do you play?
+> Garrick sent me.
+  (still) Did he? He sits out there in the snow so as not to be warm. I call that pride. (sorry) Is he eating?
+> Do you know what's under the floor?
+  (still) I'm eighty-one. I know what's under the floor. (sorry) Did Garrick send you? Is he eating?
+You tell him his bed's where it was. And take him these. Say I got tired of winning.
+(still) And tell him I heard him. At that supper. I looked at my plate. I've been looking at it ever since.
+! step:cards=2
 ? cards=1
-(cross) You've killed him. Hm. Well, you'll have to explain it to Joss. He'd got *fond*.
-> Four of you? In there? With *him*?
-  It was the only warm place in the country. He never looked down. Eleven years, we've been living behind his *leg*.
-> Garrick thinks you're dead.
-  (cross) Does he? He's been leaving us dinner! We thought he *knew*!
-  (shrug) We've been living behind the dragon's leg. It was warm.
-(laugh) You tell him the Penns owe me the mountain and he owes me his *house*. Then tell him to come in and get warm.
+(still) Well. It's a big room now, without that underneath it. You can hear people *chewing*.
+> Garrick sent me.
+  (sorry) Did he? Is he eating?
+> Are you all right?
+  I'm eighty-one. I'm warm. I'm always all right. It was Garrick that sent you. (sorry) Is he eating?
+You tell him his bed's where it was. And take him these. Say I got tired of winning.
+(still) And tell him I heard him. At that supper. I looked at my plate. I've been looking at it ever since.
 ! step:cards=2
 ~
 (work) Sit down. Do you play?
@@ -764,11 +1388,12 @@ You'll feel it in your knees. These steps weren't cut for us. They were cut for 
 > You keep the light?
   Every evening, I go up and light it. And it's always evening.
   (sigh) I've been up those stairs once, and I've never had a reason to come *down*.
-You'll want the last beach, under the cliff.
-(sorry) There's a statue down there, on the sand. Gold. I'd go round it. Only it goes round too.
-Your friend can take you from there. (point) Straight at it. You'll know when you're close. You'll be on *fire*.
-When she's tired she winds herself up tight and lies still.
-Nell's father used to say, that's when you get *off* and walk. He was talking about an eel.
+(still) They came by me, you know. That lot. Every one of them in step. They wished me good evening.
+(still) They didn't come back by.
+There's a young man up at the hall, on the cliff. He brought me oil, one winter. Asked after my knees.
+He had his head on one side, all the time, like he was listening for the door.
+(point) Down the cliff, over the last beach, and up. There's a statue on the sand. Gold. I'd go round it.
+(sorry) Only it goes round *too*.
 ! step:sun=2
 ? lamp=0 !dawn
 D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed at the *sun*.
@@ -801,14 +1426,94 @@ This was hers. It stopped when she went. I think it's *waiting*.
 ~ dawn
 (glad) Nell says I snore. I told her, that's the *sea*. She says, no, Hob.
 I sleep nights, now. There's *nights*.
-~ sun>2 !freed.vesper
+~ freed.vesper
+(still) It's dark. (still) It's *dark*. Don't talk to me now, I'm listening for oars.
+~ sun>4 !freed.vesper
+Your friend'll take you from the beach. Straight at it. You'll know when you're close. You'll be on *fire*.
 Four great fins down her back, tall as a barn. I'd get in *behind* one, when she breathes.
 It's what I do with the chimney.
-(nod) Every one she loses, the sun sits a bit lower. I've watched it. She's propping it up with them.
+When she's tired she winds herself up tight and lies still. That's when you get *off* and walk.
 ~
 Every evening, regular. You could set a clock by me. If it'd *go*.
 (sigh) Two hundred and six steps. I've counted them *once*.
 Somebody's laid a table, out on the point. Good cloth on it. (shrug) It isn't *me*.
+
+# lord.orla | Dame Orla | Dame Orla
+? !met.orla
+(still) Shut the door. (still) No. Leave it. It doesn't matter now.
+I thought you'd have got there sooner. You were looking at Pell. Everybody does. He's got the face for it.
+> You opened the gate.
+  (still) I lifted the bar. It used to take two men. It took me, and a bad hip, and I never felt it.
+> You killed Sir Osric.
+  (still) I paid for a wagon to be *late*. I've thought about it every hour since. He'd have been so cross with me.
+I taught that boy to ride. Alder. He was six. He came off, and he said sorry to the horse.
+She told us at that table that she'd made up her mind. One morning, and he'd be gone. Like the price of wool.
+I said I'd catch them up, you know. The forty. Do you know how long you can stand in a chapel?
+He *wrote* to me. He says nobody ever need be left behind again. (still) Nobody else ever wrote.
+> He's wrong, Orla.
+  (still) He may be. I'm too old to be left twice.
+> Put it down. Please.
+  (still) Don't be kind to me. I'd rather you kept your guard up.
+(nod) Well. Show me what I taught you.
+! +met.orla
+? down.orla !felled.orla dead.sworn
+(still) You raised it late. (still) *Good.* That's good.
+Give me your hand. I'll get up. (still) No. I don't believe I will.
+(still) Is that you, Hester? On the stairs?
+[hester] It is.
+[hester] (still) You said that you would catch us up.
+(still) I did say that.
+He's at the Evenhall, over the last beach. He'll ask you how she is. He always does. (still) Be quick with him.
+He never was any good at being hurt.
+> I'll be quick.
+  (still) That's all right, then. (still) Somebody'll have to see to the chapel.
+> I'm sorry, Orla.
+  (still) I know you are. You always stood up straight. (still) Somebody'll have to see to the chapel.
+! do:felled.orla
+? down.orla !felled.orla
+(still) You raised it late. (still) *Good.* That's good.
+Give me your hand. I'll get up. (still) No. I don't believe I will.
+He's at the Evenhall, over the last beach. He'll ask you how she is. He always does. (still) Be quick with him.
+He never was any good at being hurt.
+> I'll be quick.
+  (still) That's all right, then. (still) Somebody'll have to see to the chapel.
+> I'm sorry, Orla.
+  (still) I know you are. You always stood up straight. (still) Somebody'll have to see to the chapel.
+(still) Coll told me I didn't miss much. (still) Do you know, I think I'll go and see.
+! do:felled.orla
+
+# lord.amaranth | Amaranth | the man at the window
+? !met.amaranth
+(still) You are out of breath. There is no hurry here. It is the one thing that I have to give anybody.
+(still) Is my mother well?
+> She doesn't sleep.
+  (still) No. She never could, while somebody was out.
+> She says their names. All forty.
+  (still) All forty. (still) She would.
+Do you hear the fiddle? That is Wenna. She had a cough, when we came. You know the kind, I think.
+She had a week. That was eleven years ago. She has nearly learned the tune.
+> Everybody else got cold.
+  (still) Yes. (still) I asked them all to come. I should have asked louder.
+> People were waiting for you.
+  (still) I know. One can see the window from here. She keeps a lamp in it.
+There are nine hundred of us. I do not say it was right. Only look at her, and tell me when it should have been.
+(still) Was there anybody with Orla? At the end?
+> I was.
+  (still) Then I have that to thank you for.
+(still) If you go past me, it all stops. She stops in the middle of it. You do see that I cannot step aside.
+! +met.amaranth
+? down.amaranth !felled.amaranth
+(still) Ah. (still) Would you help me to turn round? I should like to be facing it.
+(still) Is it very bad? The dark? I have been trying to remember.
+> There are stars.
+  (still) Stars. (still) I had forgotten that there would be something *in* it.
+> I don't know. I was four.
+  (still) You were four. (still) No. Nobody thought to ask you, did they. I am sorry.
+I told her that I would be home before dark. I saw it stop, up there. And I thought, then I need never go in.
+(still) I saw the lamp every evening. I should like one person to know that I saw it.
+What will you tell her? (still) No. Do not tell me.
+(still) She is still playing. Do you hear? Let her get to the end of the tune. Then go.
+! do:felled.amaranth
 
 # townsman 1 | Mr Arkwright | Mr Arkwright
 @ person folk 1
@@ -843,7 +1548,7 @@ Everything needs a *wash*. I never knew! I never could *see* it!
 (glad) I've had the window open. Just to have it open.
 ~ aside.supper
 (sorry) Was there a little one, at the end, with his elbows on the table? (sigh) I always told him.
-~ freed.hawthorn !freed.dirge !been.supper
+~ felled.sorrel !freed.dirge !been.supper
 They still lay the table, down in Low Sallow. You can hear the spoons, if you put your things away and *hush*.
 ~
 My two were born after. They think *shadows* only go the one way.
@@ -920,29 +1625,45 @@ There's a giant on the Downs, cut in the chalk. He's been looking at my horses f
 Hay's eleven years old. They look at me like I did it.
 
 # townswoman 3 | Dame Orla | the old knight
-@ person orla
+@ council 2 | road | sit
+@ council 2 | coat=5 | sit
+@ council 2 | siege=1 | sit
+@ door gate -3 2 | siege>1 siege<4
+@ person orla | siege<2
+? road
+(nod) Stand up straight. You got here. There's men with medals who didn't.
+? siege>1 siege<4
+(still) Raise it late. You remember? Be frightened, and *then* raise it.
+(nod) Go on up. I have the gate.
 ? once
-(nod) I was the forty-first. Bad hip. I said I'd catch them up.
-> I'm sorry.
-  (shrug) I polish their pews. They'd have hated that. Dusty lot.
-> Will you teach me something?
+(nod) You stood in front of that wagon with something you'd never held before. Osric would have shouted at you.
+I taught him. He held it wrong for thirty years. Come here, and I'll show you how to hold it right.
+> Will you?
   (glad) Raise the shield late. Everybody raises it early, because they're frightened.
-  Be frightened, and *then* raise it.
-! give:point.1
+> Weren't you with the forty?
+  (still) I was the forty-first. Bad hip. I said I'd catch them up. Now. Raise the shield late.
+Be frightened, and *then* raise it.
+! +taught give:point.1
+? once done:coat
+(still) He said "late", did he? That was the word? Not stopped?
+> That's what he said.
+  (still) Then nobody was meant to be hurt. I'd hold on to that. I would, if I were you.
+> Somebody in the castle did it.
+  (still) Somebody did. I'd look at who counts the candles. (still) I'd not look at her. She's enough to carry.
 ? once freed.dirge
-(sorry) Coll came by, before he went up. He said, "You didn't miss much." (laugh) *Liar.*
-~ dawn
-I'm teaching Pip to ride. He's better on the goose.
+(still) Coll came by, before he went up. He said, "You didn't miss much." (still) He never could lie.
 ~ aside.duel.knight
 He came by. He didn't win. (laugh) He's *delighted*. He sat down and told me all about it, twice.
 ~ aside.duel
 So she's gone home, and he's still standing there. (sigh) I had money on her. Don't tell him.
-~ freed.dirge !been.duel
+~ felled.sorrel !been.duel
 My brother went up to the Cold to fight a wolf. He was winning. He's been winning for *years*.
 ~
 When it's broken, hit it *hard*. Don't stand there admiring.
 They'll look right at you before they swing. Everybody does. It's only polite.
 You can't hold a big one off with a shield all day. *Move.*
+I do their pews. Every evening, all forty. They'd have hated that. They were a dusty lot.
+(still) I get letters. An old pupil. He's the only one who ever wrote.
 
 # townsman 4 | Mr Pettibone | the fisherman
 @ person folk 19
