@@ -10,8 +10,8 @@ public final class GoblinCutter extends Goblin {
         super("goblin cutter", MOSS);
         Coat rag = Coat.cloth(RUST), hide = Coat.leather(HIDE), belt = Coat.leather(DARK_HIDE);
         hunch = 22;
-        readyHunch = 34;
-        runHunch = 42;
+        readyHunch = 30;
+        runHunch = 38;
         readyKnees = 3.2f;
         bottom(9, 5, 4, rag, rag.shade(-1), 1.8);
         loincloth(rag, 4, 4, 2);
@@ -68,8 +68,8 @@ public final class GoblinCutter extends Goblin {
         limbs.get(footL).readyFront = 2.5f;
         limbs.get(footR).readyFront = -2;
         readyTurn = -14;
-        arms(hand(5.2, -1.5, -1, 10, -50, 0), hand(9, 2.5, -2.5, -40, 30, 0), hand(6.5, 1.5, 1, -30, 10, 0),
-                hand(-5.2, -1.5, -1, -10, -50, 0), hand(-8.5, 3.5, -3.5, 44, 22, 0), hand(-6.5, 1.5, 1, 30, 10, 0));
+        arms(hand(5.2, -1.5, -1, 10, -50, 0), hand(9, 2.5, -2.5, -40, 48, 0), hand(6.5, 1.5, 1, -30, 10, 0),
+                hand(-5.2, -1.5, -1, -10, -50, 0), hand(-8.5, 3.5, -3.5, 44, 40, 0), hand(-6.5, 1.5, 1, 30, 10, 0));
         loose();
         dangle("point", 0, -1, 3, 160, 9, 120, 50);
         dangle("flop", 0, -1, 3.5, 110, 7, 160, 60);
@@ -107,5 +107,14 @@ public final class GoblinCutter extends Goblin {
                 .key(.64, 'i', "chest -8 0 0 | head 14 0 8 | hip+ 0 -1.5 0 | handR@ 2 6 -8 60 50 0 | handL@ -2 6 -8 -60 50 0 | jaw -36 0 0")
                 .key(.8, 'o', "chest 12 0 0 | head 20 0 -4 | hip+ 0 1.4 0 | handR@ 8 9 -2 -30 80 0 | handL@ -8 9 -2 30 80 0 | jaw -40 0 0")
                 .key(1.05, "chest 10 0 0 | head 18 0 4 | hip+ 0 1 0 | handR@ 8 9 -2 -34 84 0 | handL@ -8 9 -2 34 84 0 | jaw -36 0 0");
+    }
+
+    /** Its head is never where it just was: a jerk to one side, to hear better, and back. */
+    @Override
+    protected void live(com.hoard.engine.model.Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        float k = idle(m, s), a = Ease.sometimes(m.time, m.seed, 4.3f, .8f), b = Ease.sometimes(m.time, m.seed + 3, 3.7f, .7f);
+        if (a >= 0) turn(p, head, 0, 0, 22 * Ease.over(a, 0, .09f) * (1 - Ease.over(a, .78f, .92f)) * k);
+        if (b >= 0) turn(p, head, 0, 0, -26 * Ease.over(b, 0, .1f) * (1 - Ease.over(b, .75f, .9f)) * k);
     }
 }

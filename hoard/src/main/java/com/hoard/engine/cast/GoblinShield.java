@@ -43,6 +43,7 @@ public final class GoblinShield extends Goblin {
         tusk = 4;
         lobe = 2;
         eyeRow = 1;
+        ridge = -5.8;
         eyeIn = 1.5;
         face = new String[]{"..5.....5..", "11yk0.0ky11", "11yy1.1yy11", "322.....223", "5..1...1..5"};
         head(7, -3, 1, -14, 2);
@@ -86,7 +87,7 @@ public final class GoblinShield extends Goblin {
 
         // The spear goes up like a mast, so that one sees it over the pot; then it is level, and then it comes. Out over the edge of the door, all his weight behind it.
         act(new Act("stab", .6, .74, 1.3, 2.7, 30).going(.5, .72, .5))
-                .key(.28, "chest 4 -14 0 | hip 0 -6 0 | hip+ .5 0 2.5 | head -6 14 0 | handR@ 11.5 9 -1 -10 82 0 | handL@ -5 4.5 -7.5 14 22 0")
+                .key(.28, "chest 4 -14 0 | hip 0 -6 0 | hip+ .5 0 2.5 | head -6 14 0 | handR@ 11.5 9 -1 -10 104 0 | handL@ -5 4.5 -7.5 14 22 0")
                 .key(.5, "chest 6 -28 0 | hip 0 -10 0 | hip+ .6 -1.4 3.4 | head -8 28 0 | handR@ 12 11 3 -2 8 0 | handL@ -2.5 5 -7.5 18 22 0 | footL@ 0 .5 -1")
                 .key(.62, 'i', "chest -10 28 0 | hip -5 12 0 | hip+ 0 -1.6 -3 | head 12 -24 0 | handR@ 4 8 -10 -24 20 0 | handL@ -9 4 -2 34 26 0 | footL@ 0 0 -10 | footR@ 0 0 0")
                 .key(.74, 'o', "chest -12 34 0 | hip -6 14 0 | hip+ 0 -1.8 -3.6 | head 12 -30 0 | handR@ 3.5 7.6 -11 -30 18 0 | handL@ -9.5 4 -1 40 26 0 | footR@ 0 0 -3 -20")
@@ -110,10 +111,13 @@ public final class GoblinShield extends Goblin {
     @Override
     protected void live(Pose p, Motion m, State s) {
         super.live(p, m, s);
+        // Left alone he rolls that neck, slowly, one way and then the other.
+        float k0 = idle(m, s), a = Ease.sometimes(m.time, m.seed, 6.5f, 2.4f);
+        if (a >= 0) turn(p, head, 10 * wave(a / 2) * k0, 0, 20 * wave(a) * k0);
         // Behind the door.
         if (m.guard > 0) {
             float k = m.guard * (1 - s.rooted);
-            aim(s, handL, new float[]{-1.5f, 5.5f, -8}, k, 0, 24, 0);
+            aim(s, handL, new float[]{-2.3f, 5.5f, -8}, k, 0, 24, 0);
             aim(s, handR, new float[]{9, 5, 2}, k, 14, 4, 0);
             move(p, hip, 0, -1.6 * k, 1 * k);
         }

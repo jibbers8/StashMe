@@ -17,6 +17,8 @@ abstract class Goblin extends Biped {
     protected String[] face = {"..5...5..", "111...111", "1yk0.0ky1", "1yy1.1yy1", "322...223", "5.1...1.5"};
     protected int eyeRow = 2, eyeRows = 2;
     protected double eyeIn = 1;
+    /** How far back the brows sit: a little further under a hat with a brim. */
+    protected double ridge = -6.2;
     /** How high an ear is where it starts. */
     protected int lobe = 3;
 
@@ -106,7 +108,7 @@ abstract class Goblin extends Biped {
         h.box(-skull / 2.0, 1, -6, skull, crown, 8, paint.on(Paint.NORTH, 0, 0, face)
                 .on(Paint.SOUTH, 0, 0, ".1.....1.").on(Paint.UP, 2, 2, "1...1", ".....", "..1.."));
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone brow = h.side(i, "brow", .4, eyes + .1, -6.2).joined().turned(0, 0, scowl);
+            Model.Bone brow = h.side(i, "brow", .4, eyes + .1, ridge).joined().turned(0, 0, scowl);
             brow.box(0, -.2, -1, 4, 1, 2, skin.shade(1));
         }
         // The nose comes straight out and then thinks better of it.
@@ -143,6 +145,11 @@ abstract class Goblin extends Biped {
             dangle("flap", 0, -5, 0, 40, 4, 260, 55);
             dangle("tails", 0, -6, 0, 40, 4, 260, 60);
         }
+    }
+
+    /** How much it is left to itself: 1 when it stands about with nobody to look at. For habits. */
+    protected final float idle(Motion m, State s) {
+        return (1 - Math.max(m.alert, s.ready)) * (1 - s.rooted) * (1 - s.dead) * (1 - m.broken) * (m.mood == Motion.STAND ? 1 : 1 - m.moodIn);
     }
 
     /** Ears go back when it is angry and down when it has had enough. */

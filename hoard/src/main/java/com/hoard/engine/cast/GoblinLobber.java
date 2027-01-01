@@ -94,6 +94,15 @@ public final class GoblinLobber extends Goblin {
                 .key(.74, 's', "chest -10 0 0 | hip -4 0 0 | hip+ 0 -.8 -1.4 | head 10 0 0 | handR@ 4 5 -7 0 50 0 | handL@ -4 5 -7 0 50 0 | footR@ 0 0 -6.4 0 0");
     }
 
+    /** Cannot wait: up and down on its toes. */
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        float k = idle(m, s) * (1 - s.going), hop = Math.abs(wave(m.time * 1.3f)) * Math.max(0, wave(m.time * .11f + m.seed * .37f));
+        move(p, hip, 0, hop * 1.1 * k, 0);
+        turn(p, head, hop * 7 * k, 0, 0);
+    }
+
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
