@@ -222,7 +222,8 @@ abstract class Kin extends Beast {
         float level = Math.min(1, k.speed / (6 + 2 * (float) u)) * k.air, wants = Math.max(0, Math.min(1, (-m.up - 7) / 9)) * k.air;
         k.own[8] += (wants - k.own[8]) * (k.fresh ? 1 : 1 - (float) Math.exp(-k.dt * 5));
         float dive = k.own[8];
-        c[HY] -= .62f * u * level;
+        // The great one's neck is as thick as we are high, and level it lay just under the dot. It is held lower, but not on a climb, where it would stand up at the root.
+        c[HY] -= (.62f + (a.age == 4 ? .18f * Math.max(0, Math.min(1, 1 - m.up / 8)) : 0)) * u * level;
         c[HZ] -= .3f * u * level;
         c[TP] += 6 * level;
         c[TCP] -= 40 * level;

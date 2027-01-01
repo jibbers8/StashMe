@@ -12,6 +12,8 @@ public final class Tables {
     public static final int BRITTLE = 110;
     /** How far behind a crest of Vesper's one is still in the lee of it, in blocks. The crest itself keeps us two and a half away. */
     public static final double LEE = 5;
+    /** And behind the stump of one, which is a good deal less to hide behind. */
+    public static final double STUMP = 2.5;
     /** The part of her poise it costs Vesper to have shaken for nothing. */
     public static final float WRUNG = .22f;
 
@@ -46,6 +48,12 @@ public final class Tables {
     /** Whether somebody so many blocks behind her front is in the lee of a crest that still stands. lost: a bit for each that has come off. */
     public static boolean lee(double at, double[] crests, int lost) {
         for (int i = 0; i < crests.length; i++) if ((lost >> i & 1) == 0 && at > crests[i] - .5 && at < crests[i] + LEE) return true;
+        return false;
+    }
+
+    /** What is left of a crest that has come off is no shelter from the shaking, but one can still lie down behind it. */
+    public static boolean stump(double at, double[] crests, int lost) {
+        for (int i = 0; i < crests.length; i++) if ((lost >> i & 1) != 0 && at > crests[i] - .5 && at < crests[i] + STUMP) return true;
         return false;
     }
 

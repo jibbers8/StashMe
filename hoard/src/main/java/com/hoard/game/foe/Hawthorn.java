@@ -1,5 +1,6 @@
 package com.hoard.game.foe;
 
+import com.hoard.engine.land.Woods;
 import com.hoard.rpg.Foe;
 import com.hoard.rpg.Rise;
 import com.hoard.rpg.Rush;
@@ -14,6 +15,8 @@ import net.minecraft.util.MathHelper;
 final class Hawthorn extends Wyrm {
     /** 0 not charging, 1 drawing back for it, 2 on her way. */
     private int charge, chargeFor, charges;
+    /** Ticks she may still go back for a second charge: it is none without a run at it. */
+    private int backs;
     private double closest;
     private boolean threw;
     private int sprouted, boughs;
@@ -59,6 +62,11 @@ final class Hawthorn extends Wyrm {
 
     private static final Foe.Move BOUGH = new Foe.Move("bough", 24, 40, 5).red(), THORN = new Foe.Move("thorn", 20, 30, 4).red();
 
+    /** Old Sorrow is hollow at the foot, and there is room in there for one of us, but not for her head. */
+    private boolean indoors() {
+        return Legs.sq(target.posX - Woods.SORROW_X - .5, target.posZ - Woods.SORROW_Z + .5) < 8 * 8;
+    }
+
     @Override
     void fight(double d, double side) {
         if (boughs > 0 && me.ticksExisted % 9 == 0) {
@@ -67,6 +75,15 @@ final class Hawthorn extends Wyrm {
         } else if (act >= 2 && me.ticksExisted % (act == 2 ? 170 : 110) == 0) bough(3, Rise.BOUGH.wait);
         if (charge > 0) {
             charging(d, side);
+            return;
+        }
+        if (indoors()) {
+            // She stands off and does not put her nose in. But it is an oak, and it has roots, and they are hers.
+            if (d > 15 && Math.abs(side) < 60 && ready("dig")) {
+                rest("dig", 3.5);
+                sprouted = 0;
+                does("roots");
+            } else face(d < 18 ? -5 : d > 24 ? 4 : 0, 150);
             return;
         }
         if (prowls(d, 12, 15, 2.6)) return;
@@ -102,7 +119,7 @@ final class Hawthorn extends Wyrm {
         }
         if (d > Rush.CHARGE.from && front < 30 && ready("charge") && antlers) {
             charge = 1;
-            chargeFor = 0;
+            chargeFor = backs = 0;
             charges = act == 3 ? 2 : 1;
             Foes.tell(me, "glint", null);
             me.sound("breath", 1.25f);
@@ -126,6 +143,20 @@ final class Hawthorn extends Wyrm {
             // Then she has made up her mind where we are, and that is where she is going.
             if (Rush.CHARGE.turn(chargeFor / 20.) > 0) me.turn(me.yawTo(target.posX, target.posZ), (float) Rush.CHARGE.turn(chargeFor / 20.));
             wants = -2.4;
+            if (backs > 0) {
+                if (--backs > 0 && d < Rush.CHARGE.from - 3) {
+                    chargeFor = 0;
+                    wants = -8;
+                    return;
+                }
+                if (d < Rush.CHARGE.from - 3) {
+                    // No room for it behind her.
+                    charge = 0;
+                    rest("charge", 5);
+                    return;
+                }
+                backs = 0;
+            }
             if (chargeFor > 19) {
                 charge = 2;
                 chargeFor = 0;
@@ -162,9 +193,10 @@ final class Hawthorn extends Wyrm {
     }
 
     private void again() {
-        if (--charges > 0 && dist() > Rush.CHARGE.from - 3) {
+        if (--charges > 0) {
             charge = 1;
             chargeFor = 3;
+            backs = 34;
         } else {
             charge = 0;
             rest("charge", act == 3 ? 5 : 8);

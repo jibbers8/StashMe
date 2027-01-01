@@ -77,6 +77,17 @@ public class CastsTest {
         assertEquals(0, casts.touch(Spell.UPTHRUST, 2, 1, Casts.LASTS + .1), 0);
     }
 
+    /** No lance, no fire; one lance, one. */
+    @Test
+    public void aLanceSetsFireToOnePlace() {
+        assertFalse(casts.burn(0));
+        casts.cast(Spell.RIME, 1, false, 0);
+        assertFalse(casts.burn(0));
+        casts.cast(Spell.LANCE, 1, false, 0);
+        assertTrue(casts.burn(1));
+        assertFalse(casts.burn(1));
+    }
+
     @Test
     public void iceIsNotLaidTwiceInAMoment() {
         assertTrue(casts.prime(1, 0));

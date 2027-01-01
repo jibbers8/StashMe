@@ -18,7 +18,7 @@ public final class Asked {
 
     /** Whether it can have come upon that: "aside oak". */
     public static boolean found(String mark) {
-        return mark.matches("[a-z][a-z0-9 .]{0,40}");
+        return mark.matches("aside [a-z][a-z .]{0,31}");
     }
 
     /** Somebody in a scene by the way turns into a real one. now: seconds. */

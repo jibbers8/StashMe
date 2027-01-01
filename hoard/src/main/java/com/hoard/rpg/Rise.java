@@ -2,7 +2,7 @@ package com.hoard.rpg;
 
 /** What comes up out of the ground under us: how long the mark of it lies there first, and how wide it is. Somebody in the very middle must have the time to walk out. */
 public enum Rise {
-    BOUGH("bough", 1.4, 2.1), THORN("thorn", .8, 1.35), SPOUT("spout", 1.15, 3.9), VENT("vent", 1.1, 2.1), MOUND("mound", .75, 1.7), FLARE("vent", 1.1, 1.7);
+    BOUGH("bough", 1.4, 2.1), THORN("thorn", .8, 1.35), SPOUT("spout", 1.15, 3.9), JET("spout", 1.15, 2.5), VENT("vent", 1.1, 2.1), MOUND("mound", .75, 1.7), FLARE("vent", 1.1, 1.7);
 
     public final String kind;
     /** Seconds before it comes up, at the least. */

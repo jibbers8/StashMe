@@ -395,7 +395,7 @@ public final class Story implements Tale.Hands {
                 // Two of us may be hearing it at once, and what it gives it gives to both.
                 boolean yet = s.when.holds(tale) && !(s.when.once && tale.flag("said." + s.id));
                 if (yet && n.effects != null) tale.run(n.effects);
-                if (yet && n.answers != null && answer >= 0 && answer < n.answers.size()) tale.run(n.answers.get(answer).effects);
+                if (yet && n.answers != null && answer >= 0 && answer < n.answers.size() && n.answers.get(answer).when.holds(tale)) tale.run(n.answers.get(answer).effects);
             }
             tell();
             return;

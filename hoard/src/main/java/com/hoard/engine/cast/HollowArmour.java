@@ -73,7 +73,7 @@ public class HollowArmour extends Plated {
         size = new Size(.85, 2, 1.75).part("head", -4.5, 0, -5, 9, 10, 9, 1.4).part("chest", -5.5, 0, -4.5, 11, 11, 9, 1).part("hip", -4.5, -13, -3.5, 9, 14, 7, .8);
         chop(.8, 1.6, 2.9, 1, 14, .6);
         sweep(.7, 1.5, 3, 1, .5);
-        thrust(.72, 1.45, 3.7, 1, 1.3);
+        thrust(.86, 1.6, 3.7, 1, 1.3);
         ended(1);
     }
 

@@ -231,7 +231,9 @@ public final class Foes {
         Wire.onServer("coins", new Wire.ToServer() {
             @Override
             public void got(EntityPlayerMP from, NBTTagCompound t) {
-                Deeds.tell(from, COINS, String.valueOf(Math.max(0, Math.min(400, t.getInteger("coins")))));
+                // No more than there is in the air.
+                int air = Hero.of(from).page("purse").getInteger("air"), got = Math.max(0, Math.min(air, t.getInteger("coins")));
+                if (got > 0) Deeds.tell(from, COINS, String.valueOf(got));
             }
         });
     }

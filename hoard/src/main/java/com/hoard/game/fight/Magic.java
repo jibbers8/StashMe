@@ -66,8 +66,8 @@ final class Magic {
         }
         Blow.Outcome o = Combat.strike(to, b);
         if (o == Blow.Outcome.MISSED || o == Blow.Outcome.KILLED) return;
-        if (s == Spell.UPTHRUST) to.throwUp(10.5f);
-        if (s == Spell.HOOK) to.pull(new Vec3(f.p.posX + f.p.getLookVec().xCoord * 1.6, f.p.posY, f.p.posZ + f.p.getLookVec().zCoord * 1.6));
+        if (s == Spell.UPTHRUST) to.throwUp(f.p, 10.5f);
+        if (s == Spell.HOOK) to.pull(f.p, new Vec3(f.p.posX + f.p.getLookVec().xCoord * 1.6, f.p.posY, f.p.posZ + f.p.getLookVec().zCoord * 1.6));
         if (s == Spell.CHAIN) to.hold(.3f);
     }
 

@@ -24,7 +24,7 @@ import java.util.Map;
 /** One of us in the middle of a fight, as the server has it: what is left in the arm and in the head, and what cannot touch us just now. */
 public final class Fighter {
     public static final int HEALTH = 100;
-    /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long a roll on our dragon keeps us out of harm; how long we are let alone after a blow. */
+    /** Ticks: how long after it goes up a guard is a perfect parry, or at least a parry; how long we are let alone after a blow. */
     static final int PERFECT = 4, PARRY = 7, MERCY = 12;
     /** Out of a hundred: what running takes in a tick while somebody is after us, and what comes back in one. */
     public static final float RUN = .8f, REST = 2.1f;
@@ -38,7 +38,7 @@ public final class Fighter {
     /** Ticks since it began to count; everything below is measured by it. */
     int now;
     boolean guard;
-    int guardSince = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99;
+    int guardSince = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99, landed = -99;
     boolean runs, hunted;
     int freeUntil, lastCast = -999, stillFor, soakedUntil;
     /** Health lately lost that can still be won back, and until when. */

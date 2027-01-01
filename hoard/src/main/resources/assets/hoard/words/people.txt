@@ -585,6 +585,8 @@ Nice morning. (sorry) Was that right? I've been practising.
 How are you? (sigh) It's hard, this.
 ~ !freed.dirge
 She goes about down there by candlelight. I wouldn't be stood in that water in a thunderstorm. (shrug) Nor would she.
+She's only got old sails for wings. I've patched sails. (shrug) Once the ends go, that's you on the ground.
+Don't sulk behind the pillars. She can't get round them. (sigh) She goes *under*.
 ~
 Mind the edge. I say that to everybody. It's nearly always too late.
 (sigh) Water's up. Water's always up.
@@ -741,6 +743,9 @@ Mab says I'm to give you these? She says I'm not to play with them.
 (glad) We're thinking of taking up *farming*. Somewhere low. Somewhere with a door that opens both ways.
 ~ done:cards
 (glad) He snored, you know. That's how they slept. They say it's too *quiet* now.
+~ fire>3 !freed.kiln
+(point) I saw the front of him, the once. All plate. Only there's a *grate*, under the neck, and that's just bars. I'd aim for that.
+(sorry) I've thought about it a good deal. I've had the time.
 ~
 (sigh) Cold's not so bad. You stop feeling it, and then you stop feeling that you've stopped.
 Mind the steps. They weren't cut for us. They were cut for *them*.
@@ -806,6 +811,9 @@ This was hers. It stopped when she went. I think it's *waiting*.
 ~ dawn
 (glad) Nell says I snore. I told her, that's the *sea*. She says, no, Hob.
 I sleep nights, now. There's *nights*.
+~ sun>2 !freed.vesper
+Four great fins down her back, tall as a barn. I'd get in *behind* one, when she breathes. It's what I do with the chimney.
+(nod) Every one she loses, the sun sits a bit lower. I've watched it. She's propping it up with them.
 ~
 Every evening, regular. You could set a clock by me. If it'd *go*.
 (sigh) Two hundred and six steps. I've counted them *once*.

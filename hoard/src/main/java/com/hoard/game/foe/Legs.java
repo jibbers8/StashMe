@@ -96,6 +96,19 @@ final class Legs {
         }
     }
 
+    /** Only taken off its feet by one of us, up or along. It bowls nobody over like that, but a drop is a drop. */
+    void lifted(EntityPlayerMP who) {
+        by = who;
+        flies = 0;
+        from = me.posY;
+        fell = false;
+    }
+
+    /** Whoever has it in the air just now, or has just thrown it; or null. */
+    EntityPlayerMP thrower() {
+        return by;
+    }
+
     /** What it ran into, and how far it came down. */
     private void flies(double speed, boolean wall) {
         if (me.isInWater()) {

@@ -52,6 +52,18 @@ public class TablesTest {
         assertEquals(-1, Tables.run(3, CRESTS, 0), 0);
     }
 
+    /** A crest that has come off still leaves something to lie down behind when she breathes, if less, and nothing to hold on to. */
+    @Test
+    public void aStumpIsCoverFromHerMouthOnly() {
+        for (int i = 0; i < CRESTS.length; i++) {
+            double behind = CRESTS[i] + 1;
+            assertTrue(Tables.lee(behind, CRESTS, 0) && !Tables.stump(behind, CRESTS, 0));
+            assertTrue(!Tables.lee(behind, CRESTS, 15) && Tables.stump(behind, CRESTS, 15));
+            assertTrue(!Tables.stump(CRESTS[i] + Tables.STUMP + .1, CRESTS, 15));
+        }
+        assertTrue(Tables.STUMP < Tables.LEE);
+    }
+
     @Test
     public void theSunSinksWithEachCrest() {
         for (int act = 1; act <= 3; act++) for (int g = 1; g <= 4; g++) {

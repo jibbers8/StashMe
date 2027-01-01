@@ -402,8 +402,9 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         primeLeft = p == Blow.Prime.NONE ? 0 : Math.round(seconds * 20);
     }
 
-    public void throwUp(float speed) {
+    public void throwUp(EntityPlayerMP who, float speed) {
         if (kind.weight >= 5) return;
+        if (who != null) legs.lifted(who);
         legs.vy = speed / (1 + kind.weight * .22);
         onGround = false;
         setPosition(posX, posY + .05, posZ);
@@ -425,13 +426,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     /** Dragged towards there. */
-    public void pull(Vec3 to) {
+    public void pull(EntityPlayerMP who, Vec3 to) {
         double dx = to.xCoord - posX, dz = to.zCoord - posZ, d = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
         // It loses a quarter of its way each tick, or a twentieth in the air.
         double v = Math.min(26, d * 5.6) / (1 + Math.max(0, kind.weight - 1) * .45);
         if (kind.weight >= 5) v = 0;
         legs.shove(dx / d * v, dz / d * v);
         if (kind.weight < 4) {
+            if (who != null) legs.lifted(who);
             legs.vy = Math.max(legs.vy, 3);
             drop();
             flinch = Math.max(flinch, 12);
