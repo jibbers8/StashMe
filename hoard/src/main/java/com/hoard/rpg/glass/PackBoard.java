@@ -312,7 +312,7 @@ public final class PackBoard extends Board {
             if (ours) spot("c:" + v.id, gx, yy, CELL - 1, CELL - 1, () -> put("charm", bag.worn, v.id));
             Parts.thing(c, ours ? "charm." + v.id : null, gx, yy, CELL - 1, ours ? warm("c:" + v.id) : 0, in(bag.worn, v.id), false);
         }
-        Letters.PLAIN.draw(c, bag.charms.size() + " of " + Charm.values().length + " found", x, y + ph - 9, Inks.INK_FAINT);
+        Letters.PLAIN.draw(c, bag.charms.size() + " on hand", x, y + ph - 9, Inks.INK_FAINT);
         String id = hovering("c:"), s = hovering("slot");
         if (id == null) id = bag.worn[s == null ? slot : Integer.parseInt(s)];
         Charm v = Charm.of(id);
