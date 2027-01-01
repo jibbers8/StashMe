@@ -902,7 +902,11 @@ public final class Fight {
 
     /** Brings our eyes round to somebody. */
     static void face(EntityPlayerSP p, EntityFoe e, float much) {
-        double dx = e.posX - p.posX, dy = e.posY + e.height * .62 - p.posY - p.getEyeHeight(), dz = e.posZ - p.posZ;
+        face(p, e.posX, e.posY + e.height * .62, e.posZ, much);
+    }
+
+    static void face(EntityPlayerSP p, double x, double y, double z, float much) {
+        double dx = x - p.posX, dy = y - p.posY - p.getEyeHeight(), dz = z - p.posZ;
         float yaw = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - p.rotationYaw), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))) - p.rotationPitch;
         float k = 1 - (float) Math.exp(-Feel.real * 60 * much);
         p.rotationYaw += yaw * k;
