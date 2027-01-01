@@ -1098,6 +1098,8 @@ class Mind {
         if (me.kind.fear <= 0 || charge > 0 || !me.onGround) return false;
         double[] f = Shots.hot(me.posX, me.posY, me.posZ, me.width / 2 + 1);
         if (f == null || !Crowd.skirt(me.posX, me.posZ, target.posX, target.posZ, f[0], f[1], f[2] + me.width / 2, out)) return false;
+        // Whoever shoots can do so across it.
+        if (me.kind.way == Foe.Way.RANGED && Legs.sq(me.posX - f[0], me.posZ - f[1]) > f[2] * f[2]) return false;
         me.legs.drift(out[0], out[1], me.kind.run * pace());
         me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
         me.guard = false;
