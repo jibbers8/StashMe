@@ -245,6 +245,12 @@ public final class Proof {
         ImageIO.write(o, "png", out);
     }
 
+    /** -Dextra=.8: how hot, how wet, how angry, or whatever else it is that this one has of its own. */
+    private static Motion extra(Motion m) {
+        m.extra = Float.parseFloat(System.getProperty("extra", "0"));
+        return m;
+    }
+
     public static void main(String[] a) throws Exception {
         System.setProperty("java.awt.headless", "true");
         File out = new File(a[0]);
@@ -263,7 +269,7 @@ public final class Proof {
         int across;
         if (a[1].equals("sheet")) {
             // Standing, ready, from all round, its head close to, and at the size it is met.
-            Motion m = new Motion();
+            Motion m = extra(new Motion());
             Pose p = new Pose(r.model());
             for (int i = 0; i < 40; i++) {
                 m.time = i / 30f;
@@ -299,7 +305,7 @@ public final class Proof {
             across = 4;
         } else {
             // film who act frames [from] [to] [view]; walk who speed frames [view]; mood who number frames [view]; struck who yaw frames; broken who frames; dead who frames
-            Motion m = new Motion();
+            Motion m = extra(new Motion());
             Act act = a[1].equals("film") ? Roster.act(r, a[3]) : null;
             if (a[1].equals("film") && act == null) throw new IllegalArgumentException("it cannot " + a[3]);
             float what = act != null ? 0 : a.length > 3 ? Float.parseFloat(a[3]) : 0;
