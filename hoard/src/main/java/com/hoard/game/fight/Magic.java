@@ -153,6 +153,7 @@ final class Magic {
         net.minecraft.server.MinecraftServer s = net.minecraft.server.MinecraftServer.getServer();
         if (s == null || s.getConfigurationManager() == null) return;
         for (net.minecraft.entity.player.EntityPlayerMP p : s.getConfigurationManager().getPlayerList()) {
+            if (!com.hoard.game.world.HoardWorld.is(p.worldObj)) continue;
             Fighter f = Fighter.of(p);
             Integer was = THROWN.put(f, f.lastCast);
             if (was == null || was == f.lastCast || f.lately.peekLast() != Spell.LANCE) continue;

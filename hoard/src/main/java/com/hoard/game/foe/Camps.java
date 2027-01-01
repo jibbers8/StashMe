@@ -159,6 +159,7 @@ public final class Camps {
     private static void away(Haunts.Camp c) {
         List<EntityFoe> here = HERE.remove(c);
         if (here != null) for (EntityFoe f : here) f.setDead();
+        if (here != null) QUIET.removeAll(here);
         for (Toy t : TOYS) if (t.camp == c) t.fresh();
     }
 
@@ -222,6 +223,8 @@ public final class Camps {
     private static final double OIL = Rise.VENT.wide, COALS = 4.6;
     /** Ticks from the barrel's cracking to the blast. Long enough to walk out of it, and it is marked on the ground. */
     private static final int FUSE = 24;
+    /** Blocks a second that nobody of ours does at a walk, which is 5.6, and everybody at a run. */
+    private static final double RUNS = 6.3;
     /** One barrel to a camp, and only where it means something: beside the drunk, between the doormen, and by the cold fire. */
     private static final int[][] BARRELS = {{796, 99, 431}, {871, 97, 520}, {439, 140, 257}};
 
@@ -305,7 +308,8 @@ public final class Camps {
             for (EntityFoe f : new ArrayList<EntityFoe>(Foes.all())) {
                 if (f.isDead || f.dying >= 0 || !t.level(f.posY) || t.far(f.posX, f.posZ) > (t.oil ? .75 : 1.3) + f.width / 2) continue;
                 double vx = f.legs.thrownX, vz = f.legs.thrownZ;
-                if (vx * vx + vz * vz < 3 * 3) continue;
+                // By his own two feet, or hopping out of somebody's way, he minds where he goes.
+                if (vx * vx + vz * vz < 3 * 3 || !f.flinching() && !f.broken()) continue;
                 if (t.oil) light(w, t);
                 else {
                     scatter(w, t, vx, vz);
@@ -314,11 +318,11 @@ public final class Camps {
                 }
                 break;
             }
-            // And whoever runs into it has knocked it over. Walking past does nothing.
+            // And whoever of us runs into it has knocked it over. Walking past does nothing.
             if (t.oil && t.live()) for (EntityPlayer p : w.playerEntities) {
                 double vx = Shots.goingX(p), vz = Shots.goingZ(p), d = t.far(p.posX, p.posZ);
-                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || d > 1.05 || !t.level(p.posY) || p.posY > t.y + .8 || vx * vx + vz * vz < 4.3 * 4.3) continue;
-                if (vx * (t.x - p.posX) + vz * (t.z - p.posZ) < 2.4 * d) continue;
+                if (!(p instanceof EntityPlayerMP) || p.isSpectator() || d > 1.05 || !t.level(p.posY) || p.posY > t.y + .8 || vx * vx + vz * vz < RUNS * RUNS) continue;
+                if (vx * (t.x - p.posX) + vz * (t.z - p.posZ) < RUNS * .6 * d) continue;
                 light(w, t);
                 break;
             }
@@ -357,7 +361,7 @@ public final class Camps {
         Shots.flash(w, "firepot", t.x, t.y + .9, t.z);
         for (EntityPlayer p : new ArrayList<EntityPlayer>(w.playerEntities)) {
             double dx = p.posX - t.x, dz = p.posZ - t.z, d = Math.sqrt(dx * dx + dz * dz);
-            if (!(p instanceof EntityPlayerMP) || d > OIL || !t.level(p.posY)) continue;
+            if (!(p instanceof EntityPlayerMP) || d > OIL || !t.level(p.posY) || !Ways.blow(w, t.x, t.y + 1.2, t.z, p.posX, p.posY + 1, p.posZ)) continue;
             Blow b = new Blow(null, 28, 30, 9);
             b.by = "fire";
             b.heavy = b.unstoppable = true;
@@ -367,7 +371,7 @@ public final class Camps {
         }
         EntityPlayerMP by = near(w, t.x, t.y, t.z);
         if (by != null) for (EntityFoe f : new ArrayList<EntityFoe>(Foes.all())) {
-            if (f.isDead || f.dying >= 0 || f.peaceful() || !t.level(f.posY) || t.far(f.posX, f.posZ) > OIL + .5 + f.width / 2) continue;
+            if (f.isDead || f.dying >= 0 || f.peaceful() || !t.level(f.posY) || t.far(f.posX, f.posZ) > OIL + .5 + f.width / 2 || !Ways.blow(w, t.x, t.y + 1.2, t.z, f.posX, f.posY + f.height * .7, f.posZ)) continue;
             strike(f, by, 42, 50, 11, f.posX - t.x, f.posZ - t.z);
         }
         Shots.blaze(w, t.x, t.y, t.z, 2.5, 6);
