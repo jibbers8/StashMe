@@ -677,9 +677,11 @@ public final class Hud {
         float a = Math.max(0, Math.min(1, (down - .9f) * 1.4f));
         if (a <= 0) return;
         c.push(0, 0, a);
-        String t = "You fell";
-        Big.rimmed(c, t, (w - Letters.QUILL.width(t) * 2) / 2f, h / 2 - 34, 0xFFE8C4A8);
-        Letters.PLAIN.rimmed(c, FELL[fell], (w - Letters.PLAIN.width(FELL[fell])) / 2, h / 2 + 2, Inks.DIM);
+        int y = h * 3 / 5;
+        for (String l : Letters.QUILL.wrap(FELL[fell], w - 40)) {
+            Letters.QUILL.rimmed(c, l, (w - Letters.QUILL.width(l)) / 2, y, 0xFFE8C4A8);
+            y += 15;
+        }
         c.pop();
     }
 

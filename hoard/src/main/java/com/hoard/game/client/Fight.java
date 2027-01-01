@@ -1694,7 +1694,8 @@ public final class Fight {
         kneels = -1;
         // We are half way to the ground already.
         if (knelt) dying = .33f;
-        Feel.greyTo = 1;
+        // The colours stay until it is dark. It goes like a candle, not like an old photograph.
+        Feel.greyTo = Math.max(Feel.greyTo, .25f);
         Noises.near("die", 1, 1);
         Music.duck(2.2, 0);
     }
