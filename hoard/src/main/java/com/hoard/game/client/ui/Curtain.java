@@ -44,6 +44,11 @@ public final class Curtain extends LoadingScreenRenderer {
         told = true;
     }
 
+    /** Whether nothing can be seen for it. */
+    public static boolean covers() {
+        return dark > .5f;
+    }
+
     static boolean down() {
         return dark > 0;
     }
