@@ -274,7 +274,7 @@ public final class Folk implements Eyes.Prop {
         for (java.util.Iterator<double[]> i = RISEN.iterator(); i.hasNext(); ) {
             double[] r = i.next();
             if (r[3] < 0) continue;
-            double t = r[3] += dt, y = r[1] + .09 * t * t * Math.min(1, t / 3);
+            double t = r[3] += dt, y = r[1] + .16 * t * t * Math.min(1, t / 3);
             if (t > 16) {
                 i.remove();
                 continue;

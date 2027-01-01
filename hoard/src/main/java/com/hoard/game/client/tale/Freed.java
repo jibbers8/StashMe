@@ -70,7 +70,7 @@ class Freed implements Hold.Scene {
             add(l.x + 70, l.y + 34, l.z + 30, -6, 12, 0, 110, 0, -8, -20, 68, 6);
             // And those we know by name, from where the queue was.
             if (Ours.TALE.step("dead") < 0 || Ours.TALE.step("dead") > 2) {
-                add("person quill", 10, 3, 5.5, -1.5, 1, 0, 101, 3, -3, -30, 62, 6.5);
+                add("person quill", 10, 3, 5.5, -1.5, 1, 0, 106, 19, -3, -14, 62, 6.5);
                 named = shots.size() - 1;
             }
             add("sight vale", 0, 6, 0, 0, 2, 0, 120, -10, 14, -18, 70, 6);
@@ -101,7 +101,7 @@ class Freed implements Hold.Scene {
             opens = l;
             from = all;
             if (l == Locks.BRAMBLES) over(455, 735, 0, -1, "The brambles have let go", "You can walk down into the Sallows");
-            else if (l == Locks.DEAD) over(518, 290, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
+            else if (l == Locks.DEAD) over(526, 291, 0, 1, "They have gone on ahead", "You can walk up to the Cold Hearths");
             else over(265, 500, 1, 0, "The ice has let go", "You can walk out to the Westering");
             all += shots.get(shots.size() - 1).long_;
         }
