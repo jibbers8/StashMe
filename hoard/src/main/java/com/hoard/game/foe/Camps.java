@@ -354,6 +354,11 @@ public final class Camps {
         Shots.mark(w, "vent", t.x, t.y, t.z, FUSE / 20.0, OIL);
         Foes.noise(w, "pot.break", t.x, t.y + .5, t.z, 1.4f, .7f);
         Foes.racket(w, t.x, t.y, t.z, 16);
+        // Whoever of them has seen it says so. It does not help him.
+        for (EntityFoe f : Foes.all()) if (!f.isDead && f.dying < 0 && f.aware && t.level(f.posY) && t.far(f.posX, f.posZ) < 6) {
+            f.sound("alert", 1.35f);
+            break;
+        }
     }
 
     private static void blast(WorldServer w, Toy t) {
