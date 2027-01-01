@@ -65,6 +65,9 @@ public final class PackBoard extends Board {
         host.noise("ui.page", .7f, 1);
     }
 
+    /** How many of the newest lines of the journal have been turned over, and in whose. */
+    private int older;
+    private String olderOf = "";
     private boolean wasMap;
     private float sized = 9;
 
@@ -487,15 +490,36 @@ public final class PackBoard extends Board {
         if (s > 0) ry += Parts.words(c, q.step(s).words + ".", rx, ry, rw, Inks.WAX) + 4;
         else ry += Parts.words(c, "Done with.", rx, ry, rw, Inks.INK_FAINT) + 4;
         // What the squire wrote, the newest first, for as far as the leaf goes.
+        if (!q.id.equals(olderOf)) {
+            olderOf = q.id;
+            older = 0;
+        }
+        int skip = older, seen = 0;
+        boolean more = false;
         List<String> lines = bag.tale.journal;
         for (int i = lines.size() - 1; i >= 0; i--) {
             String[] a = lines.get(i).split(" ");
             if (!a[0].equals(q.id)) continue;
             Quests.Step st = q.step(Integer.parseInt(a[1]));
             if (st == null || st.journal.isEmpty()) continue;
+            if (skip-- > 0) continue;
             int tall = Letters.PLAIN.wrap(st.journal, rw).size() * 11;
-            if (ry + tall > y + ph) break;
+            if (seen > 0 && ry + tall > y + ph - 12) {
+                more = true;
+                break;
+            }
+            seen++;
             ry += Parts.words(c, st.journal, rx, ry, rw, Integer.parseInt(a[1]) == s ? Inks.INK : Inks.INK_FAINT) + 5;
+        }
+        // The rest is on the next leaf.
+        final int shown = Math.max(1, seen);
+        if (more) {
+            boolean hot = spot("earlier", rx - 2, y + ph - 11, 44, 12, () -> older += shown);
+            Letters.PLAIN.draw(c, "Earlier", rx, y + ph - 9, hot ? Inks.WAX : Inks.INK_FAINT);
+        }
+        if (older > 0) {
+            boolean hot = spot("later", rx + rw - 38, y + ph - 11, 38, 12, () -> older = 0);
+            Letters.PLAIN.draw(c, "Latest", rx + rw - Letters.PLAIN.width("Latest"), y + ph - 9, hot ? Inks.WAX : Inks.INK_FAINT);
         }
     }
 
