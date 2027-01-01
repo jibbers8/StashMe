@@ -388,9 +388,14 @@ final class Seen implements EntityFoe.Glimpse {
             colour(1, .68f, .20f, 1);
             actor.rim = .62f + .38f * pulse;
         }
-        else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .42f);
+        else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .3f);
         else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
-        else if (p == Blow.Prime.CHARGED) colour(.8f, .7f, 1, Dust.R.nextInt(7) == 0 ? .55f : .1f);
+        else if (p == Blow.Prime.CHARGED) {
+            // It runs about in the cracks of it and jumps now and then. All of it alight would only be a paper cut-out.
+            colour(.78f, .68f, 1, 1);
+            double beat = motion.time * 2.3 + foe.getEntityId() * .37, jump = beat - Math.floor(beat);
+            actor.rim = .2f + .5f * (float) Math.exp(-jump * 7);
+        }
         double w = foe.width * .55, h = foe.height;
         if (p != Blow.Prime.NONE && Dust.R.nextFloat() < dt * 26) {
             double px = x + Dust.off(w), py = y + Dust.R.nextDouble() * h, pz = z + Dust.off(w);
