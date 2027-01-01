@@ -114,7 +114,10 @@ abstract class Play {
     }
 
     double floor(double px, double pz) {
-        return Ways.floor(Body.world(), px, y + 4, pz, 14);
+        // From under the lowest bough: from inside one it would go on up, and somebody would be sitting in the crown of the tree.
+        int high = 4;
+        while (high > 0 && (Ways.solid(Body.world(), px, y + high + .5, pz) || Ways.solid(Body.world(), px, y + high - .5, pz) && high > 1)) high--;
+        return Ways.floor(Body.world(), px, y + high, pz, 10 + high);
     }
 
     Body go(Body b, double right, double away, double pace) {
