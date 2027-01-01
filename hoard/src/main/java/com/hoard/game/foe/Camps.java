@@ -182,6 +182,8 @@ public final class Camps {
             f.home(at[0], at[1], at[2], yaw);
             f.camp = c.name;
             f.seat = i;
+            // She told them. They look up, and let one pass, unless one starts it.
+            if (o.kind.equals("ice wolf") && com.hoard.game.hero.Story.of(p).tale.flag("wolves.know")) f.peace = true;
             if (c.named) f.tag = c.name;
             f.mind.job = o.job;
             f.mood = o.job;
