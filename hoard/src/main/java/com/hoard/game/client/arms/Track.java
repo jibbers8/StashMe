@@ -56,7 +56,8 @@ public final class Track {
         h.y = v[2];
         h.z = v[3];
         h.az = v[4];
-        h.el = v[5];
+        // Once all the way round is the same as not at all, and whoever goes on from here should not turn back through it.
+        h.el = v[5] < -180 ? v[5] + 360 : v[5];
         h.roll = v[6];
         h.open = v[7];
         return h;
