@@ -3,6 +3,7 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /**
  * They went west to see it set, and it did not. Eleven years of standing in front of the sun: black as a wick behind, and before, where it
@@ -85,6 +86,15 @@ abstract class Gilded extends Plated {
             rows[j] = b.toString();
         }
         return rows;
+    }
+
+    /** Left alone they stand with their faces turned up to it. That the face comes down is how one knows. */
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        float calm = (1 - Math.max(m.alert, s.ready)) * (1 - s.dead) * (1 - s.going);
+        turn(p, head, 14 * calm, 0, 0);
+        turn(p, chest, 5 * calm, 0, 0);
     }
 
     protected void dressed(int down) {
