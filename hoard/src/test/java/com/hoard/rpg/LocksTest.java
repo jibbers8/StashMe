@@ -67,7 +67,7 @@ public class LocksTest {
     }
 
     private double[] mark(String where, Facts f) {
-        Spot s = where.startsWith("who:") ? People.of(where.substring(4)).where(f) : Spot.of(where);
+        Spot s = where.startsWith("who:") ? People.of(where.substring(4).split(",")[0]).where(f) : Spot.of(where);
         if (s == null) return null;
         Places.Place p = places.one(s.mark);
         return p == null ? null : new double[]{p.x + s.dx, p.z + s.dz};

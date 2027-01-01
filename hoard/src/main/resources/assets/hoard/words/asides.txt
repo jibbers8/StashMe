@@ -3,7 +3,7 @@
 
 cart     | give:flask.1
 upset    | give:charm.fork
-hen      | give:point.1
+hen      | give:ends.50
 rope     | give:ends.40
 thief    | give:ends.60
 ogre     | give:ends.90
@@ -20,10 +20,10 @@ lanterns | give:charm.mothwing
 duel knight | give:weapon.heron
 chalk    | give:point.1
 table    | give:weapon.snuffer
-lodger   | give:flask.1
+lodger   | give:ends.90
 
 / The thirty-ninth, if he was given a flask.
 knight   | give:item.ring begin:forty give:charm.cork
 
 / From a crow, for standing still.
-trust    | give:point.1
+trust    | give:ends.60

@@ -13,7 +13,7 @@ Tansy Wick | | has four thousand candles, and is not worried. She is a little wo
 Bodkin | done:soup | wiped the tables. The cook made him.
 Bodkin | | has opened the shutters. There was a view.
 Nub | done:soup | is head chef. There is a queue.
-Nub | | still has the ladle.
+Nub | | has asked them for thyme again. They brought him the other boot.
 Fennel Ash | done:bees | told the bees.
 Fennel Ash | | is listening.
 Osk | | took the last of them over, and rowed back by himself, and did not mind.

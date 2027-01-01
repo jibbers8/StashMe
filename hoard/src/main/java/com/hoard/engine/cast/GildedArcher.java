@@ -31,7 +31,7 @@ public final class GildedArcher extends Gilded {
         dressed();
         dangle("quiver", 0, -8, 0, 120, 8, 200, 18);
         size = new Size(.7, 2.05, 1.7).part("head", -4.5, 0, -5, 9, 9, 9, 1.7).part("chest", -4.5, 0, -3, 9, 11, 6, 1.1).part("hip", -4.5, -13, -3, 9, 15, 6, .9);
-        BonesArcher.archery(this, .95);
+        BonesArcher.archery(this, 1.5);
     }
 
     @Override

@@ -136,6 +136,8 @@ public class Show extends GuiScreen implements Board.Host {
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
         if (board.key(letter, code)) return;
+        // Held down, it says yes once.
+        if (Keyboard.isRepeatEvent() && (code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER || code == Keyboard.KEY_SPACE)) return;
         switch (code) {
             case Keyboard.KEY_ESCAPE:
                 if (!board.back()) close();

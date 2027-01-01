@@ -109,6 +109,8 @@ public final class Kiln extends Beast {
         Track roar = act("roar", .8, 2.1, 2.9, 0, 0).cue(.33, "inhale", "mouth", 1).key(.4, HY, -.5, HZ, .7, HP, -14, OPEN2, .9, LIFT2, 40, LUNG, 1).key(.72, HY, .9, HZ, .9, HP, 24, PITCH, 7, LUNG, 3, OPEN2, 1, LIFT2, 48).slam(.92, HP, 2, HY, -.2, HZ, -.8, JAW, 46, PITCH, -3, OPEN2, .1, LIFT2, 0, SHINE, 1.3, OWN, 1.1);
         for (int i = 0; i < 8; i++) roar.key(1.03 + i * .13, HR, i % 2 == 0 ? 5 : -5, JAW, i % 2 == 0 ? 42 : 48);
         roar.key(2.1, JAW, 14, SHINE, .3, OWN, .2, LUNG, 0).rest(2.85).cue(.88, "roar", "mouth", 3.5);
+        // Two great strokes of the bellows, and whoever stands under him is blown out to where he can be seen.
+        act("takeoff", .7, 1.0, 1.5, 5, 360).key(.5, BY, -.6, PITCH, 6, OPEN2, 1, LIFT2, 60, HY, -.5, LUNG, 2, SHINE, .5).slam(.74, OPEN2, .1, LIFT2, -20, PITCH, -5, BY, .2, LUNG, 0, OWN, .6).rest(1.45).cue(.05, "bellows", "body", 1).cue(.7, "gust", "body", 2.5);
         pant(-.6, -4, -.4, -1.7, -.2, 26, .85, 6);
         act("reel", .1, .9, 2.0, 0, 0).ease(.18, ROLL, 11, BX, .6, HR, -24, HX, -.8, HP, 16, JAW, 40, OWN, .8, SHINE, .8, BY, .1).key(.55, ROLL, -5, BY, -.8, HR, 14, HY, -1.3, SHINE, -.3, OWN, .3).key(.95, ROLL, 3, HR, -7).key(1.35, ROLL, 0, HR, 0).rest(1.95).cue(.03, "crack", "body", 3);
 

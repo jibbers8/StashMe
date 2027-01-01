@@ -48,7 +48,12 @@ final class Bits {
      * @param lies seconds until it fades
      */
     static void burst(Stage.Actor a, double[] way, double[] hit, String made, float lies) {
-        if (ALL.size() >= MOST) ALL.get(0).left = Math.min(ALL.get(0).left, .3f);
+        int n = 0;
+        for (Bits b : ALL) if (b.left > .3f) n++;
+        for (int i = 0; i < ALL.size() && n >= MOST; i++) if (ALL.get(i).left > .3f) {
+            ALL.get(i).left = .3f;
+            n--;
+        }
         ALL.add(new Bits(a, way, hit, made, lies));
     }
 
