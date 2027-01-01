@@ -99,7 +99,12 @@ public final class Camps {
     private static boolean fell(EntityFoe f, Haunts.Camp c, EntityPlayerMP who) {
         byte[] s = states(who, c);
         s[f.seat] = (byte) (f.kind.boss ? DEAD_FOR_GOOD : DEAD);
-        for (byte b : s) if (b == ALIVE) return false;
+        return over(who, c);
+    }
+
+    /** Whether nobody is left there for him, and that is news. It is written down. */
+    private static boolean over(EntityPlayerMP who, Haunts.Camp c) {
+        for (byte b : states(who, c)) if (b == ALIVE) return false;
         if (!c.named || cleared(who, c.name)) return false;
         page(who).setBoolean(c.name + " cleared", true);
         return true;
@@ -234,6 +239,8 @@ public final class Camps {
             here.add(f);
         }
         for (int i = 0; i < all.length; i++) if (all[i] != null && c.all.get(i).friend >= 0) all[i].mind.friend = all[c.all.get(i).friend];
+        // Those without room were the last of them: then it is over, or whoever was sent here could never go back and say so.
+        if (c.named && here.isEmpty()) for (EntityPlayer o : w.playerEntities) if (o instanceof EntityPlayerMP && over((EntityPlayerMP) o, c)) Deeds.tell((EntityPlayerMP) o, Deeds.CLEARED, c.name);
     }
 
     // ---- what stands about in them: lamp oil, the camp fire, and the drum

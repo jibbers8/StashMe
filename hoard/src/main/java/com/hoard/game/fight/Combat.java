@@ -147,8 +147,8 @@ public final class Combat {
         }
         if (o == Blow.Outcome.KILLED && f.kit.knows(Skill.FOLLOW)) f.ration.cut();
         if (o != Blow.Outcome.KILLED && o != Blow.Outcome.GUARDED) {
-            if (t.getFloat("up") > 0) to.throwUp(Math.min(16, t.getFloat("up")));
-            if (t.getBoolean("pull")) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
+            if (t.getFloat("up") > 0) to.throwUp(f.p, Math.min(16, t.getFloat("up")));
+            if (t.getBoolean("pull")) to.pull(f.p, new Vec3(f.p.posX, f.p.posY, f.p.posZ));
         }
         if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + 27);
         f.vigour();
@@ -448,7 +448,7 @@ public final class Combat {
                     Vec3 look = to.getLookVec();
                     for (EntityFoe e : near(to.worldObj, to.posX + look.xCoord * 4, to.posY + 1, to.posZ + look.zCoord * 4, 5, null)) {
                         hurtBy(f, e, "gate", 8, 45, 9, new Vec3(to.posX, to.posY, to.posZ));
-                        e.throwUp(5);
+                        e.throwUp(f.p, 5);
                     }
                 }
                 f.vigour();

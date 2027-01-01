@@ -1412,6 +1412,8 @@ class Mind {
         else me.legs.drift(-(target.posZ - me.posZ) * orbit, (target.posX - me.posX) * orbit, 1.7);
         me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
         waited++;
+        // A turn is for shooting. Whoever sees nobody has no use for one, and somebody else may have.
+        if (!sees) me.band.done(me);
         if (sees && me.band.may(me)) {
             Foe.Move m = choose(g);
             if (m != null && me.facing(target.posX - me.posX, target.posZ - me.posZ) > .95 && (inView() || roomFor(m, g))) {

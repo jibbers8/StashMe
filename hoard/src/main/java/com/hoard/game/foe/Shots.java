@@ -90,6 +90,8 @@ public final class Shots {
         float harm;
         /** Nobody's own: it burns whoever stands in it, them as well as us. */
         boolean wild;
+        /** Those of them who have been thrown into it. */
+        final List<EntityFoe> had = new ArrayList<EntityFoe>();
     }
 
     public static final double RING_SPEED = 11;
@@ -368,6 +370,7 @@ public final class Shots {
 
     private static boolean burn(WorldServer w, Fire f) {
         if (--f.left <= 0) return false;
+        if (!f.wild) thrownIn(f);
         // It gives anybody it lands beside a moment to get out before it bites.
         if (f.all - f.left < 14 || f.left % 10 != 0) return true;
         Camps.spark(w, f.x, f.y, f.z, f.wide);
@@ -383,6 +386,17 @@ public final class Shots {
             Combat.strike((EntityPlayerMP) p, b);
         }
         return true;
+    }
+
+    /** They know their own fires and walk round them. Whoever flies into one because of us has not been asked. */
+    private static void thrownIn(Fire f) {
+        for (EntityFoe e : new ArrayList<EntityFoe>(Foes.all())) {
+            EntityPlayerMP by = e.legs.thrower();
+            double dx = e.posX - f.x, dz = e.posZ - f.z, r = f.wide + e.width * .3;
+            if (by == null || e.isDead || e.dying >= 0 || dx * dx + dz * dz > r * r || e.posY < f.y - 1.3 || e.posY > f.y + 1.3 || f.had.contains(e)) continue;
+            f.had.add(e);
+            Camps.strike(e, by, 8, 10, 0, dx, dz);
+        }
     }
 
     /** And whoever of theirs is standing in it. */

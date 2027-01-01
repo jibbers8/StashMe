@@ -22,7 +22,7 @@ public final class Casts {
         final float much;
         final double until;
         int bodies;
-        boolean risen;
+        boolean risen, lit;
         /** How often each has been touched: by the thing itself, and by the small stars. */
         final Map<Integer, int[]> had = new HashMap<Integer, int[]>();
 
@@ -83,6 +83,13 @@ public final class Casts {
     public boolean rise(double now) {
         old(now);
         for (Cast c : all) if (c.spell == Spell.UPTHRUST && !c.risen) return c.risen = true;
+        return false;
+    }
+
+    /** A lance sets fire to one place, where it ends. */
+    public boolean burn(double now) {
+        old(now);
+        for (Cast c : all) if (c.spell == Spell.LANCE && !c.lit) return c.lit = true;
         return false;
     }
 
