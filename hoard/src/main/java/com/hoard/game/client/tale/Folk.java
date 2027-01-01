@@ -54,6 +54,8 @@ public final class Folk implements Eyes.Prop {
         float home, yaw;
         float next = 4;
         boolean placed;
+        /** Which of their places they are at. */
+        People.Stand stand;
         /** Where they were put, where they are strolling to, and how long they stay where they are. */
         double hx, hz, gx, gz;
         float pace, stay = 3 + (float) Math.random() * 12;
@@ -111,7 +113,7 @@ public final class Folk implements Eyes.Prop {
         }
 
         /** The mood they are in when left alone, whom they are with, and the time that has not been drawn. */
-        final int does;
+        int does;
         One with;
         float owed;
         boolean seen;
@@ -284,6 +286,8 @@ public final class Folk implements Eyes.Prop {
     public static void register() {
         Folk f = new Folk();
         Ours.listen();
+        Acted.listen();
+        Muster.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
         MinecraftForge.EVENT_BUS.register(f);
@@ -317,16 +321,36 @@ public final class Folk implements Eyes.Prop {
 
     // ---- who is where
 
+    /** Somebody ought to be somewhere else as soon as nobody is looking. */
+    private static boolean later;
+
+    private static boolean seen(One o) {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        if (p == null) return false;
+        double dx = o.x - p.posX, dz = o.z - p.posZ, d = Math.sqrt(dx * dx + dz * dz), a = Math.toRadians(p.rotationYaw);
+        return d < 9 || d < 45 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .3 || Talk.with(o) != null;
+    }
+
     private static void arrange(World w) {
         // Who was dead and is let go does not go out like a candle: there is a light where he stood, and it goes up after the others.
         if (Ours.TALE.flag("freed.dirge")) for (One o : HERE) if (o.who.id.startsWith("ghost.") && o.who.where(Ours.TALE) == null) RISEN.add(new double[]{o.x, o.y + 1.4, o.z, -1});
+        List<One> was = new ArrayList<One>(HERE);
+        later = false;
         HERE.clear();
         for (People.Person o : People.all()) {
-            Spot s = o.where(Ours.TALE);
+            People.Stand stand = o.stand(Ours.TALE);
+            One one = ALL.get(o.id);
+            // Nobody is gone from before our eyes only because the story has a use for them elsewhere: they stay until we have turned our back.
+            if (one != null && stand != null && one.stand != null && one.stand != stand && one.placed && was.contains(one) && seen(one)) {
+                stand = one.stand;
+                later = true;
+            }
+            Spot s = stand == null ? null : stand.spot;
             Places.Place at = s == null ? null : Hoard.places().one(s.mark);
             if (at == null) continue;
-            One one = ALL.get(o.id);
             if (one == null) ALL.put(o.id, one = new One(o));
+            one.stand = stand;
+            one.does = one.mood(stand.does.isEmpty() ? o.does : stand.does);
             double x = at.x + s.dx, z = at.z + s.dz;
             if (one.hx != x || one.hz != z || !one.placed) {
                 one.x = one.hx = one.gx = x;
@@ -341,16 +365,16 @@ public final class Folk implements Eyes.Prop {
             HERE.add(one);
         }
         for (One o : HERE) o.with = o.who.with.isEmpty() ? null : ALL.get(o.who.with);
-        List<Piece> was = new ArrayList<Piece>(THINGS);
+        List<Piece> had = new ArrayList<Piece>(THINGS);
         THINGS.clear();
         for (Things.Thing t : Things.all(Hoard.places())) {
             Piece p = null;
-            for (Piece o : was) if (o.thing == t) p = o;
+            for (Piece o : had) if (o.thing == t) p = o;
             if (!t.when.holds(Ours.TALE)) {
                 // A chest stays where it is, open.
                 if (!(t.look.equals("chest") || t.look.equals("osric") && Ours.TALE.step("road") > 0) || !Ours.TALE.flag(t.id)) continue;
                 if (p == null) p = new Piece(t);
-                if (p.opened < 0) p.opened = was.contains(p) ? 0 : 9;
+                if (p.opened < 0) p.opened = had.contains(p) ? 0 : 9;
             }
             Places.Place at = Hoard.places().one(t.spot.mark);
             if (at == null) continue;
@@ -404,7 +428,7 @@ public final class Folk implements Eyes.Prop {
             RISEN.clear();
             Mutter.clear();
         }
-        if (turn != Ours.turn) {
+        if (turn != Ours.turn || later && beat % 30 == 0) {
             turn = Ours.turn;
             arrange(w);
         }
@@ -541,6 +565,7 @@ public final class Folk implements Eyes.Prop {
             opened = true;
             if (Ours.TALE.step("road") == 1) Opening.begin();
         }
+        Ours.tick();
         Mutter.tick(p, HERE);
         near = null;
         touch = null;
@@ -548,7 +573,7 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy()) return;
         push(p);
-        if (lord(p, pressed)) return;
+        if (lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
             return;

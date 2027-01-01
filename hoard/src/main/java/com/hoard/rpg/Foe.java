@@ -354,7 +354,7 @@ public final class Foe {
         f.does("cut", 27, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
         f.does("backcut", 25, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
         f.does("bow", 28, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
-        f.does("haul", 27, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .85);
+        f.does("haul", 27, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
         f.does("reap", 33, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(110).steady(200);
         f.does("butt", 17, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
         f.does("up", 32, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");

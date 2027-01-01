@@ -96,6 +96,7 @@ public final class Foes {
         Camps.clear();
         Lairs.clear();
         Seats.clear();
+        com.hoard.game.Scenes.clear();
         Told.NEWS.clear();
     }
 

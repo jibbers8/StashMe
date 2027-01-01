@@ -328,7 +328,7 @@ abstract class Wyrm extends Mind {
             Foes.reward(p, me);
             Deeds.tell(p, Deeds.KILLED, me.kind.id);
             Lairs.tell(p, me.kind.id);
-            if (!spokenFor()) Deeds.tell(p, Deeds.FREED, me.kind.id);
+            if (!spokenFor()) Lairs.judged(p, me.kind.id);
         }
     }
 

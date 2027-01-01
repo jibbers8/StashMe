@@ -87,9 +87,19 @@ public final class Tale implements Facts {
         return stage == 0 && (r < 0 || r > 7);
     }
 
-    /** She is beaten, and the morning has not come. */
+    /** It has been settled who sits in the high seat, and the morning has not come. */
     public boolean owesMorning() {
-        return flag("freed.vesper") && !flag("dawn");
+        return flag("freed.vesper") && !flag("dawn") && (flag("crown.mine") || flag("crown.maud") || flag("crown.none"));
+    }
+
+    /** What is to become of whoever is beaten, and the one of the two that is taken for granted if nobody was asked. */
+    private static final String[][] JUDGED = {{"sorrel", "sorrel.hanged", "sorrel.spared"}, {"kiln", "kiln.loose", "kiln.slain"}, {"dirge", "dead.sworn", "dead.freed"}};
+
+    /** Those who have been judged and of whom nobody has said that it is done: "felled.sorrel", "freed.kiln". */
+    public List<String> waiting() {
+        List<String> l = new ArrayList<String>();
+        for (String w : flags("judged.")) if (!flag("felled." + w) && !flag("freed." + w)) l.add((w.equals("kiln") || w.equals("dirge") ? "freed." : "felled.") + w);
+        return l;
     }
 
     public void raise(String flag) {
@@ -128,20 +138,23 @@ public final class Tale implements Facts {
     /** Something was done in the world. True if the story is any different for it. */
     public boolean heard(String deed, String to) {
         boolean any = false;
+        boolean great = deed.equals("freed") || deed.equals("felled");
         if (deed.equals("cleared")) any = flags.add("cleared." + to.replaceFirst("^camp ", "").replace(' ', '.'));
-        if (deed.equals("freed") || deed.equals("felled")) any = flags.add(deed + "." + to);
+        if (great || deed.equals("held") || deed.equals("judged")) any = flags.add(deed + "." + to);
+        if (great) for (String[] j : JUDGED) if (j[0].equals(to) && !flag(j[1])) flags.add(j[2]);
         for (Quests.Quest q : Quests.all()) {
             int at = step(q.id);
             if (at < 0) continue;
             // Whoever goes and does the great thing first has done what led up to it.
-            boolean great = (deed.equals("freed") || deed.equals("felled")) && q.main;
-            if (at == 0 && !great) continue;
+            if (great) {
+                if (at == 0 && q.main && waits(q, deed, to)) at = 1;
+                any |= at > 0 && ahead(q, at);
+                continue;
+            }
+            if (at == 0) continue;
             for (int i = Math.max(1, at); i <= q.steps.size(); i++) {
                 Quests.Step s = q.step(i);
-                if (!s.is(deed, to)) {
-                    if (great) continue;
-                    break;
-                }
+                if (!s.is(deed, to)) break;
                 any = true;
                 if (s.many > 1 && count(q.id) + 1 < s.many) counts.put(q.id, count(q.id) + 1);
                 else go(q.id, i + 1);
@@ -152,13 +165,46 @@ public final class Tale implements Facts {
         return any | already();
     }
 
+    /** What begins when others are over, whoever forgot to say so. */
+    private static final String[][] AFTER = {{"coat", "road"}, {"fire", "coat"}, {"dead", "coat"}, {"siege", "fire", "dead"}, {"sun", "siege"}};
+
+    private static boolean waits(Quests.Quest q, String deed, String to) {
+        for (Quests.Step s : q.steps) if (s.is(deed, to)) return true;
+        return false;
+    }
+
+    /** As far on as the last of the great ones in it that are beaten, one after another: whoever is still sitting there is not passed by. */
+    private boolean ahead(Quests.Quest q, int at) {
+        int to = 0;
+        for (int i = at; i <= q.steps.size(); i++) {
+            Quests.Step s = q.step(i);
+            if (!s.great()) continue;
+            if (!flag(s.deed + "." + s.to)) break;
+            to = i + 1;
+        }
+        if (to == 0) return false;
+        go(q.id, to);
+        return true;
+    }
+
     /** A camp may have been cleared, or a dragon killed, before the quest that wants it began. */
     public boolean already() {
         boolean any = false;
+        for (String[] a : AFTER) {
+            boolean all = step(a[0]) == 0;
+            for (int i = 1; i < a.length; i++) all &= step(a[i]) < 0;
+            if (!all) continue;
+            begin(a[0]);
+            any = true;
+        }
         for (Quests.Quest q : Quests.all()) {
             Quests.Step s = q.step(step(q.id));
             if (s == null) continue;
-            if (s.deed.equals("cleared") && flag("cleared." + s.to.replaceFirst("^camp ", "").replace(' ', '.')) || (s.deed.equals("freed") || s.deed.equals("felled")) && flag(s.deed + "." + s.to) || s.deed.equals("learned") && flag(s.where.replace(' ', '.'))) {
+            if (ahead(q, step(q.id))) {
+                any = true;
+                continue;
+            }
+            if (s.deed.equals("held") && flag("held." + s.to) || s.deed.equals("cleared") && flag("cleared." + s.to.replaceFirst("^camp ", "").replace(' ', '.')) || s.deed.equals("learned") && flag(s.where.replace(' ', '.'))) {
                 go(q.id, step(q.id) + 1);
                 any = true;
             }
@@ -235,6 +281,28 @@ public final class Tale implements Facts {
         already();
     }
 
+    /**
+     * A tale from before the realm, as it would stand now. Of its five great quests the first is the same; what Hawthorn took is a hunt by the
+     * way; the other three have people in them whom nobody had met. Whoever has killed a dragon has killed it, and finds its lord still sitting
+     * there. Whoever has seen the morning has seen it, and everything is settled.
+     */
+    public static String carried(String s) {
+        if (!s.contains("s road ") || s.contains("f realm\n")) return s;
+        StringBuilder b = new StringBuilder();
+        boolean road = s.contains("s road -1\n"), over = s.contains("f freed.vesper\n") || s.contains("f dawn\n"), green = s.contains("f freed.hawthorn\n");
+        for (String l : s.split("\n")) if (!l.matches("([sc] (spring|dead|fire|sun) |j (spring|dead|fire|sun) |w (spring|dead|fire|sun)$).*")) b.append(l).append('\n');
+        b.append("f realm\n");
+        if (s.contains("f freed.dirge\n")) b.append("f dead.freed\nf old.dirge\n");
+        if (s.contains("f freed.kiln\n")) b.append("f kiln.slain\nf old.kiln\n");
+        if (green) b.append("s hunt ").append(s.contains("s spring -1\n") || over ? -1 : Quests.of("hunt").steps.size()).append('\n');
+        if (over) {
+            for (String q : new String[]{"coat", "fire", "dead", "siege", "sun"}) b.append("s ").append(q).append(" -1\n");
+            for (String w : new String[]{"sorrel", "hald", "fenn", "orla", "amaranth"}) b.append("f felled.").append(w).append('\n');
+            b.append("f freed.vesper\nf prince.kind\nf crown.maud\n");
+        } else if (road) b.append("s coat 1\nj coat 1\n");
+        return b.toString();
+    }
+
     // ---- kept as one line of words, for saving and for sending
 
     public String write() {
@@ -284,10 +352,10 @@ public final class Tale implements Facts {
                 // One bad line is not worth losing the rest for.
             }
         }
-        // No great quest is past a dragon that is alive: the Queen once thanked people for a morning that had not come, and then there was nothing left to do.
+        // No great quest is past somebody who is still sitting there: the Queen once thanked people for a morning that had not come, and then there was nothing left to do.
         for (Quests.Quest q : Quests.all()) for (int i = 1; q.main && i <= q.steps.size(); i++) {
             Quests.Step d = q.step(i);
-            if (!d.deed.equals("freed") || flag("freed." + d.to) || step(q.id) >= 0 && step(q.id) <= i) continue;
+            if (!d.great() || flag(d.deed + "." + d.to) || step(q.id) >= 0 && step(q.id) <= i) continue;
             steps.put(q.id, i);
             counts.remove(q.id);
             for (int k = i + 1; k <= q.steps.size(); k++) journal.remove(q.id + " " + k);

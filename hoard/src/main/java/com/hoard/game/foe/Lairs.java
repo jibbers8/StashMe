@@ -207,11 +207,11 @@ public final class Lairs {
     /** The tale and the country are two files, and one of them may be older than the other: whatever either of them knows has happened. */
     private static void agree(EntityPlayerMP p) {
         com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(p).tale;
-        String[][] ways = {{"dead", "4", "dirge"}, {"fire", "4", "kiln"}, {"sun", "3", "vesper"}};
+        String[][] ways = {{"dead", "5", "dirge"}, {"fire", "4", "kiln"}, {"sun", "5", "vesper"}};
         for (String[] w : ways) if (t.step(w[0]) < 0 || t.step(w[0]) > Integer.parseInt(w[1])) page(p).setBoolean(w[2] + " open", true);
         for (String id : ALL) {
             if (t.flag("freed." + id)) page(p).setBoolean(Beaten.dead(id), true);
-            else if (dead(p, id)) Deeds.tell(p, Deeds.FREED, id);
+            else if (dead(p, id)) judged(p, id);
         }
         for (com.hoard.rpg.Haunts.Camp c : com.hoard.rpg.Haunts.all()) {
             if (!c.named) continue;
@@ -239,7 +239,7 @@ public final class Lairs {
             Foes.spill(p, p.posX, p.posY + 2, p.posZ, com.hoard.rpg.Foe.of(id).coins);
             Deeds.tell(p, Deeds.KILLED, id);
             tell(p, id);
-            Deeds.tell(p, Deeds.FREED, id);
+            judged(p, id);
         }
     }
 
@@ -255,6 +255,12 @@ public final class Lairs {
         HERE.put("kiln", k);
         double fx = f == null ? 0 : f.x - at.x, fz = f == null ? -1 : f.z - at.z, d = Math.max(1, Math.sqrt(fx * fx + fz * fz));
         ((Kiln) k.mind).climbs(who, f == null ? at.x : f.x + fx / d * IN, f == null ? at.z - 27 : f.z + fz / d * IN);
+    }
+
+    /** It is dead, and that is all there is to say about a dragon; but Dirge had forty people in there with him, and they are waiting to be told something. */
+    static void judged(EntityPlayerMP p, String id) {
+        if (id.equals("dirge") && com.hoard.rpg.story.People.of("lord.dirge") != null) com.hoard.game.hero.Story.of(p).tale.raise("down.dirge");
+        else Deeds.tell(p, Deeds.FREED, id);
     }
 
     private static EntityFoe come(World w, String id, Places.Place at, boolean dead) {

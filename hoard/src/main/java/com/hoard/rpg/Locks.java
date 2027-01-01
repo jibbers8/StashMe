@@ -1,24 +1,31 @@
 package com.hoard.rpg;
 
 import com.hoard.engine.land.Line;
+import com.hoard.rpg.story.Facts;
+import com.hoard.rpg.story.When;
 
 /**
- * Three parts of the country are shut until what shuts them has been put right: brambles round the Sallows until somebody has the spring back
- * from Hawthorn, the dead standing across the mountains until Dirge lets them go, and ice round the Westering until Kiln gives up the fire.
+ * Three parts of the country are shut until somebody has a right to go there. Brambles round the Sallows part for the eel ring, and the iron that
+ * House Marrow has driven into the ground across the mountains sinks for the hammer token; both lay in Captain Sorrel's box. The Westering is shut
+ * by light that stands like a wall, until the Gilded have come out of it and been sent home.
  * Lines on the ground, looked at from above. Whoever is inside one already may walk about in it and come out; nobody can go in.
  */
 public enum Locks {
-    BRAMBLES("hawthorn", Line.BRAMBLES), DEAD("dirge", Line.DEAD), ICE("kiln", Line.ICE);
+    BRAMBLES("felled.sorrel", Line.BRAMBLES), IRON("felled.sorrel", Line.IRON), LIGHT("done:siege", Line.LIGHT);
 
     /** How near the line one can come. */
     public static final double NEAR = Line.NEAR;
-    /** Whose going opens it. */
-    public final String dragon;
+    private final When when;
     private final Line at;
 
-    Locks(String dragon, Line at) {
-        this.dragon = dragon;
+    Locks(String when, Line at) {
+        this.when = When.of(when);
         this.at = at;
+    }
+
+    /** Whether one can walk through, for a story that stands like this. */
+    public boolean open(Facts f) {
+        return when.holds(f);
     }
 
     public int corners() {

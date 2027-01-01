@@ -25,7 +25,7 @@ final class Evenhall extends Home {
         ground();
         hall();
         court();
-        seat();
+        chair();
         down();
         shadows();
         mark("seat amaranth", 1.5, E0, .5, E, 14);
@@ -76,7 +76,7 @@ final class Evenhall extends Home {
         box(GATE, E0 - 1, -3, GATE, top - 1, 3, WALL);
     }
 
-    private void seat() {
+    private void chair() {
         for (int k = 0; k < 3; k++) box(WEST + 1, E0 + k, -5 + k, WEST + 7 - k, E0 + k, 5 - k, TRIM);
         spot("chair amaranth", WEST + 3, E0 + 3, 0, E);
     }

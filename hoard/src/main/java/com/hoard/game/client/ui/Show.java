@@ -128,6 +128,7 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        this.button = button;
         // One of ours may lie on a button at the side of the mouse.
         if (button > 1 && board.key((char) 0, button - 100)) return;
         // Told whole pixels, but the mouse knows better, if this is where it is.
@@ -154,12 +155,21 @@ public class Show extends GuiScreen implements Board.Host {
 
     /** The last key to have gone down on this page. */
     private int pressed = -1;
+    /** Or the button, if that came later: -1 if it was a key. */
+    private int button = -1;
+
+    @Override
+    public boolean held() {
+        return button >= 0 ? Mouse.isButtonDown(button) : pressed > 0 && Keyboard.isKeyDown(pressed);
+    }
 
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
         // Held since before there was a page: whoever still walks does not call his dragon "wwww".
-        if (!Keyboard.isRepeatEvent()) pressed = code;
-        else if (code != pressed) return;
+        if (!Keyboard.isRepeatEvent()) {
+            pressed = code;
+            button = -1;
+        } else if (code != pressed) return;
         // A key held down means itself once: whoever leans on the one that opened a page would shut it again, or talk past
         // everything somebody has to say and give the first answer to it. Only the arrows go on, rubbing out, and whoever is writing a name.
         if (Keyboard.isRepeatEvent() && !(board instanceof com.hoard.rpg.glass.NameBoard) && !board.repeats(code)) return;
