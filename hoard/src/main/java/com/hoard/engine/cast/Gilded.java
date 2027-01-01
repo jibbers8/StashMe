@@ -109,4 +109,12 @@ abstract class Gilded extends Plated {
         hangSkirts(down);
         behind(.03, "head");
     }
+
+    /** What he does on a ladder, over and over: the hands by turns, and the feet after them. */
+    protected void climb() {
+        act(new Act("climb", 9, 9, .9, 0, 0)).holds(.001, .1)
+                .key(.001, "chest -8 8 0 | head 22 0 0 | handR@ 4 15 -6 0 40 0 | handL@ -4 8 -7 0 40 0 | #grip -1 | footR@ 0 2 -4 0 0 | footL@ 0 8 -4 0 0")
+                .key(.45, "chest -8 -8 0 | head 22 0 0 | handR@ 4 8 -7 0 40 0 | handL@ -4 15 -6 0 40 0 | #grip -1 | footR@ 0 8 -4 0 0 | footL@ 0 2 -4 0 0")
+                .key(.89, "chest -8 8 0 | head 22 0 0 | handR@ 4 15 -6 0 40 0 | handL@ -4 8 -7 0 40 0 | #grip -1 | footR@ 0 2 -4 0 0 | footL@ 0 8 -4 0 0");
+    }
 }

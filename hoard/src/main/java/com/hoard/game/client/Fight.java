@@ -1112,7 +1112,7 @@ public final class Fight {
     List<EntityFoe> foes(Entity from, double reach) {
         List<EntityFoe> l = new ArrayList<EntityFoe>();
         for (Entity e : mc.theWorld.loadedEntityList)
-            if (e instanceof EntityFoe && !e.isDead && ((EntityFoe) e).health() > 0 && e.getDistanceToEntity(from) < reach + e.width) l.add((EntityFoe) e);
+            if (e instanceof EntityFoe && !e.isDead && !((EntityFoe) e).ours() && ((EntityFoe) e).health() > 0 && e.getDistanceToEntity(from) < reach + e.width) l.add((EntityFoe) e);
         return l;
     }
 

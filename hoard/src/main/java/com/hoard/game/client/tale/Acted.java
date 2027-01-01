@@ -523,7 +523,7 @@ public final class Acted implements Hold.Scene {
                 under = s.said.size() > 1 ? s.said.get(1) : "";
                 cardAt = s.at;
                 cardFor = Math.max(3.2f, s.lasts);
-                if (lord != null && !hurried) Noises.near("herald." + lord.house.name().toLowerCase(java.util.Locale.ROOT), 1, 1);
+                if (lord != null && !hurried) Noises.near("music.herald." + lord.house.name().toLowerCase(java.util.Locale.ROOT), 1, 1);
                 break;
             case "shake": shake = Math.max(shake, Float.parseFloat(w)); break;
             case "leave": {
